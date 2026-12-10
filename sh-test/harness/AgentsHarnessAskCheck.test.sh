@@ -65,24 +65,24 @@ rigHolds(){ ## file, text
 
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 
 rigRecords(){ ## open and retained-closed records, each counted once by its id
 	local recordFile
 	for recordFile in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] && { printf '%s\n' "${recordFile##*/}" ; }
-	done | LC_ALL=C sort -u | LC_ALL=C awk 'END { print NR + 0 ; }'
+	done | LC_ALL=C sort -u | awk 'END { print NR + 0 ; }'
 }
 rigRecordStatus(){ ## the open record first, then the retained-closed one
 	local recordFile
 	for recordFile in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		LC_ALL=C awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$recordFile"
+		awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$recordFile"
 		return 0
 	done
 	printf 'no-record'
@@ -147,17 +147,17 @@ rigAsk 30 "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"address_to\":\
 rigAssert "it ran to completion"                          "$rigKilled" no
 rigAssert "the result opens with POSTED"                  "$( rigFirstLine "$rigScenarioDir/out" )" "ASK-RESULT: POSTED"
 rigAssert "one post: the question, no opener"             "$( rigCalls chat.postMessage )" 1
-rigAssert "the question is top-level, inside no thread"   "$( [ -f "$rigScenarioDir/post.1" ] || printf no-such-post ; LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.1" 2>/dev/null | LC_ALL=C sed -n 1p )" ""
+rigAssert "the question is top-level, inside no thread"   "$( [ -f "$rigScenarioDir/post.1" ] || printf no-such-post ; LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.1" 2>/dev/null | sed -n 1p )" ""
 rigAssert "the question text reached the question post"   "$( rigHolds "$rigScenarioDir/post.1" "$rigQuestion" )" yes
-rigAssert "the record names the question as its own thread" "$( LC_ALL=C cat "$rigScenarioDir/ws/.local/agents/pending/"*.md 2>/dev/null | LC_ALL=C grep -c -x -E 'question-ts: 1700000001\.000101|thread-ts: 1700000001\.000101' )" 2
+rigAssert "the record names the question as its own thread" "$( cat "$rigScenarioDir/ws/.local/agents/pending/"*.md 2>/dev/null | grep -c -x -E 'question-ts: 1700000001\.000101|thread-ts: 1700000001\.000101' )" 2
 rigAssert "one pending record"                            "$( rigRecords )" 1
 rigAssert "it is still waiting for a reply"               "$( rigRecordStatus )" reply-pending
 rigAssert "the result names the record"                   "$( rigHolds "$rigScenarioDir/out" 'recorded as pending reply' )" yes
 rigAssert "no wait was performed"                         "$( rigCalls conversations.replies )" 0
-rigPostedId="$( LC_ALL=C sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | tail -1 )"
+rigPostedId="$( sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | tail -1 )"
 rigAssert "it names its wait item, the pending record"   "$( [ -n "$rigPostedId" ] && [ -f "$rigScenarioDir/ws/.local/agents/pending/$rigPostedId.md" ] && printf yes || printf no )" yes
 rigAssert "the last line names the Wait for the answer"   "$( LC_ALL=C awk 'END { gsub( /ask:[0-9A-Za-z._-]+/, "ask:<id>" ) ; print ; }' "$rigScenarioDir/out" )" "NEXT: to wait for the answer, call Wait sources=ask:<id> -- it posts nothing"
-rigAssert "and it is the only NEXT: line, none from the send" "$( LC_ALL=C grep -c '^NEXT: ' "$rigScenarioDir/out" )" 1
+rigAssert "and it is the only NEXT: line, none from the send" "$( grep -c '^NEXT: ' "$rigScenarioDir/out" )" 1
 rigVerdict "wait=false -- the question as one top-level message, POSTED with a pending record"
 
 ## 2. the addressee's reply answers; anybody else's does not
@@ -231,7 +231,7 @@ rigAsk 30 "{\"to\":\"CRIG00001:1700000001.000101\",\"question\":\"$rigQuestion\"
 rigAssert "it ran to completion"                          "$rigKilled" no
 rigAssert "the refusal names address_to"                  "$( rigHolds "$rigScenarioDir/out" 'address_to is required' )" yes
 rigAssert "nothing was sent"                              "$( rigHolds "$rigScenarioDir/out" 'Nothing was sent' )" yes
-rigAssert "no request left this box"                      "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$RIG_CURL_LOG" )" 0
+rigAssert "no request left this box"                      "$( awk 'END { print NR + 0 ; }' "$RIG_CURL_LOG" )" 0
 rigAssert "no record was written"                         "$( rigRecords )" 0
 rigVerdict "to=<channel>:<ts> with no address_to -- refused before any request"
 
@@ -241,7 +241,7 @@ rigAsk 30 '{"to":"magic-team","question":"Should the rig proceed now; or wait fo
 rigAssert "it ran to completion"                          "$rigKilled" no
 rigAssert "the result opens with the word CORRECTION"     "$( rigFirstLine "$rigScenarioDir/out" | cut -c1-12 )" "CORRECTION: "
 rigAssert "the fault is named with its sentence"          "$( rigHolds "$rigScenarioDir/out" '- semicolon: a semicolon, which this floor does not allow: Should the rig proceed now; or wait for the second scenario' )" yes
-rigAssert "its last line says what to do"                 "$( LC_ALL=C awk 'END { print ; }' "$rigScenarioDir/out" )" "NEXT: rewrite these and send again"
+rigAssert "its last line says what to do"                 "$( awk 'END { print ; }' "$rigScenarioDir/out" )" "NEXT: rewrite these and send again"
 rigAssert "it is worded as no refusal, denial or error"   "$( LC_ALL=C grep -c -i -e '^ERROR' -e 'refused' -e 'denied' -e 'THE QUESTION DOES NOT EXIST' "$rigScenarioDir/out" )" 0
 rigAssert "nothing was posted"                            "$( rigCalls chat.postMessage )" 0
 rigAssert "and no pending record"                         "$( rigRecords )" 0
@@ -260,7 +260,7 @@ rigServe(){ ## tool, argument object, then env assignments for the call
 		bash "$rigHarness" --intern-tool "$serveTool" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" || :
 }
 rigLastLine(){ ## file
-	LC_ALL=C awk 'END { print ; }' "$1"
+	awk 'END { print ; }' "$1"
 }
 rigStart send-next
 rigServe SendMessage '{"to":"magic-team","message":"Rig status note."}'
@@ -318,13 +318,13 @@ rigVerdict "an unreadable thread -- ERROR naming the pending record, never a sil
 
 ## The VERDICT line of the result, or none.
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRecordVerdict(){ ## the open record first, then the retained-closed one, where an answered one lives
 	local recordFile
 	for recordFile in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		LC_ALL=C awk -F': ' '$1 == "verdict" { print $2 ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict" ; } ; }' "$recordFile"
+		awk -F': ' '$1 == "verdict" { print $2 ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict" ; } ; }' "$recordFile"
 		return 0
 	done
 	printf 'no-record'
@@ -358,7 +358,7 @@ rigGateRefusal(){ ## env assignment naming the session -- the contact gate refus
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"
 			AgentsToolsContactAssertKnown "$1" --tool email-send --target stranger@nowhere.example --message hello' rig "$rigMember" ) 2>&1 < /dev/null \
-		| LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' | LC_ALL=C sed -n 1p
+		| LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' | sed -n 1p
 }
 rigPermissionAsk(){ ## refusal id, env assignment naming the session
 	rigAsk 30 "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"address_to\":\"URIGOWNER\",\"kind\":\"permission\",\"refusal_id\":\"$1\",\"reason\":\"r\",\"task_ref\":\"t\"}" "" "$2"
@@ -476,7 +476,7 @@ rigAssert "an unknown id is refused"                      "$( rigHolds "$rigScen
 rigVerdict "decision -- a reply naming no option is RETURNED, and a re-wait on its id finds the later answer"
 
 ## offline: every request went to the fake, and it answered Slack methods only
-rigAssert "no request went anywhere but a Slack method"   "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method"   "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 rigVerdict "offline -- every request was answered by the fake"
 
 if [ "$rigFailCount" -ne 0 ] ; then

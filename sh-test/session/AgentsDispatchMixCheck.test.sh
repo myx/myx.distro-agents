@@ -47,12 +47,12 @@ rigDispatch(){ ## sandbox, out name
 ## Every non-blank, non-heading line of a file that the merged text does not hold, one a line: the detector of the third claim, and one that
 ## answers for a line planted nowhere as readily as for a real one.
 rigLostLines(){ ## source file, merged text
-	LC_ALL=C awk 'NR == 1 && $0 == "---" { fm = 1 ; next ; } fm { if ( $0 == "---" ) { fm = 0 ; } ; next ; } /^#+ / { next ; } $0 == "" { next ; } { print ; }' "$1" \
-		| while IFS= read -r rigLine ; do LC_ALL=C grep -qxF -- "$rigLine" "$2" || printf '%s\n' "$rigLine" ; done
+	awk 'NR == 1 && $0 == "---" { fm = 1 ; next ; } fm { if ( $0 == "---" ) { fm = 0 ; } ; next ; } /^#+ / { next ; } $0 == "" { next ; } { print ; }' "$1" \
+		| while IFS= read -r rigLine ; do grep -qxF -- "$rigLine" "$2" || printf '%s\n' "$rigLine" ; done
 }
 ## The captions of a merged text's headings, one a line, in order.
 rigCaptions(){ ## merged text
-	LC_ALL=C awk '/^#+ / { sub( /^#+ /, "" ) ; print ; }' "$1"
+	awk '/^#+ / { sub( /^#+ /, "" ) ; print ; }' "$1"
 }
 ## The headings whose level sits more than one below the heading above them: a merge that reworks levels never makes such a jump.
 rigLevelJumps(){ ## merged text
@@ -74,12 +74,12 @@ rigDispatch "$rigBox" three
 rigAssert "the three parts, in that order, and the pointers left out" \
 	"$( LC_ALL=C grep -o -E 'RIG-(DISPATCH-SUB|DISPATCH|ITEM|SCAN-SUB|SCAN|POINTERS)' "$rigTmp/three.out" | LC_ALL=C tr '\n' ',' )" \
 	"RIG-DISPATCH,RIG-DISPATCH-SUB,RIG-ITEM,RIG-SCAN,RIG-SCAN-SUB,"
-rigAssert "each part a section of its own, one each"  "$( LC_ALL=C grep -c -x -e '# Dispatch' -e '# Board item' -e '# Input scan' "$rigTmp/three.out" )" 3
+rigAssert "each part a section of its own, one each"  "$( grep -c -x -e '# Dispatch' -e '# Board item' -e '# Input scan' "$rigTmp/three.out" )" 3
 
 echo "-- 2. heading levels: a part's own headings sit below its section, and no level is skipped --"
 rigAssert "no heading sits more than one level below the one above it" "$( rigLevelJumps "$rigTmp/three.out" )" ""
 rigAssert "the dispatch's own ## heading is one level under its section" \
-	"$( LC_ALL=C grep -c -x -e '## Brief' -e '### Brief sub' "$rigTmp/three.out" )" 2
+	"$( grep -c -x -e '## Brief' -e '### Brief sub' "$rigTmp/three.out" )" 2
 
 echo "-- 3. no lost line: the merged text holds every line of each part --"
 rigAssert "the dispatch loses nothing"    "$( rigLostLines "$rigBox/input/dispatch.md" "$rigTmp/three.out" )" ""
@@ -94,9 +94,9 @@ mkdir -p "$rigBox2/input" "$rigBox2/output"
 } > "$rigBox2/input/dispatch.md"
 printf '# Scan\n\nRIG-CAP-SCAN body\n' > "$rigBox2/input/input-scan.md"
 rigDispatch "$rigBox2" cap
-rigAssert "the deepest body is not inlined"                       "$( LC_ALL=C grep -c -F 'RIG-CAP-SIX' "$rigTmp/cap.out" || : )" 0
+rigAssert "the deepest body is not inlined"                       "$( grep -c -F 'RIG-CAP-SIX' "$rigTmp/cap.out" || : )" 0
 rigAssert "and one line names the section and the file it was in" \
-	"$( LC_ALL=C grep -c -F 'See "Six" in ' "$rigTmp/cap.out" || : ):$( LC_ALL=C grep -c -F 'dispatch.md, a section deeper than this merge shows.' "$rigTmp/cap.out" || : )" "1:1"
+	"$( grep -c -F 'See "Six" in ' "$rigTmp/cap.out" || : ):$( grep -c -F 'dispatch.md, a section deeper than this merge shows.' "$rigTmp/cap.out" || : )" "1:1"
 
 echo "-- 5. a part that opens with a rule is not read as front matter, and its prose is kept --"
 rigBox3="$rigTmp/sandbox-rule"
@@ -106,10 +106,10 @@ printf '# Scan\n\nRIG-RULE-SCAN body\n' > "$rigBox3/input/input-scan.md"
 rigDispatch "$rigBox3" rule
 ## Only a block that opens and closes as front matter is left out. Here the first `---` is a thematic break, so the prose under it is
 ## content: the merge drops it silently today, and a merged dispatch then re-reads as a task with no opening paragraph and no heading.
-rigAssert "the part's prose above its first heading is in the merged text" "$( LC_ALL=C grep -c -F 'RIG-RULE-BODY' "$rigTmp/rule.out" || : )" 1
-rigAssert "and so is everything under its first heading"                   "$( LC_ALL=C grep -c -F 'RIG-RULE-HEAD' "$rigTmp/rule.out" || : )" 1
+rigAssert "the part's prose above its first heading is in the merged text" "$( grep -c -F 'RIG-RULE-BODY' "$rigTmp/rule.out" || : )" 1
+rigAssert "and so is everything under its first heading"                   "$( grep -c -F 'RIG-RULE-HEAD' "$rigTmp/rule.out" || : )" 1
 rigAssert "while the part that stands at a real front matter block is still read from its first heading" \
-	"$( LC_ALL=C grep -c -F 'RIG-RULE-AFTER' "$rigTmp/rule.out" || : ):$( LC_ALL=C grep -c -F 'RIG-RULE-SCAN' "$rigTmp/rule.out" || : )" "1:1"
+	"$( grep -c -F 'RIG-RULE-AFTER' "$rigTmp/rule.out" || : ):$( grep -c -F 'RIG-RULE-SCAN' "$rigTmp/rule.out" || : )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DISPATCH MIX CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

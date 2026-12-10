@@ -43,7 +43,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigCount(){ ## file, fixed text
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/bin"
@@ -130,7 +130,7 @@ printf 'lock side commit\n' > "$rigStore/lock-side.md"
 rigRun "$rigTmp/p4" 'AgentsToolsTeamDataCommitPaths "lock side" "$MDAT_DATA_ROOT/lock-side.md"'
 rigAssert "a local commit stands ahead of origin before the resync" "$( rigAhead )" "1"
 rigRun "$rigTmp/p5" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include" ; AgentsToolsTeamDataRequestAsk sync "$MDAT_DATA_ROOT" "$(cat "$MMDAPP/.local/.agents/magic-team.agent.env" | sed s/TEAM_DATA_GIT_REMOTE=//)" main > /dev/null ; printf "rc=%s\n" "$?"'
-rigAssert "the resync succeeds and leaves nothing ahead: the commit reached origin" "$( LC_ALL=C grep -c '^rc=0$' "$rigTmp/p5" ):$( rigAhead ):$( [ "$( rigRemoteHead )" = "$( git -C "$rigStore" rev-parse HEAD )" ] && printf level || printf behind )" "1:0:level"
+rigAssert "the resync succeeds and leaves nothing ahead: the commit reached origin" "$( grep -c '^rc=0$' "$rigTmp/p5" ):$( rigAhead ):$( [ "$( rigRemoteHead )" = "$( git -C "$rigStore" rev-parse HEAD )" ] && printf level || printf behind )" "1:0:level"
 rigAssert "and no debt is left" "$( [ -e "$rigOwed" ] && printf owed || printf none )" "none"
 
 if [ "$rigFailCount" -ne 0 ] ; then

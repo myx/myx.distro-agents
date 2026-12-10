@@ -110,7 +110,7 @@ echo "-- 2. and each has the arm that runs it and the arm that shows it --"
 rigDispatchMissing=""
 rigAnnounceMissing=""
 for rigWant in $rigNames ; do
-	LC_ALL=C grep -q -F -e "${rigWant}) harnessResult=\"\$( AgentsHarnessToolSecondary ${rigWant} " "$rigRun" || rigDispatchMissing="$rigDispatchMissing $rigWant"
+	grep -q -F -e "${rigWant}) harnessResult=\"\$( AgentsHarnessToolSecondary ${rigWant} " "$rigRun" || rigDispatchMissing="$rigDispatchMissing $rigWant"
 	LC_ALL=C grep -q -E -e "^[[:space:]]+${rigWant}\)[[:space:]]*$" "$rigRun" || rigAnnounceMissing="$rigAnnounceMissing $rigWant"
 done
 rigAssert "every one of them has a dispatch arm calling the shared handler" "[${rigDispatchMissing# }]" "[]"
@@ -149,7 +149,7 @@ for rigWant in $rigNames ; do
 done
 rigAssert "no tool of agentsFrontSecondary is in the harness's unserved list" "[${rigStillUnserved# }]" "[]"
 rigAssert "and the list still carries RootSession, which the harness really does not serve" \
-	"$( printf '%s' "$rigUnserved" | LC_ALL=C grep -c -x 'RootSession' )" "1"
+	"$( printf '%s' "$rigUnserved" | grep -c -x 'RootSession' )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS SECONDARY SERVED CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

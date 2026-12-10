@@ -75,21 +75,21 @@ rigHolds(){ ## file, text
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 ## How many lines of a file are one text exactly.
 rigLines(){ ## file, line
-	LC_ALL=C awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
 }
 ## How many lines of a file start with one text.
 rigStarts(){ ## file, line start
-	LC_ALL=C awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRefusal(){ ## output file -> the refusal id it printed
 	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | sed -n 1p
@@ -99,11 +99,11 @@ rigRecordFiles(){
 	local recordFile
 	for recordFile in "$rigWs/.local/agents/pending"/*.md "$rigWs/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		printf '%s\t%s\n' "$( LC_ALL=C sed -n 's/^question-ts: //p' "$recordFile" | sed -n 1p )" "$recordFile"
+		printf '%s\t%s\n' "$( sed -n 's/^question-ts: //p' "$recordFile" | sed -n 1p )" "$recordFile"
 	done | LC_ALL=C sort | cut -f2-
 }
 rigRecordCount(){
-	rigRecordFiles | LC_ALL=C awk 'END { print NR + 0 ; }'
+	rigRecordFiles | awk 'END { print NR + 0 ; }'
 }
 rigRecordFile(){ ## which, counting from 1
 	rigRecordFiles | LC_ALL=C sed -n "${1:-1}p"
@@ -193,7 +193,7 @@ rigThreadLater(){ ## which post, the owner's reaction name, the file (a glob) hi
 
 ## How many calls that change something in Slack the scenario has made: a post, an edit, an emoji.
 rigWrites(){
-	LC_ALL=C awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
+	awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
 }
 ## One served call; an unanswered ask is re-waited without end, so a guard ends it: with settle, a quiet time after its last write.
 rigKilled=""
@@ -269,18 +269,18 @@ rigAskOne(){ ## refusal id, optional quiet seconds
 ## Whether the session holds a grant for one call: the first word after GRANT:, or none.
 rigGranted(){ ## tool, path
 	rigOp --intern-op-permission-grant-read "$rigMember" --session-id "$rigSession" --tool "$1" --target "$2"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk '{ print ; hasGrant = 1 ; } END { if ( ! hasGrant ) { print "none" ; } ; }'
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | awk '{ print ; hasGrant = 1 ; } END { if ( ! hasGrant ) { print "none" ; } ; }'
 }
 ## The emoji of the tooling's own on one post: "<placed, in order>|<taken off, in order>".
 rigEmoji(){ ## which post
-	printf '%s|%s' "$( LC_ALL=C awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
-		"$( LC_ALL=C awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
+	printf '%s|%s' "$( awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
+		"$( awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
 }
 
 ## The one number a stream of single requests is held to, from the model's own home.
 rigLimit="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PermissionHolds.include ; printf "%s" "${agentsPermissionSingleAsks:-}"' 2>/dev/null )"
 rigAssert "the number of single requests the human-owner answers for one session and one task is one number, held in one place" \
-	"$rigLimit:$( LC_ALL=C grep -c '^agentsPermissionSingleAsks=' "$rigHere"/*/*.include "$rigHere"/*/*.sh 2>/dev/null | LC_ALL=C awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" "1:1"
+	"$rigLimit:$( grep -c '^agentsPermissionSingleAsks=' "$rigHere"/*/*.include "$rigHere"/*/*.sh 2>/dev/null | awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" "1:1"
 
 echo "-- a member asks for what its task needs in one ask: one post, and one click grants all of it --"
 rigStart asked-set task
@@ -566,7 +566,7 @@ rigAssert "the line after the refusal id says it is no verdict, and names the to
 	"This is a refusal, not a verdict.:yes"
 ## The practice as the declaration carries it: from its first numbered line to the sentence that ends it.
 rigPractice="$( LC_ALL=C awk 'index( $0, "\"name\":\"RequestPermission\"" ) { from = index( $0, "How to ask: (1) " ) ; upTo = index( $0, " The details follow." ) ; if ( from && upTo > from ) { text = substr( $0, from + 12, upTo - from - 12 ) ; for ( lineNo = 2 ; lineNo <= 9 ; lineNo++ ) { gsub( " \\(" lineNo "\\) ", "\n(" lineNo ") ", text ) ; } print text ; } exit ; }' "$rigHere"/*/AgentsOpenAiChatWire.sh )"
-rigPracticeLines="$( printf '%s\n' "$rigPractice" | LC_ALL=C grep -c . )"
+rigPracticeLines="$( printf '%s\n' "$rigPractice" | grep -c . )"
 rigAssert "the declaration carries the practice, in at most five lines, each numbered" \
 	"$( [ "$rigPracticeLines" -ge 3 ] && [ "$rigPracticeLines" -le 5 ] && printf in-five || printf "$rigPracticeLines" ):$( printf '%s\n' "$rigPractice" | LC_ALL=C grep -c -v '^([1-5]) ' )" "in-five:0"
 ## Whether a text says one piece of text: y, or the piece it lacks.
@@ -589,9 +589,9 @@ rigAssert "the refusal record's own operation gives the hint, so a native client
 	"$( rigStarts "$rigScenarioDir/op.out" 'refusal-' ):$( rigStarts "$rigScenarioDir/op.out" 'HINT: This is a refusal, not a verdict.' ):$( rigStarts "$rigScenarioDir/op.out" 'HINT: (1) ' )" "1:1:1"
 rigDeclared="$( LC_ALL=C grep -F '"name":"RequestPermission"' "$rigHere"/*/AgentsOpenAiChatWire.sh )"
 rigAssert "the declaration takes entries, a list, and holds no apostrophe" \
-	"$( rigSaid "$rigDeclared" '"entries":{"type":"array","items":{"type":"string"}' ):$(( $( printf '%s' "$rigDeclared" | LC_ALL=C tr -c -d "'" | LC_ALL=C wc -c ) ))" "y:0"
+	"$( rigSaid "$rigDeclared" '"entries":{"type":"array","items":{"type":"string"}' ):$(( $( printf '%s' "$rigDeclared" | LC_ALL=C tr -c -d "'" | wc -c ) ))" "y:0"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 
 echo "-- a native root session asks for its set as the member its own CheckList names --"
@@ -603,7 +603,7 @@ rigNativeMember=""
 rigNativeFirst="$( rigRefused "$rigOut/reports/native.txt" )"
 [ -n "$rigNativeFirst" ] || rigRefuse "the native session produced no refusal to ask permission for; the Write returned: $( head -c 600 "$rigScenarioDir/refused.out" ) $( head -c 600 "$rigScenarioDir/err" )"
 rigAskSet "$rigNativeFirst" '["Read,Write:@rig-out:reports/**"]' 20
-rigAssert "control: the native session holds one CheckList, the member's" "$( ls "$rigWs/.local/agents/sessions/$rigSession/" 2> /dev/null | LC_ALL=C grep -c '\.checklist\.md$' )" "1"
+rigAssert "control: the native session holds one CheckList, the member's" "$( ls "$rigWs/.local/agents/sessions/$rigSession/" 2> /dev/null | grep -c '\.checklist\.md$' )" "1"
 rigAssert "the set is asked as that member, and not refused for the identity of the session" "$( rigLines "$rigScenarioDir/out" "this session acts as" ):$( rigLines "$rigScenarioDir/out" "is recorded for session" ):$( rigRecordField owner )" "0:0:$rigMember"
 rigNative=""
 

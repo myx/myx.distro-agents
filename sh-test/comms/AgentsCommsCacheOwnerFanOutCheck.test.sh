@@ -43,7 +43,7 @@ printf '%s URIGSELF1\n' "$( date +%s )" > "$rigWs/.local/cache/comms/slack/.user
 ## of its own to open -- the two legs of the fan-out need exactly that. Every call is counted in $rigScn/calls.
 cat > "$rigTmp/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
-rigAuth="$( LC_ALL=C sed -n 's/^Authorization: Bearer //p' | sed -n 1p )"
+rigAuth="$( sed -n 's/^Authorization: Bearer //p' | sed -n 1p )"
 rigMethod="" rigChannel=""
 for rigArg in "$@" ; do
 	case "$rigArg" in
@@ -80,7 +80,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## How many conversation reads the fake curl has answered: the fetch a served read spares. Calls of other methods are not
 ## counted -- a lookup of a sender's name is the tooling's own and moves with the messages, not with the cache.
-rigCalls(){ LC_ALL=C grep -c '^conversations.history ' "$rigScn/calls" 2> /dev/null ; }
+rigCalls(){ grep -c '^conversations.history ' "$rigScn/calls" 2> /dev/null ; }
 ## One --slack-read, its own cache, and the fake curl first on PATH. Its stderr is kept, so a refusal is read rather than guessed.
 rigRead(){ ## target [read args...] -- the read's output
 	local readTarget="$1"
@@ -100,7 +100,7 @@ rigMarks(){
 ## kept nothing is told from one that kept the messages.
 rigFilled(){ ## entry name
 	if [ -z "$1" ] || [ ! -d "$rigWs/.local/cache/comms/slack/$1" ] ; then printf 'absent\n' ; return ; fi
-	LC_ALL=C grep -q 'RIG-FIRST' "$rigWs/.local/cache/comms/slack/$1"/*/messages.txt 2> /dev/null && printf 'filled\n' || printf 'empty\n'
+	grep -q 'RIG-FIRST' "$rigWs/.local/cache/comms/slack/$1"/*/messages.txt 2> /dev/null && printf 'filled\n' || printf 'empty\n'
 }
 ## The cache entry a member's own read of a conversation resolves to, by the cache's own key function: the folder's own name.
 rigKey(){ ## conversation id
@@ -123,18 +123,18 @@ rm -rf "$rigWs/.local/cache/comms/.interest"
 rigRead human-owner --oldest 1 > "$rigTmp/owner.txt"
 rigOwnerRc=$?
 printf '# this check does not judge whether the human-owner read is served: the read path has its own check. rc was %s\n' "$rigOwnerRc"
-rigAssert "the fan-out resolved and read both of his DMs, one per identity" "$( LC_ALL=C grep -c '^## dm=DRIGDM' "$rigTmp/owner.txt" )" 2
-rigAssert "a mark is kept for the DM the user identity reads" "$( rigMarks | LC_ALL=C grep -c 'DRIGDMUSER' )" 1
-rigAssert "and one for the DM the bot identity reads" "$( rigMarks | LC_ALL=C grep -c 'DRIGDMBOT' )" 1
+rigAssert "the fan-out resolved and read both of his DMs, one per identity" "$( grep -c '^## dm=DRIGDM' "$rigTmp/owner.txt" )" 2
+rigAssert "a mark is kept for the DM the user identity reads" "$( rigMarks | grep -c 'DRIGDMUSER' )" 1
+rigAssert "and one for the DM the bot identity reads" "$( rigMarks | grep -c 'DRIGDMBOT' )" 1
 rigAssert "the user identity's mark names that DM id and the account that read it" "$( rigMarks | LC_ALL=C grep 'DRIGDMUSER' | sed -n 1p )" "slack-URIGSELF1-DRIGDMUSER"
 rigAssert "and the bot identity's names the bot as its account" "$( rigMarks | LC_ALL=C grep 'DRIGDMBOT' | sed -n 1p )" "slack-bot-DRIGDMBOT"
-rigAssert "so the marks are those two and no other" "$( rigMarks | LC_ALL=C awk 'END { print NR ; }' )" 2
-rigAssert "and none is named for the macro itself" "$( rigMarks | LC_ALL=C grep -c 'human-owner' )" 0
+rigAssert "so the marks are those two and no other" "$( rigMarks | awk 'END { print NR ; }' )" 2
+rigAssert "and none is named for the macro itself" "$( rigMarks | grep -c 'human-owner' )" 0
 
 echo "-- 3. a read of the concrete DM id resolves to the entry the macro read registered --"
 rigAssert "the DM id's own cache entry is the name the macro read marked" "$( rigKey DRIGDMUSER )" "$( rigMarks | LC_ALL=C grep 'DRIGDMUSER' | sed -n 1p )"
 rigAssert "and the other leg's DM id resolves to its own entry, so the two are two" "$( [ "$( rigKey DRIGDMUSER )" != "$( rigKey DRIGDMBOT )" ] && printf two || printf one )" two
-rigAssert "neither entry is named for the macro or for a member's own name" "$( rigMarks | LC_ALL=C grep -c -e 'human-owner' -e 'keeper-rig' )" 0
+rigAssert "neither entry is named for the macro or for a member's own name" "$( rigMarks | grep -c -e 'human-owner' -e 'keeper-rig' )" 0
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

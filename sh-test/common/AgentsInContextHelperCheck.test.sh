@@ -83,9 +83,9 @@ done < "$rigHelpers"
 LC_ALL=C sort -u -o "$rigTmp/missing.tsv" "$rigTmp/missing.tsv"
 
 echo "-- 1. every call of a moved helper has its include on the way to it --"
-rigMissing="$( LC_ALL=C wc -l < "$rigTmp/missing.tsv" | tr -d ' ' )"
+rigMissing="$( wc -l < "$rigTmp/missing.tsv" | tr -d ' ' )"
 rigAssert "no call path reaches a moved helper unsourced" "$rigMissing" "0"
-[ "$rigMissing" = "0" ] || LC_ALL=C head -20 "$rigTmp/missing.tsv" | LC_ALL=C sed 's/^/        /' >&2
+[ "$rigMissing" = "0" ] || head -20 "$rigTmp/missing.tsv" | sed 's/^/        /' >&2
 
 echo "-- 2. the control: a file-scope guard --"
 LC_ALL=C printf 'helper = "sh-lib/settings/AgentsTools.ConfigOption.include"\n' > "$rigTmp/ctl1.sh"
@@ -93,7 +93,7 @@ LC_ALL=C printf 'type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGI
 rigAssert "a guard at the top of the file satisfies a call in a function" "$( rigReach "$rigTmp/ctl2.sh" AgentsToolsConfigOption sh-lib/settings/AgentsTools.ConfigOption.include > /dev/null ; printf '%s' "$?" )" "0"
 
 echo "-- 3. the control: a function's own include --"
-rigAssert "the include that defines a helper is not reported" "$( LC_ALL=C awk -F'\t' '$1 == $3' "$rigTmp/missing.tsv" | LC_ALL=C wc -l | tr -d ' ' )" "0"
+rigAssert "the include that defines a helper is not reported" "$( awk -F'\t' '$1 == $3' "$rigTmp/missing.tsv" | wc -l | tr -d ' ' )" "0"
 
 echo "-- 4. a moved helper's own include carries what its body calls --"
 find "$rigHere/sh-lib" -name '*.include' -print | LC_ALL=C sort | while IFS= read -r rigFile ; do
@@ -122,13 +122,13 @@ LC_ALL=C cut -f2 "$rigHelpers" | LC_ALL=C sort -u | while IFS= read -r rigOwnerR
 		}' "$rigOwnerFile"
 done
 LC_ALL=C sort -u -o "$rigTmp/helperGaps.tsv" "$rigTmp/helperGaps.tsv"
-rigGaps="$( LC_ALL=C wc -l < "$rigTmp/helperGaps.tsv" | tr -d ' ' )"
+rigGaps="$( wc -l < "$rigTmp/helperGaps.tsv" | tr -d ' ' )"
 rigAssert "a moved helper's include sources what its body calls" "$rigGaps" "0"
-[ "$rigGaps" = "0" ] || LC_ALL=C head -20 "$rigTmp/helperGaps.tsv" | LC_ALL=C sed 's/^/        /' >&2
+[ "$rigGaps" = "0" ] || head -20 "$rigTmp/helperGaps.tsv" | sed 's/^/        /' >&2
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ IN-CONTEXT HELPER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2
 	echo "  fix:  source the helper's include at the top of the function that calls it, or at the top of the file" >&2
 	exit 1
 fi
-printf 'IN_CONTEXT_HELPER: OK (%d assertions, offline, %d helpers)\n' "$rigPasses" "$( LC_ALL=C wc -l < "$rigHelpers" | tr -d ' ' )"
+printf 'IN_CONTEXT_HELPER: OK (%d assertions, offline, %d helpers)\n' "$rigPasses" "$( wc -l < "$rigHelpers" | tr -d ' ' )"

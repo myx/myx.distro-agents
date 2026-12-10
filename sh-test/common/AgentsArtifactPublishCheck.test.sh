@@ -43,10 +43,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed string
-	LC_ALL=C grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
 }
 rigCount(){ ## file, fixed string -- lines holding it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2>/dev/null || :
+	grep -c -F -- "$2" "$1" 2>/dev/null || :
 }
 
 rigScenarioDir="" rigWork=""
@@ -89,10 +89,10 @@ rigCall(){ ## arguments JSON
 		bash "$rigHarness" --intern-tool Artifact ) > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err"
 }
 rigFirstIs(){ ## prefix of the result's first line
-	LC_ALL=C awk -v prefixText="$1" 'NR == 1 { print ( index($0, prefixText) == 1 ? "yes" : "no" ) ; exit ; }' "$rigScenarioDir/tool.out"
+	awk -v prefixText="$1" 'NR == 1 { print ( index($0, prefixText) == 1 ? "yes" : "no" ) ; exit ; }' "$rigScenarioDir/tool.out"
 }
 rigPostHolds(){ ## fixed string -- whether any post carries it
-	cat "$rigScenarioDir"/post.* 2>/dev/null | LC_ALL=C grep -q -F -- "$1" && printf yes || printf no
+	cat "$rigScenarioDir"/post.* 2>/dev/null | grep -q -F -- "$1" && printf yes || printf no
 }
 rigNothingSent(){ ## no call reached Confluence or Google
 	[ ! -s "$rigScenarioDir/conf/calls" ] && [ ! -s "$rigScenarioDir/google/requests" ] && printf yes || printf no
@@ -166,8 +166,8 @@ rigPublishMember(){ ## member, title, output name -- the operation itself, in th
 }
 rigPublishMember client-nrt 'Client decision' nrt
 rigPublishMember keeper-sou 'Team decision' sou
-rigAssert "its own CONFLUENCE_SPACE takes client-nrt to Confluence, as itself" "$( LC_ALL=C sed -n 's/^ARTIFACT_PLACE=//p' "$rigScenarioDir/nrt.out" )$( awk '{ print $3 ; }' "$rigScenarioDir/conf/calls" 2>/dev/null | sort -u )" "confluencenrt@example.invalid"
-rigAssert "a team member of the same workspace still goes to Google" "$( LC_ALL=C sed -n 's/^ARTIFACT_PLACE=//p' "$rigScenarioDir/sou.out" )$( rigHolds "$rigScenarioDir/sou.err" 'CONFLUENCE' )" "googleno"
+rigAssert "its own CONFLUENCE_SPACE takes client-nrt to Confluence, as itself" "$( sed -n 's/^ARTIFACT_PLACE=//p' "$rigScenarioDir/nrt.out" )$( awk '{ print $3 ; }' "$rigScenarioDir/conf/calls" 2>/dev/null | sort -u )" "confluencenrt@example.invalid"
+rigAssert "a team member of the same workspace still goes to Google" "$( sed -n 's/^ARTIFACT_PLACE=//p' "$rigScenarioDir/sou.out" )$( rigHolds "$rigScenarioDir/sou.err" 'CONFLUENCE' )" "googleno"
 rigStart missingImage
 rigGrant ; rigConfluence ; rigTeam CONFLUENCE_SPACE=TEAM ; rigMarkdown
 printf '<p><img src="missing.png"> and <img src="images/diagram.png"></p>\n' > "$rigWork/doc.html"
@@ -219,7 +219,7 @@ printf '{"to":"%s","file":"%s/report.pdf","title":"Vendor quote","kind":"quote"}
 rigCall "$( cat "$rigScenarioDir/pdf.json" )"
 rigPdf="$( rigPages 'Vendor quote' )"
 rigAssert "a PDF, untyped: a page under Documents index"    "$( printf '%s' "$rigPdf" | awk '{ print $2 ; }' )" "$( rigPages 'Documents index' | awk '{ print $1 ; }' )"
-rigAssert "the PDF itself attached and linked"              "$( LC_ALL=C grep -c "^${rigPdf%% *}	report.pdf$" "$rigScenarioDir/conf/attachments" )$( rigPageBody 'Vendor quote' | LC_ALL=C grep -c -F '<ac:link><ri:attachment ri:filename="report.pdf"/></ac:link>' )" 11
+rigAssert "the PDF itself attached and linked"              "$( LC_ALL=C grep -c "^${rigPdf%% *}	report.pdf$" "$rigScenarioDir/conf/attachments" )$( rigPageBody 'Vendor quote' | grep -c -F '<ac:link><ri:attachment ri:filename="report.pdf"/></ac:link>' )" 11
 
 echo "-- Google: HTML in its type folder, image inline, file uploaded beside it, four digits after 999 --"
 rigStart google
@@ -240,8 +240,8 @@ rigAssert "the image is not uploaded as a file"             "$( rigUpload 'PLN-1
 rigDocUpload="$( rigUpload 'PLN-1000: Q4 plan' )"
 rigAssert "PLN-999 is followed by PLN-1000, a Google Doc there" "${rigDocUpload%|*}" "application/vnd.google-apps.document|$rigFolder|text/html; charset=UTF-8"
 rigAssert "with its image inline and its link rewritten"    "$( rigHolds "${rigDocUpload##*|}" 'src="data:image/png;base64,' )$( rigHolds "${rigDocUpload##*|}" 'href="https://docs.rig.invalid/file-1"' )" yesyes
-rigAssert "only Google was called"                          "$( LC_ALL=C grep -v -c -E '^(GET|POST) https://(oauth2|www)\.googleapis\.com/' "$rigScenarioDir/google/requests" )$( [ -s "$rigScenarioDir/conf/calls" ] && echo conf || echo noconf )" 0noconf
-rigAssert "it is recorded, and posted with its link"        "$( rigRecord | LC_ALL=C grep -c '^PLN-1000|PLN|Q4 plan|https://docs.rig.invalid/file-2|magic-tester|rig-child-id$' )$( rigPostHolds 'PLN-1000: Q4 plan' )$( rigPostHolds 'https://docs.rig.invalid/file-2' )" 1yesyes
+rigAssert "only Google was called"                          "$( grep -v -c -E '^(GET|POST) https://(oauth2|www)\.googleapis\.com/' "$rigScenarioDir/google/requests" )$( [ -s "$rigScenarioDir/conf/calls" ] && echo conf || echo noconf )" 0noconf
+rigAssert "it is recorded, and posted with its link"        "$( rigRecord | grep -c '^PLN-1000|PLN|Q4 plan|https://docs.rig.invalid/file-2|magic-tester|rig-child-id$' )$( rigPostHolds 'PLN-1000: Q4 plan' )$( rigPostHolds 'https://docs.rig.invalid/file-2' )" 1yesyes
 rigSharedTo(){ ## file id -- the domain of its organisation reader permission, made with supportsAllDrives
 	LC_ALL=C awk -v fileId="$1" '$1 == fileId && index( $0, "\"role\": \"reader\"" ) && index( $0, "\"type\": \"domain\"" ) && index( $0, "supportsAllDrives=true" ) && match( $0, /"domain": "[^"]*"/ ) { print substr( $0, RSTART + 11, RLENGTH - 12 ) ; }' "$rigScenarioDir/google/permissions" 2>/dev/null
 }
@@ -251,12 +251,12 @@ printf 'someone@second-org.example\n' > "$rigScenarioDir/google/email"
 rigCall "$( rigPublishJson 'meeting notes' 'Weekly sync' plan.html )"
 rigAssert "the domain is the account own, read each time"   "$( rigSharedTo folder-3 ) $( rigSharedTo file-4 )" "second-org.example second-org.example"
 rigAssert "an untyped kind: no number, in Documents"        "$( rigUpload 'Weekly sync' | awk -F'|' '{ print $1 ; }' )$( python3 -c 'import json,sys; print(len([folderObj for folderObj in json.load(open(sys.argv[1])) if folderObj["name"] == "Documents"]))' "$rigScenarioDir/google/folders.json" )" "application/vnd.google-apps.document1"
-rigAssert "recorded with its kind as given"                 "$( rigRecord | LC_ALL=C grep -c '^-|meeting notes|Weekly sync|' )" 1
+rigAssert "recorded with its kind as given"                 "$( rigRecord | grep -c '^-|meeting notes|Weekly sync|' )" 1
 touch "$rigScenarioDir/google/fail-share"
 rigCall "$( rigPublishJson 'meeting notes' 'Unshared note' plan.html )"
 rigAssert "a document that cannot be shared is not announced" "$( rigFirstIs 'ERROR: Artifact: the publish did not complete (rc=3)' )$( rigHolds "$rigScenarioDir/tool.out" 'The document exists at https://docs.rig.invalid/' )$( rigHolds "$rigScenarioDir/tool.out" 'not shared with the organisation' )$( rigPostHolds 'Unshared note' )" yesyesyesno
 rm -f "$rigScenarioDir/google/fail-share"
-rigAssert "no permission was ever for anyone with the link, nor asked to notify" "$( LC_ALL=C grep -c -e '"anyone"' -e 'sendNotificationEmail' "$rigScenarioDir/google/permissions" )" 0
+rigAssert "no permission was ever for anyone with the link, nor asked to notify" "$( grep -c -e '"anyone"' -e 'sendNotificationEmail' "$rigScenarioDir/google/permissions" )" 0
 ## permission-domain on a folder the tooling did not make, the way a one-off applies it.
 printf '%s' 'rigShare(){ local googleClientId="" googleClientSecret="" googleRefreshToken="" googleFileId=root-1 ; set -- ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include" ; AgentsToolsGoogleResolveMember rig-share magic-tester && AgentsToolsGoogleCall permission-domain ; } ; rigShare' \
 	| ( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID RIG_SCENARIO="$rigScenarioDir" \
@@ -269,7 +269,7 @@ printf '%s' 'rigTrash(){ local googleClientId="" googleClientSecret="" googleRef
 		PYTHONPATH="$rigScenarioDir/py" PYTHONDONTWRITEBYTECODE=1 MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_SKILLSET_ROOT="$MDAT_SKILLSET_ROOT" \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-execute ) > "$rigScenarioDir/trash.out" 2> "$rigScenarioDir/trash.err"
 rigAssert "file-trash moves a file to the trash by files.update" "$( LC_ALL=C tr '\n' ' ' < "$rigScenarioDir/trash.out" )$( cat "$rigScenarioDir/google/trashed" 2>/dev/null )" 'FILE_ID=file-2 FILE_TRASHED=true file-2 {"trashed": true}'
-rigAssert "and nothing anywhere was deleted"                "$( cat "$rigScenarioDir/google/requests" "$rigTmp"/*/conf/calls 2>/dev/null | LC_ALL=C grep -c '^DELETE ' )" 0
+rigAssert "and nothing anywhere was deleted"                "$( cat "$rigScenarioDir/google/requests" "$rigTmp"/*/conf/calls 2>/dev/null | grep -c '^DELETE ' )" 0
 
 echo "-- two writers on two clones of one team-data origin: a lost push takes the next number --"
 command -v git > /dev/null || rigRefuse "git is not installed"
@@ -299,7 +299,7 @@ rigPublishAs(){ ## scenario name, title, output name -- the operation itself, as
 			--file "$asDir/ws/.local/temp/member/$rigMember/diagram.png" --session-id "rig-$1" ) > "$asDir/$3.out" 2> "$asDir/$3.err"
 }
 rigTitleOf(){ ## scenario name, output name
-	LC_ALL=C sed -n 's/^ARTIFACT_TITLE=//p' "$rigTmp/$1/$2.out"
+	sed -n 's/^ARTIFACT_TITLE=//p' "$rigTmp/$1/$2.out"
 }
 rigOriginRecords(){ ## the published records the origin holds, numbers sorted
 	rm -rf "$rigTmp/check" && rigGit clone -q "$rigOrigin" "$rigTmp/check" 2> /dev/null && rigRecord "$rigTmp/check" | LC_ALL=C sort
@@ -316,14 +316,14 @@ rigPidA=$!
 ( rigPublishAs writerB 'Third from B' b2 ) &
 rigPidB=$!
 wait "$rigPidA" ; wait "$rigPidB"
-rigAssert "two writers at once take two numbers, ADR-003 and ADR-004" "$( { rigTitleOf writerA a2 ; rigTitleOf writerB b2 ; } | LC_ALL=C sed 's/:.*//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "ADR-003 ADR-004 "
+rigAssert "two writers at once take two numbers, ADR-003 and ADR-004" "$( { rigTitleOf writerA a2 ; rigTitleOf writerB b2 ; } | sed 's/:.*//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "ADR-003 ADR-004 "
 touch "$rigTmp/writerA/conf/fail-create"
 rigPublishAs writerA 'Fails' a3
 rigAssert "a publish that fails releases its number"        "$( rigTitleOf writerA a3 )$( rigHolds "$rigTmp/writerA/a3.err" 'ADR-005 is released' )" "yes"
 rm -f "$rigTmp/writerA/conf/fail-create"
 rigPublishAs writerA 'Fifth' a4
 rigAssert "so the next publish takes it"                    "$( rigTitleOf writerA a4 )" "ADR-005: Fifth"
-rigAssert "the origin holds each number once, every one published" "$( rigOriginRecords | LC_ALL=C cut -d'|' -f1,3 | LC_ALL=C sed 's/Third from [AB]/Third/' | LC_ALL=C tr '\n' ' ' )" "ADR-001|First ADR-002|Second ADR-003|Third ADR-004|Third ADR-005|Fifth "
+rigAssert "the origin holds each number once, every one published" "$( rigOriginRecords | LC_ALL=C cut -d'|' -f1,3 | sed 's/Third from [AB]/Third/' | LC_ALL=C tr '\n' ' ' )" "ADR-001|First ADR-002|Second ADR-003|Third ADR-004|Third ADR-005|Fifth "
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ARTIFACT PUBLISH CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

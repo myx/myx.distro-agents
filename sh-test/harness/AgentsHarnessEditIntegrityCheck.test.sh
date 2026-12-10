@@ -113,13 +113,13 @@ for rigRound in $( seq 1 "$rigRounds" ) ; do
 		rigEdit "$rigTmp/ws/IN/p" "$rigKey" "${rigKey}X" "$rigTmp/r.par.$rigKey" &
 	done
 	wait
-	rigLines="$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/ws/IN/p" )"
+	rigLines="$( awk 'END { print NR ; }' "$rigTmp/ws/IN/p" )"
 	## By content, per marker: a count of changed lines cannot tell a lost edit from a moved one.
 	rigChanged=0
 	for rigKey in a b c d ; do
 		LC_ALL=C grep -qx "${rigKey}X" "$rigTmp/ws/IN/p" && rigChanged=$(( rigChanged + 1 ))
 	done
-	rigOks="$( cat "$rigTmp"/r.par.? | LC_ALL=C grep -c '^OK: replaced' )"
+	rigOks="$( cat "$rigTmp"/r.par.? | grep -c '^OK: replaced' )"
 	if [ "$rigLines" != 4 ] || [ "$rigChanged" != 4 ] || [ "$rigOks" != 4 ] ; then
 		rigBadRounds=$(( rigBadRounds + 1 ))
 		rigBadDetail="$rigBadDetail round $rigRound: lines=$rigLines changed=$rigChanged ok=$rigOks;"
@@ -142,10 +142,10 @@ for rigRound in $( seq 1 "$rigRounds" ) ; do
 	for rigKey in a b c d ; do
 		[ "$( cat "$rigTmp/ws/IN/w" )" != "$rigKey$rigKey$rigKey"$'\n'"$rigKey$rigKey$rigKey"$'\n'"$rigKey$rigKey$rigKey" ] || rigWhole="$rigKey"
 	done
-	rigOks="$( cat "$rigTmp"/r.w.? | LC_ALL=C grep -c '^OK: wrote' )"
+	rigOks="$( cat "$rigTmp"/r.w.? | grep -c '^OK: wrote' )"
 	if [ "$rigWhole" = none ] || [ "$rigOks" != 4 ] ; then
 		rigBadRounds=$(( rigBadRounds + 1 ))
-		rigBadDetail="$rigBadDetail round $rigRound: whole=$rigWhole bytes=$(( $( LC_ALL=C wc -c < "$rigTmp/ws/IN/w" ) )) ok=$rigOks;"
+		rigBadDetail="$rigBadDetail round $rigRound: whole=$rigWhole bytes=$(( $( wc -c < "$rigTmp/ws/IN/w" ) )) ok=$rigOks;"
 	fi
 done
 rigAssert "every round ends with exactly one writer's whole content, each call reported OK" "$rigBadRounds bad of $rigRounds${rigBadDetail:+ --$rigBadDetail}" "0 bad of $rigRounds"
@@ -154,7 +154,7 @@ echo "-- a write lock left by a dead holder is reclaimed; a live holder's is not
 ## The lock is a symlink whose target is the holder's pid, keyed by the resolved target
 ## through cksum. A pid this rig started and reaped is dead; this rig's own pid is alive.
 mkdir -p "$rigTmp/ws/.local/agents/locks"
-rigLockPath="$rigTmp/ws/.local/agents/locks/$( printf '%s' "$rigTmp/ws/IN/lk" | LC_ALL=C cksum | LC_ALL=C tr ' ' '-' )"
+rigLockPath="$rigTmp/ws/.local/agents/locks/$( printf '%s' "$rigTmp/ws/IN/lk" | cksum | LC_ALL=C tr ' ' '-' )"
 sleep 0 & rigDeadPid=$! ; wait "$rigDeadPid"
 ln -s "$rigDeadPid" "$rigLockPath"
 printf 'rig-orig\n' > "$rigTmp/ws/IN/lk"
@@ -166,12 +166,12 @@ printf 'rig-orig\n' > "$rigTmp/ws/IN/lk"
 rigEdit "$rigTmp/ws/IN/lk" rig-orig rig-new "$rigTmp/r.live"
 rigAssert "control: a live holder's lock refuses the edit" "$( sed -n '2s/^\(ERROR: could not take the write lock\).*/\1/p' "$rigTmp/r.live" )" "ERROR: could not take the write lock"
 ## The lock's tries and a writing tool's window are read from their own files: the refusal must come inside the window.
-rigAccessLib="$( LC_ALL=C grep -l '^AgentsHarnessLockTakeInto()' "$rigHere"/*/*.include 2> /dev/null )"
+rigAccessLib="$( grep -l '^AgentsHarnessLockTakeInto()' "$rigHere"/*/*.include 2> /dev/null )"
 [ -f "$rigAccessLib" ] || rigRefuse "no include of the package defines AgentsHarnessLockTakeInto"
 rigWindowLib="$( LC_ALL=C grep -l -E '^Edit[[:space:]]+[0-9]+' "$rigHere"/*/*.include 2> /dev/null )"
 [ -f "$rigWindowLib" ] || rigRefuse "no one include of the package holds the window of Edit: ${rigWindowLib:-none}"
 rigLockTries="$( LC_ALL=C awk '/^AgentsHarnessLockTakeInto\(\)/ { inFn = 1 ; } inFn && match( $0, /AgentsToolsLocalLockTakeInto "\$1" "\$lockKey" [0-9]+/ ) { lockWords = substr( $0, RSTART, RLENGTH ) ; sub( /.* /, "", lockWords ) ; print lockWords ; exit ; }' "$rigAccessLib" )"
-rigEditWindow="$( LC_ALL=C awk -F'\t' '$1 == "Edit" { print $2 ; exit ; }' "$rigWindowLib" )"
+rigEditWindow="$( awk -F'\t' '$1 == "Edit" { print $2 ; exit ; }' "$rigWindowLib" )"
 rigAssert "the write lock's wait ends 10 s or more before the Edit window, so a held lock is refused inside the call" "$( [ -n "$rigLockTries" ] && [ -n "$rigEditWindow" ] && [ $(( rigLockTries + 10 )) -le "$rigEditWindow" ] && printf inside || printf 'tries=%s window=%s' "${rigLockTries:-none}" "${rigEditWindow:-none}" )" inside
 rigAssert "and nothing was written"                   "$( cat "$rigTmp/ws/IN/lk" )" rig-orig
 rm -f "$rigLockPath"
@@ -216,7 +216,7 @@ rm -rf "$rigLockPath"
 echo "-- a reader never sees a half-written file --"
 ## Write and Edit replace the file atomically, so a reader started at any moment gets one
 ## whole version. A large body widens the in-place truncate-then-fill window this catches.
-rigBody="$( LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 4000 ; lineNo++ ) printf "rig-line-%05d-padding-padding-padding\\n", lineNo ; }' )"
+rigBody="$( awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 4000 ; lineNo++ ) printf "rig-line-%05d-padding-padding-padding\\n", lineNo ; }' )"
 rigTool Write "{\"path\":\"$rigTmp/ws/IN/big\",\"content\":\"rig-state-A\\n$rigBody\"}" "$rigTmp/r.bigA"
 cp "$rigTmp/ws/IN/big" "$rigTmp/big.A"
 sed '1s/rig-state-A/rig-state-B/' "$rigTmp/big.A" > "$rigTmp/big.B"
@@ -233,8 +233,8 @@ for rigRound in $( seq 1 10 ) ; do
 done
 : > "$rigTmp/reader.stop"
 wait "$rigReaderPid"
-rigAssert "the reader really read while the file changed" "$( [ "$( LC_ALL=C grep -c '^read$' "$rigTmp/reader.log" )" -gt 20 ] && printf yes || printf no )" yes
-rigAssert "every read was one whole version"           "$( LC_ALL=C grep -c '^torn$' "$rigTmp/reader.log" ) torn reads" "0 torn reads"
+rigAssert "the reader really read while the file changed" "$( [ "$( grep -c '^read$' "$rigTmp/reader.log" )" -gt 20 ] && printf yes || printf no )" yes
+rigAssert "every read was one whole version"           "$( grep -c '^torn$' "$rigTmp/reader.log" ) torn reads" "0 torn reads"
 
 echo "-- an atomic replace keeps the file's own mode --"
 printf 'rig-orig\n' > "$rigTmp/ws/IN/mode"
@@ -256,7 +256,7 @@ printf 'a\nb\nc\nd\n' > "$rigTmp/ws/IN/s"
 for rigKey in a b c d ; do
 	rigEdit "$rigTmp/ws/IN/s" "$rigKey" "${rigKey}X" "$rigTmp/r.seq.$rigKey"
 done
-rigAssert "sequential Edits keep all four lines"       "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/ws/IN/s" )" 4
+rigAssert "sequential Edits keep all four lines"       "$( awk 'END { print NR ; }' "$rigTmp/ws/IN/s" )" 4
 rigAssert "and all four changes"                       "$( LC_ALL=C grep -c X "$rigTmp/ws/IN/s" )" 4
 
 if [ "$rigFailCount" -ne 0 ] ; then

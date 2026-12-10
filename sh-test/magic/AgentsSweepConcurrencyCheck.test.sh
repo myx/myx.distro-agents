@@ -45,7 +45,7 @@ done
 rigCopyTree "$rigPackage" "$rigSerial/myx/myx.distro-agents"
 sed -i.rig -E 's/Parallel( --workers [0-9]+)? AgentsToolsMagicSweepAccountOne/Parallel --workers 1 AgentsToolsMagicSweepAccountOne/' "$rigSerial/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.include"
 sed -i.rig -E 's/Parallel( --workers [^ ]+)? AgentsSessionContextSourceFetchOne/Parallel --workers 1 AgentsSessionContextSourceFetchOne/' "$rigSerial/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.include"
-rigHeld="$( cat "$rigSerial/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.include" "$rigSerial/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.include" | LC_ALL=C grep -c 'Parallel --workers 1' || : )"
+rigHeld="$( cat "$rigSerial/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.include" "$rigSerial/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.include" | grep -c 'Parallel --workers 1' || : )"
 [ "$rigHeld" = 2 ] || rigRefuse "the serial copy did not hold both Parallel sites to one worker (found $rigHeld), so no serial run could be compared"
 
 ## The control that the identity assertion can fail: a copy that consumes the prefetched
@@ -65,7 +65,7 @@ sed -i.rig -e 's/^\([[:space:]]*\)printf .read\\n. > "\$sourcePrefetchDir\/state
 	-e 's/^\([[:space:]]*\)sourceIndex=\$(( sourceIndex + 1 ))$/&\
 \1sourceRead="$( sed -n "$(( sourceIndex + 1 ))p" "$sourcePrefetchDir\/finished" 2>\/dev\/null )" ; [ -n "$sourceRead" ] || sourceRead=$sourceIndex/' \
 	"$rigMisordered/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.include"
-LC_ALL=C grep -q 'sourcePrefetchDir/finished"$' "$rigMisordered/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.include" \
+grep -q 'sourcePrefetchDir/finished"$' "$rigMisordered/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.include" \
 	|| rigRefuse "the misordered copy does not record the order its reads finished in"
 sed -i.rig 's/\$sourcePrefetchDir\/\([a-z]*\)\.\$sourceIndex/$sourcePrefetchDir\/\1.$sourceRead/g' \
 	"$rigMisordered/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.include"
@@ -113,12 +113,12 @@ rigSweep concurrent "$MDLT_ORIGIN"
 rigSweep serial "$rigSerial"
 rigAssert "the two sweeps end alike"                   "$( cat "$rigTmp/concurrent/rc" )" "$( cat "$rigTmp/serial/rc" )"
 rigAssert "the documents are byte-identical, dates masked" "$( cmp -s "$rigTmp/concurrent/masked" "$rigTmp/serial/masked" && printf same || printf "differs at: $( cmp "$rigTmp/concurrent/masked" "$rigTmp/serial/masked" 2>&1 | head -1 )" )" same
-rigAssert "control: the document has per-source content" "$( [ "$( LC_ALL=C grep -c -E 'CFIX|DFIX|client-fix' "$rigTmp/concurrent/masked" )" -gt 0 ] && printf yes || printf no )" yes
-rigAssert "control: at least two sources' own messages are in it" "$( [ "$( LC_ALL=C grep -o -E 'RIG-MSG-[A-Z0-9]+' "$rigTmp/concurrent/masked" | LC_ALL=C sort -u | LC_ALL=C grep -c . )" -ge 2 ] && printf yes || printf no )" yes
+rigAssert "control: the document has per-source content" "$( [ "$( grep -c -E 'CFIX|DFIX|client-fix' "$rigTmp/concurrent/masked" )" -gt 0 ] && printf yes || printf no )" yes
+rigAssert "control: at least two sources' own messages are in it" "$( [ "$( LC_ALL=C grep -o -E 'RIG-MSG-[A-Z0-9]+' "$rigTmp/concurrent/masked" | LC_ALL=C sort -u | grep -c . )" -ge 2 ] && printf yes || printf no )" yes
 rigSweep misordered "$rigMisordered"
 rigAssert "control: the same identity check fails on a copy that consumes in finish order" "$( cmp -s "$rigTmp/misordered/masked" "$rigTmp/serial/masked" && printf same || printf differs )" differs
-rigAssert "the concurrent sweep leaves no mdat-* file" "$( ls -1 "$rigTmp/concurrent/ws/.local/temp" | LC_ALL=C grep -c '^mdat-' || : )" 0
-rigAssert "the serial sweep leaves none either"        "$( ls -1 "$rigTmp/serial/ws/.local/temp" | LC_ALL=C grep -c '^mdat-' || : )" 0
+rigAssert "the concurrent sweep leaves no mdat-* file" "$( ls -1 "$rigTmp/concurrent/ws/.local/temp" | grep -c '^mdat-' || : )" 0
+rigAssert "the serial sweep leaves none either"        "$( ls -1 "$rigTmp/serial/ws/.local/temp" | grep -c '^mdat-' || : )" 0
 printf '        timing, not asserted: concurrent %ss, one worker %ss (latency 0.3s, 30 DMs, 2 clients)\n' "$( cat "$rigTmp/concurrent/seconds" )" "$( cat "$rigTmp/serial/seconds" )"
 
 if [ "$rigFailCount" -ne 0 ] ; then

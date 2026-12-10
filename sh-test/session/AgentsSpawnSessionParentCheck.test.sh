@@ -82,7 +82,7 @@ rigAssert "the parent is still open while its child runs" "$( rigHeader "$rigSpa
 echo "-- 2. it closes once the child has ended --"
 kill "$rigChildPid" 2> /dev/null || : ; wait "$rigChildPid" 2> /dev/null || :
 rigChildPids=""
-LC_ALL=C awk '{ if ( $0 == "status: spawn-started" ) print "status: spawn-succeeded" ; else print ; }' "$rigSpawned/one-child/one-child.spawn.md" > "$rigSpawned/one-child/one-child.spawn.md.tmp" && mv -f "$rigSpawned/one-child/one-child.spawn.md.tmp" "$rigSpawned/one-child/one-child.spawn.md"
+awk '{ if ( $0 == "status: spawn-started" ) print "status: spawn-succeeded" ; else print ; }' "$rigSpawned/one-child/one-child.spawn.md" > "$rigSpawned/one-child/one-child.spawn.md.tmp" && mv -f "$rigSpawned/one-child/one-child.spawn.md.tmp" "$rigSpawned/one-child/one-child.spawn.md"
 rigWaitFor "the parent to close" 20 "grep -q '^status: spawn-succeeded$' '$rigSpawned/parent-b/parent-b.spawn.md'"
 rigAssert "the parent closes as succeeded" "$( rigHeader "$rigSpawned/parent-b/parent-b.spawn.md" status )" "spawn-succeeded"
 kill "$rigParentPid" 2> /dev/null || :
@@ -101,7 +101,7 @@ rigParentPid2="$( rigRunParent parent-c )"
 sleep 2
 kill "$rigChildPid2" 2> /dev/null || : ; wait "$rigChildPid2" 2> /dev/null || :
 rigChildPids=""
-LC_ALL=C awk '{ if ( $0 == "status: spawn-started" ) print "status: spawn-failed" ; else print ; }' "$rigSpawned/two-child/two-child.spawn.md" > "$rigSpawned/two-child/two-child.spawn.md.tmp" && mv -f "$rigSpawned/two-child/two-child.spawn.md.tmp" "$rigSpawned/two-child/two-child.spawn.md"
+awk '{ if ( $0 == "status: spawn-started" ) print "status: spawn-failed" ; else print ; }' "$rigSpawned/two-child/two-child.spawn.md" > "$rigSpawned/two-child/two-child.spawn.md.tmp" && mv -f "$rigSpawned/two-child/two-child.spawn.md.tmp" "$rigSpawned/two-child/two-child.spawn.md"
 rigWaitFor "the parent to close" 20 "grep -q '^status: spawn-failed$' '$rigSpawned/parent-c/parent-c.spawn.md'"
 rigAssert "a failed child closes its parent as failed" "$( rigHeader "$rigSpawned/parent-c/parent-c.spawn.md" status )" "spawn-failed"
 kill "$rigParentPid2" 2> /dev/null || :

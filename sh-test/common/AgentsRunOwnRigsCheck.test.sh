@@ -65,7 +65,7 @@ rigRc=$?
 rigPassRig="$( cat "$rigTmp/RigOwnPass.rig" 2> /dev/null )"
 rigFailRig="$( cat "$rigTmp/RigOwnFail.rig" 2> /dev/null )"
 [ -n "$rigPassRig" ] && [ -n "$rigFailRig" ] || rigRefuse "the tiny checks did not run, so no row would be measured: rc=$rigRc [$( tail -3 "$rigTmp/run.out" | tr '\n' ' ' )]"
-rigAssert "control: the runner ran both tiny checks, one passed and one failed" "$rigRc $( LC_ALL=C grep -c '^PASS  RigOwnPass' "$rigTmp/run.out" ) $( LC_ALL=C grep -c '^FAIL  RigOwnFail' "$rigTmp/run.out" )" "1 1 1"
+rigAssert "control: the runner ran both tiny checks, one passed and one failed" "$rigRc $( grep -c '^PASS  RigOwnPass' "$rigTmp/run.out" ) $( grep -c '^FAIL  RigOwnFail' "$rigTmp/run.out" )" "1 1 1"
 
 echo "-- 1. a passed check's own rig is removed --"
 rigAssert "the rig the passed check made through rigTempDir is gone" "$( [ -e "$rigPassRig" ] && printf there || printf gone )" gone

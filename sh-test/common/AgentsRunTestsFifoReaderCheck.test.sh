@@ -142,15 +142,15 @@ cat > "$rigTmp/subjects/stdin-reader.sh" <<'STDINREADER'
 mkfifo "$rigDir/feed" 2> /dev/null
 bash -c 'IFS= read -r rigLine' reader < "$rigDir/feed" > /dev/null 2>&1 &
 STDINREADER
-rigAssert "a background reader on a fifo with no door is flagged" "$( rigLeaks "$rigTmp/subjects" | LC_ALL=C grep -c '^red-shape\.sh:' )" "1"
-rigAssert "and the same reader on a door the shell holds is not flagged" "$( rigLeaks "$rigTmp/subjects" | LC_ALL=C grep -c '^door-shape\.sh:' || : )" "0"
-rigAssert "and a file that names a fifo and reads it from nowhere is not flagged" "$( rigLeaks "$rigTmp/subjects" | LC_ALL=C grep -c '^no-reader\.sh:' || : )" "0"
-rigAssert "and a file that ends another process through the helper does not thereby cover a reader it leaks" "$( rigLeaks "$rigTmp/subjects" | LC_ALL=C grep -c '^helper-hides-one\.sh:' )" "1"
-rigAssert "and a reader whose stdin is redirected from the fifo, never through exec 0<, is found too" "$( rigLeaks "$rigTmp/subjects" | LC_ALL=C grep -c '^stdin-reader\.sh:' )" "1"
+rigAssert "a background reader on a fifo with no door is flagged" "$( rigLeaks "$rigTmp/subjects" | grep -c '^red-shape\.sh:' )" "1"
+rigAssert "and the same reader on a door the shell holds is not flagged" "$( rigLeaks "$rigTmp/subjects" | grep -c '^door-shape\.sh:' || : )" "0"
+rigAssert "and a file that names a fifo and reads it from nowhere is not flagged" "$( rigLeaks "$rigTmp/subjects" | grep -c '^no-reader\.sh:' || : )" "0"
+rigAssert "and a file that ends another process through the helper does not thereby cover a reader it leaks" "$( rigLeaks "$rigTmp/subjects" | grep -c '^helper-hides-one\.sh:' )" "1"
+rigAssert "and a reader whose stdin is redirected from the fifo, never through exec 0<, is found too" "$( rigLeaks "$rigTmp/subjects" | grep -c '^stdin-reader\.sh:' )" "1"
 
 echo "-- 2. every fifo reader of sh-test ends with the check that starts it --"
 rigAssert "no file of sh-test starts a fifo reader that outlives it: a door in that file, the shared helper, or the one named allowance" \
-	"$( rigLeaks "$rigShTest" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" ""
+	"$( rigLeaks "$rigShTest" | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" ""
 
 echo "-- 3. the mechanism, run rather than read: a door ends its reader, and a bare fifo ends nothing --"
 ## The reading this check's rule rests on, measured here rather than trusted from a fixture's comment. Each arm

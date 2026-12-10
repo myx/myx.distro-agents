@@ -62,10 +62,10 @@ rigWait(){ ## result name, session id, then the options of the wait
 	printf '%s' "$waitRc" > "$rigTmp/$waitName.rc"
 }
 rigSources(){ ## result name -- the `# sources:` line without the floor of the session (`replies:` and `chat:`)
-	LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/$1.out" | head -1 | LC_ALL=C sed -e 's/replies:[^ ]* *//' -e 's/chat:[^ ]* *//' -e 's/ *$//'
+	sed -n 's/^# sources: //p' "$rigTmp/$1.out" | head -1 | sed -e 's/replies:[^ ]* *//' -e 's/chat:[^ ]* *//' -e 's/ *$//'
 }
 rigKinds(){ ## result name -- the kinds of the sources, sorted, space separated
-	rigSources "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed 's/:.*//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	rigSources "$1" | LC_ALL=C tr ' ' '\n' | sed 's/:.*//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 
 ## The collect of the duty's input scan: the same Wait, named by the member, the window one second, as the scan makes it.

@@ -50,7 +50,7 @@ rigItem(){ ## the store and its path (`vault epic-blueprint-x.md`, `board backlo
 ## puts under it are left out; a file that carries no frontmatter is the body as it stands. A row that
 ## compares a stored item against a hand-written body reads it through this, never the whole file.
 rigBody(){ ## item file
-	LC_ALL=C awk '
+	awk '
 		NR == 1 && $0 != "---" { body = 1 }
 		! body && $0 == "---" { fence++ ; next }
 		! body && fence >= 2 { body = 1 ; if ( $0 == "" ) next }
@@ -76,18 +76,18 @@ rigItem "vault planning-20261109-sprint.md" "$( printf '# Sprint\n\nrig plan\n' 
 rigItem "vault planning-20261109T0000Z-sprint.md" "$( printf '# Sprint\n\nrig plan\n' )"
 rigItem "vault notes-20261109.md" "$( printf '# Notes\n\nrig notes\n' )"
 rigOp "$rigDir/r1" "$rigItems" --get-vault-item --team-member magic-coordinator planning-20261109-sprint
-rigAssert "a date with no time: refused"                      "$( cat "$rigDir/r1.rc" ):$( LC_ALL=C grep -c 'is no valid planning name' "$rigDir/r1.err" )" "1:1"
-rigAssert "and nothing of it is printed"                      "$( LC_ALL=C grep -c 'rig plan' "$rigDir/r1" )" 0
+rigAssert "a date with no time: refused"                      "$( cat "$rigDir/r1.rc" ):$( grep -c 'is no valid planning name' "$rigDir/r1.err" )" "1:1"
+rigAssert "and nothing of it is printed"                      "$( grep -c 'rig plan' "$rigDir/r1" )" 0
 rigOp "$rigDir/r2" "$rigItems" --get-vault-item --team-member magic-coordinator planning-20261109T0000Z-sprint
-rigAssert "the same item under a valid name is read"          "$( cat "$rigDir/r2.rc" ):$( LC_ALL=C grep -c 'rig plan' "$rigDir/r2" )" "0:1"
+rigAssert "the same item under a valid name is read"          "$( cat "$rigDir/r2.rc" ):$( grep -c 'rig plan' "$rigDir/r2" )" "0:1"
 rigOp "$rigDir/r3" "$rigItems" --get-vault-item --team-member magic-coordinator notes-20261109
-rigAssert "a name with no type word is not the rule's"        "$( cat "$rigDir/r3.rc" ):$( LC_ALL=C grep -c 'rig notes' "$rigDir/r3" )" "0:1"
+rigAssert "a name with no type word is not the rule's"        "$( cat "$rigDir/r3.rc" ):$( grep -c 'rig notes' "$rigDir/r3" )" "0:1"
 
 echo "-- the typed write refuses a name its contract does not accept --"
 rigScenario write
 printf '# Epic\n\nrig epic\n' | rigOp "$rigDir/w1" "$rigItems" --upsert-vault-epic-blueprint --team-member magic-coordinator epic-blueprint-20261102-rig --upsert-from-stdin
-rigAssert "a typed write under a date with no time: refused"  "$( cat "$rigDir/w1.rc" ):$( LC_ALL=C grep -c 'is no valid epic-blueprint name' "$rigDir/w1.err" )" "1:1"
-rigAssert "and nothing is written"                            "$( if [ -d "$rigStore/vault" ] ; then ls "$rigStore/vault" | LC_ALL=C grep -c 'epic-blueprint-' || : ; else printf 0 ; fi )" 0
+rigAssert "a typed write under a date with no time: refused"  "$( cat "$rigDir/w1.rc" ):$( grep -c 'is no valid epic-blueprint name' "$rigDir/w1.err" )" "1:1"
+rigAssert "and nothing is written"                            "$( if [ -d "$rigStore/vault" ] ; then ls "$rigStore/vault" | grep -c 'epic-blueprint-' || : ; else printf 0 ; fi )" 0
 
 echo "-- the rename moves the item and repoints what names it, whole names only --"
 rigScenario rename
@@ -95,25 +95,25 @@ rigItem "vault epic-blueprint-20261102-rig.md" "$( printf '# Epic\n\nrig epic\n'
 rigItem "board backlog task-20261102T0000Z-rig.md" "$( printf -- '---\ntype: task\n---\n\ntracking: vault/epic-blueprint-20261102-rig.md\nsee epic-blueprint-20261102-rig, and epic-blueprint-20261102-rig-old stays\n' )"
 rigItem "inbox magic-coordinator note-20261102T0000Z-rig.md" "$( printf 'nothing here\n' )"
 rigOp "$rigDir/m1" "$rigTools" --intern-op-vault-item-rename magic-coordinator epic-blueprint-20261102-rig epic-blueprint-20261102T0000Z-rig
-rigAssert "the rename succeeds and says what it did"          "$( cat "$rigDir/m1.rc" ):$( LC_ALL=C grep -c -x 'REPOINTED: 1 item(s)' "$rigDir/m1" )" "0:1"
+rigAssert "the rename succeeds and says what it did"          "$( cat "$rigDir/m1.rc" ):$( grep -c -x 'REPOINTED: 1 item(s)' "$rigDir/m1" )" "0:1"
 rigAssert "the item stands under its new name only"           "$( [ -f "$rigStore/vault/epic-blueprint-20261102T0000Z-rig.md" ] && printf new ):$( [ -e "$rigStore/vault/epic-blueprint-20261102-rig.md" ] && printf old || printf gone )" "new:gone"
-rigAssert "every whole citation names the new name"           "$( LC_ALL=C grep -c 'epic-blueprint-20261102T0000Z-rig' "$rigStore/board/backlog/task-20261102T0000Z-rig.md" )" 2
-rigAssert "a longer name that starts the same is untouched"   "$( LC_ALL=C grep -c 'epic-blueprint-20261102-rig-old stays' "$rigStore/board/backlog/task-20261102T0000Z-rig.md" )" 1
+rigAssert "every whole citation names the new name"           "$( grep -c 'epic-blueprint-20261102T0000Z-rig' "$rigStore/board/backlog/task-20261102T0000Z-rig.md" )" 2
+rigAssert "a longer name that starts the same is untouched"   "$( grep -c 'epic-blueprint-20261102-rig-old stays' "$rigStore/board/backlog/task-20261102T0000Z-rig.md" )" 1
 rigAssert "an item naming nothing of it is left as it was"    "$( rigBody "$rigStore/inboxes/magic-coordinator/incoming/note-20261102T0000Z-rig.md" )" "nothing here"
 
 echo "-- the rename refuses, changing nothing --"
 rigOp "$rigDir/m2" "$rigTools" --intern-op-vault-item-rename magic-coordinator epic-blueprint-20261102T0000Z-rig epic-blueprint-20261102-again
 rigAssert "a new name the rule refuses"                       "$( cat "$rigDir/m2.rc" ):$( [ -f "$rigStore/vault/epic-blueprint-20261102T0000Z-rig.md" ] && printf kept )" "1:kept"
 rigOp "$rigDir/m3" "$rigTools" --intern-op-vault-item-rename magic-coordinator epic-blueprint-20261103T0000Z-none epic-blueprint-20261103T0000Z-other
-rigAssert "an old item that is not there"                     "$( cat "$rigDir/m3.rc" ):$( if [ -d "$rigStore/vault" ] ; then ls "$rigStore/vault" | LC_ALL=C grep -c 'other' || : ; else printf 0 ; fi )" "1:0"
+rigAssert "an old item that is not there"                     "$( cat "$rigDir/m3.rc" ):$( if [ -d "$rigStore/vault" ] ; then ls "$rigStore/vault" | grep -c 'other' || : ; else printf 0 ; fi )" "1:0"
 rigItem "vault epic-blueprint-20261104T0000Z-other.md" "$( printf '# Other\n' )"
 rigOp "$rigDir/m4" "$rigTools" --intern-op-vault-item-rename magic-coordinator epic-blueprint-20261104T0000Z-other epic-blueprint-20261102T0000Z-rig
-rigAssert "a new name already taken"                          "$( cat "$rigDir/m4.rc" ):$( LC_ALL=C grep -c 'rig epic' "$rigStore/vault/epic-blueprint-20261102T0000Z-rig.md" ):$( [ -f "$rigStore/vault/epic-blueprint-20261104T0000Z-other.md" ] && printf kept )" "1:1:kept"
+rigAssert "a new name already taken"                          "$( cat "$rigDir/m4.rc" ):$( grep -c 'rig epic' "$rigStore/vault/epic-blueprint-20261102T0000Z-rig.md" ):$( [ -f "$rigStore/vault/epic-blueprint-20261104T0000Z-other.md" ] && printf kept )" "1:1:kept"
 
 echo "-- the name check reads the date after a type word of several words --"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.include" || rigRefuse "the name shape include did not load"
 rigAssert "epic-blueprint-20261128T0000Z-team-design.md is told no warning" "[$( AgentsToolsItemNameShapeFault epic-blueprint-20261128T0000Z-team-design.md )]" "[]"
-rigAssert "control: task-2026-11-28-x.md is still told the warning" "$( AgentsToolsItemNameShapeFault task-2026-11-28-x.md | LC_ALL=C grep -c 'does not follow the naming Rule' )" 1
+rigAssert "control: task-2026-11-28-x.md is still told the warning" "$( AgentsToolsItemNameShapeFault task-2026-11-28-x.md | grep -c 'does not follow the naming Rule' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ VAULT ITEM NAME CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

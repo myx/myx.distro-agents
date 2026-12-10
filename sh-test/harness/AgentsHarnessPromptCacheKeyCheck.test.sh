@@ -92,13 +92,13 @@ rigRun(){ ## leaf name, then the leaf arguments this scenario adds
 ## The key a request body carries, or `absent`.
 rigBodyKey(){ ## request file
 	[ -f "$1" ] || { printf 'no-such-request' ; return 0 ; }
-	LC_ALL=C sed -n 's/.*"prompt_cache_key":"\([^"]*\)".*/\1/p' "$1" | sed -n 1p | grep . || printf 'absent'
+	sed -n 's/.*"prompt_cache_key":"\([^"]*\)".*/\1/p' "$1" | sed -n 1p | grep . || printf 'absent'
 }
 
 ## The x-grok-conv-id header value a round sent on stdin, or `absent`.
 rigHeaderKey(){ ## stdin file
 	[ -f "$1" ] || { printf 'no-such-request' ; return 0 ; }
-	LC_ALL=C sed -n 's/^x-grok-conv-id: //p' "$1" | sed -n 1p | grep . || printf 'absent'
+	sed -n 's/^x-grok-conv-id: //p' "$1" | sed -n 1p | grep . || printf 'absent'
 }
 
 rigPassCount=0
@@ -151,7 +151,7 @@ rigAssert "round 1 carries an opaque key"                         "$( rigKeyShap
 rigAssert "round 2 carries the identical key"             "$rigKeyA2" "$rigKeyA1"
 rigAssert "x-grok-conv-id is the same value, round 1"     "$( rigHeaderKey "$rigScenarioDir/stdin.1" )" "$rigKeyA1"
 rigAssert "x-grok-conv-id is the same value, round 2"     "$( rigHeaderKey "$rigScenarioDir/stdin.2" )" "$rigKeyA1"
-rigAssert "the key sits after stream_options"             "$( LC_ALL=C grep -c '"stream_options":{"include_usage":true},"prompt_cache_key":"' "$rigScenarioDir/req.1" )" 1
+rigAssert "the key sits after stream_options"             "$( grep -c '"stream_options":{"include_usage":true},"prompt_cache_key":"' "$rigScenarioDir/req.1" )" 1
 rigVerdict "one session, two rounds -- one key, in the body and the xAI header"
 
 ## B. A restart of the same session is a new process with the same key.

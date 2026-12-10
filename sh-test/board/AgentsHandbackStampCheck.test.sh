@@ -31,7 +31,7 @@ hsAssert(){ ## what, got, want
 hsAssert "the handed-back item is marked" "$( grep -c '^handback-given: ' "$hsData/board/running/task-20261127T0200Z-handed-back.md" )" "1"
 hsAssert "the still-running item is not marked" "$( grep -c '^handback-given: ' "$hsData/board/running/task-20261127T0200Z-still-running.md" || : )" "0"
 hsAssert "the item with no receipt is not marked" "$( grep -c '^handback-given: ' "$hsData/board/running/task-20261127T0201Z-no-receipt.md" || : )" "0"
-hsAssert "one line says one marked" "$( printf '%s\n' "$hsOut" | LC_ALL=C grep -c '1 item(s) marked handed back, 0 refused' )" "1"
+hsAssert "one line says one marked" "$( printf '%s\n' "$hsOut" | grep -c '1 item(s) marked handed back, 0 refused' )" "1"
 hsAssert "the item stays running" "$( [ -f "$hsData/board/running/task-20261127T0200Z-handed-back.md" ] && echo running || echo moved )" "running"
 if [ "$hsFails" -ne 0 ] ; then
 	echo "⛔ HANDBACK STAMP CHECK FAILED: $hsFails of $(( hsPasses + hsFails )) assertion(s)" >&2 ; exit 1

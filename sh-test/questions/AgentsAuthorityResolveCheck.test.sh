@@ -98,7 +98,7 @@ rigField(){ ## file, field
 ## The record of a question or a request by its id, wherever its subsystem keeps it under .local.
 rigRecordOf(){ ## pending id
 	[ -n "$1" ] || return 0
-	find "$rigWs/.local" -type f -name "$1.md" 2> /dev/null | LC_ALL=C sed -n 1p
+	find "$rigWs/.local" -type f -name "$1.md" 2> /dev/null | sed -n 1p
 }
 rigStatus(){ ## pending id -- `<status>:<verdict>` of that record
 	local statusFile="$( rigRecordOf "$1" )"
@@ -117,7 +117,7 @@ rigAsk(){ ## asking run, its member, kind, further arguments of the open...
 	[ -n "$rigPend" ] && [ -n "$( rigRecordOf "$rigPend" )" ] || rigRefuse "no pending question could be opened"
 }
 rigOptions="$( printf -- '- keep: keep the file\n- drop: drop it\n- move: move it' )"
-rigPendingId(){ LC_ALL=C sed -n '1s/^PENDING \([^ ]*\).*/\1/p' "$rigTmp/op.out" ; }
+rigPendingId(){ sed -n '1s/^PENDING \([^ ]*\).*/\1/p' "$rigTmp/op.out" ; }
 ## The request a PENDING line names: `<kind> <address-to>`, or none.
 rigRequest(){ ## pending id
 	local requestFile="$( rigRecordOf "$1" )"
@@ -138,11 +138,11 @@ rigRequestsTo(){ ## addressee
 		[ "$( rigField "$requestsFile" address-to )" = "$1" ] || continue
 		[ "$( rigField "$requestsFile" session-id )" != "" ] || continue
 		printf '%s\n' "$requestsFile"
-	done | LC_ALL=C grep -c . || :
+	done | grep -c . || :
 }
 rigSeen=""
 ## By the record's id, its file name: a record the tooling moves (a closed one into pending/closed/) is no new one.
-rigSeenMark(){ rigSeen=" $( find "$rigWs/.local" -type f -name '*.md' 2> /dev/null | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" ; }
+rigSeenMark(){ rigSeen=" $( find "$rigWs/.local" -type f -name '*.md' 2> /dev/null | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" ; }
 rigNewRequest(){ ## -- the id of a request record made since rigSeenMark, whose address-to is set
 	local newFile
 	for newFile in $( find "$rigWs/.local" -type f -name '*.md' 2> /dev/null ) ; do
@@ -191,8 +191,8 @@ rigOwnerPosts(){ ## fixed text -- how many posts to the human-owner's channel ho
 	local ownerPost ownerCount=0
 	for ownerPost in "$rigTmp"/post.* ; do
 		[ -f "$ownerPost" ] || continue
-		LC_ALL=C grep -q -F '"channel":"URIGOWNER"' "$ownerPost" 2> /dev/null || LC_ALL=C grep -q -F '"channel": "URIGOWNER"' "$ownerPost" 2> /dev/null || continue
-		LC_ALL=C grep -q -F -- "$1" "$ownerPost" && ownerCount=$(( ownerCount + 1 ))
+		grep -q -F '"channel":"URIGOWNER"' "$ownerPost" 2> /dev/null || grep -q -F '"channel": "URIGOWNER"' "$ownerPost" 2> /dev/null || continue
+		grep -q -F -- "$1" "$ownerPost" && ownerCount=$(( ownerCount + 1 ))
 	done
 	printf '%s' "$ownerCount"
 }
@@ -258,7 +258,7 @@ echo "-- 3. --escalate-enqueue: PENDING, a request to the reports-to, the origin
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer keep --escalate-enqueue ; rigOpRc=$?
 rigEscalated="$( rigPendingId )"
 rigAssert "the first line is PENDING <id>, exit 0"            "$rigOpRc:$( [ -n "$rigEscalated" ] && printf pending || LC_ALL=C sed -n 1p "$rigTmp/op.out" )" "0:pending"
-rigAssert "the request is addressed to the reports-to"        "$( rigRequest "$rigEscalated" | LC_ALL=C sed 's/^[^ ]* //' )" magic-coordinator
+rigAssert "the request is addressed to the reports-to"        "$( rigRequest "$rigEscalated" | sed 's/^[^ ]* //' )" magic-coordinator
 rigAssert "the original is untouched"                         "$( rigStatus "$rigPend" )" "reply-pending:"
 rigAssert "its pending state is under .local/, not under .local/agents/" "$( case "$( rigRecordOf "$rigEscalated" )" in ('') printf none ;; ("$rigWs/.local/agents/"*) printf under-agents ;; (*) printf outside-agents ;; esac )" outside-agents
 rigTesterPend="$rigPend"
@@ -266,7 +266,7 @@ rigTesterPend="$rigPend"
 echo "-- 4. a run with no reports-to and no parent: the enqueued request goes to the owners role --"
 rigAsk rig-orphan magic-tester decision --options "$rigOptions"
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer drop --escalate-enqueue ; rigOpRc=$?
-rigAssert "PENDING, the request addressed to human-owner"     "$rigOpRc:$( rigRequest "$( rigPendingId )" | LC_ALL=C sed 's/^[^ ]* //' )" "0:human-owner"
+rigAssert "PENDING, the request addressed to human-owner"     "$rigOpRc:$( rigRequest "$( rigPendingId )" | sed 's/^[^ ]* //' )" "0:human-owner"
 rigAssert "the original is untouched"                         "$( rigStatus "$rigPend" )" "reply-pending:"
 
 echo "-- 5. a console account mapped to an owner: a confirmation to the owner's channel, and only that acts --"
@@ -277,7 +277,7 @@ rigSeenMark
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer drop
 rigAssert "not at once: the original is untouched"            "$( rigStatus "$rigPend" )" "reply-pending:"
 rigConfirm="$( rigNewRequest )"
-rigAssert "a confirmation is posted to the owner's own channel" "$( [ -n "$rigConfirm" ] && printf made || printf none ):$( rigOwnerPosts "$rigAcct" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "posted" : "not-posted" ; }' )" "made:posted"
+rigAssert "a confirmation is posted to the owner's own channel" "$( [ -n "$rigConfirm" ] && printf made || printf none ):$( rigOwnerPosts "$rigAcct" | awk '{ print ( $1 >= 1 ) ? "posted" : "not-posted" ; }' )" "made:posted"
 rigAssert "the confirmation goes as a readback"               "$( rigRequest "$rigConfirm" | LC_ALL=C cut -d' ' -f1 )" readback
 rigConfirmTs="$( rigField "$( rigRecordOf "$rigConfirm" )" question-ts 2> /dev/null )"
 if [ -n "$rigConfirmTs" ] ; then
@@ -291,9 +291,9 @@ echo "-- 6. a grant by the owners role, a recorded permission: refused before it
 rigAsk rig-granted-a keeper-myx decision --options "$rigOptions"
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer keep ; rigOpRc=$?
 rigAssert "before the grant: refused"                         "$( rigRefusal magic-coordinator )" refused:names-it:wait:enqueue
-rigGrantRefusal="$( LC_ALL=C grep -h -o -E 'refusal-[0-9a-f-]+' "$rigTmp/op.out" "$rigTmp/op.err" | LC_ALL=C sed -n 1p )"
+rigGrantRefusal="$( LC_ALL=C grep -h -o -E 'refusal-[0-9a-f-]+' "$rigTmp/op.out" "$rigTmp/op.err" | sed -n 1p )"
 rigOp --intern-op-permission-grant-open human-owner --session-id rig-grant --refusal-id "${rigGrantRefusal:-none}" --kind session ; rigOpRc=$?
-rigAssert "the owners role grants it, recorded"               "$rigOpRc:$( LC_ALL=C grep -c '^GRANT: session ' "$rigTmp/op.out" )" "0:1"
+rigAssert "the owners role grants it, recorded"               "$rigOpRc:$( grep -c '^GRANT: session ' "$rigTmp/op.out" )" "0:1"
 rigAsk rig-granted-b magic-tester decision --options "$rigOptions"
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer drop ; rigOpRc=$?
 rigAssert "after the grant: another question of that session is answered at once" "$rigOpRc:$( rigPendingId ):$( rigStatus "$rigPend" )" "0::reply-received:drop"
@@ -345,15 +345,15 @@ echo "-- 10. a choice among answers goes up the chain as a choice --"
 rigAsk rig-chain magic-developer decision --options "$rigOptions"
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer move --escalate-enqueue
 rigChoice="$( rigPendingId )"
-rigAssert "a request to the reports-to, the tester's run in its session" "$( rigRequest "$rigChoice" | LC_ALL=C sed 's/^[^ ]* //' )" "rig-cow:magic-tester"
+rigAssert "a request to the reports-to, the tester's run in its session" "$( rigRequest "$rigChoice" | sed 's/^[^ ]* //' )" "rig-cow:magic-tester"
 rigAssert "a choice, not a permission: its kind is decision, and its options are the question's" \
-	"$( rigRequest "$rigChoice" | LC_ALL=C cut -d' ' -f1 ):$( LC_ALL=C grep -c -E '(keep|drop|move)' "$( rigRecordOf "$rigChoice" )" 2> /dev/null | LC_ALL=C awk '{ print ( $1 >= 3 ) ? "options" : "no-options" ; }' )" "decision:options"
+	"$( rigRequest "$rigChoice" | LC_ALL=C cut -d' ' -f1 ):$( grep -c -E '(keep|drop|move)' "$( rigRecordOf "$rigChoice" )" 2> /dev/null | awk '{ print ( $1 >= 3 ) ? "options" : "no-options" ; }' )" "decision:options"
 ## An escalation that names no target goes to the run's reports-to; it always waits, so it is bounded here.
 printf '{"question":"Which of keep, drop or move is right for the developer file?","options":"keep: keep the file\\ndrop: drop it\\nmove: move it","timeout":2}' > "$rigTmp/escalate.args"
 rigSeenMark
 ( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_DATA_ROOT MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" \
 	MDAT_SESSION_ID=rig-cow MDAT_SPAWN_SESSION_ID=rig-tester MDAT_SPAWN_AGENT=magic-tester bash "$rigHarness" --intern-tool EscalateDecision < "$rigTmp/escalate.args" ) > "$rigTmp/escalate.out" 2> "$rigTmp/escalate.err"
-rigAssert "the tester's run escalates it again: to its own reports-to, magic-coordinator" "$( rigRequest "$( rigNewRequest )" | LC_ALL=C sed 's/^[^ ]* //' )" magic-coordinator
+rigAssert "the tester's run escalates it again: to its own reports-to, magic-coordinator" "$( rigRequest "$( rigNewRequest )" | sed 's/^[^ ]* //' )" magic-coordinator
 
 echo "-- 11. the coordinator escalates up, never to itself --"
 rigAsk rig-tester magic-tester decision --options "$rigOptions"
@@ -364,7 +364,7 @@ for rigCase in "p|rig-parent" "u|user-rig-starter" "n|human-owner" ; do
 	rigWhich="${rigCase%%|*}" ; rigTo="${rigCase#*|}"
 	rigAsk "rig-asks-$rigWhich" keeper-myx decision --options "$rigOptions"
 	RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION="rig-coord-$rigWhich" rigOp --answer-escalation --team-member magic-coordinator "$rigPend" keep --escalate-enqueue ; rigOpRc=$?
-	rigAssert "coordinator $rigWhich: PENDING, a request to $rigTo" "$rigOpRc:$( rigRequest "$( rigPendingId )" | LC_ALL=C sed -e 's/^[^ ]* //' -e 's/:.*//' )" "0:$rigTo"
+	rigAssert "coordinator $rigWhich: PENDING, a request to $rigTo" "$rigOpRc:$( rigRequest "$( rigPendingId )" | sed -e 's/^[^ ]* //' -e 's/:.*//' )" "0:$rigTo"
 	rigAssert "coordinator $rigWhich: the original untouched"  "$( rigStatus "$rigPend" )" "reply-pending:"
 done
 rigAssert "and no request is addressed to magic-coordinator itself" "$( rigRequestsTo magic-coordinator )" "$rigToCoordBefore"
@@ -384,7 +384,7 @@ if [ -n "$rigTextTs" ] && [ -n "$rigTextThread" ] ; then
 fi
 rigOp --intern-op-pending-reply-collect --ended --context rig-authority
 rigAssert "after the sweep, the request holds the holder's text, and the original is answered with it" \
-	"$( rigField "$( rigRecordOf "$rigText" )" chosen ):$( rigField "$( rigRecordOf "$rigTextPend" )" status ):$( LC_ALL=C grep -c -F 'the holder text' "$( rigRecordOf "$rigTextPend" )" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "its-text" : "not-its-text" ; }' )" \
+	"$( rigField "$( rigRecordOf "$rigText" )" chosen ):$( rigField "$( rigRecordOf "$rigTextPend" )" status ):$( grep -c -F 'the holder text' "$( rigRecordOf "$rigTextPend" )" | awk '{ print ( $1 >= 1 ) ? "its-text" : "not-its-text" ; }' )" \
 	"the holder text:reply-received:its-text"
 
 echo "-- 14. --escalate-wait --escalate-stop: approved acts, Cancel withdraws the request, Enqueue leaves it pending for the sweep --"
@@ -425,12 +425,12 @@ rigAssert "the sweep acts on the holder's allow: the original is answered as the
 echo "-- 15. a request is posted in RequestPermission's form, with its emoji, and answered by reply or by click --"
 rm -f "$rigTmp"/post.* "$rigTmp/posts" "$rigTmp/reactions"
 rigDismissAsk rig-tester magic-tester
-rigPostFile="$( LC_ALL=C grep -l -F 'Allow **answer question' "$rigTmp"/post.* 2> /dev/null | LC_ALL=C sed -n 1p )"
-rigAssert "the post is the permission's: its first line says plainly what is asked, and for whom" "$( LC_ALL=C grep -c -F "Allow **answer question $rigOrig with yes** for **user-$rigAcct**?" "${rigPostFile:-/nonexistent}" )" 1
+rigPostFile="$( grep -l -F 'Allow **answer question' "$rigTmp"/post.* 2> /dev/null | sed -n 1p )"
+rigAssert "the post is the permission's: its first line says plainly what is asked, and for whom" "$( grep -c -F "Allow **answer question $rigOrig with yes** for **user-$rigAcct**?" "${rigPostFile:-/nonexistent}" )" 1
 rigAssert "it has the permission's parts: why, the task, how to answer, the refusal by its id; and the old wording is gone" \
-	"$( LC_ALL=C grep -c -F -e 'Why this task needs it' -e 'How to answer' -e 'allow-session' -e 'Refusal:' "${rigPostFile:-/nonexistent}" ):$( LC_ALL=C grep -c -F 'asks for the authority of' "${rigPostFile:-/nonexistent}" || : )" "1:0"
-rigAssert "the emoji of a permission are placed under it: deny, allow once, allow for the session" "$( LC_ALL=C grep -F "$( rigOf "$rigReq" question-ts ) " "$rigTmp/reactions" 2> /dev/null | LC_ALL=C sed 's/^[^ ]* //' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "one repeat x "
-rigAssert "the request keeps the refusal it logged, and the slots of its post" "$( rigOf "$rigReq" refusal-id | LC_ALL=C cut -c1-8 ):$( [ -f "$( rigRecordOf "$rigReq" | LC_ALL=C sed 's/\.md$//' ).fields" ] && printf kept || printf none )" "refusal-:kept"
+	"$( grep -c -F -e 'Why this task needs it' -e 'How to answer' -e 'allow-session' -e 'Refusal:' "${rigPostFile:-/nonexistent}" ):$( grep -c -F 'asks for the authority of' "${rigPostFile:-/nonexistent}" || : )" "1:0"
+rigAssert "the emoji of a permission are placed under it: deny, allow once, allow for the session" "$( LC_ALL=C grep -F "$( rigOf "$rigReq" question-ts ) " "$rigTmp/reactions" 2> /dev/null | sed 's/^[^ ]* //' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "one repeat x "
+rigAssert "the request keeps the refusal it logged, and the slots of its post" "$( rigOf "$rigReq" refusal-id | LC_ALL=C cut -c1-8 ):$( [ -f "$( rigRecordOf "$rigReq" | sed 's/\.md$//' ).fields" ] && printf kept || printf none )" "refusal-:kept"
 for rigMode in reply click ; do
 	for rigWord in "allow-once|one" "deny|x" ; do
 		rigDismissAsk rig-tester magic-tester
@@ -444,7 +444,7 @@ rigDismissAsk rig-tester magic-tester
 rigThreadReply "$rigReq" allow-session
 rigCollect
 rigAssert "reply allow-session: read, and the dismissal acted" "$( rigOf "$rigReq" verdict ):$( rigOf "$rigOrig" status )" "allow-session:reply-received"
-rigAssert "it gave the requester the authority over the session while it lives: a grant of its refusal, by session" "$( LC_ALL=C grep -c "^session:authority:magic-coordinator:" "$rigWs/.local/agents/sessions/rig-cow/grants" 2> /dev/null | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "granted" : "none" ; }' )" granted
+rigAssert "it gave the requester the authority over the session while it lives: a grant of its refusal, by session" "$( LC_ALL=C grep -c "^session:authority:magic-coordinator:" "$rigWs/.local/agents/sessions/rig-cow/grants" 2> /dev/null | awk '{ print ( $1 >= 1 ) ? "granted" : "none" ; }' )" granted
 rigAsk rig-tester magic-tester question --select yes-no
 rigSeenMark
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer yes ; rigOpRc=$?
@@ -454,7 +454,7 @@ rigThreadClick "$rigReq" repeat
 rigCollect
 rigAssert "click allow-session: read, and the dismissal acted" "$( rigOf "$rigReq" verdict ):$( rigOf "$rigOrig" status )" "allow-session:reply-received"
 rigAssert "and its session has the grant too" "$( LC_ALL=C grep -c "^session:authority:" "$rigWs/.local/agents/sessions/rig-alone/grants" 2> /dev/null || : )" 1
-rigAssert "the grant is signed by the answerer the reader names, never by the owners role instead" "$( LC_ALL=C sed -n 's/^session:authority:[^:]*:\([^:]*\):.*$/\1/p' "$rigWs/.local/agents/sessions/rig-alone/grants" | LC_ALL=C sed -n 1p )" "URIGOWNER"
+rigAssert "the grant is signed by the answerer the reader names, never by the owners role instead" "$( sed -n 's/^session:authority:[^:]*:\([^:]*\):.*$/\1/p' "$rigWs/.local/agents/sessions/rig-alone/grants" | sed -n 1p )" "URIGOWNER"
 rigDismissAsk rig-asks-n keeper-myx
 rigNobodySaid="$( cd "$rigWs" && MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" \
 	bash -c '. "$1"/*/AgentsTools.Authority.include || exit 1 ; AgentsToolsAuthorityRequestSettle "$2" allow-session ""' rig-nobody "$rigHere" "$( rigRecordOf "$rigReq" )" 2>&1 )"
@@ -471,7 +471,7 @@ rigOp --manager-pending-reply-answer --id "$rigConfirmPend" --answer yes
 rigConfirm="$( rigNewRequest )"
 rigConfirmTs="$( rigOf "$rigConfirm" question-ts )"
 rigAssert "the confirmation is posted in the same form, to the owner's channel, and goes as a readback" "$( rigOwnerPosts "Allow **answer question $rigConfirmPend with yes**" ):$( rigOf "$rigConfirm" kind )" "1:readback"
-rigAssert "its emoji are the form's: confirm and stop" "$( LC_ALL=C grep -F "$rigConfirmTs " "$rigTmp/reactions" 2> /dev/null | LC_ALL=C sed 's/^[^ ]* //' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "+1 x "
+rigAssert "its emoji are the form's: confirm and stop" "$( LC_ALL=C grep -F "$rigConfirmTs " "$rigTmp/reactions" 2> /dev/null | sed 's/^[^ ]* //' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "+1 x "
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"Confirm?","reactions":[{"name":"+1","count":1,"users":["URIGOWNER"]}]}],"has_more":false}\n' "$rigConfirmTs" > "$rigTmp/replies.$rigConfirmTs.json"
 rigCollect
 rigAssert "a click on the thumb confirms: the original is answered" "$( rigOf "$rigConfirm" verdict ):$( rigStatus "$rigConfirmPend" )" "yes:reply-received:yes"
@@ -526,7 +526,7 @@ rigToldCount(){ ## text -- how many posts made since this section began hold it
 	toldNo="$rigToldMark"
 	while [ "$toldNo" -lt "$toldLast" ] ; do
 		toldNo=$(( toldNo + 1 ))
-		[ -f "$rigTmp/post.$toldNo" ] && LC_ALL=C grep -q -F -- "$1" "$rigTmp/post.$toldNo" && toldCount=$(( toldCount + 1 ))
+		[ -f "$rigTmp/post.$toldNo" ] && grep -q -F -- "$1" "$rigTmp/post.$toldNo" && toldCount=$(( toldCount + 1 ))
 	done
 	printf '%s' "$toldCount"
 }
@@ -565,7 +565,7 @@ rigThreadOpen "$rigY1Req"
 ## Two progress lines are waited for, not a fixed time: on a loaded host the looks between them take longer.
 rigProgressTwice(){ [ "$( LC_ALL=C grep -c -E "^waiting [0-9]+s, [0-9]+ checks, 0 errors \(request $rigY1Req\)" "$rigTmp/y1.err" 2> /dev/null )" -ge 2 ] ; }
 rigWaitFor 60 rigProgressTwice
-rigAssert "it prints a progress line now and then: how long it has waited, how many looks it made, how many failed" "$( LC_ALL=C grep -c -E "^waiting [0-9]+s, [0-9]+ checks, 0 errors \(request $rigY1Req\)" "$rigTmp/y1.err" | LC_ALL=C awk '{ print ( $1 >= 2 ) ? "repeated" : "only " $1 ; }' )" "repeated"
+rigAssert "it prints a progress line now and then: how long it has waited, how many looks it made, how many failed" "$( LC_ALL=C grep -c -E "^waiting [0-9]+s, [0-9]+ checks, 0 errors \(request $rigY1Req\)" "$rigTmp/y1.err" | awk '{ print ( $1 >= 2 ) ? "repeated" : "only " $1 ; }' )" "repeated"
 ## the first wait is pending; a second request for another session, and a third, are posted at once: nothing is held across a wait
 rigPosts1="$( cat "$rigTmp/posts" 2> /dev/null || echo 0 )"
 rigWaitAsk "$rigTmp/y2" rig-asks-u keeper-myx
@@ -579,8 +579,8 @@ rigBgPid="$rigY2Pid" ; rigBgDone 40 ; rigBgPid="$rigY3Pid" ; rigBgDone 40
 rigSeenMark
 rigBgOwn "$rigTmp/y4" --manager-pending-reply-answer --id "$rigY1Pend" --answer yes --escalate-wait
 rigY4Pid="$rigBgPid"
-rigWaitFor 40 env LC_ALL=C grep -q -F "already asked as $rigY1Req, waiting" "$rigTmp/y4.out"
-rigAssert "a repeat for the same target says it plainly, makes no new request, and waits on that one" "$( LC_ALL=C grep -c -F "already asked as $rigY1Req, waiting" "$rigTmp/y4.out" ):$( rigNewRequest ):$( rigAlive "$rigY4Pid" )" "1::alive"
+rigWaitFor 40 env grep -q -F "already asked as $rigY1Req, waiting" "$rigTmp/y4.out"
+rigAssert "a repeat for the same target says it plainly, makes no new request, and waits on that one" "$( grep -c -F "already asked as $rigY1Req, waiting" "$rigTmp/y4.out" ):$( rigNewRequest ):$( rigAlive "$rigY4Pid" )" "1::alive"
 rigThreadReply "$rigY1Req" allow-once
 rigBgPid="$rigY1Pid" ; rigBgDone 40 ; rigY1Rc="$rigBgStatus"
 rigBgPid="$rigY4Pid" ; rigBgDone 40 ; rigY4Rc="$rigBgStatus"
@@ -593,8 +593,8 @@ rigOp --manager-pending-reply-answer --id "$rigZPend" --answer yes --escalate-en
 rigZReq="$( rigPendingId )"
 rigBgOwn "$rigTmp/z1" --manager-pending-reply-answer --id "$rigZPend" --answer yes --escalate-wait
 rigZPid="$rigBgPid"
-rigWaitFor 40 env LC_ALL=C grep -q -F "already asked as $rigZReq, waiting" "$rigTmp/z1.out"
-rigAssert "a repeat of an enqueued call joins it: said plainly, the request becomes a waited one, and no new request is made" "$( LC_ALL=C grep -c -F "already asked as $rigZReq, waiting" "$rigTmp/z1.out" ):$( rigOf "$rigZReq" request-mode ):$( rigAlive "$rigZPid" )" "1:wait:alive"
+rigWaitFor 40 env grep -q -F "already asked as $rigZReq, waiting" "$rigTmp/z1.out"
+rigAssert "a repeat of an enqueued call joins it: said plainly, the request becomes a waited one, and no new request is made" "$( grep -c -F "already asked as $rigZReq, waiting" "$rigTmp/z1.out" ):$( rigOf "$rigZReq" request-mode ):$( rigAlive "$rigZPid" )" "1:wait:alive"
 rigThreadReply "$rigZReq" allow-once
 rigBgDone 40
 rigAssert "and its answer, read by that wait, is acted on: the question is dismissed" "$rigBgStatus:$( rigOf "$rigZReq" verdict ):$( rigOf "$rigZPend" status )" "0:allow-once:reply-received"
@@ -602,11 +602,11 @@ rigAssert "and its answer, read by that wait, is acted on: the question is dismi
 rigAsk rig-asks-p keeper-myx question --select yes-no
 rm -f "$rigWs/.local/temp/mdat-authority-sweep-at"
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer yes --escalate-enqueue
-rigAssert "with no sweep ever run on this host, the PENDING reply says so in one line more, and how it will be acted on" "$( LC_ALL=C sed -n '1p' "$rigTmp/op.out" | LC_ALL=C cut -c1-8 ):$( LC_ALL=C grep -c -E '^NOTE: no main loop has swept the requests on this host \(never\), so .* is acted on by the next sweep, or by a wait on it' "$rigTmp/op.out" )" "PENDING :1"
+rigAssert "with no sweep ever run on this host, the PENDING reply says so in one line more, and how it will be acted on" "$( sed -n '1p' "$rigTmp/op.out" | LC_ALL=C cut -c1-8 ):$( grep -c -E '^NOTE: no main loop has swept the requests on this host \(never\), so .* is acted on by the next sweep, or by a wait on it' "$rigTmp/op.out" )" "PENDING :1"
 rigCollect
 rigAsk rig-asks-p keeper-myx question --select yes-no
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer yes --escalate-enqueue
-rigAssert "once a sweep has run it is not said: the reply is the PENDING line alone" "$( LC_ALL=C grep -c . "$rigTmp/op.out" ):$( LC_ALL=C grep -c '^NOTE' "$rigTmp/op.out" )" "1:0"
+rigAssert "once a sweep has run it is not said: the reply is the PENDING line alone" "$( LC_ALL=C grep -c . "$rigTmp/op.out" ):$( grep -c '^NOTE' "$rigTmp/op.out" )" "1:0"
 echo "-- 17c. the console polls its own requests while it is open (its period reads the count of the asks), and no one else's --"
 rigFresh(){ ## request id -- the ask made now, as it is in life (the pace of the poll goes by the age of the ask)
 	local freshFile freshTs
@@ -646,7 +646,7 @@ rigRefOrig="$rigPend"
 rigOp --manager-pending-reply-answer --id "$rigRefOrig" --answer yes --escalate-enqueue
 rigRefReq="$( rigPendingId )"
 rigOp --manager-pending-reply-answer --id "$rigRefReq" --answer allow-once ; rigOpRc=$?
-rigAssert "an allow of a request asked of the human-owner is refused: the caller is not that, and the request stays open" "$rigOpRc:$( LC_ALL=C grep -c 'is not that, so it cannot answer it' "$rigTmp/op.err" ):$( rigOf "$rigRefReq" status )" "1:1:reply-pending"
+rigAssert "an allow of a request asked of the human-owner is refused: the caller is not that, and the request stays open" "$rigOpRc:$( grep -c 'is not that, so it cannot answer it' "$rigTmp/op.err" ):$( rigOf "$rigRefReq" status )" "1:1:reply-pending"
 rigOp --manager-pending-reply-answer --id "$rigRefReq" --reject ; rigOpRc=$?
 rigAssert "its deny is taken and recorded as the person at the console, and the question it would have acted on is untouched" "$rigOpRc:$( rigOf "$rigRefReq" status ):$( rigOf "$rigRefReq" verdict ):$( rigOf "$rigRefReq" answered-by ):$( rigStatus "$rigRefOrig" )" "0:reply-received:deny:user-$rigAcct:reply-pending:"
 ## the request of the old form, as a rig made before the new template holds one: kind `authority`, no refusal id and no kept slots, asked of the human-owner
@@ -657,18 +657,18 @@ rigOldReq="$( rigPendingId )"
 rigOldFile="$( rigRecordOf "$rigOldReq" )"
 sed -e 's/^kind: .*/kind: authority/' -e '/^refusal-id: /d' -e '/^fields: /d' "$rigOldFile" > "$rigOldFile.next" && mv -f "$rigOldFile.next" "$rigOldFile"
 rigOp --manager-pending-reply-answer --id "$rigOldReq" --answer allow-once ; rigOpRc=$?
-rigAssert "an allow of the old form is refused as ever: the caller is not the human-owner, and it stays open" "$rigOpRc:$( LC_ALL=C grep -c 'is not that, so it cannot answer it' "$rigTmp/op.err" ):$( rigOf "$rigOldReq" status )" "1:1:reply-pending"
+rigAssert "an allow of the old form is refused as ever: the caller is not the human-owner, and it stays open" "$rigOpRc:$( grep -c 'is not that, so it cannot answer it' "$rigTmp/op.err" ):$( rigOf "$rigOldReq" status )" "1:1:reply-pending"
 rigOp --manager-pending-reply-answer --id "$rigOldReq" --reject ; rigOpRc=$?
 rigAssert "its reject from the console is taken all the same: status 0, denied, recorded as the person at the console, and the question it would have acted on untouched" "$rigOpRc:$( rigOf "$rigOldReq" status ):$( rigOf "$rigOldReq" verdict ):$( rigOf "$rigOldReq" answered-by ):$( rigStatus "$rigOldOrig" )" "0:reply-received:deny:user-$rigAcct:reply-pending:"
 ## every post of a request for the authority comes from the new template: no other place of the tooling holds the words of the old one
 rigAssert "the words of the old post (asks for the authority of ..., Answer allow-once to let it do that) stand in no file of the tooling's code, templates and skillset, and the function that opens a request fills the Authority blocks of the template" \
-	"$( LC_ALL=C grep -r -l -F -e 'asks for the authority of' -e 'to let it do that, or' "$rigHere" "$rigHere/../sh-scripts" "$rigHere/../skillset" 2> /dev/null | LC_ALL=C grep -v -e '/sh-test/' | LC_ALL=C grep -c . || : ) $( LC_ALL=C grep -c -F 'Authority/reason' "$rigHere"/*/AgentsTools.Authority.include || : )" "0 1"
+	"$( grep -r -l -F -e 'asks for the authority of' -e 'to let it do that, or' "$rigHere" "$rigHere/../sh-scripts" "$rigHere/../skillset" 2> /dev/null | LC_ALL=C grep -v -e '/sh-test/' | grep -c . || : ) $( grep -c -F 'Authority/reason' "$rigHere"/*/AgentsTools.Authority.include || : )" "0 1"
 
 unset MDAT_AUTHORITY_WAIT_READ_SECONDS MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS
 
 echo "-- 12. the escalation tool states when to escalate, with its threshold, in its own description --"
 rigAssert "EscalateDecision's description: only what needs the attention of the one reported to, and the rest decided" \
-	"$( LC_ALL=C grep -o -E '"name":"EscalateDecision","description":"[^"]*"' "$rigHere"/*/AgentsOpenAiChatWire.sh | LC_ALL=C grep -c -F -- 'Escalate only a decision that needs the attention of the one you report to: one outside your brief or your authority, or one that is costly to undo. Decide anything else yourself."' )" 1
+	"$( LC_ALL=C grep -o -E '"name":"EscalateDecision","description":"[^"]*"' "$rigHere"/*/AgentsOpenAiChatWire.sh | grep -c -F -- 'Escalate only a decision that needs the attention of the one you report to: one outside your brief or your authority, or one that is costly to undo. Decide anything else yourself."' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ AUTHORITY RESOLVE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

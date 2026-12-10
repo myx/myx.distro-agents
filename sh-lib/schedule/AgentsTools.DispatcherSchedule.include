@@ -187,7 +187,7 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 			spawnRc=0 ; spawnOut="$( MDAT_SPAWN_STARTED_BY="the schedule, $spawnKey" MDAT_SPAWN_DAY_FIRST="$spawnDayFirst" MDAT_SPAWN_START_ITEM="$spawnStartItem" DistroAgentsTools --spawn-session --parent-member magic-coordinator "$@" 2>&1 < /dev/null )" || spawnRc=$?
 		fi
 		spawnSessionId=""
-		[ "$spawnRc" != 0 ] || spawnSessionId="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" && ! sessionSeen++ { print $2 ; }' )"
+		[ "$spawnRc" != 0 ] || spawnSessionId="$( printf '%s\n' "$spawnOut" | awk -F= '$1 == "SESSION_ID" && ! sessionSeen++ { print $2 ; }' )"
 		if [ -n "$spawnDutyFile" ] && [ "$spawnRc" = 0 ] ; then
 			## The day is open from this start on, so no other duty start that day posts the greeting.
 			AgentsToolsScheduleDayFirst record
@@ -240,12 +240,12 @@ AgentsToolsScheduleSpawnReport(){
 		reportKey="${reportFile##*/}" ; reportKey="${reportKey%.rc}"
 		IFS= read -r reportRc < "$reportFile" || reportRc=1
 		## A lock refusal means the routine already runs: a wait, not a failure.
-		if [ "$reportRc" != 0 ] && LC_ALL=C grep -q -F 'the routine is already running: its locking document' "$reportStore/$reportKey.out" 2> /dev/null ; then
-			printf 'schedule: the start of %s waits: %s\n' "$reportKey" "$( LC_ALL=C awk -v capBytes=300 "$reportCapAwk"' index( $0, "the routine is already running" ) && ! capDone++ { capSay( $0 ) ; }' "$reportStore/$reportKey.out" )"
+		if [ "$reportRc" != 0 ] && grep -q -F 'the routine is already running: its locking document' "$reportStore/$reportKey.out" 2> /dev/null ; then
+			printf 'schedule: the start of %s waits: %s\n' "$reportKey" "$( awk -v capBytes=300 "$reportCapAwk"' index( $0, "the routine is already running" ) && ! capDone++ { capSay( $0 ) ; }' "$reportStore/$reportKey.out" )"
 		elif [ "$reportRc" != 0 ] ; then
 			## The error line is anchored at the line head, so a marker quoted mid-line is not taken.
 			reportWhy="$( LC_ALL=C awk -v capBytes=600 "$reportCapAwk"' /^([A-Za-z0-9_.-]+: )*(⛔ )?ERROR:/ && ! errorAt { errorAt = NR ; } errorAt && NR <= errorAt + 4 && $0 != "" { whyText = whyText $0 " " ; } END { capSay( whyText ) ; }' "$reportStore/$reportKey.out" 2> /dev/null )"
-			[ -n "$reportWhy" ] || reportWhy="$( LC_ALL=C awk -v capBytes=200 "$reportCapAwk"' NF { lastLine = $0 ; } END { capSay( lastLine ) ; }' "$reportStore/$reportKey.out" 2> /dev/null )"
+			[ -n "$reportWhy" ] || reportWhy="$( awk -v capBytes=200 "$reportCapAwk"' NF { lastLine = $0 ; } END { capSay( lastLine ) ; }' "$reportStore/$reportKey.out" 2> /dev/null )"
 			[ -n "$reportWhy" ] || reportWhy="it printed nothing, exit $reportRc"
 			reportKept="$reportStore/$reportKey.failed.out"
 			mv -f "$reportStore/$reportKey.out" "$reportKept" || reportKept="$reportStore/$reportKey.out"
@@ -698,7 +698,7 @@ AgentsToolsScheduleDmTags(){ ## the members within their flags to look for, spac
 	done
 	## 2. The reads; the lists exist first, as with no member due the awk writes neither.
 	: > "$dmWork/reads" ; : > "$dmWork/jobs.keyed"
-	DM_WORK="$dmWork" LC_ALL=C awk -F'\t' -v OFS='\t' '
+	DM_WORK="$dmWork" awk -F'\t' -v OFS='\t' '
 		{ readKey = ( $3 == "bot" ? "bot\t" $2 : "user\t" $1 "\t" $2 ) ; }
 		!( readKey in readIndex ) { readIndex[readKey] = ++readCount ; convIds[readCount] = $2 ; convIdentity[readCount] = $3 ; convMember[readCount] = $1 ; lowFloor[readCount] = $5 ; }
 		( $5 "" ) < ( lowFloor[readIndex[readKey]] "" ) { lowFloor[readIndex[readKey]] = $5 ; }
@@ -747,7 +747,7 @@ AgentsToolsScheduleDmTags(){ ## the members within their flags to look for, spac
 		dmRows="$dmRows$dmOfMember"$'\t'"$dmOfRead"$'\n'
 	done < "$dmWork/jobs.keyed"
 	## The newest of each column per member, a ts compared as text since all are one width.
-	dmSums=$'\n'"$( LC_ALL=C awk -F'\t' '
+	dmSums=$'\n'"$( awk -F'\t' '
 		NF {
 			memberSeen[$1] = 1
 			if ( ( $2 "" ) > ( newestTs[$1] "" ) ) newestTs[$1] = $2
@@ -866,7 +866,7 @@ AgentsToolsScheduleDutyCache(){ ## spawn record
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	cacheFile="$( AgentsToolsFrontmatterKey "$1" output-file )"
 	[ -n "$cacheFile" ] && [ -f "$cacheFile" ] || { printf 'unknown\n' ; return 0 ; }
-	case "$( LC_ALL=C awk 'index( $0, "shared prefix -- round 1 " ) { lastLine = $0 ; } END { print lastLine ; }' "$cacheFile" 2> /dev/null )" in
+	case "$( awk 'index( $0, "shared prefix -- round 1 " ) { lastLine = $0 ; } END { print lastLine ; }' "$cacheFile" 2> /dev/null )" in
 		*'round 1 read '*) printf 'read\n' ;;
 		*'round 1 wrote '*|*'round 1 cached nothing'*) printf 'nothing\n' ;;
 		*) printf 'unknown\n' ;;
@@ -1039,7 +1039,7 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 		type AgentsToolsInboxFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || AgentsToolsInboxFolderInto dutyInbox "$dutyMember" incoming || dutyInbox=""
 		## THE COORDINATOR'S DIRECT TASK: its kind is the file name's inquiry- prefix, and the sender's own line is read. A note it sent starts nobody.
-		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || [ -z "$dutyInbox" ] || ! LC_ALL=C grep -q -x -F 'from: magic-coordinator' "$dutyInbox"/inquiry-*.md 2> /dev/null || dutyAllowed=yes
+		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || [ -z "$dutyInbox" ] || ! grep -q -x -F 'from: magic-coordinator' "$dutyInbox"/inquiry-*.md 2> /dev/null || dutyAllowed=yes
 		[ "$dutyAllowed" = yes ] || [ -z "$( AgentsToolsScheduleMemberFlag overtime "$dutyMember" "$dutyNow" )" ] || dutyAllowed=yes
 		[ -z "$( AgentsToolsScheduleMemberFlag vacation "$dutyMember" "$dutyNow" )" ] || continue
 		[ -z "$dutyHold" ] || [ "$dutyMember" = magic-coordinator ] || continue
@@ -1065,7 +1065,7 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || case "$dutyOwners" in *$'\n'"$dutyMember"$'\n'*) dutyAllowed=yes ;; esac
 		type AgentsToolsInboxFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || AgentsToolsInboxFolderInto dutyInbox "$dutyMember" incoming || dutyInbox=""
-		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || [ -z "$dutyInbox" ] || ! LC_ALL=C grep -q -x -F 'from: magic-coordinator' "$dutyInbox"/inquiry-*.md 2> /dev/null || dutyAllowed=yes
+		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || [ -z "$dutyInbox" ] || ! grep -q -x -F 'from: magic-coordinator' "$dutyInbox"/inquiry-*.md 2> /dev/null || dutyAllowed=yes
 		[ "$dutyAllowed" = yes ] || [ -z "$( AgentsToolsScheduleMemberFlag overtime "$dutyMember" "$dutyNow" )" ] || dutyAllowed=yes
 		dutyVacation=""
 		[ -z "$( AgentsToolsScheduleMemberFlag vacation "$dutyMember" "$dutyNow" )" ] || { dutyAllowed=no ; dutyVacation=yes ; }
@@ -1187,7 +1187,7 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 			break
 		fi
 	## Start order: the coordinator, then magic-*, then the rest, each in directory order.
-	done <<< "$( AgentsToolsTeamMemberDirectoryText | LC_ALL=C awk -F'\t' '
+	done <<< "$( AgentsToolsTeamMemberDirectoryText | awk -F'\t' '
 		{ if ( $1 == "magic-coordinator" ) coordRows[++coordCount] = $0 ; else if ( index( $1, "magic-" ) == 1 ) magicRows[++magicCount] = $0 ; else otherRows[++otherCount] = $0 ; }
 		END { for ( rowAt = 1 ; rowAt <= coordCount ; rowAt++ ) print coordRows[rowAt] ; for ( rowAt = 1 ; rowAt <= magicCount ; rowAt++ ) print magicRows[rowAt] ; for ( rowAt = 1 ; rowAt <= otherCount ; rowAt++ ) print otherRows[rowAt] ; }
 	' )"
@@ -1548,7 +1548,7 @@ AgentsToolsScheduleStartPending(){
 						type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 						AgentsToolsSpawnedAllRecordsInto pendRecords
 						pendVerdict=fresh
-						case "$( LC_ALL=C grep -l -F "Board item $pendName" ${pendRecords[@]+"${pendRecords[@]}"} /dev/null 2> /dev/null \
+						case "$( grep -l -F "Board item $pendName" ${pendRecords[@]+"${pendRecords[@]}"} /dev/null 2> /dev/null \
 							| LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 awk '
 								function runSay() { if ( startedAt != "" ) printf "%s\t%s\n", startedAt, routineName ; }
 								FNR == 1 { runSay() ; startedAt = "" ; routineName = "" ; pastFront = 0 ; }

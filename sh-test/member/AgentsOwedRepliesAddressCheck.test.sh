@@ -61,7 +61,7 @@ rigMember="keeper-rig"
 printf 'generation 1\n%s=USELFRIG1=self=-=-=-\nhuman-owner=UOWNERRIG=owner=-=-=-\n' "$rigMember" > "$rigTmp/.local/agents/cache/slack-identities.cache"
 . "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" || exit 1
 rigStore="$rigTmp/.local/agents/schedule/owed/$rigMember"
-rigRows(){ LC_ALL=C wc -l < "$rigStore" 2> /dev/null | LC_ALL=C tr -d ' ' || printf 0 ; }
+rigRows(){ wc -l < "$rigStore" 2> /dev/null | LC_ALL=C tr -d ' ' || printf 0 ; }
 
 ## ONE RENDERING, as a Wait hands it over with its reply addresses on. Every line stands in a conversation, under its
 ## `# in` marker, as the renderings really spell it.
@@ -85,27 +85,27 @@ rigArrivals='# in C0RIGTEAM1
 
 echo "-- 2, 3. the control: the join notice and the member's own post are in the rendering --"
 rigArrivalsRaw="$rigArrivals"
-rigAssert "the rendering itself carries the join notice" "$( printf '%s\n' "$rigArrivalsRaw" | LC_ALL=C grep -c 'has joined the channel' )" "1"
-rigAssert "the rendering itself carries the member's own post" "$( printf '%s\n' "$rigArrivalsRaw" | LC_ALL=C grep -c '^1794216120.000001' )" "1"
+rigAssert "the rendering itself carries the join notice" "$( printf '%s\n' "$rigArrivalsRaw" | grep -c 'has joined the channel' )" "1"
+rigAssert "the rendering itself carries the member's own post" "$( printf '%s\n' "$rigArrivalsRaw" | grep -c '^1794216120.000001' )" "1"
 
 echo "-- 1, 2, 3, 4, 5. only the messages that address the member are owed --"
 printf '%s\n' "$rigArrivals" | AgentsToolsOwedRepliesNote "$rigMember" 1794216300
-rigAssert "the join notice is not owed" "$( LC_ALL=C grep -c '1794216110' "$rigStore" )" "0"
-rigAssert "the member's own post is not owed" "$( LC_ALL=C grep -c '1794216120' "$rigStore" )" "0"
-rigAssert "a channel line naming nobody is not owed" "$( LC_ALL=C grep -c '1794216130' "$rigStore" )" "0"
-rigAssert "a mention of the member is owed" "$( LC_ALL=C grep -c '1794216140' "$rigStore" )" "1"
-rigAssert "one of our own posts, before Slack gave it a ts, is not owed" "$( LC_ALL=C grep -c '1794216150' "$rigStore" )" "0"
-rigAssert "our store line's own epoch ts is not owed" "$( LC_ALL=C grep -c '1794216160' "$rigStore" )" "0"
-rigAssert "a notice of the tooling is not owed" "$( LC_ALL=C grep -c '1794216170' "$rigStore" )" "0"
-rigAssert "an ask addressed to the member is owed" "$( LC_ALL=C grep -c '1794216180' "$rigStore" )" "1"
-rigAssert "a post of the tooling to the member is owed" "$( LC_ALL=C grep -c '1794216190' "$rigStore" )" "1"
-rigAssert "a post the member itself sent, under the shared account, is not owed" "$( LC_ALL=C grep -c '1794216195' "$rigStore" )" "0"
-rigAssert "a message in the member's direct conversation is owed" "$( LC_ALL=C grep -c '1794216200' "$rigStore" )" "1"
-rigAssert "a reply to the member's own post is owed" "$( LC_ALL=C grep -c '1794216210' "$rigStore" )" "1"
-rigAssert "the tracked line of the tooling is not owed" "$( LC_ALL=C grep -c '1794216220' "$rigStore" )" "0"
+rigAssert "the join notice is not owed" "$( grep -c '1794216110' "$rigStore" )" "0"
+rigAssert "the member's own post is not owed" "$( grep -c '1794216120' "$rigStore" )" "0"
+rigAssert "a channel line naming nobody is not owed" "$( grep -c '1794216130' "$rigStore" )" "0"
+rigAssert "a mention of the member is owed" "$( grep -c '1794216140' "$rigStore" )" "1"
+rigAssert "one of our own posts, before Slack gave it a ts, is not owed" "$( grep -c '1794216150' "$rigStore" )" "0"
+rigAssert "our store line's own epoch ts is not owed" "$( grep -c '1794216160' "$rigStore" )" "0"
+rigAssert "a notice of the tooling is not owed" "$( grep -c '1794216170' "$rigStore" )" "0"
+rigAssert "an ask addressed to the member is owed" "$( grep -c '1794216180' "$rigStore" )" "1"
+rigAssert "a post of the tooling to the member is owed" "$( grep -c '1794216190' "$rigStore" )" "1"
+rigAssert "a post the member itself sent, under the shared account, is not owed" "$( grep -c '1794216195' "$rigStore" )" "0"
+rigAssert "a message in the member's direct conversation is owed" "$( grep -c '1794216200' "$rigStore" )" "1"
+rigAssert "a reply to the member's own post is owed" "$( grep -c '1794216210' "$rigStore" )" "1"
+rigAssert "the tracked line of the tooling is not owed" "$( grep -c '1794216220' "$rigStore" )" "0"
 rigAssert "five rows are owed, and they are the five the member is asked in" "$( rigRows )" "5"
 rigAssert "the list names them" \
-	"$( AgentsToolsOwedRepliesPrint "$rigMember" 1794219000 '*' | LC_ALL=C grep -c '^- ' )" "5"
+	"$( AgentsToolsOwedRepliesPrint "$rigMember" 1794219000 '*' | grep -c '^- ' )" "5"
 
 echo "-- 6. an invented address is proved against the message, beside a real one --"
 ## A row stored as an earlier pass left it: its record keeps a ts Slack never gave a message, and its record's own text says nothing.
@@ -120,13 +120,13 @@ printf '%s\n' "$( printf '1794216000\tslack:C0RIGTEAM1:1794217001.000000\ta row 
 : > "$rigScenario/calls"
 printf '' | AgentsToolsOwedRepliesNote "$rigMember" 1794217100
 rigAssert "the invented ts is dropped from the store, and the real one stays" \
-	"$( LC_ALL=C grep -c '1794217000.999999' "$rigStore" ):$( LC_ALL=C grep -c '1794216180.000001' "$rigStore" )" "0:1"
+	"$( grep -c '1794217000.999999' "$rigStore" ):$( grep -c '1794216180.000001' "$rigStore" )" "0:1"
 rigAssert "the invented ts is recorded as dismissed, so it never returns" \
-	"$( LC_ALL=C grep -c '1794217000.999999' "$rigStore.dismissed" )" "1"
+	"$( grep -c '1794217000.999999' "$rigStore.dismissed" )" "1"
 rigAssert "the call that proves it is the permalink read, once for the invented ts and once for the real one" \
-	"$( LC_ALL=C grep -c '^chat.getPermalink 1794217000.999999$' "$rigScenario/calls" ):$( LC_ALL=C grep -c '^chat.getPermalink 1794216180.000001$' "$rigScenario/calls" )" "1:1"
+	"$( grep -c '^chat.getPermalink 1794217000.999999$' "$rigScenario/calls" ):$( grep -c '^chat.getPermalink 1794216180.000001$' "$rigScenario/calls" )" "1:1"
 rigAssert "control: the dismissed row is not asked about at all" \
-	"$( LC_ALL=C grep -c '1794217001.000000' "$rigScenario/calls" )" "0"
+	"$( grep -c '1794217001.000000' "$rigScenario/calls" )" "0"
 
 echo "-- 6b. a stored row is judged by the one rule, and a row that names nobody costs no call --"
 ## Rows already noted in a member's store are judged by the same pass as a new one, not only proved.
@@ -137,9 +137,9 @@ printf '%s\n' \
 : > "$rigScenario/calls"
 printf '' | AgentsToolsOwedRepliesNote "$rigMember" 1794217200
 rigAssert "the stored row that names nobody leaves the store, and the one addressed to the member stays" \
-	"$( LC_ALL=C grep -c '1794216210.000001' "$rigStore" ):$( LC_ALL=C grep -c '1794216220.000001' "$rigStore" )" "0:1"
+	"$( grep -c '1794216210.000001' "$rigStore" ):$( grep -c '1794216220.000001' "$rigStore" )" "0:1"
 rigAssert "and neither costs a Slack call, because a ts that names a message is never proved" \
-	"$( LC_ALL=C grep -c -e '1794216210.000001' -e '1794216220.000001' "$rigScenario/calls" )" "0"
+	"$( grep -c -e '1794216210.000001' -e '1794216220.000001' "$rigScenario/calls" )" "0"
 
 echo "-- 6c. a thread read that answers thread_not_found drops nothing, and the permalink decides --"
 ## A whole-second ts answers thread_not_found on the reply read while Slack holds it, and no dismissal may be taken from that answer. Here the same ts
@@ -151,11 +151,11 @@ printf '' > "$rigStore.dismissed"
 : > "$rigScenario/calls"
 printf '' | AgentsToolsOwedRepliesNote "$rigMember" 1794217150
 rigAssert "control: the reply read answered thread_not_found for that ts" \
-	"$( LC_ALL=C grep -c '^conversations.history 1794216250.000000$' "$rigScenario/calls" )" "0"
+	"$( grep -c '^conversations.history 1794216250.000000$' "$rigScenario/calls" )" "0"
 rigAssert "and the row stays, because the permalink read found the message" \
-	"$( LC_ALL=C grep -c '1794216250.000000' "$rigStore" )" "1"
+	"$( grep -c '1794216250.000000' "$rigStore" )" "1"
 rigAssert "with no dismissal recorded for it" \
-	"$( LC_ALL=C grep -c '1794216250.000000' "$rigStore.dismissed" 2> /dev/null || : )" "0"
+	"$( grep -c '1794216250.000000' "$rigStore.dismissed" 2> /dev/null || : )" "0"
 
 echo "-- 7. the five shapes, each absent from the list, each present in the raw control --"
 printf '' > "$rigStore"
@@ -167,23 +167,23 @@ rigShapes='# in C0RIGTEAM1
 1794216140.000001 | UPERSON01 | [reply-to: slack:C0RIGTEAM1:1794216140.000001] <@USELFRIG1> where does the variable go?'
 printf '%s\n' "$rigShapes" > "$rigScenario/shapes.txt"
 rigAssert "the raw control carries the join notice, the member's own post and its shared-account post" \
-	"$( LC_ALL=C grep -c -e 'has joined the channel' -e '^1794216120.000001' -e '^1794216130.000001' "$rigScenario/shapes.txt" )" "3"
+	"$( grep -c -e 'has joined the channel' -e '^1794216120.000001' -e '^1794216130.000001' "$rigScenario/shapes.txt" )" "3"
 printf '%s\n' "$rigShapes" | AgentsToolsOwedRepliesNote "$rigMember" 1794217300
-rigAssert "the join notice is not owed" "$( LC_ALL=C grep -c '1794216110' "$rigStore" )" "0"
-rigAssert "the member's own sent post is not owed" "$( LC_ALL=C grep -c '1794216120' "$rigStore" )" "0"
-rigAssert "the member's own post under the shared account is not owed" "$( LC_ALL=C grep -c '1794216130' "$rigStore" )" "0"
-rigAssert "control: the message that addresses the member is owed" "$( LC_ALL=C grep -c '1794216140' "$rigStore" )" "1"
+rigAssert "the join notice is not owed" "$( grep -c '1794216110' "$rigStore" )" "0"
+rigAssert "the member's own sent post is not owed" "$( grep -c '1794216120' "$rigStore" )" "0"
+rigAssert "the member's own post under the shared account is not owed" "$( grep -c '1794216130' "$rigStore" )" "0"
+rigAssert "control: the message that addresses the member is owed" "$( grep -c '1794216140' "$rigStore" )" "1"
 ## A readback row a revise left behind names the ts of its first post, which answers thread_not_found on every read.
 printf '%s\n' "$( printf '1794216000\tslack:C0RIGTEAM1:1794217400.000001\tU0RIGBOT01\t[ask: abcd-0001] a readback a revise replaced' )" >> "$rigStore"
 printf '%s\n' "$( printf '1794216000\tslack:C0RIGTEAM1:1794217500.000000\tU0RIGBOT01\ta local-mirror row whose whole-second ts sits behind no message' )" >> "$rigStore"
 rigAssert "control: the two stored rows are in the store before the pass" "$( rigRows )" "3"
 printf '' | AgentsToolsOwedRepliesNote "$rigMember" 1794217600
-rigAssert "the readback row left by a revise is dropped" "$( LC_ALL=C grep -c '1794217400.000001' "$rigStore" )" "0"
-rigAssert "the local-mirror row's whole-second ts is dropped" "$( LC_ALL=C grep -c '1794217500.000000' "$rigStore" )" "0"
+rigAssert "the readback row left by a revise is dropped" "$( grep -c '1794217400.000001' "$rigStore" )" "0"
+rigAssert "the local-mirror row's whole-second ts is dropped" "$( grep -c '1794217500.000000' "$rigStore" )" "0"
 ## The list a duty reads is the store the pass left, so the store is what this reads: a row owed is in it, and no dropped shape is.
-rigAssert "control: the row that addresses the member is in the store" "$( LC_ALL=C grep -c '1794216140.000001' "$rigStore" )" "1"
+rigAssert "control: the row that addresses the member is in the store" "$( grep -c '1794216140.000001' "$rigStore" )" "1"
 rigAssert "the store is empty of the five shapes" \
-	"$( LC_ALL=C grep -c -e '1794216110' -e '1794216120' -e '1794216130' -e '1794217400' -e '1794217500' "$rigStore" )" "0"
+	"$( grep -c -e '1794216110' -e '1794216120' -e '1794216130' -e '1794217400' -e '1794217500' "$rigStore" )" "0"
 
 echo "-- 8. a member with no thread addressed to it reads an empty list --"
 rigQuiet="# in C0RIGTEAM1
@@ -191,7 +191,7 @@ rigQuiet="# in C0RIGTEAM1
 1794216510.000001 | keeper-quiet | [reply-to: slack:C0RIGTEAM1:1794216510.000001] my own morning line
 1794216520.000001 | U0RIGBOT01 | [reply-to: slack:C0RIGTEAM1:1794216520.000001] nothing here asks the member anything"
 printf '%s\n' "$rigQuiet" | AgentsToolsOwedRepliesNote keeper-quiet 1794216600
-rigAssert "nothing is owed, so none is listed" "$( AgentsToolsOwedRepliesPrint keeper-quiet 1794219000 '*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
+rigAssert "nothing is owed, so none is listed" "$( AgentsToolsOwedRepliesPrint keeper-quiet 1794219000 '*' | wc -l | LC_ALL=C tr -d ' ' )" "0"
 
 printf '\n%d passed, %d failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

@@ -56,7 +56,7 @@ rigAssert "a returned wait tells the member the message interrupts it, and names
 
 echo "-- 2. the asking call's own result --"
 rigAssert "an asking call's result names the call that goes on waiting" \
-	"$([ "$( LC_ALL=C grep -c 'go on waiting for this answer' "$rigAsk" || : )" -ge 1 ] && printf named || printf absent )" "named"
+	"$([ "$( grep -c 'go on waiting for this answer' "$rigAsk" || : )" -ge 1 ] && printf named || printf absent )" "named"
 rigAssert "and says the task may be cancelled instead" \
 	"$( LC_ALL=C grep -c -i -e 'cancel the task' -e 'cancel this task' "$rigAsk" || : )" "1"
 

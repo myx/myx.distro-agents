@@ -52,7 +52,7 @@ rigOtherRun=1a2b3c4d-5e6f-4a70-8192-a3b4c5d6e7f8
 
 ## A keyword in a field that decides the reading, and the one place a naming item is told from any other.
 rigFieldNames(){ ## item path, frontmatter key, run, other run -- `names`, `other` or `none`
-	LC_ALL=C awk -v fieldKey="$2: " -v fieldRun="$3" -v runHead="${3:0:8}" -v otherRun="$4" '
+	awk -v fieldKey="$2: " -v fieldRun="$3" -v runHead="${3:0:8}" -v otherRun="$4" '
 		FNR == 1 { fenceCount = 0 ; fieldFound = "none" }
 		$0 == "---" { fenceCount++ ; next }
 		fenceCount == 1 && index( $0, fieldKey ) == 1 {
@@ -140,7 +140,7 @@ rigAssert "the late control names the run in its status" "$( rigFieldNames "$rig
 {
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-member\nstatus: spawn-started\ntracking: task-rig\n---\n' "$rigRun" "$rigRun"
 } | rigOwnerSpawnPut "$rigRun" || rigRefuse "the run's record could not be written"
-rigRecord="$( find "$rigWs/.local/agents/spawned" -name "$rigRun.spawn.md" 2> /dev/null | LC_ALL=C head -1 )"
+rigRecord="$( find "$rigWs/.local/agents/spawned" -name "$rigRun.spawn.md" 2> /dev/null | head -1 )"
 [ -n "$rigRecord" ] || rigRefuse "the spawn record was not written where the store keeps it"
 
 env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
@@ -151,7 +151,7 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/
 		AgentsToolsSpawnProxyCloseSandbox "$2" succeeded 0 > /dev/null' rig "$rigClose" "$rigRecord" 2>&1 || rigRefuse "the closer ended the run with a failure, so the reading below is of no close"
 
 rigAssert "the run's record now reads its end" \
-	"$( LC_ALL=C awk '$0 == "---" { fenceCount++ ; next } fenceCount == 1 && index( $0, "status: " ) == 1 { print $2 ; exit }' "$rigRecord" )" "spawn-succeeded"
+	"$( awk '$0 == "---" { fenceCount++ ; next } fenceCount == 1 && index( $0, "status: " ) == 1 { print $2 ; exit }' "$rigRecord" )" "spawn-succeeded"
 rigAssert "no item still names the ended run in condition" "$( rigCountOf condition )" 0
 rigAssert "no item still names the ended run in status" "$( rigCountOf status )" 0
 rigAssert "no item still names the ended run in execution-receipt" "$( rigCountOf execution-receipt )" 0
@@ -163,7 +163,7 @@ for rigIdx in 1 2 3 4 5 6 7 8 9 10 ; do
 done
 rigAssert "the plain control keeps its own condition" "$( rigFieldNames "$rigData/board/pending/task-rig-plain.md" condition "$rigRun" "$rigOtherRun" )" none
 rigAssert "the plain control still holds its own clause" \
-	"$( LC_ALL=C awk '$0 == "---" { fenceCount++ ; next } fenceCount == 1 && index( $0, "condition: " ) == 1 { print $2 ; exit }' "$rigData/board/pending/task-rig-plain.md" )" "unmet:"
+	"$( awk '$0 == "---" { fenceCount++ ; next } fenceCount == 1 && index( $0, "condition: " ) == 1 { print $2 ; exit }' "$rigData/board/pending/task-rig-plain.md" )" "unmet:"
 rigAssert "the other-run control still names its own run" "$( rigFieldNames "$rigData/board/pending/task-rig-other.md" condition "$rigRun" "$rigOtherRun" )" other
 ## A sentence the item reports about the run in is its own history: the condition reads `met:`, so it holds nothing, and the sentence stays word for word.
 rigAssert "the met control keeps its condition" \
@@ -242,7 +242,7 @@ rigAssert "the startable item is due once the run has ended" "$( rigDue "$rigDat
 {
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-member\nstatus: spawn-started\ntracking: task-rig\n---\n' "$rigFailedRun" "$rigFailedRun"
 } | rigOwnerSpawnPut "$rigFailedRun" || rigRefuse "the failed run's record could not be written"
-rigFailedRecord="$( find "$rigWs/.local/agents/spawned" -name "$rigFailedRun.spawn.md" 2> /dev/null | LC_ALL=C head -1 )"
+rigFailedRecord="$( find "$rigWs/.local/agents/spawned" -name "$rigFailedRun.spawn.md" 2> /dev/null | head -1 )"
 [ -n "$rigFailedRecord" ] || rigRefuse "the failed run's record was not written where the store keeps it"
 for rigIdx in 1 2 3 4 5 6 7 8 9 10 ; do
 	rigAssert "before: failed-start item $rigIdx names the run in condition" \
@@ -256,7 +256,7 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/
 		type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || { echo NO-CLOSER >&2 ; exit 91 ; }
 		AgentsToolsSpawnProxyCloseSandbox "$2" failed 1 "no agent CLI was launched" > /dev/null' rig "$rigClose" "$rigFailedRecord" 2>&1 || rigRefuse "the failed start's close ended with a failure"
 rigAssert "the record of the run that failed to start reads its end" \
-	"$( LC_ALL=C awk '$0 == "---" { fenceCount++ ; next } fenceCount == 1 && index( $0, "status: " ) == 1 { print $2 ; exit }' "$rigFailedRecord" )" "spawn-failed"
+	"$( awk '$0 == "---" { fenceCount++ ; next } fenceCount == 1 && index( $0, "status: " ) == 1 { print $2 ; exit }' "$rigFailedRecord" )" "spawn-failed"
 for rigIdx in 1 2 3 4 5 6 7 8 9 10 ; do
 	rigAssert "after: failed-start item $rigIdx no longer names the run in condition" \
 		"$( rigFieldNames "$rigData/board/pending/task-rig-failed-$rigIdx.md" condition "$rigFailedRun" "$rigOtherRun" )" none

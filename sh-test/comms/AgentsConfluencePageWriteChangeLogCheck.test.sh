@@ -69,7 +69,7 @@ rigRenderRun(){ ## spec...
 rigRenderRun --source "$rigSource" ; rigRc=$?
 rigAssert "the fixture source renders" "$rigRc" "0"
 rigAssert "the fixture's change log ends the render at v12" \
-	"$( rigBlocks "$rigTmp/out" | LC_ALL=C awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, split the requirements</p>"
+	"$( rigBlocks "$rigTmp/out" | awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, split the requirements</p>"
 printf '%s\n' "$( < "$rigTmp/out" )" > "$rigTmp/update.stdin"
 
 ## The write path, driven through its own include against a faked transport: the JSON body the operation sends lands in write.body, each call is a row in write.calls, and the body it carries is decoded into sent.
@@ -93,21 +93,21 @@ rigUpdateRun(){ ## operation flags...
 rigUpdateRun --body-storage-from-stdin --if-version 12 ; rigRc=$?
 rigAssert "the write answers 0" "$rigRc" "0"
 rigAssert "it sends one PUT to that page" \
-	"$( LC_ALL=C grep -c '^PUT /wiki/api/v2/pages/5000000009$' "$rigTmp/write.calls" || : )" "1"
+	"$( grep -c '^PUT /wiki/api/v2/pages/5000000009$' "$rigTmp/write.calls" || : )" "1"
 rigAssert "the version it submits is the next one" \
-	"$( LC_ALL=C grep -c '"version":{"number":13}' "$rigTmp/write.body" || : )" "1"
+	"$( grep -c '"version":{"number":13}' "$rigTmp/write.body" || : )" "1"
 rigAssert "the body's last block is the line naming v13" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v13</p>"
+	"$( rigBlocks "$rigTmp/sent" | awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v13</p>"
 rigAssert "that line appears once, so no second one was composed" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C grep -c '^<p>v13</p>$' || : )" "1"
+	"$( rigBlocks "$rigTmp/sent" | grep -c '^<p>v13</p>$' || : )" "1"
 rigAssert "the source's own change-log line is still there, just before it" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=2 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, split the requirements</p>"
+	"$( rigBlocks "$rigTmp/sent" | awk -v backCount=2 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, split the requirements</p>"
 printf '%s\n' "$( < "$rigTmp/sent" )" > "$rigTmp/written.text"
 
 ## The same write under the plain `--version` arm, which reads no live page.
 rigUpdateRun --body-storage-from-stdin --version 12
 rigAssert "the plain --version arm composes the same line" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v13</p>"
+	"$( rigBlocks "$rigTmp/sent" | awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v13</p>"
 
 ## The written body passes R5: the page check reads that body as the page at v13, so the rule is decided on the very text the write sends.
 cp "$rigTmp/written.text" "$rigTmp/pages/5000000009.body"
@@ -129,13 +129,13 @@ rigCheckRun(){ ## page ids...
 AgentsToolsAtlassianCall(){ printf '{"results":[]}' ; return 0 ; }
 rigCheckRun 5000000009
 rigAssert "the page check prints no R5 row for the written body" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "5000000009" && $2 == "R5" { print "row" ; }' "$rigTmp/out" )" ""
+	"$( awk -F'\t' '$1 == "5000000009" && $2 == "R5" { print "row" ; }' "$rigTmp/out" )" ""
 ## The control for that arm: the same body with its composed block taken off fails R5, so the rule is being decided and not skipped for want of a change log.
-LC_ALL=C sed 's|<p>v13</p>$||' "$rigTmp/pages/5000000009.body" > "$rigTmp/pages/5000000009.body.off"
+sed 's|<p>v13</p>$||' "$rigTmp/pages/5000000009.body" > "$rigTmp/pages/5000000009.body.off"
 mv -f "$rigTmp/pages/5000000009.body.off" "$rigTmp/pages/5000000009.body"
 rigCheckRun 5000000009
 rigAssert "control: without the composed line the same body fails R5" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "5000000009" && $2 == "R5" { print "row" ; }' "$rigTmp/out" )" "row"
+	"$( awk -F'\t' '$1 == "5000000009" && $2 == "R5" { print "row" ; }' "$rigTmp/out" )" "row"
 rigAssert "and the row names the version the change log stops short of" \
 	"$( LC_ALL=C grep -c "names v12, and the page stands at version 13" "$rigTmp/out" || : )" "1"
 
@@ -150,11 +150,11 @@ rigLive="$( < "$rigTmp/written.text" )"
 rigRenderRun --source "$rigSource" --page-id 5000000009 ; rigRc=$?
 rigAssert "the written body answers clean against its own render" "$rigRc" "0"
 rigAssert "no block is reported as a hand edit" \
-	"$( LC_ALL=C grep -c 'HAND EDIT' "$rigTmp/err" || : )" "0"
+	"$( grep -c 'HAND EDIT' "$rigTmp/err" || : )" "0"
 rigAssert "no block is reported as one a write would add" \
-	"$( LC_ALL=C grep -c 'a write would add it:' "$rigTmp/err" || : )" "0"
+	"$( grep -c 'a write would add it:' "$rigTmp/err" || : )" "0"
 rigAssert "the report says the change log names the current version" \
-	"$( LC_ALL=C grep -c 'change log: last line names v13, page at v13, current version named: yes' "$rigTmp/err" || : )" "1"
+	"$( grep -c 'change log: last line names v13, page at v13, current version named: yes' "$rigTmp/err" || : )" "1"
 
 ## The controls: a hand-written paragraph is still a hand edit; a composed line naming another version is set aside and still reported as naming it; the line is composed on any body, with the caller's text left byte for byte.
 rigLive="$( < "$rigTmp/written.text" )
@@ -162,11 +162,11 @@ rigLive="$( < "$rigTmp/written.text" )
 rigRenderRun --source "$rigSource" --page-id 5000000009 ; rigRc=$?
 rigAssert "a hand-written paragraph exits 1" "$rigRc" "1"
 rigAssert "and is reported, naming it" \
-	"$( LC_ALL=C grep -c 'HAND EDIT, only in the live page: <p>A paragraph a person added' "$rigTmp/err" || : )" "1"
-rigLive="$( LC_ALL=C sed 's|<p>v13</p>|<p>v12</p>|' "$rigTmp/written.text" )"
+	"$( grep -c 'HAND EDIT, only in the live page: <p>A paragraph a person added' "$rigTmp/err" || : )" "1"
+rigLive="$( sed 's|<p>v13</p>|<p>v12</p>|' "$rigTmp/written.text" )"
 rigRenderRun --source "$rigSource" --page-id 5000000009 ; rigRc=$?
 rigAssert "a composed line naming v12 on a page at v13 is reported as naming another version" \
-	"$( LC_ALL=C grep -c 'last line names v12, page at v13, current version named: no' "$rigTmp/err" || : )" "1"
+	"$( grep -c 'last line names v12, page at v13, current version named: no' "$rigTmp/err" || : )" "1"
 rigAssert "and that page is otherwise clean, so the version alone is the finding" "$rigRc" "0"
 AgentsToolsAtlassianCall(){ printf '%s %s\n' "$3" "$4" >> "$rigTmp/write.calls" ; printf '%s' "$6" > "$rigTmp/write.body" ; return 0 ; }
 ## A body whose last section is no change log is sent as it was given: an index page has no change log for a version line to end.
@@ -182,18 +182,18 @@ rigUpdateRun --body-storage-from-stdin --version 13
 rigAssert "a body already carrying the line keeps exactly one" \
 	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk '/^<p>v[0-9]+(\.[0-9]+)*<\/p>$/ { lineCount++ ; } END { print lineCount + 0 ; }' )" "1"
 rigAssert "and that one names the version this write produces" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v14</p>"
+	"$( rigBlocks "$rigTmp/sent" | awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v14</p>"
 rigAssert "the change-log line stands straight before it" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=2 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, split the requirements</p>"
+	"$( rigBlocks "$rigTmp/sent" | awk -v backCount=2 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, split the requirements</p>"
 ## The control on the caller's own text: a body that ends in a change log keeps every block of it, and the composed line follows its last line.
 printf '<p>Source: rmm2/docs/plan.md</p>\n<p>The page ends on prose.</p>\n<h2>Change log</h2>\n<p>2026-11-23, v12, one</p>\n' > "$rigTmp/update.stdin"
 rigUpdateRun --body-storage-from-stdin --version 12
 rigAssert "the caller's prose is sent as it was written" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=4 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>The page ends on prose.</p>"
+	"$( rigBlocks "$rigTmp/sent" | awk -v backCount=4 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>The page ends on prose.</p>"
 rigAssert "the caller's own change-log line stands before the composed one" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=2 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, one</p>"
+	"$( rigBlocks "$rigTmp/sent" | awk -v backCount=2 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, one</p>"
 rigAssert "and that body's last block is the composed line" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v13</p>"
+	"$( rigBlocks "$rigTmp/sent" | awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v13</p>"
 ## A body that ends in a newline, or in a space, keeps every block of itself and gains one composed line: the strip and the shape read one text, so a second line would be a hand edit that refuses the next write.
 rigComposeTrimRun(){ ## the ending to append, version
 	printf '<p>Source: rmm2/docs/plan.md</p>\n<h2>Change log</h2>\n<p>2026-11-23, v12, one</p>\n<p>v13</p>%b' "$1" > "$rigTmp/update.stdin"
@@ -203,39 +203,39 @@ rigComposeTrimRun '\n' 13
 rigAssert "a body ending in a newline keeps exactly one composed line" \
 	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk '/^<p>v[0-9]+(\.[0-9]+)*<\/p>$/ { lineCount++ ; } END { print lineCount + 0 ; }' )" "1"
 rigAssert "and that line names the version this write produces" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v14</p>"
+	"$( rigBlocks "$rigTmp/sent" | awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v14</p>"
 rigAssert "the change-log line stands straight before it" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=2 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, one</p>"
+	"$( rigBlocks "$rigTmp/sent" | awk -v backCount=2 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, one</p>"
 rigComposeTrimRun ' ' 13
 rigAssert "a body ending in a space keeps exactly one composed line too" \
 	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk '/^<p>v[0-9]+(\.[0-9]+)*<\/p>$/ { lineCount++ ; } END { print lineCount + 0 ; }' )" "1"
 ## The composed line is a block of its own: a block opening with whitespace is the version line still stuck to the one before it, sent twice and refused on the next write.
 rigAssert "and no block of that body opens with whitespace" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C grep -c '^ ' || : )" "0"
+	"$( rigBlocks "$rigTmp/sent" | grep -c '^ ' || : )" "0"
 rigAssert "and its last block closes on the version line, with nothing between" \
-	"$( LC_ALL=C sed -n 's/.*\(<\/p><p>v14<\/p>\)$/\1/p' "$rigTmp/sent" )" "</p><p>v14</p>"
+	"$( sed -n 's/.*\(<\/p><p>v14<\/p>\)$/\1/p' "$rigTmp/sent" )" "</p><p>v14</p>"
 ## The control for both: the body's own first block is untouched by the trim.
 rigAssert "and the caller's first block is still its own" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C sed -n '1p' )" "<p>Source: rmm2/docs/plan.md</p>"
+	"$( rigBlocks "$rigTmp/sent" | sed -n '1p' )" "<p>Source: rmm2/docs/plan.md</p>"
 ## The same body given as an argument keeps its newline, which stdin alone cannot carry: the trim must survive on its own.
 rigUpdateRun --body-storage $'<p>Source: rmm2/docs/plan.md</p>\n<h2>Change log</h2>\n<p>2026-11-23, v12, one</p>\n<p>v13</p>\n' --version 13
 rigAssert "a body argument ending in a newline keeps exactly one composed line" \
 	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk '/^<p>v[0-9]+(\.[0-9]+)*<\/p>$/ { lineCount++ ; } END { print lineCount + 0 ; }' )" "1"
 rigAssert "and no block of it opens with whitespace" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C grep -c '^ ' || : )" "0"
+	"$( rigBlocks "$rigTmp/sent" | grep -c '^ ' || : )" "0"
 rigAssert "and it closes on the version line this write produces" \
-	"$( LC_ALL=C sed -n 's/.*\(<\/p><p>v14<\/p>\)$/\1/p' "$rigTmp/sent" )" "</p><p>v14</p>"
+	"$( sed -n 's/.*\(<\/p><p>v14<\/p>\)$/\1/p' "$rigTmp/sent" )" "</p><p>v14</p>"
 ## An empty body, and one holding only spaces, is sent as an empty body: a full replace that took a page's body away leaves it empty, and a body that trims to nothing keeps its own separator.
 : > "$rigTmp/update.stdin"
 rigUpdateRun --body-storage-from-stdin --version 12
 rigAssert "an empty body is sent as an empty body" "$( < "$rigTmp/sent" )" ""
 rigAssert "and the write still goes, so the empty answer is not a refused call" \
-	"$( LC_ALL=C grep -c '^PUT /wiki/api/v2/pages/5000000009$' "$rigTmp/write.calls" || : )" "1"
+	"$( grep -c '^PUT /wiki/api/v2/pages/5000000009$' "$rigTmp/write.calls" || : )" "1"
 printf '   \n\n' > "$rigTmp/update.stdin"
 rigUpdateRun --body-storage-from-stdin --version 12
 rigAssert "a body of spaces and newlines alone is sent as an empty body" "$( < "$rigTmp/sent" )" ""
 rigAssert "and neither body carries a word of the operation's own" \
-	"$( LC_ALL=C grep -c 'keep' "$rigTmp/sent" || : )" "0"
+	"$( grep -c 'keep' "$rigTmp/sent" || : )" "0"
 ## The same two bodies through the `--body-storage-from-file` arm, on a file holding nothing and one holding a newline alone.
 : > "$rigTmp/empty.body"
 printf '\n' > "$rigTmp/blank.body"
@@ -263,22 +263,22 @@ EOF
 rigRenderRun --source "$rigSource2" ; rigRc=$?
 rigAssert "the second fixture renders" "$rigRc" "0"
 rigAssert "and its change log ends the render on the comma line" \
-	"$( rigBlocks "$rigTmp/out" | LC_ALL=C awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-12-01, v13, added the closing paragraph</p>"
+	"$( rigBlocks "$rigTmp/out" | awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-12-01, v13, added the closing paragraph</p>"
 rigLive="$( < "$rigTmp/out" )"
 rigRenderRun --source "$rigSource2" --page-id 5000000009 ; rigRc=$?
 rigAssert "a page whose change log names the version in a comma field is clean" "$rigRc" "0"
 rigAssert "and the report names the version that line holds" \
-	"$( LC_ALL=C grep -c 'change log: last line names v13, page at v13, current version named: yes' "$rigTmp/err" || : )" "1"
+	"$( grep -c 'change log: last line names v13, page at v13, current version named: yes' "$rigTmp/err" || : )" "1"
 ## A clean page prints no differ line: both bodies are compared after the same strip, so a difference of whitespace alone reports nothing.
 rigAssert "a page matching its render prints no differ line" \
-	"$( LC_ALL=C grep -c 'the live page and the render differ' "$rigTmp/err" || : )" "0"
+	"$( grep -c 'the live page and the render differ' "$rigTmp/err" || : )" "0"
 ## The control for the comma-field fixture: R5 passes that same body, so the render's report agrees with the rule.
 cp "$rigTmp/out" "$rigTmp/pages/5000000009.body"
 printf '# page 5000000009: title=RMM2 — the plan version=13 spaceId=4690313249 format=storage\n' > "$rigTmp/pages/5000000009.head"
 AgentsToolsAtlassianCall(){ printf '{"results":[]}' ; return 0 ; }
 rigCheckRun 5000000009
 rigAssert "the page check passes that body's R5" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "5000000009" && $2 == "R5" { print "row" ; }' "$rigTmp/out" )" ""
+	"$( awk -F'\t' '$1 == "5000000009" && $2 == "R5" { print "row" ; }' "$rigTmp/out" )" ""
 
 printf '\n%s assertion(s) failed of %s\n' "$rigFail" "$(( rigPass + rigFail ))"
 [ "$rigFail" -eq 0 ] || exit 1

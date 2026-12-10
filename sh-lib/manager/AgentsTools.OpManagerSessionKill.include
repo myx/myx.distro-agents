@@ -43,7 +43,7 @@
 		local killRecord=""
 		type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-		if [ -z "$killPlan" ] && { AgentsSessionRunRecordInto killRecord "$killId" || [ -n "$( AgentsToolsSpawnedSessionRecords "$killId" own | LC_ALL=C sed -n 1p )" ] ; } ; then
+		if [ -z "$killPlan" ] && { AgentsSessionRunRecordInto killRecord "$killId" || [ -n "$( AgentsToolsSpawnedSessionRecords "$killId" own | sed -n 1p )" ] ; } ; then
 			killRecord=""
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			if [ -n "$killOwn" ] ; then
@@ -66,7 +66,7 @@
 			[ "$killRc" = 0 ] || { set +e ; return 1 ; }
 		fi
 		## the runs this call ended, counted and named: a row measured before the signal is no word on them
-		killEnded="$( printf '%s\n' "$killRows" | LC_ALL=C awk -F'\t' '$1 == "kill" && ( $5 == "ended" || $5 == "killed" ) { rowsEnded++ ; rowsRuns = rowsRuns $3 " " ; } END { print rowsEnded + 0, rowsRuns ; }' )"
+		killEnded="$( printf '%s\n' "$killRows" | awk -F'\t' '$1 == "kill" && ( $5 == "ended" || $5 == "killed" ) { rowsEnded++ ; rowsRuns = rowsRuns $3 " " ; } END { print rowsEnded + 0, rowsRuns ; }' )"
 		type AgentsToolsManagerSessionFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.include"
 		AgentsToolsManagerSessionFinish "$killOp" "$killId" "$killOwn" "$killPlan" "${killEnded%% *}" "${killEnded#* }" || { set +e ; return 1 ; }
 		return 0

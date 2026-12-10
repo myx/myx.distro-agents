@@ -67,7 +67,7 @@ rigAgain="$(
 		MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SPAWN_AGENT=rig-member MDAT_SLACK_THREAD_CACHE_SECONDS=0 \
 		bash -c "$rigRead" 2> /dev/null
 )"
-rigAssert "the next return carries the handback no more" "$( printf '%s' "$rigAgain" | LC_ALL=C grep -c 'GREEN-HANDBACK-LINE' )" "0"
+rigAssert "the next return carries the handback no more" "$( printf '%s' "$rigAgain" | grep -c 'GREEN-HANDBACK-LINE' )" "0"
 
 ## A session whose thread has no cache at all: the return is empty rather than broken, and it writes nothing.
 mkdir -p "$rigWs/.local/agents/sessions/rig-c"

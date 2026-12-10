@@ -39,5 +39,5 @@
 			local readSpan=""
 			readSpan="$( AgentsToolsMagicEpicPlace "$readFile" "$readFeature" "--epic-read --feature" )" || { set +e ; return 1 ; }
 			readSpan="${readSpan#* }"
-			LC_ALL=C awk -v spanFirst="${readSpan%% *}" -v spanLast="${readSpan##* }" 'NR >= spanFirst && NR <= spanLast' "$readFile" || { set +e ; return 1 ; }
+			awk -v spanFirst="${readSpan%% *}" -v spanLast="${readSpan##* }" 'NR >= spanFirst && NR <= spanLast' "$readFile" || { set +e ; return 1 ; }
 		fi

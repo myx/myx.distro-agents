@@ -5,6 +5,7 @@
 ##   spelled-range         an alphabet of both cases, or the digits, spelled out where a range says the same.
 ##   spelled-one-case      one case spelled out where a range says the same: every entry sets C collation, so a range is exact.
 ##   raw-high-byte         a byte above 127 written into a bracket expression.
+## A row of a pin ends with a fourth field, the column its `LC_ALL=C` begins at, which a repair reads. A grep that prints lines keeps its pin unjudged: GNU grep answers `Binary file matches` for bytes that are no valid UTF-8.
 ## Usage: AgentsShellLocaleScan.sh [<tree root>] [--summary]   (default root: $MDLT_ORIGIN/myx/myx.distro-agents). One awk pass a batch of files.
 set -u
 case "${1:-}" in
@@ -14,9 +15,9 @@ esac
 cd "$scanRoot" 2> /dev/null || { echo "⛔ ERROR: AgentsShellLocaleScan.sh: no tree at $scanRoot" >&2 ; exit 1 ; }
 ## A row whose class begins `=` is a count for the summary, never a breach: a file read, a pin the locale does change, a pin not judged.
 scanRows="$( find . -type f \( -name '*.sh' -o -name '*.include' \) ! -name 'AgentsShellLocaleScan*' -exec env LC_ALL=C awk '
-	function rowPrint(className, lineAt, detailText,    fileName) {
+	function rowPrint(className, lineAt, detailText, columnAt,    fileName) {
 		fileName = FILENAME ; sub( /^\.\//, "", fileName ) ;
-		print className "\t" fileName ":" lineAt "\t" detailText ;
+		print className "\t" fileName ":" lineAt "\t" detailText "\t" ( columnAt + 0 ) ;
 	}
 	function segmentOf(restText,    charAt, oneChar, quoteMode, restLength) {
 		quoteMode = "" ; restLength = length( restText ) ; segmentOpen = 0 ;
@@ -32,9 +33,9 @@ scanRows="$( find . -type f \( -name '*.sh' -o -name '*.include' \) ! -name 'Age
 		if ( quoteMode == "single" ) segmentOpen = 1 ;
 		return restText ;
 	}
-	function pinJudge(commandWord, segmentText, lineAt) {
+	function pinJudge(commandWord, segmentText, lineAt, columnAt) {
 		if ( commandWord ~ /^(cksum|cat|head|tail|tee|cmp|mkdir|rmdir|rm|mv|cp|ln|touch|chmod|sleep|kill)$/ || ( commandWord == "wc" && segmentText ~ /[[:space:]]-[lc]+([[:space:]]|$)/ ) ) {
-			rowPrint( "locale-noise", lineAt, commandWord ": no locale changes its result" ) ; return ;
+			rowPrint( "locale-noise", lineAt, commandWord ": no locale changes its result", columnAt ) ; return ;
 		}
 		if ( commandWord !~ /^(awk|grep|egrep|fgrep|sed)$/ ) {
 			rowPrint( ( commandWord ~ /^(tr|sort|uniq|comm|join|ls|date|stat|cut|git|od|iconv)$/ ? "=pin-needed" : "=pin-not-judged" ), lineAt, commandWord ) ; return ;
@@ -42,19 +43,22 @@ scanRows="$( find . -type f \( -name '*.sh' -o -name '*.include' \) ! -name 'Age
 		if ( segmentText ~ /\[[^]]*[A-Za-z0-9]-[A-Za-z0-9]/ || segmentText ~ /\[:(alpha|upper|lower|alnum|punct|print|graph|cntrl):\]/ || segmentText ~ /\\[0-3][0-7][0-7]|\\x[0-9A-Fa-f]/ || segmentText ~ /(^|[^A-Za-z_])(length|substr|toupper|tolower)[[:space:]]*\(/ || segmentText ~ /%c|%-?[0-9]+s/ || ( commandWord != "awk" && segmentText ~ /[[:space:]]-[A-Za-z]*[iw]/ ) || ( commandWord == "sed" && segmentText ~ /y\// ) ) {
 			rowPrint( "=pin-needed", lineAt, commandWord ) ; return ;
 		}
+		if ( commandWord ~ /grep$/ && segmentText !~ /[[:space:]]-[A-Za-z]*[qcl]/ ) {
+			rowPrint( "=pin-not-judged", lineAt, commandWord ) ; return ;
+		}
 		if ( commandWord == "fgrep" || ( commandWord == "grep" && segmentText ~ /[[:space:]]-[A-Za-z]*F/ ) ) {
-			rowPrint( "locale-ascii-pattern", lineAt, commandWord ": a fixed string" ) ; return ;
+			rowPrint( "locale-ascii-pattern", lineAt, commandWord ": a fixed string", columnAt ) ; return ;
 		}
 		if ( ( commandWord == "awk" && segmentText ~ /[[:space:]]-f[[:space:]]/ ) || ( index( segmentText, quoteChar ) == 0 && index( segmentText, "$" ) > 0 ) ) {
 			rowPrint( "=pin-not-judged", lineAt, commandWord ) ; return ;
 		}
-		rowPrint( "locale-ascii-pattern", lineAt, commandWord ": ASCII literals only" ) ;
+		rowPrint( "locale-ascii-pattern", lineAt, commandWord ": ASCII literals only", columnAt ) ;
 	}
 	BEGIN { quoteChar = sprintf( "%c", 39 ) ; }
 	FNR == 1 { carryOpen = 0 ; rowPrint( "=file", 0, "" ) ; }
 	carryOpen {
 		carryText = carryText "\n" $0 ; carryLines++ ; countText = $0 ;
-		if ( gsub( quoteChar, "", countText ) % 2 == 1 || carryLines > 300 ) { pinJudge( carryCommand, carryText, carryAt ) ; carryOpen = 0 ; }
+		if ( gsub( quoteChar, "", countText ) % 2 == 1 || carryLines > 300 ) { pinJudge( carryCommand, carryText, carryAt, carryColumn ) ; carryOpen = 0 ; }
 		next ;
 	}
 	/^[[:space:]]*#/ { next ; }
@@ -65,16 +69,16 @@ scanRows="$( find . -type f \( -name '*.sh' -o -name '*.include' \) ! -name 'Age
 			else rowPrint( "spelled-one-case", FNR, ( upperAt > 0 ? "upper" : "lower" ) " case spelled out" ) ;
 		}
 		if ( $0 ~ /\[[^]]*\\([23][0-7][0-7]|x[89A-Fa-f][0-9A-Fa-f])/ ) rowPrint( "raw-high-byte", FNR, "a byte above 127 in a bracket expression" ) ;
-		scanFrom = $0 ;
+		scanFrom = $0 ; scanOffset = 0 ;
 		while ( ( pinAt = index( scanFrom, "LC_ALL=C " ) ) > 0 ) {
-			beforeText = substr( scanFrom, 1, pinAt - 1 ) ; restText = substr( scanFrom, pinAt + 9 ) ; scanFrom = restText ;
+			beforeText = substr( scanFrom, 1, pinAt - 1 ) ; restText = substr( scanFrom, pinAt + 9 ) ; scanFrom = restText ; pinColumn = scanOffset + pinAt ; scanOffset = scanOffset + pinAt + 8 ;
 			if ( beforeText ~ /(local|export|readonly|declare|typeset)[[:space:]]+([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*$/ ) continue ;
 			while ( restText ~ /^[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+/ ) sub( /^[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+/, "", restText ) ;
 			sub( /^[[:space:]]+/, "", restText ) ;
 			commandWord = restText ; sub( /[[:space:]].*$/, "", commandWord ) ; sub( /^.*\//, "", commandWord ) ; gsub( /"/, "", commandWord ) ; gsub( quoteChar, "", commandWord ) ;
 			segmentText = segmentOf( restText ) ;
-			if ( segmentOpen ) { carryOpen = 1 ; carryText = segmentText ; carryCommand = commandWord ; carryAt = FNR ; carryLines = 0 ; break ; }
-			pinJudge( commandWord, segmentText, FNR ) ;
+			if ( segmentOpen ) { carryOpen = 1 ; carryText = segmentText ; carryCommand = commandWord ; carryAt = FNR ; carryColumn = pinColumn ; carryLines = 0 ; break ; }
+			pinJudge( commandWord, segmentText, FNR, pinColumn ) ;
 		}
 	}
 ' {} + )" || { echo "⛔ ERROR: AgentsShellLocaleScan.sh: the scan of $scanRoot did not finish" >&2 ; exit 1 ; }

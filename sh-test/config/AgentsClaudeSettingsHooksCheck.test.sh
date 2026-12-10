@@ -68,7 +68,7 @@ rigAllow(){ ## settings -- the permissions.allow array, on one line, or none
 rigAssert "a fresh merge writes no allow entry at all" "$( rigAllow "$rigTmp/merged.json" )" '[]'
 printf '{"model": "rig-model"}\n' > "$rigTmp/bare.json"
 rigMerge "$rigTmp/bare.json" "$rigTmp/bare-merged.json" || rigRefuse "the merge failed on a settings file with no permissions"
-rigAssert "and adds no allow key where there is none" "$( LC_ALL=C grep -c '"allow"' "$rigTmp/bare-merged.json" )" 0
+rigAssert "and adds no allow key where there is none" "$( grep -c '"allow"' "$rigTmp/bare-merged.json" )" 0
 printf '{\n  "permissions": {"allow": ["Read(//rig/source/**)", "Read(//rig-old/source/**)", "Read(//rig/.claude/skills/**)", "Read(//rig-old/.agents/**)", "Read(//rig/.local/temp/team/**)", "Edit(//rig/.local/temp/team/**)", "Read(//rig-user/notes/**)", "Bash(ls *)"], "deny": []},\n  "hooks": {"PreToolUse": []}\n}\n' > "$rigTmp/granted.json"
 rigMerge "$rigTmp/granted.json" "$rigTmp/granted-merged.json" || rigRefuse "the merge failed on a settings file carrying earlier file grants"
 rigAssert "the file grants earlier installs wrote go, the user's own entries stay in place" "$( rigAllow "$rigTmp/granted-merged.json" )" '["Read(//rig-user/notes/**)", "Bash(ls *)"]'
@@ -105,7 +105,7 @@ cp "$rigTmp/fresh/.claude/settings.json" "$rigTmp/fresh.first.json"
 rigInstall "$rigTmp/fresh" || rigRefuse "a second --install-workspace-restrictions failed"
 rigAssert "install: a second run changes nothing" "$( cmp -s "$rigTmp/fresh.first.json" "$rigTmp/fresh/.claude/settings.json" && printf same || printf changed )" same
 rigAssert "install: its script is the package's" "$( cmp -s "$rigGuard" "$rigTmp/fresh/.claude/hooks/protect-memory-md.sh" && [ -x "$rigTmp/fresh/.claude/hooks/protect-memory-md.sh" ] && printf same || printf differs )" same
-rigAssert "install: no file grant is written, Read, Edit or Write" "$( LC_ALL=C grep -c -e '"Read(' -e '"Edit(' -e '"Write(' "$rigTmp/fresh/.claude/settings.json" )" 0
+rigAssert "install: no file grant is written, Read, Edit or Write" "$( grep -c -e '"Read(' -e '"Edit(' -e '"Write(' "$rigTmp/fresh/.claude/settings.json" )" 0
 rigAssert "install: the granted-call allow hook is wired, its script the package's" \
 	"$( rigVerify "" .claude/hooks/allow-granted-native-tool.sh "$rigTmp/fresh/.claude/settings.json" ) / $( cmp -s "$rigHere/client-hooks/allow-granted-native-tool.sh" "$rigTmp/fresh/.claude/hooks/allow-granted-native-tool.sh" && [ -x "$rigTmp/fresh/.claude/hooks/allow-granted-native-tool.sh" ] && printf same || printf differs )" \
 	"hooks.PreToolUse .claude/hooks/allow-granted-native-tool.sh: OK / same"
@@ -113,7 +113,7 @@ rigFlat(){ ## settings -- the file with every space, tab and newline dropped
 	LC_ALL=C tr -d '\n\t ' < "$1"
 }
 rigAssert "install: the root-session end hook is wired under SessionEnd with its own 5 s timeout" \
-	"$( rigVerify SessionEnd ".claude/hooks/root-session-end.sh end" "$rigTmp/fresh/.claude/settings.json" ) / $( rigFlat "$rigTmp/fresh/.claude/settings.json" | LC_ALL=C grep -c -F 'root-session-end.shend","timeout":5}' )" \
+	"$( rigVerify SessionEnd ".claude/hooks/root-session-end.sh end" "$rigTmp/fresh/.claude/settings.json" ) / $( rigFlat "$rigTmp/fresh/.claude/settings.json" | grep -c -F 'root-session-end.shend","timeout":5}' )" \
 	"hooks.SessionEnd .claude/hooks/root-session-end.sh end: OK / 1"
 rigAssert "install: its resume hook is wired under SessionStart, matcher resume, no timeout of its own" \
 	"$( rigVerify SessionStart ".claude/hooks/root-session-end.sh resume" "$rigTmp/fresh/.claude/settings.json" ) / $( rigFlat "$rigTmp/fresh/.claude/settings.json" | LC_ALL=C grep -c -F '"matcher":"resume","hooks":[{"type":"command","command":"\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/root-session-end.shresume"}]' )" \
@@ -125,7 +125,7 @@ rigAssert "install: its compact hook is wired under SessionStart, matcher compac
 	"hooks.SessionStart .claude/hooks/floor-after-compact.sh serve: OK / 1 / same"
 ## The log of a spawned native session: the pointer at the start, a copy at the end of a turn and at the end, the end with its own 5 s.
 rigAssert "install: the native log hook is wired under SessionStart, Stop and SessionEnd, the end with its own 5 s timeout" \
-	"$( rigVerify SessionStart ".claude/hooks/native-transcript-keep.sh start" "$rigTmp/fresh/.claude/settings.json" ) / $( rigVerify Stop ".claude/hooks/native-transcript-keep.sh keep" "$rigTmp/fresh/.claude/settings.json" ) / $( rigVerify SessionEnd ".claude/hooks/native-transcript-keep.sh end" "$rigTmp/fresh/.claude/settings.json" ) / $( rigFlat "$rigTmp/fresh/.claude/settings.json" | LC_ALL=C grep -c -F 'native-transcript-keep.shend","timeout":5}' )" \
+	"$( rigVerify SessionStart ".claude/hooks/native-transcript-keep.sh start" "$rigTmp/fresh/.claude/settings.json" ) / $( rigVerify Stop ".claude/hooks/native-transcript-keep.sh keep" "$rigTmp/fresh/.claude/settings.json" ) / $( rigVerify SessionEnd ".claude/hooks/native-transcript-keep.sh end" "$rigTmp/fresh/.claude/settings.json" ) / $( rigFlat "$rigTmp/fresh/.claude/settings.json" | grep -c -F 'native-transcript-keep.shend","timeout":5}' )" \
 	"hooks.SessionStart .claude/hooks/native-transcript-keep.sh start: OK / hooks.Stop .claude/hooks/native-transcript-keep.sh keep: OK / hooks.SessionEnd .claude/hooks/native-transcript-keep.sh end: OK / 1"
 rigAssert "install: its script is the package's, executable" "$( cmp -s "$rigHere/client-hooks/native-transcript-keep.sh" "$rigTmp/fresh/.claude/hooks/native-transcript-keep.sh" && [ -x "$rigTmp/fresh/.claude/hooks/native-transcript-keep.sh" ] && printf same || printf differs )" same
 ## The entries an earlier install wrote here, beside one of the user's own: they go, it stays.
@@ -146,7 +146,7 @@ rigAssert "install: an unrelated top-level key is untouched" "$( rigSetting "$ri
 mkdir -p "$rigTmp/readonly/.claude"
 printf '{"hooks": {"PreToolUse": [{"matcher": "Read", "hooks": [{"type": "command", "command": "\\"$CLAUDE_PROJECT_DIR\\"/.claude/hooks/deny-memory-md-read.sh"}]}]}}\n' > "$rigTmp/readonly/.claude/settings.json"
 rigInstall "$rigTmp/readonly" || { cat "$rigTmp/readonly.log" >&2 ; rigRefuse "--install-workspace-restrictions failed over an earlier Read-only memory guard" ; }
-rigAssert "install: over an earlier Read-only guard, Glob and Grep entries are added" "$( LC_ALL=C tr -d '\n\t ' < "$rigTmp/readonly/.claude/settings.json" | LC_ALL=C awk '{ print gsub(/deny-memory-md-read\.sh"/, "") " " gsub(/deny-memory-md-read\.shGlob"/, "") " " gsub(/deny-memory-md-read\.shGrep"/, "") ; }' )" "1 1 1"
+rigAssert "install: over an earlier Read-only guard, Glob and Grep entries are added" "$( LC_ALL=C tr -d '\n\t ' < "$rigTmp/readonly/.claude/settings.json" | awk '{ print gsub(/deny-memory-md-read\.sh"/, "") " " gsub(/deny-memory-md-read\.shGlob"/, "") " " gsub(/deny-memory-md-read\.shGrep"/, "") ; }' )" "1 1 1"
 rigAssert "install: the hand-wired script is replaced by the package's" "$( cmp -s "$rigGuard" "$rigTmp/wired/.claude/hooks/protect-memory-md.sh" && printf same || printf differs )" same
 
 if [ "$rigFails" -ne 0 ] ; then

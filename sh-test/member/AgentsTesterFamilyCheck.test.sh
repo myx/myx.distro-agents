@@ -33,10 +33,10 @@ rigAssert(){ ## what is asserted, got, want
 
 ## The operations the testing tool's help names, one a line, sorted.
 LC_ALL=C grep -o '^📘 syntax: DistroAgentsTesting.fn.sh --[a-z-]*' "$rigHelp" \
-	| LC_ALL=C sed 's/.*--//' | LC_ALL=C sort -u > "$rigTmp/help.out"
+	| sed 's/.*--//' | LC_ALL=C sort -u > "$rigTmp/help.out"
 ## The family's own list, read off its one line, words sorted.
-LC_ALL=C sed -n 's/^[[:space:]]*\(local \)\{0,1\}agentsTesterOperations="\(.*\)"[[:space:]]*$/\2/p' "$rigTool" \
-	| LC_ALL=C tr ' \t' '\n\n' | LC_ALL=C sed '/^$/d' | LC_ALL=C sort -u > "$rigTmp/family.out"
+sed -n 's/^[[:space:]]*\(local \)\{0,1\}agentsTesterOperations="\(.*\)"[[:space:]]*$/\2/p' "$rigTool" \
+	| LC_ALL=C tr ' \t' '\n\n' | sed '/^$/d' | LC_ALL=C sort -u > "$rigTmp/family.out"
 
 echo "-- 1. the family is exactly the testing tool's operations --"
 rigAssert "the two lists agree, a name each" "$( LC_ALL=C diff "$rigTmp/help.out" "$rigTmp/family.out" > /dev/null 2>&1 && echo same || echo differ )" "same"
@@ -46,20 +46,20 @@ echo "-- 2. a stub runs its testing operation --"
 rigRan=0
 "$rigTool" --tester-test-list > "$rigTmp/list.out" 2> "$rigTmp/list.err" || rigRan=1
 rigAssert "the testbed's list is printed through the stub, and the call does not fail" "$rigRan" "0"
-rigAssert "and it printed nothing that reads as a refusal" "$( LC_ALL=C grep -c 'invalid option' "$rigTmp/list.err" )" "0"
+rigAssert "and it printed nothing that reads as a refusal" "$( grep -c 'invalid option' "$rigTmp/list.err" )" "0"
 
 echo "-- 2b. the validator stub is reachable, the name a line break used to hide --"
 rigStub=0
 "$rigTool" --tester-skillset-validate-routine "$rigTmp/no-front-matter.routine.md" > "$rigTmp/stub.out" 2> "$rigTmp/stub.err" || rigStub=$?
-rigAssert "the stub is one of the family, never refused as no operation" "$( LC_ALL=C grep -c 'is no testing operation' "$rigTmp/stub.err" )" "0"
+rigAssert "the stub is one of the family, never refused as no operation" "$( grep -c 'is no testing operation' "$rigTmp/stub.err" )" "0"
 rigAssert "and it reports the validator's own row for that file" \
-	"$( LC_ALL=C grep -c 'frontmatter:' "$rigTmp/stub.out" "$rigTmp/stub.err" 2> /dev/null | LC_ALL=C awk -F: '{ s += $2 ; } END { print s + 0 ; }' )" "1"
+	"$( grep -c 'frontmatter:' "$rigTmp/stub.out" "$rigTmp/stub.err" 2> /dev/null | awk -F: '{ s += $2 ; } END { print s + 0 ; }' )" "1"
 
  echo "-- 3. a name outside the family is refused --"
 rigOutside=0
 "$rigTool" --tester-nonsense > /dev/null 2> "$rigTmp/outside.err" || rigOutside=$?
 rigAssert "a name the family does not hold is refused" "$( [ "$rigOutside" != "0" ] && echo refused || echo ran )" "refused"
-rigAssert "and the refusal names the family" "$( LC_ALL=C grep -c 'the family is:' "$rigTmp/outside.err" )" "1"
+rigAssert "and the refusal names the family" "$( grep -c 'the family is:' "$rigTmp/outside.err" )" "1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ TESTER FAMILY CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

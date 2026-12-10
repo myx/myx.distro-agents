@@ -93,7 +93,7 @@ AgentsHarnessScanFill(){ ## the input a return carries, `quiet` where nothing ar
 	if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -d "$fillDir" ] && [ -d "${harnessScratch:-/nonexistent}" ] ; then
 		type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 		if AgentsHarnessWorkDuty ; then
-			fillScan="$( AgentsHarnessIdleRoutineSources | LC_ALL=C awk -F : '$1 == "scan" { fillCount++ ; fillFirst = $2 ; } END { if ( fillCount == 1 ) print fillFirst ; }' )"
+			fillScan="$( AgentsHarnessIdleRoutineSources | awk -F : '$1 == "scan" { fillCount++ ; fillFirst = $2 ; } END { if ( fillCount == 1 ) print fillFirst ; }' )"
 		fi
 	fi
 	if [ -n "$fillScan" ] ; then

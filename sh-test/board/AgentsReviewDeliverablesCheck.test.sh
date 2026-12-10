@@ -115,8 +115,8 @@ rigAssert "the handback moves the item into review" "$( cat "$rigTmp/h1.rc" ):$(
 rigAssert "the item carries the routine's two deliverables, joined by '; '" "$( rigHeader review dispatch-rig-dlv.md deliverables )" "the decision, in a named document; the options weighed"
 
 echo "-- 2. a person reviewer's prompt shows each deliverable as an item --"
-rigAssert "the prompt names the first deliverable as an item" "$( LC_ALL=C grep -c -F -- '- the decision, in a named document' "$rigTmp/bodies" 2> /dev/null || : )" 1
-rigAssert "and the second" "$( LC_ALL=C grep -c -F -- '- the options weighed' "$rigTmp/bodies" 2> /dev/null || : )" 1
+rigAssert "the prompt names the first deliverable as an item" "$( grep -c -F -- '- the decision, in a named document' "$rigTmp/bodies" 2> /dev/null || : )" 1
+rigAssert "and the second" "$( grep -c -F -- '- the options weighed' "$rigTmp/bodies" 2> /dev/null || : )" 1
 
 echo "-- 3. a return leaves the frame current; an accept then makes it done --"
 rigOp "$rigTmp/r1" --intern-op-review-return magic-coordinator dispatch-rig-dlv.md --message "the decision document is missing"
@@ -139,7 +139,7 @@ echo "-- 5. deliverables with review-by: none are refused at save and at spawn -
 printf -- '---\nreview-by: none\ndeliverables: the decision, in a named document\n---\n\n# rig unjudged\n' > "$rigTmp/unjudged.routine.md"
 printf -- '---\nreview-by: none\n---\n\n# rig unreviewed\n' > "$rigTmp/unreviewed.routine.md"
 rigVerdict(){ ## routine file, phase -- the verdict word of the review-by requirement
-	( MMDAPP="$rigWs" ; . "$rigLib/routine/AgentsTools.RoutineRequirements.include" && AgentsToolsRoutineRequirement review-by "$2" "$1" 2> /dev/null ) | LC_ALL=C awk -F'\t' 'NR == 1 { print $1 ; }'
+	( MMDAPP="$rigWs" ; . "$rigLib/routine/AgentsTools.RoutineRequirements.include" && AgentsToolsRoutineRequirement review-by "$2" "$1" 2> /dev/null ) | awk -F'\t' 'NR == 1 { print $1 ; }'
 }
 rigAssert "deliverables with review-by: none are refused at save" "$( rigVerdict "$rigTmp/unjudged.routine.md" save )" reject
 rigAssert "and at spawn" "$( rigVerdict "$rigTmp/unjudged.routine.md" spawn )" reject

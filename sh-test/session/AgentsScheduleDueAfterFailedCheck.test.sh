@@ -78,8 +78,8 @@ AgentsToolsSpawnRoutineResolve(){
 }
 AgentsToolsRoutineKeyOwn(){
 	case "$2" in
-		runs-at) LC_ALL=C awk -F': ' '/^runs-at: / { print $2 ; exit ; }' "$1" ;;
-		runs-after) LC_ALL=C awk -F': ' '/^runs-after: / { print $2 ; exit ; }' "$1" ;;
+		runs-at) awk -F': ' '/^runs-at: / { print $2 ; exit ; }' "$1" ;;
+		runs-after) awk -F': ' '/^runs-after: / { print $2 ; exit ; }' "$1" ;;
 	esac
 }
 AgentsToolsScheduleTimeSeconds(){ printf '%s\n' "$(( ( 10#${1%%:*} * 60 + 10#${1#*:} ) * 60 ))" ; }
@@ -115,7 +115,7 @@ rigAssert "the routine whose only start failed today is due again" "$( rigDueFor
 echo "-- 2. a start that succeeded does count --"
 rigRecord done-one rig-predecessor.routine.md spawn-succeeded '09:05' '09:30'
 rigAssert "with a run that succeeded today, it is not due a second time" \
-	"$( rigDueFor rig-predecessor.routine.md | LC_ALL=C grep -c 'NOT-DUE: rig-predecessor.routine.md: it ran today' )" 1
+	"$( rigDueFor rig-predecessor.routine.md | grep -c 'NOT-DUE: rig-predecessor.routine.md: it ran today' )" 1
 
 echo "-- 3. a predecessor whose start failed has not completed --"
 rm -rf "$rigWs/.local/agents/spawned"/*
@@ -127,15 +127,15 @@ echo "-- 4. a predecessor that completed is what the successor waits for --"
 rm -rf "$rigWs/.local/agents/spawned"/*
 rigRecord done-two rig-predecessor.routine.md spawn-succeeded '09:05' '09:30'
 rigAssert "the successor becomes due, naming the run it follows" \
-	"$( rigDueFor rig-successor.routine.md | LC_ALL=C sed -e '1s/^DUE: rig-successor.routine.md$/DUE: rig-successor.routine.md/' -e '2d' )" 'DUE: rig-successor.routine.md'
+	"$( rigDueFor rig-successor.routine.md | sed -e '1s/^DUE: rig-successor.routine.md$/DUE: rig-successor.routine.md/' -e '2d' )" 'DUE: rig-successor.routine.md'
 rigAssert "and the run it follows is the one that closed" \
-	"$( rigDueFor rig-successor.routine.md | LC_ALL=C awk '$1 == "AFTER:" { print $2 ; }' )" 'rig-predecessor.routine.md'
+	"$( rigDueFor rig-successor.routine.md | awk '$1 == "AFTER:" { print $2 ; }' )" 'rig-predecessor.routine.md'
 
 echo "-- 5. a run still open is no completion either --"
 rm -rf "$rigWs/.local/agents/spawned"/*
 rigRecord open-one rig-predecessor.routine.md spawn-started '09:05'
 rigAssert "an open run keeps the routine from starting again, as it has started" \
-	"$( rigDueFor rig-predecessor.routine.md | LC_ALL=C grep -c 'it ran today' )" 1
+	"$( rigDueFor rig-predecessor.routine.md | grep -c 'it ran today' )" 1
 rigAssert "and its successor still waits for a completion" \
 	"$( rigDueFor rig-successor.routine.md )" 'REFUSED: rig-successor.routine.md: rig-predecessor.routine.md has not completed today'
 

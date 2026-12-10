@@ -58,20 +58,20 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigLong(){ ## character, count -- that many of it
-	LC_ALL=C awk -v rigChar="$1" -v rigCount="$2" 'BEGIN { for ( rigAt = 1 ; rigAt <= rigCount ; rigAt++ ) { printf "%s", rigChar ; } }'
+	awk -v rigChar="$1" -v rigCount="$2" 'BEGIN { for ( rigAt = 1 ; rigAt <= rigCount ; rigAt++ ) { printf "%s", rigChar ; } }'
 }
 rigCount(){ ## file, fixed text -- how many lines hold it
-	LC_ALL=C grep -c -F -- "$2" "$1" || :
+	grep -c -F -- "$2" "$1" || :
 }
 rigAt(){ ## file, line head (a fixed start of a line) -- the number of the first line that starts so, 0 where none
-	LC_ALL=C awk -v rigHead="$2" 'index( $0, rigHead ) == 1 { print NR ; found = 1 ; exit ; } END { if ( ! found ) { print 0 ; } }' "$1"
+	awk -v rigHead="$2" 'index( $0, rigHead ) == 1 { print NR ; found = 1 ; exit ; } END { if ( ! found ) { print 0 ; } }' "$1"
 }
 rigSection(){ ## file, heading line -- the lines of that section, up to the next `## ` heading
-	LC_ALL=C awk -v rigHeading="$2" '$0 == rigHeading { on = 1 ; next ; } /^## / { on = 0 ; } on' "$1"
+	awk -v rigHeading="$2" '$0 == rigHeading { on = 1 ; next ; } /^## / { on = 0 ; } on' "$1"
 }
 ## A section that holds items as blocks has `## ` headings inside it: it ends at the next heading of a section of the scan.
 rigSpan(){ ## file, heading line -- the lines of that section, up to the next heading that is no item's
-	LC_ALL=C awk -v rigHeading="$2" '$0 == rigHeading { on = 1 ; next ; } /^## (Active Inbox|Current Inbox|Other Inbox|Board Items|Handbacks|Inquiries standing|Slack|Decisions of|review items|board digest)/ { on = 0 ; } on' "$1"
+	awk -v rigHeading="$2" '$0 == rigHeading { on = 1 ; next ; } /^## (Active Inbox|Current Inbox|Other Inbox|Board Items|Handbacks|Inquiries standing|Slack|Decisions of|review items|board digest)/ { on = 0 ; } on' "$1"
 }
 
 ## The records of the runs and the board of this rig.
@@ -86,7 +86,7 @@ rigLiveRun(){ ## session the record names, the run's own spawn id, the member th
 	rigLivePids="$rigLivePids $livePid"
 	rigProcNote "$livePid"
 	disown "$livePid" 2> /dev/null || :
-	liveBegan="$( PATH="$rigProcPath" ps -o lstart= -p "$livePid" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+	liveBegan="$( PATH="$rigProcPath" ps -o lstart= -p "$livePid" 2> /dev/null | PATH="$rigProcPath" awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 	[ -n "$liveBegan" ] || rigRefuse "the live run stand-in did not start, so nothing below would be measured"
 	rigRecord "$1" "$2" "$3" "status: spawn-started
 started-at: $4
@@ -263,31 +263,31 @@ rigWait="$rigTmp/coordWait.out"
 
 echo "-- A. the table of sessions --"
 rigSessions="$( rigSection "$rigCoord" '## spawned sessions' )"
-rigRows="$( printf '%s\n' "$rigSessions" | LC_ALL=C awk 'NF == 13 && $1 != "columns:" { printf "%s ", $1 ; }' )"
+rigRows="$( printf '%s\n' "$rigSessions" | awk 'NF == 13 && $1 != "columns:" { printf "%s ", $1 ; }' )"
 rigAssert "every live session, then each a running or review item names, newest first, and no other" "$rigRows" "rig-live-sess rig-live-free rig-disp-sess rig-ended-named "
-rigAssert "one line says how many ended sessions no item names were left out" "$( printf '%s\n' "$rigSessions" | LC_ALL=C grep -c -x -F '... and 3 ended sessions not shown: no board item in running, review, blocked or parked names them' || : )" 1
+rigAssert "one line says how many ended sessions no item names were left out" "$( printf '%s\n' "$rigSessions" | grep -c -x -F '... and 3 ended sessions not shown: no board item in running, review, blocked or parked names them' || : )" 1
 
 echo "-- B. the table of replies --"
 rigReplies="$( rigSection "$rigCoord" '## pending replies' )"
-rigAssert "the open asks are listed with asker, addressee and item, and the settled one is not" "$( printf '%s\n' "$rigReplies" | LC_ALL=C grep -c -e "^- $rigAskOne.md asker keeper-rig to magic-coordinator item task-20261120T0100Z-rig-run " -e "^- $rigAskTwo.md asker magic-rig to magic-coordinator item - " || : ):$( printf '%s\n' "$rigReplies" | LC_ALL=C grep -c -F "$rigAskDone" || : )" "2:0"
+rigAssert "the open asks are listed with asker, addressee and item, and the settled one is not" "$( printf '%s\n' "$rigReplies" | LC_ALL=C grep -c -e "^- $rigAskOne.md asker keeper-rig to magic-coordinator item task-20261120T0100Z-rig-run " -e "^- $rigAskTwo.md asker magic-rig to magic-coordinator item - " || : ):$( printf '%s\n' "$rigReplies" | grep -c -F "$rigAskDone" || : )" "2:0"
 rigAssert "an open ask carries the first 200 bytes of its question, no more" "$( printf '%s\n' "$rigReplies" | LC_ALL=C grep -F "$rigAskOne.md" | LC_ALL=C awk -F' [|] ' '{ print length( $2 ) ; }' )" 200
-rigAssert "one line says how many settled asks were left out" "$( printf '%s\n' "$rigReplies" | LC_ALL=C grep -c -x -F '... and 1 settled asks (reply-received, withdrawn) not shown: only the open ones are listed' || : )" 1
+rigAssert "one line says how many settled asks were left out" "$( printf '%s\n' "$rigReplies" | grep -c -x -F '... and 1 settled asks (reply-received, withdrawn) not shown: only the open ones are listed' || : )" 1
 
 echo "-- E. the board digest --"
 rigAssert "no dispatch record has an entry in the digest" "$( rigCount "$rigCoord" '## running/dispatch-' )" 0
 rigAssert "a parked item whose recheck-date is days ahead is one line, and has no entry" "$( rigCount "$rigCoord" '- parked/task-20261123T0100Z-rig-parkfar.md | Rig parked far | recheck-date 2099-01-01 00:00 +0000' ):$( rigCount "$rigCoord" '## parked/task-20261123T0100Z-rig-parkfar.md' )" "1:0"
 rigAssert "a parked item whose recheck-date has passed, and a blocked one, keep their entry" "$( rigCount "$rigCoord" '## parked/task-20261123T0200Z-rig-parknear.md' ):$( rigCount "$rigCoord" '## blocked/task-20261123T0300Z-rig-blocked.md' )" "1:1"
-rigAssert "no entry has a held, tokens-total or handler-routine (resolved) line" "$( LC_ALL=C grep -c -e '^held (by ' -e '^tokens-total: ' -e '^handler-routine (resolved): ' "$rigCoord" || : )" 0
+rigAssert "no entry has a held, tokens-total or handler-routine (resolved) line" "$( grep -c -e '^held (by ' -e '^tokens-total: ' -e '^handler-routine (resolved): ' "$rigCoord" || : )" 0
 
 echo "-- G. what a completion needs --"
 rigRunState="$( rigSection "$rigCoord" '## running items: run state' )"
 rigAssert "the running item has a run-state line: its live session, and its verdict cut at 300 bytes" "$( printf '%s\n' "$rigRunState" | LC_ALL=C grep -F -- '- running/task-20261120T0100Z-rig-run.md | task keeper-rig | session rig-live-sess live (' | LC_ALL=C awk -F' [|] ' '{ print length( $4 ) ; }' )" 300
-rigAssert "the dispatch record's run state says how its session ended" "$( printf '%s\n' "$rigRunState" | LC_ALL=C grep -c -F -- '- running/dispatch-20261120T0200Z-rig-disp.md | dispatch keeper-rig | session rig-disp-sess ended (failed: spawn-failed, exit 1)' || : )" 1
+rigAssert "the dispatch record's run state says how its session ended" "$( printf '%s\n' "$rigRunState" | grep -c -F -- '- running/dispatch-20261120T0200Z-rig-disp.md | dispatch keeper-rig | session rig-disp-sess ended (failed: spawn-failed, exit 1)' || : )" 1
 rigAssert "the review row addressed to the advance routine has the first 300 bytes of its handback line" "$( rigSection "$rigCoord" '## review items addressed to advance.routine' | LC_ALL=C grep -F -- '- task-20261121T0100Z-rig-rev-adv [review-by: advance.routine] | ' | LC_ALL=C awk -F' [|] ' '{ print length( $2 ) ; }' )" 300
 rigAssert "the digest entry has the newest three Decisions lines of its item, and not the oldest" "$( rigCount "$rigCoord" 'DEC-NEWEST' ):$( rigCount "$rigCoord" 'DEC-TWO' ):$( rigCount "$rigCoord" 'DEC-OLDEST' )" "2:2:0"
 rigAsks="$( rigSection "$rigCoord" '## open asks addressed to magic-coordinator' )"
 rigAssert "an open ask addressed to the coordinator has its asker, its item and its question's first 200 bytes" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -F -- "- $rigAskOne.md owner keeper-rig session - item task-20261120T0100Z-rig-run | " | LC_ALL=C awk -F' [|] ' '{ print length( $2 ) ; }' )" 200
-rigAssert "one without an item says so" "$( printf '%s\n' "$rigAsks" | LC_ALL=C grep -c -F -- "- $rigAskTwo.md owner magic-rig session - item - | a readback" || : )" 1
+rigAssert "one without an item says so" "$( printf '%s\n' "$rigAsks" | grep -c -F -- "- $rigAskTwo.md owner magic-rig session - item - | a readback" || : )" 1
 rigAssert "the coordinator's Slack section is the team channel as before: the plain message is in it" "$( rigCount "$rigCoord" 'D-PLAIN' ):$( rigCount "$rigCoord" '## Slack: tagged to magic-coordinator, and the team channel over ' )" "1:1"
 
 echo "-- K. the run a blocked or parked item waits on --"
@@ -296,11 +296,11 @@ rigWaitEnded="$( rigSection "$rigWait" '## blocked/task-20261125T0300Z-rig-wait-
 rigWaitLive="$( rigSection "$rigWait" '## blocked/task-20261125T0400Z-rig-wait-live.md' )"
 rigWaitNone="$( rigSection "$rigWait" '## blocked/task-20261125T0500Z-rig-wait-none.md' )"
 rigWaitParked="$( rigSection "$rigWait" '## parked/task-20261125T0600Z-rig-wait-parked.md' )"
-rigAssert "a blocked entry waiting on an ended run whose dispatch item was accepted says how it ended and that it was accepted" "$( printf '%s\n' "$rigWaitEnded" | LC_ALL=C grep -c -x -F 'blocked-on run state: rig-ended-blk ended (finished: spawn-succeeded, exit 0), review accepted' || : )" 1
-rigAssert "a blocked entry waiting on a live run says it is live" "$( printf '%s\n' "$rigWaitLive" | LC_ALL=C grep -c -F 'blocked-on run state: rig-live-sess live (' || : )" 1
-rigAssert "control: a blocked entry naming no run has its entry and no run-state line" "$( rigCount "$rigWait" '## blocked/task-20261125T0500Z-rig-wait-none.md' ):$( printf '%s\n' "$rigWaitNone" | LC_ALL=C grep -c -F 'blocked-on run state:' || : )" "1:0"
-rigAssert "a parked entry waiting on an ended run whose dispatch item is pending says only that its item is pending" "$( printf '%s\n' "$rigWaitParked" | LC_ALL=C grep -c -x -F 'blocked-on run state: rig-ended-rej ended (finished: spawn-succeeded, exit 0), review none (item in pending)' || : )" 1
-rigAssert "the sessions a blocked or parked item names are rows of the table, and the left-out count does not hold them" "$( printf '%s\n' "$rigWaitSessions" | LC_ALL=C awk 'NF == 13 && ( $1 == "rig-ended-blk" || $1 == "rig-ended-rej" ) { found++ ; } END { print found + 0 ; }' ):$( printf '%s\n' "$rigWaitSessions" | LC_ALL=C grep -c -x -F '... and 3 ended sessions not shown: no board item in running, review, blocked or parked names them' || : )" "2:1"
+rigAssert "a blocked entry waiting on an ended run whose dispatch item was accepted says how it ended and that it was accepted" "$( printf '%s\n' "$rigWaitEnded" | grep -c -x -F 'blocked-on run state: rig-ended-blk ended (finished: spawn-succeeded, exit 0), review accepted' || : )" 1
+rigAssert "a blocked entry waiting on a live run says it is live" "$( printf '%s\n' "$rigWaitLive" | grep -c -F 'blocked-on run state: rig-live-sess live (' || : )" 1
+rigAssert "control: a blocked entry naming no run has its entry and no run-state line" "$( rigCount "$rigWait" '## blocked/task-20261125T0500Z-rig-wait-none.md' ):$( printf '%s\n' "$rigWaitNone" | grep -c -F 'blocked-on run state:' || : )" "1:0"
+rigAssert "a parked entry waiting on an ended run whose dispatch item is pending says only that its item is pending" "$( printf '%s\n' "$rigWaitParked" | grep -c -x -F 'blocked-on run state: rig-ended-rej ended (finished: spawn-succeeded, exit 0), review none (item in pending)' || : )" 1
+rigAssert "the sessions a blocked or parked item names are rows of the table, and the left-out count does not hold them" "$( printf '%s\n' "$rigWaitSessions" | awk 'NF == 13 && ( $1 == "rig-ended-blk" || $1 == "rig-ended-rej" ) { found++ ; } END { print found + 0 ; }' ):$( printf '%s\n' "$rigWaitSessions" | grep -c -x -F '... and 3 ended sessions not shown: no board item in running, review, blocked or parked names them' || : )" "2:1"
 
 echo "-- D. a member's Slack section --"
 rigAssert "the heading says what the section holds" "$( rigCount "$rigKeep" '## Slack: addressed to keeper-rig (tagged, mentioned or a direct message), the team channel counted' )" 1
@@ -316,30 +316,30 @@ rigAssert "a note from before the previous scan is one line: file name, sender, 
 rigAssert "none of its other body lines is in the scan" "$( rigCount "$rigKeep" 'OLD1-TAIL' ):$( rigCount "$rigKeep" 'OLD2-TAIL' )" "0:0"
 rigAssert "a note written since the previous scan is whole" "$( rigCount "$rigNotesFile" '## inbox/note-20261120T0300Z-rig-new.md' ):$( rigCount "$rigKeep" 'NEW-TAIL' )" "1:2"
 rigAssert "the newest is first: the whole note, then the lines, the newer of them first" "$( rigNewAt="$( rigAt "$rigNotesFile" '## inbox/note-20261120T0300Z-rig-new.md' )" rigTwoAt="$( rigAt "$rigNotesFile" '- inbox/note-20261019T0200Z-rig-old2.md' )" rigOneAt="$( rigAt "$rigNotesFile" '- inbox/note-20261019T0100Z-rig-old1.md' )" ; [ "$rigNewAt" -gt 0 ] && [ "$rigNewAt" -lt "$rigTwoAt" ] && [ "$rigTwoAt" -lt "$rigOneAt" ] && printf newest-first || printf "not:$rigNewAt,$rigTwoAt,$rigOneAt" )" newest-first
-rigAssert "the section's last line names the call that reads a note" "$( LC_ALL=C awk 'NF { last = $0 ; } END { print ( index( last, "--get-inbox-item <file name>" ) > 0 ) ? "names-it" : "silent:" last ; }' "$rigNotesFile" )" names-it
+rigAssert "the section's last line names the call that reads a note" "$( awk 'NF { last = $0 ; } END { print ( index( last, "--get-inbox-item <file name>" ) > 0 ) ? "names-it" : "silent:" last ; }' "$rigNotesFile" )" names-it
 rigNotesTwo="$( rigSpan "$rigKeepTwo" '## Current Inbox Notes' )"
-rigAssert "a scan after the view was kept again: the same note is a line, and is whole no more" "$( printf '%s\n' "$rigNotesTwo" | LC_ALL=C grep -c -F -- '- inbox/note-20261120T0300Z-rig-new.md | from keeper-src | 2026-10-19 01:00 +0000 | NEW FIRST LINE' || : ):$( rigCount "$rigKeepTwo" 'NEW-TAIL' )" "1:0"
+rigAssert "a scan after the view was kept again: the same note is a line, and is whole no more" "$( printf '%s\n' "$rigNotesTwo" | grep -c -F -- '- inbox/note-20261120T0300Z-rig-new.md | from keeper-src | 2026-10-19 01:00 +0000 | NEW FIRST LINE' || : ):$( rigCount "$rigKeepTwo" 'NEW-TAIL' )" "1:0"
 rigAssert "the inquiry stays whole" "$( rigCount "$rigKeep" 'INQUIRY-TAIL' )" 1
 
 echo "-- F. a member's board entries --"
 rigBoard="$( rigSpan "$rigKeep" '## Board Items' )"
 rigBoardFile="$rigTmp/board.section"
 printf '%s\n' "$rigBoard" > "$rigBoardFile"
-rigAssert "no run record of the member has an entry, and no entry has a held or tokens-total line" "$( rigCount "$rigBoardFile" '## running/dispatch-' ):$( LC_ALL=C grep -c -e '^held (by ' -e '^tokens-total: ' "$rigBoardFile" || : )" "0:0"
-rigAssert "the entry has its status cut at 300 bytes, and says how long it was" "$( LC_ALL=C grep -c -F "status: $( rigLong s 300 ) [cut: 400 characters" "$rigBoardFile" || : )" 1
+rigAssert "no run record of the member has an entry, and no entry has a held or tokens-total line" "$( rigCount "$rigBoardFile" '## running/dispatch-' ):$( grep -c -e '^held (by ' -e '^tokens-total: ' "$rigBoardFile" || : )" "0:0"
+rigAssert "the entry has its status cut at 300 bytes, and says how long it was" "$( grep -c -F "status: $( rigLong s 300 ) [cut: 400 characters" "$rigBoardFile" || : )" 1
 rigAssert "the entry has its condition, approved-by, recheck-date and references" "$( rigCount "$rigBoardFile" 'condition: rig-condition-text' ):$( rigCount "$rigBoardFile" 'approved-by: human-owner' ):$( rigCount "$rigBoardFile" 'recheck-date: 2099-01-01 00:00 +0000' ):$( rigCount "$rigBoardFile" "references: $rigEpicName rig-ref-two" )" "1:1:1:1"
 rigAssert "the entry has the newest three lines of its Decisions, and not the oldest" "$( rigCount "$rigBoardFile" 'DEC-NEWEST' ):$( rigCount "$rigBoardFile" 'DEC-TWO' ):$( rigCount "$rigBoardFile" 'DEC-OLDEST' )" "2:2:0"
-rigAssert "the handbacks ready for the duty carry the first 300 bytes of the handback line, and the ready line is as it was" "$( rigSection "$rigKeep" '## Handbacks ready for the duty' | LC_ALL=C grep -F -- '- task-20261121T0200Z-rig-rev-duty [review-by: keeper-rig.work-duty.routine] | ' | LC_ALL=C awk -F' [|] ' '{ print length( $2 ) ; }' ):$( rigSection "$rigKeep" '## Handbacks ready for the duty' | LC_ALL=C grep -c -x -F '# ready: 1' || : )" "300:1"
+rigAssert "the handbacks ready for the duty carry the first 300 bytes of the handback line, and the ready line is as it was" "$( rigSection "$rigKeep" '## Handbacks ready for the duty' | LC_ALL=C grep -F -- '- task-20261121T0200Z-rig-rev-duty [review-by: keeper-rig.work-duty.routine] | ' | LC_ALL=C awk -F' [|] ' '{ print length( $2 ) ; }' ):$( rigSection "$rigKeep" '## Handbacks ready for the duty' | grep -c -x -F '# ready: 1' || : )" "300:1"
 
 echo "-- I. the order of a member's scan --"
-rigOrder="$( LC_ALL=C awk 'BEGIN { want = split( "^## Handbacks ready for the duty$|^## Active Inbox Inquiry Items$|^## Slack: addressed to |^## Board Items$|^## Current Inbox Notes$|^## Decisions of the active epics$", head, "|" ) ; } { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] && $0 ~ head[rigAt] ) { seen[rigAt] = NR ; } } } END { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] || ( rigAt > 1 && seen[rigAt] < seen[rigAt - 1] ) ) { print "out-of-order-at:" head[rigAt] ; exit ; } } print "in-order" ; }' "$rigKeep" )"
+rigOrder="$( awk 'BEGIN { want = split( "^## Handbacks ready for the duty$|^## Active Inbox Inquiry Items$|^## Slack: addressed to |^## Board Items$|^## Current Inbox Notes$|^## Decisions of the active epics$", head, "|" ) ; } { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] && $0 ~ head[rigAt] ) { seen[rigAt] = NR ; } } } END { for ( rigAt = 1 ; rigAt <= want ; rigAt++ ) { if ( ! seen[rigAt] || ( rigAt > 1 && seen[rigAt] < seen[rigAt - 1] ) ) { print "out-of-order-at:" head[rigAt] ; exit ; } } print "in-order" ; }' "$rigKeep" )"
 rigAssert "handbacks ready, inquiries, what is addressed to the member, board items, notes, then the Decisions of the epics" "$rigOrder" in-order
 
 echo "-- H. the process-inbox scan --"
-rigOpen="$( LC_ALL=C grep -l -x 'owner: keeper-rig' "$rigData"/board/backlog/*.md "$rigData"/board/pending/*.md "$rigData"/board/running/*.md "$rigData"/board/review/*.md "$rigData"/board/blocked/*.md "$rigData"/board/parked/*.md 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )"
-rigAssert "the board section is one line: the count of the member's open board items and the call that lists them" "$( rigSection "$rigInbox" '## Board Items' | LC_ALL=C grep -c -x -F "$rigOpen open board items of keeper-rig (backlog|pending|running|review|blocked|parked). List them with --get-my-board-items keeper-rig." || : )" 1
-rigAssert "no item of the board has an entry in it" "$( LC_ALL=C grep -c -E '^## (backlog|pending|running|review|blocked|parked)/' "$rigInbox" || : )" 0
-rigAssert "its notes are one line each" "$( LC_ALL=C grep -c -E '^- inbox/note-.* \| from keeper-src \| ' "$rigInbox" || : ):$( rigCount "$rigInbox" 'NEW-TAIL' )" "3:0"
+rigOpen="$( grep -l -x 'owner: keeper-rig' "$rigData"/board/backlog/*.md "$rigData"/board/pending/*.md "$rigData"/board/running/*.md "$rigData"/board/review/*.md "$rigData"/board/blocked/*.md "$rigData"/board/parked/*.md 2> /dev/null | awk 'END { print NR ; }' )"
+rigAssert "the board section is one line: the count of the member's open board items and the call that lists them" "$( rigSection "$rigInbox" '## Board Items' | grep -c -x -F "$rigOpen open board items of keeper-rig (backlog|pending|running|review|blocked|parked). List them with --get-my-board-items keeper-rig." || : )" 1
+rigAssert "no item of the board has an entry in it" "$( grep -c -E '^## (backlog|pending|running|review|blocked|parked)/' "$rigInbox" || : )" 0
+rigAssert "its notes are one line each" "$( grep -c -E '^- inbox/note-.* \| from keeper-src \| ' "$rigInbox" || : ):$( rigCount "$rigInbox" 'NEW-TAIL' )" "3:0"
 
 echo "-- J. the sweep's incoming messages --"
 rigBlocks="$rigTmp/blocks.txt"
@@ -351,8 +351,8 @@ rigRender="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextImR
 rigBound="$( LC_ALL=C awk -v cap=10 -v imByteBound=300 -f "$rigRender" "$rigBlocks" )"
 rigFree="$( LC_ALL=C awk -v cap=10 -f "$rigRender" "$rigBlocks" )"
 rigAssert "past the bound the oldest messages that fit are shown, whole, and no newer one" "$( printf '%s\n' "$rigBound" | LC_ALL=C grep '^## msg' | LC_ALL=C tr '\n' ' ' )" "## msg1 ## msg2 "
-rigAssert "the last line says how many remain and that the next pass continues from the pointer" "$( printf '%s\n' "$rigBound" | LC_ALL=C tail -n 1 | LC_ALL=C grep -c -F '**NOTE:** bounded -- 3 of 5 messages remain, not shown' ):$( printf '%s\n' "$rigBound" | LC_ALL=C tail -n 1 | LC_ALL=C grep -c -F 'the next pass continues from the pointer' )" "1:1"
-rigAssert "control: with no bound every message is shown and no line says otherwise" "$( printf '%s\n' "$rigFree" | LC_ALL=C grep -c '^## msg' ):$( printf '%s\n' "$rigFree" | LC_ALL=C grep -c 'bounded --' )" "5:0"
+rigAssert "the last line says how many remain and that the next pass continues from the pointer" "$( printf '%s\n' "$rigBound" | tail -n 1 | grep -c -F '**NOTE:** bounded -- 3 of 5 messages remain, not shown' ):$( printf '%s\n' "$rigBound" | tail -n 1 | grep -c -F 'the next pass continues from the pointer' )" "1:1"
+rigAssert "control: with no bound every message is shown and no line says otherwise" "$( printf '%s\n' "$rigFree" | grep -c '^## msg' ):$( printf '%s\n' "$rigFree" | grep -c 'bounded --' )" "5:0"
 rigAssert "the sweep names its bound once, as one number, and passes it" "$( rigCount "$rigOrigin/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.include" 'local sweepImBytes=200000' ):$( rigCount "$rigOrigin/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.include" '--im-byte-bound "$sweepImBytes"' )" "1:1"
 
 ## The size of each scan of this rig, section by section, as measured lines of the log: no assertion rests on them.

@@ -40,7 +40,7 @@ printf '%s URIGSELF1\n' "$( date +%s )" > "$rigWs/.local/cache/comms/slack/.user
 ## A Slack-shaped fake curl of this check's own: three messages, and every call counted in $rigScn/calls.
 cat > "$rigTmp/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
-rigAuth="$( LC_ALL=C sed -n 's/^Authorization: Bearer //p' | sed -n 1p )"
+rigAuth="$( sed -n 's/^Authorization: Bearer //p' | sed -n 1p )"
 rigMethod="" rigChannel=""
 for rigArg in "$@" ; do
 	case "$rigArg" in
@@ -72,7 +72,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## How many conversation reads the fake curl has answered: the fetch a served read spares. Calls of other methods are not
 ## counted -- a lookup of a sender's name is the tooling's own and moves with the messages, not with the cache.
-rigCalls(){ LC_ALL=C grep -c '^conversations.history ' "$rigScn/calls" 2> /dev/null ; }
+rigCalls(){ grep -c '^conversations.history ' "$rigScn/calls" 2> /dev/null ; }
 ## One --slack-read against the fake curl. Its rc is the read's own and is asserted, never fatal: a row that fails must not hide
 ## the rows after it.
 rigReadRc=0
@@ -104,7 +104,7 @@ rigAge(){ ## conversation id, seconds old
 	ageWas="$( LC_ALL=C sed -n 1p "$ageDir/.state.txt" )"
 	{
 		printf '%s %s\n' "$ageNow" "${ageWas#* }"
-		LC_ALL=C sed -n '2,$p' "$ageDir/.state.txt"
+		sed -n '2,$p' "$ageDir/.state.txt"
 	} > "$ageDir/.state.txt.age"
 	mv -f "$ageDir/.state.txt.age" "$ageDir/.state.txt"
 }
@@ -118,7 +118,7 @@ rigCallsAfterFirst="$( rigCalls )"
 rigRead DRIGDMOTHER --oldest 1 > "$rigTmp/control2.txt"
 rigAssert "the control's first read reached Slack" "$( [ "${rigCallsAfterFirst:-0}" -ge 1 ] && printf asked || printf no-call )" "asked"
 rigAssert "and its repeat asked Slack nothing, so a read is served from the cache at all" "$( rigCalls )" "$rigCallsAfterFirst"
-rigAssert "and it was served the messages, not an empty answer" "$( LC_ALL=C grep -c -F -e 'RIG-FIRST' -e 'RIG-SECOND' -e 'RIG-THIRD' "$rigTmp/control2.txt" )" 3
+rigAssert "and it was served the messages, not an empty answer" "$( grep -c -F -e 'RIG-FIRST' -e 'RIG-SECOND' -e 'RIG-THIRD' "$rigTmp/control2.txt" )" 3
 
 echo "-- 5. control: two conversations are two entries --"
 rigAssert "the two conversations resolve two entries" "$( [ "$( rigEntry DRIGDMOTHER )" != "$( rigEntry DRIGDMTWO )" ] && printf two || printf one )" two
@@ -129,19 +129,19 @@ rigAssert "a read stating its own age is served" "$rigReadRc" 0
 rigCallsOne="$( rigCalls )"
 rigRead DRIGDMONE --oldest 1 --ttl 60 > "$rigTmp/one2.txt"
 rigAssert "the second read at the same age is served, asking Slack nothing" "$( [ "$rigReadRc" = 0 ] && [ "$( rigCalls )" = "$rigCallsOne" ] && printf served-no-call || printf 'rc='"$rigReadRc"-calls="$( rigCalls )" )" "served-no-call"
-rigAssert "and it is served the entry the first one filled" "$( LC_ALL=C grep -c -F 'RIG-FIRST' "$rigTmp/one2.txt" )" 1
+rigAssert "and it is served the entry the first one filled" "$( grep -c -F 'RIG-FIRST' "$rigTmp/one2.txt" )" 1
 
 echo "-- 3. a looser age than the first caller's is served from the same entry --"
 rigRead DRIGDMONE --oldest 1 --ttl 600 > "$rigTmp/loose.txt"
 rigAssert "the looser age is served, asking Slack nothing" "$( [ "$rigReadRc" = 0 ] && [ "$( rigCalls )" = "$rigCallsOne" ] && printf served-no-call || printf 'rc='"$rigReadRc"-calls="$( rigCalls )" )" "served-no-call"
-rigAssert "with the messages the tighter caller's read filled it with" "$( LC_ALL=C grep -c -F 'RIG-FIRST' "$rigTmp/loose.txt" )" 1
+rigAssert "with the messages the tighter caller's read filled it with" "$( grep -c -F 'RIG-FIRST' "$rigTmp/loose.txt" )" 1
 
 echo "-- 4. a tighter age past its own bound reaches Slack, and the looser age still serves the entry --"
 ## From one entry two callers read: the entry is older than the tight caller's age and younger than the loose one's.
 rigAssert "an entry exists to age, from the read at a stated age above" "$( rigAge DRIGDMONE 100 && printf present || printf absent )" present
 rigRead DRIGDMONE --oldest 1 --ttl 600 > "$rigTmp/loose2.txt"
 rigAssert "the looser caller is still served, asking nothing" "$( [ "$rigReadRc" = 0 ] && [ "$( rigCalls )" = "$rigCallsOne" ] && printf served-no-call || printf 'rc='"$rigReadRc"-calls="$( rigCalls )" )" "served-no-call"
-rigAssert "and the entry's age did reach it, so this is the entry and not a fresh read" "$( LC_ALL=C grep -c -F 'RIG-FIRST' "$rigTmp/loose2.txt" )" 1
+rigAssert "and the entry's age did reach it, so this is the entry and not a fresh read" "$( grep -c -F 'RIG-FIRST' "$rigTmp/loose2.txt" )" 1
 rigRead DRIGDMONE --oldest 1 --ttl 15 > "$rigTmp/tight.txt"
 rigAssert "the tighter caller's read is served" "$rigReadRc" 0
 rigCallsTight="$( rigCalls )"

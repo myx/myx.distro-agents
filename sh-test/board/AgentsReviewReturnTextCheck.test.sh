@@ -135,12 +135,12 @@ rigLive "$rigChild"
 sleep 1
 rigRun "$rigTmp/v1" --return-review --team-member magic-coordinator dispatch-20261103T0100Z-ret --message 'the brief named one file and the fix touched two'
 rigAssert "the return op succeeded"                            "$( cat "$rigTmp/v1.rc" )" 0
-rigAssert "1. it was delivered to the live child, in its own thread" "$( LC_ALL=C grep -c 'RETURN: delivered to keeper-rig in CRET00001' "$rigTmp/v1" )" 1
+rigAssert "1. it was delivered to the live child, in its own thread" "$( grep -c 'RETURN: delivered to keeper-rig in CRET00001' "$rigTmp/v1" )" 1
 rigBody="$( cat "$rigScn/bodies" 2> /dev/null )"
 rigAssert "and one message was posted"                         "$( [ -n "$rigBody" ] && printf yes || printf no )" yes
 rigAssert "2. the body says the work is open again"            "$( printf '%s' "$rigBody" | LC_ALL=C grep -c -i 'open again' )" 1
-rigAssert "3. the body names the item it is about"             "$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F 'dispatch-20261103T0100Z-ret' )" 1
-rigAssert "4. the body carries the corrections the reviewer gave" "$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F 'the brief named one file and the fix touched two' )" 1
+rigAssert "3. the body names the item it is about"             "$( printf '%s' "$rigBody" | grep -c -F 'dispatch-20261103T0100Z-ret' )" 1
+rigAssert "4. the body carries the corrections the reviewer gave" "$( printf '%s' "$rigBody" | grep -c -F 'the brief named one file and the fix touched two' )" 1
 rigAssert "5. the item is running again, so it is open indeed" "$( rigLoc dispatch-20261103T0100Z-ret )" running
 
 if [ "$rigFailCount" -ne 0 ] ; then

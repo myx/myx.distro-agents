@@ -39,17 +39,17 @@ rigAssert "clean, and no fault printed" "$rigRc:[$rigFaults]" "0:[]"
 echo "-- 2. a bare name and a line number: both faults --"
 rigRun 'applied: style.css.tpl:1314'
 rigAssert "rc 1, and one fault of each kind" \
-	"$rigRc:$( printf '%s\n' "$rigFaults" | LC_ALL=C grep -c '^applied-without-place-path: ' ):$( printf '%s\n' "$rigFaults" | LC_ALL=C grep -c '^applied-without-read-back: ' )" "1:1:1"
+	"$rigRc:$( printf '%s\n' "$rigFaults" | grep -c '^applied-without-place-path: ' ):$( printf '%s\n' "$rigFaults" | grep -c '^applied-without-read-back: ' )" "1:1:1"
 
 echo "-- 3. the place path, no read-back: the read-back's fault only --"
 rigRun 'applied: ws-myx-devops:source/myx/style.css.tpl'
 rigAssert "rc 1, one read-back fault, no path fault" \
-	"$rigRc:$( printf '%s\n' "$rigFaults" | LC_ALL=C grep -c '^applied-without-place-path: ' ):$( printf '%s\n' "$rigFaults" | LC_ALL=C grep -c '^applied-without-read-back: ' )" "1:0:1"
+	"$rigRc:$( printf '%s\n' "$rigFaults" | grep -c '^applied-without-place-path: ' ):$( printf '%s\n' "$rigFaults" | grep -c '^applied-without-read-back: ' )" "1:0:1"
 
 echo "-- 4. a read-back with a relative path: the path's fault only --"
 rigRun 'applied: source/myx/style.css.tpl, cksum 1234-99'
 rigAssert "rc 1, one path fault, no read-back fault" \
-	"$rigRc:$( printf '%s\n' "$rigFaults" | LC_ALL=C grep -c '^applied-without-place-path: ' ):$( printf '%s\n' "$rigFaults" | LC_ALL=C grep -c '^applied-without-read-back: ' )" "1:1:0"
+	"$rigRc:$( printf '%s\n' "$rigFaults" | grep -c '^applied-without-place-path: ' ):$( printf '%s\n' "$rigFaults" | grep -c '^applied-without-read-back: ' )" "1:1:0"
 
 echo "-- 5. no apply claimed: not measured --"
 rigRun 'style.css.tpl:1314 is where the rule stands, and the checks pass.'
@@ -61,14 +61,14 @@ echo "-- 6. the include prints what the awk found, and returns 1 --"
 type AgentsToolsApplyReportFaults > /dev/null 2>&1 || . "$rigComms/AgentsTools.ApplyReport.include" || rigRefuse "the include did not load"
 rigIncludeFaults="$( printf 'applied: style.css.tpl:1314\n' | AgentsToolsApplyReportFaults )" ; rigIncludeRc=$?
 rigAssert "the include answers 1 with the same two faults" \
-	"$rigIncludeRc:$( printf '%s\n' "$rigIncludeFaults" | LC_ALL=C grep -c '^applied-without-' )" "1:2"
+	"$rigIncludeRc:$( printf '%s\n' "$rigIncludeFaults" | grep -c '^applied-without-' )" "1:2"
 rigIncludeFaults="$( printf 'nothing was applied, the checks pass\n' | AgentsToolsApplyReportFaults )" ; rigIncludeRc=$?
 rigAssert "and 0 for a report that claims no apply" "$rigIncludeRc:[$rigIncludeFaults]" "0:[]"
 
 echo "-- 7. only the two fault kinds are named --"
 rigRun 'applied: style.css.tpl:1314'
 rigAssert "the kinds are the scope's two" \
-	"$( printf '%s\n' "$rigFaults" | LC_ALL=C awk -F: '{ print $1 ; }' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "applied-without-place-path applied-without-read-back "
+	"$( printf '%s\n' "$rigFaults" | awk -F: '{ print $1 ; }' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "applied-without-place-path applied-without-read-back "
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ APPLY REPORT PREDICATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

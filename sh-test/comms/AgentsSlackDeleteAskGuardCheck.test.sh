@@ -102,8 +102,8 @@ rigDelete(){ ## the message's ts -- one delete call, its state and its chat.dele
 	: > "$RIG_CURL_LOG"
 	rigDeleteRc=0
 	rigEnv bash "$rigTool" --slack-delete-message --team-member "$rigMember" "CRIG00001:$1" < /dev/null > "$rigTmp/delete.out" 2> "$rigTmp/delete.err" || rigDeleteRc=$?
-	rigDeleteState="$( LC_ALL=C sed -n 's/^DELETE_STATE=//p' "$rigTmp/delete.out" )"
-	rigDeleteDeletes="$( LC_ALL=C grep -c -x 'chat.delete' "$RIG_CURL_LOG" || : )"
+	rigDeleteState="$( sed -n 's/^DELETE_STATE=//p' "$rigTmp/delete.out" )"
+	rigDeleteDeletes="$( grep -c -x 'chat.delete' "$RIG_CURL_LOG" || : )"
 }
 
 echo "-- 1. the question of an open ask --"
@@ -111,14 +111,14 @@ rigDelete "$rigAskTs"
 rigAssert "control: the call ran and reported a state" "$( [ -n "$rigDeleteState" ] && printf yes || printf no )" yes
 rigAssert "refused, the state naming the open ask" "$rigDeleteState" "refused-open-ask"
 rigAssert "the ask is named in the one line, with the operation that closes it" \
-	"$( LC_ALL=C grep -c -F -- "$rigAskId" "$rigTmp/delete.err" || : ):$( LC_ALL=C grep -c -F -- '--settle-pending-reply' "$rigTmp/delete.err" || : )" "1:1"
+	"$( grep -c -F -- "$rigAskId" "$rigTmp/delete.err" || : ):$( grep -c -F -- '--settle-pending-reply' "$rigTmp/delete.err" || : )" "1:1"
 rigAssert "chat.delete was never asked" "$rigDeleteDeletes" 0
 rigAssert "and the call ends non-zero, so a caller's status check sees it" "$rigDeleteRc" 1
 
 echo "-- 2. a message somebody answered --"
 rigDelete "$rigAnsweredTs"
 rigAssert "refused, the state naming the replies" "$rigDeleteState" "refused-has-replies"
-rigAssert "the count of replies is in the line" "$( LC_ALL=C grep -c -F -- '1 replies stand in its thread' "$rigTmp/delete.err" || : )" 1
+rigAssert "the count of replies is in the line" "$( grep -c -F -- '1 replies stand in its thread' "$rigTmp/delete.err" || : )" 1
 rigAssert "chat.delete was never asked" "$rigDeleteDeletes" 0
 
 echo "-- 3. an ordinary message --"
@@ -145,7 +145,7 @@ echo "-- 5. the post of a permission request still waiting --"
 rigDelete "$rigPermTs"
 rigAssert "refused, the state naming the open request" "$rigDeleteState" "refused-open-ask"
 rigAssert "the request is named in the one line, with the operation that closes it" \
-	"$( LC_ALL=C grep -c -F -- "$rigPermId" "$rigTmp/delete.err" || : ):$( LC_ALL=C grep -c -F -- '--settle-pending-reply' "$rigTmp/delete.err" || : )" "1:1"
+	"$( grep -c -F -- "$rigPermId" "$rigTmp/delete.err" || : ):$( grep -c -F -- '--settle-pending-reply' "$rigTmp/delete.err" || : )" "1:1"
 rigAssert "chat.delete was never asked for it" "$rigDeleteDeletes" 0
 
 ## The store now holds two open records, and the ask's is no longer the newest one. A guard

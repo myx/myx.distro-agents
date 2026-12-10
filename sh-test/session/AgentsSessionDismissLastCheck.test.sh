@@ -75,7 +75,7 @@ rigScene(){ ## scene name, limit or deliberate
 	[ "$2" = limit ] && rigSince=1000 || rigSince="$( date +%s )"
 }
 rigThreadOf(){ ## session
-	printf 'CDISM0001:1700000002.0002%02d' "$( printf '%s' "$1" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 % 100 ; }' )"
+	printf 'CDISM0001:1700000002.0002%02d' "$( printf '%s' "$1" | cksum | awk '{ print $1 % 100 ; }' )"
 }
 ## A session's thread: its opener, then what a scene adds (each message led by a comma).
 rigThread(){ ## session, extra messages JSON or empty
@@ -133,7 +133,7 @@ rigWaits(){ ## run id, member, session
 		PATH="$rigTmp/served:/usr/bin:/bin" RIG_SCENARIO="$rigDir" RIG_CURL_LOG="$rigDir/curl.log" MMDAPP="$rigDir/ws" MDAT_WORKSPACE_MODE=team-rig MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigDir/data" \
 		MDAT_SESSION_ID="$3" MDAT_SESSION_THREAD="$( rigThreadOf "$3" )" MDAT_SPAWN_SESSION_ID="$1" MDAT_SPAWN_AGENT="$2" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
 		bash "$rigHarness" --intern-tool Wait > "$waitOut" 2> "$waitOut.err" )
-	LC_ALL=C grep -q -x -F 'WAIT-RESULT: DISMISSED' "$waitOut" && printf dismissed || printf waits
+	grep -q -x -F 'WAIT-RESULT: DISMISSED' "$waitOut" && printf dismissed || printf waits
 }
 ## The accept of a handback by magic-coordinator, the reviewer; prints 1 where the run the item names carries the
 ## tooling's dismissal mark, else 0. The dismissal is the tooling's own state (S6.25): nothing is posted to it.
@@ -146,7 +146,7 @@ rigAccepts(){ ## item
 		bash "$rigFn" --accept-review "$1" --summary "The work is good." --claim-checked "rig: the item was read" ) > "$rigDir/accept.out" 2>&1
 	printf '%s' "$?" > "$rigDir/accept.rc"
 	for accItemPath in "$rigDir/data/board"/*/"$1.md" ; do
-		[ ! -f "$accItemPath" ] || accRun="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$accItemPath" | head -1 )"
+		[ ! -f "$accItemPath" ] || accRun="$( sed -n 's/^spawn-id: //p' "$accItemPath" | head -1 )"
 	done
 	case "$accRun" in ''|-|*/*|.|..) printf '0' ; return 0 ;; esac
 	[ ! -f "$rigDir/ws/.local/agents/sessions/$accRun/dismissed" ] || accMark=1

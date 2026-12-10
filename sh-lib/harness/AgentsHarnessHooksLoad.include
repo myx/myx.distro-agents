@@ -50,7 +50,7 @@ agentsHooksSum=""
 AgentsHarnessHooksSum(){
 	local sumOut sumLine sumRest sumCount=0
 	agentsHooksSum=""
-	sumOut="$( LC_ALL=C cksum "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.include" 2>/dev/null )" || return 1
+	sumOut="$( cksum "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.include" 2>/dev/null )" || return 1
 	## The two lines are taken by parameter expansion: no here-string, so no file on a call.
 	while [ -n "$sumOut" ] ; do
 		sumLine="${sumOut%%$'\n'*}"

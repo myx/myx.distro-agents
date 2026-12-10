@@ -66,10 +66,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigCount(){ ## file, fixed text -- how many lines of that file are exactly that text
-	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 rigHolds(){ ## file, fixed text -- how many lines of that file hold it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 rigCksum(){ ## file -- its checksum, or no-file
 	[ -f "$1" ] && cksum < "$1" || printf 'no-file\n'
@@ -175,8 +175,8 @@ echo "-- 1. a DSH home and no patch file: the row is created --"
 rigRun "$rigHome" --make-workspace-integrations --quiet
 rigAssert "the integrations run ends 0"                                  "$rigRc" 0
 rigAssert "the DeepSeek Harness home patch is created"                   "$( [ -f "$rigPatch" ] && echo file || echo none )" file
-rigAssert "the step says it installed the row"                           "$( rigStepLines | LC_ALL=C grep -c -F 'DeepSeek Harness home patch installed' || : )" 1
-rigAssert "the step's own lines carry no absolute path"                  "$( rigStepLines | LC_ALL=C grep -c '/' || : )" 0
+rigAssert "the step says it installed the row"                           "$( rigStepLines | grep -c -F 'DeepSeek Harness home patch installed' || : )" 1
+rigAssert "the step's own lines carry no absolute path"                  "$( rigStepLines | grep -c '/' || : )" 0
 rigAssert "the row is in the file once"                                  "$( rigCount "$rigPatch" '    - id: myx-distro-mcp' )" 1
 rigAssert "its command is the workspace's own installed tool"            "$( rigCount "$rigPatch" "        command: '$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh'" )" 1
 rigAssert "its env names the workspace"                                  "$( rigCount "$rigPatch" "          MMDAPP: '$rigWs'" )" 1
@@ -188,7 +188,7 @@ rigBefore="$( [ -f "$rigPatch" ] && rigCksum "$rigPatch" || printf 'first-run-wr
 rigRun "$rigHome" --make-workspace-integrations --quiet
 rigAssert "the second run ends 0"                                        "$rigRc" 0
 rigAssert "the patch is byte for byte what the first run wrote"          "$( rigCksum "$rigPatch" )" "$rigBefore"
-rigAssert "the step says nothing changed"                                "$( rigStepLines | LC_ALL=C grep -c -F 'nothing changed' || : )" 1
+rigAssert "the step says nothing changed"                                "$( rigStepLines | grep -c -F 'nothing changed' || : )" 1
 rigAssert "the row is still written once"                                "$( rigCount "$rigPatch" '    - id: myx-distro-mcp' )" 1
 
 echo "-- 3. another row is kept, and a row of ours with old values is replaced in place --"
@@ -246,7 +246,7 @@ rigOldWs="$rigTmp/hand-workspace"
 rigRun "$rigAdopt" --make-workspace-integrations --quiet
 rigAssert "the run ends 0"                                               "$rigRc" 0
 rigAssert "the hand-installed row is adopted, not duplicated"            "$( rigCount "$rigAdoptPatch" '    - id: myx-distro-mcp' )" 1
-rigAssert "the step says the patch was updated"                          "$( rigStepLines | LC_ALL=C grep -c -F 'DeepSeek Harness home patch updated' || : )" 1
+rigAssert "the step says the patch was updated"                          "$( rigStepLines | grep -c -F 'DeepSeek Harness home patch updated' || : )" 1
 rigAssert "the marker block is written once"                             "$( rigHolds "$rigAdoptPatch" 'managed block, replaced on update' )" 1
 rigAssert "the neighbour row is kept"                                    "$( rigCount "$rigAdoptPatch" '    - id: rig-neighbour' )" 1
 rigAssert "and its content is kept"                                      "$( rigCount "$rigAdoptPatch" '        keep: me' )" 1
@@ -257,8 +257,8 @@ echo "-- 5. no DSH home: nothing is written and the run still succeeds --"
 rigRun "$rigNoDsh" --make-workspace-integrations --quiet
 rigAssert "the run on a machine without the harness ends 0"              "$rigRc" 0
 rigAssert "no DSH home is made"                                          "$( [ -e "$rigNoDsh/.dsh" ] && echo made || echo none )" none
-rigAssert "the step says the harness is not installed there"             "$( rigStepLines | LC_ALL=C grep -c -F 'DeepSeek Harness is not installed there' || : )" 1
-rigAssert "and its lines carry no absolute path"                         "$( rigStepLines | LC_ALL=C grep -c '/' || : )" 0
+rigAssert "the step says the harness is not installed there"             "$( rigStepLines | grep -c -F 'DeepSeek Harness is not installed there' || : )" 1
+rigAssert "and its lines carry no absolute path"                         "$( rigStepLines | grep -c '/' || : )" 0
 
 echo
 printf '  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"

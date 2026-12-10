@@ -30,13 +30,13 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, text
-	LC_ALL=C grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; verdictFound = 1 ; exit ; } END { if ( ! verdictFound ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; verdictFound = 1 ; exit ; } END { if ( ! verdictFound ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 ## A closed record is retained in pending/closed/, so both are tried, and where neither exists the open path is returned.
 rigRecordFile(){ ## pending id -- its record's path, open or retained-closed
@@ -49,7 +49,7 @@ rigRecordFile(){ ## pending id -- its record's path, open or retained-closed
 ## Both stores are listed, the live one first, so an id read after a close is still found.
 rigRecordId(){ ## -- the id of the scenario's record, open or retained-closed
 	{ ls "$rigScenarioDir/ws/.local/agents/pending" 2>/dev/null ; ls "$rigScenarioDir/ws/.local/agents/pending/closed" 2>/dev/null ; } \
-		| LC_ALL=C sed -n 's/\.md$//p' | sed -n 1p
+		| sed -n 's/\.md$//p' | sed -n 1p
 }
 rigRecordField(){ ## pending id, field
 	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { if ( ++dashCount == 2 ) exit ; next ; } dashCount == 1 && index( $0, fieldName ": " ) == 1 { print substr( $0, length( fieldName ) + 3 ) ; exit ; }' "$( rigRecordFile "$1" )" 2>/dev/null
@@ -58,7 +58,7 @@ rigRecordHolds(){ ## pending id, text
 	rigHolds "$( rigRecordFile "$1" )" "$2"
 }
 rigRecordStatus(){
-	LC_ALL=C awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$( rigRecordFile "$rigRewaitId" )" 2>/dev/null
+	awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$( rigRecordFile "$rigRewaitId" )" 2>/dev/null
 }
 
 rigScenarioDir=""
@@ -143,7 +143,7 @@ rigRecordShape(){ ## scenario directory
 }
 rigWaitSet(){ ## scenario directory, session id
 	## The set of sources, in name order: the stored order carries no meaning (the floor is what the routine declares).
-	LC_ALL=C sed -n 's/^sources: //p' "$1/ws/.local/agents/sessions/$2/wait/state" 2>/dev/null | sed -n 1p | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C awk 'NF { printf "%s ", $0 ; }'
+	sed -n 's/^sources: //p' "$1/ws/.local/agents/sessions/$2/wait/state" 2>/dev/null | sed -n 1p | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | awk 'NF { printf "%s ", $0 ; }'
 }
 rigAnswer=',{"ts":"1700000001.000200","user":"URIGOWNER","text":"RIG-ANSWER-MARKER","thread_ts":"1700000001.000101"}'
 
@@ -156,57 +156,57 @@ rigAssert "control: and the answered item stays in the Wait set" "$( rigWaitSet 
 rigStart posted-wait
 rigReplies ""
 rigAsk rig-session-d 30 "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"address_to\":\"URIGOWNER\",\"wait\":false}"
-rigRewaitId="$( LC_ALL=C sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | tail -1 )"
+rigRewaitId="$( sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | tail -1 )"
 [ -n "$rigRewaitId" ] || rigRefuse "no WAIT-ID line came back from a posted ask, so nothing below would be measured"
-rigAssert "the posted ask is POSTED"                   "$( LC_ALL=C head -1 "$rigScenarioDir/out" )" "ASK-RESULT: POSTED"
-rigAssert "its NEXT: says only to call Wait"           "$( LC_ALL=C awk 'END { print ; }' "$rigScenarioDir/out" )" "NEXT: call Wait"
+rigAssert "the posted ask is POSTED"                   "$( head -1 "$rigScenarioDir/out" )" "ASK-RESULT: POSTED"
+rigAssert "its NEXT: says only to call Wait"           "$( awk 'END { print ; }' "$rigScenarioDir/out" )" "NEXT: call Wait"
 rigAssert "its wait item is in the session's Wait set" "$( rigWaitSet "$rigScenarioDir" rig-session-d )" "ask:$rigRewaitId "
 rigAsk rig-session-x 30 "{\"sources\":\"ask:$rigRewaitId\"}" Wait
 rigAssert "another session's Wait on it is refused"   "$( rigHolds "$rigScenarioDir/out" 'is a question asked by session rig-session-d' )" yes
 rigAsk rig-session-d 30 '{"mode":"continue"}' Wait
-rigAssert "Wait mode=continue, unanswered, times out" "$( LC_ALL=C head -1 "$rigScenarioDir/out" | LC_ALL=C sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
+rigAssert "Wait mode=continue, unanswered, times out" "$( head -1 "$rigScenarioDir/out" | sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
 rigAssert "and the record stays open"                  "$( rigRecordStatus )" reply-pending
 rigReplies "$rigAnswer"
 rigAsk rig-session-d 30 '{"mode":"continue"}' Wait
-rigAssert "Wait mode=continue returns the answer"      "$( LC_ALL=C head -1 "$rigScenarioDir/out" )" "WAIT-RESULT: RECEIVED"
+rigAssert "Wait mode=continue returns the answer"      "$( head -1 "$rigScenarioDir/out" )" "WAIT-RESULT: RECEIVED"
 rigAssert "it carries the answer text"                 "$( rigHolds "$rigScenarioDir/out" 'RIG-ANSWER-MARKER' )" yes
 rigAssert "and takes it as the asking call would"      "$( rigHolds "$rigScenarioDir/out" 'ASK-RESULT: RECEIVED' )" yes
 rigAssert "the record closed as received"              "$( rigRecordStatus )" reply-received
 rigAssert "the record is the one the ask's own wait leaves" "$( rigRecordShape "$rigScenarioDir" )" "$( rigRecordShape "$rigTmp/own-wait" )"
 rigAssert "the answered item stays in the Wait set"    "$( rigWaitSet "$rigScenarioDir" rig-session-d )" "ask:$rigRewaitId chat:rig-session-d replies:rig-session-d "
-rigAssert "its thread watched from the answer"         "$( LC_ALL=C awk -F': ' '$1 == "follow-floor" { print $2 ; exit ; }' "$( rigRecordFile "$rigRewaitId" )" )" "1700000001.000200"
+rigAssert "its thread watched from the answer"         "$( awk -F': ' '$1 == "follow-floor" { print $2 ; exit ; }' "$( rigRecordFile "$rigRewaitId" )" )" "1700000001.000200"
 rigAsk rig-session-d 30 "{\"pending_id\":\"$rigRewaitId\"}"
 rigAssert "control: the pending_id re-wait sees it closed" "$( rigHolds "$rigScenarioDir/out" 'is closed' )" yes
 
 echo "-- a direct answer: a later message in its thread arrives on Wait and is kept --"
 rigReplies "$rigAnswer"',{"ts":"1700000001.000500","user":"URIGOWNER","text":"correction: keep a copy too","thread_ts":"1700000001.000101"}'
 rigAsk rig-session-d 30 '{"mode":"continue"}' Wait
-rigAssert "the later message arrives"                  "$( LC_ALL=C head -1 "$rigScenarioDir/out" )" "WAIT-RESULT: RECEIVED"
+rigAssert "the later message arrives"                  "$( head -1 "$rigScenarioDir/out" )" "WAIT-RESULT: RECEIVED"
 rigAssert "as a clarification on the answer"           "$( rigHolds "$rigScenarioDir/out" 'ASK-RESULT: CLARIFIED' )$( rigHolds "$rigScenarioDir/out" 'correction: keep a copy too' )" yesyes
 rigAssert "kept on the record"                         "$( rigHolds "$( rigRecordFile "$rigRewaitId" )" '- 1700000001.000500 URIGOWNER: correction: keep a copy too' )" yes
-rigAssert "the answer itself is left as it was"        "$( LC_ALL=C awk -F': ' '$1 == "verdict" { print $2 ; exit ; }' "$( rigRecordFile "$rigRewaitId" )" )" "RIG-ANSWER-MARKER"
-rigAssert "the follow floor stays at the answer"       "$( LC_ALL=C awk -F': ' '$1 == "follow-floor" { print $2 ; exit ; }' "$( rigRecordFile "$rigRewaitId" )" )" "1700000001.000200"
+rigAssert "the answer itself is left as it was"        "$( awk -F': ' '$1 == "verdict" { print $2 ; exit ; }' "$( rigRecordFile "$rigRewaitId" )" )" "RIG-ANSWER-MARKER"
+rigAssert "the follow floor stays at the answer"       "$( awk -F': ' '$1 == "follow-floor" { print $2 ; exit ; }' "$( rigRecordFile "$rigRewaitId" )" )" "1700000001.000200"
 rigAsk rig-session-d 30 '{"mode":"continue"}' Wait
-rigAssert "nothing new: the next Wait times out"       "$( LC_ALL=C head -1 "$rigScenarioDir/out" | LC_ALL=C sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
+rigAssert "nothing new: the next Wait times out"       "$( head -1 "$rigScenarioDir/out" | sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
 
 echo "-- a typed ask left RETURNED: a new Wait on its WAIT-ID takes the verdict --"
 rigStart typed-wait
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"let me think","thread_ts":"1700000001.000101"}'
 rigAsk rig-session-e 60 "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"address_to\":\"URIGOWNER\",\"kind\":\"decision\",\"options\":\"allow-once -- let it write\\ndeny -- keep it refused\"}"
 rigAssert "the first reply is RETURNED"                "$( rigVerdictLine )" "VERDICT: RETURNED"
-rigRewaitId="$( LC_ALL=C sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | tail -1 )"
+rigRewaitId="$( sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | tail -1 )"
 rigAssert "it names its wait item"                     "$( [ -n "$rigRewaitId" ] && printf yes || printf no )" yes
-rigAssert "the compatible re-wait line is still last"  "$( LC_ALL=C awk 'END { print ; }' "$rigScenarioDir/out" )" "EscalateDecision pending_id=$rigRewaitId"
+rigAssert "the compatible re-wait line is still last"  "$( awk 'END { print ; }' "$rigScenarioDir/out" )" "EscalateDecision pending_id=$rigRewaitId"
 rigAssert "the item stays in the Wait set"             "$( rigWaitSet "$rigScenarioDir" rig-session-e )" "ask:$rigRewaitId chat:rig-session-e replies:rig-session-e "
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"let me think","thread_ts":"1700000001.000101"},{"ts":"1700000001.000300","user":"URIGOWNER","text":"deny","thread_ts":"1700000001.000101"}'
 rigPostsBefore="$( rigCalls chat.postMessage )"
 rigAsk rig-session-e 30 "{\"sources\":\"ask:$rigRewaitId\"}" Wait
-rigAssert "a new Wait on the WAIT-ID returns the answer" "$( LC_ALL=C head -1 "$rigScenarioDir/out" )" "WAIT-RESULT: RECEIVED"
+rigAssert "a new Wait on the WAIT-ID returns the answer" "$( head -1 "$rigScenarioDir/out" )" "WAIT-RESULT: RECEIVED"
 rigAssert "with the verdict the re-wait would take"    "$( rigVerdictLine )" "VERDICT: deny"
 rigAssert "the Wait posts nothing itself: its one post is the confirmation reply of the answer it applied" \
 	"$(( $( rigCalls chat.postMessage ) - rigPostsBefore )):$( rigHolds "$rigScenarioDir/post.$( cat "$rigScenarioDir/posts" 2>/dev/null )" '✅ Read: `deny` by' )" "1:yes"
 rigAssert "the record closed as received"              "$( rigRecordStatus )" reply-received
-rigAssert "and carries the verdict"                    "$( LC_ALL=C awk -F': ' '$1 == "verdict" { print $2 ; exit ; }' "$( rigRecordFile "$rigRewaitId" )" )" deny
+rigAssert "and carries the verdict"                    "$( awk -F': ' '$1 == "verdict" { print $2 ; exit ; }' "$( rigRecordFile "$rigRewaitId" )" )" deny
 rigAssert "the record is the one the pending_id re-wait leaves" "$( rigRecordShape "$rigScenarioDir" )" "$( rigRecordShape "$rigTmp/resumed" )"
 
 
@@ -215,7 +215,7 @@ rigStart plain-multiline
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it\nbut rename it first","thread_ts":"1700000001.000101"},{"ts":"1700000001.000300","user":"URIGOWNER","text":"to report-final","thread_ts":"1700000001.000101"}'
 rigAsk rig-session-k 30 "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"address_to\":\"URIGOWNER\"}"
 rigRewaitId="$( rigRecordId )"
-rigAssert "it is answered"                            "$( LC_ALL=C head -1 "$rigScenarioDir/out" )" "ASK-RESULT: RECEIVED"
+rigAssert "it is answered"                            "$( head -1 "$rigScenarioDir/out" )" "ASK-RESULT: RECEIVED"
 rigAssert "with the first line as the answer"         "$( rigRecordField "$rigRewaitId" verdict )" "yes, keep it"
 rigAssert "the rest of the reply is kept"             "$( rigRecordHolds "$rigRewaitId" '- 1700000001.000200 URIGOWNER: but rename it first' )" yes
 rigAssert "and so is the later reply"                 "$( rigRecordHolds "$rigRewaitId" '- 1700000001.000300 URIGOWNER: to report-final' )" yes
@@ -242,13 +242,13 @@ rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"hmm, the first
 rigAsk rig-session-g 60 "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"address_to\":\"URIGOWNER\",\"kind\":\"decision\",\"options\":\"allow-once -- let it write\\ndeny -- keep it refused\"}"
 rigAssert "the unclear reply is RETURNED"             "$( rigVerdictLine )" "VERDICT: RETURNED"
 rigAssert "the result offers the readback"            "$( rigHolds "$rigScenarioDir/out" 'readback=<the answer you take the reply to mean> understood=<why>. The person may still object there.' )" yes
-rigRewaitId="$( LC_ALL=C sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | tail -1 )"
+rigRewaitId="$( sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | tail -1 )"
 [ -n "$rigRewaitId" ] || rigRefuse "no WAIT-ID line came back, so the readback below would not be measured"
 rigAsk rig-session-g 30 "{\"pending_id\":\"$rigRewaitId\",\"readback\":\"maybe\"}"
 rigAssert "a readback naming no option is refused"    "$( rigHolds "$rigScenarioDir/out" 'is not an option of' )" yes
 rigAssert "and the record stays open"                 "$( rigRecordStatus )" reply-pending
 rigAsk rig-session-g 30 "{\"pending_id\":\"$rigRewaitId\",\"readback\":\"allow-once\",\"understood\":\"the first one is allow-once\"}"
-rigAssert "the readback closes it"                    "$( LC_ALL=C head -1 "$rigScenarioDir/out" )" "ASK-RESULT: RECEIVED"
+rigAssert "the readback closes it"                    "$( head -1 "$rigScenarioDir/out" )" "ASK-RESULT: RECEIVED"
 rigAssert "with that option"                          "$( rigVerdictLine )" "VERDICT: allow-once"
 rigAssert "marked as closed by readback"              "$( rigHolds "$rigScenarioDir/out" 'CLOSED-BY: readback' )" yes
 rigAssert "on the record too"                         "$( rigRecordStatus )/$( rigRecordField "$rigRewaitId" closed-by )/$( rigRecordField "$rigRewaitId" answered-by )" "reply-received/readback/magic-tester (readback)"
@@ -258,7 +258,7 @@ rigAssert "the reply read back is kept"               "$( rigRecordHolds "$rigRe
 rigAssert "the item stays in the Wait set"            "$( rigWaitSet "$rigScenarioDir" rig-session-g )" "ask:$rigRewaitId chat:rig-session-g replies:rig-session-g "
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"hmm, the first one I guess","thread_ts":"1700000001.000101"},{"ts":"1700000001.000102","user":"URIGSELF1","text":"readback","thread_ts":"1700000001.000101"},{"ts":"1700000001.000400","user":"URIGOWNER","text":"no, I meant deny","thread_ts":"1700000001.000101"}'
 rigAsk rig-session-g 30 "{\"sources\":\"ask:$rigRewaitId\"}" Wait
-rigAssert "the objection arrives on Wait"             "$( LC_ALL=C head -1 "$rigScenarioDir/out" )" "WAIT-RESULT: RECEIVED"
+rigAssert "the objection arrives on Wait"             "$( head -1 "$rigScenarioDir/out" )" "WAIT-RESULT: RECEIVED"
 rigAssert "as a clarification on the closed decision" "$( rigHolds "$rigScenarioDir/out" 'ASK-RESULT: CLARIFIED' )$( rigHolds "$rigScenarioDir/out" 'no, I meant deny' )" yesyes
 rigAssert "kept on the record"                        "$( rigRecordHolds "$rigRewaitId" '- 1700000001.000400 URIGOWNER: no, I meant deny' )" yes
 rigAssert "the verdict itself is left as it was"      "$( rigRecordField "$rigRewaitId" verdict )" allow-once
@@ -274,9 +274,9 @@ echo "-- the asker withdraws its own question: no verdict, a note in its thread 
 rigStart withdraw
 rigReplies ""
 rigAsk rig-session-i 30 "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"address_to\":\"URIGOWNER\",\"wait\":false}"
-rigRewaitId="$( LC_ALL=C sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | tail -1 )"
+rigRewaitId="$( sed -n 's/^WAIT-ID: ask://p' "$rigScenarioDir/out" | tail -1 )"
 rigAsk rig-session-i 30 "{\"pending_id\":\"$rigRewaitId\",\"withdraw\":\"the task was cancelled\"}"
-rigAssert "it is withdrawn"                           "$( LC_ALL=C head -1 "$rigScenarioDir/out" )" "ASK-RESULT: WITHDRAWN"
+rigAssert "it is withdrawn"                           "$( head -1 "$rigScenarioDir/out" )" "ASK-RESULT: WITHDRAWN"
 rigAssert "closed as withdrawn, with the reason"      "$( rigRecordStatus )/$( rigRecordField "$rigRewaitId" withdraw-reason )/$( rigRecordField "$rigRewaitId" withdrawn-by )" "withdrawn/the task was cancelled/magic-tester"
 rigAssert "and no verdict"                            "$( rigRecordField "$rigRewaitId" verdict )" ""
 rigAssert "a note in its own thread"                  "$( rigHolds "$rigScenarioDir/post.2" '"thread_ts":"1700000001.000101"' )$( rigHolds "$rigScenarioDir/post.2" 'no longer needs an answer' )" yesyes
@@ -289,9 +289,9 @@ rigReplies ""
 rigAsk rig-session-j 8 "{\"to\":\"magic-team\",\"question\":\"$rigQuestion\",\"address_to\":\"URIGOWNER\",\"kind\":\"decision\",\"options\":\"allow-once -- let it write\\ndeny -- keep it refused\"}"
 rigRewaitId="$( rigRecordId )"
 rigAsk rig-session-j 30 "{\"pending_id\":\"$rigRewaitId\",\"withdraw\":\"asked the wrong person\"}"
-rigAssert "an open decision is withdrawn too"         "$( LC_ALL=C head -1 "$rigScenarioDir/out" )/$( rigRecordStatus )" "ASK-RESULT: WITHDRAWN/withdrawn"
+rigAssert "an open decision is withdrawn too"         "$( head -1 "$rigScenarioDir/out" )/$( rigRecordStatus )" "ASK-RESULT: WITHDRAWN/withdrawn"
 
-rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ASK REWAIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

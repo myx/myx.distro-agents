@@ -106,13 +106,13 @@ rigJoined="$( rigSpawn magic-coordinator $'RIG-JOIN-BRIEF\n\n## Formal task\n\n-
 grep -q 'RIG-JOIN-BRIEF' "$rigTmp/brief" || rigRefuse "the console never received the joining context: $( printf '%s\n' "$rigJoined" | LC_ALL=C grep -m1 ERROR )"
 rigAssert "the joining run joined that session" "$( rigNewestId start-context ):$( rigNewestId session-id )" "joined:$rigSessionId"
 rigAssert "the joining run's list holds the items its brief states, in order" \
-	"$( rigList magic-coordinator | LC_ALL=C grep -c -x -e '- \[ \] RIG-JOIN-STEP-ONE' -e '- \[ \] RIG-JOIN-STEP-TWO' )" 2
+	"$( rigList magic-coordinator | grep -c -x -e '- \[ \] RIG-JOIN-STEP-ONE' -e '- \[ \] RIG-JOIN-STEP-TWO' )" 2
 rigAssert "and the item its argument states" \
-	"$( rigList magic-coordinator | LC_ALL=C grep -c -x -F -- '- [ ] RIG-JOIN-ARG' )" 1
+	"$( rigList magic-coordinator | grep -c -x -F -- '- [ ] RIG-JOIN-ARG' )" 1
 rigAssert "and the routine's steps stated for all participants" \
-	"$( rigList magic-coordinator | LC_ALL=C grep -c -x -e '- \[ \] rig-shared-work' -e '- \[ \] rig-shared-close' )" 2
+	"$( rigList magic-coordinator | grep -c -x -e '- \[ \] rig-shared-work' -e '- \[ \] rig-shared-close' )" 2
 rigAssert "and no step the executor alone runs" \
-	"$( rigList magic-coordinator | LC_ALL=C grep -c -x -e '- \[ \] rig-lead' -e '- \[ \] rig-dispatch' -e '- \[ \] rig-close' )" 0
+	"$( rigList magic-coordinator | grep -c -x -e '- \[ \] rig-lead' -e '- \[ \] rig-dispatch' -e '- \[ \] rig-close' )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ THIS SPAWN JOIN SEED CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

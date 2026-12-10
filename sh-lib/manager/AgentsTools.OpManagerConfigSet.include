@@ -27,7 +27,7 @@
 			if [ "$setFound" = "number" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD $setOp: the value given is no whole number from ${setValues%%..*} to ${setValues##*..}, which $1 takes -- nothing was saved" >&2
 			else
-				setValues="$( printf '%s\n' "$setValues" | LC_ALL=C sed -e 's/^=[^,]*,//' -e 's/=[^,]*//g' -e 's/,/, /g' )"
+				setValues="$( printf '%s\n' "$setValues" | sed -e 's/^=[^,]*,//' -e 's/=[^,]*//g' -e 's/,/, /g' )"
 				echo "⛔ ERROR: $MDSC_CMD $setOp: the value given is none of the values of $1 -- nothing was saved. Its values: $setValues" >&2
 			fi
 			set +e ; return 1

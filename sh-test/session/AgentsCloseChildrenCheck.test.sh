@@ -51,21 +51,21 @@ rigRecord(){ ## spawn, session, owner, parent spawn, start context, session thre
 }
 rigMark(){ ## spawn id -- what its tooling dismissal mark holds, or `none`
 	if [ -f "$rigWs/.local/agents/sessions/$1/dismissed" ] ; then
-		LC_ALL=C head -1 "$rigWs/.local/agents/sessions/$1/dismissed"
+		head -1 "$rigWs/.local/agents/sessions/$1/dismissed"
 	else
 		printf 'none'
 	fi
 }
 rigCountIn(){ ## file, text -- how many lines of the file hold the text, 0 where the file is not there
 	if [ ! -f "$1" ] ; then printf '0' ; return 0 ; fi
-	LC_ALL=C awk -v want="$2" 'index( $0, want ) { found++ ; } END { print found + 0 ; }' "$1"
+	awk -v want="$2" 'index( $0, want ) { found++ ; } END { print found + 0 ; }' "$1"
 }
 rigLive(){ ## spawn id -- a stand-in process carrying the id, in the host process list
 	python3 -I -B -c 'import time; time.sleep(600)' -- --session-id "$1" > /dev/null 2>&1 &
 	rigPids="$rigPids $!" ; disown "$!" 2> /dev/null || :
 }
 rigStatus(){ ## record path
-	LC_ALL=C sed -n 's/^status: //p' "$1" 2> /dev/null | head -1
+	sed -n 's/^status: //p' "$1" 2> /dev/null | head -1
 }
 rigClose(){ ## record path -- the close the proxy runs when a run ends, in this scene
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -84,10 +84,10 @@ rigLive rig-stranger-$$
 sleep 2
 rigOut="$( rigClose "$rigSpawned/rig-parent-$$/rig-parent-$$.spawn.md" )"
 rigAssert "the parent's record closes"                 "$( rigStatus "$rigSpawned/rig-parent-$$/rig-parent-$$.spawn.md" )" "spawn-succeeded"
-rigAssert "its child is dismissed by the tooling"      "$( rigMark rig-child-$$ ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'CHILDREN-CLOSE: rig-child-.* dismissed' )" "tooling (the close of rig-parent-$$):1"
+rigAssert "its child is dismissed by the tooling"      "$( rigMark rig-child-$$ ):$( printf '%s' "$rigOut" | grep -c 'CHILDREN-CLOSE: rig-child-.* dismissed' )" "tooling (the close of rig-parent-$$):1"
 rigAssert "the session chat file records it"           "$( rigCountIn "$rigWs/.local/agents/sessions/rig-parent-$$/session.chat" 'DISMISSED' )" 1
 rigAssert "one line to @here says what was ended"      "$( rigCountIn "$rigTmp/curl.log" 'chat.postMessage' )" 1
-rigAssert "a run it never spawned is untouched"        "$( rigMark rig-stranger-$$ ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'rig-stranger-' )" "none:0"
+rigAssert "a run it never spawned is untouched"        "$( rigMark rig-stranger-$$ ):$( printf '%s' "$rigOut" | grep -c 'rig-stranger-' )" "none:0"
 rigAssert "the child's own record is left to its run"  "$( rigStatus "$rigSpawned/rig-child-$$/rig-child-$$.spawn.md" )" "spawn-started"
 
 echo "-- 2. a control: a parent with no child waiting posts nothing --"
@@ -96,7 +96,7 @@ rigRecord rig-lone-$$ rig-lone-$$ magic-coordinator none spawned CLONE01:1700000
 rigOut2="$( rigClose "$rigSpawned/rig-lone-$$/rig-lone-$$.spawn.md" )"
 rigAssert "the lone parent closes"                     "$( rigStatus "$rigSpawned/rig-lone-$$/rig-lone-$$.spawn.md" )" "spawn-succeeded"
 rigAssert "and nothing was sent"                       "$( rigCountIn "$rigTmp/curl.log" 'chat.postMessage' )" 0
-rigAssert "it says so in its own line"                 "$( printf '%s' "$rigOut2" | LC_ALL=C grep -c 'CHILDREN-CLOSE: no run was spawned by this one' )" 1
+rigAssert "it says so in its own line"                 "$( printf '%s' "$rigOut2" | grep -c 'CHILDREN-CLOSE: no run was spawned by this one' )" 1
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ CLOSE CHILDREN CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

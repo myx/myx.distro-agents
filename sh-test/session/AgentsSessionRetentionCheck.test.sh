@@ -31,7 +31,7 @@ rigAssert(){ ## what is asserted, got, want
 
 ## The session's own start, as the thread writes it: the process's lstart with its blanks as underscores.
 rigStartOf(){ ## pid
-	LC_ALL=C ps -o lstart= -p "$1" 2> /dev/null | LC_ALL=C awk 'NF { gsub( / /, "_" ) ; print ; exit ; }'
+	LC_ALL=C ps -o lstart= -p "$1" 2> /dev/null | awk 'NF { gsub( / /, "_" ) ; print ; exit ; }'
 }
 ## A session folder with a state and a pid file of its own.
 rigSession(){ ## id, pid, start

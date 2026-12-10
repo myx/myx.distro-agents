@@ -1240,14 +1240,14 @@ AgentsHarnessStateOnDiskText(){ ## the text so far
 	if AgentsHarnessCheckListPlace 2> /dev/null && [ -s "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" ] ; then
 		## Tagged as a CheckList read shows it, so the fresh leg knows which items it may drop.
 		type AgentsToolsCheckListSourcesTagged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
-		stateList="$( AgentsToolsCheckListSourcesTagged "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" | { LC_ALL=C head -c 12000 ; cat > /dev/null ; } )" || :
+		stateList="$( AgentsToolsCheckListSourcesTagged "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" | { head -c 12000 ; cat > /dev/null ; } )" || :
 		[ -z "$stateList" ] || printf -v stateText '%s\n\nYour CheckList as the tooling keeps it now (%s), the record that outlives a leg:\n%s' "$stateText" "$harnessCheckListMember.checklist.md" "$stateList"
 	fi
 	type AgentsSessionDispatchItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDispatchRuns.include"
 	AgentsSessionDispatchItemInto stateItem "${MDAT_SPAWN_SESSION_ID:-}" || stateItem=""
 	if [ -n "$stateItem" ] ; then
 		stateItemPath="$( AgentsHarnessDispatchItemPath "$stateItem" 2> /dev/null )" || :
-		[ -z "$stateItemPath" ] || [ ! -f "$stateItemPath" ] || stateDecisions="$( LC_ALL=C awk '/^## Decisions/ { decisionsOn = 1 ; } decisionsOn { print ; }' "$stateItemPath" 2> /dev/null | LC_ALL=C tail -n 40 )"
+		[ -z "$stateItemPath" ] || [ ! -f "$stateItemPath" ] || stateDecisions="$( awk '/^## Decisions/ { decisionsOn = 1 ; } decisionsOn { print ; }' "$stateItemPath" 2> /dev/null | tail -n 40 )"
 	fi
 	[ -z "$stateDecisions" ] || printf -v stateText '%s\n\nThe Decisions of your dispatch item %s, as recorded:\n%s' "$stateText" "$stateItem" "$stateDecisions"
 	printf '%s\n' "$stateText"
@@ -1426,7 +1426,7 @@ while : ; do
 
 		## The HTTP status, if any, without its trailing CR: a body alone cannot say a refusal is temporary.
 		harnessStatus=""
-		[ ! -s "$harnessScratch/stream.headers" ] || harnessStatus="$( LC_ALL=C awk 'NR == 1 { sub( /\r$/, "", $2 ) ; print $2 ; }' "$harnessScratch/stream.headers" 2>/dev/null )" || :
+		[ ! -s "$harnessScratch/stream.headers" ] || harnessStatus="$( awk 'NR == 1 { sub( /\r$/, "", $2 ) ; print $2 ; }' "$harnessScratch/stream.headers" 2>/dev/null )" || :
 
 		## A whole error body is a refusal: retried only for a temporary condition or an exchangeable auth.
 		if [ -s "$harnessScratch/stream.rawother" ] && [ ! -f "$harnessScratch/stream.done" ] ; then
@@ -1730,7 +1730,7 @@ while : ; do
 			harnessQuitFolder="$( AgentsHarnessCheckListPlace && printf '%s' "$harnessCheckListFolder" )" || :
 		fi
 		if [ -n "$harnessQuitFolder" ] ; then
-			harnessQuitHash="$( printf '%s' "$harnessQuitOpen" | LC_ALL=C cksum )"
+			harnessQuitHash="$( printf '%s' "$harnessQuitOpen" | cksum )"
 			harnessQuitHash="${harnessQuitHash// /-}"
 			harnessQuitStored="" harnessQuitLeft="$harnessQuitLimit" harnessQuitAttempt=1
 			[ ! -f "$harnessQuitFolder/checklist.quit-attempt" ] || IFS= read -r harnessQuitStored < "$harnessQuitFolder/checklist.quit-attempt" || :

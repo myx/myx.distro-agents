@@ -90,7 +90,7 @@ if ! type AgentsToolsAskAboutLine > /dev/null 2>&1 ; then
 	## A caller that asks for a place, and says so, may name that place in its words: the file path is not refused.
 	AgentsToolsAskPlainCheck(){ ## tool name, text, field (question), where the detail goes (in the context), person (yes or empty), place (yes or empty)
 		local plainName="${1:-ask}" plainText="${2:-}" plainField="${3:-question}" plainWhere="${4:-in the context}" plainPerson="${5:-}" plainPlace="${6:-}" plainPath="" plainId="" plainClock=""
-		plainPath="$( printf '%s\n' "$plainText" | LC_ALL=C awk '
+		plainPath="$( printf '%s\n' "$plainText" | awk '
 			{
 				wordTotal = split( $0, wordList, " " ) ;
 				for ( wordNo = 1 ; wordNo <= wordTotal ; wordNo++ ) {
@@ -201,7 +201,7 @@ if ! type AgentsToolsAskAboutLine > /dev/null 2>&1 ; then
 		AgentsToolsAskPlainCheck "$fieldsName" "$fieldsQuestion" question "$fieldsWhere" yes "$fieldsPlace" || return 1
 		[ -z "$fieldsOptions" ] || AgentsToolsAskPlainCheck "$fieldsName" "$fieldsOptions" option "$fieldsWhere" yes || return 1
 		[ -z "$fieldsContext" ] || AgentsToolsAskPlainCheck "$fieldsName" "$fieldsContext" context "$fieldsWhere" yes "$fieldsPlace" || return 1
-		fieldsCount="$( printf '%s\n' "$fieldsContext" | LC_ALL=C awk '{ for ( wordNo = 1 ; wordNo <= NF ; wordNo++ ) { wordSum++ ; if ( wordSum == 61 ) { over = $wordNo ; } } } END { printf "%d\t%s", wordSum, over ; }' )"
+		fieldsCount="$( printf '%s\n' "$fieldsContext" | awk '{ for ( wordNo = 1 ; wordNo <= NF ; wordNo++ ) { wordSum++ ; if ( wordSum == 61 ) { over = $wordNo ; } } } END { printf "%d\t%s", wordSum, over ; }' )"
 		fieldsOver="${fieldsCount#*$'\t'}" ; fieldsCount="${fieldsCount%%$'\t'*}"
 		if [ "$fieldsCount" -gt 60 ] ; then
 			printf 'CORRECTION: %s: the context holds %d words, which is more than the 60 a person reads, and its first word over that is "%s", so say it in 60 words or fewer and put the evidence %s. Nothing was sent.\n' "$fieldsName" "$fieldsCount" "$fieldsOver" "$fieldsWhere"

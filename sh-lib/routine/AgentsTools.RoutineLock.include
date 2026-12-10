@@ -64,7 +64,7 @@ AgentsToolsAdvanceLockStateCheck(){
 		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_CONFLICT -- $lockRelPath has unmerged index entries $checkPhase; the checkout carries an unresolved merge and the lock must not be taken over it" >&2
 		return 1
 	fi
-	if [ -f "$repoRoot/$lockRelPath" ] && LC_ALL=C grep -Eq '^(<<<<<<< |>>>>>>> )' "$repoRoot/$lockRelPath" ; then
+	if [ -f "$repoRoot/$lockRelPath" ] && grep -Eq '^(<<<<<<< |>>>>>>> )' "$repoRoot/$lockRelPath" ; then
 		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_CONFLICT -- $lockRelPath carries merge conflict markers $checkPhase; the lock must not be taken over it" >&2
 		return 1
 	fi
@@ -456,8 +456,8 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 		return 1
 	fi
 	## No Windows line endings in front of the frontmatter and body split below.
-	stateContent="$( printf '%s\n' "$stateContent" | LC_ALL=C awk '{ sub(/\r$/, "") ; print ; }' )"
-	lockFields="$( LC_ALL=C awk '
+	stateContent="$( printf '%s\n' "$stateContent" | awk '{ sub(/\r$/, "") ; print ; }' )"
+	lockFields="$( awk '
 		NR==1 { if ($0=="---") { inFM=1 ; } ; next ; }
 		inFM {
 			if ($0=="---") exit
@@ -478,21 +478,21 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 		local refreshDate
 		type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 		refreshDate="$( AgentsToolsRecheckDate 120 )"
-		lockFields="$( printf '%s\n' "$lockFields" | LC_ALL=C awk -v recheckLine="recheck-date: $refreshDate" '
+		lockFields="$( printf '%s\n' "$lockFields" | awk -v recheckLine="recheck-date: $refreshDate" '
 			/^recheck-date: / { print recheckLine ; recheckDone = 1 ; next ; }
 			{ print ; }
 			END { if (!recheckDone) print recheckLine ; }
 		' )"
 	fi
 	## Read to the end, never left at the closing line: an awk that leaves breaks the pipe of a large note under its writer.
-	callerFields="$( printf '%s\n' "$stateContent" | LC_ALL=C awk '
+	callerFields="$( printf '%s\n' "$stateContent" | awk '
 		NR==1 { if ($0=="---") { inFM=1 ; } ; next ; }
 		inFM {
 			if ($0=="---") { inFM = 0 ; next ; }
 			if ($0 !~ /^(type|from|date|owner|state|recheck-date|session-id|processed-at): /) print
 		}
 	' )"
-	callerBody="$( printf '%s\n' "$stateContent" | LC_ALL=C awk '
+	callerBody="$( printf '%s\n' "$stateContent" | awk '
 		NR==1 { if ($0=="---") { hasFm=1 ; } ; }
 		hasFm {
 			if ($0=="---") { fenceCount++ ; next ; }
@@ -609,7 +609,7 @@ AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 	## The record to write: header edits of the stored one, a patch of it, a file, or standard input.
 	local updContent
 	if [ -n "$updHeaders" ] ; then
-		updContent="$( HDR_OPS="$updHeaders" LC_ALL=C awk '
+		updContent="$( HDR_OPS="$updHeaders" awk '
 			BEGIN { opCount = split( ENVIRON["HDR_OPS"], opRows, "\n" ) ; for ( opAt = 1 ; opAt <= opCount ; opAt++ ) { if ( opRows[opAt] == "" ) { continue ; } split( opRows[opAt], opField, "\t" ) ; if ( opField[1] == "upsert" ) { upsertValue[opField[2]] = opField[3] ; upsertOrder[++upsertCount] = opField[2] ; } else { removeSet[opField[2]] = 1 ; } ; } ; }
 			NR == 1 { if ( $0 != "---" ) { noFront = 1 ; exit ; } inFm = 1 ; print ; next ; }
 			inFm && $0 == "---" {

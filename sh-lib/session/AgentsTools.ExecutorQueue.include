@@ -43,7 +43,7 @@ AgentsToolsExecutorQueue(){ ## the operation's arguments
 		esac
 		queueWanted="$queueNamed"
 	fi
-	printf 'queue %s %s %s participant(s)\n' "$executorSeatSession" "${queueLive:+live}${queueLive:-no-control-thread}" "$( printf '%s\n' "$queueWanted" | LC_ALL=C awk 'NF { n++ ; } END { print n + 0 ; }' )"
+	printf 'queue %s %s %s participant(s)\n' "$executorSeatSession" "${queueLive:+live}${queueLive:-no-control-thread}" "$( printf '%s\n' "$queueWanted" | awk 'NF { n++ ; } END { print n + 0 ; }' )"
 	for queueMember in $queueWanted ; do
 		if AgentsToolsSessionMemberPresent "$executorSeatSession" "$queueMember" ; then queueSaid="has a run in the session" ; else queueSaid="has no run in the session" ; fi
 		printf 'member %s: %s\n' "$queueMember" "$queueSaid"
@@ -52,7 +52,7 @@ AgentsToolsExecutorQueue(){ ## the operation's arguments
 			printf '  (its queue has no place to be kept)\n'
 			continue
 		fi
-		queueLine="$( LC_ALL=C awk '/^- \[ \] / || /^- \[~\] / { print "  " $0 ; }' "$queueFile" 2> /dev/null )" || :
+		queueLine="$( awk '/^- \[ \] / || /^- \[~\] / { print "  " $0 ; }' "$queueFile" 2> /dev/null )" || :
 		[ -n "$queueLine" ] || queueLine="  (no open item)"
 		printf '%s\n' "$queueLine"
 	done

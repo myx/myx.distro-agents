@@ -35,7 +35,7 @@ case "$rigMethod" in
 	;;
 	chat.postMessage)
 		## A scenario can have every post holding one text refused, permanently.
-		if [ -s "$RIG_SCENARIO/post-refuse-matching" ] && [ -n "$rigBody" ] && LC_ALL=C grep -q -F -f "$RIG_SCENARIO/post-refuse-matching" "$rigBody" 2>/dev/null ; then
+		if [ -s "$RIG_SCENARIO/post-refuse-matching" ] && [ -n "$rigBody" ] && grep -q -F -f "$RIG_SCENARIO/post-refuse-matching" "$rigBody" 2>/dev/null ; then
 			printf '{"ok":false,"error":"is_archived"}\n'
 			exit 0
 		fi

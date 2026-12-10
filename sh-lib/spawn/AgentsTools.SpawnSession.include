@@ -207,7 +207,7 @@ case "$1" in
 
 		## each scope once, in the order given
 		if [ ${#partitionScopes[@]} -gt 1 ] ; then
-			local scopeLines="$( printf '%s\n' "${partitionScopes[@]}" | LC_ALL=C awk '! isSeen[$0]++' )" scopeOne
+			local scopeLines="$( printf '%s\n' "${partitionScopes[@]}" | awk '! isSeen[$0]++' )" scopeOne
 			partitionScopes=()
 			while IFS= read -r scopeOne ; do partitionScopes+=( "$scopeOne" ) ; done <<< "$scopeLines"
 		fi
@@ -251,7 +251,7 @@ case "$1" in
 				case "$execRosterWhy" in
 					choice-required*)
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: $resolvedRoutineName's own executors ('$routineExecutorsLine') names a choice (<type>-?): name the one member to start -- nothing was started. Its candidates:" >&2
-						printf '%s\n' "$execRosterWhy" | LC_ALL=C sed -e '1d' -e 's/^/  /' >&2 ;;
+						printf '%s\n' "$execRosterWhy" | sed -e '1d' -e 's/^/  /' >&2 ;;
 					none-of-type*)
 						## the hint names the type the caller wrote and what can be passed instead
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: $resolvedRoutineName's own executors ('$routineExecutorsLine') names no member of the type ${execRosterWhy#none-of-type$'\t'} on any workspace of this machine -- name the members to start instead, or write a <type>-* whose type has members; nothing was started" >&2 ;;
@@ -275,7 +275,7 @@ case "$1" in
 							case "$callerOut" in
 								choice-required*)
 									echo "$MDSC_CMD: spawn-session: ⛔ ERROR: $callerEntry is a choice: name the one member to start -- nothing was started. Its candidates:" >&2
-									printf '%s\n' "$callerOut" | LC_ALL=C sed -e '1d' -e 's/^/  /' >&2 ;;
+									printf '%s\n' "$callerOut" | sed -e '1d' -e 's/^/  /' >&2 ;;
 								*) echo "$MDSC_CMD: spawn-session: ⛔ ERROR: $callerEntry names no member of the type ${callerEntry%??} on any workspace of this machine -- nothing was started" >&2 ;;
 							esac
 							set +e ; return 1
@@ -319,7 +319,7 @@ case "$1" in
 				case "$participantsWhy" in
 					choice-required*)
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: participant $( printf '%s' "${participantsWhy%%$'\n'*}" | LC_ALL=C cut -f2 )-? is a choice: name the one member to invite -- nothing was started. Its candidates:" >&2
-						printf '%s\n' "$participantsWhy" | LC_ALL=C sed -e '1d' -e 's/^/  /' >&2 ;;
+						printf '%s\n' "$participantsWhy" | sed -e '1d' -e 's/^/  /' >&2 ;;
 					none-of-type*) echo "$MDSC_CMD: spawn-session: ⛔ ERROR: participants: no member of the type $( printf '%s' "$participantsWhy" | LC_ALL=C cut -f2 ) on any workspace of this machine -- nothing was started" >&2 ;;
 					no-member*) echo "$MDSC_CMD: spawn-session: ⛔ ERROR: participants: no such team member: $( printf '%s' "$participantsWhy" | LC_ALL=C cut -f2 ) -- nothing was started" >&2 ;;
 					none-present) echo "$MDSC_CMD: spawn-session: ⛔ ERROR: participants: all-present-members names no member on this machine -- nothing was started" >&2 ;;
@@ -327,7 +327,7 @@ case "$1" in
 				esac
 				set +e ; return 1
 			fi
-			participantsList="$( printf '%s\n' "$participantsWhy" | LC_ALL=C awk 'NF && ! isSeen[$0]++ { memberList = memberList ( memberList == "" ? "" : " " ) $0 ; } END { print memberList ; }' )"
+			participantsList="$( printf '%s\n' "$participantsWhy" | awk 'NF && ! isSeen[$0]++ { memberList = memberList ( memberList == "" ? "" : " " ) $0 ; } END { print memberList ; }' )"
 		fi
 		## the console makes each participant an agent type of its session; never one the caller's environment held
 		local -x MDAT_SPAWN_PARTICIPANTS="$participantsList"
@@ -473,7 +473,7 @@ case "$1" in
 				[ -z "$partitionReports" ] || printf 'reports-to: %s\n' "$partitionReports"
 				[ -z "$partitionMember" ] || printf 'parent-member: %s\n' "$partitionMember"
 				printf 'agent-less: %s\n' "true"
-				[ -z "$recordNotes" ] || printf '%s' "$recordNotes" | LC_ALL=C awk -F'\t' 'NF >= 2 { printf "%s: %s\n", $1, $2 ; }'
+				[ -z "$recordNotes" ] || printf '%s' "$recordNotes" | awk -F'\t' 'NF >= 2 { printf "%s: %s\n", $1, $2 ; }'
 				printf 'workers: %s\n' "${partitionWorkers:-$agentsSpawnSessionParentWorkers}"
 				printf 'pending: %s\n' "$partitionQueue"
 				printf 'children:\n'
@@ -519,7 +519,7 @@ case "$1" in
 			if [ "$spawnFirst" = "true" ] ; then
 				## the first spawn asks for a session of its own, else it would join the caller's
 								spawnOut="$( printf '%s\n' "$spawnTaskText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --session-new --context --spawn-session )" || { set +e ; return 1 ; }
-				spawnSessionId="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" && ! hasId { print $2 ; hasId = 1 ; }' )"
+				spawnSessionId="$( printf '%s\n' "$spawnOut" | awk -F= '$1 == "SESSION_ID" && ! hasId { print $2 ; hasId = 1 ; }' )"
 				if [ -z "$spawnSessionId" ] ; then
 					echo "$MDSC_CMD: spawn-session: ⛔ ERROR: the first spawn ($spawnMember) reported no SESSION_ID -- refusing to spawn the rest into no session" >&2
 					set +e ; return 1

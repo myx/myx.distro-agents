@@ -80,17 +80,17 @@ rigCall(){ ## the extra JSON fields, the outcome (default: the work is done) -- 
 		MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_CALLER_WAITS=true MDAT_DISMISSED_END_GRACE=0 HOME="$rigTmp/home" \
 		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
 }
-rigTurnedBack(){ LC_ALL=C grep -c '^RECHECK: ' "$rigScen/tool.out" 2>/dev/null ; }
+rigTurnedBack(){ grep -c '^RECHECK: ' "$rigScen/tool.out" 2>/dev/null ; }
 rigValue(){ LC_ALL=C sed -n 's/.*recheck_confirmed set to \([A-Za-z0-9-]*\).*/\1/p' "$rigScen/tool.out" 2>/dev/null | sed -n 1p ; }
-rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
+rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
 
 echo "-- 1. a first handback of a routine that asks for the recheck is turned back --"
 rigRoutine "$rigMember.recheck.routine.md"
 rigCall ''
 rigAssert "the handback is turned back"                    "$( rigTurnedBack )" "1"
-rigAssert "it names the references its routine declares" "$( LC_ALL=C grep -c -F "$rigMember/reference/rig-rules.md" "$rigScen/tool.out" )" "1"
+rigAssert "it names the references its routine declares" "$( grep -c -F "$rigMember/reference/rig-rules.md" "$rigScen/tool.out" )" "1"
 rigAssert "it asks the maker's question and the reviewer's question" \
-	"$( LC_ALL=C grep -c -F 'honestly use and obey the task, the rules and these references' "$rigScen/tool.out" ):$( LC_ALL=C grep -c -F 'honestly a high-quality implementation of the task and its goal' "$rigScen/tool.out" )" "1:1"
+	"$( grep -c -F 'honestly use and obey the task, the rules and these references' "$rigScen/tool.out" ):$( grep -c -F 'honestly a high-quality implementation of the task and its goal' "$rigScen/tool.out" )" "1:1"
 rigFirst="$( rigValue )"
 rigAssert "it names the value recheck_confirmed must carry" "$( [ -n "$rigFirst" ] && printf yes || printf no )" "yes"
 rigAssert "and nothing was posted"                         "$( rigPosts )" "0"

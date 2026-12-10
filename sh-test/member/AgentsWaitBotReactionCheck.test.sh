@@ -84,11 +84,11 @@ rigOurs(){
 rigReactions(){ ## reactions annotation
 	local rigFile="$rigTmp/render.$RANDOM"
 	printf '1760000000.000001 | URIGSELF |%s ROOT POST\n' "${1:+ $1}" > "$rigFile"
-	LC_ALL=C awk -v threadTs="1760000000.000001" -v addressees="all" -v siblingsMax=1000000 -v postTs="1760000000.000001" \
+	awk -v threadTs="1760000000.000001" -v addressees="all" -v siblingsMax=1000000 -v postTs="1760000000.000001" \
 		-v floorTs="1760000000.000001" -v callerName="magic-developer" -v deliver=1 -v side="$rigFile.side" \
 		-v oursReactIds="$( rigOurs )" -v callerId="URIGSELF" \
 		-f "$rigDismiss" -f "$rigAwk" < "$rigFile" > "$rigFile.out" 2> /dev/null || :
-	LC_ALL=C awk '$1 == "reactions" { sub(/^reactions /, "") ; print ; }' "$rigFile.side" 2> /dev/null
+	awk '$1 == "reactions" { sub(/^reactions /, "") ; print ; }' "$rigFile.side" 2> /dev/null
 }
 
 echo "-- 1. a reaction the tooling places under the bot identity keeps the bot's own account --"
@@ -99,7 +99,7 @@ rigAssert "the bot's own account is kept where the wait reads our accounts" \
 
 echo "-- 2. the wait's own read carries it --"
 rigAssert "the accounts the wait reads hold the bot's own" \
-	"$( rigOurs | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x 'URIGBOT01' )" 1
+	"$( rigOurs | LC_ALL=C tr ' ' '\n' | grep -c -x 'URIGBOT01' )" 1
 
 echo "-- 3. the bot's eyes on the run's own post is no arrival --"
 rigAssert "a reaction only the bot holds reads as nothing to handle" "$( rigReactions '[reactions: eyes x1 (URIGBOT01)]' )" "-"

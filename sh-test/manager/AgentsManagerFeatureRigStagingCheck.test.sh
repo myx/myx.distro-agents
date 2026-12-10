@@ -56,7 +56,7 @@ rigRun(){ ## tool path, arguments... -- one console call from the rig workspace,
 		bash "$runTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigNamesBoth(){ ## -- `both` when the last stdout names both features, else the names it gave
-	rigHeld="$( LC_ALL=C awk -F'\t' '$1 == "feature" { print $2 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+	rigHeld="$( awk -F'\t' '$1 == "feature" { print $2 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 	case "$rigHeld" in
 		*setup.feature-lancedb*setup.feature-local-ai*|*setup.feature-local-ai*setup.feature-lancedb*) printf 'both' ;;
 		*) printf '%s' "$rigHeld" ;;
@@ -75,7 +75,7 @@ rigAssert "the family is now at .local/myx/mdci-packages-myx, as an installed ri
 rigRun "$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --manager-feature-list
 rigAssert "the console's own tool ends 0 and names both features" "$( printf '%s' "$rigRc" ) $( rigNamesBoth )" "0 both"
 rigAssert "each of the two is a feature row of eleven fields carrying a state word the screen colours" \
-	"$( LC_ALL=C awk -F'\t' '$1 != "feature" { next ; } $2 == "setup.feature-lancedb" || $2 == "setup.feature-local-ai" { seen++ ; if ( NF == 11 && ( $4 == "installed" || $4 == "not-installed" || $4 == "broken" || $4 == "unsupported" ) ) { held++ ; } ; } END { printf "%s %s", seen+0, held+0 ; ;}' "$rigTmp/out" )" "2 2"
+	"$( awk -F'\t' '$1 != "feature" { next ; } $2 == "setup.feature-lancedb" || $2 == "setup.feature-local-ai" { seen++ ; if ( NF == 11 && ( $4 == "installed" || $4 == "not-installed" || $4 == "broken" || $4 == "unsupported" ) ) { held++ ; } ; } END { printf "%s %s", seen+0, held+0 ; ;}' "$rigTmp/out" )" "2 2"
 echo "-- 2. and through the console's own tool --"
 rigRun "$rigWs/.local/myx/myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh" --manager-feature-list
 rigAssert "DistroLocalTools --manager-feature-list ends 0 and names the same two features" \
@@ -83,7 +83,7 @@ rigAssert "DistroLocalTools --manager-feature-list ends 0 and names the same two
 
 echo "-- 3. the installer places the family there, so a rig reaches row 1 by itself --"
 rigAssert "common-mdci.3.sources.txt copies the family into the workspace's own .local/myx" \
-	"$( LC_ALL=C grep -c -E '(\.local/myx|MDCI_HOME.*\.local).*mdci-packages-myx|mdci-packages-myx.*\.local' "$rigFragment" )" "1"
+	"$( grep -c -E '(\.local/myx|MDCI_HOME.*\.local).*mdci-packages-myx|mdci-packages-myx.*\.local' "$rigFragment" )" "1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER FEATURE RIG STAGING CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

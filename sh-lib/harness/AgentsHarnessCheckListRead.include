@@ -38,7 +38,7 @@ case $'\n'"$readMembers"$'\n' in
 	*$'\n'"$readWant"$'\n'*) ;;
 	*)
 		printf 'ERROR: %s is not a participant of session %s, so it has no checklist here. Its participants are: %s. Give one of them as member, or * for all. Nothing was written.\n' \
-			"$( AgentsHarnessTruncateArg "$readWant" )" "$harnessCheckListSession" "$( printf '%s\n' "$readMembers" | LC_ALL=C awk 'NF { printf "%s%s", ( n++ ? ", " : "" ), $0 ; }' )"
+			"$( AgentsHarnessTruncateArg "$readWant" )" "$harnessCheckListSession" "$( printf '%s\n' "$readMembers" | awk 'NF { printf "%s%s", ( n++ ? ", " : "" ), $0 ; }' )"
 		return 0
 	;;
 esac

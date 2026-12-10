@@ -79,13 +79,13 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:magic-team/activity none\nwall 2026-10-13 02:30 +0300\nroot active-sessions\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigBoxHolds(){ ## tag, text -- how many lines of that box hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigAnswerCalls(){ ## how the stand-in was started for the answer, each word between brackets
-	LC_ALL=C grep -F -e '[--manager-pending-reply-answer]' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//'
+	LC_ALL=C grep -F -e '[--manager-pending-reply-answer]' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 rigRefuse2(){ ## the case never drew its dialog: nothing below would be measured
 	printf '%s\n' "$rigOut" | LC_ALL=C grep -m2 -e DRIVER-FAILED -e Traceback -e Error

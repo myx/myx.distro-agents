@@ -64,7 +64,7 @@ echo "-- 2. control: the wake left waiting is served by a thread started afterwa
 : > "$rigTmp/served"
 rigServe 3
 sleep 5
-rigAssert "the waiting wake was served" "$( [ "$( LC_ALL=C grep -c '^commit$' "$rigTmp/served" )" -ge 1 ] && echo served || echo none )" served
+rigAssert "the waiting wake was served" "$( [ "$( grep -c '^commit$' "$rigTmp/served" )" -ge 1 ] && echo served || echo none )" served
 rigStop
 
 echo "-- 3. a slow thread and a burst of identical wakes --"
@@ -74,7 +74,7 @@ sleep 1
 rigAsks 30 commit > /dev/null
 rigWaited=0 ; while kill -0 "$rigServer" 2> /dev/null && [ "$rigWaited" -lt 90 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigStop
-rigRuns="$( LC_ALL=C grep -c '^commit$' "$rigTmp/served" )"
+rigRuns="$( grep -c '^commit$' "$rigTmp/served" )"
 rigAssert "thirty identical wakes run the handler a few times, not thirty ($rigRuns)" "$( [ "$rigRuns" -ge 1 ] && [ "$rigRuns" -le 3 ] && echo few || echo many )" few
 
 echo "-- 4. different requests are each served --"

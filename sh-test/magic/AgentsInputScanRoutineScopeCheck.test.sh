@@ -55,7 +55,7 @@ rigScan(){ ## op (`--board-scan`: the board sections of the coordinator's scan, 
 		|| rigRefuse "$1 failed: $( grep -v SetInputSpec "$rigTmp/err" | grep -m1 ERROR )"
 }
 rigHas(){ ## fixed string
-	LC_ALL=C grep -q -F -- "$1" "$rigTmp/out" && printf yes || printf no
+	grep -q -F -- "$1" "$rigTmp/out" && printf yes || printf no
 }
 rigRow(){ ## state
 	LC_ALL=C grep -q -x -- "## $1/task-rig-$1.md" "$rigTmp/out" && printf yes || printf no

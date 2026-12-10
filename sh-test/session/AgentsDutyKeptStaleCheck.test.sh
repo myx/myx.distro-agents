@@ -53,8 +53,8 @@ touch "$rigWs/.local/agents/schedule/duty-session/keeper-rig"
 rigAssert "a kept file rewritten today still names yesterday's session" "$( rigStale "$( head -1 "$rigWs/.local/agents/schedule/duty-session/keeper-rig" )" )" "stale"
 
 echo "-- 3. both readers drop a stale kept id --"
-rigAssert "the schedule's start point asks the rule" "$( LC_ALL=C grep -c 'AgentsToolsDutyKeptStale "$spawnDutySession"' "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" )" "1"
-rigAssert "the spawn proxy asks the rule"            "$( LC_ALL=C grep -c 'AgentsToolsDutyKeptStale "$dutyKeptId"' "$rigPkg/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" )" "1"
+rigAssert "the schedule's start point asks the rule" "$( grep -c 'AgentsToolsDutyKeptStale "$spawnDutySession"' "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" )" "1"
+rigAssert "the spawn proxy asks the rule"            "$( grep -c 'AgentsToolsDutyKeptStale "$dutyKeptId"' "$rigPkg/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ DUTY KEPT STALE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

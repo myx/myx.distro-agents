@@ -99,7 +99,7 @@ echo "-- the formatter: the place ahead of the text holds its own word only --"
 rigFormat(){ ## messages (rigMessage words) -> the rendering of those messages, its lines joined by `#`
 	printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$1" \
 		| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
-		-f "$rigHere/slack/AgentsSlackMessagesFormat.awk" 2>&1 | LC_ALL=C sed 1d | LC_ALL=C tr '\n' '#'
+		-f "$rigHere/slack/AgentsSlackMessagesFormat.awk" 2>&1 | sed 1d | LC_ALL=C tr '\n' '#'
 }
 rigAssert "the sender a send recorded stands ahead of the text" \
 	"$( rigFormat "$( rigMessage 000200 URIGBOT1 'beta' magic-developer )" )" "1700000001.000200 | URIGBOT1 | [sender: magic-developer] beta#"
@@ -122,7 +122,7 @@ rigAssert "the member's own reply, sent by the tooling as it: taken, and printed
 	"$( rigAnswers magic-developer "$rigHis" )" "1700000001.000300 | magic-developer | [sender: magic-developer] $( rigHeaderOf magic-developer ) beta, the lint is quick#"
 rigAssert "another member's reply, typed sender, typed header: none is taken for it" "$( rigAnswers magic-developer "$rigNotHis" )" ""
 rigAssert "with the real reply after them, it alone is the answer" \
-	"$( rigAnswers magic-developer "$rigNotHis$rigHis" | LC_ALL=C tr '#' '\n' | LC_ALL=C grep -c . ):$( rigAnswers magic-developer "$rigNotHis$rigHis" | LC_ALL=C cut -d' ' -f1-3 )" "1:1700000001.000300 | magic-developer"
+	"$( rigAnswers magic-developer "$rigNotHis$rigHis" | LC_ALL=C tr '#' '\n' | grep -c . ):$( rigAnswers magic-developer "$rigNotHis$rigHis" | LC_ALL=C cut -d' ' -f1-3 )" "1:1700000001.000300 | magic-developer"
 rigAssert "control: an account is told by the account as before, and never by a sender of its name" \
 	"$( rigAnswers URIGOWNER "$( rigMessage 000200 URIGBOT1 'alpha' URIGOWNER )$( rigMessage 000300 URIGOWNER 'beta' )" )" "1700000001.000300 | URIGOWNER | beta#"
 rigAssert "the verdict reader behind it: the member's answer, by the member, with its words" \
@@ -151,7 +151,7 @@ rigThread(){ ## later messages (rigMessage words; may be empty) -- the session t
 }
 rigCalls(){ ## method -> how many calls of it the scenario's fake curl has taken
 	[ -f "$rigScenarioDir/calls" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C awk -v method="$1" 'index( $0, method " " ) == 1 { callCount++ ; } END { print callCount + 0 ; }' "$rigScenarioDir/calls"
+	awk -v method="$1" 'index( $0, method " " ) == 1 { callCount++ ; } END { print callCount + 0 ; }' "$rigScenarioDir/calls"
 }
 ## One served call of a tool, as the asking member in a session whose thread is the rig's. A
 ## question nobody answers is re-waited without end by design, so the guard is the scenario's.
@@ -197,16 +197,16 @@ echo "-- the send: its own acting member is the sender it records, and no other 
 rigStart send
 rigOp magic-developer --slack-send-message --team-member magic-developer CRIG00001:1700000000.000001 --address-to magic-tester --metadata '{"event_type":"magic_sender","event_payload":{"sender":"magic-architect"}}' "beta, the lint is quick"
 rigAssert "metadata naming another member as the sender: refused, and nothing is posted" \
-	"$( LC_ALL=C grep -c 'names another sender than magic-developer' "$rigScenarioDir/op.err" ):$( rigCalls chat.postMessage )" "1:0"
+	"$( grep -c 'names another sender than magic-developer' "$rigScenarioDir/op.err" ):$( rigCalls chat.postMessage )" "1:0"
 rigOp magic-developer --slack-send-message --team-member magic-developer CRIG00001:1700000000.000001 --address-to magic-tester --metadata '{"event_type":"magic_sender","event_payload":{"\u0073ender":"magic-architect"}}' "beta, the lint is quick"
 rigAssert "the key written with an escape: refused, and nothing is posted" \
-	"$( LC_ALL=C grep -c 'holds a backslash escape' "$rigScenarioDir/op.err" ):$( rigCalls chat.postMessage )" "1:0"
+	"$( grep -c 'holds a backslash escape' "$rigScenarioDir/op.err" ):$( rigCalls chat.postMessage )" "1:0"
 rigOp magic-developer --slack-send-message --team-member magic-architect CRIG00001:1700000000.000001 --address-to magic-tester "beta, the lint is quick"
 rigAssert "a session that acts as one member sends as no other" \
-	"$( LC_ALL=C grep -c 'this session acts as magic-developer, so it cannot act as magic-architect' "$rigScenarioDir/op.err" ):$( rigCalls chat.postMessage )" "1:0"
+	"$( grep -c 'this session acts as magic-developer, so it cannot act as magic-architect' "$rigScenarioDir/op.err" ):$( rigCalls chat.postMessage )" "1:0"
 rigOp magic-developer --slack-send-message --team-member magic-developer CRIG00001:1700000000.000001 --address-to magic-tester "beta, the lint is quick"
 rigAssert "its own send: posted under the team's account, with itself recorded as the sender" \
-	"$( rigCalls chat.postMessage ):$( cat "$rigScenarioDir/posted-as.1" 2> /dev/null ):$( LC_ALL=C grep -c -F '"metadata":{"event_type":"magic_sender","event_payload":{"sender":"magic-developer"}}' "$rigScenarioDir/post.1" 2> /dev/null )" \
+	"$( rigCalls chat.postMessage ):$( cat "$rigScenarioDir/posted-as.1" 2> /dev/null ):$( grep -c -F '"metadata":{"event_type":"magic_sender","event_payload":{"sender":"magic-developer"}}' "$rigScenarioDir/post.1" 2> /dev/null )" \
 	"1:rig-bot-token-TEAM:1"
 
 echo "-- the tools: a member with no account answers in the session thread, and the asker's call takes it --"
@@ -225,12 +225,12 @@ rigStart not-his-alone
 rigThread "$rigNotHis"
 rigCall 12 EscalateDecision "{\"to\":\"magic-developer\",\"question\":\"Which check first?\",$rigOptions}"
 rigAssert "those three alone answer nothing: the question stays open" \
-	"$rigKilled:$( LC_ALL=C grep -c '^VERDICT: ' "$rigScenarioDir/out" ):$( rigRecordField status )" "yes:0:reply-pending"
+	"$rigKilled:$( grep -c '^VERDICT: ' "$rigScenarioDir/out" ):$( rigRecordField status )" "yes:0:reply-pending"
 rigStart question
 rigThread "$rigNotHis$( rigMessage 000300 URIGBOT1 "$( rigHeaderOf magic-developer ) the second sample, it is the smaller one" magic-developer )"
 rigCall 60 AskQuestion '{"to":"magic-developer","question":"Which sample goes first?"}'
 rigAssert "a question: its reply is the answer, and nobody else's is" \
-	"$rigKilled:$( LC_ALL=C grep -m1 '^ASK-RESULT: ' "$rigScenarioDir/out" ):$( LC_ALL=C grep -c -F 'the second sample, it is the smaller one' "$rigScenarioDir/out" ):$( LC_ALL=C grep -c -F ' alpha' "$rigScenarioDir/out" ):$( rigRecordField status )" \
+	"$rigKilled:$( LC_ALL=C grep -m1 '^ASK-RESULT: ' "$rigScenarioDir/out" ):$( grep -c -F 'the second sample, it is the smaller one' "$rigScenarioDir/out" ):$( grep -c -F ' alpha' "$rigScenarioDir/out" ):$( rigRecordField status )" \
 	"no:ASK-RESULT: RECEIVED:1:0:reply-received"
 rigStart readback
 rigThread "$( rigMessage 000300 URIGBOT1 "$( rigHeaderOf magic-developer ) yes, go on" magic-developer )"
@@ -241,14 +241,14 @@ rigCall 30 AskQuestion "{\"to\":\"magic-developer\",\"question\":\"Which check f
 rigThread "$rigNotHis$rigHis"
 rigOp "" --intern-op-pending-reply-collect --session-id "rig-sender-collect"
 rigAssert "the collect: with nobody waiting in a call, the same reply is the answer, and no other" \
-	"$( LC_ALL=C grep -c '^ANSWERED .* | beta$' "$rigScenarioDir/op.out" ):$( rigRecordField status ):$( rigRecordField verdict )" "1:reply-received:beta"
+	"$( grep -c '^ANSWERED .* | beta$' "$rigScenarioDir/op.out" ):$( rigRecordField status ):$( rigRecordField verdict )" "1:reply-received:beta"
 rigStart account
 rigThread "$( rigMessage 000200 URIGBOT1 "$( rigHeaderOf magic-coordinator ) alpha" magic-coordinator )$( rigMessage 000300 URIGCOORD 'beta' )"
 rigCall 60 EscalateDecision "{\"to\":\"magic-coordinator\",\"question\":\"Which check first?\",$rigOptions}"
 rigAssert "control: a member that has an account is told by its account as before, never by a sender of its name" \
 	"$rigKilled:$( rigSaid ):$( rigRecordField addressees )" "no:VERDICT: beta|none:URIGCOORD"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 rigAssert "and no model was called"                    "$( [ -e "$rigTmp/model-calls" ] && printf called || printf none )" none
 

@@ -90,14 +90,14 @@ echo "-- 1. a member named in participants: records its read, and the Decisions 
 rigReviewed dispatch-rig-party.md 1700000000 "magic-devops, magic-architect"
 rigOp magic-architect "$rigTmp/r1" --record-review-read --team-member magic-architect dispatch-rig-party.md --read code
 rigAssert "the participant's read is taken"          "$( cat "$rigTmp/r1.rc" )" 0
-rigAssert "and names the participant on the item"    "$( rigReads dispatch-rig-party.md code | LC_ALL=C grep -c 'review: code: magic-architect:' )" 1
+rigAssert "and names the participant on the item"    "$( rigReads dispatch-rig-party.md code | grep -c 'review: code: magic-architect:' )" 1
 rigAssert "and the item stays in review"             "$( rigWhere dispatch-rig-party.md )" review
 
 echo "-- 2. control: a member named nowhere on the item is refused, in the same words --"
 rigReviewed dispatch-rig-outside.md 1700000000 "magic-devops, magic-architect"
 rigOp magic-librarian "$rigTmp/r2" --record-review-read --team-member magic-librarian dispatch-rig-outside.md --read code
 rigAssert "the read is refused"                      "$( cat "$rigTmp/r2.rc" )" 1
-rigAssert "in the unchanged words"                   "$( LC_ALL=C grep -c 'magic-librarian is neither the reviewer of dispatch-rig-outside nor a party to it, so it records no read on it' "$rigTmp/r2" )" 1
+rigAssert "in the unchanged words"                   "$( grep -c 'magic-librarian is neither the reviewer of dispatch-rig-outside nor a party to it, so it records no read on it' "$rigTmp/r2" )" 1
 rigAssert "and nothing is recorded"                  "$( rigReads dispatch-rig-outside.md code | wc -l | tr -d ' ' )" 0
 
 echo "-- 3. the accept still needs both reads, the participant's counting as one --"
@@ -107,8 +107,8 @@ rigAssert "the participant's code read is recorded"  "$( cat "$rigTmp/r3a.rc" ):
 rigOp magic-coordinator "$rigTmp/a3" --accept-review --team-member magic-coordinator dispatch-rig-gate.md --claim-checked "rig: the handback was read"
 rigAssert "the accept is refused"                    "$( cat "$rigTmp/a3.rc" )" 1
 rigAssert "and the item stays in review"             "$( rigWhere dispatch-rig-gate.md )" review
-rigAssert "the refusal names the conventions read"   "$( LC_ALL=C grep -c 'owed the conventions read' "$rigTmp/a3" )" 1
-rigAssert "and does not name the code read"          "$( LC_ALL=C grep -c 'owed the code' "$rigTmp/a3" )" 0
+rigAssert "the refusal names the conventions read"   "$( grep -c 'owed the conventions read' "$rigTmp/a3" )" 1
+rigAssert "and does not name the code read"          "$( grep -c 'owed the code' "$rigTmp/a3" )" 0
 rigOp magic-coordinator "$rigTmp/r3b" --record-review-read --team-member magic-coordinator dispatch-rig-gate.md --read conventions
 rigOp magic-coordinator "$rigTmp/a3b" --accept-review --team-member magic-coordinator dispatch-rig-gate.md --claim-checked "rig: the handback was read"
 rigAssert "with both reads the accept is taken"      "$( cat "$rigTmp/a3b.rc" )" 0

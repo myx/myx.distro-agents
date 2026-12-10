@@ -55,7 +55,7 @@ rigConsole(){ ## result name, words... -- one query as the console: no acting me
 	printf '%s' "$consoleRc" > "$rigTmp/$consoleName.rc"
 }
 rigHolds(){ ## result name, text -- yes or no
-	if LC_ALL=C grep -q -F -- "$2" "$rigTmp/$1.out" 2> /dev/null ; then printf yes ; else printf no ; fi
+	if grep -q -F -- "$2" "$rigTmp/$1.out" 2> /dev/null ; then printf yes ; else printf no ; fi
 }
 
 echo "-- 1. board items: the snippet holding the word, with its item named --"
@@ -115,7 +115,7 @@ rigAssert "the console: another member's note shown too"                 "$( cat
 
 echo "-- 8. the markdown is the nesting engine's --"
 rigQuery shape --add-board-items --query-keyword RIGWORDONE
-rigAssert "the source is a section and the section that answers is under it" "$( LC_ALL=C grep -c -x -F '# board/backlog/task-20261019T0101Z-rig-beta.md' "$rigTmp/shape.out" || : ):$( LC_ALL=C grep -c -x -F '## Rig task beta' "$rigTmp/shape.out" || : )" "1:1"
+rigAssert "the source is a section and the section that answers is under it" "$( grep -c -x -F '# board/backlog/task-20261019T0101Z-rig-beta.md' "$rigTmp/shape.out" || : ):$( grep -c -x -F '## Rig task beta' "$rigTmp/shape.out" || : )" "1:1"
 rigAssert "the front matter is not carried, and a section that does not answer is not there" "$( rigHolds shape 'owner: keeper-rig' ):$( rigHolds shape 'Rig task gamma' )" "no:no"
 rigQuery shapejson --mdat-output-format json --add-board-items --query-keyword RIGWORDONE
 rigAssert "JSON: an entry for each section, with its store and section"  "$( python3 -I -c 'import json, sys
@@ -143,7 +143,7 @@ if rigDistroPath > /dev/null && rigDistroWorkspace "$rigDws" rig && rigDistroPro
 	}
 	rigDocs docs --add-source-docs --query-keyword RIGDOCWORD
 	rigAssert "no selector: every project's MAGIC.md, README.md and docs/**.md, the repository's and the workspace's" "$( cat "$rigTmp/docs.rc" ):$( for rigSrc in rig.alpha/MAGIC.md rig.alpha/README.md rig.alpha/docs/guide.md rig.alpha/docs/sub/deep.md rig.beta/README.md util.workspace-rig/README.md util.repository-rig/README.md ; do rigHolds docs "# source/rig/$rigSrc" ; done | LC_ALL=C tr '\n' ' ' )" "0:yesyesyesyesyesyesyes"
-	rigAssert "the MAGIC.md section that answers is under its source; the one that does not is not there" "$( LC_ALL=C grep -c -x -F '### Alpha rules' "$rigTmp/docs.out" || : ):$( rigHolds docs 'Nothing.' )" "1:no"
+	rigAssert "the MAGIC.md section that answers is under its source; the one that does not is not there" "$( grep -c -x -F '### Alpha rules' "$rigTmp/docs.out" || : ):$( rigHolds docs 'Nothing.' )" "1:no"
 	rigAssert "the lines ahead of a README's first heading answer too"      "$( rigHolds docs 'The RIGDOCWORD of a readme, ahead of its first heading.' ):$( rigHolds docs 'More.' )" "yes:no"
 	rigDocs one --select-one-project rig/rig.alpha --add-source-docs --query-keyword RIGDOCWORD
 	rigAssert "a selector: that project's docs, and the workspace's and its repository's still, not another project's" "$( cat "$rigTmp/one.rc" ):$( rigHolds one '# source/rig/rig.alpha/MAGIC.md' ):$( rigHolds one '# source/rig/rig.beta/README.md' ):$( rigHolds one '# source/rig/util.workspace-rig/README.md' ):$( rigHolds one '# source/rig/util.repository-rig/README.md' )" "0:yes:no:yes:yes"
@@ -160,10 +160,10 @@ rigQuery r3 --add-board-items --query-open-or --query-keyword RIGWORDONE
 rigQuery r4 --add-board-items --query-keyword RIGWORDONE --query-close
 rigQuery r5 --add-board-items --query-keyword RIGWORDONE --bogus
 rigAssert "no source, no term, a group not closed, a close that closes none, an unknown option" "$( for rigN in r1 r2 r3 r4 r5 ; do printf '%s:%s ' "$( cat "$rigTmp/$rigN.rc" )" "$( LC_ALL=C grep -c . "$rigTmp/$rigN.out" || : )" ; done )" "1:0 1:0 1:0 1:0 1:0 "
-rigAssert "each says what is wrong"                                      "$( LC_ALL=C grep -c -F -e 'no source added' "$rigTmp/r1.err" ):$( LC_ALL=C grep -c -F -e 'no query term' "$rigTmp/r2.err" ):$( LC_ALL=C grep -c -F -e 'not closed' "$rigTmp/r3.err" ):$( LC_ALL=C grep -c -F -e 'closes no group' "$rigTmp/r4.err" ):$( LC_ALL=C grep -c -F -e 'invalid option: --bogus' "$rigTmp/r5.err" )" "1:1:1:1:1"
+rigAssert "each says what is wrong"                                      "$( grep -c -F -e 'no source added' "$rigTmp/r1.err" ):$( grep -c -F -e 'no query term' "$rigTmp/r2.err" ):$( grep -c -F -e 'not closed' "$rigTmp/r3.err" ):$( grep -c -F -e 'closes no group' "$rigTmp/r4.err" ):$( grep -c -F -e 'invalid option: --bogus' "$rigTmp/r5.err" )" "1:1:1:1:1"
 rigQuery r6 --add-board-items --query-pattern '(?i)RIGWORDONE'
 rigQuery r7 --add-board-items --query-glob '*[]*'
-rigAssert "a pattern and a glob the scan cannot compile: rc 1, nothing on stdout, the term named" "$( for rigN in r6:'(?i)RIGWORDONE' r7:'*[]*' ; do printf '%s:%s:%s ' "$( cat "$rigTmp/${rigN%%:*}.rc" )" "$( LC_ALL=C grep -c . "$rigTmp/${rigN%%:*}.out" || : )" "$( LC_ALL=C grep -c -F -e "${rigN#*:}" "$rigTmp/${rigN%%:*}.err" || : )" ; done )" "1:0:1 1:0:1 "
+rigAssert "a pattern and a glob the scan cannot compile: rc 1, nothing on stdout, the term named" "$( for rigN in r6:'(?i)RIGWORDONE' r7:'*[]*' ; do printf '%s:%s:%s ' "$( cat "$rigTmp/${rigN%%:*}.rc" )" "$( LC_ALL=C grep -c . "$rigTmp/${rigN%%:*}.out" || : )" "$( grep -c -F -e "${rigN#*:}" "$rigTmp/${rigN%%:*}.err" || : )" ; done )" "1:0:1 1:0:1 "
 
 echo "-- 11. the index: fused, the fallback, the read set, and the one resolver --"
 ## A rig workspace of its own: the store's Python standing, an index built at the resolver's root, a vault of two documents and a note in another member's inbox; the model stand-in gives a paraphrase and the words it answers one vector axis.
@@ -183,7 +183,7 @@ rigStoreItem "$rigTmp" "$rigIxData" "$rigWs" keeper-rig "vault note-20260101T000
 	|| rigRefuse "could not build the index fixture note-20260101T0001Z-exact.md"
 rigStoreItem "$rigTmp" "$rigIxData" "$rigWs" magic-coordinator "inbox keeper-other note-20260101T0002Z-secret.md" "$( rigStoreBody "$( printf -- '---\ntype: note\n---\n\n# A secret\n\nA failed release returns to the previous build.\n' )" )" \
 	|| rigRefuse "could not build the index fixture note-20260101T0002Z-secret.md"
-rigIxSecret="$( find "$rigIxData/inboxes/keeper-other" -type f -name note-20260101T0002Z-secret.md 2> /dev/null | LC_ALL=C sed -n 1p )"
+rigIxSecret="$( find "$rigIxData/inboxes/keeper-other" -type f -name note-20260101T0002Z-secret.md 2> /dev/null | sed -n 1p )"
 [ -n "$rigIxSecret" ] || rigRefuse "the index fixture note-20260101T0002Z-secret.md is not in keeper-other's inbox"
 rigIxSections="$( printf '%s\n' "$rigIxData/vault/note-20260101T0000Z-deploy.md" "$rigIxData/vault/note-20260101T0001Z-exact.md" "$rigIxSecret" | LC_ALL=C awk -v format=index -v dataRoot="${rigIxData%/}/" -f "$rigIxPackage/sh-lib/knowledge/AgentsKnowledgeScan.awk" )"
 if printf '%s' "$rigIxSections" | env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin:$rigPythonDir" RIG_LANCEDB_STUB="$rigIxLib" \
@@ -199,12 +199,12 @@ if printf '%s' "$rigIxSections" | env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin
 		printf '%s' "$ixRc" > "$rigTmp/$ixName.rc"
 	}
 	rigIxQuery fused --add-vault-items --query-keyword 'undo the last release'
-	rigAssert "a fused query answers a section whose words the query does not share, naming its file and heading path" "$( cat "$rigTmp/fused.rc" ):$( rigHolds fused 'A failed deployment goes back to the earlier build.' ):$( rigHolds fused 'undo' ):$( LC_ALL=C grep -c -x -F '# vault/note-20260101T0000Z-deploy.md' "$rigTmp/fused.out" || : ):$( LC_ALL=C grep -c -x -F '## A deployment' "$rigTmp/fused.out" || : )" "0:yes:no:1:1"
+	rigAssert "a fused query answers a section whose words the query does not share, naming its file and heading path" "$( cat "$rigTmp/fused.rc" ):$( rigHolds fused 'A failed deployment goes back to the earlier build.' ):$( rigHolds fused 'undo' ):$( grep -c -x -F '# vault/note-20260101T0000Z-deploy.md' "$rigTmp/fused.out" || : ):$( grep -c -x -F '## A deployment' "$rigTmp/fused.out" || : )" "0:yes:no:1:1"
 	rigIxQuery exact --add-vault-items --query-keyword RIGIXEXACTWORD
 	rigAssert "an exact term is answered by the section that holds it, named by its heading path" "$( cat "$rigTmp/exact.rc" ):$( rigHolds exact 'The RIGIXEXACTWORD stands here.' )" "0:yes"
 	## A query of words no section holds: the vector leg ranks every row it is shown, so without the floor the index answers with the vault's sections anyway; the stand-in's baseline vector reaches that.
 	rigIxQuery nohit --add-vault-items --query-keyword RIGIXNOHITWORD
-	rigAssert "a query of words no section holds answers nothing, and says so" "$( cat "$rigTmp/nohit.rc" ):$( LC_ALL=C grep -c . "$rigTmp/nohit.out" || : ):$( LC_ALL=C grep -c -F 'no section answers the query' "$rigTmp/nohit.err" || : )" "0:0:1"
+	rigAssert "a query of words no section holds answers nothing, and says so" "$( cat "$rigTmp/nohit.rc" ):$( LC_ALL=C grep -c . "$rigTmp/nohit.out" || : ):$( grep -c -F 'no section answers the query' "$rigTmp/nohit.err" || : )" "0:0:1"
 	rigIxQuery nohitjson --mdat-output-format json --add-vault-items --query-keyword RIGIXNOHITWORD
 	rigAssert "and its JSON carries no entry" "$( python3 -I -c 'import json, sys
 jsonData = json.load( open( sys.argv[1] ) )
@@ -221,16 +221,16 @@ print( "empty" if not jsonData["entries"] else "entries" )' "$rigTmp/nohitjson.o
 	rigAssert "with the store not installed, or the index not standing, the answer is today's text search" "$( cat "$rigTmp/keptoff.rc" ):$( cat "$rigTmp/keptgone.rc" ):$( cmp -s "$rigTmp/keptoff.out" "$rigTmp/keptgone.out" && printf same || printf differs ):$( rigHolds keptgone RIGIXEXACTWORD )" "0:0:same:yes"
 	## A file the call may not read is filtered before the limit: a row of another member's inbox is never handed to the drop test, so it cannot spend the limit (section 12).
 	rigIxQuery dropped --add-vault-items --add-inbox-items --query-keyword 'undo the last release'
-	rigAssert "a file outside the sources added does not answer, and no row is dropped after the limit" "$( cat "$rigTmp/dropped.rc" ):$( rigHolds dropped 'A failed release returns to the previous build.' ):$( LC_ALL=C grep -c -F -e 'section(s) of the index were left out' "$rigTmp/dropped.err" || : )" "0:no:0"
+	rigAssert "a file outside the sources added does not answer, and no row is dropped after the limit" "$( cat "$rigTmp/dropped.rc" ):$( rigHolds dropped 'A failed release returns to the previous build.' ):$( grep -c -F -e 'section(s) of the index were left out' "$rigTmp/dropped.err" || : )" "0:no:0"
 	rigAssert "CONTROL: the same query answers the vault's own sections, so the empty drop count is not an empty answer" "$( rigHolds dropped 'A failed deployment goes back to the earlier build.' ):$( rigHolds dropped 'The RIGIXEXACTWORD stands here.' )" "yes:yes"
 	rigIxQuery fusedjson --mdat-output-format json --add-vault-items --query-keyword 'undo the last release'
 	rigAssert "the JSON shape is unchanged on the fused path: its source, its store and its heading path" "$( python3 -I -c 'import json, sys
 jsonData = json.load( open( sys.argv[1] ) )
 print( ",".join( sorted( entryRow["source"] + ":" + entryRow["store"] + ":" + entryRow["section"] for entryRow in jsonData["entries"] ) ) )' "$rigTmp/fusedjson.out" 2> /dev/null )" "vault/note-20260101T0000Z-deploy.md:vault:A deployment,vault/note-20260101T0001Z-exact.md:vault:An exact term"
-	rigAssert "the one resolver answers the path the index was built at, and nothing else names it" "$( env -i MMDAPP="$rigIx" MDLT_ORIGIN="$rigOrigin" bash -c '. "'"$rigOrigin"'/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeIndexPlace.include" ; AgentsToolsKnowledgeIndexRoot' ):$( [ -f "$rigIx/.local/knowledge-index/sections.json" ] && printf built || printf absent ):$( LC_ALL=C grep -c -F -e '.local/knowledge-index' "$rigIxPackage/sh-lib/knowledge/AgentsTools.KnowledgeIndexPlace.include" || : )" "$rigIx/.local/knowledge-index:built:1"
-	rigAssert "the store include names no index path of its own: the place include is the one place" "$( LC_ALL=C grep -c -F -e '.local/knowledge-index' "$rigIxPackage/sh-lib/knowledge/AgentsTools.KnowledgeStore.include" || : )" 0
+	rigAssert "the one resolver answers the path the index was built at, and nothing else names it" "$( env -i MMDAPP="$rigIx" MDLT_ORIGIN="$rigOrigin" bash -c '. "'"$rigOrigin"'/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeIndexPlace.include" ; AgentsToolsKnowledgeIndexRoot' ):$( [ -f "$rigIx/.local/knowledge-index/sections.json" ] && printf built || printf absent ):$( grep -c -F -e '.local/knowledge-index' "$rigIxPackage/sh-lib/knowledge/AgentsTools.KnowledgeIndexPlace.include" || : )" "$rigIx/.local/knowledge-index:built:1"
+	rigAssert "the store include names no index path of its own: the place include is the one place" "$( grep -c -F -e '.local/knowledge-index' "$rigIxPackage/sh-lib/knowledge/AgentsTools.KnowledgeStore.include" || : )" 0
 else
-	rigAssert "the rig index could be built (the store's Python and the two stand-ins)" "$( LC_ALL=C head -2 "$rigTmp/ixbuild.err" | LC_ALL=C tr '\n' ' ' )" "built"
+	rigAssert "the rig index could be built (the store's Python and the two stand-ins)" "$( head -2 "$rigTmp/ixbuild.err" | LC_ALL=C tr '\n' ' ' )" "built"
 fi
 
 echo "-- 12. the limit is spent on the files the call may read, not on rows it would drop --"
@@ -252,7 +252,7 @@ done
 rigStoreItem "$rigTmp" "$rigLxData" "$rigLx" keeper-rig "inbox keeper-rig note-20260101T0200Z-own.md" \
 	"$( rigStoreBody "$( printf -- '---\ntype: note\n---\n\n# The acting member\n\nA failed release returns to the previous build.\n' )" )" > /dev/null 2>&1 \
 	|| rigRefuse "could not build the inbox fixture note-20260101T0200Z-own.md"
-rigLxOwn="$( find "$rigLxData/inboxes/keeper-rig" -type f -name note-20260101T0200Z-own.md 2> /dev/null | LC_ALL=C sed -n 1p )"
+rigLxOwn="$( find "$rigLxData/inboxes/keeper-rig" -type f -name note-20260101T0200Z-own.md 2> /dev/null | sed -n 1p )"
 [ -n "$rigLxOwn" ] || rigRefuse "the own inbox fixture is not in keeper-rig's inbox"
 rigLxFiles="$( find "$rigLxData/inboxes" -type f -name '*.md' 2> /dev/null | LC_ALL=C sort )"
 set -- $rigLxFiles
@@ -266,9 +266,9 @@ if printf '%s' "$rigLxSections" | env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin
 		RIG_LANCEDB_STUB="$rigLxLib" \
 		bash "$rigKnowledge" --add-inbox-items --query-keyword 'undo the last release' ) > "$rigTmp/lx.out" 2> "$rigTmp/lx.err" < /dev/null || rigLxRc=$?
 	rigAssert "with 24 rows of another member's inbox outranking it, the acting member's own row answers" \
-		"${rigLxRc:-0}:$( LC_ALL=C grep -c -F 'The acting member' "$rigTmp/lx.out" || : ):$( LC_ALL=C grep -c -F 'Another member' "$rigTmp/lx.out" || : )" "0:1:0"
+		"${rigLxRc:-0}:$( grep -c -F 'The acting member' "$rigTmp/lx.out" || : ):$( grep -c -F 'Another member' "$rigTmp/lx.out" || : )" "0:1:0"
 else
-	rigAssert "the limit rig's index could be built (the store's Python and the two stand-ins)" "$( LC_ALL=C head -2 "$rigTmp/lxbuild.err" | LC_ALL=C tr '\n' ' ' )" "built"
+	rigAssert "the limit rig's index could be built (the store's Python and the two stand-ins)" "$( head -2 "$rigTmp/lxbuild.err" | LC_ALL=C tr '\n' ' ' )" "built"
 fi
 
 if [ "$rigFailCount" -ne 0 ] ; then

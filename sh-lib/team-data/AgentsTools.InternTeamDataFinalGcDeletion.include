@@ -33,7 +33,7 @@ AgentsToolsFinalGcGitNames(){
 	local scanDir="$1" scanDepth="${2:-}"
 	gcIndexNames="$LF" ; gcHeadNames="$LF"
 	[ -n "$gcRepoRoot" ] || return 0
-	gcIndexNames="$LF$( git -C "$scanDir" ls-files -- . 2>/dev/null | LC_ALL=C awk -v topOnly="$scanDepth" '
+	gcIndexNames="$LF$( git -C "$scanDir" ls-files -- . 2>/dev/null | awk -v topOnly="$scanDepth" '
 		{
 			itemName = $0 ;
 			if (topOnly == "top" && index(itemName, "/") > 0) { next ; } ;
@@ -41,7 +41,7 @@ AgentsToolsFinalGcGitNames(){
 			print itemName ;
 		}
 	' )$LF"
-	gcHeadNames="$LF$( git -C "$scanDir" ls-tree --name-only HEAD -- . 2>/dev/null | LC_ALL=C awk '
+	gcHeadNames="$LF$( git -C "$scanDir" ls-tree --name-only HEAD -- . 2>/dev/null | awk '
 		{
 			itemName = $0 ;
 			sub(/^.*\//, "", itemName) ;
@@ -183,7 +183,7 @@ EOF
 		if [ "$inIndex" = "true" ] ; then gcAddPaths+=( "$itemPath" ) ; fi
 		if [ "$inHead" = "true" ] ; then gcCommitPaths+=( "$itemPath" ) ; fi
 	done <<EOF
-$( { printf '%s\n' "$gcIndexNames" = "$gcHeadNames" = ; printf '%s\n' ${stampPaths[@]+"${stampPaths[@]}"} ; printf '=\n%s\n' "$epochList" ; } | LC_ALL=C awk -v tabChar="$TAB" '
+$( { printf '%s\n' "$gcIndexNames" = "$gcHeadNames" = ; printf '%s\n' ${stampPaths[@]+"${stampPaths[@]}"} ; printf '=\n%s\n' "$epochList" ; } | awk -v tabChar="$TAB" '
 	$0 == "=" { joinSection++ ; next ; }
 	joinSection < 2 && $0 == "" { next ; }
 	joinSection == 0 { indexHeld[$0] = 1 ; next ; }
@@ -310,7 +310,7 @@ AgentsToolsFinalGcScanDir(){
 			gcCommitPaths+=( "$itemPath" )
 		fi
 	done <<EOF
-$( { printf '%s\n' "${gcStampedSet:-}" = "$gcIndexNames" = "$gcHeadNames" = "${gcDependedNames:-}" = "$gcGitTimes" = "$gcMtimes" = ; printf '%s\n' "$scanDir"/*.md ; } | LC_ALL=C awk -v tabChar="$TAB" '
+$( { printf '%s\n' "${gcStampedSet:-}" = "$gcIndexNames" = "$gcHeadNames" = "${gcDependedNames:-}" = "$gcGitTimes" = "$gcMtimes" = ; printf '%s\n' "$scanDir"/*.md ; } | awk -v tabChar="$TAB" '
 	$0 == "=" && joinSection < 6 { joinSection++ ; next ; }
 	joinSection < 6 && $0 == "" { next ; }
 	joinSection == 0 { stampedPath[$0] = 1 ; next ; }

@@ -28,7 +28,7 @@ AgentsMagicCommsSlackListPaged(){
 		fi
 		printf '%s\n' "$listBody"
 		listFieldRc=0
-		listCursor="$( LC_ALL=C awk -v path=response_metadata.next_cursor \
+		listCursor="$( awk -v path=response_metadata.next_cursor \
 			-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$listBody" )" || listFieldRc=$?
 		case "$listFieldRc" in
 			0)
@@ -180,7 +180,7 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 			if [ "$userInfoRc" = "0" ] && [ "$userInfoOk" = "true" ] ; then
 				## The user object wrapped as an array, so both routes print one row shape.
 				userInfoUser="$( LC_ALL=C awk -v path=user -v mode=raw -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$userInfoResp" )" || :
-				userInfoRow="$( printf '{"members":[%s]}\n' "$userInfoUser" | LC_ALL=C awk -v array=members \
+				userInfoRow="$( printf '{"members":[%s]}\n' "$userInfoUser" | awk -v array=members \
 					-v want=id,name,profile.display_name,profile.real_name,profile.email \
 					-v mode=records -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || userInfoRow=""
 				userInfoCells=()
@@ -205,7 +205,7 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 		usersOk="$( LC_ALL=C awk -v path=ok -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$usersJson" )" || usersOkRc=$?
 		[ "$usersOkRc" = "0" ] || usersOk='-'
 		if [ "$usersOk" = "true" ] ; then
-			printf '%s\n' "$usersJson" | LC_ALL=C awk -v array=members -v want=id,name,profile.display_name,profile.real_name,profile.email \
+			printf '%s\n' "$usersJson" | awk -v array=members -v want=id,name,profile.display_name,profile.real_name,profile.email \
 				-v mode=records -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" | USER_NAMES_CSV="$userSearchCsv" \
 				python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackResolveUserMatches.py"
 		fi
@@ -367,14 +367,14 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 			continue
 		fi
 		local rosterAuthId="" rosterAuthName="" rosterAuthIdRc=0 rosterAuthNameRc=0
-		rosterAuthId="$( LC_ALL=C awk -v path=user_id \
+		rosterAuthId="$( awk -v path=user_id \
 			-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterAuthResp" )" || rosterAuthIdRc=$?
 		if [ "$rosterAuthIdRc" != "0" ] || [ -z "$rosterAuthId" ] ; then
 			echo "IDENTITY|identity=$rosterIdentity|auth=-|handle=-|status=FAILED|reason=auth.test returned ok but no readable top-level user_id (field reader rc=$rosterAuthIdRc) -- refusing to key a roster on an empty identity"
 			rosterFailCount=$(( rosterFailCount + 1 ))
 			continue
 		fi
-		rosterAuthName="$( LC_ALL=C awk -v path=user -v optional=1 \
+		rosterAuthName="$( awk -v path=user -v optional=1 \
 			-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterAuthResp" )" || rosterAuthNameRc=$?
 		[ "$rosterAuthNameRc" = "0" ] && [ -n "$rosterAuthName" ] || rosterAuthName='-'
 
@@ -389,7 +389,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 
 		local rosterLines="" rosterLinesRc=0
 		rosterLines="$( printf '%s\n' "$rosterConvPages" \
-			| LC_ALL=C awk -v array=channels -v want=id,is_im,is_mpim,user,is_user_deleted,is_member,latest \
+			| awk -v array=channels -v want=id,is_im,is_mpim,user,is_user_deleted,is_member,latest \
 				-v mode=records -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || rosterLinesRc=$?
 		rosterConvPages=""
 		if [ "$rosterLinesRc" != "0" ] ; then
@@ -400,7 +400,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 
 		## Handles come from the identity that listed, one users.info per distinct counterparty; an unnamed one reads as `-`.
 		local rosterCounterpartyIds=""
-		rosterCounterpartyIds="$( printf '%s\n' "$rosterLines" | LC_ALL=C awk -F '\t' '$4 != "" && !seen[$4]++ { print $4 ; }' )"
+		rosterCounterpartyIds="$( printf '%s\n' "$rosterLines" | awk -F '\t' '$4 != "" && !seen[$4]++ { print $4 ; }' )"
 		local rosterHandles="" rosterInfoId rosterInfoResp rosterInfoName
 		for rosterInfoId in $rosterCounterpartyIds ; do
 			## Past the caller's leg bound, where one is set, handles stop and say so.
@@ -414,14 +414,14 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 			type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 			rosterInfoResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api users.info --identity "$rosterIdentity" \
 				--form "user=$rosterInfoId" --context "--slack-conversations-roster ($rosterIdentity identity, one counterparty)" )" || continue
-			rosterInfoName="$( LC_ALL=C awk -v path=user.name -v optional=1 \
+			rosterInfoName="$( awk -v path=user.name -v optional=1 \
 				-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$rosterInfoResp" )" || continue
 			[ -z "$rosterInfoName" ] || rosterHandles="$rosterHandles$rosterInfoId"$'\t'"$rosterInfoName"$'\n'
 		done
 
 		## The map travels in ENVIRON: one-true-awk rejects a newline in a -v value.
 		local rosterEmitted=""
-		rosterEmitted="$( printf '%s\n' "$rosterLines" | ROSTER_HANDLES="$rosterHandles" LC_ALL=C awk -F '\t' \
+		rosterEmitted="$( printf '%s\n' "$rosterLines" | ROSTER_HANDLES="$rosterHandles" awk -F '\t' \
 			-v identity="$rosterIdentity" -v auth="$rosterAuthId" -v persona="$rosterAuthName" '
 			BEGIN {
 				rowCount = split(ENVIRON["ROSTER_HANDLES"], handleRows, "\n")
@@ -457,7 +457,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 			continue
 		fi
 		local rosterCount=""
-		rosterCount="$( LC_ALL=C sed -n 's/^COUNT=//p' <<< "$rosterEmitted" )"
+		rosterCount="$( sed -n 's/^COUNT=//p' <<< "$rosterEmitted" )"
 		echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=ok|conversations=${rosterCount:-0}"
 		printf '%s\n' "$rosterEmitted" | LC_ALL=C grep -E '^(CONV|USER)\|' || :
 		rosterOkCount=$(( rosterOkCount + 1 ))

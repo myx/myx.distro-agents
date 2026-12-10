@@ -42,6 +42,6 @@ printf '#!/usr/bin/env bash\nexit 126\n' > "$rigProbePath/ps" ; chmod +x "$rigPr
 printf 'pid: %s\nstarted: %s\nsince: %s\n' "$$" "$( LC_ALL=C ps -o lstart= -p $$ 2> /dev/null )" "$( date '+%Y-%m-%d %H:%M %z' )" \
 	> "$rigHome/.agents/magic-team/retest-queue/drain.lock/holder"
 rigProbeState="$( HOME="$rigHome" PATH="$rigProbePath:$PATH" ; . "$rigPkg/sh-lib/member/AgentsTools.RetestQueue.include" ; AgentsToolsRetestQueueState )"
-rigAssert "a probe that cannot look reads holder=unknown" "$( printf '%s\n' "$rigProbeState" | LC_ALL=C grep -c 'holder=unknown' )" "1"
+rigAssert "a probe that cannot look reads holder=unknown" "$( printf '%s\n' "$rigProbeState" | grep -c 'holder=unknown' )" "1"
 
 rigScanDone

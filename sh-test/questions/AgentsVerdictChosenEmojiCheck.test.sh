@@ -15,7 +15,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigChosen(){ ## kind, chosen verdict, answer form (may be empty), options (may be empty) -- the emoji named, space separated
 	printf '1.000001 | UREADER | %s\n' "${2%% *}" | MDAT_VERDICT_CHOSEN="$2" MDAT_VERDICT_KIND="$1" MDAT_VERDICT_SELECT="${3:-}" MDAT_VERDICT_OPTIONS="${4:-}" MDAT_VERDICT_AUTHORS="UREADER" \
-		LC_ALL=C awk -f "$rigAwk" 2> /dev/null | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+		LC_ALL=C awk -f "$rigAwk" 2> /dev/null | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigClicked(){ ## kind, emoji name, answer form (may be empty), options (may be empty) -- the verdict that click gives
 	printf 'reaction on the question: [reactions: %s x1 (UREADER)]\n' "$2" | MDAT_VERDICT_KIND="$1" MDAT_VERDICT_SELECT="${3:-}" MDAT_VERDICT_OPTIONS="${4:-}" MDAT_VERDICT_AUTHORS="UREADER" \
@@ -45,7 +45,7 @@ done
 rigAssert "for every click row, the verdict it gives names that emoji back" "[$rigBoth]" "[]"
 rigAssert "control: a click no row holds gives no verdict" "$( rigClicked change rocket )" "RETURNED"
 echo "-- 4. the mode reads no input --"
-rigAssert "a reply that would be a verdict is not read: the output is the emoji names alone" "$( rigChosen change reject | LC_ALL=C grep -c -e RETURNED -e reject )" "0"
+rigAssert "a reply that would be a verdict is not read: the output is the emoji names alone" "$( rigChosen change reject | grep -c -e RETURNED -e reject )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then echo "⛔ VERDICT CHOSEN EMOJI CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1 ; fi
 printf 'VERDICT_CHOSEN_EMOJI: OK (%d assertions, offline)\n' "$rigPassCount"

@@ -61,7 +61,7 @@ rigCount(){
 			case "$MMDAPP" in "$0"/*) ;; *) exit 99 ;; esac
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" > /dev/null 2>&1 || exit 1
 			AgentsToolsRegistryRunningRows
-		' "$rigTmp" 2> /dev/null | LC_ALL=C awk 'NF { print $1 ; exit ; }'
+		' "$rigTmp" 2> /dev/null | awk 'NF { print $1 ; exit ; }'
 }
 ## The cap's own answer for the rig, `<rc>:<what it printed>`.
 rigCap(){
@@ -82,7 +82,7 @@ rigRegistry="$rigWs/.local/agents/spawned-sessions.registry"
 ## The rows of the registry its owner rebuilt, under a condition of the arm's own, so an arm whose seeding wrote nothing
 ## is caught at its own seeding line rather than passing on a count of nothing.
 rigRowCount(){ ## awk condition
-	LC_ALL=C awk "$1" "$rigRegistry" 2> /dev/null | LC_ALL=C awk 'END { printf "%d\n", NR ; }'
+	LC_ALL=C awk "$1" "$rigRegistry" 2> /dev/null | awk 'END { printf "%d\n", NR ; }'
 }
 
 ## One run's record, written whole: the store's own writer takes it, so the shape the reader parses is the store's.
@@ -142,8 +142,8 @@ rigAssert "two live runs count two, so the count is shown to see every live row"
 echo "-- 5. the refusal names the count, the limit and the runs it counted --"
 rigLimit=1
 rigAssert "the cap is reached, and its answer opens with the two numbers" "$( rigCap | LC_ALL=C cut -d: -f2 | LC_ALL=C cut -d' ' -f1,2 )" "2 1"
-rigAssert "its answer names both live runs it counted" "$( rigCap | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e run-live-a -e run-live-b )" "2"
-rigAssert "and it names no run that has gone, nor one that never launched" "$( rigCap | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e run-gone -e run-never-launched )" "0"
+rigAssert "its answer names both live runs it counted" "$( rigCap | LC_ALL=C tr ' ' '\n' | grep -c -x -e run-live-a -e run-live-b )" "2"
+rigAssert "and it names no run that has gone, nor one that never launched" "$( rigCap | LC_ALL=C tr ' ' '\n' | grep -c -x -e run-gone -e run-never-launched )" "0"
 rigLimit=""
 rigAssert "under the cap nothing is held, as it was before" "$( rigCap )" "1:"
 

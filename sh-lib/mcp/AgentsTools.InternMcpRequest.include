@@ -18,11 +18,11 @@ AgentsMcpPaceRecord(){ ## tool name, start epoch
 	case "$paceSeq" in *[!0-9]*|'') return 0 ;; esac
 	[ "$(( paceSeq % 100 ))" -eq 1 ] || return 0
 	if [ -f "$paceFile" ] ; then
-		paceLines="$( LC_ALL=C awk 'END { print NR + 0 ; }' "$paceFile" 2> /dev/null )"
+		paceLines="$( awk 'END { print NR + 0 ; }' "$paceFile" 2> /dev/null )"
 		case "$paceLines" in *[!0-9]*|'') paceLines=0 ;; esac
 		if [ "$paceLines" -gt 2000 ] ; then
 			if paceTemp="$( mktemp "$paceFile.XXXXXX" 2> /dev/null )" ; then
-				LC_ALL=C tail -n 1000 "$paceFile" > "$paceTemp" 2> /dev/null && mv -f "$paceTemp" "$paceFile" 2> /dev/null || rm -f "$paceTemp" 2> /dev/null
+				tail -n 1000 "$paceFile" > "$paceTemp" 2> /dev/null && mv -f "$paceTemp" "$paceFile" 2> /dev/null || rm -f "$paceTemp" 2> /dev/null
 			fi
 		fi
 	fi
@@ -150,7 +150,7 @@ AgentsMcpBatchServedNames(){
 			namesRest="${namesRest#*"$namesKey"}"
 			printf '%s\n' "${namesRest%%\"*}"
 		done
-	} | LC_ALL=C awk '!nameSeen[$0]++'
+	} | awk '!nameSeen[$0]++'
 }
 
 ## One call of a batch as a request of its own: its result text on stdout, rc 1 where the reply marks an error.

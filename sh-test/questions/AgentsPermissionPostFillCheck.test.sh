@@ -96,7 +96,7 @@ rigOut="$( cd "$rigTmp/ws" && unset CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID
 	&& [ "$( command -v curl )" = "$rigTmp/bin/curl" ] && agentsAuthorityCallerId=user-rig agentsAuthorityCallerKind=person agentsAuthorityCallerRun=rig-run \
 	&& . "$rigPackage/sh-lib/questions/AgentsTools.Authority.include" && AgentsToolsAuthorityRequestOpen enqueue "" human-owner rig-session rig-original 'end session rig' "" end-session 2>&1 )" \
 	|| rigRefuse "the rig could not make an authority request: $rigOut"
-rigRecord="$rigTmp/ws/.local/questions/$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^PENDING \([^ ]*\).*/\1/p' ).md"
+rigRecord="$rigTmp/ws/.local/questions/$( printf '%s\n' "$rigOut" | sed -n 's/^PENDING \([^ ]*\).*/\1/p' ).md"
 [ -f "$rigRecord" ] && [ -f "${rigRecord%.md}.fields" ] || rigRefuse "the authority request kept no record and slots: $rigOut"
 rigAssert "the request was posted with its allowed line" "$( rigHasText "$( cat "$rigTmp/post.1" 2> /dev/null )" 'This allows: end session rig.' )" yes
 rigOut="$( MMDAPP="$rigTmp/ws" AgentsToolsAskPostRecordFill closed "$rigRecord" 2>&1 )"

@@ -68,7 +68,7 @@ rigCitations(){ ## page
 ## The first citation of each page line: `<page line> C <path> <number>`. A sentence's first citation gives the home of
 ## what it names, and the ones after it elaborate on it.
 rigFirstCitations(){ ## page
-	rigCitations "$1" | LC_ALL=C awk '$2 == "C" && $1 != seen { seen = $1 ; print }'
+	rigCitations "$1" | awk '$2 == "C" && $1 != seen { seen = $1 ; print }'
 }
 
 ## Every `Agents*` symbol one page names in backticks, as `<page line> S <symbol>`.
@@ -86,13 +86,13 @@ rigSymbols(){ ## page
 ## that ends on the line above it. Empty where the file defines no such symbol.
 rigSpan(){ ## relative path, symbol
 	local spanDef spanEnd spanHead
-	spanDef="$( LC_ALL=C grep -n "^$2()" "$rigPackage/$1" 2>/dev/null | LC_ALL=C sed -n 1p | LC_ALL=C cut -d: -f1 )"
+	spanDef="$( LC_ALL=C grep -n "^$2()" "$rigPackage/$1" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1 )"
 	[ -n "$spanDef" ] || return 0
-	spanEnd="$( LC_ALL=C awk -v d="$spanDef" 'NR > d && /^\}/ { print NR ; exit }' "$rigPackage/$1" )"
+	spanEnd="$( awk -v d="$spanDef" 'NR > d && /^\}/ { print NR ; exit }' "$rigPackage/$1" )"
 	[ -n "$spanEnd" ] || spanEnd="$( wc -l < "$rigPackage/$1" | tr -d ' ' )"
 	spanHead="$spanDef"
 	while [ "$spanHead" -gt 1 ] ; do
-		LC_ALL=C sed -n "$(( spanHead - 1 ))p" "$rigPackage/$1" | LC_ALL=C grep -q '^##' || break
+		LC_ALL=C sed -n "$(( spanHead - 1 ))p" "$rigPackage/$1" | grep -q '^##' || break
 		spanHead=$(( spanHead - 1 ))
 	done
 	printf '%s %s' "$spanHead" "$spanEnd"
@@ -124,7 +124,7 @@ rigTreeFiles(){
 
 ## The files of the tree a bare citation's name matches, relative to the package, one a line.
 rigNamed(){ ## bare name
-	printf '%s\n' "$rigTreeList" | LC_ALL=C awk -v want="$1" 'want != "" && $0 ~ ( "/" want "$" ) { print }'
+	printf '%s\n' "$rigTreeList" | awk -v want="$1" 'want != "" && $0 ~ ( "/" want "$" ) { print }'
 }
 
 ## Every backticked function name of one page that begins Agents, sorted and unique.
@@ -193,7 +193,7 @@ for rigPage in $rigPages ; do
 	rigBare=""
 	for rigCited in $( rigBareCitations "$rigPage" ) ; do
 		rigPath="$( rigNamed "${rigCited%%:*}" )"
-		case "$( printf '%s' "$rigPath" | LC_ALL=C grep -c . )" in
+		case "$( printf '%s' "$rigPath" | grep -c . )" in
 			1) [ "$( rigInRange "$rigPath" "${rigCited##*:}" )" = "in-range" ] || rigBare="$rigBare $rigCited" ;;
 			*) rigBare="$rigBare $rigCited" ;;
 		esac
@@ -207,7 +207,7 @@ for rigPage in $rigPages ; do
 	rigFound=""
 	[ -z "$rigPatterns" ] || rigFound="$( LC_ALL=C grep -rhoF $rigPatterns "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2>/dev/null | LC_ALL=C sort -u )"
 	for rigCited in $( rigFunctions "$rigPage" ) ; do
-		printf '%s\n' "$rigFound" | LC_ALL=C grep -qxF -- "$rigCited" || rigGone="$rigGone $rigCited"
+		printf '%s\n' "$rigFound" | grep -qxF -- "$rigCited" || rigGone="$rigGone $rigCited"
 	done
 	rigAssert "every function citation is found in the tree" "${rigGone:-none}" "none"
 
@@ -219,7 +219,7 @@ for rigPage in $rigPages ; do
 	rigAway=""
 	for rigRow in $( rigFirstCitations "$rigPage" | LC_ALL=C tr ' ' ':' ) ; do
 		rigAt="${rigRow%%:C:*}" ; rigPath="${rigRow#*:C:}" ; rigNumber="${rigPath##*:}" ; rigPath="${rigPath%:*}"
-		for rigSym in $( printf '%s\n' "$rigSyms" | LC_ALL=C awk -F'[ :]' -v at="$rigAt" '$1 == at && $2 == "S" { print $3 }' ) ; do
+		for rigSym in $( printf '%s\n' "$rigSyms" | awk -F'[ :]' -v at="$rigAt" '$1 == at && $2 == "S" { print $3 }' ) ; do
 			rigSpanNow="${rigSpans##* $rigPath|$rigSym=}"
 			[ "$rigSpanNow" = "$rigSpans" ] && rigSpanNow=""
 			rigSpanNow="${rigSpanNow%% *}"

@@ -28,9 +28,9 @@ rcAssert(){ ## what, got, want
 }
 rcAssert "the running item takes the receipt" "$( grep -c '^execution-receipt: spawn:01234567-89ab-cdef-0123-456789abcdef:2026-11-27T01:40:00Z$' "$rcData/board/running/task-20261126T125830Z-running-fixture.md" )" "1"
 rcAssert "the review item takes the receipt" "$( grep -c '^execution-receipt: spawn:01234567-89ab-cdef-0123-456789abcdef:2026-11-27T01:40:00Z$' "$rcData/board/review/task-20261127T0140Z-review-fixture.md" )" "1"
-rcAssert "a missing item is refused" "$( printf '%s\n' "$rcOut" | LC_ALL=C grep -c '^missing=1' )" "1"
-rcAssert "a missing session is refused" "$( printf '%s\n' "$rcOut" | LC_ALL=C grep -c '^nosession=2' )" "1"
-rcAssert "the running call answered 0" "$( printf '%s\n' "$rcOut" | LC_ALL=C grep -c '^running=0' )" "1"
+rcAssert "a missing item is refused" "$( printf '%s\n' "$rcOut" | grep -c '^missing=1' )" "1"
+rcAssert "a missing session is refused" "$( printf '%s\n' "$rcOut" | grep -c '^nosession=2' )" "1"
+rcAssert "the running call answered 0" "$( printf '%s\n' "$rcOut" | grep -c '^running=0' )" "1"
 if [ "$rcFails" -ne 0 ] ; then
 	echo "⛔ BOARD EXECUTION RECEIPT WRITE CHECK FAILED: $rcFails of $(( rcPasses + rcFails )) assertion(s)" >&2 ; exit 1
 fi

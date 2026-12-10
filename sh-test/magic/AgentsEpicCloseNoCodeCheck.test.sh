@@ -47,7 +47,7 @@ rigStepLines(){ ## routine file, step number
 rigSkipCount(){ ## routine file
 	rigSkips=0
 	for rigStep in 1 2 3 4 ; do
-		[ "$( rigStepLines "$1" "$rigStep" | LC_ALL=C grep -c 'Skipped for an epic that changes no code' )" -ge 1 ] && rigSkips=$(( rigSkips + 1 ))
+		[ "$( rigStepLines "$1" "$rigStep" | grep -c 'Skipped for an epic that changes no code' )" -ge 1 ] && rigSkips=$(( rigSkips + 1 ))
 	done
 	printf '%s' "$rigSkips"
 }
@@ -55,7 +55,7 @@ rigSkipCount(){ ## routine file
 echo "-- 1. control: the Steps region is read, and steps 1 to 5 are all found --"
 rigFound=0
 for rigStep in 1 2 3 4 5 ; do
-	[ "$( rigStepLines "$rigRoutine" "$rigStep" | LC_ALL=C grep -c . )" -ge 1 ] && rigFound=$(( rigFound + 1 ))
+	[ "$( rigStepLines "$rigRoutine" "$rigStep" | grep -c . )" -ge 1 ] && rigFound=$(( rigFound + 1 ))
 done
 rigAssert "all five numbered steps of the routine are read" "$rigFound" 5
 
@@ -64,17 +64,17 @@ rigAssert "the four steps before pack-delete each carry it" "$( rigSkipCount "$r
 
 echo "-- 3. step 5 carries no skip --"
 rigAssert "pack-delete carries no skip of its own" \
-	"$( rigStepLines "$rigRoutine" 5 | LC_ALL=C grep -c 'Skipped for an epic that changes no code' )" 0
+	"$( rigStepLines "$rigRoutine" 5 | grep -c 'Skipped for an epic that changes no code' )" 0
 
 echo "-- 4. the routine's own rule names pack-delete for such an epic --"
-rigRule="$( LC_ALL=C awk '/^# Routine.s local rules$/ { inRules = 1 ; next ; } inRules && /^# / { exit ; } inRules { print ; }' "$rigRoutine" )"
-rigAssert "a rule says such an epic skips steps 1 to 4" "$( printf '%s\n' "$rigRule" | LC_ALL=C grep -c 'skips steps 1 to 4' )" 1
-rigAssert "and the same rule names pack-delete as what it runs" "$( printf '%s\n' "$rigRule" | LC_ALL=C grep -c 'runs \*\*pack-delete\*\*' )" 1
+rigRule="$( awk '/^# Routine.s local rules$/ { inRules = 1 ; next ; } inRules && /^# / { exit ; } inRules { print ; }' "$rigRoutine" )"
+rigAssert "a rule says such an epic skips steps 1 to 4" "$( printf '%s\n' "$rigRule" | grep -c 'skips steps 1 to 4' )" 1
+rigAssert "and the same rule names pack-delete as what it runs" "$( printf '%s\n' "$rigRule" | grep -c 'runs \*\*pack-delete\*\*' )" 1
 
 echo "-- 5. control: copies that lose the skip find it, one step at a time and everywhere --"
-LC_ALL=C sed 's/Skipped for an epic that changes no code\.//' "$rigRoutine" > "$rigTmp/no-skips.md"
+sed 's/Skipped for an epic that changes no code\.//' "$rigRoutine" > "$rigTmp/no-skips.md"
 rigAssert "control: with the skip removed everywhere, no step carries it" "$( rigSkipCount "$rigTmp/no-skips.md" )" 0
-LC_ALL=C sed '/owner-commit/ s/Skipped for an epic that changes no code\.//' "$rigRoutine" > "$rigTmp/step-one-unskipped.md"
+sed '/owner-commit/ s/Skipped for an epic that changes no code\.//' "$rigRoutine" > "$rigTmp/step-one-unskipped.md"
 rigAssert "control: with step 1's skip gone alone, three remain" "$( rigSkipCount "$rigTmp/step-one-unskipped.md" )" 3
 
 if [ "$rigFailCount" -ne 0 ] ; then

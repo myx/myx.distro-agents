@@ -85,11 +85,11 @@ rigCall(){ ## name, bound, sources... -- one Wait of a session of its own
 		--wait-timeout "$callBound" --wait-poll-interval 1 "$@" ) > "$rigTmp/$callName.out" 2> "$rigTmp/$callName.err" < /dev/null || rigRc=$?
 	mkdir -p "$rigWs/.local/agents/sessions/$callName"
 }
-rigSources(){ LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/$1.out" | head -1 ; }
+rigSources(){ sed -n 's/^# sources: //p' "$rigTmp/$1.out" | head -1 ; }
 rigIndexIn(){ ## name, source -- where a source stands in the reported order, 1-based, 0 when absent
-	rigSources "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C awk -v want="$2" '$0 == want { print n + 1 ; exit ; } { n++ ; }'
+	rigSources "$1" | LC_ALL=C tr ' ' '\n' | awk -v want="$2" '$0 == want { print n + 1 ; exit ; } { n++ ; }'
 }
-rigCallsOf(){ LC_ALL=C grep -c -F -- "$2" "$rigScenario/calls.log" 2> /dev/null || : ; }
+rigCallsOf(){ grep -c -F -- "$2" "$rigScenario/calls.log" 2> /dev/null || : ; }
 
 echo "-- 1. the round reads shortest check interval first --"
 rigCall order 4 --wait-source "scan:work-duty" --wait-source "file:$rigTmp/quiet.txt" --wait-source slack:CRIGFAST1

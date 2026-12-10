@@ -147,7 +147,7 @@ case "$1" in
 			type AgentsReviewItemsForRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 			printf '\n## Handbacks ready for the duty\n\n'
 			workReady="$( AgentsReviewItemsForRoutine "$workMember.work-duty" "" handback 2> /dev/null )" || workReady="(none)"
-			printf '%s\n# ready: %s\n' "$workReady" "$( printf '%s\n' "$workReady" | LC_ALL=C grep -c '^- ' || : )"
+			printf '%s\n# ready: %s\n' "$workReady" "$( printf '%s\n' "$workReady" | grep -c '^- ' || : )"
 		} > "$workWork/ready.sec"
 		## The inquiries standing in the member's inbox are unhandled input too, with a `# ready: <N>` line of their own that the same Wait reads.
 		{
@@ -187,7 +187,7 @@ case "$1" in
 				## The open asks addressed to magic-coordinator, from the kept pending-replies registry, each with its item and the first 200 bytes of its question.
 				type AgentsToolsPendingReplyDetails > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 				workAsks=""
-				workAskRows="$( LC_ALL=C awk '$2 == "ask" && $5 == "reply-pending" && $6 == "reply_from_magic-coordinator" { printf "%s\t%s\t%s\n", $1, $4, $3 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null | LC_ALL=C sort )"
+				workAskRows="$( awk '$2 == "ask" && $5 == "reply-pending" && $6 == "reply_from_magic-coordinator" { printf "%s\t%s\t%s\n", $1, $4, $3 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null | LC_ALL=C sort )"
 				while IFS=$'\t' read -r workAskKey workAskOwner workAskSession ; do
 					[ -n "$workAskKey" ] || continue
 					IFS=$'\t' read -r _ _ workAskItem workAskQuestion <&3
@@ -259,7 +259,7 @@ case "$1" in
 								## Bounded by the window: a quiet Slack returns when the window ends, never at the Wait's own long bound.
 				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err"
 			fi
-			if LC_ALL=C grep -q '^# arrived on: ' "$workWork/collect.out" ; then
+			if grep -q '^# arrived on: ' "$workWork/collect.out" ; then
 				## A team-channel message that names someone else is kept for the member to know of, and labelled as another's to answer.
 				type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 				LC_ALL=C awk -v leanMode="$workSlackLean" -v memberName="$workMember" -v memberId="$( AgentsSlackIdentityId "$workMember" 2> /dev/null )" -v pairText="$( AgentsSlackIdentityPairs | LC_ALL=C tr '\n' ' ' )" '
@@ -296,7 +296,7 @@ case "$1" in
 			cat "$workWork/slack.sec" "$workWork/ready.sec" "$workWork/standing.sec"
 			printf '\n'
 			for workPass in queue rest ; do
-				LC_ALL=C awk -v passName="$workPass" '
+				awk -v passName="$workPass" '
 					$0 == "## review items addressed to advance.routine" { inQueue = 1 ; }
 					$0 == "## recheck dates due" { inQueue = 0 ; }
 					( inQueue ? "queue" : "rest" ) == passName' "$workWork/board.raw"
@@ -306,7 +306,7 @@ case "$1" in
 			cat "$workWork/inbox.sec"
 		else
 			## A member's scan puts what is acted on first: handbacks, inquiries, what is addressed to it, its board items, then notes, reflections, other items and the epic Decisions.
-			LC_ALL=C awk -v folderPath="$workWork" '
+			awk -v folderPath="$workWork" '
 				$0 == "## Current Inbox Reflections" { inboxPart = "reflections" ; }
 				$0 == "## Current Inbox Notes" { inboxPart = "notes" ; }
 				$0 == "## Other Inbox Items" { inboxPart = "other" ; }

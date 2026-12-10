@@ -133,7 +133,7 @@ AgentsToolsSessionLiveBlockText(){
 		## now: the reader never takes a stale block as fact, and never drops a live session from a list for want of a row.
 		if [ -z "$liveState" ] || [ "$liveState" != "${liveSeqs[liveIndex]}" ] ; then
 			if [ -n "$liveState" ] && AgentsToolsSessionLiveBlockWrite "$liveId" "$liveState" ; then
-				liveBodies[liveIndex]="$( LC_ALL=C awk 'NR > 2' "$liveDir/$liveId.rows" 2> /dev/null )"$'\n'
+				liveBodies[liveIndex]="$( awk 'NR > 2' "$liveDir/$liveId.rows" 2> /dev/null )"$'\n'
 			fi
 		fi
 		liveOut="$liveOut$liveId$liveTab$liveWord$liveTab$livePid"$'\n'
@@ -160,7 +160,7 @@ AgentsToolsSpawnRowsBlockWrite(){ ## tracking name
 	for rwOne in "$rwFolder"/*.spawn.md ; do
 		[ -f "$rwOne" ] || continue
 		rwToken="$( AgentsToolsFrontmatterKey "$rwOne" status ) $( AgentsToolsFrontmatterKey "$rwOne" resolved-at ) $( AgentsToolsFrontmatterKey "$rwOne" exit-code )"
-		rwToken="$( printf '%s\n' "$rwToken" | LC_ALL=C awk '{ for ( at = 1 ; at <= 3 ; at++ ) if ( $at == "" ) $at = "-" ; print $1, $2, $3 ; }' )"
+		rwToken="$( printf '%s\n' "$rwToken" | awk '{ for ( at = 1 ; at <= 3 ; at++ ) if ( $at == "" ) $at = "-" ; print $1, $2, $3 ; }' )"
 		break
 	done
 	rwOne="$( AgentsToolsFrontmatterKey "$rwFolder/$rwName.spawn.md" session-id )" || rwOne="-"
@@ -207,11 +207,11 @@ AgentsToolsSpawnRowsBlockText(){ ## tracking name
 	for btOne in "$MMDAPP/.local/agents/spawned/$btName"/*.spawn.md ; do
 		[ -f "$btOne" ] || continue
 		btNow="$( AgentsToolsFrontmatterKey "$btOne" status ) $( AgentsToolsFrontmatterKey "$btOne" resolved-at ) $( AgentsToolsFrontmatterKey "$btOne" exit-code )"
-		btNow="$( printf '%s\n' "$btNow" | LC_ALL=C awk '{ for ( at = 1 ; at <= 3 ; at++ ) if ( $at == "" ) $at = "-" ; print $1, $2, $3 ; }' )"
+		btNow="$( printf '%s\n' "$btNow" | awk '{ for ( at = 1 ; at <= 3 ; at++ ) if ( $at == "" ) $at = "-" ; print $1, $2, $3 ; }' )"
 		break
 	done
 	[ "$btToken" = "$btNow" ] || return 0
-	LC_ALL=C awk 'NR > 1' "$btFile" 2> /dev/null || :
+	awk 'NR > 1' "$btFile" 2> /dev/null || :
 	return 0
 }
 
@@ -231,7 +231,7 @@ AgentsToolsSessionClosedAppend(){ ## session id, end word, token sum
 	mkdir -p "${cdFile%/*}" 2> /dev/null || return 1
 	cdSeq=0
 	if [ -s "$cdFile" ] ; then
-		cdLast="$( LC_ALL=C tail -1 "$cdFile" 2> /dev/null )" || :
+		cdLast="$( tail -1 "$cdFile" 2> /dev/null )" || :
 		cdSeq="${cdLast%%"	"*}"
 		case "$cdSeq" in ''|*[!0-9]*) cdSeq=0 ;; esac
 	fi
@@ -248,7 +248,7 @@ AgentsToolsSessionClosedAppend(){ ## session id, end word, token sum
 	if [ -z "$cdRuns" ] ; then
 		cdRuns="-"
 	else
-		cdRuns="$( printf '%s\n' "$cdRuns" | LC_ALL=C tr ',' '\n' | LC_ALL=C sort -u | LC_ALL=C awk '{ printf "%s%s", ( NR > 1 ? "," : "" ), $0 ; }' )"
+		cdRuns="$( printf '%s\n' "$cdRuns" | LC_ALL=C tr ',' '\n' | LC_ALL=C sort -u | awk '{ printf "%s%s", ( NR > 1 ? "," : "" ), $0 ; }' )"
 	fi
 	[ ! -f "$cdFirst" ] || {
 		cdMember="$( AgentsToolsFrontmatterKey "$cdFirst" owner )"
@@ -273,8 +273,8 @@ AgentsToolsSessionClosedWindow(){ ## page, page size
 	wnFile="$MMDAPP/.local/agents/closed-sessions.index"
 	[ -s "$wnFile" ] || return 0
 	wnWant=$(( wnSize * ( wnPage + 1 ) ))
-	LC_ALL=C tail -n "$wnWant" "$wnFile" 2> /dev/null \
-		| LC_ALL=C awk -F'\t' -v size="$wnSize" -v page="$wnPage" '
+	tail -n "$wnWant" "$wnFile" 2> /dev/null \
+		| awk -F'\t' -v size="$wnSize" -v page="$wnPage" '
 			{ line[NR] = $0 ; }
 			END {
 				last = NR - ( page * size ) ;

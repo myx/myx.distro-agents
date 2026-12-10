@@ -32,5 +32,5 @@ while IFS=$'\t' read -r placeName placeKind placeCeil ; do
 		fi
 	fi
 	printf '%s\t%s\t%s%s\n' "$placeName" "$placeKind" "$placeCeil" "${placeOwn:+$'\t'$placeOwn}"
-done < <( LocalToolsPlacesMergedText "${MMDAPP%/}" quiet | LC_ALL=C awk -F'\t' -v OFS='\t' 'NF >= 3 && $1 != "" { print $1, $2, $3 ; }' )
+done < <( LocalToolsPlacesMergedText "${MMDAPP%/}" quiet | awk -F'\t' -v OFS='\t' 'NF >= 3 && $1 != "" { print $1, $2, $3 ; }' )
 return 0

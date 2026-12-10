@@ -35,9 +35,9 @@ echo "-- 1. the hooks start no process and load no include they cannot use --"
 rigWire="$( rigCall 900501 "$rigRead" )"
 rigCall 900502 "$rigRead" "$rigTmp/trace" > /dev/null
 rigAssert "escape awks the hooks start" \
-	"$( LC_ALL=C grep -E "^\\++AgentsHarnessHooks\\.sh:" "$rigTmp/trace" | LC_ALL=C grep -c "AgentsMcpJsonEscape\\.awk" )" 0
+	"$( LC_ALL=C grep -E "^\\++AgentsHarnessHooks\\.sh:" "$rigTmp/trace" | grep -c "AgentsMcpJsonEscape\\.awk" )" 0
 rigAssert "policy and file-tools loads the hooks make" \
-	"$( LC_ALL=C grep -E "^\\++AgentsHarnessHooks\\.sh:" "$rigTmp/trace" | LC_ALL=C grep -cE "(\\.|source) .?[^ ]*/(AgentsTools\\.ClientToolPolicy|AgentsHarnessToolsFile)\\.include" )" 0
+	"$( LC_ALL=C grep -E "^\\++AgentsHarnessHooks\\.sh:" "$rigTmp/trace" | grep -cE "(\\.|source) .?[^ ]*/(AgentsTools\\.ClientToolPolicy|AgentsHarnessToolsFile)\\.include" )" 0
 
 echo "-- 2. the Read answers --"
 rigAssert "the file's text comes back" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:300}" ;; esac )" carried

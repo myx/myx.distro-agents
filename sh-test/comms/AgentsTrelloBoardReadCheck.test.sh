@@ -80,12 +80,12 @@ rigAs(){ ## output name, command...
 }
 rigRc(){ cat "$rigTmp/$1.rc" ; }
 rigSaid(){ ## output name, text -- whether its stdout or stderr holds the text
-	LC_ALL=C grep -q -F -- "$2" "$rigTmp/$1.out" "$rigTmp/$1.err" 2> /dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$rigTmp/$1.out" "$rigTmp/$1.err" 2> /dev/null && printf yes || printf no
 }
 ## A count is taken by awk, never grep -c: grep exits 1 at zero, and a caller that guards that
 ## status with `|| :` reads the same 0 for a count and for a file it could not open.
 rigLines(){ ## file, pattern
-	LC_ALL=C awk -v pat="$2" 'index( $0, pat ) > 0 { n++ ; } END { print n + 0 ; }' "$1" 2> /dev/null
+	awk -v pat="$2" 'index( $0, pat ) > 0 { n++ ; } END { print n + 0 ; }' "$1" 2> /dev/null
 }
 rigCalls(){ ## a pattern -- how many calls the stub was given whose URL matches
 	[ -f "$rigTmp/curl.log" ] || { printf '0' ; return 0 ; }
@@ -93,7 +93,7 @@ rigCalls(){ ## a pattern -- how many calls the stub was given whose URL matches
 }
 ## The rows of one output, the board's own grammar read back: TAB-separated, one row a line.
 rigRows(){ ## output name, row kind -- each of that kind's fields, joined by `|`, one row per line
-	LC_ALL=C awk -F'\t' -v kind="$2" '$1 == kind { row = $2 ; for ( col = 3 ; col <= NF ; col++ ) row = row "|" $col ; print row ; }' "$rigTmp/$1.out" 2> /dev/null
+	awk -F'\t' -v kind="$2" '$1 == kind { row = $2 ; for ( col = 3 ; col <= NF ; col++ ) row = row "|" $col ; print row ; }' "$rigTmp/$1.out" 2> /dev/null
 }
 
 rigPassCount=0
@@ -114,7 +114,7 @@ rigAssert "it names the board it was asked for"                        "$( rigRo
 rigAssert "its lists come back in the board's own order"               "$( rigRows board LIST | LC_ALL=C tr '\n' ';' )" "listAlpha|To do;listBeta|Doing;"
 rigAssert "each list carries its own cards, and no other list's"       "$( rigRows board CARD | LC_ALL=C tr '\n' ';' )" "listAlpha|cardAlpha|Fix the pump;listAlpha|cardTab|Tab\\there;listBeta|cardBeta|Fix the valve;"
 rigAssert "one board was asked for, in one call"                       "$( rigCalls 'api.trello.com/1/boards/boardRig1' )" 1
-rigAssert "the id asked for is the whole path segment, nothing more"   "$( LC_ALL=C sed -n 's|.*/boards/\([^?]*\)?.*|\1|p' "$rigTmp/curl.log" | LC_ALL=C tr '\n' ' ' )" "boardRig1 "
+rigAssert "the id asked for is the whole path segment, nothing more"   "$( sed -n 's|.*/boards/\([^?]*\)?.*|\1|p' "$rigTmp/curl.log" | LC_ALL=C tr '\n' ' ' )" "boardRig1 "
 
 echo "-- 2. a board id the family cannot resolve is turned away --"
 : > "$rigTmp/curl.log"

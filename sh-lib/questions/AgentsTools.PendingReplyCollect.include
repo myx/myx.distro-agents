@@ -41,7 +41,7 @@ AgentsToolsPendingReplySessionsRunning(){
 	local runningIds runningLine runningRoot
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-	runningIds="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null | LC_ALL=C awk '
+	runningIds="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null | awk '
 		NF == 13 && $2 != "-" && ( $12 == "running" || ( $12 == "remote" && $13 == "unclosed" ) ) && ! seen[$2]++ { printf "%s ", $2 ; }
 	' )"
 	while IFS= read -r runningLine ; do
@@ -124,14 +124,14 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 			local oneRead oneVerdict
 			## Its output is kept where the read failed too: an unreadable thread says why there.
 						oneRead="$( MDAT_PENDING_CLOSE_QUIET="${collectQuiet:-}" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$oneOwner" "$oneId" )"
-			oneVerdict="$( LC_ALL=C sed -n '/^VERDICT: /{ s/^VERDICT: //p; q; }' <<< "$oneRead" )"
+			oneVerdict="$( sed -n '/^VERDICT: /{ s/^VERDICT: //p; q; }' <<< "$oneRead" )"
 			case "$oneRead" in
 				*"ESCALATION: $oneId answered"*)
 					collectOutcome="ANSWERED" ; collectAnswer="$oneVerdict"
 					printf 'ANSWERED %s %s | %s | %s\n' "$oneId" "${oneTag:--}" "$oneFirst" "$oneVerdict"
 					## What he wrote with the verdict comes with it, under its line: the words on the
 					## verdict's own line, and each message beside it, as the read gave them.
-					printf '%s\n' "$oneRead" | LC_ALL=C grep -E '^(VERDICT-TEXT|CLARIFICATION): ' | LC_ALL=C sed 's/^/  /' || :
+					printf '%s\n' "$oneRead" | LC_ALL=C grep -E '^(VERDICT-TEXT|CLARIFICATION): ' | sed 's/^/  /' || :
 				;;
 				*"ESCALATION: $oneId open"*)
 					collectOutcome="OPEN"
@@ -139,7 +139,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 				;;
 				*)
 					collectOutcome="UNREADABLE"
-					oneVerdict="$( LC_ALL=C sed -n '/^UNREADABLE-REASON: /{ s/^UNREADABLE-REASON: //p; q; }' <<< "$oneRead" )"
+					oneVerdict="$( sed -n '/^UNREADABLE-REASON: /{ s/^UNREADABLE-REASON: //p; q; }' <<< "$oneRead" )"
 					printf 'UNREADABLE %s %s | %s\n' "$oneId" "${oneTag:--}" "${oneVerdict:-the escalation read gave no verdict and no open state}"
 				;;
 			esac
@@ -175,23 +175,23 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 		MDAT_WAIT_READ_AS_BOT="$( [ "$oneIdentity" = "bot" ] && printf 'true' || printf 'false' )" \
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$oneOwner" --wait-source "slack:$oneChannel:$oneTts" \
 		--wait-timeout 0 --wait-since-utime "$oneQts" --wait-addressee "$oneAddr" > "$oneWork" 2> "$oneWork.err" || oneRc=$?
-	if [ "$oneRc" != "0" ] || LC_ALL=C grep -q '^WAIT-NEVER-READ: ' "$oneWork" || ! LC_ALL=C grep -q -E '^WAIT-RESULT: (RECEIVED|TIMEOUT)$' "$oneWork" ; then
+	if [ "$oneRc" != "0" ] || grep -q '^WAIT-NEVER-READ: ' "$oneWork" || ! grep -q -E '^WAIT-RESULT: (RECEIVED|TIMEOUT)$' "$oneWork" ; then
 		collectOutcome="UNREADABLE"
 		## Named: the conversation, the identity it was read with, and Slack's own error where the read gave one.
 		local oneWhy=""
-		oneWhy="$( LC_ALL=C sed -n '/^.*"error":"\([^"]*\)".*$/{ s/^.*"error":"\([^"]*\)".*$/\1/p; q; }' "$oneWork.err" "$oneWork" 2> /dev/null )"
+		oneWhy="$( sed -n '/^.*"error":"\([^"]*\)".*$/{ s/^.*"error":"\([^"]*\)".*$/\1/p; q; }' "$oneWork.err" "$oneWork" 2> /dev/null )"
 		printf 'UNREADABLE %s %s | the thread %s could not be read as %s%s, so nothing is known about it\n' "$oneId" "${oneTag:--}" "$oneChannel:$oneTts" \
 			"$( [ "$oneIdentity" = "bot" ] && printf 'the team bot' || printf 'member %s' "$oneOwner" )" "${oneWhy:+: $oneWhy}"
 		rm -f "$oneWork" "$oneWork.err"
 		return 0
 	fi
-	if LC_ALL=C grep -q '^WAIT-RESULT: TIMEOUT$' "$oneWork" ; then
+	if grep -q '^WAIT-RESULT: TIMEOUT$' "$oneWork" ; then
 		collectOutcome="OPEN"
 		printf 'OPEN %s %s | %s\n' "$oneId" "${oneTag:--}" "$oneFirst"
 		rm -f "$oneWork" "$oneWork.err"
 		return 0
 	fi
-	oneBody="$( LC_ALL=C awk '
+	oneBody="$( awk '
 		$0 == "# --- what that source holds now follows ---" { inBody = 1 ; next ; }
 		$0 == "# --- end ---" { inBody = 0 ; next ; }
 		inBody { print ; }
@@ -237,7 +237,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 			oneClarify="$( printf '%s\n' "$oneBody" | ( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOwnWords.awk" 2>/dev/null ) | LC_ALL=C awk -v answerTs="${oneAnswerTs:-$oneQts}" \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyClarifications.awk" 2>/dev/null )" || oneClarify=""
 			## And they come with the answer, under its line, worded as the record keeps them.
-			printf '%s\n' "$oneClarify" | LC_ALL=C awk -F'\t' 'NF >= 3 { saidText = $0 ; sub( /^[^\t]*\t[^\t]*\t/, "", saidText ) ; printf "  CLARIFICATION: %s %s: %s\n", $1, $2, saidText ; }'
+			printf '%s\n' "$oneClarify" | awk -F'\t' 'NF >= 3 { saidText = $0 ; sub( /^[^\t]*\t[^\t]*\t/, "", saidText ) ; printf "  CLARIFICATION: %s %s: %s\n", $1, $2, saidText ; }'
 			oneFloor="$( printf '%s\n' "$oneBody" | LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { ts = $1 ; } END { print ts ; }' )"
 						printf '%s\n' "$oneClarify" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-clarify "$oneId" --from-stdin --follow-floor "${oneFloor:-$oneQts}" --context collect > /dev/null \
 				|| echo "$MDSC_CMD: ⚠️ WARNING: $oneId is closed, but its clarifications were not kept" >&2

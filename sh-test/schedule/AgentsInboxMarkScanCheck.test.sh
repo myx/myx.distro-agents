@@ -20,20 +20,20 @@ scanAssert(){ ## what, got, want
 scanBatch="$( LC_ALL=C awk -f "$scanAwk" "$scanTmp"/*.md 2> /dev/null )"
 scanOne=""
 for f in "$scanTmp"/*.md ; do
-	m="$( LC_ALL=C awk -f "$oneAwk" "$f" 2> /dev/null | LC_ALL=C sed -n 's/^mark: //p' | LC_ALL=C tail -n 1 )"
+	m="$( LC_ALL=C awk -f "$oneAwk" "$f" 2> /dev/null | sed -n 's/^mark: //p' | tail -n 1 )"
 	[ -z "$m" ] || scanOne="$scanOne$f	$m
 "
 done
 scanMismatch=0
 for f in "$scanTmp"/*.md ; do
-	batchMark="$( printf '%s\n' "$scanBatch" | LC_ALL=C awk -F'\t' -v want="$f" '$1 == want { print $2 }' )"
-	oneMark="$( printf '%s' "$scanOne" | LC_ALL=C awk -F'\t' -v want="$f" '$1 == want { print $2 }' )"
+	batchMark="$( printf '%s\n' "$scanBatch" | awk -F'\t' -v want="$f" '$1 == want { print $2 }' )"
+	oneMark="$( printf '%s' "$scanOne" | awk -F'\t' -v want="$f" '$1 == want { print $2 }' )"
 	[ "$batchMark" = "$oneMark" ] || scanMismatch=$(( scanMismatch + 1 ))
 done
 scanAssert "the one pass answers each file exactly as one awk a file answered" "$scanMismatch" "0"
-scanAssert "a file with no mark answers nothing" "$( printf '%s\n' "$scanBatch" | LC_ALL=C grep -c 'note-c.md' )" "0"
-scanAssert "three marked files are found, a malformed last line included" "$( printf '%s\n' "$scanBatch" | LC_ALL=C grep -c 'mark:' )" "0"
-scanAssert "the marked count is three" "$( printf '%s\n' "$scanBatch" | LC_ALL=C grep -c $'\t' )" "3"
+scanAssert "a file with no mark answers nothing" "$( printf '%s\n' "$scanBatch" | grep -c 'note-c.md' )" "0"
+scanAssert "three marked files are found, a malformed last line included" "$( printf '%s\n' "$scanBatch" | grep -c 'mark:' )" "0"
+scanAssert "the marked count is three" "$( printf '%s\n' "$scanBatch" | grep -c $'\t' )" "3"
 if [ "$scanFails" -ne 0 ] ; then
 	echo "⛔ INBOX MARK SCAN CHECK FAILED: $scanFails of $(( scanPasses + scanFails )) assertion(s)" >&2 ; exit 1
 fi

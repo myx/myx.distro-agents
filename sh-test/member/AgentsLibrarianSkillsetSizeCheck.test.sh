@@ -45,7 +45,7 @@ rigAssert "a member named limits the rows to it, and the total is its alone" "$r
 rigRun --skillset-size rig-beta rig-alpha
 rigAssert "two members named, in their own order of name" "$rigRc $( rigRows | LC_ALL=C cut -c1-40 )" "0 file rig-alpha mark.png - 5|file rig-alp"
 rigRun --skillset-size rig-nobody
-rigAssert "a name that is no registered member: refused in one line, rc 1, nothing printed" "$rigRc $( rigRows ) $( LC_ALL=C grep -c 'rig-nobody' "$rigTmp/err" )" "1  1"
+rigAssert "a name that is no registered member: refused in one line, rc 1, nothing printed" "$rigRc $( rigRows ) $( grep -c 'rig-nobody' "$rigTmp/err" )" "1  1"
 rigRun --skillset-size '../x'
 rigAssert "a name that is no bare name: refused" "$rigRc $( rigRows )" "1 "
 

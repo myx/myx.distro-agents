@@ -11,7 +11,7 @@ set -u
 pkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 stub="$pkg/sh-lib/comms/AgentsTools.CoordinatorComms.include"
 [ -f "$stub" ] || { echo "⛔ ERROR: no $stub" >&2 ; exit 1 ; }
-gate="$( LC_ALL=C sed -n '/local fwdRuns=/,/local fwdStubArg/p' "$stub" )"
+gate="$( sed -n '/local fwdRuns=/,/local fwdStubArg/p' "$stub" )"
 [ -n "$gate" ] || { echo "⛔ ERROR: the fwdRuns gate is not found in $stub" >&2 ; exit 1 ; }
 rigPassCount=0
 rigFailCount=0
@@ -36,7 +36,7 @@ rigAssert "the Jira writes run as the acting member" "$( rigHas 'fwdActingWrites
 rigAssert "and the acting-member check holds each to itself" "$( rigHas 'AgentsToolsActingMemberCheck' )" yes
 rigAssert "a Jira delete stays the coordinator's" "$( rigHas 'jira-issue-delete' )" no
 rigAssert "the page writes stay with the librarian, as the control" "$( rigHas 'confluence-page-update' )" yes
-rigAssert "the stub gate's refusal line still stands" "$( LC_ALL=C grep -c -F 'runs only as ${fwdRuns// / or }' "$stub" 2> /dev/null || : )" 1
+rigAssert "the stub gate's refusal line still stands" "$( grep -c -F 'runs only as ${fwdRuns// / or }' "$stub" 2> /dev/null || : )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ATLASSIAN MEMBER WRITE GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

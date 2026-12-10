@@ -105,11 +105,11 @@ rigAssert "control: a question that carries no number takes nothing by number" \
 
 echo "-- through AskQuestion: two questions in one thread, each answered by the reply numbered for it --"
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigHolds(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
@@ -119,10 +119,10 @@ rigHolds(){ ## file, text
 	esac
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; verdictFound = 1 ; exit ; } END { if ( ! verdictFound ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; verdictFound = 1 ; exit ; } END { if ( ! verdictFound ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigWaitId(){ ## -> the pending id the last call left to wait on
-	LC_ALL=C awk '! waitSeen && sub( /^WAIT-ID: ask:/, "" ) { print ; waitSeen = 1 ; }' "$rigScenarioDir/out"
+	awk '! waitSeen && sub( /^WAIT-ID: ask:/, "" ) { print ; waitSeen = 1 ; }' "$rigScenarioDir/out"
 }
 rigFieldOf(){ ## pending id, field -- a closed record is retained in pending/closed/, so both paths are tried
 	local fieldFile="$rigScenarioDir/ws/.local/agents/pending/$1.md"
@@ -241,7 +241,7 @@ rigSharedThread '000101 000201' "000400|$rigHeader Q1: keep the first report"
 rigCall 60 "{\"pending_id\":\"$rigSharedSecond\"}"
 rigAssert "free text: the reply numbered for the first question does not answer the second, whose call returns on it" "$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigFieldOf "$rigSharedSecond" status )" "no:ASK-RESULT: ARRIVED-OTHER:reply-pending"
 rigAssert "free text: the first question receives the member's reply" \
-	"$( rigHolds "$rigScenarioDir/out" "# --- pending reply $rigSharedFirst, as the asking call would take it ---" ):$( LC_ALL=C grep -c -x 'ASK-RESULT: RECEIVED' "$rigScenarioDir/out" ):$( rigHolds "$rigScenarioDir/out" 'keep the first report' ):$( rigFieldOf "$rigSharedFirst" status ):$( rigFieldOf "$rigSharedSecond" status )" \
+	"$( rigHolds "$rigScenarioDir/out" "# --- pending reply $rigSharedFirst, as the asking call would take it ---" ):$( grep -c -x 'ASK-RESULT: RECEIVED' "$rigScenarioDir/out" ):$( rigHolds "$rigScenarioDir/out" 'keep the first report' ):$( rigFieldOf "$rigSharedFirst" status ):$( rigFieldOf "$rigSharedSecond" status )" \
 	"yes:1:yes:reply-received:reply-pending"
 
 echo "-- one question alone in its thread: a reply starting with its own number is its answer --"
@@ -282,7 +282,7 @@ rigCall 60 "{\"pending_id\":\"$rigSharedFirst\"}"
 rigAssert "the second line of a reply set aside is not taken as the first question's answer" "$rigKilled:$( rigVerdictLine ):$( rigFieldOf "$rigSharedFirst" verdict ):$( rigFieldOf "$rigSharedFirst" status )" "no:VERDICT: RETURNED:none:reply-pending"
 rigAssert "the question comes back saying why"         "$( rigHolds "$rigScenarioDir/out" 'a reply with no question number came after the latest question above it was already answered' )" yes
 
-rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ASK NUMBERED REPLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

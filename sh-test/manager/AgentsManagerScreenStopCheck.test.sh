@@ -66,13 +66,13 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
 }
 rigWords(){ ## the arguments of every stop call, each between brackets, a call a line
 	LC_ALL=C grep -F -- '[--manager-session-stop]' "$MANAGER_SCREEN_RIG/words" || :
 }
 rigElse(){ ## how many starts were neither the list, nor a stop, nor the list of the locations
-	LC_ALL=C grep -c -v -e '^--manager-session-list' -e '^--manager-session-stop' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-list' -e '^--manager-session-stop' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- 1. s stops the selected session, and asks nothing first --"
@@ -92,7 +92,7 @@ rigAssert "s opens no line to type in: the stop is asked of the tooling at once"
 rigAssert "the operation is called once, with the id of that session and nothing more" "[$( rigWords )] $( rigElse )" "[[--manager-session-stop][--session-id][$rigS1]] 0"
 rigAssert "the notice says each run in words" "[$( rigVal answered.notice )]" "[stop: dismissed: magic-coordinator 11111111; dismissed: magic-tester a2a2a2a2]"
 rigAssert "the same stands at the head of the left pane" "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )]" "[ the stop, answered 02:30:00:][   dismissed: magic-coordinator 11111111][   dismissed: magic-tester a2a2a2a2]"
-rigAssert "then the list is read again" "$( LC_ALL=C grep -c -- '^--manager-session-list' "$MANAGER_SCREEN_RIG/calls" )" 2
+rigAssert "then the list is read again" "$( grep -c -- '^--manager-session-list' "$MANAGER_SCREEN_RIG/calls" )" 2
 
 echo "-- 2. s on an agent stops that run alone --"
 rigCase agent

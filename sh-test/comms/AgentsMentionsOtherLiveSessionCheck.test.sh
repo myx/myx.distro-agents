@@ -185,7 +185,7 @@ rm -f "$rigDir/commit.newest"
 rm -f "$rigDir/.local/agents/spawned/spawnB/"*.spawn.md
 for rigStamps in "$rigDir/.local/agents/member-pointers/rig-member.pointers" "$rigDir/.local/agents/sessions/rig-sess-a/session.chat.pointers" ; do
 	[ -f "$rigStamps" ] || continue
-	LC_ALL=C awk -F'\t' '$1 != "mentions-checked:rig-member"' "$rigStamps" > "$rigStamps.tmp" && mv -f "$rigStamps.tmp" "$rigStamps"
+	awk -F'\t' '$1 != "mentions-checked:rig-member"' "$rigStamps" > "$rigStamps.tmp" && mv -f "$rigStamps.tmp" "$rigStamps"
 done
 rigOut4="$( rigProbe rig-sess-a )"
 rigAssert "a mention one session of the member read is not returned to another session of it" \

@@ -95,7 +95,7 @@ for rigOp in --manager-session-list --manager-session-active-list ; do
 	rigWorld "on${rigOp#--manager-session}"
 	rigList on "$rigOp"
 	rigUpLeft=75
-	while ! LC_ALL=C grep -q 'the thread runs as pid' "$rigWorldDir/ws/.local/agents/schedule-thread/thread.log" 2> /dev/null && [ "$rigUpLeft" -gt 0 ] ; do sleep 0.2 ; rigUpLeft=$(( rigUpLeft - 1 )) ; done
+	while ! grep -q 'the thread runs as pid' "$rigWorldDir/ws/.local/agents/schedule-thread/thread.log" 2> /dev/null && [ "$rigUpLeft" -gt 0 ] ; do sleep 0.2 ; rigUpLeft=$(( rigUpLeft - 1 )) ; done
 	rigAssert "$rigOp with the thread dead: answered, status 0, and the thread runs, its lock naming a process that lives" "$rigRc:$( rigLockLive && echo lives )" "0:lives"
 	rigControlThreadsEnd "$rigTmp"
 done

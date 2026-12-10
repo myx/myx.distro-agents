@@ -106,10 +106,10 @@ rigReading(){ ## tag -- the reads under way in that state of the screen, the cou
 	rigVal "$1.reading" | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -v -x -F 'count:asks' | LC_ALL=C paste -s -d, - || :
 }
 rigCalls(){ ## how many times the stand-in was started. The list of the locations, which every start of the screen reads, and the count of the asks, which the root reads whatever is shown, are not counted.
-	LC_ALL=C grep -c -v -x -e '--manager-place-list' -e "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -x -e '--manager-place-list' -e "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigOtherCalls(){ ## how many of its starts were anything but the read of the asks. The list of the locations, which every start of the screen reads, and the count of the asks, which the root reads whatever is shown, are not counted.
-	LC_ALL=C grep -v -x -e '--manager-place-list' -e "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -v -x -F -- "$rigRead" || :
+	LC_ALL=C grep -v -x -e '--manager-place-list' -e "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" | grep -c -v -x -F -- "$rigRead" || :
 }
 
 echo "-- the asks are read while the section is shown --"
@@ -141,7 +141,7 @@ RIGSCRIPT
 ## The waiting word stands in the pane alone, so what is read here is that nothing of the asks was read yet.
 rigAssert "at the root, before the selection has rested on the section, nothing of the asks is read" "$( rigVal first.selected ) [$( rigReading first )]" "pending []"
 rigAssert "entering the section starts the read"                     "$( rigVal asked.path ) $( rigReading asked )" "pending list:pending"
-rigAssert "it is the read of every owner's asks, named for magic-coordinator" "[$( LC_ALL=C grep -v -x -e '--manager-place-list' -e "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C sed -n '1p' )]" "[$rigRead]"
+rigAssert "it is the read of every owner's asks, named for magic-coordinator" "[$( LC_ALL=C grep -v -x -e '--manager-place-list' -e "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" | sed -n '1p' )]" "[$rigRead]"
 rigAssert "back on the section itself the left pane is the table of the asks, nothing above it" "$( rigVal on.selected ) [$( rigVal title )] [$( rigVal line1 | LC_ALL=C tr -s ' ' )]" \
 	"pending [Pending Questions [wrap]] [ AGE KIND FROM TO QUESTION]"
 rigAssert "it is read again on the period, and not before"           "[$( rigReading early )] $( rigCalls ) $( rigOtherCalls )" "[] 2 0"
@@ -198,7 +198,7 @@ turn
 show u
 RIGSCRIPT
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
 }
 rigAssert "the oldest ask is selected, and the pane is titled by its row" "$( rigVal a.selected ) [$( rigPane s 2 | LC_ALL=C cut -c1-22 )]" "0d7affda-0000-4000-8000-000000000001 [ x 11d 🧭 keeper-myx]"
 rigAssert "its kind, with its mark and its tag, and how long it waits" "[$( rigPane s 3 )]" "[ 🧭 decision Q11 waits 11d]"
@@ -207,7 +207,7 @@ rigAssert "the first line of its question first, broken to the width of the pane
 rigAssert "then who asks, and of whom"                               "[$( rigPane s 9 )][$( rigPane s 10 )]" "[  asked by  keeper-myx][  asked of  magic-coordinator]"
 rigAssert "since when, and how long ago"                             "[$( rigPane s 11 )]" "[  asked at  2026-10-01 14:01 +0300 (11d ago)]"
 rigAssert "that its asker is gone, and what that means"              "[$( rigPane s 12 )]" "[  asker     no-process: nothing runs as it, so nobody is there to take the answer]"
-rigAssert "its asking session and where it was posted are left out" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^s|' | LC_ALL=C grep -c -e '56a396d9' -e 'C0RIGCHAN01' -e '1790849290' )" "0"
+rigAssert "its asking session and where it was posted are left out" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^s|' | grep -c -e '56a396d9' -e 'C0RIGCHAN01' -e '1790849290' )" "0"
 rigAssert "its status and its own id"                                "[$( rigPane s 13 )][$( rigPane s 14 )]" "[  status    reply-pending][  ask       0d7affda-0000-4000-8000-000000000001]"
 rigAssert "and nothing after its id: no hint of where it is answered" "[$( rigPane s 15 )]" "[]"
 rigAssert "the ask above it replaces the pane: its item stands among its facts" "$( rigVal b.selected ) [$( rigPane t 3 )][$( rigPane t 11 )][$( rigPane t 13 )]" \
@@ -292,7 +292,7 @@ rigAssert "a good read takes the mark away"                          "[$( rigVal
 rigAskDecision=0d7affda-0000-4000-8000-000000000001 ; rigAskPermission=0e0c1c26-0000-4000-8000-000000000002
 rigAskSet=4a4a4a4a-0000-4000-8000-000000000004 ; rigAskChange=5c5c5c5c-0000-4000-8000-000000000005
 {
-	LC_ALL=C awk '$1 == "PENDING-REPLY:" && ++askCount > 2 { exit ; } { print ; }' "$rigTmp/three.asks"
+	awk '$1 == "PENDING-REPLY:" && ++askCount > 2 { exit ; } { print ; }' "$rigTmp/three.asks"
 	cat <<RIGASKS
 PENDING-REPLY: $rigAskSet
 status: reply-pending
@@ -324,7 +324,7 @@ PENDING-REPLIES: 4
 RIGASKS
 } > "$rigTmp/four.asks"
 rigOne(){ ## id -- the lines the list prints of that one ask, and the empty line after them
-	LC_ALL=C awk -v askId="$1" '$0 == "PENDING-REPLY: " askId { inAsk = 1 ; } inAsk { print ; } inAsk && $0 == "" { exit ; }' "$rigTmp/four.asks"
+	awk -v askId="$1" '$0 == "PENDING-REPLY: " askId { inAsk = 1 ; } inAsk { print ; } inAsk && $0 == "" { exit ; }' "$rigTmp/four.asks"
 }
 mkdir -p "$rigTmp/stored"
 {
@@ -415,10 +415,10 @@ rigCaseStored(){ ## name, what the stand-in does at every start, then what it do
 	cp "$rigTmp/stored"/* "$MANAGER_SCREEN_RIG/"
 }
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen are exactly the text, the spaces at their ends aside
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//' | LC_ALL=C grep -c -x -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//' | grep -c -x -F -- "$2" || :
 }
 rigReadOf(){ ## id -- how many times that one ask was read by its id
-	LC_ALL=C grep -c -x -F -- "--read-pending-reply --team-member magic-coordinator $1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "--read-pending-reply --team-member magic-coordinator $1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- the selected ask is read by its id, while it is selected --"
@@ -467,7 +467,7 @@ rigAssert "with no ask selected no ask is read, whatever time passes: the list a
 echo "-- a held change: its fields, and its whole diff as it is --"
 rigAssert "what its post was filled with stands under the names of its slots" "$( rigPaneHolds c ' act Edit' ) $( rigPaneHolds c ' file skillset/rig/rig.routine.md' ) $( rigPaneHolds c ' change store change-0005' )" "1 1 1"
 rigAssert "the diff stands as it is, line for line"                   "$( rigPaneHolds c ' the diff:' ) $( rigPaneHolds c ' --- a/skillset/rig/rig.routine.md' ) $( rigPaneHolds c ' @@ -3,2 +3,3 @@' ) $( rigPaneHolds c '  - step one' )" "1 1 1 1"
-rigAssert "a long line of it stays one line, cut where the pane ends, and a TAB keeps its place" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^c|' | LC_ALL=C sed -e 's/^c|│/c| /' -e 's/│.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//' | LC_ALL=C grep -c '^c| +- step two, a line of the diff that goes on well past the width of the pane .*…$' ) $( rigPaneHolds c ' stays one line there' ) $( rigPaneHolds c '     - step three' )" "1 0 1"
+rigAssert "a long line of it stays one line, cut where the pane ends, and a TAB keeps its place" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^c|' | sed -e 's/^c|│/c| /' -e 's/│.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//' | grep -c '^c| +- step two, a line of the diff that goes on well past the width of the pane .*…$' ) $( rigPaneHolds c ' stays one line there' ) $( rigPaneHolds c '     - step three' )" "1 0 1"
 rigAssert "the post itself comes after; the other fields of its record are left out" "$( rigPaneHolds c ' as posted:' ) $( rigPaneHolds c ' ✏️ Change for approval' ) $( rigPaneHolds c ' its record:' ) $( rigPaneHolds c ' host rig-host' )" "1 1 0 0"
 rigAssert "and no hint says where it is answered"                    "$( rigPaneHolds c ' an ask is answered where it was posted, or from here by its keys' )" 0
 
@@ -510,7 +510,7 @@ rigAssert "the pane starts at the top of the ask, and does not follow its end" "
 rigAssert "with the focus on it, PageDown shows its next page"        "$( rigVal paged.focus ) $( rigVal paged.viewTop ) $( rigPaneHolds paged ' as posted:' )" "view 11 1"
 rigAssert "and reaches its last line"                                 "$( rigPaneHolds end '  ask       5c5c5c5c-0000-4000-8000-000000000005' ) $( rigVal end.spills )" "1 0"
 rigAssert "a text is typed and Enter is pressed: no line opens, nothing is submitted, nothing is dived into" "[$( rigVal typed.dialog )] [$( rigVal typed.notice )] $( rigVal typed.path ) $( rigVal typed.selected )" "[] [Answer: what can be done with this question is still being read] pending 0d7affda-0000-4000-8000-000000000001"
-rigAssert "every call was a read of the asks: the list, or one ask by its id" "$( LC_ALL=C grep -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -v -- '^--read-pending-reply --team-member magic-coordinator ' || : ) $( [ "$( rigReadOf "$rigAskChange" )" -ge 1 ] && printf read )" "0 read"
+rigAssert "every call was a read of the asks: the list, or one ask by its id" "$( LC_ALL=C grep -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" | grep -c -v -- '^--read-pending-reply --team-member magic-coordinator ' || : ) $( [ "$( rigReadOf "$rigAskChange" )" -ge 1 ] && printf read )" "0 read"
 
 rigAskPlain=1f2e3d4c-0000-4000-8000-000000000003
 rigActs(){ ## for the case made last: what `--manager-pending-reply-read --id` prints of each of the three asks, a decision with two numbered answers and no reject, a permission with a reject and no link, a plain question, and what an answer prints
@@ -520,10 +520,10 @@ rigActs(){ ## for the case made last: what `--manager-pending-reply-read --id` p
 	printf 'answered\t%s\t%s\tuser-rig\tconsole:rig\t%s\n' "$1" "$2" "$3" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-answer"
 }
 rigBoxHolds(){ ## tag, text -- how many lines of that box hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigActCalls(){ ## how the stand-in was started for anything but a read, each start between its own brackets
-	LC_ALL=C grep -v -e '^\[--read-pending-reply\]' -e '^\[--manager-pending-reply-read\]' -e '^\[--manager-place-list\]$' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//'
+	LC_ALL=C grep -v -e '^\[--read-pending-reply\]' -e '^\[--manager-pending-reply-read\]' -e '^\[--manager-place-list\]$' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 
 echo "-- a question is selected: its keys in the status line, in the left window and in the menu, only where its row says they apply --"
@@ -557,11 +557,11 @@ turn
 cells sView 39 0 120
 RIGSCRIPT
 rigAssert "a plain question: Enter answers, d dismisses, o shows the link, and it takes no reject" "[$( rigVal s3 )]" "[ ENTER Answer  d Dismiss  o Link  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
-rigAssert "the left window names no keys of its own: the status line alone names them" "[$( rigVal k3 | LC_ALL=C sed -n 's/^\(keys:\).*/\1/p' )]" "[]"
+rigAssert "the left window names no keys of its own: the status line alone names them" "[$( rigVal k3 | sed -n 's/^\(keys:\).*/\1/p' )]" "[]"
 rigAssert "a permission with no link: it takes a reject, and no key shows a link" "[$( rigVal s2 )]" "[ ENTER Answer  j Reject  d Dismiss  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
 rigAssert "a decision: no reject of its own"                          "[$( rigVal s1 )]" "[ ENTER Answer  d Dismiss  o Link  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
 rigAssert "the menu Question holds the four, with their keys"         "$( rigVal menu.menu ) $( rigBoxHolds qm '│ Answer         ENTER │' ) $( rigBoxHolds qm '│ Reject             j │' ) $( rigBoxHolds qm '│ Dismiss            d │' ) $( rigBoxHolds qm '│ Show the link      o │' )" "question:answer 1 1 1 1"
-rigAssert "and the one that does not apply to this question is greyed there" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^qr|' | LC_ALL=C sed -n '4p' | LC_ALL=C cut -c18-23 )" "xxxxxx"
+rigAssert "and the one that does not apply to this question is greyed there" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^qr|' | sed -n '4p' | LC_ALL=C cut -c18-23 )" "xxxxxx"
 rigAssert "with the keys in the left window the status line names none of them, and that window's own key" "[$( rigVal sView )]" "[ y Answer  d Dismiss  o Link  a Active  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
 
 echo "-- Enter on a decision: the dialog of its answer, a digit chooses, words go with it, one call --"
@@ -603,7 +603,7 @@ rigAssert "a digit chooses the answer of that number"                 "[$( rigVa
 rigAssert "words are typed into the field"                            "[$( rigVal typed.dialog )]" "[answer:words|be sure]"
 rigAssert "Enter answers: the dialog closes, and the operation is called once, with the number chosen and the words" "[$( rigVal asked.dialog )] $( rigActCalls )" "[] [--manager-pending-reply-answer][--id][$rigAskDecision][--answer][2][--text][be sure]"
 rigAssert "its success stands in the status line"                     "[$( rigVal done.notice )] [$( rigVal done.dialog )]" "[answered: drop, as user-rig] []"
-rigAssert "and the list is read again after it"                       "$( LC_ALL=C sed -n '/^--manager-pending-reply-answer /,$p' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -x -F -- "$rigRead" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/read/' )" "read"
+rigAssert "and the list is read again after it"                       "$( sed -n '/^--manager-pending-reply-answer /,$p' "$MANAGER_SCREEN_RIG/calls" | grep -c -x -F -- "$rigRead" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/read/' )" "read"
 
 echo "-- y on a plain question: its words are the answer, an empty one is refused inside; o shows its link --"
 rigCase plain three.asks rows
@@ -714,7 +714,7 @@ rigAssert "before the count has come the row has none, at the root" "[$( rigVal 
 ## Pending Questions stands in the root alone, so the count shows there and Magic-Team (Agents) has no row of it.
 rigAssert "with two that wait the row shows [2] at the root; Magic-Team (Agents) holds Activity, Launchpad, Team Members and Routines, and no Pending Questions of its own" "[$( rigVal twoRoot )] [$( rigVal twoIn )] [$( rigVal twoInRows )]" "[$( rigRowOf 'Pending Questions [2]' )] [$( rigRowOf 'Activity' )] [.. activity launch team routines schedule]"
 rigAssert "when the count is read again it follows at the root: none that wait, [0]; Magic-Team (Agents) has no row of it to carry the number" "[$( rigVal zeroRoot )] [$( rigVal zeroIn )] [$( rigVal zeroInRows )]" "[$( rigRowOf 'Pending Questions [0]' )] [$( rigRowOf 'Activity' )] [.. activity launch team routines schedule]"
-rigAssert "the count is the operation of the list with --count, asked twice in all, and the list itself not at all" "$( LC_ALL=C grep -c -x -F -- "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" ) $( LC_ALL=C grep -c -x -F -- "$rigRead" "$MANAGER_SCREEN_RIG/calls" || : )" "2 0"
+rigAssert "the count is the operation of the list with --count, asked twice in all, and the list itself not at all" "$( grep -c -x -F -- "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" ) $( grep -c -x -F -- "$rigRead" "$MANAGER_SCREEN_RIG/calls" || : )" "2 0"
 rigCase countbad no.asks rows
 printf 'not a number\n' > "$MANAGER_SCREEN_RIG/rows.$rigRead --count"
 rigScriptCount <<'RIGSCRIPT'

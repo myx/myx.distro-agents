@@ -60,8 +60,8 @@ rigScan traced MDAT_SCAN_TRACE=1
 rigAssert "one line per section, in the order of the report" "$( LC_ALL=C sed -n 's/^scan-trace: \([a-z-]*\) [0-9]*s$/\1/p' "$rigTmp/traced.err" | LC_ALL=C tr '\n' ' ' )" "inbox external-owner-items permission-asks board-digest-review-and-registries recheck-dates dependencies slack-collect "
 echo "-- not traced --"
 rigScan plain
-rigAssert "nothing is said when it is unset" "$( LC_ALL=C grep -c '^scan-trace: ' "$rigTmp/plain.err" )" 0
-rigAssert "the report is the same with and without" "$( LC_ALL=C grep -v -e '^tokens' "$rigTmp/traced.out" | cksum ):$( LC_ALL=C grep -c . "$rigTmp/traced.out" | LC_ALL=C awk '{ print ( $1 > 10 ) ? "full" : "short" ; }' )" "$( LC_ALL=C grep -v -e '^tokens' "$rigTmp/plain.out" | cksum ):full"
+rigAssert "nothing is said when it is unset" "$( grep -c '^scan-trace: ' "$rigTmp/plain.err" )" 0
+rigAssert "the report is the same with and without" "$( LC_ALL=C grep -v -e '^tokens' "$rigTmp/traced.out" | cksum ):$( LC_ALL=C grep -c . "$rigTmp/traced.out" | awk '{ print ( $1 > 10 ) ? "full" : "short" ; }' )" "$( LC_ALL=C grep -v -e '^tokens' "$rigTmp/plain.out" | cksum ):full"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY SCAN TRACE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

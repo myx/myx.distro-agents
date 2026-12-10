@@ -41,26 +41,26 @@ printf '%s\n' '---' 'type: planning' '---' '' '# Rig sprint' '' '## The aim' '' 
 echo "-- 1. every wave and every task --"
 rigRun "$rigTmp/r1" --planning-read "$rigPlan"
 rigAssert "the read ends 1, since a task carries faults" "$rigRc" 1
-rigAssert "a WAVE row per wave" "$( LC_ALL=C grep -c '^WAVE	' "$rigTmp/r1.out" )" 2
+rigAssert "a WAVE row per wave" "$( grep -c '^WAVE	' "$rigTmp/r1.out" )" 2
 rigAssert "the session task's row, thinking absent" "$( LC_ALL=C grep '^T101	' "$rigTmp/r1.out" )" "$( printf 'T101\tBuild the floor\tsession\tdefault\tnormal\tnormal\t-\tmagic-developer\tmagic-tester\tnothing' )"
 rigAssert "the plain-agent task's row" "$( LC_ALL=C grep '^T102	' "$rigTmp/r1.out" )" "$( printf 'T102\tBatch the inputs\tplain-agent\trig-preset\tlow\tlow\toff\tmagic-developer\tmagic-tester\tT101' )"
 rigAssert "three task rows, nothing past the order" "$( LC_ALL=C grep -c '^T[0-9]' "$rigTmp/r1.out" )" 3
 echo "-- 4. a bad route and a missing owner are faults --"
-rigAssert "the bad route, with the task and the value" "$( LC_ALL=C grep -c '^FAULT	T201	route	queue$' "$rigTmp/r1.err" )" 1
-rigAssert "the missing owner" "$( LC_ALL=C grep -c '^FAULT	T201	owner	-$' "$rigTmp/r1.err" )" 1
-rigAssert "control: a good task is no fault" "$( LC_ALL=C grep -c '^FAULT	T10' "$rigTmp/r1.err" )" 0
+rigAssert "the bad route, with the task and the value" "$( grep -c '^FAULT	T201	route	queue$' "$rigTmp/r1.err" )" 1
+rigAssert "the missing owner" "$( grep -c '^FAULT	T201	owner	-$' "$rigTmp/r1.err" )" 1
+rigAssert "control: a good task is no fault" "$( grep -c '^FAULT	T10' "$rigTmp/r1.err" )" 0
 echo "-- 2. one wave --"
 rigRun "$rigTmp/r2" --planning-read "$rigPlan" --wave 1
-rigAssert "wave 1 alone: its two tasks, and its rows end 0" "$rigRc $( LC_ALL=C grep -c '^T[0-9]' "$rigTmp/r2.out" ) $( LC_ALL=C grep -c '^T201' "$rigTmp/r2.out" )" "0 2 0"
+rigAssert "wave 1 alone: its two tasks, and its rows end 0" "$rigRc $( LC_ALL=C grep -c '^T[0-9]' "$rigTmp/r2.out" ) $( grep -c '^T201' "$rigTmp/r2.out" )" "0 2 0"
 echo "-- 3. one task --"
 rigRun "$rigTmp/r3" --planning-read "$rigPlan" --task T102
-rigAssert "its block, the dispatch included, nothing of another task" "$rigRc $( LC_ALL=C grep -c 'RIG-DISPATCH-TWO' "$rigTmp/r3.out" ) $( LC_ALL=C grep -c -e RIG-DISPATCH-ONE -e RIG-DISPATCH-THREE "$rigTmp/r3.out" ) $( head -1 "$rigTmp/r3.out" )" "0 1 0 #### T102 - Batch the inputs"
+rigAssert "its block, the dispatch included, nothing of another task" "$rigRc $( grep -c 'RIG-DISPATCH-TWO' "$rigTmp/r3.out" ) $( LC_ALL=C grep -c -e RIG-DISPATCH-ONE -e RIG-DISPATCH-THREE "$rigTmp/r3.out" ) $( head -1 "$rigTmp/r3.out" )" "0 1 0 #### T102 - Batch the inputs"
 echo "-- 5. refused --"
 printf 'x\n' > "$rigWs/elsewhere/plan.md"
 rigRun "$rigTmp/r5" --planning-read "$rigWs/elsewhere/plan.md"
-rigAssert "a path outside a todo-sketchpad folder" "$rigRc $( LC_ALL=C grep -c 'is not under a todo-sketchpad folder' "$rigTmp/r5.err" )" "1 1"
+rigAssert "a path outside a todo-sketchpad folder" "$rigRc $( grep -c 'is not under a todo-sketchpad folder' "$rigTmp/r5.err" )" "1 1"
 rigRun "$rigTmp/r6" --planning-read "$rigPlan" --task T999
-rigAssert "a task that is not there" "$rigRc $( LC_ALL=C grep -c 'no task T999 under ## The order' "$rigTmp/r6.err" )" "1 1"
+rigAssert "a task that is not there" "$rigRc $( grep -c 'no task T999 under ## The order' "$rigTmp/r6.err" )" "1 1"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PLANNING READ CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

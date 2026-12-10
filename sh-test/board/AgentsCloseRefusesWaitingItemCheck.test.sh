@@ -97,8 +97,8 @@ echo "-- accept: an item whose condition stands is refused, and the condition is
 rigOp "$rigTmp/a1" --accept-review --team-member magic-coordinator task-rig-waits --summary "good work" --claim-checked "rig: the item was read"
 rigAssert "the accept is refused"                     "$( cat "$rigTmp/a1.rc" )" 1
 rigAssert "the item stays in review"                  "$( rigLoc task-rig-waits.md )" review
-rigAssert "the refusal names the condition"           "$( LC_ALL=C grep -c 'has the human-owner answered the rig question' "$rigTmp/a1" )" 1
-rigAssert "nothing was accepted"                      "$( LC_ALL=C grep -c 'verdict: accepted' "$rigData/board/review/task-rig-waits.md" )" 0
+rigAssert "the refusal names the condition"           "$( grep -c 'has the human-owner answered the rig question' "$rigTmp/a1" )" 1
+rigAssert "nothing was accepted"                      "$( grep -c 'verdict: accepted' "$rigData/board/review/task-rig-waits.md" )" 0
 
 echo "-- accept: an item with nothing outstanding still closes --"
 rigOp "$rigTmp/a2" --accept-review --team-member magic-coordinator task-rig-ready --summary "good work" --claim-checked "rig: the item was read"
@@ -111,13 +111,13 @@ printf -- '---\ntype: task\nowner: rig\ncondition: has the rig release been cut?
 rigOp "$rigTmp/a3" --accept-review --team-member magic-coordinator task-rig-deferred --claim-checked "rig: the item was read"
 rigAssert "the accept is refused"                     "$( cat "$rigTmp/a3.rc" )" 1
 rigAssert "the item stays parked"                     "$( rigLoc task-rig-deferred.md )" parked
-rigAssert "the refusal says it is parked"             "$( LC_ALL=C grep -c 'parked' "$rigTmp/a3" )" 1
+rigAssert "the refusal says it is parked"             "$( grep -c 'parked' "$rigTmp/a3" )" 1
 
 echo "-- move-to-processed: a waiting item is refused --"
 rigOp "$rigTmp/m1" --move-to-processed --team-member magic-coordinator task-rig-waits.md --from-state:review
 rigAssert "the move is refused"                       "$( cat "$rigTmp/m1.rc" )" 1
 rigAssert "the item stays in review"                  "$( rigLoc task-rig-waits.md )" review
-rigAssert "the refusal names the condition"           "$( LC_ALL=C grep -c 'has the human-owner answered the rig question' "$rigTmp/m1" )" 1
+rigAssert "the refusal names the condition"           "$( grep -c 'has the human-owner answered the rig question' "$rigTmp/m1" )" 1
 
 echo "-- move-to-processed: a parked item is refused --"
 rigOp "$rigTmp/m2" --move-to-processed --team-member magic-coordinator task-rig-deferred.md --from-state:parked
@@ -166,19 +166,19 @@ printf -- '---\ntype: task\nowner: rig\ncondition: unmet: the rig answer has not
 rigOp "$rigTmp/m8" --move-to-processed --team-member magic-coordinator task-rig-unmet.md --from-state:running
 rigAssert "an unmet: condition is refused"             "$( cat "$rigTmp/m8.rc" )" 1
 rigAssert "the item stays where it was"                "$( rigLoc task-rig-unmet.md )" running
-rigAssert "the refusal names the unmet condition"      "$( LC_ALL=C grep -c 'the rig answer has not arrived' "$rigTmp/m8" )" 1
+rigAssert "the refusal names the unmet condition"      "$( grep -c 'the rig answer has not arrived' "$rigTmp/m8" )" 1
 printf -- '---\ntype: task\nowner: rig\ncondition: met: 2026-11-22 20:58 +0200: a close may answer it\n---\n\nrig item whose close removes its condition\n' \
 	| rigOwnerBoardPut running task-rig-removed.md
 rigOp "$rigTmp/m9" --move-to-processed --team-member magic-coordinator task-rig-removed.md --from-state:running --header:remove:condition
 rigAssert "a close removing a met condition closes"     "$( cat "$rigTmp/m9.rc" ):$( rigLoc task-rig-removed.md )" 0:processed
-rigAssert "the closed item carries no condition"       "$( LC_ALL=C grep -c '^condition: ' "$rigData/board/processed/task-rig-removed.md" )" 0
+rigAssert "the closed item carries no condition"       "$( grep -c '^condition: ' "$rigData/board/processed/task-rig-removed.md" )" 0
 printf -- '---\ntype: task\nowner: rig\ncondition: unmet: the rig answer has not arrived\n---\n\nrig item whose close removes an unmet condition\n' \
 	| rigOwnerBoardPut running task-rig-unmet-removed.md
 rigOp "$rigTmp/m10" --move-to-processed --team-member magic-coordinator task-rig-unmet-removed.md --from-state:running --header:remove:condition
 rigAssert "removing an unmet condition does not clear it" "$( cat "$rigTmp/m10.rc" )" 1
 rigAssert "the item stays where it was"                "$( rigLoc task-rig-unmet-removed.md )" running
-rigAssert "the refusal names the unmet condition"      "$( LC_ALL=C grep -c 'the rig answer has not arrived' "$rigTmp/m10" )" 1
-rigAssert "and the item keeps its condition line"      "$( LC_ALL=C grep -c '^condition: unmet: ' "$rigData/board/running/task-rig-unmet-removed.md" )" 1
+rigAssert "the refusal names the unmet condition"      "$( grep -c 'the rig answer has not arrived' "$rigTmp/m10" )" 1
+rigAssert "and the item keeps its condition line"      "$( grep -c '^condition: unmet: ' "$rigData/board/running/task-rig-unmet-removed.md" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CLOSE REFUSES WAITING ITEM CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

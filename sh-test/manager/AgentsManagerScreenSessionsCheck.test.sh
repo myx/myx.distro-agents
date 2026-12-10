@@ -79,10 +79,10 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigCalls(){ ## how many times the stand-in was started. The list of the locations, which every start of the screen reads, is not counted.
-	LC_ALL=C grep -c -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigListCalls(){ ## how many times the one list of the sessions was asked for: the question this case is about, not every call it made
-	LC_ALL=C grep -c -x -F -- '--manager-session-list' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- '--manager-session-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigCall(){ ## number -- the arguments of that start, the list of the locations, which every start of the screen reads and `a` reads again, not counted
 	LC_ALL=C grep -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C sed -n "${1}p"
@@ -92,7 +92,7 @@ rigLooks(){ ## tag, line counted from 1, the cells from and to counted from 1 --
 }
 
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
 }
 
 echo "-- the sessions, each by its name or its id, with its state: Active Sessions, and Closed Sessions --"
@@ -220,7 +220,7 @@ rigAssert "each agent with its state, in a table under a heading, a column no ag
 	"[ Agents][  MEMBER             STATE     SINCE][  magic-coordinator  waiting   2026-10-12 16:57 +0300][  magic-tester       thinking  2026-10-12 17:05 +0300][  keeper-myx         finished  until 2026-10-12 18:00 +0300]"
 rigAssert "a lone run says that it is one, and when it ended"        "[$( rigPane t 3 )][$( rigPane t 4 )][$( rigPane t 7 )]" \
 	"[ one lone run with no name][  state    finished][  ended    2026-10-11 14:51 +0300 (35h ago)]"
-rigAssert "on the row that goes up the pane is every session of the list as a table, nothing above it, how many in the frame" "[$( rigPane u 3 )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | LC_ALL=C grep -c -F ' 1 row ' )" "[  SESSION                STATE     AGE  AGENTS  TOKENS  MEMBERS] 1"
+rigAssert "on the row that goes up the pane is every session of the list as a table, nothing above it, how many in the frame" "[$( rigPane u 3 )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | grep -c -F ' 1 row ' )" "[  SESSION                STATE     AGE  AGENTS  TOKENS  MEMBERS] 1"
 
 echo "-- the list read again --"
 rigCase again five.rows five.rows moved.rows
@@ -299,7 +299,7 @@ keys LEFT$( rigKeys PGUP 20 )
 get first
 RIGSCRIPT
 rigCpuMark after
-rigSecondsTaken="$( LC_ALL=C awk 'function secondsOf( timeText,   timeParts ) { split( timeText, timeParts, /[ms]/ ) ; return timeParts[1] * 60 + timeParts[2] ; } FNR == 2 { cpuTotal[ FILENAME ] = secondsOf( $1 ) + secondsOf( $2 ) ; } END { print int( cpuTotal[ ARGV[ 2 ] ] - cpuTotal[ ARGV[ 1 ] ] ) ; }' "$rigTmp/cpu.before" "$rigTmp/cpu.after" )"
+rigSecondsTaken="$( awk 'function secondsOf( timeText,   timeParts ) { split( timeText, timeParts, /[ms]/ ) ; return timeParts[1] * 60 + timeParts[2] ; } FNR == 2 { cpuTotal[ FILENAME ] = secondsOf( $1 ) + secondsOf( $2 ) ; } END { print int( cpuTotal[ ARGV[ 2 ] ] - cpuTotal[ ARGV[ 1 ] ] ) ; }' "$rigTmp/cpu.before" "$rigTmp/cpu.after" )"
 rigAssert "the pane has thirty lines, and the level five hundred sessions under its first row" "$( rigVal a.listHeight ) $( rigVal a.rows )" "29 501"
 rigAssert "four hundred times Down moves the selection four hundred rows, with its row in view" "$( rigVal moved.index ) $( rigVal moved.top ) [$( rigVal movedRow )]" "400 372 [>session 101            finished ►]"
 rigAssert "PageDown reaches the last one"                            "$( rigVal last.index ) $( rigVal last.top ) [$( rigVal lastRow )]" "500 472 [>session 001            finished ►]"
@@ -310,14 +310,14 @@ rigAssert "all those keys were taken in a few seconds"               "$( [ "$rig
 
 echo "-- a session row of eight fields still draws, and the three more fields change nothing else that is drawn --"
 ## Each session row gets the three control fields: alive, gone, ended in order, and two with none.
-LC_ALL=C awk -F'\t' 'BEGIN { OFS = "\t" ; }
+awk -F'\t' 'BEGIN { OFS = "\t" ; }
 	$1 != "session" { print ; next ; }
 	{ sessionNo++ ; threeFields = ( sessionNo == 1 ? "running\t2026-10-12_16:58_+0300\talive" : sessionNo == 2 ? "member-dead\t2026-10-12_09:40_+0300\tgone" : sessionNo == 3 ? "finished\t2026-10-11_14:51_+0300\tnone" : "-\t-\tnone" )
 	  for ( fieldAt = 1 ; fieldAt <= 8 ; fieldAt++ ) printIt = printIt ( fieldAt == 1 ? "" : OFS ) $fieldAt
 	  for ( fieldAt = NF - 4 ; fieldAt <= NF ; fieldAt++ ) tailPart = tailPart ( fieldAt == NF - 4 ? "" : OFS ) $fieldAt
 	  print printIt OFS threeFields OFS tailPart ; printIt = "" ; tailPart = "" ; }
 ' "$rigTmp/five.rows" > "$rigTmp/wide.rows"
-rigAssert "control: each of the five session rows of the fixture has the three appended fields now, and every other row is as it was" "$( LC_ALL=C awk -F'\t' '$1 == "session" { sessionRows++ ; if ( NF == 16 ) wideRows++ ; } END { print sessionRows + 0 ":" wideRows + 0 ; }' "$rigTmp/wide.rows" ) $( LC_ALL=C grep -v '^session' "$rigTmp/wide.rows" | cmp -s - <( LC_ALL=C grep -v '^session' "$rigTmp/five.rows" ) && echo same )" "5:5 same"
+rigAssert "control: each of the five session rows of the fixture has the three appended fields now, and every other row is as it was" "$( awk -F'\t' '$1 == "session" { sessionRows++ ; if ( NF == 16 ) wideRows++ ; } END { print sessionRows + 0 ":" wideRows + 0 ; }' "$rigTmp/wide.rows" ) $( LC_ALL=C grep -v '^session' "$rigTmp/wide.rows" | cmp -s - <( LC_ALL=C grep -v '^session' "$rigTmp/five.rows" ) && echo same )" "5:5 same"
 rigWideDrawn(){ ## the fixture -- what the screen draws of it: the list, the left pane of a session, its level, the left pane of an agent, and of a closed session
 	rigCase "wide-$1" "$1"
 	rigScript <<'RIGSCRIPT'
@@ -351,25 +351,25 @@ RIGSCRIPT
 }
 rigDrawnEight="$( rigWideDrawn five.rows )"
 rigDrawnEleven="$( rigWideDrawn wide.rows )"
-rigAssert "control: the screen was driven through the list, a session, its level and an agent, and drew each" "$( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c -e '^l|' -e '^s|' -e '^i|' -e '^t|' -e '^u|' | LC_ALL=C awk '{ print ( $1 >= 200 ) ? "drawn" : "not drawn: " $1 ; }' ) $( printf '%s\n' "$rigDrawnEight" | LC_ALL=C sed -n 's/^a\.rows=//p' ) $( printf '%s\n' "$rigDrawnEight" | LC_ALL=C sed -n 's/^in\.path=//p' ) $( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c 'DRIVER-FAILED' )" "drawn 5 magic-team/activity/active-sessions/$rigS1 0"
+rigAssert "control: the screen was driven through the list, a session, its level and an agent, and drew each" "$( printf '%s\n' "$rigDrawnEight" | grep -c -e '^l|' -e '^s|' -e '^i|' -e '^t|' -e '^u|' | awk '{ print ( $1 >= 200 ) ? "drawn" : "not drawn: " $1 ; }' ) $( printf '%s\n' "$rigDrawnEight" | sed -n 's/^a\.rows=//p' ) $( printf '%s\n' "$rigDrawnEight" | sed -n 's/^in\.path=//p' ) $( printf '%s\n' "$rigDrawnEight" | grep -c 'DRIVER-FAILED' )" "drawn 5 magic-team/activity/active-sessions/$rigS1 0"
 rigLeftOf(){ ## a drawing -- its lines as they are, but of each line of a screen the left pane alone, without the spaces at its end, and of that nothing where it speaks of a control thread, nor anything of the left pane of the list (l), whose table of the sessions marks a thread that is gone; how many lines the pane holds is left out, and how many writes a drawing took, since the line of a control thread is drawn in the colour of its state, and how many times the screen was drawn, which is as many as the turns it waited for a call, by the clock of the host
 	printf '%s\n' "$1" | LC_ALL=C grep -v -e '\.viewLines=' -e '\.frames=' -e '\.puts=' | LC_ALL=C awk '{ lineRest = substr( $0, 6 ) ; cutAt = index( lineRest, "│" ) ; if ( substr( $0, 2, 1 ) != "|" || substr( $0, 3, 3 ) != "│" || ! cutAt ) { print ; next ; } leftText = substr( $0, 1, 5 ) substr( lineRest, 1, cutAt - 1 ) ; sub( / +$/, "", leftText ) ; if ( leftText ~ /control/ || substr( $0, 1, 1 ) == "l" ) leftText = substr( $0, 1, 5 ) ; print leftText ; }'
 }
 rigListOf(){ ## a drawing -- of each line of a screen the list alone, after the tag of its screen, without the spaces at its end
-	printf '%s\n' "$1" | LC_ALL=C grep '^[a-z]|.*│║' | LC_ALL=C sed -e 's/^\(..\).*│║/\1/' -e 's/ *║|$//'
+	printf '%s\n' "$1" | LC_ALL=C grep '^[a-z]|.*│║' | sed -e 's/^\(..\).*│║/\1/' -e 's/ *║|$//'
 }
-rigAssert "from the eight fields the pane of a session says - of its control thread, and no row of the list carries a mark" "$( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c -e '^s|│ control  -  ' -e '^u|│ control  -  ' ) $( rigListOf "$rigDrawnEight" | LC_ALL=C grep -c -e ' x [a-z-]*$' )" "2 0"
-rigAssert "with the three more fields it says what they tell: a thread that lives, one that ended in order, and what each stored" "$( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -F -e 's|│ control  alive; stored running, set 2026-10-12 16:58 +0300 (9h ago)  ' ) $( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -F -e 'u|│ control  none; stored finished, set 2026-10-11 14:51 +0300 (35h ago)  ' )" "1 1"
-rigAssert "the list marks the one session whose thread is gone, on each of the two screens that show the list of the sessions, and no other row differs; the table of the sessions in the left pane marks it too" "$( diff <( rigListOf "$rigDrawnEight" ) <( rigListOf "$rigDrawnEleven" ) | LC_ALL=C grep -c '^> ' ) $( diff <( rigListOf "$rigDrawnEight" ) <( rigListOf "$rigDrawnEleven" ) | LC_ALL=C grep -c -F -e '| 22222222-0000-4000-…... x waiting' ) $( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -E -e '^l\|│ 22222222-0000-4000-[0-9-]* +x waiting ' )" "2 0 1"
+rigAssert "from the eight fields the pane of a session says - of its control thread, and no row of the list carries a mark" "$( printf '%s\n' "$rigDrawnEight" | grep -c -e '^s|│ control  -  ' -e '^u|│ control  -  ' ) $( rigListOf "$rigDrawnEight" | LC_ALL=C grep -c -e ' x [a-z-]*$' )" "2 0"
+rigAssert "with the three more fields it says what they tell: a thread that lives, one that ended in order, and what each stored" "$( printf '%s\n' "$rigDrawnEleven" | grep -c -F -e 's|│ control  alive; stored running, set 2026-10-12 16:58 +0300 (9h ago)  ' ) $( printf '%s\n' "$rigDrawnEleven" | grep -c -F -e 'u|│ control  none; stored finished, set 2026-10-11 14:51 +0300 (35h ago)  ' )" "1 1"
+rigAssert "the list marks the one session whose thread is gone, on each of the two screens that show the list of the sessions, and no other row differs; the table of the sessions in the left pane marks it too" "$( diff <( rigListOf "$rigDrawnEight" ) <( rigListOf "$rigDrawnEleven" ) | grep -c '^> ' ) $( diff <( rigListOf "$rigDrawnEight" ) <( rigListOf "$rigDrawnEleven" ) | grep -c -F -e '| 22222222-0000-4000-…... x waiting' ) $( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -E -e '^l\|│ 22222222-0000-4000-[0-9-]* +x waiting ' )" "2 0 1"
 rigAssert "everything else is read by position as before: but for what it says of the control thread, the screen draws and reports cell for cell what it draws from the eight" "$( [ "$( rigLeftOf "$rigDrawnEleven" )" = "$( rigLeftOf "$rigDrawnEight" )" ] && echo same || { echo differs ; diff <( rigLeftOf "$rigDrawnEight" ) <( rigLeftOf "$rigDrawnEleven" ) | sed -n 1,6p ; } )" "same"
 
 echo "-- a session one of whose runs the provider refused for its usage limit --"
 ## The waiting session's row gets its tokens and the usage-limit wording; every other row gets `-`.
-LC_ALL=C awk -F'\t' 'BEGIN { OFS = "\t" ; }
+awk -F'\t' 'BEGIN { OFS = "\t" ; }
 	$1 != "session" { print ; next ; }
 	{ sessionNo++ ; $12 = ( sessionNo == 2 ? "100" : "-" ) ; $13 = ( sessionNo == 2 ? "stopped on the provider usage limit: reopens 2026-11-01 00:00 UTC" : "-" ) ; print ; }
 ' "$rigTmp/wide.rows" > "$rigTmp/limit.rows"
-rigAssert "control: the one flagged session row carries its tokens and its usage-limit flag, and every other row is as it was" "$( LC_ALL=C awk -F'\t' '$1 == "session" { sessionRows++ ; if ( NF == 16 && $13 != "-" ) flaggedRows++ ; } END { print sessionRows + 0 ":" flaggedRows + 0 ; }' "$rigTmp/limit.rows" ) $( LC_ALL=C grep -v '^session' "$rigTmp/limit.rows" | cmp -s - <( LC_ALL=C grep -v '^session' "$rigTmp/wide.rows" ) && echo same )" "5:1 same"
+rigAssert "control: the one flagged session row carries its tokens and its usage-limit flag, and every other row is as it was" "$( awk -F'\t' '$1 == "session" { sessionRows++ ; if ( NF == 16 && $13 != "-" ) flaggedRows++ ; } END { print sessionRows + 0 ":" flaggedRows + 0 ; }' "$rigTmp/limit.rows" ) $( LC_ALL=C grep -v '^session' "$rigTmp/limit.rows" | cmp -s - <( LC_ALL=C grep -v '^session' "$rigTmp/wide.rows" ) && echo same )" "5:1 same"
 rigCase limit limit.rows
 rigScript <<'RIGSCRIPT'
 size 120 40
@@ -385,11 +385,11 @@ get session
 show s
 RIGSCRIPT
 rigAssert "the list marks the session whose run was refused, ahead of its state, and leaves the one with no flag as it was" \
-	"$( rigVal row3 | LC_ALL=C grep -c -F -e '⏳' ):$( rigVal row2 | LC_ALL=C grep -c -F -e '⏳' )" "1:0"
+	"$( rigVal row3 | grep -c -F -e '⏳' ):$( rigVal row2 | grep -c -F -e '⏳' )" "1:0"
 rigAssert "the mark stands ahead of the state of that session, and of the mark of its control thread" \
-	"$( rigVal row3 | LC_ALL=C grep -c -F -e '⏳ x waiting' )" "1"
+	"$( rigVal row3 | grep -c -F -e '⏳ x waiting' )" "1"
 rigAssert "and the left pane says the two facts with the date, the one wording of the row" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -e 'stopped on the provider usage limit: reopens 2026-11-01 00:00 UTC' )" "1"
+	"$( printf '%s\n' "$rigOut" | grep -c -F -e 'stopped on the provider usage limit: reopens 2026-11-01 00:00 UTC' )" "1"
 
 echo "-- a partitioned spawn: the parent row and its member rows carry one identifying part and one short id --"
 ## Names as the spawner writes them; the list draws them as they are.
@@ -412,10 +412,10 @@ get part
 show part
 RIGSCRIPT
 rigAssert "the list draws three sessions: the parent, and the two members of one member, each of them with the same short id" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '║ non-agent parent of magic-team.verify.routine.md (66666666' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '║ magic-developer, verify (66666666)' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '║ magic-tester, verify (66666666)' )" \
+	"$( printf '%s\n' "$rigOut" | grep -c -F '║ non-agent parent of magic-team.verify.routine.md (66666666' ):$( printf '%s\n' "$rigOut" | grep -c -F '║ magic-developer, verify (66666666)' ):$( printf '%s\n' "$rigOut" | grep -c -F '║ magic-tester, verify (66666666)' )" \
 	"1:1:1"
 rigAssert "the parent row reads non-agent, never agent-less" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '║ agent-less' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '║ non-agent parent of' )" "0:1"
+	"$( printf '%s\n' "$rigOut" | grep -c -F '║ agent-less' ):$( printf '%s\n' "$rigOut" | grep -c -F '║ non-agent parent of' )" "0:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN SESSIONS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

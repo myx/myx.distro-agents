@@ -43,10 +43,10 @@ rigScheduleSetup(){ ## number of keepers (01 up)
 	## The store folders are made by the write that fills them.
 	## The real work-duty routine, but for its scan: the scan collects over a window and reads the Slack of the rig, which a check of the loop does
 	## not need (the routine's own text is held by AgentsScheduleLoopCheck, section 0).
-	LC_ALL=C sed -e 's/^input-scan-def: .*$/input-scan-def: none/' "$rigPackage/skillset/magic-team/magic-team/magic-team.work-duty.routine.md" > "$rigSkills/magic-team/magic-team.work-duty.routine.md" \
+	sed -e 's/^input-scan-def: .*$/input-scan-def: none/' "$rigPackage/skillset/magic-team/magic-team/magic-team.work-duty.routine.md" > "$rigSkills/magic-team/magic-team.work-duty.routine.md" \
 		|| rigRefuse "the work-duty routine is not in the package skillset"
 	## The coordinator's own duty routine of the package too, but for its scan and the sections it includes (the rig holds no advance routine to take them of).
-	LC_ALL=C sed -e 's/^input-scan-def: .*$/input-scan-def: none/' -e '/^includes: /d' "$rigPackage/skillset/magic-team/magic-coordinator/magic-coordinator.work-duty.routine.md" > "$rigSkills/magic-coordinator/magic-coordinator.work-duty.routine.md" \
+	sed -e 's/^input-scan-def: .*$/input-scan-def: none/' -e '/^includes: /d' "$rigPackage/skillset/magic-team/magic-coordinator/magic-coordinator.work-duty.routine.md" > "$rigSkills/magic-coordinator/magic-coordinator.work-duty.routine.md" \
 		|| rigRefuse "the coordinator's work-duty routine is not in the package skillset"
 	local rigBody="# Opening steps\n\nNone.\n\n# Steps\n\n1. **work**: work.\n\n# Closure steps\n\nNone.\n\n# Routine's local procedures\n\nNone.\n"
 	printf -- "---\ntype: routine\nexecutors: keeper-rig-01\nmaintainers: rig\nrequires-session-kind: standalone\nruns-at: daily 09:00\n---\n# keeper-rig-01.auto.routine\n\n$rigBody" > "$rigSkills/keeper-rig-01/keeper-rig-01.auto.routine.md"
@@ -109,11 +109,11 @@ rigLiveDoorOpen(){
 }
 rigLive(){ ## member, idle|working -- the run of that member's duty in the rig: a stand-in process, a record, a thread and a store; its spawn id in rigLiveSpawn
 	local liveRecord liveSpawn liveLeft
-	liveRecord="$( LC_ALL=C grep -l -x "owner: $1" $( LC_ALL=C grep -l -x 'routine: magic-team.work-duty.routine.md' "$rigSp"/*/*.spawn.md ) | head -1 )"
+	liveRecord="$( grep -l -x "owner: $1" $( grep -l -x 'routine: magic-team.work-duty.routine.md' "$rigSp"/*/*.spawn.md ) | head -1 )"
 	liveSpawn="${liveRecord##*/}" ; liveSpawn="${liveSpawn%.spawn.md}"
 	## The real start of this duty ends a moment after its record says so, with a last milestone of its own; the run of the rig is made after that, or it is written over. A loaded machine takes minutes over it: the wait is bounded at ten.
 	liveLeft=3000
-	while [ "$liveLeft" -gt 0 ] && ! LC_ALL=C grep -q ' end$' "$rigStores/$liveSpawn/milestones" 2> /dev/null ; do sleep 0.2 ; liveLeft=$(( liveLeft - 1 )) ; done
+	while [ "$liveLeft" -gt 0 ] && ! grep -q ' end$' "$rigStores/$liveSpawn/milestones" 2> /dev/null ; do sleep 0.2 ; liveLeft=$(( liveLeft - 1 )) ; done
 	## The item of a live duty is a running dispatch. The real start of this rig ends at once (no agent CLI), so the proxy put its dispatch item in processed as
 	## dispatch-failed. A run whose item is processed is ended by its session's control thread once SESSION_CONTROL_CLOSING_SECONDS have passed
 	## (AgentsTools.SessionControlRelease.include), on the rig's own clock: a check that moves that clock hours ahead would lose every stand-in to that rule.
@@ -130,9 +130,9 @@ rigLive(){ ## member, idle|working -- the run of that member's duty in the rig: 
 				|| rigRefuse "the owner could not move ${liveItem##*/} back to running"
 		done
 	done
-	if ! LC_ALL=C grep -q '^session-thread: ' "$liveRecord" ; then
+	if ! grep -q '^session-thread: ' "$liveRecord" ; then
 		: "${liveRecord:?liveRecord is not set -- nothing was written}"
-		LC_ALL=C awk '{ print ; } /^status: / { print "session-thread: CRIG00001:1760000000.0000" NR ; }' "$liveRecord" > "$liveRecord.next" && mv -f "$liveRecord.next" "$liveRecord"
+		awk '{ print ; } /^status: / { print "session-thread: CRIG00001:1760000000.0000" NR ; }' "$liveRecord" > "$liveRecord.next" && mv -f "$liveRecord.next" "$liveRecord"
 	fi
 	rigLiveDoorOpen || return 1
 	rigLiveFifo="$rigLiveDoor" bash -c 'exec 0<"$rigLiveFifo" ; IFS= read -r rigLiveLine ; exit 0' runner 5>&- > /dev/null 2>&1 < /dev/null &
@@ -197,8 +197,8 @@ rigWaitStarts(){ ## -- until the starts the loop made in the background have end
 	waitLeft=25
 	while [ "$waitLeft" -gt 0 ] ; do
 		waitOpen=""
-		for waitRecord in $( LC_ALL=C grep -l '^status: spawn-started$' "$rigSp"/*/*.spawn.md 2> /dev/null ) ; do
-			LC_ALL=C grep -q '^exit-code: ' "$waitRecord" || waitOpen=1
+		for waitRecord in $( grep -l '^status: spawn-started$' "$rigSp"/*/*.spawn.md 2> /dev/null ) ; do
+			grep -q '^exit-code: ' "$waitRecord" || waitOpen=1
 		done
 		[ -n "$waitOpen" ] || break
 		sleep 0.2 ; waitLeft=$(( waitLeft - 1 ))
@@ -215,14 +215,14 @@ rigDispatch(){ ## words... -- one call of DistroAgentsDispatcher.fn.sh from the 
 		MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigScn" bash "$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" "$@" ) > /dev/null 2>&1 < /dev/null
 }
 rigSaid(){ ## name of a run, fixed text -- how many lines of its errors hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigDir/$1.err" || :
+	grep -c -F -- "$2" "$rigDir/$1.err" || :
 }
 rigStartsOf(){ ## member -- how many starts of that member the console of the rig logged
 	[ -f "$rigDir/console.log" ] || { printf '0\n' ; return 0 ; }
 	LC_ALL=C grep -c -E -- "^start [0-9]+ $1\$" "$rigDir/console.log" || :
 }
 rigRecordsOf(){ ## routine file name -- how many spawn records of the rig name that routine
-	LC_ALL=C grep -l -x "routine: $1" "$rigSp"/*/*.spawn.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
+	LC_ALL=C grep -l -x "routine: $1" "$rigSp"/*/*.spawn.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
 }
 rigCalls(){ ## method -- how many calls of that Slack method the fake curl logged
 	[ -f "$rigScn/calls" ] || { printf '0\n' ; return 0 ; }

@@ -73,7 +73,7 @@ AgentsToolsStrayStoreInboxRig(){ ## from, date, the tables folder
 	for inboxTable in "$inboxTables"/* ; do
 		[ -f "$inboxTable" ] || continue
 		## The two values go in with -v, so BEGIN has them: an assignment after the program is made only when the file is reached.
-		if LC_ALL=C awk -F'\t' -v who="$inboxFrom" -v when="$inboxDate" "$agentsBoardDispatchEpochAwk"'
+		if awk -F'\t' -v who="$inboxFrom" -v when="$inboxDate" "$agentsBoardDispatchEpochAwk"'
 			BEGIN { at = epochOf(when) ; if ( at < 0 ) exit 1 ; }
 			$1 == who && $2 + 0 <= at && at <= $3 + 0 { hit = 1 ; exit ; }
 			END { exit ( hit ? 0 : 1 ) ; }' "$inboxTable" ; then
@@ -160,7 +160,7 @@ AgentsToolsStrayStoreReturn(){ ## workspace, --apply (optional), --inbox-to <rig
 		if [ "$retKind" = inbox ] && [ -n "$retInboxTo" ] && { [ "$retRig" = "-" ] || [ "$retRig" = "ambiguous" ] ; } ; then retRig="$retInboxTo" ; fi
 		## The owner's word item by item: the line of the item in the file given, for an item no run placed.
 		if [ "$retKind" = inbox ] && [ -n "$retPlaceFrom" ] && { [ "$retRig" = "-" ] || [ "$retRig" = "ambiguous" ] ; } ; then
-			retPlaced="$( LC_ALL=C awk -F'\t' -v rel="$retRel" '$2 == rel { print $1 ; exit ; }' "$retPlaceFrom" )"
+			retPlaced="$( awk -F'\t' -v rel="$retRel" '$2 == rel { print $1 ; exit ; }' "$retPlaceFrom" )"
 			[ -z "$retPlaced" ] || retRig="$retPlaced"
 		fi
 		if { [ "$retKind" = board ] || [ "$retKind" = inbox ] ; } && [ "$retRig" != "-" ] && [ "$retRig" != "ambiguous" ] ; then
@@ -172,7 +172,7 @@ AgentsToolsStrayStoreReturn(){ ## workspace, --apply (optional), --inbox-to <rig
 					if [ -d "$retRigWs" ] && [ "$retRigWs" != "$retWs" ] && retRoot="$( AgentsToolsTeamDataRootOf "$retRigWs" )" && [ -n "$retRoot" ] && [ "$retRoot" != "$retStore" ] ; then
 						retDest="$retRoot/$retRel"
 						if [ ! -e "$retDest" ] ; then retVerdict=move
-						elif LC_ALL=C cmp -s "$retStore/$retRel" "$retDest" ; then retVerdict=same
+						elif cmp -s "$retStore/$retRel" "$retDest" ; then retVerdict=same
 						elif [ -n "$retDrop" ] && [ "$retDest" -nt "$retStore/$retRel" ] ; then retVerdict=superseded
 						else retVerdict=differs
 						fi

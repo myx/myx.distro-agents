@@ -30,23 +30,23 @@ rigAssert(){ ## what is asserted, got, want
 rigRule="Each deliverable your routine declares is named in the outcome or the findings, with where it landed as <place>:<path>."
 
 echo "-- 1. the handback tool states the requirement --"
-rigAssert "the handback declaration carries the rule" "$( LC_ALL=C grep -c -F "$rigRule" "$rigWire" )" "1"
+rigAssert "the handback declaration carries the rule" "$( grep -c -F "$rigRule" "$rigWire" )" "1"
 rigAssert "and it sits in the SubagentHandback declaration, not another tool's" \
 	"$( LC_ALL=C grep -c "\"name\":\"SubagentHandback\".*Each deliverable your routine declares" "$rigWire" )" "1"
 
 echo "-- 2. the report template's contract carries the same rule --"
-rigAssert "the template names where a deliverable landed" "$( LC_ALL=C grep -c -F 'with where it landed as `<place>:<path>`' "$rigTemplate" )" "1"
-rigAssert "and says the tooling states it and checks nothing yet" "$( LC_ALL=C grep -c -F 'The tooling states the rule and checks nothing yet' "$rigTemplate" )" "1"
+rigAssert "the template names where a deliverable landed" "$( grep -c -F 'with where it landed as `<place>:<path>`' "$rigTemplate" )" "1"
+rigAssert "and says the tooling states it and checks nothing yet" "$( grep -c -F 'The tooling states the rule and checks nothing yet' "$rigTemplate" )" "1"
 
 echo "-- 3. controls: the sentence is the rule's own --"
 rigAssert "control: another tool's declaration does not carry it" \
-	"$( LC_ALL=C awk '/"name":"SubagentHandback"/ { next ; } /Each deliverable your routine declares/ { n++ } END { print n + 0 ; }' "$rigWire" )" "0"
+	"$( awk '/"name":"SubagentHandback"/ { next ; } /Each deliverable your routine declares/ { n++ } END { print n + 0 ; }' "$rigWire" )" "0"
 rigAssert "control: the same pattern finds a phrase every declaration carries" \
-	"$( LC_ALL=C grep -c -F 'A failure returns ERROR.' "$rigWire" )" "5"
+	"$( grep -c -F 'A failure returns ERROR.' "$rigWire" )" "5"
 
 echo "-- 4. control: the two sites say one thing --"
 rigAssert "the wire's shape and the template's shape are the same words" \
-	"$( LC_ALL=C grep -o -F '<place>:<path>' "$rigWire" | LC_ALL=C grep -c . ):$( LC_ALL=C grep -o -F '<place>:<path>' "$rigTemplate" | LC_ALL=C grep -c . )" "1:1"
+	"$( LC_ALL=C grep -o -F '<place>:<path>' "$rigWire" | grep -c . ):$( LC_ALL=C grep -o -F '<place>:<path>' "$rigTemplate" | grep -c . )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DELIVERABLE PLACE STATED CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

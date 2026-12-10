@@ -81,7 +81,7 @@ AgentsToolsSessionRoutineFileInto(){ ## variable name, session id
 AgentsToolsRoutineDeliverablesInForce(){ ## session id
 	local dlSession="$1" dlFrame="" dlPath=""
 	type AgentsToolsSessionRoutineStackLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
-	dlFrame="$( AgentsToolsSessionRoutineStackLines "$dlSession" | LC_ALL=C awk '$0 ~ /:current$/ { frameName = $0 ; sub( /^routine-stack: /, "", frameName ) ; sub( /:current$/, "", frameName ) ; } END { if ( frameName != "" ) print frameName ; }' )"
+	dlFrame="$( AgentsToolsSessionRoutineStackLines "$dlSession" | awk '$0 ~ /:current$/ { frameName = $0 ; sub( /^routine-stack: /, "", frameName ) ; sub( /:current$/, "", frameName ) ; } END { if ( frameName != "" ) print frameName ; }' )"
 	if [ -n "$dlFrame" ] ; then
 		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 		dlPath="$( AgentsToolsSpawnRoutineResolve "$dlFrame" 2> /dev/null )" || :
@@ -207,7 +207,7 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 					;;
 				esac
 				## The declared executors can hold it; an unannotated mismatch is the only fault, as an annotation in the routine's own tooling list that narrows who runs a call of that prefix is the routine saying so itself.
-				opsAnnotated="$( printf '%s\n' "$opsTooling" | LC_ALL=C awk -v wantPrefix="${opsPrefix%\*}" 'index( $0, "- `" wantPrefix ) == 1 && $0 ~ / only$/ { annotatedFound = 1 ; } END { if ( annotatedFound ) print "yes" ; }' )"
+				opsAnnotated="$( printf '%s\n' "$opsTooling" | awk -v wantPrefix="${opsPrefix%\*}" 'index( $0, "- `" wantPrefix ) == 1 && $0 ~ / only$/ { annotatedFound = 1 ; } END { if ( annotatedFound ) print "yes" ; }' )"
 				[ -z "$opsAnnotated" ] || continue
 				for opsExecutor in $opsExecutors ; do
 					opsHolds="yes"

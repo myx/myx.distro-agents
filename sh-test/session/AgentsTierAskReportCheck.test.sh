@@ -94,13 +94,13 @@ rigRoute(){ ## session
 			routeTo="" ; routeAddress="" ;
 			AgentsHarnessReportRoute session-parent "" ; printf "rc=%s to=[%s] address=[%s]\n" "$?" "$routeTo" "$routeAddress"' 2>&1 )" ; rigRouteRc=$?
 }
-rigPosts(){ LC_ALL=C grep -c 'chat.postMessage' "$rigScenario/calls" 2> /dev/null || : ; }
+rigPosts(){ grep -c 'chat.postMessage' "$rigScenario/calls" 2> /dev/null || : ; }
 
 echo "-- 0. control: both paths run here, and a session with no tier keeps today's rule --"
 rigNone="$( rigSession rig-none - yes )"
 rigAskTo "$rigNone"
 rigAssert "an unaddressed question of a session with no tier still resolves, so the ask path runs here" \
-	"[$( printf '%s\n' "$rigAskOut" | LC_ALL=C grep -q 'channel-id=' && printf resolved )]" "[resolved]"
+	"[$( printf '%s\n' "$rigAskOut" | grep -q 'channel-id=' && printf resolved )]" "[resolved]"
 rigRoute "$rigNone"
 rigAssert "an unaddressed handback of a session with no tier still resolves" \
 	"$( printf '%s\n' "$rigRouteLine" | LC_ALL=C grep -o 'rc=0' )" "rc=0"
@@ -113,21 +113,21 @@ echo "-- A1. a private session with no route of its own asks the private convers
 rigPrivate="$( rigSession rig-private private no )"
 rigAskTo "$rigPrivate"
 rigAssert "the question names the owner's direct conversation" \
-	"$( printf '%s\n' "$rigAskOut" | LC_ALL=C grep -c -F 'channel-id=human-owner' )" "1"
+	"$( printf '%s\n' "$rigAskOut" | grep -c -F 'channel-id=human-owner' )" "1"
 rigAssert "and it is not refused for want of a target" \
-	"$( printf '%s\n' "$rigAskOut" | LC_ALL=C grep -c -F 'nobody to ask' )" "0"
+	"$( printf '%s\n' "$rigAskOut" | grep -c -F 'nobody to ask' )" "0"
 
 echo "-- A2. control: the same question from a session with no tier resolves as it always did --"
 rigNoTier="$( rigSession rig-ask-plain - no )"
 rigAskTo "$rigNoTier"
 rigAssert "the no-tier question does not name the private conversation" \
-	"$( printf '%s\n' "$rigAskOut" | LC_ALL=C grep -c -F 'channel-id=human-owner' )" "0"
+	"$( printf '%s\n' "$rigAskOut" | grep -c -F 'channel-id=human-owner' )" "0"
 
 echo "-- H1. a public session's unaddressed handback is refused, and nothing is posted --"
 rigPublic="$( rigSession rig-public public yes )"
 rigRoute "$rigPublic"
 rigAssert "the handback is refused, and resolves to no target" \
-	"$( printf '%s\n' "$rigRouteLine" | LC_ALL=C grep -c 'rc=[^0]' )" "1"
+	"$( printf '%s\n' "$rigRouteLine" | grep -c 'rc=[^0]' )" "1"
 rigAssert "and no message of it reached a team store" "$( rigPosts )" 0
 
 echo "-- H2. control: a shared session's handback still reaches the coordinator --"

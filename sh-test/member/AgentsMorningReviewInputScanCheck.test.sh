@@ -69,7 +69,7 @@ rigRun(){ ## op args...
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err"
 }
 rigHas(){ ## fixed string
-	LC_ALL=C grep -q -F -- "$1" "$rigTmp/out" && printf yes || printf no
+	grep -q -F -- "$1" "$rigTmp/out" && printf yes || printf no
 }
 rigLine(){ ## line prefix
 	LC_ALL=C grep -m1 -F -- "$1" "$rigTmp/out"
@@ -79,12 +79,12 @@ echo "-- sections and caps --"
 rigRun --intern-op-morning-review-input-scan magic-coordinator ; rigRc=$?
 [ "$( rigHas '## state shape' )" = yes ] || rigRefuse "the scan printed no state shape, so nothing below is measured: $( grep -m1 ERROR "$rigTmp/err" )"
 rigAssert "exit 0, every source read"                 "$rigRc" 0
-rigAssert "exactly three sections"                    "$( LC_ALL=C grep -c '^## ' "$rigTmp/out" )" 3
+rigAssert "exactly three sections"                    "$( grep -c '^## ' "$rigTmp/out" )" 3
 rigAssert "cutoff section"                            "$( rigHas '## cutoff (morning-review, magic-coordinator)' )" yes
 rigAssert "changed-files section"                     "$( rigHas '## skillset files changed since cutoff' )" yes
 rigAssert "counts per state"                          "$( rigLine 'counts:' )" "counts: backlog 1, pending 0, running 1, review 2, blocked 8, parked 2, processed 2, archived 0, retained 0"
 rigAssert "blocked-no-blocker capped at 3"            "$( rigLine 'blocked-no-blocker:' )" "blocked-no-blocker: 6 (capped, 3 shown)"
-rigAssert "three blocked samples shown"               "$( LC_ALL=C grep -c '^  blocked/' "$rigTmp/out" )" 3
+rigAssert "three blocked samples shown"               "$( grep -c '^  blocked/' "$rigTmp/out" )" 3
 rigAssert "a blocked item with condition is not flagged" "$( rigHas 'task-rig-condition' )" no
 rigAssert "a blocked item with blocked-by is not flagged" "$( rigHas 'task-rig-blockedby' )" no
 rigAssert "parked-no-recheck-date"                    "$( rigLine 'parked-no-recheck-date:' )" "parked-no-recheck-date: 1"
@@ -98,7 +98,7 @@ rigAssert "changed files capped at 20"                "$( rigLine 'changed:' )" 
 rigAssert "twenty file names shown"                   "$( LC_ALL=C grep -c '^magic-[a-z]*/' "$rigTmp/out" )" 20
 rigAssert "a file older than the cut-off is not listed" "$( rigHas 'rig-old.md' )" no
 rigAssert "output under 6 KB"                         "$( [ "$( wc -c < "$rigTmp/out" )" -lt 6144 ] && echo yes || echo no )" yes
-rigNext="$( LC_ALL=C awk '/^next: / { print $2 ; exit ; }' "$rigTmp/out" )"
+rigNext="$( awk '/^next: / { print $2 ; exit ; }' "$rigTmp/out" )"
 
 echo "-- an item in review that names no reviewer, whose run has a record here --"
 ## Its review falls to where that run reports to, so it is no shape fault; one whose spawn-id
@@ -110,7 +110,7 @@ mkdir -p "$rigTmp/ws/.local/agents/spawned/rig-run-reviewed"
 printf -- '---\nsession-id: rig-run-reviewed\nspawn-id: rig-run-reviewed\nowner: magic-librarian\n---\n' > "$rigTmp/ws/.local/agents/spawned/rig-run-reviewed/rig-run-reviewed.spawn.md"
 rigRun --intern-op-morning-review-input-scan magic-coordinator ; rigRc=$?
 rigAssert "the item whose run has a record is not flagged, the one whose run has none is, and no scratch file is left" \
-	"$rigRc:$( rigLine 'review-no-review-by:' ):$( rigHas 'dispatch-rig-runreviewed' ):$( rigHas 'dispatch-rig-runmissing' ):$( ls "$rigTmp/ws/.local/temp" 2> /dev/null | LC_ALL=C grep -c '^mdat-morning-review-runs' )" \
+	"$rigRc:$( rigLine 'review-no-review-by:' ):$( rigHas 'dispatch-rig-runreviewed' ):$( rigHas 'dispatch-rig-runmissing' ):$( ls "$rigTmp/ws/.local/temp" 2> /dev/null | grep -c '^mdat-morning-review-runs' )" \
 	"0:review-no-review-by: 2:no:yes:0"
 rm -f "$rigData/board/review/dispatch-rig-runreviewed.md" "$rigData/board/review/dispatch-rig-runmissing.md"
 rm -rf "$rigTmp/ws/.local/agents/spawned/rig-run-reviewed"
@@ -130,7 +130,7 @@ rigAssert "the scan's next: line names the state update" "$( rigRun --intern-op-
 rigRecord="$rigData/inboxes/magic-coordinator/incoming/note-20261008T000000Z-morning-review-state.md"
 printf -- '---\ntype: note\nfrom: magic-coordinator\nowner: magic-coordinator\nlast_reviewed_ts: %s\n---\n\nrig\n' "$rigNext" > "$rigRecord"
 rigRun --intern-op-morning-review-input-scan magic-coordinator
-rigAssert "the next scan reads the stored cut-off"    "$( LC_ALL=C awk '/^since: / { print $2, $NF ; exit ; }' "$rigTmp/out" )" "$rigNext stored"
+rigAssert "the next scan reads the stored cut-off"    "$( awk '/^since: / { print $2, $NF ; exit ; }' "$rigTmp/out" )" "$rigNext stored"
 rigAssert "nothing changed since then"                "$( rigLine 'changed:' )" "changed: 0"
 rigRun --intern-op-morning-review-input-scan magic-librarian
 rigAssert "another caller keeps its own cut-off"      "$( rigHas 'default, 7 days' )" yes
@@ -148,9 +148,9 @@ rigAssert "an item name is not a parameter"           "$rigRc" 1
 echo "-- the retired --magic-* operations --"
 ## F6.4: the scan has no --magic-* stub, and the cut-off moves through the routine's state, so neither name is an operation.
 rigRun --magic-morning-review-input-scan magic-coordinator ; rigRc=$?
-rigAssert "the scan stub is gone"                     "$rigRc:$( LC_ALL=C grep -c -F 'invalid option: --magic-morning-review-input-scan' "$rigTmp/err" )" "1:1"
+rigAssert "the scan stub is gone"                     "$rigRc:$( grep -c -F 'invalid option: --magic-morning-review-input-scan' "$rigTmp/err" )" "1:1"
 rigRun --magic-morning-review-state-advance magic-coordinator "$rigNext" ; rigRc=$?
-rigAssert "the advance is gone"                       "$rigRc:$( LC_ALL=C grep -c -F 'invalid option: --magic-morning-review-state-advance' "$rigTmp/err" )" "1:1"
+rigAssert "the advance is gone"                       "$rigRc:$( grep -c -F 'invalid option: --magic-morning-review-state-advance' "$rigTmp/err" )" "1:1"
 
 echo "-- $rigPassCount passed, $rigFailCount failed --"
 [ "$rigFailCount" -eq 0 ]

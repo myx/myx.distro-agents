@@ -81,7 +81,7 @@ rigCase(){ ## name, the flag's folder (`-` for none), the include, the tool, the
 	[ -f "$rigTmp/marks/call.returned" ] && doneYet=yes
 	local markedYet=no
 	[ ! -f "$rigTmp/marks/call" ] || markedYet=yes
-	printf '%s\t%s\t%s\t%s\n' "$heldYet" "$doneYet" "$markedYet" "$( LC_ALL=C head -3 "$rigTmp/marks/out" | LC_ALL=C tr '\n' ' ' )"
+	printf '%s\t%s\t%s\t%s\n' "$heldYet" "$doneYet" "$markedYet" "$( head -3 "$rigTmp/marks/out" | LC_ALL=C tr '\n' ' ' )"
 }
 
 echo "-- 1. Read is held at its start --"
@@ -123,10 +123,10 @@ rigExecute(){ ## the flag stands at the start, and a background job lifts it two
 }
 : > "$rigRun/paused"
 rigAssert "a call made while the flag stands, and lifted inside the wait, is refused with PAUSED, and nothing ran" \
-	"$( rigExecute | LC_ALL=C awk '/PAUSED/ { paused = 1 ; } /RIG-RAN/ { ran = 1 ; } END { print ( paused && ! ran ? "refused-nothing-ran" : "held-or-ran:" paused ":" ran ) ; }' )" \
+	"$( rigExecute | awk '/PAUSED/ { paused = 1 ; } /RIG-RAN/ { ran = 1 ; } END { print ( paused && ! ran ? "refused-nothing-ran" : "held-or-ran:" paused ":" ran ) ; }' )" \
 	"refused-nothing-ran"
 rm -f "$rigRun/paused"
-rigAssert "the control: with no flag standing, the same call runs its script" "$( rigExecute | LC_ALL=C grep -c 'RIG-RAN' )" "1"
+rigAssert "the control: with no flag standing, the same call runs its script" "$( rigExecute | grep -c 'RIG-RAN' )" "1"
 
 for rigFile in "$rigLib/harness/AgentsHarnessToolsFile.include" "$rigLib/harness/AgentsHarnessToolsBash.include" "$rigLib/harness/AgentsHarnessMessages.include" "$rigLib/harness/AgentsHarnessReports.include" "$rigLib/session/AgentsTools.SessionPause.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "a file this check measures is gone: $rigFile"

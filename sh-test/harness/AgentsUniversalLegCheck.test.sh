@@ -18,14 +18,14 @@ check(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; pass=$(( pass + 
 runLeg(){ ( cd "$( dirname "$leg" )" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" "$@" bash "$leg" "rig prompt" ) > "$rigOut" 2> "$rigErr" ; echo $? ; }
 
 echo "-- the console lists it as a leg --"
-check "a provider name is declared for the console to list" "$( LC_ALL=C grep -c '^HARNESS_PROVIDER_NAME=' "$leg" )" 1
-check "no endpoint of its own: the preset supplies one" "$( LC_ALL=C grep -c '^HARNESS_ENDPOINT="https' "$leg" )" 0
+check "a provider name is declared for the console to list" "$( grep -c '^HARNESS_PROVIDER_NAME=' "$leg" )" 1
+check "no endpoint of its own: the preset supplies one" "$( grep -c '^HARNESS_ENDPOINT="https' "$leg" )" 0
 
 echo "-- without the preset's values it refuses, and names what is missing --"
 check "no values at all: refused" "$( runLeg )" 1
-check "the refusal names the endpoint" "$( LC_ALL=C grep -c 'HARNESS_ENDPOINT' "$rigErr" )" 1
+check "the refusal names the endpoint" "$( grep -c 'HARNESS_ENDPOINT' "$rigErr" )" 1
 check "with an endpoint but no model: refused" "$( runLeg HARNESS_ENDPOINT_URL=https://example.invalid/v1 )" 1
-check "the refusal names the light model" "$( LC_ALL=C grep -c 'HARNESS_MODEL_LIGHT' "$rigErr" )" 1
+check "the refusal names the light model" "$( grep -c 'HARNESS_MODEL_LIGHT' "$rigErr" )" 1
 
 echo "-- with every value given it runs: one request to the preset's endpoint with its model, and the answer comes back --"
 ## The positive control of the refusals above: a leg that refused everything would pass those. A fake curl first on PATH
@@ -39,13 +39,13 @@ rigRc="$( cd "$rigTmp/work" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr
 	HARNESS_CREDENTIAL_NAMES="none" HARNESS_MODEL_LIGHT=rig-light-model HARNESS_MODEL_MAIN=rig-main-model HARNESS_TOKEN_LIGHT=rig-not-a-credential HARNESS_TOKEN_MAIN=rig-not-a-credential \
 	bash "$leg" --access-root "$rigTmp/work" "rig prompt" > "$rigOut" 2> "$rigErr" ; echo $? )"
 check "it ends 0" "$rigRc" 0
-check "the model's answer is its output" "$( LC_ALL=C grep -c 'RIG-UNIVERSAL-ANSWER' "$rigOut" )" 1
+check "the model's answer is its output" "$( grep -c 'RIG-UNIVERSAL-ANSWER' "$rigOut" )" 1
 check "exactly one request went out" "$( cat "$rigScn/round" )" 1
-check "and it names a model the preset gave and carries the prompt" "$( LC_ALL=C grep -c -e '"model":"rig-[a-z]*-model"' "$rigScn/req.1" ) $( LC_ALL=C grep -c 'rig prompt' "$rigScn/req.1" )" "1 1"
+check "and it names a model the preset gave and carries the prompt" "$( LC_ALL=C grep -c -e '"model":"rig-[a-z]*-model"' "$rigScn/req.1" ) $( grep -c 'rig prompt' "$rigScn/req.1" )" "1 1"
 
 echo "-- both wires are reachable from the same file --"
-check "the Anthropic Messages wire is named" "$( [ "$( LC_ALL=C grep -c 'AnthropicMessages' "$leg" )" -ge 1 ] && echo yes )" yes
-check "and the OpenAI chat wire" "$( [ "$( LC_ALL=C grep -c 'OpenAiChat' "$leg" )" -ge 1 ] && echo yes )" yes
+check "the Anthropic Messages wire is named" "$( [ "$( grep -c 'AnthropicMessages' "$leg" )" -ge 1 ] && echo yes )" yes
+check "and the OpenAI chat wire" "$( [ "$( grep -c 'OpenAiChat' "$leg" )" -ge 1 ] && echo yes )" yes
 
 rm -f -- "$rigOut" "$rigErr"
 if [ "$fail" = 0 ] ; then printf 'UNIVERSAL_LEG: OK (%s assertions, offline)\n' "$pass" ; exit 0 ; fi

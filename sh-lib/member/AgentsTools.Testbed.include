@@ -228,7 +228,7 @@ AgentsToolsTestbedProjectTests(){ ## project
 			projectGone="$projectGone"$'\n'"$projectTest" ; continue ; }
 		printf '%s\n' "$projectTest"
 	done <<< "$( AgentsToolsTestbedSelect "$1" "" "" | LC_ALL=C cut -f1 | LC_ALL=C sort )"
-	[ -z "$projectGone" ] || printf '%s\n' "$projectGone" | LC_ALL=C awk 'NF' | while IFS= read -r projectTest ; do
+	[ -z "$projectGone" ] || printf '%s\n' "$projectGone" | awk 'NF' | while IFS= read -r projectTest ; do
 		echo "# ${MDSC_CMD:-DistroAgentsTools}: left out of project $1: $projectTest, whose script is not there any more" >&2
 	done
 	return 0
@@ -239,7 +239,7 @@ AgentsToolsTestbedPassed(){ ## test id...
 	local passedRunner="${MDLT_ORIGIN:-}/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
 	[ $# -gt 0 ] || return 0
 	if [ -f "$passedRunner" ] ; then
-		( cd "${passedRunner%/*}/.." && "$BASH" "$passedRunner" --passed "$@" 2> /dev/null ) | LC_ALL=C awk -v idList=" $* " 'index( idList, " " $1 " " ) > 0'
+		( cd "${passedRunner%/*}/.." && "$BASH" "$passedRunner" --passed "$@" 2> /dev/null ) | awk -v idList=" $* " 'index( idList, " " $1 " " ) > 0'
 	else
 		printf '%s -\n' "$@"
 	fi
@@ -251,11 +251,11 @@ AgentsToolsTestbedRuns(){ ## the number of run folders to look at
 	## A run a session started stands in that session's own sandbox and the workspace's folder holds every other one; the newest is by the run folder's own stamp, never by its path, since two roots' paths sort apart from their stamps.
 	runsFound="$( { ls -d "$MMDAPP/.local/temp/mdat-tests"/2*/ 2> /dev/null
 		[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || ls -d "$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests"/2*/ 2> /dev/null ; } \
-		| LC_ALL=C awk '{ dirName = $0 ; sub( /\/$/, "", dirName ) ; sub( /^.*\//, "", dirName ) ; print dirName "\t" $0 ; }' | LC_ALL=C sort -r | LC_ALL=C sed -n "1,${1}p" | LC_ALL=C cut -f2 )"
+		| awk '{ dirName = $0 ; sub( /\/$/, "", dirName ) ; sub( /^.*\//, "", dirName ) ; print dirName "\t" $0 ; }' | LC_ALL=C sort -r | LC_ALL=C sed -n "1,${1}p" | LC_ALL=C cut -f2 )"
 	[ -n "$runsFound" ] || return 0
 	for runsDir in $runsFound ; do
 		LC_ALL=C grep -H -e '^rc=' -e '^seconds=' "$runsDir"*.receipt 2> /dev/null
-	done | LC_ALL=C awk -F: '
+	done | awk -F: '
 		{ fileName = $1 ; sub( /^.*\//, "", fileName ) ; testName = fileName ; sub( /\.receipt$/, "", testName ) ; runName = $1 ; sub( /\/[^\/]*$/, "", runName ) ; sub( /^.*\//, "", runName ) ; valText = $0 ; sub( /^[^=]*=/, "", valText ) ;
 		  if ( $2 ~ /^rc=/ ) rcOf[testName SUBSEP runName] = valText ; else if ( $2 ~ /^seconds=/ ) secOf[testName SUBSEP runName] = valText ;
 		  seenKey[testName SUBSEP runName] = 1 ; }
@@ -279,7 +279,7 @@ AgentsToolsTestbedList(){ ## the operation, its arguments...
 		shift 2
 	done
 	listRows="$( AgentsToolsTestbedSelect "$listProject" "$listNamespace" "$listKeyword" | LC_ALL=C sort )"
-	listIds="$( printf '%s\n' "$listRows" | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (idCount++ ? " " : ""), $1 ; }' )"
+	listIds="$( printf '%s\n' "$listRows" | awk -F'\t' 'NF { printf "%s%s", (idCount++ ? " " : ""), $1 ; }' )"
 	if [ -n "$listIds" ] ; then
 		listPassed="$( AgentsToolsTestbedPassed $listIds )"
 		listRuns="$( AgentsToolsTestbedRuns 40 )"
@@ -287,12 +287,12 @@ AgentsToolsTestbedList(){ ## the operation, its arguments...
 		listPassed="" listRuns=""
 	fi
 	for listId in $listIds ; do
-		listLine="$( printf '%s\n' "$listPassed" | LC_ALL=C awk -v wantId="$listId" '$1 == wantId && ! idFound { print $2 ; idFound = 1 ; }' )"
+		listLine="$( printf '%s\n' "$listPassed" | awk -v wantId="$listId" '$1 == wantId && ! idFound { print $2 ; idFound = 1 ; }' )"
 		listTotal=$(( listTotal + 1 )) ; [ -z "$listLine" ] || [ "$listLine" = "-" ] || listPassedCount=$(( listPassedCount + 1 ))
 		printf 'test\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t' "$listId" "$( AgentsToolsTestbedGet "$listId" project )" "$( AgentsToolsTestbedGet "$listId" functionality )" "$( AgentsToolsTestbedGet "$listId" keywords )" \
 			"$( AgentsToolsTestbedGet "$listId" nightly )" "${listLine:--}" "$( AgentsToolsTestbedGet "$listId" invalidated-at )"
-		printf '%s\n' "$listRuns" | LC_ALL=C awk -F'\t' -v wantId="$listId" '$1 == wantId { runCount++ ; if ( $3 == "0" ) passCount++ ; else failCount++ ; } END { printf "%d\t%d\t%d\n", runCount, passCount, failCount ; }'
-		printf '%s\n' "$listRuns" | LC_ALL=C awk -F'\t' -v wantId="$listId" '$1 == wantId && shownCount < 3 { shownCount++ ; printf "run\t%s\t%s\t%s\t%s\n", $1, $2, ( $3 == "0" ? "PASS" : "FAIL" ), $4 ; }'
+		printf '%s\n' "$listRuns" | awk -F'\t' -v wantId="$listId" '$1 == wantId { runCount++ ; if ( $3 == "0" ) passCount++ ; else failCount++ ; } END { printf "%d\t%d\t%d\n", runCount, passCount, failCount ; }'
+		printf '%s\n' "$listRuns" | awk -F'\t' -v wantId="$listId" '$1 == wantId && shownCount < 3 { shownCount++ ; printf "run\t%s\t%s\t%s\t%s\n", $1, $2, ( $3 == "0" ? "PASS" : "FAIL" ), $4 ; }'
 	done
 	printf 'tests\t%s\t%s\t%s\n' "$listTotal" "$listPassedCount" "$(( listTotal - listPassedCount ))"
 	## A zero with no registry counts the registry, not the tests on disk: said apart, on stderr, so the table stays as it is.
@@ -330,7 +330,7 @@ AgentsToolsTestbedRun(){ ## the operation, its arguments...
 	[ -n "$runRows" ] || { echo "⛔ ERROR: $MDSC_CMD $runOp: no test is registered in the testbed -- register tests with --test-register" >&2 ; return 1 ; }
 	## Only the eligible tests are run: those below a sh-test folder a testing directive names.
 	runEligible="$( printf '%s\n' "$runRows" | LC_ALL=C cut -f1 | AgentsToolsTestbedEligibleIds "$runOp" )" || return 1
-	runRows="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_ELIGIBLE="$runEligible" LC_ALL=C awk -F'\t' '
+	runRows="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_ELIGIBLE="$runEligible" awk -F'\t' '
 		BEGIN { lineCount = split( ENVIRON["AGENTS_TESTBED_ELIGIBLE"], eligibleLines, "\n" ) ; for ( lineNo = 1; lineNo <= lineCount; lineNo++ ) if ( eligibleLines[lineNo] != "" ) eligible[eligibleLines[lineNo]] = 1 ; }
 		$1 in eligible' )"
 	if [ -z "$runRows" ] ; then
@@ -339,8 +339,8 @@ AgentsToolsTestbedRun(){ ## the operation, its arguments...
 	fi
 	case "$runOp" in
 		--run-oldest-untested)
-			runPassed="$( AgentsToolsTestbedPassed $( printf '%s\n' "$runRows" | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (idCount++ ? " " : ""), $1 ; }' ) )"
-			runPick="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_PASSED="$runPassed" LC_ALL=C awk -F'\t' '
+			runPassed="$( AgentsToolsTestbedPassed $( printf '%s\n' "$runRows" | awk -F'\t' 'NF { printf "%s%s", (idCount++ ? " " : ""), $1 ; }' ) )"
+			runPick="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_PASSED="$runPassed" awk -F'\t' '
 				BEGIN { lineCount = split( ENVIRON["AGENTS_TESTBED_PASSED"], passedLines, "\n" ) ; for ( lineNo = 1; lineNo <= lineCount; lineNo++ ) { split( passedLines[lineNo], wordList, " " ) ; if ( wordList[1] != "" && wordList[2] != "" && wordList[2] != "-" ) passedOn[wordList[1]] = 1 ; } ; }
 				$1 != "" && !( $1 in passedOn ) { print $2 "\t" $1 ; }' | LC_ALL=C sort | LC_ALL=C sed -n 1p | LC_ALL=C cut -f2 )"
 			if [ -z "$runPick" ] ; then

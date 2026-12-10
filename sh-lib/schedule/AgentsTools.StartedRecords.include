@@ -66,7 +66,7 @@ AgentsToolsSpawnedRecordsOfRoutine(){ ## routine file name, cache name -- the pa
 	fi
 	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	AgentsToolsSpawnedAllRecordsInto routinePaths "$MMDAPP" || routinePaths=()
-	routineList="$( LC_ALL=C grep -l -x -F "routine: $routineName" ${routinePaths[@]+"${routinePaths[@]}"} /dev/null 2> /dev/null )" || :
+	routineList="$( grep -l -x -F "routine: $routineName" ${routinePaths[@]+"${routinePaths[@]}"} /dev/null 2> /dev/null )" || :
 	if [ "$routineTtl" -gt 0 ] && mkdir -p "${routineCache%/*}" 2> /dev/null && routineTemp="$( mktemp "$routineCache.XXXXXX" 2> /dev/null )" ; then
 		{ printf '%s\n' "${routineNow:-$( date +%s )}" ; [ -z "$routineList" ] || printf '%s\n' "$routineList" ; } > "$routineTemp" 2> /dev/null \
 			&& mv -f "$routineTemp" "$routineCache" 2> /dev/null || rm -f "$routineTemp" 2> /dev/null

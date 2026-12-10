@@ -135,7 +135,7 @@ AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decide
 		## with its status, and its `spawn-started` rows are the population this measure wants.
 		type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
 		AgentsToolsSpawnedRegistryFileInto paceRegistry "$MMDAPP" 2> /dev/null
-		paceMedian="$( { [ ! -f "$paceRegistry" ] || LC_ALL=C awk '$6 == "spawn-started" { print $2 ; }' "$paceRegistry" 2> /dev/null ; } \
+		paceMedian="$( { [ ! -f "$paceRegistry" ] || awk '$6 == "spawn-started" { print $2 ; }' "$paceRegistry" 2> /dev/null ; } \
 			| while IFS= read -r paceRun ; do
 				## A live run's context is its sandbox's by convention: no record names it, and every live run read carries
 				## `context.jsonl` there. A sandbox with none contributes nothing, which is what the walk missed too.
@@ -158,7 +158,7 @@ AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decide
 						if ( match( $0, /"mach_ms":[0-9]+/ ) ) { print substr( $0, RSTART + 10, RLENGTH - 10 ) ; next ; }
 						if ( match( $0, /"dur_ms":[0-9]+/ ) ) { print substr( $0, RSTART + 9, RLENGTH - 9 ) ; }
 					}' "$paceFile" 2> /dev/null
-			done | { cat ; [ ! -f "$MMDAPP/.local/agents/schedule/pace.mcp" ] || LC_ALL=C awk -v floor="$(( paceNow - paceWindow ))" '$1 >= floor && $3 != "Wait" { print $2 ; }' "$MMDAPP/.local/agents/schedule/pace.mcp" 2> /dev/null ; } | LC_ALL=C sort -n | LC_ALL=C awk '{ call[NR] = $1 ; } END { if ( NR == 0 ) { printf "- 0\n" ; exit ; } ; printf "%s %s\n", call[int( (NR + 1) / 2 )], NR ; }' )"
+			done | { cat ; [ ! -f "$MMDAPP/.local/agents/schedule/pace.mcp" ] || awk -v floor="$(( paceNow - paceWindow ))" '$1 >= floor && $3 != "Wait" { print $2 ; }' "$MMDAPP/.local/agents/schedule/pace.mcp" 2> /dev/null ; } | LC_ALL=C sort -n | awk '{ call[NR] = $1 ; } END { if ( NR == 0 ) { printf "- 0\n" ; exit ; } ; printf "%s %s\n", call[int( (NR + 1) / 2 )], NR ; }' )"
 		## Kept for the next callers: written beside, then moved in, so a reader never sees half of it.
 		case "$paceMedian" in
 			''|*[!0-9\ -]*) ;;
@@ -216,5 +216,5 @@ AgentsToolsSchedulePaceVerdict(){ ## median ms, calls, window seconds, limit ms
 
 ## Whether the pace allows a duty start now. rc 0 it does, and rc 1 it does not: the one line AgentsToolsSchedulePaceText gives ends with the word.
 AgentsToolsSchedulePaceAllows(){
-	AgentsToolsSchedulePaceText | LC_ALL=C grep -q -e 'a duty start is allowed'
+	AgentsToolsSchedulePaceText | grep -q -e 'a duty start is allowed'
 }

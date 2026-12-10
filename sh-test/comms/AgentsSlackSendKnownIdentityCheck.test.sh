@@ -71,12 +71,12 @@ rigRun(){ ## session id or empty, then the tool arguments -- one dispatcher call
 		${runSession:+MDAT_SESSION_ID="$runSession"} RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 }
 rigCalls(){ ## method or *, identity or * -- the matching calls, as method:identity, comma-separated, in order
-	LC_ALL=C awk -v want="$1" -v who="$2" '( want == "*" || $1 == want ) && ( who == "*" || $2 == who ) { printf "%s%s:%s", sep, $1, $2 ; sep = "," ; }' "$rigTmp/calls"
+	awk -v want="$1" -v who="$2" '( want == "*" || $1 == want ) && ( who == "*" || $2 == who ) { printf "%s%s:%s", sep, $1, $2 ; sep = "," ; }' "$rigTmp/calls"
 }
 ## The calls on the conversation itself, under the identity given. The member's own account lookups (auth.test, users.info) touch no
 ## conversation, so they are no attempt on it.
 rigOnConversation(){ ## identity
-	LC_ALL=C awk -v who="$1" '$2 == who && ( $1 == "chat.postMessage" || $1 == "conversations.info" || $1 == "conversations.replies" || $1 == "conversations.history" || $1 == "reactions.add" ) { printf "%s%s:%s", sep, $1, $2 ; sep = "," ; }' "$rigTmp/calls"
+	awk -v who="$1" '$2 == who && ( $1 == "chat.postMessage" || $1 == "conversations.info" || $1 == "conversations.replies" || $1 == "conversations.history" || $1 == "reactions.add" ) { printf "%s%s:%s", sep, $1, $2 ; sep = "," ; }' "$rigTmp/calls"
 }
 
 echo "-- 1. a reply in the owner's conversation with the bot, the session's roster naming the bot --"

@@ -25,9 +25,9 @@ echo "-- the withdraw post: WITHDREW where the record names a channel and a thre
 rigPostRecord="$rigTmp/rec.md"
 printf '%s\n' '---' 'owner: magic-coordinator' 'channel: D123' 'thread-ts: 1700000000.000001' 'address-to: human-owner' '---' > "$rigPostRecord"
 rigOut="$( AgentsToolsAuthorityRequestWithdrawn "$rigPostRecord" 2>/dev/null )"
-rigAssert "the withdraw post says WITHDREW for a request with a thread" "$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'WITHDREW' )" "1"
+rigAssert "the withdraw post says WITHDREW for a request with a thread" "$( printf '%s' "$rigOut" | grep -c 'WITHDREW' )" "1"
 rigOut="$( AgentsToolsAuthorityRequestWithdrawn "$rigTmp/none" 2>/dev/null )"
-rigAssert "a record with no channel and no ts posts nothing and fails nothing" "$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'WITHDREW' || : )" "0"
+rigAssert "a record with no channel and no ts posts nothing and fails nothing" "$( printf '%s' "$rigOut" | grep -c 'WITHDREW' || : )" "0"
 
 ## A questions-store request, as --intern-op-pending-reply-open --store questions leaves it.
 rigWs="$rigTmp/ws"

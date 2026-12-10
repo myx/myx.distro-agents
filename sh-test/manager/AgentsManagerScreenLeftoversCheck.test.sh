@@ -158,7 +158,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigLeft(){ ## tag -- what the left window of that screen holds: its lines that hold something, without the frame, a ` / ` between two
 	RIG_OUT="$rigOut" "$rigPython" -I -B -c '
@@ -172,10 +172,10 @@ print(" / ".join(held))
 ' "$1"
 }
 rigCalls(){ ## text -- how many starts of the stand-in name it in their words
-	LC_ALL=C grep -c -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigFolderCalls(){ ## how many starts were of the lists that only a folder asks for: not of those that are read whatever is shown
-	LC_ALL=C grep -c -v -e '^--manager-dashboard-read$' -e '^--manager-place-list$' -e '^--manager-session-list' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-dashboard-read$' -e '^--manager-place-list$' -e '^--manager-session-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- the title of the left window always shows the wrap state --"
@@ -244,8 +244,8 @@ turn
 wait action 5
 get after
 RIGSCRIPT
-rigAssert "the dialog says that the plan could not be read and that nothing is done, takes no word, and has Cancel alone" "[$( rigVal k.selected )] [$( rigVal k.dialog )] $( rigVal k.dialogHolds | LC_ALL=C grep -c -F 'What its kill would do could not be read: rig-tools: ⛔ ERROR: the rig said fail / So it is not asked for: nothing is killed, dismissed or closed.' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^kb|' | LC_ALL=C grep -c -F ' »Cancel« ▅' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^kb|' | LC_ALL=C grep -c -e 'Kill \]' -e 'Close \]' -e 'Type yes' )" "[s-run] [kill:cancel|] 1 1 0"
-rigAssert "the word typed and Enter leave it: no kill was asked of the tooling, only its plan was read" "[$( rigVal after.dialog )] $( LC_ALL=C grep -c -x -F -- '--manager-session-kill --session-id s-run' "$MANAGER_SCREEN_RIG/calls" ) $( LC_ALL=C grep -c -x -F -- '--manager-session-kill --session-id s-run --plan' "$MANAGER_SCREEN_RIG/calls" )" "[] 0 1"
+rigAssert "the dialog says that the plan could not be read and that nothing is done, takes no word, and has Cancel alone" "[$( rigVal k.selected )] [$( rigVal k.dialog )] $( rigVal k.dialogHolds | grep -c -F 'What its kill would do could not be read: rig-tools: ⛔ ERROR: the rig said fail / So it is not asked for: nothing is killed, dismissed or closed.' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^kb|' | grep -c -F ' »Cancel« ▅' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^kb|' | grep -c -e 'Kill \]' -e 'Close \]' -e 'Type yes' )" "[s-run] [kill:cancel|] 1 1 0"
+rigAssert "the word typed and Enter leave it: no kill was asked of the tooling, only its plan was read" "[$( rigVal after.dialog )] $( grep -c -x -F -- '--manager-session-kill --session-id s-run' "$MANAGER_SCREEN_RIG/calls" ) $( grep -c -x -F -- '--manager-session-kill --session-id s-run --plan' "$MANAGER_SCREEN_RIG/calls" )" "[] 0 1"
 
 echo "-- the number keys of the roots follow the order of the root list --"
 rigCase digits
@@ -277,7 +277,7 @@ turn
 show go
 RIGSCRIPT
 rigAssert "1 to 9 go to the roots in the order of the list, the ninth Manuals (Help); Alt with a number does the same (Launchpad of Activity, the one level named besides the roots, has no digit left since F11.10)" "$( rigVal k1.path ) $( rigVal k2.path ) $( rigVal k3.path ) $( rigVal k4.path ) $( rigVal k5.path ) $( rigVal k6.path ) $( rigVal k7.path ) $( rigVal k8.path ) $( rigVal k9.path ) $( rigVal a4.path )" "dashboard pending magic-team places consoles workspace machine settings configuration places"
-rigAssert "the menu Go names them so, top to bottom" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -o -e 'Dashboard (Monitor)  *1 ' -e 'Pending Questions  *2 ' -e 'Magic-Team (Agents)  *3 ' -e 'Locations (Places)  *4 ' -e 'Consoles  *5 ' -e 'Workspace (System)  *6 ' -e 'Settings  *7 ' -e 'Configuration  *8 ' -e 'Manuals (Help)  *9 ' | LC_ALL=C sed 's/   */ /g;s/ $//' | LC_ALL=C tr '\n' '|' )" "Dashboard (Monitor) 1|Pending Questions 2|Magic-Team (Agents) 3|Locations (Places) 4|Consoles 5|Workspace (System) 6|"
+rigAssert "the menu Go names them so, top to bottom" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -o -e 'Dashboard (Monitor)  *1 ' -e 'Pending Questions  *2 ' -e 'Magic-Team (Agents)  *3 ' -e 'Locations (Places)  *4 ' -e 'Consoles  *5 ' -e 'Workspace (System)  *6 ' -e 'Settings  *7 ' -e 'Configuration  *8 ' -e 'Manuals (Help)  *9 ' | sed 's/   */ /g;s/ $//' | LC_ALL=C tr '\n' '|' )" "Dashboard (Monitor) 1|Pending Questions 2|Magic-Team (Agents) 3|Locations (Places) 4|Consoles 5|Workspace (System) 6|"
 
 echo "-- the real screen on a pseudo-terminal it controls: an interrupt, a quit and a stop typed while a child has the terminal are the child's alone --"
 rigCase child
@@ -298,7 +298,7 @@ done
 RIGCHILD
 rigRow console child Rig Rig_Child terminal "$rigTmp" bash "$rigTmp/child.sh" > "$MANAGER_SCREEN_RIG/rows.--manager-console-list"
 rigOut="$( MANAGER_SCREEN_PTY_SESSION=1 MANAGER_SCREEN_PTY_TRACE='up=CHILD-UP|int=GOT-INT|quit=GOT-QUIT|read=READ-x|ended=Rig Child: ended with status 0' "$rigPython" -I -B "$rigDriver" "$rigScreen" pty 120 36 "Magic-Team (Agents)" '5\p\aChild\a\x1bOB\p\r\p\aCHILD-UP\a\x03\p\aGOT-INT\a\x1c\p\aGOT-QUIT\a\x1a\px\r\p\aended with status 0\a\x18' 60 -- "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" 2>&1 )"
-rigAssert "Ctrl-C and Ctrl-\\ reach the child, which says so and runs on; after Ctrl-Z it still reads its line and ends in order; the screen is back, says how it ended, and ends with status 0 by its own key, having left its screen" "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.errorAfterLeft ) [$( rigVal pty.trace | LC_ALL=C tr ' ' '\n' | LC_ALL=C uniq | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )]" "yes 0 yes none [up int quit read ended]"
+rigAssert "Ctrl-C and Ctrl-\\ reach the child, which says so and runs on; after Ctrl-Z it still reads its line and ends in order; the screen is back, says how it ended, and ends with status 0 by its own key, having left its screen" "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.errorAfterLeft ) [$( rigVal pty.trace | LC_ALL=C tr ' ' '\n' | LC_ALL=C uniq | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )]" "yes 0 yes none [up int quit read ended]"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN LEFTOVERS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

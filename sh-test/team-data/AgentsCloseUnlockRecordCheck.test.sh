@@ -63,7 +63,7 @@ rigClose(){ ## result file
 }
 ## rc:released-count:error-count, the shape every close outcome is asserted in.
 rigOutcome(){ ## result file
-	printf '%s:%s:%s' "$( cat "$1.rc" )" "$( LC_ALL=C grep -c -x 'RELEASED' "$1" )" "$( LC_ALL=C grep -c 'CLOSE_NOT_RECORDED' "$1" )"
+	printf '%s:%s:%s' "$( cat "$1.rc" )" "$( grep -c -x 'RELEASED' "$1" )" "$( grep -c 'CLOSE_NOT_RECORDED' "$1" )"
 }
 rigRunningNote(){ ## session-id
 	printf -- '---\ntype: note\nstate: grooming-running\nsession-id: %s\nrecheck-date: 2001-01-01 00:00 +0000\n---\n\nrunning\n' "$1" > "$rigNote"
@@ -95,7 +95,7 @@ git -C "$rigStore" init -q && printf 'seed\n' > "$rigStore/README.md" && git -C 
 rigOp "$rigTmp/l0" --intern-op-routine-lock-take grooming magic-coordinator rig
 rigClose "$rigTmp/l1"
 rigAssert "close: RELEASED, rc 0"                     "$( rigOutcome "$rigTmp/l1" )" "0:1:0"
-rigAssert "close: committed as finished"              "$( git -C "$rigStore" show "HEAD:inboxes/magic-coordinator/incoming/$rigNoteName" | LC_ALL=C grep -c -x -e 'state: grooming-finished' -e "last-close-date: $rigToday" )" 2
+rigAssert "close: committed as finished"              "$( git -C "$rigStore" show "HEAD:inboxes/magic-coordinator/incoming/$rigNoteName" | grep -c -x -e 'state: grooming-finished' -e "last-close-date: $rigToday" )" 2
 rigOp "$rigTmp/l2" --intern-op-routine-lock-take grooming magic-coordinator rig
 rigHeadBefore="$( git -C "$rigStore" rev-parse HEAD )"
 printf '#!/bin/sh\nexit 1\n' > "$rigStore/.git/hooks/pre-commit" ; chmod +x "$rigStore/.git/hooks/pre-commit"
@@ -123,20 +123,20 @@ rigOtherPush(){ ## file relative to the store, content
 }
 
 rigOp "$rigTmp/r0" --intern-op-routine-lock-take grooming magic-coordinator rig
-rigAssert "acquired and pushed"                       "$( cat "$rigTmp/r0.rc" ):$( rigOriginNote | LC_ALL=C grep -c -x 'state: grooming-running' )" "0:1"
+rigAssert "acquired and pushed"                       "$( cat "$rigTmp/r0.rc" ):$( rigOriginNote | grep -c -x 'state: grooming-running' )" "0:1"
 rigClose "$rigTmp/r1"
 rigAssert "close: RELEASED, rc 0"                     "$( rigOutcome "$rigTmp/r1" )" "0:1:0"
-rigAssert "close: the origin holds the close"         "$( rigOriginNote | LC_ALL=C grep -c -x -e 'state: grooming-finished' -e "last-close-date: $rigToday" )" 2
+rigAssert "close: the origin holds the close"         "$( rigOriginNote | grep -c -x -e 'state: grooming-finished' -e "last-close-date: $rigToday" )" 2
 
 rigOp "$rigTmp/r2" --intern-op-routine-lock-take grooming magic-coordinator rig
 rigOtherPush "inboxes/magic-coordinator/incoming/$rigNoteName" "$( printf -- '---\ntype: note\nstate: grooming-running\nsession-id: rig\nrecheck-date: 2999-01-01 00:00 +0000\n---\n\nedited on another host' )"
 rigClose "$rigTmp/r3"
 rigAssert "concurrent edit of the note: not released, rc 1, said" "$( rigOutcome "$rigTmp/r3" )" "1:0:1"
 rigAssert "concurrent edit: the note on disk is not finished" "$( rigField "$rigNote" state )" grooming-running
-rigAssert "concurrent edit: the origin is not finished"  "$( rigOriginNote | LC_ALL=C grep -c -x 'state: grooming-finished' )" 0
+rigAssert "concurrent edit: the origin is not finished"  "$( rigOriginNote | grep -c -x 'state: grooming-finished' )" 0
 rigClose "$rigTmp/r4"
 rigAssert "re-run after the sync: RELEASED, rc 0"       "$( rigOutcome "$rigTmp/r4" )" "0:1:0"
-rigAssert "re-run: the origin holds the close"          "$( rigOriginNote | LC_ALL=C grep -c -x -e 'state: grooming-finished' -e "last-close-date: $rigToday" )" 2
+rigAssert "re-run: the origin holds the close"          "$( rigOriginNote | grep -c -x -e 'state: grooming-finished' -e "last-close-date: $rigToday" )" 2
 
 rigOp "$rigTmp/r5" --intern-op-routine-lock-take grooming magic-coordinator rig
 rigOtherPush "elsewhere/other-host.md" "unrelated"
@@ -144,7 +144,7 @@ git -C "$rigStore" config pull.rebase true
 rigClose "$rigTmp/r6"
 git -C "$rigStore" config --unset pull.rebase
 rigAssert "unrelated concurrent push, rebased: RELEASED, rc 0" "$( rigOutcome "$rigTmp/r6" )" "0:1:0"
-rigAssert "rebased: the origin holds the close"          "$( rigOriginNote | LC_ALL=C grep -c -x -e 'state: grooming-finished' -e "last-close-date: $rigToday" )" 2
+rigAssert "rebased: the origin holds the close"          "$( rigOriginNote | grep -c -x -e 'state: grooming-finished' -e "last-close-date: $rigToday" )" 2
 
 rigOp "$rigTmp/r7" --intern-op-routine-lock-take grooming magic-coordinator rig
 rigHeadBefore="$( git -C "$rigStore" rev-parse HEAD )"

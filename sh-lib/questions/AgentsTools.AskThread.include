@@ -39,7 +39,7 @@ AgentsToolsAskThreadStanding(){ ## channel, question ts
 	[ -n "$standThread" ] || { printf '%s\t0\n' "$standTag" ; return 0 ; }
 	while IFS= read -r standFile ; do
 		[ -f "$standFile" ] || continue
-		LC_ALL=C grep -q -x -F "channel: $standChannel" "$standFile" && standTotal=$(( standTotal + 1 ))
+		grep -q -x -F "channel: $standChannel" "$standFile" && standTotal=$(( standTotal + 1 ))
 	done <<< "$( AgentsToolsPendingStoreKeyFiles "thread-ts: $standThread" )"
 	printf '%s\t%s\n' "$standTag" "$standTotal"
 }

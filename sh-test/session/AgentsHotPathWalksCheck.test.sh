@@ -156,7 +156,7 @@ rigAssert "control: the tooling's files are read, many of them" "$( [ "$( wc -l 
 while IFS= read -r rigFile ; do
 	rigWalks "$rigFile" >> "$rigTmp/walks"
 done < "$rigTmp/files"
-rigGuard="$( LC_ALL=C awk -F'|' '
+rigGuard="$( awk -F'|' '
 	FILENAME == ARGV[1] { if ( $0 == "" ) next ; want[$1 "|" $2] = $3 + 0 ; reason[$1 "|" $2] = $4 ; next ; }
 	{ got[$0]++ ; }
 	END {
@@ -165,15 +165,15 @@ rigGuard="$( LC_ALL=C awk -F'|' '
 	}
 ' "$rigTmp/list" "$rigTmp/walks" | LC_ALL=C sort )"
 rigAssert "every read of every run record is on the list, and every row stands in the code as often as it says" "${rigGuard:-none}" none
-rigAssert "every row's reason is a named one" "$( LC_ALL=C awk -F'|' 'FNR == NR { named[$1] = 1 ; next ; } { if ( ! ( $4 in named ) ) bad++ ; } END { print bad + 0 ; }' "$rigTmp/reasons" "$rigTmp/list" )" 0
-rigAssert "every named reason is used by a row" "$( LC_ALL=C awk -F'|' 'FNR == NR { used[$4] = 1 ; next ; } { if ( ! ( $1 in used ) ) bad++ ; } END { print bad + 0 ; }' "$rigTmp/list" "$rigTmp/reasons" )" 0
+rigAssert "every row's reason is a named one" "$( awk -F'|' 'FNR == NR { named[$1] = 1 ; next ; } { if ( ! ( $4 in named ) ) bad++ ; } END { print bad + 0 ; }' "$rigTmp/reasons" "$rigTmp/list" )" 0
+rigAssert "every named reason is used by a row" "$( awk -F'|' 'FNR == NR { used[$4] = 1 ; next ; } { if ( ! ( $1 in used ) ) bad++ ; } END { print bad + 0 ; }' "$rigTmp/list" "$rigTmp/reasons" )" 0
 printf 'the debt: %s walk(s) on a call path, %s kept, %s behind an index, %s registry rebuilds, %s housekeeping, %s one-off\n' \
-	"$( LC_ALL=C awk -F'|' '$4 == "@call-path" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )" \
-	"$( LC_ALL=C awk -F'|' '$4 == "@kept" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )" \
-	"$( LC_ALL=C awk -F'|' '$4 == "@fallback" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )" \
-	"$( LC_ALL=C awk -F'|' '$4 == "@rebuild" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )" \
-	"$( LC_ALL=C awk -F'|' '$4 == "@housekeeping" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )" \
-	"$( LC_ALL=C awk -F'|' '$4 == "@one-off" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )"
+	"$( awk -F'|' '$4 == "@call-path" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )" \
+	"$( awk -F'|' '$4 == "@kept" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )" \
+	"$( awk -F'|' '$4 == "@fallback" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )" \
+	"$( awk -F'|' '$4 == "@rebuild" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )" \
+	"$( awk -F'|' '$4 == "@housekeeping" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )" \
+	"$( awk -F'|' '$4 == "@one-off" { hitCount += $3 ; } END { print hitCount + 0 ; }' "$rigTmp/list" )"
 
 echo "-- 2. control lines: the reader finds a walk in each store-path shape, the pending store among them, and no one-file glob or case pattern --"
 mkdir -p "$rigTmp/probe/sh-lib"
@@ -181,7 +181,7 @@ cat > "$rigTmp/probe/sh-lib/Probe.include" <<'PROBE'
 ## a comment: grep -l x "$MMDAPP/.local/agents/spawned"/*/*.spawn.md
 type AgentsToolsX > /dev/null 2>&1 || . "x"
 ProbeSpawnedLiteral(){
-	list="$( LC_ALL=C grep -l -x -F "session-id: $1" "$MMDAPP"/.local/agents/spawned/*/*.spawn.md 2> /dev/null )"
+	list="$( grep -l -x -F "session-id: $1" "$MMDAPP"/.local/agents/spawned/*/*.spawn.md 2> /dev/null )"
 	for one in "$MMDAPP/.local/agents/spawned"/*/"$1.spawn.md" ; do : ; done
 }
 ProbeSpawnedCommandSub(){

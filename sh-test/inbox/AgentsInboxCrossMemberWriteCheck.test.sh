@@ -77,7 +77,7 @@ rigIn(){ ## item filename, member (default rig-there) -- yes where it is in that
 	[ -f "$rigData/inboxes/${2:-rig-there}/incoming/$1" ] && printf yes || printf no
 }
 rigSaid(){ ## fixed text -- how many lines of the last call's output hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/out" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigTmp/out" 2> /dev/null || :
 }
 rigFromWorkspace(){ ## item path -- the `from-workspace` value its front matter holds
 	LC_ALL=C awk '$0 == "---" { if (++fmFence >= 2) exit ; next ; } index($0, "from-workspace: ") == 1 { print substr($0, 17) ; exit ; }' "$1"
@@ -112,7 +112,7 @@ echo "-- 3. a member record is still owed: a name the machine holds none of is r
 rigOp rig-elsewhere --upsert-inbox-inquiry rig-nobody inquiry-20261104T0903Z-rig.md --from-file "$rigTmp/inq.md"
 rigAssert "an unknown member is refused" "$rigRc" 1
 rigAssert "the refusal names it" "$( rigSaid x "rig-nobody" )" 1
-rigAssert "and nothing is written for it" "$( ls "$rigData/inboxes" 2> /dev/null | LC_ALL=C grep -c rig-nobody || : )" 0
+rigAssert "and nothing is written for it" "$( ls "$rigData/inboxes" 2> /dev/null | grep -c rig-nobody || : )" 0
 
 echo "-- 4. the caller's own member-set view is not the gate --"
 rigAssert "control: the member written to is unknown to the root the session carries" \

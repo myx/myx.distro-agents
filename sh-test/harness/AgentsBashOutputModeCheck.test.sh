@@ -53,13 +53,13 @@ rigCall(){ ## tool, argument object, session, call name -- what the call printed
 	printf '%s' "$rigStatus" > "$rigTmp/$rigName.rc"
 }
 rigSaid(){ ## fixed whole line, call name -- how many lines of what that call printed are exactly it
-	LC_ALL=C grep -c -x -F -- "$1" "$rigTmp/$2.out" 2> /dev/null || :
+	grep -c -x -F -- "$1" "$rigTmp/$2.out" 2> /dev/null || :
 }
 rigSaidRe(){ ## regular expression, call name -- how many lines of what that call printed match it
 	LC_ALL=C grep -c -E -- "$1" "$rigTmp/$2.out" 2> /dev/null || :
 }
 rigLineOf(){ ## fixed whole line, call name -- the number of its first line, or 0
-	LC_ALL=C grep -n -x -F -- "$1" "$rigTmp/$2.out" 2> /dev/null | LC_ALL=C head -1 | LC_ALL=C cut -d : -f 1
+	LC_ALL=C grep -n -x -F -- "$1" "$rigTmp/$2.out" 2> /dev/null | head -1 | LC_ALL=C cut -d : -f 1
 }
 rigEarlier(){ ## fixed text, fixed text, call name -- yes where the first stands above the second
 	local rigFirst rigSecond
@@ -127,7 +127,7 @@ rigAssert "and the call says the bound ended it" "$( rigSaidRe '^\.\.\. TIMED OU
 ## A command the bound ends takes every process it started with it: a pipeline stage left behind would go on under launchd.
 rigCall Bash "{\"cwd\":\"$rigTmp/work\",\"command\":\"sleep 37.31 | cat\",\"timeout\":2}" "$rigSession6" pre6b
 sleep 1
-rigAssert "no process the timed-out command started outlives the call" "$( pgrep -f 'sleep 37[.]31' | LC_ALL=C awk 'END { print NR ; }' )" "0"
+rigAssert "no process the timed-out command started outlives the call" "$( pgrep -f 'sleep 37[.]31' | awk 'END { print NR ; }' )" "0"
 
 ## ---- 7. an unbounded call marks its streams too ----
 echo "-- 7. a call with no bound of its own marks its lines as the bounded one does --"

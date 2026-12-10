@@ -101,7 +101,7 @@ myx.common>|myx.distro:cmd[0]=<$rigWs/.local/myx/myx.distro-agents/sh-scripts/Di
 AgentsHarnessMcpIndexWrite "$rigWs" || rigRefuse "the index writer failed outright"
 rigAssert "an index is written" "$( [ -f "$rigWs/.local/agents/mcp.servers.index" ] && printf yes || printf no )" yes
 rigAssert "it carries mode 0644" "$( LC_ALL=C ls -l "$rigWs/.local/agents/mcp.servers.index" | LC_ALL=C cut -c1-10 )" "-rw-r--r--"
-rigAssert "no temp is left beside it" "$( find "$rigWs/.local/agents" -mindepth 1 -maxdepth 1 -name '*tmp*' | LC_ALL=C grep -c . )" 0
+rigAssert "no temp is left beside it" "$( find "$rigWs/.local/agents" -mindepth 1 -maxdepth 1 -name '*tmp*' | grep -c . )" 0
 ## The composition made unreachable: an answer now can only have come from the index.
 AgentsHarnessMcpServersPrimary(){ AgentsHarnessMcpSpecReset ; AgentsHarnessMcpSpecAdd poisoned /bin/false 0 ; }
 harnessMcpLoadedFor=""
@@ -220,11 +220,11 @@ rigLaunch(){ ## label, with-index|without-index
 rigLaunch launch-computed without-index
 rigLaunch launch-index with-index
 rigAssert "both runs answered"                          "$( cat "$rigTmp/launch-computed.out" ):$( cat "$rigTmp/launch-index.out" )" "RIG-FINAL-MARKER:RIG-FINAL-MARKER"
-rigAssert "the server was launched twice in each"       "$( LC_ALL=C grep -c '^--$' "$rigTmp/launch-computed.log" ):$( LC_ALL=C grep -c '^--$' "$rigTmp/launch-index.log" )" "2:2"
+rigAssert "the server was launched twice in each"       "$( grep -c '^--$' "$rigTmp/launch-computed.log" ):$( grep -c '^--$' "$rigTmp/launch-index.log" )" "2:2"
 rigAssert "with the same argv and env, byte for byte"   "$( cat "$rigTmp/launch-index.log" )" "$( cat "$rigTmp/launch-computed.log" )"
 rigAssert "the installer's argv"                        "$( LC_ALL=C sed -n 1,2p "$rigTmp/launch-index.log" | LC_ALL=C tr '\n' '|' )" "argc=1|arg[5]=--run|"
 rigAssert "the tool answered the same"                  "$( LC_ALL=C grep -o 'RIG-MCPRESULT:[A-Z-]*' "$rigTmp/launch-index.req2" )" "$( LC_ALL=C grep -o 'RIG-MCPRESULT:[A-Z-]*' "$rigTmp/launch-computed.req2" )"
-rigAssert "the tool did answer"                         "$( LC_ALL=C grep -c 'RIG-MCPRESULT:RIG-ARG-MARKER' "$rigTmp/launch-index.req2" )" 1
+rigAssert "the tool did answer"                         "$( grep -c 'RIG-MCPRESULT:RIG-ARG-MARKER' "$rigTmp/launch-index.req2" )" 1
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MCP INDEX CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

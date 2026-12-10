@@ -76,7 +76,7 @@ rigChildRun rigchild0001b
 rigChildRun rigchild0002
 ( . "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.ChildrenIndex.include ; . "$rigSpawn" ; AgentsToolsChildrenIndexRepair "$rigTmp/kids/ws" ) > /dev/null 2>&1 \
 	|| { echo "⛔ ERROR: the rig could not list the children it made -- refusing to report a result" >&2 ; exit 1 ; }
-rigAssert "the parent's index lists one record a line"  "$( LC_ALL=C wc -l < "$rigTmp/kids/ws/.local/agents/children/$rigParent" | LC_ALL=C tr -d ' ' )" 5
+rigAssert "the parent's index lists one record a line"  "$( wc -l < "$rigTmp/kids/ws/.local/agents/children/$rigParent" | LC_ALL=C tr -d ' ' )" 5
 rigAssert "a plain Wait watches the session and each running child once" "$( rigDefaults )" \
 	"slack:$rigParentThread:conversation slack:CRIGKID01:200.000001:conversation slack:CRIGKID02:200.000002:conversation"
 [ ! -f "$rigTmp/kids/rigchild0002.pid" ] || { IFS= read -r rigGonePid < "$rigTmp/kids/rigchild0002.pid" ; rigProcSignal KILL "$rigGonePid" 2> /dev/null || : ; wait "$rigGonePid" 2> /dev/null || : ; }
@@ -126,7 +126,7 @@ rigWaitEcho(){ ## output basename, then the operation's arguments after the memb
 }
 rigWatch(){ ## call name -- the sources that call resolved
 	[ -f "$rigTmp/asks/$1.out" ] || { printf 'no-output' ; return 0 ; }
-	LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/asks/$1.out"
+	sed -n 's/^# sources: //p' "$rigTmp/asks/$1.out"
 }
 rigHolds(){ ## call name, text -- yes or no, in that call's output
 	[ -f "$rigTmp/asks/$1.out" ] || { printf 'no-output' ; return 0 ; }
@@ -134,11 +134,11 @@ rigHolds(){ ## call name, text -- yes or no, in that call's output
 }
 rigStored(){ ## the sources the stored wait holds
 	[ -f "$rigTmp/asks/ws/.local/agents/sessions/$rigSess/wait/state" ] || { printf 'no-state' ; return 0 ; }
-	LC_ALL=C sed -n 's/^sources: //p' "$rigTmp/asks/ws/.local/agents/sessions/$rigSess/wait/state"
+	sed -n 's/^sources: //p' "$rigTmp/asks/ws/.local/agents/sessions/$rigSess/wait/state"
 }
 rigNeverRead(){ ## call name -- none|named, the sources that call could not read
 	[ -f "$rigTmp/asks/$1.out" ] || { printf "no-output" ; return 0 ; }
-	case "$( LC_ALL=C sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/asks/$1.out" )" in '') printf none ;; *) printf named ;; esac
+	case "$( sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/asks/$1.out" )" in '') printf none ;; *) printf named ;; esac
 }
 rigSettle(){ ## pending id, reason, extra flag -- closes the record the way its asker does
 	env -i "PATH=$rigWaitPath" "RIG_SCENARIO=$rigTmp/asks" "HOME=$rigTmp" "MMDAPP=$rigTmp/asks/ws" "MDAT_DATA_ROOT=$rigTmp/asks/data" \
@@ -149,43 +149,43 @@ rigSettle(){ ## pending id, reason, extra flag -- closes the record the way its 
 echo "-- a question in the stored wait, while it is open --"
 rigAskRecord rig-ask-open
 rigWaitEcho add-open --wait-add --wait-session-id "$rigSess" --wait-source "ask:rig-ask-open" > /dev/null 2>&1
-rigAssert "an added source is in the stored wait"        "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-open" )" 1
+rigAssert "an added source is in the stored wait"        "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-open" )" 1
 
 echo "-- a question its asker withdraws, with no verdict --"
 rigAskRecord rig-ask-withdrawn
 rigWaitEcho add-withdrawn --wait-add --wait-session-id "$rigSess" --wait-source "ask:rig-ask-withdrawn" > /dev/null 2>&1
-rigAssert "the question is in the stored wait"           "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-withdrawn" )" 1
-rigAssert "its asker withdraws it"                       "$( rigSettle rig-ask-withdrawn 'the rig no longer needs it' --withdraw | LC_ALL=C grep -c '^WITHDRAWN ' )" 1
-rigAssert "the record is closed"                         "$( LC_ALL=C sed -n 's/^status: //p' "$rigTmp/asks/ws/.local/agents/pending/closed/rig-ask-withdrawn.md" )" withdrawn
-rigAssert "the closed question has left the stored wait" "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-withdrawn" )" 0
+rigAssert "the question is in the stored wait"           "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-withdrawn" )" 1
+rigAssert "its asker withdraws it"                       "$( rigSettle rig-ask-withdrawn 'the rig no longer needs it' --withdraw | grep -c '^WITHDRAWN ' )" 1
+rigAssert "the record is closed"                         "$( sed -n 's/^status: //p' "$rigTmp/asks/ws/.local/agents/pending/closed/rig-ask-withdrawn.md" )" withdrawn
+rigAssert "the closed question has left the stored wait" "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-withdrawn" )" 0
 rigWaitEcho after-withdraw --wait-default --wait-session-id "$rigSess" --wait-timeout 0 --wait-source "file:$rigTmp/asks/none"
-rigAssert "and no plain call carries it"                 "$( rigWatch after-withdraw | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-withdrawn" )" 0
-rigAssert "an open question is carried by the same call"  "$( rigWatch after-withdraw | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-open" )" 1
-rigAssert "and stays in the stored wait"                 "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-open" )" 1
+rigAssert "and no plain call carries it"                 "$( rigWatch after-withdraw | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-withdrawn" )" 0
+rigAssert "an open question is carried by the same call"  "$( rigWatch after-withdraw | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-open" )" 1
+rigAssert "and stays in the stored wait"                 "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-open" )" 1
 
 echo "-- a question closed with a verdict, by a readback --"
 rigAskRecord rig-ask-readback
 rigWaitEcho add-readback --wait-add --wait-session-id "$rigSess" --wait-source "ask:rig-ask-readback" > /dev/null 2>&1
-rigAssert "its asker settles it by readback"             "$( rigSettle rig-ask-readback 'the rig read back its understanding' '' | LC_ALL=C grep -c '^SETTLED ' )" 1
-rigAssert "the record is closed"                         "$( LC_ALL=C sed -n 's/^status: //p' "$rigTmp/asks/ws/.local/agents/pending/closed/rig-ask-readback.md" )" reply-received
+rigAssert "its asker settles it by readback"             "$( rigSettle rig-ask-readback 'the rig read back its understanding' '' | grep -c '^SETTLED ' )" 1
+rigAssert "the record is closed"                         "$( sed -n 's/^status: //p' "$rigTmp/asks/ws/.local/agents/pending/closed/rig-ask-readback.md" )" reply-received
 rigWaitEcho after-readback --wait-default --wait-session-id "$rigSess" --wait-timeout 0 --wait-source "file:$rigTmp/asks/none"
-rigAssert "the call that shows the closed note holds it" "$( rigWatch after-readback | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-readback" )" 1
+rigAssert "the call that shows the closed note holds it" "$( rigWatch after-readback | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-readback" )" 1
 rigAssert "and the closed note is shown there"           "$( rigHolds after-readback 'is closed: reply-received' )" yes
 rigAssert "the note shown once is marked"                "$( [ -f "$rigTmp/asks/ws/.local/agents/pending/closed/rig-ask-readback.closed-delivered" ] && printf yes || printf no )" yes
 rigWaitEcho after-readback-again --wait-default --wait-session-id "$rigSess" --wait-timeout 0 --wait-source "file:$rigTmp/asks/none"
-rigAssert "the call after carries it no more"            "$( rigWatch after-readback-again | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-readback" )" 0
-rigAssert "and the stored wait no longer lists it"       "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-readback" )" 0
+rigAssert "the call after carries it no more"            "$( rigWatch after-readback-again | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-readback" )" 0
+rigAssert "and the stored wait no longer lists it"       "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-readback" )" 0
 echo "-- a named set replaces the stored wait --"
 : > "$rigTmp/asks/two.txt"
 rigThreadTs="$(( rigNow - 1200 )).000003"
 rigWaitEcho named-thread --wait-default --wait-session-id "$rigSess" --wait-timeout 0 \
 	--wait-source "file:$rigTmp/asks/none" --wait-source "slack:$rigChannel:$rigThreadTs:conversation" > /dev/null 2>&1
-rigAssert "a named source is in the stored wait"         "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "file:$rigTmp/asks/none" )" 1
+rigAssert "a named source is in the stored wait"         "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "file:$rigTmp/asks/none" )" 1
 rigWaitEcho named-other --wait-default --wait-session-id "$rigSess" --wait-timeout 0 --wait-source "file:$rigTmp/asks/two.txt" > /dev/null 2>&1
-rigAssert "a named call replaces the stored set"          "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "file:$rigTmp/asks/none" )" 0
-rigAssert "and the thread it did not name leaves it"      "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "slack:$rigChannel:$rigThreadTs:conversation" )" 0
-rigAssert "the source it named is what the set holds"     "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "file:$rigTmp/asks/two.txt" )" 1
-rigAssert "an open ask stays through a named call"        "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-open" )" 1
+rigAssert "a named call replaces the stored set"          "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "file:$rigTmp/asks/none" )" 0
+rigAssert "and the thread it did not name leaves it"      "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "slack:$rigChannel:$rigThreadTs:conversation" )" 0
+rigAssert "the source it named is what the set holds"     "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "file:$rigTmp/asks/two.txt" )" 1
+rigAssert "an open ask stays through a named call"        "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-open" )" 1
 rigSettle rig-ask-open "the rig closed its open question by readback" "" > /dev/null 2>&1
 echo "-- a round reads every source it holds --"
 rigManySources="--wait-source file:$rigTmp/asks/arrive.txt"
@@ -198,9 +198,9 @@ done
 printf 'rig before\n' > "$rigTmp/asks/arrive.txt"
 ## shellcheck disable=SC2086 -- the sources are the one argument list the call takes
 rigWaitEcho many-first --wait-default --wait-session-id "$rigSess" --wait-timeout 0 $rigManySources > /dev/null 2>&1
-rigAssert "a closed ask is not stored by a named call"   "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-open" )" 0
+rigAssert "a closed ask is not stored by a named call"   "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-open" )" 0
 printf 'rig arrived now\n' > "$rigTmp/asks/arrive.txt"
-rigAssert "the call returned on the arrival"                 "$( LC_ALL=C sed -n 's/^WAIT-RESULT: //p' "$rigTmp/asks/many-first.out" )" RECEIVED
+rigAssert "the call returned on the arrival"                 "$( sed -n 's/^WAIT-RESULT: //p' "$rigTmp/asks/many-first.out" )" RECEIVED
 rigAssert "a round with an arrival in hand reads every source it holds" "$( rigNeverRead many-first )" none
 
 echo "-- a source inside its slow gap is not one never read --"
@@ -239,12 +239,12 @@ chmod +x "$rigTmp/slowbin/curl"
 : > "$rigTmp/asks/slow.hold"
 rigWaitPath="$rigTmp/slowbin:$rigWaitPath" rigWaitEcho slow-detached --wait-default --wait-session-id "$rigSess" --wait-timeout 10 \
 	--wait-source "$rigSlowSource" --wait-source "$rigAfterSource" > /dev/null 2>&1
-rigSlowNever=" $( LC_ALL=C sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/asks/slow-detached.out" ) "
+rigSlowNever=" $( sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/asks/slow-detached.out" ) "
 rigAssert "the slow read was reached, not skipped inside a gap" "$( [ -f "$rigTmp/asks/slow.seen" ] && printf yes || printf no )" yes
 rigAssert "the call returned while the slow read still held"    "$( [ -f "$rigTmp/asks/slow.done" ] && printf no || printf yes )" yes
 rigAssert "the detached probe is named in the header"           "$( rigHolds slow-detached "($rigSlowSource) is still running" )" yes
 rigAssert "and its source is named never read"                  "$( case "$rigSlowNever" in (*"[$rigSlowSource]"*) printf named ;; (*) printf none ;; esac )" named
-rigAssert "the round went on and read the source after it"      "$( rigWatch slow-detached | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "$rigAfterSource" ):$( case "$rigSlowNever" in (*"[$rigAfterSource]"*) printf named ;; (*) printf none ;; esac )" 1:none
+rigAssert "the round went on and read the source after it"      "$( rigWatch slow-detached | LC_ALL=C tr ' ' '\n' | grep -c -x -F "$rigAfterSource" ):$( case "$rigSlowNever" in (*"[$rigAfterSource]"*) printf named ;; (*) printf none ;; esac )" 1:none
 ## The detached probe ends once its hold is gone: the rig waits for that, so nothing of it outlives the row.
 rm -f "$rigTmp/asks/slow.hold"
 rigSlowLeft=15
@@ -257,8 +257,8 @@ printf '%s\n' "$rigChannel:$rigAskTs $rigFloorPostTs URIGHUMAN1 $rigFloorPostTs 
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGHUMAN1","text":"rig later reply in the closed thread"}],"has_more":false}\n' "$(( rigNow - 60 )).000002" \
 	> "$rigTmp/asks/replies.$rigChannel.$rigAskTs.json"
 rigWaitEcho after-closed-reply --wait-default --wait-session-id "$rigSess" --wait-timeout 0 --wait-source "file:$rigTmp/asks/none"
-rigAssert "the closed ask is gone from the stored wait"   "$( rigStored | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "ask:rig-ask-readback" )" 0
-rigAssert "the session floor carries the replies source"   "$( rigWatch after-closed-reply | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "replies:$rigSess" )" 1
+rigAssert "the closed ask is gone from the stored wait"   "$( rigStored | LC_ALL=C tr ' ' '\n' | grep -c -x -F "ask:rig-ask-readback" )" 0
+rigAssert "the session floor carries the replies source"   "$( rigWatch after-closed-reply | LC_ALL=C tr ' ' '\n' | grep -c -x -F "replies:$rigSess" )" 1
 rigAssert "and the later reply reaches the asker by it"    "$( rigHolds after-closed-reply 'rig later reply in the closed thread' )" yes
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT CHILD SOURCES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

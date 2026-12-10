@@ -78,18 +78,18 @@ rigCalls(){ ## -- the Slack calls made since the world was built, one per line, 
 	LC_ALL=C tr '\n' '|' < "$rigTmp/calls"
 }
 rigRows(){ ## -- the cache rows after the header, joined
-	LC_ALL=C tail -n +2 "$rigCache" | LC_ALL=C tr '\n' '|'
+	tail -n +2 "$rigCache" | LC_ALL=C tr '\n' '|'
 }
 rigMode(){ ## path
 	LC_ALL=C ls -l "$1" | LC_ALL=C awk '{ print substr($1, 1, 10) ; }'
 }
 rigOldReader(){ ## member -- the id-only reader of the cache
-	LC_ALL=C awk -F= -v who="$1" '$1 == who { c = $2 ; } END { print c ; }' "$rigCache"
+	awk -F= -v who="$1" '$1 == who { c = $2 ; } END { print c ; }' "$rigCache"
 }
 
 rigWorld
 rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
-[ "$( cat "$rigTmp/fn.out" )" = "URIGMVANE" ] || rigRefuse "the cache function did not answer through this rig: $( LC_ALL=C grep -v '^SystemContext\|^AgentsContext' "$rigTmp/fn.err" | LC_ALL=C head -2 | LC_ALL=C tr '\n' ' ' )"
+[ "$( cat "$rigTmp/fn.out" )" = "URIGMVANE" ] || rigRefuse "the cache function did not answer through this rig: $( LC_ALL=C grep -v '^SystemContext\|^AgentsContext' "$rigTmp/fn.err" | head -2 | LC_ALL=C tr '\n' ' ' )"
 
 echo "-- 1. a fresh resolution writes the full row --"
 rigWorld
@@ -108,7 +108,7 @@ rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
 rigAssert "the id comes out unchanged"                                   "$( cat "$rigTmp/fn.out" )" URIGKEEPER
 rigAssert "the row is completed by exactly one users.info call, under that member's token and no auth.test" "$( rigCalls )" "users.info rig-user-token-MVANE|"
 rigAssert "the completed row keeps its id and gains the columns"         "$( LC_ALL=C grep '^keeper-myx=' "$rigCache" )" "keeper-myx=URIGKEEPER=mvane=Magic \"Vane\" ab=Magic V=$rigDomain"
-rigAssert "the other rows are untouched"                                 "$( LC_ALL=C grep -v '^keeper-myx=' "$rigCache" | LC_ALL=C tail -n +2 | LC_ALL=C tr '\n' '|' )" "client-x=URIGOTHERX|nobody=-|"
+rigAssert "the other rows are untouched"                                 "$( LC_ALL=C grep -v '^keeper-myx=' "$rigCache" | tail -n +2 | LC_ALL=C tr '\n' '|' )" "client-x=URIGOTHERX|nobody=-|"
 : > "$rigTmp/calls"
 rigCall AgentsToolsCommsSlackMentionUserId nobody
 rigAssert "a member=- row gets no call and no id"                        "id=[$( cat "$rigTmp/fn.out" )] calls=[$( rigCalls )]" "id=[] calls=[]"
@@ -136,7 +136,7 @@ rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
 rigAssert "the id still comes out"                                       "$( cat "$rigTmp/fn.out" )" URIGKEEPER
 rigAssert "the row ends with a complete set of -"                        "$( LC_ALL=C grep '^keeper-myx=' "$rigCache" )" "keeper-myx=URIGKEEPER=-=-=-=$rigDomain"
 rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
-rigAssert "it is not asked again: one users.info call in all"            "$( LC_ALL=C grep -c '^users.info' "$rigTmp/calls" || : )" 1
+rigAssert "it is not asked again: one users.info call in all"            "$( grep -c '^users.info' "$rigTmp/calls" || : )" 1
 rigWorld ; rigCacheWrite "keeper-myx=URIGKEEPER"
 rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
 rigAssert "sibling: the same old row with users.info answering is completed with the real columns" "$( LC_ALL=C grep '^keeper-myx=' "$rigCache" )" "keeper-myx=URIGKEEPER=mvane=Magic \"Vane\" ab=Magic V=$rigDomain"
@@ -162,7 +162,7 @@ rigAssert "a row without columns never matches, nor does a - row, by the member'
 rigAssert "a row with too few columns never matches, even where a column holds the name"   "$( rigCall AgentsToolsCommsSlackMentionFindByName shortrow ; cat "$rigTmp/fn.out" )" ""
 rigAssert "a partial name does not match"                                "$( rigCall AgentsToolsCommsSlackMentionFindByName magic ; cat "$rigTmp/fn.out" )" ""
 rigAssert "it reads the cache and nothing else: no Slack call was made"  "$( rigCalls )" ""
-rigAssert "the include holds the function in a few lines on the cache alone: lines between its heading and its closing brace" "$( LC_ALL=C awk '/^AgentsToolsCommsSlackMentionFindByName\(\)/ { inFn = 1 ; } inFn { lineCount++ ; } inFn && /^}/ { print lineCount ; exit ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.include )" 3
+rigAssert "the include holds the function in a few lines on the cache alone: lines between its heading and its closing brace" "$( awk '/^AgentsToolsCommsSlackMentionFindByName\(\)/ { inFn = 1 ; } inFn { lineCount++ ; } inFn && /^}/ { print lineCount ; exit ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.include )" 3
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SLACK MENTION ID CACHE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

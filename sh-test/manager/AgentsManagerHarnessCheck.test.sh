@@ -22,13 +22,13 @@ check "a scope that holds none reads them all empty" "$( run --manager-harness-r
 
 echo "-- an apply sets the values it was given --"
 check "two settings, as one decision" "$( printf 'HARNESS_STREAM_ATTEMPTS\t5\nHARNESS_PARALLEL_TOOL_CALLS\ton\n' | run --manager-harness-apply | tr '\n' ' ' )" "set	HARNESS_STREAM_ATTEMPTS set	HARNESS_PARALLEL_TOOL_CALLS "
-check "and they are what the scope now holds" "$( LC_ALL=C grep -c -e '^HARNESS_STREAM_ATTEMPTS=5$' -e '^HARNESS_PARALLEL_TOOL_CALLS=on$' "$scope" )" 2
+check "and they are what the scope now holds" "$( grep -c -e '^HARNESS_STREAM_ATTEMPTS=5$' -e '^HARNESS_PARALLEL_TOOL_CALLS=on$' "$scope" )" 2
 check "the read shows them" "$( run --manager-harness-read | tr '\n' ' ' )" "HARNESS_STREAM_ATTEMPTS	5 HARNESS_RETRY_DELAY	 HARNESS_PARALLEL_TOOL_CALLS	on "
 
 echo "-- one line refused, nothing written --"
 printf 'HARNESS_STREAM_ATTEMPTS\t4\nHARNESS_RETRY_DELAY\t40\n' > "$rigWs/bad"
 check "an out-of-range delay refuses the whole apply" "$( run --manager-harness-apply < "$rigWs/bad" > /dev/null 2>&1 ; echo $? )" 1
-check "and the valid line of it was not written either" "$( LC_ALL=C grep -c '^HARNESS_STREAM_ATTEMPTS=5$' "$scope" )" 1
+check "and the valid line of it was not written either" "$( grep -c '^HARNESS_STREAM_ATTEMPTS=5$' "$scope" )" 1
 check "a word where a number goes is refused" "$( printf 'HARNESS_STREAM_ATTEMPTS\tmany\n' | run --manager-harness-apply > /dev/null 2>&1 ; echo $? )" 1
 check "a choice that is neither word is refused" "$( printf 'HARNESS_PARALLEL_TOOL_CALLS\tmaybe\n' | run --manager-harness-apply > /dev/null 2>&1 ; echo $? )" 1
 check "a key that is no harness setting is refused" "$( printf 'HARNESS_SOMETHING\t1\n' | run --manager-harness-apply > /dev/null 2>&1 ; echo $? )" 1
@@ -36,7 +36,7 @@ check "a key that is no harness setting is refused" "$( printf 'HARNESS_SOMETHIN
 echo "-- an empty value takes the setting out, and a value already held is left alone --"
 printf 'HARNESS_RETRY_DELAY\t0\n' | run --manager-harness-apply > /dev/null
 check "the retry delay removed" "$( printf 'HARNESS_RETRY_DELAY\t\n' | run --manager-harness-apply )" "removed	HARNESS_RETRY_DELAY"
-check "and it is gone from the scope" "$( LC_ALL=C grep -c '^HARNESS_RETRY_DELAY=' "$scope" )" 0
+check "and it is gone from the scope" "$( grep -c '^HARNESS_RETRY_DELAY=' "$scope" )" 0
 check "a value already held is unchanged" "$( printf 'HARNESS_STREAM_ATTEMPTS\t5\n' | run --manager-harness-apply )" "unchanged	HARNESS_STREAM_ATTEMPTS"
 
 if [ "$fail" = 0 ] ; then printf 'MANAGER_HARNESS: OK (%s assertions, offline)\n' "$pass" ; exit 0 ; fi

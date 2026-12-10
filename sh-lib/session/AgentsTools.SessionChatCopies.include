@@ -30,7 +30,7 @@ AgentsToolsSessionChatThreadRoots(){
 		case "$rootsPath" in /?*) ;; *) continue ;; esac
 		[ "$rootsPath" != "${MMDAPP%/}" ] && [ -d "$rootsPath/.local/agents/sessions" ] || continue
 		printf '%s\n' "$rootsPath"
-	done < "$rootsFile" | LC_ALL=C awk '! seen[$0]++'
+	done < "$rootsFile" | awk '! seen[$0]++'
 }
 
 ## The sessions whose session thread is <conversation:thread>, one `<workspace root><TAB><session>` a line: those of this
@@ -44,7 +44,7 @@ AgentsToolsSessionChatThreadSessions(){ ## conversation:thread, the sending sess
 		## The first match wins: this workspace's sessions are asked first, and another root only where it has none.
 		[ -z "$ownerFound" ] || break
 		## The spawned-sessions registry carries each session's thread in its tenth column, so no session folder is opened.
-		for ownerSession in $( LC_ALL=C awk -v ownerThread="$ownerThread" '$10 == ownerThread { print $2 ; }' "$ownerRoot/.local/agents/spawned-sessions.registry" 2> /dev/null | LC_ALL=C sort -u ) ; do
+		for ownerSession in $( awk -v ownerThread="$ownerThread" '$10 == ownerThread { print $2 ; }' "$ownerRoot/.local/agents/spawned-sessions.registry" 2> /dev/null | LC_ALL=C sort -u ) ; do
 			[ "$ownerRoot" != "${MMDAPP%/}" ] || [ "$ownerSession" != "${2:-}" ] || continue
 			printf '%s\t%s\n' "$ownerRoot" "$ownerSession"
 			ownerFound="true"
@@ -58,7 +58,7 @@ AgentsToolsSessionChatThreadSessions(){ ## conversation:thread, the sending sess
 AgentsToolsSessionChatLiveRun(){ ## workspace root, session, member
 	local liveRecord=""
 	for liveRecord in $( ls -t "$1/.local/agents/spawned/$2/"*.spawn.md 2> /dev/null ) ; do
-		LC_ALL=C awk -v who="$3" '
+		awk -v who="$3" '
 			$0 == "---" { fence++ ; if ( fence > 1 ) { exit ; } ; next ; }
 			$0 == "owner: " who { owner = 1 ; }
 			$0 == "status: spawn-started" { started = 1 ; }
@@ -78,7 +78,7 @@ AgentsToolsSessionChatSessionMember(){ ## workspace root, session
 	## owner is that child. A session folder that keeps no record of its own falls back to the one it holds.
 	[ -f "$memberRecord" ] || memberRecord="$( ls -t "$1/.local/agents/spawned/$2/"*.spawn.md 2> /dev/null | sed -n 1p )"
 	[ -n "$memberRecord" ] && [ -f "$memberRecord" ] || return 1
-	LC_ALL=C awk -F': ' '$1 == "owner" { print $2 ; exit }' "$memberRecord" 2> /dev/null
+	awk -F': ' '$1 == "owner" { print $2 ; exit }' "$memberRecord" 2> /dev/null
 	return 0
 }
 

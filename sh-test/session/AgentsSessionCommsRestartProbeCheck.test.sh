@@ -47,7 +47,7 @@ rigStart(){ ## the workspace name, then the call's argument (may be none)
 		bash -c '. "$1" || exit 9 ; shift ; AgentsToolsSessionCommsStart "$@"' _ "$rigInclude" "$@" ) 2> /dev/null
 }
 rigStarts(){ ## the workspace name -- how many start lines its log holds
-	LC_ALL=C grep -c 'a start of the communications reader is made' "$rigTmp/$1/.local/agents/comms/log" 2> /dev/null || printf 0
+	grep -c 'a start of the communications reader is made' "$rigTmp/$1/.local/agents/comms/log" 2> /dev/null || printf 0
 }
 rigMark(){ mkdir -p "$rigTmp/$1/.local/agents/comms/.starting" ; }
 
@@ -56,7 +56,7 @@ rigMark restart-reader
 rigReaderMode=on
 rigSaid="$( rigStart restart-reader restart )"
 rigReaderMode=""
-rigAssert "the restart is answered with a started process" "$( printf '%s\n' "$rigSaid" | LC_ALL=C awk '{ print $1 ; }' )" "started"
+rigAssert "the restart is answered with a started process" "$( printf '%s\n' "$rigSaid" | awk '{ print $1 ; }' )" "started"
 rigAssert "and the log holds the start it made" "$( rigStarts restart-reader )" 1
 
 echo "-- 2. control: an ordinary caller on the same fresh marker is still held --"
@@ -70,7 +70,7 @@ printf '%s rig
 rigSaid="$( rigStart plain-caller )"
 rigReaderMode=""
 rm -f "$rigTmp/plain-caller/.local/agents/comms/lock"
-rigAssert "the ordinary caller inside the gap is held by it, and told so" "$( printf '%s\n' "$rigSaid" | LC_ALL=C awk '{ print $1 ; }' )" "recent"
+rigAssert "the ordinary caller inside the gap is held by it, and told so" "$( printf '%s\n' "$rigSaid" | awk '{ print $1 ; }' )" "recent"
 rigAssert "and its log holds no start" "$( rigStarts plain-caller )" 0
 
 echo "-- 3. control: a marker older than the gap does not hold an ordinary caller --"
@@ -84,7 +84,7 @@ touch -t 202001010000 "$rigTmp/old-marker/.local/agents/comms/.starting"
 rigSaid="$( rigStart old-marker )"
 rigReaderMode=""
 rm -f "$rigTmp/old-marker/.local/agents/comms/lock"
-rigAssert "past the gap the same ordinary caller starts one, so the gap is what held arm 2" "$( printf '%s\n' "$rigSaid" | LC_ALL=C awk '{ print $1 ; }' )" "started"
+rigAssert "past the gap the same ordinary caller starts one, so the gap is what held arm 2" "$( printf '%s\n' "$rigSaid" | awk '{ print $1 ; }' )" "started"
 rigAssert "the gap it must pass is the one this arm is about" \
 	"$( MDLT_ORIGIN="$rigOrigin" bash -c '. "$1" || exit 9 ; printf "%s\n" "$agentsSessionCommsStartGap"' _ "$rigInclude" )" 60
 

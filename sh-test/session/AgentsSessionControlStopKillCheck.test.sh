@@ -130,7 +130,7 @@ rigHolds(){ ## session id, pid -- the pid file of the session names that pid
 }
 rigThreadIs(){ ## session id, pid -- alive, holding its session, and its log knows no end
 	sleep 2
-	printf '%s:%s:%s' "$( rigEnded "$2" && echo ended || echo alive )" "$( rigHolds "$1" "$2" && echo holds || echo lost )" "$( LC_ALL=C grep -c -F -- ', ends: ' "$rigStores/$1/control/log" 2> /dev/null )"
+	printf '%s:%s:%s' "$( rigEnded "$2" && echo ended || echo alive )" "$( rigHolds "$1" "$2" && echo holds || echo lost )" "$( grep -c -F -- ', ends: ' "$rigStores/$1/control/log" 2> /dev/null )"
 }
 
 echo "-- 1. a member's TaskStop of a run leaves the control thread of its session alive --"
@@ -152,7 +152,7 @@ rigCall MDAT_SPAWN_AGENT=magic-coordinator bash -c 'exec bash "$0" --intern-tool
 rigWaitFor 20 rigEnded "$rigFa"
 rigAssert "TaskStop of the founder, through its dispatch item: its process is ended, and the thread, whose command line carries that id, lives, holds its session, and its log knows no end" \
 	"$( rigEnded "$rigFa" && echo stopped || echo runs ):$( rigThreadIs fa-run "$rigThreadA" )" "stopped:alive:holds:0"
-rigAssert "control: both stops were made and said so" "$( LC_ALL=C grep -c -e 'STOPPED' -e 'TERM was sent' "$rigTmp/stop-pa.out" "$rigTmp/stop-fa.out" | LC_ALL=C awk -F: '$NF >= 1 { saidCount++ ; } END { print saidCount + 0 ; }' )" "2"
+rigAssert "control: both stops were made and said so" "$( grep -c -e 'STOPPED' -e 'TERM was sent' "$rigTmp/stop-pa.out" "$rigTmp/stop-fa.out" | awk -F: '$NF >= 1 { saidCount++ ; } END { print saidCount + 0 ; }' )" "2"
 
 echo "-- 2. a kill from the console leaves the control thread of the session alive --"
 rigRec fb-run fb-run keeper-rig ; rigStand fb-run ; rigFb="$rigStandPid"
@@ -166,9 +166,9 @@ rigCall bash "$rigTool" --manager-session-kill --session-id fb-run > "$rigTmp/ki
 rigWaitFor 20 rigEnded "$rigFb"
 rigWaitFor 20 rigEnded "$rigThreadB"
 rigAssert "the kill of the whole session, by the id of its founder: the founder's process is ended, and the thread is ended by no signal meant for a run: the kill finished the session, so the thread ended by itself, in order, and its log says why" \
-	"$( rigEnded "$rigFb" && echo killed || echo runs ):$( rigEnded "$rigThreadB" && echo ended || echo alive ):$( LC_ALL=C grep -c -F -- ', ends: its session is finished' "$rigStores/fb-run/control/log" 2> /dev/null ):$( LC_ALL=C grep -c -F -- 'it was ended by' "$rigStores/fb-run/control/log" 2> /dev/null )" "killed:ended:1:0"
+	"$( rigEnded "$rigFb" && echo killed || echo runs ):$( rigEnded "$rigThreadB" && echo ended || echo alive ):$( grep -c -F -- ', ends: its session is finished' "$rigStores/fb-run/control/log" 2> /dev/null ):$( grep -c -F -- 'it was ended by' "$rigStores/fb-run/control/log" 2> /dev/null )" "killed:ended:1:0"
 rigAssert "control: the killed runs are marked on their records, so the thread takes neither for a death" \
-	"$( LC_ALL=C grep -l -e '^killed-by: rig$' "$rigSp/fb-run/fb-run.spawn.md" "$rigSp/pb-run/pb-run.spawn.md" 2> /dev/null | LC_ALL=C grep -c . ):$( [ -e "$rigStores/fb-run/control/dead" ] && echo dead-kept || echo none )" "2:none"
+	"$( grep -l -e '^killed-by: rig$' "$rigSp/fb-run/fb-run.spawn.md" "$rigSp/pb-run/pb-run.spawn.md" 2> /dev/null | grep -c . ):$( [ -e "$rigStores/fb-run/control/dead" ] && echo dead-kept || echo none )" "2:none"
 rigAssert "no request was made" "$( [ -e "$rigTmp/curl.calls" ] && echo called || echo none )" "none"
 
 echo ""

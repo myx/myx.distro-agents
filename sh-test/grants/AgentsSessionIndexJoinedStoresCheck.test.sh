@@ -112,7 +112,7 @@ rigRefusalOf(){ ## member, session, path
 }
 ## How many times the last served call said its session index could not be built.
 rigNotBuilt(){
-	LC_ALL=C grep -c -F -- 'could not be built' "$rigTmp/write.out"
+	grep -c -F -- 'could not be built' "$rigTmp/write.out"
 }
 rigGrantOpen(){ ## approver, session, refusal id, kind -- prints the GRANT line's kind, or empty
 	rigOp "$rigTmp/open.out" --intern-op-permission-grant-open "$1" --session-id "$2" --refusal-id "$3" --kind "$4"
@@ -131,11 +131,11 @@ rigHookWrite(){ ## member, session, path
 }
 ## One kind of rows of a run's session index, its fields after the first joined by `|`, a `;` after each row.
 rigRows(){ ## session, member, kind
-	LC_ALL=C awk -F'\t' -v rowKind="$3" '$1 == rowKind { for ( fieldAt = 2 ; fieldAt <= NF ; fieldAt++ ) printf "%s%s", ( fieldAt > 2 ? "|" : "" ), $fieldAt ; printf ";" ; }' "$rigSessions/$1/permissions.$2.index" 2> /dev/null
+	awk -F'\t' -v rowKind="$3" '$1 == rowKind { for ( fieldAt = 2 ; fieldAt <= NF ; fieldAt++ ) printf "%s%s", ( fieldAt > 2 ? "|" : "" ), $fieldAt ; printf ";" ; }' "$rigSessions/$1/permissions.$2.index" 2> /dev/null
 }
 ## The runs rows of a run's session index without their pattern: tool|grant|item|coworking session store, a `;` after each.
 rigRunsRows(){ ## session, member
-	LC_ALL=C awk -F'\t' '$1 == "runs" { printf "%s|%s|%s|%s;", $2, $4, $5, $6 ; }' "$rigSessions/$1/permissions.$2.index" 2> /dev/null
+	awk -F'\t' '$1 == "runs" { printf "%s|%s|%s|%s;", $2, $4, $5, $6 ; }' "$rigSessions/$1/permissions.$2.index" 2> /dev/null
 }
 ## The item returned from review by the coordinator: the run its return started, by its spawn id.
 rigReturn(){ ## item stem, sandbox folder, spawn ids known so far (space-separated)
@@ -181,11 +181,11 @@ rigPass(){ ## path, session -- the reference of the pass, or empty
 }
 rigPassCow="$( rigPass "$rigWs/COORD/cow.txt" rig-coord )"
 [ -n "$rigPassCow" ] || { cat "$rigTmp/pass.out" >&2 ; rigRefuse "the coordinator's pass for the coworking session was not written" ; }
-rigAssert "a write passed for the coworking session is kept in that session's store" "$( LC_ALL=C grep -c -F -- ":$rigPassCow" "$rigSessions/rig-cow/grants" 2> /dev/null )" 1
+rigAssert "a write passed for the coworking session is kept in that session's store" "$( grep -c -F -- ":$rigPassCow" "$rigSessions/rig-cow/grants" 2> /dev/null )" 1
 rigAssert "the index admits it, by that grant"             "$( rigHookWrite keeper-myx rig-run-1 "$rigWs/COORD/cow.txt" )" "allow session $rigPassCow"
 rigPassUp="$( rigPass "$rigWs/COORD/up.txt" rig-up )"
 [ -n "$rigPassUp" ] || { cat "$rigTmp/pass.out" >&2 ; rigRefuse "the coordinator's pass for the parent session was not written" ; }
-rigAssert "one passed for the session that spawned both is kept in the parent's store" "$( LC_ALL=C grep -c -F -- ":$rigPassUp" "$rigSessions/rig-up/grants" 2> /dev/null )" 1
+rigAssert "one passed for the session that spawned both is kept in the parent's store" "$( grep -c -F -- ":$rigPassUp" "$rigSessions/rig-up/grants" 2> /dev/null )" 1
 rigAssert "the index admits it too"                        "$( rigHookWrite keeper-myx rig-run-1 "$rigWs/COORD/up.txt" )" "allow session $rigPassUp"
 rigAssert "the served Writes go through"                   "$( rigWrite keeper-myx rig-run-1 "$rigWs/COORD/cow.txt" cow-store ):$( rigWrite keeper-myx rig-run-1 "$rigWs/COORD/up.txt" parent-store )" written:written
 rigAssert "a file no grant names is not admitted"          "$( rigHookWrite keeper-myx rig-run-1 "$rigWs/COORD/none.txt" )" none
@@ -193,7 +193,7 @@ rigAssert "a file no grant names is not admitted"          "$( rigHookWrite keep
 rigOp "$rigTmp/revoke.out" --intern-op-permission-revoke "$rigPassCow"
 rigAssert "the pass is revoked, in the coworking session's store" "$(< "$rigTmp/revoke.out.rc"):$( LC_ALL=C grep -c -x "REVOKED: $rigPassCow" "$rigTmp/revoke.out" ):$( [ -f "$rigSessions/rig-cow/revoked/$rigPassCow" ] && printf marker || printf none )" 0:1:marker
 rigAssert "the index no longer admits it"                  "$( rigHookWrite keeper-myx rig-run-1 "$rigWs/COORD/cow.txt" )" none
-rigAssert "nor does the gate"                              "$( rigWrite keeper-myx rig-run-1 "$rigWs/COORD/cow.txt" after-revoke | LC_ALL=C sed 's/ .*//' ):$(< "$rigWs/COORD/cow.txt")" refused:cow-store
+rigAssert "nor does the gate"                              "$( rigWrite keeper-myx rig-run-1 "$rigWs/COORD/cow.txt" after-revoke | sed 's/ .*//' ):$(< "$rigWs/COORD/cow.txt")" refused:cow-store
 rigAssert "the grants of the other two stores still stand" "$( rigHookWrite keeper-myx rig-run-1 "$rigFileA" ):$( rigHookWrite keeper-myx rig-run-1 "$rigWs/COORD/up.txt" )" "allow session $rigIdA:allow session $rigPassUp"
 
 ## ---------------------------------------------------------------- the restarted run
@@ -206,12 +206,12 @@ rigRun2="$( rigReturn "$rigItemA" trk-rig-a "rig-run-1" )"
 [ -n "$rigRun2" ] || { cat "$rigTmp/return.out" >&2 ; rigRefuse "the return started no new run" ; }
 rigWaitFor 20 test -s "$rigTmp/console-in.$rigRun2"
 rigAssert "control: a new run, in the same coworking session, on the same item, with no grant of its own" \
-	"$( [ "$rigRun2" != rig-run-1 ] && printf new ):$( LC_ALL=C grep -c -x 'session-id: rig-cow' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" ):$( LC_ALL=C grep -c -x "spawned-by: $rigItemA" "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" ):$( [ -s "$rigSessions/$rigRun2/grants" ] && printf has || printf none )" new:1:1:none
+	"$( [ "$rigRun2" != rig-run-1 ] && printf new ):$( grep -c -x 'session-id: rig-cow' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" ):$( LC_ALL=C grep -c -x "spawned-by: $rigItemA" "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" ):$( [ -s "$rigSessions/$rigRun2/grants" ] && printf has || printf none )" new:1:1:none
 ## A second on, so the index built next is strictly newer than every grant and stays current.
 sleep 1
 rigAssert "the restarted run's index admits the call, by the grant its earlier run was given" "$( rigHookWrite keeper-myx "$rigRun2" "$rigFileA" )" "allow session $rigIdA"
 rigAssert "it is a runs row: the grant, the item, the coworking session's store" "$( rigRunsRows "$rigRun2" keeper-myx )" "Write|$rigIdA|$rigItemA|$rigSessions/rig-cow;"
-rigAssert "and the earlier run's store is one the index lists" "$( rigRows "$rigRun2" keeper-myx store | LC_ALL=C tr ';' '\n' | LC_ALL=C grep -c -x -F -- "$rigSessions/rig-run-1" )" 1
+rigAssert "and the earlier run's store is one the index lists" "$( rigRows "$rigRun2" keeper-myx store | LC_ALL=C tr ';' '\n' | grep -c -x -F -- "$rigSessions/rig-run-1" )" 1
 ## Its end is checked at the call: the session's end and the item's close touch no store.
 sleep 1 ; : > "$rigTmp/marker" ; sleep 1
 mkdir -p "$rigSessions/rig-cow" && : > "$rigSessions/rig-cow/ended"
@@ -243,7 +243,7 @@ rigAssert "control: their indices were built"              "$( for rigOne in rig
 rigOp "$rigTmp/revoke.out" --intern-op-permission-revoke "$rigIdA" --session-id "$rigRun2"
 rigAssert "revoked by its id, named by the restarted run"  "$(< "$rigTmp/revoke.out.rc"):$( LC_ALL=C grep -c -x "REVOKED: $rigIdA" "$rigTmp/revoke.out" )" 0:1
 rigAssert "revoked: not admitted, its row gone"            "$( rigHookWrite keeper-myx "$rigRun2" "$rigFileA" ):$( rigRunsRows "$rigRun2" keeper-myx )" "none:Write|$rigIdLate|$rigItemA|$rigSessions/rig-cow;"
-rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun2" "$rigFileA" after-revoke | LC_ALL=C sed 's/ .*//' ):$(< "$rigFileA")" refused:second-run
+rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun2" "$rigFileA" after-revoke | sed 's/ .*//' ):$(< "$rigFileA")" refused:second-run
 rigAssert "the other grant of that run still stands"       "$( rigHookWrite keeper-myx "$rigRun2" "$rigWs/ELSE/late.txt" )" "allow session $rigIdLate"
 rm -f "$rigTmp/hold"
 rigWaitFor 40 test -f "$rigData/board/review/$rigItemA.md"
@@ -264,7 +264,7 @@ rigOwnerBoardMove running review "$rigItemL.md" || rigRefuse "the item could not
 rigLone2="$( rigReturn "$rigItemL" trk-rig-l "rig-lone-1" )"
 [ -n "$rigLone2" ] || { cat "$rigTmp/return.out" >&2 ; rigRefuse "the return of the lone run started no new run" ; }
 rigWaitFor 20 test -s "$rigTmp/console-in.$rigLone2"
-rigAssert "control: the new run joined the session its first run started" "$( LC_ALL=C grep -c -x 'session-id: rig-lone-1' "$rigSpawned/trk-rig-l/$rigLone2.spawn.md" )" 1
+rigAssert "control: the new run joined the session its first run started" "$( grep -c -x 'session-id: rig-lone-1' "$rigSpawned/trk-rig-l/$rigLone2.spawn.md" )" 1
 rigAssert "its index admits the call, by that grant"       "$( rigHookWrite keeper-myx "$rigLone2" "$rigFileL" )" "allow session $rigIdL"
 rigAssert "a runs row that names no session"               "$( rigRunsRows "$rigLone2" keeper-myx )" "Write|$rigIdL|$rigItemL|-;"
 rigAssert "and no session row: the run it was given to has ended" "$( rigRows "$rigLone2" keeper-myx session )" ""
@@ -281,7 +281,7 @@ echo "-- 5. the awk reads its stores from the environment, and one store named w
 printf 'myx.distro grants.index 1\trig\n' > "$rigTmp/awk.index"
 rigAwkStores(){ ## awk arguments... -- the store rows it prints, a `;` after each, then its rc
 	LC_ALL=C awk -v member=keeper-myx -v header=rig-header "$@" -f "$rigLib/grants/AgentsGrantsPattern.awk" -f "$rigLib/grants/AgentsGrantsSessionIndex.awk" "$rigTmp/awk.index" 2> "$rigTmp/awk.err" \
-		| LC_ALL=C awk -F'\t' '$1 == "store" { printf "%s;", $2 ; }'
+		| awk -F'\t' '$1 == "store" { printf "%s;", $2 ; }'
 	printf 'rc=%s' "${PIPESTATUS[0]}"
 }
 rigAssert "two stores, in the environment"                 "$( agentsGrantsStores="/rig/s1"$'\n'"/rig/s2" rigAwkStores )" "/rig/s1;/rig/s2;rc=0"

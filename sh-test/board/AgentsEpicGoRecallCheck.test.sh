@@ -56,7 +56,7 @@ rigWhere(){ ## state, item filename -- "there" or "gone"
 	[ -f "$rigData/board/$1/$2" ] && echo there || echo gone
 }
 rigSaid(){ ## result file, fixed text -- how many lines hold it
-	LC_ALL=C grep -c -F -- "$2" "$1" || :
+	grep -c -F -- "$2" "$1" || :
 }
 rigEpicGo(){ ## item filename -- the reader's own answer, or rc=N
 	env -i MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c \
@@ -78,7 +78,7 @@ rigItem pending task-rig-no-epic.md ''
 rigAssert "an item naming no epic is refused" "$( rigEpicGo task-rig-no-epic.md )" "rc=1"
 rigItem pending task-rig-lost-epic.md 'epic: epic-blueprint-20260101T0000Z-not-in-the-vault'$'\n'
 rigAssert "an item naming a blueprint the vault does not hold is refused" "$( rigEpicGo task-rig-lost-epic.md )" "rc=1"
-rigAssert "the go is never copied onto the child" "$( LC_ALL=C grep -c -x 'approved-by: .*' "$rigData/board/pending/task-rig-child.md" || : )" 0
+rigAssert "the go is never copied onto the child" "$( grep -c -x 'approved-by: .*' "$rigData/board/pending/task-rig-child.md" || : )" 0
 
 echo "-- 2. the refusal: both callers reach the one point, and the item stands unmoved --"
 rigOp "$rigTmp/g1" --grooming-to-backlog --team-member magic-coordinator task-rig-child.md --from-state:pending --owner-header-value rig

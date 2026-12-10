@@ -10,7 +10,7 @@ type AgentsToolsCommsChannelParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.di
 AgentsToolsCommsEmailAddress(){ ## channel-id
 	local emailParts emailService emailAddress
 	emailParts="$( AgentsToolsCommsChannelParse "$1" )" || return 1
-	emailService="$( LC_ALL=C sed -n 's/^SERVICE=//p' <<< "$emailParts" )" ; emailAddress="$( LC_ALL=C sed -n 's/^ADDRESS=//p' <<< "$emailParts" )"
+	emailService="$( sed -n 's/^SERVICE=//p' <<< "$emailParts" )" ; emailAddress="$( sed -n 's/^ADDRESS=//p' <<< "$emailParts" )"
 	[ "$emailService" = email ] || return 1
 	[ -n "$emailAddress" ] || return 1
 	printf '%s\n' "$emailAddress"
@@ -76,7 +76,7 @@ AgentsToolsCommsEmailCacheServe(){ ## cache folder, floor uid
 	[ -f "$serveFolder/.state.txt" ] || return 1
 	for serveDir in "$serveFolder"/[0-9][0-9][0-9][0-9][0-9][0-9] ; do
 		[ -f "$serveDir/messages.txt" ] || continue
-		LC_ALL=C awk -v floorUid="${serveFloor:-0}" -v dir="$serveDir" '
+		awk -v floorUid="${serveFloor:-0}" -v dir="$serveDir" '
 			$1 + 0 <= floorUid + 0 { next ; }
 			{
 				print

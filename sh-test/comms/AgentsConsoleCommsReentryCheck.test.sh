@@ -58,7 +58,7 @@ rigRun(){ ## tool file, then the arguments -- the console's own run of it
 		bash "$rigPackage/sh-scripts/$rigFile.fn.sh" "$@" > "$rigTmp/call.out" 2>&1
 	printf '%s' "$?"
 }
-rigMarkCount(){ LC_ALL=C grep -c -F 'command not found' "$rigTmp/call.out" || : ; }
+rigMarkCount(){ grep -c -F 'command not found' "$rigTmp/call.out" || : ; }
 
 echo "-- 1. the shape of the console --"
 rigAssert "the rig's console has no DistroAgentsTools command on PATH" \
@@ -68,8 +68,8 @@ rigAssert "and no file of the rig's bin stands in for it" "$( LC_ALL=C ls "$rigT
 echo "-- 4. the instrument: the mark reader on logs made by hand --"
 printf 'x\n/x/sh-lib/atlassian/AgentsTools.MemberCommsConfluence.include: line 14: DistroAgentsTools: command not found\n' > "$rigTmp/log.plagued"
 printf 'x\n# page 1: nothing to read\n' > "$rigTmp/log.clean"
-rigAssert "the reader counts a planted mark" "$( LC_ALL=C grep -c -F 'command not found' "$rigTmp/log.plagued" )" 1
-rigAssert "and counts nothing on a clean log" "$( LC_ALL=C grep -c -F 'command not found' "$rigTmp/log.clean" || : )" 0
+rigAssert "the reader counts a planted mark" "$( grep -c -F 'command not found' "$rigTmp/log.plagued" )" 1
+rigAssert "and counts nothing on a clean log" "$( grep -c -F 'command not found' "$rigTmp/log.clean" || : )" 0
 
 echo "-- 2 and 3. every comms operation a console names --"
 ## tool file, operation, the status its implementation answers with, the words of its own line
@@ -80,7 +80,7 @@ rigCase(){
 	rigAssert "$rigFile $rigOp leaves no command-not-found mark" "$( rigMarkCount )" 0
 	rigAssert "$rigFile $rigOp answers as its implementation does, not 127" "$rigRc" "$rigWantRc"
 	rigAssert "$rigFile $rigOp reaches its own implementation's line" \
-		"$( LC_ALL=C grep -c -F -- "$rigWantText" "$rigTmp/call.out" )" 1
+		"$( grep -c -F -- "$rigWantText" "$rigTmp/call.out" )" 1
 }
 rigCase DistroAgentsAtlassian --confluence-space-list 6 "--confluence-space-list: CONFLUENCE_SITE/CONFLUENCE_USER/CONFLUENCE_API_TOKEN missing"
 rigCase DistroAgentsAtlassian --confluence-page-read 6 "--confluence-page-read: CONFLUENCE_SITE/CONFLUENCE_USER/CONFLUENCE_API_TOKEN missing" 12345
@@ -117,19 +117,19 @@ rigAssert "the measured shell defines no dispatcher function" \
 rigRc="$( rigRun AgentDispatcherTools --client-operation-run magic-coordinator --client-comms-trello-check client-rig )"
 rigAssert "MagicClient --client-operation-run leaves no command-not-found mark" "$( rigMarkCount )" 0
 rigAssert "and it reaches the client stub's own line" \
-	"$( LC_ALL=C grep -c -F 'TRELLO_KEY/TRELLO_TOKEN not fully set' "$rigTmp/call.out" )" 1
+	"$( grep -c -F 'TRELLO_KEY/TRELLO_TOKEN not fully set' "$rigTmp/call.out" )" 1
 
 rigAssert "MemberWaitChat's scan probe leaves no command-not-found mark" \
 	"$( rigDrive 'probe(){ local MDSC_CMD=probe
 	. "$RIG_SH/wait/AgentsTools.MemberWaitChat.include" > /dev/null 2>&1
 	AgentsWaitProbeScan magic-coordinator grooming "$RIG_TMP/temp/p.out" "$RIG_TMP/temp/p.out" ; }
-	probe' > /dev/null ; LC_ALL=C grep -c -F 'command not found' "$rigTmp/call.out" || : )" "0"
+	probe' > /dev/null ; grep -c -F 'command not found' "$rigTmp/call.out" || : )" "0"
 
 rigDrive 'probe(){ local MDSC_CMD=probe ; set -- --intern-op-slack-check-scopes magic-coordinator --scope-source --slack-read --context probe
 	. "$RIG_SH/slack/AgentsTools.CommsSlack.include" ; }
 	probe' > /dev/null
 rigAssert "CommsSlack reads a --scope-source's declaration, rather than finding none" \
-	"$( LC_ALL=C grep -c -F 'returned no scope declaration' "$rigTmp/call.out" || : )" 0
+	"$( grep -c -F 'returned no scope declaration' "$rigTmp/call.out" || : )" 0
 
 rigDrive 'probe(){ local MDSC_CMD=probe ; set -- --intern-root-harness --non-interactive --routine magic-team.coworking.routine
 	. "$RIG_SH/harness/AgentsTools.InternRootHarness.include" ; }
@@ -141,7 +141,7 @@ rigAssert "InternRootHarness's root pass leaves no command-not-found mark" "$( r
 rigRow(){ rigDrive 'probe(){ local MDSC_CMD=probe ; set -- --get-roster
 	. "$RIG_SH/team-data/AgentsTools.Registries.include" ; . "$RIG_SH/team-data/AgentsTools.RegistryTeamMembers.include" ; . "$RIG_SH/team-data/AgentsTools.RegistryMemberNames.include" ; . "$RIG_SH/session/AgentsTools.RegistrySpawnedSessions.include" ; . "$RIG_SH/team-data/AgentsTools.RegistryPendingReplies.include"; . "$RIG_SH/questions/AgentsTools.RegistryPendingRepliesRows.include" > /dev/null 2>&1
 	AgentsToolsRegistryMemberNamesRead magic-coordinator ; }
-	probe' > /dev/null ; LC_ALL=C tail -1 "$rigTmp/call.out" | LC_ALL=C sed 's/^[[:space:]]*//; s/[[:space:]]*$//' ; }
+	probe' > /dev/null ; tail -1 "$rigTmp/call.out" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' ; }
 rigAssert "Registries answers the default alias when none is stored, and no mark" "$( rigRow ):$( rigMarkCount )" "- - - -:0"
 env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/data" \
 	MDAT_SKILLSET_ROOT="$rigTmp/skills" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_TEAM_DATA_COMMIT_THREAD=off \
@@ -177,13 +177,13 @@ rigAssert "control: a probe that does call it is seen, so a quiet result is a re
 rigReenter "$rigProbeReenter" > /dev/null
 cp "$rigTmp/call.out" "$rigTmp/include-run.out"
 rigAssert "and the include reaches the stub itself, its own missing-credential line and no mark" \
-	"$( LC_ALL=C grep -c -F 'TRELLO_KEY/TRELLO_TOKEN not fully set' "$rigTmp/include-run.out" ):$( LC_ALL=C grep -c -F 'command not found' "$rigTmp/include-run.out" || : )" "1:0"
+	"$( grep -c -F 'TRELLO_KEY/TRELLO_TOKEN not fully set' "$rigTmp/include-run.out" ):$( grep -c -F 'command not found' "$rigTmp/include-run.out" || : )" "1:0"
 
 ## One arm's `shift` guards that carry a missing-argument block, counted in the arm's own lines. A guard of that shape says
 ## again what the `[ -n ... ]` test beside it says, and a shift that answers only whether a word remains cannot tell an empty
 ## one. Read from the file's text, so an arm that regains the shape is caught before a run.
 rigArmShiftGuards(){ ## file, arm name -- how many such guards that arm holds
-	LC_ALL=C awk -v arm="$2" '
+	awk -v arm="$2" '
 		{ line = $0 ; sub( /^[ \t]+/, "", line ) ; }
 		index( line, "--" arm ")" ) == 1 { inside = 1 ; next ; }
 		inside && line ~ /^;;/ { exit ; }

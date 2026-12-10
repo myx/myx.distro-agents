@@ -93,7 +93,7 @@ esac ; return 0 ; }
 AgentsToolsScheduleCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: no\nholding: %s\n' "$tierWorktime" "$tierHold" ; }
 AgentsToolsScheduleStartsAllowed(){ return 0 ; }
 AgentsToolsScheduleStartingAllowed(){ return 0 ; }
-AgentsToolsBoardItemHandler(){ printf 'routine\t%s\tstub\n' "$( LC_ALL=C sed -n 's/^handler-routine: //p' "$1" | LC_ALL=C sed -n 1p | LC_ALL=C grep . || printf 'magic-team.verify.routine.md' )" ; }
+AgentsToolsBoardItemHandler(){ printf 'routine\t%s\tstub\n' "$( sed -n 's/^handler-routine: //p' "$1" | sed -n 1p | LC_ALL=C grep . || printf 'magic-team.verify.routine.md' )" ; }
 AgentsToolsSpawnLimitReached(){ return 1 ; }
 AgentsToolsScheduleSpawn(){ printf '%s\n' "$*" >> "$tierSpawnLog" ; }
 AgentsToolsSchedulePaceText(){ printf 'pace: 1000 of 300 calls in 30 minutes -- under the limit, a duty start is allowed\n' ; }
@@ -122,13 +122,13 @@ tierMarked(){ ## file name, mark -- one item of the coordinator's incoming carry
 tierReset(){ rm -rf "$tierPending"/*.md "$tierIncoming"/*.md "$tierSpawnLog" "$tierItemsLog" "$tierPassLog" "$tierConfirmLog" "$tierWs/.local/agents/schedule/seen/skips-said" ; tierHold=no tierWorktime=yes tierDutyMembers="" tierRunMembers="" ; unset agentsSchedulePassNow agentsSchedulePassFlagsAt agentsSchedulePassFlags agentsSchedulePassStarted agentsScheduleStartsRefused agentsScheduleSkipAt agentsScheduleSkipRows 2> /dev/null || : ; }
 tierSpawnedOf(){ ## the key a start names, as its first word -- how many starts name it
 	[ -f "$tierSpawnLog" ] || { printf '0\n' ; return 0 ; }
-	LC_ALL=C awk -v want="$1" '$1 == want { n++ ; } END { print n + 0 ; }' "$tierSpawnLog"
+	awk -v want="$1" '$1 == want { n++ ; } END { print n + 0 ; }' "$tierSpawnLog"
 }
 tierMoved(){ [ -f "$tierItemsLog" ] && printf 'moved' || printf 'untouched' ; }
-tierPasses(){ [ -f "$tierPassLog" ] && LC_ALL=C grep -c -x 'spawn-report' "$tierPassLog" || printf '0' ; }
+tierPasses(){ [ -f "$tierPassLog" ] && grep -c -x 'spawn-report' "$tierPassLog" || printf '0' ; }
 tierConfirmed(){ ## item file name -- how many confirmations name it
 	[ -f "$tierConfirmLog" ] || { printf '0\n' ; return 0 ; }
-	LC_ALL=C awk -v want="$1" '$0 == want { n++ ; } END { print n + 0 ; }' "$tierConfirmLog"
+	awk -v want="$1" '$0 == want { n++ ; } END { print n + 0 ; }' "$tierConfirmLog"
 }
 tierConfirmedAny(){ [ -f "$tierConfirmLog" ] && wc -l < "$tierConfirmLog" | tr -d ' ' || printf '0' ; }
 tierOut=""

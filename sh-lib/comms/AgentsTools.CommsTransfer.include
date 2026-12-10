@@ -163,7 +163,7 @@ AgentsCommsTransferSlack(){ ## member
 			passMonth="${passFile%/events.txt}" ; passMonth="${passMonth##*/}"
 			[ "$passMonth" \< "${passCursor:0:6}" ] && continue
 			passRows="$( LC_ALL=C awk -v pointer="$passCursor" -v myId="$passId" -v teamIds="$passTeam" \
-				-v target="$( LC_ALL=C awk 'NF == 4 && $1 ~ /^slack-/ { print $2 ; exit ; }' "$passPath/.state.txt" 2> /dev/null )" \
+				-v target="$( awk 'NF == 4 && $1 ~ /^slack-/ { print $2 ; exit ; }' "$passPath/.state.txt" 2> /dev/null )" \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsTransferEvents.awk" "$passFile" 2> /dev/null )" \
 				|| { echo "⛔ ERROR: the transfer could not read $passFile" >&2 ; set +e ; return 1 ; }
 			[ -n "$passRows" ] || continue

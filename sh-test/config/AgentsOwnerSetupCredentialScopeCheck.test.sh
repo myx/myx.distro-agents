@@ -99,7 +99,7 @@ rigHolds(){ ## text, needle -- yes where the text holds the needle
 }
 rigCount(){ ## file, fixed line -- how many lines of that file are exactly that line
 	[ -f "$1" ] || { printf '0' ; return 0 ; }
-	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 rigPrefixCount(){ ## file, prefix -- how many lines of that file start with it
 	[ -f "$1" ] || { printf '0' ; return 0 ; }
@@ -275,7 +275,7 @@ rigAssert "copilot's own check reads it there and ends 0"                       
 echo "-- guard: no whole credential on any stream --"
 rigLeak=0
 for rigSecret in "$rigKeyA" "$rigKeyB" "$rigKeyOld" "$rigXaiKey" "$rigCopilotKey" "$rigAnthropicKey" "$rigOauthKey" ; do
-	rigLeak=$(( rigLeak + $( LC_ALL=C grep -c -F -- "$rigSecret" "$rigTmp/all.out" 2> /dev/null || : ) ))
+	rigLeak=$(( rigLeak + $( grep -c -F -- "$rigSecret" "$rigTmp/all.out" 2> /dev/null || : ) ))
 done
 rigAssert "none of the rig's credentials appears whole in what the calls printed" "$rigLeak" 0
 

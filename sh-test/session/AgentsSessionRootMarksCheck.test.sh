@@ -136,7 +136,7 @@ rigInRig AgentsToolsSpawnProxyCloseSandbox "$rigSp/rig-one-b-$$/rig-one-b-$$.spa
 rigAssert "the root message takes the flag, then the tick" "$( rigReacted )" "reactions.add CHAIR001:1700000000.000100 checkered_flag reactions.add CHAIR001:1700000000.000100 white_check_mark "
 rigAssert "the set is kept as the session's end" "$( rigEnd )" "checkered_flag white_check_mark "
 rigAssert "and nothing is left owed" "$( [ -f "$rigStores/$rigSess/root.want" ] && echo want || echo none )" "none"
-rigAssert "the tracking conversation is never reacted to" "$( LC_ALL=C grep -c 'CRIGTRACK' "$rigSlack/react" || : )" "0"
+rigAssert "the tracking conversation is never reacted to" "$( grep -c 'CRIGTRACK' "$rigSlack/react" || : )" "0"
 
 echo "-- 3. the end of the last run, one failed --"
 rigSession "rig-two-$$" "CHAIR002:1700000000.000200"
@@ -242,9 +242,9 @@ rigProcSignal TERM "$rigPauseThread" 2> /dev/null || :
 echo "-- 9. the marks are the magic-team account's, never a member's --"
 ## Who reacts: the team account, under the bot identity. Every reaction this file makes is counted against that, so a call
 ## that names a member instead fails here.
-rigCalls="$( LC_ALL=C grep -c 'intern-op-comms-slack-react' "$rigSandboxInclude" || : )"
-rigTeam="$( LC_ALL=C grep 'intern-op-comms-slack-react' "$rigSandboxInclude" | LC_ALL=C grep -c '^[[:space:]]*DistroAgentsTools --intern-op-comms-slack-react magic-team ' || : )"
-rigBot="$( LC_ALL=C grep 'intern-op-comms-slack-react' "$rigSandboxInclude" | LC_ALL=C grep -c -- '--identity-bot' || : )"
+rigCalls="$( grep -c 'intern-op-comms-slack-react' "$rigSandboxInclude" || : )"
+rigTeam="$( LC_ALL=C grep 'intern-op-comms-slack-react' "$rigSandboxInclude" | grep -c '^[[:space:]]*DistroAgentsTools --intern-op-comms-slack-react magic-team ' || : )"
+rigBot="$( LC_ALL=C grep 'intern-op-comms-slack-react' "$rigSandboxInclude" | grep -c -- '--identity-bot' || : )"
 rigAssert "there is at least one reaction call to measure" "$( [ "$rigCalls" -gt 0 ] && echo yes || echo no )" "yes"
 rigAssert "every reaction call names magic-team" "$rigTeam" "$rigCalls"
 rigAssert "every reaction call runs under the bot identity" "$rigBot" "$rigCalls"

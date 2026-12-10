@@ -46,13 +46,13 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigFront(){ ## file -- its first frontmatter block
-	LC_ALL=C awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } NR > 1 { print ; }' "$1"
+	awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } NR > 1 { print ; }' "$1"
 }
 ## The Frontmatter entry as the contract writes it: its own line and the indented sub-bullets under it, since the keys stand
 ## across them (mandatory on one, optional on the next), and a reader of the contract reads the entry, not one line of it.
-rigFrontLine="$( LC_ALL=C awk '/^- Frontmatter[^:]*:/ { grab = 1 ; print ; next ; } grab && /^[ \t]+/ { print ; next ; } { grab = 0 ; }' "$rigContract" )"
+rigFrontLine="$( awk '/^- Frontmatter[^:]*:/ { grab = 1 ; print ; next ; } grab && /^[ \t]+/ { print ; next ; } { grab = 0 ; }' "$rigContract" )"
 rigHas(){ ## text, fixed string -- yes or no
-	if printf '%s\n' "$1" | LC_ALL=C grep -q -F -- "$2" ; then printf 'yes' ; else printf 'no' ; fi
+	if printf '%s\n' "$1" | grep -q -F -- "$2" ; then printf 'yes' ; else printf 'no' ; fi
 }
 
 echo "-- control: the contract has its Frontmatter line, and the routine files are found --"
@@ -73,18 +73,18 @@ rigAssert "the line naming --manager-routine-list names requires-session-kind:, 
 	"$( rigHas "$rigListLine" '`requires-session-kind:`' ) $( rigHas "$rigListLine" '`session:`' )" "yes no"
 
 echo "-- 3. the three section headings --"
-rigAssert "the contract lists # Opening steps among the sections" "$( LC_ALL=C grep -c -x -F -- '- `# Opening steps`' "$rigContract" )" "1"
+rigAssert "the contract lists # Opening steps among the sections" "$( grep -c -x -F -- '- `# Opening steps`' "$rigContract" )" "1"
 rigAssert "the skeleton carries the three headings, in order, each once" \
 	"$( LC_ALL=C grep -E -x '# (Opening steps|Steps|Closure steps)' "$rigContract" | LC_ALL=C tr '\n' '|' )" "# Opening steps|# Steps|# Closure steps|"
 
 echo "-- 4. the four verbs --"
-rigAssert "validate, automate, help and reject are each named"  "$( for rigVerb in validate automate help reject ; do LC_ALL=C grep -q -F -- "\`$rigVerb\`" "$rigContract" && printf '%s ' "$rigVerb" ; done )" "validate automate help reject "
+rigAssert "validate, automate, help and reject are each named"  "$( for rigVerb in validate automate help reject ; do grep -q -F -- "\`$rigVerb\`" "$rigContract" && printf '%s ' "$rigVerb" ; done )" "validate automate help reject "
 
 echo "-- 5. default-for-session-kind: is gone --"
-rigAssert "no skillset file carries it as a frontmatter key"    "[$( find "$rigSkillset" -name '*.md' -type f | LC_ALL=C sort | while IFS= read -r rigFile ; do rigFront "$rigFile" | LC_ALL=C grep -q '^default-for-session-kind:' && printf ' %s' "${rigFile##*/}" ; done )]" "[]"
+rigAssert "no skillset file carries it as a frontmatter key"    "[$( find "$rigSkillset" -name '*.md' -type f | LC_ALL=C sort | while IFS= read -r rigFile ; do rigFront "$rigFile" | grep -q '^default-for-session-kind:' && printf ' %s' "${rigFile##*/}" ; done )]" "[]"
 
 echo "-- 6. # Routine's local procedures in every routine file --"
-rigAssert "the routine files lacking it"                         "[$( while IFS= read -r rigFile ; do LC_ALL=C grep -q -x -F "# Routine's local procedures" "$rigFile" || printf ' %s' "${rigFile##*/}" ; done < "$rigTmp/routines" )]" "[]"
+rigAssert "the routine files lacking it"                         "[$( while IFS= read -r rigFile ; do grep -q -x -F "# Routine's local procedures" "$rigFile" || printf ' %s' "${rigFile##*/}" ; done < "$rigTmp/routines" )]" "[]"
 
 echo "-- 7. --manager-routine-list prints requires-session-kind: --"
 rigWs="$rigTmp/ws"
@@ -94,7 +94,7 @@ printf 'rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md" ; printf 'rig\n
 printf -- '---\ntype: routine\nexecutors: keeper-rig\nmaintainers: keeper-rig\ninvitees: \nrequires-session-kind: coworking\n---\n# keeper-rig.alpha.routine — the actual procedure\n\n# Opening steps\n\n# Steps\n\n# Closure steps\n\n# Routine'"'"'s local procedures\n' > "$rigTmp/skills/keeper-rig/keeper-rig.alpha.routine.md"
 ( cd "$rigWs" && env -i HOME="$rigTmp/home" USER=rigacct PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 	MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$rigTool" --manager-routine-list ) > "$rigTmp/list" 2> "$rigTmp/list.err" < /dev/null
-rigAssert "its row is listed, and its session field holds coworking" "$( LC_ALL=C awk -F'\t' '$1 == "routine" && $2 == "keeper-rig.alpha.routine.md" { print "listed", $6 ; }' "$rigTmp/list" )" "listed coworking"
+rigAssert "its row is listed, and its session field holds coworking" "$( awk -F'\t' '$1 == "routine" && $2 == "keeper-rig.alpha.routine.md" { print "listed", $6 ; }' "$rigTmp/list" )" "listed coworking"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE CONTRACT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

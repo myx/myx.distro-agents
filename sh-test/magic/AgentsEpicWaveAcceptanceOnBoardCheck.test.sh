@@ -59,7 +59,7 @@ rigStepLines(){ ## routine file, step number
 }
 ## The lines of a named `# ` or `## ` section, its heading left out.
 rigSectionLines(){ ## routine file, heading text
-	LC_ALL=C awk -v wantHeading="$2" '
+	awk -v wantHeading="$2" '
 		$0 == wantHeading { taking = 1 ; next ; }
 		taking && /^#/ { exit ; }
 		taking { print ; }
@@ -67,7 +67,7 @@ rigSectionLines(){ ## routine file, heading text
 }
 ## How many of a region's lines name a word.
 rigCountIn(){ ## region lines, word
-	printf '%s\n' "$1" | LC_ALL=C grep -c -F -- "$2"
+	printf '%s\n' "$1" | grep -c -F -- "$2"
 }
 
 echo "-- 1. control: the set-status step is found, after the step before it --"
@@ -77,7 +77,7 @@ rigAssert "the routine names its rule-gaps step" "$rigRuleGaps" 4
 rigAssert "and its set-status step, after it" "$rigSetStatus" 6
 rigSetLines="$( rigStepLines "$rigRoutine" "$rigSetStatus" )"
 rigAssert "control: the set-status step carries lines of its own" \
-	"$( printf '%s\n' "$rigSetLines" | LC_ALL=C grep -c -F -- '**set-status**' )" 1
+	"$( printf '%s\n' "$rigSetLines" | grep -c -F -- '**set-status**' )" 1
 
 echo "-- 2. that step accepts the feature on its builder task --"
 rigAssert "the step accepts it with --accept-review" \
@@ -85,8 +85,8 @@ rigAssert "the step accepts it with --accept-review" \
 rigAssert "and says the acceptance lands on the builder task" \
 	"$( rigCountIn "$rigSetLines" 'builder task' )" 1
 echo "-- 3. and it accepts before it moves the item to ## Done --"
-rigAcceptAt="$( printf '%s\n' "$rigSetLines" | LC_ALL=C awk -v wantWord='--accept-review' '{ at = index( $0, wantWord ) ; if ( at > 0 ) { print at ; exit ; } }' )"
-rigDoneAt="$( printf '%s\n' "$rigSetLines" | LC_ALL=C awk -v wantWord='--epic-update' '{ at = index( $0, wantWord ) ; if ( at > 0 ) { print at ; exit ; } }' )"
+rigAcceptAt="$( printf '%s\n' "$rigSetLines" | awk -v wantWord='--accept-review' '{ at = index( $0, wantWord ) ; if ( at > 0 ) { print at ; exit ; } }' )"
+rigDoneAt="$( printf '%s\n' "$rigSetLines" | awk -v wantWord='--epic-update' '{ at = index( $0, wantWord ) ; if ( at > 0 ) { print at ; exit ; } }' )"
 rigAcceptFirst=no
 [ -n "$rigAcceptAt" ] && [ -n "$rigDoneAt" ] && [ "$rigAcceptAt" -lt "$rigDoneAt" ] && rigAcceptFirst=yes
 rigAssert "the accept comes before the Done move" "$rigAcceptFirst" yes
@@ -107,9 +107,9 @@ rigToolLines="$( rigSectionLines "$rigRoutine" "## Tooling operations" )"
 rigAssert "the tooling list is read" \
 	"$( rigCountIn "$rigToolLines" '--epic-update' )" 2
 rigAssert "it names --accept-review, owned by DistroAgentsItems" \
-	"$( printf '%s\n' "$rigToolLines" | LC_ALL=C grep -c -F -- '--accept-review' )" 1
+	"$( printf '%s\n' "$rigToolLines" | grep -c -F -- '--accept-review' )" 1
 rigAssert "and the line that names it names its owner" \
-	"$( printf '%s\n' "$rigToolLines" | LC_ALL=C grep -F -- '--accept-review' | LC_ALL=C grep -c -F -- 'DistroAgentsItems' )" 1
+	"$( printf '%s\n' "$rigToolLines" | LC_ALL=C grep -F -- '--accept-review' | grep -c -F -- 'DistroAgentsItems' )" 1
 
 echo "-- 7. control: copies with each line removed find none of them --"
 LC_ALL=C grep -v -F -- '--accept-review' "$rigRoutine" > "$rigTmp/no-accept.md"

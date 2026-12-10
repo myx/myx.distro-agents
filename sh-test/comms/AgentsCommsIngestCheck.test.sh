@@ -37,7 +37,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## THE THREAD THE RIG STARTS IS THE RIG'S TO END. Its idle bound is short, so it goes by itself; one still there is noted
 ## and signalled the one safe way sh-test signals a process it did not start.
 rigThreadPids(){
-	LC_ALL=C awk '/the thread runs as pid/ { for (i = 1 ; i < NF ; i++) if ($i == "pid") { print $(i + 1) ; } ; }' \
+	awk '/the thread runs as pid/ { for (i = 1 ; i < NF ; i++) if ($i == "pid") { print $(i + 1) ; } ; }' \
 		"$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null | LC_ALL=C tr -d ':,' | LC_ALL=C awk '/^[0-9]+$/'
 }
 rigEndThreads(){
@@ -45,7 +45,7 @@ rigEndThreads(){
 	while [ "$rigWaited" -lt 25 ] ; do
 		rigAlive=0
 		for rigPid in $( rigThreadPids ) ; do
-			LC_ALL=C ps -o pid= -p "$rigPid" 2> /dev/null | LC_ALL=C grep -q . && rigAlive=1
+			LC_ALL=C ps -o pid= -p "$rigPid" 2> /dev/null | grep -q . && rigAlive=1
 		done
 		[ "$rigAlive" = 1 ] || break
 		sleep 1 ; rigWaited=$(( rigWaited + 1 ))
@@ -63,7 +63,7 @@ printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigWs/.local/.agents/keeper-r
 printf '0\n' > "$rigScn/pass"
 ## A 5,000-byte text, made once: over the 2,000-byte threshold, and with no TAB and no backslash in it, so the escapes of
 ## the form play no part in this check's answer.
-LC_ALL=C awk 'BEGIN { for (i = 0 ; i < 5000 ; i++) printf "x" ; printf "\n" ; }' > "$rigScn/longtext"
+awk 'BEGIN { for (i = 0 ; i < 5000 ; i++) printf "x" ; printf "\n" ; }' > "$rigScn/longtext"
 
 ## A Slack-shaped fake curl of this check's own: what it answers is $rigScn/pass, so the only difference between two passes
 ## is the one this check is making. `gone` is the same read with its mark taken away, and `long` is one message over the cap.
@@ -120,7 +120,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigCalls(){ printf '%d\n' "$(( $( wc -l < "$rigScn/calls" 2> /dev/null ) ))" ; }
-rigCallsOf(){ LC_ALL=C grep -c -x -F -e "$1" "$rigScn/calls" 2> /dev/null ; }
+rigCallsOf(){ grep -c -x -F -e "$1" "$rigScn/calls" 2> /dev/null ; }
 rigCacheDir="$rigWs/.local/cache/comms/slack/slack-CRIG00001"
 
 ## One pass of the ingest, its own workspace and its own fake Slack: the include sourced where the rig's workspace is, and
@@ -131,9 +131,9 @@ rigIngest(){ ## the output files of the pass -- the ingest's rc
 		"MDAT_DATA_ROOT=$rigScn/data" "RIG_SCN=$rigScn" "MDAT_SPAWN_AGENT=keeper-rig" "MDAT_COMMS_EVENT_ID_IDLE_SECONDS=3" \
 		bash -c '. "$1" ; AgentsCommsIngestSlack keeper-rig CRIG00001' _ "$rigInclude" ) > "$rigScn/ingest.out" 2> "$rigScn/ingest.err"
 }
-rigEvents(){ LC_ALL=C cat "$1"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt 2> /dev/null ; }
-rigEventCount(){ rigEvents "$rigCacheDir" | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' ; }
-rigKinds(){ rigEvents "$rigCacheDir" | LC_ALL=C awk -F'\t' '{ print $2 ; }' | LC_ALL=C sort | LC_ALL=C uniq | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' ; }
+rigEvents(){ cat "$1"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt 2> /dev/null ; }
+rigEventCount(){ rigEvents "$rigCacheDir" | awk 'NF' | awk 'END { print NR ; }' ; }
+rigKinds(){ rigEvents "$rigCacheDir" | awk -F'\t' '{ print $2 ; }' | LC_ALL=C sort | LC_ALL=C uniq | LC_ALL=C tr '\n' ' ' | sed 's/ $//' ; }
 
 echo "-- 1. a first pass writes the events its read holds --"
 printf 'first\n' > "$rigScn/pass"
@@ -146,25 +146,25 @@ rigAssert "the store holds five events" "$( rigEventCount )" 5
 echo "-- 2. every event has its own id, and the file's order is its ids' order --"
 rigIds="$( rigEvents "$rigCacheDir" | LC_ALL=C cut -f1 )"
 rigAssert "every id is 29 characters" "$( printf '%s\n' "$rigIds" | LC_ALL=C awk 'length($0) != 29 { n++ ; } END { print n + 0 ; }' )" 0
-rigAssert "no two ids are the same" "$( printf '%s\n' "$rigIds" | LC_ALL=C sort -u | LC_ALL=C awk 'END { print NR ; }' )" 5
+rigAssert "no two ids are the same" "$( printf '%s\n' "$rigIds" | LC_ALL=C sort -u | awk 'END { print NR ; }' )" 5
 rigAssert "the file's order is plain string order of its ids" "$( printf '%s\n' "$rigIds" | LC_ALL=C sort | cmp -s - <( printf '%s\n' "$rigIds" ) && printf sorted || printf unsorted )" sorted
 rigAssert "every id carries the EventIdentifier date-time part" "$( printf '%s\n' "$rigIds" | LC_ALL=C awk '$0 !~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { n++ ; } END { print n + 0 ; }' )" 0
 
 echo "-- 3. the pointer is the last id in the file --"
-rigAssert "the pointer names the file's last event" "$( LC_ALL=C cat "$rigCacheDir/.ingest.txt" 2> /dev/null )" "$( printf '%s\n' "$rigIds" | LC_ALL=C tail -1 )"
+rigAssert "the pointer names the file's last event" "$( cat "$rigCacheDir/.ingest.txt" 2> /dev/null )" "$( printf '%s\n' "$rigIds" | tail -1 )"
 
 echo "-- 3b. the ids come from the thread, one origin for its whole life --"
-rigAssert "the thread ran for the passes above" "$( LC_ALL=C grep -c -F -e "the thread runs as pid" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null )" 1
-rigAssert "and reports no error of its own" "$( LC_ALL=C grep -c -F -e "command not found" -e "⛔ ERROR" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null )" 0
-rigAssert "every id of a batch carries the thread's one origin" "$( rigEvents "$rigCacheDir" | LC_ALL=C cut -f1 | LC_ALL=C cut -c27-29 | LC_ALL=C sort -u | LC_ALL=C awk 'END { print NR ; }' )" 1
+rigAssert "the thread ran for the passes above" "$( grep -c -F -e "the thread runs as pid" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null )" 1
+rigAssert "and reports no error of its own" "$( grep -c -F -e "command not found" -e "⛔ ERROR" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null )" 0
+rigAssert "every id of a batch carries the thread's one origin" "$( rigEvents "$rigCacheDir" | LC_ALL=C cut -f1 | LC_ALL=C cut -c27-29 | LC_ALL=C sort -u | awk 'END { print NR ; }' )" 1
 
 echo "-- 3c. two batches inside one second: the later batch's ids all sort after the earlier batch's, no id repeats --"
 rigEarlier="$( rigEvents "$rigCacheDir" | LC_ALL=C cut -f1 )"
 printf 'again\n' > "$rigScn/pass"
 rigIngest
 rigAssert "the second pass ran" "$?" 0
-rigLater="$( rigEvents "$rigCacheDir" | LC_ALL=C awk -F'\t' '$3 == "1793600009.000001" { print $1 ; }' )"
-rigAssert "the second pass wrote its one new message" "$( printf '%s\n' "$rigLater" | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' )" 1
+rigLater="$( rigEvents "$rigCacheDir" | awk -F'\t' '$3 == "1793600009.000001" { print $1 ; }' )"
+rigAssert "the second pass wrote its one new message" "$( printf '%s\n' "$rigLater" | awk 'NF' | awk 'END { print NR ; }' )" 1
 ## THE ORDER COMES FROM THE THREAD, ONE WAY OR THE OTHER: inside one millisecond the sequence carries on past what the
 ## earlier batch used, and a thread whose clock has turned starts again at nought under a later millisecond.
 rigAssert "and the later id either carries the sequence on or takes a later millisecond" "$( rigEvents "$rigCacheDir" | LC_ALL=C awk -F'\t' -v second="$rigLater" '
@@ -175,8 +175,8 @@ rigAssert "and the later id either carries the sequence on or takes a later mill
 		if (newMs == lastMs) { print (newSeq == lastSeq + 1 ? "ordered" : "broken") ; exit ; }
 		print (newMs > lastMs && newSeq == 0 ? "ordered" : "broken")
 	}' )" ordered
-rigAssert "every id of the later pass is greater than every id of the earlier one" "$( printf '%s\n' "$rigLater" | LC_ALL=C awk -v floor="$( printf '%s\n' "$rigEarlier" | LC_ALL=C sort | LC_ALL=C tail -1 )" '{ if (!($0 > floor)) bad = 1 ; } END { print (bad ? "no" : "yes") ; }' )" yes
-rigAssert "and no id of the two passes repeats" "$( rigEvents "$rigCacheDir" | LC_ALL=C cut -f1 | LC_ALL=C sort | LC_ALL=C uniq -d | LC_ALL=C awk 'END { print NR ; }' )" 0
+rigAssert "every id of the later pass is greater than every id of the earlier one" "$( printf '%s\n' "$rigLater" | awk -v floor="$( printf '%s\n' "$rigEarlier" | LC_ALL=C sort | tail -1 )" '{ if (!($0 > floor)) bad = 1 ; } END { print (bad ? "no" : "yes") ; }' )" yes
+rigAssert "and no id of the two passes repeats" "$( rigEvents "$rigCacheDir" | LC_ALL=C cut -f1 | LC_ALL=C sort | LC_ALL=C uniq -d | awk 'END { print NR ; }' )" 0
 
 echo "-- 3d. the Slack floor steps back by one read's bound, so a straddling message is re-read --"
 rigFloorId="20261104T120000500Z-00000000A"
@@ -218,22 +218,22 @@ rigAssert "and reads no thread at all" "$( rigCallsOf conversations.replies )" 0
 rigAssert "so a quiet pass costs one call, not 72" "$( rigCalls )" 1
 
 echo "-- 7. a failed read leaves the pointer where it was --"
-rigPointerBefore="$( LC_ALL=C cat "$rigCacheDir/.ingest.txt" 2> /dev/null )"
+rigPointerBefore="$( cat "$rigCacheDir/.ingest.txt" 2> /dev/null )"
 rigCountBefore="$( rigEventCount )"
 printf 'fail\n' > "$rigScn/pass"
 rigIngest
 rigAssert "the failed pass says so" "$?" 1
-rigAssert "the pointer did not move" "$( LC_ALL=C cat "$rigCacheDir/.ingest.txt" 2> /dev/null )" "$rigPointerBefore"
+rigAssert "the pointer did not move" "$( cat "$rigCacheDir/.ingest.txt" 2> /dev/null )" "$rigPointerBefore"
 rigAssert "and nothing was written" "$( rigEventCount )" "$rigCountBefore"
 
 echo "-- 8. a text over the threshold is cut to a head, and its body is the file the last column names --"
 printf 'long\n' > "$rigScn/pass"
 rm -rf "$rigWs/.local/cache/comms"
 rigIngest
-rigLongRow="$( rigEvents "$rigCacheDir" | LC_ALL=C awk -F'\t' '$2 == "msg" { print ; exit ; }' )"
-rigBodyName="$( printf '%s' "$rigLongRow" | LC_ALL=C awk -F'\t' '{ print $16 ; }' )"
-rigHead="$( printf '%s' "$rigLongRow" | LC_ALL=C awk -F'\t' '{ print $7 ; }' )"
-rigBodyFile="$( LC_ALL=C find "$rigCacheDir" -name "$rigBodyName" 2> /dev/null | LC_ALL=C sed -n 1p )"
+rigLongRow="$( rigEvents "$rigCacheDir" | awk -F'\t' '$2 == "msg" { print ; exit ; }' )"
+rigBodyName="$( printf '%s' "$rigLongRow" | awk -F'\t' '{ print $16 ; }' )"
+rigHead="$( printf '%s' "$rigLongRow" | awk -F'\t' '{ print $7 ; }' )"
+rigBodyFile="$( LC_ALL=C find "$rigCacheDir" -name "$rigBodyName" 2> /dev/null | sed -n 1p )"
 rigAssert "the line names a body file" "$( [ -n "$rigBodyName" ] && printf named || printf none )" named
 rigAssert "the body file is there, in the same month folder" "$( [ -n "$rigBodyFile" ] && printf there || printf absent )" there
 rigAssert "the head kept is 400 bytes" "${#rigHead}" 400

@@ -100,28 +100,28 @@ rigRecordResolve(){
 }
 rigLines(){ ## -- the lines the transcript log holds now
 	[ -f "$rigLogPath" ] || { printf '0' ; return 0 ; }
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$rigLogPath"
+	awk 'END { print NR + 0 ; }' "$rigLogPath"
 }
 rigHas(){ ## fixed text -- yes or no, over the whole transcript log
 	[ -f "$rigLogPath" ] || { printf 'no' ; return 0 ; }
-	if LC_ALL=C grep -q -F -- "$1" "$rigLogPath" ; then printf 'yes' ; else printf 'no' ; fi
+	if grep -q -F -- "$1" "$rigLogPath" ; then printf 'yes' ; else printf 'no' ; fi
 }
 rigNewNaming(){ ## lines-before, fixed text -- how many of the lines added since carry it
 	[ -f "$rigLogPath" ] || { printf '0' ; return 0 ; }
-	LC_ALL=C awk -v from="$1" -v want="$2" 'NR > from && index( $0, want ) { hits++ } END { print hits + 0 }' "$rigLogPath"
+	awk -v from="$1" -v want="$2" 'NR > from && index( $0, want ) { hits++ } END { print hits + 0 }' "$rigLogPath"
 }
 rigNewNamingBoth(){ ## lines-before, fixed text, fixed text -- how many lines added since carry both
 	[ -f "$rigLogPath" ] || { printf '0' ; return 0 ; }
-	LC_ALL=C awk -v from="$1" -v one="$2" -v two="$3" 'NR > from && index( $0, one ) && index( $0, two ) { hits++ } END { print hits + 0 }' "$rigLogPath"
+	awk -v from="$1" -v one="$2" -v two="$3" 'NR > from && index( $0, one ) && index( $0, two ) { hits++ } END { print hits + 0 }' "$rigLogPath"
 }
 rigCalls(){ ## method -- how many times the fake curl was asked for it
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ } END { print hitCount + 0 }' "$RIG_CURL_LOG"
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ } END { print hitCount + 0 }' "$RIG_CURL_LOG"
 }
 
 echo "-- the positive control: a known writer's line lands in the acting run's transcript --"
 rigEnv bash "$rigTool" --append-transcript --team-member "$rigMember" --message "$rigControlText" --create \
 	< /dev/null > "$rigTmp/control.out" 2> "$rigTmp/control.err"
-rigAssert "the control wrote, so the session's transcript exists" "$( LC_ALL=C grep -c '^OK: appended to ' "$rigTmp/control.out" )" 1
+rigAssert "the control wrote, so the session's transcript exists" "$( grep -c '^OK: appended to ' "$rigTmp/control.out" )" 1
 rigLogPath="" ; rigResolved="no"
 rigRecordResolve && rigResolved="yes"
 rigAssert "the session's own pointer names a log file" "$rigResolved" yes
@@ -133,7 +133,7 @@ rigLinesBefore="$( rigLines )"
 rigDeleteRc=0
 rigEnv bash "$rigTool" --slack-delete-message --team-member "$rigMember" "$rigChannel:$rigOrdinaryTs" \
 	< /dev/null > "$rigTmp/delete.out" 2> "$rigTmp/delete.err" || rigDeleteRc=$?
-rigDeleteState="$( LC_ALL=C sed -n 's/^DELETE_STATE=//p' "$rigTmp/delete.out" )"
+rigDeleteState="$( sed -n 's/^DELETE_STATE=//p' "$rigTmp/delete.out" )"
 rigAssert "deleted, so the record asserted below is owed" "$rigDeleteState" "deleted"
 rigAssert "chat.delete was asked once for it" "$( rigCalls chat.delete )" 1
 rigAssert "and the call ends 0" "$rigDeleteRc" 0

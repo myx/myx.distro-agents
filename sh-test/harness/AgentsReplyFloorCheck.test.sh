@@ -55,10 +55,10 @@ rigMcp(){ ## name, client session, tool, arguments JSON -- one tools/call of the
 		bash "$rigTool" --intern-mcp-server --run ) 2> "$rigTmp/$1.err" | LC_ALL=C grep '^{"jsonrpc":"2.0","id":2,' > "$rigTmp/$1.out"
 }
 rigHas(){ ## name, text -- how many lines of the reply hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" || :
+	grep -c -F -- "$2" "$rigTmp/$1.out" || :
 }
 rigParts(){ ## name -- how many text items the reply's content holds
-	LC_ALL=C awk '{ n = gsub(/"type":"text"/, "&") ; print n ; }' "$rigTmp/$1.out"
+	awk '{ n = gsub(/"type":"text"/, "&") ; print n ; }' "$rigTmp/$1.out"
 }
 
 echo "-- 1. through MCP, a native root caller, the executor of its own session --"
@@ -71,18 +71,18 @@ rigAssert "the first call: the result, and nothing of the file (what was there i
 rigAppend "$rigClient" keeper-old all 1760000000.000101 "CRIGFLR01:1760000000.000010" slack "RIG-NEW-ONE a message of the thread"
 rigMcp m2 "$rigClient" execute '{"command":"echo RIG-RESULT-TWO"}'
 rigAssert "the next result carries the message"                  "$( rigHas m2 RIG-NEW-ONE ):$( rigHas m2 RIG-RESULT-TWO )" "1:1"
-rigAssert "beside the result: a text item of its own, after it, with the date" "$( rigParts m2 ):$( LC_ALL=C grep -c -E '"text":"current-date: [^"]*\\n[^"]*RIG-NEW-ONE' "$rigTmp/m2.out" )" "2:1"
+rigAssert "beside the result: a text item of its own, after it, with the date" "$( rigParts m2 ):$( grep -c -E '"text":"current-date: [^"]*\\n[^"]*RIG-NEW-ONE' "$rigTmp/m2.out" )" "2:1"
 rigAssert "the source it came from is named"                     "$( rigHas m2 '# via slack:CRIGFLR01:1760000000.000010' )" 1
-rigAssert "the result item is as the tool printed it"            "$( LC_ALL=C grep -c -E '"content":\[\{"type":"text","text":"[^"]*RIG-RESULT-TWO[^"]*"\},\{"type":"text","text":"current-date' "$rigTmp/m2.out" )" 1
+rigAssert "the result item is as the tool printed it"            "$( grep -c -E '"content":\[\{"type":"text","text":"[^"]*RIG-RESULT-TWO[^"]*"\},\{"type":"text","text":"current-date' "$rigTmp/m2.out" )" 1
 rigMcp m3 "$rigClient" execute '{"command":"echo RIG-RESULT-THREE"}'
 rigAssert "the one after finds nothing new: only the date beside the result" "$( rigHas m3 RIG-NEW-ONE ):$( rigParts m3 )" "0:2"
 rigAppend "$rigClient" keeper-old all 1760000000.000102 "CRIGFLR01:1760000000.000010" slack "RIG-NEW-TWO"
 rigAppend "$rigClient" magic-coordinator all 1760000000.000103 "CRIGFLR01:1760000000.000010" own "RIG-OWN the caller's own"
-LC_ALL=C awk 'BEGIN { printf "RIG-LONG-START " ; for ( n = 1 ; n <= 600 ; n++ ) printf "word%04d ", n ; printf "RIG-LONG-END" ; }' > "$rigTmp/long.txt"
+awk 'BEGIN { printf "RIG-LONG-START " ; for ( n = 1 ; n <= 600 ; n++ ) printf "word%04d ", n ; printf "RIG-LONG-END" ; }' > "$rigTmp/long.txt"
 rigAppend "$rigClient" keeper-old all 1760000000.000104 "CRIGFLR01:1760000000.000010" slack "$( cat "$rigTmp/long.txt" )"
 rigMcp m4 "$rigClient" execute '{"command":"echo RIG-RESULT-FOUR"}'
 rigAssert "the executor: every message of the thread, but not its own (magic-coordinator is the caller)" "$( rigHas m4 RIG-NEW-TWO ):$( rigHas m4 'RIG-OWN' )" "1:0"
-rigAssert "and a long message comes whole, from its first word to its last" "$( rigHas m4 RIG-LONG-START ):$( LC_ALL=C grep -c -F 'word0600 RIG-LONG-END' "$rigTmp/m4.out" || : )" "1:1"
+rigAssert "and a long message comes whole, from its first word to its last" "$( rigHas m4 RIG-LONG-START ):$( grep -c -F 'word0600 RIG-LONG-END' "$rigTmp/m4.out" || : )" "1:1"
 
 echo "-- 2. in the model loop, a participant of a team session --"
 rigLoopSession="rig-floor-loop"
@@ -110,11 +110,11 @@ env -i HOME="$rigTmp/home" PATH="$rigLoopDir/bin:/usr/bin:/bin" MMDAPP="$rigTmp"
 	bash -c 'cd "$MMDAPP" && exec bash "$0" --access-read-root "$MMDAPP" --access-read-root "$MDAT_SKILLSET_ROOT" --access-write-root "$MMDAPP/OUT" --agent magic-tester RIG-TASK' "$rigHarness" \
 	> "$rigLoopDir/out" 2> "$rigLoopDir/err" < /dev/null || :
 [ -s "$rigLoopDir/req.2" ] || rigRefuse "the loop never gave the model the tool's result, so nothing below would be measured: $( tail -3 "$rigLoopDir/err" | LC_ALL=C tr '\n' ' ' )"
-rigAssert "the tool result the model is given is the file's content, as ever"  "$( LC_ALL=C grep -c -F 'RIG-FILE-CONTENT' "$rigLoopDir/req.2" || : )" 1
-rigAssert "a participant is given the messages that name it: in the header, and as @member in the body" "$( LC_ALL=C grep -c -F 'RIG-P-TAGGED' "$rigLoopDir/req.2" || : ):$( LC_ALL=C grep -c -F 'RIG-P-MENTION' "$rigLoopDir/req.2" || : )" "1:1"
-rigAssert "and not the one that names nobody, nor the ones before its pointer" "$( LC_ALL=C grep -c -e 'RIG-P-ALL' -e 'RIG-P-BEFORE' "$rigLoopDir/req.2" || : )" 0
-rigAssert "the source is named"                                  "$( LC_ALL=C grep -c -F '# via slack:CRIGFLR02:1760000000.000010' "$rigLoopDir/req.2" || : )" 1
-rigAssert "the pointer moved to the end of what was read"          "$( LC_ALL=C awk -F'\t' '$1 == "read:magic-tester" { print $2 ; }' "$rigTmp/.local/agents/sessions/$rigTeam/session.chat.pointers" )" 4
+rigAssert "the tool result the model is given is the file's content, as ever"  "$( grep -c -F 'RIG-FILE-CONTENT' "$rigLoopDir/req.2" || : )" 1
+rigAssert "a participant is given the messages that name it: in the header, and as @member in the body" "$( grep -c -F 'RIG-P-TAGGED' "$rigLoopDir/req.2" || : ):$( grep -c -F 'RIG-P-MENTION' "$rigLoopDir/req.2" || : )" "1:1"
+rigAssert "and not the one that names nobody, nor the ones before its pointer" "$( grep -c -e 'RIG-P-ALL' -e 'RIG-P-BEFORE' "$rigLoopDir/req.2" || : )" 0
+rigAssert "the source is named"                                  "$( grep -c -F '# via slack:CRIGFLR02:1760000000.000010' "$rigLoopDir/req.2" || : )" 1
+rigAssert "the pointer moved to the end of what was read"          "$( awk -F'\t' '$1 == "read:magic-tester" { print $2 ; }' "$rigTmp/.local/agents/sessions/$rigTeam/session.chat.pointers" )" 4
 
 echo "-- 3. no session, or a session with no chat file --"
 [ ! -d "$rigTmp/.local/agents/sessions/rig-floor-nofile" ] || rigRefuse "the rig's session folder stood before the call that is to make it"

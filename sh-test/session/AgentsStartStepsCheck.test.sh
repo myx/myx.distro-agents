@@ -60,7 +60,7 @@ echo "-- 1. every step that ran is named, once, in order, and the line ends with
 rigScene steps
 rigLine="$( rigClock begin-and-mark )"
 rigAssert "the milestone is one start-steps line"                    "$( printf '%s\n' "$rigLine" | LC_ALL=C grep -c -E '^start steps: prepare=[0-9]+s input-scan=[0-9]+s total=[0-9]+s$' )" 1
-rigAssert "a step that did not run is not in the line"               "$( printf '%s\n' "$rigLine" | LC_ALL=C grep -c -E 'sandbox=|records=' )" 0
+rigAssert "a step that did not run is not in the line"               "$( printf '%s\n' "$rigLine" | grep -c -E 'sandbox=|records=' )" 0
 
 echo "-- 2. the session keeps the same steps, one a line --"
 rigAssert "one line each, in the order it ran"                       "$( rigSteps | LC_ALL=C sed 's/=[0-9]*s$//' | tr '\n' ' ' )" "prepare input-scan "
@@ -80,7 +80,7 @@ echo "-- 5. the scan's own sections ride on the input-scan step --"
 rigScene scan
 printf '%s\n' 'sandbox=1s' 'board=2s' > "$rigTmp/scan-sections"
 rigLine="$( rigClock begin-and-mark "$rigTmp/scan-sections" )"
-rigAssert "the slow section is named in the same line"               "$( printf '%s\n' "$rigLine" | LC_ALL=C grep -c -F 'input-scan[sandbox=1s board=2s]=' )" 1
+rigAssert "the slow section is named in the same line"               "$( printf '%s\n' "$rigLine" | grep -c -F 'input-scan[sandbox=1s board=2s]=' )" 1
 rigAssert "and the start's total still closes the line"              "$( printf '%s\n' "$rigLine" | LC_ALL=C grep -c -E 'total=[0-9]+s$' )" 1
 
 if [ "$rigFailCount" != 0 ] ; then

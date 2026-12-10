@@ -52,7 +52,7 @@ rigSend(){ ## environment words of the run... -- the author line of one send, `-
 ## The author line of the last send, cut to the header, `-` where nothing was posted.
 rigBodyLine(){
 	local bodyLine
-	bodyLine="$( LC_ALL=C sed -n '1s/^{"channel":"[^"]*","text":"//; 1s/","blocks":.*//; 1p' "$rigScenario/bodies" )"
+	bodyLine="$( sed -n '1s/^{"channel":"[^"]*","text":"//; 1s/","blocks":.*//; 1p' "$rigScenario/bodies" )"
 	[ -n "$bodyLine" ] || { printf '%s\n' "-" ; return 0 ; }
 	printf '%s\n' "${bodyLine%%\\n*}"
 }
@@ -161,7 +161,7 @@ rigAssert "a member posting as itself carries no sender clause" \
 	"$( rigSendAs magic-coordinator MDAT_SPAWN_AGENT=magic-coordinator )" \
 	'🐭 *_magic-coordinator_* @dispatchr (console) → this conversation.'
 rigAssert "another member's session may not post as the coordinator: refused, and nothing posted" \
-	"$( rigSendAs magic-coordinator MDAT_SPAWN_AGENT=magic-developer ):$( LC_ALL=C grep -c 'acts as magic-developer, so it cannot act as magic-coordinator' "$rigTmp/err" )" "-:1"
+	"$( rigSendAs magic-coordinator MDAT_SPAWN_AGENT=magic-developer ):$( grep -c 'acts as magic-developer, so it cannot act as magic-coordinator' "$rigTmp/err" )" "-:1"
 
 printf '\n%d passed, %d failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

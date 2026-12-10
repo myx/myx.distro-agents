@@ -216,7 +216,7 @@ rigWaitFor(){ ## seconds, test command...
 	"$@"
 }
 rigBegan(){ ## pid -- when that process began, as one word, as a record keeps it; nothing when there is none
-	LC_ALL=C "$rigTmp/bin/ps.real" -o lstart= -p "$1" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
+	LC_ALL=C "$rigTmp/bin/ps.real" -o lstart= -p "$1" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
 }
 rigIsStill(){ ## `<pid> <start>` -- whether that pid is still the process that began then
 	case "$1" in *' '*) ;; *) return 1 ;; esac
@@ -279,7 +279,7 @@ rigResume(){ ## scenario, the status the resumed run ends with
 		bash "$rigTool" --intern-op-agent-spawn-proxy rig-member-a --from-board "$rigItem.md" --board-state running --dispatch-doc:reuse --context rig-supervisor-holds > "$rigDir/proxy.out" 2>&1 < /dev/null )
 	rigRunStarted "$1" resume
 }
-rigResumed(){ [ "$( LC_ALL=C grep -h -c 'restart: resumed-context' "$rigData"/board/*/"$rigItem.md" 2> /dev/null | head -1 )" = 1 ] ; }
+rigResumed(){ [ "$( grep -h -c 'restart: resumed-context' "$rigData"/board/*/"$rigItem.md" 2> /dev/null | head -1 )" = 1 ] ; }
 rigResumeAsserts(){ ## the status the resumed run ended with, the status its record must then say
 	rigWaitFor 20 rigResumed
 	rigAssert "control: the resume is recorded on its item by the tooling, in the supervising shell, while its run lives" \
@@ -306,14 +306,14 @@ rigStart(){ ## scenario, the launches that leave a handback (first, retry; a spa
 	mkdir -p "$rigDir"
 	for startLaunch in ${2:-} ; do : > "$rigDir/handback-$startLaunch" ; done
 	( cd "$rigWs" && rigEnv "$rigDir" bash "$rigTool" --intern-op-agent-spawn-proxy rig-member-a --dispatch-doc:create --context rig-supervisor-holds <<< "RIG-BRIEF" > "$rigDir/proxy.out" 2>&1 )
-	rigItem="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigDir/proxy.out" | head -1 )" ; rigItem="${rigItem%.md}"
+	rigItem="$( sed -n 's/^DISPATCH_ITEM=//p' "$rigDir/proxy.out" | head -1 )" ; rigItem="${rigItem%.md}"
 	[ -n "$rigItem" ] || rigRefuse "the proxy named no dispatch item in scenario $1"
 	printf '%s.md\n' "$rigItem" > "$rigDir/item"
 	rigRunStarted "$1" first
 	rigLog="$rigWs/.local/agents/sessions/$( basename "$rigRecord" .spawn.md )/session.log"
 }
 rigHeldSaid(){ ## signal -- how many lines of the run's log say that the shell held it
-	LC_ALL=C grep -c -F "was sent $1 before its close was done" "$rigLog" 2> /dev/null || :
+	grep -c -F "was sent $1 before its close was done" "$rigLog" 2> /dev/null || :
 }
 rigClosedAndInReview(){ ## -- what the record says, and where the item is
 	printf '%s:%s' "$( rigHeader "$rigRecord" status )" "$( rigItemIn "$rigItem" )"
@@ -370,7 +370,7 @@ rigAssert "TERM sent to the waiting shell while it resumes its run for a handbac
 rigCallRc=0
 wait "$rigCall" 2> /dev/null || rigCallRc=$?
 rigAssert "the retry ends, the shell closes the record and the item, and its caller gets the receipt" \
-	"$rigCallRc:$( rigClosedAndInReview ):$( LC_ALL=C grep -c -x 'STATUS=succeeded' "$rigDir/proxy.out" )" "0:spawn-succeeded:review:1"
+	"$rigCallRc:$( rigClosedAndInReview ):$( grep -c -x 'STATUS=succeeded' "$rigDir/proxy.out" )" "0:spawn-succeeded:review:1"
 
 echo "-- 5. a start its caller waits on, whose caller is gone: a write to it does not end the shell before its close --"
 rigDir="$rigTmp/waited-gone"
@@ -404,7 +404,7 @@ rigNo=0 ; while [ "$rigNo" -lt 40 ] ; do echo channel_not_found ; rigNo=$(( rigN
 rigWaitFor 90 test -s "$rigDir/retry.began" || rigRefuse "the handback retry of scenario close-order never started its console"
 rigRetryNamed(){ [ "$( rigHeader "$rigRecord" run-process )" = "$( head -1 "$rigDir/retry.began" )" ] ; }
 rigWaitFor 20 rigRetryNamed
-rigRecordFile(){ ls -i "$rigRecord" 2> /dev/null | LC_ALL=C awk '{ print $1 ; exit ; }' ; }
+rigRecordFile(){ ls -i "$rigRecord" 2> /dev/null | awk '{ print $1 ; exit ; }' ; }
 rigFileBefore="$( rigRecordFile )"
 : > "$rigDir/release-retry"
 rigWaitFor 60 rigRecordClosed
@@ -414,10 +414,10 @@ rigAssert "the close puts the record in place by one rename: another file than t
 	"$( [ -n "$rigFileBefore" ] && [ "$( rigRecordFile )" != "$rigFileBefore" ] && printf renamed || printf written-over )" "renamed"
 rigWaitFor 60 rigHasEnded "$rigShell"
 rigAssert "every call to Slack after the run ended, the lines of a missing handback, the end post and the finish flag, found the record closed and the item in review" \
-	"$( LC_ALL=C awk '{ orderAll++ ; if ( $1 == "chat.postMessage" ) { orderPosts++ ; } if ( $2 ~ /^spawn-(succeeded|failed)$/ && $3 == "review" ) { orderAfter++ ; } ; } END { printf "%s:%s", ( orderPosts >= 3 ? "posts-tried" : orderPosts + 0 " posts tried" ), ( orderAll > 0 && orderAll == orderAfter ? "all-after-the-close" : orderAfter + 0 " of " orderAll + 0 " after the close" ) ; }' "$rigDir/order" 2> /dev/null )" \
+	"$( awk '{ orderAll++ ; if ( $1 == "chat.postMessage" ) { orderPosts++ ; } if ( $2 ~ /^spawn-(succeeded|failed)$/ && $3 == "review" ) { orderAfter++ ; } ; } END { printf "%s:%s", ( orderPosts >= 3 ? "posts-tried" : orderPosts + 0 " posts tried" ), ( orderAll > 0 && orderAll == orderAfter ? "all-after-the-close" : orderAfter + 0 " of " orderAll + 0 " after the close" ) ; }' "$rigDir/order" 2> /dev/null )" \
 	"posts-tried:all-after-the-close"
 rigAssert "the bound of the handback retry is ended with the sleep it stood in: nothing of it is left in the run's group" \
-	"$( "$rigTmp/bin/ps.real" -axww -o pgid=,command= | LC_ALL=C awk -v runGroup="${rigShell%% *}" '$1 == runGroup && $2 == "sleep" && $3 == "180" { boundLeft++ ; } END { print boundLeft + 0 ; }' )" "0"
+	"$( "$rigTmp/bin/ps.real" -axww -o pgid=,command= | awk -v runGroup="${rigShell%% *}" '$1 == runGroup && $2 == "sleep" && $3 == "180" { boundLeft++ ; } END { print boundLeft + 0 ; }' )" "0"
 rigStart close-twice first
 echo 1 > "$rigDir/close-fails"
 : > "$rigDir/release-first"
@@ -428,7 +428,7 @@ echo 2 > "$rigDir/close-fails"
 : > "$rigDir/release-first"
 rigWaitFor 60 rigHasEnded "$rigShell"
 rigAssert "a close that fails twice leaves the record as it was, and the run's log says so" \
-	"$( rigHeader "$rigRecord" status ):$( cat "$rigDir/close-fails" ):$( LC_ALL=C grep -c -F 'could not be closed as spawn-succeeded' "$rigLog" 2> /dev/null )" "spawn-started:0:1"
+	"$( rigHeader "$rigRecord" status ):$( cat "$rigDir/close-fails" ):$( grep -c -F 'could not be closed as spawn-succeeded' "$rigLog" 2> /dev/null )" "spawn-started:0:1"
 
 echo "-- 7. once its close is done a polite end ends the shell; and its standard input is none of its caller's --"
 mkdir -p "$rigTmp/after-close"
@@ -444,17 +444,17 @@ rigProcSignal TERM "${rigShell%% *}"
 rigWaitFor 10 rigHasEnded "$rigShell"
 rigAssert "a polite end sent to it then ends it, as it ends any process" "$( rigHasEnded "$rigShell" && printf shell-gone || printf shell-alive )" "shell-gone"
 rigAssert "whatever the supervising shell called itself read nothing of its caller: the standard input of each such git is /dev/null" \
-	"$( LC_ALL=C awk -v shellPid="${rigShell%% *}" '$1 == shellPid || $2 == shellPid { gitOwn++ ; if ( $3 == "null" ) { gitNull++ ; } ; } END { if ( ! gitOwn ) { print "no git called by the shell" ; } else if ( gitOwn == gitNull ) { print "none-of-its-caller" ; } else { print gitNull + 0 " of " gitOwn " read /dev/null" ; } ; }' "$rigDir/git.calls" 2> /dev/null )" \
+	"$( awk -v shellPid="${rigShell%% *}" '$1 == shellPid || $2 == shellPid { gitOwn++ ; if ( $3 == "null" ) { gitNull++ ; } ; } END { if ( ! gitOwn ) { print "no git called by the shell" ; } else if ( gitOwn == gitNull ) { print "none-of-its-caller" ; } else { print gitNull + 0 " of " gitOwn " read /dev/null" ; } ; }' "$rigDir/git.calls" 2> /dev/null )" \
 	"none-of-its-caller"
 
 echo "-- 8. the helpers a shell keeps for the whole run are signalled only while each is still the process it started --"
 ## The helpers under a process: the copies of the proxy it started, which are the poster of the feed and the poller
 ## of the launch, and the reader of the log a waiting shell starts.
 rigHelpers(){ ## the process that started them
-	"$rigTmp/bin/ps.real" -axww -o pid=,ppid=,command= | LC_ALL=C awk -v leadPid="$1" '$2 == leadPid && ( index( $0, "--intern-op-agent-spawn-proxy" ) || ( $3 == "tail" && $4 == "-n" ) ) { print $1 ; }'
+	"$rigTmp/bin/ps.real" -axww -o pid=,ppid=,command= | awk -v leadPid="$1" '$2 == leadPid && ( index( $0, "--intern-op-agent-spawn-proxy" ) || ( $3 == "tail" && $4 == "-n" ) ) { print $1 ; }'
 }
-rigHelpersAre(){ [ "$( rigHelpers "$1" | LC_ALL=C awk 'END { print NR + 0 ; }' )" = "$2" ] ; } ## the process that started them, how many
-rigHelpersStill(){ rigProcStill $rigHelperPids | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
+rigHelpersAre(){ [ "$( rigHelpers "$1" | awk 'END { print NR + 0 ; }' )" = "$2" ] ; } ## the process that started them, how many
+rigHelpersStill(){ rigProcStill $rigHelperPids | awk 'END { print NR + 0 ; }' ; }
 mkdir -p "$rigTmp/helpers"
 : > "$rigTmp/helpers/no-launch-marker"
 rigStart helpers first

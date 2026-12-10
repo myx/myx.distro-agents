@@ -137,7 +137,7 @@ AgentsToolsInboxStrayRepair(){ ## member, given name
 		return 0
 	fi
 	local strayCompare=""
-	strayCompare="$( LC_ALL=C awk '
+	strayCompare="$( awk '
 		FNR == 1 { fileNo++ ; inHdr = 0 ; if ( $0 == "---" ) { inHdr = 1 ; next ; } ; }
 		inHdr { if ( $0 == "---" ) { inHdr = 0 ; } ; next ; }
 		fileNo == 1 { first[++firstCount] = $0 ; next ; }
@@ -219,14 +219,14 @@ AgentsToolsInboxLockNoteNames(){
 		find -L "$lockRoot" -name '*.routine.md' -type f 2> /dev/null
 	done <<< "$( AgentsToolsTeamMemberDirectoryText )" \
 		| LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 grep -h '^routine-lock-document:' 2> /dev/null \
-		| LC_ALL=C awk '{ sub( /^routine-lock-document: */, "" ) ; lockCount = split( $0, lockValues, /[ ,]+/ ) ; for ( lockIdx = 1 ; lockIdx <= lockCount ; lockIdx++ ) { lockName = lockValues[lockIdx] ; sub( /.*:/, "", lockName ) ; if ( lockName ~ /^note-.*\.md$/ && !seenName[lockName]++ ) print lockName ; } ; }'
+		| awk '{ sub( /^routine-lock-document: */, "" ) ; lockCount = split( $0, lockValues, /[ ,]+/ ) ; for ( lockIdx = 1 ; lockIdx <= lockCount ; lockIdx++ ) { lockName = lockValues[lockIdx] ; sub( /.*:/, "", lockName ) ; if ( lockName ~ /^note-.*\.md$/ && !seenName[lockName]++ ) print lockName ; } ; }'
 }
 
 ## Whether a note is a routine's lock note: by the index of the routines' own declarations, or by the convention's name, which also
 ## covers a lock note no routine of this member view declares.
 AgentsToolsInboxIsLockNote(){ ## note name
 	case "$1" in note-*-state-and-lock.md) return 0 ;; note-*.md) ;; *) return 1 ;; esac
-	AgentsToolsInboxLockNoteNames | LC_ALL=C grep -q -x -F -- "$1"
+	AgentsToolsInboxLockNoteNames | grep -q -x -F -- "$1"
 }
 
 ## Whether a standing note lives in processed/: rc 0 for the state and lock note of a routine (`note-<stamp>-<word>-state-and-lock.md`) in the inbox

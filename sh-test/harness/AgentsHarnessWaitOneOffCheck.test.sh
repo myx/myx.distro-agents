@@ -52,7 +52,7 @@ rigCall(){ ## json argument object
 	( cd "$rigWs" && printf '%s' "$1" | env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT MDAT_SPAWN_SESSION_ID="$rigSession" MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT=2 PATH="$rigWs/bin:$PATH" \
 		bash "$rigHarness" --intern-tool Wait ) > "$rigWs/out" 2> "$rigWs/err"
 }
-rigHead(){ LC_ALL=C head -1 "$rigWs/out" | LC_ALL=C sed 's/ (.*//' ; }
+rigHead(){ head -1 "$rigWs/out" | sed 's/ (.*//' ; }
 rigLines(){ LC_ALL=C grep -c -e "$1" "$rigWs/out" ; }
 ## The two fields the one-off's own line carries: the polls it made, and the bound it named. The seconds it took are a
 ## clock, and a read that spans a second boundary on a loaded host reports them as spent; they say nothing about rounds.
@@ -61,7 +61,7 @@ rigOneRound(){ LC_ALL=C sed -n 's/^# waited: [0-9]*s of \([^,]*\), \([0-9]*\) po
 ## A stored wait to leave alone: one plain Wait over one file writes it.
 rigCall "{\"sources\":\"file:$rigFile\",\"timeout\":1}"
 rigAssert "a plain Wait stores a wait to leave alone" "$( [ -f "$rigState" ] && printf yes || printf no )" "yes"
-rigBefore="$( LC_ALL=C cksum < "$rigState" )"
+rigBefore="$( cksum < "$rigState" )"
 
 echo "-- 1. one named source, read once, and what is there comes back --"
 rigCall "{\"mode\":\"once\",\"sources\":\"file:$rigFile\",\"since_utime\":\"0\",\"timeout\":8}"
@@ -70,7 +70,7 @@ rigAssert "what it holds is carried" "$( rigLines 'on hand' )" "1"
 rigAssert "the read is one round: its own line says so, one poll and no bound spent" "$( rigOneRound )" "1 polls, 0s bound"
 
 echo "-- 2. the registered sources are untouched --"
-rigAssert "the stored wait is the same file, byte for byte" "$( LC_ALL=C cksum < "$rigState" )" "$rigBefore"
+rigAssert "the stored wait is the same file, byte for byte" "$( cksum < "$rigState" )" "$rigBefore"
 
 echo "-- 3. one round only: a source with nothing there returns at once --"
 : > "$rigWs/empty.txt"
@@ -80,14 +80,14 @@ rigAssert "and it is one round, so the bound it named was never spent" "$( rigOn
 
 echo "-- 4. exactly one source, and no less --"
 rigCall '{"mode":"once","timeout":2}'
-rigAssert "none named is refused" "$( LC_ALL=C head -1 "$rigWs/out" | cut -c1-5 )" "ERROR"
+rigAssert "none named is refused" "$( head -1 "$rigWs/out" | cut -c1-5 )" "ERROR"
 rigAssert "and nothing is waited on" "$( rigLines '^WAIT-RESULT' )" "0"
 rigCall "{\"mode\":\"once\",\"sources\":\"file:$rigFile file:$rigOther\",\"timeout\":2}"
-rigAssert "two named are refused" "$( LC_ALL=C head -1 "$rigWs/out" | cut -c1-5 )" "ERROR"
+rigAssert "two named are refused" "$( head -1 "$rigWs/out" | cut -c1-5 )" "ERROR"
 rigAssert "and nothing is waited on there either" "$( rigLines '^WAIT-RESULT' )" "0"
 
 echo "-- 5. the source it read never joined the stored wait --"
-rigAssert "the stored wait still holds what it held" "$( LC_ALL=C cksum < "$rigState" )" "$rigBefore"
+rigAssert "the stored wait still holds what it held" "$( cksum < "$rigState" )" "$rigBefore"
 rigCall '{"mode":"continue","timeout":1}'
 rigAssert "a continued wait does not report the one-off's source" "$( rigLines 'arrived on: file:' )" "0"
 

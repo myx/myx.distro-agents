@@ -62,7 +62,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHas(){ ## file, fixed text -- 1 when some line holds it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2>/dev/null | awk '{ print ( $1 > 0 ) ? 1 : 0 ; }'
+	grep -c -F -- "$2" "$1" 2>/dev/null | awk '{ print ( $1 > 0 ) ? 1 : 0 ; }'
 }
 ## A transcript's lines with the timestamp, duration, size and paths taken out, in order.
 rigNorm(){ ## file
@@ -142,19 +142,19 @@ rigSys="$( sed -n 2p "$rigCtx" )" ; rigSys="${rigSys#\{\"type\":\"system\",\"tex
 rigReqSys="${rigReq2#*\"system\":\"}" ; rigReqSys="${rigReqSys%%\",\"tools\":*}"
 rigAssert "the system text is the request's, byte for byte" "$( [ "$rigSys" = "$rigReqSys" ] && echo same || echo differ )" same
 rigReqTools="${rigReq2#*\"tools\":}" ; rigReqTools="${rigReqTools%%,\"tool_choice\":*}"
-rigAssert "the tools reference is the cksum of the request's tools" "$( sed -n 3p "$rigCtx" | LC_ALL=C awk -v path=cksum -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" "$( printf '%s' "$rigReqTools" | LC_ALL=C cksum | awk '{ print $1 ; }' )"
+rigAssert "the tools reference is the cksum of the request's tools" "$( sed -n 3p "$rigCtx" | LC_ALL=C awk -v path=cksum -f "$rigHere/harness/AgentsHarnessJsonField.awk" )" "$( printf '%s' "$rigReqTools" | cksum | awk '{ print $1 ; }' )"
 rigAssert "the thinking block and its signature are kept" "$( rigHas "$rigTmp/x1/rec.2" '{"type":"thinking","thinking":"RIG-THINK-MARKER\n","signature":"RIG-SIGNATURE-MARKER"}' )" 1
 rigAssert "the tool result keeps its tool_use id" "$( rigHas "$rigTmp/x1/rec.3" '"tool_use_id":"toolu_RIG"' )" 1
 rigAssert "the answer is kept as the assistant turn it was" "$( cat "$rigTmp/x1/rec.4" )" '{"role":"assistant","content":[{"type":"text","text":"RIG-FINAL-MARKER"}]}'
 rigAssert "the header names session, model, service, API host and wire" \
-	"$( head -1 "$rigCtx" | LC_ALL=C grep -c -F "\"session\":\"$rigSid1\",\"member\":\"\",\"service\":\"context-check rig\",\"model\":\"rig-main\",\"api_host\":\"harness-context-check.invalid\",\"wire\":\"AnthropicMessages\"" )" 1
+	"$( head -1 "$rigCtx" | grep -c -F "\"session\":\"$rigSid1\",\"member\":\"\",\"service\":\"context-check rig\",\"model\":\"rig-main\",\"api_host\":\"harness-context-check.invalid\",\"wire\":\"AnthropicMessages\"" )" 1
 rigWriterPid="$( head -1 "$rigCtx" | LC_ALL=C sed -n 's/.*"writer_pid":\([0-9][0-9]*\),.*/\1/p' )"
 rigAssert "the header names its writer, the run's process with its start, which has ended with the run" \
-	"$( [ -n "$rigWriterPid" ] && echo pid ):$( head -1 "$rigCtx" | LC_ALL=C grep -c -E '"writer_start":"[^"]+"' ):$( [ -n "$rigWriterPid" ] && ! kill -0 "$rigWriterPid" 2>/dev/null && echo ended )" "pid:1:ended"
+	"$( [ -n "$rigWriterPid" ] && echo pid ):$( head -1 "$rigCtx" | grep -c -E '"writer_start":"[^"]+"' ):$( [ -n "$rigWriterPid" ] && ! kill -0 "$rigWriterPid" 2>/dev/null && echo ended )" "pid:1:ended"
 rigCtxBytes="$(( $( wc -c < "$rigCtx" ) ))"
 printf '  (context.jsonl: %s bytes for 4 messages)\n' "$rigCtxBytes"
-rigAssert "nothing is kept with MDAT_HARNESS_CONTEXT=off" "$( rm -f "$rigCtx.off" ; mkdir -p "$rigTmp/s0" ; cp "$rigS1"/res.* "$rigTmp/s0/" ; rigSandboxWas="$rigSandbox" ; rigSandbox="$rigTmp/sb0" ; mkdir -p "$rigSandbox" ; rigRun "$rigTmp/s0" "eeee5555-0000-4000-8000-000000000000" MDAT_HARNESS_CONTEXT=off -- RIG-TASK-MARKER ; ls "$rigSandbox" | LC_ALL=C grep -c context ; rigSandbox="$rigSandboxWas" )" 0
-rigAssert "nor for a --wait spawn (MDAT_SPAWN_CALLER_WAITS=true)" "$( mkdir -p "$rigTmp/sw" ; cp "$rigS1"/res.* "$rigTmp/sw/" ; rigSandbox="$rigTmp/sbw" ; mkdir -p "$rigSandbox" ; rigRun "$rigTmp/sw" "eeee5555-0000-4000-8000-00000000000a" MDAT_SPAWN_CALLER_WAITS=true -- RIG-TASK-MARKER ; ls "$rigSandbox" | LC_ALL=C grep -c context )" 0
+rigAssert "nothing is kept with MDAT_HARNESS_CONTEXT=off" "$( rm -f "$rigCtx.off" ; mkdir -p "$rigTmp/s0" ; cp "$rigS1"/res.* "$rigTmp/s0/" ; rigSandboxWas="$rigSandbox" ; rigSandbox="$rigTmp/sb0" ; mkdir -p "$rigSandbox" ; rigRun "$rigTmp/s0" "eeee5555-0000-4000-8000-000000000000" MDAT_HARNESS_CONTEXT=off -- RIG-TASK-MARKER ; ls "$rigSandbox" | grep -c context ; rigSandbox="$rigSandboxWas" )" 0
+rigAssert "nor for a --wait spawn (MDAT_SPAWN_CALLER_WAITS=true)" "$( mkdir -p "$rigTmp/sw" ; cp "$rigS1"/res.* "$rigTmp/sw/" ; rigSandbox="$rigTmp/sbw" ; mkdir -p "$rigSandbox" ; rigRun "$rigTmp/sw" "eeee5555-0000-4000-8000-00000000000a" MDAT_SPAWN_CALLER_WAITS=true -- RIG-TASK-MARKER ; ls "$rigSandbox" | grep -c context )" 0
 
 echo "-- 2. the transcript's model rounds come from the log --"
 rigHook="$rigTmp/hook"
@@ -223,17 +223,17 @@ rigOrigStatus="$rigRunStatus"
 rigRun "$rigS5" "dddd4444-0000-4000-8000-0000000000a2" MDAT_SKILLSET_ROOT="$rigSk" MDAT_HARNESS_RESUME_CONTEXT="$rigSandbox/context.jsonl" MDAT_HARNESS_RESUME_MARKER="$rigTmp/resume4.mark" -- --agent rig-a RIG-CORRECTIONS
 rigAssert "the original and the resumed run end normally, in one request each"  "$rigOrigStatus:$rigRunStatus:$( cat "$rigS4/round" ):$( cat "$rigS5/round" ):$( [ -e "$rigTmp/resume4.mark" ] && echo marked )" 0:0:1:1:marked
 rigBlocks='"system":"## Team-wide -- the same for every member and every session of this team\n\nRIG-TEAM-COMMON-LINE one two'
-rigAssert "the original sends the system as one string, the team layer with the paragraph every run carries"  "$( LC_ALL=C grep -c -F -- "$rigBlocks" "$rigS4/req.1" ):$( LC_ALL=C grep -c -F -- 'Use the given tools to accomplish the request' "$rigS4/req.1" ):$( LC_ALL=C grep -c -F -- '"system":[' "$rigS4/req.1" )" 1:1:0
-rigAssert "the resumed request sends the same system string"  "$( LC_ALL=C grep -c -F -- "$rigBlocks" "$rigS5/req.1" ):$( LC_ALL=C grep -c -F -- '"system":[' "$rigS5/req.1" )" 1:0
+rigAssert "the original sends the system as one string, the team layer with the paragraph every run carries"  "$( grep -c -F -- "$rigBlocks" "$rigS4/req.1" ):$( grep -c -F -- 'Use the given tools to accomplish the request' "$rigS4/req.1" ):$( grep -c -F -- '"system":[' "$rigS4/req.1" )" 1:1:0
+rigAssert "the resumed request sends the same system string"  "$( grep -c -F -- "$rigBlocks" "$rigS5/req.1" ):$( grep -c -F -- '"system":[' "$rigS5/req.1" )" 1:0
 rigSysOf(){ ## request file -- the system field as sent
-	LC_ALL=C sed -e 's/.*"system"://' -e 's/,"tools":\[.*//' "$1"
+	sed -e 's/.*"system"://' -e 's/,"tools":\[.*//' "$1"
 }
 rigAssert "the system field of the resumed request is the original's, byte for byte"  "$( [ "$( rigSysOf "$rigS4/req.1" )" = "$( rigSysOf "$rigS5/req.1" )" ] && echo same || echo differ )" same
 rigMarkEnd=$(( $( LC_ALL=C awk 'BEGIN { RS = "\001" ; mark = "\"cache_control\":{\"type\":\"ephemeral\"" ; } { m = index( $0, "\"role\":\"user\"" ) ; k = index( substr( $0, m ), mark ) ; print m + k - 1 + length( mark ) - 1 ; }' "$rigS4/req.1" ) ))
 head -c "$rigMarkEnd" "$rigS4/req.1" > "$rigTmp/orig.head" ; head -c "$rigMarkEnd" "$rigS5/req.1" > "$rigTmp/resumed.head"
 rigAssert "the resumed request is the original through the member block's marker, byte for byte (the body's opening, system, tools and member)"  "$( cmp -s "$rigTmp/orig.head" "$rigTmp/resumed.head" && [ "$rigMarkEnd" -gt 150 ] && echo same || echo differ )" same
 rigToolsOf(){ ## request file -- the tools field as sent
-	LC_ALL=C sed -e 's/.*,"tools"://' -e 's/,"tool_choice":.*//' "$1"
+	sed -e 's/.*,"tools"://' -e 's/,"tool_choice":.*//' "$1"
 }
 rigAssert "and its tools, which the API caches ahead of the system, are the original's byte for byte"  "$( [ "$( rigToolsOf "$rigS4/req.1" )" = "$( rigToolsOf "$rigS5/req.1" )" ] && echo same || echo differ )" same
 rigAssert "and has the same markers: the moving one, the end of the floor, the end of the member block"  "$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigS4/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigS5/req.1" | awk 'END { print NR + 0 ; }' )" 3:3
@@ -273,14 +273,14 @@ rigTwoCallStream "$rigS8/res.1" "$rigS8"
 rigTextStream "$rigS8/res.2" RIG-TWO-CALL-ANSWER
 rigSandboxWas="$rigSandbox" ; rigSandbox="$rigTmp/sb8" ; mkdir -p "$rigSandbox"
 rigRun "$rigS8" "dddd4444-0000-4000-8000-0000000000c1" -- RIG-TASK-MARKER
-rigAssert "the run that is to die writes a context, and answers" "$rigRunStatus:$rigRounds:$( ls "$rigSandbox" | LC_ALL=C grep -c -x context.jsonl )" "0:2:1"
+rigAssert "the run that is to die writes a context, and answers" "$rigRunStatus:$rigRounds:$( ls "$rigSandbox" | grep -c -x context.jsonl )" "0:2:1"
 ## The cut is the file as the dead run left it: header, system, tools, the task, and the two calls. Taken here, while the
 ## sandbox is still that run's: the resume below writes over this same file.
 cp "$rigSandbox/context.jsonl" "$rigTmp/s8.full"
 head -3 "$rigTmp/s8.full" > "$rigTmp/s8.kept"
 sed -n '4,5p' "$rigTmp/s8.full" >> "$rigTmp/s8.kept"
 rigAssert "the kept file ends on the assistant's two calls, with no result for either" \
-	"$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigTmp/s8.kept" ):$( LC_ALL=C grep -c -F '"tool_use_id"' "$rigTmp/s8.kept" )" "2:0"
+	"$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigTmp/s8.kept" ):$( grep -c -F '"tool_use_id"' "$rigTmp/s8.kept" )" "2:0"
 rigS9="$rigTmp/s9"
 mkdir -p "$rigS9"
 rigTextStream "$rigS9/res.1" RIG-RESUMED-ANSWER
@@ -289,9 +289,9 @@ rigRun "$rigS9" "dddd4444-0000-4000-8000-0000000000c2" MDAT_HARNESS_RESUME_CONTE
 rigAssert "the resumed run ends normally, in one request" "$rigRunStatus:$rigRounds" 0:1
 rigAssert "each call the dead run never answered gets its own result" \
 	"$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_' "$rigS9/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_A"' "$rigS9/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o -F '"tool_use_id":"toolu_RIG_B"' "$rigS9/req.1" | awk 'END { print NR + 0 ; }' )" "2:1:1"
-rigAssert "and each says the call did not complete" "$( LC_ALL=C grep -o -F 'the run ended before this call gave a result' "$rigS9/req.1" | LC_ALL=C awk 'END { print NR + 0 ; }' )" 2
-rigAssert "the calls go back as they were kept, never rewritten" "$( LC_ALL=C grep -c -F '"type":"tool_use","id":"toolu_RIG_A","name":"Glob"' "$rigS9/req.1" )" 1
-rigAssert "the corrections are the last message, after the results" "$( LC_ALL=C tail -c 300 "$rigS9/req.1" | LC_ALL=C grep -c -F 'RIG-CORRECTIONS' )" 1
+rigAssert "and each says the call did not complete" "$( LC_ALL=C grep -o -F 'the run ended before this call gave a result' "$rigS9/req.1" | awk 'END { print NR + 0 ; }' )" 2
+rigAssert "the calls go back as they were kept, never rewritten" "$( grep -c -F '"type":"tool_use","id":"toolu_RIG_A","name":"Glob"' "$rigS9/req.1" )" 1
+rigAssert "the corrections are the last message, after the results" "$( tail -c 300 "$rigS9/req.1" | grep -c -F 'RIG-CORRECTIONS' )" 1
 
 ## The same death one call later: the run got the first call's result and died before the second's. The
 ## last kept record is then a tool result, and a repair reading that record alone answers neither call.
@@ -299,7 +299,7 @@ rigAssert "the corrections are the last message, after the results" "$( LC_ALL=C
 head -3 "$rigTmp/s8.full" > "$rigTmp/s8a.kept"
 sed -n '4,6p' "$rigTmp/s8.full" >> "$rigTmp/s8a.kept"
 rigAssert "the kept file ends on the first call's result, the second still unanswered" \
-	"$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigTmp/s8a.kept" ):$( LC_ALL=C grep -c -F '"tool_use_id":"toolu_RIG_A"' "$rigTmp/s8a.kept" ):$( LC_ALL=C grep -c -F '"tool_use_id":"toolu_RIG_B"' "$rigTmp/s8a.kept" )" "3:1:0"
+	"$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigTmp/s8a.kept" ):$( grep -c -F '"tool_use_id":"toolu_RIG_A"' "$rigTmp/s8a.kept" ):$( grep -c -F '"tool_use_id":"toolu_RIG_B"' "$rigTmp/s8a.kept" )" "3:1:0"
 rigS10="$rigTmp/s10"
 mkdir -p "$rigS10"
 rigTextStream "$rigS10/res.1" RIG-RESUMED-ANSWER
@@ -331,7 +331,7 @@ rigChatTool "$rigS11/res.1" "$rigS11"
 rigChatText "$rigS11/res.2" RIG-CHAT-CALL-ANSWER
 rigSandboxWas="$rigSandbox" ; rigSandbox="$rigTmp/sb11" ; mkdir -p "$rigSandbox"
 rigRun "$rigS11" "dddd4444-0000-4000-8000-0000000000d1" -- RIG-TASK-MARKER
-rigAssert "the chat-wire run that is to die writes a context, and answers" "$rigRunStatus:$rigRounds:$( ls "$rigSandbox" | LC_ALL=C grep -c -x context.jsonl )" "0:2:1"
+rigAssert "the chat-wire run that is to die writes a context, and answers" "$rigRunStatus:$rigRounds:$( ls "$rigSandbox" | grep -c -x context.jsonl )" "0:2:1"
 cp "$rigSandbox/context.jsonl" "$rigTmp/s11.full"
 ## The chat wire keeps the system text as a message record of its own, so a cut that ends on the call is
 ## records 1 to 3 where the Messages wire's cut is records 1 and 2.
@@ -340,7 +340,7 @@ sed -n '4,6p' "$rigTmp/s11.full" >> "$rigTmp/s11.kept"
 ## The kept file must be the system record, the task and the call, and nothing else: a count alone would pass
 ## on a file cut before the call, which is why the call itself is counted too.
 rigAssert "the kept chat-wire file ends on the assistant's call, with no result for it" \
-	"$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigTmp/s11.kept" ):$( LC_ALL=C grep -c -F '"tool_calls"' "$rigTmp/s11.kept" ):$( LC_ALL=C grep -c -F '"tool_call_id"' "$rigTmp/s11.kept" )" "3:1:0"
+	"$( LC_ALL=C awk -v mode=validate "${rigAwk[@]}" "$rigTmp/s11.kept" ):$( grep -c -F '"tool_calls"' "$rigTmp/s11.kept" ):$( grep -c -F '"tool_call_id"' "$rigTmp/s11.kept" )" "3:1:0"
 rigS12="$rigTmp/s12"
 mkdir -p "$rigS12"
 rigChatText "$rigS12/res.1" RIG-CHAT-RESUMED-ANSWER
@@ -433,8 +433,8 @@ AgentsTranscriptEvent "$rigSidF" NOTE "" 0 by rig
 rigAssert "no feed before the thread is open" "$( [ -e "$rigWs/.local/agents/sessions/$rigSidF/feed" ] && echo yes || echo no )" no
 AgentsEventTrackFeedOpen "$rigSidF" "CRIG:9.9"
 AgentsTranscriptEvent "$rigSidF" VERDICT "" 0 item rig-item
-rigAssert "a transcript event goes to the open feed too" "$( LC_ALL=C grep -c ' VERDICT item=rig-item' "$rigWs/.local/agents/sessions/$rigSidF/feed" )" 1
-rigPosts(){ LC_ALL=C grep -c '^POST ' "$rigSlack" ; }
+rigAssert "a transcript event goes to the open feed too" "$( grep -c ' VERDICT item=rig-item' "$rigWs/.local/agents/sessions/$rigSidF/feed" )" 1
+rigPosts(){ grep -c '^POST ' "$rigSlack" ; }
 ## The removed knobs set, to show they change nothing: the window is fixed in code, and no kind of line sends a post.
 ## The comms service thread posts a live run's feed; a run's own poster, the one this section measures, runs where its
 ## caller keeps its own feed (MDAT_SPAWN_PROXY_OWN_FEED), as a rig with no comms thread does.
@@ -449,7 +449,7 @@ sleep 5
 rigAssert "7 s after its first line the open post goes, with no further line, to the thread" "$( rigPosts ):$( sed -n 1p "$rigSlack" ):$( rigHas "$rigSlack" ' VERDICT item=rig-item' )" "1:POST magic-tester CRIG:9.9 $rigSidF:1"
 rigFeed="$rigWs/.local/agents/sessions/$rigSidF/feed"
 ## The feed is a buffer, never a second log: what was posted is no longer in it.
-rigAssert "the feed buffer no longer holds what was posted" "$( cat "$rigFeed" "$rigFeed.posting" 2>/dev/null | LC_ALL=C grep -c ' VERDICT item=rig-item' )" 0
+rigAssert "the feed buffer no longer holds what was posted" "$( cat "$rigFeed" "$rigFeed.posting" 2>/dev/null | grep -c ' VERDICT item=rig-item' )" 0
 printf '2030-01-01T00:01:00Z TOOL Read path=/x -> ok 3B/1L 2ms\n' >> "$rigFeed"
 printf '2030-01-01T00:01:01Z TOOL Edit path=/x -> refused "ERROR: refused by a hook"\n> ERROR: refused by a hook\n' >> "$rigFeed"
 ## The feed is polled every 4 s, fixed in code: a line is read within 4 s and its window then runs 7 s.
@@ -457,29 +457,29 @@ sleep 5
 rigAssert "a refusal does not send the open post: nothing new went 5 s on" "$( rigPosts )" 1
 sleep 8
 rigAssert "the window ended: one post, the Read first and the refusal last" \
-	"$( rigPosts ):$( LC_ALL=C awk '/^POST /{ n++ ; next ; } n == 2 && /^2030/ { printf "%s ", $3 ; }' "$rigSlack" )" "2:Read Edit "
-rigAssert "the posted lines are gone from the buffer" "$( cat "$rigFeed" "$rigFeed.posting" 2>/dev/null | LC_ALL=C grep -c 'path=/x' )" 0
+	"$( rigPosts ):$( awk '/^POST /{ n++ ; next ; } n == 2 && /^2030/ { printf "%s ", $3 ; }' "$rigSlack" )" "2:Read Edit "
+rigAssert "the posted lines are gone from the buffer" "$( cat "$rigFeed" "$rigFeed.posting" 2>/dev/null | grep -c 'path=/x' )" 0
 printf '2030-01-01T00:01:02Z ROUND n=4 in=1 cache-read=2 cache-write=0 out=3\n' >> "$rigFeed"
 printf '2030-01-01T00:01:03Z RESTART n=1 summary=10B\n' >> "$rigFeed"
 sleep 5
 rigAssert "a ROUND line and a session event (a restart) wait in the open post, as ordinary lines do" "$( rigPosts )" 2
 sleep 8
 rigAssert "the window ended: the ROUND and the RESTART go in one post" \
-	"$( rigPosts ):$( LC_ALL=C awk '/^POST /{ n++ ; next ; } n == 3 && /^2030/ { printf "%s ", $2 ; }' "$rigSlack" )" "3:ROUND RESTART "
+	"$( rigPosts ):$( awk '/^POST /{ n++ ; next ; } n == 3 && /^2030/ { printf "%s ", $2 ; }' "$rigSlack" )" "3:ROUND RESTART "
 printf '2030-01-01T00:01:04Z TOOL Glob pattern=* -> ok 1B/1L 1ms\n' >> "$rigFeed"
 sleep 5
 rigProcSignal TERM "$rigFeedPid" ; wait "$rigFeedPid" 2>/dev/null
-rigAssert "what is still open is posted when the poster is stopped" "$( rigPosts ):$( tail -2 "$rigSlack" | LC_ALL=C grep -c 'TOOL Glob' )" 4:1
+rigAssert "what is still open is posted when the poster is stopped" "$( rigPosts ):$( tail -2 "$rigSlack" | grep -c 'TOOL Glob' )" 4:1
 ## The buffer is `feed`, and `feed.posting` while a post of it is out. `feed.open` is the
 ## feed's switch (AgentsTools.EventTrackThread.include), which stays, and holds no line.
-rigAssert "and no feed buffer is left behind once all of it is posted" "$( ls "$rigWs/.local/agents/sessions/$rigSidF" | LC_ALL=C grep -c -x -e 'feed' -e 'feed\.posting' ):$( [ -s "$rigWs/.local/agents/sessions/$rigSidF/feed.open" ] && printf lines || printf empty )" "0:empty"
+rigAssert "and no feed buffer is left behind once all of it is posted" "$( ls "$rigWs/.local/agents/sessions/$rigSidF" | grep -c -x -e 'feed' -e 'feed\.posting' ):$( [ -s "$rigWs/.local/agents/sessions/$rigSidF/feed.open" ] && printf lines || printf empty )" "0:empty"
 rigAssert "strict order: every line the feed got was posted once, in the order it came" \
 	"$( LC_ALL=C awk '/^2030|^20[0-9][0-9]-/ { printf "%s ", $2 ; }' "$rigSlack" )" "VERDICT TOOL TOOL ROUND RESTART TOOL "
-rigAssert "one at a time: each send ended before the next began" "$( LC_ALL=C grep -e '^POST ' -e '^SENT$' "$rigSlack" | LC_ALL=C awk '{ printf "%s ", $1 ; }' )" "POST SENT POST SENT POST SENT POST SENT "
+rigAssert "one at a time: each send ended before the next began" "$( LC_ALL=C grep -e '^POST ' -e '^SENT$' "$rigSlack" | awk '{ printf "%s ", $1 ; }' )" "POST SENT POST SENT POST SENT POST SENT "
 : > "$rigSlack"
 rigOpenLeft="$( AgentsEventTrackFeedPost magic-tester "CRIG:9.9" "$( for rigI in 1 2 3 4 5 ; do printf '2030-01-01T00:02:0%sZ TOOL Read path=/a/long/enough/path%s -> ok\n' "$rigI" "$rigI" ; done ; printf '2030-01-01T00:02:06Z ERROR boom\n' )" "$rigSidF" 1 )"
 rigAssert "the lines, an error among them, go to the post op whole at the window's end, as one post (the op cuts it to size), nothing left open" \
-	"$( rigPosts ):$( sed -n 1p "$rigSlack" ):$( LC_ALL=C grep -c -e 'TOOL Read path=/a/long/enough/path' -e 'ERROR boom' "$rigSlack" ):$rigOpenLeft" "1:POST magic-tester CRIG:9.9 $rigSidF:6:"
+	"$( rigPosts ):$( sed -n 1p "$rigSlack" ):$( grep -c -e 'TOOL Read path=/a/long/enough/path' -e 'ERROR boom' "$rigSlack" ):$rigOpenLeft" "1:POST magic-tester CRIG:9.9 $rigSidF:6:"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS CONTEXT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

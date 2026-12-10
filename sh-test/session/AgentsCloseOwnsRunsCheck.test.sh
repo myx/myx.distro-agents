@@ -67,16 +67,16 @@ rigClose(){ ## record path, the closing member
 	rigInRig AgentsToolsSpawnProxyCloseSandbox "$1" succeeded 0 "the rig ended it"
 }
 rigMark(){ ## spawn id -- what its tooling dismissal mark holds, or `none`
-	[ -f "$rigSessions/$1/dismissed" ] && LC_ALL=C head -1 "$rigSessions/$1/dismissed" || printf 'none'
+	[ -f "$rigSessions/$1/dismissed" ] && head -1 "$rigSessions/$1/dismissed" || printf 'none'
 }
 rigPosts(){ ## how many posts the fake curl took
 	if [ -f "$rigTmp/curl.log" ] ; then
-		LC_ALL=C grep -c '^chat.postMessage' "$rigTmp/curl.log" || :
+		grep -c '^chat.postMessage' "$rigTmp/curl.log" || :
 	else
 		printf '0'
 	fi
 }
-rigPostBodies(){ LC_ALL=C cat "$rigTmp"/post.* 2> /dev/null || : ; }
+rigPostBodies(){ cat "$rigTmp"/post.* 2> /dev/null || : ; }
 rigHeader(){ ## record path, header
 	LC_ALL=C sed -n "s/^$2: //p" "$1" 2> /dev/null | head -1
 }
@@ -157,16 +157,16 @@ rigOut="$( rigClose "$rigSpawned/$rigChair/$rigChair.spawn.md" magic-coordinator
 rigAssert "the chair's record closes"                   "$( rigHeader "$rigSpawned/$rigChair/$rigChair.spawn.md" status )" "spawn-succeeded"
 rigAssert "all three runs are marked by the tooling"    "$( rigMark "$rigPartA" ):$( rigMark "$rigPartB" ):$( rigMark "$rigPartC" )" \
 	"tooling (the close of $rigChair):tooling (the close of $rigChair):tooling (the close of $rigChair)"
-rigAssert "the chair's close names all three"           "$( printf '%s' "$rigOut" | LC_ALL=C grep -c "CHILDREN-CLOSE: 3 of 3 waiting run(s) dismissed" )" "1"
+rigAssert "the chair's close names all three"           "$( printf '%s' "$rigOut" | grep -c "CHILDREN-CLOSE: 3 of 3 waiting run(s) dismissed" )" "1"
 rigAssert "the participants' own records are left to them" \
 	"$( rigHeader "$rigSpawned/$rigPartA/$rigPartA.spawn.md" status ):$( rigHeader "$rigSpawned/$rigPartB/$rigPartB.spawn.md" status ):$( rigHeader "$rigSpawned/$rigPartC/$rigPartC.spawn.md" status )" \
 	"spawn-started:spawn-started:spawn-started"
 rigAssert "nothing was posted to any run"                "$( rigPosts )" "1"
-rigAssert "and no post holds a DISMISSED"                "$( printf '%s' "$( rigPostBodies )" | LC_ALL=C grep -c 'DISMISSED' )" "0"
+rigAssert "and no post holds a DISMISSED"                "$( printf '%s' "$( rigPostBodies )" | grep -c 'DISMISSED' )" "0"
 
 echo "-- 3. one line to @here, under the chair's own name --"
-rigAssert "it is headed @here, naming nobody"            "$( printf '%s' "$( rigPostBodies )" | LC_ALL=C grep -c '→ @here' )" "1"
-rigAssert "and it speaks as the chair"                   "$( printf '%s' "$( rigPostBodies )" | LC_ALL=C grep -c 'magic-coordinator' )" "1"
+rigAssert "it is headed @here, naming nobody"            "$( printf '%s' "$( rigPostBodies )" | grep -c '→ @here' )" "1"
+rigAssert "and it speaks as the chair"                   "$( printf '%s' "$( rigPostBodies )" | grep -c 'magic-coordinator' )" "1"
 
 echo "-- 4. a waiting run is reached from the tooling's state, and nothing was posted to it --"
 rigAssert "participant A's Wait reads a DISMISSED"       "$( rigWaitSays "$rigSession" "$rigPartA" rig-part-a )" "DISMISSED"
@@ -192,7 +192,7 @@ rigAssert "the closing participant's record closes"     "$( rigHeader "$rigSpawn
 rigAssert "it marks no peer"                            "$( rigMark "$rigPeer" )" "none"
 rigAssert "it marks no run of its own"                  "$( rigMark "$rigOwn" )" "none"
 rigAssert "it posts nothing"                            "$( rigPosts )" "0"
-rigAssert "and it says it ended no run"                 "$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'CHILDREN-CLOSE: no run was spawned by this one' )" "1"
+rigAssert "and it says it ended no run"                 "$( printf '%s' "$rigOut" | grep -c 'CHILDREN-CLOSE: no run was spawned by this one' )" "1"
 rigAssert "the peer's run is left alone"                "$( rigHeader "$rigSpawned/$rigPeer/$rigPeer.spawn.md" status )" "spawn-started"
 rigAssert "the peer's Wait reads no dismissal"          "$( rigWaitSays "$rigSession2" "$rigPeer" magic-tester )" "no"
 
@@ -214,8 +214,8 @@ rigLeft=40
 while [ "$rigLeft" -gt 0 ] && [ ! -s "$rigTmp/realwait.out" ] ; do
 	sleep 1 ; rigLeft=$(( rigLeft - 1 ))
 done
-rigAssert "the session thread was a source of that wait"  "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/realwait.out" | LC_ALL=C grep -c "slack:$rigWaitThread:conversation" )" "1"
-rigAssert "the wait returned, carrying the dismissal"    "$( LC_ALL=C head -1 "$rigTmp/realwait.out" ):$( LC_ALL=C grep -c 'DISMISSED' "$rigTmp/realwait.out" )" "WAIT-RESULT: RECEIVED:1"
+rigAssert "the session thread was a source of that wait"  "$( sed -n 's/^# sources: //p' "$rigTmp/realwait.out" | LC_ALL=C grep -c "slack:$rigWaitThread:conversation" )" "1"
+rigAssert "the wait returned, carrying the dismissal"    "$( head -1 "$rigTmp/realwait.out" ):$( grep -c 'DISMISSED' "$rigTmp/realwait.out" )" "WAIT-RESULT: RECEIVED:1"
 rigAssert "and the one matcher a harness uses reads it"  "$( dismissalMember=rig-part-a LC_ALL=C awk -f "$rigMatch" -f "$rigMatcher" "$rigTmp/realwait.out" > /dev/null && printf dismissed || printf no )" "dismissed"
 rigWaited="$( LC_ALL=C sed -n 's/^# waited: \([0-9]*\)s of .*/\1/p' "$rigTmp/realwait.out" | head -1 )"
 rigAssert "the wait ended well inside its bound"        "$( [ -n "$rigWaited" ] && [ "$rigWaited" -lt 20 ] && printf inside || printf at-bound )" "inside"
@@ -225,7 +225,7 @@ echo "-- 7. a second close of a settled record says nothing and ends nothing --"
 rigOut2="$( rigClose "$rigSpawned/$rigWaitChair/$rigWaitChair.spawn.md" magic-coordinator )"
 rigAssert "the settled record keeps its status"         "$( rigHeader "$rigSpawned/$rigWaitChair/$rigWaitChair.spawn.md" status )" "spawn-succeeded"
 rigAssert "the second close posts nothing"              "$( rigPosts )" "0"
-rigAssert "and it says the record had settled"          "$( printf '%s' "$rigOut2" | LC_ALL=C grep -c 'is already settled as spawn-succeeded' )" "1"
+rigAssert "and it says the record had settled"          "$( printf '%s' "$rigOut2" | grep -c 'is already settled as spawn-succeeded' )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ CLOSE OWNS RUNS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

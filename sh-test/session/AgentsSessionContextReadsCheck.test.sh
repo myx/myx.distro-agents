@@ -74,7 +74,7 @@ rigScan(){
 	[ -s "$scanDir/out" ] || rigRefuse "the $scanName scan printed no document: $( tail -3 "$scanDir/err" )"
 }
 rigLeft(){ ## scan name
-	ls -1 "$rigTmp/$1/ws/.local/temp" | LC_ALL=C grep -c '^mdat-' || :
+	ls -1 "$rigTmp/$1/ws/.local/temp" | grep -c '^mdat-' || :
 }
 
 echo "-- a channel-wide roster: 3 member channels, 5 it can only see; mentions searched --"

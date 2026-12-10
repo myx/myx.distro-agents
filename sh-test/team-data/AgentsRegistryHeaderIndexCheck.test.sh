@@ -27,7 +27,7 @@ rigAssert "rows of two records" "$( printf 'A%s\nA%s\n' "$rigTmp/ask-one.md" "$r
 	"ask-one.md ask s-one magic_tester reply-pending - -|ask-two.md ask - - - - -|"
 
 echo "-- 2. a lookup walks no line --"
-rigAssert "loops in the header lookup" "$( LC_ALL=C awk '/^function registryHeader\(/ { inFn = 1 } inFn && /for \(/ { n++ } inFn && /^\}/ { inFn = 0 } END { print n + 0 }' "$rigAwk" )" 0
+rigAssert "loops in the header lookup" "$( awk '/^function registryHeader\(/ { inFn = 1 } inFn && /for \(/ { n++ } inFn && /^\}/ { inFn = 0 } END { print n + 0 }' "$rigAwk" )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ REGISTRY HEADER INDEX CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

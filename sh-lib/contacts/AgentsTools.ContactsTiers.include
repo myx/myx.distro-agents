@@ -94,7 +94,7 @@ tier-contact: adds conversation, public information and consultation, nothing lo
 tier-client: adds talking about what the team does, a little help and small research
 tier-admin: adds what affects the board, dispatches jobs and asks for internal information, with several able to answer for a quorum
 tier-owner: the highest. Asked last, only when every lower step cannot settle it; the answer then overrides any other answer or quorum at once"
-	askOptions="$( printf '%s\n' "$askOptions" | LC_ALL=C awk -v want="$askTier" -F: '$1 == want { print $0 " (recommended)" ; next ; } { print ; }' )"
+	askOptions="$( printf '%s\n' "$askOptions" | awk -v want="$askTier" -F: '$1 == want { print $0 " (recommended)" ; next ; } { print ; }' )"
 	askQuestion="Set the tier of the contact $askId${askScope:+ for the scope $askScope}? $askBy proposes $askTier, marked recommended below."
 	askText="$( ASKP_F_question="$askQuestion" ASKP_OPTIONS="$askOptions" AgentsToolsAskPostFill post ask-question.post.format.md one 2> /dev/null )" || :
 	[ -n "$askText" ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask about the tier of $askId could not be filled from its template, so nothing was asked" >&2 ; return 1 ; }
@@ -103,10 +103,10 @@ tier-owner: the highest. Asked last, only when every lower step cannot settle it
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the ask about the tier of $askId could not be posted to the human-owner, so nothing was asked: $( printf '%s\n' "$askOut" | LC_ALL=C grep -m1 'ERROR' )" >&2
 		return 1
 	}
-	askChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$askOut" )"
-	askTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$askOut" )"
-	askThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$askOut" )"
-	askAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$askOut" )"
+	askChannel="$( sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$askOut" )"
+	askTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$askOut" )"
+	askThread="$( sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$askOut" )"
+	askAddressees="$( sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$askOut" )"
 	askAsking="$( printf '%s\n' "$askOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | sed -n '1p' )"
 	type AgentsToolsActingSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	askRun="$( AgentsToolsActingSession )"

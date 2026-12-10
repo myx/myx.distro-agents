@@ -96,10 +96,10 @@ rigFetch(){ ## destination, body bytes
 }
 rigBytes(){ ## path -- its byte count, or empty where there is no file
 	[ -f "$1" ] || return 0
-	LC_ALL=C wc -c < "$1" | LC_ALL=C tr -d '[:space:]'
+	wc -c < "$1" | LC_ALL=C tr -d '[:space:]'
 }
 rigField(){ ## field name, the fetch's output
-	printf '%s\n' "$2" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$2" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 
 ## SECTION 1. The fetch writes its file, and reports a path that holds the bytes.
@@ -110,14 +110,14 @@ rigAssert "and says it fetched" "$( rigField FETCH_STATE "$rigWholeOut" )" fetch
 rigAssert "the destination it printed is a file that is there" "$( [ -f "$( rigField DESTINATION "$rigWholeOut" )" ] && printf there || printf absent )" there
 rigAssert "holding exactly the bytes files.info reported" "$( rigBytes "$rigOut/shot.png" )" "$rigFileSize"
 rigAssert "and the VERIFIED_BYTES it printed agree with the file" "$( rigField VERIFIED_BYTES "$rigWholeOut" )" "$rigFileSize"
-rigAssert "no temp of the op's own is left beside it" "$( LC_ALL=C ls -A "$rigOut" | LC_ALL=C grep -c '\.fetch\.' || : )" 0
+rigAssert "no temp of the op's own is left beside it" "$( LC_ALL=C ls -A "$rigOut" | grep -c '\.fetch\.' || : )" 0
 
 ## SECTION 2. A short body is refused and nothing is written, so the count above is a measurement.
 rigShortRc=0
 rigShortOut="$( rigFetch "$rigOut/short.png" "$(( rigFileSize - 1 ))" )" || rigShortRc=$?
 rigAssert "a body one byte short is refused" "$( [ "$rigShortRc" != 0 ] && printf refused || printf accepted )" refused
 rigAssert "and nothing is written at that destination" "$( [ -e "$rigOut/short.png" ] && printf there || printf absent )" absent
-rigAssert "and it says the sizes must match exactly" "$( printf '%s\n' "$rigShortOut" | LC_ALL=C grep -c 'sizes must match EXACTLY' || : )" 1
+rigAssert "and it says the sizes must match exactly" "$( printf '%s\n' "$rigShortOut" | grep -c 'sizes must match EXACTLY' || : )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SLACK FILE FETCH WRITES ITS FILE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

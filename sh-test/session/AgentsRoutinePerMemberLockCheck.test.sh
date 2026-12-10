@@ -96,10 +96,10 @@ rigValidate(){ ## file -- the rows the routine validator says, then rc=<n>
 echo "-- 1. the validator, and the real advance routine --"
 rigRoutine magic-coordinator "inbox:{{team-member}}:$rigAdvance"
 rigOut="$( rigValidate "$rigSkills/magic-coordinator/magic-coordinator.advance.routine.md" )"
-rigAssert "the macro form of the lock passes the routine validator" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^rc=0$' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'routine-lock-document' || : )" "1:0"
+rigAssert "the macro form of the lock passes the routine validator" "$( printf '%s\n' "$rigOut" | grep -c '^rc=0$' ):$( printf '%s\n' "$rigOut" | grep -c 'routine-lock-document' || : )" "1:0"
 rigRoutine magic-coordinator "inbox:{{nobody}}:$rigAdvance"
 rigOut="$( rigValidate "$rigSkills/magic-coordinator/magic-coordinator.advance.routine.md" )"
-rigAssert "any other macro is a finding on routine-lock-document" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'routine-lock-document' || : )" "1"
+rigAssert "any other macro is a finding on routine-lock-document" "$( printf '%s\n' "$rigOut" | grep -c 'routine-lock-document' || : )" "1"
 rigAssert "the real advance routine declares the per-member lock" "$( LC_ALL=C grep -c -x "routine-lock-document: inbox:{{team-member}}:$rigAdvance" "$rigPackage/skillset/magic-team/magic-coordinator/magic-coordinator.advance.routine.md" || : )" "1"
 
 echo "-- 2. a start by the coordinator --"
@@ -120,8 +120,8 @@ rigAssert "the start runs" "$rigRc:$( [ -e "$rigTmp/brief.rig-keeper" ] && echo 
 rigAssert "live: the keeper's own note is advance-running with a session id" "$( rigField "$rigTmp/seen.rig-keeper" state ):$( [ -n "$( rigField "$rigTmp/seen.rig-keeper" session-id )" ] && echo id || echo none )" "advance-running:id"
 rigAssert "after: the keeper's note is advance-finished, in the keeper's inbox" "$( rigField "$rigKeeperInbox/$rigAdvance" state )" "advance-finished"
 rigAssert "the coordinator's note is as it was" "$( cksum < "$rigCoordInbox/$rigAdvance" )" "$rigBefore"
-rigAssert "the brief names the keeper's document, never the macro" "$( LC_ALL=C grep -q -F "inbox:rig-keeper:$rigAdvance" "$rigTmp/brief.rig-keeper" && echo named || echo missing ):$( LC_ALL=C grep -c -F '{{team-member}}' "$rigTmp/brief.rig-keeper" || : )" "named:0"
-rigAssert "the run's record keeps the filled document" "$( LC_ALL=C grep -h -x "routine-lock: inbox:rig-keeper:$rigAdvance" "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C grep -c . || : )" "1"
+rigAssert "the brief names the keeper's document, never the macro" "$( grep -q -F "inbox:rig-keeper:$rigAdvance" "$rigTmp/brief.rig-keeper" && echo named || echo missing ):$( grep -c -F '{{team-member}}' "$rigTmp/brief.rig-keeper" || : )" "named:0"
+rigAssert "the run's record keeps the filled document" "$( LC_ALL=C grep -h -x "routine-lock: inbox:rig-keeper:$rigAdvance" "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C sort -u | grep -c . || : )" "1"
 
 echo "-- 4. the two locks are independent --"
 rigNote "$rigCoordInbox" magic-coordinator advance-finished "COORDINATOR-NOTE" "$rigStanding"
@@ -136,8 +136,8 @@ rigAssert "each note holds its own session" "$( rigField "$rigCoordInbox/$rigSta
 
 echo "-- 6. the contract's scan list and lock form --"
 rigContract="$rigPackage/skillset/magic-team/magic-team/contracts/routine.contract.format.md"
-rigAssert "routine-lock-document: states the {{team-member}} macro" "$( LC_ALL=C grep -A2 -F -e '- `routine-lock-document:` (optional)' "$rigContract" | LC_ALL=C grep -c -F -e '{{team-member}}' || : )" "1"
-rigAssert "input-scan-def: lists work-duty among the scans" "$( LC_ALL=C grep -A2 -F -e '- `input-scan-def:` (optional)' "$rigContract" | LC_ALL=C grep -c -F -e '`work-duty`' || : )" "1"
+rigAssert "routine-lock-document: states the {{team-member}} macro" "$( LC_ALL=C grep -A2 -F -e '- `routine-lock-document:` (optional)' "$rigContract" | grep -c -F -e '{{team-member}}' || : )" "1"
+rigAssert "input-scan-def: lists work-duty among the scans" "$( LC_ALL=C grep -A2 -F -e '- `input-scan-def:` (optional)' "$rigContract" | grep -c -F -e '`work-duty`' || : )" "1"
 
 echo "-- 7. a member's lock note found in incoming/ alone is moved to its place --"
 rigStray="note-20261020T000000Z-stray-state-and-lock.md"

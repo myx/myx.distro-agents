@@ -24,7 +24,7 @@ rigAssert "an open question to the owner reads owner-ask" "$( rigKindHas owner-a
 rigAssert "and its line carries its age and its reminder count" \
 	"$( rigKindHas owner-ask 'rigowner age=' ):$( rigKindHas owner-ask 'reminders=2' )" "1:1"
 rigAssert "a question never reminded says so" \
-	"$( rigKind owner-ask | LC_ALL=C grep ' rigownrt ' | LC_ALL=C grep -c ' reminders=0$' )" "1"
+	"$( rigKind owner-ask | LC_ALL=C grep ' rigownrt ' | grep -c ' reminders=0$' )" "1"
 rigAssert "the control, a closed question to the owner, reads none" "$( rigKindHas owner-ask 'rigclosed' )" "0"
 rigAssert "a question to the coordinator reads none either" "$( rigKindHas owner-ask 'rigcoord' )" "0"
 rigAssert "and it keeps its own ask line" "$( rigKindHas ask 'rigcoord' )" "1"

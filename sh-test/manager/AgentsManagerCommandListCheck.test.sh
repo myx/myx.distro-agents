@@ -41,7 +41,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigWhole(){ ## file, text -- how many lines of the file are that text, whole
-	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 
 ## THE RIG WORKSPACE: two projects that declare commands, as the source-prepare stage indexes them, one line a
@@ -78,7 +78,7 @@ rigFamily(){
 	for rigItem in agents .local system deploy source remote ; do
 		[ -d "$MDLT_ORIGIN/myx/myx.distro-$rigItem/sh-scripts" ] || continue
 		find "$MDLT_ORIGIN/myx/myx.distro-$rigItem/sh-scripts" -type f -name '*.fn.sh'
-	done | LC_ALL=C sed 's:^.*/::'
+	done | sed 's:^.*/::'
 }
 rigTree(){
 	( cd "$rigWs" && find . -print | LC_ALL=C sort | while IFS= read -r rigFile ; do [ -f "$rigFile" ] && cksum < "$rigFile" ; printf '%s\n' "$rigFile" ; done )
@@ -87,15 +87,15 @@ rigNames(){ ## file -- its names, the first field of each line
 	LC_ALL=C cut -f1 "$1"
 }
 rigPathOf(){ ## name -- the path the last list gives that name
-	LC_ALL=C awk -F'\t' -v name="$1" '$1 == name { print $2 ; }' "$rigTmp/out"
+	awk -F'\t' -v name="$1" '$1 == name { print $2 ; }' "$rigTmp/out"
 }
 
 echo "-- 1. the commands the completion gathers, by their base names --"
 rigBefore="$( rigTree )"
 rigRun "$rigOp"
-rigAssert "it ends rc 0, and writes nothing to stderr but the tooling's own lines" "$rigRc $( LC_ALL=C grep -v -e '^AgentsContext' -e '^SystemContext' -e 'Working in:' "$rigTmp/err" | LC_ALL=C grep -c . || : )" "0 0"
+rigAssert "it ends rc 0, and writes nothing to stderr but the tooling's own lines" "$rigRc $( LC_ALL=C grep -v -e '^AgentsContext' -e '^SystemContext' -e 'Working in:' "$rigTmp/err" | grep -c . || : )" "0 0"
 rigAssert "every line is one base name with its extension, as a user types it, a TAB, and a path or a dash: no blank" \
-	"$( LC_ALL=C awk -F'\t' '{ lines++ ; if ( NF != 2 || $1 !~ /^[^\/ \t]+\.fn\.sh$/ || ( $2 != "-" && $2 !~ /^\// ) ) bad++ ; } END { printf "%s:%s", ( lines > 3 ? "lines" : "few" ), bad + 0 ; }' "$rigTmp/out" )" "lines:0"
+	"$( awk -F'\t' '{ lines++ ; if ( NF != 2 || $1 !~ /^[^\/ \t]+\.fn\.sh$/ || ( $2 != "-" && $2 !~ /^\// ) ) bad++ ; } END { printf "%s:%s", ( lines > 3 ? "lines" : "few" ), bad + 0 ; }' "$rigTmp/out" )" "lines:0"
 rigNames "$rigTmp/out" > "$rigTmp/names"
 rigAssert "the project-declared commands of the index are there, one that no filter of Distro's own completion keeps among them, and a name two projects declare stands once" \
 	"$( rigWhole "$rigTmp/names" ScreenTo.fn.sh ) $( rigWhole "$rigTmp/names" JumpRig.fn.sh )" "1 1"
@@ -110,7 +110,7 @@ rigAssert "a name a project declares and the family holds too resolves to the fa
 	"$( rigPathOf ScreenTo.fn.sh )" "$( [ -f "$MDLT_ORIGIN/myx/myx.distro-deploy/sh-scripts/ScreenTo.fn.sh" ] && echo "$MDLT_ORIGIN/myx/myx.distro-deploy/sh-scripts/ScreenTo.fn.sh" || echo "$rigWs/source/rig/farm-a/sh-scripts/ScreenTo.fn.sh" )"
 rigAssert "a file without its executable bit is the one the shell finds for its name; a name no folder holds is listed with a dash" "$( rigPathOf BareRig.fn.sh ) $( rigPathOf GoneRig.fn.sh )" "$rigWs/source/rig/farm-b/sh-scripts/BareRig.fn.sh -"
 rigAssert "every path the list gives is a file of that name" \
-	"$( LC_ALL=C awk -F'\t' '$2 != "-"' "$rigTmp/out" | while IFS=$'\t' read -r rigName rigPath ; do [ -f "$rigPath" ] && [ "${rigPath##*/}" = "$rigName" ] || echo bad ; done | LC_ALL=C grep -c . || : )" "0"
+	"$( awk -F'\t' '$2 != "-"' "$rigTmp/out" | while IFS=$'\t' read -r rigName rigPath ; do [ -f "$rigPath" ] && [ "${rigPath##*/}" = "$rigName" ] || echo bad ; done | grep -c . || : )" "0"
 rigAssert "the call reads only: no file of the rig changes" "$( [ "$( rigTree )" = "$rigBefore" ] && echo same || echo changed )" "same"
 
 echo "-- 2. with no index, the family's alone --"
@@ -128,9 +128,9 @@ rigRun "$rigOp" --all
 rigAssert "an argument is refused, rc 1, nothing on stdout, in one line with its syntax: the list takes none" \
 	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is no argument, got: --all" )" "1 0 1"
 rigAssert "the family has one arm for the commands, which sources their include" \
-	"$( LC_ALL=C grep -c -x -e '	--manager-command-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCommand.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
+	"$( grep -c -x -e '	--manager-command-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCommand.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
 rigAssert "the include gathers by the completion's two readers, resolves on a PATH by the shell's own lookup, the index's folders by its one reader, and scans nothing of its own" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | LC_ALL=C grep -c -F -e 'Agents --completion-all' -e 'Distro --shell-path-append --completion' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | LC_ALL=C grep -c -F -e 'command -v' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | LC_ALL=C grep -c -E 'Distro --shell-path-append \)' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | LC_ALL=C grep -c -e 'find ' -e 'ls ' -e 'distro-commands' || : )" "2 1 1 0"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | grep -c -F -e 'Agents --completion-all' -e 'Distro --shell-path-append --completion' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | grep -c -F -e 'command -v' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | grep -c -E 'Distro --shell-path-append \)' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | grep -c -e 'find ' -e 'ls ' -e 'distro-commands' || : )" "2 1 1 0"
 
 echo "-- 4. the help pair --"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp"

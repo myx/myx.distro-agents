@@ -51,7 +51,7 @@ if [ -z "$rpBody" ] ; then
 	return 0
 fi
 rpOut="$( printf '%s\n' "$rpBody" | AgentsReviewTools --intern-op-comms-slack-send-message "$rpWho" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
-	printf 'REVIEW-PROMPT: not asked: the prompt for %s could not be posted: %s\n' "$rpItem" "$( printf '%s\n' "$rpOut" | LC_ALL=C awk '/ERROR/ && ! lineSeen++ { print ; }' )"
+	printf 'REVIEW-PROMPT: not asked: the prompt for %s could not be posted: %s\n' "$rpItem" "$( printf '%s\n' "$rpOut" | awk '/ERROR/ && ! lineSeen++ { print ; }' )"
 	return 0
 }
 rpThread=""

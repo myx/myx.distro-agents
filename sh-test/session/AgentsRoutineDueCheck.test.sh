@@ -124,9 +124,9 @@ echo "-- 1. no autorun --"
 rigRun "$rigDispatcher" --set-timezone Etc/GMT-3 ; rigRun "$rigDispatcher" --set-weekend sat,sun
 rigAssert "runs-at: none is not due, and says why" "$( rigDue none-key )" "1|NOT-DUE: rig-member.none-key.routine.md: it declares no autorun (runs-at: none)|"
 rigRun "$rigDispatcher" --routine-due rig-member.no-key.routine.md
-rigAssert "no runs-at is not-due on demand, not an invalid file: rc 1, the line names the absent key, and no error calls it mandatory" "$( printf '%s|%s|%s' "$rigRc" "$( printf '%s\n' "$rigOut" | tr '\n' '|' )" "$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'runs-at: is mandatory' || : )" )" "1|NOT-DUE: rig-member.no-key.routine.md: it declares no autorun (no runs-at: it runs on demand)||0"
+rigAssert "no runs-at is not-due on demand, not an invalid file: rc 1, the line names the absent key, and no error calls it mandatory" "$( printf '%s|%s|%s' "$rigRc" "$( printf '%s\n' "$rigOut" | tr '\n' '|' )" "$( printf '%s\n' "$rigErr" | grep -c 'runs-at: is mandatory' || : )" )" "1|NOT-DUE: rig-member.no-key.routine.md: it declares no autorun (no runs-at: it runs on demand)||0"
 rigRun "$rigDispatcher" --routine-due rig-member.only-after.routine.md
-rigAssert "runs-after alone is no autorun either, and is not-due the same way" "$( printf '%s|%s|%s' "$rigRc" "$( printf '%s\n' "$rigOut" | tr '\n' '|' )" "$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'runs-at: is mandatory' || : )" )" "1|NOT-DUE: rig-member.only-after.routine.md: it declares no autorun (no runs-at: it runs on demand)||0"
+rigAssert "runs-after alone is no autorun either, and is not-due the same way" "$( printf '%s|%s|%s' "$rigRc" "$( printf '%s\n' "$rigOut" | tr '\n' '|' )" "$( printf '%s\n' "$rigErr" | grep -c 'runs-at: is mandatory' || : )" )" "1|NOT-DUE: rig-member.only-after.routine.md: it declares no autorun (no runs-at: it runs on demand)||0"
 
 echo "-- 2. runs-at --"
 rigAssert "Monday 13:00, workdays 09:00, no run: due" "$( rigDue r )" "0|DUE: rig-member.r.routine.md|"
@@ -181,13 +181,13 @@ rigClearRecords
 echo "-- 4. the chain that stops --"
 rigAt "$rigTue0030"
 rigAssert "no escalation here for a routine that follows none (the day passed, nothing ran)" "$( rigDue r | cut -c1-1 )" "1"
-rigAssert "...and the answer carries no ESCALATE line" "$( printf '%s' "$rigOut" | LC_ALL=C grep -c '^ESCALATE:' )" "0"
+rigAssert "...and the answer carries no ESCALATE line" "$( printf '%s' "$rigOut" | grep -c '^ESCALATE:' )" "0"
 rigAssert "Monday passed with r not completed and g not run: ESCALATE names both" "$( rigDue g )" \
 	"1|ESCALATE: rig-member.g.routine.md: rig-member.r.routine.md did not run on 2026-10-19, so the chain is broken|NOT-DUE: rig-member.g.routine.md: before its earliest start, 09:00|"
 rigAssert "one post went to the event-alert channel" "$( rigPosts )" "1"
-rigAssert "its text is the tooling-note block, and names the chain" "$( LC_ALL=C grep -c -F -e 'rig-member.g.routine.md' -e 'rig-member.r.routine.md' "$rigScn/post.1" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "named"
-rigAssert "and it went to the channel the setting names" "$( LC_ALL=C grep -c 'CRIGALERT1' "$rigScn/post.1" )" "1"
-rigAssert "the template holds the block (not a text of the code)" "$( LC_ALL=C grep -c '^## chain-broken' "$rigPackage/sh-lib/templates/tooling-note.post.format.md" )" "1"
+rigAssert "its text is the tooling-note block, and names the chain" "$( grep -c -F -e 'rig-member.g.routine.md' -e 'rig-member.r.routine.md' "$rigScn/post.1" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "named"
+rigAssert "and it went to the channel the setting names" "$( grep -c 'CRIGALERT1' "$rigScn/post.1" )" "1"
+rigAssert "the template holds the block (not a text of the code)" "$( grep -c '^## chain-broken' "$rigPackage/sh-lib/templates/tooling-note.post.format.md" )" "1"
 rigAssert "a second call says nothing of it again, and posts nothing" "$( rigDue h | cut -c1-1 ):$( rigPosts )" "1:2"
 rigAssert "(h is another routine that follows r: its own chain, its own post)" "$( rigDue g ):$( rigPosts )" "1|NOT-DUE: rig-member.g.routine.md: before its earliest start, 09:00|:2"
 rigClearRecords
@@ -223,7 +223,7 @@ rigAt "$rigMon13"
 rigClearRecords
 rigListRow(){ ## name -- the autorun, valid and would-start fields (13 to 17) of that routine's row of --manager-routine-list
 	rigRun "$rigTool" --manager-routine-list
-	LC_ALL=C awk -F'\t' -v want="rig-member.$1.routine.md" '$1 == "routine" && $2 == want { print $13 "|" $14 "|" $15 "|" $16 "|" $17 ; }' "$rigTmp/out"
+	awk -F'\t' -v want="rig-member.$1.routine.md" '$1 == "routine" && $2 == want { print $13 "|" $14 "|" $15 "|" $16 "|" $17 ; }' "$rigTmp/out"
 }
 rigRoutine bad "soon"
 rigAssert "a routine with an autorun that is due now: it runs by itself, at its days and time, follows none, is valid, and a start now would be accepted" "$( rigListRow r )" "yes|workdays_09:00|-|yes|yes"
@@ -239,7 +239,7 @@ rm -f "$rigDir/rig-member.bad.routine.md"
 
 echo "-- 5. a call that cannot be understood --"
 rigRun "$rigDispatcher" --routine-due
-rigAssert "no routine: rc 3, a line, nothing on stdout" "$rigRc:$( printf '%s' "$rigOut" | wc -c | tr -d ' ' ):$( printf '%s\n' "$rigErr" | LC_ALL=C grep -v 'SystemContext' | LC_ALL=C grep -c 'ERROR' )" "3:0:1"
+rigAssert "no routine: rc 3, a line, nothing on stdout" "$rigRc:$( printf '%s' "$rigOut" | wc -c | tr -d ' ' ):$( printf '%s\n' "$rigErr" | LC_ALL=C grep -v 'SystemContext' | grep -c 'ERROR' )" "3:0:1"
 rigRun "$rigDispatcher" --routine-due rig-member.no-such
 rigAssert "a routine that matches no file: rc 3" "$rigRc:$( printf '%s' "$rigOut" | wc -c | tr -d ' ' )" "3:0"
 rigRun "$rigDispatcher" --routine-due rig-member.r.routine.md rig-member.g.routine.md

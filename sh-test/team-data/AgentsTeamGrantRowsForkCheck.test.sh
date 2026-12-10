@@ -37,7 +37,7 @@ rigAssert "every long row, in workspace order, the last one whole" "$( rigRows |
 
 echo "-- 2. one process --"
 rigRows "$rigTmp/trace" > /dev/null
-rigAssert "awks started" "$( LC_ALL=C grep -c '^++* awk ' "$rigTmp/trace" )" 1
+rigAssert "awks started" "$( grep -c '^++* awk ' "$rigTmp/trace" )" 1
 
 echo "-- 3. a member's reference-only mark, with no process --"
 for rigRef in ref acting tail unread ; do mkdir -p "$rigTmp/skills/$rigRef" || exit 1 ; done
@@ -52,7 +52,7 @@ rigRefOnly(){ ## trace file or empty
 }
 rigAssert "marked, a mark mid-line, a last line with no newline, unreadable, no folder" "$( rigRefOnly )" "ynynn"
 rigRefOnly "$rigTmp/trace-ref" > /dev/null
-rigAssert "greps started" "$( LC_ALL=C awk '/^[+]+ .*grep / { grepCount++ ; } END { print grepCount + 0 ; }' "$rigTmp/trace-ref" )" 0
+rigAssert "greps started" "$( awk '/^[+]+ .*grep / { grepCount++ ; } END { print grepCount + 0 ; }' "$rigTmp/trace-ref" )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ TEAM GRANT ROWS FORK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

@@ -65,7 +65,7 @@ AgentsToolsSpawnSandboxFoldersOfItem(){ ## item path
 	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	AgentsToolsSpawnedAllRecordsInto itemRecords "$MMDAPP"
 	[ ${#itemRecords[@]} -gt 0 ] || return 0
-	LC_ALL=C awk -v wantStem="$itemStem" -v wantSpawn="$itemSpawn" '
+	awk -v wantStem="$itemStem" -v wantSpawn="$itemSpawn" '
 		FNR == 1 {
 			fmCount = 0 ;
 			folderName = FILENAME ; sub( /\/[^\/]*$/, "", folderName ) ; sub( /^.*\//, "", folderName ) ;

@@ -67,7 +67,7 @@
 			while IFS= read -r collectFile ; do collectFiles+=( "$collectFile" ) ; done < <(
 				AgentsToolsPendingKeys files "status: reply-pending" \
 					| while IFS= read -r collectFile ; do
-						LC_ALL=C grep -q -x -F "collect: ended" "$collectFile" && continue
+						grep -q -x -F "collect: ended" "$collectFile" && continue
 						LC_ALL=C awk -v file="$collectFile" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, "question-ts: " ) == 1 { split( substr( $0, 14 ), part, "." ) ; print part[1] "\t" file ; exit ; }' "$collectFile" 2>/dev/null
 					done \
 					| LC_ALL=C awk -F '\t' -v cutoff="$(( $( date +%s ) - collectStaleMinutes * 60 ))" '$1 ~ /^[0-9]+$/ && $1 + 0 <= cutoff + 0' \

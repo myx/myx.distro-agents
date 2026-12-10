@@ -158,7 +158,7 @@ echo "-- a plain-text reply of a work-duty does not end it: the idle-wait is mad
 rigScene duty work-duty
 printf 'WAIT_ROUND_SECONDS=2\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 ## The dismissal comes once the second idle-wait has begun, so the order is the check's and not the machine's speed.
-( rigWaited=0 ; while [ "$( LC_ALL=C grep -c -F 'idle-wait -- waiting on' "$rigDir/err" 2> /dev/null )" -lt 2 ] && [ "$rigWaited" -lt 240 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done ; sleep 1 ; mkdir -p "$rigStore" ; printf 'rig-boss\n' > "$rigStore/dismissed" ) &
+( rigWaited=0 ; while [ "$( grep -c -F 'idle-wait -- waiting on' "$rigDir/err" 2> /dev/null )" -lt 2 ] && [ "$rigWaited" -lt 240 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done ; sleep 1 ; mkdir -p "$rigStore" ; printf 'rig-boss\n' > "$rigStore/dismissed" ) &
 rigLater=$!
 rigTextStream "$rigDir/res.1" RIG-DUTY-THINKS-IT-IS-DONE
 rigTextStream "$rigDir/res.2" RIG-DUTY-STILL-THINKS-IT-IS-DONE
@@ -174,7 +174,7 @@ echo "-- every plain reply of a work-duty lands on the held checkpoint, also whe
 ## The run names a wait bound, so the wait comes back at it with no arrival and no keepalive: the conversation is returned all the same (sketch 7.3: "we want it rewind after each working loop").
 rigScene bound work-duty
 rigWaitTimeout=2
-( rigWaited=0 ; while [ "$( LC_ALL=C grep -c -F 'idle-wait -- waiting on' "$rigDir/err" 2> /dev/null )" -lt 2 ] && [ "$rigWaited" -lt 240 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done ; sleep 1 ; mkdir -p "$rigStore" ; printf 'rig-boss\n' > "$rigStore/dismissed" ) &
+( rigWaited=0 ; while [ "$( grep -c -F 'idle-wait -- waiting on' "$rigDir/err" 2> /dev/null )" -lt 2 ] && [ "$rigWaited" -lt 240 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done ; sleep 1 ; mkdir -p "$rigStore" ; printf 'rig-boss\n' > "$rigStore/dismissed" ) &
 rigLater=$!
 rigTextStream "$rigDir/res.1" RIG-BOUND-DONE
 rigTextStream "$rigDir/res.2" RIG-BOUND-DONE-AGAIN
@@ -189,7 +189,7 @@ rigScene exec rigquiet
 printf 'WAIT_ROUND_SECONDS=2\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 sed -i.bak 's/^status: spawn-started$/status: spawn-started\nstart-context: spawned/' "$rigWs/.local/agents/spawned/rig/$rigSpawn.spawn.md" && rm -f "$rigWs/.local/agents/spawned/rig/$rigSpawn.spawn.md.bak"
 printf -- '---\nspawn-id: rig-other\nsession-id: %s\nowner: rig-b\nhost: another-host\nstart-context: joined\nroutine: magic-team.rigquiet.routine.md\nstatus: spawn-started\n---\n\n# Spawn session: rig-other\n' "$rigSpawn" > "$rigWs/.local/agents/spawned/rig/rig-other.spawn.md"
-( rigWaited=0 ; while [ "$( LC_ALL=C grep -c -F 'idle-wait -- waiting on' "$rigDir/err" 2> /dev/null )" -lt 1 ] && [ "$rigWaited" -lt 240 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+( rigWaited=0 ; while [ "$( grep -c -F 'idle-wait -- waiting on' "$rigDir/err" 2> /dev/null )" -lt 1 ] && [ "$rigWaited" -lt 240 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
   sed -i.bak 's/^status: spawn-started$/status: spawn-succeeded/' "$rigWs/.local/agents/spawned/rig/rig-other.spawn.md" ) &
 rigLater=$!
 rigTextStream "$rigDir/res.1" RIG-EXEC-DONE
@@ -204,7 +204,7 @@ rigScene execroot rigquiet
 printf 'WAIT_ROUND_SECONDS=2\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 sed -i.bak 's/^status: spawn-started$/status: spawn-started\nstart-context: spawned/' "$rigWs/.local/agents/spawned/rig/$rigSpawn.spawn.md" && rm -f "$rigWs/.local/agents/spawned/rig/$rigSpawn.spawn.md.bak"
 printf -- '---\nspawn-id: rig-other\nsession-id: %s\nowner: rig-b\nhost: another-host\nstart-context: joined\nroutine: magic-team.rigquiet.routine.md\nstatus: spawn-started\n---\n\n# Spawn session: rig-other\n' "$rigSpawn" > "$rigWs/.local/agents/spawned/rig/rig-other.spawn.md"
-( rigWaited=0 ; while [ "$( LC_ALL=C grep -c -F 'idle-wait -- waiting on' "$rigDir/err" 2> /dev/null )" -lt 1 ] && [ "$rigWaited" -lt 240 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+( rigWaited=0 ; while [ "$( grep -c -F 'idle-wait -- waiting on' "$rigDir/err" 2> /dev/null )" -lt 1 ] && [ "$rigWaited" -lt 240 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
   sed -i.bak 's/^status: spawn-started$/status: spawn-succeeded/' "$rigWs/.local/agents/spawned/rig/rig-other.spawn.md" ) &
 rigLater=$!
 rigTextStream "$rigDir/res.1" RIG-ROOT-DONE

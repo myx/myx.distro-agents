@@ -63,7 +63,7 @@ rigVerdict(){ ## fixed string the answer must name... -- `0` where it passed, el
 	if [ "$rigRc" -eq 0 ] ; then printf '0' ; return ; fi
 	verdictText="refused"
 	for verdictName in "$@" ; do
-		if LC_ALL=C grep -q -F -- "$verdictName" "$rigTmp/said" ; then verdictText="$verdictText $verdictName" ; else verdictText="$verdictText (not-named:$verdictName)" ; fi
+		if grep -q -F -- "$verdictName" "$rigTmp/said" ; then verdictText="$verdictText $verdictName" ; else verdictText="$verdictText (not-named:$verdictName)" ; fi
 	done
 	printf '%s' "$verdictText"
 }
@@ -90,7 +90,7 @@ rigAssert "the team as executor"                                                
 rigRoutine inv standalone rig-a rig-b "$rigAllThree" ; rigValidate "$( rigFile inv )"
 rigAssert "an invitee"                                                                  "$( rigVerdict ': access-control:' 'has invitees (rig-b)' )" "refused : access-control: has invitees (rig-b)"
 rigRoutine both coworking 'rig-a, rig-b' rig-b "$rigAllThree" ; rigValidate "$( rigFile both )"
-rigAssert "all three faults are said, one row each"                                     "$( LC_ALL=C grep -c ': access-control: ' "$rigTmp/said" )" 3
+rigAssert "all three faults are said, one row each"                                     "$( grep -c ': access-control: ' "$rigTmp/said" )" 3
 rigRoutine other standalone rig-a "" 'executors:allow-tool:--executor-checkpoint-pause' ; rigValidate "$( rigFile other )"
 rigAssert "an operation of the --executor- family that is not one of the three"         "$( rigVerdict '--executor-checkpoint-pause is no operation of the --executor- family' '--executor-checkpoint-push' )" "refused --executor-checkpoint-pause is no operation of the --executor- family --executor-checkpoint-push"
 rigAssert "and it names the line of access-control:, the sixth of the file"                     "$( LC_ALL=C grep -c "magic-team.other.routine.md:[0-9]*: access-control: " "$rigTmp/said" ):$( LC_ALL=C sed -n 's/.*routine.md:\([0-9]*\): access-control: .*/\1/p' "$rigTmp/said" | head -1 )" "1:6"
@@ -108,8 +108,8 @@ rigValidate "$rigKinds/magic-team.standalone.routine.md"
 rigAssert "the standalone routine, with its Opening step and its tooling line"          "$rigRc" 0
 rigValidate "$rigKinds/magic-team.coworking.routine.md"
 rigAssert "the coworking routine"                                                       "$rigRc" 0
-rigAssert "each ends its Opening steps (a section of the kind each) with the mandated call"                          "$( LC_ALL=C awk '/^# Opening steps$/ { on = 1 ; next ; } /^# / { on = 0 ; } on && /^## / { last = $0 ; } END { sub( /^## /, "", last ) ; print last ; }' "$rigKinds/magic-team.standalone.routine.md" ):$( LC_ALL=C awk '/^# Opening steps$/ { on = 1 ; next ; } /^# / { on = 0 ; } on && /^## / { last = $0 ; } END { sub( /^## /, "", last ) ; print last ; }' "$rigKinds/magic-team.coworking.routine.md" )" "opening-checkpoint:opening-checkpoint"
-rigAssert "and the step runs --executor-checkpoint-push opening"                        "$( LC_ALL=C grep -c -F -e 'DistroAgentsSession.fn.sh --executor-checkpoint-push opening' "$rigKinds/magic-team.standalone.routine.md" "$rigKinds/magic-team.coworking.routine.md" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/[^ ]*://g' )" "1 1 "
+rigAssert "each ends its Opening steps (a section of the kind each) with the mandated call"                          "$( awk '/^# Opening steps$/ { on = 1 ; next ; } /^# / { on = 0 ; } on && /^## / { last = $0 ; } END { sub( /^## /, "", last ) ; print last ; }' "$rigKinds/magic-team.standalone.routine.md" ):$( awk '/^# Opening steps$/ { on = 1 ; next ; } /^# / { on = 0 ; } on && /^## / { last = $0 ; } END { sub( /^## /, "", last ) ; print last ; }' "$rigKinds/magic-team.coworking.routine.md" )" "opening-checkpoint:opening-checkpoint"
+rigAssert "and the step runs --executor-checkpoint-push opening"                        "$( grep -c -F -e 'DistroAgentsSession.fn.sh --executor-checkpoint-push opening' "$rigKinds/magic-team.standalone.routine.md" "$rigKinds/magic-team.coworking.routine.md" | LC_ALL=C tr '\n' ' ' | sed 's/[^ ]*://g' )" "1 1 "
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE CHECKPOINT ALLOWS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

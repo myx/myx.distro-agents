@@ -22,7 +22,7 @@
 				local heldBy=""
 				heldBy="$( LC_ALL=C awk 'index( $0, "process: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$waitDirKept/.held" 2> /dev/null )" || :
 				case "$heldBy" in
-					[[:digit:]]*' '*) [ -z "$( printf '%s\n' "${heldBy%% *}" | AgentsToolsRunProcessesBegan 2> /dev/null | LC_ALL=C awk -v wantProcess="$heldBy" '$0 == wantProcess' )" ] || waitDirKept="" ;;
+					[[:digit:]]*' '*) [ -z "$( printf '%s\n' "${heldBy%% *}" | AgentsToolsRunProcessesBegan 2> /dev/null | awk -v wantProcess="$heldBy" '$0 == wantProcess' )" ] || waitDirKept="" ;;
 				esac
 			fi
 		fi
@@ -484,7 +484,7 @@
 				if [ ! -f "$waitDir/base.$roundIndex" ] ; then
 					## A task that had already ended when the wait began arrives at once: its delivered marker keeps it from arriving again.
 					if [ "$waitBaselineMode" = "empty" ] || case " $agentsWaitKindEmptyBaseline " in *" $roundKind "*) true ;; *) false ;; esac \
-						|| { [ "$roundKind" = "process" ] && LC_ALL=C grep -q -E -e '^State: (FINISHED|STOPPED|CLOSED)' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then
+						|| { [ "$roundKind" = "process" ] && grep -q -E -e '^State: (FINISHED|STOPPED|CLOSED)' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then
 						: > "$waitDir/base.$roundIndex"
 					else
 						cp "$waitDir/now.$roundIndex" "$waitDir/base.$roundIndex" 2>/dev/null || : > "$waitDir/base.$roundIndex"
@@ -503,9 +503,9 @@
 
 				## Every source is scanned and every changed one is returned.
 				if ! AgentsWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" \
-					&& { LC_ALL=C grep -q '[^[:space:]]' "$waitDir/now.$roundIndex" 2> /dev/null || case " $agentsWaitKindEmptyBaseline slack process " in *" $roundKind "*) false ;; *) true ;; esac ; } \
+					&& { grep -q '[^[:space:]]' "$waitDir/now.$roundIndex" 2> /dev/null || case " $agentsWaitKindEmptyBaseline slack process " in *" $roundKind "*) false ;; *) true ;; esac ; } \
 					&& case " $agentsWaitKindArrivalsOnly " in
-						*" $roundKind "*) LC_ALL=C awk 'FILENAME == ARGV[1] { baseLines[$0] = 1 ; next ; } !( $0 in baseLines ) { hasAdded = 1 ; exit ; } END { exit !hasAdded ; }' "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ;;
+						*" $roundKind "*) awk 'FILENAME == ARGV[1] { baseLines[$0] = 1 ; next ; } !( $0 in baseLines ) { hasAdded = 1 ; exit ; } END { exit !hasAdded ; }' "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ;;
 						*) true ;;
 					esac \
 					&& { [ "$roundKind" != "replies" ] || LC_ALL=C grep -q -E -e '^[0-9]+\.[0-9]+ \| ' -e '^reactions on your post ' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then

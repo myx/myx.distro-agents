@@ -60,7 +60,7 @@ rigScene(){ ## scenario name
 	rigKey="$rigSession"
 	rigHistory
 }
-rigLong="$( LC_ALL=C awk 'BEGIN { printf "RIG-X-LONG-START " ; for ( wordNo = 1 ; wordNo <= 1500 ; wordNo++ ) printf "word%04d ", wordNo ; printf "RIG-X-LONG-END" ; }' )"
+rigLong="$( awk 'BEGIN { printf "RIG-X-LONG-START " ; for ( wordNo = 1 ; wordNo <= 1500 ; wordNo++ ) printf "word%04d ", wordNo ; printf "RIG-X-LONG-END" ; }' )"
 rigHistory(){ ## the conversation: a short message and a long one, then optionally a third
 	printf '{"ok":true,"messages":[{"ts":"%s.000001","user":"URIGOTHER","text":"RIG-X-SMALL a short one"},{"ts":"%s.000001","user":"URIGOTHER","text":"%s"}%s],"has_more":false}\n' \
 		"$(( rigNow - 90 ))" "$(( rigNow - 80 ))" "$rigLong" "${1:-}" > "$rigDir/history.CRIGXXX01.json"
@@ -88,14 +88,14 @@ rigHolds(){ ## text
 	[ -f "$rigOut" ] || { printf 'no-such-output' ; return 0 ; }
 	case "$( cat "$rigOut" )" in *"$1"*) printf yes ;; *) printf no ;; esac
 }
-rigFirst(){ LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" ; }
+rigFirst(){ awk 'NR == 1 { print ; exit ; }' "$rigOut" ; }
 rigSource(){ ## form -- the source as written
 	printf 'slack:CRIGXXX01%s' "${1:+#$1}"
 }
 rigIndexFile(){ printf '%s/sources/slack_CRIGXXX01.md' "$( rigSessionDir )" ; }
 rigKept(){ printf '%s/messages/slack_CRIGXXX01' "$( rigSessionDir )" ; }
 rigFiles(){ ## folder -- how many files it holds, 0 for none
-	[ -d "$1" ] && find "$1" -mindepth 1 -maxdepth 1 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' || printf 0
+	[ -d "$1" ] && find "$1" -mindepth 1 -maxdepth 1 | wc -l | LC_ALL=C tr -d ' ' || printf 0
 }
 
 echo "-- 1. neither form: whole, as it was --"
@@ -111,51 +111,51 @@ rigAssert "RECEIVED"                                               "$( rigFirst 
 rigAssert "the short message whole"                                "$( rigHolds 'RIG-X-SMALL a short one' )" yes
 rigAssert "the long one cut: its first words, not its last"        "$( rigHolds RIG-X-LONG-START ):$( rigHolds RIG-X-LONG-END )" "yes:no"
 rigAssert "the cut message shows its own reference, source and ts"       "$( LC_ALL=C grep -c -E "RIG-X-LONG-START .*\\([0-9]+ bytes; CRIGXXX01:$(( rigNow - 80 )).000001\\)$" "$rigOut" )" 1
-rigAssert "the line that reads one in full stands once in the return, naming the operation" "$( LC_ALL=C grep -c -F -- "--slack-read" "$rigOut" ):$( LC_ALL=C grep -c -F -- "# short forms: read one in full with --slack-read $rigMember <source>:<ts> --thread" "$rigOut" )" "1:1"
-rigAssert "the sources line names the source, without the form"    "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" )" "slack:CRIGXXX01"
+rigAssert "the line that reads one in full stands once in the return, naming the operation" "$( grep -c -F -- "--slack-read" "$rigOut" ):$( grep -c -F -- "# short forms: read one in full with --slack-read $rigMember <source>:<ts> --thread" "$rigOut" )" "1:1"
+rigAssert "the sources line names the source, without the form"    "$( sed -n 's/^# sources: //p' "$rigOut" )" "slack:CRIGXXX01"
 rigAssert "no message is kept"                                     "$( rigFiles "$( rigKept )" )" 0
-rigAssert "the index cache file keeps the short forms, a line each" "$( LC_ALL=C grep -c -E '^[0-9]+\.[0-9]+ \| URIGOTHER \| (RIG-X-SMALL a short one|RIG-X-LONG-START )' "$( rigIndexFile )" ):$( LC_ALL=C grep -c 'RIG-X-LONG-END' "$( rigIndexFile )" || : )" "2:0"
+rigAssert "the index cache file keeps the short forms, a line each" "$( LC_ALL=C grep -c -E '^[0-9]+\.[0-9]+ \| URIGOTHER \| (RIG-X-SMALL a short one|RIG-X-LONG-START )' "$( rigIndexFile )" ):$( grep -c 'RIG-X-LONG-END' "$( rigIndexFile )" || : )" "2:0"
 
 echo "-- 3. full --"
 rigScene full
-rigMid="$( LC_ALL=C awk 'BEGIN { printf "RIG-X-MID-START " ; for ( wordNo = 1 ; wordNo <= 500 ; wordNo++ ) printf "mid%04d ", wordNo ; printf "RIG-X-MID-END" ; }' )"
+rigMid="$( awk 'BEGIN { printf "RIG-X-MID-START " ; for ( wordNo = 1 ; wordNo <= 500 ; wordNo++ ) printf "mid%04d ", wordNo ; printf "RIG-X-MID-END" ; }' )"
 rigHistory ",{\"ts\":\"$(( rigNow - 70 )).000001\",\"user\":\"URIGOTHER\",\"text\":\"$rigMid\"}"
 rigWait full-1 --wait-source "$( rigSource full )" --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 4
 rigAssert "RECEIVED, the short message whole"                      "$( rigFirst ):$( rigHolds 'RIG-X-SMALL a short one' )" "WAIT-RESULT: RECEIVED:yes"
 rigAssert "a message of about 4 KB, over the 2 KB preview and under the threshold, whole to its last word" "$( rigHolds RIG-X-MID-END )" yes
 rigAssert "the long message, over the threshold, is a preview: its start, not its end" "$( rigHolds RIG-X-LONG-START ):$( rigHolds RIG-X-LONG-END )" "yes:no"
 rigAssert "only that one is a file of its own"                     "$( rigFiles "$( rigKept )" )" 1
-rigAssert "the file is the long message, whole"                    "$( LC_ALL=C grep -c 'RIG-X-LONG-END' "$( rigKept )/$(( rigNow - 80 )).000001.md" )" 1
+rigAssert "the file is the long message, whole"                    "$( grep -c 'RIG-X-LONG-END' "$( rigKept )/$(( rigNow - 80 )).000001.md" )" 1
 rigAssert "the return names that file, its size and its lines, once" "$( LC_ALL=C grep -c -E "^  \[kept: $( rigKept )/[0-9.]+\.md, [0-9]+ bytes, [0-9]+ lines" "$rigOut" )" 1
-rigAssert "the return is the preview and the rest whole: well under the long result"  "$( LC_ALL=C wc -c < "$rigOut" | LC_ALL=C tr -d ' ' | LC_ALL=C awk '{ print ( $1 < 12000 ) ? "short" : "long:" $1 ; }' )" short
-rigAssert "the index cache file holds each message once, the kept one with its file" "$( LC_ALL=C wc -l < "$( rigIndexFile )" | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c -F -- " -> $( rigKept )/" "$( rigIndexFile )" )" "3:1"
+rigAssert "the return is the preview and the rest whole: well under the long result"  "$( wc -c < "$rigOut" | LC_ALL=C tr -d ' ' | awk '{ print ( $1 < 12000 ) ? "short" : "long:" $1 ; }' )" short
+rigAssert "the index cache file holds each message once, the kept one with its file" "$( wc -l < "$( rigIndexFile )" | LC_ALL=C tr -d ' ' ):$( grep -c -F -- " -> $( rigKept )/" "$( rigIndexFile )" )" "3:1"
 rigWait full-2 --wait-source "$( rigSource full )" --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 4
-rigAssert "served again, the index stays at one line a message, one file"  "$( LC_ALL=C wc -l < "$( rigIndexFile )" | LC_ALL=C tr -d ' ' ):$( rigFiles "$( rigKept )" )" "3:1"
+rigAssert "served again, the index stays at one line a message, one file"  "$( wc -l < "$( rigIndexFile )" | LC_ALL=C tr -d ' ' ):$( rigFiles "$( rigKept )" )" "3:1"
 
 echo "-- 4. the form goes with the source --"
 rigScene stored
 rigWait stored-1 --wait-default --wait-session-id "$rigSession" --wait-source "$( rigSource short )" --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 4
-rigAssert "stored with the stateful wait"                          "$( LC_ALL=C grep -c -x -F 'mode slack:CRIGXXX01 short' "$( rigSessionDir )/wait/state" )" 1
+rigAssert "stored with the stateful wait"                          "$( grep -c -x -F 'mode slack:CRIGXXX01 short' "$( rigSessionDir )/wait/state" )" 1
 rigHistory ",{\"ts\":\"$(( rigNow - 10 )).000001\",\"user\":\"URIGOTHER\",\"text\":\"RIG-X-NEWEST $rigLong\"}"
 rigWait stored-2 --wait-continue --wait-session-id "$rigSession" --wait-timeout 4
-rigAssert "continue serves the next message in the same form: cut" "$( rigHolds RIG-X-NEWEST ):$( rigHolds RIG-X-LONG-END ):$( LC_ALL=C grep -c -F -- '--slack-read' "$rigOut" )" "yes:no:1"
+rigAssert "continue serves the next message in the same form: cut" "$( rigHolds RIG-X-NEWEST ):$( rigHolds RIG-X-LONG-END ):$( grep -c -F -- '--slack-read' "$rigOut" )" "yes:no:1"
 rigWait stored-3 --wait-add --wait-session-id "$rigSession" --wait-source "file:$rigDir/none#full"
-rigAssert "a form on a file source is refused, and the stored wait is as it was" "$( rigFirst ):$( LC_ALL=C grep -c -x -F 'mode slack:CRIGXXX01 short' "$( rigSessionDir )/wait/state" )" "WAIT-RESULT: ERROR:1"
+rigAssert "a form on a file source is refused, and the stored wait is as it was" "$( rigFirst ):$( grep -c -x -F 'mode slack:CRIGXXX01 short' "$( rigSessionDir )/wait/state" )" "WAIT-RESULT: ERROR:1"
 rigWait stored-4 --wait-add --wait-session-id "$rigSession" --wait-source "slack:CRIGYYY01#full"
-rigAssert "--wait-add stores the form of the source it adds"       "$( rigFirst ):$( LC_ALL=C grep -c -x -F 'mode slack:CRIGYYY01 full' "$( rigSessionDir )/wait/state" )" "WAIT-RESULT: ADDED:1"
+rigAssert "--wait-add stores the form of the source it adds"       "$( rigFirst ):$( grep -c -x -F 'mode slack:CRIGYYY01 full' "$( rigSessionDir )/wait/state" )" "WAIT-RESULT: ADDED:1"
 rigWait stored-5 --wait-drop --wait-session-id "$rigSession" --wait-source "slack:CRIGYYY01"
-rigAssert "--wait-drop takes it away with the source"              "$( rigFirst ):$( LC_ALL=C grep -c 'CRIGYYY01' "$( rigSessionDir )/wait/state" || : ):$( LC_ALL=C grep -c -x -F 'mode slack:CRIGXXX01 short' "$( rigSessionDir )/wait/state" )" "WAIT-RESULT: DROPPED:0:1"
+rigAssert "--wait-drop takes it away with the source"              "$( rigFirst ):$( grep -c 'CRIGYYY01' "$( rigSessionDir )/wait/state" || : ):$( grep -c -x -F 'mode slack:CRIGXXX01 short' "$( rigSessionDir )/wait/state" )" "WAIT-RESULT: DROPPED:0:1"
 
 echo "-- 5. what is refused, and no folder --"
 rigScene refuse
 rigWait refuse-1 --wait-source "file:$rigDir/none#short" --wait-timeout 0
-rigAssert "a form on a source that is no Slack source"             "$( rigFirst ):$( LC_ALL=C grep -c 'only a Slack source takes a short or a full form' "$rigDir/refuse-1.err" )" "WAIT-RESULT: ERROR:1"
+rigAssert "a form on a source that is no Slack source"             "$( rigFirst ):$( grep -c 'only a Slack source takes a short or a full form' "$rigDir/refuse-1.err" )" "WAIT-RESULT: ERROR:1"
 rigWait refuse-2 --wait-source "slack:CRIGXXX01#huge" --wait-timeout 0
-rigAssert "a form that is neither short, full nor ttl=<seconds>" "$( rigFirst ):$( LC_ALL=C grep -c 'is short, full or ttl=<seconds>, and nothing else' "$rigDir/refuse-2.err" )" "WAIT-RESULT: ERROR:1"
+rigAssert "a form that is neither short, full nor ttl=<seconds>" "$( rigFirst ):$( grep -c 'is short, full or ttl=<seconds>, and nothing else' "$rigDir/refuse-2.err" )" "WAIT-RESULT: ERROR:1"
 rigScene nofolder
 rigKey=""
 rigWait nofolder-1 --wait-source "$( rigSource full )" --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 4
-rigAssert "full with no session folder: the messages whole, and said so" "$( rigFirst ):$( rigHolds RIG-X-LONG-END ):$( LC_ALL=C grep -c 'has no session folder to keep the messages in' "$rigDir/nofolder-1.err" )" "WAIT-RESULT: RECEIVED:yes:1"
+rigAssert "full with no session folder: the messages whole, and said so" "$( rigFirst ):$( rigHolds RIG-X-LONG-END ):$( grep -c 'has no session folder to keep the messages in' "$rigDir/nofolder-1.err" )" "WAIT-RESULT: RECEIVED:yes:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT SOURCE MODE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

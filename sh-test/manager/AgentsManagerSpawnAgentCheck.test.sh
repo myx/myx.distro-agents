@@ -51,9 +51,9 @@ rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace; rc
 		RIG_NOTE="$rigNote" ${rigPre[@]+"${rigPre[@]}"} bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < "$rigStdin" || rigRc=$?
 }
 rigWaitFor(){ local waitLeft="$1" ; shift ; while ! "$@" && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done ; "$@" ; }
-rigNoted(){ [ -s "$rigNote" ] && LC_ALL=C grep -q '^stdin=' "$rigNote" ; }
+rigNoted(){ [ -s "$rigNote" ] && grep -q '^stdin=' "$rigNote" ; }
 rigField(){ LC_ALL=C sed -n "s/^$1=//p" "$rigNote" | sed -n 1p ; }
-rigTroubles(){ LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : ; }
+rigTroubles(){ LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || : ; }
 rigMade(){ ls "$rigWs/.local/agents" | LC_ALL=C tr '\n' ' ' ; }
 
 echo "-- 1. a prompt on standard input: the console is started bare, the prompt on its standard input --"
@@ -69,8 +69,8 @@ rigAssert "the prompt reached its standard input" "[$( rigField stdin )]" "[say 
 rigAssert "the console was told the run is bare, and given an empty member, not none" "$( rigField bare ) $( rigField agent )" "true []"
 rigAssert "the session this call is inside is not the run's: its id is off the environment" "$( rigField session )" "unset"
 rigAssert "every variable of the calling session that the console or the harness below it reads is off the environment: threads, skillset root, launch marker, both resume markers, resume context" "$( rigField scoped )" "unset/unset/unset/unset/unset/unset"
-rigWaitFor 20 test "$( LC_ALL=C grep -c 'bare-spawn ended' "$rigLog" 2> /dev/null || : )" -ge 1
-rigAssert "the log of the tooling holds the start and the end of it, and the length of the prompt but not its words" "$( LC_ALL=C grep -c 'bare-spawn started configured pid [0-9]* prompt 23 bytes' "$rigLog" ) $( LC_ALL=C grep -c 'bare-spawn ended configured exit 0' "$rigLog" ) $( LC_ALL=C grep -c 'say the word' "$rigLog" || : )" "1 1 0"
+rigWaitFor 20 test "$( grep -c 'bare-spawn ended' "$rigLog" 2> /dev/null || : )" -ge 1
+rigAssert "the log of the tooling holds the start and the end of it, and the length of the prompt but not its words" "$( LC_ALL=C grep -c 'bare-spawn started configured pid [0-9]* prompt 23 bytes' "$rigLog" ) $( grep -c 'bare-spawn ended configured exit 0' "$rigLog" ) $( grep -c 'say the word' "$rigLog" || : )" "1 1 0"
 rigAssert "nothing else was made: no sandbox, no record of a spawn, no item" "[$( rigMade )]" "[bare-spawn.log ]"
 
 echo "-- 2. --cli-service, --goal and --from-file --"
@@ -86,28 +86,28 @@ rigAssert "a file is the prompt too" "[$( rigField stdin )]" "[from a file]"
 echo "-- 3. what is refused, each in one line, with nothing started --"
 sleep 1 ; rm -f "$rigNote" ; rigBefore="$(( $( wc -l < "$rigLog" ) ))"
 rigRun "$rigOp"
-rigAssert "an empty prompt" "$rigRc $( LC_ALL=C grep -c 'the prompt is empty -- nothing was started' "$rigTmp/err" ) $(( $( wc -c < "$rigTmp/out" ) ))" "1 1 0"
+rigAssert "an empty prompt" "$rigRc $( grep -c 'the prompt is empty -- nothing was started' "$rigTmp/err" ) $(( $( wc -c < "$rigTmp/out" ) ))" "1 1 0"
 rigRun "$rigOp" --nonsense
-rigAssert "an option it does not know" "$rigRc $( LC_ALL=C grep -c 'syntax is' "$rigTmp/err" )" "1 1"
+rigAssert "an option it does not know" "$rigRc $( grep -c 'syntax is' "$rigTmp/err" )" "1 1"
 rigRun "$rigOp" --cli-service 'Bad Name' --goal x
-rigAssert "a CLI name that is no name" "$rigRc $( LC_ALL=C grep -c 'nothing was started' "$rigTmp/err" )" "1 1"
+rigAssert "a CLI name that is no name" "$rigRc $( grep -c 'nothing was started' "$rigTmp/err" )" "1 1"
 rigRun "$rigOp" --goal x --from-stdin
-rigAssert "a goal together with another way of giving the prompt" "$rigRc $( LC_ALL=C grep -c 'nothing was started' "$rigTmp/err" )" "1 1"
+rigAssert "a goal together with another way of giving the prompt" "$rigRc $( grep -c 'nothing was started' "$rigTmp/err" )" "1 1"
 chmod -x "$rigWs/DistroAgentsConsole.sh"
 rigRun "$rigOp" --goal x
-rigAssert "a console that is not executable" "$rigRc $( LC_ALL=C grep -c 'is not executable' "$rigTmp/err" )" "1 1"
+rigAssert "a console that is not executable" "$rigRc $( grep -c 'is not executable' "$rigTmp/err" )" "1 1"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 rigAssert "none of the refusals started a console or wrote the log" "$( [ -e "$rigNote" ] && echo ran || echo none ) $(( $( wc -l < "$rigLog" ) ))" "none $rigBefore"
 
 echo "-- 4. the template of the console holds the guard of a bare start, and the help pair gives the form --"
 rigTemplate="${rigHere}/manager/AgentsConsoleShellScript.template.sh"
 rigAssert "a bare start names no member in the template, and any other start without one is still the coordinator's" \
-	"$( LC_ALL=C grep -c -F 'if [ "${MDAT_SPAWN_BARE:-}" = "true" ] ; then' "$rigTemplate" ) $( LC_ALL=C grep -c -F ': "${MDAT_SPAWN_AGENT:=magic-coordinator}"' "$rigTemplate" )" "2 1"
+	"$( grep -c -F 'if [ "${MDAT_SPAWN_BARE:-}" = "true" ] ; then' "$rigTemplate" ) $( grep -c -F ': "${MDAT_SPAWN_AGENT:=magic-coordinator}"' "$rigTemplate" )" "2 1"
 rigAssert "ONE function starts the console for every spawn: no other line of the package launches it non-interactively (a member's spawn, its retry, both resumes), the proxy calls the function eight times (and loads it once), the harness resume twice, and this operation once" \
-	"$( LC_ALL=C grep -r -h -v '^[[:space:]]*#' --include='*.include' "$rigHere" | LC_ALL=C grep -c 'DistroAgentsConsole.sh" .*--non-interactive' ) $( LC_ALL=C grep -c 'AgentsToolsSpawnConsoleLaunch ' "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include" ) $( LC_ALL=C grep -c 'AgentsToolsSpawnConsoleLaunch ' "$rigHere/harness/AgentsTools.HarnessResume.include" ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawnAgent.include" | LC_ALL=C grep -c 'AgentsToolsSpawnConsoleLaunch --\?' )" "1 9 3 1"
+	"$( LC_ALL=C grep -r -h -v '^[[:space:]]*#' --include='*.include' "$rigHere" | grep -c 'DistroAgentsConsole.sh" .*--non-interactive' ) $( grep -c 'AgentsToolsSpawnConsoleLaunch ' "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include" ) $( grep -c 'AgentsToolsSpawnConsoleLaunch ' "$rigHere/harness/AgentsTools.HarnessResume.include" ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawnAgent.include" | grep -c 'AgentsToolsSpawnConsoleLaunch --\?' )" "1 9 3 1"
 rigSyntax="--manager-spawn-agent [--cli-service <cli-name>] [--goal <text>] [--from-stdin|--from-file <path>]"
 rigAssert "the help pair holds the form, in the include and in the markdown, once each as a line and once as an entry" \
-	"$( LC_ALL=C grep -c -F -- "$rigSyntax" "$rigHere/help/Help.DistroAgentsTools.include" ) $( LC_ALL=C grep -c -F -- "$rigSyntax" "$rigHere/help/Help.DistroAgentsTools.help.md" )" "1 2"
+	"$( grep -c -F -- "$rigSyntax" "$rigHere/help/Help.DistroAgentsTools.include" ) $( grep -c -F -- "$rigSyntax" "$rigHere/help/Help.DistroAgentsTools.help.md" )" "1 2"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SPAWN AGENT CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -29,7 +29,7 @@ AgentsToolsPlainAgentAnswerInto(){ ## variable, the dispatch, preset, effort, to
 			MDAT_SPAWN_BARE=true MDAT_SPAWN_AGENT= MDAT_SPAWN_PRESET="$3" MDAT_SPAWN_EFFORT="$4" MDAT_HARNESS_TOOLS_OFF="$5" -- --cli-configured
 	) > "$answerOut" 2> "$answerLog" &
 	answerPid=$!
-	answerBegan="$( ps -o lstart= -p "$answerPid" 2> /dev/null | LC_ALL=C tr -s ' ' '_' | LC_ALL=C sed 's/^_//;s/_$//' )"
+	answerBegan="$( ps -o lstart= -p "$answerPid" 2> /dev/null | LC_ALL=C tr -s ' ' '_' | sed 's/^_//;s/_$//' )"
 	printf '%s%s' "---"$'\n' "${answerFields}status: spawn-started"$'\n'"run-process: $answerPid ${answerBegan:--}"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || :
 	wait "$answerPid" || answerRc=$?
 	printf '%s%s' "---"$'\n' "${answerFields}status: $( [ "$answerRc" = 0 ] && printf spawn-succeeded || printf spawn-failed )"$'\n'"run-process: $answerPid ${answerBegan:--}"$'\n'"exit-code: $answerRc"$'\n'"resolved-at: $( date +'%Y-%m-%d %H:%M %z' )"$'\n'"---"$'\n' | AgentsSpawnRecordWrite "$answerRun" || :

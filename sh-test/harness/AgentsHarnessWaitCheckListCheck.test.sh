@@ -63,7 +63,7 @@ rigCall(){ ## json argument object, the wait's own bound in seconds
 rigIso(){ ## seconds from now, as a UTC date-time
 	date -u -r "$(( $( date +%s ) + $1 ))" +%Y-%m-%dT%H:%M:%S 2> /dev/null || date -u -d "@$(( $( date +%s ) + $1 ))" +%Y-%m-%dT%H:%M:%S
 }
-rigHead(){ LC_ALL=C head -1 "$rigWs/out" | LC_ALL=C sed 's/ (.*//' ; }
+rigHead(){ head -1 "$rigWs/out" | sed 's/ (.*//' ; }
 rigLines(){ LC_ALL=C grep -c -e "$1" "$rigWs/out" ; }
 
 echo "-- 1. a Wait that named a source, come back quiet --"
@@ -78,7 +78,7 @@ echo "-- 2. a wait that delivers an arrival --"
 : > "$rigFile"
 ( sleep 1 ; printf 'arrived\n' > "$rigFile" ) &
 rigCall "{\"sources\":\"file:$rigFile\",\"timeout\":8}" 8
-rigAssert "the arrival is delivered" "$( LC_ALL=C head -1 "$rigWs/out" )" "WAIT-RESULT: RECEIVED"
+rigAssert "the arrival is delivered" "$( head -1 "$rigWs/out" )" "WAIT-RESULT: RECEIVED"
 rigAssert "the arrival carries the count too" "$( rigLines '^CHECKLIST: 1 pending, 1 in progress -- mark done what finished, add what you took on$' )" "1"
 rigAssert "and still no item" "$( rigLines '^- \[ \] ' )" "0"
 
@@ -94,14 +94,14 @@ echo "-- 4. an idle Wait returns the open items at once --"
 printf -- '- [x] Read the plan\n- [~] Fix the index (in progress: Fixing the index)\n- [ ] Run the suite\n' > "$rigList"
 date +%s > "$rigFolder/handback.given"
 rigCall '{"timeout":2}'
-rigAssert "it returns the items, not a wait" "$( LC_ALL=C head -1 "$rigWs/out" )" "CHECKLIST: 1 pending, 1 in progress. Finish or close them before you wait for DISMISSED."
+rigAssert "it returns the items, not a wait" "$( head -1 "$rigWs/out" )" "CHECKLIST: 1 pending, 1 in progress. Finish or close them before you wait for DISMISSED."
 rigAssert "the pending item is carried" "$( rigLines '^- \[ \] ' )" "1"
 rigAssert "the in-progress item is never carried as a line" "$( rigLines '^- \[~\] ' )" "0"
 rigAssert "nothing was waited on" "$( rigLines '^WAIT-RESULT' )" "0"
 
 echo "-- 5. the same call again, with the list unchanged, returns them again --"
 rigCall '{"timeout":2}'
-rigAssert "the list is the queue, so it returns again, not a wait" "$( LC_ALL=C head -1 "$rigWs/out" )" "CHECKLIST: 1 pending, 1 in progress. Finish or close them before you wait for DISMISSED."
+rigAssert "the list is the queue, so it returns again, not a wait" "$( head -1 "$rigWs/out" )" "CHECKLIST: 1 pending, 1 in progress. Finish or close them before you wait for DISMISSED."
 rigAssert "the pending item is carried again" "$( rigLines '^- \[ \] ' )" "1"
 rigAssert "and still no wait" "$( rigLines '^WAIT-RESULT' )" "0"
 
@@ -123,9 +123,9 @@ printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: %s\nroutine: magic-coordina
 printf -- '- [x] the inbox\n- [ ] the due items\n' > "$rigWs/.local/agents/spawned/$rigDuty/$rigMember.checklist.md"
 rigSessionWas="$rigSession" ; rigSession="$rigDuty"
 rigCall "{\"sources\":\"file:$rigFile\",\"timeout\":2}"
-rigAssert "a duty naming a source of its own is given its open item, not a wait" "$( LC_ALL=C head -1 "$rigWs/out" ):$( rigLines '^WAIT-RESULT' )" "CHECKLIST: 1 pending. Finish or close them before you wait for DISMISSED.:0"
+rigAssert "a duty naming a source of its own is given its open item, not a wait" "$( head -1 "$rigWs/out" ):$( rigLines '^WAIT-RESULT' )" "CHECKLIST: 1 pending. Finish or close them before you wait for DISMISSED.:0"
 rigCall '{"mode":"continue","timeout":2}'
-rigAssert "a duty continuing its wait is given it too" "$( LC_ALL=C head -1 "$rigWs/out" ):$( rigLines '^WAIT-RESULT' )" "CHECKLIST: 1 pending. Finish or close them before you wait for DISMISSED.:0"
+rigAssert "a duty continuing its wait is given it too" "$( head -1 "$rigWs/out" ):$( rigLines '^WAIT-RESULT' )" "CHECKLIST: 1 pending. Finish or close them before you wait for DISMISSED.:0"
 printf -- '- [x] the inbox\n- [x] the due items\n' > "$rigWs/.local/agents/spawned/$rigDuty/$rigMember.checklist.md"
 rigCall "{\"sources\":\"file:$rigFile\",\"timeout\":2}"
 rigAssert "control: a duty with nothing open waits on what it named" "$( rigHead )" "WAIT-RESULT: TIMEOUT"
@@ -193,10 +193,10 @@ rigWaitCases(){ ## the list file, what is called, the wait's json argument objec
 	printf -- '- [~] %s (in progress: Waiting)\n- [ ] RIG-OTHER-ITEM\n' "$rigWaitText" > "$1"
 	rigCall "$3"
 	rigAssert "$2: another pending item beside the wait item in progress holds the Wait" "$( rigLines '^WAIT-RESULT' )" "0"
-	rigAssert "$2: and the wait item in progress is not counted as work in progress" "$( LC_ALL=C head -1 "$rigWs/out" )" "CHECKLIST: 1 pending. Finish or close them before you wait for DISMISSED."
+	rigAssert "$2: and the wait item in progress is not counted as work in progress" "$( head -1 "$rigWs/out" )" "CHECKLIST: 1 pending. Finish or close them before you wait for DISMISSED."
 	printf -- '- [~] RIG-ACTIVE-ITEM (in progress: Working on it)\n- [ ] %s\n' "$rigWaitText" > "$1"
 	rigCall "$3"
-	rigAssert "$2: another item in progress beside the wait item pending holds the Wait" "$( rigLines '^WAIT-RESULT' ):$( LC_ALL=C head -1 "$rigWs/out" )" "0:CHECKLIST: 0 pending, 1 in progress. Finish or close them before you wait for DISMISSED."
+	rigAssert "$2: another item in progress beside the wait item pending holds the Wait" "$( rigLines '^WAIT-RESULT' ):$( head -1 "$rigWs/out" )" "0:CHECKLIST: 0 pending, 1 in progress. Finish or close them before you wait for DISMISSED."
 	printf -- '- [ ] RIG-PLAIN-ITEM\n' > "$1"
 	rigCall "$3"
 	rigAssert "$2: control: a list with no wait item holds the Wait as it did" "$( rigLines '^WAIT-RESULT' ):$( rigLines '^CHECKLIST: 1 pending' )" "0:1"

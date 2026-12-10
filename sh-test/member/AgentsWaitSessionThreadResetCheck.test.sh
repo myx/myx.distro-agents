@@ -39,10 +39,10 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigSourcesLine(){ ## file
-	LC_ALL=C sed -n 's/^# sources: //p' "$1" | head -1
+	sed -n 's/^# sources: //p' "$1" | head -1
 }
 
 rigWs="$rigTmp/ws"
@@ -60,7 +60,7 @@ rigOp(){ ## operation and its arguments
 
 echo "-- a bare default wait, nothing stored yet, watches the session's own thread --"
 rigOp --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "$rigSession" --wait-since-utime 1700000000 --wait-timeout 2 --wait-poll-interval 1
-rigAssert "it times out (nothing posted there)" "$( rigFirstLine "$rigWs/out" | LC_ALL=C sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
+rigAssert "it times out (nothing posted there)" "$( rigFirstLine "$rigWs/out" | sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
 ## The session runs no routine that declares the member's DMs, mentions or wake marker, so none of them is a source here.
 rigAssert "the session thread is the source, behind the floor" "$( rigSourcesLine "$rigWs/out" )" "replies:$rigSession slack:$rigSessionThread:conversation"
 
@@ -70,7 +70,7 @@ rigAssert "it reports CLOSED" "$( rigFirstLine "$rigWs/out" )" "WAIT-RESULT: CLO
 
 echo "-- a later bare default wait recomputes the session thread as its source again --"
 rigOp --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "$rigSession" --wait-since-utime 1700000000 --wait-timeout 2 --wait-poll-interval 1
-rigAssert "it times out, same as before" "$( rigFirstLine "$rigWs/out" | LC_ALL=C sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
+rigAssert "it times out, same as before" "$( rigFirstLine "$rigWs/out" | sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
 rigAssert "the session thread is the source again, after the close" "$( rigSourcesLine "$rigWs/out" )" "replies:$rigSession slack:$rigSessionThread:conversation"
 
 if [ "$rigFailCount" -ne 0 ] ; then

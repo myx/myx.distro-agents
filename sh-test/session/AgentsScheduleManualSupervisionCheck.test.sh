@@ -72,7 +72,7 @@ echo "-- 1. a run started by hand is left alone --"
 printf 'some-other-session\n' > "$rigKept/magic-coordinator" || exit 1
 rigSupervise "$rigManual"
 rigAssert "no dismissal of the hand-started run" "$( rigLog '^dismiss ' )" 0
-rigAssert "and the rule says why" "$( LC_ALL=C grep -c 'left alone' "$rigTmp/sup.out" 2> /dev/null || : )" 1
+rigAssert "and the rule says why" "$( grep -c 'left alone' "$rigTmp/sup.out" 2> /dev/null || : )" 1
 
 echo "-- 2. the flag's own run is told to go --"
 : > "$rigTmp/calls"

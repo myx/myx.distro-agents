@@ -140,7 +140,7 @@ rigPassOn(){ ## kind, task item (with kind task)
 }
 ## How many rows of one kind a permission list holds for a Write that ends as said.
 rigListed(){ ## list file, kind, expiry text
-	LC_ALL=C awk -F'\t' -v wantKind="$2" -v wantEnds="$3" '$1 == wantKind && $2 == "Write" && $6 == wantEnds { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
+	awk -F'\t' -v wantKind="$2" -v wantEnds="$3" '$1 == wantKind && $2 == "Write" && $6 == wantEnds { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
 }
 ## The item returned from review by the coordinator: the run its return started, by its spawn id.
 rigReturn(){ ## item stem, sandbox folder, spawn ids known so far (space-separated)
@@ -170,7 +170,7 @@ rigIdSession="$( rigRefusalOf keeper-myx rig-run-1 "$rigWs/ELSE/session.txt" )"
 [ -n "$rigIdLate" ] && [ -n "$rigIdOnce" ] && [ -n "$rigIdSession" ] || rigRefuse "the harness gate recorded no refusal for the rig's other Writes"
 rigAssert "nothing is granted before the answer"           "$( rigGrantRead keeper-myx rig-run-1 "$rigFileA" )" ""
 rigAssert "the human-owner allows it for the task"         "$( rigGrantOpen human-owner rig-run-1 "$rigIdA" task "$rigItemA" )" task
-rigAssert "it is kept in that run's own store, its item beside it" "$( LC_ALL=C grep -c -F -- ":$rigIdA" "$rigSessions/rig-run-1/grants" 2> /dev/null ):$( cat "$rigSessions/rig-run-1/$rigIdA.task" 2> /dev/null )" "1:$rigItemA"
+rigAssert "it is kept in that run's own store, its item beside it" "$( grep -c -F -- ":$rigIdA" "$rigSessions/rig-run-1/grants" 2> /dev/null ):$( cat "$rigSessions/rig-run-1/$rigIdA.task" 2> /dev/null )" "1:$rigItemA"
 rigAssert "the run's call goes through"                    "$( rigWrite keeper-myx rig-run-1 "$rigFileA" first-run )" written
 
 ## ---------------------------------------------------------------- the restarted run
@@ -184,23 +184,23 @@ rigAssert "the return restarted the member"                "$( cat "$rigTmp/retu
 [ -n "$rigRun2" ] || { cat "$rigTmp/return.out" >&2 ; rigRefuse "the return started no new run" ; }
 rigWaitFor 20 test -s "$rigTmp/console-in.$rigRun2"
 rigAssert "the new run has a new id, in the same coworking session, on the same item" \
-	"$( [ "$rigRun2" != rig-run-1 ] && printf new ):$( LC_ALL=C grep -c -x 'session-id: rig-cow' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" ):$( LC_ALL=C grep -c -x "spawned-by: $rigItemA" "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" )" new:1:1
+	"$( [ "$rigRun2" != rig-run-1 ] && printf new ):$( grep -c -x 'session-id: rig-cow' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" ):$( LC_ALL=C grep -c -x "spawned-by: $rigItemA" "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" )" new:1:1
 rigAssert "control: it is running, and its own store holds no grant" \
-	"$( LC_ALL=C grep -c -x 'status: spawn-started' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" ):$( rigLoc "$rigItemA" ):$( [ -s "$rigSessions/$rigRun2/grants" ] && printf has || printf none )" 1:running:none
+	"$( grep -c -x 'status: spawn-started' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" ):$( rigLoc "$rigItemA" ):$( [ -s "$rigSessions/$rigRun2/grants" ] && printf has || printf none )" 1:running:none
 rigAssert "the grant read admits the restarted run's call" "$( rigGrantRead keeper-myx "$rigRun2" "$rigFileA" )" task
 ## A read that admits nothing shows what the share of an item's runs is made of, so the row's evidence stands in the log.
 if [ "$( rigGrantRead keeper-myx "$rigRun2" "$rigFileA" )" != task ] ; then
 	{
 		printf 'kept list of rig-cow:\n' ; cat "$rigSessions/rig-cow/records.kept" 2>&1
 		printf 'records:\n' ; ( cd "$rigSpawned" && ls -d */*.spawn.md ) 2>&1
-		printf 'the new run record:\n' ; LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } NR > 1 && NR < 16 { print ; }' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" 2>&1
+		printf 'the new run record:\n' ; awk 'NR > 1 && $0 == "---" { exit ; } NR > 1 && NR < 16 { print ; }' "$rigSpawned/trk-rig-a/$rigRun2.spawn.md" 2>&1
 		printf 'item runs, own %s:\n' "$rigRun2"
 		agentsGrantsItemRunsMember=keeper-myx agentsGrantsItemRunsOwn="$rigRun2" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsItemRuns.awk" "$rigSpawned"/*/*.spawn.md 2>&1
 		printf 'sessions:\n' ; ls "$rigSessions" 2>&1
-		printf 'the read said:\n' ; LC_ALL=C head -12 "$rigTmp/read.out" 2>&1
+		printf 'the read said:\n' ; head -12 "$rigTmp/read.out" 2>&1
 		printf 'the grants of rig-run-1:\n' ; cat "$rigSessions/rig-run-1/grants" 2>&1 ; ls "$rigSessions/rig-run-1" 2>&1 | LC_ALL=C tr '\n' ' ' ; printf '\n'
 		printf 'the board item is in: %s\n' "$( rigLoc "$rigItemA" 2>&1 )"
-	} | LC_ALL=C cut -c1-240 | LC_ALL=C sed 's/^/  note: /'
+	} | LC_ALL=C cut -c1-240 | sed 's/^/  note: /'
 fi
 rigAssert "and names the grant it was given"               "$( LC_ALL=C grep -c -x "GRANT: task $rigIdA" "$rigTmp/read.out" )" 1
 rigAssert "its session index admits the call, for that task" "$( rigHookWrite keeper-myx "$rigRun2" "$rigFileA" )" "allow task $rigItemA"
@@ -219,10 +219,10 @@ rigRecord rig-run-b spawn-started rig-cow keeper-myx "spawned-by: $rigItemB" trk
 rigRecord rig-run-c spawn-started rig-cow-2 keeper-myx "spawned-by: $rigItemA" trk-rig-c
 rigRecord rig-run-d spawn-started rig-cow keeper-myx "" trk-rig-d
 rigAssert "another member's run on the same item is not let through" "$( rigGrantRead magic-tester rig-run-other "$rigFileA" )" ""
-rigAssert "nor is its served Write"                        "$( rigWrite magic-tester rig-run-other "$rigFileA" other-member | LC_ALL=C sed 's/ .*//' ):$( cat "$rigFileA" )" refused:second-run
+rigAssert "nor is its served Write"                        "$( rigWrite magic-tester rig-run-other "$rigFileA" other-member | sed 's/ .*//' ):$( cat "$rigFileA" )" refused:second-run
 rigAssert "nor the member itself under another member's run" "$( rigGrantRead keeper-myx rig-run-other "$rigFileA" )" ""
 rigAssert "the same member's run on another item is not let through" "$( rigGrantRead keeper-myx rig-run-b "$rigFileA" )" ""
-rigAssert "nor is its served Write, nor by its session index" "$( rigWrite keeper-myx rig-run-b "$rigFileA" other-item | LC_ALL=C sed 's/ .*//' ):$( cat "$rigFileA" ):$( rigHookWrite keeper-myx rig-run-b "$rigFileA" )" refused:second-run:none
+rigAssert "nor is its served Write, nor by its session index" "$( rigWrite keeper-myx rig-run-b "$rigFileA" other-item | sed 's/ .*//' ):$( cat "$rigFileA" ):$( rigHookWrite keeper-myx rig-run-b "$rigFileA" )" refused:second-run:none
 rigAssert "the same member's run on that item in another session is not let through" "$( rigGrantRead keeper-myx rig-run-c "$rigFileA" ):$( rigHookWrite keeper-myx rig-run-c "$rigFileA" )" ":none"
 rigAssert "nor a run of that member in the session that works no item" "$( rigGrantRead keeper-myx rig-run-d "$rigFileA" )" ""
 rigAssert "control: the restarted run is still let through" "$( rigGrantRead keeper-myx "$rigRun2" "$rigFileA" )" task
@@ -247,7 +247,7 @@ rigAssert "the grant holds while the item waits in review" "$( rigGrantRead keep
 rigRun3="$( rigReturn "$rigItemA" trk-rig-a "rig-run-1 $rigRun2" )"
 [ -n "$rigRun3" ] || { cat "$rigTmp/return.out" >&2 ; rigRefuse "the second return started no new run" ; }
 rigWaitFor 20 test -s "$rigTmp/console-in.$rigRun3"
-rigAssert "a third run, two ids on from the grant"         "$( [ "$rigRun3" != "$rigRun2" ] && [ "$rigRun3" != rig-run-1 ] && printf new ):$( LC_ALL=C grep -c -x 'session-id: rig-cow' "$rigSpawned/trk-rig-a/$rigRun3.spawn.md" )" new:1
+rigAssert "a third run, two ids on from the grant"         "$( [ "$rigRun3" != "$rigRun2" ] && [ "$rigRun3" != rig-run-1 ] && printf new ):$( grep -c -x 'session-id: rig-cow' "$rigSpawned/trk-rig-a/$rigRun3.spawn.md" )" new:1
 rigAssert "its call goes through"                          "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" ):$( rigWrite keeper-myx "$rigRun3" "$rigFileA" third-run )" task:written
 
 ## ---------------------------------------------------------------- its end
@@ -259,21 +259,21 @@ rigAssert "the coworking session ended: the session grant is not let through" "$
 rigAssert "the task grant is, by the grant read and by the session index" "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" ):$( rigHookWrite keeper-myx "$rigRun3" "$rigFileA" )" "task:allow task $rigItemA"
 rigAssert "and so is the served Write"                     "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-session )" written
 rigOp "$rigTmp/list-ended.out" --intern-op-permission-list keeper-myx --session-id "$rigRun3"
-rigAssert "its list shows the two task grants, and no session grant" "$( rigListed "$rigTmp/list-ended.out" task "while item $rigItemA is open" ):$( LC_ALL=C awk -F'\t' '$1 == "session" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list-ended.out" )" 2:0
+rigAssert "its list shows the two task grants, and no session grant" "$( rigListed "$rigTmp/list-ended.out" task "while item $rigItemA is open" ):$( awk -F'\t' '$1 == "session" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list-ended.out" )" 2:0
 rm -f "$rigSessions/rig-cow/ended"
 rigOwnerBoardReady || rigRefuse "the board could not be made ready to be written"
 mv "$rigData/board/running/$rigItemA.md" "$rigData/board/processed/$rigItemA.md"
 rigAssert "the item closed: not let through"               "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" ):$( rigHookWrite keeper-myx "$rigRun3" "$rigFileA" )" ":none"
-rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-close | LC_ALL=C sed 's/ .*//' ):$( cat "$rigFileA" )" refused:after-session
+rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-close | sed 's/ .*//' ):$( cat "$rigFileA" )" refused:after-session
 rigOp "$rigTmp/list-closed.out" --intern-op-permission-list keeper-myx --session-id "$rigRun3"
-rigAssert "and its list no longer shows it"                "$( LC_ALL=C awk -F'\t' '$1 == "task" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list-closed.out" )" 0
+rigAssert "and its list no longer shows it"                "$( awk -F'\t' '$1 == "task" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list-closed.out" )" 0
 rigOwnerBoardReady || rigRefuse "the board could not be made ready to be written"
 mv "$rigData/board/processed/$rigItemA.md" "$rigData/board/running/$rigItemA.md"
 rigAssert "control: the item open again, let through"      "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" )" task
 rigOp "$rigTmp/revoke.out" --intern-op-permission-revoke "$rigIdA" --session-id "$rigRun3"
 rigAssert "revoked by its id, named by the restarted run"  "$( cat "$rigTmp/revoke.out.rc" ):$( LC_ALL=C grep -c -x "REVOKED: $rigIdA" "$rigTmp/revoke.out" )" 0:1
 rigAssert "revoked: not let through"                       "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" ):$( rigHookWrite keeper-myx "$rigRun3" "$rigFileA" )" ":none"
-rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-revoke | LC_ALL=C sed 's/ .*//' ):$( cat "$rigFileA" )" refused:after-session
+rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-revoke | sed 's/ .*//' ):$( cat "$rigFileA" )" refused:after-session
 rigAssert "the other grant of that run still stands"       "$( rigGrantRead keeper-myx "$rigRun3" "$rigWs/ELSE/late.txt" )" task
 rm -f "$rigTmp/hold"
 rigWaitFor 40 test -f "$rigData/board/review/$rigItemA.md"
@@ -294,7 +294,7 @@ mv "$rigData/board/running/$rigItemL.md" "$rigData/board/review/$rigItemL.md"
 rigLone2="$( rigReturn "$rigItemL" trk-rig-l "rig-lone-1" )"
 [ -n "$rigLone2" ] || { cat "$rigTmp/return.out" >&2 ; rigRefuse "the return of the lone run started no new run" ; }
 rigWaitFor 20 test -s "$rigTmp/console-in.$rigLone2"
-rigAssert "the new run joined the session its first run started" "$( LC_ALL=C grep -c -x 'session-id: rig-lone-1' "$rigSpawned/trk-rig-l/$rigLone2.spawn.md" )" 1
+rigAssert "the new run joined the session its first run started" "$( grep -c -x 'session-id: rig-lone-1' "$rigSpawned/trk-rig-l/$rigLone2.spawn.md" )" 1
 rigAssert "its call goes through"                          "$( rigGrantRead keeper-myx "$rigLone2" "$rigFileL" ):$( rigWrite keeper-myx "$rigLone2" "$rigFileL" lone-second )" task:written
 rigOwnerBoardReady || rigRefuse "the board could not be made ready to be written"
 mv "$rigData/board/running/$rigItemL.md" "$rigData/board/processed/$rigItemL.md"

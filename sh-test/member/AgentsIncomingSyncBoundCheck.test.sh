@@ -42,17 +42,17 @@ rigRun(){ ## bound, the stand-in's seconds -- sets rigElapsed and rigOut
 echo "-- 1. a read slower than the bound is left, and the call returns at the bound (S5.5) --"
 rigRun 2 8
 ## One assertion for both halves: a call that returned at the bound only because it read nothing is no pass.
-rigAssert "it returns at the bound, and says the read was left" "$( [ "$rigElapsed" -le 5 ] && printf bound || printf waited ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'collect: bound: rig-member' )" "bound:1"
+rigAssert "it returns at the bound, and says the read was left" "$( [ "$rigElapsed" -le 5 ] && printf bound || printf waited ):$( printf '%s' "$rigOut" | grep -c 'collect: bound: rig-member' )" "bound:1"
 
 echo "-- 2. control: a read inside the bound returns at once, with its own line --"
 rigRun 30 1
 rigAssert "it returns inside the bound"                    "$( [ "$rigElapsed" -le 5 ] && printf quick || printf waited )" quick
-rigAssert "and the read's own line is there"               "$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'collect: mail:rig-member: 1 new' )" 1
+rigAssert "and the read's own line is there"               "$( printf '%s' "$rigOut" | grep -c 'collect: mail:rig-member: 1 new' )" 1
 
 echo "-- 3. control: a bound of 0 waits the read out --"
 rigRun 0 3
 rigAssert "it waits for the read"                          "$( [ "$rigElapsed" -ge 3 ] && printf waited || printf early )" waited
-rigAssert "and no bound is said"                           "$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'collect: bound:' )" 0
+rigAssert "and no bound is said"                           "$( printf '%s' "$rigOut" | grep -c 'collect: bound:' )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	printf '⛔ INCOMING SYNC BOUND CHECK FAILED: %s of %s assertion(s)\n' "$rigFail" "$(( rigPass + rigFail ))" >&2 ; exit 1

@@ -46,8 +46,8 @@ rigInterest(){ ## clock, the reader's ttl
 	( MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsCommsCacheInterest "$2" "$3" "$4"' \
 		_ "$rigInclude" "$rigEntry" "$1" "$2" ) > /dev/null 2>&1 || :
 }
-rigMarkEpoch(){ LC_ALL=C awk '{ print $1 ; }' "$rigMarks/slack-CRIGCAP-1793000000.000001" 2> /dev/null ; }
-rigMarkTtl(){ LC_ALL=C awk '{ print $2 ; }' "$rigMarks/slack-CRIGCAP-1793000000.000001" 2> /dev/null ; }
+rigMarkEpoch(){ awk '{ print $1 ; }' "$rigMarks/slack-CRIGCAP-1793000000.000001" 2> /dev/null ; }
+rigMarkTtl(){ awk '{ print $2 ; }' "$rigMarks/slack-CRIGCAP-1793000000.000001" 2> /dev/null ; }
 
 echo "-- 1. inside the hour, a read at the same TTL leaves the mark as it stands --"
 rigMark "$(( rigNow - 300 ))" 15

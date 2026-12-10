@@ -193,7 +193,7 @@ AgentsToolsSpawnProxyHandbackNotice(){ ## session thread, member, the session's 
 	type AgentsToolsSpawnProxySessionNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.include"
 		[ -z "${3:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" --intern-op-event-track-post "$2" "$3" --kind handback --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
 		--field handback="none posted -- no SubagentHandback call seen in its output" 2>&1 > /dev/null \
-	  | LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: handback-missing notice not posted " $0 > "/dev/stderr" ; warned = 1 ; }' \
+	  | awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: handback-missing notice not posted " $0 > "/dev/stderr" ; warned = 1 ; }' \
 	  
 	AgentsToolsSpawnProxySessionNotice "$1" "$2" "${4:-}" handback-missing
 	return 0
@@ -216,8 +216,8 @@ AgentsToolsSpawnProxyOpenQuestionWarn(){
 		[ -z "$warnTrack" ] || printf '%s\n' "$warnOpenLines" \
 	  | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" --intern-op-event-track-post "$warnMember" "$warnTrack" --kind notice --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
 		--field what="ended with its own question still open, never answered" --from-stdin 2>&1 > /dev/null \
-	  | LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: open-question notice not posted " $0 > "/dev/stderr" ; warned = 1 ; }' \
+	  | awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: open-question notice not posted " $0 > "/dev/stderr" ; warned = 1 ; }' \
 	  
-	AgentsToolsSpawnProxySessionNotice "$warnThread" "$warnMember" "$warnTell" question-open "$( printf '%s\n' "$warnOpenLines" | LC_ALL=C awk 'END { print NR + 0 ; }' )"
+	AgentsToolsSpawnProxySessionNotice "$warnThread" "$warnMember" "$warnTell" question-open "$( printf '%s\n' "$warnOpenLines" | awk 'END { print NR + 0 ; }' )"
 	return 0
 }

@@ -87,7 +87,7 @@ sleep 1
 rigAssert "2. the thread took its lock" "$( rigLocks "$rigDir2" )" 1
 sleep 12
 rigAssert "2. twelve seconds on, three times its idle bound, it is still there" "$( rigLocks "$rigDir2" )" 1
-rigAssert "2. and its tick was asked more than once" "$( [ "$( LC_ALL=C grep -c '^tick$' "$rigTmp/ticks.3.2" 2> /dev/null | LC_ALL=C head -1 )" -gt 1 ] && printf many || printf few )" many
+rigAssert "2. and its tick was asked more than once" "$( [ "$( grep -c '^tick$' "$rigTmp/ticks.3.2" 2> /dev/null | head -1 )" -gt 1 ] && printf many || printf few )" many
 rigThreadsEnd
 
 echo "-- 3. --override-flag asks the thread once --"
@@ -112,7 +112,7 @@ rigDispatch(){ ## -- the number of thread asks the arm made, from RIG_ASKS
 			export -f AgentsToolsScheduleThreadAsk
 			bash "$RIG_REAL_DISPATCHER" "$@" > /dev/null 2>&1
 		' rig "$@"
-	printf '%s' "$( LC_ALL=C grep -c '^ask$' "$rigTmp/asks" 2> /dev/null | LC_ALL=C head -1 )"
+	printf '%s' "$( grep -c '^ask$' "$rigTmp/asks" 2> /dev/null | head -1 )"
 }
 mkdir -p "$rigTmp/skills/rig-member"
 printf 'status: active\n' > "$rigTmp/skills/rig-member/SKILL.md"

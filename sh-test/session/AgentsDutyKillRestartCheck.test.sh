@@ -41,7 +41,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigStartOf(){ ## pid -- when the process began, as the launcher records it
-	LC_ALL=C ps -o lstart= -p "$1" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
+	LC_ALL=C ps -o lstart= -p "$1" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
 }
 rigProcess(){ ## prints the pid of a process of this check's own that runs until killed
 	sleep 600 > /dev/null 2>&1 < /dev/null &
@@ -83,7 +83,7 @@ rigFn(){ ## the function and its arguments... -- run in the loop's include: `<rc
 	printf '%s:%s' "$fnRc" "$fnOut"
 }
 rigStatus(){ ## record -- its status header
-	LC_ALL=C sed -n 's/^status: //p' "$1" | LC_ALL=C head -1
+	sed -n 's/^status: //p' "$1" | head -1
 }
 
 rigRun="$( rigProcess )" rigShell="$( rigProcess )"
@@ -94,21 +94,21 @@ rigRecord "$rigDuty" rigduty01 magic-coordinator spawn-started "$rigHost" "$rigR
 echo "-- 1. a live run --"
 rigAssert "a live run reads alive, rc 0" "$( rigFn AgentsToolsLivenessOf rigduty01 "$rigDuty" )" "0:alive"
 rigAssert "its reading is kept as alive and an epoch" "$( LC_ALL=C awk '{ print $1 ( $2 ~ /^[0-9]+$/ ? " epoch" : " none" ) ; }' "$rigWs/.local/agents/liveness/rigduty01" 2> /dev/null )" "alive epoch"
-rigAssert "the duty scan finds the record" "$( rigFn AgentsToolsScheduleWorkDutyRecord magic-coordinator | LC_ALL=C sed 's|^0:.*/||' )" "rigduty01.spawn.md"
+rigAssert "the duty scan finds the record" "$( rigFn AgentsToolsScheduleWorkDutyRecord magic-coordinator | sed 's|^0:.*/||' )" "rigduty01.spawn.md"
 rigAssert "the stale close says nothing and leaves it open" "$( rigFn AgentsToolsScheduleDutyStaleClose "$rigDuty" ):$( rigStatus "$rigDuty" )" "0::spawn-started"
 
 echo "-- 2. the kill --"
 rigKill "$rigRun" "$rigShell"
 rigAssert "inside the TTL the reading is served as measured" "$( rigFn AgentsToolsLivenessOf rigduty01 "$rigDuty" )" "0:alive"
 ## The TTL passes: the reading's epoch is set back ten minutes, so nothing here waits on a clock.
-LC_ALL=C awk -v then="$(( $( date +%s ) - 600 ))" '{ print $1, then ; }' "$rigWs/.local/agents/liveness/rigduty01" > "$rigWs/.local/agents/liveness/rigduty01.next" && mv -f "$rigWs/.local/agents/liveness/rigduty01.next" "$rigWs/.local/agents/liveness/rigduty01"
+awk -v then="$(( $( date +%s ) - 600 ))" '{ print $1, then ; }' "$rigWs/.local/agents/liveness/rigduty01" > "$rigWs/.local/agents/liveness/rigduty01.next" && mv -f "$rigWs/.local/agents/liveness/rigduty01.next" "$rigWs/.local/agents/liveness/rigduty01"
 rigAssert "past the TTL it is gone, rc 0" "$( rigFn AgentsToolsLivenessOf rigduty01 "$rigDuty" )" "0:gone"
-rigAssert "and kept as gone" "$( LC_ALL=C awk '{ print $1 ; }' "$rigWs/.local/agents/liveness/rigduty01" )" "gone"
+rigAssert "and kept as gone" "$( awk '{ print $1 ; }' "$rigWs/.local/agents/liveness/rigduty01" )" "gone"
 rigAssert "the record still says spawn-started" "$( rigStatus "$rigDuty" )" "spawn-started"
 rigAssert "yet the duty scan finds no live duty" "$( rigFn AgentsToolsScheduleWorkDutyRecord magic-coordinator | LC_ALL=C sed 's|^\([0-9]*\):.*|\1|' )" "1"
 
 echo "-- 3. the close and the restart --"
-rigAssert "the stale close ends the record, and says so" "$( rigFn AgentsToolsScheduleDutyStaleClose "$rigDuty" | LC_ALL=C grep -c 'closing it spawn-failed' ):$( rigStatus "$rigDuty" )" "1:spawn-failed"
+rigAssert "the stale close ends the record, and says so" "$( rigFn AgentsToolsScheduleDutyStaleClose "$rigDuty" | grep -c 'closing it spawn-failed' ):$( rigStatus "$rigDuty" )" "1:spawn-failed"
 rigAssert "a second look says nothing, the record being closed" "$( rigFn AgentsToolsScheduleDutyStaleClose "$rigDuty" )" "0:"
 rigAssert "a duty that ended a moment ago is held inside its 300 seconds" "$( rigFn AgentsToolsScheduleDutyRestartDue magic-coordinator | LC_ALL=C sed 's|^\([0-9]*\):.*|\1|' )" "1"
 rigWhen="$( date -v-10M '+%Y%m%d%H%M' 2> /dev/null )" || rigWhen="$( date -d '-10 minutes' '+%Y%m%d%H%M' )"
@@ -122,14 +122,14 @@ rigRecord "$rigSp/rigduty03.spawn.md" rigduty03 magic-coordinator spawn-started 
 rigKill "$rigOther"
 rigAssert "a record that names no process reads unknown, rc 2" "$( rigFn AgentsToolsLivenessOf rigduty02 "$rigSp/rigduty02.spawn.md" )" "2:unknown"
 rigAssert "a record of another host reads unknown, rc 2" "$( rigFn AgentsToolsLivenessOf rigduty03 "$rigSp/rigduty03.spawn.md" )" "2:unknown"
-rigAssert "neither is kept" "$( find "$rigWs/.local/agents/liveness" -mindepth 1 -maxdepth 1 \( -name '*rigduty02*' -o -name '*rigduty03*' \) 2> /dev/null | LC_ALL=C grep -c . || : )" "0"
-rigAssert "the stale close waits for the one and closes neither" "$( rigFn AgentsToolsScheduleDutyStaleClose "$rigSp/rigduty02.spawn.md" | LC_ALL=C grep -c 'waited for, never closed' ):$( rigStatus "$rigSp/rigduty02.spawn.md" ):$( rigFn AgentsToolsScheduleDutyStaleClose "$rigSp/rigduty03.spawn.md" | LC_ALL=C grep -c 'waited for, never closed' ):$( rigStatus "$rigSp/rigduty03.spawn.md" )" "1:spawn-started:1:spawn-started"
+rigAssert "neither is kept" "$( find "$rigWs/.local/agents/liveness" -mindepth 1 -maxdepth 1 \( -name '*rigduty02*' -o -name '*rigduty03*' \) 2> /dev/null | grep -c . || : )" "0"
+rigAssert "the stale close waits for the one and closes neither" "$( rigFn AgentsToolsScheduleDutyStaleClose "$rigSp/rigduty02.spawn.md" | grep -c 'waited for, never closed' ):$( rigStatus "$rigSp/rigduty02.spawn.md" ):$( rigFn AgentsToolsScheduleDutyStaleClose "$rigSp/rigduty03.spawn.md" | grep -c 'waited for, never closed' ):$( rigStatus "$rigSp/rigduty03.spawn.md" )" "1:spawn-started:1:spawn-started"
 
 echo "-- 5. the loop's work-duty step --"
 rigRun4="$( rigProcess )" rigShell4="$( rigProcess )"
 rigRecord "$rigSp/rigduty04.spawn.md" rigduty04 magic-coordinator spawn-started "$rigHost" "$rigRun4" "$rigShell4" rigduty04
 rigKill "$rigRun4" "$rigShell4"
-rigAssert "the step closes a duty record whose run and shell are gone, and says so" "$( rigFn AgentsToolsScheduleWorkDuty | LC_ALL=C grep -c 'rigduty04 is open with no process and no supervisor' ):$( rigStatus "$rigSp/rigduty04.spawn.md" )" "1:spawn-failed"
+rigAssert "the step closes a duty record whose run and shell are gone, and says so" "$( rigFn AgentsToolsScheduleWorkDuty | grep -c 'rigduty04 is open with no process and no supervisor' ):$( rigStatus "$rigSp/rigduty04.spawn.md" )" "1:spawn-failed"
 
 echo "-- 5b. the restart is a new run at its armed base: it joins the session and resumes nothing --"
 mkdir -p "$rigWs/.local/agents/schedule/duty-session" && printf 'rig-sess\n' > "$rigWs/.local/agents/schedule/duty-session/magic-coordinator"
@@ -147,7 +147,7 @@ rigRestart(){ ## -- the start the schedule makes of a duty, its tooling call rec
 	while [ ! -s "$rigTmp/spawn.args" ] && [ "$restartLeft" -gt 0 ] ; do sleep 0.1 ; restartLeft=$(( restartLeft - 1 )) ; done
 }
 rigRestart
-rigAssert "the restart's call joins the duty's session, names the coordinator as its parent, its routine and member, and carries no resume" "$( LC_ALL=C grep -c -F -e '--spawn-session --join-session rig-sess --parent-member magic-coordinator --session-thread:event-track --routine magic-coordinator.work-duty.routine.md magic-coordinator|resume-env=unset' "$rigTmp/spawn.args" ):$( LC_ALL=C grep -c -e '--resume' "$rigTmp/spawn.args" || : )" "1:0"
+rigAssert "the restart's call joins the duty's session, names the coordinator as its parent, its routine and member, and carries no resume" "$( grep -c -F -e '--spawn-session --join-session rig-sess --parent-member magic-coordinator --session-thread:event-track --routine magic-coordinator.work-duty.routine.md magic-coordinator|resume-env=unset' "$rigTmp/spawn.args" ):$( grep -c -e '--resume' "$rigTmp/spawn.args" || : )" "1:0"
 
 echo "-- 6. the board holders --"
 rm -f "$rigSp"/rigduty0[123].spawn.md
@@ -157,7 +157,7 @@ rigRecord "$rigSp/holdgone.spawn.md" holdgone rig-gone spawn-started "$rigHost" 
 rigRecord "$rigSp/holdnone.spawn.md" holdnone rig-unknown spawn-started "$rigHost" "" ""
 rigKill "$rigDeadRun"
 printf -- '---\ntype: task\nowner: rig-gone\nparticipants: rig-unknown, rig-alive\n---\n\n# rig item\n' | rigStoreItem "$rigData" board running task-rig-held.md
-rigAssert "a holder whose run is gone holds nothing; one that cannot be told, and one that lives, hold" "$( rigFn AgentsToolsBoardItemHolders "$rigData/board/running/task-rig-held.md" | LC_ALL=C tr '\t\n' ' -' | LC_ALL=C sed 's/^0://' )" "rig-alive holdalive rig-sess-rig-unknown holdnone rig-sess"
+rigAssert "a holder whose run is gone holds nothing; one that cannot be told, and one that lives, hold" "$( rigFn AgentsToolsBoardItemHolders "$rigData/board/running/task-rig-held.md" | LC_ALL=C tr '\t\n' ' -' | sed 's/^0://' )" "rig-alive holdalive rig-sess-rig-unknown holdnone rig-sess"
 rigKill "$rigLiveRun"
 
 if [ "$rigFailCount" -ne 0 ] ; then

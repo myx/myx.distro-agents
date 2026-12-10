@@ -112,7 +112,7 @@
 		type AgentsToolsPermissionCeilingRefuse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 		AgentsToolsPermissionCeilingRefuse "$grantTool" "$grantNatural" "$grantSession" "$grantTool:$grantNatural" || { set +e ; return 1 ; }
 		if ! AgentsToolsPermissionHolds "$grantHolder" "$grantTool" "$grantNatural" "$grantSession" > /dev/null ; then
-			grantHolders="$( AgentsToolsPermissionHolders "$grantTool" "$grantNatural" "$grantSession" "$grantTask" "$grantOwner $grantHolder" | LC_ALL=C awk '{ printf "%s%s", ( NR > 1 ? " " : "" ), $1 ; }' )"
+			grantHolders="$( AgentsToolsPermissionHolders "$grantTool" "$grantNatural" "$grantSession" "$grantTask" "$grantOwner $grantHolder" | awk '{ printf "%s%s", ( NR > 1 ? " " : "" ), $1 ; }' )"
 			printf 'NOT-HOLDS: %s %s %s\n' "$grantHolder" "$grantTool" "$grantNatural"
 			printf 'HOLDERS: %s\n' "$grantHolders"
 			echo "$MDSC_CMD: ⛔ ERROR: $grantHolder does not hold $grantTool $grantNatural, so $grantBy cannot grant it; nothing is granted -- the request goes up to: $grantHolders" >&2
@@ -134,7 +134,7 @@
 			return 0
 		fi
 		## A line already written under this stamp, by an apply that stopped after it, is not written or said again.
-		if [ -n "$grantStamp" ] && LC_ALL=C grep -q -x -F -- "$grantKind:$grantTool:$grantTarget:$grantBy:$grantStamp:$grantRefusal" "$grantDir/grants" 2>/dev/null ; then
+		if [ -n "$grantStamp" ] && grep -q -x -F -- "$grantKind:$grantTool:$grantTarget:$grantBy:$grantStamp:$grantRefusal" "$grantDir/grants" 2>/dev/null ; then
 			printf 'GRANT: %s %s\n' "$grantKind" "$grantRefusal"
 			return 0
 		fi

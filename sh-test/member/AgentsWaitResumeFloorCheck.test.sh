@@ -90,7 +90,7 @@ printf '{"ok":true,"messages":[],"has_more":false}\n' > "$rigScenario/history.CR
 ## The run is a work duty (the floor that carries tagged: and dms:). The record is read at its exact path.
 printf -- '---\nrun-process: 1 x\nroutine: %s.work-duty.routine.md\n---\n' "$rigMember" > "$rigWs/.local/agents/spawned/rig/$rigSession.spawn.md"
 ## Its floor is what its routine declares in `wait-sources:` alone, so the member holds a duty routine with the real one's line.
-rigFloorLine="$( LC_ALL=C sed -n '/^wait-sources: /{p;q;}' "$rigOrigin/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.work-duty.routine.md" )"
+rigFloorLine="$( sed -n '/^wait-sources: /{p;q;}' "$rigOrigin/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.work-duty.routine.md" )"
 case "$rigFloorLine" in *"dms:{{team-member}}"*"wake:{{team-member}}"*) ;; *) rigRefuse "the work-duty routine declares no DMs and wake marker, so this check has no subject" ;; esac
 printf -- '---\ntype: routine\n%s\n---\n# rig duty routine\n' "$rigFloorLine" > "$rigTmp/skills/$rigMember/$rigMember.work-duty.routine.md"
 
@@ -135,8 +135,8 @@ rigCall(){ ## name, mode, bound -- one Wait of the session
 		> "$rigTmp/$1.out" 2> "$rigTmp/$1.err" < /dev/null || callRc=$?
 	printf '%s' "$callRc" > "$rigTmp/$1.rc"
 }
-rigFirst(){ LC_ALL=C head -1 "$rigTmp/$1.out" ; }
-rigHas(){ LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" || : ; }
+rigFirst(){ head -1 "$rigTmp/$1.out" ; }
+rigHas(){ grep -c -F -- "$2" "$rigTmp/$1.out" || : ; }
 rigFloors(){ LC_ALL=C grep -c "^floor $2 " "$rigWs/.local/agents/sessions/$rigSession/wait/state" 2> /dev/null || : ; }
 
 rigData="$rigTmp/data"
@@ -152,9 +152,9 @@ rigCall first default 30
 rigAssert "the first call reads both sources and is quiet, with nothing for it yet" \
 	"$( rigFirst first ):$( rigHas first RIG-OLD-ONE )" "WAIT-RESULT: TIMEOUT:0"
 rigAssert "and it names the duty's tags and DMs among its sources" \
-	"$( LC_ALL=C grep -c -E '^# sources: .*tagged:rig-member' "$rigTmp/first.out" || : )" "1"
+	"$( grep -c -E '^# sources: .*tagged:rig-member' "$rigTmp/first.out" || : )" "1"
 rigAssert "and the team channel is no source of its own, so only the tags can read it" \
-	"$( LC_ALL=C grep -c -E '^# sources: .*slack:magic-team' "$rigTmp/first.out" || : )" "0"
+	"$( grep -c -E '^# sources: .*slack:magic-team' "$rigTmp/first.out" || : )" "0"
 ## The tag lands while the run works: the owner tags the member in the team channel, its ts taken as it is posted.
 rigTagTs="$( date +%s ).000301"
 rigTeam "$(( rigNow - 300 )).000101" U0RIGOTHER "RIG-OLD-ONE" \
@@ -199,8 +199,8 @@ rigAssert "a Wait with nothing new posted between it and the one before returns 
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	printf '  --- the last call that failed, for the reader:\n'
-	LC_ALL=C head -c 2000 "$rigTmp/second.out" 2> /dev/null
-	LC_ALL=C head -c 800 "$rigTmp/second.err" 2> /dev/null
+	head -c 2000 "$rigTmp/second.out" 2> /dev/null
+	head -c 800 "$rigTmp/second.err" 2> /dev/null
 	echo "⛔ WAIT RESUME FLOOR CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi
 printf 'WAIT_RESUME_FLOOR: OK (%d assertions, offline)\n' "$rigPassCount"

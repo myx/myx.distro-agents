@@ -78,10 +78,10 @@ rigOneRun(){ ## name of its output files -- one iteration of the real loop
 	rigOneRc=$?
 }
 rigSaid(){ ## name of a run, fixed text -- how many lines of its errors hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigDir/$1.err" || :
+	grep -c -F -- "$2" "$rigDir/$1.err" || :
 }
 rigState(){ ## key -- the value in the state file of the loop
-	LC_ALL=C sed -n "s/^$1=//p" "$rigDir/ws/.local/agents/main-loop.state" 2> /dev/null | LC_ALL=C tail -1
+	LC_ALL=C sed -n "s/^$1=//p" "$rigDir/ws/.local/agents/main-loop.state" 2> /dev/null | tail -1
 }
 rigKept(){ cat "$rigDir/ws/.local/agents/main-loop.config-check.last" 2> /dev/null || printf none ; }
 rigWaitFor(){ ## seconds, test command...
@@ -125,7 +125,7 @@ LC_ALL=C sed -i.bak -e '/^SLACK_BOT_TOKEN=/d' "$rigDir/ws/.local/.agents/magic-t
 rm -f "$rigDir/ws/.local/agents/main-loop.config-check.last"
 rigOneRun fail1
 rigAssert "the iteration fails: rc 1, state failed, one failure counted" "$rigOneRc:$( rigState MAIN_LOOP_LAST_OUTCOME ):$( rigState MAIN_LOOP_CONSECUTIVE_FAILURES )" "1:failed:1"
-rigAssert "it says that the check failed, and each FAIL line with its reason" "$( rigSaid fail1 'configuration check FAILED' ):$( LC_ALL=C grep -c -F -e 'SLACK_TOKEN: FAIL' "$rigDir/fail1.err" ):$( LC_ALL=C grep -c -e 'fail: no SLACK_USER_TOKEN or SLACK_BOT_TOKEN' "$rigDir/fail1.err" | LC_ALL=C tr -d ' ' )" "1:1:1"
+rigAssert "it says that the check failed, and each FAIL line with its reason" "$( rigSaid fail1 'configuration check FAILED' ):$( grep -c -F -e 'SLACK_TOKEN: FAIL' "$rigDir/fail1.err" ):$( grep -c -e 'fail: no SLACK_USER_TOKEN or SLACK_BOT_TOKEN' "$rigDir/fail1.err" | LC_ALL=C tr -d ' ' )" "1:1:1"
 rigAssert "it says that the schedule's starts are skipped, and the housekeeping ran all the same" "$( rigSaid fail1 "the schedule's starts are skipped" ):$( rigSaid fail1 'children lists rebuilt' )" "1:1"
 rigAssert "the failure is kept: 1 and the time" "$( rigKept | LC_ALL=C grep -c -E '^1 [0-9]+$' )" "1"
 rigOneRun fail2
@@ -147,7 +147,7 @@ rigWaitFor 10 eval '! kill -0 "$rigStoppedPid" 2> /dev/null'
 rigAssert "one interrupt ends the loop: nothing of it is left running" "$( kill -0 "$rigStoppedPid" 2> /dev/null && printf alive || printf gone )" "gone"
 rigLoopStop
 
-rigAssert "no request left for a real host" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | LC_ALL=C grep -v -c 'slack.com/api/' || : )" "0"
+rigAssert "no request left for a real host" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | grep -v -c 'slack.com/api/' || : )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MAIN LOOP CONFIG CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

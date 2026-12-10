@@ -86,41 +86,41 @@ rigReportEmpty(){ ## result name -- rc 0 where the report holds nothing to start
 echo "-- the scan runs for the member, and is one of the tooling's scans --"
 rigScene run 3
 rigCall run --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "exit 0, no invalid option"                                "$( cat "$rigDir/run.rc" ):$( LC_ALL=C grep -c -F 'invalid option' "$rigDir/run.err" )" "0:0"
-rigAssert "a scan name the runner and the validator know"            "$( bash -c ". '$rigScanDef' ; AgentsToolsInputScanNames | LC_ALL=C grep -c -x work-duty" )" 1
+rigAssert "exit 0, no invalid option"                                "$( cat "$rigDir/run.rc" ):$( grep -c -F 'invalid option' "$rigDir/run.err" )" "0:0"
+rigAssert "a scan name the runner and the validator know"            "$( bash -c ". '$rigScanDef' ; AgentsToolsInputScanNames | grep -c -x work-duty" )" 1
 rigCall noarg --intern-op-work-duty-input-scan
-rigAssert "with no member it says its syntax"                        "$( cat "$rigDir/noarg.rc" ):$( LC_ALL=C grep -c 'syntax is <team-member>' "$rigDir/noarg.err" )" "1:1"
+rigAssert "with no member it says its syntax"                        "$( cat "$rigDir/noarg.rc" ):$( grep -c 'syntax is <team-member>' "$rigDir/noarg.err" )" "1:1"
 
 echo "-- the settings catalogue holds WAIT_COLLECT_SECONDS --"
 rigCall digest --manager-config-digest
-rigAssert "the digest prints it as a line of the CLI's workspace settings, beside WAIT_ROUND_SECONDS" "$( LC_ALL=C awk -F'\t' '$1 == "line" && $2 == "cli" && $3 == "workspace" && ( $4 == "WAIT_COLLECT_SECONDS" || $4 == "WAIT_ROUND_SECONDS" ) { print $4 ; }' "$rigDir/digest.out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "WAIT_COLLECT_SECONDS WAIT_ROUND_SECONDS "
-rigAssert "set to what the rig set, a whole number of seconds"        "$( LC_ALL=C awk -F'\t' '$1 == "line" && $2 == "cli" && $3 == "workspace" && $4 == "WAIT_COLLECT_SECONDS" { print $5 " " $6 ; }' "$rigDir/digest.out" )" "set 3"
+rigAssert "the digest prints it as a line of the CLI's workspace settings, beside WAIT_ROUND_SECONDS" "$( awk -F'\t' '$1 == "line" && $2 == "cli" && $3 == "workspace" && ( $4 == "WAIT_COLLECT_SECONDS" || $4 == "WAIT_ROUND_SECONDS" ) { print $4 ; }' "$rigDir/digest.out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "WAIT_COLLECT_SECONDS WAIT_ROUND_SECONDS "
+rigAssert "set to what the rig set, a whole number of seconds"        "$( awk -F'\t' '$1 == "line" && $2 == "cli" && $3 == "workspace" && $4 == "WAIT_COLLECT_SECONDS" { print $5 " " $6 ; }' "$rigDir/digest.out" )" "set 3"
 
 echo "-- the team channel is collected over the window --"
 rigScene window 3
 rigHistory CRIG00001 "$( rigMsg "$(( rigNow - 50 )).000001" URIGOTHER RIG-TEAM-PLAIN )"
 rigCall window --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
 rigAssert "after the window: not before it, and not long after"      "$( [ "$( cat "$rigDir/window.took" )" -ge 3 ] && [ "$( cat "$rigDir/window.took" )" -le 25 ] && echo window || echo "took:$( cat "$rigDir/window.took" )" )" window
-rigAssert "saying so"                                                "$( LC_ALL=C grep -c -F -- '# returned: window' "$rigDir/window.out" || : )" 1
+rigAssert "saying so"                                                "$( grep -c -F -- '# returned: window' "$rigDir/window.out" || : )" 1
 ## A member's scan holds what is addressed to it, whole, and counts the rest of the team channel (AgentsScanFitCheck holds the section's form): the message that tags nobody is a count.
-rigAssert "the message that tags nobody is not in the report, and is counted as a team-channel row left out" "$( LC_ALL=C grep -c -F -- RIG-TEAM-PLAIN "$rigDir/window.out" || : ):$( LC_ALL=C grep -c -F -- '# team-channel rows left out: 1 -- ' "$rigDir/window.out" || : )" "0:1"
-rigAssert "behind the source it is of"                               "$( LC_ALL=C grep -c -F -- '# arrived on: slack:magic-team' "$rigDir/window.out" || : )" 1
+rigAssert "the message that tags nobody is not in the report, and is counted as a team-channel row left out" "$( grep -c -F -- RIG-TEAM-PLAIN "$rigDir/window.out" || : ):$( grep -c -F -- '# team-channel rows left out: 1 -- ' "$rigDir/window.out" || : )" "0:1"
+rigAssert "behind the source it is of"                               "$( grep -c -F -- '# arrived on: slack:magic-team' "$rigDir/window.out" || : )" 1
 
 echo "-- the inbox: what is not processed --"
-rigAssert "the incoming note is listed, the processed one is not"    "$( LC_ALL=C grep -c -F -- note-20261019T0100Z-rig-open "$rigDir/window.out" || : | LC_ALL=C sed -e 's/^[1-9][0-9]*$/listed/' ):$( LC_ALL=C grep -c -F -- note-20261019T0000Z-rig-done "$rigDir/window.out" || : )" "listed:0"
+rigAssert "the incoming note is listed, the processed one is not"    "$( grep -c -F -- note-20261019T0100Z-rig-open "$rigDir/window.out" || : | LC_ALL=C sed -e 's/^[1-9][0-9]*$/listed/' ):$( grep -c -F -- note-20261019T0000Z-rig-done "$rigDir/window.out" || : )" "listed:0"
 
 echo "-- a tag ends the collect at once --"
 rigScene tagged 25
 rigHistory CRIG00001 "$( rigMsg "$(( rigNow - 50 )).000001" URIGOTHER RIG-TEAM-EARLIER )" "$( rigMsg "$(( rigNow - 40 )).000001" URIGOTHER 'RIG-TEAM-TAGGED @keeper-rig please look' )"
 rigCall tagged --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
 rigAssert "long before the window"                                   "$( [ "$( cat "$rigDir/tagged.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/tagged.took" )" )" quick
-rigAssert "returned: immediate"                                      "$( LC_ALL=C grep -c -F -- '# returned: immediate' "$rigDir/tagged.out" || : )" 1
-rigAssert "the tagged message is in the report, whole; what was accumulated before it, naming nobody, is a count"    "$( LC_ALL=C grep -c -F -- RIG-TEAM-TAGGED "$rigDir/tagged.out" || : ):$( LC_ALL=C grep -c -F -- RIG-TEAM-EARLIER "$rigDir/tagged.out" || : ):$( LC_ALL=C grep -c -F -- '# team-channel rows left out: 1 -- ' "$rigDir/tagged.out" || : )" "1:0:1"
+rigAssert "returned: immediate"                                      "$( grep -c -F -- '# returned: immediate' "$rigDir/tagged.out" || : )" 1
+rigAssert "the tagged message is in the report, whole; what was accumulated before it, naming nobody, is a count"    "$( grep -c -F -- RIG-TEAM-TAGGED "$rigDir/tagged.out" || : ):$( grep -c -F -- RIG-TEAM-EARLIER "$rigDir/tagged.out" || : ):$( grep -c -F -- '# team-channel rows left out: 1 -- ' "$rigDir/tagged.out" || : )" "1:0:1"
 rigScene account 25
 printf 'keeper-rig=URIGKEEP1=rigk=Rig=Keeper=d\n' > "$rigWs/.local/.agents/slack-mention-ids.cache"
 rigHistory CRIG00001 "$( rigMsg "$(( rigNow - 40 )).000001" URIGOTHER 'RIG-ACCOUNT-TAGGED <@URIGKEEP1> look' )"
 rigCall account --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "a mention by its Slack account tags it too"               "$( [ "$( cat "$rigDir/account.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/account.took" )" ):$( LC_ALL=C grep -c -F -- '# returned: immediate' "$rigDir/account.out" || : )" "quick:1"
+rigAssert "a mention by its Slack account tags it too"               "$( [ "$( cat "$rigDir/account.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/account.took" )" ):$( grep -c -F -- '# returned: immediate' "$rigDir/account.out" || : )" "quick:1"
 
 echo "-- any DM, and a mention in the session thread --"
 ## The team bot's DM is the coordinator's: a member with no account of its own (keeper-rig, here) lists the bot's DMs and takes from them only what tags it.
@@ -128,8 +128,8 @@ rigScene dmbot 25
 printf '[{"id":"DRIGDM001","is_im":true,"is_mpim":false,"user":"URIGFRIEND","is_user_deleted":false,"is_member":true}]\n' > "$rigDir/dms.json"
 rigHistory DRIGDM001 "$( rigMsg "$(( rigNow - 30 )).000001" URIGFRIEND RIG-BOTDM-UNTAGGED )" "$( rigMsg "$(( rigNow - 20 )).000001" URIGFRIEND 'RIG-BOTDM-TAGGED @keeper-rig look' )"
 rigCall dmbot --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "in the bot's DM, a message that tags the member ends the collect; one that tags nobody is not the member's" "$( [ "$( cat "$rigDir/dmbot.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/dmbot.took" )" ):$( LC_ALL=C grep -c -F -- RIG-BOTDM-TAGGED "$rigDir/dmbot.out" || : ):$( LC_ALL=C grep -c -F -- RIG-BOTDM-UNTAGGED "$rigDir/dmbot.out" || : )" "quick:1:0"
-rigAssert "behind the conversation it is of"                          "$( LC_ALL=C grep -c -F -- '# in DRIGDM001' "$rigDir/dmbot.out" || : )" 1
+rigAssert "in the bot's DM, a message that tags the member ends the collect; one that tags nobody is not the member's" "$( [ "$( cat "$rigDir/dmbot.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/dmbot.took" )" ):$( grep -c -F -- RIG-BOTDM-TAGGED "$rigDir/dmbot.out" || : ):$( grep -c -F -- RIG-BOTDM-UNTAGGED "$rigDir/dmbot.out" || : )" "quick:1:0"
+rigAssert "behind the conversation it is of"                          "$( grep -c -F -- '# in DRIGDM001' "$rigDir/dmbot.out" || : )" 1
 rigScene thread 25
 printf 'CRIGSES01:%s.000001\n' "$(( rigNow - 400 ))" > "$rigWs/.local/agents/sessions/$rigSession/session.thread"
 ## The member's instance in that session: its run and the seat it holds. The thread is where that instance is present, so its messages are FYI.
@@ -137,8 +137,8 @@ rigInstance rig-run-instance spawn-started rig-elsewhere
 rigSeat rig-run-instance
 printf '{"ok":true,"messages":[%s,%s],"has_more":false}\n' "$( rigMsg "$(( rigNow - 400 )).000001" URIGOTHER RIG-THREAD-ROOT )" "$( rigMsg "$(( rigNow - 30 )).000001" URIGOTHER 'RIG-THREAD-MENTION @keeper-rig' "$(( rigNow - 400 )).000001" )" > "$rigDir/replies.CRIGSES01.$(( rigNow - 400 )).000001.json"
 rigCall thread --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "a mention in the session thread ends it at once"           "$( [ "$( cat "$rigDir/thread.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/thread.took" )" ):$( LC_ALL=C grep -c -F -- '# returned: immediate' "$rigDir/thread.out" || : ):$( LC_ALL=C grep -c -F -- RIG-THREAD-MENTION "$rigDir/thread.out" || : ):$( LC_ALL=C grep -c -F -- RIG-THREAD-ROOT "$rigDir/thread.out" || : )" "quick:1:1:0"
-rigAssert "the session-thread mention is for its knowledge, not to answer"  "$( LC_ALL=C grep -c -F -- 'for your knowledge, not yours to answer' "$rigDir/thread.out" || : )" 1
+rigAssert "a mention in the session thread ends it at once"           "$( [ "$( cat "$rigDir/thread.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/thread.took" )" ):$( grep -c -F -- '# returned: immediate' "$rigDir/thread.out" || : ):$( grep -c -F -- RIG-THREAD-MENTION "$rigDir/thread.out" || : ):$( grep -c -F -- RIG-THREAD-ROOT "$rigDir/thread.out" || : )" "quick:1:1:0"
+rigAssert "the session-thread mention is for its knowledge, not to answer"  "$( grep -c -F -- 'for your knowledge, not yours to answer' "$rigDir/thread.out" || : )" 1
 rigAssert "the row itself says it is FYI, right after its sender"       "$( LC_ALL=C grep -c -F -- '[fyi: the session chat thread of keeper-rig' "$rigDir/thread.out" || : )" 1
 
 echo "-- the pointer --"
@@ -146,8 +146,8 @@ rigScene pointer 3
 rigHistory CRIG00001 "$( rigMsg "$(( rigNow - 50 )).000001" URIGOTHER RIG-TEAM-ONCE )"
 rigCall p1 --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
 rigCall p2 --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "the first scan returns the message (as a count of the team channel's rows left out), the second of the session does not"  "$( LC_ALL=C grep -c -F -- '# team-channel rows left out: 1 -- ' "$rigDir/p1.out" || : ):$( LC_ALL=C grep -c -F -- '# team-channel rows left out' "$rigDir/p2.out" || : )" "1:0"
-rigAssert "the pointer is kept for the member, at the last message returned"        "$( LC_ALL=C awk -F'\t' '$1 == "collect:keeper-rig:slack:magic-team" { print $2 ; }' "$rigWs/.local/agents/member-pointers/keeper-rig.pointers" )" "$(( rigNow - 50 )).000001"
+rigAssert "the first scan returns the message (as a count of the team channel's rows left out), the second of the session does not"  "$( grep -c -F -- '# team-channel rows left out: 1 -- ' "$rigDir/p1.out" || : ):$( grep -c -F -- '# team-channel rows left out' "$rigDir/p2.out" || : )" "1:0"
+rigAssert "the pointer is kept for the member, at the last message returned"        "$( awk -F'\t' '$1 == "collect:keeper-rig:slack:magic-team" { print $2 ; }' "$rigWs/.local/agents/member-pointers/keeper-rig.pointers" )" "$(( rigNow - 50 )).000001"
 
 echo "-- what the tooling posted itself is no input --"
 ## The tooling marks what it posts itself (tracking and the spawn id of the session, AgentsSlackMessagesFormat.awk): the collect does not end on such a post, though it names the member, and does not report it; a hand-back of a run that reports to the member is news, of one the member launched that reports to nobody is none.
@@ -162,21 +162,21 @@ rigScene tooling 3
 rigLaunched rig-launched none
 rigHistory CRIG00001 "$( rigMsgTool "$(( rigNow - 40 )).000001" URIGBOT01 'RIG-TOOL-START @keeper-rig session started' session-root rig-launched )" "$( rigMsgTool "$(( rigNow - 30 )).000001" URIGBOT01 'RIG-TOOL-ACTIVITY @keeper-rig' activity rig-launched )"
 rigCall tooling --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "a start post and an activity post of the tooling, both naming the member: the collect runs its window, and reports neither" "$( [ "$( cat "$rigDir/tooling.took" )" -ge 3 ] && echo window || echo "took:$( cat "$rigDir/tooling.took" )" ):$( LC_ALL=C grep -c -F -- '# returned: window' "$rigDir/tooling.out" || : ):$( LC_ALL=C grep -c -F -- RIG-TOOL-START "$rigDir/tooling.out" || : ):$( LC_ALL=C grep -c -F -- RIG-TOOL-ACTIVITY "$rigDir/tooling.out" || : )" "window:1:0:0"
+rigAssert "a start post and an activity post of the tooling, both naming the member: the collect runs its window, and reports neither" "$( [ "$( cat "$rigDir/tooling.took" )" -ge 3 ] && echo window || echo "took:$( cat "$rigDir/tooling.took" )" ):$( grep -c -F -- '# returned: window' "$rigDir/tooling.out" || : ):$( grep -c -F -- RIG-TOOL-START "$rigDir/tooling.out" || : ):$( grep -c -F -- RIG-TOOL-ACTIVITY "$rigDir/tooling.out" || : )" "window:1:0:0"
 rigScene toolaway 3
 rigLaunched rig-away none
 rigHistory CRIG00001 "$( rigMsgTool "$(( rigNow - 40 )).000001" URIGBOT01 'RIG-AWAY-HANDBACK @keeper-rig done' handback rig-away )"
 rigCall toolaway --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "the hand-back of a run the member launched that reports to nobody: no tag, the window runs" "$( [ "$( cat "$rigDir/toolaway.took" )" -ge 3 ] && echo window || echo "took:$( cat "$rigDir/toolaway.took" )" ):$( LC_ALL=C grep -c -F -- RIG-AWAY-HANDBACK "$rigDir/toolaway.out" || : )" "window:0"
+rigAssert "the hand-back of a run the member launched that reports to nobody: no tag, the window runs" "$( [ "$( cat "$rigDir/toolaway.took" )" -ge 3 ] && echo window || echo "took:$( cat "$rigDir/toolaway.took" )" ):$( grep -c -F -- RIG-AWAY-HANDBACK "$rigDir/toolaway.out" || : )" "window:0"
 rigScene toolhome 25
 rigLaunched rig-home keeper-rig
 rigHistory CRIG00001 "$( rigMsgTool "$(( rigNow - 40 )).000001" URIGBOT01 'RIG-HOME-HANDBACK @keeper-rig done' handback rig-home )"
 rigCall toolhome --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "the hand-back of a run that reports to the member is news: it ends the collect at once" "$( [ "$( cat "$rigDir/toolhome.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/toolhome.took" )" ):$( LC_ALL=C grep -c -F -- '# returned: immediate' "$rigDir/toolhome.out" || : ):$( LC_ALL=C grep -c -F -- RIG-HOME-HANDBACK "$rigDir/toolhome.out" || : )" "quick:1:1"
+rigAssert "the hand-back of a run that reports to the member is news: it ends the collect at once" "$( [ "$( cat "$rigDir/toolhome.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/toolhome.took" )" ):$( grep -c -F -- '# returned: immediate' "$rigDir/toolhome.out" || : ):$( grep -c -F -- RIG-HOME-HANDBACK "$rigDir/toolhome.out" || : )" "quick:1:1"
 rigScene toolchat 25
 rigHistory CRIG00001 "$( rigMsg "$(( rigNow - 40 )).000001" URIGOTHER 'RIG-PERSON-TAG @keeper-rig look' )"
 rigCall toolchat --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "control: a person's tag in the same rig still ends it at once" "$( [ "$( cat "$rigDir/toolchat.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/toolchat.took" )" ):$( LC_ALL=C grep -c -F -- '# returned: immediate' "$rigDir/toolchat.out" || : )" "quick:1"
+rigAssert "control: a person's tag in the same rig still ends it at once" "$( [ "$( cat "$rigDir/toolchat.took" )" -lt 20 ] && echo quick || echo "took:$( cat "$rigDir/toolchat.took" )" ):$( grep -c -F -- '# returned: immediate' "$rigDir/toolchat.out" || : )" "quick:1"
 
 echo "-- a session thread where the member's instance is present is FYI, not work --"
 rigScene fyi 3
@@ -186,7 +186,7 @@ printf 'CRIGSES01:%s.000001\n' "$(( rigNow - 400 ))" > "$rigWs/.local/agents/ses
 rigInstance rig-run-live spawn-started rig-elsewhere
 printf '{"ok":true,"messages":[%s],"has_more":false}\n' "$( rigMsg "$(( rigNow - 30 )).000001" URIGOTHER 'RIG-FYI-MENTION @keeper-rig' "$(( rigNow - 400 )).000001" )" > "$rigDir/replies.CRIGSES01.$(( rigNow - 400 )).000001.json"
 rigCall fyi --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "the message is returned, marked FYI in its row and said to be for knowledge only" "$( LC_ALL=C grep -c -F -- RIG-FYI-MENTION "$rigDir/fyi.out" || : ):$( LC_ALL=C grep -c -F -- '[fyi: the session chat thread of keeper-rig' "$rigDir/fyi.out" || : ):$( LC_ALL=C grep -c -F -- 'for your knowledge, not yours to answer' "$rigDir/fyi.out" || : )" "1:1:1"
+rigAssert "the message is returned, marked FYI in its row and said to be for knowledge only" "$( grep -c -F -- RIG-FYI-MENTION "$rigDir/fyi.out" || : ):$( LC_ALL=C grep -c -F -- '[fyi: the session chat thread of keeper-rig' "$rigDir/fyi.out" || : ):$( grep -c -F -- 'for your knowledge, not yours to answer' "$rigDir/fyi.out" || : )" "1:1:1"
 rigAssert "an FYI is no input for a start: the scan counts as empty"        "$( rigReportEmpty fyi )" empty
 rigAssert "and the member is left no work and nothing to wait on: no duty started, no tag news" "$( [ -e "$rigWs/.local/agents/schedule/duty/keeper-rig" ] && echo duty || echo noduty ):$( [ -e "$rigWs/.local/agents/schedule/tags/keeper-rig" ] && echo tag || echo notag )" "noduty:notag"
 rigScene fyiabsent 25
@@ -196,7 +196,7 @@ printf 'CRIGSES01:%s.000001\n' "$(( rigNow - 400 ))" > "$rigWs/.local/agents/ses
 rigInstance rig-run-ended spawn-succeeded rig-elsewhere
 printf '{"ok":true,"messages":[%s],"has_more":false}\n' "$( rigMsg "$(( rigNow - 30 )).000001" URIGOTHER 'RIG-ABSENT-MENTION @keeper-rig' "$(( rigNow - 400 )).000001" )" > "$rigDir/replies.CRIGSES01.$(( rigNow - 400 )).000001.json"
 rigCall fyiabsent --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
-rigAssert "no instance present there: the message is a normal item, unmarked" "$( LC_ALL=C grep -c -F -- RIG-ABSENT-MENTION "$rigDir/fyiabsent.out" || : ):$( LC_ALL=C grep -c -F -- '[fyi:' "$rigDir/fyiabsent.out" || : )" "1:0"
+rigAssert "no instance present there: the message is a normal item, unmarked" "$( grep -c -F -- RIG-ABSENT-MENTION "$rigDir/fyiabsent.out" || : ):$( grep -c -F -- '[fyi:' "$rigDir/fyiabsent.out" || : )" "1:0"
 rigAssert "and the scan is input for a start"                              "$( rigReportEmpty fyiabsent )" input
 
 if [ "$rigFailCount" -ne 0 ] ; then

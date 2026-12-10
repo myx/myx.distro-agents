@@ -56,13 +56,13 @@ rigHandOffText(){ ## routine file -- the text of the step that carries `--groomi
 	local handOffStep
 	for handOffStep in 1 2 3 4 ; do
 		rigStepText "# Closure steps" "$handOffStep" "$1"
-	done | LC_ALL=C sed -n '/--grooming-create-pending/,$p'
+	done | sed -n '/--grooming-create-pending/,$p'
 }
 rigHandOffOp(){ ## routine file -- the write operation its hand-off step names, or none
 	rigHandOffText "$1" | LC_ALL=C grep -o -- '--[a-z][a-z-]*create-[a-z-]*' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' '
 }
 rigHandOffWriter(){ ## routine file -- the member its hand-off step names as the writer, or none
-	rigHandOffText "$1" | LC_ALL=C grep -c -- 'magic-coordinator' || :
+	rigHandOffText "$1" | grep -c -- 'magic-coordinator' || :
 }
 
 rigWs="$rigTmp/ws" rigHome="$rigTmp/home" rigData="$rigTmp/data" rigSkills="$rigTmp/skills"
@@ -91,10 +91,10 @@ rigField(){ ## item filename, header name -- the value of that frontmatter line,
 }
 rigBody(){ ## item filename -- the text under its frontmatter
 	local bodyFile="$rigData/board/$( rigLoc "$1" )/$1"
-	LC_ALL=C awk '$0 == "---" { if ( ++fm == 2 ) taking = 1 ; next ; } taking && NF { print ; }' "$bodyFile" 2> /dev/null
+	awk '$0 == "---" { if ( ++fm == 2 ) taking = 1 ; next ; } taking && NF { print ; }' "$bodyFile" 2> /dev/null
 }
 rigBoardFiles(){ ## -- how many items the store holds at all
-	LC_ALL=C find "$rigData/board" -type f 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
+	LC_ALL=C find "$rigData/board" -type f 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
 }
 
 rigPlanItem="plan-20261103T0700Z-plan.md" rigPieceItem="task-20261103T0701Z-piece-a.md"
@@ -111,12 +111,12 @@ rigAssert "and it says the item is a task in board-pending" "$( rigHandOffText "
 
 echo "-- 3. control: the step before it names neither, so the reading separates the two --"
 rigAssert "the step before names no create operation" "$( rigStepText "# Closure steps" 1 "$rigRoutine" | LC_ALL=C grep -c -- '--[a-z-]*create' || : )" 0
-rigAssert "and names no writer" "$( rigStepText "# Closure steps" 1 "$rigRoutine" | LC_ALL=C grep -c -- 'magic-coordinator' || : )" 0
+rigAssert "and names no writer" "$( rigStepText "# Closure steps" 1 "$rigRoutine" | grep -c -- 'magic-coordinator' || : )" 0
 
 echo "-- 4. the writer runs that very operation, and the piece lands in board-pending --"
 ## The operation is taken from the routine's own words, never spelled here as well: a routine that renames it is
 ## driven by the new name, and one that names an operation the tooling does not hold fails here rather than passing.
-rigOp="$( rigHandOffOp "$rigRoutine" | LC_ALL=C awk '{ print $1 ; }' )"
+rigOp="$( rigHandOffOp "$rigRoutine" | awk '{ print $1 ; }' )"
 rigRun "$rigTmp/c1" magic-coordinator "$rigOp" "$rigPieceItem" --owner-header-value magic-developer \
 	--header:upsert:spawned-by:"${rigPlanItem%.md}" --header:upsert:approved-by:"$rigApprover" \
 	--header:upsert:approved-at:"2026-11-03 09:00 +0200" --upsert-body:'Piece A: the check that proves it.'
@@ -140,11 +140,11 @@ rigFilesBefore="$( rigBoardFiles )"
 rigRun "$rigTmp/c3" magic-developer "$rigOp" task-20261103T0702Z-piece-b.md --owner-header-value magic-developer --upsert-body:'Not mine to make.'
 rigAssert "a developer's call is refused" "$( [ "$rigRc" != 0 ] && printf refused || printf allowed )" refused
 rigAssert "and the store is as it was" "$( rigBoardFiles )" "$rigFilesBefore"
-rigAssert "the refusal names the member that owns the write" "$( LC_ALL=C grep -c -e 'magic-coordinator' "$rigTmp/c3.err" || : )" 1
+rigAssert "the refusal names the member that owns the write" "$( grep -c -e 'magic-coordinator' "$rigTmp/c3.err" || : )" 1
 
 echo "-- 8. control that the check can fail: a hand-off step naming another operation --"
 cp -p "$rigRoutine" "$rigTmp/renamed.md" || rigRefuse "the routine could not be copied for its own control"
-LC_ALL=C sed 's/--grooming-create-pending/--upsert-vault-item/' "$rigRoutine" > "$rigTmp/renamed.md"
+sed 's/--grooming-create-pending/--upsert-vault-item/' "$rigRoutine" > "$rigTmp/renamed.md"
 rigAssert "the same reading on the copy names the other operation" "$( rigHandOffOp "$rigTmp/renamed.md" )" ""
 rigAssert "so the assertion above comes out dirty on it, not passing on any text" \
 	"$( [ "$( rigHandOffOp "$rigTmp/renamed.md" )" = "--grooming-create-pending " ] && printf passed || printf dirty )" dirty

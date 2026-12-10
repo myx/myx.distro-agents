@@ -90,7 +90,7 @@ rigRecord(){ ## spawn id, routine (empty: none), owner
 	} > "$rigScenarioDir/ws/.local/agents/spawned/child-folder/$1.spawn.md"
 }
 rigJson(){ ## outcome text -- the call's JSON
-	printf '{"to":"session-current","outcome":"%s"}' "$( printf '%s' "$1" | LC_ALL=C awk 'BEGIN { ORS = "" ; } { gsub( /\\/, "\\\\" ) ; gsub( /"/, "\\\"" ) ; print ( NR > 1 ? "\\n" : "" ) $0 ; }' )"
+	printf '{"to":"session-current","outcome":"%s"}' "$( printf '%s' "$1" | awk 'BEGIN { ORS = "" ; } { gsub( /\\/, "\\\\" ) ; gsub( /"/, "\\\"" ) ; print ( NR > 1 ? "\\n" : "" ) $0 ; }' )"
 }
 rigEnv(){ ## the environment of a run, one word each
 	printf '%s\n' RIG_SCENARIO="$rigScenarioDir" RIG_SPAWN_LOG="$rigSpawnLog" RIG_SPAWN_FAIL="$rigSpawnFail" MDAT_HANDBACK_NEXT_SPAWNER="$rigTmp/bin/spawner.sh" \
@@ -104,17 +104,17 @@ rigCall(){ ## the outcome text
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT "${rigWords[@]}" \
 		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
-rigPosts(){ find "$rigScenarioDir" -maxdepth 1 -name 'post.*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
+rigPosts(){ find "$rigScenarioDir" -maxdepth 1 -name 'post.*' | wc -l | LC_ALL=C tr -d ' ' ; }
 rigPostText(){ ## post number
 	[ -f "$rigScenarioDir/post.${1:-1}" ] || return 0
 	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2> /dev/null
 }
-rigStarts(){ LC_ALL=C wc -l < "$rigSpawnLog" | LC_ALL=C tr -d ' ' ; }
-rigMarkers(){ find "$rigScenarioDir/ws/.local/agents/handback-next" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C sed 's#.*/##' | LC_ALL=C grep -v -c '\.\(out\|rc\)$' || : ; }
+rigStarts(){ wc -l < "$rigSpawnLog" | LC_ALL=C tr -d ' ' ; }
+rigMarkers(){ find "$rigScenarioDir/ws/.local/agents/handback-next" -mindepth 1 -maxdepth 1 2> /dev/null | sed 's#.*/##' | grep -v -c '\.\(out\|rc\)$' || : ; }
 ## The start is made in the background: its end is a file .rc beside the marker. Waits for as many as asked, at most 30 seconds.
 rigWaitStarts(){ ## how many ends
 	local rigTry=0
-	while [ "$( find "$rigScenarioDir/ws/.local/agents/handback-next" -mindepth 1 -maxdepth 1 -name '*.rc' 2> /dev/null | LC_ALL=C grep -c . || : )" -lt "$1" ] && [ "$rigTry" -lt 60 ] ; do sleep 0.5 ; rigTry=$(( rigTry + 1 )) ; done
+	while [ "$( find "$rigScenarioDir/ws/.local/agents/handback-next" -mindepth 1 -maxdepth 1 -name '*.rc' 2> /dev/null | grep -c . || : )" -lt "$1" ] && [ "$rigTry" -lt 60 ] ; do sleep 0.5 ; rigTry=$(( rigTry + 1 )) ; done
 }
 rigWaitPosts(){ ## how many posts
 	local rigTry=0
@@ -130,13 +130,13 @@ rigCall "Filed the sketch. The next step is the successor.
 next-routine: rig-succ.routine.md $rigGood"
 rigWaitStarts 1 ; rigWaitPosts 2
 rigAssert "one start was made" "$( rigStarts )" "1"
-rigAssert "of the successor, as the spawner is asked" "$( LC_ALL=C grep -c -e '^--spawn-session --routine rig-succ.routine.md ' "$rigSpawnLog" )" "1"
-rigAssert "as magic-coordinator" "$( LC_ALL=C grep -c -e ' magic-coordinator$' "$rigSpawnLog" )" "1"
-rigAssert "its task names the input" "$( LC_ALL=C grep -c -F -e "$rigGood" "$rigSpawnLog" )" "1"
-rigAssert "its record is to name the handing-back run" "$( LC_ALL=C grep -c -e '--handed-over-by rig-child-id ' "$rigSpawnLog" )" "1"
+rigAssert "of the successor, as the spawner is asked" "$( grep -c -e '^--spawn-session --routine rig-succ.routine.md ' "$rigSpawnLog" )" "1"
+rigAssert "as magic-coordinator" "$( grep -c -e ' magic-coordinator$' "$rigSpawnLog" )" "1"
+rigAssert "its task names the input" "$( grep -c -F -e "$rigGood" "$rigSpawnLog" )" "1"
+rigAssert "its record is to name the handing-back run" "$( grep -c -e '--handed-over-by rig-child-id ' "$rigSpawnLog" )" "1"
 rigAssert "one marker stands" "$( rigMarkers )" "1"
 rigAssert "the handback is posted as before, and a line names the new session" "$( rigPosts )" "2"
-rigAssert "that line says which routine started, and the session" "$( rigPostText 2 | LC_ALL=C grep -c 'rig-succ.routine.md as session rig-next' )" "1"
+rigAssert "that line says which routine started, and the session" "$( rigPostText 2 | grep -c 'rig-succ.routine.md as session rig-next' )" "1"
 
 echo "-- 2. once per successor and input --"
 rigCall "Filed the sketch again, corrected.
@@ -176,7 +176,7 @@ rigScene wrong rig-pred.routine.md
 rigCall "Done.
 next-routine: rig-plain.routine.md $rigGood"
 rigAssert "a successor the routine does not declare starts nothing, and is said" "$( rigNone )" "0:0:2"
-rigAssert "the post names the manual start" "$( rigPostText 2 | LC_ALL=C grep -c -e 'Start it by hand' )" "1"
+rigAssert "the post names the manual start" "$( rigPostText 2 | grep -c -e 'Start it by hand' )" "1"
 rigScene cycle rig-cyc-a.routine.md
 rigCall "Done.
 next-routine: rig-cyc-b.routine.md $rigGood"
@@ -215,7 +215,7 @@ next-routine: rig-succ.routine.md $rigGood"
 rigWaitStarts 1 ; rigWaitPosts 2
 rigAssert "the spawner was asked once" "$( rigStarts )" "1"
 rigAssert "the marker is given back" "$( rigMarkers )" "0"
-rigAssert "the failure is said with the manual start" "$( rigPostText 2 | LC_ALL=C grep -c -e 'Start it by hand' )" "1"
+rigAssert "the failure is said with the manual start" "$( rigPostText 2 | grep -c -e 'Start it by hand' )" "1"
 rigSpawnFail=""
 rm -f "$rigScenarioDir/ws/.local/agents/handback-next/"*.rc
 rigCall "Done, sent again.
@@ -230,11 +230,11 @@ printf '# 20261102 rig: no Done\n\nSource: `x`.\nBuilders: y.\n\n## Decisions\n\
 rigCall "Done.
 next-routine: magic-team.epic-wave.routine.md $rigBacklog/20261102-rig-bad.epic.md"
 rigAssert "an epic its validator refuses starts no wave, and is said" "$( rigNone )" "0:0:2"
-rigAssert "the post carries the validator's row" "$( rigPostText 2 | LC_ALL=C grep -c -e 'epic-done' )" "1"
+rigAssert "the post carries the validator's row" "$( rigPostText 2 | grep -c -e 'epic-done' )" "1"
 rigCall "Done.
 next-routine: magic-team.epic-wave.routine.md $rigValidEpic"
 rigWaitStarts 1
-rigAssert "a valid epic starts the wave" "$( LC_ALL=C grep -c -e '^--spawn-session --routine magic-team.epic-wave.routine.md ' "$rigSpawnLog" )" "1"
+rigAssert "a valid epic starts the wave" "$( grep -c -e '^--spawn-session --routine magic-team.epic-wave.routine.md ' "$rigSpawnLog" )" "1"
 
 echo "-- 8. through the MCP server --"
 rigScene mcp rig-pred.routine.md
@@ -247,7 +247,7 @@ next-routine: rig-succ.routine.md $rigGood" )"
 } | ( cd "$rigScenarioDir/ws" && env -u MDAT_MCP_SERVED_MARKER -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT HOME="$rigTmp" "${rigWords[@]}" \
 	bash "$rigTool" --intern-mcp-server --run > "$rigScenarioDir/mcp.wire" 2> "$rigScenarioDir/mcp.err" ) || :
 rigWaitStarts 1
-rigAssert "the server answered the handback call" "$( LC_ALL=C grep -c '"id":2,' "$rigScenarioDir/mcp.wire" )" "1"
+rigAssert "the server answered the handback call" "$( grep -c '"id":2,' "$rigScenarioDir/mcp.wire" )" "1"
 rigAssert "one start was made from the served call" "$( rigStarts )" "1"
 
 echo "-- 9. the routine validator reads the key --"
@@ -257,7 +257,7 @@ rigRoutine rig-none.routine.md rig-not-there.routine.md
 rigHandsRows(){ ## routine file name -- how many rows of the rule hands-over-to the routine validator gives it
 	local rigWords=()
 	while IFS= read -r rigWord ; do rigWords+=( "$rigWord" ) ; done <<< "$( rigEnv )"
-	( cd "$rigScenarioDir/ws" && env HOME="$rigTmp" "${rigWords[@]}" bash "$rigTool" --intern-doc-validate routine "$rigTmp/skills/$rigMember/$1" 2> /dev/null | LC_ALL=C grep -c ': hands-over-to: ' || : )
+	( cd "$rigScenarioDir/ws" && env HOME="$rigTmp" "${rigWords[@]}" bash "$rigTool" --intern-doc-validate routine "$rigTmp/skills/$rigMember/$1" 2> /dev/null | grep -c ': hands-over-to: ' || : )
 }
 rigAssert "a declared successor that is a routine gives no row" "$( rigHandsRows rig-pred.routine.md )" "0"
 rigAssert "a routine that declares none gives no row" "$( rigHandsRows rig-plain.routine.md )" "0"

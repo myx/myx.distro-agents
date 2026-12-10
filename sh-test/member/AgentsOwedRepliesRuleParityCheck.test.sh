@@ -58,7 +58,7 @@ rigWant="0 1 1 1 1 1 1 1 0 0"
 printf '{ printf "%%s ", ( owedAddressed( $1, $2, $3 ) ? 1 : 0 ) ; }\n' > "$rigTmp/verdict.awk" || rigRefuse "the verdict program could not be written"
 
 echo "-- 1. the awk rule answers the corpus by the rule --"
-rigAwk="$( LC_ALL=C awk -F'\t' -v member="$rigMember" -v memberId="$rigMemberId" \
+rigAwk="$( awk -F'\t' -v member="$rigMember" -v memberId="$rigMemberId" \
 	-f "$rigPackage/sh-lib/member/AgentsOwedRepliesRule.awk" -f "$rigTmp/verdict.awk" "$rigCorpus" )" || rigRefuse "the awk rule did not run"
 rigAssert "owedAddressed, row by row" "${rigAwk% }" "$rigWant"
 

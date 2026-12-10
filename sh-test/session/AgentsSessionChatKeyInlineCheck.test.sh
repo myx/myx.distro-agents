@@ -16,11 +16,11 @@ rigAssert(){ ## what, got, want
 
 echo "-- 1. no function and no global for the key --"
 rigAssert "lines that name the key function or its global" \
-	"$( LC_ALL=C grep -rhE 'AgentsToolsSessionChatKey(Into)?\b|agentsSessionChatKey' "$rigPkg/sh-lib" "$rigPkg/sh-scripts" | LC_ALL=C grep -cv '^[[:space:]]*##' )" 0
+	"$( LC_ALL=C grep -rhE 'AgentsToolsSessionChatKey(Into)?\b|agentsSessionChatKey' "$rigPkg/sh-lib" "$rigPkg/sh-scripts" | grep -cv '^[[:space:]]*##' )" 0
 
 echo "-- 2. a caller that needs nothing else of the chat include does not load it --"
 rigAssert "the default wait sources' loads of the chat include" \
-	"$( LC_ALL=C grep -c 'AgentsTools\.SessionChat\.include' "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.include" )" 0
+	"$( grep -c 'AgentsTools\.SessionChat\.include' "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.include" )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SESSION CHAT KEY INLINE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

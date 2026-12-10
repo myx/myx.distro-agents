@@ -57,9 +57,9 @@ rigAppend(){ ## switch (on|off), from, body
 echo "-- 1. with the thread serving, an append answers its number and lands --"
 rigServe
 rigAssert "the number is answered"                             "$( rigAppend on rig-a 'hello' )" 1
-rigAssert "the block stands in the file"                       "$( LC_ALL=C grep -c '^hello$' "$rigChat" 2> /dev/null )" 1
+rigAssert "the block stands in the file"                       "$( grep -c '^hello$' "$rigChat" 2> /dev/null )" 1
 rigAssert "and in the index"                                   "$( LC_ALL=C cut -f 1 "$rigChat.index" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "1 "
-rigAssert "no request file is left"                            "$( ls "$rigDir"/req.* 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "no request file is left"                            "$( ls "$rigDir"/req.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" 0
 rigAssert "the lock is not held"                               "$( [ -e "$rigWs/.local/agents/locks/chat-rig-s" ] && printf held || printf free )" free
 
 echo "-- 2. two writers at once both land --"
@@ -70,24 +70,24 @@ rigPidTwo=$!
 ## The two writers alone are waited for: the serving thread is a job of this shell too, and ends only on idle or TERM.
 wait "$rigPidOne" "$rigPidTwo"
 rigAssert "the numbers are 2 and 3"                            "$( cat "$rigTmp/n1" "$rigTmp/n2" | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' )" "2 3 "
-rigAssert "both blocks stand"                                  "$( LC_ALL=C grep -c -e '^first$' -e '^second$' "$rigChat" )" 2
+rigAssert "both blocks stand"                                  "$( grep -c -e '^first$' -e '^second$' "$rigChat" )" 2
 
 echo "-- 3. a body of several lines arrives whole --"
 rigAppend on rig-a $'line one\nline two\n\nline four' > /dev/null
-rigAssert "the body is whole"                                  "$( LC_ALL=C grep -c -e '^line one$' -e '^line two$' -e '^line four$' "$rigChat" )" 3
+rigAssert "the body is whole"                                  "$( grep -c -e '^line one$' -e '^line two$' -e '^line four$' "$rigChat" )" 3
 
 echo "-- 4. with the switch off, the thread is not asked --"
-rigBefore="$( LC_ALL=C wc -l < "$rigDir/thread.log" | LC_ALL=C tr -d ' ' )"
+rigBefore="$( wc -l < "$rigDir/thread.log" | LC_ALL=C tr -d ' ' )"
 rigAssert "the direct append answers"                          "$( rigAppend off rig-a 'direct' )" 5
-rigAssert "the thread saw no request"                          "$( [ "$( LC_ALL=C wc -l < "$rigDir/thread.log" | LC_ALL=C tr -d ' ' )" = "$rigBefore" ] && printf same || printf grew )" same
+rigAssert "the thread saw no request"                          "$( [ "$( wc -l < "$rigDir/thread.log" | LC_ALL=C tr -d ' ' )" = "$rigBefore" ] && printf same || printf grew )" same
 
 echo "-- 5. with the thread gone and its operation absent, the append falls back and lands --"
 rigStop
 sleep 2
 rigAssert "the fallback answers the next number"               "$( rigAppend on rig-a 'fallback' )" 6
-rigAssert "the block stands"                                   "$( LC_ALL=C grep -c '^fallback$' "$rigChat" )" 1
-rigAssert "no request file is left"                            "$( ls "$rigDir"/req.* 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
-rigAssert "nothing landed twice: six blocks"                   "$( LC_ALL=C wc -l < "$rigChat.index" | LC_ALL=C tr -d ' ' )" 6
+rigAssert "the block stands"                                   "$( grep -c '^fallback$' "$rigChat" )" 1
+rigAssert "no request file is left"                            "$( ls "$rigDir"/req.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "nothing landed twice: six blocks"                   "$( wc -l < "$rigChat.index" | LC_ALL=C tr -d ' ' )" 6
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SESSION CHAT WRITER CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

@@ -44,10 +44,10 @@ rigRun(){ ## result prefix, words... -- rc in rigRc
 	rigRc=$?
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 rigHasX(){ ## exact line, file -- how many lines of the file equal it
-	LC_ALL=C grep -c -x -F -- "$1" "$2" || :
+	grep -c -x -F -- "$1" "$2" || :
 }
 rigToday="$( date +%Y-%m-%d )"
 
@@ -58,7 +58,7 @@ echo "-- 1. who --"
 rigAs=keeper-x ; rigRun "$rigTmp/w1" --epic-update "$rigEpic" --set-status feature-one running ; rigRcW1="$rigRc"
 rigAs="" ;       rigRun "$rigTmp/w2" --epic-update "$rigEpic" --set-status feature-one running ; rigRcW2="$rigRc"
 rigAs=magic-coordinator ; rigRun "$rigTmp/w3" --epic-update "$rigEpic" --set-status feature-one running ; rigRcW3="$rigRc"
-rigAssert "another member refused, no member refused for a write, the coordinator writes; the epic untouched before the write" "$( rigHas 'runs only as magic-coordinator, and this call comes from keeper-x' "$rigTmp/w1.err" ) $( rigHas 'comes from no member' "$rigTmp/w2.err" ) $( cat "$rigTmp/w1.out" "$rigTmp/w2.out" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $rigRcW1 $rigRcW2 $rigRcW3 $( rigHasX 'Status: running' "$rigEpic" )" "1 1 0 1 1 0 1"
+rigAssert "another member refused, no member refused for a write, the coordinator writes; the epic untouched before the write" "$( rigHas 'runs only as magic-coordinator, and this call comes from keeper-x' "$rigTmp/w1.err" ) $( rigHas 'comes from no member' "$rigTmp/w2.err" ) $( cat "$rigTmp/w1.out" "$rigTmp/w2.out" | wc -l | LC_ALL=C tr -d ' ' ) $rigRcW1 $rigRcW2 $rigRcW3 $( rigHasX 'Status: running' "$rigEpic" )" "1 1 0 1 1 0 1"
 
 echo "-- 2. --set-status --"
 rigAssert "the write prints the status set line" "$( cat "$rigTmp/w3.out" | LC_ALL=C tr -d '\n' )" "EPIC: epic-rig.md: feature-one status set to running"

@@ -81,7 +81,7 @@ rigAssert "and says the word typed is not yes" \
 	"$( rigHas "$rigWords" "the word typed is not yes" )" "yes"
 ## The plan is read while the dialog is open (`--plan`, which ends nothing): that line is the one allowed.
 rigAssert "no kill reaches the dispatcher on the empty word" \
-	"$( LC_ALL=C grep '^--manager-session-kill' "$rigTmp/calls-kill.log" | LC_ALL=C grep -c -v -e '--plan' || : )" "0"
+	"$( LC_ALL=C grep '^--manager-session-kill' "$rigTmp/calls-kill.log" | grep -c -v -e '--plan' || : )" "0"
 rigAssert "the plan was read, so the dialog really was open on a session" \
 	"$( rigLiveCalls '^--manager-session-kill --session-id rig-live-1 --plan$' kill )" "1"
 rigAssert "the word yes and Enter does ask the dispatcher for the kill" \

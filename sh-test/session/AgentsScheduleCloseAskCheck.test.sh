@@ -63,7 +63,7 @@ rigCall(){ ## -- how many asks the close made
 			AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$RIG_ASKS" ; return 0 ; }
 			AgentsToolsSpawnProxyCloseSandbox "$RIG_RECORD" ended 0 "rig end" > /dev/null 2>&1
 		' rig > /dev/null 2>&1
-	printf '%s' "$( LC_ALL=C grep -c '^ask$' "$rigTmp/asks" 2> /dev/null | LC_ALL=C head -1 )"
+	printf '%s' "$( grep -c '^ask$' "$rigTmp/asks" 2> /dev/null | head -1 )"
 }
 
 echo "-- 1. a close beside a dead thread asks for it once --"
@@ -72,7 +72,7 @@ rigAssert "the close of a run asks the schedule thread once" "$( rigCall )" 1
 echo "-- 2. a close beside a live thread asks for nothing, and leaves it alone --"
 ## A live holder of this rig's own, in the thread's own shape: `<pid> <start of that process>`. The checker's own shell is
 ## that process, so nothing of the host is read and no thread is started.
-rigStart="$( ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C tr -s ' ' | LC_ALL=C sed 's/^ //;s/ $//' )"
+rigStart="$( ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C tr -s ' ' | sed 's/^ //;s/ $//' )"
 printf '%s %s\n' "$$" "$rigStart" > "$rigWs/.local/agents/schedule-thread/thread.lock"
 rigAsksLive="$( rigCall )"
 rigAssert "a close beside a live thread asks for nothing" "$rigAsksLive" 0

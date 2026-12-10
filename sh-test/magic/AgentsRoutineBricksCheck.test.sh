@@ -38,7 +38,7 @@ rigAssert(){ ## what is asserted, got, want
 
 ## The routine files the armed file names, one a line, each once.
 rigNamed="$( LC_ALL=C grep -o 'magic-team\.[a-z-]*\.routine\.md' "$rigArmed" | LC_ALL=C sort -u )"
-rigCount="$( printf '%s\n' "$rigNamed" | LC_ALL=C grep -c . )"
+rigCount="$( printf '%s\n' "$rigNamed" | grep -c . )"
 
 echo "-- 1. the list is read --"
 rigAssert "the armed file names its routines"                        "$( [ "$rigCount" -ge 5 ] && printf enough || printf few )" enough

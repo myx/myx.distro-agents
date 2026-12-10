@@ -101,5 +101,5 @@ type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 		printf '%s' "$transcriptSources$transcriptLogs"
 		[ -z "$transcriptFeed" ] || printf '%s' "$transcriptFeed" \
 			| LC_ALL=C sort -s -t "$transcriptTab" -k2,2 \
-			| LC_ALL=C awk -F "$transcriptTab" -v fromMoment="$transcriptFrom" '$2 == "-" || $2 >= fromMoment'
+			| awk -F "$transcriptTab" -v fromMoment="$transcriptFrom" '$2 == "-" || $2 >= fromMoment'
 		return 0

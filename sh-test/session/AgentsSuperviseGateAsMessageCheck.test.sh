@@ -35,8 +35,8 @@ rigAssert "and the line names the feature the gate opens" "$( rigKindHas gate-as
 rigAssert "the control, an ordinary latest post, reads none" "$( rigKindHas gate-as-message 'rigchat' )" "0"
 rigAssert "a gate with its own ask standing reads none" "$( rigKindHas gate-as-message 'riggated' )" "0"
 rigAssert "and that run's ask is counted" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^run ws riggated [^ ]* [^ ]* [^ ]* [^ ]* [^ ]* asks=1 ' )" "1"
+	"$( printf '%s\n' "$rigOut" | grep -c '^run ws riggated [^ ]* [^ ]* [^ ]* [^ ]* [^ ]* asks=1 ' )" "1"
 
-rigAssert "the reading this stands on: a gate is a post opening `gate: ` with no ask behind it" "$( printf '%s' "$( rigKind gate-as-message )" | LC_ALL=C grep -c 'riggate' )" "1"
+rigAssert "the reading this stands on: a gate is a post opening `gate: ` with no ask behind it" "$( printf '%s' "$( rigKind gate-as-message )" | grep -c 'riggate' )" "1"
 
 rigScanDone

@@ -102,7 +102,7 @@ AgentsCommsEventIdHandler(){ ## how many ids
 ## A millisecond as the id's date-time part, `yyyyMMddTHHmmssSSSZ`, by the civil-from-days rule: no date process, and the
 ## same answer on every platform this runs on.
 AgentsCommsEventIdStamp(){ ## milliseconds since the epoch
-	LC_ALL=C awk -v ms="${1:-0}" 'BEGIN {
+	awk -v ms="${1:-0}" 'BEGIN {
 		dayCount = int(ms / 86400000) + 719468 ; secOfDay = int((ms % 86400000) / 1000)
 		eraValue = int(dayCount / 146097) ; dayOfEra = dayCount - eraValue * 146097
 		yearOfEra = int((dayOfEra - int(dayOfEra / 1460) + int(dayOfEra / 36524) - int(dayOfEra / 146096)) / 365)
@@ -183,7 +183,7 @@ AgentsCommsIngestSlack(){ ## member, the channel id, [--as-bot] [--folder <path>
 	## markers, and the wait reads this marker every tick, so its own DM read comes now rather than at its slow gap. Another channel is no wake.
 	case "$ingestChannel" in
 		D*)
-			case "$( LC_ALL=C awk -F'\t' '$1 == "msg" { msgCount++ ; } END { print msgCount + 0 ; }' "$ingestRows" 2> /dev/null )" in
+			case "$( awk -F'\t' '$1 == "msg" { msgCount++ ; } END { print msgCount + 0 ; }' "$ingestRows" 2> /dev/null )" in
 				''|0) ;;
 				*)
 					type AgentsToolsWakeTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.include"
@@ -234,7 +234,7 @@ AgentsCommsIngestAppend(){ ## the cache folder, the rows
 			seen[key] = 1 ; print
 		}' "$appendRows" 2> /dev/null )" || return 1
 	[ -n "$appendDistinct" ] || return 0
-	appendCount="$( printf '%s\n' "$appendDistinct" | LC_ALL=C awk 'END { print NR ; }' )"
+	appendCount="$( printf '%s\n' "$appendDistinct" | awk 'END { print NR ; }' )"
 	## One batch of ids from the thread, and no fallback: a process minting its own ids restarts the sequence at nought every
 	## pass, so two passes in one second would sort as one. A pass the thread cannot answer writes nothing at all.
 	appendMinted="$( AgentsCommsEventIdNext "$appendCount" )" || { echo "⛔ ERROR: the id thread answered nothing, so no event was written and the pointer is where it was" >&2 ; return 1 ; }

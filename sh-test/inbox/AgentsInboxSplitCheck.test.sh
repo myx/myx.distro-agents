@@ -56,7 +56,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 rigField(){ ## file, field
 	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; next ; } fenceCount == 1 && index($0, fieldName ": ") == 1 { print substr($0, length(fieldName) + 3) ; exit ; }' "$1" 2> /dev/null
@@ -150,7 +150,7 @@ rigMany="$rigData/inboxes/rig-many/processed"
 rigInboxReady "$rigData" rig-many
 rigLongName="note-20260918T0000Z-$( printf '%0200d' 0 | tr 0 x )"
 rigManyCount=$(( $( getconf ARG_MAX ) / ( ${#rigMany} + ${#rigLongName} + 12 ) + 100 ))
-LC_ALL=C awk -v dir="$rigMany" -v stem="$rigLongName" -v count="$rigManyCount" -v stamp="$( rigDaysAgo 30 )" 'BEGIN {
+awk -v dir="$rigMany" -v stem="$rigLongName" -v count="$rigManyCount" -v stamp="$( rigDaysAgo 30 )" 'BEGIN {
 	for ( fileNo = 1 ; fileNo <= count ; fileNo++ ) {
 		stampedPath = dir "/" stem "-s" fileNo ".md" ; printf "---\ntype: note\nprocessed-at: %s\n---\n\nold\n", stamp > stampedPath ; close( stampedPath ) ;
 		plainPath = dir "/" stem "-u" fileNo ".md" ; printf "---\ntype: note\n---\n\nold\n" > plainPath ; close( plainPath ) ;
@@ -160,7 +160,7 @@ LC_ALL=C awk -v dir="$rigMany" -v stem="$rigLongName" -v count="$rigManyCount" -
 printf -- '---\ntype: note\nprocessed-at: %s\n---\n\nyoung\n' "$( rigDaysAgo 1 )" > "$rigMany/note-20261017T0000Z-young-many.md"
 rigOp "$rigTmp/g2" --intern-team-data-final-gc-deletion magic-coordinator
 rigAssert "every old item of a folder past the argument limit goes, stamped and unstamped, and the young one stays" \
-	"$( cat "$rigTmp/g2.rc" ):$( LC_ALL=C find "$rigMany" -mindepth 1 -maxdepth 1 | LC_ALL=C awk 'END { print NR ; }' ):$( rigHolds "$rigTmp/g2" 'Argument list too long' )" "0:1:no"
+	"$( cat "$rigTmp/g2.rc" ):$( LC_ALL=C find "$rigMany" -mindepth 1 -maxdepth 1 | awk 'END { print NR ; }' ):$( rigHolds "$rigTmp/g2" 'Argument list too long' )" "0:1:no"
 
 echo "-- 8. a list takes --include-processed; by default it holds nothing processed --"
 rigOp "$rigTmp/l1" --manager-team-data-read inboxes rig-member
@@ -203,7 +203,7 @@ rigAssert "the lock is taken"                                 "$( cat "$rigTmp/k
 rigAssert "its note is written in incoming/, and nothing of it at the inbox root" \
 	"$( [ -f "$rigData/inboxes/magic-coordinator/incoming/$rigLockNote" ] && printf incoming || printf missing ):$( [ -e "$rigData/inboxes/magic-coordinator/$rigLockNote" ] && printf root || printf none )" "incoming:none"
 rigOp "$rigTmp/k2" --state-note-lock-acquire --team-member magic-coordinator rig-inbox-split-two
-rigAssert "and it is read from there: the lock is held"       "$( LC_ALL=C grep -c '^ACTIVE:' "$rigTmp/k2" )" 1
+rigAssert "and it is read from there: the lock is held"       "$( grep -c '^ACTIVE:' "$rigTmp/k2" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INBOX SPLIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

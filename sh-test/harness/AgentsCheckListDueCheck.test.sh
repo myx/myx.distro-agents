@@ -71,11 +71,11 @@ echo "-- 1. a due time is kept on an open item, pending or in progress --"
 rigOut="$( rigTool CheckList "{\"todos\":[{\"content\":\"Refresh the rig\",\"status\":\"pending\",\"activeForm\":\"Refreshing the rig\",\"due\":\"$rigLater\"},{\"content\":\"Run the suite\",\"status\":\"in_progress\",\"activeForm\":\"Running the suite\",\"due\":\"$rigLater\"},{\"content\":\"Read the plan\",\"status\":\"completed\",\"activeForm\":\"Reading the plan\"}]}" )"
 rigAssert "the write is accepted" "$( rigHolds "$rigOut" 'OK: ' )" "yes"
 rigAssert "the pending item carries its due time" \
-	"$( LC_ALL=C grep -c -F -- "- [ ] Refresh the rig (due: $rigLater)" "$rigList" )" "1"
+	"$( grep -c -F -- "- [ ] Refresh the rig (due: $rigLater)" "$rigList" )" "1"
 rigAssert "and so does the one in progress, before its own mark" \
-	"$( LC_ALL=C grep -c -F -- "- [~] Run the suite (due: $rigLater) (in progress: Running the suite)" "$rigList" )" "1"
+	"$( grep -c -F -- "- [~] Run the suite (due: $rigLater) (in progress: Running the suite)" "$rigList" )" "1"
 rigAssert "the closed item carries none, and is closed" \
-	"$( LC_ALL=C grep -c -F -- '- [x] Read the plan' "$rigList" )" "1"
+	"$( grep -c -F -- '- [x] Read the plan' "$rigList" )" "1"
 rigOut="$( rigTool CheckList '{}' )"
 rigAssert "and the round trip reads it back as it was written" \
 	"$( rigHolds "$rigOut" "- [~] Run the suite (due: $rigLater) (in progress: Running the suite)" )" "yes"
@@ -83,7 +83,7 @@ rigAssert "and the round trip reads it back as it was written" \
 echo "-- 2. closing the item in progress keeps its due time --"
 rigOut="$( rigTool CheckList "{\"todos\":[{\"content\":\"Refresh the rig\",\"status\":\"pending\",\"activeForm\":\"Refreshing the rig\",\"due\":\"$rigLater\"},{\"content\":\"Run the suite\",\"status\":\"completed\",\"activeForm\":\"Running the suite\",\"due\":\"$rigLater\"}]}" )"
 rigAssert "a closed item carries no due time, the mark being an open item's" \
-	"$( LC_ALL=C grep -c -F -- '- [x] Run the suite' "$rigList" ) $( LC_ALL=C grep -c -F -- 'Run the suite (due:' "$rigList" )" "1 0"
+	"$( grep -c -F -- '- [x] Run the suite' "$rigList" ) $( grep -c -F -- 'Run the suite (due:' "$rigList" )" "1 0"
 
 echo "-- 3. a due time nothing can read is refused, and the list stands --"
 printf -- '- [ ] Keep me\n' > "$rigList"
@@ -97,15 +97,15 @@ rigOut="$( rigTool CheckList "{\"todos\":[{\"content\":\"Refresh the rig\",\"sta
 rigAssert "the list is written with one item past due and one not" "$( rigHolds "$rigOut" '2 item(s)' )" "yes"
 rigOut="$( rigTool Wait "{\"sources\":\"file:$rigQuiet\",\"timeout\":2}" )"
 rigAssert "the Wait returns at once, with the block and not a timeout" \
-	"$( LC_ALL=C grep -c -F 'CheckList pending: these items of your list are past their due time, and they are yours to close before you wait again.' <<< "$rigOut" ) $( LC_ALL=C grep -c 'WAIT-RESULT' <<< "$rigOut" )" "1 0"
+	"$( grep -c -F 'CheckList pending: these items of your list are past their due time, and they are yours to close before you wait again.' <<< "$rigOut" ) $( grep -c 'WAIT-RESULT' <<< "$rigOut" )" "1 0"
 rigAssert "the item past its due time is carried, and the other one is not" \
-	"$( LC_ALL=C grep -c -F -- "- [ ] Refresh the rig (due: $rigPast)" <<< "$rigOut" ) $( LC_ALL=C grep -c -F -- 'Report the count' <<< "$rigOut" )" "1 0"
+	"$( grep -c -F -- "- [ ] Refresh the rig (due: $rigPast)" <<< "$rigOut" ) $( grep -c -F -- 'Report the count' <<< "$rigOut" )" "1 0"
 
 echo "-- 5. the control: a due time still in the future waits as it always did --"
 rigOut="$( rigTool CheckList "{\"todos\":[{\"content\":\"Refresh the rig\",\"status\":\"pending\",\"activeForm\":\"Refreshing the rig\",\"due\":\"$rigLater\"}]}" )"
 rigAssert "the list holds only a future due time" "$( rigHolds "$rigOut" '1 item(s)' )" "yes"
 rigOut="$( rigTool Wait "{\"sources\":\"file:$rigQuiet\",\"timeout\":2}" )"
-rigAssert "so the Wait waits, and is a TIMEOUT" "$( LC_ALL=C grep -c 'WAIT-RESULT: TIMEOUT' <<< "$rigOut" )" "1"
+rigAssert "so the Wait waits, and is a TIMEOUT" "$( grep -c 'WAIT-RESULT: TIMEOUT' <<< "$rigOut" )" "1"
 rigAssert "and carries no due block" "$( rigHolds "$rigOut" 'CheckList pending:' )" "no"
 
 echo "-- 6. the ask gate: a wait for an ask carries none of it, since that result is the ask's --"
@@ -132,9 +132,9 @@ rigAskGate(){ ## the gate's argument -- the function's own output for it
 rigOut="$( rigTool CheckList "{\"todos\":[{\"content\":\"Refresh the rig\",\"status\":\"pending\",\"activeForm\":\"Refreshing the rig\",\"due\":\"$rigPast\"}]}" )"
 rigAssert "the list holds one item past its due time" "$( rigHolds "$rigOut" '1 item(s)' )" "yes"
 rigAssert "a wait of the tool's own carries the block" \
-	"$( rigAskGate true | LC_ALL=C grep -c 'CheckList pending:' )" "1"
+	"$( rigAskGate true | grep -c 'CheckList pending:' )" "1"
 rigAssert "and a wait for an ask carries none of it" \
-	"$( rigAskGate false | LC_ALL=C grep -c 'CheckList pending:' )" "0"
+	"$( rigAskGate false | grep -c 'CheckList pending:' )" "0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ CHECKLIST DUE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

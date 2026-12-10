@@ -26,7 +26,7 @@ type AgentsToolsPermissionEscalationAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 			case "$escSeen" in *$'\n'"$escRoot"$'\n'*) continue ;; esac
 			escSeen="$escSeen$escRoot"$'\n'
 			escTeam="" ; [ "$escRoot" = "${MMDAPP%/}" ] || { [ -n "${MDAT_DATA_ROOT:-}" ] && escTeam="$( AgentsToolsTeamDataRootOf "$escRoot" )" && [ "${escTeam%/}" = "${MDAT_DATA_ROOT%/}" ] ; } || continue
-			escOne="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingAsksForRoutine.include" permission-escalation "$escRoot" | LC_ALL=C awk -F'\t' -v OFS='\t' -v root="$escRoot" '$3 == "permission" { print $1, root, $2, $5 ; }' )"
+			escOne="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingAsksForRoutine.include" permission-escalation "$escRoot" | awk -F'\t' -v OFS='\t' -v root="$escRoot" '$3 == "permission" { print $1, root, $2, $5 ; }' )"
 			[ -z "$escOne" ] || escRows="$escRows$escOne"$'\n'
 		done <<< "$( printf '%s\n' "${MMDAPP%/}" ; LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" 2> /dev/null )"
 		escTotal=0

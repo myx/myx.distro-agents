@@ -173,7 +173,7 @@ AgentsToolsArtifactConfluenceTitled(){ ## title
 	type AgentsToolsAtlassianUrlEncode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.include"
 	AgentsToolsArtifactConfluence "$artWork/titled.json" GET "/wiki/api/v2/pages?space-id=$artSpaceId&status=current&limit=25&title=$( AgentsToolsAtlassianUrlEncode "$1" )" || return $?
 	LC_ALL=C awk -v array=results -v want='id,title' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/titled.json" 2>/dev/null \
-		| WANT_TITLE="$1" LC_ALL=C awk -F'\t' '$2 == ENVIRON["WANT_TITLE"] { print $1 ; }'
+		| WANT_TITLE="$1" awk -F'\t' '$2 == ENVIRON["WANT_TITLE"] { print $1 ; }'
 }
 
 ## A page created as the caller; its id goes to the named variable.
@@ -197,7 +197,7 @@ AgentsToolsArtifactConfluenceCreate(){ ## out variable, title, body file, parent
 AgentsToolsArtifactConfluencePublish(){
 	local indexTitle="$artPlace index" indexId titledIds titledCount callRc=0 attachPath attachFailed="" listTry=0 listVersion
 	titledIds="$( AgentsToolsArtifactConfluenceTitled "$indexTitle" )" || return $?
-	titledCount="$( printf '%s' "$titledIds" | LC_ALL=C awk 'NF { rowCount++ ; } END { print rowCount + 0 ; }' )"
+	titledCount="$( printf '%s' "$titledIds" | awk 'NF { rowCount++ ; } END { print rowCount + 0 ; }' )"
 	if [ "$titledCount" -gt 1 ] ; then
 		echo "🙋 WARNING: $artCmd: the space $artSpace holds $titledCount pages titled $indexTitle (${titledIds//$'\n'/ }), so it is not known which one is the index -- keep one. Nothing was published" >&2
 		return 6
@@ -251,8 +251,8 @@ AgentsToolsArtifactGoogleUpload(){ ## link variable, id variable, path, name, fo
 	googleUploadPath="$3" googleName="$4" googleParentId="$5"
 	type AgentsToolsGoogleCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include"
 	AgentsToolsGoogleCall file-upload > "$artWork/uploaded.out" || return $?
-	printf -v "$1" '%s' "$( LC_ALL=C sed -n '/^FILE_URL=/{ s/^FILE_URL=//p; q; }' "$artWork/uploaded.out" )"
-	printf -v "$2" '%s' "$( LC_ALL=C sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/uploaded.out" )"
+	printf -v "$1" '%s' "$( sed -n '/^FILE_URL=/{ s/^FILE_URL=//p; q; }' "$artWork/uploaded.out" )"
+	printf -v "$2" '%s' "$( sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/uploaded.out" )"
 }
 
 ## The document, published to Google Drive in its type folder under the team root folder.
@@ -261,7 +261,7 @@ AgentsToolsArtifactGooglePublish(){
 	type AgentsToolsGoogleCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include"
 	googleName="$artPlace" googleParentId="$artGoogleRoot" googleUploadPath=""
 	folderRows="$( AgentsToolsGoogleCall folder-find )" || return $?
-	folderCount="$( printf '%s' "$folderRows" | LC_ALL=C awk 'NF { rowCount++ ; } END { print rowCount + 0 ; }' )"
+	folderCount="$( printf '%s' "$folderRows" | awk 'NF { rowCount++ ; } END { print rowCount + 0 ; }' )"
 	if [ "$folderCount" -gt 1 ] ; then
 		echo "🙋 WARNING: $artCmd: the team folder $agentsArtifactGoogleRoot holds $folderCount folders named $artPlace, so it is not known which one to use -- keep one. Nothing was published:" >&2
 		printf '%s\n' "$folderRows" >&2
@@ -271,7 +271,7 @@ AgentsToolsArtifactGooglePublish(){
 	if [ -z "$folderId" ] ; then
 		googleName="$artPlace" googleParentId="$artGoogleRoot" googleUploadPath=""
 		AgentsToolsGoogleCall folder-create > "$artWork/folder.out" || return $?
-		folderId="$( LC_ALL=C sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/folder.out" )"
+		folderId="$( sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/folder.out" )"
 		echo "# $artCmd: created the folder $artPlace in $agentsArtifactGoogleRoot" >&2
 		## Readable by the caller's organisation, never by anyone with the link: each folder made and each file published.
 		googleFileId="$folderId"
@@ -281,7 +281,7 @@ AgentsToolsArtifactGooglePublish(){
 	## Images go inline; every other given file is uploaded beside the document and linked.
 	while IFS=$'\t' read -r linkName linkUse ; do
 		[ -n "$linkName" ] && [ "$linkUse" != img ] || continue
-		linkPath="$( printf '%s\n' "$artFiles" | WANT_NAME="$linkName" LC_ALL=C awk 'NF && !pathFound { baseName = $0 ; sub( /.*\//, "", baseName ) ; if ( baseName == ENVIRON["WANT_NAME"] ) { print ; pathFound = 1 ; } ; }' )"
+		linkPath="$( printf '%s\n' "$artFiles" | WANT_NAME="$linkName" awk 'NF && !pathFound { baseName = $0 ; sub( /.*\//, "", baseName ) ; if ( baseName == ENVIRON["WANT_NAME"] ) { print ; pathFound = 1 ; } ; }' )"
 		AgentsToolsArtifactGoogleUpload linkUrl linkId "$linkPath" "$artFilePrefix - $linkName" "$folderId" || return $?
 		googleFileId="$linkId"
 		AgentsToolsGoogleCall permission-domain > "$artWork/shared.out" || artUnshared="$artUnshared $linkName"
@@ -291,8 +291,8 @@ AgentsToolsArtifactGooglePublish(){
 		ARTIFACT_FILES="$artFiles" ARTIFACT_LINKS="$links" python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsArtifactHtml.py" google "$artHtml" > "$artWork/document.google.html" || return 1
 		googleName="$artFullTitle" googleParentId="$folderId" googleUploadPath=""
 		AgentsToolsGoogleCall doc-import < "$artWork/document.google.html" > "$artWork/document.out" || return $?
-		artUrl="$( LC_ALL=C sed -n '/^FILE_URL=/{ s/^FILE_URL=//p; q; }' "$artWork/document.out" )"
-		artDocId="$( LC_ALL=C sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/document.out" )"
+		artUrl="$( sed -n '/^FILE_URL=/{ s/^FILE_URL=//p; q; }' "$artWork/document.out" )"
+		artDocId="$( sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/document.out" )"
 	else
 		AgentsToolsArtifactGoogleUpload artUrl artDocId "$artDocument" "$artFullTitle${artExtension:+.$artExtension}" "$folderId" || return $?
 	fi
@@ -370,7 +370,7 @@ AgentsToolsArtifactPublish(){
 	if [ -n "$artHtml" ] ; then
 		artUses="$( ARTIFACT_FILES="$artFiles" python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsArtifactHtml.py" scan "$artBackend" "$artHtml" )" || return 1
 	else
-		artUses="$( printf '%s\n' "$artFiles" | LC_ALL=C awk 'NF { sub( /.*\//, "" ) ; print $0 "\tnone" ; }' )"
+		artUses="$( printf '%s\n' "$artFiles" | awk 'NF { sub( /.*\//, "" ) ; print $0 "\tnone" ; }' )"
 	fi
 
 	## The team place, read only, before a number is taken.
@@ -378,7 +378,7 @@ AgentsToolsArtifactPublish(){
 		type AgentsToolsAtlassianUrlEncode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.include"
 		AgentsToolsArtifactConfluence "$artWork/space.json" GET "/wiki/api/v2/spaces?keys=$( AgentsToolsAtlassianUrlEncode "$artSpace" )" || return $?
 		artSpaceId="$( LC_ALL=C awk -v array=results -v want='id,key' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/space.json" 2>/dev/null \
-			| LC_ALL=C awk -F'\t' -v wantKey="$artSpace" '$2 == wantKey { print $1 ; }' )"
+			| awk -F'\t' -v wantKey="$artSpace" '$2 == wantKey { print $1 ; }' )"
 		case "$artSpaceId" in
 			''|*[!0-9]*)
 				echo "🙋 WARNING: $artCmd: the space $artSpace (CONFLUENCE_SPACE) is not one space $artMember can see -- check the key, and that its account may add pages there. Nothing was published" >&2
@@ -389,7 +389,7 @@ AgentsToolsArtifactPublish(){
 		type AgentsToolsGoogleCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include"
 		googleName="$agentsArtifactGoogleRoot" googleParentId="" googleUploadPath=""
 		rootRows="$( AgentsToolsGoogleCall folder-find )" || return $?
-		rootCount="$( printf '%s' "$rootRows" | LC_ALL=C awk 'NF { rowCount++ ; } END { print rowCount + 0 ; }' )"
+		rootCount="$( printf '%s' "$rootRows" | awk 'NF { rowCount++ ; } END { print rowCount + 0 ; }' )"
 		if [ "$rootCount" = 0 ] ; then
 			echo "🙋 WARNING: $artCmd: $artMember sees no Google folder named $agentsArtifactGoogleRoot -- create the team folder with that name and share it with every team account. Nothing was published" >&2
 			return 6
@@ -432,7 +432,7 @@ AgentsToolsArtifactPublish(){
 
 	## The record completed: an untyped document gets its own, named by its title.
 	if [ -z "$artNumber" ] ; then
-		recordSlug="$( printf '%s' "$artTitle" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | LC_ALL=C tr -c 'abcdefghijklmnopqrstuvwxyz0123456789' '-' | LC_ALL=C tr -s '-' | cut -c1-40 | LC_ALL=C sed 's/^-//;s/-$//' )"
+		recordSlug="$( printf '%s' "$artTitle" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | LC_ALL=C tr -c 'abcdefghijklmnopqrstuvwxyz0123456789' '-' | LC_ALL=C tr -s '-' | cut -c1-40 | sed 's/^-//;s/-$//' )"
 		artRecord="$MDAT_DATA_ROOT/audit/artifact-$( date -u +%Y%m%dT%H%MZ )-${recordSlug:-document}"
 		[ ! -e "$artRecord.md" ] || artRecord="$artRecord-$$"
 		artRecord="$artRecord.md"

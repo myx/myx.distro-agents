@@ -37,7 +37,7 @@ rigCall(){ ## tool, the JSON arguments -- the tool's whole answer
 		MDAT_SPAWN_AGENT=keeper-rig MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$rigHarness" --intern-tool "$1" 2> /dev/null )
 }
 rigCount(){ ## text, fixed string -- the lines of the text holding it
-	printf '%s\n' "$1" | LC_ALL=C awk -v want="$2" 'BEGIN { c = 0 ; } index($0, want) { c++ ; } END { print c ; }'
+	printf '%s\n' "$1" | awk -v want="$2" 'BEGIN { c = 0 ; } index($0, want) { c++ ; } END { print c ; }'
 }
 
 echo "-- 1. CheckList: operation and text are refused --"
@@ -63,7 +63,7 @@ echo "-- 4. the cache --"
 rigCache="$rigWs/.local/temp/mdat-harness-tool-args"
 rigCacheFrom="" ; [ ! -f "$rigCache" ] || { IFS= read -r rigCacheFrom < "$rigCache" ; } || :
 rigAssert "the cache names the wire it was read from, first" "$rigCacheFrom" "$rigHere/harness/AgentsOpenAiChatWire.sh"
-rigAssert "and holds the CheckList row" "$( [ -f "$rigCache" ] && LC_ALL=C awk -F '\t' '$1 == "CheckList" { print $2 ; }' "$rigCache" )" "background timeout timeout_action sync async todos member append session description"
+rigAssert "and holds the CheckList row" "$( [ -f "$rigCache" ] && awk -F '\t' '$1 == "CheckList" { print $2 ; }' "$rigCache" )" "background timeout timeout_action sync async todos member append session description"
 
 echo "-- 5. a fresh cache is read; an old one, or another origin's, is built again --"
 printf '%s\n%s\t%s\n' "$rigHere/harness/AgentsOpenAiChatWire.sh" ListAgents "view bogus" > "$rigCache"

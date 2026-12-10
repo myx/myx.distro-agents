@@ -20,7 +20,7 @@ rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigHarness="$rigLib/harness/AgentsUniversalHarness.sh"
 ## The name of the address field, read where it is held, so a rename is one line there.
-rigReportsTo="$( LC_ALL=C sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" )"
+rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" )"
 rigFixture="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/review-prompt.curl.stub.sh"
 
 rigRefuse(){
@@ -256,7 +256,7 @@ rigRead
 rigAssert "nothing is decided: it comes back as a comment" "$( rigReadLine 'ESCALATION: ' ):$( rigReadLine 'VERDICT: ' )" "ESCALATION: $( rigId ) open:VERDICT: RETURNED"
 rigAssert "the review stays open"                          "$( rigLoc ):$( rigField status )" "review:reply-pending"
 rigAssert "no verdict line is on the item"                 "$( rigDecisions '[a-z-]+ verdict: ' )" 0
-rigAssert "what he wrote is kept with the answer"          "$( LC_ALL=C grep -c 'ok looks fine' "$( rigRecord )" )" 1
+rigAssert "what he wrote is kept with the answer"          "$( grep -c 'ok looks fine' "$( rigRecord )" )" 1
 
 echo "-- 3. a reject by his click under the post, with what to change beside it --"
 rigStart reject-click
@@ -266,7 +266,7 @@ rigDirect
 rigThread "$( rigClick x URIGOWNER )" "$( rigReply 000250 URIGOWNER 'wrong approach' )"
 rigRead
 rigAssert "the click beside his words is a reject"         "$( rigReadLine 'VERDICT: ' )" "VERDICT: reject"
-rigAssert "the item is pending, marked rejected"           "$( rigLoc ):$( LC_ALL=C grep -c -x 'status: review-rejected' "$( rigItemFile )" )" "pending:1"
+rigAssert "the item is pending, marked rejected"           "$( rigLoc ):$( grep -c -x 'status: review-rejected' "$( rigItemFile )" )" "pending:1"
 rigAssert "Decisions: rejected, signed human-owner"        "$( rigDecisions 'human-owner verdict: rejected: wrong approach' )" 1
 
 echo "-- 4. a conversation that is not direct is never read that way --"

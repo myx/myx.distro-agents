@@ -26,7 +26,7 @@ rigCleanup(){
 	local cleanOne cleanLeft=30
 	: > "$rigTmp/release"
 	while [ "$cleanLeft" -gt 0 ] ; do
-		cleanOne="$( LC_ALL=C grep -c -x -F -- 'status: spawn-started' "$rigSp"/*/*.spawn.md 2> /dev/null | LC_ALL=C awk -F: '$2 > 0' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+		cleanOne="$( grep -c -x -F -- 'status: spawn-started' "$rigSp"/*/*.spawn.md 2> /dev/null | awk -F: '$2 > 0' | wc -l | LC_ALL=C tr -d ' ' )"
 		[ "$cleanOne" = 0 ] || [ "$cleanLeft" -lt 15 ] || { sleep 1 ; cleanLeft=$(( cleanLeft - 1 )) ; continue ; }
 		break
 	done
@@ -59,7 +59,7 @@ printf '%s\n' '#!/bin/sh' '## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) -- 
 	'exit 0' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 : > "$rigTmp/launches"
-rigLaunches(){ LC_ALL=C wc -l < "$rigTmp/launches" | LC_ALL=C tr -d ' ' ; }
+rigLaunches(){ wc -l < "$rigTmp/launches" | LC_ALL=C tr -d ' ' ; }
 
 rigPass=0
 rigFail=0
@@ -121,16 +121,16 @@ rigItem item-open rigopen running
 
 echo "-- 1. the add to a run whose agents stopped resumes its executor --"
 rigOut="$( rigAdd rigdead RIG-CHECK-TASK )"
-rigAssert "the add reaches the run's list" "$( LC_ALL=C grep -c -F -- 'RIG-CHECK-TASK' "$rigAgents/spawned/rigdead/keeper-rig.checklist.md" 2> /dev/null || : )" "1"
+rigAssert "the add reaches the run's list" "$( grep -c -F -- 'RIG-CHECK-TASK' "$rigAgents/spawned/rigdead/keeper-rig.checklist.md" 2> /dev/null || : )" "1"
 rigAssert "and one launch starts the executor again" "$( rigLaunches )" "1"
-rigAssert "and a resumed line names the run" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^resumed .* rigdead ' )" "1"
+rigAssert "and a resumed line names the run" "$( printf '%s\n' "$rigOut" | grep -c '^resumed .* rigdead ' )" "1"
 rigAssert "and its item is out of review" "$( rigItemIn item-dead )" "running"
 
 echo "-- 2. control: the add to a run still open leaves it running --"
 rigOut="$( rigAdd rigopen RIG-OPEN-TASK )"
-rigAssert "the item lands on the open run's list" "$( LC_ALL=C grep -c -F -- 'RIG-OPEN-TASK' "$rigAgents/spawned/rigopen/keeper-rig.checklist.md" 2> /dev/null || : )" "1"
+rigAssert "the item lands on the open run's list" "$( grep -c -F -- 'RIG-OPEN-TASK' "$rigAgents/spawned/rigopen/keeper-rig.checklist.md" 2> /dev/null || : )" "1"
 rigAssert "and no launch is made for it" "$( rigLaunches )" "1"
-rigAssert "and no resumed line is said" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^resumed ' )" "0"
+rigAssert "and no resumed line is said" "$( printf '%s\n' "$rigOut" | grep -c '^resumed ' )" "0"
 
 echo "-- 3. nothing stays running behind this check --"
 : > "$rigTmp/release"

@@ -57,7 +57,7 @@ rigOp(){ ## result file, store path
 	printf '%s' "$?" > "$1.rc"
 }
 rigHolds(){ ## file, text
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 
 echo "-- a missing store with a remote set is cloned by the first op --"
@@ -73,20 +73,20 @@ rigScenario twice "$rigTmp/remote.git"
 rigOp "$rigDir/a" "$rigDir/store" &
 rigOp "$rigDir/b" "$rigDir/store" &
 wait
-rigAssert "exactly one of them cloned"                 "$( cat "$rigDir/a.err" "$rigDir/b.err" | LC_ALL=C grep -c 'no local board existed, cloned' || : )" 1
+rigAssert "exactly one of them cloned"                 "$( cat "$rigDir/a.err" "$rigDir/b.err" | grep -c 'no local board existed, cloned' || : )" 1
 rigAssert "and the store is one clone"                 "$( git -C "$rigDir/store" rev-parse --is-inside-work-tree 2>/dev/null )" true
 
 echo "-- a clone that fails warns once, and the op goes on --"
 rigScenario fails "$rigTmp/missing.git"
 rigOp "$rigDir/f" "$rigDir/store"
-rigAssert "one warning"                                "$( LC_ALL=C grep -c 'cloning .* failed, so this write stays local and uncommitted' "$rigDir/f.err" || : )" 1
+rigAssert "one warning"                                "$( grep -c 'cloning .* failed, so this write stays local and uncommitted' "$rigDir/f.err" || : )" 1
 rigAssert "the op still wrote its note"                "$( [ -f "$rigDir/store/inboxes/magic-tester/incoming/note-rig.md" ] && printf yes || printf no )" yes
 
 echo "-- control: an existing clone is not touched --"
 rigScenario existing "$rigTmp/missing.git"
 git clone -q "$rigTmp/remote.git" "$rigDir/store" 2>/dev/null || rigRefuse "could not make the existing clone"
 rigOp "$rigDir/e" "$rigDir/store"
-rigAssert "no clone is attempted against a remote that would fail" "$( LC_ALL=C grep -c -E 'cloned|cloning' "$rigDir/e.err" || : )" 0
+rigAssert "no clone is attempted against a remote that would fail" "$( grep -c -E 'cloned|cloning' "$rigDir/e.err" || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TEAM DATA CLONE AT DISPATCH CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

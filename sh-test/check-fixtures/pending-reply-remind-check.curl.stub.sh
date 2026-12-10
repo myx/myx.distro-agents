@@ -4,7 +4,7 @@
 ## from the scenario directory. A thread read answers replies.<ts>.json of the scenario for the thread of that
 ## ts, else that thread with its first message alone. Opens no socket.
 set -u
-rigAuth="$( LC_ALL=C sed -n 's/^Authorization: Bearer //p' | head -1 )"
+rigAuth="$( sed -n 's/^Authorization: Bearer //p' | head -1 )"
 rigMethod="no-method"
 rigBody=""
 rigTs=""

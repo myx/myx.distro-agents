@@ -18,7 +18,7 @@ AgentsToolsCommsSlackAliasShown(){ ## name as the line shows it, alias
 ## One field, counted from 1, of a tab-separated presentation line. Empty
 ## fields count, which a plain `read` would collapse.
 AgentsToolsCommsSlackPresentationField(){ ## number, line
-	printf '%s\n' "$2" | LC_ALL=C awk -F'\t' -v wanted="$1" '{ print $wanted ; }'
+	printf '%s\n' "$2" | awk -F'\t' -v wanted="$1" '{ print $wanted ; }'
 }
 ## One member's row of one team-members-names registry, as "<mark> TAB <first> TAB
 ## <family> TAB <alias>", an absent value empty. A registry that is not there, or holds
@@ -26,7 +26,7 @@ AgentsToolsCommsSlackPresentationField(){ ## number, line
 ## so they are turned back here for the two name fields.
 AgentsToolsCommsSlackMemberPresentationRow(){ ## member, registry file
 	[ -f "$2" ] || return 1
-	LC_ALL=C awk -v who="$1" '
+	awk -v who="$1" '
 		$1 == who {
 			for ( fieldIndex = 2 ; fieldIndex <= 5 ; fieldIndex++ ) { if ( $fieldIndex == "-" ) { $fieldIndex = "" ; } ; }
 			gsub( /_/, " ", $3 ) ;
@@ -60,7 +60,7 @@ AgentsToolsCommsSlackMemberPresentation(){ ## member
 ## client's row is not asked for its alias: that one is its persona's, for the other
 ## organisation, and inside our team a client goes by its member name.
 AgentsToolsCommsSlackAliasTakenHere(){ ## alias, the member that would take it
-	LC_ALL=C awk -v want="$1" -v who="$2" '
+	awk -v want="$1" -v who="$2" '
 		$1 == who { next ; }
 		$1 == want || ( $1 !~ /^client-/ && $5 == want ) { taken = 1 ; exit ; }
 		END { exit taken ? 0 : 1 ; }
@@ -160,7 +160,7 @@ AgentsToolsCommsSlackUnreachableReport(){ ## the addressees, the sending member
 	done
 	[ -z "$reportOut" ] || printf 'SENT_MESSAGE_UNREACHABLE_MEMBERS=%s\n' "${reportOut% }"
 	## The same said plainly, for the agent that reads the send's answer: the key line is for the readers that pick it out by name.
-	[ -z "$reportOut" ] || printf 'NOTE: no live run of %s: the message was posted, and is read at that member’s next start\n' "$( printf '%s' "${reportOut% }" | LC_ALL=C sed 's/ /, /g' )"
+	[ -z "$reportOut" ] || printf 'NOTE: no live run of %s: the message was posted, and is read at that member’s next start\n' "$( printf '%s' "${reportOut% }" | sed 's/ /, /g' )"
 }
 
 ## The last sends of this run, kept by the send that makes them: one message is sent once, which is the sender's problem.
@@ -185,6 +185,6 @@ AgentsSessionSentRecentAdd(){ ## session, epoch, place, cksum of the body
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionFolderInto recentFolder "${MMDAPP:-}" "$1" || return 0
-	{ [ ! -f "$recentFolder/sent.recent" ] || LC_ALL=C tail -n 49 "$recentFolder/sent.recent" ; printf '%s\t%s\t%s\n' "$2" "$3" "$4" ; } > "$recentFolder/sent.recent.tmp" 2> /dev/null && mv -f "$recentFolder/sent.recent.tmp" "$recentFolder/sent.recent" 2> /dev/null || :
+	{ [ ! -f "$recentFolder/sent.recent" ] || tail -n 49 "$recentFolder/sent.recent" ; printf '%s\t%s\t%s\n' "$2" "$3" "$4" ; } > "$recentFolder/sent.recent.tmp" 2> /dev/null && mv -f "$recentFolder/sent.recent.tmp" "$recentFolder/sent.recent" 2> /dev/null || :
 	return 0
 }

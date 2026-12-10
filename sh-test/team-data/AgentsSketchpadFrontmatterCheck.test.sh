@@ -16,7 +16,7 @@ rigControl="$( printf '# no frontmatter\n' | LC_ALL=C awk "$rigScan" )"
 rigFound="$( find "$rigPad" -type f -name '*.md' -exec awk "$rigScan" {} + 2> /dev/null )"
 if [ -n "$rigFound" ] ; then
 	printf '%s\n' "$rigFound" | sed "s#^$rigPad/##"
-	echo "⛔ SKETCHPAD FRONTMATTER CHECK FAILED: $( printf '%s\n' "$rigFound" | LC_ALL=C awk 'END { print NR ; }' ) document(s) with no frontmatter type" >&2
+	echo "⛔ SKETCHPAD FRONTMATTER CHECK FAILED: $( printf '%s\n' "$rigFound" | awk 'END { print NR ; }' ) document(s) with no frontmatter type" >&2
 	exit 1
 fi
 echo "SKETCHPAD_FRONTMATTER: OK (control seen, every todo-sketchpad document read)"

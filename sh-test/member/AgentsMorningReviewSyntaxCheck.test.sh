@@ -58,14 +58,14 @@ OPS
 ## What one operation's line must be, as the routine carries it: its help page's syntax line as a bullet. Nothing
 ## where that page holds no line for the operation.
 rigWanted(){ ## help directory, operation, page name -- the bullet
-	LC_ALL=C awk -v op="--$2" '
+	awk -v op="--$2" '
 		index($0, "📘 syntax: ") == 1 { line = $0 ; sub(/^📘 syntax: /, "", line) ; n = split(line, w, " ") ; if (w[2] == op) { printf "- `%s`\n", line ; exit ; } ; }
 	' "$1/$3" 2> /dev/null
 }
 ## The routine's own tooling block as its text reaches the prefix: the last `Tooling operations` heading, whose
 ## level the mix raises by one, and the lines under it to the next heading.
 rigBlock(){ ## mixed text, where to write the block
-	LC_ALL=C awk '
+	awk '
 		/^#+ Tooling operations$/ { inside = 1 ; block = "" ; next ; }
 		inside && /^#/ { seen = block ; inside = 0 ; next ; }
 		inside { block = block $0 "\n" ; }
@@ -83,7 +83,7 @@ rigRows(){ ## text file, help directory -- one row a fault
 			printf '%s: its help page carries no syntax line for it\n' "$rowOp"
 			continue
 		fi
-		rowCount="$( LC_ALL=C grep -c -x -F -- "$rowWant" "$1" || : )"
+		rowCount="$( grep -c -x -F -- "$rowWant" "$1" || : )"
 		case "$rowCount" in
 			1) ;;
 			0) printf '%s: the line its help page gives is not there: %s\n' "$rowOp" "$rowWant" ;;
@@ -92,12 +92,12 @@ rigRows(){ ## text file, help directory -- one row a fault
 	done <<< "$( rigOps )"
 }
 rigRowCount(){ ## text file, help directory -- how many lines it faults on
-	rigRows "$1" "$2" | LC_ALL=C grep -c . || :
+	rigRows "$1" "$2" | grep -c . || :
 }
 
 echo "-- 1. the routine asks for its text in the prefix --"
 rigAssert "the routine declares cache-prefix: routine" \
-	"$( LC_ALL=C awk 'NR == 1 { next ; } $0 == "---" { exit ; } /^cache-prefix: / { sub(/^cache-prefix: /, "") ; print ; exit ; }' "$rigRoutine" )" "routine"
+	"$( awk 'NR == 1 { next ; } $0 == "---" { exit ; } /^cache-prefix: / { sub(/^cache-prefix: /, "") ; print ; exit ; }' "$rigRoutine" )" "routine"
 
 echo "-- 2. the six lines are copied from their help pages --"
 rigBlock "$rigRoutine" "$rigTmp/own-block"

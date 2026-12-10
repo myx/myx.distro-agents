@@ -82,23 +82,23 @@ rigWithdraw(){ ## -- the settle's output and status
 
 echo "-- 1. the control: a thread that reads is OPEN, not UNREADABLE --"
 rigScene ok control
-rigAssert "the record is reported OPEN" "$( rigCollect | LC_ALL=C grep -c -x -F "OPEN $rigId - | Does the rig answer?" )" "1"
-rigAssert "and nothing says it could not be read" "$( rigCollect | LC_ALL=C grep -c 'UNREADABLE' || : )" "0"
+rigAssert "the record is reported OPEN" "$( rigCollect | grep -c -x -F "OPEN $rigId - | Does the rig answer?" )" "1"
+rigAssert "and nothing says it could not be read" "$( rigCollect | grep -c 'UNREADABLE' || : )" "0"
 
 echo "-- 2. a thread Slack will not hand back is a tooling fault, named --"
 rigScene refused unreadable
 printf '{"ok":false,"error":"channel_not_found"}\n' > "$rigScn/replies.$rigRoot.json"
 rigUnreadable="$( rigCollect )"
 rigAssert "the record is reported UNREADABLE" "$( printf '%s\n' "$rigUnreadable" | LC_ALL=C grep -c "^UNREADABLE $rigId " )" "1"
-rigAssert "and it names the conversation that could not be read" "$( printf '%s\n' "$rigUnreadable" | LC_ALL=C grep -c -F "$rigChannel:$rigRoot" )" "1"
-rigAssert "and it says nothing is known about it" "$( printf '%s\n' "$rigUnreadable" | LC_ALL=C grep -c 'so nothing is known about it' )" "1"
+rigAssert "and it names the conversation that could not be read" "$( printf '%s\n' "$rigUnreadable" | grep -c -F "$rigChannel:$rigRoot" )" "1"
+rigAssert "and it says nothing is known about it" "$( printf '%s\n' "$rigUnreadable" | grep -c 'so nothing is known about it' )" "1"
 
 echo "-- 3. the summary counts it, so a caller reading the count sees it --"
-rigAssert "the summary says one unreadable" "$( printf '%s\n' "$rigUnreadable" | LC_ALL=C grep -c -E '^COLLECT: .*unreadable=1$' )" "1"
+rigAssert "the summary says one unreadable" "$( printf '%s\n' "$rigUnreadable" | grep -c -E '^COLLECT: .*unreadable=1$' )" "1"
 
 echo "-- 4. the asker can still close it --"
 rigSettle="$( rigWithdraw )"
-rigAssert "the withdraw succeeds" "$( printf '%s\n' "$rigSettle" | LC_ALL=C sed -n 's/^SETTLE-EXIT=//p' )" "0"
+rigAssert "the withdraw succeeds" "$( printf '%s\n' "$rigSettle" | sed -n 's/^SETTLE-EXIT=//p' )" "0"
 rigAssert "and the record leaves pending/" "$( [ -f "$rigWs/.local/agents/pending/$rigId.md" ] && printf still-there || printf gone )" "gone"
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"

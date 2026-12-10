@@ -55,16 +55,16 @@ rigList="$( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.StartedR
 rigRows="$( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.include" && AgentsToolsSpawnedRecordRows "$rigWs" spawn-id session-id owner status run-process parent-session-id agent-less )"
 
 echo "-- 1. the resumed run's own record is listed, and the first record once --"
-rigAssert "the list holds the resumed run's own record" "$( printf '%s\n' "$rigList" | LC_ALL=C grep -c -F -- '/rigsess1/rigrun2x.spawn.md' )" 1
-rigAssert "the session's first record stands in the list once" "$( printf '%s\n' "$rigList" | LC_ALL=C grep -c -F -- '/rigsess1/rigsess1.spawn.md' )" 1
+rigAssert "the list holds the resumed run's own record" "$( printf '%s\n' "$rigList" | grep -c -F -- '/rigsess1/rigrun2x.spawn.md' )" 1
+rigAssert "the session's first record stands in the list once" "$( printf '%s\n' "$rigList" | grep -c -F -- '/rigsess1/rigsess1.spawn.md' )" 1
 echo "-- 2. a session of one run --"
-rigAssert "control: its record stands once" "$( printf '%s\n' "$rigList" | LC_ALL=C grep -c -F -- '/rigsess2/rigsess2.spawn.md' )" 1
+rigAssert "control: its record stands once" "$( printf '%s\n' "$rigList" | grep -c -F -- '/rigsess2/rigsess2.spawn.md' )" 1
 echo "-- 3. the rows --"
-rigAssert "the rows carry the resumed run as spawn-started" "$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' '$5 == "rigsess1" && $7 == "spawn-started"' | LC_ALL=C grep -c . )" 1
+rigAssert "the rows carry the resumed run as spawn-started" "$( printf '%s\n' "$rigRows" | awk -F'\t' '$5 == "rigsess1" && $7 == "spawn-started"' | grep -c . )" 1
 echo "-- 4. start-failing --"
 rigFailing="$( MMDAPP="$rigWs" ; MDLT_ORIGIN="$MDLT_ORIGIN" ; . "$rigPackage/sh-lib/supervise/AgentsTools.SuperviseStartFailing.include" && AgentsToolsSuperviseStartFailing "$rigWs" "$rigNow" "$rigRows" 2> /dev/null )"
-rigAssert "control: the kind fires on this rig, for the session with two failed starts and no run open" "$( printf '%s\n' "$rigFailing" | LC_ALL=C grep -c -F -- 'start-failing ws rigsess3 ' )" 1
-rigAssert "a session whose resumed run is open is not named" "$( printf '%s\n' "$rigFailing" | LC_ALL=C grep -c -F -- 'start-failing ws rigsess1 ' )" 0
+rigAssert "control: the kind fires on this rig, for the session with two failed starts and no run open" "$( printf '%s\n' "$rigFailing" | grep -c -F -- 'start-failing ws rigsess3 ' )" 1
+rigAssert "a session whose resumed run is open is not named" "$( printf '%s\n' "$rigFailing" | grep -c -F -- 'start-failing ws rigsess1 ' )" 0
 
 printf 'SPAWNED_RESUMED_RUN_RECORDS: %s (%d assertions, offline, rig tree only)\n' "$( [ "$rigFail" = 0 ] && echo OK || echo FAIL )" "$(( rigPass + rigFail ))"
 [ "$rigFail" = 0 ] || exit 1

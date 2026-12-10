@@ -119,16 +119,16 @@ rigRows(){ ## -- how many lines the last stdout holds
 	wc -l < "$rigTmp/out" | LC_ALL=C tr -d ' '
 }
 rigRowOf(){ ## short name of a session -- its row of the last stdout, TAB written as `|`
-	LC_ALL=C awk -F'\t' -v wantId="$( rigId "$1" )" '$1 == "control" && $2 == wantId { gsub( /\t/, "|" ) ; print ; }' "$rigTmp/out"
+	awk -F'\t' -v wantId="$( rigId "$1" )" '$1 == "control" && $2 == wantId { gsub( /\t/, "|" ) ; print ; }' "$rigTmp/out"
 }
 rigField(){ ## short name of a session, field number -- that field of its row
-	LC_ALL=C awk -F'\t' -v wantId="$( rigId "$1" )" -v wantField="$2" '$1 == "control" && $2 == wantId { print $wantField ; }' "$rigTmp/out"
+	awk -F'\t' -v wantId="$( rigId "$1" )" -v wantField="$2" '$1 == "control" && $2 == wantId { print $wantField ; }' "$rigTmp/out"
 }
 rigTroubles(){ ## -- how many lines of the last stderr are an error or a warning, but for the one every rig of this package gets
-	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
+	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigSaid(){ ## fixed text -- how many lines of the last stderr hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigTmp/err" || :
+	grep -c -F -- "$1" "$rigTmp/err" || :
 }
 rigWaitFor(){ ## seconds, test command...
 	local waitLeft=$(( $1 * 5 )) ; shift
@@ -161,10 +161,10 @@ rigMade(){ ## short name of a session -- how many starts the log of its thread h
 	LC_ALL=C grep -c -E -- "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z a start of the control thread of session $( rigId "$1" ) is made: pid [0-9]+, begun [^ ]+\$" "$rigStores/$( rigId "$1" )/control/log" 2> /dev/null || :
 }
 rigLogHas(){ ## short name of a session, fixed text -- how many lines of its log hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigStores/$( rigId "$1" )/control/log" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigStores/$( rigId "$1" )/control/log" 2> /dev/null || :
 }
 rigState(){ ## short name of a session -- the word of its state file
-	LC_ALL=C sed -n 's/^state: //p' "$rigStores/$( rigId "$1" )/control/state" 2> /dev/null | LC_ALL=C sed -n '1p'
+	sed -n 's/^state: //p' "$rigStores/$( rigId "$1" )/control/state" 2> /dev/null | sed -n '1p'
 }
 rigStateIs(){ ## short name of a session, word
 	[ "$( rigState "$1" )" = "$2" ]
@@ -195,11 +195,11 @@ rigAssert "a session with a live run and a dead thread: one control row, started
 	"$rigRc:$( rigTroubles ):$( rigRows ):$( rigOut | LC_ALL=C sed 's/|[0-9][0-9]*|/|PID|/' )" "0:0:1:control|$( rigId a )|started|PID|-"
 rigAssert "that process is the thread: the pid file of the session names it, and one process shows as the thread of that session" "$( rigHolder a ):$( rigThreads a )" "$rigA:1"
 rigAssert "it shows in the process list by the tooling script, its operation and its session" \
-	"$( "$rigTmp/bin/ps.real" -ww -o args= -p "$rigA" 2> /dev/null | LC_ALL=C grep -c -F -- "$rigTool --intern-session-control --run --session-id $( rigId a )" )" "1"
+	"$( "$rigTmp/bin/ps.real" -ww -o args= -p "$rigA" 2> /dev/null | grep -c -F -- "$rigTool --intern-session-control --run --session-id $( rigId a )" )" "1"
 rigAssert "it is in a process group of its own, not the one this check runs in" "$( [ -n "$rigA" ] && [ "$( rigGroup "$rigA" )" = "$rigA" ] && echo own || echo "[$( rigGroup "${rigA:-0}" )]" ):$( [ -n "$rigA" ] && [ "$( rigGroup "$rigA" )" != "$( rigGroup "$$" )" ] && echo apart || echo shared )" "own:apart"
 rigAssert "the lock the dead thread left is taken over, and the log of the thread says whose it was" \
-	"$( { if [ -L "$rigStores/$( rigId a )/control/lock" ] ; then readlink "$rigStores/$( rigId a )/control/lock" ; else cat "$rigStores/$( rigId a )/control/lock" 2> /dev/null ; fi ; } | LC_ALL=C awk '{ print $1 ; }' ):$( rigLogHas a "took over the lock of pid $rigGonePid, which is gone" )" "$rigA:1"
-rigAssert "the log holds the one start, with the process it made and when that process began" "$( rigMade a ):$( rigLogHas a "is made: pid $rigA, begun $( rigProcBegan "$rigA" | LC_ALL=C awk '{ print $2 ; }' )" )" "1:1"
+	"$( { if [ -L "$rigStores/$( rigId a )/control/lock" ] ; then readlink "$rigStores/$( rigId a )/control/lock" ; else cat "$rigStores/$( rigId a )/control/lock" 2> /dev/null ; fi ; } | awk '{ print $1 ; }' ):$( rigLogHas a "took over the lock of pid $rigGonePid, which is gone" )" "$rigA:1"
+rigAssert "the log holds the one start, with the process it made and when that process began" "$( rigMade a ):$( rigLogHas a "is made: pid $rigA, begun $( rigProcBegan "$rigA" | awk '{ print $2 ; }' )" )" "1:1"
 rigWaitFor 10 rigStateIs a running
 rigAssert "the thread watches: the state of the session reads running" "$( rigState a )" "running"
 rigProcNoteFrom "$rigStores/$( rigId a )/control/pid"
@@ -207,11 +207,11 @@ rigProcSignal HUP "$rigA" ; sleep 1
 rigAssert "a hangup does not end it" "thread:$( rigHolder a )" "${rigA:+thread}:$rigA"
 
 echo "-- 2. a thread that lives is left alone --"
-rigPidPrint="$( ls -i "$rigStores/$( rigId a )/control/pid" | LC_ALL=C awk '{ print $1 ; }' ):$( cat "$rigStores/$( rigId a )/control/pid" )"
+rigPidPrint="$( ls -i "$rigStores/$( rigId a )/control/pid" | awk '{ print $1 ; }' ):$( cat "$rigStores/$( rigId a )/control/pid" )"
 rigRun "$rigOp" --session-id "$( rigId a )" ; rigRc=$?
 rigAssert "a session whose thread is alive: alive with its process, status 0, no error" "$rigRc:$( rigTroubles ):$( rigRows ):$( rigOut )" "0:0:1:control|$( rigId a )|alive|$rigA|-"
 rigAssert "nothing was started: the pid file is as it was, one thread shows, and the log holds its one start" \
-	"$( ls -i "$rigStores/$( rigId a )/control/pid" | LC_ALL=C awk '{ print $1 ; }' ):$( cat "$rigStores/$( rigId a )/control/pid" ) $( rigThreads a ) $( rigMade a )" "$rigPidPrint 1 1"
+	"$( ls -i "$rigStores/$( rigId a )/control/pid" | awk '{ print $1 ; }' ):$( cat "$rigStores/$( rigId a )/control/pid" ) $( rigThreads a ) $( rigMade a )" "$rigPidPrint 1 1"
 rigRun "$rigOp" --session-id "$( rigId a2 )" ; rigRc=$?
 rigAssert "the own id of a run that joined a session names that session" "$rigRc:$( rigOut )" "0:control|$( rigId a )|alive|$rigA|-"
 
@@ -231,9 +231,9 @@ rigAssert "--all prints a row for each session that needed a thread and had none
 	"$rigRc:$( rigTroubles ):$( rigOut | LC_ALL=C sed 's/|[0-9][0-9]*|/|PID|/' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "0:0:control|$( rigId b )|started|PID|- control|$( rigId d )|started|PID|- "
 rigAssert "a thread runs for each of the two, and each row names it" "$( rigThreads b ):$( rigThreads d ):$( [ "$( rigHolder b )" = "$( rigField b 4 )" ] && echo named ):$( [ "$( rigHolder d )" = "$( rigField d 4 )" ] && echo named )" "1:1:named:named"
 rigAssert "and no thread for the others, nor a control folder: one thread for the first still, none for the four" \
-	"$( rigThreads a ):$( rigThreads c ):$( rigThreads e ):$( rigThreads f ):$( rigThreads u ):$( ls -d "$rigStores/$( rigId c )/control" "$rigStores/$( rigId e )/control" "$rigStores/$( rigId f )/control" "$rigStores/$( rigId u )/control" 2> /dev/null | LC_ALL=C grep -c . )" "1:0:0:0:0:0"
+	"$( rigThreads a ):$( rigThreads c ):$( rigThreads e ):$( rigThreads f ):$( rigThreads u ):$( ls -d "$rigStores/$( rigId c )/control" "$rigStores/$( rigId e )/control" "$rigStores/$( rigId f )/control" "$rigStores/$( rigId u )/control" 2> /dev/null | grep -c . )" "1:0:0:0:0:0"
 rigWaitFor 10 rigStateIs b running
-rigAssert "the thread of the session with no run alive and an open record stays, and that of the live one reads running" "$( rigHolder d | LC_ALL=C grep -c . ):$( rigState b )" "1:running"
+rigAssert "the thread of the session with no run alive and an open record stays, and that of the live one reads running" "$( rigHolder d | grep -c . ):$( rigState b )" "1:running"
 rigRun "$rigOp" --all ; rigRc=$?
 rigAssert "a second check finds nothing to start: no row, a note, status 0" "$rigRc:$( rigRows ):$( rigTroubles ):$( rigSaid 'no session of this workspace needs its control thread started, so nothing was started' )" "0:0:0:1"
 
@@ -261,7 +261,7 @@ rigAssert "a finished session needs none: not-needed, status 0, no folder made a
 ## A finished session keeps a dead thread's pid file and lock for good: the start answering not-needed removes those two alone.
 rigListed(){ ## short name of a session -- the word the list of sessions shows for its control thread
 	rigRun --manager-session-list
-	LC_ALL=C awk -F'\t' -v wantId="$( rigId "$1" )" '$1 == "session" && $2 == wantId { print $11 ; }' "$rigTmp/out"
+	awk -F'\t' -v wantId="$( rigId "$1" )" '$1 == "session" && $2 == wantId { print $11 ; }' "$rigTmp/out"
 }
 rigStand '' rigLeftPid ; rigLeft="$( rigProcBegan "$rigLeftPid" )"
 rigProcSignal KILL "$rigLeftPid" ; rigWaitFor 10 rigEnded "$rigLeftPid"
@@ -316,7 +316,7 @@ done
 wait
 cat "$rigTmp/twice.1.out" "$rigTmp/twice.2.out" > "$rigTmp/out" ; cp "$rigTmp/out" "$rigTmp/out.kept.twice"
 rigAssert "two calls at the same moment for one session with no thread: one thread runs, one call started it and the other is told it is alive, both naming that process" \
-	"$( rigThreads h ):$( LC_ALL=C awk -F'\t' '{ print $3 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ):$( LC_ALL=C awk -F'\t' '{ print $4 ; }' "$rigTmp/out" | LC_ALL=C sort -u | LC_ALL=C grep -c . ):$( [ "$( rigHolder h )" = "$( LC_ALL=C awk -F'\t' 'NR == 1 { print $4 ; }' "$rigTmp/out" )" ] && echo holder )" "1:alive started :1:holder"
+	"$( rigThreads h ):$( awk -F'\t' '{ print $3 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ):$( awk -F'\t' '{ print $4 ; }' "$rigTmp/out" | LC_ALL=C sort -u | grep -c . ):$( [ "$( rigHolder h )" = "$( awk -F'\t' 'NR == 1 { print $4 ; }' "$rigTmp/out" )" ] && echo holder )" "1:alive started :1:holder"
 
 echo "-- 7. a thread that cannot be started says why --"
 rigRec i i i "$rigHost" spawn-started '' ; rigStand i
@@ -345,8 +345,8 @@ cat > "$rigFake/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" <<'RIG
 rigSay="$RIG_TMP/stand-in.$$"
 {
 	printf 'args: %s\n' "$*"
-	env | LC_ALL=C grep -E '^(MDAT_SPAWN_[A-Z_]*|MDAT_SESSION_ID|MDAT_SESSION_THREAD|MDAT_CONVERSATION_THREADS|harnessSessionId|harnessAgent|CLAUDE_CODE_SESSION_ID)=' | LC_ALL=C sed 's/^/env: /'
-	env | LC_ALL=C grep -E '^(MMDAPP|RIG_KEPT)=' | LC_ALL=C sed -e 's/=.*$//' -e 's/^/kept: /'
+	env | LC_ALL=C grep -E '^(MDAT_SPAWN_[A-Z_]*|MDAT_SESSION_ID|MDAT_SESSION_THREAD|MDAT_CONVERSATION_THREADS|harnessSessionId|harnessAgent|CLAUDE_CODE_SESSION_ID)=' | sed 's/^/env: /'
+	env | LC_ALL=C grep -E '^(MMDAPP|RIG_KEPT)=' | sed -e 's/=.*$//' -e 's/^/kept: /'
 	for rigFd in 5 9 ; do ( : >&"$rigFd" ) 2> /dev/null && printf 'descriptor %s: open\n' "$rigFd" || printf 'descriptor %s: closed\n' "$rigFd" ; done
 	[ /dev/fd/0 -ef /dev/null ] && printf 'input: /dev/null\n' || printf 'input: other\n'
 } > "$rigSay"
@@ -374,15 +374,15 @@ rigCall(){ ## short name of a session -- the function alone, called as a starter
 rigRec k k k "$rigHost" spawn-started ''
 mkdir -p "$rigStores/$( rigId k )"
 rigCall k
-rigK="$( LC_ALL=C sed -n '1s/^started //p' "$rigTmp/fn.out" )"
+rigK="$( sed -n '1s/^started //p' "$rigTmp/fn.out" )"
 rigAssert "it answers started with the process, status 0, and at once, though what it started goes on for minutes; the job control of its caller is as it was" \
-	"$( LC_ALL=C sed -n '1s/ [0-9][0-9]*$/ PID/p' "$rigTmp/fn.out" ):$( LC_ALL=C sed -n '2p' "$rigTmp/fn.out" | LC_ALL=C awk '{ print $1, $2, ( $4 <= 3 ? "at-once" : $4 ), $5, $6 ; }' )" "started PID:rc 0 at-once monitor off"
+	"$( LC_ALL=C sed -n '1s/ [0-9][0-9]*$/ PID/p' "$rigTmp/fn.out" ):$( sed -n '2p' "$rigTmp/fn.out" | awk '{ print $1, $2, ( $4 <= 3 ? "at-once" : $4 ), $5, $6 ; }' )" "started PID:rc 0 at-once monitor off"
 rigWaitFor 10 test -f "$rigTmp/stand-in.$rigK"
 rigProcNoteFrom <( rigControlThreadNotes "$rigTmp" )
 rigAssert "what it started is the tooling script with the operation and the session as its arguments, alive, in a process group of its own" \
-	"$( LC_ALL=C sed -n 's/^args: //p' "$rigTmp/stand-in.$rigK" 2> /dev/null ):$( rigEnded "$rigK" && echo ended || echo alive ):$( [ "$( rigGroup "$rigK" )" = "$rigK" ] && echo own || echo "$( rigGroup "$rigK" )" )" "--intern-session-control --run --session-id $( rigId k ):alive:own"
+	"$( sed -n 's/^args: //p' "$rigTmp/stand-in.$rigK" 2> /dev/null ):$( rigEnded "$rigK" && echo ended || echo alive ):$( [ "$( rigGroup "$rigK" )" = "$rigK" ] && echo own || echo "$( rigGroup "$rigK" )" )" "--intern-session-control --run --session-id $( rigId k ):alive:own"
 rigAssert "no name of a member's session is in its environment, and the workspace and what else its starter had are" \
-	"$( LC_ALL=C grep -c '^env: ' "$rigTmp/stand-in.$rigK" 2> /dev/null ):$( LC_ALL=C sed -n 's/^kept: //p' "$rigTmp/stand-in.$rigK" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "0:MMDAPP RIG_KEPT "
+	"$( grep -c '^env: ' "$rigTmp/stand-in.$rigK" 2> /dev/null ):$( sed -n 's/^kept: //p' "$rigTmp/stand-in.$rigK" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "0:MMDAPP RIG_KEPT "
 rigAssert "no descriptor of its starter is open in it, and its input is /dev/null" \
 	"$( LC_ALL=C grep -E '^(descriptor|input)' "$rigTmp/stand-in.$rigK" 2> /dev/null | LC_ALL=C tr '\n' ';' )" "descriptor 5: closed;descriptor 9: closed;input: /dev/null;"
 rigAssert "its output and its errors are the log of the thread, beside the line of the start" \
@@ -393,15 +393,15 @@ rigAssert "a hangup does not end what it started" "$( rigEnded "$rigK" && echo e
 rigProcBegan "$rigK" > "$rigStores/$( rigId k )/control/pid"
 rigCall k
 rigAssert "while a thread lives it starts nothing and answers alive, which is no error" \
-	"$( LC_ALL=C sed -n '1p' "$rigTmp/fn.out" ):$( LC_ALL=C sed -n '2p' "$rigTmp/fn.out" | LC_ALL=C awk '{ print $1, $2 ; }' ):$( ls "$rigTmp"/stand-in.* 2> /dev/null | LC_ALL=C grep -c . ):$( rigMade k )" "alive $rigK:rc 0:1:1"
+	"$( sed -n '1p' "$rigTmp/fn.out" ):$( sed -n '2p' "$rigTmp/fn.out" | awk '{ print $1, $2 ; }' ):$( ls "$rigTmp"/stand-in.* 2> /dev/null | grep -c . ):$( rigMade k )" "alive $rigK:rc 0:1:1"
 rigCall nothing
 rigAssert "an id that names nothing is refused, no process is started, and no folder is made for it" \
-	"$( LC_ALL=C sed -n '1p' "$rigTmp/fn.out" ):$( LC_ALL=C sed -n '2p' "$rigTmp/fn.out" | LC_ALL=C awk '{ print $1, $2 ; }' ):$( ls "$rigTmp"/stand-in.* 2> /dev/null | LC_ALL=C grep -c . ):$( [ -e "$rigStores/$( rigId nothing )" ] && echo folder || echo none )" \
+	"$( sed -n '1p' "$rigTmp/fn.out" ):$( sed -n '2p' "$rigTmp/fn.out" | awk '{ print $1, $2 ; }' ):$( ls "$rigTmp"/stand-in.* 2> /dev/null | grep -c . ):$( [ -e "$rigStores/$( rigId nothing )" ] && echo folder || echo none )" \
 	"failed - '$( rigId nothing )' names no session of this workspace: no folder of a session has that name, and no record carries it as its session-id:rc 1:1:none"
 ## A session a client founded: no folder under its id yet, and a record of a member carries it.
 rigRec m m1 m "$rigHost" spawn-started ''
 rigCall m
-rigM="$( LC_ALL=C sed -n '1s/^started //p' "$rigTmp/fn.out" )"
+rigM="$( sed -n '1s/^started //p' "$rigTmp/fn.out" )"
 rigAssert "a session with no folder yet, whose id a record carries, gets its folder and its start" \
 	"$( LC_ALL=C sed -n '1s/ [0-9][0-9]*$/ PID/p' "$rigTmp/fn.out" ):$( rigMade m ):$( [ -n "$rigM" ] && ! rigEnded "$rigM" && echo alive )" "started PID:1:alive"
 rigThreadsEnd
@@ -414,7 +414,7 @@ rigPre=( "MDAT_SPAWN_AGENT=keeper-myx" )
 rigRun "$rigOp" --session-id "$( rigId n )" ; rigRc=$?
 rigPre=()
 rigAssert "from inside a member's session other than magic-coordinator's, it is refused in the family's one line, and nothing is started" \
-	"$rigRc $( rigRows ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) $( rigThreads n )" "1 0 1 0"
+	"$rigRc $( rigRows ) $( grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) $( rigThreads n )" "1 0 1 0"
 rigRun "$rigOp" ; rigRc=$?
 rigAssert "with neither a session nor --all: the syntax, status 1, nothing started" "$rigRc $( rigRows ) $( rigSaid "syntax is $rigSyntax: one session by its id, or --all, and not both" ) $( rigThreads n )" "1 0 1 0"
 rigRun "$rigOp" --all --session-id "$( rigId n )" ; rigRc=$?
@@ -425,20 +425,20 @@ rigHelpInclude="$( ls "$rigHere"/*/Help.DistroAgentsTools.include )"
 rigHelpMd="$( ls "$rigHere"/*/Help.DistroAgentsTools.help.md )"
 rigSyntaxLine="📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntax"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
-	LC_ALL=C awk -v entryHead="$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" '$0 == entryHead { inEntry = 1 ; next ; } inEntry && /^\t\t--/ { inEntry = 0 ; } inEntry { print ; }' "$rigHelpMd"
+	awk -v entryHead="$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" '$0 == entryHead { inEntry = 1 ; next ; } inEntry && /^\t\t--/ { inEntry = 0 ; } inEntry { print ; }' "$rigHelpMd"
 }
-rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and in no other form" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntaxLine\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntaxLine" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : )" "1 1 1 1 1"
-rigForm="$( rigEntry | LC_ALL=C sed -n -e 's/^[[:space:]]*`\(control <.*>\)`$/\1/p' )"
+rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and in no other form" "$( grep -c -x -F -- "echo \"$rigSyntaxLine\" >&2" "$rigHelpInclude" || : ) $( grep -c -x -F -- "$rigSyntaxLine" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" "$rigHelpMd" || : ) $( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : )" "1 1 1 1 1"
+rigForm="$( rigEntry | sed -n -e 's/^[[:space:]]*`\(control <.*>\)`$/\1/p' )"
 rigAssert "its entry gives the form of a row" "$rigForm" "control <session-id> <outcome> <pid> <reason>"
-rigAssert "and every row this check was given has exactly the fields its form names, the first of them control" "$( cat "$rigTmp"/out.kept.* 2> /dev/null | LC_ALL=C awk -F'\t' -v wantFields="$( printf '%s\n' "$rigForm" | LC_ALL=C awk '{ print NF ; }' )" '{ rowCount++ ; if ( $1 != "control" || NF != wantFields ) { badCount++ ; } } END { printf "%s:%s", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' )" "rows:0"
-rigAssert "the entry names each outcome, the log of a thread, and the two other callers of the check" "$( for rigWord in started alive not-needed not-started control/log --all --session-id ; do rigEntry | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done ) $( rigEntry | LC_ALL=C tr '\n\t' '  ' | LC_ALL=C tr -s ' ' | LC_ALL=C grep -c -F -e 'The advance lock take and each iteration of the main loop make that same check.' )" "yyyyyyy 1"
+rigAssert "and every row this check was given has exactly the fields its form names, the first of them control" "$( cat "$rigTmp"/out.kept.* 2> /dev/null | awk -F'\t' -v wantFields="$( printf '%s\n' "$rigForm" | awk '{ print NF ; }' )" '{ rowCount++ ; if ( $1 != "control" || NF != wantFields ) { badCount++ ; } } END { printf "%s:%s", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' )" "rows:0"
+rigAssert "the entry names each outcome, the log of a thread, and the two other callers of the check" "$( for rigWord in started alive not-needed not-started control/log --all --session-id ; do rigEntry | grep -c -F -- "\`$rigWord\`" | awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done ) $( rigEntry | LC_ALL=C tr '\n\t' '  ' | LC_ALL=C tr -s ' ' | grep -c -F -e 'The advance lock take and each iteration of the main loop make that same check.' )" "yyyyyyy 1"
 rigRun --help-syntax ; rigRc=$?
-rigAssert "--help-syntax prints its line, once" "$rigRc $( LC_ALL=C grep -c -x -F -- "$rigSyntaxLine" "$rigTmp/err" || : )" "0 1"
+rigAssert "--help-syntax prints its line, once" "$rigRc $( grep -c -x -F -- "$rigSyntaxLine" "$rigTmp/err" || : )" "0 1"
 rigCode(){ ## file -- its lines that are no comment
 	LC_ALL=C grep -v '^[[:space:]]*#' "$1"
 }
 rigAssert "one function starts a thread, and the console, the advance lock take (through the board's housekeeping) and the main loop reach it through the one check" \
-	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^AgentsToolsSessionControlStart\(\)\{' || : ) $( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -F -e '--intern-session-control --run --session-id "$startSession"' || : ) $( rigCode "$rigHere"/*/AgentsTools.OpManagerSessionControlStart.include | LC_ALL=C grep -c -e 'AgentsToolsSessionControlCheckWorkspace' -e 'AgentsToolsSessionControlStart "' || : ) $( rigCode "$rigHere"/*/AgentsTools.BoardHousekeeping.include | LC_ALL=C grep -c -e '| AgentsToolsSessionControlCheck ' || : ) $( rigCode "$rigHere"/*/AgentsTools.InternMainLoop.include | LC_ALL=C grep -c -e 'AgentsToolsSessionControlCheckWorkspace' || : )" "1 1 2 1 1"
+	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -E '^AgentsToolsSessionControlStart\(\)\{' || : ) $( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -F -e '--intern-session-control --run --session-id "$startSession"' || : ) $( rigCode "$rigHere"/*/AgentsTools.OpManagerSessionControlStart.include | grep -c -e 'AgentsToolsSessionControlCheckWorkspace' -e 'AgentsToolsSessionControlStart "' || : ) $( rigCode "$rigHere"/*/AgentsTools.BoardHousekeeping.include | grep -c -e '| AgentsToolsSessionControlCheck ' || : ) $( rigCode "$rigHere"/*/AgentsTools.InternMainLoop.include | grep -c -e 'AgentsToolsSessionControlCheckWorkspace' || : )" "1 1 2 1 1"
 
 echo "-- 10. the guard: every check of sh-test that names an operation which starts control threads ends them --"
 ## Every operation that starts a detached thread: a check naming one outside a comment ends its rig's threads in its EXIT trap.
@@ -451,7 +451,7 @@ rigGuard(){ ## folder of checks -- `NOT ENDED: <file>` for each check that names
 		LC_ALL=C grep -v '^[[:space:]]*#' "$guardFile" | LC_ALL=C grep -E -e "$rigGuardOps" > /dev/null || continue
 		guardNamed=$(( guardNamed + 1 ))
 		case ' AgentsThisSessionCheck.test.sh AgentsHandbackNextCheck.test.sh AgentsHarnessSpawnToolCheck.test.sh AgentsDutyKillRestartCheck.test.sh AgentsHelpFormsCheck.test.sh ' in
-			*" ${guardFile##*/} "*) [ -n "$( LC_ALL=C grep -v '^[[:space:]]*#' "$guardFile" | LC_ALL=C sed -e 's/^\([[:space:]]*rigAssert[[:space:]]*\)"[^"]*"/\1/' | LC_ALL=C grep -E -e "$rigGuardOps" | LC_ALL=C grep -v -e ' --wait' | LC_ALL=C awk -v guardWords=' --intern-op-routine-lock-take --intern-main-loop --manager-session-control-start --intern-op-agent-spawn-proxy --spawn-prompt --spawn-session --manager-spawn-member --return-review --intern-op-review-return --intern-session-control --intern-session-comms --intern-source-collect --intern-schedule --intern-comms-event-id --intern-session-chat-writer --intern-team-data-commit ' '
+			*" ${guardFile##*/} "*) [ -n "$( LC_ALL=C grep -v '^[[:space:]]*#' "$guardFile" | sed -e 's/^\([[:space:]]*rigAssert[[:space:]]*\)"[^"]*"/\1/' | LC_ALL=C grep -E -e "$rigGuardOps" | LC_ALL=C grep -v -e ' --wait' | awk -v guardWords=' --intern-op-routine-lock-take --intern-main-loop --manager-session-control-start --intern-op-agent-spawn-proxy --spawn-prompt --spawn-session --manager-spawn-member --return-review --intern-op-review-return --intern-session-control --intern-session-comms --intern-source-collect --intern-schedule --intern-comms-event-id --intern-session-chat-writer --intern-team-data-commit ' '
 				BEGIN { wordCount = split( guardWords, guardWord, " " ) ; }
 				{
 					grepAt = index( $0, "grep" ) ;
@@ -460,7 +460,7 @@ rigGuard(){ ## folder of checks -- `NOT ENDED: <file>` for each check that names
 				}
 			' )" ] || continue ;;
 		esac
-		LC_ALL=C grep -q -E -e '^\. "[^"]*rig-control-threads\.include\.sh"' "$guardFile" \
+		grep -q -E -e '^\. "[^"]*rig-control-threads\.include\.sh"' "$guardFile" \
 			&& LC_ALL=C grep -q -E -e "^trap '.*rigControlThreadsEnd \"\\\$[A-Za-z]+\" .*' EXIT\$" "$guardFile" \
 			|| printf 'NOT ENDED: %s\n' "${guardFile##*/}"
 	done
@@ -468,9 +468,9 @@ rigGuard(){ ## folder of checks -- `NOT ENDED: <file>` for each check that names
 }
 rigGuarded="$( rigGuard "$rigPackage/sh-test" )"
 rigAssert "every check of the package that names one of those operations sources the fixture and ends the threads of its rig in its EXIT trap" \
-	"$( printf '%s\n' "$rigGuarded" | LC_ALL=C grep -c '^NOT ENDED: ' ):$( printf '%s\n' "$rigGuarded" | LC_ALL=C grep '^NOT ENDED: ' | LC_ALL=C tr '\n' ' ' )" "0:"
+	"$( printf '%s\n' "$rigGuarded" | grep -c '^NOT ENDED: ' ):$( printf '%s\n' "$rigGuarded" | LC_ALL=C grep '^NOT ENDED: ' | LC_ALL=C tr '\n' ' ' )" "0:"
 rigAssert "control: the guard read the checks, and found those that name one: ten or more, this one, the advance lock's, the main loop's and three of the spawner's among them" \
-	"$( printf '%s\n' "$rigGuarded" | LC_ALL=C sed -n 's/^named: //p' | LC_ALL=C awk '{ print ( $1 >= 10 ) ? "ten-or-more" : $1 ; }' ):$( for rigName in AgentsSessionControlStartCheck AgentsSessionControlScanCheck AgentsSessionControlMainLoopCheck AgentsAdvanceInputScanStatesCheck AgentsMainLoopConfigCheck AgentsSpawnDetachCheck AgentsMagicSpawnSessionCheck AgentsManagerSpawnMemberCheck ; do LC_ALL=C grep -v '^[[:space:]]*#' "$rigPackage"/sh-test/{,*/}"$rigName.test.sh" 2> /dev/null | LC_ALL=C grep -E -e "$rigGuardOps" > /dev/null && printf y || printf n ; done )" "ten-or-more:yyyyyyyy"
+	"$( printf '%s\n' "$rigGuarded" | sed -n 's/^named: //p' | awk '{ print ( $1 >= 10 ) ? "ten-or-more" : $1 ; }' ):$( for rigName in AgentsSessionControlStartCheck AgentsSessionControlScanCheck AgentsSessionControlMainLoopCheck AgentsAdvanceInputScanStatesCheck AgentsMainLoopConfigCheck AgentsSpawnDetachCheck AgentsMagicSpawnSessionCheck AgentsManagerSpawnMemberCheck ; do LC_ALL=C grep -v '^[[:space:]]*#' "$rigPackage"/sh-test/{,*/}"$rigName.test.sh" 2> /dev/null | LC_ALL=C grep -E -e "$rigGuardOps" > /dev/null && printf y || printf n ; done )" "ten-or-more:yyyyyyyy"
 ## Made to fail, beside the cases that must pass: the probes below, one of them in a subfolder.
 mkdir -p "$rigTmp/probe/sub"
 printf '%s\n' '#!/usr/bin/env bash' 'rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/probe.XXXXXXXX" )"' "trap 'rm -rf -- \"\$rigTmp\"' EXIT" 'bash "$rigTool" --intern-op-routine-lock-take advance magic-coordinator rig-pass' > "$rigTmp/probe/Bare.test.sh"
@@ -491,7 +491,7 @@ rigAssert "a check listed as starting no thread is let be while every spawn it n
 	"$( rigGuard "$rigTmp/probe-waited" | LC_ALL=C tr '\n' ' ' )/$( rigGuard "$rigTmp/probe-unwaited" | LC_ALL=C tr '\n' ' ' )/$( rigGuard "$rigTmp/probe-other" | LC_ALL=C tr '\n' ' ' )" \
 	"named: 1 /NOT ENDED: AgentsThisSessionCheck.test.sh named: 1 /NOT ENDED: AgentsSomeOtherCheck.test.sh named: 1 "
 rigAssert "control: the check that is listed is in the package, and every line of it that names a guarded operation is waited for" \
-	"$( [ -f "$( ls "$rigPackage"/sh-test/*/AgentsThisSessionCheck.test.sh )" ] && printf present ):$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigPackage"/sh-test/*/AgentsThisSessionCheck.test.sh | LC_ALL=C grep -E -e "$rigGuardOps" | LC_ALL=C grep -c -v -e ' --wait' )" "present:0"
+	"$( [ -f "$( ls "$rigPackage"/sh-test/*/AgentsThisSessionCheck.test.sh )" ] && printf present ):$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigPackage"/sh-test/*/AgentsThisSessionCheck.test.sh | LC_ALL=C grep -E -e "$rigGuardOps" | grep -c -v -e ' --wait' )" "present:0"
 ## A listed check whose line calls and greps at once is still a call.
 mkdir -p "$rigTmp/probe-call-grep"
 printf '%s\n' '#!/usr/bin/env bash' 'bash "$rigTool" --intern-op-agent-spawn-proxy rig-member --dispatch-doc:create | LC_ALL=C grep -c y' > "$rigTmp/probe-call-grep/AgentsThisSessionCheck.test.sh"

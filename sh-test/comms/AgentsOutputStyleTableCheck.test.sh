@@ -43,7 +43,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## The checker's faults for one text: the predicate of each, one a line, space-joined.
 rigFaults(){ ## text file
-	LC_ALL=C awk -v textGroup=message -f "$rigChecker" < "$1" 2> /dev/null | LC_ALL=C cut -f1 | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	LC_ALL=C awk -v textGroup=message -f "$rigChecker" < "$1" 2> /dev/null | LC_ALL=C cut -f1 | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 ## The checker's exit status for one text.
 rigRc(){ ## text file
@@ -95,9 +95,9 @@ rigAssert "a quoted line is still skipped" "$( rigFaults "$rigTmp/quote.md" )" "
 echo "-- 5. the same text still reaches one Slack table block --"
 rigBlocksJson="$( LC_ALL=C awk -v mentionMap="" -f "$rigBlocks" < "$rigTmp/t79.md" 2> /dev/null )" || :
 rigAssert "the builder makes exactly one table block for the whole table" \
-	"$( printf '%s' "$rigBlocksJson" | LC_ALL=C grep -o '"type":"table"' | LC_ALL=C grep -c . )" 1
+	"$( printf '%s' "$rigBlocksJson" | LC_ALL=C grep -o '"type":"table"' | grep -c . )" 1
 rigAssert "and the block carries every body row of it, and its heading row" \
-	"$( printf '%s' "$rigBlocksJson" | LC_ALL=C grep -o '"text":"settled"' | LC_ALL=C grep -c . ):$( printf '%s' "$rigBlocksJson" | LC_ALL=C grep -o '"text":"State"' | LC_ALL=C grep -c . )" "79:1"
+	"$( printf '%s' "$rigBlocksJson" | LC_ALL=C grep -o '"text":"settled"' | grep -c . ):$( printf '%s' "$rigBlocksJson" | LC_ALL=C grep -o '"text":"State"' | grep -c . )" "79:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ OUTPUT STYLE TABLE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -106,7 +106,7 @@ AgentsHarnessAskLaterSaid(){
 	local saidLine saidTs
 	LC_ALL=C grep '^CLARIFICATION: ' "$harnessScratch/escalation-read.out" 2> /dev/null | while IFS= read -r saidLine ; do
 		saidTs="${saidLine#CLARIFICATION: }" ; saidTs="${saidTs%% *}"
-		printf '%s\n' "$1" | LC_ALL=C grep -q -F -- "$saidTs | " || printf '%s\n' "$saidLine"
+		printf '%s\n' "$1" | grep -q -F -- "$saidTs | " || printf '%s\n' "$saidLine"
 	done
 	return 0
 }
@@ -128,7 +128,7 @@ AgentsHarnessEscalationRead(){ ## pending reply id
 AgentsHarnessAskAnswerBody(){ ## wait output, pending reply id
 	case "$1" in
 		*"# --- what that source holds now follows ---"*)
-			printf '%s\n' "$1" | MDAT_ASK_CLOSED_LINE="# pending reply ${2:-} is closed: " LC_ALL=C awk '
+			printf '%s\n' "$1" | MDAT_ASK_CLOSED_LINE="# pending reply ${2:-} is closed: " awk '
 				function lastLine() { if ( heldAny && index( heldLine, ENVIRON["MDAT_ASK_CLOSED_LINE"] ) != 1 ) { print heldLine ; } heldAny = 0 ; }
 				$0 == "# --- what that source holds now follows ---" { inBody = 1 ; heldAny = 0 ; next ; }
 				$0 == "# --- end ---" { lastLine() ; inBody = 0 ; next ; }

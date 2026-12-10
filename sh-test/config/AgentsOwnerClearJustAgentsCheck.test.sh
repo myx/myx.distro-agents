@@ -55,7 +55,7 @@ rigDataSum(){ ## everything of the workspace but the settings
 	( cd "$rigWs/.local" && find . -type f ! -path './.agents/*' | LC_ALL=C sort | while IFS= read -r sumFile ; do printf '%s ' "$sumFile" ; cksum < "$sumFile" ; done ) | cksum
 }
 rigPrinted(){ ## how many lines of stdout and stderr show a value
-	cat "$rigTmp/out" "$rigTmp/err" | LC_ALL=C grep -c -e 'MARKER' -e 'rig.invalid' -e 'team-rig' || :
+	cat "$rigTmp/out" "$rigTmp/err" | grep -c -e 'MARKER' -e 'rig.invalid' -e 'team-rig' || :
 }
 rigHas(){ ## scope, key -- yes where the scope holds the key
 	LC_ALL=C grep -q "^$2=" "$rigScopes/$1.agent.env" 2> /dev/null && printf yes || printf no
@@ -65,20 +65,20 @@ rigBeforeAll="$( rigSum "$rigScopes" )" rigBeforeData="$( rigDataSum )"
 echo "-- 1. --check, and a bare call --"
 rigRun --check
 rigAssert "--check ends 0" "$rigRc" 0
-rigAssert "it names each of the six as set, and says --apply clears them" "$( LC_ALL=C grep -c -E '^SETTING: (magic-coordinator TEAM_DATA_DIRECTORY|magic-team (TEAM_DATA_GIT_REMOTE|TEAM_DATA_BRANCH|TEAM_DATA_GIT_USER_NAME|TEAM_DATA_GIT_USER_EMAIL|MDAT_WORKSPACE_MODE)) set$' "$rigTmp/out" ):$( LC_ALL=C grep -c -x 'CHECK: 6 of 6 set; --apply clears them' "$rigTmp/out" )" 6:1
-rigAssert "it names no other setting" "$( LC_ALL=C grep -c '^SETTING: ' "$rigTmp/out" )" 6
+rigAssert "it names each of the six as set, and says --apply clears them" "$( grep -c -E '^SETTING: (magic-coordinator TEAM_DATA_DIRECTORY|magic-team (TEAM_DATA_GIT_REMOTE|TEAM_DATA_BRANCH|TEAM_DATA_GIT_USER_NAME|TEAM_DATA_GIT_USER_EMAIL|MDAT_WORKSPACE_MODE)) set$' "$rigTmp/out" ):$( grep -c -x 'CHECK: 6 of 6 set; --apply clears them' "$rigTmp/out" )" 6:1
+rigAssert "it names no other setting" "$( grep -c '^SETTING: ' "$rigTmp/out" )" 6
 rigAssert "it prints no value, and not the mode either" "$( rigPrinted )" 0
 rigAssert "it made no store, though a remote is set and the mode is a team rig (no clone)" "$( [ -e "$rigWs/.local/agents/team-data-root/.git" ] && printf cloned || printf none )" none
 rigAssert "it changes nothing: settings and data as they were" "$( rigSum "$rigScopes" ):$( rigDataSum )" "$rigBeforeAll:$rigBeforeData"
 rigRun
-rigAssert "a bare call is --check" "$rigRc:$( LC_ALL=C grep -c -x 'CHECK: 6 of 6 set; --apply clears them' "$rigTmp/out" ):$( rigSum "$rigScopes" )" "0:1:$rigBeforeAll"
+rigAssert "a bare call is --check" "$rigRc:$( grep -c -x 'CHECK: 6 of 6 set; --apply clears them' "$rigTmp/out" ):$( rigSum "$rigScopes" )" "0:1:$rigBeforeAll"
 
 echo "-- 2 and 3. --apply --"
 rigRun --apply
-rigAssert "--apply ends 0, and says it cleared six" "$rigRc:$( LC_ALL=C grep -c -x 'CLEARED: 6' "$rigTmp/out" )" 0:1
+rigAssert "--apply ends 0, and says it cleared six" "$rigRc:$( grep -c -x 'CLEARED: 6' "$rigTmp/out" )" 0:1
 rigAssert "it prints no value" "$( rigPrinted )" 0
 rigAssert "the six settings are gone" "$( rigHas magic-coordinator TEAM_DATA_DIRECTORY ) $( for rigKey in $rigSix ; do printf '%s ' "$( rigHas magic-team $rigKey )" ; done )" "no no no no no no "
-rigAssert "every other setting stands as it was" "$( rigHas magic-coordinator CONFLUENCE_SITE ) $( rigHas magic-team SPAWN_CLI_SERVICE ) $( rigHas magic-team SLACK_CHANNEL_MAGIC_TEAM ):$( LC_ALL=C grep -c -x 'CONFLUENCE_SITE=rig-site-MARKER' "$rigScopes/magic-coordinator.agent.env" ):$( LC_ALL=C grep -c -x -e 'SPAWN_CLI_SERVICE=claude-native' -e 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001' "$rigScopes/magic-team.agent.env" )" "yes yes yes:1:2"
+rigAssert "every other setting stands as it was" "$( rigHas magic-coordinator CONFLUENCE_SITE ) $( rigHas magic-team SPAWN_CLI_SERVICE ) $( rigHas magic-team SLACK_CHANNEL_MAGIC_TEAM ):$( grep -c -x 'CONFLUENCE_SITE=rig-site-MARKER' "$rigScopes/magic-coordinator.agent.env" ):$( grep -c -x -e 'SPAWN_CLI_SERVICE=claude-native' -e 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001' "$rigScopes/magic-team.agent.env" )" "yes yes yes:1:2"
 rigAssert "no data touched: the team-data folder, .local/agents and .local/temp hold what they held" "$( rigDataSum )" "$rigBeforeData"
 rigAssert "the board item of the rig is still there" "$( [ -f "$rigWs/.local/agents/team-data-root/board/running/task-rig.md" ] && printf yes || printf no )" yes
 rigAssert "the workspace is just agents, by default, again" "$( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include" ; AgentsToolsWorkspaceMode' 2> /dev/null )" "just-agents default"
@@ -86,9 +86,9 @@ rigAssert "the workspace is just agents, by default, again" "$( cd "$rigWs" && e
 echo "-- 4. again, and what is refused --"
 rigAfterAll="$( rigSum "$rigScopes" )"
 rigRun --apply
-rigAssert "a second --apply has nothing to clear, and changes nothing" "$rigRc:$( LC_ALL=C grep -c -x 'CLEARED: 0' "$rigTmp/out" ):$( rigSum "$rigScopes" )" "0:1:$rigAfterAll"
+rigAssert "a second --apply has nothing to clear, and changes nothing" "$rigRc:$( grep -c -x 'CLEARED: 0' "$rigTmp/out" ):$( rigSum "$rigScopes" )" "0:1:$rigAfterAll"
 rigRun --check
-rigAssert "a check after it finds none set" "$rigRc:$( LC_ALL=C grep -c -x 'CHECK: 0 of 6 set; nothing to clear' "$rigTmp/out" )" 0:1
+rigAssert "a check after it finds none set" "$rigRc:$( grep -c -x 'CHECK: 0 of 6 set; nothing to clear' "$rigTmp/out" )" 0:1
 rigSettings
 rigBeforeAll="$( rigSum "$rigScopes" )"
 rigRun --soon

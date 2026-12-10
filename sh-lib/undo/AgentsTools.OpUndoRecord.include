@@ -27,12 +27,12 @@
 		done
 		if [ -z "$undoRecKind" ] || [ -z "$undoRecTarget" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --undo-record: syntax is <kind> <target> [--from-state <state>] [--to-state <state>] [--entity <id>] [--base <file>] [--result <file>]" >&2
-			echo "  kinds: $( AgentsToolsUndoKinds | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (kindCount++ ? " " : ""), $1 ; }' )" >&2
+			echo "  kinds: $( AgentsToolsUndoKinds | awk -F'\t' 'NF { printf "%s%s", (kindCount++ ? " " : ""), $1 ; }' )" >&2
 			set +e ; return 1
 		fi
-		undoRecRow="$( AgentsToolsUndoKinds | WANT_KIND="$undoRecKind" LC_ALL=C awk -F'\t' '$1 == ENVIRON["WANT_KIND"] && ! rowFound { print ; rowFound = 1 ; }' )"
+		undoRecRow="$( AgentsToolsUndoKinds | WANT_KIND="$undoRecKind" awk -F'\t' '$1 == ENVIRON["WANT_KIND"] && ! rowFound { print ; rowFound = 1 ; }' )"
 		if [ -z "$undoRecRow" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --undo-record: $undoRecKind is no inverse of this lane, so no promise of undo is made for it. The kinds are: $( AgentsToolsUndoKinds | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (kindCount++ ? " " : ""), $1 ; }' )" >&2
+			echo "⛔ ERROR: $MDSC_CMD --undo-record: $undoRecKind is no inverse of this lane, so no promise of undo is made for it. The kinds are: $( AgentsToolsUndoKinds | awk -F'\t' 'NF { printf "%s%s", (kindCount++ ? " " : ""), $1 ; }' )" >&2
 			set +e ; return 1
 		fi
 		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
@@ -60,7 +60,7 @@
 					[ ! -f "$undoRecDir/$undoRecOp" ] || mv -f "$undoRecDir/$undoRecOp" "$undoRecDir/parts/1/$undoRecOp" || { echo "⛔ ERROR: $MDSC_CMD --undo-record: could not keep the first part" >&2 ; set +e ; return 1 ; }
 				done
 			fi
-			undoRecPartN="$( AgentsToolsUndoPartDirs "$undoRecDir" | LC_ALL=C awk -F'\t' '$1 > top { top = $1 ; } END { print top + 0 ; }' )"
+			undoRecPartN="$( AgentsToolsUndoPartDirs "$undoRecDir" | awk -F'\t' '$1 > top { top = $1 ; } END { print top + 0 ; }' )"
 			undoRecPartN=$(( undoRecPartN + 1 ))
 			undoRecPartDir="$undoRecDir/parts/$undoRecPartN"
 			mkdir -p "$undoRecPartDir" || { echo "⛔ ERROR: $MDSC_CMD --undo-record: could not keep part $undoRecPartN" >&2 ; set +e ; return 1 ; }

@@ -110,13 +110,13 @@ rigRun(){ ## workspace, operation and arguments... -- the tool there, rig HOME, 
 ## The skillset grant rows over a path: rows whose note is `<workspace>:skillset`, so a registry
 ## row of the same glob is never counted.
 rigSkillRows(){ ## index, glob, verb
-	LC_ALL=C awk -F'\t' -v want="$2" -v verb="$3" '$3 == want && $2 == verb && $6 ~ /:skillset$/ { n++ ; } END { print n + 0 ; }' "$1"
+	awk -F'\t' -v want="$2" -v verb="$3" '$3 == want && $2 == verb && $6 ~ /:skillset$/ { n++ ; } END { print n + 0 ; }' "$1"
 }
 rigOwnSkillset(){ ## index, workspace
-	LC_ALL=C awk -F'\t' -v ownPrefix="${2%/}/source/" 'index( $3, ownPrefix ) == 1 && $6 ~ /:skillset$/ { n++ ; } END { print n + 0 ; }' "$1"
+	awk -F'\t' -v ownPrefix="${2%/}/source/" 'index( $3, ownPrefix ) == 1 && $6 ~ /:skillset$/ { n++ ; } END { print n + 0 ; }' "$1"
 }
 rigSeat(){ ## index, verb, glob
-	LC_ALL=C awk -F'\t' -v seatVerb="$2" -v seatGlob="$3" '
+	awk -F'\t' -v seatVerb="$2" -v seatGlob="$3" '
 		$2 ~ /^(read|write|approve|tool|deny-read|deny-write|unresolved)$/ { member[$1] = 1 ; }
 		$2 == seatVerb && $3 == seatGlob { held[$1]++ ; }
 		END {

@@ -25,7 +25,7 @@ AgentsWaitProbeHoldingCalls(){ ## member, since, the probe's out file
 		probeTeamChannel="${agentsWaitTeamChannel:-}"
 	else
 		type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-		probeTeamChannel="$( DistroAgentsToolsResolveTarget magic-team "$probeMember" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' )" || :
+		probeTeamChannel="$( DistroAgentsToolsResolveTarget magic-team "$probeMember" 2> /dev/null | sed -n 's/^CHANNEL=//p' )" || :
 		agentsWaitTeamChannel="$probeTeamChannel" agentsWaitTeamChannelFor="$probeMember"
 	fi
 	type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"

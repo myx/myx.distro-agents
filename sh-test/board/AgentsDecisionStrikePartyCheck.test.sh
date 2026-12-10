@@ -40,7 +40,7 @@ printf 'SLACK_USER_TOKEN=rig-user-token-STRIKE\n' > "$rigTmp/ws/.local/.agents/$
 ## The identity cache the tooling resolves a member's Slack account from: its first line is the lock generation,
 ## written empty here so this rig's own rows are the ones read. Two members are given one, since a readback is
 ## posted to the party by that account.
-printf '%s\n' "$( printf '' | LC_ALL=C cksum )" 'magic-coordinator=UCOORD0001=-=-=-=-' 'magic-architect=UARCH00001=-=-=-=-' > "$rigTmp/ws/.local/agents/cache/slack-identities.cache"
+printf '%s\n' "$( printf '' | cksum )" 'magic-coordinator=UCOORD0001=-=-=-=-' 'magic-architect=UARCH00001=-=-=-=-' > "$rigTmp/ws/.local/agents/cache/slack-identities.cache"
 
 . "${MDLT_ORIGIN}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$rigTmp/ws" rigOwnerData="$rigTmp/data" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills"
@@ -89,7 +89,7 @@ rigToolsOp(){ ## output name, arguments... -- one call of the tools dispatcher i
 		bash "$rigToolsFn" "$@" ) > "$rigTmp/$opOut" 2> "$rigTmp/$opOut.err" || rigRc=$?
 }
 rigSection(){ ## item file -> its Decisions lines, in file order
-	LC_ALL=C awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
+	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
 }
 rigRecords(){ ## how many readback records the store holds
 	LC_ALL=C ls "$rigStore"/*.md 2> /dev/null | wc -l | tr -d ' '
@@ -118,7 +118,7 @@ rigRow(){ ## row name, want (refused|taken), the party, the confirming account (
 	## The three things this guard decides: its own refusal said, a readback opened, the line left unmarked. The post
 	## is not one of them: a member party's answer comes back through Slack, and a contact's by its own organisation,
 	## so how many messages went out is the ask path's business and not this guard's.
-	rowGot="$( LC_ALL=C grep -c 'holds tier-admin or tier-owner over' "$rigTmp/row-$rowName.err" ):$(( $( rigRecords ) - rowRecords )):$( rigSection "$rigBoard/running/$rowItem.md" | LC_ALL=C grep -c 'struck by ' )"
+	rowGot="$( grep -c 'holds tier-admin or tier-owner over' "$rigTmp/row-$rowName.err" ):$(( $( rigRecords ) - rowRecords )):$( rigSection "$rigBoard/running/$rowItem.md" | grep -c 'struck by ' )"
 	rowWantGot="$( [ "$rowWant" = taken ] && echo 0 || echo 1 ):$( [ "$rowWant" = taken ] && echo 1 || echo 0 ):0"
 	rigAssert "row $rowName: $rowParty against a line confirmed by ${rowBy/-/no one} -- $rowWant" "$rowGot" "$rowWantGot"
 	## A row that went wrong says what the run answered, so a refusal for a reason other than the guard is read here.
@@ -128,7 +128,7 @@ rigRow(){ ## row name, want (refused|taken), the party, the confirming account (
 echo "-- rows 1 and 2: a party that neither confirmed the line nor holds rights over the item is refused at once --"
 rigRow member refused magic-coordinator URIGOTHER "row1 the clause was withdrawn"
 rigRow other refused magic-architect URIGOTHER "row2 the clause was withdrawn"
-rigAssert "the refusal names the confirmer, the one who may be asked" "$( LC_ALL=C grep -c 'put the strike to URIGOTHER' "$rigTmp/row-other.err" )" 1
+rigAssert "the refusal names the confirmer, the one who may be asked" "$( grep -c 'put the strike to URIGOTHER' "$rigTmp/row-other.err" )" 1
 
 echo "-- rows 3 to 6: the human-owner, a line the human-owner confirmed, a line with no confirmer, a tier-admin contact --"
 rigRow owner taken human-owner URIGOTHER "row3 the clause was withdrawn"

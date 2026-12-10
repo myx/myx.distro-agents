@@ -30,11 +30,11 @@ AgentsToolsKnowledgeFiles(){ ## sources, -- selector words...
 			*" --add-source-docs"*)
 				{
 					while IFS= read -r filesRepo ; do [ -z "$filesRepo" ] || printf '%s\n' "$filesWs/source/$filesRepo" ; done <<< "$filesIds"
-					for filesRepo in $( printf '%s\n' "$filesIds" | LC_ALL=C awk -F/ 'NF > 1 && !seenName[$1]++ { print $1 ; }' ) ; do
+					for filesRepo in $( printf '%s\n' "$filesIds" | awk -F/ 'NF > 1 && !seenName[$1]++ { print $1 ; }' ) ; do
 						for filesFolder in "$filesWs/source/$filesRepo"/util.repository-* ; do [ ! -d "$filesFolder" ] || printf '%s\n' "$filesFolder" ; done
 					done
 					for filesFolder in "$filesWs"/source/*/util.workspace-* ; do [ ! -d "$filesFolder" ] || printf '%s\n' "$filesFolder" ; done
-				} | LC_ALL=C awk '!seenLine[$0]++' | while IFS= read -r filesFolder ; do
+				} | awk '!seenLine[$0]++' | while IFS= read -r filesFolder ; do
 					for filesFile in MAGIC.md README.md ; do [ ! -f "$filesFolder/$filesFile" ] || printf '%s\n' "$filesFolder/$filesFile" ; done
 					[ ! -d "$filesFolder/docs" ] || find "$filesFolder/docs" -type f -name '*.md' 2> /dev/null | LC_ALL=C sort
 				done
@@ -60,7 +60,7 @@ AgentsToolsKnowledgeFiles(){ ## sources, -- selector words...
 				[ ${#filesInbox[@]} -eq 0 ] || printf '%s\n' "${filesInbox[@]}" | LC_ALL=C sort
 			;;
 		esac
-	} | LC_ALL=C awk '!seenLine[$0]++'
+	} | awk '!seenLine[$0]++'
 }
 
 ## The store's own Python: the environment of the feature setup.feature-lancedb that `--install-knowledge-store` installs, in $LANCEDB_HOME, else $MMDAPP/.local/lancedb; it stands only where the feature wrote lancedb.env, which it writes last, and prints nothing with rc 1 when it does not stand.
@@ -175,7 +175,7 @@ AgentsToolsKnowledgeRun(){ ## format (md|json), arguments...
 	(
 		## the index answers when it stands and every term is a keyword: the fused call ranks the sections by full text and vector and each hit is read out as its own section; a hit counts only where its file is one the text path reads for the sources added (AgentsToolsKnowledgeFiles: board and vault whole, the acting member's own inbox, the selected projects' docs), one rule for both paths, and no file Read grant is tested since members reach the team data through the tooling and hold none on it, so that test dropped every board hit
 		if [ -n "$knowIndex" ] ; then
-			knowIndexText="$( printf '%s' "$knowQuery" | LC_ALL=C awk '
+			knowIndexText="$( printf '%s' "$knowQuery" | awk '
 				/^kw / { sub( /^kw /, "" ) ; printf "%s%s", ( doneCount++ ? " " : "" ), $0 ; next ; }
 				{ otherLine = 1 ; }
 				END { if ( otherLine ) { exit 1 ; } ; }' )" || knowIndex=""

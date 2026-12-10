@@ -58,7 +58,7 @@ sleep 0.2
 rigBegan=$SECONDS
 rigTempRemove "$rigTmp/endless" 2> "$rigTmp/endless.err"
 rigTook=$(( SECONDS - rigBegan ))
-rigAssert "it returns within five seconds, naming the folder it leaves for the sweep" "$( [ "$rigTook" -le 5 ] && printf bounded || printf "took-$rigTook" ) $( LC_ALL=C grep -c -F "$rigTmp/endless is still written into" "$rigTmp/endless.err" || : )" "bounded 1"
+rigAssert "it returns within five seconds, naming the folder it leaves for the sweep" "$( [ "$rigTook" -le 5 ] && printf bounded || printf "took-$rigTook" ) $( grep -c -F "$rigTmp/endless is still written into" "$rigTmp/endless.err" || : )" "bounded 1"
 : > "$rigTmp/stop.endless"
 
 echo "-- 4. the comms thread's end waits for the thread --"

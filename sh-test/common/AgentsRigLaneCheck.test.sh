@@ -39,7 +39,7 @@ rigLaneInodes(){ ## lane -- a line a file, `<inode> <path below the lane>`, in p
 	( cd "$1" && find . -type f -exec ls -i {} + | LC_ALL=C sort -k2 )
 }
 rigLaneMoved(){ ## inodes before, inodes after -- the files whose inode is new or not the one before, comma between, or `none`
-	RIG_BEFORE="$1" LC_ALL=C awk '
+	RIG_BEFORE="$1" awk '
 		BEGIN { rowCount = split( ENVIRON["RIG_BEFORE"], beforeRows, "\n" ) ; for ( rowNo = 1 ; rowNo <= rowCount ; rowNo++ ) { split( beforeRows[rowNo], beforeWord, " " ) ; beforeInode[beforeWord[2]] = beforeWord[1] ; } ; }
 		( ! ( $2 in beforeInode ) ) || beforeInode[$2] != $1 { movedList = movedList ( movedList != "" ? "," : "" ) $2 ; }
 		END { print ( movedList != "" ? movedList : "none" ) ; }' <<< "$2"
@@ -66,8 +66,8 @@ rigLaneRun(){ ## name, sync function -- what that sync does to a tree left alone
 			"$( [ -e "$runLane/d.txt" ] && printf kept || printf gone )" "$( [ -e "$runOut/4/d.txt" ] && printf kept || printf gone )" \
 			"$( diff -r --exclude=.git "$runSrc" "$runOut/4" > /dev/null 2>&1 && printf same || printf differs )" \
 			"$( [ -e "$runLane/.git" ] || [ -e "$runOut/4/.git" ] && printf found || printf none )" \
-			"$( find "$runLane" "$runOut" -type l | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" \
-			"$( find "$MMDAPP/.local/agents/scratch/rig-lanes" -mindepth 1 -maxdepth 1 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+			"$( find "$runLane" "$runOut" -type l | wc -l | LC_ALL=C tr -d ' ' )" \
+			"$( find "$MMDAPP/.local/agents/scratch/rig-lanes" -mindepth 1 -maxdepth 1 | wc -l | LC_ALL=C tr -d ' ' )"
 	)
 }
 rigLaneField(){ ## line, key -- the value of that key in the line

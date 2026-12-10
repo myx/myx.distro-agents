@@ -90,11 +90,11 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 	AgentsSpawnedStoreDirInto sweepRoot "$MMDAPP" || sweepRoot=""
 	[ -d "$sweepRoot" ] || sweepRoot=""
 	## The record folders past their own store's days, counted one store at a time. The sweep removes no record at all.
-	sweepStanding="$( find ${sweepRoot:+"$sweepRoot"} -mindepth 1 -maxdepth 1 -type d -mtime +"$sweepRunDays" 2> /dev/null | LC_ALL=C wc -l )" || sweepStanding=0
+	sweepStanding="$( find ${sweepRoot:+"$sweepRoot"} -mindepth 1 -maxdepth 1 -type d -mtime +"$sweepRunDays" 2> /dev/null | wc -l )" || sweepStanding=0
 	sweepStanding="${sweepStanding//[!0-9]/}"
 	sweepStanding="${sweepStanding:-0}"
 	[ "$sweepMode" != preview ] || [ "$sweepStanding" -eq 0 ] || printf '# %s: %s run folders are past the retention of %s days, and are left alone\n' "${MDSC_CMD:-DistroAgentsTools}" "$sweepStanding" "$sweepRunDays" >&2
-	sweepStanding="$( find "$MMDAPP/.local/agents/sessions" -mindepth 1 -maxdepth 1 -type d -mtime +"$sweepSessionDays" 2> /dev/null | LC_ALL=C wc -l )" || sweepStanding=0
+	sweepStanding="$( find "$MMDAPP/.local/agents/sessions" -mindepth 1 -maxdepth 1 -type d -mtime +"$sweepSessionDays" 2> /dev/null | wc -l )" || sweepStanding=0
 	sweepStanding="${sweepStanding//[!0-9]/}"
 	sweepStanding="${sweepStanding:-0}"
 	[ "$sweepMode" != preview ] || [ "$sweepStanding" -eq 0 ] || printf '# %s: %s session folders are past the retention of %s days, and are left alone\n' "${MDSC_CMD:-DistroAgentsTools}" "$sweepStanding" "$sweepSessionDays" >&2

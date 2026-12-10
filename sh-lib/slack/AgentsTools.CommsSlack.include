@@ -65,7 +65,7 @@ AgentsToolsSlackReadPagedConversation(){
 		## A thread: one call, and `has_more` decides pass-or-fail, never a merge.
 		if [ "$pagedSingleCall" = "true" ] ; then
 			pagedFieldRc=0
-			pagedHasMore="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v path=has_more \
+			pagedHasMore="$( printf '%s\n' "$pagedBody" | awk -v path=has_more \
 				-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || pagedFieldRc=$?
 			case "$pagedFieldRc" in
 				0|3)	;;
@@ -86,7 +86,7 @@ AgentsToolsSlackReadPagedConversation(){
 			return 0
 		fi
 		pagedFieldRc=0
-		pagedCursor="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v path=response_metadata.next_cursor \
+		pagedCursor="$( printf '%s\n' "$pagedBody" | awk -v path=response_metadata.next_cursor \
 			-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || pagedFieldRc=$?
 		case "$pagedFieldRc" in
 			0)
@@ -110,7 +110,7 @@ AgentsToolsSlackReadPagedConversation(){
 			pagedPageOldest="$( printf '%s\n' "$pagedBody" \
 				| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" 2>/dev/null \
-				| LC_ALL=C awk 'NR == 1 { sub(/ .*/, "") ; print ; }' )" || pagedPageOldest=""
+				| awk 'NR == 1 { sub(/ .*/, "") ; print ; }' )" || pagedPageOldest=""
 			## An unreadable page ts is not `covered`: paging goes on, the page cap the backstop.
 			if [ -n "$pagedPageOldest" ] ; then
 				if ! AgentsToolsSlackTsNewerThan "$pagedPageOldest" "$pagedUntil" ; then
@@ -368,7 +368,7 @@ AgentsToolsSlackTransportRetry(){ ## the curl output, the api method
 AgentsToolsSlackRateLimitWait(){ ## response body (empty where it went to a file), what was called, identity
 	local rateStatus="" rateWait=""
 	## Header lines end in CR LF, as curl writes them; the CR is not part of the status.
-	rateStatus="$( LC_ALL=C awk '/^HTTP\// { statusWord = $2 ; sub(/\r$/, "", statusWord) ; } END { print statusWord ; }' "$rateHeaderFile" 2>/dev/null )"
+	rateStatus="$( awk '/^HTTP\// { statusWord = $2 ; sub(/\r$/, "", statusWord) ; } END { print statusWord ; }' "$rateHeaderFile" 2>/dev/null )"
 	if [ "$rateStatus" != "429" ] ; then
 		case "$1" in *'"error":"ratelimited"'*) ;; *) return 1 ;; esac
 	fi
@@ -553,7 +553,7 @@ AgentsToolsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|ev
 					break
 				fi
 				legDmRc=0
-				legDm="$( LC_ALL=C awk -v path=channel.id \
+				legDm="$( awk -v path=channel.id \
 					-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 					<<< "$legInfo" )" || legDmRc=$?
 				if [ "$legDmRc" = "3" ] ; then
@@ -632,7 +632,7 @@ AgentsToolsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|ev
 					echo "$MDSC_CMD: slack-check: ⛔ ERROR: the DM lines read could not be sorted into one chronological conversation (sort rc=$?). Nothing was printed as the conversation, and nothing is concluded from this call." >&2
 					set +e ; return 1
 				}
-				LC_ALL=C awk -F "$tabChar" '
+				awk -F "$tabChar" '
 						{
 							lineBody = $6;
 							for ( fieldAt = 7 ; fieldAt <= NF ; fieldAt++ ) { lineBody = lineBody "\t" $fieldAt; }

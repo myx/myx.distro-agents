@@ -34,7 +34,7 @@ rigCleanup(){
 	while [ "$cleanLeft" -gt 0 ] ; do
 		cleanOpen=""
 		while read -r cleanRun cleanFile ; do
-			[ -z "$cleanRun" ] || ! LC_ALL=C grep -q -x -F -- 'status: spawn-started' "$rigSp"/*/"$cleanRun.spawn.md" 2> /dev/null || cleanOpen="yes"
+			[ -z "$cleanRun" ] || ! grep -q -x -F -- 'status: spawn-started' "$rigSp"/*/"$cleanRun.spawn.md" 2> /dev/null || cleanOpen="yes"
 		done < "$rigTmp/launches" 2> /dev/null
 		[ -n "$cleanOpen" ] || break
 		sleep 0.5 ; cleanLeft=$(( cleanLeft - 1 ))
@@ -208,15 +208,15 @@ rigHolds(){ ## session id, pid -- the pid file of the session names that pid
 	[ -n "$holdsLine" ] && [ "${holdsLine%% *}" = "$2" ]
 }
 rigState(){ ## session id -- the word of its state file
-	LC_ALL=C sed -n '/^state: /{s///p;q;}' "$rigStores/$1/control/state" 2> /dev/null
+	sed -n '/^state: /{s///p;q;}' "$rigStores/$1/control/state" 2> /dev/null
 }
 rigStateIs(){ [ "$( rigState "$1" )" = "$2" ] ; } ## session id, word
 ## The lines of control/dead: how many, the line of one run, and its marks.
 rigDeadLines(){ ## session id, run id (every run where not given)
-	LC_ALL=C awk -v wantRun="${2:-}" 'NF && ( wantRun == "" || $1 == wantRun ) { lineCount++ ; } END { print lineCount + 0 ; }' "$rigStores/$1/control/dead" 2> /dev/null || printf '0\n'
+	awk -v wantRun="${2:-}" 'NF && ( wantRun == "" || $1 == wantRun ) { lineCount++ ; } END { print lineCount + 0 ; }' "$rigStores/$1/control/dead" 2> /dev/null || printf '0\n'
 }
 rigDeadLine(){ ## session id, run id -- its line, the moments it holds written as WHEN
-	LC_ALL=C awk -v wantRun="$2" '$1 == wantRun { print ; exit ; }' "$rigStores/$1/control/dead" 2> /dev/null | LC_ALL=C sed 's/=[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}T[0-9:]*Z/=WHEN/g'
+	awk -v wantRun="$2" '$1 == wantRun { print ; exit ; }' "$rigStores/$1/control/dead" 2> /dev/null | LC_ALL=C sed 's/=[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}T[0-9:]*Z/=WHEN/g'
 }
 rigDeadIs(){ [ "$( rigDeadLines "$1" "$2" )" = "1" ] ; } ## session id, run id
 rigDeadSettled(){ case " $( rigDeadLine "$1" "$2" ) " in *" settled="*) return 0 ;; esac ; return 1 ; } ## session id, run id
@@ -260,8 +260,8 @@ rigAsks(){ ## session id
 	local asksFile
 	for asksFile in "$rigPending"/*.md ; do
 		[ -f "$asksFile" ] || continue
-		LC_ALL=C grep -q -x -F -- 'kind: decision' "$asksFile" && LC_ALL=C grep -q -x -F -- 'status: reply-pending' "$asksFile" && LC_ALL=C grep -q -x -F -- "session-id: $1" "$asksFile" || continue
-		LC_ALL=C sed -n '/^address-to: /{s///p;q;}' "$asksFile"
+		grep -q -x -F -- 'kind: decision' "$asksFile" && grep -q -x -F -- 'status: reply-pending' "$asksFile" && grep -q -x -F -- "session-id: $1" "$asksFile" || continue
+		sed -n '/^address-to: /{s///p;q;}' "$asksFile"
 	done | LC_ALL=C tr '\n' ';'
 }
 
@@ -299,7 +299,7 @@ rigItemIn(){ ## item stem -- the board state that holds it, in the order the boa
 	printf 'nowhere'
 }
 rigAskId(){ ## session id, run id -- the id of the question of that death that stands now: the last one its line keeps
-	rigDeadLine "$1" "$2" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -n '/^asked=/h;${g;s/^asked=//p;}'
+	rigDeadLine "$1" "$2" | LC_ALL=C tr ' ' '\n' | sed -n '/^asked=/h;${g;s/^asked=//p;}'
 }
 rigMarks(){ ## session id, run id, name of a mark -- how many of them the line of that death keeps
 	rigDeadLine "$1" "$2" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -- "^$3=" || :
@@ -332,13 +332,13 @@ rigCarry(){ ## session id, run id
 	return 1
 }
 rigLines(){ ## fixed text, run id -- the posts that hold both: `<conversation> <thread> <whom>`, a `;` after each
-	rigPosts "$1" "\`$2\`" | LC_ALL=C awk '{ print $1, ( $2 == "-" ? "-" : "thread" ), $3 ; }' | LC_ALL=C tr '\n' ';'
+	rigPosts "$1" "\`$2\`" | awk '{ print $1, ( $2 == "-" ? "-" : "thread" ), $3 ; }' | LC_ALL=C tr '\n' ';'
 }
 rigInside(){ ## lines of a script, run inside the tooling's own context in the rig workspace
 	printf '%s\n' "$@" | rigCall --intern-mcp-execute 2> "$rigTmp/inside.err"
 }
 ## The states of the board are read from the tooling, so a new state is covered with no edit here.
-rigBoardOrder="$( rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BoardStates.include' 'echo "rig-states=$agentsBoardStates"' | LC_ALL=C sed -n 's/^rig-states=//p' )"
+rigBoardOrder="$( rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BoardStates.include' 'echo "rig-states=$agentsBoardStates"' | sed -n 's/^rig-states=//p' )"
 [ -n "$rigBoardOrder" ] || rigRefuse "the board's own list of states could not be read from the tooling, so no state row below would measure anything"
 
 echo "-- 1. the review limit is held while a question about a death stands open --"
@@ -355,7 +355,7 @@ rigQuestion(){ ## session id, run id of the death, pending id, status, resolved 
 }" > "$rigPending/$3.md"
 }
 rigLeft(){ ## run id -- what the review limit gives its Wait: `<rc>:<what it printed>`
-	rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.include' "rigOut=\"\$( AgentsReviewWaitLeft $1 )\" ; echo \"rig-left=\$?:\$rigOut\"" | LC_ALL=C sed -n 's/^rig-left=//p'
+	rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.include' "rigOut=\"\$( AgentsReviewWaitLeft $1 )\" ; echo \"rig-left=\$?:\$rigOut\"" | sed -n 's/^rig-left=//p'
 }
 rigWaiter w-open h-open 7200 ; rigQuestion h-open x-open rig-q-open reply-pending
 rigAssert "a participant two hours in review, while a question about the death of another run of its session stands open: no limit is given, so its Wait is not bounded and nobody is dismissed" "$( rigLeft w-open )" "1:"
@@ -378,21 +378,21 @@ rigDeath d-wait d-wait keeper-rig human-owner
 ## The read of the thread is a call apart: the last settle waits for it.
 rigOne d-wait ; rigSettle d-wait ; rigOne d-wait ; rigSettle d-wait ; rigSettle d-wait
 rigAssert "with no reply nothing is done: the record is open, the line holds no answer, the read of its thread was made, and no run was started or ended" \
-	"$( rigAsks d-wait ):$( rigDeadLine d-wait d-wait | LC_ALL=C grep -c -F -- 'answer=' ):$( LC_ALL=C grep -c '^conversations.replies ' "$rigSlack/calls" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "read" : "not-read" ; }' ):$( rigLaunches ):$( rigHeader d-wait status )" "magic-coordinator;:0:read:0:spawn-started"
+	"$( rigAsks d-wait ):$( rigDeadLine d-wait d-wait | grep -c -F -- 'answer=' ):$( grep -c '^conversations.replies ' "$rigSlack/calls" | awk '{ print ( $1 >= 1 ) ? "read" : "not-read" ; }' ):$( rigLaunches ):$( rigHeader d-wait status )" "magic-coordinator;:0:read:0:spawn-started"
 ## A reply of the one who was asked, in the thread of the question: read by the call apart, where every answer is read.
-rigWaitTs="$( LC_ALL=C sed -n 's/^question-ts: //p' "$rigPending/$( rigAskId d-wait d-wait ).md" )"
+rigWaitTs="$( sed -n 's/^question-ts: //p' "$rigPending/$( rigAskId d-wait d-wait ).md" )"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"the question"},{"ts":"%s","user":"URIGOWNER","text":"close"}],"has_more":false}\n' "$rigWaitTs" "$(( ${rigWaitTs%%.*} + 5 )).000001" > "$rigSlack/replies.json"
 rigOne d-wait ; rigSettle d-wait
 rm -f "$rigSlack/replies.json"
 rigCarry d-wait d-wait
 rigAssert "a reply of the one who was asked, by the first word of an option, closes the record with that option, and the line of the death holds it and what was done" \
-	"$( LC_ALL=C sed -n 's/^verdict: //p' "$rigPending/closed/$( rigAskId d-wait d-wait ).md" ):$( rigDeadLine d-wait d-wait | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e 'answer=close' -e 'how=close' ):$( rigHeader d-wait status ):$( rigItemIn item-d-wait )" "close:2:spawn-ended-without-close:processed"
+	"$( sed -n 's/^verdict: //p' "$rigPending/closed/$( rigAskId d-wait d-wait ).md" ):$( rigDeadLine d-wait d-wait | LC_ALL=C tr ' ' '\n' | grep -c -x -e 'answer=close' -e 'how=close' ):$( rigHeader d-wait status ):$( rigItemIn item-d-wait )" "close:2:spawn-ended-without-close:processed"
 ## A withdrawn question; with no session thread it stands in the owner's direct conversation.
 rigDeath d-wdrn d-wdrn keeper-rig human-owner
 rigCall --intern-op-pending-reply-close "$( rigAskId d-wdrn d-wdrn )" --if-open --status withdrawn --withdrawn-by magic-coordinator --withdraw-reason "the rig takes it back" --no-decision --context rig > /dev/null 2>&1 < /dev/null
 rigCarry d-wdrn d-wdrn
 rigAssert "a question that was withdrawn is not asked again: the line says so and the death is settled, one question was posted, and nothing was started" \
-	"$( rigDeadLine d-wdrn d-wdrn | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F -- 'how=withdrawn' ):$( rigQuestions d-wdrn ):$( rigLaunches )" "1:URIGOWNER - magic-coordinator;:0"
+	"$( rigDeadLine d-wdrn d-wdrn | LC_ALL=C tr ' ' '\n' | grep -c -x -F -- 'how=withdrawn' ):$( rigQuestions d-wdrn ):$( rigLaunches )" "1:URIGOWNER - magic-coordinator;:0"
 ## The read of the thread, under a thread: on its period, and a read that hangs holds no tick.
 rigItem item-d-rdb d-rdb human-owner
 rigStand '' rigRdShell
@@ -400,7 +400,7 @@ rigDeath d-rd s-rd keeper-rig human-owner
 rigRec d-rdb s-rd keeper-myx spawn-started "supervisor-process: $( rigProcBegan "$rigRdShell" )
 spawns: item-d-rdb
 "
-rigReadsFrom="$( LC_ALL=C grep -c '^conversations.replies ' "$rigSlack/calls" )"
+rigReadsFrom="$( grep -c '^conversations.replies ' "$rigSlack/calls" )"
 : > "$rigSlack/hang-read"
 ( cd "$rigWs" && exec env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" \
 	bash "$rigTool" "$rigOp" --run --session-id s-rd ) > "$rigTmp/rd.out" 2> "$rigTmp/rd.err" < /dev/null &
@@ -414,7 +414,7 @@ rigAssert "a read that hangs does not hold the tick: the death of another run of
 	"$( rigDeadLines s-rd d-rdb ):$( rigEnded "$rigRd" && echo ended || echo alive )" "1:alive"
 rm -f "$rigSlack/hang-read"
 sleep 9
-rigReads=$(( $( LC_ALL=C grep -c '^conversations.replies ' "$rigSlack/calls" ) - rigReadsFrom ))
+rigReads=$(( $( grep -c '^conversations.replies ' "$rigSlack/calls" ) - rigReadsFrom ))
 rigProcSignal TERM "$rigRd" ; rigWaitFor 20 rigEnded "$rigRd" ; { wait "$rigRd" ; } 2> /dev/null
 rigAssert "the thread of an open question is read on its period, three seconds here, and not at every tick: a few reads in some fifteen seconds of ticks every second" \
 	"$( [ "$rigReads" -ge 2 ] && [ "$rigReads" -le 12 ] && echo on-its-period || echo "$rigReads" )" "on-its-period"
@@ -426,7 +426,7 @@ for rigStateName in $rigBoardOrder ; do
 	rigBoardStates "$rigData" "$rigStateName" || rigRefuse "the board's own state $rigStateName could not be made in the rig"
 	rigDeath "d-$rigStateName" "d-$rigStateName" keeper-rig human-owner "" "$rigStateName"
 	rigAnswer "d-$rigStateName" "d-$rigStateName" resume ; rigCarry "d-$rigStateName" "d-$rigStateName"
-	rigStateNew="$( LC_ALL=C sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-$rigStateName.md" 2> /dev/null )"
+	rigStateNew="$( sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-$rigStateName.md" 2> /dev/null )"
 	rigAssert "a verdict on a dead run works on its item in $rigStateName: the item goes to review and on into running under a new run, and the death is settled" \
 		"$( rigItemIn "item-d-$rigStateName" ):$( [ -n "$rigStateNew" ] && [ "$rigStateNew" != "d-$rigStateName" ] && echo new-run ):$( rigDeadSettled "d-$rigStateName" "d-$rigStateName" && echo settled || echo unsettled ):$( rigMarks "d-$rigStateName" "d-$rigStateName" not )" \
 		"running:new-run:settled:0"
@@ -435,25 +435,25 @@ done
 rigDeath d-fresh s-req keeper-rig human-owner "${rigRequested}session-thread: $rigReqThread
 "
 rigAnswer s-req d-fresh fresh ; rigCarry s-req d-fresh
-rigFreshNew="$( LC_ALL=C sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-fresh.md" 2> /dev/null )"
+rigFreshNew="$( sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-fresh.md" 2> /dev/null )"
 rigAssert "fresh starts a new process on the same brief: the record of the dead run is closed as ended without close, its item is back in running under a new run of the same session, and the console was started once, with no resume" \
-	"$( rigHeader d-fresh status ):$( rigItemIn item-d-fresh ):$( [ -n "$rigFreshNew" ] && [ "$rigFreshNew" != "d-fresh" ] && echo new-run ):$( LC_ALL=C grep -c -x -F -- "$rigFreshNew s-req brief" "$rigTmp/launches" ):$( LC_ALL=C grep -c -F -- 'restart: new-process (a fresh start was asked for)' "$rigData/board/running/item-d-fresh.md" )" "spawn-ended-without-close:running:new-run:1:1"
+	"$( rigHeader d-fresh status ):$( rigItemIn item-d-fresh ):$( [ -n "$rigFreshNew" ] && [ "$rigFreshNew" != "d-fresh" ] && echo new-run ):$( grep -c -x -F -- "$rigFreshNew s-req brief" "$rigTmp/launches" ):$( grep -c -F -- 'restart: new-process (a fresh start was asked for)' "$rigData/board/running/item-d-fresh.md" )" "spawn-ended-without-close:running:new-run:1:1"
 rigAssert "the member that is started again is told why, in its brief, and what was done is told once to the one who answered, in the thread of the question, where its member was asked, and in the thread of the session it reports to" \
-	"$( LC_ALL=C grep -c -F -- 'Your run died, and magic-coordinator answered `fresh`' "$rigTmp/brief.$rigFreshNew" 2> /dev/null | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "told" : "not-told" ; }' ):$( rigLines 'from its brief, with no context. magic-coordinator answered `fresh`' d-fresh )" "told:DRIG00001 thread magic-coordinator;${rigReqThread%%:*} thread magic-coordinator;"
+	"$( grep -c -F -- 'Your run died, and magic-coordinator answered `fresh`' "$rigTmp/brief.$rigFreshNew" 2> /dev/null | awk '{ print ( $1 >= 1 ) ? "told" : "not-told" ; }' ):$( rigLines 'from its brief, with no context. magic-coordinator answered `fresh`' d-fresh )" "told:DRIG00001 thread magic-coordinator;${rigReqThread%%:*} thread magic-coordinator;"
 rigFreshLaunches="$( rigLaunches )"
 rigTen=0
 while [ "$rigTen" -lt 6 ] ; do rigOne s-req ; sleep 1 ; rigTen=$(( rigTen + 1 )) ; done
 rigWaitFor 20 rigStateIs s-req running
 rigAssert "an answer is carried out once, the death is settled, and the session reads running again" \
-	"$(( $( rigLaunches ) - rigFreshLaunches )):$( rigDeadLine s-req d-fresh | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F -- 'how=fresh' ):$( rigState s-req )" "0:1:running"
+	"$(( $( rigLaunches ) - rigFreshLaunches )):$( rigDeadLine s-req d-fresh | LC_ALL=C tr ' ' '\n' | grep -c -x -F -- 'how=fresh' ):$( rigState s-req )" "0:1:running"
 ## resume, of a run that cannot be resumed: the executor of a session of its own.
 rigDeath d-res d-res keeper-rig human-owner "session-thread: CRIGSESS3:1700000003.000100
 "
 rigAnswer d-res d-res resume ; rigCarry d-res d-res
 rigWaitFor 20 rigStateIs d-res running
-rigResNew="$( LC_ALL=C sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-res.md" 2> /dev/null )"
+rigResNew="$( sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-res.md" 2> /dev/null )"
 rigAssert "a run that cannot be resumed is started as a new process, and the thread of the question says so; the restart of the executor keeps the session: a run of its own id, in the old session, and the session reads running" \
-	"$( rigLines 'as a new process from its brief: its context could not be resumed' d-res ):$( [ -n "$rigResNew" ] && [ "$rigResNew" != "d-res" ] && echo new-run ):$( LC_ALL=C grep -c -x -F -- "$rigResNew d-res brief" "$rigTmp/launches" ):$( LC_ALL=C sed -n '/^session-id: /{s///p;q;}' "$rigSp"/*/"$rigResNew.spawn.md" 2> /dev/null ):$( rigState d-res )" "DRIG00001 thread magic-coordinator;:new-run:1:d-res:running"
+	"$( rigLines 'as a new process from its brief: its context could not be resumed' d-res ):$( [ -n "$rigResNew" ] && [ "$rigResNew" != "d-res" ] && echo new-run ):$( grep -c -x -F -- "$rigResNew d-res brief" "$rigTmp/launches" ):$( sed -n '/^session-id: /{s///p;q;}' "$rigSp"/*/"$rigResNew.spawn.md" 2> /dev/null ):$( rigState d-res )" "DRIG00001 thread magic-coordinator;:new-run:1:d-res:running"
 ## A true resume: the dead run kept a context.jsonl naming it; the stand-in console marks that it loaded it.
 rigContext(){ ## run id, the session its header names
 	{
@@ -470,19 +470,19 @@ rigDeath d-ctx d-ctx keeper-rig human-owner "${rigRequested}${rigHarnessRun}sess
 "
 rigAnswer d-ctx d-ctx resume ; rigCarry d-ctx d-ctx
 rigWaitFor 20 rigStateIs d-ctx running
-rigCtxNew="$( LC_ALL=C sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-ctx.md" 2> /dev/null )"
+rigCtxNew="$( sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-ctx.md" 2> /dev/null )"
 rigAssert "resume starts the member again FROM its kept context, in the same session: the console is started once, with that context and not with the brief, the item records that it resumed from the dead run, and what it is given to go on with says why it is started again" \
-	"$( LC_ALL=C grep -c -x -F -- "$rigCtxNew d-ctx context:$rigSp/d-ctx/context.jsonl" "$rigTmp/launches" ):$( LC_ALL=C grep -c -F -- " d-ctx brief" "$rigTmp/launches" ):$( LC_ALL=C grep -c -F -- 'restart: resumed-context (from d-ctx)' "$rigData/board/running/item-d-ctx.md" ):$( LC_ALL=C grep -c -F -- 'Your run died, and magic-coordinator answered `resume`' "$rigTmp/brief.$rigCtxNew" 2> /dev/null | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "told" : "not-told" ; }' )" "1:0:1:told"
+	"$( grep -c -x -F -- "$rigCtxNew d-ctx context:$rigSp/d-ctx/context.jsonl" "$rigTmp/launches" ):$( grep -c -F -- " d-ctx brief" "$rigTmp/launches" ):$( grep -c -F -- 'restart: resumed-context (from d-ctx)' "$rigData/board/running/item-d-ctx.md" ):$( grep -c -F -- 'Your run died, and magic-coordinator answered `resume`' "$rigTmp/brief.$rigCtxNew" 2> /dev/null | awk '{ print ( $1 >= 1 ) ? "told" : "not-told" ; }' )" "1:0:1:told"
 rigAssert "and the record, the item, the state and the two notes are as they should be: the dead run's record closed as ended without close, the item in running under a new run, the death settled, the session running again, and one line that says it resumed from the context it kept, to the one who answered and to the session that requested the run" \
-	"$( rigHeader d-ctx status ):$( rigItemIn item-d-ctx ):$( [ -n "$rigCtxNew" ] && [ "$rigCtxNew" != "d-ctx" ] && echo new-run ):$( rigDeadLine d-ctx d-ctx | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F -- 'how=resume' ):$( rigState d-ctx ):$( rigLines 'from the context it kept. magic-coordinator answered `resume`' d-ctx )" "spawn-ended-without-close:running:new-run:1:running:DRIG00001 thread magic-coordinator;${rigReqThread%%:*} thread magic-coordinator;"
+	"$( rigHeader d-ctx status ):$( rigItemIn item-d-ctx ):$( [ -n "$rigCtxNew" ] && [ "$rigCtxNew" != "d-ctx" ] && echo new-run ):$( rigDeadLine d-ctx d-ctx | LC_ALL=C tr ' ' '\n' | grep -c -x -F -- 'how=resume' ):$( rigState d-ctx ):$( rigLines 'from the context it kept. magic-coordinator answered `resume`' d-ctx )" "spawn-ended-without-close:running:new-run:1:running:DRIG00001 thread magic-coordinator;${rigReqThread%%:*} thread magic-coordinator;"
 ## Its sibling: the kept context is another session's, so it cannot be resumed.
 mkdir -p "$rigSp/d-ctxb" ; rigContext d-ctxb another-run
 rigDeath d-ctxb d-ctxb keeper-rig human-owner "${rigHarnessRun}session-thread: CRIGSESS5:1700000005.000100
 "
 rigAnswer d-ctxb d-ctxb resume ; rigCarry d-ctxb d-ctxb
-rigCtxbNew="$( LC_ALL=C sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-ctxb.md" 2> /dev/null )"
+rigCtxbNew="$( sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-ctxb.md" 2> /dev/null )"
 rigAssert "a kept context that cannot be resumed falls back to a new process from the brief, and the note says so with the reason" \
-	"$( LC_ALL=C grep -c -x -F -- "$rigCtxbNew d-ctxb brief" "$rigTmp/launches" ):$( rigLines 'as a new process from its brief: its context could not be resumed (the kept context belongs to session another-run, not d-ctxb)' d-ctxb ):$( rigDeadLine d-ctxb d-ctxb | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F -- 'how=resume' )" "1:DRIG00001 thread magic-coordinator;:1"
+	"$( grep -c -x -F -- "$rigCtxbNew d-ctxb brief" "$rigTmp/launches" ):$( rigLines 'as a new process from its brief: its context could not be resumed (the kept context belongs to session another-run, not d-ctxb)' d-ctxb ):$( rigDeadLine d-ctxb d-ctxb | LC_ALL=C tr ' ' '\n' | grep -c -x -F -- 'how=resume' )" "1:DRIG00001 thread magic-coordinator;:1"
 
 echo "-- 4. an answer that could not be carried out is the reviewer's again --"
 ## A start that fails after its item was returned: the console of the rig is gone.
@@ -493,9 +493,9 @@ rigAnswer d-fail d-fail fresh ; rigCarry d-fail d-fail
 rigOne d-fail ; rigSettle d-fail ; rigOne d-fail ; rigSettle d-fail
 rigAssert "a restart that fails is not a dead mark: the death stays unsettled and member-dead, its line keeps the failed answer with its moment and its reason, the item is put back in review, and nothing was started" \
 	"$( rigDeadSettled d-fail d-fail && echo settled || echo unsettled ):$( rigState d-fail ):$( rigDeadLine d-fail d-fail | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -E '^not=fresh,[0-9T:Z-]+,item-d-fail,.+$' ):$( rigItemIn item-d-fail ):$(( $( rigLaunches ) - rigFailLaunches ))" "unsettled:member-dead:1:review:0"
-rigFailBody="$( LC_ALL=C grep -F -- 'Decision' "$rigSlack/bodies" 2> /dev/null | LC_ALL=C grep -F -- '`d-fail`' | LC_ALL=C sed -n '2p' )"
+rigFailBody="$( LC_ALL=C grep -F -- 'Decision' "$rigSlack/bodies" 2> /dev/null | LC_ALL=C grep -F -- '`d-fail`' | sed -n '2p' )"
 rigAssert "the same reviewer is asked again, once: a second question, which says which answer was not carried out and why, names the item that is back in review, and offers the same four options; and the requesting side's note says that the reviewer is asked again" \
-	"$( rigQuestions d-fail ):$( rigMarks d-fail d-fail asked ):$( rigAsks d-fail ):$( printf '%s' "$rigFailBody" | LC_ALL=C grep -c -F -- 'The answer `fresh` about keeper-rig' ):$( printf '%s' "$rigFailBody" | LC_ALL=C grep -c -F -- 'was not carried out: ' ):$( printf '%s' "$rigFailBody" | LC_ALL=C grep -c -F -- 'Its item `item-d-fail` is back in review' ):$( printf '%s' "$rigFailBody" | LC_ALL=C awk '{ print ( index( $0, "1️⃣ resume:" ) && index( $0, "2️⃣ fresh:" ) && index( $0, "3️⃣ close:" ) && index( $0, "4️⃣ " ) ) ? "four" : "not-four" ; }' ):$( rigLines 'magic-coordinator is asked again what to do' d-fail )" \
+	"$( rigQuestions d-fail ):$( rigMarks d-fail d-fail asked ):$( rigAsks d-fail ):$( printf '%s' "$rigFailBody" | grep -c -F -- 'The answer `fresh` about keeper-rig' ):$( printf '%s' "$rigFailBody" | grep -c -F -- 'was not carried out: ' ):$( printf '%s' "$rigFailBody" | grep -c -F -- 'Its item `item-d-fail` is back in review' ):$( printf '%s' "$rigFailBody" | awk '{ print ( index( $0, "1️⃣ resume:" ) && index( $0, "2️⃣ fresh:" ) && index( $0, "3️⃣ close:" ) && index( $0, "4️⃣ " ) ) ? "four" : "not-four" ; }' ):$( rigLines 'magic-coordinator is asked again what to do' d-fail )" \
 	"CRIG00001 - magic-coordinator;CRIG00001 - magic-coordinator;:2:magic-coordinator;:1:1:1:four:DRIG00001 thread magic-coordinator;"
 mv "$rigTmp/console.kept" "$rigWs/DistroAgentsConsole.sh"
 rigTen=0
@@ -504,23 +504,23 @@ rigAssert "nothing is tried again by the tooling itself, also once the start wou
 	"$(( $( rigLaunches ) - rigFailLaunches )):$( rigMarks d-fail d-fail asked ):$( rigMarks d-fail d-fail not )" "0:2:1"
 rigAnswer d-fail d-fail fresh ; rigCarry d-fail d-fail
 rigAssert "only a new answer starts a new try, and the options of the second question work on the item that was put back: the member is started, the death is settled, and the line keeps the history of both tries" \
-	"$(( $( rigLaunches ) - rigFailLaunches )):$( rigItemIn item-d-fail ):$( rigDeadLine d-fail d-fail | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e 'how=fresh' -e 'answer=fresh' ):$( rigMarks d-fail d-fail not )" "1:running:3:1"
+	"$(( $( rigLaunches ) - rigFailLaunches )):$( rigItemIn item-d-fail ):$( rigDeadLine d-fail d-fail | LC_ALL=C tr ' ' '\n' | grep -c -x -e 'how=fresh' -e 'answer=fresh' ):$( rigMarks d-fail d-fail not )" "1:running:3:1"
 ## Never twice at once, and no loop: a process still runs as the run to replace, and one answer is given three times.
 rigDeath d-twice d-twice keeper-rig human-owner
 rigStand d-twice rigTwice
 rigTwiceLaunches="$( rigLaunches )"
 rigAnswer d-twice d-twice fresh ; rigCarry d-twice d-twice
 rigAssert "nothing is started while a process still runs as the run it would replace: no launch, the answer is said not to be carried out, with why, the death stays unsettled, its record open, and its reviewer is asked again" \
-	"$(( $( rigLaunches ) - rigTwiceLaunches )):$( rigLines 'was not carried out: a process still runs as the run it would replace' d-twice | LC_ALL=C tr ';' '\n' | LC_ALL=C grep -c -F -- 'thread magic-coordinator' ):$( rigDeadSettled d-twice d-twice && echo settled || echo unsettled ):$( rigHeader d-twice status ):$( rigMarks d-twice d-twice asked )" "0:1:unsettled:spawn-started:2"
+	"$(( $( rigLaunches ) - rigTwiceLaunches )):$( rigLines 'was not carried out: a process still runs as the run it would replace' d-twice | LC_ALL=C tr ';' '\n' | grep -c -F -- 'thread magic-coordinator' ):$( rigDeadSettled d-twice d-twice && echo settled || echo unsettled ):$( rigHeader d-twice status ):$( rigMarks d-twice d-twice asked )" "0:1:unsettled:spawn-started:2"
 rigAnswer d-twice d-twice fresh ; rigCarry d-twice d-twice
-rigTwiceThird="$( LC_ALL=C grep -F -- 'Decision' "$rigSlack/bodies" 2> /dev/null | LC_ALL=C grep -F -- '`d-twice`' | LC_ALL=C sed -n '3p' | LC_ALL=C grep -c -F -- 'times in a row' )"
+rigTwiceThird="$( LC_ALL=C grep -F -- 'Decision' "$rigSlack/bodies" 2> /dev/null | LC_ALL=C grep -F -- '`d-twice`' | sed -n '3p' | grep -c -F -- 'times in a row' )"
 rigAnswer d-twice d-twice fresh ; rigCarry d-twice d-twice
-rigTwiceFourth="$( LC_ALL=C grep -F -- 'Decision' "$rigSlack/bodies" 2> /dev/null | LC_ALL=C grep -F -- '`d-twice`' | LC_ALL=C sed -n '4p' )"
+rigTwiceFourth="$( LC_ALL=C grep -F -- 'Decision' "$rigSlack/bodies" 2> /dev/null | LC_ALL=C grep -F -- '`d-twice`' | sed -n '4p' )"
 rigAssert "the same answer failed three times in a row for the same reason: the fourth question says so in the first line of what it asks, and still asks; the third did not say it" \
-	"$rigTwiceThird:$( printf '%s' "$rigTwiceFourth" | LC_ALL=C grep -c -F -- '\n\n`fresh` has now failed 3 times in a row, each time for the same reason.\nThe answer `fresh` about keeper-rig' ):$( rigMarks d-twice d-twice asked ):$( rigMarks d-twice d-twice not ):$( rigAsks d-twice ):$(( $( rigLaunches ) - rigTwiceLaunches ))" "0:1:4:3:magic-coordinator;:0"
+	"$rigTwiceThird:$( printf '%s' "$rigTwiceFourth" | grep -c -F -- '\n\n`fresh` has now failed 3 times in a row, each time for the same reason.\nThe answer `fresh` about keeper-rig' ):$( rigMarks d-twice d-twice asked ):$( rigMarks d-twice d-twice not ):$( rigAsks d-twice ):$(( $( rigLaunches ) - rigTwiceLaunches ))" "0:1:4:3:magic-coordinator;:0"
 rigProcSignal TERM "$rigTwice" ; rigWaitFor 10 rigEnded "$rigTwice"
 rigAnswer d-twice d-twice close ; rigCarry d-twice d-twice
-rigAssert "and another answer to the fourth question settles it" "$( rigDeadLine d-twice d-twice | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F -- 'how=close' ):$( rigHeader d-twice status )" "1:spawn-ended-without-close"
+rigAssert "and another answer to the fourth question settles it" "$( rigDeadLine d-twice d-twice | LC_ALL=C tr ' ' '\n' | grep -c -x -F -- 'how=close' ):$( rigHeader d-twice status )" "1:spawn-ended-without-close"
 ## close, with a participant alive, and on the last run of a session.
 rigRec c-live c-sess keeper-myx spawn-started '' ; rigStand c-live
 mkdir -p "$rigStores/c-sess"
@@ -543,13 +543,13 @@ rigAssert "close on a death whose item already sits in processed settles the dea
 rigDeath d-proc d-proc keeper-rig human-owner
 rigOwnerBoardMove running processed item-d-proc.md || rigRefuse "the item of d-proc was not moved"
 rigAnswer d-proc d-proc fresh ; rigCarry d-proc d-proc
-rigProcNew="$( LC_ALL=C sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-proc.md" 2> /dev/null )"
+rigProcNew="$( sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-proc.md" 2> /dev/null )"
 rigAssert "a dead-run verdict works on an item in processed: it goes back to review with its reason, and the member is started again on it" \
-	"$( rigItemIn item-d-proc ):$( [ -n "$rigProcNew" ] && [ "$rigProcNew" != "d-proc" ] && echo new-run ):$( LC_ALL=C grep -c -F -- 'restart: new-process (a fresh start was asked for)' "$rigData/board/running/item-d-proc.md" ):$( rigDeadSettled d-proc d-proc && echo settled || echo unsettled ):$( rigDeadLine d-proc d-proc | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F -- 'how=fresh' )" "running:new-run:1:settled:1"
+	"$( rigItemIn item-d-proc ):$( [ -n "$rigProcNew" ] && [ "$rigProcNew" != "d-proc" ] && echo new-run ):$( grep -c -F -- 'restart: new-process (a fresh start was asked for)' "$rigData/board/running/item-d-proc.md" ):$( rigDeadSettled d-proc d-proc && echo settled || echo unsettled ):$( rigDeadLine d-proc d-proc | LC_ALL=C tr ' ' '\n' | grep -c -x -F -- 'how=fresh' )" "running:new-run:1:settled:1"
 ## An item nobody reviews goes to processed at the close of its dead run: the verdict carries out from there too.
 rigDeath d-run d-run keeper-rig none
 rigAnswer d-run d-run resume ; rigCarry d-run d-run
-rigRunNew="$( LC_ALL=C sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-run.md" 2> /dev/null )"
+rigRunNew="$( sed -n '/^spawn-id: /{s///p;q;}' "$rigData/board/running/item-d-run.md" 2> /dev/null )"
 rigAssert "case 1: a resume on an item its run left in processed is carried out, and is never reported as not-in-review: the member is started again on it, under a new run, and the death is settled" \
 	"$( rigItemIn item-d-run ):$( [ -n "$rigRunNew" ] && [ "$rigRunNew" != "d-run" ] && echo new-run ):$( rigDeadSettled d-run d-run && echo settled || echo unsettled ):$( rigMarks d-run d-run not )" \
 	"running:new-run:settled:0"
@@ -562,9 +562,9 @@ rigDeath d-kill d-kill keeper-rig human-owner
 rigAnswer d-kill d-kill "$rigFourth" ; rigCarry d-kill d-kill
 rigWaitFor 10 rigEnded "$rigKOne" ; rigWaitFor 10 rigEnded "$rigKTwo"
 rigAssert "the answer that ends the session ends every live run of it: both processes are gone, their records say who killed them, the record of the dead run is closed, it is said once, and the death is settled" \
-	"$( rigEnded "$rigKOne" && rigEnded "$rigKTwo" && echo both-gone ):$( LC_ALL=C grep -l -x -F -- 'killed-by: rig' "$rigSp/k-one/k-one.spawn.md" "$rigSp/k-two/k-two.spawn.md" 2> /dev/null | LC_ALL=C grep -c . ):$( rigHeader d-kill status ):$( rigLines 'what still lived of it was killed' d-kill ):$( rigDeadLine d-kill d-kill | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F -- "how=$rigFourth" )" "both-gone:2:spawn-ended-without-close:DRIG00001 thread magic-coordinator;:1"
+	"$( rigEnded "$rigKOne" && rigEnded "$rigKTwo" && echo both-gone ):$( grep -l -x -F -- 'killed-by: rig' "$rigSp/k-one/k-one.spawn.md" "$rigSp/k-two/k-two.spawn.md" 2> /dev/null | grep -c . ):$( rigHeader d-kill status ):$( rigLines 'what still lived of it was killed' d-kill ):$( rigDeadLine d-kill d-kill | LC_ALL=C tr ' ' '\n' | grep -c -x -F -- "how=$rigFourth" )" "both-gone:2:spawn-ended-without-close:DRIG00001 thread magic-coordinator;:1"
 rigAssert "every post of the rig was made as the team bot, and none under another account" \
-	"$( LC_ALL=C awk '$1 == "chat.postMessage" && $2 != "rig-bot-token-TEAM" { otherCount++ ; } END { print otherCount + 0 ; }' "$rigSlack/calls" )" "0"
+	"$( awk '$1 == "chat.postMessage" && $2 != "rig-bot-token-TEAM" { otherCount++ ; } END { print otherCount + 0 ; }' "$rigSlack/calls" )" "0"
 
 echo ""
 if [ "$rigFails" -ne 0 ] ; then

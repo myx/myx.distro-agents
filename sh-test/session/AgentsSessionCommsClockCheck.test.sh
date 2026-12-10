@@ -27,7 +27,7 @@ mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/data" "$rigTmp/skills/keeper-rig"
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 rigCopyTree "$MDLT_ORIGIN" "$rigOrigin" || rigRefuse "the rig copy of the origin could not be made"
 ( rigOwnerSessionFolder rig-clock ) || rigRefuse "the session store could not make the folder of the rig session"
-rigCode="$( LC_ALL=C grep -l -E '^AgentsCommsTransferSlack\(\)[{]' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+rigCode="$( grep -l -E '^AgentsCommsTransferSlack\(\)[{]' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
 case "$rigCode" in ''|*$'\n'*) rigRefuse "the copy of the origin defines AgentsCommsTransferSlack in no one include of sh-lib/*/: ${rigCode:-none}" ;; esac
 printf '#!/bin/sh\nexit 7\n' > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/curl"
@@ -48,10 +48,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSaid(){ ## from, to -- the words of the rows whose age since the touch lies in from..to, one each
-	LC_ALL=C awk -v touchAt="$rigTouchAt" -v ageFrom="$1" -v ageTo="$2" '$1 - touchAt >= ageFrom && $1 - touchAt <= ageTo { seenWord[$2] = 1 ; } END { for ( oneWord in seenWord ) printf "%s ", oneWord ; }' "$rigPasses" 2> /dev/null
+	awk -v touchAt="$rigTouchAt" -v ageFrom="$1" -v ageTo="$2" '$1 - touchAt >= ageFrom && $1 - touchAt <= ageTo { seenWord[$2] = 1 ; } END { for ( oneWord in seenWord ) printf "%s ", oneWord ; }' "$rigPasses" 2> /dev/null
 }
 rigNewest(){ ## the moment of the reader last row, 0 before its first
-	LC_ALL=C awk 'END { print ( NR ? $1 : 0 ) ; }' "$rigPasses" 2> /dev/null || echo 0
+	awk 'END { print ( NR ? $1 : 0 ) ; }' "$rigPasses" 2> /dev/null || echo 0
 }
 
 ( cd "$rigWs" && exec env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS \
@@ -80,13 +80,13 @@ rigAssert "waiting since 24 to 32 s, the session is not active" "$( rigSaid 24 3
 
 echo "-- 2. the code test every 30 s over passes of four seconds --"
 rigLog="$rigWs/.local/agents/comms/log"
-LC_ALL=C grep -q ' ends: ' "$rigLog" 2> /dev/null && rigRefuse "the reader ended before its code was touched: $( LC_ALL=C sed -n 's/.* ends: //p' "$rigLog" | head -1 )"
+grep -q ' ends: ' "$rigLog" 2> /dev/null && rigRefuse "the reader ended before its code was touched: $( sed -n 's/.* ends: //p' "$rigLog" | head -1 )"
 touch "$rigCode"
 rigCodeAt="$SECONDS"
 rigLeft=60
-while [ "$rigLeft" -gt 0 ] && ! LC_ALL=C grep -q ' ends: ' "$rigLog" 2> /dev/null ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+while [ "$rigLeft" -gt 0 ] && ! grep -q ' ends: ' "$rigLog" 2> /dev/null ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigEndIn="$(( SECONDS - rigCodeAt ))"
-rigAssert "the include touched: the reader ends as its code changed, naming it" "$( LC_ALL=C sed -n 's/.* ends: //p' "$rigLog" 2> /dev/null | head -1 )" "its code changed: ${rigCode##*/}"
+rigAssert "the include touched: the reader ends as its code changed, naming it" "$( sed -n 's/.* ends: //p' "$rigLog" 2> /dev/null | head -1 )" "its code changed: ${rigCode##*/}"
 rigAssert "it ends within 45 s of the touch (took ${rigEndIn}s)" "$( [ "$rigEndIn" -le 45 ] && echo within || echo late )" "within"
 
 if [ "$rigFails" -ne 0 ] ; then

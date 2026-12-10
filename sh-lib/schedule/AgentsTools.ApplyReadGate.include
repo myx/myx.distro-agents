@@ -11,5 +11,5 @@ type DistroAgentsTestingApplyDiff > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.di
 applyDiff="$( DistroAgentsTestingApplyDiff "$applyScratch" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool: the diff of $applyScratch could not be made" >&2 ; return 1 ; }
 [ -f "$applyScratch/review.txt" ] || { echo "⛔ APPLY REFUSED: no review of this diff: run --apply-tool review --scratch $applyScratch first" >&2 ; return 4 ; }
 applyReview="$( < "$applyScratch/review.txt" )"
-[ "${applyReview%%$'\n'*}" = "$( LC_ALL=C cksum <<< "$applyDiff" )" ] || { echo "⛔ APPLY REFUSED: the diff changed after its review: run --apply-tool review --scratch $applyScratch again" >&2 ; return 4 ; }
+[ "${applyReview%%$'\n'*}" = "$( cksum <<< "$applyDiff" )" ] || { echo "⛔ APPLY REFUSED: the diff changed after its review: run --apply-tool review --scratch $applyScratch again" >&2 ; return 4 ; }
 [ "${applyReview##*$'\n'}" = "VERDICT: PASS" ] || { echo "⛔ APPLY REFUSED: the review did not pass: ${applyReview##*$'\n'}" >&2 ; return 4 ; }

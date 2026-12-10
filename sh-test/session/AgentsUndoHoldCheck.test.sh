@@ -58,7 +58,7 @@ rigMake(){ ## name, held (yes|no)
 rigPresent(){ ## path -- present or gone
 	[ -e "$1" ] || [ -L "$1" ] && printf present || printf gone
 }
-rigLeft(){ find "$rigSp/$1/input" -mindepth 1 | LC_ALL=C grep -c . || : ; }
+rigLeft(){ find "$rigSp/$1/input" -mindepth 1 | grep -c . || : ; }
 rigSweep(){ ## result file -- the sweep against this rig, as a rig
 	env -i MDAT_WORKSPACE_MODE=team-rig PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_TMP="$rigTmp" RIG_LIB="$rigSweepLib" \
 		bash -c '
@@ -89,8 +89,8 @@ rigMake riguh-plain no
 rigSweep "$rigTmp/sweep.out"
 rigAssert "a held sandbox keeps its input"          "$( rigLeft riguh-held )" 1
 rigAssert "a sandbox with no marker is emptied"    "$( rigLeft riguh-plain )" 0
-rigAssert "the sweep said so"                      "$( LC_ALL=C grep -c 'emptied input/ of riguh-plain' "$rigTmp/sweep.out" || : )" 1
-rigAssert "nothing is said of the held sandbox"    "$( LC_ALL=C grep -c 'emptied input/ of riguh-held' "$rigTmp/sweep.out" || : )" 0
+rigAssert "the sweep said so"                      "$( grep -c 'emptied input/ of riguh-plain' "$rigTmp/sweep.out" || : )" 1
+rigAssert "nothing is said of the held sandbox"    "$( grep -c 'emptied input/ of riguh-held' "$rigTmp/sweep.out" || : )" 0
 
 echo "-- the GC --"
 rigItem riguh-gc-held yes
@@ -98,7 +98,7 @@ rigItem riguh-gc-plain no
 rigGc "$rigTmp/gc.out"
 rigAssert "a held folder keeps the item and the folder" "$( [ -f "$rigD/board/processed/dispatch-riguh-gc-held.md" ] && printf kept || printf deleted ) $( rigPresent "$rigSp/riguh-gc-held" )" "kept present"
 rigAssert "a folder with no marker is deleted with its item" "$( [ -f "$rigD/board/processed/dispatch-riguh-gc-plain.md" ] && printf kept || printf deleted ) $( rigPresent "$rigSp/riguh-gc-plain" )" "deleted gone"
-rigAssert "the summary names one removed folder"      "$( LC_ALL=C grep -c -F ' 1 sandbox-folders removed.' "$rigTmp/gc.out" || : )" 1
+rigAssert "the summary names one removed folder"      "$( grep -c -F ' 1 sandbox-folders removed.' "$rigTmp/gc.out" || : )" 1
 
 echo "-- the purge --"
 rigNew purge

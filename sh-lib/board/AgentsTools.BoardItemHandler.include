@@ -63,7 +63,7 @@ AgentsToolsBoardTypeTable(){
 	fi
 	local tableFile
 	tableFile="$( AgentsToolsRoutineFileOf magic-team.advance.routine.md )" || return 1
-	LC_ALL=C awk '
+	awk '
 		/^# / { inSection = ( $0 == "# Next iteration by document type" ) ; inTable = 0 ; next ; }
 		inSection && /^\|/ {
 			cellN = split($0, cell, "|") ;
@@ -235,7 +235,7 @@ AgentsToolsBoardItemHolders(){ ## item file -- the live runs of the owner and th
 		holdRows="$( AgentsToolsBoardLiveHolders )"
 	fi
 	[ -n "$holdRows" ] || return 0
-	LC_ALL=C awk -F '\t' -v members="$holdMembers" -v session="$holdSession" '
+	awk -F '\t' -v members="$holdMembers" -v session="$holdSession" '
 		BEGIN { partCount = split(members, part, ",") ; for (partAt = 1 ; partAt <= partCount ; partAt++) { one = part[partAt] ; gsub(/^[ \t]+|[ \t]+$/, "", one) ; if (one != "") want[one] = 1 ; } ; }
 		($1 in want) && (session == "" || $3 == session || $2 == session) { print ; }
 	' <<< "$holdRows" | AgentsToolsBoardItemHoldersNotGone
@@ -254,7 +254,7 @@ AgentsToolsBoardItemRoundMay(){ ## item file -- rc 0 may run a round on it; rc 4
 				[ "$roundSession" != "$roundSpawn" ] && [ "$roundSession" != "$roundHolderSession" ] || return 0
 			done <<< "$roundHolders"
 		fi
-		printf 'the item is held by the live run of %s: one writer, so this caller (%s) runs no round on it\n' "$( printf '%s' "$roundHolders" | LC_ALL=C awk -F'\t' '{ printf "%s%s (%s)", sep, $1, $2 ; sep = ", " ; }' )" "${roundMember:-no member}"
+		printf 'the item is held by the live run of %s: one writer, so this caller (%s) runs no round on it\n' "$( printf '%s' "$roundHolders" | awk -F'\t' '{ printf "%s%s (%s)", sep, $1, $2 ; sep = ", " ; }' )" "${roundMember:-no member}"
 		return 4
 	fi
 	[ "$roundMember" = magic-coordinator ] && return 0

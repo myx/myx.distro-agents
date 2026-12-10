@@ -39,7 +39,7 @@ trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-printf '#!/bin/sh\ncase " $* " in\n\t*" -A "*)\n\t\tcase "$*" in\n\t\t\t*pid=*) cat "${0%%/*}/../ps.list" 2> /dev/null ;;\n\t\t\t*) LC_ALL=C sed '"'"'s/^[^ ]* //'"'"' "${0%%/*}/../ps.list" 2> /dev/null ;;\n\t\tesac\n\t\texit 0\n\t;;\nesac\nexec "${0%%/*}/ps.real" "$@"\n' > "$rigTmp/bin/ps"
+printf '#!/bin/sh\ncase " $* " in\n\t*" -A "*)\n\t\tcase "$*" in\n\t\t\t*pid=*) cat "${0%%/*}/../ps.list" 2> /dev/null ;;\n\t\t\t*) sed '"'"'s/^[^ ]* //'"'"' "${0%%/*}/../ps.list" 2> /dev/null ;;\n\t\tesac\n\t\texit 0\n\t;;\nesac\nexec "${0%%/*}/ps.real" "$@"\n' > "$rigTmp/bin/ps"
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/ps" "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
@@ -103,28 +103,28 @@ rigLoc(){ ## item filename -- which board/<state>/ holds it
 	printf 'not-found'
 }
 rigHeader(){ ## file, header
-	LC_ALL=C sed -n "s/^$2: //p" "$1" 2> /dev/null | LC_ALL=C head -1
+	LC_ALL=C sed -n "s/^$2: //p" "$1" 2> /dev/null | head -1
 }
 rigControl(){ ## session id -- whether its control folder holds anything: started, or none
 	[ -n "$( find "$rigW/.local/agents/sessions/$1/control" -mindepth 1 -maxdepth 1 2> /dev/null )" ] && printf started || printf none
 }
-rigPosts(){ LC_ALL=C grep -c '^chat.postMessage ' "$rigTmp/calls" 2> /dev/null || : ; }
+rigPosts(){ grep -c '^chat.postMessage ' "$rigTmp/calls" 2> /dev/null || : ; }
 : > "$rigTmp/calls" ; : > "$rigTmp/bodies" ; : > "$rigTmp/tooling.log"
 
 rigDeadBefore="$( rigSum "$rigW/.local/agents/spawned/rig-ldead/rig-ldead.spawn.md" )"
 rigRun "$rigTmp/scan" --board-scan magic-coordinator
-[ "$( cat "$rigTmp/scan.rc" )" = 0 ] || rigRefuse "the board sections of the scan failed in the rig: $( LC_ALL=C tail -2 "$rigTmp/scan.err" | LC_ALL=C tr '\n' ' ' )"
+[ "$( cat "$rigTmp/scan.rc" )" = 0 ] || rigRefuse "the board sections of the scan failed in the rig: $( tail -2 "$rigTmp/scan.err" | LC_ALL=C tr '\n' ' ' )"
 
 echo "-- 1. the board sections of the scan act on nothing --"
 rigAssert "the dead spawn's record is as it was"              "$( rigSum "$rigW/.local/agents/spawned/rig-ldead/rig-ldead.spawn.md" )" "$rigDeadBefore"
 rigAssert "its item is still in running"                      "$( rigLoc dispatch-rig-ldead.md )" running
 rigAssert "the ended reviewer's item keeps its review-by"     "$( rigHeader "$rigD/board/review/task-rig-rv-ended.md" review-by )" rig-ended
 rigAssert "no control thread was started"                     "$( rigControl rig-live )" none
-rigAssert "nothing was posted, and no housekeeping line printed or logged" "$( rigPosts ):$( cat "$rigTmp/scan" "$rigTmp/scan.err" "$rigTmp/tooling.log" | LC_ALL=C grep -c '^housekeeping: ' || : )" "0:0"
+rigAssert "nothing was posted, and no housekeeping line printed or logged" "$( rigPosts ):$( cat "$rigTmp/scan" "$rigTmp/scan.err" "$rigTmp/tooling.log" | grep -c '^housekeeping: ' || : )" "0:0"
 
 echo "-- 2. it still reports what it reads --"
-rigAssert "the running item is a running/ row"                "$( LC_ALL=C grep -c -x -F '## running/dispatch-rig-ldead.md' "$rigTmp/scan" )" 1
-rigAssert "the review item is a review/ row"                  "$( LC_ALL=C grep -c -x -F '## review/task-rig-rv-ended.md' "$rigTmp/scan" )" 1
+rigAssert "the running item is a running/ row"                "$( grep -c -x -F '## running/dispatch-rig-ldead.md' "$rigTmp/scan" )" 1
+rigAssert "the review item is a review/ row"                  "$( grep -c -x -F '## review/task-rig-rv-ended.md' "$rigTmp/scan" )" 1
 
 echo "-- 3. the advance routine's lock does the housekeeping --"
 ## Fresh cases, made after the scan, so whatever the scan did to the first ones does not stand in for the lock.
@@ -142,8 +142,8 @@ rigAssert "the review-by of the ended reviewer's item is magic-coordinator" "$( 
 rigAssert "the live session's control thread is started"     "$( rigControl rig-live2 )" started
 
 echo "-- 4. its housekeeping goes to the tooling log, none to its output --"
-rigAssert "housekeeping lines in the tooling log"            "$( LC_ALL=C grep -c '^housekeeping: ' "$rigTmp/tooling.log" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "logged" : "none" ; }' )" logged
-rigAssert "and none on the lock's standard output"           "$( LC_ALL=C grep -c 'housekeeping' "$rigTmp/lock" || : )" 0
+rigAssert "housekeeping lines in the tooling log"            "$( grep -c '^housekeeping: ' "$rigTmp/tooling.log" | awk '{ print ( $1 >= 1 ) ? "logged" : "none" ; }' )" logged
+rigAssert "and none on the lock's standard output"           "$( grep -c 'housekeeping' "$rigTmp/lock" || : )" 0
 
 echo "-- 5. the main loop does it at every iteration --"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_CHANNEL_EVENT_TRACK=CRIG00002\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_TIER_NORMAL=rig-cli\n' > "$rigW/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigW/.local/.agents/preset-rig-cli.agent.env"
@@ -163,7 +163,7 @@ rigAssert "its item moved to review" "$( rigLoc dispatch-rig-ldead3.md )" review
 rigAssert "the review-by of the ended reviewer's item is magic-coordinator" "$( rigHeader "$rigD/board/review/task-rig-rv-ended3.md" review-by )" magic-coordinator
 rigAssert "the live session's control thread is started" "$( rigControl rig-live3 )" started
 rigAssert "the other end of a gate is made: blocked-by on the item that waits" "$( rigHeader "$rigD/board/pending/task-rig-dep-b.md" blocked-by )" task-rig-dep-a
-rigAssert "the loop said so, in lines of its own, and posted nothing" "$( LC_ALL=C grep -c -e 'intern-main-loop: dependencies: task-rig-dep-b' "$rigTmp/loop.err" ):$( rigPosts )" "1:0"
+rigAssert "the loop said so, in lines of its own, and posted nothing" "$( grep -c -e 'intern-main-loop: dependencies: task-rig-dep-b' "$rigTmp/loop.err" ):$( rigPosts )" "1:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INPUT SCAN PURE READ CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

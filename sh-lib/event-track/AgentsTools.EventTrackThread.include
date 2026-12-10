@@ -145,7 +145,7 @@ if ! type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 ; then
 		postOut=""
 		if mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && postOut="$( mktemp "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX" 2> /dev/null )" \
 			&& DistroAgentsTools --intern-op-event-track-post "$postMember" "${postThread:-event-track}" "$@" > /dev/null 2> "$postOut" ; then
-			agentsEventTrackPost="$( LC_ALL=C awk -F= '
+			agentsEventTrackPost="$( awk -F= '
 				$1 == "SENT_MESSAGE_CHANNEL" { sentChannel = $2 ; }
 				$1 == "SENT_MESSAGE_TS" { sentTs = $2 ; }
 				END { if ( sentChannel != "" && sentTs != "" ) { print sentChannel ":" sentTs ; } ; }

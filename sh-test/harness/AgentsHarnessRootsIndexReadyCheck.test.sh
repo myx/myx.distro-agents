@@ -48,7 +48,7 @@ rigCall(){ ## roots, member, keep: a third word keeps the index as it is instead
 		while [ "$rowAt" -lt "${#harnessWriteAccessRoots[@]}" ] ; do rowOut="$rowOut${harnessWriteAccessRoots[$rowAt]}=${harnessWriteAccessRootsReal[$rowAt]}|" ; rowAt=$(( rowAt + 1 )) ; done
 		printf "ANSWER %s\n" "$rowOut"
 		printf "OPEN %s W %s\n" "${harnessAccessRootsOpen[*]-unset}" "${harnessWriteAccessRootsOpen[*]-unset}"
-	' rig "$rigPkg" "$rigWs" "$rigTmp" "$1" "$2" "${3:-}" 2>&1 | LC_ALL=C awk '
+	' rig "$rigPkg" "$rigWs" "$rigTmp" "$1" "$2" "${3:-}" 2>&1 | awk '
 		/^\++AgentsHarnessRootsIndex(Use|Dec): / { lines++ }
 		/^\++AgentsHarnessRootsIndexUse: (LC_ALL=C )?(sort|awk)( |$)/ { forks++ }
 		/^(ANSWER|INDEX-NOT-USED|INDEX-NOT-WRITTEN)/ { answer = $0 }
@@ -88,7 +88,7 @@ rigAssert "a root made since the index was written is resolved now, not answered
 echo "-- 4. the index names the rows it leaves open --"
 ## The positions of the pairs with no resolution, read set then write set, as `OPEN <read> W <write>` names them.
 rigOpenOf(){ ## the ANSWER line
-	printf '%s\n' "$1" | LC_ALL=C awk '{ sub(/^ANSWER /, "") ; split($0, part, " W:") ; for ( side = 1 ; side <= 2 ; side++ ) { n = split(part[side], pair, "|") ; out = "" ; at = 0 ; for ( i = 1 ; i < n ; i++ ) { if ( pair[i] ~ /=$/ ) out = out ( out == "" ? "" : " " ) at ; at++ } ; o[side] = out } ; printf "OPEN %s W %s\n", o[1], o[2] }'
+	printf '%s\n' "$1" | awk '{ sub(/^ANSWER /, "") ; split($0, part, " W:") ; for ( side = 1 ; side <= 2 ; side++ ) { n = split(part[side], pair, "|") ; out = "" ; at = 0 ; for ( i = 1 ; i < n ; i++ ) { if ( pair[i] ~ /=$/ ) out = out ( out == "" ? "" : " " ) at ; at++ } ; o[side] = out } ; printf "OPEN %s W %s\n", o[1], o[2] }'
 }
 rigAssert "with the origin and a member: the open rows are exactly the unresolved ones" "${rigMember##*	}" "$( rigOpenOf "$rigMemberAnswer" )"
 rigAssert "with a root made since: that row is open too, and no other" "${rigMadeAll##*	}" "$( rigOpenOf "$rigMade" )"

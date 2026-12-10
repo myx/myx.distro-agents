@@ -48,14 +48,14 @@ rigAssert "nothing printed, and rc 1" "$( AgentsToolsCommsCacheSearchServe "$rig
 echo "-- an answer filed is served whole --"
 AgentsToolsCommsCacheSearchFile "$rigSig" '## result=found
 1793 | U1 | the deploy landed' 300
-rigAssert "the head line comes back" "$( AgentsToolsCommsCacheSearchServe "$rigSig" 300 | LC_ALL=C grep -c '^## result=found' )" 1
-rigAssert "and the match under it" "$( AgentsToolsCommsCacheSearchServe "$rigSig" 300 | LC_ALL=C grep -c 'the deploy landed' )" 1
+rigAssert "the head line comes back" "$( AgentsToolsCommsCacheSearchServe "$rigSig" 300 | grep -c '^## result=found' )" 1
+rigAssert "and the match under it" "$( AgentsToolsCommsCacheSearchServe "$rigSig" 300 | grep -c 'the deploy landed' )" 1
 rigAssert "the entry sits in the one cache tree" "$( [ -f "$MMDAPP/.local/cache/comms/search/search-$rigSig/answer.txt" ] && echo there || echo absent )" there
 
 echo "-- its TTL decides, not the answer's presence --"
 printf '%s %s\n' "$(( $( date +%s ) - 400 ))" 300 > "$MMDAPP/.local/cache/comms/search/search-$rigSig/.state.txt"
 rigAssert "an answer 400 s old with a 300 s TTL is a miss" "$( AgentsToolsCommsCacheSearchServe "$rigSig" 300 ; printf '|%s' $? )" "|1"
-rigAssert "with a 600 s TTL it is served" "$( AgentsToolsCommsCacheSearchServe "$rigSig" 600 | LC_ALL=C grep -c 'the deploy landed' )" 1
+rigAssert "with a 600 s TTL it is served" "$( AgentsToolsCommsCacheSearchServe "$rigSig" 600 | grep -c 'the deploy landed' )" 1
 rigAssert "and a TTL of nought always misses" "$( AgentsToolsCommsCacheSearchServe "$rigSig" 0 ; printf '|%s' $? )" "|1"
 
 printf '\n%d passed, %d failed\n' "$rigPasses" "$rigFails"

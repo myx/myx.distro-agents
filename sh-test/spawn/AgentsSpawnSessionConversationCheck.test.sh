@@ -96,19 +96,19 @@ rigAssert "the console launched each of them once: one line a spawn" \
 
 echo "-- 1. a valid word reaches every spawn of the call --"
 rigOut="$( rigRun --routine-default --conversation CRIGREQ01:1700000000.000500 rig-member-a )"
-rigAssert "the call ends well and starts two spawns, the executor and the member" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^RIG_STATUS=0$' ):$( LC_ALL=C grep -c . "$rigTmp/launches" 2> /dev/null || : )" "1:2"
-rigAssert "the first spawn, which starts the session, carries the word" "$( LC_ALL=C awk -F'\t' '$1 == "magic-coordinator" { print $2 ; exit ; }' "$rigTmp/launches" )" "CRIGREQ01:1700000000.000500"
-rigAssert "the later spawn, which joins it, carries the word as well" "$( LC_ALL=C awk -F'\t' '$1 == "rig-member-a" { print $2 ; exit ; }' "$rigTmp/launches" )" "CRIGREQ01:1700000000.000500"
-rigAssert "both spawns carry that one word, alone" "$( LC_ALL=C awk -F'\t' '$2 == "CRIGREQ01:1700000000.000500" { n++ ; } END { print n + 0 ; }' "$rigTmp/launches" )" "2"
+rigAssert "the call ends well and starts two spawns, the executor and the member" "$( printf '%s\n' "$rigOut" | grep -c '^RIG_STATUS=0$' ):$( LC_ALL=C grep -c . "$rigTmp/launches" 2> /dev/null || : )" "1:2"
+rigAssert "the first spawn, which starts the session, carries the word" "$( awk -F'\t' '$1 == "magic-coordinator" { print $2 ; exit ; }' "$rigTmp/launches" )" "CRIGREQ01:1700000000.000500"
+rigAssert "the later spawn, which joins it, carries the word as well" "$( awk -F'\t' '$1 == "rig-member-a" { print $2 ; exit ; }' "$rigTmp/launches" )" "CRIGREQ01:1700000000.000500"
+rigAssert "both spawns carry that one word, alone" "$( awk -F'\t' '$2 == "CRIGREQ01:1700000000.000500" { n++ ; } END { print n + 0 ; }' "$rigTmp/launches" )" "2"
 
 echo "-- 2. several words all reach it, in order --"
 rigOut="$( rigRun --routine-default --conversation CRIGREQ01:1700000000.000500 --conversation CRIGREQ02:1700000000.000600 rig-member-a )"
-rigAssert "the executor carries both, in the order given" "$( LC_ALL=C awk -F'\t' '$1 == "magic-coordinator" { print $2 ; exit ; }' "$rigTmp/launches" )" "CRIGREQ01:1700000000.000500 CRIGREQ02:1700000000.000600"
-rigAssert "the member carries both, in the order given" "$( LC_ALL=C awk -F'\t' '$1 == "rig-member-a" { print $2 ; exit ; }' "$rigTmp/launches" )" "CRIGREQ01:1700000000.000500 CRIGREQ02:1700000000.000600"
+rigAssert "the executor carries both, in the order given" "$( awk -F'\t' '$1 == "magic-coordinator" { print $2 ; exit ; }' "$rigTmp/launches" )" "CRIGREQ01:1700000000.000500 CRIGREQ02:1700000000.000600"
+rigAssert "the member carries both, in the order given" "$( awk -F'\t' '$1 == "rig-member-a" { print $2 ; exit ; }' "$rigTmp/launches" )" "CRIGREQ01:1700000000.000500 CRIGREQ02:1700000000.000600"
 
 echo "-- 3. no word, none given --"
 rigOut="$( rigRun --routine-default rig-member-a )"
-rigAssert "the call ends well, both spawns are launched, and no console is given a word" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^RIG_STATUS=0$' ):$( LC_ALL=C grep -c . "$rigTmp/launches" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- 'CRIGREQ' "$rigTmp/launches" )" "1:2:0"
+rigAssert "the call ends well, both spawns are launched, and no console is given a word" "$( printf '%s\n' "$rigOut" | grep -c '^RIG_STATUS=0$' ):$( LC_ALL=C grep -c . "$rigTmp/launches" 2> /dev/null || : ):$( grep -c -F -- 'CRIGREQ' "$rigTmp/launches" )" "1:2:0"
 
 echo "-- 4. a partitioned call keeps the word for its children --"
 rigOut="$( rigRun --routine-default --conversation CRIGREQ01:1700000000.000500 rig-member-a rig-member-b )"
@@ -117,9 +117,9 @@ rigAssert "and the call itself launched no spawn of its own" "$( LC_ALL=C grep -
 
 echo "-- 5. a word in no shape is refused, and nothing starts --"
 rigOut="$( rigRun --routine-default --conversation 'not a thread' rig-member-a )"
-rigAssert "one error names the word, the call fails, and no spawn is made" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- '--conversation requires <channel>:<thread-ts>, got: not a thread' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^RIG_STATUS=1$' ):$( LC_ALL=C grep -c . "$rigTmp/launches" 2> /dev/null || : )" "1:1:0"
+rigAssert "one error names the word, the call fails, and no spawn is made" "$( printf '%s\n' "$rigOut" | grep -c -F -- '--conversation requires <channel>:<thread-ts>, got: not a thread' ):$( printf '%s\n' "$rigOut" | grep -c '^RIG_STATUS=1$' ):$( LC_ALL=C grep -c . "$rigTmp/launches" 2> /dev/null || : )" "1:1:0"
 rigOut="$( rigRun --routine-default rig-member-a --conversation )"
-rigAssert "a flag with no word is refused the same way" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- '--conversation requires <channel>:<thread-ts>' ):$( LC_ALL=C grep -c . "$rigTmp/launches" 2> /dev/null || : )" "1:0"
+rigAssert "a flag with no word is refused the same way" "$( printf '%s\n' "$rigOut" | grep -c -F -- '--conversation requires <channel>:<thread-ts>' ):$( LC_ALL=C grep -c . "$rigTmp/launches" 2> /dev/null || : )" "1:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN SESSION CONVERSATION CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

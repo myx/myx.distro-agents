@@ -96,7 +96,7 @@
 		## which would wipe the document on write with no error at all
 		## (measured; see MAGIC.md). $target itself is never touched here --
 		## it is always written by this same tooling and is always LF.
-		content="$( printf '%s\n' "$content" | LC_ALL=C awk '{ sub(/\r$/, "") ; print ; }' )"
+		content="$( printf '%s\n' "$content" | awk '{ sub(/\r$/, "") ; print ; }' )"
 		## Preserve the lock-owned frontmatter fields (type/from/date/owner/
 		## state/recheck-date/session-id) exactly as they currently stand --
 		## never hand-named, so a lock-side field added later survives too.
@@ -114,7 +114,7 @@
 		## here that takes the first match and stops (see session-id's own
 		## awk above), so the stale copy would silently win forever.
 		local lockFields callerFields callerBody
-		lockFields="$( LC_ALL=C awk '
+		lockFields="$( awk '
 			NR==1 { if ($0=="---") { inFM=1 ; } ; next ; }
 			inFM {
 				if ($0=="---") exit
@@ -129,10 +129,10 @@
 		## now + 15 minutes), so a holder that keeps writing never reads as a crashed one.
 		## Only while the note says heartbeat-running (the stored value of a held lock): a
 		## finished or foreign state is carried over untouched.
-		if printf '%s\n' "$lockFields" | LC_ALL=C grep -qx 'state: heartbeat-running' ; then
+		if printf '%s\n' "$lockFields" | grep -qx 'state: heartbeat-running' ; then
 			local refreshDate
 			refreshDate="$( AgentsToolsRecheckDate 15 )"
-			lockFields="$( printf '%s\n' "$lockFields" | LC_ALL=C awk -v recheck="recheck-date: $refreshDate" '
+			lockFields="$( printf '%s\n' "$lockFields" | awk -v recheck="recheck-date: $refreshDate" '
 				/^recheck-date: / { print recheck ; done = 1 ; next ; }
 				{ print ; }
 				END { if (!done) print recheck ; }
@@ -147,7 +147,7 @@
 		## one of them alongside $lockFields below (measured). No live caller
 		## uses --edit-patch-from-stdin on this op today, but the op accepts
 		## it, so this excludes rather than trusts the caller never to.
-		callerFields="$( printf '%s\n' "$content" | LC_ALL=C awk '
+		callerFields="$( printf '%s\n' "$content" | awk '
 			NR==1 { if ($0=="---") { inFM=1 ; } ; next ; }
 			inFM {
 				if ($0=="---") exit
@@ -157,7 +157,7 @@
 		## A caller supplying no frontmatter at all (just body) is a valid
 		## input -- callerFields alone empty is fine. This is NOT the same
 		## check as the "both empty" guard below.
-		callerBody="$( printf '%s\n' "$content" | LC_ALL=C awk '
+		callerBody="$( printf '%s\n' "$content" | awk '
 			NR==1 { if ($0=="---") { hasFm=1 ; } ; }
 			hasFm {
 				if ($0=="---") { delims++ ; next ; }
@@ -176,7 +176,7 @@
 		## round-trip. Normalizing to zero leading blanks here, then always
 		## adding exactly one, makes the separator idempotent regardless of
 		## how many blank lines the input happened to carry.
-		callerBody="$( printf '%s\n' "$callerBody" | LC_ALL=C awk '
+		callerBody="$( printf '%s\n' "$callerBody" | awk '
 			BEGIN { started = 0 ; }
 			{ if (!started && $0 == "") next ; started = 1 ; print ; }
 		' )"

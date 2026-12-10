@@ -81,16 +81,16 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigCalls(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigSets(){ ## -- how many starts were a save of a setting
-	LC_ALL=C grep -c -e '^--manager-config-set' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -e '^--manager-config-set' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- 1. the form of a credential of a scope: its value in the form of a credential, and not read --"
@@ -247,7 +247,7 @@ turn
 get plain
 show plain
 RIGSCRIPT
-rigAssert "the form of a plain setting has no such button or key, and the key reads nothing" "$( rigVal plain.dialogTitle ) $( rigHolds plain '^R Reveal' ) $( LC_ALL=C grep -c -e '^--agents-config-option' "$MANAGER_SCREEN_RIG/calls" || : )" "Rig Plain 0 0"
+rigAssert "the form of a plain setting has no such button or key, and the key reads nothing" "$( rigVal plain.dialogTitle ) $( rigHolds plain '^R Reveal' ) $( grep -c -e '^--agents-config-option' "$MANAGER_SCREEN_RIG/calls" || : )" "Rig Plain 0 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN CREDENTIAL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

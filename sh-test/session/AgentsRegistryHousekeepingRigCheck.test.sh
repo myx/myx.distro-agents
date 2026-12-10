@@ -10,7 +10,7 @@ rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigInclude="$( LC_ALL=C grep -l '^AgentsToolsRegistryHousekeepingDue()' "$rigPackage"/sh-lib/*/*.include 2> /dev/null )"
+rigInclude="$( grep -l '^AgentsToolsRegistryHousekeepingDue()' "$rigPackage"/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigInclude" ] || rigRefuse "no include of the package defines AgentsToolsRegistryHousekeepingDue"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRegistryHousekeepingRigCheck )" || exit 1
@@ -29,7 +29,7 @@ rigOrigin="$rigTmp/origin" rigWs="$rigTmp/ws" rigPlain="$rigTmp/plain.include"
 mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-scripts" "$rigWs/.local/agents/spawned"
 printf '#!/usr/bin/env bash\nsleep 1\necho "pending-reply collect: rig"\n' > "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## The include with the rig rule cut out: what the call does where the workspace is no rig.
-LC_ALL=C grep -q -F -e '/.local/agents/scratch/sh-test/' "$rigInclude" || rigRefuse "the include holds no line to cut"
+grep -q -F -e '/.local/agents/scratch/sh-test/' "$rigInclude" || rigRefuse "the include holds no line to cut"
 { LC_ALL=C grep -v -F -e '/.local/agents/scratch/sh-test/' "$rigInclude" || : ; } > "$rigPlain"
 rigCollect(){ ## variable, include -- one call of the housekeeping in the rig workspace; the variable gets what stands at its return and a few seconds after
 	local collectHere collectLater collectRc=0

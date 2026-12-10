@@ -171,7 +171,7 @@ rigHolds(){ ## file, text
 ## Counts whole recorded lines rather than substrings, so `list` and `call` can never
 ## be read off one another, and an absent file counts 0 rather than erroring.
 rigServerSaw(){ ## exchange kind
-	LC_ALL=C awk -v wantKind="$1" '$0 == wantKind { seenCount++ ; } END { print seenCount + 0 ; }' "$rigScenarioDir/mcp.calls" 2>/dev/null || printf '0'
+	awk -v wantKind="$1" '$0 == wantKind { seenCount++ ; } END { print seenCount + 0 ; }' "$rigScenarioDir/mcp.calls" 2>/dev/null || printf '0'
 }
 
 rigVerdict(){ ## scenario title
@@ -337,7 +337,7 @@ rigAssert "two rounds were requested"                       "$rigRoundCount" 2
 ## unconditional, and a session without a place for a list refuses it at execution (F1.2).
 ## One description for each built-in tool offered, and none on a tool of a served MCP server (mcp__<server>__<tool>, the rig's own among them). The
 ## built-in count is read off the same request, so a built-in added or removed does not stale it.
-rigToolsDeclared="$( rigToolsOf "$rigScenarioDir/req.1" | LC_ALL=C grep -o '"type":"function","function":{"name":"[A-Za-z_]*"' | LC_ALL=C grep -v -c '"name":"mcp__' || : )"
+rigToolsDeclared="$( rigToolsOf "$rigScenarioDir/req.1" | LC_ALL=C grep -o '"type":"function","function":{"name":"[A-Za-z_]*"' | grep -v -c '"name":"mcp__' || : )"
 rigAssert "control: the built-ins offered were counted" "$( [ "$rigToolsDeclared" -gt 5 ] && printf yes || printf no )" yes
 rigAssert "every built-in declares the optional description" "$( rigToolsOf "$rigScenarioDir/req.1" | LC_ALL=C awk -v want="$rigIntentParam" '{ body = body $0 ; } END { while ( ( at = index( body, want ) ) > 0 ) { seen++ ; body = substr( body, at + length( want ) ) ; } ; print seen + 0 ; }' )" "$rigToolsDeclared"
 rigAssert "the server's own tool is declared as it sent it, no description added" \

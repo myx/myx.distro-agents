@@ -28,7 +28,7 @@ AgentsToolsContactsSlug(){ ## value
 
 ## One line of free text as a front matter value: line breaks and tabs made spaces, runs of spaces one, ends trimmed.
 AgentsToolsContactsOneLine(){ ## text
-	printf '%s' "$1" | LC_ALL=C tr '\n\r\t' '   ' | LC_ALL=C tr -s ' ' | LC_ALL=C sed -e 's/^ //' -e 's/ $//'
+	printf '%s' "$1" | LC_ALL=C tr '\n\r\t' '   ' | LC_ALL=C tr -s ' ' | sed -e 's/^ //' -e 's/ $//'
 }
 
 
@@ -36,7 +36,7 @@ AgentsToolsContactsOneLine(){ ## text
 AgentsToolsContactsListAdd(){ ## list, item
 	local addLower
 	addLower="$( printf '%s' "$2" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
-	if printf '%s' "$1" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | LC_ALL=C awk -v want="$addLower" '{ count = split( $0, parts, /, */ ) ; for ( at = 1 ; at <= count ; at++ ) if ( parts[at] == want ) found = 1 ; } END { exit ! found ; }' ; then
+	if printf '%s' "$1" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | awk -v want="$addLower" '{ count = split( $0, parts, /, */ ) ; for ( at = 1 ; at <= count ; at++ ) if ( parts[at] == want ) found = 1 ; } END { exit ! found ; }' ; then
 		printf '%s' "$1"
 	else
 		printf '%s%s' "${1:+$1, }" "$2"

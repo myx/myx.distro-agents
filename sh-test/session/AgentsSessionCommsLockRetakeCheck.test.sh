@@ -110,11 +110,11 @@ rigLockWaits(){ ## pattern the lock must read, seconds to wait
 
 ## The reader's own words from its log: the process line it wrote at its start, the number of ending lines, the
 ## first ending line, and whether it is still the process that took the lock.
-rigSaidPid(){ LC_ALL=C sed -n 's/.*the communications reader runs as pid \([0-9][0-9]*\):.*/\1/p' "$rigLog" 2> /dev/null | LC_ALL=C sed -n 1p ; }
+rigSaidPid(){ LC_ALL=C sed -n 's/.*the communications reader runs as pid \([0-9][0-9]*\):.*/\1/p' "$rigLog" 2> /dev/null | sed -n 1p ; }
 ## Counted in awk, which prints one number: `grep -c` prints 0 and then exits 1 at no match, so a `|| printf 0`
 ## beside it answers with both, and an assertion comparing that to 0 can never pass.
-rigEnds(){ LC_ALL=C awk 'BEGIN { c = 0 ; } /ends: / { c++ ; } END { print c ; }' "$rigLog" 2> /dev/null || printf 0 ; }
-rigEndsText(){ LC_ALL=C sed -n 's/.*ends: //p' "$rigLog" 2> /dev/null | LC_ALL=C sed -n 1p ; }
+rigEnds(){ awk 'BEGIN { c = 0 ; } /ends: / { c++ ; } END { print c ; }' "$rigLog" 2> /dev/null || printf 0 ; }
+rigEndsText(){ sed -n 's/.*ends: //p' "$rigLog" 2> /dev/null | sed -n 1p ; }
 
 echo "-- 1. a lock taken away is retaken, and the reader lives --"
 rigScene retake

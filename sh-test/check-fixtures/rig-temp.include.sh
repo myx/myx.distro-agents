@@ -90,7 +90,7 @@ rigQueueTicketState(){ ## ticket file -- `alive`, `own`, `gone`, `ended`, `stall
 	case "$ticketSession" in *[!A-Za-z0-9._-]*) printf 'gone' ; return 0 ;; esac
 	## One of this session whose process is gone is a run of it that died, given up like any other, or this session's line keeps it for good.
 	if [ -n "$rigQueueSession" ] && [ "$ticketSession" = "$rigQueueSession" ] ; then
-		if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] && [ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C tr -s ' ' | LC_ALL=C sed 's/^ //;s/ $//' )" != "$ticketPstart" ] ; then printf 'gone' ; else printf 'own' ; fi
+		if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] && [ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C tr -s ' ' | sed 's/^ //;s/ $//' )" != "$ticketPstart" ] ; then printf 'gone' ; else printf 'own' ; fi
 		return 0
 	fi
 	## The round's clock, set once per pass by the waiter; a reader called alone takes its own.
@@ -113,7 +113,7 @@ rigQueueTicketState(){ ## ticket file -- `alive`, `own`, `gone`, `ended`, `stall
 	case "$ticketBeat" in ''|*[!0-9]*) ticketBeat="" ;; *) [ "$(( ticketClock - ticketBeat ))" -gt 120 ] || { printf 'alive' ; return 0 ; } ;; esac
 	## A ticket that names its process is given up where that process is gone or the number belongs to a process that started at another moment.
 	if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] ; then
-		[ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C tr -s ' ' | LC_ALL=C sed 's/^ //;s/ $//' )" = "$ticketPstart" ] || { printf 'gone' ; return 0 ; }
+		[ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C tr -s ' ' | sed 's/^ //;s/ $//' )" = "$ticketPstart" ] || { printf 'gone' ; return 0 ; }
 	fi
 	## A holder that has won its turn writes turn-won=<epoch> and beats no more, so a stale beat is no evidence it stopped; only the hold limit, counted from that turn, ends its place.
 	case "$ticketWon" in
@@ -142,7 +142,7 @@ rigCheckSecondsLeft(){ ## -- the seconds this check has left before its limit, o
 	if [ -z "${MDAT_SUITE_QUEUE_TURN:-}" ] ; then
 		for leftTicket in "$rigQueueDir"/*".$$.ticket" ; do
 			[ -f "$leftTicket" ] || continue
-			leftWon="$( LC_ALL=C sed -n 's/^turn-won=//p' "$leftTicket" 2> /dev/null | LC_ALL=C sed -n 1p )"
+			leftWon="$( sed -n 's/^turn-won=//p' "$leftTicket" 2> /dev/null | sed -n 1p )"
 			case "$leftWon" in ''|*[!0-9]*) leftWon="" ;; esac
 		done
 	fi
@@ -207,7 +207,7 @@ rigQueueTurn(){ ## -- waits its turn in the machine's line; says once in one lin
 	[ -n "$turnStamp" ] || turnStamp="$( date +%s ).000000"
 	turnTicket="$turnStamp.$$.ticket"
 	## The ticket names the check's process by its pid and start, so a ticket whose check died is given up at once and a reused pid is never read as the holder.
-	printf 'session=%s\norigin=%s\nkind=check\nsince=%s\npid=%s\npstart=%s\n' "${rigQueueSession:-none}" "${MDLT_ORIGIN:-}" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$$" "$( ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C tr -s ' ' | LC_ALL=C sed 's/^ //;s/ $//' )" > "$rigQueueDir/.$turnTicket" 2> /dev/null \
+	printf 'session=%s\norigin=%s\nkind=check\nsince=%s\npid=%s\npstart=%s\n' "${rigQueueSession:-none}" "${MDLT_ORIGIN:-}" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$$" "$( ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C tr -s ' ' | sed 's/^ //;s/ $//' )" > "$rigQueueDir/.$turnTicket" 2> /dev/null \
 		&& mv -f "$rigQueueDir/.$turnTicket" "$rigQueueDir/$turnTicket" 2> /dev/null || {
 		echo "⛔ ERROR: $0: cannot stand in the machine's line of test runs: $rigQueueDir" >&2
 		return 1
@@ -268,7 +268,7 @@ rigCommsThreadStart(){ ## env words, NAME=value, the rig's own
 	local threadMmdapp="" threadWord threadLeft=40
 	for threadWord in "$@" ; do case "$threadWord" in MMDAPP=*) threadMmdapp="${threadWord#MMDAPP=}" ;; esac ; done
 	while [ "$threadLeft" -gt 0 ] ; do
-		[ -n "$threadMmdapp" ] && [ -e "$threadMmdapp/.local/agents/comms/lock" ] && LC_ALL=C grep -q 'runs as pid' "$threadMmdapp/.local/agents/comms/log" 2> /dev/null && break
+		[ -n "$threadMmdapp" ] && [ -e "$threadMmdapp/.local/agents/comms/lock" ] && grep -q 'runs as pid' "$threadMmdapp/.local/agents/comms/log" 2> /dev/null && break
 		sleep 0.2 ; threadLeft=$(( threadLeft - 1 ))
 	done
 	sleep 1

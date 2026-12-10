@@ -97,22 +97,22 @@ rigOther(){ ## result prefix, script, words... -- another script of the package 
 	rigRc=$?
 }
 rigValidate(){ ## inbox file -- the validator's rows for it as an inquiry, counted
-	( cd "$rigWs" && rigEnv bash "$rigDispatcher" --intern-doc-validate inbox-item.inquiry "$1" 2> /dev/null < /dev/null ) | LC_ALL=C grep -c . || :
+	( cd "$rigWs" && rigEnv bash "$rigDispatcher" --intern-doc-validate inbox-item.inquiry "$1" 2> /dev/null < /dev/null ) | grep -c . || :
 }
 rigValidateNote(){ ## inbox file -- the same as a note
-	( cd "$rigWs" && rigEnv bash "$rigDispatcher" --intern-doc-validate inbox-item.note "$1" 2> /dev/null < /dev/null ) | LC_ALL=C grep -c . || :
+	( cd "$rigWs" && rigEnv bash "$rigDispatcher" --intern-doc-validate inbox-item.note "$1" 2> /dev/null < /dev/null ) | grep -c . || :
 }
 rigKey(){ ## file, key
 	LC_ALL=C awk -v wantHead="$2: " 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } index( $0, wantHead ) == 1 { print substr( $0, length( wantHead ) + 1 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigCount(){ ## folder -- the inquiries in it
-	ls "$1" 2> /dev/null | LC_ALL=C grep -c '^inquiry-' || :
+	ls "$1" 2> /dev/null | grep -c '^inquiry-' || :
 }
 rigNotes(){ ## folder -- the notes in it
-	ls "$1" 2> /dev/null | LC_ALL=C grep -c '^note-' || :
+	ls "$1" 2> /dev/null | grep -c '^note-' || :
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 rigBytes(){ ## file -- every byte of a file
 	[ -f "$1" ] || { printf 'MISSING' ; return 0 ; }
@@ -144,7 +144,7 @@ rigNameB="$( rigRigIn "$rigTmp/r1b.out" )" ; rigFileB="$rigIn/$rigNameB"
 rigAssert "from --from-file, of the kind knowledge: a topic is no file, so nothing is recorded of it" "$rigRc $( rigKey "$rigFileB" update-kind ) $( rigHas 'From a file.' "$rigFileB" ) $( rigValidate "$rigFileB" ) [$( rigKey "$rigFileB" update-target-date )][$( rigKey "$rigFileB" update-target-checksum )]" "0 knowledge 1 0 [][]"
 rigRun "$rigTmp/r1c" --request-update --kind skill --target 'keeper-here:keeper-here.armed.md' --why 'the rules are out of date' --from-file "$rigTmp/text.file"
 rigNameC="$( rigRigIn "$rigTmp/r1c.out" )" ; rigFileC="$rigIn/$rigNameC"
-rigAssert "a message about a skill file: its target is member:pathname, the file in the member's SOURCE copy is recorded (checksum and date)" "$rigRc $( rigKey "$rigFileC" update-kind ) $( rigKey "$rigFileC" update-target ) $( rigKey "$rigFileC" update-form ) $( rigKey "$rigFileC" update-target-checksum ) $( rigKey "$rigFileC" update-target-date | LC_ALL=C grep -c . ) $( rigValidate "$rigFileC" )" "0 skill keeper-here:keeper-here.armed.md message $( rigSum "$rigHere" ) 1 0"
+rigAssert "a message about a skill file: its target is member:pathname, the file in the member's SOURCE copy is recorded (checksum and date)" "$rigRc $( rigKey "$rigFileC" update-kind ) $( rigKey "$rigFileC" update-target ) $( rigKey "$rigFileC" update-form ) $( rigKey "$rigFileC" update-target-checksum ) $( rigKey "$rigFileC" update-target-date | grep -c . ) $( rigValidate "$rigFileC" )" "0 skill keeper-here:keeper-here.armed.md message $( rigSum "$rigHere" ) 1 0"
 rigRun "$rigTmp/r1d" --request-update --kind skill --target 'keeper-here:reference/new-notes.md' --why 'a new file is wanted' --from-file "$rigTmp/text.file"
 rigNameD="$( rigRigIn "$rigTmp/r1d.out" )" ; rigFileD="$rigIn/$rigNameD"
 rigAssert "a skill file that is not there yet is recorded as none, with no date" "$rigRc $( rigKey "$rigFileD" update-target-checksum ) [$( rigKey "$rigFileD" update-target-date )] $( rigValidate "$rigFileD" )" "0 none [] 0"
@@ -214,7 +214,7 @@ rigRun "$rigTmp/r2j" --request-update --kind skill --target 'keeper-here:keeper-
 rigRun "$rigTmp/r2k" --request-update --kind skill --target 'keeper-here:keeper-here.armed.md' --why w --old '' --new b
 rigRun "$rigTmp/r2l" --request-update --kind skill --target 'keeper-here:keeper-here.armed.md' --why w --old a --new b --from-file "$rigTmp/text.file"
 rigRun "$rigTmp/r2m" --request-update --kind skill --target 'keeper-here:keeper-here.armed.md' --why w --old a --old-from-file "$rigTmp/old.txt" --new b
-rigAssert "an edit with only its old or only its new string, one that changes nothing, an empty old string, one given a text of its own, an old string given twice: refused" "$( cat "$rigTmp/r2h.err" "$rigTmp/r2i.err" | LC_ALL=C grep -c 'needs its old string' ) $( rigHas 'the new string is the old one' "$rigTmp/r2j.err" ) $( rigHas 'is not empty' "$rigTmp/r2k.err" ) $( rigHas 'takes no text of its own' "$rigTmp/r2l.err" ) $( rigHas 'needs its old string' "$rigTmp/r2m.err" )" "2 1 1 1 1"
+rigAssert "an edit with only its old or only its new string, one that changes nothing, an empty old string, one given a text of its own, an old string given twice: refused" "$( cat "$rigTmp/r2h.err" "$rigTmp/r2i.err" | grep -c 'needs its old string' ) $( rigHas 'the new string is the old one' "$rigTmp/r2j.err" ) $( rigHas 'is not empty' "$rigTmp/r2k.err" ) $( rigHas 'takes no text of its own' "$rigTmp/r2l.err" ) $( rigHas 'needs its old string' "$rigTmp/r2m.err" )" "2 1 1 1 1"
 printf -- 'A line\n----- update text begin -----\nanother\n' > "$rigTmp/marker.in"
 rigStdin="$rigTmp/marker.in"
 rigRun "$rigTmp/r2n" --request-update --kind skill --target 'keeper-here:keeper-here.armed.md' --why w --whole-text --from-stdin
@@ -228,20 +228,20 @@ printf -- '---\ntype: inquiry\nfrom: rig-other\nowner: magic-librarian\n---\n# I
 printf -- '---\ntype: note\nfrom: rig-other\nowner: magic-librarian\n---\n# Note: a note\n\nA note.\n' > "$rigIn/note-20261020T0000Z-note.md"
 rigAs=rig-other
 rigRun "$rigTmp/l3" --queue-list
-rigAssert "the queue is the inquiries that carry an update-kind, nine rows, the plain inquiry and the note not among them" "$rigRc $( LC_ALL=C grep -c . "$rigTmp/l3.out" ) $( LC_ALL=C cut -f1 "$rigTmp/l3.out" | LC_ALL=C grep -c '^inquiry-.*-update-' )" "0 9 9"
+rigAssert "the queue is the inquiries that carry an update-kind, nine rows, the plain inquiry and the note not among them" "$rigRc $( LC_ALL=C grep -c . "$rigTmp/l3.out" ) $( LC_ALL=C cut -f1 "$rigTmp/l3.out" | grep -c '^inquiry-.*-update-' )" "0 9 9"
 rigAssert "a row: name, kind, target, form, from, date" "$( LC_ALL=C grep "^$rigNameA" "$rigTmp/l3.out" | LC_ALL=C cut -f1-4 | LC_ALL=C tr '\t' '|' | LC_ALL=C sed "s/$rigNameA/<A>/" ) $( LC_ALL=C grep "^$rigNameF" "$rigTmp/l3.out" | LC_ALL=C cut -f2-5 | LC_ALL=C tr '\t' '|' ) $( LC_ALL=C cut -f6 "$rigTmp/l3.out" | LC_ALL=C grep -c -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}' )" "<A>|document|docs/guide.md|message skill|keeper-here:keeper-here.armed.md|edit|rig-member 9"
 rigAssert "the rows are in the order of their names" "$( LC_ALL=C cut -f1 "$rigTmp/l3.out" | LC_ALL=C sort -c 2>&1 && printf sorted )" "sorted"
 rigRun "$rigTmp/t3" --queue-take
 rigAssert "taken, the batch says how many wait and holds each request whole under a line of its own" "$rigRc $( LC_ALL=C sed -n 1p "$rigTmp/t3.out" ) $( LC_ALL=C grep -c '^=== UPDATE-REQUEST [1-9]/9: inquiry-' "$rigTmp/t3.out" ) $( rigHas 'A "quoted" word, a back\slash' "$rigTmp/t3.out" ) $( rigHas 'With no break at the end' "$rigTmp/t3.out" ) $( rigHas 'No update-kind here.' "$rigTmp/t3.out" )" "0 UPDATE-BATCH: 9 request(s) waiting 9 1 1 0"
 rigBaseIs(){ ## request name, batch file, text -- 1 where the base line of that request in the batch begins with the text, else 0 (none: 0)
-	LC_ALL=C awk -v requestName="$1" -v wantText="$3" 'index( $0, "=== UPDATE-REQUEST " ) == 1 { inRequest = ( index( $0, requestName ) > 0 ) ; next ; } inRequest && ( index( $0, "BASE:" ) == 1 || index( $0, "BASE-CHANGED:" ) == 1 ) { isMatch = ( index( $0, wantText ) == 1 ) ; exit ; } END { print isMatch + 0 ; }' "$2"
+	awk -v requestName="$1" -v wantText="$3" 'index( $0, "=== UPDATE-REQUEST " ) == 1 { inRequest = ( index( $0, requestName ) > 0 ) ; next ; } inRequest && ( index( $0, "BASE:" ) == 1 || index( $0, "BASE-CHANGED:" ) == 1 ) { isMatch = ( index( $0, wantText ) == 1 ) ; exit ; } END { print isMatch + 0 ; }' "$2"
 }
 rigBaseAny(){ ## request name, batch file -- how many base lines that request has in the batch
-	LC_ALL=C awk -v requestName="$1" 'index( $0, "=== UPDATE-REQUEST " ) == 1 { inRequest = ( index( $0, requestName ) > 0 ) ; next ; } inRequest && ( index( $0, "BASE:" ) == 1 || index( $0, "BASE-CHANGED:" ) == 1 ) { baseCount++ ; } END { print baseCount + 0 ; }' "$2"
+	awk -v requestName="$1" 'index( $0, "=== UPDATE-REQUEST " ) == 1 { inRequest = ( index( $0, requestName ) > 0 ) ; next ; } inRequest && ( index( $0, "BASE:" ) == 1 || index( $0, "BASE-CHANGED:" ) == 1 ) { baseCount++ ; } END { print baseCount + 0 ; }' "$2"
 }
 rigAssert "where the base stands: BASE for the document and the skill file as they were, BASE for the file not there yet and not there now" "$( rigBaseIs "$rigNameA" "$rigTmp/t3.out" 'BASE: docs/guide.md is unchanged since this was written' ) $( rigBaseIs "$rigNameC" "$rigTmp/t3.out" 'BASE: keeper-here:keeper-here.armed.md is unchanged since this was written' ) $( rigBaseIs "$rigNameD" "$rigTmp/t3.out" 'BASE: the file was not there when this was written, and is not there now' )" "1 1 1"
 rigAssert "a topic recorded no base: no line for it" "$( rigBaseAny "$rigNameB" "$rigTmp/t3.out" )" "0"
-rigAssert "listing and taking moved nothing: the nine requests, the plain inquiry and the note are in incoming/, nothing in processed/" "$( ls "$rigIn" | LC_ALL=C grep -c . ) $( rigCount "$rigDone" )" "11 0"
+rigAssert "listing and taking moved nothing: the nine requests, the plain inquiry and the note are in incoming/, nothing in processed/" "$( ls "$rigIn" | grep -c . ) $( rigCount "$rigDone" )" "11 0"
 printf 'The guide of the rig, changed.\n' > "$rigWs/docs/guide.md"
 rigRun "$rigTmp/t3b" --queue-take
 rigAssert "the document changed after the request: BASE-CHANGED, with the checksum it was and the checksum it is" "$( rigBaseIs "$rigNameA" "$rigTmp/t3b.out" "BASE-CHANGED: docs/guide.md changed after this was written: it was $( rigKey "$rigFileA" update-target-checksum ) (" ) $( rigHas ", it is $( rigSum "$rigWs/docs/guide.md" ) (" "$rigTmp/t3b.out" )" "1 1"
@@ -267,8 +267,8 @@ rigRun "$rigTmp/d5" --queue-done "$rigNameA" --result 'done'
 rigAssert "another member than the librarian cannot close one: refused, and it still waits" "$rigRc $( rigHas 'runs only as magic-librarian' "$rigTmp/d5.err" ) $( [ -f "$rigIn/$rigNameA" ] && printf waits )" "1 1 waits"
 rigAs=magic-librarian ; rigSid=lib-allowed
 rigRun "$rigTmp/d5b" --queue-done "$rigNameA" --result $'Updated MAGIC.md:\n  the "Wait" section\tnow says it with a back\\slash and a café.'
-rigAssert "the librarian closes a message with a result: said, moved to processed/, out of incoming/" "$rigRc $( LC_ALL=C sed 's/inquiry-[^ ]*/<name>/' "$rigTmp/d5b.out" ) $( [ -f "$rigIn/$rigNameA" ] && printf still-waiting || printf gone-from-incoming ) $( [ -f "$rigDone/$rigNameA" ] && printf in-processed )" "0 closed: <name> gone-from-incoming in-processed"
-rigAssert "with its processed-at, its outcome closed and its result on one line, quotes, backslash and accent kept" "[$( rigKey "$rigDone/$rigNameA" processed-at | LC_ALL=C grep -c . )] [$( rigKey "$rigDone/$rigNameA" update-outcome )] [$( rigKey "$rigDone/$rigNameA" update-result )]" '[1] [closed] [Updated MAGIC.md: the "Wait" section now says it with a back\slash and a café.]'
+rigAssert "the librarian closes a message with a result: said, moved to processed/, out of incoming/" "$rigRc $( sed 's/inquiry-[^ ]*/<name>/' "$rigTmp/d5b.out" ) $( [ -f "$rigIn/$rigNameA" ] && printf still-waiting || printf gone-from-incoming ) $( [ -f "$rigDone/$rigNameA" ] && printf in-processed )" "0 closed: <name> gone-from-incoming in-processed"
+rigAssert "with its processed-at, its outcome closed and its result on one line, quotes, backslash and accent kept" "[$( rigKey "$rigDone/$rigNameA" processed-at | grep -c . )] [$( rigKey "$rigDone/$rigNameA" update-outcome )] [$( rigKey "$rigDone/$rigNameA" update-result )]" '[1] [closed] [Updated MAGIC.md: the "Wait" section now says it with a back\slash and a café.]'
 rigAssert "closed, it still meets the inquiry contract, with its own keys: no row" "$( rigValidate "$rigDone/$rigNameA" )" "0"
 rigRun "$rigTmp/s5" --request-result "$rigNameA"
 rigAssert "it is read as done, with the outcome and the result" "$rigRc $( LC_ALL=C sed -e "s/$rigNameA/<A>/" "$rigTmp/s5.out" )" '0 UPDATE <A> DONE (closed) -- document docs/guide.md, asked by rig-member: Updated MAGIC.md: the "Wait" section now says it with a back\slash and a café.'
@@ -303,26 +303,26 @@ rigAs="" ; rigSid=""
 rigOther "$rigTmp/lrn3" DistroAgentsDispatcher.fn.sh --override-flag learning
 rigAs=magic-librarian ; rigSid=lib-bare
 rigRun "$rigTmp/a6c" --queue-done "$rigNameE" --apply
-rigAssert "a session that runs no routine at all: the apply goes ahead with no refusal, no ask and no REFUSAL-ID, and the whole text lands" "$rigRc $( rigHas 'REFUSAL-ID' "$rigTmp/a6c.err" ) $( ls "$rigWs/.local/agents/sessions/lib-bare" 2> /dev/null | LC_ALL=C grep -c '^refusal-' ) $( LC_ALL=C grep -c "^OK: wrote $rigSrc/keeper-here/reference/new-notes.md (a new file)\$" "$rigTmp/a6c.out" ) $( cmp -s "$rigSrc/keeper-here/reference/new-notes.md" "$rigTmp/whole.md" && printf same )" "0 0 0 1 same"
-rigAssert "the request is closed applied, with where it wrote" "$( LC_ALL=C grep -c '^closed: inquiry-' "$rigTmp/a6c.out" ) [$( rigKey "$rigDone/$rigNameE" update-outcome )] [$( rigKey "$rigDone/$rigNameE" update-result )] $( rigValidate "$rigDone/$rigNameE" ) $( [ -f "$rigIn/$rigNameE" ] && printf still-waiting )" "1 [applied] [wrote $rigSrc/keeper-here/reference/new-notes.md (a new file)] 0 "
-rigNoteE="$( ls "$rigMemberIn" | LC_ALL=C grep '^note-' | LC_ALL=C sed -n 1p )"
+rigAssert "a session that runs no routine at all: the apply goes ahead with no refusal, no ask and no REFUSAL-ID, and the whole text lands" "$rigRc $( rigHas 'REFUSAL-ID' "$rigTmp/a6c.err" ) $( ls "$rigWs/.local/agents/sessions/lib-bare" 2> /dev/null | grep -c '^refusal-' ) $( LC_ALL=C grep -c "^OK: wrote $rigSrc/keeper-here/reference/new-notes.md (a new file)\$" "$rigTmp/a6c.out" ) $( cmp -s "$rigSrc/keeper-here/reference/new-notes.md" "$rigTmp/whole.md" && printf same )" "0 0 0 1 same"
+rigAssert "the request is closed applied, with where it wrote" "$( grep -c '^closed: inquiry-' "$rigTmp/a6c.out" ) [$( rigKey "$rigDone/$rigNameE" update-outcome )] [$( rigKey "$rigDone/$rigNameE" update-result )] $( rigValidate "$rigDone/$rigNameE" ) $( [ -f "$rigIn/$rigNameE" ] && printf still-waiting )" "1 [applied] [wrote $rigSrc/keeper-here/reference/new-notes.md (a new file)] 0 "
+rigNoteE="$( ls "$rigMemberIn" | LC_ALL=C grep '^note-' | sed -n 1p )"
 rigAssert "it asked for a reply, so one note went to the requester's inbox: from the librarian, to the requester, saying the outcome, the request and the result" "$( rigNotes "$rigMemberIn" ) $( printf '%s' "$rigNoteE" | LC_ALL=C grep -c -E "^note-[0-9]{8}T[0-9]{4}Z-update-applied-.*\.md\$" ) $( rigKey "$rigMemberIn/$rigNoteE" type ) $( rigKey "$rigMemberIn/$rigNoteE" from ) $( rigKey "$rigMemberIn/$rigNoteE" owner ) $( rigHas "# Note: your request $rigNameE is applied" "$rigMemberIn/$rigNoteE" ) $( rigHas "was applied: wrote $rigSrc/keeper-here/reference/new-notes.md (a new file)" "$rigMemberIn/$rigNoteE" ) $( rigValidateNote "$rigMemberIn/$rigNoteE" )" "1 1 note magic-librarian rig-member 1 1 0"
 rigRun "$rigTmp/t6" --queue-take
 rigAssert "the file a request recorded as not there is there now (the other message about it): BASE-CHANGED, saying so" "$( rigBaseIs "$rigNameD" "$rigTmp/t6.out" 'BASE-CHANGED: keeper-here:reference/new-notes.md was not there when this was written, and is now (' )" "1"
 rigRun "$rigTmp/a6d" --queue-done "$rigNameF" --apply
-rigAssert "THE EDIT applied: the old string is replaced by the new one in the file and nothing else changed" "$rigRc $( printf '%s' "$rigHereOrig" | LC_ALL=C sed 's/first rule is alpha/first rule is gamma/' | cmp -s - "$rigHere" && printf edited )" "0 edited"
+rigAssert "THE EDIT applied: the old string is replaced by the new one in the file and nothing else changed" "$rigRc $( printf '%s' "$rigHereOrig" | sed 's/first rule is alpha/first rule is gamma/' | cmp -s - "$rigHere" && printf edited )" "0 edited"
 rigAssert "it asked for no reply: closed applied, and no second note went to the requester" "[$( rigKey "$rigDone/$rigNameF" update-outcome )] $( rigNotes "$rigMemberIn" ) $( rigValidate "$rigDone/$rigNameF" )" "[applied] 1 0"
 rigRun "$rigTmp/t6b" --queue-take
 rigAssert "the skill file changed since: its other requests say BASE-CHANGED, saying it changed after they were written" "$( rigBaseIs "$rigNameC" "$rigTmp/t6b.out" 'BASE-CHANGED: keeper-here:keeper-here.armed.md changed after this was written' ) $( rigBaseIs "$rigNameH" "$rigTmp/t6b.out" 'BASE-CHANGED: keeper-here:keeper-here.armed.md changed after this was written' )" "1 1"
 rigRun "$rigTmp/a6e" --queue-done "$rigNameH" --apply
-rigAssert "a whole text whose file changed after it was written is not applied: refused saying to merge by hand, the file as it is, and it waits" "$rigRc $( rigHas 'a whole text is written against the file as it was' "$rigTmp/a6e.err" ) $( rigHas 'still waits' "$rigTmp/a6e.err" ) $( [ -f "$rigIn/$rigNameH" ] && printf waits ) $( LC_ALL=C grep -c 'first rule is gamma' "$rigHere" )" "1 1 1 waits 1"
+rigAssert "a whole text whose file changed after it was written is not applied: refused saying to merge by hand, the file as it is, and it waits" "$rigRc $( rigHas 'a whole text is written against the file as it was' "$rigTmp/a6e.err" ) $( rigHas 'still waits' "$rigTmp/a6e.err" ) $( [ -f "$rigIn/$rigNameH" ] && printf waits ) $( grep -c 'first rule is gamma' "$rigHere" )" "1 1 1 waits 1"
 rigRun "$rigTmp/a6f" --queue-done "$rigNameH" --refuse 'the file changed under it: file the whole text again'
-rigNoteH="$( ls "$rigMemberIn" | LC_ALL=C grep '^note-.*-update-refused-' | LC_ALL=C sed -n 1p )"
+rigNoteH="$( ls "$rigMemberIn" | LC_ALL=C grep '^note-.*-update-refused-' | sed -n 1p )"
 rigAssert "refused with a reason, as it asked for a reply: the outcome refused, the reason as the result, one more note, saying so" "$rigRc [$( rigKey "$rigDone/$rigNameH" update-outcome )] [$( rigKey "$rigDone/$rigNameH" update-result )] $( rigNotes "$rigMemberIn" ) $( rigHas "was refused: the file changed under it: file the whole text again" "$rigMemberIn/$rigNoteH" )" "0 [refused] [the file changed under it: file the whole text again] 2 1"
 rigRun "$rigTmp/a6h" --queue-done "$rigNameI" --apply
-rigAssert "an edit whose old string is in the file twice is not applied: refused saying how many times, the file as it is, and it waits" "$rigRc $( rigHas 'is in the file 2 times' "$rigTmp/a6h.err" ) $( [ -f "$rigIn/$rigNameI" ] && printf waits ) $( LC_ALL=C grep -c 'is beta indeed' "$rigHere" )" "1 1 waits 0"
+rigAssert "an edit whose old string is in the file twice is not applied: refused saying how many times, the file as it is, and it waits" "$rigRc $( rigHas 'is in the file 2 times' "$rigTmp/a6h.err" ) $( [ -f "$rigIn/$rigNameI" ] && printf waits ) $( grep -c 'is beta indeed' "$rigHere" )" "1 1 waits 0"
 rigRun "$rigTmp/a6g" --queue-done "$rigNameG" --apply
-rigAssert "an edit applies on a file that changed, where its old string is in it once (from files: the strings whole)" "$rigRc $( LC_ALL=C grep -c '^The third rule$' "$rigHere" ) $( LC_ALL=C grep -c 'is delta, "quoted", a back\\slash, café.$' "$rigHere" ) $( LC_ALL=C grep -c 'The third rule is beta' "$rigHere" ) [$( rigKey "$rigDone/$rigNameG" update-outcome )]" "0 1 1 0 [applied]"
+rigAssert "an edit applies on a file that changed, where its old string is in it once (from files: the strings whole)" "$rigRc $( grep -c '^The third rule$' "$rigHere" ) $( grep -c 'is delta, "quoted", a back\\slash, café.$' "$rigHere" ) $( grep -c 'The third rule is beta' "$rigHere" ) [$( rigKey "$rigDone/$rigNameG" update-outcome )]" "0 1 1 0 [applied]"
 rigAs=rig-member ; rigRun "$rigTmp/a6i2" --request-update --kind skill --target 'keeper-here:keeper-here.armed.md' --why 'old again' --old 'first rule is alpha' --new 'first rule is omega'
 rigNameJ="$( rigRigIn "$rigTmp/a6i2.out" )"
 rigAs=magic-librarian
@@ -330,7 +330,7 @@ rigRun "$rigTmp/a6j" --queue-done "$rigNameJ" --apply
 rigAssert "an edit whose old string is not in the file as it is now is not applied: refused, and it waits" "$rigRc $( rigHas 'the old string is not in the file as it is now' "$rigTmp/a6j.err" ) $( [ -f "$rigIn/$rigNameJ" ] && printf waits )" "1 1 waits"
 rigRun "$rigTmp/a6k" --queue-done "$rigNameJ" --refuse 'the rule is gamma already'
 rigRun "$rigTmp/a6l" --queue-done "$rigNameI" --result 'left as it is: say which of the two lines'
-rigNoteI="$( ls "$rigMemberIn" | LC_ALL=C grep '^note-.*-update-closed-' | LC_ALL=C sed -n 1p )"
+rigNoteI="$( ls "$rigMemberIn" | LC_ALL=C grep '^note-.*-update-closed-' | sed -n 1p )"
 rigAssert "a request that asked for a reply and is closed with a result: the outcome closed and one more note (three: applied, refused, closed); the one that did not ask, refused, sent none" "[$( rigKey "$rigDone/$rigNameI" update-outcome )] $( rigNotes "$rigMemberIn" ) $( rigHas "was closed: left as it is: say which of the two lines" "$rigMemberIn/$rigNoteI" ) $( rigKey "$rigDone/$rigNameJ" update-outcome )" "[closed] 3 1 refused"
 rigRun "$rigTmp/a6m" --queue-done "$rigNameC" --result 'answered by hand'
 rigAssert "a message about a skill, closed with a result, without a reply: no note" "$rigRc $( rigNotes "$rigMemberIn" )" "0 3"
@@ -341,7 +341,7 @@ echo "-- 7. the queue is empty --"
 rigRun "$rigTmp/e7" --queue-list
 rigRun "$rigTmp/e7b" --queue-take
 rigAssert "with every request closed the queue is empty: no row and a line that says so, and the batch of none" "$( LC_ALL=C grep -c . "$rigTmp/e7.out" ) $( rigHas 'no update request waits' "$rigTmp/e7.err" ) $( LC_ALL=C sed -n 1p "$rigTmp/e7b.out" )" "0 1 UPDATE-BATCH: 0 request(s) waiting"
-rigAssert "the plain inquiry and the note were never the queue's: still in incoming/" "$( ls "$rigIn" | LC_ALL=C grep -c . )" "2"
+rigAssert "the plain inquiry and the note were never the queue's: still in incoming/" "$( ls "$rigIn" | grep -c . )" "2"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ UPDATE REQUESTS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

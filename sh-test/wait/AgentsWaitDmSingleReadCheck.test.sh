@@ -66,10 +66,10 @@ rigRound(){ ## the sources, in the wait's own words
 	' < /dev/null > /dev/null 2> "$rigTmp/round.err"
 }
 rigReads(){ ## probe, target -- the number of that read in the last round
-	LC_ALL=C awk -v want="$1 $2" '$0 == want { n++ ; } END { print n + 0 ; }' "$rigTmp/reads"
+	awk -v want="$1 $2" '$0 == want { n++ ; } END { print n + 0 ; }' "$rigTmp/reads"
 }
 rigDmReads(){ ## -- the DM reads of the last round, both probes together
-	LC_ALL=C awk '$0 == "tagged DRIGA0001" || $0 == "dms DRIGA0001" { n++ ; } END { print n + 0 ; }' "$rigTmp/reads"
+	awk '$0 == "tagged DRIGA0001" || $0 == "dms DRIGA0001" { n++ ; } END { print n + 0 ; }' "$rigTmp/reads"
 }
 
 echo "-- 1. control: with tagged: alone the tagged probe reads the DM --"

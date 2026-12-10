@@ -83,7 +83,7 @@ AgentsToolsEscalationAsked(){ ## record file
 ## The folder, or `project`, a single permission's post offered beside its plain answers, or nothing.
 AgentsToolsEscalationFolderOffered(){ ## record file, optional: project (default: folder)
 	[ -f "${1%.md}.fields" ] && [ "$( AgentsToolsEscalationField "$1" kind )" = "permission" ] || return 0
-	LC_ALL=C awk -F'\t' -v slotName="${2:-folder}" '$1 == slotName && $2 != "" { print $2 ; exit ; }' "${1%.md}.fields" 2> /dev/null || :
+	awk -F'\t' -v slotName="${2:-folder}" '$1 == slotName && $2 != "" { print $2 ; exit ; }' "${1%.md}.fields" 2> /dev/null || :
 }
 
 ## What the folder or project answer grants, worked out from the refusal record when asked; rc 1 for none.
@@ -133,7 +133,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 		cfChannel="$( AgentsToolsEscalationField "$cfFile" forward-channel )" ; cfThread="$( AgentsToolsEscalationField "$cfFile" forward-ts )" ; cfBot=1
 	fi
 	[ -n "$cfChannel" ] && [ -n "$cfThread" ] || return 0
-	cfMark="$( printf '%s' "$cfBlock:$cfVerdict:$cfBy" | LC_ALL=C cksum )"
+	cfMark="$( printf '%s' "$cfBlock:$cfVerdict:$cfBy" | cksum )"
 	cfMark="${cfFile%.md}.confirmed.${cfMark//[$' \t']/}"
 	( set -o noclobber ; : > "$cfMark" ) 2> /dev/null || return 0
 	cfOwner="$( AgentsToolsEscalationField "$cfFile" owner )" ; cfWho="$cfOwner"
@@ -149,7 +149,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 			case "$cfVerdict" in
 				## For a folder or project answer, what was granted is what its set keeps.
 				allow-folder|allow-project)
-					cfTarget="$( LC_ALL=C sed -n '/^entry: [^:]*:/{ s/^entry: [^:]*://p; q; }' "${cfFile%.md}.set" 2> /dev/null )"
+					cfTarget="$( sed -n '/^entry: [^:]*:/{ s/^entry: [^:]*://p; q; }' "${cfFile%.md}.set" 2> /dev/null )"
 					cfScope="session"
 				;;
 				allow-*) cfScope="${cfVerdict#allow-}" ;;
@@ -163,7 +163,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 			while IFS= read -r cfLine ; do
 				case "$cfLine" in
 					'scope: '*) cfScope="${cfLine#scope: }" ;;
-					'participants: '*) cfParts="$( printf '%s' "${cfLine#participants: }" | LC_ALL=C sed 's/  */, /g' )" ;;
+					'participants: '*) cfParts="$( printf '%s' "${cfLine#participants: }" | sed 's/  */, /g' )" ;;
 					'entry: '*) cfCount=$(( cfCount + 1 )) ;;
 				esac
 			done < "${cfFile%.md}.set" 2> /dev/null
@@ -206,7 +206,7 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	fpOut="$( {
 		printf '%s\n\n' "$fpLead"
-		LC_ALL=C awk 'seenBody { print ; next ; } /^# Question asked$/ { seenBody = 1 ; }' "$fpFile"
+		awk 'seenBody { print ; next ; } /^# Question asked$/ { seenBody = 1 ; }' "$fpFile"
 	} | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$fpBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
 		echo "$MDSC_CMD: ⛔ ERROR: the forward could not be posted, so $fpId is still answered only where it was asked: $( LC_ALL=C grep -m1 '⛔' <<< "$fpOut" )" >&2
 		return 1
@@ -257,7 +257,7 @@ AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is no
 		[ -n "$rrOne" ] && [ "$rrOne" != "human-owner" ] || continue
 		case $'\n'"$rrRunning"$'\n' in *$'\n'"$rrOne"$'\n'*) rrHolder="$rrOne" ; break ;; esac
 	done <<< "$( AgentsToolsPermissionHoldersPrint "$rrTool" "$rrTarget" --session-id "$rrSession" --task "$( AgentsToolsEscalationField "$rrFile" item )" \
-		--exclude "$rrOwner" --exclude "$rrBy" --exclude "$rrTo" 2>/dev/null | LC_ALL=C sed -n 's/^HOLDER: \([^ ]*\) .*$/\1/p' )"
+		--exclude "$rrOwner" --exclude "$rrBy" --exclude "$rrTo" 2>/dev/null | sed -n 's/^HOLDER: \([^ ]*\) .*$/\1/p' )"
 	## A holder is told in the session's thread, or it cannot be reached.
 	[ -z "$rrHolder" ] || rrThread="$( AgentsToolsPermissionSessionThread "$rrSession" )"
 	[ -n "$rrThread" ] || rrHolder=""
@@ -304,7 +304,7 @@ AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is no
 
 ## When a process started, as one word; nothing when there is no such process.
 AgentsToolsEscalationClaimStart(){ ## pid
-	LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | LC_ALL=C awk 'NF && ! startSeen++ { $1 = $1 ; gsub( / /, "_" ) ; print ; }'
+	LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | awk 'NF && ! startSeen++ { $1 = $1 ; gsub( / /, "_" ) ; print ; }'
 }
 
 ## rc 0 while a holder's process is alive or cannot be known gone.
@@ -412,7 +412,7 @@ AgentsToolsEscalationNoteSet(){ ## note file, key, value, ...
 		shift 2
 	done
 	{
-		[ ! -f "$noteFile" ] || NOTE_KEYS="$noteKeys" LC_ALL=C awk '
+		[ ! -f "$noteFile" ] || NOTE_KEYS="$noteKeys" awk '
 			BEGIN { keyTotal = split( ENVIRON["NOTE_KEYS"], keyList, "\n" ) ; for ( keyIndex = 1 ; keyIndex <= keyTotal ; keyIndex++ ) { if ( keyList[keyIndex] != "" ) { dropKey[keyList[keyIndex]] = 1 ; } ; } ; }
 			{ lineKey = $0 ; sub( /: .*$/, "", lineKey ) ; if ( ! ( lineKey in dropKey ) ) { print ; } ; }' "$noteFile" &&
 		printf '%s' "$noteNew"
@@ -457,7 +457,7 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 	finishItem="$( AgentsToolsEscalationField "$finishFile" item )"
 	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" verdict
 	if [ -n "$finishItem" ] && finishPath="$( AgentsToolsDecisionsItemPath "$finishItem" 2>/dev/null )" \
-		&& askMark="($finishId" verdictMark=" -> $finishValue" LC_ALL=C awk 'index( $0, ENVIRON["askMark"] ) && index( $0, ENVIRON["verdictMark"] ) { verdictFound = 1 ; exit ; } END { exit ! verdictFound ; }' "$finishPath" 2>/dev/null ; then
+		&& askMark="($finishId" verdictMark=" -> $finishValue" awk 'index( $0, ENVIRON["askMark"] ) && index( $0, ENVIRON["verdictMark"] ) { verdictFound = 1 ; exit ; } END { exit ! verdictFound ; }' "$finishPath" 2>/dev/null ; then
 		:
 	else
 		AgentsToolsDecisionsFromPending "$finishId" "$finishFile" reply-received "" ""
@@ -713,7 +713,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 				type AgentsToolsPermissionSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 				AgentsToolsPermissionAnswerPost denial "$( AgentsToolsEscalationField "$applyFile" owner )" "$( AgentsToolsPermissionSessionDir "$( AgentsToolsPermissionShareStore "$applySession" )" )" "$applySession" \
 					"" "" "" "$applyBy" "" "$( AgentsToolsEscalationField "$applyFile" address-to )" \
-					"permission set $applyId, $( AgentsToolsEscalationAsked "$applyFile" | LC_ALL=C grep -c . ) permission(s)" || :
+					"permission set $applyId, $( AgentsToolsEscalationAsked "$applyFile" | grep -c . ) permission(s)" || :
 			;;
 		esac
 	fi
@@ -795,8 +795,8 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	threadWork="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$threadMember" "$threadChannel:$threadRoot" --thread ${threadAsBot:+--identity-bot} 2> "${threadErrFile:-/dev/null}" )" || threadRc=$?
 	if [ "$threadRc" != "0" ] ; then
 		## Slack's own error where the call names one, else the read's first error line as it stands.
-		[ -z "$threadErrFile" ] || threadErr="$( LC_ALL=C sed -n '/^.*"error":"\([^"]*\)".*$/{ s/^.*"error":"\([^"]*\)".*$/\1/p; q; }' "$threadErrFile" 2> /dev/null )"
-		[ -n "$threadErr" ] || [ -z "$threadErrFile" ] || threadErr="$( LC_ALL=C awk 'index( $0, "⛔" ) { sub( /^.*⛔ ERROR: /, "" ) ; print ; exit ; }' "$threadErrFile" 2> /dev/null )"
+		[ -z "$threadErrFile" ] || threadErr="$( sed -n '/^.*"error":"\([^"]*\)".*$/{ s/^.*"error":"\([^"]*\)".*$/\1/p; q; }' "$threadErrFile" 2> /dev/null )"
+		[ -n "$threadErr" ] || [ -z "$threadErrFile" ] || threadErr="$( awk 'index( $0, "⛔" ) { sub( /^.*⛔ ERROR: /, "" ) ; print ; exit ; }' "$threadErrFile" 2> /dev/null )"
 		[ -z "$threadErrFile" ] || rm -f "$threadErrFile"
 		printf 'UNREADABLE\t\tthe thread %s could not be read as %s: %s\n' "$threadChannel:$threadRoot" "$threadAs" "${threadErr:-the read failed and named no error}"
 		return 0
@@ -828,7 +828,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	fi
 	threadAnswers="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" <<< "$threadWork" 2>/dev/null \
-		| LC_ALL=C awk -v rootTs="$threadLive" -v alsoTs="$threadAlso" -v askingUsers="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" -v fromUsers="$threadAuthors" -v whichMark=1 -v tag="${threadStanding%%$'\t'*}" -v threadCount="${threadStanding#*$'\t'}" -v others="$threadOthers" \
+		| awk -v rootTs="$threadLive" -v alsoTs="$threadAlso" -v askingUsers="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" -v fromUsers="$threadAuthors" -v whichMark=1 -v tag="${threadStanding%%$'\t'*}" -v threadCount="${threadStanding#*$'\t'}" -v others="$threadOthers" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2>/dev/null )" || threadFilterRc=$?
 	## A rendering that does not hold the question's own message is not known to be its thread: nothing is known from it, which is never the same as nobody having answered.
 	if [ "$threadFilterRc" != "0" ] ; then
@@ -852,7 +852,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 		threadDirect="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$threadMember" "$threadChannel" --oldest "$threadLive" \
 			${threadAsBot:+--identity-bot} 2> /dev/null )" || threadDirectRc=$?
 		if [ "$threadDirectRc" = "0" ] ; then
-			threadAnswers="$( printf '%s\n' "$threadDirect" | LC_ALL=C awk 'NR == 1 && /^## target=/ { next ; } { print ; }' \
+			threadAnswers="$( printf '%s\n' "$threadDirect" | awk 'NR == 1 && /^## target=/ { next ; } { print ; }' \
 				| LC_ALL=C awk -v rootTs="$threadLive" -v askingUsers="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" -v fromUsers="$threadAuthors" \
 					-v mode=conversation -v callerName="$threadMember" -v includeOwn=0 \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" \
@@ -877,7 +877,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	threadClarify="$( printf '%s\n' "$threadAnswers" \
 		| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyOwnWords.awk" 2>/dev/null \
 		| LC_ALL=C awk -v answerTs="${threadVerdictTs:-$threadQuestion}" \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyClarifications.awk" 2>/dev/null | LC_ALL=C awk '{ print "CLARIFY\t" $0 ; }' )" || threadClarify=""
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyClarifications.awk" 2>/dev/null | awk '{ print "CLARIFY\t" $0 ; }' )" || threadClarify=""
 	[ -n "$threadVerdict" ] || { printf 'RETURNED\t\n' ; return 0 ; }
 	threadAuthor="${threadVerdict#*$'\t'}"
 	## An answer from the asking account, or with no asking account known, is never taken.
@@ -906,7 +906,7 @@ AgentsToolsEscalationFloor(){ ## thread verdict output
 
 ## The CLARIFY lines as `CLARIFICATION:` lines for the asker.
 AgentsToolsEscalationSaid(){ ## thread verdict output
-	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' '$1 == "CLARIFY" { saidText = $0 ; sub( /^CLARIFY\t[^\t]*\t[^\t]*\t/, "", saidText ) ; printf "CLARIFICATION: %s %s: %s\n", $2, $3, saidText ; }'
+	printf '%s\n' "$1" | awk -F'\t' '$1 == "CLARIFY" { saidText = $0 ; sub( /^CLARIFY\t[^\t]*\t[^\t]*\t/, "", saidText ) ; printf "CLARIFICATION: %s %s: %s\n", $2, $3, saidText ; }'
 }
 
 ## Keeps a verdict's CLARIFY lines and moves the follow floor.
@@ -986,7 +986,7 @@ AgentsToolsEscalationAskDirect(){ ## record file, channel
 	type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 	directInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$( AgentsToolsEscalationField "$1" owner )" --api conversations.info \
 		--resolve-target "$directChannel" ${directIdentity:+--identity "$directIdentity"} --context "--intern-op-escalation-read" 2> /dev/null )" || return 1
-	directIsIm="$( printf '%s\n' "$directInfo" | LC_ALL=C awk -v path=channel.is_im -v dialect=slack \
+	directIsIm="$( printf '%s\n' "$directInfo" | awk -v path=channel.is_im -v dialect=slack \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || return 1
 	[ "$directIsIm" = "true" ]
 }

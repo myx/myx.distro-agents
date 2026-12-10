@@ -52,7 +52,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
 }
 
 echo "-- Consoles is a root, a folder, and lists what the operation gives --"
@@ -94,20 +94,20 @@ turn
 show g
 RIGSCRIPT
 rigRootLine(){ ## text -- the number of the line of the screen, as first shown, that holds the text
-	printf '%s\n' "$rigOut" | LC_ALL=C grep '^rootShown|' | LC_ALL=C grep -n -F -- "$1" | LC_ALL=C sed -n '1s/:.*//p'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep '^rootShown|' | LC_ALL=C grep -n -F -- "$1" | sed -n '1s/:.*//p'
 }
-rigAssert "the root list holds it after the locations and ahead of the settings, as a folder, whatever other roots stand between" "$( [ "$( rigRootLine 'Locations (Places)' )" -lt "$( rigRootLine ' Consoles  ' )" ] && [ "$( rigRootLine ' Consoles  ' )" -lt "$( rigRootLine ' Settings  ' )" ] && echo in-that-order ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^rootShown|' | LC_ALL=C grep -F ' Consoles  ' | LC_ALL=C grep -c -F '►' )" "in-that-order 1"
+rigAssert "the root list holds it after the locations and ahead of the settings, as a folder, whatever other roots stand between" "$( [ "$( rigRootLine 'Locations (Places)' )" -lt "$( rigRootLine ' Consoles  ' )" ] && [ "$( rigRootLine ' Consoles  ' )" -lt "$( rigRootLine ' Settings  ' )" ] && echo in-that-order ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^rootShown|' | LC_ALL=C grep -F ' Consoles  ' | grep -c -F '►' )" "in-that-order 1"
 rigAssert "not entered: its list is read once the selection has rested on its row, and the left window then holds what the folder holds" "$( LC_ALL=C sed -n "/^on.selected=/{s///p;q;}" <<< "$rigOut" ) [$( LC_ALL=C sed -n "/^on.reading=/{s///p;q;}" <<< "$rigOut" )] $( LC_ALL=C sed -n "/^on.viewLines=/{s///p;q;}" <<< "$rigOut" )" "consoles [] 12"
-rigAssert "Enter enters it, and its list is read by the operation with no argument" "$( LC_ALL=C sed -n "/^in.path=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -c -v -x -e '--manager-session-list' -e '--manager-console-list' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || : )" "consoles 1 0"
+rigAssert "Enter enters it, and its list is read by the operation with no argument" "$( LC_ALL=C sed -n "/^in.path=/{s///p;q;}" <<< "$rigOut" ) $( grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ) $( grep -c -v -x -e '--manager-session-list' -e '--manager-console-list' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || : )" "consoles 1 0"
 rigAssert "its window is titled by its name, without the dots"       "[$( LC_ALL=C sed -n "/^title=/{s///p;q;}" <<< "$rigOut" )]" "[Consoles]"
 rigAssert "the rows stand in the order of the operation, each by its label with its group at the end" "[$( LC_ALL=C sed -n "/^row1=/{s///p;q;}" <<< "$rigOut" )][$( LC_ALL=C sed -n "/^row2=/{s///p;q;}" <<< "$rigOut" )][$( LC_ALL=C sed -n "/^row3=/{s///p;q;}" <<< "$rigOut" )][$( LC_ALL=C sed -n "/^row4=/{s///p;q;}" <<< "$rigOut" )][$( LC_ALL=C sed -n "/^row5=/{s///p;q;}" <<< "$rigOut" )]" \
 	"[>..][ Bash Shell                  shell][ Claude Native Console      agents][ Source Console             distro][ Plain Tool                 distro]"
 rigAssert "a line that is no row of a console, and one too short to hold a command, is left out" "$( LC_ALL=C sed -n "/^in.rows=/{s///p;q;}" <<< "$rigOut" ) [$( LC_ALL=C sed -n "/^row6=/{s///p;q;}" <<< "$rigOut" )]" "5 []"
-rigAssert "on the row that goes up the left window shows the folder itself: every one as a table, nothing above it, and no sentence of what Enter does" "[$( rigPane u 2 )][$( rigPane u 3 | LC_ALL=C sed 's/  */ /g' )]" \
+rigAssert "on the row that goes up the left window shows the folder itself: every one as a table, nothing above it, and no sentence of what Enter does" "[$( rigPane u 2 )][$( rigPane u 3 | sed 's/  */ /g' )]" \
 	"[ Consoles [wrap]][ CONSOLE GROUP COMMAND]"
 rigAssert "the menu Console is in the bar in this view"              "[$( LC_ALL=C sed -n "/^bar=/{s///p;q;}" <<< "$rigOut" )] [$( LC_ALL=C sed -n "/^upStatus=/{s///p;q;}" <<< "$rigOut" )]" "[ ≡  Go  Console  View  Help] [ ENTER Open  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut  t Sort]"
 rigAssert "Left goes back to the root, onto its row, and 5 goes there from anywhere" "[$( LC_ALL=C sed -n "/^root.path=/{s///p;q;}" <<< "$rigOut" )] $( LC_ALL=C sed -n "/^root.selected=/{s///p;q;}" <<< "$rigOut" ) [$( LC_ALL=C sed -n "/^six.path=/{s///p;q;}" <<< "$rigOut" )]" "[] consoles [consoles]"
-rigAssert "the Go menu holds it with its key"                        "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^g|" | LC_ALL=C grep -c -F -- '│ Consoles                 5 │' || : )" 1
+rigAssert "the Go menu holds it with its key"                        "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^g|" | grep -c -F -- '│ Consoles                 5 │' || : )" 1
 
 echo "-- the left window shows the selected console --"
 rigCase shown
@@ -135,8 +135,8 @@ rigAssert "its command as it will be run, word by word: a word with a blank stan
 	"[  command    /usr/bin/env 'MMDAPP=/rig/ws rig' 'REASON=the shell of the workspace,][             by its own name.' /rig/sh_x --rcfile '/rig/ws rig/rc_file' -i][  terminal   yes, on its input and its output]"
 rigAssert "no sentence of what Enter does: its key stands in the status line, and the pane has no keys line of its own" "[$( rigPane c 10 )][$( rigPane c 11 )] [$( LC_ALL=C sed -n "/^cKeys=/{s///p;q;}" <<< "$rigOut" )] [$( LC_ALL=C sed -n "/^cStatus=/{s///p;q;}" <<< "$rigOut" )]" \
 	"[][] [] [ ENTER Start  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
-rigAssert "nothing was read for it but the list, and nothing spills" "$( LC_ALL=C grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -c -v -x -e '--manager-session-list' -e '--manager-console-list' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C sed -n "/^c.spills=/{s///p;q;}" <<< "$rigOut" )" "1 0 0"
-rigAssert "the menu Console holds the start, with its key"           "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^m|" | LC_ALL=C grep -c -F -- '│ Start  ENTER │' || : )" 1
+rigAssert "nothing was read for it but the list, and nothing spills" "$( grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ) $( grep -c -v -x -e '--manager-session-list' -e '--manager-console-list' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C sed -n "/^c.spills=/{s///p;q;}" <<< "$rigOut" )" "1 0 0"
+rigAssert "the menu Console holds the start, with its key"           "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^m|" | grep -c -F -- '│ Start  ENTER │' || : )" 1
 rigAssert "one that needs no terminal says so, and its words stand as they are" "[$( rigPane p 7 )][$( rigPane p 8 )]" "[  command    /rig/tool_x - _][  terminal   no]"
 
 echo "-- Enter gives the terminal to a child, started from the words of the row as they are --"
@@ -161,7 +161,7 @@ rigAssert "Enter starts one child, from the words as they were printed: a word w
 	"1 [/usr/bin/env][MMDAPP=/rig/ws rig][REASON=the shell of the workspace, by its own name.][/rig/sh_x][--rcfile][/rig/ws rig/rc_file][-i]"
 rigAssert "in the folder of the row, as it was printed"              "[$( LC_ALL=C sed -n "/^a.childDirectory=/{s///p;q;}" <<< "$rigOut" )]" "[/rig/ws rig]"
 rigAssert "how it ended stands above the command line, by its status" "[$( LC_ALL=C sed -n "/^a.notice=/{s///p;q;}" <<< "$rigOut" )] [$( LC_ALL=C sed -n "/^a.dialog=/{s///p;q;}" <<< "$rigOut" )]" "[Bash Shell: ended with status 3] []"
-rigAssert "the selection stays, and the list is read again"          "$( LC_ALL=C sed -n "/^after.selected=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -c -v -x -e '--manager-session-list' -e '--manager-console-list' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || : )" "bash 2 0"
+rigAssert "the selection stays, and the list is read again"          "$( LC_ALL=C sed -n "/^after.selected=/{s///p;q;}" <<< "$rigOut" ) $( grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ) $( grep -c -v -x -e '--manager-session-list' -e '--manager-console-list' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || : )" "bash 2 0"
 rigCase ends
 rigScript <<'RIGSCRIPT'
 turn
@@ -205,7 +205,7 @@ RIGSCRIPT
 rigAssert "a box says it whole: what, where, the command, and why"   "[$( LC_ALL=C sed -n "/^m.dialogTitle=/{s///p;q;}" <<< "$rigOut" )] [$( LC_ALL=C sed -n "/^m.dialogHolds=/{s///p;q;}" <<< "$rigOut" )]" \
 	"[It did not start] [console: Claude Native Console / directory: /rig/ws rig / command: '/rig/ws rig/DistroAgentsConsole.sh' --cli claude-native / [Errno 2] No such file or directory: '/rig/ws rig/DistroAgentsConsole.sh']"
 rigAssert "and the status line says nothing of an end"               "[$( LC_ALL=C sed -n "/^m.notice=/{s///p;q;}" <<< "$rigOut" )] [$( LC_ALL=C sed -n "/^closed.dialog=/{s///p;q;}" <<< "$rigOut" )]" "[] []"
-rigAssert "the terminal was resized while the child ran: the screen is drawn in the size it has now" "$( LC_ALL=C sed -n "/^sized.columns=/{s///p;q;}" <<< "$rigOut" )x$( LC_ALL=C sed -n "/^sized.lines=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C sed -n "/^sized.layout=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C sed -n "/^sized.spills=/{s///p;q;}" <<< "$rigOut" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^s|' ) [$( LC_ALL=C sed -n "/^sized.notice=/{s///p;q;}" <<< "$rigOut" )]" \
+rigAssert "the terminal was resized while the child ran: the screen is drawn in the size it has now" "$( LC_ALL=C sed -n "/^sized.columns=/{s///p;q;}" <<< "$rigOut" )x$( LC_ALL=C sed -n "/^sized.lines=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C sed -n "/^sized.layout=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C sed -n "/^sized.spills=/{s///p;q;}" <<< "$rigOut" ) $( printf '%s\n' "$rigOut" | grep -c '^s|' ) [$( LC_ALL=C sed -n "/^sized.notice=/{s///p;q;}" <<< "$rigOut" )]" \
 	"90x24 ok 0 24 [Claude Native Console: ended with status 0]"
 rigAssert "with the keys on the left window Enter starts nothing"    "$( LC_ALL=C sed -n "/^sized.children=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C sed -n "/^tab.children=/{s///p;q;}" <<< "$rigOut" ) $( LC_ALL=C sed -n "/^tab.focus=/{s///p;q;}" <<< "$rigOut" )" "2 2 view"
 
@@ -224,7 +224,7 @@ child 5
 keys ENTER
 get a
 RIGSCRIPT
-	rigAssert "$rigStyle: the list, the left window, and Enter starts the child" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^c|" | LC_ALL=C grep -c -F -- ' Claude Native Console ' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^c|" | LC_ALL=C grep -c -F -- 'directory  /rig/ws rig' || : ) $( LC_ALL=C sed -n "/^a.children=/{s///p;q;}" <<< "$rigOut" ) [$( LC_ALL=C sed -n "/^a.notice=/{s///p;q;}" <<< "$rigOut" )] $( LC_ALL=C sed -n "/^a.spills=/{s///p;q;}" <<< "$rigOut" )" \
+	rigAssert "$rigStyle: the list, the left window, and Enter starts the child" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^c|" | grep -c -F -- ' Claude Native Console ' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^c|" | grep -c -F -- 'directory  /rig/ws rig' || : ) $( LC_ALL=C sed -n "/^a.children=/{s///p;q;}" <<< "$rigOut" ) [$( LC_ALL=C sed -n "/^a.notice=/{s///p;q;}" <<< "$rigOut" )] $( LC_ALL=C sed -n "/^a.spills=/{s///p;q;}" <<< "$rigOut" )" \
 		"1 1 1 [Bash Shell: ended with status 5] 0"
 done
 
@@ -264,7 +264,7 @@ rigPty(){ ## the keys -- what the driver says of the run is kept in rigOut
 }
 ## What the trace says of a run, by where the stand-in said it was up and that it ends: how the mouse and the other screen stood when it came up, how many times the screen wrote either while it ran, what came after its end (the other screen entered, the mouse reported, the status line, the left window broken as 100 columns or 70 break it), and how the two stood at the very end.
 rigTraced(){
-	LC_ALL=C sed -n "/^pty.trace=/{s///p;q;}" <<< "$rigOut" | LC_ALL=C awk '{
+	LC_ALL=C sed -n "/^pty.trace=/{s///p;q;}" <<< "$rigOut" | awk '{
 		for ( fieldNo = 1 ; fieldNo <= NF ; fieldNo++ ) {
 			if ( $fieldNo == "up" ) { phaseNo = 1 ; beforeText = mouseState "/" otherState ; continue ; }
 			if ( $fieldNo == "end" ) { phaseNo = 2 ; continue ; }
@@ -282,7 +282,7 @@ rigAssert "a normal end: the screen came up, ended by its own key with status 0,
 rigAssert "the child was started from its words as they are, in its folder, with no shell" "$( LC_ALL=C sed -n "/^argv=/{s///p;q;}" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null ) [$( LC_ALL=C sed -n "/^cwd=/{s///p;q;}" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null )]" "[a word][_][-] [$rigTmp/ws rig]"
 rigAssert "it had the terminal, in the shell's mode, in its size"    "$( LC_ALL=C sed -n "/^tty=/{s///p;q;}" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null ) $( LC_ALL=C sed -n "/^cooked=/{s///p;q;}" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null ) $( LC_ALL=C sed -n "/^size=/{s///p;q;}" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null )" "yes yes 100x30"
 rigAssert "the screen had left its mode before the child came up, wrote nothing while it ran, and was drawn whole after it with its status" "$( rigTraced )" "up at off/out, 0 while it ran, then in on wide said, at the end off/out"
-rigAssert "and the list was read again after it"                     "$( [ "$( LC_ALL=C grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : )" -ge 2 ] && echo yes || echo "no ($( LC_ALL=C grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ))" )" "yes"
+rigAssert "and the list was read again after it"                     "$( [ "$( grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : )" -ge 2 ] && echo yes || echo "no ($( grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ))" )" "yes"
 rigTrace='on=1000h|off=1000l|in=\e[?1049h|out=\e[?1049l|up=STANDIN-UP|end=STANDIN-END|said=ended by signal 15'
 rigPtyCase pty-signal signal
 rigPty '5\p\aStandin\a\eOB\p\r\p\aended by signal 15\a\x18'

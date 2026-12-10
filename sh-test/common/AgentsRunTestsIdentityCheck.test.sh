@@ -69,7 +69,7 @@ rigStart(){ ## how (runner: through the runner under test; direct: the tiny test
 }
 rigHandedFound(){ ## how -- the names the test found of what a spawn hands a session, sorted, on one line
 	LC_ALL=C sed -n -E 's/^((MDAT_SPAWN_|MDAT_SESSION_)[A-Z_]*|MDAT_CONVERSATION_THREADS|harness[A-Za-z]*)=.*/\1/p' "$rigTmp/found.$1" 2> /dev/null \
-		| LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+		| LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigFound(){ ## how, variable -- what the test found that variable holding
 	LC_ALL=C sed -n "s/^$2=//p" "$rigTmp/found.$1" 2> /dev/null
@@ -77,7 +77,7 @@ rigFound(){ ## how, variable -- what the test found that variable holding
 
 echo "-- 1. a test finds nothing of the session its runner was started in --"
 rigStart runner
-rigAssert "the test is run and passes" "$rigRc $( LC_ALL=C grep -c '^PASS  RigEnv ' "$rigTmp/runner.out" || : )" "0 1"
+rigAssert "the test is run and passes" "$rigRc $( grep -c '^PASS  RigEnv ' "$rigTmp/runner.out" || : )" "0 1"
 rigAssert "it finds no variable a spawn hands the session it starts, nor one of those families that no tooling knows" "$( rigHandedFound runner )" ""
 rigStart direct
 rigAssert "control: started with no runner between, the same test finds every one of them" "$rigRc $( rigHandedFound direct )" \
@@ -105,7 +105,7 @@ bash -c 'exec 0<"$1" ; IFS= read -r rigLeakLine' "rig-leak-$RIG_LEAK" "$RIG_SHAR
 echo "RIG_LEAK: OK"
 RIGLEAK
 rigLeft(){ ## mark -- the pids of the processes with that mark in their command line, read at this moment, on one line
-	ps -A -o pid= -o command= 2> /dev/null | LC_ALL=C awk -v leakMark="rig-leak-$1" 'index( $0, leakMark ) && !index( $0, "awk" ) { printf "%s ", $1 ; }'
+	ps -A -o pid= -o command= 2> /dev/null | awk -v leakMark="rig-leak-$1" 'index( $0, leakMark ) && !index( $0, "awk" ) { printf "%s ", $1 ; }'
 }
 rigLeakRun(){ ## mark, hold (empty, or 1 to wait past the time limit), the runner's own options...
 	local leakMark="$1" leakHold="$2" ; shift 2
@@ -115,16 +115,16 @@ rigLeakRun(){ ## mark, hold (empty, or 1 to wait past the time limit), the runne
 }
 rigLeakLog(){ ## session -- the log of the test of that run, its folder read from the run's own first line
 	local leakFolder
-	leakFolder="$( LC_ALL=C sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$rigTmp/leak.$1.out" | LC_ALL=C sed -n 1p )"
+	leakFolder="$( sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$rigTmp/leak.$1.out" | sed -n 1p )"
 	[ -n "$leakFolder" ] || return 0
 	LC_ALL=C grep -h . "$leakFolder/RigLeak.log" 2> /dev/null
 }
 rigLeakRun ended "" -w 1 -t 60
 rigAssert "a test that leaves a process running and ends: the process ends with it, and the test fails for it" \
-	"$( LC_ALL=C grep -c '^FAIL  RigLeak ' "$rigTmp/leak.ended.out" ):$( rigLeft "ended-$$" )" "1:"
+	"$( grep -c '^FAIL  RigLeak ' "$rigTmp/leak.ended.out" ):$( rigLeft "ended-$$" )" "1:"
 rigAssert "and the run names it, the process's own command line with its mark" "$( rigLeakLog ended | LC_ALL=C grep -c -E '^leak-pid: [0-9]+ .*rig-leak-ended' )" 1
 rigLeakRun timed 1 -w 1 -t 3
-rigAssert "a test ended at its time limit: the process it started ends with it" "$( LC_ALL=C grep -c '^FAIL  RigLeak ' "$rigTmp/leak.timed.out" ):$( rigLeft "timed-$$" )" "1:"
+rigAssert "a test ended at its time limit: the process it started ends with it" "$( grep -c '^FAIL  RigLeak ' "$rigTmp/leak.timed.out" ):$( rigLeft "timed-$$" )" "1:"
 ## What a red run of this section left is ended here, on the helper's note of it, the pids read at this very moment.
 for rigMark in ended timed ; do rigProcSignalWithChildren KILL $( rigLeft "$rigMark-$$" ) 2> /dev/null ; done
 

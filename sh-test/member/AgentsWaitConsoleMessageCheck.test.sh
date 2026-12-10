@@ -71,7 +71,7 @@ rigStamp(){ ## epoch -- a touch -t stamp of it, BSD or GNU date
 	date -r "$1" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$1" +%Y%m%d%H%M.%S
 }
 rigThread(){ ## message json... -- the thread the rig's Slack answers for this session, its root first
-	printf '{"ok":true,"messages":[%s],"has_more":false}\n' "$( printf '%s,' "$@" | LC_ALL=C sed 's/,$//' )" > "$rigScn/replies.$rigChannel.$rigRoot.json"
+	printf '{"ok":true,"messages":[%s],"has_more":false}\n' "$( printf '%s,' "$@" | sed 's/,$//' )" > "$rigScn/replies.$rigChannel.$rigRoot.json"
 }
 rigPostLine(){ ## ts, text, metadata -- one message of that thread, as the formatter reads one
 	printf '{"ts":"%s","user":"URIGBOT01","text":"%s","thread_ts":"%s"%s}' "$1" "$2" "$rigRoot" "${3:+,$3}"
@@ -104,7 +104,7 @@ rigHolds(){ ## output basename, text
 	case "$( cat "$rigTmp/$1.out" 2> /dev/null )" in *"$2"*) printf yes ;; *) printf no ;; esac
 }
 rigFirstLine(){ ## output basename
-	LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigTmp/$1.out" 2> /dev/null
+	awk 'NR == 1 { print ; exit ; }' "$rigTmp/$1.out" 2> /dev/null
 }
 rigFresh(){ ## the member's pointer at the start of the file, and no wait state: a run that has not read anything yet
 	rm -rf "$rigSessDir/wait" 2> /dev/null
@@ -119,7 +119,7 @@ rigConsole(){ ## body -- the console's message left for the session, then one wr
 	rigOp take --intern-session-comms --one --session-id "$rigSess"
 }
 rigPayload(){ ## n -- the payload of the nth post the fake curl kept
-	LC_ALL=C cat "$rigScn/post.$1" 2> /dev/null
+	cat "$rigScn/post.$1" 2> /dev/null
 }
 rigWaitTool(){ ## tool arguments json, output basename -- the Wait tool through the real harness
 	rigRc=0
@@ -139,31 +139,31 @@ rigFloorBlocks(){ ## covered ("" or channel:ts) -- how many blocks the chat floo
 
 echo "-- the console's message, sent into the session thread --"
 rigConsole 'RIG-CONSOLE-BODY'
-rigAssert "the console's message is left for the session and a writer pass sends it" "$rigRc:$( rigPayload 1 | LC_ALL=C grep -c -F 'RIG-CONSOLE-BODY' )" "0:1"
-rigAssert "its post names the person at the console as its sender" "$( rigPayload 1 | LC_ALL=C grep -c -F '"sender":"user-rig-acct-7"' )" "1"
+rigAssert "the console's message is left for the session and a writer pass sends it" "$rigRc:$( rigPayload 1 | grep -c -F 'RIG-CONSOLE-BODY' )" "0:1"
+rigAssert "its post names the person at the console as its sender" "$( rigPayload 1 | grep -c -F '"sender":"user-rig-acct-7"' )" "1"
 
 echo "-- 1. the post is a person's --"
-rigAssert "and carries no tracking key of the tooling" "$( rigPayload 1 | LC_ALL=C grep -c -F '"tracking"' )" "0"
+rigAssert "and carries no tracking key of the tooling" "$( rigPayload 1 | grep -c -F '"tracking"' )" "0"
 
 echo "-- the thread as Slack answers it, holding that post a person's --"
 rigThread "$( rigPostLine "$rigRoot" RIG-ROOT )" "$( rigSent 1 "$rigConsoleTs" )"
 
 echo "-- 2. the chat floor leaves the thread to the source that reads it --"
 rigFresh
-rigAssert "with the thread covered the floor delivers nothing of it" "$( rigFloorBlocks "$rigChannel:$rigRoot" ):$( LC_ALL=C grep -c -F 'RIG-CONSOLE-BODY' "$rigTmp/floor.out" )" "0:0"
+rigAssert "with the thread covered the floor delivers nothing of it" "$( rigFloorBlocks "$rigChannel:$rigRoot" ):$( grep -c -F 'RIG-CONSOLE-BODY' "$rigTmp/floor.out" )" "0:0"
 rigFresh
-rigAssert "with nothing covered it delivers the console's block" "$( rigFloorBlocks "" > /dev/null ; LC_ALL=C grep -c -F 'RIG-CONSOLE-BODY' "$rigTmp/floor.out" )" "1"
+rigAssert "with nothing covered it delivers the console's block" "$( rigFloorBlocks "" > /dev/null ; grep -c -F 'RIG-CONSOLE-BODY' "$rigTmp/floor.out" )" "1"
 
 echo "-- 3. the wait returns it, once, in the shape that failed --"
 rigFresh
 rigWait console-wait --wait-source "chat:$rigSess" --wait-source "slack:$rigChannel:$rigRoot:conversation"
 rigAssert "RECEIVED, with the console's body in it" "$( rigFirstLine console-wait ):$( rigHolds console-wait RIG-CONSOLE-BODY )" "WAIT-RESULT: RECEIVED:yes"
-rigAssert "once, and named as the thread source's arrival" "$( LC_ALL=C grep -c -F 'RIG-CONSOLE-BODY' "$rigTmp/console-wait.out" ):$( LC_ALL=C grep -c -F "# arrived on: slack:$rigChannel:$rigRoot:conversation" "$rigTmp/console-wait.out" )" "1:1"
+rigAssert "once, and named as the thread source's arrival" "$( grep -c -F 'RIG-CONSOLE-BODY' "$rigTmp/console-wait.out" ):$( grep -c -F "# arrived on: slack:$rigChannel:$rigRoot:conversation" "$rigTmp/console-wait.out" )" "1:1"
 
 echo "-- 4. the harness tool returns it too --"
 rigFresh
 rigWaitTool "{\"timeout\":\"12\",\"mode\":\"default\",\"sources\":\"slack:$rigChannel:$rigRoot:conversation\",\"since_utime\":\"$rigRoot\"}" console-tool
-rigAssert "the Wait tool's result carries the console's body" "$( LC_ALL=C grep -c -F 'RIG-CONSOLE-BODY' "$rigTmp/console-tool.out" )" "1"
+rigAssert "the Wait tool's result carries the console's body" "$( grep -c -F 'RIG-CONSOLE-BODY' "$rigTmp/console-tool.out" )" "1"
 
 echo "-- 5. the controls --"
 rigThread "$( rigPostLine "$rigRoot" RIG-ROOT )" \

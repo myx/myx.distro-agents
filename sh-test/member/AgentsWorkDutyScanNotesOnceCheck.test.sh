@@ -61,7 +61,7 @@ rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line, or none
 	printf '%s' "${resultWord:-none}"
 }
 rigHolds(){ ## result name, text -- yes or no
-	LC_ALL=C grep -q -F -e "$2" "$rigTmp/$1.out" && printf yes || printf no
+	grep -q -F -e "$2" "$rigTmp/$1.out" && printf yes || printf no
 }
 
 rigItemWrite "tokens: in=1 cache-read=2 cache-write=3 out=4"
@@ -71,8 +71,8 @@ echo "-- the scan prints a note once --"
 	MDAT_SESSION_ID="$rigSession" MDAT_SPAWN_SESSION_ID="$rigRun" MDAT_SPAWN_AGENT=magic-coordinator MDAT_WAIT_REMIND=off \
 	python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigW/source/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-work-duty-input-scan magic-coordinator ) > "$rigTmp/scan.out" 2> "$rigTmp/scan.err" < /dev/null || :
 ## The coordinator's inbox is a line an item, so the note is the one line that names its file, not a `## inbox/` block.
-rigAssert "the note is in the report once" "$( LC_ALL=C grep -c -F 'inbox/note-20261022T1900Z-printed-once.md' "$rigTmp/scan.out" )" 1
-rigAssert "the board digest is still there, with the running item" "$( LC_ALL=C grep -c -x -F '## board digest' "$rigTmp/scan.out" ):$( LC_ALL=C grep -c -F 'dispatch-rig-running.md' "$rigTmp/scan.out" )" "1:1"
+rigAssert "the note is in the report once" "$( grep -c -F 'inbox/note-20261022T1900Z-printed-once.md' "$rigTmp/scan.out" )" 1
+rigAssert "the board digest is still there, with the running item" "$( grep -c -x -F '## board digest' "$rigTmp/scan.out" ):$( grep -c -F 'dispatch-rig-running.md' "$rigTmp/scan.out" )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY SCAN NOTES ONCE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -17,11 +17,11 @@ rigAssert(){ ## what is asserted, got, want
 
 echo "-- the harness serves its own spawn, and the dispatcher delegates it --"
 rigAssert "the wire declares its native Agent tool" \
-	"$( LC_ALL=C grep -c '"name":"Agent"' "$rigWire" )" 1
+	"$( grep -c '"name":"Agent"' "$rigWire" )" 1
 rigAssert "the dispatcher serves --spawn-run" \
-	"$( LC_ALL=C grep -c -- '--spawn-run)' "$rigDispatcher" )" 1
+	"$( grep -c -- '--spawn-run)' "$rigDispatcher" )" 1
 rigAssert "and the spawn delegates to DistroAgentsDispatcher --spawn-session" \
-	"$( LC_ALL=C grep -c -- 'DistroAgentsDispatcher --spawn-session' "$rigDispatcher" )" 1
+	"$( grep -c -- 'DistroAgentsDispatcher --spawn-session' "$rigDispatcher" )" 1
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ HARNESS SPAWN TOOL CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -117,19 +117,19 @@ rigRecord(){ ## spawn-id, status, host, session-thread or empty
 }
 rigMark(){ ## spawn id -- what its tooling dismissal mark holds, or `none`
 	if [ -f "$rigWs/.local/agents/sessions/$1/dismissed" ] ; then
-		LC_ALL=C head -1 "$rigWs/.local/agents/sessions/$1/dismissed"
+		head -1 "$rigWs/.local/agents/sessions/$1/dismissed"
 	else
 		printf 'none'
 	fi
 }
-rigPosts(){ LC_ALL=C grep -c '^chat.postMessage ' "$rigTmp/calls" ; }
-rigAcceptLine(){ LC_ALL=C grep -m1 '^ACCEPT-DISMISS: ' "$1" | LC_ALL=C sed -E 's/^(ACCEPT-DISMISS: (sent DISMISSED|not done)).*/\1/' ; }
+rigPosts(){ grep -c '^chat.postMessage ' "$rigTmp/calls" ; }
+rigAcceptLine(){ LC_ALL=C grep -m1 '^ACCEPT-DISMISS: ' "$1" | sed -E 's/^(ACCEPT-DISMISS: (sent DISMISSED|not done)).*/\1/' ; }
 
 echo "-- live child on this host: accept dismisses it through the tooling's own state --"
 rigLiveSpawn="rig-live-$$-a1b2"
 ## The stand-in child: a line of the rig's process list that runs as the spawn, its own --session-id word.
 printf '900001 rig-run --session-id %s\n' "$rigLiveSpawn" > "$rigTmp/ps.list"
-[ "$( PATH="$rigTmp/bin:$PATH" ps -A -ww -o args= | LC_ALL=C grep -c -F -- "--session-id $rigLiveSpawn" )" = 1 ] || rigRefuse "the stand-in child is not in the rig's process list, so liveness would not be measured"
+[ "$( PATH="$rigTmp/bin:$PATH" ps -A -ww -o args= | grep -c -F -- "--session-id $rigLiveSpawn" )" = 1 ] || rigRefuse "the stand-in child is not in the rig's process list, so liveness would not be measured"
 rigRecord "$rigLiveSpawn" spawn-started "$rigHost" CRIGSESS1:1700000000.000100
 rigItem review dispatch-rig-live.md "$rigLiveSpawn"
 rigAccept "$rigTmp/o1" dispatch-rig-live.md review
@@ -138,7 +138,7 @@ rigAssert "the item lands in board/processed"              "$( [ -f "$rigData/bo
 rigAssert "the op reports the dismissal"                   "$( rigAcceptLine "$rigTmp/o1" )" "ACCEPT-DISMISS: sent DISMISSED"
 rigAssert "the run carries its dismissal mark"             "$( rigMark "$rigLiveSpawn" )" "magic-coordinator (the accept of dispatch-rig-live.md)"
 rigAssert "and nothing was posted to it"                   "$( rigPosts )" 0
-rigAssert "the session chat file records it"               "$( LC_ALL=C grep -c 'DISMISSED' "$rigWs/.local/agents/sessions/$rigLiveSpawn/session.chat" 2> /dev/null || : )" 1
+rigAssert "the session chat file records it"               "$( grep -c 'DISMISSED' "$rigWs/.local/agents/sessions/$rigLiveSpawn/session.chat" 2> /dev/null || : )" 1
 ## The block as the child's Wait would read it, judged by the one dismissal rule that Wait uses.
 rigAssert "the child's Wait reads the block as its dismissal" \
 	"$( { printf 'WAIT-RESULT: RECEIVED\n' ; LC_ALL=C awk '{ if ( $0 ~ /^# via / ) { if ( open ) { print "# --- end ---" ; } ; print "# arrived on: " substr($0, 7) ; print "# --- what that source holds now follows ---" ; open = 1 ; next ; } ; print ; } END { if ( open ) { print "# --- end ---" ; } ; }' "$rigWs/.local/agents/sessions/$rigLiveSpawn/session.chat" ; } | dismissalMember=keeper-myx LC_ALL=C awk -f "$rigLib/questions/AgentsDismissalMatch.awk" -f "$rigLib/harness/AgentsHarnessWaitDismissed.awk" > /dev/null && echo dismissed )" dismissed
@@ -160,14 +160,14 @@ rigAssert "ended child: the move succeeds"                 "$( cat "$rigTmp/o3.r
 rigAssert "ended child: the item lands in processed"       "$( [ -f "$rigData/board/processed/dispatch-rig-ended.md" ] && echo yes )" yes
 rigAssert "ended child: nothing posted"                    "$( rigPosts )" 0
 rigAssert "ended child: no mark is written"                "$( rigMark rig-ended-e5f6 )" "none"
-rigAssert "ended child: the op says it has ended"          "$( LC_ALL=C grep -c '^ACCEPT-DISMISS: not done: spawn rig-ended-e5f6 has already ended' "$rigTmp/o3" )" 1
+rigAssert "ended child: the op says it has ended"          "$( grep -c '^ACCEPT-DISMISS: not done: spawn rig-ended-e5f6 has already ended' "$rigTmp/o3" )" 1
 
 rigRecord rig-gone-a7b8 spawn-started "$rigHost" CRIGSESS4:1700000000.000500
 rigItem review dispatch-rig-gone.md rig-gone-a7b8
 rigAccept "$rigTmp/o4" dispatch-rig-gone.md review
 rigAssert "process gone: the move succeeds"                "$( cat "$rigTmp/o4.rc" )" 0
 rigAssert "process gone: nothing posted"                   "$( rigPosts )" 0
-rigAssert "process gone: the op says it is not running"    "$( LC_ALL=C grep -c '^ACCEPT-DISMISS: not done: spawn rig-gone-a7b8 is not running on this host' "$rigTmp/o4" )" 1
+rigAssert "process gone: the op says it is not running"    "$( grep -c '^ACCEPT-DISMISS: not done: spawn rig-gone-a7b8 is not running on this host' "$rigTmp/o4" )" 1
 
 ## The same, with its spawn id still standing on another process's command line: inside the
 ## path of its folder, and quoted in that process's brief. A run is its own --session-id or
@@ -178,7 +178,7 @@ printf '900002 claude --add-dir %s/rig-held-e1f2/input --session-id rig-other-ru
 rigAccept "$rigTmp/o7" dispatch-rig-held.md review
 rigAssert "process gone, its id on another's line: the move succeeds" "$( cat "$rigTmp/o7.rc" )" 0
 rigAssert "process gone, its id on another's line: nothing posted, and the op says it is not running" \
-	"$( rigPosts ):$( LC_ALL=C grep -c '^ACCEPT-DISMISS: not done: spawn rig-held-e1f2 is not running on this host' "$rigTmp/o7" )" "0:1"
+	"$( rigPosts ):$( grep -c '^ACCEPT-DISMISS: not done: spawn rig-held-e1f2 is not running on this host' "$rigTmp/o7" )" "0:1"
 
 rigRecord rig-nothread-c9d0 spawn-started rig-other-host ""
 rigItem review dispatch-rig-nothread.md rig-nothread-c9d0
@@ -190,17 +190,17 @@ rigAssert "no thread: it is dismissed all the same"        "$( rigMark rig-nothr
 rigItem review dispatch-rig-unlinked.md ""
 rigAccept "$rigTmp/o6" dispatch-rig-unlinked.md review
 rigAssert "no spawn: the move succeeds"                    "$( cat "$rigTmp/o6.rc" )" 0
-rigAssert "no spawn: the op says no record was found"      "$( LC_ALL=C grep -c '^ACCEPT-DISMISS: not done: no spawn record found' "$rigTmp/o6" )" 1
+rigAssert "no spawn: the op says no record was found"      "$( grep -c '^ACCEPT-DISMISS: not done: no spawn record found' "$rigTmp/o6" )" 1
 
 echo "-- a same-state edit of a processed item is not an accept --"
 rigAccept "$rigTmp/o7" dispatch-rig-live.md processed
 rigAssert "the edit succeeds"                              "$( cat "$rigTmp/o7.rc" )" 0
-rigAssert "no ACCEPT-DISMISS line, nothing posted"         "$( LC_ALL=C grep -c '^ACCEPT-DISMISS: ' "$rigTmp/o7" ):$( rigPosts )" 0:0
+rigAssert "no ACCEPT-DISMISS line, nothing posted"         "$( grep -c '^ACCEPT-DISMISS: ' "$rigTmp/o7" ):$( rigPosts )" 0:0
 
 echo "-- who accepts: the coordinator's stub, or the review flow's own implementation --"
 rigItem review dispatch-rig-who.md ""
 RIG_AGENT=keeper-myx rigAccept "$rigTmp/o8" dispatch-rig-who.md review
-rigAssert "the coordinator's stub from another member's session is refused, the item stays" "$( cat "$rigTmp/o8.rc" ):$( [ -f "$rigData/board/review/dispatch-rig-who.md" ] && echo stays ):$( LC_ALL=C grep -c "move-to-processed is magic-coordinator's only" "$rigTmp/o8" )" 1:stays:1
+rigAssert "the coordinator's stub from another member's session is refused, the item stays" "$( cat "$rigTmp/o8.rc" ):$( [ -f "$rigData/board/review/dispatch-rig-who.md" ] && echo stays ):$( grep -c "move-to-processed is magic-coordinator's only" "$rigTmp/o8" )" 1:stays:1
 RIG_AGENT=keeper-myx rigAcceptHelper "$rigTmp/o9" dispatch-rig-who.md review keeper-myx
 rigAssert "the review flow's implementation helper accepts it for that member's own review" "$( cat "$rigTmp/o9.rc" ):$( [ -f "$rigData/board/processed/dispatch-rig-who.md" ] && echo processed )" 0:processed
 
@@ -227,7 +227,7 @@ rigRecordWithStack "$rigLiveSpawn2" "rig-a.routine.md:current rig-b.routine.md:o
 rigItem review dispatch-rig-stack.md "$rigLiveSpawn2"
 rigAccept "$rigTmp/o10" dispatch-rig-stack.md review
 rigAssert "the move succeeds and the item lands in processed"  "$( cat "$rigTmp/o10.rc" ):$( [ -f "$rigData/board/processed/dispatch-rig-stack.md" ] && echo yes )" "0:yes"
-rigAssert "the accept says the run keeps its session, and why" "$( LC_ALL=C grep -c '^ACCEPT-DISMISS: not done: the run keeps its session, because 1 frame(s) still ask for work' "$rigTmp/o10" )" 1
+rigAssert "the accept says the run keeps its session, and why" "$( grep -c '^ACCEPT-DISMISS: not done: the run keeps its session, because 1 frame(s) still ask for work' "$rigTmp/o10" )" 1
 rigAssert "the frame it reviewed is done, and the open one stays open" "$( rigFramesOf "$rigLiveSpawn2" )" "rig-a.routine.md:done -> rig-b.routine.md:open"
 rigAssert "so the run carries no dismissal mark"               "$( rigMark "$rigLiveSpawn2" )" "none"
 rigAssert "and nothing was posted to it"                       "$( rigPosts )" 0
@@ -240,7 +240,7 @@ rigAccept "$rigTmp/o11" dispatch-rig-stack-one.md review
 rigAssert "control: the last frame closes, so it is dismissed"  "$( rigAcceptLine "$rigTmp/o11" )" "ACCEPT-DISMISS: sent DISMISSED"
 rigAssert "control: its frame reads done"                      "$( rigFramesOf "$rigLiveSpawn3" )" "rig-a.routine.md:current"
 rigAssert "control: nothing is written into a stack that holds no frame asking for work" \
-	"$( LC_ALL=C grep -c 'routine-stack-close' "$rigSpawned/$rigLiveSpawn3/$rigLiveSpawn3.spawn.md" 2> /dev/null || : )" 0
+	"$( grep -c 'routine-stack-close' "$rigSpawned/$rigLiveSpawn3/$rigLiveSpawn3.spawn.md" 2> /dev/null || : )" 0
 rigAssert "control: and it carries its dismissal mark"         "$( rigMark "$rigLiveSpawn3" )" "magic-coordinator (the accept of dispatch-rig-stack-one.md)"
 
 if [ "$rigFailCount" -ne 0 ] ; then

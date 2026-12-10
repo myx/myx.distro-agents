@@ -264,7 +264,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 		searchDenied="$( AgentsToolsConfigOption magic-team --select WEB_DENY_PREFIXES 2> "$harnessScratch/webpolicy.err" )" || searchDefaults=""
 	fi
-	[ -z "$searchDefaults" ] || ! LC_ALL=C grep -qF '.local/.agents/magic-team.agent.env' "$harnessScratch/webpolicy.err" || searchDefaults=""
+	[ -z "$searchDefaults" ] || ! grep -qF '.local/.agents/magic-team.agent.env' "$harnessScratch/webpolicy.err" || searchDefaults=""
 	[ -n "$searchDefaults" ] || printf 'Note: the web access policy could not be read, so no result is kept outside allowed_domains by default.\n'
 	## The service's own search first, where its wrapper says it has one; where it fails the error is said, and DuckDuckGo answers instead.
 	if [ -n "${HARNESS_WEB_SEARCH:-}" ] && [ "$HARNESS_WEB_SEARCH" != none ] && [ -z "${harnessToolOnly:-}" ] ; then
@@ -295,7 +295,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 	else
 		searchRows="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearchHtml.awk" "$harnessScratch/search.html" 2>/dev/null )"
 		if [ -z "$searchRows" ] ; then
-			if LC_ALL=C grep -q 'no-results' "$harnessScratch/search.html" 2>/dev/null ; then
+			if grep -q 'no-results' "$harnessScratch/search.html" 2>/dev/null ; then
 				searchHtmlNone=1
 			else
 				searchBlockedWhy="its page carried no result markup"
@@ -380,7 +380,7 @@ AgentsHarnessToolWebFetch(){ ## url, prompt
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	fetchAllowExtra="$( AgentsToolsConfigOption magic-team --select WEB_ALLOW_PREFIXES 2> "$harnessScratch/webpolicy.err" )" || fetchUnread=1
 	[ -n "$fetchUnread" ] || fetchDenied="$( AgentsToolsConfigOption magic-team --select WEB_DENY_PREFIXES 2>> "$harnessScratch/webpolicy.err" )" || fetchUnread=1
-	[ -n "$fetchUnread" ] || ! LC_ALL=C grep -qF '.local/.agents/magic-team.agent.env' "$harnessScratch/webpolicy.err" || fetchUnread=1
+	[ -n "$fetchUnread" ] || ! grep -qF '.local/.agents/magic-team.agent.env' "$harnessScratch/webpolicy.err" || fetchUnread=1
 	if [ -n "$fetchUnread" ] ; then
 		printf 'ERROR: the web access policy could not be read, so it cannot be checked and nothing was fetched: %s\n' "$fetchUrl" ; return 0
 	fi

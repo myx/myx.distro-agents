@@ -382,7 +382,7 @@
 					type AgentsToolsInputScanNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
 					if ! AgentsToolsInputScanNames | grep -q -x -F -- "$checkTarget" ; then
 						echo "WAIT-RESULT: ERROR"
-						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no scan of the tooling: scan:<scan> takes one of $( AgentsToolsInputScanNames | LC_ALL=C awk 'NF { if (n++) printf " " ; printf "%s", $0 }' ). Nothing was waited on." >&2
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no scan of the tooling: scan:<scan> takes one of $( AgentsToolsInputScanNames | awk 'NF { if (n++) printf " " ; printf "%s", $0 }' ). Nothing was waited on." >&2
 						set +e ; return 1
 					fi
 				;;
@@ -439,8 +439,8 @@
 					done < "$checkAskRecord"
 					if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] \
 						&& [ -f "${checkAskRecord%.md}.set" ] \
-						&& LC_ALL=C grep -q -x -F -- 'kind: permission-set' "$checkAskRecord" \
-						&& case " $( LC_ALL=C sed -n '/^participants: /{ s/^participants: //p; q; }' "${checkAskRecord%.md}.set" ) " in *" $memberName "*) true ;; *) false ;; esac ; then
+						&& grep -q -x -F -- 'kind: permission-set' "$checkAskRecord" \
+						&& case " $( sed -n '/^participants: /{ s/^participants: //p; q; }' "${checkAskRecord%.md}.set" ) " in *" $memberName "*) true ;; *) false ;; esac ; then
 						checkAskSession=""
 					fi
 					local checkAskOwn=""
@@ -450,7 +450,7 @@
 						[ -f "$checkAskOwn" ] || { type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" ; AgentsSessionRunRecordInto checkAskOwn "$waitSessionId" ; } || :
 					esac
 					if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] \
-						&& LC_ALL=C grep -q -x -F -- "session-id: $checkAskSession" "$checkAskOwn" 2> /dev/null ; then
+						&& grep -q -x -F -- "session-id: $checkAskSession" "$checkAskOwn" 2> /dev/null ; then
 						checkAskSession=""
 					fi
 					if [ -n "$checkAskSession" ] && [ -n "$waitSessionId" ] && [ "$checkAskSession" != "$waitSessionId" ] ; then
@@ -480,9 +480,9 @@
 				editIndex=$(( editIndex + 1 ))
 				if [ "$waitMode" = "drop" ] && case " $waitSources " in *" $editSource "*) true ;; *) false ;; esac ; then
 					rm -f "$waitStateDir/base.$editIndex"
-					editFloors="$( printf '%s' "$editFloors" | LC_ALL=C awk -v goneSource="$editSource" '$1 == "floor" && $2 == goneSource { next ; } { print ; }' )"
+					editFloors="$( printf '%s' "$editFloors" | awk -v goneSource="$editSource" '$1 == "floor" && $2 == goneSource { next ; } { print ; }' )"
 					[ -z "$editFloors" ] || editFloors="$editFloors"$'\n'
-					editModes="$( printf '%s' "$editModes" | LC_ALL=C awk -v goneSource="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == goneSource { next ; } { print ; }' )"
+					editModes="$( printf '%s' "$editModes" | awk -v goneSource="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == goneSource { next ; } { print ; }' )"
 					[ -z "$editModes" ] || editModes="$editModes"$'\n'
 					continue
 				fi
@@ -500,7 +500,7 @@
 				## The form an added source was added in is kept with it, a new one replacing an old.
 				for editSource in $waitSources ; do
 					case "$waitModes$waitTtls" in *" $editSource="*) ;; *) continue ;; esac
-					editModes="$( printf '%s' "$editModes" | LC_ALL=C awk -v goneSource="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == goneSource { next ; } { print ; }' )"
+					editModes="$( printf '%s' "$editModes" | awk -v goneSource="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == goneSource { next ; } { print ; }' )"
 					[ -z "$editModes" ] || editModes="$editModes"$'\n'
 					case "$waitModes" in *" $editSource="*) editRest="${waitModes#* $editSource=}" ; editModes="${editModes}mode $editSource ${editRest%% *}"$'\n' ;; esac
 					case "$waitTtls" in *" $editSource="*) editRest="${waitTtls#* $editSource=}" ; editModes="${editModes}ttl $editSource ${editRest%% *}"$'\n' ;; esac

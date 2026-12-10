@@ -84,7 +84,7 @@ rigSend(){ ## output basename, thread ts, addressee, message -- rig-lead's run i
 	rigTool "$1" SendMessage "$rigLead" rig-root-run rig-root-sess "$rigRootTs" "{\"to\":\"$rigChannel:$2\",\"address_to\":\"$3\",\"message\":\"$4\"}"
 }
 rigFirstLine(){ ## output basename
-	LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigTmp/$1.out" 2> /dev/null
+	awk 'NR == 1 { print ; exit ; }' "$rigTmp/$1.out" 2> /dev/null
 }
 ## The blocks of a chat file from <from> to <to> whose body is <body>: their count.
 rigBlocks(){ ## chat file, from, to, body
@@ -96,7 +96,7 @@ rigBlocks(){ ## chat file, from, to, body
 ## The index line of a chat file's block <n>: ts, conversation, origin -- as a reader of that file sees it, with the stamps laid over
 ## the index (AgentsToolsSessionChatResolve). The ts of a copy is a stamp, so the index alone still says `-` there.
 rigIndex(){ ## index file, block number
-	LC_ALL=C awk -F'\t' -v want="$2" '$1 == want { print $2 " " $3 " " $4 ; exit ; }' <<< "$( AgentsToolsSessionChatResolve "$1" "${1%.index}.stamps" )" 2> /dev/null
+	awk -F'\t' -v want="$2" '$1 == want { print $2 " " $3 " " $4 ; exit ; }' <<< "$( AgentsToolsSessionChatResolve "$1" "${1%.index}.stamps" )" 2> /dev/null
 }
 rigPosts(){
 	cat "$rigScn/posts" 2> /dev/null || printf 0
@@ -123,7 +123,7 @@ rigAssert "the send posts once" "$( rigPosts )" "1"
 rigAssert "the receiving session's chat file holds the DISMISSED, from the sender to its member" "$( rigBlocks "$rigDuty/session.chat" "$rigLead" "$rigHelper" DISMISSED )" "1"
 rigAssert "as a delivered block on that session's thread, with the ts Slack gave the post" "$( rigIndex "$rigDuty/session.chat.index" 1 )" "1760000000.000101 $rigChannel:$rigDutyTs delivered"
 rigAssert "the sender's own record is as it was: one block, in its own session" \
-	"$( LC_ALL=C wc -l < "$rigWs/.local/agents/sessions/rig-root-sess/session.chat.index" 2> /dev/null | LC_ALL=C tr -d ' ' ):$( rigIndex "$rigWs/.local/agents/sessions/rig-root-sess/session.chat.index" 1 | LC_ALL=C awk '{ print $3 ; }' )" "1:own"
+	"$( wc -l < "$rigWs/.local/agents/sessions/rig-root-sess/session.chat.index" 2> /dev/null | LC_ALL=C tr -d ' ' ):$( rigIndex "$rigWs/.local/agents/sessions/rig-root-sess/session.chat.index" 1 | awk '{ print $3 ; }' )" "1:own"
 
 echo "-- 2. the run's Wait returns DISMISSED from that file, while its read of the thread from Slack fails --"
 rigTool wait-duty Wait "$rigHelper" rig-duty-run rig-duty-sess "$rigDutyTs" "{\"timeout\":\"6\",\"mode\":\"default\",\"sources\":\"slack:$rigChannel:$rigDutyTs:conversation\"}"
@@ -151,20 +151,20 @@ rigLeadChat="$rigWs/.local/agents/sessions/rig-lead-sess/session.chat"
 rigAssert "the copy names both runs" "$( rigBlocks "$rigLeadChat" "$rigLead [author-run=rig-root-run]" "$rigLead [addressee-run=rig-lead-run]" DISMISSED )" "1"
 rigAssert "the floor of that member's run there gives it" \
 	"$( ( cd "$rigWs" && env -u MDAT_SESSION_THREAD -u MDAT_SESSION_ID "MMDAPP=$rigWs" "MDLT_ORIGIN=$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID=rig-lead-run \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0 ; AgentsToolsSessionChatFloor "$1" "$2"' _ rig-lead-sess "$rigLead" ) 2> /dev/null | LC_ALL=C grep -c -x DISMISSED )" "1"
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0 ; AgentsToolsSessionChatFloor "$1" "$2"' _ rig-lead-sess "$rigLead" ) 2> /dev/null | grep -c -x DISMISSED )" "1"
 rigAssert "the dismissal reaches that run" "$( dismissalMember="$rigLead" dismissalRun=rig-lead-run LC_ALL=C awk -f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/harness/AgentsHarnessWaitDismissed.awk" "$rigLeadChat" > /dev/null 2>&1 && printf yes || printf no )" "yes"
 rigAssert "and no other run of the member" "$( dismissalMember="$rigLead" dismissalRun=rig-root-run LC_ALL=C awk -f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/harness/AgentsHarnessWaitDismissed.awk" "$rigLeadChat" > /dev/null 2>&1 && printf yes || printf no )" "no"
 
 echo "-- 5. a session of another workspace of the machine --"
 rigSend send-far "$rigFarTs" "$rigHelper" DISMISSED
 rigAssert "its chat file holds the copy" "$( rigBlocks "$rigFar/.local/agents/sessions/rig-far-sess/session.chat" "$rigLead" "$rigHelper" DISMISSED )" "1"
-rigAssert "on its own thread, origin delivered" "$( rigIndex "$rigFar/.local/agents/sessions/rig-far-sess/session.chat.index" 1 | LC_ALL=C awk '{ print $2 " " $3 ; }' )" "$rigChannel:$rigFarTs delivered"
+rigAssert "on its own thread, origin delivered" "$( rigIndex "$rigFar/.local/agents/sessions/rig-far-sess/session.chat.index" 1 | awk '{ print $2 " " $3 ; }' )" "$rigChannel:$rigFarTs delivered"
 
 echo "-- 6. the controls --"
-rigDeliveredBefore="$( cat "$rigWs"/.local/agents/sessions/*/session.chat.index "$rigFar"/.local/agents/sessions/*/session.chat.index 2> /dev/null | LC_ALL=C awk -F'\t' '$4 == "delivered"' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigDeliveredBefore="$( cat "$rigWs"/.local/agents/sessions/*/session.chat.index "$rigFar"/.local/agents/sessions/*/session.chat.index 2> /dev/null | awk -F'\t' '$4 == "delivered"' | wc -l | LC_ALL=C tr -d ' ' )"
 rigSend send-nowhere "1700000009.000909" "$rigHelper" RIG-NOWHERE-BODY
 rigAssert "a thread no session keeps gets no copy anywhere" \
-	"$( cat "$rigWs"/.local/agents/sessions/*/session.chat.index "$rigFar"/.local/agents/sessions/*/session.chat.index 2> /dev/null | LC_ALL=C awk -F'\t' '$4 == "delivered"' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "$rigDeliveredBefore"
+	"$( cat "$rigWs"/.local/agents/sessions/*/session.chat.index "$rigFar"/.local/agents/sessions/*/session.chat.index 2> /dev/null | awk -F'\t' '$4 == "delivered"' | wc -l | LC_ALL=C tr -d ' ' )" "$rigDeliveredBefore"
 rigReading "$rigWs" rig-once-sess "$rigHelper"
 rigSend send-once "$rigOnceTs" "$rigHelper" RIG-ONCE-BODY
 rigOncePost="$( rigPosts )"
@@ -172,7 +172,7 @@ rigOncePost="$( rigPosts )"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"RIG-ROOT"},%s],"has_more":false}\n' "$rigOnceTs" \
 	"$( LC_ALL=C sed -e "s/^{\"channel\":\"[A-Z0-9]*\",/{\"ts\":\"1760000000.00010$rigOncePost\",\"user\":\"URIGBOT01\",/" "$rigScn/post.$rigOncePost" )" > "$rigScn/replies.$rigChannel.$rigOnceTs.json"
 rigTool wait-once Wait "$rigHelper" rig-once-run rig-once-sess "$rigOnceTs" "{\"timeout\":\"6\",\"mode\":\"default\",\"sources\":\"slack:$rigChannel:$rigOnceTs:conversation\",\"since_utime\":\"1700000000\"}"
-rigAssert "where the session reads its thread from Slack too, the message is delivered once" "$( rigFirstLine wait-once ):$( LC_ALL=C grep -c -x 'RIG-ONCE-BODY' "$rigTmp/wait-once.out" )" "WAIT-RESULT: RECEIVED:1"
+rigAssert "where the session reads its thread from Slack too, the message is delivered once" "$( rigFirstLine wait-once ):$( grep -c -x 'RIG-ONCE-BODY' "$rigTmp/wait-once.out" )" "WAIT-RESULT: RECEIVED:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DISMISS OTHER SESSION CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

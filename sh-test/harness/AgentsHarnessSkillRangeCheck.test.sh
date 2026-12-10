@@ -88,7 +88,7 @@ rigAssert "an offset that is not a line number is refused" \
 echo "-- a served whole-file read past the cap stays under the MCP client's limit --"
 ## 90-byte lines, enough to pass the cap by 10000 bytes at the cap this tree carries.
 rigLines=$(( (rigCap + 10000) / 90 + 2 ))
-LC_ALL=C awk -v lineCount="$rigLines" 'BEGIN { for ( lineIndex = 1 ; lineIndex <= lineCount ; lineIndex++ ) printf "%089d\n", lineIndex ; }' > "$rigTmp/owners/rig-keeper/rig-keeper.big.md"
+awk -v lineCount="$rigLines" 'BEGIN { for ( lineIndex = 1 ; lineIndex <= lineCount ; lineIndex++ ) printf "%089d\n", lineIndex ; }' > "$rigTmp/owners/rig-keeper/rig-keeper.big.md"
 rigBigOut="$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.big.md"}' )"
 rigAssert "it returns at most $rigCap bytes" \
 	"$( [ "$(( $( printf '%s' "$rigBigOut" | wc -c ) ))" -le $(( rigCap + 200 )) ] && printf under || printf over )" under
@@ -110,7 +110,7 @@ rigAssert "one section runs to the next heading of its level, children included"
 	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.sections.md","section":"Alpha: one, two"}' | tr '\n' ' ' )" \
 	'## Alpha: one, two a-1 ### Alpha child a-2 ``` # not a heading ```'
 rigAssert "a top-level section stops at the next top-level heading only" \
-	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.sections.md","section":"Top"}' | LC_ALL=C grep -c '' )" 11
+	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.sections.md","section":"Top"}' | grep -c '' )" 11
 rigAssert "several sections, | separated, come back in the order asked" \
 	"$( rigSkill '{"name":"rig-keeper","file":"rig-keeper.sections.md","section":"Gamma|Beta"}' | tr '\n' ' ' )" \
 	"## Gamma g-1  ## Beta b-1"

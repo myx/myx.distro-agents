@@ -233,7 +233,7 @@ case "$1" in
 		## Only a leading run of `name: value` lines is wrapped, up to the first line that is not one, and only when the
 		## FIRST line is one of the five keys this writer stamps below -- so a body opening with ordinary prose, even
 		## prose that reads `note: ...`, is left exactly as it is. The caller's own keys then satisfy the defaults.
-		content="$( printf '%s\n' "$content" | LC_ALL=C awk '
+		content="$( printf '%s\n' "$content" | awk '
 			BEGIN { hdrKey = "^(type|from|date|owner|document-contract):" ; inHdr = 0 ; done = 0 ; }
 			NR == 1 && $0 !~ hdrKey { done = 1 ; }
 			done { print ; next ; }
@@ -248,7 +248,7 @@ case "$1" in
 		## One pass reads the earlier item and the reply together, so this path forks once, as the write's other passes do.
 		local writeNote=""
 		if [ -n "$existingPath" ] && [ -n "$replyValue$replyRequested" ] ; then
-			content="$( printf '%s\n' "$content" | LC_ALL=C awk -v addedAt="$( date '+%Y-%m-%d %H:%M %z' )" '
+			content="$( printf '%s\n' "$content" | awk -v addedAt="$( date '+%Y-%m-%d %H:%M %z' )" '
 				NR == FNR { if ( heldSet ) print held ; held = $0 ; heldSet = 1 ; next }
 				!headingDone { headingDone = 1 ; if ( held != "" ) print held ; print "" ; print "## Added " addedAt ; print "" }
 				inFront { if ( $0 == "---" ) inFront = 0 ; next }
@@ -333,7 +333,7 @@ case "$1" in
 			case "$earlierBody" in '---'$'\n'*) earlierBody="${earlierBody#---$'\n'*$'\n'---$'\n'}" ;; esac
 			case "$content" in
 				*"$earlierBody"*) ;;
-				*) writeNote="$( printf '%s\n' "$content" | LC_ALL=C awk '
+				*) writeNote="$( printf '%s\n' "$content" | awk '
 					NR == FNR { if ( $0 == "---" ) { fences++ ; next } ; if ( fences >= 2 && $0 ~ /^## / ) earlier[++earlierCount] = $0 ; next }
 					{ if ( $0 ~ /^## / ) stands[$0] = 1 }
 					END {

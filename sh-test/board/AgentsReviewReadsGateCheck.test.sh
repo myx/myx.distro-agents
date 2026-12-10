@@ -107,19 +107,19 @@ rigReviewed dispatch-rig-none.md 1700000000
 rigOp "$rigTmp/a1" --accept-review --team-member magic-coordinator dispatch-rig-none.md --claim-checked "rig: the handback was read"
 rigAssert "the accept is refused"                  "$( cat "$rigTmp/a1.rc" )" 1
 rigAssert "and the item stays in review"           "$( rigWhere dispatch-rig-none.md )" review
-rigAssert "the refusal names the conventions read" "$( LC_ALL=C grep -c 'owed the conventions read and the code read' "$rigTmp/a1" )" 1
+rigAssert "the refusal names the conventions read" "$( grep -c 'owed the conventions read and the code read' "$rigTmp/a1" )" 1
 rigAssert "and nothing was recorded"               "$( rigReads dispatch-rig-none.md conventions | wc -l | tr -d ' ' ):$( rigReads dispatch-rig-none.md code | wc -l | tr -d ' ' )" "0:0"
 
 echo "-- 2. the conventions read alone: refused, and the refusal names the code read --"
 rigReviewed dispatch-rig-conv.md 1700000000
 rigOp "$rigTmp/r2" --record-review-read --team-member magic-coordinator dispatch-rig-conv.md --read conventions
-rigAssert "the conventions read is recorded"        "$( cat "$rigTmp/r2.rc" ):$( rigReads dispatch-rig-conv.md conventions | LC_ALL=C grep -c 'review: conventions: magic-coordinator:' )" "0:1"
+rigAssert "the conventions read is recorded"        "$( cat "$rigTmp/r2.rc" ):$( rigReads dispatch-rig-conv.md conventions | grep -c 'review: conventions: magic-coordinator:' )" "0:1"
 rigAssert "and the code read stays empty"           "$( rigReads dispatch-rig-conv.md code | wc -l | tr -d ' ' )" 0
 rigOp "$rigTmp/a2" --accept-review --team-member magic-coordinator dispatch-rig-conv.md --claim-checked "rig: the handback was read"
 rigAssert "the accept is refused"                   "$( cat "$rigTmp/a2.rc" )" 1
 rigAssert "and the item stays in review"            "$( rigWhere dispatch-rig-conv.md )" review
-rigAssert "the refusal names the code read alone"   "$( LC_ALL=C grep -c 'owed the code read' "$rigTmp/a2" )" 1
-rigAssert "and does not name the conventions read"  "$( LC_ALL=C grep -c 'owed the conventions' "$rigTmp/a2" )" 0
+rigAssert "the refusal names the code read alone"   "$( grep -c 'owed the code read' "$rigTmp/a2" )" 1
+rigAssert "and does not name the conventions read"  "$( grep -c 'owed the conventions' "$rigTmp/a2" )" 0
 
 echo "-- 3. both reads recorded: accepted, and both stand on the item --"
 rigReviewed dispatch-rig-both.md 1700000000
@@ -137,10 +137,10 @@ rigReviewed dispatch-rig-stale.md 1700000100
 printf '2023-11-14T22:14Z\n' > "$rigTmp/stamp"
 rigOp "$rigTmp/r4" --record-review-read --team-member magic-coordinator dispatch-rig-stale.md --read code
 rigOp "$rigTmp/r4b" --record-review-read --team-member magic-coordinator dispatch-rig-stale.md --read conventions
-rigAssert "both reads carry the stamp the case set"  "$( rigReads dispatch-rig-stale.md conventions | LC_ALL=C grep -c '^- 2023-11-14T22:14Z ' ):$( rigReads dispatch-rig-stale.md code | LC_ALL=C grep -c '^- 2023-11-14T22:14Z ' )" "1:1"
+rigAssert "both reads carry the stamp the case set"  "$( rigReads dispatch-rig-stale.md conventions | grep -c '^- 2023-11-14T22:14Z ' ):$( rigReads dispatch-rig-stale.md code | grep -c '^- 2023-11-14T22:14Z ' )" "1:1"
 rigOp "$rigTmp/a4" --accept-review --team-member magic-coordinator dispatch-rig-stale.md --claim-checked "rig: the handback was read"
 rigAssert "an accept on reads dated before the cycle is refused" "$( cat "$rigTmp/a4.rc" )" 1
-rigAssert "and the refusal names both reads"        "$( LC_ALL=C grep -c 'owed the conventions read and the code read' "$rigTmp/a4" )" 1
+rigAssert "and the refusal names both reads"        "$( grep -c 'owed the conventions read and the code read' "$rigTmp/a4" )" 1
 rigAssert "and the item stays in review"            "$( rigWhere dispatch-rig-stale.md )" review
 rm -f "$rigTmp/stamp"
 rigOp "$rigTmp/r4c" --record-review-read --team-member magic-coordinator dispatch-rig-stale.md --read code
@@ -152,7 +152,7 @@ echo "-- 5. control: --read outside --record-review-read is refused --"
 rigReviewed dispatch-rig-flag.md 1700000000
 rigOp "$rigTmp/a5" --accept-review --team-member magic-coordinator dispatch-rig-flag.md --read code --claim-checked "rig: the handback was read"
 rigAssert "--read on an accept is refused"          "$( cat "$rigTmp/a5.rc" )" 1
-rigAssert "and the refusal says where --read belongs" "$( LC_ALL=C grep -c 'belongs to --record-review-read alone' "$rigTmp/a5" )" 1
+rigAssert "and the refusal says where --read belongs" "$( grep -c 'belongs to --record-review-read alone' "$rigTmp/a5" )" 1
 
 echo "-- 6. the code read alone: refused, and the refusal names the conventions read --"
 rigReviewed dispatch-rig-code.md 1700000000
@@ -160,8 +160,8 @@ rigOp "$rigTmp/r6" --record-review-read --team-member magic-coordinator dispatch
 rigAssert "the code read is recorded"               "$( cat "$rigTmp/r6.rc" ):$( rigReads dispatch-rig-code.md code | wc -l | tr -d ' ' )" "0:1"
 rigOp "$rigTmp/a6" --accept-review --team-member magic-coordinator dispatch-rig-code.md --claim-checked "rig: the handback was read"
 rigAssert "the accept is refused"                   "$( cat "$rigTmp/a6.rc" )" 1
-rigAssert "the refusal names the conventions read alone" "$( LC_ALL=C grep -c 'owed the conventions read' "$rigTmp/a6" )" 1
-rigAssert "and does not name the code read"         "$( LC_ALL=C grep -c 'owed the code' "$rigTmp/a6" )" 0
+rigAssert "the refusal names the conventions read alone" "$( grep -c 'owed the conventions read' "$rigTmp/a6" )" 1
+rigAssert "and does not name the code read"         "$( grep -c 'owed the code' "$rigTmp/a6" )" 0
 
 echo "-- 7. no review-since-epoch on the item: refused, and the refusal names that stamp --"
 printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-succeeded\nreview-by: magic-coordinator\nreview-reason: handback\n---\n\n# rig dispatch with no cycle start\n\n## Decisions\n<!-- decisions-of: dispatch-rig-nofloor -->\n' | rigOwnerBoardPut review dispatch-rig-nofloor.md
@@ -171,8 +171,8 @@ rigAssert "both reads are on the item"              "$( rigReads dispatch-rig-no
 rigOp "$rigTmp/a7" --accept-review --team-member magic-coordinator dispatch-rig-nofloor.md --claim-checked "rig: the handback was read"
 rigAssert "an accept without a cycle start is refused" "$( cat "$rigTmp/a7.rc" )" 1
 rigAssert "and the item stays in review"            "$( rigWhere dispatch-rig-nofloor.md )" review
-rigAssert "the refusal names the missing stamp"     "$( LC_ALL=C grep -c 'carries no review-since-epoch' "$rigTmp/a7" )" 1
-rigAssert "and owes no read: both were given"       "$( LC_ALL=C grep -c 'still owed' "$rigTmp/a7" )" 0
+rigAssert "the refusal names the missing stamp"     "$( grep -c 'carries no review-since-epoch' "$rigTmp/a7" )" 1
+rigAssert "and owes no read: both were given"       "$( grep -c 'still owed' "$rigTmp/a7" )" 0
 
 echo "-- 8. the accept the review prompt reaches as pvBy=human-owner: taken with neither read --"
 printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-succeeded\nreview-by: human-owner\nreview-since-epoch: 1700000000\nreview-reason: handback\n---\n\n# rig dispatch the prompt answers\n' | rigOwnerBoardPut review dispatch-rig-owner.md

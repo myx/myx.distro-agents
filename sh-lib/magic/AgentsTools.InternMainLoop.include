@@ -58,7 +58,7 @@ case "$1" in
 					printf '%s=%s\n' "${mainLoopOptionSpec%%|*}" "$mainLoopReadyItem"
 				done
 			)"
-			for mainLoopReadyScope in $( printf '%s\n' "$mainLoopReadyPairs" | LC_ALL=C sed 's/=.*//' | LC_ALL=C sort -u ) ; do
+			for mainLoopReadyScope in $( printf '%s\n' "$mainLoopReadyPairs" | sed 's/=.*//' | LC_ALL=C sort -u ) ; do
 				mainLoopReadyArgs=""
 				for mainLoopReadyItem in $mainLoopReadyPairs ; do
 					[ "${mainLoopReadyItem%%=*}" = "$mainLoopReadyScope" ] || continue
@@ -221,7 +221,7 @@ case "$1" in
 				echo "# $MDSC_CMD --intern-main-loop: ✅ configuration check passed, the next in 30 minutes" >&2
 			else
 				echo "# $MDSC_CMD --intern-main-loop: ⛔ configuration check FAILED:" >&2
-				printf '%s\n' "$checkOut" | LC_ALL=C grep -e ': FAIL$' -e '^  fail:' -e 'ERROR: .* is not configured' | LC_ALL=C sed -e 's/^/#   /' >&2 || :
+				printf '%s\n' "$checkOut" | LC_ALL=C grep -e ': FAIL$' -e '^  fail:' -e 'ERROR: .* is not configured' | sed -e 's/^/#   /' >&2 || :
 			fi
 			mkdir -p "$MMDAPP/.local/agents" \
 				&& printf '%s %s\n' "$checkRc" "$checkNow" > "$MMDAPP/.local/agents/main-loop.config-check.last.$$" \

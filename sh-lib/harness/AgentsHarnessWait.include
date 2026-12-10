@@ -563,7 +563,7 @@ AgentsHarnessToolWait(){
 	if [ "$waitRc" != "0" ] ; then
 		printf 'ERROR: the wait could not be performed (rc=%s), so NOTHING is known about those sources -- this is not a wait that found nothing, and their silence must not be read as quiet. What the operation reported follows:\n' "$waitRc"
 		## The operation names its own flags; the caller holds this tool's arguments, so the report names those.
-		[ -z "$waitDiag" ] || printf '%s\n' "$waitDiag" | LC_ALL=C sed -e 's/--wait-since-utime/since_utime/g' -e 's/--wait-source/sources/g' -e 's/--wait-timeout/timeout/g' -e 's/--wait-addressee/addressee/g'
+		[ -z "$waitDiag" ] || printf '%s\n' "$waitDiag" | sed -e 's/--wait-since-utime/since_utime/g' -e 's/--wait-source/sources/g' -e 's/--wait-timeout/timeout/g' -e 's/--wait-addressee/addressee/g'
 		return 0
 	fi
 	## What a wait that worked said on its stderr goes to this run's own log, never left in scratch.

@@ -112,11 +112,11 @@ done
 echo "-- 1. the help of the family --"
 rigAssert "each package of the family carries a page and an include: $rigPackages packages, $rigPages pages, $rigIncludes includes" \
 	"$( [ "$rigPackages" -ge 6 ] && printf enough || printf "read $rigPackages packages" )" enough
-rigSeen="$( LC_ALL=C cat "$MDLT_ORIGIN"/myx/*/sh-lib/help/*.help.md "$MDLT_ORIGIN"/myx/*/sh-lib/help/Help*.include | LC_ALL=C grep -c -F -- '--edit-patch-from-stdin' || : )"
+rigSeen="$( cat "$MDLT_ORIGIN"/myx/*/sh-lib/help/*.help.md "$MDLT_ORIGIN"/myx/*/sh-lib/help/Help*.include | grep -c -F -- '--edit-patch-from-stdin' || : )"
 rigAssert "the reader saw the patch form it judges: $rigSeen lines of the help name it, not none" \
 	"$( [ "$rigSeen" -gt 0 ] && printf seen || printf "seen $rigSeen" )" seen
 rigAssert "no line of the help puts another form before the patch form" "$( LC_ALL=C grep -c . "$rigTmp/rows" )" 0
-LC_ALL=C sed 's/^/        /' "$rigTmp/rows" | LC_ALL=C head -40
+sed 's/^/        /' "$rigTmp/rows" | head -40
 
 echo "-- 2. the reader can fail --"
 rigSeed="$rigTmp/seed/myx/myx.distro-seed/sh-lib/help"
@@ -146,7 +146,7 @@ rigRows "$rigBodySeed" "myx/myx.distro-body" > "$rigTmp/body.rows" 2> "$rigTmp/b
 rigAssert "a page whose body groups are out of order gives exactly its own rows, on its own lines (1 and 2)" \
 	"$( LC_ALL=C grep -F 'body-order:' "$rigTmp/body.rows" | LC_ALL=C grep -F 'Help.Body.help.md:' | LC_ALL=C sed 's|^.*Help\.Body\.help\.md:\([0-9]*\):.*|\1|' | LC_ALL=C tr '\n' ',' )" "1,2,"
 rigAssert "the group written in body order gives none, and the include gives its own row" \
-	"$( LC_ALL=C grep -c -F 'Help.Body.help.md:3:' "$rigTmp/body.rows" ):$( LC_ALL=C grep -c -F 'Help.Body.include:1: body-order:' "$rigTmp/body.rows" )" "0:1"
+	"$( grep -c -F 'Help.Body.help.md:3:' "$rigTmp/body.rows" ):$( grep -c -F 'Help.Body.include:1: body-order:' "$rigTmp/body.rows" )" "0:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HELP FORM ORDER CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

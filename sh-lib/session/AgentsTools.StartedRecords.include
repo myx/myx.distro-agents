@@ -38,7 +38,7 @@ AgentsToolsDutyKeptStale(){ ## the kept session id
 	[ -f "$staleRecord" ] || return 1
 	## A spawn-started record with no run-process is a spawn that never launched a console: it is stale whatever its day, so the
 	## next start opens a session of its own instead of joining the sandbox of a run that never was.
-	[ -z "$( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index( $0, "run-process: " ) == 1 { print "yes" ; exit ; }' "$staleRecord" 2> /dev/null )" ] && return 0
+	[ -z "$( awk 'NR > 1 && $0 == "---" { exit ; } index( $0, "run-process: " ) == 1 { print "yes" ; exit ; }' "$staleRecord" 2> /dev/null )" ] && return 0
 	staleDay="$( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index( $0, "started-at: " ) == 1 { print substr( $0, 13, 10 ) ; exit ; }' "$staleRecord" 2> /dev/null )"
 	case "$staleDay" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) return 1 ;; esac
 	[ "$staleDay" != "$( date '+%Y-%m-%d' )" ]
@@ -157,7 +157,7 @@ AgentsSpawnedStartedRecords(){ ## workspace (default MMDAPP) -- the paths of the
 	## THE REGISTRY SAYS WHICH RECORDS STARTED, so a store that keeps one is read as one file: the walk and the grep over every record are
 	## the fallback of a store without it.
 	if [ -s "${startedWs%/}/.local/agents/spawned-sessions.registry" ] ; then
-		MDAT_STARTED_WS="${startedWs%/}" LC_ALL=C awk '
+		MDAT_STARTED_WS="${startedWs%/}" awk '
 			$6 == "spawn-started" {
 				ws = ENVIRON["MDAT_STARTED_WS"]
 				print ws "/.local/agents/spawned/" $1 "/" $1 ".spawn.md"
@@ -173,7 +173,7 @@ AgentsSpawnedStartedRecords(){ ## workspace (default MMDAPP) -- the paths of the
 	case "$startedTtl" in ''|*[!0-9]*) startedTtl=30 ;; esac
 	if [ ! -f "$startedIndex" ] || [ "$startedTtl" -eq 0 ] || [ -n "$( find "$startedIndex" -mmin +$(( (startedTtl + 59) / 60 )) 2> /dev/null )" ] ; then
 		AgentsToolsSpawnedAllRecordsInto startedPaths "$startedWs" || startedPaths=()
-		startedList="$( LC_ALL=C grep -l -x -F 'status: spawn-started' ${startedPaths[@]+"${startedPaths[@]}"} /dev/null 2> /dev/null )" || :
+		startedList="$( grep -l -x -F 'status: spawn-started' ${startedPaths[@]+"${startedPaths[@]}"} /dev/null 2> /dev/null )" || :
 		[ -z "$startedList" ] || printf '%s\n' "$startedList" > "$startedIndex" 2> /dev/null
 	fi
 	[ ! -s "$startedIndex" ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSpawnedStartedRows.awk" $( < "$startedIndex" ) 2> /dev/null || :
@@ -249,7 +249,7 @@ AgentsToolsSpawnedChildRecordsInto(){ ## variable, parent spawn id, workspace (d
 			[ ! -f "$childWs/.local/agents/spawned/$childLine" ] || childKept="$childKept$childWs/.local/agents/spawned/$childLine"$'\n'
 		done < "$childWs/.local/agents/children/$childParent"
 	else
-		childKept="$( LC_ALL=C grep -l -x -F -- "parent-spawn-id: $childParent" "$childWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null )" || :
+		childKept="$( grep -l -x -F -- "parent-spawn-id: $childParent" "$childWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null )" || :
 		[ -z "$childKept" ] || childKept="$childKept"$'\n'
 	fi
 	printf -v "$1" '%s' "$childKept"

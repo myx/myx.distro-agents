@@ -88,7 +88,7 @@ rigClose(){
 }
 rigSurvivors(){ ## -- the paths standing in output/, named relative to it, sorted, on one line; the manifest is the record of them
 	( cd "$rigSandbox/output" 2> /dev/null \
-		&& find . -mindepth 1 -maxdepth 1 ! -name copies.manifest | LC_ALL=C sed 's|^\./||' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )
+		&& find . -mindepth 1 -maxdepth 1 ! -name copies.manifest | sed 's|^\./||' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )
 }
 
 rigClose

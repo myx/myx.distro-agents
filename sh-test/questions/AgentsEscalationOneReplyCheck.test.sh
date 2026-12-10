@@ -132,7 +132,7 @@ rigNew(){ ## fixed text...
 		newNo=$(( newNo + 1 ))
 		[ -f "$rigTmp/post.$newNo" ] || continue
 		newAll=1
-		for newText in "$@" ; do LC_ALL=C grep -q -F -- "$newText" "$rigTmp/post.$newNo" || { newAll="" ; break ; } ; done
+		for newText in "$@" ; do grep -q -F -- "$newText" "$rigTmp/post.$newNo" || { newAll="" ; break ; } ; done
 		[ -z "$newAll" ] || newCount=$(( newCount + 1 ))
 	done
 	printf '%s' "$newCount"
@@ -182,7 +182,7 @@ rigAssert "it says the answer is not applied, why, and who the question goes to 
 rigAssert "no post says that answer as given, or as granted" "$( rigNew 'Answered by' ):$( rigNew 'Granted' )" "0:0"
 rigAssert "the one it goes to is told in the session's own thread, once" "$( rigNew "$( rigInThread "$rigSessionThread" )" ):$( rigNew "$( rigInThread "$rigSessionThread" )" 'is now yours to answer, magic-developer.' )" "1:1"
 rigAssert "and those two are all that was posted"         "$( rigNew '"channel"' )" 2
-rigAssert "the record is open, and nothing is granted"    "$( rigField "$rigWs/.local/agents/pending/$rigPend.md" status ):$( LC_ALL=C grep -c -F -- "$rigIdR" "$rigWs/.local/agents/sessions/rig-tester/grants" 2>/dev/null )" "reply-pending:0"
+rigAssert "the record is open, and nothing is granted"    "$( rigField "$rigWs/.local/agents/pending/$rigPend.md" status ):$( grep -c -F -- "$rigIdR" "$rigWs/.local/agents/sessions/rig-tester/grants" 2>/dev/null )" "reply-pending:0"
 ## The same answer given again says nothing a second time in the question's thread.
 rigAnswer magic-coordinator rig-coord --answer-escalation allow-session
 rigAssert "given again, the same answer gets no second reply in the question's thread" "$( rigNew "$( rigInThread "$rigThread" )" ):$( rigNew 'Answered by' )" "0:0"
@@ -201,7 +201,7 @@ rigAssert "and those two are all that was posted"         "$( rigNew '"channel"'
 
 rigMark ; rigPostMark=0
 rigAssert "in the whole run no post says Answered by"     "$( rigNew 'Answered by' )" 0
-rigAssert "no request left this box"                      "$( LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
+rigAssert "no request left this box"                      "$( awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ESCALATION ONE REPLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

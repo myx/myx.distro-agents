@@ -65,25 +65,25 @@ rigHolds(){ ## file, text
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigLastLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NF { lastLine = $0 ; } END { print lastLine ; }' "$1"
+	awk 'NF { lastLine = $0 ; } END { print lastLine ; }' "$1"
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 ## Whether one method went out under one token at all.
 rigUsedAs(){ ## method, token
-	LC_ALL=C awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hitFound = 1 ; } END { print ( hitFound ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
+	awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hitFound = 1 ; } END { print ( hitFound ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
 }
 ## The posts of the scenario that went into one thread and hold one text: how many, and under which tokens.
 rigPostsIn(){ ## thread ts suffix, text
 	local postFile postCount=0 postTokens="" postToken
 	for postFile in "$rigScenarioDir"/post.[0-9]* ; do
 		[ -f "$postFile" ] || continue
-		LC_ALL=C grep -q -F "\"thread_ts\":\"1700000001.$1\"" "$postFile" && LC_ALL=C grep -q -F -- "$2" "$postFile" || continue
+		grep -q -F "\"thread_ts\":\"1700000001.$1\"" "$postFile" && grep -q -F -- "$2" "$postFile" || continue
 		postCount=$(( postCount + 1 ))
 		postToken=""
 		{ IFS= read -r postToken ; } 2> /dev/null < "$rigScenarioDir/posted-as.${postFile##*.}" || :
@@ -93,13 +93,13 @@ rigPostsIn(){ ## thread ts suffix, text
 }
 ## The one line of the result that starts with a prefix, or a value saying there is none.
 rigLineOf(){ ## prefix
-	LC_ALL=C awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
+	awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
 }
 ## The record of the scenario's one ask of a kind, and one field of a record.
 rigRecordOf(){ ## kind
 	local recordFile
 	for recordFile in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
-		[ -f "$recordFile" ] && LC_ALL=C grep -q -x -F "kind: $1" "$recordFile" || continue
+		[ -f "$recordFile" ] && grep -q -x -F "kind: $1" "$recordFile" || continue
 		recordFile="${recordFile##*/}"
 		printf '%s' "${recordFile%.md}"
 		return 0
@@ -192,7 +192,7 @@ rigReturnedOnOther(){
 ## The answer a call gave of the question, and which ask it said it is of: "<names the question's record>:<its own first words>:<verdict>:<by>".
 rigGaveQuestion(){
 	printf '%s:%s:%s:%s' "$( rigHolds "$rigScenarioDir/out" "# --- pending reply $rigQuestion, as the asking call would take it ---" )" \
-		"$( LC_ALL=C grep -c '^ASKED: question, .*: Which check first?$' "$rigScenarioDir/out" )" "$( rigLineOf 'VERDICT: ' )" "$( rigLineOf 'ANSWERED-BY: ' )"
+		"$( grep -c '^ASKED: question, .*: Which check first?$' "$rigScenarioDir/out" )" "$( rigLineOf 'VERDICT: ' )" "$( rigLineOf 'ANSWERED-BY: ' )"
 }
 ## The permission's own answer, taken by waiting again on it: "<killed>:<first line>:<verdict>:<grant>".
 rigTookPermission(){ ## reaction the owner clicks on the prompt
@@ -334,8 +334,8 @@ rigCall 45 EscalateDecision "{\"pending_id\":\"$rigDecision\"}"
 rigAssert "a dismissal there ends the call that waits again as a dismissal, the decision still open" \
 	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigField "$rigDecision" status )" "no:ASK-RESULT: DISMISSED:reply-pending"
 
-rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
-rigAssert "control: the same scan reads a Slack method that went out" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 == "chat.postMessage" { hitCount++ ; } END { print ( hitCount > 0 ) ? "found" : "none" ; }' )" found
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "control: the same scan reads a Slack method that went out" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 == "chat.postMessage" { hitCount++ ; } END { print ( hitCount > 0 ) ? "found" : "none" ; }' )" found
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ASK SESSION WAIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

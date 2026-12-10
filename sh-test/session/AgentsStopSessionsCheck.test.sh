@@ -65,7 +65,7 @@ rigDispatcher(){ ## the operation and its words
 }
 ## THE THREAD THE STOP ENDS: a sleeper of this check's own, noted before it is written to the lock, so only that process is signalled.
 rigThreadLockLine(){ ## the pid -- `<pid> <start>` as the tooling's own reader gives it
-	printf '%s %s\n' "$1" "$( printf '%s\n' "$1" | MDLT_ORIGIN="$rigOrigin" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunState.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include" ; AgentsToolsRunProcessesBegan' | LC_ALL=C awk '{ print $2 ; }' )"
+	printf '%s %s\n' "$1" "$( printf '%s\n' "$1" | MDLT_ORIGIN="$rigOrigin" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunState.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include" ; AgentsToolsRunProcessesBegan' | awk '{ print $2 ; }' )"
 }
 rigThread(){ ## the lock line to write
 	python3 -I -B -c 'import time; time.sleep(180)' > /dev/null 2>&1 &
@@ -76,12 +76,12 @@ rigThread(){ ## the lock line to write
 echo "-- 1. it refuses without holding --"
 rigDispatcher --stop-sessions
 rigAssert "the stop answers an error" "$rigRc" 1
-rigAssert "and says to set holding first" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'holding is not set' )" 1
-rigAssert "no session list was asked for, and nothing was ended" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -e '^session	' -e '^thread	' )" 0
+rigAssert "and says to set holding first" "$( printf '%s\n' "$rigOut" | grep -c 'holding is not set' )" 1
+rigAssert "no session list was asked for, and nothing was ended" "$( printf '%s\n' "$rigOut" | grep -c -e '^session	' -e '^thread	' )" 0
 
 echo "-- 2. with holding set it runs, and ends the schedule thread --"
 rigDispatcher --override-flag holding
-rigAssert "the real flag is set" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -x 'holding: yes' )" 1
+rigAssert "the real flag is set" "$( printf '%s\n' "$rigOut" | grep -c -x 'holding: yes' )" 1
 python3 -I -B -c 'import time; time.sleep(180)' > /dev/null 2>&1 &
 rigThreadPid="$!" ; rigProcNote "$rigThreadPid"
 ## The lock line is `<pid> <start>`, exactly as the tooling keeps it: the liveness test compares that start against the one the process
@@ -96,7 +96,7 @@ echo "-- 3. a lock naming nobody is left alone --"
 rigThread 999999
 rigDispatcher --stop-sessions
 rigAssert "the stop answers 0 with a stale lock too" "$rigRc" 0
-rigAssert "and reports no thread ended, since that number is no live thread" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^thread	' )" 0
+rigAssert "and reports no thread ended, since that number is no live thread" "$( printf '%s\n' "$rigOut" | grep -c '^thread	' )" 0
 
 echo "-- 4. a session list that cannot be read ends the stop --"
 mkdir -p "$rigTmp/skills/magic-coordinator" "$rigWs/.local/agents/spawned/rig-sb" || exit 1
@@ -122,12 +122,12 @@ python3 -I -B -c 'import time; time.sleep(180)' > /dev/null 2>&1 &
 rigThreadPid="$!" ; rigProcNote "$rigThreadPid"
 printf '%s\n' "$( rigThreadLockLine "$rigThreadPid" )" > "$rigThreadDir/thread.lock"
 rigDispatcherIn rig-s --active-sessions --scope all
-rigAssert "control: the list itself is refused in rig-s" "$rigRc:$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'denies listing' )" "1:1"
+rigAssert "control: the list itself is refused in rig-s" "$rigRc:$( printf '%s\n' "$rigOut" | grep -c 'denies listing' )" "1:1"
 rigDispatcherIn rig-s --stop-sessions
 rigAssert "the stop answers an error" "$rigRc" 1
-rigAssert "with one line naming the cause" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'no session was ended, since the live sessions could not be listed' )" 1
+rigAssert "with one line naming the cause" "$( printf '%s\n' "$rigOut" | grep -c 'no session was ended, since the live sessions could not be listed' )" 1
 rigAssert "and ends nothing: no session or thread row, and the thread its lock names is alive" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -e '^finish	' -e '^session	' -e '^thread	' ):$( kill -0 "$rigThreadPid" 2> /dev/null && printf alive || printf ended )" "0:alive"
+	"$( printf '%s\n' "$rigOut" | grep -c -e '^finish	' -e '^session	' -e '^thread	' ):$( kill -0 "$rigThreadPid" 2> /dev/null && printf alive || printf ended )" "0:alive"
 rigDispatcherIn "" --stop-sessions
 rigAssert "control: the same rig at the console stops with 0, and ends the thread" \
 	"$rigRc:$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^thread	$rigThreadPid	ended" )" "0:1"

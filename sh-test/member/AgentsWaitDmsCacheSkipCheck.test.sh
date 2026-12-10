@@ -53,7 +53,7 @@ rigProbe(){ ## cache-only (true or empty), conversation ids of the roster...
 		AgentsWaitDmEnterChat(){ return 0 ; }
 		AgentsWaitProbeDms rig-member rig-member 1700000200.000000 "'"$rigTmp"'/probe/out" "" false "'"$rigTmp"'/probe/base"
 	' ) > /dev/null 2> "$rigTmp/err" < /dev/null
-	LC_ALL=C awk '$1 == "render" { printf "%s ", $2 }' "$rigTmp/reads"
+	awk '$1 == "render" { printf "%s ", $2 }' "$rigTmp/reads"
 }
 
 echo "-- 1. cache-only: a DM that did not move past the pointer is not read --"

@@ -56,7 +56,7 @@ case "$rigMethod" in
 			*) rigIdentity="user" ;;
 		esac
 		if [ -f "$RIG_SCENARIO/react-errors" ] ; then
-			rigWanted="$( LC_ALL=C awk -v want="$rigTs" -v who="$rigIdentity" '$1 == want && ( NF < 3 || $3 == who ) { print $2 ; exit ; }' "$RIG_SCENARIO/react-errors" 2>/dev/null )"
+			rigWanted="$( awk -v want="$rigTs" -v who="$rigIdentity" '$1 == want && ( NF < 3 || $3 == who ) { print $2 ; exit ; }' "$RIG_SCENARIO/react-errors" 2>/dev/null )"
 			[ -z "$rigWanted" ] || rigError="$rigWanted"
 		fi
 		printf '%s %s %s %s %s\n' "$rigToken" "$rigChannel" "$rigTs" "$rigName" "$rigError" >> "$RIG_SCENARIO/reactions"

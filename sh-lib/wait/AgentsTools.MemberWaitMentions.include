@@ -242,7 +242,7 @@ AgentsWaitProbeMentions(){
 		keepLine { print ; }' "$probeOut.found" 2> /dev/null )" || return 2
 	## A mention the member already received through a session thread it takes part in is left out (AgentsWaitSessionReceivedDrop.awk).
 	if [ -n "$probeKept" ] && [ -s "${MMDAPP:-/nonexistent}/.local/agents/schedule/seen/$probeMember.session" ] ; then
-		probeKept="$( SEEN_SESSION_FILE="$MMDAPP/.local/agents/schedule/seen/$probeMember.session" LC_ALL=C awk \
+		probeKept="$( SEEN_SESSION_FILE="$MMDAPP/.local/agents/schedule/seen/$probeMember.session" awk \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSessionReceivedDrop.awk" <<< "$probeKept" )" || return 2
 	fi
 	[ -z "$probeKept" ] || probeKept="$probeKept"$'\n'

@@ -60,7 +60,7 @@ rigEarlier(){ ## the operation through the shim; prints its answer, and leaves i
 	cat "$rigTmp/earlier.out"
 }
 rigRecordReads(){ ## the awk starts that named a record of the store
-	LC_ALL=C awk -v storePath="$rigStore/" 'index( $0, storePath ) { readCount++ ; } END { print readCount + 0 ; }' "$rigTmp/awk.log"
+	awk -v storePath="$rigStore/" 'index( $0, storePath ) { readCount++ ; } END { print readCount + 0 ; }' "$rigTmp/awk.log"
 }
 
 echo "-- three candidates, the newest closed last --"

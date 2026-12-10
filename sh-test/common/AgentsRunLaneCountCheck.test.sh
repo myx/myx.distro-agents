@@ -57,7 +57,7 @@ rigText(){ ## a run's name, text -- whether its stdout or stderr holds it
 }
 rigLanesTaken(){ ## a run's name -- the lanes open at its turn, from its own report line, stdout and stderr both, or no-lane-line
 	local lanesText=""
-	lanesText="$( cat "$rigTmp/run/$1.out" "$rigTmp/run/$1.err" 2> /dev/null | LC_ALL=C sed -n 's/.*running in [0-9][0-9]* lane(s) of the \([0-9][0-9]*\) open at its turn.*/\1/p' | LC_ALL=C sed -n 1p )"
+	lanesText="$( cat "$rigTmp/run/$1.out" "$rigTmp/run/$1.err" 2> /dev/null | LC_ALL=C sed -n 's/.*running in [0-9][0-9]* lane(s) of the \([0-9][0-9]*\) open at its turn.*/\1/p' | sed -n 1p )"
 	case "$lanesText" in ''|*[!0-9]*) printf 'no-lane-line' ;; *) printf '%s' "$lanesText" ;; esac
 }
 rigRun(){ ## name -- one run of the tiny test, its output in <name>.out

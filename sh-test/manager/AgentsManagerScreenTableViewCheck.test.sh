@@ -307,7 +307,7 @@ rigOut="$( "$rigPython" -I -B "$rigTmp/probe.py" "$rigScreen" "$rigDriver" 2>&1 
 rigVal(){ ## name -- the value of the first `<name>=` line, or the error of that step
 	local rigLine
 	rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p )"
-	[ -n "$rigLine" ] || rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$(printf '%s' "$1" | LC_ALL=C sed 's/\..*//')\.error=/error: /p" | sed -n 1p )"
+	[ -n "$rigLine" ] || rigLine="$( printf '%s\n' "$rigOut" | sed -n "s/^$(printf '%s' "$1" | sed 's/\..*//')\.error=/error: /p" | sed -n 1p )"
 	[ -n "$rigLine" ] || rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^[a-z]*\.error=/error: /p" | sed -n 1p )"
 	printf '%s\n' "${rigLine:--}"
 }

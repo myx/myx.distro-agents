@@ -79,7 +79,7 @@ rigAssert "the block is a file of its own, among the scopes"                    
 rigAssert "in the mode of a scope (660)"                                          "$( LC_ALL=C ls -l "$rigWs/.local/.agents/preset-lab-claude.agent.env" | LC_ALL=C cut -c1-10 )" "-rw-rw----"
 rigAssert "the reader of the scopes reads its key"                                "$( rigGet lab-claude PRESET_CLI_SERVICE )" claude
 rigRun --manager-config-digest scopes
-rigAssert "the digest lists it as a scope of its own, with its key and value"      "$( LC_ALL=C awk -F'\t' '$1 == "line" && $2 == "scopes" && $3 == "preset-lab-claude" && $4 == "PRESET_CLI_SERVICE" { print $5, $6 ; }' "$rigTmp/run.out" )" "set claude"
+rigAssert "the digest lists it as a scope of its own, with its key and value"      "$( awk -F'\t' '$1 == "line" && $2 == "scopes" && $3 == "preset-lab-claude" && $4 == "PRESET_CLI_SERVICE" { print $5, $6 ; }' "$rigTmp/run.out" )" "set claude"
 
 echo "-- B. the CLI services, and no other --"
 rigOk=0
@@ -90,7 +90,7 @@ rigAssert "each CLI service is accepted and stored"                             
 rigAssert "a word that is none of them is refused"                                "$( rigSet sou-bad PRESET_CLI_SERVICE chatgpt )" 1
 rigAssert "and nothing was written"                                               "$( rigHas sou-bad PRESET_CLI_SERVICE )" no
 rigSet sou-bad PRESET_CLI_SERVICE "RIGBOGUS-pasted-secret-Zq81" > /dev/null
-rigAssert "a refusal repeats nothing that was given"                              "$( cat "$rigTmp/run.out" "$rigTmp/run.err" | LC_ALL=C grep -c -F -e 'RIGBOGUS-pasted-secret-Zq81' )" 0
+rigAssert "a refusal repeats nothing that was given"                              "$( cat "$rigTmp/run.out" "$rigTmp/run.err" | grep -c -F -e 'RIGBOGUS-pasted-secret-Zq81' )" 0
 
 echo "-- C. a preset's name is lower-case --"
 rigAssert "a name with an upper-case letter is refused"                           "$( rigSet Sou-Upper PRESET_CLI_SERVICE claude )" 1
@@ -129,7 +129,7 @@ printf 'PRESET_EXTEND=lab-claude\nPRESET_CLI_SERVICE=grok\n' > "$rigWs/.local/.a
 rigAssert "a CLI service planted in an extending preset is ignored: the parent's is the value" "$( rigEffective sou-hand PRESET_CLI_SERVICE )" "claude rc=0"
 printf 'PRESET_EXTEND=sou-loop-b\n' > "$rigWs/.local/.agents/preset-sou-loop-a.agent.env" ; printf 'PRESET_EXTEND=sou-loop-a\n' > "$rigWs/.local/.agents/preset-sou-loop-b.agent.env"
 rigAssert "a loop planted by hand ends, with the reason, and not at the end of time" "$( rigEffective sou-loop-a PRESET_MODEL_OR_MACRO | LC_ALL=C sed -e 's/.*longer than [0-9]*: .*loops/LOOP/' )" "LOOP rc=1"
-rigAssert "a parent that is not there is said"                                    "$( printf 'PRESET_EXTEND=sou-gone\n' > "$rigWs/.local/.agents/preset-sou-lost.agent.env" ; rigEffective sou-lost PRESET_EFFORT | LC_ALL=C grep -c -e 'preset sou-gone is not configured' )" 1
+rigAssert "a parent that is not there is said"                                    "$( printf 'PRESET_EXTEND=sou-gone\n' > "$rigWs/.local/.agents/preset-sou-lost.agent.env" ; rigEffective sou-lost PRESET_EFFORT | grep -c -e 'preset sou-gone is not configured' )" 1
 
 echo "-- F. the model or macro, the effort, the cache time and the context size, the endpoint, the extra spawn line --"
 rigOk=0
@@ -144,11 +144,11 @@ rigAssert "any other is refused"                                                
 rigAssert "the input cache time takes 5m and 1h"                              "$( rigSet lab-model PRESET_INPUT_CACHE_TIME 5m )$( rigSet lab-model PRESET_INPUT_CACHE_TIME 1h )" 00
 rigAssert "and nothing else: 1H, 2h, 30m, a number of seconds, a word, a unit alone"   "$( for rigTime in 1H 2h 30m 300 3600 abc h m 5m1h ; do rigSet lab-model PRESET_INPUT_CACHE_TIME "$rigTime" ; done )" 111111111
 rigSet lab-model PRESET_INPUT_CACHE_TIME 2h > /dev/null
-rigAssert "a refusal names the values it takes and repeats nothing it was given"          "$( LC_ALL=C grep -c -e 'is one of: 5m, 1h' "$rigTmp/run.err" )$( LC_ALL=C grep -c -F -e '2h' "$rigTmp/run.err" )" 10
+rigAssert "a refusal names the values it takes and repeats nothing it was given"          "$( grep -c -e 'is one of: 5m, 1h' "$rigTmp/run.err" )$( grep -c -F -e '2h' "$rigTmp/run.err" )" 10
 rigAssert "the stored value is still the last good one"                              "$( rigGet lab-model PRESET_INPUT_CACHE_TIME )" 1h
 rigAssert "the context size takes a whole number of tokens"                       "$( rigSet lab-model PRESET_CONTEXT_MAX_SIZE 200000 )" 0
 rigAssert "a number written otherwise is refused (word, zero, sign, fraction)"     "$( rigSet lab-model PRESET_CONTEXT_MAX_SIZE abc )$( rigSet lab-model PRESET_CONTEXT_MAX_SIZE 0 )$( rigSet lab-model PRESET_CONTEXT_MAX_SIZE -5 )$( rigSet lab-model PRESET_CONTEXT_MAX_SIZE 1.5 )" 1111
-rigAssert "both keys are named in the preset code, the catalogue, the console, its scope reader and wizard, the harness reader and the legs that point at it" "$( cd "$rigOrigin/myx/myx.distro-agents" && LC_ALL=C grep -rl --exclude='*.keep' -e PRESET_INPUT_CACHE_TIME -e PRESET_CONTEXT_MAX_SIZE sh-lib sh-scripts | LC_ALL=C sed 's|.*/||' | LC_ALL=C sort | tr '\n' ' ' )" "AgentsConsoleShellScript.template.sh AgentsCopilotHarness.sh AgentsHarnessLimits.include AgentsManagerScreen.Wizards.py AgentsStandardV1Harness.sh AgentsTools.ManagerScopeAgents.include AgentsTools.ManagerWizard.include AgentsTools.MemberWorkspace.Settings.include AgentsTools.OwnerSetupOptionSpec.include AgentsTools.Preset.include AgentsUniversalHarness.sh "
+rigAssert "both keys are named in the preset code, the catalogue, the console, its scope reader and wizard, the harness reader and the legs that point at it" "$( cd "$rigOrigin/myx/myx.distro-agents" && grep -rl --exclude='*.keep' -e PRESET_INPUT_CACHE_TIME -e PRESET_CONTEXT_MAX_SIZE sh-lib sh-scripts | sed 's|.*/||' | LC_ALL=C sort | tr '\n' ' ' )" "AgentsConsoleShellScript.template.sh AgentsCopilotHarness.sh AgentsHarnessLimits.include AgentsManagerScreen.Wizards.py AgentsStandardV1Harness.sh AgentsTools.ManagerScopeAgents.include AgentsTools.ManagerWizard.include AgentsTools.MemberWorkspace.Settings.include AgentsTools.OwnerSetupOptionSpec.include AgentsTools.Preset.include AgentsUniversalHarness.sh "
 rigAssert "the endpoint: https is taken"                                          "$( rigSet lab-model PRESET_ENDPOINT_URL https://api.example.com/v1 )" 0
 rigOk=0
 for rigUrl in http://127.0.0.1 http://127.0.0.1:8181/v1 http://localhost:8181/v1 'http://[::1]:8181/v1' ; do [ "$( rigSet lab-model PRESET_ENDPOINT_URL "$rigUrl" )" = 0 ] && rigOk=$(( rigOk + 1 )) ; done
@@ -169,7 +169,7 @@ rigAssert "the owner (no member's session) can write it"                        
 
 echo "-- G. the credentials of the selected CLI service, and no other; never printed --"
 rigAssert "claude: its two credentials are accepted"                              "$( rigSet lab-claude ANTHROPIC_API_KEY "$rigSecretA" )$( rigSet lab-claude CLAUDE_CODE_OAUTH_TOKEN "$rigSecretB" )" 00
-rigAssert "the credential is stored whole"                                        "$( LC_ALL=C grep -c -x -F -e "ANTHROPIC_API_KEY=$rigSecretA" "$rigWs/.local/.agents/preset-lab-claude.agent.env" )" 1
+rigAssert "the credential is stored whole"                                        "$( grep -c -x -F -e "ANTHROPIC_API_KEY=$rigSecretA" "$rigWs/.local/.agents/preset-lab-claude.agent.env" )" 1
 rigAssert "scaleway: its one credential is accepted"                              "$( rigSet sou-scaleway PRESET_CLI_SERVICE scaleway )$( rigSet sou-scaleway SCALEWAY_API_KEY "$rigSecretC" )" 00
 rigAssert "a credential of another CLI service is refused"                        "$( rigSet sou-scaleway ANTHROPIC_API_KEY "$rigSecretA" )" 1
 rigAssert "and is not stored"                                                     "$( rigHas sou-scaleway ANTHROPIC_API_KEY )" no
@@ -187,19 +187,19 @@ rigAssert "a preset on standard-v1 takes both of its credentials"               
 rigAssert "and refuses a credential of another CLI service"                        "$( rigSet sou-standard XAI_API_KEY "$rigSecretC" )" 1
 rigAssert "an extending preset takes the credentials of the inherited service"    "$( rigSet lab-claude-sonnet PRESET_EXTEND lab-claude )$( rigSet lab-claude-sonnet CLAUDE_CODE_OAUTH_TOKEN "$rigSecretB" )$( rigSet lab-claude-sonnet SCALEWAY_GEMMA "$rigSecretC" )" 001
 rigRun --manager-config-digest scopes
-rigAssert "the digest shows a credential of a preset in the one form (first quarter, then *)" "$( LC_ALL=C awk -F'\t' '$1 == "line" && $3 == "preset-lab-claude" && $4 == "ANTHROPIC_API_KEY" { print $5 ; }' "$rigTmp/run.out" )" "secret-set"
-rigAssert "the digest does not give the extra spawn line a credential's form"        "$( LC_ALL=C awk -F'\t' '$1 == "line" && $3 == "preset-lab-model" && $4 == "PRESET_EXTRA_SPAWN_LINE" { print $5 ; }' "$rigTmp/run.out" )" "set"
+rigAssert "the digest shows a credential of a preset in the one form (first quarter, then *)" "$( awk -F'\t' '$1 == "line" && $3 == "preset-lab-claude" && $4 == "ANTHROPIC_API_KEY" { print $5 ; }' "$rigTmp/run.out" )" "secret-set"
+rigAssert "the digest does not give the extra spawn line a credential's form"        "$( awk -F'\t' '$1 == "line" && $3 == "preset-lab-model" && $4 == "PRESET_EXTRA_SPAWN_LINE" { print $5 ; }' "$rigTmp/run.out" )" "set"
 
 echo "-- H. a preset key stands in a preset; every other key and scope is written as it was --"
 printf 'SPAWN_CLI_SERVICE=claude\n' > "$rigWs/.local/.agents/magic-team.agent.env" ; printf '# member\n' > "$rigWs/.local/.agents/keeper-rig.agent.env"
 rigAssert "PRESET_EFFORT in magic-team is refused"                                "$( rigRun --agents-config-option magic-team --upsert PRESET_EFFORT low ; printf '%s' "$rigRc" )" 1
 rigAssert "PRESET_EXTRA_SPAWN_LINE in a member's scope is refused"                "$( rigRun --agents-config-option keeper-rig --upsert PRESET_EXTRA_SPAWN_LINE x ; printf '%s' "$rigRc" )" 1
-rigAssert "neither scope holds it"                                                "$( LC_ALL=C grep -c -e '^PRESET_' "$rigWs/.local/.agents/magic-team.agent.env" "$rigWs/.local/.agents/keeper-rig.agent.env" | tr '\n' ' ' )" "$rigWs/.local/.agents/magic-team.agent.env:0 $rigWs/.local/.agents/keeper-rig.agent.env:0 "
+rigAssert "neither scope holds it"                                                "$( grep -c -e '^PRESET_' "$rigWs/.local/.agents/magic-team.agent.env" "$rigWs/.local/.agents/keeper-rig.agent.env" | tr '\n' ' ' )" "$rigWs/.local/.agents/magic-team.agent.env:0 $rigWs/.local/.agents/keeper-rig.agent.env:0 "
 rigAssert "an ordinary key is written into magic-team as it was"                  "$( rigRun --agents-config-option magic-team --upsert WAIT_ROUND_SECONDS 120 ; printf '%s' "$rigRc" ; rigRun --agents-config-option magic-team --select WAIT_ROUND_SECONDS ; cat "$rigTmp/run.out" )" 0120
 rigAssert "and into a member's scope"                                             "$( rigRun --agents-config-option keeper-rig --upsert SLACK_USER_TOKEN "$rigSecretA" ; printf '%s' "$rigRc" )" 0
-rigAssert "SPAWN_CLI_SERVICE is no setting any more: a write is refused, naming SPAWN_TIER_NORMAL, and the old line stands"  "$( rigRun --agents-config-option magic-team --upsert SPAWN_CLI_SERVICE grok ; printf '%s' "$rigRc" ) $( LC_ALL=C grep -c -x -e 'SPAWN_CLI_SERVICE=claude' "$rigWs/.local/.agents/magic-team.agent.env" ) $( LC_ALL=C grep -c -F -e 'SPAWN_TIER_NORMAL' "$rigTmp/run.err" )" "1 1 1"
+rigAssert "SPAWN_CLI_SERVICE is no setting any more: a write is refused, naming SPAWN_TIER_NORMAL, and the old line stands"  "$( rigRun --agents-config-option magic-team --upsert SPAWN_CLI_SERVICE grok ; printf '%s' "$rigRc" ) $( grep -c -x -e 'SPAWN_CLI_SERVICE=claude' "$rigWs/.local/.agents/magic-team.agent.env" ) $( grep -c -F -e 'SPAWN_TIER_NORMAL' "$rigTmp/run.err" )" "1 1 1"
 rigAssert "the old line is not read, whatever it says: no CLI service, and the default is the caller's"  "$( rigRun --agents-config-option magic-team --select SPAWN_CLI_SERVICE ; cat "$rigTmp/run.out" )|$( rigRun --agents-config-option magic-team --select-default SPAWN_CLI_SERVICE dflt ; cat "$rigTmp/run.out" )" "|dflt"
-rigAssert "and the old line may be deleted"                                       "$( rigRun --agents-config-option magic-team --delete SPAWN_CLI_SERVICE ; printf '%s' "$rigRc" ) $( LC_ALL=C grep -c -e '^SPAWN_CLI_SERVICE=' "$rigWs/.local/.agents/magic-team.agent.env" )" "0 0"
+rigAssert "and the old line may be deleted"                                       "$( rigRun --agents-config-option magic-team --delete SPAWN_CLI_SERVICE ; printf '%s' "$rigRc" ) $( grep -c -e '^SPAWN_CLI_SERVICE=' "$rigWs/.local/.agents/magic-team.agent.env" )" "0 0"
 
 echo "-- I. a value taken from stdin is checked as one in argv, and written whole --"
 rigRunStdin "grok" --agents-config-option preset-lab-grok --upsert-from-stdin PRESET_CLI_SERVICE
@@ -207,20 +207,20 @@ rigAssert "a good value from stdin is written"                                  
 rigRunStdin "chatgpt" --agents-config-option preset-lab-grok --upsert-from-stdin PRESET_CLI_SERVICE
 rigAssert "a bad one is refused, and the stored value stands"                     "$rigRc $( rigGet lab-grok PRESET_CLI_SERVICE )" "1 grok"
 rigRunStdin "$rigSecretA" --agents-config-option preset-lab-grok --upsert-from-stdin XAI_API_KEY
-rigAssert "a credential from stdin is written whole"                              "$rigRc $( LC_ALL=C grep -c -x -F -e "XAI_API_KEY=$rigSecretA" "$rigWs/.local/.agents/preset-lab-grok.agent.env" )" "0 1"
+rigAssert "a credential from stdin is written whole"                              "$rigRc $( grep -c -x -F -e "XAI_API_KEY=$rigSecretA" "$rigWs/.local/.agents/preset-lab-grok.agent.env" )" "0 1"
 rigRunStdin "a line for the model" --agents-config-option preset-lab-grok --upsert-from-stdin PRESET_EXTRA_SPAWN_LINE
 rigAssert "the extra spawn line from stdin is written whole"                      "$rigRc $( rigGet lab-grok PRESET_EXTRA_SPAWN_LINE )" "0 a line for the model"
 
 echo "-- J. the catalogue describes each key --"
 rigCatalogue(){ ( . "$rigOrigin/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include" ; AgentsToolsOwnerSetupOptionSpec "$1" ) ; }
 rigAssert "each key is in the catalogue, in no one scope, plain"     "$( for rigKey in PRESET_EXTEND PRESET_CLI_SERVICE PRESET_MODEL_OR_MACRO PRESET_EFFORT PRESET_INPUT_CACHE_TIME PRESET_CONTEXT_MAX_SIZE PRESET_EXTRA_SPAWN_LINE ; do rigCatalogue "$rigKey" | LC_ALL=C cut -d'|' -f1,3 ; done | LC_ALL=C sort | uniq -c | tr -s ' ' )" " 7 -|plain"
-rigAssert "the model's text says a native CLI is passed no model"                 "$( rigCatalogue PRESET_MODEL_OR_MACRO | LC_ALL=C grep -c -e 'native CLI is passed no model' )" 1
-rigAssert "the extra line's text says the human-owner writes it and nobody else"   "$( rigCatalogue PRESET_EXTRA_SPAWN_LINE | LC_ALL=C grep -c -e 'human-owner writes it' )" 1
-rigAssert "the context size's text says it is the restart threshold, the cache time's says the two lifetimes it takes"  "$( rigCatalogue PRESET_CONTEXT_MAX_SIZE | LC_ALL=C grep -c -e 'restarts' )$( rigCatalogue PRESET_INPUT_CACHE_TIME | LC_ALL=C grep -c -e 'Stored only' )$( rigCatalogue PRESET_INPUT_CACHE_TIME | LC_ALL=C grep -c -e '5m' -e '1h' )" 101
+rigAssert "the model's text says a native CLI is passed no model"                 "$( rigCatalogue PRESET_MODEL_OR_MACRO | grep -c -e 'native CLI is passed no model' )" 1
+rigAssert "the extra line's text says the human-owner writes it and nobody else"   "$( rigCatalogue PRESET_EXTRA_SPAWN_LINE | grep -c -e 'human-owner writes it' )" 1
+rigAssert "the context size's text says it is the restart threshold, the cache time's says the two lifetimes it takes"  "$( rigCatalogue PRESET_CONTEXT_MAX_SIZE | grep -c -e 'restarts' )$( rigCatalogue PRESET_INPUT_CACHE_TIME | grep -c -e 'Stored only' )$( rigCatalogue PRESET_INPUT_CACHE_TIME | grep -c -e '5m' -e '1h' )" 101
 
 echo "-- guard: no whole secret on any stream; the real workspace untouched --"
-rigAssert "no whole credential of the rig appears in any output"                  "$( LC_ALL=C grep -c -F -e "$rigSecretA" -e "$rigSecretB" -e "$rigSecretC" "$rigTmp/all.out" )" 0
-rigAssert "the real workspace holds no block made by this check (none holds a credential of the rig)"  "$( LC_ALL=C grep -l -F -e "$rigSecretA" -e "$rigSecretB" -e "$rigSecretC" "${MMDAPP%/}/.local/.agents"/*.agent.env 2> /dev/null | wc -l | tr -d ' ' )" 0
+rigAssert "no whole credential of the rig appears in any output"                  "$( grep -c -F -e "$rigSecretA" -e "$rigSecretB" -e "$rigSecretC" "$rigTmp/all.out" )" 0
+rigAssert "the real workspace holds no block made by this check (none holds a credential of the rig)"  "$( grep -l -F -e "$rigSecretA" -e "$rigSecretB" -e "$rigSecretC" "${MMDAPP%/}/.local/.agents"/*.agent.env 2> /dev/null | wc -l | tr -d ' ' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PRESET STORE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

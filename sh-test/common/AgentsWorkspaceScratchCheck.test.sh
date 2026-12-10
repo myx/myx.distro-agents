@@ -43,28 +43,28 @@ rigBoot(){ ## name -- runs <name>.sh as a target shell would, from its stdin; ou
 
 echo "-- 1. the emit takes the remote workspace, and refuses without a good one --"
 rigEmit none
-rigAssert "with no --remote-workspace it is refused, rc 1, and emits nothing" "$rigRc $( LC_ALL=C wc -c < "$rigTmp/none.sh" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -e '--remote-workspace <absolute path> is required' "$rigTmp/none.err" )" "1 0 1"
+rigAssert "with no --remote-workspace it is refused, rc 1, and emits nothing" "$rigRc $( wc -c < "$rigTmp/none.sh" | LC_ALL=C tr -d ' ' ) $( grep -c -e '--remote-workspace <absolute path> is required' "$rigTmp/none.err" )" "1 0 1"
 rigEmit climb --remote-workspace "$rigWs/../ws"
-rigAssert "a path with a .. segment is refused" "$rigRc $( LC_ALL=C grep -c -e '--remote-workspace: the absolute path' "$rigTmp/climb.err" )" "1 1"
+rigAssert "a path with a .. segment is refused" "$rigRc $( grep -c -e '--remote-workspace: the absolute path' "$rigTmp/climb.err" )" "1 1"
 rigEmit relative --remote-workspace "ws"
-rigAssert "a relative path is refused" "$rigRc $( LC_ALL=C grep -c -e '--remote-workspace: the absolute path' "$rigTmp/relative.err" )" "1 1"
+rigAssert "a relative path is refused" "$rigRc $( grep -c -e '--remote-workspace: the absolute path' "$rigTmp/relative.err" )" "1 1"
 rigEmit quote --remote-workspace "$rigTmp/it's"
-rigAssert "a path holding a quote is refused" "$rigRc $( LC_ALL=C grep -c -e '--remote-workspace: the absolute path' "$rigTmp/quote.err" )" "1 1"
+rigAssert "a path holding a quote is refused" "$rigRc $( grep -c -e '--remote-workspace: the absolute path' "$rigTmp/quote.err" )" "1 1"
 
 echo "-- 2. the emitted script keeps its temp root in that workspace's scratch --"
 rigEmit good --remote-workspace "$rigWs"
 [ "$rigRc" = 0 ] && [ -s "$rigTmp/good.sh" ] || rigRefuse "the emit gave no script for a good workspace, so nothing below would be measured: $( head -3 "$rigTmp/good.err" | LC_ALL=C tr '\n' ' ' )"
 rigBoot good
-rigRoot="$( LC_ALL=C sed -n 's/^BOOTSTRAP_TEMP_ROOT=//p' "$rigTmp/good.boot.err" | head -1 )"
-rigAssert "the script ran its task, rc 0" "$rigRc $( LC_ALL=C grep -c -x 'RIG-TASK-RAN' "$rigTmp/good.out" )" "0 1"
+rigRoot="$( sed -n 's/^BOOTSTRAP_TEMP_ROOT=//p' "$rigTmp/good.boot.err" | head -1 )"
+rigAssert "the script ran its task, rc 0" "$rigRc $( grep -c -x 'RIG-TASK-RAN' "$rigTmp/good.out" )" "0 1"
 rigAssert "its temp root was in the workspace's .local/agents/scratch" "$( case "$rigRoot" in ("$rigWs/.local/agents/scratch/rig-boot."*) printf scratch ;; ('') printf none ;; (*) printf '%s' "$rigRoot" ;; esac )" scratch
 rigAssert "and is gone after it" "$( [ -n "$rigRoot" ] && [ ! -e "$rigRoot" ] && printf gone || printf left )" gone
 
 echo "-- 3. where its path is no workspace, the script refuses and makes nothing --"
 rigEmit bare --remote-workspace "$rigBare"
 rigBoot bare
-rigAssert "the script refuses, rc 1, saying the path is no workspace, and runs no task" "$rigRc $( LC_ALL=C grep -c -F 'no myx.distro workspace to keep the temp root in' "$rigTmp/bare.boot.err" ) $( LC_ALL=C grep -c -x 'RIG-TASK-RAN' "$rigTmp/bare.out" )" "1 1 0"
-rigAssert "and makes nothing there" "$( find "$rigBare" -mindepth 1 | LC_ALL=C grep -c . )" 0
+rigAssert "the script refuses, rc 1, saying the path is no workspace, and runs no task" "$rigRc $( grep -c -F 'no myx.distro workspace to keep the temp root in' "$rigTmp/bare.boot.err" ) $( grep -c -x 'RIG-TASK-RAN' "$rigTmp/bare.out" )" "1 1 0"
+rigAssert "and makes nothing there" "$( find "$rigBare" -mindepth 1 | grep -c . )" 0
 
 echo "-- 4. the manager screen's reader keeps a call's files in the workspace's scratch --"
 rigReader(){ ## workspace given to the reader ('' for none) -- status and error of one call of /bin/echo

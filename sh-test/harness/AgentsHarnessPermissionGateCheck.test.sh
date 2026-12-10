@@ -9,7 +9,7 @@ rigOutboxLines(){
 	cat "$rigScenarioDir"/ws/.local/cache/comms/slack/*/outbox.messages.txt 2> /dev/null || :
 }
 rigAllPosts(){ ## -> how many posts left, either way
-	printf '%s' "$(( $( rigCalls chat.postMessage ) + $( rigOutboxLines | LC_ALL=C grep -c 'chat.postMessage' ) ))"
+	printf '%s' "$(( $( rigCalls chat.postMessage ) + $( rigOutboxLines | grep -c 'chat.postMessage' ) ))"
 }
 ## Waits until that many posts have left, either way, for the guard at most.
 rigPostsLanded(){ ## post count, guard seconds
@@ -48,8 +48,8 @@ rigPostsLanded 2 120
 rigAssert "two posts were made, the first sent and the second queued" "$( rigCalls chat.postMessage ):$( rigAllPosts )" 1:2
 rigAssert "the first post names the first id"              "$( rigHolds "$rigScenarioDir/post.1" "$rigIdA" )" yes
 rigAssert "the first post opens a thread"                  "$( rigHolds "$rigScenarioDir/post.1" 'thread_ts' )" no
-rigAssert "the second post names the second id"            "$( rigOutboxLines | LC_ALL=C grep -c -F -- "$rigIdB" )" 1
-rigAssert "the second post is in the first one's thread"   "$( rigOutboxLines | LC_ALL=C grep -c -F -- '"thread_ts":"1700000001.000101"' )" 1
+rigAssert "the second post names the second id"            "$( rigOutboxLines | grep -c -F -- "$rigIdB" )" 1
+rigAssert "the second post is in the first one's thread"   "$( rigOutboxLines | grep -c -F -- '"thread_ts":"1700000001.000101"' )" 1
 rigAssert "the ids differ"                                 "$( [ "$rigIdA" != "$rigIdB" ] && printf yes || printf no )" yes
 rigAssert "the Edit refusal records its tool"              "$( rigRecordField "$rigIdB" tool )" Edit
 rigAssert "and the outside file is unchanged"              "$( cat "$rigScenarioDir/ws/OUT/b.txt" )" orig
@@ -296,7 +296,7 @@ unset MDAT_PERMISSION_ONCE_TTL
 rigVerdict "the read gate -- refused and recorded like a write, allow-once used once, an unused one lapses"
 
 
-rigAssert "no request went anywhere but a Slack method"    "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method"    "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 rigVerdict "offline -- every request was answered by the fake"
 
 if [ "$rigFailCount" -ne 0 ] ; then

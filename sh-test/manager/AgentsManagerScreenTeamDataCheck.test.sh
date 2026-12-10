@@ -91,13 +91,13 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigFolderHolds(){ ## tag, text -- how many lines of that whole screen hold the text and, on the same line, the mark of a folder: a row that is one
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -F -- "$2" | LC_ALL=C grep -c -F '►' || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -F -- "$2" | grep -c -F '►' || :
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigWords(){ ## text -- how many starts of the stand-in had exactly these words, each between brackets
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/words" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/words" || :
 }
 ## The way to the operations: the root by its number, with the digest read beside its list, then into `Operations`, its first row selected.
 rigToCleanup='turn
@@ -134,7 +134,7 @@ get chosen
 RIGSCRIPT
 rigAssert "with no team data the root list holds the eleven roots and no Team Data, and Magic-Team (Agents) holds Activity, Launchpad, Team Members and Routines" "$( rigVal root.rows ) $( rigHolds root 'Team Data' ) $( rigVal none )" "11 0 .. activity launch team routines schedule"
 rigAssert "the numbers follow the list as it is shown: 4 is Locations (Places) and 9 Configuration" "$( rigVal five.path ) $( rigVal nine.path )" "places configuration"
-rigAssert "the menu Go names Team Members and Team Data with no number, and the roots with theirs" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -o -e 'Team Members  *[0-9]* ' -e 'Team Data  *[0-9]* ' -e 'Locations (Places)  *[0-9]* ' -e 'Manuals (Help)  *[0-9]* ' | LC_ALL=C sed 's/   */ /g;s/ $//' | LC_ALL=C tr '\n' '|' )" "Team Members|Team Data|Locations (Places) 4|Manuals (Help)|"
+rigAssert "the menu Go names Team Members and Team Data with no number, and the roots with theirs" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -o -e 'Team Members  *[0-9]* ' -e 'Team Data  *[0-9]* ' -e 'Locations (Places)  *[0-9]* ' -e 'Manuals (Help)  *[0-9]* ' | sed 's/   */ /g;s/ $//' | LC_ALL=C tr '\n' '|' )" "Team Members|Team Data|Locations (Places) 4|Manuals (Help)|"
 rigAssert "chosen there it does nothing and says why in the status line" "$( rigVal chosen.path ) $( rigVal chosen.notice )" "configuration Team Data: no team data is configured for this workspace"
 rigCase full rig full
 rigScript <<'RIGSCRIPT'
@@ -159,11 +159,11 @@ get in
 show in
 RIGSCRIPT
 rigAssert "where the dashboard says the team data is there, Team Data stands in Magic-Team (Agents), after Team Members, and is no root" "$( rigVal root.rows ) $( rigVal on.index ) $( rigVal on.selectedLabel ) $( rigVal full )" "11 4 Team Data .. activity launch team teamdata contacts routines epics schedule"
-rigAssert "and the numbers are those of the roots alone: Team Data has none, Launchpad has no digit and stands once in the menu" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -o -e 'Team Data  *[0-9]* │' -e 'Locations (Places)  *[0-9]* │' -e 'Configuration  *[0-9]* │' -e 'Launchpad  *[0-9]* │' | LC_ALL=C sed 's/ *│$//;s/   */ /g;s/ $//' | LC_ALL=C tr '\n' '|' )" "Launchpad|Team Data|Locations (Places) 4|Configuration 9|"
+rigAssert "and the numbers are those of the roots alone: Team Data has none, Launchpad has no digit and stands once in the menu" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -o -e 'Team Data  *[0-9]* │' -e 'Locations (Places)  *[0-9]* │' -e 'Configuration  *[0-9]* │' -e 'Launchpad  *[0-9]* │' | sed 's/ *│$//;s/   */ /g;s/ $//' | LC_ALL=C tr '\n' '|' )" "Launchpad|Team Data|Locations (Places) 4|Configuration 9|"
 rigAssert "selected, its summary says as its caption that the team data is there and its size, then where it is and the mode of the workspace" "$( rigHolds on '│Team data: there, 77.5M.' ) $( rigHolds on '│ root    /rig/ws/team-data' ) $( rigHolds on '│ mode    Team Rig, saved for the workspace; a full team rig' )" "1 1 1"
 rigAssert "its git state, nicely, as facts under a heading: where it stands and what it tracks, ahead and behind, what is not committed, each in the look of its level, and its last commit" "$( rigHolds on '│Git ' ) $( rigHolds on '│ branch       main, tracking origin/main' ) $( rigHolds on '│ ahead        2' ) $( rigHolds on '│ behind       1' ) $( rigHolds on '│ uncommitted  3' ) $( rigHolds on '│ last commit  2h 5m ago: the last change' )" "1 1 1 1 1 1"
 rigAssert "then the remote and the branch of the team data, its board by state as a table, and the main loop as a table, judged on a full team rig" "$( rigHolds on '│ remote  git@rig.invalid:team-data.git' ) $( rigHolds on "│ branch  not set: the tooling's own" ) $( rigHolds on '│  running  43' ) $( rigHolds on '│Main loop ' ) $( rigHolds on 'Main Loop Last Outcome          failed  (bad)' )" "1 1 1 1 1"
-rigAssert "focused, it read its blocks of the dashboard, its git state among them, and the digest of the settings, as they are called" "$( rigWords '[--manager-dashboard-read][team-data][team-data-git][loop]' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' ) $( rigWords '[--manager-config-digest][--full]' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' )" "1 1"
+rigAssert "focused, it read its blocks of the dashboard, its git state among them, and the digest of the settings, as they are called" "$( rigWords '[--manager-dashboard-read][team-data][team-data-git][loop]' | awk '{ print ( $1 > 0 ) ; }' ) $( rigWords '[--manager-config-digest][--full]' | awk '{ print ( $1 > 0 ) ; }' )" "1 1"
 rigAssert "entered, it holds Operations, its three stores and its blocks: the team data, its git state and the main loop" "$( rigVal in.path ) $( rigVal in.rows ) $( rigFolderHolds in ' Operations ' ) $( rigHolds in ' Team Data Git' ) $( rigHolds in ' Main Loop' ) $( rigHolds in ' The Machine' )" "magic-team/teamdata 8 1 1 3 0"
 
 echo "-- 2. the main loop by the mode of the workspace --"
@@ -244,9 +244,9 @@ keys ENTER
 get closed
 RIGSCRIPT
 rigAssert "Enter asks first: what will run, its operation, and Run or Cancel" "$( rigVal ask.dialog ) [$( rigVal ask.dialogTitle )] $( rigHolds ask 'operation --owner-cleanup-purge' ) $( rigHolds ask ' »Run« ▅   Cancel  ▅' )" "cleanup:run| [Run: Purge The Cleanup Folder] 1 1"
-rigAssert "Run opens the big dialog, most of the screen, that runs it: its first line is there while it still runs" "$( rigVal running.dialog ) $( rigVal running.dialogBox ) [$( rigVal running.dialogHolds )] $( rigVal running.reading | LC_ALL=C grep -c -F 'follow:' )" "output:stop| 4,2,112,32 [purge: the first line, on standard output / It runs: Esc or Stop asks whether to stop it.] 1"
-rigAssert "the status line names only its keys while it runs: Enter and Esc ask whether to stop it" "$( rigVal st | LC_ALL=C sed 's/  */ /g' )" " ENTER Stop ESC Stop"
-rigAssert "at its end it holds both streams in the order they were written, a tab as spaces and no sequence of a terminal" "$( rigVal ended.dialogHolds | LC_ALL=C sed 's/ \/ Ended with.*//' )" "purge: the first line, on standard output / purge: the second line, on standard error / purge:  a tab, a sequence and a mark ⛔"
+rigAssert "Run opens the big dialog, most of the screen, that runs it: its first line is there while it still runs" "$( rigVal running.dialog ) $( rigVal running.dialogBox ) [$( rigVal running.dialogHolds )] $( rigVal running.reading | grep -c -F 'follow:' )" "output:stop| 4,2,112,32 [purge: the first line, on standard output / It runs: Esc or Stop asks whether to stop it.] 1"
+rigAssert "the status line names only its keys while it runs: Enter and Esc ask whether to stop it" "$( rigVal st | sed 's/  */ /g' )" " ENTER Stop ESC Stop"
+rigAssert "at its end it holds both streams in the order they were written, a tab as spaces and no sequence of a terminal" "$( rigVal ended.dialogHolds | sed 's/ \/ Ended with.*//' )" "purge: the first line, on standard output / purge: the second line, on standard error / purge:  a tab, a sequence and a mark ⛔"
 rigAssert "and its result in a line of its own, the status and how long it ran; OK alone; the status line says it too" "$( rigVal ended.dialogHolds | LC_ALL=C sed -n 's/.* \/ \(Ended with status 3, after [0-9.]*s\.\)$/\1/p' | LC_ALL=C sed 's/[0-9.]*s\.$/Ns./' ) $( rigVal ended.dialog ) $( rigVal ended.notice | LC_ALL=C sed 's/[0-9.]*s\.$/Ns./' )" "Ended with status 3, after Ns. output:ok| Purge The Cleanup Folder: Ended with status 3, after Ns."
 rigAssert "OK closes it; the operation was called once, exactly as the tooling has it" "[$( rigVal closed.dialog )] $( rigWords '[--owner-cleanup-purge]' )" "[] 1"
 
@@ -289,7 +289,7 @@ keys ENTER
 wait follow 10
 get stopped
 RIGSCRIPT
-rigAssert "Esc while it runs does not close it: it asks whether to stop it, and Stop it and Go on are its buttons" "$( rigVal asked.dialog ) [$( rigVal asked.dialogSays )] [$( rigVal st | LC_ALL=C sed 's/  */ /g' )]" "output:stop| [Stop it? Stop it sends it SIGTERM; Go on and Esc let it run.] [ ←/→ Buttons ENTER Stop it TAB Next ESC Go on]"
+rigAssert "Esc while it runs does not close it: it asks whether to stop it, and Stop it and Go on are its buttons" "$( rigVal asked.dialog ) [$( rigVal asked.dialogSays )] [$( rigVal st | sed 's/  */ /g' )]" "output:stop| [Stop it? Stop it sends it SIGTERM; Go on and Esc let it run.] [ ←/→ Buttons ENTER Stop it TAB Next ESC Go on]"
 rigAssert "Esc again lets it run on" "$( rigVal goon.dialog ) [$( rigVal goon.dialogSays )]" "output:stop| [It runs on.]"
 rigAssert "Stop it ends it by SIGTERM: the result says so, and the dialog stays for OK" "$( rigVal stopped.dialogHolds | LC_ALL=C sed 's/[0-9.]*s\.$/Ns./' ) / $( rigVal stopped.dialog )" "slow: up / Ended by signal 15 (SIGTERM), after Ns. / output:ok|"
 
@@ -322,8 +322,8 @@ get ended
 spend idle 25
 get after
 RIGSCRIPT
-rigAssert "a palette-sized output ended with status 0 and left the dialog open for OK" "$( rigVal ended.dialog ) $( rigVal ended.dialogHolds | LC_ALL=C grep -c -F 'Ended with status 0' )" "output:ok| 1"
-rigAssert "left open for five seconds (25 turns of 0.2 s) it took under one second of the processor, no work in proportion to its lines at each turn" "$( rigVal idle.cpu | LC_ALL=C awk '{ print ( $1 < 1.0 ) ? "quiet" : "busy " $1 ; }' ) $( rigVal after.dialog )" "quiet output:ok|"
+rigAssert "a palette-sized output ended with status 0 and left the dialog open for OK" "$( rigVal ended.dialog ) $( rigVal ended.dialogHolds | grep -c -F 'Ended with status 0' )" "output:ok| 1"
+rigAssert "left open for five seconds (25 turns of 0.2 s) it took under one second of the processor, no work in proportion to its lines at each turn" "$( rigVal idle.cpu | awk '{ print ( $1 < 1.0 ) ? "quiet" : "busy " $1 ; }' ) $( rigVal after.dialog )" "quiet output:ok|"
 
 echo "-- 7. past the lines it keeps the tail is current, and streaming them costs a bounded time --"
 rigCase past rig agents
@@ -344,7 +344,7 @@ get ended
 show ended
 RIGSCRIPT
 rigAssert "5300 lines in two bursts, a second apart, ended with status 0: the dialog shows the last line written, not the tail it had drawn at 5000" "$( rigHolds ended 'past: THE LAST LINE' ) $( rigHolds ended 'Ended with status 0' ) $( rigHolds ended 'past: line 5300' )" "1 1 1"
-rigAssert "and streaming them took under 1.8 seconds of the processor (0.8 as built, 3.1 when every chunk wrapped all the lines again): each line is broken once, when it comes" "$( printf '%s\n%s\n' "$( rigVal before.cpu )" "$( rigVal after.cpu )" | LC_ALL=C awk 'NR == 1 { firstCpu = $1 ; } NR == 2 { print ( $1 - firstCpu < 1.8 ) ? "bounded" : "spent " ( $1 - firstCpu ) ; }' )" "bounded"
+rigAssert "and streaming them took under 1.8 seconds of the processor (0.8 as built, 3.1 when every chunk wrapped all the lines again): each line is broken once, when it comes" "$( printf '%s\n%s\n' "$( rigVal before.cpu )" "$( rigVal after.cpu )" | awk 'NR == 1 { firstCpu = $1 ; } NR == 2 { print ( $1 - firstCpu < 1.8 ) ? "bounded" : "spent " ( $1 - firstCpu ) ; }' )" "bounded"
 
 echo "-- 8. the margins of a dialog: 4 cells from the sides and a line from the bars where the terminal holds it with them, none where it cannot; the big one capped at 190 by 56 --"
 rigCase margins rig agents
@@ -361,7 +361,7 @@ wait follow 0.3
 get big
 RIGSCRIPT
 	for rigTag in ask big ; do
-		rigVal $rigTag.dialogBox | LC_ALL=C awk -F, -v termColumns="$1" -v termLines="$2" '{ printf "%s:%d,%d,%d,%d/%d,%d,%d,%d ", "'"$rigTag"'", $1, $2, $3, $4, $1, termColumns - $1 - $3, $2 - 1, termLines - 1 - $2 - $4 ; }'
+		rigVal $rigTag.dialogBox | awk -F, -v termColumns="$1" -v termLines="$2" '{ printf "%s:%d,%d,%d,%d/%d,%d,%d,%d ", "'"$rigTag"'", $1, $2, $3, $4, $1, termColumns - $1 - $3, $2 - 1, termLines - 1 - $2 - $4 ; }'
 	done
 }
 rigAssert "80x24: the terminal cannot hold the big dialog with its margins, nor the question: they take no margin at all, the whole width and the lines between the bars" "$( rigMargins 80 24 )" "ask:0,4,80,15/0,0,3,4 big:0,1,80,22/0,0,0,0 "

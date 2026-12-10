@@ -104,7 +104,7 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" 
 	MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_TOOL="$rigTool" \
 	bash -c 'cd "$MMDAPP" && exec bash "$RIG_TOOL" --spawn-session --routine keeper-myx.work-duty.routine.md keeper-myx' \
 	> "$rigTmp/run2.out" 2>&1 < /dev/null
-rigSessionTwo="$( LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' "$rigTmp/run2.out" )"
+rigSessionTwo="$( awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' "$rigTmp/run2.out" )"
 rigRecordTwo="$( ls "$rigWs/.local/agents/spawned"/*/"$rigSessionTwo.spawn.md" 2> /dev/null | head -n 1 )"
 rigWaited=0
 while [ ! -f "$rigTmp/session.1" ] && [ "$rigWaited" -lt 60 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done

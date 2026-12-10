@@ -77,9 +77,9 @@ rigRun(){ ## words... -- one call through the tool file, rc in rigRc
 		bash "$rigBin/rig-atlassian" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 	rigRc=$?
 }
-rigCalls(){ LC_ALL=C cat "$rigState/calls" 2> /dev/null || : ; }
-rigErrHas(){ LC_ALL=C grep -c -F -- "$1" "$rigTmp/err" 2> /dev/null || : ; }
-rigSentWrites(){ LC_ALL=C awk '$1 != "GET" { n++ ; } END { print n + 0 ; }' "$rigState/calls" 2> /dev/null || : ; }
+rigCalls(){ cat "$rigState/calls" 2> /dev/null || : ; }
+rigErrHas(){ grep -c -F -- "$1" "$rigTmp/err" 2> /dev/null || : ; }
+rigSentWrites(){ awk '$1 != "GET" { n++ ; } END { print n + 0 ; }' "$rigState/calls" 2> /dev/null || : ; }
 
 rigPageId="7000000001"
 rigUpdate(){ ## words... -- the operation's fixed arguments, then the version form under test

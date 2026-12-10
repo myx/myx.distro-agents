@@ -95,6 +95,6 @@
 		AgentsToolsLocalLockGive "$revLock"
 		type AgentsToolsDecisionsClarification > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		AgentsToolsDecisionsClarification "$revId" "$revFile" "${revBy:-unknown}" \
-			"asked again, changed (revision $revCount): $( printf '%s\n' "$revIn" | LC_ALL=C awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" "$revTs"
+			"asked again, changed (revision $revCount): $( printf '%s\n' "$revIn" | awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" "$revTs"
 		printf 'REVISED %s %s\n' "$revId" "$revCount"
 		return 0

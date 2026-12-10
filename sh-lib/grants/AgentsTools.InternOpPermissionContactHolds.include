@@ -17,5 +17,5 @@ type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 		AgentsToolsPermissionGranteeAssert "$holdsContact" "<contact>" permission-contact-holds || { set +e ; return 1 ; }
 		case "$holdsContact" in contact:*) ;; *) echo "$MDSC_CMD: ⛔ ERROR: <contact> is contact:<id>: $holdsContact" >&2 ; set +e ; return 1 ;; esac
 		holdsRows="$( AgentsToolsPermissionContactAllowsList "$holdsContact" )"
-		printf '%s\n' "$holdsRows" | LC_ALL=C awk -F'\t' 'NF { print "ALLOW\t" $1 "\t" $2 "\t" $3 "\t" $4 ; }'
+		printf '%s\n' "$holdsRows" | awk -F'\t' 'NF { print "ALLOW\t" $1 "\t" $2 "\t" $3 "\t" $4 ; }'
 		return 0

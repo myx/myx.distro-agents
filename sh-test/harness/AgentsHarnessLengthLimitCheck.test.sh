@@ -65,11 +65,11 @@ rigAssert(){ ## what is asserted, got, want
 ## made gets its own third value: it is not the same finding as one made without the text.
 rigHolds(){ ## file, text -- yes, no, or no-such-request
 	[ -f "$1" ] || { printf 'no-such-request' ; return 0 ; }
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 rigCount(){ ## file, text -- how many lines of the file hold the text
 	[ -f "$1" ] || { printf 'no-such-request' ; return 0 ; }
-	LC_ALL=C grep -c -F -- "$2" "$1" || :
+	grep -c -F -- "$2" "$1" || :
 }
 rigPresent(){ ## file -- yes where it exists
 	[ -f "$1" ] && printf yes || printf no
@@ -82,7 +82,7 @@ rigCutSaid(){ ## file -- yes where a CUT: line is there
 }
 rigCutNames(){ ## file, reason -- yes where a CUT: line holds that reason
 	[ -f "$1" ] || { printf 'no-such-request' ; return 0 ; }
-	LC_ALL=C grep -F -- 'CUT:' "$1" 2> /dev/null | LC_ALL=C grep -q -F -- "$2" && printf yes || printf no
+	LC_ALL=C grep -F -- 'CUT:' "$1" 2> /dev/null | grep -q -F -- "$2" && printf yes || printf no
 }
 rigSame(){ ## two files -- same or differs, and no-such-request where either was never made
 	[ -f "$1" ] && [ -f "$2" ] || { printf 'no-such-request' ; return 0 ; }
@@ -170,7 +170,7 @@ rigRun "$rigMember" MDAT_SPAWN_SANDBOX_ROOT="$rigDir/sandbox"
 rigAssert "the run ends normally"                                       "$rigRunStatus" 0
 rigAssert "three requests: a tool round, the cut, the answer"           "$rigRoundCount" 3
 rigAssert "the printed result is the answer"                            "$( cat "$rigDir/out" )" RIG-FINAL-MARKER
-rigAssert "nothing empty is printed in its place"                       "$(( $( LC_ALL=C wc -l < "$rigDir/out" ) ))" 1
+rigAssert "nothing empty is printed in its place"                       "$(( $( wc -l < "$rigDir/out" ) ))" 1
 rigAssert "the log says the answer was cut at the output limit"         "$( rigCutSaid "$rigDir/err" )" yes
 rigAssert "it says so once for the round"                             "$( rigCount "$rigDir/err" 'CUT:' )" 1
 rigAssert "and the cut line names the reason the provider gave"        "$( rigCutNames "$rigDir/err" 'length' )" yes

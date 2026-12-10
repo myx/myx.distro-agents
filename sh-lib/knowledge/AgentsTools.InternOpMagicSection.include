@@ -40,7 +40,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the body is empty: a section is written with its text, and removed by no operation here -- nothing was written" >&2
 		return 1
 	fi
-	if printf '%s\n' "$upsertBody" | LC_ALL=C grep -q -E '^#{1,2} ' ; then
+	if printf '%s\n' "$upsertBody" | grep -q -E '^#{1,2} ' ; then
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the body opens a section of its own (a '# ' or '## ' line): one section is written at a time, never the file -- nothing was written" >&2
 		return 1
 	fi
@@ -103,7 +103,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		return 1
 	;; esac
 	## A trailing blank the awk may leave twice at the end is cut to one.
-	LC_ALL=C awk '{ lines[NR] = $0 ; } END { last = NR ; while ( last > 1 && lines[last] == "" && lines[last - 1] == "" ) last-- ; for ( i = 1 ; i <= last ; i++ ) print lines[i] ; }' "$upsertTemp" > "$upsertTemp.2" 2> /dev/null && mv -f "$upsertTemp.2" "$upsertTemp" || { rm -f "$upsertTemp" "$upsertTemp.2" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the temp beside $upsertPath could not be written -- nothing was written" >&2 ; return 1 ; }
+	awk '{ lines[NR] = $0 ; } END { last = NR ; while ( last > 1 && lines[last] == "" && lines[last - 1] == "" ) last-- ; for ( i = 1 ; i <= last ; i++ ) print lines[i] ; }' "$upsertTemp" > "$upsertTemp.2" 2> /dev/null && mv -f "$upsertTemp.2" "$upsertTemp" || { rm -f "$upsertTemp" "$upsertTemp.2" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the temp beside $upsertPath could not be written -- nothing was written" >&2 ; return 1 ; }
 	chmod --reference="$upsertPath" "$upsertTemp" 2> /dev/null || chmod "$( LC_ALL=C stat -f '%Lp' "$upsertPath" 2> /dev/null || echo 644 )" "$upsertTemp" 2> /dev/null || :
 	mv -f "$upsertTemp" "$upsertPath" || { rm -f "$upsertTemp" ; echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertPath could not be replaced -- nothing was written" >&2 ; return 1 ; }
 	case "$upsertWord" in

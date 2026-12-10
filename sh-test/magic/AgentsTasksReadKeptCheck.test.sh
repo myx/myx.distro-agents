@@ -53,14 +53,14 @@ rigLog(){ LC_ALL=C grep -c -- "$1" "$rigTmp/calls" 2> /dev/null || : ; }
 echo "-- 1. a first read renders --"
 : > "$rigTmp/calls"
 rigTasks ""
-rigAssert "the board counts are answered" "$( LC_ALL=C grep -c '^running: 1$' "$rigTmp/tasks.out" 2> /dev/null || : )" 1
-rigAssert "and the active items are answered" "$( LC_ALL=C grep -c '^running/rig-item.md$' "$rigTmp/tasks.out" 2> /dev/null || : )" 1
+rigAssert "the board counts are answered" "$( grep -c '^running: 1$' "$rigTmp/tasks.out" 2> /dev/null || : )" 1
+rigAssert "and the active items are answered" "$( grep -c '^running/rig-item.md$' "$rigTmp/tasks.out" 2> /dev/null || : )" 1
 rigAssert "the counters were read once" "$( rigLog '^count$' )" 1
 
 echo "-- 2. a second read inside the window serves the kept copy --"
 rigTasks ""
 rigAssert "the counts were not read again" "$( rigLog '^count$' )" 1
-rigAssert "and the kept copy answers the same board" "$( LC_ALL=C grep -c '^running: 1$' "$rigTmp/tasks.out" 2> /dev/null || : )" 1
+rigAssert "and the kept copy answers the same board" "$( grep -c '^running: 1$' "$rigTmp/tasks.out" 2> /dev/null || : )" 1
 
 echo "-- 3. the control: a forced rebuild asks again --"
 rigTasks 1

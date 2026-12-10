@@ -65,8 +65,8 @@ rigCall(){ ## tool, argument object, call name -- what the call printed in <name
 rigSaidRe(){ ## regular expression, call name -- how many lines of what that call printed match it
 	LC_ALL=C grep -c -E -- "$1" "$rigTmp/$2.out" 2> /dev/null || :
 }
-rigHead(){ LC_ALL=C head -1 "$rigTmp/$1.out" 2> /dev/null || : ; }
-rigLeft(){ ( cd "$rigProc" 2> /dev/null && ls -A 2> /dev/null | LC_ALL=C grep -c . || : ) ; }
+rigHead(){ head -1 "$rigTmp/$1.out" 2> /dev/null || : ; }
+rigLeft(){ ( cd "$rigProc" 2> /dev/null && ls -A 2> /dev/null | grep -c . || : ) ; }
 rigNote(){ [ -d "$rigProc" ] || mkdir -p "$rigProc" ; }
 
 echo "-- 1. a quick tool --"
@@ -103,7 +103,7 @@ rigAssert "TaskStop closes it" "$( rigHead stop1 )" "PROCESS-RESULT: CLOSED"
 echo "-- 6. timeout_action kill --"
 rigCall Bash "{\"cwd\":\"$rigTmp/work\",\"command\":\"echo partial; sleep 22\",\"timeout\":1,\"timeout_action\":\"kill\"}" kill1
 rigAssert "the call is ended at the timeout, and says so" "$( rigHead kill1 | cut -c1-40 )" "ERROR: Bash was ended at your timeout of"
-rigAssert "the sleeping process is gone" "$( ps -ax -o command | LC_ALL=C grep -c '[s]leep 22' || : )" "0"
+rigAssert "the sleeping process is gone" "$( ps -ax -o command | grep -c '[s]leep 22' || : )" "0"
 
 echo "-- 7. Bash's own timeout --"
 rigCall Bash "{\"cwd\":\"$rigTmp/work\",\"command\":\"echo hi\",\"timeout\":5}" own1
@@ -116,7 +116,7 @@ rigExtraEnv=""
 rigAssert "Wait is not wrapped: it returns its own result, never a task" "$( rigSaidRe '^TASK-ID=' wait2 )" "0"
 
 echo "-- 9. the output so far, and the tail after it --"
-rigTailAt="$(( $( printf 'started\n' | LC_ALL=C wc -c ) ))"
+rigTailAt="$(( $( printf 'started\n' | wc -c ) ))"
 rigExtraEnv="MDAT_TOOL_TASK_SECONDS=1"
 rigCall Bash "{\"cwd\":\"$rigTmp/work\",\"command\":\"echo started; sleep 6; echo late\"}" early1
 rigExtraEnv=""

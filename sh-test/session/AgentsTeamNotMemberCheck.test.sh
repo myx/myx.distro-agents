@@ -91,10 +91,10 @@ rigAgent(){ ## tool argument JSON -- the harness tool Agent, served: what it ans
 		HARNESS_PROVIDER_NAME=rig HARNESS_SELF_NAME=rig RIG_SCENARIO="$rigSc" bash "$rigHarness" --intern-tool Agent --access-read-root "$rigTmp" ) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 }
 rigErrors(){ ## -- how many lines of the last stderr are an error, but for the one every rig of this package gets
-	LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
+	LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigWhole(){ ## file, text -- how many lines of the file are that text, whole
-	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 rigSays='magic-team is the team itself and no member of it, and the team is never started: a run is a member'"'"'s, so name the members -- nothing was started'
 rigLine(){ ## the operation it was asked of -- the one plain line that refuses a start of the team, under the tool file that owns the operation
@@ -109,14 +109,14 @@ rigRefused(){ ## operation -- how many lines of the last stderr are that line, w
 	rigWhole "$rigTmp/err" "$( rigLine "$1" )"
 }
 rigSaid(){ ## file -- how many of its lines say it, whatever stands around it
-	LC_ALL=C grep -c -F -- "$rigSays" "$1" 2> /dev/null || :
+	grep -c -F -- "$rigSays" "$1" 2> /dev/null || :
 }
 rigMade(){ ## -- what the starts so far have made: sandboxes, spawn records, board items, consoles started, posts
-	printf '%s %s %s %s %s\n' "$( ls "$rigWs/.local/agents/spawned" 2> /dev/null | LC_ALL=C grep -c . || : )" "$( ls "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -c . || : )" \
-		"$( find "$rigData/board" -type f 2> /dev/null | LC_ALL=C grep -c . || : )" "$( ls "$rigSc" | LC_ALL=C grep -c '^brief\.' || : )" "$( LC_ALL=C grep -c '^chat.postMessage ' "$rigSc/calls" 2> /dev/null || : )"
+	printf '%s %s %s %s %s\n' "$( ls "$rigWs/.local/agents/spawned" 2> /dev/null | grep -c . || : )" "$( ls "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | grep -c . || : )" \
+		"$( find "$rigData/board" -type f 2> /dev/null | grep -c . || : )" "$( ls "$rigSc" | grep -c '^brief\.' || : )" "$( grep -c '^chat.postMessage ' "$rigSc/calls" 2> /dev/null || : )"
 }
 rigStores(){ ## -- how many run stores the workspace holds
-	ls "$rigWs/.local/agents/sessions" 2> /dev/null | LC_ALL=C grep -c . || :
+	ls "$rigWs/.local/agents/sessions" 2> /dev/null | grep -c . || :
 }
 rigConsolesOf(){ ## member -- how many consoles were started as that member
 	ls "$rigSc" | LC_ALL=C grep -c "^brief\.$1\." || :
@@ -125,24 +125,24 @@ rigConsolesAre(){ ## member, count -- whether that many consoles were started as
 	[ "$( rigConsolesOf "$1" )" = "$2" ]
 }
 rigConsoles(){ ## -- how many consoles were started at all
-	ls "$rigSc" | LC_ALL=C grep -c '^brief\.' || :
+	ls "$rigSc" | grep -c '^brief\.' || :
 }
 rigSettle(){ ## -- every run started so far has closed its record, so what a later scenario counts stands still
 	local settleLeft=90
-	while LC_ALL=C grep -l -x 'status: spawn-started' "$rigWs"/.local/agents/spawned/*/*.spawn.md > /dev/null 2>&1 && [ "$settleLeft" -gt 0 ] ; do sleep 1 ; settleLeft=$(( settleLeft - 1 )) ; done
+	while grep -l -x 'status: spawn-started' "$rigWs"/.local/agents/spawned/*/*.spawn.md > /dev/null 2>&1 && [ "$settleLeft" -gt 0 ] ; do sleep 1 ; settleLeft=$(( settleLeft - 1 )) ; done
 	sleep 1
 }
 
 echo "-- 1. the spawn proxy, which every start goes through --"
 rigRun "$rigProxy" keeper-myx --dispatch-doc:create --context rig-team-not-member
-rigAssert "control: a member is started as before, with a session id, and the proxy does not wait" "$rigRc $( rigErrors ) $( LC_ALL=C grep -c -e '^SESSION_ID=.' -e '^STATUS=started$' -e '^DISPATCH_ITEM=dispatch-' "$rigTmp/out" )" "0 0 3"
+rigAssert "control: a member is started as before, with a session id, and the proxy does not wait" "$rigRc $( rigErrors ) $( grep -c -e '^SESSION_ID=.' -e '^STATUS=started$' -e '^DISPATCH_ITEM=dispatch-' "$rigTmp/out" )" "0 0 3"
 rigWaitFor 30 rigConsolesAre keeper-myx 1 || rigRefuse "the stand-in console never ran for the control start: $( LC_ALL=C grep -e ERROR "$rigTmp/err" | LC_ALL=C grep -v -F SetInputSpec | sed -n 1p )"
 rigSettle
 rigMadeBefore="$( rigMade )" ; rigStoresBefore="$( rigStores )"
 rigAssert "control: that start made a sandbox with its record, a board item, a console and a post" "$rigMadeBefore" "1 1 1 1 1"
 rigRun "$rigProxy" magic-team --dispatch-doc:create --context rig-team-not-member
 rigAssert "the team, whose folder stands in the member set and whose SKILL.md says status: active, is refused: rc 1, nothing on stdout, one error line, which says it is the team itself and no member" \
-	"$( [ -d "$rigSkills/magic-team" ] && echo has-folder ) $( LC_ALL=C grep -c -x 'status: active' "$rigSkills/magic-team/SKILL.md" ) $rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigRefused "$rigProxy" ) $( rigErrors )" "has-folder 1 1 0 1 1"
+	"$( [ -d "$rigSkills/magic-team" ] && echo has-folder ) $( grep -c -x 'status: active' "$rigSkills/magic-team/SKILL.md" ) $rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigRefused "$rigProxy" ) $( rigErrors )" "has-folder 1 1 0 1 1"
 rigAssert "and it leaves nothing behind: no sandbox, no record, no item, no console, no post, and no run store" "$( rigMade ) / $( rigStores )" "$rigMadeBefore / $rigStoresBefore"
 printf -- '---\ntype: dispatch\nowner: magic-team\nstatus: dispatch-started\n---\n\n# rig dispatch\n' | rigStoreItem "$rigData" board running dispatch-20261013T1100Z-form.md
 rigMadeBefore="$( rigMade )"
@@ -160,21 +160,21 @@ rigMadeBefore="$( rigMade )" ; rigStoresBefore="$( rigStores )"
 rigSession="--spawn-session"
 rigRun "$rigSession" --routine solo magic-team
 rigAssert "the team named: refused in that line, rc 1, no session id, and nothing left behind" \
-	"$rigRc $( LC_ALL=C grep -c '^SESSION_ID=' "$rigTmp/out" || : ) $( rigRefused "$rigSession" ) $( rigErrors ) $( rigMade ) / $( rigStores )" "1 0 1 1 $rigMadeBefore / $rigStoresBefore"
+	"$rigRc $( grep -c '^SESSION_ID=' "$rigTmp/out" || : ) $( rigRefused "$rigSession" ) $( rigErrors ) $( rigMade ) / $( rigStores )" "1 0 1 1 $rigMadeBefore / $rigStoresBefore"
 rigRun "$rigSession" --routine solo keeper-myx keeper-one keeper-two magic-team keeper-three keeper-four
 rigAssert "a session asked for with five members and the team among them starts none: one line, no session id, no console, nothing left behind" \
-	"$rigRc $( LC_ALL=C grep -c '^SESSION_ID=' "$rigTmp/out" || : ) $( rigRefused "$rigSession" ) $( rigErrors ) $( rigMade ) / $( rigStores )" "1 0 1 1 $rigMadeBefore / $rigStoresBefore"
+	"$rigRc $( grep -c '^SESSION_ID=' "$rigTmp/out" || : ) $( rigRefused "$rigSession" ) $( rigErrors ) $( rigMade ) / $( rigStores )" "1 0 1 1 $rigMadeBefore / $rigStoresBefore"
 rigRun "$rigSession" --routine mixed
 rigAssert "a routine whose executors list holds the team beside a member, no member named: neither is started" \
-	"$( LC_ALL=C grep -c -x 'executors: keeper-myx, magic-team' "$rigSkills/keeper-myx/keeper-myx.mixed.routine.md" ) $rigRc $( rigRefused "$rigSession" ) $( rigErrors ) $( rigMade ) / $( rigStores )" "1 1 1 1 $rigMadeBefore / $rigStoresBefore"
+	"$( grep -c -x 'executors: keeper-myx, magic-team' "$rigSkills/keeper-myx/keeper-myx.mixed.routine.md" ) $rigRc $( rigRefused "$rigSession" ) $( rigErrors ) $( rigMade ) / $( rigStores )" "1 1 1 1 $rigMadeBefore / $rigStoresBefore"
 rigRun "$rigSession" --routine anyone
 rigAssert "a routine whose executors are magic-team still means any member: with no member named it asks for members, as before, and says nothing of a start of the team" \
-	"$( LC_ALL=C grep -c -x 'executors: magic-team' "$rigSkills/keeper-myx/keeper-myx.anyone.routine.md" ) $rigRc $( LC_ALL=C grep -c -F -- "is not a plain comma-separated list of existing members -- pass explicit <team-member>... instead" "$rigTmp/err" || : ) $( rigSaid "$rigTmp/err" ) $( rigMade )" "1 1 1 0 $rigMadeBefore"
+	"$( grep -c -x 'executors: magic-team' "$rigSkills/keeper-myx/keeper-myx.anyone.routine.md" ) $rigRc $( grep -c -F -- "is not a plain comma-separated list of existing members -- pass explicit <team-member>... instead" "$rigTmp/err" || : ) $( rigSaid "$rigTmp/err" ) $( rigMade )" "1 1 1 0 $rigMadeBefore"
 rigRun "$rigSession" --routine anyone magic-team
 rigAssert "and the team itself is no member to name for it: refused in that line, nothing left behind" "$rigRc $( rigRefused "$rigSession" ) $( rigErrors ) $( rigMade ) / $( rigStores )" "1 1 1 $rigMadeBefore / $rigStoresBefore"
 rigConsolesBefore="$( rigConsolesOf keeper-myx )"
 rigRun "$rigSession" --routine anyone keeper-myx
-rigAssert "control: that routine is started with a real member named, as before" "$rigRc $( rigErrors ) $( LC_ALL=C grep -c -e '^SESSION_ID=.' -e '^MEMBERS=keeper-myx$' "$rigTmp/out" )" "0 0 2"
+rigAssert "control: that routine is started with a real member named, as before" "$rigRc $( rigErrors ) $( grep -c -e '^SESSION_ID=.' -e '^MEMBERS=keeper-myx$' "$rigTmp/out" )" "0 0 2"
 rigWaitFor 30 rigConsolesAre keeper-myx "$(( rigConsolesBefore + 1 ))"
 rigAssert "and its console runs" "$(( $( rigConsolesOf keeper-myx ) - rigConsolesBefore ))" "1"
 rigSettle
@@ -183,11 +183,11 @@ echo "-- 3. the harness tool Agent --"
 rigMadeBefore="$( rigMade )"
 rigAgent '{"agent":"magic-team","prompt":"RIG-AGENT-TASK"}'
 rigAssert "the tool answers, once, that the spawn failed and no helper runs, with that line as what the operation reported" \
-	"$( LC_ALL=C grep -c -F -- 'ERROR: the spawn failed (rc=1) and NO helper session is running.' "$rigTmp/out" || : ) $( rigWhole "$rigTmp/out" "$( rigLine "$rigProxy" )" ) $( LC_ALL=C grep -c -F -- 'Spawned as' "$rigTmp/out" || : )" "1 1 0"
+	"$( grep -c -F -- 'ERROR: the spawn failed (rc=1) and NO helper session is running.' "$rigTmp/out" || : ) $( rigWhole "$rigTmp/out" "$( rigLine "$rigProxy" )" ) $( grep -c -F -- 'Spawned as' "$rigTmp/out" || : )" "1 1 0"
 rigAssert "and nothing is left behind: no sandbox, no record, no item, no console, no post" "$( rigMade )" "$rigMadeBefore"
 rigConsolesBefore="$( rigConsolesOf keeper-myx )"
 rigAgent '{"agent":"keeper-myx","prompt":"RIG-AGENT-TASK"}'
-rigAssert "control: the tool starts a member as before" "$( LC_ALL=C grep -c -F -- 'Spawned as keeper-myx.' "$rigTmp/out" || : ) $( LC_ALL=C grep -c -F -- 'ERROR: the spawn failed' "$rigTmp/out" || : )" "1 0"
+rigAssert "control: the tool starts a member as before" "$( grep -c -F -- 'Spawned as keeper-myx.' "$rigTmp/out" || : ) $( grep -c -F -- 'ERROR: the spawn failed' "$rigTmp/out" || : )" "1 0"
 rigWaitFor 60 rigConsolesAre keeper-myx "$(( rigConsolesBefore + 1 ))"
 rigSettle
 
@@ -197,14 +197,14 @@ rigRun --spawn-prompt --team-member magic-team --description rig-team-not-member
 rigAssert "--spawn-prompt refuses in the same line, under its own name, and leaves nothing behind" \
 	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigRefused --spawn-prompt ) $( rigErrors ) $( rigMade ) / $( rigStores )" "1 0 1 1 $rigMadeBefore / $rigStoresBefore"
 rigRun --spawn-prompt --team-member keeper-myx --description rig-team-not-member
-rigAssert "control: a member the spawn relay does not start for is refused as before, as an unsupported caller" "$rigRc $( LC_ALL=C grep -c -F -- 'unsupported caller: keeper-myx' "$rigTmp/err" || : ) $( rigSaid "$rigTmp/err" )" "1 1 0"
+rigAssert "control: a member the spawn relay does not start for is refused as before, as an unsupported caller" "$rigRc $( grep -c -F -- 'unsupported caller: keeper-myx' "$rigTmp/err" || : ) $( rigSaid "$rigTmp/err" )" "1 1 0"
 rigAssert "the root harness starts one member only, the coordinator, through that operation, and the main loop starts none itself: it names no other" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/harness/AgentsTools.InternRootHarness.include" | LC_ALL=C grep -c -F -- '--spawn-prompt --team-member magic-coordinator ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/magic/AgentsTools.InternMainLoop.include" | LC_ALL=C grep -c -e 'spawn-proxy "' -e 'spawn-member' -e 'spawn-session' || : )" "1 0"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/harness/AgentsTools.InternRootHarness.include" | grep -c -F -- '--spawn-prompt --team-member magic-coordinator ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/magic/AgentsTools.InternMainLoop.include" | grep -c -e 'spawn-proxy "' -e 'spawn-member' -e 'spawn-session' || : )" "1 0"
 printf -- '---\ntype: dispatch\nowner: magic-team\nstatus: dispatch-started\nreview-since-epoch: 1000\n---\n\n# rig dispatch\n' | rigStoreItem "$rigData" board review dispatch-20261013T1200Z-team.md
 rigConsolesBefore="$( rigConsoles )"
 rigRun --return-review --team-member magic-coordinator dispatch-20261013T1200Z-team --message "redo the rig step"
 rigAssert "a review return of an item the team owns restarts nobody: it says the spawn of magic-team failed, with that line as the cause, and no console is started" \
-	"$( cat "$rigTmp/out" "$rigTmp/err" | LC_ALL=C grep -c -F -- 'RETURN: not restarted: the spawn of magic-team for dispatch-20261013T1200Z-team failed (rc 1): ' || : ) $( cat "$rigTmp/out" "$rigTmp/err" | LC_ALL=C grep -F -- 'RETURN: not restarted' | LC_ALL=C grep -c -F -- "$rigSays" || : ) $(( $( rigConsoles ) - rigConsolesBefore )) $( rigConsolesOf magic-team )" "1 1 0 0"
+	"$( cat "$rigTmp/out" "$rigTmp/err" | grep -c -F -- 'RETURN: not restarted: the spawn of magic-team for dispatch-20261013T1200Z-team failed (rc 1): ' || : ) $( cat "$rigTmp/out" "$rigTmp/err" | LC_ALL=C grep -F -- 'RETURN: not restarted' | grep -c -F -- "$rigSays" || : ) $(( $( rigConsoles ) - rigConsolesBefore )) $( rigConsolesOf magic-team )" "1 1 0 0"
 rigSettle
 
 echo "-- 5. the console's own operations --"
@@ -214,7 +214,7 @@ rigAssert "--manager-spawn-member refuses in the same line, under its own name, 
 	"$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigRefused --manager-spawn-member ) $( rigErrors ) $( rigMade ) / $( rigStores )" "1 0 1 1 $rigMadeBefore / $rigStoresBefore"
 rigRun --manager-routine-list
 rigRowOf(){ ## selector -- that routine's row in the last output: its <start>, its <executors>, its <reason> and what it needs
-	LC_ALL=C awk -F'\t' -v wantName="$1" '$1 == "routine" && $2 == wantName { print $4, $5, $9, $10 ; }' "$rigTmp/out"
+	awk -F'\t' -v wantName="$1" '$1 == "routine" && $2 == wantName { print $4, $5, $9, $10 ; }' "$rigTmp/out"
 }
 rigAssert "--manager-routine-list: a routine whose executors are magic-team is any member's, as before: not-startable by itself, and it needs members" \
 	"$rigRc | $( rigRowOf keeper-myx.anyone.routine.md )" "0 | not-startable magic-team its_executors,_magic-team,_is_any_member:_the_session_spawner_starts_it_only_with_members_named members"
@@ -222,31 +222,31 @@ rigAssert "one whose executors list holds the team beside a member reads not-sta
 	"$( rigRowOf keeper-myx.mixed.routine.md ) | $( rigRowOf keeper-myx.solo.routine.md )" "not-startable keeper-myx,_magic-team its_executor_magic-team_is_the_team_itself_and_no_member_of_it,_which_is_never_started - | startable keeper-myx - -"
 rigRun --manager-team-member-list
 rigAssert "--manager-team-member-list keeps the team's row, as it keeps an identity record's, and its status says what it is: the-team, where its SKILL.md says active; a member's status is its file's" \
-	"$rigRc $( LC_ALL=C awk -F'\t' '$1 == "member" && ( $2 == "magic-team" || $2 == "human-owner" || $2 == "keeper-myx" ) { printf "%s=%s ", $2, $10 ; }' "$rigTmp/out" )" "0 human-owner=reference-only keeper-myx=active magic-team=the-team "
+	"$rigRc $( awk -F'\t' '$1 == "member" && ( $2 == "magic-team" || $2 == "human-owner" || $2 == "keeper-myx" ) { printf "%s=%s ", $2, $10 ; }' "$rigTmp/out" )" "0 human-owner=reference-only keeper-myx=active magic-team=the-team "
 rigAssert "the registry of the members, rebuilt by that call from this workspace's own store, keeps the team's row as it keeps each member's, and the rules file has none" \
-	"$( LC_ALL=C awk '{ printf "%s ", $1 ; }' "$rigWs/.local/agents/team-members.registry" 2> /dev/null )" "human-owner keeper-myx magic-coordinator magic-team "
+	"$( awk '{ printf "%s ", $1 ; }' "$rigWs/.local/agents/team-members.registry" 2> /dev/null )" "human-owner keeper-myx magic-coordinator magic-team "
 rigRun --manager-team-member-read magic-team
-rigAssert "the read of the team shows it the same way" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "member" { print $2, $10 ; }' "$rigTmp/out" )" "0 magic-team the-team"
+rigAssert "the read of the team shows it the same way" "$rigRc $( awk -F'\t' '$1 == "member" { print $2, $10 ; }' "$rigTmp/out" )" "0 magic-team the-team"
 
 echo "-- 6. a message to the team --"
-rigPostsBefore="$( LC_ALL=C grep -c '^chat.postMessage ' "$rigSc/calls" 2> /dev/null || : )"
+rigPostsBefore="$( grep -c '^chat.postMessage ' "$rigSc/calls" 2> /dev/null || : )"
 : > "$rigSc/bodies"
 rigRun --slack-send-message keeper-myx magic-team --identity-bot --address-to magic-team --from-stdin
 rigAssert "a message to the team's conversation, addressed to the team, goes out as before: rc 0, no error, one post, into that conversation" \
-	"$rigRc $( rigErrors ) $(( $( LC_ALL=C grep -c '^chat.postMessage ' "$rigSc/calls" 2> /dev/null || : ) - rigPostsBefore )) $( LC_ALL=C grep -c -F -- 'CRIG00001' "$rigSc/bodies" || : ) $( LC_ALL=C grep -c -F -- 'RIG-BRIEF-TEXT' "$rigSc/bodies" || : )" "0 0 1 1 1"
+	"$rigRc $( rigErrors ) $(( $( grep -c '^chat.postMessage ' "$rigSc/calls" 2> /dev/null || : ) - rigPostsBefore )) $( grep -c -F -- 'CRIG00001' "$rigSc/bodies" || : ) $( grep -c -F -- 'RIG-BRIEF-TEXT' "$rigSc/bodies" || : )" "0 0 1 1 1"
 
 echo "-- 7. the rule is one --"
 rigCode(){ ## include name -- its lines that are no comment
 	LC_ALL=C grep -v '^[[:space:]]*#' "$( ls -d "$rigHere"/*/"$1" "$rigHere"/../../myx.distro-.local/sh-lib/*/"$1" 2> /dev/null | sed -n 1p )" 2> /dev/null
 }
 rigAssert "one function says what the team is, defined once, in the include of the member directory, beside the one check of a start" \
-	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^AgentsToolsTeamMemberIsTeam\(\)\{' || : ) $( LC_ALL=C grep -c -E '^AgentsToolsTeamMember(IsTeam|StartCheck)\(\)\{' "$rigHere/team-data/AgentsTools.TeamRegistry.include" || : )" "1 2"
+	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -E '^AgentsToolsTeamMemberIsTeam\(\)\{' || : ) $( grep -c -E '^AgentsToolsTeamMember(IsTeam|StartCheck)\(\)\{' "$rigHere/team-data/AgentsTools.TeamRegistry.include" || : )" "1 2"
 rigAssert "the refusal's line is written once, in that check, which asks that function" \
-	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -F -- 'is the team itself and no member of it, and the team is never started' || : ) $( rigCode AgentsTools.TeamRegistry.include | LC_ALL=C awk '/^AgentsToolsTeamMemberStartCheck\(\)\{/ { inCheck = 1 ; } inCheck && /AgentsToolsTeamMemberIsTeam "/ { askedCount++ ; } inCheck && /^\}/ { inCheck = 0 ; } END { print askedCount + 0 ; }' )" "1 1"
+	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -F -- 'is the team itself and no member of it, and the team is never started' || : ) $( rigCode AgentsTools.TeamRegistry.include | awk '/^AgentsToolsTeamMemberStartCheck\(\)\{/ { inCheck = 1 ; } inCheck && /AgentsToolsTeamMemberIsTeam "/ { askedCount++ ; } inCheck && /^\}/ { inCheck = 0 ; } END { print askedCount + 0 ; }' )" "1 1"
 rigAssert "no starter asks what the team is, or names it, itself: the proxy, --spawn-session, --manager-spawn-member and the spawn relay each ask the one check of a start, once" \
-	"$( for rigFile in InternOpAgentSpawnProxy MagicSpawnSession ManagerSpawn MagicCoordinatorState ; do printf '%s:%s ' "$( rigCode "AgentsTools.$rigFile.include" | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberStartCheck "' || : )" "$( rigCode "AgentsTools.$rigFile.include" | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberIsTeam' || : )" ; done )" "1:0 1:0 1:0 1:0 "
+	"$( for rigFile in InternOpAgentSpawnProxy MagicSpawnSession ManagerSpawn MagicCoordinatorState ; do printf '%s:%s ' "$( rigCode "AgentsTools.$rigFile.include" | grep -c -e 'AgentsToolsTeamMemberStartCheck "' || : )" "$( rigCode "AgentsTools.$rigFile.include" | grep -c -e 'AgentsToolsTeamMemberIsTeam' || : )" ; done )" "1:0 1:0 1:0 1:0 "
 rigAssert "--manager-routine-list and --manager-team-member-list ask that function, once each, and neither names the team" \
-	"$( rigCode AgentsTools.ManagerRoutine.include | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberIsTeam "' || : ) $( rigCode AgentsTools.ManagerTeamMember.include | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberIsTeam "' || : ) $( rigCode AgentsTools.ManagerRoutine.include | LC_ALL=C grep -v -e 'execs == ' | LC_ALL=C grep -c -e 'magic-team' || : ) $( rigCode AgentsTools.ManagerTeamMember.include | LC_ALL=C grep -c -e 'magic-team' || : )" "1 1 0 0"
+	"$( rigCode AgentsTools.ManagerRoutine.include | grep -c -e 'AgentsToolsTeamMemberIsTeam "' || : ) $( rigCode AgentsTools.ManagerTeamMember.include | grep -c -e 'AgentsToolsTeamMemberIsTeam "' || : ) $( rigCode AgentsTools.ManagerRoutine.include | LC_ALL=C grep -v -e 'execs == ' | grep -c -e 'magic-team' || : ) $( rigCode AgentsTools.ManagerTeamMember.include | grep -c -e 'magic-team' || : )" "1 1 0 0"
 
 rigSettle
 if [ "$rigFails" -ne 0 ] ; then

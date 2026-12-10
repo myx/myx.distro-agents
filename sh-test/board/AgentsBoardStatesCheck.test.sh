@@ -75,7 +75,7 @@ rigAssert "the folders that were gone are back"              "$( rigStates "$rig
 echo "-- an edit in place with every other folder gone --"
 for rigState in $rigAll ; do [ "$rigState" = review ] || rm -rf "$rigStore/board/$rigState" ; done
 rigOp "$rigDir/e" --intern-op-board-upsert-move-edit review "$rigItem" --from-state:review --header:upsert:rig-mark:yes --context rig
-rigAssert "the edit succeeds"                                "$( cat "$rigDir/e.rc" ):$( LC_ALL=C grep -c '^rig-mark: yes$' "$rigStore/board/review/$rigItem" 2> /dev/null )" "0:1"
+rigAssert "the edit succeeds"                                "$( cat "$rigDir/e.rc" ):$( grep -c '^rig-mark: yes$' "$rigStore/board/review/$rigItem" 2> /dev/null )" "0:1"
 
 echo "-- an untrash into a state whose folder is gone --"
 mkdir -p "$rigStore/trash" && printf -- '---\ntype: note\n---\nwas trashed\n' > "$rigStore/trash/note-20261014T0102Z-trashed.md"
@@ -92,9 +92,9 @@ RIG_AS=magic-coordinator RIG_SCRIPT="$rigItemsFn" rigOp "$rigDir/s1" --trash-boa
 rigAssert "the coordinator's call removes it: rc 0, off the board, held in trash/ where the store is no git store" "$( cat "$rigDir/s1.rc" ):$( [ -e "$rigStore/board/pending/task-20261014T0105Z-stray" ] && printf left || printf gone ):$( [ -f "$rigStore/trash/task-20261014T0105Z-stray" ] && printf trash || printf none )" "0:gone:trash"
 printf -- '---\ntype: task\n---\nstray\n' | rigOp "$rigDir/s2" --intern-op-board-upsert-move-edit pending task-20261014T0106Z-other.md --create --upsert-from-stdin --context rig
 RIG_AS=magic-tester RIG_SCRIPT="$rigItemsFn" rigOp "$rigDir/s3" --trash-board-item --team-member magic-tester task-20261014T0106Z-other.md --from-state:pending
-rigAssert "another member's call is refused and removes nothing" "$( cat "$rigDir/s3.rc" ):$( LC_ALL=C grep -c 'only magic-coordinator writes the board' "$rigDir/s3.err" ):$( [ -f "$rigStore/board/pending/task-20261014T0106Z-other.md" ] && printf kept || printf lost )" "1:1:kept"
+rigAssert "another member's call is refused and removes nothing" "$( cat "$rigDir/s3.rc" ):$( grep -c 'only magic-coordinator writes the board' "$rigDir/s3.err" ):$( [ -f "$rigStore/board/pending/task-20261014T0106Z-other.md" ] && printf kept || printf lost )" "1:1:kept"
 RIG_AS=magic-coordinator RIG_SCRIPT="$rigItemsFn" rigOp "$rigDir/s4" --trash-board-item --team-member magic-coordinator task-20261014T0106Z-other.md
-rigAssert "a call with no state is refused with the syntax" "$( cat "$rigDir/s4.rc" ):$( LC_ALL=C grep -c 'syntax is' "$rigDir/s4.err" )" "1:1"
+rigAssert "a call with no state is refused with the syntax" "$( cat "$rigDir/s4.rc" ):$( grep -c 'syntax is' "$rigDir/s4.err" )" "1:1"
 
 echo "-- every state of the one list is taken, as a target and as a source --"
 rigTaken=""
@@ -109,19 +109,19 @@ echo "-- a state that is not of the one list is refused, and a name that only lo
 rigOp "$rigDir/x1" --intern-op-board-upsert-move-edit rig-no-state "$rigItem" --from-state:review --context rig
 rigOp "$rigDir/x2" --intern-op-board-upsert-move-edit "review parked" "$rigItem" --from-state:review --context rig
 rigOp "$rigDir/x3" --intern-op-board-upsert-move-edit parked "$rigItem" --from-state:"review parked" --context rig
-rigAssert "each is refused by name, and nothing is made"     "$( cat "$rigDir/x1.rc" "$rigDir/x2.rc" "$rigDir/x3.rc" ) $( LC_ALL=C grep -c -e 'invalid to-state: rig-no-state' -e 'invalid to-state: review parked' -e 'invalid state: review parked' "$rigDir/x1.err" "$rigDir/x2.err" "$rigDir/x3.err" | LC_ALL=C awk -F: '{ n += $NF ; } END { print n + 0 ; }' ) $( [ -e "$rigStore/board/rig-no-state" ] && printf made || printf none )" "111 3 none"
+rigAssert "each is refused by name, and nothing is made"     "$( cat "$rigDir/x1.rc" "$rigDir/x2.rc" "$rigDir/x3.rc" ) $( grep -c -e 'invalid to-state: rig-no-state' -e 'invalid to-state: review parked' -e 'invalid state: review parked' "$rigDir/x1.err" "$rigDir/x2.err" "$rigDir/x3.err" | awk -F: '{ n += $NF ; } END { print n + 0 ; }' ) $( [ -e "$rigStore/board/rig-no-state" ] && printf made || printf none )" "111 3 none"
 
 echo "-- a read with no board makes nothing --"
 rigScenario read
 mkdir -p "$rigStore"
 rigOp "$rigDir/s" --intern-op-session-context-scan magic-coordinator --all-types --context rig
 rigAssert "a scan of every state ends well"                  "$( cat "$rigDir/s.rc" )" 0
-rigAssert "and says no fault of a folder"                    "$( LC_ALL=C grep -c -i -e 'no such file' -e 'no such board state' "$rigDir/s" "$rigDir/s.err" | LC_ALL=C awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" 0
+rigAssert "and says no fault of a folder"                    "$( LC_ALL=C grep -c -i -e 'no such file' -e 'no such board state' "$rigDir/s" "$rigDir/s.err" | awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" 0
 rigOp "$rigDir/d" --manager-dashboard-read team-data
 rigAssert "the dashboard's team data block ends well"        "$( cat "$rigDir/d.rc" )" 0
-rigAssert "with no board figure, for there is no item"       "$( LC_ALL=C grep -c 'board-' "$rigDir/d" || : )" 0
+rigAssert "with no board figure, for there is no item"       "$( grep -c 'board-' "$rigDir/d" || : )" 0
 rigOp "$rigDir/r" --state-note-read --team-member magic-coordinator
-rigAssert "a read of an item of the board that is not there names no folder fault" "$( LC_ALL=C grep -c -i -e 'no such file' -e 'no such board state' "$rigDir/r" "$rigDir/r.err" | LC_ALL=C awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" 0
+rigAssert "a read of an item of the board that is not there names no folder fault" "$( LC_ALL=C grep -c -i -e 'no such file' -e 'no such board state' "$rigDir/r" "$rigDir/r.err" | awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" 0
 rigAssert "none of the reads made a board"                   "$( [ -e "$rigStore/board" ] && printf made || printf none )" none
 
 echo "-- a state added to the one list has its folder with no further code --"

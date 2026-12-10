@@ -71,7 +71,7 @@ AgentsToolsGitSourceRoots(){
 	type AgentsToolsSourceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include" || return 1
 	rootsPlain="$( AgentsToolsSourceRoots )" || return 1
 	[ -z "${MDAT_GIT_SOURCE_ROOTS:-}" ] || rootsExtra="${MDAT_GIT_SOURCE_ROOTS//:/$'\n'}"
-	printf '%s\n%s\n' "$rootsPlain" "$rootsExtra" | LC_ALL=C awk 'NF' | LC_ALL=C sort -u
+	printf '%s\n%s\n' "$rootsPlain" "$rootsExtra" | awk 'NF' | LC_ALL=C sort -u
 }
 
 ## Whether a path lies in a source tree, with its real path in agentsGitWriteTree. A path that is not there yet is resolved
@@ -150,7 +150,7 @@ AgentsToolsGitWriteSeek(){ ## command text, cwd
 	agentsGitWriteCommand="" ; agentsGitWriteTree="" ; agentsGitWriteOperand="" ; agentsGitWriteAfterArgs=()
 	case "$1" in *git*) ;; *) return 1 ;; esac
 	agentsGitWriteBase="${2:-$PWD}"
-	seekText="$( printf '%s\n' "$1" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
+	seekText="$( printf '%s\n' "$1" | sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
 	seekText="${seekText//[;&|({]/$'\n'}" ; seekText="${seekText//\`/$'\n'}"
 	set -f
 	while IFS= read -r seekLine ; do

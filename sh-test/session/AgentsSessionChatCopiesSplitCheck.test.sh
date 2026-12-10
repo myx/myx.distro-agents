@@ -43,7 +43,7 @@ echo "-- 3. each caller loads it --"
 rigUnloaded=""
 for rigFile in $( LC_ALL=C grep -rlE "^[^#]*AgentsToolsSessionChat(WakeCopies|DeliverCopy|DeliverStamp|CopiesKeep) " "$rigPkg/sh-lib" 2> /dev/null ) ; do
 	[ "$rigFile" != "$rigCopies" ] || continue
-	LC_ALL=C grep -q 'AgentsTools\.SessionChatCopies\.include' "$rigFile" || rigUnloaded="$rigUnloaded ${rigFile##*/}"
+	grep -q 'AgentsTools\.SessionChatCopies\.include' "$rigFile" || rigUnloaded="$rigUnloaded ${rigFile##*/}"
 done
 rigAssert "callers that never load the copies include" "${rigUnloaded:-none}" none
 
@@ -54,9 +54,9 @@ printf '%s\n' "$rigRead" | env -u MDAT_SPAWN_SANDBOX_ROOT MDAT_SPAWN_SESSION_ID=
 printf '%s\n' "$rigRead" | env -u MDAT_SPAWN_SANDBOX_ROOT MDAT_SPAWN_SESSION_ID="" SHELLOPTS=xtrace PS4='+${BASH_SOURCE##*/}: ' \
 	"$rigPkg/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$rigServerPid" 900202 3> /dev/null > /dev/null 2> "$rigTmp/trace"
 rigAssert "session chat include parsed by the Read (the control)" \
-	"$( LC_ALL=C grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChat\.include" "$rigTmp/trace" | awk '{ print ( $1 > 0 ) ? "parsed" : "not parsed" }' )" parsed
+	"$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChat\.include" "$rigTmp/trace" | awk '{ print ( $1 > 0 ) ? "parsed" : "not parsed" }' )" parsed
 rigAssert "copies includes parsed by the Read" \
-	"$( LC_ALL=C grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChatCopies\.include" "$rigTmp/trace" )" 0
+	"$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/AgentsTools\.SessionChatCopies\.include" "$rigTmp/trace" )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SESSION CHAT COPIES SPLIT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

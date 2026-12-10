@@ -22,9 +22,9 @@ otRc=0
 MMDAPP="$otTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigTool" --override-flag overtime 120 > "$otTmp/override.out" 2>&1 || otRc=$?
 otAssert "the flag is taken while worktime is on" "$otRc" "0"
 otAssert "and it says so rather than refusing on the clock" \
-	"$( LC_ALL=C grep -c -F 'overtime is for outside worktime' "$otTmp/override.out" )" "0"
+	"$( grep -c -F 'overtime is for outside worktime' "$otTmp/override.out" )" "0"
 otAssert "the flags read back as worktime yes and overtime yes" \
-	"$( MMDAPP="$otTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigTool" --current-flags 2>/dev/null | LC_ALL=C awk -F': ' '$1 == "worktime" || $1 == "overtime" { print $1 "=" $2 }' | LC_ALL=C cut -d' ' -f1 | LC_ALL=C tr '\n' ' ' )" "worktime=yes overtime=yes "
+	"$( MMDAPP="$otTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigTool" --current-flags 2>/dev/null | awk -F': ' '$1 == "worktime" || $1 == "overtime" { print $1 "=" $2 }' | LC_ALL=C cut -d' ' -f1 | LC_ALL=C tr '\n' ' ' )" "worktime=yes overtime=yes "
 if [ "$otFails" -ne 0 ] ; then
 	echo "⛔ SCHEDULE OVERTIME DURING WORKTIME CHECK FAILED: $otFails of $(( otPasses + otFails )) assertion(s)" >&2 ; exit 1
 fi

@@ -70,10 +70,10 @@ rigSeen="/${rigSeen#*/}"
 rigSeen="${rigSeen%%\?*}"
 printf '%s %s\n' "$rigMethod" "$rigSeen" >> "$RIG_LOG"
 if [ -n "$rigBodyIn" ] && [ -f "$rigBodyIn" ] ; then
-	cp -- "$rigBodyIn" "$RIG_BODIES/$( LC_ALL=C awk 'END { print NR ; }' "$RIG_LOG" )"
+	cp -- "$rigBodyIn" "$RIG_BODIES/$( awk 'END { print NR ; }' "$RIG_LOG" )"
 fi
 ## The site refuses a field on a transition, as the real one does: its screen carries none.
-if [ "$rigMethod" = POST ] && [ -n "$rigBodyIn" ] && [ -f "$rigBodyIn" ] && [ "${rigSeen%/transitions}" != "$rigSeen" ] && LC_ALL=C grep -q '"labels"' "$rigBodyIn" ; then
+if [ "$rigMethod" = POST ] && [ -n "$rigBodyIn" ] && [ -f "$rigBodyIn" ] && [ "${rigSeen%/transitions}" != "$rigSeen" ] && grep -q '"labels"' "$rigBodyIn" ; then
 	printf '{"errorMessages":[],"errors":{"labels":"Field labels cannot be set. It is not on the appropriate screen, or unknown."}}\n400'
 	exit 0
 fi
@@ -103,13 +103,13 @@ rigSiteReset(){
 }
 rigCalls(){ ## -- the calls the site saw, on one line
 	if [ ! -s "$rigLog" ] ; then printf 'none' ; return 0 ; fi
-	LC_ALL=C awk '{ printf "%s%s", (callCount++ ? " | " : ""), $0 ; }' "$rigLog"
+	awk '{ printf "%s%s", (callCount++ ? " | " : ""), $0 ; }' "$rigLog"
 }
 rigCallsReset(){ : > "$rigLog" ; rm -f "$rigBodies"/* ; }
 rigDid(){ ## "METHOD path" -- how many such calls the site saw since the log was last cleared
 	[ -s "$rigLog" ] || { printf '0' ; return 0 ; }
 	local rigCount
-	rigCount="$( LC_ALL=C grep -c -x -F -- "$1" "$rigLog" 2> /dev/null )" || rigCount=0
+	rigCount="$( grep -c -x -F -- "$1" "$rigLog" 2> /dev/null )" || rigCount=0
 	case "$rigCount" in ''|*[!0-9]*) rigCount=0 ;; esac
 	printf '%s' "$rigCount"
 }
@@ -117,7 +117,7 @@ rigBodiesHold(){ ## text -- how many request bodies sent since the log was last 
 	local rigBodyHit=0 rigBodyOne
 	for rigBodyOne in "$rigBodies"/* ; do
 		[ -f "$rigBodyOne" ] || continue
-		LC_ALL=C grep -q -F -- "$1" "$rigBodyOne" 2> /dev/null && rigBodyHit=$(( rigBodyHit + 1 ))
+		grep -q -F -- "$1" "$rigBodyOne" 2> /dev/null && rigBodyHit=$(( rigBodyHit + 1 ))
 	done
 	printf '%s' "$rigBodyHit"
 }
@@ -246,9 +246,9 @@ rigModels="jira+none"
 rigSeed running
 rigCallsReset
 rigOp "$rigDir/d" --intern-op-board-upsert-move-edit running "$rigItem" --from-state:running --header:upsert:rig-mark:yes --context rig
-rigAssert "the edit lands"                                   "$( cat "$rigDir/d.rc" ):$( LC_ALL=C grep -c '^rig-mark: yes$' "$rigStore/board/running/$rigItem" || : )" "0:1"
+rigAssert "the edit lands"                                   "$( cat "$rigDir/d.rc" ):$( grep -c '^rig-mark: yes$' "$rigStore/board/running/$rigItem" || : )" "0:1"
 rigAssert "and the site was never called"                    "$( rigCalls )" "none"
-rigAssert "and nothing is queued"                            "$( rigQueueFiles | LC_ALL=C awk 'END { print NR + 0 ; }' )" "0"
+rigAssert "and nothing is queued"                            "$( rigQueueFiles | awk 'END { print NR + 0 ; }' )" "0"
 
 echo "-- 5. a site fault on the Jira write never fails the board move, and its entry waits --"
 rigScenario refused
@@ -261,8 +261,8 @@ rigOp "$rigDir/e" --intern-op-board-upsert-move-edit blocked "$rigItem" --from-s
 rigAssert "the board move stands"                            "$( cat "$rigDir/e.rc" ):$( [ -f "$rigStore/board/blocked/$rigItem" ] && printf yes || printf no )" "0:yes"
 rigAssert "the item left the state it was in"                 "$( [ -e "$rigStore/board/parked/$rigItem" ] && printf left || printf gone )" gone
 rigDrain "$rigDir/e.drain"
-rigAssert "the drain says the issue was not moved"           "$( LC_ALL=C grep -c -F "its issue RIGP-900 was not" "$rigDir/e.drain.err" || : )" 1
-rigAssert "and its entry stays for the next pass"             "$( rigQueueFiles | LC_ALL=C awk 'END { print NR + 0 ; }' )" "1"
+rigAssert "the drain says the issue was not moved"           "$( grep -c -F "its issue RIGP-900 was not" "$rigDir/e.drain.err" || : )" 1
+rigAssert "and its entry stays for the next pass"             "$( rigQueueFiles | awk 'END { print NR + 0 ; }' )" "1"
 
 echo "-- 6. a move reaches the site not at all, and hands the item to the kept queue --"
 rigScenario queued
@@ -326,7 +326,7 @@ rigOp "$rigDir/i" --intern-op-board-upsert-move-edit running "$rigItem" --from-s
 rigCallsReset
 rigDrain "$rigDir/i.drain" fronted
 rigAssert "the drain runs"                                    "$( cat "$rigDir/i.drain.rc" )" 0
-rigAssert "and no call is refused as a bare name"             "$( LC_ALL=C grep -c -F 'must be a bare name' "$rigDir/i.drain.err" || : )" 0
+rigAssert "and no call is refused as a bare name"             "$( grep -c -F 'must be a bare name' "$rigDir/i.drain.err" || : )" 0
 rigAssert "and the issue is transitioned"                     "$( rigDid 'POST /rest/api/3/issue/RIGP-900/transitions' )" 1
 rigAssert "and the state label follows"                       "$( rigBodiesHold '"magic-state-running"' )" 1
 
@@ -341,7 +341,7 @@ for rigRound in 1 2 3 4 5 ; do
 done
 rigAssert "every move landed"                                 "$( cat "$rigDir"/j*.rc | LC_ALL=C tr -d '\n' )" "0000000000"
 rigAssert "and no move reached the site"                      "$( rigCalls )" "none"
-rigAssert "and the queue holds one entry for the item"         "$( rigQueueFiles | LC_ALL=C awk 'END { print NR + 0 ; }' )" "1"
+rigAssert "and the queue holds one entry for the item"         "$( rigQueueFiles | awk 'END { print NR + 0 ; }' )" "1"
 rigAssert "and it names the last state the item stood in"      "$( rigQueueHits 'parked' )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then

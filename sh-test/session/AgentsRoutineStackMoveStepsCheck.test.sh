@@ -101,15 +101,15 @@ rigCall(){ ## name, then the operation and its arguments
 }
 ## One line of a result, by its own label, as the operation prints it: its value after the label.
 rigResult(){ ## label
-	LC_ALL=C sed -n "s/^ *$1: //p" "$rigOut" 2> /dev/null | LC_ALL=C sed -n 1p
+	LC_ALL=C sed -n "s/^ *$1: //p" "$rigOut" 2> /dev/null | sed -n 1p
 }
 rigFrames(){
 	env -i HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigScn/data" \
 		bash -c '. "$1" ; AgentsToolsSessionRoutineStackLines "$2"' rig "$rigHere/routine/AgentsTools.RoutineStack.include" "$rigSession" 2> /dev/null \
-		| LC_ALL=C sed -n 's/^routine-stack: //p' | LC_ALL=C awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? " → " : "" ), $0 ; }'
+		| sed -n 's/^routine-stack: //p' | awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? " → " : "" ), $0 ; }'
 }
-rigListSum(){ LC_ALL=C cksum < "$rigList" 2> /dev/null ; }
-rigOutHolds(){ LC_ALL=C grep -c -F -- "$1" "$rigOut" 2> /dev/null || : ; }
+rigListSum(){ cksum < "$rigList" 2> /dev/null ; }
+rigOutHolds(){ grep -c -F -- "$1" "$rigOut" 2> /dev/null || : ; }
 
 echo "-- 1. a push names the frame's steps, and the step the run starts at --"
 rigScene steps
@@ -144,7 +144,7 @@ rigSumBefore="$( rigListSum )"
 rigCall s-5 --routine-stack --rewind --reason "run these steps again"
 rigAssert "the second rewind is made too"                  "$rigRc:$( rigOutHolds 'OK: --routine-stack rewind' )" "0:1"
 rigAssert "the list is byte for byte what it was"           "$( rigListSum )" "$rigSumBefore"
-rigAssert "and it still holds the items the spawner seeded" "$( LC_ALL=C grep -c -x -F -e '- [ ] rig-a-two' "$rigList" )" 1
+rigAssert "and it still holds the items the spawner seeded" "$( grep -c -x -F -e '- [ ] rig-a-two' "$rigList" )" 1
 
 echo "-- 6. the list a move reads is the one the CheckList tool writes, wherever the record is filed --"
 rigScene apart
@@ -169,7 +169,7 @@ rigAssert "and it starts past the step the member's own list has closed" "$( rig
 rigSettle(){ ## -- rc 0 once no process of this rig is left, rc 1 at the bound
 	local settleLeft=90
 	while [ "$settleLeft" -gt 0 ] ; do
-		[ "$( ps -A -ww -o args= 2> /dev/null | LC_ALL=C awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { procCount++ ; } END { print procCount + 0 ; }' )" != "0" ] || return 0
+		[ "$( ps -A -ww -o args= 2> /dev/null | awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { procCount++ ; } END { print procCount + 0 ; }' )" != "0" ] || return 0
 		sleep 1 ; settleLeft=$(( settleLeft - 1 ))
 	done
 	return 1

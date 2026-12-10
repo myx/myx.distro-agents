@@ -176,7 +176,7 @@ AgentsToolsSurfaceStanding(){ ## the operation, its arguments...
 	AgentsToolsInboxFilesInto standingFiles magic-coordinator no
 	for standingFile in ${standingFiles[@]+"${standingFiles[@]}"} ; do
 		case "${standingFile##*/}" in note-*.md) ;; *) continue ;; esac
-		[ "$( LC_ALL=C awk 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } $0 == "standing: yes" { print "yes" ; exit ; }' "$standingFile" )" = yes ] || continue
+		[ "$( awk 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } $0 == "standing: yes" { print "yes" ; exit ; }' "$standingFile" )" = yes ] || continue
 		standingHead="$( LC_ALL=C awk 'dashes >= 2 && /^# / { print substr( $0, 3 ) ; exit ; } $0 == "---" { dashes++ ; }' "$standingFile" )"
 		printf 'note\t%s\t%s\n' "${standingFile##*/}" "${standingHead:-$standingFile}"
 	done
@@ -194,7 +194,7 @@ AgentsToolsSurfaceStanding(){ ## the operation, its arguments...
 ## warnings have their own lines in the brief.
 AgentsToolsSurfaceBriefText(){
 	local briefRows briefLine
-	briefRows="$( AgentsToolsSurfaceStanding briefing 2> /dev/null | LC_ALL=C awk -F'\t' '
+	briefRows="$( AgentsToolsSurfaceStanding briefing 2> /dev/null | awk -F'\t' '
 		$1 == "order" { printf "- order %s%s: %s\n", $2, ( $4 == "none" ? "" : " (until " $4 ")" ), $5 ; }
 		$1 == "note" { printf "- note %s: %s\n", $2, $3 ; }' )" || briefRows=""
 	[ -n "$briefRows" ] || briefRows="(none in force)"
@@ -229,7 +229,7 @@ AgentsToolsSurfaceLockGive(){ ## the operation
 
 ## The note with only its `# Standing directives` section changed: the section's lines (given in the environment as SURFACE_LINES) replace it, or are appended.
 AgentsToolsSurfaceRewrite(){ ## the note path
-	SURFACE_LINES="$SURFACE_LINES" LC_ALL=C awk -v heading="$agentsSurfaceHeading" '
+	SURFACE_LINES="$SURFACE_LINES" awk -v heading="$agentsSurfaceHeading" '
 		BEGIN { new = ENVIRON["SURFACE_LINES"] ; }
 		$0 == heading { on = 1 ; seen = 1 ; print ; print "" ; if ( new != "" ) { print new ; print "" ; } ; next ; }
 		on && /^# / { on = 0 ; }
@@ -245,13 +245,13 @@ AgentsToolsSurfaceStateWrite(){ ## the operation, wait seconds, set|end, id, the
 	local writeOp="$1" writeWait="$2" writeMode="$3" writeId="$4" writeLine="${5:-}" writeNote writeRc=0 writeContent writeHad writeKept
 	AgentsToolsSurfaceLockTake "$writeOp" "directive-$writeMode" "$writeWait" || return 1
 	writeNote="$( AgentsToolsSurfaceNotePath )"
-	writeHad="$( AgentsToolsSurfaceOrders | LC_ALL=C awk -F'\t' -v want="$writeId" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' )"
+	writeHad="$( AgentsToolsSurfaceOrders | awk -F'\t' -v want="$writeId" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' )"
 	if [ "$writeMode" = end ] && [ "$writeHad" = 0 ] ; then
 		AgentsToolsSurfaceLockGive "$writeOp"
 		echo "$MDSC_CMD: ⛔ ERROR: $writeOp: no directive $writeId stands in the state-note" >&2
 		return 1
 	fi
-	writeKept="$( AgentsToolsSurfaceOrders | LC_ALL=C awk -F'\t' -v skip="$writeId" '$1 != skip { printf "- %s | set %s | expires-at: %s | %s\n", $1, $2, $3, $4 ; }' )"
+	writeKept="$( AgentsToolsSurfaceOrders | awk -F'\t' -v skip="$writeId" '$1 != skip { printf "- %s | set %s | expires-at: %s | %s\n", $1, $2, $3, $4 ; }' )"
 	[ "$writeMode" != set ] || writeKept="${writeKept:+$writeKept$'\n'}$writeLine"
 	export SURFACE_LINES="$writeKept"
 	writeContent="$( AgentsToolsSurfaceRewrite "$writeNote" )" || writeRc=1
@@ -283,7 +283,7 @@ AgentsToolsSurfaceDirectiveSet(){ ## the operation, its arguments...
 		esac
 	done
 	AgentsToolsSurfaceCaller "$setOp" write || return 1
-	setText="$( printf '%s' "$setText" | LC_ALL=C tr '\n\r\t' '   ' | LC_ALL=C tr -s ' ' | LC_ALL=C sed -e 's/^ //' -e 's/ $//' -e 's/ | / - /g' )"
+	setText="$( printf '%s' "$setText" | LC_ALL=C tr '\n\r\t' '   ' | LC_ALL=C tr -s ' ' | sed -e 's/^ //' -e 's/ $//' -e 's/ | / - /g' )"
 	[ -n "$setText" ] && [ "${#setText}" -le 400 ] || { echo "$MDSC_CMD: ⛔ ERROR: $setOp: --text is the order in one line of at most 400 characters" >&2 ; return 1 ; }
 	case "$setExpires" in
 		none|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\ [0-9][0-9]:[0-9][0-9]) ;;
@@ -315,7 +315,7 @@ AgentsToolsSurfaceDirectiveEnd(){ ## the operation, its arguments...
 	AgentsToolsSurfaceCaller "$endOp" write || return 1
 	[ -n "$endId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $endOp: --id is needed" >&2 ; return 1 ; }
 	case "$endWait" in ''|*[!0-9]*) echo "$MDSC_CMD: ⛔ ERROR: $endOp: --wait is whole seconds: $endWait" >&2 ; return 1 ;; esac
-	endAt="$( AgentsToolsSurfaceOrders | LC_ALL=C awk -F'\t' -v want="$endId" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' )"
+	endAt="$( AgentsToolsSurfaceOrders | awk -F'\t' -v want="$endId" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' )"
 	[ "$endAt" != 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: $endOp: no directive $endId stands in the state-note" >&2 ; return 1 ; }
 	AgentsToolsSurfaceStateWrite "$endOp" "$endWait" end "$endId" || return 1
 	printf 'DIRECTIVE: %s ended\n' "$endId"

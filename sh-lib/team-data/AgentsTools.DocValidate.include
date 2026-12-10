@@ -122,7 +122,7 @@ AgentsToolsDocValidateVaultItemName(){ ## item file name
 
 ## The kind of a vault type word, rc 1 where no vault contract names it.
 AgentsToolsDocValidateVaultKind(){ ## type word
-	AgentsToolsDocValidateVaultTypes | LC_ALL=C awk -F'\t' -v typeWord="$1" '$1 == typeWord { print $2 ; found = 1 ; exit ; } END { exit ( found ? 0 : 1 ) ; }'
+	AgentsToolsDocValidateVaultTypes | awk -F'\t' -v typeWord="$1" '$1 == typeWord { print $2 ; found = 1 ; exit ; } END { exit ( found ? 0 : 1 ) ; }'
 }
 
 ## Whether the row of a rule refuses or reports at a site: `check` (the validator called) or `write` (a writer's gate). The
@@ -166,8 +166,8 @@ AgentsToolsDocValidateRoutineNames(){
 AgentsToolsDocValidateTypeRows(){ ## contract file, the document's file name (empty for none)
 	local rowsRoutines=""
 	## A contract that has a key of the value form `routine` (board items' `handler-routine`) is read with the names of the routines there are.
-	LC_ALL=C grep -q -F '| `routine`' "$1" 2> /dev/null && rowsRoutines="$( AgentsToolsDocValidateRoutineNames )"
-	DOC_ROUTINES="$rowsRoutines" DOC_NAME="${2:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsDocTypeCheck.awk" "$1" - | LC_ALL=C sed -n $'s/^ROW\t//p'
+	grep -q -F '| `routine`' "$1" 2> /dev/null && rowsRoutines="$( AgentsToolsDocValidateRoutineNames )"
+	DOC_ROUTINES="$rowsRoutines" DOC_NAME="${2:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsDocTypeCheck.awk" "$1" - | sed -n $'s/^ROW\t//p'
 }
 
 ## The rule set of a type kind, as the validator prints it: a row for each fault, the rule of a reporting row `report-` first.
@@ -226,7 +226,7 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules
 	fi
 	[ -z "$gateContract" ] || gateAfterRows="$gateAfterRows$( printf '%s\n' "$gateAfter" | AgentsToolsDocValidateTypeRows "$gateContract" "$gateName" | LC_ALL=C cut -f 2- )"
 	if [ -n "$gateLogSkip" ] && [ -n "$gateAfterRows" ] ; then
-		gateAfterRows="$( printf '%s' "$gateAfterRows" | LC_ALL=C awk -v skip="$gateLogSkip" 'BEGIN { n = split( skip, s, " " ) ; for ( i = 1 ; i <= n ; i++ ) drop[s[i]]++ ; } !( $1 in drop )' )"
+		gateAfterRows="$( printf '%s' "$gateAfterRows" | awk -v skip="$gateLogSkip" 'BEGIN { n = split( skip, s, " " ) ; for ( i = 1 ; i <= n ; i++ ) drop[s[i]]++ ; } !( $1 in drop )' )"
 	fi
 	## The faults the item has now, by rule and text.
 	gateBeforeIds=""
@@ -238,11 +238,11 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules
 	if [ "$gateStore" = inbox ] ; then
 		[ "$gateRules" != whole ] || gateBeforeIds="$( printf '%s\n' "$gateBeforeIds" | LC_ALL=C grep -v -E $'^contract-(frontmatter|key)\t' || : )"
 		[ -n "$gateContract" ] || { [ "$gateRules" != whole ] && [ "$gateMode" != create ] ; } \
-			|| printf '%s\n' "$gateAfter" | LC_ALL=C awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { closedFm = 1 ; exit ; } END { exit !closedFm ; }' \
+			|| printf '%s\n' "$gateAfter" | awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { closedFm = 1 ; exit ; } END { exit !closedFm ; }' \
 			|| gateAfterRows="${gateAfterRows}contract-frontmatter"$'\t'"the document has no complete frontmatter block"$'\t'$'\n'
 	fi
 	## The faults the write introduces: those after it that the item did not already have, a repeated fault counted as often as it is.
-	gateNew="$( printf '%s\n' "$gateAfterRows" | LC_ALL=C sed '/^$/d' | OLD="$gateBeforeIds" LC_ALL=C awk -F'\t' '
+	gateNew="$( printf '%s\n' "$gateAfterRows" | sed '/^$/d' | OLD="$gateBeforeIds" awk -F'\t' '
 		BEGIN { oldN = split( ENVIRON["OLD"], oldRows, "\n" ) ; for ( oldIdx = 1 ; oldIdx <= oldN ; oldIdx++ ) have[oldRows[oldIdx]]++ ; }
 		{ id = $1 "\t" $2 ; if ( have[id] > 0 ) { have[id]-- ; next ; } print ; }
 	' )"

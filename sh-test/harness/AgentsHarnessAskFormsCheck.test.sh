@@ -47,13 +47,13 @@ rigHolds(){ ## file, text
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; verdictSeen = 1 ; exit ; } END { if ( ! verdictSeen ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; verdictSeen = 1 ; exit ; } END { if ( ! verdictSeen ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRecordFile(){
 	local recordFile
@@ -82,7 +82,7 @@ rigRecordId(){
 }
 ## The emoji placed on, or taken off, one post, in the order asked for.
 rigReacted(){ ## reactions|reactions.removed, ts suffix
-	LC_ALL=C awk -v wantTs="1700000001.$2" '$1 == wantTs { reactNames = reactNames ( reactNames == "" ? "" : " " ) $2 ; } END { print reactNames ; }' "$rigScenarioDir/$1" 2>/dev/null
+	awk -v wantTs="1700000001.$2" '$1 == wantTs { reactNames = reactNames ( reactNames == "" ? "" : " " ) $2 ; } END { print reactNames ; }' "$rigScenarioDir/$1" 2>/dev/null
 }
 
 ## The text a post or an edit carries, as sent.
@@ -92,12 +92,12 @@ rigTextOf(){ ## body file
 }
 ## What an edit must carry: the post's text less How to answer; a permission's refusal line stays.
 rigClosedOf(){ ## the body file of the post
-	rigTextOf "$1" | LC_ALL=C sed -e 's/\\n\\n\*\*✅ How to answer\*\*.*\(\\n\\n_Refusal:_ .*\)$/\1/' -e 's/\\n\\n\*\*✅ How to answer\*\*.*$//'
+	rigTextOf "$1" | sed -e 's/\\n\\n\*\*✅ How to answer\*\*.*\(\\n\\n_Refusal:_ .*\)$/\1/' -e 's/\\n\\n\*\*✅ How to answer\*\*.*$//'
 }
 ## An edit as the send builds one: <names the post>:<has blocks>:<has How to answer>.
 rigEditShape(){ ## edit body file, ts of the post
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk -v wantTs="\"ts\":\"$2\"" 'index( $0, wantTs ) { tsCount++ ; } index( $0, "\"blocks\":[" ) { blocksCount++ ; } index( $0, "How to answer" ) { howCount++ ; } END { printf "%d:%d:%d", tsCount, blocksCount, howCount ; }' "$1"
+	awk -v wantTs="\"ts\":\"$2\"" 'index( $0, wantTs ) { tsCount++ ; } index( $0, "\"blocks\":[" ) { blocksCount++ ; } index( $0, "How to answer" ) { howCount++ ; } END { printf "%d:%d:%d", tsCount, blocksCount, howCount ; }' "$1"
 }
 
 rigScenarioDir=""
@@ -190,15 +190,15 @@ rigAssert "one: its options numbered, how to choose one" \
 	"$( ASKP_F_question='Which?' ASKP_OPTIONS=$'a\nb' rigFill post ask-question.post.format.md one | tail -n 7 )" \
 	$'- 1️⃣ a\n- 2️⃣ b\n\n**✅ How to answer**\n- click the number of your choice\n- or reply with its number, or with the first word of the option\n- the word first; a comment after a comma, or on the next lines'
 rigAssert "many: past the tenth an option has a plain number" \
-	"$( ASKP_F_question='Which?' ASKP_OPTIONS=$'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk' rigFill post ask-question.post.format.md many | LC_ALL=C sed -n '15,20p' )" \
+	"$( ASKP_F_question='Which?' ASKP_OPTIONS=$'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk' rigFill post ask-question.post.format.md many | sed -n '15,20p' )" \
 	$'- 🔟 j\n- 11. k\n\n**✅ How to answer**\n- click each number you choose, then 🆗 to send\n- or reply with the numbers or first words, separated by spaces or commas, for example `1 3`'
 rigAssert "many: the emoji placed stop at the tenth, then the OK mark that sends" \
 	"$( ASKP_OPTIONS=$'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk' rigFill reactions ask-question.post.format.md many | tr '\n' ' ' )" \
 	"one two three four five six seven eight nine keycap_ten ok "
 rigAssert "many: its post names no check mark, the mark of an answered question" \
-	"$( ASKP_F_question='Which?' ASKP_OPTIONS=$'a\nb' rigFill post ask-question.post.format.md many | LC_ALL=C awk '/How to answer/ { inAnswer = 1 ; } inAnswer && /✅ to send|white_check_mark/ { hitCount++ ; } END { printf "%d:%d", inAnswer, hitCount ; }' )" "1:0"
+	"$( ASKP_F_question='Which?' ASKP_OPTIONS=$'a\nb' rigFill post ask-question.post.format.md many | awk '/How to answer/ { inAnswer = 1 ; } inAnswer && /✅ to send|white_check_mark/ { hitCount++ ; } END { printf "%d:%d", inAnswer, hitCount ; }' )" "1:0"
 rigAssert "an optional field with no value leaves its heading out" \
-	"$( ASKP_F_question='Go?' rigFill post ask-question.post.format.md text | LC_ALL=C awk '/Go\?/ { seenQuestion = 1 ; } /Options|Context/ { hitCount++ ; } END { printf "%d:%d", seenQuestion, hitCount ; }' )" "1:0"
+	"$( ASKP_F_question='Go?' rigFill post ask-question.post.format.md text | awk '/Go\?/ { seenQuestion = 1 ; } /Options|Context/ { hitCount++ ; } END { printf "%d:%d", seenQuestion, hitCount ; }' )" "1:0"
 rigAssert "a required slot with no value refuses the fill" \
 	"$( ASKP_F_question='Right?' ASKP_F_understood=U ASKP_F_source=S rigFill post confirm-readback.post.format.md confirm )" \
 	"AgentsAskPostFill.awk: the slot {{will-do}} is required and has no value"
@@ -259,7 +259,7 @@ rigStart reaction-refused
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'ok' )"
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Should the rig go on?\",\"select\":\"yes-no\"}"
 rigAssert "a refused reaction never fails the ask"     "$( rigVerdictLine )" "VERDICT: yes"
-rigAssert "and it is logged"                           "$( LC_ALL=C grep -c 'could not be added on CRIG00001:1700000001.000101' "$rigScenarioDir/err" )" 2
+rigAssert "and it is logged"                           "$( grep -c 'could not be added on CRIG00001:1700000001.000101' "$rigScenarioDir/err" )" 2
 
 rigStart yes-no-by-wait
 rigThread 000101 "$( rigReactions "$rigBoth" x )" ""
@@ -324,14 +324,14 @@ rigAssert "explain, with its call"                     "$( rigHolds "$rigScenari
 rigAssert "update, with its call"                      "$( rigHolds "$rigScenarioDir/out" "- update: AskQuestion pending_id=$rigReturnedId revise=true with the fields you change." )" yes
 rigAssert "discard, with its call"                     "$( rigHolds "$rigScenarioDir/out" "- discard: AskQuestion pending_id=$rigReturnedId withdraw=<why>." )" yes
 rigAssert "take it as the answer, with its call"       "$( rigHolds "$rigScenarioDir/out" "- take it as the answer: AskQuestion pending_id=$rigReturnedId readback=<the answer you take the reply to mean> understood=<why>." )" yes
-rigAssert "the last line is the re-wait call"          "$( LC_ALL=C awk 'END { print ; }' "$rigScenarioDir/out" )" "AskQuestion pending_id=$rigReturnedId"
+rigAssert "the last line is the re-wait call"          "$( awk 'END { print ; }' "$rigScenarioDir/out" )" "AskQuestion pending_id=$rigReturnedId"
 rigAssert "the reply is kept on the record"            "$( rigHolds "$( rigRecordFile )" 'What does beta cover?' )" yes
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'What does beta cover?' )$( rigMessage 000300 URIGSELF1 'beta is the lint.' )$( rigMessage 000400 URIGOWNER 'beta' )"
 rigPosts="$( rigCalls chat.postMessage )"
 rigCall 60 AskQuestion "{\"pending_id\":\"$rigReturnedId\"}"
 rigAssert "after the explanation, the next reply is the answer" "$( rigVerdictLine )" "VERDICT: beta"
 rigAssert "the re-wait posts nothing itself: its one post is the confirmation reply of the answer it applied, made once" \
-	"$(( $( rigCalls chat.postMessage ) - rigPosts )):$( rigHolds "$rigScenarioDir/post.$( < "$rigScenarioDir/posts" )" '✅ Read: `beta` by' ):$( LC_ALL=C grep -l -F -- '✅ Read: `beta` by' "$rigScenarioDir"/post.[0-9]* 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "1:yes:1"
+	"$(( $( rigCalls chat.postMessage ) - rigPosts )):$( rigHolds "$rigScenarioDir/post.$( < "$rigScenarioDir/posts" )" '✅ Read: `beta` by' ):$( LC_ALL=C grep -l -F -- '✅ Read: `beta` by' "$rigScenarioDir"/post.[0-9]* 2>/dev/null | awk 'END { print NR + 0 ; }' )" "1:yes:1"
 rigAssert "the record closes with it"                  "$( rigRecordField status )" reply-received
 
 rigStart returned-readback
@@ -401,13 +401,13 @@ rigThread 000101 "$( rigReactions "$rigBoth" +1 )" "$( rigMessage 000150 URIGOWN
 rigCall 60 AskQuestion "{\"pending_id\":\"$rigRootId\",\"revise\":true,\"question\":\"Run every check?\",\"select\":\"yes-no\"}" ; rigKilled=$?
 rigAssert "the second update ran to its answer"        "$rigKilled" 0
 rigAssert "the update before it is removed"            "$( tr '\n' ' ' 2>/dev/null < "$rigScenarioDir/deleted" )" "1700000001.000201 "
-rigAssert "the root is still marked once"              "$( rigReacted reactions 000101 | LC_ALL=C awk -v RS=' ' '$1 == "recycle" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
+rigAssert "the root is still marked once"              "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "recycle" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "the emoji that no longer answer leave the root, and those of the live form leave it with the answered mark" "$( rigReacted reactions.removed 000101 )" "one two three four ok +1 x"
-rigAssert "and the missing ones are placed on it"      "$( rigReacted reactions 000101 | LC_ALL=C awk -v RS=' ' '$1 == "+1" || $1 == "x" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 2
+rigAssert "and the missing ones are placed on it"      "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "+1" || $1 == "x" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 2
 rigAssert "a click on the root answers the live version" "$( rigVerdictLine )" "VERDICT: yes"
 rigAssert "the same record and id throughout"          "$( rigRecordCount ):$( rigRecordId )" "1:$rigRootId"
 rigAssert "now at its second revision"                 "$( rigRecordField revisions )" 2
-rigAssert "the record keeps both revisions"            "$( LC_ALL=C grep -c '^## Revision ' "$( rigRecordFile )" )" 2
+rigAssert "the record keeps both revisions"            "$( grep -c '^## Revision ' "$( rigRecordFile )" )" 2
 
 rigStart revise-root-live-click
 rigThread 000101 "" "$( rigMessage 000150 URIGOWNER 'which ones are fast?' )"
@@ -445,7 +445,7 @@ rigThreadPosts 000101 000201
 rigCall 60 AskQuestion "{\"pending_id\":\"$rigThreadId\",\"revise\":true,\"context\":\"alpha takes a minute\"}" from-read ; rigKilled=$?
 rigAssert "the first update is posted and waits"       "$rigKilled" 1
 rigAssert "it is a new reply in the same thread"       "$( LC_ALL=C sed -n '/.*"thread_ts":"\([0-9.]*\)".*/{s//\1/p;q;}' "$rigScenarioDir/post.2" )" "1700000001.000001"
-rigAssert "the version before it is marked"            "$( rigReacted reactions 000101 | LC_ALL=C awk -v RS=' ' '$1 == "recycle" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
+rigAssert "the version before it is marked"            "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "recycle" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "and loses the answer emoji"                 "$( rigReacted reactions.removed 000101 )" "one two three"
 rigAssert "and is edited"                              "$( tr '\n' ' ' 2>/dev/null < "$rigScenarioDir/edited" )" "1700000001.000101 "
 rigAssert "the edit is a whole message, as the send builds one: it names that post, has blocks, no How to answer" \
@@ -459,7 +459,7 @@ rigThreadPosts 000101 000201 000301
 rigCall 60 AskQuestion "{\"pending_id\":\"$rigThreadId\",\"revise\":true,\"context\":\"alpha takes a minute, beta two\"}" from-read ; rigKilled=$?
 rigAssert "the second update is posted and waits"      "$rigKilled" 1
 rigAssert "a post for each version of the question, and nothing deleted" "$( rigCalls chat.postMessage ):$( rigCalls chat.delete )" "3:0"
-rigAssert "the second version is marked too"           "$( rigReacted reactions 000201 | LC_ALL=C awk -v RS=' ' '$1 == "recycle" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
+rigAssert "the second version is marked too"           "$( rigReacted reactions 000201 | awk -v RS=' ' '$1 == "recycle" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "and loses the answer emoji"                 "$( rigReacted reactions.removed 000201 )" "one two three"
 rigAssert "and is edited the same way"                 "$( rigEditShape "$rigScenarioDir/edit.1700000001.000201" 1700000001.000201 )" "1:1:0"
 rigAssert "to its own text, updated title and context kept, less How to answer" \
@@ -473,7 +473,7 @@ rigAssert "the click on the live version is the answer" "$( rigVerdictLine )" "V
 
 echo "-- asked again in a thread that other numbered questions share: its number still routes its replies --"
 rigWaitId(){ ## -> the pending id the last call left to wait on
-	LC_ALL=C sed -n '/^WAIT-ID: ask:/{s///p;q;}' "$rigScenarioDir/out"
+	sed -n '/^WAIT-ID: ask:/{s///p;q;}' "$rigScenarioDir/out"
 }
 rigFieldOf(){ ## pending id, field
 	LC_ALL=C awk -v wantKey="$2" '$0 == "---" { if ( ++fenceCount == 2 ) { exit ; } next ; } fenceCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; fieldSeen = 1 ; exit ; } END { if ( ! fieldSeen ) { print "none" ; } ; }' \
@@ -538,11 +538,11 @@ rigCall 30 AskQuestion "{$rigAsk,\"question\":\"Should the rig go on?\",\"select
 rigAssert "posted, not waited on"                      "$( rigFirstLine "$rigScenarioDir/out" )" "ASK-RESULT: POSTED"
 rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"the rig went on by itself\"}"
 rigAssert "it is withdrawn"                            "$( rigFirstLine "$rigScenarioDir/out" )" "ASK-RESULT: WITHDRAWN"
-rigAssert "the root gets the cancelled mark"           "$( rigReacted reactions 000101 | LC_ALL=C awk -v RS=' ' '$1 == "no_entry_sign" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
+rigAssert "the root gets the cancelled mark"           "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "no_entry_sign" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "and loses the answer emoji"                 "$( rigReacted reactions.removed 000101 )" "+1 x"
 rigAssert "and is edited, as a whole message"          "$( rigEditShape "$rigScenarioDir/edit.1700000001.000101" 1700000001.000101 )" "1:1:0"
 rigAssert "to the text it was sent with, less How to answer" "$( rigTextOf "$rigScenarioDir/edit.1700000001.000101" )" "$( rigClosedOf "$rigScenarioDir/post.1" )"
-rigAssert "which ends with the question itself"        "$( rigTextOf "$rigScenarioDir/edit.1700000001.000101" | LC_ALL=C sed 's/^.*# ❓ Question/# ❓ Question/' )" '# ❓ Question\n\nShould the rig go on?'
+rigAssert "which ends with the question itself"        "$( rigTextOf "$rigScenarioDir/edit.1700000001.000101" | sed 's/^.*# ❓ Question/# ❓ Question/' )" '# ❓ Question\n\nShould the rig go on?'
 rigAssert "the result says what became of the post: it stays, noted, because of the talk on it" "$( rigHolds "$rigScenarioDir/out" 'Its post stays' ):$( rigHolds "$rigScenarioDir/out" 'somebody replied or reacted there' )" yes:yes
 ## Asked again, changed, then discarded: the root is edited to its own first text, and the update loses its emoji.
 rigStart discard-root-updated
@@ -555,7 +555,7 @@ rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"no l
 rigAssert "it is withdrawn"                            "$( rigFirstLine "$rigScenarioDir/out" )" "ASK-RESULT: WITHDRAWN"
 rigAssert "the root is edited, and only the root"      "$( tr '\n' ' ' 2>/dev/null < "$rigScenarioDir/edited" ):$( rigEditShape "$rigScenarioDir/edit.1700000001.000101" 1700000001.000101 )" "1700000001.000101 :1:1:0"
 rigAssert "to its own first text, not the update's"    "$( rigTextOf "$rigScenarioDir/edit.1700000001.000101" ):$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'Run every check?' )" "$( rigClosedOf "$rigScenarioDir/post.1" ):no"
-rigAssert "the root gets the cancelled mark"           "$( rigReacted reactions 000101 | LC_ALL=C awk -v RS=' ' '$1 == "no_entry_sign" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
+rigAssert "the root gets the cancelled mark"           "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "no_entry_sign" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "and the update under it loses its answer emoji" "$( rigReacted reactions.removed 000201 )" "+1 x"
 
 echo "-- a discarded question nobody engaged with, the tooling's own reminder under it: both deleted, nothing posted --"
@@ -605,7 +605,7 @@ rigAssert "the post is edited, nothing is posted or deleted, and the record name
 	"$( rigCalls chat.postMessage ):$( rigCalls chat.update ):$( tr '\n' ' ' 2>/dev/null < "$rigScenarioDir/deleted" ):$( rigRecordField revision-ts ):$( rigRecordField revisions ):$( rigRecordField superseded )" \
 	"1:1::1700000001.000101:1:none"
 rigAssert "the edit carries the change" "$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'alpha takes a minute' )" yes
-rigAssert "and the post is not marked as left behind" "$( rigReacted reactions 000101 | LC_ALL=C awk -v RS=' ' '$1 == "recycle" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 0
+rigAssert "and the post is not marked as left behind" "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "recycle" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 0
 
 ## The floor holds the asker's own words only: a line the tooling adds, over every limit, holds nothing back.
 rigStart discard-below-floor
@@ -629,8 +629,8 @@ rigCall 30 AskQuestion "{$rigAsk,\"question\":\"Should the rig go on?\",\"select
 rigCall 30 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"the rig went on by itself\"}" ; rigKilled=$?
 rigAssert "a refused edit never fails the discard"     "$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status )" "0:ASK-RESULT: WITHDRAWN:withdrawn"
 rigAssert "the edit is asked for once, never again, and nothing is edited" "$( rigCalls chat.update ):$( tr '\n' ' ' 2>/dev/null < "$rigScenarioDir/edit-refused" ):$( [ -e "$rigScenarioDir/edited" ] && printf edited || printf none )" "1:1700000001.000101 :none"
-rigAssert "the post still gets the cancelled mark and loses the answer emoji" "$( rigReacted reactions 000101 | LC_ALL=C awk -v RS=' ' '$1 == "no_entry_sign" { hitCount++ ; } END { printf "%d", hitCount ; }' ):$( rigReacted reactions.removed 000101 )" "1:+1 x"
-rigAssert "and it is logged, not dropped"              "$( LC_ALL=C grep -c -F 'the post CRIG00001:1700000001.000101 could not be edited to drop its How to answer part' "$rigScenarioDir/err" )" 1
+rigAssert "the post still gets the cancelled mark and loses the answer emoji" "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "no_entry_sign" { hitCount++ ; } END { printf "%d", hitCount ; }' ):$( rigReacted reactions.removed 000101 )" "1:+1 x"
+rigAssert "and it is logged, not dropped"              "$( grep -c -F 'the post CRIG00001:1700000001.000101 could not be edited to drop its How to answer part' "$rigScenarioDir/err" )" 1
 ## The edit asked of the send (--update-ts): Slack's answer is final, nothing queued or emailed, logged as an edit.
 rigSendUpdate(){ ## -> the rc of one edit of the question's post, its output kept
 	local updateRc=0
@@ -641,12 +641,12 @@ rigSendUpdate(){ ## -> the rc of one edit of the question's post, its output kep
 	printf '%s' "$updateRc"
 }
 rigSendLogged(){ ## -> the outcome and reason of the newest line of the send log
-	LC_ALL=C awk -F'\t' '{ lastLine = $6 " " $7 ; } END { print lastLine ; }' "$rigScenarioDir/ws/.local/agents"/comms-slack-send.*.log 2>/dev/null
+	awk -F'\t' '{ lastLine = $6 " " $7 ; } END { print lastLine ; }' "$rigScenarioDir/ws/.local/agents"/comms-slack-send.*.log 2>/dev/null
 }
 rigUpdates="$( rigCalls chat.update )"
 rigAssert "the send fails an edit Slack refuses, asking once" "$( rigSendUpdate ):$(( $( rigCalls chat.update ) - rigUpdates ))" "1:1"
 rigAssert "it says the message stands as it was, with nothing queued or emailed" \
-	"$( LC_ALL=C grep -c -F 'the message CRIG00001:1700000001.000101 was NOT edited -- Slack answered and did not edit it. It stands as it was: an edit is not queued, and no email is sent.' "$rigScenarioDir/send.err" ):$( LC_ALL=C grep -c -e 'notifying by email' -e 'nothing was posted' "$rigScenarioDir/send.err" )" "1:0"
+	"$( grep -c -F 'the message CRIG00001:1700000001.000101 was NOT edited -- Slack answered and did not edit it. It stands as it was: an edit is not queued, and no email is sent.' "$rigScenarioDir/send.err" ):$( grep -c -e 'notifying by email' -e 'nothing was posted' "$rigScenarioDir/send.err" )" "1:0"
 rigAssert "and it is logged as an edit that did not happen" "$( rigSendLogged )" "failed not edited: Slack answered and did not edit it error=cant_update_message"
 rm -f "$rigScenarioDir/edit-refuse"
 rigAssert "an edit Slack makes is logged as an edit, never as a post" "$( rigSendUpdate ):$( rigSendLogged )" "0:ok edited ts=1700000001.000101"
@@ -655,7 +655,7 @@ rigStart discard-threaded
 printf '{"ok":true,"messages":[{"ts":"1700000001.000001","user":"URIGOWNER","text":"the thread"},{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","thread_ts":"1700000001.000001"},{"ts":"1700000001.000150","user":"URIGOWNER","text":"which is fastest?","thread_ts":"1700000001.000001"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
 rigCall 30 AskQuestion "{\"to\":\"CRIG00001:1700000001.000001\",\"address_to\":\"URIGOWNER\",\"question\":\"Which check first?\",\"select\":\"one\",$rigOptions,\"wait\":false}"
 rigCall 60 AskQuestion "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"no longer needed\"}"
-rigAssert "a threaded question: its post gets the cancelled mark" "$( rigReacted reactions 000101 | LC_ALL=C awk -v RS=' ' '$1 == "no_entry_sign" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
+rigAssert "a threaded question: its post gets the cancelled mark" "$( rigReacted reactions 000101 | awk -v RS=' ' '$1 == "no_entry_sign" { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "and loses the answer emoji"                 "$( rigReacted reactions.removed 000101 )" "one two three"
 rigAssert "and is edited, as a whole message"          "$( tr '\n' ' ' 2>/dev/null < "$rigScenarioDir/edited" ):$( rigEditShape "$rigScenarioDir/edit.1700000001.000101" 1700000001.000101 )" "1700000001.000101 :1:1:0"
 rigAssert "to the text it was sent with, less How to answer" "$( rigTextOf "$rigScenarioDir/edit.1700000001.000101" )" "$( rigClosedOf "$rigScenarioDir/post.1" )"
@@ -679,8 +679,8 @@ rigAssert "the post names the clicks"                  "$( rigHolds "$rigScenari
 rigThread 000101 "$( rigReactions "$rigBoth" one )" ""
 rigCall 60 RequestPermission "{\"pending_id\":\"$( rigRecordId )\"}"
 rigAssert "a click on the one allows once"             "$( rigVerdictLine )" "VERDICT: allow-once"
-rigAssert "signed by whoever clicked"                  "$( LC_ALL=C sed -n '/^ANSWERED-BY: /{s///p;q;}' "$rigScenarioDir/out" )" "URIGOWNER"
-rigAssert "and the grant is written as a typed allow-once is" "$( LC_ALL=C grep -c '^GRANT: ' "$rigScenarioDir/out" )" 1
+rigAssert "signed by whoever clicked"                  "$( sed -n '/^ANSWERED-BY: /{s///p;q;}' "$rigScenarioDir/out" )" "URIGOWNER"
+rigAssert "and the grant is written as a typed allow-once is" "$( grep -c '^GRANT: ' "$rigScenarioDir/out" )" 1
 rigStart permission-deny
 rigCall 60 Write "{\"path\":\"/dev/null/rig-forms/q\",\"content\":\"x\"}"
 rigThread 000101 "$( rigReactions "$rigBoth" one x )" ""
@@ -693,7 +693,7 @@ rigOwnToken="rig-user-token-TESTER"
 rigCoordinatorToken="rig-user-token-COORD"
 ## How many calls of one method went out under one token: the fake curl keeps each call with its token.
 rigCallsAs(){ ## method, token, optional rest of the line (a reaction's "<ts> <name>")
-	LC_ALL=C awk -v wantCall="$1 $2${3:+ $3}" '$0 == wantCall { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
+	awk -v wantCall="$1 $2${3:+ $3}" '$0 == wantCall { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
 }
 ## The answer emoji of a permission on one post, as placed under one token: "<x>:<one>:<repeat>".
 rigSeededAs(){ ## token, ts suffix
@@ -706,7 +706,7 @@ rigPermissionAsk(){ ## the path of the refused write, the call's to and its othe
 }
 ## How many records of the scenario say one identity asked.
 rigRecordsAskedAs(){ ## bot|member
-	LC_ALL=C grep -l -x -F "ask-identity: $1" "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }'
+	grep -l -x -F "ask-identity: $1" "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md 2>/dev/null | awk 'END { print NR + 0 ; }'
 }
 ## The token one post of the scenario went out under: the fake curl keeps it beside the post.
 rigPostedAs(){ ## post number
@@ -731,7 +731,7 @@ rigAssert "the cross, the one and the repeat sign are placed under the bot's tok
 	"$( rigSeededAs "$rigBotToken" 000101 ) $( rigSeededAs "$rigOwnToken" 000101 )" "1:1:1 0:0:0"
 rigAssert "the asking call's own wait reads its thread as the bot, and sees the owner's click" \
 	"$rigKilled:$( rigVerdictLine ):$( [ "$( rigCallsAs conversations.replies "$rigBotToken" )" -gt 0 ] && printf bot-read || printf no-bot-read ):$( rigCallsAs conversations.replies "$rigOwnToken" )" "0:VERDICT: allow-once:bot-read:0"
-rigAssert "and the grant is written"                   "$( LC_ALL=C grep -c '^GRANT: ' "$rigScenarioDir/out" )" 1
+rigAssert "and the grant is written"                   "$( grep -c '^GRANT: ' "$rigScenarioDir/out" )" 1
 ## A member with no account of its own asks the owner under the bot, never under the coordinator's account.
 rigStart owner-permission-no-account
 rm -f "$rigScenarioDir/ws/.local/.agents/$rigMember.agent.env"
@@ -751,7 +751,7 @@ rigThread 000101 "$( rigReactions '"URIGSELF1","URIGCOORD"' x )" ""
 rigPermissionAsk /dev/null/rig-forms/member-permission '"to":"magic-coordinator"' ; rigKilled=$?
 rigAssert "asked of a team member who holds the call: its post goes out under the member's own token, to that member, as before" \
 	"$( rigPostedAs 1 ):$( rigCallsAs chat.postMessage "$rigBotToken" ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"URIGCOORD"' )" "$rigOwnToken:0:yes"
-rigAssert "it is asked of who was named, so the result carries no NOTE line" "$( LC_ALL=C grep -c '^NOTE: addressed to ' "$rigScenarioDir/out" )" 0
+rigAssert "it is asked of who was named, so the result carries no NOTE line" "$( grep -c '^NOTE: addressed to ' "$rigScenarioDir/out" )" 0
 rigAssert "its record says the member asked, and its emoji are placed under the member's own token" \
 	"$( rigRecordField ask-identity ) $( rigSeededAs "$rigOwnToken" 000101 ) $( rigSeededAs "$rigBotToken" 000101 )" "member 1:1:1 0:0:0"
 rigAssert "and that member's click is the answer"      "$rigKilled:$( rigVerdictLine )" "0:VERDICT: deny"
@@ -777,14 +777,14 @@ rigAssert "asked again after the bot asked it: the bot's reply in that question'
 	"$( rigPostedAs "$rigAgainPost" ):$( rigHolds "$rigScenarioDir/post.$rigAgainPost" '"thread_ts":"1700000001.000101"' ):$( rigSeededAs "$rigBotToken" "000${rigAgainPost}01" ):$( rigRecordsAskedAs bot )" "$rigBotToken:yes:1:1:1:2"
 ## As records from before read: asked under the member's own account.
 for rigAgainRecord in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
-	LC_ALL=C sed 's/^ask-identity: bot$/ask-identity: member/' "$rigAgainRecord" > "$rigAgainRecord.rig" && mv -f "$rigAgainRecord.rig" "$rigAgainRecord"
+	sed 's/^ask-identity: bot$/ask-identity: member/' "$rigAgainRecord" > "$rigAgainRecord.rig" && mv -f "$rigAgainRecord.rig" "$rigAgainRecord"
 done
 rigCall 60 Write "{\"path\":\"$rigAgainFile\",\"content\":\"x\"}"
 rigAgainPost="$( rigNextPost )"
 rigThread "000${rigAgainPost}01" "$( rigReactions "$rigBoth" one )" ""
 rigPermissionAsk "$rigAgainFile" '"to":"human-owner"' 'the third task of the rig'
 rigAssert "asked again after a member's own post of it: a new message of the bot's, never a reply in that thread" \
-	"$( rigPostedAs "$rigAgainPost" ):$( rigCallsAs chat.postMessage "$rigOwnToken" ):$( LC_ALL=C grep -c -F '"thread_ts"' "$rigScenarioDir/post.$rigAgainPost" 2>/dev/null ):$( rigSeededAs "$rigBotToken" "000${rigAgainPost}01" )" "$rigBotToken:0:0:1:1:1"
+	"$( rigPostedAs "$rigAgainPost" ):$( rigCallsAs chat.postMessage "$rigOwnToken" ):$( grep -c -F '"thread_ts"' "$rigScenarioDir/post.$rigAgainPost" 2>/dev/null ):$( rigSeededAs "$rigBotToken" "000${rigAgainPost}01" )" "$rigBotToken:0:0:1:1:1"
 rigAssert "and its record says the bot asked"          "$( rigRecordsAskedAs bot ):$( rigRecordsAskedAs member )" "1:2"
 
 echo "-- who a permission goes to is settled as it is asked: a member who does not hold the call is not asked --"
@@ -793,9 +793,9 @@ rigStart permission-routed
 rigThread 000101 "$( rigReactions "$rigBoth" one )" ""
 rigPermissionAsk /dev/null/rig-forms/permission-routed '"to":"CRIG00001:1700000001.000001","address_to":"magic-coordinator"' ; rigKilled=$?
 rigAssert "the result says who it went to instead of the one named, and why, in one NOTE line" \
-	"$( LC_ALL=C grep -c -x -F 'NOTE: addressed to human-owner, not magic-coordinator: magic-coordinator does not hold Write /dev/null/rig-forms/permission-routed, and nobody running in this session holds it' "$rigScenarioDir/out" ):$( LC_ALL=C grep -c '^NOTE: addressed to ' "$rigScenarioDir/out" )" "1:1"
+	"$( grep -c -x -F 'NOTE: addressed to human-owner, not magic-coordinator: magic-coordinator does not hold Write /dev/null/rig-forms/permission-routed, and nobody running in this session holds it' "$rigScenarioDir/out" ):$( grep -c '^NOTE: addressed to ' "$rigScenarioDir/out" )" "1:1"
 rigAssert "it goes to the human-owner as the team bot's post, in the bot's conversation with the owner, not in the thread named" \
-	"$( rigPostedAs 1 ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"URIGOWNER"' ):$( LC_ALL=C grep -c -F '"thread_ts"' "$rigScenarioDir/post.1" 2>/dev/null )" "$rigBotToken:yes:0"
+	"$( rigPostedAs 1 ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"URIGOWNER"' ):$( grep -c -F '"thread_ts"' "$rigScenarioDir/post.1" 2>/dev/null )" "$rigBotToken:yes:0"
 rigAssert "its record says the bot asked the human-owner, and its emoji are placed under the bot's token" \
 	"$( rigRecordField ask-identity ):$( rigRecordField address-to ) $( rigSeededAs "$rigBotToken" 000101 )" "bot:human-owner 1:1:1"
 rigAssert "and the owner's click is the answer"        "$rigKilled:$( rigVerdictLine )" "0:VERDICT: allow-once"
@@ -803,7 +803,7 @@ rigAssert "and the owner's click is the answer"        "$rigKilled:$( rigVerdict
 echo "-- a refusal names an ask already open that would allow the call --"
 ## The line of a refusal that follows its REFUSAL-ID line.
 rigAfterRefusalId(){
-	LC_ALL=C awk 'seenId { print ; exit ; } /^REFUSAL-ID: / { seenId = 1 ; }' "$rigScenarioDir/out" 2>/dev/null
+	awk 'seenId { print ; exit ; } /^REFUSAL-ID: / { seenId = 1 ; }' "$rigScenarioDir/out" 2>/dev/null
 }
 rigStart refusal-open-ask
 rigOpenPath="/dev/null/rig-forms/refusal-open-ask"
@@ -811,7 +811,7 @@ rigCall 60 Write "{\"path\":\"$rigOpenPath\",\"content\":\"x\"}"
 rigOpenRefusal="$( rigRefusal "$rigScenarioDir/out" )"
 [ -n "$rigOpenRefusal" ] || rigRefuse "the rig produced no refusal to ask permission for"
 rigAssert "with no ask open, a refusal names none: the way to ask follows its id, as before" \
-	"$( LC_ALL=C grep -c 'is already open' "$rigScenarioDir/out" ):$( rigAfterRefusalId | cut -c1-33 )" "0:This is a refusal, not a verdict."
+	"$( grep -c 'is already open' "$rigScenarioDir/out" ):$( rigAfterRefusalId | cut -c1-33 )" "0:This is a refusal, not a verdict."
 rigThread 000101 "" ""
 rigCall 8 RequestPermission "{$rigAsk,\"question\":\"May the rig write this file?\",\"refusal_id\":\"$rigOpenRefusal\",\"reason\":\"the rig needs it\",\"task_ref\":\"dispatch-rig\"}" from-read ; rigKilled=$?
 rigOpenId="$( rigRecordId )"
@@ -819,9 +819,9 @@ rigAssert "control: its permission is asked, and nobody has answered" "$rigKille
 rigCall 60 Write "{\"path\":\"$rigOpenPath\",\"content\":\"x\"}"
 rigAssert "refused again while that ask is open: the refusal names it, right after its id" \
 	"$( rigAfterRefusalId )" "An ask that would allow this call is already open: $rigOpenId (a permission, waiting on URIGOWNER). Do not ask again: wait for its answer with Wait sources=ask:$rigOpenId, then retry the call."
-rigAssert "once, and the way to ask still follows"     "$( LC_ALL=C grep -c 'is already open' "$rigScenarioDir/out" ):$( rigHolds "$rigScenarioDir/out" 'This is a refusal, not a verdict.' )" "1:yes"
+rigAssert "once, and the way to ask still follows"     "$( grep -c 'is already open' "$rigScenarioDir/out" ):$( rigHolds "$rigScenarioDir/out" 'This is a refusal, not a verdict.' )" "1:yes"
 rigCall 60 Write "{\"path\":\"$rigOpenPath-other\",\"content\":\"x\"}"
-rigAssert "the refusal of another call names no ask"   "$( LC_ALL=C grep -c 'is already open' "$rigScenarioDir/out" ):$( rigAfterRefusalId | cut -c1-33 )" "0:This is a refusal, not a verdict."
+rigAssert "the refusal of another call names no ask"   "$( grep -c 'is already open' "$rigScenarioDir/out" ):$( rigAfterRefusalId | cut -c1-33 )" "0:This is a refusal, not a verdict."
 
 echo "-- returned, then the answer: the next reply or click that names one is the answer --"
 ## A refused write, then its permission asked of the owner; the thread is scripted by the caller.
@@ -837,7 +837,7 @@ rigReturnedAgain(){ ## the wait on the same question again
 	rigCall 60 RequestPermission "{\"pending_id\":\"$( rigRecordId )\"}"
 }
 rigReturnedGrants(){
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/grants" 2>/dev/null || printf 0
+	awk 'END { print NR + 0 ; }' "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/grants" 2>/dev/null || printf 0
 }
 rigAskedWhy="$( rigMessage 000200 URIGOWNER 'What is the file for?' )"
 rigReturnedAsk returned-then-reply
@@ -883,17 +883,17 @@ rigPlaceId="$( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_S
 rigThread 000101 "$( rigReactions "$rigBoth" one )" ""
 rigCall 60 RequestPermission "{$rigAsk,\"question\":\"May the rig write this file?\",\"refusal_id\":\"$rigPlaceId\",\"reason\":\"the rig needs it\",\"task_ref\":\"dispatch-rig\"}"
 rigAssert "the refused target is shown by its place, and no absolute path is in the post" \
-	"$( rigHolds "$rigScenarioDir/post.1" ' on `rig-ws:OUT/place.txt` for ' ):$( LC_ALL=C grep -c -F "$rigScenarioDir/ws/OUT" "$rigScenarioDir/post.1" )" "yes:0"
+	"$( rigHolds "$rigScenarioDir/post.1" ' on `rig-ws:OUT/place.txt` for ' ):$( grep -c -F "$rigScenarioDir/ws/OUT" "$rigScenarioDir/post.1" )" "yes:0"
 rigAssert "the grant is still written for the exact path the record keeps" \
-	"$( rigVerdictLine ):$( LC_ALL=C grep -c -F "$rigScenarioDir/ws/OUT/place.txt" "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/$rigPlaceId.md" )" "VERDICT: allow-once:1"
+	"$( rigVerdictLine ):$( grep -c -F "$rigScenarioDir/ws/OUT/place.txt" "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/$rigPlaceId.md" )" "VERDICT: allow-once:1"
 
 echo "-- what became of a refusal is posted to event-track: a grant where it is written, a denial where it is applied --"
 ## Posts that hold one text, and whether one of them sits in a thread.
 rigPostsWith(){ ## fixed text
-	LC_ALL=C grep -l -F -- "$1" "$rigScenarioDir"/post.[0-9]* 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }'
+	LC_ALL=C grep -l -F -- "$1" "$rigScenarioDir"/post.[0-9]* 2>/dev/null | awk 'END { print NR + 0 ; }'
 }
 rigPostWith(){ ## fixed text -> the first post file holding it
-	LC_ALL=C grep -l -F -- "$1" "$rigScenarioDir"/post.[0-9]* 2>/dev/null | LC_ALL=C awk 'NR == 1 { firstFile = $0 ; } END { print ( NR ? firstFile : "no-such-post" ) ; }'
+	LC_ALL=C grep -l -F -- "$1" "$rigScenarioDir"/post.[0-9]* 2>/dev/null | awk 'NR == 1 { firstFile = $0 ; } END { print ( NR ? firstFile : "no-such-post" ) ; }'
 }
 ## With event-track on, the refusal opens the session's tracking thread; the question is the second post.
 rigTracked(){ ## scenario name, the emoji the owner clicks, ...
@@ -931,7 +931,7 @@ rigCall 60 Write "{\"path\":\"/dev/null/rig-forms/track-post-fails\",\"content\"
 rigThread 000201 "$( rigReactions "$rigBoth" one )" ""
 rigCall 60 RequestPermission "{$rigAsk,\"question\":\"May the rig write this file?\",\"refusal_id\":\"$( rigRefusal "$rigScenarioDir/out" )\",\"reason\":\"the rig needs it\",\"task_ref\":\"dispatch-rig\"}"
 rigAssert "a grant post that fails leaves the verdict applied" "$( rigVerdictLine )" "VERDICT: allow-once"
-rigAssert "and the grant written"                      "$( LC_ALL=C grep -c '^GRANT: once ' "$rigScenarioDir/out" )" 1
+rigAssert "and the grant written"                      "$( grep -c '^GRANT: once ' "$rigScenarioDir/out" )" 1
 rigAssert "with no grant post made"                    "$( rigPostsWith '✅ permission granted' )" 0
 
 echo "-- one event-track thread per session, in one record; its feed switched by its own marker --"
@@ -983,7 +983,7 @@ rigStart track-no-start
 printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 rigCall 60 Write "{\"path\":\"/dev/null/rig-forms/track-no-start-a\",\"content\":\"x\"}"
 rigCall 60 Write "{\"path\":\"/dev/null/rig-forms/track-no-start-b\",\"content\":\"x\"}"
-rigAssert "with no start post, the first refusal opens the session's thread" "$( LC_ALL=C grep -c -F '"thread_ts"' "$rigScenarioDir/post.1" )" 0
+rigAssert "with no start post, the first refusal opens the session's thread" "$( grep -c -F '"thread_ts"' "$rigScenarioDir/post.1" )" 0
 rigAssert "and the second refusal is a reply in it"    "$( rigHolds "$rigScenarioDir/post.2" '"thread_ts":"1700000001.000101"' )" yes
 rigAssert "it is recorded once, as the session's thread" "$( < "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-track-no-start/event-track.thread" )" "CRIGTRACK:1700000001.000101"
 rigAssert "and it switches no feed on: nothing is kept for a poster that is not there" \
@@ -1008,12 +1008,12 @@ done
 	printf '#!/usr/bin/env bash\n'
 	printf 'export MDLT_ORIGIN=%q\n' "$MDLT_ORIGIN"
 	printf '%s\n' 'rigReal="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"' \
-		'if [ "${1:-}" = "--wait-for-input" ] && [ -f "$RIG_SCENARIO/odd-wait" ] ; then "$rigReal" "$@" | LC_ALL=C sed "1s/.*/WAIT-RESULT: REWOUND/" ; exit 0 ; fi' \
+		'if [ "${1:-}" = "--wait-for-input" ] && [ -f "$RIG_SCENARIO/odd-wait" ] ; then "$rigReal" "$@" | sed "1s/.*/WAIT-RESULT: REWOUND/" ; exit 0 ; fi' \
 		'[ "${1:-}" = "--intern-op-escalation-read" ] || exec "$rigReal" "$@"' \
 		'rigRc=0' \
 		'rigOut="$( "$rigReal" "$@" )" || rigRc=$?' \
 		'case "$rigOut" in *"VERDICT: RETURNED"*) printf "%s\n" "$2" >> "$RIG_SCENARIO/old-word-reads" ;; esac' \
-		'printf "%s\n" "$rigOut" | LC_ALL=C sed "s/^VERDICT: RETURNED\$/VERDICT: UNCLASSIFIED/"' \
+		'printf "%s\n" "$rigOut" | sed "s/^VERDICT: RETURNED\$/VERDICT: UNCLASSIFIED/"' \
 		'exit "$rigRc"'
 } > "$rigOldOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 chmod +x "$rigOldOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -1033,7 +1033,7 @@ rigAssert "a dismissal where the answer was waited for is ASK-RESULT: DISMISSED"
 rigAssert "it says no answer was collected, that the question stays open, and how to discard it" \
 	"$( rigHolds "$rigScenarioDir/out" "You were dismissed where this answer was waited for, so none was collected here. Pending reply $( rigRecordId ) stays open, and is answered or withdrawn as any other: AskQuestion pending_id=$( rigRecordId ) withdraw=<why> discards it where it is no longer needed." ):$( rigRecordField status )" "yes:reply-pending"
 rigAssert "its last line is the dismissal's own next step" "$( LC_ALL=C awk 'END { print ; }' "$rigScenarioDir/out" )" "NEXT: you are dismissed -- give your handback if you have not, then end your run"
-rigAssert "and it names who dismissed it, as the wait said" "$( LC_ALL=C grep -c '^WAIT-DISMISSED-BY: 1700000001.000200 | URIGOWNER' "$rigScenarioDir/out" )" 1
+rigAssert "and it names who dismissed it, as the wait said" "$( grep -c '^WAIT-DISMISSED-BY: 1700000001.000200 | URIGOWNER' "$rigScenarioDir/out" )" 1
 ## An unknown first line is an ERROR that quotes it, the question left open.
 rigStart outcome-unknown
 : > "$rigScenarioDir/odd-wait"
@@ -1043,10 +1043,10 @@ rigAssert "a first line the tool does not know is an ERROR that quotes it" \
 	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" )" \
 	"0:ERROR: AskQuestion: the wait on pending reply $( rigRecordId ) returned a first line this tool does not know, so NOTHING is known about whether it was answered, and its record is left as it was. That line: \"WAIT-RESULT: REWOUND\""
 rigAssert "the record is left open, and the result names the way to wait for the answer" \
-	"$( rigRecordField status ):$( LC_ALL=C grep -c -x -F "WAIT-ID: ask:$( rigRecordId )" "$rigScenarioDir/out" ):$( LC_ALL=C grep -c '^NEXT: ' "$rigScenarioDir/out" )" "reply-pending:1:1"
-rigAssert "no result of this check names an outcome UNCLASSIFIED" "$( LC_ALL=C awk '/UNCLASSIFIED/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/out )" 0
+	"$( rigRecordField status ):$( grep -c -x -F "WAIT-ID: ask:$( rigRecordId )" "$rigScenarioDir/out" ):$( grep -c '^NEXT: ' "$rigScenarioDir/out" )" "reply-pending:1:1"
+rigAssert "no result of this check names an outcome UNCLASSIFIED" "$( awk '/UNCLASSIFIED/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/out )" 0
 rigAssert "and the tool description names every outcome it can give" \
-	"$( LC_ALL=C awk 'BEGIN { outcomeCount = split( "RECEIVED POSTED ALREADY-OPEN DISMISSED TIMEOUT CLOSED CLARIFIED", outcomeList, " " ) ; } { for ( outcomeAt = 1 ; outcomeAt <= outcomeCount ; outcomeAt++ ) if ( index( $0, "ASK-RESULT: " outcomeList[outcomeAt] ) ) outcomeSeen[outcomeAt] = 1 ; } END { for ( outcomeAt = 1 ; outcomeAt <= outcomeCount ; outcomeAt++ ) if ( ! ( outcomeAt in outcomeSeen ) ) printf "missing:%s ", outcomeList[outcomeAt] ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh ):$( LC_ALL=C grep -c 'UNCLASSIFIED' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh )" ":0"
+	"$( awk 'BEGIN { outcomeCount = split( "RECEIVED POSTED ALREADY-OPEN DISMISSED TIMEOUT CLOSED CLARIFIED", outcomeList, " " ) ; } { for ( outcomeAt = 1 ; outcomeAt <= outcomeCount ; outcomeAt++ ) if ( index( $0, "ASK-RESULT: " outcomeList[outcomeAt] ) ) outcomeSeen[outcomeAt] = 1 ; } END { for ( outcomeAt = 1 ; outcomeAt <= outcomeCount ; outcomeAt++ ) if ( ! ( outcomeAt in outcomeSeen ) ) printf "missing:%s ", outcomeList[outcomeAt] ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh ):$( grep -c 'UNCLASSIFIED' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh )" ":0"
 
 echo "-- the plain-language floor: a correction to make, never a refusal or a denial --"
 rigLong='one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix.'
@@ -1058,8 +1058,8 @@ rigFloorSend "$rigLong And a second fault; here."
 rigAssert "a message over a limit is not sent, and the result opens with the word CORRECTION" "$( rigFirstLine "$rigScenarioDir/out" | cut -c1-12 ):$( rigCalls chat.postMessage )" "CORRECTION: :0"
 rigAssert "its first line says it was not sent and must be corrected and sent again" "$( rigHolds "$rigScenarioDir/out" 'CORRECTION: the message was NOT sent and must be corrected and sent again.' )" yes
 rigAssert "then one line for each fault: the limit, and the sentence it fired on" \
-	"$( LC_ALL=C grep -c '^- word-cap: 26 words against a cap of 25: one two three' "$rigScenarioDir/out" ):$( LC_ALL=C grep -c -x -F -- '- semicolon: a semicolon, which this floor does not allow: And a second fault; here' "$rigScenarioDir/out" ):$( LC_ALL=C grep -c '^- ' "$rigScenarioDir/out" )" "1:1:2"
-rigAssert "then a NEXT line, the last"                 "$( LC_ALL=C awk 'END { print ; }' "$rigScenarioDir/out" )" "NEXT: rewrite these and send again"
+	"$( grep -c '^- word-cap: 26 words against a cap of 25: one two three' "$rigScenarioDir/out" ):$( grep -c -x -F -- '- semicolon: a semicolon, which this floor does not allow: And a second fault; here' "$rigScenarioDir/out" ):$( grep -c '^- ' "$rigScenarioDir/out" )" "1:1:2"
+rigAssert "then a NEXT line, the last"                 "$( awk 'END { print ; }' "$rigScenarioDir/out" )" "NEXT: rewrite these and send again"
 rigAssert "it is worded as no refusal, no denial and no error" "$( LC_ALL=C grep -c -i -e '^ERROR' -e 'refused' -e 'denied' "$rigScenarioDir/out" )" 0
 rigFloorThird="" ; rigFloorTenth=""
 for rigAttempt in 2 3 4 5 6 7 8 9 10 ; do
@@ -1068,18 +1068,18 @@ for rigAttempt in 2 3 4 5 6 7 8 9 10 ; do
 	[ "$rigAttempt" != 10 ] || rigFloorTenth="$( < "$rigScenarioDir/out" )"
 done
 rigAssert "the same message comes back the same on the third and the tenth attempt, and is never sent" \
-	"${rigFloorThird:0:12}:$( [ "$rigFloorThird" = "$rigFloorTenth" ] && printf same || printf differs ):$( printf '%s\n' "$rigFloorTenth" | LC_ALL=C grep -c '^- ' ):$( rigCalls chat.postMessage )" "CORRECTION: :same:2:0"
+	"${rigFloorThird:0:12}:$( [ "$rigFloorThird" = "$rigFloorTenth" ] && printf same || printf differs ):$( printf '%s\n' "$rigFloorTenth" | grep -c '^- ' ):$( rigCalls chat.postMessage )" "CORRECTION: :same:2:0"
 rigFloorSend "One short sentence. And a second one, with no fault here."
 rigAssert "corrected, the message is sent"             "$( rigHolds "$rigScenarioDir/out" 'SENT_MESSAGE_TS=' ):$( rigCalls chat.postMessage )" "yes:1"
 rigStart floor-own-words
 rigFloorSend "The owner said this.\\n> $rigLong And; more.\\n\\n\`\`\`\\n$rigLong ; x\\n\`\`\`\\n- /a/path;with/a/semicolon\\n\\nA short end."
 rigAssert "a quoted line, a code block and a bare path over the limits do not hold a message back" "$( rigHolds "$rigScenarioDir/out" 'SENT_MESSAGE_TS=' ):$( rigCalls chat.postMessage )" "yes:1"
 rigFloorSend "The owner said this.\\n> a quote\\n\\n$rigLong"
-rigAssert "the sender's own sentence beside a quote is still measured" "$( rigFirstLine "$rigScenarioDir/out" | cut -c1-12 ):$( LC_ALL=C grep -c '^- ' "$rigScenarioDir/out" ):$( rigCalls chat.postMessage )" "CORRECTION: :1:1"
+rigAssert "the sender's own sentence beside a quote is still measured" "$( rigFirstLine "$rigScenarioDir/out" | cut -c1-12 ):$( grep -c '^- ' "$rigScenarioDir/out" ):$( rigCalls chat.postMessage )" "CORRECTION: :1:1"
 rigAssert "the descriptions of the sending tools say correction, and none says a message is refused" \
-	"$( LC_ALL=C awk 'index( $0, "starts with CORRECTION" ) { saysCount++ ; } index( $0, "The send is refused" ) { sendCount++ ; } index( $0, "a refusal or failure returns ERROR" ) { failCount++ ; } END { printf "%d:%d:%d", saysCount, sendCount, failCount ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh )" "2:0:0"
+	"$( awk 'index( $0, "starts with CORRECTION" ) { saysCount++ ; } index( $0, "The send is refused" ) { sendCount++ ; } index( $0, "a refusal or failure returns ERROR" ) { failCount++ ; } END { printf "%d:%d:%d", saysCount, sendCount, failCount ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh )" "2:0:0"
 
-rigAssert "no request went anywhere but a Slack method" "$( LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log )" 0
+rigAssert "no request went anywhere but a Slack method" "$( awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ASK FORMS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

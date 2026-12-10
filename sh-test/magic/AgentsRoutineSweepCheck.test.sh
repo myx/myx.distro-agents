@@ -36,7 +36,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigFront(){ ## file -- its first frontmatter block
-	LC_ALL=C awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } NR > 1 { print ; }' "$1"
+	awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } NR > 1 { print ; }' "$1"
 }
 ## The files failing a rule, by their names below the skillset, joined by spaces.
 rigFailing(){ ## rule function
@@ -52,14 +52,14 @@ rigHeadings(){ ## file -- rc 0 where the three headings stand once each, in orde
 rigKeys(){ ## file -- rc 0 where the frontmatter carries the new keys and none of the old ones
 	local keysFront
 	keysFront="$( rigFront "$1" )"
-	printf '%s\n' "$keysFront" | LC_ALL=C grep -q '^type: ' && printf '%s\n' "$keysFront" | LC_ALL=C grep -q '^requires-session-kind: ' \
-		&& ! printf '%s\n' "$keysFront" | LC_ALL=C grep -q -E '^(session|default-for-session-kind|requires): '
+	printf '%s\n' "$keysFront" | grep -q '^type: ' && printf '%s\n' "$keysFront" | grep -q '^requires-session-kind: ' \
+		&& ! printf '%s\n' "$keysFront" | grep -q -E '^(session|default-for-session-kind|requires): '
 }
 rigNoScanOp(){ ## file -- rc 0 where its body, below the frontmatter, names no input-scan operation (the frontmatter declares scans: `input-scan-def: <scan>`)
-	! LC_ALL=C awk 'NR == 1 && $0 == "---" { inFront = 1 ; next ; } inFront && $0 == "---" { inFront = 0 ; next ; } ! inFront { print ; }' "$1" | LC_ALL=C grep -q -E -- '--[a-z-]+-input-scan\b'
+	! awk 'NR == 1 && $0 == "---" { inFront = 1 ; next ; } inFront && $0 == "---" { inFront = 0 ; next ; } ! inFront { print ; }' "$1" | LC_ALL=C grep -q -E -- '--[a-z-]+-input-scan\b'
 }
 rigControl(){ ## file -- rc 0 where it has a frontmatter block and a # Steps heading, as every routine does today
-	[ -n "$( rigFront "$1" )" ] && LC_ALL=C grep -q -x '# Steps' "$1"
+	[ -n "$( rigFront "$1" )" ] && grep -q -x '# Steps' "$1"
 }
 
 echo "-- control: the $rigFiles routine files are read --"

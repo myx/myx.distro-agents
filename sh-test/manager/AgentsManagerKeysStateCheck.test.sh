@@ -45,9 +45,9 @@ rigRun(){ ## stdin-string, tool arguments... -- one dispatcher call from the rig
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "$runInput" || rigRc=$?
 	cat "$rigTmp/out" "$rigTmp/err" >> "$rigTmp/all"
 }
-rigTroubles(){ LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : ; }
+rigTroubles(){ LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || : ; }
 rigFlat(){ LC_ALL=C tr '\t' ' ' < "$1" | LC_ALL=C tr '\n' '/' ; }
-rigRegRows(){ LC_ALL=C awk -F'\t' '{ printf "%s=%s ", $1, $2 ; }' "$rigReg" ; }
+rigRegRows(){ awk -F'\t' '{ printf "%s=%s ", $1, $2 ; }' "$rigReg" ; }
 
 echo "-- 1. state of an empty registry --"
 rigRun "" --manager-keys-state
@@ -73,22 +73,22 @@ echo "-- 3. what it refuses --"
 rigRun $'again' --manager-keys-add one
 rigAssert "a key of that name already standing is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 rigRun $'x' --manager-keys-add 'bad;name'
-rigAssert "a name that is no name of a key is refused and not repeated" "$rigRc $( LC_ALL=C grep -c -F -- 'bad;name' "$rigTmp/err" || : )" "1 0"
+rigAssert "a name that is no name of a key is refused and not repeated" "$rigRc $( grep -c -F -- 'bad;name' "$rigTmp/err" || : )" "1 0"
 rigRun "" --manager-keys-approve one
-rigAssert "a key that is not pending (revoked here) is not approved" "$rigRc $( LC_ALL=C grep -c -F -- 'not pending' "$rigTmp/err" || : )" "1 1"
+rigAssert "a key that is not pending (revoked here) is not approved" "$rigRc $( grep -c -F -- 'not pending' "$rigTmp/err" || : )" "1 1"
 rigRun "" --manager-keys-revoke one
-rigAssert "a key that is not served (revoked here) is not revoked" "$rigRc $( LC_ALL=C grep -c -F -- 'not served' "$rigTmp/err" || : )" "1 1"
+rigAssert "a key that is not served (revoked here) is not revoked" "$rigRc $( grep -c -F -- 'not served' "$rigTmp/err" || : )" "1 1"
 rigRun "" --manager-keys-remove no-such
 rigAssert "a key that is none is not removed" "$rigRc" "1"
 rigRun $'x' --manager-keys-add three
 rigRun "" --manager-keys-approve three
 rigRun "" --manager-keys-remove three
-rigAssert "a served (active) key is never removed: refused, and it stays served" "$rigRc $( LC_ALL=C grep -c -F -- 'revoke it first' "$rigTmp/err" || : ) $( rigRegRows )" "1 1 one=revoked three=served "
+rigAssert "a served (active) key is never removed: refused, and it stays served" "$rigRc $( grep -c -F -- 'revoke it first' "$rigTmp/err" || : ) $( rigRegRows )" "1 1 one=revoked three=served "
 rigRun "" --manager-keys-revoke three
 rigRun "" --manager-keys-remove three
 rigAssert "revoked first, the same key is removed" "$rigRc $( rigFlat "$rigTmp/out" ) $( rigRegRows )" "0 removed three/ one=revoked "
 rigRun "" --manager-keys-state extra word
-rigAssert "a second word after state is refused with its syntax" "$rigRc $( LC_ALL=C grep -c -F -- 'syntax is --manager-keys-state [<key>]' "$rigTmp/err" || : )" "1 1"
+rigAssert "a second word after state is refused with its syntax" "$rigRc $( grep -c -F -- 'syntax is --manager-keys-state [<key>]' "$rigTmp/err" || : )" "1 1"
 rigRun "" --manager-keys-add one extra
 rigAssert "a second word after add is refused" "$rigRc" "1"
 
@@ -103,8 +103,8 @@ rigPre=()
 rigAssert "a member's session is refused each, magic-coordinator's too" "${rigBad:- all refused}" " all refused"
 rigBad=""
 for rigOp in "state [<key>]" "add <key>" "approve <key>" "revoke <key>" "remove <key>" ; do
-	LC_ALL=C grep -q -F -- "DistroAgentsTools.fn.sh --manager-keys-$rigOp" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOp]"
-	LC_ALL=C grep -q -x -F -- "		--manager-keys-$rigOp" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOp]"
+	grep -q -F -- "DistroAgentsTools.fn.sh --manager-keys-$rigOp" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOp]"
+	grep -q -x -F -- "		--manager-keys-$rigOp" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOp]"
 done
 rigAssert "each of the five has its syntax line and its help entry" "${rigBad:- all paired}" " all paired"
 

@@ -36,10 +36,10 @@ rigRow $(( rigNow - 7300 )) 44444444-aaaa magic-frontender spawn-failed
 rigRow $(( rigNow - 7200 )) 44444444-aaaa magic-frontender spawn-failed )"
 rigOut="$( AgentsToolsSuperviseStartFailing "$rigWs" "$rigNow" "$rigTable" 2> /dev/null )"
 rigAssert "two failed starts in the hour and none open: named, with its count and age" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^start-failing ws 11111111 magic-devops failed=2 last=5m why=' )" 1
-rigAssert "one failed start is not" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 22222222 )" 0
-rigAssert "a session with a run open now is not" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 33333333 )" 0
-rigAssert "failures older than the hour are not" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 44444444 )" 0
+	"$( printf '%s\n' "$rigOut" | grep -c '^start-failing ws 11111111 magic-devops failed=2 last=5m why=' )" 1
+rigAssert "one failed start is not" "$( printf '%s\n' "$rigOut" | grep -c 22222222 )" 0
+rigAssert "a session with a run open now is not" "$( printf '%s\n' "$rigOut" | grep -c 33333333 )" 0
+rigAssert "failures older than the hour are not" "$( printf '%s\n' "$rigOut" | grep -c 44444444 )" 0
 
 echo "-- stale-rules --"
 rigSkills="$rigTmp/skillset" ; mkdir -p "$rigSkills/magic-team"
@@ -53,7 +53,7 @@ rigRow $(( rigNow - 9000 )) 77777777-aaaa magic-devops spawn-succeeded )"
 rigOut="$( AgentsToolsSuperviseStaleRules "$rigWs" "$rigNow" "$rigTable" "$rigSkills" 2> /dev/null )"
 rigAssert "an open run started before the newest change: named once, by its oldest run" \
 	"$rigOut" 'stale-rules ws 55555555 magic-coordinator started=2h changed=30m'
-rigAssert "a run started after it is not, nor a run no longer open" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -e 66666666 -e 77777777 )" 0
+rigAssert "a run started after it is not, nor a run no longer open" "$( printf '%s\n' "$rigOut" | grep -c -e 66666666 -e 77777777 )" 0
 rigTouch $(( rigNow - 18000 )) "$rigSkills/magic-team/b.md"
 rigAssert "with nothing changed since the oldest open run started, nothing is named" \
 	"$( AgentsToolsSuperviseStaleRules "$rigWs" "$rigNow" "$rigTable" "$rigSkills" 2> /dev/null )" ""

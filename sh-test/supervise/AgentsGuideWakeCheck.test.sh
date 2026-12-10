@@ -77,7 +77,7 @@ printf 'SLACK_CHANNEL_MAGIC_TEAM=%s\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_
 ## The addressee HAS an account of its own: the live defect is that the wake was keyed on members without one
 ## (addressedMembers), so an addressee holding a Slack id woke nobody. Measured on the live rig at 02:20 +0200.
 mkdir -p "$rigWs/.local/agents/cache" || exit 1
-rigGen="$( LC_ALL=C cat "$rigData/inboxes/magic-coordinator/note-20260809T154715Z-advance-state-and-lock.md" "$rigData/inboxes/magic-coordinator/note-20260809T155000Z-heartbeat-state-and-lock.md" 2>/dev/null | cksum )"
+rigGen="$( cat "$rigData/inboxes/magic-coordinator/note-20260809T154715Z-advance-state-and-lock.md" "$rigData/inboxes/magic-coordinator/note-20260809T155000Z-heartbeat-state-and-lock.md" 2>/dev/null | cksum )"
 printf '%s\n' "$rigGen" > "$rigWs/.local/agents/cache/slack-identities.cache"
 printf '%s=URIGSELF1=test-er=Test Er=test-er=rig.example\n' "$rigMember" >> "$rigWs/.local/agents/cache/slack-identities.cache"
 RIG_CURL_LOG="$rigScen/curl.log"
@@ -140,7 +140,7 @@ rigOwnerSessionThreadSet "$rigRunOther" "$rigThreadOther" || rigRefuse "the cont
 rigMarkerOf(){ printf '%s' "$rigWs/.local/agents/wake/$1" ; }
 rigMarkerAt(){ ## member -- the instant its marker names, or nothing
 	[ -f "$( rigMarkerOf "$1" )" ] || return 0
-	LC_ALL=C awk 'NR == 1 { print $1 ; }' "$( rigMarkerOf "$1" )" 2> /dev/null
+	awk 'NR == 1 { print $1 ; }' "$( rigMarkerOf "$1" )" 2> /dev/null
 }
 
 rigAssert "the guide was posted into the run's own thread"  "$( rigHolds "$rigScen/guide.out" "guide	$rigRun	$rigMember	$rigThread" )" "yes"

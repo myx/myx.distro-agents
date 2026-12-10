@@ -80,9 +80,9 @@ LC_ALL=C awk '
 		}
 		printf "{\"ok\":true,\"messages\":[%s],\"has_more\":false}\n", body
 	}' > "$rigTmp/body/replies.json" || rigRefuse "the 2 MB body could not be built"
-rigSize="$( LC_ALL=C wc -c < "$rigTmp/body/replies.json" | LC_ALL=C tr -d ' ' )"
+rigSize="$( wc -c < "$rigTmp/body/replies.json" | LC_ALL=C tr -d ' ' )"
 [ "$rigSize" -ge 2000000 ] || rigRefuse "the body came out at $rigSize bytes, not the 2 MB this check needs"
-rigLastTs="$( LC_ALL=C awk -v mode=records -v array=messages -v want=ts -v dialect=slack -f "$rigEngine" < "$rigTmp/body/replies.json" | LC_ALL=C tail -1 )"
+rigLastTs="$( LC_ALL=C awk -v mode=records -v array=messages -v want=ts -v dialect=slack -f "$rigEngine" < "$rigTmp/body/replies.json" | tail -1 )"
 [ -n "$rigLastTs" ] || rigRefuse "the body's own ts list came back empty, so nothing below would be measuring a read"
 rigBody="$rigTmp/body/replies.json"
 
@@ -130,7 +130,7 @@ while IFS='|' read -r rigName rigArgs rigWantRc rigWantOut ; do
 	## A READER THAT NEVER RAN MUST FAIL, in either mode, and must not collect a pass from
 	## anything else here: awk exits 2 at the load when the engine is not there.
 	if [ "$rigRc" = "2" ] ; then
-		rigAssert "$rigName loaded and ran" "did not load: $( LC_ALL=C head -1 "$rigTmp/time.err" 2> /dev/null )" "loaded"
+		rigAssert "$rigName loaded and ran" "did not load: $( head -1 "$rigTmp/time.err" 2> /dev/null )" "loaded"
 		continue
 	fi
 	rigAssert "$rigName loaded and ran" "loaded" "loaded"
@@ -138,7 +138,7 @@ while IFS='|' read -r rigName rigArgs rigWantRc rigWantOut ; do
 	rigAssert "$rigName answers with the status its contract states" "${rigRc}" "${rigWantRc}"
 	if [ "$rigWantOut" = "none" ] ; then
 		rigAssert "$rigName prints nothing, which is its answer for this body" \
-			"$( LC_ALL=C wc -c < "$rigTmp/time.out" 2> /dev/null | LC_ALL=C tr -d ' ' )" "0"
+			"$( wc -c < "$rigTmp/time.out" 2> /dev/null | LC_ALL=C tr -d ' ' )" "0"
 	else
 		rigAssert "$rigName prints the line it exists to print" \
 			"$( [ "$( LC_ALL=C grep -c -E -- "$rigWantOut" "$rigTmp/time.out" 2> /dev/null || : )" -gt 0 ] && printf printed || printf nothing )" "printed"
@@ -168,11 +168,11 @@ for rigLine in \
 	LC_ALL=C awk $rigArgs -f "$rigTest/check-fixtures/$rigName.legacy.awk" < "$rigBody" > "$rigTmp/old.out" 2> "$rigTmp/old.err" || rigOldRc=$?
 	LC_ALL=C awk $rigArgs -f "$rigEngine" -f "$rigHere/slack/$rigName.awk" < "$rigBody" > "$rigTmp/new.out" 2> "$rigTmp/new.err" || rigNewRc=$?
 	rigAssert "$rigName: stdout as before" \
-		"$( LC_ALL=C cksum < "$rigTmp/new.out" | LC_ALL=C awk '{ print $1 "-" $2 ; }' )" \
-		"$( LC_ALL=C cksum < "$rigTmp/old.out" | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
+		"$( cksum < "$rigTmp/new.out" | awk '{ print $1 "-" $2 ; }' )" \
+		"$( cksum < "$rigTmp/old.out" | awk '{ print $1 "-" $2 ; }' )"
 	rigAssert "$rigName: stderr and status as before" \
-		"$( LC_ALL=C cksum < "$rigTmp/new.err" | LC_ALL=C awk '{ print $1 "-" $2 ; }' )/$rigNewRc" \
-		"$( LC_ALL=C cksum < "$rigTmp/old.err" | LC_ALL=C awk '{ print $1 "-" $2 ; }' )/$rigOldRc"
+		"$( cksum < "$rigTmp/new.err" | awk '{ print $1 "-" $2 ; }' )/$rigNewRc" \
+		"$( cksum < "$rigTmp/old.err" | awk '{ print $1 "-" $2 ; }' )/$rigOldRc"
 done
 fi
 
@@ -199,7 +199,7 @@ for rigArg in "$@" ; do
 	esac
 	if [ -n "${rigReadNext:-}" ] ; then
 		rigReadNext=""
-		rigForms="$rigForms $( printf '%s=%s' "${rigArg%%@*}" "$( LC_ALL=C cat "${rigArg#*@}" 2> /dev/null )" )"
+		rigForms="$rigForms $( printf '%s=%s' "${rigArg%%@*}" "$( cat "${rigArg#*@}" 2> /dev/null )" )"
 		continue
 	fi
 	case "$rigArg" in
@@ -225,11 +225,11 @@ chmod +x "$rigTmp/bin/curl"
 	"MDAT_DATA_ROOT=$rigTmp/scn/data" "RIG_SCN=$rigTmp/scn" "MDAT_SPAWN_AGENT=keeper-rig" "MDAT_SESSION_ID=rig-session" \
 	"MDAT_SLACK_THREAD_CACHE_SECONDS=0" "MDAT_COMMS_READER=off" \
 	bash "$rigTools" --slack-read --team-member keeper-rig CRIG00001:1793715757.435389 ) > "$rigTmp/read.out" 2> "$rigTmp/read.err" || :
-rigFormAsk="$( LC_ALL=C grep '^conversations.replies ' "$rigTmp/scn/calls" 2> /dev/null | LC_ALL=C tail -1 )"
+rigFormAsk="$( LC_ALL=C grep '^conversations.replies ' "$rigTmp/scn/calls" 2> /dev/null | tail -1 )"
 rigAssert "the one-message read asks with oldest, inclusive and limit=1" \
-	"$( printf '%s' "$rigFormAsk" | LC_ALL=C grep -c -e 'oldest=1793715757.435389' -e 'inclusive=true' -e 'limit=1' )" "1"
+	"$( printf '%s' "$rigFormAsk" | grep -c -e 'oldest=1793715757.435389' -e 'inclusive=true' -e 'limit=1' )" "1"
 rigAssert "the read returns the one message, as raw JSON" \
-	"$( LC_ALL=C grep -c '"ts":"1793715757.435389"' "$rigTmp/read.out" 2> /dev/null )" "1"
+	"$( grep -c '"ts":"1793715757.435389"' "$rigTmp/read.out" 2> /dev/null )" "1"
 
 echo "-- 4. a read past its bound ends itself, and one whose caller has gone ends itself --"
 ## BOTH DIRECTIONS, each a process of its own with its own stderr, and every process this
@@ -251,16 +251,16 @@ chmod +x "$rigSleep"
 ## The bound: five seconds, so the read is ended at it.
 RIG_WS="$rigTmp" RIG_SLEEP="$rigSleep" bash "$rigTmp/helperProbe.sh" "$rigOrigin" bound "$rigTmp/bound.out" "$rigTmp/bound.err" 5 > /dev/null 2> "$rigTmp/bound.said" || :
 rigAssert "a read past its bound is ended and says so" \
-	"$( LC_ALL=C cat "$rigTmp/bound.out.rc" 2> /dev/null )/$( LC_ALL=C grep -c 'ended at its bound' "$rigTmp/bound.said" 2> /dev/null )" "rc=1/1"
+	"$( cat "$rigTmp/bound.out.rc" 2> /dev/null )/$( grep -c 'ended at its bound' "$rigTmp/bound.said" 2> /dev/null )" "rc=1/1"
 pkill -f "$rigSleep" 2> /dev/null || :
 ## The caller gone: the probe is started by a shell that leaves at once.
 RIG_WS="$rigTmp" RIG_SLEEP="$rigSleep" bash -c 'bash "$1" "$2" orphan "$3" "$4" 600 > /dev/null 2> "$5" & exit 0' _ "$rigTmp/helperProbe.sh" "$rigOrigin" "$rigTmp/orphan.out" "$rigTmp/orphan.err" "$rigTmp/orphan.said" || :
 sleep 6
 rigAssert "a read whose caller has gone is ended, not left running" \
-	"$( LC_ALL=C cat "$rigTmp/orphan.out.rc" 2> /dev/null )/$( LC_ALL=C grep -c 'asked for it has gone' "$rigTmp/orphan.said" 2> /dev/null )" "rc=1/1"
+	"$( cat "$rigTmp/orphan.out.rc" 2> /dev/null )/$( grep -c 'asked for it has gone' "$rigTmp/orphan.said" 2> /dev/null )" "rc=1/1"
 pkill -f "$rigSleep" 2> /dev/null || :
 rigAssert "no read of this section is left running" \
-	"$( ps -ax -o command 2> /dev/null | LC_ALL=C grep -F "$rigSleep" | LC_ALL=C grep -v -c 'grep' || : )" "0"
+	"$( ps -ax -o command 2> /dev/null | LC_ALL=C grep -F "$rigSleep" | grep -v -c 'grep' || : )" "0"
 rm -f "$rigSleep" 2> /dev/null || :
 
 echo "-- 5. the read's own error text is written once, never into the file it is collected by --"
@@ -280,7 +280,7 @@ PROBE
 chmod +x "$rigTmp/sameProbe.sh"
 bash "$rigTmp/sameProbe.sh" "$rigOrigin" "$rigTmp/same.out" "$rigTmp/say.sh" > /dev/null 2>> "$rigTmp/same.out" || :
 rigAssert "the read's error text is one line, and its file did not grow" \
-	"$( LC_ALL=C wc -l < "$rigTmp/same.out" 2> /dev/null | LC_ALL=C tr -d ' ' ):$( LC_ALL=C wc -c < "$rigTmp/same.out" 2> /dev/null | LC_ALL=C tr -d ' ' )" "1:19"
+	"$( wc -l < "$rigTmp/same.out" 2> /dev/null | LC_ALL=C tr -d ' ' ):$( wc -c < "$rigTmp/same.out" 2> /dev/null | LC_ALL=C tr -d ' ' )" "1:19"
 
 printf '\n%s of %s checks passed\n' "$rigPassCount" "$(( rigPassCount + rigFailCount ))"
 [ "$rigFailCount" = 0 ] || exit 1

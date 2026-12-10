@@ -46,7 +46,7 @@ rigHas(){ ## item name -- made or none
 	[ -f "$rigStore/vault/$1" ] && printf made || printf none
 }
 rigCount(){ ## item name, fixed line -- how many lines of the stored item are exactly that
-	LC_ALL=C grep -c -x -F -- "$2" "$rigStore/vault/$1" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$rigStore/vault/$1" 2> /dev/null || :
 }
 
 rigInvestigation='---
@@ -85,7 +85,7 @@ rigScenario generic
 printf '%s\n' "$rigInvestigation" | rigOp "$rigDir/g1" --upsert-vault-item "$rigName" --upsert-from-stdin
 rigAssert "an investigation name is refused"                "$( cat "$rigDir/g1.rc" )" 1
 rigAssert "and nothing is stored"                           "$( rigHas "$rigName" )" none
-rigAssert "the refusal names the typed operation"           "$( LC_ALL=C grep -c -F -e '--upsert-vault-investigation-report' "$rigDir/g1.err" )" 1
+rigAssert "the refusal names the typed operation"           "$( grep -c -F -e '--upsert-vault-investigation-report' "$rigDir/g1.err" )" 1
 printf -- 'x\n' | rigOp "$rigDir/g2" --upsert-vault-item adr-20261101T1509Z-rig.md --upsert-from-stdin
 rigAssert "an adr name is refused"                          "$( cat "$rigDir/g2.rc" )" 1
 printf -- 'x\n' | rigOp "$rigDir/g3" --upsert-vault-item verbatim-record-20261101T1509Z-rig.md --upsert-from-stdin
@@ -101,7 +101,7 @@ rigAssert "its type word is investigation"                  "$( rigCount "$rigNa
 rigAssert "it names its contract"                           "$( rigCount "$rigName" 'document-contract: vault-item.investigation-report' )" 1
 rigAssert "the given status is kept"                        "$( rigCount "$rigName" 'status: final' )" 1
 rigOp "$rigDir/t2" --get-vault-item "$rigName"
-rigAssert "the vault read returns the stored body"          "$( LC_ALL=C grep -c -x -F 'The rig answer.' "$rigDir/t2" )" 1
+rigAssert "the vault read returns the stored body"          "$( grep -c -x -F 'The rig answer.' "$rigDir/t2" )" 1
 printf '%s\n' "$rigInvestigation" | sed 's/^status: final$/status: superseded/' | rigOp "$rigDir/t3" --upsert-vault-investigation-report "$rigName" --upsert-from-stdin
 rigAssert "the same report written again is updated"        "$( cat "$rigDir/t3.rc" )$( rigCount "$rigName" 'status: superseded' )" 01
 
@@ -109,16 +109,16 @@ echo "-- the typed write refuses what breaks the contract or the name --"
 rigScenario refused
 printf '%s\n' "$rigInvestigation" | sed '/^status: final$/d' | rigOp "$rigDir/r1" --upsert-vault-investigation-report "$rigName" --upsert-from-stdin
 rigAssert "a report with no status is refused"              "$( cat "$rigDir/r1.rc" )$( rigHas "$rigName" )" 1none
-printf '%s\n' "$rigInvestigation" | LC_ALL=C awk '{ print ; } /^from:/ { print "type: ivr" ; }' | rigOp "$rigDir/r2" --upsert-vault-investigation-report "$rigName" --upsert-from-stdin
+printf '%s\n' "$rigInvestigation" | awk '{ print ; } /^from:/ { print "type: ivr" ; }' | rigOp "$rigDir/r2" --upsert-vault-investigation-report "$rigName" --upsert-from-stdin
 rigAssert "the old type word ivr is refused"                "$( cat "$rigDir/r2.rc" )$( rigHas "$rigName" )" 1none
 printf '%s\n' "$rigInvestigation" | rigOp "$rigDir/r3" --upsert-vault-investigation-report adr-20261101T1509Z-rig.md --upsert-from-stdin
 rigAssert "an adr name is refused by the investigation op"  "$( cat "$rigDir/r3.rc" )$( rigHas adr-20261101T1509Z-rig.md )" 1none
 printf '%s\n' "$rigInvestigation" | rigOp "$rigDir/r4" --upsert-vault-investigation-report artefact-20261101T1509Z-rig.md --upsert-from-stdin
 rigAssert "a name with no type word is refused"             "$( cat "$rigDir/r4.rc" )$( rigHas artefact-20261101T1509Z-rig.md )" 1none
 for rigRefused in r1 r2 r3 r4 ; do
-	rigAssert "$rigRefused is refused for its content or name, never for an unknown operation" "$( LC_ALL=C grep -c 'invalid option' "$rigDir/$rigRefused.err" )" 0
+	rigAssert "$rigRefused is refused for its content or name, never for an unknown operation" "$( grep -c 'invalid option' "$rigDir/$rigRefused.err" )" 0
 done
-rigAssert "the status refusal says the key is missing"       "$( LC_ALL=C grep -c 'status' "$rigDir/r1.err" | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' )" 1
+rigAssert "the status refusal says the key is missing"       "$( grep -c 'status' "$rigDir/r1.err" | awk '{ print ( $1 > 0 ) ; }' )" 1
 
 echo "-- the decision record and the verbatim record write --"
 rigScenario siblings
@@ -130,7 +130,7 @@ printf -- 'The words, word for word.\n' | rigOp "$rigDir/s2" --upsert-vault-verb
 rigAssert "a verbatim record is written with its keys stamped" "$( cat "$rigDir/s2.rc" )$( rigHas verbatim-record-20261101T1509Z-rig.md )$( rigCount verbatim-record-20261101T1509Z-rig.md 'document-contract: vault-item.verbatim-record' )" 0made1
 printf -- 'x\n' | rigOp "$rigDir/s3" --upsert-vault-verbatim-record adr-20261101T1509Z-other.md --upsert-from-stdin
 rigAssert "a verbatim record op refuses an adr name"         "$( cat "$rigDir/s3.rc" )$( rigHas adr-20261101T1509Z-other.md )" 1none
-rigAssert "and not for an unknown operation"                "$( LC_ALL=C grep -c 'invalid option' "$rigDir/s3.err" )" 0
+rigAssert "and not for an unknown operation"                "$( grep -c 'invalid option' "$rigDir/s3.err" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ VAULT TYPED WRITE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

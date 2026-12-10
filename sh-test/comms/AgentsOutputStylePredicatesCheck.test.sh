@@ -20,7 +20,7 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 rigFaults(){ ## group, text -- the predicate names that fired, space-joined
-	printf '%s\n' "$2" | LC_ALL=C awk -v textGroup="$1" -f "$rigAwk" 2> /dev/null | LC_ALL=C cut -f1 | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	printf '%s\n' "$2" | LC_ALL=C awk -v textGroup="$1" -f "$rigAwk" 2> /dev/null | LC_ALL=C cut -f1 | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigLong="one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty one two three four five"
 
@@ -41,7 +41,7 @@ rigAssert "two faults in one sentence are two lines"       "$( rigFaults report 
 
 echo "-- 3. the relay group and the help --"
 rigAssert "relay measures nothing"                         "$( rigFaults relay "His ruling; d3e0b482-9b84-4594-b681-c8b0e0ec0388 and $rigLong six." )" ""
-rigAssert "help names every predicate measured"            "$( LC_ALL=C awk -v textGroup=help -f "$rigAwk" < /dev/null 2> /dev/null | LC_ALL=C grep -c -e 'a sentence over' -e 'a semicolon' -e 'attributed to a person' -e 'a session id' )" "4"
+rigAssert "help names every predicate measured"            "$( LC_ALL=C awk -v textGroup=help -f "$rigAwk" < /dev/null 2> /dev/null | grep -c -e 'a sentence over' -e 'a semicolon' -e 'attributed to a person' -e 'a session id' )" "4"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ OUTPUT STYLE PREDICATES CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

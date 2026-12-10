@@ -60,12 +60,12 @@ rigIndex(){ cat "$rigWs/.local/agents/sessions/$rigSession/session.chat.index" 2
 echo "-- 1. the record is a message delivered into the session --"
 rigScene thread CRIGSES01:1000.000001
 rigRecord
-rigAssert "one block, its conversation the session thread and its origin delivered" "$( rigIndex | LC_ALL=C awk -F'\t' '{ print NR ":" $3 ":" $4 ; }' )" "1:CRIGSES01:1000.000001:delivered"
+rigAssert "one block, its conversation the session thread and its origin delivered" "$( rigIndex | awk -F'\t' '{ print NR ":" $3 ":" $4 ; }' )" "1:CRIGSES01:1000.000001:delivered"
 rigAssert "its header names both runs" "$( LC_ALL=C grep -c -F -e "[author-run=$rigAuthor]" "$rigWs/.local/agents/sessions/$rigSession/session.chat" ):$( LC_ALL=C grep -c -F -e "[addressee-run=$rigTarget]" "$rigWs/.local/agents/sessions/$rigSession/session.chat" )" "1:1"
 
 echo "-- 2. the addressed run's floor delivers it, and it dismisses that run --"
 rigFloor="$( rigFloorOf "$rigTarget" )"
-rigAssert "the floor of the addressed run holds the DISMISSED" "$( printf '%s\n' "$rigFloor" | LC_ALL=C grep -c -x 'DISMISSED' )" "1"
+rigAssert "the floor of the addressed run holds the DISMISSED" "$( printf '%s\n' "$rigFloor" | grep -c -x 'DISMISSED' )" "1"
 rigAssert "and the Wait's match takes it as that run's dismissal" "$( rigDismisses "$rigTarget" "$rigFloor" )" "yes"
 
 echo "-- 3. the run that wrote it is not dismissed by it --"
@@ -74,9 +74,9 @@ rigAssert "the author's own run is not dismissed" "$( rigDismisses "$rigAuthor" 
 echo "-- 4. a session with no thread: the printback channel --"
 rigScene nothread ""
 rigRecord
-rigAssert "the record is on the session's printback channel" "$( rigIndex | LC_ALL=C awk -F'\t' '{ print $3 ":" $4 ; }' )" "printback:$rigSession:delivered"
+rigAssert "the record is on the session's printback channel" "$( rigIndex | awk -F'\t' '{ print $3 ":" $4 ; }' )" "printback:$rigSession:delivered"
 rigFloor="$( rigFloorOf "$rigTarget" )"
-rigAssert "and the addressed run's floor delivers it, as a dismissal" "$( printf '%s\n' "$rigFloor" | LC_ALL=C grep -c -x 'DISMISSED' ):$( rigDismisses "$rigTarget" "$rigFloor" )" "1:yes"
+rigAssert "and the addressed run's floor delivers it, as a dismissal" "$( printf '%s\n' "$rigFloor" | grep -c -x 'DISMISSED' ):$( rigDismisses "$rigTarget" "$rigFloor" )" "1:yes"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ HARNESS DISMISSAL RECORD CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

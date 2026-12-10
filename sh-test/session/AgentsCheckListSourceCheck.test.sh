@@ -96,15 +96,15 @@ rigScene(){
 		RIG_SCENARIO="$rigTmp" RIG_TMP="$rigTmp" RIG_FN="$rigTool" \
 		bash "$rigTool" --intern-op-agent-spawn-proxy "$rigMember" --dispatch-doc:none --wait --context rig-checklist-source \
 			--routine rig-a.routine.md --session-new --checklist-item RIG-ARG-STEP 2>&1 )"
-	rigRecord="$( find "$rigWs/.local/agents/spawned" -name '*.spawn.md' 2> /dev/null | LC_ALL=C head -1 )"
+	rigRecord="$( find "$rigWs/.local/agents/spawned" -name '*.spawn.md' 2> /dev/null | head -1 )"
 	[ -n "$rigRecord" ] || rigRefuse "the spawn made no record, so nothing was seeded: $( printf '%s\n' "$rigSpawnOut" | LC_ALL=C grep -m1 -e ERROR -e WARNING )"
-	rigSpawn="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigRecord" | LC_ALL=C head -1 )"
-	rigSession="$( LC_ALL=C sed -n 's/^session-id: //p' "$rigRecord" | LC_ALL=C head -1 )"
+	rigSpawn="$( sed -n 's/^spawn-id: //p' "$rigRecord" | head -1 )"
+	rigSession="$( sed -n 's/^session-id: //p' "$rigRecord" | head -1 )"
 	[ -n "$rigSpawn" ] && [ -n "$rigSession" ] || rigRefuse "the spawn record names no session: $rigRecord"
 	rigList="${rigRecord%/*}/$rigMember.checklist.md"
 	## The parent of the run: the append below is the parent's own, so the record names one; the tooling wrote the record
 	## and a rig may add the line its own scenario needs (another check's record is written whole by the same reading).
-	LC_ALL=C awk '$0 == "---" { if ( ++dashes == 2 ) { print "parent-session-id: rig-parent" ; } ; } { print ; }' "$rigRecord" > "$rigRecord.new" \
+	awk '$0 == "---" { if ( ++dashes == 2 ) { print "parent-session-id: rig-parent" ; } ; } { print ; }' "$rigRecord" > "$rigRecord.new" \
 		&& mv -f "$rigRecord.new" "$rigRecord"
 	printf -- '---\nspawn-id: rig-parent\nsession-id: rig-parent\nowner: %s\nparent-session-id: none\n---\n' "$rigMember" \
 		> "$rigWs/.local/agents/spawned/rig-parent.spawn.md"
@@ -150,71 +150,71 @@ echo "-- 1 and 2. the seed keeps each item's source, and the read shows it --"
 rigScene
 rigAssert "the spawn opened the session and seeded its list" "$( [ -f "$rigList" ] && printf yes || printf no )" yes
 rigRead="$( rigCall run '{}' )"
-rigAssert "the brief's item is the parent's, and shown so" "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
-rigAssert "the argument's item is the parent's too"        "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-ARG-STEP [parent]' )" 1
-rigAssert "the routine's duties are the step's, and shown so" "$( rigItems "$rigRead" | LC_ALL=C grep -c -e '- \[ \] rig-a-one \[step\]' -e '- \[ \] rig-a-two \[step\]' )" 2
-rigAssert "and nothing else stands beside them"            "$( rigItems "$rigRead" | LC_ALL=C grep -c '\[step\]\|\[parent\]' )" 4
+rigAssert "the brief's item is the parent's, and shown so" "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
+rigAssert "the argument's item is the parent's too"        "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] RIG-ARG-STEP [parent]' )" 1
+rigAssert "the routine's duties are the step's, and shown so" "$( rigItems "$rigRead" | grep -c -e '- \[ \] rig-a-one \[step\]' -e '- \[ \] rig-a-two \[step\]' )" 2
+rigAssert "and nothing else stands beside them"            "$( rigItems "$rigRead" | grep -c '\[step\]\|\[parent\]' )" 4
 
 echo "-- 3. an item the owner writes itself carries no source --"
 rigCall run '{"todos":[{"content":"RIG-BRIEF-STEP","status":"pending","activeForm":"A"},{"content":"rig-a-one","status":"pending","activeForm":"B"},{"content":"rig-a-two","status":"pending","activeForm":"C"},{"content":"RIG-ARG-STEP","status":"pending","activeForm":"D"},{"content":"RIG-OWN-ITEM","status":"pending","activeForm":"Doing the owner item"}]}' > /dev/null
 rigRead="$( rigCall run '{}' )"
-rigAssert "the owner's item is shown with no source"       "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-OWN-ITEM' )" 1
-rigAssert "and the seeded items keep theirs"               "$( rigItems "$rigRead" | LC_ALL=C grep -c -e '- \[ \] rig-a-one \[step\]' -e '- \[ \] RIG-BRIEF-STEP \[parent\]' )" 2
+rigAssert "the owner's item is shown with no source"       "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] RIG-OWN-ITEM' )" 1
+rigAssert "and the seeded items keep theirs"               "$( rigItems "$rigRead" | grep -c -e '- \[ \] rig-a-one \[step\]' -e '- \[ \] RIG-BRIEF-STEP \[parent\]' )" 2
 
 echo "-- 4. a parent's add is kept as the parent's --"
 rigCall parent '{"append":["RIG-ADDED-ITEM"],"member":"'"$rigMember"'","session":"'"$rigSession"'"}' > /dev/null
 rigRead="$( rigCall run '{}' )"
-rigAssert "the added item is shown as the parent's"        "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-ADDED-ITEM [parent]' )" 1
+rigAssert "the added item is shown as the parent's"        "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] RIG-ADDED-ITEM [parent]' )" 1
 
 echo "-- 5 and 7. a replace drops the replaced routine's steps, adds the new ones, and keeps every other --"
 rigMove m-1 --routine-stack --replace rig-b.routine.md --reason "the plan is not needed after all"
-rigAssert "the replace is made: rc 0 and an OK line"       "$rigRc:$( LC_ALL=C grep -c -F 'OK: --routine-stack replace' "$rigOut" )" "0:1"
-rigAssert "the replaced routine's step items are gone"     "$( LC_ALL=C grep -c -e '^- \[ \] rig-a-one' -e '^- \[ \] rig-a-two' "$rigList" )" 0
-rigAssert "the new routine's steps are on the list, pending" "$( LC_ALL=C grep -c -e '^- \[ \] rig-b-one' -e '^- \[ \] rig-b-two' "$rigList" )" 2
+rigAssert "the replace is made: rc 0 and an OK line"       "$rigRc:$( grep -c -F 'OK: --routine-stack replace' "$rigOut" )" "0:1"
+rigAssert "the replaced routine's step items are gone"     "$( grep -c -e '^- \[ \] rig-a-one' -e '^- \[ \] rig-a-two' "$rigList" )" 0
+rigAssert "the new routine's steps are on the list, pending" "$( grep -c -e '^- \[ \] rig-b-one' -e '^- \[ \] rig-b-two' "$rigList" )" 2
 rigAssert "they stand before everything that was kept, in the routine's order" \
-	"$( LC_ALL=C grep -e '^- \[ \] ' -e '^- \[x\] ' -e '^- \[~\] ' "$rigList" | LC_ALL=C awk 'BEGIN { ORS = "" ; } { sub( /^- \[[ x~]\] /, "", $0 ) ; printf "%s%s", ( NR > 1 ? "|" : "" ), $0 ; }' )" \
+	"$( LC_ALL=C grep -e '^- \[ \] ' -e '^- \[x\] ' -e '^- \[~\] ' "$rigList" | awk 'BEGIN { ORS = "" ; } { sub( /^- \[[ x~]\] /, "", $0 ) ; printf "%s%s", ( NR > 1 ? "|" : "" ), $0 ; }' )" \
 	"rig-b-one|rig-b-two|RIG-BRIEF-STEP|RIG-ARG-STEP|RIG-OWN-ITEM|RIG-ADDED-ITEM"
-rigAssert "the parent's item stays, with its source"       "$( LC_ALL=C grep -c -x -F -- '- [ ] RIG-BRIEF-STEP' "$rigList" )" 1
-rigAssert "the parent's add stays too"                     "$( LC_ALL=C grep -c -x -F -- '- [ ] RIG-ADDED-ITEM' "$rigList" )" 1
-rigAssert "and the owner's own item stays"                 "$( LC_ALL=C grep -c -x -F -- '- [ ] RIG-OWN-ITEM' "$rigList" )" 1
-rigAssert "what stayed is still shown with its own source"  "$( rigItems "$( rigCall run '{}' )" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
-rigAssert "and no step source is left of the replaced routine" "$( rigItems "$( rigCall run '{}' )" | LC_ALL=C grep -c -x -F -- '- [ ] rig-a-one [step]' )" 0
-rigAssert "the list holds the two steps and the four that stayed" "$( LC_ALL=C grep -c -e '^- \[ \] ' -e '^- \[x\] ' -e '^- \[~\] ' "$rigList" )" 6
-rigAssert "and says how many it dropped and added"          "$( LC_ALL=C grep -c -F 'checklist:' "$rigOut" )" 1
+rigAssert "the parent's item stays, with its source"       "$( grep -c -x -F -- '- [ ] RIG-BRIEF-STEP' "$rigList" )" 1
+rigAssert "the parent's add stays too"                     "$( grep -c -x -F -- '- [ ] RIG-ADDED-ITEM' "$rigList" )" 1
+rigAssert "and the owner's own item stays"                 "$( grep -c -x -F -- '- [ ] RIG-OWN-ITEM' "$rigList" )" 1
+rigAssert "what stayed is still shown with its own source"  "$( rigItems "$( rigCall run '{}' )" | grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
+rigAssert "and no step source is left of the replaced routine" "$( rigItems "$( rigCall run '{}' )" | grep -c -x -F -- '- [ ] rig-a-one [step]' )" 0
+rigAssert "the list holds the two steps and the four that stayed" "$( grep -c -e '^- \[ \] ' -e '^- \[x\] ' -e '^- \[~\] ' "$rigList" )" 6
+rigAssert "and says how many it dropped and added"          "$( grep -c -F 'checklist:' "$rigOut" )" 1
 
 echo "-- 6. control: a replace on a list holding no step item adds the new steps and drops nothing --"
 rigCall run '{"todos":[{"content":"RIG-BRIEF-STEP","status":"pending","activeForm":"A"},{"content":"RIG-ADDED-ITEM","status":"pending","activeForm":"B"},{"content":"RIG-OWN-ITEM","status":"pending","activeForm":"C"}]}' > /dev/null
-rigAssert "the member holds its three items and no step item" "$( LC_ALL=C grep -c -e 'rig-b-one' -e 'rig-b-two' "$rigList" )" 0
+rigAssert "the member holds its three items and no step item" "$( grep -c -e 'rig-b-one' -e 'rig-b-two' "$rigList" )" 0
 rigMove m-2 --routine-stack --replace rig-b.routine.md --reason "control: nothing of that routine is on the list"
-rigAssert "the replace is made"                            "$rigRc:$( LC_ALL=C grep -c -F 'OK: --routine-stack replace' "$rigOut" )" "0:1"
-rigAssert "it dropped nothing, and added the two steps"   "$( LC_ALL=C grep -c -F 'checklist: 0 item(s) dropped, 2 added, 3 kept' "$rigOut" )" 1
-rigAssert "and the two steps are on the list all the same"  "$( LC_ALL=C grep -c -e '^- \[ \] rig-b-one' -e '^- \[ \] rig-b-two' "$rigList" )" 2
-rigAssert "every item that was there is still there"        "$( LC_ALL=C grep -c -e '^- \[ \] ' -e '^- \[x\] ' -e '^- \[~\] ' "$rigList" )" 5
+rigAssert "the replace is made"                            "$rigRc:$( grep -c -F 'OK: --routine-stack replace' "$rigOut" )" "0:1"
+rigAssert "it dropped nothing, and added the two steps"   "$( grep -c -F 'checklist: 0 item(s) dropped, 2 added, 3 kept' "$rigOut" )" 1
+rigAssert "and the two steps are on the list all the same"  "$( grep -c -e '^- \[ \] rig-b-one' -e '^- \[ \] rig-b-two' "$rigList" )" 2
+rigAssert "every item that was there is still there"        "$( grep -c -e '^- \[ \] ' -e '^- \[x\] ' -e '^- \[~\] ' "$rigList" )" 5
 
 echo "-- 8. a mark whose item has left the list is gone, so a reused text survives --"
 ## The member writes an item whose text a dropped step had. Only the store's own prune can keep that mark from naming
 ## this item, and the next replace would then delete the member's own work.
 rigCall run '{"todos":[{"content":"RIG-BRIEF-STEP","status":"pending","activeForm":"A"},{"content":"RIG-ADDED-ITEM","status":"pending","activeForm":"B"},{"content":"RIG-OWN-ITEM","status":"pending","activeForm":"C"},{"content":"rig-a-one","status":"pending","activeForm":"D"}]}' > /dev/null
-rigAssert "the member holds an item whose text a step had"  "$( LC_ALL=C grep -c -x -F -- '- [ ] rig-a-one' "$rigList" )" 1
+rigAssert "the member holds an item whose text a step had"  "$( grep -c -x -F -- '- [ ] rig-a-one' "$rigList" )" 1
 rigMove m-3 --routine-stack --replace rig-a.routine.md --reason "the first routine again, after the item was reused"
-rigAssert "the replace is made"                            "$rigRc:$( LC_ALL=C grep -c -F 'OK: --routine-stack replace' "$rigOut" )" "0:1"
-rigAssert "the member's own item is not deleted as a step that left" "$( LC_ALL=C grep -c -x -F -- '- [ ] rig-a-one' "$rigList" )" 1
-rigAssert "and the routine's own step stands beside it"     "$( LC_ALL=C grep -c -x -F -- '- [ ] rig-a-two' "$rigList" )" 1
+rigAssert "the replace is made"                            "$rigRc:$( grep -c -F 'OK: --routine-stack replace' "$rigOut" )" "0:1"
+rigAssert "the member's own item is not deleted as a step that left" "$( grep -c -x -F -- '- [ ] rig-a-one' "$rigList" )" 1
+rigAssert "and the routine's own step stands beside it"     "$( grep -c -x -F -- '- [ ] rig-a-two' "$rigList" )" 1
 
 echo "-- 9. a member that writes its own read back keeps its items' sources --"
 rigRead="$( rigCall run '{}' )"
-rigAssert "the read shows the parent's item with its source" "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
-rigEcho="$( printf '%s\n' "$rigRead" | LC_ALL=C awk '/^- \[[ x~]\] / { line = $0 ; sub( /^- \[[ x~]\] /, "", line ) ; printf "{\"content\":\"%s\",\"status\":\"pending\",\"activeForm\":\"Echo\"},", line ; }' )"
+rigAssert "the read shows the parent's item with its source" "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
+rigEcho="$( printf '%s\n' "$rigRead" | awk '/^- \[[ x~]\] / { line = $0 ; sub( /^- \[[ x~]\] /, "", line ) ; printf "{\"content\":\"%s\",\"status\":\"pending\",\"activeForm\":\"Echo\"},", line ; }' )"
 rigCall run "{\"todos\":[${rigEcho%,}]}" > /dev/null
-rigAssert "an echoed read writes no suffix into an item's text" "$( LC_ALL=C grep -c '\[step\]\|\[parent\]' "$rigList" )" 0
-rigAssert "and the items' sources are still what they were"  "$( rigItems "$( rigCall run '{}' )" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
+rigAssert "an echoed read writes no suffix into an item's text" "$( grep -c '\[step\]\|\[parent\]' "$rigList" )" 0
+rigAssert "and the items' sources are still what they were"  "$( rigItems "$( rigCall run '{}' )" | grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
 
 ## The rig's own processes are back before this check ends: a move's event-track post is drained by a process started
 ## apart, which outlives the call by a few seconds, so the check waits them out, bounded, and asserts that it did.
 rigSettle(){
 	local settleLeft=90
 	while [ "$settleLeft" -gt 0 ] ; do
-		[ "$( ps -A -ww -o args= 2> /dev/null | LC_ALL=C awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { procCount++ ; } END { print procCount + 0 ; }' )" != "0" ] || return 0
+		[ "$( ps -A -ww -o args= 2> /dev/null | awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { procCount++ ; } END { print procCount + 0 ; }' )" != "0" ] || return 0
 		sleep 1 ; settleLeft=$(( settleLeft - 1 ))
 	done
 	return 1

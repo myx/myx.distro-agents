@@ -87,18 +87,18 @@ rigHolds(){ ## file, text
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 ## How many calls of one method went out under one token: the fake curl keeps each call with its token.
 rigCallsAs(){ ## method, token, optional rest of the line (a reaction's "<ts> <name>")
-	LC_ALL=C awk -v wantCall="$1 $2${3:+ $3}" '$0 == wantCall { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
+	awk -v wantCall="$1 $2${3:+ $3}" '$0 == wantCall { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
 }
 ## Whether one method went out under one token at all, a reaction's post and name left aside.
 rigUsedAs(){ ## method, token
-	LC_ALL=C awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hit = 1 ; } END { print ( hit ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
+	awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hit = 1 ; } END { print ( hit ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
 }
 ## The emoji placed on one post under one token: their names in the order asked for.
 rigPlacedAs(){ ## token, ts suffix
@@ -109,7 +109,7 @@ rigPostedAs(){ ## post number
 	cat "$rigScenarioDir/posted-as.$1" 2>/dev/null || printf 'no-such-post'
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRecordFile(){
 	local recordFile
@@ -401,7 +401,7 @@ rigLive(){ ## spawn id
 }
 rigDead(){ ## spawn id
 	: "${RIG_PS_LIST:?rigDead: RIG_PS_LIST is not set -- nothing was written}"
-	LC_ALL=C awk -v gone="$1" '$NF != gone' "$RIG_PS_LIST" > "$RIG_PS_LIST.next" && mv -f "$RIG_PS_LIST.next" "$RIG_PS_LIST"
+	awk -v gone="$1" '$NF != gone' "$RIG_PS_LIST" > "$RIG_PS_LIST.next" && mv -f "$RIG_PS_LIST.next" "$RIG_PS_LIST"
 }
 ## The asker and a developer take part in one coworking session. The developer holds the
 ## refused call by a standing row and has an account of its own; the coordinator holds nothing.
@@ -426,7 +426,7 @@ rigLive "$rigHolderSpawn"
 rigThread 000101 "" "$( rigMessage 000200 URIGDEVEL 'What is it for?' )"
 rigRoutedAsk
 rigAssert "the result says who it went to instead of the one named, and why, in one NOTE line" \
-	"$( LC_ALL=C grep -c -x -F "NOTE: addressed to magic-developer, not magic-coordinator: magic-coordinator does not hold Write $rigRoutedPath, and magic-developer holds it and runs in this session" "$rigScenarioDir/out" ):$( LC_ALL=C grep -c '^NOTE: addressed to ' "$rigScenarioDir/out" )" "1:1"
+	"$( grep -c -x -F "NOTE: addressed to magic-developer, not magic-coordinator: magic-coordinator does not hold Write $rigRoutedPath, and magic-developer holds it and runs in this session" "$rigScenarioDir/out" ):$( grep -c '^NOTE: addressed to ' "$rigScenarioDir/out" )" "1:1"
 rigAssert "it is the asking member's own post, to that member and never to the one named or the owner, and its record names that member as asked" \
 	"$( rigPostedAs 1 ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"URIGDEVEL"' ):$( rigCallsAs chat.postMessage "$rigBotToken" ):$( rigRecordField ask-identity ):$( rigRecordField address-to ):$( rigRecordField addressees )" \
 	"$rigOwnToken:yes:0:member:magic-developer:URIGDEVEL"
@@ -436,17 +436,17 @@ rigAssert "a reply of that member that names no answer comes back, and the reque
 rigRoutedId="$( rigRecordId )"
 RIG_OP_AGENT=magic-developer RIG_OP_SESSION="$rigHolderSpawn" rigOp --answer-escalation --team-member magic-developer "$rigRoutedId" allow-session
 rigAssert "that member answers it as itself, and the grant is written" \
-	"$( LC_ALL=C grep -c -x -F "ESCALATION: $rigRoutedId answered" "$rigScenarioDir/op.out" ):$( LC_ALL=C grep -c '^GRANT: session ' "$rigScenarioDir/op.out" ):$( rigRecordField status ):$( rigRecordField answered-by )" "1:1:reply-received:magic-developer"
+	"$( grep -c -x -F "ESCALATION: $rigRoutedId answered" "$rigScenarioDir/op.out" ):$( grep -c '^GRANT: session ' "$rigScenarioDir/op.out" ):$( rigRecordField status ):$( rigRecordField answered-by )" "1:1:reply-received:magic-developer"
 rigCall 60 Wait "{\"sources\":\"ask:$rigRoutedId\",\"timeout\":5}"
 rigAssert "and the asker's Wait on its ask takes that answer, with its grant" \
-	"$rigKilled:$( rigVerdictLine ):$( LC_ALL=C sed -n 's/^ANSWERED-BY: //p' "$rigScenarioDir/out" | head -1 ):$( LC_ALL=C grep -c '^GRANT: session ' "$rigScenarioDir/out" )" "no:VERDICT: allow-session:magic-developer:1"
+	"$rigKilled:$( rigVerdictLine ):$( sed -n 's/^ANSWERED-BY: //p' "$rigScenarioDir/out" | head -1 ):$( grep -c '^GRANT: session ' "$rigScenarioDir/out" )" "no:VERDICT: allow-session:magic-developer:1"
 rigDead "$rigHolderSpawn"
 ## Accepted sibling: the same ask with that holder's run ended goes to the human-owner, by the bot.
 rigRoutedStart permission-routed-owner
 rigThread 000101 "$( rigReactions "$rigBoth" one )" ""
 rigRoutedAsk
 rigAssert "accepted sibling: with no live run of the holder it goes to the human-owner, as the team bot's post, and the result says so" \
-	"$( LC_ALL=C grep -c -x -F "NOTE: addressed to human-owner, not magic-coordinator: magic-coordinator does not hold Write $rigRoutedPath, and nobody running in this session holds it" "$rigScenarioDir/out" ):$( rigPostedAs 1 ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"URIGOWNER"' ):$( rigRecordField ask-identity ):$( rigRecordField address-to ):$( rigVerdictLine )" \
+	"$( grep -c -x -F "NOTE: addressed to human-owner, not magic-coordinator: magic-coordinator does not hold Write $rigRoutedPath, and nobody running in this session holds it" "$rigScenarioDir/out" ):$( rigPostedAs 1 ):$( rigHolds "$rigScenarioDir/post.1" '"channel":"URIGOWNER"' ):$( rigRecordField ask-identity ):$( rigRecordField address-to ):$( rigVerdictLine )" \
 	"1:$rigBotToken:yes:bot:human-owner:VERDICT: allow-once"
 rigSession=""
 
@@ -460,7 +460,7 @@ rigAssert "it says a request to the human-owner is posted by the team bot, whate
 rigAssert "it says the request may be addressed to another than the one named, and that a NOTE: line says who and why" \
 	"$( rigWireSays 'the request is addressed to a holder running in this session, else to the human-owner' ):$( rigWireSays 'A NOTE: line of the result then says who it was addressed to, and why.' )" "yes:yes"
 rigAssert "one declaration, on one line, and no apostrophe in it: the tools JSON stands inside single quotes" \
-	"$( printf '%s\n' "$rigWireLine" | LC_ALL=C grep -c . ):$( printf '%s\n' "$rigWireLine" | LC_ALL=C grep -c "'" )" "1:0"
+	"$( printf '%s\n' "$rigWireLine" | grep -c . ):$( printf '%s\n' "$rigWireLine" | grep -c "'" )" "1:0"
 ## The as_bot text of the three other tools that ask says the rule: the bot, whatever as_bot says.
 rigWireOf(){ ## tool name -> its one declaration line
 	LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"$1\"," "$rigHere/harness/AgentsOpenAiChatWire.sh"
@@ -475,11 +475,11 @@ done
 rigAssert "the as_bot text of AskQuestion, ConfirmReadback and EscalateDecision says the bot asks the human-owner whatever as_bot says, each for its own kind" \
 	"$rigWireAsBot" "AskQuestion=yes ConfirmReadback=yes EscalateDecision=yes "
 rigAssert "each of the three is one declaration on one line, with no apostrophe in it" \
-	"$( { rigWireOf AskQuestion ; rigWireOf ConfirmReadback ; rigWireOf EscalateDecision ; } | LC_ALL=C grep -c . ):$( { rigWireOf AskQuestion ; rigWireOf ConfirmReadback ; rigWireOf EscalateDecision ; } | LC_ALL=C grep -c "'" )" "3:0"
+	"$( { rigWireOf AskQuestion ; rigWireOf ConfirmReadback ; rigWireOf EscalateDecision ; } | grep -c . ):$( { rigWireOf AskQuestion ; rigWireOf ConfirmReadback ; rigWireOf EscalateDecision ; } | grep -c "'" )" "3:0"
 rigAssert "the served list is still rendered from it" \
-	"$( bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | LC_ALL=C grep -c -F '{"name":"RequestPermission","description":"Ask for the access a task needs, starting from a call that was refused' )" 1
+	"$( bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | grep -c -F '{"name":"RequestPermission","description":"Ask for the access a task needs, starting from a call that was refused' )" 1
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

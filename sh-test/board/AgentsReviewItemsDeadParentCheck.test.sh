@@ -74,7 +74,7 @@ rigParentStart(){ ## session id the stand-in runs as
 	rigParentPid=$!
 	rigProcNote "$rigParentPid"
 	disown "$rigParentPid" 2> /dev/null || :
-	rigParentChild="$( PATH="$rigProcPath" ps -o lstart= -p "$rigParentPid" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+	rigParentChild="$( PATH="$rigProcPath" ps -o lstart= -p "$rigParentPid" 2> /dev/null | PATH="$rigProcPath" awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 	[ -n "$rigParentChild" ] || rigRefuse "the live parent stand-in did not start, so nothing below would be measured"
 }
 rigParentEnd(){ rigProcSignalWithChildren TERM $rigParentPid > /dev/null 2>&1 || : ; }
@@ -121,22 +121,22 @@ rigScan(){
 }
 ## The section under test, its heading and its own lines only.
 rigSection(){
-	LC_ALL=C awk '/^## review items addressed to advance.routine$/ { on = 1 ; next ; } /^## / { on = 0 ; } on && NF' "$rigTmp/scan.out"
+	awk '/^## review items addressed to advance.routine$/ { on = 1 ; next ; } /^## / { on = 0 ; } on && NF' "$rigTmp/scan.out"
 }
 rigLists(){ ## item stem -- listed|absent
-	rigSection | LC_ALL=C grep -q -F -- "$1" && printf listed || printf absent
+	rigSection | grep -q -F -- "$1" && printf listed || printf absent
 }
 rigLine(){ ## item stem -- its whole listed line, or nothing
-	rigSection | LC_ALL=C awk -v want="$1" 'index( $0, want ) > 0 { print ; exit ; }'
+	rigSection | awk -v want="$1" 'index( $0, want ) > 0 { print ; exit ; }'
 }
 ## Whether a line lists that item with exactly that reason. The item's name is the discriminator; the `.md`
 ## the caller prints after it is the caller's own formatting and is read either way.
 rigLineIs(){ ## item stem, the reason in brackets -- yes|no
-	rigLine "$1" | LC_ALL=C grep -q -E -x -- "- $1(\.md)? \[$( printf '%s' "$2" | LC_ALL=C sed 's/[][\.*^$/]/\\&/g' )\]" && printf yes || printf no
+	rigLine "$1" | grep -q -E -x -- "- $1(\.md)? \[$( printf '%s' "$2" | sed 's/[][\.*^$/]/\\&/g' )\]" && printf yes || printf no
 }
 
 rigScan
-rigAssert "the scan printed the review section at all"                       "$( LC_ALL=C grep -c -x -F '## review items addressed to advance.routine' "$rigTmp/scan.out" )" 1
+rigAssert "the scan printed the review section at all"                       "$( grep -c -x -F '## review items addressed to advance.routine' "$rigTmp/scan.out" )" 1
 rigAssert "the instrument's known positive, the routine's item, is listed"    "$( rigLists task-rig-routine )" listed
 rigAssert "and an item outside review is not this section's business"         "$( rigLists task-rig-running )" absent
 
@@ -146,8 +146,8 @@ rigAssert "an item whose reviewer is magic-coordinator is listed"               
 rigAssert "an item of the human-owner is not listed"                               "$( rigLists task-rig-human )" absent
 rigAssert "the routine's item keeps its own review-by, on its own line"            "$( rigLineIs task-rig-routine 'review-by: magic-coordinator.advance.routine' )" yes
 rigAssert "the coordinator's item keeps its own review-by too"                     "$( rigLineIs task-rig-coordinator 'review-by: magic-coordinator' )" yes
-rigAssert "and the section lists three items: the dead parent's, the coordinator's, the routine's" "$( rigSection | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 3
-rigAssert "the two it must not list are the live parent's and the human-owner's"   "$( rigSection | LC_ALL=C grep -c -e task-rig-live-parent -e task-rig-human )" 0
+rigAssert "and the section lists three items: the dead parent's, the coordinator's, the routine's" "$( rigSection | wc -l | LC_ALL=C tr -d ' ' )" 3
+rigAssert "the two it must not list are the live parent's and the human-owner's"   "$( rigSection | grep -c -e task-rig-live-parent -e task-rig-human )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REVIEW ITEMS DEAD PARENT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -44,7 +44,7 @@ done
 for rigArg in "$@" ; do
 	case "$rigArg" in
 		*@*) rigForm="${rigArg%%@*}" rigFile="${rigArg#*@}"
-			[ ! -f "$rigFile" ] || rigValue="$( LC_ALL=C sed -n '1p' "$rigFile" 2> /dev/null )"
+			[ ! -f "$rigFile" ] || rigValue="$( sed -n '1p' "$rigFile" 2> /dev/null )"
 			case "$rigForm" in
 				oldest) rigOldest="$rigValue" ;;
 				channel) rigChannel="$rigValue" ;;
@@ -90,7 +90,7 @@ rigIngest(){
 }
 ## The floor the history read asked for, as the fake curl took it: the `oldest` value, or `none` where no floor was asked.
 rigFloor(){
-	LC_ALL=C awk '$1 == "conversations.history" { if ($3 != "-") { print $3 ; found = 1 ; } } END { if (!found) print "none" ; }' "$rigScn/floors" 2> /dev/null
+	awk '$1 == "conversations.history" { if ($3 != "-") { print $3 ; found = 1 ; } } END { if (!found) print "none" ; }' "$rigScn/floors" 2> /dev/null
 }
 rigReset(){ ## one cache folder, made fresh for an arm, holding the cached message the state will name
 	rm -rf "$rigCacheDir" ; mkdir -p "$rigCacheDir/202611" || return 1
@@ -105,7 +105,7 @@ echo "-- 1. a folder that holds no pointer is read from its own newest cached me
 rigReset ; rigState
 rigIngest ; rigRc=$?
 rigAssert "the pass ran" "$rigRc" 0
-rigAssert "control: it reached the conversation at all" "$( LC_ALL=C awk '$1 == "conversations.history" { n++ } END { print n + 0 ; }' "$rigScn/floors" 2> /dev/null )" 1
+rigAssert "control: it reached the conversation at all" "$( awk '$1 == "conversations.history" { n++ } END { print n + 0 ; }' "$rigScn/floors" 2> /dev/null )" 1
 rigAssert "and its read asked for a floor: the newest message the folder holds, not the beginning" "$( rigFloor )" "1795535905.335679"
 
 echo "-- 2. a folder that holds a pointer is read from the pointer --"

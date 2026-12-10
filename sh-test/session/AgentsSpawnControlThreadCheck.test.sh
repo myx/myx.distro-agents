@@ -202,7 +202,7 @@ rigHeld(){ [ -n "$( rigHolder "$1" )" ] ; } ## session id -- a live thread holds
 ## A thread is the first process of a group of its own. What it starts while it reads, a shell for a pipe, shows by
 ## the same command line for a moment and is no thread: only the first process of a group is counted.
 rigThreads(){ ## session id -- how many processes of this host show as the thread of that session
-	"$rigTmp/bin/ps.real" -A -ww -o pid=,pgid=,args= 2> /dev/null | LC_ALL=C awk '$1 == $2' | LC_ALL=C grep -c -E -- "DistroAgentsTools\\.fn\\.sh --intern-session-control --run --session-id $1\$" || :
+	"$rigTmp/bin/ps.real" -A -ww -o pid=,pgid=,args= 2> /dev/null | awk '$1 == $2' | LC_ALL=C grep -c -E -- "DistroAgentsTools\\.fn\\.sh --intern-session-control --run --session-id $1\$" || :
 }
 rigArgs(){ "$rigTmp/bin/ps.real" -ww -o args= -p "$1" 2> /dev/null ; } ## pid -- its command line
 rigGroup(){ "$rigTmp/bin/ps.real" -o pgid= -p "$1" 2> /dev/null | LC_ALL=C tr -d ' ' ; } ## pid -- the process group it is in
@@ -210,7 +210,7 @@ rigMade(){ ## session id -- how many starts the log of its thread holds
 	[ -f "$rigStores/$1/control/log" ] || { printf '0\n' ; return 0 ; }
 	LC_ALL=C grep -c -E -- "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z a start of the control thread of session $1 is made: pid [0-9]+, begun [^ ]+\$" "$rigStores/$1/control/log" 2> /dev/null || :
 }
-rigState(){ LC_ALL=C sed -n 's/^state: //p' "$rigStores/$1/control/state" 2> /dev/null | LC_ALL=C sed -n '1p' ; } ## session id
+rigState(){ sed -n 's/^state: //p' "$rigStores/$1/control/state" 2> /dev/null | sed -n '1p' ; } ## session id
 rigStateIs(){ [ "$( rigState "$1" )" = "$2" ] ; } ## session id, word
 rigEnded(){ ## pid -- it is no process any more, collected by its starter or not
 	case "$( "$rigTmp/bin/ps.real" -o stat= -p "$1" 2> /dev/null )" in ''|*Z*) return 0 ;; esac
@@ -219,22 +219,22 @@ rigEnded(){ ## pid -- it is no process any more, collected by its starter or not
 rigNoThread(){ [ "$( rigThreads "$1" )" = "0" ] ; } ## session id
 rigListed(){ ## session id -- how the list of sessions shows it: its number of runs, their count by state, and its thread
 	( cd "$rigWs" && rigEnv "$rigTmp" bash "$rigTool" --manager-session-list ) 2> /dev/null \
-		| LC_ALL=C awk -F'\t' -v wantId="$1" '$1 == "session" && $2 == wantId { print $7 ":" $8 ":" $11 ; }'
+		| awk -F'\t' -v wantId="$1" '$1 == "session" && $2 == wantId { print $7 ":" $8 ":" $11 ; }'
 }
 rigWarned(){ ## log file -- how many of its lines warn of a control thread
-	LC_ALL=C grep -c -F 'WARNING: the control thread of session ' "$1" 2> /dev/null || :
+	grep -c -F 'WARNING: the control thread of session ' "$1" 2> /dev/null || :
 }
 
 ## Waits for the console of the run the last call started; sets rigRun, the run's own id, rigSession, the session
 ## the call printed, rigLog, the run's log, rigRecord, its record, and rigConsole, the note of its console.
 rigRunStarted(){ ## scenario
-	rigLog="$( LC_ALL=C sed -n 's/^OUTPUT_FILE=//p' "$rigDir/proxy.out" 2> /dev/null | LC_ALL=C sed -n '1p' )"
-	rigSession="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigDir/proxy.out" 2> /dev/null | LC_ALL=C sed -n '1p' )"
+	rigLog="$( sed -n 's/^OUTPUT_FILE=//p' "$rigDir/proxy.out" 2> /dev/null | sed -n '1p' )"
+	rigSession="$( sed -n 's/^SESSION_ID=//p' "$rigDir/proxy.out" 2> /dev/null | sed -n '1p' )"
 	[ -n "$rigLog" ] && [ -n "$rigSession" ] || rigRefuse "the spawn of scenario $1 printed no session or no log: $( LC_ALL=C grep -h -m1 ERROR "$rigDir/proxy.out" "$rigDir/proxy.err" 2> /dev/null | LC_ALL=C grep -v -F 'SystemContext.SetInputSpec' | head -1 )"
 	rigRun="$( basename "$( dirname "$rigLog" )" )"
 	rigWaitFor 60 test -s "$rigDir/first.$rigRun.began" || rigRefuse "the stand-in console never started in scenario $1: $( LC_ALL=C grep -h -m1 ERROR "$rigDir/proxy.out" "$rigDir/proxy.err" "$rigLog" 2> /dev/null | LC_ALL=C grep -v -F 'SystemContext.SetInputSpec' | head -1 )"
-	rigRecord="$( LC_ALL=C awk -v wantRun="$rigRun" '$2 == wantRun { print $3 ; exit ; }' "$rigDir/launches" )"
-	rigConsole="$( LC_ALL=C sed -n '1p' "$rigDir/first.$rigRun.began" )"
+	rigRecord="$( awk -v wantRun="$rigRun" '$2 == wantRun { print $3 ; exit ; }' "$rigDir/launches" )"
+	rigConsole="$( sed -n '1p' "$rigDir/first.$rigRun.began" )"
 	rigWaitFor 20 rigRunKept || rigRefuse "the proxy kept no process on the record of its run in scenario $1"
 	rigSessions="$rigSessions $rigSession"
 }
@@ -261,18 +261,18 @@ rigStart lone
 rigLone="$rigSession" ; rigLoneRecord="$rigRecord" ; rigLoneDir="$rigDir"
 rigAssert "control: a run started from a bare console opens a session of its own, whose id is the run's" "$( [ "$rigLone" = "$rigRun" ] && echo own-session ):$( rigHeader "$rigRecord" session-id )" "own-session:$rigRun"
 rigAssert "what the spawn prints is as before: its eight lines in their order, STATUS=started among them, and no line more" \
-	"$( LC_ALL=C sed 's/=.*$//' "$rigDir/proxy.out" | LC_ALL=C tr '\n' ' ' ):$( LC_ALL=C grep -c -x -F 'STATUS=started' "$rigDir/proxy.out" )" "RECEIPT_ID SESSION_ID SESSION_THREAD DISPATCH_DOC DISPATCH_ITEM STATUS PID OUTPUT_FILE :1"
+	"$( sed 's/=.*$//' "$rigDir/proxy.out" | LC_ALL=C tr '\n' ' ' ):$( grep -c -x -F 'STATUS=started' "$rigDir/proxy.out" )" "RECEIPT_ID SESSION_ID SESSION_THREAD DISPATCH_DOC DISPATCH_ITEM STATUS PID OUTPUT_FILE :1"
 rigAssert "and its stderr says nothing of a control thread" "$( LC_ALL=C grep -c -i -F 'control thread' "$rigDir/proxy.err" )" "0"
 rigWaitFor 20 rigHeld "$rigLone"
 rigLoneThread="$( rigHolder "$rigLone" )"
 rigAssert "a control thread runs for the session of that run: the pid file of the session names a live process, and one process shows as its thread" \
 	"$( [ -n "$rigLoneThread" ] && echo held ):$( rigThreads "$rigLone" )" "held:1"
 rigAssert "it shows in the process list by the tooling script, its operation and its session" \
-	"$( rigArgs "${rigLoneThread:-0}" | LC_ALL=C grep -c -F -- "$rigTool --intern-session-control --run --session-id $rigLone" )" "1"
-rigShellPid="$( rigHeader "$rigRecord" supervisor-process | LC_ALL=C awk '{ print $1 ; }' )"
+	"$( rigArgs "${rigLoneThread:-0}" | grep -c -F -- "$rigTool --intern-session-control --run --session-id $rigLone" )" "1"
+rigShellPid="$( rigHeader "$rigRecord" supervisor-process | awk '{ print $1 ; }' )"
 rigAssert "it is in a process group of its own: not that of the shell that supervises the run, which started it, nor the one this check runs in" \
 	"$( [ -n "$rigLoneThread" ] && [ "$( rigGroup "$rigLoneThread" )" = "$rigLoneThread" ] && echo own ):$( [ -n "$rigShellPid" ] && [ "$( rigGroup "${rigLoneThread:-0}" )" != "$( rigGroup "$rigShellPid" )" ] && echo apart-from-the-shell ):$( [ "$( rigGroup "${rigLoneThread:-0}" )" != "$( rigGroup "$$" )" ] && echo apart-from-the-check )" "own:apart-from-the-shell:apart-from-the-check"
-rigAssert "the log of the thread holds the one start that was made, with that process" "$( rigMade "$rigLone" ):$( LC_ALL=C grep -c -F -- "is made: pid ${rigLoneThread:-none}, begun " "$rigStores/$rigLone/control/log" 2> /dev/null )" "1:1"
+rigAssert "the log of the thread holds the one start that was made, with that process" "$( rigMade "$rigLone" ):$( grep -c -F -- "is made: pid ${rigLoneThread:-none}, begun " "$rigStores/$rigLone/control/log" 2> /dev/null )" "1:1"
 rigAssert "the thread is no run: the record of the member names it nowhere, and keeps its run and its supervising shell as before" \
 	"$( LC_ALL=C grep -c -i -E '^(control|thread)' "$rigRecord" ):$( [ "$( rigHeader "$rigRecord" run-process )" = "$rigConsole" ] && echo console ):$( [ -n "$rigShellPid" ] && [ "$rigShellPid" != "$rigLoneThread" ] && echo shell ):$( rigHeader "$rigRecord" status )" "0:console:shell:spawn-started"
 rigAssert "the list of sessions counts one run for that session, running, and shows its thread alive" "$( rigListed "$rigLone" )" "1:running=1:alive"
@@ -280,7 +280,7 @@ rigAssert "and the log of the run holds no warning of it" "$( rigWarned "$rigLog
 
 echo "-- 2. a member that joins a session whose thread lives starts nothing --"
 rigAsLone=( "MDAT_SPAWN_SESSION_ID=$rigLone" "MDAT_SPAWN_AGENT=rig-member-a" "MDAT_SESSION_ID=$rigLone" )
-rigPidPrint="$( ls -i "$rigStores/$rigLone/control/pid" | LC_ALL=C awk '{ print $1 ; }' ):$( cat "$rigStores/$rigLone/control/pid" )"
+rigPidPrint="$( ls -i "$rigStores/$rigLone/control/pid" | awk '{ print $1 ; }' ):$( cat "$rigStores/$rigLone/control/pid" )"
 ## A member that joins is another member than the one whose run holds the session: a member runs
 ## once in a session (F6.9), and a second start of the same one there is refused.
 rigStartMember=rig-member-c
@@ -288,7 +288,7 @@ rigStart join-live "${rigAsLone[@]}"
 rigStartMember=""
 rigAssert "control: the member joined that session, as a run of its own" "$( rigHeader "$rigRecord" session-id ):$( [ "$rigRun" != "$rigLone" ] && echo another-run )" "$rigLone:another-run"
 rigAssert "nothing was started: the pid file is as it was, one thread shows, and the log holds its one start" \
-	"$( ls -i "$rigStores/$rigLone/control/pid" | LC_ALL=C awk '{ print $1 ; }' ):$( cat "$rigStores/$rigLone/control/pid" ) $( rigThreads "$rigLone" ) $( rigMade "$rigLone" )" "$rigPidPrint 1 1"
+	"$( ls -i "$rigStores/$rigLone/control/pid" | awk '{ print $1 ; }' ):$( cat "$rigStores/$rigLone/control/pid" ) $( rigThreads "$rigLone" ) $( rigMade "$rigLone" )" "$rigPidPrint 1 1"
 rigAssert "a thread that lives is no error: the log of the run that joined holds no warning, and the list counts two runs and one thread" "$( rigWarned "$rigLog" ):$( rigListed "$rigLone" )" "0:2:running=2:alive"
 
 echo "-- 3. a member that joins a session whose thread is gone starts it again --"
@@ -319,10 +319,10 @@ rigAsParent=( "MDAT_SPAWN_SESSION_ID=$rigParent" "MDAT_SPAWN_AGENT=rig-member-b"
 : > "$rigStores/$rigParent/control"
 rigStart unwritable "${rigAsParent[@]}"
 rigAssert "the member starts all the same: the spawn printed STATUS=started, its console runs, and its record is open in that session" \
-	"$( LC_ALL=C grep -c -x -F 'STATUS=started' "$rigDir/proxy.out" ):$( [ -n "$( rigProcBegan "${rigConsole%% *}" )" ] && echo console ):$( rigHeader "$rigRecord" session-id ):$( rigHeader "$rigRecord" status )" "1:console:$rigParent:spawn-started"
+	"$( grep -c -x -F 'STATUS=started' "$rigDir/proxy.out" ):$( [ -n "$( rigProcBegan "${rigConsole%% *}" )" ] && echo console ):$( rigHeader "$rigRecord" session-id ):$( rigHeader "$rigRecord" status )" "1:console:$rigParent:spawn-started"
 rigAssert "one line of the run's log warns that the thread of that session could not be started, and says why; no process was started for it" \
-	"$( rigWarned "$rigLog" ):$( LC_ALL=C grep -c -F -- "⚠️ WARNING: the control thread of session $rigParent could not be started: the log of the thread could not be written: $rigStores/$rigParent/control/log" "$rigLog" ):$( rigThreads "$rigParent" )" "1:1:0"
-rigAssert "and neither the stdout nor the stderr of the spawn says anything of it" "$( LC_ALL=C grep -c -i -F 'control thread' "$rigDir/proxy.out" "$rigDir/proxy.err" | LC_ALL=C awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" "0"
+	"$( rigWarned "$rigLog" ):$( grep -c -F -- "⚠️ WARNING: the control thread of session $rigParent could not be started: the log of the thread could not be written: $rigStores/$rigParent/control/log" "$rigLog" ):$( rigThreads "$rigParent" )" "1:1:0"
+rigAssert "and neither the stdout nor the stderr of the spawn says anything of it" "$( LC_ALL=C grep -c -i -F 'control thread' "$rigDir/proxy.out" "$rigDir/proxy.err" | awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" "0"
 rm -f "$rigStores/$rigParent/control"
 ## Another member than the run started just before in that session, which still runs there.
 rigStartMember=rig-member-c
@@ -337,9 +337,9 @@ rigDir="$rigTmp/waited" ; mkdir -p "$rigDir"
 ( cd "$rigWs" && rigEnv "$rigDir" bash "$rigTool" --intern-op-agent-spawn-proxy rig-member-a --dispatch-doc:create --wait --session-new --context rig-control-thread <<< "RIG-BRIEF" > "$rigDir/proxy.out" 2> "$rigDir/proxy.err" ) &
 rigWaitedCall=$!
 rigWaitFor 60 test -s "$rigDir/launches" || rigRefuse "the stand-in console of the waited start never started: $( LC_ALL=C grep -h -m1 ERROR "$rigDir/proxy.err" 2> /dev/null | LC_ALL=C grep -v -F 'SystemContext.SetInputSpec' | head -1 )"
-rigWaited="$( LC_ALL=C awk '{ print $2 ; exit ; }' "$rigDir/launches" )"
+rigWaited="$( awk '{ print $2 ; exit ; }' "$rigDir/launches" )"
 rigSessions="$rigSessions $rigWaited"
-rigWaitedRecord="$( LC_ALL=C awk '{ print $3 ; exit ; }' "$rigDir/launches" )"
+rigWaitedRecord="$( awk '{ print $3 ; exit ; }' "$rigDir/launches" )"
 sleep 2
 rigAssert "control: the start its caller waits on opened a session of its own, and its run is under way" "$( rigHeader "$rigWaitedRecord" session-id ):$( rigHeader "$rigWaitedRecord" status )" "$rigWaited:spawn-started"
 rigAssert "no control thread is started for it: no process, and no control folder in the folder of its session" \
@@ -352,23 +352,23 @@ rigAssert "nor by a member that joins that session without a wait: it starts, wi
 	"$( rigHeader "$rigRecord" session-id ):$( rigThreads "$rigWaited" ):$( [ -e "$rigStores/$rigWaited/control" ] && echo folder || echo none ):$( rigWarned "$rigLog" )" "$rigWaited:0:none:0"
 : > "$rigTmp/waited/release" ; : > "$rigTmp/waited-join/release"
 wait "$rigWaitedCall" 2> /dev/null
-rigAssert "control: the waited start came back once its run ended, and closed its record" "$( LC_ALL=C grep -c -x -F 'STATUS=succeeded' "$rigTmp/waited/proxy.out" ):$( rigHeader "$rigWaitedRecord" status )" "1:spawn-succeeded"
+rigAssert "control: the waited start came back once its run ended, and closed its record" "$( grep -c -x -F 'STATUS=succeeded' "$rigTmp/waited/proxy.out" ):$( rigHeader "$rigWaitedRecord" status )" "1:spawn-succeeded"
 
 echo "-- 6. the start of a session with three members: one thread, started once --"
 rigDir="$rigTmp/trio" ; mkdir -p "$rigDir"
 ( cd "$rigWs" && rigEnv "$rigDir" bash "$rigTool" --spawn-session --routine trio <<< "RIG-TASK-TEXT" > "$rigDir/proxy.out" 2> "$rigDir/proxy.err" )
-rigTrio="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigDir/proxy.out" | LC_ALL=C sed -n '1p' )"
+rigTrio="$( sed -n 's/^SESSION_ID=//p' "$rigDir/proxy.out" | sed -n '1p' )"
 [ -n "$rigTrio" ] || rigRefuse "the start of a session printed no session: $( LC_ALL=C grep -h -m1 ERROR "$rigDir/proxy.out" "$rigDir/proxy.err" 2> /dev/null | LC_ALL=C grep -v -F 'SystemContext.SetInputSpec' | head -1 )"
-rigTrioUp(){ [ "$( ls "$rigTmp/trio"/first.*.began 2> /dev/null | LC_ALL=C grep -c . )" = "3" ] ; }
+rigTrioUp(){ [ "$( ls "$rigTmp/trio"/first.*.began 2> /dev/null | grep -c . )" = "3" ] ; }
 rigWaitFor 60 rigTrioUp
 rigSessions="$rigSessions $rigTrio"
 rigWaitFor 20 rigHeld "$rigTrio"
 rigAssert "control: three members were started, each a run of that one session" \
-	"$( LC_ALL=C grep -c -x -F 'MEMBERS=rig-member-a rig-member-b rig-member-c' "$rigDir/proxy.out" ):$( LC_ALL=C awk '$1 == "first" { print $3 ; }' "$rigDir/launches" | while IFS= read -r rigEach ; do rigHeader "$rigEach" session-id ; done | LC_ALL=C grep -c -x -F -- "$rigTrio" )" "1:3"
+	"$( grep -c -x -F 'MEMBERS=rig-member-a rig-member-b rig-member-c' "$rigDir/proxy.out" ):$( awk '$1 == "first" { print $3 ; }' "$rigDir/launches" | while IFS= read -r rigEach ; do rigHeader "$rigEach" session-id ; done | grep -c -x -F -- "$rigTrio" )" "1:3"
 rigAssert "one control thread runs for the session, and its pid file stands in the folder of the session" \
 	"$( rigThreads "$rigTrio" ):$( [ -n "$( rigHolder "$rigTrio" )" ] && echo held ):$( [ -f "$rigStores/$rigTrio/control/pid" ] && echo pid )" "1:held:pid"
 rigAssert "it was started once: the log of the thread holds one start, and no line of a start the lock refused" \
-	"$( rigMade "$rigTrio" ):$( LC_ALL=C grep -F 'ERROR' "$rigStores/$rigTrio/control/log" 2> /dev/null | LC_ALL=C grep -c -v -F 'SystemContext.SetInputSpec' )" "1:0"
+	"$( rigMade "$rigTrio" ):$( LC_ALL=C grep -F 'ERROR' "$rigStores/$rigTrio/control/log" 2> /dev/null | grep -c -v -F 'SystemContext.SetInputSpec' )" "1:0"
 rigAssert "and the list of sessions counts three runs for it, and shows its thread alive" "$( rigListed "$rigTrio" )" "3:running=3:alive"
 
 echo "-- 7. the control thread outlives its starter --"
@@ -399,19 +399,19 @@ rigAssert "control: a lone run with its thread, and the session reads running" "
 printf '%s\n' '{"to":"session-current","outcome":"the rig step is done"}' > "$rigDir/handback"
 : > "$rigDir/release"
 rigWaitFor 90 rigRecordClosed
-rigAssert "the run hands back and ends, and its supervising shell closes the record" "$( rigHeader "$rigRecord" status ):$( LC_ALL=C awk '{ printf "%s ", $1 ; }' "$rigDir/launches" )" "spawn-succeeded:first "
+rigAssert "the run hands back and ends, and its supervising shell closes the record" "$( rigHeader "$rigRecord" status ):$( awk '{ printf "%s ", $1 ; }' "$rigDir/launches" )" "spawn-succeeded:first "
 rigWaitFor 30 rigStateIs "$rigEnds" finished
 rigWaitFor 20 rigNoThread "$rigEnds"
 rigAssert "the session reads finished, and no control thread is left: no process, no pid file and no lock" \
 	"$( rigState "$rigEnds" ):$( rigThreads "$rigEnds" ):$( [ -e "$rigStores/$rigEnds/control/pid" ] && echo pid || echo no-pid ):$( [ -L "$rigStores/$rigEnds/control/lock" ] && echo lock || echo no-lock )" "finished:0:no-pid:no-lock"
-rigAssert "and the list of sessions shows it finished, with no thread" "$( rigListed "$rigEnds" | LC_ALL=C sed 's/^[^:]*:[^:]*://' )" "none"
+rigAssert "and the list of sessions shows it finished, with no thread" "$( rigListed "$rigEnds" | sed 's/^[^:]*:[^:]*://' )" "none"
 
 echo "-- 9. the spawn does not wait for the thread: where the start stands --"
 rigCode(){ LC_ALL=C grep -n -v '^[[:space:]]*#' "$1" ; } ## file -- its lines that are no comment, numbered
 rigProxy="$rigLib/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
 rigAt(){ rigCode "$rigProxy" | LC_ALL=C grep -F -- "$1" | LC_ALL=C sed -n "${2:-1}p" | LC_ALL=C cut -d: -f1 ; } ## fixed text, which of its lines -- the number of that line
 rigCallAt="$( rigAt 'AgentsToolsSessionControlStart "$sessionId"' )"
-rigAssert "the spawner calls the one function once, with the id of the session" "$( rigCode "$rigProxy" | LC_ALL=C grep -c -F 'AgentsToolsSessionControlStart "' )" "1"
+rigAssert "the spawner calls the one function once, with the id of the session" "$( rigCode "$rigProxy" | grep -c -F 'AgentsToolsSessionControlStart "' )" "1"
 rigAssert "that call stands in the shell that supervises a run that is not waited for: after the caller's job control is set for the hand-off, before the console of the run is started, and so after the whole branch of a start its caller waits on" \
 	"$( [ -n "$rigCallAt" ] && [ "$rigCallAt" -gt "$( rigAt 'local spawnMonitor="$BASH_SUBSHELL:$-"' )" ] && echo after-the-hand-off ):$( [ -n "$rigCallAt" ] && [ "$rigCallAt" -lt "$( rigAt 'AgentsToolsSpawnProxyConsoleRun "$sessionId"' )" ] && echo before-the-console ):$( [ -n "$rigCallAt" ] && [ "$rigCallAt" -gt "$( rigAt 'if [ "$waitMode" = "true" ] ; then' 2 )" ] && echo not-in-the-waited-branch )" "after-the-hand-off:before-the-console:not-in-the-waited-branch"
 
@@ -421,8 +421,8 @@ rigLetAllGo
 rigControlThreadsEnd "$rigTmp"
 sleep 1
 rigAssert "every thread this check started is ended: no process of this host shows as a thread of one of its sessions" \
-	"$( for rigEach in $rigSessions ; do rigThreads "$rigEach" ; done | LC_ALL=C awk '{ total += $1 ; } END { print total + 0 ; }' ):$( printf '%s\n' $rigSessions | LC_ALL=C sort -u | LC_ALL=C awk 'END { print ( NR >= 6 ) ? "six-or-more-sessions" : NR ; }' )" "0:six-or-more-sessions"
-rigAssert "control: the rig knew the threads it ended, by the starts their logs hold and by their pid files" "$( LC_ALL=C awk 'NF == 2 && ! said[$1]++ { count++ ; } END { print ( count >= 5 ) ? "five-or-more" : count + 0 ; }' "$rigTmp/threads.notes" 2> /dev/null )" "five-or-more"
+	"$( for rigEach in $rigSessions ; do rigThreads "$rigEach" ; done | awk '{ total += $1 ; } END { print total + 0 ; }' ):$( printf '%s\n' $rigSessions | LC_ALL=C sort -u | awk 'END { print ( NR >= 6 ) ? "six-or-more-sessions" : NR ; }' )" "0:six-or-more-sessions"
+rigAssert "control: the rig knew the threads it ended, by the starts their logs hold and by their pid files" "$( awk 'NF == 2 && ! said[$1]++ { count++ ; } END { print ( count >= 5 ) ? "five-or-more" : count + 0 ; }' "$rigTmp/threads.notes" 2> /dev/null )" "five-or-more"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SPAWN CONTROL THREAD CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

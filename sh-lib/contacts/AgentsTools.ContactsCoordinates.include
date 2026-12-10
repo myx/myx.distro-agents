@@ -17,7 +17,7 @@ AgentsToolsContactsSlackTeam(){ ## team word
 	if [ -n "${contactsTeamMemo:-}" ] ; then
 		case "$contactsTeamMemo" in *" $teamWord="*) teamDomain="${contactsTeamMemo#* $teamWord=}" ; printf '%s\n' "${teamDomain%% *}" ; return 0 ;; esac
 	fi
-	if LC_ALL=C grep -q "^$teamWord"$'\t' "${HOME:-}/.agents/magic-team/members.registry" 2> /dev/null ; then
+	if grep -q "^$teamWord"$'\t' "${HOME:-}/.agents/magic-team/members.registry" 2> /dev/null ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		case "$teamWord" in client-*) teamDomain="$( AgentsToolsConfigOption "$teamWord" --select CLIENT_SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || : ;; esac
 		[ -n "$teamDomain" ] || teamDomain="$( AgentsToolsConfigOption "$teamWord" --select SLACK_WORKSPACE_DOMAIN 2> /dev/null )" || :

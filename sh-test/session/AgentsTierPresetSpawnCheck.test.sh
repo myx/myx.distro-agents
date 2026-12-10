@@ -94,7 +94,7 @@ rigSpawn(){ ## member, then --spawn-cli-service <name> where the caller names on
 		' rig-spawn "$spawnMember" "$@" <<< "RIG-TASK-TEXT" 2>&1
 }
 rigSeen(){ ## key -- a line of what the console recorded; a variable that was not there reads as an empty one
-	LC_ALL=C sed -n "s/^$1=//p" "$rigTmp/seen" 2> /dev/null | head -1 | LC_ALL=C sed 's/^unset$//'
+	LC_ALL=C sed -n "s/^$1=//p" "$rigTmp/seen" 2> /dev/null | head -1 | sed 's/^unset$//'
 }
 rigOuter=""
 
@@ -145,13 +145,13 @@ rigOuter=""
 echo "-- 7. the extra spawn line, from the tiers --"
 rigTeam "SPAWN_TIER_NORMAL=rig-ext"
 rigSpawn keeper-myx > /dev/null
-rigAssert "the inherited line is in the dispatch, once, with no MDAT_SPAWN_PRESET in the caller's environment" "$( LC_ALL=C grep -c -x -F -- 'RIG-BASE-LINE keep the tool names as they are.' "$rigTmp/brief" )" 1
+rigAssert "the inherited line is in the dispatch, once, with no MDAT_SPAWN_PRESET in the caller's environment" "$( grep -c -x -F -- 'RIG-BASE-LINE keep the tool names as they are.' "$rigTmp/brief" )" 1
 rigMember "SPAWN_TIER_NORMAL=rig-grok"
 rigSpawn keeper-myx > /dev/null
-rigAssert "the member's preset gives its own line, and not the team's"        "$( LC_ALL=C grep -c -x -F -- 'RIG-GROK-LINE answer in short sentences.' "$rigTmp/brief" )$( LC_ALL=C grep -c -F -- 'RIG-BASE-LINE' "$rigTmp/brief" )" 10
+rigAssert "the member's preset gives its own line, and not the team's"        "$( grep -c -x -F -- 'RIG-GROK-LINE answer in short sentences.' "$rigTmp/brief" )$( grep -c -F -- 'RIG-BASE-LINE' "$rigTmp/brief" )" 10
 rigMember
 rigSpawn keeper-myx --spawn-cli-service claude > /dev/null
-rigAssert "a caller-named service adds no line"                              "$( LC_ALL=C grep -c -F -- 'RIG-' "$rigTmp/brief" )" 1
+rigAssert "a caller-named service adds no line"                              "$( grep -c -F -- 'RIG-' "$rigTmp/brief" )" 1
 
 echo "-- 8. the brief is made for the CLI of the preset --"
 rigBrief(){ ## member -- the brief the op prints, in brief.out
@@ -160,20 +160,20 @@ rigBrief(){ ## member -- the brief the op prints, in brief.out
 }
 rigTeam "SPAWN_CLI_SERVICE=claude-native"
 rigBrief rig-member
-rigAssert "control: with no tier setting the old native line is not read, so the brief is the harness one (no tools line)"  "$( LC_ALL=C grep -c '^tools: ' "$rigTmp/brief.out" )" 0
+rigAssert "control: with no tier setting the old native line is not read, so the brief is the harness one (no tools line)"  "$( grep -c '^tools: ' "$rigTmp/brief.out" )" 0
 rigTeam "SPAWN_CLI_SERVICE=claude-native" "SPAWN_TIER_NORMAL=rig-ext"
 rigBrief rig-member
-rigAssert "with the team's tier a harness preset (claude) gives the harness brief, whatever the old setting says" "$( LC_ALL=C grep -c '^tools: ' "$rigTmp/brief.out" )" 0
+rigAssert "with the team's tier a harness preset (claude) gives the harness brief, whatever the old setting says" "$( grep -c '^tools: ' "$rigTmp/brief.out" )" 0
 rigTeam "SPAWN_CLI_SERVICE=claude" "SPAWN_TIER_NORMAL=rig-native"
 rigBrief rig-member
-rigAssert "a native preset gives the native brief"                           "$( LC_ALL=C grep -c '^tools: ' "$rigTmp/brief.out" )" 1
+rigAssert "a native preset gives the native brief"                           "$( grep -c '^tools: ' "$rigTmp/brief.out" )" 1
 rigTeam "SPAWN_CLI_SERVICE=claude" "SPAWN_TIER_NORMAL=rig-ext"
 rigMember
 printf 'SPAWN_TIER_NORMAL=rig-native\n' > "$rigAgents/rig-member.agent.env"
 rigBrief rig-member
-rigAssert "the member's own setting is the one the brief follows"           "$( LC_ALL=C grep -c '^tools: ' "$rigTmp/brief.out" )" 1
+rigAssert "the member's own setting is the one the brief follows"           "$( grep -c '^tools: ' "$rigTmp/brief.out" )" 1
 rigBrief keeper-myx
-rigAssert "and the team's for another member"                                "$( LC_ALL=C grep -c '^tools: ' "$rigTmp/brief.out" )" 0
+rigAssert "and the team's for another member"                                "$( grep -c '^tools: ' "$rigTmp/brief.out" )" 0
 
 echo "-- 9. the lifetime the preset asks of the input cache (F10.7) --"
 printf 'PRESET_EXTEND=rig-hour\n' > "$rigAgents/preset-rig-hour-ext.agent.env"
@@ -195,8 +195,8 @@ rigSpawn keeper-myx > /dev/null
 rigAssert "and with no tier setting at all"                                  "$( rigSeen cachetime )" ""
 rigTeam "SPAWN_TIER_NORMAL=rig-bad"
 rigOut="$( rigSpawn keeper-myx ; printf 'rc=%s' "$?" )"
-rigAssert "a preset that holds another lifetime (written by hand, past the write check) refuses the spawn: nothing reaches the console, and the reason names the preset and the key"  "$( [ -s "$rigTmp/brief" ] && echo started || echo refused ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'preset rig-bad asks the input cache for a lifetime that is none of 5m, 1h' )" refused:1
-rigAssert "and prints no value of it"                                        "$( printf '%s' "$rigOut" | LC_ALL=C grep -c -F -- '2h' )" 0
+rigAssert "a preset that holds another lifetime (written by hand, past the write check) refuses the spawn: nothing reaches the console, and the reason names the preset and the key"  "$( [ -s "$rigTmp/brief" ] && echo started || echo refused ):$( printf '%s' "$rigOut" | grep -c 'preset rig-bad asks the input cache for a lifetime that is none of 5m, 1h' )" refused:1
+rigAssert "and prints no value of it"                                        "$( printf '%s' "$rigOut" | grep -c -F -- '2h' )" 0
 rigTeam "SPAWN_TIER_NORMAL=rig-bad-ext"
 rigSpawn keeper-myx > /dev/null
 rigAssert "so does a preset that extends it: the value it inherits is checked"  "$( [ -s "$rigTmp/brief" ] && echo started || echo refused )" refused

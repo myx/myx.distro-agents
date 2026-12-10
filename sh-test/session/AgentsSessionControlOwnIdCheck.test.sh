@@ -90,16 +90,16 @@ rigRun(){ ## tool arguments... -- one dispatcher call in the rig workspace; rc i
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigTroubles(){ ## -- how many lines of the last stderr are an error or a warning, but for the one every rig of this package gets
-	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
+	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigSaid(){ ## fixed text -- how many lines of the last stderr hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigTmp/err" || :
+	grep -c -F -- "$1" "$rigTmp/err" || :
 }
 rigState(){ ## session -- the word of its state file
-	LC_ALL=C sed -n 's/^state: //p' "$rigStores/$1/control/state" 2> /dev/null | LC_ALL=C sed -n '1p'
+	sed -n 's/^state: //p' "$rigStores/$1/control/state" 2> /dev/null | sed -n '1p'
 }
 rigLogHas(){ ## session, fixed text -- how many lines of its log hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigStores/$1/control/log" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigStores/$1/control/log" 2> /dev/null || :
 }
 
 rigFounder="founder-$rigTag" ; rigJoined="joined-$rigTag"
@@ -115,7 +115,7 @@ echo "-- 1. one tick by hand for a session whose id is the own id of its run --"
 rigRun "$rigOp" --one --session-id "$rigFounder"
 rigAssert "one tick: status 0, no error, and no refusal naming the own id of a run" "$rigRc:$( rigTroubles ):$( rigSaid 'is the own id of a run of session' )" "0:0:0"
 rigAssert "it leaves its log and its state and no pid file and no lock, and the state reads running" \
-	"$( ls -A "$rigStores/$rigFounder/control" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' ):$( rigState "$rigFounder" )" "log state:running"
+	"$( ls -A "$rigStores/$rigFounder/control" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' ):$( rigState "$rigFounder" )" "log state:running"
 
 echo "-- 2. control: the own id of a run that joined the session is refused --"
 rigRec "$rigJoined" "$rigFounder" spawn-succeeded "$rigClosed" || rigRefuse "the record of the joined run could not be written"
@@ -126,9 +126,9 @@ rigAssert "refused in one line that names its session, status 1, and no folder i
 echo "-- 3. the thread the console starts holds the session --"
 rm -f "$rigStores/$rigFounder/control/state"
 rigRun --manager-session-control-start --session-id "$rigFounder"
-rigStartedPid="$( LC_ALL=C awk -F'\t' '$1 == "control" { print $4 ; }' "$rigTmp/out" )"
+rigStartedPid="$( awk -F'\t' '$1 == "control" { print $4 ; }' "$rigTmp/out" )"
 rigAssert "the console answers started, with the process, status 0" \
-	"$rigRc:$( LC_ALL=C sed -n '$=' "$rigTmp/out" ):$( LC_ALL=C tr '\t' '|' < "$rigTmp/out" | LC_ALL=C sed 's/|[0-9][0-9]*|/|PID|/' )" "0:1:control|$rigFounder|started|PID|-"
+	"$rigRc:$( sed -n '$=' "$rigTmp/out" ):$( LC_ALL=C tr '\t' '|' < "$rigTmp/out" | LC_ALL=C sed 's/|[0-9][0-9]*|/|PID|/' )" "0:1:control|$rigFounder|started|PID|-"
 rigWaitLeft=50
 while [ "$( rigState "$rigFounder" )" != running ] && [ "$rigWaitLeft" -gt 0 ] ; do sleep 0.2 ; rigWaitLeft=$(( rigWaitLeft - 1 )) ; done
 rigAssert "the pid file of the session holds the process the console started with when it began, and the state it wrote reads running" \

@@ -23,7 +23,7 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsManagerSessionKillCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigBegan(){ ## pid -- when that process began, as one word; nothing when there is none
-	LC_ALL=C "$rigTmp/bin/ps.real" -o lstart= -p "$1" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
+	LC_ALL=C "$rigTmp/bin/ps.real" -o lstart= -p "$1" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
 }
 ## Every signal goes to a process this check started, and only while its pid is still that process.
 rigKeep(){ ## pid
@@ -56,10 +56,10 @@ case " $* " in
 	*" -A "*)
 		case "$*" in *ppid=*) exec "${0%/*}/ps.real" "$@" ;; esac
 		rigPsList="${0%/*}/../ps.list"
-		rigPsPids="$( LC_ALL=C awk '{ printf "%s%s", ( NR > 1 ? "," : "" ), $1 ; }' "$rigPsList" 2> /dev/null )"
+		rigPsPids="$( awk '{ printf "%s%s", ( NR > 1 ? "," : "" ), $1 ; }' "$rigPsList" 2> /dev/null )"
 		[ -n "$rigPsPids" ] || exit 0
 		rigPsWith=no ; case "$*" in *pid=*) rigPsWith=yes ;; esac
-		LC_ALL=C "${0%/*}/ps.real" -o pid=,lstart= -p "$rigPsPids" 2> /dev/null | LC_ALL=C awk -v withPid="$rigPsWith" '
+		LC_ALL=C "${0%/*}/ps.real" -o pid=,lstart= -p "$rigPsPids" 2> /dev/null | awk -v withPid="$rigPsWith" '
 			FILENAME == "-" { rigPid = $1 ; $1 = "" ; sub( /^ +/, "" ) ; gsub( / +/, "_" ) ; rigBegan[rigPid] = $0 ; next ; }
 			( $1 in rigBegan ) && rigBegan[$1] == $2 { rigPid = $1 ; rigLine = $0 ; sub( /^[^ ]+ [^ ]+ /, "", rigLine ) ; print ( withPid == "yes" ? rigPid " " : "" ) rigLine ; }
 		' - "$rigPsList"
@@ -148,10 +148,10 @@ rigRun(){ ## tool arguments... -- one dispatcher call in the rig workspace: its 
 	return "$runRc"
 }
 rigOut(){ ## -- the `kill` rows of the last stdout, TAB written as a space: the rows of the kill itself, before those of what it finishes
-	LC_ALL=C awk -F'\t' '$1 == "kill" { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out"
+	awk -F'\t' '$1 == "kill" { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out"
 }
 rigKillRows(){ ## -- the same rows as they were printed
-	LC_ALL=C awk -F'\t' '$1 == "kill"' "$rigTmp/out"
+	awk -F'\t' '$1 == "kill"' "$rigTmp/out"
 }
 rigItemAt(){ ## item stem -- where that item lies on the board now
 	local itemPath
@@ -161,10 +161,10 @@ rigItemAt(){ ## item stem -- where that item lies on the board now
 	done
 }
 rigTroubles(){ ## -- how many lines of the last stderr are an error or a warning, but for the one every rig of this package gets
-	LC_ALL=C awk '/ERROR|WARNING/ && ! index( $0, "SystemContext.SetInputSpec" ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/err"
+	awk '/ERROR|WARNING/ && ! index( $0, "SystemContext.SetInputSpec" ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/err"
 }
 rigWhole(){ ## file, text -- how many lines of the file are that text, whole
-	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 rigHeader(){ ## record file, header -- its value, or nothing
 	LC_ALL=C sed -n "/^$2: /{s///p;q;}" "$1" 2> /dev/null
@@ -201,7 +201,7 @@ rigLive other-holds-a "claude --add-dir $rigSp/run-a/input --session-id run-othe
 rigLive tooling-names-a "bash $rigTool --intern-op-agent-spawn-proxy keeper-rig --session-id run-a"
 rigLive here-as-far-b "claude --verbose --session-id far-b --agent rig-member the brief"
 rigEvery="sess-one run-a run-b sess-two run-x run-y sess-three other-holds-a tooling-names-a here-as-far-b"
-rigAssert "control: every stand-in of the rig runs, and the rig's process list holds each under its own pid" "$( rigAlive $rigEvery ) $( ps -A -ww -o pid=,args= | LC_ALL=C awk 'END { print NR + 0 ; }' )" "10 10"
+rigAssert "control: every stand-in of the rig runs, and the rig's process list holds each under its own pid" "$( rigAlive $rigEvery ) $( ps -A -ww -o pid=,args= | awk 'END { print NR + 0 ; }' )" "10 10"
 
 echo "-- 1. a run's own id ends that run alone, the ending recorded first under the name of the console's user --"
 rigRun "$rigOp" --session-id run-a ; rigRc=$?
@@ -215,8 +215,8 @@ rigAssert "its record says that it was killed, by whom and when, and its status 
 	"$( rigHeader "$rigSp/sess-one/run-a.spawn.md" killed-by ) $( rigHeader "$rigSp/sess-one/run-a.spawn.md" killed-at | LC_ALL=C grep -c -x -E "$rigStamped" ) $( rigHeader "$rigSp/sess-one/run-a.spawn.md" status )" "rig 1 spawn-started"
 rigAssert "the Decisions of its own dispatch item hold the ending, under the name of the console's user" \
 	"$( rigDecisions "$rigData/board/running/dispatch-rig-run-a.md" "rig dismissed: $rigEndText \\(run-a\\)" )" "1"
-rigAssert "and so does its transcript, in one ENDING line" "$( rigEndings run-a "ENDING item=dispatch-rig-run-a kind=dismissed by=rig text=\"$rigEndText\"" ) $( LC_ALL=C grep -c ' ENDING ' "$rigData/tr-run-a.log" )" "1 1"
-rigAssert "no record, item or transcript of another run was written" "$( LC_ALL=C grep -l -e 'killed-' -e 'manager-kill' "$rigSp"/*/*.spawn.md "$rigData"/board/*/*.md "$rigData"/tr-*.log 2> /dev/null | LC_ALL=C sed "s|^$rigTmp/||" | LC_ALL=C tr '\n' ' ' )" "ws/.local/agents/spawned/sess-one/run-a.spawn.md data/board/running/dispatch-rig-run-a.md data/tr-run-a.log "
+rigAssert "and so does its transcript, in one ENDING line" "$( rigEndings run-a "ENDING item=dispatch-rig-run-a kind=dismissed by=rig text=\"$rigEndText\"" ) $( grep -c ' ENDING ' "$rigData/tr-run-a.log" )" "1 1"
+rigAssert "no record, item or transcript of another run was written" "$( grep -l -e 'killed-' -e 'manager-kill' "$rigSp"/*/*.spawn.md "$rigData"/board/*/*.md "$rigData"/tr-*.log 2> /dev/null | LC_ALL=C sed "s|^$rigTmp/||" | LC_ALL=C tr '\n' ' ' )" "ws/.local/agents/spawned/sess-one/run-a.spawn.md data/board/running/dispatch-rig-run-a.md data/tr-run-a.log "
 rigAssert "nothing was posted and nobody was asked: no Slack call was made" "$(( $( wc -l < "$rigTmp/calls" ) ))" "0"
 
 echo "-- 2. --run takes the id as a run's own: one run alone, also where its id is its session's --"
@@ -254,7 +254,7 @@ rigWant="$( {
 	printf 'kill\tsess-one\trun-c\tmagic-developer\tclosed\tspawn-succeeded\t-\t-\n'
 } )"
 rigAssert "the same id as in 2, given as the id of the session: every run of it has its row, the one still alive ended" "$rigRc $( rigKillRows )" "0 $rigWant"
-rigAssert "a run that was ended before is not recorded a second time" "$( LC_ALL=C grep -c ' ENDING ' "$rigData/tr-run-a.log" ) $( LC_ALL=C grep -c ' ENDING ' "$rigData/tr-sess-one.log" ) $( LC_ALL=C grep -c 'dismissed: manager-kill' "$( rigItemAt dispatch-rig-run-a )" )" "1 1 1"
+rigAssert "a run that was ended before is not recorded a second time" "$( grep -c ' ENDING ' "$rigData/tr-run-a.log" ) $( grep -c ' ENDING ' "$rigData/tr-sess-one.log" ) $( grep -c 'dismissed: manager-kill' "$( rigItemAt dispatch-rig-run-a )" )" "1 1 1"
 
 echo "-- 4b. a member that joined a session since the registry was last built is ended with it --"
 rigRec sess-join sess-join sess-join "$rigHost" magic-coordinator spawn-started 25 ""
@@ -266,10 +266,10 @@ rigLive join-late
 sleep 1
 touch "$rigAgents/spawned-sessions.registry"
 rigAssert "control: the registry as it lies holds the founder and no row of the member that joined since, and is newer than its record and than the folder of the sandboxes" \
-	"$( LC_ALL=C awk '$2 == "sess-join" { printf "%s ", $8 ; }' "$rigAgents/spawned-sessions.registry" )/ $( [ "$rigSp/sess-join/join-late.spawn.md" -nt "$rigAgents/spawned-sessions.registry" ] && echo record-newer ) $( [ "$rigSp" -nt "$rigAgents/spawned-sessions.registry" ] && echo folder-newer )" "sess-join /  "
+	"$( awk '$2 == "sess-join" { printf "%s ", $8 ; }' "$rigAgents/spawned-sessions.registry" )/ $( [ "$rigSp/sess-join/join-late.spawn.md" -nt "$rigAgents/spawned-sessions.registry" ] && echo record-newer ) $( [ "$rigSp" -nt "$rigAgents/spawned-sessions.registry" ] && echo folder-newer )" "sess-join /  "
 rigRun "$rigOp" --session-id sess-join ; rigRc=$?
 rigAssert "the session is ended whole: the member that joined since has its row, and both processes are gone" \
-	"$rigRc $( rigOut | LC_ALL=C awk '{ printf "%s:%s ", $3, $5 ; }' )/ $( rigAlive sess-join join-late )" "0 sess-join:ended join-late:ended / 0"
+	"$rigRc $( rigOut | awk '{ printf "%s:%s ", $3, $5 ; }' )/ $( rigAlive sess-join join-late )" "0 sess-join:ended join-late:ended / 0"
 
 echo "-- 5. a session with no live run is said to have none --"
 rigBash=( bash -e )
@@ -282,7 +282,7 @@ rigRun "$rigOp" --session-id done-b ; rigRc=$?
 rigAssert "a run that is not alive, named by its own id: its row, a note, and status 0" "$rigRc $( rigOut ) $( rigWhole "$rigTmp/err" "# DistroAgentsTools $rigOp: run done-b is not alive on this host, so nothing was signalled" )" \
 	"0 kill sess-done done-b keeper-rig closed spawn-failed - - 1"
 rigAssert "each run is named once in control/closed of its session, and each record is marked once, by the first call" \
-	"$( LC_ALL=C awk '{ printf "%s:%s ", $1, $2 ; }' "$rigStores/sess-done/control/closed" 2> /dev/null ) $( rigHeader "$rigSp/sess-done/sess-done.spawn.md" killed-by ) $( rigHeader "$rigSp/sess-done/done-b.spawn.md" killed-by ) $( LC_ALL=C grep -c '^killed-by: ' "$rigSp/sess-done/done-b.spawn.md" )" "sess-done:rig done-b:rig  rig rig 1"
+	"$( awk '{ printf "%s:%s ", $1, $2 ; }' "$rigStores/sess-done/control/closed" 2> /dev/null ) $( rigHeader "$rigSp/sess-done/sess-done.spawn.md" killed-by ) $( rigHeader "$rigSp/sess-done/done-b.spawn.md" killed-by ) $( grep -c '^killed-by: ' "$rigSp/sess-done/done-b.spawn.md" )" "sess-done:rig done-b:rig  rig rig 1"
 rigMarksBefore="$( cat "$rigSp"/*/*.spawn.md | cksum )"
 
 echo "-- 6. a run of another host is not signalled --"
@@ -334,10 +334,10 @@ printf '%s\n' "$rigStandOwn" > "$rigTmp/pids/stand-own" ; printf '%s\n' "$rigSta
 rigKeep "$rigStandOwn" ; rigKeep "$rigStandOther"
 rigList "$rigStandOther" "claude --verbose --session-id run-brought-in --agent rig-member the brief"
 rigRec sess-noword run-noword sess-noword "$rigHost" keeper-rig spawn-started 60 "run-process: $( rigPid stand-console ) $( rigBegan "$( rigPid stand-console )" )"
-rigAssert "control: no line of the rig's process list runs as that spawn, or holds its id" "$( LC_ALL=C grep -c -F -- 'run-noword' "$rigTmp/ps.list" )" "0"
+rigAssert "control: no line of the rig's process list runs as that spawn, or holds its id" "$( grep -c -F -- 'run-noword' "$rigTmp/ps.list" )" "0"
 rigRun "$rigOp" --session-id run-noword ; rigRc=$?
 rigAssert "it is ended: the process its record names and the process that one started, both in its row" \
-	"$rigRc $( rigOut | LC_ALL=C awk '{ print $1, $2, $3, $4, $5, $6, $8 ; }' ) $( rigOut | LC_ALL=C awk '{ print $7 ; }' | LC_ALL=C tr ',' '\n' | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' ) $( rigAlive stand-console stand-own )" \
+	"$rigRc $( rigOut | awk '{ print $1, $2, $3, $4, $5, $6, $8 ; }' ) $( rigOut | awk '{ print $7 ; }' | LC_ALL=C tr ',' '\n' | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' ) $( rigAlive stand-console stand-own )" \
 	"0 kill sess-noword run-noword keeper-rig ended spawn-started - $( printf '%s\n%s\n' "$( rigPid stand-console )" "$rigStandOwn" | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' ) 0"
 rigAssert "a process it started that runs as another spawn is another member's run: not signalled" "$( rigAlive stand-other )" "1"
 ## The same pid begun at another time is another process, and is never signalled.
@@ -376,9 +376,9 @@ rigRec sess-tree run-tree sess-tree "$rigHost" keeper-rig spawn-started 62 ""
 rigAssert "control: the run, the processes under it, the hung one deepest, and the member it brought in with its supervisor all run" "$( rigAlive tree-cli tree-server tree-tool tree-hung tree-supervisor tree-brought )" "6"
 rigRun "$rigOp" --session-id run-tree ; rigRc=$?
 rigAssert "the run is ended with what it started: its helper server, its tool command, and that command's own child that hangs, which took the hard kill" \
-	"$rigRc $( rigOut | LC_ALL=C awk '{ print $1, $2, $3, $4, $5, $6, $8 ; }' ) $( rigAlive tree-cli tree-server tree-tool tree-hung )" "0 kill sess-tree run-tree keeper-rig killed spawn-started - 0"
+	"$rigRc $( rigOut | awk '{ print $1, $2, $3, $4, $5, $6, $8 ; }' ) $( rigAlive tree-cli tree-server tree-tool tree-hung )" "0 kill sess-tree run-tree keeper-rig killed spawn-started - 0"
 rigAssert "its row names each process that was signalled, and no other" \
-	"$( rigOut | LC_ALL=C awk '{ print $7 ; }' | LC_ALL=C tr ',' '\n' | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' )" "$( for rigName in cli server tool hung ; do rigPid "tree-$rigName" ; done | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' )"
+	"$( rigOut | awk '{ print $7 ; }' | LC_ALL=C tr ',' '\n' | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' )" "$( for rigName in cli server tool hung ; do rigPid "tree-$rigName" ; done | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' )"
 rigAssert "a member the run brought in is a run of its own, and the shell that supervises it is that run's: both stand under the killed run, and both live on" "$( rigAlive tree-supervisor tree-brought )" "2"
 
 echo "-- 9c. what a stop left of a run is kept in the run's store, and a kill ends it --"
@@ -393,12 +393,12 @@ rigRec sess-left run-left sess-left "$rigHost" keeper-rig spawn-started 63 ""
 ## The coordinator gets the authority over this session by a recorded permission.
 rigRun --intern-op-permission-refusal-log magic-coordinator --session-id sess-left --tool authority --target "$rigConsoleUser" --reason "rig: the coordinator stops this run"
 rigRun --intern-op-permission-grant-open human-owner --session-id sess-left --refusal-id "$( LC_ALL=C awk 'match( $0, /refusal-[0-9a-f-]+/ ) { print substr( $0, RSTART, RLENGTH ) ; hitSeen = 1 ; exit ; } END { if ( ! hitSeen ) print "none" ; }' "$rigTmp/out" )" --kind session
-LC_ALL=C grep -q '^GRANT: session ' "$rigTmp/out" || rigRefuse "the grant of the authority over sess-left to the coordinator was not written: $( head -2 "$rigTmp/err" | LC_ALL=C tr '\n' ' ' )"
+grep -q '^GRANT: session ' "$rigTmp/out" || rigRefuse "the grant of the authority over sess-left to the coordinator was not written: $( head -2 "$rigTmp/err" | LC_ALL=C tr '\n' ' ' )"
 printf '{"task_id":"run-left"}\n' > "$rigTmp/stop.args"
 ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 	RIG_TMP="$rigTmp" RIG_SCENARIO="$rigTmp" MDAT_SPAWN_AGENT=magic-coordinator bash "$rigHere"/*/AgentsUniversalHarness.sh --intern-tool TaskStop < "$rigTmp/stop.args" ) > "$rigTmp/stop.out" 2>&1
 rigAssert "control: a stop without force ends the run's own process and says that the command is still running, and the run's store keeps it, by its pid and when it began" \
-	"$( LC_ALL=C grep -c '^STOP-RESULT: STILL-RUNNING' "$rigTmp/stop.out" ) $( rigAlive left-run ) $( rigAlive left-tool ) $( LC_ALL=C awk -v wantPid="$( rigPid left-tool )" '$1 == wantPid && NF == 2 { hitCount++ ; } END { print NR ":" hitCount + 0 ; }' "$rigStores/run-left/stop.left" 2> /dev/null )" "1 0 1 1:1"
+	"$( grep -c '^STOP-RESULT: STILL-RUNNING' "$rigTmp/stop.out" ) $( rigAlive left-run ) $( rigAlive left-tool ) $( awk -v wantPid="$( rigPid left-tool )" '$1 == wantPid && NF == 2 { hitCount++ ; } END { print NR ":" hitCount + 0 ; }' "$rigStores/run-left/stop.left" 2> /dev/null )" "1 0 1 1:1"
 rigRun "$rigOp" --session-id run-left ; rigRc=$?
 rigAssert "a kill of that run after the stop ends what the stop left: its row says so, the command is gone, and nothing is kept any more" \
 	"$rigRc $( rigOut ) $( rigAlive left-tool ) $( [ -e "$rigStores/run-left/stop.left" ] && echo kept || echo cleared )" "0 kill sess-left run-left keeper-rig killed spawn-started $( rigPid left-tool ) - 0 cleared"
@@ -429,7 +429,7 @@ rigSyntax="--session-id <id> [--run] [--plan]"
 rigBadSyntax=""
 for rigArgs in "" "--run" "--session-id" "--session-id -" "--spawn-name sess-three" "--session-id sess-three --active" "sess-three" "--yes --session-id sess-three" ; do
 	rigRun "$rigOp" $rigArgs ; rigRc=$?
-	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C awk -v wantHead="⛔ ERROR: DistroAgentsTools $rigOp: " -v wantSyntax="syntax is $rigSyntax" 'index( $0, wantHead ) && index( $0, wantSyntax ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/err" ) $( rigTroubles )" = "1 0 1 1" ] || rigBadSyntax="$rigBadSyntax [$rigArgs: rc $rigRc, $( head -c 200 "$rigTmp/err" )]"
+	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( awk -v wantHead="⛔ ERROR: DistroAgentsTools $rigOp: " -v wantSyntax="syntax is $rigSyntax" 'index( $0, wantHead ) && index( $0, wantSyntax ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/err" ) $( rigTroubles )" = "1 0 1 1" ] || rigBadSyntax="$rigBadSyntax [$rigArgs: rc $rigRc, $( head -c 200 "$rigTmp/err" )]"
 done
 rigAssert "one id, with or without --run, and nothing else: anything else is refused in one line with its syntax, rc 1, nothing on stdout" "${rigBadSyntax:-each refused}" "each refused"
 rigAssert "and no refused call signalled the run it named" "$( rigAlive sess-three )" "1"
@@ -441,7 +441,7 @@ rm -f "$rigTmp/wrapper.said"
 ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigTmp" \
 	bash -c 'printf "%s %s %s\n" "$$" "$( LC_ALL=C "$RIG_TMP/bin/ps.real" -o lstart= -p $$ | LC_ALL=C awk "NF { \$1 = \$1 ; gsub( / /, \"_\" ) ; print ; exit ; }" )" "bash -c the-console-wrapper --manager-session-kill --session-id run-w" >> "$RIG_TMP/ps.list" ; wrapperRc=0 ; bash "$0" --manager-session-kill --session-id run-w > "$RIG_TMP/out" 2> "$RIG_TMP/err" || wrapperRc=$? ; echo "rc $wrapperRc" > "$RIG_TMP/wrapper.said"' "$rigTool" ) < /dev/null > /dev/null 2>&1
 rigAssert "the process that called the operation, whose own line reads as a run of that id, is not signalled: it goes on, and the run itself is ended" \
-	"$( < "$rigTmp/wrapper.said" ) $( rigOut | LC_ALL=C awk '{ print $3, $5, $7 ; }' ) $( rigAlive run-w )" "rc 0 run-w ended $( rigPid run-w ) 0"
+	"$( < "$rigTmp/wrapper.said" ) $( rigOut | awk '{ print $3, $5, $7 ; }' ) $( rigAlive run-w )" "rc 0 run-w ended $( rigPid run-w ) 0"
 LC_ALL=C grep -v -e 'the-console-wrapper' "$rigTmp/ps.list" > "$rigTmp/ps.list.next" && mv "$rigTmp/ps.list.next" "$rigTmp/ps.list"
 
 echo "-- 13. the caller rule of the family: never from inside a member's session --"
@@ -450,7 +450,7 @@ rigRun "$rigOp" --session-id sess-three ; rigRc=$?
 rigPre=()
 ## The coordinator is exempt from the family's refusal; the row reads the outcome word, never a byte count.
 rigAssert "from inside a member's session acting as magic-coordinator, the kill is accepted and the run ended: it is exempt by the owner's ruling, and the run itself is ended" \
-	"$rigRc $( LC_ALL=C awk -F'\t' '$1 == "kill" && ( $5 == "ended" || $5 == "killed" ) { killedCount++ ; } END { print killedCount + 0 ; }' "$rigTmp/out" ) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) $( rigAlive sess-three ) $( rigHeader "$rigSp/sess-three/sess-three.spawn.md" killed-by )" "0 1 0 0 rig"
+	"$rigRc $( awk -F'\t' '$1 == "kill" && ( $5 == "ended" || $5 == "killed" ) { killedCount++ ; } END { print killedCount + 0 ; }' "$rigTmp/out" ) $( grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) $( rigAlive sess-three ) $( rigHeader "$rigSp/sess-three/sess-three.spawn.md" killed-by )" "0 1 0 0 rig"
 
 echo "-- 14. through the real spawn proxy: the supervising shell closes the record, and a killed run is not started again --"
 ## The proxy's stand-in console: `with-word` lists it by --session-id, `with-tree` starts children; a resume ends at once.
@@ -482,7 +482,7 @@ rigSpawn(){ ## variable to fill with the run's id, scenario, dispatch document m
 	[ -z "${4:-}" ] || : > "$rigDir/with-tree"
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 		RIG_TMP="$rigTmp" RIG_SCENARIO="$rigDir" bash "$rigTool" --intern-op-agent-spawn-proxy rig-member-a --dispatch-doc:"$2" --context rig-manager-kill <<< "RIG-BRIEF" > "$rigDir/proxy.out" 2>&1 )
-	spawnId="$( LC_ALL=C sed -n '\|^OUTPUT_FILE=.*/sessions/\([^/]*\)/session\.log$|{s||\1|p;q;}' "$rigDir/proxy.out" )"
+	spawnId="$( sed -n '\|^OUTPUT_FILE=.*/sessions/\([^/]*\)/session\.log$|{s||\1|p;q;}' "$rigDir/proxy.out" )"
 	rigWaitFor 40 test -s "$rigDir/console.pid" || rigRefuse "the stand-in console never started in scenario $1: $( LC_ALL=C grep -m1 ERROR "$rigDir/proxy.out" )"
 	[ -n "$spawnId" ] || rigRefuse "the proxy named no run in scenario $1"
 	printf -v "$spawnVar" '%s' "$spawnId"
@@ -515,32 +515,32 @@ rigSpawn rigSpawnId kill-bare none with-word
 rm -f "$rigStores/$rigSpawnId/transcript"
 rigRun "$rigOp" --session-id "$rigSpawnId" --run ; rigRc=$?
 rigAssert "a run the proxy started, with no dispatch item and no transcript, found by its own word: ended, and said so" \
-	"$rigRc $( rigOut | LC_ALL=C awk '{ print $1, $3, $4, $5, $6, $8 ; }' ) $( rigConsoleAlive )" "0 kill $rigSpawnId rig-member-a ended spawn-started - gone"
+	"$rigRc $( rigOut | awk '{ print $1, $3, $4, $5, $6, $8 ; }' ) $( rigConsoleAlive )" "0 kill $rigSpawnId rig-member-a ended spawn-started - gone"
 rigWaitFor 60 rigRecordClosed
 rigAssert "its supervising shell saw it end and closed its record as failed, the mark of the kill still on it" \
 	"$( rigHeader "$rigSpawnRecord" status ) $( rigHeader "$rigSpawnRecord" killed-by ) $( rigHeader "$rigSpawnRecord" killed-at | LC_ALL=C grep -c -x -E "$rigStamped" ) $( [ -n "$( rigHeader "$rigSpawnRecord" resolved-at )" ] && echo resolved )" "spawn-failed rig 1 resolved"
 rigAssert "the handback retry did not start the run again: it was launched once, and the shell says why" \
-	"$( rigLaunches )/ $( LC_ALL=C grep -c -F -- "no handback retry for spawn $rigSpawnId: its record says it was killed (by rig, " "$rigStores/$rigSpawnId/session.log" )" "first / 1"
+	"$( rigLaunches )/ $( grep -c -F -- "no handback retry for spawn $rigSpawnId: its record says it was killed (by rig, " "$rigStores/$rigSpawnId/session.log" )" "first / 1"
 
 ## No dispatch item, with a transcript, and no session word: the process its record names.
 rigSpawn rigSpawnId kill-noitem none ""
 rigRun "$rigOp" --session-id "$rigSpawnId" ; rigRc=$?
 rigAssert "a run with no session word, by the process its record names: ended, the id of a lone run being its session's too" \
-	"$rigRc $( rigOut | LC_ALL=C awk '{ print $1, $2, $3, $5, $8 ; }' ) $( rigConsoleAlive )" "0 kill $rigSpawnId $rigSpawnId ended - gone"
+	"$rigRc $( rigOut | awk '{ print $1, $2, $3, $5, $8 ; }' ) $( rigConsoleAlive )" "0 kill $rigSpawnId $rigSpawnId ended - gone"
 rigWaitFor 60 rigRecordClosed
 rigAssert "its transcript holds the ending under the name of the console's user, its record is closed as failed, and it was launched once" \
-	"$( LC_ALL=C grep -h -c -E '^[0-9TZ:-]+ ENDING kind=dismissed by=rig text="manager-kill: ' "$rigData"/audit/*/session-*"${rigSpawnId:0:8}"*.log 2> /dev/null | LC_ALL=C sed -n 1p ) $( rigHeader "$rigSpawnRecord" status ) $( rigLaunches )" "1 spawn-failed first "
+	"$( LC_ALL=C grep -h -c -E '^[0-9TZ:-]+ ENDING kind=dismissed by=rig text="manager-kill: ' "$rigData"/audit/*/session-*"${rigSpawnId:0:8}"*.log 2> /dev/null | sed -n 1p ) $( rigHeader "$rigSpawnRecord" status ) $( rigLaunches )" "1 spawn-failed first "
 
 ## With a dispatch item: the ending on the item, which its supervising shell then takes to review.
 rigSpawn rigSpawnId kill-item create with-word with-tree
-rigKillItem="$( LC_ALL=C sed -n '/^DISPATCH_ITEM=/{s///p;q;}' "$rigDir/proxy.out" )" ; rigKillItem="${rigKillItem%.md}"
+rigKillItem="$( sed -n '/^DISPATCH_ITEM=/{s///p;q;}' "$rigDir/proxy.out" )" ; rigKillItem="${rigKillItem%.md}"
 ## The supervising shell started the console and leads the run's process group.
-rigShell="$( LC_ALL=C sed -n '/^PID=/{s///p;q;}' "$rigDir/proxy.out" )"
+rigShell="$( sed -n '/^PID=/{s///p;q;}' "$rigDir/proxy.out" )"
 read -r rigConsolePid rigConsoleBegan < "$rigDir/console.pid"
 rigAssert "control: the run's supervising shell started its console and leads the process group the run and what it started are in, so a signal to that group would end the shell that closes the record" \
 	"$( [ -n "$rigShell" ] && [ "$( ps -o ppid= -p "$rigConsolePid" | LC_ALL=C tr -d ' ' )" = "$rigShell" ] && echo started-by-it ) $( for rigName in "$rigConsolePid" "$( rigPid kill-item-server )" "$( rigPid kill-item-hung )" "$rigShell" ; do [ "$( ps -o pgid= -p "$rigName" | LC_ALL=C tr -d ' ' )" = "$rigShell" ] && printf 'in-its-group ' ; done )" "started-by-it in-its-group in-its-group in-its-group in-its-group "
 rigRun "$rigOp" --session-id "$rigSpawnId" ; rigRc=$?
-rigAssert "a run with a dispatch item: ended, and its row names the item" "$rigRc $( rigOut | LC_ALL=C awk '{ print $1, $3, $5, $8 ; }' ) $( rigConsoleAlive )" "0 kill $rigSpawnId ended $rigKillItem gone"
+rigAssert "a run with a dispatch item: ended, and its row names the item" "$rigRc $( rigOut | awk '{ print $1, $3, $5, $8 ; }' ) $( rigConsoleAlive )" "0 kill $rigSpawnId ended $rigKillItem gone"
 rigAssert "what its console had started is gone with it: the helper server, the tool command and that command's own child" "$( rigAlive kill-item-server kill-item-tool kill-item-hung )" "0"
 rigItemInReview(){ [ -f "$rigData/board/review/$rigKillItem.md" ] ; }
 rigWaitFor 60 rigRecordClosed ; rigWaitFor 40 rigItemInReview
@@ -553,29 +553,29 @@ set -- "$rigHere"/*/Help.DistroAgentsTools.include "$rigHere"/*/Help.DistroAgent
 rigHelpInclude="$1" rigHelpMd="$2"
 rigSyntaxLine="📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntax"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
-	LC_ALL=C awk -v entryHead="$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" '$0 == entryHead { insideEntry = 1 ; next ; } insideEntry && /^\t\t--/ { exit ; } insideEntry { print ; }' "$rigHelpMd"
+	awk -v entryHead="$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" '$0 == entryHead { insideEntry = 1 ; next ; } insideEntry && /^\t\t--/ { exit ; } insideEntry { print ; }' "$rigHelpMd"
 }
-rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and in no other form" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntaxLine\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntaxLine" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : )" "1 1 1 1 1"
-rigAssert "its entry gives the form of a row" "$( rigEntry | LC_ALL=C sed -n -e 's/^[[:space:]]*`\(kill <.*>\)`$/\1/p' )" "kill <session-id> <spawn-id> <member> <outcome> <status> <pids> <item>"
+rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and in no other form" "$( grep -c -x -F -- "echo \"$rigSyntaxLine\" >&2" "$rigHelpInclude" || : ) $( grep -c -x -F -- "$rigSyntaxLine" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" "$rigHelpMd" || : ) $( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : )" "1 1 1 1 1"
+rigAssert "its entry gives the form of a row" "$( rigEntry | sed -n -e 's/^[[:space:]]*`\(kill <.*>\)`$/\1/p' )" "kill <session-id> <spawn-id> <member> <outcome> <status> <pids> <item>"
 rigFormOf(){ ## row kind -- the form line of that row in the entry
-	rigEntry | LC_ALL=C sed -n -e 's/^[[:space:]]*`\('"$1"' <.*>\)`$/\1/p'
+	rigEntry | sed -n -e 's/^[[:space:]]*`\('"$1"' <.*>\)`$/\1/p'
 }
 rigAssert "and the forms of the rows that say what the kill of a session finished" "$( rigFormOf dismiss ) | $( rigFormOf close ) | $( rigFormOf finish )" \
 	"dismiss <session-id> <pending-id> <asker> <outcome> | close <session-id> <spawn-id> <member> <outcome> <item> | finish <session-id> <ended> <dismissed> <closed> <state>"
-rigAssert "and every row this check was given has exactly the fields its form names, each kind its own, and is of a known kind" "$( for rigKind in kill close finish ; do LC_ALL=C awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigFormOf "$rigKind" | LC_ALL=C awk '{ print NF ; }' )" '$1 == wantKind { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s ", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp"/out.kept.* ; done ) $( LC_ALL=C awk -F'\t' '$1 != "kill" && $1 != "dismiss" && $1 != "close" && $1 != "finish" { otherCount++ ; } END { print otherCount + 0 ; }' "$rigTmp"/out.kept.* )" "rows:0 rows:0 rows:0  0"
-rigAssert "the entry names each outcome, the marks of the record, the reason of the ending and the signals" "$( for rigWord in ended killed not-ended closed no-process other-host no-spawn-id host-unrecorded killed-by killed-at manager-kill ; do rigEntry | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done ) $( rigEntry | LC_ALL=C grep -c -w -e 'TERM' -e 'KILL' | LC_ALL=C awk '{ print ( $1 > 0 ) ? "y" : "n" ; }' )" "yyyyyyyyyyy y"
+rigAssert "and every row this check was given has exactly the fields its form names, each kind its own, and is of a known kind" "$( for rigKind in kill close finish ; do awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigFormOf "$rigKind" | awk '{ print NF ; }' )" '$1 == wantKind { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s ", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp"/out.kept.* ; done ) $( awk -F'\t' '$1 != "kill" && $1 != "dismiss" && $1 != "close" && $1 != "finish" { otherCount++ ; } END { print otherCount + 0 ; }' "$rigTmp"/out.kept.* )" "rows:0 rows:0 rows:0  0"
+rigAssert "the entry names each outcome, the marks of the record, the reason of the ending and the signals" "$( for rigWord in ended killed not-ended closed no-process other-host no-spawn-id host-unrecorded killed-by killed-at manager-kill ; do rigEntry | grep -c -F -- "\`$rigWord\`" | awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done ) $( rigEntry | LC_ALL=C grep -c -w -e 'TERM' -e 'KILL' | awk '{ print ( $1 > 0 ) ? "y" : "n" ; }' )" "yyyyyyyyyyy y"
 rigRun --help-syntax ; rigRc=$?
-rigAssert "--help-syntax prints its line, once" "$rigRc $( LC_ALL=C grep -c -x -F -- "$rigSyntaxLine" "$rigTmp/err" || : )" "0 1"
+rigAssert "--help-syntax prints its line, once" "$rigRc $( grep -c -x -F -- "$rigSyntaxLine" "$rigTmp/err" || : )" "0 1"
 
 echo "-- 16. how it is built --"
 ## The sample signal is spelled in two parts, so the signals guard reads no signal here.
-rigAssert "control: a second lister and a group signal are both seen by the two patterns below" "$( printf 'ps -A\n' | LC_ALL=C awk '! /^[[:space:]]*#/ && /ps -A|ps -ww|ps -ax|RunWords|pgrep|pkill/ { hitCount++ ; } END { printf "%d", hitCount ; }' ) $( printf 'ki%s -TERM -- "-$p"\n' ll | LC_ALL=C awk '! /^[[:space:]]*#/ && /kill +(-[A-Za-z0-9]+ +)?(-- +)?"?-[$"]/ { hitCount++ ; } END { printf "%d", hitCount ; }' )" "1 1"
+rigAssert "control: a second lister and a group signal are both seen by the two patterns below" "$( printf 'ps -A\n' | awk '! /^[[:space:]]*#/ && /ps -A|ps -ww|ps -ax|RunWords|pgrep|pkill/ { hitCount++ ; } END { printf "%d", hitCount ; }' ) $( printf 'ki%s -TERM -- "-$p"\n' ll | LC_ALL=C awk '! /^[[:space:]]*#/ && /kill +(-[A-Za-z0-9]+ +)?(-- +)?"?-[$"]/ { hitCount++ ; } END { printf "%d", hitCount ; }' )" "1 1"
 ## Asks for a second lister of runs, not for any `ps`: the caller's ancestry read lists no run.
 rigAssert "the processes of a run are asked of the one place a run is recognised, when it is signalled and when what is left of it is read, and the family lists no process a second way: the plan of a kill reads a run by the same walk" \
-	"$( LC_ALL=C awk '! /^[[:space:]]*#/ && /AgentsToolsRunProcesses "|AgentsToolsRunLeft "/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.ManagerSessionKill.include ) $( LC_ALL=C awk '! /^[[:space:]]*#/ && /ps -A|ps -ww|ps -ax|RunWords|pgrep|pkill/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.Manager*.include ) $( LC_ALL=C awk '/^AgentsToolsRunProcesses\(\)\{/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.RunProcesses.include )" "5 0 1"
+	"$( awk '! /^[[:space:]]*#/ && /AgentsToolsRunProcesses "|AgentsToolsRunLeft "/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.ManagerSessionKill.include ) $( awk '! /^[[:space:]]*#/ && /ps -A|ps -ww|ps -ax|RunWords|pgrep|pkill/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.Manager*.include ) $( awk '/^AgentsToolsRunProcesses\(\)\{/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.RunProcesses.include )" "5 0 1"
 rigAssert "no process group is signalled, anywhere in the family" "$( LC_ALL=C awk '! /^[[:space:]]*#/ && /kill +(-[A-Za-z0-9]+ +)?(-- +)?"?-[$"]/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.Manager*.include )" "0"
-rigAssert "the polite time is set in one place, two seconds" "$( LC_ALL=C grep -c -x -e 'agentsManagerKillPoliteSeconds=2' "$rigHere"/*/AgentsTools.ManagerSessionKill.include || : )" "1"
-rigAssert "the handback retry reads the mark of a kill on the record of its run" "$( LC_ALL=C awk '! /^[[:space:]]*#/ && index( $0, "AgentsToolsFrontmatterKey \"$1\" killed-at" ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include "$rigHere"/*/AgentsTools.SpawnProxyHandbackMissing.include )" "1"
+rigAssert "the polite time is set in one place, two seconds" "$( grep -c -x -e 'agentsManagerKillPoliteSeconds=2' "$rigHere"/*/AgentsTools.ManagerSessionKill.include || : )" "1"
+rigAssert "the handback retry reads the mark of a kill on the record of its run" "$( awk '! /^[[:space:]]*#/ && index( $0, "AgentsToolsFrontmatterKey \"$1\" killed-at" ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include "$rigHere"/*/AgentsTools.SpawnProxyHandbackMissing.include )" "1"
 
 echo "-- 17. the kill of a whole session finishes it: its questions dismissed, its open records closed --"
 ## A question that waits, asked as the tooling opens one: in the thread of its own post, by the team bot.
@@ -591,7 +591,7 @@ rigQuestion(){ ## variable to fill with the id of the question, the id that aske
 }
 ## Leaves out the warning for a rig question, which has no post to fill again.
 rigTroublesButPost(){
-	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' | LC_ALL=C grep -c -v -F -- 'was not edited: its text could not be filled again from its record' || :
+	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' | grep -c -v -F -- 'was not edited: its text could not be filled again from its record' || :
 }
 rigAsked(){ ## pending id, header -- its value in the record of that question, open or closed
 ## A withdrawn record moves to pending/closed/.
@@ -603,13 +603,13 @@ rigAsked(){ ## pending id, header -- its value in the record of that question, o
 }
 rigStateOf(){ ## session id, further words of the list -- the state its row of the list of sessions reads, `not-listed` where it has none
 	( cd "$rigWs" && env -i MDAT_MANAGER_NOW_MINUTES=99999999999 MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigTmp" \
-		bash "$rigTool" --manager-session-list ${2:-} ) 2> /dev/null < /dev/null | LC_ALL=C awk -F'\t' -v wantId="$1" '$1 == "session" && $2 == wantId { print $4 ; rowFound = 1 ; } END { if ( ! rowFound ) print "not-listed" ; }'
+		bash "$rigTool" --manager-session-list ${2:-} ) 2> /dev/null < /dev/null | awk -F'\t' -v wantId="$1" '$1 == "session" && $2 == wantId { print $4 ; rowFound = 1 ; } END { if ( ! rowFound ) print "not-listed" ; }'
 }
 rigRowsOf(){ ## row kind -- the rows of that kind in the last stdout, TAB written as a space, a `/` between them
-	LC_ALL=C awk -F'\t' -v wantKind="$1" '$1 == wantKind { gsub( /\t/, " " ) ; printf "%s%s", ( saidCount++ ? " / " : "" ), $0 ; }' "$rigTmp/out"
+	awk -F'\t' -v wantKind="$1" '$1 == wantKind { gsub( /\t/, " " ) ; printf "%s%s", ( saidCount++ ? " / " : "" ), $0 ; }' "$rigTmp/out"
 }
 rigPosted(){ ## text -- how many bodies posted so far hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigTmp/bodies" 2> /dev/null || :
+	grep -c -F -- "$1" "$rigTmp/bodies" 2> /dev/null || :
 }
 ## An open record with no process, its death told, and two questions still waiting.
 mkdir -p "$rigSp/fin-wait"
@@ -620,7 +620,7 @@ rigQuestion rigAskTwo fin-wait
 rigAssert "control: a session whose one record is open and nothing runs behind it reads waiting on the two questions of it that still wait, and is among the active ones" "$( rigStateOf fin-wait ) $( rigStateOf fin-wait --active ) $( rigAsked "$rigAskOne" status ) $( rigAsked "$rigAskTwo" status )" "waiting waiting reply-pending reply-pending"
 rigRun "$rigOp" --session-id fin-wait ; rigRc=$?
 rigAssert "the kill of a session with nothing alive is no refusal: status 0, its run told as it stands, each question dismissed, its record closed, and a last row that sums it: nothing ended, two dismissed, one closed, finished" \
-	"$rigRc $( rigTroublesButPost ) $( rigRowsOf kill ) | $( LC_ALL=C awk -F'\t' '$1 == "dismiss" { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out" | LC_ALL=C sed -e "s/$rigAskOne/ASK-ONE/" -e "s/$rigAskTwo/ASK-TWO/" | LC_ALL=C sort | LC_ALL=C tr '\n' '/' ) | $( rigRowsOf close ) | $( rigRowsOf finish )" \
+	"$rigRc $( rigTroublesButPost ) $( rigRowsOf kill ) | $( awk -F'\t' '$1 == "dismiss" { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out" | LC_ALL=C sed -e "s/$rigAskOne/ASK-ONE/" -e "s/$rigAskTwo/ASK-TWO/" | LC_ALL=C sort | LC_ALL=C tr '\n' '/' ) | $( rigRowsOf close ) | $( rigRowsOf finish )" \
 	"0 0 kill fin-wait fin-wait magic-coordinator closed spawn-started - - | dismiss fin-wait ASK-ONE fin-wait dismissed/dismiss fin-wait ASK-TWO fin-wait dismissed/ | close fin-wait fin-wait magic-coordinator closed - | finish fin-wait 0 2 1 finished"
 rigAssert "each question is withdrawn through the one dismissal of the console: by console:rig, with the reason that its session was killed from the console and by whom, and its trace is in its thread" \
 	"$( rigAsked "$rigAskOne" status ) $( rigAsked "$rigAskTwo" status ) $( rigAsked "$rigAskOne" withdrawn-by ) [$( rigAsked "$rigAskTwo" withdraw-reason )] $( rigPosted 'the session was killed from the console by rig' )" \
@@ -630,8 +630,8 @@ rigAssert "the session reads finished, and has left the active ones" "$( rigStat
 mkdir -p "$rigSp/fin-own"
 printf -- '---\nsession-id: fin-own\nspawn-id: fin-own\ntracking-name: fin-own\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-started\nstarted-at: 2026-10-13 09:40 +0300\nreports-to: %s\ndeath-told: 2026-10-13 09:41 +0300\n---\n\n# Spawn session: fin-own\n' "$rigHost" "$rigConsoleUser" > "$rigSp/fin-own/fin-own.spawn.md"
 rigQuestion rigAskOwn fin-own
-LC_ALL=C sed -e 's/^blocked-on: .*/blocked-on: reply from human-owner/' "$rigAgents/pending/$rigAskOwn.md" > "$rigTmp/own.md" && mv -f "$rigTmp/own.md" "$rigAgents/pending/$rigAskOwn.md"
-LC_ALL=C awk -v wantName="$rigAskOwn.md" 'BEGIN { OFS = " " ; } $1 == wantName { $6 = "reply_from_human-owner" ; } { print ; }' "$rigAgents/pending-replies.registry" > "$rigTmp/own.reg" && mv -f "$rigTmp/own.reg" "$rigAgents/pending-replies.registry"
+sed -e 's/^blocked-on: .*/blocked-on: reply from human-owner/' "$rigAgents/pending/$rigAskOwn.md" > "$rigTmp/own.md" && mv -f "$rigTmp/own.md" "$rigAgents/pending/$rigAskOwn.md"
+awk -v wantName="$rigAskOwn.md" 'BEGIN { OFS = " " ; } $1 == wantName { $6 = "reply_from_human-owner" ; } { print ; }' "$rigAgents/pending-replies.registry" > "$rigTmp/own.reg" && mv -f "$rigTmp/own.reg" "$rigAgents/pending-replies.registry"
 rigRun "$rigOp" --session-id fin-own
 rigAssert "a question waiting on the human-owner is kept by the kill of its session, and says so" \
 	"$( rigRowsOf dismiss | LC_ALL=C sed "s/$rigAskOwn/ASK-OWN/" ) $( rigAsked "$rigAskOwn" status )" "dismiss fin-own ASK-OWN fin-own kept-for-owner reply-pending"
@@ -647,7 +647,7 @@ rigAssert "its record is closed: one close row, with the item the ending is reco
 rigAssert "the record is closed as a run that ended without its close, marked as killed from the console, by whom and when; its ending is on its item, once, and the item is where a closed run's item goes" \
 	"$( rigHeader "$rigSp/fin-open/fin-open.spawn.md" status ) $( rigHeader "$rigSp/fin-open/fin-open.spawn.md" killed-by ) $( rigHeader "$rigSp/fin-open/fin-open.spawn.md" killed-at | LC_ALL=C grep -c -E "^$rigStamped\$" ) $( rigDecisions "$rigData/board/review/dispatch-rig-fin-open.md" "rig dismissed: $rigEndText \\(fin-open\\)" ) $( [ -e "$rigData/board/running/dispatch-rig-fin-open.md" ] && echo still-running || echo moved )" \
 	"spawn-ended-without-close rig 1 1 moved"
-rigAssert "what is told of it says that its record was closed from the console, and not that a process was killed" "$( rigPosted 'had ended and left its record open: the record was closed from the console by rig' ) $( LC_ALL=C awk '/fin-open/ && /was killed from the console/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/bodies" )" "1 0"
+rigAssert "what is told of it says that its record was closed from the console, and not that a process was killed" "$( rigPosted 'had ended and left its record open: the record was closed from the console by rig' ) $( awk '/fin-open/ && /was killed from the console/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/bodies" )" "1 0"
 rigAssert "the session reads finished" "$( rigStateOf fin-open ) $( rigStateOf fin-open --active )" "finished not-listed"
 ## A RUNNING SESSION WITH A QUESTION: its run is ended, its question dismissed, its record closed.
 rigRec fin-run fin-run fin-run "$rigHost" magic-coordinator spawn-started 42 "spawns: dispatch-rig-fin-run
@@ -659,30 +659,30 @@ rigAssert "a running session with a question: its run is ended, its question dis
 	"$rigRc $( rigTroublesButPost ) $( rigRowsOf kill ) | $( rigRowsOf dismiss | LC_ALL=C sed "s/$rigAskRun/ASK-RUN/" ) | $( rigRowsOf close ) | $( rigRowsOf finish ) | $( rigAlive fin-run )" \
 	"0 0 kill fin-run fin-run magic-coordinator ended spawn-started $( rigPid fin-run ) dispatch-rig-fin-run | dismiss fin-run ASK-RUN fin-run dismissed | close fin-run fin-run magic-coordinator closed dispatch-rig-fin-run | finish fin-run 1 1 1 finished | 0"
 rigAssert "its ending is recorded once, and it is told as a run that was killed, which it was" \
-	"$( rigDecisions "$rigData/board/review/dispatch-rig-fin-run.md" "rig dismissed: $rigEndText \\(fin-run\\)" ) $( rigEndings fin-run "ENDING item=dispatch-rig-fin-run kind=dismissed by=rig text=\"$rigEndText\"" ) $( LC_ALL=C awk '/fin-run/ && /was killed from the console by rig/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/bodies" ) $( rigAsked "$rigAskRun" status ) $( rigStateOf fin-run )" "1 1 1 withdrawn finished"
+	"$( rigDecisions "$rigData/board/review/dispatch-rig-fin-run.md" "rig dismissed: $rigEndText \\(fin-run\\)" ) $( rigEndings fin-run "ENDING item=dispatch-rig-fin-run kind=dismissed by=rig text=\"$rigEndText\"" ) $( awk '/fin-run/ && /was killed from the console by rig/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/bodies" ) $( rigAsked "$rigAskRun" status ) $( rigStateOf fin-run )" "1 1 1 withdrawn finished"
 ## NEVER TWICE: a second kill finds nothing left.
-rigPostsBefore="$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/calls" )"
+rigPostsBefore="$( awk 'END { print NR + 0 ; }' "$rigTmp/calls" )"
 rigRun "$rigOp" --session-id fin-run ; rigRc=$?
 rigAssert "a second kill of the same session finds nothing left and says so with zeros, status 0: nothing is dismissed, closed, recorded or told a second time" \
-	"$rigRc $( rigRowsOf kill ) | $( rigRowsOf dismiss ) | $( rigRowsOf close ) | $( rigRowsOf finish ) | $( rigDecisions "$rigData/board/review/dispatch-rig-fin-run.md" "rig dismissed: $rigEndText \\(fin-run\\)" ) $(( $( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/calls" ) - rigPostsBefore ))" \
+	"$rigRc $( rigRowsOf kill ) | $( rigRowsOf dismiss ) | $( rigRowsOf close ) | $( rigRowsOf finish ) | $( rigDecisions "$rigData/board/review/dispatch-rig-fin-run.md" "rig dismissed: $rigEndText \\(fin-run\\)" ) $(( $( awk 'END { print NR + 0 ; }' "$rigTmp/calls" ) - rigPostsBefore ))" \
 	"0 kill fin-run fin-run magic-coordinator closed spawn-ended-without-close - - |  |  | finish fin-run 0 0 0 finished | 1 0"
 ## A FINISHED SESSION with nothing pending.
 rigRec fin-done fin-done fin-done "$rigHost" magic-coordinator spawn-succeeded 43 "resolved-at: 2026-10-13 09:50 +0300"
 rigRun "$rigOp" --session-id fin-done ; rigRc=$?
-rigAssert "a session that is finished with nothing pending answers with its run as it stands and the summing row, zeros, status 0" "$rigRc $( rigRowsOf kill ) | $( rigRowsOf finish ) | $( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/out" )" \
+rigAssert "a session that is finished with nothing pending answers with its run as it stands and the summing row, zeros, status 0" "$rigRc $( rigRowsOf kill ) | $( rigRowsOf finish ) | $( awk 'END { print NR + 0 ; }' "$rigTmp/out" )" \
 	"0 kill fin-done fin-done magic-coordinator closed spawn-succeeded - - | finish fin-done 0 0 0 finished | 2"
 ## THE PLAN: the same rows, and nothing done.
 rigRec fin-plan fin-plan fin-plan "$rigHost" magic-coordinator spawn-started 44 "spawns: dispatch-rig-fin-plan"
 rigRec fin-plan plan-b fin-plan "$rigHost" keeper-rig spawn-started 45 ""
 rigItem dispatch-rig-fin-plan fin-plan fin-plan ; rigTranscript fin-plan ; rigLive fin-plan
 rigQuestion rigAskPlan plan-b
-rigPostsBefore="$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/calls" )"
+rigPostsBefore="$( awk 'END { print NR + 0 ; }' "$rigTmp/calls" )"
 rigRun "$rigOp" --session-id fin-plan --plan ; rigRc=$?
 rigAssert "--plan prints what a kill would do, in the rows a kill prints, and a last row that sums it with the state as it is now: one run to end, one question to dismiss, two records to close" \
 	"$rigRc $( rigTroubles ) $( rigRowsOf kill ) | $( rigRowsOf dismiss | LC_ALL=C sed "s/$rigAskPlan/ASK-PLAN/" ) | $( rigRowsOf close ) | $( rigRowsOf finish )" \
 	"0 0 kill fin-plan fin-plan magic-coordinator would-end spawn-started $( rigPid fin-plan ) - / kill fin-plan plan-b keeper-rig no-process spawn-started - - | dismiss fin-plan ASK-PLAN plan-b would-dismiss | close fin-plan fin-plan magic-coordinator would-close - / close fin-plan plan-b keeper-rig would-close - | finish fin-plan 1 1 2 running"
 rigAssert "and does nothing: the run lives, the question waits, both records are open and unmarked, nothing was posted" \
-	"$( rigAlive fin-plan ) $( rigAsked "$rigAskPlan" status ) $( rigHeader "$rigSp/fin-plan/fin-plan.spawn.md" status ) $( rigHeader "$rigSp/fin-plan/plan-b.spawn.md" status ) [$( rigHeader "$rigSp/fin-plan/fin-plan.spawn.md" killed-by )] $(( $( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/calls" ) - rigPostsBefore )) $( rigStateOf fin-plan )" \
+	"$( rigAlive fin-plan ) $( rigAsked "$rigAskPlan" status ) $( rigHeader "$rigSp/fin-plan/fin-plan.spawn.md" status ) $( rigHeader "$rigSp/fin-plan/plan-b.spawn.md" status ) [$( rigHeader "$rigSp/fin-plan/fin-plan.spawn.md" killed-by )] $(( $( awk 'END { print NR + 0 ; }' "$rigTmp/calls" ) - rigPostsBefore )) $( rigStateOf fin-plan )" \
 	"1 reply-pending spawn-started spawn-started [] 0 running"
 ## ONE RUN ALONE: as before, and the questions that very run asked are dismissed with it.
 rigQuestion rigAskFounder fin-plan
@@ -690,14 +690,14 @@ rigRec fin-plan plan-c fin-plan "$rigHost" keeper-rig spawn-started 46 "" ; rigL
 rigQuestion rigAskPart plan-c
 rigRun "$rigOp" --session-id plan-c --run ; rigRc=$?
 rigAssert "the kill of one run ends that run and dismisses the questions that very run asked, with the reason that the run that asked was killed; no record is closed and no sum is printed" \
-	"$rigRc $( rigRowsOf kill | LC_ALL=C awk '{ print $2, $3, $5 ; }' ) | $( rigRowsOf dismiss | LC_ALL=C sed "s/$rigAskPart/ASK-PART/" ) | $( rigRowsOf close ) | $( rigRowsOf finish ) | [$( rigAsked "$rigAskPart" withdraw-reason )]" \
+	"$rigRc $( rigRowsOf kill | awk '{ print $2, $3, $5 ; }' ) | $( rigRowsOf dismiss | LC_ALL=C sed "s/$rigAskPart/ASK-PART/" ) | $( rigRowsOf close ) | $( rigRowsOf finish ) | [$( rigAsked "$rigAskPart" withdraw-reason )]" \
 	"0 fin-plan plan-c ended | dismiss fin-plan ASK-PART plan-c dismissed |  |  | [the run that asked it was killed from the console by rig]"
 rigAssert "the other runs of its session and their questions are as they were: the founder lives, its question and that of the run with no process wait, and the record of the killed run is left open" \
 	"$( rigAlive fin-plan ) $( rigAsked "$rigAskFounder" status ) $( rigAsked "$rigAskPlan" status ) $( rigHeader "$rigSp/fin-plan/plan-c.spawn.md" status ) $( rigStateOf fin-plan )" "1 reply-pending reply-pending spawn-started running"
 rigRun "$rigOp" --session-id fin-plan ; rigRc=$?
 rigAssert "and the kill of that whole session then ends its founder, dismisses the questions that are left, closes its records and leaves it finished" \
 	"$rigRc $( rigRowsOf finish ) $( rigAsked "$rigAskFounder" status ) $( rigAsked "$rigAskPlan" status ) $( rigStateOf fin-plan ) $( rigStateOf fin-plan --active )" "0 finish fin-plan 1 2 3 finished withdrawn withdrawn finished not-listed"
-rigAssert "every row of what a kill finished has the fields its form names: the rows of the questions it dismissed too" "$( LC_ALL=C awk -F'\t' -v wantFields="$( rigFormOf dismiss | LC_ALL=C awk '{ print NF ; }' )" '$1 == "dismiss" { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp"/out.kept.* )" "rows:0"
+rigAssert "every row of what a kill finished has the fields its form names: the rows of the questions it dismissed too" "$( awk -F'\t' -v wantFields="$( rigFormOf dismiss | awk '{ print NF ; }' )" '$1 == "dismiss" { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp"/out.kept.* )" "rows:0"
 
 echo "-- 18. a run with no spawn-id in its record is finished like any other: closed, or the call says it could not --"
 rigRecBare(){ ## sandbox folder, file stem, session id, owner, started-at (a date and a time) -- the record of a run written with no spawn-id: it is found by its session
@@ -727,7 +727,7 @@ mkdir -p "$rigSp/odd-ns"
 printf -- '---\nsession-id: odd-ns\ntracking-name: odd-ns\nhost: %s\nowner: magic-coordinator\nstatus: spawn-started\nstarted-at: 2026-09-29 09:00 +0300\nreports-to: %s\n---\n\n# Spawn session: odd-ns\n' "$rigHost" "$rigConsoleUser" > "$rigSp/odd-ns/some-other-name.spawn.md"
 rigRun "$rigOp" --session-id odd-ns ; rigRc=$?
 rigAssert "a run whose record it cannot find to close: status 1, a close row that says not-closed, the state it still reads, and an error that names the session; nothing is reported as done" \
-	"$rigRc | $( rigRowsOf close ) | $( rigRowsOf finish ) | $( LC_ALL=C grep -c -F -- 'session odd-ns still reads unclosed after it' "$rigTmp/err" || : ) $( rigStateOf odd-ns )" \
+	"$rigRc | $( rigRowsOf close ) | $( rigRowsOf finish ) | $( grep -c -F -- 'session odd-ns still reads unclosed after it' "$rigTmp/err" || : ) $( rigStateOf odd-ns )" \
 	"1 | close odd-ns odd-ns magic-coordinator not-closed - | finish odd-ns 0 0 0 unclosed | 1 unclosed"
 rigRun "$rigOp" --session-id odd-ns --plan ; rigRc=$?
 rigAssert "the plan of it is no failure: its rows and the state, status 0" "$rigRc $( rigRowsOf finish )" "0 finish odd-ns 0 0 0 unclosed"
@@ -736,7 +736,7 @@ rigRec chk-ns chk-ns chk-ns "$rigHost" magic-coordinator spawn-succeeded 20 "res
 rigRec chk-ns chk-b chk-ns "$rigHost" magic-devops spawn-succeeded 21 "resolved-at: 2026-10-13 09:41 +0300"
 printf -- '- [x] an item done\n- [ ] an item not yet\n' > "$rigSp/chk-ns/magic-coordinator.checklist.md"
 rigAssert "control: a session whose records are all closed, with a checklist in its folder, reads finished, and is not among the active ones" "$( rigStateOf chk-ns ) $( rigStateOf chk-ns --active )" "finished not-listed"
-rigAssert "the checklist is no run of the session: its list names the runs of the records and no other" "$( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigTmp" bash "$rigTool" --manager-session-list 2> /dev/null < /dev/null | LC_ALL=C awk -F'\t' '$1 == "session" && $2 == "chk-ns" { print $7 ; }' )" "2"
+rigAssert "the checklist is no run of the session: its list names the runs of the records and no other" "$( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigTmp" bash "$rigTool" --manager-session-list 2> /dev/null < /dev/null | awk -F'\t' '$1 == "session" && $2 == "chk-ns" { print $7 ; }' )" "2"
 rigRun "$rigOp" --session-id chk-ns ; rigRc=$?
 rigAssert "the kill of it ends well: status 0 and nothing else said, nothing ended, dismissed or closed, the session finished" \
 	"$rigRc $( rigTroubles ) | $( rigRowsOf close ) | $( rigRowsOf finish )" "0 0 |  | finish chk-ns 0 0 0 finished"
@@ -753,8 +753,8 @@ rigRec old-ns old-b old-ns "$rigHost" magic-devops spawn-succeeded 24 "resolved-
 printf -- '- [x] an item done\n' > "$rigSp/old-ns/magic-coordinator.checklist.md"
 rigStateOf old-ns > /dev/null
 printf 'old-ns - - - - - - - - - - - - - - -\n' >> "$rigAgents/spawned-sessions.registry"
-rigAssert "control: the registry holds the old row of the checklist, a run with no session-id" "$( LC_ALL=C awk '$1 == "old-ns" && $2 == "-" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "1"
-rigAssert "the session reads finished at once, and the rebuilt registry is that of a store that gained a record" "$( rigStateOf old-ns ) $( mkdir -p "$rigSp/old-nc" && printf -- '---\nsession-id: old-nc\nspawn-id: old-nc\ntracking-name: old-nc\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-succeeded\nstarted-at: 2026-10-13 09:25 +0300\nreports-to: %s\n---\n\n# Spawn session: old-nc\n' "$rigHost" "$rigConsoleUser" > "$rigSp/old-nc/old-nc.spawn.md" ; rigStateOf old-ns > /dev/null ; LC_ALL=C awk '$1 == "old-ns" && $2 == "-" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "finished 0"
+rigAssert "control: the registry holds the old row of the checklist, a run with no session-id" "$( awk '$1 == "old-ns" && $2 == "-" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "1"
+rigAssert "the session reads finished at once, and the rebuilt registry is that of a store that gained a record" "$( rigStateOf old-ns ) $( mkdir -p "$rigSp/old-nc" && printf -- '---\nsession-id: old-nc\nspawn-id: old-nc\ntracking-name: old-nc\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-succeeded\nstarted-at: 2026-10-13 09:25 +0300\nreports-to: %s\n---\n\n# Spawn session: old-nc\n' "$rigHost" "$rigConsoleUser" > "$rigSp/old-nc/old-nc.spawn.md" ; rigStateOf old-ns > /dev/null ; awk '$1 == "old-ns" && $2 == "-" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "finished 0"
 printf 'old-ns - - - - - - - - - - - - - - -\n' >> "$rigAgents/spawned-sessions.registry"
 rigRun "$rigOp" --session-id old-ns ; rigRc=$?
 rigAssert "its kill, on the registry as the earlier build left it: status 0 and nothing else said, the sum of zeros, finished" \
@@ -767,8 +767,8 @@ LC_ALL=C sed -i.bak "s/^reports-to: .*/reports-to: keeper-other/" "$rigSp/own-ns
 rigLive own-run
 rigCallsBefore="$(( $( wc -l < "$rigTmp/calls" ) ))"
 rigRun "$rigOp" --session-id own-ns ; rigRc=$?
-rigAssert "a console mapped to no owner ends it at the first try: status 0, the run ended, its process gone" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "kill" && $3 == "own-run" { print $5 ; }' "$rigTmp/out" ) $( rigAlive own-run )" "0 ended 0"
-rigAssert "and nobody was asked: no request was opened, nothing said PENDING, no Slack call was made" "$( LC_ALL=C grep -c 'PENDING' "$rigTmp/out" || : ) $(( $(( $( wc -l < "$rigTmp/calls" ) )) - rigCallsBefore ))" "0 0"
+rigAssert "a console mapped to no owner ends it at the first try: status 0, the run ended, its process gone" "$rigRc $( awk -F'\t' '$1 == "kill" && $3 == "own-run" { print $5 ; }' "$rigTmp/out" ) $( rigAlive own-run )" "0 ended 0"
+rigAssert "and nobody was asked: no request was opened, nothing said PENDING, no Slack call was made" "$( grep -c 'PENDING' "$rigTmp/out" || : ) $(( $(( $( wc -l < "$rigTmp/calls" ) )) - rigCallsBefore ))" "0 0"
 
 echo "-- 20. a failed run with no process left is closed by the kill, and reads finished --"
 ## A session of one run whose record says spawn-failed, no process behind it, and its death in control/dead.
@@ -781,11 +781,11 @@ rigRun "$rigOp" --session-id fail-ns ; rigRc=$?
 rigAssert "its kill closes the run: status 0, nothing else said, its row closed, and the sum finished" \
 	"$rigRc $( rigTroubles ) $( rigRowsOf kill ) | $( rigRowsOf finish )" "0 0 kill fail-ns fail-ns magic-coordinator closed spawn-failed - - | finish fail-ns 0 0 0 finished"
 rigAssert "control/closed of the session names the run, by whom and when, and its record is marked" \
-	"$( LC_ALL=C awk '{ print $1, $2 ; }' "$rigStores/fail-ns/control/closed" 2> /dev/null ) $( LC_ALL=C awk '{ $1 = "" ; $2 = "" ; sub( /^  /, "" ) ; print ; }' "$rigStores/fail-ns/control/closed" 2> /dev/null | LC_ALL=C grep -c -x -E "$rigStamped" ) $( rigHeader "$rigSp/fail-ns/fail-ns.spawn.md" killed-by )" "fail-ns rig 1 rig"
+	"$( awk '{ print $1, $2 ; }' "$rigStores/fail-ns/control/closed" 2> /dev/null ) $( awk '{ $1 = "" ; $2 = "" ; sub( /^  /, "" ) ; print ; }' "$rigStores/fail-ns/control/closed" 2> /dev/null | LC_ALL=C grep -c -x -E "$rigStamped" ) $( rigHeader "$rigSp/fail-ns/fail-ns.spawn.md" killed-by )" "fail-ns rig 1 rig"
 rigAssert "the session reads finished, and has left the active ones" "$( rigStateOf fail-ns ) $( rigStateOf fail-ns --active )" "finished not-listed"
 rigRun "$rigOp" --session-id fail-ns ; rigRc=$?
 rigAssert "a second kill names it no second time and marks it no second time" \
-	"$rigRc $( rigRowsOf kill ) | $( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigStores/fail-ns/control/closed" ) $( LC_ALL=C grep -c '^killed-by: ' "$rigSp/fail-ns/fail-ns.spawn.md" ) $( rigStateOf fail-ns )" "0 kill fail-ns fail-ns magic-coordinator closed spawn-failed - - | 1 1 finished"
+	"$rigRc $( rigRowsOf kill ) | $( awk 'END { print NR + 0 ; }' "$rigStores/fail-ns/control/closed" ) $( grep -c '^killed-by: ' "$rigSp/fail-ns/fail-ns.spawn.md" ) $( rigStateOf fail-ns )" "0 kill fail-ns fail-ns magic-coordinator closed spawn-failed - - | 1 1 finished"
 
 echo "-- 21. a start that died before its record is closed by its session's id on this host, and kept on another --"
 ## Two record-less failed runs differing only in host: a run this host cannot measure is not touched.
@@ -795,10 +795,10 @@ LC_ALL=C sed -i.bak 's/^status: spawn-started$/status: spawn-failed/' "$rigSp/ho
 LC_ALL=C sed -i.bak 's/^host: .*/host: anotherhost/' "$rigSp/far-ns/far-ns.spawn.md" && rm -f "$rigSp/far-ns/far-ns.spawn.md.bak"
 rigRun "$rigOp" --session-id home-ns ; rigRc=$?
 rigAssert "a record-less spawn-failed run of this host is closed by its session's id: no row, and named in control/closed of its session" \
-	"$rigRc $( rigTroubles ) $( rigRowsOf kill | LC_ALL=C awk 'END { print NR ; }' ) $( rigRowsOf close | LC_ALL=C awk 'END { print NR ; }' ) $( [ -s "$rigStores/home-ns/control/closed" ] && echo named || echo unnamed )" "0 0 0 0 named"
+	"$rigRc $( rigTroubles ) $( rigRowsOf kill | awk 'END { print NR ; }' ) $( rigRowsOf close | awk 'END { print NR ; }' ) $( [ -s "$rigStores/home-ns/control/closed" ] && echo named || echo unnamed )" "0 0 0 0 named"
 rigRun "$rigOp" --session-id far-ns ; rigRc=$?
 rigAssert "the same record on another host is kept: no row, named nowhere, and its record still failed" \
-	"$rigRc $( rigRowsOf kill | LC_ALL=C awk 'END { print NR ; }' ) $( rigRowsOf close | LC_ALL=C awk 'END { print NR ; }' ) $( [ -s "$rigStores/far-ns/control/closed" ] && echo named || echo unnamed ) $( rigHeader "$rigSp/far-ns/far-ns.spawn.md" status )" "0 0 0 unnamed spawn-failed"
+	"$rigRc $( rigRowsOf kill | awk 'END { print NR ; }' ) $( rigRowsOf close | awk 'END { print NR ; }' ) $( [ -s "$rigStores/far-ns/control/closed" ] && echo named || echo unnamed ) $( rigHeader "$rigSp/far-ns/far-ns.spawn.md" status )" "0 0 0 unnamed spawn-failed"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION KILL CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

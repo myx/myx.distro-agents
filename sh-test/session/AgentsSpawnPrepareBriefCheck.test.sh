@@ -92,23 +92,23 @@ printf '%s\n' "SPAWN-PREPARE-BRIEF: rig-member" "tool-routing: use the tools and
 	"executors: magic-coordinator" "invitees: magic-team" "" \
 	"## open warning-* items" "(none open)" "## standing directives in force" "(none in force)" "## your access" "free to read without asking: the team skillset" "to ask for more: call RequestPermission naming the tool or path and why. The human-owner decides. Your other standing rows: --list-permissions." "When done, hand back and Wait until dismissed." > "$rigTmp/b1.want"
 rigAssert "the brief is the filled Skeleton, byte for byte" "$( cmp -s "$rigTmp/b1" "$rigTmp/b1.want" && printf same || printf differs )" same
-rigAssert "no slot is left unfilled"                   "$( LC_ALL=C grep -c '{{' "$rigTmp/b1" )" 0
-rigAssert "the header names the member"                "$( LC_ALL=C grep -c -x -F 'SPAWN-PREPARE-BRIEF: rig-member' "$rigTmp/b1" )" 1
-rigAssert "and so does a list item of the tool-routing block" "$( LC_ALL=C grep -c -x -F -- '- Read --member-help rig-member when unsure how a tool works.' "$rigTmp/b1" )" 1
+rigAssert "no slot is left unfilled"                   "$( grep -c '{{' "$rigTmp/b1" )" 0
+rigAssert "the header names the member"                "$( grep -c -x -F 'SPAWN-PREPARE-BRIEF: rig-member' "$rigTmp/b1" )" 1
+rigAssert "and so does a list item of the tool-routing block" "$( grep -c -x -F -- '- Read --member-help rig-member when unsure how a tool works.' "$rigTmp/b1" )" 1
 rigAssert "the read-and-obey line names the duty file and routine" \
-	"$( LC_ALL=C grep -c -x -F 'read-and-obey: read rig-member.armed.md and magic-team.coworking.routine.md through the skillset reader, in full, before you act. Obey them.' "$rigTmp/b1" )" 1
+	"$( grep -c -x -F 'read-and-obey: read rig-member.armed.md and magic-team.coworking.routine.md through the skillset reader, in full, before you act. Obey them.' "$rigTmp/b1" )" 1
 rigAssert "names the armed.md sections" \
-	"$( LC_ALL=C grep -c -x -F 'Read these two sections of magic-team/magic-team.armed.md with section and not the whole file:' "$rigTmp/b1" )$( LC_ALL=C grep -c -x -F -- '- {name: magic-team, file: magic-team.armed.md, section: Nothing stops on its own: log, escalate, resolve|Every message is addressed, tagged, and sent on a real channel}' "$rigTmp/b1" )" 11
+	"$( grep -c -x -F 'Read these two sections of magic-team/magic-team.armed.md with section and not the whole file:' "$rigTmp/b1" )$( grep -c -x -F -- '- {name: magic-team, file: magic-team.armed.md, section: Nothing stops on its own: log, escalate, resolve|Every message is addressed, tagged, and sent on a real channel}' "$rigTmp/b1" )" 11
 if [ -n "${RIG_OLD_BRIEF:-}" ] ; then
 	rigAssert "and equals the pre-routine-slots output"  "$( cmp -s "$rigTmp/b1" "$RIG_OLD_BRIEF" && printf same || printf differs )" same
 fi
 
 echo "-- a *-native client --"
 rigBrief "$rigTmp/b2n" --routine-default --cli-service claude-native
-rigAssert "it loads the myx.distro tools in one call"  "$( LC_ALL=C grep -c '^tools: first, in one call: ToolSearch select:mcp__myx_distro__Skill,' "$rigTmp/b2n" )" 1
-rigAssert "and names the MCP skillset reader"          "$( LC_ALL=C grep -c '^skillset-reader: mcp__myx_distro__Skill {name: <member>, file: <file>}' "$rigTmp/b2n" )" 1
-rigAssert "no harness tag is left"                     "$( LC_ALL=C grep -c -E '^\[(own|native)\] ' "$rigTmp/b2n" || : )" 0
-rigAssert "the universal harness brief has no ToolSearch line" "$( LC_ALL=C grep -c '^tools: ' "$rigTmp/b1" || : )" 0
+rigAssert "it loads the myx.distro tools in one call"  "$( grep -c '^tools: first, in one call: ToolSearch select:mcp__myx_distro__Skill,' "$rigTmp/b2n" )" 1
+rigAssert "and names the MCP skillset reader"          "$( grep -c '^skillset-reader: mcp__myx_distro__Skill {name: <member>, file: <file>}' "$rigTmp/b2n" )" 1
+rigAssert "no harness tag is left"                     "$( grep -c -E '^\[(own|native)\] ' "$rigTmp/b2n" || : )" 0
+rigAssert "the universal harness brief has no ToolSearch line" "$( grep -c '^tools: ' "$rigTmp/b1" || : )" 0
 rigAssert "both briefs end with the handback line"      "$( tail -1 "$rigTmp/b1" ):$( tail -1 "$rigTmp/b2n" )" "When done, hand back and Wait until dismissed.:When done, hand back and Wait until dismissed."
 
 echo "-- open warnings --"
@@ -117,57 +117,57 @@ for rigState in backlog pending running blocked parked processed ; do
 	printf -- '---\ntype: warning\n---\n' | rigStoreItem "$rigData" board $rigState warning-rig-$rigState.md
 done
 rigBrief "$rigTmp/b4" --routine-default
-rigAssert "each active state's warning is listed"     "$( LC_ALL=C grep -c -E '^- warning-rig-(backlog|pending|running|blocked|parked)\.md \[(backlog|pending|running|blocked|parked)\]$' "$rigTmp/b4" || : )" 5
-rigAssert "a processed warning is not"                 "$( LC_ALL=C grep -c 'warning-rig-processed' "$rigTmp/b4" || : )" 0
-rigAssert "and (none open) is gone"                    "$( LC_ALL=C grep -c -x '(none open)' "$rigTmp/b4" || : )" 0
+rigAssert "each active state's warning is listed"     "$( grep -c -E '^- warning-rig-(backlog|pending|running|blocked|parked)\.md \[(backlog|pending|running|blocked|parked)\]$' "$rigTmp/b4" || : )" 5
+rigAssert "a processed warning is not"                 "$( grep -c 'warning-rig-processed' "$rigTmp/b4" || : )" 0
+rigAssert "and (none open) is gone"                    "$( grep -c -x '(none open)' "$rigTmp/b4" || : )" 0
 
 echo "-- a routine selector matching part of one filename --"
 rigBrief "$rigTmp/b5" --routine alphabeta
 rigAssert "the brief lands"                            "$( cat "$rigTmp/b5.rc" )" 0
 rigAssert "the read-and-obey line names the matched routine" \
-	"$( LC_ALL=C grep -c -x -F 'read-and-obey: read rig-member.armed.md and rig-member.alphabeta.routine.md through the skillset reader, in full, before you act. Obey them.' "$rigTmp/b5" )" 1
+	"$( grep -c -x -F 'read-and-obey: read rig-member.armed.md and rig-member.alphabeta.routine.md through the skillset reader, in full, before you act. Obey them.' "$rigTmp/b5" )" 1
 rigAssert "names the armed.md sections" \
-	"$( LC_ALL=C grep -c -x -F 'Read these two sections of magic-team/magic-team.armed.md with section and not the whole file:' "$rigTmp/b5" )$( LC_ALL=C grep -c -x -F -- '- {name: magic-team, file: magic-team.armed.md, section: Nothing stops on its own: log, escalate, resolve|Every message is addressed, tagged, and sent on a real channel}' "$rigTmp/b5" )" 11
-rigAssert "its executors fill the slot"                "$( LC_ALL=C grep -c -x -F 'executors: rig-member' "$rigTmp/b5" )" 1
-rigAssert "an absent invitees field reads none"        "$( LC_ALL=C grep -c -x -F 'invitees: none' "$rigTmp/b5" )" 1
+	"$( grep -c -x -F 'Read these two sections of magic-team/magic-team.armed.md with section and not the whole file:' "$rigTmp/b5" )$( grep -c -x -F -- '- {name: magic-team, file: magic-team.armed.md, section: Nothing stops on its own: log, escalate, resolve|Every message is addressed, tagged, and sent on a real channel}' "$rigTmp/b5" )" 11
+rigAssert "its executors fill the slot"                "$( grep -c -x -F 'executors: rig-member' "$rigTmp/b5" )" 1
+rigAssert "an absent invitees field reads none"        "$( grep -c -x -F 'invitees: none' "$rigTmp/b5" )" 1
 
 echo "-- a routine selector matching more than one filename --"
 rigBrief "$rigTmp/b6" --routine alpha
 rigAssert "an ambiguous selector is refused with rc 1" "$( cat "$rigTmp/b6.rc" )" 1
-rigAssert "naming it as matching more than one"        "$( LC_ALL=C grep -c 'matches more than one routine file' "$rigTmp/b6.err" || : )" 1
-rigAssert "and listing both matches"                   "$( LC_ALL=C grep -c -E 'rig-member\.alpha(beta)?\.routine\.md' "$rigTmp/b6.err" || : )" 2
+rigAssert "naming it as matching more than one"        "$( grep -c 'matches more than one routine file' "$rigTmp/b6.err" || : )" 1
+rigAssert "and listing both matches"                   "$( grep -c -E 'rig-member\.alpha(beta)?\.routine\.md' "$rigTmp/b6.err" || : )" 2
 
 echo "-- a routine selector matching no filename --"
 rigBrief "$rigTmp/b7" --routine no-such-routine-selector
 rigAssert "no match is refused with rc 1"              "$( cat "$rigTmp/b7.rc" )" 1
-rigAssert "saying none matched"                        "$( LC_ALL=C grep -c 'matches no routine file' "$rigTmp/b7.err" || : )" 1
+rigAssert "saying none matched"                        "$( grep -c 'matches no routine file' "$rigTmp/b7.err" || : )" 1
 
 echo "-- a routine file that breaks the contract --"
 rigBrief "$rigTmp/b8" --routine broken
 rigAssert "a routine with no frontmatter block is refused with rc 1" "$( cat "$rigTmp/b8.rc" )" 1
-rigAssert "saying so"                                  "$( LC_ALL=C grep -c 'does not open with a frontmatter block' "$rigTmp/b8.err" || : )" 1
+rigAssert "saying so"                                  "$( grep -c 'does not open with a frontmatter block' "$rigTmp/b8.err" || : )" 1
 
 echo "-- both routine options at once --"
 rigBrief "$rigTmp/b9" --routine-default --routine alphabeta
 rigAssert "is refused with rc 1"                       "$( cat "$rigTmp/b9.rc" )" 1
-rigAssert "naming the conflict"                        "$( LC_ALL=C grep -c 'use only one of --routine' "$rigTmp/b9.err" || : )" 1
+rigAssert "naming the conflict"                        "$( grep -c 'use only one of --routine' "$rigTmp/b9.err" || : )" 1
 
 echo "-- neither routine option --"
 rigBrief "$rigTmp/b10"
 rigAssert "is refused with rc 1"                       "$( cat "$rigTmp/b10.rc" )" 1
-rigAssert "saying exactly one is required"             "$( LC_ALL=C grep -c 'exactly one of --routine' "$rigTmp/b10.err" || : )" 1
+rigAssert "saying exactly one is required"             "$( grep -c 'exactly one of --routine' "$rigTmp/b10.err" || : )" 1
 
 echo "-- --routine with no value --"
 rigBrief "$rigTmp/b13" --routine
 rigAssert "is refused with rc 1"                       "$( cat "$rigTmp/b13.rc" )" 1
-rigAssert "naming the one shared --routine wording"    "$( LC_ALL=C grep -c 'routine requires <selector>' "$rigTmp/b13.err" || : )" 1
+rigAssert "naming the one shared --routine wording"    "$( grep -c 'routine requires <selector>' "$rigTmp/b13.err" || : )" 1
 
 echo "-- --routine-default, the coworking kind routine held by two members --"
 cp "$rigSkills/magic-team/magic-team.coworking.routine.md" "$rigSkills/rig-member/magic-team.coworking.routine.md"
 rigBrief "$rigTmp/b14" --routine-default
 rigAssert "is refused with rc 1"                       "$( cat "$rigTmp/b14.rc" )" 1
 rigAssert "naming the file as matching more than one routine file" \
-	"$( LC_ALL=C grep -c 'matches more than one routine file' "$rigTmp/b14.err" || : )" 1
+	"$( grep -c 'matches more than one routine file' "$rigTmp/b14.err" || : )" 1
 rm -f "$rigSkills/rig-member/magic-team.coworking.routine.md"
 
 echo "-- a template that cannot be used --"
@@ -182,11 +182,11 @@ rigFn="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigOriginTemplate="$rigOrigin/myx/myx.distro-agents/sh-lib/templates/spawn-brief.document.format.md"
 printf '# Skeleton\n\n```\nSPAWN-PREPARE-BRIEF: {{member}}\n' > "$rigOriginTemplate"
 rigBrief "$rigTmp/b11" --routine-default
-rigAssert "an unclosed Skeleton is refused with rc 1"  "$( cat "$rigTmp/b11.rc" ):$( LC_ALL=C grep -c 'has no complete Skeleton block' "$rigTmp/b11.err" || : )" "1:1"
-rigAssert "and prints no partial brief"                "$( LC_ALL=C grep -c 'SPAWN-PREPARE-BRIEF' "$rigTmp/b11" || : )" 0
+rigAssert "an unclosed Skeleton is refused with rc 1"  "$( cat "$rigTmp/b11.rc" ):$( grep -c 'has no complete Skeleton block' "$rigTmp/b11.err" || : )" "1:1"
+rigAssert "and prints no partial brief"                "$( grep -c 'SPAWN-PREPARE-BRIEF' "$rigTmp/b11" || : )" 0
 rm -f "$rigOriginTemplate"
 rigBrief "$rigTmp/b12" --routine-default
-rigAssert "a missing template is refused with rc 1"    "$( cat "$rigTmp/b12.rc" ):$( LC_ALL=C grep -c 'the brief template is missing' "$rigTmp/b12.err" || : )" "1:1"
+rigAssert "a missing template is refused with rc 1"    "$( cat "$rigTmp/b12.rc" ):$( grep -c 'the brief template is missing' "$rigTmp/b12.err" || : )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN PREPARE BRIEF CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

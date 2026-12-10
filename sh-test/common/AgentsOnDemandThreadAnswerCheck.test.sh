@@ -75,7 +75,7 @@ mkdir -p "$rigTmp/field"
 rigServe "$rigTmp/field" 20 rigWordHandler
 rigAssert "2. a field holding a tab is refused" "$( rigAsk "$rigTmp/field" 5 "$( printf 'a\tb' )" )" 1
 rigAssert "2. and the refusal names the fault" \
-	"$( LC_ALL=C grep -c 'tab or a newline' "$rigTmp/ask.err" || : )" 1
+	"$( grep -c 'tab or a newline' "$rigTmp/ask.err" || : )" 1
 rigAssert "2. a field holding a newline is refused" "$( rigAsk "$rigTmp/field" 5 "$( printf 'a\nb' )" )" 1
 rigAssert "2. and the thread is still there for the next caller" \
 	"$( rigAsk "$rigTmp/field" 5 plain )" 0
@@ -88,9 +88,9 @@ rigAssert "3. the thread records the bound in force in its folder" \
 	"$( cat "$rigTmp/bound/thread.idle" 2> /dev/null )" 17
 rigStartOut="$( . "$rigInc" ; AgentsToolsOnDemandThreadStart "$rigTmp/bound" --intern-team-data-commit --run )"
 rigAssert "3. a start over a living thread answers alive" \
-	"$( printf '%s\n' "$rigStartOut" | LC_ALL=C head -1 | LC_ALL=C awk '{ print $1 ; }' )" alive
+	"$( printf '%s\n' "$rigStartOut" | head -1 | awk '{ print $1 ; }' )" alive
 rigAssert "3. and names the bound in force, saying it discarded its own" \
-	"$( printf '%s\n' "$rigStartOut" | LC_ALL=C grep -c -F 'bound 17s' || : )" 1
+	"$( printf '%s\n' "$rigStartOut" | grep -c -F 'bound 17s' || : )" 1
 rigThreadsStop
 
 if [ "$rigFail" -ne 0 ] ; then

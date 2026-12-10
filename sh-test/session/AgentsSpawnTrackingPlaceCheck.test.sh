@@ -79,16 +79,16 @@ rigSpawn(){ ## member, extra proxy arguments...
 ## The posts of the last spawn, by where they went and what they are: how many; with a text, only those whose body holds it.
 rigPosts(){ ## conversation, thread ts or `top` or `any`, what (a tracking kind, session-root, message) or `any`, optional fixed text
 	local postsNo postsCount=0
-	for postsNo in $( LC_ALL=C awk -v wantChannel="$1" -v wantThread="$2" -v wantWhat="$3" '
+	for postsNo in $( awk -v wantChannel="$1" -v wantThread="$2" -v wantWhat="$3" '
 		$2 == wantChannel && ( wantThread == "any" || $3 == wantThread ) && ( wantWhat == "any" || $4 == wantWhat ) { print $1 ; }' "$rigTmp/posts.log" ) ; do
-		[ -z "${4:-}" ] || LC_ALL=C grep -q -F -- "$4" "$rigTmp/post.$postsNo" 2> /dev/null || continue
+		[ -z "${4:-}" ] || grep -q -F -- "$4" "$rigTmp/post.$postsNo" 2> /dev/null || continue
 		postsCount=$(( postsCount + 1 ))
 	done
 	printf '%s' "$postsCount"
 }
 rigPostHolds(){ ## post number, text
 	[ -n "$1" ] && [ -f "$rigTmp/post.$1" ] || { printf 'no-such-post' ; return 0 ; }
-	LC_ALL=C grep -q -F -- "$2" "$rigTmp/post.$1" && printf yes || printf no
+	grep -q -F -- "$2" "$rigTmp/post.$1" && printf yes || printf no
 }
 ## One header of the record of the last spawn.
 rigRecord(){ ## header
@@ -115,15 +115,15 @@ rigAssert(){ ## what is asserted, got, want
 echo "-- a session that starts alone: its tracking thread, and no session thread --"
 rigSpawn magic-coordinator --session-thread:event-track
 ## The subject has to be reachable before anything is asserted about it.
-LC_ALL=C grep -q 'RIG-BRIEF-MARKER' "$rigTmp/brief" 2> /dev/null || rigRefuse "the fake console never received the brief, so nothing below would be measured: $( printf '%s\n' "$rigOut" | LC_ALL=C grep 'ERROR' | LC_ALL=C head -1 )"
+grep -q 'RIG-BRIEF-MARKER' "$rigTmp/brief" 2> /dev/null || rigRefuse "the fake console never received the brief, so nothing below would be measured: $( printf '%s\n' "$rigOut" | LC_ALL=C grep 'ERROR' | head -1 )"
 rigPass="$( cat "$rigTmp/last-spawn" )"
 rigPassTrack="$( cat "$rigWs/.local/agents/sessions/$rigPass/event-track.thread" 2> /dev/null )"
 rigAssert "it launched, and its tracking thread is opened in event-track by its start post and recorded as the session's" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- 'LAUNCHED=true' || : ):${rigPassTrack%%:*}:$( rigPosts "$rigTrackChannel" top start ):$( rigRecord agent-log-thread )" "1:$rigTrackChannel:1:$rigPassTrack"
+	"$( printf '%s\n' "$rigOut" | grep -c -F -- 'LAUNCHED=true' || : ):${rigPassTrack%%:*}:$( rigPosts "$rigTrackChannel" top start ):$( rigRecord agent-log-thread )" "1:$rigTrackChannel:1:$rigPassTrack"
 rigAssert "it has no session thread: none on its record, none reported, none handed to its run, and nothing is posted in magic-team" \
-	"$( rigRecord session-thread ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- 'SESSION_THREAD=none' || : ):$( LC_ALL=C grep -c -x 'MDAT_SESSION_THREAD=' "$rigTmp/console.env" ):$( rigPosts "$rigTeam" any any )" "none:1:1:0"
+	"$( rigRecord session-thread ):$( printf '%s\n' "$rigOut" | grep -c -F -- 'SESSION_THREAD=none' || : ):$( grep -c -x 'MDAT_SESSION_THREAD=' "$rigTmp/console.env" ):$( rigPosts "$rigTeam" any any )" "none:1:1:0"
 rigAssert "its brief says so, how it gets one, and that its tracking thread takes no message of its own" \
-	"$( LC_ALL=C grep -c -x -F 'session_thread_ts: none -- this session starts alone, so it has no session thread yet: one is opened in magic-team when it brings a member in, and session-current names it from then on. Its tracking thread in event-track is the tooling'"'"'s own record of this run, and takes no message of yours' "$rigTmp/brief" )" 1
+	"$( grep -c -x -F 'session_thread_ts: none -- this session starts alone, so it has no session thread yet: one is opened in magic-team when it brings a member in, and session-current names it from then on. Its tracking thread in event-track is the tooling'"'"'s own record of this run, and takes no message of yours' "$rigTmp/brief" )" 1
 rigAssert "its run ended with no handback: it was asked for one once, and the box that says so is a reply in its tracking thread" \
 	"$( LC_ALL=C grep -c -x resumed "$rigTmp/console.log" ):$( rigPosts "$rigTrackChannel" "${rigPassTrack#*:}" handback )" "1:1"
 
@@ -133,7 +133,7 @@ rigLive(){ ## spawn id
 	for liveRecord in "$rigWs/.local/agents/spawned"/*/"$1.spawn.md" ; do
 		[ -f "$liveRecord" ] || continue
 		liveTemp="$( mktemp "$liveRecord.XXXXXX" )" || rigRefuse "no temp beside the record of $1"
-		LC_ALL=C awk '$0 == "---" { dashCount++ ; } dashCount == 1 && index( $0, "status: " ) == 1 { $0 = "status: spawn-started" ; } { print ; }' "$liveRecord" > "$liveTemp" && mv -f "$liveTemp" "$liveRecord"
+		awk '$0 == "---" { dashCount++ ; } dashCount == 1 && index( $0, "status: " ) == 1 { $0 = "status: spawn-started" ; } { print ; }' "$liveRecord" > "$liveTemp" && mv -f "$liveTemp" "$liveRecord"
 	done
 	bash -c 'sleep 1800 ; :' rig-run --session-id "$1" > /dev/null 2>&1 < /dev/null &
 	rigLivePids="$rigLivePids $!" ; rigProcNote "$!"
@@ -148,9 +148,9 @@ rigSpawn magic-tester --description "check it against the samples"
 rigFirst="$( cat "$rigTmp/last-spawn" )"
 rigThread="$( cat "$rigWs/.local/agents/sessions/$rigPass/session.thread" 2> /dev/null )"
 rigAssert "it joins that session, and opens its session thread: a root post at the top of magic-team, recorded as the session's" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- 'LAUNCHED=true' || : ):$( rigRecord session-id ):$( rigPosts "$rigTeam" top session-root ):${rigThread%%:*}" "1:$rigPass:1:$rigTeam"
+	"$( printf '%s\n' "$rigOut" | grep -c -F -- 'LAUNCHED=true' || : ):$( rigRecord session-id ):$( rigPosts "$rigTeam" top session-root ):${rigThread%%:*}" "1:$rigPass:1:$rigTeam"
 rigAssert "that thread is its own session thread: on its record, reported, handed to its run and named in its brief" \
-	"$( rigRecord session-thread ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- "SESSION_THREAD=$rigThread" || : ):$( LC_ALL=C grep -c -x "MDAT_SESSION_THREAD=$rigThread" "$rigTmp/console.env" ):$( LC_ALL=C grep -c -x "session_thread_ts: $rigThread" "$rigTmp/brief" )" "$rigThread:1:1:1"
+	"$( rigRecord session-thread ):$( printf '%s\n' "$rigOut" | grep -c -F -- "SESSION_THREAD=$rigThread" || : ):$( LC_ALL=C grep -c -x "MDAT_SESSION_THREAD=$rigThread" "$rigTmp/console.env" ):$( LC_ALL=C grep -c -x "session_thread_ts: $rigThread" "$rigTmp/brief" )" "$rigThread:1:1:1"
 rigAssert "its handback goes there too: the thread settled for session-parent is that session thread" "$( rigRecord parent-thread )" "$rigThread"
 ## The session that brought it in, which was handed no thread at its own start, finds that thread as its own from now on: what a bare Wait of it watches and what session-current names.
 rigAssert "the session that brought it in now has that thread as its own: a bare Wait of it watches it, and nothing else" \
@@ -158,20 +158,20 @@ rigAssert "the session that brought it in now has that thread as its own: a bare
 		bash -c '. "$RIG_SANDBOX" ; AgentsToolsWaitDefaultSources ; printf ":" ; AgentsToolsSessionCurrentThreadFind' 2> /dev/null | LC_ALL=C tr -d '\n' )" \
 	"slack:$rigThread:conversation:$rigThread"
 rigAssert "it says in that thread that it joined, and its own start post is a reply in the session's tracking thread" \
-	"$( rigPostHolds "$( LC_ALL=C awk -v wantChannel="$rigTeam" -v wantWhat=message '$2 == wantChannel && $4 == wantWhat { print $1 ; exit ; }' "$rigTmp/posts.log" )" 'magic-tester joined: check it against the samples' ):$( rigPosts "$rigTrackChannel" "${rigPassTrack#*:}" start ):$( rigPosts "$rigTrackChannel" top any )" "yes:1:0"
+	"$( rigPostHolds "$( awk -v wantChannel="$rigTeam" -v wantWhat=message '$2 == wantChannel && $4 == wantWhat { print $1 ; exit ; }' "$rigTmp/posts.log" )" 'magic-tester joined: check it against the samples' ):$( rigPosts "$rigTrackChannel" "${rigPassTrack#*:}" start ):$( rigPosts "$rigTrackChannel" top any )" "yes:1:0"
 echo "-- a tracking box goes to the tracking thread only, and the session thread gets a message --"
 rigAssert "no tracking box is posted in the session thread, or anywhere in magic-team" \
 	"$( rigPosts "$rigTeam" any handback ):$( rigPosts "$rigTeam" any notice ):$( rigPosts "$rigTeam" any start ):$( rigPosts "$rigTeam" any end )" "0:0:0:0"
 rigAssert "the box of a run that ended with no handback is a reply in the tracking thread" \
 	"$( rigPosts "$rigTrackChannel" "${rigPassTrack#*:}" handback 'none posted' )" 1
 rigAssert "the question it left open is withdrawn at its end, as asked by a run that ended" \
-	"$( LC_ALL=C awk '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && ( index( $0, "status: " ) == 1 || index( $0, "withdraw-reason: " ) == 1 ) { printf "%s|", $0 ; }' "$rigWs/.local/agents/pending/closed/rig-open-$rigFirst.md" 2> /dev/null )" \
+	"$( awk '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && ( index( $0, "status: " ) == 1 || index( $0, "withdraw-reason: " ) == 1 ) { printf "%s|", $0 ; }' "$rigWs/.local/agents/pending/closed/rig-open-$rigFirst.md" 2> /dev/null )" \
 	"status: withdrawn|withdraw-reason: the run that asked it ended, so no answer is needed any more|"
 rigAssert "so no box in the tracking thread and no post in the session thread says it is open" \
 	"$( rigPosts "$rigTrackChannel" "${rigPassTrack#*:}" notice 'ended with its own question still open' ):$( rigPosts "$rigTeam" "${rigThread#*:}" any 'left questions of its own open' )" "0:0"
 rigNoticeAt(){ ## fixed text -- the number of the first post of the tooling in the session thread that holds it (the end notice)
 	local noticeNo
-	for noticeNo in $( LC_ALL=C awk -v wantChannel="$rigTeam" -v wantThread="${rigThread#*:}" '$2 == wantChannel && $3 == wantThread && $4 == "tooling" { print $1 ; }' "$rigTmp/posts.log" ) ; do
+	for noticeNo in $( awk -v wantChannel="$rigTeam" -v wantThread="${rigThread#*:}" '$2 == wantChannel && $3 == wantThread && $4 == "tooling" { print $1 ; }' "$rigTmp/posts.log" ) ; do
 		[ "$( rigPostHolds "$noticeNo" "$1" )" != yes ] || { printf '%s' "$noticeNo" ; return 0 ; }
 	done
 }
@@ -222,7 +222,7 @@ rigAssert "it opens its session thread in magic-team and its tracking thread in 
 	"$( rigPosts "$rigTeam" top session-root ):$( rigPosts "$rigTrackChannel" top start ):$( rigRecord session-thread | LC_ALL=C cut -d: -f1 ):$( rigRecord agent-log-thread | LC_ALL=C cut -d: -f1 )" "1:1:$rigTeam:$rigTrackChannel"
 rm -f "$rigTmp/console.handback"
 
-rigAssert "no request went anywhere but a Slack method" "$( LC_ALL=C awk '$1 ~ /^url:/ || $1 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/calls" 2> /dev/null )" 0
+rigAssert "no request went anywhere but a Slack method" "$( awk '$1 ~ /^url:/ || $1 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/calls" 2> /dev/null )" 0
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SPAWN TRACKING PLACE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

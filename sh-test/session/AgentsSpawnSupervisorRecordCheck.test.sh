@@ -110,7 +110,7 @@ rigWaitFor(){ ## seconds, test command...
 	"$@"
 }
 rigBegan(){ ## pid -- when that process began, as one word, as a record keeps it; nothing when there is none
-	LC_ALL=C "$rigTmp/bin/ps.real" -o lstart= -p "$1" 2> /dev/null | LC_ALL=C awk 'NF && ! beganPrinted { $1 = $1 ; gsub( / /, "_" ) ; print ; beganPrinted = 1 ; }'
+	LC_ALL=C "$rigTmp/bin/ps.real" -o lstart= -p "$1" 2> /dev/null | awk 'NF && ! beganPrinted { $1 = $1 ; gsub( / /, "_" ) ; print ; beganPrinted = 1 ; }'
 }
 rigParent(){ ## pid -- the process that started it
 	[ -n "$1" ] || return 0
@@ -153,7 +153,7 @@ rigRunNames(){ [ "$( rigHeader "$rigRecord" run-process )" = "$1" ] ; } ## `<pid
 rigRecordClosed(){ case "$( rigHeader "$rigRecord" status )" in spawn-started|'') return 1 ;; esac ; }
 ## Waits for the scenario's console and for its launch to be kept on its record; sets rigRecord, rigShell, rigRunProc (the run's process) and rigConsole (the console's own note).
 rigRunStarted(){ ## scenario
-	rigWaitFor 60 test -s "$rigDir/first.began" || rigRefuse "the stand-in console never started in scenario $1: $( LC_ALL=C grep -h ERROR "$rigDir"/*.out 2> /dev/null | LC_ALL=C sed -n 1p )"
+	rigWaitFor 60 test -s "$rigDir/first.began" || rigRefuse "the stand-in console never started in scenario $1: $( LC_ALL=C grep -h ERROR "$rigDir"/*.out 2> /dev/null | sed -n 1p )"
 	rigRecord="$( head -1 "$rigDir/record" 2> /dev/null )"
 	[ -n "$rigRecord" ] && [ -f "$rigRecord" ] || rigRefuse "the run of scenario $1 has no record"
 	rigWaitFor 20 rigRunKept || rigRefuse "the proxy kept no process on the record of its run in scenario $1"
@@ -172,14 +172,14 @@ rigStart(){ ## scenario, `handback` where its first launch leaves one (then no r
 ## Whether a process is the shell that made the header change of the scenario's close.
 rigClosedBy(){ ## pid
 	[ -n "$1" ] && [ -s "$rigDir/closed.by" ] || { printf 'no: nothing says who closed it, or no process is named' ; return 0 ; }
-	LC_ALL=C awk -v wantPid="$1" '$1 == wantPid || $2 == wantPid { closedHit = 1 ; } { closedSaid = closedSaid " [" $0 "]" ; } END { if ( closedHit ) { print "yes" ; } else { print "no: the close was made under" closedSaid ; } ; }' "$rigDir/closed.by"
+	awk -v wantPid="$1" '$1 == wantPid || $2 == wantPid { closedHit = 1 ; } { closedSaid = closedSaid " [" $0 "]" ; } END { if ( closedHit ) { print "yes" ; } else { print "no: the close was made under" closedSaid ; } ; }' "$rigDir/closed.by"
 }
 
 echo "-- 1. a start that does not wait --"
 rigStart nowait handback
 rigAssert "the record names its supervising shell, a pid and when it began, as it names the run's own process" \
 	"$( rigNames "$rigRecord" supervisor-process ):$( rigNames "$rigRecord" run-process )" "1:1"
-rigAssert "it is the process the proxy started for the run, PID= of its receipt" "${rigShell%% *}" "$( LC_ALL=C sed -n 's/^PID=//p' "$rigDir/proxy.out" | LC_ALL=C sed -n 1p )"
+rigAssert "it is the process the proxy started for the run, PID= of its receipt" "${rigShell%% *}" "$( sed -n 's/^PID=//p' "$rigDir/proxy.out" | sed -n 1p )"
 rigAssert "which started the process run-process names, the console itself" "$( rigParent "${rigRunProc%% *}" ):$rigRunProc" "${rigShell%% *}:$rigConsole"
 rigAssert "it began when the record says, and lives while the run lives" \
 	"$( rigIsStill "$rigShell" && printf itself || printf "not the process of '%s'" "$rigShell" ):$( rigIsStill "$rigConsole" && printf run-alive || printf run-gone )" "itself:run-alive"
@@ -217,7 +217,7 @@ echo "-- 3. the handback retry --"
 rigStart retry ""
 [ -n "$( rigHeader "$rigRecord" session-thread )" ] || rigRefuse "the run of scenario retry has no session thread, so its end would start no handback retry"
 : > "$rigDir/release-first"
-rigWaitFor 90 test -s "$rigDir/retry.began" || rigRefuse "the handback retry never started its console: $( LC_ALL=C grep -h -e ERROR -e 'no handback retry' "$rigWs/.local/agents/sessions/$( basename "$rigRecord" .md )/session.log" 2> /dev/null | LC_ALL=C sed -n 1p )"
+rigWaitFor 90 test -s "$rigDir/retry.began" || rigRefuse "the handback retry never started its console: $( LC_ALL=C grep -h -e ERROR -e 'no handback retry' "$rigWs/.local/agents/sessions/$( basename "$rigRecord" .md )/session.log" 2> /dev/null | sed -n 1p )"
 rigRetry="$( head -1 "$rigDir/retry.began" )"
 rigWaitFor 20 rigRunNames "$rigRetry"
 rigAssert "the run ended with no handback and was resumed once: run-process names the resumed process, another than the first" \
@@ -282,8 +282,8 @@ rigAssert "a record that names no host: unknown" \
 	"$( rigAsk "$( rigUnit nohost "supervisor-process: $rigStandPid Mon_Jan_1_00:00:00_2001" )" )" "unknown rc=0"
 rigUnit cut "host: $rigHost
 supervisor-process: $rigStandPid Mon_Jan_1_00:00:00_2001" > /dev/null
-LC_ALL=C sed -n '1,/^supervisor-process: /p' "$rigTmp/unit/cut.spawn.md" > "$rigTmp/unit/cut-short.spawn.md"
-rigAssert "a record cut short, its frontmatter not yet whole: unknown" "$( LC_ALL=C grep -c -x -e '---' "$rigTmp/unit/cut-short.spawn.md" ):$( rigAsk "$rigTmp/unit/cut-short.spawn.md" )" "1:unknown rc=0"
+sed -n '1,/^supervisor-process: /p' "$rigTmp/unit/cut.spawn.md" > "$rigTmp/unit/cut-short.spawn.md"
+rigAssert "a record cut short, its frontmatter not yet whole: unknown" "$( grep -c -x -e '---' "$rigTmp/unit/cut-short.spawn.md" ):$( rigAsk "$rigTmp/unit/cut-short.spawn.md" )" "1:unknown rc=0"
 rigAssert "a record that names the shell in no form this reads, a pid alone or no pid: unknown" \
 	"$( rigAsk "$( rigUnit pid-alone "host: $rigHost
 supervisor-process: $rigStandPid" )" ):$( rigAsk "$( rigUnit no-pid "host: $rigHost
@@ -308,7 +308,7 @@ supervisor-process: $rigEnded $rigEndedBegan" )" )" "ended-uncollected:gone rc=0
 rigProcSignal KILL "$rigHolder" ; wait "$rigHolder" 2> /dev/null
 rigProcSignal KILL "$rigStandPid" ; wait "$rigStandPid" 2> /dev/null
 rigAssert "a process that is no more: gone" "$( rigAsk "$rigTmp/unit/live.spawn.md" )" "gone rc=0"
-rigAssert "none of these answers is an error: nothing was written on stderr, in this section or in the four before it" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/ask.err" )" "0"
+rigAssert "none of these answers is an error: nothing was written on stderr, in this section or in the four before it" "$( awk 'END { print NR + 0 ; }' "$rigTmp/ask.err" )" "0"
 
 echo "-- 5b. the write of a launch keeps what another writer changed while it wrote --"
 ## Another writer closes the record while the launch writes it: as the launch's header writer (an awk given its ops file) has just read the record, a stand-in runs that awk and then puts a close in place, once, aside and by one rename; the process the launch keeps is this call's own shell.
@@ -333,9 +333,9 @@ rigAssert "the record keeps that close, and names the process the launch kept" "
 echo "-- 6. --manager-session-read prints the header among the headers of a closed run --"
 rigClosedId="${rigClosedRecord##*/}" ; rigClosedId="${rigClosedId%.spawn.md}"
 ( cd "$rigWs" && rigEnv "$rigTmp" bash "$rigTool" --manager-session-read --session-id "$rigClosedId" --run > "$rigTmp/read.out" 2> "$rigTmp/read.err" < /dev/null )
-[ "$( LC_ALL=C awk -F'\t' '$1 == "run" { readRuns++ ; } END { print readRuns + 0 ; }' "$rigTmp/read.out" )" = 1 ] || rigRefuse "--manager-session-read printed no run of $rigClosedId, so no header row would be measured: $( head -2 "$rigTmp/read.err" | LC_ALL=C tr '\n' ' ' )"
+[ "$( awk -F'\t' '$1 == "run" { readRuns++ ; } END { print readRuns + 0 ; }' "$rigTmp/read.out" )" = 1 ] || rigRefuse "--manager-session-read printed no run of $rigClosedId, so no header row would be measured: $( head -2 "$rigTmp/read.err" | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the read of that run prints its supervisor-process as the record holds it, beside its run-process" \
-	"$( LC_ALL=C awk -F'\t' -v wantRun="$rigClosedId" '$1 == "header" && $2 == wantRun && ( $3 == "supervisor-process" || $3 == "run-process" ) { printf "%s=%s ", $3, ( $4 != "" ? "named" : "empty" ) ; if ( $3 == "supervisor-process" ) { shellSaid = $4 ; } ; } END { printf "/ %s", shellSaid ; }' "$rigTmp/read.out" )" \
+	"$( awk -F'\t' -v wantRun="$rigClosedId" '$1 == "header" && $2 == wantRun && ( $3 == "supervisor-process" || $3 == "run-process" ) { printf "%s=%s ", $3, ( $4 != "" ? "named" : "empty" ) ; if ( $3 == "supervisor-process" ) { shellSaid = $4 ; } ; } END { printf "/ %s", shellSaid ; }' "$rigTmp/read.out" )" \
 	"run-process=named supervisor-process=named / $rigClosedShell"
 
 if [ "$rigFails" -ne 0 ] ; then

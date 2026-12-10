@@ -57,19 +57,19 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 36\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigFolderHolds(){ ## tag, text -- how many lines of that whole screen hold the text and, on the same line, the mark of a folder: a row that is one
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -F -- "$2" | LC_ALL=C grep -c -F '►' || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -F -- "$2" | grep -c -F '►' || :
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigCell(){ ## name -- the cells that `cells <name>` read, the blanks at both ends taken off
-	rigVal "$1" | LC_ALL=C sed -e 's/^[ >]*//' -e 's/ *[►~].*$//' -e 's/  *$//'
+	rigVal "$1" | sed -e 's/^[ >]*//' -e 's/ *[►~].*$//' -e 's/  *$//'
 }
 rigCalls(){ ## words -- how many starts of the stand-in had exactly these words, each between brackets
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/words" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/words" || :
 }
 
 echo "-- 1. the root: a folder with its number; selected, a table of its three folders, and nothing asked of the tooling --"
@@ -91,7 +91,7 @@ RIGSCRIPT
 rigAssert "Manuals (Help) is the last root, a folder" "$( rigVal on.selectedLabel ) $( rigFolderHolds on '>Manuals (Help) ' )" "Manuals (Help) 1"
 rigAssert "selected, the left window is a table of its three folders, each with what it holds" "$( rigHolds on '│ FOLDER' ) $( rigHolds on 'User Manuals  ' ) $( rigHolds on 'the README.md of each project, in build order' ) $( rigHolds on 'Maintainer Manuals  ' ) $( rigHolds on 'the MAGIC.md of each project, in build order' ) $( rigHolds on 'the commands a console user calls by name' )" "1 1 1 1 1 1"
 rigAssert "it asks the tooling for none of its manuals: resting on the root and going to it reads no manual, no help and no command" "$( rigCalls '[--manager-manual-read][user]' ) $( rigCalls '[--manager-manual-read][maintainer]' ) $( rigCalls '[--manager-help-read]' ) $( rigCalls '[--manager-command-list]' )" "0 0 0 0"
-rigAssert "its number is that of its place: 8, since Team Data stands under Magic-Team (Agents) and is no root, so key 9 reaches another root and the menu Go names no 9 for it" "$( rigVal k9.path ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -c -E 'Manuals \(Help\)  *9 ' )" "configuration 0"
+rigAssert "its number is that of its place: 8, since Team Data stands under Magic-Team (Agents) and is no root, so key 9 reaches another root and the menu Go names no 9 for it" "$( rigVal k9.path ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | grep -c -E 'Manuals \(Help\)  *9 ' )" "configuration 0"
 
 echo "-- 2. User Manuals: a row for each project that has a README.md, by its name, in the build order --"
 rigCase user
@@ -176,7 +176,7 @@ keys b
 turn
 show back
 RIGSCRIPT
-rigAssert "it is read by its project's name, once, and no other project's manual was read" "$( rigVal on.selectedLabel ) $( rigCalls '[--manager-manual-read][user][ns/alpha]' ) $( LC_ALL=C grep -c -e '^--manager-manual-read user ns/' "$MANAGER_SCREEN_RIG/calls" )" "ns/alpha 1 1"
+rigAssert "it is read by its project's name, once, and no other project's manual was read" "$( rigVal on.selectedLabel ) $( rigCalls '[--manager-manual-read][user][ns/alpha]' ) $( grep -c -e '^--manager-manual-read user ns/' "$MANAGER_SCREEN_RIG/calls" )" "ns/alpha 1 1"
 rigAssert "it shows rendered: its heading without its mark, its strong words without theirs, its list with its mark, its code as it is, and its title says Markdown" "$( rigHolds md '│Alpha rig' ) $( rigHolds md '# Alpha rig' ) $( rigHolds md 'Alpha is the first project.' ) $( rigHolds md '**' ) $( rigHolds md '➤ an item' ) $( rigHolds md '│code line' ) $( rigHolds md 'ns/alpha [markdown]' )" "1 0 1 0 1 1 1"
 rigAssert "g shows it as it is, and says so" "$( rigVal raw.textMode ) $( rigHolds raw '│# Alpha rig' ) $( rigHolds raw '**first**' ) $( rigHolds raw 'ns/alpha [raw]' )" "raw 1 1 1"
 rigAssert "b renders it again" "$( rigHolds back '│Alpha rig' ) $( rigHolds back '➤ an item' ) $( rigHolds back 'ns/alpha [markdown]' )" "1 1 1"

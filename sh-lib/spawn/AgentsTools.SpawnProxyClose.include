@@ -273,12 +273,12 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 		fi
 		## The count of the harness's restart marker (AgentsHarnessRestartKeep).
 		if [ -s "${sandboxFile%.spawn.md}.restarts" ] ; then
-			sandboxRestarts="$( LC_ALL=C awk 'NF { counted++ ; } END { print counted + 0 ; }' "${sandboxFile%.spawn.md}.restarts" 2> /dev/null )"
+			sandboxRestarts="$( awk 'NF { counted++ ; } END { print counted + 0 ; }' "${sandboxFile%.spawn.md}.restarts" 2> /dev/null )"
 			case "$sandboxRestarts" in ''|0|*[!0-9]*) ;; *) printf 'upsert\trestarts\t%s\n' "$sandboxRestarts" ;; esac
 		fi
 		## Every refusal of the run, from the marker (AgentsHarnessRefusalKeep).
 		if [ -s "${sandboxFile%.spawn.md}.refused-log" ] ; then
-			sandboxRefused="$( LC_ALL=C awk 'NF { counted++ ; } END { print counted + 0 ; }' "${sandboxFile%.spawn.md}.refused-log" 2> /dev/null )"
+			sandboxRefused="$( awk 'NF { counted++ ; } END { print counted + 0 ; }' "${sandboxFile%.spawn.md}.refused-log" 2> /dev/null )"
 			case "$sandboxRefused" in ''|0|*[!0-9]*) ;; *) printf 'upsert\trefused\t%s\n' "$sandboxRefused" ;; esac
 		fi
 	} > "$sandboxOps" || { rm -f "$sandboxOps" ; return 1 ; }

@@ -44,8 +44,8 @@ printf '%s\n' '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' >&3
 rigWait 60 rigAnswered 2
 printf '%s\n' '{"jsonrpc":"2.0","id":3,"method":"tools/list","params":{}}' >&3
 rigWait 60 rigAnswered 3
-LC_ALL=C grep '"id":2,' "$rigTmp/wire" | LC_ALL=C sed 's/"id":2,/"id":N,/' > "$rigTmp/list2"
-LC_ALL=C grep '"id":3,' "$rigTmp/wire" | LC_ALL=C sed 's/"id":3,/"id":N,/' > "$rigTmp/list3"
+LC_ALL=C grep '"id":2,' "$rigTmp/wire" | sed 's/"id":2,/"id":N,/' > "$rigTmp/list2"
+LC_ALL=C grep '"id":3,' "$rigTmp/wire" | sed 's/"id":3,/"id":N,/' > "$rigTmp/list3"
 rigAssert "two tools/list answers of one run are byte for byte the same, and not empty" "$( cmp -s "$rigTmp/list2" "$rigTmp/list3" && [ -s "$rigTmp/list2" ] && printf same || printf differ )" same
 rigAssert "and they carry the floor, the secondary tools and execute" \
 	"$( for rigOne in Read AgentDispatcherTools DistroAgentsItems execute ; do LC_ALL=C grep -c "\"name\":\"$rigOne\"" "$rigTmp/list2" ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 1 "
@@ -58,8 +58,8 @@ printf '%s\n' '{"jsonrpc":"2.0","id":4,"method":"tools/list","params":{}}' >&3
 rigWait 60 rigAnswered 4
 LC_ALL=C grep '"id":4,' "$rigTmp/wire" > "$rigTmp/list4"
 rigAssert "a piece changed in the copy is what the next answer carries: the sentinel in, the floor's Read out, the secondary tools and execute still there" \
-	"$( LC_ALL=C grep -c '"name":"RigSentinelTool"' "$rigTmp/list4" ):$( LC_ALL=C grep -c '"name":"Read"' "$rigTmp/list4" ):$( LC_ALL=C grep -c '"name":"AgentDispatcherTools"' "$rigTmp/list4" ):$( LC_ALL=C grep -c '"name":"execute"' "$rigTmp/list4" )" "1:0:1:1"
-rigAssert "the run never announces a change of the list: initialize says listChanged false, and no list_changed notification is on the wire" 	"$( LC_ALL=C grep -c '"listChanged":false' "$rigTmp/wire" ):$( LC_ALL=C grep -c 'list_changed' "$rigTmp/wire" )" "1:0"
+	"$( grep -c '"name":"RigSentinelTool"' "$rigTmp/list4" ):$( grep -c '"name":"Read"' "$rigTmp/list4" ):$( grep -c '"name":"AgentDispatcherTools"' "$rigTmp/list4" ):$( grep -c '"name":"execute"' "$rigTmp/list4" )" "1:0:1:1"
+rigAssert "the run never announces a change of the list: initialize says listChanged false, and no list_changed notification is on the wire" 	"$( grep -c '"listChanged":false' "$rigTmp/wire" ):$( grep -c 'list_changed' "$rigTmp/wire" )" "1:0"
 exec 3>&-
 wait "$rigPid" 2> /dev/null ; rigPid=""
 if [ "$rigFailCount" -ne 0 ] ; then

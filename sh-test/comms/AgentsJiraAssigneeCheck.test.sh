@@ -92,7 +92,7 @@ rigCreate(){ ## result prefix, the assignee and other words... -- a Jira create 
 	rigCall "$createOut" "$rigAtlassian" --jira-issue-create --team-member magic-coordinator --project RIG --issuetype Task --summary "rig ticket" "$@"
 }
 rigCreated(){ ## -- the fields of every issue the site was asked to create, one JSON object a line
-	LC_ALL=C awk '1' "$rigState/posts.json" 2> /dev/null || :
+	awk '1' "$rigState/posts.json" 2> /dev/null || :
 }
 rigAssigneeOf(){ ## -- the assignee id of the last issue written, or nothing
 	LC_ALL=C python3 - "$rigState/posts.json" <<'PY' 2> /dev/null || :
@@ -107,13 +107,13 @@ print(fields.get("assignee", {}).get("id", ""))
 PY
 }
 rigCalls(){ ## -- the calls the fake site logged, one a line, or none
-	LC_ALL=C cat "$rigState/calls" 2> /dev/null || :
+	cat "$rigState/calls" 2> /dev/null || :
 }
 rigCreates(){ ## -- how many creates the fake site was asked to make
-	rigCalls | LC_ALL=C grep -c 'POST /rest/api/3/issue' || :
+	rigCalls | grep -c 'POST /rest/api/3/issue' || :
 }
 rigForeign(){ ## -- how many logged calls went to a host that does not end `.invalid`
-	rigCalls | LC_ALL=C awk '$1 !~ /\.invalid$/ { n++ ; } END { print n + 0 ; }'
+	rigCalls | awk '$1 !~ /\.invalid$/ { n++ ; } END { print n + 0 ; }'
 }
 rigContactsRecord(){ ## id, the words of --collect-contact after it
 	local recordId="$1" ; shift
@@ -124,7 +124,7 @@ echo "-- 1. a create with no --assignee assigns the acting identity --"
 rigCreate "$rigTmp/c1"
 rigAssert "the create ran"                        "$rigRc" 0
 rigAssert "the ticket names the acting account"   "$( rigAssigneeOf )" "RIGME"
-rigAssert "and the site was asked who the acting identity is" "$( LC_ALL=C grep -c '/rest/api/3/myself' "$rigState/calls" )" 1
+rigAssert "and the site was asked who the acting identity is" "$( grep -c '/rest/api/3/myself' "$rigState/calls" )" 1
 rigAssert "no call left the fake site"            "$( rigForeign )" 0
 
 echo "-- 2. a create with --assignee <contact> assigns that contact's account --"
@@ -134,32 +134,32 @@ rigCreate "$rigTmp/c2" --assignee alice
 rigAssert "the create ran"                        "$rigRc" 0
 rigAssert "the ticket names the account of that address" "$( rigAssigneeOf )" "RIGALICE"
 rigAssert "and the site was asked for an assignable account of that address" \
-	"$( LC_ALL=C grep -c 'assignable/search' "$rigState/calls" )" 1
+	"$( grep -c 'assignable/search' "$rigState/calls" )" 1
 
 echo "-- 3. an assignee that cannot be resolved refuses the create and writes nothing --"
 rigContactsRecord bob --name "Bob"
 rigCreate "$rigTmp/c3" --assignee bob
 rigAssert "a contact with no address is refused, rc 1, naming the contact" \
-	"$rigRc:$( LC_ALL=C grep -c 'the contact bob holds no single e-mail address' "$rigTmp/c3.err" )" "1:1"
+	"$rigRc:$( grep -c 'the contact bob holds no single e-mail address' "$rigTmp/c3.err" )" "1:1"
 rigCreate "$rigTmp/c4" --assignee nobody-recorded
 rigAssert "an unrecorded contact is refused, naming it" \
-	"$rigRc:$( LC_ALL=C grep -c 'no contact nobody-recorded is recorded' "$rigTmp/c4.err" )" "1:1"
+	"$rigRc:$( grep -c 'no contact nobody-recorded is recorded' "$rigTmp/c4.err" )" "1:1"
 rigContactsRecord carol --name "Carol" --email carol@rig.invalid
 rigCreate "$rigTmp/c5" --assignee carol
 rigAssert "an address the site knows no assignable account for is refused, naming the contact" \
-	"$rigRc:$( LC_ALL=C grep -c 'no account assignable in RIG for the contact carol' "$rigTmp/c5.err" )" "1:1"
-rigAssert "none of the three was written: still the two created tickets" "$( rigCreated | LC_ALL=C grep -c '{' )" 1
+	"$rigRc:$( grep -c 'no account assignable in RIG for the contact carol' "$rigTmp/c5.err" )" "1:1"
+rigAssert "none of the three was written: still the two created tickets" "$( rigCreated | grep -c '{' )" 1
 
 echo "-- 4. an update takes --assignee, and needs the project to check it in --"
 rigCall "$rigTmp/u1" "$rigAtlassian" --jira-issue-update --team-member magic-coordinator RIG-1 --assignee alice
 rigAssert "an update with no --project is refused before any site call" \
-	"$rigRc:$( LC_ALL=C grep -c -- '--assignee needs --project' "$rigTmp/u1.err" )" "1:1"
+	"$rigRc:$( grep -c -- '--assignee needs --project' "$rigTmp/u1.err" )" "1:1"
 rigCall "$rigTmp/u2" "$rigAtlassian" --jira-issue-update --team-member magic-coordinator RIG-1 --assignee alice --project RIG --fields-json '{"summary":"rig ticket"}'
 rigAssert "an update with both ran"                "$rigRc" 0
 rigAssert "and wrote both fields in one PUT"       "$( rigAssigneeOf )" "RIGALICE"
 
 echo "-- 5. control: the site answered, and the coordinator path passed --assignee through --"
-rigAssert "the site logged a create per resolved create" "$( rigCalls | LC_ALL=C grep -c 'POST /rest/api/3/issue' )" 2
+rigAssert "the site logged a create per resolved create" "$( rigCalls | grep -c 'POST /rest/api/3/issue' )" 2
 rigAssert "every call stayed on the fake site"           "$( rigForeign )" 0
 
 echo "-- 6. a human assignee below tier-client, while learning is on, asks the human-owner once per assignment (S20.8) --"
@@ -167,7 +167,7 @@ echo "-- 6. a human assignee below tier-client, while learning is on, asks the h
 rigContactsRecord dave --name "Dave" --email alice@rig.invalid
 rigAssert "the contact was recorded"             "$rigRc" 0
 rigPendings(){ ## -- how many asks are kept open in the rig's own questions store
-	LC_ALL=C grep -l -x 'status: reply-pending' "$rigWs"/.local/questions/*.md 2> /dev/null | LC_ALL=C awk 'END { print NR ; }'
+	grep -l -x 'status: reply-pending' "$rigWs"/.local/questions/*.md 2> /dev/null | awk 'END { print NR ; }'
 }
 rigCreate "$rigTmp/l1" --assignee dave
 rigAssert "with learning off the low-tier assignee goes through, as the epic says" \
@@ -175,18 +175,18 @@ rigAssert "with learning off the low-tier assignee goes through, as the epic say
 printf 'MDAT_SCHEDULE_LEARNING=on\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 rigCreate "$rigTmp/l2" --assignee dave
 rigAssert "with learning on it is put to him, and the create is refused" \
-	"$rigRc:$( LC_ALL=C grep -c 'is the human-owner.s own permission' "$rigTmp/l2.err" )" "1:1"
-rigAssert "and nothing was written for it"        "$( rigCreated | LC_ALL=C grep -c '{' )" 1
+	"$rigRc:$( grep -c 'is the human-owner.s own permission' "$rigTmp/l2.err" )" "1:1"
+rigAssert "and nothing was written for it"        "$( rigCreated | grep -c '{' )" 1
 rigAssert "and one ask stands open, to him"       "$( rigPendings )" 1
 rigAssert "the ask is posted in his own conversation, names the contact and the project, and asks once" \
-	"$( LC_ALL=C awk '$0 == "address-to: human-owner" { addressee = 1 ; } $0 == "request-of: dave" { of = 1 ; } index( $0, "request-what: the Jira assignment of RIG to the contact dave" ) == 1 { what = 1 ; } END { printf "%d:%d", addressee + 0, of + what ; }' "$rigWs"/.local/questions/*.md 2> /dev/null )" "1:2"
+	"$( awk '$0 == "address-to: human-owner" { addressee = 1 ; } $0 == "request-of: dave" { of = 1 ; } index( $0, "request-what: the Jira assignment of RIG to the contact dave" ) == 1 { what = 1 ; } END { printf "%d:%d", addressee + 0, of + what ; }' "$rigWs"/.local/questions/*.md 2> /dev/null )" "1:2"
 rigCreate "$rigTmp/l3" --assignee dave
 rigAssert "asking again the same assignment joins the one ask, and asks him nothing new" \
 	"$rigRc:$( rigPendings )" "1:1"
 ## A TIER-CLIENT CONTACT, ITS TIER SET AS THE HUMAN-OWNER SETS IT: his act is the record's own `tier:` line, and this check stands in
 ## for it by writing that line, since no other account may set a tier.
 rigContactsRecord erin --name "Erin" --email alice@rig.invalid
-LC_ALL=C awk '{ print ; if ( $0 == "display-name: Erin" ) { print "tier: tier-client" ; } ; }' "$rigData/contacts/persons/erin.md" > "$rigData/contacts/persons/erin.md.new" \
+awk '{ print ; if ( $0 == "display-name: Erin" ) { print "tier: tier-client" ; } ; }' "$rigData/contacts/persons/erin.md" > "$rigData/contacts/persons/erin.md.new" \
 	&& mv -f "$rigData/contacts/persons/erin.md.new" "$rigData/contacts/persons/erin.md" || rigRefuse "the tier-client tier line could not be written"
 rigCreate "$rigTmp/l5" --assignee erin
 rigAssert "a tier-client contact goes through, whatever learning says, and asks him nothing" \
@@ -199,9 +199,9 @@ rigAssert "and a contact below tier-client beside it still asks, joining no othe
 ## as its action, so the answer runs that call: the ticket is created, with that contact as its assignee, and the same answer
 ## run a second time creates nothing more. Before this, the action was empty and the create could never happen.
 echo "-- 6b. his answer to the learning ask runs the create, and only once --"
-rigAskId="$( LC_ALL=C grep -l -x 'request-of: dave' "$rigWs"/.local/questions/*.md 2> /dev/null | LC_ALL=C sed -n 1p )"
+rigAskId="$( grep -l -x 'request-of: dave' "$rigWs"/.local/questions/*.md 2> /dev/null | sed -n 1p )"
 rigAskId="$( basename "${rigAskId:-none}" .md )"
-rigAskTs="$( LC_ALL=C sed -n 's/^question-ts: //p' "$rigWs/.local/questions/$rigAskId.md" 2> /dev/null )"
+rigAskTs="$( sed -n 's/^question-ts: //p' "$rigWs/.local/questions/$rigAskId.md" 2> /dev/null )"
 rigAssert "the open ask is found in the rig's own store, and names a posted message" \
 	"$( printf '%s' "$rigAskId" | LC_ALL=C grep -c -E '^[0-9a-f-]+$' ):$( printf '%s' "$rigAskTs" | LC_ALL=C grep -c -E '^[0-9]+\.[0-9]+$' )" "1:1"
 rigCreatedBefore="$( rigCreates )"
@@ -211,7 +211,7 @@ rigAssert "his answer is read and acted on"            "$rigRc" 0
 rigAssert "the ticket the ask held is created, and assigned to that contact" \
 	"$( rigCreates ):$( rigAssigneeOf )" "$(( rigCreatedBefore + 1 )):RIGALICE"
 rigAssert "the answer is stamped as used, so it can create nothing a second time" \
-	"$( LC_ALL=C grep -c '^acted-at: ' "$rigWs/.local/questions/$rigAskId.md" 2> /dev/null )" 1
+	"$( grep -c '^acted-at: ' "$rigWs/.local/questions/$rigAskId.md" 2> /dev/null )" 1
 rigCall "$rigTmp/l7" "$rigTools" --intern-op-pending-reply-collect --ended
 rigAssert "a sweep that finds nothing new creates nothing more" "$( rigCreates )" "$(( rigCreatedBefore + 1 ))"
 

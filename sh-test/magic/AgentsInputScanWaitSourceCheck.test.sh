@@ -85,11 +85,11 @@ rigStamp(){ ## minutes ago -- a touch -t stamp, BSD or GNU date
 
 echo "-- 1. the scan is a source this build waits on --"
 rigWait w1
-rigAssert "not refused as a source, and the call ends 0"         "$( LC_ALL=C grep -c -F 'names nothing this build can wait on' "$rigTmp/w1.err" ):$( cat "$rigTmp/w1.rc" )" "0:0"
+rigAssert "not refused as a source, and the call ends 0"         "$( grep -c -F 'names nothing this build can wait on' "$rigTmp/w1.err" ):$( cat "$rigTmp/w1.rc" )" "0:0"
 echo "-- 2. timeout 0: read once, back at once --"
 rigAssert "a RECEIVED or TIMEOUT line, within thirty seconds"   "$( rigAnswered w1 ):$( [ "$( cat "$rigTmp/w1.took" )" -le 30 ] && echo quick || echo slow )" "result:quick"
 echo "-- 3. the # sources: line names the source --"
-rigAssert "the sources line holds the source"                    "$( LC_ALL=C grep -m 1 '^# sources: ' "$rigTmp/w1.out" | LC_ALL=C grep -c -F -- "$rigSource" )" "1"
+rigAssert "the sources line holds the source"                    "$( LC_ALL=C grep -m 1 '^# sources: ' "$rigTmp/w1.out" | grep -c -F -- "$rigSource" )" "1"
 echo "-- 4. nothing changed: TIMEOUT --"
 rigWait w2
 rigAssert "the second read finds the report as it was"           "$( rigResult w2 )" "TIMEOUT"
@@ -99,7 +99,7 @@ echo "-- 5. a note added to the inbox: the report differs, and the Wait wakes --
 rigOwnerData="$rigD" rigOwnerWs="$rigW" rigOwnerHome="$rigH" rigOwnerMember=magic-coordinator rigOwnerLog="$rigTmp/owner.log" rigOwnerInboxWrite magic-coordinator "note-20261021T0900Z-scan-wait-added.md" -- '---\ntype: note\nfrom: magic-coordinator\n---\n\n# Note: scan wait added\n' \
 	|| rigRefuse "the rig could not write the note the scan is to find: $( LC_ALL=C grep -m1 -e . "$rigTmp/owner.log" )"
 rigWait w3
-rigAssert "RECEIVED, with the note added" "$( rigResult w3 ):$( LC_ALL=C grep -c -F 'note-20261021T0900Z-scan-wait-added' "$rigTmp/w3.out" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/shown/' )" "RECEIVED:shown"
+rigAssert "RECEIVED, with the note added" "$( rigResult w3 ):$( grep -c -F 'note-20261021T0900Z-scan-wait-added' "$rigTmp/w3.out" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/shown/' )" "RECEIVED:shown"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INPUT SCAN WAIT SOURCE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

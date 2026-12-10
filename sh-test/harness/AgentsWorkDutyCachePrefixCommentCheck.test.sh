@@ -23,9 +23,9 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 ## The control: the include really is the file this check is about.
-rigAssert "the include is read" "$( [ "$( LC_ALL=C grep -c 'AgentsHarnessMemberPlusText' "$rigSrc" || : )" -gt 0 ] && echo yes || echo no )" "yes"
-rigAssert "the comment says the Member+ layer is for cache-prefix: extended" "$( [ "$( LC_ALL=C grep -c 'declare `cache-prefix: extended` (a work-duty' "$rigSrc" || : )" -gt 0 ] && echo yes || echo no )" "yes"
-rigAssert "no comment claims a work-duty is cache-prefix: armed" "$( LC_ALL=C grep -c 'cache-prefix: armed' "$rigSrc" || : )" "0"
+rigAssert "the include is read" "$( [ "$( grep -c 'AgentsHarnessMemberPlusText' "$rigSrc" || : )" -gt 0 ] && echo yes || echo no )" "yes"
+rigAssert "the comment says the Member+ layer is for cache-prefix: extended" "$( [ "$( grep -c 'declare `cache-prefix: extended` (a work-duty' "$rigSrc" || : )" -gt 0 ] && echo yes || echo no )" "yes"
+rigAssert "no comment claims a work-duty is cache-prefix: armed" "$( grep -c 'cache-prefix: armed' "$rigSrc" || : )" "0"
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

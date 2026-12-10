@@ -62,25 +62,25 @@ mkdir -p "$rigSkills/magic-team"
 printf -- '---\ntype: routine\nexecutors: magic-team\nmaintainers: magic-coordinator\nrequires-session-kind: standalone\ninput-scan-def: none\nruns-at: none\n---\n# magic-team.advance.routine\n\n# Summary\n\nRig advance fixture: the one-shot handling block.\n\n# Steps\n\n1. **work**: work.\n\n# Closure steps\n\nNone.\n' > "$rigSkills/magic-team/magic-team.advance.routine.md"
 rigEmergencySetting(){ ## -- the stored emergency override, `-` where none
 	[ -f "$rigWs/.local/.agents/magic-team.agent.env" ] || { printf -- '-\n' ; return 0 ; }
-	LC_ALL=C sed -n 's/^MDAT_SCHEDULE_EMERGENCY=//p' "$rigWs/.local/.agents/magic-team.agent.env"
-	LC_ALL=C grep -q '^MDAT_SCHEDULE_EMERGENCY=' "$rigWs/.local/.agents/magic-team.agent.env" || printf -- '-\n'
+	sed -n 's/^MDAT_SCHEDULE_EMERGENCY=//p' "$rigWs/.local/.agents/magic-team.agent.env"
+	grep -q '^MDAT_SCHEDULE_EMERGENCY=' "$rigWs/.local/.agents/magic-team.agent.env" || printf -- '-\n'
 }
 rigConfirmPosts(){ ## -- how many posted bodies hold the emergency-confirmation words
-	LC_ALL=C grep -l -F 'Confirm the emergency to set the emergency flag' "$rigScn"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
+	grep -l -F 'Confirm the emergency to set the emergency flag' "$rigScn"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
 }
 rigMarkedItem(){ ## file name, mark -- one inbox item of magic-coordinator, marked
 	printf -- '---\ntype: note\nfrom: rig\nowner: magic-coordinator\nmark: %s\n---\n# Note: %s work\n\nwork\n' "$2" "$2" | rigStoreItem "$rigData" inbox magic-coordinator $1
 }
 rigConfirmPostsFor(){ ## item file name -- how many posted bodies name it as the confirmed item
-	LC_ALL=C grep -l -F "incoming ($1). Confirm the emergency" "$rigScn"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
+	grep -l -F "incoming ($1). Confirm the emergency" "$rigScn"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
 }
 rigHoldSetting(){ ## -- the stored holding override, `-` where none
 	[ -f "$rigWs/.local/.agents/magic-team.agent.env" ] || { printf -- '-\n' ; return 0 ; }
-	LC_ALL=C sed -n 's/^MDAT_SCHEDULE_HOLDING=//p' "$rigWs/.local/.agents/magic-team.agent.env"
-	LC_ALL=C grep -q '^MDAT_SCHEDULE_HOLDING=' "$rigWs/.local/.agents/magic-team.agent.env" || printf -- '-\n'
+	sed -n 's/^MDAT_SCHEDULE_HOLDING=//p' "$rigWs/.local/.agents/magic-team.agent.env"
+	grep -q '^MDAT_SCHEDULE_HOLDING=' "$rigWs/.local/.agents/magic-team.agent.env" || printf -- '-\n'
 }
 rigHeldSaid(){ ## name of a run -- how many lines of what it wrote say the pass is holding
-	cat "$rigDir/$1.out" "$rigDir/$1.err" 2> /dev/null | LC_ALL=C grep -c -F 'holding: no new work is started' || :
+	cat "$rigDir/$1.out" "$rigDir/$1.err" 2> /dev/null | grep -c -F 'holding: no new work is started' || :
 }
 
 echo "-- 1. out of worktime, an important item starts the advance one-shot --"

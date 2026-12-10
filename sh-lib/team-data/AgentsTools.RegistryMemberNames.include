@@ -57,7 +57,7 @@ AgentsToolsRegistryMemberNameBullet(){ ## member
 	bulletDir="$( AgentsToolsTeamMemberDirectory "$1" )" || :
 	bulletFile="$bulletDir/$1.basic.md"
 	[ -f "$bulletFile" ] || return 1
-	bulletName="$( LC_ALL=C awk '
+	bulletName="$( awk '
 		/^- \*\*Name\*\*:/ {
 			name = $0 ;
 			sub( /^- \*\*Name\*\*:[ \t]*/, "", name ) ;
@@ -119,7 +119,7 @@ AgentsToolsRegistryMemberNamesRead(){ ## member
 
 ## The names of a row's fields that are `-`, space separated: first-name, family-name, alias.
 AgentsToolsRegistryMemberNamesMissing(){ ## row text
-	printf '%s\n' "$1" | LC_ALL=C awk '{ if ( $2 == "-" ) { out = out " first-name" ; } if ( $3 == "-" ) { out = out " family-name" ; } if ( $4 == "-" ) { out = out " alias" ; } sub( /^ /, "", out ) ; print out ; }'
+	printf '%s\n' "$1" | awk '{ if ( $2 == "-" ) { out = out " first-name" ; } if ( $3 == "-" ) { out = out " family-name" ; } if ( $4 == "-" ) { out = out " alias" ; } sub( /^ /, "", out ) ; print out ; }'
 }
 
 ##

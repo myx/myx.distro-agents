@@ -110,20 +110,20 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigKeysNamed(){ ## cells name -- the row's own keys as the status line names them; PANE-KEYS-LINE where the pane has its own
-	if rigVal "$1" | LC_ALL=C grep -q '^keys:' ; then printf 'PANE-KEYS-LINE' ; return 0 ; fi
+	if rigVal "$1" | grep -q '^keys:' ; then printf 'PANE-KEYS-LINE' ; return 0 ; fi
 	case "$( rigVal "${1}Status" ) " in *" k Kill "*) printf 'keys: k kill' ;; esac
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
 }
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' | grep -c -F -- "$2" || :
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigCalls(){ ## how many times the stand-in was started. The list of the locations, which every start of the screen reads, is not counted.
-	LC_ALL=C grep -c -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- a session selected: its status, its dispatch, its participants; it has the summary alone, no log of its own --"
@@ -153,7 +153,7 @@ rigAssert "the tokens the session has eaten so far, summed by its read, and how 
 	"[  tokens   in 2K, cache read 56.2M, cache write 853K, out 127K, so far, 1 run not][           counted]"
 rigAssert "its dispatch: by whom, the routine and the item" "[$( rigPane s 9 )][$( rigPane s 10 )]" \
 	"[  founded  by magic-coordinator, routine magic-coordinator.daily.routine.md, item][           dispatch-20261012T165700Z-daily-1]"
-rigAssert "its id is in the pane, and no thread of Slack: they tell nobody anything here" "$( rigPaneHolds s "$rigS1" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^s|' | LC_ALL=C grep -c -e 'C0TRK' -e 'C0RIG:1791000000.000100,' )" "1 0"
+rigAssert "its id is in the pane, and no thread of Slack: they tell nobody anything here" "$( rigPaneHolds s "$rigS1" ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^s|' | grep -c -e 'C0TRK' -e 'C0RIG:1791000000.000100,' )" "1 0"
 rigAssert "its agents as a table under a heading: one row for each participant, with its state, since when or until when, the tokens of its store, its CLI and its model" "[$( rigPane s 12 )][$( rigPane s 13 | LC_ALL=C tr -s ' ' )][$( rigPane s 14 | LC_ALL=C tr -s ' ' )][$( rigPane s 15 | LC_ALL=C tr -s ' ' )][$( rigPane s 16 | LC_ALL=C tr -s ' ' )][$( rigPane s 18 | LC_ALL=C tr -s ' ' )]" \
 	"[ Agents][ MEMBER STATE SINCE TOKENS CLI MODEL][ magic-coordinator waiting 2026-10-12 16:57 +0000 4.6M claude claude-opus-5][ magic-tester tool 2026-10-12 17:05 +0000 43.1M claude claude-sonnet-5][ keeper-myx finished until 2026-10-12 18:00 9.5M copilot gpt-rig][ magic-developer finished until 2026-10-12 17:11 - - -]"
 rigAssert "under them what it was started for, its dispatch, whole, under a heading" "[$( rigPane s 21 )][$( rigPane s 22 )][$( rigPane s 23 )]" "[ Dispatch][ The daily of Monday:][ what moved, what is stuck.]"
@@ -227,7 +227,7 @@ rigAssert "the selection moves on: at once nothing of the item before is left" "
 rigAssert "the Transcript of another agent is shown: its marks, and who dismissed it" "[$( rigPane ks 2 )][$( rigPane ks 7 )][$( rigPane ks 8 )][$( rigPane ks 11 )]" "[ Transcript [summary] [wrap]][  ended      2026-10-12 18:00 +0000 (8h ago)][  model      gpt-rig, cli copilot][  marks      dismissed, ended (dismissed by magic-coordinator)]"
 rigAssert "it has no transcript: its session log is shown, and the pane says so" "[$( rigPane k 3 )][$( rigPane k 4 )][$( rigPane k 5 )][$( rigPane k 6 )]" \
 	"[ lines     its session log: this run has no transcript][ starting keeper-myx][   -> tool: read the index — Read][   answering: done.]"
-rigAssert "a run with no id of its own is read by nothing"           "$( rigVal d.selected ) [$( rigVal d.reading )] $( LC_ALL=C grep -c -- '--session-id -' "$MANAGER_SCREEN_RIG/calls" || : )" "-3 [] 0"
+rigAssert "a run with no id of its own is read by nothing"           "$( rigVal d.selected ) [$( rigVal d.reading )] $( grep -c -- '--session-id -' "$MANAGER_SCREEN_RIG/calls" || : )" "-3 [] 0"
 rigAssert "it is no folder and has no log, so it shows its summary alone, whatever the mode: what the list holds of it, no line about lines, and no mode in its title" "$( rigVal d.viewMode ) [$( rigPane d 2 )] [$( rigPane d 3 )][$( rigPane d 4 )][$( rigPane d 5 )] $( rigPaneHolds d 'lines  ' )" "summary [ magic-developer [wrap]] [  state      finished][  status     spawn-failed][  process    no-spawn-id] 0"
 
 echo "-- a late answer for another item is dropped --"
@@ -247,7 +247,7 @@ wait feed 30
 get k
 show k
 RIGSCRIPT
-rigAssert "the read of the tester's lines is slow, and the selection moves on before it ends" "$( rigVal slow.selected ) $( rigVal moved.selected ) $( rigVal moved.reading | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -c "^feed:" )" "transcript permissions 1"
+rigAssert "the read of the tester's lines is slow, and the selection moves on before it ends" "$( rigVal slow.selected ) $( rigVal moved.selected ) $( rigVal moved.reading | LC_ALL=C tr ',' '\n' | grep -c "^feed:" )" "transcript permissions 1"
 rigAssert "when the answers have come, the pane shows the item that is selected now" "[$( rigPane k 2 )] $( rigPaneHolds k 'step' ) $( rigPaneHolds k 'starting keeper-myx' )" "[ Permissions [wrap]] 0 0"
 
 echo "-- new lines come into view at the end; a pane that was scrolled up stays where it is --"
@@ -322,7 +322,7 @@ keys UP
 get other
 wait feed 30
 RIGSCRIPT
-rigAssert "g on a Transcript takes the feed away at once, and asks for the raw log of that run, each time it is pressed for it" "$( rigVal pressed.rawLog ) $( rigVal pressed.viewLines ) $( rigPaneHolds pressed 'step' ) $( rigVal pressed.reading | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -c '^feed:' ) $( rigCalled "--manager-session-transcript-read --session-id $rigR2 --run --log" )" "yes 0 0 1 2"
+rigAssert "g on a Transcript takes the feed away at once, and asks for the raw log of that run, each time it is pressed for it" "$( rigVal pressed.rawLog ) $( rigVal pressed.viewLines ) $( rigPaneHolds pressed 'step' ) $( rigVal pressed.reading | LC_ALL=C tr ',' '\n' | grep -c '^feed:' ) $( rigCalled "--manager-session-transcript-read --session-id $rigR2 --run --log" )" "yes 0 0 1 2"
 rigAssert "the pane shows the end of the raw log, and says what it shows" "$( rigVal raw.viewLines ) $( rigVal raw.follow ) [$( rigPane raw 2 )][$( rigPane raw 3 )][$( rigPane raw 33 )]" "30 yes [ Transcript [raw] [wrap]][ lines     the raw log, its session log][   -> tool: log line 30]"
 rigAssert "l shows the feed again"                                   "$( rigVal back.rawLog ) [$( rigPane back 3 )][$( rigPane back 38 )]" "no [ lines     the feed, from its transcript][          💻 step 40 of the tester — execute job 40 · 1 s]"
 rigAssert "the raw log is the choice of the user for the run of the screen: another item of the folder, which has no log, leaves it so" "$( rigVal other.selected ) $( rigVal other.rawLog )" "checklist.md yes"
@@ -527,14 +527,14 @@ RIGSCRIPT
 rigDrawnEight="$( rigWideDrawn eight )"
 rigDrawnEleven="$( rigWideDrawn eleven wide )"
 rigAssert "control: the fixtures of the second case hold the wider session rows and a control row in each read of a session, and the first holds none" \
-	"$( cat "$rigTmp/eleven/rows" "$rigTmp/eleven"/rows.--manager-session-read* | LC_ALL=C awk -F'\t' '$1 == "session" { rowCount++ ; if ( NF == 11 ) wideCount++ ; } $1 == "control" && NF == 6 { controlCount++ ; } END { print rowCount + 0 ":" wideCount + 0 ":" controlCount + 0 ; }' ) $( cat "$rigTmp/eight/rows" "$rigTmp/eight"/rows.--manager-session-read* | LC_ALL=C awk -F'\t' '$1 == "session" && NF != 8 { wideCount++ ; } $1 == "control" { controlCount++ ; } END { print wideCount + 0 ":" controlCount + 0 ; }' )" "7:7:5 0:0"
-rigAssert "control: the screen was driven through a session, an agent of it and a second session, read each, and drew each pane" "$( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c -e '^s|' -e '^r|' -e '^n|' | LC_ALL=C awk '{ print ( $1 >= 120 ) ? "drawn" : "not drawn: " $1 ; }' ) $( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c -F -- 'The daily of Monday:' | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "read" : "not read" ; }' ) $( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c 'DRIVER-FAILED' )" "drawn read 0"
+	"$( cat "$rigTmp/eleven/rows" "$rigTmp/eleven"/rows.--manager-session-read* | awk -F'\t' '$1 == "session" { rowCount++ ; if ( NF == 11 ) wideCount++ ; } $1 == "control" && NF == 6 { controlCount++ ; } END { print rowCount + 0 ":" wideCount + 0 ":" controlCount + 0 ; }' ) $( cat "$rigTmp/eight/rows" "$rigTmp/eight"/rows.--manager-session-read* | awk -F'\t' '$1 == "session" && NF != 8 { wideCount++ ; } $1 == "control" { controlCount++ ; } END { print wideCount + 0 ":" controlCount + 0 ; }' )" "7:7:5 0:0"
+rigAssert "control: the screen was driven through a session, an agent of it and a second session, read each, and drew each pane" "$( printf '%s\n' "$rigDrawnEight" | grep -c -e '^s|' -e '^r|' -e '^n|' | awk '{ print ( $1 >= 120 ) ? "drawn" : "not drawn: " $1 ; }' ) $( printf '%s\n' "$rigDrawnEight" | grep -c -F -- 'The daily of Monday:' | awk '{ print ( $1 >= 1 ) ? "read" : "not read" ; }' ) $( printf '%s\n' "$rigDrawnEight" | grep -c 'DRIVER-FAILED' )" "drawn read 0"
 rigDrawnBut(){ ## a drawing -- without its control line, and without the puts and frames that line and the host clock change
 	printf '%s\n' "$1" | LC_ALL=C grep -v -e '^[sn]|│ control  ' -e '^[srn]\.frames=' -e '^[srn]\.puts='
 }
-rigAssert "without them the line control of a session says - of what no row tells, and an agent has no such line" "$( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c -e '^s|│ control  -  ' ) $( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c -e '^n|│ control  -  ' ) $( printf '%s\n' "$rigDrawnEight" "$rigDrawnEleven" | LC_ALL=C grep -c -e '^r|│ control ' )" "1 1 0"
-rigAssert "with them it says what the read of the session gave: a thread that lives with its pid, one that ended in order, and the state each stored" "$( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -F -e 's|│ control  alive, pid 4242; stored running, set 2026-10-12 16:58 +0000 (9h ago)  ' ) $( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -F -e 'n|│ control  none; stored finished, set 2026-10-11 14:51 +0000 (35h ago)  ' )" "1 1"
-rigAssert "nothing else changes: but for that one line of the pane of a session, the screen asks the same reads and draws and reports cell for cell what it did without them" "$( [ "$( rigDrawnBut "$rigDrawnEleven" )" = "$( rigDrawnBut "$rigDrawnEight" )" ] && echo same || { echo differs ; diff <( rigDrawnBut "$rigDrawnEight" ) <( rigDrawnBut "$rigDrawnEleven" ) | sed -n 1,6p ; } ) $( cmp -s "$rigTmp/eight/calls" "$rigTmp/eleven/calls" && echo same-calls || { echo DIFF ; diff "$rigTmp/eight/calls" "$rigTmp/eleven/calls" | sed -n 1,6p | tr '\n' ';' ; } ) $( LC_ALL=C grep -c -e '--manager-session-read' "$rigTmp/eleven/calls" | LC_ALL=C awk '{ print ( $1 >= 3 ) ? "reads" : "no reads: " $1 ; }' )" "same same-calls reads"
+rigAssert "without them the line control of a session says - of what no row tells, and an agent has no such line" "$( printf '%s\n' "$rigDrawnEight" | grep -c -e '^s|│ control  -  ' ) $( printf '%s\n' "$rigDrawnEight" | grep -c -e '^n|│ control  -  ' ) $( printf '%s\n' "$rigDrawnEight" "$rigDrawnEleven" | grep -c -e '^r|│ control ' )" "1 1 0"
+rigAssert "with them it says what the read of the session gave: a thread that lives with its pid, one that ended in order, and the state each stored" "$( printf '%s\n' "$rigDrawnEleven" | grep -c -F -e 's|│ control  alive, pid 4242; stored running, set 2026-10-12 16:58 +0000 (9h ago)  ' ) $( printf '%s\n' "$rigDrawnEleven" | grep -c -F -e 'n|│ control  none; stored finished, set 2026-10-11 14:51 +0000 (35h ago)  ' )" "1 1"
+rigAssert "nothing else changes: but for that one line of the pane of a session, the screen asks the same reads and draws and reports cell for cell what it did without them" "$( [ "$( rigDrawnBut "$rigDrawnEleven" )" = "$( rigDrawnBut "$rigDrawnEight" )" ] && echo same || { echo differs ; diff <( rigDrawnBut "$rigDrawnEight" ) <( rigDrawnBut "$rigDrawnEleven" ) | sed -n 1,6p ; } ) $( cmp -s "$rigTmp/eight/calls" "$rigTmp/eleven/calls" && echo same-calls || { echo DIFF ; diff "$rigTmp/eight/calls" "$rigTmp/eleven/calls" | sed -n 1,6p | tr '\n' ';' ; } ) $( grep -c -e '--manager-session-read' "$rigTmp/eleven/calls" | awk '{ print ( $1 >= 3 ) ? "reads" : "no reads: " $1 ; }' )" "same same-calls reads"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN PANE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

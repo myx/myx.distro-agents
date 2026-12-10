@@ -48,23 +48,23 @@ rigPassOnce(){ ## the bound -- one pass, its served folders in $rigLog after a m
 echo "-- 1. fourteen folders, a bound of four, four passes --"
 : > "$rigLog"
 for rigRun in 1 2 3 4 ; do rigPassOnce 4 ; done
-rigAssert "every one of the fourteen folders was served" "$( LC_ALL=C grep -v -x -- '--' "$rigLog" | LC_ALL=C sort -u | LC_ALL=C grep -c . )" 14
+rigAssert "every one of the fourteen folders was served" "$( LC_ALL=C grep -v -x -- '--' "$rigLog" | LC_ALL=C sort -u | grep -c . )" 14
 rigAssert "nothing is lost: every folder still holds its one queued message" \
-	"$( LC_ALL=C cat "$MMDAPP/.local/cache/comms/slack"/slack-C0RIG*/outbox.messages.txt | LC_ALL=C grep -c -x queued )" 14
+	"$( cat "$MMDAPP/.local/cache/comms/slack"/slack-C0RIG*/outbox.messages.txt | grep -c -x queued )" 14
 echo "-- 2. the bound of a pass holds --"
-rigAssert "each pass served four folders" "$( LC_ALL=C awk '$0 == "--" { if (n > 0) print n ; n = 0 ; next ; } { n++ ; } END { print n ; }' "$rigLog" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "4 "
+rigAssert "each pass served four folders" "$( awk '$0 == "--" { if (n > 0) print n ; n = 0 ; next ; } { n++ ; } END { print n ; }' "$rigLog" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "4 "
 
 echo "-- 3. a folder with nothing to send --"
 : > "$rigLog"
 rm -f "$MMDAPP/.local/cache/comms/slack/slack-C0RIG05/outbox.messages.txt"
 for rigRun in 1 2 3 4 ; do rigPassOnce 4 ; done
-rigAssert "the folder with no outbox is never asked" "$( LC_ALL=C grep -c -x -- 'slack-C0RIG05' "$rigLog" )" 0
-rigAssert "the other thirteen are all served" "$( LC_ALL=C grep -v -x -- '--' "$rigLog" | LC_ALL=C sort -u | LC_ALL=C grep -c . )" 13
+rigAssert "the folder with no outbox is never asked" "$( grep -c -x -- 'slack-C0RIG05' "$rigLog" )" 0
+rigAssert "the other thirteen are all served" "$( LC_ALL=C grep -v -x -- '--' "$rigLog" | LC_ALL=C sort -u | grep -c . )" 13
 
 echo "-- 4. no bound --"
 : > "$rigLog"
 rigPassOnce 0
-rigAssert "control: with no bound one pass serves every folder that has a post" "$( LC_ALL=C grep -v -x -- '--' "$rigLog" | LC_ALL=C sort -u | LC_ALL=C grep -c . )" 13
+rigAssert "control: with no bound one pass serves every folder that has a post" "$( LC_ALL=C grep -v -x -- '--' "$rigLog" | LC_ALL=C sort -u | grep -c . )" 13
 
 printf 'COMMS_PUSH_ALL_ROTATION: %s (%d assertions, offline, rig tree only)\n' "$( [ "$rigFail" = 0 ] && echo OK || echo FAIL )" "$(( rigPass + rigFail ))"
 [ "$rigFail" = 0 ] || exit 1

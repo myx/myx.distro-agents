@@ -35,16 +35,16 @@ rigMark="$rigWs/.local/agents/sessions/rig-run-reload/reload.due" ; rigLoaded="$
 echo "-- 1. a run whose reload is marked: its Wait answers RELOAD first, naming the file --"
 mkdir -p "${rigMark%/*}" && printf '%s\t%s\n' 'skillset/magic-team/magic-team.basic.md' '2026-11-18T10:00:00Z' > "$rigMark"
 rigCall wait1 Wait '{"timeout":1}'
-rigAssert "the answer is RELOAD, with the changed file" "$( LC_ALL=C grep -c -x 'WAIT-RESULT: RELOAD' "$rigTmp/wait1.out" ):$( LC_ALL=C grep -c -F 'magic-team.basic.md' "$rigTmp/wait1.out" )" "1:1"
+rigAssert "the answer is RELOAD, with the changed file" "$( grep -c -x 'WAIT-RESULT: RELOAD' "$rigTmp/wait1.out" ):$( grep -c -F 'magic-team.basic.md' "$rigTmp/wait1.out" )" "1:1"
 rigCall wait2 Wait '{"timeout":1}'
-rigAssert "and again at the next round, while the mark stands" "$( LC_ALL=C grep -c -x 'WAIT-RESULT: RELOAD' "$rigTmp/wait2.out" )" 1
+rigAssert "and again at the next round, while the mark stands" "$( grep -c -x 'WAIT-RESULT: RELOAD' "$rigTmp/wait2.out" )" 1
 
 echo "-- 2. a whole read of its own Skill records the reload and clears the mark --"
 rigCall skill Skill '{"skill":"rig-member"}'
-rigAssert "the read is its skill" "$( LC_ALL=C grep -c -F 'rig rig-member basic' "$rigTmp/skill.out" )" 1
+rigAssert "the read is its skill" "$( grep -c -F 'rig rig-member basic' "$rigTmp/skill.out" )" 1
 rigAssert "skill.loaded written, the mark gone" "$( [ -s "$rigLoaded" ] && echo loaded || echo none ):$( [ -f "$rigMark" ] && echo marked || echo cleared )" "loaded:cleared"
 rigCall wait3 Wait '{"timeout":1}'
-rigAssert "the next Wait waits as before: no RELOAD" "$( LC_ALL=C grep -c -x 'WAIT-RESULT: RELOAD' "$rigTmp/wait3.out" )" 0
+rigAssert "the next Wait waits as before: no RELOAD" "$( grep -c -x 'WAIT-RESULT: RELOAD' "$rigTmp/wait3.out" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ RELOAD DUE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

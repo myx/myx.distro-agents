@@ -72,7 +72,7 @@ printf '{"ok":true,"messages":{"total":9,"paging":{"count":100,"total":9,"page":
 echo "-- the reader alone: a reply's mark ahead of its text, and text never in the mark's place --"
 LC_ALL=C awk -v cutoff=1700000000 -f "$rigEngine" -f "$rigReader" < "$rigTmp/search.json" > "$rigTmp/lines" 2> "$rigTmp/lines.err" ; rigRc=$?
 rigLine(){ ## ts -> that match's line
-	LC_ALL=C awk -v wantTs="$1" 'index( $0, wantTs " | " ) == 1 { print ; }' "$rigTmp/lines"
+	awk -v wantTs="$1" 'index( $0, wantTs " | " ) == 1 { print ; }' "$rigTmp/lines"
 }
 ## How a line reads by the form: a mark right after the second bar names the thread the
 ## message is a reply in, and anything else there is the message's own text.
@@ -89,10 +89,10 @@ rigReadsAs(){ ## ts -> `reply of <parent-ts>`, or `outside any thread`
 }
 ## A line without its own ts and user: what is left to tell two messages' places apart.
 rigPlace(){ ## ts
-	rigLine "$1" | LC_ALL=C sed 's/^[^ ]* | [^ ]* |//'
+	rigLine "$1" | sed 's/^[^ ]* | [^ ]* |//'
 }
 rigAssert "the page is read: one line per match, oldest first, nothing said aside" \
-	"$rigRc:$( LC_ALL=C awk '{ printf "%s ", substr( $1, 8, 3 ) ; }' "$rigTmp/lines" ):$( LC_ALL=C wc -c < "$rigTmp/lines.err" | LC_ALL=C tr -d ' ' )" \
+	"$rigRc:$( LC_ALL=C awk '{ printf "%s ", substr( $1, 8, 3 ) ; }' "$rigTmp/lines" ):$( wc -c < "$rigTmp/lines.err" | LC_ALL=C tr -d ' ' )" \
 	"0:100 200 300 400 500 600 700 800 900 :0"
 rigAssert "a real reply: its mark stands ahead of its text" \
 	"$( rigLine 1700000200.000100 )" "1700000200.000100 | URIGOWNER | $rigMark see this"
@@ -118,7 +118,7 @@ rigAssert "control: a thread's parent is no reply, and a plain message is printe
 	"$( rigLine 1700000100.000100 ):$( rigReadsAs 1700000100.000100 ):$( rigLine 1700000900.000100 )" \
 	"1700000100.000100 | URIGOWNER | the parent of a thread:outside any thread:1700000900.000100 | URIGOTHER | plain, outside any thread"
 rigAssert "the page's own count of thread replies is the real ones'" \
-	"$( LC_ALL=C awk -v cutoff=1700000000 -v mode=meta -f "$rigEngine" -f "$rigReader" < "$rigTmp/search.json" | LC_ALL=C awk -F= '$1 == "PAGE_IN_RANGE_COUNT" || $1 == "PAGE_THREAD_REPLIES" { printf "%s:", $2 ; }' )" "9:3:"
+	"$( LC_ALL=C awk -v cutoff=1700000000 -v mode=meta -f "$rigEngine" -f "$rigReader" < "$rigTmp/search.json" | awk -F= '$1 == "PAGE_IN_RANGE_COUNT" || $1 == "PAGE_THREAD_REPLIES" { printf "%s:", $2 ; }' )" "9:3:"
 
 echo "-- the operation: the member is given the reader's lines as they are --"
 mkdir -p "$rigTmp/bin" "$rigTmp/ws/.local/.agents" "$rigTmp/ws/.local/agents" "$rigTmp/data"
@@ -154,14 +154,14 @@ export RIG_CURL_LOG RIG_SEARCH_PAGE
 	MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/data" bash "$rigTools" --slack-search-messages --team-member "$rigMember" CRIG00001 --comms-since-utime 1700000000 ) \
 	> "$rigTmp/op.out" 2> "$rigTmp/op.err" < /dev/null ; rigRc=$?
 rigAssert "the search is done and complete, in the conversation asked for" \
-	"$rigRc:$( LC_ALL=C sed -n '1s/ query=.*//p' "$rigTmp/op.out" )" "0:## target=CRIG00001 channel=CRIG00001"
+	"$rigRc:$( sed -n '1s/ query=.*//p' "$rigTmp/op.out" )" "0:## target=CRIG00001 channel=CRIG00001"
 rigAssert "its lines are the reader's own, each as the reader printed it" \
 	"$( LC_ALL=C grep -v '^## ' "$rigTmp/op.out" )" "$( cat "$rigTmp/lines" )"
 rigAssert "and its own count of thread replies is the real ones'" \
 	"$( LC_ALL=C sed -n 's/^## matches=\([0-9]*\) thread-replies=\([0-9]*\) .*/\1:\2/p' "$rigTmp/op.out" )" "9:3"
-rigAssert "the search was asked of the fake, once" "$( LC_ALL=C grep -c -x 'search.messages' "$RIG_CURL_LOG" )" 1
+rigAssert "the search was asked of the fake, once" "$( grep -c -x 'search.messages' "$RIG_CURL_LOG" )" 1
 rigAssert "no request went anywhere but a Slack method" \
-	"$( LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
+	"$( awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SLACK SEARCH FORM CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

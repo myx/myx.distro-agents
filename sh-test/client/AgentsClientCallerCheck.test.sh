@@ -85,31 +85,31 @@ rigRun(){ ## args... -- one dispatcher call from ws-here, its stdin from rigStdi
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < "$rigStdin"
 }
 rigHoldingLines(){ ## file, fixed text -- how many lines hold it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 rigLines(){ ## file -- how many lines it has
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$1" 2> /dev/null
+	awk 'END { print NR + 0 ; }' "$1" 2> /dev/null
 }
 rigCalls(){ ## -- the calls of the last run, in their order, joined by "; "
-	LC_ALL=C awk '{ printf "%s%s", ( NR > 1 ? "; " : "" ), $0 ; }' "$rigTmp/calls"
+	awk '{ printf "%s%s", ( NR > 1 ? "; " : "" ), $0 ; }' "$rigTmp/calls"
 }
 rigFrom(){ ## whose -- how many calls of the last run carried a setting of that owner
 	LC_ALL=C grep -c -i -F -- "$1" "$rigTmp/calls" || :
 }
 
 rigErrors(){ ## -- how many lines of the last run are an error or a warning
-	LC_ALL=C grep -c -e '⛔' -e '🙋' "$rigTmp/err" || :
+	grep -c -e '⛔' -e '🙋' "$rigTmp/err" || :
 }
 rigWhole(){ ## file, text -- how many lines of the file are that text, whole
-	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 ## Every caller refusal ends `. REFUSAL-ID: refusal-<uuid>`: the text whole, then that tail well formed; any other tail does not count.
 rigWholeRefusal(){ ## file, text
-	LC_ALL=C sed -E 's/ REFUSAL-ID: refusal-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/ REFUSAL-ID: <id>/' "$1" 2> /dev/null | LC_ALL=C grep -c -x -F -- "$2. REFUSAL-ID: <id>" || :
+	LC_ALL=C sed -E 's/ REFUSAL-ID: refusal-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/ REFUSAL-ID: <id>/' "$1" 2> /dev/null | grep -c -x -F -- "$2. REFUSAL-ID: <id>" || :
 }
 ## A refusal is posted to event-track by the team's bot: how many calls of the last run are anything but that post.
 rigCallsBesideTracking(){ ## --
-	LC_ALL=C grep -c -v -x -F -- 'slack chat.postMessage rig-bot-token-TEAMHERE' "$rigTmp/calls" || :
+	grep -c -v -x -F -- 'slack chat.postMessage rig-bot-token-TEAMHERE' "$rigTmp/calls" || :
 }
 ## The rule in its own words, as every refused session is told it.
 rigOwnOnly="a --client-* operation in the name of client-nrt is for client-nrt's own session only -- nothing was done"
@@ -305,7 +305,7 @@ rigAssert "the same for a mail it would send: the line, and nothing is sent" "$r
 rigRun --trello-post-comment --team-member client-nrt 5f0000000000000000000c01 Rig-comment. && rigRc=0 || rigRc=$?
 rigAssert "Trello, where our side holds nothing for a client either: the same line for the comment, naming --client-operation-run with its --client-* operation, and nothing is posted" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigErrors ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTrello --trello-post-comment: client-nrt has no Trello settings on our own organisation's side: what it holds is the other organisation's. For the other organisation use --client-operation-run magic-coordinator --client-comms-trello-post-comment client-nrt." )" "1 0 1 1"
 rigRun --client-operation-run magic-coordinator --client-comms-email-mark-seen client-nrt 41 && rigRc=0 || rigRc=$?
-rigAssert "and what the line names does mark the message in the mailbox the client holds" "$rigRc $( LC_ALL=C awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" )" "0 imap imap-nrthere.invalid us@nrthere.invalid UID STORE"
+rigAssert "and what the line names does mark the message in the mailbox the client holds" "$rigRc $( awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" )" "0 imap imap-nrthere.invalid us@nrthere.invalid UID STORE"
 rigPre=( MDAT_SPAWN_AGENT=client-nrt )
 rigRun --email-mark-seen --team-member client-nrt 41 && rigRc=0 || rigRc=$?
 rigAssert "control: the client's own --member-* operation says that line as it did, naming the --client-* operation that is its own" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools --email-mark-seen: $rigSideLine --client-comms-email-mark-seen." )" "1 0 1"
@@ -323,21 +323,21 @@ rigPre=()
 
 echo "-- 11. help: the operation is magic-coordinator's, and no --client-* entry names a caller but the client --"
 rigRun --member-help --team-member magic-coordinator && rigRc=0 || rigRc=$?
-rigAssert "magic-coordinator's help offers the operation: its syntax line, and its entry in the manual" "$rigRc $( cat "$rigTmp/out" "$rigTmp/err" | LC_ALL=C grep -c -F -e 'AgentDispatcherTools.fn.sh --client-operation-run <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]' ) $( LC_ALL=C grep -c -e '^		--client-operation-run <magic-coordinator> --client-<operation> <client-member-name> \[<argument>\.\.\.\]$' "$rigHere"/*/Help.DistroAgentsTools.help.md )" "0 1 1"
+rigAssert "magic-coordinator's help offers the operation: its syntax line, and its entry in the manual" "$rigRc $( cat "$rigTmp/out" "$rigTmp/err" | grep -c -F -e 'AgentDispatcherTools.fn.sh --client-operation-run <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]' ) $( grep -c -e '^		--client-operation-run <magic-coordinator> --client-<operation> <client-member-name> \[<argument>\.\.\.\]$' "$rigHere"/*/Help.DistroAgentsTools.help.md )" "0 1 1"
 rigRun --member-help --team-member client-nrt && rigRc=0 || rigRc=$?
-rigAssert "a client's help does not offer it" "$rigRc $( cat "$rigTmp/out" "$rigTmp/err" | LC_ALL=C grep -c -F -e '--client-operation-run' )" "0 0"
-rigAssert "no help text says magic-coordinator calls a --client-* operation, in the client's name or otherwise" "$( cat "$rigHere"/*/Help.DistroAgentsTools.help.md "$rigHere"/*/Help.DistroAgentsTools.include | LC_ALL=C grep -c -e 'magic-coordinator in its' -e 'by magic-coordinator' -e "in the client's name" )" 0
-rigAssert "control: the manual does say who a --client-* operation is called by" "$( LC_ALL=C grep -c -e "member's own session; any other session" -e 'own session; any other' "$rigHere"/*/Help.DistroAgentsTools.help.md | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "said" : "silent" ; }' )" said
+rigAssert "a client's help does not offer it" "$rigRc $( cat "$rigTmp/out" "$rigTmp/err" | grep -c -F -e '--client-operation-run' )" "0 0"
+rigAssert "no help text says magic-coordinator calls a --client-* operation, in the client's name or otherwise" "$( cat "$rigHere"/*/Help.DistroAgentsTools.help.md "$rigHere"/*/Help.DistroAgentsTools.include | grep -c -e 'magic-coordinator in its' -e 'by magic-coordinator' -e "in the client's name" )" 0
+rigAssert "control: the manual does say who a --client-* operation is called by" "$( grep -c -e "member's own session; any other session" -e 'own session; any other' "$rigHere"/*/Help.DistroAgentsTools.help.md | awk '{ print ( $1 >= 1 ) ? "said" : "silent" ; }' )" said
 
 echo "-- 12. static: the rule is asked in one place, and the new operation has no check of its own --"
 ## The arm loads the check before it calls it, so the call is read anywhere in the arm, up to its ;;.
-rigAssert "where a --client-* operation is dispatched, once, and defined once" "$( LC_ALL=C awk '/^[[:space:]]*--client-\*\)/ { inArm = 1 ; } inArm && index( $0, "AgentsToolsClientCallerCheck \"${2:-}\" \"${1#--}\" || { set +e ; return 1 ; }" ) { hitCount++ ; } inArm && /;;/ { inArm = 0 ; } END { print hitCount + 0 ; }' "$rigTool" ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^[[:space:]]*AgentsToolsClientCallerCheck\(\)\{' || : )" "1 1"
-rigAssert "and in no stub: no --client-* arm of the package carries a check of its own on who calls" "$( for rigFile in "$rigHere"/*/AgentsTools.*.include ; do LC_ALL=C awk '/^[[:space:]]*--client-[a-z|*-]*\)/ { inArm = 1 ; } inArm && /^[[:space:]]*--(member|intern|magic)-[a-z|*-]*\)/ { inArm = 0 ; } inArm && /AgentsToolsActingMemberCheck|AgentsToolsMagicCallerCheck/ { hitCount++ ; } END { if ( hitCount ) { print FILENAME ": " hitCount ; } ; }' "$rigFile" ; done | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" ""
+rigAssert "where a --client-* operation is dispatched, once, and defined once" "$( awk '/^[[:space:]]*--client-\*\)/ { inArm = 1 ; } inArm && index( $0, "AgentsToolsClientCallerCheck \"${2:-}\" \"${1#--}\" || { set +e ; return 1 ; }" ) { hitCount++ ; } inArm && /;;/ { inArm = 0 ; } END { print hitCount + 0 ; }' "$rigTool" ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -E '^[[:space:]]*AgentsToolsClientCallerCheck\(\)\{' || : )" "1 1"
+rigAssert "and in no stub: no --client-* arm of the package carries a check of its own on who calls" "$( for rigFile in "$rigHere"/*/AgentsTools.*.include ; do LC_ALL=C awk '/^[[:space:]]*--client-[a-z|*-]*\)/ { inArm = 1 ; } inArm && /^[[:space:]]*--(member|intern|magic)-[a-z|*-]*\)/ { inArm = 0 ; } inArm && /AgentsToolsActingMemberCheck|AgentsToolsMagicCallerCheck/ { hitCount++ ; } END { if ( hitCount ) { print FILENAME ": " hitCount ; } ; }' "$rigFile" ; done | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" ""
 ## The control counts the --client-* operations those arms name, not the arm lines: one arm may name many of them (AgentsTools.ClientComms.include).
-rigAssert "control: the same search does find the arms of the client stubs" "$( for rigFile in "$rigHere"/*/AgentsTools.*.include ; do LC_ALL=C grep -E '^[[:space:]]*--client-[a-z|*-]*\)' "$rigFile" | LC_ALL=C grep -o -E -- '--client-[a-z*-]+' ; done | LC_ALL=C awk '{ armCount++ ; } END { print ( armCount >= 25 ) ? "found" : "blind " armCount + 0 ; }' )" found
-rigAssert "the rule passes the named client's own session and the console, and no other member by name" "$( LC_ALL=C grep -c -F -e "case \"\$checkActing\" in ''|\"\$1\") return 0 ;; esac" "$rigHere"/*/AgentsTools.CallerCheck.include || : ) $( LC_ALL=C grep -c -F -e '|magic-coordinator) return 0' "$rigHere"/*/AgentsTools.CallerCheck.include || : )" "1 0"
-rigAssert "--client-operation-run asks nothing of its own about who calls: it is an operation of the coordinator's own, asked in the door of the tool files, once" "$( LC_ALL=C grep -c -E 'AgentsTools(ActingMember|MagicCaller|ClientCaller)Check[^A-Za-z]*\"' "$rigHere"/*/AgentsTools.ClientOperationRun.include || : ) $( LC_ALL=C grep -c -F -e 'AgentsToolsMagicCallerCheck "${1#--}" || { set +e ; frontDone=yes ; frontRc=1 ; return 0 ; }' "$rigHere"/*/AgentsContext.FrontDoor.include || : )" "0 1"
-rigAssert "no coordinator comms operation takes the client side from the member it is given: the family says our own side itself, once" "$( LC_ALL=C grep -c -F -e 'local -x MDAT_COMMS_SIDE=client' "$rigHere"/*/AgentsTools.CoordinatorComms.include || : ) $( LC_ALL=C grep -c -F -e '--*) local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP="$1" ;;' "$rigHere"/*/AgentsTools.CoordinatorComms.include || : )" "0 1"
+rigAssert "control: the same search does find the arms of the client stubs" "$( for rigFile in "$rigHere"/*/AgentsTools.*.include ; do LC_ALL=C grep -E '^[[:space:]]*--client-[a-z|*-]*\)' "$rigFile" | LC_ALL=C grep -o -E -- '--client-[a-z*-]+' ; done | awk '{ armCount++ ; } END { print ( armCount >= 25 ) ? "found" : "blind " armCount + 0 ; }' )" found
+rigAssert "the rule passes the named client's own session and the console, and no other member by name" "$( grep -c -F -e "case \"\$checkActing\" in ''|\"\$1\") return 0 ;; esac" "$rigHere"/*/AgentsTools.CallerCheck.include || : ) $( grep -c -F -e '|magic-coordinator) return 0' "$rigHere"/*/AgentsTools.CallerCheck.include || : )" "1 0"
+rigAssert "--client-operation-run asks nothing of its own about who calls: it is an operation of the coordinator's own, asked in the door of the tool files, once" "$( LC_ALL=C grep -c -E 'AgentsTools(ActingMember|MagicCaller|ClientCaller)Check[^A-Za-z]*\"' "$rigHere"/*/AgentsTools.ClientOperationRun.include || : ) $( grep -c -F -e 'AgentsToolsMagicCallerCheck "${1#--}" || { set +e ; frontDone=yes ; frontRc=1 ; return 0 ; }' "$rigHere"/*/AgentsContext.FrontDoor.include || : )" "0 1"
+rigAssert "no coordinator comms operation takes the client side from the member it is given: the family says our own side itself, once" "$( grep -c -F -e 'local -x MDAT_COMMS_SIDE=client' "$rigHere"/*/AgentsTools.CoordinatorComms.include || : ) $( grep -c -F -e '--*) local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP="$1" ;;' "$rigHere"/*/AgentsTools.CoordinatorComms.include || : )" "0 1"
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CLIENT CALLER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

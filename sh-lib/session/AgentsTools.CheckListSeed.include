@@ -19,7 +19,7 @@ AgentsToolsCheckListSectionItems(){
 ## its `## <feature> - <title>` section, which any heading ends. Nothing where the feature stands not once in that file.
 AgentsToolsCheckListEpicFeatureItems(){ ## epic file, feature id
 	[ -f "$1" ] || return 0
-	[ "$( LC_ALL=C awk -v want="## $2 " 'index( $0, want ) == 1 { n++ ; } END { print n + 0 ; }' "$1" )" -eq 1 ] || return 0
+	[ "$( awk -v want="## $2 " 'index( $0, want ) == 1 { n++ ; } END { print n + 0 ; }' "$1" )" -eq 1 ] || return 0
 	LC_ALL=C awk -v feat="$2" '
 		index( $0, "## " feat " " ) == 1 { inFeature = 1 ; next ; }
 		inFeature && /^#+/ { exit ; }
@@ -67,7 +67,7 @@ AgentsToolsCheckListEpicItems(){ ## the workspace the text may name the epic fil
 	case "$epicIds" in
 		*$'\n'*) echo "agent-spawn-proxy: ⚠️ WARNING: this dispatch names more than one epic feature, so its open work seeds nothing" >&2 ; return 0 ;;
 	esac
-	[ "$( LC_ALL=C awk -v want="## $epicIds " 'index( $0, want ) == 1 { n++ ; } END { print n + 0 ; }' "$epicPath" )" -eq 1 ] || epicIds="${epicIds%.*}"
+	[ "$( awk -v want="## $epicIds " 'index( $0, want ) == 1 { n++ ; } END { print n + 0 ; }' "$epicPath" )" -eq 1 ] || epicIds="${epicIds%.*}"
 	AgentsToolsCheckListEpicFeatureItems "$epicPath" "$epicIds"
 }
 

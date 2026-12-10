@@ -67,7 +67,7 @@ AgentsToolsSessionRoutineStackRecord(){ ## session id
 AgentsToolsSessionRoutineStackLines(){ ## session id
 	local stackRecord
 	stackRecord="$( AgentsToolsSessionRoutineStackRecord "$1" )" || return 0
-	LC_ALL=C awk '$0 == "---" { if ( ++dashCount == 2 ) exit ; next ; } dashCount == 1 && index( $0, "routine-stack: " ) == 1 { print ; }' "$stackRecord" 2> /dev/null
+	awk '$0 == "---" { if ( ++dashCount == 2 ) exit ; next ; } dashCount == 1 && index( $0, "routine-stack: " ) == 1 { print ; }' "$stackRecord" 2> /dev/null
 	return 0
 }
 
@@ -123,9 +123,9 @@ AgentsToolsBoardAcceptFrameClosed(){ ## item path
 	[ -f "$frameRecord" ] || return 0
 	frameSession="$( AgentsToolsFrontmatterKey "$frameRecord" session-id )"
 	[ -n "$frameSession" ] || return 0
-	frameLines="$( AgentsToolsSessionRoutineStackLines "$frameSession" | LC_ALL=C sed -n 's/^routine-stack: //p' )"
+	frameLines="$( AgentsToolsSessionRoutineStackLines "$frameSession" | sed -n 's/^routine-stack: //p' )"
 	[ -n "$frameLines" ] || { printf '0\n' ; return 0 ; }
-	frameNew="$( printf '%s\n' "$frameLines" | LC_ALL=C awk '
+	frameNew="$( printf '%s\n' "$frameLines" | awk '
 		{ frameRows[NR] = $0 ; }
 		END {
 			for ( rowAt = NR ; rowAt >= 1 ; rowAt-- ) {
@@ -134,7 +134,7 @@ AgentsToolsBoardAcceptFrameClosed(){ ## item path
 			for ( rowAt = 1 ; rowAt <= NR ; rowAt++ ) { print frameRows[rowAt] ; }
 		}
 	' )"
-	frameLive="$( printf '%s\n' "$frameNew" | LC_ALL=C awk '/:(current|open)$/ { liveCount++ ; } END { print liveCount + 0 ; }' )"
+	frameLive="$( printf '%s\n' "$frameNew" | awk '/:(current|open)$/ { liveCount++ ; } END { print liveCount + 0 ; }' )"
 	frameTarget="$( AgentsToolsSessionRoutineStackRecord "$frameSession" )" || frameTarget=""
 	if [ -z "$frameTarget" ] ; then
 		frameLive=""
@@ -156,7 +156,7 @@ AgentsToolsBoardAcceptFrameClosed(){ ## item path
 
 ## The frames and the move line written into a record, in place: the frame lines stay where they are, and the move line goes last, just above the closing line of the frontmatter, so the key of the frames never carries a move.
 AgentsToolsRoutineStackRecordText(){ ## the text of the record on standard input
-	LC_ALL=C awk '
+	awk '
 		function putFrames(   frameTotal, frameParts, partAt ) {
 			if ( framesPlaced ) { return ; }
 			frameTotal = split( ENVIRON["STACK_FRAMES_NEW"], frameParts, "\n" )
@@ -203,7 +203,7 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	moveRecord="$( AgentsToolsSessionRoutineStackRecord "$moveSession" )" || :
 	[ -n "$moveRecord" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: session ${moveSession:-<none>} has no record here to hold its stack. Nothing was done." >&2 ; return 1 ; }
 	## The frames after the move: push and replace put a routine on top (a push of a frame already open or current returns to it), return and return-to make the named frame current and end every frame above it, rewind leaves every frame. Nothing where the verb is no move or a return names no frame below the top.
-	moveNew="$( AgentsToolsSessionRoutineStackLines "$moveSession" | LC_ALL=C sed -n 's/^routine-stack: //p' | LC_ALL=C awk -v verbName="$moveVerb" -v wantName="$moveRoutineName" '
+	moveNew="$( AgentsToolsSessionRoutineStackLines "$moveSession" | sed -n 's/^routine-stack: //p' | awk -v verbName="$moveVerb" -v wantName="$moveRoutineName" '
 		function splitFrame( frameLine,   nameText, stateText ) {
 			stateText = frameLine ; sub( /^.*:/, "", stateText ) ; nameText = frameLine ; sub( /:[^:]*$/, "", nameText )
 			frameName[++frameCount] = nameText ; frameState[frameCount] = stateText
@@ -272,13 +272,13 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	fi
 	## The steps of the frame as its run reads them, and the step a moved run starts at: a rewind starts at the first step, any other move at the first step its own list has not closed with `- [x]`.
 	if [ -n "$moveStepList" ] ; then
-		moveSteps="$( printf '%s\n' "$moveStepList" | LC_ALL=C awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? ", " : "" ), $0 ; }' )"
+		moveSteps="$( printf '%s\n' "$moveStepList" | awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? ", " : "" ), $0 ; }' )"
 		if [ "$moveVerb" = "rewind" ] ; then
 			moveStart="${moveSteps%%,*}"
 		elif [ -f "$moveListFile" ] ; then
 			while IFS= read -r moveStep ; do
 				[ -n "$moveStep" ] || continue
-				LC_ALL=C grep -q -x -F -- "- [x] $moveStep" "$moveListFile" || { moveStart="$moveStep" ; break ; }
+				grep -q -x -F -- "- [x] $moveStep" "$moveListFile" || { moveStart="$moveStep" ; break ; }
 			done <<< "$moveStepList"
 		fi
 	fi
@@ -293,7 +293,7 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 			|| echo "$MDSC_CMD: ⚠️ WARNING: --routine-stack $moveVerb: the move is recorded, and it could not be posted into the session's event-track thread" >&2
 	fi
 	printf 'OK: --routine-stack %s: %s is in force in session %s (%s frame(s)).\n' \
-		"$moveVerb" "$moveTopName" "$moveSession" "$( printf '%s\n' "$moveNew" | LC_ALL=C awk 'END { print NR + 0 ; }' )"
+		"$moveVerb" "$moveTopName" "$moveSession" "$( printf '%s\n' "$moveNew" | awk 'END { print NR + 0 ; }' )"
 	[ -z "$moveSteps" ] || printf '  steps: %s\n' "$moveSteps"
 	[ -z "$moveDropped" ] || printf '  checklist: %s\n' "$moveDropped"
 	[ -z "$moveStart" ] || printf '  start at: %s\n' "$moveStart"

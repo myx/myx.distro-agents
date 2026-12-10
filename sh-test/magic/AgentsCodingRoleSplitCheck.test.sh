@@ -40,7 +40,7 @@ also takes `magic-architect` and `magic-librarian` where the change is
 hands back the patch to apply'
 ## How many times one statement stands in one file.
 rigCount(){ ## file, statement
-	LC_ALL=C grep -c -F -- "$2" "$1" || :
+	grep -c -F -- "$2" "$1" || :
 }
 ## How many of the five statements stand in one file.
 rigFoundIn(){ ## file

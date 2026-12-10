@@ -54,12 +54,12 @@ rigPackage(){ ## session -- that copy: the runner under test, its keepers and on
 #!/usr/bin/env bash
 printf 'BEGIN %s\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
 printf 'LANE %s lock-pid=%s lock-session=%s lane2-pid=%s lane2-session=%s lane3-pid=%s lane3-session=%s\n' "$RIG_SUITE" \
-	"$( LC_ALL=C sed -n 's/^runner-pid: //p' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null | LC_ALL=C sed -n 1p )" \
-	"$( LC_ALL=C sed -n 's/^session=//p' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null | LC_ALL=C sed -n 1p )" \
-	"$( LC_ALL=C sed -n 's/^pid=//p' "$HOME/.agents/magic-team/suite-lanes/lane.2/pid" 2> /dev/null | LC_ALL=C sed -n 1p )" \
-	"$( LC_ALL=C sed -n 's/^session=//p' "$HOME/.agents/magic-team/suite-lanes/lane.2/pid" 2> /dev/null | LC_ALL=C sed -n 1p )" \
-	"$( LC_ALL=C sed -n 's/^pid=//p' "$HOME/.agents/magic-team/suite-lanes/lane.3/pid" 2> /dev/null | LC_ALL=C sed -n 1p )" \
-	"$( LC_ALL=C sed -n 's/^session=//p' "$HOME/.agents/magic-team/suite-lanes/lane.3/pid" 2> /dev/null | LC_ALL=C sed -n 1p )" >> "$RIG_SHARED/log"
+	"$( sed -n 's/^runner-pid: //p' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null | sed -n 1p )" \
+	"$( sed -n 's/^session=//p' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null | sed -n 1p )" \
+	"$( sed -n 's/^pid=//p' "$HOME/.agents/magic-team/suite-lanes/lane.2/pid" 2> /dev/null | sed -n 1p )" \
+	"$( sed -n 's/^session=//p' "$HOME/.agents/magic-team/suite-lanes/lane.2/pid" 2> /dev/null | sed -n 1p )" \
+	"$( sed -n 's/^pid=//p' "$HOME/.agents/magic-team/suite-lanes/lane.3/pid" 2> /dev/null | sed -n 1p )" \
+	"$( sed -n 's/^session=//p' "$HOME/.agents/magic-team/suite-lanes/lane.3/pid" 2> /dev/null | sed -n 1p )" >> "$RIG_SHARED/log"
 printf 'END %s\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
 echo "RIG_TINY: OK"
 RIGTINY
@@ -68,7 +68,7 @@ RIGTINY
 #!/usr/bin/env bash
 ## lane: alone
 printf 'BEGIN %s.alone\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
-printf 'LANES %s.alone %s\n' "$RIG_SUITE" "$(( $( LC_ALL=C grep -c '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null || : ) + $( find "$HOME/.agents/magic-team/suite-lanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . || : ) ))" >> "$RIG_SHARED/log"
+printf 'LANES %s.alone %s\n' "$RIG_SUITE" "$(( $( grep -c '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null || : ) + $( find "$HOME/.agents/magic-team/suite-lanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | grep -c . || : ) ))" >> "$RIG_SHARED/log"
 while [ ! -e "$RIG_SHARED/let.$RIG_SUITE.alone" ] ; do sleep 0.2 ; done
 printf 'END %s.alone\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
 echo "RIG_ALONE: OK"
@@ -76,7 +76,7 @@ RIGALONE
 	cat > "$packageTests/RigLanePlain.test.sh" <<'RIGPLAIN'
 #!/usr/bin/env bash
 printf 'BEGIN %s.plain\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
-printf 'LANES %s.plain %s\n' "$RIG_SUITE" "$(( $( LC_ALL=C grep -c '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null || : ) + $( find "$HOME/.agents/magic-team/suite-lanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . || : ) ))" >> "$RIG_SHARED/log"
+printf 'LANES %s.plain %s\n' "$RIG_SUITE" "$(( $( grep -c '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null || : ) + $( find "$HOME/.agents/magic-team/suite-lanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | grep -c . || : ) ))" >> "$RIG_SHARED/log"
 while [ ! -e "$RIG_SHARED/let.$RIG_SUITE.plain" ] ; do sleep 0.2 ; done
 printf 'END %s.plain\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
 echo "RIG_PLAIN: OK"
@@ -142,12 +142,12 @@ rigLaneRecord(){ ## lane number, runner pid, session, run folder (or nothing) --
 }
 rigFreed(){ ## holder session, holder pid -- how many lines of the run's output name that holder, leaving out the lines that say the run waits its turn or was not started
 	LC_ALL=C grep -F -e "$1" -e "$2" "$rigTmp/a.out" 2> /dev/null \
-		| LC_ALL=C grep -v -F -e 'waits its turn behind' -e 'not started:' | LC_ALL=C grep -c . || :
+		| LC_ALL=C grep -v -F -e 'waits its turn behind' -e 'not started:' | grep -c . || :
 }
 rigUntil(){ ## line -- rc 0 once the shared log holds that whole line, 1 after a bound of five minutes
 	local untilLeft=1500
 	while [ "$untilLeft" -gt 0 ] ; do
-		! LC_ALL=C grep -q -x -F -- "$1" "$rigTmp/log" 2> /dev/null || return 0
+		! grep -q -x -F -- "$1" "$rigTmp/log" 2> /dev/null || return 0
 		sleep 0.2 ; untilLeft=$(( untilLeft - 1 ))
 	done
 	return 1
@@ -156,13 +156,13 @@ rigUntil(){ ## line -- rc 0 once the shared log holds that whole line, 1 after a
 echo "-- lane 1, its holder alive and its work finished: the lane comes back, and the holder is named --"
 rigFresh 1
 rigRunFolder "$rigTmp/run-1" 2 2
-rigAssert "the fixture stands: the run folder given to the lock has as many receipts as its list has lines" "$( printf '%s %s\n' "$( LC_ALL=C grep -c . "$rigTmp/run-1/tests.list" 2> /dev/null || : )" "$( find "$rigTmp/run-1" -maxdepth 1 -name '*.receipt' 2> /dev/null | LC_ALL=C grep -c . || : )" )" "2 2"
+rigAssert "the fixture stands: the run folder given to the lock has as many receipts as its list has lines" "$( printf '%s %s\n' "$( LC_ALL=C grep -c . "$rigTmp/run-1/tests.list" 2> /dev/null || : )" "$( find "$rigTmp/run-1" -maxdepth 1 -name '*.receipt' 2> /dev/null | grep -c . || : )" )" "2 2"
 rigLiveHolder ; rigHolderFinished="$rigHolderPid"
 rigHandLock "$rigHolderFinished" rig-finished-1 "$rigTmp/run-1"
 rigRun a --wait -w 1 -t 60 RigTiny ; rigRc=0 ; wait "$rigLast" 2> /dev/null || rigRc=$?
-rigAssert "the run behind took lane 1 and ran its one check: rc 0, its check passed and ended once" "$rigRc $( LC_ALL=C grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( LC_ALL=C grep -c -x 'END a' "$rigTmp/log" 2> /dev/null || : )" "0 1 1"
-rigFoundOne="$( LC_ALL=C sed -n "s/^LANE a //p" "$rigTmp/log" | LC_ALL=C sed -n 1p )"
-rigAssert "while its check ran, lane 1 was the run's own: another runner than the finished holder, and its own session" "$( [ -n "$( printf '%s\n' "$rigFoundOne" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -n "s/^lock-pid=//p" | LC_ALL=C sed -n 1p )" ] && [ "$( printf '%s\n' "$rigFoundOne" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -n "s/^lock-pid=//p" | LC_ALL=C sed -n 1p )" != "$rigHolderFinished" ] && printf another-runner || printf the-finished-holder ) $( printf '%s\n' "$rigFoundOne" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -n "s/^lock-session=//p" | LC_ALL=C sed -n 1p )" "another-runner rig-session-a"
+rigAssert "the run behind took lane 1 and ran its one check: rc 0, its check passed and ended once" "$rigRc $( grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( grep -c -x 'END a' "$rigTmp/log" 2> /dev/null || : )" "0 1 1"
+rigFoundOne="$( LC_ALL=C sed -n "s/^LANE a //p" "$rigTmp/log" | sed -n 1p )"
+rigAssert "while its check ran, lane 1 was the run's own: another runner than the finished holder, and its own session" "$( [ -n "$( printf '%s\n' "$rigFoundOne" | LC_ALL=C tr ' ' '\n' | sed -n "s/^lock-pid=//p" | sed -n 1p )" ] && [ "$( printf '%s\n' "$rigFoundOne" | LC_ALL=C tr ' ' '\n' | sed -n "s/^lock-pid=//p" | sed -n 1p )" != "$rigHolderFinished" ] && printf another-runner || printf the-finished-holder ) $( printf '%s\n' "$rigFoundOne" | LC_ALL=C tr ' ' '\n' | sed -n "s/^lock-session=//p" | sed -n 1p )" "another-runner rig-session-a"
 rigAssert "it names the holder it freed, in one line" "$( rigFreed rig-finished-1 "$rigHolderFinished" )" 1
 
 echo "-- control: the same lock one receipt short is kept, and the run behind is refused at its own bound --"
@@ -171,16 +171,16 @@ rigRunFolder "$rigTmp/run-2" 2 1
 rigLiveHolder ; rigHolderShort="$rigHolderPid"
 rigHandLock "$rigHolderShort" rig-unfinished-2 "$rigTmp/run-2"
 rigRun a --wait -w 1 -t 60 RigTiny ; rigRc=0 ; wait "$rigLast" 2> /dev/null || rigRc=$?
-rigAssert "the run behind was refused at its own bound: rc 1, and one line says its turn had not come" "$rigRc $( LC_ALL=C grep -c -F -- 'not started: its turn in the machine' "$rigTmp/a.out" 2> /dev/null || : ) $( LC_ALL=C grep -c -F -- "had not come within ${rigBound}s" "$rigTmp/a.out" 2> /dev/null || : )" "1 1 1"
-rigAssert "its check never began" "$( LC_ALL=C grep -c -x 'BEGIN a' "$rigTmp/log" 2> /dev/null || : ) $( LC_ALL=C grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : )" "0 0"
-rigAssert "and lane 1 still names its holder: the lane was not given back" "$( LC_ALL=C sed -n 's/^runner-pid: //p' "$rigLock/holder.txt" 2> /dev/null | LC_ALL=C sed -n 1p )" "$rigHolderShort"
+rigAssert "the run behind was refused at its own bound: rc 1, and one line says its turn had not come" "$rigRc $( grep -c -F -- 'not started: its turn in the machine' "$rigTmp/a.out" 2> /dev/null || : ) $( grep -c -F -- "had not come within ${rigBound}s" "$rigTmp/a.out" 2> /dev/null || : )" "1 1 1"
+rigAssert "its check never began" "$( grep -c -x 'BEGIN a' "$rigTmp/log" 2> /dev/null || : ) $( grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : )" "0 0"
+rigAssert "and lane 1 still names its holder: the lane was not given back" "$( sed -n 's/^runner-pid: //p' "$rigLock/holder.txt" 2> /dev/null | sed -n 1p )" "$rigHolderShort"
 
 echo "-- control: a lock whose holder process is gone is given back, as it is today --"
 rigFresh 1
 rigRunFolder "$rigTmp/run-3" 2 0
 rigHandLock "$( ( exit 0 ) & deadPid=$! ; wait "$deadPid" 2> /dev/null ; printf '%s\n' "$deadPid" )" rig-dead-3 "$rigTmp/run-3"
 rigRun a --wait -w 1 -t 60 RigTiny ; rigRc=0 ; wait "$rigLast" 2> /dev/null || rigRc=$?
-rigAssert "the lane came back to the run behind: rc 0, and its check passed and ended once" "$rigRc $( LC_ALL=C grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( LC_ALL=C grep -c -x 'END a' "$rigTmp/log" 2> /dev/null || : )" "0 1 1"
+rigAssert "the lane came back to the run behind: rc 0, and its check passed and ended once" "$rigRc $( grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( grep -c -x 'END a' "$rigTmp/log" 2> /dev/null || : )" "0 1 1"
 
 echo "-- a numbered lane whose live holder's work is finished is given back, and one receipt short is kept --"
 rigFresh 3
@@ -193,11 +193,11 @@ rigHandLock "$rigHolderLane1" rig-unfinished-1 "$rigTmp/run-4b"
 rigLaneRecord 2 "$rigHolderLane2" rig-finished-2 "$rigTmp/run-4"
 rigLaneRecord 3 "$rigHolderLane3" rig-unfinished-3 "$rigTmp/run-4b"
 rigRun a --wait -w 1 -t 60 RigTiny ; rigRc=0 ; wait "$rigLast" 2> /dev/null || rigRc=$?
-rigAssert "the run behind took lane 2 and ran its one check: rc 0, its check passed and ended once" "$rigRc $( LC_ALL=C grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( LC_ALL=C grep -c -x 'END a' "$rigTmp/log" 2> /dev/null || : )" "0 1 1"
-rigFoundFour="$( LC_ALL=C sed -n "s/^LANE a //p" "$rigTmp/log" | LC_ALL=C sed -n 1p )"
-rigAssert "while its check ran, lane 2 was the run's own: another runner than the finished holder, and its own session" "$( [ -n "$( printf '%s\n' "$rigFoundFour" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -n "s/^lane2-pid=//p" | LC_ALL=C sed -n 1p )" ] && [ "$( printf '%s\n' "$rigFoundFour" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -n "s/^lane2-pid=//p" | LC_ALL=C sed -n 1p )" != "$rigHolderLane2" ] && printf another-runner || printf the-finished-holder ) $( printf '%s\n' "$rigFoundFour" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -n "s/^lane2-session=//p" | LC_ALL=C sed -n 1p )" "another-runner rig-session-a"
-rigAssert "lane 3's holder, one receipt short, kept its lane" "$( LC_ALL=C sed -n "s/^session=//p" "$rigLanes/lane.3/pid" 2> /dev/null | LC_ALL=C sed -n 1p ) $( LC_ALL=C sed -n "s/^pid=//p" "$rigLanes/lane.3/pid" 2> /dev/null | LC_ALL=C sed -n 1p )" "rig-unfinished-3 $rigHolderLane3"
-rigAssert "and lane 1's, also one short, kept its own" "$( LC_ALL=C sed -n 's/^session=//p' "$rigLock/holder.txt" 2> /dev/null | LC_ALL=C sed -n 1p ) $( LC_ALL=C sed -n 's/^runner-pid: //p' "$rigLock/holder.txt" 2> /dev/null | LC_ALL=C sed -n 1p )" "rig-unfinished-1 $rigHolderLane1"
+rigAssert "the run behind took lane 2 and ran its one check: rc 0, its check passed and ended once" "$rigRc $( grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( grep -c -x 'END a' "$rigTmp/log" 2> /dev/null || : )" "0 1 1"
+rigFoundFour="$( LC_ALL=C sed -n "s/^LANE a //p" "$rigTmp/log" | sed -n 1p )"
+rigAssert "while its check ran, lane 2 was the run's own: another runner than the finished holder, and its own session" "$( [ -n "$( printf '%s\n' "$rigFoundFour" | LC_ALL=C tr ' ' '\n' | sed -n "s/^lane2-pid=//p" | sed -n 1p )" ] && [ "$( printf '%s\n' "$rigFoundFour" | LC_ALL=C tr ' ' '\n' | sed -n "s/^lane2-pid=//p" | sed -n 1p )" != "$rigHolderLane2" ] && printf another-runner || printf the-finished-holder ) $( printf '%s\n' "$rigFoundFour" | LC_ALL=C tr ' ' '\n' | sed -n "s/^lane2-session=//p" | sed -n 1p )" "another-runner rig-session-a"
+rigAssert "lane 3's holder, one receipt short, kept its lane" "$( LC_ALL=C sed -n "s/^session=//p" "$rigLanes/lane.3/pid" 2> /dev/null | sed -n 1p ) $( LC_ALL=C sed -n "s/^pid=//p" "$rigLanes/lane.3/pid" 2> /dev/null | sed -n 1p )" "rig-unfinished-3 $rigHolderLane3"
+rigAssert "and lane 1's, also one short, kept its own" "$( sed -n 's/^session=//p' "$rigLock/holder.txt" 2> /dev/null | sed -n 1p ) $( sed -n 's/^runner-pid: //p' "$rigLock/holder.txt" 2> /dev/null | sed -n 1p )" "rig-unfinished-1 $rigHolderLane1"
 rigAssert "it names the holder it freed, in one line" "$( rigFreed rig-finished-2 "$rigHolderLane2" )" 1
 
 echo "-- an alone check then a plain one: every lane while the alone check runs, one while the plain one runs --"
@@ -205,22 +205,22 @@ rigFresh 3
 rigRun a --wait -w 1 -t 60 RigLaneAlone RigLanePlain ; rigPidA=$rigLast
 rigUntil 'BEGIN a.alone' || rigRefuse "the alone check of the run never began, so its lanes below would be nobody's"
 rigUntil 'LANES a.alone 3' || rigRefuse "the alone check did not find all three lanes held for it"
-rigAssert "while the alone check runs, the run holds every lane of the machine" "$( LC_ALL=C grep -c -x -F -- 'LANES a.alone 3' "$rigTmp/log" 2> /dev/null || : )" 1
+rigAssert "while the alone check runs, the run holds every lane of the machine" "$( grep -c -x -F -- 'LANES a.alone 3' "$rigTmp/log" 2> /dev/null || : )" 1
 : > "$rigTmp/let.a.alone"
 rigUntil 'BEGIN a.plain' || rigRefuse "the plain check never began once the alone check had ended"
-rigAssert "while the plain check runs, the run holds exactly one lane" "$( LC_ALL=C grep -c -x -F -- 'LANES a.plain 1' "$rigTmp/log" 2> /dev/null || : )" 1
-rigAssert "and that one lane is lane 1, the run's own, with no numbered lane left" "$( LC_ALL=C sed -n 's/^runner-pid: //p' "$rigLock/holder.txt" 2> /dev/null | LC_ALL=C sed -n 1p ) $( find "$rigLanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . || : )" "$rigPidA 0"
+rigAssert "while the plain check runs, the run holds exactly one lane" "$( grep -c -x -F -- 'LANES a.plain 1' "$rigTmp/log" 2> /dev/null || : )" 1
+rigAssert "and that one lane is lane 1, the run's own, with no numbered lane left" "$( sed -n 's/^runner-pid: //p' "$rigLock/holder.txt" 2> /dev/null | sed -n 1p ) $( find "$rigLanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | grep -c . || : )" "$rigPidA 0"
 rigRun b --wait -w 1 -t 60 RigTiny ; rigRc=0 ; wait "$rigLast" 2> /dev/null || rigRc=$?
-rigAssert "a second run queued behind it ran on a freed lane, its check passed, while the first run's plain check was still running" "$rigRc $( LC_ALL=C grep -c '^PASS  Rig' "$rigTmp/b.out" 2> /dev/null || : ) $( LC_ALL=C grep -c -x -F -- 'END a.plain' "$rigTmp/log" 2> /dev/null || : )" "0 1 0"
+rigAssert "a second run queued behind it ran on a freed lane, its check passed, while the first run's plain check was still running" "$rigRc $( grep -c '^PASS  Rig' "$rigTmp/b.out" 2> /dev/null || : ) $( grep -c -x -F -- 'END a.plain' "$rigTmp/log" 2> /dev/null || : )" "0 1 0"
 : > "$rigTmp/let.a.plain"
 rigRc=0 ; wait "$rigPidA" 2> /dev/null || rigRc=$?
-rigAssert "the first run passed both its checks, and every lane is given back" "$rigRc $( LC_ALL=C grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( find "$rigLanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . || : ) $( [ -d "$rigLock" ] && printf held || printf free )" "0 2 0 free"
+rigAssert "the first run passed both its checks, and every lane is given back" "$rigRc $( grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( find "$rigLanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | grep -c . || : ) $( [ -d "$rigLock" ] && printf held || printf free )" "0 2 0 free"
 
 echo "-- control: a run of a plain check alone holds one lane of three, never more --"
 rigFresh 3
 : > "$rigTmp/let.a.plain"
 rigRun a --wait -w 1 -t 60 RigLanePlain ; rigRc=0 ; wait "$rigLast" 2> /dev/null || rigRc=$?
-rigAssert "a plain run holds one lane while its check runs, and passes" "$rigRc $( LC_ALL=C grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( LC_ALL=C grep -c -x -F -- 'LANES a.plain 1' "$rigTmp/log" 2> /dev/null || : )" "0 1 1"
+rigAssert "a plain run holds one lane while its check runs, and passes" "$rigRc $( grep -c '^PASS  Rig' "$rigTmp/a.out" 2> /dev/null || : ) $( grep -c -x -F -- 'LANES a.plain 1' "$rigTmp/log" 2> /dev/null || : )" "0 1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RUN TESTS LANE RELEASE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

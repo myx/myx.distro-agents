@@ -56,7 +56,7 @@ rigReadBack(){ ## rows text
 
 echo "-- 1. a tool with no target --"
 rigRow="$( AgentsToolsPermissionItemRow WebFetch "$( AgentsToolsPermissionEscape "" )" human-owner 20261102T0139Z )"
-rigAssert "the row is written for a tool with no target"          "$( printf '%s' "$rigRow" | LC_ALL=C grep -c '^participants:allow-tool:WebFetch:' )" "1"
+rigAssert "the row is written for a tool with no target"          "$( printf '%s' "$rigRow" | grep -c '^participants:allow-tool:WebFetch:' )" "1"
 rigAssert "the item's own contract accepts it"                     "$( rigContractVerdict "$rigRow" )" ""
 rigAssert "and the reader gives back that tool"                    "$( rigReadBack "$rigRow" )" "task:WebFetch:-:human-owner:20261102T0139Z"
 rigCred="$( AgentsToolsPermissionItemRow cred "$( AgentsToolsPermissionEscape "" )" human-owner 20261102T0139Z )"

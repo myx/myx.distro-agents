@@ -72,7 +72,7 @@ rigHeads(){ ## result name -- its heading lines, joined by |
 	' "$rigTmp/$1.out" 2> /dev/null | LC_ALL=C sed 's/|$//'
 }
 rigHas(){ ## result name, fixed text -- yes or no
-	LC_ALL=C grep -q -F -- "$2" "$rigTmp/$1.out" 2> /dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$rigTmp/$1.out" 2> /dev/null && printf yes || printf no
 }
 
 echo "-- 1. two mixins, each a section of its own name, its file's sections under it --"
@@ -86,31 +86,31 @@ rigMerge m2 --section-prefix 2 --section-limit 4 --mixin "$rigTmp/md/beta.md" "S
 rigAssert "the mixin at ##, its sections under it"            "$( rigHeads m2 )" "## Section B|### Beta top|#### Beta under"
 
 echo "-- 3. a file whose headings skip levels is reworked to fit --"
-rigAssert "beta's ### top comes one level under its mixin, not kept as ###" "$( rigHeads m1 | LC_ALL=C tr '|' '\n' | LC_ALL=C grep -c -x '## Beta top' )" 1
+rigAssert "beta's ### top comes one level under its mixin, not kept as ###" "$( rigHeads m1 | LC_ALL=C tr '|' '\n' | grep -c -x '## Beta top' )" 1
 
 echo "-- 4. the limit: a deeper section becomes a reference to its file --"
 rigAssert "by default the fourth result level is not inlined"   "$( rigHas m1 'alpha three body' )" no
-rigAssert "one line in its place names its file and its heading" "$( LC_ALL=C grep -F 'alpha.md' "$rigTmp/m1.out" | LC_ALL=C grep -c -F 'Alpha three' )" 1
+rigAssert "one line in its place names its file and its heading" "$( LC_ALL=C grep -F 'alpha.md' "$rigTmp/m1.out" | grep -c -F 'Alpha three' )" 1
 rigMerge m4 --section-limit 2 --mixin "$rigTmp/md/alpha.md" "Section A"
-rigAssert "with --section-limit 2: two levels, the third named by one line" "$( rigHeads m4 ):$( rigHas m4 'alpha two body' ):$( LC_ALL=C grep -F 'alpha.md' "$rigTmp/m4.out" | LC_ALL=C grep -c -F 'Alpha two' )" "# Section A|## Alpha one:no:1"
+rigAssert "with --section-limit 2: two levels, the third named by one line" "$( rigHeads m4 ):$( rigHas m4 'alpha two body' ):$( LC_ALL=C grep -F 'alpha.md' "$rigTmp/m4.out" | grep -c -F 'Alpha two' )" "# Section A|## Alpha one:no:1"
 
 echo "-- 4b. a # line inside a code fence is no heading --"
 printf '# Fenced\n\n```sh\n# a shell comment, no heading\n## nor this\n```\n\nafter the fence\n' > "$rigTmp/md/fenced.md"
 rigMerge m9 --mixin "$rigTmp/md/fenced.md" "Section F"
 rigAssert "the fenced lines are kept as they were, and only the real headings are reworked" \
-	"$( rigHas m9 '# a shell comment, no heading' ):$( LC_ALL=C grep -c -x -F '## nor this' "$rigTmp/m9.out" ):$( rigHeads m9 | LC_ALL=C sed 's/|# a shell comment, no heading//; s/|## nor this//' )" "yes:1:# Section F|## Fenced"
+	"$( rigHas m9 '# a shell comment, no heading' ):$( grep -c -x -F '## nor this' "$rigTmp/m9.out" ):$( rigHeads m9 | sed 's/|# a shell comment, no heading//; s/|## nor this//' )" "yes:1:# Section F|## Fenced"
 
 echo "-- 4c. a # line inside a four-backtick fence is no heading --"
 printf '# Outer\n\n````\n```\n# RIG-EXAMPLE-NOT-A-HEADING\n```\n````\n\n## Real two\n\nreal body\n' > "$rigTmp/md/foured.md"
 rigMerge m10 --mixin "$rigTmp/md/foured.md" "Section F4"
-rigAssert "an example line in a nested fence is kept as written, never reworked" "$( LC_ALL=C grep -c -x -F '# RIG-EXAMPLE-NOT-A-HEADING' "$rigTmp/m10.out" || : )" "1"
+rigAssert "an example line in a nested fence is kept as written, never reworked" "$( grep -c -x -F '# RIG-EXAMPLE-NOT-A-HEADING' "$rigTmp/m10.out" || : )" "1"
 rigAssert "and the real headings after it are reworked to fit"                    "$( rigHeads m10 )" "# Section F4|## Outer|### Real two"
 
 echo "-- 5. --do-index: a Contents section first, the captions nested, to the capped depth --"
 rigMerge m5 --do-index --mixin "$rigTmp/md/alpha.md" "Section A" --mixin "$rigTmp/md/beta.md" "Section B"
 rigAssert "the first heading is Contents, at the prefix level" "$( rigHeads m5 | LC_ALL=C cut -d'|' -f1 )" "# Contents"
 rigAssert "it lists the captions in order, nested by depth, none past the limit" \
-	"$( LC_ALL=C awk '
+	"$( awk '
 		/^#+ / { headingCount++ ; if ( headingCount == 2 ) exit ; next ; }
 		headingCount == 1 && /^[ \t]*[-*+] / {
 			indent = match( $0, /[^ \t]/ ) - 1 ; text = $0 ; sub( /^[ \t]*[-*+] +/, "", text ) ; gsub( /[][]/, "", text ) ; sub( /\(.*$/, "", text )
@@ -130,7 +130,7 @@ rigAssert "include: only the matching section is kept"        "$( rigHas m7 'kep
 
 echo "-- 7. a plain file argument is refused --"
 rigMerge m8 "$rigTmp/md/alpha.md"
-rigAssert "refused, naming --mixin, nothing printed"          "$( [ "$( cat "$rigTmp/m8.rc" )" -ne 0 ] && printf refused || printf accepted ):$( LC_ALL=C grep -c -F -- '--mixin' "$rigTmp/m8.err" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "names" : "silent" ; }' ):$( [ -s "$rigTmp/m8.out" ] && printf printed || printf empty )" "refused:names:empty"
+rigAssert "refused, naming --mixin, nothing printed"          "$( [ "$( cat "$rigTmp/m8.rc" )" -ne 0 ] && printf refused || printf accepted ):$( grep -c -F -- '--mixin' "$rigTmp/m8.err" | awk '{ print ( $1 >= 1 ) ? "names" : "silent" ; }' ):$( [ -s "$rigTmp/m8.out" ] && printf printed || printf empty )" "refused:names:empty"
 
 echo "-- 8. a consumer: a default skill load serves the member's and the team's files as one bundle, no SKILL.md --"
 mkdir -p "$rigTmp/skills/rig-member" "$rigTmp/skills/magic-team"
@@ -144,7 +144,7 @@ printf '{"skill":"rig-member"}' | ( cd "$rigTmp/ws" && env -u CLAUDE_CODE_SESSIO
 rigAssert "one read holds the member's basic and armed file"  "$( rigHas skill RIG-BASIC-LINE ) $( rigHas skill RIG-ARMED-LINE )" "yes yes"
 rigAssert "and the team's basic and armed file"               "$( rigHas skill RIG-TEAM-BASIC-LINE ) $( rigHas skill RIG-TEAM-ARMED-LINE )" "yes yes"
 rigAssert "each its own section, in that order"              "$( LC_ALL=C grep -E '^# (rig-member|magic-team)\.(basic|armed)\.md$' "$rigTmp/skill.out" | LC_ALL=C tr '\n' ' ' )" "# rig-member.basic.md # rig-member.armed.md # magic-team.basic.md # magic-team.armed.md "
-rigAssert "each file's own sections at one level under it"     "$( LC_ALL=C grep -E '^#+ (Basic|Armed)$' "$rigTmp/skill.out" | LC_ALL=C sed -E 's/^(#+) .*/\1/' | LC_ALL=C sort -u | LC_ALL=C grep -c . )" 1
+rigAssert "each file's own sections at one level under it"     "$( LC_ALL=C grep -E '^#+ (Basic|Armed)$' "$rigTmp/skill.out" | sed -E 's/^(#+) .*/\1/' | LC_ALL=C sort -u | grep -c . )" 1
 rigAssert "no SKILL.md content in the read"                   "$( rigHas skill RIG-SKILL-LINE ) $( rigHas skill 'Base directory for this skill' )" "no no"
 
 echo "-- 8b. a skill whose SKILL.md declares status: reference-only is served unmerged --"

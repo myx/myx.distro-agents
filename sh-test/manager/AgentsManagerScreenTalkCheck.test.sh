@@ -75,18 +75,18 @@ rigCase(){ ## name
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
-rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p ; }
+rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p ; }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigCalls(){ ## how many starts of the operations that talk
-	LC_ALL=C grep -c -E '^--manager-session-(message|join) ' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -E '^--manager-session-(message|join) ' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigInput(){ ## the standard input the stand-in was given for an operation, its end of line left out
 	LC_ALL=C tr -d '\n' < "$MANAGER_SCREEN_RIG/stdin.$1" 2> /dev/null || :
 }
 rigScreenHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 
 echo "-- 1. M on a session: the dialog, and what Send calls --"
@@ -119,7 +119,7 @@ rigAssert "the row the key was pressed on is the stuck session" "$( rigVal row.s
 rigAssert "M opens the dialog of a message, titled by the session; its list offers the whole session and each participant once, the whole session chosen" \
 	"$( rigVal open.dialogTitle ) / $( rigVal open.dialog )" "Message: stuck-session / talk:words|"
 rigAssert "Send calls the operation once with the session alone, and the message is on its standard input and in no word of the call" \
-	"$( rigCalled '--manager-session-message --session-id s-stuck' ) / [$( rigInput --manager-session-message )] / $( LC_ALL=C grep -c -F -- 'xyz' "$MANAGER_SCREEN_RIG/calls" || : )" "1 / [xyz] / 0"
+	"$( rigCalled '--manager-session-message --session-id s-stuck' ) / [$( rigInput --manager-session-message )] / $( grep -c -F -- 'xyz' "$MANAGER_SCREEN_RIG/calls" || : )" "1 / [xyz] / 0"
 rigAssert "the dialog is closed once sent" "[$( rigVal sent.dialog )]" "[]"
 
 echo "-- 2. a participant --"
@@ -327,7 +327,7 @@ keys m RIGHT
 turn
 show b
 RIGSCRIPT
-rigAssert "the status line names the keys where they act" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^a|' | LC_ALL=C tail -1 | LC_ALL=C grep -c -F -e 'M Message' -e 'J Join' )" "1"
+rigAssert "the status line names the keys where they act" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^a|' | tail -1 | grep -c -F -e 'M Message' -e 'J Join' )" "1"
 rigAssert "and the menu of the session offers both" "$( rigScreenHolds b 'Message' ) $( rigScreenHolds b 'Join the coordinator' )" "1 1"
 
 if [ "$rigFailCount" -ne 0 ] ; then

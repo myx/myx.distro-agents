@@ -28,7 +28,7 @@ rigRecord(){ ## id, status, kind, address-to, key, item
 	printf -- '---\nstatus: %s\nkind: %s\naddress-to: %s\nquestion-key: %s\nowner: magic-coordinator\nsession-id: rigsession-0001\nitem: %s\n---\n\n# the ask\n' "$2" "$3" "$4" "$5" "$6" > "$MMDAPP/.local/agents/pending/$1.md"
 }
 rigAsk(){ ## to, address-to, key, item, kind -- the first word of the answer
-	AgentsToolsAskThreadFind "$1" "$2" "$3" "magic-coordinator" "$4" "$5" | LC_ALL=C awk -F'\t' '{ print $1 " " $2 ; }'
+	AgentsToolsAskThreadFind "$1" "$2" "$3" "magic-coordinator" "$4" "$5" | awk -F'\t' '{ print $1 " " $2 ; }'
 }
 rigRecord rigopen-0001 reply-pending question human-owner key-first task-20261123T2320Z-rig-item
 rigRecord rigdone-0001 reply-received question human-owner key-done task-20261123T2330Z-rig-answered
@@ -39,11 +39,11 @@ rigAssert "a readback about the item the open question is about is a duplicate, 
 echo "-- 2. the same key --"
 rigAssert "control: the same key to the same person is a duplicate, with no item given" "$( rigAsk "" human-owner key-first "" question )" "DUPLICATE rigopen-0001"
 echo "-- 3. controls, each new --"
-rigAssert "another item is new" "$( rigAsk "" human-owner key-other task-20261123T2399Z-rig-elsewhere readback | LC_ALL=C awk '{ print $1 ; }' )" NEW
-rigAssert "another person is new" "$( rigAsk "" magic-devops key-other task-20261123T2320Z-rig-item readback | LC_ALL=C awk '{ print $1 ; }' )" NEW
-rigAssert "an item whose ask was answered is new" "$( rigAsk "" human-owner key-other task-20261123T2330Z-rig-answered readback | LC_ALL=C awk '{ print $1 ; }' )" NEW
-rigAssert "a permission ask about the item is new" "$( rigAsk "" human-owner key-other task-20261123T2320Z-rig-item permission | LC_ALL=C awk '{ print $1 ; }' )" NEW
-rigAssert "an ask with no item is new" "$( rigAsk "" human-owner key-other "" readback | LC_ALL=C awk '{ print $1 ; }' )" NEW
+rigAssert "another item is new" "$( rigAsk "" human-owner key-other task-20261123T2399Z-rig-elsewhere readback | awk '{ print $1 ; }' )" NEW
+rigAssert "another person is new" "$( rigAsk "" magic-devops key-other task-20261123T2320Z-rig-item readback | awk '{ print $1 ; }' )" NEW
+rigAssert "an item whose ask was answered is new" "$( rigAsk "" human-owner key-other task-20261123T2330Z-rig-answered readback | awk '{ print $1 ; }' )" NEW
+rigAssert "a permission ask about the item is new" "$( rigAsk "" human-owner key-other task-20261123T2320Z-rig-item permission | awk '{ print $1 ; }' )" NEW
+rigAssert "an ask with no item is new" "$( rigAsk "" human-owner key-other "" readback | awk '{ print $1 ; }' )" NEW
 
 printf 'ASK_OPEN_ON_ITEM: %s (%d assertions, offline, rig tree only)\n' "$( [ "$rigFail" = 0 ] && echo OK || echo FAIL )" "$(( rigPass + rigFail ))"
 [ "$rigFail" = 0 ] || exit 1

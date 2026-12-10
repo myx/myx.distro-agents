@@ -38,7 +38,7 @@ if ! type AgentsChangeFill > /dev/null 2>&1 ; then
 		type AgentsToolsAskPostField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 		dirSession="$( AgentsToolsAskPostField "$1" session-id )"
 		case "$dirSession" in ''|*/*|.|..) return 1 ;; esac
-		dirMeta="$( LC_ALL=C grep -l -x -F -- "ask: $2" "$MMDAPP/.local/agents/sessions/$dirSession/changes"/*/change 2> /dev/null )" || :
+		dirMeta="$( grep -l -x -F -- "ask: $2" "$MMDAPP/.local/agents/sessions/$dirSession/changes"/*/change 2> /dev/null )" || :
 		[ -n "$dirMeta" ] || return 1
 		dirMeta="${dirMeta%%$'\n'*}"
 		printf '%s' "${dirMeta%/change}"
@@ -224,7 +224,7 @@ case "$1" in
 			set +e ; return 1
 		}
 		## The whole change as a unified diff, without its two file header lines: the file is named by the prompt.
-		LC_ALL=C diff -U3 "${holdBase:-/dev/null}" "$holdResult" 2> /dev/null | LC_ALL=C awk 'NR > 2' > "$holdDir/change.diff" || :
+		LC_ALL=C diff -U3 "${holdBase:-/dev/null}" "$holdResult" 2> /dev/null | awk 'NR > 2' > "$holdDir/change.diff" || :
 		holdCounts="$( shownFile="$holdDir/shown.$$" LC_ALL=C awk -v maxLines="$agentsChangeShowLines" -v maxBytes="$agentsChangeShowBytes" -v maxLine="$agentsChangeShowLineBytes" '
 			{
 				lineTotal++ ;
@@ -285,8 +285,8 @@ case "$1" in
 		fi
 		type AgentsToolsPermissionRefusalWhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 		holdWhere="$( AgentsToolsPermissionRefusalWhere )"
-		holdByText="$( ASKP_F_member="$holdMember" ASKP_F_host="$( LC_ALL=C sed -n 's/^host: //p' <<< "$holdWhere" )" \
-			ASKP_F_workspace="$( LC_ALL=C sed -n 's/^workspace: //p' <<< "$holdWhere" )" AgentsChangeFill block "Lines/asked-by" 2> /dev/null )" || holdByText=""
+		holdByText="$( ASKP_F_member="$holdMember" ASKP_F_host="$( sed -n 's/^host: //p' <<< "$holdWhere" )" \
+			ASKP_F_workspace="$( sed -n 's/^workspace: //p' <<< "$holdWhere" )" AgentsChangeFill block "Lines/asked-by" 2> /dev/null )" || holdByText=""
 		holdAct="$( AgentsChangeFill block "Acts/$holdAct" 2> /dev/null )" || :
 		## two posts, both filled before either is sent; the first is filled with an empty diff whatever the environment holds
 		holdBody="$( ASKP_F_member="$holdMember" ASKP_F_act="$holdAct" ASKP_F_file="$holdFileShown" ASKP_F_purpose="$holdPurpose" ASKP_F_diff="" AgentsChangeFill post 2> /dev/null )" || :
@@ -318,7 +318,7 @@ case "$1" in
 			## the change goes under the prompt as its first reply; without it the prompt takes no answer
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			holdDetailOut="$( printf '%s\n' "$holdDetail" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$holdMember" "$holdChannel:$holdTs" --identity-bot --address-to human-owner --from-stdin 2>&1 )" \
-				&& holdDetailTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$holdDetailOut" )" || :
+				&& holdDetailTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$holdDetailOut" )" || :
 		fi
 		if [ -n "$holdDetailTs" ] ; then
 			## the first post's fields are kept to fill it again once it takes no answer

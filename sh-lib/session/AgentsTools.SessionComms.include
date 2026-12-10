@@ -76,7 +76,7 @@ AgentsToolsCommsActivityPass(){ ## now, variable for `yes` where it posted
 		case "$actLast:$actLines" in *[!0-9:]*|:*|*:) actLast=0 ; actLines=0 ;; esac
 		[ $(( actNow - actLast )) -ge 60 ] || continue
 		[ "$actDone" -lt 8 ] || break
-		actRow="$( LC_ALL=C awk -F': ' '
+		actRow="$( awk -F': ' '
 			$0 == "---" && NR > 1 { exit ; }
 			$1 == "owner" { ownerName = $2 ; }
 			$1 == "agent-log-thread" { logThread = $2 ; }
@@ -140,12 +140,12 @@ AgentsToolsSessionCommsLogBound(){
 	[ -n "${MMDAPP:-}" ] || return 0 ; boundDir="$MMDAPP/.local/agents/comms"
 	if [ -z "${agentsCommsLogBytes:-}" ] || [ "$(( SECONDS - ${agentsCommsLogReadAt:--100} ))" -ge 60 ] ; then
 		agentsCommsLogReadAt="$SECONDS"
-		boundSize="$( { LC_ALL=C wc -c < "$boundDir/log" ; } 2> /dev/null )" || boundSize=0
+		boundSize="$( { wc -c < "$boundDir/log" ; } 2> /dev/null )" || boundSize=0
 		boundSize="${boundSize//[!0-9]/}"
 		agentsCommsLogBytes="${boundSize:-0}"
 	fi
 	[ "$agentsCommsLogBytes" -gt 131072 ] || return 0
-	{ LC_ALL=C tail -c 65536 "$boundDir/log" | LC_ALL=C sed 1d > "$boundDir/log.aside" && mv -f "$boundDir/log.aside" "$boundDir/log" ; } 2> /dev/null \
+	{ tail -c 65536 "$boundDir/log" | LC_ALL=C sed 1d > "$boundDir/log.aside" && mv -f "$boundDir/log.aside" "$boundDir/log" ; } 2> /dev/null \
 		|| { rm -f "$boundDir/log.aside" 2> /dev/null ; return 0 ; }
 	agentsCommsLogBytes=65536
 	[ "${commsMode:-}" != "--run" ] || exec < /dev/null >> "$boundDir/log" 2>&1
@@ -507,7 +507,7 @@ AgentsToolsSessionCommsOutboxMark(){ ## session, outbox file `<n>.retry`, state 
 	markWhy="${4//[$'\r\n\t']/ }" ; markWhy="${markWhy:0:300}"
 	{ IFS= read -r markLine < "$2" ; } 2> /dev/null || :
 	markLine="${markLine%%$'\t'*}"
-	{ MARK_WHY="$markWhy" LC_ALL=C awk 'NR == 2 { print ENVIRON["MARK_WHY"] ; next ; } { print ; }' "$2" > "$markDir/$markNo.$3.aside" && mv -f "$markDir/$markNo.$3.aside" "$markDir/$markNo.$3" && rm -f "$2" ; } 2> /dev/null \
+	{ MARK_WHY="$markWhy" awk 'NR == 2 { print ENVIRON["MARK_WHY"] ; next ; } { print ; }' "$2" > "$markDir/$markNo.$3.aside" && mv -f "$markDir/$markNo.$3.aside" "$markDir/$markNo.$3" && rm -f "$2" ; } 2> /dev/null \
 		|| { rm -f "$markDir/$markNo.$3.aside" 2> /dev/null ; return 1 ; }
 	type AgentsToolsSessionChatStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	AgentsToolsSessionChatStamp "$1" "$markNo" - "$3"

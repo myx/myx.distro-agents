@@ -83,11 +83,11 @@ rigEnv(){ ## the command's own environment: a workspace of the rig, the origin u
 }
 rigSourced(){ ## the file to source, its arguments -- the status the sourcer reads on the `.` command
 	rigEnv bash -c '. "$1" "${@:2}" ; printf "SOURCED-STATUS=%s\n" "$?"' rig "$@"
-	LC_ALL=C sed -n 's/^SOURCED-STATUS=//p' "$rigTmp/call.out" | LC_ALL=C tail -1
+	sed -n 's/^SOURCED-STATUS=//p' "$rigTmp/call.out" | tail -1
 }
 rigRun(){ ## the file to source, the Run function's arguments -- the status the Run function ends with
 	rigEnv bash -c '. "$1" ; AgentsToolsMemberCommsSlackRun "${@:2}" ; printf "SOURCED-STATUS=%s\n" "$?"' rig "$@"
-	LC_ALL=C sed -n 's/^SOURCED-STATUS=//p' "$rigTmp/call.out" | LC_ALL=C tail -1
+	sed -n 's/^SOURCED-STATUS=//p' "$rigTmp/call.out" | tail -1
 }
 rigDispatched(){ ## the dispatcher's arguments -- the status the dispatcher ends with
 	rigEnv bash "$rigTools" "$@"
@@ -111,12 +111,12 @@ rigAssert "a client stub named for a member that is no client: the dispatcher en
 rigAssert "an operation the router does not know: the dispatcher ends non-zero" "$( rigNonZero "$( rigDispatched --intern-op-comms-slack-nonsense )" )" non-zero
 : > "$RIG_CURL_LOG"
 RIG_REACT_REFUSED=1 rigDispatched --slack-react CRIG00001:1700000000.000100 eyes > "$rigTmp/refused.status"
-rigAssert "a reaction Slack refuses: it asked reactions.add" "$( LC_ALL=C grep -c -x -F reactions.add "$RIG_CURL_LOG" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "asked" : "not-asked" ; }' )" asked
-rigAssert "a reaction Slack refuses: its own error says it was not added" "$( LC_ALL=C grep -c 'COULD NOT REACT' "$rigTmp/call.err" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" said
+rigAssert "a reaction Slack refuses: it asked reactions.add" "$( grep -c -x -F reactions.add "$RIG_CURL_LOG" | awk '{ print ( $1 > 0 ) ? "asked" : "not-asked" ; }' )" asked
+rigAssert "a reaction Slack refuses: its own error says it was not added" "$( grep -c 'COULD NOT REACT' "$rigTmp/call.err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" said
 rigAssert "a reaction Slack refuses: the dispatcher ends non-zero" "$( rigNonZero "$( cat "$rigTmp/refused.status" )" )" non-zero
 : > "$RIG_CURL_LOG"
 rigAssert "control: a reaction Slack accepts: the dispatcher ends 0" "$( rigDispatched --slack-react CRIG00001:1700000000.000100 eyes )" 0
-rigAssert "control: that reaction was asked of Slack" "$( LC_ALL=C grep -c -x -F reactions.add "$RIG_CURL_LOG" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "asked" : "not-asked" ; }' )" asked
+rigAssert "control: that reaction was asked of Slack" "$( grep -c -x -F reactions.add "$RIG_CURL_LOG" | awk '{ print ( $1 > 0 ) ? "asked" : "not-asked" ; }' )" asked
 rigAssert "control: the scopes answer through the dispatcher ends 0" "$( rigDispatched --intern-op-comms-slack-read --print-required-scopes )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

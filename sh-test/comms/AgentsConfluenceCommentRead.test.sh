@@ -54,11 +54,11 @@ rigRead(){
 	rigOut="$( cat "$rigTmp/out" )"
 }
 ## The run's data rows, its header excluded.
-rigRows(){ printf '%s\n' "$rigOut" | LC_ALL=C awk 'NR > 1 && NF > 0 { n++ ; } END { print n + 0 ; }' ; }
+rigRows(){ printf '%s\n' "$rigOut" | awk 'NR > 1 && NF > 0 { n++ ; } END { print n + 0 ; }' ; }
 ## One column of every data row, space-separated, the column named by its number.
-rigCol(){ printf '%s\n' "$rigOut" | LC_ALL=C awk -F'\t' -v c="$1" 'NR > 1 && NF > 0 { printf "%s ", $c ; }' ; }
+rigCol(){ printf '%s\n' "$rigOut" | awk -F'\t' -v c="$1" 'NR > 1 && NF > 0 { printf "%s ", $c ; }' ; }
 ## The ids of the rows in one resolution status, space-separated.
-rigStatus(){ printf '%s\n' "$rigOut" | LC_ALL=C awk -F'\t' -v want="$1" 'NR > 1 && NF > 0 && $7 == want { printf "%s ", $1 ; }' ; }
+rigStatus(){ printf '%s\n' "$rigOut" | awk -F'\t' -v want="$1" 'NR > 1 && NF > 0 && $7 == want { printf "%s ", $1 ; }' ; }
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
@@ -73,19 +73,19 @@ rigRead --page-id 7000000001
 rigAssert 'the footer leg runs' "$rigRc" 0
 rigAssert 'and prints its one footer comment' "$( rigRows )" 1
 rigAssert 'with that comment id in the first column' "$( rigCol 1 )" '8000000001 '
-rigAssert 'and no inline row in it' "$( rigCol 5 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F '7000000001' || : )" 1
+rigAssert 'and no inline row in it' "$( rigCol 5 | LC_ALL=C tr ' ' '\n' | grep -c -x -F '7000000001' || : )" 1
 
 echo '-- 2. --inline adds the inline leg --'
 rigRead --page-id 7000000001 --inline
 rigAssert 'the inline leg runs' "$rigRc" 0
 rigAssert 'and prints one footer row, three inline rows and the reply' "$( rigRows )" 5
-rigAssert 'and every row carries its page' "$( rigCol 5 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F '7000000001' || : )" 5
+rigAssert 'and every row carries its page' "$( rigCol 5 | LC_ALL=C tr ' ' '\n' | grep -c -x -F '7000000001' || : )" 5
 rigAssert 'and every open row keeps its own status, the footer one excepted' "$( rigStatus open )" '8000000011 8000000013 8000000012 '
 rigAssert 'and the resolved row reads resolved, not open' "$( rigStatus resolved )" '8000000014 '
 
 echo '-- 3. a reply is read under its parent, and names it --'
-rigAssert 'the reply names the comment it answers' "$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F'\t' '$1 == "8000000012" { print $8 ; }' )" '8000000011'
-rigAssert 'and a comment that answers nothing names none' "$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F'\t' '$1 == "8000000011" { print "[" $8 "]" ; }' )" '[]'
+rigAssert 'the reply names the comment it answers' "$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "8000000012" { print $8 ; }' )" '8000000011'
+rigAssert 'and a comment that answers nothing names none' "$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "8000000011" { print "[" $8 "]" ; }' )" '[]'
 
 echo '-- 4. --since cuts on version.createdAt, on every leg --'
 rigRead --page-id 7000000001 --inline --since 2026-11-20

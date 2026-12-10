@@ -59,7 +59,7 @@ rigAssert "three messages: the two kept records, then the corrections" "$( LC_AL
 rigAssert "no loaded record is empty" "$( LC_ALL=C awk 'length($0) == 0 { empty++ ; } END { print empty + 0 ; }' "$rigTmp/loaded" )" 0
 rigAssert "the first record is the kept file's own bytes" "$( sed -n 1p "$rigTmp/loaded" )" "$( cat "$rigTmp/x/rec.1" )"
 rigAssert "the second record is the kept file's own bytes" "$( sed -n 2p "$rigTmp/loaded" )" "$( cat "$rigTmp/x/rec.2" )"
-rigAssert "the corrections follow the kept records" "$( sed -n 3p "$rigTmp/loaded" | LC_ALL=C grep -c -F 'RIG-CORRECTIONS' )" 1
+rigAssert "the corrections follow the kept records" "$( sed -n 3p "$rigTmp/loaded" | grep -c -F 'RIG-CORRECTIONS' )" 1
 
 echo "-- 3. the control, both ways, on the first kept record --"
 ## The sentinel form is the defect itself, kept here so the check is seen able to fail: it reads nothing, where the cat form reads all.

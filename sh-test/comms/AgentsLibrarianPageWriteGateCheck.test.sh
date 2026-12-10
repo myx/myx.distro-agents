@@ -123,10 +123,10 @@ rigCall(){ ## member, tool, words... -- one call through the tool file, rc in ri
 	rigRc=$?
 }
 rigCalls(){ ## -- what the fake site was asked, one call a line
-	LC_ALL=C cat "$rigState/calls" 2> /dev/null || :
+	cat "$rigState/calls" 2> /dev/null || :
 }
 rigErrHas(){ ## text -- how many lines of the last call's stderr carry it
-	LC_ALL=C grep -c -F -- "$1" "$rigTmp/err" 2> /dev/null || :
+	grep -c -F -- "$1" "$rigTmp/err" 2> /dev/null || :
 }
 ## A refused call's post is owed and never waited on (AgentsToolsPermissionRefusalPost): the post runs in a job of
 ## its own, so a gate capturing the output is never held by the transport. The rig's stand-in answers the refusal id

@@ -58,9 +58,9 @@ echo "-- a claude-native spawn with a sandbox root --"
 rigGuarded bash "$rigWs/DistroAgentsConsole.sh" --cli claude-native --non-interactive RIG-PROMPT < /dev/null > "$rigTmp/out" 2> "$rigTmp/err"
 [ -f "$rigTmp/claude.argv" ] || rigRefuse "the console never started claude: $( tail -3 "$rigTmp/err" )"
 rigAdded(){ ## directory
-	LC_ALL=C awk -v wantDir="$1" 'previous == "--add-dir" && $0 == wantDir { found = 1 ; } { previous = $0 ; } END { print found ? "yes" : "no" ; }' "$rigTmp/claude.argv"
+	awk -v wantDir="$1" 'previous == "--add-dir" && $0 == wantDir { found = 1 ; } { previous = $0 ; } END { print found ? "yes" : "no" ; }' "$rigTmp/claude.argv"
 }
-rigAssert "no command is missing"                      "$( LC_ALL=C grep -c 'command not found' "$rigTmp/err" || : )" 0
+rigAssert "no command is missing"                      "$( grep -c 'command not found' "$rigTmp/err" || : )" 0
 rigAssert "claude gets --add-dir for input/"           "$( rigAdded "$rigTmp/sandbox/input" )" yes
 rigAssert "and for output/"                            "$( rigAdded "$rigTmp/sandbox/output" )" yes
 
@@ -83,7 +83,7 @@ rigMemberConsole(){ ## cli -- a spawn of rig-member, the claude leg being the ri
 		' rig "$1" < /dev/null > "$rigTmp/member.out" 2> "$rigTmp/member.err"
 }
 rigFlagged(){ ## argv file, flag, directory -- yes when the flag names the directory
-	LC_ALL=C awk -v wantFlag="$2" -v wantDir="$3" 'previous == wantFlag && $0 == wantDir { found = 1 ; } { previous = $0 ; } END { print found ? "yes" : "no" ; }' "$1" 2>/dev/null
+	awk -v wantFlag="$2" -v wantDir="$3" 'previous == wantFlag && $0 == wantDir { found = 1 ; } { previous = $0 ; } END { print found ? "yes" : "no" ; }' "$1" 2>/dev/null
 }
 rm -f "$rigTmp/claude.argv"
 rigMemberConsole claude-native
@@ -115,9 +115,9 @@ rigHarnessTool(){ ## tool, argument object
 		> "$rigTmp/harness.out" 2> "$rigTmp/harness.err"
 }
 rigHarnessTool Write "{\"path\":\"$rigTmp/sandbox/output/x.txt\",\"content\":\"x\"}"
-rigAssert "the harness write into output/ is not refused" "$( LC_ALL=C grep -c 'not in the allowed' "$rigTmp/harness.out" || : )" 0
+rigAssert "the harness write into output/ is not refused" "$( grep -c 'not in the allowed' "$rigTmp/harness.out" || : )" 0
 rigHarnessTool Read "{\"path\":\"$rigTmp/sandbox/input/x.txt\"}"
-rigAssert "the harness read from input/ is not refused"   "$( LC_ALL=C grep -c 'not in the allowed' "$rigTmp/harness.out" || : )" 0
+rigAssert "the harness read from input/ is not refused"   "$( grep -c 'not in the allowed' "$rigTmp/harness.out" || : )" 0
 
 echo "-- the harness scratch directory nests under the spawn sandbox when one is set --"
 rigRealMktemp="$( command -v mktemp )"
@@ -127,12 +127,12 @@ rm -f "$rigTmp/mktemp.argv"
 rigHarnessTool Read "{\"path\":\"$rigTmp/sandbox/input/x.txt\"}"
 ## The harness asks mktemp for two dirs, its own scratch and the task's inside it (AgentsUniversalHarness.sh, AgentsHarnessRun.include): every one under the sandbox's own tmp.
 rigMktempDirs(){ ## where -- how many harness scratch dirs mktemp was asked for, and how many of them lie under that folder
-	printf '%s %s' "$( LC_ALL=C grep -c -F 'AgentsUniversalHarness.XXXXXX' "$rigTmp/mktemp.argv" || : )" "$( LC_ALL=C grep -F 'AgentsUniversalHarness.XXXXXX' "$rigTmp/mktemp.argv" | LC_ALL=C grep -c -F "$1/AgentsUniversalHarness" || : )"
+	printf '%s %s' "$( grep -c -F 'AgentsUniversalHarness.XXXXXX' "$rigTmp/mktemp.argv" || : )" "$( LC_ALL=C grep -F 'AgentsUniversalHarness.XXXXXX' "$rigTmp/mktemp.argv" | grep -c -F "$1/AgentsUniversalHarness" || : )"
 }
 rigAssert "mktemp is asked for the harness scratch dirs, two, each under the sandbox's own tmp" "$( rigMktempDirs "$rigTmp/sandbox/tmp" )" "2 2"
 rigAssert "the sandbox's own tmp folder was actually made"       "$( [ -d "$rigTmp/sandbox/tmp" ] && echo yes || echo no )" yes
 rigHarnessTool Read "{\"path\":\"$rigTmp/sandbox/tmp/x.txt\"}"
-rigAssert "the scratch tmp folder itself is granted to no tool"  "$( LC_ALL=C grep -c 'not in the allowed' "$rigTmp/harness.out" || : )" 1
+rigAssert "the scratch tmp folder itself is granted to no tool"  "$( grep -c 'not in the allowed' "$rigTmp/harness.out" || : )" 1
 
 echo "-- and falls back to the workspace's .local/agents/scratch when no spawn sandbox root is set --"
 rm -f "$rigTmp/mktemp.argv"
@@ -140,7 +140,7 @@ rm -f "$rigTmp/mktemp.argv"
 	MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_AGENT=rig-member \
 	bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool Read ) \
 	> "$rigTmp/fallback.out" 2> "$rigTmp/fallback.err"
-rigAssert "mktemp falls back to the workspace's .local/agents/scratch with no sandbox root, both dirs, and makes nothing outside the workspace" "$( rigMktempDirs "$rigWs/.local/agents/scratch" ) $( LC_ALL=C grep '^/' "$rigTmp/mktemp.argv" | LC_ALL=C grep -c -v -F "$rigWs/" || : )" "2 2 0"
+rigAssert "mktemp falls back to the workspace's .local/agents/scratch with no sandbox root, both dirs, and makes nothing outside the workspace" "$( rigMktempDirs "$rigWs/.local/agents/scratch" ) $( LC_ALL=C grep '^/' "$rigTmp/mktemp.argv" | grep -c -v -F "$rigWs/" || : )" "2 2 0"
 
 echo "-- the harness grants a parent its child's sandbox, by parent-spawn-id --"
 mkdir -p "$rigWs/.local/agents/spawned/rig-child/input" "$rigWs/.local/agents/spawned/rig-child/output"
@@ -156,7 +156,7 @@ rigParentTool(){ ## caller-session-key, tool, argument object
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool "$2" ) \
 		> "$rigTmp/parent.out" 2> "$rigTmp/parent.err"
 }
-rigDenyCount(){ LC_ALL=C grep -c 'not in the allowed' "$rigTmp/parent.out" || : ; }
+rigDenyCount(){ grep -c 'not in the allowed' "$rigTmp/parent.out" || : ; }
 
 rigParentTool rig-parent-key Read "{\"path\":\"$rigWs/.local/agents/spawned/rig-child/output/c.txt\"}"
 rigAssert "a matched parent reads the child's output"        "$( rigDenyCount )" 0

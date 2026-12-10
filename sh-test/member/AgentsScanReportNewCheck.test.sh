@@ -201,7 +201,7 @@ rigKeep "$rigTmp/wake-1.md" "$rigDutyRun" "$rigTmp/wake-1.view"
 rigKeep "$rigTmp/wake-2.md" "$rigDutyRun" "$rigTmp/wake-2.view"
 rigAssert "control: the two scans are not the same report"                                  "$( cmp -s "$rigTmp/wake-1.md" "$rigTmp/wake-2.md" && printf same || printf differs )" differs
 rigAssert "the later scan, which only lost lines, holds nothing new against the earlier one" "$( rigNew "$rigTmp/wake-2.md" "$rigDutyRun" "$rigTmp/wake-1.view" )" "rc=0"
-rigAssert "the earlier scan against the later one: the four lines of the table of spawned sessions" "$( rigNew "$rigTmp/wake-1.md" "$rigDutyRun" "$rigTmp/wake-2.view" | LC_ALL=C grep -c -v '^rc=' )" 4
+rigAssert "the earlier scan against the later one: the four lines of the table of spawned sessions" "$( rigNew "$rigTmp/wake-1.md" "$rigDutyRun" "$rigTmp/wake-2.view" | grep -c -v '^rc=' )" 4
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCAN REPORT NEW CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

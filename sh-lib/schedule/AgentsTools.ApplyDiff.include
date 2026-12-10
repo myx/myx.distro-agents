@@ -16,6 +16,6 @@ DistroAgentsTestingApplyDiff(){ ## scratch
 		LC_ALL=C diff -u -L "a/$diffFile" -L "b/$diffFile" "$diffOld" "$diffNew" || [ $? -eq 1 ] || return 1
 	done < "$diffScratch/changed-files.txt"
 	for diffFile in renames.txt removals.txt ; do
-		[ ! -f "$diffScratch/$diffFile" ] || { printf '# %s\n' "$diffFile" ; LC_ALL=C cat "$diffScratch/$diffFile" ; }
+		[ ! -f "$diffScratch/$diffFile" ] || { printf '# %s\n' "$diffFile" ; cat "$diffScratch/$diffFile" ; }
 	done
 }

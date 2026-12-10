@@ -50,11 +50,11 @@ rigMark="rig-push-$( date +%s )-$$"
 	cd "$rigTmp/ws" && RIG_SCENARIO="$rigTmp" HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
 		bash "$rigTool" --intern-mcp-server --run > "$rigTmp/serve.wire" 2> "$rigTmp/serve.err"
 ) || :
-LC_ALL=C grep -q '"id":1,' "$rigTmp/serve.wire" 2>/dev/null || {
+grep -q '"id":1,' "$rigTmp/serve.wire" 2>/dev/null || {
 	sed 's/^/    /' "$rigTmp/serve.err" >&2
 	rigRefuse "the server did not answer initialize, so nothing was served"
 }
-LC_ALL=C grep -q '^chat.postMessage ' "$rigTmp/calls" || {
+grep -q '^chat.postMessage ' "$rigTmp/calls" || {
 	sed 's/^/    /' "$rigTmp/serve.err" >&2
 	LC_ALL=C grep '"id":2,' "$rigTmp/serve.wire" | sed 's/^/    /' >&2
 	rigRefuse "no send reached the fake curl at all, so there is nothing to read back"
@@ -73,16 +73,16 @@ rigAssert(){ ## what is asserted, got, want
 
 echo "-- a served PushNotification to the event-track channel --"
 rigAssert "the served call reports a sent message" \
-	"$( LC_ALL=C grep '"id":2,' "$rigTmp/serve.wire" | LC_ALL=C grep -F -q -- 'SENT_MESSAGE_TS' && printf 'sent' || printf 'not-sent' )" "sent"
+	"$( LC_ALL=C grep '"id":2,' "$rigTmp/serve.wire" | grep -F -q -- 'SENT_MESSAGE_TS' && printf 'sent' || printf 'not-sent' )" "sent"
 rigAssert "the posted body carries the marker, on the event-track channel" \
-	"$( LC_ALL=C grep -F -- "$rigMark" "$rigTmp/bodies" | LC_ALL=C grep -F -q -- 'CRIGTRACK' && printf 'marker' || printf 'no-marker' )" "marker"
+	"$( LC_ALL=C grep -F -- "$rigMark" "$rigTmp/bodies" | grep -F -q -- 'CRIGTRACK' && printf 'marker' || printf 'no-marker' )" "marker"
 
 echo "-- control: an invalid severity --"
 rigControl="$( LC_ALL=C grep '"id":3,' "$rigTmp/serve.wire" )"
 rigAssert "it is refused for its severity" \
-	"$( LC_ALL=C grep -F -q -- 'severity must be info, warn or alert' <<< "$rigControl" && printf 'refused' || printf 'not-refused' )" "refused"
+	"$( grep -F -q -- 'severity must be info, warn or alert' <<< "$rigControl" && printf 'refused' || printf 'not-refused' )" "refused"
 rigAssert "nothing is sent" \
-	"$( LC_ALL=C grep -F -q -- "$rigMark-control" "$rigTmp/bodies" && printf 'sent' || printf 'not-sent' )" "not-sent"
+	"$( grep -F -q -- "$rigMark-control" "$rigTmp/bodies" && printf 'sent' || printf 'not-sent' )" "not-sent"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ PUSH NOTIFICATION CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2

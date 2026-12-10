@@ -99,7 +99,7 @@ AgentsConsoleManager(){
 	## declared with the mouse and the spacers in its LocalTools.ManagerInterface.include, which the digest
 	## reads. Where the digest cannot be read, nothing is handed on.
 	if [ -z "$managerStyle" ] ; then
-		managerStyle="$( "$BASH" "$managerToolsFile" --manager-config-digest interface 2> /dev/null < /dev/null | LC_ALL=C awk -F'\t' '$1 == "line" && $4 == "MDLT_MANAGER_STYLE" && $7 == "user" { print $6 ; exit ; }' )" || :
+		managerStyle="$( "$BASH" "$managerToolsFile" --manager-config-digest interface 2> /dev/null < /dev/null | awk -F'\t' '$1 == "line" && $4 == "MDLT_MANAGER_STYLE" && $7 == "user" { print $6 ; exit ; }' )" || :
 	fi
 
 	## THE SPACERS AND THE MOUSE OF THIS START, as --manager sets them in the screen's environment alone:

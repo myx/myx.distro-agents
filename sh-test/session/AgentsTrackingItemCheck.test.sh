@@ -88,12 +88,12 @@ rigSpawn(){ ## routine short name, create|none
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy "$@"
 		' rig-tracking keeper-rig --routine "$1" --session-new "--dispatch-doc:$2" --wait <<< "RIG-TASK-TEXT" > "$rigTmp/spawn.out" 2>&1 || rigRc=$?
-	rigItems="$( find "$rigData/board" -type f -name '*.md' 2> /dev/null | LC_ALL=C grep -c . )"
-	rigLinked="$( LC_ALL=C sed -n 's/^spawns: //p' "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | head -1 )"
+	rigItems="$( find "$rigData/board" -type f -name '*.md' 2> /dev/null | grep -c . )"
+	rigLinked="$( sed -n 's/^spawns: //p' "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | head -1 )"
 	rigBriefed="$( [ -e "$rigTmp/brief.keeper-rig" ] && echo briefed || echo none )"
 }
 rigLinkedIsItem(){ ## -- `linked` where the record's spawns: names an item of the board
-	if [ -n "$rigLinked" ] && find "$rigData/board" -type f -name "$rigLinked.md" 2> /dev/null | LC_ALL=C grep -q . ; then printf linked ; else printf "unlinked:${rigLinked:-none}" ; fi
+	if [ -n "$rigLinked" ] && find "$rigData/board" -type f -name "$rigLinked.md" 2> /dev/null | grep -q . ; then printf linked ; else printf "unlinked:${rigLinked:-none}" ; fi
 }
 
 echo "-- 0. control: --dispatch-doc:create makes the item, and the record links it --"
@@ -107,7 +107,7 @@ rigValidate(){ ## short name -- `0`, or `refused` and whether tracking-item is n
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigTesting" --skillset-validate-routine "$rigTmp/routines/magic-team.$1.routine.md" ) > "$rigTmp/validate" 2>&1 < /dev/null || validateRc=$?
 	if [ "$validateRc" -eq 0 ] ; then printf 0 ; return ; fi
-	if LC_ALL=C grep -q -F 'tracking-item' "$rigTmp/validate" ; then printf 'refused named' ; else printf 'refused unnamed' ; fi
+	if grep -q -F 'tracking-item' "$rigTmp/validate" ; then printf 'refused named' ; else printf 'refused unnamed' ; fi
 }
 rigAssert "required, optional and forbidden are taken"          "$( rigValidate rigvalue-required ):$( rigValidate rigvalue-optional ):$( rigValidate rigvalue-forbidden )" "0:0:0"
 rigAssert "another word is refused, naming tracking-item"       "$( rigValidate rigvalue-sometimes )" "refused named"
@@ -118,7 +118,7 @@ rigAssert "an item made, linked by spawns:, and the run briefed" "$rigRc:$rigIte
 
 echo "-- 3. forbidden with an item: refused before any step, naming tracking-item --"
 rigSpawn rigtrackforbidden create
-rigAssert "exit non-zero, no brief, no item, tracking-item named" "$( [ "$rigRc" -ne 0 ] && echo refused || echo started ):$rigBriefed:$rigItems:$( LC_ALL=C grep -c -F 'tracking-item' "$rigTmp/spawn.out" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "refused:none:0:named"
+rigAssert "exit non-zero, no brief, no item, tracking-item named" "$( [ "$rigRc" -ne 0 ] && echo refused || echo started ):$rigBriefed:$rigItems:$( grep -c -F 'tracking-item' "$rigTmp/spawn.out" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "refused:none:0:named"
 
 echo "-- 4. forbidden with no item, and optional with none, start without one --"
 rigSpawn rigtrackforbidden none

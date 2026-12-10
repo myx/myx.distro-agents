@@ -82,7 +82,7 @@ rigCall(){ ## label, background, timeout, action, session, run id, member, body
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" ; rigBody(){ eval "$1" ; } ; AgentsToolsTaskCall "$1" "$2" "$3" "$4" rigBody "$5" ; printf "%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskHandle" "$agentsTaskOut"' \
 		rig "$1" "$2" "$3" "$4" "$8" 2>&1
 }
-rigHead(){ printf '%s\n' "$1" | LC_ALL=C sed -n 1p ; }
+rigHead(){ printf '%s\n' "$1" | sed -n 1p ; }
 ## A call left running is ended, so no polling helper outlives this check.
 rigEndCall(){ ## handle, session
 	local endPid
@@ -102,24 +102,24 @@ echo "-- 1. a busy executor learns of a message in its own session thread --"
 ( sleep 2 ; rigSay "$rigTeam" keeper-rig all 1793750000.000201 "RIG-TO-ALL a message of the session thread" ) &
 rigOut="$( rigCall "rig busy" "" "" "" "$rigTeam" "$rigTeam" magic-coordinator 'sleep 30' )" ; wait
 rigAssert "the call of the session's own founder returns early" "$( rigHead "$rigOut" | cut -d'|' -f1 )" "yes"
-rigAssert "and it says a message arrived for it" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'a message for you arrived in the session chat' )" "1"
+rigAssert "and it says a message arrived for it" "$( printf '%s\n' "$rigOut" | grep -c 'a message for you arrived in the session chat' )" "1"
 rigEndCall "$( rigHead "$rigOut" | cut -d'|' -f2 )" "$rigTeam"
 
 echo "-- 2. nothing is consumed: the message is still the member's floor --"
-rigAssert "the message the call returned on is still the floor of the run" "$( rigFloor "$rigTeam" magic-coordinator | LC_ALL=C grep -c 'RIG-TO-ALL' )" "1"
+rigAssert "the message the call returned on is still the floor of the run" "$( rigFloor "$rigTeam" magic-coordinator | grep -c 'RIG-TO-ALL' )" "1"
 
 echo "-- 3. the control a participant gives: a message naming nobody is not its floor --"
 ( sleep 2 ; rigSay "$rigTeam" keeper-rig all 1793750000.000301 "RIG-TO-ALL-AGAIN for the session, naming nobody" ) &
 rigOut="$( rigCall "rig busy" "" "" "" "$rigTeam" rig-part-1 keeper-myx 'sleep 12' )" ; wait
 rigAssert "a participant's call that outlasts the message is not returned by it" "$( rigHead "$rigOut" | cut -d'|' -f1 )" "no"
-rigAssert "and it says nothing of a message" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'a message for you arrived' )" "0"
+rigAssert "and it says nothing of a message" "$( printf '%s\n' "$rigOut" | grep -c 'a message for you arrived' )" "0"
 
 echo "-- 4. the control a mention gives: a participant is returned by a message that names it --"
 ( sleep 2 ; rigSay "$rigTeam" keeper-rig keeper-myx 1793750000.000401 "RIG-FOR-YOU @keeper-myx please look" ) &
 rigOut="$( rigCall "rig busy" "" "" "" "$rigTeam" rig-part-2 keeper-myx 'sleep 30' )" ; wait
 rigAssert "the participant's call returns early on a message that names it" "$( rigHead "$rigOut" | cut -d'|' -f1 )" "yes"
 rigEndCall "$( rigHead "$rigOut" | cut -d'|' -f2 )" "$rigTeam"
-rigAssert "and that message is still its floor too" "$( rigFloor "$rigTeam" keeper-myx | LC_ALL=C grep -c 'RIG-FOR-YOU' )" "1"
+rigAssert "and that message is still its floor too" "$( rigFloor "$rigTeam" keeper-myx | grep -c 'RIG-FOR-YOU' )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ BUSY RUN IMMEDIATE MESSAGE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

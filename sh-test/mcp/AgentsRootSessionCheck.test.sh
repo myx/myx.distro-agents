@@ -138,26 +138,26 @@ rigAssert "the server answered tools/list" "$( [ -s "$rustList" ] && printf yes 
 rigAssert "the server lists a RootSession tool" "$( [ -n "$rustAt" ] && printf yes || printf no )" yes
 if [ -n "$rustAt" ] ; then
 	rustProps="$( LC_ALL=C awk -v path="result.tools.$rustAt.inputSchema.properties" -v mode=keys -f "$rigField" < "$rustList" 2> /dev/null || : )"
-	rigAssert "it declares the 'operation' argument" "$( printf '%s\n' "$rustProps" | LC_ALL=C grep -qx -- operation && printf yes || printf no )" yes
-	rigAssert "it declares the 'session' argument" "$( printf '%s\n' "$rustProps" | LC_ALL=C grep -qx -- session && printf yes || printf no )" yes
-	rigAssert "it declares the 'token' argument" "$( printf '%s\n' "$rustProps" | LC_ALL=C grep -qx -- token && printf yes || printf no )" yes
-	rigAssert "it declares the call's intent 'description'" "$( printf '%s\n' "$rustProps" | LC_ALL=C grep -qx -- description && printf yes || printf no )" yes
+	rigAssert "it declares the 'operation' argument" "$( printf '%s\n' "$rustProps" | grep -qx -- operation && printf yes || printf no )" yes
+	rigAssert "it declares the 'session' argument" "$( printf '%s\n' "$rustProps" | grep -qx -- session && printf yes || printf no )" yes
+	rigAssert "it declares the 'token' argument" "$( printf '%s\n' "$rustProps" | grep -qx -- token && printf yes || printf no )" yes
+	rigAssert "it declares the call's intent 'description'" "$( printf '%s\n' "$rustProps" | grep -qx -- description && printf yes || printf no )" yes
 	rigAssert "it requires the operation" "$( LC_ALL=C awk -v path="result.tools.$rustAt.inputSchema.required.0" -v optional=1 -f "$rigField" < "$rustList" 2> /dev/null || : )" operation
 fi
 rustAnswer="$( rigReply "$rigTmp/s1.wire" 3 )"
 rigAssert "the server answered the mint" "$( [ -s "$rustAnswer" ] && printf yes || printf no )" yes
 rustText="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustAnswer" 2> /dev/null || : )"
-rustId="$( printf '%s\n' "$rustText" | LC_ALL=C sed -n "s/^SESSION: //p" | LC_ALL=C head -n 1 )"
-rustToken="$( printf '%s\n' "$rustText" | LC_ALL=C sed -n "s/^TOKEN: //p" | LC_ALL=C head -n 1 )"
-rustUse="$( printf '%s\n' "$rustText" | LC_ALL=C sed -n "s/^USE: //p" | LC_ALL=C head -n 1 )"
+rustId="$( printf '%s\n' "$rustText" | sed -n "s/^SESSION: //p" | head -n 1 )"
+rustToken="$( printf '%s\n' "$rustText" | sed -n "s/^TOKEN: //p" | head -n 1 )"
+rustUse="$( printf '%s\n' "$rustText" | sed -n "s/^USE: //p" | head -n 1 )"
 rigAssert "the mint is not an error" "$( rigIsError "$rustAnswer" )" no
 rigAssert "it returns a session id" "$( [ -n "$rustId" ] && printf yes || printf no )" yes
 rigAssert "the id is a bare name" "$( rigBare "$rustId" )" yes
 rigAssert "it returns the token mint printed" "$( [ -n "$rustToken" ] && printf yes || printf no )" yes
 rigAssert "the token is a bare value" "$( rigBare "$rustToken" )" yes
 rigAssert "it returns a short instruction on where to use it" \
-	"$( printf '%s\n' "$rustUse" | LC_ALL=C grep -q 'RootSession' && printf yes || printf no )" yes
-rigAssert "the instruction is one line" "$( printf '%s\n' "$rustUse" | LC_ALL=C grep -c . )" 1
+	"$( printf '%s\n' "$rustUse" | grep -q 'RootSession' && printf yes || printf no )" yes
+rigAssert "the instruction is one line" "$( printf '%s\n' "$rustUse" | grep -c . )" 1
 rigAssert "no result carries a path-shaped value" "$( rigPathless "$rustText" )" yes
 
 echo "-- a new server adopts the minted id with the token, and nothing else is written --"
@@ -169,8 +169,8 @@ rustWs="$rigTmp/s2/ws"
 rustMintAnswer="$( rigReply "$rigTmp/s2a.wire" 3 )"
 rigAssert "the server answered the mint" "$( [ -s "$rustMintAnswer" ] && printf yes || printf no )" yes
 rustMintText="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustMintAnswer" 2> /dev/null || : )"
-rustId="$( printf '%s\n' "$rustMintText" | LC_ALL=C sed -n "s/^SESSION: //p" | LC_ALL=C head -n 1 )"
-rustToken="$( printf '%s\n' "$rustMintText" | LC_ALL=C sed -n "s/^TOKEN: //p" | LC_ALL=C head -n 1 )"
+rustId="$( printf '%s\n' "$rustMintText" | sed -n "s/^SESSION: //p" | head -n 1 )"
+rustToken="$( printf '%s\n' "$rustMintText" | sed -n "s/^TOKEN: //p" | head -n 1 )"
 rigAssert "the mint is not an error" "$( rigIsError "$rustMintAnswer" )" no
 {
 	printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
@@ -180,7 +180,7 @@ rustAdoptAnswer="$( rigReply "$rigTmp/s2b.wire" 3 )"
 rigAssert "a new server answered the adopt" "$( [ -s "$rustAdoptAnswer" ] && printf yes || printf no )" yes
 rustAdoptText="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustAdoptAnswer" 2> /dev/null || : )"
 rigAssert "the adopt is not an error" "$( rigIsError "$rustAdoptAnswer" )" no
-rigAssert "the new server adopted the id minted before it" "$( printf '%s\n' "$rustAdoptText" | LC_ALL=C sed -n "s/^SESSION: //p" | LC_ALL=C head -n 1 )" "$rustId"
+rigAssert "the new server adopted the id minted before it" "$( printf '%s\n' "$rustAdoptText" | sed -n "s/^SESSION: //p" | head -n 1 )" "$rustId"
 rigAssert "the session's own record folder exists" "$( [ -d "$rustWs/.local/agents/sessions/$rustId" ] && printf yes || printf no )" yes
 rigAssert "the token mint printed is kept for a later process" \
 	"$( [ -s "$rustWs/.local/agents/sessions/$rustId/root-session.token" ] && IFS= read -r rustKept < "$rustWs/.local/agents/sessions/$rustId/root-session.token" ; printf '%s' "${rustKept:-}" )" "$rustToken"
@@ -202,8 +202,8 @@ rustFirst="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$ri
 rustSecond="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustSecondAnswer" 2> /dev/null || : )"
 rigAssert "both mints returned the facts" "$( [ -n "$rustFirst" ] && [ -n "$rustSecond" ] && printf yes || printf no )" yes
 rigAssert "the second mint returns the same id and token" "$rustSecond" "$rustFirst"
-rigAssert "the second mint created no second session folder" "$( find "$rustWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | LC_ALL=C grep -c . )" 1
-rigAssert "the second mint created no second token record" "$( find "$rustWs/.local/agents/sessions" -name root-session.token -type f 2> /dev/null | LC_ALL=C grep -c . )" 1
+rigAssert "the second mint created no second session folder" "$( find "$rustWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | grep -c . )" 1
+rigAssert "the second mint created no second token record" "$( find "$rustWs/.local/agents/sessions" -name root-session.token -type f 2> /dev/null | grep -c . )" 1
 rigAssert "the second mint result carries no path" "$( rigPathless "$rustSecond" )" yes
 
 echo "-- adopt takes the token; tokenless, unknown and wrong-token adopts are refused --"
@@ -216,8 +216,8 @@ rustUnknown="99999999-8888-7777-6666-555555555555"
 rustMintAnswer="$( rigReply "$rigTmp/s4a.wire" 3 )"
 rigAssert "the server answered the mint" "$( [ -s "$rustMintAnswer" ] && printf yes || printf no )" yes
 rustMintText="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustMintAnswer" 2> /dev/null || : )"
-rustId="$( printf '%s\n' "$rustMintText" | LC_ALL=C sed -n "s/^SESSION: //p" | LC_ALL=C head -n 1 )"
-rustToken="$( printf '%s\n' "$rustMintText" | LC_ALL=C sed -n "s/^TOKEN: //p" | LC_ALL=C head -n 1 )"
+rustId="$( printf '%s\n' "$rustMintText" | sed -n "s/^SESSION: //p" | head -n 1 )"
+rustToken="$( printf '%s\n' "$rustMintText" | sed -n "s/^TOKEN: //p" | head -n 1 )"
 ## A second server adopts, then refuses, in order: each call needs what the one before it printed, and the server answers requests in parallel.
 rigSequence "$rigTmp/s4b.wire" "$rustWs" \
 	'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
@@ -229,7 +229,7 @@ rigSequence "$rigTmp/s4b.wire" "$rustWs" \
 	"$( rigCall 8 no-such-operation )" > /dev/null
 rustAdoptAnswer="$( rigReply "$rigTmp/s4b.wire" 3 )"
 rigAssert "adopt with the minted id and token is not an error" "$( rigIsError "$rustAdoptAnswer" )" no
-rigAssert "it adopts the id minted before it" "$( printf '%s\n' "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustAdoptAnswer" 2> /dev/null || : )" | LC_ALL=C sed -n "s/^SESSION: //p" | LC_ALL=C head -n 1 )" "$rustId"
+rigAssert "it adopts the id minted before it" "$( printf '%s\n' "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustAdoptAnswer" 2> /dev/null || : )" | sed -n "s/^SESSION: //p" | head -n 1 )" "$rustId"
 rigAssert "the adopt result carries no path" "$( rigPathless "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustAdoptAnswer" 2> /dev/null || : )" )" yes
 rustNoTokenAnswer="$( rigReply "$rigTmp/s4b.wire" 4 )"
 rustNoTokenText="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustNoTokenAnswer" 2> /dev/null || : )"
@@ -244,13 +244,13 @@ rustWrongTokenAnswer="$( rigReply "$rigTmp/s4b.wire" 6 )"
 rigAssert "a wrong token is refused" "$( rigIsError "$rustWrongTokenAnswer" )" yes
 rigAssert "the wrong-token refusal carries no path" "$( rigPathless "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustWrongTokenAnswer" 2> /dev/null || : )" )" yes
 rigAssert "the refusals changed nothing: the server still carries the adopted id" \
-	"$( printf '%s\n' "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$( rigReply "$rigTmp/s4b.wire" 7 )" 2> /dev/null || : )" | LC_ALL=C sed -n "s/^SESSION: //p" | LC_ALL=C head -n 1 )" "$rustId"
-rigAssert "info prints no token" "$( printf '%s\n' "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$( rigReply "$rigTmp/s4b.wire" 7 )" 2> /dev/null || : )" | LC_ALL=C sed -n "s/^TOKEN: //p" | LC_ALL=C head -n 1 )" ""
+	"$( printf '%s\n' "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$( rigReply "$rigTmp/s4b.wire" 7 )" 2> /dev/null || : )" | sed -n "s/^SESSION: //p" | head -n 1 )" "$rustId"
+rigAssert "info prints no token" "$( printf '%s\n' "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$( rigReply "$rigTmp/s4b.wire" 7 )" 2> /dev/null || : )" | sed -n "s/^TOKEN: //p" | head -n 1 )" ""
 rigAssert "info carries no path" "$( rigPathless "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$( rigReply "$rigTmp/s4b.wire" 7 )" 2> /dev/null || : )" )" yes
 rustOpAnswer="$( rigReply "$rigTmp/s4b.wire" 8 )"
 rigAssert "an unknown operation is refused" "$( rigIsError "$rustOpAnswer" )" yes
 rigAssert "the unknown-operation refusal is fixed text, not the caller's value" \
-	"$( printf '%s\n' "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustOpAnswer" 2> /dev/null || : )" | LC_ALL=C grep -q 'not one of mint, adopt, info' && printf yes || printf no )" yes
+	"$( printf '%s\n' "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustOpAnswer" 2> /dev/null || : )" | grep -q 'not one of mint, adopt, info' && printf yes || printf no )" yes
 rigAssert "the refused id created no session folder" "$( [ ! -e "$rustWs/.local/agents/sessions/$rustUnknown" ] && printf yes || printf no )" yes
 
 echo "-- path-shaped caller values are refused without being repeated --"
@@ -260,7 +260,7 @@ rustWs="$rigTmp/s4b/ws"
 	rigCall 3 mint
 } | rigServer "$rigTmp/s4b-a.wire" "$rustWs"
 rustPathMint="$( rigReply "$rigTmp/s4b-a.wire" 3 )"
-rustPathId="$( printf '%s\n' "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustPathMint" 2> /dev/null || : )" | LC_ALL=C sed -n "s/^SESSION: //p" | LC_ALL=C head -n 1 )"
+rustPathId="$( printf '%s\n' "$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustPathMint" 2> /dev/null || : )" | sed -n "s/^SESSION: //p" | head -n 1 )"
 rigAssert "control: the mint for the path cases returned a session" "$( rigIsError "$rustPathMint" ):$( [ -n "$rustPathId" ] && printf yes || printf no )" "no:yes"
 rigSequence "$rigTmp/s4b-b.wire" "$rustWs" \
 	'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
@@ -276,16 +276,16 @@ for rustPathAt in 3 4 5 6 ; do
 done
 rustPathOpText="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$( rigReply "$rigTmp/s4b-b.wire" 3 )" 2> /dev/null || : )"
 rigAssert "the unknown-operation refusal is its fixed text" \
-	"$( printf '%s\n' "$rustPathOpText" | LC_ALL=C grep -q 'not one of mint, adopt, info' && printf yes || printf no )" yes
+	"$( printf '%s\n' "$rustPathOpText" | grep -q 'not one of mint, adopt, info' && printf yes || printf no )" yes
 rustPathIdText="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$( rigReply "$rigTmp/s4b-b.wire" 4 )" 2> /dev/null || : )"
 rigAssert "the unknown-id refusal does not repeat 'etc'" \
-	"$( printf '%s\n' "$rustPathIdText" | LC_ALL=C grep -q 'etc' && printf no || printf yes )" yes
+	"$( printf '%s\n' "$rustPathIdText" | grep -q 'etc' && printf no || printf yes )" yes
 rigAssert "and does not repeat 'passwd'" \
-	"$( printf '%s\n' "$rustPathIdText" | LC_ALL=C grep -q 'passwd' && printf no || printf yes )" yes
+	"$( printf '%s\n' "$rustPathIdText" | grep -q 'passwd' && printf no || printf yes )" yes
 rustPathTokenText="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$( rigReply "$rigTmp/s4b-b.wire" 6 )" 2> /dev/null || : )"
 rigAssert "the wrong-token refusal does not repeat the token's path" \
-	"$( printf '%s\n' "$rustPathTokenText" | LC_ALL=C grep -q '\.\.' && printf no || printf yes )" yes
-rigAssert "no path-shaped caller value created a session folder" "$( find "$rustWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | LC_ALL=C grep -c . )" 1
+	"$( printf '%s\n' "$rustPathTokenText" | grep -q '\.\.' && printf no || printf yes )" yes
+rigAssert "no path-shaped caller value created a session folder" "$( find "$rustWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | grep -c . )" 1
 
 echo "-- no Slack message, no board item and no team channel is written --"
 rustWs="$rigTmp/s5/ws"
@@ -296,11 +296,11 @@ rustWs="$rigTmp/s5/ws"
 rustAnswer="$( rigReply "$rigTmp/s5.wire" 3 )"
 rigAssert "the server answered the mint" "$( [ -s "$rustAnswer" ] && printf yes || printf no )" yes
 rustText="$( LC_ALL=C awk -v path="result.content.0.text" -v optional=1 -f "$rigField" < "$rustAnswer" 2> /dev/null || : )"
-rustId="$( printf '%s\n' "$rustText" | LC_ALL=C sed -n "s/^SESSION: //p" | LC_ALL=C head -n 1 )"
+rustId="$( printf '%s\n' "$rustText" | sed -n "s/^SESSION: //p" | head -n 1 )"
 rigAssert "control: the mint returned a session" "$( rigIsError "$rustAnswer" ):$( [ -n "$rustId" ] && printf yes || printf no )" "no:yes"
 rigAssert "no Slack call was made" "$( [ ! -s "$rigSlack/calls" ] && printf yes || printf no )" yes
 rigAssert "no Slack body was sent" "$( [ ! -s "$rigSlack/bodies" ] && printf yes || printf no )" yes
-rigAssert "no board item was written" "$( find "$rustWs" -path '*/board/*' -type f 2> /dev/null | LC_ALL=C grep -c . )" 0
+rigAssert "no board item was written" "$( find "$rustWs" -path '*/board/*' -type f 2> /dev/null | grep -c . )" 0
 rigAssert "no team channel (session thread) was opened" "$( [ ! -e "$rustWs/.local/agents/sessions/$rustId/session.thread" ] && printf yes || printf no )" yes
 rigAssert "no team data is written" "$( [ ! -e "$rustWs/.local/agents/team-data-root" ] && printf yes || printf no )" yes
 

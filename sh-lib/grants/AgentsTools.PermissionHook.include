@@ -13,7 +13,7 @@ AgentsToolsPermissionPlannedIgnored(){ ## member, session id, dispatch item, ent
 	type AgentsToolsPermissionEventTrack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 	local ignoredDir ignoredKey
 	ignoredDir="$( AgentsToolsPermissionSessionDir "$2" )" || return 0
-	ignoredKey="$( printf '%s' "$4" | LC_ALL=C cksum )" || return 0
+	ignoredKey="$( printf '%s' "$4" | cksum )" || return 0
 	ignoredKey="${ignoredKey// /-}"
 	mkdir "$ignoredDir/planned-ignored-$ignoredKey" 2>/dev/null || return 0
 	AgentsToolsPermissionEventTrack "$1" "$2" --kind refusal --session-id "$2" --field what="Planned allow ignored" \

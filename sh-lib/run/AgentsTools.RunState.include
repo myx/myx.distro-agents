@@ -45,7 +45,7 @@ AgentsToolsRunKilled(){ ## session id, run id (may be empty)
 	case "${2:-}" in ''|-|.|..|*/*) ;; *) AgentsSessionRunRecordInto killedRun "$2" || : ;; esac
 	[ -n "$killedRun" ] || case "${1:-}" in ''|-|.|..|*/*) return 1 ;; *) AgentsSessionRunRecordInto killedRun "$1" || : ;; esac
 	[ -n "$killedRun" ] || return 1
-	LC_ALL=C awk '
+	awk '
 		NR == 1 { if ( $0 != "---" ) { exit ; } next ; }
 		$0 == "---" { exit ; }
 		/^killed-(by|at): ./ { killedHit = 1 ; }

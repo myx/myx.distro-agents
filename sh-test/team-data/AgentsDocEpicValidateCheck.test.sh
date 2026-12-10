@@ -42,7 +42,7 @@ rigRun(){ ## kind, file|--from-stdin -- rc in rigRc, the rows in $rigTmp/said.ou
 		MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigTool" --intern-doc-validate "$1" "$2" ) > "$rigTmp/said.out" 2> "$rigTmp/said.err" < "${rigStdin:-/dev/null}" || rigRc=$?
 }
 rigRows(){ ## the rows of the last run as rule@line, comma-separated, in the order printed
-	LC_ALL=C sed -n -E 's/^.*:([0-9]+): ([a-z-]+): .*$/\2@\1/p' "$rigTmp/said.out" | LC_ALL=C tr '\n' ',' | LC_ALL=C sed 's/,$//'
+	LC_ALL=C sed -n -E 's/^.*:([0-9]+): ([a-z-]+): .*$/\2@\1/p' "$rigTmp/said.out" | LC_ALL=C tr '\n' ',' | sed 's/,$//'
 }
 ## An epic of the given lines, the clean one unless a case changes it: $rigD/<name>.epic.md
 ## Every Done bullet names this check, since a bullet that names none draws a `report-epic-done` row (AgentsEpicDoneProofCheck).
@@ -128,7 +128,7 @@ rigCheck empty
 rigAssert "a feature with no open item and no moved item is a row"   "$rigRc:$( rigRows )" "1:epic-empty@10"
 rigEpic moved "${rigCleanLines[@]:0:11}" '1. Moved to 20261102-rig.epic.md, section S4.' '2. Moved to 20261102-rig.epic.md, section S5: what moved.' "${rigCleanLines[@]:12}"
 rigCheck moved
-rigAssert "a feature of moved items only has no row of its own"      "$( rigRows | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -c -E '^epic-(empty|owner)' || : )" 0
+rigAssert "a feature of moved items only has no row of its own"      "$( rigRows | LC_ALL=C tr ',' '\n' | grep -c -E '^epic-(empty|owner)' || : )" 0
 
 echo "-- the Done section --"
 rigEpic nodone "${rigCleanLines[@]:0:13}"

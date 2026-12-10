@@ -106,7 +106,7 @@ rigCall(){ ## result file, member, session, command...
 rigHolds(){ ## folder -- HOLDS <layer>, or NOT-HOLDS
 	rigCall "$rigTmp/holds-$1.out" "$rigMember" "$rigRunId" \
 		bash "$rigTools" --intern-op-permission-holds "$rigMember" Write "$rigWs/$1/repo/source/myx/p/d/a.sh" --session-id "$rigRunId"
-	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds-$1.out" 2> /dev/null | LC_ALL=C head -1
+	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds-$1.out" 2> /dev/null | head -1
 }
 ## The apply tool's plan of the same path.
 rigPlan(){ ## result stem, folder
@@ -123,7 +123,7 @@ echo "-- 1. the floor, a standing row, a session grant and a task grant: held, a
 ## The session grant: the coordinator passes a write of its own standing row on.
 rigCall "$rigTmp/pass.out" "$rigPasser" rig-coord \
 	bash "$rigTools" --pass-permission --team-member "$rigPasser" --to "$rigMember" --tool Write --target "$rigWs/SESSGR/**" --kind session --session-id "$rigSession"
-rigPassLine="$( LC_ALL=C grep -E '^GRANT: session ' "$rigTmp/pass.out" 2> /dev/null | LC_ALL=C head -1 )"
+rigPassLine="$( LC_ALL=C grep -E '^GRANT: session ' "$rigTmp/pass.out" 2> /dev/null | head -1 )"
 [ -n "$rigPassLine" ] || { cat "$rigTmp/pass.out" >&2 ; rigRefuse "the rig's session grant was not passed" ; }
 ## The task grant: the item's own permission set, applied.
 printf 'scope: task\nitem: %s\nsession-id: %s\nparticipants: %s\nentry: Write:%s/TASKGR/**\n' \
@@ -131,51 +131,51 @@ printf 'scope: task\nitem: %s\nsession-id: %s\nparticipants: %s\nentry: Write:%s
 rigCall "$rigTmp/set.out" "$rigMember" "$rigRunId" \
 	bash -c 'MDSC_CMD=rig ; . "$1" ; AgentsToolsPermissionSetApply "$2" human-owner' rig \
 	"$rigPackage/sh-lib/grants/AgentsTools.InternOpPermission.include" set-ask-rig
-[ "$( LC_ALL=C grep -c -E '^GRANT: set ' "$rigTmp/set.out" 2> /dev/null || : )" = 1 ] || { cat "$rigTmp/set.out" >&2 ; rigRefuse "the rig's task grant was not applied" ; }
+[ "$( grep -c -E '^GRANT: set ' "$rigTmp/set.out" 2> /dev/null || : )" = 1 ] || { cat "$rigTmp/set.out" >&2 ; rigRefuse "the rig's task grant was not applied" ; }
 ## The floor's folder sits in the workspace's own temp, so its path is read from there.
 rigHoldsFloor(){ rigCall "$rigTmp/holds-floor.out" "$rigMember" "$rigRunId" \
 	bash "$rigTools" --intern-op-permission-holds "$rigMember" Write "$rigWs/.local/temp/FLOOR/repo/source/myx/p/d/a.sh" --session-id "$rigRunId"
-	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds-floor.out" 2> /dev/null | LC_ALL=C head -1 ; }
+	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds-floor.out" 2> /dev/null | head -1 ; }
 rigPlanFloor(){ rigCall "$rigTmp/plan-floor.out" "$rigMember" "$rigRunId" \
 	bash -c '. "$1" ; shift ; DistroAgentsTesting --apply-tool "$@"' rig "$rigFn" \
 	plan --repository "$rigWs/.local/temp/FLOOR/repo" --scratch "$rigScratch" ; }
 rigAssert "the model holds the floor's write" "$( rigHoldsFloor )" "HOLDS floor"
 rigPlanFloor
 rigAssert "and the plan of that file is accepted" \
-	"$( LC_ALL=C grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan-floor.out" ):$( LC_ALL=C grep -c 'GRANT REFUSED' "$rigTmp/plan-floor.out" )" "1:0"
+	"$( grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan-floor.out" ):$( grep -c 'GRANT REFUSED' "$rigTmp/plan-floor.out" )" "1:0"
 rigAssert "the model holds the standing row's write" "$( rigHolds STANDROW )" "HOLDS standing"
 rigPlan "$rigTmp/plan-standrow" STANDROW
 rigAssert "and the plan of that file is accepted" \
-	"$( LC_ALL=C grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan-standrow.out" ):$( LC_ALL=C grep -c 'GRANT REFUSED' "$rigTmp/plan-standrow.out" )" "1:0"
+	"$( grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan-standrow.out" ):$( grep -c 'GRANT REFUSED' "$rigTmp/plan-standrow.out" )" "1:0"
 rigAssert "the model holds the session grant's write" "$( rigHolds SESSGR | LC_ALL=C cut -d' ' -f1,2 )" "HOLDS passed"
 rigPlan "$rigTmp/plan-sessgr" SESSGR
 rigAssert "and the plan of that file is accepted" \
-	"$( LC_ALL=C grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan-sessgr.out" ):$( LC_ALL=C grep -c 'GRANT REFUSED' "$rigTmp/plan-sessgr.out" )" "1:0"
+	"$( grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan-sessgr.out" ):$( grep -c 'GRANT REFUSED' "$rigTmp/plan-sessgr.out" )" "1:0"
 rigAssert "the model holds the task grant's write" "$( rigHolds TASKGR | LC_ALL=C cut -d' ' -f1,2 )" "HOLDS set"
 rigPlan "$rigTmp/plan-taskgr" TASKGR
 rigAssert "and the plan of that file is accepted" \
-	"$( LC_ALL=C grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan-taskgr.out" ):$( LC_ALL=C grep -c 'GRANT REFUSED' "$rigTmp/plan-taskgr.out" )" "1:0"
+	"$( grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan-taskgr.out" ):$( grep -c 'GRANT REFUSED' "$rigTmp/plan-taskgr.out" )" "1:0"
 
 ## ---------------------------------------------------------------- the writes the model refuses
 echo "-- 2. a path no layer grants, and one a deny row takes away: refused, with one REFUSAL-ID --"
 rigAssert "the model refuses the ungranted write" "$( rigHolds NONE )" "NOT-HOLDS"
 rigPlan "$rigTmp/plan-none" NONE
 rigAssert "the plan refuses it, naming the member and the path" \
-	"$( LC_ALL=C grep -c -F "GRANT REFUSED: $rigWs/NONE/repo/source/myx/p/d/a.sh -- $rigMember holds no grant for it" "$rigTmp/plan-none.out" )" 1
+	"$( grep -c -F "GRANT REFUSED: $rigWs/NONE/repo/source/myx/p/d/a.sh -- $rigMember holds no grant for it" "$rigTmp/plan-none.out" )" 1
 rigAssert "with its one REFUSAL-ID" "$( rigRefusalIdCount "$rigTmp/plan-none.out" )" 1
 rigAssert "the model refuses the denied write" "$( rigHolds DENIED )" "NOT-HOLDS"
 rigPlan "$rigTmp/plan-denied" DENIED
 rigAssert "the plan refuses it, with its one REFUSAL-ID" \
-	"$( LC_ALL=C grep -c -F 'GRANT REFUSED' "$rigTmp/plan-denied.out" ):$( rigRefusalIdCount "$rigTmp/plan-denied.out" )" "1:1"
+	"$( grep -c -F 'GRANT REFUSED' "$rigTmp/plan-denied.out" ):$( rigRefusalIdCount "$rigTmp/plan-denied.out" )" "1:1"
 
 ## ---------------------------------------------------------------- the route of that refusal
 echo "-- 3. the refusal's route answers: it names who can grant the write --"
-rigNoneId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/plan-none.out" | LC_ALL=C head -1 )"
+rigNoneId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/plan-none.out" | head -1 )"
 [ -n "$rigNoneId" ] || rigRefuse "the refused plan printed no refusal id"
 rigCall "$rigTmp/route.out" "$rigMember" "$rigRunId" \
 	bash "$rigTools" --intern-op-permission-route "$rigMember" --session-id "$rigRunId" --refusal-id "$rigNoneId" --address-to "$rigPasser"
 rigAssert "the route names a party the ask can reach" \
-	"$( LC_ALL=C grep -c -E '^ROUTE: (human-owner|magic-coordinator)$' "$rigTmp/route.out" )" 1
+	"$( grep -c -E '^ROUTE: (human-owner|magic-coordinator)$' "$rigTmp/route.out" )" 1
 rigAssert "and the member is never told it holds the write already" \
 	"$( LC_ALL=C grep -c -i 'holds every entry already' "$rigTmp/route.out" )" 0
 

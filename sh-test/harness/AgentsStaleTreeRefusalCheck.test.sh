@@ -52,21 +52,21 @@ rigCall(){ ## tool, argument object, call name
 		> "$rigTmp/$3.out" 2> "$rigTmp/$3.err" || :
 }
 rigRefused(){ ## call name -- yes where the stale-tree refusal is in the result
-	LC_ALL=C grep -q 'a stale copy of the tooling this workspace does not run from' "$rigTmp/$1.out" && printf yes || printf no
+	grep -q 'a stale copy of the tooling this workspace does not run from' "$rigTmp/$1.out" && printf yes || printf no
 }
 
 echo "-- 1. the file tools refuse the stale tree --"
 rigCall Read "{\"path\":\"$rigStale\"}" read
-rigAssert "Read is refused"                            "$( rigRefused read ):$( LC_ALL=C grep -c 'stale line' "$rigTmp/read.out" )" "yes:0"
+rigAssert "Read is refused"                            "$( rigRefused read ):$( grep -c 'stale line' "$rigTmp/read.out" )" "yes:0"
 rigAssert "the refusal names MDLT_ORIGIN"              "$( LC_ALL=C grep -c "MDLT_ORIGIN is $rigOrigin" "$rigTmp/read.out" )" 1
 rigCall Write "{\"path\":\"$rigStale\",\"content\":\"written\"}" write
 rigAssert "Write is refused, nothing written"          "$( rigRefused write ):$( cat "$rigStale" )" "yes:stale line"
 rigCall Edit "{\"path\":\"$rigStale\",\"old_string\":\"stale\",\"new_string\":\"edited\"}" edit
 rigAssert "Edit is refused, nothing written"           "$( rigRefused edit ):$( cat "$rigStale" )" "yes:stale line"
 rigCall Grep "{\"pattern\":\"stale\",\"path\":\"$rigTmp/ws/.local/myx\"}" grep
-rigAssert "Grep is refused"                            "$( rigRefused grep ):$( LC_ALL=C grep -c 'stale.txt' "$rigTmp/grep.out" )" "yes:0"
+rigAssert "Grep is refused"                            "$( rigRefused grep ):$( grep -c 'stale.txt' "$rigTmp/grep.out" )" "yes:0"
 rigCall Glob "{\"pattern\":\"*.txt\",\"path\":\"$rigTmp/ws/.local/myx\"}" glob
-rigAssert "Glob is refused"                            "$( rigRefused glob ):$( LC_ALL=C grep -c 'stale.txt' "$rigTmp/glob.out" )" "yes:0"
+rigAssert "Glob is refused"                            "$( rigRefused glob ):$( grep -c 'stale.txt' "$rigTmp/glob.out" )" "yes:0"
 
 echo "-- 2. Bash runs a command naming the tree on MDLT_ORIGIN's tree instead, and says so; the stale copy is never read --"
 rigRewritten(){ ## call name -- yes where the result says the command was sent to the origin's tree
@@ -74,13 +74,13 @@ rigRewritten(){ ## call name -- yes where the result says the command was sent t
 }
 rm -f "$rigTmp/inside/mark"
 rigCall Bash "{\"command\":\"cat $rigStale ; touch $rigTmp/inside/mark\",\"cwd\":\"$rigTmp/inside\",\"background\":false}" bash-abs
-rigAssert "the absolute path runs on the origin's tree, the stale file unread" "$( rigRewritten bash-abs ):$( LC_ALL=C grep -c 'stale line' "$rigTmp/bash-abs.out" ):$( LC_ALL=C grep -c -F "$rigOrigin/myx/rig.pkg/stale.txt" "$rigTmp/bash-abs.out" )" "yes:0:1"
+rigAssert "the absolute path runs on the origin's tree, the stale file unread" "$( rigRewritten bash-abs ):$( grep -c 'stale line' "$rigTmp/bash-abs.out" ):$( grep -c -F "$rigOrigin/myx/rig.pkg/stale.txt" "$rigTmp/bash-abs.out" )" "yes:0:1"
 rigCall Bash "{\"command\":\"true\",\"cwd\":\"$rigTmp/ws/.local/myx/rig.pkg\",\"background\":false}" bash-cwd
 rigAssert "a cwd in the tree is refused"               "$( rigRefused bash-cwd )" yes
 
 echo "-- 3. the same tools beside the tree run --"
 rigCall Read "{\"path\":\"$rigTmp/inside/live.txt\"}" read-live
-rigAssert "Read beside it reads"                       "$( LC_ALL=C grep -c 'live line' "$rigTmp/read-live.out" )" 1
+rigAssert "Read beside it reads"                       "$( grep -c 'live line' "$rigTmp/read-live.out" )" 1
 rigCall Bash "{\"command\":\"touch $rigTmp/inside/mark\",\"cwd\":\"$rigTmp/inside\",\"background\":false}" bash-live
 rigAssert "Bash beside it runs"                        "$( [ -e "$rigTmp/inside/mark" ] && printf ran || printf none )" ran
 
@@ -104,36 +104,36 @@ rigAssert "and refuses with another origin"            "$( MMDAPP="$rigTmp/ws" M
 echo "-- 5. from the workspace root a relative path and a comment are refused; another workspace's path and any text from another folder run --"
 ## Every row here reads the command's own output, so a row is green only where the command that ran is the command written.
 rigStaleLines(){ ## call name -- how many stale-tree lines the result carries, of either wording
-	LC_ALL=C grep -c 'a stale copy of the tooling' "$rigTmp/$1.out" 2> /dev/null || :
+	grep -c 'a stale copy of the tooling' "$rigTmp/$1.out" 2> /dev/null || :
 }
 rigCall Bash "{\"command\":\"cat .local/myx/rig.pkg/stale.txt\",\"cwd\":\"$rigTmp/ws\",\"background\":false}" bash-rel-bare
-rigAssert "a bare relative path is refused, and the stale file unread" "$( rigRefused bash-rel-bare ):$( LC_ALL=C grep -c 'stale line' "$rigTmp/bash-rel-bare.out" )" "yes:0"
+rigAssert "a bare relative path is refused, and the stale file unread" "$( rigRefused bash-rel-bare ):$( grep -c 'stale line' "$rigTmp/bash-rel-bare.out" )" "yes:0"
 rigCall Bash "{\"command\":\"cat ./.local/myx/rig.pkg/stale.txt\",\"cwd\":\"$rigTmp/ws\",\"background\":false}" bash-rel-dot
-rigAssert "a ./-prefixed relative path is refused the same way" "$( rigRefused bash-rel-dot ):$( LC_ALL=C grep -c 'stale line' "$rigTmp/bash-rel-dot.out" )" "yes:0"
+rigAssert "a ./-prefixed relative path is refused the same way" "$( rigRefused bash-rel-dot ):$( grep -c 'stale line' "$rigTmp/bash-rel-dot.out" )" "yes:0"
 rigCall Bash "{\"command\":\"printf 'the comment row ran\\\\n' # see .local/myx/ for the tooling copy\",\"cwd\":\"$rigTmp/ws\",\"background\":false}" bash-comment
 ## From the workspace root the gate cannot tell a comment from a path, so the row expects the refusal: refusing costs one
 ## re-run, where rewriting rewords what a colleague wrote and leaves no trace.
-rigAssert "a comment naming the tree at the workspace root is refused" "$( rigRefused bash-comment ):$( LC_ALL=C grep -c 'the comment row ran' "$rigTmp/bash-comment.out" )" "yes:0"
+rigAssert "a comment naming the tree at the workspace root is refused" "$( rigRefused bash-comment ):$( grep -c 'the comment row ran' "$rigTmp/bash-comment.out" )" "yes:0"
 rigCall Bash "{\"command\":\"cat $rigTmp/other-ws/.local/myx/rig.pkg/theirs.txt\",\"cwd\":\"$rigTmp/ws\",\"background\":false}" bash-other-ws
-rigAssert "another workspace's path runs unchanged" "$( rigStaleLines bash-other-ws ):$( LC_ALL=C grep -c 'another workspace line' "$rigTmp/bash-other-ws.out" )" "0:1"
+rigAssert "another workspace's path runs unchanged" "$( rigStaleLines bash-other-ws ):$( grep -c 'another workspace line' "$rigTmp/bash-other-ws.out" )" "0:1"
 
 ## The same two texts from a folder outside the workspace root, where `.local/myx/` names something else entirely.
 ## The read is guarded: from `inside/` the path names nothing, and an unguarded failure ends the command under `-e` before
 ## its own line runs, which would read as a refusal.
 rigCall Bash "{\"command\":\"cat .local/myx/rig.pkg/stale.txt || : ;\\nprintf 'the relative row ran\\\\n'\",\"cwd\":\"$rigTmp/inside\",\"background\":false}" bash-rel-elsewhere
-rigAssert "a relative path from another folder runs unchanged" "$( rigStaleLines bash-rel-elsewhere ):$( LC_ALL=C grep -c 'the relative row ran' "$rigTmp/bash-rel-elsewhere.out" )" "0:1"
+rigAssert "a relative path from another folder runs unchanged" "$( rigStaleLines bash-rel-elsewhere ):$( grep -c 'the relative row ran' "$rigTmp/bash-rel-elsewhere.out" )" "0:1"
 rigCall Bash "{\"command\":\"printf 'the comment elsewhere ran\\\\n' # see .local/myx/ for the tooling copy\",\"cwd\":\"$rigTmp/inside\",\"background\":false}" bash-comment-elsewhere
-rigAssert "a comment from another folder runs unchanged" "$( rigStaleLines bash-comment-elsewhere ):$( LC_ALL=C grep -c 'the comment elsewhere ran' "$rigTmp/bash-comment-elsewhere.out" )" "0:1"
+rigAssert "a comment from another folder runs unchanged" "$( rigStaleLines bash-comment-elsewhere ):$( grep -c 'the comment elsewhere ran' "$rigTmp/bash-comment-elsewhere.out" )" "0:1"
 
 ## The root has more than one spelling, and each of them resolves to it: a call with no cwd, `.`, and a doubled slash.
 ## The arm reads the cwd the call gives, so each spelling reaches the same decision or the refusal is missed. A `$MMDAPP/.`
 ## cwd is absent here on purpose: the gate refuses it at AgentsHarnessPathAllowed before the arm is reached at all.
 rigCall Bash "{\"command\":\"cat .local/myx/rig.pkg/stale.txt\",\"cwd\":\".\",\"background\":false}" bash-rel-cwd-dot
-rigAssert "a relative path with the cwd spelled . is refused" "$( rigRefused bash-rel-cwd-dot ):$( LC_ALL=C grep -c 'stale line' "$rigTmp/bash-rel-cwd-dot.out" )" "yes:0"
+rigAssert "a relative path with the cwd spelled . is refused" "$( rigRefused bash-rel-cwd-dot ):$( grep -c 'stale line' "$rigTmp/bash-rel-cwd-dot.out" )" "yes:0"
 rigCall Bash "{\"command\":\"cat .local/myx/rig.pkg/stale.txt\",\"background\":false}" bash-rel-cwd-none
-rigAssert "a relative path with no cwd at all is refused" "$( rigRefused bash-rel-cwd-none ):$( LC_ALL=C grep -c 'stale line' "$rigTmp/bash-rel-cwd-none.out" )" "yes:0"
+rigAssert "a relative path with no cwd at all is refused" "$( rigRefused bash-rel-cwd-none ):$( grep -c 'stale line' "$rigTmp/bash-rel-cwd-none.out" )" "yes:0"
 rigCall Bash "{\"command\":\"cat .local/myx/rig.pkg/stale.txt\",\"cwd\":\"$rigTmp/ws//\",\"background\":false}" bash-rel-cwd-doubled
-rigAssert "a relative path with the cwd spelled $MMDAPP// is refused" "$( rigRefused bash-rel-cwd-doubled ):$( LC_ALL=C grep -c 'stale line' "$rigTmp/bash-rel-cwd-doubled.out" )" "yes:0"
+rigAssert "a relative path with the cwd spelled $MMDAPP// is refused" "$( rigRefused bash-rel-cwd-doubled ):$( grep -c 'stale line' "$rigTmp/bash-rel-cwd-doubled.out" )" "yes:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ STALE TREE REFUSAL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

@@ -44,7 +44,7 @@ printf 'for rigEntry in "%s/myx"/* ; do %s "$rigEntry" "$rigDest/x" ; done\n' "$
 printf 'rigPackage="%s/myx/myx.distro-agents"\n%s "$rigPackage" "$rigDest"\n' "$rigOriginVar" "$rigLink" > "$rigTmp/sample/throughvar.sh"
 printf 'rigWs="$MMDAPP/.local/temp/rig"\n%s "$rigWs/.local/myx/rig/x" "$rigDest"\n%s "$rigDest/a" "$rigDest/b"\n' "$rigLink" "$rigLink" > "$rigTmp/sample/ownership.sh"
 rigAssert "the reader finds the direct origin link, the loop over the origin and the variable holding it" \
-	"$( python3 -I -B "$rigScanner" "$rigTmp/sample/direct.sh" "$rigTmp/sample/loop.sh" "$rigTmp/sample/throughvar.sh" | LC_ALL=C cut -d: -f1 | LC_ALL=C sort -u | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $( python3 -I -B "$rigScanner" "$rigTmp/sample/direct.sh" "$rigTmp/sample/loop.sh" "$rigTmp/sample/throughvar.sh" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "3 3"
+	"$( python3 -I -B "$rigScanner" "$rigTmp/sample/direct.sh" "$rigTmp/sample/loop.sh" "$rigTmp/sample/throughvar.sh" | LC_ALL=C cut -d: -f1 | LC_ALL=C sort -u | wc -l | LC_ALL=C tr -d ' ' ) $( python3 -I -B "$rigScanner" "$rigTmp/sample/direct.sh" "$rigTmp/sample/loop.sh" "$rigTmp/sample/throughvar.sh" | wc -l | LC_ALL=C tr -d ' ' )" "3 3"
 rigAssert "and it finds nothing in the rig's own links, nor in a comment" \
 	"$( python3 -I -B "$rigScanner" "$rigTmp/sample/ownership.sh" ; printf '## %s %s/myx x\n' "$rigLink" "$rigOriginVar" > "$rigTmp/sample/comment.sh" ; python3 -I -B "$rigScanner" "$rigTmp/sample/comment.sh" )" ""
 
@@ -54,25 +54,25 @@ printf 'rig\n' > "$rigTmp/from/lib/one.sh" ; chmod +x "$rigTmp/from/lib/one.sh"
 printf 'rig\n' > "$rigTmp/from/two.txt"
 rigCopyTree "$rigTmp/from" "$rigTmp/to" || rigAssert "the copy is made" "copy failed" "made"
 rigAssert "the copy holds the tree, the file's mode and no link" \
-	"$( cd "$rigTmp/to" && find . -mindepth 1 | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' ) $( ls -l "$rigTmp/to/lib/one.sh" | LC_ALL=C cut -c1-10 ) $( find "$rigTmp/to" -type l | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" \
+	"$( cd "$rigTmp/to" && find . -mindepth 1 | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' ) $( ls -l "$rigTmp/to/lib/one.sh" | LC_ALL=C cut -c1-10 ) $( find "$rigTmp/to" -type l | wc -l | LC_ALL=C tr -d ' ' )" \
 	"./lib ./lib/one.sh ./two.txt -rwxr-xr-x 0"
 rigAssert "a link in the source comes out as the file it named, so a copy holds no link at all" \
-	"$( $rigLink "$rigTmp/to/two.txt" "$rigTmp/from/three.link" && rigCopyTree "$rigTmp/from" "$rigTmp/to2" ; find "$rigTmp/to2" -type l | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $( cat "$rigTmp/to2/three.link" 2> /dev/null )" "0 rig"
+	"$( $rigLink "$rigTmp/to/two.txt" "$rigTmp/from/three.link" && rigCopyTree "$rigTmp/from" "$rigTmp/to2" ; find "$rigTmp/to2" -type l | wc -l | LC_ALL=C tr -d ' ' ) $( cat "$rigTmp/to2/three.link" 2> /dev/null )" "0 rig"
 rigAssert "a source that is not there is refused, and named" \
-	"$( rigCopyTree "$rigTmp/absent" "$rigTmp/to3" 2> "$rigTmp/to3.err" && printf made || printf refused ) $( LC_ALL=C grep -c 'no such source' "$rigTmp/to3.err" || : ) $( [ -e "$rigTmp/to3" ] && printf made || printf nothing )" "refused 1 nothing"
+	"$( rigCopyTree "$rigTmp/absent" "$rigTmp/to3" 2> "$rigTmp/to3.err" && printf made || printf refused ) $( grep -c 'no such source' "$rigTmp/to3.err" || : ) $( [ -e "$rigTmp/to3" ] && printf made || printf nothing )" "refused 1 nothing"
 
 echo "-- 4. the copy survives a cp with no clone, as GNU cp is --"
 mkdir -p "$rigTmp/bin"
 printf '#!/bin/sh\nfor rigWord in "$@" ; do [ "$rigWord" != "-Rcp" ] || exit 1 ; [ "$rigWord" != "-RLcp" ] || exit 1 ; done\nexec /bin/cp "$@"\n' > "$rigTmp/bin/cp"
 chmod +x "$rigTmp/bin/cp"
 rigAssert "with a cp that refuses the clone option the copy is still made, and is real" \
-	"$( PATH="$rigTmp/bin:$PATH" rigCopyTree "$rigTmp/from" "$rigTmp/to4" && printf made || printf failed ) $( cat "$rigTmp/to4/two.txt" 2> /dev/null ) $( find "$rigTmp/to4" -type l | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "made rig 0"
+	"$( PATH="$rigTmp/bin:$PATH" rigCopyTree "$rigTmp/from" "$rigTmp/to4" && printf made || printf failed ) $( cat "$rigTmp/to4/two.txt" 2> /dev/null ) $( find "$rigTmp/to4" -type l | wc -l | LC_ALL=C tr -d ' ' )" "made rig 0"
 
 echo "-- 5. a distro-workspace rig holds its packages as copies --"
 rigWs="$rigTmp/distro"
 rigDistroWorkspace "$rigWs/ws" rig-repository || rigRefuse "the rig's workspace could not be made"
 rigAssert "every package of the rig's tooling is a real folder, none a link" \
-	"$( find "$rigWs/ws/.local/myx" -mindepth 1 -maxdepth 1 -type l | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $( find "$rigWs/ws/.local/myx" -mindepth 1 -maxdepth 1 -type d ! -type l | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' | LC_ALL=C sed 's/^[1-9][0-9]*$/some/' )" "0 some"
+	"$( find "$rigWs/ws/.local/myx" -mindepth 1 -maxdepth 1 -type l | wc -l | LC_ALL=C tr -d ' ' ) $( find "$rigWs/ws/.local/myx" -mindepth 1 -maxdepth 1 -type d ! -type l | wc -l | LC_ALL=C tr -d ' ' | LC_ALL=C sed 's/^[1-9][0-9]*$/some/' )" "0 some"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RIG SOURCE LINK CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

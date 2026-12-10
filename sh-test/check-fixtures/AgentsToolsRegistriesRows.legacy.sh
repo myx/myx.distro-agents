@@ -179,7 +179,7 @@ AgentsToolsRegistryLegacyRecordedRun(){ ## spawn id
 		## The header reader gives the value as one word: the pid, then the start, joined by `_`.
 		case "$runNamed" in [0-9]*_?*) ;; *) continue ;; esac
 		case "${runNamed%%_*}" in *[!0-9]*) continue ;; esac
-		runNow="$( LC_ALL=C ps -o lstart= -p "${runNamed%%_*}" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+		runNow="$( LC_ALL=C ps -o lstart= -p "${runNamed%%_*}" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 		[ -n "$runNow" ] && [ "$runNow" = "${runNamed#*_}" ] && return 0
 	done
 	return 1

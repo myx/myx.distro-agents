@@ -52,7 +52,7 @@ rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace; rc
 	cat "$rigTmp/out" "$rigTmp/err" >> "$rigTmp/all"
 }
 rigRefused(){ ## -- rc, what stdout held in bytes, and whether stderr names an error
-	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( LC_ALL=C grep -c -F -- '⛔ ERROR: DistroAgentsTools --manager-subsystem-read:' "$rigTmp/err" || : )"
+	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( grep -c -F -- '⛔ ERROR: DistroAgentsTools --manager-subsystem-read:' "$rigTmp/err" || : )"
 }
 rigTree(){ ## -- every file of the rig, each with the sum of its bytes, as one sum
 	( cd "$rigTmp" && find ws home skills -type f 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
@@ -67,7 +67,7 @@ readme	$rigWs/.local/myx/myx.distro-deploy/README.md
 
 The deploy side."
 rigRun "$rigOp" agents
-rigAssert "another toolset, the console's own, reads the same way from its installed copy" "$rigRc $( LC_ALL=C sed -n '1,2p' "$rigTmp/out" | LC_ALL=C tr '\t' '|' | LC_ALL=C tr '\n' '/' )" "0 repository|git@github.com:myx/myx.distro-agents.git/readme|$rigWs/.local/myx/myx.distro-agents/README.md/"
+rigAssert "another toolset, the console's own, reads the same way from its installed copy" "$rigRc $( sed -n '1,2p' "$rigTmp/out" | LC_ALL=C tr '\t' '|' | LC_ALL=C tr '\n' '/' )" "0 repository|git@github.com:myx/myx.distro-agents.git/readme|$rigWs/.local/myx/myx.distro-agents/README.md/"
 
 echo "-- 2. a package that declares no repository, and one with no README --"
 rigRun "$rigOp" remote
@@ -75,17 +75,17 @@ rigAssert "a package whose project.inf declares no repository reads -, and one w
 
 echo "-- 3. a missing toolset is read from the source tree of the origin --"
 rigRun "$rigOp" source
-rigAssert "the toolset that is not installed reads the project.inf and README of the origin's source tree, its repository as the real one declares it" "$rigRc $( LC_ALL=C sed -n '1,2p' "$rigTmp/out" | LC_ALL=C tr '\t' '|' | LC_ALL=C tr '\n' '/' )" "0 repository|git@github.com:myx/myx.distro-source.git/readme|$MDLT_ORIGIN/myx/myx.distro-source/README.md/"
+rigAssert "the toolset that is not installed reads the project.inf and README of the origin's source tree, its repository as the real one declares it" "$rigRc $( sed -n '1,2p' "$rigTmp/out" | LC_ALL=C tr '\t' '|' | LC_ALL=C tr '\n' '/' )" "0 repository|git@github.com:myx/myx.distro-source.git/readme|$MDLT_ORIGIN/myx/myx.distro-source/README.md/"
 
 echo "-- 4. what it refuses --"
 rigRun "$rigOp" no-such-thing
-rigAssert "a word that is none of the six is refused, rc 1, nothing printed, and names the six" "$( rigRefused ) $( LC_ALL=C grep -c -F -- '.local, system, deploy, source, remote, agents' "$rigTmp/err" || : )" "1 0 1 1"
+rigAssert "a word that is none of the six is refused, rc 1, nothing printed, and names the six" "$( rigRefused ) $( grep -c -F -- '.local, system, deploy, source, remote, agents' "$rigTmp/err" || : )" "1 0 1 1"
 rigRun "$rigOp"
 rigAssert "no word is refused with its syntax" "$( rigRefused )" "1 0 1"
 rigRun "$rigOp" deploy extra
 rigAssert "a second word is refused" "$( rigRefused )" "1 0 1"
 rigRun "$rigOp" ../deploy
-rigAssert "a path in place of a subsystem is refused and not repeated" "$( rigRefused ) $( LC_ALL=C grep -c -F -- '../deploy' "$rigTmp/err" || : )" "1 0 1 0"
+rigAssert "a path in place of a subsystem is refused and not repeated" "$( rigRefused ) $( grep -c -F -- '../deploy' "$rigTmp/err" || : )" "1 0 1 0"
 rigAssert "it only reads: no file of the rig was written, made or removed" "$( rigTree )" "$rigTreeBefore"
 
 echo "-- 5. from inside a member's session, and the help pair --"
@@ -93,7 +93,7 @@ rigPre=( "MDAT_SPAWN_AGENT=magic-coordinator" )
 rigRun "$rigOp" deploy
 rigPre=()
 rigAssert "a member's session is refused, magic-coordinator's too, rc 1, nothing printed" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
-rigAssert "the operation has its syntax echo, its syntax line and its entry, once each" "$( LC_ALL=C grep -c -x -F -- "echo \"📘 syntax: DistroAgentsTools.fn.sh $rigOp <subsystem>\" >&2" "$rigHere/help/Help.DistroAgentsTools.include" || : ) $( LC_ALL=C grep -c -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigOp <subsystem>" "$rigHere/help/Help.DistroAgentsTools.help.md" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s <subsystem>' "$rigOp" )" "$rigHere/help/Help.DistroAgentsTools.help.md" || : )" "1 1 1"
+rigAssert "the operation has its syntax echo, its syntax line and its entry, once each" "$( grep -c -x -F -- "echo \"📘 syntax: DistroAgentsTools.fn.sh $rigOp <subsystem>\" >&2" "$rigHere/help/Help.DistroAgentsTools.include" || : ) $( grep -c -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigOp <subsystem>" "$rigHere/help/Help.DistroAgentsTools.help.md" || : ) $( grep -c -x -F -- "$( printf '\t\t%s <subsystem>' "$rigOp" )" "$rigHere/help/Help.DistroAgentsTools.help.md" || : )" "1 1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SUBSYSTEM READ CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

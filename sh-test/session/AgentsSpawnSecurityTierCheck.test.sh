@@ -97,10 +97,10 @@ rigSpawn(){ ## the proxy's own arguments...
 		bash "$rigTool" --intern-op-agent-spawn-proxy rig-member "$@" --dispatch-doc:none --wait --context rig-tier 2>&1 <<< 'RIG-TASK-TEXT' ) )" ; rigSpawnRc=$?
 }
 rigLastSession(){ ## the session id the last spawn's own output names
-	printf '%s\n' "$rigSpawnOut" | LC_ALL=C sed -n 's/^SESSION_ID=//p' | LC_ALL=C head -1
+	printf '%s\n' "$rigSpawnOut" | sed -n 's/^SESSION_ID=//p' | head -1
 }
 rigHeaderOf(){ ## session, header -- the value the record of that session carries
-	LC_ALL=C sed -n "s/^$2: //p" "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2> /dev/null | LC_ALL=C head -1
+	LC_ALL=C sed -n "s/^$2: //p" "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2> /dev/null | head -1
 }
 rigTierOf(){ ## session -- what the session's own folder records
 	cat "$rigWs/.local/agents/sessions/$1/security.tier" 2> /dev/null || :
@@ -114,9 +114,9 @@ rigScope ""
 rigRoutine magic-team.rig-ctl.routine.md ""
 rigSpawn
 rigAssert "the proxy launches a plain spawn: the console stand-in is accepted" \
-	"$( printf '%s\n' "$rigSpawnOut" | LC_ALL=C grep -c -E '^LAUNCHED=true|^STATUS=succeeded' )" 2
+	"$( printf '%s\n' "$rigSpawnOut" | grep -c -E '^LAUNCHED=true|^STATUS=succeeded' )" 2
 rigAssert "and the task text the check sends on stdin reached the console's brief" \
-	"$( LC_ALL=C grep -c -F 'RIG-TASK-TEXT' "$rigScenario/brief" 2> /dev/null )" 1
+	"$( grep -c -F 'RIG-TASK-TEXT' "$rigScenario/brief" 2> /dev/null )" 1
 rigAssert "the routine fixture's own frontmatter reads back through the package's key reader" \
 	"$( ( . "$rigPackage/sh-lib/routine/AgentsTools.RoutineRequirements.include" 2> /dev/null ; AgentsToolsRoutineKeyOwn "$rigSkills/magic-team/magic-team.rig-ctl.routine.md" requires-session-kind ) 2> /dev/null )" \
 	coworking
@@ -131,7 +131,7 @@ rigScope ""
 rigSpawn --security-tier private
 rigSpawnSession="$( rigLastSession )"
 rigAssert "the proxy accepts --security-tier private" \
-	"$( printf '%s\n' "$rigSpawnOut" | LC_ALL=C grep -c -F -- 'invalid option: --security-tier' )" 0
+	"$( printf '%s\n' "$rigSpawnOut" | grep -c -F -- 'invalid option: --security-tier' )" 0
 rigAssert "the spawn record's header names the tier chosen" "$( rigHeaderOf "$rigSpawnSession" security-tier )" private
 
 echo "-- 2. the flag stands ahead of everything else --"
@@ -164,9 +164,9 @@ echo "-- 7. the tier lands in the session's own folder, once --"
 rigSpawn --security-tier private
 rigSortieSession="$( rigLastSession )"
 rigAssert "the session's own folder holds the tier its record names" "$( rigTierOf "$rigSortieSession" )" private
-rigAssert "as one line" "$( [ -f "$rigWs/.local/agents/sessions/$rigSortieSession/security.tier" ] && LC_ALL=C wc -l < "$rigWs/.local/agents/sessions/$rigSortieSession/security.tier" | LC_ALL=C tr -d ' ' || printf none )" 1
+rigAssert "as one line" "$( [ -f "$rigWs/.local/agents/sessions/$rigSortieSession/security.tier" ] && wc -l < "$rigWs/.local/agents/sessions/$rigSortieSession/security.tier" | LC_ALL=C tr -d ' ' || printf none )" 1
 rigAssert "and no record of it stands anywhere outside a session's own folder" \
-	"$( [ "$( find "$rigWs/.local" -name 'security.tier' 2> /dev/null | LC_ALL=C grep -c . )" = "$( find "$rigWs/.local" -name 'security.tier' 2> /dev/null | LC_ALL=C grep -c -E '/sessions/[^/]+/security.tier$' )" ] && printf all-in-sessions || printf elsewhere )" all-in-sessions
+	"$( [ "$( find "$rigWs/.local" -name 'security.tier' 2> /dev/null | grep -c . )" = "$( find "$rigWs/.local" -name 'security.tier' 2> /dev/null | grep -c -E '/sessions/[^/]+/security.tier$' )" ] && printf all-in-sessions || printf elsewhere )" all-in-sessions
 
 echo "-- 8. a second spawn into the same session keeps the tier it holds --"
 rigSpawn --security-tier private
@@ -182,7 +182,7 @@ rigSpawn --security-tier secret
 rigAssert "a fifth word is refused" "$( rigOutcome "$rigSpawnRc" )" refused
 rigAssert "nothing reached the console" "[$( [ -s "$rigScenario/brief" ] && printf launched || printf none )]" "[none]"
 rigAssert "and no session folder and no spawn record took the word" \
-	"$( find "$rigWs/.local/agents" -name 'security.tier' -newer "$rigScenario/brief" 2> /dev/null | LC_ALL=C grep -c . )" 0
+	"$( find "$rigWs/.local/agents" -name 'security.tier' -newer "$rigScenario/brief" 2> /dev/null | grep -c . )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SPAWN SECURITY TIER CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

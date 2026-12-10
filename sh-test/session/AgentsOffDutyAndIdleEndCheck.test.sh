@@ -84,7 +84,7 @@ rigWork="$( rigRecord rig-run-work magic-coordinator.work-duty.routine.md )"
 rigAssert "off-duty, the flags allow a work-duty: told to go" \
 	"$( rigAsk off-duty "$rigOff" yes | LC_ALL=C cut -d' ' -f1 )" "0"
 rigAssert "and the reason says why" \
-	"$( rigAsk off-duty "$rigOff" yes | LC_ALL=C grep -c -F 'the flags allow a work-duty now' )" "1"
+	"$( rigAsk off-duty "$rigOff" yes | grep -c -F 'the flags allow a work-duty now' )" "1"
 
 echo "-- 2. the two controls --"
 rigAssert "CONTROL: off-duty, the flags allow no work-duty: it stays" \
@@ -100,7 +100,7 @@ printf -- '- [x] the work it was given\n- [x] the report it gave\n' > "$rigIdleL
 rigAssert "its list holds nothing pending: told to go" \
 	"$( rigAsk idle "$rigIdle" | LC_ALL=C cut -d' ' -f1 )" "0"
 rigAssert "and the reason names the empty list" \
-	"$( rigAsk idle "$rigIdle" | LC_ALL=C grep -c -F 'its list holds nothing pending' )" "1"
+	"$( rigAsk idle "$rigIdle" | grep -c -F 'its list holds nothing pending' )" "1"
 
 echo "-- 4. the controls for it --"
 printf -- '- [x] the work it was given\n- [ ] the question it still owes\n' > "$rigIdleList"

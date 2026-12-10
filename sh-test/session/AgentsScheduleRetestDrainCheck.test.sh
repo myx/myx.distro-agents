@@ -103,7 +103,7 @@ rigClear(){
 }
 rigPaceAllows='pace: 0.2s machinery a call, 169 calls in 5 minutes -- under 4s, a duty start is allowed'
 rigPaceHeld='pace: 12.4s machinery a call, 40 calls in 5 minutes -- over 4s, a duty start is held'
-rigPidStarted="$( LC_ALL=C ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C sed -e 's/^ *//' -e 's/ *$//' )"
+rigPidStarted="$( LC_ALL=C ps -o lstart= -p "$$" 2> /dev/null | sed -e 's/^ *//' -e 's/ *$//' )"
 
 echo "-- 1. a request waits, no drain holds the lock, the pace allows a start --"
 rigClear ; rigWaitRequest retest-rig-0001

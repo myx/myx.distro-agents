@@ -106,7 +106,7 @@ AgentsSessionTokensRollupRows(){ ## item name...
 		&& [ -z "$( find "${MMDAPP%/}/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -newer "$rollupCache" -print -quit 2> /dev/null )" ] ; then
 		for rollupWant in "$@" ; do
 			rollupWant="${rollupWant##*/}" ; rollupWant="${rollupWant%.md}"
-			LC_ALL=C awk -F'\t' -v item="$rollupWant" '$1 == item { print ; exit ; }' "$rollupCache" 2> /dev/null
+			awk -F'\t' -v item="$rollupWant" '$1 == item { print ; exit ; }' "$rollupCache" 2> /dev/null
 		done
 		return 0
 	fi
@@ -119,7 +119,7 @@ AgentsSessionTokensRollupRows(){ ## item name...
 	rollupRows="$( {
 		[ ${#rollupItems[@]} -eq 0 ] || printf '%s\n' "${rollupItems[@]}"
 		[ ${#rollupRecords[@]} -eq 0 ] || printf '%s\n' "${rollupRecords[@]}"
-	} | LC_ALL=C awk -v want="$( { [ ${#rollupItems[@]} -eq 0 ] || printf '%s\n' "${rollupItems[@]}" ; [ ${#rollupRecords[@]} -eq 0 ] || printf '%s\n' "${rollupRecords[@]}" ; } | LC_ALL=C sed 's#^.*/##' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" \
+	} | awk -v want="$( { [ ${#rollupItems[@]} -eq 0 ] || printf '%s\n' "${rollupItems[@]}" ; [ ${#rollupRecords[@]} -eq 0 ] || printf '%s\n' "${rollupRecords[@]}" ; } | sed 's#^.*/##' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTokensRollup.awk" 2> /dev/null )"
 	## The index is best effort: a store the caller cannot write still answers from the walk above, never empty.
 	if [ -n "$rollupRows" ] && mkdir -p "${rollupCache%/*}" 2> /dev/null ; then
@@ -127,19 +127,19 @@ AgentsSessionTokensRollupRows(){ ## item name...
 	fi
 	for rollupWant in "$@" ; do
 		rollupWant="${rollupWant##*/}" ; rollupWant="${rollupWant%.md}"
-		printf '%s\n' "$rollupRows" | LC_ALL=C awk -F'\t' -v item="$rollupWant" '$1 == item { print ; exit ; }'
+		printf '%s\n' "$rollupRows" | awk -F'\t' -v item="$rollupWant" '$1 == item { print ; exit ; }'
 	done
 	return 0
 }
 
 ## One row of AgentsSessionTokensRollupRows output, by item name; empty for none.
 AgentsSessionTokensRollupRowOf(){ ## rows, item name
-	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' -v item="${2%.md}" '$1 == item { print ; exit ; }'
+	printf '%s\n' "$1" | awk -F'\t' -v item="${2%.md}" '$1 == item { print ; exit ; }'
 }
 
 ## One display line from a rollup row: `tokens: in=... out=... (incl. N sub-sessions)`.
 AgentsSessionTokensRollupText(){ ## rollup row, label (default tokens)
-	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' -v label="${2:-tokens}" 'NF >= 6 {
+	printf '%s\n' "$1" | awk -F'\t' -v label="${2:-tokens}" 'NF >= 6 {
 		printf "%s: in=%s cache-read=%s cache-write=%s out=%s", label, $2, $3, $4, $5
 		if ( $6 > 0 ) printf " (incl. %d sub-session%s)", $6, ( $6 == 1 ? "" : "s" )
 		printf "\n"

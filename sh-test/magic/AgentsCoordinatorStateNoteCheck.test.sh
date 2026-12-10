@@ -83,7 +83,7 @@ rigAssert "one count line for each state, live"           "$( rigBoardFn AgentsT
 rigAssert "active and blocked items, by state, nothing else" "$( rigBoardFn AgentsToolsBoardActiveItems | tr '\n' ' ' )" "running/task-rig-running.md review/task-rig-review.md pending/task-rig-pending.md blocked/task-rig-blocked.md "
 rigN=1
 while [ "$rigN" -le 44 ] ; do rigOwnerBoardWrite running "task-rig-cap-$rigN.md" -- '---\ntype: task\n---\n\nx\n' ; rigN=$(( rigN + 1 )) ; done
-rigAssert "the list is capped at 40, the rest counted"    "$( rigBoardFn AgentsToolsBoardActiveItems | LC_ALL=C awk 'NF { n++ ; last = $0 ; } END { print n " " last ; }' )" "41 (+8 more)"
+rigAssert "the list is capped at 40, the rest counted"    "$( rigBoardFn AgentsToolsBoardActiveItems | awk 'NF { n++ ; last = $0 ; } END { print n " " last ; }' )" "41 (+8 more)"
 rm -f "$rigData/board/running"/task-rig-cap-*.md
 
 echo "-- state note write: stamps --"
@@ -95,22 +95,22 @@ rigAssert "last-iteration-timestamp is stamped"           "$( rigField "$rigHbNo
 rigAssert "last-test-email-sent is kept"                  "$( rigField "$rigHbNote" last-test-email-sent )" "2001-01-01T00:00:00Z"
 rigAssert "the caller's own field is written"             "$( rigField "$rigHbNote" today-stage )" grooming-dispatched
 printf -- '---\nlast-iteration-date: 2026-01-02\nlast-iteration-timestamp: rig-given\n---\n\nLast iteration: rig.\n' | rigOp "$rigTmp/u2" --intern-op-state-note-upsert magic-coordinator
-rigAssert "a given value wins, once"                      "$( rigField "$rigHbNote" last-iteration-date ) $( rigField "$rigHbNote" last-iteration-timestamp ) $( LC_ALL=C grep -c '^last-iteration-date: ' "$rigHbNote" )" "2026-01-02 rig-given 1"
+rigAssert "a given value wins, once"                      "$( rigField "$rigHbNote" last-iteration-date ) $( rigField "$rigHbNote" last-iteration-timestamp ) $( grep -c '^last-iteration-date: ' "$rigHbNote" )" "2026-01-02 rig-given 1"
 
 echo "-- test report --"
 rigOp "$rigTmp/r1" --send-report --team-member magic-coordinator
-rigAssert "refused with no recipient configured"          "$( cat "$rigTmp/r1.rc" ):$( LC_ALL=C grep -c 'EMAIL_USER is not set' "$rigTmp/r1" )" "1:1"
+rigAssert "refused with no recipient configured"          "$( cat "$rigTmp/r1.rc" ):$( grep -c 'EMAIL_USER is not set' "$rigTmp/r1" )" "1:1"
 printf 'EMAIL_USER=owner@example.com\n' > "$rigTmp/ws/.local/.agents/human-owner.agent.env"
 printf 'EMAIL_USER=rig@example.com\nEMAIL_APP_PASSWORD=rig-app-password\nEMAIL_SMTP_HOST=smtp.rig.invalid\nEMAIL_SMTP_PORT=587\n' > "$rigTmp/ws/.local/.agents/magic-coordinator.agent.env"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 rigContactSeed "$rigData" magic-coordinator rig-owner - owner@example.com
 rigOp "$rigTmp/r2" --send-report --team-member magic-coordinator
-rigAssert "sent once due"                                 "$( cat "$rigTmp/r2.rc" ):$( LC_ALL=C grep -c '^SENT:to=owner@example.com:' "$rigTmp/r2" )" "0:1"
-rigAssert "addressed to the configured owner"             "$( LC_ALL=C grep -c -x 'To: owner@example.com' "$rigTmp/r2" )" 1
-rigAssert "the body carries the counts and the items"     "$( LC_ALL=C grep -c -x -E -e '^[-➤] running: 1$' -e '^[-➤] blocked/task-rig-blocked.md$' "$rigTmp/r2" | tr -d ' ' )" 2
+rigAssert "sent once due"                                 "$( cat "$rigTmp/r2.rc" ):$( grep -c '^SENT:to=owner@example.com:' "$rigTmp/r2" )" "0:1"
+rigAssert "addressed to the configured owner"             "$( grep -c -x 'To: owner@example.com' "$rigTmp/r2" )" 1
+rigAssert "the body carries the counts and the items"     "$( grep -c -x -E -e '^[-➤] running: 1$' -e '^[-➤] blocked/task-rig-blocked.md$' "$rigTmp/r2" | tr -d ' ' )" 2
 rigAssert "last-test-email-sent is stamped now"           "$( rigField "$rigHbNote" last-test-email-sent | cut -c1-10 )" "$( date -u +%Y-%m-%d )"
 rigOp "$rigTmp/r3" --send-report --team-member magic-coordinator
-rigAssert "inside the hour it is not due, and sends nothing" "$( cat "$rigTmp/r3.rc" ):$( LC_ALL=C grep -c '^NOT_DUE:' "$rigTmp/r3" ):$( LC_ALL=C grep -c '^To: ' "$rigTmp/r3" )" "0:1:0"
+rigAssert "inside the hour it is not due, and sends nothing" "$( cat "$rigTmp/r3.rc" ):$( grep -c '^NOT_DUE:' "$rigTmp/r3" ):$( grep -c '^To: ' "$rigTmp/r3" )" "0:1:0"
 rigAssert "curl was never reached"                        "$( [ -f "$rigTmp/curl.log" ] && echo reached || echo never )" never
 
 echo "-- daily: first-today; grooming/daily closes stamp last-close-date --"
@@ -121,7 +121,7 @@ rigAssert "the daily close stamps today"                  "$( rigField "$rigDail
 rigOp "$rigTmp/d3" --intern-op-routine-lock-take daily magic-coordinator rig
 rigAssert "the next daily today is not first-today"       "$( cat "$rigTmp/d3.rc" ):$( rigLine "$rigTmp/d3" 'first-today: ' )" "0:no"
 rigOp "$rigTmp/d4" --intern-op-routine-lock-take daily magic-coordinator rig-other
-rigAssert "a held daily lock still refuses, with no first-today line" "$( cat "$rigTmp/d4.rc" ):$( LC_ALL=C grep -c '^first-today: ' "$rigTmp/d4" )" "1:0"
+rigAssert "a held daily lock still refuses, with no first-today line" "$( cat "$rigTmp/d4.rc" ):$( grep -c '^first-today: ' "$rigTmp/d4" )" "1:0"
 rm -f "$rigGroomNote"
 rigOp "$rigTmp/g1" --intern-op-routine-lock-take grooming magic-coordinator rig
 rigOp "$rigTmp/g2" --intern-op-routine-lock-close grooming magic-coordinator

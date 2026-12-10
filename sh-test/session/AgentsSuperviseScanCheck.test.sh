@@ -72,7 +72,7 @@ rigRun(){ ## run id, member, status (spawn-started where not given) -- its recor
 ## The record's own run-process line, as the launcher writes it: the pid and the moment it began.
 rigLaunched(){ ## run id, pid
 	local begun
-	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || :
+	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || :
 	[ -n "$begun" ] || rigRefuse "the stand-in process named no start: $2"
 	printf 'run-process: %s %s\n' "$2" "$begun" >> "$rigAgents/spawned/$1/$1.spawn.md"
 }
@@ -114,18 +114,18 @@ rigScan(){
 		bash -c 'if [ -n "$RIG_INCLUDE" ] ; then . "$RIG_INCLUDE" ; AgentsToolsSuperviseScan --workspace "$1" ; else exec bash "$2" --supervise-scan --workspace "$1" ; fi' rig "$rigWs" "$rigFn" 2>&1
 }
 rigLine(){ ## run id -- its `run` line
-	printf '%s\n' "$rigOut" | LC_ALL=C awk -v want="$1" '$1 == "run" && $3 == want { print ; }' | head -1
+	printf '%s\n' "$rigOut" | awk -v want="$1" '$1 == "run" && $3 == want { print ; }' | head -1
 }
 rigWord(){ ## run id, field number -- that word of its `run` line
-	rigLine "$1" | LC_ALL=C awk -v want="$2" '{ print $want ; }'
+	rigLine "$1" | awk -v want="$2" '{ print $want ; }'
 }
 rigKind(){ ## kind -- how many lines of that kind
-	printf '%s\n' "$rigOut" | LC_ALL=C awk -v want="$1" '$1 == want' | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
+	printf '%s\n' "$rigOut" | awk -v want="$1" '$1 == want' | wc -l | LC_ALL=C tr -d ' '
 }
 echo "-- 0. a scan that found nothing says so, and a scan that found a run says that instead --"
 rigOut="$( rigScan )"
 rigAssert "an empty rig reads one none line, and no run line beside it" "$( rigKind none ) $( rigKind run )" "1 0"
-rigAssert "and the none line names no workspace and no id, so it reads as the pass and not as a finding" "$( printf '%s\n' "$rigOut" | LC_ALL=C awk '$1 == "none" { print $2 "|" $3 ; }' )" '-|-'
+rigAssert "and the none line names no workspace and no id, so it reads as the pass and not as a finding" "$( printf '%s\n' "$rigOut" | awk '$1 == "none" { print $2 "|" $3 ; }' )" '-|-'
 
 ## The paused run: a pause holds its work, and an old tool call is no verdict of stuck on it.
 rigRun rigpaus magic-developer
@@ -175,7 +175,7 @@ rigRun rigclose magic-developer spawn-succeeded
 rigMark rigclose 60 "tool Wait"
 rigTool rigclose 60 Wait
 rigStand rigclose
-rigLaunched rigclose "$( LC_ALL=C ps -A -ww -o pid=,args= | LC_ALL=C awk -v want="--session-id rigclose" 'index( $0, want ) { print $1 ; exit ; }' )"
+rigLaunched rigclose "$( LC_ALL=C ps -A -ww -o pid=,args= | awk -v want="--session-id rigclose" 'index( $0, want ) { print $1 ; exit ; }' )"
 rigRun riggone magic-developer spawn-succeeded
 rigPast "$rigAgents/spawned/riggone/riggone.spawn.md"
 ## A parked run and a dismissed run: each handed back, no process, an old record.
@@ -216,8 +216,8 @@ rigAssert "the paused run carries its flag" "$( rigWord rigpaus 8 )" "paused=yes
 rigAssert "a run with no pause says so" "$( rigWord rigwork 8 )" "paused=no"
 rigAssert "the working run's open ask is counted" "$( rigWord rigwork 9 )" "asks=1"
 rigAssert "a run with no open ask carries none" "$( rigWord rigstuk 9 )" "asks=0"
-rigAssert "the latest message is the run's own last post" "$( rigLine rigwork | LC_ALL=C grep -c 'magic-developer: still on the scan' )" "1"
-rigAssert "the item in progress is the run's own" "$( printf '%s' "$( rigLine rigwork )" | LC_ALL=C grep -c 'plan: Run the checks you touch' )" "1"
+rigAssert "the latest message is the run's own last post" "$( rigLine rigwork | grep -c 'magic-developer: still on the scan' )" "1"
+rigAssert "the item in progress is the run's own" "$( printf '%s' "$( rigLine rigwork )" | grep -c 'plan: Run the checks you touch' )" "1"
 
 echo "-- 3b. liveness comes from the process and the mark, never from the record's status --"
 rigAssert "a run whose record reads spawn-succeeded gets its line" "$( rigWord rigclose 5 )" "waiting"
@@ -250,7 +250,7 @@ rigForkCount(){ ## none
 	: > "$rigTmp/fork.log"
 	rigScan > /dev/null 2>&1
 	rigScanPath=""
-	LC_ALL=C wc -l < "$rigTmp/fork.log" | LC_ALL=C tr -d ' '
+	wc -l < "$rigTmp/fork.log" | LC_ALL=C tr -d ' '
 }
 mkdir -p "$rigTmp/forkbin" || rigRefuse "the fork stub folder could not be made"
 for rigForkTool in ps sed awk grep find cut basename head tail tr wc sort ls : ; do

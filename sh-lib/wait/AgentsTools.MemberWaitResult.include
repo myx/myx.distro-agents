@@ -48,7 +48,7 @@
 				AgentsWaitOwnFile "$waitDir/settle.$settleIndex" || { waitOutcome="LOST" ; break ; }
 				AgentsWaitSeenDrop slack "$waitDir/settle.$settleIndex"
 				case " $settleRead " in *" $settleIndex "*) ;; *) settleRead="$settleRead $settleIndex" ;; esac
-				if [ -f "$waitDir/now.$settleIndex" ] && cmp -s "$waitDir/now.$settleIndex" "$waitDir/settle.$settleIndex" ; then
+				if AgentsWaitSameFile "$waitDir/now.$settleIndex" "$waitDir/settle.$settleIndex" && [ -f "$waitDir/now.$settleIndex" ] ; then
 					continue
 				fi
 				mv -f "$waitDir/settle.$settleIndex" "$waitDir/now.$settleIndex" || continue
@@ -68,7 +68,7 @@
 				esac
 				case " $settleRead " in *" $settleIndex "*) ;; *) continue ;; esac
 				## One that now renders empty is no arrival: nothing stands there to return.
-				cmp -s "$waitDir/base.$settleIndex" "$waitDir/now.$settleIndex" || ! LC_ALL=C grep -q '[^[:space:]]' "$waitDir/now.$settleIndex" 2> /dev/null || settleHits="$settleHits$settleIndex=$settleSource "
+				AgentsWaitSameFile "$waitDir/base.$settleIndex" "$waitDir/now.$settleIndex" || ! grep -q '[^[:space:]]' "$waitDir/now.$settleIndex" 2> /dev/null || settleHits="$settleHits$settleIndex=$settleSource "
 			done
 			waitHits="$settleHits"
 		fi
@@ -167,7 +167,7 @@
 		[ -z "$seenFailed" ] || echo "# ERROR: the seen reaction (eyes) failed on ${seenFailed% }, so those messages show no sign that they were read"
 		[ -z "$waitNeverRead" ] || echo "WAIT-NEVER-READ: ${waitNeverRead% }"
 		## A source denied for want of a permission: an error, said apart from the sources never read.
-		[ -z "$waitPermissionErrors" ] || printf '%s' "$waitPermissionErrors" | LC_ALL=C awk 'NF { print "WAIT-SOURCE-ERROR: " $0 ; }' 
+		[ -z "$waitPermissionErrors" ] || printf '%s' "$waitPermissionErrors" | awk 'NF { print "WAIT-SOURCE-ERROR: " $0 ; }' 
 		if [ -n "$waitMode" ] ; then
 			echo "# filters: sources=${waitSources% } floors=${waitFloorsUsed% } addressee=${waitAddressee% } include-own=$waitIncludeOwn"
 			if [ "$waitMode" = "default" ] ; then
@@ -312,7 +312,7 @@
 								fi
 							;; esac
 							case "$waitSenderRow" in
-								contact"$waitSenderTab"*) printf '%s\t%s\n' "$waitSenderId" "$( printf '%s' "$waitSenderRow" | LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '{ print $3 ", " $4 ", contact " $2 ( $9 != "" && $9 != "-" ? ", " $9 ( $7 != "" && $7 != "-" ? " (" $7 ")" : "" ) : "" ) ( $8 != "" && $8 != "-" ? ", writes in " $8 : "" ) ( $NF == "recorded-now" ? ", first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by " senderId " gives the rules and the next step" : "" ) ; }' )" >> "$waitSenderMap" ;;
+								contact"$waitSenderTab"*) printf '%s\t%s\n' "$waitSenderId" "$( printf '%s' "$waitSenderRow" | awk -F'\t' -v senderId="$waitSenderId" '{ print $3 ", " $4 ", contact " $2 ( $9 != "" && $9 != "-" ? ", " $9 ( $7 != "" && $7 != "-" ? " (" $7 ")" : "" ) : "" ) ( $8 != "" && $8 != "-" ? ", writes in " $8 : "" ) ( $NF == "recorded-now" ? ", first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by " senderId " gives the rules and the next step" : "" ) ; }' )" >> "$waitSenderMap" ;;
 							esac
 						done
 						LC_ALL=C awk -v map="$waitSenderMap" -v owner="$waitSenderOwner" -f "$waitSenderMark" < "$waitDir/addr.$waitHitIndex" > "$waitDir/addr.$waitHitIndex.sender" 2> /dev/null && mv -f "$waitDir/addr.$waitHitIndex.sender" "$waitDir/addr.$waitHitIndex" 2> /dev/null || rm -f "$waitDir/addr.$waitHitIndex.sender"
@@ -322,7 +322,7 @@
 				local waitChatGiven="$waitDir/chat.given" waitGivenHits="" waitGivenRc
 				: > "$waitChatGiven"
 				for waitHit in $waitHits ; do
-					case "${waitHit#*=}" in chat:*) LC_ALL=C sed -n 's/^eye //p' "$waitDir/now.${waitHit%%=*}.newest" >> "$waitChatGiven" 2> /dev/null || : ;; esac
+					case "${waitHit#*=}" in chat:*) sed -n 's/^eye //p' "$waitDir/now.${waitHit%%=*}.newest" >> "$waitChatGiven" 2> /dev/null || : ;; esac
 				done
 				if [ -s "$waitChatGiven" ] ; then
 					for waitHit in $waitHits ; do
@@ -374,7 +374,7 @@
 								echo "# arrived on: ${waitHit#*=}"
 								echo "# --- what that source holds now follows ---"
 								## A source's own line never reads as the wait's: a section mark, `# arrived on: ` or `WAIT-` goes one space in.
-								LC_ALL=C awk '{ print ( $0 ~ /^(WAIT-|# --- |# arrived on: )/ ? " " $0 : $0 ) ; }' "$waitDir/addr.$waitHitIndex"
+								awk '{ print ( $0 ~ /^(WAIT-|# --- |# arrived on: )/ ? " " $0 : $0 ) ; }' "$waitDir/addr.$waitHitIndex"
 								echo "# --- end ---"
 							fi
 						;;
@@ -410,21 +410,9 @@
 					echo "# short forms: read one in full with --slack-read $memberName <source>:<ts> --thread, the source and ts as the message shows them"
 					break
 				done
-				## What the wait has said is stored, and the last ts of each Slack source named.
+				## The last ts of each Slack source named; every commit was made before the result was said.
 				for waitHit in $waitHits ; do
 					waitHitIndex="${waitHit%%=*}"
-					case "${waitHit#*=}" in
-						replies:*) type AgentsOwnPostsReplace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
-							AgentsOwnPostsReplace "${waitHit#*=replies:}" "$waitDir/now.$waitHitIndex.advance" ;;
-						chat:*)
-							type AgentsWaitChatCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.include"
-							AgentsWaitChatCommit "${waitHit#*=chat:}" "$memberName" "$waitDir/now.$waitHitIndex.newest" ;;
-						scan:*)
-							type AgentsWaitScanCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.include"
-							AgentsWaitScanCommit "$memberName" "${waitHit#*=scan:}" "$waitDir/now.$waitHitIndex.sum" ;;
-						mentions:*) type AgentsWaitMentionsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.include" ; AgentsWaitMentionsCommit "$memberName" "$waitDir/now.$waitHitIndex.newest" ;;
-						dms:*) type AgentsWaitDmsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.include" ; AgentsWaitDmsCommit "$memberName" "$waitDir/now.$waitHitIndex.newest" ;;
-					esac
 					## The newest ts of a Slack rendering is the floor a continued wait takes; other listings name none.
 					case "${waitHit#*=}" in
 						slack:*)

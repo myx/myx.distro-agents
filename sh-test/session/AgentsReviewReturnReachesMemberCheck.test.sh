@@ -75,7 +75,7 @@ rigDrop(){ ## member, a rendering file -- what the drop leaves of it for that me
 	( cd "$rigWs" && env "MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" bash -c '. "$1" ; AgentsToolsTrackingDrop "$2" < "$3"' _ "$rigDropInclude" "$1" "$2" )
 }
 rigCount(){ ## file, fixed string -- how many of its lines hold the string
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 
 ## The return a review sends: the shape AgentsTools.ReviewSendToChild.include posts, several paragraphs long.
@@ -91,7 +91,7 @@ rigTooling --intern-op-comms-slack-send-message keeper-addr "CRIG00002:179242259
 printf 'a single line the control sends @keeper-addr' > "$rigTmp/control.body"
 rigTooling --intern-op-comms-slack-send-message keeper-addr "CRIG00002:1792422595.000010" --identity-bot --address-to keeper-addr --from-file "$rigTmp/control.body" > /dev/null
 printf 'a note for nobody in particular' | rigTooling --intern-op-comms-slack-send-message keeper-other "CRIG00002:1792422595.000010" --identity-bot --from-stdin > /dev/null
-rigAssert "three posts were made"                      "$( ls "$rigScn"/post.* 2> /dev/null | LC_ALL=C grep -c . )" 3
+rigAssert "three posts were made"                      "$( ls "$rigScn"/post.* 2> /dev/null | grep -c . )" 3
 rigAssert "the return carries the tooling's own mark"  "$( rigCount "$rigScn/post.1" '"tracking":"tooling"' )" 1
 rigAssert "the return names the member it is addressed to in its own text" \
 	"$( rigCount "$rigScn/post.1" '*_keeper-addr_*' )" 1

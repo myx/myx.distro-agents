@@ -47,17 +47,17 @@
 		[ -n "$earlyMember" ] || { echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> [--session-id <id>] [--question-key <key>] [--kind <kind>] [--refusal-id <id>] [--address-to <party>] [--task-ref <text>|--item <item>] -- the question text is read from stdin" >&2 ; set +e ; return 1 ; }
 		earlyQuestion="$( cat )"
 		local earlyFirst earlyFile earlyBest="" earlyBestEpoch=-1 earlyFiles=()
-		earlyFirst="$( AgentsToolsDecisionsNorm "$( printf '%s\n' "$earlyQuestion" | LC_ALL=C awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" )"
+		earlyFirst="$( AgentsToolsDecisionsNorm "$( printf '%s\n' "$earlyQuestion" | awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" )"
 		## A permission set is the same by its item and its entries, each as its record's set keeps them, in the same order, among this session's asks.
 		if [ "$earlyKind" = "permission-set" ] ; then
 			earlyItem="${earlyItem##*/}" ; earlyItem="${earlyItem%.md}"
-			earlySetWant="$( { printf '0item: %s\n' "$earlyItem" ; printf '%s\n' "$earlySetEntries" | LC_ALL=C awk 'NF { print "1entry: " $0 ; }' ; } | LC_ALL=C sort )"
+			earlySetWant="$( { printf '0item: %s\n' "$earlyItem" ; printf '%s\n' "$earlySetEntries" | awk 'NF { print "1entry: " $0 ; }' ; } | LC_ALL=C sort )"
 		fi
 		if [ -d "$MMDAPP/.local/agents/pending" ] && [ -n "$earlySetWant" ] ; then
 			type AgentsToolsPendingStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 			while IFS= read -r earlyFile ; do
 				[ -f "$earlyFile" ] || continue
-				[ -f "${earlyFile%.md}.set" ] && [ "$( LC_ALL=C awk '$0 ~ /^item: / { print "0" $0 ; } $0 ~ /^entry: / { print "1" $0 ; }' "${earlyFile%.md}.set" | LC_ALL=C sort )" = "$earlySetWant" ] || continue
+				[ -f "${earlyFile%.md}.set" ] && [ "$( awk '$0 ~ /^item: / { print "0" $0 ; } $0 ~ /^entry: / { print "1" $0 ; }' "${earlyFile%.md}.set" | LC_ALL=C sort )" = "$earlySetWant" ] || continue
 				earlyBest="$( LC_ALL=C awk -v wantTo="$earlyAddress" -v best="$earlyBest" -v bestEpoch="$earlyBestEpoch" '
 					$0 == "---" { dashes++ ; next ; }
 					dashes == 1 { colon = index( $0, ": " ) ; if ( colon > 1 ) { key = substr( $0, 1, colon - 1 ) ; if ( ! ( key in val ) ) { val[key] = substr( $0, colon + 2 ) ; } ; } next ; }

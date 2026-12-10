@@ -51,7 +51,7 @@ rigServe(){ ## scenario name, _meta JSON or empty
 			MDAT_MCP_WAIT_BOUND=2 MDAT_MCP_WAIT_BOUND_PROGRESS=5 MDAT_MCP_PROGRESS_SECONDS=1 MDAT_WAIT_POLL_SECONDS=1 \
 			bash "$rigTool" --intern-mcp-server --run > "$rigTmp/$1.wire" 2> "$rigTmp/$1.err"
 	) || :
-	LC_ALL=C grep -q '"id":2,' "$rigTmp/$1.wire" 2>/dev/null || {
+	grep -q '"id":2,' "$rigTmp/$1.wire" 2>/dev/null || {
 		sed 's/^/    /' "$rigTmp/$1.err" >&2
 		echo "⛔ ERROR: the server gave no reply to the AskQuestion in scenario $1 -- refusing to report a result" >&2 ; exit 1
 	}
@@ -62,7 +62,7 @@ rigServe(){ ## scenario name, _meta JSON or empty
 	}
 }
 rigFrames(){ ## scenario name -- how many progress frames
-	LC_ALL=C grep -c '"method":"notifications/progress"' "$rigTmp/$1.wire" | tr -d ' '
+	grep -c '"method":"notifications/progress"' "$rigTmp/$1.wire" | tr -d ' '
 }
 rigBound(){ ## scenario name -- the bound the wait inside the call ran to
 	LC_ALL=C grep '"id":2,' "$rigTmp/$1.wire" | LC_ALL=C sed -n 's/.*waited: [0-9]*s of \([0-9]*\)s bound.*/\1/p'
@@ -87,7 +87,7 @@ rigAssert "its wait ran to MDAT_MCP_WAIT_BOUND (2s)"            "$( rigBound non
 echo "-- a progressToken: frames, the raised bound --"
 rigServe str '{"progressToken":"rig-ask-tok"}'
 rigAssert "progress frames are sent while it waits"             "$( [ "$( rigFrames str )" -ge 3 ] && printf yes || printf no )" yes
-rigAssert "each carries the token as sent"                      "$( LC_ALL=C grep -c '"params":{"progressToken":"rig-ask-tok","progress":' "$rigTmp/str.wire" | tr -d ' ' )" "$( rigFrames str )"
+rigAssert "each carries the token as sent"                      "$( grep -c '"params":{"progressToken":"rig-ask-tok","progress":' "$rigTmp/str.wire" | tr -d ' ' )" "$( rigFrames str )"
 rigAssert "whole lines, rising progress, none after the result" "$( rigWireShape str )" whole
 rigAssert "its wait ran to MDAT_MCP_WAIT_BOUND_PROGRESS (5s)"   "$( rigBound str )" 5
 
@@ -100,7 +100,7 @@ rigRequests '{"progressToken":"rig-ask-gone"}' | (
 		bash "$rigTool" --intern-mcp-server --run 2> "$rigTmp/gone.err"
 ) | head -n 2 > "$rigTmp/gone.wire"
 rigGoneElapsed=$(( $( date +%s ) - rigGoneStart ))
-rigAssert "the first frame did reach the client"                "$( LC_ALL=C grep -c '"progressToken":"rig-ask-gone"' "$rigTmp/gone.wire" | tr -d ' ' )" 1
+rigAssert "the first frame did reach the client"                "$( grep -c '"progressToken":"rig-ask-gone"' "$rigTmp/gone.wire" | tr -d ' ' )" 1
 rigAssert "the call ended well before its 30s bound"            "$( [ "$rigGoneElapsed" -lt 15 ] && printf yes || printf "no-${rigGoneElapsed}s" )" yes
 
 if [ "$rigFailCount" -ne 0 ] ; then

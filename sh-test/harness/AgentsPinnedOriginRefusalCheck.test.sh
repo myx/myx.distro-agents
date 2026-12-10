@@ -45,7 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigLines(){ ## stream file, fixed text -- how many of its lines hold that text
-	LC_ALL=C grep -c -F -- "$2" "$1"
+	grep -c -F -- "$2" "$1"
 }
 ## The served front door, exactly as an MCP host launches it, with the pin given: its streams and its status are left in
 ## files of the rig, and the bound ends a launch that stands still.

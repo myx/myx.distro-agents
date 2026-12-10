@@ -112,11 +112,11 @@ rigAssert(){ ## what is asserted, got, want
 rigAssert "the viewer left the screen when q was sent, so the terminal was given back" \
 	"$( cat "$rigTmp/left" )" "yes"
 rigAssert "the viewer opened the help it was given, with its own status line on the screen" \
-	"$( printf '%s' "$rigScreen" | LC_ALL=C grep -c -F -- 'Help: Up/Down by a line' || : )" "1"
+	"$( printf '%s' "$rigScreen" | grep -c -F -- 'Help: Up/Down by a line' || : )" "1"
 rigAssert "the help text is the viewer's input, not its program: python is given the viewer script, and says no error of its own" \
-	"$( printf '%s' "$rigScreen" | LC_ALL=C grep -c -F -- 'Unknown option: --find' || : )" "0"
+	"$( printf '%s' "$rigScreen" | grep -c -F -- 'Unknown option: --find' || : )" "0"
 rigAssert "the view opened at the line the prefix names, and the lines above it are out of the view" \
-	"$( printf '%s' "$rigScreen" | LC_ALL=C grep -q -F -- 'the option the completion is typing' && printf 1 || printf 0 ):$( printf '%s' "$rigScreen" | LC_ALL=C grep -c -F -- 'RIG-HELP-FIRST' || : )" "1:0"
+	"$( printf '%s' "$rigScreen" | grep -q -F -- 'the option the completion is typing' && printf 1 || printf 0 ):$( printf '%s' "$rigScreen" | grep -c -F -- 'RIG-HELP-FIRST' || : )" "1:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ AGENTS CONSOLE HELP VIEWER FIND CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

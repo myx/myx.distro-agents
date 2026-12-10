@@ -167,7 +167,7 @@ rigFieldOf(){ ## text, key -- the value of the `<key>: ` line, first one
 	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | sed -n 1p
 }
 rigFirstLine(){ ## text -- its first line
-	printf '%s\n' "$1" | LC_ALL=C sed -n '1p'
+	printf '%s\n' "$1" | sed -n '1p'
 }
 rigReply(){ ## wire file, request id -- path of the line carrying that answer, empty when none
 	local rigReplyFile="$1.id$2"
@@ -233,10 +233,10 @@ rigDirect(){ ## workspace, then the tool's arguments
 		MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigRigTool" "$@" )
 }
 rigSettingDigestLine(){ ## digest output file -- the ROOT_HARNESS_VERBOSITY line, the fields a check reads
-	LC_ALL=C awk -F'\t' '$1 == "line" && $4 == "ROOT_HARNESS_VERBOSITY" { print $2, $3, $5, $6, $9, $10, $11, $12, $13, $15 ; }' "$1"
+	awk -F'\t' '$1 == "line" && $4 == "ROOT_HARNESS_VERBOSITY" { print $2, $3, $5, $6, $9, $10, $11, $12, $13, $15 ; }' "$1"
 }
 rigSettingDigestFile(){ ## digest output file -- the file the setting's line names, `-` when absent
-	LC_ALL=C awk -F'\t' '$1 == "line" && $4 == "ROOT_HARNESS_VERBOSITY" { print $14 ; }' "$1"
+	awk -F'\t' '$1 == "line" && $4 == "ROOT_HARNESS_VERBOSITY" { print $14 ; }' "$1"
 }
 
 ## ---- the session's own records and the chat file, as the check reads them ----
@@ -269,11 +269,11 @@ rigBody(){ ## chat file, N -- the body of the Nth block, blank lines trimmed at 
 }
 rigIndex(){ ## chat file, N -- its index line, fields 1..6 tab-separated, space-joined
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v want="$2" '$1 == want { print $1, $2, $3, $4, $6 ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-block" ; } ; }' "$1.index"
+	awk -F'\t' -v want="$2" '$1 == want { print $1, $2, $3, $4, $6 ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-block" ; } ; }' "$1.index"
 }
 rigIndexField(){ ## chat file, N, field 2..6 -- that field of the block's index line
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v want="$2" -v field="$3" '$1 == want { print $field ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-block" ; } ; }' "$1.index"
+	awk -F'\t' -v want="$2" -v field="$3" '$1 == want { print $field ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-block" ; } ; }' "$1.index"
 }
 rigChats(){ ## workspace -- every session chat file in it, one a line
 	find "$1/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort || :
@@ -286,13 +286,13 @@ rigCalls(){ ## scenario -- how many calls the fake curl was given, 0 when none
 }
 rigCallLine(){ ## scenario, method, channel -- the calls of that method to that channel, one a line
 	[ -f "$1/calls" ] || return 0
-	LC_ALL=C awk -v wantMethod="$2" -v wantChannel="$3" '$1 == wantMethod && $2 == wantChannel { print ; }' "$1/calls"
+	awk -v wantMethod="$2" -v wantChannel="$3" '$1 == wantMethod && $2 == wantChannel { print ; }' "$1/calls"
 }
 rigPostBody(){ ## scenario, fixed text -- the path of the first posted payload that holds the text, empty for none
 	local rigPostFile=""
 	for rigPostFile in "$1"/post.* ; do
 		[ -f "$rigPostFile" ] || continue
-		LC_ALL=C grep -q -F -- "$2" "$rigPostFile" || continue
+		grep -q -F -- "$2" "$rigPostFile" || continue
 		printf '%s' "$rigPostFile" ; return 0
 	done
 	printf ''
@@ -301,7 +301,7 @@ rigPostCount(){ ## scenario, fixed text -- how many posted payloads hold the tex
 	local rigPostFile="" rigPostSeen=0
 	for rigPostFile in "$1"/post.* ; do
 		[ -f "$rigPostFile" ] || continue
-		LC_ALL=C grep -q -F -- "$2" "$rigPostFile" && rigPostSeen=$(( rigPostSeen + 1 ))
+		grep -q -F -- "$2" "$rigPostFile" && rigPostSeen=$(( rigPostSeen + 1 ))
 	done
 	printf '%s' "$rigPostSeen"
 }
@@ -309,7 +309,7 @@ rigPostField(){ ## scenario, fixed text, json key -- the first value of that key
 	local rigPostFile=""
 	rigPostFile="$( rigPostBody "$1" "$2" )"
 	[ -n "$rigPostFile" ] || { printf 'no-post' ; return 0 ; }
-	LC_ALL=C sed -n 's/.*"'"$3"'":"\([^"]*\)".*/\1/p' "$rigPostFile" | sed -n 1p
+	sed -n 's/.*"'"$3"'":"\([^"]*\)".*/\1/p' "$rigPostFile" | sed -n 1p
 }
 
 ## ---- 1. S1: the setting, declared and shown by the digest, set per workspace ----
@@ -320,7 +320,7 @@ rigSetFile="$rigSetWs/.local/.agents/magic-team.agent.env"
 : > "$rigSetFile"
 rigDirect "$rigSetWs" --manager-config-digest --full control > "$rigTmp/setting-digest" 2> "$rigTmp/setting-digest.err"
 rigDigestRc=$?
-rigAssert "the digest ends 0 and its control subject counts the new line" "$rigDigestRc:$( LC_ALL=C awk -F'\t' '$1 == "subject" && $2 == "control" { print $3 ; }' "$rigTmp/setting-digest" )" "0:3"
+rigAssert "the digest ends 0 and its control subject counts the new line" "$rigDigestRc:$( awk -F'\t' '$1 == "subject" && $2 == "control" { print $3 ; }' "$rigTmp/setting-digest" )" "0:3"
 rigAssert "the setting is a declared changeable line, a choice of the workspace, unchanged by default" \
 	"$( rigSettingDigestLine "$rigTmp/setting-digest" )" "control channel set none yes choice workspace default none=Printback,track=Tooling_Thread,full=Team_Thread settings"
 rigAssert "and it is saved in the settings of the team of this workspace" \
@@ -329,13 +329,13 @@ rigDirect "$rigSetWs" --manager-config-set ROOT_HARNESS_VERBOSITY track > "$rigT
 rigAssert "the one writer of a declared setting saves it: rc 0 and one row naming the key, the value, the scope and the file" \
 	"$?:$( LC_ALL=C tr '\t' ' ' < "$rigTmp/setting-save" )" "0:saved ROOT_HARNESS_VERBOSITY track workspace $rigSetFile"
 rigAssert "the settings of the team hold the value, one line, and nothing else was added" \
-	"$( LC_ALL=C grep -c -x -F 'ROOT_HARNESS_VERBOSITY=track' "$rigSetFile" ):$( LC_ALL=C grep -c . "$rigSetFile" )" "1:1"
+	"$( grep -c -x -F 'ROOT_HARNESS_VERBOSITY=track' "$rigSetFile" ):$( LC_ALL=C grep -c . "$rigSetFile" )" "1:1"
 rigDirect "$rigSetWs" --agents-config-option magic-team --select ROOT_HARNESS_VERBOSITY > "$rigTmp/setting-select" 2> /dev/null
-rigAssert "the tooling's own reading of the setting gives it back" "$( LC_ALL=C sed -n '1p' "$rigTmp/setting-select" )" "track"
+rigAssert "the tooling's own reading of the setting gives it back" "$( sed -n '1p' "$rigTmp/setting-select" )" "track"
 rigDirect "$rigSetWs" --manager-config-set ROOT_HARNESS_VERBOSITY trace > "$rigTmp/setting-bad" 2> "$rigTmp/setting-bad.err"
 rigBadRc=$?
 rigAssert "a value the setting does not take is refused, rc 1, naming the three, and nothing is written" \
-	"$rigBadRc:$( LC_ALL=C grep -c -F 'Its values: none, track, full' "$rigTmp/setting-bad.err" ):$( LC_ALL=C grep -c -x -F 'ROOT_HARNESS_VERBOSITY=track' "$rigSetFile" )" "1:1:1"
+	"$rigBadRc:$( grep -c -F 'Its values: none, track, full' "$rigTmp/setting-bad.err" ):$( grep -c -x -F 'ROOT_HARNESS_VERBOSITY=track' "$rigSetFile" )" "1:1:1"
 
 ## THE KIND IS SET AT MINT (the Settled line): the setting is read once, when the session is made.
 rigMint(){ ## workspace, scenario -- mints one session and keeps its id, token and text in rigMint*
@@ -394,17 +394,17 @@ rigSpawnHelper(){ ## value, session -- spawns the helper into that session; keep
 		bash "$rigRigTool" --intern-op-agent-spawn-proxy "$rigHelperMember" --from-stdin --dispatch-doc:none \
 			--context Agent --calling-member "$rigRootMember" --wait ) > "$rigSpawnOut" 2> "$rigSpawnOut.err" <<< "RIG-TASK dispatch this helper into the $rigSpawnValue session"
 	rigSpawnRc=$?
-	[ -f "$rigValueScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in the $rigSpawnValue workspace, so nothing below would be measured: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" | LC_ALL=C sed -n '1,2p' | LC_ALL=C tr '\n' ' ' )"
+	[ -f "$rigValueScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in the $rigSpawnValue workspace, so nothing below would be measured: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" | sed -n '1,2p' | LC_ALL=C tr '\n' ' ' )"
 	rigDispatch="$( cat "$rigValueScn/dispatch" )"
-	rigSpawnSessionOut="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | sed -n 1p )"
+	rigSpawnSessionOut="$( sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | sed -n 1p )"
 	rigSpawnId=""
 	for rigSpawnRecord in "$rigValueWs"/.local/agents/spawned/*/*.spawn.md ; do
 		[ -f "$rigSpawnRecord" ] || continue
-		LC_ALL=C grep -qx -F "session-id: $rigSpawnSession" "$rigSpawnRecord" || continue
-		rigSpawnId="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigSpawnRecord" | sed -n 1p )"
+		grep -qx -F "session-id: $rigSpawnSession" "$rigSpawnRecord" || continue
+		rigSpawnId="$( sed -n 's/^spawn-id: //p' "$rigSpawnRecord" | sed -n 1p )"
 		break
 	done
-	[ -n "$rigSpawnId" ] || rigRefuse "the spawn made no record in the $rigSpawnValue session, so the helper could not be served: $( LC_ALL=C sed -n '1,3p' "$rigSpawnOut.err" | LC_ALL=C tr '\n' ' ' )"
+	[ -n "$rigSpawnId" ] || rigRefuse "the spawn made no record in the $rigSpawnValue session, so the helper could not be served: $( sed -n '1,3p' "$rigSpawnOut.err" | LC_ALL=C tr '\n' ' ' )"
 }
 rigHandback(){ ## helper session, spawn id -- one served SubagentHandback, its outcome kept in rigHandbackText
 	rigServerWire="$rigTmp/wire-handback-$rigSpawnId"
@@ -530,7 +530,7 @@ rigAssert "the minted session records the kind track, in a record of its own" "$
 rigSpawnHelper track "$rigTrackSession"
 rigAssert "the spawn succeeds and puts the helper in the session" "$rigSpawnRc:$rigSpawnSessionOut" "0:$rigTrackSession"
 rigTrackThread="$( rigThreadOf "$rigValueWs" "$rigTrackSession" event-track.thread )"
-rigAssert "the spawn opens the session's tooling thread and records it" "$( rigThreadOf "$rigValueWs" "$rigTrackSession" event-track.thread | LC_ALL=C sed 's/:.*//' )" "CRIGTRACK"
+rigAssert "the spawn opens the session's tooling thread and records it" "$( rigThreadOf "$rigValueWs" "$rigTrackSession" event-track.thread | sed 's/:.*//' )" "CRIGTRACK"
 rigAssert "no session thread was created" "$( rigThreadOf "$rigValueWs" "$rigTrackSession" session.thread )" "none"
 rigAssert "the dispatch states the channel kind in use: track" "$( rigTextCount "$rigDispatch" -F -- 'channel kind: track' )" 1
 rigAssert "and names the tooling thread the session's copies go to" "$( rigTextCount "$rigDispatch" -F -- "$rigTrackThread" )" 1
@@ -553,7 +553,7 @@ rigAssert "no session thread was opened by the handback either" "$( rigThreadOf 
 ## THE TRACK CHANNEL IS READ BACK (the coordinator's ruling): its record is the one chat file, and a bare Wait
 ## of the root reads it there -- the tooling thread received the copy, the chat file is the floor.
 rigRootWait "$rigValueWs" "$rigValueScn" "$rigTrackSession" "$rigTrackToken" 20 track-report
-rigTrackFilters="$( printf '%s\n' "$rigWaitText" | LC_ALL=C sed -n 's/^# filters: //p' | sed -n 1p )"
+rigTrackFilters="$( printf '%s\n' "$rigWaitText" | sed -n 's/^# filters: //p' | sed -n 1p )"
 rigAssert "the root's bare Wait reads the helper's report back from the session's one chat file" \
 	"$( rigFirstLine "$rigWaitText" ):$( rigTextCount "$rigWaitText" -F -- 'RIG-REPORT-track' ):$( rigTextCount "$rigWaitText" -F -- "# arrived on: slack:$rigTrackThread" )" \
 	"WAIT-RESULT: RECEIVED:1:1"
@@ -591,7 +591,7 @@ rigFullThread="$( rigThreadOf "$rigValueWs" "$rigFullSession" session.thread )"
 rigAssert "a session thread is created in the team channel, and recorded as the session's" "$( printf '%s' "${rigFullThread%%:*}" )" "CRIG00001"
 rigAssert "the dispatch hands that thread to the helper" "$( rigTextCount "$rigDispatch" -x -F -- "session_thread_ts: $rigFullThread" )" 1
 rigAssert "the session thread's root is a top-level post in the team channel, seeded by the tooling" \
-	"$( rigCallLine "$rigValueScn" chat.postMessage CRIG00001 | LC_ALL=C awk '$3 == "-" { print "root" ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' )" "root"
+	"$( rigCallLine "$rigValueScn" chat.postMessage CRIG00001 | awk '$3 == "-" { print "root" ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' )" "root"
 rigValueLabel="full"
 rigHandback "$rigFullSession" "$rigSpawnId"
 rigAssert "the helper's handback is served without error, on the session thread" \
@@ -629,8 +629,8 @@ rigAssert "in full the session's own chat file is the one record of its messages
 	"2:1:1"
 rigFloorChat="$( rigChatFile "$rigTmp/ws-track" "$rigTrackSession" )"
 rigAssert "the printback workspace's only Slack send log line is the addressed message's" \
-	"$( cat "$rigTmp"/ws-none/.local/agents/comms-slack-send.*.log 2> /dev/null | LC_ALL=C grep -c . ):$( LC_ALL=C grep -c -F -- 'URIGOWNER' "$rigTmp"/ws-none/.local/agents/comms-slack-send.*.log 2> /dev/null )" "1:1"
-rigAssert "no result of any call carried the settings file's path" "$( LC_ALL=C cat "$rigTmp"/wire-* "$rigTmp"/spawn-*.out 2> /dev/null | LC_ALL=C grep -c -F -- 'magic-team.agent.env' )" 0
+	"$( cat "$rigTmp"/ws-none/.local/agents/comms-slack-send.*.log 2> /dev/null | grep -c . ):$( grep -c -F -- 'URIGOWNER' "$rigTmp"/ws-none/.local/agents/comms-slack-send.*.log 2> /dev/null )" "1:1"
+rigAssert "no result of any call carried the settings file's path" "$( cat "$rigTmp"/wire-* "$rigTmp"/spawn-*.out 2> /dev/null | grep -c -F -- 'magic-team.agent.env' )" 0
 rigAssert "the report of a track handback is in the tooling thread and in the session's one chat file, nowhere else" \
 	"$( rigPostCount "$rigTmp/scn-track" 'RIG-REPORT-track' ):$( rigCount "$rigFloorChat" 'RIG-REPORT-track' )" "1:1"
 

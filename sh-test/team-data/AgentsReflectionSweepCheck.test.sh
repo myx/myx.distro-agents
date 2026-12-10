@@ -39,14 +39,14 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 ## The value of one frontmatter field, bounded to the first --- block.
 rigField(){ ## file, field
 	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { print substr($0, length(f) + 3) ; exit ; }' "$1"
 }
 rigFieldCount(){ ## file, field
-	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { n++ ; } END { print n + 0 ; }' "$1"
+	awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { n++ ; } END { print n + 0 ; }' "$1"
 }
 ## One team op, guarded, against the rig's own stores; rc into <result>.rc. RIG_AGENT, when
 ## set, becomes MDAT_SPAWN_AGENT -- the spawned session's own member.
@@ -111,24 +111,24 @@ rigAssert "the sweep returns 0" "$( cat "$rigTmp/s1.rc" )" "0"
 rigAssert "swept: old name (both forms), no name date with an old header, and the bare one" "$( for rigF in "rig-member $rigOld1" "rig-member $rigOld2" "rig-member $rigNoDateOld" "rig-other $rigOld3" ; do set -- $rigF ; [ ! -f "$( rigInc "$1" "$2" )" ] && [ -f "$( rigProc "$1" "$2" )" ] && printf Y || printf n ; done )" "YYYY"
 rigAssert "stamped: processed-at, disposition, discarded-by, each once" "$( rigFieldCount "$( rigProc rig-member "$rigOld1" )" processed-at )$( rigFieldCount "$( rigProc rig-member "$rigOld1" )" disposition )$( rigFieldCount "$( rigProc rig-member "$rigOld1" )" discarded-by )" "111"
 rigAssert "with the values; processed-at is the same all day: 00:00 UTC of today" "$( rigField "$( rigProc rig-member "$rigOld1" )" disposition ):$( rigField "$( rigProc rig-member "$rigOld1" )" discarded-by ):$( rigField "$( rigProc rig-member "$rigOld1" )" processed-at )" "discarded:reflection-sweep-35d:$rigStampToday"
-rigAssert "the rest of the file is as it was" "$( rigField "$( rigProc rig-member "$rigOld1" )" date ):$( LC_ALL=C grep -c -E '^(body one|second line)$' "$( rigProc rig-member "$rigOld1" )" )" "2026-01-01 09:00 +0000:2"
+rigAssert "the rest of the file is as it was" "$( rigField "$( rigProc rig-member "$rigOld1" )" date ):$( grep -c -E '^(body one|second line)$' "$( rigProc rig-member "$rigOld1" )" )" "2026-01-01 09:00 +0000:2"
 
 echo "-- 2. a date is healed, lazily and logged --"
 rigAssert "an old name with no date: header: swept, given the date of its name once (both name forms)" "$( rigField "$( rigProc rig-member "$rigOld2" )" date ):$( rigFieldCount "$( rigProc rig-member "$rigOld2" )" date )" "2026-01-02 00:00 +0000:1"
 rigAssert "a file with no frontmatter is given a block with that date, its text kept" "$( rigField "$( rigProc rig-other "$rigOld3" )" date ):$( rigField "$( rigProc rig-other "$rigOld3" )" disposition ):$( rigHolds "$( rigProc rig-other "$rigOld3" )" 'bare text, no frontmatter' )" "2026-01-03 10:00 +0000:discarded:yes"
 rigAssert "no name date and no header: kept in incoming/, given the day of the sweep once" "$( [ -f "$( rigInc rig-member "$rigNoDateNoHdr" )" ] && echo kept ):$( rigFieldCount "$( rigInc rig-member "$rigNoDateNoHdr" )" date ):$( rigField "$( rigInc rig-member "$rigNoDateNoHdr" )" date )" "kept:1:$rigStampToday"
-rigAssert "one warning for each of the three given a date, and no other" "$( LC_ALL=C grep -c 'WARNING' "$rigTmp/s1" ):$( LC_ALL=C grep -c 'rig-undated-nohdr' "$rigTmp/s1" )" "3:1"
+rigAssert "one warning for each of the three given a date, and no other" "$( grep -c 'WARNING' "$rigTmp/s1" ):$( grep -c 'rig-undated-nohdr' "$rigTmp/s1" )" "3:1"
 rigAssert "a present header is never rewritten" "$( rigField "$( rigProc rig-member "$rigNoDateOld" )" date ):$( rigFieldCount "$( rigProc rig-member "$rigNoDateOld" )" date )" "2025-01-01 09:00 +0000:1"
 
 echo "-- 3. what is kept, and the counts --"
 rigAssert "recent name, undated name with a recent header, old name with a recent header: still in incoming/, not in processed/" "$( for rigF in "rig-member $rigNew1" "rig-member $rigNoDate" "rig-other $rigOldNewHdr" ; do set -- $rigF ; [ -f "$( rigInc "$1" "$2" )" ] && [ ! -f "$( rigProc "$1" "$2" )" ] && printf Y || printf n ; done )" "YYY"
 rigAssert "an old note of another type is not touched, and gets no date" "$( [ -f "$( rigInc rig-member "$rigNote" )" ] && echo kept ):$( rigFieldCount "$( rigInc rig-member "$rigNote" )" date )" "kept:0"
 rigAssert "an item already in processed/ is not touched" "$( rigFieldCount "$rigData/inboxes/rig-member/processed/reflection-20260101T0100Z-rig-done.md" disposition )" "0"
-rigAssert "a line for each inbox" "$( LC_ALL=C grep -c -E '^reflection-sweep: (rig-member: swept 3, kept 2|rig-other: swept 1, kept 1)$' "$rigTmp/s1" )" "2"
+rigAssert "a line for each inbox" "$( grep -c -E '^reflection-sweep: (rig-member: swept 3, kept 2|rig-other: swept 1, kept 1)$' "$rigTmp/s1" )" "2"
 rigAssert "a line for the run" "$( LC_ALL=C grep -c -E '^reflection-sweep: swept 4 of 8 reflection\(s\) older than 35 days \(cutoff [0-9]{8}\), by rig$' "$rigTmp/s1" )" "1"
 rigSum1="$( cksum < "$( rigInc rig-member "$rigNoDateNoHdr" )" )"
 rigSweep "$rigTmp/s2"
-rigAssert "a second run moves nothing, answers 2, warns of nothing, leaves the healed file as it is" "$( cat "$rigTmp/s2.rc" ):$( LC_ALL=C grep -c 'WARNING' "$rigTmp/s2" ):$( [ "$rigSum1" = "$( cksum < "$( rigInc rig-member "$rigNoDateNoHdr" )" )" ] && echo same )" "2:0:same"
+rigAssert "a second run moves nothing, answers 2, warns of nothing, leaves the healed file as it is" "$( cat "$rigTmp/s2.rc" ):$( grep -c 'WARNING' "$rigTmp/s2" ):$( [ "$rigSum1" = "$( cksum < "$( rigInc rig-member "$rigNoDateNoHdr" )" )" ] && echo same )" "2:0:same"
 rigSweep "$rigTmp/s4" --days x
 rigAssert "a bad --days is refused" "$( cat "$rigTmp/s4.rc" )" "1"
 

@@ -69,33 +69,33 @@ echo "-- the stdin form still works --"
 rigScenario stdin
 rigDoc | rigOp "$rigDir/c" --intern-op-board-upsert-move-edit running task-20261101T1950Z-rig.md --create --upsert-from-stdin --context rig
 rigAssert "a create from stdin succeeds"                    "$( cat "$rigDir/c.rc" )" 0
-rigAssert "the stdin body is stored"                        "$( LC_ALL=C grep -c '^The widget keeps its last line\.$' "$rigStore/board/running/task-20261101T1950Z-rig.md" 2>/dev/null )" 1
+rigAssert "the stdin body is stored"                        "$( grep -c '^The widget keeps its last line\.$' "$rigStore/board/running/task-20261101T1950Z-rig.md" 2>/dev/null )" 1
 
 echo "-- a create with the body as a parameter, and no stdin --"
 rigScenario parameter
 rigOp "$rigDir/c" --intern-op-board-upsert-move-edit running task-20261101T1951Z-rig.md --create --upsert-body:"$( rigDoc )" --context rig < /dev/null
 rigAssert "the parameter create succeeds with no stdin"     "$( cat "$rigDir/c.rc" )" 0
-rigAssert "the parameter body is stored"                    "$( LC_ALL=C grep -c '^The widget keeps its last line\.$' "$rigStore/board/running/task-20261101T1951Z-rig.md" 2>/dev/null )" 1
-rigAssert "the title is stored as given"                    "$( LC_ALL=C grep -c '^# Task: Rig the body parameter$' "$rigStore/board/running/task-20261101T1951Z-rig.md" 2>/dev/null )" 1
+rigAssert "the parameter body is stored"                    "$( grep -c '^The widget keeps its last line\.$' "$rigStore/board/running/task-20261101T1951Z-rig.md" 2>/dev/null )" 1
+rigAssert "the title is stored as given"                    "$( grep -c '^# Task: Rig the body parameter$' "$rigStore/board/running/task-20261101T1951Z-rig.md" 2>/dev/null )" 1
 
 echo "-- a create through the public stub, and no stdin --"
 rigScenario stub
 RIG_ENTRY="$rigItemsFn" rigOp "$rigDir/c" --create-running task-20261101T1952Z-rig.md --upsert-body:"$( rigDoc )" < /dev/null
 rigAssert "the stub create succeeds with no stdin"          "$( cat "$rigDir/c.rc" )" 0
-rigAssert "the stub create stores the parameter body"       "$( LC_ALL=C grep -c '^The widget keeps its last line\.$' "$rigStore/board/running/task-20261101T1952Z-rig.md" 2>/dev/null )" 1
+rigAssert "the stub create stores the parameter body"       "$( grep -c '^The widget keeps its last line\.$' "$rigStore/board/running/task-20261101T1952Z-rig.md" 2>/dev/null )" 1
 
 echo "-- a move that carries a new body as a parameter --"
 rigScenario move
 rigDoc | rigOp "$rigDir/c" --intern-op-board-upsert-move-edit running task-20261101T1953Z-rig.md --create --upsert-from-stdin --context rig
-RIG_ENTRY="$rigItemsFn" rigOp "$rigDir/m" --move-to-blocked task-20261101T1953Z-rig.md --from-state:running --upsert-body:"$( rigDoc | LC_ALL=C sed 's/^The widget keeps its last line\.$/It drops it again./' )" < /dev/null
+RIG_ENTRY="$rigItemsFn" rigOp "$rigDir/m" --move-to-blocked task-20261101T1953Z-rig.md --from-state:running --upsert-body:"$( rigDoc | sed 's/^The widget keeps its last line\.$/It drops it again./' )" < /dev/null
 rigAssert "the parameter move succeeds with no stdin"       "$( cat "$rigDir/m.rc" )" 0
-rigAssert "the moved item carries the new body"             "$( LC_ALL=C grep -c '^It drops it again\.$' "$rigStore/board/blocked/task-20261101T1953Z-rig.md" 2>/dev/null )" 1
+rigAssert "the moved item carries the new body"             "$( grep -c '^It drops it again\.$' "$rigStore/board/blocked/task-20261101T1953Z-rig.md" 2>/dev/null )" 1
 
 echo "-- the two operations the work-duty itself calls --"
 rigScenario duty
 RIG_ENTRY="$rigItemsFn" rigOp "$rigDir/g" --grooming-create-running task-20261101T1955Z-rig.md --owner-header-value magic-coordinator --upsert-body:"$( rigDoc )" < /dev/null
 rigAssert "grooming-create-running takes the body as a parameter" "$( cat "$rigDir/g.rc" )" 0
-rigAssert "and stores it"                                    "$( LC_ALL=C grep -c '^The widget keeps its last line\.$' "$rigStore/board/running/task-20261101T1955Z-rig.md" 2>/dev/null )" 1
+rigAssert "and stores it"                                    "$( grep -c '^The widget keeps its last line\.$' "$rigStore/board/running/task-20261101T1955Z-rig.md" 2>/dev/null )" 1
 RIG_ENTRY="$rigItemsFn" rigOp "$rigDir/a" --advance-to-running task-20261101T1955Z-rig.md --from-state:running --upsert-body:"$( rigDoc )" < /dev/null
 rigAssert "advance-to-running takes the body as a parameter"  "$( cat "$rigDir/a.rc" )" 0
 

@@ -53,9 +53,9 @@ rigTopic(){ ## the error chat.update answers (empty for none)
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include" ;
 			AgentsToolsThisSessionTopicSet --session-id rigtopic "the rig topic" ; printf "rc=%s\n" "$?"' 2>&1 )"
 }
-rigUpdates(){ LC_ALL=C grep -c '^chat.update$' "$rigTmp/scenario/calls" 2> /dev/null || : ; }
-rigSaid(){ printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- "$1" || : ; }
-rigTitle(){ LC_ALL=C grep -c '^session-comment: the rig topic$' "$rigRecord" 2> /dev/null || : ; }
+rigUpdates(){ grep -c '^chat.update$' "$rigTmp/scenario/calls" 2> /dev/null || : ; }
+rigSaid(){ printf '%s\n' "$rigOut" | grep -c -F -- "$1" || : ; }
+rigTitle(){ grep -c '^session-comment: the rig topic$' "$rigRecord" 2> /dev/null || : ; }
 echo "-- 1. a root the bot did not post --"
 rigTopic cant_update_message
 rigAssert "the title is set, the call ends OK, and the OK line says the root is not the bot's post" \

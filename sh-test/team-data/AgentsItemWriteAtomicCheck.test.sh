@@ -64,18 +64,18 @@ printf -- '---\ntype: note\nowner: rig-member\n---\n\nRIG-OLD-BODY\n' | rigOwner
 
 echo "-- 1. the control: the upsert lands --"
 rigOut="$( rigUpsert "$( printf -- '---\ntype: note\nowner: rig-member\n---\n\nRIG-NEW-BODY\n' )" )"
-rigAssert "the upsert succeeds" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^UPSERT-EXIT=//p' )" "0"
-rigAssert "and the item holds the new text" "$( printf '%s' "$( rigItemText )" | LC_ALL=C grep -c -x -F 'RIG-NEW-BODY' )" "1"
+rigAssert "the upsert succeeds" "$( printf '%s\n' "$rigOut" | sed -n 's/^UPSERT-EXIT=//p' )" "0"
+rigAssert "and the item holds the new text" "$( printf '%s' "$( rigItemText )" | grep -c -x -F 'RIG-NEW-BODY' )" "1"
 
 echo "-- 2. the write is a rename, so a reader never sees the item emptied --"
 rigBefore="$( rigInode )"
 rigOut="$( rigUpsert "$( printf -- '---\ntype: note\nowner: rig-member\n---\n\nRIG-THIRD-BODY\n' )" )"
 rigAfter="$( rigInode )"
-rigAssert "the upsert succeeds" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^UPSERT-EXIT=//p' )" "0"
+rigAssert "the upsert succeeds" "$( printf '%s\n' "$rigOut" | sed -n 's/^UPSERT-EXIT=//p' )" "0"
 rigAssert "the item's inode differs across the write" "$( [ -n "$rigBefore" ] && [ "$rigBefore" != "$rigAfter" ] && printf renamed || printf same-inode )" "renamed"
 
 echo "-- 3. nothing is left beside the item --"
-rigAssert "no beside file is left after the upsert" "$( LC_ALL=C find "$rigData/board/backlog" -maxdepth 1 -name '*.tmp*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
+rigAssert "no beside file is left after the upsert" "$( LC_ALL=C find "$rigData/board/backlog" -maxdepth 1 -name '*.tmp*' | wc -l | LC_ALL=C tr -d ' ' )" "0"
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

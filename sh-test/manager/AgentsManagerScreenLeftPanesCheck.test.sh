@@ -224,13 +224,13 @@ turn
 RIGSCRIPT
 )"
 rigPane(){ ## tag -- the lines of the left pane of that screen, without its frame
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n '3,$p' | LC_ALL=C sed -E -e "s/^$1\|(│|║)//" -e 's/(│|║|▲|▼|▒|■).*$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | sed -n '3,$p' | sed -E -e "s/^$1\|(│|║)//" -e 's/(│|║|▲|▼|▒|■).*$//'
 }
 rigTitle(){ ## tag -- the top border of the left pane
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n '2p'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | sed -n '2p'
 }
 rigHas(){ ## tag, text -- 1 where the left pane holds the text, else 0
-	rigPane "$1" | LC_ALL=C grep -c -F -- "$2" | LC_ALL=C awk '{ print ( $1 > 0 ) ; }'
+	rigPane "$1" | grep -c -F -- "$2" | awk '{ print ( $1 > 0 ) ; }'
 }
 rigRoles(){ ## tag, text -- the looks, by their roles, of the first line of the left pane that holds the text
 	printf '%s\n' "$rigOut" | "$rigPython" -I -B -c '
@@ -247,25 +247,25 @@ for number, line in enumerate(shown):
 ' "$1" "$2"
 }
 rigRole(){ ## tag, text, role letter -- 1 where the line that holds the text has a cell of that look
-	rigRoles "$1" "$2" | LC_ALL=C grep -c -F -- "$3" | LC_ALL=C awk '{ print ( $1 > 0 ) ; }'
+	rigRoles "$1" "$2" | grep -c -F -- "$3" | awk '{ print ( $1 > 0 ) ; }'
 }
 rigHeading(){ ## tag, text -- 1 where a line of the left pane is that text alone, else 0
-	rigPane "$1" | LC_ALL=C sed 's/  *$//' | LC_ALL=C grep -c -x -F -- "$2" | LC_ALL=C awk '{ print ( $1 > 0 ) ; }'
+	rigPane "$1" | sed 's/  *$//' | grep -c -x -F -- "$2" | awk '{ print ( $1 > 0 ) ; }'
 }
 rigFirstHas(){ ## tag, pattern -- 1 where the first line of the left pane holds it (an extended expression), else 0
-	rigPane "$1" | sed -n 1p | LC_ALL=C grep -c -E -- "$2" | LC_ALL=C awk '{ print ( $1 > 0 ) ; }'
+	rigPane "$1" | sed -n 1p | LC_ALL=C grep -c -E -- "$2" | awk '{ print ( $1 > 0 ) ; }'
 }
 rigStatus(){ ## tag -- the last line of that screen, the status line
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | tail -1
 }
 rigCountAt(){ ## tag, text -- where the text stands on that screen: bottom:<how many lines hold it> where every line that does is the bottom border of the left frame, a corner of it first, else the lines that hold it, or none
 	local countAll countBottom
-	countAll="$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" )"
-	countBottom="$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -E "^$1\|(╚|└|▁)" | LC_ALL=C grep -c -F -- "$2" )"
+	countAll="$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" )"
+	countBottom="$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -E "^$1\|(╚|└|▁)" | grep -c -F -- "$2" )"
 	if [ "$countAll" = 0 ] ; then echo none ; elif [ "$countAll" = "$countBottom" ] ; then echo "bottom:$countAll" ; else echo "lines:$countAll" ; fi
 }
 rigLineOf(){ ## tag, text -- the number of the line of the left pane that holds the text, or 0
-	rigPane "$1" | LC_ALL=C grep -n -F -- "$2" | sed -n 1p | LC_ALL=C sed 's/:.*//' | LC_ALL=C awk '{ print $1 + 0 ; } END { if ( NR == 0 ) print 0 ; }'
+	rigPane "$1" | LC_ALL=C grep -n -F -- "$2" | sed -n 1p | sed 's/:.*//' | awk '{ print $1 + 0 ; } END { if ( NR == 0 ) print 0 ; }'
 }
 
 echo "-- Sessions, Launchpad, a session --"
@@ -276,7 +276,7 @@ rigAssert "Sessions: what is alive stands in the same table under STATE: the ope
 	"$( rigHas sessions 'STATE' ) $( rigHas sessions 'Open sessions' ) $( rigHas sessions 'Agents' ) $( rigHas sessions 'running' ) $( rigHas sessions 'Newest session' )" \
 	"1 1 1 1 1"
 rigAssert "Sessions: the table is all the root shows -- no count of rows above it, and no title claiming rows" \
-	"$( rigHas sessions 'more' ) $( rigTitle sessions | LC_ALL=C grep -c -E 'rows\]' )" \
+	"$( rigHas sessions 'more' ) $( rigTitle sessions | grep -c -E 'rows\]' )" \
 	"0 0"
 rigAssert "Launchpad: every routine as a table, its start in its colour" \
 	"$( rigHas launch 'ROUTINE' ) $( rigHas launch 'alpha-gap' ) $( rigHas launch 'beta-gap' ) $( rigRole launch 'alpha-gap' k ) $( rigRole launch 'beta-gap' X )" "1 1 1 1 1"
@@ -315,14 +315,14 @@ rigAssert "a subject: its lines as a table; no hint" \
 rigAssert "Config Checker: every check as a table, the worst first, in its colour" \
 	"$( rigHas checker 'CHECK' ) $( [ "$( rigLineOf checker 'Git Remote' )" -lt "$( rigLineOf checker 'Bash Version' )" ] && echo worst ) $( rigRole checker 'Git Remote' X )" "1 worst 1"
 rigAssert "Server Keys: a table, a public line whole; Tooling Commands: a table alone, a command a row with its path" \
-	"$( rigHas keys 'PUBLIC LINE' ) $( rigHas keys 'rig@host' ) $( rigPane keys | LC_ALL=C sed 's/  *$//' | LC_ALL=C grep -c '…$' ) $( rigHas commands '5 commands.' ) $( rigFirstHas commands 'NAME  *PATH' ) $( rigPane commands | LC_ALL=C grep -c 'CmdOne.fn.sh  *Cmd' ) $( rigPane commands | LC_ALL=C grep -c 'CmdOne.fn.sh  *-' )" "1 1 0 0 1 0 1"
+	"$( rigHas keys 'PUBLIC LINE' ) $( rigHas keys 'rig@host' ) $( rigPane keys | sed 's/  *$//' | grep -c '…$' ) $( rigHas commands '5 commands.' ) $( rigFirstHas commands 'NAME  *PATH' ) $( rigPane commands | grep -c 'CmdOne.fn.sh  *Cmd' ) $( rigPane commands | grep -c 'CmdOne.fn.sh  *-' )" "1 1 0 0 1 0 1"
 
 echo "-- the rule of every table of the left pane: all its rows, nothing above it, its count once, at the bottom right of the frame, in each style --"
 rigAssert "the count of rows stands once, in the bottom border of the left frame at its right, in tv, bw and Magic alike, and nowhere else" \
 	"$( rigCountAt commands '5 rows' ) $( rigCountAt commandsBw '5 rows' ) $( rigCountAt commandsMagic '5 rows' ) $( rigCountAt places '2 rows' ) $( rigCountAt subject ' row' )" "bottom:1 bottom:1 bottom:1 bottom:1 bottom:1"
 rigAssert "a view that is no table has no count: an ask, a session, a location" "$( rigCountAt ask ' rows ' ) $( rigCountAt session ' rows ' ) $( rigCountAt place ' rows ' )" "none none none"
 rigAssert "Locations and a subject: the header the first line, nothing above it" "$( rigFirstHas places 'PLACE' ) $( rigFirstHas subject 'SETTING' ) $( rigHas places 'locations:' )" "1 1 0"
-rigAssert "nothing was drawn past a pane" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'DRIVER-FAILED\|Traceback' || : )" "0"
+rigAssert "nothing was drawn past a pane" "$( printf '%s\n' "$rigOut" | grep -c 'DRIVER-FAILED\|Traceback' || : )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN LEFT PANES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

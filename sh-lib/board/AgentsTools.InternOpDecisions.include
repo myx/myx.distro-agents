@@ -79,7 +79,7 @@ case "$1" in
 			if [ -n "$decStrike" ] ; then
 				[ -n "$decReason" ] || { echo "$MDSC_CMD: ⛔ ERROR: --reason <why the line is struck> is required with --strike" >&2 ; set +e ; return 1 ; }
 				[ -z "$decKind" ] && [ -z "$decText" ] || { echo "$MDSC_CMD: ⛔ ERROR: --strike takes no --kind and no --text: it marks the line it names" >&2 ; set +e ; return 1 ; }
-				local decStrPath="" decStrWriter="$( AgentsToolsDecisionsOneLine "$decStrike" 300 | LC_ALL=C awk '{ print $3 ; }' )" decStrBy=""
+				local decStrPath="" decStrWriter="$( AgentsToolsDecisionsOneLine "$decStrike" 300 | awk '{ print $3 ; }' )" decStrBy=""
 				decStrPath="$( AgentsToolsDecisionsItemPath "$decItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${decItem%.md} in any board state, so nothing was struck" >&2 ; set +e ; return 1 ; }
 				if [ "$decWho" != "$decStrWriter" ] && [ "$decWho" != magic-coordinator ] && ! AgentsToolsMemberListHas "$( AgentsToolsDecisionsField "$decStrPath" owner )" "$decWho" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: $decWho neither wrote that line (${decStrWriter:-an unnamed member}), owns ${decItem%.md}, nor is magic-coordinator above them, so it strikes nothing" >&2
@@ -158,7 +158,7 @@ case "$1" in
 			## The line holds 300 bytes. Over that it would be cut inside its own words, so it is refused before either path writes it.
 			local decCapName="--text" decCapText="$decText" decCapBytes
 			[ -z "$decStrike" ] || { decCapName="--reason" ; decCapText="$decReason" ; }
-			decCapBytes="$( AgentsToolsDecisionsOneLine "$decCapText" 1000000 | LC_ALL=C wc -c )" ; decCapBytes="${decCapBytes// /}"
+			decCapBytes="$( AgentsToolsDecisionsOneLine "$decCapText" 1000000 | wc -c )" ; decCapBytes="${decCapBytes// /}"
 			if [ "${decCapBytes:-0}" -gt 301 ] ; then
 				echo "$MDSC_CMD: ⛔ ERROR: $decCapName holds $(( decCapBytes - 1 )) bytes and a decision line holds 300, so the line would be cut inside its words. Shorten it to one decision. Nothing was recorded." >&2
 				set +e ; return 1
@@ -247,7 +247,7 @@ case "$1" in
 						set +e ; return 1
 					fi
 				fi
-				if [ -n "$decPath" ] && LC_ALL=C grep -q -F -- "(readback $decReadback," "$decPath" 2> /dev/null ; then
+				if [ -n "$decPath" ] && grep -q -F -- "(readback $decReadback," "$decPath" 2> /dev/null ; then
 					echo "$MDSC_CMD: ⛔ ERROR: readback $decReadback is already recorded on ${decPath##*/}, so it records nothing twice" >&2
 					set +e ; return 1
 				fi

@@ -47,18 +47,18 @@ rigSend(){ ## result file, the addressee word
 		--from-stdin <<< "the rig post" ) > "$2" 2>&1
 	printf '%s' "$?" > "$2.rc"
 }
-rigPosts(){ LC_ALL=C grep -c '^chat.postMessage$' "$rigTmp/scenario/calls.log" 2> /dev/null || : ; }
-rigUnreach(){ LC_ALL=C grep -c '^SENT_MESSAGE_UNREACHABLE_MEMBERS=' "$1" 2> /dev/null || : ; }
+rigPosts(){ grep -c '^chat.postMessage$' "$rigTmp/scenario/calls.log" 2> /dev/null || : ; }
+rigUnreach(){ grep -c '^SENT_MESSAGE_UNREACHABLE_MEMBERS=' "$1" 2> /dev/null || : ; }
 
 echo "-- 1. a send to a member with no live run is reported --"
 rigSend rig-member "$rigTmp/a"
 rigAssert "the message is posted" "$( cat "$rigTmp/a.rc" ) $( rigPosts )" "0 1"
 rigAssert "the addressee is named unreachable" "$( rigUnreach "$rigTmp/a" )" "1"
-rigAssert "the fault line names the member" "$( LC_ALL=C grep -c '^SENT_MESSAGE_UNREACHABLE_MEMBERS=rig-member$' "$rigTmp/a" )" "1"
+rigAssert "the fault line names the member" "$( grep -c '^SENT_MESSAGE_UNREACHABLE_MEMBERS=rig-member$' "$rigTmp/a" )" "1"
 
 echo "-- 2. control: a send to a member whose run is alive names nobody --"
 mkdir -p "$rigWs/.local/agents/spawned/rig-run"
-printf -- '---\nsession-id: rig-run\nspawn-id: rig-run\nhost: %s\nstatus: spawn-started\nowner: rig-member\nrun-process: %s %s\n---\n\n# rig\n' "$( hostname -s 2> /dev/null || printf unknown )" "$$" "$( ps -o lstart= -p $$ 2>/dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; }' )" > "$rigWs/.local/agents/spawned/rig-run/rig-run.spawn.md"
+printf -- '---\nsession-id: rig-run\nspawn-id: rig-run\nhost: %s\nstatus: spawn-started\nowner: rig-member\nrun-process: %s %s\n---\n\n# rig\n' "$( hostname -s 2> /dev/null || printf unknown )" "$$" "$( ps -o lstart= -p $$ 2>/dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; }' )" > "$rigWs/.local/agents/spawned/rig-run/rig-run.spawn.md"
 rigSend rig-member "$rigTmp/b"
 rigAssert "the message is still posted" "$( cat "$rigTmp/b.rc" ) $( rigPosts )" "0 2"
 rigAssert "and no member is named unreachable" "$( rigUnreach "$rigTmp/b" )" "0"

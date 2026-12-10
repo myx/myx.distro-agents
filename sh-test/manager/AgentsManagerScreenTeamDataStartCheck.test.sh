@@ -62,7 +62,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigReads(){ ## -- how many times the block of the team data was read, as the stand-in noted it in its file `here`
-	LC_ALL=C grep -c -x -F -- '--manager-dashboard-read team-data' "$MANAGER_SCREEN_RIG/here" || :
+	grep -c -x -F -- '--manager-dashboard-read team-data' "$MANAGER_SCREEN_RIG/here" || :
 }
 
 echo "-- 1. at the start, with no visit to the Dashboard --"

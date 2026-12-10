@@ -40,10 +40,10 @@ rigAssert "a model tier outside the list" "$( rigFields $'---\nmodel-tier: huge\
 rigAssert "a thinking value outside the list" "$( rigFields $'---\nthinking: maybe\n---\n' | cut -d'|' -f1 )" "1"
 echo "-- 5. the spawn reads them for a board start --"
 rigSpawn="$rigPkg/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
-rigAssert "the spawn reads the run fields of a board start" "$( LC_ALL=C grep -c 'AgentsToolsBoardItemRunFieldsInto item "\$spawnContext"' "$rigSpawn" )" 1
-rigAssert "the model tier reaches the preset choice" "$( LC_ALL=C grep -c 'AgentsToolsPresetChosen "\$callerName" "\$itemTier"' "$rigSpawn" )" 1
-rigAssert "a plain-agent route is refused there" "$( LC_ALL=C grep -c 'names route: plain-agent, which no session runs' "$rigSpawn" )" 1
-rigAssert "the console takes the item's effort over the preset's" "$( LC_ALL=C grep -c 'MDAT_SPAWN_EFFORT' "$rigPkg/sh-lib/manager/AgentsConsoleShellScript.template.sh" )" 2
+rigAssert "the spawn reads the run fields of a board start" "$( grep -c 'AgentsToolsBoardItemRunFieldsInto item "\$spawnContext"' "$rigSpawn" )" 1
+rigAssert "the model tier reaches the preset choice" "$( grep -c 'AgentsToolsPresetChosen "\$callerName" "\$itemTier"' "$rigSpawn" )" 1
+rigAssert "a plain-agent route is refused there" "$( grep -c 'names route: plain-agent, which no session runs' "$rigSpawn" )" 1
+rigAssert "the console takes the item's effort over the preset's" "$( grep -c 'MDAT_SPAWN_EFFORT' "$rigPkg/sh-lib/manager/AgentsConsoleShellScript.template.sh" )" 2
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BOARD ITEM RUN FIELDS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

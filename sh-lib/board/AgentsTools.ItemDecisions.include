@@ -182,7 +182,7 @@ AgentsToolsDecisionsKeep(){ ## stored item path, mode (keep|edit), label
 AgentsToolsDecisionsLines(){ ## item path, cap
 	[ -f "$1" ] || return 0
 	local linesName="${1##*/}"
-	LC_ALL=C awk -v cap="${2:-30}" -v marker="<!-- decisions-of: ${linesName%.md} -->" "$agentsDecisionsOwnAwk"'
+	awk -v cap="${2:-30}" -v marker="<!-- decisions-of: ${linesName%.md} -->" "$agentsDecisionsOwnAwk"'
 		{ line[NR] = $0 ; }
 		END {
 			start = decisionsOwn( NR, marker ) ;
@@ -232,7 +232,7 @@ AgentsToolsDecisionsRelatedPaths(){ ## board item path (may be empty), sandbox r
 		esac
 		[ -f "$relPath" ] || continue
 		printf '%s\n' "$relPath"
-	done | LC_ALL=C awk -F/ '! ( $NF in nameSeen ) { nameSeen[$NF] = 1 ; print ; }'
+	done | awk -F/ '! ( $NF in nameSeen ) { nameSeen[$NF] = 1 ; print ; }'
 }
 
 ## The item a dispatch item `tracks:`, one level, never itself; rc 1 when none is on the board.
@@ -266,7 +266,7 @@ AgentsToolsDecisionsTrackingOwners(){ ## item name (with or without .md)
 ## The newest answer holding the question first line, on the item then the tracked one; under 12 characters never matches.
 AgentsToolsDecisionsEarlierTracked(){ ## item path, question text
 	local etPath etLine etQuestion
-	etQuestion="$( AgentsToolsDecisionsNorm "$( AgentsToolsDecisionsOneLine "$( printf '%s\n' "$2" | LC_ALL=C awk '!firstShown && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; firstShown = 1 ; }' )" 160 )" )"
+	etQuestion="$( AgentsToolsDecisionsNorm "$( AgentsToolsDecisionsOneLine "$( printf '%s\n' "$2" | awk '!firstShown && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; firstShown = 1 ; }' )" 160 )" )"
 	[ "${#etQuestion}" -ge 12 ] || return 1
 	for etPath in "$1" "$( AgentsToolsDecisionsTracked "$1" )" ; do
 		[ -n "$etPath" ] || continue
@@ -459,11 +459,11 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 		[ "$decStatus" = reply-received ] && [ -n "$decItem" ] || return 0
 		case "$decVerdict" in yes|edit) ;; *) return 0 ;; esac
 		decDocument="$( AgentsToolsDecisionsItemPath "$decItem" 2> /dev/null )" || :
-		[ -z "$decDocument" ] || ! LC_ALL=C grep -q -F -- "(readback $decId," "$decDocument" 2> /dev/null || return 0
+		[ -z "$decDocument" ] || ! grep -q -F -- "(readback $decId," "$decDocument" 2> /dev/null || return 0
 		local decOwner decText decSource decUp decAsk=() decOut decSentUp
 		## A review applies its list line by line, or goes up with it where its answerer holds no rights over the item.
 		if [ "$decAskKind" = review ] ; then
-			[ -n "$decDocument" ] && ! LC_ALL=C grep -q -F -- "readback $decId," "$decDocument" 2> /dev/null || return 0
+			[ -n "$decDocument" ] && ! grep -q -F -- "readback $decId," "$decDocument" 2> /dev/null || return 0
 			[ -z "$( AgentsToolsDecisionReadbackSlot "$decFile" escalated )" ] || return 0
 			local revOwner revRows revNumber revAction revLine revKind revText revAt revSent
 			revOwner="$( AgentsToolsDecisionsField "$decFile" owner )" ; revAt="$( date -u +%Y-%m-%dT%H:%MZ )"
@@ -503,7 +503,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$revOwner" "$decItem" --review --with human-owner \
 					--source "confirmed by ${decBy:-unknown} in readback $decId" 2>&1 < /dev/null )" \
 					|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId was answered by ${decBy:-nobody}, who holds no rights over $decItem, and it did not go up: $( LC_ALL=C grep -m1 -E 'ERROR' <<< "$decOut" )" >&2
-				revSent="$( LC_ALL=C sed -n '/^DECISION-ASKED \([^ ]*\) .*/{ s/^DECISION-ASKED \([^ ]*\) .*/\1/p; q; }' <<< "$decOut" )"
+				revSent="$( sed -n '/^DECISION-ASKED \([^ ]*\) .*/{ s/^DECISION-ASKED \([^ ]*\) .*/\1/p; q; }' <<< "$decOut" )"
 				[ -z "$revSent" ] || printf 'escalated\t%s\n' "$revSent" >> "${decFile%.md}.fields" || :
 				return 0
 			fi
@@ -517,7 +517,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 						AgentsToolsDecisionsStrike "$revOwner" "$decItem" "$revLine" "$( [ "$revAction" = prune ] && echo 'pruned: no confirmation behind it' || echo 'asked again: no confirmation behind it' )" "readback $decId, confirmed by ${decBy:-unknown} at $revAt" > /dev/null \
 							|| { echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId: line $revNumber of $decItem was not struck" >&2 ; continue ; }
 						[ "$revAction" = re-ask ] || continue
-						revKind="$( printf '%s\n' "$revLine" | LC_ALL=C awk '{ sub( /:$/, "", $4 ) ; print $4 ; }' )"
+						revKind="$( printf '%s\n' "$revLine" | awk '{ sub( /:$/, "", $4 ) ; print $4 ; }' )"
 						revText="${revLine#- * * * }" ; revText="${revText%% (*}"
 						( unset CLAUDE_CODE_SESSION_ID MDAT_SESSION_ID ; MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$revOwner" MDAT_DECISIONS_ASK_FIRST=1 \
 							. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$revOwner" "$decItem" --kind "$revKind" --text "$revText" \
@@ -548,7 +548,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$decOwner" "$decItem" "${decAsk[@]}" 2>&1 < /dev/null )" \
 			|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: readback $decId is closed with $decVerdict, but it did not land on $decItem: $( LC_ALL=C grep -m1 -E 'ERROR|CORRECTION' <<< "$decOut" )" >&2
 		## A decision sent up keeps the readback it went up as, so it goes up once.
-		decSentUp="$( LC_ALL=C sed -n '/^DECISION-ASKED \([^ ]*\) .*/{ s/^DECISION-ASKED \([^ ]*\) .*/\1/p; q; }' <<< "$decOut" )"
+		decSentUp="$( sed -n '/^DECISION-ASKED \([^ ]*\) .*/{ s/^DECISION-ASKED \([^ ]*\) .*/\1/p; q; }' <<< "$decOut" )"
 		[ -z "$decUp" ] || [ -z "$decSentUp" ] || printf 'escalated\t%s\n' "$decSentUp" >> "${decFile%.md}.fields" || :
 		return 0
 	fi
@@ -567,13 +567,13 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 	[ "$decClosedBy" != "readback" ] || decVerdict="$decVerdict (closed by the asker's readback)"
 	## A proposal's verdict is given to its document, so the line names it by its link.
 	if [ "${decKind:-question}:$decStatus" = "proposal:reply-received" ] ; then
-		decDocument="$( LC_ALL=C awk -F'\t' '$1 == "document" { print $2 ; exit ; }' "${decFile%.md}.fields" 2> /dev/null )"
+		decDocument="$( awk -F'\t' '$1 == "document" { print $2 ; exit ; }' "${decFile%.md}.fields" 2> /dev/null )"
 		[ -z "$decDocument" ] || decVerdict="$decVerdict (document: $decDocument)"
 	fi
 	if [ -n "$decAmend" ] ; then
 		decLineKind="answer" ; decWho="${decAmendBy:-$decWho}" ; decVerdict="amended: $decVerdict"
 	fi
-	decText="${decTag:+$decTag }$( AgentsToolsDecisionsOneLine "$( printf '%s\n' "$decFirst" | LC_ALL=C awk '!firstShown && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; firstShown = 1 ; }' )" 160 ) -> ${decVerdict:-(answered; the answer text was not recorded)}"
+	decText="${decTag:+$decTag }$( AgentsToolsDecisionsOneLine "$( printf '%s\n' "$decFirst" | awk '!firstShown && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; firstShown = 1 ; }' )" 160 ) -> ${decVerdict:-(answered; the answer text was not recorded)}"
 	[ "$decStatus" != "reply-received" ] || [ -n "$decAmend" ] || decMentions="$decId $decQts $decTts"
 	local decClear=()
 	for decKey in $decMentions ; do decClear+=( --clear-if-mentions "$decKey" ) ; done
@@ -663,7 +663,7 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 	roItem="${roItem%.md}"
 	## The person reads the item by its heading, which the About line of the post carries.
 	roPath="$( AgentsToolsDecisionsItemPath "$roItem" 2> /dev/null )" || :
-	[ -z "$roPath" ] || roTitle="$( LC_ALL=C awk '/^# / { sub( /^# +/, "" ) ; print ; exit ; }' "$roPath" 2> /dev/null )"
+	[ -z "$roPath" ] || roTitle="$( awk '/^# / { sub( /^# +/, "" ) ; print ; exit ; }' "$roPath" 2> /dev/null )"
 	roTitle="${roTitle:-the task in the context}"
 	## The human-owner, a party of the item and a contact with rights decide it; anyone else confirms, and it goes up to him.
 	local roEscalate=""
@@ -719,7 +719,7 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 	roStatus="$( AgentsToolsDecisionsField "$roFile" status )"
 	roVerdict="$( AgentsToolsDecisionsField "$roFile" verdict )" ; roBy="$( AgentsToolsDecisionsField "$roFile" answered-by )"
 	roPath="$( AgentsToolsDecisionsItemPath "$roItem" 2> /dev/null )" || :
-	if [ -n "$roPath" ] && LC_ALL=C grep -q -F -- "(readback $roId," "$roPath" 2> /dev/null ; then
+	if [ -n "$roPath" ] && grep -q -F -- "(readback $roId," "$roPath" 2> /dev/null ; then
 		printf 'DECISION-RECORDED %s (readback %s, %s by %s)\n' "$roItem" "$roId" "$roVerdict" "${roBy:-unknown}"
 	elif roSentUp="$( AgentsToolsDecisionReadbackSlot "$roFile" escalated )" && [ -n "$roSentUp" ] ; then
 		printf 'DECISION-ESCALATED %s: %s confirmed it, and it went to the %s as readback %s. It lands on %s once that is confirmed, by itself.\n' "$roId" "$6" "$roEscalate" "$roSentUp" "$roItem"
@@ -739,7 +739,7 @@ AgentsToolsDecisionsWaitersOf(){ ## ask id, item name the ask is filed on (may b
 	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto waitItems "" backlog $agentsBoardActiveStates || return 0
 	[ "${#waitItems[@]}" -gt 0 ] || return 0
-	LC_ALL=C awk -v id="$1" -v own="${2%.md}" -v tracked="${3%.md}" '
+	awk -v id="$1" -v own="${2%.md}" -v tracked="${3%.md}" '
 		FNR == 1 { fence = 0 ; name = FILENAME ; sub( /^.*\//, "", name ) ; sub( /\.md$/, "", name ) ; }
 		$0 == "---" { fence++ ; if ( fence > 1 ) nextfile ; next ; }
 		fence == 1 && ( index( $0, "condition: " ) == 1 || index( $0, "blocked-on: " ) == 1 ) && index( $0, id ) && name != own && name != tracked { print name ; nextfile ; }
@@ -993,7 +993,7 @@ AgentsToolsDecisionSourceOwnerMessage(){ ## source
 	case "$somTs" in ''|*[!0-9.]*) return 1 ;; esac
 	for somDir in "${MMDAPP:-}"/.local/cache/comms/slack/slack-*"$somChannel"* ; do
 		[ -d "$somDir" ] || continue
-		somLine="$( LC_ALL=C awk -v ts="$somTs" 'index( $0, ts " | " ) == 1 { print ; exit ; }' "$somDir"/*/messages.txt 2> /dev/null )"
+		somLine="$( awk -v ts="$somTs" 'index( $0, ts " | " ) == 1 { print ; exit ; }' "$somDir"/*/messages.txt 2> /dev/null )"
 		[ -n "$somLine" ] || continue
 		somUser="${somLine#"$somTs | "}" ; somUser="${somUser%% |*}"
 		break

@@ -42,7 +42,7 @@ rigDefines rigCode "$rigOrigin/myx/myx.distro-agents" AgentsCommsTransferSlack
 rigDefines rigThreadLock "$rigPackage" AgentsToolsThreadLockTake
 rigDefines rigScheduleThread "$rigOrigin/myx/myx.distro-agents" AgentsToolsScheduleThreadAsk
 rigDefines rigOnDemand "$rigOrigin/myx/myx.distro-agents" AgentsToolsOnDemandThreadServe
-rigSchedule="$( LC_ALL=C grep -l -E '^[[:space:]]+--intern-schedule\)' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+rigSchedule="$( grep -l -E '^[[:space:]]+--intern-schedule\)' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
 case "$rigSchedule" in ''|*$'\n'*) rigRefuse "no one include of the copy holds the --intern-schedule operation: ${rigSchedule:-none}" ;; esac
 rigScript="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 [ -f "$rigScript" ] || rigRefuse "the copy of the origin holds no sh-scripts/DistroAgentsTools.fn.sh"
@@ -60,7 +60,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigEndWord(){ ## log -- what its first end line says, after `ends: `
-	LC_ALL=C sed -n 's/.* ends: //p' "$1" 2> /dev/null | head -1
+	sed -n 's/.* ends: //p' "$1" 2> /dev/null | head -1
 }
 rigLives(){ ## pid -- a zombie this check has not collected is ended
 	case "$( ps -o stat= -p "$1" 2> /dev/null )" in ''|*Z*) echo ended ;; *) echo lives ;; esac
@@ -71,7 +71,7 @@ rigLog="$rigWs/.local/agents/comms/log"
 MDLT_ORIGIN="$rigOrigin" rigCommsThreadStart MDAT_WORKSPACE_MODE=team-rig "HOME=$rigTmp/home" "PATH=$rigPath" "MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" \
 	"MDAT_DATA_ROOT=$rigTmp/data" "MDAT_SKILLSET_ROOT=$rigTmp/skills" MDAT_COMMS_CODE_TEST_SECONDS=0 MDAT_SCHEDULE_THREAD=off
 rigReader="${rigCommsThreadPids##* }"
-LC_ALL=C grep -q 'runs as pid' "$rigLog" 2> /dev/null || rigRefuse "the comms reader of the copy did not start: $( tail -3 "$rigTmp/rig-comms-thread.log" 2> /dev/null )"
+grep -q 'runs as pid' "$rigLog" 2> /dev/null || rigRefuse "the comms reader of the copy did not start: $( tail -3 "$rigTmp/rig-comms-thread.log" 2> /dev/null )"
 sleep 5
 rigAssert "control: nothing touched, the reader lives and logs no end" "$( rigLives "$rigReader" ):$( rigEndWord "$rigLog" )" "lives:"
 touch "$rigCode"
@@ -97,14 +97,14 @@ rigAskLeg(){ ## lock stamp, file made newer (empty for none), its stamp -- a sta
 		bash -c '. "$RIG_SCHEDULE_THREAD" || exit 90 ; AgentsToolsScheduleThreadAsk' ) > "$rigTmp/ask.out" 2> "$rigTmp/ask.err" < /dev/null
 }
 rigAskLeg 209901010000 "" ""
-rigAssert "control: nothing newer than the lock, the ask says alive and the stand-in lives" "$( LC_ALL=C sed -n '1p' "$rigTmp/ask.out" ):$( rigLives "$rigPid" )" "alive $rigPid:lives"
+rigAssert "control: nothing newer than the lock, the ask says alive and the stand-in lives" "$( sed -n '1p' "$rigTmp/ask.out" ):$( rigLives "$rigPid" )" "alive $rigPid:lives"
 kill -TERM "$rigPid" 2> /dev/null
 for rigLeg in "$rigCode 209901020000 ${rigCode##*/}" "$rigScript 209901040000 DistroAgentsTools.fn.sh" ; do
 	set -- $rigLeg
 	rigAskLeg "$(( $2 - 10000 ))" "$1" "$2"
 	rigLeft=25
 	while [ "$( rigLives "$rigPid" )" = lives ] && [ "$rigLeft" -gt 0 ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
-	rigAssert "$3 newer than the lock: the ask ends the thread and names it" "$( LC_ALL=C sed -n '1p' "$rigTmp/ask.out" ):$( rigLives "$rigPid" )" "ending - its code changed: $3:ended"
+	rigAssert "$3 newer than the lock: the ask ends the thread and names it" "$( sed -n '1p' "$rigTmp/ask.out" ):$( rigLives "$rigPid" )" "ending - its code changed: $3:ended"
 	kill -TERM "$rigPid" 2> /dev/null
 done
 
@@ -120,8 +120,8 @@ rigServe=$!
 rigProcNote "$rigServe" ; rigStarted="$rigStarted $rigServe"
 disown "$rigServe" 2> /dev/null || :
 rigLeft=50
-while [ "$rigLeft" -gt 0 ] && ! LC_ALL=C grep -q 'runs as pid' "$rigTmp/serve.log" 2> /dev/null ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
-LC_ALL=C grep -q 'runs as pid' "$rigTmp/serve.log" || rigRefuse "the on-demand thread of the copy did not start: $( tail -3 "$rigTmp/serve.log" 2> /dev/null )"
+while [ "$rigLeft" -gt 0 ] && ! grep -q 'runs as pid' "$rigTmp/serve.log" 2> /dev/null ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
+grep -q 'runs as pid' "$rigTmp/serve.log" || rigRefuse "the on-demand thread of the copy did not start: $( tail -3 "$rigTmp/serve.log" 2> /dev/null )"
 touch -t 209902010000 "$rigServeDir/thread.lock"
 ## Its code test runs every 30 s.
 sleep 35
@@ -140,11 +140,11 @@ env -i PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrig
 	rigArm(){ . "$RIG_SCHEDULE" ; }
 	rigArm --intern-schedule --run
 ' > "$rigTmp/arm.out" 2>&1 < /dev/null
-LC_ALL=C awk '{ for ( i = 2 ; i < NF ; i++ ) if ( $(i + 1) == "-nt" ) print $i ; }' "$rigTmp/code.trace" 2> /dev/null > "$rigTmp/code.tested"
-printf 'one code test of the schedule thread: %s comparisons, %s files\n' "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/code.tested" )" "$( LC_ALL=C awk '! ( $0 in fileSeen ) { fileSeen[$0] = 1 ; fileCount++ ; } END { print fileCount + 0 ; }' "$rigTmp/code.tested" )"
+awk '{ for ( i = 2 ; i < NF ; i++ ) if ( $(i + 1) == "-nt" ) print $i ; }' "$rigTmp/code.trace" 2> /dev/null > "$rigTmp/code.tested"
+printf 'one code test of the schedule thread: %s comparisons, %s files\n' "$( awk 'END { print NR ; }' "$rigTmp/code.tested" )" "$( awk '! ( $0 in fileSeen ) { fileSeen[$0] = 1 ; fileCount++ ; } END { print fileCount + 0 ; }' "$rigTmp/code.tested" )"
 rigAssert "control: the look compares every include of the copy with the lock" \
-	"$( LC_ALL=C awk '/\/sh-lib\/[^\/]*\/[^\/]*[.]include$/ && ! ( $0 in includeSeen ) { includeSeen[$0] = 1 ; includeCount++ ; } END { print includeCount + 0 ; }' "$rigTmp/code.tested" )" "$( ls "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include | LC_ALL=C awk 'END { print NR ; }' )"
-rigAssert "no include is compared twice in one look" "$( LC_ALL=C awk '/[.]include$/ && ++includeSeen[$0] == 2 { twiceCount++ ; } END { print twiceCount + 0 ; }' "$rigTmp/code.tested" )" 0
+	"$( awk '/\/sh-lib\/[^\/]*\/[^\/]*[.]include$/ && ! ( $0 in includeSeen ) { includeSeen[$0] = 1 ; includeCount++ ; } END { print includeCount + 0 ; }' "$rigTmp/code.tested" )" "$( ls "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include | awk 'END { print NR ; }' )"
+rigAssert "no include is compared twice in one look" "$( awk '/[.]include$/ && ++includeSeen[$0] == 2 { twiceCount++ ; } END { print twiceCount + 0 ; }' "$rigTmp/code.tested" )" 0
 
 echo "-- 4. nothing is left running, and nothing was asked of the network --"
 rigControlThreadsEnd "$rigWs"

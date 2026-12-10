@@ -85,17 +85,17 @@ rigScan(){ ## files...
 rigQ="'"
 {
 	printf '%s\n' "rigLive=\"\$( printf x )\""
-	printf '%s\n' "rigTracked=\"\$( LC_ALL=C awk -v live=\$${rigQ}\\n${rigQ}\"\$rigLive\"\$${rigQ}\\n${rigQ} '{ print ; }' x )\""
+	printf '%s\n' "rigTracked=\"\$( awk -v live=\$${rigQ}\\n${rigQ}\"\$rigLive\"\$${rigQ}\\n${rigQ} '{ print ; }' x )\""
 	printf '%s\n' "rigList=\"one\"\$${rigQ}\\n${rigQ}\"two\""
-	printf '%s\n' "LC_ALL=C awk -v names=\"\$rigList\" '{ print ; }' x"
+	printf '%s\n' "awk -v names=\"\$rigList\" '{ print ; }' x"
 	printf '%s\n' "rigCut=\"\${rigList%%\$${rigQ}\\n${rigQ}*}\""
-	printf '%s\n' "LC_ALL=C awk -v first=\"\$rigCut\" '{ print ; }' x"
-	printf '%s\n' "LC_ALL=C awk -v one=\"\$rigLive\" '{ print ; }' x"
+	printf '%s\n' "awk -v first=\"\$rigCut\" '{ print ; }' x"
+	printf '%s\n' "awk -v one=\"\$rigLive\" '{ print ; }' x"
 } > "$rigTmp/Planted.include"
 rigPlanted="$( rigScan "$rigTmp/Planted.include" | LC_ALL=C sed "s|$rigTmp/||" )"
-rigAssert "red: the old SuperviseBoard form, a \$'\\n' literal in the value, is found" "$( printf '%s\n' "$rigPlanted" | LC_ALL=C grep -c -x -F 'Planted.include:2 live literal' )" "1"
-rigAssert "red: a variable assigned with a newline, fed to -v, is found" "$( printf '%s\n' "$rigPlanted" | LC_ALL=C grep -c -x -F 'Planted.include:4 names variable:rigList' )" "1"
-rigAssert "control: a value cut at a newline, and one of a single line, are not" "$( printf '%s\n' "$rigPlanted" | LC_ALL=C grep -c -E ' (first|one) ' )" "0"
+rigAssert "red: the old SuperviseBoard form, a \$'\\n' literal in the value, is found" "$( printf '%s\n' "$rigPlanted" | grep -c -x -F 'Planted.include:2 live literal' )" "1"
+rigAssert "red: a variable assigned with a newline, fed to -v, is found" "$( printf '%s\n' "$rigPlanted" | grep -c -x -F 'Planted.include:4 names variable:rigList' )" "1"
+rigAssert "control: a value cut at a newline, and one of a single line, are not" "$( printf '%s\n' "$rigPlanted" | grep -c -E ' (first|one) ' )" "0"
 ## Green: the whole tree, every shell file of the three folders, in one awk process.
 rigFiles=()
 while IFS= read -r rigFile ; do rigFiles+=( "$rigFile" ) ; done < <( cd "$rigPkg" && find sh-lib sh-scripts sh-test -type f \( -name '*.sh' -o -name '*.include' \) | LC_ALL=C sort )

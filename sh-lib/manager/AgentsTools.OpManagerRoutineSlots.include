@@ -23,14 +23,14 @@
 				[ -n "$slotsEntry" ] || continue
 				case "$slotsEntry" in
 					all-present-members) slotsKind=present ; slotsOut="$( AgentsToolsSpawnRoutinePresentMembers )" ;;
-					*-\?) slotsKind=choose ; slotsOut="$( AgentsToolsSpawnRoutineEntryMembers "$slotsEntry" )" || slotsOut="$( printf '%s\n' "$slotsOut" | LC_ALL=C awk -F'\t' '$1 != "none-of-type" && $1 != "choice-required"' )" ;;
+					*-\?) slotsKind=choose ; slotsOut="$( AgentsToolsSpawnRoutineEntryMembers "$slotsEntry" )" || slotsOut="$( printf '%s\n' "$slotsOut" | awk -F'\t' '$1 != "none-of-type" && $1 != "choice-required"' )" ;;
 					*-\*) slotsKind=all ; slotsOut="$( AgentsToolsSpawnRoutineEntryMembers "$slotsEntry" )" || : ;;
 					*) slotsKind=named ; slotsOut="$( AgentsToolsSpawnRoutineEntryMembers "$slotsEntry" )" || : ;;
 				esac
 				if [ -z "$slotsOut" ] ; then
 					printf 'slot\t%s\t%s\tnone\n' "$slotsSide" "$slotsEntry"
 				else
-					printf 'slot\t%s\t%s\t%s\t%s\n' "$slotsSide" "$slotsEntry" "$slotsKind" "$( printf '%s\n' "$slotsOut" | LC_ALL=C awk 'NF { printf "%s%s", ( n++ ? "\t" : "" ), $0 ; } END { printf "\n" ; }' )"
+					printf 'slot\t%s\t%s\t%s\t%s\n' "$slotsSide" "$slotsEntry" "$slotsKind" "$( printf '%s\n' "$slotsOut" | awk 'NF { printf "%s%s", ( n++ ? "\t" : "" ), $0 ; } END { printf "\n" ; }' )"
 				fi
 			done <<< "$( EXECUTORS_VALUE="$slotsLine" EXECUTORS_MEMBER="" LC_ALL=C awk -v mode=entries -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" < /dev/null )"
 		done

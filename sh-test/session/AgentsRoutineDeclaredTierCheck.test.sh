@@ -88,7 +88,7 @@ rigSpawn(){ ## the start's own arguments; what the console recorded is read by r
 		' rig-spawn "$@" <<< "RIG-TASK-TEXT" > "$rigTmp/spawn.out" 2>&1
 }
 rigSeen(){ ## key -- a line of what the console recorded; a variable that was not there reads as an empty one
-	LC_ALL=C sed -n "s/^$1=//p" "$rigTmp/seen" 2> /dev/null | head -1 | LC_ALL=C sed 's/^unset$//'
+	LC_ALL=C sed -n "s/^$1=//p" "$rigTmp/seen" 2> /dev/null | head -1 | sed 's/^unset$//'
 }
 rigLine(){ ## the preset and the effort the console recorded, or `refused`
 	[ -s "$rigTmp/seen" ] || { printf 'refused'; return 0; }
@@ -105,7 +105,7 @@ rigDeclTaken(){ ## the `<tier>|<effort>` the last rigDecl took: its last line
 	printf '%s' "${rigDeclOut##*$'\n'}"
 }
 rigDeclSaid(){ ## how many words the last rigDecl said of a declaration it left out
-	printf '%s\n' "$rigDeclOut" | LC_ALL=C grep -c "WARNING: the routine's declaration names" || :
+	printf '%s\n' "$rigDeclOut" | grep -c "WARNING: the routine's declaration names" || :
 }
 
 echo "-- 1. no declaration: the control --"
@@ -193,7 +193,7 @@ rigBrief(){ ## routine's executors value -- how many tools lines the brief print
 	rigRoutine "$1"
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_FN="$rigTool" bash -c 'cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-spawn-prepare-brief rig-keeper --routine tierdecl' > "$rigTmp/brief.out" 2> "$rigTmp/brief.err"
-	LC_ALL=C grep -c '^tools: ' "$rigTmp/brief.out" || :
+	grep -c '^tools: ' "$rigTmp/brief.out" || :
 }
 rigAssert "control: no declaration, the member's key is a harness preset, so no tools line" "$( rigBrief "rig-keeper" )" "0"
 rigAssert "(light) names a native preset, so the brief is the native one" "$( rigBrief "rig-keeper (light)" )" "1"

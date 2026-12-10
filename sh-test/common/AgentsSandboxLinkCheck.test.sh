@@ -32,7 +32,7 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
 rigNames(){ ## -- the leaf names of the links on stdin, in one line
-	LC_ALL=C awk -F'\t' '{ partCount = split( $1, parts, "/" ) ; print parts[partCount] ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	awk -F'\t' '{ partCount = split( $1, parts, "/" ) ; print parts[partCount] ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 
 echo "-- the rule held: a link is refused only where its slot lies in a sandbox, a session folder or a test tree AND its target resolves inside a source tree. Any other link is made, a handle link into the session's own .run folder among them --"
@@ -53,8 +53,8 @@ ln -s "$rigTmp/sandbox/hop-one" "$rigTmp/sandbox/hop-two"
 rigFound="$( AgentsToolsSandboxLinkScan "$rigRoots" "$rigTmp/sandbox" )" ; rigRc=$?
 rigAssert "the scan finds the eight links that reach a root, by name" "$( printf '%s\n' "$rigFound" | rigNames )" "abs-file abs-folder abs-gone hop-one hop-two rel-deep rel-dotdot second-root"
 rigAssert "and says rc 1" "$rigRc" 1
-rigAssert "a finding holds the link, the target as written and the resolved target" "$( printf '%s\n' "$rigFound" | LC_ALL=C awk -F'\t' -v want="$rigTmp/source/pkg/file" '$1 ~ /\/abs-file$/ { print NF " " ( $2 == want ) " " ( $3 == want ) ; }' )" "3 1 1"
-rigAssert "a link reaching the root through another link names the real file it ends at" "$( printf '%s\n' "$rigFound" | LC_ALL=C awk -F'\t' -v want="$rigTmp/source/pkg/file" '$1 ~ /\/hop-two$/ { print ( $3 == want ) ? "ends-at-file" : $3 ; }' )" "ends-at-file"
+rigAssert "a finding holds the link, the target as written and the resolved target" "$( printf '%s\n' "$rigFound" | awk -F'\t' -v want="$rigTmp/source/pkg/file" '$1 ~ /\/abs-file$/ { print NF " " ( $2 == want ) " " ( $3 == want ) ; }' )" "3 1 1"
+rigAssert "a link reaching the root through another link names the real file it ends at" "$( printf '%s\n' "$rigFound" | awk -F'\t' -v want="$rigTmp/source/pkg/file" '$1 ~ /\/hop-two$/ { print ( $3 == want ) ? "ends-at-file" : $3 ; }' )" "ends-at-file"
 
 echo "-- 2. a link that stays in the sandbox, or leaves to a place that is no source, is no finding --"
 ln -s "$rigTmp/clean/real.txt" "$rigTmp/clean/abs-inside"
@@ -79,9 +79,9 @@ rigAssert "the workspace's source and its vendor folder are not" "$( AgentsTools
 mkdir -p "$rigTmp/ws/source" "$rigTmp/ws/.local/myx" "$rigTmp/origin/myx" "$rigTmp/console/myx" "$rigTmp/beside/source"
 rigAssert "a rig's own source, packages and origin are no source root, since the rig lies in a sandbox tree" "[$( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigTmp/origin" MDLT_CONSOLE_ORIGIN="$rigTmp/console" AgentsToolsSourceRoots )]" "[]"
 rigRealPackages="$( cd -P "$MDLT_ORIGIN/myx" && pwd -P )"
-rigAssert "the tooling origin's packages are a root unless the origin itself lies in a sandbox tree" "$( AgentsToolsSourceRoots | LC_ALL=C grep -c -x -F "$rigRealPackages" || : )" "$( AgentsToolsSandboxTree "$rigRealPackages" && printf 0 || printf 1 )"
-rigAssert "the workspace's own source is a root" "$( AgentsToolsSourceRoots | LC_ALL=C grep -c -x -F "$( cd -P "$MMDAPP/source" 2> /dev/null && pwd -P )" || : )" "$( [ -d "$MMDAPP/source" ] && printf 1 || printf 0 )"
-rigAssert "a workspace that holds the origin in .local gives its packages and never .local itself" "$( MMDAPP="$MMDAPP" MDLT_ORIGIN="$MMDAPP/.local" AgentsToolsSourceRoots | LC_ALL=C grep -c -x -F "$( cd -P "$MMDAPP/.local" && pwd -P )" || : )" 0
+rigAssert "the tooling origin's packages are a root unless the origin itself lies in a sandbox tree" "$( AgentsToolsSourceRoots | grep -c -x -F "$rigRealPackages" || : )" "$( AgentsToolsSandboxTree "$rigRealPackages" && printf 0 || printf 1 )"
+rigAssert "the workspace's own source is a root" "$( AgentsToolsSourceRoots | grep -c -x -F "$( cd -P "$MMDAPP/source" 2> /dev/null && pwd -P )" || : )" "$( [ -d "$MMDAPP/source" ] && printf 1 || printf 0 )"
+rigAssert "a workspace that holds the origin in .local gives its packages and never .local itself" "$( MMDAPP="$MMDAPP" MDLT_ORIGIN="$MMDAPP/.local" AgentsToolsSourceRoots | grep -c -x -F "$( cd -P "$MMDAPP/.local" && pwd -P )" || : )" 0
 
 echo "-- 5. a link from a sandbox into source is refused by the guard ln and comes out as a copy from the installer's function; one that stays in the sandbox is made --"
 rigReal="" rigRealFile=""
@@ -92,12 +92,12 @@ while IFS= read -r rigCandidate ; do
 done <<< "$( AgentsToolsSourceRoots )"
 rigAssert "control: a real source root and a real file in it are there to aim at" "$( [ -d "$rigReal" ] && [ -f "$rigRealFile" ] && printf some || printf none )" some
 mkdir -p "$rigTmp/guard"
-rigDepth="$( printf '%s' "$rigTmp/guard" | LC_ALL=C awk -F/ '{ print NF - 1 ; }' )"
+rigDepth="$( printf '%s' "$rigTmp/guard" | awk -F/ '{ print NF - 1 ; }' )"
 rigUp="$( i=0 ; while [ "$i" -lt "$rigDepth" ] ; do printf '../' ; i=$(( i + 1 )) ; done )"
 ## The roots below are a rig's own, so that a copy of a whole folder is small: the function reads them through AgentsToolsSourceRoots.
 mkdir -p "$rigTmp/fake/pkg" ; printf 'one\n' > "$rigTmp/fake/pkg/file"
 ( AgentsToolsSourceRoots(){ printf '%s\n' "$rigTmp/fake" ; } ; AgentsToolsLinkMake "$rigTmp/fake/pkg" "$rigTmp/guard/abs-dir" ) 2> "$rigTmp/guard.err" ; rigRc=$?
-rigAssert "AgentsToolsLinkMake, where the target folder is in a source root, puts a real copy in the slot and no link, and says so" "$rigRc $( [ -L "$rigTmp/guard/abs-dir" ] && printf link || printf real ) $( cat "$rigTmp/guard/abs-dir/file" 2> /dev/null ) $( LC_ALL=C grep -c 'is a copy of' "$rigTmp/guard.err" )" "0 real one 1"
+rigAssert "AgentsToolsLinkMake, where the target folder is in a source root, puts a real copy in the slot and no link, and says so" "$rigRc $( [ -L "$rigTmp/guard/abs-dir" ] && printf link || printf real ) $( cat "$rigTmp/guard/abs-dir/file" 2> /dev/null ) $( grep -c 'is a copy of' "$rigTmp/guard.err" )" "0 real one 1"
 ( AgentsToolsSourceRoots(){ printf '%s\n' "$rigTmp/fake" ; } ; AgentsToolsLinkMake ../fake/pkg/file "$rigTmp/guard/rel-file" ) 2> /dev/null ; rigRc=$?
 rigAssert "...and for a relative target that climbs to a file of it" "$rigRc $( [ -L "$rigTmp/guard/rel-file" ] && printf link || printf real ) $( cat "$rigTmp/guard/rel-file" 2> /dev/null )" "0 real one"
 ln -s "$rigTmp/fake/pkg/file" "$rigTmp/guard/hop-src"
@@ -148,7 +148,7 @@ if [ ! -d "$rigConsole/myx" ] ; then
 fi
 rigAssert "control: a source root named by its console origin is there for the rig to aim at" "$( [ -d "$rigConsole/myx" ] && printf some || printf none )" some
 rigExec "ln -s '$rigConsole/myx' '$rigTmp/guard/x1'"
-rigAssert "a command that links a sandbox into source is refused, rc 1, with the refusal said, and nothing is made" "$rigRc $( LC_ALL=C grep -c 'refusing a link from a sandbox into source' "$rigTmp/exec.err" ) $( [ -L "$rigTmp/guard/x1" ] && printf made || printf none )" "1 1 none"
+rigAssert "a command that links a sandbox into source is refused, rc 1, with the refusal said, and nothing is made" "$rigRc $( grep -c 'refusing a link from a sandbox into source' "$rigTmp/exec.err" ) $( [ -L "$rigTmp/guard/x1" ] && printf made || printf none )" "1 1 none"
 rigExec "ln -s '$rigTmp/elsewhere/file' '$rigTmp/guard/x2'"
 rigAssert "and one that links inside the sandbox is made" "$rigRc $( readlink "$rigTmp/guard/x2" )" "0 $rigTmp/elsewhere/file"
 
@@ -169,15 +169,15 @@ RIGLN
 ( cd "$rigTmp/rws" && exec env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/rhome" PATH="$PATH" MMDAPP="$rigTmp/rws" MDLT_ORIGIN="$rigTmp/rws/.local/temp/rig-origin/source" MDLT_CONSOLE_ORIGIN="$rigConsole" \
 	MYXROOT="${MYXROOT:-}" MDAT_SKILLSET_ROOT="$rigTmp/rmembers" MDAT_DATA_ROOT="$rigTmp/rdata" RIG_SHARED="$rigTmp" RIG_AIM="$rigConsole/myx" \
 	bash "$rigRunPkg/sh-test/AgentsRunTests.sh" -w 1 -t 120 RigLn ) > "$rigTmp/runner.out" 2>&1 ; rigRc=$?
-rigAssert "the control: the runner ran the tiny test, and it passed" "$rigRc $( LC_ALL=C grep -c '^PASS  RigLn ' "$rigTmp/runner.out" || : )" "0 1"
-rigLnFound="$( LC_ALL=C sed -n 's/^LN=//p' "$rigTmp/ln.found" )"
+rigAssert "the control: the runner ran the tiny test, and it passed" "$rigRc $( grep -c '^PASS  RigLn ' "$rigTmp/runner.out" || : )" "0 1"
+rigLnFound="$( sed -n 's/^LN=//p' "$rigTmp/ln.found" )"
 case "$rigLnFound" in
 	("$rigTmp/rws/.local/temp/mdat-tests/"*"/guard-bin/ln") rigLnWhich=guard ;;
 	(*) rigLnWhich="$rigLnFound" ;;
 esac
 rigAssert "the ln the test finds is the guard of that run, in the run's own folder" "$rigLnWhich" guard
-rigAssert "it refused a link into source, and made nothing" "$( LC_ALL=C sed -n 's/^RC=//p' "$rigTmp/ln.found" ) $( [ -L "$rigTmp/rig-slot" ] && printf made || printf none )" "1 none"
-rigAssert "and made the link that stays in the rig" "$( LC_ALL=C sed -n 's/^OKRC=//p' "$rigTmp/ln.found" ) $( [ -L "$rigTmp/rig-ok" ] && printf made || printf none )" "0 made"
+rigAssert "it refused a link into source, and made nothing" "$( sed -n 's/^RC=//p' "$rigTmp/ln.found" ) $( [ -L "$rigTmp/rig-slot" ] && printf made || printf none )" "1 none"
+rigAssert "and made the link that stays in the rig" "$( sed -n 's/^OKRC=//p' "$rigTmp/ln.found" ) $( [ -L "$rigTmp/rig-ok" ] && printf made || printf none )" "0 made"
 
 echo "-- the guard ln runs in a workspace whose origin holds no myx.distro-agents --"
 mkdir -p "$rigTmp/foreign-guard" "$rigTmp/foreign-origin" "$rigTmp/foreign-ws" ; : > "$rigTmp/foreign-target"
@@ -189,7 +189,7 @@ echo "-- 6. live: this workspace's sandboxes, session folders and test trees --"
 rigLiveRoots="$( AgentsToolsSourceRoots )"
 rigAssert "control: the live roots are not empty, so the scan below has something to find" "$( [ -n "$rigLiveRoots" ] && printf some || printf none )" some
 rigLive="$( AgentsToolsSandboxLinkScan "$rigLiveRoots" "$MMDAPP/.local/agents/spawned" "$MMDAPP/.local/agents/sessions" "$MMDAPP/.local/agents/scratch" "$MMDAPP/.local/temp" "$MMDAPP/output" )" || :
-rigAssert "no link of a sandbox, a session folder or a test tree reaches a source tree" "$( printf '%s' "$rigLive" | LC_ALL=C awk -F'\t' 'NF { linkCount++ ; if ( linkCount <= 5 ) linkText = linkText $1 " -> " $3 " ; " ; } END { print linkCount + 0 " link(s) " linkText ; }' )" "0 link(s) "
+rigAssert "no link of a sandbox, a session folder or a test tree reaches a source tree" "$( printf '%s' "$rigLive" | awk -F'\t' 'NF { linkCount++ ; if ( linkCount <= 5 ) linkText = linkText $1 " -> " $3 " ; " ; } END { print linkCount + 0 " link(s) " linkText ; }' )" "0 link(s) "
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SANDBOX LINK CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

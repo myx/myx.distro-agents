@@ -90,13 +90,13 @@ rigHeader(){ ## record file, header -- its value in the frontmatter, empty where
 	LC_ALL=C awk -v want="$2" '$0 == "---" { if ( ++dashes > 1 ) exit ; next ; } dashes == 1 && index( $0, want ": " ) == 1 { print substr( $0, length( want ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigBlockLine(){ ## block heading under `# Reasons` -- the one line of its code fence in the note template
-	LC_ALL=C awk -v head="## $1" '$0 == head { on = 1 ; next ; } on && /^```/ { fence = ! fence ; next ; } on && fence && NF { print ; exit ; }' "$rigPackage/sh-lib/templates/$rigNote" 2> /dev/null
+	awk -v head="## $1" '$0 == head { on = 1 ; next ; } on && /^```/ { fence = ! fence ; next ; } on && fence && NF { print ; exit ; }' "$rigPackage/sh-lib/templates/$rigNote" 2> /dev/null
 }
 rigPosts(){ ## the posts made so far
-	LC_ALL=C grep -c 'chat.postMessage' "$rigTmp/curl.log" 2> /dev/null || printf '0'
+	grep -c 'chat.postMessage' "$rigTmp/curl.log" 2> /dev/null || printf '0'
 }
 rigSaid(){ ## text -- how many posts carry it, over the whole run of this check
-	LC_ALL=C grep -l -F -- "$2" "$rigTmp"/post.* 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
+	grep -l -F -- "$2" "$rigTmp"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
 }
 
 echo "-- 1. an answer already standing in the thread is not withdrawn --"
@@ -113,7 +113,7 @@ rigAssert "the question is not withdrawn: it closed as answered, with the answer
 rigAssert "nobody is told an answer is not needed: no post carries the withdraw reason of the template" \
 	"$( rigSaid -F "$( rigBlockLine asker-ended )" )" "0"
 rigAssert "the answer reaches the duty: the note of an answer that arrived after the session ended, in the asker's inbox, holding the answer" \
-	"$( LC_ALL=C grep -l -F 'an answer arrived after your session ended' "$rigData/inboxes/rig-member/incoming"/*.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -h -F 'yes, keep it' "$rigData/inboxes/rig-member/incoming"/*.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" \
+	"$( grep -l -F 'an answer arrived after your session ended' "$rigData/inboxes/rig-member/incoming"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -h -F 'yes, keep it' "$rigData/inboxes/rig-member/incoming"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" \
 	"1:1"
 
 echo "-- 2. control: with no reply the question is withdrawn as it always was --"
@@ -142,12 +142,12 @@ rigAssert "a typed question is not withdrawn either: it closed with the verdict 
 	"$( rigAsked rig-asked-typed status ) [$( rigAsked rig-asked-typed verdict )] [$( rigAsked rig-asked-typed withdraw-reason )]" \
 	"reply-received [yes] []"
 rigAssert "and its answer reaches the duty as the note of an answer that arrived after the session ended" \
-	"$( LC_ALL=C grep -l -F 'rig-asked-typed' "$rigData/inboxes/rig-member/incoming"/*.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1"
+	"$( grep -l -F 'rig-asked-typed' "$rigData/inboxes/rig-member/incoming"/*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "1"
 
 ## One writer of that note, and nowhere else a second copy of its words: the collect arm of the
 ## pending-reply operations, and the close, both reach the one function.
 rigAssert "the note has one writer: one file of the package holds its words" \
-	"$( LC_ALL=C grep -l -F 'an answer arrived after your session ended' "$rigPackage"/sh-lib/*/*.include 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1"
+	"$( grep -l -F 'an answer arrived after your session ended' "$rigPackage"/sh-lib/*/*.include 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "1"
 
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ AGENT SPAWN ANSWER OUTLIVES CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2

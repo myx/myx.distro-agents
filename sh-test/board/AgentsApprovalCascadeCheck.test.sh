@@ -59,12 +59,12 @@ rigLoc(){ ## bare name -- which board/<state>/ holds it, or not-found
 	printf 'not-found'
 }
 rigHas(){ ## bare name, exact frontmatter line -- 1 when the item carries it
-	LC_ALL=C grep -c -x -F "$2" "$rigData/board/$( rigLoc "$1" )/$1.md" 2>/dev/null || :
+	grep -c -x -F "$2" "$rigData/board/$( rigLoc "$1" )/$1.md" 2>/dev/null || :
 }
 rigCount(){ ## bare name, field -- how many lines start with it
 	LC_ALL=C grep -c "^$2:" "$rigData/board/$( rigLoc "$1" )/$1.md" 2>/dev/null || :
 }
-rigCascadeLines(){ LC_ALL=C grep -c 'approval cascade:' "$1" || : ; }
+rigCascadeLines(){ grep -c 'approval cascade:' "$1" || : ; }
 rigApproved=$'approved-by: human-owner (rig-session, 2026-10-07T10:00:00Z)\napproved-at: 2026-10-07 10:00 +0000\n'
 rigBy='approved-by: human-owner (rig-session, 2026-10-07T10:00:00Z)'
 rigAt='approved-at: 2026-10-07 10:00 +0000'
@@ -133,7 +133,7 @@ rigOp "$rigTmp/o3d" --intern-op-board-upsert-move-edit running approval-rig-c.md
 rigAssert "the comment edit succeeds"                      "$( cat "$rigTmp/o3a.rc" )" 0
 rigAssert "the rejection-with-reason edit succeeds"        "$( cat "$rigTmp/o3b.rc" )" 0
 rigAssert "the non-terminal moves succeed"                 "$( cat "$rigTmp/o3c.rc" ):$( cat "$rigTmp/o3d.rc" )" 0:0
-rigAssert "no cascade step is printed"                     "$( cat "$rigTmp"/o3? | LC_ALL=C grep -c 'approval cascade:' || : )" 0
+rigAssert "no cascade step is printed"                     "$( cat "$rigTmp"/o3? | grep -c 'approval cascade:' || : )" 0
 rigAssert "the gated item stays blocked"                   "$( rigLoc task-rig-c )" blocked
 rigAssert "the gated item is not stamped"                  "$( rigCount task-rig-c approved-by )" 0
 
@@ -164,7 +164,7 @@ rigOp "$rigTmp/o6" --move-to-processed --team-member magic-coordinator approval-
 rigAssert "the move succeeds"                              "$( cat "$rigTmp/o6.rc" )" 0
 rigAssert "the gated item stays blocked"                   "$( rigLoc task-rig-e )" blocked
 rigAssert "the gated item is stamped"                      "$( rigHas task-rig-e "$rigBy" )" 1
-rigAssert "the open blocker is reported"                   "$( LC_ALL=C grep -c 'stays blocked, blocked-by task-rig-other (running)' "$rigTmp/o6" || : )" 1
+rigAssert "the open blocker is reported"                   "$( grep -c 'stays blocked, blocked-by task-rig-other (running)' "$rigTmp/o6" || : )" 1
 
 echo "-- an item's own approval values win --"
 rigItem blocked task-rig-f task $'blocked-by: approval-rig-f\napproved-by: magic-architect (other-session, 2026-10-01T09:00:00Z)\n'
@@ -185,9 +185,9 @@ rigItem running approval-rig-g approval "${rigApproved}blocks: bad/name, task-ri
 rigOp "$rigTmp/o8" --move-to-processed --team-member magic-coordinator approval-rig-g.md --from-state:running
 rigAssert "the move succeeds"                              "$( cat "$rigTmp/o8.rc" )" 0
 rigAssert "the approval sits in board/processed"           "$( rigLoc approval-rig-g )" processed
-rigAssert "the malformed entries are reported"             "$( LC_ALL=C grep -c 'blocks entry malformed' "$rigTmp/o8" || : )" 2
-rigAssert "the missing target is reported"                 "$( LC_ALL=C grep -c 'task-rig-missing not found' "$rigTmp/o8" || : )" 1
-rigAssert "the frontmatter-less target is reported"        "$( LC_ALL=C grep -c 'task-rig-nofm.md has no frontmatter' "$rigTmp/o8" || : )" 1
+rigAssert "the malformed entries are reported"             "$( grep -c 'blocks entry malformed' "$rigTmp/o8" || : )" 2
+rigAssert "the missing target is reported"                 "$( grep -c 'task-rig-missing not found' "$rigTmp/o8" || : )" 1
+rigAssert "the frontmatter-less target is reported"        "$( grep -c 'task-rig-nofm.md has no frontmatter' "$rigTmp/o8" || : )" 1
 rigAssert "the frontmatter-less target is untouched"       "$( cat "$rigData/board/backlog/task-rig-nofm.md" )" 'no frontmatter here'
 rigAssert "the well-formed target still cascades"          "$( rigLoc task-rig-g )" pending
 

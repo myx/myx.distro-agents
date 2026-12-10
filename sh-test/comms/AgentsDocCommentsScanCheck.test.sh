@@ -86,19 +86,19 @@ rigScanRun(){ ## the operation's own arguments
 	rigOut="$( ( set -- --intern-op-doc-comments-input-scan "$@" ; . "$rigScan" ) 2> "$rigTmp/err" )" || rigRc=$?
 	rigErr="$( < "$rigTmp/err" )"
 }
-rigRows(){ printf '%s\n' "$1" | LC_ALL=C awk -F '\t' 'NF >= 4 { n++ ; } END { print n + 0 ; }' ; }
-rigRowField(){ printf '%s\n' "$1" | LC_ALL=C awk -F '\t' -v row="$2" -v col="$3" 'NF >= 4 && ++n == row { print $col ; exit ; }' ; }
+rigRows(){ printf '%s\n' "$1" | awk -F '\t' 'NF >= 4 { n++ ; } END { print n + 0 ; }' ; }
+rigRowField(){ printf '%s\n' "$1" | awk -F '\t' -v row="$2" -v col="$3" 'NF >= 4 && ++n == row { print $col ; exit ; }' ; }
 
 echo '-- 1. the scan is a scan of the tooling --'
 rigNames="$( bash -c ". '$rigPkg/sh-lib/session/AgentsTools.InputScanDef.include' ; AgentsToolsInputScanNames" 2> /dev/null )" || :
-rigAssert 'doc-comments is a scan a routine may declare' "$( printf '%s\n' "$rigNames" | LC_ALL=C grep -c -x doc-comments )" 1
-rigAssert 'and it is listed among its siblings' "$( printf '%s\n' "$rigNames" | LC_ALL=C awk 'NF { n++ ; } END { print n + 0 ; }' )" 9
+rigAssert 'doc-comments is a scan a routine may declare' "$( printf '%s\n' "$rigNames" | grep -c -x doc-comments )" 1
+rigAssert 'and it is listed among its siblings' "$( printf '%s\n' "$rigNames" | awk 'NF { n++ ; } END { print n + 0 ; }' )" 9
 rigRoute="$( "$rigTool" --intern-op-doc-comments-input-scan 2>&1 )" || :
 case "$rigRoute" in
 	*'syntax is <team-member>'*) rigAssert 'the dispatcher routes its operation' yes yes ; ;;
 	*) rigAssert 'the dispatcher routes its operation' "$rigRoute" 'a line naming its syntax' ; ;;
 esac
-rigAssert 'and the wait carries it as a source' "$( LC_ALL=C awk '/^[[:space:]]*doc-comments\)/ { n++ ; } END { print n + 0 ; }' "$rigWait" 2> /dev/null )" 1
+rigAssert 'and the wait carries it as a source' "$( awk '/^[[:space:]]*doc-comments\)/ { n++ ; } END { print n + 0 ; }' "$rigWait" 2> /dev/null )" 1
 
 echo '-- 2. three open comments print three rows, and the resolved one nowhere --'
 rigScanRun rig-member --page-id 4919689217 --page-id 4919263234
@@ -107,25 +107,25 @@ rigAssert 'exactly three rows print' "$( rigRows "$rigOut" )" 3
 rigAssert 'the first row carries its page and its comment' "$( rigRowField "$rigOut" 1 1 ):$( rigRowField "$rigOut" 1 2 )" '4919689217:4922703874'
 rigAssert 'the last row carries its page and its comment' "$( rigRowField "$rigOut" 3 1 ):$( rigRowField "$rigOut" 3 2 )" '4919263234:4922671108'
 rigAssert 'a row carries its author and its created time' "$( rigRowField "$rigOut" 2 3 ):$( rigRowField "$rigOut" 2 4 )" 'a:2026-11-23T07:10:08.255Z'
-rigAssert 'the resolved comment is nowhere in the scan' "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 4918509717 || : )" 0
+rigAssert 'the resolved comment is nowhere in the scan' "$( printf '%s\n' "$rigOut" | grep -c 4918509717 || : )" 0
 
 echo '-- 3. a reply is no row of its own --'
-rigAssert 'the reply under its parent appears nowhere' "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 4921294971 || : )" 0
+rigAssert 'the reply under its parent appears nowhere' "$( printf '%s\n' "$rigOut" | grep -c 4921294971 || : )" 0
 
 echo '-- 4. nothing open prints the header and no row, and reads as empty input --'
 rigScanRun rig-member --page-id 4920000001 --page-id 4920000002
 rigAssert 'the scan over two quiet pages succeeds' "$rigRc" 0
-rigAssert 'it prints its heading' "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '## open page comments (doc-comments, rig-member): PAGE_ID COMMENT_ID AUTHOR CREATED' )" 1
+rigAssert 'it prints its heading' "$( printf '%s\n' "$rigOut" | grep -c -F '## open page comments (doc-comments, rig-member): PAGE_ID COMMENT_ID AUTHOR CREATED' )" 1
 rigAssert 'and no row' "$( rigRows "$rigOut" )" 0
 bash -c ". '$rigPkg/sh-lib/session/AgentsTools.InputScanDef.include' ; printf '%s\n' \"\$1\" > '$rigTmp/quiet' ; AgentsToolsInputScanReportEmpty '$rigTmp/quiet'" _ "$rigOut" 2> /dev/null && rigQuiet=empty || rigQuiet=input
 rigAssert 'and the spawner reads it as input of nothing' "$rigQuiet" empty
 
 echo '-- 5. the pages are --page-id, else the workspace setting --'
-rigAssert 'a named page set says where it came from' "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'from the definition line' )" 1
+rigAssert 'a named page set says where it came from' "$( printf '%s\n' "$rigOut" | grep -c 'from the definition line' )" 1
 rigSetting='4920000001,4920000002'
 rigScanRun rig-member
-rigAssert 'with no --page-id the setting names the pages' "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'CONFLUENCE_PAGE_CHECK_PAGES' )" 1
-rigAssert 'and the two pages of the setting are the scope' "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'scope: 2 page(s)' )" 1
+rigAssert 'with no --page-id the setting names the pages' "$( printf '%s\n' "$rigOut" | grep -c 'CONFLUENCE_PAGE_CHECK_PAGES' )" 1
+rigAssert 'and the two pages of the setting are the scope' "$( printf '%s\n' "$rigOut" | grep -c 'scope: 2 page(s)' )" 1
 
 echo '-- 6. a page set naming no page is refused, and says which setting --'
 rigSetting=''
@@ -139,7 +139,7 @@ esac
 echo '-- 7. control: a page that cannot be read leaves its own note, and the other page still lists --'
 rigScanRun rig-member --page-id 4920000009 --page-id 4919263234
 rigAssert 'the scan reports partial rather than whole' "$rigRc" 2
-rigAssert 'the page that failed is named' "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^\*\*NOTE:\*\* partial.*4920000009' )" 1
+rigAssert 'the page that failed is named' "$( printf '%s\n' "$rigOut" | grep -c '^\*\*NOTE:\*\* partial.*4920000009' )" 1
 rigAssert 'and the page that read still lists its open comment' "$( rigRows "$rigOut" )" 1
 
 if [ "$rigFail" = 0 ] ; then printf 'DOC_COMMENTS_SCAN: OK (%s assertions, offline)\n' "$rigPass" ; exit 0 ; fi

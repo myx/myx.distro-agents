@@ -54,7 +54,7 @@ rigWaitFile(){ ## file -- waits a bounded time for it to hold something
 	[ -s "$1" ]
 }
 rigGroupOf(){ ## group id -- its members now, a space between them
-	ps -A -o pid=,pgid= 2> /dev/null | LC_ALL=C awk -v wantGroup="$1" '$2 == wantGroup { printf "%s ", $1 ; }'
+	ps -A -o pid=,pgid= 2> /dev/null | awk -v wantGroup="$1" '$2 == wantGroup { printf "%s ", $1 ; }'
 }
 ## A start that no process of this host has: the note of a process that had a number before the one that has it now.
 rigOtherStart="Mon_Jan__1_00:00:00_2001"
@@ -154,7 +154,7 @@ bash -c '. "$1" ; rigProcNoteFile "$2" $$ ; exec sleep 300' rig-self "$rigHelper
 rigSelf=$! ; disown "$rigSelf" 2> /dev/null || :
 rigWaitFile "$rigTmp/self.began" || rigRefuse "the stand-in that notes itself did not start, so nothing of its note would be measured"
 rigKeep "$rigSelf"
-rigAssert "the note a stand-in keeps of itself is its own pid and when it began, one line" "$( LC_ALL=C awk -v wantPid="$rigSelf" '$1 == wantPid && NF == 2 { hitCount++ ; } END { print NR + 0, hitCount + 0 ; }' "$rigTmp/self.began" )" "1 1"
+rigAssert "the note a stand-in keeps of itself is its own pid and when it began, one line" "$( awk -v wantPid="$rigSelf" '$1 == wantPid && NF == 2 { hitCount++ ; } END { print NR + 0, hitCount + 0 ; }' "$rigTmp/self.began" )" "1 1"
 rigAssert "control: this shell had no note of it" "$( printf '%s\n' "$rigProcNoted" | LC_ALL=C grep -c "^$rigSelf " )" 0
 rigRc=0 ; rigProcSignalKept KILL "$rigTmp/self.began" || rigRc=$?
 rigAssert "it is signalled from the note it kept: rc 0, and it is gone" "$rigRc $( rigLeftAfter "$rigSelf" )" "0 0"
@@ -166,8 +166,8 @@ rigAssert "a watchdog in a subshell signals what was noted before it was started
 
 echo "-- 1f. when a process began is read by the tooling's own reading, and by no second one --"
 rigAssert "the helper reads it through AgentsToolsRunProcessesBegan of the tooling, and names no start column of ps itself" \
-	"$( LC_ALL=C awk '/^[[:space:]]*#/ { next ; } /AgentsToolsRunProcessesBegan/ { readCount++ ; } /lstart|etime|start_time/ { columnCount++ ; } END { printf "%d %d", readCount, columnCount ; }' "$rigHelper" )" "2 0"
-rigAssert "that reading stands in the tooling" "$( LC_ALL=C grep -c '^AgentsToolsRunProcessesBegan(){' "$rigPackage"/sh-lib/*/AgentsTools.RunProcessesBegan.include )" 1
+	"$( awk '/^[[:space:]]*#/ { next ; } /AgentsToolsRunProcessesBegan/ { readCount++ ; } /lstart|etime|start_time/ { columnCount++ ; } END { printf "%d %d", readCount, columnCount ; }' "$rigHelper" )" "2 0"
+rigAssert "that reading stands in the tooling" "$( grep -c '^AgentsToolsRunProcessesBegan(){' "$rigPackage"/sh-lib/*/AgentsTools.RunProcessesBegan.include )" 1
 rigAssert "and nothing of the tooling is defined in the check that sourced the helper" "$( type AgentsToolsRunProcessesBegan > /dev/null 2>&1 && echo defined || echo not-defined )" "not-defined"
 
 echo "-- 1g. a process is signalled with what its own child started too, not only its direct child --"
@@ -612,9 +612,9 @@ rigGuard(){ ## list file, then the files
 ## All of sh-test but the helper and this check, whose list and controls are texts of signals; its own path is resolved.
 case "$0" in */*) rigSelf="$( cd "${0%/*}" && pwd -P )/${0##*/}" ;; *) rigSelf="$( pwd -P )/$0" ;; esac
 rigSelf="${rigSelf#"$( cd "$rigTest" && pwd -P )"/}"
-( cd "$rigTest" && find . -type f | LC_ALL=C awk -v selfPath="$rigSelf" '{ sub( /^\.\//, "" ) ; } $0 != "check-fixtures/rig-processes.include.sh" && $0 != selfPath' | LC_ALL=C sort ) > "$rigTmp/files"
+( cd "$rigTest" && find . -type f | awk -v selfPath="$rigSelf" '{ sub( /^\.\//, "" ) ; } $0 != "check-fixtures/rig-processes.include.sh" && $0 != selfPath' | LC_ALL=C sort ) > "$rigTmp/files"
 rigAssert "control: the files of sh-test are read, the runner, the fixtures and the checks among them, and none has a space in its name" \
-	"$( [ "$( wc -l < "$rigTmp/files" )" -ge 200 ] && echo many ) $( LC_ALL=C grep -c -x -e 'AgentsRunTests\.sh' -e 'check-fixtures/manager-screen\.driver\.py' -e 'check-fixtures/AgentsHarnessHooks\.legacy\.sh' -e '.*/AgentsReviewFlowCheck\.test\.sh' "$rigTmp/files" || : ) $( LC_ALL=C grep -c ' ' "$rigTmp/files" || : )" "many 4 0"
+	"$( [ "$( wc -l < "$rigTmp/files" )" -ge 200 ] && echo many ) $( grep -c -x -e 'AgentsRunTests\.sh' -e 'check-fixtures/manager-screen\.driver\.py' -e 'check-fixtures/AgentsHarnessHooks\.legacy\.sh' -e '.*/AgentsReviewFlowCheck\.test\.sh' "$rigTmp/files" || : ) $( grep -c ' ' "$rigTmp/files" || : )" "many 4 0"
 rigGuardOut="$( cd "$rigTest" && rigGuard "$rigTmp/list" $( < "$rigTmp/files" ) )"
 rigAssert "every signal of sh-test outside the helper is on the list, and every line of the list stands in the code as often as it says (a signal to a pid that was kept goes through the helper, or is listed with the reason its target cannot be gone and its number given again)" "${rigGuardOut:-none}" "none"
 rigAssert "every line of the list gives its reason: one of the named ones, or one written out" \
@@ -645,21 +645,21 @@ rigAssert "control: with each of them listed nothing is found, and a line of the
 ## END OF CONTROL LINES
 
 ## This check itself, its lists and control lines taken out: what it sends goes through the helper.
-LC_ALL=C sed -e '/^## LIST LINES$/,/^## END OF LIST LINES$/d' -e '/^## CONTROL LINES/,/^## END OF CONTROL LINES/d' "$0" > "$rigTmp/Self.test.sh"
+sed -e '/^## LIST LINES$/,/^## END OF LIST LINES$/d' -e '/^## CONTROL LINES/,/^## END OF CONTROL LINES/d' "$0" > "$rigTmp/Self.test.sh"
 printf '%s\n' 'Self.test.sh|0|nothing of this check is listed|whatever it signals goes through the helper' > "$rigTmp/self.list"
-rigAssert "this check itself sends no signal outside the helper" "$( cd "$rigTmp" && rigGuard "$rigTmp/self.list" Self.test.sh )$( LC_ALL=C awk '/rigProcSignal/ { signalCount++ ; } END { print ( signalCount > 5 ) ? "" : " and too few through the helper: " signalCount + 0 ; }' "$rigTmp/Self.test.sh" )" ""
+rigAssert "this check itself sends no signal outside the helper" "$( cd "$rigTmp" && rigGuard "$rigTmp/self.list" Self.test.sh )$( awk '/rigProcSignal/ { signalCount++ ; } END { print ( signalCount > 5 ) ? "" : " and too few through the helper: " signalCount + 0 ; }' "$rigTmp/Self.test.sh" )" ""
 
 echo "-- 3. the same guard over the tooling: every signal of sh-lib, sh-scripts and builders is on its own list --"
 ( cd "$rigPackage" && find sh-lib sh-scripts builders ../myx.distro-.local/sh-lib/markdown ../myx.distro-.local/sh-lib/output -type f ! -name '*.md' ! -name '*.keep' | LC_ALL=C sort ) > "$rigTmp/tooling.files"
 rigAssert "control: the files of the tooling are read, the harness, the spawn proxy, the console template and the builders among them, and none has a space in its name" \
-	"$( [ "$( wc -l < "$rigTmp/tooling.files" )" -ge 150 ] && echo many ) $( LC_ALL=C grep -c -x -e 'sh-lib/.*/AgentsUniversalHarness\.sh' -e 'sh-lib/.*/AgentsTools\.InternOpAgentSpawnProxy\.include' -e 'sh-lib/.*/AgentsConsoleShellScript\.template\.sh' -e 'sh-scripts/DistroAgentsTools\.fn\.sh' -e 'builders/.*/1201-agents-indices\.sh' "$rigTmp/tooling.files" || : ) $( LC_ALL=C grep -c ' ' "$rigTmp/tooling.files" || : )" "many 5 0"
+	"$( [ "$( wc -l < "$rigTmp/tooling.files" )" -ge 150 ] && echo many ) $( grep -c -x -e 'sh-lib/.*/AgentsUniversalHarness\.sh' -e 'sh-lib/.*/AgentsTools\.InternOpAgentSpawnProxy\.include' -e 'sh-lib/.*/AgentsConsoleShellScript\.template\.sh' -e 'sh-scripts/DistroAgentsTools\.fn\.sh' -e 'builders/.*/1201-agents-indices\.sh' "$rigTmp/tooling.files" || : ) $( grep -c ' ' "$rigTmp/tooling.files" || : )" "many 5 0"
 rigToolingOut="$( cd "$rigPackage" && rigGuard "$rigTmp/tooling.list" $( < "$rigTmp/tooling.files" ) )"
 rigAssert "every signal of the tooling is on its list, and every line of the list stands in the code as often as it says (a signal sent after a wait keeps its process by when it began, or is listed with where its target comes from)" "${rigToolingOut:-none}" "none"
 rigAssert "every line of that list gives its reason: one of the named ones, or one written out" \
 	"$( LC_ALL=C awk -F'|' 'FNR == NR { reasonNamed[$1] = 1 ; next ; } { if ( substr( $4, 1, 1 ) == "@" ? ! ( $4 in reasonNamed ) : length( $4 ) < 20 ) { badCount++ ; } ; } END { print FNR + 0 " lines, " badCount + 0 " without a reason" ; }' "$rigTmp/reasons" "$rigTmp/tooling.list" )" "$(( $( wc -l < "$rigTmp/tooling.list" ) )) lines, 0 without a reason"
 ## What is left unsafe says so on its line and is counted here, so a new one cannot be added quietly.
 rigAssert "what is left by the number alone says so: the places not safe, and those not proved, by their lines and how often they stand" \
-	"$( LC_ALL=C awk -F'|' 'index( $4, "NOT SAFE, LEFT: " ) == 1 { unsafeLines++ ; unsafePlaces += $2 ; } index( $4, "NOT PROVED, LEFT: " ) == 1 { unprovedLines++ ; unprovedPlaces += $2 ; } END { print "not safe " unsafeLines + 0 " lines " unsafePlaces + 0 " places, not proved " unprovedLines + 0 " lines " unprovedPlaces + 0 " places" ; }' "$rigTmp/tooling.list" )" \
+	"$( awk -F'|' 'index( $4, "NOT SAFE, LEFT: " ) == 1 { unsafeLines++ ; unsafePlaces += $2 ; } index( $4, "NOT PROVED, LEFT: " ) == 1 { unprovedLines++ ; unprovedPlaces += $2 ; } END { print "not safe " unsafeLines + 0 " lines " unsafePlaces + 0 " places, not proved " unprovedLines + 0 " lines " unprovedPlaces + 0 " places" ; }' "$rigTmp/tooling.list" )" \
 	"not safe 7 lines 14 places, not proved 0 lines 0 places"
 
 if [ "$rigFails" -ne 0 ] ; then

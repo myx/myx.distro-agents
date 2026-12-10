@@ -70,7 +70,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigCalls(){ ## how many times the stand-in was started. The list of the locations, which every start of the screen reads, is not counted.
-	LC_ALL=C grep -c -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigCall(){ ## number -- the arguments of that start
 	## the list of the locations, which every start of the screen reads first, is not counted
@@ -286,7 +286,7 @@ echo "-- a dispatcher that cannot be started --"
 rigCase gone rows
 rigOut="$( printf '%s\n' "tools $rigTmp/no-such-dispatcher" "table list:pending none" "table list:magic-team/activity none" "table list:magic-team/launch --manager-session-list +active --active" "table list:places none" "size 120 40" "root launch" "keys ENTER" "turn" "get a" "said line" | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 ## the list of the locations is read by no operation here: it would fail the same way, and its box would stand in front of this one
-rigAssert "it is shown as a failed call, and the screen goes on"     "[$( rigVal a.failed )] $( rigVal a.quit ) $( rigVal a.dialogHolds | LC_ALL=C grep -c -- 'operation: --manager-session-list / could not be started: ' )" "[list:magic-team/launch] no 1"
+rigAssert "it is shown as a failed call, and the screen goes on"     "[$( rigVal a.failed )] $( rigVal a.quit ) $( rigVal a.dialogHolds | grep -c -- 'operation: --manager-session-list / could not be started: ' )" "[list:magic-team/launch] no 1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN READ CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

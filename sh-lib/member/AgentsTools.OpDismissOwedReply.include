@@ -25,11 +25,11 @@ case "$dismissAddress:$dismissReason" in
 esac
 type AgentsToolsOwedRepliesFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.include" || { set +e ; return 1 ; }
 AgentsToolsOwedRepliesFile "$dismissMember" || { echo "⛔ ERROR: $MDSC_CMD --dismiss-owed-reply: $dismissMember is no member with an owed store here. Nothing was dismissed." >&2 ; set +e ; return 1 ; }
-if ! LC_ALL=C awk -F'\t' -v key="$dismissAddress" '$2 == key { found = 1 ; } END { exit ( found ? 0 : 1 ) ; }' "$owedFile" 2> /dev/null ; then
+if ! awk -F'\t' -v key="$dismissAddress" '$2 == key { found = 1 ; } END { exit ( found ? 0 : 1 ) ; }' "$owedFile" 2> /dev/null ; then
 	echo "⛔ ERROR: $MDSC_CMD --dismiss-owed-reply: $dismissMember owes no reply at $dismissAddress. Nothing was dismissed." >&2
 	set +e ; return 1
 fi
-LC_ALL=C awk -F'\t' -v key="$dismissAddress" '$2 != key' "$owedFile" > "$owedFile.tmp" && mv -f "$owedFile.tmp" "$owedFile" || { rm -f "$owedFile.tmp" ; set +e ; return 1 ; }
+awk -F'\t' -v key="$dismissAddress" '$2 != key' "$owedFile" > "$owedFile.tmp" && mv -f "$owedFile.tmp" "$owedFile" || { rm -f "$owedFile.tmp" ; set +e ; return 1 ; }
 printf '%s\t%s\t%s\n' "$( date +%s )" "$dismissAddress" "${dismissReason//$'\t'/ }" >> "$owedFile.dismissed" || { set +e ; return 1 ; }
 echo "OK: the owed reply of $dismissMember at $dismissAddress is dismissed, with its reason kept, and nothing was sent."
 set +e ; return 0

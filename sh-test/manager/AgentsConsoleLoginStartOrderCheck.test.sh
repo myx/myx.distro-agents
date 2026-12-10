@@ -78,7 +78,7 @@ rigMake "$rigBin/screen" '#!/bin/sh' \
 	'	case "$scWord" in -s) scSaw="-s" ;; esac' \
 	'done' \
 	'scRc=""' \
-	'[ ! -f "$RIG_SCREENRC" ] || scRc="$( LC_ALL=C sed -n "s/^shell[ 	]*//p" "$RIG_SCREENRC" 2> /dev/null | LC_ALL=C sed -n 1p )"' \
+	'[ ! -f "$RIG_SCREENRC" ] || scRc="$( LC_ALL=C sed -n "s/^shell[ 	]*//p" "$RIG_SCREENRC" 2> /dev/null | sed -n 1p )"' \
 	'case "$scRc" in' \
 	'	-\$SHELL) scRc="-$SHELL" ;;' \
 	'esac' \
@@ -96,7 +96,7 @@ rigMake "$rigBin/screen" '#!/bin/sh' \
 ## both sits one unguarded marker line, which the deploy does not write: it is the control for row 3, since it proves the
 ## line below the login line is reached at all. So a console line that prints nothing outside a window did so because of
 ## its own guard, and not because the shell never reached the end of the profile.
-rigConsoleLine="$( LC_ALL=C awk '/DistroSourceConsole\.sh/ && /^[[:space:]]*"/ { line = $0 ; sub( /^[^"]*"/, "", line ) ; sub( /"[^"]*$/, "", line ) ; print line ; exit ; }' "$rigPrepare" )"
+rigConsoleLine="$( awk '/DistroSourceConsole\.sh/ && /^[[:space:]]*"/ { line = $0 ; sub( /^[^"]*"/, "", line ) ; sub( /"[^"]*$/, "", line ) ; print line ; exit ; }' "$rigPrepare" )"
 [ -n "$rigConsoleLine" ] || rigRefuse "the prepare fragment writes no console autostart line this check can read: $rigPrepare"
 printf 'source %s/include/console/bash/bash-login ### myx.common setup/console ###\n' "$rigRoot" > "$rigHome/.bash_profile" || exit 1
 rigWrittenConsoleLine="$( mdciWorkspace="$rigWorkspace" eval "printf '%s\n' \"$rigConsoleLine\"" )" || exit 1
@@ -116,15 +116,15 @@ rigLoginRun(){ ## name, term, ssh-connection, shell
 		/bin/bash --noprofile --norc -c '. "$HOME/.bash_profile"' ) > "$rigTmp/out.$1" 2> "$rigTmp/err.$1"
 }
 rigLog(){ ## name, text -- how many lines of that run's log hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/log.$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigTmp/log.$1" 2> /dev/null || :
 }
 rigField(){ ## name, key -- that field of the WINDOW line
-	LC_ALL=C grep '^WINDOW ' "$rigTmp/log.$1" 2> /dev/null | LC_ALL=C sed -n "s/.*[ ]$2=\([^ ]*\).*/\1/p" | LC_ALL=C sed -n 1p
+	LC_ALL=C grep '^WINDOW ' "$rigTmp/log.$1" 2> /dev/null | LC_ALL=C sed -n "s/.*[ ]$2=\([^ ]*\).*/\1/p" | sed -n 1p
 }
 
 echo "-- 0. the line the deploy writes into the profile holds no dollar sign --"
 rigAssert "the written console line holds no \$" \
-	"$( printf '%s\n' "$rigWrittenConsoleLine" | LC_ALL=C grep -c -F -- '$' || : )" "0"
+	"$( printf '%s\n' "$rigWrittenConsoleLine" | grep -c -F -- '$' || : )" "0"
 
 echo "-- 1. in a screen window: no second screen, and the console autostart line runs (the probe's positive control) --"
 rigLoginRun window screen "1.2.3.4 5000 22 5.6.7.8 22" /bin/sh
@@ -136,11 +136,11 @@ echo "-- 2. a login over ssh: the window screen makes is a login bash --"
 rigLoginRun login xterm-256color "1.2.3.4 5000 22 5.6.7.8 22" /bin/sh
 rigAssert "a login over ssh outside screen starts screen once" "$( rigLog login 'SCREEN ' )" "1"
 rigAssert "the -s word names a bash and begins with a dash, so login marks it a login shell" \
-	"$( LC_ALL=C sed -n 's/^SCREEN sArg=\([^ ]*\).*/\1/p' "$rigTmp/log.login" | LC_ALL=C sed -n 1p | LC_ALL=C sed -e 's|^-\(.*\)$|dash \1|' -e 's|.*/||' )" "dash bash"
+	"$( sed -n 's/^SCREEN sArg=\([^ ]*\).*/\1/p' "$rigTmp/log.login" | sed -n 1p | sed -e 's|^-\(.*\)$|dash \1|' -e 's|.*/||' )" "dash bash"
 rigAssert "and SHELL at the call is a bash, so the family screenrc line shell -\$SHELL names one too, not the account's sh" \
-	"$( LC_ALL=C sed -n 's/^SCREEN sArg=[^ ]* shell=\([^ ]*\).*/\1/p' "$rigTmp/log.login" | LC_ALL=C sed -n 1p | LC_ALL=C sed 's|.*/||' )" "bash"
+	"$( sed -n 's/^SCREEN sArg=[^ ]* shell=\([^ ]*\).*/\1/p' "$rigTmp/log.login" | sed -n 1p | sed 's|.*/||' )" "bash"
 rigAssert "so the window the two rules leave is a login bash, which reads .bash_profile: login-ness alone is a login sh" \
-	"$( rigField login login ) $( rigField login prog | LC_ALL=C sed -e 's|^-||' -e 's|.*/||' )" "yes bash"
+	"$( rigField login login ) $( rigField login prog | sed -e 's|^-||' -e 's|.*/||' )" "yes bash"
 
 echo "-- 3. and the console line below the login line does not also run in the outer shell --"
 rigAssert "the console autostart line does not run in the login shell outside screen, which its own \$TERM guard gives" \

@@ -27,7 +27,7 @@ AgentsToolsSpawnSandboxReleaseOutput(){ ## sandbox folder name
 	sbxManifest="$sbxOut/copies.manifest"
 	sbxPaths=""
 	if [ -f "$sbxManifest" ] ; then
-		sbxPaths="$( LC_ALL=C awk -F '\t' 'NF { path = $1 ; sub( /\/+$/, "", path ) ; if ( path != "" ) print path ; }' "$sbxManifest" 2> /dev/null )" || :
+		sbxPaths="$( awk -F '\t' 'NF { path = $1 ; sub( /\/+$/, "", path ) ; if ( path != "" ) print path ; }' "$sbxManifest" 2> /dev/null )" || :
 	fi
 	while IFS= read -r sbxPath ; do
 		[ -n "$sbxPath" ] || continue

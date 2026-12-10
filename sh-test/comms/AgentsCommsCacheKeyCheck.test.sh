@@ -49,7 +49,7 @@ rigKey rig-member-a true CRIG00001 > "$rigTmp/key-a.txt"
 rigKey rig-member-b true CRIG00001 > "$rigTmp/key-b.txt"
 rigAssert "each member's read resolves an entry" "$( LC_ALL=C grep -c . "$rigTmp/key-a.txt" ):$( LC_ALL=C grep -c . "$rigTmp/key-b.txt" )" "1:1"
 rigAssert "and it is the same one" "$( cat "$rigTmp/key-a.txt" )" "$( cat "$rigTmp/key-b.txt" )"
-rigAssert "and no member's name is in it" "$( LC_ALL=C grep -c -e 'rig-member-a' -e 'rig-member-b' "$rigTmp/key-a.txt" )" 0
+rigAssert "and no member's name is in it" "$( grep -c -e 'rig-member-a' -e 'rig-member-b' "$rigTmp/key-a.txt" )" 0
 
 echo "-- 2. and the entry carries the channel id itself --"
 rigAssert "the channel id is the entry's name" "$( cat "$rigTmp/key-a.txt" )" "slack/slack-CRIG00001"
@@ -88,7 +88,7 @@ rigMacroKey="$(
 )"
 rigAssert "the macro resolves to an entry of its own" "$( [ -n "$rigMacroKey" ] && echo resolved || echo none )" resolved
 rigAssert "and that entry is the one the channel id names, not the macro's own name" "$rigMacroKey" "slack/slack-$rigChannel"
-rigAssert "so the macro's name appears in no entry" "$( LC_ALL=C grep -c 'session-current' <<< "$rigMacroKey" )" 0
+rigAssert "so the macro's name appears in no entry" "$( grep -c 'session-current' <<< "$rigMacroKey" )" 0
 
 printf '\n%d passed, %d failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

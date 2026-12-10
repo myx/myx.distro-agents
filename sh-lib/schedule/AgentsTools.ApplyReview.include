@@ -39,7 +39,7 @@ else
 	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --spawn-plain-agent --cli-preset "$reviewPreset" --settings-workspace "$reviewRoot" --tools workspace --from-file "$applyScratch/review.dispatch.md" > "$applyScratch/review.reply" && reviewReply="$( < "$applyScratch/review.reply" )"
 fi
 [ -n "$reviewReply" ] || reviewReply="REVIEWER UNREACHABLE: its answer was empty or it failed"
-printf '%s\n%s\n' "$( LC_ALL=C cksum <<< "$reviewDiff" )" "$reviewReply" > "$applyScratch/review.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.txt" >&2 ; return 1 ; }
+printf '%s\n%s\n' "$( cksum <<< "$reviewDiff" )" "$reviewReply" > "$applyScratch/review.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.txt" >&2 ; return 1 ; }
 printf '%s\n' "$reviewReply"
 case "${reviewReply##*$'\n'}" in
 	"VERDICT: PASS") return 0 ;;

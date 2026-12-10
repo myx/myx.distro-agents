@@ -47,12 +47,12 @@ rigReadback(){ ## to, source
 		| env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT MDAT_SPAWN_SESSION_ID="$rigSession" MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigMember" PATH="$rigWs/bin:$PATH" \
 		bash "$rigHarness" --intern-tool ConfirmReadback ) > "$rigTmp/out" 2> "$rigTmp/err"
 }
-rigOwnRefused(){ LC_ALL=C grep -c -F 'holds no word of the human-owner' "$rigTmp/out" ; }
+rigOwnRefused(){ grep -c -F 'holds no word of the human-owner' "$rigTmp/out" ; }
 
 echo "-- 1. the session thread's root is no word of his --"
 rigReadback human-owner slack:DRIG00001:1700000000.000100
-rigAssert "refused, before anything is sent" "$( rigOwnRefused ):$( LC_ALL=C grep -c -F 'Nothing was sent' "$rigTmp/out" )" "1:1"
-rigAssert "naming the record route" "$( LC_ALL=C grep -c -F -- '--record-decision' "$rigTmp/out" )" 1
+rigAssert "refused, before anything is sent" "$( rigOwnRefused ):$( grep -c -F 'Nothing was sent' "$rigTmp/out" )" "1:1"
+rigAssert "naming the record route" "$( grep -c -F -- '--record-decision' "$rigTmp/out" )" 1
 
 echo "-- 2. nor is one of the session's own posts --"
 rigReadback human-owner slack:DRIG00001:1700000000.000200

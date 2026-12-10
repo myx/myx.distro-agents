@@ -90,16 +90,16 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigApplied(){ ## how many lines of the standard input of the apply hold that text
-	LC_ALL=C grep -c -F -- "$1" "$MANAGER_SCREEN_RIG/stdin.--manager-wizard-apply" 2> /dev/null || :
+	grep -c -F -- "$1" "$MANAGER_SCREEN_RIG/stdin.--manager-wizard-apply" 2> /dev/null || :
 }
 rigInput(){ ## the standard input of the apply, a line each, its tabs and its ends marked as the tool of this check marks them
 	LC_ALL=C sed -n l "$MANAGER_SCREEN_RIG/stdin.--manager-wizard-apply" 2> /dev/null || :
 }
 rigOthers(){ ## how many starts were neither a read of the folder, the list of the locations or of the sessions, the count of the asks, nor the form of the wizard and its apply
-	LC_ALL=C grep -c -v -e '^--manager-preset-list' -e '^--manager-preset-tiers' -e '^--manager-wizard-read cli-service' -e '^--manager-wizard-apply ' -e '^--manager-place-list' -e '^--manager-session-list' -e '^--read-pending-reply ' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-preset-list' -e '^--manager-preset-tiers' -e '^--manager-wizard-read cli-service' -e '^--manager-wizard-apply ' -e '^--manager-place-list' -e '^--manager-session-list' -e '^--read-pending-reply ' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- e on a preset opens its wizard on that preset: the name prefilled, its service not asked, its own values in the form --"
@@ -164,7 +164,7 @@ get e1
 RIGSCRIPT
 rigAssert "the preset of the list is selected"                       "$( rigVal p.selected ) [$( rigVal p.selectedLabel )]" "agents:preset-rig [rig]"
 rigAssert "e opens the form of the preset, its own name in the name field, and says which service it has, which an edit does not change" \
-	"[$( rigVal s0.dialog )] [$( rigVal s0.dialogTitle )] $( printf '%s\n' "$( rigVal s0.dialogHolds )" | LC_ALL=C grep -c -F -- 'Its CLI service is claude-native' )" \
+	"[$( rigVal s0.dialog )] [$( rigVal s0.dialogTitle )] $( printf '%s\n' "$( rigVal s0.dialogHolds )" | grep -c -F -- 'Its CLI service is claude-native' )" \
 	"[wizard:cli-service:0:name|rig] [Configure CLI Service: rig] 1"
 rigAssert "the form stands on its model as the tooling holds it"       "[$( rigVal m0.dialog )]" "[wizard:cli-service:0:model|old-model]"
 rigAssert "the model is typed in its field"                          "[$( rigVal typed.dialog )]" "[wizard:cli-service:0:model|new-model]"
@@ -172,10 +172,10 @@ rigAssert "and its effort stands as it is set, though the choices of the tooling
 rigAssert "Next opens the credentials of the service, and Back is a button of its own" "[$( rigVal s1.dialog )] [$( rigVal onback.dialog )]" "[wizard:cli-service:1:ANTHROPIC_API_KEY|] [wizard:cli-service:1:back|]"
 rigAssert "Back opens the first step again, on what was answered there and not on what the tooling still holds" \
 	"[$( rigVal s0b.dialog )] [$( rigVal s1b.dialog )] [$( rigVal done.dialog )]" "[wizard:cli-service:0:model|new-model] [wizard:cli-service:1:ANTHROPIC_API_KEY|] [output:ok|]"
-rigAssert "Finish applies it once, by the preset's own name"          "$( rigCalled '--manager-wizard-apply cli-service --preset rig' ) $( LC_ALL=C grep -c -e '--manager-wizard-apply' "$MANAGER_SCREEN_RIG/calls" )" "1 1"
-rigOneLine="$( printf 'PRESET_MODEL_OR_MACRO\tnew-model' | LC_ALL=C sed -n l )"
+rigAssert "Finish applies it once, by the preset's own name"          "$( rigCalled '--manager-wizard-apply cli-service --preset rig' ) $( grep -c -e '--manager-wizard-apply' "$MANAGER_SCREEN_RIG/calls" )" "1 1"
+rigOneLine="$( printf 'PRESET_MODEL_OR_MACRO\tnew-model' | sed -n l )"
 rigAssert "the standard input of the apply is the one line of the value that changed" "[$( rigInput )]" "[$rigOneLine]"
-rigAssert "the effort the person left alone is not sent, which would take it out of the preset" "$( rigApplied PRESET_EFFORT ) $( rigInput | LC_ALL=C grep -c -F -e 'PRESET_MODEL_OR_MACRO' )" "0 1"
+rigAssert "the effort the person left alone is not sent, which would take it out of the preset" "$( rigApplied PRESET_EFFORT ) $( rigInput | grep -c -F -e 'PRESET_MODEL_OR_MACRO' )" "0 1"
 rigAssert "nothing but the reads of the folder and the apply itself was called" "$( rigOthers )" "0"
 
 echo "-- opened again, the form shows the preset as the tooling now holds it --"

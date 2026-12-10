@@ -74,11 +74,11 @@ echo "-- 4. a failing step --"
 printf '%s\n' "$(( $( date +%s ) - 3700 ))" > "$rigStamp"
 rigSweepRc=1
 rigRun
-rigAssert "the failure is a line, the GC still ran, returns 0" "$rigRc:$( wc -l < "$rigCalls" | tr -d ' ' ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c '^retention: the reflection sweep failed (rc 1)$' ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c '^final-gc: ' )" "0:2:1:1"
+rigAssert "the failure is a line, the GC still ran, returns 0" "$rigRc:$( wc -l < "$rigCalls" | tr -d ' ' ):$( printf '%s' "$rigOut" | grep -c '^retention: the reflection sweep failed (rc 1)$' ):$( printf '%s' "$rigOut" | grep -c '^final-gc: ' )" "0:2:1:1"
 rigSweepRc=2 rigGcRc=1
 printf '%s\n' "$(( $( date +%s ) - 3700 ))" > "$rigStamp"
 rigRun
-rigAssert "rc 2 is nothing done and no failure; a failed GC is a line" "$rigRc:$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'sweep failed' ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c '^retention: the final GC failed (rc 1)$' )" "0:0:1"
+rigAssert "rc 2 is nothing done and no failure; a failed GC is a line" "$rigRc:$( printf '%s' "$rigOut" | grep -c 'sweep failed' ):$( printf '%s' "$rigOut" | grep -c '^retention: the final GC failed (rc 1)$' )" "0:0:1"
 rigGcRc=0
 
 echo "-- 5. a stamp that is no epoch --"

@@ -18,7 +18,7 @@ AgentsTranscriptLastTool(){ ## session id
 	## reading every part of every run's transcript is the scan's whole cost, and a roll keeps the newest work last.
 	lastIndex=${#lastParts[@]}
 	while [ "$lastIndex" -ge 1 ] ; do
-		lastFound="$( LC_ALL=C awk '$2 == "TOOL" { at = $1 ; name = $3 ; } END { if ( at != "" ) print at " " name ; }' "${lastParts[$(( lastIndex - 1 ))]}" )" || :
+		lastFound="$( awk '$2 == "TOOL" { at = $1 ; name = $3 ; } END { if ( at != "" ) print at " " name ; }' "${lastParts[$(( lastIndex - 1 ))]}" )" || :
 		[ -z "$lastFound" ] || break
 		lastIndex=$(( lastIndex - 1 ))
 	done

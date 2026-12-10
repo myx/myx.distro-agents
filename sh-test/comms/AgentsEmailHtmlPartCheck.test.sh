@@ -70,7 +70,7 @@ rigOrder(){
 }
 ## How many times the literal substring $2 occurs in $1.
 rigCount(){
-	printf '%s' "$1" | LC_ALL=C grep -o -- "$2" | LC_ALL=C grep -c . || :
+	printf '%s' "$1" | LC_ALL=C grep -o -- "$2" | grep -c . || :
 }
 
 ## Sends one message through the real path, build-only (never reaches curl):
@@ -85,12 +85,12 @@ rigSend(){ ## recipient subject [format] [origin] -- the origin names the toolin
 		out="$( cd "$rigWs" && env -u MDAT_DATA_ROOT MDAT_TEAM_MEMBER=keeper-myx RIG_CURL_LOG="$rigTmp/curl-calls" AGENTS_EMAIL_SEND_BUILD_ONLY=true \
 			MMDAPP="$rigWs" MDLT_ORIGIN="$origin" \
 			bash "$origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$recipient" -- "$subject" -- --from-stdin 2> "$rigTmp/stderr" )" \
-			|| { printf 'send-failed: %s' "$( LC_ALL=C grep ERROR "$rigTmp/stderr" | LC_ALL=C sed -n 1p )" ; return 0 ; }
+			|| { printf 'send-failed: %s' "$( LC_ALL=C grep ERROR "$rigTmp/stderr" | sed -n 1p )" ; return 0 ; }
 	else
 		out="$( cd "$rigWs" && env -u MDAT_DATA_ROOT MDAT_TEAM_MEMBER=keeper-myx RIG_CURL_LOG="$rigTmp/curl-calls" AGENTS_EMAIL_SEND_BUILD_ONLY=true \
 			MMDAPP="$rigWs" MDLT_ORIGIN="$origin" \
 			bash "$origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$recipient" -- "$subject" -- --from-stdin --format "$fmt" 2> "$rigTmp/stderr" )" \
-			|| { printf 'send-failed: %s' "$( LC_ALL=C grep ERROR "$rigTmp/stderr" | LC_ALL=C sed -n 1p )" ; return 0 ; }
+			|| { printf 'send-failed: %s' "$( LC_ALL=C grep ERROR "$rigTmp/stderr" | sed -n 1p )" ; return 0 ; }
 	fi
 	printf '%s' "$out"
 }
@@ -215,7 +215,7 @@ rigAssert "...its plain part rendered as the console renders it" "$( rigHas "$ri
 rigAssert "...and its html part escaped and linkified only, the emphasis never rendered" "$( rigHas "$rigMsg" '<strong>' )" no
 rigAssert "...the body still there, its Markdown marks untouched in that part" "$( rigHas "$rigMsg" 'A **bold** word.' )" yes
 rigAssert "...and one line saying the renderer was not there" \
-	"$( LC_ALL=C grep -c 'no document renderer answered on this machine' "$rigTmp/stderr" )" 1
+	"$( grep -c 'no document renderer answered on this machine' "$rigTmp/stderr" )" 1
 
 if [ -s "$rigTmp/curl-calls" ] ; then
 	rigRefuse "curl was invoked during an offline check: $( cat "$rigTmp/curl-calls" )"

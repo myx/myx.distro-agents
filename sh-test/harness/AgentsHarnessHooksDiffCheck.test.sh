@@ -28,7 +28,7 @@ rigTmp="$( rigTempDir AgentsHarnessHooksDiffCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 ## The argument-table functions the refusal reads through, lifted out of the harness.
-rigLift="$( LC_ALL=C awk '
+rigLift="$( awk '
 	/^(AgentsHarnessArgParse|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }

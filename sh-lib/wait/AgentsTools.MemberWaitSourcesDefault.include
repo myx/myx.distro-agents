@@ -39,7 +39,7 @@ AgentsToolsWaitDefaultSources(){
 		fi
 	fi
 	type AgentsToolsConversationThreadsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-	for defaultThread in $( { AgentsToolsSessionThreadFind ; AgentsToolsConversationThreadsFind ; AgentsToolsWaitChildThreadSources ; } 2>/dev/null | LC_ALL=C awk '!seen[$0]++' ) ; do
+	for defaultThread in $( { AgentsToolsSessionThreadFind ; AgentsToolsConversationThreadsFind ; AgentsToolsWaitChildThreadSources ; } 2>/dev/null | awk '!seen[$0]++' ) ; do
 		defaultList="$defaultList${defaultList:+ }slack:$defaultThread:conversation"
 	done
 	[ -n "$defaultList" ] || return 1

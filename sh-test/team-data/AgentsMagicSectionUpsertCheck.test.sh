@@ -27,36 +27,36 @@ chmod 640 "$rigMagic"
 
 echo "-- 1. an existing section's body is replaced, the rest stands --"
 rigAssert "the update is said"                   "$( rigOp --magic-section-upsert "$rigMagic" --section Purpose --text 'New purpose.' )" "MAGIC-SECTION: updated Purpose in $rigMagic"
-rigAssert "the new body stands under its heading" "$( LC_ALL=C awk '/^## Purpose$/ { p = 1 ; next ; } /^## / { p = 0 ; } p && NF' "$rigMagic" | LC_ALL=C tr '\n' '|' )" "New purpose.|"
-rigAssert "the other sections stand"             "$( LC_ALL=C grep -c -x -e '# rig project' -e 'The title paragraph.' -e '## Layout' -e '- a folder' "$rigMagic" ):$( LC_ALL=C grep -c 'Old purpose' "$rigMagic" )" "4:0"
+rigAssert "the new body stands under its heading" "$( awk '/^## Purpose$/ { p = 1 ; next ; } /^## / { p = 0 ; } p && NF' "$rigMagic" | LC_ALL=C tr '\n' '|' )" "New purpose.|"
+rigAssert "the other sections stand"             "$( grep -c -x -e '# rig project' -e 'The title paragraph.' -e '## Layout' -e '- a folder' "$rigMagic" ):$( grep -c 'Old purpose' "$rigMagic" )" "4:0"
 rigAssert "the mode is kept"                     "$( LC_ALL=C stat -f '%Lp' "$rigMagic" 2> /dev/null || LC_ALL=C stat -c '%a' "$rigMagic" )" "640"
 
 echo "-- 2. a section the file has not is added at the end, from stdin --"
 rigAssert "the add is said"                      "$( printf 'Run the checks.\nThen hand back.\n' | rigOp --magic-section-upsert "$rigMagic" --section 'How to work' --from-stdin )" "MAGIC-SECTION: added How to work in $rigMagic"
 rigAssert "it stands last, whole"                "$( tail -n 4 "$rigMagic" | LC_ALL=C tr '\n' '|' )" "## How to work||Run the checks.|Then hand back.|"
-rigAssert "the earlier sections stand"           "$( LC_ALL=C grep -c -x -e '## Purpose' -e 'New purpose.' -e '## Layout' -e '- a folder' "$rigMagic" )" "4"
+rigAssert "the earlier sections stand"           "$( grep -c -x -e '## Purpose' -e 'New purpose.' -e '## Layout' -e '- a folder' "$rigMagic" )" "4"
 
 echo "-- 3. refusals write nothing --"
 rigBefore="$( cat "$rigMagic" )"
 rigOp --magic-section-upsert "$rigTmp/proj/README.md" --section Purpose --text x > /dev/null
-rigAssert "a path that names no MAGIC.md"        "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'names no MAGIC.md' "$rigTmp/rig.err" )" "1:1"
+rigAssert "a path that names no MAGIC.md"        "$( cat "$rigTmp/rig.rc" ):$( grep -c 'names no MAGIC.md' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigTmp/none/MAGIC.md" --section Purpose --text x > /dev/null
-rigAssert "a missing file"                       "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'no such file' "$rigTmp/rig.err" )" "1:1"
+rigAssert "a missing file"                       "$( cat "$rigTmp/rig.rc" ):$( grep -c 'no such file' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigMagic" --section 'sh-lib/wait/AgentsTools.MemberWait.include' --text x > /dev/null
-rigAssert "a section named after a source file"  "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'no section for one source file' "$rigTmp/rig.err" )" "1:1"
+rigAssert "a section named after a source file"  "$( cat "$rigTmp/rig.rc" ):$( grep -c 'no section for one source file' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigMagic" --section 'What AgentsSomeCheck holds' --text x > /dev/null
-rigAssert "a section named after a check"        "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'no section for one source file' "$rigTmp/rig.err" )" "1:1"
+rigAssert "a section named after a check"        "$( cat "$rigTmp/rig.rc" ):$( grep -c 'no section for one source file' "$rigTmp/rig.err" )" "1:1"
 ln -s "$rigMagic" "$rigTmp/link.MAGIC.md" 2> /dev/null ; mkdir -p "$rigTmp/linked" ; ln -s "$rigMagic" "$rigTmp/linked/MAGIC.md"
 rigOp --magic-section-upsert "$rigTmp/linked/MAGIC.md" --section Purpose --text x > /dev/null
-rigAssert "a link"                               "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'is a link' "$rigTmp/rig.err" )" "1:1"
+rigAssert "a link"                               "$( cat "$rigTmp/rig.rc" ):$( grep -c 'is a link' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigMagic" --section Purpose --text $'Text\n## Another\nmore' > /dev/null
-rigAssert "a body that opens a section is refused" "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'opens a section' "$rigTmp/rig.err" )" "1:1"
+rigAssert "a body that opens a section is refused" "$( cat "$rigTmp/rig.rc" ):$( grep -c 'opens a section' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigMagic" --section Purpose --text '   ' > /dev/null
-rigAssert "an empty body"                        "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'body is empty' "$rigTmp/rig.err" )" "1:1"
+rigAssert "an empty body"                        "$( cat "$rigTmp/rig.rc" ):$( grep -c 'body is empty' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigMagic" --text x > /dev/null
-rigAssert "no --section"                         "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'syntax is' "$rigTmp/rig.err" )" "1:1"
+rigAssert "no --section"                         "$( cat "$rigTmp/rig.rc" ):$( grep -c 'syntax is' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigMagic" --section 'rig project' --text x > /dev/null
-rigAssert "a heading the file holds as its level-1 title is refused, never added as a second section" "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C awk '/level-1 heading/ { refusalCount++ ; } END { print refusalCount + 0 ; }' "$rigTmp/rig.err" )" "1:1"
+rigAssert "a heading the file holds as its level-1 title is refused, never added as a second section" "$( cat "$rigTmp/rig.rc" ):$( awk '/level-1 heading/ { refusalCount++ ; } END { print refusalCount + 0 ; }' "$rigTmp/rig.err" )" "1:1"
 rigAssert "and the file is as it was"            "$( [ "$( cat "$rigMagic" )" = "$rigBefore" ] && printf same || printf changed )" same
 rigAssert "no temp is left beside it"            "$( ls "$rigTmp/proj" | LC_ALL=C tr '\n' ' ' )" "MAGIC.md "
 
@@ -67,7 +67,7 @@ printf '# rig project\n\n## First\n\nfirst body\n\n# Stray part\n\nold stray bod
 rigAssert "the repair is said"                   "$( rigOp --magic-section-upsert "$rigStray" --section 'Stray part' --text 'new stray body' )" "MAGIC-SECTION: updated Stray part in $rigStray (its level-1 heading is now a section)"
 rigAssert "the stray is a section with the new body, and every other line stands" "$( LC_ALL=C tr '\n' '|' < "$rigStray" )" "# rig project||## First||first body||## Stray part||new stray body||## Last||last body|"
 rigOp --magic-section-upsert "$rigStray" --section 'rig project' --text x > /dev/null
-rigAssert "control: the title itself is still refused" "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'level-1 heading' "$rigTmp/rig.err" )" "1:1"
+rigAssert "control: the title itself is still refused" "$( cat "$rigTmp/rig.rc" ):$( grep -c 'level-1 heading' "$rigTmp/rig.err" )" "1:1"
 
 echo "-- 4. in a git checkout, a file behind its upstream is not edited (S12.28) --"
 ## An upstream with one more commit on MAGIC.md than the clone has fetched... the clone fetches it, so HEAD is behind @{u}.
@@ -78,7 +78,7 @@ git clone -q "$rigUp" "$rigClone" 2> /dev/null && ( cd "$rigClone" && git config
 ( cd "$rigClone" && git fetch -q ) 2> /dev/null
 rigBefore4="$( cat "$rigClone/MAGIC.md" )"
 rigOp --magic-section-upsert "$rigClone/MAGIC.md" --section Purpose --text 'Three.' > /dev/null
-rigAssert "a file behind its upstream is refused, with pull named" "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'behind its upstream by 1 commit' "$rigTmp/rig.err" ):$( LC_ALL=C grep -c 'pull the checkout first' "$rigTmp/rig.err" )" "1:1:1"
+rigAssert "a file behind its upstream is refused, with pull named" "$( cat "$rigTmp/rig.rc" ):$( grep -c 'behind its upstream by 1 commit' "$rigTmp/rig.err" ):$( grep -c 'pull the checkout first' "$rigTmp/rig.err" )" "1:1:1"
 rigAssert "and nothing was written"                       "$( [ "$( cat "$rigClone/MAGIC.md" )" = "$rigBefore4" ] && printf same || printf changed )" same
 ( cd "$rigClone" && git pull -q --ff-only ) 2> /dev/null
 rigAssert "once current, the edit lands"                   "$( rigOp --magic-section-upsert "$rigClone/MAGIC.md" --section Purpose --text 'Three.' )" "MAGIC-SECTION: updated Purpose in $rigClone/MAGIC.md"

@@ -110,10 +110,10 @@ rigScan(){ ## name of its output files -- one take of the lock in the rig worksp
 		bash "$rigTool" "$rigOp" advance magic-coordinator rig-advance-pass ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" 4> "$rigTmp/$1.fd4" < /dev/null || rigRc=$?
 }
 rigSays(){ ## name of a scan, fixed text -- how many lines of its output, its errors and its report hold it
-	printf '%s:%s:%s' "$( LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" || : )" "$( LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.err" || : )" "$( LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.fd4" || : )"
+	printf '%s:%s:%s' "$( grep -c -F -- "$2" "$rigTmp/$1.out" || : )" "$( grep -c -F -- "$2" "$rigTmp/$1.err" || : )" "$( grep -c -F -- "$2" "$rigTmp/$1.fd4" || : )"
 }
 rigTroubles(){ ## name of a scan -- how many lines of its errors are an error or a warning, but for the one every rig of this package gets
-	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/$1.err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
+	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/$1.err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigWaitFor(){ ## seconds, test command...
 	local waitLeft=$(( $1 * 5 )) ; shift
@@ -147,11 +147,11 @@ rigStand '' ; rigLivePid="$rigStandPid"
 mkdir -p "$rigStores/z-${rigTag}/control" ; rigProcBegan "$rigLivePid" > "$rigStores/z-${rigTag}/control/pid"
 rigRecord y y y "$rigHost" spawn-succeeded "$rigClosed"
 rigScan cost
-[ "$rigRc" = 0 ] || rigRefuse "the scan failed in the rig, so nothing below would be measured: $( LC_ALL=C tail -3 "$rigTmp/cost.err" | LC_ALL=C tr '\n' ' ' | LC_ALL=C cut -c1-500 )"
-LC_ALL=C grep -q -x -F -- 'ACQUIRED' "$rigTmp/cost.out" || rigRefuse "the lock was not taken in the rig, so nothing below would be measured"
-rigAssert "control: a take asks for the whole process list twice, once for each time its housekeeping measures the rows of the sessions" "$( LC_ALL=C wc -l < "$rigTmp/ps.lists" 2> /dev/null | LC_ALL=C tr -d ' ' )" "2"
-rigAssert "the check adds no listing to that, and asks once whether the threads its sessions name are still themselves" "$( LC_ALL=C wc -l < "$rigTmp/ps.lists" 2> /dev/null | LC_ALL=C tr -d ' ' ):$( LC_ALL=C wc -l < "$rigTmp/ps.asks" 2> /dev/null | LC_ALL=C tr -d ' ' )" "2:1"
-rigAssert "a session whose thread lives is left alone, and nothing is reported or warned" "$( rigMade z ):$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/cost.fd4" 2> /dev/null || : | LC_ALL=C grep -c . ):$( rigTroubles cost ):$( rigSays cost 'control thread' )" "0:0:0:0:0:0"
+[ "$rigRc" = 0 ] || rigRefuse "the scan failed in the rig, so nothing below would be measured: $( tail -3 "$rigTmp/cost.err" | LC_ALL=C tr '\n' ' ' | LC_ALL=C cut -c1-500 )"
+grep -q -x -F -- 'ACQUIRED' "$rigTmp/cost.out" || rigRefuse "the lock was not taken in the rig, so nothing below would be measured"
+rigAssert "control: a take asks for the whole process list twice, once for each time its housekeeping measures the rows of the sessions" "$( wc -l < "$rigTmp/ps.lists" 2> /dev/null | LC_ALL=C tr -d ' ' )" "2"
+rigAssert "the check adds no listing to that, and asks once whether the threads its sessions name are still themselves" "$( wc -l < "$rigTmp/ps.lists" 2> /dev/null | LC_ALL=C tr -d ' ' ):$( wc -l < "$rigTmp/ps.asks" 2> /dev/null | LC_ALL=C tr -d ' ' )" "2:1"
+rigAssert "a session whose thread lives is left alone, and nothing is reported or warned" "$( rigMade z ):$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/cost.fd4" 2> /dev/null || : | grep -c . ):$( rigTroubles cost ):$( rigSays cost 'control thread' )" "0:0:0:0:0:0"
 rm -rf "$rigStores/z-${rigTag}" "$rigSpawned/z-${rigTag}" "$rigSpawned/y-${rigTag}"
 LC_ALL=C grep -v -F -- " --session-id z-${rigTag} " "$rigTmp/ps.list" > "$rigTmp/ps.list.new" ; mv -f "$rigTmp/ps.list.new" "$rigTmp/ps.list"
 
@@ -163,14 +163,14 @@ rigHolderPid="$( rigHolder a )"
 rigAssert "after the scan a control thread runs for that session, one, in a process group of its own, and the scan ended with status 0" \
 	"$rigRc:$( rigThreads a ):$( [ -n "$rigHolderPid" ] && [ "$( "$rigTmp/bin/ps.real" -o pgid= -p "$rigHolderPid" 2> /dev/null | LC_ALL=C tr -d ' ' )" = "$rigHolderPid" ] && echo own ):$( rigMade a )" "0:1:own:1"
 rigAssert "what was started is one line of the housekeeping report, which names the session" "$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/first.fd4" 2> /dev/null || : )" "housekeeping: started the control thread of 1 session(s): a-${rigTag}"
-rigAssert "and no line of the scan's output or of its errors" "$( LC_ALL=C grep -c -F -e 'control thread' -e 'housekeeping' "$rigTmp/first.out" "$rigTmp/first.err" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/[^ ]*://g' ):$( rigTroubles first )" "0 0 :0"
+rigAssert "and no line of the scan's output or of its errors" "$( grep -c -F -e 'control thread' -e 'housekeeping' "$rigTmp/first.out" "$rigTmp/first.err" | LC_ALL=C tr '\n' ' ' | sed 's/[^ ]*://g' ):$( rigTroubles first )" "0 0 :0"
 
 echo "-- a scan leaves a live thread alone, and its output is as it was --"
-rigPidPrint="$( ls -i "$rigStores/a-${rigTag}/control/pid" | LC_ALL=C awk '{ print $1 ; }' ):$( cat "$rigStores/a-${rigTag}/control/pid" )"
+rigPidPrint="$( ls -i "$rigStores/a-${rigTag}/control/pid" | awk '{ print $1 ; }' ):$( cat "$rigStores/a-${rigTag}/control/pid" )"
 rigScan second
 rigAssert "the thread of that session runs: a second scan leaves its pid file as it was, one thread, one start in its log" \
-	"$rigRc:$( ls -i "$rigStores/a-${rigTag}/control/pid" | LC_ALL=C awk '{ print $1 ; }' ):$( cat "$rigStores/a-${rigTag}/control/pid" ) $( rigThreads a ) $( rigMade a )" "0:$rigPidPrint 1 1"
-rigAssert "with none to start the report holds no line of it" "$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/second.fd4" 2> /dev/null || : | LC_ALL=C grep -c . )" "0"
+	"$rigRc:$( ls -i "$rigStores/a-${rigTag}/control/pid" | awk '{ print $1 ; }' ):$( cat "$rigStores/a-${rigTag}/control/pid" ) $( rigThreads a ) $( rigMade a )" "0:$rigPidPrint 1 1"
+rigAssert "with none to start the report holds no line of it" "$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/second.fd4" 2> /dev/null || : | grep -c . )" "0"
 rigAssert "what the scan prints on standard output is byte for byte the same with a thread to start and with none" "$( cmp -s "$rigTmp/first.out" "$rigTmp/second.out" && echo same || echo different ):$( [ -s "$rigTmp/first.out" ] && echo printed )" "same:printed"
 
 echo "-- which sessions get a thread --"
@@ -188,18 +188,18 @@ rigWaitFor 20 rigHeld d
 rigAssert "a session with no run alive and a record of this host still open gets its thread, and the report names it alone" \
 	"$rigRc:$( rigThreads d ):$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/which.fd4" 2> /dev/null || : | LC_ALL=C grep -F -e 'control thread' )" "0:1:housekeeping: started the control thread of 1 session(s): d-${rigTag}"
 rigAssert "a finished one, one of another host alone, one whose open record names no run and one that a start its caller waits on opened get none, nor a control folder" \
-	"$( rigThreads c ):$( rigThreads e ):$( rigThreads f ):$( rigThreads u ):$( find "$rigStores/c-${rigTag}/control" "$rigStores/e-${rigTag}/control" "$rigStores/f-${rigTag}/control" "$rigStores/u-${rigTag}/control" -maxdepth 0 2> /dev/null | LC_ALL=C grep -c . )" "0:0:0:0:0"
+	"$( rigThreads c ):$( rigThreads e ):$( rigThreads f ):$( rigThreads u ):$( find "$rigStores/c-${rigTag}/control" "$rigStores/e-${rigTag}/control" "$rigStores/f-${rigTag}/control" "$rigStores/u-${rigTag}/control" -maxdepth 0 2> /dev/null | grep -c . )" "0:0:0:0:0"
 rigAssert "a dead run whose record the same scan closes leaves its session finished: closed first, and no thread" \
-	"$( LC_ALL=C sed -n 's/^status: //p' "$rigSpawned/g-${rigTag}/g-${rigTag}.spawn.md" 2> /dev/null | LC_ALL=C sed -n '1p' ):$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/which.fd4" 2> /dev/null || : | LC_ALL=C grep -c -F -e "housekeeping: closed record g-${rigTag} g-${rigTag}" ):$( rigThreads g ):$( [ -e "$rigStores/g-${rigTag}" ] && echo folder || echo none )" "spawn-ended-without-close:1:0:none"
+	"$( sed -n 's/^status: //p' "$rigSpawned/g-${rigTag}/g-${rigTag}.spawn.md" 2> /dev/null | sed -n '1p' ):$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/which.fd4" 2> /dev/null || : | grep -c -F -e "housekeeping: closed record g-${rigTag} g-${rigTag}" ):$( rigThreads g ):$( [ -e "$rigStores/g-${rigTag}" ] && echo folder || echo none )" "spawn-ended-without-close:1:0:none"
 
 echo "-- a thread that cannot be started is one warning, and the scan goes on --"
 rigRecord i i i "$rigHost" spawn-started '' ; rigStand i
 mkdir -p "$rigStores/i-${rigTag}/control" ; chmod a-w "$rigStores/i-${rigTag}/control"
 rigScan warned
 rigAssert "the folder control/ of a session cannot be written: one warning on the daemon line, none on stderr, and the take ends with status 0" \
-	"$rigRc:$( rigTroubles warned ):$( LC_ALL=C grep -c -x -F -- "⚠️ WARNING: DistroAgentsTools routine lock take (advance): the control thread of session i-${rigTag} could not be started: the log of the thread could not be written: $rigStores/i-${rigTag}/control/log" "$rigTmp/warned.fd4" )" "0:0:1"
+	"$rigRc:$( rigTroubles warned ):$( grep -c -x -F -- "⚠️ WARNING: DistroAgentsTools routine lock take (advance): the control thread of session i-${rigTag} could not be started: the log of the thread could not be written: $rigStores/i-${rigTag}/control/log" "$rigTmp/warned.fd4" )" "0:0:1"
 rigAssert "no process was started for it, the report holds no line of it, and the take is whole: it says the lock was taken" \
-	"$( rigThreads i ):$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/warned.fd4" 2> /dev/null || : | LC_ALL=C grep -c -F -e 'control thread' ):$( LC_ALL=C grep -c -x -F -e 'ACQUIRED' "$rigTmp/warned.out" )" "0:0:1"
+	"$( rigThreads i ):$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/warned.fd4" 2> /dev/null || : | grep -c -F -e 'control thread' ):$( grep -c -x -F -e 'ACQUIRED' "$rigTmp/warned.out" )" "0:0:1"
 chmod u+w "$rigStores/i-${rigTag}/control" ; rm -rf "$rigStores/i-${rigTag}" "$rigSpawned/i-${rigTag}"
 
 echo "-- no storm: a session whose thread ends at once --"
@@ -209,11 +209,11 @@ mkdir -p "$rigStores/j-${rigTag}/control/lock"
 rigScan storm1
 rigAssert "the first scan starts it, and says so in its report" "$rigRc:$( rigMade j ):$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/storm1.fd4" 2> /dev/null || : | LC_ALL=C grep -F -e 'control thread' )" "0:1:housekeeping: started the control thread of 1 session(s): j-${rigTag}"
 sleep 2
-rigAssert "control: that thread has ended at once, and said why in its log" "$( rigThreads j ):$( LC_ALL=C grep -c -F -- "could not take the lock of session j-${rigTag}" "$rigStores/j-${rigTag}/control/log" )" "0:1"
+rigAssert "control: that thread has ended at once, and said why in its log" "$( rigThreads j ):$( grep -c -F -- "could not take the lock of session j-${rigTag}" "$rigStores/j-${rigTag}/control/log" )" "0:1"
 rigScan storm2 ; rigScan storm3 ; rigScan storm4
 rigAssert "three scans after it leave the session alone: one start in its log still, no thread" "$( rigMade j ):$( rigThreads j )" "1:0"
 rigAssert "and in silence: no line of a report, no warning, status 0" \
-	"$rigRc:$( cat "$rigTmp/storm2.fd4" "$rigTmp/storm3.fd4" "$rigTmp/storm4.fd4" | LC_ALL=C grep -c -F -e 'control thread' ):$( rigTroubles storm2 ):$( rigTroubles storm3 ):$( rigTroubles storm4 )" "0:0:0:0:0"
+	"$rigRc:$( cat "$rigTmp/storm2.fd4" "$rigTmp/storm3.fd4" "$rigTmp/storm4.fd4" | grep -c -F -e 'control thread' ):$( rigTroubles storm2 ):$( rigTroubles storm3 ):$( rigTroubles storm4 )" "0:0:0:0:0"
 rigOld "$rigStores/j-${rigTag}/control/log"
 rigScan storm5
 rigAssert "once the last line of its log is five minutes old, a scan starts it once more" "$rigRc:$( rigMade j ):$( LC_ALL=C grep '^housekeeping: ' "$rigTmp/storm5.fd4" 2> /dev/null || : | LC_ALL=C grep -F -e 'control thread' )" "0:2:housekeeping: started the control thread of 1 session(s): j-${rigTag}"

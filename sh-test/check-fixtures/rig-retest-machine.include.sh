@@ -44,7 +44,7 @@ rigMachineSetup(){
 rigDirective(){ ## sh-test path or `off`, [host glob, default *] -- the rig's package as the package is, with a testing directive naming that sh-test folder of it (the folders eligible for the testing system), or none
 	local directiveFile="$rigLive/myx/myx.distro-agents/project.inf" directiveTemp
 	directiveTemp="$( mktemp "$directiveFile.XXXXXX" )" || return 1
-	LC_ALL=C awk -v line="$( [ "$1" = off ] || printf '\tmagic-team:testing:myx.distro-agents:%s:%s \\' "$1" "${2:-*}" )" '{ print ; } /^Declares: \\$/ && line != "" { print line ; }' "$rigPackage/project.inf" > "$directiveTemp" && mv -f "$directiveTemp" "$directiveFile"
+	awk -v line="$( [ "$1" = off ] || printf '\tmagic-team:testing:myx.distro-agents:%s:%s \\' "$1" "${2:-*}" )" '{ print ; } /^Declares: \\$/ && line != "" { print line ; }' "$rigPackage/project.inf" > "$directiveTemp" && mv -f "$directiveTemp" "$directiveFile"
 }
 rigTake(){ ## folder below the origin, folder below the rig's tree -- that folder copied whole, links followed, .git left out
 	mkdir -p "$rigLive/$2" && tar -C "$MDLT_ORIGIN/$1" --exclude .git -chf - . 2> /dev/null | tar -C "$rigLive/$2" -xf - 2> /dev/null
@@ -90,7 +90,7 @@ rigOp(){ ## result prefix, words... -- one call from start to end, its rc in rig
 }
 rigUntil(){ ## fixed text, file -- waits for a line of the file to hold the text, however long a busy host takes, up to four minutes; rc 1 when it never does
 	local untilLeft=1200
-	while ! LC_ALL=C grep -q -F -- "$1" "$2" 2> /dev/null ; do
+	while ! grep -q -F -- "$1" "$2" 2> /dev/null ; do
 		[ "$untilLeft" -gt 0 ] || return 1
 		sleep 0.2 ; untilLeft=$(( untilLeft - 1 ))
 	done
@@ -99,13 +99,13 @@ rigBegins(){ ## test, copy (default: any) -- how many times that test has really
 	LC_ALL=C grep -c -E "^BEGIN ${2:-[a-z-]+} $1\$" "$rigTmp/log" || :
 }
 rigBegun(){ ## -- every test that has begun, with its copy, in the order they began, on one line
-	LC_ALL=C sed -n 's/^BEGIN //p' "$rigTmp/log" | LC_ALL=C tr ' ' ':' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	sed -n 's/^BEGIN //p' "$rigTmp/log" | LC_ALL=C tr ' ' ':' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigHolds(){ ## folder of the queue -- how many requests or results stand in it
-	ls "$rigQueue/$1" 2> /dev/null | LC_ALL=C grep -c -e '\.request$' -e '\.result$' || :
+	ls "$rigQueue/$1" 2> /dev/null | grep -c -e '\.request$' -e '\.result$' || :
 }
 rigLine(){ ## result prefix, request id -- the line a drain printed for that request, its id put as <id>
-	LC_ALL=C grep -F -- "RETEST $2 " "$1.out" | LC_ALL=C sed "s/$2/<id>/" | LC_ALL=C tr '\n' '|' | LC_ALL=C sed 's/|$//'
+	LC_ALL=C grep -F -- "RETEST $2 " "$1.out" | LC_ALL=C sed "s/$2/<id>/" | LC_ALL=C tr '\n' '|' | sed 's/|$//'
 }
 rigStands(){ ## request id -- where the result operation says that request stands: the word after its id
 	local standsScript="$rigScript" ; rigScript=DistroAgentsTools
@@ -114,10 +114,10 @@ rigStands(){ ## request id -- where the result operation says that request stand
 	LC_ALL=C sed -n "1s/^RETEST $1 \([A-Z]*\) .*/\1/p" "$rigTmp/stands.out"
 }
 rigWaitingFile(){ ## -- the one request that waits in the queue (its path), or nothing
-	ls "$rigQueue/waiting"/*.request 2> /dev/null | LC_ALL=C sed -n 1p
+	ls "$rigQueue/waiting"/*.request 2> /dev/null | sed -n 1p
 }
 rigField(){ ## request file, field -- the value of the field in that request
-	LC_ALL=C sed -n "s/^$2: //p" "$1" | LC_ALL=C sed -n 1p
+	LC_ALL=C sed -n "s/^$2: //p" "$1" | sed -n 1p
 }
 rigInbox(){ ## member -- the inquiries in that member's inbox, one name a line
 	ls "$rigData/inboxes/$1/incoming" 2> /dev/null | LC_ALL=C grep '^inquiry-' || :

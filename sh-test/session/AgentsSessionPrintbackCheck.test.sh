@@ -148,17 +148,17 @@ rigBody(){ ## chat file, N -- the body of the Nth block, blank lines trimmed at 
 }
 rigIndex(){ ## chat file, N -- its index line, fields 1..6 tab-separated, space-joined
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v wantNo="$2" '$1 == wantNo { print $1, $2, $3, $4, $5, $6 ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print "no-such-block" ; } ; }' "$1.index"
+	awk -F'\t' -v wantNo="$2" '$1 == wantNo { print $1, $2, $3, $4, $5, $6 ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print "no-such-block" ; } ; }' "$1.index"
 }
 rigIndexCount(){ ## chat file -- how many index lines it has
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$1.index"
+	awk 'END { print NR + 0 ; }' "$1.index"
 }
 rigChats(){ ## workspace -- every session chat file in it, one a line
 	find "$1/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort || :
 }
 rigHolders(){ ## workspace, token -- the files of the workspace that hold the token, one a line
-	LC_ALL=C grep -rl -F -- "$2" "$1" 2> /dev/null | LC_ALL=C sort || :
+	grep -rl -F -- "$2" "$1" 2> /dev/null | LC_ALL=C sort || :
 }
 rigCount(){ ## file, pattern -- matching lines, 0 when the file is absent
 	local rigCountText=""
@@ -250,7 +250,7 @@ rigAssert "the send prints the message to the tool's output" "$( rigTextCount "$
 rigAssert "the output names the channel-id the kind is named by" "$( rigTextCount "$rigSendText" -F -- "printback:$rigS1Id" )" 1
 rigAssert "the output says the block it recorded" "$( rigTextCount "$rigSendText" -- '^# printback: .* block 1 of the session chat file; nothing is posted' )" 1
 rigAssert "the output names who the message is from and to" "$( rigTextCount "$rigSendText" -x -F -- 'magic-tester -> magic-coordinator:' )" 1
-rigAssert "the output names no path" "$( printf '%s\n' "$rigSendText" | LC_ALL=C grep -c '/.*/.*/' )" 0
+rigAssert "the output names no path" "$( printf '%s\n' "$rigSendText" | grep -c '/.*/.*/' )" 0
 rigAssert "the served call also prints the session's new floor behind it" "$( rigTextCount "$rigSendFloor" -F -- '# via printback' )" 1
 rigAssert "and that floor line is the message" "$( rigTextCount "$rigSendFloor" -x -F -- "$rigS1Body" )" 1
 
@@ -268,9 +268,9 @@ rigAssert "no Slack call is made: the fake curl is never reached at all" "$( rig
 rigAssert "the printback kind opened no session thread" "$( rigThreadFile "$rigS1Ws" "$rigS1Id" )" none
 rigAssert "it left no outbox: nothing was posted" "$( rigExists "$( rigSessionDir "$rigS1Ws" "$rigS1Id" )/chat.outbox" )" no
 rigAssert "it left no inbox: nothing was handed off" "$( rigExists "$( rigSessionDir "$rigS1Ws" "$rigS1Id" )/chat.inbox" )" no
-rigAssert "it wrote no Slack send log" "$( find "$rigS1Ws" -name 'comms-slack-send*' -type f 2> /dev/null | LC_ALL=C grep -c . )" 0
-rigAssert "no spawn record was made for the root session" "$( find "$rigS1Ws/.local/agents/spawned" -name '*.spawn.md' -type f 2> /dev/null | LC_ALL=C grep -c . )" 0
-rigAssert "the workspace holds exactly one session chat file" "$( rigChats "$rigS1Ws" | LC_ALL=C grep -c . )" 1
+rigAssert "it wrote no Slack send log" "$( find "$rigS1Ws" -name 'comms-slack-send*' -type f 2> /dev/null | grep -c . )" 0
+rigAssert "no spawn record was made for the root session" "$( find "$rigS1Ws/.local/agents/spawned" -name '*.spawn.md' -type f 2> /dev/null | grep -c . )" 0
+rigAssert "the workspace holds exactly one session chat file" "$( rigChats "$rigS1Ws" | grep -c . )" 1
 rigAssert "and it is this session's" "$( rigChats "$rigS1Ws" )" "$rigS1Chat"
 rigAssert "the message body is recorded in that file and in no other file of the workspace" "$( rigHolders "$rigS1Ws" "$rigS1Body" )" "$rigS1Chat"
 

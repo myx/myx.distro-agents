@@ -134,12 +134,12 @@ AgentsToolsOwedRepliesClear(){ ## member, service, conversation, thread ts (may 
 	case "$owedConv:$owedThread" in *:) return 0 ;; esac
 	owedKey="${2:-slack}:$owedConv:$owedThread"
 	[ -s "$owedFile" ] || return 0
-	owedKept="$( LC_ALL=C awk -F'\t' -v key="$owedKey" -v now="$( date +%s )" -v dismissedFile="$owedFile.dismissed" '
+	owedKept="$( awk -F'\t' -v key="$owedKey" -v now="$( date +%s )" -v dismissedFile="$owedFile.dismissed" '
 		BEGIN { while ( ( getline line < dismissedFile ) > 0 ) { split( line, fieldList, "\t" ) ; if ( fieldList[2] == key ) { known = 1 } } close( dismissedFile ) }
 		$2 == key { found = 1 ; next }
 		{ print }
 		END { if ( found && !known ) { printf "%s\t%s\t%s\n", now, key, "answered in its thread" >> dismissedFile } }' "$owedFile" )"
-	printf '%s\n' "$owedKept" | LC_ALL=C awk 'NF' > "$owedFile.tmp" 2> /dev/null && mv -f "$owedFile.tmp" "$owedFile" 2> /dev/null || :
+	printf '%s\n' "$owedKept" | awk 'NF' > "$owedFile.tmp" 2> /dev/null && mv -f "$owedFile.tmp" "$owedFile" 2> /dev/null || :
 	return 0
 }
 
@@ -163,7 +163,7 @@ AgentsToolsOwedRepliesPrint(){ ## member, now (epoch), conversations
 		esac
 	done < <( AgentsSlackIdentityRows 2> /dev/null )
 	[ -n "${3:-}" ] || { echo "⛔ ERROR: AgentsToolsOwedRepliesPrint: no conversation named, so no owed block is printed: name the conversations the caller reads, or * for any" >&2 ; return 1 ; }
-	LC_ALL=C awk -F'\t' -v now="$owedNow" -v after="$owedAfter" -v maxRows="$owedMax" -v owner="$owedOwner" -v convs=" ${3} " -v member="$1" -v memberId="$owedMemberId" -v dismissedFile="$owedFile.dismissed" \
+	awk -F'\t' -v now="$owedNow" -v after="$owedAfter" -v maxRows="$owedMax" -v owner="$owedOwner" -v convs=" ${3} " -v member="$1" -v memberId="$owedMemberId" -v dismissedFile="$owedFile.dismissed" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsOwedRepliesRule.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsOwedRepliesPrint.awk" "$owedFile"
 	return 0
@@ -228,7 +228,7 @@ AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age 
 		fi
 	done < "$owedStoreFile"
 	if [ -n "$owedBadKeys" ] ; then
-		OWED_BAD_KEYS="$owedBadKeys" LC_ALL=C awk -F'\t' 'BEGIN { badCount = split( ENVIRON["OWED_BAD_KEYS"], bad, "\n" ) ; for ( badAt = 1 ; badAt <= badCount ; badAt++ ) drop[bad[badAt]] = 1 ; } !( $2 in drop )' "$owedStoreFile" > "$owedStoreFile.tmp" 2> /dev/null && mv -f "$owedStoreFile.tmp" "$owedStoreFile" 2> /dev/null || rm -f "$owedStoreFile.tmp"
+		OWED_BAD_KEYS="$owedBadKeys" awk -F'\t' 'BEGIN { badCount = split( ENVIRON["OWED_BAD_KEYS"], bad, "\n" ) ; for ( badAt = 1 ; badAt <= badCount ; badAt++ ) drop[bad[badAt]] = 1 ; } !( $2 in drop )' "$owedStoreFile" > "$owedStoreFile.tmp" 2> /dev/null && mv -f "$owedStoreFile.tmp" "$owedStoreFile" 2> /dev/null || rm -f "$owedStoreFile.tmp"
 	fi
 	[ -n "$owedBestKey" ] || return 1
 	printf -v "$1" '%s' "${owedBestKey#slack:}"

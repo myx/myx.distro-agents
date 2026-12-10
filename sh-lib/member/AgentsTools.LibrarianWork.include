@@ -92,7 +92,7 @@ AgentsToolsLibrarianSkillFile(){ ## target
 	## The source copy, from this workspace's member registry and the machine's: an install is never written.
 	for fileRegistry in "${MMDAPP%/}/.local/agents/members.registry" "${HOME:-}/.agents/magic-team/members.registry" ; do
 		[ -f "$fileRegistry" ] || continue
-		fileRows="$fileRows$( LC_ALL=C awk -F'\t' -v memberName="$fileMember" 'NF >= 5 && $1 == memberName { print $3 "\t" $5 ; }' "$fileRegistry" )"$'\n'
+		fileRows="$fileRows$( awk -F'\t' -v memberName="$fileMember" 'NF >= 5 && $1 == memberName { print $3 "\t" $5 ; }' "$fileRegistry" )"$'\n'
 	done
 	while IFS=$'\t' read -r fileFirst fileKind fileDir ; do
 		[ -n "$fileKind" ] || continue
@@ -105,7 +105,7 @@ AgentsToolsLibrarianSkillFile(){ ## target
 		case "$fileKind" in source-symlink|source-declared) ;; *) continue ;; esac
 		fileReal="$( cd -P "$fileDir" 2> /dev/null && pwd -P )" || { fileMissing="$fileDir" ; continue ; }
 		if [ -z "$fileCopy" ] ; then fileCopy="$fileReal" ; elif [ "$fileReal" != "$fileCopy" ] ; then fileMore="$fileMore $fileReal" ; fi
-	done <<< "$( LC_ALL=C awk -F'\t' '$1 != "" { print ( kindSeen[$1]++ ? 0 : 1 ) "\t" $1 "\t" $2 ; }' <<< "$fileRows" )"
+	done <<< "$( awk -F'\t' '$1 != "" { print ( kindSeen[$1]++ ? 0 : 1 ) "\t" $1 "\t" $2 ; }' <<< "$fileRows" )"
 	if [ -n "$fileMore" ] ; then
 		printf '%s' "$fileMember has more than one source copy ($fileCopy$fileMore), and the member registry must name one" ; return 1
 	elif [ -z "$fileCopy" ] ; then
@@ -201,7 +201,7 @@ AgentsToolsLibrarianSkillsetUpsert(){ ## the operation, its arguments...
 
 ## Prints the text between `----- update <name> begin|end -----`; rc 1 where the block is not there.
 AgentsToolsLibrarianBlock(){ ## file, name
-	LC_ALL=C awk -v blockName="$2" '
+	awk -v blockName="$2" '
 		BEGIN { beginMark = "----- update " blockName " begin -----" ; endPlain = "----- update " blockName " end -----" ; endBare = "----- update " blockName " end (no final line break) -----" ; }
 		blockState == 0 && $0 == beginMark { blockState = 1 ; next ; }
 		blockState == 1 && ( $0 == endPlain || $0 == endBare ) { blockState = 2 ; isBare = ( $0 == endBare ) ; next ; }
@@ -374,7 +374,7 @@ AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
 	## a text between marker lines must not hold a marker line of its own
 	for reqLeft in "$reqDetail" "$reqOldPath" "$reqNewPath" ; do
 		[ -n "$reqLeft" ] || continue
-		if LC_ALL=C grep -q -E '^----- update (text|old|new) (begin|end)' "$reqLeft" ; then
+		if grep -q -E '^----- update (text|old|new) (begin|end)' "$reqLeft" ; then
 			rm -f "$reqDetail" "$reqOldPath" "$reqNewPath"
 			echo "$MDSC_CMD: ⛔ ERROR: $reqOp: the text holds a line that opens or closes a block of a request (----- update text|old|new begin|end ...), so it could not be told from the block -- nothing was filed" >&2
 			return 1

@@ -49,7 +49,7 @@ rigCall(){ ## caller spawn id, caller member, the JSON arguments -- the tool's w
 }
 rigLines(){ ## file -- its lines as one word, each joined by ` | `
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk '{ printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$1"
+	awk '{ printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$1"
 }
 rigHead(){ ## text -- its first word
 	printf '%s' "${1%%:*}"
@@ -58,35 +58,35 @@ rigHead(){ ## text -- its first word
 echo "-- 1. the parent adds --"
 printf -- '- [x] done already\n' > "$rigChildList"
 rigOut="$( rigCall rig-parent magic-coordinator '{"append":["write the test","run it"],"member":"keeper-exec","session":"rig-child"}' )"
-rigAssert "the parent's call is answered OK, naming the member and the session" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'keeper-exec in session rig-child' )" "OK:1"
+rigAssert "the parent's call is answered OK, naming the member and the session" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c 'keeper-exec in session rig-child' )" "OK:1"
 rigAssert "the items stand after what the list held, pending" "$( rigLines "$rigChildList" )" "- [x] done already | - [ ] write the test | - [ ] run it"
 rigAssert "and are noted for the owner" "$( rigLines "$rigChildList.added" )" "- [ ] write the test | - [ ] run it"
 
 echo "-- 2. not the parent, not the executor, no session --"
 rigOut="$( rigCall rig-stranger keeper-other '{"append":["sneaky"],"member":"keeper-exec","session":"rig-child"}' )"
-rigAssert "a session that is not the parent is refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'only the parent of session rig-child' )" "ERROR:1"
+rigAssert "a session that is not the parent is refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c 'only the parent of session rig-child' )" "ERROR:1"
 rigOut="$( rigCall rig-parent magic-coordinator '{"append":["wrong member"],"member":"keeper-other","session":"rig-child"}' )"
-rigAssert "a member that is not the executor is refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'is not the executor of session rig-child' )" "ERROR:1"
+rigAssert "a member that is not the executor is refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c 'is not the executor of session rig-child' )" "ERROR:1"
 rigOut="$( rigCall rig-parent magic-coordinator '{"append":["nowhere"],"member":"keeper-exec","session":"rig-nosuch"}' )"
-rigAssert "a session no record names is refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'no session rig-nosuch is known' )" "ERROR:1"
+rigAssert "a session no record names is refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c 'no session rig-nosuch is known' )" "ERROR:1"
 rigAssert "none of the three changed the list" "$( rigLines "$rigChildList" )" "- [x] done already | - [ ] write the test | - [ ] run it"
 
 echo "-- 3. the caller's own list --"
 rigOut="$( rigCall rig-parent magic-coordinator '{"append":["my own item"],"member":"magic-coordinator"}' )"
 rigAssert "with no session, append adds to the caller's own list" "$( rigHead "$rigOut" ):$( rigLines "$rigParentList" )" "OK:- [ ] my own item"
 rigOut="$( rigCall rig-parent magic-coordinator '{"append":["not mine"],"member":"keeper-exec"}' )"
-rigAssert "another member's list, in the caller's own session, is refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'you append to your own list only' )" "ERROR:1"
+rigAssert "another member's list, in the caller's own session, is refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c 'you append to your own list only' )" "ERROR:1"
 
 echo "-- 4. the owner's whole-list write keeps what it was not shown --"
 rigOut="$( rigCall rig-child keeper-exec '{"todos":[{"content":"write the test","status":"completed","activeForm":"Writing the test"}]}' )"
-rigAssert "the write is OK and says another session's items were kept" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c '1 item(s) another session had added to it were kept, as pending' )" "OK:1"
+rigAssert "the write is OK and says another session's items were kept" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c '1 item(s) another session had added to it were kept, as pending' )" "OK:1"
 rigAssert "the list has the owner's item, closed, and the one it was not shown, pending" "$( rigLines "$rigChildList" )" "- [x] write the test | - [ ] run it"
 rigAssert "nothing is left to be kept" "$( [ -e "$rigChildList.added" ] && printf left || printf none )" "none"
 
 echo "-- 5. but not what it saw --"
 rigCall rig-parent magic-coordinator '{"append":["a third item"],"member":"keeper-exec","session":"rig-child"}' > /dev/null
 rigOut="$( rigCall rig-child keeper-exec '' )"
-rigAssert "the owner's read shows the list whole, the new item in it" "$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'a third item' )" "1"
+rigAssert "the owner's read shows the list whole, the new item in it" "$( printf '%s' "$rigOut" | grep -c 'a third item' )" "1"
 rigOut="$( rigCall rig-child keeper-exec '{"todos":[{"content":"write the test","status":"completed","activeForm":"Writing the test"}]}' )"
 rigAssert "the write after the read drops what the owner left out" "$( rigHead "$rigOut" ):$( rigLines "$rigChildList" )" "OK:- [x] write the test"
 
@@ -95,11 +95,11 @@ rm -f "$rigChildList" "$rigChildList.added"
 rigCall rig-parent magic-coordinator '{"append":["a1","a2","a3","a4"],"member":"keeper-exec","session":"rig-child"}' > /dev/null &
 rigCall rig-parent magic-coordinator '{"append":["b1","b2","b3","b4"],"member":"keeper-exec","session":"rig-child"}' > /dev/null &
 wait
-rigAssert "all eight items are there, once each" "$( LC_ALL=C grep -c '^- \[ \] [ab][1-4]$' "$rigChildList" ):$( LC_ALL=C sort -u "$rigChildList" | LC_ALL=C grep -c . ):$( [ -d "$rigChildList.lock" ] && printf locked || printf free )" "8:8:free"
+rigAssert "all eight items are there, once each" "$( LC_ALL=C grep -c '^- \[ \] [ab][1-4]$' "$rigChildList" ):$( LC_ALL=C sort -u "$rigChildList" | grep -c . ):$( [ -d "$rigChildList.lock" ] && printf locked || printf free )" "8:8:free"
 
 echo "-- 7. append and todos together --"
 rigOut="$( rigCall rig-parent magic-coordinator '{"append":["x"],"member":"keeper-exec","session":"rig-child","todos":[{"content":"y","status":"pending","activeForm":"Y"}]}' )"
-rigAssert "refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'append adds to a list and takes no todos' )" "ERROR:1"
+rigAssert "refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c 'append adds to a list and takes no todos' )" "ERROR:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CHECKLIST APPEND CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

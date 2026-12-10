@@ -103,17 +103,17 @@ rigCall(){ ## tool, arguments JSON, further environment words (NAME=value)... --
 		bash "$rigHarness" --intern-tool "$callTool" > "$rigDir/tool.out" 2> "$rigDir/tool.err" )
 	rigSeconds=$(( $( date +%s ) - callStart ))
 }
-rigFirst(){ LC_ALL=C sed -n '1p' "$rigDir/tool.out" ; }
-rigLast(){ LC_ALL=C grep . "$rigDir/tool.out" | LC_ALL=C tail -n 1 ; }
+rigFirst(){ sed -n '1p' "$rigDir/tool.out" ; }
+rigLast(){ LC_ALL=C grep . "$rigDir/tool.out" | tail -n 1 ; }
 rigHas(){ ## fixed text -- how many lines of the result hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigDir/tool.out"
+	grep -c -F -- "$1" "$rigDir/tool.out"
 }
 rigReads(){ ## how many times the thread was read from Slack
-	LC_ALL=C grep -c -x 'conversations.replies' "$rigDir/curl.log"
+	grep -c -x 'conversations.replies' "$rigDir/curl.log"
 }
 rigSaid(){ ## file, fixed text -- how many of its lines hold it, 0 where there is no such file
 	local saidCount
-	saidCount="$( LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null )" || :
+	saidCount="$( grep -c -F -- "$2" "$1" 2> /dev/null )" || :
 	printf '%s' "${saidCount:-0}"
 }
 rigEndedLine='the tooling ends this run: it was dismissed, its handback is given, and it did not end by itself'
@@ -147,7 +147,7 @@ rigAssert "with no handback given, the run is left alone"        "$( rigAlive "$
 
 echo "-- the handback that follows a dismissal says to end, never to wait --"
 rigCall SubagentHandback '{"outcome":"RIG-OUTCOME"}' MDAT_DISMISSED_END_GRACE=600
-rigAssert "it is posted"                                         "$( rigFirst | LC_ALL=C cut -c1-8 ):$( ls "$rigDir"/post.* 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "Sent to :1"
+rigAssert "it is posted"                                         "$( rigFirst | LC_ALL=C cut -c1-8 ):$( ls "$rigDir"/post.* 2> /dev/null | awk 'END { print NR + 0 ; }' )" "Sent to :1"
 rigAssert "its last line says to end the run and call nothing more" "$( rigLast ):$( rigHas 'call Wait' )" "$rigNextEnd:0"
 rigAssert "the session keeps that its handback is given"         "$( rigMark )" "$rigDismissal | URIGBOT01|handback"
 sleep 3
@@ -185,7 +185,7 @@ rigProcSignal KILL "$rigRunPid"
 rigGoneWithin "$rigRunPid" 5 > /dev/null
 python3 -I -B -c 'import time; time.sleep(600)' > /dev/null 2>&1 &
 rigRecordedPid=$! ; rigRunPids="$rigRunPids $rigRecordedPid" ; rigProcNote "$rigRecordedPid" ; disown "$rigRecordedPid" 2> /dev/null || :
-rigRecordedStart="$( LC_ALL=C ps -o lstart= -p "$rigRecordedPid" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+rigRecordedStart="$( LC_ALL=C ps -o lstart= -p "$rigRecordedPid" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 [ -n "$rigRecordedStart" ] || rigRefuse "the stand-in of the run with no session word did not start, so its ending could not be measured"
 printf -- '---\nspawn-id: %s\nparent-spawn-id: none\nowner: %s\nstatus: spawn-started\nrun-process: %s %s\n---\n' "$rigSpawn" "$rigMember" "$rigRecordedPid" "$rigRecordedStart" > "$rigDir/ws/.local/agents/spawned/rig-folder/$rigSpawn.spawn.md"
 rigCall Wait "$rigWait"
@@ -225,7 +225,7 @@ rigNative(){ ## arguments JSON -- a served Wait of a session with no spawn id: t
 }
 rigNative "{\"sources\":\"slack:$rigThread:conversation\",\"since_utime\":\"1700000100\",\"timeout\":3}"
 rigAssert "its Wait returns the DISMISSED it read, as before"    "$( rigFirst )" "WAIT-RESULT: DISMISSED"
-rigAssert "nothing is kept of it in any session's store"         "$( ls "$rigDir/ws/.local/agents/sessions"/*/dismissed 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 0
+rigAssert "nothing is kept of it in any session's store"         "$( ls "$rigDir/ws/.local/agents/sessions"/*/dismissed 2> /dev/null | awk 'END { print NR + 0 ; }' )" 0
 rigNative "{\"sources\":\"slack:$rigThread:conversation\",\"since_utime\":\"1700000300\",\"timeout\":3}"
 rigAssert "and its next Wait waits"                              "$( [ "$rigSeconds" -ge 3 ] && printf waited || printf "after ${rigSeconds}s" ):$( rigFirst | LC_ALL=C cut -c1-20 )" "waited:WAIT-RESULT: TIMEOUT"
 [ ! -s "$rigTmp/model-calls" ] || rigRefuse "a model CLI was called by a served tool: $( head -1 "$rigTmp/model-calls" )"

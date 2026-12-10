@@ -70,11 +70,11 @@ rigRun(){ ## output file, command...
 echo "-- a console run with --non-interactive marks its CLI unattended --"
 : > "$rigTmp/claude.log"
 rigRun "$rigTmp/c1.out" bash "$rigHere/manager/AgentsConsoleShellScript.template.sh" --cli claude-native --non-interactive RIG-PROMPT < /dev/null
-rigAssert "the CLI started"                            "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/claude.log" )" 1
+rigAssert "the CLI started"                            "$( awk 'END { print NR ; }' "$rigTmp/claude.log" )" 1
 rigAssert "and saw the unattended marker"              "$( sed -n 's/^unattended=\[\([^]]*\)\].*/\1/p' "$rigTmp/claude.log" )" true
 : > "$rigTmp/claude.log"
 rigRun "$rigTmp/c2.out" bash "$rigHere/manager/AgentsConsoleShellScript.template.sh" --cli claude-native < /dev/null
-rigAssert "control: an interactive console's CLI started" "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/claude.log" )" 1
+rigAssert "control: an interactive console's CLI started" "$( awk 'END { print NR ; }' "$rigTmp/claude.log" )" 1
 rigAssert "and saw no unattended marker"               "$( sed -n 's/^unattended=\[\([^]]*\)\].*/\1/p' "$rigTmp/claude.log" )" ""
 
 echo "-- the spawn proxy starts the console non-interactively under a fresh session id --"
@@ -82,8 +82,8 @@ echo "-- the spawn proxy starts the console non-interactively under a fresh sess
 printf 'rig context' > "$rigTmp/ctx"
 rigRun "$rigTmp/p.out" env MDAT_SPAWN_SESSION_ID=rig-parent "$rigTools" --intern-op-agent-spawn-proxy magic-tester --dispatch-doc:none < "$rigTmp/ctx"
 sleep 2
-rigAssert "the proxy reports the spawn started, its session notice notwithstanding" "$( LC_ALL=C grep -c '^STATUS=started$' "$rigTmp/p.out" )" 1
-rigAssert "the console got --non-interactive"          "$( LC_ALL=C grep -c -- '--non-interactive' "$rigTmp/console.log" )" 1
+rigAssert "the proxy reports the spawn started, its session notice notwithstanding" "$( grep -c '^STATUS=started$' "$rigTmp/p.out" )" 1
+rigAssert "the console got --non-interactive"          "$( grep -c -- '--non-interactive' "$rigTmp/console.log" )" 1
 rigSpawnId="$( sed -n 's/.*spawn=\[\([^]]*\)\].*/\1/p' "$rigTmp/console.log" )"
 rigAssert "under a session id of its own"              "$( [ -n "$rigSpawnId" ] && [ "$rigSpawnId" != rig-parent ] && printf fresh || printf "not fresh: [$rigSpawnId]" )" fresh
 
@@ -94,15 +94,15 @@ echo "-- the Agent tool spawns through the same proxy --"
 rigRun "$rigTmp/a.out" env MDAT_SPAWN_AGENT=magic-coordinator HARNESS_PROVIDER_NAME=rig HARNESS_SELF_NAME=rig \
 	bash "$rigHere/harness/AgentsUniversalHarness.sh" --intern-tool Agent < <( printf '{"agent":"magic-tester","prompt":"rig context"}' )
 sleep 2
-rigAssert "a nested spawn reaches the console non-interactively" "$( LC_ALL=C grep -c -- '--non-interactive' "$rigTmp/console.log" )" 1
+rigAssert "a nested spawn reaches the console non-interactively" "$( grep -c -- '--non-interactive' "$rigTmp/console.log" )" 1
 rigAssert "under a session id of its own"              "$( [ -n "$( sed -n 's/.*spawn=\[\([^]]*\)\].*/\1/p' "$rigTmp/console.log" )" ] && printf fresh || printf missing )" fresh
 
 echo "-- the spawn relay spawns through that proxy (call site only: PARTIAL) --"
 ## Text matching proves the call site exists and nothing more; the edited copy is its control.
 rigRelay="$rigHere/magic/AgentsTools.OpSpawnPrompt.include"
-rigAssert "the spawn relay calls the spawn proxy"       "$( LC_ALL=C grep -c -- '--intern-op-agent-spawn-proxy' "$rigRelay" )" 1
+rigAssert "the spawn relay calls the spawn proxy"       "$( grep -c -- '--intern-op-agent-spawn-proxy' "$rigRelay" )" 1
 sed 's/--intern-op-agent-spawn-proxy/--rig-removed/' "$rigRelay" > "$rigTmp/relay.edited"
-rigAssert "control: the same check on a copy without the call finds none" "$( LC_ALL=C grep -c -- '--intern-op-agent-spawn-proxy' "$rigTmp/relay.edited" )" 0
+rigAssert "control: the same check on a copy without the call finds none" "$( grep -c -- '--intern-op-agent-spawn-proxy' "$rigTmp/relay.edited" )" 0
 
 echo "-- a served call is attended only from a known interactive client entrypoint --"
 ## A store write is the probe: attended calls may make it, unattended ones never do.
@@ -116,8 +116,8 @@ rigStoreWrite(){ ## entrypoint or empty, unattended marker or empty, spawn id or
 }
 ## Read apart from the call: a call made inside $( ) loses job control, and with it its stdin.
 rigGated(){ ## result file
-	LC_ALL=C grep -q '^ERROR: path is in a team store' "$1" && printf unattended && return 0
-	LC_ALL=C grep -q '^OK: wrote' "$1" && printf attended && return 0
+	grep -q '^ERROR: path is in a team store' "$1" && printf unattended && return 0
+	grep -q '^OK: wrote' "$1" && printf attended && return 0
 	printf 'neither: %s' "$( LC_ALL=C grep -m1 '^ERROR' "$1" )"
 }
 rigStoreWrite "" "" "" "$rigTmp/m1.out"
@@ -137,8 +137,8 @@ rigAssert "cli with a spawn id is unattended"          "$( rigGated "$rigTmp/m7.
 
 echo "-- offline --"
 ## With no bot token the proxy skips its session notice before any request is made, silently, and reports no thread.
-rigAssert "the session notice opened no thread"        "$( LC_ALL=C grep -c '^SESSION_THREAD=none$' "$rigTmp/p.out" )" 1
-rigAssert "no request left this box"                   "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/curl.log" )" 0
+rigAssert "the session notice opened no thread"        "$( grep -c '^SESSION_THREAD=none$' "$rigTmp/p.out" )" 1
+rigAssert "no request left this box"                   "$( awk 'END { print NR ; }' "$rigTmp/curl.log" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ UNATTENDED SCOPE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

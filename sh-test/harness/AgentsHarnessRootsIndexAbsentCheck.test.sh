@@ -43,7 +43,7 @@ case "$rigRows" in *INDEX-NOT-USED*) echo "⛔ ERROR: the rig's index was not us
 echo "-- 1. an absent root hands back itself --"
 rigAssert "the absent root's row resolves to the root as given" "$( printf '%s\n' "$rigRows" | LC_ALL=C sed -n "s#^read $rigAbsent=##p" )" "$rigAbsent"
 echo "-- 2. control: the same answer AgentsHarnessResolveDir gives --"
-rigAssert "AgentsHarnessResolveDir answers the absent root as given" "$( printf '%s\n' "$rigRows" | LC_ALL=C sed -n 's#^resolve ##p' )" "$rigAbsent"
+rigAssert "AgentsHarnessResolveDir answers the absent root as given" "$( printf '%s\n' "$rigRows" | sed -n 's#^resolve ##p' )" "$rigAbsent"
 echo "-- 3. a directory row keeps its stored resolution --"
 rigAssert "the directory row keeps its stored resolution" "$( printf '%s\n' "$rigRows" | LC_ALL=C sed -n "s#^read $rigTmp/dir-root=##p" )" "$rigTmp/dir-root"
 rigAssert "and the write set holds its own row" "$( printf '%s\n' "$rigRows" | LC_ALL=C grep -c "^write $rigTmp/dir-root=$rigTmp/dir-root\$" )" "1"

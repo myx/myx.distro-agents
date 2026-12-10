@@ -62,22 +62,22 @@ rigKeys(){ ## file -- the names of the keys it holds, parted by a comma
 echo "== the operation is the tool's"
 rigRun --help-syntax
 rigAssert "the tool lists --manager-scope-reset" \
-	"$( LC_ALL=C grep -c -F -- '--manager-scope-reset' "$rigTmp/err" )" "1"
+	"$( grep -c -F -- '--manager-scope-reset' "$rigTmp/err" )" "1"
 
 echo "== a scope whose keys all declare a default is reset"
 rigIn="" ; rigRun --manager-scope-reset "common:user-$rigUser"
 rigAssert "the reset ends 0" "$rigRc" "0"
-rigAssert "its row says reset, of both keys" "$( LC_ALL=C sed -n 's/^reset\t//p' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "common:user-$rigUser 2"
+rigAssert "its row says reset, of both keys" "$( sed -n 's/^reset\t//p' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "common:user-$rigUser 2"
 rigAssert "the two declared keys are gone from the file" "$( rigKeys "$rigOwn" )" ""
-rigAssert "the comment of the file stays" "$( LC_ALL=C grep -c -F -- '# a note of the owner' "$rigOwn" )" "1"
+rigAssert "the comment of the file stays" "$( grep -c -F -- '# a note of the owner' "$rigOwn" )" "1"
 rigAssert "the file itself stays" "$( [ -f "$rigOwn" ] && echo there || echo absent )" "there"
 rigAssert "the other scope's file is not touched" "$( rigKeys "$rigShared" )" "MDLT_MANAGER_SPACERS,WAIT_ROUND_SECONDS"
 
 echo "== a key a reset took out reads its declared default again"
 rigIn="" ; rigRun --manager-config-digest --full interface
 rigAssert "the style's value is the declared default, and where it comes from says default" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "line" && $4 == "MDLT_MANAGER_STYLE" { print $6 ":" $12 }' "$rigTmp/out" )" "tv-system:default"
-rigAssert "the reset scope lists no key at all now" "$( LC_ALL=C awk -F'\t' '$1 == "key" { print $2 }' "$rigTmp/out" | LC_ALL=C grep -c -F -- 'MDLT_MANAGER_STYLE' )" "0"
+	"$( awk -F'\t' '$1 == "line" && $4 == "MDLT_MANAGER_STYLE" { print $6 ":" $12 }' "$rigTmp/out" )" "tv-system:default"
+rigAssert "the reset scope lists no key at all now" "$( awk -F'\t' '$1 == "key" { print $2 }' "$rigTmp/out" | grep -c -F -- 'MDLT_MANAGER_STYLE' )" "0"
 
 echo "== a scope holding a key that no declaration gives a default is refused whole, and no key is taken out"
 rigBefore="$( cksum < "$rigShared" )"
@@ -92,7 +92,7 @@ rigAgentScope="$rigWs/.local/.agents/probe.agent.env"
 printf 'MDLT_CONSOLE_DETAIL=full\n' > "$rigAgentScope"
 rigIn="" ; rigRun --manager-scope-reset agents:probe
 rigAssert "the reset of an agents scope ends 0" "$rigRc" "0"
-rigAssert "its row says reset, of that key" "$( LC_ALL=C sed -n 's/^reset\t//p' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "agents:probe 1"
+rigAssert "its row says reset, of that key" "$( sed -n 's/^reset\t//p' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "agents:probe 1"
 rigAssert "the agents-declared key is gone from the file" "$( rigKeys "$rigAgentScope" )" ""
 
 echo "== a scope holding a line of the configuration is refused whole, and no key is taken out"
@@ -135,7 +135,7 @@ printf '%s\n' \
 	> "$rigDeclareFile"
 rigAssert "both rows of the form's own count declare their key" \
 	"$( rigUndeclared "$rigDeclareOrigin" 2> "$rigTmp/decl.warn" | LC_ALL=C tr '\n' ' ' )" ""
-rigAssert "and nothing is warned about them" "$( LC_ALL=C grep -c -F -- 'WARNING:' "$rigTmp/decl.warn" )" "0"
+rigAssert "and nothing is warned about them" "$( grep -c -F -- 'WARNING:' "$rigTmp/decl.warn" )" "0"
 
 ## a row of seven fields whose sixth, the declared default, is empty: the empty default is a default
 printf '%s\n' \
@@ -154,7 +154,7 @@ printf '%s\n' \
 rigAssert "a row of five fields under a form of seven declares nothing, so its key is undeclared" \
 	"$( rigUndeclared "$rigDeclareOrigin" 2> "$rigTmp/decl.warn" | LC_ALL=C tr '\n' ' ' )" "MDLT_MANAGER_MOUSE "
 rigAssert "the warning names that row's file and line" \
-	"$( LC_ALL=C sed -n 's/.*WARNING: \(.*\): the row has.*/\1/p' "$rigTmp/decl.warn" )" "$rigDeclareFile:3"
+	"$( sed -n 's/.*WARNING: \(.*\): the row has.*/\1/p' "$rigTmp/decl.warn" )" "$rigDeclareFile:3"
 rigAssert "the warning gives both counts" \
 	"$( LC_ALL=C sed -n 's/.*the row has \([0-9]*\) fields and the form names \([0-9]*\).*/\1 of \2/p' "$rigTmp/decl.warn" )" "5 of 7"
 
@@ -206,33 +206,33 @@ printf '%s\n' \
 rigAssert "a file with no form line declares nothing, and its keys are named" \
 	"$( rigUndeclared "$rigDeclareOrigin" 2> "$rigTmp/decl.warn" | LC_ALL=C tr '\n' ' ' )" "MDLT_MANAGER_STYLE MDLT_MANAGER_MOUSE "
 rigAssert "and one line says so for the file, though it holds three rows" \
-	"$( LC_ALL=C grep -c -F -- 'the file names no form line' "$rigTmp/decl.warn" )" "1"
+	"$( grep -c -F -- 'the file names no form line' "$rigTmp/decl.warn" )" "1"
 rigAssert "and that line names the file, and no row of it" \
-	"$( LC_ALL=C sed -n 's/.*WARNING: \(.*\): the file names no form line.*/\1/p' "$rigTmp/decl.warn" )" "$rigDeclareFile"
+	"$( sed -n 's/.*WARNING: \(.*\): the file names no form line.*/\1/p' "$rigTmp/decl.warn" )" "$rigDeclareFile"
 
 echo "== both list files of the real package carry their form on the anchor"
 ## One rule covers both files only when each names its form the same way.
 rigRowsList="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/config/settings-rows.list"
 rigLabelsList="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/config/settings-labels.list"
 rigAssert "the rows list names its form on the anchor, seven fields" \
-	"$( LC_ALL=C sed -n 's/^## Form: \(.*\)\.$/\1/p' "$rigRowsList" )" "subject|group|key|kind|places|default|takes"
+	"$( sed -n 's/^## Form: \(.*\)\.$/\1/p' "$rigRowsList" )" "subject|group|key|kind|places|default|takes"
 rigAssert "the labels list names its form on the anchor, six fields" \
-	"$( LC_ALL=C sed -n 's/^## Form: \(.*\)\.$/\1/p' "$rigLabelsList" )" "subject|group|key|label|belongs|description"
+	"$( sed -n 's/^## Form: \(.*\)\.$/\1/p' "$rigLabelsList" )" "subject|group|key|label|belongs|description"
 rigAssert "only one line of each file carries the anchor" \
-	"$( LC_ALL=C grep -c '^## Form:' "$rigRowsList" )$( LC_ALL=C grep -c '^## Form:' "$rigLabelsList" )" "11"
+	"$( grep -c '^## Form:' "$rigRowsList" )$( grep -c '^## Form:' "$rigLabelsList" )" "11"
 
 echo "== Clear and Delete stand beside it"
 rigIn="" ; rigRun --manager-scope-clear "common:user-$rigUser"
 rigAssert "clear still ends 0 on the scope it just reset" "$rigRc" "0"
-rigAssert "clear's row says cleared, of no key left" "$( LC_ALL=C sed -n 's/^cleared\t//p' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "common:user-$rigUser 0"
+rigAssert "clear's row says cleared, of no key left" "$( sed -n 's/^cleared\t//p' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "common:user-$rigUser 0"
 rigIn="" ; rigRun --manager-scope-delete "common:user-$rigUser"
 rigAssert "delete still refuses the user's own scope" "$( [ "$rigRc" -ne 0 ] && echo refused || echo allowed )" "refused"
 
 echo "== the screen asks it on a scope, on R"
 rigAssert "the part declares the reset call" "$( LC_ALL=C grep -c -F -- 'CALLS["scope-reset"]' "$rigScopeParts" )" "1"
-rigAssert "a command carries the R key for it" "$( LC_ALL=C grep -c -F -- '"keys": ("R",)' "$rigScopeParts" )" "1"
-rigAssert "the command it names is the reset" "$( LC_ALL=C grep -c -F -- '"calls": ("scope-reset",)' "$rigScopeParts" )" "1"
-rigAssert "its answer is read as a change the operation printed" "$( LC_ALL=C grep -c -F -- '"reset", "deleted"' "$rigScopeParts" )" "1"
+rigAssert "a command carries the R key for it" "$( grep -c -F -- '"keys": ("R",)' "$rigScopeParts" )" "1"
+rigAssert "the command it names is the reset" "$( grep -c -F -- '"calls": ("scope-reset",)' "$rigScopeParts" )" "1"
+rigAssert "its answer is read as a change the operation printed" "$( grep -c -F -- '"reset", "deleted"' "$rigScopeParts" )" "1"
 
 printf '\n%d passed, %d failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

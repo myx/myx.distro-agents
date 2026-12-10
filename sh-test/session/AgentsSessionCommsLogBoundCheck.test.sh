@@ -21,7 +21,7 @@ rigAssert(){ ## what, got, want
 rigLog="$rigTmp/ws/.local/agents/comms/log"
 mkdir -p "${rigLog%/*}" || exit 1
 rigFill(){ ## kibibytes: appended to the log as whole lines, as a client's errors are
-	LC_ALL=C awk -v k="$1" 'BEGIN { for ( i = 0 ; i < k * 16 ; i++ ) printf "%063d\n", i }' >> "$rigLog"
+	awk -v k="$1" 'BEGIN { for ( i = 0 ; i < k * 16 ; i++ ) printf "%063d\n", i }' >> "$rigLog"
 }
 rigShell(){ ## script: run with the comms include loaded, wc counted, in the rig workspace
 	MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigTmp="$rigTmp" bash -c '
@@ -29,7 +29,7 @@ rigShell(){ ## script: run with the comms include loaded, wc counted, in the rig
 		wc(){ printf "wc\n" >> "$rigTmp/forks" ; command wc "$@" ; }
 		'"$1" 2> /dev/null
 }
-rigSize(){ LC_ALL=C wc -c < "$rigLog" | tr -d ' ' ; }
+rigSize(){ wc -c < "$rigLog" | tr -d ' ' ; }
 
 echo "-- 1. an uncounted writer's growth is cut once the minute has passed --"
 : > "$rigLog" ; rigFill 100

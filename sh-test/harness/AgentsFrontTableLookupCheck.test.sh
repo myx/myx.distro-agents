@@ -17,7 +17,7 @@ rigAssert(){ ## what, got, want
 rigRun(){ bash -c '. "$1/sh-lib/harness/AgentsContext.FrontTable.include" || exit 1 ; shift ; '"$1" rig "$rigPkg" "${@:2}" ; }
 
 echo "-- 1. a lookup reads no row --"
-rigLines="$( rigRun 'PS4="+\${FUNCNAME[0]}: " ; set -x ; AgentsToolsFrontAny --no-such-name-at-all ; AgentsToolsFrontKnows DistroAgentsSession --no-such-name-at-all ; set +x' 2>&1 | LC_ALL=C grep -c '^+AgentsToolsFront' )"
+rigLines="$( rigRun 'PS4="+\${FUNCNAME[0]}: " ; set -x ; AgentsToolsFrontAny --no-such-name-at-all ; AgentsToolsFrontKnows DistroAgentsSession --no-such-name-at-all ; set +x' 2>&1 | grep -c '^+AgentsToolsFront' )"
 rigAssert "two lookups of an unknown name run under twenty lines" "$( [ "$rigLines" -lt 20 ] && echo few || echo "$rigLines lines" )" few
 
 echo "-- 2. and 3. every answer is the row walk's --"

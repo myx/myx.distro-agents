@@ -75,12 +75,12 @@ echo "-- 4. every site asks it, and no site tests one suffix alone --"
 rigSites="sh-lib/schedule/AgentsTools.DispatcherSchedule.include sh-lib/harness/AgentsHarnessSpawn.include sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include sh-lib/spawn/AgentsTools.SpawnSession.include sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.include sh-lib/spawn/AgentsTools.SpawnProxyRoutineBrief.include sh-lib/supervise/AgentsTools.SuperviseResume.include sh-lib/supervise/AgentsTools.SuperviseBoard.include"
 rigSilent=""
 for rigOne in $rigSites ; do
-	[ "$( LC_ALL=C grep -c -F 'AgentsToolsDutyRoutineIs ' "$rigPackage/$rigOne" )" -gt 0 ] || rigSilent="$rigSilent $rigOne"
+	[ "$( grep -c -F 'AgentsToolsDutyRoutineIs ' "$rigPackage/$rigOne" )" -gt 0 ] || rigSilent="$rigSilent $rigOne"
 done
 rigAssert "every file of the named sites asks the predicate"  "$( [ -z "$rigSilent" ] && printf yes || printf 'no:%s' "$rigSilent" )" "yes"
-rigAssert "the duty-record list asks the pattern"             "$( LC_ALL=C grep -c -F 'AgentsToolsDutyRoutineRecordPattern' "$rigPackage/sh-lib/schedule/AgentsTools.StartedRecords.include" )" "2"
-rigAssert "and that pattern is built from the kinds' own list" "$( [ "$( LC_ALL=C grep -c 'agentsDutyRoutineKinds' "$rigInclude" )" -ge 2 ] && printf yes || printf no )" "yes"
-rigLeft="$( LC_ALL=C grep -rn -E '(\.work-duty\.routine\.md|\.off-duty\.routine\.md)\)' "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2> /dev/null | LC_ALL=C grep -v 'AgentsTools.DutyRoutine.include' | LC_ALL=C grep -c . || : )"
+rigAssert "the duty-record list asks the pattern"             "$( grep -c -F 'AgentsToolsDutyRoutineRecordPattern' "$rigPackage/sh-lib/schedule/AgentsTools.StartedRecords.include" )" "2"
+rigAssert "and that pattern is built from the kinds' own list" "$( [ "$( grep -c 'agentsDutyRoutineKinds' "$rigInclude" )" -ge 2 ] && printf yes || printf no )" "yes"
+rigLeft="$( LC_ALL=C grep -rn -E '(\.work-duty\.routine\.md|\.off-duty\.routine\.md)\)' "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2> /dev/null | LC_ALL=C grep -v 'AgentsTools.DutyRoutine.include' | grep -c . || : )"
 rigAssert "no case arm in the tooling is keyed on one duty suffix" "$rigLeft" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then

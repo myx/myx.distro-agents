@@ -25,9 +25,9 @@ parAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; parPasses=$(( parPasses + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; parFails=$(( parFails + 1 )) ; fi
 }
-parAssert "the task's handler answer is the same with the table primed" "$( printf '%s\n' "$parOut" | LC_ALL=C grep -c 'same task-fixture.md' )" "1"
-parAssert "the dispatch's handler answer is the same with the table primed" "$( printf '%s\n' "$parOut" | LC_ALL=C grep -c 'same dispatch-fixture.md' )" "1"
-parAssert "nothing differed" "$( printf '%s\n' "$parOut" | LC_ALL=C grep -c 'DIFF' )" "0"
+parAssert "the task's handler answer is the same with the table primed" "$( printf '%s\n' "$parOut" | grep -c 'same task-fixture.md' )" "1"
+parAssert "the dispatch's handler answer is the same with the table primed" "$( printf '%s\n' "$parOut" | grep -c 'same dispatch-fixture.md' )" "1"
+parAssert "nothing differed" "$( printf '%s\n' "$parOut" | grep -c 'DIFF' )" "0"
 if [ "$parFails" -ne 0 ] ; then
 	echo "⛔ BOARD HANDLER CACHE PARITY CHECK FAILED: $parFails of $(( parPasses + parFails )) assertion(s)" >&2 ; exit 1
 fi

@@ -57,18 +57,18 @@ rigHolds(){ ## file, text
 	esac
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 ## How many lines of a file are one text exactly.
 rigLines(){ ## file, line
-	LC_ALL=C awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
 }
 ## How many lines of a file start with one text.
 rigStarts(){ ## file, line start
-	LC_ALL=C awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRefusal(){ ## output file -> the refusal id it printed
 	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | sed -n 1p
@@ -78,11 +78,11 @@ rigRecordFiles(){
 	local recordFile
 	for recordFile in "$rigWs/.local/agents/pending"/*.md "$rigWs/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		printf '%s\t%s\n' "$( LC_ALL=C sed -n 's/^question-ts: //p' "$recordFile" | sed -n 1p )" "$recordFile"
+		printf '%s\t%s\n' "$( sed -n 's/^question-ts: //p' "$recordFile" | sed -n 1p )" "$recordFile"
 	done | LC_ALL=C sort | cut -f2-
 }
 rigRecordCount(){
-	rigRecordFiles | LC_ALL=C awk 'END { print NR + 0 ; }'
+	rigRecordFiles | awk 'END { print NR + 0 ; }'
 }
 rigRecordFile(){ ## which, counting from 1
 	rigRecordFiles | LC_ALL=C sed -n "${1:-1}p"
@@ -163,7 +163,7 @@ rigThreadNow(){ ## which post, the owner's reaction name or empty
 
 ## How many calls that change something in Slack the scenario has made: a post, an edit, an emoji.
 rigWrites(){
-	LC_ALL=C awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
+	awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
 }
 ## One served call of a tool, rc 1 where the guard killed it; with settle the guard counts quiet time after the first thread read.
 rigCall(){ ## guard seconds, tool, argument object, optional settle
@@ -221,12 +221,12 @@ rigAskOne(){ ## refusal id, optional quiet seconds
 ## Whether the session holds a grant for one call: the first word after GRANT:, or none.
 rigGranted(){ ## tool, path
 	rigOp --intern-op-permission-grant-read "$rigMember" --session-id "$rigSession" --tool "$1" --target "$2"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk '{ print ; hasGrant = 1 ; } END { if ( ! hasGrant ) { print "none" ; } ; }'
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | awk '{ print ; hasGrant = 1 ; } END { if ( ! hasGrant ) { print "none" ; } ; }'
 }
 ## The emoji of the tooling's own on one post: "<placed, in order>|<taken off, in order>".
 rigEmoji(){ ## which post
-	printf '%s|%s' "$( LC_ALL=C awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
-		"$( LC_ALL=C awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
+	printf '%s|%s' "$( awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
+		"$( awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
 }
 
 ## The thread of one post with a reply of the owner under it, as conversations.replies returns it.
@@ -272,7 +272,7 @@ rigFirst="$( rigRefused "$rigProjectA/lib/one.txt" )"
 rigThreadNow 1 building_construction
 rigAskOne "$rigFirst" && rigKilled=no || rigKilled=yes
 rigAssert "his click on the project is the answer: allow-project, with a set grant of one entry for the member" \
-	"$rigKilled:$( LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$rigScenarioDir/out" ):$( rigVerdictLine ):$( rigLines "$rigScenarioDir/out" "GRANT: set 1 entries for $rigMember" )" \
+	"$rigKilled:$( awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$rigScenarioDir/out" ):$( rigVerdictLine ):$( rigLines "$rigScenarioDir/out" "GRANT: set 1 entries for $rigMember" )" \
 	"no:ASK-RESULT: RECEIVED:VERDICT: allow-project:1"
 rigAssert "the first line of the post still says what the plain allow grants: that one call, and nothing wider" \
 	"$( rigTextLine "$rigScenarioDir/post.1" "Allow **Write** on \`rig-ws:source/rig/proj-a/lib/one.txt\` for **$rigMember**? An allow grants exactly that, and nothing wider." )" "yes"
@@ -332,8 +332,8 @@ rigAskOne "$rigFirst" 8 && rigKilled=no || rigKilled=yes
 rigAssert "control: open, a single permission, with the project click placed" "$rigKilled:$( rigRecordField kind ):$( rigRecordField status ):$( rigEmoji 1 )" "yes:permission:reply-pending:x one repeat file_folder building_construction|"
 ## What the post was filled with is changed beside the record, as if the post had named more.
 rigKept="$( rigRecordFile )" ; rigKept="${rigKept%.md}.fields"
-LC_ALL=C awk -F'\t' -v OFS='\t' '$1 == "project" { $2 = "rig-ws:source/**" ; isChanged = 1 ; } { print ; } END { exit ! isChanged ; }' "$rigKept" > "$rigKept.rig" && mv -f "$rigKept.rig" "$rigKept" || rm -f "$rigKept.rig"
-rigAssert "control: the kept slots of the post now name the whole source tree as its project" "$( LC_ALL=C awk -F'\t' '$1 == "project" { print $2 ; hasProject = 1 ; } END { if ( ! hasProject ) { print "none" ; } ; }' "$rigKept" 2>/dev/null )" "rig-ws:source/**"
+awk -F'\t' -v OFS='\t' '$1 == "project" { $2 = "rig-ws:source/**" ; isChanged = 1 ; } { print ; } END { exit ! isChanged ; }' "$rigKept" > "$rigKept.rig" && mv -f "$rigKept.rig" "$rigKept" || rm -f "$rigKept.rig"
+rigAssert "control: the kept slots of the post now name the whole source tree as its project" "$( awk -F'\t' '$1 == "project" { print $2 ; hasProject = 1 ; } END { if ( ! hasProject ) { print "none" ; } ; }' "$rigKept" 2>/dev/null )" "rig-ws:source/**"
 rigThreadNow 1 building_construction
 rigRewait && rigKilled=no || rigKilled=yes
 rigAssert "with the kept slots of the post naming the whole source tree, the grant is still the project of the refused file, and nothing beside it" \
@@ -464,10 +464,10 @@ rigSlots(){ ## want, the folder, the project -- a permission post of the templat
 		rigFill "$1" request-permission.post.format.md grant
 }
 rigAssert "the answers of a post with both name each on a line of its own, and the reply line names both words; with the folder alone its lines are as they were" \
-	"$( rigSlots post '/x/a/**' '/x/**' | LC_ALL=C grep -c -x -F -- '- or click 📁 to allow **Write** on `/x/a/**`, for this session' ):$( rigSlots post '/x/a/**' '/x/**' | LC_ALL=C grep -c -x -F -- '- or click 🏗️ to allow **Write** on the project `/x/**`, for this session' ):$( rigSlots post '/x/a/**' '/x/**' | LC_ALL=C grep -c -x -F -- '- or reply `deny`, `allow-once` or `allow-session`, `allow-folder` for 📁, or `allow-project` for 🏗️' ):$( rigSlots post '/x/a/**' '' | LC_ALL=C grep -c -x -F -- '- or reply `deny`, `allow-once` or `allow-session`, or `allow-folder` for 📁' ):$( rigSlots post '/x/a/**' '' | LC_ALL=C grep -c -F -- '🏗️' )" \
+	"$( rigSlots post '/x/a/**' '/x/**' | grep -c -x -F -- '- or click 📁 to allow **Write** on `/x/a/**`, for this session' ):$( rigSlots post '/x/a/**' '/x/**' | grep -c -x -F -- '- or click 🏗️ to allow **Write** on the project `/x/**`, for this session' ):$( rigSlots post '/x/a/**' '/x/**' | grep -c -x -F -- '- or reply `deny`, `allow-once` or `allow-session`, `allow-folder` for 📁, or `allow-project` for 🏗️' ):$( rigSlots post '/x/a/**' '' | grep -c -x -F -- '- or reply `deny`, `allow-once` or `allow-session`, or `allow-folder` for 📁' ):$( rigSlots post '/x/a/**' '' | grep -c -F -- '🏗️' )" \
 	"1:1:1:1:0"
 
-rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION PROJECT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -46,7 +46,7 @@ rigCount(){ ## file, text -- how many times the file holds the text
 }
 rigUpTo(){ ## file, text -- the checksum of the file's bytes before the first place that holds the text
 	local upToAt
-	upToAt="$( LC_ALL=C grep -b -o -F -- "$2" "$1" 2> /dev/null | LC_ALL=C sed -n '1s/:.*//p' )"
+	upToAt="$( LC_ALL=C grep -b -o -F -- "$2" "$1" 2> /dev/null | sed -n '1s/:.*//p' )"
 	[ -n "$upToAt" ] || { printf 'no-such-place' ; return 0 ; }
 	head -c "$upToAt" "$1" | cksum | cut -d ' ' -f 1
 }
@@ -130,10 +130,10 @@ MDAT_HARNESS_MAX_QUIET_ROUNDS="${MDAT_HARNESS_MAX_QUIET_ROUNDS:-20}" \
 	[ "$( < "$rigDir/round" )" != 0 ] || rigRefuse "the harness issued no request at all -- its stderr: $( head -5 "$rigDir/err" )"
 }
 rigHeld(){ ## the names of the snapshots the run's store holds, in order, space-joined
-	LC_ALL=C awk -F '\t' 'NF { printf "%s%s", nameGap, $1 ; nameGap = " " ; }' "$rigStore/snapshots" 2> /dev/null
+	awk -F '\t' 'NF { printf "%s%s", nameGap, $1 ; nameGap = " " ; }' "$rigStore/snapshots" 2> /dev/null
 }
 rigOther(){ ## how many calls to anything but the model the rig refused
-	[ -f "$rigDir/curl.other.log" ] && LC_ALL=C awk 'END { print NR + 0 ; }' "$rigDir/curl.other.log" || printf 0
+	[ -f "$rigDir/curl.other.log" ] && awk 'END { print NR + 0 ; }' "$rigDir/curl.other.log" || printf 0
 }
 rigArrival='state-and-lock (routine-grooming)'
 
@@ -150,7 +150,7 @@ rigAssert "it says where the run is, and that the files are as the work left the
 rigAssert "the Wait tool's own next step is not carried: it is not a Wait that goes on"     "$( rigCount "$rigDir/req.2" 'this message interrupts your wait' ):$( rigCount "$rigDir/req.2" 'WAIT-RESULT: RECEIVED' )" 0:1
 rigAssert "the snapshots the run holds are as they were: armed, after the return"          "$( rigHeld ):$( rigCount "$rigDir/req.2" "$rigArrival" )" armed:1
 rigAssert "the run says it waited and returned"                                           "$( rigIn "$( < "$rigDir/err" )" 'idle-wait' ):$( rigIn "$( < "$rigDir/err" )" 'rewound' )" yes:yes
-rigAssert "a new leg of the kept context is opened"                                       "$( LC_ALL=C awk '/"type":"context"/ && /"leg":2,/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigSandbox/context.jsonl" 2> /dev/null )" 1
+rigAssert "a new leg of the kept context is opened"                                       "$( awk '/"type":"context"/ && /"leg":2,/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigSandbox/context.jsonl" 2> /dev/null )" 1
 rigAssert "nothing but the model was called"                                              "$( rigOther )" 0
 ## The stub itself is asked for another address, after the row above, so that row is known able to fail.
 RIG_SCENARIO="$rigDir" "$rigTmp/bin/curl" https://rig.invalid/other < /dev/null || :
@@ -228,7 +228,7 @@ echo "-- 8. a quiet round wakes the model with a keepalive, and returns it to th
 rigScene loop rigquiet
 printf 'WAIT_ROUND_SECONDS=2\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 ## The dismissal lands once the third request is recorded, after the second keepalive round: the order is held, not the speed.
-( rigTries=0 ; until { [ "$( LC_ALL=C grep -c -F 'waking the model with a keepalive' "$rigDir/err" 2> /dev/null )" -ge 2 ] && [ -e "$rigDir/req.3" ] ; } || [ "$rigTries" -ge 2400 ] ; do sleep 0.1 ; rigTries=$(( rigTries + 1 )) ; done ; mkdir -p "$rigStore" ; printf 'rig-boss\n' > "$rigStore/dismissed" ) &
+( rigTries=0 ; until { [ "$( grep -c -F 'waking the model with a keepalive' "$rigDir/err" 2> /dev/null )" -ge 2 ] && [ -e "$rigDir/req.3" ] ; } || [ "$rigTries" -ge 2400 ] ; do sleep 0.1 ; rigTries=$(( rigTries + 1 )) ; done ; mkdir -p "$rigStore" ; printf 'rig-boss\n' > "$rigStore/dismissed" ) &
 rigLater=$!
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait )"
 rigToolStream "$rigDir/res.2" Bash "$( rigOp --idle-wait )"
@@ -253,7 +253,7 @@ for rigPass in settle given ; do
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT=rig-a RIG_SESSION="$rigSpawn" RIG_OUT="$rigDir/input-scan.md" bash "$rigTmp/spawner-run.sh" ) > "$rigDir/spawner.out" 2> "$rigDir/spawner.err"
 done
-rigAssert "control: the spawner gave the run the scan's report, and kept its pointer"          "$( LC_ALL=C grep -c -F "$rigArrival" "$rigDir/input-scan.md" ):$( LC_ALL=C cat "$rigWs/.local/agents/sessions/$rigSpawn/session.chat.pointers" "$rigWs/.local/agents/member-pointers/rig-a.pointers" 2> /dev/null | LC_ALL=C grep -c '^scan:grooming:rig-a' )" 1:1
+rigAssert "control: the spawner gave the run the scan's report, and kept its pointer"          "$( grep -c -F "$rigArrival" "$rigDir/input-scan.md" ):$( cat "$rigWs/.local/agents/sessions/$rigSpawn/session.chat.pointers" "$rigWs/.local/agents/member-pointers/rig-a.pointers" 2> /dev/null | grep -c '^scan:grooming:rig-a' )" 1:1
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --wait-timeout 3 )"
 rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
 rigAssert "the first idle-wait finds nothing new: it ends quiet, and the model is told so"     "$rigRunStatus:$( < "$rigDir/round" ):$( rigIn "$( < "$rigDir/req.2" )" 'ended with no arrival' )" 0:2:yes
@@ -365,7 +365,7 @@ rigAssert "a first-round return on the scan alone: two requests, and the convers
 rigAssert "the model is told its wait has not started, and is given the new line"           "$( rigCount "$rigDir/req.2" "$rigNoticeText" ):$( rigIn "$( < "$rigDir/req.2" )" 'These lines are new' ):$( rigCount "$rigDir/req.2" "$rigArrival" )" 1:yes:1
 rigAssert "the text says what to do with the lines, to call the wait again, and the lines are few"  "$( rigIn "$( < "$rigDir/req.2" )" 'Act on any that is not your own work' ):$( rigIn "$( < "$rigDir/req.2" )" 'call your idle wait again' ):$( rigIn "$( < "$rigDir/req.2" )" 'More new lines' )" yes:yes:no
 rigAssert "no part of it is the return to a checkpoint, and no snapshot is dropped"          "$( rigIn "$( < "$rigDir/req.2" )" 'returned to its checkpoint' ):$( rigHeld )" no:armed
-rigAssert "that return counts as the report given: the view kept holds the line again, and the pointer is not the rig's" "$( LC_ALL=C grep -c -F "$rigArrival" "$rigWs/.local/agents/sessions/$rigSpawn/scan-view.grooming.rig-a" 2> /dev/null ):$( LC_ALL=C cat "$rigWs/.local/agents/member-pointers/rig-a.pointers" 2> /dev/null | LC_ALL=C grep -c '^scan:grooming:rig-a.0-0$' )" 1:0
+rigAssert "that return counts as the report given: the view kept holds the line again, and the pointer is not the rig's" "$( grep -c -F "$rigArrival" "$rigWs/.local/agents/sessions/$rigSpawn/scan-view.grooming.rig-a" 2> /dev/null ):$( cat "$rigWs/.local/agents/member-pointers/rig-a.pointers" 2> /dev/null | grep -c '^scan:grooming:rig-a.0-0$' )" 1:0
 rigAssert "nothing but the model was called"                                                  "$( rigOther )" 0
 
 ## The decision alone, on the results of a wait as the Wait tool prints them (AgentsHarnessIdleSeen): which return is a scan seen before the wait starts.
@@ -494,7 +494,7 @@ rigOpenIntro='Your cycle ended at your idle wait with work still open on your Ch
 rigLockRecords(){ ## the scene's spawn records get a routine lock, so the session holds a state note
 	local lockFile
 	for lockFile in "$rigWs/.local/agents/spawned/rig/$rigSpawn.spawn.md" "$rigSandbox/$rigSpawn.spawn.md" ; do
-		LC_ALL=C awk '{ print ; } /^status: / { print "routine-lock: inbox:rig-a:note-rig.md" ; }' "$lockFile" > "$lockFile.rig" && mv -f "$lockFile.rig" "$lockFile"
+		awk '{ print ; } /^status: / { print "routine-lock: inbox:rig-a:note-rig.md" ; }' "$lockFile" > "$lockFile.rig" && mv -f "$lockFile.rig" "$lockFile"
 	done
 }
 rigStateScript(){ ## a script of the scene's folder that leaves the mark a written state note leaves (AgentsToolsRoutineSessionStateUpdate)
@@ -731,14 +731,14 @@ rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
 wait "$rigLater" 2> /dev/null
 rigDiag
 rigAssert "the message is the arrival: the run returns to armed with it, once"                          "$rigRunStatus:$( < "$rigDir/round" ):$( rigCount "$rigDir/req.2" 'RIG-WATCHED-REFRESH' ):$( rigIn "$( < "$rigDir/req.2" )" 'returned to its checkpoint armed' )" 0:3:1:yes
-rigAssert "the run's scan file holds the scan taken for the return, and no longer the scan of the start"  "$( LC_ALL=C grep -c -F "$rigArrival" "$rigSandbox/input/$rigSpawn/input-scan.md" ):$( LC_ALL=C grep -c -F 'RIG-SCAN-OF-START-REFRESH' "$rigSandbox/input/$rigSpawn/input-scan.md" )" 1:0
+rigAssert "the run's scan file holds the scan taken for the return, and no longer the scan of the start"  "$( grep -c -F "$rigArrival" "$rigSandbox/input/$rigSpawn/input-scan.md" ):$( grep -c -F 'RIG-SCAN-OF-START-REFRESH' "$rigSandbox/input/$rigSpawn/input-scan.md" )" 1:0
 rigAssert "the text names that file, and says it was taken for this cycle"                               "$( rigCount "$rigDir/req.2" "Your scan file, $rigSandbox/input/$rigSpawn/input-scan.md, was taken just now for this cycle" )" 1
 rigAssert "the harness says the scan was taken for the return, and nothing but the model was called"       "$( rigCount "$rigDir/err" 'scan grooming taken for this return' ):$( rigOther )" 1:0
 rigAssert "the input of the return ends with the scan's heading and its first lines, once"                 "$( rigCount "$rigDir/req.2" '## Your scan file' ):$( rigCount "$rigDir/req.2" "$rigArrival" )" 1:1
 ## The first round after the return, as the request holds it: what is before the arrival is the cached prefix, byte for byte the first request's, and what is after it is new.
 rigTotal="$(( $( wc -c < "$rigDir/req.2" ) ))"
-rigPrefix="$( LC_ALL=C grep -b -o -F -- 'Your --idle-wait returned' "$rigDir/req.2" | LC_ALL=C sed -n '1s/:.*//p' )"
-rigScanAt="$( LC_ALL=C grep -b -o -F -- '## Your scan file' "$rigDir/req.2" | LC_ALL=C sed -n '1s/:.*//p' )"
+rigPrefix="$( LC_ALL=C grep -b -o -F -- 'Your --idle-wait returned' "$rigDir/req.2" | sed -n '1s/:.*//p' )"
+rigScanAt="$( LC_ALL=C grep -b -o -F -- '## Your scan file' "$rigDir/req.2" | sed -n '1s/:.*//p' )"
 printf '  measured: the request after the return is %s bytes. Cached prefix %s bytes (about %s tokens), new input %s bytes, of which the scan block is %s bytes (about %s tokens)\n' "$rigTotal" "$rigPrefix" "$(( rigPrefix / 4 ))" "$(( rigTotal - rigPrefix ))" "$(( rigTotal - rigScanAt ))" "$(( ( rigTotal - rigScanAt ) / 4 ))"
 printf '  measured: prefix share of the request: %s%% with the scan block, %s%% without it (the request as it was before this change)\n' "$(( rigPrefix * 100 / rigTotal ))" "$(( rigPrefix * 100 / rigScanAt ))"
 

@@ -96,9 +96,9 @@ rigAssert "and no folder was made for it" "[$( [ -d "$rigSessions/rig-no-such-se
 echo "-- 6. one record, whole or not at all, and no temporary beside it --"
 rigSession rig-whole
 rigCall AgentsToolsSessionTierWrite rig-whole private
-rigAssert "the session folder holds one record" "$( find "$rigSessions/rig-whole" -type f 2> /dev/null | LC_ALL=C grep -c . )" 1
-rigAssert "it is one line" "$( [ -f "$rigSessions/rig-whole/$rigTierName" ] && LC_ALL=C wc -l < "$rigSessions/rig-whole/$rigTierName" | LC_ALL=C tr -d ' ' || printf none )" 1
-rigAssert "and no temporary file stands beside it" "$( find "$rigSessions/rig-whole" -name "$rigTierName.??????" 2> /dev/null | LC_ALL=C grep -c . )" 0
+rigAssert "the session folder holds one record" "$( find "$rigSessions/rig-whole" -type f 2> /dev/null | grep -c . )" 1
+rigAssert "it is one line" "$( [ -f "$rigSessions/rig-whole/$rigTierName" ] && wc -l < "$rigSessions/rig-whole/$rigTierName" | LC_ALL=C tr -d ' ' || printf none )" 1
+rigAssert "and no temporary file stands beside it" "$( find "$rigSessions/rig-whole" -name "$rigTierName.??????" 2> /dev/null | grep -c . )" 0
 
 echo "-- 7. nothing recorded reads as nothing, rc 1 --"
 rigSession rig-no-tier

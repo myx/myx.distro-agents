@@ -48,7 +48,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigLines(){ ## file -- its lines, a last line with no newline counted
-	LC_ALL=C awk 'END { print NR ; }' "$1"
+	awk 'END { print NR ; }' "$1"
 }
 rigWithin(){ ## file, limit -- `within`, or the lines it has
 	local withinCount
@@ -65,8 +65,8 @@ rigVerbsIn(){ ## file -- the methods of the list it writes in code (a comment li
 }
 
 echo "-- 4. the instrument: the counter and the verb reader on files made by hand --"
-LC_ALL=C awk 'BEGIN { for ( i = 1 ; i <= 1500 ; i++ ) print "x" ; }' > "$rigTmp/at-limit.txt"
-LC_ALL=C awk 'BEGIN { for ( i = 1 ; i <= 1501 ; i++ ) print "x" ; }' > "$rigTmp/over-limit.txt"
+awk 'BEGIN { for ( i = 1 ; i <= 1500 ; i++ ) print "x" ; }' > "$rigTmp/at-limit.txt"
+awk 'BEGIN { for ( i = 1 ; i <= 1501 ; i++ ) print "x" ; }' > "$rigTmp/over-limit.txt"
 printf 'one\ntwo' > "$rigTmp/no-newline.txt"
 : > "$rigTmp/empty.txt"
 printf 'a\nreactions.add\nb\n' > "$rigTmp/has-verb.txt"
@@ -83,7 +83,7 @@ rigAssert "verb reader: a method named in a comment line is no arm" "$( rigVerbs
 echo "-- 1. the router --"
 rigAssert "the router is at most $rigRouterLimit lines" "$( rigWithin "$rigPackage/sh-lib/slack/$rigRouter" "$rigRouterLimit" )" within
 rigAssert "the router writes no Slack API method an operation asks" "$( rigVerbsIn "$rigPackage/sh-lib/slack/$rigRouter" )" ""
-rigFamilyVerbs="$( for rigGlob in $rigSlackGlobs ; do for rigFile in "$rigPackage"/sh-lib/slack/$rigGlob ; do [ -f "$rigFile" ] && rigVerbsIn "$rigFile" ; done ; done | LC_ALL=C tr ' ' '\n' | LC_ALL=C awk 'NF' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )"
+rigFamilyVerbs="$( for rigGlob in $rigSlackGlobs ; do for rigFile in "$rigPackage"/sh-lib/slack/$rigGlob ; do [ -f "$rigFile" ] && rigVerbsIn "$rigFile" ; done ; done | LC_ALL=C tr ' ' '\n' | awk 'NF' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )"
 rigAssert "control: each of those methods is written in some include of the family, so the reader can find them" \
 	"$( printf '%s\n' $rigFamilyVerbs | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' $rigVerbs | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )"
 

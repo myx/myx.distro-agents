@@ -80,9 +80,9 @@ rigCall(){ ## name, arguments json -- one call of the ThisSession tool, as the h
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigHarness" --intern-tool ThisSession ) > "$rigOut" 2> "$rigErr" || callRc=$?
 	rigRc="$callRc"
 }
-rigFirst(){ LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" ; }
+rigFirst(){ awk 'NR == 1 { print ; exit ; }' "$rigOut" ; }
 rigOutHolds(){ ## fixed text -- how many lines of the result hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigOut" 2> /dev/null || :
+	grep -c -F -- "$1" "$rigOut" 2> /dev/null || :
 }
 
 echo "-- 1. the control: a landed post reports its channel and its ts --"

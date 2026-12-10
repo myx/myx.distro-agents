@@ -52,7 +52,7 @@ rigRun(){ ## the words after the operation -- one call of the stub of the Testin
 		MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigTesting" --skillset-validate-routine "$@" 2>&1 < "${rigStdin:-/dev/null}" )" || rigRc=$?
 }
 rigRows(){ ## rule -- the rows of that rule the last call printed
-	printf '%s\n' "$rigSaid" | LC_ALL=C grep -c -F -- ": $1: " || :
+	printf '%s\n' "$rigSaid" | grep -c -F -- ": $1: " || :
 }
 rigFile(){ printf '%s' "$rigDir/rig-member.$1.routine.md" ; }
 
@@ -79,19 +79,19 @@ rigAssert "alpha follows none: rc 0" "$rigRc" "0"
 
 echo "-- 2. a name that is no routine, or is several --"
 rigRun "$( rigFile orphan )"
-rigAssert "a routine that names no routine: refused, a row of runs-after, said so" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | LC_ALL=C grep -c -F 'runs-after: rig-member.nosuch names no routine' )" "refused:1:1"
+rigAssert "a routine that names no routine: refused, a row of runs-after, said so" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | grep -c -F 'runs-after: rig-member.nosuch names no routine' )" "refused:1:1"
 rigRun "$( rigFile ambig )"
-rigAssert "a name that matches two routine files: refused, said so" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | LC_ALL=C grep -c -F 'runs-after: rig-member.twin names more than one routine' )" "refused:1:1"
+rigAssert "a name that matches two routine files: refused, said so" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | grep -c -F 'runs-after: rig-member.twin names more than one routine' )" "refused:1:1"
 
 echo "-- 3. cycles --"
 rigRun "$( rigFile self )"
-rigAssert "a routine that follows itself: refused, a cycle" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | LC_ALL=C grep -c -F -e 'a cycle' )" "refused:1:1"
+rigAssert "a routine that follows itself: refused, a cycle" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | grep -c -F -e 'a cycle' )" "refused:1:1"
 rigRun "$( rigFile loop-a )"
-rigAssert "two that follow each other: a row in the first, naming the cycle" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | LC_ALL=C grep -c -F 'a cycle: rig-member.loop-a.routine.md -> rig-member.loop-b.routine.md -> rig-member.loop-a.routine.md' )" "refused:1:1"
+rigAssert "two that follow each other: a row in the first, naming the cycle" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | grep -c -F 'a cycle: rig-member.loop-a.routine.md -> rig-member.loop-b.routine.md -> rig-member.loop-a.routine.md' )" "refused:1:1"
 rigRun "$( rigFile loop-b )"
-rigAssert "and in the second" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | LC_ALL=C grep -c -F 'a cycle: rig-member.loop-b.routine.md -> rig-member.loop-a.routine.md -> rig-member.loop-b.routine.md' )" "refused:1:1"
+rigAssert "and in the second" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | grep -c -F 'a cycle: rig-member.loop-b.routine.md -> rig-member.loop-a.routine.md -> rig-member.loop-b.routine.md' )" "refused:1:1"
 rigRun "$( rigFile tail )"
-rigAssert "a routine that follows a cycle it is not part of never runs either: refused, a cycle" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | LC_ALL=C grep -c -F -e 'a cycle' )" "refused:1:1"
+rigAssert "a routine that follows a cycle it is not part of never runs either: refused, a cycle" "$( [ "$rigRc" != 0 ] && echo refused ):$( rigRows runs-after ):$( printf '%s\n' "$rigSaid" | grep -c -F -e 'a cycle' )" "refused:1:1"
 
 echo "-- 4. standard input --"
 rigStdin="$rigTmp/stdin.md"

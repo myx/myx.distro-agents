@@ -25,14 +25,14 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
 rigSays(){ ## text, fixed word -- yes where the text holds it at least once, no where it does not
-	if printf '%s' "$1" | LC_ALL=C grep -q -F -e "$2" ; then printf yes ; else printf no ; fi
+	if printf '%s' "$1" | grep -q -F -e "$2" ; then printf yes ; else printf no ; fi
 }
 ## The served list, built exactly as the harness builds it: the manual's syntax lines whose first word is an option, each
 ## once, joined by "; ". Copied from AgentsUniversalHarness.sh's own reader rather than re-invented, so the two agree.
 rigServedList(){
 	LC_ALL=C sed -n "s/^📘 syntax: DistroAgentsKnowledge\.fn\.sh \(--[a-z0-9-].*\)$/\1/p" "$rigHelp" \
 		| LC_ALL=C grep -v '^--help' \
-		| LC_ALL=C awk '!seen[$0]++ { out = out ( out == "" ? "" : "; " ) $0 ; } END { printf "%s", out ; }'
+		| awk '!seen[$0]++ { out = out ( out == "" ? "" : "; " ) $0 ; } END { printf "%s", out ; }'
 }
 
 echo "-- 1. the served tool list carries the lookup --"
@@ -41,23 +41,23 @@ rigAssert "the served list names the word a lookup call begins with" "$( rigSays
 rigAssert "and it names the terms a lookup answers by" "$( rigSays "$rigServed" '--query-keyword' )" yes
 
 echo "-- 2. that word is one a call may begin with, as the gate asks it --"
-rigOpWord="$( . "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.Help.include" && AgentsToolsFrontSyntaxLines DistroAgentsKnowledge --add-source-docs operation-word | LC_ALL=C grep -c . || : )"
+rigOpWord="$( . "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.Help.include" && AgentsToolsFrontSyntaxLines DistroAgentsKnowledge --add-source-docs operation-word | grep -c . || : )"
 rigAssert "the gate takes --add-source-docs as a word a Knowledge call begins with" "$( [ "${rigOpWord:-0}" -ge 1 ] && printf yes || printf no )" yes
 
 echo "-- 3. the help page names the lookup and its call form, in its own Summary --"
-rigSummary="$( LC_ALL=C awk '/^##  Summary:/ { inside = 1 ; next ; } /^##  / { inside = 0 ; } inside { print ; }' "$rigHelp" )" || :
+rigSummary="$( awk '/^##  Summary:/ { inside = 1 ; next ; } /^##  / { inside = 0 ; } inside { print ; }' "$rigHelp" )" || :
 rigAssert "the Summary names the sources a lookup call adds" "$( rigSays "$rigSummary" '--add-source-docs' )" yes
 rigAssert "the Summary names the terms it answers by" "$( rigSays "$rigSummary" '--query-keyword' )" yes
 rigAssert "the Summary calls the lookup by its own name" "$( rigSays "$( printf '%s' "$rigSummary" | LC_ALL=C tr 'A-Z' 'a-z' )" 'lookup' )" yes
 rigAssert "the page no longer says a bare call is a query" \
-	"$( LC_ALL=C grep -q -F -e 'bare call' "$rigHelp" && printf says-so || printf silent )" silent
+	"$( grep -q -F -e 'bare call' "$rigHelp" && printf says-so || printf silent )" silent
 
 echo "-- 4. a bare call really prints the syntax lines --"
 rigPyDir="$( dirname "$( command -v python3 )" )"
 rigBare="$( cd "$rigOrigin" && env -i HOME="$rigOrigin" PATH="$rigPyDir:/usr/bin:/bin" MMDAPP="${MMDAPP:-$rigOrigin}" \
 	MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" bash "$rigKnowledge" 2>&1 || : )"
 rigAssert "a bare call prints syntax lines, and no answer" \
-	"$( printf '%s' "$rigBare" | LC_ALL=C grep -c -F -e '📘 syntax:' || : ):$( printf '%s' "$rigBare" | LC_ALL=C grep -c -F -e 'answered from' || : )" "7:0"
+	"$( printf '%s' "$rigBare" | grep -c -F -e '📘 syntax:' || : ):$( printf '%s' "$rigBare" | grep -c -F -e 'answered from' || : )" "7:0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ KNOWLEDGE LOOKUP ADVERTISED CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2

@@ -1,38 +1,22 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.InputScanDef.include -- a routine's own input scans, declared in its frontmatter, one repeatable
-## line for each scan: `input-scan-def: <scan> [--option value ...]`, or `input-scan-def: none` alone for no scan.
-## <scan> is a scan of the tooling (AgentsToolsInputScanNames), run as its `--intern-op-<scan>-input-scan`
-## operation with the team member of the start as its first argument, then the options as given. A value that exists
-## only at session time is a macro, `{{<option-name>}}` over the five names of the common option set (team-member,
-## session-id, spawn-id, select-workspace, tooling-origin), written in a static document. The spawner runs each scan
-## itself, with no instruction to an agent, and saves the results to `input/<spawn-id>/input-scan.md` of the run's own folder.
-## Sourced, never run. Functions only.
-##
-## AgentsToolsInputScanDefWords is THE ONE PARSER of the line form: the validator and the spawner both call it, so
-## the form changes in this place alone.
-##
+## AgentsTools.InputScanDef.include -- a routine's `input-scan-def: <scan> [--option value ...]` lines, or `none`; the spawner runs them. Functions only.
+## AgentsToolsInputScanDefWords is the one parser of the line form.
 
-## The scans of the tooling a definition may name, one a line: one for each `--intern-op-<scan>-input-scan` the
-## dispatcher routes. The validator and Wait must read this one list, so that the set of scans is written once.
+## The scans a definition may name, written once for the validator and Wait.
 AgentsToolsInputScanNames(){
 	printf '%s\n' client-sweep doc-comments grooming member-work-session morning-review permission-escalation routine-coworking-session sweep work-duty
 }
 
-## The call one definition line stands for, split into its words, one a line: the scan's operation, the team member,
-## then each option and its value with the macros filled from the spawn's context. rc 1, the reason on stderr, for a
-## line that names no scan, an option with no value, a word that is no option, or a macro that is none of the five.
-## One option is the spawner's and not the scan's, `--wait <seconds>` (whole seconds, 1 or more, once): it is not among the words, and
-## AgentsToolsInputScanDefWait reads it. With input present the start is at once; with an empty scan the spawner waits up to that long
-## for some to come (AgentsToolsInputScanDefAwait), and a start that nothing came to is none.
+## A line's call, one word a line, macros filled; rc 1 with the reason. `--wait <seconds>` is the spawner's and not among the words.
 AgentsToolsInputScanDefWords(){ ## definition line, team member, session id, spawn id
 	local defWords defScan defAt defWord defFilled defOption="" defWaitSeen=""
 	read -r -a defWords <<< "$1"
 	defScan="${defWords[0]:-}"
-	if [ -z "$defScan" ] || ! AgentsToolsInputScanNames | LC_ALL=C grep -q -x -- "$defScan" ; then
-		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: input-scan-def: '$1' does not start with a scan of the tooling ($( AgentsToolsInputScanNames | LC_ALL=C awk 'NF { if (n++) printf " " ; printf "%s", $0 }' )) -- the form is <scan> [--option value ...], or none alone" >&2
+	case $'\n'"$( AgentsToolsInputScanNames )"$'\n' in *$'\n'"$defScan"$'\n'*) ;; *) defScan="" ;; esac
+	if [ -z "$defScan" ] ; then
+		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: input-scan-def: '$1' does not start with a scan of the tooling ($( AgentsToolsInputScanNames | awk 'NF { if (n++) printf " " ; printf "%s", $0 }' )) -- the form is <scan> [--option value ...], or none alone" >&2
 		return 1
 	fi
 	printf '%s\n' "--intern-op-$defScan-input-scan" "$2"
@@ -51,8 +35,8 @@ AgentsToolsInputScanDefWords(){ ## definition line, team member, session id, spa
 				return 1
 			;;
 		esac
-		defFilled="$( printf '%s' "$defWord" | SCAN_TEAM_MEMBER="$2" SCAN_SESSION_ID="$3" SCAN_SPAWN_ID="$4" SCAN_SELECT_WORKSPACE="${MMDAPP:-}" SCAN_TOOLING_ORIGIN="${MDLT_ORIGIN:-}" \
-			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsToolingTemplateFill.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsInputScanDefFill.awk" )"
+		defFilled="$( SCAN_TEAM_MEMBER="$2" SCAN_SESSION_ID="$3" SCAN_SPAWN_ID="$4" SCAN_SELECT_WORKSPACE="${MMDAPP:-}" SCAN_TOOLING_ORIGIN="${MDLT_ORIGIN:-}" \
+			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsToolingTemplateFill.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsInputScanDefFill.awk" <<< "$defWord" )"
 		case "$defFilled" in
 			*"{{"*)
 				echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: input-scan-def: '$defWord' names a macro that is none of team-member, session-id, spawn-id, select-workspace and tooling-origin" >&2
@@ -92,22 +76,17 @@ AgentsToolsInputScanDefWait(){ ## definition line
 	return 0
 }
 
-## A 5-MINUTE CACHE OF A SCAN CALL, PER SESSION OR SPAWN (sketch 7.1, option A). The spawner calls one scan twice
-## for one start: the real run (AgentsToolsInputScanDefRun) and, right after, its own bare-named seed read
-## (AgentsToolsInputScanDefSeed), to find what a later Wait on the same scan would see. Two calls of the one
-## words, for the one session or spawn, within the window, are the one call: the second is served from what the
-## first wrote, never run again. Two different sets of words are two different reports, kept apart by the key.
-## Scoped to these two call sites alone: a live poll of an empty scan (AgentsToolsInputScanDefAwait) never goes
-## through this, since a wait for new input must read the source again, not a stale copy of the last empty one.
+## One scan call per words and session or spawn within 5 minutes (sketch 7.1); a live poll never uses it.
 AgentsToolsInputScanCacheFile(){ ## scan words (one a line), session or spawn id
 	local cacheScope="${2:-}" cacheDir
 	[ -n "$cacheScope" ] || return 1
 	cacheDir="${MMDAPP%/}/.local/.agents/cache/input-scan/$cacheScope"
 	mkdir -p "$cacheDir" 2> /dev/null || return 1
-	printf '%s/%s\n' "$cacheDir" "$( printf '%s\n' "$1" "${MDAT_SCAN_SEED_QUIET:-}" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
+	local cacheSum
+	cacheSum="$( printf '%s\n' "$1" "${MDAT_SCAN_SEED_QUIET:-}" | cksum )"
+	printf '%s/%s\n' "$cacheDir" "${cacheSum// /-}"
 }
-## The call the words make, from its cache where one is there and under 300 seconds old, else run for real and
-## kept there. $4 is the stdout file, $5 the stderr file (emptied on a cache hit, nothing having run to fail).
+## From the cache where under 300 seconds old, else run and kept.
 AgentsToolsInputScanCachedCall(){ ## scan words (one a line), session or spawn id, (unused), stdout file, stderr file
 	local cachedFile cachedAge callArgs=() callWord callRc=0
 	cachedFile="$( AgentsToolsInputScanCacheFile "$1" "$2" 2> /dev/null )" || :
@@ -126,11 +105,7 @@ AgentsToolsInputScanCachedCall(){ ## scan words (one a line), session or spawn i
 	return "$callRc"
 }
 
-## Whether a scan's report holds nothing to work: rc 0 where every line of it is blank, a heading (`#`), a section's `scope:` or `cap:` line, `(none)`, a
-## `**NOTE:** no new ...` line or `Nothing new ...`. An FYI row is no work either: a row whose head line carries the `[fyi: ...]` mark right after its sender
-## (AgentsWaitTaggedPart, sh-lib/wait/AgentsTools.MemberWaitSlack.include) is a message of a session chat thread where the member's own instance is present,
-## returned for knowledge only, and a report of nothing else starts nothing. Any other line is input, so a scan that words its emptiness in another way
-## starts the run, and a report is never taken for empty on a guess: the mistake can only be a start.
+## rc 0 where the report holds nothing to work, FYI rows included; any other line is input, so a mistake only starts a run.
 AgentsToolsInputScanReportEmpty(){ ## the report file
 	LC_ALL=C awk '
 		/^[[:space:]]*$/ { next ; }
@@ -159,14 +134,8 @@ AgentsToolsInputScanDefOne(){ ## definition line, team member, session id, spawn
 	return 0
 }
 
-## THE WAIT OF A SCAN (`--wait <seconds>` on a definition line), before anything is made for the start: with input present the start goes on at once, after the
-## scan's own collect window, which gathers what arrives together into one report. With an empty scan (AgentsToolsInputScanReportEmpty) the spawner waits up to that
-## long for some to come, on the Wait layer's sources (--wait-for-input): the sources the routine declares (`wait-sources:`, `{{team-member}}` the member
-## of the start), else the member's own inbox, read at every pass. At each wake, and once more when the time is out, the scan is run again. Each report is kept in
-## the folder given, line.<n>, for the start to use as its own, so that no scan runs twice for a start that goes on. The sources are read from the instant the wait of
-## the line began, not from their first pass of the Wait: what arrived between the scan's reading and the Wait's first pass is an arrival too.
-## rc 0 the start goes on; rc 3 nothing came
-## (one line says so, on stdout); rc 1 the wait could not be made.
+## `--wait <seconds>`: an empty scan waits that long on the routine's sources, rescanning at each wake.
+## rc 0 start, 3 nothing came, 1 the wait could not be made.
 AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, session id, spawn id, the routine file, the folder for the reports
 	local awaitLine awaitIndex=0 awaitSeconds awaitScan awaitFile awaitDeadline awaitLeft awaitSources awaitWord awaitArgs awaitOut awaitHead awaitFrom
 	type AgentsToolsRoutineWaitWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
@@ -194,7 +163,7 @@ AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, s
 			## The Wait of the start has no session of its own: not the caller's floor, and not a pointer of the new session.
 			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			awaitOut="$( unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID ; DistroAgentsTools --wait-for-input --team-member "$2" $awaitSources --wait-since-utime "$awaitFrom" --wait-timeout "$awaitLeft" 2> /dev/null < /dev/null )" || :
-			awaitHead="$( printf '%s\n' "$awaitOut" | sed -n 1p )"
+			awaitHead="${awaitOut%%$'\n'*}"
 			case "$awaitHead" in
 				"WAIT-RESULT: RECEIVED"*|"WAIT-RESULT: TIMEOUT"*) ;;
 				*)
@@ -208,26 +177,8 @@ AgentsToolsInputScanDefAwait(){ ## definition lines (one a line), team member, s
 	return 0
 }
 
-## The sum a scan report is compared by, less its token counters: the board sections of a scan print the `tokens:` and
-## `tokens-total:` lines of every running item, and the harness rewrites those at every model round, so a report summed whole
-## differs at every wait and the wait never idles. Only a line of exactly the counters' own shape is left out
-## (AgentsSessionTokensRollupText). The seed below and the wait's probe (AgentsWaitProbeScan) both sum by this one rule.
-## The time in the heading of the work-duty scan is left out too: the heading names the minute the scan was taken, so a sum that
-## held it would differ at every pass in a new minute, and a waiting duty would be given an unchanged scan again as a change.
-## A DUTY WAITS ON INQUIRIES ALONE. Of the inbox a duty's report shows, only its inquiries are summed. Its state notes, which the scan
-## shows whole, its reflections, its notes and its other documents are read into its dispatch and wake nothing, so no line of them is
-## in the sum, nor is the count of items scanned. An item shown as a block is taken whole by the count of its body lines, so a heading
-## inside a body ends nothing. The rule is the duty report's, known by its own heading.
-## Blank lines are left out of every report: the first scan of a run has one more than the later ones.
-## THE WAITING SESSION'S OWN ROW IS NO INPUT. The table of spawned sessions holds a row for the session that waits, and its last columns
-## say what that run does at the moment of the scan, tool or idling. With the session named, its row is left out, by its session id or
-## its spawn id. The row of every other session is summed, so a run that ends wakes the wait.
-## THE WAITING SESSION'S OWN BOARD ITEM IS NO INPUT. With the session named, the block of the board item of its own run is left out: the block that
-## starts at a `## <state>/<item>` heading of a board state and holds the line `session-id: <session>`, up to the next `## ` heading. So is every
-## later line that names that item's file name. The block of every other session is summed.
-## The time in the heading `## board dependencies (recomputed <stamp>)` is left out too, with or without a session named: it names the moment of the scan.
-## THE VIEW OF A REPORT is the text of the lines the sum is taken of, and the sum is the checksum of that view: one rule, two outputs. The view a
-## session was given is kept beside its pointer (AgentsToolsInputScanViewKeep), so that the lines of a later report that it lacks can be told.
+## The view a report is summed by: token counters, scan times, the waiting session's own row and item are left out.
+## A duty waits on inquiries alone: of its inbox only they are summed.
 AgentsToolsInputScanReportView(){ ## report file, the waiting session (optional)
 	LC_ALL=C awk -v report="$1" -v own="${2:-}" '
 		BEGIN {
@@ -259,7 +210,9 @@ AgentsToolsInputScanReportView(){ ## report file, the waiting session (optional)
 		/[^ \t]/ { print ; }' "$1"
 }
 AgentsToolsInputScanReportSum(){ ## report file, the waiting session (optional)
-	AgentsToolsInputScanReportView "$1" "${2:-}" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }'
+	local viewSum
+	viewSum="$( AgentsToolsInputScanReportView "$1" "${2:-}" | cksum )"
+	printf '%s\n' "${viewSum// /-}"
 }
 
 ## The file that keeps the view a session was given of a scan, one small file for a scan and a member, in the session's own folder. rc 1 for a name that is none.
@@ -282,36 +235,28 @@ AgentsToolsInputScanViewKeep(){ ## session, scan, team member, the file holding 
 	return 0
 }
 
-## The lines of a report's view that a kept view does not hold, in the report's order, a line that the report holds more often than the kept view
-## counted by its extra times. A line only the kept view holds is gone and is no news. rc 1, nothing printed, where no view is kept.
+## The view's lines a kept view lacks; rc 1 where none is kept.
 AgentsToolsInputScanReportNew(){ ## report file, the waiting session (optional), the kept view file
 	[ -f "${3:-}" ] || return 1
-	AgentsToolsInputScanReportView "$1" "${2:-}" | LC_ALL=C awk -v kept="$3" '
+	AgentsToolsInputScanReportView "$1" "${2:-}" | awk -v kept="$3" '
 		BEGIN { while ( ( getline heldLine < kept ) > 0 ) { held[ heldLine ]++ ; } close( kept ) ; }
 		held[ $0 ] > 0 { held[ $0 ]-- ; next ; }
 		{ print ; }'
 }
 
-## THE POINTER OF A SCAN, KEPT FOR THE RUN. The spawner runs a routine's scans and gives the run their reports (input/input-scan.md). A
-## scan as a source of Wait (`scan:<scan>`, F3.3) wakes when its report differs from the one the session was last given, and the first time with the
-## report it has, so a run's first `--idle-wait` on its declared scans would wake at once on the report it was just handed, and cost a model round to
-## see it again. The spawner therefore keeps the pointer of the session, `scan:<scan>:<member>`, at the report it gave: the sum the wait keeps of a
-## report (<cksum>-<size>), so the first wait has only what is new beyond it. The wait reads a scan by its name, so a definition with options is
-## read by its name here too (the run waits on that view, not on the one the options made). A scan that failed has none.
-## The view of that report is kept for the session beside the pointer (AgentsToolsInputScanViewKeep): it is the view the session was given.
+## The spawner seeds the session's scan pointer, so the first idle wait sees only what is new.
 AgentsToolsInputScanDefSeed(){ ## definition line, scan, team member, session id, the file the spawner's run of the scan printed
 	local seedFile="$5" seedKept seedSum seedView="$5.view"
 	[ -n "$4" ] || return 0
 	type AgentsToolsSessionChatPointerSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	if [ "$1" != "$2" ] ; then
 		seedFile="$5.seed"
-		## The baseline is the view a Wait reads when nothing is new, so the scan runs without its collect window (MDAT_SCAN_SEED_QUIET): the start does not wait it out a second time.
-		## Cached 5 minutes, per session (sketch 7.1, option A): a start whose routine declares the same bare scan more than once in the window is served the one report.
+		## The baseline is the view a Wait reads, so the scan runs without its collect window.
 		MDAT_SCAN_SEED_QUIET=1 AgentsToolsInputScanCachedCall "$( printf '%s\n' "--intern-op-$2-input-scan" "$3" )" "$4" "" "$seedFile" "$seedFile.err" || { rm -f "$seedFile" "$seedFile.err" ; return 0 ; }
 		rm -f "$seedFile.err"
 	fi
 	## A scan called in a team session prints the reference to its kept report, and the report is that file (AgentsWaitProbeScan reads it so).
-	seedKept="$( LC_ALL=C sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' "$seedFile" )"
+	seedKept="$( sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' "$seedFile" )"
 	[ -z "$seedKept" ] || [ ! -f "$seedKept" ] || seedFile="$seedKept"
 	## The same sum a wait keeps of a report (AgentsToolsInputScanReportSum), so the first --idle-wait compares content.
 	seedSum="$( AgentsToolsInputScanReportSum "$seedFile" "${MDAT_SPAWN_SESSION_ID:-$4}" )"
@@ -327,15 +272,11 @@ AgentsToolsInputScanDefSeed(){ ## definition line, scan, team member, session id
 
 ## The scans a set of definition lines names, joined by `, `: what the brief says ran.
 AgentsToolsInputScanDefNames(){ ## definition lines (one a line)
-	printf '%s\n' "$1" | LC_ALL=C awk 'NF > 0 && $1 != "none" { printf "%s%s", sep, $1 ; sep = ", " ; } END { if ( sep != "" ) printf "\n" ; }'
+	awk 'NF > 0 && $1 != "none" { printf "%s%s", joinSep, $1 ; joinSep = ", " ; } END { if ( joinSep != "" ) printf "\n" ; }' <<< "$1"
 }
 
-## The scans run for a start, their results in one file: each line of the definition in order, then the member, session
-## and spawn it is run for, then the file. One scan: its report as it is. Several: each in a section of its own, `## input
-## scan: <scan>`, composed by the one nesting engine (--intern-merge-md-files, AgentsToolsMergeMdFiles), so a report's own
-## headings are reworked one level down into that section instead of standing beside it.
-## A scan's own failure is not the start's: the file then says it failed, and what it said, and the agent reads that.
-## rc 1 only for a definition that cannot be run at all, before any scan has run.
+## Each definition line's report in one file, merged where several; a scan's failure is said in the file.
+## rc 1 only for a definition that cannot run.
 AgentsToolsInputScanDefRun(){ ## definition lines (one a line), team member, session id, spawn id, result file
 	local runLines="" runLine runCount=0 runScan runWords runWord runArgs runRc runAt=0 runMergeRc=0
 	local runFiles=() runNames=() runMixins=() runErr="$5.err" runOne
@@ -359,8 +300,7 @@ AgentsToolsInputScanDefRun(){ ## definition lines (one a line), team member, ses
 		if [ -n "${agentsInputScanGiven:-}" ] && [ -f "$agentsInputScanGiven/line.$runAt" ] ; then
 			cp "$agentsInputScanGiven/line.$runAt" "$runOne" && : > "$runErr" || runRc=1
 		else
-			## Cached 5 minutes, per session or spawn (sketch 7.1, option A): the same words run again for the one start
-			## are served the one report, never run twice.
+			## The same words in one start are served the one report.
 			MDAT_SCAN_AT_START=1 AgentsToolsInputScanCachedCall "$runWords" "${3:-$4}" "" "$runOne" "$runErr" || runRc=$?
 		fi
 		if [ "$runRc" -ne 0 ] ; then
@@ -377,8 +317,7 @@ AgentsToolsInputScanDefRun(){ ## definition lines (one a line), team member, ses
 	else
 		type AgentsToolsMergeMdFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.include"
 		AgentsToolsMergeMdFiles --section-prefix 2 ${runMixins[@]+"${runMixins[@]}"} > "$5" || runMergeRc=$?
-		## A merge that could not be made is said in the file the agent reads, and each report follows as it came: a start
-		## that went on with an empty file would read as a start with nothing to do.
+		## A merge that failed is said, and each report follows as it came.
 		if [ "$runMergeRc" -ne 0 ] ; then
 			{ printf '## input scan: merge failed\n\n' ; printf 'The spawner could not merge this start'\''s scan reports (exit %s). Each report follows as it came.\n\n' "$runMergeRc"
 				runAt=0

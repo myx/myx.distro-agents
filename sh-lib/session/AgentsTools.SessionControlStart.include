@@ -33,9 +33,9 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 			livePairs="$livePairs$liveSession $liveLine$liveNl"
 		done
 	done
-	livePairs="$( printf '%s' "$livePairs" | LC_ALL=C awk '!seenLine[$0]++' )"
+	livePairs="$( printf '%s' "$livePairs" | awk '!seenLine[$0]++' )"
 	[ -n "$livePairs" ] || return 0
-	liveNow="$( printf '%s' "$livePairs" | LC_ALL=C awk '{ print $2 ; }' | AgentsToolsRunProcessesBegan )" || :
+	liveNow="$( printf '%s' "$livePairs" | awk '{ print $2 ; }' | AgentsToolsRunProcessesBegan )" || :
 	## One number the system takes for no process id leaves that reading empty: then each by itself.
 	if [ -z "$liveNow" ] ; then
 		case "${livePairs%"$liveNl"}" in
@@ -46,7 +46,7 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 	while read -r liveSession liveLine ; do
 		[ -n "$liveSession" ] || continue
 		case "$liveNl$liveNow$liveNl" in *"$liveNl$liveLine$liveNl"*) printf '%s %s\n' "$liveSession" "${liveLine%% *}" ;; esac
-	done <<< "$livePairs" | LC_ALL=C awk '!seenId[$1]++'
+	done <<< "$livePairs" | awk '!seenId[$1]++'
 	return 0
 }
 
@@ -73,7 +73,7 @@ AgentsToolsSessionControlLeftovers(){ ## session id
 
 ## What measured rows of the sessions registry say of each session, `<session id> <word> <hosts>` a line in the order they come: `running` (a run of it is alive on this host), `open` (none is, and a record of a run of this host is open), `foreign` (a record still open is a run of another host, whose names follow, comma-separated), `unmeasured` (a record still open names no host or run), `finished` (no run is alive and every record is closed); a row is the thirteen words the render prints (AgentsToolsRegistryMeasureRows), the last a state, and a row with no session id names no session; the thread's own reading (AgentsToolsSessionControlJudge) differs for `unmeasured`, which is open for it.
 AgentsToolsSessionControlJudged(){ ## -- stdin: measured rows
-	LC_ALL=C awk '
+	awk '
 		NF != 13 || $2 == "-" { next ; }
 		$13 != "thinking" && $13 != "tool" && $13 != "waiting" && $13 != "idling" && $13 != "paused" && $13 != "failed" && $13 != "finished" && $13 != "unclosed" { next ; }
 		{
@@ -137,7 +137,7 @@ AgentsToolsSessionControlStart(){ ## session id
 	if [ ! -d "$startStore" ] ; then
 		## The session's records from the kept per-session list (AgentsTools.StartedRecords.include), never a grep of every record at a start.
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-		if [ ! -d "$MMDAPP/.local/agents/spawned" ] || [ -z "$( AgentsToolsSpawnedSessionRecords "$startSession" own 2> /dev/null | LC_ALL=C sed -n '1p' )" ] ; then
+		if [ ! -d "$MMDAPP/.local/agents/spawned" ] || [ -z "$( AgentsToolsSpawnedSessionRecords "$startSession" own 2> /dev/null | sed -n '1p' )" ] ; then
 			printf 'failed - %s\n' "'$startSession' names no session of this workspace: no folder of a session has that name, and no record carries it as its session-id"
 			return 1
 		fi
@@ -194,7 +194,7 @@ AgentsToolsSessionControlStarting(){ ## session id
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	flightLog="$MMDAPP/.local/agents/sessions/$1/control/log"
 	[ -f "$flightLog" ] || return 0
-	flightLine="$( LC_ALL=C tail -n 40 "$flightLog" 2> /dev/null | LC_ALL=C sed -n 's/^\([0-9TZ:-][0-9TZ:-]*\) a start of the control thread of session .* is made: pid \([0-9][0-9]*\), begun \([^ ]*\)$/\1 \2 \3/p' | LC_ALL=C tail -n 1 )" || :
+	flightLine="$( tail -n 40 "$flightLog" 2> /dev/null | LC_ALL=C sed -n 's/^\([0-9TZ:-][0-9TZ:-]*\) a start of the control thread of session .* is made: pid \([0-9][0-9]*\), begun \([^ ]*\)$/\1 \2 \3/p' | tail -n 1 )" || :
 	[ -n "$flightLine" ] || return 0
 	read -r flightAt flightPid flightBegan <<< "$flightLine" || :
 	flightSince="$( date -u -v-"$agentsSessionControlHoldSeconds"S +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d "$agentsSessionControlHoldSeconds seconds ago" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null )" || :
@@ -225,13 +225,13 @@ AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that 
 	done
 	## It has ended. What it said since the start that made it, in the log of the thread.
 	outcomeLog="$MMDAPP/.local/agents/sessions/$outcomeSession/control/log"
-	outcomeSince="$( LC_ALL=C awk -v wantPid="$outcomePid" '
+	outcomeSince="$( awk -v wantPid="$outcomePid" '
 		index( $0, " is made: pid " wantPid "," ) > 0 { sinceText = "" ; sinceAny = 1 ; next ; }
 		sinceAny { sinceText = sinceText $0 "\n" ; }
 		END { printf "%s", sinceText ; }
 	' "$outcomeLog" 2> /dev/null )" || outcomeSince=""
 	## Its lines may stand before the line of its start, which is written once it is started.
-	[ -n "$outcomeSince" ] || outcomeSince="$( LC_ALL=C tail -n 20 "$outcomeLog" 2> /dev/null )" || :
+	[ -n "$outcomeSince" ] || outcomeSince="$( tail -n 20 "$outcomeLog" 2> /dev/null )" || :
 	case "$outcomeSince" in
 		*"the control thread of session $outcomeSession, pid $outcomePid, ends: "*)
 			outcomeWhy="${outcomeSince##*"the control thread of session $outcomeSession, pid $outcomePid, ends: "}"
@@ -239,7 +239,7 @@ AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that 
 			return 0
 		;;
 	esac
-	outcomeWhy="$( LC_ALL=C sed -n 's/^.*ERROR: //p' <<< "$outcomeSince" | LC_ALL=C tail -n 1 )" || :
+	outcomeWhy="$( sed -n 's/^.*ERROR: //p' <<< "$outcomeSince" | tail -n 1 )" || :
 	[ -n "$outcomeWhy" ] || outcomeWhy="the process that was started, pid $outcomePid, ended before it held the lock of the session, and left no word why in $outcomeLog"
 	printf 'failed - %s\n' "$outcomeWhy"
 	return 1

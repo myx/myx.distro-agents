@@ -66,23 +66,23 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigFolderHolds(){ ## tag, text -- how many lines of that whole screen hold the text and, on the same line, the mark of a folder: a row that is one
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -F -- "$2" | LC_ALL=C grep -c -F '►' || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -F -- "$2" | grep -c -F '►' || :
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigWords(){ ## text -- how many starts of the stand-in had exactly these words, each between brackets
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/words" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/words" || :
 }
 rigUnder(){ ## tag, text, count -- that many lines of the left pane of that screen from the one that is exactly the text, each between brackets, without the spaces at their ends
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -E -e "s/^$1\|(│|║)//" -e 's/(│|║).*$//' -e 's/  *$//' \
-		| LC_ALL=C awk -v wantText="$2" -v wantCount="$3" '$0 == wantText && !lineCount { lineCount = wantCount ; } lineCount > 0 { printf "[%s]", $0 ; lineCount-- ; }'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | sed -E -e "s/^$1\|(│|║)//" -e 's/(│|║).*$//' -e 's/  *$//' \
+		| awk -v wantText="$2" -v wantCount="$3" '$0 == wantText && !lineCount { lineCount = wantCount ; } lineCount > 0 { printf "[%s]", $0 ; lineCount-- ; }'
 }
 rigBoardLine(){ ## the same of a folder of the Board, which has no TYPE and no SIZE column
 	printf ' %-24s  %-16s  %-10s  %s' "$@"
 }
 rigFirst(){ ## tag -- the first line of the left pane of that screen under its title, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep -E "^$1\|(│|║)" | sed -n 1p | LC_ALL=C sed -E -e "s/^$1\|(│|║)//" -e 's/(│|║|▲|▼|▒|■).*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep -E "^$1\|(│|║)" | sed -n 1p | sed -E -e "s/^$1\|(│|║)//" -e 's/(│|║|▲|▼|▒|■).*$//' -e 's/  *$//'
 }
 rigGrantLine(){ ## the cells of its first column, then the words of a row of the table of grants, all four or the first two -- that row as the table draws it, two spaces between the columns
 	local coversCells="$1" ; shift
@@ -254,13 +254,13 @@ RIGSCRIPT
 rigAssert "a member is a folder, with the mark of one; one whose workspace cannot be reached is none" "$( rigFolderHolds on '>keeper-rig ' ) $( rigFolderHolds on ' keeper-far ' ) $( rigHolds on ' keeper-far ' )" "1 0 1"
 rigAssert "its own summary shows its basic information alone: nothing of its settings or its grants, no table of them" "$( rigHolds on 'its settings' ) $( rigHolds on 'its grants' ) $( rigHolds on ' COVERS ' ) $( rigHolds on 'ws:source/**/README.md' ) $( rigHolds on '│for       A rig keeper' )" "0 0 0 0 1"
 rigAssert "inside it: Permissions, Skillset Files, Sessions, Member Settings and Member Help, each a folder" "$( rigVal in.path ) $( rigVal in.rows ) $( rigFolderHolds in ' Permissions ' ) $( rigFolderHolds in ' Skillset Files ' ) $( rigFolderHolds in ' Sessions ' ) $( rigFolderHolds in ' Member Settings ' ) $( rigFolderHolds in ' Member Help ' )" "magic-team/team/keeper-rig 6 1 1 1 1 1"
-rigAssert "Permissions selected: no count above its grants, how many rows in the frame, from the read of the member" "$( rigHolds perms '3 grants' ) $( rigHolds perms ' 3 rows ' ) $( rigWords '[--manager-team-member-read][--full][keeper-rig]' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' )" "0 1 1"
+rigAssert "Permissions selected: no count above its grants, how many rows in the frame, from the read of the member" "$( rigHolds perms '3 grants' ) $( rigHolds perms ' 3 rows ' ) $( rigWords '[--manager-team-member-read][--full][keeper-rig]' | awk '{ print ( $1 > 0 ) ; }' )" "0 1 1"
 rigAssert "its grants as the table of the member's own summary, the pane's first line its header, then a heading for each kind and a row for each grant; no hint stands before it" \
 	"[$( rigFirst perms )] $( rigUnder perms "$( rigGrantLine 22 COVERS ACCESS FROM ENDS )" 7 ) $( rigHolds perms 'Enter opens them' )" \
-	"[$( rigGrantLine 22 COVERS ACCESS FROM ENDS | LC_ALL=C sed 's/  *$//' )] [$( rigGrantLine 22 COVERS ACCESS FROM ENDS )][ floor (2)][$( rigGrantLine 22 'ws:source/**/README.md' read floor none )][][$( rigGrantLine 22 'ws:.local/temp/**' write floor none )][ standing (1)][$( rigGrantLine 22 'ws:source/x/**' write ws:workspace none )] 0"
+	"[$( rigGrantLine 22 COVERS ACCESS FROM ENDS | sed 's/  *$//' )] [$( rigGrantLine 22 COVERS ACCESS FROM ENDS )][ floor (2)][$( rigGrantLine 22 'ws:source/**/README.md' read floor none )][][$( rigGrantLine 22 'ws:.local/temp/**' write floor none )][ standing (1)][$( rigGrantLine 22 'ws:source/x/**' write ws:workspace none )] 0"
 rigAssert "inside, its grants are a table under a heading for each kind" "$( rigHolds grant ' COVERS ' ) $( rigHolds grant ' ACCESS ' ) $( rigHolds grant ' floor (2)' ) $( rigHolds grant ' standing (1)' ) $( rigVal grant.selectedLabel )" "1 1 1 1 ws:source/**/README.md"
 rigAssert "a selected grant shows whole: the path it covers and the rule of its location" "$( rigHolds grant '│covers    /rig/ws/source/**/README.md' ) $( rigHolds grant '│rule      ws:source/**/README.md' ) $( rigHolds grant '│from      floor' )" "1 1 1"
-rigAssert "a skillset file selected shows whole, read by the member and its path" "$( rigHolds file '│The rig keeper' ) $( rigWords '[--manager-team-member-files][keeper-rig]' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' ) $( rigWords '[--manager-team-member-files][keeper-rig][SKILL.md]' )" "1 1 1"
+rigAssert "a skillset file selected shows whole, read by the member and its path" "$( rigHolds file '│The rig keeper' ) $( rigWords '[--manager-team-member-files][keeper-rig]' | awk '{ print ( $1 > 0 ) ; }' ) $( rigWords '[--manager-team-member-files][keeper-rig][SKILL.md]' )" "1 1 1"
 rigAssert "one that is no text says so and is never read" "$( rigHolds icon '│resources/icon.png: 1.4K, no text: it is not shown.' ) $( rigWords '[--manager-team-member-files][keeper-rig][resources/icon.png]' )" "1 0"
 rigAssert "Sessions selected: the sessions it is in, how many rows in the frame and no count above them; Enter on one opens it in the tree of the member, and does not jump to Activity" "$( rigHolds sessions '1 session:' ) $( rigHolds sessions ' 1 row ' ) $( rigVal jumped.path )" "0 1 magic-team/team/keeper-rig/sessions/sess-1"
 
@@ -304,7 +304,7 @@ rigAssert "a narrower one leaves out whole each column after it that still does 
 	"$( rigVal narrow.viewWidth ) $( rigUnder narrow "$( rigGrantTight 22 COVERS ACCESS )" 3 ) $( rigVal narrow.spills ) $( rigHolds narrow '…' )" \
 	"31 [$( rigGrantTight 22 COVERS ACCESS )][ floor (2)][$( rigGrantTight 22 'ws:source/**/README.md' read )] 0 0"
 rigAssert "with the lines not wrapped the table is whole, its first column uncut, and the pane scrolls sideways to the columns after it" \
-	"$( rigVal cut.wrap ) $( rigHolds cut ' ws:source/**/README.md  read' ) $( rigHolds cut "$( printf '%-12s  %s' ws:workspace none )" ) $( rigVal panned.viewLeft | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' ) $( rigHolds panned "$( printf '%-12s  %s' floor none )" ) $( rigHolds panned "$( printf '%-12s  %s' ws:workspace none )" )" \
+	"$( rigVal cut.wrap ) $( rigHolds cut ' ws:source/**/README.md  read' ) $( rigHolds cut "$( printf '%-12s  %s' ws:workspace none )" ) $( rigVal panned.viewLeft | awk '{ print ( $1 > 0 ) ; }' ) $( rigHolds panned "$( printf '%-12s  %s' floor none )" ) $( rigHolds panned "$( printf '%-12s  %s' ws:workspace none )" )" \
 	"no 1 0 1 2 1"
 
 echo "-- 2c. Skillset Files selected: every file as a table, its path, its size and whether it is text --"
@@ -353,13 +353,13 @@ get wide
 show wide
 roles lw
 RIGSCRIPT
-rigWideLine="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^wide|' | LC_ALL=C grep -n -F ' ws:source/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py ' | LC_ALL=C sed 's/:.*$//' | sed -n 1p )"
+rigWideLine="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^wide|' | LC_ALL=C grep -n -F ' ws:source/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py ' | sed 's/:.*$//' | sed -n 1p )"
 rigAssert "the path it covers stands whole on the first line of its row; where it comes from and when it ends wrap in their columns, every word of them there; nothing is cut" \
 	"$( rigVal wide.columns ) $( rigHolds wide ' ws:source/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py read' ) $( rigHolds wide 'set-3ef0ea61-' ) $( rigHolds wide 'U75H0DK43' ) $( rigHolds wide '5680fa0b-' ) $( rigHolds wide '…' )" \
 	"201 1 1 1 1 0"
 ## The table colour rule: where the colours name no ground of their own for every other row, the last line of each row that wraps is underlined across the table instead (l, ROW_LINE), the lines above it in the look of a row, from the first column of the table and never in the indent ahead of it.
 rigAssert "the header stands out, and with colours that set no row apart each row that wraps ends in its underlined line, the lines above it in the look of a row, from the first column and not before it" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^lw|//p' | LC_ALL=C sed -n "$(( rigWideLine - 2 ))p;$(( rigWideLine ))p;$(( rigWideLine + 1 ))p" | LC_ALL=C cut -c3 | LC_ALL=C tr -d '\n' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^lw|//p' | LC_ALL=C grep -c '^.j' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^lw|//p' | LC_ALL=C grep -c '^..l' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^lw|//p' | LC_ALL=C grep -c '^.l' )" \
+	"$( printf '%s\n' "$rigOut" | sed -n 's/^lw|//p' | LC_ALL=C sed -n "$(( rigWideLine - 2 ))p;$(( rigWideLine ))p;$(( rigWideLine + 1 ))p" | LC_ALL=C cut -c3 | LC_ALL=C tr -d '\n' ) $( printf '%s\n' "$rigOut" | sed -n 's/^lw|//p' | grep -c '^.j' ) $( printf '%s\n' "$rigOut" | sed -n 's/^lw|//p' | grep -c '^..l' ) $( printf '%s\n' "$rigOut" | sed -n 's/^lw|//p' | grep -c '^.l' )" \
 	"ucl 0 1 0"
 
 echo "-- 3. Member Help --"
@@ -387,9 +387,9 @@ keys DOWN
 show none
 RIGSCRIPT
 rigAssert "Member Help selected shows the text of the help before its first option, the member's syntax lines, then the chapters after the options, in that order, and no block of an operation" \
-	"$( rigHolds whole '│📘 syntax: DistroAgentsTools.fn.sh --member-help <team-member>' ) $( rigHolds whole 'HEAD-TEXT-OF-THE-HELP before the summary.' ) $( rigHolds whole 'FOOT-TEXT-OF-THE-HELP after the options.' ) $( rigHolds whole 'Read-only. Prints its help.' ) $( rigHolds whole 'Its second line.' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^whole|' | LC_ALL=C awk '/HEAD-TEXT/ { headAt = NR ; } /--console-list/ && !listAt { listAt = NR ; } /FOOT-TEXT/ { footAt = NR ; } END { print ( headAt && headAt < listAt && listAt < footAt ) ? "in-order" : "out-of-order" ; }' )" \
+	"$( rigHolds whole '│📘 syntax: DistroAgentsTools.fn.sh --member-help <team-member>' ) $( rigHolds whole 'HEAD-TEXT-OF-THE-HELP before the summary.' ) $( rigHolds whole 'FOOT-TEXT-OF-THE-HELP after the options.' ) $( rigHolds whole 'Read-only. Prints its help.' ) $( rigHolds whole 'Its second line.' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^whole|' | awk '/HEAD-TEXT/ { headAt = NR ; } /--console-list/ && !listAt { listAt = NR ; } /FOOT-TEXT/ { footAt = NR ; } END { print ( headAt && headAt < listAt && listAt < footAt ) ? "in-order" : "out-of-order" ; }' )" \
 	"1 1 1 0 0 in-order"
-rigAssert "the syntax lines are the member's, by --member-help, and the chapters are read by --manager-help-read" "$( rigWords '[--member-help][--team-member][keeper-rig]' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' ) $( rigWords '[--manager-help-read]' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' )" "1 1"
+rigAssert "the syntax lines are the member's, by --member-help, and the chapters are read by --manager-help-read" "$( rigWords '[--member-help][--team-member][keeper-rig]' | awk '{ print ( $1 > 0 ) ; }' ) $( rigWords '[--manager-help-read]' | awk '{ print ( $1 > 0 ) ; }' )" "1 1"
 rigAssert "the examples of the help, a paragraph whose first line is a comment of the shell, show as they are written, as --help prints them: a comment is no heading, a fence and runs of blanks are kept" \
 	"$( rigHolds whole '│        # Start the rig,' ) $( rigHolds whole '│        # then stop it' ) $( rigHolds whole '│        ```' ) $( rigHolds whole '│        rig  --start   now' ) $( rigHolds whole '│        Start the rig,' ) $( rigHolds whole '━' )" "1 1 2 1 0 0"
 rigAssert "the chapters are Markdown: a heading without its marks, strong words without theirs, the text under a heading as a paragraph" "$( rigHolds whole '│ Summary:' ) $( rigHolds whole '│ Notes:' ) $( rigHolds whole '##' ) $( rigHolds whole '**' ) $( rigHolds whole '│        The rig tool, in short.' )" "1 1 0 0 1"

@@ -21,7 +21,7 @@ mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsSpawnBriefFloorCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 ## The block as the filler emits it: from SPAWN-PREPARE-BRIEF to its closing line, its tags stripped.
-LC_ALL=C awk '
+awk '
 	/^SPAWN-PREPARE-BRIEF: / { inBlock = 1 ; print ; next ; }
 	!inBlock { next ; }
 	$0 == "When done, hand back and Wait until dismissed." { print ; exit ; }
@@ -35,7 +35,7 @@ rigWithin(){ ## limit, sentence... -- within, or over with its size
 	local bound="$1" ; shift
 	local sentence words
 	for sentence in "$@" ; do
-		words="$( printf '%s' "$sentence" | LC_ALL=C awk '{ print NF + 0 ; }' )"
+		words="$( printf '%s' "$sentence" | awk '{ print NF + 0 ; }' )"
 		[ "$words" -le "$bound" ] || { printf 'over: %s words: %s\n' "$words" "$sentence" ; return 0 ; }
 	done
 	printf 'within\n'
@@ -48,7 +48,7 @@ rigLongestSentence(){ ## file -- the longest sentence's verdict against the 25-w
 	rigWithin 25 "${lines[@]}"
 }
 rigPerLine(){ ## file, limit -- the worst line's sentence count against the limit
-	LC_ALL=C awk -v bound="$2" '
+	awk -v bound="$2" '
 		{ n = split( $0, s, /[.!?]( |$)/ ) ; if ( $0 == "" ) n = 0 ; if ( n > most ) most = n ; }
 		END { printf "%s\n", ( most <= bound ) ? "within" : "over: " most " sentences" ; }' "$1"
 }
@@ -70,13 +70,13 @@ rigListItemSentences(){ ## file -- every list item split into its sentences, wit
 	local items=() item
 	while IFS= read -r item ; do
 		[ -z "$item" ] || items+=( $(
-			printf '%s\n' "$item" | LC_ALL=C awk '{ n = split( $0, s, /[.!?]( |$)/ ) ; for ( i = 1 ; i <= n ; i++ ) { if ( s[i] != "" ) print s[i] ; } ; }'
+			printf '%s\n' "$item" | awk '{ n = split( $0, s, /[.!?]( |$)/ ) ; for ( i = 1 ; i <= n ; i++ ) { if ( s[i] != "" ) print s[i] ; } ; }'
 		) )
 	done < <( rigListItems "$1" )
 	rigWithin 20 ${items[@]+"${items[@]}"}
 }
 rigCount(){ ## file -- the sentences of a file, and the list items it holds
-	LC_ALL=C awk '/^- / { items++ ; } { n = split( $0, s, /[.!?]( |$)/ ) ; if ( $0 == "" ) n = 0 ; sentences = sentences + n ; } END { print sentences + 0 ":" items + 0 ; }' "$1"
+	awk '/^- / { items++ ; } { n = split( $0, s, /[.!?]( |$)/ ) ; if ( $0 == "" ) n = 0 ; sentences = sentences + n ; } END { print sentences + 0 ":" items + 0 ; }' "$1"
 }
 rigAssert "the block was read whole, to its closing line" "$( tail -1 "$rigTmp/block" )" "When done, hand back and Wait until dismissed."
 rigAssert "no sentence of it is over 25 words" "$( rigLongestSentence "$rigTmp/block" )" within

@@ -39,10 +39,10 @@ AgentsToolsCollectThreadSay(){ ## text
 AgentsToolsCollectThreadLogBound(){
 	local boundDir boundSize
 	[ -n "${MMDAPP:-}" ] && boundDir="$MMDAPP/.local/agents/collect" || return 0
-	boundSize="$( { LC_ALL=C wc -c < "$boundDir/thread.log" ; } 2> /dev/null )" || return 0
+	boundSize="$( { wc -c < "$boundDir/thread.log" ; } 2> /dev/null )" || return 0
 	boundSize="${boundSize//[!0-9]/}"
 	[ -n "$boundSize" ] && [ "$boundSize" -gt 131072 ] || return 0
-	{ LC_ALL=C tail -c 65536 "$boundDir/thread.log" | LC_ALL=C sed 1d > "$boundDir/thread.log.aside" && mv -f "$boundDir/thread.log.aside" "$boundDir/thread.log" ; } 2> /dev/null \
+	{ tail -c 65536 "$boundDir/thread.log" | LC_ALL=C sed 1d > "$boundDir/thread.log.aside" && mv -f "$boundDir/thread.log.aside" "$boundDir/thread.log" ; } 2> /dev/null \
 		|| { rm -f "$boundDir/thread.log.aside" 2> /dev/null ; return 0 ; }
 	[ "${colThreadMode:-}" != "--run" ] || exec < /dev/null >> "$boundDir/thread.log" 2>&1
 	AgentsToolsCollectThreadSay "the log had grown over 128 KiB and holds its last 64 KiB now"

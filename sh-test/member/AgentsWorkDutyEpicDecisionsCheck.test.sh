@@ -57,14 +57,14 @@ rigScan(){ ## member -- the work-duty scan of that member
 	rigRun "$rigTool" --intern-op-work-duty-input-scan "$1" --session-id rig-session
 }
 rigSection(){ ## text -- the epic section, from its heading to the next section, no blank line at either end
-	printf '%s\n' "$1" | LC_ALL=C awk '
+	printf '%s\n' "$1" | awk '
 		$0 == "## Decisions of the active epics" { on = 1 ; }
 		on && /^## / && $0 != "## Decisions of the active epics" { on = 0 ; }
 		on { kept[++n] = $0 ; }
 		END { while ( n > 0 && kept[n] == "" ) { n-- ; } for ( i = 1 ; i <= n ; i++ ) { print kept[i] ; } ; }'
 }
 rigCount(){ ## text, fixed line -- how many lines are exactly it
-	printf '%s\n' "$1" | LC_ALL=C grep -c -x -F -- "$2" || :
+	printf '%s\n' "$1" | grep -c -x -F -- "$2" || :
 }
 rigEpic(){ ## name, title, Decisions body
 	printf -- '---\ndocument-contract: vault-item.epic-blueprint\ntype: epic-blueprint\nfrom: magic-coordinator\ndate: 2026-11-18 00:00 +0200\n---\n# %s\n\nSource: `rig.sketch.md`. The rig sprint.\n\nBuilders: magic-developer.\n\n## Decisions\n\n%s\n\n---\n\n## S1 - The rig feature\n\nOwner: magic-developer. State: open.\n\n1. One outcome a check can pass. Owner: magic-developer.\n\n## Done\n\n' "$2" "$3" | rigOwnerVaultPut "$1.md" || rigRefuse "the vault epic $1 could not be written"
@@ -95,7 +95,7 @@ rigCoord="$( rigScan magic-coordinator )"
 rigKeeper="$( rigScan keeper-rig )"
 rigOther="$( rigScan keeper-other )"
 [ -n "$rigCoord" ] && [ -n "$rigOther" ] || rigRefuse "a scan of the rig printed nothing"
-rigAssert "control: keeper-other's scan ran, its Slack section printed" "$( printf '%s\n' "$rigOther" | LC_ALL=C grep -c '^## Slack: addressed to keeper-other' || : )" 1
+rigAssert "control: keeper-other's scan ran, its Slack section printed" "$( printf '%s\n' "$rigOther" | grep -c '^## Slack: addressed to keeper-other' || : )" 1
 rigCoordSection="$( rigSection "$rigCoord" )"
 rigKeeperSection="$( rigSection "$rigKeeper" )"
 rigAssert "the coordinator sees A, B and D, by references:, spawned-by: and epic:, and not C of the backlog" \
@@ -104,8 +104,8 @@ rigAssert "the coordinator reads A's dated decisions" "$( rigCount "$rigCoordSec
 rigAssert "a participant of A's item and owner of B's sees A and B, and not D or C" \
 	"$( rigCount "$rigKeeperSection" "### The rig epic A ($rigEpicA)" )$( rigCount "$rigKeeperSection" "### The rig epic B ($rigEpicB)" )$( rigCount "$rigKeeperSection" "### The rig epic D ($rigEpicD)" )$( rigCount "$rigKeeperSection" "### The rig epic C ($rigEpicC)" )" 1100
 rigAssert "the participant reads A's 20:35 line" "$( rigCount "$rigKeeperSection" "$rigLine35" )" 1
-rigAssert "a member of no epic's item gets no section, not even a heading" "$( printf '%s\n' "$rigOther" | LC_ALL=C grep -c -e '^## Decisions of the active epics' -e 'rig epic' || : )" 0
-rigAssert "nothing past the Decisions: no feature and no Done" "$( printf '%s\n' "$rigCoordSection" | LC_ALL=C grep -c -e 'The rig feature' -e '^## Done' -e '^---$' || : )" 0
+rigAssert "a member of no epic's item gets no section, not even a heading" "$( printf '%s\n' "$rigOther" | grep -c -e '^## Decisions of the active epics' -e 'rig epic' || : )" 0
+rigAssert "nothing past the Decisions: no feature and no Done" "$( printf '%s\n' "$rigCoordSection" | grep -c -e 'The rig feature' -e '^## Done' -e '^---$' || : )" 0
 
 echo "-- 3. the same text twice --"
 rigAssert "a second scan of the coordinator prints the same section" "$( [ -n "$rigCoordSection" ] && [ "$( rigSection "$( rigScan magic-coordinator )" )" = "$rigCoordSection" ] && echo same || echo differs )" same
@@ -117,9 +117,9 @@ rigAssert "--member keeper-other: one none line" "$( rigRun "$rigSurface" --supe
 
 echo "-- 5. past the cap --"
 rigCapped="$( RIG_CAP=$(( ${#rigLine35} + 1 + ${#rigLine33} + 1 )) rigRun "$rigSurface" --supervise-epics --member keeper-rig )"
-rigCappedA="$( printf '%s\n' "$rigCapped" | LC_ALL=C awk -v want="### The rig epic A ($rigEpicA)" '$0 == want { on = 1 ; next ; } on && /^### / { on = 0 ; } on && /^- / { print ; }' )"
+rigCappedA="$( printf '%s\n' "$rigCapped" | awk -v want="### The rig epic A ($rigEpicA)" '$0 == want { on = 1 ; next ; } on && /^### / { on = 0 ; } on && /^- / { print ; }' )"
 rigAssert "the two newest decisions, the newest first, and no other" "$rigCappedA" "$rigLine35"$'\n'"$rigLine33"
-rigAssert "the line counting the cut ones" "$( printf '%s\n' "$rigCapped" | LC_ALL=C grep -c -F "(3 of 5 decisions cut, the oldest: the whole section is the \`## Decisions\` of the vault item, read by \`DistroAgentsItems.fn.sh --get-vault-item $rigEpicA\`)" || : )" 1
+rigAssert "the line counting the cut ones" "$( printf '%s\n' "$rigCapped" | grep -c -F "(3 of 5 decisions cut, the oldest: the whole section is the \`## Decisions\` of the vault item, read by \`DistroAgentsItems.fn.sh --get-vault-item $rigEpicA\`)" || : )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY EPIC DECISIONS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

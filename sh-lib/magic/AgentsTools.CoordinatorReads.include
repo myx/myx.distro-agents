@@ -48,7 +48,7 @@ AgentsToolsBoardActiveItems(){
 	## ONE PASS FOR EVERY LINE (the call-path rule: no process a row). The wording stays
 	## `AgentsSessionTokensRollupText`'s own: `tokens: in=.. cache-read=.. cache-write=.. out=..`, and the sub-session count
 	## only where it is above zero.
-	printf '%s\n' "$activeRows" | LC_ALL=C awk -F'\t' -v keys="${activeKeys[*]}" -v cap="$activeCap" '
+	printf '%s\n' "$activeRows" | awk -F'\t' -v keys="${activeKeys[*]}" -v cap="$activeCap" '
 		BEGIN { keyTotal = split(keys, keyList, " ") }
 		NF >= 6 { rowOf[$1] = $0 }
 		END {

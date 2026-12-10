@@ -64,7 +64,7 @@ rigCall(){ ## session id, member, arguments JSON -- the tool's own result
 	printf '%s' "$3" | rigEnv "$1" "$2" "$BASH" "$rigHarness" --intern-tool CheckList 2> /dev/null | rigReplyBare
 }
 rigPlace(){ ## session id, member -- the hook's answer, or the word none
-	rigEnv "$1" "$2" "$BASH" "$rigHarness" --intern-checklist-place < /dev/null 2> /dev/null | LC_ALL=C sed -n 's/^CHECKLIST-PLACE: //p'
+	rigEnv "$1" "$2" "$BASH" "$rigHarness" --intern-checklist-place < /dev/null 2> /dev/null | sed -n 's/^CHECKLIST-PLACE: //p'
 }
 ## THE LOCATOR'S OWN ANSWER, asked here rather than the tool's: one shell, the owner's include, its answer.
 rigLocator(){ ## session id, member -- the file the session owner says holds the list
@@ -79,7 +79,7 @@ rigKept(){ ## path under the rig workspace -- the list as kept, or the word none
 	cat "$rigWs/$1"
 }
 rigLeftovers(){ ## -- how many temp files a write left beside a list
-	find "$rigWs" -name '*.checklist.md.*' | LC_ALL=C grep -c . || :
+	find "$rigWs" -name '*.checklist.md.*' | grep -c . || :
 }
 rigHolds(){ ## text, fragment -- yes where the text holds it
 	case "$1" in *"$2"*) printf 'yes' ;; *) printf 'no' ;; esac
@@ -111,7 +111,7 @@ rigAssert "and not in its own record's folder" "$( rigKept '.local/agents/spawne
 rigAssert "the hook names the folder the tool wrote" "$( rigPlace rig-carried magic-developer )" "$rigSpawned/rig-found"
 
 echo "-- 4. a read and the leftovers are as they were --"
-rigAssert "a read names the member and the session on its first line" "$( rigCall rig-sess magic-developer '{}' | LC_ALL=C sed -n '1p' )" "CHECKLIST of magic-developer in session rig-sess:"
+rigAssert "a read names the member and the session on its first line" "$( rigCall rig-sess magic-developer '{}' | sed -n '1p' )" "CHECKLIST of magic-developer in session rig-sess:"
 rigAssert "and it reads the list it wrote" "$( rigHolds "$( rigCall rig-sess magic-developer '{}' )" "$rigItemMd" )" "yes"
 
 echo "-- 5. a bad write is refused, and the list kept before stays --"

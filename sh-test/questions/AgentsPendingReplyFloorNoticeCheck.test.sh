@@ -46,7 +46,7 @@ rigChatRun(){ ## code -- in a clean shell with the chat include, as the member's
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_ID="$rigSession" \
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" ; '"$1" 2> /dev/null
 }
-rigHas(){ rigChat | LC_ALL=C grep -c -F -- "$1" ; }
+rigHas(){ rigChat | grep -c -F -- "$1" ; }
 
 echo "-- 1. an answered close writes the message --"
 ## The member has read its floor before it asked, as a live run has: its pointer stands at the file's end.
@@ -60,7 +60,7 @@ rigAssert "the ask's id and kind, its question, its verdict and who answered" \
 echo "-- 2. the member's own floor delivers it --"
 rigFloor="$( rigChatRun "AgentsToolsSessionChatFloor $rigSession $rigMember ''" )"
 rigAssert "a floor read of the member returns the answer and its question" \
-	"$( printf '%s\n' "$rigFloor" | LC_ALL=C grep -c -e 'ASK-ANSWERED rig-ask-yes' -e 'VERDICT: restart' )" "2"
+	"$( printf '%s\n' "$rigFloor" | grep -c -e 'ASK-ANSWERED rig-ask-yes' -e 'VERDICT: restart' )" "2"
 
 echo "-- 3. a withdrawn close writes nothing --"
 rigBefore="$( rigHas 'ASK-ANSWERED' )"

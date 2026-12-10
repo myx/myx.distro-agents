@@ -48,12 +48,12 @@ echo "-- 1. sourced, as the harness takes it --"
 rigSourced "$rigWire" sourced
 rigAssert "the declarations source with nothing on stderr" "$(( $( wc -c < "$rigTmp/sourced.err" ) ))" "0"
 rigNames "$rigTmp/sourced.json" > "$rigTmp/sourced.names"
-rigAssert "they parse as a JSON list of tools" "$( LC_ALL=C grep -c -x -F broken "$rigTmp/sourced.names" || : ):$( [ "$( wc -l < "$rigTmp/sourced.names" )" -gt 0 ] && printf some || printf none )" "0:some"
+rigAssert "they parse as a JSON list of tools" "$( grep -c -x -F broken "$rigTmp/sourced.names" || : ):$( [ "$( wc -l < "$rigTmp/sourced.names" )" -gt 0 ] && printf some || printf none )" "0:some"
 
 echo "-- 2. mirrored, as the MCP server takes it --"
 bash "$rigMirror" "$rigWire" > "$rigTmp/mirror.json" 2> "$rigTmp/mirror.err"
 rigNames "$rigTmp/mirror.json" > "$rigTmp/mirror.names"
-rigAssert "the mirror's answer parses" "$( LC_ALL=C grep -c -x -F broken "$rigTmp/mirror.names" || : )" "0"
+rigAssert "the mirror's answer parses" "$( grep -c -x -F broken "$rigTmp/mirror.names" || : )" "0"
 
 echo "-- 3. the two readers agree --"
 rigAssert "the same tool names, in the same order" "$( cmp -s "$rigTmp/sourced.names" "$rigTmp/mirror.names" && printf same || printf differ )" "same"
@@ -62,7 +62,7 @@ echo "-- 4. the control: one ASCII apostrophe breaks the sourced form --"
 LC_ALL=C awk 'done == 0 && index( $0, "\342\200\231" ) { sub( /\342\200\231/, "\047" ) ; done = 1 ; } { print ; }' "$rigWire" > "$rigTmp/broken-wire.sh"
 rigAssert "the copy holds one ASCII apostrophe more than the file" "$(( $( tr -cd "'" < "$rigTmp/broken-wire.sh" | wc -c ) - $( tr -cd "'" < "$rigWire" | wc -c ) ))" "1"
 rigSourced "$rigTmp/broken-wire.sh" broken
-rigAssert "the sourced copy no longer parses" "$( rigNames "$rigTmp/broken.json" | LC_ALL=C sed -n 1p )" "broken"
+rigAssert "the sourced copy no longer parses" "$( rigNames "$rigTmp/broken.json" | sed -n 1p )" "broken"
 
 echo "-- 5. the two ask tools say when not to ask --"
 rigDescription(){ ## json file, tool name -- that tool's description, or the word missing
@@ -78,8 +78,8 @@ print( "missing" )' "$1" "$2"
 }
 rigAskText="$( rigDescription "$rigTmp/sourced.json" AskQuestion )"
 rigReadbackText="$( rigDescription "$rigTmp/sourced.json" ConfirmReadback )"
-rigAssert "AskQuestion asks only where nothing else gives the answer" "$( printf '%s\n' "$rigAskText" | LC_ALL=C grep -c -F -- 'only a person holds, and nothing in the task, the records or your tools gives it. Otherwise take the sensible default and say so.' || : )" "1"
-rigAssert "ConfirmReadback is for what cannot be undone" "$( printf '%s\n' "$rigReadbackText" | LC_ALL=C grep -c -F -- 'before you act on it, and wait for the answer. Use it where a wrong reading would cost what cannot be undone, or where the person asked to confirm first. A clear instruction needs no readback.' || : )" "1"
+rigAssert "AskQuestion asks only where nothing else gives the answer" "$( printf '%s\n' "$rigAskText" | grep -c -F -- 'only a person holds, and nothing in the task, the records or your tools gives it. Otherwise take the sensible default and say so.' || : )" "1"
+rigAssert "ConfirmReadback is for what cannot be undone" "$( printf '%s\n' "$rigReadbackText" | grep -c -F -- 'before you act on it, and wait for the answer. Use it where a wrong reading would cost what cannot be undone, or where the person asked to confirm first. A clear instruction needs no readback.' || : )" "1"
 
 printf 'RESULT: %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

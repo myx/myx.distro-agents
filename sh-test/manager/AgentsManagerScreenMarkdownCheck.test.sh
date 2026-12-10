@@ -100,7 +100,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigLookOf(){ ## show tag, roles tag, text -- the letters of the looks (roles) of the cells under the text, on the first line that holds it
 	printf '%s\n' "$rigOut" | "$rigPython" -I -c '
@@ -270,10 +270,10 @@ rigAssert "the raw log of a session leaves a Markdown text rendered: a text has 
 	"$( rigVal first.viewMode ) $( rigVal first.textMode ) $( rigHolds first 'task-a.md [markdown] [wrap]' ) $( rigHolds first '│Task A ' )" "raw summary 1 1"
 rigAssert "g shows that text raw, and leaves the mode of a session as it was" "$( rigVal raw.textMode ) $( rigVal raw.viewMode ) $( rigHolds raw 'task-a.md [raw] [wrap]' ) $( rigHolds raw '│# Task A' )" "raw raw 1 1"
 rigAssert "raw, a line longer than the window is broken at its words, none of it cut, the rest set in under it" \
-	"$( rigHolds raw '│RAWSTART one two' ) $( rigHolds raw 'RAWEND' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^raw|' | LC_ALL=C grep 'RAWSTART' | LC_ALL=C grep -c -F '…' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^raw|' | LC_ALL=C grep -c -E '│  [a-z-]+ .*RAWEND' )" "1 1 0 1"
+	"$( rigHolds raw '│RAWSTART one two' ) $( rigHolds raw 'RAWEND' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^raw|' | LC_ALL=C grep 'RAWSTART' | grep -c -F '…' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^raw|' | LC_ALL=C grep -c -E '│  [a-z-]+ .*RAWEND' )" "1 1 0 1"
 rigAssert "raw, a line broken keeps its own runs of blanks in each piece, broken between words" \
 	"$( rigHolds raw '│SPACED  aa   bb    cc  dd   ee    ff' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^raw|' | LC_ALL=C grep -c -E '│  [a-z]{2}  {1,3}[a-z]{2}  {1,3}[a-z]{2}' ) $( rigHolds raw 'END2' )" "1 1 1"
-rigAssert "with the lines cut, the long line stands whole, cut at the window" "$( rigHolds cut 'RAWSTART one two' ) $( rigHolds cut 'RAWEND' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^cut|' | LC_ALL=C grep 'RAWSTART' | LC_ALL=C grep -c -F '…' ) $( rigHolds cut 'task-a.md [raw] [cut]' )" "1 0 1 1"
+rigAssert "with the lines cut, the long line stands whole, cut at the window" "$( rigHolds cut 'RAWSTART one two' ) $( rigHolds cut 'RAWEND' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^cut|' | LC_ALL=C grep 'RAWSTART' | grep -c -F '…' ) $( rigHolds cut 'task-a.md [raw] [cut]' )" "1 0 1 1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN MARKDOWN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

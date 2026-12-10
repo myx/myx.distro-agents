@@ -98,7 +98,7 @@ AgentsToolsManagerWizardKey(){ ## key
 		*[!A-Z0-9_]*|'') return 1 ;;
 		*)
 			## a credential of some CLI service: the check of the preset's block decides whether this preset's service reads it
-			AgentsToolsManagerWizardCredentials | LC_ALL=C awk -F'\t' -v wantKey="$1" '$3 == wantKey { found = 1 ; } END { exit found ? 0 : 1 ; }' || return 1
+			AgentsToolsManagerWizardCredentials | awk -F'\t' -v wantKey="$1" '$3 == wantKey { found = 1 ; } END { exit found ? 0 : 1 ; }' || return 1
 			wizardScope=preset ; wizardRank=4
 		;;
 	esac
@@ -112,7 +112,7 @@ AgentsToolsManagerWizardWrite(){ ## scope, key, value
 	writeBefore="$( AgentsToolsManagerWizardValue "$1" "$2" )"
 	if [ -z "$3" ] ; then
 		type AgentsSettingsKeyNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
-		if [ -z "$writeBefore" ] && ! AgentsSettingsKeyNames "${MMDAPP%/}" "$1" "$2" | LC_ALL=C grep -qxF -- "$2" ; then
+		if [ -z "$writeBefore" ] && ! AgentsSettingsKeyNames "${MMDAPP%/}" "$1" "$2" | grep -qxF -- "$2" ; then
 			printf 'unchanged\t%s\t%s\n' "$1" "$2"
 			return 0
 		fi
@@ -129,7 +129,7 @@ AgentsToolsManagerWizardWrite(){ ## scope, key, value
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	writeErr="$( printf '%s\n' "$3" | AgentsToolsConfigOption "$1" --upsert-from-stdin "$2" 2>&1 > /dev/null )" || writeRc=$?
 	if [ "$writeRc" != 0 ] ; then
-		LC_ALL=C sed -n '/ERROR/{ p; q; }' <<< "$writeErr" >&2
+		sed -n '/ERROR/{ p; q; }' <<< "$writeErr" >&2
 		echo "$MDSC_CMD: ⛔ ERROR: $2 was not written to $1 -- the rows above were applied, this and the rest were not" >&2
 		return 1
 	fi
@@ -161,7 +161,7 @@ case "$1" in
 				## The local preset's own form chooses its model from the installed list, never a free
 				## text field: every chat model of the local AI feature that this host already has, read the same way --manager-feature-models reads an installed state,
 				## never by guessing from the tsv alone.
-				if AgentsToolsManagerFeatureNames 2> /dev/null | LC_ALL=C grep -q -x -F -- setup.feature-local-ai ; then
+				if AgentsToolsManagerFeatureNames 2> /dev/null | grep -q -x -F -- setup.feature-local-ai ; then
 					type AgentsToolsManagerFeatureCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.include"
 					readLocalCheck="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai 2> /dev/null )" || :
 					readLocalTsv="$MDLT_ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data/local-ai/models.tsv"
@@ -172,7 +172,7 @@ case "$1" in
 							readLocalState="$( printf '%s\n' "$readLocalCheck" | AgentsToolsManagerFeaturePartState setup.feature-local-ai "$readLocalModel" 2> /dev/null )" || readLocalState="unknown"
 							[ "$readLocalState" = installed ] || continue
 							printf 'option\tlocal-model\t%s\t%s\n' "$readLocalModel" "$readLocalModel"
-						done <<< "$( LC_ALL=C awk -F'\t' '/^#/ || NF < 6 { next ; } $2 == "chat" { print $1 ; }' "$readLocalTsv" )"
+						done <<< "$( awk -F'\t' '/^#/ || NF < 6 { next ; } $2 == "chat" { print $1 ; }' "$readLocalTsv" )"
 					fi
 				fi
 				for readKey in $agentsPresetEfforts ; do
@@ -187,10 +187,10 @@ case "$1" in
 					printf 'option\tpreset\t%s\t%s\n' "$readPreset" "$readPreset"
 					for readKey in $agentsPresetKeys ; do
 						case "$readKey" in PRESET_EXTEND|PRESET_ENDPOINT_URL|PRESET_CLI_SERVICE|PRESET_MODEL_OR_MACRO|PRESET_EFFORT|PRESET_INPUT_CACHE_TIME|PRESET_MODEL_TAKES_IMAGES|PRESET_CONTEXT_MAX_SIZE) ;; *) continue ;; esac
-						AgentsToolsManagerWizardRow preset "preset-$readPreset" "$readKey" | LC_ALL=C awk -F'\t' -v presetName="$readPreset" '$3 != "missing" { print $1 "\t" presetName "\t" $2 "\t" $3 "\t" $4 ; }'
+						AgentsToolsManagerWizardRow preset "preset-$readPreset" "$readKey" | awk -F'\t' -v presetName="$readPreset" '$3 != "missing" { print $1 "\t" presetName "\t" $2 "\t" $3 "\t" $4 ; }'
 					done
 					AgentsToolsManagerWizardCredentials | while IFS=$'\t' read -r readRow readService readKey ; do
-						AgentsToolsManagerWizardRow preset "preset-$readPreset" "$readKey" yes | LC_ALL=C awk -F'\t' -v presetName="$readPreset" '$3 != "missing" { print $1 "\t" presetName "\t" $2 "\t" $3 "\t" $4 ; }'
+						AgentsToolsManagerWizardRow preset "preset-$readPreset" "$readKey" yes | awk -F'\t' -v presetName="$readPreset" '$3 != "missing" { print $1 "\t" presetName "\t" $2 "\t" $3 "\t" $4 ; }'
 					done | LC_ALL=C sort -u
 				done <<< "$( AgentsToolsManagerWizardPresets )"
 				for readKey in SPAWN_TIER_LOW SPAWN_TIER_NORMAL SPAWN_TIER_HIGH ; do

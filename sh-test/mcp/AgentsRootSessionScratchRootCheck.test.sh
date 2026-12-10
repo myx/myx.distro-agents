@@ -93,7 +93,7 @@ rigDirYes(){ ## path -- yes when it is a folder
 	[ -d "$1" ] && printf yes || printf no
 }
 rigPathless(){ ## text -- yes when it carries no slash
-	printf '%s\n' "$1" | LC_ALL=C grep -q / && printf no || printf yes
+	printf '%s\n' "$1" | grep -q / && printf no || printf yes
 }
 rigBare(){ ## value -- yes when it is a bare name this package takes as a session
 	case "$1" in
@@ -197,7 +197,7 @@ mkdir -p "$rustWs/.local/agents" "$rustWs/.local/temp"
 ## root as it ends (AgentsTools.InternMcpServer.include, its trap and the `rm -rf` after `wait`).
 rigCall 2 mint > "$rigTmp/w1.in"
 rigServerLive "$rigTmp/w1.wire" "$rustWs" "$rigTmp/w1.pid"
-LC_ALL=C cat "$rigTmp/w1.in" >&9
+cat "$rigTmp/w1.in" >&9
 rigServerPid="$( cat "$rigTmp/w1.pid" )"
 rigAssert "the server's own start names its scratch root in this workspace" "$( rigYesNo "$rigServerPid" )" yes
 rustId=""
@@ -221,18 +221,18 @@ rigAssert "its folder is under that workspace's .local/agents/sessions" "$( rigD
 rigAssert "the token mint printed is kept there"                  "$( rigFileYes "$rustWs/.local/agents/sessions/$rustId/root-session.token" )" yes
 rigAssert "the server keeps the session in its own store under .local/temp" "$( rigFileYes "$rustStore" )" yes
 rigAssert "and that store holds the id and the token, on one line" \
-	"$( [ -s "$rustStore" ] && LC_ALL=C awk -v want="$rustId" 'NF == 2 && $1 == want { held = 1 ; } END { print ( held ? "yes" : "no" ) ; }' "$rustStore" || : )" yes
+	"$( [ -s "$rustStore" ] && awk -v want="$rustId" 'NF == 2 && $1 == want { held = 1 ; } END { print ( held ? "yes" : "no" ) ; }' "$rustStore" || : )" yes
 
 ## ---- 3. the run is recorded, so the console shows the session ----
 echo "-- 3. the session's run is recorded for the console, with the server's process as its run --"
 rustRecord="$rustWs/.local/agents/spawned/$rustId/$rustId.spawn.md"
 rigAssert "a spawn record of that session is under .local/agents/spawned" "$( rigFileYes "$rustRecord" )" yes
 rigAssert "it is marked a root harness session, and started"      \
-	"$( [ -s "$rustRecord" ] && LC_ALL=C grep -c -x -e 'start-context: root-harness' -e 'status: spawn-started' "$rustRecord" | LC_ALL=C tr -d ' ' || : )" 2
+	"$( [ -s "$rustRecord" ] && grep -c -x -e 'start-context: root-harness' -e 'status: spawn-started' "$rustRecord" | LC_ALL=C tr -d ' ' || : )" 2
 ## The mark that tells this record from a console run's: a console run's record names the run it started,
 ## a root-harness record names no console run at all. Read here so a later change to either is seen.
 rigAssert "and it names no console run, which is what marks it a root harness record" \
-	"$( [ -s "$rustRecord" ] && LC_ALL=C grep -c -x -e 'cli: claude-native' -e 'cli: claude' -e 'cli-setting:.*' "$rustRecord" | LC_ALL=C tr -d ' ' || : )" 0
+	"$( [ -s "$rustRecord" ] && grep -c -x -e 'cli: claude-native' -e 'cli: claude' -e 'cli-setting:.*' "$rustRecord" | LC_ALL=C tr -d ' ' || : )" 0
 rigAssert "and its run-process is the server's own pid"           \
 	"$( [ -n "$rigServerPid" ] && [ -s "$rustRecord" ] && LC_ALL=C sed -n "s/^run-process: \\($rigServerPid\\) .*/\\1/p" "$rustRecord" || : )" "$rigServerPid"
 rigServerLiveEnd "$rigTmp/w1.wire" 2

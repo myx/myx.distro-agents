@@ -28,7 +28,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHas(){ ## tag, text -- how many lines of that drawing hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigRole(){ ## tag, line counted from 1, the cells from and to counted from 1 -- the letter of each of those cells in a drawing of looks or of roles
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -n "${2}p" | LC_ALL=C cut -c"$3-$4"
@@ -279,9 +279,9 @@ rigAssert "after Esc, with nothing to close, the status line names the letters t
 rigAssert "Esc and then the hot letter of a menu opens that menu, as Alt with that letter does" "$( rigVal byEscS.menu )" "session:kill"
 rigAssert "the Esc that closed a menu is no Alt for the key after it, and neither is one whose key comes too late" "[$( rigVal afterMenuEsc.menu )] $( rigVal afterMenuEsc.quit ) $( rigVal late.quit )" "[] no no"
 rigAssert "a bare q does nothing in the Turbo Vision key map"        "$( rigVal bareQ.quit )" "no"
-rigAssert "the help names the keys as the style does" "$( rigVal help.dialogHolds | LC_ALL=C grep -c -F 'TAB, F6: Next window' ) $( rigVal help.dialogHolds | LC_ALL=C grep -c -F 'BSP: Up one level' ) $( rigVal help.dialogHolds | LC_ALL=C grep -c -F 'UP and DN move by a line' ) $( rigVal help.dialogHolds | LC_ALL=C grep -c -F 'ESC and then its letter' )" "1 1 1 1"
-rigAssert "u reads now, and ? opens the help: the keys from the declaration, those that act now first" "$( rigVal read.forced ) [$( rigVal help.dialogTitle )] $( rigVal help.dialogHolds | LC_ALL=C grep -c -F 'The keys that act now, on what is selected in the active window: / u, F5: Read now / m, F10: Menu / ^X, Alt-X: Exit' )" "count:asks,list:magic-team/activity [Keys] 1"
-rigAssert "then the other keys, none saying its action is not built since every action has its handler, and the menus by their letters" "$( rigVal help.dialogHolds | LC_ALL=C grep -c -F '(not built)' ) $( rigVal help.dialogHolds | LC_ALL=C grep -c -F '/ g: Go / s: Session / m: Member / c: Console / v: View / q: Question / h: Help /' )" "0 1"
+rigAssert "the help names the keys as the style does" "$( rigVal help.dialogHolds | grep -c -F 'TAB, F6: Next window' ) $( rigVal help.dialogHolds | grep -c -F 'BSP: Up one level' ) $( rigVal help.dialogHolds | grep -c -F 'UP and DN move by a line' ) $( rigVal help.dialogHolds | grep -c -F 'ESC and then its letter' )" "1 1 1 1"
+rigAssert "u reads now, and ? opens the help: the keys from the declaration, those that act now first" "$( rigVal read.forced ) [$( rigVal help.dialogTitle )] $( rigVal help.dialogHolds | grep -c -F 'The keys that act now, on what is selected in the active window: / u, F5: Read now / m, F10: Menu / ^X, Alt-X: Exit' )" "count:asks,list:magic-team/activity [Keys] 1"
+rigAssert "then the other keys, none saying its action is not built since every action has its handler, and the menus by their letters" "$( rigVal help.dialogHolds | grep -c -F '(not built)' ) $( rigVal help.dialogHolds | grep -c -F '/ g: Go / s: Session / m: Member / c: Console / v: View / q: Question / h: Help /' )" "0 1"
 rigAssert "the menus name the keys that need no function key"        "$( rigHas v '│ Read now                       u │' ) $( rigHas v '│ Interface style: the next      I │' ) $( rigHas v '│ Interface colours: the next    i │' ) $( rigHas v '│ Next window                  TAB │' ) $( rigHas v 'F5' ) $( rigHas v 'F9' )" "1 1 1 1 0 0"
 rigAssert "I takes the next style, Basic B/W, and a bare q ends nothing there either" "$( rigVal styled.style ) $( rigVal bwQ.quit )" "bw no"
 
@@ -393,9 +393,9 @@ show md
 box mgd
 box mgr roles
 RIGSCRIPT
-rigAssert "B/W: the same dialog, with no shadow, in reverse with the control that has the keys in bold" "$( rigRole bw 2 59 62 | LC_ALL=C tr -d w | LC_ALL=C cut -c1-2 ) $(( $( rigRole bw 31 3 62 | LC_ALL=C tr -d w | LC_ALL=C wc -c ) )) $( rigRole bwk 7 1 6 ) $( rigRole bwk 10 1 6 )" "gG 61 HRRRBB HRRR.."
+rigAssert "B/W: the same dialog, with no shadow, in reverse with the control that has the keys in bold" "$( rigRole bw 2 59 62 | LC_ALL=C tr -d w | LC_ALL=C cut -c1-2 ) $(( $( rigRole bw 31 3 62 | LC_ALL=C tr -d w | wc -c ) )) $( rigRole bwk 7 1 6 ) $( rigRole bwk 10 1 6 )" "gG 61 HRRRBB HRRR.."
 rigAssert "Magic: the same dialog in its own colour, a thin line on the bottom edge of the line over it, its title a tab on it, and of its last line, nothing on the top of a cell, its shadow, its buttons bars, one line more for their shadow" "$( rigHas mgd '▁▁' ) $( rigHas mgd '▁ A dialog of the rig ▁' ) $( rigHas mgd '▔' ) $( rigHas mgd '▀' ) $( rigHas mgd '    OK        Cancel   ' ) $( rigVal mg.dialogBox )" "2 1 0 0 1 30,4,60,32"
-rigAssert "its status line names the keys of the dialog, in its own names"  "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^md|//p' | LC_ALL=C sed -n '40p' | LC_ALL=C sed -e 's/|$//' -e 's/  *$//' )" " ⏎ OK  ⇥ Next  ⎋ Cancel"
+rigAssert "its status line names the keys of the dialog, in its own names"  "$( printf '%s\n' "$rigOut" | sed -n 's/^md|//p' | sed -n '40p' | sed -e 's/|$//' -e 's/  *$//' )" " ⏎ OK  ⇥ Next  ⎋ Cancel"
 
 echo "-- Turbo Vision: the shadow of a raised button is the ground of its cells --"
 rigRun <<'RIGSCRIPT'
@@ -502,9 +502,9 @@ lineColours, tabColours = lookColours(sys.argv[3]), lookColours(sys.argv[4])
 print("same" if lineColours[0] == tabColours[1] and lineColours[2] == tabColours[3] else "%s/%s %s/%s on %s/%s %s/%s" % (lineColours + tabColours))
 RIGPY
 }
-rigDown="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^nbd|//p' | LC_ALL=C grep -n '↓' | sed -n 1p | LC_ALL=C cut -d: -f1 )"
+rigDown="$( printf '%s\n' "$rigOut" | sed -n 's/^nbd|//p' | LC_ALL=C grep -n '↓' | sed -n 1p | LC_ALL=C cut -d: -f1 )"
 rigAssert "every style: under the top of a dialog its empty lines, as under its buttons, its text on the line after them (two lines under its top, one more under its buttons)" "$( for rigOne in tv bw nb ; do printf '[%s %s %s]' "$( rigVal "$rigOne.dialogBox" )" "$( rigVal "${rigOne}Under" )" "$( rigVal "${rigOne}Text" )" ; done )" "[30,4,60,32   What the rig asks.][30,4,60,32   What the rig asks.][30,4,60,32   What the rig asks.]"
-rigAssert "Basic B/W, whose buttons cast no shadow: an empty line under its buttons too" "[$( rigVal bwButtons | LC_ALL=C sed -e 's/^ *//' )] [$( rigVal bwFoot )]" "[[»OK«]  [ Cancel ]] []"
+rigAssert "Basic B/W, whose buttons cast no shadow: an empty line under its buttons too" "[$( rigVal bwButtons | sed -e 's/^ *//' )] [$( rigVal bwFoot )]" "[[»OK«]  [ Cancel ]] []"
 rigAssert "Magic: the line over a dialog and the line at its foot in the colour of the ground of its title tab, in each of its colours; the marks of a scroll in the look they had" "$( for rigOne in nb:nu-blue ng:nu-gray ns:nu-system ; do rigTag="${rigOne%%:*}r" ; printf '[%s %s]' "$( rigLineOnTab "${rigOne#*:}" "$( rigRole "$rigTag" 1 2 2 )" T )" "$( rigLineOnTab "${rigOne#*:}" "$( rigRole "$rigTag" 32 2 2 )" T )" ; done ) $( rigRole nbs "${rigDown:-1}" 59 59 ) $( rigGround nu-blue G )" "[same same][same same][same same] G black/cyan 16/87 dialog cyan 87"
 rigAssert "Magic: the title tab of a dialog at its left, three cells in; a long one cut to leave three cells of the line at its right" "[$( rigVal nbTop )] [$( rigVal longTop )]" "[$( rigRepeat ▁ 3 ) A dialog of the rig $( rigRepeat ▁ 36 )] [$( rigRepeat ▁ 3 ) A title far longer than the box that holds it can s… $( rigRepeat ▁ 3 )]"
 rigAssert "Magic: the shadow at the right of a dialog starts beside its second line; beside its first stays what lies there" "$( [ "$( rigRole nbr 2 61 61 )" = z ] && echo shadow || echo under ) $( rigRole nbr 3 61 61 )" "under z"
@@ -550,7 +550,7 @@ signal SIGTERM
 end end
 cursor gone"
 rigCursor(){ ## tag -- whether the cursor shows, the field it stands in, what stands before it there, the button that has the keys
-	printf '%s %s %s %s' "$( rigVal "$1.shown" )" "$( rigVal "$1.field" )" "$( rigVal "$1.before" | LC_ALL=C sed -e 's/^\[//' )" "$( rigVal "$1.focus" )"
+	printf '%s %s %s %s' "$( rigVal "$1.shown" )" "$( rigVal "$1.field" )" "$( rigVal "$1.before" | sed -e 's/^\[//' )" "$( rigVal "$1.focus" )"
 }
 for rigOne in nu-blue tv-system bw-system ; do
 	printf '%s\n' "$rigSteps" > "$rigTmp/steps"

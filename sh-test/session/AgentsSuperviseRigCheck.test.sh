@@ -68,7 +68,7 @@ printf '%s\n' '#!/bin/sh' '## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) -- 
 cp "$rigRig/DistroAgentsConsole.sh" "$rigHere/DistroAgentsConsole.sh"
 chmod +x "$rigRig/DistroAgentsConsole.sh" "$rigHere/DistroAgentsConsole.sh"
 : > "$rigTmp/launches"
-rigLaunches(){ LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/launches" ; }
+rigLaunches(){ awk 'END { print NR + 0 ; }' "$rigTmp/launches" ; }
 
 rigPass=0 ; rigFail=0
 rigAssert(){ ## what is asserted, got, want
@@ -124,28 +124,28 @@ rigIn(){ ## store, item stem -- the state that holds it, or nowhere
 echo "-- 1. the scan of a named rig --"
 rigScan="$( rigOp "$rigHere" --supervise-scan --workspace "$rigRig" )"
 rigAssert "the rig's own open record is reported, under the rig's name" \
-	"$( printf '%s\n' "$rigScan" | LC_ALL=C grep -c '^dead rig rigsta' )" "1"
-rigAssert "and this workspace's record is not in that read at all" "$( printf '%s\n' "$rigScan" | LC_ALL=C grep -c 'herestal' )" "0"
+	"$( printf '%s\n' "$rigScan" | grep -c '^dead rig rigsta' )" "1"
+rigAssert "and this workspace's record is not in that read at all" "$( printf '%s\n' "$rigScan" | grep -c 'herestal' )" "0"
 rigScanHere="$( rigOp "$rigHere" --supervise-scan --workspace "$rigHere" )"
 rigAssert "the same read of this workspace names this one, and the rig not at all" \
-	"$( printf '%s\n' "$rigScanHere" | LC_ALL=C grep -c '^dead here herestal' ):$( printf '%s\n' "$rigScanHere" | LC_ALL=C grep -c 'rigsta' )" "1:0"
+	"$( printf '%s\n' "$rigScanHere" | grep -c '^dead here herestal' ):$( printf '%s\n' "$rigScanHere" | grep -c 'rigsta' )" "1:0"
 
 echo "-- 2. the resume of the rig's dead run, from the rig's own board --"
 rigOut="$( rigOp "$rigHere" --supervise-resume --workspace "$rigRig" )"
-rigAssert "the run is resumed, under the rig's name" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^resumed rig rigdead ' )" "1"
+rigAssert "the run is resumed, under the rig's name" "$( printf '%s\n' "$rigOut" | grep -c '^resumed rig rigdead ' )" "1"
 rigAssert "it was started again once" "$( rigLaunches )" "1"
 rigAssert "and its item left the rig's review, in the rig's store" "$( rigIn "$rigRigStore" item-rig )" "running"
 
 echo "-- 3. this workspace's items of the same names are untouched --"
 rigAssert "the decoy in this workspace's board is where it was" "$( rigIn "$rigHereStore" item-rig )" "running"
 rigAssert "and the rig's other run, whose item is only in this workspace's board, is held naming the rig's state" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^held rig riglost .*no board state' )" "1"
+	"$( printf '%s\n' "$rigOut" | grep -c '^held rig riglost .*no board state' )" "1"
 rigAssert "so this workspace's item of that name was not taken up" "$( rigIn "$rigHereStore" item-lost )" "review"
 rigAssert "and no second launch was made" "$( rigLaunches )" "1"
 
 echo "-- 4. this workspace's own run is resumed from this workspace's board --"
 rigOut2="$( rigOp "$rigHere" --supervise-resume --workspace "$rigHere" )"
-rigAssert "its own dead run is resumed" "$( printf '%s\n' "$rigOut2" | LC_ALL=C grep -c '^resumed here riglost ' )" "1"
+rigAssert "its own dead run is resumed" "$( printf '%s\n' "$rigOut2" | grep -c '^resumed here riglost ' )" "1"
 rigAssert "and its item left its review" "$( rigIn "$rigHereStore" item-lost )" "running"
 
 if [ "$rigFail" -ne 0 ] ; then

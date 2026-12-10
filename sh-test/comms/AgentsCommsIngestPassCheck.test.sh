@@ -50,7 +50,7 @@ rigMethod="" rigChan="" rigPrev=""
 for rigArg in "$@" ; do
 	case "$rigArg" in
 		https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ; rigMethod="${rigMethod%%\?*}" ;;
-		channel@*) [ -f "${rigArg#channel@}" ] && rigChan="$( LC_ALL=C cat "${rigArg#channel@}" )" ;;
+		channel@*) [ -f "${rigArg#channel@}" ] && rigChan="$( cat "${rigArg#channel@}" )" ;;
 		channel=*) rigChan="${rigArg#channel=}" ;;
 	esac
 done
@@ -90,14 +90,14 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigReads(){ [ -f "$rigScn/calls" ] || { printf '0\n' ; return 0 ; } ; LC_ALL=C awk '$1 == "conversations.history" { callCount++ ; } END { print callCount + 0 ; }' "$rigScn/calls" ; }
+rigReads(){ [ -f "$rigScn/calls" ] || { printf '0\n' ; return 0 ; } ; awk '$1 == "conversations.history" { callCount++ ; } END { print callCount + 0 ; }' "$rigScn/calls" ; }
 rigFileIn(){ ## file, needle -- yes where the file holds the needle
-	case "$( LC_ALL=C cat "$1" 2> /dev/null )" in *"$2"*) printf 'yes' ;; *) printf 'no' ;; esac
+	case "$( cat "$1" 2> /dev/null )" in *"$2"*) printf 'yes' ;; *) printf 'no' ;; esac
 }
-rigEvents(){ LC_ALL=C cat "$rigStore/$1"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt 2> /dev/null ; }
-rigEventCount(){ rigEvents "$1" | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' ; }
-rigPointer(){ LC_ALL=C cat "$rigStore/$1/.ingest.txt" 2> /dev/null ; }
-rigList(){ LC_ALL=C cat "$rigState/sources.txt" 2> /dev/null ; }
+rigEvents(){ cat "$rigStore/$1"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt 2> /dev/null ; }
+rigEventCount(){ rigEvents "$1" | awk 'NF' | awk 'END { print NR ; }' ; }
+rigPointer(){ cat "$rigStore/$1/.ingest.txt" 2> /dev/null ; }
+rigList(){ cat "$rigState/sources.txt" 2> /dev/null ; }
 ## A source pulled since its ingest: its state file newer than its pointer, and its pointer long past its own TTL.
 rigPulled(){ touch -t 202601010000 "$rigStore/$1/.ingest.txt" ; sleep 1 ; touch "$rigStore/$1/.state.txt" ; }
 ## The moment the list was written, in whole seconds: a rebuild moves it, and a pass that keeps the list leaves it alone.
@@ -113,16 +113,16 @@ rigIngestPass(){ ## the budget
 }
 
 echo "-- 0. the control: the rig's store holds the channel sources this check wrote, and the fake records every call --"
-rigAssert "three conversation sources" "$( LC_ALL=C awk '$1 == "slack-conversation" { sourceCount++ ; } END { print sourceCount + 0 ; }' "$rigStore"/*/.state.txt )" 3
+rigAssert "three conversation sources" "$( awk '$1 == "slack-conversation" { sourceCount++ ; } END { print sourceCount + 0 ; }' "$rigStore"/*/.state.txt )" 3
 rigAssert "and not one channel was read yet" "$( rigReads )" 0
 
 echo "-- 1. a due channel source is ingested, and its pointer is the last id it wrote --"
 rigIngestPass 1
 rigAssert "the pass ran" "$?" 0
-rigAssert "the list holds the three sources" "$( rigList | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' )" 3
+rigAssert "the list holds the three sources" "$( rigList | awk 'NF' | awk 'END { print NR ; }' )" 3
 rigAssert "it read one channel" "$( rigReads )" 1
 rigAssert "the first source of the list holds its message" "$( rigEventCount slack-CRIGONE001 )" 1
-rigAssert "its pointer is that event's own id" "$( rigPointer slack-CRIGONE001 )" "$( rigEvents slack-CRIGONE001 | LC_ALL=C cut -f1 | LC_ALL=C sed -n '1p' )"
+rigAssert "its pointer is that event's own id" "$( rigPointer slack-CRIGONE001 )" "$( rigEvents slack-CRIGONE001 | LC_ALL=C cut -f1 | sed -n '1p' )"
 rigAssert "and it is the EventIdentifier form" \
 	"$( rigPointer slack-CRIGONE001 | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { formCount++ ; } END { print formCount + 0 ; }' )" 1
 
@@ -141,8 +141,8 @@ echo "-- 3. a source read as the bot is ingested, handed on as --as-bot --"
 rigSource slack-bot-CRIGBOT001 CRIGBOT001 true
 rigIngestPass 3
 rigAssert "the pass ran" "$?" 0
-rigAssert "the bot source is in the pass's list" "$( rigList | LC_ALL=C grep -c -F 'CRIGBOT001' )" 1
-rigAssert "its row carries the bot flag" "$( rigList | LC_ALL=C awk -F'\t' '$2 == "CRIGBOT001" { print $4 ; }' )" true
+rigAssert "the bot source is in the pass's list" "$( rigList | grep -c -F 'CRIGBOT001' )" 1
+rigAssert "its row carries the bot flag" "$( rigList | awk -F'\t' '$2 == "CRIGBOT001" { print $4 ; }' )" true
 rigAssert "and it holds a pointer, so it is read again when its state moves" \
 	"$( [ -e "$rigStore/slack-bot-CRIGBOT001/.ingest.txt" ] && printf pointer || printf none )" pointer
 rigAssert "and its message was written as an event" "$( rigEventCount slack-bot-CRIGBOT001 )" 1
@@ -162,9 +162,9 @@ rigPulled slack-CRIGONE001
 rigPulled slack-CRIGTHREE01
 rigPulled slack-CRIGTWO001
 rigIngestPass 1
-rigFirst="$( LC_ALL=C cat "$rigState/turn" 2> /dev/null )"
+rigFirst="$( cat "$rigState/turn" 2> /dev/null )"
 rigIngestPass 1
-rigSecond="$( LC_ALL=C cat "$rigState/turn" 2> /dev/null )"
+rigSecond="$( cat "$rigState/turn" 2> /dev/null )"
 rigAssert "the first pass served one source" "$( [ -n "$rigFirst" ] && printf served || printf none )" served
 rigAssert "and the next pass served another" "$( [ -n "$rigSecond" ] && [ "$rigSecond" != "$rigFirst" ] && printf another || printf "same ($rigFirst then $rigSecond)" )" another
 
@@ -173,7 +173,7 @@ mkdir -p "$rigStore/slack-CRIGNONE001"
 printf '1793600000 0 0\n## target=CRIGNONE001 channel=CRIGNONE001\n' > "$rigStore/slack-CRIGNONE001/.state.txt"
 rigIngestPass 0
 rigAssert "the pass ran" "$?" 0
-rigAssert "it is in no pass's list" "$( rigList | LC_ALL=C grep -c -F 'CRIGNONE001' )" 0
+rigAssert "it is in no pass's list" "$( rigList | grep -c -F 'CRIGNONE001' )" 0
 
 echo "-- 7. the client's protocol lines stay out of the reader's log, and its other lines reach it --"
 printf '%s\n' '#!/bin/sh' "printf '%s\\n' 'X-Request-Detail: slack-workspace=rig; client-member=keeper-rig; channel-id=CRIGONE001' 'ACTING_IDENTITY=keeper-rig' 'RESPONSE_BODY_STATE=present' 'RESPONSE_BODY={\"ok\":true}' 'WARNING: a rig line of the client' >&2" 'exit 0' > "$rigTmp/rig-ingest"
@@ -188,8 +188,8 @@ rigPulled slack-CRIGONE001
 		AgentsCommsTransferSlack(){ return 0 ; }
 		AgentsToolsCollectCommit(){ return 0 ; }
 		AgentsCommsSweepPass 1' _ "$rigInclude" ) > "$rigScn/sweep.out" 2> "$rigScn/sweep.log"
-rigAssert "the log holds the client's WARNING line" "$( LC_ALL=C awk '$0 == "WARNING: a rig line of the client" { warningCount++ ; } END { print warningCount + 0 ; }' "$rigScn/sweep.log" )" 1
-rigAssert "and none of its protocol lines" "$( LC_ALL=C awk '/^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=|RESPONSE_BODY=)/ { protocolCount++ ; } END { print protocolCount + 0 ; }' "$rigScn/sweep.log" )" 0
+rigAssert "the log holds the client's WARNING line" "$( awk '$0 == "WARNING: a rig line of the client" { warningCount++ ; } END { print warningCount + 0 ; }' "$rigScn/sweep.log" )" 1
+rigAssert "and none of its protocol lines" "$( awk '/^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=|RESPONSE_BODY=)/ { protocolCount++ ; } END { print protocolCount + 0 ; }' "$rigScn/sweep.log" )" 0
 
 echo "-- 8. the kept list is rebuilt when the store's shape moved, and not on a pass that changed nothing --"
 rigIngestPass 0
@@ -201,7 +201,7 @@ rigAssert "a pass over a store nothing moved wrote no list" "$( [ -n "$rigAgeOne
 rigSource slack-CRIGFOUR01 CRIGFOUR01 false
 sleep 1
 rigIngestPass 0
-rigAssert "a source added since is in the list, so it was rebuilt" "$( rigList | LC_ALL=C awk -F'\t' '$2 == "CRIGFOUR01" { rowCount++ ; } END { print rowCount + 0 ; }' )" 1
+rigAssert "a source added since is in the list, so it was rebuilt" "$( rigList | awk -F'\t' '$2 == "CRIGFOUR01" { rowCount++ ; } END { print rowCount + 0 ; }' )" 1
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

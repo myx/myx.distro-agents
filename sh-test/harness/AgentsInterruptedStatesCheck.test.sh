@@ -48,7 +48,7 @@ printf -- '---\nname: rig-a\n---\nmember skill\n' > "$rigTmp/skills/rig-a/SKILL.
 ## A process this check starts and signals later is noted with when it began, and is signalled only while its pid is
 ## still that process. Whatever a case left running is ended on the way out, and the rig goes with it.
 rigUnder(){ ## pid -- every process under it now, one on a line
-	ps -A -o pid= -o ppid= 2> /dev/null | LC_ALL=C awk -v root="$1" '{ ppid[ $1 ] = $2 ; } END { for ( pid in ppid ) { top = pid ; hops = 0 ; while ( ( top in ppid ) && top != root && hops++ < 64 ) top = ppid[ top ] ; if ( top == root && pid != root ) print pid ; } ; }'
+	ps -A -o pid= -o ppid= 2> /dev/null | awk -v root="$1" '{ ppid[ $1 ] = $2 ; } END { for ( pid in ppid ) { top = pid ; hops = 0 ; while ( ( top in ppid ) && top != root && hops++ < 64 ) top = ppid[ top ] ; if ( top == root && pid != root ) print pid ; } ; }'
 }
 rigStop(){ ## pid of a background job of this shell that is running
 	kill -KILL "$1" $( rigUnder "$1" ) 2> /dev/null ; wait "$1" 2> /dev/null
@@ -76,7 +76,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHas(){ ## file, fixed string -- yes or no
-	LC_ALL=C grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 
 echo "-- 1. a tool task ended at the ceiling carries the ceiling's words on its handle --"
@@ -132,9 +132,9 @@ rigProbeOut="$rigTmp/probe.out"
 ( cd "$rigTmp/ws" && env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$rigReadSession" \
 	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitLocal.include" ; waitSessionId="$MDAT_SPAWN_SESSION_ID" ; AgentsWaitProbeProcess rig-a process-9 "" "$1" ; printf "%s" "$?"' rig "$rigProbeOut" ) > "$rigTmp/probe.rc" 2> "$rigTmp/probe.err"
 rigAssert "the probe read the handle"                            "$( cat "$rigTmp/probe.rc" )" "0"
-rigAssert "its state line is the one it always printed"          "$( LC_ALL=C sed -n 's/^\(State: FINISHED, exit status 137\)$/\1/p' "$rigProbeOut" | head -1 )" "State: FINISHED, exit status 137"
-rigAssert "it says on its own line that a signal ended it"       "$( LC_ALL=C grep -c -x 'End: ENDED BY A SIGNAL (exit status 137), so its output stops where that signal caught it and may be incomplete.' "$rigProbeOut" )" "1"
-rigAssert "and names the limit the handle carries, on a line of its own" "$( LC_ALL=C grep -c -x 'End: ended at the ceiling of 3 seconds.' "$rigProbeOut" )" "1"
+rigAssert "its state line is the one it always printed"          "$( sed -n 's/^\(State: FINISHED, exit status 137\)$/\1/p' "$rigProbeOut" | head -1 )" "State: FINISHED, exit status 137"
+rigAssert "it says on its own line that a signal ended it"       "$( grep -c -x 'End: ENDED BY A SIGNAL (exit status 137), so its output stops where that signal caught it and may be incomplete.' "$rigProbeOut" )" "1"
+rigAssert "and names the limit the handle carries, on a line of its own" "$( grep -c -x 'End: ended at the ceiling of 3 seconds.' "$rigProbeOut" )" "1"
 rigAssert "and never calls that output complete"                 "$( rigHas "$rigProbeOut" "so its output is complete" )" no
 
 echo "-- 4. a Wait that could read none of its sources --"
@@ -150,7 +150,7 @@ rigAssert "and the sources whose reads failed are named"         "$( rigHas "$ri
 rigAssert "and the failed source is named in that line"          "$( rigHas "$rigTmp/wait-failed.out" "[file:$rigTmp/unreadable-source]" )" yes
 echo "-- 4b. control: a wait that read its source and found it quiet --"
 rigCall Wait "{\"sources\":\"file:$rigTmp/readable-source\",\"timeout\":6}" "rig-interrupt-wait-ok" wait-quiet
-rigAssert "control: a quiet wait reports its TIMEOUT on one line"   "$( LC_ALL=C grep -c '^WAIT-RESULT: TIMEOUT (' "$rigTmp/wait-quiet.out" )" "1"
+rigAssert "control: a quiet wait reports its TIMEOUT on one line"   "$( grep -c '^WAIT-RESULT: TIMEOUT (' "$rigTmp/wait-quiet.out" )" "1"
 rigAssert "control: it reports no failed probe"                  "$( rigHas "$rigTmp/wait-quiet.out" "probes that could not run this wait" )" no
 
 echo "-- 5. a check ended at its time limit --"
@@ -172,7 +172,7 @@ rigRunDir="$( readlink "$rigRunWs/.local/temp/mdat-tests/latest" 2> /dev/null )"
 rigRunDir="${rigRunDir:-$( find "$rigRunWs/.local/temp/mdat-tests" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | LC_ALL=C sort | tail -1 )}"
 rigRunDir="${rigRunDir%/}"
 [ -n "$rigRunDir" ] && [ -d "$rigRunDir" ] || rigRefuse "the run left no run folder under $rigRunWs/.local/temp/mdat-tests"
-rigAssert "the test's receipt says a limit ended it"             "$( LC_ALL=C sed -n 's/^ended-by=//p' "$rigRunDir/RigHang.receipt" 2> /dev/null | head -1 )" "time-limit"
+rigAssert "the test's receipt says a limit ended it"             "$( sed -n 's/^ended-by=//p' "$rigRunDir/RigHang.receipt" 2> /dev/null | head -1 )" "time-limit"
 rigAssert "the test's own log carries the limit's words"          "$( rigHas "$rigRunDir/RigHang.log" "ended at its time limit of 2 seconds" )" yes
 rigAssert "the FAIL line of the run names the limit"              "$( rigHas "$rigTmp/run.out" "RigHang" )$( rigHas "$rigTmp/run.out" "time-limit" )" "yesyes"
 rigAssert "the summary names it too"                             "$( rigHas "$rigRunDir/summary.txt" "FAIL RigHang rc=142 time-limit" )" yes
@@ -205,7 +205,7 @@ rigAssert "control: it returns 0 and names no unread source"       "$( cat "$rig
 
 echo "-- 7. the reason a run ended at the spawn bound --"
 rigLift(){ ## file, function name -- the function whole, from its opening line to its closing brace
-	LC_ALL=C awk -v wantName="$2" '
+	awk -v wantName="$2" '
 		index( $0, wantName "(){" ) == 1 { inFn = 1 ; }
 		inFn { print ; }
 		inFn && /^\}$/ { inFn = 0 ; seen++ ; }

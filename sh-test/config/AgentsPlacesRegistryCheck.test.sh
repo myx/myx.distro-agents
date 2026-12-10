@@ -55,13 +55,13 @@ rigCut(){ ## -- stdin with the rig tree written T
 	LC_ALL=C sed "s|$rigTmp|T|g"
 }
 rigLocal(){ ## workspace name -- its local rows, name:kind:ceiling:path:declared-by, sorted, one line
-	LC_ALL=C awk -F'\t' '{ print $1 ":" $2 ":" $3 ":" $4 ":" $5 ; }' "$rigTmp/$1/.local/agents/directories.registry" 2>/dev/null | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
+	awk -F'\t' '{ print $1 ":" $2 ":" $3 ":" $4 ":" $5 ; }' "$rigTmp/$1/.local/agents/directories.registry" 2>/dev/null | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
 }
 rigShared(){ ## -- the machine pointers of rigRunHome, name:workspace basename, sorted, one line
-	LC_ALL=C awk -F'\t' '{ homeBase = $2 ; sub( /.*\//, "", homeBase ) ; print $1 ":" homeBase ; }' "$rigRunHome/.agents/magic-team/directories.registry" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
+	awk -F'\t' '{ homeBase = $2 ; sub( /.*\//, "", homeBase ) ; print $1 ":" homeBase ; }' "$rigRunHome/.agents/magic-team/directories.registry" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
 }
 rigN(){ ## file, fixed text -- how many lines hold it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2>/dev/null || :
+	grep -c -F -- "$2" "$1" 2>/dev/null || :
 }
 rigList(){ ## workspace name -- --owner-workspace-list from there, rows cut to one line
 	rigRun "$1" --owner-workspace-list
@@ -110,11 +110,11 @@ rigAssert "an absent path is kept, with one warning" "$( rigN "$rigTmp/err" 'pla
 echo "-- 2. both registries --"
 rigAssert "the local registry starts with the workspace's own row" "$( head -n 1 "$rigTmp/ws-main/.local/agents/directories.registry" | rigCut )" "$( printf 'ws-main\tworkspace\tread-write\tT/ws-main\tworkspace' )"
 rigAssert "the machine registry holds pointers only: each name and the declaring workspace" "$( rigShared )" "dir-one:ws-main gone:ws-main home-dir:ws-main rel-dir:ws-main ws-main:ws-main ws-side:ws-main "
-rigAssert "and two columns on every line" "$( LC_ALL=C awk -F'\t' 'NF != 2' "$rigHome/.agents/magic-team/directories.registry" | LC_ALL=C grep -c . )" 0
+rigAssert "and two columns on every line" "$( awk -F'\t' 'NF != 2' "$rigHome/.agents/magic-team/directories.registry" | grep -c . )" 0
 rigRun ws-two --intern-directory-register
 rigRun ws-three --intern-directory-register
 rigAssert "another workspace's registration adds its own pointers and keeps ws-main's" \
-	"$( rigShared | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c ':ws-main$' ) $( rigShared | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c ':ws-two$' ) $( rigShared | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c ':ws-three$' )" "6 5 2"
+	"$( rigShared | LC_ALL=C tr ' ' '\n' | grep -c ':ws-main$' ) $( rigShared | LC_ALL=C tr ' ' '\n' | grep -c ':ws-two$' ) $( rigShared | LC_ALL=C tr ' ' '\n' | grep -c ':ws-three$' )" "6 5 2"
 rigWsMake ws-two \
 	"magic-team:directory:dir-one:ceiling-read:$rigTmp/dir-one:*" \
 	"magic-team:directory:two-only:ceiling-write:$rigTmp/dir-one/two:*" \
@@ -122,8 +122,8 @@ rigWsMake ws-two \
 	"magic-team:team-member:skillset/keeper-home:*"
 rigRun ws-two --intern-directory-register
 rigAssert "a rewrite drops a directive gone from its project, in both registries, and touches no other workspace's row" \
-	"$( rigLocal ws-two | LC_ALL=C grep -c temp-only ) $( rigShared | LC_ALL=C grep -c temp-only ) $( rigShared | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c ':ws-main$' ) $( rigShared | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c ':ws-three$' )" "0 0 6 2"
-rigAssert "no lock is left behind" "$( find "$rigTmp" "$rigHome" -name '*.lock' -type d 2>/dev/null | LC_ALL=C grep -c . )" 0
+	"$( rigLocal ws-two | grep -c temp-only ) $( rigShared | grep -c temp-only ) $( rigShared | LC_ALL=C tr ' ' '\n' | grep -c ':ws-main$' ) $( rigShared | LC_ALL=C tr ' ' '\n' | grep -c ':ws-three$' )" "0 0 6 2"
+rigAssert "no lock is left behind" "$( find "$rigTmp" "$rigHome" -name '*.lock' -type d 2>/dev/null | grep -c . )" 0
 mkdir -p "$rigHome/.agents/magic-team/directories.registry.lock"
 cp "$rigHome/.agents/magic-team/directories.registry" "$rigTmp/shared.before"
 rigRun ws-three --intern-directory-register
@@ -135,7 +135,7 @@ rigAssert "accepted sibling: with the lock released the same run passes" "$rigRc
 
 echo "-- 3. duplicates --"
 rigMainList="$( rigList ws-main )"
-rigAssert "the same name and path in two workspaces is one place" "$( printf '%s' "$rigMainList" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c '^dir-one[:@]' )" 1
+rigAssert "the same name and path in two workspaces is one place" "$( printf '%s' "$rigMainList" | LC_ALL=C tr ' ' '\n' | grep -c '^dir-one[:@]' )" 1
 rigAssert "the same name with other paths and no local row: each written name@workspace" \
 	"$( printf '%s' "$rigMainList" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep '^shared-name' | LC_ALL=C cut -d: -f1,4 | LC_ALL=C tr '\n' ' ' )" "shared-name@ws-two:T/dir-a shared-name@ws-three:T/dir-b "
 rigAssert "with one warning" "$( rigN "$rigTmp/err" 'place shared-name names 2 different paths in other workspaces, written shared-name@ws-two, shared-name@ws-three' ) $( rigN "$rigTmp/err" 'WARNING' )" "1 1"
@@ -144,12 +144,12 @@ rigAssert "a local row wins the bare name, the other is name@workspace, and no w
 	"$( printf '%s' "$rigTwoList" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep '^shared-name' | LC_ALL=C cut -d: -f1,4 | LC_ALL=C tr '\n' ' ' ) $( rigN "$rigTmp/err" 'WARNING' )" "shared-name:T/dir-a shared-name@ws-three:T/dir-b  0"
 
 echo "-- 4. registration, the earlier list, and the readers --"
-rigWsArm="$( LC_ALL=C awk '/^\t--make-workspace-integrations\)/ { armOn = 1 ; } armOn { print ; } armOn && /^\t;;/ { exit ; }' "$rigHere/config/AgentsTools.Make.include" )"
+rigWsArm="$( awk '/^\t--make-workspace-integrations\)/ { armOn = 1 ; } armOn { print ; } armOn && /^\t;;/ { exit ; }' "$rigHere/config/AgentsTools.Make.include" )"
 rigAssert "every update registers the workspace: --make-workspace-integrations runs the registration, then the member homes after the part of the install that writes the member registry" \
-	"$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/DistroAgentsTools --intern-directory-register / { registerAt = NR ; } /DistroAgentsTools --install-workspace-integrations / && ! installAt { installAt = NR ; } /DistroAgentsTools --intern-member-home-register / { homeAt = NR ; } END { print ( registerAt > 0 && registerAt < installAt && installAt < homeAt ) ? "ordered" : "not ordered" ; }' )" ordered
+	"$( printf '%s\n' "$rigWsArm" | awk '/DistroAgentsTools --intern-directory-register / { registerAt = NR ; } /DistroAgentsTools --install-workspace-integrations / && ! installAt { installAt = NR ; } /DistroAgentsTools --intern-member-home-register / { homeAt = NR ; } END { print ( registerAt > 0 && registerAt < installAt && installAt < homeAt ) ? "ordered" : "not ordered" ; }' )" ordered
 ## The row counts the operations that register a workspace. The install reads the registry file to place a path in a rig (AgentsToolsInstallRigWorkspacePlace), and reading it registers nothing, so the file name is not what the row looks for.
-rigAssert "the member install registers no workspace" "$( LC_ALL=C grep -c -e '--owner-workspace-upsert' -e '--intern-directory-register' "$rigHere/config/AgentsTools.Install.include" )" 0
-rigAssert "the * grant expansion walks the known workspace roots, this workspace first" "$( LC_ALL=C grep -c 'agentsGrantsRoots="$( LocalToolsPlacesWorkspaceRoots "$regWs" )"' "$rigHere/grants/AgentsTools.Grants.include" )" 1
+rigAssert "the member install registers no workspace" "$( grep -c -e '--owner-workspace-upsert' -e '--intern-directory-register' "$rigHere/config/AgentsTools.Install.include" )" 0
+rigAssert "the * grant expansion walks the known workspace roots, this workspace first" "$( grep -c 'agentsGrantsRoots="$( LocalToolsPlacesWorkspaceRoots "$regWs" )"' "$rigHere/grants/AgentsTools.Grants.include" )" 1
 rigRoots(){ ## workspace name -- LocalToolsPlacesWorkspaceRoots from there under rigRunHome
 	env -i HOME="$rigRunHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" bash -c '. "$1/LocalTools.Places.include" ; LocalToolsPlacesWorkspaceRoots "$MMDAPP"' rig "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places" | rigCut | LC_ALL=C tr '\n' ' '
 }
@@ -191,7 +191,7 @@ rigAssert "the coordinator's list: name, kind, ceiling, path, presence" \
 echo "-- 5. the owner ops --"
 rigRun ws-main --owner-workspace-upsert "$rigTmp/plain-dir/" --kind directory --ceiling read-only
 rigAssert "upsert a directory: an owner row, the trailing slash dropped, the basename its name" "$rigRc $( rigLocal ws-main | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep '^plain-dir:' )" "0 plain-dir:directory:read-only:T/plain-dir:owner"
-rigAssert "and its pointer" "$( rigShared | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c '^plain-dir:ws-main$' )" 1
+rigAssert "and its pointer" "$( rigShared | LC_ALL=C tr ' ' '\n' | grep -c '^plain-dir:ws-main$' )" 1
 cp "$rigTmp/ws-main/.local/agents/directories.registry" "$rigTmp/local.before"
 rigRun ws-main --owner-workspace-upsert "$rigTmp/plain-dir" --kind directory --ceiling ceiling-read
 rigAssert "the same row again changes nothing" "$rigRc $( rigN "$rigTmp/err" 'already tracked: plain-dir' ) $( cmp -s "$rigTmp/local.before" "$rigTmp/ws-main/.local/agents/directories.registry" && printf same || printf changed )" "0 1 same"
@@ -199,7 +199,7 @@ rigRun ws-main --owner-workspace-upsert "$rigTmp/ws-far" --name far-ws
 rigAssert "--name names it; a workspace by default, read-write" "$rigRc $( rigLocal ws-main | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep '^far-ws:' )" "0 far-ws:workspace:read-write:T/ws-far:owner"
 rigUpsertRefusal(){ ## arguments... -- rc and the first error line, after the op
 	rigRun ws-main --owner-workspace-upsert "$@"
-	printf '%s %s' "$rigRc" "$( LC_ALL=C grep -m1 '⛔' "$rigTmp/err" | LC_ALL=C sed 's/^.*--owner-workspace-upsert: //' | rigCut )"
+	printf '%s %s' "$rigRc" "$( LC_ALL=C grep -m1 '⛔' "$rigTmp/err" | sed 's/^.*--owner-workspace-upsert: //' | rigCut )"
 }
 cp "$rigTmp/ws-main/.local/agents/directories.registry" "$rigTmp/local.before"
 rigAssert "a relative path is refused" "$( rigUpsertRefusal rel/path )" "1 path must be absolute: rel/path"
@@ -212,7 +212,7 @@ rigAssert "and no refusal wrote anything" "$( cmp -s "$rigTmp/local.before" "$ri
 rigRun ws-main --owner-workspace-upsert "$rigTmp/ws-main"
 rigAssert "this workspace's own path is already registered" "$rigRc $( rigN "$rigTmp/err" 'already registered as ws-main, declared by workspace' )" "0 1"
 rigRun ws-main --owner-workspace-forget far-ws
-rigAssert "forget removes the owner row and its pointer" "$rigRc $( rigLocal ws-main | LC_ALL=C grep -c far-ws ) $( rigShared | LC_ALL=C grep -c far-ws )" "0 0 0"
+rigAssert "forget removes the owner row and its pointer" "$rigRc $( rigLocal ws-main | grep -c far-ws ) $( rigShared | grep -c far-ws )" "0 0 0"
 rigRun ws-main --owner-workspace-forget dir-one
 rigAssert "forget refuses a name a project declares" "$rigRc $( rigN "$rigTmp/err" 'dir-one is declared by rig/rig-proj -- remove its directive there' )" "1 1"
 rigRun ws-main --owner-workspace-forget ws-main
@@ -225,8 +225,8 @@ rigAssert "the merged list marks the absent and the present" \
 	"$( rigList ws-main | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -e '^plain-dir:' -e '^dir-one:' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "dir-one:directory:read-only:T/dir-one:present plain-dir:directory:read-only:T/plain-dir:absent "
 rigRun ws-main --owner-workspace-current
 rigAssert "--owner-workspace-current is gone" "$rigRc $( rigN "$rigTmp/err" 'invalid option: --owner-workspace-current' )" "1 1"
-rigAssert "control: the same search finds an operation that is there" "$( [ "$( LC_ALL=C grep -r -l -e '--owner-workspace-forget' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2>/dev/null | LC_ALL=C grep -c . )" -gt 0 ] && printf found )" found
-rigAssert "and no caller is left in the package" "$( LC_ALL=C grep -r -l -e '--owner-workspace-current' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2>/dev/null | LC_ALL=C grep -c . )" 0
+rigAssert "control: the same search finds an operation that is there" "$( [ "$( grep -r -l -e '--owner-workspace-forget' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2>/dev/null | grep -c . )" -gt 0 ] && printf found )" found
+rigAssert "and no caller is left in the package" "$( grep -r -l -e '--owner-workspace-current' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2>/dev/null | grep -c . )" 0
 
 echo "-- 6. the tooling resolvers --"
 rigTool(){ ## workspace name, op and arguments -- stdout, the first warning, rc
@@ -242,7 +242,7 @@ rigAssert "an unknown name is refused" "$( rigTool ws-main --intern-directory-re
 rigAssert "a path inside a place is name:relative, the deepest place" "$( rigTool ws-main --intern-directory-of "$rigTmp/dir-one/two/f.md" ) $( rigTool ws-main --intern-directory-of "$rigTmp/dir-one/a/b" )" "two-only:f.md||0 dir-one:a/b||0"
 rigAssert "the place itself is name:." "$( rigTool ws-main --intern-directory-of "$rigTmp/dir-one/" )" "dir-one:.||0"
 rigAssert "a path in no place: nothing, rc 1" "$( rigTool ws-main --intern-directory-of /usr/rig-nowhere )" "||1"
-rigAssert "each takes exactly one argument" "$( rigTool ws-main --intern-directory-resolve | LC_ALL=C sed 's/|.*|/|/' ) $( rigTool ws-main --intern-directory-of a b | LC_ALL=C sed 's/|.*|/|/' )" "|1 |1"
+rigAssert "each takes exactly one argument" "$( rigTool ws-main --intern-directory-resolve | sed 's/|.*|/|/' ) $( rigTool ws-main --intern-directory-of a b | sed 's/|.*|/|/' )" "|1 |1"
 
 echo "-- 7. member homes --"
 ## ws-two and ws-three have agents installed; ws-three declares keeper-home most completely.
@@ -285,7 +285,7 @@ rigRowsBefore="$( LC_ALL=C grep -c . "$rigReg" )"
 rigRun ws-main --intern-member-home-register
 rigHomes="$rigHome/.agents/magic-team/member-homes.registry"
 rigHomeOf(){ ## member -- its home's workspace basename
-	LC_ALL=C awk -F'\t' -v wantMember="$1" '$1 == wantMember { homeBase = $2 ; sub( /.*\//, "", homeBase ) ; print homeBase ; }' "$rigHomes" 2>/dev/null
+	awk -F'\t' -v wantMember="$1" '$1 == wantMember { homeBase = $2 ; sub( /.*\//, "", homeBase ) ; print homeBase ; }' "$rigHomes" 2>/dev/null
 }
 rigAssert "control: the home registration ran, rc 0" "$rigRc" 0
 rigAssert "the most complete declaration wins between two workspaces with agents" "$( rigHomeOf keeper-home )" ws-three
@@ -311,25 +311,25 @@ rigHomesKept="$( LC_ALL=C grep -e '^keeper-srcloc' -e '^keeper-loc' "$rigHomes" 
 
 echo "-- 8. a workspace without agents --"
 rigAssert "its declared members are registered under its own root, as source-declared" \
-	"$( LC_ALL=C awk -F'\t' '$3 == "source-declared" { print $1 ":" $2 ":" $4 ":" $5 ; }' "$rigReg" | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
+	"$( awk -F'\t' '$3 == "source-declared" { print $1 ":" $2 ":" $4 ":" $5 ; }' "$rigReg" | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
 	"keeper-inst:T/ws-side:rig/rig-proj/skillset/keeper-inst:T/ws-side/source/rig/rig-proj/skillset/keeper-inst keeper-side:T/ws-side:rig/rig-proj/skillset/keeper-side:T/ws-side/source/rig/rig-proj/skillset/keeper-side "
 rigAssert "said once for that workspace" "$( rigN "$rigTmp/err" "$rigTmp/ws-side has no agents installed: 2 declared member(s) registered" )" 1
-rigAssert "nothing is installed there" "$( ls -A "$rigTmp/ws-side" "$rigTmp/ws-side/.local" 2>/dev/null | LC_ALL=C grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" 0
-rigAssert "control: the same listing of a workspace with agents finds one" "$( [ "$( ls -A "$rigTmp/ws-two" "$rigTmp/ws-two/.local" 2>/dev/null | LC_ALL=C grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" -gt 0 ] && printf found )" found
+rigAssert "nothing is installed there" "$( ls -A "$rigTmp/ws-side" "$rigTmp/ws-side/.local" 2>/dev/null | grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" 0
+rigAssert "control: the same listing of a workspace with agents finds one" "$( [ "$( ls -A "$rigTmp/ws-two" "$rigTmp/ws-two/.local" 2>/dev/null | grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" -gt 0 ] && printf found )" found
 rigAssert "the resolver does not switch to it: the member runs where it is asked" "$( rigResolve ws-main keeper-side )" " rc=0"
 rigAssert "the member directory still finds it" "$( rigDirectory keeper-side )" "T/ws-side/source/rig/rig-proj/skillset/keeper-side"
 mkdir -p "$rigTmp/ws-side/.local/agents" ; : > "$rigTmp/ws-side/.local/agents/members.registry"
 rigRun ws-main --intern-member-home-register
-rigAssert "once it has agents installed its own install registers it, and the declared rows go" "$rigRc $( LC_ALL=C awk -F'\t' '$3 == "source-declared"' "$rigReg" | LC_ALL=C grep -c . )" "0 0"
+rigAssert "once it has agents installed its own install registers it, and the declared rows go" "$rigRc $( awk -F'\t' '$3 == "source-declared"' "$rigReg" | grep -c . )" "0 0"
 rigAssert "a second run names the same homes for the members with copies under .local, and still says nothing of them" \
-	"$( LC_ALL=C grep -e '^keeper-srcloc' -e '^keeper-loc' "$rigHomes" ) $( LC_ALL=C grep -c -e 'member keeper-srcloc has copies' -e 'member keeper-locsame has copies' -e 'member keeper-loctie has copies' -e 'member keeper-locdiff has copies' "$rigTmp/err" )" "$rigHomesKept 0"
+	"$( LC_ALL=C grep -e '^keeper-srcloc' -e '^keeper-loc' "$rigHomes" ) $( grep -c -e 'member keeper-srcloc has copies' -e 'member keeper-locsame has copies' -e 'member keeper-loctie has copies' -e 'member keeper-locdiff has copies' "$rigTmp/err" )" "$rigHomesKept 0"
 
 echo "-- 9. help --"
 rigRun ws-main --help-syntax
 rigAssert "the syntax lines: upsert with its options, forget by name, list" \
 	"$( rigN "$rigTmp/err" 'DistroAgentsTools.fn.sh --owner-workspace-upsert <path> [--name <name>] [--kind workspace|directory] [--ceiling read-only|read-write]' ) $( rigN "$rigTmp/err" 'DistroAgentsTools.fn.sh --owner-workspace-forget <name>' ) $( rigN "$rigTmp/err" 'DistroAgentsTools.fn.sh --owner-workspace-list' )" "1 1 1"
 rigAssert "the manual carries the same three, and no --owner-workspace-current" \
-	"$( LC_ALL=C grep -c -E "^$( printf '\t\t' )--owner-workspace-(upsert <path> \\[--name|forget <name>|list\$)" "$rigHere/help/Help.DistroAgentsTools.help.md" ) $( rigN "$rigHere/help/Help.DistroAgentsTools.help.md" 'owner-workspace-current' )" "3 0"
+	"$( grep -c -E "^$( printf '\t\t' )--owner-workspace-(upsert <path> \\[--name|forget <name>|list\$)" "$rigHere/help/Help.DistroAgentsTools.help.md" ) $( rigN "$rigHere/help/Help.DistroAgentsTools.help.md" 'owner-workspace-current' )" "3 0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ PLACES REGISTRY CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

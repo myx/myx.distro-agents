@@ -55,21 +55,21 @@ printf '# Scan\n\nRIG-SCAN-SESSION the session scan.\n' > "$rigSandbox/input/inp
 printf '# Scan\n\nRIG-SCAN-OWN this member scan.\n' > "$rigSandbox/input/input-scan.$rigMember.md"
 printf '# Scan\n\nRIG-SCAN-OTHER another member scan.\n' > "$rigSandbox/input/input-scan.$rigOther.md"
 rigOut="$( rigDispatch "$rigMember" )"
-rigAssert "its own member's scan is the one shown" "$( LC_ALL=C grep -c 'RIG-SCAN-OWN' <<< "$rigOut" )" 1
-rigAssert "the session's scan and another member's are not" "$( LC_ALL=C grep -c -e 'RIG-SCAN-SESSION' -e 'RIG-SCAN-OTHER' <<< "$rigOut" )" 0
+rigAssert "its own member's scan is the one shown" "$( grep -c 'RIG-SCAN-OWN' <<< "$rigOut" )" 1
+rigAssert "the session's scan and another member's are not" "$( grep -c -e 'RIG-SCAN-SESSION' -e 'RIG-SCAN-OTHER' <<< "$rigOut" )" 0
 rigAssert "the rest of the dispatch still stands: the brief, then the scan, each its own section" \
-	"$( LC_ALL=C grep -c -x -e '# Dispatch' -e '# Input scan' <<< "$rigOut" ):$( LC_ALL=C grep -c 'RIG-BRIEF' <<< "$rigOut" )" "2:1"
+	"$( grep -c -x -e '# Dispatch' -e '# Input scan' <<< "$rigOut" ):$( grep -c 'RIG-BRIEF' <<< "$rigOut" )" "2:1"
 
 echo "-- 2. control: only the session's scan, and it is read --"
 rm -f "$rigSandbox/input/input-scan.$rigMember.md" "$rigSandbox/input/input-scan.$rigOther.md"
 rigOut="$( rigDispatch "$rigMember" )"
-rigAssert "the session's scan is read where the member has none of its own" "$( LC_ALL=C grep -c 'RIG-SCAN-SESSION' <<< "$rigOut" )" 1
+rigAssert "the session's scan is read where the member has none of its own" "$( grep -c 'RIG-SCAN-SESSION' <<< "$rigOut" )" 1
 
 echo "-- 3. control: no scan at all, and no scan section --"
 rm -f "$rigSandbox/input/input-scan.md"
 rigOut="$( rigDispatch "$rigMember" )"
-rigAssert "no scan section is printed" "$( LC_ALL=C grep -c -x '# Input scan' <<< "$rigOut" )" 0
-rigAssert "and the brief is still printed" "$( LC_ALL=C grep -c 'RIG-BRIEF' <<< "$rigOut" )" 1
+rigAssert "no scan section is printed" "$( grep -c -x '# Input scan' <<< "$rigOut" )" 0
+rigAssert "and the brief is still printed" "$( grep -c 'RIG-BRIEF' <<< "$rigOut" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DISPATCH MEMBER SCAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

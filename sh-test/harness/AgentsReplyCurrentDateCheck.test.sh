@@ -82,15 +82,15 @@ rigItem(){ ## name, item (date: the last, result: the one before it, or a number
 	LC_ALL=C awk -v path="result.content.$itemAt.$3" -v optional=1 -f "$rigField" "$rigTmp/$1.out" 2> /dev/null
 }
 rigDates(){ ## name -- how many current-date fields its output holds
-	LC_ALL=C grep -o -E "$rigForm" "$rigTmp/$1.out" 2> /dev/null | LC_ALL=C grep -c . || :
+	LC_ALL=C grep -o -E "$rigForm" "$rigTmp/$1.out" 2> /dev/null | grep -c . || :
 }
 rigNow(){ ## name -- whether the MCP reply's field holds the host's time at the call: now, or what it holds
 	local nowValue
-	nowValue="$( rigItem "$1" date text | LC_ALL=C sed 's/^current-date: //' )"
+	nowValue="$( rigItem "$1" date text | sed 's/^current-date: //' )"
 	if [ -n "$nowValue" ] && { [ "$nowValue" = "$( cat "$rigTmp/$1.before" )" ] || [ "$nowValue" = "$( cat "$rigTmp/$1.after" )" ] ; } ; then printf now ; else printf '%s' "${nowValue:-none}" ; fi
 }
 rigOffset(){ ## name -- the offset the MCP reply's field carries
-	rigItem "$1" date text | LC_ALL=C grep -o -E "$rigForm" | LC_ALL=C sed -n 1p | LC_ALL=C awk '{ print $NF ; }'
+	rigItem "$1" date text | LC_ALL=C grep -o -E "$rigForm" | sed -n 1p | awk '{ print $NF ; }'
 }
 
 rigServe glob UTC Glob "{\"pattern\":\"*.txt\",\"path\":\"$rigFix\"}"
@@ -100,7 +100,7 @@ rigMcp mglob UTC Glob "{\"pattern\":\"*.txt\",\"path\":\"$rigFix\"}"
 rigMcp mexec Asia/Tokyo execute '{"command":"echo rig-hello"}'
 rigMcp mnext UTC execute '{"command":"printf \"line one\\nNEXT: carry on\\n\""}'
 for rigName in glob read wait mglob mexec mnext ; do
-	[ -s "$rigTmp/$rigName.out" ] || rigRefuse "the $rigName call gave no reply, so nothing below would be measured: $( LC_ALL=C head -3 "$rigTmp/$rigName.err" | LC_ALL=C tr '\n' ' ' )"
+	[ -s "$rigTmp/$rigName.out" ] || rigRefuse "the $rigName call gave no reply, so nothing below would be measured: $( head -3 "$rigTmp/$rigName.err" | LC_ALL=C tr '\n' ' ' )"
 done
 
 echo "-- 1. an MCP reply carries exactly one current-date field, as a text item of its own right after the result --"
@@ -122,13 +122,13 @@ rigAssert "TZ=Asia/Tokyo: +0900"                             "$( rigOffset mexec
 echo "-- 4. the tool's own result is the first item, as printed, and a NEXT: part stays its last line --"
 rigAssert "Glob: the result item is what the served call prints" "$( rigItem mglob result text )" "$( cat "$rigTmp/glob.out" )"
 rigAssert "execute: the result item is the command's output alone" "$( rigItem mexec result text )" "rig-hello"
-rigAssert "a result ending with NEXT: ends with it, in its own item" "$( rigItem mnext result text | LC_ALL=C grep . | LC_ALL=C tail -n 1 ):$( rigItem mnext result text | LC_ALL=C grep -c current-date )" "NEXT: carry on:0"
+rigAssert "a result ending with NEXT: ends with it, in its own item" "$( rigItem mnext result text | LC_ALL=C grep . | tail -n 1 ):$( rigItem mnext result text | grep -c current-date )" "NEXT: carry on:0"
 
 echo "-- 5. a served call prints no current-date, and a Wait's TIMEOUT is its one line --"
 for rigName in glob read wait ; do
 	rigAssert "$rigName: no current-date in its output"       "$( rigDates "$rigName" )" 0
 done
-rigAssert "Glob still lists the file, Read still gives its line" "$( LC_ALL=C grep -c -F "$rigFix/a.txt" "$rigTmp/glob.out" | LC_ALL=C awk '{ print ( $1 >= 1 ) ; }' ) $( LC_ALL=C grep -c -F 'rig line' "$rigTmp/read.out" | LC_ALL=C awk '{ print ( $1 >= 1 ) ; }' )" "1 1"
+rigAssert "Glob still lists the file, Read still gives its line" "$( grep -c -F "$rigFix/a.txt" "$rigTmp/glob.out" | awk '{ print ( $1 >= 1 ) ; }' ) $( grep -c -F 'rig line' "$rigTmp/read.out" | awk '{ print ( $1 >= 1 ) ; }' )" "1 1"
 rigAssert "the Wait's TIMEOUT is its own line, its NEXT: part last" "$( LC_ALL=C sed -n '1s/^WAIT-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: run --idle-wait, if you are waiting for new work or a dismissal$/the-line/p' "$rigTmp/wait.out" )" "the-line"
 
 echo "-- 6. in the harness's own model loop, the tool message holds the result and, beside it, the field --"
@@ -147,12 +147,12 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigLoopDir/bin:/u
 	HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 \
 	bash -c 'cd "$MMDAPP" && exec bash "$0" --access-read-root "$MMDAPP" --access-read-root "$MDAT_SKILLSET_ROOT" --access-write-root "$MMDAPP/OUT" --agent magic-tester RIG-TASK' "$rigHarness" \
 	> "$rigLoopDir/out" 2> "$rigLoopDir/err" < /dev/null || :
-[ -s "$rigLoopDir/req.2" ] || rigRefuse "the loop never gave the model the tool's result, so nothing below would be measured: $( LC_ALL=C tail -3 "$rigLoopDir/err" | LC_ALL=C tr '\n' ' ' )"
-rigToolMsg="$( LC_ALL=C grep -o -E '\{"role":"tool","tool_call_id":"rig-call-1","content":\[[^]]*\]\}' "$rigLoopDir/req.2" | LC_ALL=C sed -n 1p )"
-rigAssert "control: the model is given the Glob's result"     "$( printf '%s' "$rigToolMsg" | LC_ALL=C grep -c -F "$rigFix/a.txt" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "given" : "not-given" ; }' )" given
+[ -s "$rigLoopDir/req.2" ] || rigRefuse "the loop never gave the model the tool's result, so nothing below would be measured: $( tail -3 "$rigLoopDir/err" | LC_ALL=C tr '\n' ' ' )"
+rigToolMsg="$( LC_ALL=C grep -o -E '\{"role":"tool","tool_call_id":"rig-call-1","content":\[[^]]*\]\}' "$rigLoopDir/req.2" | sed -n 1p )"
+rigAssert "control: the model is given the Glob's result"     "$( printf '%s' "$rigToolMsg" | grep -c -F "$rigFix/a.txt" | awk '{ print ( $1 >= 1 ) ? "given" : "not-given" ; }' )" given
 rigAssert "as the first text part of the tool message, the field as the second and last" \
 	"$( printf '%s' "$rigToolMsg" | LC_ALL=C grep -c -E "^\{\"role\":\"tool\",\"tool_call_id\":\"rig-call-1\",\"content\":\[\{\"type\":\"text\",\"text\":\"[^\"]*a\.txt\"\},\{\"type\":\"text\",\"text\":\"$rigForm\"\}\]\}\$" )" 1
-rigAssert "and it is the only field the model's request holds"  "$( LC_ALL=C grep -o -E "$rigForm" "$rigLoopDir/req.2" | LC_ALL=C grep -c . || : )" 1
+rigAssert "and it is the only field the model's request holds"  "$( LC_ALL=C grep -o -E "$rigForm" "$rigLoopDir/req.2" | grep -c . || : )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REPLY CURRENT DATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

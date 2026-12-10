@@ -67,9 +67,9 @@ AgentsToolsManagerConsoleRows(){ ## the operation as it was called
 	## start of one by name is the manager screen.
 	rowsCommand="$rowsWorkspace/DistroAgentsConsole.sh"
 	if [ -f "$rowsCommand" ] && [ -x "$rowsCommand" ] ; then
-		rowsVendor="$( LC_ALL=C sed -n 's/^DAGC_VENDOR_CLIS="\(.*\)"$/\1/p' "$rowsCommand" 2> /dev/null )" || :
+		rowsVendor="$( sed -n 's/^DAGC_VENDOR_CLIS="\(.*\)"$/\1/p' "$rowsCommand" 2> /dev/null )" || :
 		rowsUsable=""
-				[ -z "$rowsVendor" ] || rowsUsable="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include" --manager-config-digest cli < /dev/null | LC_ALL=C awk -F'\t' '$1 == "line" && $2 == "cli" && $4 == "usable" && $5 == "set" && $6 == "yes" { print $3 ; }' )" || :
+				[ -z "$rowsVendor" ] || rowsUsable="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include" --manager-config-digest cli < /dev/null | awk -F'\t' '$1 == "line" && $2 == "cli" && $4 == "usable" && $5 == "set" && $6 == "yes" { print $3 ; }' )" || :
 		for rowsName in $rowsVendor ; do
 			case "$rowsEnd$rowsUsable$rowsEnd" in
 				*"$rowsEnd$rowsName$rowsEnd"*) ;;

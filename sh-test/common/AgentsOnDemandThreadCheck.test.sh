@@ -163,7 +163,7 @@ rigAssert "the thread held its lock while it lived" "$( [ -e "$rigDir6/thread.lo
 rigWaited=0
 while [ "$rigWaited" -lt 25 ] && [ -e "$rigDir6/thread.lock" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "and gave its lock back within 25s of its idle bound" "$( [ -e "$rigDir6/thread.lock" ] && printf 1 || printf 0 )" 0
-rigAssert "its log says why it left" "$( LC_ALL=C grep -c 'no request came for' "$rigDir6.log" )" 1
+rigAssert "its log says why it left" "$( grep -c 'no request came for' "$rigDir6.log" )" 1
 rigThreadsStop
 
 echo "-- TERM ends the thread, and it gives its lock back --"
@@ -177,24 +177,24 @@ rigWaited=0
 while [ "$rigWaited" -lt 10 ] && kill -0 "$rigSeven" 2> /dev/null ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "the thread ended on TERM within 10s" "$( [ "$rigWaited" -lt 10 ] && printf ended || printf alive )" ended
 rigAssert "and gave its lock back" "$( [ -e "$rigDir7/thread.lock" ] && printf 1 || printf 0 )" 0
-rigAssert "its log names the TERM" "$( LC_ALL=C grep -c 'ended by TERM' "$rigDir7.log" )" 1
+rigAssert "its log names the TERM" "$( grep -c 'ended by TERM' "$rigDir7.log" )" 1
 
 echo "-- a start says alive for a living thread, and starts one where none lives --"
 rigDir8="$rigTmp/thread8"
 mkdir -p "$rigDir8"
 export RIG_TICK_FILE="$rigTmp/ticks8"
 rigSaid8="$( . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir8" --intern-team-data-commit --one )"
-rigAssert "a start with no thread there starts one" "$( printf '%s\n' "$rigSaid8" | LC_ALL=C awk 'NR == 1 { print $1 ; }' )" started
+rigAssert "a start with no thread there starts one" "$( printf '%s\n' "$rigSaid8" | awk 'NR == 1 { print $1 ; }' )" started
 rigWaitForFifo "$rigDir8"
 ## The started process holds the start's claim until it ends. Its operation serves another folder, so it ends, and the thread below takes the lock it left.
-rigPid8="$( printf '%s\n' "$rigSaid8" | LC_ALL=C sed -n '1s/^started //p' )"
+rigPid8="$( printf '%s\n' "$rigSaid8" | sed -n '1s/^started //p' )"
 rigWaited=0
 while [ -n "$rigPid8" ] && [ "$rigWaited" -lt 20 ] && kill -0 "$rigPid8" 2> /dev/null ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigServe "$rigDir8" 30 rigAnswerHandler rigTickCount
 rigWaited=0
 while [ "$rigWaited" -lt 20 ] && [ ! -e "$rigDir8/thread.lock" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "a start over a living thread says alive" \
-	"$( . "$rigInc" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir8" --intern-team-data-commit --one | LC_ALL=C awk '{ print $1 ; }' )" alive
+	"$( . "$rigInc" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir8" --intern-team-data-commit --one | awk '{ print $1 ; }' )" alive
 rigThreadsStop
 
 echo "-- the team data's first use: a request fifo and the commit reaching the store --"
@@ -222,16 +222,16 @@ rigOwnerBoardWrite running "note-rig-s12.md" -- '---\ntype: note\nowner: rig-mem
 			--from-state:running --header:upsert:rig-word:s12 --context rig
 ) > "$rigTmp/s12.out" 2>&1 < /dev/null
 rigAssert "the writer exits 0" "$?" 0
-rigAssert "its item holds the new word" "$( LC_ALL=C grep -c -x -F 'rig-word: s12' "$rigData/board/running/note-rig-s12.md" )" 1
+rigAssert "its item holds the new word" "$( grep -c -x -F 'rig-word: s12' "$rigData/board/running/note-rig-s12.md" )" 1
 rigAssert "the thread's request fifo is there" "$( [ -p "$rigThreadFolder/request.fifo" ] && printf fifo || printf none )" fifo
 rigAssert "and the thread is the one the store's writers start" \
-	"$( LC_ALL=C grep -c 'the thread runs as pid' "$rigThreadFolder/thread.log" 2> /dev/null )" 1
+	"$( grep -c 'the thread runs as pid' "$rigThreadFolder/thread.log" 2> /dev/null )" 1
 rigWaited=0
 while [ "$rigWaited" -lt 30 ] && [ -n "$( git -C "$rigData" status --porcelain --untracked-files=all )" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "the store ends clean within 30s" \
 	"$( [ -z "$( git -C "$rigData" status --porcelain --untracked-files=all )" ] && printf clean || printf dirty )" clean
 rigAssert "and the item's own path is committed" \
-	"$( LC_ALL=C git -C "$rigData" log --format=%s -1 -- board/running/note-rig-s12.md 2> /dev/null | LC_ALL=C grep -c . )" 1
+	"$( LC_ALL=C git -C "$rigData" log --format=%s -1 -- board/running/note-rig-s12.md 2> /dev/null | grep -c . )" 1
 ## The store's thread is this rig's, and it is ended here rather than left behind.
 if [ -f "$rigThreadFolder/thread.lock" ] ; then
 	rigProcNoteFrom "$rigThreadFolder/thread.lock" ; { IFS=' ' read -r rigLockPid _ ; } < "$rigThreadFolder/thread.lock" || : ; rigProcSignal TERM "$rigLockPid"
@@ -280,7 +280,7 @@ while [ "$rigRound" -le 3 ] ; do
 	rigRound=$(( rigRound + 1 ))
 done
 rigAssert "all three requests written at the thread's birth are answered" "$rigAnswered" 3
-[ "$rigAnswered" = 3 ] || { printf '  what each round read:\n' ; LC_ALL=C sed 's/^/    /' "$rigTmp/ask10.detail" 2> /dev/null ; }
+[ "$rigAnswered" = 3 ] || { printf '  what each round read:\n' ; sed 's/^/    /' "$rigTmp/ask10.detail" 2> /dev/null ; }
 
 echo "-- a lock whose holder cannot be told is no living thread --"
 ## The lock names this shell's pid with a start that does not match, and ps answers nothing: the holder is neither proved alive nor gone, so a start says so and starts nothing.
@@ -290,7 +290,7 @@ printf '#!/bin/sh\nexit 1\n' > "$rigTmp/bin11/ps"
 chmod +x "$rigTmp/bin11/ps"
 printf '%s %s\n' "$$" "Sun_Nov__1_00:00:00_2026" > "$rigDir11/thread.lock"
 rigAssert "a lock that cannot be told reads as a failed start, not an alive one" \
-	"$( PATH="$rigTmp/bin11:$PATH" ; . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir11" --intern-team-data-commit --one | LC_ALL=C awk '{ print $1 ; }' )" "failed"
+	"$( PATH="$rigTmp/bin11:$PATH" ; . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir11" --intern-team-data-commit --one | awk '{ print $1 ; }' )" "failed"
 rigAssert "and nothing was started there" "$( [ -p "$rigDir11/request.fifo" ] && printf fifo || printf none )" none
 
 echo "-- a lock whose holder is gone is taken over, and the start says so --"
@@ -300,9 +300,9 @@ rigGone12="$( sleep 0 & echo $! )"
 printf '%s %s\n' "$rigGone12" "Sun_Nov__1_00:00:00_2026" > "$rigDir12/thread.lock"
 rigSaid12="$( . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir12" --intern-team-data-commit --one )"
 rigAssert "the first line is the start, as its readers match it" "$( printf '%s\n' "$rigSaid12" | LC_ALL=C sed -n '1s/^started [0-9][0-9]*$/started/p' )" started
-rigAssert "the second line names the lock that outlived its process" "$( printf '%s\n' "$rigSaid12" | LC_ALL=C sed -n '2p' )" "the lock of $rigGone12 outlived its process: taken over"
-rigAssert "and the thread's log records the take-over" "$( LC_ALL=C grep -c -F "the lock of $rigGone12 Sun_Nov__1_00:00:00_2026 outlived its process: taken over by this start" "$rigDir12/thread.log" 2> /dev/null )" 1
-rigPid12="$( printf '%s\n' "$rigSaid12" | LC_ALL=C sed -n '1s/^started //p' )"
+rigAssert "the second line names the lock that outlived its process" "$( printf '%s\n' "$rigSaid12" | sed -n '2p' )" "the lock of $rigGone12 outlived its process: taken over"
+rigAssert "and the thread's log records the take-over" "$( grep -c -F "the lock of $rigGone12 Sun_Nov__1_00:00:00_2026 outlived its process: taken over by this start" "$rigDir12/thread.log" 2> /dev/null )" 1
+rigPid12="$( printf '%s\n' "$rigSaid12" | sed -n '1s/^started //p' )"
 [ -z "$rigPid12" ] || { rigThreadPids="$rigThreadPids $rigPid12" ; rigProcNoteFrom "$rigDir12/thread.lock" ; }
 
 echo "-- a tick whose work stands keeps a thread alive, but in a check's rig (team-rig) it ends on its idle bound --"
@@ -333,13 +333,13 @@ rigFolder14="$rigData14/.git/team-data-commit"
 		' rigfourteen "$rigFolder14" "$rigTmp/start14"
 ) > /dev/null 2>&1 < /dev/null
 rigWaited=0
-while [ "$rigWaited" -lt 20 ] && [ "$( LC_ALL=C grep -c 'the thread runs as pid' "$rigFolder14/thread.log" 2> /dev/null )" != 1 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+while [ "$rigWaited" -lt 20 ] && [ "$( grep -c 'the thread runs as pid' "$rigFolder14/thread.log" 2> /dev/null )" != 1 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 ## A second process, where one was forked, reaches its own take within this: it waits up to 5 s for a claim to pass.
 sleep 7
-rigAssert "one of the two starts says started" "$( cat "$rigTmp/start14.a" "$rigTmp/start14.b" 2> /dev/null | LC_ALL=C grep -c '^started ' )" 1
-rigAssert "and the other says alive" "$( cat "$rigTmp/start14.a" "$rigTmp/start14.b" 2> /dev/null | LC_ALL=C grep -c '^alive ' )" 1
-rigAssert "one thread runs there" "$( LC_ALL=C grep -c 'the thread runs as pid' "$rigFolder14/thread.log" 2> /dev/null )" 1
-rigAssert "and no second process was started only to be refused" "$( LC_ALL=C grep -c 'a second one is not started' "$rigFolder14/thread.log" 2> /dev/null )" 0
+rigAssert "one of the two starts says started" "$( cat "$rigTmp/start14.a" "$rigTmp/start14.b" 2> /dev/null | grep -c '^started ' )" 1
+rigAssert "and the other says alive" "$( cat "$rigTmp/start14.a" "$rigTmp/start14.b" 2> /dev/null | grep -c '^alive ' )" 1
+rigAssert "one thread runs there" "$( grep -c 'the thread runs as pid' "$rigFolder14/thread.log" 2> /dev/null )" 1
+rigAssert "and no second process was started only to be refused" "$( grep -c 'a second one is not started' "$rigFolder14/thread.log" 2> /dev/null )" 0
 if [ -f "$rigFolder14/thread.lock" ] ; then
 	rigProcNoteFrom "$rigFolder14/thread.lock"
 	{ IFS=' ' read -r rigLockPid _ ; } < "$rigFolder14/thread.lock" || :

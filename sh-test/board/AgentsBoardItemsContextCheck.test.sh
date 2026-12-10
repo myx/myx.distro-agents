@@ -45,8 +45,8 @@ echo "-- 1. no data root, a store on disk: warned, nothing read --"
 export MDAT_DATA_ROOT=""
 unset MDAT_DATA_ROOT
 rigRead "" > /dev/null
-rigAssert "the call answers no item" "$( LC_ALL=C grep -c '^items=0$' "$rigTmp/out" )" 1
-rigAssert "and warns once that the root is not resolved" "$( LC_ALL=C grep -c 'no team data root is resolved' "$rigTmp/err" )" 1
+rigAssert "the call answers no item" "$( grep -c '^items=0$' "$rigTmp/out" )" 1
+rigAssert "and warns once that the root is not resolved" "$( grep -c 'no team data root is resolved' "$rigTmp/err" )" 1
 
 echo "-- 2. the data root resolved: the item is read, nothing said --"
 MDAT_DATA_ROOT="$rigStore" bash -c '
@@ -55,8 +55,8 @@ MDAT_DATA_ROOT="$rigStore" bash -c '
 	AgentsToolsBoardItemsInto items "" backlog
 	printf "items=%s\n" "${#items[@]}"
 ' rig-read "$rigInclude" 2> "$rigTmp/err2" > "$rigTmp/out2"
-rigAssert "the item is read" "$( LC_ALL=C grep -c '^items=1$' "$rigTmp/out2" )" 1
-rigAssert "and nothing is said" "$( LC_ALL=C grep -c 'no team data root is resolved' "$rigTmp/err2" )" 0
+rigAssert "the item is read" "$( grep -c '^items=1$' "$rigTmp/out2" )" 1
+rigAssert "and nothing is said" "$( grep -c 'no team data root is resolved' "$rigTmp/err2" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BOARD ITEMS CONTEXT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

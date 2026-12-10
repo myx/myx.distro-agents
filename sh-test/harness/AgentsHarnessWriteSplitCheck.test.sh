@@ -297,7 +297,7 @@ rigStoreCall(){ ## unattended marker, spawn session id, tool (write|edit), targe
 	if [ "$storeTool" = "edit" ] ; then
 		env -u MDAT_SESSION_UNATTENDED -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT MDAT_DATA_ROOT="$rigStoreData" \
 			${1:+MDAT_SESSION_UNATTENDED="$1"} ${2:+MDAT_SPAWN_SESSION_ID="$2"} ${RIG_ENTRYPOINT:+CLAUDE_CODE_ENTRYPOINT="$RIG_ENTRYPOINT"} \
-			bash -c 'rigHarness="$1" rigTmp="$2" ; shift 2 ; printf "{\"path\":\"%s\",\"old_text\":\"orig\",\"new_text\":\"rig-edited\"}" "$1" | MMDAPP="$rigTmp" MDAT_SPAWN_AGENT=rig-member "$rigHarness" --intern-tool Edit "${@:2}" 2>/dev/null | LC_ALL=C grep -m1 "^OK:\|^ERROR:"' \
+			bash -c 'rigHarness="$1" rigTmp="$2" ; shift 2 ; printf "{\"path\":\"%s\",\"old_text\":\"orig\",\"new_text\":\"rig-edited\"}" "$1" | MMDAPP="$rigTmp" MDAT_SPAWN_AGENT=rig-member "$rigHarness" --intern-tool Edit "${@:2}" 2>/dev/null | grep -m1 "^OK:\|^ERROR:"' \
 			rig "$rigHarness" "$rigTmp" "$storeTarget" "${rigWide[@]}"
 	else
 		env -u MDAT_SESSION_UNATTENDED -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT MDAT_DATA_ROOT="$rigStoreData" \

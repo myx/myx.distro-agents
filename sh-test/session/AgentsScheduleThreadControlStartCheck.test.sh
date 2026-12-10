@@ -126,12 +126,12 @@ rigAssert "one line for the session with a live run and one for the session whos
 rigAssert "each start is one line in the log of its thread" "$( rigMade "$rigSessionLive" ):$( rigMade "$rigSessionOpen" )" "1:1"
 
 echo "-- 2. control: a finished session gets none --"
-rigAssert "no line for it above, and no folder of a session made for it" "$( LC_ALL=C grep -c -F -- "$rigSessionDone" "$rigTmp/out" || : ):$( [ -e "$rigStores/$rigSessionDone" ] && echo folder || echo none )" "0:none"
+rigAssert "no line for it above, and no folder of a session made for it" "$( grep -c -F -- "$rigSessionDone" "$rigTmp/out" || : ):$( [ -e "$rigStores/$rigSessionDone" ] && echo folder || echo none )" "0:none"
 
 echo "-- 3. control: a second step right after starts nothing --"
 rigWaitFor 10 rigHeld "$rigSessionLive" ; rigWaitFor 10 rigHeld "$rigSessionOpen"
 rigKeep
-rigAssert "no line, status 0, and the log of each thread still holds its one start" "$rigRc:$( LC_ALL=C sed -n '$=' "$rigTmp/out" ):$( rigMade "$rigSessionLive" ):$( rigMade "$rigSessionOpen" )" "0::1:1"
+rigAssert "no line, status 0, and the log of each thread still holds its one start" "$rigRc:$( sed -n '$=' "$rigTmp/out" ):$( rigMade "$rigSessionLive" ):$( rigMade "$rigSessionOpen" )" "0::1:1"
 
 echo "-- 4. nothing is left running, and nothing was asked of the network --"
 rigControlThreadsEnd "$rigTmp"

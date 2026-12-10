@@ -67,7 +67,7 @@ rigOp(){ ## store path, result file, member, extra args...
 }
 rigCount(){ git -C "$1" rev-list --count HEAD ; }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 
 echo "-- gating: a store shaped like the real one --"
@@ -87,7 +87,7 @@ rigAssert "one commit of 3 paths"                      "$( LC_ALL=C grep -c "^TE
 rigAssert "the added path is listed as A"              "$( rigHolds "$rigTmp/g" $'A\tadded.md' )" yes
 rigAssert "the changed path as M"                      "$( rigHolds "$rigTmp/g" $'M\tchange.md' )" yes
 rigAssert "the deleted path as D"                      "$( rigHolds "$rigTmp/g" $'D\tgone.md' )" yes
-rigAssert "the commit body lists the paths"            "$( git -C "$rigGateStore" log -1 --format=%b | LC_ALL=C grep -c -E $'^(A\tadded.md|M\tchange.md|D\tgone.md)$' )" 3
+rigAssert "the commit body lists the paths"            "$( git -C "$rigGateStore" log -1 --format=%b | grep -c -E $'^(A\tadded.md|M\tchange.md|D\tgone.md)$' )" 3
 rigAssert "pushed, read back as the local head"        "$( rigHolds "$rigTmp/g" "TEAM-DATA-PUSHED: $( git -C "$rigGateStore" rev-parse --short HEAD ) to origin, read back as origin/$rigBranch = $rigHead" )" yes
 rigAssert "the bare remote's branch is that head"      "$( git --git-dir="$rigBare" rev-parse "refs/heads/$rigBranch" )" "$rigHead"
 rigAssert "carrying the two ahead commits and the new one" "$( git --git-dir="$rigBare" rev-list --count "refs/heads/$rigBranch" )" 4
@@ -116,17 +116,17 @@ rigOp "$rigGateStore" "$rigTmp/r3" magic-coordinator
 rm -f "$rigGateStore/.git/index.lock"
 rigAssert "a leftover index.lock is refused"           "$(< "$rigTmp/r3.rc"):$( rigHolds "$rigTmp/r3" 'TEAM-DATA-REFUSED: the repository shows an interrupted operation: index.lock' )" "1:yes"
 rigAssert "and nothing is committed"                   "$( rigCount "$rigGateStore" )" "$rigCountBefore"
-rigAssert "control: with the lock gone the same store commits" "$( rigOp "$rigGateStore" "$rigTmp/r4" magic-coordinator ; cat "$rigTmp/r4.rc" ; LC_ALL=C grep -c '^TEAM-DATA-PUSHED:' "$rigTmp/r4" )" "01"
+rigAssert "control: with the lock gone the same store commits" "$( rigOp "$rigGateStore" "$rigTmp/r4" magic-coordinator ; cat "$rigTmp/r4.rc" ; grep -c '^TEAM-DATA-PUSHED:' "$rigTmp/r4" )" "01"
 
 echo "-- push guards --"
 rigPending "$rigGateStore"
 rigOp "$rigGateStore" "$rigTmp/p1" magic-coordinator --no-push
-rigAssert "--no-push commits and says it did not push" "$( LC_ALL=C grep -c '^TEAM-DATA-COMMITTED:' "$rigTmp/p1" ):$( LC_ALL=C grep -c '^TEAM-DATA-NOT-PUSHED: --no-push$' "$rigTmp/p1" )" "1:1"
+rigAssert "--no-push commits and says it did not push" "$( grep -c '^TEAM-DATA-COMMITTED:' "$rigTmp/p1" ):$( grep -c '^TEAM-DATA-NOT-PUSHED: --no-push$' "$rigTmp/p1" )" "1:1"
 rigAssert "and the remote does not have it"            "$( [ "$( git --git-dir="$rigBare" rev-parse "refs/heads/$rigBranch" )" != "$( git -C "$rigGateStore" rev-parse HEAD )" ] && printf behind || printf same )" behind
 rigRemote ""
 rigPending "$rigGateStore"
 rigOp "$rigGateStore" "$rigTmp/p2" magic-coordinator
-rigAssert "no remote configured: committed, not pushed, and said why" "$( LC_ALL=C grep -c '^TEAM-DATA-NOT-PUSHED: no TEAM_DATA_GIT_REMOTE is configured$' "$rigTmp/p2" )" 1
+rigAssert "no remote configured: committed, not pushed, and said why" "$( grep -c '^TEAM-DATA-NOT-PUSHED: no TEAM_DATA_GIT_REMOTE is configured$' "$rigTmp/p2" )" 1
 rigRemote "$rigTmp/other.git"
 rigPending "$rigGateStore"
 rigOp "$rigGateStore" "$rigTmp/p3" magic-coordinator
@@ -142,10 +142,10 @@ git -C "$rigOuter" add outside.md
 printf 'edited outside, not staged\n' > "$rigOuter/keep.md"
 rigRemote "$rigBare"
 rigOp "$rigOuter/data" "$rigTmp/o" magic-coordinator
-rigAssert "an unstaged change outside the store is not staged" "$( git -C "$rigOuter" diff --cached --name-only | LC_ALL=C grep -c -x 'keep.md' )" 0
-rigAssert "the path under the store is committed"      "$( git -C "$rigOuter" log -1 --name-only --format= | LC_ALL=C grep -c -x 'data/in.md' )" 1
-rigAssert "the path staged outside it is not"          "$( git -C "$rigOuter" log -1 --name-only --format= | LC_ALL=C grep -c -x 'outside.md' )" 0
-rigAssert "and it stays staged"                        "$( git -C "$rigOuter" diff --cached --name-only | LC_ALL=C grep -c -x 'outside.md' )" 1
+rigAssert "an unstaged change outside the store is not staged" "$( git -C "$rigOuter" diff --cached --name-only | grep -c -x 'keep.md' )" 0
+rigAssert "the path under the store is committed"      "$( git -C "$rigOuter" log -1 --name-only --format= | grep -c -x 'data/in.md' )" 1
+rigAssert "the path staged outside it is not"          "$( git -C "$rigOuter" log -1 --name-only --format= | grep -c -x 'outside.md' )" 0
+rigAssert "and it stays staged"                        "$( git -C "$rigOuter" diff --cached --name-only | grep -c -x 'outside.md' )" 1
 rigAssert "the outer branch is not pushed, and it says why" "$( rigHolds "$rigTmp/o" "TEAM-DATA-NOT-PUSHED: the store is inside $rigOuter" )" yes
 
 echo "-- a push that fails, and a push not confirmed by read-back --"
@@ -157,7 +157,7 @@ rigPending "$rigFailStore"
 rigOp "$rigFailStore" "$rigTmp/f" magic-coordinator
 rigAssert "an unreachable remote exits 1"              "$(< "$rigTmp/f.rc")" 1
 rigAssert "saying the commit is local only"            "$( LC_ALL=C grep -c '^TEAM-DATA-NOT-PUSHED: the push failed; commit [0-9a-f]* is local only$' "$rigTmp/f" )" 1
-rigAssert "and the commit is kept"                     "$( git -C "$rigFailStore" log -1 --name-status --format= | LC_ALL=C grep -c -x $'A\tadded.md' )" 1
+rigAssert "and the commit is kept"                     "$( git -C "$rigFailStore" log -1 --name-status --format= | grep -c -x $'A\tadded.md' )" 1
 rigReadStore="$rigTmp/readback/store"
 rigStore "$rigReadStore" "$rigTmp/readback.git"
 rigRemote "$rigTmp/readback.git"
@@ -211,13 +211,13 @@ rigOtherAppend(){ ## file, text: one commit in the other clone appending a line 
 		&& git -C "$rigTmp/sync-other" push -q 2>/dev/null || rigRefuse "the other clone could not push its append to $1"
 }
 rigMarkers(){ ## store -- how many committed files of HEAD hold a conflict marker line
-	git -C "$1" grep -l -e '^<<<<<<< ' -e '^=======$' -e '^>>>>>>> ' HEAD -- 2>/dev/null | LC_ALL=C grep -c . || :
+	git -C "$1" grep -l -e '^<<<<<<< ' -e '^=======$' -e '^>>>>>>> ' HEAD -- 2>/dev/null | grep -c . || :
 }
 rigFilesIn(){ ## store -- the files of the working tree, no .git, one line
 	( cd "$1" && find . -path ./.git -prune -o -type f -print | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )
 }
 rigLineCount(){ ## file, whole line -- how many times the file holds that line
-	LC_ALL=C grep -c -x -F -- "$2" "$1" || :
+	grep -c -x -F -- "$2" "$1" || :
 }
 rigOtherEdit change.md "origin's version of the file"
 rigPending "$rigTmp/sync-here"
@@ -226,9 +226,9 @@ rigConflictHead="$( git -C "$rigTmp/sync-here" rev-parse HEAD )"
 rigAssert "a conflict on the same file: it exits 0 and pushes, read back as the head" "$(< "$rigTmp/c1.rc"):$( LC_ALL=C grep -c "^TEAM-DATA-PUSHED: [0-9a-f]* to origin, read back as origin/$rigSyncBranch = $rigConflictHead$" "$rigTmp/c1" ):$( git --git-dir="$rigSyncBare" rev-parse "refs/heads/$rigSyncBranch" )" "0:1:$rigConflictHead"
 rigAssert "no committed file holds a conflict marker, and no merge is left open" "$( rigMarkers "$rigTmp/sync-here" ):$( [ -e "$rigTmp/sync-here/.git/MERGE_HEAD" ] && printf open || printf closed )" "0:closed"
 rigAssert "both versions stand in the one file, none lost: origin's line and the local line, each once" \
-	"$( rigLineCount "$rigTmp/sync-here/change.md" "origin's version of the file" ):$( LC_ALL=C grep -c '^changed ' "$rigTmp/sync-here/change.md" )" "1:1"
+	"$( rigLineCount "$rigTmp/sync-here/change.md" "origin's version of the file" ):$( grep -c '^changed ' "$rigTmp/sync-here/change.md" )" "1:1"
 rigAssert "no side file was written: the files of the store are those it had, and the new ones the writer made" \
-	"$( rigFilesIn "$rigTmp/sync-here" | LC_ALL=C grep -c -e 'conflict' -e '\.orig' -e '\.rej' || : )" "0"
+	"$( rigFilesIn "$rigTmp/sync-here" | grep -c -e 'conflict' -e '\.orig' -e '\.rej' || : )" "0"
 rigAssert "the store is clean afterwards" "$( [ -z "$( git -C "$rigTmp/sync-here" status --porcelain --untracked-files=all )" ] && printf clean || printf dirty )" clean
 echo "-- line records: both sides' lines, each once, in time order --"
 printf '2026-10-27T10:00:00Z\tbase\n' > "$rigTmp/sync-here/records.log"
@@ -270,7 +270,7 @@ git -C "$rigTmp/sync-here" add -A && git -C "$rigTmp/sync-here" commit -q -m "lo
 rigPending "$rigTmp/sync-here"
 rigOp "$rigTmp/sync-here" "$rigTmp/c4" magic-coordinator
 rigHeaderKey(){ ## file, key -- the value lines of that key in the header
-	LC_ALL=C awk -v wantKey="$2" 'NR == 1 && $0 == "---" { inHeader = 1 ; next ; } inHeader && $0 == "---" { exit ; } inHeader && index( $0, wantKey ":" ) == 1 { sub( /^[^:]*:[ ]*/, "" ) ; printf "%s;", $0 ; }' "$1"
+	awk -v wantKey="$2" 'NR == 1 && $0 == "---" { inHeader = 1 ; next ; } inHeader && $0 == "---" { exit ; } inHeader && index( $0, wantKey ":" ) == 1 { sub( /^[^:]*:[ ]*/, "" ) ; printf "%s;", $0 ; }' "$1"
 }
 rigHeaderDup(){ ## file -- how many keys of the header stand more than once
 	LC_ALL=C awk 'NR == 1 && $0 == "---" { inHeader = 1 ; next ; } inHeader && $0 == "---" { exit ; } inHeader && /^[A-Za-z0-9_.-]+:/ { keyName = $0 ; sub( /:.*/, "", keyName ) ; seenKeys[keyName]++ ; } END { for ( keyName in seenKeys ) if ( seenKeys[keyName] > 1 ) dupCount++ ; print dupCount + 0 ; }' "$1"
@@ -278,7 +278,7 @@ rigHeaderDup(){ ## file -- how many keys of the header stand more than once
 rigDocValid(){ ## file -- the rows the document validator reports for it, and its status
 	local validRc=0 validRows
 	validRows="$( cd "$rigTmp/ws" && env MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/sync-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig bash "$rigFn" --intern-doc-validate document --from-stdin --as "${1##*/}" < "$1" 2> /dev/null )" || validRc=$?
-	printf '%s:%s' "$validRc" "$( printf '%s' "$validRows" | LC_ALL=C grep -c . || : )"
+	printf '%s:%s' "$validRc" "$( printf '%s' "$validRows" | grep -c . || : )"
 }
 rigAssert "the sync with three conflicting headers exits 0 and pushes" "$(< "$rigTmp/c4.rc"):$( git --git-dir="$rigSyncBare" rev-parse "refs/heads/$rigSyncBranch" ):$( git -C "$rigTmp/sync-here" rev-parse HEAD )" "0:$( git -C "$rigTmp/sync-here" rev-parse HEAD ):$( git -C "$rigTmp/sync-here" rev-parse HEAD )"
 rigAssert "the local side changed later (A): its status, verdict and stamp, one line each" \
@@ -296,11 +296,11 @@ printf 'local keep\n' > "$rigTmp/sync-here/keep.md"
 git -C "$rigTmp/sync-here" add -A && git -C "$rigTmp/sync-here" commit -q -m "local keep edit"
 git -C "$rigTmp/sync-here" fetch -q origin 2>/dev/null
 git -C "$rigTmp/sync-here" merge -q "refs/remotes/origin/$rigSyncBranch" > /dev/null 2>&1 || :
-rigAssert "control: the rig left a merge open with a conflict in it" "$( [ -e "$rigTmp/sync-here/.git/MERGE_HEAD" ] && printf open || printf closed ):$( LC_ALL=C grep -c '^<<<<<<< ' "$rigTmp/sync-here/keep.md" )" "open:1"
+rigAssert "control: the rig left a merge open with a conflict in it" "$( [ -e "$rigTmp/sync-here/.git/MERGE_HEAD" ] && printf open || printf closed ):$( grep -c '^<<<<<<< ' "$rigTmp/sync-here/keep.md" )" "open:1"
 rigOp "$rigTmp/sync-here" "$rigTmp/c2" magic-coordinator
 rigAssert "it exits 0 and pushes the settled head" "$(< "$rigTmp/c2.rc"):$( git --git-dir="$rigSyncBare" rev-parse "refs/heads/$rigSyncBranch" )" "0:$( git -C "$rigTmp/sync-here" rev-parse HEAD )"
 rigAssert "no marker is committed, the merge is closed, both versions stand in the one file, and no side file exists" \
-	"$( rigMarkers "$rigTmp/sync-here" ):$( [ -e "$rigTmp/sync-here/.git/MERGE_HEAD" ] && printf open || printf closed ):$( rigLineCount "$rigTmp/sync-here/keep.md" "origin's keep" ):$( rigLineCount "$rigTmp/sync-here/keep.md" "local keep" ):$( rigFilesIn "$rigTmp/sync-here" | LC_ALL=C grep -c 'conflict' || : )" "0:closed:1:1:0"
+	"$( rigMarkers "$rigTmp/sync-here" ):$( [ -e "$rigTmp/sync-here/.git/MERGE_HEAD" ] && printf open || printf closed ):$( rigLineCount "$rigTmp/sync-here/keep.md" "origin's keep" ):$( rigLineCount "$rigTmp/sync-here/keep.md" "local keep" ):$( rigFilesIn "$rigTmp/sync-here" | grep -c 'conflict' || : )" "0:closed:1:1:0"
 echo "-- the close push: origin moved and the files conflict -- settled in the file and pushed, never held back --"
 rigOtherEdit added.md "origin's added"
 printf 'local added\n' > "$rigTmp/sync-here/added.md"
@@ -311,7 +311,7 @@ git -C "$rigTmp/sync-here" add -A && git -C "$rigTmp/sync-here" commit -q -m "lo
 	AgentsToolsTeamDataPushIfAhead rig-close' ) > "$rigTmp/p1.out" 2> "$rigTmp/p1.err"
 rigAssert "the close push settles the conflict and origin's branch is the local head" "$( git --git-dir="$rigSyncBare" rev-parse "refs/heads/$rigSyncBranch" ):$( rigHolds "$rigTmp/p1.err" 'team-data pushed' )" "$( git -C "$rigTmp/sync-here" rev-parse HEAD ):yes"
 rigAssert "no marker is committed, no merge is open, both versions stand in the one file, and no side file exists" \
-	"$( rigMarkers "$rigTmp/sync-here" ):$( [ -e "$rigTmp/sync-here/.git/MERGE_HEAD" ] && printf open || printf closed ):$( rigLineCount "$rigTmp/sync-here/added.md" "origin's added" ):$( rigLineCount "$rigTmp/sync-here/added.md" "local added" ):$( rigFilesIn "$rigTmp/sync-here" | LC_ALL=C grep -c 'conflict' || : )" "0:closed:1:1:0"
+	"$( rigMarkers "$rigTmp/sync-here" ):$( [ -e "$rigTmp/sync-here/.git/MERGE_HEAD" ] && printf open || printf closed ):$( rigLineCount "$rigTmp/sync-here/added.md" "origin's added" ):$( rigLineCount "$rigTmp/sync-here/added.md" "local added" ):$( rigFilesIn "$rigTmp/sync-here" | grep -c 'conflict' || : )" "0:closed:1:1:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TEAM DATA COMMIT PENDING CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

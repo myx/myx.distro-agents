@@ -40,8 +40,8 @@ MMDAPP="$rigWs"
 rigLog="" rigTrackBoxes=0 rigAskPosts=0
 AgentsToolsSessionCommsPost(){ ## session, the retry file
 	local postBoxes
-	postBoxes="$( LC_ALL=C grep -o '"type":"container"' "$2" | LC_ALL=C grep -c . || : )"
-	if [ "$( LC_ALL=C grep -c '"tracking":"activity"' "$2" || : )" -gt 0 ] ; then
+	postBoxes="$( LC_ALL=C grep -o '"type":"container"' "$2" | grep -c . || : )"
+	if [ "$( grep -c '"tracking":"activity"' "$2" || : )" -gt 0 ] ; then
 		rigTrackBoxes=$(( rigTrackBoxes + postBoxes ))
 		rigLog="$rigLog${rigLog:+,}TRACKING"
 	else
@@ -83,7 +83,7 @@ while [ -f "$rigCache/outbox.pushing.txt" ] || [ -f "$rigCache/outbox.messages.t
 done
 rigAssert "every box of the backlog is posted once, and none twice: all 40 of them" "$rigTrackBoxes" 40
 rigAssert "the ask is posted once in the whole run, and not again" "$rigAskPosts" 1
-rigAssert "and the outbox drains to nothing" "$( ls -A "$rigCache" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" ""
+rigAssert "and the outbox drains to nothing" "$( ls -A "$rigCache" | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" ""
 
 echo "-- the control: with no backlog the ask is the only post there is --"
 rm -rf "$rigCache" ; mkdir -p "$rigCache"

@@ -51,10 +51,10 @@ rigHolds(){ ## file, text
 }
 rigFirstWord(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstWord = $1 ; } END { print ( NR ? firstWord : "empty-output" ) ; }' "$1"
+	awk 'NR == 1 { firstWord = $1 ; } END { print ( NR ? firstWord : "empty-output" ) ; }' "$1"
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigRecordFile(){
 	local recordFile
@@ -142,10 +142,10 @@ rigStart with-select
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Which check first?\",$rigOptions,\"select\":\"one\",\"wait\":false}"
 rigAssert "select one: posted"                           "$( rigFirstWord "$rigScenarioDir/out" ) $( sed -n '1s/^ASK-RESULT: //p' "$rigScenarioDir/out" ):$( rigCalls chat.postMessage )" "ASK-RESULT: POSTED:1"
 rigAssert "its options are numbered, so each takes a click" "$( rigHolds "$rigScenarioDir/post.1" '- 2️⃣ beta -- the lint' )" yes
-rigAssert "and their emoji are placed under it"          "$( LC_ALL=C awk '{ printf "%s ", $2 ; }' "$rigScenarioDir/reactions" 2>/dev/null )" "one two three "
+rigAssert "and their emoji are placed under it"          "$( awk '{ printf "%s ", $2 ; }' "$rigScenarioDir/reactions" 2>/dev/null )" "one two three "
 rigStart with-many
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Which checks?\",$rigOptions,\"select\":\"many\",\"wait\":false}"
-rigAssert "select many: posted, with the mark that sends" "$( sed -n '1s/^ASK-RESULT: //p' "$rigScenarioDir/out" ):$( LC_ALL=C awk '{ printf "%s ", $2 ; }' "$rigScenarioDir/reactions" 2>/dev/null )" "POSTED:one two three ok "
+rigAssert "select many: posted, with the mark that sends" "$( sed -n '1s/^ASK-RESULT: //p' "$rigScenarioDir/out" ):$( awk '{ printf "%s ", $2 ; }' "$rigScenarioDir/reactions" 2>/dev/null )" "POSTED:one two three ok "
 rigStart no-options
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"What should the rig check first?\",\"wait\":false}"
 rigAssert "control: a free-text question with no options is posted as before" "$( sed -n '1s/^ASK-RESULT: //p' "$rigScenarioDir/out" ):$( rigCalls chat.postMessage ):$( rigHolds "$rigScenarioDir/post.1" 'reply in this thread' )" "POSTED:1:yes"
@@ -165,7 +165,7 @@ rigAssert "asked again as free text: posted, with no list of options in it" \
 	"$( rigCalls chat.postMessage ):$( rigHolds "$rigScenarioDir/post.2" 'Options' ):$( rigHolds "$rigScenarioDir/post.2" 'reply in this thread' )" "2:no:yes"
 rigAssert "and its record keeps no form and no options"  "$( rigRecordField select ):$( [ -e "${rigScenarioDir}/ws/.local/agents/pending/$rigId.options" ] && printf options || printf none )" "none:none"
 
-rigAssert "no request left this box"                    "$( cat "$rigTmp"/*/curl.log | LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request left this box"                    "$( cat "$rigTmp"/*/curl.log | awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ASK OPTIONS SELECT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

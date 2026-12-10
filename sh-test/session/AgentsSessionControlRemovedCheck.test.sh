@@ -127,7 +127,7 @@ rigHolds(){ ## session id, pid -- the pid file of the session names that pid, an
 	[ -n "$holdsLine" ] && [ "${holdsLine%% *}" = "$2" ] && { [ -e "$rigStores/$1/control/lock" ] || [ -L "$rigStores/$1/control/lock" ] ; }
 }
 rigTicked(){ ## session id -- its thread has made a tick: it said in its log what it found
-	[ "$( LC_ALL=C grep -c -F -- "record(s) are still open" "$rigStores/$1/control/log" 2> /dev/null || : )" -ge 1 ]
+	[ "$( grep -c -F -- "record(s) are still open" "$rigStores/$1/control/log" 2> /dev/null || : )" -ge 1 ]
 }
 ## A session of the rig with its thread, up and past its first tick. Then the notes of that thread are kept
 ## beside the stores, where a removal of its folder does not reach them: a copy of its pid file, which is what
@@ -142,10 +142,10 @@ rigUp(){ ## session id -- its thread's pid in rigThreadPid
 	ln "$rigStores/$1/control/log" "$rigKept/$1/control/log" 2> /dev/null
 }
 rigLogLines(){ ## session id -- how many lines the log of its thread holds, by its second name
-	LC_ALL=C grep -c '' "$rigKept/$1/control/log" 2> /dev/null || :
+	grep -c '' "$rigKept/$1/control/log" 2> /dev/null || :
 }
 rigLogGone(){ ## session id -- how many lines of that log say that the folder of its session is gone
-	LC_ALL=C grep -c -F -- "ends: the folder of its session is gone" "$rigKept/$1/control/log" 2> /dev/null || :
+	grep -c -F -- "ends: the folder of its session is gone" "$rigKept/$1/control/log" 2> /dev/null || :
 }
 rigNames(){ ## dir -- every name under it, sorted, as one sum; none where it is not there
 	[ -e "$1" ] || { printf 'none\n' ; return 0 ; }
@@ -159,7 +159,7 @@ rigLockHolder(){ ## session id
 	if [ -L "$lockPath" ] ; then readlink "$lockPath" 2> /dev/null ; else cat "$lockPath" 2> /dev/null ; fi
 }
 rigRows(){ ## pid -- how many rows files of that thread lie under .local/temp of the rig
-	ls "$rigWs/.local/temp/mdat-session-control.$1.rows" 2> /dev/null | LC_ALL=C grep -c . || :
+	ls "$rigWs/.local/temp/mdat-session-control.$1.rows" 2> /dev/null | grep -c . || :
 }
 
 echo "-- 1. its control folder alone is removed: it is made again, as before --"
@@ -186,7 +186,7 @@ rigAssert "the folder of its session is not made again, nor any name under the s
 	"$( [ -e "$rigStores/sess-gone" ] && echo there || echo gone ):$( [ "$( rigNames "$rigAgents" )" = "$rigGoneNames" ] && echo same || echo other )" "gone:same"
 rigAssert "its rows file under .local/temp is given back"            "$( rigRows "$rigGone" )" "0"
 rigAssert "it wrote one line more, on its standard error, and that line says why" \
-	"$(( $( rigLogLines sess-gone ) - rigGoneLines )):$( rigLogGone sess-gone ):$( LC_ALL=C sed -n '$p' "$rigKept/sess-gone/control/log" 2> /dev/null | LC_ALL=C grep -c -F -- "the control thread of session sess-gone, pid $rigGone, ends: the folder of its session is gone, $rigStores/sess-gone" || : )" "1:1:1"
+	"$(( $( rigLogLines sess-gone ) - rigGoneLines )):$( rigLogGone sess-gone ):$( sed -n '$p' "$rigKept/sess-gone/control/log" 2> /dev/null | grep -c -F -- "the control thread of session sess-gone, pid $rigGone, ends: the folder of its session is gone, $rigStores/sess-gone" || : )" "1:1:1"
 rigAssert "the thread of the other session, whose folder stands, goes on" \
 	"$( rigLives "$rigKeep" ):$( rigHolds sess-keep "$rigKeep" && echo holds )" "1:holds"
 

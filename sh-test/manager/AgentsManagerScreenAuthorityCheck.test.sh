@@ -65,7 +65,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigActCalls(){ ## how the stand-in was started for anything but a read, each start between its own brackets
-	LC_ALL=C grep -v -e '^\[--read-pending-reply\]' -e '^\[--manager-pending-reply-read\]' -e '^\[--manager-place-list\]$' "$MANAGER_SCREEN_RIG/words" 2> /dev/null | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//'
+	LC_ALL=C grep -v -e '^\[--read-pending-reply\]' -e '^\[--manager-pending-reply-read\]' -e '^\[--manager-place-list\]$' "$MANAGER_SCREEN_RIG/words" 2> /dev/null | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 
 echo "-- 1. the request is a row of Pending Questions; Enter opens the dialog of its answer --"
@@ -220,10 +220,10 @@ wait follow 30
 turn
 get ended
 RIGSCRIPT
-rigAssert "the output dialog opens, titled by what it does, on Cancel (its first button), and shows the call's live output" "$( rigVal running.dialog ) [$( rigVal running.dialogTitle )] $( rigVal running.dialogHolds | LC_ALL=C grep -c -F 'PENDING 9f9f magic-tester' )" "output:stop| [Request and wait] 1"
+rigAssert "the output dialog opens, titled by what it does, on Cancel (its first button), and shows the call's live output" "$( rigVal running.dialog ) [$( rigVal running.dialogTitle )] $( rigVal running.dialogHolds | grep -c -F 'PENDING 9f9f magic-tester' )" "output:stop| [Request and wait] 1"
 rigAssert "the call is the same call with --escalate-wait --escalate-stop, run at once, not as an action" "$( rigActCalls )" "[--manager-pending-reply-answer][--id][$rigAsk][--answer][allow-once] [--manager-pending-reply-answer][--id][$rigAsk][--answer][allow-once][--escalate-wait][--escalate-stop]"
 rigAssert "Enqueue is the second button" "$( rigVal second.dialog )" "output:enqueue|"
-rigAssert "Enqueue sends the call SIGUSR1: it ends 0 having said it left the request pending, and the dialog has OK alone" "$( rigVal ended.dialog ) $( rigVal ended.dialogHolds | LC_ALL=C grep -c -F 'ENQUEUED 9f9f' ) $( rigVal ended.dialogHolds | LC_ALL=C grep -c -F 'Ended with status 0' )" "output:ok| 1 1"
+rigAssert "Enqueue sends the call SIGUSR1: it ends 0 having said it left the request pending, and the dialog has OK alone" "$( rigVal ended.dialog ) $( rigVal ended.dialogHolds | grep -c -F 'ENQUEUED 9f9f' ) $( rigVal ended.dialogHolds | grep -c -F 'Ended with status 0' )" "output:ok| 1 1"
 
 echo "-- 7. Cancel is asked about first, and sends the call SIGTERM: it withdraws the request --"
 rigCaseWait cancelled
@@ -255,8 +255,8 @@ wait follow 30
 turn
 get ended
 RIGSCRIPT
-rigAssert "Cancel asks first: its buttons are Cancel it and Go on" "$( rigVal asked.dialog ) $( rigVal asked.dialogSays | LC_ALL=C grep -c -F 'withdraws the request' )" "output:stop| 1"
-rigAssert "Cancel it sends SIGTERM: the call ends 130 having withdrawn the request" "$( rigVal ended.dialog ) $( rigVal ended.dialogHolds | LC_ALL=C grep -c -F 'WITHDRAWN 9f9f' ) $( rigVal ended.dialogHolds | LC_ALL=C grep -c -F 'Ended with status 130' )" "output:ok| 1 1"
+rigAssert "Cancel asks first: its buttons are Cancel it and Go on" "$( rigVal asked.dialog ) $( rigVal asked.dialogSays | grep -c -F 'withdraws the request' )" "output:stop| 1"
+rigAssert "Cancel it sends SIGTERM: the call ends 130 having withdrawn the request" "$( rigVal ended.dialog ) $( rigVal ended.dialogHolds | grep -c -F 'WITHDRAWN 9f9f' ) $( rigVal ended.dialogHolds | grep -c -F 'Ended with status 130' )" "output:ok| 1 1"
 
 echo "-- 8. the console never serialises behind a waiting or an enqueued call: Request and wait, Enqueue, and the next request runs and asks at once --"
 rigCaseWait again
@@ -322,7 +322,7 @@ wait follow 30
 turn
 get third
 RIGSCRIPT
-rigWaitStarts="$( rigActCalls | LC_ALL=C grep -o -F -e '[--escalate-wait][--escalate-stop]' | LC_ALL=C grep -c . )"
+rigWaitStarts="$( rigActCalls | LC_ALL=C grep -o -F -e '[--escalate-wait][--escalate-stop]' | grep -c . )"
 rigAssert "three requests in a row, each left pending by Enqueue: each ran and asked at once (three starts of the waiting call), and each dialog ended" "$rigWaitStarts $( rigVal first.dialog ) $( rigVal second.dialog ) $( rigVal third.dialog )" "3 output:ok| output:ok| output:ok|"
 
 if [ "$rigFailCount" -ne 0 ] ; then

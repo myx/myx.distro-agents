@@ -77,11 +77,11 @@ rigTool(){ ## output basename, tool, member, run id, session, thread ts, argumen
 		bash "$rigHarness" --intern-tool "$2" ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err"
 }
 rigFirstLine(){ ## output basename
-	LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigTmp/$1.out" 2> /dev/null
+	awk 'NR == 1 { print ; exit ; }' "$rigTmp/$1.out" 2> /dev/null
 }
 ## The header lines of a session's chat file: the block's, from the sender to its addressees.
 rigHeaders(){ ## session
-	LC_ALL=C awk '/ -> .*:$/ { print ; }' "$rigWs/.local/agents/sessions/$1/session.chat" 2> /dev/null
+	awk '/ -> .*:$/ { print ; }' "$rigWs/.local/agents/sessions/$1/session.chat" 2> /dev/null
 }
 ## One line of the resolver's own answer, as the send reads it: `rc=<n> <the line>`, or the whole answer joined.
 rigResolve(){ ## address
@@ -107,11 +107,11 @@ rigSend(){ ## output basename, target, session, thread ts
 echo "-- 1. the address resolves by its session id --"
 rigAssert "a session the store holds gives its thread" "$( rigResolve "rig-duty-sess:$rigHelper" )" "rc=0 CHANNEL=$rigChannel|THREAD_TS=$rigDutyTs|SESSION_ID=rig-duty-sess"
 rigAssert "a session the store does not hold names nowhere, and says what to pass instead" \
-	"$( rigResolve "rig-nosuch-sess:$rigHelper" | LC_ALL=C grep -c "^rc=3 .*is not a Slack id" )" "1"
+	"$( rigResolve "rig-nosuch-sess:$rigHelper" | grep -c "^rc=3 .*is not a Slack id" )" "1"
 
 echo "-- 2. the watch is over the store, not over a word --"
-rigAssert "control: the team's own name is no session address" "$( rigResolve "magic-team:$rigDutyTs" | LC_ALL=C grep -c '^rc=0 CHANNEL=' )" "1"
-rigAssert "control: a session id that names nothing is read as the channel grammar, which refuses it" "$( rigResolve "rig-nosuch-sess" | LC_ALL=C grep -c '^rc=[23] ' )" "1"
+rigAssert "control: the team's own name is no session address" "$( rigResolve "magic-team:$rigDutyTs" | grep -c '^rc=0 CHANNEL=' )" "1"
+rigAssert "control: a session id that names nothing is read as the channel grammar, which refuses it" "$( rigResolve "rig-nosuch-sess" | grep -c '^rc=[23] ' )" "1"
 
 echo "-- 3. the copy is addressed to the member the address names --"
 rigReading rig-duty-sess "$rigHelper"
@@ -120,7 +120,7 @@ rigAssert "the send posts once" "$( cat "$rigScn/posts" 2> /dev/null || printf 0
 rigAssert "the session's chat file holds the block, from the sender to the member the address named" \
 	"$( rigHeaders rig-duty-sess | LC_ALL=C grep -c "^[^ ]* $rigLead -> $rigHelper:$" )" "1"
 rigAssert "and it is a delivered block" \
-	"$( LC_ALL=C awk -F'\t' '$4 == "delivered" { c++ ; } END { print c + 0 ; }' "$rigWs/.local/agents/sessions/rig-duty-sess/session.chat.index" 2> /dev/null )" "1"
+	"$( awk -F'\t' '$4 == "delivered" { c++ ; } END { print c + 0 ; }' "$rigWs/.local/agents/sessions/rig-duty-sess/session.chat.index" 2> /dev/null )" "1"
 
 echo "-- 4. that session's run reads its dismissal from the copy --"
 rigTool wait-duty Wait "$rigHelper" rig-duty-run rig-duty-sess "$rigDutyTs" "{\"timeout\":\"6\",\"mode\":\"default\",\"sources\":\"slack:$rigChannel:$rigDutyTs:conversation\"}"
@@ -133,7 +133,7 @@ rigSend send-plain "$rigChannel:$rigPlainTs"
 rigAssert "the block of a bare thread addresses nobody" \
 	"$( rigHeaders rig-plain-sess | LC_ALL=C grep -c "^[^ ]* $rigLead -> all:$" )" "1"
 rigTool wait-plain Wait "$rigHelper" rig-plain-run rig-plain-sess "$rigPlainTs" "{\"timeout\":\"5\",\"mode\":\"default\",\"sources\":\"slack:$rigChannel:$rigPlainTs:conversation\"}"
-rigAssert "so its Wait returns no dismissal, as it always did" "$( rigFirstLine wait-plain | LC_ALL=C grep -c '^WAIT-RESULT: DISMISSED' )" "0"
+rigAssert "so its Wait returns no dismissal, as it always did" "$( rigFirstLine wait-plain | grep -c '^WAIT-RESULT: DISMISSED' )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION ADDRESS BY ID CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -77,7 +77,7 @@ rigRun(){ ## result file, command...
 ## A question opened by the ask store's own open, filed on <item> where one is given -- its pending id.
 rigAsk(){ ## result name, item (may be empty)
 	printf '# rig question\n\nDoes the rig go on?\n' | rigRun "$rigTmp/$1" bash "$rigFn" --intern-op-pending-reply-open keeper-myx --to CRIG00001 --session-id "rig-session-$1" --kind question ${2:+--task-ref "$2"}
-	LC_ALL=C sed -n 's/^\([0-9a-f-]\{36\}\)$/\1/p' "$rigTmp/$1" | LC_ALL=C head -1
+	LC_ALL=C sed -n 's/^\([0-9a-f-]\{36\}\)$/\1/p' "$rigTmp/$1" | head -1
 }
 ## One frontmatter field of a rig file, a pending record found in its closed/ folder too.
 rigField(){ ## file, field
@@ -86,7 +86,7 @@ rigField(){ ## file, field
 }
 ## The body of an item: every line after its frontmatter.
 rigBody(){ ## item file
-	LC_ALL=C awk 'fence >= 2 { print ; next ; } $0 == "---" { fence++ ; }' "$1"
+	awk 'fence >= 2 { print ; next ; } $0 == "---" { fence++ ; }' "$1"
 }
 ## The lines an operation printed that start with the word given, one per line, in order.
 rigLines(){ ## result file, word
@@ -160,7 +160,7 @@ rigRun "$rigTmp/rec2" bash "$rigQuestions" --reconcile-answered-status --team-me
 rigAssert "--apply appends the answer to it" "$( rigLines "$rigTmp/rec2" STATUS-ANSWERED )" "STATUS-ANSWERED $rigLate running $rigAnswered;"
 rigAssert "its status carries the line" "$( rigField "$rigBoard/running/$rigLate.md" status )" "$rigLateStatus | $rigLine"
 rigRun "$rigTmp/rec3" bash "$rigQuestions" --reconcile-answered-status --team-member magic-coordinator --apply
-rigAssert "a second --apply finds nothing" "$( rigLines "$rigTmp/rec3" STATUS-ANSWERED )$( LC_ALL=C grep -c -x 'STATUS-NONE' "$rigTmp/rec3" )" "1"
+rigAssert "a second --apply finds nothing" "$( rigLines "$rigTmp/rec3" STATUS-ANSWERED )$( grep -c -x 'STATUS-NONE' "$rigTmp/rec3" )" "1"
 
 echo "-- 4. the rows the reconcile refuses --"
 rigAssert "an item waiting on an ask still open keeps its status" "$( rigField "$rigBoard/running/$rigOther.md" status )" "$rigOtherStatus"
@@ -169,7 +169,7 @@ rigAssert "the items the close brought up to date carry the line once" \
 	"$( rigField "$rigBoard/running/$rigShort.md" status | LC_ALL=C awk -v want="$rigLine" '{ count = 0 ; while ( ( at = index( $0, want ) ) > 0 ) { count++ ; $0 = substr( $0, at + length( want ) ) ; } print count ; }' )" 1
 rigRun "$rigTmp/rec4" bash "$rigQuestions" --reconcile-answered-status --team-member magic-coordinator --rig-argument-no-operation-takes
 rigAssert "an argument it does not take is refused before it acts" \
-	"$( [ "$( cat "$rigTmp/rec4.rc" )" != 0 ] && LC_ALL=C grep -c 'invalid option: --rig-argument-no-operation-takes' "$rigTmp/rec4" )" 1
+	"$( [ "$( cat "$rigTmp/rec4.rc" )" != 0 ] && grep -c 'invalid option: --rig-argument-no-operation-takes' "$rigTmp/rec4" )" 1
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ ANSWERED STATUS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

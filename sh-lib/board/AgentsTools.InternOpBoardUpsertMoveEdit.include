@@ -426,7 +426,7 @@ case "$1" in
 					MDAT_DECISIONS_LINE="- $( date -u +%Y-%m-%dT%H:%MZ ) ${approvalWho:-unknown} approval: approved again with its record unchanged: $( AgentsToolsDecisionsOneLine "$approvalReason" 300 )" \
 					LC_ALL=C awk "$agentsDecisionsAppendAwk" )"
 			fi
-			itemBody="$( printf '%s\n' "$itemBody" | LC_ALL=C awk -v recordLine="approved-record: $( printf '%s\n' "$itemBody" | AgentsToolsApprovalRecordMeasure ) ${approvalStarted:--}" '
+			itemBody="$( printf '%s\n' "$itemBody" | awk -v recordLine="approved-record: $( printf '%s\n' "$itemBody" | AgentsToolsApprovalRecordMeasure ) ${approvalStarted:--}" '
 				NR == 1 && $0 == "---" { inFront = 1 ; print ; next ; }
 				inFront && $0 == "---" { if ( ! recordDone ) print recordLine ; recordDone = 1 ; inFront = 0 ; print ; next ; }
 				inFront && index( $0, "approved-record: " ) == 1 { if ( ! recordDone ) print recordLine ; recordDone = 1 ; next ; }

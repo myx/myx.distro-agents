@@ -123,57 +123,57 @@ for rigPair in $rigNotes ; do
 	rigBefore="$( rigGit -C "$rigTmp/remote.git" rev-list --count HEAD 2> /dev/null )"
 	rigUpdate "update-$rigRoutine" "rig-run-$rigRoutine" magic-coordinator "$( printf -- '---\ntype: note\nfrom: magic-coordinator\nowner: magic-coordinator\nstate: %s-running\nsession-id: %s\n---\n\nRIG-STATE-UPDATE of %s.\n' "$rigRoutine" "rig-sess-$rigRoutine" "$rigRoutine" )"
 	rigAfter="$( rigGit -C "$rigTmp/remote.git" rev-list --count HEAD 2> /dev/null )"
-	rigRemoteText="$( rigGit -C "$rigTmp/remote.git" show "HEAD:inboxes/magic-coordinator/incoming/$rigNote" 2> /dev/null | LC_ALL=C grep -c -F "RIG-STATE-UPDATE of $rigRoutine" )"
-	rigLocalText="$( LC_ALL=C grep -c -F "RIG-STATE-UPDATE of $rigRoutine" "$( rigNotePath magic-coordinator "$rigNote" )" 2> /dev/null )"
+	rigRemoteText="$( rigGit -C "$rigTmp/remote.git" show "HEAD:inboxes/magic-coordinator/incoming/$rigNote" 2> /dev/null | grep -c -F "RIG-STATE-UPDATE of $rigRoutine" )"
+	rigLocalText="$( grep -c -F "RIG-STATE-UPDATE of $rigRoutine" "$( rigNotePath magic-coordinator "$rigNote" )" 2> /dev/null )"
 	[ "$( cat "$rigTmp/update-$rigRoutine.rc" ):${rigLocalText:-0}:$(( ${rigAfter:-0} - ${rigBefore:-0} )):${rigRemoteText:-0}" = "0:1:1:1" ] && rigPushed="$rigPushed $rigRoutine"
 done
 rigAssert "the routines whose update is in the note, one commit more on the remote, with it" "${rigPushed# }" "advance daily grooming retro"
 
 echo "-- 2. a participant of the session updates it too --"
 rigUpdate participant rig-run-daily-p keeper-rig "$( printf -- '---\nstate: x\n---\n\nRIG-FROM-PARTICIPANT.\n' )"
-rigAssert "the participant's update is in the daily note" "$( cat "$rigTmp/participant.rc" ):$( LC_ALL=C grep -c -F 'RIG-FROM-PARTICIPANT.' "$( rigNotePath magic-coordinator note-20260811T120000Z-daily-state-and-lock.md )" )" "0:1"
+rigAssert "the participant's update is in the daily note" "$( cat "$rigTmp/participant.rc" ):$( grep -c -F 'RIG-FROM-PARTICIPANT.' "$( rigNotePath magic-coordinator note-20260811T120000Z-daily-state-and-lock.md )" )" "0:1"
 
 echo "-- 3. the lock-owned fields stay; header edits change the stored record --"
 rigUpdate keep rig-run-retro magic-coordinator "$( printf -- '---\nstate: retro-finished\nsession-id: hijack\nowner: someone\nrecheck-date: 2000-01-01 00:00 +0000\n---\n\nRIG-KEEP.\n' )"
 rigAssert "state, session-id, owner and recheck-date as the spawner left them" "$( cat "$rigTmp/keep.rc" ):$( rigField magic-coordinator note-20260811T120000Z-retro-state-and-lock.md state ):$( rigField magic-coordinator note-20260811T120000Z-retro-state-and-lock.md session-id ):$( rigField magic-coordinator note-20260811T120000Z-retro-state-and-lock.md owner )" "0:retro-running:rig-sess-retro:magic-coordinator"
-rigAssert "the recheck-date is the lock's, not the content's" "$( rigField magic-coordinator note-20260811T120000Z-retro-state-and-lock.md recheck-date | LC_ALL=C grep -c -F '2000-01-01' )" "0"
+rigAssert "the recheck-date is the lock's, not the content's" "$( rigField magic-coordinator note-20260811T120000Z-retro-state-and-lock.md recheck-date | grep -c -F '2000-01-01' )" "0"
 rigUpdate hdr rig-run-grooming magic-coordinator "" --header:upsert:cut-off:42 --header:upsert:label:a:b
 rigAssert "an upserted header is in the note, the value's colon kept" "$( cat "$rigTmp/hdr.rc" ):$( rigField magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md cut-off ):$( rigField magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md label )" "0:42:a:b"
 rigUpdate hdr2 rig-run-grooming magic-coordinator "" --header:upsert:cut-off:43 --header:remove:label
-rigAssert "a second upsert replaces, a removed header is gone, the state stays" "$( cat "$rigTmp/hdr2.rc" ):$( rigField magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md cut-off ):$( LC_ALL=C grep -c '^label: ' "$( rigNotePath magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md )" ):$( rigField magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md state )" "0:43:0:grooming-running"
+rigAssert "a second upsert replaces, a removed header is gone, the state stays" "$( cat "$rigTmp/hdr2.rc" ):$( rigField magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md cut-off ):$( grep -c '^label: ' "$( rigNotePath magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md )" ):$( rigField magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md state )" "0:43:0:grooming-running"
 rigUpdate patchwhole rig-run-grooming magic-coordinator '[{"op":"replace","old":"RIG","new":"X"}]'
-rigAssert "a JSON patch given as the whole record is refused, names the patch mode, and the note keeps its body" "$( cat "$rigTmp/patchwhole.rc" ):$( LC_ALL=C grep -c -F -e '--edit-patch-from-stdin' "$rigTmp/patchwhole.err" ):$( LC_ALL=C grep -c -F '"op"' "$( rigNotePath magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md )" )" "1:1:0"
+rigAssert "a JSON patch given as the whole record is refused, names the patch mode, and the note keeps its body" "$( cat "$rigTmp/patchwhole.rc" ):$( grep -c -F -e '--edit-patch-from-stdin' "$rigTmp/patchwhole.err" ):$( grep -c -F '"op"' "$( rigNotePath magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md )" )" "1:1:0"
 
 echo "-- 4. the morning review keeps its cut-off in its locked state --"
 rigUpdate mr rig-run-mr magic-librarian "" --header:upsert:last_reviewed_ts:200
-rigAssert "the librarian's session sets last_reviewed_ts, its lock fields as they were" "$( cat "$rigTmp/mr.rc" ):$( rigField magic-librarian "$rigMrNote" last_reviewed_ts ):$( LC_ALL=C grep -c '^last_reviewed_ts: ' "$( rigNotePath magic-librarian "$rigMrNote" )" ):$( rigField magic-librarian "$rigMrNote" state ):$( rigField magic-librarian "$rigMrNote" session-id )" "0:200:1:morning-review-running:rig-sess-mr"
-rigAssert "committed and pushed with the value" "$( rigGit -C "$rigTmp/remote.git" show "HEAD:inboxes/magic-librarian/incoming/$rigMrNote" 2> /dev/null | LC_ALL=C grep -c -F 'last_reviewed_ts: 200' )" "1"
+rigAssert "the librarian's session sets last_reviewed_ts, its lock fields as they were" "$( cat "$rigTmp/mr.rc" ):$( rigField magic-librarian "$rigMrNote" last_reviewed_ts ):$( grep -c '^last_reviewed_ts: ' "$( rigNotePath magic-librarian "$rigMrNote" )" ):$( rigField magic-librarian "$rigMrNote" state ):$( rigField magic-librarian "$rigMrNote" session-id )" "0:200:1:morning-review-running:rig-sess-mr"
+rigAssert "committed and pushed with the value" "$( rigGit -C "$rigTmp/remote.git" show "HEAD:inboxes/magic-librarian/incoming/$rigMrNote" 2> /dev/null | grep -c -F 'last_reviewed_ts: 200' )" "1"
 
 echo "-- 5. refused, with its reason, nothing written --"
 rigUpdate nosession - magic-coordinator "x"
-rigAssert "a call from no session"                     "$( cat "$rigTmp/nosession.rc" ):$( LC_ALL=C grep -c -F 'no session the tooling spawned' "$rigTmp/nosession.err" )" "1:1"
+rigAssert "a call from no session"                     "$( cat "$rigTmp/nosession.rc" ):$( grep -c -F 'no session the tooling spawned' "$rigTmp/nosession.err" )" "1:1"
 rigUpdate nolock rig-run-nolock magic-coordinator "x"
-rigAssert "a session that holds no lock"               "$( cat "$rigTmp/nolock.rc" ):$( LC_ALL=C grep -c -F 'holds no routine lock' "$rigTmp/nolock.err" )" "1:1"
+rigAssert "a session that holds no lock"               "$( cat "$rigTmp/nolock.rc" ):$( grep -c -F 'holds no routine lock' "$rigTmp/nolock.err" )" "1:1"
 rigUpdate done rig-run-done magic-coordinator "$( printf -- '---\nstate: x\n---\n\nRIG-AFTER-UNLOCK.\n' )"
-rigAssert "a lock given back"                          "$( cat "$rigTmp/done.rc" ):$( LC_ALL=C grep -c -F 'has been given back' "$rigTmp/done.err" ):$( LC_ALL=C grep -c -F 'RIG-AFTER-UNLOCK.' "$( rigNotePath magic-coordinator note-20261001T000000Z-rig-done-state.md )" )" "1:1:0"
+rigAssert "a lock given back"                          "$( cat "$rigTmp/done.rc" ):$( grep -c -F 'has been given back' "$rigTmp/done.err" ):$( grep -c -F 'RIG-AFTER-UNLOCK.' "$( rigNotePath magic-coordinator note-20261001T000000Z-rig-done-state.md )" )" "1:1:0"
 rigUpdate multi rig-run-multi magic-coordinator "$( printf -- '---\nstate: x\n---\n\nRIG-MULTI-A.\n' )"
-rigAssert "several documents and no --document"        "$( cat "$rigTmp/multi.rc" ):$( LC_ALL=C grep -c -F -- '--document <note>' "$rigTmp/multi.err" ):$( LC_ALL=C grep -c -F 'RIG-MULTI-A.' "$( rigNotePath magic-coordinator note-20261001T000000Z-rig-a-state.md )" )" "1:1:0"
+rigAssert "several documents and no --document"        "$( cat "$rigTmp/multi.rc" ):$( grep -c -F -- '--document <note>' "$rigTmp/multi.err" ):$( grep -c -F 'RIG-MULTI-A.' "$( rigNotePath magic-coordinator note-20261001T000000Z-rig-a-state.md )" )" "1:1:0"
 rigUpdate multi2 rig-run-multi magic-coordinator "$( printf -- '---\nstate: x\n---\n\nRIG-MULTI-B.\n' )" --document note-20261001T000000Z-rig-b-state.md
-rigAssert "--document names the one"                   "$( cat "$rigTmp/multi2.rc" ):$( LC_ALL=C grep -c -F 'RIG-MULTI-B.' "$( rigNotePath magic-coordinator note-20261001T000000Z-rig-b-state.md )" ):$( LC_ALL=C grep -c -F 'RIG-MULTI-B.' "$( rigNotePath magic-coordinator note-20261001T000000Z-rig-a-state.md )" )" "0:1:0"
+rigAssert "--document names the one"                   "$( cat "$rigTmp/multi2.rc" ):$( grep -c -F 'RIG-MULTI-B.' "$( rigNotePath magic-coordinator note-20261001T000000Z-rig-b-state.md )" ):$( grep -c -F 'RIG-MULTI-B.' "$( rigNotePath magic-coordinator note-20261001T000000Z-rig-a-state.md )" )" "0:1:0"
 rigUpdate multi3 rig-run-multi magic-coordinator "x" --document note-20261001T000000Z-nothing.md
-rigAssert "a --document the session did not lock"      "$( cat "$rigTmp/multi3.rc" ):$( LC_ALL=C grep -c -F 'did not lock a document named' "$rigTmp/multi3.err" )" "1:1"
+rigAssert "a --document the session did not lock"      "$( cat "$rigTmp/multi3.rc" ):$( grep -c -F 'did not lock a document named' "$rigTmp/multi3.err" )" "1:1"
 rigUpdate empty rig-run-advance magic-coordinator ""
-rigAssert "empty content erases nothing"               "$( cat "$rigTmp/empty.rc" ):$( LC_ALL=C grep -c -F 'RIG-STATE-UPDATE of advance' "$( rigNotePath magic-coordinator note-20260809T154715Z-advance-state-and-lock.md )" )" "1:1"
+rigAssert "empty content erases nothing"               "$( cat "$rigTmp/empty.rc" ):$( grep -c -F 'RIG-STATE-UPDATE of advance' "$( rigNotePath magic-coordinator note-20260809T154715Z-advance-state-and-lock.md )" )" "1:1"
 
 echo "-- 5b. a second duty whose note another session holds: its write is kept, never refused, and lands once it holds the lock --"
 rigAdvance="$( rigNotePath magic-coordinator note-20260809T154715Z-advance-state-and-lock.md )"
 rigUpdate detached rig-run-detached magic-coordinator "$( printf -- '---\nstate: advance-running\nsession-id: rig-sess-detached\n---\n\nRIG-DETACHED-WRITE.\n' )"
 rigAssert "kept: rc 0, it is told to go on answering, the note untouched, the write in its own session folder" \
-	"$( cat "$rigTmp/detached.rc" ):$( LC_ALL=C grep -c -F 'Go on answering what reaches you yourself' "$rigTmp/detached.out" ):$( LC_ALL=C grep -c -F 'RIG-DETACHED-WRITE.' "$rigAdvance" ):$( LC_ALL=C grep -c -F 'RIG-DETACHED-WRITE.' "$rigWs/.local/agents/sessions/rig-sess-detached/state-kept.note-20260809T154715Z-advance-state-and-lock.md" 2> /dev/null )" "0:1:0:1"
+	"$( cat "$rigTmp/detached.rc" ):$( grep -c -F 'Go on answering what reaches you yourself' "$rigTmp/detached.out" ):$( grep -c -F 'RIG-DETACHED-WRITE.' "$rigAdvance" ):$( grep -c -F 'RIG-DETACHED-WRITE.' "$rigWs/.local/agents/sessions/rig-sess-detached/state-kept.note-20260809T154715Z-advance-state-and-lock.md" 2> /dev/null )" "0:1:0:1"
 rigSeedNote magic-coordinator note-20260809T154715Z-advance-state-and-lock.md advance rig-sess-detached
 rigUpdate detached2 rig-run-detached magic-coordinator "$( printf -- '---\nstate: advance-running\nsession-id: rig-sess-detached\n---\n\nRIG-DETACHED-HOLDS.\n' )"
 rigAssert "once it holds the lock its write lands, and the kept one is spent" \
-	"$( cat "$rigTmp/detached2.rc" ):$( LC_ALL=C grep -c -F 'RIG-DETACHED-HOLDS.' "$rigAdvance" ):$( [ -f "$rigWs/.local/agents/sessions/rig-sess-detached/state-kept.note-20260809T154715Z-advance-state-and-lock.md" ] && echo kept || echo spent )" "0:1:spent"
+	"$( cat "$rigTmp/detached2.rc" ):$( grep -c -F 'RIG-DETACHED-HOLDS.' "$rigAdvance" ):$( [ -f "$rigWs/.local/agents/sessions/rig-sess-detached/state-kept.note-20260809T154715Z-advance-state-and-lock.md" ] && echo kept || echo spent )" "0:1:spent"
 echo "-- 5c. a store lock another process holds: the state write fails within its bound and names the holder, and never hangs --"
 mkdir -p "$rigData/.git/team-data-commit"
 sleep 600 & rigLockPid=$!
@@ -183,21 +183,21 @@ rigUpdate heldlock rig-run-grooming magic-coordinator "" --header:upsert:rig-hel
 rigHeldTook=$(( $( date +%s ) - rigHeldFrom ))
 kill "$rigLockPid" 2> /dev/null ; wait "$rigLockPid" 2> /dev/null ; rm -f "$rigData/.git/team-data-commit/store.lock"
 rigAssert "it fails within 60s, says the lock stayed held, and names the holding command" \
-	"$( [ "$( cat "$rigTmp/heldlock.rc" )" != 0 ] && echo failed || echo wrote ):$( [ "$rigHeldTook" -lt 60 ] && echo bounded || echo "took ${rigHeldTook}s" ):$( LC_ALL=C grep -c -F 'sleep 600' "$rigTmp/heldlock.err" )" "failed:bounded:1"
+	"$( [ "$( cat "$rigTmp/heldlock.rc" )" != 0 ] && echo failed || echo wrote ):$( [ "$rigHeldTook" -lt 60 ] && echo bounded || echo "took ${rigHeldTook}s" ):$( grep -c -F 'sleep 600' "$rigTmp/heldlock.err" )" "failed:bounded:1"
 
 echo "-- 6. the per-routine upserts and the morning review's advance are retired --"
 rigStill=""
 for rigOld in --magic-advance-state-upsert --magic-daily-state-upsert --magic-grooming-state-upsert --magic-retro-state-upsert --magic-heartbeat-state-upsert --magic-morning-review-state-advance ; do
 	rigCall old "$rigOld" magic-coordinator
-	LC_ALL=C grep -q -F -- "invalid option: $rigOld" "$rigTmp/old.err" "$rigTmp/old.out" 2> /dev/null || rigStill="$rigStill $rigOld"
+	grep -q -F -- "invalid option: $rigOld" "$rigTmp/old.err" "$rigTmp/old.out" 2> /dev/null || rigStill="$rigStill $rigOld"
 done
 rigAssert "each answers invalid option"                "[${rigStill# }]" "[]"
 rigInHelp=""
 for rigOld in --magic-advance-state-upsert --magic-daily-state-upsert --magic-grooming-state-upsert --magic-retro-state-upsert --magic-heartbeat-state-upsert --magic-morning-review-state-advance ; do
-	LC_ALL=C grep -q -F -- "$rigOld" "$rigHelp" && rigInHelp="$rigInHelp $rigOld"
+	grep -q -F -- "$rigOld" "$rigHelp" && rigInHelp="$rigInHelp $rigOld"
 done
 rigAssert "none stands in the help"                    "[${rigInHelp# }]" "[]"
-rigAssert "the new operation does"                     "$( LC_ALL=C grep -c -F -- '--update-routine-state' "$rigHelp" | LC_ALL=C sed -e 's/^[123456789][0-9]*$/stands/' )" "stands"
+rigAssert "the new operation does"                     "$( grep -c -F -- '--update-routine-state' "$rigHelp" | LC_ALL=C sed -e 's/^[123456789][0-9]*$/stands/' )" "stands"
 
 echo "-- 7. the old operations retire with no alias: refused, naming what replaced them --"
 rigInHelp=""
@@ -205,8 +205,8 @@ rigGone=""
 for rigPair in $rigNotes ; do
 	rigRoutine="${rigPair%%:*}"
 	for rigOld in --magic-$rigRoutine-state-and-lock-upsert --magic-$rigRoutine-close-state-and-unlock ; do
-		LC_ALL=C grep -q -F -- "DistroAgentsTools.fn.sh $rigOld " "$rigHelp" && rigInHelp="$rigInHelp $rigOld"
-		LC_ALL=C grep -q -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigOld" "$rigHelp" && rigInHelp="$rigInHelp $rigOld"
+		grep -q -F -- "DistroAgentsTools.fn.sh $rigOld " "$rigHelp" && rigInHelp="$rigInHelp $rigOld"
+		grep -q -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigOld" "$rigHelp" && rigInHelp="$rigInHelp $rigOld"
 		rigCall old "$rigOld"
 		{ [ "$( cat "$rigTmp/old.rc" )" != 0 ] && LC_ALL=C grep -q -E -- "$rigOld (is retired|was renamed)" "$rigTmp/old.err" "$rigTmp/old.out" 2> /dev/null ; } || rigGone="$rigGone $rigOld"
 	done
@@ -218,16 +218,16 @@ echo "-- 8. state-line: one call appends the cycle's line to the end of the stat
 rigLineNote="$( rigNotePath magic-coordinator note-20261002T000000Z-rig-line-state.md )"
 rigHeldNote="$( rigNotePath magic-coordinator note-20261002T000000Z-rig-held-state.md )"
 rigFront(){ ## note path -- the frontmatter lines of the note, as stored
-	LC_ALL=C awk 'NR == 1 { next ; } $0 == "---" { exit ; } { print ; }' "$1"
+	awk 'NR == 1 { next ; } $0 == "---" { exit ; } { print ; }' "$1"
 }
 rigBody(){ ## note path -- the lines after the frontmatter, as stored
-	LC_ALL=C awk 'inBody { print ; next ; } NR > 1 && $0 == "---" { inBody = 1 ; }' "$1"
+	awk 'inBody { print ; next ; } NR > 1 && $0 == "---" { inBody = 1 ; }' "$1"
 }
 rigFrontKept(){ ## note path -- the checksum of its frontmatter lines but the recheck-date, in sorted order
 	rigFront "$1" | LC_ALL=C grep -v '^recheck-date: ' | LC_ALL=C sort | cksum
 }
 rigRecheck(){ ## note path -- the epoch of its recheck-date
-	rigFront "$1" | LC_ALL=C sed -n 's/^recheck-date: //p' | LC_ALL=C awk -f "$rigOrigin/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk"
+	rigFront "$1" | sed -n 's/^recheck-date: //p' | LC_ALL=C awk -f "$rigOrigin/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk"
 }
 rigLineFmt='^- [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} \+0000 '
 rigFrontSum="$( rigFrontKept "$rigLineNote" )" ; rigBodyBefore="$( rigBody "$rigLineNote" )"
@@ -235,28 +235,28 @@ rigHeldFront="$( rigFrontKept "$rigHeldNote" )" ; rigHeldRecheck="$( rigRecheck 
 rigStateLine sl-one rig-run-line magic-coordinator "RIG-LINE-ONE"
 rigBodyAfter="$( rigBody "$rigLineNote" )"
 rigAssert "one call: the line is the last of the body, dated, and every earlier line is as it was" \
-	"$( cat "$rigTmp/sl-one.rc" ):$( printf '%s\n' "$rigBodyAfter" | LC_ALL=C sed '$d' | LC_ALL=C cmp -s - <( printf '%s\n' "$rigBodyBefore" ) && echo same || echo changed ):$( printf '%s\n' "$rigBodyAfter" | LC_ALL=C tail -n 1 | LC_ALL=C grep -c -E "${rigLineFmt}RIG-LINE-ONE\$" )" "0:same:1"
+	"$( cat "$rigTmp/sl-one.rc" ):$( printf '%s\n' "$rigBodyAfter" | sed '$d' | cmp -s - <( printf '%s\n' "$rigBodyBefore" ) && echo same || echo changed ):$( printf '%s\n' "$rigBodyAfter" | tail -n 1 | LC_ALL=C grep -c -E "${rigLineFmt}RIG-LINE-ONE\$" )" "0:same:1"
 rigStateLine sl-two rig-run-line magic-coordinator "RIG-LINE-TWO"
-rigAssert "two calls give two lines, in the order of the calls" "$( cat "$rigTmp/sl-two.rc" ):$( rigBody "$rigLineNote" | LC_ALL=C tail -n 2 | LC_ALL=C sed -n 's/^- [0-9-]* [0-9:]* +0000 //p' | LC_ALL=C tr '\n' ' ' )" "0:RIG-LINE-ONE RIG-LINE-TWO "
+rigAssert "two calls give two lines, in the order of the calls" "$( cat "$rigTmp/sl-two.rc" ):$( rigBody "$rigLineNote" | tail -n 2 | LC_ALL=C sed -n 's/^- [0-9-]* [0-9:]* +0000 //p' | LC_ALL=C tr '\n' ' ' )" "0:RIG-LINE-ONE RIG-LINE-TWO "
 rigLineRecheck="$( rigRecheck "$rigLineNote" )"
 rigAssert "every frontmatter line of a running note but its recheck-date is as it was, in the one write that gave the line" \
-	"$( rigFrontKept "$rigLineNote" ):$( LC_ALL=C grep -c -F 'RIG-LINE-TWO' "$rigLineNote" )" "$rigFrontSum:1"
+	"$( rigFrontKept "$rigLineNote" ):$( grep -c -F 'RIG-LINE-TWO' "$rigLineNote" )" "$rigFrontSum:1"
 rigStateLine sl-held rig-run-held magic-coordinator "RIG-LINE-HELD"
 rigAssert "a note whose state is not running keeps every frontmatter line, its recheck-date included, and gets the line at the end" \
-	"$( cat "$rigTmp/sl-held.rc" ):$( rigFrontKept "$rigHeldNote" ):$( rigRecheck "$rigHeldNote" ):$( rigBody "$rigHeldNote" | LC_ALL=C tail -n 1 | LC_ALL=C grep -c -E "${rigLineFmt}RIG-LINE-HELD\$" )" "0:$rigHeldFront:$rigHeldRecheck:1"
+	"$( cat "$rigTmp/sl-held.rc" ):$( rigFrontKept "$rigHeldNote" ):$( rigRecheck "$rigHeldNote" ):$( rigBody "$rigHeldNote" | tail -n 1 | LC_ALL=C grep -c -E "${rigLineFmt}RIG-LINE-HELD\$" )" "0:$rigHeldFront:$rigHeldRecheck:1"
 rigBodyKept="$( rigBody "$rigLineNote" | cksum )"
 rigStateLine sl-empty rig-run-line magic-coordinator ""
-rigAssert "an empty message is refused with one plain line, and nothing is written" "$( cat "$rigTmp/sl-empty.rc" ):$( LC_ALL=C grep -c -F -e 'the message is empty. Pass the cycle' "$rigTmp/sl-empty.err" ):$( rigBody "$rigLineNote" | cksum )" "1:1:$rigBodyKept"
+rigAssert "an empty message is refused with one plain line, and nothing is written" "$( cat "$rigTmp/sl-empty.rc" ):$( grep -c -F -e 'the message is empty. Pass the cycle' "$rigTmp/sl-empty.err" ):$( rigBody "$rigLineNote" | cksum )" "1:1:$rigBodyKept"
 rigStateLine sl-nomessage rig-run-line magic-coordinator
-rigAssert "a call with no message is refused the same way, and nothing is written" "$( cat "$rigTmp/sl-nomessage.rc" ):$( LC_ALL=C grep -c -F -e 'the message is empty. Pass the cycle' "$rigTmp/sl-nomessage.err" ):$( rigBody "$rigLineNote" | cksum )" "1:1:$rigBodyKept"
+rigAssert "a call with no message is refused the same way, and nothing is written" "$( cat "$rigTmp/sl-nomessage.rc" ):$( grep -c -F -e 'the message is empty. Pass the cycle' "$rigTmp/sl-nomessage.err" ):$( rigBody "$rigLineNote" | cksum )" "1:1:$rigBodyKept"
 rigStateLine sl-linebreak rig-run-line magic-coordinator "$( printf 'RIG-BREAK-A\nRIG-BREAK-B' )"
-rigAssert "a message with a line break is refused with one plain line, and nothing is written" "$( cat "$rigTmp/sl-linebreak.rc" ):$( LC_ALL=C grep -c -F -e 'the message holds a line break. Pass one line' "$rigTmp/sl-linebreak.err" ):$( LC_ALL=C grep -c 'RIG-BREAK' "$rigLineNote" ):$( rigBody "$rigLineNote" | cksum )" "1:1:0:$rigBodyKept"
+rigAssert "a message with a line break is refused with one plain line, and nothing is written" "$( cat "$rigTmp/sl-linebreak.rc" ):$( grep -c -F -e 'the message holds a line break. Pass one line' "$rigTmp/sl-linebreak.err" ):$( grep -c 'RIG-BREAK' "$rigLineNote" ):$( rigBody "$rigLineNote" | cksum )" "1:1:0:$rigBodyKept"
 rigStateLine sl-nostatenote rig-run-nolock magic-coordinator "RIG-LINE-NOWHERE"
-rigAssert "a session that runs no routine with a state note is refused with what to do instead" "$( cat "$rigTmp/sl-nostatenote.rc" ):$( LC_ALL=C grep -c -F -e 'runs no routine with a state note. Post the line' "$rigTmp/sl-nostatenote.err" )" "1:1"
+rigAssert "a session that runs no routine with a state note is refused with what to do instead" "$( cat "$rigTmp/sl-nostatenote.rc" ):$( grep -c -F -e 'runs no routine with a state note. Post the line' "$rigTmp/sl-nostatenote.err" )" "1:1"
 rigAssert "a written state note leaves the mark the harness reads for the cycle (AgentsHarnessIdleOpenRewind), and a refused call leaves none" \
 	"$( [ -e "$rigWs/.local/agents/sessions/rig-run-line/routine-state.written" ] && printf yes || printf no ):$( [ -e "$rigWs/.local/agents/sessions/rig-run-nolock/routine-state.written" ] && printf yes || printf no )" yes:no
 rigStateLine sl-nosession - magic-coordinator "RIG-LINE-NOWHERE"
-rigAssert "a call from no session is refused, and nothing is written" "$( cat "$rigTmp/sl-nosession.rc" ):$( LC_ALL=C grep -c -F 'a call from no member' "$rigTmp/sl-nosession.err" ):$( LC_ALL=C grep -c -F 'RIG-LINE-NOWHERE' "$rigLineNote" )" "1:1:0"
+rigAssert "a call from no session is refused, and nothing is written" "$( cat "$rigTmp/sl-nosession.rc" ):$( grep -c -F 'a call from no member' "$rigTmp/sl-nosession.err" ):$( grep -c -F 'RIG-LINE-NOWHERE' "$rigLineNote" )" "1:1:0"
 rigSeedRecheck="$( printf '%s\n' '2099-01-01 00:00 +0000' | LC_ALL=C awk -f "$rigOrigin/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" )"
 rigUpdate sl-patch rig-run-line magic-coordinator '[{"op":"replace","old":"The state of rig-line.","new":"The state of rig-line, patched."}]' --edit-patch-from-stdin
 rigPatchRecheck="$( rigRecheck "$rigLineNote" )"

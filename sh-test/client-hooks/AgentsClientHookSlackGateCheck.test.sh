@@ -84,7 +84,7 @@ rigVerdict(){ ## rc, stdout, stderr file
 		'0:'*'"permissionDecision": "allow"'*) printf allow ;;
 		'0:'*'"permissionDecision": "deny"'*)
 			local verdictWhy
-			verdictWhy="$( printf '%s' "$2" | LC_ALL=C sed -n 's/.*"permissionDecisionReason": "\(.*\)"$/\1/p' )"
+			verdictWhy="$( printf '%s' "$2" | sed -n 's/.*"permissionDecisionReason": "\(.*\)"$/\1/p' )"
 			case "$verdictWhy" in
 				*'method mcp__myx_distro__'*) verdictWhy="${verdictWhy#*method mcp__myx_distro__}" ; verdictWhy="${verdictWhy%%[!A-Za-z]*}" ;;
 			esac
@@ -146,7 +146,7 @@ done <<< "$rigOthers"
 rigAssert "every other reroute still refuses there" "$rigOtherDeny of $rigOtherAll" "$rigOtherAll of $rigOtherAll"
 rigAssert "control: there are other reroutes"  "$( [ "$rigOtherAll" -gt 0 ] && printf yes || printf no )" yes
 ## The client's own WebSearch runs: it is on no reroute list, and an install that wires its entry is let through (no decision).
-rigAssert "WebSearch is not on the reroute list" "$( printf '%s\n' "$rigOthers" | LC_ALL=C grep -c -x WebSearch || : )" 0
+rigAssert "WebSearch is not on the reroute list" "$( printf '%s\n' "$rigOthers" | grep -c -x WebSearch || : )" 0
 rigAssert "a native WebSearch is let through by the hook an install wires" "$( rigRerouteRun WebSearch "$( rigObj query rigquery )" )" none
 
 echo "-- 2b. a native TodoWrite goes to CheckList only where CheckList is offered, outside the Slack gate --"
@@ -177,7 +177,7 @@ rigAssert "a session whose input names no session id: no decision, the native to
 rigTooled absent
 rigAssert "a session whose member is not known: no decision, the native tool works" "$( rigRerouteRun TodoWrite "$rigTodo" MDLT_ORIGIN="$MDLT_ORIGIN" )" "none"
 rigAssert "a workspace with no tooling to ask: no decision" "$( rigRerouteRun TodoWrite "$rigTodo" )" "none"
-rigAssert "nothing was written into the rig workspace by any of them" "$( find "$rigWs" -name '*.checklist.md' | LC_ALL=C grep -c . )" "0"
+rigAssert "nothing was written into the rig workspace by any of them" "$( find "$rigWs" -name '*.checklist.md' | grep -c . )" "0"
 rigSlack "SLACK_BOT_TOKEN=rig-not-a-token"
 
 echo "-- 3. allowed by the grants: allow, with Slack and without --"

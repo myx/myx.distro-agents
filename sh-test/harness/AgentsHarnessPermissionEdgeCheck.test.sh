@@ -52,7 +52,7 @@ rigWrite(){ ## path
 	( cd "$rigWs" && printf '{"path":"%s","content":"x"}' "$1" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u CLAUDE_CODE_SESSION_ID \
 		MDAT_SPAWN_SESSION_ID=rig-session RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigMember" \
 		bash "$rigHarness" --intern-tool Write --access-read-root "$rigWs" --access-write-root "$rigWs/IN" ) > "$rigTmp/out" 2> "$rigTmp/err"
-	LC_ALL=C awk 'NR == 1 { print ; }' "$rigTmp/out"
+	awk 'NR == 1 { print ; }' "$rigTmp/out"
 }
 rigRefusalId(){
 	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/out" | sed -n 1p
@@ -71,8 +71,8 @@ rigWrite "$rigTarget" > /dev/null
 rigIdOnce="$( rigRefusalId )"
 [ -n "$rigIdOnce" ] || rigRefuse "the first Write was not refused with an id, so there is nothing to grant"
 rigAssert "the grant is opened"                        "$( rigGrant "$rigIdOnce" once )" "GRANT: once"
-rigAssert "the admitted call fails on its own"         "$( rigWrite "$rigTarget" | LC_ALL=C sed -n 's/^\(ERROR: could not create the parent directory\).*/\1/p' )" "ERROR: could not create the parent directory"
-rigAssert "the retry is refused at the gate"           "$( rigWrite "$rigTarget" | LC_ALL=C sed -n 's/^\(ERROR: path not in the allowed write-root set\).*/\1/p' )" "ERROR: path not in the allowed write-root set"
+rigAssert "the admitted call fails on its own"         "$( rigWrite "$rigTarget" | sed -n 's/^\(ERROR: could not create the parent directory\).*/\1/p' )" "ERROR: could not create the parent directory"
+rigAssert "the retry is refused at the gate"           "$( rigWrite "$rigTarget" | sed -n 's/^\(ERROR: path not in the allowed write-root set\).*/\1/p' )" "ERROR: path not in the allowed write-root set"
 rigIdNext="$( rigRefusalId )"
 rigAssert "under a new refusal id"                     "$( [ -n "$rigIdNext" ] && [ "$rigIdNext" != "$rigIdOnce" ] && printf yes || printf no )" yes
 
@@ -80,7 +80,7 @@ echo "-- a granted target swapped for a dangling link out creates nothing at its
 rigTarget="$rigWs/OUT/g"
 rigWrite "$rigTarget" > /dev/null
 rigAssert "the grant is opened"                        "$( rigGrant "$( rigRefusalId )" session )" "GRANT: session"
-rigAssert "control: the granted retry writes"          "$( rigWrite "$rigTarget" | LC_ALL=C sed -n 's/^\(OK: wrote\).*/\1/p' )" "OK: wrote"
+rigAssert "control: the granted retry writes"          "$( rigWrite "$rigTarget" | sed -n 's/^\(OK: wrote\).*/\1/p' )" "OK: wrote"
 rm -f "$rigTarget"
 ln -s "$rigWs/ELSEWHERE/new" "$rigTarget"
 rigWrite "$rigTarget" > /dev/null
@@ -90,9 +90,9 @@ echo "-- the coordinator grants only what it holds --"
 rigTarget="$rigWs/ELSEWHERE/held-not"
 rigWrite "$rigTarget" > /dev/null
 rigAssert "a grant outside what it holds is refused"   "$( rigGrant "$( rigRefusalId )" session )" ""
-rigAssert "and the retry is still refused"             "$( rigWrite "$rigTarget" | LC_ALL=C sed -n 's/^\(ERROR: path not in the allowed write-root set\).*/\1/p' )" "ERROR: path not in the allowed write-root set"
+rigAssert "and the retry is still refused"             "$( rigWrite "$rigTarget" | sed -n 's/^\(ERROR: path not in the allowed write-root set\).*/\1/p' )" "ERROR: path not in the allowed write-root set"
 
-rigAssert "no request left this box"                   "$( LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
+rigAssert "no request left this box"                   "$( awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION EDGE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

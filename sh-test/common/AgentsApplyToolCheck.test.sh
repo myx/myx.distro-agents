@@ -112,32 +112,32 @@ rigLiveE="$rigRepo/source/myx/p/e"
 
 echo "-- live at its base --"
 rigFresh ; rigOp "$rigTmp/base.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "both files put in place"              "$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )$( LC_ALL=C grep -c 'beta MINE' "$rigLiveD/b.txt" )" 11
-rigAssert "the lock is given back, no temp left" "$( ls "$rigWs/.local/temp" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigLiveD" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0:2
+rigAssert "both files put in place"              "$( grep -c 'two MINE' "$rigLiveD/a.sh" )$( grep -c 'beta MINE' "$rigLiveD/b.txt" )" 11
+rigAssert "the lock is given back, no temp left" "$( ls "$rigWs/.local/temp" | wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigLiveD" | wc -l | LC_ALL=C tr -d ' ' )" 0:2
 rigAssert "the apply ends well"                  "$( cat "$rigTmp/base.out.rc" )" 0
 rigAssert "each applied file is named by its absolute path, and read back" \
-	"$( LC_ALL=C grep -c -x -F "read-back: $rigLiveD/a.sh, cmp clean against the staged file" "$rigTmp/base.out" ):$( LC_ALL=C grep -c -x -F "read-back: $rigLiveD/b.txt, cmp clean against the staged file" "$rigTmp/base.out" )" 1:1
+	"$( grep -c -x -F "read-back: $rigLiveD/a.sh, cmp clean against the staged file" "$rigTmp/base.out" ):$( grep -c -x -F "read-back: $rigLiveD/b.txt, cmp clean against the staged file" "$rigTmp/base.out" )" 1:1
 rigAssert "and the put line names that path too" \
-	"$( LC_ALL=C grep -c -x -F "put in place (base): myx/p/d/a.sh -> $rigLiveD/a.sh" "$rigTmp/base.out" )" 1
+	"$( grep -c -x -F "put in place (base): myx/p/d/a.sh -> $rigLiveD/a.sh" "$rigTmp/base.out" )" 1
 
 echo "-- live at its base keeps its own mode --"
 rigFresh ; chmod 755 "$rigLiveD/a.sh" "$rigBaseD/a.sh" ; chmod 644 "$rigMineD/a.sh"
 rigOp "$rigTmp/mode.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "the executable file on live is still executable, its new text in place" "$( [ -x "$rigLiveD/a.sh" ] && printf executable || printf plain ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "executable:1"
+rigAssert "the executable file on live is still executable, its new text in place" "$( [ -x "$rigLiveD/a.sh" ] && printf executable || printf plain ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" "executable:1"
 rigAssert "control: the plain file on live stays plain" "$( [ -x "$rigLiveD/b.txt" ] && printf executable || printf plain )" plain
 
 echo "-- live moved on a line far from this work's: the merge is made now, the other's hunk stays --"
 rigFresh ; sed 's/^seven$/seven THEIRS/' "$rigLiveD/a.sh" > "$rigTmp/x" && mv "$rigTmp/x" "$rigLiveD/a.sh"
 rigOp "$rigTmp/clean.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "this work's line and the other's both stand" "$( LC_ALL=C grep -c -e 'two MINE' -e 'seven THEIRS' "$rigLiveD/a.sh" )" 2
-rigAssert "reported as merged"                          "$( LC_ALL=C grep -c 'put in place (merged): myx/p/d/a.sh' "$rigTmp/clean.out" )" 1
+rigAssert "this work's line and the other's both stand" "$( grep -c -e 'two MINE' -e 'seven THEIRS' "$rigLiveD/a.sh" )" 2
+rigAssert "reported as merged"                          "$( grep -c 'put in place (merged): myx/p/d/a.sh' "$rigTmp/clean.out" )" 1
 rigAssert "the apply ends well"                         "$( cat "$rigTmp/clean.out.rc" )" 0
 
 echo "-- live moved on the very line this work changes: nothing is put in place --"
 rigFresh ; sed 's/^two$/two THEIRS/' "$rigLiveD/a.sh" > "$rigTmp/x" && mv "$rigTmp/x" "$rigLiveD/a.sh"
 rigOp "$rigTmp/unclean.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "refused, and the second file is untouched" "$( LC_ALL=C grep -c 'not mergeable cleanly and exactly now: myx/p/d/a.sh' "$rigTmp/unclean.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/b.txt" )" 1:0
-rigAssert "no temp left and the lock is given back"   "$( ls "$rigWs/.local/temp" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigLiveD" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0:2
+rigAssert "refused, and the second file is untouched" "$( grep -c 'not mergeable cleanly and exactly now: myx/p/d/a.sh' "$rigTmp/unclean.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/b.txt" )" 1:0
+rigAssert "no temp left and the lock is given back"   "$( ls "$rigWs/.local/temp" | wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigLiveD" | wc -l | LC_ALL=C tr -d ' ' )" 0:2
 rigAssert "the apply ends not-ready"                   "$( cat "$rigTmp/unclean.out.rc" )" 4
 
 echo "-- live moves between the staging and the rename of a file --"
@@ -145,8 +145,8 @@ rigFresh ; MDAT_APPLY_BEFORE_PUT="printf 'alpha\nbeta\ngamma THEIRS\n' > \"$rigL
 rigOp "$rigTmp/moved.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 unset MDAT_APPLY_BEFORE_PUT
 rigAssert "the first is in place, the second is not: it moved, and the apply says so" \
-	"$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" ):$( LC_ALL=C grep -c 'gamma THEIRS' "$rigLiveD/b.txt" ):$( LC_ALL=C grep -c MINE "$rigLiveD/b.txt" ):$( LC_ALL=C grep -c 'myx/p/d/b.txt moved on live after it was staged' "$rigTmp/moved.out" )" 1:1:0:1
-rigAssert "no temp left and the lock is given back" "$( ls "$rigWs/.local/temp" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigLiveD" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0:2
+	"$( grep -c 'two MINE' "$rigLiveD/a.sh" ):$( grep -c 'gamma THEIRS' "$rigLiveD/b.txt" ):$( LC_ALL=C grep -c MINE "$rigLiveD/b.txt" ):$( grep -c 'myx/p/d/b.txt moved on live after it was staged' "$rigTmp/moved.out" )" 1:1:0:1
+rigAssert "no temp left and the lock is given back" "$( ls "$rigWs/.local/temp" | wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigLiveD" | wc -l | LC_ALL=C tr -d ' ' )" 0:2
 rigAssert "the apply ends stopped"                  "$( cat "$rigTmp/moved.out.rc" )" 5
 
 echo "-- a new file --"
@@ -154,15 +154,15 @@ rigFresh ; printf 'new line\n' > "$rigMineD/new.sh"
 printf 'myx/p/d/new.sh\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-files.txt"
 cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt"
 rigOp "$rigTmp/new.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "the new file stands on live"          "$( [ -f "$rigLiveD/new.sh" ] && LC_ALL=C grep -c 'new line' "$rigLiveD/new.sh" || printf '-' )" 1
-rigAssert "reported as new"                       "$( LC_ALL=C grep -c 'put in place (new): myx/p/d/new.sh' "$rigTmp/new.out" )" 1
+rigAssert "the new file stands on live"          "$( [ -f "$rigLiveD/new.sh" ] && grep -c 'new line' "$rigLiveD/new.sh" || printf '-' )" 1
+rigAssert "reported as new"                       "$( grep -c 'put in place (new): myx/p/d/new.sh' "$rigTmp/new.out" )" 1
 rigAssert "the apply ends well"                   "$( cat "$rigTmp/new.out.rc" )" 0
 
 echo "-- the floor: a staged shell file that does not parse is refused, and nothing is put in place --"
 rigFresh ; printf 'if then\n' > "$rigMineD/a.sh"
 rigOp "$rigTmp/parse.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused as not done, naming the file on a line of its own, and neither file put in place" \
-	"$( cat "$rigTmp/parse.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/parse.out" ):$( LC_ALL=C grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
+	"$( cat "$rigTmp/parse.out.rc" ):$( grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/parse.out" ):$( grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
 rigAssert "control: the same work with a file that parses lands" \
 	"$( rigFresh ; rigOp "$rigTmp/parse-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/parse-ok.out.rc" )" "0"
 echo "-- the awk floor: a staged .awk whose line holds a statement before its } without a ; is refused --"
@@ -171,13 +171,13 @@ printf 'myx/p/d/a.awk\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-fil
 cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt"
 rigOp "$rigTmp/awk.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused as not done, naming the file on a line of its own, and no file put in place" \
-	"$( cat "$rigTmp/awk.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.awk' "$rigTmp/awk.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" ):$( LC_ALL=C grep -c MINE "$rigLiveD/b.txt" )" "4:1:0:0"
+	"$( cat "$rigTmp/awk.out.rc" ):$( grep -c -x -F 'myx/p/d/a.awk' "$rigTmp/awk.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" ):$( LC_ALL=C grep -c MINE "$rigLiveD/b.txt" )" "4:1:0:0"
 rigFresh ; printf '{ print $1; }\n' > "$rigMineD/a.awk"
 printf 'myx/p/d/a.awk\nmyx/p/d/a.sh\nmyx/p/d/b.txt\n' > "$rigScratch/changed-files.txt"
 cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt"
 rigOp "$rigTmp/awk-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "control: the same work with an awk line that holds the ; lands" \
-	"$( cat "$rigTmp/awk-ok.out.rc" )$( LC_ALL=C grep -c -e 'put in place (new): myx/p/d/a.awk' "$rigTmp/awk-ok.out" )" "01"
+	"$( cat "$rigTmp/awk-ok.out.rc" )$( grep -c -e 'put in place (new): myx/p/d/a.awk' "$rigTmp/awk-ok.out" )" "01"
 rigAssert "and the clean awk file stands on live" "$( [ -f "$rigLiveD/a.awk" ] && printf kept || printf gone )" kept
 rigFresh ; printf '{ print $1 }\n' > "$rigLiveD/c.awk"
 cp -p "$rigLiveD/c.awk" "$rigBaseD/c.awk"
@@ -192,27 +192,27 @@ echo "-- the shell floor: a staged shell file that adds a path written by hand u
 rigFresh ; printf 'cp x /%s/y\n' tmp >> "$rigMineD/a.sh"
 rigOp "$rigTmp/tmppath.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused as not done, naming the file on a line of its own, and neither file put in place" \
-	"$( cat "$rigTmp/tmppath.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/tmppath.out" ):$( LC_ALL=C grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
+	"$( cat "$rigTmp/tmppath.out.rc" ):$( grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/tmppath.out" ):$( grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
 rigFresh ; printf 'cp x /%s/y\n' tmp >> "$rigLiveD/a.sh"
 cp -p "$rigLiveD/a.sh" "$rigBaseD/a.sh"
-LC_ALL=C sed 's/^two$/two MINE/' "$rigLiveD/a.sh" > "$rigMineD/a.sh"
+sed 's/^two$/two MINE/' "$rigLiveD/a.sh" > "$rigMineD/a.sh"
 printf '## see /%s/z\n' tmp >> "$rigMineD/a.sh"
 rigOp "$rigTmp/tmppath-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "control: a comment holding that path, and a path live already holds, land" \
-	"$( cat "$rigTmp/tmppath-ok.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+	"$( cat "$rigTmp/tmppath-ok.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
 
 echo "-- the shell floor: a staged shell file that adds an in-place sed with no backup suffix is refused --"
 rigFresh ; printf '%s -i s/a/b/ f\n' sed >> "$rigMineD/a.sh"
 rigOp "$rigTmp/sedi.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused as not done, naming the file on a line of its own, and neither file put in place" \
-	"$( cat "$rigTmp/sedi.out.rc" ):$( LC_ALL=C grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/sedi.out" ):$( LC_ALL=C grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
+	"$( cat "$rigTmp/sedi.out.rc" ):$( grep -c -x -F 'myx/p/d/a.sh' "$rigTmp/sedi.out" ):$( grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:0"
 rigFresh ; printf '%s -i s/a/b/ f\n' sed >> "$rigLiveD/a.sh"
 cp -p "$rigLiveD/a.sh" "$rigBaseD/a.sh"
-LC_ALL=C sed 's/^two$/two MINE/' "$rigLiveD/a.sh" > "$rigMineD/a.sh"
+sed 's/^two$/two MINE/' "$rigLiveD/a.sh" > "$rigMineD/a.sh"
 printf '%s -i.bak s/a/b/ f\n' sed >> "$rigMineD/a.sh"
 rigOp "$rigTmp/sedi-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "control: a suffixed one, and a bare one live already holds, land" \
-	"$( cat "$rigTmp/sedi-ok.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+	"$( cat "$rigTmp/sedi-ok.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
 
 ## A rig package whose live MAGIC.md names the command; the Other section and a bullet of more than one backticked command print the root, so each would refuse if run.
 rigGate(){ ## the rows live's gate.txt holds, the rows the copy's holds
@@ -224,92 +224,92 @@ echo "-- the extras: a command of the package's Apply gate that prints a row on 
 rigGate 'row one' $'row one\nrow two'
 rigOp "$rigTmp/gate.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused as not done, the command and the added row listed, not the row live holds, and neither file put in place" \
-	"$( cat "$rigTmp/gate.out.rc" ):$( LC_ALL=C grep -c -x -F 'cat {root}/d/gate.txt' "$rigTmp/gate.out" ):$( LC_ALL=C grep -c -x "$( printf '\trow two' )" "$rigTmp/gate.out" ):$( LC_ALL=C grep -c 'row one' "$rigTmp/gate.out" ):$( LC_ALL=C grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:1:0:0"
+	"$( cat "$rigTmp/gate.out.rc" ):$( grep -c -x -F 'cat {root}/d/gate.txt' "$rigTmp/gate.out" ):$( grep -c -x "$( printf '\trow two' )" "$rigTmp/gate.out" ):$( grep -c 'row one' "$rigTmp/gate.out" ):$( grep -c 'MINE' "$rigLiveD/b.txt" )" "4:1:1:0:0"
 rigAssert "control: the same rows on both lands" \
-	"$( rigGate 'row one' 'row one' ; rigOp "$rigTmp/gate-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-ok.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+	"$( rigGate 'row one' 'row one' ; rigOp "$rigTmp/gate-ok.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-ok.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
 rigAssert "control: a row whose finding only moved to another line lands" \
-	"$( rigGate 'trivial d/x.sh:12 F' 'trivial d/x.sh:19 F' ; rigOp "$rigTmp/gate-moved.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-moved.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+	"$( rigGate 'trivial d/x.sh:12 F' 'trivial d/x.sh:19 F' ; rigOp "$rigTmp/gate-moved.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-moved.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
 rigAssert "control: a row only live holds lands" \
-	"$( rigGate $'row one\nrow two' 'row one' ; rigOp "$rigTmp/gate-less.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-less.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+	"$( rigGate $'row one\nrow two' 'row one' ; rigOp "$rigTmp/gate-less.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; cat "$rigTmp/gate-less.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
 rigGate 'row one' $'row one\nrow two'
 printf '# p\n\n## Other\n\n- `cat {root}/d/gate.txt`\n' > "$rigRepo/source/myx/p/MAGIC.md"
 rigOp "$rigTmp/gate-none.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "control: a package whose MAGIC.md has no Apply gate section lands, though the copy differs" \
-	"$( cat "$rigTmp/gate-none.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
+	"$( cat "$rigTmp/gate-none.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" "0:1"
 
 echo "-- the read gate: a lane lands only after a reader passed its diff --"
 rigAutoReview=no
 rigFresh ; rigOp "$rigTmp/noreview.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "no review: refused with one plain line, and nothing put in place" \
-	"$( cat "$rigTmp/noreview.out.rc" ):$( LC_ALL=C grep -c '^⛔ APPLY REFUSED: no review of this diff' "$rigTmp/noreview.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
+	"$( cat "$rigTmp/noreview.out.rc" ):$( grep -c '^⛔ APPLY REFUSED: no review of this diff' "$rigTmp/noreview.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
 rigFresh ; rigOp "$rigTmp/pass.review" review --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a PASS review is kept: the diff's checksum on its first line, the verdict on its last" \
-	"$( cat "$rigTmp/pass.review.rc" ):$( [ "$( LC_ALL=C cksum < "$rigScratch/review.diff" )" = "$( LC_ALL=C sed -n 1p "$rigScratch/review.txt" )" ] && printf same || printf differ ):$( LC_ALL=C sed -n '$p' "$rigScratch/review.txt" )" "0:same:VERDICT: PASS"
+	"$( cat "$rigTmp/pass.review.rc" ):$( [ "$( cksum < "$rigScratch/review.diff" )" = "$( LC_ALL=C sed -n 1p "$rigScratch/review.txt" )" ] && printf same || printf differ ):$( sed -n '$p' "$rigScratch/review.txt" )" "0:same:VERDICT: PASS"
 rigAssert "the reader is given the review routine, its three references and the diff, one a line, and told to use no git" \
-	"$( LC_ALL=C grep -c -x -F -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.handback-review.routine.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-tester/reference/code-review.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/code-craft.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/shell.md" -e "$rigScratch/review.diff" "$rigScratch/review.dispatch.md" ):$( LC_ALL=C grep -c 'use no git' "$rigScratch/review.dispatch.md" )" 5:1
+	"$( grep -c -x -F -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.handback-review.routine.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-tester/reference/code-review.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/code-craft.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/shell.md" -e "$rigScratch/review.diff" "$rigScratch/review.dispatch.md" ):$( grep -c 'use no git' "$rigScratch/review.dispatch.md" )" 5:1
 rigOp "$rigTmp/pass.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "the control: the same lane, reviewed and unedited, applies" "$( cat "$rigTmp/pass.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" 0:1
+rigAssert "the control: the same lane, reviewed and unedited, applies" "$( cat "$rigTmp/pass.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" 0:1
 rigFresh ; rigOp "$rigTmp/stale.review" review --repository "$rigRepo" --scratch "$rigScratch" ; printf 'more\n' >> "$rigMineD/b.txt"
 rigOp "$rigTmp/stale.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "an edit after the review: refused with one plain line, and nothing put in place" \
-	"$( cat "$rigTmp/stale.out.rc" ):$( LC_ALL=C grep -c '^⛔ APPLY REFUSED: the diff changed after its review' "$rigTmp/stale.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
+	"$( cat "$rigTmp/stale.out.rc" ):$( grep -c '^⛔ APPLY REFUSED: the diff changed after its review' "$rigTmp/stale.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
 rigFresh ; rigOp "$rigTmp/list.review" review --repository "$rigRepo" --scratch "$rigScratch" ; printf 'myx/p/d/b.txt\n' > "$rigScratch/removals.txt"
 rigOp "$rigTmp/list.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a removals.txt written after the review changes the diff: refused as stale, and nothing put in place" \
-	"$( cat "$rigTmp/list.out.rc" ):$( LC_ALL=C grep -c '^⛔ APPLY REFUSED: the diff changed after its review' "$rigTmp/list.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
+	"$( cat "$rigTmp/list.out.rc" ):$( grep -c '^⛔ APPLY REFUSED: the diff changed after its review' "$rigTmp/list.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
 printf 'myx/p/d/a.sh:2: shell.md, a bare name: rename it\nFINDINGS: 1\nVERDICT: RETURN\n' > "$rigStub.reply"
 rigFresh ; rigOp "$rigTmp/fail.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigOp "$rigTmp/fail.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a RETURN review: the review ends 4, the apply is refused with one plain line, and nothing is put in place" \
-	"$( cat "$rigTmp/fail.review.rc" ):$( cat "$rigTmp/fail.out.rc" ):$( LC_ALL=C grep -c -x '⛔ APPLY REFUSED: the review did not pass: VERDICT: RETURN' "$rigTmp/fail.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:4:1:0"
+	"$( cat "$rigTmp/fail.review.rc" ):$( cat "$rigTmp/fail.out.rc" ):$( grep -c -x '⛔ APPLY REFUSED: the review did not pass: VERDICT: RETURN' "$rigTmp/fail.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:4:1:0"
 printf 'VERDICT: FAIL\n' > "$rigStub.reply"
 rigFresh ; rigOp "$rigTmp/failword.review" review --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a FAIL review ends 4 as well" "$( cat "$rigTmp/failword.review.rc" )" 4
 printf 'VERDICT: PASS\na note after it\n' > "$rigStub.reply"
 rigFresh ; rigOp "$rigTmp/late.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigOp "$rigTmp/late.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a PASS that is not the last line is no pass: refused, and nothing put in place" \
-	"$( cat "$rigTmp/late.out.rc" ):$( LC_ALL=C grep -c -x '⛔ APPLY REFUSED: the review did not pass: a note after it' "$rigTmp/late.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
+	"$( cat "$rigTmp/late.out.rc" ):$( grep -c -x '⛔ APPLY REFUSED: the review did not pass: a note after it' "$rigTmp/late.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
 rm -f "$rigStub.reply"
 rigFresh ; rigOp "$rigTmp/gone.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigOp "$rigTmp/gone.apply" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a reader that cannot be reached: the review ends 1, the apply is refused with the reason, and nothing is put in place" \
-	"$( cat "$rigTmp/gone.review.rc" ):$( cat "$rigTmp/gone.apply.rc" ):$( LC_ALL=C grep -c -x -e '⛔ APPLY REFUSED: the review did not pass: REVIEWER UNREACHABLE: its answer was empty or it failed' "$rigTmp/gone.apply" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "1:4:1:0"
+	"$( cat "$rigTmp/gone.review.rc" ):$( cat "$rigTmp/gone.apply.rc" ):$( grep -c -x -e '⛔ APPLY REFUSED: the review did not pass: REVIEWER UNREACHABLE: its answer was empty or it failed' "$rigTmp/gone.apply" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "1:4:1:0"
 printf 'VERDICT: PASS\n' > "$rigStub.reply"
 rigFresh ; cp -p "$rigBaseD/a.sh" "$rigMineD/a.sh" ; cp -p "$rigBaseD/b.txt" "$rigMineD/b.txt" ; rigOp "$rigTmp/empty.review" review --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a lane that changes nothing has nothing to review: the review ends 1 and keeps no verdict" \
-	"$( cat "$rigTmp/empty.review.rc" ):$( LC_ALL=C grep -c 'nothing to review' "$rigTmp/empty.review" ):$( [ -e "$rigScratch/review.txt" ] && printf kept || printf none )" "1:1:none"
+	"$( cat "$rigTmp/empty.review.rc" ):$( grep -c 'nothing to review' "$rigTmp/empty.review" ):$( [ -e "$rigScratch/review.txt" ] && printf kept || printf none )" "1:1:none"
 rigStub="" ; rigFresh ; rigOp "$rigTmp/noset.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigStub="$rigTmp/reviewer.sh"
 rigAssert "no reviewer set in the settings: the review refuses naming both settings, ends 1 and keeps no verdict" \
-	"$( cat "$rigTmp/noset.review.rc" ):$( LC_ALL=C grep -c 'APPLY_REVIEW_PRESET.*APPLY_REVIEW_SETTINGS_WORKSPACE' "$rigTmp/noset.review" ):$( [ -e "$rigScratch/review.txt" ] && printf kept || printf none )" "1:1:none"
+	"$( cat "$rigTmp/noset.review.rc" ):$( grep -c 'APPLY_REVIEW_PRESET.*APPLY_REVIEW_SETTINGS_WORKSPACE' "$rigTmp/noset.review" ):$( [ -e "$rigScratch/review.txt" ] && printf kept || printf none )" "1:1:none"
 rigRelDir="$rigWs/.local/agents/release-candidate"
 rigFresh ; rm -rf "$rigRelDir" ; mkdir -p "$rigRelDir" && rsync -a "$rigScratch/" "$rigRelDir/" || rigRefuse "the release candidate could not be laid"
 rigOp "$rigTmp/cand.out" apply --repository "$rigRepo" --scratch "$rigRelDir"
-rigAssert "the release candidate itself applies with no review: each lane in it passed one when it was added" "$( cat "$rigTmp/cand.out.rc" ):$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" 0:1
+rigAssert "the release candidate itself applies with no review: each lane in it passed one when it was added" "$( cat "$rigTmp/cand.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" 0:1
 rigFresh ; rm -rf "$rigRelDir" ; mkdir -p "$rigRelDir-copy" && rsync -a "$rigScratch/" "$rigRelDir-copy/" || rigRefuse "the copy could not be laid"
 rigOp "$rigTmp/copy.out" apply --repository "$rigRepo" --scratch "$rigRelDir-copy"
-rigAssert "control: a copy of it under another name is a lane, refused for want of a review" "$( cat "$rigTmp/copy.out.rc" ):$( LC_ALL=C grep -c '^⛔ APPLY REFUSED: no review of this diff' "$rigTmp/copy.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 4:1:0
+rigAssert "control: a copy of it under another name is a lane, refused for want of a review" "$( cat "$rigTmp/copy.out.rc" ):$( grep -c '^⛔ APPLY REFUSED: no review of this diff' "$rigTmp/copy.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 4:1:0
 rm -rf "$rigRelDir-copy"
 rigAutoReview=yes
 
 echo "-- plan: the dry run, read-only, with the removed and added lines --"
 rigFresh ; rigOp "$rigTmp/plan.out" plan --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "names each at its base with what this work removes and adds" "$( LC_ALL=C grep -c 'at base:' "$rigTmp/plan.out" ):$( LC_ALL=C grep -c '1 removed, 1 added' "$rigTmp/plan.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 2:2:0
+rigAssert "names each at its base with what this work removes and adds" "$( grep -c 'at base:' "$rigTmp/plan.out" ):$( grep -c '1 removed, 1 added' "$rigTmp/plan.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 2:2:0
 rigAssert "the plan ends well and read-only"      "$( cat "$rigTmp/plan.out.rc" )" 0
 
 echo "-- plan whose removed lines differ: live moved on the very line --"
 rigFresh ; sed 's/^two$/two THEIRS/' "$rigLiveD/a.sh" > "$rigTmp/x" && mv "$rigTmp/x" "$rigLiveD/a.sh"
 rigOp "$rigTmp/planbad.out" plan --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "refused, and read-only" "$( LC_ALL=C grep -c 'MOVED, DOES NOT MERGE: myx/p/d/a.sh' "$rigTmp/planbad.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 1:0
+rigAssert "refused, and read-only" "$( grep -c 'MOVED, DOES NOT MERGE: myx/p/d/a.sh' "$rigTmp/planbad.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 1:0
 rigAssert "the plan ends not-ready" "$( cat "$rigTmp/planbad.out.rc" )" 4
 
 echo "-- mark: a base taken after the edit is refused --"
 rigFresh ; sed 's/^two$/two EDITED/' "$rigLiveD/a.sh" > "$rigMineD/a.sh" ; : > "$rigScratch/changed-files.txt"
 rigOp "$rigTmp/markbad.out" mark --repository "$rigRepo" --scratch "$rigScratch" myx/p/d/a.sh
-rigAssert "refused: the scratch copy is not live's text now" "$( LC_ALL=C grep -c 'REFUSED: myx/p/d/a.sh' "$rigTmp/markbad.out" ):$( LC_ALL=C grep -c 'not live.s text now' "$rigTmp/markbad.out" )" 1:1
-rigAssert "and not listed"                                    "$( LC_ALL=C grep -c '^myx/p/d/a.sh$' "$rigScratch/changed-files.txt" || : )" 0
+rigAssert "refused: the scratch copy is not live's text now" "$( grep -c 'REFUSED: myx/p/d/a.sh' "$rigTmp/markbad.out" ):$( grep -c 'not live.s text now' "$rigTmp/markbad.out" )" 1:1
+rigAssert "and not listed"                                    "$( grep -c '^myx/p/d/a.sh$' "$rigScratch/changed-files.txt" || : )" 0
 
 echo "-- mark: a file that is still live's text is marked, with its base --"
 rigFresh ; : > "$rigScratch/changed-files.txt" ; cp -p "$rigLiveD/a.sh" "$rigMineD/a.sh"
 rigOp "$rigTmp/mark.out" mark --repository "$rigRepo" --scratch "$rigScratch" myx/p/d/a.sh
-rigAssert "marked and listed"           "$( LC_ALL=C grep -c 'marked: myx/p/d/a.sh' "$rigTmp/mark.out" ):$( LC_ALL=C grep -c '^myx/p/d/a.sh$' "$rigScratch/changed-files.txt" )" 1:1
+rigAssert "marked and listed"           "$( grep -c 'marked: myx/p/d/a.sh' "$rigTmp/mark.out" ):$( grep -c '^myx/p/d/a.sh$' "$rigScratch/changed-files.txt" )" 1:1
 rigAssert "its base is live's text now" "$( cmp -s "$rigLiveD/a.sh" "$rigBaseD/a.sh" && printf yes || printf no )" yes
 
 echo "-- level: an unmarked file already edited is not overwritten --"
@@ -317,9 +317,9 @@ rm -rf "$rigRepo" "$rigScratch" ; mkdir -p "$rigLiveD" "$rigMineD"
 printf 'one\ntwo\nthree\n' > "$rigLiveD/a.sh"
 printf 'one\ntwo EDITED\nthree\n' > "$rigMineD/a.sh"
 printf 'myx/p\n' > "$rigScratch/packages.txt" ; : > "$rigScratch/changed-files.txt"
-printf '%s %s\n' 'myx/p/d/a.sh' "$( LC_ALL=C cksum < "$rigLiveD/a.sh" | LC_ALL=C awk '{ print $1 "-" $2 ; }' )" > "$rigScratch/levelled.sums"
+printf '%s %s\n' 'myx/p/d/a.sh' "$( cksum < "$rigLiveD/a.sh" | awk '{ print $1 "-" $2 ; }' )" > "$rigScratch/levelled.sums"
 rigOp "$rigTmp/levelbad.out" level --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "refused, and left alone" "$( LC_ALL=C grep -c 'EDITED UNMARKED: myx/p/d/a.sh' "$rigTmp/levelbad.out" ):$( LC_ALL=C grep -c 'two EDITED' "$rigMineD/a.sh" )" 1:1
+rigAssert "refused, and left alone" "$( grep -c 'EDITED UNMARKED: myx/p/d/a.sh' "$rigTmp/levelbad.out" ):$( grep -c 'two EDITED' "$rigMineD/a.sh" )" 1:1
 rigAssert "the level ends in conflict" "$( cat "$rigTmp/levelbad.out.rc" )" 1
 
 echo "-- level: a file a level brought from live and live no longer holds is removed from the scratch --"
@@ -328,9 +328,9 @@ printf 'one\ntwo\nthree\n' > "$rigLiveD/a.sh"
 cp -p "$rigLiveD/a.sh" "$rigMineD/a.sh"
 printf 'gone\n' > "$rigMineD/c.txt"
 printf 'myx/p\n' > "$rigScratch/packages.txt" ; : > "$rigScratch/changed-files.txt"
-printf '%s %s\n' 'myx/p/d/c.txt' "$( LC_ALL=C cksum < "$rigMineD/c.txt" | LC_ALL=C awk '{ print $1 "-" $2 ; }' )" > "$rigScratch/levelled.sums"
+printf '%s %s\n' 'myx/p/d/c.txt' "$( cksum < "$rigMineD/c.txt" | awk '{ print $1 "-" $2 ; }' )" > "$rigScratch/levelled.sums"
 rigOp "$rigTmp/leveldel.out" level --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "removed, and said so" "$( LC_ALL=C grep -c 'gone from live, removed from the scratch (not mine): myx/p/d/c.txt' "$rigTmp/leveldel.out" ):$( [ -f "$rigMineD/c.txt" ] && printf kept || printf gone )" 1:gone
+rigAssert "removed, and said so" "$( grep -c 'gone from live, removed from the scratch (not mine): myx/p/d/c.txt' "$rigTmp/leveldel.out" ):$( [ -f "$rigMineD/c.txt" ] && printf kept || printf gone )" 1:gone
 rigAssert "the level ends well" "$( cat "$rigTmp/leveldel.out.rc" )" 0
 
 echo "-- level: a new file the builder made and has not marked yet is kept --"
@@ -340,10 +340,10 @@ cp -p "$rigLiveD/a.sh" "$rigMineD/a.sh"
 printf 'a draft\n' > "$rigMineD/draft.md"
 printf 'level brought it, the builder edited it\n' > "$rigMineD/edited.txt"
 printf 'myx/p\n' > "$rigScratch/packages.txt" ; : > "$rigScratch/changed-files.txt"
-printf '%s %s\n' 'myx/p/d/edited.txt' "$( printf 'as level left it\n' | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }' )" > "$rigScratch/levelled.sums"
+printf '%s %s\n' 'myx/p/d/edited.txt' "$( printf 'as level left it\n' | cksum | awk '{ print $1 "-" $2 ; }' )" > "$rigScratch/levelled.sums"
 rigOp "$rigTmp/levelnew.out" level --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the draft and the edited file are kept, and said to be new and unmarked" \
-	"$( LC_ALL=C grep -c -e 'new, unmarked: myx/p/d/draft.md' -e 'new, unmarked: myx/p/d/edited.txt' "$rigTmp/levelnew.out" ):$( [ -f "$rigMineD/draft.md" ] && [ -f "$rigMineD/edited.txt" ] && printf kept || printf gone )" 2:kept
+	"$( grep -c -e 'new, unmarked: myx/p/d/draft.md' -e 'new, unmarked: myx/p/d/edited.txt' "$rigTmp/levelnew.out" ):$( [ -f "$rigMineD/draft.md" ] && [ -f "$rigMineD/edited.txt" ] && printf kept || printf gone )" 2:kept
 rigAssert "the level ends well" "$( cat "$rigTmp/levelnew.out.rc" )" 0
 
 echo "-- level: a repository nested in a package keeps its .git out of the scratch --"
@@ -353,7 +353,7 @@ printf 'ref: refs/heads/main\n' > "$rigLiveD/inner/.git/HEAD"
 printf 'inner tracked\n' > "$rigLiveD/inner/tracked.txt"
 rigOp "$rigTmp/levelgit.out" level --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the nested repository's own files are brought, and its .git is not" \
-	"$( [ -f "$rigMineD/inner/tracked.txt" ] && echo tracked ):$( [ -e "$rigMineD/inner/.git" ] && echo git-copied || echo no-git ):$( LC_ALL=C grep -c '/\.git/' "$rigTmp/levelgit.out" )" "tracked:no-git:0"
+	"$( [ -f "$rigMineD/inner/tracked.txt" ] && echo tracked ):$( [ -e "$rigMineD/inner/.git" ] && echo git-copied || echo no-git ):$( grep -c '/\.git/' "$rigTmp/levelgit.out" )" "tracked:no-git:0"
 
 echo "-- level: a file whose name is not ASCII is levelled under the name live gives it --"
 rigFresh
@@ -363,51 +363,51 @@ rigOp "$rigTmp/levelodd.out" level --repository "$rigRepo" --scratch "$rigScratc
 rigAssert "it is brought from live, and the level ends well" \
 	"$( cmp -s "$rigLiveD/$rigOddName" "$rigMineD/$rigOddName" && echo same || echo missing ):$( cat "$rigTmp/levelodd.out.rc" )" "same:0"
 
-rigTempLeft(){ ls "$rigWs/.local/temp" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
+rigTempLeft(){ ls "$rigWs/.local/temp" | wc -l | LC_ALL=C tr -d ' ' ; }
 
 echo "-- a rename and a removal at their base: written first, removed last, each step recorded --"
 rigRename ; rigOp "$rigTmp/ren.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the new path stands, both sources are gone" \
 	"$( [ -f "$rigLiveE/c.txt" ] && printf new )$( [ -e "$rigLiveD/c.txt" ] || printf '%s' -old )$( [ -e "$rigLiveD/b.txt" ] || printf '%s' -removed )" "new-old-removed"
 rigAssert "the removals come after every write" \
-	"$( LC_ALL=C awk '/^put in place/ { putAt = NR ; } /^removed:/ && !removedAt { removedAt = NR ; } END { print ( putAt && removedAt && putAt < removedAt ) ? "after" : "before" ; }' "$rigTmp/ren.out" )" after
+	"$( awk '/^put in place/ { putAt = NR ; } /^removed:/ && !removedAt { removedAt = NR ; } END { print ( putAt && removedAt && putAt < removedAt ) ? "after" : "before" ; }' "$rigTmp/ren.out" )" after
 rigAssert "each step is in the record" \
-	"$( LC_ALL=C awk -F'\t' 'NF == 3 && ( $1 " " $2 == "put myx/p/e/c.txt" || $1 " " $2 == "removed myx/p/d/b.txt" || $1 " " $2 == "removed myx/p/d/c.txt" ) { stepCount++ ; } END { print stepCount + 0 ; }' "$rigScratch/applied-steps.txt" 2> /dev/null )" 3
+	"$( awk -F'\t' 'NF == 3 && ( $1 " " $2 == "put myx/p/e/c.txt" || $1 " " $2 == "removed myx/p/d/b.txt" || $1 " " $2 == "removed myx/p/d/c.txt" ) { stepCount++ ; } END { print stepCount + 0 ; }' "$rigScratch/applied-steps.txt" 2> /dev/null )" 3
 rigAssert "the removal and the renamed file are read back by their absolute paths" \
-	"$( LC_ALL=C grep -c -x -F "removed: myx/p/d/b.txt -> $rigLiveD/b.txt" "$rigTmp/ren.out" ):$( LC_ALL=C grep -c -x -F "put in place (new): myx/p/e/c.txt -> $rigLiveE/c.txt" "$rigTmp/ren.out" ):$( LC_ALL=C grep -c -x -F "read-back: $rigLiveE/c.txt, cmp clean against the staged file" "$rigTmp/ren.out" )" 1:1:1
+	"$( grep -c -x -F "removed: myx/p/d/b.txt -> $rigLiveD/b.txt" "$rigTmp/ren.out" ):$( grep -c -x -F "put in place (new): myx/p/e/c.txt -> $rigLiveE/c.txt" "$rigTmp/ren.out" ):$( grep -c -x -F "read-back: $rigLiveE/c.txt, cmp clean against the staged file" "$rigTmp/ren.out" )" 1:1:1
 rigAssert "and the removal's read-back says the path is gone" \
-	"$( LC_ALL=C grep -c -x -F "read-back: $rigLiveD/b.txt, gone from live" "$rigTmp/ren.out" )" 1
+	"$( grep -c -x -F "read-back: $rigLiveD/b.txt, gone from live" "$rigTmp/ren.out" )" 1
 
 echo "-- a record line of another work is no step of this one --"
 rigRename ; printf 'put\tp/e/c.txt\tsome-other-work\n' > "$rigScratch/applied-steps.txt" ; mkdir -p "$rigLiveE" ; cp -p "$rigScratch/source/myx/p/e/c.txt" "$rigLiveE/c.txt"
 rigOp "$rigTmp/stale.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "not taken as done: the new path is already on live, and the apply refuses" \
-	"$( LC_ALL=C grep -c 'done already' "$rigTmp/stale.out" ):$( LC_ALL=C grep -c 'EXISTS on live, though new in this work: myx/p/e/c.txt' "$rigTmp/stale.out" ):$( cat "$rigTmp/stale.out.rc" )" 0:1:4
+	"$( grep -c 'done already' "$rigTmp/stale.out" ):$( grep -c 'EXISTS on live, though new in this work: myx/p/e/c.txt' "$rigTmp/stale.out" ):$( cat "$rigTmp/stale.out.rc" )" 0:1:4
 
 echo "-- a removed file back on live by the check: STILL ON LIVE, and not ended well --"
 rigRename ; MDAT_APPLY_BEFORE_CHECK="printf 'back\n' > \"$rigLiveD/b.txt\""
 rigOp "$rigTmp/still.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 unset MDAT_APPLY_BEFORE_CHECK
-rigAssert "said, and the apply ends 6 with the lock given back" "$( LC_ALL=C grep -c 'STILL ON LIVE: myx/p/d/b.txt' "$rigTmp/still.out" ):$( cat "$rigTmp/still.out.rc" ):$( rigTempLeft )" 1:6:0
+rigAssert "said, and the apply ends 6 with the lock given back" "$( grep -c 'STILL ON LIVE: myx/p/d/b.txt' "$rigTmp/still.out" ):$( cat "$rigTmp/still.out.rc" ):$( rigTempLeft )" 1:6:0
 
 echo "-- a shell file that no longer parses on live by the check: SYNTAX AFTER APPLY, and not ended well --"
 rigFresh ; MDAT_APPLY_BEFORE_CHECK="printf 'if then\n' > \"$rigLiveD/a.sh\""
 rigOp "$rigTmp/syntax.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 unset MDAT_APPLY_BEFORE_CHECK
-rigAssert "said, and the apply ends 7 with the lock given back" "$( LC_ALL=C grep -c 'SYNTAX AFTER APPLY: myx/p/d/a.sh' "$rigTmp/syntax.out" ):$( cat "$rigTmp/syntax.out.rc" ):$( rigTempLeft )" 1:7:0
+rigAssert "said, and the apply ends 7 with the lock given back" "$( grep -c 'SYNTAX AFTER APPLY: myx/p/d/a.sh' "$rigTmp/syntax.out" ):$( cat "$rigTmp/syntax.out.rc" ):$( rigTempLeft )" 1:7:0
 
 echo "-- plan and apply with no packages.txt: an error, rc 1 --"
 rigRename ; rm -f "$rigScratch/packages.txt"
 rigOp "$rigTmp/nopkg.plan" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigOp "$rigTmp/nopkg.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "both refuse, naming packages.txt" "$( LC_ALL=C grep -c 'packages.txt is not there' "$rigTmp/nopkg.plan" "$rigTmp/nopkg.out" | LC_ALL=C awk -F: '{ hitCount += $NF ; } END { print hitCount + 0 ; }' ):$( cat "$rigTmp/nopkg.plan.rc" ):$( cat "$rigTmp/nopkg.out.rc" )" 2:1:1
+rigAssert "both refuse, naming packages.txt" "$( grep -c 'packages.txt is not there' "$rigTmp/nopkg.plan" "$rigTmp/nopkg.out" | awk -F: '{ hitCount += $NF ; } END { print hitCount + 0 ; }' ):$( cat "$rigTmp/nopkg.plan.rc" ):$( cat "$rigTmp/nopkg.out.rc" )" 2:1:1
 rigAssert "the lock is given back, the unmarked a.sh untouched" "$( rigTempLeft ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 0:0
 rigAssert "the apply ends well" "$( cat "$rigTmp/ren.out.rc" )" 0
 
 echo "-- plan of a rename and a removal: named, read-only --"
 rigRename ; rigOp "$rigTmp/renplan.out" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the rename and the removal are named, nothing changed" \
-	"$( LC_ALL=C grep -c -x -e 'rename: myx/p/d/c.txt -> myx/p/e/c.txt (this work: 0 removed, 0 added)' -e 'remove: myx/p/d/b.txt' "$rigTmp/renplan.out" ):$( [ -f "$rigLiveD/b.txt" ] && [ ! -e "$rigLiveE/c.txt" ] && printf same )" 2:same
+	"$( grep -c -x -e 'rename: myx/p/d/c.txt -> myx/p/e/c.txt (this work: 0 removed, 0 added)' -e 'remove: myx/p/d/b.txt' "$rigTmp/renplan.out" ):$( [ -f "$rigLiveD/b.txt" ] && [ ! -e "$rigLiveE/c.txt" ] && printf same )" 2:same
 rigAssert "the plan ends well" "$( cat "$rigTmp/renplan.out.rc" )" 0
 
 echo "-- a removal source live changed since its base: never merged, refused --"
@@ -415,7 +415,7 @@ rigRename ; printf 'alpha\nbeta\ngamma THEIRS\n' > "$rigLiveD/b.txt"
 rigOp "$rigTmp/remmoved.plan" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigOp "$rigTmp/remmoved.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the plan and the apply refuse it, and nothing is put or removed" \
-	"$( LC_ALL=C grep -c 'never merged: myx/p/d/b.txt' "$rigTmp/remmoved.plan" ):$( LC_ALL=C grep -c 'never merged: myx/p/d/b.txt' "$rigTmp/remmoved.out" ):$( [ -f "$rigLiveD/c.txt" ] && [ ! -e "$rigLiveE/c.txt" ] && printf untouched )" 1:1:untouched
+	"$( grep -c 'never merged: myx/p/d/b.txt' "$rigTmp/remmoved.plan" ):$( grep -c 'never merged: myx/p/d/b.txt' "$rigTmp/remmoved.out" ):$( [ -f "$rigLiveD/c.txt" ] && [ ! -e "$rigLiveE/c.txt" ] && printf untouched )" 1:1:untouched
 rigAssert "both end not-ready, the lock given back" "$( cat "$rigTmp/remmoved.plan.rc" ):$( cat "$rigTmp/remmoved.out.rc" ):$( rigTempLeft )" 4:4:0
 
 echo "-- a marked file gone on live: level, plan and apply say so --"
@@ -424,46 +424,46 @@ printf 'myx/p/d/a.sh\nmyx/p/d/b.txt\nmyx/p/d/c.txt\nmyx/p/e/c.txt\n' > "$rigScra
 rigOp "$rigTmp/gone.level" level --repository "$rigRepo" --scratch "$rigScratch"
 rigOp "$rigTmp/gone.plan" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigOp "$rigTmp/gone.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "level: a conflict naming each" "$( LC_ALL=C grep -c -e 'GONE on live: myx/p/d/a.sh' -e 'GONE on live: myx/p/d/b.txt' "$rigTmp/gone.level" ):$( cat "$rigTmp/gone.level.rc" )" 2:1
-rigAssert "plan: gone on live, naming each" "$( LC_ALL=C grep -c -e 'GONE on live: myx/p/d/a.sh' -e 'GONE on live: myx/p/d/b.txt' "$rigTmp/gone.plan" ):$( cat "$rigTmp/gone.plan.rc" )" 2:4
-rigAssert "apply: gone on live, nothing done" "$( LC_ALL=C grep -c 'GONE on live: myx/p/d/' "$rigTmp/gone.out" ):$( cat "$rigTmp/gone.out.rc" ):$( [ -f "$rigLiveD/c.txt" ] && printf kept )" 1:4:kept
+rigAssert "level: a conflict naming each" "$( grep -c -e 'GONE on live: myx/p/d/a.sh' -e 'GONE on live: myx/p/d/b.txt' "$rigTmp/gone.level" ):$( cat "$rigTmp/gone.level.rc" )" 2:1
+rigAssert "plan: gone on live, naming each" "$( grep -c -e 'GONE on live: myx/p/d/a.sh' -e 'GONE on live: myx/p/d/b.txt' "$rigTmp/gone.plan" ):$( cat "$rigTmp/gone.plan.rc" )" 2:4
+rigAssert "apply: gone on live, nothing done" "$( grep -c 'GONE on live: myx/p/d/' "$rigTmp/gone.out" ):$( cat "$rigTmp/gone.out.rc" ):$( [ -f "$rigLiveD/c.txt" ] && printf kept )" 1:4:kept
 
 echo "-- a removal source moves between the staging and its removal --"
 rigRename ; MDAT_APPLY_BEFORE_PUT="printf 'alpha\nbeta\ngamma THEIRS\n' > \"$rigLiveD/b.txt\""
 rigOp "$rigTmp/remlate.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 unset MDAT_APPLY_BEFORE_PUT
 rigAssert "the write is done, the moved file is not removed, and the apply says so" \
-	"$( [ -f "$rigLiveE/c.txt" ] && printf put ):$( LC_ALL=C grep -c 'gamma THEIRS' "$rigLiveD/b.txt" ):$( LC_ALL=C grep -c 'myx/p/d/b.txt moved on live after it was staged' "$rigTmp/remlate.out" )" put:1:1
+	"$( [ -f "$rigLiveE/c.txt" ] && printf put ):$( grep -c 'gamma THEIRS' "$rigLiveD/b.txt" ):$( grep -c 'myx/p/d/b.txt moved on live after it was staged' "$rigTmp/remlate.out" )" put:1:1
 rigAssert "the apply ends stopped, the lock given back" "$( cat "$rigTmp/remlate.out.rc" ):$( rigTempLeft )" 5:0
 
 echo "-- resume: the same apply again, once live is back at the base, finishes from the record --"
 printf 'alpha\nbeta\n' > "$rigLiveD/b.txt"
 rigOp "$rigTmp/resume.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the recorded write is taken as done, the removals are made" \
-	"$( LC_ALL=C grep -c 'done already (record): myx/p/e/c.txt' "$rigTmp/resume.out" ):$( [ -e "$rigLiveD/b.txt" ] || printf gone )$( [ -e "$rigLiveD/c.txt" ] || printf '%s' -gone ):$( cat "$rigTmp/resume.out.rc" )" "1:gone-gone:0"
+	"$( grep -c 'done already (record): myx/p/e/c.txt' "$rigTmp/resume.out" ):$( [ -e "$rigLiveD/b.txt" ] || printf gone )$( [ -e "$rigLiveD/c.txt" ] || printf '%s' -gone ):$( cat "$rigTmp/resume.out.rc" )" "1:gone-gone:0"
 
 echo "-- the path rules --"
 rigRename ; printf 'myx/p/d/c.txt myx/p/e/c.txt\n' > "$rigScratch/renames.txt"
 rigOp "$rigTmp/path.tab" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "a renames line not parted by one tab is refused" "$( LC_ALL=C grep -c 'renames.txt: not <old><TAB><new>' "$rigTmp/path.tab" ):$( cat "$rigTmp/path.tab.rc" ):$( [ -f "$rigLiveD/b.txt" ] && printf kept )" 1:4:kept
+rigAssert "a renames line not parted by one tab is refused" "$( grep -c 'renames.txt: not <old><TAB><new>' "$rigTmp/path.tab" ):$( cat "$rigTmp/path.tab.rc" ):$( [ -f "$rigLiveD/b.txt" ] && printf kept )" 1:4:kept
 rigRename ; printf 'myx/p/d/../d/b.txt\n' > "$rigScratch/removals.txt"
 printf 'myx/p/d/../d/b.txt\nmyx/p/d/c.txt\nmyx/p/e/c.txt\n' > "$rigScratch/changed-files.txt" ; cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt"
 rigOp "$rigTmp/path.dots" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "a path with .. is refused" "$( LC_ALL=C grep -c 'PATH REFUSED: myx/p/d/../d/b.txt' "$rigTmp/path.dots" ):$( cat "$rigTmp/path.dots.rc" ):$( [ -f "$rigLiveD/b.txt" ] && printf kept )" 1:4:kept
+rigAssert "a path with .. is refused" "$( grep -c 'PATH REFUSED: myx/p/d/../d/b.txt' "$rigTmp/path.dots" ):$( cat "$rigTmp/path.dots.rc" ):$( [ -f "$rigLiveD/b.txt" ] && printf kept )" 1:4:kept
 rigRename ; printf 'q\n' > "$rigScratch/packages.txt"
 rigOp "$rigTmp/path.pkg" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "a path outside the listed packages is refused" "$( LC_ALL=C grep -c 'PATH REFUSED: myx/p/' "$rigTmp/path.pkg" ):$( cat "$rigTmp/path.pkg.rc" ):$( [ -f "$rigLiveD/b.txt" ] && printf kept )" 1:4:kept
+rigAssert "a path outside the listed packages is refused" "$( grep -c 'PATH REFUSED: myx/p/' "$rigTmp/path.pkg" ):$( cat "$rigTmp/path.pkg.rc" ):$( [ -f "$rigLiveD/b.txt" ] && printf kept )" 1:4:kept
 rigRename ; printf 'p\n' > "$rigScratch/packages.txt"
 rigOp "$rigTmp/path.pkgfmt" level --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "a packages.txt row with no namespace is refused at level" "$( LC_ALL=C grep -c 'packages.txt holds <namespace>/<package>' "$rigTmp/path.pkgfmt" ):$( cat "$rigTmp/path.pkgfmt.rc" )" 1:1
+rigAssert "a packages.txt row with no namespace is refused at level" "$( grep -c 'packages.txt holds <namespace>/<package>' "$rigTmp/path.pkgfmt" ):$( cat "$rigTmp/path.pkgfmt.rc" )" 1:1
 rigRename ; mv "$rigLiveD/b.txt" "$rigTmp/b.real" ; ln -s "$rigTmp/b.real" "$rigLiveD/b.txt"
 rigOp "$rigTmp/path.link" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "a symlink on live is refused and left" "$( LC_ALL=C grep -c 'PATH REFUSED: myx/p/d/b.txt' "$rigTmp/path.link" ):$( cat "$rigTmp/path.link.rc" ):$( [ -L "$rigLiveD/b.txt" ] && printf kept )" 1:4:kept
+rigAssert "a symlink on live is refused and left" "$( grep -c 'PATH REFUSED: myx/p/d/b.txt' "$rigTmp/path.link" ):$( cat "$rigTmp/path.link.rc" ):$( [ -L "$rigLiveD/b.txt" ] && printf kept )" 1:4:kept
 if [ "$( uname -s )" = Darwin ] ; then
 	rigRename ; printf 'myx/p/d/c.txt\tmyx/p/d/C.txt\n' > "$rigScratch/renames.txt" ; mv "$rigScratch/source/myx/p/e/c.txt" "$rigMineD/C.txt"
 	printf 'myx/p/d/b.txt\nmyx/p/d/c.txt\nmyx/p/d/C.txt\n' > "$rigScratch/changed-files.txt" ; cp -p "$rigScratch/changed-files.txt" "$rigScratch/apply-order.txt"
 	rigOp "$rigTmp/path.case" apply --repository "$rigRepo" --scratch "$rigScratch"
-	rigAssert "a case-only rename is refused on macOS" "$( LC_ALL=C grep -c 'case-only rename' "$rigTmp/path.case" ):$( cat "$rigTmp/path.case.rc" )" 1:4
+	rigAssert "a case-only rename is refused on macOS" "$( grep -c 'case-only rename' "$rigTmp/path.case" ):$( cat "$rigTmp/path.case.rc" )" 1:4
 fi
 
 echo "-- the lock: an owner file inside it, and given back on any exit --"
@@ -472,7 +472,7 @@ rigOp "$rigTmp/lockexit.out" apply --repository "$rigRepo" --scratch "$rigScratc
 unset MDAT_APPLY_BEFORE_PUT
 rigAssert "the owner file names the process and the time" "$( LC_ALL=C grep -c -E '^pid [0-9]+ at [0-9T:Z-]+' "$rigTmp/owner.seen" 2> /dev/null )" 1
 rigAssert "an abrupt exit gives the lock back and leaves no staged temp beside live" \
-	"$( rigTempLeft ):$( ls "$rigLiveD" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigLiveE" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0:3:0
+	"$( rigTempLeft ):$( ls "$rigLiveD" | wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigLiveE" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" 0:3:0
 
 echo "-- a change in another namespace lands, and is read back --"
 rigFresh ; rm -rf "$rigRepo/source/nrt" "$rigScratch/source/nrt" "$rigScratch/base/nrt"
@@ -486,7 +486,7 @@ printf 'myx/p\nnrt/q\n' > "$rigScratch/packages.txt"
 rigLiveQ="$rigRepo/source/nrt/q"
 rigOp "$rigTmp/ns.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "both namespaces are written, and the other one reads back" \
-	"$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" ):$( LC_ALL=C grep -c OTHER "$rigLiveQ/a.sh" ):$( LC_ALL=C grep -c -x -F "put in place (base): nrt/q/a.sh -> $rigLiveQ/a.sh" "$rigTmp/ns.out" ):$( LC_ALL=C grep -c -x -F "read-back: $rigLiveQ/a.sh, cmp clean against the staged file" "$rigTmp/ns.out" )" 1:1:1:1
+	"$( grep -c 'two MINE' "$rigLiveD/a.sh" ):$( LC_ALL=C grep -c OTHER "$rigLiveQ/a.sh" ):$( grep -c -x -F "put in place (base): nrt/q/a.sh -> $rigLiveQ/a.sh" "$rigTmp/ns.out" ):$( grep -c -x -F "read-back: $rigLiveQ/a.sh, cmp clean against the staged file" "$rigTmp/ns.out" )" 1:1:1:1
 rigAssert "the apply ends well" "$( cat "$rigTmp/ns.out.rc" )" 0
 
 echo "-- a file put in place carries the time it landed, never its scratch copy's older one --"
@@ -509,11 +509,11 @@ echo "-- a path the acting member holds no session or task grant for is refused 
 rigOpSession="rig-nogrant"
 rigFresh ; rigOp "$rigTmp/nogrant.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused, naming the path and the member, and nothing put in place" \
-	"$( LC_ALL=C grep -c -F "GRANT REFUSED: $rigLiveD/a.sh -- $rigActor holds no grant for it" "$rigTmp/nogrant.out" ):$( cat "$rigTmp/nogrant.out.rc" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 1:4:0
+	"$( grep -c -F "GRANT REFUSED: $rigLiveD/a.sh -- $rigActor holds no grant for it" "$rigTmp/nogrant.out" ):$( cat "$rigTmp/nogrant.out.rc" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 1:4:0
 rigOpSession=""
 rigOp "$rigTmp/granted.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the control: the same work under the granted session lands" \
-	"$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )$( LC_ALL=C grep -c 'beta MINE' "$rigLiveD/b.txt" ):$( cat "$rigTmp/granted.out.rc" )" 11:0
+	"$( grep -c 'two MINE' "$rigLiveD/a.sh" )$( grep -c 'beta MINE' "$rigLiveD/b.txt" ):$( cat "$rigTmp/granted.out.rc" )" 11:0
 
 echo "-- a refusal of the apply tool names the ask that lifts it --"
 rigOpSession="rig-refused"
@@ -521,21 +521,21 @@ rigRefusalDir="$rigWs/.local/agents/sessions/$rigOpSession"
 rigFresh ; rigOp "$rigTmp/refusal.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/refusal.out" )" ; rigRefusalId="${rigRefusalId%%$'\n'*}"
 rigAssert "one REFUSAL-ID line of a refusal id, on the line after the GRANT REFUSED line" \
-	"$( LC_ALL=C grep -c -E '^REFUSAL-ID: refusal-[0-9a-f-]+$' "$rigTmp/refusal.out" ):$( LC_ALL=C awk '/^GRANT REFUSED:/ { refusedAt = NR ; } /^REFUSAL-ID:/ { print NR - refusedAt ; exit ; }' "$rigTmp/refusal.out" )" 1:1
+	"$( LC_ALL=C grep -c -E '^REFUSAL-ID: refusal-[0-9a-f-]+$' "$rigTmp/refusal.out" ):$( awk '/^GRANT REFUSED:/ { refusedAt = NR ; } /^REFUSAL-ID:/ { print NR - refusedAt ; exit ; }' "$rigTmp/refusal.out" )" 1:1
 rigRefusalFile="$rigRefusalDir/$rigRefusalId.md"
 rigAssert "a record of that id is in the rig session's store: the member as owner, tool Write, the refused path as target" \
-	"$( LC_ALL=C grep -c -x "owner: $rigActor" "$rigRefusalFile" 2> /dev/null ):$( LC_ALL=C grep -c -x 'tool: Write' "$rigRefusalFile" 2> /dev/null ):$( LC_ALL=C grep -c -x -F "target: $rigLiveD/a.sh" "$rigRefusalFile" 2> /dev/null )" 1:1:1
+	"$( LC_ALL=C grep -c -x "owner: $rigActor" "$rigRefusalFile" 2> /dev/null ):$( grep -c -x 'tool: Write' "$rigRefusalFile" 2> /dev/null ):$( grep -c -x -F "target: $rigLiveD/a.sh" "$rigRefusalFile" 2> /dev/null )" 1:1:1
 rigAssert "the hint lines follow as the file tools print them: the ask by that id, with no HINT: prefix" \
-	"$( LC_ALL=C grep -c -F "ask for it with RequestPermission refusal_id=$rigRefusalId," "$rigTmp/refusal.out" ):$( LC_ALL=C grep -c '^HINT:' "$rigTmp/refusal.out" )" 1:0
+	"$( grep -c -F "ask for it with RequestPermission refusal_id=$rigRefusalId," "$rigTmp/refusal.out" ):$( grep -c '^HINT:' "$rigTmp/refusal.out" )" 1:0
 rigOpSession="rig-refused-plan"
 rigRefusalDir="$rigWs/.local/agents/sessions/$rigOpSession"
 rigFresh ; rigOp "$rigTmp/refusal.plan" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a plan refusing two paths: both named, one id under each, one record, for the first path" \
-	"$( LC_ALL=C grep -c '^GRANT REFUSED:' "$rigTmp/refusal.plan" ):$( LC_ALL=C grep -c '^REFUSAL-ID: refusal-' "$rigTmp/refusal.plan" ):$( LC_ALL=C grep '^REFUSAL-ID:' "$rigTmp/refusal.plan" | LC_ALL=C sort -u | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigRefusalDir"/refusal-*.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c -x -F "target: $rigLiveD/a.sh" "$rigRefusalDir"/refusal-*.md 2> /dev/null )" 2:2:1:1:1
+	"$( grep -c '^GRANT REFUSED:' "$rigTmp/refusal.plan" ):$( grep -c '^REFUSAL-ID: refusal-' "$rigTmp/refusal.plan" ):$( LC_ALL=C grep '^REFUSAL-ID:' "$rigTmp/refusal.plan" | LC_ALL=C sort -u | wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigRefusalDir"/refusal-*.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( grep -c -x -F "target: $rigLiveD/a.sh" "$rigRefusalDir"/refusal-*.md 2> /dev/null )" 2:2:1:1:1
 rigAssert "and one line says the ask's entries must cover every path listed" \
-	"$( LC_ALL=C grep -c -x -F "The ask for it must cover every path this call lists, this one and the others refused." "$rigTmp/refusal.plan" )" 1
+	"$( grep -c -x -F "The ask for it must cover every path this call lists, this one and the others refused." "$rigTmp/refusal.plan" )" 1
 rigAssert "the control: the granted run printed no REFUSAL-ID and refused nothing" \
-	"$( LC_ALL=C grep -c '^REFUSAL-ID' "$rigTmp/granted.out" ):$( LC_ALL=C grep -c '^GRANT REFUSED:' "$rigTmp/granted.out" )" 0:0
+	"$( grep -c '^REFUSAL-ID' "$rigTmp/granted.out" ):$( grep -c '^GRANT REFUSED:' "$rigTmp/granted.out" )" 0:0
 rigOpSession=""
 
 if [ "$rigFailCount" -ne 0 ] ; then

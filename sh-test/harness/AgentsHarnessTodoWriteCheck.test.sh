@@ -83,7 +83,7 @@ rigReader(){ ## caller, function
 		"$1"' rigReader "$2"
 }
 rigFirst(){ ## text
-	printf '%s\n' "$1" | LC_ALL=C awk 'NR == 1 { print ; }'
+	printf '%s\n' "$1" | awk 'NR == 1 { print ; }'
 }
 rigStarts(){ ## text, prefix
 	case "$( rigFirst "$1" )" in "$2"*) printf 'yes' ;; *) printf 'no: %s' "$( rigFirst "$1" )" ;; esac
@@ -99,7 +99,7 @@ rigKept(){ ## file under the rig workspace -- the list as kept, or the word none
 	printf '%s\n' "$(< "$rigWs/$1")"
 }
 rigLeftovers(){ ## -- files a write left behind beside a list
-	find "$rigWs" -name '*.checklist.md.*' | LC_ALL=C grep -c .
+	find "$rigWs" -name '*.checklist.md.*' | grep -c .
 }
 rigLists(){ ## -- every list kept in the rig, with its bytes
 	find "$rigWs" -name '*.checklist.md' -o -name 'todos.json' | LC_ALL=C sort | while IFS= read -r rigFile ; do
@@ -145,14 +145,14 @@ rigOut="$( rigCall keeper '{"todos":'"$rigList3"'}' )"
 rigAssert "the call is answered OK, naming its member and session and no path" "$( rigHolds "$rigOut" "checklist of keeper-myx in session rig-root now holds 2 item(s): 1 pending, 0 in progress, 1 completed." ):$( rigLacks "$rigOut" "$rigRootPlace" )" "yes:absent"
 rigAssert "its list is kept in the session's place, a line an item" "$( rigKept "$rigRootPlace/keeper-myx.checklist.md" )" "$rigMd3"
 rigAssert "the list of the root session is untouched" "$( rigKept "$rigRootPlace/magic-coordinator.checklist.md" )" "$rigMd2"
-rigAssert "nothing is kept in its own sandbox" "$( find "$rigSpawned/sp-k" -type f ! -name 'sp-k.spawn.md' | LC_ALL=C grep -c . )" "0"
+rigAssert "nothing is kept in its own sandbox" "$( find "$rigSpawned/sp-k" -type f ! -name 'sp-k.spawn.md' | grep -c . )" "0"
 
 echo "-- 4. one member, one list: every run of a member reads and writes the same one --"
 rigAssert "a second run of keeper-myx reads the list the first wrote" "$( rigCall keeper2 '{}' )" "CHECKLIST of keeper-myx in session rig-root:"$'\n'"$rigMd3"
 rigCall keeper2 '{"todos":'"$rigList5"'}' > /dev/null
 rigAssert "its write replaces that one list" "$( rigKept "$rigRootPlace/keeper-myx.checklist.md" )" "$rigMd5"
 rigAssert "the first run reads it so" "$( rigHolds "$( rigCall keeper '{}' )" "$rigMd5" )" "yes"
-rigAssert "no second list is kept for it" "$( find "$rigWs" -name 'keeper-myx.checklist.md' | LC_ALL=C grep -c . )" "1"
+rigAssert "no second list is kept for it" "$( find "$rigWs" -name 'keeper-myx.checklist.md' | grep -c . )" "1"
 rigCall keeper '{"todos":'"$rigList3"'}' > /dev/null
 
 echo "-- 5. bad input is refused, and nothing is written --"
@@ -178,7 +178,7 @@ while IFS='|' read -r rigLabel rigArgs rigWant ; do
 	rigAssert "$rigLabel: every list is unchanged" "$( rigLists )" "$rigBefore"
 	rigAssert "$rigLabel: no temporary file is left" "$( rigLeftovers )" "0"
 done <<< "$rigBadRows"
-rigAssert "every bad input was tried" "$rigBad" "$( printf '%s\n' "$rigBadRows" | LC_ALL=C grep -c . )"
+rigAssert "every bad input was tried" "$rigBad" "$( printf '%s\n' "$rigBadRows" | grep -c . )"
 
 echo "-- 6. a read: the caller's own list, another participant's, or every participant's --"
 rigBefore="$( rigLists )"
@@ -203,7 +203,7 @@ rigAssert "a participant with a sandbox of its own keeps it there too" "$( rigKe
 rigAssert "a run the proxy named no session for finds it by its own record" "$( rigCall developer-unnamed '{}' )" "CHECKLIST of magic-developer in session rig-other:"$'\n'"$rigMd6"
 rigAssert "it reads its own session alone" "$( rigCall architect '{"member":"*"}' )" "CHECKLISTS of session rig-other: 2 participant(s), each under its member name."$'\n\n## magic-architect\n'"$rigMd4"$'\n\n## magic-developer\n'"$rigMd6"
 rigAssert "rig-root does not read it" "$( rigCall root '{"member":"*"}' )" "$rigWant"
-rigAssert "nothing is kept in input/ or output/ of any sandbox" "$( find "$rigSpawned"/*/input "$rigSpawned"/*/output -type f | LC_ALL=C grep -c . )" "0"
+rigAssert "nothing is kept in input/ or output/ of any sandbox" "$( find "$rigSpawned"/*/input "$rigSpawned"/*/output -type f | grep -c . )" "0"
 
 echo "-- 8. an empty list is a valid list, shown as empty --"
 rigOut="$( rigCall keeper '{"todos":[]}' )"
@@ -230,7 +230,7 @@ for rigArgs in '{"todos":'"$rigList2"'}' '{}' ; do
 		"$( rigHolds "$( rigCall session= "$rigArgs" )" 'operation=adopt' )" "yes"
 done
 rigAssert "none of them wrote anything" "$( rigLists )" "$rigBefore"
-rigAssert "no todos.json is kept anywhere: there is one store" "$( find "$rigWs" -name 'todos.json*' | LC_ALL=C grep -c . )" "0"
+rigAssert "no todos.json is kept anywhere: there is one store" "$( find "$rigWs" -name 'todos.json*' | grep -c . )" "0"
 
 echo "-- 10. listed everywhere on the MCP floor, served only where the harness knows the place --"
 rigServed(){ ## caller -- yes when the server's tools/list offers CheckList, then a call's first line
@@ -239,8 +239,8 @@ rigServed(){ ## caller -- yes when the server's tools/list offers CheckList, the
 		printf '%s\n' '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 		printf '%s\n' '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"CheckList","arguments":{"todos":[{"content":"Served","status":"pending","activeForm":"Serving"}]}}}'
 	} | rigEnv "$1" "$BASH" "$rigTool" --intern-mcp-server --run > "$rigTmp/served.wire" 2>> "$rigTmp/stderr"
-	case "$( LC_ALL=C grep '"id":2,' "$rigTmp/served.wire" | LC_ALL=C grep -c -F '{"name":"CheckList",' )" in 0) printf 'not-offered' ;; *) printf 'offered' ;; esac
-	case "$( LC_ALL=C grep '"id":3,' "$rigTmp/served.wire" | LC_ALL=C grep -c -F -e '"error"' -e '"isError":true' )" in 0) printf ' served' ;; *) printf ' refused' ;; esac
+	case "$( LC_ALL=C grep '"id":2,' "$rigTmp/served.wire" | grep -c -F '{"name":"CheckList",' )" in 0) printf 'not-offered' ;; *) printf 'offered' ;; esac
+	case "$( LC_ALL=C grep '"id":3,' "$rigTmp/served.wire" | grep -c -F -e '"error"' -e '"isError":true' )" in 0) printf ' served' ;; *) printf ' refused' ;; esac
 }
 rigLists > "$rigTmp/lists.before"
 rigAssert "the root session of rig-root is offered it, and served" "$( rigServed root )" "offered served"

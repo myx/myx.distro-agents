@@ -37,17 +37,17 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSaid(){ ## fixed text -- how many lines of the last call's output hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/out" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigTmp/out" 2> /dev/null || :
 }
 rigHolds(){ ## file, fixed text
-	[ -f "$1" ] && LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	[ -f "$1" ] && grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 rigCount(){ ## file, fixed text -- how many lines of it hold it
 	[ -f "$1" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 rigFences(){ ## file -- how many front matter fences it holds
-	LC_ALL=C awk '$0 == "---" { fences++ ; } END { print fences + 0 ; }' "$1" 2> /dev/null
+	awk '$0 == "---" { fences++ ; } END { print fences + 0 ; }' "$1" 2> /dev/null
 }
 rigOp(){ ## args... -- stdout and stderr in out, rc in rigRc
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/ws" \

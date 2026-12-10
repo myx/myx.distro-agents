@@ -118,12 +118,12 @@ rigPass(){ ## name -- the thread's own pass, in a process of its own
 		cd "$MMDAPP" && AgentsToolsScheduleThreadPass
 	' rig
 }
-rigOut(){ LC_ALL=C tr -d '\r' < "$rigDir/$1.out" 2> /dev/null | LC_ALL=C sed -n '1p' ; }
+rigOut(){ LC_ALL=C tr -d '\r' < "$rigDir/$1.out" 2> /dev/null | sed -n '1p' ; }
 rigSaidOut(){ ## name, fixed text
-	LC_ALL=C grep -c -F -- "$2" "$rigDir/$1.out" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigDir/$1.out" 2> /dev/null || :
 }
 rigSaidErr(){ ## name, fixed text
-	LC_ALL=C grep -c -F -- "$2" "$rigDir/$1.err" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigDir/$1.err" 2> /dev/null || :
 }
 ## The pid of the thread, once it holds the lock and is still that process.
 rigThreadPid(){
@@ -139,7 +139,7 @@ rigThreadPid(){
 rigThreadUp(){
 	local upLeft=150
 	while [ "$upLeft" -gt 0 ] ; do
-		LC_ALL=C grep -q 'the thread runs as pid' "$rigWs/.local/agents/schedule-thread/thread.log" 2> /dev/null && return 0
+		grep -q 'the thread runs as pid' "$rigWs/.local/agents/schedule-thread/thread.log" 2> /dev/null && return 0
 		sleep 0.1 ; upLeft=$(( upLeft - 1 ))
 	done
 	return 1
@@ -154,7 +154,7 @@ rigRecordUp(){ ## routine file name
 	return 1
 }
 rigStartsSaid(){ ## name -- how many starts the pass reported, in either stream
-	LC_ALL=C grep -c -F 'autorun: started' "$rigDir/$1.out" "$rigDir/$1.err" 2> /dev/null | LC_ALL=C awk -F: '{ hitCount += $2 ; } END { print hitCount + 0 ; }'
+	grep -c -F 'autorun: started' "$rigDir/$1.out" "$rigDir/$1.err" 2> /dev/null | awk -F: '{ hitCount += $2 ; } END { print hitCount + 0 ; }'
 }
 
 echo "-- 1. the operation --"
@@ -172,7 +172,7 @@ rigAssert "--one makes one pass and ends, and holds no lock" "$rigInRc:$( [ -e "
 echo "-- 2. the pass is the schedule's steps --"
 rigWaitStarts
 rigAssert "a routine due at 09:00, asked at 13:00, is started by the pass through the spawner" "$( rigStartsSaid one ):$( rigSaidOut one 'autorun: started keeper-rig-01.auto.routine.md' )" "1:1"
-rigAssert "...and its record stands, owned by its executor" "$( rigRecordsOf keeper-rig-01.auto.routine.md ):$( LC_ALL=C grep -l -x 'owner: keeper-rig-01' $( LC_ALL=C grep -l -x 'routine: keeper-rig-01.auto.routine.md' "$rigSp"/*/*.spawn.md ) | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1:1"
+rigAssert "...and its record stands, owned by its executor" "$( rigRecordsOf keeper-rig-01.auto.routine.md ):$( grep -l -x 'owner: keeper-rig-01' $( grep -l -x 'routine: keeper-rig-01.auto.routine.md' "$rigSp"/*/*.spawn.md ) | wc -l | LC_ALL=C tr -d ' ' )" "1:1"
 rigAssert "its successor, which follows it, waits quietly: not started, and no line of it" "$( rigRecordsOf keeper-rig-01.chain.routine.md ):$( rigSaidOut one 'keeper-rig-01.chain' )" "0:0"
 rigWaitStarts
 
@@ -182,14 +182,14 @@ printf -- '---\ntype: task\nblocks: task-20261019T0900Z-rig-a.md\n---\n\n# rig B
 printf -- '---\ntype: task\n---\n\n# rig A\n' | rigStoreItem "$rigData" board backlog task-20261019T0900Z-rig-a.md
 rm -f "$rigWs/.local/agents/board-dependencies.last"
 rigPass deps
-rigAssert "the board's dependencies are recomputed by the pass, and its report names the edge it found" "$( [ -s "$rigWs/.local/agents/board-dependencies.last" ] && printf report ):$( LC_ALL=C grep -q -F 'rig-a <- task-20261019T0900Z-rig-b' "$rigWs/.local/agents/board-dependencies.last" && printf waiting )" "report:waiting"
+rigAssert "the board's dependencies are recomputed by the pass, and its report names the edge it found" "$( [ -s "$rigWs/.local/agents/board-dependencies.last" ] && printf report ):$( grep -q -F 'rig-a <- task-20261019T0900Z-rig-b' "$rigWs/.local/agents/board-dependencies.last" && printf waiting )" "report:waiting"
 
 echo "-- 4. one ask starts it and a second does nothing --"
 rm -rf "$rigWs/.local/agents/schedule-thread"
 rigAsk ask1
 rigThreadUp ; rigPid1="$( rigThreadPid )"
 rigAssert "the first ask starts the thread, and its lock names a process that lives" "$( rigOut ask1 | LC_ALL=C sed -n 's/^started [0-9][0-9]*$/started/p' ):$( [ -n "$rigPid1" ] && printf held )" "started:held"
-rigAssert "the thread's own log says what it serves, and when it ends" "$( LC_ALL=C grep -c -F 'it serves' "$rigWs/.local/agents/schedule-thread/thread.log" ):$( LC_ALL=C grep -c -F 'ends after' "$rigWs/.local/agents/schedule-thread/thread.log" )" "1:1"
+rigAssert "the thread's own log says what it serves, and when it ends" "$( grep -c -F 'it serves' "$rigWs/.local/agents/schedule-thread/thread.log" ):$( grep -c -F 'ends after' "$rigWs/.local/agents/schedule-thread/thread.log" )" "1:1"
 rigAsk ask2
 rigAssert "a second ask inside the interval says waiting, and reads nothing else" "$( rigOut ask2 ):$( rigThreadPid )" "waiting:$rigPid1"
 rm -f "$rigWs/.local/agents/schedule-thread/thread.asked"
@@ -215,12 +215,12 @@ rigThreadUp ; sleep 1 ; rigPid5="$( rigThreadPid )"
 : > "$rigCodeFile"
 rigWaited=0
 while [ "$rigWaited" -lt 120 ] ; do
-	[ "$( LC_ALL=C grep -c -F "the thread runs as pid $rigPid5:" "$rigWs/.local/agents/schedule-thread/thread.log" )" -lt 2 ] || break
+	[ "$( grep -c -F "the thread runs as pid $rigPid5:" "$rigWs/.local/agents/schedule-thread/thread.log" )" -lt 2 ] || break
 	{ rigPid6="$( rigThreadPid )" ; [ -n "$rigPid6" ] && [ "$rigPid6" != "$rigPid5" ] ; } && break
 	sleep 0.5 ; rigWaited=$(( rigWaited + 1 ))
 done
 rigPid6="$( rigThreadPid )"
-rigAssert "the thread ended on its code changing, and runs again by itself with no ask from outside, the same process holding the lock" "$( LC_ALL=C grep -c -F 'ends: its code changed' "$rigWs/.local/agents/schedule-thread/thread.log" ):$( [ "$rigPid6" = "$rigPid5" ] && printf same || printf "other:$rigPid6" )" "1:same"
+rigAssert "the thread ended on its code changing, and runs again by itself with no ask from outside, the same process holding the lock" "$( grep -c -F 'ends: its code changed' "$rigWs/.local/agents/schedule-thread/thread.log" ):$( [ "$rigPid6" = "$rigPid5" ] && printf same || printf "other:$rigPid6" )" "1:same"
 rigThreadEnd
 
 echo "-- 5c. a change to any include a pass sources ends the thread, not only to the four of the thread's own --"
@@ -239,13 +239,13 @@ rigThreadUp ; sleep 1 ; rigPid7="$( rigThreadPid )"
 sleep 1 ; touch "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"
 rigWaited=0
 while [ "$rigWaited" -lt 240 ] ; do
-	[ "$( LC_ALL=C grep -c -F "the thread runs as pid $rigPid7:" "$rigWs/.local/agents/schedule-thread/thread.log" )" -lt 2 ] || break
+	[ "$( grep -c -F "the thread runs as pid $rigPid7:" "$rigWs/.local/agents/schedule-thread/thread.log" )" -lt 2 ] || break
 	{ rigPid8="$( rigThreadPid )" ; [ -n "$rigPid8" ] && [ "$rigPid8" != "$rigPid7" ] ; } && break
 	sleep 0.5 ; rigWaited=$(( rigWaited + 1 ))
 done
 rigPid8="$( rigThreadPid )"
 rigAssert "the thread ended on the board's include changing, and runs again on the current code, the same process holding the lock" \
-	"$( LC_ALL=C grep -c -F 'ends: its code changed: AgentsTools.BoardDependencies.include' "$rigWs/.local/agents/schedule-thread/thread.log" ):$( LC_ALL=C grep -c -F "the thread runs as pid $rigPid7:" "$rigWs/.local/agents/schedule-thread/thread.log" ):$( [ "$rigPid8" = "$rigPid7" ] && printf same || printf "other:$rigPid8" )" "1:2:same"
+	"$( grep -c -F 'ends: its code changed: AgentsTools.BoardDependencies.include' "$rigWs/.local/agents/schedule-thread/thread.log" ):$( grep -c -F "the thread runs as pid $rigPid7:" "$rigWs/.local/agents/schedule-thread/thread.log" ):$( [ "$rigPid8" = "$rigPid7" ] && printf same || printf "other:$rigPid8" )" "1:2:same"
 rigThreadEnd
 
 echo "-- 6. the passes are minutes apart --"

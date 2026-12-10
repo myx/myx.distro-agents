@@ -7,7 +7,7 @@ rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 ## The name of the address field, read where it is held, so a rename is one line there.
-rigReportsTo="$( LC_ALL=C sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere/member/AgentsTools.RunRoute.include" )"
+rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere/member/AgentsTools.RunRoute.include" )"
 [ -n "$rigReportsTo" ] || { echo "⛔ ERROR: the package names no field for where a run reports to (agentsRunRouteField) -- nothing is read from a record without its own header name" >&2 ; exit 1 ; }
 rigMember="magic-tester"
 
@@ -61,7 +61,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed string
-	LC_ALL=C grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
 }
 
 rigScenarioDir=""
@@ -108,13 +108,13 @@ rigRecordFile(){ ## id
 	printf '%s' "$rigRec"
 }
 rigStatus(){ ## id
-	LC_ALL=C awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$( rigRecordFile "$1" )"
+	awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$( rigRecordFile "$1" )"
 }
 rigField(){ ## id, field
 	LC_ALL=C awk -v key="$2" 'index($0, key ": ") == 1 { print substr($0, length(key) + 3) ; exit ; }' "$( rigRecordFile "$1" )"
 }
 rigReacted(){ ## "<ts> <name>" -- how many times that reaction was asked for
-	LC_ALL=C grep -c -x -F -- "$1" "$rigScenarioDir/reactions" 2>/dev/null || :
+	grep -c -x -F -- "$1" "$rigScenarioDir/reactions" 2>/dev/null || :
 }
 rigQ1=22222222-0000-0000-0000-000000000001
 rigQ2=22222222-0000-0000-0000-000000000002
@@ -142,7 +142,7 @@ rigAssert "the readback is answered and closed"            "$( rigStatus "$rigQ1
 rigAssert ":eyes: on the reply he sent, not on the question" "$( rigReacted '1700000001.000200 eyes' ):$( rigReacted '1700000001.000101 eyes' )" "1:0"
 rigAssert ":white_check_mark: on the question, once"       "$( rigReacted '1700000001.000101 white_check_mark' )" 1
 rigAssert "the acknowledgement is placed by his own member's account, not the bot's" \
-	"$( LC_ALL=C grep -c -x -F '1700000001.000200 eyes rig-user-token-TESTER' "$rigScenarioDir/reactions.account" )" 1
+	"$( grep -c -x -F '1700000001.000200 eyes rig-user-token-TESTER' "$rigScenarioDir/reactions.account" )" 1
 
 echo "-- a thread from before questions were their own roots: one answered and one open --"
 rigStart ended
@@ -163,7 +163,7 @@ rigCollect ended --ended
 rigAssert "Q2 is answered"                                "$( rigStatus "$rigQ2" )" reply-received
 rigAssert "with the later reply"                          "$( rigField "$rigQ2" verdict )" "go ahead"
 rigAssert "a note is in the asker's inbox"                "$( ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^note-[0-9]{8}T[0-9]{6}Z-answer-22222222\.md$' )" 1
-rigAssert "carrying the answer"                           "$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"note-*-answer-*.md 2>/dev/null | LC_ALL=C grep -c -F 'go ahead' )" 1
+rigAssert "carrying the answer"                           "$( cat "$rigScenarioDir/data/inboxes/$rigMember/incoming/"note-*-answer-*.md 2>/dev/null | grep -c -F 'go ahead' )" 1
 rigAssert "and now the opener is marked"                  "$( rigReacted '1700000001.000101 white_check_mark' )" 1
 
 echo "-- the main loop's pass also reads a stale ask no spawn close ever marked, a typed one included --"
@@ -255,7 +255,7 @@ rigPosts(){
 	ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' '
 }
 rigFirstIs(){ ## prefix of the result's first line
-	LC_ALL=C awk -v want="$1" 'NR == 1 { print ( index($0, want) == 1 ? "yes" : "no" ) ; exit ; }' "$rigScenarioDir/tool.out"
+	awk -v want="$1" 'NR == 1 { print ( index($0, want) == 1 ? "yes" : "no" ) ; exit ; }' "$rigScenarioDir/tool.out"
 }
 rigPostedTo(){ ## channel, thread ts (empty for none)
 	[ "$( rigHolds "$rigScenarioDir/post.1" "\"channel\":\"$1\"" )" = yes ] && { [ -z "$2" ] || [ "$( rigHolds "$rigScenarioDir/post.1" "\"thread_ts\":\"$2\"" )" = yes ] ; } && printf yes || printf no
@@ -341,15 +341,15 @@ rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
 rigCall SubagentHandback '{"outcome":"rig done"}'
 rigAssert "a member with none: no post"                   "$( rigPosts )" 0
 rigAssert "one inquiry in its inbox"                      "$( rigInbox magic-librarian )" 1
-rigAssert "of type inquiry"                               "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2>/dev/null | LC_ALL=C grep -c -x 'type: inquiry' )" 1
-rigAssert "carrying the handback"                         "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2>/dev/null | LC_ALL=C grep -c -F 'rig done' )" 1
+rigAssert "of type inquiry"                               "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2>/dev/null | grep -c -x 'type: inquiry' )" 1
+rigAssert "carrying the handback"                         "$( cat "$rigScenarioDir/data/inboxes/magic-librarian/incoming/"inquiry-*.md 2>/dev/null | grep -c -F 'rig done' )" 1
 rigAssert "and the first line names the inbox route"      "$( rigFirstIs 'Sent to the inbox of magic-librarian as inquiry-' )" yes
 rigStart hbMemberUnknown
 rigSpawnRecords rig-parent-id CPARENT1:1700000001.000101
 rigCall SubagentHandback '{"outcome":"x"}'
 rigAssert "a name that is no member: no post"             "$( rigPosts )" 0
 rigAssert "it is an error"                                "$( rigFirstIs 'ERROR:' )" yes
-rigAssert "and no inbox was made for it"                  "$( ls "$rigScenarioDir/data/inboxes" 2>/dev/null | LC_ALL=C grep -c -x 'no-such-member' || : )" 0
+rigAssert "and no inbox was made for it"                  "$( ls "$rigScenarioDir/data/inboxes" 2>/dev/null | grep -c -x 'no-such-member' || : )" 0
 
 echo "-- human-owner is unchanged --"
 rigStart hbOwner
@@ -428,7 +428,7 @@ rigAssert "control: a bad severity is refused, no post"   "$( rigPosts )$( rigFi
 rigLiveItem="task-20261008T1500Z-rig-live"
 rigLinked(){ ## id, question ts, tag, session
 	rigRecord "$1" "$2" "$3" "$4" ""
-	LC_ALL=C awk -v item="$rigLiveItem" '{ print ; } $0 == "host: rig" { print "item: " item ; }' "$rigScenarioDir/ws/.local/agents/pending/$1.md" > "$rigScenarioDir/linked.tmp" \
+	awk -v item="$rigLiveItem" '{ print ; } $0 == "host: rig" { print "item: " item ; }' "$rigScenarioDir/ws/.local/agents/pending/$1.md" > "$rigScenarioDir/linked.tmp" \
 		&& mv -f "$rigScenarioDir/linked.tmp" "$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	:  ## the store folders are made by the write that fills them
 	rigOwnerData="$rigScenarioDir/data" rigOwnerBoardWrite blocked "$rigLiveItem.md" -- '---\ntype: task\nowner: %s\ncondition: has the human-owner answered pending reply %s?\n---\n\n# Rig live task\n' "$rigMember" "$1"
@@ -439,10 +439,10 @@ rigSpawnSession(){ ## session, status, spawn id
 		> "$rigScenarioDir/ws/.local/agents/spawned/$1/$3.spawn.md"
 }
 rigDecisionLines(){
-	LC_ALL=C awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { n++ ; } END { print n + 0 ; }' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md"
+	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { n++ ; } END { print n + 0 ; }' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md"
 }
 rigNotes(){
-	ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | LC_ALL=C grep -c -E '^note-.*-answer-' || :
+	ls "$rigScenarioDir/data/inboxes/$rigMember/incoming/" 2>/dev/null | grep -c -E '^note-.*-answer-' || :
 }
 rigLiveSpawn="rig-live-spawn-$$-$RANDOM"
 printf '900001 rig-run --session-id %s\n' "$rigLiveSpawn" > "$rigTmp/ps.list"
@@ -455,7 +455,7 @@ rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it l
 rigCollect out --ended
 rigAssert "the live session's ask is answered"            "$( rigStatus "$rigQ1" )/$( rigField "$rigQ1" verdict )" "reply-received/yes, keep it live"
 rigAssert "its Decisions line is recorded"                "$( rigDecisionLines )" 1
-rigAssert "the condition naming it is cleared"            "$( LC_ALL=C grep -c '^condition: ' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md" )" 0
+rigAssert "the condition naming it is cleared"            "$( grep -c '^condition: ' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md" )" 0
 rigAssert "no 'after your session ended' note"            "$( rigNotes )" 0
 rigAssert "and no closing reaction"                       "$( cat "$rigScenarioDir/reactions" 2>/dev/null | wc -l | tr -d ' ' )" 0
 rigCollect again --ended
@@ -489,7 +489,7 @@ rigSpawnSession rig-cow-sess spawn-started "$rigJoinedLive"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it joined","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
 rigAssert "the live joined member's ask is answered"      "$( rigStatus "$rigQ1" )/$( rigField "$rigQ1" verdict )" "reply-received/yes, keep it joined"
-rigAssert "its Decisions line is recorded, its condition cleared" "$( rigDecisionLines )/$( LC_ALL=C grep -c '^condition: ' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md" )" 1/0
+rigAssert "its Decisions line is recorded, its condition cleared" "$( rigDecisionLines )/$( grep -c '^condition: ' "$rigScenarioDir/data/board/blocked/$rigLiveItem.md" )" 1/0
 rigAssert "no 'after your session ended' note: its asker lives" "$( rigNotes )" 0
 rigAssert "and no closing reaction"                       "$( cat "$rigScenarioDir/reactions" 2>/dev/null | wc -l | tr -d ' ' )" 0
 
@@ -503,7 +503,7 @@ rigSpawnSession rig-cow-sess spawn-started "$rigJoinedLive"
 rigReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
 rigCollect out --ended
 rigAssert "the ended member's ask is answered"            "$( rigStatus "$rigQ1" )" reply-received
-rigAssert "one note in the asker's inbox, though a member of its session lives" "$( rigNotes ):$( LC_ALL=C grep -c -F -- "--session-id $rigJoinedLive" "$rigTmp/ps.list" )" 1:1
+rigAssert "one note in the asker's inbox, though a member of its session lives" "$( rigNotes ):$( grep -c -F -- "--session-id $rigJoinedLive" "$rigTmp/ps.list" )" 1:1
 rigAssert ":white_check_mark: on the question"            "$( rigReacted '1700000001.000102 white_check_mark' )" 1
 rigAssert "its Decisions line is recorded"                "$( rigDecisionLines )" 1
 
@@ -522,7 +522,7 @@ rigRecord "$rigQ1" 1700000001.000102 Q1 rig-cap-sess ""
 rigRecord "$rigQ2" 1700000001.000103 Q2 rig-cap-sess ""
 rigRecord 22222222-0000-0000-0000-000000000003 1700000001.000104 Q3 rig-cap-sess ""
 MDAT_PENDING_COLLECT_STALE_MAX=2 rigCollect out --ended
-rigAssert "at most MDAT_PENDING_COLLECT_STALE_MAX examined" "$( LC_ALL=C grep -c -E '^(ANSWERED|UNMATCHED|OPEN|UNREADABLE) ' "$rigScenarioDir/out" )" 2
+rigAssert "at most MDAT_PENDING_COLLECT_STALE_MAX examined" "$( grep -c -E '^(ANSWERED|UNMATCHED|OPEN|UNREADABLE) ' "$rigScenarioDir/out" )" 2
 rigAssert "oldest first: the newest is left"              "$( rigHolds "$rigScenarioDir/out" 22222222-0000-0000-0000-000000000003 )" no
 : > "$rigTmp/ps.list"
 

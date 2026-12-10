@@ -32,7 +32,7 @@ AgentsToolsMonitoringLine(){ ## kind (health|alarm|muted), workspace name, asset
 ## Prints the number, or nothing and rc 1 where df cannot read the path. The health line and the spawn floor read through this one shape.
 AgentsToolsMonitoringDiskFree(){ ## path
 	local freePath="${1:-${MMDAPP:-}}" freeKb
-	freeKb="$( df -Pk "$freePath" 2> /dev/null | LC_ALL=C awk 'NR == 2 { print $4 ; }' )" || return 1
+	freeKb="$( df -Pk "$freePath" 2> /dev/null | awk 'NR == 2 { print $4 ; }' )" || return 1
 	case "$freeKb" in ''|*[!0-9]*) return 1 ;; esac
 	printf '%s\n' "$(( freeKb / 1048576 ))"
 }
@@ -96,7 +96,7 @@ AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
 		read -r healthLoad healthDisk healthFile healthLine < /proc/loadavg 2> /dev/null || :
 		healthLoad="$healthLoad $healthDisk $healthFile" ; healthDisk=""
 	else
-		healthLoad="$( sysctl -n vm.loadavg 2> /dev/null | LC_ALL=C tr -d '{}' | LC_ALL=C sed 's/^ *//;s/ *$//' )" || :
+		healthLoad="$( sysctl -n vm.loadavg 2> /dev/null | LC_ALL=C tr -d '{}' | sed 's/^ *//;s/ *$//' )" || :
 	fi
 	AgentsToolsMonitoringLine health "$healthName" machine-load "${healthLoad:-unknown}" "1 5 15 minutes"
 	healthDisk="$( AgentsToolsMonitoringDiskFree "$healthWs" )" || :
@@ -149,7 +149,7 @@ AgentsToolsMonitoringHealth(){ ## workspace (default MMDAPP)
 	AgentsToolsMonitoringLine health "$healthName" workspace-mode "${healthMode:-unknown}" "${healthModeSource:-}"
 	healthRoot="$( AgentsToolsTeamDataRootOf "$healthWs" 2> /dev/null )" || :
 	if [ -n "$healthRoot" ] && [ -d "$healthRoot/.git" ] ; then
-		healthCount="$( git -C "$healthRoot" status --porcelain 2> /dev/null | LC_ALL=C grep -c '' )" || healthCount="?"
+		healthCount="$( git -C "$healthRoot" status --porcelain 2> /dev/null | grep -c '' )" || healthCount="?"
 		healthDetail="$healthCount uncommitted"
 		healthLine="$( git -C "$healthRoot" rev-list --count 'HEAD..@{u}' 2> /dev/null )" && healthDetail="$healthDetail, $healthLine behind upstream"
 		healthLine="$( git -C "$healthRoot" rev-list --count '@{u}..HEAD' 2> /dev/null )" && healthDetail="$healthDetail, $healthLine ahead"

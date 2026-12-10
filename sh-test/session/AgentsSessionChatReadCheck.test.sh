@@ -57,7 +57,7 @@ rigRead(){ ## member, covered (optional) -- into rigOut, in this shell: the poin
 	rigOut="$( cat "$rigTmp/floor.out" )"
 }
 rigMarks(){ ## text of a floor -- the bodies it holds, comma-joined, in order
-	printf '%s\n' "$1" | LC_ALL=C awk '/^RIG-/ { printf "%s%s", ( markCount++ ? "," : "" ), $1 ; }'
+	printf '%s\n' "$1" | awk '/^RIG-/ { printf "%s%s", ( markCount++ ? "," : "" ), $1 ; }'
 }
 rigPointerOf(){ ## member
 	AgentsToolsSessionChatPointer "$rigSession" "read:$1" || printf none
@@ -103,17 +103,17 @@ export MDAT_SPAWN_SESSION_ID="rig-chat-read-spawn"
 rigPartOut="$( AgentsToolsSessionChatFloor "$rigSession" keeper-part )"
 rigAssert "a participant: the ones that name it, in the header, in the body as @member, or as its Slack account" "$( rigMarks "$rigPartOut" )" "RIG-B,RIG-C,RIG-K"
 unset MDAT_SPAWN_SESSION_ID
-rigAssert "the replies to another member's posts are nobody's here"  "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'RIG-H' )" 0
+rigAssert "the replies to another member's posts are nobody's here"  "$( printf '%s\n' "$rigOut" | grep -c 'RIG-H' )" 0
 
 echo "-- 3. the source of each message --"
 rigAssert "the thread's messages come by the thread, the reply by the floor's replies source" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^# via ' | LC_ALL=C tr '\n' ' ' )" "# via slack:$rigThread # via replies:$rigSession # via slack:$rigThread "
-rigAssert "consecutive messages of one source share one line"       "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^# via slack:' )" 2
-rigAssert "a block is its header, its body, and a blank line"         "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n '2,4p' | LC_ALL=C sed 's/^[0-9T:Z-]* //' | LC_ALL=C tr '\n' '|' )" "keeper-old -> all:|RIG-A to all, in the thread||"
+rigAssert "consecutive messages of one source share one line"       "$( printf '%s\n' "$rigOut" | grep -c '^# via slack:' )" 2
+rigAssert "a block is its header, its body, and a blank line"         "$( printf '%s\n' "$rigOut" | sed -n '2,4p' | LC_ALL=C sed 's/^[0-9T:Z-]* //' | LC_ALL=C tr '\n' '|' )" "keeper-old -> all:|RIG-A to all, in the thread||"
 
 echo "-- 4. a source of the same Wait reads the thread itself --"
 AgentsToolsSessionChatPointerSet "$rigSession" read:keeper-cov 1
 rigRead keeper-cov "$rigThread"
-rigAssert "the covered thread is not printed"                      "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'to all, in the thread' )" 0
+rigAssert "the covered thread is not printed"                      "$( printf '%s\n' "$rigOut" | grep -c 'to all, in the thread' )" 0
 rigAssert "and the reply is"                                       "$( rigMarks "$rigOut" )" ""
 rigAssert "the pointer moves past it all the same"                 "${agentsSessionChatNewest:-none}" 13
 AgentsToolsSessionChatDelivered "$rigSession" keeper-cov
@@ -139,18 +139,18 @@ rigMarker="$rigTmp/launch.marker"
 : > "$rigMarker"
 touch -t "$( rigStamp $(( rigNow - 300 )) )" "$rigMarker"
 AgentsToolsSessionChatPointerSet "$rigSession" read:keeper-imp 13
-rigBefore="$( LC_ALL=C wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
+rigBefore="$( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
 MDAT_SPAWN_LAUNCH_MARKER="$rigMarker" AgentsToolsSessionChatImport "$rigSession" "$rigImportThread" "$rigRender" slack
-rigAfter="$( LC_ALL=C wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
+rigAfter="$( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
 rigAssert "four messages became four blocks"                       "$(( rigAfter - rigBefore ))" 4
 rigIdx(){ ## ts -- where, origin and seen of the index line of that message
-	LC_ALL=C awk -F'\t' -v want="$1" '$2 == want { print $3 " " $4 " " $6 ; exit ; }' "$rigDir/session.chat.index"
+	awk -F'\t' -v want="$1" '$2 == want { print $3 " " $4 " " $6 ; exit ; }' "$rigDir/session.chat.index"
 }
 rigAssert "a message before the run's launch is history"           "$( rigIdx "$(( rigNow - 400 )).000001" )" "$rigImportThread history -"
 rigAssert "a later one is new"                                     "$( rigIdx "$(( rigNow - 200 )).000001" )" "$rigImportThread slack -"
 rigBlockOf(){ ## ts -- the block of that message, as the file holds it
 	local blockLine
-	blockLine="$( LC_ALL=C awk -F'\t' -v want="$1" '$2 == want { print $5 ; exit ; }' "$rigDir/session.chat.index" )"
+	blockLine="$( awk -F'\t' -v want="$1" '$2 == want { print $5 ; exit ; }' "$rigDir/session.chat.index" )"
 	LC_ALL=C sed -n "${blockLine},\$p" "$rigDir/session.chat" | LC_ALL=C awk 'NR == 1 { print ; next ; } /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { exit ; } NF { print ; }' | LC_ALL=C sed '1s/^[0-9T:Z-]* //' | LC_ALL=C tr '\n' '|'
 }
 rigAssert "from is the sender the tooling recorded, to what its header addressed, the body what follows" "$( rigBlockOf "$(( rigNow - 200 )).000001" )" "keeper-old -> keeper-exec:|RIG-IMPORT-ONE first line|- second line of it|"
@@ -158,10 +158,10 @@ rigAssert "from is the account, named by the cache; a message with no header is 
 rigAssert "@here is to all, and the body is the lines under the header"  "$( rigBlockOf "$(( rigNow - 180 )).000001" )" "keeper-old -> all:|RIG-IMPORT-THREE on its own line|"
 rigAssert "the time of a header is the message's, in UTC"         "$( LC_ALL=C grep -c -E "^$( date -u -r "$(( rigNow - 200 ))" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d "@$(( rigNow - 200 ))" +%Y-%m-%dT%H:%M:%SZ ) keeper-old -> keeper-exec:\$" "$rigDir/session.chat" )" 1
 MDAT_SPAWN_LAUNCH_MARKER="$rigMarker" AgentsToolsSessionChatImport "$rigSession" "$rigImportThread" "$rigRender" slack
-rigAssert "the same rendering read again adds nothing"            "$( LC_ALL=C wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )" "$rigAfter"
+rigAssert "the same rendering read again adds nothing"            "$( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )" "$rigAfter"
 printf '%s\n' "$(( rigNow - 170 )).000001 | URIGOWN01 | RIG-IMPORT-FOUR later" >> "$rigRender"
 AgentsToolsSessionChatImport "$rigSession" "$rigImportThread" "$rigRender" slack
-rigAssert "a message added to the thread is the one new block"   "$(( $( LC_ALL=C wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' ) - rigAfter ))" 1
+rigAssert "a message added to the thread is the one new block"   "$(( $( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' ) - rigAfter ))" 1
 rigAssert "and a thread read before is not read as history again" "$( rigIdx "$(( rigNow - 170 )).000001" )" "$rigImportThread slack -"
 rigAssert "the first read of the thread is kept in the pointers"  "$( AgentsToolsSessionChatPointer "$rigSession" "import:$rigImportThread" | LC_ALL=C grep -c -E '^[0-9]+$' )" 1
 ## The message the run sent: recorded first, stamped with its ts, and then read back from Slack: one block.
@@ -169,9 +169,9 @@ rigOwnTs="$(( rigNow - 160 )).000001"
 rigOwnNo="$( printf 'RIG-OWN-POST' | AgentsToolsSessionChatAppend "$rigSession" keeper-imp all - - own )"
 AgentsToolsSessionChatStamp "$rigSession" "$rigOwnNo" "$rigOwnTs" "$rigImportThread"
 printf '%s\n' "$rigOwnTs | UBOT01 | [sender: keeper-imp] 🔏 *_keeper-imp_* → @here." "RIG-OWN-POST" >> "$rigRender"
-rigBefore="$( LC_ALL=C wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
+rigBefore="$( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
 AgentsToolsSessionChatImport "$rigSession" "$rigImportThread" "$rigRender" slack
-rigAssert "the message the run sent is held once, the stamp having made it the Slack message" "$( LC_ALL=C wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )" "$rigBefore"
+rigAssert "the message the run sent is held once, the stamp having made it the Slack message" "$( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )" "$rigBefore"
 rigRead keeper-imp
 AgentsToolsSessionChatDelivered "$rigSession" keeper-imp
 AgentsToolsSessionChatPointerSet "$rigSession" read:keeper-seen 13
@@ -179,13 +179,13 @@ rigAssert "a member whose pointer stood before the import: the imported thread i
 
 echo "-- 6. a thread that is the session's --"
 printf '%s\n' "$rigImportThread" > "$rigDir/session.thread"
-rigBefore="$( LC_ALL=C wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
+rigBefore="$( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
 printf '%s\n' "$(( rigNow - 150 )).000001 | URIGOWN01 | RIG-IMPORT-FIVE" >> "$rigRender"
 AgentsToolsSessionChatImport "$rigSession" "$rigImportThread" "$rigRender" slack keeper-seen
 rigRead keeper-imp
-rigAssert "an executor is given what came into the session's thread after its pointer, never its own post and never history" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -E 'RIG-IMPORT-FIVE' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -E 'RIG-OWN-POST|the root, before' )" "1:0"
+rigAssert "an executor is given what came into the session's thread after its pointer, never its own post and never history" "$( printf '%s\n' "$rigOut" | grep -c -E 'RIG-IMPORT-FIVE' ):$( printf '%s\n' "$rigOut" | grep -c -E 'RIG-OWN-POST|the root, before' )" "1:0"
 rigRead keeper-seen
-rigAssert "a member whose own Wait delivered the import itself is not given it again" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'RIG-IMPORT-FIVE' )" 0
+rigAssert "a member whose own Wait delivered the import itself is not given it again" "$( printf '%s\n' "$rigOut" | grep -c 'RIG-IMPORT-FIVE' )" 0
 
 echo "-- 7. a session with no thread: what the console leaves for its chat file alone --"
 ## A message to such a session is recorded with the conversation `local`: no ts, and nothing posted. Its floor is the thread's: the executor every
@@ -217,7 +217,7 @@ unset MDAT_SPAWN_SESSION_ID
 rigAssert "a participant of it, the ones that name it in the header or the body" "$( rigMarks "$rigOut" )" "RIG-L2,RIG-L3"
 rigLocalBlock "$rigSession" user-rig all local "RIG-L7 local, in a session that has a thread"
 rigReadOf "$rigSession" keeper-exec
-rigAssert "a session that has a thread takes no local block for its floor" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'RIG-L7' )" 0
+rigAssert "a session that has a thread takes no local block for its floor" "$( printf '%s\n' "$rigOut" | grep -c 'RIG-L7' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION CHAT READ CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

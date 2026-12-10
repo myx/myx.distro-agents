@@ -71,7 +71,7 @@ rigCache(){ ## member, read|wrote|nothing|none -- the log of its run: an older l
 		nothing) printf '%s\n' '   shared prefix -- round 1 read 4100 tokens from the cache' '   some work' '   shared prefix -- round 1 cached nothing: the prefix is under the model minimum, or its markers were not honoured' '   more work' > "$cacheLog" ;;
 		none) printf '%s\n' '   some work' '   more work' > "$cacheLog" ;;
 	esac
-	LC_ALL=C grep -v '^output-file: ' "$cacheRecord" | LC_ALL=C awk -v outlog="$cacheLog" '{ print ; } /^status: / { print "output-file: " outlog ; }' > "$cacheRecord.next" && mv -f "$cacheRecord.next" "$cacheRecord"
+	LC_ALL=C grep -v '^output-file: ' "$cacheRecord" | awk -v outlog="$cacheLog" '{ print ; } /^status: / { print "output-file: " outlog ; }' > "$cacheRecord.next" && mv -f "$cacheRecord.next" "$cacheRecord"
 }
 rigTold(){ ## run name, member -- how many lines of that iteration say the member's duty is told to go
 	local toldSpawn
@@ -138,7 +138,7 @@ rigAssert "the hand-back of a run keeper-rig-15's duty launched that reports to 
 rigAssert "a DM to keeper-rig-16 from a person counts as a tag: its duty stays" "$( rigTold tag1 keeper-rig-16 )" "0"
 rigAssert "the hand-back of a run keeper-rig-17 launched that reports to it is news: its duty stays" "$( rigTold tag1 keeper-rig-17 )" "0"
 ## The duty's own session keeps its pointer into the tagged source (collect:<member>:tagged:<member>, session.chat.pointers); a tag it has been given is not news.
-rigSession12="$( LC_ALL=C sed -n 's/^session-id: //p' "$rigSp/$rigSpawnOf12/$rigSpawnOf12.spawn.md" | LC_ALL=C sed -n 1p )"
+rigSession12="$( sed -n 's/^session-id: //p' "$rigSp/$rigSpawnOf12/$rigSpawnOf12.spawn.md" | sed -n 1p )"
 mkdir -p "$rigStores/$rigSession12"
 printf 'collect:keeper-rig-12:tagged:keeper-rig-12\t%s.000100\n' "$rigNowTs" >> "$rigStores/$rigSession12/session.chat.pointers"
 rigAt $(( rigMon18 + 620 ))
@@ -163,9 +163,9 @@ rigAssert "five minutes on, the DM from a person to keeper-rig-11 starts its dut
 ## The seen reaction goes on when the member is handed the message
 ## (its Wait, or the work-duty scan's collect: AgentsWaitOwnerDmsCheck), never when the loop only notices it. The loop reads the DM and starts the duty; it reacts to nothing.
 rigEyesOn(){ ## ts -- how many eyes reactions the fake curl logged on that message
-	LC_ALL=C grep -F -- "$1" "$rigScn/reactions" 2> /dev/null | LC_ALL=C grep -c -F eyes || :
+	LC_ALL=C grep -F -- "$1" "$rigScn/reactions" 2> /dev/null | grep -c -F eyes || :
 }
-rigAssert "the loop noticed the DM to keeper-rig-11 and started its duty, and gave no eyes at all (the other reactions in the rig are none of this row's): none yet" "$( rigEyesOn "$(( rigMon18 + 695 )).000700" ):$( LC_ALL=C grep -c -F eyes "$rigScn/reactions" 2> /dev/null || : ):$( [ -e "$rigWs/.local/agents/schedule/seen/keeper-rig-11" ] && echo store || echo none )" "0:0:none"
+rigAssert "the loop noticed the DM to keeper-rig-11 and started its duty, and gave no eyes at all (the other reactions in the rig are none of this row's): none yet" "$( rigEyesOn "$(( rigMon18 + 695 )).000700" ):$( grep -c -F eyes "$rigScn/reactions" 2> /dev/null || : ):$( [ -e "$rigWs/.local/agents/schedule/seen/keeper-rig-11" ] && echo store || echo none )" "0:0:none"
 rigAt $(( rigMon18 + 1100 ))
 rigNowTs=$(( rigMon18 + 1095 ))
 rigHistory "$( rigMsg "$rigNowTs.000100" U1 "@keeper-rig-18 are you there" )"

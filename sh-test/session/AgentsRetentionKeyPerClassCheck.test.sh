@@ -104,7 +104,7 @@ rigPrune(){ ## class, days, rows
 		' rig "$rigWrite" "$rigHere/session/AgentsTools.SessionStore.Paths.include" 2> /dev/null )
 }
 ## The source of one file, its comment lines left out, so a grep over it reads code and never prose.
-rigCode(){ LC_ALL=C awk '!/^[[:space:]]*#/ { print }' "$1" 2> /dev/null ; }
+rigCode(){ awk '!/^[[:space:]]*#/ { print }' "$1" 2> /dev/null ; }
 
 echo "-- 1. the fallback: each class answers 30 with neither key set --"
 rigAssert "the run class answers 30 with no key set" "$( rigDays run - - )" "30"
@@ -154,15 +154,15 @@ rigAssert "the session prune says how many it removed" "$rigSaid" "1"
 
 echo "-- 6. no caller reads a setting, and the one resolver holds the only 30 --"
 rigHouseBody="$( rigCode "$rigHouse" )"
-rigCallerBody="$( LC_ALL=C awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { inside = 1 } inside { print } inside && /^\}/ { exit }' "$rigWrite" 2> /dev/null )"
+rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { inside = 1 } inside { print } inside && /^\}/ { exit }' "$rigWrite" 2> /dev/null )"
 rigAssert "the housekeeping pass hands the run prune no literal day count" "$( printf '%s\n' "$rigHouseBody" | LC_ALL=C grep -cE 'AgentsSpawnedRetentionPrune[[:space:]]+"?[0-9]' )" "0"
 rigAssert "the housekeeping pass hands the session prune no literal day count" "$( printf '%s\n' "$rigHouseBody" | LC_ALL=C grep -cE 'AgentsToolsSessionStorePrune[[:space:]]+"?[0-9]' )" "0"
 rigAssert "the housekeeping pass reads no retention day setting of its own" "$( printf '%s\n' "$rigHouseBody" | LC_ALL=C grep -cE 'MDAT_CLEANUP_[A-Z_]*DAYS' )" "0"
-rigAssert "the housekeeping pass asks the resolver twice" "$( printf '%s\n' "$rigHouseBody" | LC_ALL=C grep -c 'AgentsToolsStoreRetentionDays' )" "2"
+rigAssert "the housekeeping pass asks the resolver twice" "$( printf '%s\n' "$rigHouseBody" | grep -c 'AgentsToolsStoreRetentionDays' )" "2"
 rigAssert "the daily caller reads no retention day setting of its own" "$( printf '%s\n' "$rigCallerBody" | LC_ALL=C grep -cE 'MDAT_CLEANUP_[A-Z_]*DAYS' )" "0"
-rigAssert "the daily caller asks the resolver twice" "$( printf '%s\n' "$rigCallerBody" | LC_ALL=C grep -c 'AgentsToolsStoreRetentionDays' )" "2"
-rigAssert "neither prune invents a day count" "$( rigCode "$rigWrite" | LC_ALL=C grep -cE '^	local (storeDays|pruneDays)="\$\{1:-\}"' )" "2"
-rigAssert "the fallback 30 is written once in the file that carries it" "$( rigCode "$rigWrite" | LC_ALL=C grep -c 'daysKept=30' )" "1"
+rigAssert "the daily caller asks the resolver twice" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsStoreRetentionDays' )" "2"
+rigAssert "neither prune invents a day count" "$( rigCode "$rigWrite" | grep -cE '^	local (storeDays|pruneDays)="\$\{1:-\}"' )" "2"
+rigAssert "the fallback 30 is written once in the file that carries it" "$( rigCode "$rigWrite" | grep -c 'daysKept=30' )" "1"
 
 echo "-- control: the same rig, the run prune handed a day count that admits nothing --"
 rigRunFolder kept-by-days 40

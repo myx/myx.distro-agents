@@ -45,7 +45,7 @@ printf 'dMember="%sdSkillsetPath##*/}"\n' "$rigBadMark" > "$rigRig/bad.notread.t
 
 rigHits="$( rigScan "$rigRig" )"
 ## A count is awk's, never grep -c: grep exits 1 at a zero, which under set -e ends the check at its cleanest case.
-rigCount(){ printf '%s\n' "$1" | WANT_TEXT="$2" LC_ALL=C awk 'index( $0, ENVIRON["WANT_TEXT"] ) { hitCount++ } END { print hitCount + 0 }' ; }
+rigCount(){ printf '%s\n' "$1" | WANT_TEXT="$2" awk 'index( $0, ENVIRON["WANT_TEXT"] ) { hitCount++ } END { print hitCount + 0 }' ; }
 
 rigAssert "an expansion with a dollar sign inside its braces is one hit" \
 	"$( rigCount "$rigHits" 'bad.include' )" "1"
@@ -63,7 +63,7 @@ rigAssert "a file of another suffix is not read" \
 printf 'x=/a/b/c\ndMember="%sx%%/*}"\n' "$rigBadMark" > "$rigTmp/bare.sh" || exit 1
 printf 'x=/a/b/c\ndMember="${x%%/*}"\nprintf "%%s\\n" "$dMember"\n' > "$rigTmp/plain.sh" || exit 1
 rigAssert "bash refuses the shape at run time" \
-	"$( "$BASH" "$rigTmp/bare.sh" 2>&1 | WANT_TEXT='bad substitution' LC_ALL=C awk 'index( $0, ENVIRON["WANT_TEXT"] ) { hitCount++ } END { print hitCount + 0 }' )" "1"
+	"$( "$BASH" "$rigTmp/bare.sh" 2>&1 | WANT_TEXT='bad substitution' awk 'index( $0, ENVIRON["WANT_TEXT"] ) { hitCount++ } END { print hitCount + 0 }' )" "1"
 rigAssert "bash runs the plain form, and gives the trimmed value" \
 	"$( "$BASH" "$rigTmp/plain.sh" 2>&1 )" "/a/b"
 rigAssert "bash -n reports the shape clean, which is why this check exists" \
@@ -72,10 +72,10 @@ rigAssert "bash -n reports the shape clean, which is why this check exists" \
 ## The tree this check came with: the files a writer edits, never a copy installed elsewhere.
 rigTreeHits="$( rigScan "$rigTree" )"
 if [ -n "$rigTreeHits" ] ; then
-	printf '%s\n' "$rigTreeHits" | LC_ALL=C sed 's/^/        /' >&2
+	printf '%s\n' "$rigTreeHits" | sed 's/^/        /' >&2
 fi
 rigAssert "the tree beside this check carries no expansion with a dollar sign inside its braces" \
-	"$( printf '%s\n' "$rigTreeHits" | LC_ALL=C awk 'NF { hitCount++ } END { print hitCount + 0 }' )" "0"
+	"$( printf '%s\n' "$rigTreeHits" | awk 'NF { hitCount++ } END { print hitCount + 0 }' )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ EXPANSION SHAPE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -42,14 +42,14 @@ rigShell 8388608 "$rigCalls"
 rigAssert "the part measured by a hundred calls" "$( LC_ALL=C grep -cx wc "$rigForks" )" 1
 
 echo "-- 2. the lines land --"
-rigAssert "tool lines in the transcript" "$( LC_ALL=C grep -c ' TOOL Read' "$rigLog" )" 100
+rigAssert "tool lines in the transcript" "$( grep -c ' TOOL Read' "$rigLog" )" 100
 
 echo "-- 3. a part past the roll size still rolls --"
 rm -f "$rigDir/transcript.size"
 rigShell 1000 'AgentsTranscriptToolStart Read ; AgentsTranscriptToolDone Read "{}" "ok" mcp'
 rigNext="${rigLog%.log}-part2.log"
 rigAssert "the next part is made" "$( [ -f "$rigNext" ] && echo made || echo none )" made
-rigAssert "and the line went to it" "$( LC_ALL=C grep -c ' TOOL Read' "$rigNext" 2> /dev/null )" 1
+rigAssert "and the line went to it" "$( grep -c ' TOOL Read' "$rigNext" 2> /dev/null )" 1
 
 echo "-- 4. control: a minute later the size is read again --"
 rm -f "$rigDir/transcript.size"

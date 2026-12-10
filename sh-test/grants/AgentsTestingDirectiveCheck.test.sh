@@ -42,8 +42,8 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigEdit(){ ## path below the workspace -- `granted` where magic-tester holds an Edit over it in the permissions registry
-	if LC_ALL=C grep -q -F -- "Edit(/$rigWs/$1)" "$rigWs/.local/agents/permissions.registry" 2> /dev/null && \
-		LC_ALL=C grep -F -- "Edit(/$rigWs/$1)" "$rigWs/.local/agents/permissions.registry" | LC_ALL=C grep -q '^magic-tester:' ; then
+	if grep -q -F -- "Edit(/$rigWs/$1)" "$rigWs/.local/agents/permissions.registry" 2> /dev/null && \
+		LC_ALL=C grep -F -- "Edit(/$rigWs/$1)" "$rigWs/.local/agents/permissions.registry" | grep -q '^magic-tester:' ; then
 		printf granted
 	else
 		printf none

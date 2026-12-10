@@ -75,7 +75,7 @@ rigRun run-wait started Wait 0 900000 900000 900000
 rigAssert "a Wait waits by design, so its records are left out: still 1.0 s of three" \
 	"$( rigPace )" "pace: 1.0s machinery a call, 3 calls in 5 minutes -- under 4s, a duty start is allowed"
 rigAssert "machinery time is read, not the call's own run: dur_ms is ten times mach_ms here and the line says 1.0 s" \
-	"$( LC_ALL=C grep -c '"dur_ms":10000' "$rigWs/.local/agents/spawned/run-a/context.jsonl" ):$( rigPace | LC_ALL=C grep -c '^pace: 1.0s' )" "3:1"
+	"$( grep -c '"dur_ms":10000' "$rigWs/.local/agents/spawned/run-a/context.jsonl" ):$( rigPace | grep -c '^pace: 1.0s' )" "3:1"
 mkdir -p "$rigWs/.local/agents/schedule"
 printf '%s 1000 Edit\n%s 1000 Read\n%s 900000 Wait\n' "$( date +%s )" "$( date +%s )" "$( date +%s )" > "$rigWs/.local/agents/schedule/pace.mcp"
 rigAssert "the served calls of pace.mcp count too, its Wait lines left out: 1.0 s of five" \

@@ -25,7 +25,7 @@ rigRecord(){ ## folder, spawn id, parent spawn id
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: %s\nowner: magic-tester\nstatus: spawn-started\n---\n\n# Spawn session\n' "$2" "$2" "$3" > "$rigWs/.local/agents/spawned/$1/$2.spawn.md"
 }
 rigAsk(){ ## parent, then the extra arguments -- the paths printed, newline-joined, relative to the store
-	( MMDAPP="$rigWs" ; export MMDAPP ; . "$rigLib/session/AgentsTools.StartedRecords.include" ; AgentsToolsSpawnedChildRecords "$@" ) 2> /dev/null | LC_ALL=C sed "s|^$rigWs/.local/agents/spawned/||" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	( MMDAPP="$rigWs" ; export MMDAPP ; . "$rigLib/session/AgentsTools.StartedRecords.include" ; AgentsToolsSpawnedChildRecords "$@" ) 2> /dev/null | LC_ALL=C sed "s|^$rigWs/.local/agents/spawned/||" | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigRecord p-folder rig-parent none
 rigRecord a-folder rig-a rig-parent
@@ -33,7 +33,7 @@ rigRecord b-folder rig-b rig-parent
 rigRecord o-folder rig-o rig-other
 
 echo "-- 1. no mark: one grep over the records answers --"
-rigAssert "the two children of the parent, and no other"       "$( rigAsk rig-parent | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "a-folder/rig-a.spawn.md b-folder/rig-b.spawn.md"
+rigAssert "the two children of the parent, and no other"       "$( rigAsk rig-parent | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "a-folder/rig-a.spawn.md b-folder/rig-b.spawn.md"
 rigAssert "a parent with no children gets nothing"             "$( rigAsk rig-a )" ""
 rigAssert "the workspace argument is honoured"                 "$( ( . "$rigLib/session/AgentsTools.StartedRecords.include" ; AgentsToolsSpawnedChildRecords rig-other "$rigWs" ) 2> /dev/null | LC_ALL=C sed "s|^$rigWs/.local/agents/spawned/||" )" "o-folder/rig-o.spawn.md"
 
@@ -42,7 +42,7 @@ mkdir -p "$rigWs/.local/agents/children"
 printf 'a-folder/rig-a.spawn.md\n\nz-folder/rig-z.spawn.md\n../elsewhere/x.spawn.md\n/etc/passwd\n' > "$rigWs/.local/agents/children/rig-parent"
 : > "$rigWs/.local/agents/children/.indexed"
 rigAssert "the listed record that stands is printed"           "$( rigAsk rig-parent )" "a-folder/rig-a.spawn.md"
-rigAssert "a child the list does not name is not found: the list is the answer under the mark" "$( rigAsk rig-parent | LC_ALL=C grep -c rig-b )" "0"
+rigAssert "a child the list does not name is not found: the list is the answer under the mark" "$( rigAsk rig-parent | grep -c rig-b )" "0"
 rigAssert "a parent with no list gets nothing"                 "$( rigAsk rig-other )" ""
 chmod 000 "$rigWs/.local/agents/spawned/b-folder/rig-b.spawn.md"
 rigAssert "no record is read: the one the list does not name may be unreadable" "$( rigAsk rig-parent )" "a-folder/rig-a.spawn.md"

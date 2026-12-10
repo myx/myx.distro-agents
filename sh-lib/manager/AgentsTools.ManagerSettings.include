@@ -71,14 +71,12 @@ control|kill|SESSION_CONTROL_KILL_SECONDS|Control Kill Seconds|settings|How many
 control|channel|ROOT_HARNESS_VERBOSITY|Root Harness Verbosity|settings|Which external channel the copy of a root-harness session lives on: nothing beyond its own printback output, the tooling's own event-track thread, or a session thread in the team channel. It is read when a session is minted, so a change is the next session's, and it never changes where a message that names an address goes.
 control|channel|SECURITY_TIER_DEFAULT|Security Tier Default|settings|The tier a session records where neither its spawn nor its routine names one: the four are private, system, shared and public. It is read when a session is minted, so a change is the next session's, and a running session keeps the tier it recorded."
 
-type AgentsToolsWorkspaceMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
-
 ## The words of a key that stand whole in capitals in a label made of the key's own words.
 agentsManagerConfigLabelCapitals="API CLI ID IMAP SMTP URL UTC XAI"
 
 ## Whether a key is a credential, decided here alone: the catalogue marks it secret, or a harness leg reads it.
 AgentsToolsManagerConfigKeySecret(){ ## key
-	local secretSpec secretFile secretLegs=""
+	local secretSpec secretLegs=""
 	type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
 	secretSpec="$( AgentsToolsOwnerSetupOptionSpec "$1" )" || :
 	if [ -n "$secretSpec" ] ; then
@@ -86,10 +84,8 @@ AgentsToolsManagerConfigKeySecret(){ ## key
 		[ "${secretSpec%%|*}" != "secret" ] || return 0
 	fi
 	if [ -z "${agentsManagerConfigLegKeys+x}" ] ; then
-		for secretFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
-			secretLegs="$secretLegs $( LC_ALL=C sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "$secretFile" 2> /dev/null | LC_ALL=C tr -c 'A-Z0-9_' ' ' || : )"
-		done
-		agentsManagerConfigLegKeys="$secretLegs "
+		secretLegs="$( sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh 2> /dev/null | LC_ALL=C tr -c 'A-Z0-9_' ' ' || : )"
+		agentsManagerConfigLegKeys=" $secretLegs "
 	fi
 	case "$agentsManagerConfigLegKeys" in *" $1 "*) return 0 ;; esac
 	return 1
@@ -128,7 +124,7 @@ AgentsToolsManagerConfigMode(){
 	if [ "$modeValue" = "team-rig" ] ; then
 		type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
 		modeSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_GIT_REMOTE 2> /dev/null )" || :
-		[ -z "$modeSpec" ] || ! ( set -- --agents-config-option "${modeSpec%%|*}" --select TEAM_DATA_GIT_REMOTE ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" ) 2> /dev/null | LC_ALL=C grep -q . || modeFull="yes"
+		[ -z "$modeSpec" ] || ! ( set -- --agents-config-option "${modeSpec%%|*}" --select TEAM_DATA_GIT_REMOTE ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" ) 2> /dev/null | grep -q . || modeFull="yes"
 	fi
 	printf '%s %s %s\n' "$modeValue" "$modeSource" "$modeFull"
 }
@@ -152,12 +148,12 @@ AgentsToolsManagerConfigCli(){
 	else
 		AgentsToolsManagerConfigLine cli workspace spawn-settings-workspace missing ""
 	fi
-	cliKnown="$( LC_ALL=C sed -n 's/^DAGC_KNOWN_CLIS="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || :
-	cliVendor="$( LC_ALL=C sed -n 's/^DAGC_VENDOR_CLIS="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || :
+	cliKnown="$( sed -n 's/^DAGC_KNOWN_CLIS="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || :
+	cliVendor="$( sed -n 's/^DAGC_VENDOR_CLIS="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" 2> /dev/null )" || :
 	## A leg is a file declaring its provider; name and file are two lines each, since a path may hold any separator.
 	for cliFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
 		[ -f "$cliFile" ] || continue
-		LC_ALL=C grep -q '^HARNESS_PROVIDER_NAME=' "$cliFile" || continue
+		grep -q '^HARNESS_PROVIDER_NAME=' "$cliFile" || continue
 		cliName="${cliFile##*/Agents}"
 		cliName="$( printf '%s' "${cliName%Harness.sh}" | LC_ALL=C tr 'A-Z' 'a-z' )"
 		cliLegs="$cliLegs$cliName"$'\n'"$cliFile"$'\n'
@@ -177,7 +173,7 @@ AgentsToolsManagerConfigCli(){
 			;;
 		esac
 		if [ -n "$cliFile" ] ; then
-			cliKeys="$( LC_ALL=C sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "$cliFile" 2> /dev/null | LC_ALL=C tr -c 'A-Z0-9_' ' ' || : )" || :
+			cliKeys="$( sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "$cliFile" 2> /dev/null | LC_ALL=C tr -c 'A-Z0-9_' ' ' || : )" || :
 			case "$cliKeys" in *[!\ ]*) ;; *) cliUsable="yes" ;; esac
 			type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
 			for cliKey in $cliKeys ; do

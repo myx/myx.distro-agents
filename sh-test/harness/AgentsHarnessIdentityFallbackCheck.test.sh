@@ -39,7 +39,7 @@ rigWait(){ ## result file, workspace, then env assignments or -u NAME for this c
 		bash "$rigHarness" --intern-tool Wait > "$waitOut" 2> "$waitOut.err" || :
 }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 
 echo "-- root unset, the member in the workspace's member index --"

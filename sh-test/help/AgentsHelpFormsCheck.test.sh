@@ -74,7 +74,7 @@ rigRun(){ ## file, then the arguments -- the output in call.out, rc as rigRc, th
 ## gave, and its help lines (an option row, or the file's own head line). The context every tool file runs in reports itself on the way
 ## in -- `SystemContext: ...`, the tooling's own line and never the help -- and is the one line that is neither.
 rigShape(){ ## file name
-	rigS="$( LC_ALL=C awk -v name="$1.fn.sh" '
+	rigS="$( awk -v name="$1.fn.sh" '
 		index( $0, "📘 syntax: " ) == 1 { if ( index( $0, "📘 syntax: " name " " ) == 1 ) own++ ; else other++ ; next ; }
 		index( $0, name ": ⛔ ERROR: invalid option" ) == 1 { refusal++ ; next ; }
 		/^  --/ { helpLines++ ; next ; }
@@ -118,7 +118,7 @@ rigScan(){ ## package root
 			rigNoSyntax="$rigNoSyntax $scanName(rc$rigRc,$rigOwn own,$rigOtherSyntax other,$rigRefusal refusal)"
 		fi
 		## --help-syntax names no syntax line twice
-		scanDup="$( LC_ALL=C grep '^📘 syntax: ' "$rigTmp/call.out" | LC_ALL=C sort | LC_ALL=C uniq -d | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+		scanDup="$( LC_ALL=C grep '^📘 syntax: ' "$rigTmp/call.out" | LC_ALL=C sort | LC_ALL=C uniq -d | wc -l | LC_ALL=C tr -d ' ' )"
 		[ "$scanDup" = 0 ] || rigDupSyntax="$rigDupSyntax $scanName($scanDup twice)"
 		## --help: the manual named once and there, or the file's own help lines
 		rigRun "$scanFile" --help
@@ -137,7 +137,7 @@ rigScan(){ ## package root
 
 echo "-- 1. every tool file of this package --"
 rigScan "$rigPackage"
-rigAsked="$( find "$rigPackage/sh-scripts" -maxdepth 1 -type f -name '*.fn.sh' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigAsked="$( find "$rigPackage/sh-scripts" -maxdepth 1 -type f -name '*.fn.sh' | wc -l | LC_ALL=C tr -d ' ' )"
 rigAssert "every sh-scripts/*.fn.sh was scanned -- $rigAsked of them, not an empty pass" "$rigRuns" "$rigAsked"
 [ "$rigRuns" -ge 10 ] 2> /dev/null || rigRefuse "the scan found too few tool files to be reading the package right: $rigRuns"
 rigAssert "no args: the help printed and not refused, rc 0 or 1" "[${rigNoBare# }]" "[]"
@@ -179,7 +179,7 @@ echo "-- 3. a syntax line printed by several surfaces names the same options on 
 ## `--spawn-session`, on every surface, is read here and must name `--routine-chain`.
 rigChainShown="$( cat "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.help.md "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.include \
 	"$rigPackage"/sh-lib/help/Help.DistroAgentsTools.include "$rigPackage"/sh-lib/help/Help.DistroAgentsTools.help.md 2> /dev/null \
-	| LC_ALL=C grep -c -e '--spawn-session (--routine' )"
+	| grep -c -e '--spawn-session (--routine' )"
 rigAssert "the surfaces were read: the spawn-session syntax stands on four or more lines of them" \
 	"$([ "${rigChainShown:-0}" -ge 4 ] && printf read || printf "read ${rigChainShown:-0}")" read
 rigAssert "and every one of those lines names --routine-chain" \

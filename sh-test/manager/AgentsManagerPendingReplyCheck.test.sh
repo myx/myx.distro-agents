@@ -88,7 +88,7 @@ rigAcct="$( id -un 2>/dev/null )" || :
 rigAcct="$( printf '%s' "$rigAcct" | LC_ALL=C tr -s ' \t\r\n' '_' )"
 [ -n "$rigAcct" ] || rigAcct="unknown"
 ## The member a console answer stands as (F6.10): user-<account>, the account in the small letters, digits and hyphens a name takes, never magic-coordinator.
-rigMember="user-$( printf '%s' "$rigAcct" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n' '-' | LC_ALL=C sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' )"
+rigMember="user-$( printf '%s' "$rigAcct" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n' '-' | sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' )"
 rigSpawnRecord(){ ## spawn id, owner, parent session id, session id (default rig-cow)
 	mkdir -p "$rigWs/.local/agents/spawned/${4:-rig-cow}"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\n%shost: %s\nowner: %s\nstatus: spawn-started\n---\n\n# Spawn session\n' \
@@ -116,7 +116,7 @@ rigOp(){
 rigOp --intern-op-permission-refusal-log "user-$rigAcct" --session-id rig-cow --tool authority --target magic-coordinator --reason "rig: the console answers the questions of rig-cow"
 rigGrantRefusal="$( LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' "$rigTmp/op.out" | sed -n 1p )"
 rigOp --intern-op-permission-grant-open human-owner --session-id rig-cow --refusal-id "${rigGrantRefusal:-none}" --kind session
-LC_ALL=C grep -q '^GRANT: session ' "$rigTmp/op.out" || rigRefuse "the grant of the authority over rig-cow to the console was not written: $( head -2 "$rigTmp/op.err" | LC_ALL=C tr '\n' ' ' )"
+grep -q '^GRANT: session ' "$rigTmp/op.out" || rigRefuse "the grant of the authority over rig-cow to the console was not written: $( head -2 "$rigTmp/op.err" | LC_ALL=C tr '\n' ' ' )"
 ## A record closed here lives in pending/closed/ (retention, T9): the field reader resolves either store.
 rigFileResolve(){ ## file
 	local rigF="$1"
@@ -127,7 +127,7 @@ rigField(){ ## file, field
 	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$( rigFileResolve "$1" )" 2>/dev/null
 }
 rigRow(){ ## first field, optional second field -> that row of the last output, tabs as |
-	LC_ALL=C awk -F'\t' -v one="$1" -v two="${2:-}" '$1 == one && ( two == "" || $3 == two || $2 == two ) { gsub( /\t/, "|" ) ; print ; exit ; }' "$rigTmp/op.out"
+	awk -F'\t' -v one="$1" -v two="${2:-}" '$1 == one && ( two == "" || $3 == two || $2 == two ) { gsub( /\t/, "|" ) ; print ; exit ; }' "$rigTmp/op.out"
 }
 ## Each question has a thread of its own, named by its number: 1700000000.0001<n>.
 rigAskNo=0
@@ -158,7 +158,7 @@ rigNew(){ ## fixed text...
 		newNo=$(( newNo + 1 ))
 		[ -f "$rigTmp/post.$newNo" ] || continue
 		newAll=1
-		for newText in "$@" ; do LC_ALL=C grep -q -F -- "$newText" "$rigTmp/post.$newNo" || { newAll="" ; break ; } ; done
+		for newText in "$@" ; do grep -q -F -- "$newText" "$rigTmp/post.$newNo" || { newAll="" ; break ; } ; done
 		[ -z "$newAll" ] || newCount=$(( newCount + 1 ))
 	done
 	printf '%s' "$newCount"
@@ -204,9 +204,9 @@ chmod +x "$rigTmp/noid/id"
 rigMark
 USER="" LOGNAME="" PATH="$rigTmp/noid:$PATH" rigOp --manager-pending-reply-answer --id "$rigPend" --answer 2
 rigAssert "an answer is refused with an error that says why" "$rigOpRc:$( rigHas "$rigTmp/op.err" 'no account for the person at the console' ):$( rigHas "$rigTmp/op.err" 'made-up name' )" "1:yes:yes"
-rigAssert "nothing is recorded, applied or posted: the question is as it was" "$( rigField "$rigFile" status ):$( rigField "$rigFile" verdict ):$( rigField "$rigFile" answered-by ):$( rigNew 'console' ):$( LC_ALL=C grep -c -F -e user-unknown "$( rigFileResolve "$rigFile" )" )" "reply-pending:::0:0"
+rigAssert "nothing is recorded, applied or posted: the question is as it was" "$( rigField "$rigFile" status ):$( rigField "$rigFile" verdict ):$( rigField "$rigFile" answered-by ):$( rigNew 'console' ):$( grep -c -F -e user-unknown "$( rigFileResolve "$rigFile" )" )" "reply-pending:::0:0"
 USER="" LOGNAME="" PATH="$rigTmp/noid:$PATH" rigOp --manager-pending-reply-read --id "$rigPend"
-rigAssert "a read is refused the same way, and prints no row that stands as user-unknown" "$rigOpRc:$( rigHas "$rigTmp/op.err" 'no account for the person at the console' ):$( LC_ALL=C grep -c -F -e user-unknown "$rigTmp/op.out" )" "1:yes:0"
+rigAssert "a read is refused the same way, and prints no row that stands as user-unknown" "$rigOpRc:$( rigHas "$rigTmp/op.err" 'no account for the person at the console' ):$( grep -c -F -e user-unknown "$rigTmp/op.out" )" "1:yes:0"
 
 echo "-- a decision answered by the number of an option --"
 rigMark
@@ -264,7 +264,7 @@ rigAssert "an allow of what the coordinator holds settles: the bound of a grant 
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer allow-once
 rigAssert "it is applied, and the row says it stands as the person at the console" "$rigOpRc:$( rigRow answered | cut -d'|' -f1,3,4,5 )" "0:answered|allow-once|$rigMember|console:$rigAcct"
 rigAssert "the grant is written, under the person, never under the coordinator whose holding bounded it" \
-	"$( LC_ALL=C grep -F -e "$rigRefusalId" "$rigWs/.local/agents/sessions/rig-tester/grants" | LC_ALL=C grep -c -F -e ":$rigMember:" ):$( LC_ALL=C grep -F -e "$rigRefusalId" "$rigWs/.local/agents/sessions/rig-tester/grants" | LC_ALL=C grep -c -F -e ":magic-coordinator:" ):$( rigField "$rigFile" answered-by )" "1:0:$rigMember"
+	"$( LC_ALL=C grep -F -e "$rigRefusalId" "$rigWs/.local/agents/sessions/rig-tester/grants" | grep -c -F -e ":$rigMember:" ):$( LC_ALL=C grep -F -e "$rigRefusalId" "$rigWs/.local/agents/sessions/rig-tester/grants" | grep -c -F -e ":magic-coordinator:" ):$( rigField "$rigFile" answered-by )" "1:0:$rigMember"
 
 echo "-- a plain question takes words --"
 rigAsk magic-tester rig-tester question human-owner
@@ -385,7 +385,7 @@ rigToolCall(){ ## guard seconds, tool, argument object -- one served tool call o
 }
 rigToolAsk(){ ## the question -> rigPend, rigFile
 	rigToolCall 40 AskQuestion "{\"to\":\"magic-team\",\"address_to\":\"URIGOWNER\",\"question\":\"$1\",\"wait\":false}"
-	rigPend="$( LC_ALL=C sed -n 's/^WAIT-ID: ask://p' "$rigTmp/tool.out" | sed -n 1p )"
+	rigPend="$( sed -n 's/^WAIT-ID: ask://p' "$rigTmp/tool.out" | sed -n 1p )"
 	[ -n "$rigPend" ] || rigRefuse "the asking session's question was not asked: $( head -3 "$rigTmp/tool.out" "$rigTmp/tool.err" 2>/dev/null | tr '\n' ' ' )"
 	rigFile="$rigWs/.local/agents/pending/$rigPend.md"
 	## Its thread, as Slack would give it: the question's own message, and no reply.
@@ -396,16 +396,16 @@ rigOp --manager-pending-reply-answer --id "$rigPend" --answer "Use the Staging h
 rigAssert "control: the plain question the session asked is answered from the console" "$rigOpRc:$( rigField "$rigFile" status )" "0:reply-received"
 rigToolCall 40 Wait "{\"sources\":\"ask:$rigPend\",\"timeout\":5}"
 rigAssert "its Wait returns the answer as received, with the words that were given and who gave them" \
-	"$( rigHas "$rigTmp/tool.out" 'ASK-RESULT: RECEIVED' ):$( LC_ALL=C grep -c -x -F 'VERDICT: Use the Staging host, not prod' "$rigTmp/tool.out" ):$( LC_ALL=C grep -c -x -F "ANSWERED-BY: $rigMember" "$rigTmp/tool.out" )" "yes:1:1"
+	"$( rigHas "$rigTmp/tool.out" 'ASK-RESULT: RECEIVED' ):$( grep -c -x -F 'VERDICT: Use the Staging host, not prod' "$rigTmp/tool.out" ):$( grep -c -x -F "ANSWERED-BY: $rigMember" "$rigTmp/tool.out" )" "yes:1:1"
 rigToolAsk "May the rig keep its second report?"
 rigOp --manager-pending-reply-dismiss --id "$rigPend" --reason "asked twice"
 rigAssert "control: the question the session asked is dismissed from the console" "$rigOpRc:$( rigField "$rigFile" status )" "0:withdrawn"
 rigToolCall 40 Wait "{\"sources\":\"ask:$rigPend\",\"timeout\":5}"
 rigAssert "its Wait says it was dismissed from the console, by which account and why, and gives no answer" \
-	"$( rigHas "$rigTmp/tool.out" "dismissed from the console by $rigAcct. Reason: asked twice." ):$( LC_ALL=C grep -c '^VERDICT: ' "$rigTmp/tool.out" )" "yes:0"
+	"$( rigHas "$rigTmp/tool.out" "dismissed from the console by $rigAcct. Reason: asked twice." ):$( grep -c '^VERDICT: ' "$rigTmp/tool.out" )" "yes:0"
 
 rigAssert "the help entries say that the answer stands as the person at the console, user-<account>, and that what an allow may reach is bounded by what magic-coordinator holds" \
-	"$( LC_ALL=C tr -s ' \t\n' ' ' < "$rigHere/help/Help.DistroAgentsTools.help.md" | LC_ALL=C grep -c -F -e 'the person at the console, `user-<account>` (F6.10), and is recorded and applied under that name' -e 'is bounded as ever by what magic-coordinator holds: an allow of what it does not hold goes up the chain' )" "1"
+	"$( LC_ALL=C tr -s ' \t\n' ' ' < "$rigHere/help/Help.DistroAgentsTools.help.md" | grep -c -F -e 'the person at the console, `user-<account>` (F6.10), and is recorded and applied under that name' -e 'is bounded as ever by what magic-coordinator holds: an allow of what it does not hold goes up the chain' )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER PENDING REPLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

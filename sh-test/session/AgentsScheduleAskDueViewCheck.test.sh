@@ -63,7 +63,7 @@ rigCall(){ ## a word or nothing -- the ask count the call left, and the two stam
 			AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$RIG_ASKS" ; return 0 ; }
 			AgentsToolsScheduleThreadAskDue "$@"
 		' rig "$@" > /dev/null 2>&1
-	printf '%s' "$( LC_ALL=C grep -c '^ask$' "$rigTmp/asks" 2> /dev/null | LC_ALL=C head -1 )"
+	printf '%s' "$( grep -c '^ask$' "$rigTmp/asks" 2> /dev/null | head -1 )"
 }
 rigStamps(){ ## -- the two stamp files, as 1 or 0 each, reader's first
 	printf '%s:%s' \

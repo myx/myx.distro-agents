@@ -42,9 +42,9 @@ rigOn="$( rigBody "" )"
 rigAssert "control: the tool choice is there" "$( rigField "$rigOn" tool_choice )" "auto"
 rigAssert "control: so is the tools key" "$( case "$rigOn" in (*'"tools":['*) printf present ;; (*) printf absent ;; esac )" "present"
 echo "-- 3. the messages wire and the harness read the same switch --"
-rigAssert "the messages wire sends no tools under it" "$( LC_ALL=C grep -c 'MDAT_HARNESS_TOOLS_OFF:-}" = yes ] || bodyOut=' "$rigHere/harness/AgentsAnthropicMessagesWire.sh" )" 1
-rigAssert "the harness starts no MCP server under it" "$( LC_ALL=C grep -c 'MDAT_HARNESS_TOOLS_OFF:-}" != yes ] || harnessMcpServers=()' "$rigHere/harness/AgentsUniversalHarness.sh" )" 1
-rigAssert "and still loads its wire: the switch never clears harnessNeedsMcp" "$( LC_ALL=C grep -c 'MDAT_HARNESS_TOOLS_OFF:-}" != yes ] .*harnessNeedsMcp=' "$rigHere/harness/AgentsUniversalHarness.sh" )" 0
+rigAssert "the messages wire sends no tools under it" "$( grep -c 'MDAT_HARNESS_TOOLS_OFF:-}" = yes ] || bodyOut=' "$rigHere/harness/AgentsAnthropicMessagesWire.sh" )" 1
+rigAssert "the harness starts no MCP server under it" "$( grep -c 'MDAT_HARNESS_TOOLS_OFF:-}" != yes ] || harnessMcpServers=()' "$rigHere/harness/AgentsUniversalHarness.sh" )" 1
+rigAssert "and still loads its wire: the switch never clears harnessNeedsMcp" "$( grep -c 'MDAT_HARNESS_TOOLS_OFF:-}" != yes ] .*harnessNeedsMcp=' "$rigHere/harness/AgentsUniversalHarness.sh" )" 0
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS TOOLS OFF CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

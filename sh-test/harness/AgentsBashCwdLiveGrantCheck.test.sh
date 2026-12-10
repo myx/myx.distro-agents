@@ -89,7 +89,7 @@ echo "-- 3. the same for a row written as a place pattern --"
 rigRoots(){ ## purpose, root -- 1 when that root is in the set, 0 when not
 	env -i HOME="$rigHome" PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessMemberRoots "$MMDAPP" "$@"' rig "$rigMember" "$1" 2>/dev/null \
-		| LC_ALL=C grep -c -x -F -- "$2" || :
+		| grep -c -x -F -- "$2" || :
 }
 rigAssert "control: the whole-folder row is one of the member's roots" "$( rigRoots read "$rigWs/HOLD" )" 1
 rigAssert "a row whose wildcard sits in its last segment is no root"   "$( rigRoots read "$rigWs/PATTERN" )" 0

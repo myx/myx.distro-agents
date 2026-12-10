@@ -26,7 +26,7 @@ for rigArg in "$@" ; do
 	rigPrevArg="$rigArg"
 done
 printf '%s MMDAPP=%s\n' "${rigUrl%%:*}" "${MMDAPP-unset}" >> "$RIG_SCENARIO/envs"
-rigLogin="$( printf '%s\n' "$rigIn" | LC_ALL=C sed -n 's/^machine [^ ]* login \([^ ]*\) password .*/\1/p' | head -1 )"
+rigLogin="$( printf '%s\n' "$rigIn" | sed -n 's/^machine [^ ]* login \([^ ]*\) password .*/\1/p' | head -1 )"
 case "$rigUrl" in
 	imaps://*)
 		rigHost="${rigUrl#imaps://}" ; rigHost="${rigHost%%/*}"
@@ -41,7 +41,7 @@ case "$rigUrl" in
 		printf 'smtp %s %s%s\n' "$rigHost" "$rigLogin" "$rigRcpt" >> "$RIG_SCENARIO/calls"
 	;;
 	https://api.trello.com/*)
-		rigKey="$( printf '%s\n' "$rigIn" | LC_ALL=C sed -n 's/.*oauth_consumer_key=[\\]*"\([^"\\]*\).*/\1/p' | head -1 )"
+		rigKey="$( printf '%s\n' "$rigIn" | sed -n 's/.*oauth_consumer_key=[\\]*"\([^"\\]*\).*/\1/p' | head -1 )"
 		rigPath="${rigUrl#https://api.trello.com/1/}" ; rigPath="${rigPath%%\?*}"
 		printf 'trello %s %s\n' "$rigPath" "$rigKey" >> "$RIG_SCENARIO/calls"
 		case "$rigPath" in

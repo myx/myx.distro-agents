@@ -50,7 +50,7 @@ printf -- '---\ntype: inquiry\nfrom: rig-other\ndate: 2026-11-13 09:04 +0200\now
 	MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT=rig-dev RIG_TMP="$rigTmp" RIG_TOOL="$rigTool" \
 	bash -c 'case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac ; case "$MDAT_DATA_ROOT" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac ; exec bash "$RIG_TOOL" --get-my-board-items rig-dev' rig ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 rigRc=$?
-rigCount(){ LC_ALL=C grep -c -F -- "$1" "$rigTmp/out" || : ; }
+rigCount(){ grep -c -F -- "$1" "$rigTmp/out" || : ; }
 
 echo "-- 1. the member's own active items are listed --"
 rigAssert "the call succeeds" "$rigRc" 0
@@ -58,7 +58,7 @@ rigAssert "its pending and its running item are listed" "$( rigCount rig-mine-pe
 echo "-- 2. nothing else of the board --"
 rigAssert "another member's item and its own processed item are not" "$( rigCount rig-theirs ):$( rigCount rig-mine-done )" "0:0"
 echo "-- 3. no inbox section --"
-rigAssert "no inbox heading" "$( LC_ALL=C grep -c '^## .*Inbox' "$rigTmp/out" || : )" "0"
+rigAssert "no inbox heading" "$( grep -c '^## .*Inbox' "$rigTmp/out" || : )" "0"
 echo "-- 4. control: the member's inbox item exists and is not shown --"
 rigAssert "the inbox item is in the store, and absent from the output" \
 	"$( [ -f "$rigData/inboxes/rig-dev/incoming/inquiry-20261113T0904Z-rig-inbox-marker.md" ] && echo present ):$( rigCount rig-inbox-marker )" "present:0"

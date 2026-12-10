@@ -84,7 +84,7 @@ rigArmGuarded(){ ## file, arm word -- `guarded` where a load of that arm's inclu
 	' "$1"
 }
 rigAnswers(){ ## include file, arm word -- `answers` where it holds a case arm beginning with that word
-	LC_ALL=C awk -v prefix="$2" '
+	awk -v prefix="$2" '
 		/^[[:space:]]*#/ { next }
 		/^[[:space:]]*--/ {
 			label = $0 ; sub(/^[[:space:]]*/, "", label) ; sub(/\).*$/, "", label)
@@ -95,7 +95,7 @@ rigAnswers(){ ## include file, arm word -- `answers` where it holds a case arm b
 	' "$1"
 }
 rigWrites(){ ## include file, a method -- `writes` where the include writes that method outside a comment
-	LC_ALL=C awk -v method="$2" '/^[[:space:]]*#/ { next } { if ( index($0, method) > 0 ) { found = 1 ; exit } } END { exit found ? 0 : 1 }' "$1"
+	awk -v method="$2" '/^[[:space:]]*#/ { next } { if ( index($0, method) > 0 ) { found = 1 ; exit } } END { exit found ? 0 : 1 }' "$1"
 }
 
 echo "-- 2. the instrument: the readers on subjects made by hand --"

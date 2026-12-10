@@ -96,7 +96,7 @@ rigDo(){ ## session, runner args... -- that runner from start to end, its rc in 
 }
 rigUntil(){ ## fixed text, file -- waits for a line of the file to hold the text, however long a busy host takes, up to four minutes; rc 1 when it never does
 	local untilLeft=1200
-	while ! LC_ALL=C grep -q -F -- "$1" "$2" 2> /dev/null ; do
+	while ! grep -q -F -- "$1" "$2" 2> /dev/null ; do
 		[ "$untilLeft" -gt 0 ] || return 1
 		sleep 0.2 ; untilLeft=$(( untilLeft - 1 ))
 	done
@@ -106,10 +106,10 @@ rigBegins(){ ## test, session (default: any) -- how many times that test has rea
 }
 rigPassed(){ ## session, test -- what the runner's --passed says of that test: `passed`, or `-`
 	rigDo "$1" --passed "$2"
-	LC_ALL=C sed -n -e "s/^$2 -\$/-/p" -e "s/^$2 [0-9][0-9TZ:-]*\$/passed/p" "$rigTmp/$1.out" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	LC_ALL=C sed -n -e "s/^$2 -\$/-/p" -e "s/^$2 [0-9][0-9TZ:-]*\$/passed/p" "$rigTmp/$1.out" | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigRecords(){ ## test (default: every test) -- how many passes the record holds
-	find "$rigRecord${1:+/$1}" -type f 2> /dev/null | LC_ALL=C grep -c . || :
+	find "$rigRecord${1:+/$1}" -type f 2> /dev/null | grep -c . || :
 }
 rigFresh(){ ## -- an empty record and an empty log, nothing held, nothing failing
 	rm -rf "$rigRecord" ; : > "$rigTmp/log" ; rm -f "$rigTmp"/*.out "$rigTmp"/hold.* "$rigTmp"/let.* "$rigTmp"/fail.*
@@ -123,17 +123,17 @@ rigAgain(){ ## what was changed -- after a change to copy a: RigOne has no pass 
 echo "-- 1. a test that passes goes on record under the content it passed on --"
 rigFresh
 rigDo a --passed
-rigAssert "with nothing on record, --passed names every test of the copy and no pass, and runs nothing" "$rigRc [$( LC_ALL=C tr '\n' ' ' < "$rigTmp/a.out" | LC_ALL=C sed 's/ $//' )] $( LC_ALL=C grep -c . "$rigTmp/log" || : )" "0 [RigOne - RigTwo -] 0"
-rigAssert "asked what has passed, it stands in no line, takes no slot, makes no run folder and writes no record" "$( LC_ALL=C find "$rigHome/.agents/magic-team" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' ) $( [ -e "$rigWs/.local/temp/mdat-tests" ] && printf folder || printf none ) $( [ -e "$rigWs/.local/temp/suite-run.lock" ] && printf lock || printf none )" "0 none none"
+rigAssert "with nothing on record, --passed names every test of the copy and no pass, and runs nothing" "$rigRc [$( LC_ALL=C tr '\n' ' ' < "$rigTmp/a.out" | sed 's/ $//' )] $( LC_ALL=C grep -c . "$rigTmp/log" || : )" "0 [RigOne - RigTwo -] 0"
+rigAssert "asked what has passed, it stands in no line, takes no slot, makes no run folder and writes no record" "$( LC_ALL=C find "$rigHome/.agents/magic-team" -mindepth 1 -maxdepth 1 2> /dev/null | awk 'END { print NR ; }' ) $( [ -e "$rigWs/.local/temp/mdat-tests" ] && printf folder || printf none ) $( [ -e "$rigWs/.local/temp/suite-run.lock" ] && printf lock || printf none )" "0 none none"
 rigDo a RigOne
-rigAssert "the test is run and passes, as ever" "$rigRc $( LC_ALL=C grep -c '^PASS  RigOne ' "$rigTmp/a.out" || : ) $( rigBegins RigOne )" "0 1 1"
+rigAssert "the test is run and passes, as ever" "$rigRc $( grep -c '^PASS  RigOne ' "$rigTmp/a.out" || : ) $( rigBegins RigOne )" "0 1 1"
 rigAssert "its pass is on record, and the test that was not run has none" "$( rigPassed a RigOne ) $( rigPassed a RigTwo ) $( rigRecords RigOne ) $( rigRecords )" "passed - 1 1"
 rigDo a --passed RigOne
-rigAssert "--passed says when: the time the record holds" "$( LC_ALL=C sed -n 's/^RigOne //p' "$rigTmp/a.out" )" "$( LC_ALL=C sed -n 's/^passed=//p' "$rigRecord/RigOne"/* 2> /dev/null )"
-rigAssert "the record is the machine's, in the team's own directory under HOME, and in no copy of the package" "$( [ -d "$rigRecord/RigOne" ] && printf there || printf missing ) $( find "$rigWs" -name 'suite-results' 2> /dev/null | LC_ALL=C grep -c . || : )" "there 0"
-rigAssert "the receipt of the run names the key the pass was kept under" "$( LC_ALL=C sed -n 's/^kept=//p' "$rigWs/.local/temp/mdat-tests/latest/RigOne.receipt" 2> /dev/null )" "$( LC_ALL=C find "$rigRecord/RigOne" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C sed 's#.*/##' )"
+rigAssert "--passed says when: the time the record holds" "$( sed -n 's/^RigOne //p' "$rigTmp/a.out" )" "$( sed -n 's/^passed=//p' "$rigRecord/RigOne"/* 2> /dev/null )"
+rigAssert "the record is the machine's, in the team's own directory under HOME, and in no copy of the package" "$( [ -d "$rigRecord/RigOne" ] && printf there || printf missing ) $( find "$rigWs" -name 'suite-results' 2> /dev/null | grep -c . || : )" "there 0"
+rigAssert "the receipt of the run names the key the pass was kept under" "$( sed -n 's/^kept=//p' "$rigWs/.local/temp/mdat-tests/latest/RigOne.receipt" 2> /dev/null )" "$( LC_ALL=C find "$rigRecord/RigOne" -mindepth 1 -maxdepth 1 2> /dev/null | sed 's#.*/##' )"
 rigDo a RigOne
-rigAssert "a run reads none of it: told to run a test that has passed on this very state, it runs it" "$rigRc $( LC_ALL=C grep -c '^PASS  RigOne ' "$rigTmp/a.out" || : ) $( rigBegins RigOne )" "0 1 2"
+rigAssert "a run reads none of it: told to run a test that has passed on this very state, it runs it" "$rigRc $( grep -c '^PASS  RigOne ' "$rigTmp/a.out" || : ) $( rigBegins RigOne )" "0 1 2"
 
 echo "-- 2. a change to anything the test can read leaves it with no pass on the new state --"
 printf '## changed\n' >> "$( rigPkg a )/sh-lib/RigLib.include" ; rigAgain "a library file"
@@ -157,7 +157,7 @@ echo "-- 3. a failure is never kept --"
 rigFresh
 : > "$rigTmp/fail.RigOne"
 rigDo a RigOne
-rigAssert "a test that fails is no pass: rc 1, nothing on record" "$rigRc $( LC_ALL=C grep -c '^FAIL  RigOne ' "$rigTmp/a.out" || : ) $( rigRecords ) $( rigPassed a RigOne )" "1 1 0 -"
+rigAssert "a test that fails is no pass: rc 1, nothing on record" "$rigRc $( grep -c '^FAIL  RigOne ' "$rigTmp/a.out" || : ) $( rigRecords ) $( rigPassed a RigOne )" "1 1 0 -"
 rigDo a RigOne RigTwo
 rigAssert "run with one that passes, the one that passes is kept and the failing one is not" "$rigRc $( rigPassed a RigOne ) $( rigPassed a RigTwo )" "1 - passed"
 rm -f "$rigTmp/fail.RigOne"
@@ -180,7 +180,7 @@ rigUntil 'BEGIN a RigOne' "$rigTmp/log" || rigRefuse "the held test never began,
 cp "$( rigPkg a )/sh-lib/RigLib.include" "$rigTmp/RigLib.before"
 printf '## changed while the test ran\n' >> "$( rigPkg a )/sh-lib/RigLib.include"
 : > "$rigTmp/let.RigOne" ; rigEnd "$rigPidA"
-rigAssert "the test passes, and no pass is kept: neither for the state it ended on" "$rigRc $( LC_ALL=C grep -c '^PASS  RigOne ' "$rigTmp/a.out" || : ) $( rigRecords ) $( rigPassed a RigOne )" "0 1 0 -"
+rigAssert "the test passes, and no pass is kept: neither for the state it ended on" "$rigRc $( grep -c '^PASS  RigOne ' "$rigTmp/a.out" || : ) $( rigRecords ) $( rigPassed a RigOne )" "0 1 0 -"
 rigAssert "and the receipt of the run says why" "$( LC_ALL=C grep -c '^not-kept=the state it ran on changed while it ran: from [0-9a-f]* to [0-9a-f]*$' "$rigWs/.local/temp/mdat-tests/latest/RigOne.receipt" 2> /dev/null )" "1"
 cp "$rigTmp/RigLib.before" "$( rigPkg a )/sh-lib/RigLib.include"
 rigAssert "nor for the state it started on" "$( rigPassed a RigOne )" "-"
@@ -191,7 +191,7 @@ rigAssert "accepted sibling: run again on a tree that stays as it is, it is kept
 echo "-- 6. a pass is believed for seven days, and every run removes the older ones --"
 rigFresh
 rigDo a RigOne
-rigOld="$( LC_ALL=C find "$rigRecord/RigOne" -mindepth 1 -maxdepth 1 | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C sed -n 1p )"
+rigOld="$( LC_ALL=C find "$rigRecord/RigOne" -mindepth 1 -maxdepth 1 | sed 's#.*/##' | LC_ALL=C sort | sed -n 1p )"
 mkdir -p "$rigRecord/RigGone" ; printf 'passed=2026-01-01T00:00:00Z\n' > "$rigRecord/RigGone/old" ; printf 'passed=2026-01-01T00:00:00Z\n' > "$rigRecord/RigGone/young"
 python3 -I -B -c 'import os, sys, time; then = time.time() - 8 * 86400; [os.utime(p, (then, then)) for p in sys.argv[1:]]' "$rigRecord/RigOne/$rigOld" "$rigRecord/RigGone/old" || rigRefuse "the records could not be aged"
 rigAssert "a pass recorded eight days ago is no pass" "$( rigPassed a RigOne )" "-"
@@ -202,7 +202,7 @@ echo "-- 7. where the record cannot be written, tests run as ever --"
 rigFresh
 mkdir -p "$rigHome/.agents/magic-team" ; : > "$rigRecord"
 rigDo a RigOne
-rigAssert "a file where the record should be: the test is run and passes, and nothing is kept" "$rigRc $( LC_ALL=C grep -c '^PASS  RigOne ' "$rigTmp/a.out" || : ) $( rigPassed a RigOne )" "0 1 -"
+rigAssert "a file where the record should be: the test is run and passes, and nothing is kept" "$rigRc $( grep -c '^PASS  RigOne ' "$rigTmp/a.out" || : ) $( rigPassed a RigOne )" "0 1 -"
 rm -f "$rigRecord"
 
 echo "-- 8. a run a session starts keeps its run folder in that session's own sandbox --"
@@ -213,7 +213,7 @@ mkdir -p "$rigSandbox"
 ( cd "$rigWs" && exec env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$( rigRoot a )" MYXROOT="$rigCommon" MDAT_SKILLSET_ROOT="$rigMembers" RIG_SHARED="$rigTmp" RIG_SUITE=a MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" \
 	bash "$( rigPkg a )/sh-test/AgentsRunTests.sh" RigOne ) > "$rigTmp/sandbox.out" 2>&1
 rigAssert "its logs, receipt and latest stand under the session's own sandbox, and nothing is made in the workspace's temp" \
-	"$( [ -e "$rigSandbox/output/mdat-tests/latest/RigOne.log" ] && printf session || printf none ) $( [ -e "$rigSandbox/output/mdat-tests/latest/RigOne.receipt" ] && printf receipt || printf none ) $( [ -e "$rigWs/.local/temp/mdat-tests" ] && printf workspace || printf none ) $( LC_ALL=C grep -c '^PASS  RigOne ' "$rigTmp/sandbox.out" || : )" "session receipt none 1"
+	"$( [ -e "$rigSandbox/output/mdat-tests/latest/RigOne.log" ] && printf session || printf none ) $( [ -e "$rigSandbox/output/mdat-tests/latest/RigOne.receipt" ] && printf receipt || printf none ) $( [ -e "$rigWs/.local/temp/mdat-tests" ] && printf workspace || printf none ) $( grep -c '^PASS  RigOne ' "$rigTmp/sandbox.out" || : )" "session receipt none 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RUN TESTS PASSED CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

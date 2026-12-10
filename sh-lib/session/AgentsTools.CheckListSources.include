@@ -102,7 +102,7 @@ AgentsToolsCheckListReplace(){ ## the list file, the step names of the routine n
 	replaceTemp="$( mktemp "$replaceFile.XXXXXX" 2> /dev/null )" || :
 	replaceMarkTemp="$( mktemp "$replaceStore.XXXXXX" 2> /dev/null )" || :
 	replaceShape="$( CHECKLIST_STEPS="${2:-}" CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$replaceFile" )" \
-		CHECKLIST_LIST_OUT="$replaceTemp" CHECKLIST_MARKS_OUT="$replaceMarkTemp" LC_ALL=C awk '
+		CHECKLIST_LIST_OUT="$replaceTemp" CHECKLIST_MARKS_OUT="$replaceMarkTemp" awk '
 		function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
 		{
 			if ( $0 ~ /^- \[[ x~]\] / ) { itemNo++ ; itemLine[itemNo] = $0 ; itemSay[itemNo] = itemText( $0 ) ; next ; }

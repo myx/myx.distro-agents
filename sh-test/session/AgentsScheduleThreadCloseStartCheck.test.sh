@@ -85,7 +85,7 @@ rigClose(){ ## on|off, run -- the real close of that run's record, in a process 
 		' rig "$rigSp/$2/$2.spawn.md" ) > "$rigTmp/close.out" 2> "$rigTmp/close.err" < /dev/null
 }
 rigStatus(){ ## run -- the status its record says
-	LC_ALL=C sed -n 's/^status: //p' "$rigSp/$1/$1.spawn.md" 2> /dev/null | LC_ALL=C sed -n '1p'
+	sed -n 's/^status: //p' "$rigSp/$1/$1.spawn.md" 2> /dev/null | sed -n '1p'
 }
 rigThreadDir="$rigWs/.local/agents/schedule-thread"
 rigLockLive(){ ## -- the lock of the schedule thread names a process that lives
@@ -94,7 +94,7 @@ rigLockLive(){ ## -- the lock of the schedule thread names a process that lives
 	[ -n "$lockLine" ] && [ "$( rigProcBegan "${lockLine%% *}" )" = "$lockLine" ]
 }
 rigThreadSays(){ ## fixed text -- how many lines of the log of the schedule thread hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigThreadDir/thread.log" 2> /dev/null || :
+	grep -c -F -- "$1" "$rigThreadDir/thread.log" 2> /dev/null || :
 }
 
 rigRun0="run0-${rigTmp##*.}" ; rigRun1="run1-${rigTmp##*.}" ; rigRun2="run2-${rigTmp##*.}"

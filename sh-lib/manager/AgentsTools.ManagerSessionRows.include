@@ -131,7 +131,7 @@ AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry f
 	[ -n "$renderControl" ] || renderControl="$( AgentsToolsManagerSessionControls )"
 	printf '%s' "$renderRows" \
 		| MDAT_MANAGER_CONTROL="$renderControl" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerLoadAverage )" -v hostName="$( AgentsToolsManagerHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
-			<( printf '%s\n' "$renderRows" | LC_ALL=C awk '{ print $8 ; print $2 ; }' | AgentsSessionRunFacts tokens usage-limit chapter ) "$renderPending" - \
+			<( printf '%s\n' "$renderRows" | awk '{ print $8 ; print $2 ; }' | AgentsSessionRunFacts tokens usage-limit chapter ) "$renderPending" - \
 		| LC_ALL=C sort -t "$renderTab" -k1,1nr -k2,2n -k3,3n -k4,4n -k5,5n \
 		| LC_ALL=C cut -f6- \
 		| { if [ -n "$renderKept" ] && renderKeep="$( mktemp "$renderKept.XXXXXX" 2> /dev/null )" ; then tee "$renderKeep" 2> /dev/null ; if [ -s "$renderKeep" ] ; then mv -f "$renderKeep" "$renderKept" 2> /dev/null || rm -f "$renderKeep" 2> /dev/null ; else rm -f "$renderKeep" 2> /dev/null ; fi ; else cat ; fi ; }
@@ -164,7 +164,7 @@ AgentsToolsManagerSessionActiveRows(){ ## the operation as it was called, "activ
 	type AgentsToolsSessionLiveBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
 	local activeRows
 	activeRows="$( AgentsToolsSessionLiveBlockText )" || :
-	AgentsToolsManagerSessionStoreRows "$activeRows" "$1" "" "" "$( printf '%s\n' "$activeRows" | LC_ALL=C awk -F'\t' 'NF == 3 { print $1, $2, $3 ; }' || : )"
+	AgentsToolsManagerSessionStoreRows "$activeRows" "$1" "" "" "$( printf '%s\n' "$activeRows" | awk -F'\t' 'NF == 3 { print $1, $2, $3 ; }' || : )"
 }
 
 ## Closed sessions, one page of the append-only index with a runs block per row: nothing grows with the store.
@@ -173,7 +173,7 @@ AgentsToolsManagerSessionClosedRows(){ ## the operation as it was called, page
 	type AgentsToolsSessionClosedWindow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
 	closedRows="$( AgentsToolsSessionClosedWindow "$closedPage" 40 )" || :
 	[ -n "$closedRows" ] || return 0
-	closedText="$( printf '%s\n' "$closedRows" | LC_ALL=C awk -F'\t' '{
+	closedText="$( printf '%s\n' "$closedRows" | awk -F'\t' '{
 		printf "%s - - %s - spawn-succeeded - %s - - - %s %s - finished - -\n", $2, $5, $2, $8, $6 ;
 	}' )"$'\n'
 	local closedOne closedRuns
@@ -185,7 +185,7 @@ AgentsToolsManagerSessionClosedRows(){ ## the operation as it was called, page
 				(*) AgentsToolsSpawnRowsBlockText "$closedOne" || : ;;
 			esac
 		done )"$'\n'
-	done <<< "$( printf '%s\n' "$closedRows" | LC_ALL=C awk -F'\t' '{ print $2 "\t" $10 ; }' )"
+	done <<< "$( printf '%s\n' "$closedRows" | awk -F'\t' '{ print $2 "\t" $10 ; }' )"
 	AgentsToolsManagerSessionStoreRows "$closedText" "$1" "" ""
 }
 
@@ -251,7 +251,7 @@ AgentsToolsManagerSessionScope(){ ## the operation as it was called, the id, "ru
 			[ -z "$scopeSpawn" ] || [ "$scopeSpawn" = "-" ] || scopeIds="$scopeIds$scopeSpawn "
 		done <<< "$scopeRows"
 		if [ ! -f "$scopePending" ] || [ "$( printf '%s\n' "$MMDAPP/.local/agents/pending"/*.md \
-				| MDAT_MANAGER_IDS="$scopeIds" MDAT_MANAGER_STORE="$MMDAPP/.local/agents/pending/" LC_ALL=C awk -v scopeMode=asks \
+				| MDAT_MANAGER_IDS="$scopeIds" MDAT_MANAGER_STORE="$MMDAPP/.local/agents/pending/" awk -v scopeMode=asks \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" -f "$scopeLib/manager/AgentsManagerSessionScope.awk" "$scopePending" - 2>/dev/null )" != "fresh" ] ; then
 			AgentsToolsRegistryRebuild pending-replies || scopeFresh="failed"
 		fi
@@ -286,7 +286,7 @@ AgentsToolsManagerSessionScope(){ ## the operation as it was called, the id, "ru
 	type AgentsSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	scopeListed="$( printf '%s' "$scopeMeasured" \
 		| MDAT_MANAGER_CONTROL="$scopeControl" LC_ALL=C awk -v loadAverage="-" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
-			<( printf '%s\n' "$scopeMeasured" | LC_ALL=C awk '{ print $8 ; print $2 ; }' | AgentsSessionRunFacts tokens usage-limit chapter ) "$scopePending" - \
+			<( printf '%s\n' "$scopeMeasured" | awk '{ print $8 ; print $2 ; }' | AgentsSessionRunFacts tokens usage-limit chapter ) "$scopePending" - \
 		| LC_ALL=C sort -t "$scopeTab" -k1,1nr -k2,2n -k3,3n -k4,4n -k5,5n \
 		| LC_ALL=C cut -f6- )"
 	scopeListed=${scopeListed%counters"$scopeTab"*}
@@ -307,7 +307,7 @@ AgentsToolsManagerSessionChecklistRows(){ ## session id
 			listRecord="$( AgentsToolsSpawnRecord "$listSpawn" )"
 			[ -n "$listRecord" ] || continue
 			printf '%s\n' "$listRecord"
-		done <<< "$( MDAT_LIST_SESSION="$1" LC_ALL=C awk '$2 == ENVIRON["MDAT_LIST_SESSION"] && $8 != "" && $8 != "-" { print $8 ; }' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null )"
+		done <<< "$( MDAT_LIST_SESSION="$1" awk '$2 == ENVIRON["MDAT_LIST_SESSION"] && $8 != "" && $8 != "-" { print $8 ; }' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null )"
 		printf '%s\n' "$listSessions/$1/-"
 	} | {
 		local listFile listMember listLine listPairs=""
@@ -318,7 +318,7 @@ AgentsToolsManagerSessionChecklistRows(){ ## session id
 				listPairs="$listPairs$listMember"$'\t'"$listFile"$'\n'
 			done
 		done
-		listPairs="$( printf '%s' "$listPairs" | LC_ALL=C awk -F'\t' '!listSeen[$1]++' )"
+		listPairs="$( printf '%s' "$listPairs" | awk -F'\t' '!listSeen[$1]++' )"
 		while IFS=$'\t' read -r listMember listFile ; do
 			[ -n "$listFile" ] || continue
 			while IFS= read -r listLine || [ -n "$listLine" ] ; do

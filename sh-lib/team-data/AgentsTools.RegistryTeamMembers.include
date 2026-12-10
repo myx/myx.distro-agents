@@ -24,7 +24,7 @@ AgentsToolsRegistryTeamMembersRows(){
 	## The store's separator is a TAB; the registries' is whitespace. The fields are a
 	## member name, a workspace root, a link kind and a path relative to that kind's
 	## base, none of which contains either; the root is written as its basename.
-	LC_ALL=C awk -F'\t' -v here="$thisRoot" '
+	awk -F'\t' -v here="$thisRoot" '
 		$1 == "" || $2 != here || $3 == "rules-symlink" { next ; }
 		{
 			ws = $2 ; sub( /.*\//, "", ws ) ;

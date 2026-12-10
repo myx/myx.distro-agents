@@ -34,7 +34,7 @@ else
 		bash -c 'case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac ; cd "$MMDAPP" && exec bash "$0" --make-console-command --quiet' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" \
 		> /dev/null 2> "$rigGen/make.err"
 fi
-[ -f "$rigGen/ws/DistroAgentsConsole.sh" ] || { echo "⛔ ERROR: no console was generated: $( LC_ALL=C tail -2 "$rigGen/make.err" 2> /dev/null ) -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigGen/ws/DistroAgentsConsole.sh" ] || { echo "⛔ ERROR: no console was generated: $( tail -2 "$rigGen/make.err" 2> /dev/null ) -- refusing to report a result" >&2 ; exit 1 ; }
 
 ## The rig origin: every package of the real tree, and the agents package except its dispatcher, which is the stub.
 rigOrigin="$rigTmp/origin"
@@ -91,68 +91,68 @@ rigEntryPty(){ ## the text to wait for, the keys, console args...
 echo "-- the editor task entry, claude (our harness leg) configured, the command claude in PATH, a key stored --"
 rigScenario entry-claude claude rig-key-1 claude
 rigEntry ; rigEntryRc=$?
-rigAssert "the entry of the manager screen is called, once" "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : )" 1
-rigAssert "with no option of ours"                          "$( LC_ALL=C sed -n '/^called /{s///p;q;}' "$rigDir/manager.log" )" "--manager"
-rigAssert "the root harness is not called"                  "$( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" 0
-rigAssert "no bash console opens"                           "$( LC_ALL=C grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
+rigAssert "the entry of the manager screen is called, once" "$( grep -c '^called ' "$rigDir/manager.log" || : )" 1
+rigAssert "with no option of ours"                          "$( sed -n '/^called /{s///p;q;}' "$rigDir/manager.log" )" "--manager"
+rigAssert "the root harness is not called"                  "$( grep -c '^called ' "$rigDir/root.log" || : )" 0
+rigAssert "no bash console opens"                           "$( grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
 rigAssert "no vendor binary is started"                     "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" 0
-rigAssert "claude-native appears nowhere in what it prints" "$( LC_ALL=C cat "$rigDir/out" "$rigDir/err" | LC_ALL=C grep -c -e 'claude-native' -e 'copilot-native' || : )" 0
+rigAssert "claude-native appears nowhere in what it prints" "$( cat "$rigDir/out" "$rigDir/err" | grep -c -e 'claude-native' -e 'copilot-native' || : )" 0
 echo "-- that run had no terminal (its output is a file): the screen says so, and nothing starts in its place --"
 rigAssert "it ends with status 1"                           "$rigEntryRc" 1
-rigAssert "the screen says so in one line of its own, the last one written" "$( LC_ALL=C grep -c 'LocalManagerScreen: ' "$rigDir/err" || : ) $( LC_ALL=C tail -1 "$rigDir/err" | LC_ALL=C grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' || : )" "1 1"
+rigAssert "the screen says so in one line of its own, the last one written" "$( grep -c 'LocalManagerScreen: ' "$rigDir/err" || : ) $( tail -1 "$rigDir/err" | grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' || : )" "1 1"
 echo "-- sibling: the same plain start on a pseudo-terminal --"
 rigPty="$( rigEntryPty "Magic-Team (Agents)" '\x18' )"
 rigAssert "the screen comes up"                             "$( LC_ALL=C sed -n "/^pty\.frame=/{s///p;q;}" <<< "$rigPty" )" yes
 rigAssert "the quit key ends it with status 0"              "$( LC_ALL=C sed -n "/^pty\.rc=/{s///p;q;}" <<< "$rigPty" )" 0
 rigAssert "the terminal is left as it was"                  "$( LC_ALL=C sed -n "/^pty\.modeBack=/{s///p;q;}" <<< "$rigPty" ) $( LC_ALL=C sed -n "/^pty\.errorAfterLeft=/{s///p;q;}" <<< "$rigPty" )" "yes none"
-rigAssert "the entry was called once more, and still no root harness and no vendor binary" "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : ) $( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" "2 0 0"
+rigAssert "the entry was called once more, and still no root harness and no vendor binary" "$( grep -c '^called ' "$rigDir/manager.log" || : ) $( grep -c '^called ' "$rigDir/root.log" || : ) $( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" "2 0 0"
 echo "-- sibling: the same entry, claude-native selected by name --"
 rigScenario entry-native claude-native rig-key-1 claude
 rigEntry
 rigAssert "the vendor claude is started"                    "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" 1
-rigAssert "named claude-native, as selected"                "$( LC_ALL=C grep -q -F -- 'DISTRO_CONSOLE_EXEC=claude-native' "$rigDir/out" && printf yes || printf no )" yes
-rigAssert "the root harness is not called"                  "$( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" 0
-rigAssert "and no manager screen: with no terminal the vendor's console stays what a plain start runs" "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : )" 0
+rigAssert "named claude-native, as selected"                "$( grep -q -F -- 'DISTRO_CONSOLE_EXEC=claude-native' "$rigDir/out" && printf yes || printf no )" yes
+rigAssert "the root harness is not called"                  "$( grep -c '^called ' "$rigDir/root.log" || : )" 0
+rigAssert "and no manager screen: with no terminal the vendor's console stays what a plain start runs" "$( grep -c '^called ' "$rigDir/manager.log" || : )" 0
 rigAssert "and the stored key is not exported to it"        "$( LC_ALL=C sed -n "/^started claude key=\[.*\]\$/{s/^started claude key=\[\(.*\)\]\$/\1/p;q;}" "$rigDir/cli.log" )" ""
 
 echo "-- the editor task entry, copilot (our harness leg) configured, the command copilot in PATH --"
 rigScenario entry-copilot copilot "" copilot
 rigEntry
-rigAssert "the entry of the manager screen is called, once, and no root harness" "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" "1 0"
+rigAssert "the entry of the manager screen is called, once, and no root harness" "$( grep -c '^called ' "$rigDir/manager.log" || : ) $( grep -c '^called ' "$rigDir/root.log" || : )" "1 0"
 rigAssert "no vendor binary is started"                     "$( LC_ALL=C grep -c "^started copilot " "$rigDir/cli.log" || : )" 0
 echo "-- sibling: copilot-native selected by name --"
 rigScenario entry-copilot-native copilot-native "" copilot
 rigEntry
 rigAssert "the vendor copilot is started"                   "$( LC_ALL=C grep -c "^started copilot " "$rigDir/cli.log" || : )" 1
-rigAssert "the root harness is not called, and no manager screen" "$( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : )" "0 0"
+rigAssert "the root harness is not called, and no manager screen" "$( grep -c '^called ' "$rigDir/root.log" || : ) $( grep -c '^called ' "$rigDir/manager.log" || : )" "0 0"
 
 echo "-- the editor task entry, scaleway (a leg with no vendor binary at all) configured --"
 rigScenario entry-scaleway scaleway ""
 rigEntry
-rigAssert "the entry of the manager screen is called, once, and no root harness" "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" "1 0"
-rigAssert "no bash console opens"                           "$( LC_ALL=C grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
+rigAssert "the entry of the manager screen is called, once, and no root harness" "$( grep -c '^called ' "$rigDir/manager.log" || : ) $( grep -c '^called ' "$rigDir/root.log" || : )" "1 0"
+rigAssert "no bash console opens"                           "$( grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
 
 echo "-- nothing configured, the command claude in PATH (the scan takes a leg): the screen starts for it too --"
 rigScenario scan-claude "" "" claude
 rigEntry ; rigEntryRc=$?
-rigAssert "the entry of the manager screen is called, once" "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C sed -n '/^called /{s///p;q;}' "$rigDir/manager.log" )" "1 --manager"
-rigAssert "no bash console opens"                           "$( LC_ALL=C grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
-rigAssert "the root harness is not called"                  "$( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" 0
+rigAssert "the entry of the manager screen is called, once" "$( grep -c '^called ' "$rigDir/manager.log" || : ) $( sed -n '/^called /{s///p;q;}' "$rigDir/manager.log" )" "1 --manager"
+rigAssert "no bash console opens"                           "$( grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
+rigAssert "the root harness is not called"                  "$( grep -c '^called ' "$rigDir/root.log" || : )" 0
 rigAssert "no vendor binary is started"                     "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" 0
-rigAssert "it never says claude-native"                     "$( LC_ALL=C cat "$rigDir/out" "$rigDir/err" | LC_ALL=C grep -c -e 'claude-native' -e 'copilot-native' || : )" 0
-rigAssert "with no terminal it ends with status 1, on the one line of the screen" "$rigEntryRc $( LC_ALL=C grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' "$rigDir/err" || : )" "1 1"
+rigAssert "it never says claude-native"                     "$( cat "$rigDir/out" "$rigDir/err" | grep -c -e 'claude-native' -e 'copilot-native' || : )" 0
+rigAssert "with no terminal it ends with status 1, on the one line of the screen" "$rigEntryRc $( grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' "$rigDir/err" || : )" "1 1"
 
 echo "-- an explicit --cli naming the leg, the setting naming the vendor CLI: the screen starts, as for any leg --"
 rigScenario explicit-leg claude-native "" claude
 rigEntry --cli-auto --cli claude
-rigAssert "the entry of the manager screen is called, once" "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C sed -n '/^called /{s///p;q;}' "$rigDir/manager.log" )" "1 --manager"
-rigAssert "no bash console opens"                           "$( LC_ALL=C grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
-rigAssert "the root harness is not called"                  "$( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" 0
+rigAssert "the entry of the manager screen is called, once" "$( grep -c '^called ' "$rigDir/manager.log" || : ) $( sed -n '/^called /{s///p;q;}' "$rigDir/manager.log" )" "1 --manager"
+rigAssert "no bash console opens"                           "$( grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
+rigAssert "the root harness is not called"                  "$( grep -c '^called ' "$rigDir/root.log" || : )" 0
 rigAssert "no vendor binary is started"                     "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" 0
 echo "-- a word after the flags is not handed on: the screen takes none --"
 rigEntry --cli claude RIG-WORD
-rigAssert "the entry is called once more, with no option and no word" "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C sed -n 's/^called //p' "$rigDir/manager.log" | LC_ALL=C tail -1 )" "2 --manager"
-rigAssert "and still no vendor binary and no root harness"  "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" "0 0"
+rigAssert "the entry is called once more, with no option and no word" "$( grep -c '^called ' "$rigDir/manager.log" || : ) $( sed -n 's/^called //p' "$rigDir/manager.log" | tail -1 )" "2 --manager"
+rigAssert "and still no vendor binary and no root harness"  "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( grep -c '^called ' "$rigDir/root.log" || : )" "0 0"
 echo "-- sibling: --cli names the vendor CLI --"
 rigEntry --cli-auto --cli claude-native
 rigAssert "the vendor claude is started"                    "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" 1
@@ -162,48 +162,48 @@ rigScenario explicit-cli claude "" claude copilot
 rigEntry --cli-auto --cli copilot-native
 rigAssert "the named copilot-native is started"             "$( LC_ALL=C grep -c "^started copilot " "$rigDir/cli.log" || : )" 1
 rigAssert "the configured claude leg is not run"            "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" 0
-rigAssert "the root harness is not called"                  "$( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" 0
+rigAssert "the root harness is not called"                  "$( grep -c '^called ' "$rigDir/root.log" || : )" 0
 
 echo "-- a spawn still runs the leg: --non-interactive with the leg configured --"
 rigScenario spawn-claude claude "" claude
 rigEntry --cli-configured --non-interactive RIG-PROMPT
-rigAssert "the leg is selected by name"                     "$( LC_ALL=C grep -q -F -- 'DISTRO_CONSOLE_EXEC=claude' "$rigDir/out" && printf yes || printf no )" yes
+rigAssert "the leg is selected by name"                     "$( grep -q -F -- 'DISTRO_CONSOLE_EXEC=claude' "$rigDir/out" && printf yes || printf no )" yes
 rigAssert "no vendor binary is started"                     "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" 0
-rigAssert "the root harness is not called, and no manager screen" "$( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : )" "0 0"
+rigAssert "the root harness is not called, and no manager screen" "$( grep -c '^called ' "$rigDir/root.log" || : ) $( grep -c '^called ' "$rigDir/manager.log" || : )" "0 0"
 
 echo "-- --manager on a native setup (claude-native configured, the command claude in PATH, a key stored) --"
 rigScenario manager-native claude-native rig-key-1 claude
 rigEntry --manager ; rigEntryRc=$?
-rigAssert "the entry of the manager screen is called, once"   "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : )" 1
-rigAssert "with no option of ours"                            "$( LC_ALL=C sed -n '/^called /{s///p;q;}' "$rigDir/manager.log" )" "--manager"
+rigAssert "the entry of the manager screen is called, once"   "$( grep -c '^called ' "$rigDir/manager.log" || : )" 1
+rigAssert "with no option of ours"                            "$( sed -n '/^called /{s///p;q;}' "$rigDir/manager.log" )" "--manager"
 rigAssert "the vendor claude is not started"                  "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" 0
-rigAssert "the root harness is not called"                    "$( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" 0
-rigAssert "no bash console opens"                             "$( LC_ALL=C grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
-rigAssert "no CLI is announced as started"                    "$( LC_ALL=C grep -q -F -- 'DISTRO_CONSOLE_EXEC=' "$rigDir/out" && printf yes || printf no )" no
+rigAssert "the root harness is not called"                    "$( grep -c '^called ' "$rigDir/root.log" || : )" 0
+rigAssert "no bash console opens"                             "$( grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
+rigAssert "no CLI is announced as started"                    "$( grep -q -F -- 'DISTRO_CONSOLE_EXEC=' "$rigDir/out" && printf yes || printf no )" no
 echo "-- that run had no terminal (its output is a file): the screen is refused --"
 rigAssert "it ends with a status that is not 0"               "$rigEntryRc" 1
-rigAssert "the screen says so in one line of its own, the last one written" "$( LC_ALL=C grep -c 'LocalManagerScreen: ' "$rigDir/err" || : ) $( LC_ALL=C tail -1 "$rigDir/err" | LC_ALL=C grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' || : )" "1 1"
+rigAssert "the screen says so in one line of its own, the last one written" "$( grep -c 'LocalManagerScreen: ' "$rigDir/err" || : ) $( tail -1 "$rigDir/err" | grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' || : )" "1 1"
 echo "-- sibling: the same console on a pseudo-terminal --"
 rigPty="$( rigEntryPty "Magic-Team (Agents)" '\x18' --manager )"
 rigAssert "the screen comes up"                               "$( LC_ALL=C sed -n "/^pty\.frame=/{s///p;q;}" <<< "$rigPty" )" yes
 rigAssert "the quit key ends it with status 0"                "$( LC_ALL=C sed -n "/^pty\.rc=/{s///p;q;}" <<< "$rigPty" )" 0
 rigAssert "the terminal is left as it was"                    "$( LC_ALL=C sed -n "/^pty\.modeBack=/{s///p;q;}" <<< "$rigPty" ) $( LC_ALL=C sed -n "/^pty\.errorAfterLeft=/{s///p;q;}" <<< "$rigPty" )" "yes none"
-rigAssert "the entry was called once more, and still no vendor binary" "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" "2 0 0"
+rigAssert "the entry was called once more, and still no vendor binary" "$( grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( grep -c '^called ' "$rigDir/root.log" || : )" "2 0 0"
 
 echo "-- --manager with a harness leg configured, as Agents --start-console gives it (--cli-auto first) --"
 rigScenario manager-leg claude "" claude
 rigEntry --cli-auto --manager
-rigAssert "the entry of the manager screen is called, once"   "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C sed -n '/^called /{s///p;q;}' "$rigDir/manager.log" )" "1 --manager"
-rigAssert "the root harness is not called"                    "$( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" 0
+rigAssert "the entry of the manager screen is called, once"   "$( grep -c '^called ' "$rigDir/manager.log" || : ) $( sed -n '/^called /{s///p;q;}' "$rigDir/manager.log" )" "1 --manager"
+rigAssert "the root harness is not called"                    "$( grep -c '^called ' "$rigDir/root.log" || : )" 0
 rigAssert "no vendor binary is started"                       "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : )" 0
 echo "-- sibling: the same entry without --manager starts the screen as well, since its service is a leg (the first entry above) --"
-rigAssert "the manager was called there too, and no root harness" "$( LC_ALL=C grep -c '^called ' "$rigTmp/entry-claude/manager.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigTmp/entry-claude/root.log" || : )" "2 0"
+rigAssert "the manager was called there too, and no root harness" "$( grep -c '^called ' "$rigTmp/entry-claude/manager.log" || : ) $( grep -c '^called ' "$rigTmp/entry-claude/root.log" || : )" "2 0"
 
 echo "-- --manager with nothing configured and no CLI in PATH: the screen needs none --"
 rigScenario manager-bare "" ""
 rigEntry --manager
-rigAssert "the entry of the manager screen is called"         "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : )" 1
-rigAssert "no bash console opens"                             "$( LC_ALL=C grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
+rigAssert "the entry of the manager screen is called"         "$( grep -c '^called ' "$rigDir/manager.log" || : )" 1
+rigAssert "no bash console opens"                             "$( grep -q -F -- 'AgentsConsole: bash console' "$rigDir/err" && printf yes || printf no )" no
 
 echo "-- refusal: --manager where the python3 first on PATH cannot load curses --"
 rigScenario manager-nocurses claude-native "" claude
@@ -213,10 +213,10 @@ chmod +x "$rigDir/bin/python3"
 rigPty="$( rigEntryPty "Magic-Team (Agents)" '\x18' --manager )"
 rigAssert "on a terminal too, no screen comes up"             "$( LC_ALL=C sed -n "/^pty\.frame=/{s///p;q;}" <<< "$rigPty" ) $( LC_ALL=C sed -n "/^pty\.entered=/{s///p;q;}" <<< "$rigPty" )" "no no"
 rigAssert "it ends with a status that is not 0"               "$( LC_ALL=C sed -n "/^pty\.rc=/{s///p;q;}" <<< "$rigPty" )" 1
-rigAssert "one plain line says that the screen needs Python with curses" "$( LC_ALL=C sed -n "/^pty\.error=/{s///p;q;}" <<< "$rigPty" | LC_ALL=C grep -c 'the manager screen needs the curses module of Python' )" 1
-rigAssert "the vendor claude is not started, and no root harness" "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" "0 0"
+rigAssert "one plain line says that the screen needs Python with curses" "$( LC_ALL=C sed -n "/^pty\.error=/{s///p;q;}" <<< "$rigPty" | grep -c 'the manager screen needs the curses module of Python' )" 1
+rigAssert "the vendor claude is not started, and no root harness" "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( grep -c '^called ' "$rigDir/root.log" || : )" "0 0"
 echo "-- sibling: the same scenario with a python3 that has the module (the pseudo-terminal run above) --"
-rigAssert "the screen came up there"                          "$( LC_ALL=C grep -c '^called ' "$rigTmp/manager-native/manager.log" || : )" 2
+rigAssert "the screen came up there"                          "$( grep -c '^called ' "$rigTmp/manager-native/manager.log" || : )" 2
 
 echo "-- a plain start of a leg where the python3 first on PATH cannot load curses: one line, status 1, nothing in its place --"
 rigScenario leg-nocurses claude "" claude
@@ -225,28 +225,28 @@ chmod +x "$rigDir/bin/python3"
 rigPty="$( rigEntryPty "Magic-Team (Agents)" '\x18' )"
 rigAssert "no screen comes up"                                "$( LC_ALL=C sed -n "/^pty\.frame=/{s///p;q;}" <<< "$rigPty" ) $( LC_ALL=C sed -n "/^pty\.entered=/{s///p;q;}" <<< "$rigPty" )" "no no"
 rigAssert "it ends with status 1, so no shell prompt was left open on the terminal" "$( LC_ALL=C sed -n "/^pty\.rc=/{s///p;q;}" <<< "$rigPty" )" 1
-rigAssert "one plain line says that the screen needs Python with curses" "$( LC_ALL=C sed -n "/^pty\.error=/{s///p;q;}" <<< "$rigPty" | LC_ALL=C grep -c 'the manager screen needs the curses module of Python' )" 1
-rigAssert "no vendor binary and no root harness start in its place" "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" "0 0"
+rigAssert "one plain line says that the screen needs Python with curses" "$( LC_ALL=C sed -n "/^pty\.error=/{s///p;q;}" <<< "$rigPty" | grep -c 'the manager screen needs the curses module of Python' )" 1
+rigAssert "no vendor binary and no root harness start in its place" "$( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( grep -c '^called ' "$rigDir/root.log" || : )" "0 0"
 echo "-- sibling: the same plain start with a python3 that has the module (the first entry above) --"
-rigAssert "the screen came up there"                          "$( LC_ALL=C grep -c '^called ' "$rigTmp/entry-claude/manager.log" || : )" 2
+rigAssert "the screen came up there"                          "$( grep -c '^called ' "$rigTmp/entry-claude/manager.log" || : )" 2
 
 echo "-- refusal: --manager with --non-interactive --"
 rigScenario manager-spawn claude "" claude
 rigEntry --cli-configured --manager --non-interactive RIG-PROMPT ; rigEntryRc=$?
 rigAssert "it ends with a status that is not 0"               "$rigEntryRc" 1
-rigAssert "one error line says that they cannot be given together" "$( LC_ALL=C grep -c '' "$rigDir/err" || : ) $( LC_ALL=C grep -c -F -- '--manager starts the manager screen in a terminal, and --non-interactive starts a spawn' "$rigDir/err" || : )" "1 1"
-rigAssert "nothing is started: no screen, no leg, no vendor binary, no root harness" "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C grep -q -F -- 'DISTRO_CONSOLE_EXEC=' "$rigDir/out" && printf yes || printf no ) $( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" "0 no 0 0"
+rigAssert "one error line says that they cannot be given together" "$( grep -c '' "$rigDir/err" || : ) $( grep -c -F -- '--manager starts the manager screen in a terminal, and --non-interactive starts a spawn' "$rigDir/err" || : )" "1 1"
+rigAssert "nothing is started: no screen, no leg, no vendor binary, no root harness" "$( grep -c '^called ' "$rigDir/manager.log" || : ) $( grep -q -F -- 'DISTRO_CONSOLE_EXEC=' "$rigDir/out" && printf yes || printf no ) $( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( grep -c '^called ' "$rigDir/root.log" || : )" "0 no 0 0"
 rigEntry --cli-configured --non-interactive --manager ; rigEntryRc=$?
-rigAssert "in the other order it is refused the same way"     "$rigEntryRc $( LC_ALL=C grep -c '' "$rigDir/err" || : ) $( LC_ALL=C grep -c -F -- 'they cannot be given together' "$rigDir/err" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C grep -q -F -- 'DISTRO_CONSOLE_EXEC=' "$rigDir/out" && printf yes || printf no )" "1 1 1 0 no"
+rigAssert "in the other order it is refused the same way"     "$rigEntryRc $( grep -c '' "$rigDir/err" || : ) $( grep -c -F -- 'they cannot be given together' "$rigDir/err" || : ) $( grep -c '^called ' "$rigDir/manager.log" || : ) $( grep -q -F -- 'DISTRO_CONSOLE_EXEC=' "$rigDir/out" && printf yes || printf no )" "1 1 1 0 no"
 echo "-- sibling of that refusal: the same spawn without --manager --"
 rigEntry --cli-configured --non-interactive RIG-PROMPT
-rigAssert "the leg is run with the prompt"         "$( LC_ALL=C grep -q -F -- 'DISTRO_CONSOLE_EXEC=claude' "$rigDir/out" && printf yes || printf no ) $( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : )" "yes 0"
+rigAssert "the leg is run with the prompt"         "$( grep -q -F -- 'DISTRO_CONSOLE_EXEC=claude' "$rigDir/out" && printf yes || printf no ) $( grep -c '^called ' "$rigDir/manager.log" || : )" "yes 0"
 
 echo "-- refusal: a word after --manager --"
 rigScenario manager-word claude-native "" claude
 rigEntry --manager RIG-WORD ; rigEntryRc=$?
-rigAssert "it is refused in one line that names the word"     "$rigEntryRc $( LC_ALL=C grep -c '' "$rigDir/err" || : ) $( LC_ALL=C grep -c -F -- '--manager takes nothing after it (got: RIG-WORD)' "$rigDir/err" || : )" "1 1 1"
-rigAssert "nothing is started"                                "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^called ' "$rigDir/root.log" || : )" "0 0 0"
+rigAssert "it is refused in one line that names the word"     "$rigEntryRc $( grep -c '' "$rigDir/err" || : ) $( grep -c -F -- '--manager takes nothing after it (got: RIG-WORD)' "$rigDir/err" || : )" "1 1 1"
+rigAssert "nothing is started"                                "$( grep -c '^called ' "$rigDir/manager.log" || : ) $( LC_ALL=C grep -c "^started claude " "$rigDir/cli.log" || : ) $( grep -c '^called ' "$rigDir/root.log" || : )" "0 0 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CONSOLE INTERACTIVE ENTRY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

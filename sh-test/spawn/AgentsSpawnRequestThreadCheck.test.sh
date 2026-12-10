@@ -63,10 +63,10 @@ rigSpawn(){ ## member, extra proxy arguments...
 		' "$rigTool" "$@" <<< "$rigBrief" > "$rigTmp/spawn.out" 2>&1 ) || :
 	while [ "$settleLeft" -gt 0 ] && [ -n "$( rigSpawnRunning )" ] ; do sleep 0.2 ; settleLeft=$(( settleLeft - 1 )) ; done
 	rigOut="$(< "$rigTmp/spawn.out")"
-	rigItem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' | sed -n 1p )"
+	rigItem="$( printf '%s\n' "$rigOut" | sed -n 's/^DISPATCH_ITEM=//p' | sed -n 1p )"
 }
 rigSpawnRunning(){ ## -- the pids of this check's own spawn proxies still running, one a line
-	ps -A -ww -o pid=,args= 2> /dev/null | LC_ALL=C awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-request-thread/ { print $1 ; }'
+	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-request-thread/ { print $1 ; }'
 }
 rigSpawnLeftEnd(){
 	local leftPids="$( rigSpawnRunning )"
@@ -119,7 +119,7 @@ rigReset(){ ## clears what a scenario of the fake curl keeps
 	rm -rf "$rigWs"/.local/agents/spawned/* "$rigWs"/.local/agents/sessions/* "$rigWs"/.local/agents/live/*
 }
 rigRoots(){ ## -- how many session roots stand after the last spawn
-	LC_ALL=C grep -c ' session-root$' "$rigTmp/posts.log" 2> /dev/null || :
+	grep -c ' session-root$' "$rigTmp/posts.log" 2> /dev/null || :
 }
 rigRootsIn(){ ## conversation, thread or `top` -- how many roots stand there
 	LC_ALL=C grep -c "^[0-9]* $1 $2 session-root\$" "$rigTmp/posts.log" 2> /dev/null || :
@@ -128,14 +128,14 @@ rigCalls(){ ## method -- how many calls of it the last spawn made
 	LC_ALL=C grep -c "^$1 " "$rigTmp/calls" 2> /dev/null || :
 }
 rigSaid(){ ## text -- how many lines of the last spawn's output hold it
-	printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- "$1" || :
+	printf '%s\n' "$rigOut" | grep -c -F -- "$1" || :
 }
-rigThreadLine(){ LC_ALL=C sed -n 's/^session_thread_ts: //p' "$rigTmp/brief" 2> /dev/null | sed -n 1p ; }
-rigMark(){ LC_ALL=C grep -c '^request_thread_not_used: ' "$rigTmp/brief" 2> /dev/null || : ; }
+rigThreadLine(){ sed -n 's/^session_thread_ts: //p' "$rigTmp/brief" 2> /dev/null | sed -n 1p ; }
+rigMark(){ grep -c '^request_thread_not_used: ' "$rigTmp/brief" 2> /dev/null || : ; }
 rigAsk(){ ## to, channel, question ts, thread ts -- one open question, by the asks concern's own writer
 	printf 'Rig question?\n' | ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash "$rigTool" --intern-op-pending-reply-open keeper-myx --to "$1" --session-id rig-asking-session --channel "$2" --question-ts "$3" --thread-ts "$4" ) > /dev/null 2>&1
-	LC_ALL=C grep -q -x -F "thread-ts: $4" "$rigWs/.local/agents/pending"/*.md 2> /dev/null || rigRefuse "the question record of $2:$4 was not written"
+	grep -q -x -F "thread-ts: $4" "$rigWs/.local/agents/pending"/*.md 2> /dev/null || rigRefuse "the question record of $2:$4 was not written"
 }
 rigTask(){ ## item name, extra header line (may be empty)
 	{ printf -- '---\ntype: task\nowner: keeper-myx\n' ; [ -z "$2" ] || printf '%s\n' "$2" ; printf -- '---\n\n# Rig task\n' ; } | rigOwnerBoardPut running "$1.md"
@@ -170,18 +170,18 @@ rigReset
 rigSpawn keeper-myx --conversation CRIGREQ01:1700000000.000500
 rigAssert "the stray post is deleted by its own channel and ts, and nothing else is" "$( cat "$rigTmp/deletes" 2> /dev/null )" "CRIGREQ01 1700000001.000100"
 rigAssert "the delete is said, naming the post" "$( rigSaid 'CRIGREQ01:1700000001.000100 landed at the top of the conversation' )" "1"
-rigAssert "the send log holds one row naming the channel and ts and the delete" "$( rigSendLog | LC_ALL=C grep -F 'CRIGREQ01:1700000001.000100' | LC_ALL=C grep -c 'and was deleted' )" "1"
+rigAssert "the send log holds one row naming the channel and ts and the delete" "$( rigSendLog | LC_ALL=C grep -F 'CRIGREQ01:1700000001.000100' | grep -c 'and was deleted' )" "1"
 rigAssert "the warning names the request" "$( rigSaid 'request thread CRIGREQ01:1700000000.000500 not used' )" "1"
 rigAssert "exactly one root stands, at the top of the team channel" "$( rigRoots ):$( rigRootsIn CRIGTEAM1 top ):$( rigRootsIn CRIGREQ01 1700000000.000500 )" "1:1:0"
 rigAssert "the session thread is the team channel's, never empty" "$( rigThreadLine | LC_ALL=C cut -c1-10 )" "CRIGTEAM1:"
-rigAssert "the brief says the request was not used" "$( LC_ALL=C grep -c '^request_thread_not_used: CRIGREQ01:1700000000.000500 -- ' "$rigTmp/brief" 2> /dev/null || : )" "1"
+rigAssert "the brief says the request was not used" "$( grep -c '^request_thread_not_used: CRIGREQ01:1700000000.000500 -- ' "$rigTmp/brief" 2> /dev/null || : )" "1"
 rigAssert "the dispatch item names no request after it" "$( rigItemHeader request-thread )" "-"
 rigReset
 : > "$rigTmp/topless"
 printf 'cant_delete_message\n' > "$rigTmp/delete-error"
 rigSpawn keeper-myx --conversation CRIGREQ01:1700000000.000500
 rigAssert "a delete Slack refuses is said" "$( rigSaid 'could not be deleted' )" "1"
-rigAssert "and the send log says the post could not be deleted" "$( rigSendLog | LC_ALL=C grep -F 'CRIGREQ01:1700000001.000100' | LC_ALL=C grep -c 'could not be deleted' )" "1"
+rigAssert "and the send log says the post could not be deleted" "$( rigSendLog | LC_ALL=C grep -F 'CRIGREQ01:1700000001.000100' | grep -c 'could not be deleted' )" "1"
 rigAssert "and the stray post stays, beside the fallback root" "$( rigRoots ):$( rigRootsIn CRIGREQ01 1700000000.000500 )" "2:1"
 
 echo "-- 4. a token Slack refuses is retried once with the team's --"

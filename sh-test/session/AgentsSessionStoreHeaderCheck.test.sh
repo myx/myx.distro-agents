@@ -69,12 +69,12 @@ scanAssert(){ ## what is asserted, got, want
 	fi
 }
 scanList(){ ## file, half -- the names of that half as one line
-	scanNames "$1" "$2" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//'
+	scanNames "$1" "$2" | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 
 echo "-- 1. control: the predicate reads a header and lists what it documents --"
 scanAssert "control: the file's header documents more than twenty names" \
-	"$( [ "$( scanNames "$scanPackage/$storeFile" documented | LC_ALL=C grep -c . )" -gt 20 ] && printf many || printf few )" many
+	"$( [ "$( scanNames "$scanPackage/$storeFile" documented | grep -c . )" -gt 20 ] && printf many || printf few )" many
 
 echo "-- 2. every function the header names is one the file defines --"
 scanAssert "no documented name is missing from the file" "[$( scanList "$scanPackage/$storeFile" missing )]" "[]"

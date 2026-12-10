@@ -59,7 +59,7 @@ set +u
 . "$rigHere/event-track/AgentsTools.EventTrackThread.include"
 set -u
 rigHas(){ ## file, fixed text -- 1 when some line holds it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null | LC_ALL=C awk '{ print ( $1 > 0 ) ? 1 : 0 ; }'
+	grep -c -F -- "$2" "$1" 2> /dev/null | awk '{ print ( $1 > 0 ) ? 1 : 0 ; }'
 }
 
 echo "-- 1. a round's ROUND line is in the audit file as soon as the round is synced --"
@@ -86,8 +86,8 @@ AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'mcp__myx_distro_
 rigAssert "2. the TOOL line is in the audit file after the tool record is synced" "$( rigHas "$rigKeptLog" ' TOOL ' )" 1
 
 echo "-- 3. both writers name the tool without the mcp__<server>__ prefix --"
-rigPrefixed(){ LC_ALL=C grep -c ' TOOL mcp__' "$1" 2> /dev/null || : ; }
-rigToolLines(){ LC_ALL=C grep -c ' TOOL ' "$1" 2> /dev/null || : ; }
+rigPrefixed(){ grep -c ' TOOL mcp__' "$1" 2> /dev/null || : ; }
+rigToolLines(){ grep -c ' TOOL ' "$1" 2> /dev/null || : ; }
 rigAssert "3. the kept-context writer wrote its TOOL line (the line this case reads)" "$( rigToolLines "$rigKeptLog" )" 1
 rigAssert "3. and it names Grep, not mcp__myx_distro__Grep" "$( rigPrefixed "$rigKeptLog" )" 0
 ## The same call, written by the native stream writer, from the stream-json shape a claude run gives.
@@ -104,14 +104,14 @@ rigNativeT="$rigStore/audit/2026-11/session-native.log"
 MDAT_SPAWN_SESSION_ID="$rigNativeSid" LC_ALL=C awk -f "$rigProgressAwk" -f "$rigFormatAwk" -f "$rigStreamAwk" -f "$rigStreamFormatAwk" \
 	< "$rigTmp/stream.jsonl" > /dev/null 2>&1 || rigRefuse "the native stream writer did not run"
 rigAssert "control: the native writer wrote its TOOL and ROUND lines" \
-	"$( rigToolLines "$rigNativeT" )$( LC_ALL=C grep -c ' ROUND n=1 ' "$rigNativeT" 2> /dev/null || : )" 11
+	"$( rigToolLines "$rigNativeT" )$( grep -c ' ROUND n=1 ' "$rigNativeT" 2> /dev/null || : )" 11
 rigAssert "3. the native writer's TOOL line names Grep, not mcp__myx_distro__Grep" "$( rigPrefixed "$rigNativeT" )" 0
 
 echo "-- 4. a ROUND line carries the round's real output count, never a constant --"
 rigAssert "4. the kept-context writer's ROUND carries the round's own out=7" \
-	"$( LC_ALL=C grep -c ' ROUND n=1 in=1234 cache-read=300 cache-write=0 out=7$' "$rigKeptLog" 2> /dev/null || : )" 1
+	"$( grep -c ' ROUND n=1 in=1234 cache-read=300 cache-write=0 out=7$' "$rigKeptLog" 2> /dev/null || : )" 1
 rigAssert "4. the native writer's ROUND carries the same out=7" \
-	"$( LC_ALL=C grep -c ' ROUND n=1 in=1234 cache-read=300 cache-write=0 out=7$' "$rigNativeT" 2> /dev/null || : )" 1
+	"$( grep -c ' ROUND n=1 in=1234 cache-read=300 cache-write=0 out=7$' "$rigNativeT" 2> /dev/null || : )" 1
 
 echo "-- 5. the same round and the same call, written by both writers, carry the same key form --"
 rigKeys(){ ## file, kind word -- the key words of that kind's first line, in order
@@ -146,10 +146,10 @@ AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'SubagentHandback
 AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'SubagentHandback' 'rig-order-call' 'rig handed back' '' )"
 AgentsTranscriptMilestone "$rigOrderSid" "rig order, nothing new"
 rigOrderOf(){ ## file, kind word -- the line number of that kind's first line, 0 for none
-	LC_ALL=C awk -v kindWord="$2" 'index( $0, " " kindWord " " ) > 0 { print NR ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print 0 ; } ; }' "$1" 2> /dev/null || printf '0'
+	awk -v kindWord="$2" 'index( $0, " " kindWord " " ) > 0 { print NR ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print 0 ; } ; }' "$1" 2> /dev/null || printf '0'
 }
 rigKindCount(){ ## file, kind word -- how many lines hold it
-	LC_ALL=C awk -v kindWord="$2" 'index( $0, " " kindWord " " ) > 0 { lineCount++ ; } END { print lineCount + 0 ; }' "$1" 2> /dev/null || printf '0'
+	awk -v kindWord="$2" 'index( $0, " " kindWord " " ) > 0 { lineCount++ ; } END { print lineCount + 0 ; }' "$1" 2> /dev/null || printf '0'
 }
 rigOrderVerdict(){ ## file -- first-tool-after-review | first-review-after-tool | review-missing | tool-missing
 	local reviewAt="$( rigOrderOf "$1" REVIEW )" toolAt="$( rigOrderOf "$1" TOOL )"
@@ -257,7 +257,7 @@ rigAssert "8. and its TOOL line lands once, the stream writer's own" "$( rigKind
 rigAssert "8. the native MSG-OUT line carries the message itself, as quoted lines" "$( rigHas "$rigServedNativeT" '> rig native hello' )" 1
 rigAssert "8. both harnesses write the MSG-OUT line in one form, its keys in one order" "$( rigKeys "$rigServedT" MSG-OUT )" "$( rigKeys "$rigServedNativeT" MSG-OUT )"
 rigNoStamp(){ ## file, kind word -- that kind's first line without its own stamp
-	LC_ALL=C grep -m1 " $2 " "$1" 2> /dev/null | LC_ALL=C sed -E 's/^[^ ]+ //' || :
+	LC_ALL=C grep -m1 " $2 " "$1" 2> /dev/null | sed -E 's/^[^ ]+ //' || :
 }
 rigAssert "8. and the line itself reads the same in both, once its stamp is taken off" \
 	"$( rigNoStamp "$rigServedT" MSG-OUT )" "$( rigNoStamp "$rigServedNativeT" MSG-OUT )"

@@ -146,7 +146,7 @@ rigExists(){ ## path
 
 ## Whole lines, so a second header riding the same stdin channel is visible as a count.
 rigLineCount(){ ## file
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk 'END { print NR + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
 }
 
 rigAtLeast(){ ## value, floor
@@ -159,7 +159,7 @@ rigAtLeast(){ ## value, floor
 
 ## Every destination any request in this whole run went to, distinct, one per line.
 rigDestinations(){
-	LC_ALL=C awk '
+	awk '
 		index($0, "https://") == 1 || index($0, "http://") == 1 { seenUrl[$0] = 1 ; }
 		END { for ( oneUrl in seenUrl ) print oneUrl ; }
 	' "$rigTmp"/*/argv.* 2>/dev/null
@@ -345,8 +345,8 @@ rigVerdict "a PreToolUse hook denies a write -- and without it that same write l
 ##    1000000 of context less 65536 of output, so the threshold is 934464. Two legs either
 ##    side of that number; the old fallback would sit at 400000 and miss it entirely.
 ## ---------------------------------------------------------------------------
-rigAssert "the leaf's family table gives the main model's context ceiling and the output maximum that comes off it" "$( LC_ALL=C grep -c '^claude-fable\*|1000000|65536|' "$rigLeaf" )" 1
-rigAssert "and the light model's ceiling is the step of its price tier, its output keeping the threshold under the step" "$( LC_ALL=C grep -c -e '^HARNESS_MODEL_TABLE="gpt-5.6-sol\*|272000|32768|' "$rigLeaf" )" 1
+rigAssert "the leaf's family table gives the main model's context ceiling and the output maximum that comes off it" "$( grep -c '^claude-fable\*|1000000|65536|' "$rigLeaf" )" 1
+rigAssert "and the light model's ceiling is the step of its price tier, its output keeping the threshold under the step" "$( grep -c -e '^HARNESS_MODEL_TABLE="gpt-5.6-sol\*|272000|32768|' "$rigLeaf" )" 1
 rigStart f-under-threshold
 printf 'RIG-TOOLRESULT-MARKER\n' > "$rigScenarioDir/read.txt"
 rigReadStream "$rigScenarioDir/res.1" "$rigScenarioDir/read.txt" 934463
@@ -372,7 +372,7 @@ rigVerdict "the leaf's own 1000000/65536 pair governs, not the core's 400000 fal
 ##    the log. This is the assertion every scenario above rests on: an instrument that
 ##    quietly reached the live endpoint would still print its PASS lines.
 ## ---------------------------------------------------------------------------
-rigAssert "every request went to ONE destination"      "$( rigDestinations | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
+rigAssert "every request went to ONE destination"      "$( rigDestinations | awk 'END { print NR + 0 ; }' )" 1
 rigAssert "and that one is the pinned endpoint"        "$( rigDestinations )" 'https://api.githubcopilot.com/chat/completions'
 rigAssert "the log is live rather than empty"          "$( rigAtLeast "$( rigRequestCount )" 19 )" at-least-19
 rigAssert "NO REQUEST EVER CARRIED ANOTHER BEARER"     "$( rigForeignBearers )" 0

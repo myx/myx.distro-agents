@@ -44,7 +44,7 @@ case "$rigBound" in ''|*[!0-9]*) rigBound="" ;; esac
 echo "-- the rate the pass is set to --"
 rigAssert "the reader's posts a pass is 48" "$rigBound" 48
 rigAssert "and the reader passes that setting to the push of every channel's outbox" \
-	"$( LC_ALL=C awk '/AgentsToolsCommsCachePushAll "\$commsPassNow" "\$agentsSessionCommsPostsPerPass"/ { c++ ; } END { print c + 0 ; }' "$rigReader" )" 1
+	"$( awk '/AgentsToolsCommsCachePushAll "\$commsPassNow" "\$agentsSessionCommsPostsPerPass"/ { c++ ; } END { print c + 0 ; }' "$rigReader" )" 1
 
 ## The store, one channel folder holding <count> queued records in the outbox's own shape.
 rigStore(){ ## root, count
@@ -66,7 +66,7 @@ rigHeld(){ ## root -- records still queued, from the outbox's own record count l
 	local hdDir="$1/.local/cache/comms/slack/slack-CRIG" hdSent=0 hdTotal=0 hdSkip
 	[ ! -f "$hdDir/.push.txt" ] || { read -r hdSent hdSkip hdSkip < "$hdDir/.push.txt" ; } 2> /dev/null || :
 	case "$hdSent" in ''|*[!0-9]*) hdSent=0 ;; esac
-	[ ! -f "$hdDir/outbox.pushing.txt" ] || hdTotal="$( LC_ALL=C awk 'END { print NR ; }' "$hdDir/outbox.pushing.txt" )"
+	[ ! -f "$hdDir/outbox.pushing.txt" ] || hdTotal="$( awk 'END { print NR ; }' "$hdDir/outbox.pushing.txt" )"
 	printf '%s' "$(( hdTotal - hdSent ))"
 }
 
@@ -89,7 +89,7 @@ rigFeedHeld(){ ## root -- the backlog folder's own unsent records
 	local fdDir="$1/.local/cache/comms/slack/slack-C000FEED" fdSent=0 fdTotal=0 fdSkip
 	[ ! -f "$fdDir/.push.txt" ] || { read -r fdSent fdSkip fdSkip < "$fdDir/.push.txt" ; } 2> /dev/null || :
 	case "$fdSent" in ''|*[!0-9]*) fdSent=0 ;; esac
-	[ ! -f "$fdDir/outbox.pushing.txt" ] || fdTotal="$( LC_ALL=C awk 'END { print NR ; }' "$fdDir/outbox.pushing.txt" )"
+	[ ! -f "$fdDir/outbox.pushing.txt" ] || fdTotal="$( awk 'END { print NR ; }' "$fdDir/outbox.pushing.txt" )"
 	printf '%s' "$(( fdTotal - fdSent ))"
 }
 rigMany="$rigTmp/many"
@@ -116,7 +116,7 @@ rigStore "$rigTmp/empty" 0
 rigStarted="$( rigMilliNow )"
 rigMade="$( rigOnePass "$rigTmp/empty" "$rigBound" )" || rigMade="error"
 rigAssert "posts nothing" "$rigMade" 0
-rigAssert "leaves no lane behind it: no push lock is held" "$( LC_ALL=C ls -A "$rigTmp/empty/.local/cache/comms/slack/slack-CRIG" | LC_ALL=C grep -c '^\.pushlock\.txt$' || : )" 0
+rigAssert "leaves no lane behind it: no push lock is held" "$( LC_ALL=C ls -A "$rigTmp/empty/.local/cache/comms/slack/slack-CRIG" | grep -c '^\.pushlock\.txt$' || : )" 0
 ## The pass measures the machine, not the claim, so the claim is milliseconds: an empty pass measured
 ## 80 to 219 ms idle, and the bound leaves room for a loaded machine without letting a real wait through.
 rigAssert "and ends at once, inside 1000 ms" "$(( $( rigMilliNow ) - rigStarted < 1000 ))" 1

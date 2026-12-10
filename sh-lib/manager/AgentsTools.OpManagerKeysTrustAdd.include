@@ -29,7 +29,7 @@
 		printf '%s\n' "$keysLine" >> "$addFile" || { echo "⛔ ERROR: $MDSC_CMD $addOp: the authorized keys file could not be written: $addFile -- nothing was added" >&2 ; set +e ; return 1 ; }
 		## the account's own authorized keys, made with mode 600 where it was not there
 		[ -z "$addNew" ] || chmod 600 "$addFile" 2> /dev/null
-		addCount="$( AgentsToolsManagerKeysTrusted | LC_ALL=C grep -c . )"
+		addCount="$( AgentsToolsManagerKeysTrusted | grep -c . )"
 		addFinger="$( AgentsToolsManagerKeysTrustedFinger "$keysType" "$keysText" )"
 		printf '%s\ttrusted-%s\t%s\t%s\t%s\n' added "$addCount" "$( AgentsToolsManagerKeysField "$addFile" )" "$keysType" "$addFinger"
 		return 0

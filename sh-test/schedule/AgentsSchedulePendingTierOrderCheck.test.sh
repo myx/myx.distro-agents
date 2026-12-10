@@ -37,10 +37,10 @@ orderItem(){ ## file name, mark (empty for none) -- one item of this rig's queue
 }
 orderRowOf(){ ## file name, the field wanted -- the value the program gives that file
 	local rowName="$2"
-	LC_ALL=C awk -f "$orderAwk" "$orderTmp/$1" 2> /dev/null | LC_ALL=C awk -F '\t' -v want="$orderTmp/$1" -v field="$rowName" '$3 == want { print $field ; }'
+	LC_ALL=C awk -f "$orderAwk" "$orderTmp/$1" 2> /dev/null | awk -F '\t' -v want="$orderTmp/$1" -v field="$rowName" '$3 == want { print $field ; }'
 }
 orderNamesOf(){ ## the file words -- those files' names in the order the caller sorts their rows into
-	LC_ALL=C awk -f "$orderAwk" "$@" 2> /dev/null | LC_ALL=C sort | LC_ALL=C awk -F '\t' '{ sub( /^.*\//, "", $3 ) ; sub( /^task-/, "", $3 ) ; printf "%s ", $3 ; }'
+	LC_ALL=C awk -f "$orderAwk" "$@" 2> /dev/null | LC_ALL=C sort | awk -F '\t' '{ sub( /^.*\//, "", $3 ) ; sub( /^task-/, "", $3 ) ; printf "%s ", $3 ; }'
 }
 
 echo "-- 1 and 2. the tier each mark takes --"
@@ -49,7 +49,7 @@ orderItem task-20261203T0400Z-urgent.md urgent
 orderItem task-20261203T0200Z-important.md important
 orderItem task-20261203T0100Z-unmarked.md ''
 orderItem task-20261203T0500Z-sideways.md sideways
-orderAssert "the row is <tier> TAB <stamp> TAB <path> for every file, so the program read all five" "$( LC_ALL=C awk -f "$orderAwk" "$orderTmp"/*.md 2> /dev/null | LC_ALL=C awk -F '\t' 'NF == 3 { n++ ; } END { print n + 0 ; }' )" "5"
+orderAssert "the row is <tier> TAB <stamp> TAB <path> for every file, so the program read all five" "$( LC_ALL=C awk -f "$orderAwk" "$orderTmp"/*.md 2> /dev/null | awk -F '\t' 'NF == 3 { n++ ; } END { print n + 0 ; }' )" "5"
 orderAssert "the two ends the program already has: emergency ranks 0 and urgent ranks 1, and they differ" "$( orderRowOf task-20261203T0300Z-emergency.md 1 ):$( orderRowOf task-20261203T0400Z-urgent.md 1 )" "0:1"
 orderAssert "an item marked important ranks 2" "$( orderRowOf task-20261203T0200Z-important.md 1 )" "2"
 orderAssert "an item carrying no mark ranks 3" "$( orderRowOf task-20261203T0100Z-unmarked.md 1 )" "3"
@@ -74,7 +74,7 @@ orderAssert "CONTROL: the whole queue without the two tail items keeps the order
 	"$( orderNamesOf "$orderTmp"/task-20261203T0300Z-emergency.md "$orderTmp"/task-20261203T0400Z-urgent.md "$orderTmp"/task-20261203T0200Z-important.md "$orderTmp"/task-20261203T0320Z-padded.md "$orderTmp"/task-20261203T032045Z-exact.md "$orderTmp"/task-unstamped.md )" \
 	"20261203T0300Z-emergency.md 20261203T0320Z-padded.md 20261203T032045Z-exact.md 20261203T0400Z-urgent.md unstamped.md 20261203T0200Z-important.md "
 orderAssert "the tier column of the sorted whole queue is non-decreasing, which is the order the caller relies on" \
-	"$( LC_ALL=C awk -f "$orderAwk" "$orderTmp"/task-20261203T0300Z-emergency.md "$orderTmp"/task-20261203T0400Z-urgent.md "$orderTmp"/task-20261203T0200Z-important.md "$orderTmp"/task-20261203T0100Z-unmarked.md "$orderTmp"/task-20261203T0500Z-sideways.md "$orderTmp"/task-20261203T0320Z-padded.md "$orderTmp"/task-20261203T032045Z-exact.md "$orderTmp"/task-unstamped.md 2> /dev/null | LC_ALL=C sort | LC_ALL=C awk -F '\t' '{ printf "%s ", $1 ; }' )" "0 1 1 1 1 2 3 3 "
+	"$( LC_ALL=C awk -f "$orderAwk" "$orderTmp"/task-20261203T0300Z-emergency.md "$orderTmp"/task-20261203T0400Z-urgent.md "$orderTmp"/task-20261203T0200Z-important.md "$orderTmp"/task-20261203T0100Z-unmarked.md "$orderTmp"/task-20261203T0500Z-sideways.md "$orderTmp"/task-20261203T0320Z-padded.md "$orderTmp"/task-20261203T032045Z-exact.md "$orderTmp"/task-unstamped.md 2> /dev/null | LC_ALL=C sort | awk -F '\t' '{ printf "%s ", $1 ; }' )" "0 1 1 1 1 2 3 3 "
 
 if [ "$orderFails" -ne 0 ] ; then echo "⛔ SCHEDULE PENDING TIER ORDER CHECK FAILED: $orderFails of $(( orderPasses + orderFails )) assertion(s)" >&2 ; exit 1 ; fi
 printf 'SCHEDULE_PENDING_TIER_ORDER: OK (%d assertions, offline, rig tree only)\n' "$orderPasses"

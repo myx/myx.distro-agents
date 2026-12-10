@@ -68,7 +68,7 @@ rigRun(){ ## kind, file|--from-stdin -- rc in rigRc, the rows in $rigTmp/said.ou
 		MDAT_SKILLSET_ROOT="$rigSkills" ${rigDataEnv[@]+"${rigDataEnv[@]}"} bash "$rigTool" --intern-doc-validate "$1" "$2" ) > "$rigTmp/said.out" 2> "$rigTmp/said.err" < "${rigStdin:-/dev/null}" || rigRc=$?
 }
 rigRowsAt(){ ## rule -- the lines of the rows of that rule in the last run, comma-separated, in the order printed
-	LC_ALL=C sed -n -E "s/^.*:([0-9]+): $1: .*\$/\\1/p" "$rigTmp/said.out" | LC_ALL=C tr '\n' ',' | LC_ALL=C sed 's/,$//'
+	LC_ALL=C sed -n -E "s/^.*:([0-9]+): $1: .*\$/\\1/p" "$rigTmp/said.out" | LC_ALL=C tr '\n' ',' | sed 's/,$//'
 }
 rigRowCount(){ LC_ALL=C grep -c -E '^.*:[0-9]+: report-[a-z-]+: ' "$rigTmp/said.out" || : ; }
 rigDoc(){ ## name, lines... -- the document $rigD/<name>.md, one argument a line
@@ -82,7 +82,7 @@ rigCheck(){ ## name -- one run of the document of that name
 echo "-- 1. the kind is built; a clean document has no row; rows refuse nothing; read-only --"
 rigRun nosuchkind "$rigD/real.md"
 rigAssert "an unknown kind is refused, naming document beside routine" \
-	"$rigRc:$( LC_ALL=C grep -c -F 'document' "$rigTmp/said.err" ):$( LC_ALL=C grep -c -F 'routine' "$rigTmp/said.err" )" "1:1:1"
+	"$rigRc:$( grep -c -F 'document' "$rigTmp/said.err" ):$( grep -c -F 'routine' "$rigTmp/said.err" )" "1:1:1"
 rigDoc clean \
 	'# A clean document' '' \
 	"The file \`$rigD/real.txt\` is there." '' \
@@ -95,9 +95,9 @@ rigAssert "a clean document: exit 0, no row" "$rigRc:$( rigRowCount )" "0:0"
 rigDoc faulty '# Faulty' '' "A gone file: \`$rigD/gone.md\`."
 rigCheck faulty
 rigAssert "a document with a fault: the row is said, exit 0, the rule name starts report-" \
-	"$rigRc:$( rigRowCount ):$( LC_ALL=C grep -c -E '^[^ ]*:3: report-citation: ' "$rigTmp/said.out" )" "0:1:1"
+	"$rigRc:$( rigRowCount ):$( grep -c -E '^[^ ]*:3: report-citation: ' "$rigTmp/said.out" )" "0:1:1"
 rigAssert "a row names the file as it was given, the line, the rule and the text" \
-	"$( LC_ALL=C grep -c -F "$rigD/faulty.md:3: report-citation: " "$rigTmp/said.out" )" "1"
+	"$( grep -c -F "$rigD/faulty.md:3: report-citation: " "$rigTmp/said.out" )" "1"
 rigSum="$( cksum < "$rigD/faulty.md" )"
 rigCheck faulty
 rigAssert "read-only: the document is unchanged" "$( cksum < "$rigD/faulty.md" )" "$rigSum"
@@ -119,7 +119,7 @@ rigCheck cites
 rigAssert "a file, a relative path, two board items, two places and a skillset path that are not there: one row each, at their line" \
 	"$( rigRowsAt report-citation )" "3,4,5,8,8,9,9,10"
 rigAssert "the row names what is not there" \
-	"$( LC_ALL=C grep -c -F -e "$rigD/gone.md" -e 'sh-lib/nowhere/Gone.include' -e 'docs/gone.md' -e 'task-20261001T1000Z-no-such-item' -e 'investigation-20261001T1000Z-no-such-item' -e 'ws-rig-unknown' -e 'ws-rig-nope' -e 'magic-team/magic-team.gone.md' "$rigTmp/said.out" )" "8"
+	"$( grep -c -F -e "$rigD/gone.md" -e 'sh-lib/nowhere/Gone.include' -e 'docs/gone.md' -e 'task-20261001T1000Z-no-such-item' -e 'investigation-20261001T1000Z-no-such-item' -e 'ws-rig-unknown' -e 'ws-rig-nope' -e 'magic-team/magic-team.gone.md' "$rigTmp/said.out" )" "8"
 rigAssert "nothing else is a fault: no other rule fires on this document" "$( rigRowCount )" "8"
 rigDoc citesAnc '# Ancestor' '' 'A tree path: `docs/sub/other.md`.'
 printf '# other\n' > "$rigD/sub/other.md"
@@ -142,7 +142,7 @@ rigCheck rules
 rigAssert "a name that is absent, an absent name after a bare :N, an absent name in a table cell: a rule row each" \
 	"$( rigRowsAt report-rule-name )" "4,6,10"
 rigAssert "the row names the rule and the file" \
-	"$( LC_ALL=C grep -c -F -e 'A rule that is gone' -e 'Absent second rule' -e 'Gone in a table' "$rigTmp/said.out" ):$( LC_ALL=C grep -c -F "$rigD/cited.md" "$rigTmp/said.out" )" "3:3"
+	"$( grep -c -F -e 'A rule that is gone' -e 'Absent second rule' -e 'Gone in a table' "$rigTmp/said.out" ):$( grep -c -F "$rigD/cited.md" "$rigTmp/said.out" )" "3:3"
 rigAssert "a rule cited from a file that is not there is a citation row, and not a rule row" \
 	"$( rigRowsAt report-citation )" "8"
 
@@ -177,7 +177,7 @@ rigCheck counts
 rigAssert "a count that introduces a list, and all N stages, against what is present: a row at each, not at the controls" \
 	"$( rigRowsAt report-count )" "9,20,28,31"
 rigAssert "the row says the stated count and the real one" \
-	"$( LC_ALL=C grep -c -E 'states four.* 3 |states two.* 3 |states three stages.* 2|states three .*2 ' "$rigTmp/said.out" )" "4"
+	"$( grep -c -E 'states four.* 3 |states two.* 3 |states three stages.* 2|states three .*2 ' "$rigTmp/said.out" )" "4"
 rigAssert "no other rule fires on this document" "$( rigRowCount )" "4"
 
 echo "-- 5. arithmetic that does not close --"
@@ -217,7 +217,7 @@ rigDoc heads \
 rigCheck heads
 rigAssert "the same heading in one place with other content: a row at the second; the same text under another parent and the same content twice: none" \
 	"$( rigRowsAt report-heading )" "5"
-rigAssert "the row names the first" "$( LC_ALL=C grep -c -E ':5: report-heading: .*line 2' "$rigTmp/said.out" )" "1"
+rigAssert "the row names the first" "$( grep -c -E ':5: report-heading: .*line 2' "$rigTmp/said.out" )" "1"
 
 echo "-- 7. items out of their own declared order --"
 rigDoc order \
@@ -253,7 +253,7 @@ rigDoc replaced \
 rigCheck replaced
 rigAssert "the same sentence with another number later: a row at the earlier one; another sentence, and a sentence repeated whole: none" \
 	"$( rigRowsAt report-replaced )" "3"
-rigAssert "the row names the later line" "$( LC_ALL=C grep -c -E ':3: report-replaced: .*line 5' "$rigTmp/said.out" )" "1"
+rigAssert "the row names the later line" "$( grep -c -E ':3: report-replaced: .*line 5' "$rigTmp/said.out" )" "1"
 
 echo "-- 9. the splitter: the end of a bold run, and the end of a line --"
 rigDoc split \
@@ -286,10 +286,10 @@ rigAssert "the same document gives the same rows" "$( cmp -s "$rigTmp/said.out" 
 rigStdin="$rigD/rules.md" rigRun document --from-stdin
 LC_ALL=C sed 's#^[^ ]*:\([0-9]*\): #\1: #' "$rigTmp/said.out" > "$rigTmp/stdin.rows"
 LC_ALL=C sed 's#^[^ ]*:\([0-9]*\): #\1: #' "$rigTmp/first.out" > "$rigTmp/file.rows"
-rigAssert "--from-stdin gives the same rows for the same text, shown as <stdin>" "$( cmp -s "$rigTmp/stdin.rows" "$rigTmp/file.rows" && echo same || echo differ ):$( LC_ALL=C grep -c '^<stdin>:' "$rigTmp/said.out" )" "same:4"
+rigAssert "--from-stdin gives the same rows for the same text, shown as <stdin>" "$( cmp -s "$rigTmp/stdin.rows" "$rigTmp/file.rows" && echo same || echo differ ):$( grep -c '^<stdin>:' "$rigTmp/said.out" )" "same:4"
 rigDataEnv=()
 rigCheck cites
-rigAssert "with no store at all, each of the three board citations is still a row, saying it is unchecked, and nothing else is lost" "$( rigRowsAt report-citation ):$( LC_ALL=C grep -c 'could not ask the board, so it is unchecked' "$rigTmp/said.out" )" "3,4,5,8,8,8,9,9,10:3"
+rigAssert "with no store at all, each of the three board citations is still a row, saying it is unchecked, and nothing else is lost" "$( rigRowsAt report-citation ):$( grep -c 'could not ask the board, so it is unchecked' "$rigTmp/said.out" )" "3,4,5,8,8,8,9,9,10:3"
 rigDataEnv=( "MDAT_DATA_ROOT=$rigData" )
 
 echo "-- 11. the controls --"
@@ -323,7 +323,7 @@ while IFS= read -r rigRoutine ; do
 	rigRoutines=$(( rigRoutines + 1 ))
 	rigRun document "$rigRoutine"
 	rigRoutineRows=$(( rigRoutineRows + $( rigRowCount ) ))
-	[ "$( rigRowCount )" = 0 ] || LC_ALL=C head -3 "$rigTmp/said.out"
+	[ "$( rigRowCount )" = 0 ] || head -3 "$rigTmp/said.out"
 done <<< "$( LC_ALL=C find "$rigPackage/skillset" -name '*.routine.md' -type f | LC_ALL=C sort )"
 rigAssert "the routine set of the package ($rigRoutines routine documents): no row" "$rigRoutineRows" "0"
 

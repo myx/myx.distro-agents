@@ -91,7 +91,7 @@ rigSpawn(){ ## result name, member, routine short name
 	printf '%s' "$spawnRc" > "$rigTmp/$1.rc"
 }
 rigBriefs(){ ## member -- how many briefs its consoles were handed
-	ls "$rigTmp"/brief."$1".* 2> /dev/null | LC_ALL=C grep -c . || :
+	ls "$rigTmp"/brief."$1".* 2> /dev/null | grep -c . || :
 }
 rigWaitBriefs(){ ## member, how many -- waits up to fifteen seconds for that many briefs
 	local briefsLeft=75
@@ -103,12 +103,12 @@ rigSpawn first keeper-rig riglock &
 rigFirstJob=$!
 rigWaitBriefs keeper-rig 1
 rigAssert "the first start runs: its console is handed a brief"   "$( rigBriefs keeper-rig )" "1"
-rigAssert "the brief names the locking document"                  "$( LC_ALL=C grep -c -F 'note-20261019T0000Z-riglock-state-and-lock.md' "$rigTmp"/brief.keeper-rig.0 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "named"
+rigAssert "the brief names the locking document"                  "$( grep -c -F 'note-20261019T0000Z-riglock-state-and-lock.md' "$rigTmp"/brief.keeper-rig.0 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "named"
 
 echo "-- 2. while it holds the lock, a second start fails before any step runs --"
 rigSpawn second keeper-rig riglock
 rigAssert "the second start: exit non-zero, no brief handed, the locking document named" \
-	"$( [ "$( cat "$rigTmp/second.rc" )" -ne 0 ] && echo refused || echo started ):$( rigBriefs keeper-rig ):$( LC_ALL=C grep -c -F 'riglock-state-and-lock.md' "$rigTmp/second.out" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "refused:1:named"
+	"$( [ "$( cat "$rigTmp/second.rc" )" -ne 0 ] && echo refused || echo started ):$( rigBriefs keeper-rig ):$( grep -c -F 'riglock-state-and-lock.md' "$rigTmp/second.out" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "refused:1:named"
 
 echo "-- 3. another member's routine, locking its own note, starts meanwhile --"
 rigSpawn other keeper-other rigbetalock &
@@ -132,7 +132,7 @@ rigSpawn fresh keeper-rig rigfresh &
 rigFreshJob=$!
 rigWaitBriefs keeper-rig 3
 rigAssert "the start runs, and the document is there, locked by a session, in the state of its routine" \
-	"$( rigBriefs keeper-rig ):$( LC_ALL=C grep -c '^state: rigfresh-running$' "$rigFreshNote" 2> /dev/null ):$( LC_ALL=C grep -c '^session-id: .' "$rigFreshNote" 2> /dev/null )" "3:1:1"
+	"$( rigBriefs keeper-rig ):$( grep -c '^state: rigfresh-running$' "$rigFreshNote" 2> /dev/null ):$( grep -c '^session-id: .' "$rigFreshNote" 2> /dev/null )" "3:1:1"
 rigRelease
 
 if [ "$rigFailCount" -ne 0 ] ; then

@@ -93,17 +93,17 @@ rigVerdict(){ ## whether the last call returned at all
 echo "-- 1. a grep over a folder holding a fifo returns --"
 rigGrep content "$rigFolder" 'rig-alpha'
 rigAssert "the call returned rather than blocking on the fifo" "$( rigVerdict )" returned
-rigAssert "and it found the match in the file beside the fifo" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'note.txt:' )" 1
+rigAssert "and it found the match in the file beside the fifo" "$( printf '%s\n' "$rigOut" | grep -c -F 'note.txt:' )" 1
 
 echo "-- 2. and in the other two modes --"
 rigGrep files_with_matches "$rigFolder" 'rig-alpha'
-rigAssert "files_with_matches returns the file that holds the match" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'note.txt' )" 1
+rigAssert "files_with_matches returns the file that holds the match" "$( printf '%s\n' "$rigOut" | grep -c -F 'note.txt' )" 1
 rigGrep count "$rigFolder" 'rig-alpha'
 rigAssert "count returns rather than blocking" "$( rigVerdict )" returned
 
 echo "-- 3. a fifo is skipped, never searched and never named --"
 rigGrep content "$rigFolder" 'rig-alpha'
-rigAssert "the fifo is not named in the answer" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'request.fifo' )" 0
+rigAssert "the fifo is not named in the answer" "$( printf '%s\n' "$rigOut" | grep -c 'request.fifo' )" 0
 rigGrep content "$rigFolder/request.fifo" 'rig-alpha'
 rigAssert "a search naming the fifo itself answers without blocking" "$( rigVerdict )" returned
 
@@ -132,7 +132,7 @@ else
 	wait "$rigGrepPid" 2> /dev/null ; rigOut="$( cat "$rigTmp/out" )"
 fi
 rigAssert "a shell grep -r over the folder returns rather than blocking on the fifo" "$( rigVerdict )" returned
-rigAssert "and finds the match in the file beside the fifo, never naming the fifo" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'note.txt:' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'request.fifo' )" "1:0"
+rigAssert "and finds the match in the file beside the fifo, never naming the fifo" "$( printf '%s\n' "$rigOut" | grep -c -F 'note.txt:' ):$( printf '%s\n' "$rigOut" | grep -c 'request.fifo' )" "1:0"
 rigAssert "a grep of stdin through the guard reads stdin as before" "$( printf 'rig-alpha\n' | PATH="$rigGuardBin:$PATH" grep -c 'rig-alpha' )" 1
 echo "-- 6. the guard adds -D skip to a recursive grep only --"
 rigOldBin="$rigTmp/ws-old/.local/agents/guard-bin"

@@ -134,23 +134,23 @@ rigHolds(){ ## text
 }
 rigCount(){ ## text -- how many lines of the last output hold it
 	[ -f "$rigOut" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk -v wantText="$1" 'index($0, wantText) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$rigOut"
+	awk -v wantText="$1" 'index($0, wantText) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$rigOut"
 }
 rigFirstLine(){
 	[ -f "$rigOut" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut"
+	awk 'NR == 1 { print ; exit ; }' "$rigOut"
 }
 rigArrived(){ ## the sources of the `# arrived on:` lines, in order, spaced
 	LC_ALL=C awk '/^# arrived on: / { printf "%s ", substr($0, 15) ; }' "$rigOut"
 }
 rigReads(){ ## method, channel, optional ts
-	LC_ALL=C awk -v wantMethod="$1" -v wantChannel="$2" -v wantTs="${3:-}" '$1 == wantMethod && $2 == wantChannel && ( wantTs == "" || $3 == wantTs ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/api.log"
+	awk -v wantMethod="$1" -v wantChannel="$2" -v wantTs="${3:-}" '$1 == wantMethod && $2 == wantChannel && ( wantTs == "" || $3 == wantTs ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/api.log"
 }
 rigIndexOf(){ ## ts -- origin and seen of the index line of that message
-	LC_ALL=C awk -F'\t' -v want="$1" '$2 == want { print $4 " " $6 ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$rigChat/session.chat.index" 2> /dev/null || printf 'no-index'
+	awk -F'\t' -v want="$1" '$2 == want { print $4 " " $6 ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$rigChat/session.chat.index" 2> /dev/null || printf 'no-index'
 }
 rigPointer(){ ## reader
-	LC_ALL=C awk -F'\t' -v want="$1" '$1 == want { print $2 ; found = 1 ; } END { if ( ! found ) { print "none" ; } ; }' "$rigChat/session.chat.pointers" 2> /dev/null || printf 'no-pointers'
+	awk -F'\t' -v want="$1" '$1 == want { print $2 ; found = 1 ; } END { if ( ! found ) { print "none" ; } ; }' "$rigChat/session.chat.pointers" 2> /dev/null || printf 'no-pointers'
 }
 rigSeed(){ ## the thread of the session: its root before the launch, a reply of a person after it
 	rigThreadData CRIGSES01 "$(( rigNow - 400 )).000001" \
@@ -164,12 +164,12 @@ rigScene floor
 rigSeed
 rigPlain floor-in 2 --wait-source "file:$rigDir/none"
 ## The session runs no routine that declares the member's DMs, mentions or wake marker, so none of them is a source here.
-rigAssert "a session that has a folder: no replies source; the sources as read, shortest TTL first: the file named, the chat file" "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" )" "file:$rigDir/none chat:$rigSession"
-rigAssert "no TTL is said in the return: an agent never needs them"  "$( LC_ALL=C grep -c '^# ttl:' "$rigOut" )" 0
+rigAssert "a session that has a folder: no replies source; the sources as read, shortest TTL first: the file named, the chat file" "$( sed -n 's/^# sources: //p' "$rigOut" )" "file:$rigDir/none chat:$rigSession"
+rigAssert "no TTL is said in the return: an agent never needs them"  "$( grep -c '^# ttl:' "$rigOut" )" 0
 rigKey="rig-sess-nofolder"
 rigWait floor-none --wait-default --wait-session-id "rig-sess-nofolder" --wait-timeout 2 --wait-source "file:$rigDir/none"
 rigKey=""
-rigAssert "a session with no folder: no chat source (the replies alone, as ever), in the same read order" "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" )" "file:$rigDir/none replies:rig-sess-nofolder"
+rigAssert "a session with no folder: no chat source (the replies alone, as ever), in the same read order" "$( sed -n 's/^# sources: //p' "$rigOut" )" "file:$rigDir/none replies:rig-sess-nofolder"
 
 echo "-- 2. the file is brought up to date by the wait --"
 rigScene topup
@@ -227,7 +227,7 @@ rigHistory CRIGYYY01 "$( rigMsg "$(( rigNow - 80 )).000001" URIGOTHER RIG-Y-SECO
 rigPlain order-1 60 --wait-source slack:CRIGYYY01 --wait-source slack:CRIGXXX01 --wait-since-utime "$(( rigNow - 120 ))"
 rigAssert "the floor first: the replies to the run's own post, the session thread, then the rest by time, a source under one line while its messages run" "$( rigArrived )" "replies:rig-sess-order slack:$rigThread slack:CRIGXXX01 slack:CRIGYYY01 slack:CRIGXXX01 "
 rigAssert "each message once, oldest first among the rest"              "$( LC_ALL=C grep -o -E 'RIG-(X-FIRST|Y-SECOND|X-THIRD)' "$rigOut" | LC_ALL=C tr '\n' ' ' )" "RIG-X-FIRST RIG-Y-SECOND RIG-X-THIRD "
-rigAssert "and every block closed"                                     "$( LC_ALL=C grep -c '^# --- end ---$' "$rigOut" )" 5
+rigAssert "and every block closed"                                     "$( grep -c '^# --- end ---$' "$rigOut" )" 5
 
 echo "-- 6. the shape of the wait is the caller's --"
 rigScene shape
@@ -239,13 +239,13 @@ rigAssert "timeout 0 reads every source once and returns at once, with the floor
 echo "-- 7. what is refused --"
 rigScene refuse
 rigWait refuse-1 --wait-source scan:no-such-scan --wait-timeout 0
-rigAssert "a scan that is none of the tooling's"                       "$( rigFirstLine ):$( LC_ALL=C grep -c 'names no scan of the tooling' "$rigDir/refuse-1.err" )" "WAIT-RESULT: ERROR:1"
+rigAssert "a scan that is none of the tooling's"                       "$( rigFirstLine ):$( grep -c 'names no scan of the tooling' "$rigDir/refuse-1.err" )" "WAIT-RESULT: ERROR:1"
 rigWait refuse-2 --wait-source tagged:somebody-else --wait-timeout 0
-rigAssert "the tags of another member"                                 "$( rigFirstLine ):$( LC_ALL=C grep -c 'own tags only' "$rigDir/refuse-2.err" )" "WAIT-RESULT: ERROR:1"
+rigAssert "the tags of another member"                                 "$( rigFirstLine ):$( grep -c 'own tags only' "$rigDir/refuse-2.err" )" "WAIT-RESULT: ERROR:1"
 rigWait refuse-3 --wait-source chat:bad/name --wait-timeout 0
 rigAssert "a chat that is no session folder name"                      "$( rigFirstLine )" "WAIT-RESULT: ERROR"
 rigWait refuse-4 --wait-list-sources
-rigAssert "the kinds this build carries name the three new ones"       "$( LC_ALL=C grep -c -E '^(chat|scan|tagged)	' "$rigOut" )" 3
+rigAssert "the kinds this build carries name the three new ones"       "$( grep -c -E '^(chat|scan|tagged)	' "$rigOut" )" 3
 
 echo "-- 8. a message into the session thread that came before the member's own later post --"
 rigScene afterown

@@ -42,7 +42,7 @@ rigRun(){ ## result prefix, words... -- one call of DistroAgentsDispatcher.fn.sh
 	rigRc=$?
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 ## A run record, in the folder of its session; and the token file of a run.
 rigRecord(){ ## session, run, member, routine (or -), status, started, preset (or -), credential (or -), executing workspace
@@ -133,29 +133,29 @@ rigAssert "a record changed after the index: read again on the next read -- ra l
 sleep 1
 rigTokens run-b1 2000 900 100 200
 rigRun "$rigTmp/u2" --token-stats --by member
-rigAssert "a token file changed: read again; the rows of the other runs are as they were" "$( LC_ALL=C grep '^tokens	magic-coordinator	' "$rigTmp/u2.out" | LC_ALL=C cut -f2-7 | LC_ALL=C tr '\t' ' ' ) | $( LC_ALL=C diff "$rigTmp/runs.before" "$rigStats/runs.index" | LC_ALL=C grep -c '^[<>]' )" "magic-coordinator 1 2000 900 100 200 | 4"
+rigAssert "a token file changed: read again; the rows of the other runs are as they were" "$( LC_ALL=C grep '^tokens	magic-coordinator	' "$rigTmp/u2.out" | LC_ALL=C cut -f2-7 | LC_ALL=C tr '\t' ' ' ) | $( LC_ALL=C diff "$rigTmp/runs.before" "$rigStats/runs.index" | grep -c '^[<>]' )" "magic-coordinator 1 2000 900 100 200 | 4"
 sleep 1
 rigRecord run-n1 run-n1 keeper-y rc.routine.md spawn-succeeded "2026-10-21 08:00" p3 key-c ; rigTokens run-n1 7 8 9 10
 rigRun "$rigTmp/u3" --routine-stats rc.routine.md
-rigAssert "a new run appears on the next read" "$( LC_ALL=C cut -f2-5 "$rigTmp/u3.out" | LC_ALL=C tr '\t' ' ' ) $( LC_ALL=C sed -n 2,100p "$rigStats/runs.index" | LC_ALL=C grep -c . )" "rc.routine.md 1 1 0 7"
+rigAssert "a new run appears on the next read" "$( LC_ALL=C cut -f2-5 "$rigTmp/u3.out" | LC_ALL=C tr '\t' ' ' ) $( LC_ALL=C sed -n 2,100p "$rigStats/runs.index" | grep -c . )" "rc.routine.md 1 1 0 7"
 ## Two records changed at once: their ids are one a line, and `-v` refuses a newline in a value, so the awk that keeps the rows this
 ## work did not read loses all of them at the second id. The awk is fed through its environment now, and a failed append ends the read.
 sleep 1
 rigRecord run-a2 run-a2 magic-tester ra.routine.md spawn-succeeded "2026-10-19 10:00" p1 key-a
 rigRecord cow-1 run-c1 keeper-x ra.routine.md spawn-succeeded "2026-10-20 13:00" p2 key-a ws-other
 rigRun "$rigTmp/u4" --token-stats --by preset
-rigAssert "two runs changed since the index: no awk error, every preset's row, and no run's row lost from the index" "$( rigHas 'newline in string' "$rigTmp/u4.err" ) | $( LC_ALL=C cut -f2 "$rigTmp/u4.out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ) | $( LC_ALL=C sed -n 2,100p "$rigStats/runs.index" | LC_ALL=C grep -c . )" "0 | - p1 p2 p3  | 7"
+rigAssert "two runs changed since the index: no awk error, every preset's row, and no run's row lost from the index" "$( rigHas 'newline in string' "$rigTmp/u4.err" ) | $( LC_ALL=C cut -f2 "$rigTmp/u4.out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ) | $( LC_ALL=C sed -n 2,100p "$rigStats/runs.index" | grep -c . )" "0 | - p1 p2 p3  | 7"
 
 echo "-- 4. derived and rebuildable --"
 rigRun "$rigTmp/c1" --stats-check
-rigAssert "the store, up to date, is what a rebuild gives: same" "$rigRc $( LC_ALL=C cat "$rigTmp/c1.out" )" "0 STATS-CHECK: same (7 run(s))"
+rigAssert "the store, up to date, is what a rebuild gives: same" "$rigRc $( cat "$rigTmp/c1.out" )" "0 STATS-CHECK: same (7 run(s))"
 cp -R "$rigStats" "$rigTmp/stats.kept"
 rm -rf "$rigStats"
 rigRun "$rigTmp/c2" --rebuild-stats
 rigAssert "deleted and rebuilt from the run records: every index is equal to what it was (the free test)" "$( for rigI in runs routines tokens ; do cmp -s "$rigStats/$rigI.index" "$rigTmp/stats.kept/$rigI.index" && printf 'same ' || printf 'DIFF ' ; done)" "same same same "
-LC_ALL=C awk -F'\t' -v OFS='\t' '$1 == "run-a1" { $14 = 999 ; } { print ; }' "$rigStats/runs.index" > "$rigTmp/runs.edited" && cp "$rigTmp/runs.edited" "$rigStats/runs.index"
+awk -F'\t' -v OFS='\t' '$1 == "run-a1" { $14 = 999 ; } { print ; }' "$rigStats/runs.index" > "$rigTmp/runs.edited" && cp "$rigTmp/runs.edited" "$rigStats/runs.index"
 rigRun "$rigTmp/c3" --stats-check
-rigAssert "a hand edit of an index: rc 1, the file named, the rows that differ shown" "$rigRc $( rigHas 'STATS-CHECK: runs.index differs from the rebuild' "$rigTmp/c3.out" ) $( LC_ALL=C grep -c '^< run-a1' "$rigTmp/c3.out" )" "1 1 1"
+rigAssert "a hand edit of an index: rc 1, the file named, the rows that differ shown" "$rigRc $( rigHas 'STATS-CHECK: runs.index differs from the rebuild' "$rigTmp/c3.out" ) $( grep -c '^< run-a1' "$rigTmp/c3.out" )" "1 1 1"
 rigRun "$rigTmp/c4" --rebuild-stats
 rm -f "$rigAgents/spawned/run-n1/run-n1.spawn.md"
 sleep 1
@@ -183,11 +183,11 @@ mv "$rigAgents/spawned/ses-j/run-j1.spawn.md" "$rigAgents/spawned/ses-j/ses-j.sp
 rigRecord ses-j run-j2 keeper-j rj.routine.md spawn-succeeded "2026-10-22 09:00" - - ; rigTokens run-j2 1 1 1 1
 rigRun "$rigTmp/j1" --rebuild-stats
 rigRun "$rigTmp/j2" --run-stats
-rigAssert "the record named after its session carries the session's sum, once; a run with its own sum keeps its own" "$( LC_ALL=C awk -F'\t' '$2 == "run-j1" || $2 == "run-j2" { printf "%s=%s,%s,%s,%s ", $2, $15, $16, $17, $18 ; }' "$rigTmp/j2.out" )" "run-j1=1000,200,30,4 run-j2=1,1,1,1 "
+rigAssert "the record named after its session carries the session's sum, once; a run with its own sum keeps its own" "$( awk -F'\t' '$2 == "run-j1" || $2 == "run-j2" { printf "%s=%s,%s,%s,%s ", $2, $15, $16, $17, $18 ; }' "$rigTmp/j2.out" )" "run-j1=1000,200,30,4 run-j2=1,1,1,1 "
 sleep 1
 rigTokens ses-j 2000 200 30 4
 rigRun "$rigTmp/j2" --run-stats
-rigAssert "the session's sum moved after the index: read again on the next read" "$( LC_ALL=C awk -F'\t' '$2 == "run-j1" || $2 == "run-j2" { printf "%s=%s,%s,%s,%s ", $2, $15, $16, $17, $18 ; }' "$rigTmp/j2.out" )" "run-j1=2000,200,30,4 run-j2=1,1,1,1 "
+rigAssert "the session's sum moved after the index: read again on the next read" "$( awk -F'\t' '$2 == "run-j1" || $2 == "run-j2" { printf "%s=%s,%s,%s,%s ", $2, $15, $16, $17, $18 ; }' "$rigTmp/j2.out" )" "run-j1=2000,200,30,4 run-j2=1,1,1,1 "
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ DISPATCHER STATS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

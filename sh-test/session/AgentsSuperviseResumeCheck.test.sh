@@ -29,7 +29,7 @@ rigCleanup(){
 	local cleanOne cleanLeft=30
 	: > "$rigTmp/release"
 	while [ "$cleanLeft" -gt 0 ] ; do
-		cleanOne="$( LC_ALL=C grep -c -x -F -- 'status: spawn-started' "$rigSp"/*/*.spawn.md 2> /dev/null | LC_ALL=C awk -F: '$2 > 0' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+		cleanOne="$( grep -c -x -F -- 'status: spawn-started' "$rigSp"/*/*.spawn.md 2> /dev/null | awk -F: '$2 > 0' | wc -l | LC_ALL=C tr -d ' ' )"
 		[ "$cleanOne" = 0 ] || [ "$cleanLeft" -lt 15 ] || { sleep 1 ; cleanLeft=$(( cleanLeft - 1 )) ; continue ; }
 		break
 	done
@@ -62,7 +62,7 @@ printf '%s\n' '#!/bin/sh' '## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) -- 
 	'exit 0' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 : > "$rigTmp/launches"
-rigLaunches(){ LC_ALL=C wc -l < "$rigTmp/launches" | LC_ALL=C tr -d ' ' ; }
+rigLaunches(){ wc -l < "$rigTmp/launches" | LC_ALL=C tr -d ' ' ; }
 
 rigPass=0
 rigFail=0
@@ -154,7 +154,7 @@ sleep 300 > /dev/null 2>&1 < /dev/null &
 rigNewerPid=$!
 rigPids="$rigPids $rigNewerPid"
 sleep 1
-rigNewerStart="$( { LC_ALL=C ps -o lstart= -p "$rigNewerPid" 2> /dev/null ; } | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+rigNewerStart="$( { LC_ALL=C ps -o lstart= -p "$rigNewerPid" 2> /dev/null ; } | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 [ -n "$rigNewerStart" ] || rigRefuse "a process of this host could not be named with when it began"
 rigRecord rigdead2 keeper-rig spawn-succeeded "spawns: item-held
 cli: deepseek
@@ -165,34 +165,34 @@ rigRecord rignewer keeper-rig spawn-started "run-process: $rigNewerPid $rigNewer
 cli: deepseek
 cli-setting: lab-deepseek-flash+-"
 ## The item is the dead run's, and its own `spawn-id` now names the newer run: the case the guard is for.
-LC_ALL=C awk '{ if ( $0 == "spawn-id: rigdead2" ) { print "spawn-id: rignewer" ; next ; } ; print ; }' "$rigData/board/review/item-held.md" \
+awk '{ if ( $0 == "spawn-id: rigdead2" ) { print "spawn-id: rignewer" ; next ; } ; print ; }' "$rigData/board/review/item-held.md" \
 	| rigStoreItem "$rigData" board review item-held.md || rigRefuse "the item of the newer run could not be written"
 sleep 1
 
 echo "-- 1. a run that ended with no handback, past the sleep, is resumed --"
 rigOut="$( rigResume )"
-rigAssert "the run is resumed" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^resumed .* rigdead ' )" "1"
+rigAssert "the run is resumed" "$( printf '%s\n' "$rigOut" | grep -c '^resumed .* rigdead ' )" "1"
 rigAssert "and one launch starts it again" "$( rigLaunches )" "1"
 rigAssert "and its item is out of review" "$( rigItemIn item-dead )" "running"
 rigAssert "and the line names the item and how it was started" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -e 'item-dead' -e 'new process' )" "1"
+	"$( printf '%s\n' "$rigOut" | grep -c -e 'item-dead' -e 'new process' )" "1"
 
 echo "-- 2. the control runs, each held where it lies --"
-rigAssert "a run still open is held" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^resumed .* rigopen ' )" "0"
-rigAssert "a dismissed run is held" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^resumed .* rigdism ' )" "0"
+rigAssert "a run still open is held" "$( printf '%s\n' "$rigOut" | grep -c '^resumed .* rigopen ' )" "0"
+rigAssert "a dismissed run is held" "$( printf '%s\n' "$rigOut" | grep -c '^resumed .* rigdism ' )" "0"
 rigAssert "a run ended inside the sleep is held, and says so" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -e '^held .* rigyoun .*inside the' -e '^resumed .* rigyoun ' )" "1"
-rigAssert "a work-duty run is left to its scheduler" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^resumed .* rigduty ' )" "0"
-rigAssert "an item waiting for its reviewer is held, naming the reason" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^held .* rigrevd .* review-requested' )" "1"
-rigAssert "an item not in review is held, naming its state" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^held .* rigproc .* processed' )" "1"
+	"$( printf '%s\n' "$rigOut" | grep -c -e '^held .* rigyoun .*inside the' -e '^resumed .* rigyoun ' )" "1"
+rigAssert "a work-duty run is left to its scheduler" "$( printf '%s\n' "$rigOut" | grep -c '^resumed .* rigduty ' )" "0"
+rigAssert "an item waiting for its reviewer is held, naming the reason" "$( printf '%s\n' "$rigOut" | grep -c '^held .* rigrevd .* review-requested' )" "1"
+rigAssert "an item not in review is held, naming its state" "$( printf '%s\n' "$rigOut" | grep -c '^held .* rigproc .* processed' )" "1"
 rigAssert "a run whose item a newer live run holds is held, and it is never started again" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -e '^held .* rigdead2 .* a newer run rignewer holds its item' -e '^resumed .* rigdead2 ' )" "1"
+	"$( printf '%s\n' "$rigOut" | grep -c -e '^held .* rigdead2 .* a newer run rignewer holds its item' -e '^resumed .* rigdead2 ' )" "1"
 rigAssert "and no launch was made for it" "$( rigLaunches )" "1"
 
 echo "-- 3. the sleep is a setting --"
 rigOut="$( rigResume SUPERVISE_RESUME_SECONDS=1 )"
 rigAssert "the run that ended a moment ago is resumed under a one-second sleep" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^resumed .* rigyoun ' )" "1"
+	"$( printf '%s\n' "$rigOut" | grep -c '^resumed .* rigyoun ' )" "1"
 rigAssert "and it is launched" "$( rigLaunches )" "2"
 
 echo "-- 4. nothing stays running behind this check --"

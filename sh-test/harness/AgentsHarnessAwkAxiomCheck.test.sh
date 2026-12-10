@@ -65,13 +65,13 @@ rigAssert 'a $'\''...'\'' string naming awk opens no region' \
 	"$( rigFlagsShell '	$'\''Fill.awk: the slot {{name}} has no value\nrc=4'\''' )" clean
 echo "-- a program opened and closed on one shell line is checked, and only its own command counts --"
 rigAssert 'a one-line awk program with no ; before its } is flagged' \
-	"$( rigFlagsShell '	n="$( LC_ALL=C awk '\''END { print NR }'\'' f )"' )" flagged
+	"$( rigFlagsShell '	n="$( awk '\''END { print NR }'\'' f )"' )" flagged
 rigAssert 'the same with ; before its } is clean' \
-	"$( rigFlagsShell '	n="$( LC_ALL=C awk '\''END { print NR ; }'\'' f )"' )" clean
+	"$( rigFlagsShell '	n="$( awk '\''END { print NR ; }'\'' f )"' )" clean
 rigAssert 'a quoted payload after a closed $( ... | awk ... ) is no awk program' \
 	"$( rigFlagsShell '	printf '\''%s'\'' '\''{"d":"'\''"$( printf x | LC_ALL=C awk -f e.awk )"'\''"}}'\''' )" clean
 rigAssert 'a sed after an awk in one pipeline is no awk program' \
-	"$( rigFlagsShell '	LC_ALL=C awk '\''{ print ; }'\'' f | sed '\''s/a}/b/'\''' )" clean
+	"$( rigFlagsShell '	awk '\''{ print ; }'\'' f | sed '\''s/a}/b/'\''' )" clean
 
 echo "-- the package holds to it: every awk source, found rather than listed --"
 rigAwkFiles=()

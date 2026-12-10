@@ -83,19 +83,19 @@ rigDm(){ ## result file, the address-to word (may be empty); rigFloor, rigDmId, 
 		bash "$rigFn" $rigOp magic-team "${rigTarget:-${rigDmId:-DRIGJULIA1}:1700000000.000001}" --identity-bot ${2:+--address-to "$2"} --from-stdin ) > "$1" 2>&1
 	printf '%s' "$?" > "$1.rc"
 }
-rigCount(){ LC_ALL=C grep -c '^chat.postMessage$' "$rigTmp/scenario/calls.log" 2> /dev/null || :; }
+rigCount(){ grep -c '^chat.postMessage$' "$rigTmp/scenario/calls.log" 2> /dev/null || :; }
 ## Under a message the bot posted, so the rule of the one other party decides, not the author of the message a reply answers.
 rigRoot='"bot_id":"BRIG00001",'
 rigDm "$rigTmp/a" URIGLENA001
-rigAssert "an account that is not the other party: posted, addressed to the other party instead, and the send says so" "$( cat "$rigTmp/a.rc" ) $( LC_ALL=C grep -c 'addressed to that party in place of URIGLENA001' "$rigTmp/a" ) $( rigCount )" "0 1 1"
-rigAssert "the swapped header names the party, never the account the caller gave" "$( LC_ALL=C grep -c 'URIGLENA001' "$rigTmp/scenario/calls.log" 2> /dev/null || : )" "0"
+rigAssert "an account that is not the other party: posted, addressed to the other party instead, and the send says so" "$( cat "$rigTmp/a.rc" ) $( grep -c 'addressed to that party in place of URIGLENA001' "$rigTmp/a" ) $( rigCount )" "0 1 1"
+rigAssert "the swapped header names the party, never the account the caller gave" "$( grep -c 'URIGLENA001' "$rigTmp/scenario/calls.log" 2> /dev/null || : )" "0"
 rigRoot=""
 rigDm "$rigTmp/b" URIGJULIA1
 rigAssert "the other party itself: posted" "$( cat "$rigTmp/b.rc" ) $( rigCount )" "0 2"
 rigDm "$rigTmp/c" ""
 rigAssert "no address at all: posted, the other party inferred" "$( cat "$rigTmp/c.rc" ) $( rigCount )" "0 3"
 ## Whether the last post's body names an account: tagged or untagged.
-rigTagged(){ LC_ALL=C grep -q -F "$1" "$rigTmp/scenario/post.body" 2> /dev/null && printf tagged || printf untagged ; }
+rigTagged(){ grep -q -F "$1" "$rigTmp/scenario/post.body" 2> /dev/null && printf tagged || printf untagged ; }
 rigFloor=""
 rigDm "$rigTmp/j" ""
 rigAssert "control: the tooling's own post in a person's thread, naming nobody, is addressed to the author it answers" "$( cat "$rigTmp/j.rc" ) $( rigCount ) $( rigTagged URIGJULIA1 )" "0 4 tagged"
@@ -134,15 +134,15 @@ rigDm "$rigTmp/m3" ""
 rigAssert "a member's post naming nobody, at the top of his conversation: posted, never addressed to him" "$( cat "$rigTmp/m3.rc" ) $( rigCount ) $( rigTagged URIGOWNER01 )" "0 11 untagged"
 rigTarget="" ; rigBody="Round 6 done, next the close."
 rigDm "$rigTmp/m4" human-owner
-rigAssert "a member's post to the raw id of its session thread, addressed to him: refused, names magic-coordinator, posts nothing" "$( rigRefused "$rigTmp/m4" ) $( LC_ALL=C grep -c 'Address it to magic-coordinator' "$rigTmp/m4" || : ) $( rigCount )" "refused 1 11"
+rigAssert "a member's post to the raw id of its session thread, addressed to him: refused, names magic-coordinator, posts nothing" "$( rigRefused "$rigTmp/m4" ) $( grep -c 'Address it to magic-coordinator' "$rigTmp/m4" || : ) $( rigCount )" "refused 1 11"
 rigTarget=session-current ; rigBody="Round 7 done, next the sweep."
 rigDm "$rigTmp/m5" human-owner
-rigAssert "the same post to session-current: refused, names magic-coordinator, posts nothing" "$( rigRefused "$rigTmp/m5" ) $( LC_ALL=C grep -c 'Address it to magic-coordinator' "$rigTmp/m5" || : ) $( rigCount )" "refused 1 11"
+rigAssert "the same post to session-current: refused, names magic-coordinator, posts nothing" "$( rigRefused "$rigTmp/m5" ) $( grep -c 'Address it to magic-coordinator' "$rigTmp/m5" || : ) $( rigCount )" "refused 1 11"
 rigSess="" ; rigTarget="" ; rigBody=""
 ## A reply under the other party's own message, naming another account, goes to that party, and the send says so.
 rigDmId="" ; rigParty="" ; rigRoot="" ; rigBody="Noted, the review is next."
 rigDm "$rigTmp/n1" URIGLENA001
-rigAssert "a reply under the other party's message naming another account: posted, addressed to the party, and the send says so" "$( cat "$rigTmp/n1.rc" ) $( LC_ALL=C grep -c "this reply answers URIGJULIA1's message" "$rigTmp/n1" ) $( rigCount ) $( rigTagged URIGJULIA1 )" "0 1 12 tagged"
+rigAssert "a reply under the other party's message naming another account: posted, addressed to the party, and the send says so" "$( cat "$rigTmp/n1.rc" ) $( grep -c "this reply answers URIGJULIA1's message" "$rigTmp/n1" ) $( rigCount ) $( rigTagged URIGJULIA1 )" "0 1 12 tagged"
 ## In his conversation a post naming another account is never re-addressed to him, by his conversation or by his message.
 rigDmId=DRIGOWNER1 ; rigParty=URIGOWNER01 ; rigRoot='"bot_id":"BRIG00001",' ; rigBody="Round 8 done, next the index."
 rigDm "$rigTmp/o1" URIGLENA001

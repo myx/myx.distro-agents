@@ -53,7 +53,7 @@ printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: rig-member\nstatus: spawn-f
 	> "$rigWs/.local/agents/spawned/$rigSid/$rigSid.spawn.md"
 rigArgs="$( rigRestartCall "$rigWs/.local/agents/spawned/$rigSid/$rigSid.spawn.md" )"
 rigAssert "the spawn args carry the session id" "$( printf '%s\n' "$rigArgs" | LC_ALL=C grep -c -- "--session-id $rigSid" )" "1"
-rigAssert "and the record carried no thread" "$( LC_ALL=C grep -c '^session-thread:' "$rigWs/.local/agents/spawned/$rigSid/$rigSid.spawn.md" )" "0"
+rigAssert "and the record carried no thread" "$( grep -c '^session-thread:' "$rigWs/.local/agents/spawned/$rigSid/$rigSid.spawn.md" )" "0"
 echo "-- 2. the control: a record that names another session passes that one --"
 rigSid2="rig-session-b"
 mkdir -p "$rigWs/.local/agents/spawned/$rigSid2" "$rigWs/.local/agents/sessions/$rigSid2"

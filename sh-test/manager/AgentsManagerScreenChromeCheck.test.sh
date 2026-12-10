@@ -38,7 +38,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigLine(){ ## tag, line counted from 1 -- that line of the screen, as drawn
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/|$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/|$//'
 }
 rigLines(){ ## tag -- how many lines that screen has
 	printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^$1|" || :
@@ -58,10 +58,10 @@ rigRole(){ ## tag, line counted from 1, the cells from and to counted from 1 -- 
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -n "${2}p" | LC_ALL=C cut -c"$3-$4"
 }
 rigHas(){ ## tag, text -- how many lines of that screen hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigSqueeze(){ ## a line with every run of spaces as one
-	LC_ALL=C sed -e 's/  */ /g'
+	sed -e 's/  */ /g'
 }
 rigRun(){ ## driver commands on standard input, run with sixty running sessions listed and entered; the output is kept in rigOut
 	rigOut="$( {
@@ -104,7 +104,7 @@ rigAssert "the @ between the workspace and the machine has a look of its own, ap
 rigAssert "each window carries its title in the middle of its top border" "[$( rigVal viewTitle )] [$( rigVal listTitle )]" "[Active Sessions [wrap]] [Active Sessions]"
 rigAssert "the active window, the list, has a double frame with the icons of Turbo Vision, the box that closes and the one that zooms, and the other a single one" "[$( rigVal corners )]" "[┌───────────────────────────── Active Sessions [wrap] ─────────────────────────────┐╔═[■]════ Active Sessions ═════[↕]═╗]"
 rigAssert "a list longer than its window has a scroll bar for its right border, and so has the other window, whose table of all sixty sessions is longer than it is" "[$( rigVal barTop )][$( rigVal barThumb )][$( rigVal barTrack )][$( rigVal barEnd )] [$( rigVal viewSide )] $( rigVal a.rows )" "[▲][■][▒][▼] [▒] 61"
-rigAssert "the bottom borders of the two windows are plain, but for the count of the rows of a table: the counters and the load are the dashboard's" "[$( rigVal foot )] [$( rigVal load )] $( rigVal a.counters | LC_ALL=C grep -c 'load=0.42' )" "[60 rows] [] 1"
+rigAssert "the bottom borders of the two windows are plain, but for the count of the rows of a table: the counters and the load are the dashboard's" "[$( rigVal foot )] [$( rigVal load )] $( rigVal a.counters | grep -c 'load=0.42' )" "[60 rows] [] 1"
 rigAssert "the last line names the keys that work now, each key in the look of a hot letter" "[$( rigVal status )] $( rigRole r 40 1 16 )" "[ ENTER Open  BSP Up  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut  t Sort] mhhhhhmmmmmmmhhh"
 rigAssert "Tab makes the other window the active one: the frames change places" "$( rigVal t.focus ) [$( rigVal cornersT )]" "view [╔═[■]═════════════════════════ Active Sessions [wrap] ═════════════════════════[↕]═╗┌──────── Active Sessions ─────────┐]"
 rigAssert "and the status line names the keys of that window"        "[$( rigVal statusT )]" "[ / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut  t Sort]"
@@ -154,7 +154,7 @@ RIGSCRIPT
 rigAssert "F10 opens the first menu, its bar on its first item"     "$( rigVal m.menu )" "go:dashboard"
 rigAssert "the pull-down is a frame with its items, their keys at the right, and a line between two groups" "$( rigHas m '┌───' ) $( rigHas m '│ Pending Questions        2 │' ) $( rigHas m '│ Exit                    ^X │' ) $( rigHas m '│ Open                 ENTER │' ) $( rigHas m '│ Up one level           BSP │' ) $( rigHas m '├───' ) $( rigHas m '└───' )" "1 1 1 1 1 2 2"
 rigAssert "the item the bar is on stands in the look of the bar, another has its hot letter in a look of its own, and the pull-down has a shadow" "$( rigRole mr 3 4 9 ) $( rigRole mr 4 4 9 ) $( rigRole mr 4 34 35 )" "moOooo mmhmmm ww"
-rigAssert "the status line names the keys of a menu"                 "$( rigLine m 40 | LC_ALL=C sed -e 's/  *$//' )" " ENTER Choose  ESC Close  ←/→ Menus  UP/DN Items"
+rigAssert "the status line names the keys of a menu"                 "$( rigLine m 40 | sed -e 's/  *$//' )" " ENTER Choose  ESC Close  ←/→ Menus  UP/DN Items"
 rigAssert "Down moves the bar"                                       "$( rigVal m2.menu )" "go:activity"
 rigAssert "Right opens the menu beside it"                           "$( rigVal s.menu )" "session:kill"
 rigAssert "an item that does not apply to the row selected is greyed" "$( rigRole sr 4 9 14 )" "xxxxxx"
@@ -176,7 +176,7 @@ roles shr
 RIGSCRIPT
 	## The shadow is two cells wide in Turbo Vision, one in Magic; the right edge is read off the first item.
 	rigWide=2 ; [ "$rigStyle" = tv ] || rigWide=1
-	rigEdge="$( rigLine shr 3 | LC_ALL=C sed -e 's/^\(...[mhoOx]*\).*/\1/' )" ; rigEdge="${#rigEdge}"
+	rigEdge="$( rigLine shr 3 | sed -e 's/^\(...[mhoOx]*\).*/\1/' )" ; rigEdge="${#rigEdge}"
 	rigBeside="" ; rigRow=3
 	while [ "$( rigRole shr "$rigRow" 4 4 )" = m ] ; do
 		case "$( rigLine sh "$rigRow" )" in *├*|*' ───'*) rigBeside="$rigBeside $( rigRole shr "$rigRow" $(( rigEdge + 1 )) $(( rigEdge + rigWide )) )" ;; esac
@@ -272,7 +272,7 @@ get mDown
 cells mGapDown 2 1 119
 RIGSCRIPT
 	rigAssert "in $rigStyle the line under each window's top is empty, also scrolled down; the pane's first line and the list's first row, in the bar's look, beside the ↑, stand under it" \
-		"$( rigVal style.refused )[$( rigVal mGapView | LC_ALL=C tr -d ' ' )][$( rigVal mGapList | LC_ALL=C tr -d ' ' )][$( rigVal mGapDown | LC_ALL=C tr -d ' ' )] $( [ "$( rigVal mFirstView )" = "$rigTvFirstView" ] && echo same || echo moved ) $( rigVal mFirstRow | LC_ALL=C grep -c -F '..' ) $( rigRole mr 4 87 90 ) [$( rigVal mUp )] $( [ "$( rigVal mDown.top )" -gt 0 ] && echo scrolled )" \
+		"$( rigVal style.refused )[$( rigVal mGapView | LC_ALL=C tr -d ' ' )][$( rigVal mGapList | LC_ALL=C tr -d ' ' )][$( rigVal mGapDown | LC_ALL=C tr -d ' ' )] $( [ "$( rigVal mFirstView )" = "$rigTvFirstView" ] && echo same || echo moved ) $( rigVal mFirstRow | grep -c -F '..' ) $( rigRole mr 4 87 90 ) [$( rigVal mUp )] $( [ "$( rigVal mDown.top )" -gt 0 ] && echo scrolled )" \
 		"[][][] same 1 RRRR [↑] scrolled"
 	rigAssert "in $rigStyle each window holds a line less than in Turbo Vision, and a click lands on the row drawn there" "$( rigVal m.viewHeight ) $( rigVal m.listHeight ) $( rigVal mClick.index )" "$(( ${rigTvHeights% *} - 1 )) $(( ${rigTvHeights#* } - 1 )) 1"
 done
@@ -285,7 +285,7 @@ cells cFirstRow 2 85 119
 mouse click 100 5
 get cClick
 RIGSCRIPT
-	rigAssert "in $rigStyle the first row stands right under the top, as before" "$( rigVal cFirstRow | LC_ALL=C grep -c -F '..' ) $( rigVal c.viewHeight ) $( rigVal c.listHeight ) $( rigVal cClick.index )" "1 $rigTvHeights 3"
+	rigAssert "in $rigStyle the first row stands right under the top, as before" "$( rigVal cFirstRow | grep -c -F '..' ) $( rigVal c.viewHeight ) $( rigVal c.listHeight ) $( rigVal cClick.index )" "1 $rigTvHeights 3"
 done
 
 echo "-- the menus follow the view --"
@@ -349,10 +349,10 @@ style mc
 get retired
 RIGSCRIPT
 rigAssert "F9 takes the next style at once, and the status line says which" "$( rigVal tv.style ) $( rigVal bw.style ) [$( rigVal bw.notice )] $( rigVal magic.style ) [$( rigVal magic.notice )]" "tv bw [interface style: Basic B/W - System] nu [interface style: Magic - System]"
-rigAssert "Basic B/W is the next: it draws what Turbo Vision draws, cell for cell, but for the icons of Turbo Vision in the frame of the active window" "$( rigVal bw.style ) $( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^b|//p' | LC_ALL=C sed -n '1,39p' )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^t|//p' | LC_ALL=C sed -n '1,39p' | LC_ALL=C sed -e 's/═\[■\]═/═════/' -e 's/═\[↕\]═/═════/' )" ] && echo same || echo differs ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^t|' | LC_ALL=C grep -c -F -e '═[■]═' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^t|' | LC_ALL=C grep -c -F -e '═[↕]═' )" "bw same 1 1"
+rigAssert "Basic B/W is the next: it draws what Turbo Vision draws, cell for cell, but for the icons of Turbo Vision in the frame of the active window" "$( rigVal bw.style ) $( [ "$( printf '%s\n' "$rigOut" | sed -n 's/^b|//p' | sed -n '1,39p' )" = "$( printf '%s\n' "$rigOut" | sed -n 's/^t|//p' | sed -n '1,39p' | sed -e 's/═\[■\]═/═════/' -e 's/═\[↕\]═/═════/' )" ] && echo same || echo differs ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^t|' | grep -c -F -e '═[■]═' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^t|' | grep -c -F -e '═[↕]═' )" "bw same 1 1"
 rigAssert "and after the last style comes the first again"          "$( rigVal back.style )" "tv"
 rigAssert "a name that is no style is refused, and the style stays"  "$( rigVal style.refused ) $( rigVal still.style )" "nonsense tv"
-rigAssert "the compact style is retired: its name is no style any more" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^style.refused=//p' | LC_ALL=C tr '\n' ' ' )$( rigVal retired.style )" "nonsense mc tv"
+rigAssert "the compact style is retired: its name is no style any more" "$( printf '%s\n' "$rigOut" | sed -n 's/^style.refused=//p' | LC_ALL=C tr '\n' ' ' )$( rigVal retired.style )" "nonsense mc tv"
 
 echo "-- the real screen, on a terminal with colours and on one with none --"
 rigPty 100 30 "Magic-Team (Agents)" '\ex' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
@@ -394,10 +394,10 @@ turn
 cells w60 0 0 40
 roles r60
 RIGSCRIPT
-rigAssert "with room for all of it the workspace, the machine by its full name, and the clock stand whole" "[$( rigVal w120 | LC_ALL=C sed -e 's/^ *//' )]" "[workspace.mdci@magic-mac-studio.office.example.net  12:34:56]"
-rigAssert "the workspace's name is cut first, from its left, with the cut mark" "[$( rigVal w96 | LC_ALL=C sed -e 's/^ *//' )]" "[…i@magic-mac-studio.office.example.net  12:34:56]"
-rigAssert "then the clock loses its seconds, and only then the machine's name its start, never its end" "[$( rigVal w90 | LC_ALL=C sed -e 's/^ *//' )] [$( rigVal w60 )]" "[…@…ic-mac-studio.office.example.net  12:34] [ ≡  Go  View  Help  …@…ample.net  12:34]"
-rigAssert "the @ keeps its own look"                                  "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^r60|//p' | LC_ALL=C sed -n '1p' | LC_ALL=C tr -d -c '@' )" "@"
+rigAssert "with room for all of it the workspace, the machine by its full name, and the clock stand whole" "[$( rigVal w120 | sed -e 's/^ *//' )]" "[workspace.mdci@magic-mac-studio.office.example.net  12:34:56]"
+rigAssert "the workspace's name is cut first, from its left, with the cut mark" "[$( rigVal w96 | sed -e 's/^ *//' )]" "[…i@magic-mac-studio.office.example.net  12:34:56]"
+rigAssert "then the clock loses its seconds, and only then the machine's name its start, never its end" "[$( rigVal w90 | sed -e 's/^ *//' )] [$( rigVal w60 )]" "[…@…ic-mac-studio.office.example.net  12:34] [ ≡  Go  View  Help  …@…ample.net  12:34]"
+rigAssert "the @ keeps its own look"                                  "$( printf '%s\n' "$rigOut" | sed -n 's/^r60|//p' | sed -n '1p' | LC_ALL=C tr -d -c '@' )" "@"
 
 echo "-- the exit: Esc and then x as a terminal sends it and as a hand types it, Ctrl-X, and what Option types on a Mac --"
 rigPty 100 30 "Magic-Team (Agents)" '\e\px' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
@@ -421,7 +421,7 @@ keys ESC
 keys CTRL-x
 get tvOut
 RIGSCRIPT
-rigAssert "the status line of Turbo Vision names Ctrl-X as the exit, and so does the item of its menu" "$( rigVal tvStatus | LC_ALL=C grep -c -F '^X Exit' ) $( rigVal tvStatus | LC_ALL=C grep -c -F 'Alt-' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F '│ Exit                    ^X │' )" "1 0 1"
+rigAssert "the status line of Turbo Vision names Ctrl-X as the exit, and so does the item of its menu" "$( rigVal tvStatus | grep -c -F '^X Exit' ) $( rigVal tvStatus | grep -c -F 'Alt-' ) $( printf '%s\n' "$rigOut" | grep -c -F '│ Exit                    ^X │' )" "1 0 1"
 rigAssert "Ctrl-X ends the screen in Turbo Vision"                    "$( rigVal tvOut.quit )" "yes"
 for rigStyle in bw magic ; do
 	rigScript <<RIGSCRIPT

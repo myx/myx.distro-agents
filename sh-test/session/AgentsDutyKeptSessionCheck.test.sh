@@ -29,7 +29,7 @@ printf 'status: active\n' > "$rigMembers/$rigMember/SKILL.md"
 printf '# armed\n' > "$rigMembers/$rigMember/$rigMember.armed.md"
 rigHost="$( hostname -s 2> /dev/null )"
 [ -n "$rigHost" ] || rigRefuse "the host has no name, so no record could be read as this host's"
-rigLiveAt="$( LC_ALL=C ps -o lstart= -p "$rigLivePid" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+rigLiveAt="$( LC_ALL=C ps -o lstart= -p "$rigLivePid" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 [ -n "$rigLiveAt" ] || rigRefuse "the stand-in run has no start time, so no record of it could be made"
 rigPassCount=0
 rigFailCount=0
@@ -86,9 +86,9 @@ rigRun(){
 			rigLiveDuty="$( AgentsToolsScheduleWorkDutyRecord "$RIG_MEMBER" )"
 			printf "live-duty: %s\n" "${rigLiveDuty##*/}"
 		' > "$rigTmp/run.out" 2>&1
-	printf '%s' "$( LC_ALL=C sed -n 's/^work-duty\.//p' "$rigTmp/calls" | LC_ALL=C tr '\n' ' ' )"
+	printf '%s' "$( sed -n 's/^work-duty\.//p' "$rigTmp/calls" | LC_ALL=C tr '\n' ' ' )"
 }
-rigLiveDutyRead(){ LC_ALL=C sed -n 's/^live-duty: //p' "$rigTmp/run.out" ; }
+rigLiveDutyRead(){ sed -n 's/^live-duty: //p' "$rigTmp/run.out" ; }
 rigReset(){
 	rm -rf -- "$rigSpawned" "$rigWs/.local/agents/liveness" "$rigKept" 2> /dev/null
 	mkdir -p "$rigSpawned" || exit 1

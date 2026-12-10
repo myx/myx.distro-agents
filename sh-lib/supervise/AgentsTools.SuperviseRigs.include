@@ -51,6 +51,6 @@ AgentsToolsSuperviseRigs(){ ## workspace
 		printf '%s\t%s\n' "$rigsRoot" "${rigsOwner:--}"
 	done <<< "$( {
 		[ -z "$rigsHere" ] || printf '%s\n' "$rigsHere"
-		LocalToolsPlacesMergedText "$rigsHere" quiet | LC_ALL=C awk -F'\t' '$2 == "workspace" && $4 ~ /^\// { print $4 ; }'
+		LocalToolsPlacesMergedText "$rigsHere" quiet | awk -F'\t' '$2 == "workspace" && $4 ~ /^\// { print $4 ; }'
 	} )"
 }

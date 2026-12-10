@@ -23,5 +23,5 @@ if [ "$nsStatus" != 0 ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --list-namespaces: ListDistroProjects --select-all exited $nsStatus" >&2
 	set +e ; return 1
 fi
-printf '%s\n' "$nsSelected" | LC_ALL=C awk -F/ -v OFS='\t' -v want="$nsWant" 'NF && $1 != "" && ( want == "" || $1 == want ) { print $1, $0 ; }'
+printf '%s\n' "$nsSelected" | awk -F/ -v OFS='\t' -v want="$nsWant" 'NF && $1 != "" && ( want == "" || $1 == want ) { print $1, $0 ; }'
 return 0

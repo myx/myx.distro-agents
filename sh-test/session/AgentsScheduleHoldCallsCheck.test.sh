@@ -150,7 +150,7 @@ rigHold(){ ## on|off
 	if [ "$1" = on ] ; then rigRun 'AgentsToolsScheduleOverride --override-flag holding > /dev/null'
 	else rigRun 'AgentsToolsScheduleOverride --override-flag --no holding > /dev/null' ; fi
 }
-rigStarts(){ LC_ALL=C awk -F '\t' '$1 == "start" { sub( /^work-duty\./, "", $2 ) ; printf "%s ", $2 ; }' "$rigTmp/calls" ; }
+rigStarts(){ awk -F '\t' '$1 == "start" { sub( /^work-duty\./, "", $2 ) ; printf "%s ", $2 ; }' "$rigTmp/calls" ; }
 rigCalls(){ LC_ALL=C grep -c -e "^$1" "$rigTmp/calls" || : ; }
 rigMarker(){ ## the marker's word: its moment as a number, `none` where there is no marker
 	local markerAt=""
@@ -184,8 +184,8 @@ rigAssert "news in the tag source with none in the held source starts nobody" "$
 rigAssert "the tag source is not read under the hold" "$( rigCalls tagnews )" "0"
 rigAssert "the held source's probe is called once in the pass" "$( rigCalls probe )" "1"
 { read -r rigMarkAt < "$rigWs/.local/agents/schedule/holding" ; } 2> /dev/null || rigRefuse "the hold has no marker to read"
-rigAssert "the probe is called for the coordinator, from the moment the hold began, with the schedule's own look file, as one whole line" "$( LC_ALL=C grep -c -x -F -- "$( printf 'probe\tmagic-coordinator %s %s' "$rigMarkAt" "$rigWs/.local/agents/schedule/holding-look" )" "$rigTmp/calls" || : )" "1"
-rigAssert "the look leaves no file behind" "$( ls "$rigWs/.local/agents/schedule" | LC_ALL=C grep -c '^holding-look' || : )" "0"
+rigAssert "the probe is called for the coordinator, from the moment the hold began, with the schedule's own look file, as one whole line" "$( grep -c -x -F -- "$( printf 'probe\tmagic-coordinator %s %s' "$rigMarkAt" "$rigWs/.local/agents/schedule/holding-look" )" "$rigTmp/calls" || : )" "1"
+rigAssert "the look leaves no file behind" "$( ls "$rigWs/.local/agents/schedule" | grep -c '^holding-look' || : )" "0"
 rigHeld=yes
 rigPass
 rigAssert "an unhandled message in the held source starts the coordinator's duty alone" "$( rigStarts )" "magic-coordinator "

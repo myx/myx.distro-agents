@@ -58,7 +58,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 
 echo "-- the commands of the workspace --"
@@ -94,7 +94,7 @@ RIGSCRIPT
 rigAssert "the block of the commands holds an indented row for each command, by its name with its emoji, how it runs at the end" "$( rigVal rows )" ".. workspace commands 🖥️_Rig_Console ⬇️_Rig_Pull agents agents:mode agents:sessions agents:nothing team team:keeper-rig"
 rigAssert "a command selected: the left window says which package declares it and how it runs" "$( rigVal first.selectedLabel ) $( rigHolds a ' myx.distro-source' ) $( rigHolds a ' with the whole terminal, as a console' )" "🖥️ Rig Console 1 1"
 rigAssert "Enter asks first, naming the workspace by its name and how it will run; Esc runs nothing" "$( rigVal ask.dialog ) [$( rigVal ask.dialogTitle )] $( rigHolds ask 'workspace ws-here' ) [$( rigVal cancelled.dialog )]" "placecommand:run| [Run: 🖥️ Rig Console] 1 []"
-rigAssert "one that runs unattended runs in the big output dialog by --manager-workspace-command-run, the command's name as the list gives it, and no location" "$( rigVal ran.dialog | LC_ALL=C sed 's/:.*//' ) $( LC_ALL=C grep -c -F -e '[--manager-workspace-command-run][⬇️_Rig_Pull]' "$MANAGER_SCREEN_RIG/words" || : ) $( LC_ALL=C grep -c -F -e 'place-command-run' "$MANAGER_SCREEN_RIG/words" || : )" "output 1 0"
+rigAssert "one that runs unattended runs in the big output dialog by --manager-workspace-command-run, the command's name as the list gives it, and no location" "$( rigVal ran.dialog | sed 's/:.*//' ) $( LC_ALL=C grep -c -F -e '[--manager-workspace-command-run][⬇️_Rig_Pull]' "$MANAGER_SCREEN_RIG/words" || : ) $( grep -c -F -e 'place-command-run' "$MANAGER_SCREEN_RIG/words" || : )" "output 1 0"
 
 echo "-- one that needs the terminal is given it --"
 rigScript <<'RIGSCRIPT'

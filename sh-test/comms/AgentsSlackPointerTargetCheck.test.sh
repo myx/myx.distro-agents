@@ -48,8 +48,8 @@ echo "-- 3. a word in front that is no driver is refused --"
 rigAssert "rig:<channel>:<ts> names no conversation, rc 3" "$( rigResolve rig:C0RIG0001:1700000000.000100 )" "'rig:C0RIG0001:1700000000.000100' names no conversation: 'rig' is not a Slack id. Pass the id of the conversation and the ts of the message, <channel>:<ts>, with no other word in front of them.|rc=3"
 
 echo "-- 4. a ts that is no ts is refused as the bare form is --"
-rigAssert "the bare form names no message, rc 3" "$( rigResolve C0RIG0001:not-a-ts | LC_ALL=C grep -c -E "'not-a-ts' is not a message ts\\..*\\|rc=3$" )" "1"
-rigAssert "and so does the pointer" "$( rigResolve slack:C0RIG0001:not-a-ts | LC_ALL=C grep -c -E "'not-a-ts' is not a message ts\\..*\\|rc=3$" )" "1"
+rigAssert "the bare form names no message, rc 3" "$( rigResolve C0RIG0001:not-a-ts | grep -c -E "'not-a-ts' is not a message ts\\..*\\|rc=3$" )" "1"
+rigAssert "and so does the pointer" "$( rigResolve slack:C0RIG0001:not-a-ts | grep -c -E "'not-a-ts' is not a message ts\\..*\\|rc=3$" )" "1"
 
 printf '\n%d passed, %d failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

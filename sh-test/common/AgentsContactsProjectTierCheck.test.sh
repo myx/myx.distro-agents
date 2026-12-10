@@ -59,7 +59,7 @@ rigRun(){ ## result prefix, the tool's words... -- rc in rigRc
 	rigRc=$?
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" 2> /dev/null || :
+	grep -c -F -- "$1" "$2" 2> /dev/null || :
 }
 ## One contact, the human-owner's: its own tier, and a tier for each of three project scopes.
 rigRun "$rigTmp/c1" --collect-contact --id bob-one --name "Bob One" --tier tier-contact \

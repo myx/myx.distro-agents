@@ -76,7 +76,7 @@ AgentsToolsToolIndexData(){ ## workspace
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include" || return 1
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$dataWs"
-	dataMembers="$( MDAT_SKILLSET_ROOT="$agentsGrantsSkillsetRoot" AgentsToolsTeamMemberDirectoryText | LC_ALL=C awk -F'\t' 'NF && $1 != "" { print $1 ; }' | LC_ALL=C sort -u )" || return 1
+	dataMembers="$( MDAT_SKILLSET_ROOT="$agentsGrantsSkillsetRoot" AgentsToolsTeamMemberDirectoryText | awk -F'\t' 'NF && $1 != "" { print $1 ; }' | LC_ALL=C sort -u )" || return 1
 	while IFS= read -r dataMember ; do
 		[ -z "$dataMember" ] || printf 'member\t%s\n' "$dataMember"
 	done <<< "$dataMembers"
@@ -90,7 +90,7 @@ AgentsToolsToolIndexData(){ ## workspace
 		type AgentsToolsFrontSummary > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.include"
 		printf 'shell\t%s\t%s\t%s\t%s\n' "${dataFile##*/}" "$dataStem" "$dataHelp" "$( AgentsToolsFrontSummary "$dataStem" )"
 	done | LC_ALL=C sort -u
-	AgentsToolsFrontNamesOf coordinator | LC_ALL=C sort -u | LC_ALL=C awk '{ print "coordop\t" $0 ; }'
+	AgentsToolsFrontNamesOf coordinator | LC_ALL=C sort -u | awk '{ print "coordop\t" $0 ; }'
 	printf 'calls\t%s\t%s\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequest.include"
 	for dataFamily in coordinator --client- --manager- ; do
 		while IFS= read -r dataMember ; do
@@ -101,7 +101,7 @@ AgentsToolsToolIndexData(){ ## workspace
 	## The standing tool rows, `<member> tool <tool>[:<target>] ...`: who holds a tool.
 	if AgentsToolsGrantsIndexEnsure "$dataWs" ; then
 		if [ -n "$agentsGrantsIndexFile" ] ; then cat "$agentsGrantsIndexFile" ; else printf '%s\n' "$agentsGrantsIndexText" ; fi \
-			| LC_ALL=C awk -F'\t' '$2 == "tool" && $1 != "" && $3 != "" { tool = $3 ; sub( /:.*$/, "", tool ) ; print "holds\t" tool "\t" $1 ; }' | LC_ALL=C sort -u
+			| awk -F'\t' '$2 == "tool" && $1 != "" && $3 != "" { tool = $3 ; sub( /:.*$/, "", tool ) ; print "holds\t" tool "\t" $1 ; }' | LC_ALL=C sort -u
 	fi
 }
 

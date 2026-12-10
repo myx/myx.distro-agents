@@ -59,11 +59,11 @@ rigAssert "the tooling's own accounts are read from the files the workspace keep
 
 ## One read of that rendering: the side file's reactions, and what the read returned.
 rigRead(){ ## rendering file
-	LC_ALL=C awk -v threadTs="1760000000.000001" -v addressees="all" -v siblingsMax=1000000 -v postTs="1760000000.000001" \
+	awk -v threadTs="1760000000.000001" -v addressees="all" -v siblingsMax=1000000 -v postTs="1760000000.000001" \
 		-v floorTs="1760000000.000001" -v callerName="magic-developer" -v deliver=1 -v side="$rigTmp/side" \
 		-v oursReactIds="$rigOurs" -v callerId="U0BT7RIG01" \
 		-f "$rigDismiss" -f "$rigAwk" < "$1" > "$rigTmp/out" 2> "$rigTmp/err" || :
-	LC_ALL=C awk '$1 == "reactions" { sub(/^reactions /, "") ; print ; }' "$rigTmp/side" 2> /dev/null
+	awk '$1 == "reactions" { sub(/^reactions /, "") ; print ; }' "$rigTmp/side" 2> /dev/null
 }
 
 echo "-- 1. a reaction by our own account on a root message --"

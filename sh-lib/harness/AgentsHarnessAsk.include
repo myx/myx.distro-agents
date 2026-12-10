@@ -415,7 +415,7 @@ AgentsHarnessAsk(){
 	[ "$toolKind" != "readback" ] || askCorrection="${MDAT_ASK_DECISION_SOURCE:-}"
 	[ -z "$askCorrection" ] || askFindItem=""
 	[ "$toolKind" != "readback" ] || [ -n "$askCorrection" ] || askReadAs="$toolUnderstood${MDAT_ASK_DECISION_STRIKE:+ $MDAT_ASK_DECISION_STRIKE}"
-	askKey="$( printf '%s%s%s' "${askRefusedCall:-$toolQuestion}" "${askCorrection:+ $askCorrection}" "${askReadAs:+ $askReadAs}" | LC_ALL=C tr -s ' \t\n' '   ' | LC_ALL=C sed 's/^ //;s/ $//' | cksum )"
+	askKey="$( printf '%s%s%s' "${askRefusedCall:-$toolQuestion}" "${askCorrection:+ $askCorrection}" "${askReadAs:+ $askReadAs}" | LC_ALL=C tr -s ' \t\n' '   ' | sed 's/^ //;s/ $//' | cksum )"
 	askKey="${askKey// /-}"
 	type AgentsToolsAskThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskThread.include"
 	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
@@ -512,7 +512,7 @@ AgentsHarnessAsk(){
 			*)
 				[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 				## Its own lines only: what the request said as it stopped, the operation's name taken off.
-				askSetSaid="$( LC_ALL=C awk '/^CORRECTION: |permission-set-ask: ⛔ ERROR: / && ++saidCount <= 3 { sub( /^CORRECTION: [^:]*: /, "" ) ; sub( /^.*permission-set-ask: ⛔ ERROR: /, "" ) ; print ; }' "$harnessScratch/set-ask.err" 2> /dev/null )"
+				askSetSaid="$( awk '/^CORRECTION: |permission-set-ask: ⛔ ERROR: / && ++saidCount <= 3 { sub( /^CORRECTION: [^:]*: /, "" ) ; sub( /^.*permission-set-ask: ⛔ ERROR: /, "" ) ; print ; }' "$harnessScratch/set-ask.err" 2> /dev/null )"
 				case "$askSetRc:$askJoinedOut" in
 					6:*) printf 'CORRECTION: %s: %s\n' "$harnessAskName" "${askSetSaid:-nothing was asked.}" ;;
 					## Before its participants are said nothing is posted: an entry stopped it.
@@ -541,7 +541,7 @@ AgentsHarnessAsk(){
 				read -r _ askSingleMax _ <<< "${askSingles%%$'\n'*}"
 				printf 'CORRECTION: %s: nothing was posted. A session asks the human-owner for one call alone at most %s time(s) for a task, and he has already answered that many of this session for this task: pending reply %s. Ask once for what the rest of the task needs: call %s again with this refusal_id and entries, one entry for each place, written Tool,Tool:<folder>/**, with every tool you will use there, in every workspace the task touches, and say what the access is for. The entries must cover the refused call.\n' \
 					"$harnessAskName" "$askSingleMax" \
-					"$( LC_ALL=C awk '/^ANSWERED: / { sub( /^ANSWERED: /, "" ) ; gsub( / /, ", " ) ; printf "%s%s", answerGap, $0 ; answerGap = ", " ; }' <<< "$askSingles" )" "$harnessAskName"
+					"$( awk '/^ANSWERED: / { sub( /^ANSWERED: /, "" ) ; gsub( / /, ", " ) ; printf "%s%s", answerGap, $0 ; answerGap = ", " ; }' <<< "$askSingles" )" "$harnessAskName"
 				return 0
 			;;
 		esac
@@ -810,14 +810,14 @@ AgentsHarnessAsk(){
 			*RECEIVED*)
 				## The bound can end a round before this source is read; one more round of the same wait is taken before concluding.
 				if [ -z "$askUnreadRetry" ] && [ -n "$askSessionWait" ] && [ -z "$askAnsweredElsewhere" ] \
-					&& LC_ALL=C awk -v wantSource="[$toolSource]" '/^WAIT-NEVER-READ: / && index( $0, wantSource ) { sourceUnread = 1 ; } END { exit ! sourceUnread ; }' <<< "$askWaitOut" ; then
+					&& awk -v wantSource="[$toolSource]" '/^WAIT-NEVER-READ: / && index( $0, wantSource ) { sourceUnread = 1 ; } END { exit ! sourceUnread ; }' <<< "$askWaitOut" ; then
 					## The stored floors stand, so nothing already had comes back as new.
 					askUnreadRetry=1
 					askOwnRead="$( AgentsHarnessToolWait "" "$toolTimeout" "" "" "" "" continue "" "" "" "" ask )"
 					case "$askOwnRead" in
 						*"# arrived on: $toolSource"*)
 							## Its own block first, then what else the earlier round brought, as AgentsHarnessAskSessionArrivals reads it.
-							askWaitOut="$( printf '%s\n' "$askOwnRead" ; printf '%s\n' "$askWaitOut" | LC_ALL=C awk '/^# arrived on: / { shown = 1 ; } shown { print ; }' )"
+							askWaitOut="$( printf '%s\n' "$askOwnRead" ; printf '%s\n' "$askWaitOut" | awk '/^# arrived on: / { shown = 1 ; } shown { print ; }' )"
 						;;
 					esac
 				fi

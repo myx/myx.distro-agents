@@ -59,7 +59,7 @@ rigRow(){ ## the fields of one row, joined by TAB
 	rigRow run 11111111-0000-4000-8000-000000000001 a2a2a2a2-0000-4000-8000-0000000000a2 magic-tester spawn-started running running 2026-10-12_17:05_+0000 - rig-host ws-rig working
 	rigRow counters 2 0 1 2 3 0.42
 } > "$rigTmp/first.rows"
-{ LC_ALL=C sed -n '1,3p' "$rigTmp/first.rows" ; rigRow counters 3 0 2 2 4 1.25 ; } > "$rigTmp/second.rows"
+{ sed -n '1,3p' "$rigTmp/first.rows" ; rigRow counters 3 0 2 2 4 1.25 ; } > "$rigTmp/second.rows"
 rigCase(){ ## name, what the stand-in does at every start, then what it does at start 1, 2, ... where that differs; the rows of the first good start and of the later ones
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
@@ -78,13 +78,13 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\nworkspace /somewhere/ws-rig\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigCalls(){ ## how many times the stand-in was started. The list of the locations, which every start of the screen reads, is not counted.
-	LC_ALL=C grep -c -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigSqueeze(){ ## a line with every run of spaces as one
-	LC_ALL=C sed -e 's/  */ /g'
+	sed -e 's/  */ /g'
 }
 rigHints=" ENTER Open  a Active  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut"
 rigMenus=" ≡ Go View Help"
@@ -108,11 +108,11 @@ border load 38 84 120
 looks k
 RIGSCRIPT
 rigAssert "before the first read no counter and no load average is shown: the border of the left window counts the rows of the table of the folders of Magic-Team (Agents) and nothing else" "[$( rigVal firstTop | rigSqueeze )] [$( rigVal firstFoot )] [$( rigVal firstLoad )] [$( rigVal firstBottom )]" "[$rigMenus ws-rig 02:30:00] [5 rows] [] [$rigHints  t Sort]"
-rigAssert "the row of counters is read at the root, with nothing of the sessions shown" "[$( rigVal first.path )] $( rigVal first.reading | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -x 'list:magic-team/activity' ) $( rigCalls ) [$( LC_ALL=C grep -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C sed -n '1p' )]" "[] list:magic-team/activity 1 [--manager-session-list]"
+rigAssert "the row of counters is read at the root, with nothing of the sessions shown" "[$( rigVal first.path )] $( rigVal first.reading | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -x 'list:magic-team/activity' ) $( rigCalls ) [$( LC_ALL=C grep -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" | sed -n '1p' )]" "[] list:magic-team/activity 1 [--manager-session-list]"
 rigAssert "the bottom border of the left window holds how many rows its table holds and no counter, its five counters having left it for the dashboard: the screen holds them as the row gave them; and the status line names the general keys" "[$( rigVal foot )] [$( rigVal bottom )] $( rigVal a.counters )" "[5 rows] [$rigHints  t Sort] load=0.42,paused=0,pending=3,running=2,waiting=2,working=1"
 rigAssert "the counter of paused sessions shows 0"                   "$( rigVal a.counters | LC_ALL=C tr ',' '\n' | LC_ALL=C grep '^paused=' )" "paused=0"
 rigAssert "the menu bar shows the workspace and the clock, and the bottom border of the list is plain: the load average left it for the dashboard" "[$( rigVal top | rigSqueeze )] [$( rigVal load )]" "[$rigMenus ws-rig 02:30:00] []"
-rigAssert "both lines stand across the whole width"                  "$(( $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^k|//p' | LC_ALL=C sed -n '1p;40p' | LC_ALL=C tr -d 'RH|\n' | LC_ALL=C wc -c ) ))" 0
+rigAssert "both lines stand across the whole width"                  "$(( $( printf '%s\n' "$rigOut" | sed -n 's/^k|//p' | sed -n '1p;40p' | LC_ALL=C tr -d 'RH|\n' | wc -c ) ))" 0
 
 echo "-- the clock moves with no key and no call --"
 rigCase clock rows
@@ -172,7 +172,7 @@ border mendedLoad 38 84 120
 said mendedLine
 RIGSCRIPT
 rigAssert "the read failed"                                          "[$( rigVal bad.failed )]" "[list:magic-team/activity]"
-rigAssert "the clock still moves"                                    "[$( rigVal badTop | rigSqueeze | LC_ALL=C sed -e 's/^.* //' )]" "[02:31:00]"
+rigAssert "the clock still moves"                                    "[$( rigVal badTop | rigSqueeze | sed -e 's/^.* //' )]" "[02:31:00]"
 rigAssert "the counters stay as they were, marked as old, in the screen's state; the borders hold no counter" "$( rigVal bad.counters ) [$( rigVal badFoot )] [$( rigVal badLoad )]" "load=0.42,paused=0,pending=3,running=2,waiting=2,working=1 [1 row] []"
 rigAssert "what the read wrote is shown in a box"                      "[$( rigVal bad.dialogTitle )] [$( rigVal bad.dialogHolds )]" "[A read failed] [operation: --manager-session-list / rig-tools: a line that is no error / rig-tools: ⛔ ERROR: the rig said fail]"
 rigAssert "a second failure changes nothing"                         "[$( rigVal worse.failed )] $( rigVal worse.counters )" "[list:magic-team/activity] load=0.42,paused=0,pending=3,running=2,waiting=2,working=1"
@@ -201,7 +201,7 @@ cells pendingBottom 39 0 120
 RIGSCRIPT
 rigAssert "a running session is selected"                            "$( rigVal session.selected )" "11111111-0000-4000-8000-000000000001"
 rigAssert "on a session the status line names the keys that act on it, and after them the keys of every window" "[$( rigVal sessionBottom )]" "[ ENTER Open  BSP Up  / Filter  k Kill  M Message  J Join  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
-rigAssert "the keys that act on the session stand in no line of the left pane" "[$( rigVal sessionKeys | LC_ALL=C sed -n 's/^\(keys:\).*/\1/p' )]" "[]"
+rigAssert "the keys that act on the session stand in no line of the left pane" "[$( rigVal sessionKeys | sed -n 's/^\(keys:\).*/\1/p' )]" "[]"
 rigAssert "on Launchpad it names what the list takes there, then the keys of every window"        "$( rigVal launch.selected ) [$( rigVal launchBottom )]" "launch [ ENTER Open  BSP Up  a Active  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
 rigAssert "and on another section"                                   "$( rigVal pending.selected ) [$( rigVal pendingBottom )]" "pending [$rigHints]"
 

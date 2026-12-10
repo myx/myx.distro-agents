@@ -64,7 +64,7 @@ rigSlot(){ ## record id, slot -- one slot of the post as kept beside the record
 	LC_ALL=C awk -F'\t' -v key="$2" '$1 == key { print substr( $0, length( key ) + 2 ) ; exit ; }' "$slotFile" 2> /dev/null
 }
 rigSection(){ ## item file -> its Decisions lines, in file order
-	LC_ALL=C awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
+	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
 }
 rigId(){ ## output name -> the first pending id the call printed
 	LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/$1" | head -1
@@ -73,7 +73,7 @@ rigRecords(){ ## how many readback records the store holds, open and closed
 	LC_ALL=C ls "$rigStore"/*.md "$rigStore"/closed/*.md 2> /dev/null | wc -l | tr -d ' '
 }
 rigPosts(){ ## how many posts went out
-	LC_ALL=C awk '$0 == "chat.postMessage" { n++ ; } END { print n + 0 ; }' "$RIG_CURL_LOG"
+	awk '$0 == "chat.postMessage" { n++ ; } END { print n + 0 ; }' "$RIG_CURL_LOG"
 }
 rigNewItem(){ ## item name, its plain heading -> its board file
 	printf -- '---\ntype: task\nowner: %s\n---\n\n# %s\n' "$rigMember" "$2" > "$rigBoard/running/$1.md"
@@ -89,13 +89,13 @@ rigNewItem "$rigItem1" "The rig keeps its own wire"
 rigOp own1 --record-decision --team-member "$rigMember" "$rigItem1" --kind clarification --text "The rig keeps the red wire on the left." --source "DRIGDM01:1700000100.000100" --with human-owner \
 	--rewrite-from "# The rig keeps its own wire" --rewrite-to "# The rig keeps the red wire on the left"
 rigAssert "the bare reference records it at once, with his message as its source, and posts nothing" \
-	"$rigRc:$( rigSection "$rigBoard/running/$rigItem1.md" | LC_ALL=C grep -c -F 'clarification: The rig keeps the red wire on the left. (his message slack:DRIGDM01:1700000100.000100, by URIGOWNER' ):$( rigRecords ):$( rigPosts )" "0:1:0:0"
+	"$rigRc:$( rigSection "$rigBoard/running/$rigItem1.md" | grep -c -F 'clarification: The rig keeps the red wire on the left. (his message slack:DRIGDM01:1700000100.000100, by URIGOWNER' ):$( rigRecords ):$( rigPosts )" "0:1:0:0"
 rigItem2="task-20261125T1201Z-rig-own-message-prefixed"
 rigNewItem "$rigItem2" "The rig keeps its prefixed wire"
 rigOp own2 --record-decision --team-member "$rigMember" "$rigItem2" --kind clarification --text "The rig keeps the red wire on the left." --source "slack:DRIGDM01:1700000100.000100" --with human-owner \
 	--rewrite-from "# The rig keeps its prefixed wire" --rewrite-to "# The rig keeps the red wire on the left"
 rigAssert "the control, the prefixed reference, records it the same way" \
-	"$rigRc:$( rigSection "$rigBoard/running/$rigItem2.md" | LC_ALL=C grep -c -F '(his message slack:DRIGDM01:1700000100.000100, by URIGOWNER' ):$( rigRecords ):$( rigPosts )" "0:1:0:0"
+	"$rigRc:$( rigSection "$rigBoard/running/$rigItem2.md" | grep -c -F '(his message slack:DRIGDM01:1700000100.000100, by URIGOWNER' ):$( rigRecords ):$( rigPosts )" "0:1:0:0"
 rigItem3="task-20261125T1202Z-rig-other-message"
 rigNewItem "$rigItem3" "The rig keeps another wire"
 rigOp own3 --record-decision --team-member "$rigMember" "$rigItem3" --kind clarification --text "The rig keeps the blue wire." --source "DRIGDM01:1700000200.000100" --with human-owner \
@@ -106,17 +106,17 @@ rigAssert "a message of another person: a --with line, recorded at once with its
 echo "-- a text over the line's 300 bytes is refused, and one within it is quoted whole --"
 rigItem4="task-20261125T1203Z-rig-long-text"
 rigNewItem "$rigItem4" "The rig keeps a long text"
-rigLong="$( LC_ALL=C awk 'BEGIN { for ( i = 1 ; i <= 40 ; i++ ) printf "word%02d goes here. ", i ; }' )"
+rigLong="$( awk 'BEGIN { for ( i = 1 ; i <= 40 ; i++ ) printf "word%02d goes here. ", i ; }' )"
 rigBefore="$( rigRecords )"
 rigOp long1 --record-decision --team-member "$rigMember" "$rigItem4" --kind clarification --text "$rigLong" --with human-owner
 rigAssert "the long text: refused, naming the cap, with nothing recorded" \
-	"$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( LC_ALL=C grep -c 'a decision line holds 300' "$rigTmp/long1.err" ):$( rigRecords ):$( rigPosts )" "refused:1:$rigBefore:0"
-rigShort="$( LC_ALL=C awk 'BEGIN { for ( i = 1 ; i <= 14 ; i++ ) printf "word%02d goes here. ", i ; }' )"
+	"$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( grep -c 'a decision line holds 300' "$rigTmp/long1.err" ):$( rigRecords ):$( rigPosts )" "refused:1:$rigBefore:0"
+rigShort="$( awk 'BEGIN { for ( i = 1 ; i <= 14 ; i++ ) printf "word%02d goes here. ", i ; }' )"
 rigShort="${rigShort% }"
 rigOp long2 --record-decision --team-member "$rigMember" "$rigItem4" --kind clarification --text "$rigShort" --with human-owner \
 	--rewrite-from "# The rig keeps a long text" --rewrite-to "# $rigShort"
 rigAssert "the text within the cap lands whole, with no cut mark" \
-	"$rigRc:$( rigSection "$rigBoard/running/$rigItem4.md" | LC_ALL=C grep -c -F -- "clarification: $rigShort (with human-owner at" ):$( rigSection "$rigBoard/running/$rigItem4.md" | LC_ALL=C grep -c -F -- '...' )" "0:1:0"
+	"$rigRc:$( rigSection "$rigBoard/running/$rigItem4.md" | grep -c -F -- "clarification: $rigShort (with human-owner at" ):$( rigSection "$rigBoard/running/$rigItem4.md" | grep -c -F -- '...' )" "0:1:0"
 
 echo "-- a --with line with no source: recorded, its provenance the party and the time --"
 rigItem5="task-20261125T1204Z-rig-account"

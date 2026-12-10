@@ -42,7 +42,7 @@ cp "$rigHandlerFile" "$rigHere/AgentsHookProbe.include"
 trap 'kill $( jobs -pr ) 2> /dev/null ; rm -f "$rigHere/AgentsHookProbe.include" ; rm -rf -- "$rigTmp"' EXIT
 
 ## A fire of a hook with no handler: 0, silent, no fork.
-rigChildCount(){ ps -o pid= --ppid "$$" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
+rigChildCount(){ ps -o pid= --ppid "$$" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ; }
 rigBefore="$( rigChildCount )"
 rigNoOut="$( AgentsHookFire no-such-hook a b 2>&1 )"
 rigNoRc=$?
@@ -54,7 +54,7 @@ rigAssert "and forks nothing" "$rigAfter" "$rigBefore"
 ## Registering is idempotent: the same row twice leaves one row.
 AgentsHookRegister store-changed AgentsHookProbeOne AgentsHookProbe.include
 AgentsHookRegister store-changed AgentsHookProbeOne AgentsHookProbe.include
-rigAssert "registering the same handler twice leaves one row" "$( LC_ALL=C grep -c '^store-changed AgentsHookProbeOne ' "$rigWs/.local/agents/hooks.registry" )" "1"
+rigAssert "registering the same handler twice leaves one row" "$( grep -c '^store-changed AgentsHookProbeOne ' "$rigWs/.local/agents/hooks.registry" )" "1"
 
 ## Handlers run in registration order and receive the fire's arguments, in a fresh process that never
 ## loaded the handler file: the fire's guarded load brings it in on demand.
@@ -77,8 +77,8 @@ rigFail="$( MMDAPP="$rigWs" MDLT_ORIGIN="${MDLT_ORIGIN:-$rigReal/.local}" bash -
 ' 2>&1 )"
 rigFailRc=$?
 rigAssert "a failing handler makes the fire return non-zero" "$rigFailRc" "7"
-rigAssert "its failure is named once, as handler and status" "$( printf '%s\n' "$rigFail" | LC_ALL=C grep -c 'hook store-changed: handler AgentsHookProbeFail answered 7' )" "1"
-rigAssert "the next handler still runs after it" "$( printf '%s\n' "$rigFail" | LC_ALL=C grep -c '^three:a:b$' )" "1"
+rigAssert "its failure is named once, as handler and status" "$( printf '%s\n' "$rigFail" | grep -c 'hook store-changed: handler AgentsHookProbeFail answered 7' )" "1"
+rigAssert "the next handler still runs after it" "$( printf '%s\n' "$rigFail" | grep -c '^three:a:b$' )" "1"
 
 ## The store-changed dispatcher: an unknown kind is a no-op that returns 0 and does not fail the fire.
 ## A fresh registry, holding only the dispatcher, isolates the no-op from the failing handlers above.
@@ -94,7 +94,7 @@ rigAssert "an unknown kind passed to the dispatcher is a no-op returning 0" "$ri
 rigAbsentOut="$( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.include" ; AgentsToolsRegistryRebuild no-such-registry 2>&1 )"
 rigAbsentRc=$?
 rigAssert "a rebuild of a registry no owner declares fails" "$rigAbsentRc" "1"
-rigAssert "with one ERROR line naming the missing hook" "$( printf '%s\n' "$rigAbsentOut" | LC_ALL=C grep -c 'no owner declares the registry-no-such-registry hook' )" "1"
+rigAssert "with one ERROR line naming the missing hook" "$( printf '%s\n' "$rigAbsentOut" | grep -c 'no owner declares the registry-no-such-registry hook' )" "1"
 ## Control: a declared registry is rebuilt by its owner, in the rig workspace, whose stores are empty.
 rigDeclaredRc=0
 ( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.include" ; AgentsToolsRegistryRebuild pending-replies ) 2> /dev/null || rigDeclaredRc=$?

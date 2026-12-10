@@ -127,7 +127,7 @@ rigGlob(){ ## member, session, directory
 	rigCall "$1" "$2" Glob "{\"pattern\":\"*.txt\",\"path\":\"$3\"}" ; rigVerdict
 }
 rigFirstLine(){
-	LC_ALL=C awk 'NR == 1 { print ; }' "$rigTmp/out"
+	awk 'NR == 1 { print ; }' "$rigTmp/out"
 }
 rigRefusalId(){
 	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/out" | sed -n 1p
@@ -158,7 +158,7 @@ rigHolds(){ ## member, tool, target
 	head -1 "$rigTmp/op.out"
 }
 rigLineOf(){ ## prefix
-	LC_ALL=C awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-" wantPrefix "line" ; } ; }' "$rigTmp/out"
+	awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-" wantPrefix "line" ; } ; }' "$rigTmp/out"
 }
 
 echo "-- the floor and the standing rows: an allowed read passes and records nothing --"
@@ -175,7 +175,7 @@ rm -rf "$rigWs/.local/agents/sessions/rig-src"
 echo "-- a read outside the set is refused, recorded, and escalatable --"
 rigTarget="$rigWs/OUT/seed.txt"
 rigAssert "a Read outside the set is refused"              "$( rigRead magic-tester rig-session "$rigTarget" )" refused
-rigAssert "the original ERROR line opens the result"       "$( rigFirstLine | LC_ALL=C sed 's/\. The folders this run holds as roots: .*$//' )" "ERROR: path not in the allowed access-root set: $rigTarget"
+rigAssert "the original ERROR line opens the result"       "$( rigFirstLine | sed 's/\. The folders this run holds as roots: .*$//' )" "ERROR: path not in the allowed access-root set: $rigTarget"
 rigId="$( rigRefusalId )"
 rigAssert "a refusal id is named"                          "$( [ -n "$rigId" ] && printf yes || printf no )" yes
 rigAssert "the record is in the session's own store"       "$( rigRecordField rig-session "$rigId" status )" refused
@@ -259,9 +259,9 @@ rigAssert "allow-session opens the Grep"                   "$( rigGrant magic-co
 rigAssert "every Grep retry in the session is admitted"    "$( rigGrep magic-tester rig-session "$rigWs/OUT" ):$( rigGrep magic-tester rig-session "$rigWs/OUT" )" "read:read"
 rigAssert "the Grep grant opens no Read beneath it"        "$( rigRead magic-tester rig-session "$rigWs/OUT/seed.txt" )" refused
 
-rigAssert "no request left this box"                       "$( LC_ALL=C awk '/^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
+rigAssert "no request left this box"                       "$( awk '/^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
 rigAssert "the escalation's own post and the one confirmation reply of its answer are the only posts" \
-	"$( LC_ALL=C awk '$0 == "chat.postMessage" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" ):$( LC_ALL=C grep -c -F 'Read: `allow-once` by' "$rigTmp/post.2" 2>/dev/null )" "2:1"
+	"$( awk '$0 == "chat.postMessage" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" ):$( grep -c -F 'Read: `allow-once` by' "$rigTmp/post.2" 2>/dev/null )" "2:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ READ GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

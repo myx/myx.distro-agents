@@ -108,7 +108,7 @@ rigScan(){ ## include file
 }
 
 rigArmLine(){ ## scan output, arm label, depth -- the one line the reader gave that arm
-	printf '%s\n' "$1" | LC_ALL=C awk -v wantLabel="$2" -v wantDepth="$3" '$3 == wantLabel && $2 == wantDepth { print ; found = 1 ; } END { if ( found != 1 ) { print "absent" ; } ; }'
+	printf '%s\n' "$1" | awk -v wantLabel="$2" -v wantDepth="$3" '$3 == wantLabel && $2 == wantDepth { print ; found = 1 ; } END { if ( found != 1 ) { print "absent" ; } ; }'
 }
 
 echo "-- 2. the instrument: the reader on include files made by hand --"
@@ -141,7 +141,7 @@ rigOut="$( rigScan "$rigRouter" )"
 rigAssert "$rigRouterName: no arm whose body is one conditional include load and its return" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C awk '$1 == "fault" { sub(/^fault [0-9]+ /, "") ; print ; }' )" ""
 rigAssert "the reader reached the router's arms (control on the scan itself)" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C awk '$1 != "" { arms++ ; } END { print ( arms > 10 ) ? "many" : arms + 0 ; }' )" many
+	"$( printf '%s\n' "$rigOut" | awk '$1 != "" { arms++ ; } END { print ( arms > 10 ) ? "many" : arms + 0 ; }' )" many
 rigAssert "the reader kept case depth at the member stub's own send arm, which is no top-level arm" \
 	"$( rigArmLine "$rigOut" --slack-send-message 2 )" "ok 2 --slack-send-message"
 rigAssert "the reader kept case depth at the client stub's own send arm, which is no top-level arm" \

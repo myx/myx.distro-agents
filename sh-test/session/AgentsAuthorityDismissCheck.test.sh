@@ -58,7 +58,7 @@ rigMapOwnerTo(){ ## account -- the console account an owner is mapped to
 }
 rigMapOwnerTo rig-owner-account
 rigThreadOf(){ ## session
-	printf 'CAUTH0001:1700000002.0002%02d' "$( printf '%s' "$1" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 % 100 ; }' )"
+	printf 'CAUTH0001:1700000002.0002%02d' "$( printf '%s' "$1" | cksum | awk '{ print $1 % 100 ; }' )"
 }
 rigRunNo=0
 rigRun(){ ## variable to set, session, member, start-context, reports-to (empty: none) -- a run: its record and its live process
@@ -91,7 +91,7 @@ rigAlive(){ ## pid
 	kill -0 "$1" 2> /dev/null && printf alive || printf gone
 }
 rigMarked(){ ## session, run id -- whether its record says it was killed
-	LC_ALL=C grep -q '^killed-by: ' "$rigWs/.local/agents/spawned/$1/$2.spawn.md" 2> /dev/null && printf marked || printf unmarked
+	grep -q '^killed-by: ' "$rigWs/.local/agents/spawned/$1/$2.spawn.md" 2> /dev/null && printf marked || printf unmarked
 }
 rigEnv=( MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" )
 rigOpRc=0
@@ -118,7 +118,7 @@ rigRecordOf(){ ## pending id -- its record, wherever its subsystem keeps it unde
 	[ -n "$1" ] || return 0
 	find "$rigWs/.local" -type f -name "$1.md" 2> /dev/null | sed -n 1p
 }
-rigPendingId(){ LC_ALL=C sed -n '1s/^PENDING \([^ ]*\).*/\1/p' "$rigTmp/op.out" ; }
+rigPendingId(){ sed -n '1s/^PENDING \([^ ]*\).*/\1/p' "$rigTmp/op.out" ; }
 rigAddressed(){ ## pending id -- who that request is addressed to, or none
 	local addressedFile="$( rigRecordOf "$1" )"
 	[ -n "$addressedFile" ] && rigField "$addressedFile" address-to || printf none
@@ -134,7 +134,7 @@ rigRefusal(){ ## authority it must name, exit status to read (default: rigOpRc)
 }
 rigSeen=""
 ## By the record's id, its file name: a record the tooling moves (a closed one into pending/closed/) is no new one.
-rigSeenMark(){ rigSeen=" $( find "$rigWs/.local" -type f -name '*.md' 2> /dev/null | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" ; }
+rigSeenMark(){ rigSeen=" $( find "$rigWs/.local" -type f -name '*.md' 2> /dev/null | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" ; }
 rigNewRequest(){ ## -- the id of a request record made since rigSeenMark, whose address-to is set
 	local newFile newName
 	for newFile in $( find "$rigWs/.local" -type f -name '*.md' 2> /dev/null ) ; do
@@ -210,7 +210,7 @@ rigOp --manager-session-kill --session-id "$rigS3b" --escalate-enqueue
 rigSettle
 rigSilentAsk="$( rigNewRequest )"
 rigAssert "enqueued: PENDING to the owners role, one warning that says which session had no thread and the request it was recorded as, and the run lives" \
-	"$rigOpRc:$( rigPendingId ):$( rigAddressed "$rigSilentAsk" ):$( LC_ALL=C grep -c -F -- "no thread of its session is known (session $rigS3b)" "$rigTmp/op.err" ):$( LC_ALL=C grep -c -F -- "it is recorded as $rigSilentAsk" "$rigTmp/op.err" ):$( rigAlive "$rigSilentPid" )" \
+	"$rigOpRc:$( rigPendingId ):$( rigAddressed "$rigSilentAsk" ):$( grep -c -F -- "no thread of its session is known (session $rigS3b)" "$rigTmp/op.err" ):$( grep -c -F -- "it is recorded as $rigSilentAsk" "$rigTmp/op.err" ):$( rigAlive "$rigSilentPid" )" \
 	"0:$rigSilentAsk:human-owner:1:1:alive"
 rigSilentTs="$( rigField "$( rigRecordOf "$rigSilentAsk" )" question-ts 2> /dev/null )"
 [ -n "$rigSilentTs" ] || rigRefuse "the request of the silent session was recorded with no post to read, so its answer could not be measured"
@@ -228,7 +228,7 @@ rigOp --manager-session-kill --session-id "$rigS3c" --escalate-enqueue
 rigSettle
 rigSilentAsk2="$( rigNewRequest )"
 rigAssert "a holder named <session>:magic-coordinator whose session has no thread either: the request is made to the owners role all the same, said of the session it could not be asked in, and the run lives" \
-	"$rigOpRc:$( rigAddressed "$rigSilentAsk2" ):$( LC_ALL=C grep -c -F -- "no thread of its session is known (session $rigS3b)" "$rigTmp/op.err" ):$( rigAlive "$rigSilent2Pid" )" \
+	"$rigOpRc:$( rigAddressed "$rigSilentAsk2" ):$( grep -c -F -- "no thread of its session is known (session $rigS3b)" "$rigTmp/op.err" ):$( rigAlive "$rigSilent2Pid" )" \
 	"0:human-owner:1:alive"
 
 echo "-- 4. --run of a run that reports to the owners role: the request goes to human-owner --"
@@ -248,7 +248,7 @@ rigSeenMark
 rigOp --manager-session-kill --session-id "$rigOwned5" --run
 rigSettle
 rigAssert "at once: exit 0, no PENDING, and the run is gone"   "$rigOpRc:$( rigPendingId ):$( rigAlive "$rigOwned5Pid" )" "0::gone"
-rigAssert "no confirmation is asked, and nothing is posted to the owner" "$( [ -n "$( rigNewRequest )" ] && printf asked || printf none ):$( cat "$rigTmp"/post.* 2> /dev/null | LC_ALL=C grep -c -F 'URIGOWNER' | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "posted" : "not-posted" ; }' )" "none:not-posted"
+rigAssert "no confirmation is asked, and nothing is posted to the owner" "$( [ -n "$( rigNewRequest )" ] && printf asked || printf none ):$( cat "$rigTmp"/post.* 2> /dev/null | grep -c -F 'URIGOWNER' | awk '{ print ( $1 >= 1 ) ? "posted" : "not-posted" ; }' )" "none:not-posted"
 rigMapOwnerTo rig-owner-account
 
 echo "-- 6. --escalate-wait: approved by the holder, or the timeout --"
@@ -293,10 +293,10 @@ echo "-- 8. a DISMISSED from a member's run: refused and not posted unless from 
 rm -f "$rigTmp"/post.* "$rigTmp/posts"
 rigCall "$rigBystander" keeper-myx "$rigS7" SendMessage "{\"to\":\"session-current\",\"address_to\":\"magic-tester\",\"message\":\"DISMISSED\"}"
 rigAssert "from a member that is not its reports-to: not posted, refused as the console is" \
-	"$( cat "$rigTmp"/post.* 2> /dev/null | LC_ALL=C grep -c 'DISMISSED' ):$( rigRefusal magic-coordinator 1 )" "0:refused:names-it:wait:enqueue"
+	"$( cat "$rigTmp"/post.* 2> /dev/null | grep -c 'DISMISSED' ):$( rigRefusal magic-coordinator 1 )" "0:refused:names-it:wait:enqueue"
 rm -f "$rigTmp"/post.* "$rigTmp/posts"
 rigCall "$rigLead" magic-coordinator "$rigS7" SendMessage "{\"to\":\"session-current\",\"address_to\":\"magic-tester\",\"message\":\"DISMISSED\"}"
-rigAssert "from its reports-to: posted"                       "$( cat "$rigTmp"/post.* 2> /dev/null | LC_ALL=C grep -c 'DISMISSED' )" 1
+rigAssert "from its reports-to: posted"                       "$( cat "$rigTmp"/post.* 2> /dev/null | grep -c 'DISMISSED' )" 1
 
 echo "-- 9. a deploy-like script waits for the approval, and goes on only once approved --"
 ## The stand-in deploy: one step needing the authority, waited for, then its next step.

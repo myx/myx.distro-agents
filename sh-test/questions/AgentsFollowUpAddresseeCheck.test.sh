@@ -85,7 +85,7 @@ rigAsk(){ ## kind, address-to (empty for none), thread ts, further options of th
 	local askKind="$1" askTo="$2" askTs="$3" ; shift 3
 	printf '# Question\n\nMay the rig go on?\n' | rigOp --intern-op-pending-reply-open "$rigAsker" --to DRIGASK01 --session-id rig-ask-run --kind "$askKind" \
 		${askTo:+--address-to "$askTo"} --channel DRIGASK01 --question-ts "$askTs" --thread-ts "$askTs" --asking-accounts ' URIGSELF1 ' --ask-identity bot "$@"
-	LC_ALL=C sed -n '1p' "$RIG_SCENARIO/op.out"
+	sed -n '1p' "$RIG_SCENARIO/op.out"
 }
 ## A thread as Slack returns it: the question, then what else a scenario puts in it.
 rigThread(){ ## thread ts, further messages (a JSON list body, may be empty)
@@ -96,22 +96,22 @@ rigThread(){ ## thread ts, further messages (a JSON list body, may be empty)
 rigPostOf(){ ## fixed text
 	local postFile
 	for postFile in "$RIG_SCENARIO"/post.[0-9]* ; do
-		[ -f "$postFile" ] && LC_ALL=C grep -q -F -- "$1" "$postFile" || continue
+		[ -f "$postFile" ] && grep -q -F -- "$1" "$postFile" || continue
 		printf '%s\n' "$postFile"
 	done
 }
 rigCount(){ ## fixed text
-	rigPostOf "$1" | LC_ALL=C awk 'END { print NR + 0 ; }'
+	rigPostOf "$1" | awk 'END { print NR + 0 ; }'
 }
 rigHeader(){ ## fixed text
 	local headerFile
-	headerFile="$( rigPostOf "$1" | LC_ALL=C sed -n '1p' )"
+	headerFile="$( rigPostOf "$1" | sed -n '1p' )"
 	[ -n "$headerFile" ] || { printf 'not-posted' ; return 0 ; }
-	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$headerFile" 2> /dev/null | LC_ALL=C sed -n '1p'
+	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$headerFile" 2> /dev/null | sed -n '1p'
 }
 rigThreadOf(){ ## fixed text
 	local threadFile
-	threadFile="$( rigPostOf "$1" | LC_ALL=C sed -n '1p' )"
+	threadFile="$( rigPostOf "$1" | sed -n '1p' )"
 	[ -n "$threadFile" ] || { printf 'not-posted' ; return 0 ; }
 	LC_ALL=C awk -v path=thread_ts -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$threadFile" 2> /dev/null
 }
@@ -132,7 +132,7 @@ rigStart withdrawOwner
 rigId="$( rigAsk question human-owner 1700000001.000101 )"
 [ -n "$rigId" ] || rigRefuse "no ask could be put on record, so nothing below would be measured: $( head -2 "$RIG_SCENARIO/op.err" )"
 RIG_AGENT="$rigAsker" rigOp --settle-pending-reply "$rigAsker" "$rigId" --reason "the task was cancelled" --withdraw
-LC_ALL=C grep -q -x -F "WITHDRAWN $rigId" "$RIG_SCENARIO/op.out" || rigRefuse "the withdraw never answered: $( head -2 "$RIG_SCENARIO/op.err" )"
+grep -q -x -F "WITHDRAWN $rigId" "$RIG_SCENARIO/op.out" || rigRefuse "the withdraw never answered: $( head -2 "$RIG_SCENARIO/op.err" )"
 rigAssert "asked of the human-owner: one note, in the thread of the question, addressed to him by name" \
 	"$( rigCount "Withdrawn by $rigAsker: the task was cancelled" ):$( rigThreadOf 'Withdrawn by' ):$( rigHeader 'Withdrawn by' )" "1:1700000001.000101:$( rigTo "$rigAsker" "$rigOwner" )"
 rigStart withdrawMember
@@ -152,20 +152,20 @@ RIG_AGENT="$rigAnswerer" RIG_SESSION=rig-answer-run rigOp --answer-escalation "$
 rigAssert "the confirmation, the asker's: addressed to the member asked, as the question was" \
 	"$( rigCount 'Read: `yes` by '"$rigAnswerer" ):$( rigThreadOf 'Read: `yes`' ):$( rigHeader 'Read: `yes`' )" "1:1700000002.000101:$( rigTo "$rigAsker" "$( rigNamed "$rigAnswerer" )" )"
 rigAssert "one answer, one reply: the member that answered posts no line of its own beside the confirmation" \
-	"$( rigCount 'Answered by' ):$( LC_ALL=C grep -c '^chat.postMessage$' "$RIG_CURL_LOG" 2> /dev/null )" "0:1"
+	"$( rigCount 'Answered by' ):$( grep -c '^chat.postMessage$' "$RIG_CURL_LOG" 2> /dev/null )" "0:1"
 rigStart answerGhost
 rigId="$( rigAsk readback "$rigAnswerer" 1700000002.000201 )"
 LC_ALL=C sed "s/^owner: $rigAsker\$/owner: $rigGhost/" "$rigStore/$rigId.md" > "$rigStore/$rigId.md.new" && mv "$rigStore/$rigId.md.new" "$rigStore/$rigId.md"
 RIG_AGENT="$rigAnswerer" RIG_SESSION=rig-answer-run rigOp --answer-escalation "$rigAnswerer" "$rigId" yes
 rigAssert "an asker that is no member the send can post as: the answer is applied all the same, and no line is posted in the answering member's name" \
-	"$( LC_ALL=C grep -c -x -F "ESCALATION: $rigId answered" "$RIG_SCENARIO/op.out" ):$( rigCount 'Answered by' )" "1:0"
+	"$( grep -c -x -F "ESCALATION: $rigId answered" "$RIG_SCENARIO/op.out" ):$( rigCount 'Answered by' )" "1:0"
 
 echo "-- an answer read from Slack: its confirmation carries the addressee of the ask, in one shape --"
 rigStart readOwner
 rigId="$( rigAsk readback human-owner 1700000003.000101 --addressees URIGOWNER )"
 rigThread 1700000003.000101 '{"ts":"1700000003.000102","user":"URIGOWNER","text":"yes"}'
 rigOp --intern-op-escalation-read "$rigAsker" "$rigId"
-LC_ALL=C grep -q -x -F "ESCALATION: $rigId answered" "$RIG_SCENARIO/op.out" || rigRefuse "the read took no answer, so no confirmation is to be expected: $( head -3 "$RIG_SCENARIO/op.out" "$RIG_SCENARIO/op.err" | LC_ALL=C tr '\n' ' ' )"
+grep -q -x -F "ESCALATION: $rigId answered" "$RIG_SCENARIO/op.out" || rigRefuse "the read took no answer, so no confirmation is to be expected: $( head -3 "$RIG_SCENARIO/op.out" "$RIG_SCENARIO/op.err" | LC_ALL=C tr '\n' ' ' )"
 rigAssert "asked of the human-owner: one confirmation, in the thread of the ask, addressed to him by name and account" \
 	"$( rigCount 'Read: `yes` by human-owner' ):$( rigThreadOf 'Read: `yes`' ):$( rigHeader 'Read: `yes`' )" "1:1700000003.000101:$( rigTo "$rigAsker" "$rigOwner" )"
 rigStart readForward

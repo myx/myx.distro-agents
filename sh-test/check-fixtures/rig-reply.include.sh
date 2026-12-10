@@ -34,7 +34,7 @@ rigReplyBare(){
 		printf '%s' "$( cat "$bareKept" )"
 		return 0
 	fi
-	printf '%s' "$( printf '%s\n' "$bareText" | LC_ALL=C sed -E \
+	printf '%s' "$( printf '%s\n' "$bareText" | sed -E \
 		-e 's/,\{"type":"text","text":"current-date: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}"\}//g' \
 		-e 's/("(tool_call_id|tool_use_id)":"[^"]*","content":)\[\{"type":"text","text":("([^"\\]|\\.)*")\}\]/\1\3/g' )"
 }

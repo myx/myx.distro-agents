@@ -48,7 +48,7 @@
 				if [ "$statusKind" = item ] ; then
 					[ "$featureStatus" = done ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: only done closes an item: <feature-id>.<n> done <text...>" >&2 ; set +e ; return 1 ; }
 					[ $# -gt 0 ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: the closed item's text is needed" >&2 ; set +e ; return 1 ; }
-					statusDoneText="$( printf '%s ' "$@" | LC_ALL=C sed 's/ $//' )"
+					statusDoneText="$( printf '%s ' "$@" | sed 's/ $//' )"
 					statusDoneLine="- $statusItemId: $statusDoneText"
 					statusTemp="$( AgentsToolsMagicEpicTemp )" || { set +e ; return 1 ; }
 					## The line goes through the environment, never -v, which decodes a backslash in it (MAGIC.md section 3).
@@ -66,7 +66,7 @@
 						}
 						END { if ( ! seenDone ) { emit( "" ) ; emit( "## Done" ) ; } ; emit( line ) ; }
 					' "$epicFile" > "$statusTemp" || { rm -f -- "$statusTemp" ; set +e ; return 1 ; }
-					LC_ALL=C grep -q -F -x -- "$statusDoneLine" "$statusTemp" || { rm -f -- "$statusTemp" ; echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: the line is not in $epicShown after the write -- nothing was closed" >&2 ; set +e ; return 1 ; }
+					grep -q -F -x -- "$statusDoneLine" "$statusTemp" || { rm -f -- "$statusTemp" ; echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: the line is not in $epicShown after the write -- nothing was closed" >&2 ; set +e ; return 1 ; }
 					AgentsToolsMagicEpicPut "$statusTemp" "$epicFile" "$epicVaultName" || { set +e ; return 1 ; }
 					printf 'EPIC: %s: %s closed: %s\n' "${epicShown##*/}" "$statusItemId" "$statusDoneText"
 					set +e ; return 0
@@ -95,7 +95,7 @@
 						}
 						END { if ( ! seenDone ) { print "" ; print "## Done" ; } ; print line ; }
 					' "$epicFile" > "$statusTemp" || { rm -f -- "$statusTemp" ; set +e ; return 1 ; }
-					LC_ALL=C grep -q -F -x -- "$statusDoneLine" "$statusTemp" || { rm -f -- "$statusTemp" ; echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: the line is not in $epicShown after the write -- nothing was closed" >&2 ; set +e ; return 1 ; }
+					grep -q -F -x -- "$statusDoneLine" "$statusTemp" || { rm -f -- "$statusTemp" ; echo "⛔ ERROR: $MDSC_CMD --epic-update --set-status: the line is not in $epicShown after the write -- nothing was closed" >&2 ; set +e ; return 1 ; }
 					AgentsToolsMagicEpicPut "$statusTemp" "$epicFile" "$epicVaultName" || { set +e ; return 1 ; }
 					printf 'EPIC: %s: %s closed: %s\n' "${epicShown##*/}" "$featureId" "$statusDoneText"
 					set +e ; return 0
@@ -128,7 +128,7 @@
 					esac
 				done
 				local settledText settledLine settledSpan
-				settledText="$( printf '%s ' "$@" | LC_ALL=C sed 's/ $//' )"
+				settledText="$( printf '%s ' "$@" | sed 's/ $//' )"
 				[ -n "$settledText" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-update --add-settled: the settled text is needed" >&2 ; set +e ; return 1 ; }
 				settledSpan="$( AgentsToolsMagicEpicPlace "$epicFile" "$featureId" "--epic-update --add-settled" )" || { set +e ; return 1 ; }
 				settledSpan="${settledSpan#* }"
@@ -143,7 +143,7 @@
 						print
 					}
 				' "$epicFile" > "$settledTemp" || { rm -f -- "$settledTemp" ; set +e ; return 1 ; }
-				LC_ALL=C grep -q -F -x -- "$settledLine" "$settledTemp" || { rm -f -- "$settledTemp" ; echo "⛔ ERROR: $MDSC_CMD --epic-update --add-settled: the line is not in $epicShown after the write -- nothing was settled" >&2 ; set +e ; return 1 ; }
+				grep -q -F -x -- "$settledLine" "$settledTemp" || { rm -f -- "$settledTemp" ; echo "⛔ ERROR: $MDSC_CMD --epic-update --add-settled: the line is not in $epicShown after the write -- nothing was settled" >&2 ; set +e ; return 1 ; }
 				AgentsToolsMagicEpicPut "$settledTemp" "$epicFile" "$epicVaultName" || { set +e ; return 1 ; }
 				printf 'EPIC: %s: %s settled: %s\n' "${epicShown##*/}" "$featureId" "$settledText"
 			;;

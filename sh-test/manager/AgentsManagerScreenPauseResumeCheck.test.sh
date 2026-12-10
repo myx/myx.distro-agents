@@ -70,7 +70,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
 }
 rigCalls(){ ## the operation -- how many starts began with it
 	LC_ALL=C grep -c -- "^$1" "$MANAGER_SCREEN_RIG/calls" || :
@@ -79,7 +79,7 @@ rigWords(){ ## the operation -- the arguments of every such call, each between b
 	LC_ALL=C grep -F -- "[$1]" "$MANAGER_SCREEN_RIG/words" || :
 }
 rigElse(){ ## how many starts were neither the list of the sessions, nor a pause, nor a resume, nor the list of the locations
-	LC_ALL=C grep -c -v -e '^--manager-session-list' -e '^--manager-session-pause' -e '^--manager-session-resume' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-list' -e '^--manager-session-pause' -e '^--manager-session-resume' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- 1. p pauses the selected session, and asks nothing first --"

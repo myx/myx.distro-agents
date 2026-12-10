@@ -124,7 +124,7 @@ rigRun(){ ## -- the members this pass started, in its order
 				return 0 ; }
 			AgentsToolsScheduleWorkDuty 2> /dev/null
 		' > "$rigTmp/run.out" 2> /dev/null
-	printf '%s' "$( LC_ALL=C grep -E '^work-duty\.' "$rigTmp/calls" 2> /dev/null | LC_ALL=C sed 's/^work-duty\.//' | LC_ALL=C tr '\n' ' ' )"
+	printf '%s' "$( LC_ALL=C grep -E '^work-duty\.' "$rigTmp/calls" 2> /dev/null | sed 's/^work-duty\.//' | LC_ALL=C tr '\n' ' ' )"
 }
 rigFlags(){ printf '%s\n' "worktime: yes" "weekend: no" "holidays: no" "emergency: no" "overtime: no" "learning: no" "supervised: no" > "$rigTmp/flags" ; }
 rigReset(){
@@ -145,7 +145,7 @@ rigAssert "the detached record says so, in one field" "$( [ -n "$( rigField "$ri
 rigAssert "the lock is given back: the note reads finished, with the detach as its receipt" "$( rigField "$rigInbox/$rigNote" state ):$( [ -n "$( rigField "$rigInbox/$rigNote" last-receipt )" ] && echo receipt || echo none )" "work-duty-finished:receipt"
 rigAssert "the new duty is a session of its own: the kept session id of the detached run is gone" "$( [ -f "$rigWs/.local/agents/schedule/duty-session/$rigMember" ] && echo kept || echo gone )" "gone"
 rigAssert "the detached run keeps its session and its work: its record and its session-id are untouched" "$( [ -f "$rigJoinedRecord" ] && echo there || echo missing ):$( rigField "$rigJoinedRecord" session-id )" "there:b6a14d2b-25d2-4773-9a0f-c0c59c799ed1"
-rigAssert "the start says why it is made" "$( LC_ALL=C grep -c -F 'detached' "$rigTmp/run.out" || : )" 1
+rigAssert "the start says why it is made" "$( grep -c -F 'detached' "$rigTmp/run.out" || : )" 1
 
 echo "-- 3. inside the bound: nothing detaches, nothing starts --"
 rigReset

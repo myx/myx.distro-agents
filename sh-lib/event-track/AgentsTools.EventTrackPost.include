@@ -22,7 +22,7 @@ AgentsEventTrackPostRender(){ ## kind, member, session id, out dir, lines file, 
 	## The Slack account cache, read only, `<id>=<name>` each; the roster, the cache and the clock are read once for a process and kept for the workspace, member root and home they were read from; the clock moves with $SECONDS.
 	if [ "${agentsEventTrackPostRenderMemo:-}" != "${MMDAPP:-}|${MDAT_SKILLSET_ROOT:-}|${HOME:-}" ] || [ $(( SECONDS - agentsEventTrackPostSeconds0 )) -ge 300 ] ; then
 		type AgentsSlackIdentityPairs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
-		agentsEventTrackPostUsers="$( AgentsSlackIdentityPairs | LC_ALL=C awk '{ printf " %s", $0 ; }' )"
+		agentsEventTrackPostUsers="$( AgentsSlackIdentityPairs | awk '{ printf " %s", $0 ; }' )"
 		agentsEventTrackPostMembers=" $( [ -z "${MDAT_SKILLSET_ROOT:-}" ] || AgentsToolsTeamMemberDirectoryText 2> /dev/null | LC_ALL=C cut -f1 | LC_ALL=C tr '\n' ' ' )"
 		agentsEventTrackPostEpoch0="$( date +%s )" ; agentsEventTrackPostSeconds0="$SECONDS"
 		agentsEventTrackPostRenderMemo="${MMDAPP:-}|${MDAT_SKILLSET_ROOT:-}|${HOME:-}"
@@ -53,7 +53,7 @@ AgentsEventTrackPostOriginInto(){ ## variable, run id
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
-	! AgentsSessionRunRecordInto originRecord "$2" || originRoutine="$( LC_ALL=C sed -n '/^routine: /{ s/^routine: //p; q; }' "$originRecord" 2> /dev/null )"
+	! AgentsSessionRunRecordInto originRecord "$2" || originRoutine="$( sed -n '/^routine: /{ s/^routine: //p; q; }' "$originRecord" 2> /dev/null )"
 	if [ -z "$originRoutine" ] ; then
 		type AgentsToolsRootHarnessRoutineInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.include" || return 1
 		AgentsToolsRootHarnessRoutineInto originRoutine "$2" || originRoutine=""
@@ -94,7 +94,7 @@ AgentsEventTrackPostPack(){ ## out dir, .blocks files...
 	for packPart in "${@:2}" ; do
 		packBody="$( < "$packPart" )"
 		packBody="${packBody#[}" ; packBody="${packBody%]}"
-		packWeightOne="$( LC_ALL=C awk '{ blockCount += gsub( /\{"type":"(container|section|context|divider|header|actions|image|rich_text)"/, "&" ) ; } END { print blockCount + 0 ; }' "$packPart" )"
+		packWeightOne="$( awk '{ blockCount += gsub( /\{"type":"(container|section|context|divider|header|actions|image|rich_text)"/, "&" ) ; } END { print blockCount + 0 ; }' "$packPart" )"
 		packTextOne="$( cat "${packPart%.blocks}.text" 2> /dev/null )"
 		if [ -n "$packBlocks" ] && [ $(( packWeight + packWeightOne )) -gt 50 ] ; then AgentsEventTrackPostPackFlush ; fi
 		packBlocks="$packBlocks${packBlocks:+,}$packBody"
@@ -155,7 +155,7 @@ AgentsEventTrackPostSend(){ ## record dir
 	mkdir -p "$postDir/posts"
 	local postDirPosts="$postDir/posts"
 	## What the log row says of the window: how many lines it held and how many parts it was cut into, so a window that passes Slack's size limit shows.
-	postLineCount="$( LC_ALL=C awk 'END { print NR + 0 ; }' "$postRec/lines" )"
+	postLineCount="$( awk 'END { print NR + 0 ; }' "$postRec/lines" )"
 	## The origin is of the run the post is about: the one --session-id gave, else the calling run.
 	local postOrigin=""
 	AgentsEventTrackPostOriginInto postOrigin "${postSession:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-}}}" || postRc=$?
@@ -178,7 +178,7 @@ AgentsEventTrackPostSend(){ ## record dir
 				done < "$postAlsoDir/fields"
 			fi
 			mkdir -p "$postDir/also.$postAlsoAt"
-			postLineCount=$(( postLineCount + $( LC_ALL=C awk 'END { print NR + 0 ; }' "$postAlsoDir/lines" ) ))
+			postLineCount=$(( postLineCount + $( awk 'END { print NR + 0 ; }' "$postAlsoDir/lines" ) ))
 			AgentsEventTrackPostOriginInto postAlsoOrigin "$postAlsoSession" || postRc=$?
 			AgentsEventTrackPostRender "$postAlsoKind" "$postAlsoMember" "$postAlsoSession" "$postDir/also.$postAlsoAt" "$postAlsoDir/lines" ${postAlsoFields[@]+"${postAlsoFields[@]}"} ${postAlsoOrigin:+"origin=$postAlsoOrigin"} || postRc=$?
 			for postAlsoFile in "$postDir/also.$postAlsoAt"/*.blocks ; do
@@ -257,7 +257,7 @@ AgentsEventTrackPostSend(){ ## record dir
 				LC_ALL=C grep -F '⚠️ WARNING' "$postDir/call.err" >&2 || :
 				[ "$postCallRc" != "0" ] || break
 				## The bot not yet in the conversation joins it once, as the member send does for a top-level post.
-				if [ "$postJoined" = "false" ] && [ -z "$postThread" ] && LC_ALL=C grep -q '"error":"not_in_channel"' "$postDir/call.err" ; then
+				if [ "$postJoined" = "false" ] && [ -z "$postThread" ] && grep -q '"error":"not_in_channel"' "$postDir/call.err" ; then
 					postJoined="true"
 					if AgentsToolsCommsSlackRun --intern-op-slack-call "$postMember" --api conversations.join --identity bot --form "channel=$postChannel" \
 						--context --intern-op-event-track-post > /dev/null 2>&1 ; then

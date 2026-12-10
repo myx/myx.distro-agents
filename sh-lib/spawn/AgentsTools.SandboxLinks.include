@@ -191,7 +191,7 @@ AgentsToolsSandboxLinkScan(){ ## roots, folder...
 					;;
 				esac
 			done <<< "$scanRoots"
-		done < <( find "$scanFolder" -type l -exec sh -c 'for one ; do printf "%s\t%s\n" "$one" "$( readlink "$one" )" ; done' sh {} + 2> /dev/null | LC_ALL=C awk -F'\t' '$2 ~ /^\// || $2 ~ /(^|\/)\.\.(\/|$)/' )
+		done < <( find "$scanFolder" -type l -exec sh -c 'for one ; do printf "%s\t%s\n" "$one" "$( readlink "$one" )" ; done' sh {} + 2> /dev/null | awk -F'\t' '$2 ~ /^\// || $2 ~ /(^|\/)\.\.(\/|$)/' )
 	done
 	return "$scanAny"
 }

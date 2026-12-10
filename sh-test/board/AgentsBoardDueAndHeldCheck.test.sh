@@ -117,7 +117,7 @@ rigScan(){ ## session id
 }
 ## The `held` line under one item's heading of a scan's text, or nothing.
 rigHeldLine(){ ## scan text, item name
-	printf '%s\n' "$1" | LC_ALL=C awk -v wantItem="$2" '/^## / { inItem = ( index($0, "/" wantItem) > 0 ) ; next ; } inItem && /^held / && !heldDone { print ; heldDone = 1 ; }'
+	printf '%s\n' "$1" | awk -v wantItem="$2" '/^## / { inItem = ( index($0, "/" wantItem) > 0 ) ; next ; } inItem && /^held / && !heldDone { print ; heldDone = 1 ; }'
 }
 ## The due section of the coordinator's scan, printed on its own, called from the include that holds it as sh-test/check-fixtures/board-round-scan.rig.sh calls the board's other sections: no tool operation prints it alone, and the whole work-duty scan brings the inbox, the Slack collect and the registries, none of which this check is about.
 rigDueSection(){
@@ -125,7 +125,7 @@ rigDueSection(){
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" $rigThreadsOff \
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.include" || exit 90 ; AgentsToolsBoardRecheckDueSection' rig \
-		| LC_ALL=C awk '/^## recheck dates due/ { inSection = 1 ; next ; } /^## / { inSection = 0 ; } inSection && NF'
+		| awk '/^## recheck dates due/ { inSection = 1 ; next ; } /^## / { inSection = 0 ; } inSection && NF'
 }
 
 rigWindowSeconds="$( rigWindow )"
@@ -165,7 +165,7 @@ rigScanAsOwner="$( rigScan rig-sess-owner )"
 rigScanAsOther="$( rigScan rig-sess-other )"
 rigScanAsCoord="$( rigScan rig-sess-coord )"
 rigAssert "control: every scan listed the held item" \
-	"$( printf '%s\n' "$rigScanAsOwner" "$rigScanAsOther" "$rigScanAsCoord" | LC_ALL=C grep -c -x -F '## running/task-20261104T1020Z-rig-held.md' )" 3
+	"$( printf '%s\n' "$rigScanAsOwner" "$rigScanAsOther" "$rigScanAsCoord" | grep -c -x -F '## running/task-20261104T1020Z-rig-held.md' )" 3
 rigAssert "the holder's own run sees the holder" "$( rigHeldLine "$rigScanAsOwner" task-20261104T1020Z-rig-held.md )" "held (by keeper-rig (rig-sess-owner))"
 rigAssert "another member sees the same holder" "$( rigHeldLine "$rigScanAsOther" task-20261104T1020Z-rig-held.md )" "held (by keeper-rig (rig-sess-owner))"
 rigAssert "and so does the coordinator" "$( rigHeldLine "$rigScanAsCoord" task-20261104T1020Z-rig-held.md )" "held (by keeper-rig (rig-sess-owner))"
@@ -196,7 +196,7 @@ rigOp "$rigTmp/edit" rig-session --intern-op-board-upsert-move-edit running task
 	--header:upsert:condition:"a rig condition" --context rig-edit
 rigAssert "a same-state edit ran" "$( cat "$rigTmp/edit.rc" )" 0
 rigAssert "and a write that is no round stamps no last-round-at" \
-	"$( LC_ALL=C grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1011Z-rig-edit.md" || : )" 0
+	"$( grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1011Z-rig-edit.md" || : )" 0
 
 echo "-- 3b. every outcome word the routines name is one the writer takes --"
 ## The routines record a completed round as `advanced` and name seven words in all; the gate that refuses one of them stamps nothing at all, so the round's own proof never lands. One running item per word, then the two states a round is also given to.
@@ -204,7 +204,7 @@ rigItem running task-20261104T1040Z-rig-advanced.md "owner: keeper-rig"
 rigOp "$rigTmp/advanced" rig-session --advance-batch-outcome --team-member magic-coordinator --items:task-20261104T1040Z-rig-advanced.md:advanced:inline:round-two
 rigAssert "a completed round's own outcome, advanced, is recorded" "$( cat "$rigTmp/advanced.rc" )" 0
 rigAssert "and it stamps last-round-at, so that round counts as the document's visit" \
-	"$( LC_ALL=C grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1040Z-rig-advanced.md" || : )" 1
+	"$( grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1040Z-rig-advanced.md" || : )" 1
 rigItem running task-20261104T1041Z-rig-parkfail.md "owner: keeper-rig"
 rigOp "$rigTmp/parkfail" rig-session --advance-batch-outcome --team-member magic-coordinator --items:task-20261104T1041Z-rig-parkfail.md:parked-spawn-failed:inline:park-one
 rigAssert "the spawn-failure park outcome, parked-spawn-failed, is recorded too" "$( cat "$rigTmp/parkfail.rc" )" 0
@@ -216,7 +216,7 @@ rigOp "$rigTmp/in-review" rig-session --advance-batch-outcome --team-member magi
 	--items:task-20261104T1050Z-rig-in-review.md:advanced:inline:review-round
 rigAssert "a round recorded for a review document succeeds" "$( cat "$rigTmp/in-review.rc" )" 0
 rigAssert "and the review document carries last-round-at afterwards" \
-	"$( LC_ALL=C grep -c '^last-round-at: ' "$rigData/board/review/task-20261104T1050Z-rig-in-review.md" || : )" 1
+	"$( grep -c '^last-round-at: ' "$rigData/board/review/task-20261104T1050Z-rig-in-review.md" || : )" 1
 rigAssert "so the review document is no longer due inside the window" \
 	"$( rigDue "$rigData/board/review/task-20261104T1050Z-rig-in-review.md" )" not-due
 ## The op writes where the document sits, whatever that is: a recheck's own record reaches `blocked` and `parked` too, and neither refuses for want of a `running/` path.
@@ -230,14 +230,14 @@ rigItem running task-20261104T1051Z-rig-unknown.md "owner: keeper-rig"
 rigOp "$rigTmp/unknown" rig-session --advance-batch-outcome --team-member magic-coordinator --items:task-20261104T1051Z-rig-unknown.md:not-an-outcome:inline:x
 rigAssert "an outcome word nobody names is still refused" "$( cat "$rigTmp/unknown.rc" )" 1
 rigAssert "and nothing was stamped on it" \
-	"$( LC_ALL=C grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1051Z-rig-unknown.md" || : )" 0
+	"$( grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1051Z-rig-unknown.md" || : )" 0
 rigItem review task-20261104T1052Z-rig-behind.md "owner: keeper-rig"
 rigItem running task-20261104T1053Z-rig-after.md "owner: keeper-rig"
 rigOp "$rigTmp/batch" rig-session --advance-batch-outcome --team-member magic-coordinator \
 	--items:task-20261104T1052Z-rig-behind.md:advanced:inline:a,task-20261104T1053Z-rig-after.md:advanced:inline:b
 rigAssert "a batch succeeds across two states" "$( cat "$rigTmp/batch.rc" )" 0
 rigAssert "and one item's state stops none of the batch behind it" \
-	"$( LC_ALL=C grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1053Z-rig-after.md" || : )" 1
+	"$( grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1053Z-rig-after.md" || : )" 1
 
 echo "-- 3d. a document gets its next round: the guard holds one window, not for ever --"
 ## ONE WRITER IS FOR ONE ROUND: inside a window a different value would overwrite what that window's round decided, and outside it the document is due a new round whose proof must land, or the duty spends a round an hour on that document for ever. A document already carrying an outcome, or moved on by a plain move, is the case that matters.
@@ -247,8 +247,8 @@ rigAssert "the first round's proof lands" "$( cat "$rigTmp/r1.rc" )" 0
 rigOp "$rigTmp/r2" rig-session --advance-batch-outcome --team-member magic-coordinator --items:task-20261104T1070Z-rig-r1.md:advanced:inline:r2
 rigAssert "a second, different proof inside the same window is refused" "$( cat "$rigTmp/r2.rc" )" 1
 rigAssert "and the refusal says the window is what holds it" \
-	"$( LC_ALL=C grep -c -F 'this window' "$rigTmp/r2" || : )" 1
-RIG_OLD="$( rigStamp "$(( 0 - rigWindowSeconds - 120 ))" )" LC_ALL=C awk '/^last-round-at: /{ print "last-round-at: " ENVIRON["RIG_OLD"] ; next ; } { print ; }' "$rigData/board/running/task-20261104T1070Z-rig-r1.md" > "$rigTmp/r1.aged"
+	"$( grep -c -F 'this window' "$rigTmp/r2" || : )" 1
+RIG_OLD="$( rigStamp "$(( 0 - rigWindowSeconds - 120 ))" )" awk '/^last-round-at: /{ print "last-round-at: " ENVIRON["RIG_OLD"] ; next ; } { print ; }' "$rigData/board/running/task-20261104T1070Z-rig-r1.md" > "$rigTmp/r1.aged"
 mv -f "$rigTmp/r1.aged" "$rigData/board/running/task-20261104T1070Z-rig-r1.md"
 rigAssert "the window has passed over that document, whose receipt still says r1" \
 	"$( LC_ALL=C awk '/^execution-receipt: /{ print substr($0, 20) ; exit ; }' "$rigData/board/running/task-20261104T1070Z-rig-r1.md" )" "inline:r1"
@@ -263,7 +263,7 @@ rigAssert "a document records one round, then a plain move carries its headers w
 rigOp "$rigTmp/moved2" rig-session --intern-op-board-upsert-move-edit running task-20261104T1071Z-rig-moved.md --from-state:blocked --context rig-move
 rigAssert "the move runs" "$( cat "$rigTmp/moved2.rc" )" 0
 rigAssert "and the outcome travels with the document" \
-	"$( LC_ALL=C grep -c '^outcome: advanced$' "$rigData/board/running/task-20261104T1071Z-rig-moved.md" || : )" 1
+	"$( grep -c '^outcome: advanced$' "$rigData/board/running/task-20261104T1071Z-rig-moved.md" || : )" 1
 rigOp "$rigTmp/moved3" rig-session --advance-batch-outcome --team-member magic-coordinator --items:task-20261104T1071Z-rig-moved.md:advanced:inline:m2
 rigAssert "inside the window the moved document is still held to its round" "$( cat "$rigTmp/moved3.rc" )" 1
 
@@ -276,7 +276,7 @@ for rigPair in "advanced:1" "no-action:0" "parked-spawn-failed:0" "nudged:0" "fl
 		--items:"task-20261104T1080Z-rig-stamp-$rigOutcomeWord.md:$rigOutcomeWord:inline:stamp"
 	rigAssert "a $rigOutcomeWord record is accepted" "$( cat "$rigTmp/stamp-$rigOutcomeWord.rc" )" 0
 	rigAssert "and for $rigOutcomeWord the field is stamped $rigWanted time(s)" \
-		"$( LC_ALL=C grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1080Z-rig-stamp-$rigOutcomeWord.md" || : )" "$rigWanted"
+		"$( grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1080Z-rig-stamp-$rigOutcomeWord.md" || : )" "$rigWanted"
 done
 rigItem blocked task-20261104T1081Z-rig-recheck.md "owner: keeper-rig"
 rigOp "$rigTmp/recheck" rig-session --advance-batch-outcome --team-member magic-coordinator --items:task-20261104T1081Z-rig-recheck.md:no-action:inline:recheck
@@ -292,19 +292,19 @@ for rigState in processed backlog ; do
 	rigAssert "a record for a $rigState document is refused, and says why" \
 		"$( cat "$rigTmp/out-$rigState.rc" ):$( LC_ALL=C grep -c -E "no active state .* holds task-20261104T1090Z-rig-out-$rigState.md -- it is in $rigState now, where a round records no outcome" "$rigTmp/out-$rigState" || : )" "1:1"
 	rigAssert "and nothing was written into it" \
-		"$( LC_ALL=C grep -c '^outcome: ' "$rigData/board/$rigState/task-20261104T1090Z-rig-out-$rigState.md" || : )" 0
+		"$( grep -c '^outcome: ' "$rigData/board/$rigState/task-20261104T1090Z-rig-out-$rigState.md" || : )" 0
 done
 
 echo "-- 5. the scan prints the predicate's inputs --"
 rigDueText="$( rigDueSection )"
 rigAssert "control: the due section printed, and listed the item whose recheck-date has passed" \
-	"$( printf '%s\n' "$rigDueText" | LC_ALL=C grep -c -F 'running/task-20261104T1004Z-rig-past.md' || : )" 1
+	"$( printf '%s\n' "$rigDueText" | grep -c -F 'running/task-20261104T1004Z-rig-past.md' || : )" 1
 rigAssert "its line carries the recheck-date it read, and names the absent last-round-at" \
-	"$( printf '%s\n' "$rigDueText" | LC_ALL=C grep -c -x -F -- "- running/task-20261104T1004Z-rig-past.md recheck-date $rigStampBehind last-round-at -" || : )" 1
+	"$( printf '%s\n' "$rigDueText" | grep -c -x -F -- "- running/task-20261104T1004Z-rig-past.md recheck-date $rigStampBehind last-round-at -" || : )" 1
 rigAssert "a document a round visited inside the window is not listed" \
-	"$( printf '%s\n' "$rigDueText" | LC_ALL=C grep -c -F 'rig-fresh.md' || : )" 0
+	"$( printf '%s\n' "$rigDueText" | grep -c -F 'rig-fresh.md' || : )" 0
 rigAssert "a document whose recheck-date is still ahead is not listed" \
-	"$( printf '%s\n' "$rigDueText" | LC_ALL=C grep -c -F 'rig-future.md' || : )" 0
+	"$( printf '%s\n' "$rigDueText" | grep -c -F 'rig-future.md' || : )" 0
 
 echo "-- 6. a document the section could not read is named, never silently dropped --"
 ## An unreadable item among due ones must not make the section print `(none)`, which the duty reads: a fault that reads as an empty sweep is the one failure the guarantee cannot have.
@@ -314,9 +314,9 @@ chmod 000 "$rigData/board/running/task-20261104T1061Z-rig-blind.md"
 rigBlindText="$( rigDueSection )"
 chmod 644 "$rigData/board/running/task-20261104T1061Z-rig-blind.md"
 rigAssert "the due section names the item it could not read" \
-	"$( printf '%s\n' "$rigBlindText" | LC_ALL=C grep -c -F 'running/task-20261104T1061Z-rig-blind.md' || : )" 1
+	"$( printf '%s\n' "$rigBlindText" | grep -c -F 'running/task-20261104T1061Z-rig-blind.md' || : )" 1
 rigAssert "and it still lists the item it could read, never (none) over a due document" \
-	"$( printf '%s\n' "$rigBlindText" | LC_ALL=C grep -c -x -F -- "- running/task-20261104T1060Z-rig-one.md recheck-date $rigStampBehind last-round-at -" || : )" 1
+	"$( printf '%s\n' "$rigBlindText" | grep -c -x -F -- "- running/task-20261104T1060Z-rig-one.md recheck-date $rigStampBehind last-round-at -" || : )" 1
 rigAssert "and it says the answer is incomplete, in words" \
 	"$( printf '%s\n' "$rigBlindText" | LC_ALL=C grep -c -i -e 'not read' -e 'could not' || : )" 1
 

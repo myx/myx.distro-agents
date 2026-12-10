@@ -48,12 +48,12 @@ printf -- '---\ntype: decision-record\n---\n\n# Decision: rig the vault\n\nTake 
 	| rigOp "$rigDir/w" --upsert-vault-item decision-record-20261101T1958Z-rig.md --upsert-from-stdin
 rigAssert "the vault write succeeds"                        "$( cat "$rigDir/w.rc" )" 0
 rigAssert "the document is in the vault"                    "$( [ -f "$rigStore/vault/decision-record-20261101T1958Z-rig.md" ] && printf made || printf none )" made
-rigAssert "the body it was given is stored"                 "$( LC_ALL=C grep -c '^Take the second option\.$' "$rigStore/vault/decision-record-20261101T1958Z-rig.md" 2>/dev/null )" 1
+rigAssert "the body it was given is stored"                 "$( grep -c '^Take the second option\.$' "$rigStore/vault/decision-record-20261101T1958Z-rig.md" 2>/dev/null )" 1
 
 echo "-- the vault read returns what the write put there --"
 rigOp "$rigDir/r" --get-vault-item decision-record-20261101T1958Z-rig.md
 rigAssert "the vault read succeeds"                         "$( cat "$rigDir/r.rc" )" 0
-rigAssert "and carries the written body"                    "$( LC_ALL=C grep -c '^Take the second option\.$' "$rigDir/r" 2>/dev/null )" 1
+rigAssert "and carries the written body"                    "$( grep -c '^Take the second option\.$' "$rigDir/r" 2>/dev/null )" 1
 
 echo "-- the same document written again is updated in place --"
 rigScenario again
@@ -62,8 +62,8 @@ printf -- '---\ntype: decision-record\n---\n\n# Decision: rig the vault\n\nTake 
 printf -- '---\ntype: decision-record\n---\n\n# Decision: rig the vault\n\nTake the first option instead.\n' \
 	| rigOp "$rigDir/w2" --upsert-vault-item decision-record-20261101T1959Z-rig.md --upsert-from-stdin
 rigAssert "the second write succeeds"                       "$( cat "$rigDir/w2.rc" )" 0
-rigAssert "the new text is stored"                          "$( LC_ALL=C grep -c '^Take the first option instead\.$' "$rigStore/vault/decision-record-20261101T1959Z-rig.md" 2>/dev/null )" 1
-rigAssert "the old text is gone"                            "$( LC_ALL=C grep -c '^Take the second option\.$' "$rigStore/vault/decision-record-20261101T1959Z-rig.md" 2>/dev/null )" 0
+rigAssert "the new text is stored"                          "$( grep -c '^Take the first option instead\.$' "$rigStore/vault/decision-record-20261101T1959Z-rig.md" 2>/dev/null )" 1
+rigAssert "the old text is gone"                            "$( grep -c '^Take the second option\.$' "$rigStore/vault/decision-record-20261101T1959Z-rig.md" 2>/dev/null )" 0
 
 echo "-- a name with a path separator is refused --"
 rigScenario badname

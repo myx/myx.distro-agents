@@ -41,7 +41,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed string
-	LC_ALL=C grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
 }
 
 ## A TZ whose local hour is the one asked for, right now: POSIX TZ names the offset west of UTC.
@@ -86,7 +86,7 @@ rigRemind(){ ## output name [TZ]
 		MDAT_DATA_ROOT="$rigScenarioDir/data" ${rigEnv[@]+"${rigEnv[@]}"} bash "$rigTool" --intern-mcp-execute ) \
 		> "$rigScenarioDir/$1" 2> "$rigScenarioDir/$1.err"
 	rigRc=$?
-	LC_ALL=C grep -q -F -- 'REMIND: ' "$rigScenarioDir/$1" 2>/dev/null || rigRefuse "the reminder run never finished: $( grep -m1 ERROR "$rigScenarioDir/$1.err" )"
+	grep -q -F -- 'REMIND: ' "$rigScenarioDir/$1" 2>/dev/null || rigRefuse "the reminder run never finished: $( grep -m1 ERROR "$rigScenarioDir/$1.err" )"
 }
 rigField(){ ## id, field
 	LC_ALL=C awk -v fieldKey="$2" 'index($0, fieldKey ": ") == 1 { print substr($0, length(fieldKey) + 3) ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$1.md"
@@ -110,13 +110,13 @@ rigAssert "31 minutes: no 2-hour stamp yet"                "$( rigField ask-31m 
 rigAssert "2h1m: the 2-hour reminder, number 2"            "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-2h1m human-owner thread reminder=2 stages=2h' )" yes
 rigAssert "2h1m: reminders 2"                              "$( rigField ask-2h1m reminders )" 2
 rigAssert "two posts"                                      "$( rigPosts )" 2
-rigPostOf31="$( LC_ALL=C grep -l -F "$(( rigNow - 31 * 60 - 1 )).000100" "$rigScenarioDir"/post.[0-9] | LC_ALL=C sed -n 1p )"
+rigPostOf31="$( LC_ALL=C grep -l -F "$(( rigNow - 31 * 60 - 1 )).000100" "$rigScenarioDir"/post.[0-9] | sed -n 1p )"
 rigAssert "the reminder is a reply in the ask's own thread" "$( [ -n "$rigPostOf31" ] && rigHolds "$rigPostOf31" "\"thread_ts\":\"$(( rigNow - 31 * 60 - 1 )).000100\"" )" yes
 ## A Slack date token, so each reader sees their own timezone: `asked-at: 2026-09-29 12:00 +0300` is epoch 1790672400.
 rigAssert "it says when it was asked, as a Slack date token with its UTC fallback" \
 	"$( rigHolds "$rigPostOf31" 'Still waiting for your answer (asked <!date^1790672400^{date_num} {time}|2026-09-29 09:00 UTC>, reminder 1):' )" yes
 rigAssert "the token is unescaped and outside a code span" \
-	"$( rigHolds "$rigPostOf31" '&lt;!date' ):$( rigHolds "$rigPostOf31" '`<!date' ):$( LC_ALL=C grep -c -F '"style":{"code":true}' "$rigPostOf31" )" no:no:0
+	"$( rigHolds "$rigPostOf31" '&lt;!date' ):$( rigHolds "$rigPostOf31" '`<!date' ):$( grep -c -F '"style":{"code":true}' "$rigPostOf31" )" no:no:0
 rigAssert "the blocks carry the same moment as a date element" \
 	"$( rigHolds "$rigPostOf31" '{"type":"text","text":"⏰ Still waiting for your answer (asked "},{"type":"date","timestamp":1790672400,"format":"{date_num} {time}","fallback":"2026-09-29 09:00 UTC"},{"type":"text","text":", reminder 1):"}' )" yes
 rigAssert "no UTC label follows the token, and no local time is said beside it" \
@@ -131,7 +131,7 @@ rigRemind again
 rigAssert "nothing reminded"                               "$( rigHolds "$rigScenarioDir/again" 'REMIND: reminded=0 ' )" yes
 rigAssert "still two posts"                                "$( rigPosts )" 2
 rigAssert "the counters are unchanged"                     "$( rigField ask-31m reminders ) $( rigField ask-2h1m reminders )" "1 2"
-rigAssert "nothing closed"                                 "$( LC_ALL=C grep -l -x -F 'status: reply-pending' "$rigScenarioDir/ws/.local/agents/pending/"*.md 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 3
+rigAssert "nothing closed"                                 "$( grep -l -x -F 'status: reply-pending' "$rigScenarioDir/ws/.local/agents/pending/"*.md 2>/dev/null | awk 'END { print NR + 0 ; }' )" 3
 
 echo "-- an ask posted under the bot is reminded under the bot --"
 rigStart identity
@@ -190,8 +190,8 @@ rigRemind out
 rigAssert "thirteen thread replies, no digest"             "$( rigHolds "$rigScenarioDir/out" 'REMIND: reminded=13 threads=13 digests=0 ' )" yes
 rigAssert "no digest line"                                 "$( rigHolds "$rigScenarioDir/out" 'DIGEST ' )" no
 rigAssert "thirteen posts"                                 "$( rigPosts )" 13
-rigAssert "every one inside a thread"                      "$( LC_ALL=C grep -l -F '"thread_ts"' "$rigScenarioDir"/post.[0-9]* | LC_ALL=C awk 'END { print NR + 0 ; }' )" 13
-rigAssert "every ask is stamped"                           "$( LC_ALL=C grep -l -x -F 'reminders: 1' "$rigScenarioDir/ws/.local/agents/pending/ask-"*.md | LC_ALL=C awk 'END { print NR + 0 ; }' )" 11
+rigAssert "every one inside a thread"                      "$( LC_ALL=C grep -l -F '"thread_ts"' "$rigScenarioDir"/post.[0-9]* | awk 'END { print NR + 0 ; }' )" 13
+rigAssert "every ask is stamped"                           "$( grep -l -x -F 'reminders: 1' "$rigScenarioDir/ws/.local/agents/pending/ask-"*.md | awk 'END { print NR + 0 ; }' )" 11
 rigAssert "the other person's asks were replied in thread" "$( rigHolds "$rigScenarioDir/out" "REMINDED other-1 $rigOther thread" )$( rigHolds "$rigScenarioDir/out" "REMINDED other-2 $rigOther thread" )" yesyes
 rigRemind again
 rigAssert "a repeat sends nothing"                         "$( rigPosts )" 13
@@ -231,7 +231,7 @@ rigAssert "the closed one is left alone"                   "$( rigHolds "$rigSce
 rigAssert "a 30-day-old ask is reminded, not expired"      "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-old human-owner thread reminder=1 stages=30m,2h' )" yes
 rigAssert "one reminder for the stages due together"       "$( rigPosts )" 1
 rigAssert "it stays open"                                  "$( rigField ask-old status )" reply-pending
-rigAssert "both records still there"                       "$( ls "$rigScenarioDir/ws/.local/agents/pending/" | LC_ALL=C awk 'END { print NR + 0 ; }' )" 2
+rigAssert "both records still there"                       "$( ls "$rigScenarioDir/ws/.local/agents/pending/" | awk 'END { print NR + 0 ; }' )" 2
 
 echo "-- the main loop runs the reminders, and goes on when they fail --"
 rigRealTemplate="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/templates/spawn-brief.document.format.md"
@@ -291,10 +291,10 @@ rigRecordRaw(){ ## id, header lines (each "key: value\n"), body
 	printf -- '---\nstatus: reply-pending\nhost: rig\n%b---\n\n# Question asked\n\n%b' "$2" "$3" > "$rigScenarioDir/ws/.local/agents/pending/$1.md"
 }
 rigPostChannel(){ ## post number -- the conversation that post went to
-	LC_ALL=C sed -n 's/^{"channel":"\([^"]*\)".*/\1/p' "$rigScenarioDir/post.$1" 2>/dev/null | LC_ALL=C sed -n 1p
+	sed -n 's/^{"channel":"\([^"]*\)".*/\1/p' "$rigScenarioDir/post.$1" 2>/dev/null | sed -n 1p
 }
 rigPostThread(){ ## post number -- the thread that post is a reply in, or nothing for a top-level message
-	LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.$1" 2>/dev/null | LC_ALL=C sed -n 1p
+	LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.$1" 2>/dev/null | sed -n 1p
 }
 rigPostAuth(){ cat "$rigScenarioDir/post.$1.auth" 2>/dev/null ; }
 rigTries(){ LC_ALL=C grep -c . "$rigScenarioDir/post-tries" 2>/dev/null || : ; }
@@ -354,8 +354,8 @@ rigRecordRaw ask-revised-inside "owner: $rigMember\nkind: question\naddress-to: 
 	'# ❓ Question Q4\n\nMay the rig go, as first asked?\n\n**✅ How to answer**\n- reply\n\n## Revision 1\n\n# ❓ Question Q4 ✏️ updated\n\nMay the rig go, as it stands now?\n\n**✅ How to answer**\n- reply\n'
 rigRemind out
 rigAssert "both are reminded"                              "$( rigHolds "$rigScenarioDir/out" 'REMIND: reminded=2 ' )" yes
-rigPostOwn="$( LC_ALL=C grep -l -F 'Which colour' "$rigScenarioDir"/post.[0-9] | LC_ALL=C sed -n 1p )"
-rigPostInside="$( LC_ALL=C grep -l -F 'May the rig go' "$rigScenarioDir"/post.[0-9] | LC_ALL=C sed -n 1p )"
+rigPostOwn="$( LC_ALL=C grep -l -F 'Which colour' "$rigScenarioDir"/post.[0-9] | sed -n 1p )"
+rigPostInside="$( LC_ALL=C grep -l -F 'May the rig go' "$rigScenarioDir"/post.[0-9] | sed -n 1p )"
 rigAssert "its own thread: a reply under its root"         "$( rigPostThread "${rigPostOwn##*.}" )" "$rigRootTs"
 rigAssert "its own thread: the question as it stands now"  "$( rigHolds "$rigPostOwn" '> Which colour, as it stands now?' )$( rigHolds "$rigPostOwn" '> Its second line.' )" yesyes
 rigAssert "its own thread: no version before it"           "$( rigHolds "$rigPostOwn" 'as first asked' )$( rigHolds "$rigPostOwn" 'the second time' )" nono
@@ -384,7 +384,7 @@ rigRecordRaw ask-sent-up "owner: $rigMember\nkind: permission\naddress-to: human
 	'# 🔐 Permission\n\nMay the rig read the far tree?\n\n**✅ How to answer**\n- reply `deny`\n'
 rigRemind out
 rigAssert "reminded, addressed to the human-owner"         "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-sent-up human-owner thread reminder=1 stages=30m' )" yes
-rigAssert "one post, and not in the first conversation"    "$( rigPosts ):$( LC_ALL=C grep -l -F '"channel":"DRIGFIRST"' "$rigScenarioDir"/post.[0-9] 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1:0
+rigAssert "one post, and not in the first conversation"    "$( rigPosts ):$( LC_ALL=C grep -l -F '"channel":"DRIGFIRST"' "$rigScenarioDir"/post.[0-9] 2>/dev/null | awk 'END { print NR + 0 ; }' )" 1:0
 rigAssert "in the conversation of the forward"             "$( rigPostChannel 1 )" DRIGBOTDM
 rigAssert "as a reply under the forward"                   "$( rigPostThread 1 )" "$rigFwdTs"
 rigAssert "as the team bot, the identity the forward was posted with" "$( rigPostAuth 1 )" rig-bot-token-TEAM
@@ -439,11 +439,11 @@ printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"question"},
 	"$( rigHeldTs 5 )" "$( rigTsOf 450 )" "$( rigHeldTs 5 )" > "$rigScenarioDir/replies.$( rigHeldTs 5 ).json"
 rigRemind out
 rigAssert "one that went up to a member is reminded in its thread, to who has it now, whatever the first addressee wrote there" \
-	"$( rigHolds "$rigScenarioDir/out" "REMINDED ask-went-up $rigOther thread reminder=1 stages=30m" ):$( LC_ALL=C grep -l -F "\"thread_ts\":\"$( rigHeldTs 5 )\"" "$rigScenarioDir"/post.[0-9] 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" yes:1
+	"$( rigHolds "$rigScenarioDir/out" "REMINDED ask-went-up $rigOther thread reminder=1 stages=30m" ):$( LC_ALL=C grep -l -F "\"thread_ts\":\"$( rigHeldTs 5 )\"" "$rigScenarioDir"/post.[0-9] 2>/dev/null | awk 'END { print NR + 0 ; }' )" yes:1
 rigAssert "the reply holds its reminder back"              "$( rigHolds "$rigScenarioDir/out" "HELD ask-replied human-owner | a reply or a click of its addressee stands in CRIG00001:$( rigHeldTs 1 ) " )" yes
 rigAssert "the click does"                                 "$( rigHolds "$rigScenarioDir/out" "HELD ask-clicked human-owner | a reply or a click of its addressee stands in DRIGBOTDM:$( rigHeldTs 2 ) " )" yes
 rigAssert "the answer in the forward's thread does"        "$( rigHolds "$rigScenarioDir/out" "HELD ask-answered-up human-owner | a reply or a click of its addressee stands in DRIGBOTDM:$( rigHeldTs 4 ) " )" yes
-rigAssert "the one nobody answered is reminded"            "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-quiet human-owner thread reminder=1 stages=30m' ):$( rigPosts ):$( LC_ALL=C grep -l -F "\"thread_ts\":\"$( rigHeldTs 3 )\"" "$rigScenarioDir"/post.[0-9] 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "yes:2:1"
+rigAssert "the one nobody answered is reminded"            "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-quiet human-owner thread reminder=1 stages=30m' ):$( rigPosts ):$( LC_ALL=C grep -l -F "\"thread_ts\":\"$( rigHeldTs 3 )\"" "$rigScenarioDir"/post.[0-9] 2>/dev/null | awk 'END { print NR + 0 ; }' )" "yes:2:1"
 rigAssert "the summary counts them"                        "$( rigHolds "$rigScenarioDir/out" 'REMIND: reminded=2 threads=2 digests=0 skipped=0 failed=0 held=3' )" yes
 rigAssert "a stage held back is passed, and counts as no reminder" \
 	"$( [ -n "$( rigField ask-replied reminder-30m )" ] && printf passed ):$( rigField ask-replied reminders ):$( rigField ask-replied last-reminder-at ):$( [ -n "$( rigField ask-replied last-reminder-held )" ] && printf held )" "passed:::held"
@@ -469,17 +469,17 @@ rigRecordRaw kind-proposal "owner: $rigMember\nkind: proposal\naddress-to: human
 rigRemind out
 rigAssert "all five are reminded"                          "$( rigHolds "$rigScenarioDir/out" 'REMIND: reminded=5 threads=5 digests=0 skipped=0 failed=0' )" yes
 for rigKind in permission question set review proposal ; do
-	rigKindPost="$( LC_ALL=C grep -l -F "\"thread_ts\":\"$( LC_ALL=C sed -n 's/^thread-ts: //p' "$rigScenarioDir/ws/.local/agents/pending/kind-$rigKind.md" )\"" "$rigScenarioDir"/post.[0-9] 2>/dev/null | LC_ALL=C sed -n 1p )"
+	rigKindPost="$( LC_ALL=C grep -l -F "\"thread_ts\":\"$( sed -n 's/^thread-ts: //p' "$rigScenarioDir/ws/.local/agents/pending/kind-$rigKind.md" )\"" "$rigScenarioDir"/post.[0-9] 2>/dev/null | sed -n 1p )"
 	rigKindWant="DRIGBOTDM rig-bot-token-TEAM"
 	[ "$rigKind" != proposal ] || rigKindWant="DRIGOWNER rig-user-token-TESTER"
 	rigAssert "$rigKind: one reply under its own post, in its conversation, under the identity it was asked with" \
 		"$( [ -n "$rigKindPost" ] && printf '%s %s' "$( rigPostChannel "${rigKindPost##*.}" )" "$( rigPostAuth "${rigKindPost##*.}" )" )" "$rigKindWant"
 done
-rigAssert "the review prompt is quoted by what it says"    "$( LC_ALL=C grep -l -F "> $rigMember handed back, and its work waits for your verdict." "$rigScenarioDir"/post.[0-9] | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
-rigAssert "the permission set by its question"             "$( LC_ALL=C grep -l -F '> May the participants have these, for this session only?' "$rigScenarioDir"/post.[0-9] | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
-rigAssert "the proposal by its question, under its root"   "$( LC_ALL=C grep -l -F '> Shall the rig take the new form?' "$rigScenarioDir"/post.[0-9] | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
-rigAssert "nothing is reacted on: a proposal root takes no tooling emoji" "$( LC_ALL=C awk '/^reactions\./ { reactedCount++ ; } /^chat\.postMessage$/ { postSeen = 1 ; } END { print reactedCount + 0 ":" ( postSeen ? "logged" : "none" ) ; }' "$RIG_CURL_LOG" )" 0:logged
-rigAssert "and nothing is a top-level message"             "$( LC_ALL=C grep -L -F '"thread_ts"' "$rigScenarioDir"/post.[0-9] | LC_ALL=C awk 'END { print NR + 0 ; }' )" 0
+rigAssert "the review prompt is quoted by what it says"    "$( LC_ALL=C grep -l -F "> $rigMember handed back, and its work waits for your verdict." "$rigScenarioDir"/post.[0-9] | awk 'END { print NR + 0 ; }' )" 1
+rigAssert "the permission set by its question"             "$( LC_ALL=C grep -l -F '> May the participants have these, for this session only?' "$rigScenarioDir"/post.[0-9] | awk 'END { print NR + 0 ; }' )" 1
+rigAssert "the proposal by its question, under its root"   "$( LC_ALL=C grep -l -F '> Shall the rig take the new form?' "$rigScenarioDir"/post.[0-9] | awk 'END { print NR + 0 ; }' )" 1
+rigAssert "nothing is reacted on: a proposal root takes no tooling emoji" "$( awk '/^reactions\./ { reactedCount++ ; } /^chat\.postMessage$/ { postSeen = 1 ; } END { print reactedCount + 0 ":" ( postSeen ? "logged" : "none" ) ; }' "$RIG_CURL_LOG" )" 0:logged
+rigAssert "and nothing is a top-level message"             "$( LC_ALL=C grep -L -F '"thread_ts"' "$rigScenarioDir"/post.[0-9] | awk 'END { print NR + 0 ; }' )" 0
 
 echo "-- the other side: an ask on a client's side is reminded on that side, in its thread --"
 rigStart client-side
@@ -502,7 +502,7 @@ rigEnv=()
 rigAssert "reminded, addressed as it was asked"            "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-client client:URIGTHEIR thread reminder=1 stages=30m' )" yes
 rigAssert "in the conversation on that side, under the client's own token" "$( rigPostChannel 1 ) $( rigPostAuth 1 )" "DRIGTHEIR rig-user-token-CLIENT"
 rigAssert "as a reply in the thread of the question"       "$( rigPostThread 1 )" "$rigClientTs"
-rigAssert "and nothing went out under a token of our own team" "$( cat "$rigScenarioDir"/post.*.auth 2>/dev/null | LC_ALL=C grep -c -e 'TEAM' -e 'TESTER' || : )" 0
+rigAssert "and nothing went out under a token of our own team" "$( cat "$rigScenarioDir"/post.*.auth 2>/dev/null | grep -c -e 'TEAM' -e 'TESTER' || : )" 0
 
 echo "-- a question that holds a semicolon is reminded all the same --"
 rigStart semicolon
@@ -558,7 +558,7 @@ for rigAskNo in 1 2 3 4 5 6 7 ; do rigRecord "ask-$rigAskNo" $(( 31 * 60 + rigAs
 rigWait wait "" --wait-source ask:ask-1 --wait-timeout 1
 rigAssert "seven are due, and the first call reminds five" "$( rigPosts )" 5
 rigWait again "" --wait-source ask:ask-1 --wait-timeout 1
-rigAssert "the next call the other two, and none twice"    "$( rigPosts ):$( LC_ALL=C grep -l -x -F 'reminders: 1' "$rigScenarioDir/ws/.local/agents/pending/ask-"*.md | LC_ALL=C awk 'END { print NR + 0 ; }' )" 7:7
+rigAssert "the next call the other two, and none twice"    "$( rigPosts ):$( grep -l -x -F 'reminders: 1' "$rigScenarioDir/ws/.local/agents/pending/ask-"*.md | awk 'END { print NR + 0 ; }' )" 7:7
 ## An answer that is there is the arrival: the wait returns it, and reminds nobody.
 rigStart wait-answered
 rigRecord ask-answered $(( 31 * 60 )) human-owner
@@ -657,7 +657,7 @@ rigLoopWait(){ ## -- a wait on the loop scenario's ask, in the loop's own enviro
 		MDAT_SKILLSET_ROOT="$rigDir/home/.claude/skills" RIG_FN="$rigTool" RIG_MEMBER="$rigMember" \
 		bash -c 'cd "$MMDAPP" && exec bash "$RIG_FN" --wait-for-input --team-member "$RIG_MEMBER" --wait-source ask:ask-loop --wait-timeout 1' > "$rigDir/wait.out" 2> "$rigDir/wait.err"
 }
-rigLoopReminders(){ LC_ALL=C grep -c -F 'Still waiting for your answer' "$rigDir/posted" 2>/dev/null || : ; }
+rigLoopReminders(){ grep -c -F 'Still waiting for your answer' "$rigDir/posted" 2>/dev/null || : ; }
 rigLoopScenario both-loop-last
 rigRecord ask-loop $(( 31 * 60 )) human-owner
 rigLoopWait
@@ -687,11 +687,11 @@ sleep 2
 { kill -TERM -- "-$rigAskPid" ; sleep 1 ; kill -KILL -- "-$rigAskPid" ; wait "$rigAskPid" ; } 2>/dev/null
 rigAssert "the tool's own wait reminded the ask, once"     "$( rigPosts ):$( rigField ask-tool reminders )" 1:1
 rigAssert "in the thread of the question"                  "$( rigPostChannel 1 ) $( rigPostThread 1 )" "CRIG00001 $( rigTsOf $(( 31 * 60 + 1 )) )"
-rigAssert "nothing but that reminder was posted"           "$( LC_ALL=C grep -L -F 'Still waiting for your answer' "$rigScenarioDir"/post.[0-9] 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 0
+rigAssert "nothing but that reminder was posted"           "$( LC_ALL=C grep -L -F 'Still waiting for your answer' "$rigScenarioDir"/post.[0-9] 2>/dev/null | awk 'END { print NR + 0 ; }' )" 0
 
-rigAssert "no model was called"                            "$( cat "$rigTmp/model-calls" 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 0
-rigAssert "the fake curl logs a real host as url:, so the count below can fail" "$( RIG_CURL_LOG="$rigTmp/control.log" RIG_SCENARIO="" "$rigTmp/bin/curl" https://control.invalid < /dev/null > /dev/null ; LC_ALL=C grep -c '^url:' "$rigTmp/control.log" || : )" 1
-rigAssert "no request left for a real host"                "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C grep -c '^url:' || : )" 0
+rigAssert "no model was called"                            "$( cat "$rigTmp/model-calls" 2>/dev/null | awk 'END { print NR + 0 ; }' )" 0
+rigAssert "the fake curl logs a real host as url:, so the count below can fail" "$( RIG_CURL_LOG="$rigTmp/control.log" RIG_SCENARIO="" "$rigTmp/bin/curl" https://control.invalid < /dev/null > /dev/null ; grep -c '^url:' "$rigTmp/control.log" || : )" 1
+rigAssert "no request left for a real host"                "$( cat "$rigTmp"/*/curl.log 2>/dev/null | grep -c '^url:' || : )" 0
 
 PATH="$rigSavedPath"
 if [ "$rigFailCount" -ne 0 ] ; then

@@ -22,7 +22,7 @@ AgentsToolsTrackingDrop(){ ## member
 	IFS= read -r -d '' dropText || :
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
-	for dropId in $( printf '%s' "$dropText" | LC_ALL=C grep -o '\[session: [A-Za-z0-9-]*\]' | LC_ALL=C sed 's/^\[session: //;s/\]$//' | LC_ALL=C awk '!seen[$0]++' ) ; do
+	for dropId in $( printf '%s' "$dropText" | LC_ALL=C grep -o '\[session: [A-Za-z0-9-]*\]' | sed 's/^\[session: //;s/\]$//' | awk '!seen[$0]++' ) ; do
 		AgentsSessionRunRecordInto dropRecord "$dropId" || continue
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 		[ "$( AgentsToolsFrontmatterKey "$dropRecord" parent-member 2> /dev/null )" = "$1" ] || continue

@@ -206,7 +206,7 @@ case "$1" in
 				commsList="$commsSession ${commsThread:--}"
 			else
 				## The live sessions first, then those with something left to deliver that are not among them.
-				commsList="$( { AgentsToolsSessionCommsSessions ; for commsMark in "$commsDir"/work/* ; do [ ! -e "$commsMark" ] || printf '%s -\n' "${commsMark##*/}" ; done ; } | LC_ALL=C awk '! ( $1 in seenSession ) { seenSession[$1] = 1 ; print ; }' )"
+				commsList="$( { AgentsToolsSessionCommsSessions ; for commsMark in "$commsDir"/work/* ; do [ ! -e "$commsMark" ] || printf '%s -\n' "${commsMark##*/}" ; done ; } | awk '! ( $1 in seenSession ) { seenSession[$1] = 1 ; print ; }' )"
 			fi
 		fi
 
@@ -345,7 +345,7 @@ case "$1" in
 				done < "$commsDir/sessions"
 				type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
 				[ -z "$commsListed" ] || commsLive="$( printf '%s' "$commsListed" | AgentsToolsSessionControlLive )" || :
-				AgentsToolsSessionCommsSessions 2> /dev/null | COMMS_LIVE="$commsLive" LC_ALL=C awk '
+				AgentsToolsSessionCommsSessions 2> /dev/null | COMMS_LIVE="$commsLive" awk '
 					BEGIN { rowCount = split( ENVIRON["COMMS_LIVE"], liveRows, "\n" ) ; for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) { split( liveRows[rowAt], liveFields, " " ) ; isLive[liveFields[1]] = 1 ; } ; }
 					FILENAME != "-" { isListed[$1] = 1 ; if ( $1 in isLive ) { print ; } ; next ; }
 					NF > 1 && ! ( $1 in isListed ) { print ; }

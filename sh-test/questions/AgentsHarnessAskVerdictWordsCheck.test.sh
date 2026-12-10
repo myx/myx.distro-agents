@@ -185,9 +185,9 @@ rigReadWords(){ ## reading member, pending id, the question's ts
 	local wordsA="${3%.*}.000810 URIGOWNER: # a note / and tell me when done" wordsB="${3%.*}.000820 URIGOWNER: one more thing / # keep a copy"
 	rigOp --intern-op-escalation-read "$1" "$2"
 	printf '%s|%s|%s|%s|%s|%s' "$( LC_ALL=C grep -m1 '^VERDICT: ' "$rigTmp/op.out" || printf none )" "$( LC_ALL=C grep -m1 '^VERDICT-TEXT: ' "$rigTmp/op.out" || printf none )" \
-		"$( LC_ALL=C grep -c -x -F -e "CLARIFICATION: $wordsA" -e "CLARIFICATION: $wordsB" "$rigTmp/op.out" )" \
+		"$( grep -c -x -F -e "CLARIFICATION: $wordsA" -e "CLARIFICATION: $wordsB" "$rigTmp/op.out" )" \
 		"$( rigField "$2" verdict )" "$( rigField "$2" verdict-text )" \
-		"$( LC_ALL=C grep -c -x -F -e "- $wordsA" -e "- $wordsB" "$( rigRecordPath "$2" )" )"
+		"$( grep -c -x -F -e "- $wordsA" -e "- $wordsB" "$( rigRecordPath "$2" )" )"
 }
 rigTsNext=600
 ## kind | answer form | the answer's first word(s) | the verdict
@@ -219,14 +219,14 @@ rigAssert "the words did not turn the allow into anything else: its grant is wri
 RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-set
 rigOp --request-permission-set --team-member magic-coordinator dispatch-rig-set --entry "Read:$rigWs/SETW/**" --scope task --session-id rig-set "${rigSetThree[@]}"
 RIG_OP_AGENT="" RIG_OP_SESSION=""
-rigId="$( LC_ALL=C sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out" )"
+rigId="$( sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out" )"
 [ -n "$rigId" ] || rigRefuse "the rig's permission set request asked nothing: $( head -2 "$rigTmp/op.err" )"
 rigTs="$( rigField "$rigId" question-ts )"
 rigAnswered "$rigTs" "allow-set, $rigWords"
 rigAssert "permission set: the allow, the words on its line, both messages; and the record keeps the three" \
 	"$( rigReadWords magic-coordinator "$rigId" "$rigTs" )" "VERDICT: allow-set|VERDICT-TEXT: $rigWords|2|allow-set|$rigWords|2"
 rigAssert "and its grants are written"                 "$( rigGrantRead magic-tester rig-set-tester Read "$rigWs/SETW/a.txt" )" "task"
-rigAssert "no request of these left this box"              "$( LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
+rigAssert "no request of these left this box"              "$( awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
 
 echo "-- the other paths an answer is taken on: the ask's own close, Wait, a later reply on Wait, the collect --"
 ## Each scenario in a workspace of its own, a served tool call at a time (AgentsUniversalHarness.sh --intern-tool).
@@ -277,9 +277,9 @@ rigToolField(){ ## field of the scenario's one record
 ## "<verdict line>|<words line>|<how many of the five lines he wrote are in the output>|<record: verdict>|<record: words>|<how many of the two messages it keeps>".
 rigToolWords(){ ## the answer's first line
 	printf '%s|%s|%s|%s|%s|%s' "$( LC_ALL=C grep -m1 '^VERDICT: ' "$rigToolDir/out" || printf none )" "$( LC_ALL=C grep -m1 '^VERDICT-TEXT: ' "$rigToolDir/out" || printf none )" \
-		"$( LC_ALL=C grep -c -x -F -e "1700000001.000200 | URIGOWNER | $1" -e '# a note' -e 'and tell me when done' -e '1700000001.000300 | URIGOWNER | one more thing' -e '# keep a copy' "$rigToolDir/out" )" \
+		"$( grep -c -x -F -e "1700000001.000200 | URIGOWNER | $1" -e '# a note' -e 'and tell me when done' -e '1700000001.000300 | URIGOWNER | one more thing' -e '# keep a copy' "$rigToolDir/out" )" \
 		"$( rigToolField verdict )" "$( rigToolField verdict-text )" \
-		"$( LC_ALL=C grep -c -x -F -e '- 1700000001.000200 URIGOWNER: # a note / and tell me when done' -e '- 1700000001.000300 URIGOWNER: one more thing / # keep a copy' "$( rigToolRecord )" )"
+		"$( grep -c -x -F -e '- 1700000001.000200 URIGOWNER: # a note / and tell me when done' -e '- 1700000001.000300 URIGOWNER: one more thing / # keep a copy' "$( rigToolRecord )" )"
 }
 rigToolAnswer(){ ## the answer's first line -- the answer and the later reply in the thread
 	rigToolThread "$( rigToolMsg 000200 "$1\\n$rigUnder" )$( rigToolMsg 000300 "$rigLaterText" )"
@@ -323,12 +323,12 @@ rigToolCall 30 EscalateDecision "{$rigAsk,\"question\":\"Which check first?\",$r
 rigToolThread "$( rigToolMsg 000200 "beta, $rigWords\\n$rigUnder" )"
 rigToolCall 60 Wait '{"mode":"continue"}'
 rigAssert "the answer taken by Wait: the verdict, the words on its line and the lines under it, in what the member reads and on the record" \
-	"$rigToolKilled:$( LC_ALL=C grep -m1 '^VERDICT: ' "$rigToolDir/out" ):$( LC_ALL=C grep -m1 '^VERDICT-TEXT: ' "$rigToolDir/out" ):$( LC_ALL=C grep -c -x -F -e "1700000001.000200 | URIGOWNER | beta, $rigWords" -e '# a note' -e 'and tell me when done' "$rigToolDir/out" ):$( rigToolField verdict ):$( rigToolField verdict-text )" \
+	"$rigToolKilled:$( LC_ALL=C grep -m1 '^VERDICT: ' "$rigToolDir/out" ):$( LC_ALL=C grep -m1 '^VERDICT-TEXT: ' "$rigToolDir/out" ):$( grep -c -x -F -e "1700000001.000200 | URIGOWNER | beta, $rigWords" -e '# a note' -e 'and tell me when done' "$rigToolDir/out" ):$( rigToolField verdict ):$( rigToolField verdict-text )" \
 	"no:VERDICT: beta:VERDICT-TEXT: $rigWords:3:beta:$rigWords"
 rigToolThread "$( rigToolMsg 000200 "beta, $rigWords\\n$rigUnder" )$( rigToolMsg 000300 "$rigLaterText" )"
 rigToolCall 60 Wait '{"mode":"continue"}'
 rigAssert "a later reply of his arriving on Wait: it reaches the member whole, as a clarification, and is kept" \
-	"$rigToolKilled:$( LC_ALL=C grep -c -x -F 'ASK-RESULT: CLARIFIED' "$rigToolDir/out" ):$( LC_ALL=C grep -x -F -e '1700000001.000300 | URIGOWNER | one more thing' -e '# keep a copy' "$rigToolDir/out" | LC_ALL=C sort -u | LC_ALL=C grep -c . ):$( LC_ALL=C grep -c -x -F -e '- 1700000001.000200 URIGOWNER: # a note / and tell me when done' -e '- 1700000001.000300 URIGOWNER: one more thing / # keep a copy' "$( rigToolRecord )" )" \
+	"$rigToolKilled:$( grep -c -x -F 'ASK-RESULT: CLARIFIED' "$rigToolDir/out" ):$( LC_ALL=C grep -x -F -e '1700000001.000300 | URIGOWNER | one more thing' -e '# keep a copy' "$rigToolDir/out" | LC_ALL=C sort -u | grep -c . ):$( grep -c -x -F -e '- 1700000001.000200 URIGOWNER: # a note / and tell me when done' -e '- 1700000001.000300 URIGOWNER: one more thing / # keep a copy' "$( rigToolRecord )" )" \
 	"no:1:2:2"
 
 ## The collect of a question nobody waited on: what it prints is what the member is given.
@@ -342,16 +342,16 @@ rigToolCall 30 AskQuestion "{$rigAsk,\"question\":\"Which check first?\",\"selec
 rigToolAnswer "beta, $rigWords"
 rigToolCollect
 rigAssert "the collect, a question that takes one: answered with the verdict, and the words and both messages come with it" \
-	"$( LC_ALL=C grep -c '^ANSWERED .* | beta$' "$rigToolDir/out" ):$( LC_ALL=C grep -c -x -F -e "  VERDICT-TEXT: $rigWords" -e '  CLARIFICATION: 1700000001.000200 URIGOWNER: # a note / and tell me when done' -e '  CLARIFICATION: 1700000001.000300 URIGOWNER: one more thing / # keep a copy' "$rigToolDir/out" ):$( rigToolField verdict ):$( rigToolField verdict-text )" \
+	"$( grep -c '^ANSWERED .* | beta$' "$rigToolDir/out" ):$( grep -c -x -F -e "  VERDICT-TEXT: $rigWords" -e '  CLARIFICATION: 1700000001.000200 URIGOWNER: # a note / and tell me when done' -e '  CLARIFICATION: 1700000001.000300 URIGOWNER: one more thing / # keep a copy' "$rigToolDir/out" ):$( rigToolField verdict ):$( rigToolField verdict-text )" \
 	"1:3:beta:$rigWords"
 rigToolStart collect-text
 rigToolCall 30 AskQuestion "{$rigAsk,\"question\":\"May the rig keep its report file?\",\"wait\":false}"
 rigToolAnswer "keep it, $rigWords"
 rigToolCollect
 rigAssert "the collect, a question that takes any text: answered with his whole first line, and both messages come with it" \
-	"$( LC_ALL=C grep -c -F " | keep it, $rigWords" "$rigToolDir/out" ):$( LC_ALL=C grep -c -x -F -e '  CLARIFICATION: 1700000001.000200 URIGOWNER: # a note / and tell me when done' -e '  CLARIFICATION: 1700000001.000300 URIGOWNER: one more thing / # keep a copy' "$rigToolDir/out" ):$( rigToolField verdict )" \
+	"$( grep -c -F " | keep it, $rigWords" "$rigToolDir/out" ):$( grep -c -x -F -e '  CLARIFICATION: 1700000001.000200 URIGOWNER: # a note / and tell me when done' -e '  CLARIFICATION: 1700000001.000300 URIGOWNER: one more thing / # keep a copy' "$rigToolDir/out" ):$( rigToolField verdict )" \
 	"1:2:keep it, $rigWords"
-rigAssert "no request of these left this box"              "$( cat "$rigTmp"/tool-*/curl.log 2> /dev/null | LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request of these left this box"              "$( cat "$rigTmp"/tool-*/curl.log 2> /dev/null | awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 echo "-- a review prompt: the verdict, and everything he wrote with it --"
 ## The review prompt has a rig of its own (AgentsReviewPromptCheck.test.sh): a board, the
@@ -444,8 +444,8 @@ rigAssert "the accept with words after it is the accept, and the item is process
 rigAssert "its words are everything he wrote with it, the line that starts as a heading too" \
 	"$( LC_ALL=C grep -m1 '^VERDICT-TEXT: ' "$revDir/read" )" "VERDICT-TEXT: $rigWords / # a note / and tell me when done / one more thing / # keep a copy"
 rigAssert "each message he wrote beside the verdict is given, and kept on the record" \
-	"$( LC_ALL=C grep -c -x -F -e 'CLARIFICATION: 1700000002.000001 URIGOWNER: # a note / and tell me when done' -e 'CLARIFICATION: 1700000002.000002 URIGOWNER: one more thing / # keep a copy' "$revDir/read" ):$( LC_ALL=C grep -c -x -F -e '- 1700000002.000001 URIGOWNER: # a note / and tell me when done' -e '- 1700000002.000002 URIGOWNER: one more thing / # keep a copy' "$( revRecord )" )" "2:2"
-rigAssert "no request of these left this box either"       "$( cat "$rigTmp"/review-*/curl.log 2> /dev/null | LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+	"$( grep -c -x -F -e 'CLARIFICATION: 1700000002.000001 URIGOWNER: # a note / and tell me when done' -e 'CLARIFICATION: 1700000002.000002 URIGOWNER: one more thing / # keep a copy' "$revDir/read" ):$( grep -c -x -F -e '- 1700000002.000001 URIGOWNER: # a note / and tell me when done' -e '- 1700000002.000002 URIGOWNER: one more thing / # keep a copy' "$( revRecord )" )" "2:2"
+rigAssert "no request of these left this box either"       "$( cat "$rigTmp"/review-*/curl.log 2> /dev/null | awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ASK VERDICT WORDS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

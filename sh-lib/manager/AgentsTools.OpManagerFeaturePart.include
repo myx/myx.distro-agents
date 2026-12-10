@@ -22,7 +22,7 @@
 			install|update|uninstall) ;;
 			*) echo "⛔ ERROR: $MDSC_CMD $partOp: syntax is $partSyntax, got: ${partAction:-no action}" >&2 ; set +e ; return 1 ;;
 		esac
-		AgentsToolsManagerFeatureNames | LC_ALL=C grep -q -x -F -- "$partFeature" || { AgentsToolsManagerFeatureRefuse "$partOp" "no such feature: $partFeature" ; set +e ; return 1 ; }
+		AgentsToolsManagerFeatureNames | grep -q -x -F -- "$partFeature" || { AgentsToolsManagerFeatureRefuse "$partOp" "no such feature: $partFeature" ; set +e ; return 1 ; }
 		partDir="$( AgentsToolsManagerFeatureDir "$partFeature" )"
 		partCheck="$( AgentsToolsManagerFeatureCheck "$partFeature" )" || :
 		partState="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeaturePartState "$partFeature" "$partPart" )" || { AgentsToolsManagerFeatureRefuse "$partOp" "$partFeature has no part $partPart" ; set +e ; return 1 ; }
@@ -72,10 +72,10 @@
 				## the space is that of the nearest folder that exists, for the home of a feature that is not installed is not there yet
 				partEach="${partHome:-$MMDAPP}"
 				while [ ! -d "$partEach" ] && [ "$partEach" != "/" ] && [ "$partEach" != "." ] ; do partEach="${partEach%/*}" ; done
-				partFree="$( df -Pk "$partEach" 2> /dev/null | LC_ALL=C awk 'NR == 2 { print $4 * 1024 ; }' )" || partFree="-"
+				partFree="$( df -Pk "$partEach" 2> /dev/null | awk 'NR == 2 { print $4 * 1024 ; }' )" || partFree="-"
 				case "$partAction" in
 					uninstall)
-						partReclaim="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue size | LC_ALL=C awk '{ print $1 * 1048576 ; }' )"
+						partReclaim="$( printf '%s\n' "$partCheck" | AgentsToolsManagerFeatureValue size | awk '{ print $1 * 1048576 ; }' )"
 						partNeed="remove the folder of the feature: ${partHome:-unknown}"
 					;;
 					*) partNeed="the feature's own install fragment, which asks the embedded Python of the local tools and fetches the packages and the model it pins; what stands at the pinned versions is kept" ;;

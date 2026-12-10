@@ -104,7 +104,7 @@ rigHeader(){ ## header -- its value in the run record, or `-` where it has none
 	printf '%s' "${headerValue:--}"
 }
 rigSecrets(){ ## -- how many files of the rig, but the preset files themselves, hold a secret value
-	LC_ALL=C grep -rl -F -e "$rigSecretKey" -e "$rigSecretOwn" -e "$rigSecretPaid" "$rigTmp" 2> /dev/null | LC_ALL=C grep -v -e '/preset-[a-z-]*\.agent\.env$' -e "^$rigTmp/brief$" | LC_ALL=C grep -c . || :
+	grep -rl -F -e "$rigSecretKey" -e "$rigSecretOwn" -e "$rigSecretPaid" "$rigTmp" 2> /dev/null | LC_ALL=C grep -v -e '/preset-[a-z-]*\.agent\.env$' -e "^$rigTmp/brief$" | grep -c . || :
 }
 
 echo "-- 1. no preset chosen: neither header --"

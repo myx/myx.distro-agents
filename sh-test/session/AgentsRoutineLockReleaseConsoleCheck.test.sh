@@ -109,7 +109,7 @@ chmod 555 "$rigInbox"
 rigRelease write-fails "$rigLockValue"
 chmod 755 "$rigInbox"
 rigAssert "write fails: exit non-zero, the note stays rigrelease-running" "$( cat "$rigTmp/write-fails.rc" ):$( rigField state )" "1:rigrelease-running"
-rigAssert "write fails: no release word printed" "$( LC_ALL=C grep -c '^released: ' "$rigTmp/write-fails.out" )" "0"
+rigAssert "write fails: no release word printed" "$( grep -c '^released: ' "$rigTmp/write-fails.out" )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE LOCK RELEASE CONSOLE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

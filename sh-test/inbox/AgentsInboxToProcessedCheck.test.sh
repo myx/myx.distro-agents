@@ -42,7 +42,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 rigIs(){ ## path -- file or none
 	[ -f "$1" ] && printf file || printf none
@@ -52,7 +52,7 @@ rigField(){ ## file, field
 	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; next ; } fenceCount == 1 && index($0, fieldName ": ") == 1 { print substr($0, length(fieldName) + 3) ; exit ; }' "$1"
 }
 rigFieldCount(){ ## file, field
-	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; next ; } fenceCount == 1 && index($0, fieldName ": ") == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
+	awk -v fieldName="$2" '$0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; next ; } fenceCount == 1 && index($0, fieldName ": ") == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
 }
 ## One team op, guarded, against the given data root (default the rig's); rc into <result>.rc.
 rigOp(){ ## result file, op and arguments...
@@ -88,7 +88,7 @@ rigAssert "the item is in processed/, and no longer in incoming/" "$( rigIs "$ri
 rigAssert "nothing of it stands at the inbox root"     "$( rigIs "$rigLib1/note-rig.md" )" none
 rigAssert "processed-at is stamped once"               "$( rigFieldCount "$rigLib1/processed/note-rig.md" processed-at )" 1
 rigAssert "the rest of the item is unchanged"          "$( rigField "$rigLib1/processed/note-rig.md" type ):$( rigHolds "$rigLib1/processed/note-rig.md" '# Rig note' )" "note:yes"
-rigAssert "no temp file is left behind"                "$( LC_ALL=C find "$rigLib1" -mindepth 1 -maxdepth 1 ! -name incoming ! -name processed | LC_ALL=C awk 'END { print NR ; }' ):$( LC_ALL=C find "$rigLib1/incoming" -mindepth 1 -maxdepth 1 | LC_ALL=C awk 'END { print NR ; }' ):$( LC_ALL=C find "$rigLib1/processed" -mindepth 1 -maxdepth 1 ! -name note-rig.md | LC_ALL=C awk 'END { print NR ; }' )" "0:0:0"
+rigAssert "no temp file is left behind"                "$( LC_ALL=C find "$rigLib1" -mindepth 1 -maxdepth 1 ! -name incoming ! -name processed | awk 'END { print NR ; }' ):$( LC_ALL=C find "$rigLib1/incoming" -mindepth 1 -maxdepth 1 | awk 'END { print NR ; }' ):$( LC_ALL=C find "$rigLib1/processed" -mindepth 1 -maxdepth 1 ! -name note-rig.md | awk 'END { print NR ; }' )" "0:0:0"
 
 echo "-- re-mark is a no-op --"
 cp "$rigLib1/processed/note-rig.md" "$rigTmp/note-rig.before"
@@ -201,15 +201,15 @@ if command -v git > /dev/null 2>&1 ; then
 		&& rigGit add -A && rigGit commit -q -m seed || rigRefuse "could not seed the tracked root"
 	RIG_DATA="$rigT" rigOp "$rigTmp/t1" --mark-inbox-processed --team-member rig-member note-20261006T0930Z-tracked.md
 	rigAssert "the mark succeeds"                      "$( cat "$rigTmp/t1.rc" )" 0
-	rigAssert "and is committed as processed"          "$( rigGit log -1 --format=%s ):$( rigGit status --porcelain | LC_ALL=C awk 'END { print NR ; }' )" "* processed: --mark-inbox-processed:0"
-	rigAssert "the committed item carries the stamp, in processed/" "$( rigGit show HEAD:inboxes/rig-member/processed/note-20261006T0930Z-tracked.md | LC_ALL=C grep -c '^processed-at: ' )" 1
-	rigAssert "and incoming/ holds it no more, committed"  "$( rigGit ls-tree -r --name-only HEAD | LC_ALL=C grep -c -x 'inboxes/rig-member/incoming/note-20261006T0930Z-tracked.md' )" 0
+	rigAssert "and is committed as processed"          "$( rigGit log -1 --format=%s ):$( rigGit status --porcelain | awk 'END { print NR ; }' )" "* processed: --mark-inbox-processed:0"
+	rigAssert "the committed item carries the stamp, in processed/" "$( rigGit show HEAD:inboxes/rig-member/processed/note-20261006T0930Z-tracked.md | grep -c '^processed-at: ' )" 1
+	rigAssert "and incoming/ holds it no more, committed"  "$( rigGit ls-tree -r --name-only HEAD | grep -c -x 'inboxes/rig-member/incoming/note-20261006T0930Z-tracked.md' )" 0
 	rigCommits="$( rigGit rev-list --count HEAD )"
 	RIG_DATA="$rigT" rigOp "$rigTmp/t1b" --mark-inbox-processed --team-member rig-member note-20261006T0930Z-tracked.md --include-processed --header:upsert:type:note
 	rigAssert "an edit that changes no byte succeeds, no commit" "$( cat "$rigTmp/t1b.rc" ):$(( $( rigGit rev-list --count HEAD ) - rigCommits ))" "0:0"
 	RIG_DATA="$rigT" rigOp "$rigTmp/t2" --intern-team-data-final-gc-deletion rig-member
 	rigAssert "the GC deletes the old marked item"     "$( cat "$rigTmp/t2.rc" ):$( rigIs "$rigT/inboxes/rig-member/processed/note-20200101T0000Z-tracked-old.md" )" "0:none"
-	rigAssert "and commits the deletion"               "$( rigGit log -1 --format=%s ):$( rigGit status --porcelain | LC_ALL=C awk 'END { print NR ; }' )" "- team-data-final-gc-deletion:0"
+	rigAssert "and commits the deletion"               "$( rigGit log -1 --format=%s ):$( rigGit status --porcelain | awk 'END { print NR ; }' )" "- team-data-final-gc-deletion:0"
 else
 	echo "  SKIP  git not on PATH"
 fi

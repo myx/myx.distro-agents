@@ -36,11 +36,11 @@ rigItem(){ ## state, item filename, extra frontmatter lines
 }
 rigHeld(){ ## item filename in pending -- the call's status, then how many recheck-date and condition lines the item carries
 	printf '%s:%s:%s' "$( cat "$rigTmp/$1.out.rc" )" \
-		"$( LC_ALL=C grep -c '^recheck-date:' "$rigData/board/pending/$1" 2> /dev/null || : )" \
-		"$( LC_ALL=C grep -c '^condition:' "$rigData/board/pending/$1" 2> /dev/null || : )"
+		"$( grep -c '^recheck-date:' "$rigData/board/pending/$1" 2> /dev/null || : )" \
+		"$( grep -c '^condition:' "$rigData/board/pending/$1" 2> /dev/null || : )"
 }
 rigSaid(){ ## item filename, text -- how many lines of the call's output carry it
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" || :
+	grep -c -F -- "$2" "$rigTmp/$1.out" || :
 }
 
 echo "-- a date the item carries, beside no unmet condition: dropped, with its warning --"

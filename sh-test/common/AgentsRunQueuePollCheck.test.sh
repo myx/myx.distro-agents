@@ -63,13 +63,13 @@ rigRun(){ ## session, test name -- that run in the background, its output in <se
 }
 rigUntil(){ ## fixed text, file, seconds -- rc 1 when the text never appears
 	local untilLeft=$(( ${3:-60} * 5 ))
-	while ! LC_ALL=C grep -q -F -- "$1" "$2" 2> /dev/null ; do
+	while ! grep -q -F -- "$1" "$2" 2> /dev/null ; do
 		[ "$untilLeft" -gt 0 ] || return 1
 		sleep 0.2 ; untilLeft=$(( untilLeft - 1 ))
 	done
 }
 rigTicket(){ ## session -- that session's ticket file in the line
-	LC_ALL=C grep -l -x "session=rig-session-$1" "$rigQueue"/*.ticket 2> /dev/null | LC_ALL=C sed -n 1p
+	LC_ALL=C grep -l -x "session=rig-session-$1" "$rigQueue"/*.ticket 2> /dev/null | sed -n 1p
 }
 
 ## The held run takes the one lane, and the plain run stands behind it.

@@ -44,10 +44,10 @@ rigOp(){ ## output name, arguments... -- one call of the questions tool in this 
 		bash "$rigTool" "$@" ) > "$rigTmp/$opOut" 2> "$rigTmp/$opOut.err" || rigRc=$?
 }
 rigSection(){ ## item file -> its Decisions lines, in file order
-	LC_ALL=C awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
+	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
 }
 rigHolds(){ ## exact line -> how many lines of the item equal it
-	LC_ALL=C grep -c -x -F -- "$1" "$rigItem"
+	grep -c -x -F -- "$1" "$rigItem"
 }
 rigVerdict(){ ## pending id, question -- an ask the human-owner answered yes
 	printf -- '---\nstatus: reply-received\nowner: magic-developer\nkind: question\naddress-to: human-owner\nitem: %s\nverdict: yes\nanswered-by: URIGOWNER\nresolved-at: 2026-10-08 12:40 +0300\n---\n\n# Question asked\n\n%s\n' \
@@ -62,7 +62,7 @@ echo "-- a decision with no text to rewrite is refused, and appends nothing --"
 rigVerdict q-bare "Does the pull set read NDM too?"
 rigOp r1 --record-decision --team-member magic-developer "$rigTask" --kind resolved --text "The pull set reads MDV, MEL and NDM." --source q-bare
 rigAssert "it is refused"                              "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken )" refused
-rigAssert "the refusal names the two options"          "$( LC_ALL=C grep -c -e '--rewrite-from' "$rigTmp/r1.err" )" 1
+rigAssert "the refusal names the two options"          "$( grep -c -e '--rewrite-from' "$rigTmp/r1.err" )" 1
 rigAssert "no line was appended"                       "$( rigSection "$rigItem" | wc -l | tr -d ' ' )" 0
 rigAssert "the item's text is as it was"               "$( rigHolds 'The pull set reads MDV and MEL.' )" 1
 
@@ -72,8 +72,8 @@ rigOp r2 --record-decision --team-member magic-developer "$rigTask" --kind resol
 	--rewrite-from "The pull set reads MDV and MEL." --rewrite-to "The pull set reads MDV, MEL and NDM."
 rigAssert "it lands"                                   "$( [ "$rigRc" -eq 0 ] && echo landed || echo refused )" landed
 rigAssert "the old text is gone"                       "$( rigHolds 'The pull set reads MDV and MEL.' )" 0
-rigAssert "the corrected text stands in its place"     "$( LC_ALL=C awk '/^The scope is/ { s = NR ; } /^The pull set reads MDV, MEL and NDM\.$/ { p = NR ; } END { print ( p == s + 2 ) ? "in place" : "moved" ; }' "$rigItem" )" "in place"
-rigAssert "and its receipt is recorded"                "$( rigSection "$rigItem" | LC_ALL=C grep -c 'his verdict q-rewrite' )" 1
+rigAssert "the corrected text stands in its place"     "$( awk '/^The scope is/ { s = NR ; } /^The pull set reads MDV, MEL and NDM\.$/ { p = NR ; } END { print ( p == s + 2 ) ? "in place" : "moved" ; }' "$rigItem" )" "in place"
+rigAssert "and its receipt is recorded"                "$( rigSection "$rigItem" | grep -c 'his verdict q-rewrite' )" 1
 
 echo "-- text the item does not hold is refused, and nothing changes --"
 rigVerdict q-missing "Is the scope the new helper?"
@@ -81,7 +81,7 @@ rigOp r3 --record-decision --team-member magic-developer "$rigTask" --kind resol
 	--rewrite-from "The scope is the absent helper." --rewrite-to "The scope is the new helper."
 rigAssert "it is refused"                              "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken )" refused
 rigAssert "nothing was rewritten"                      "$( rigHolds 'The scope is the old helper.' )" 1
-rigAssert "nothing was recorded"                       "$( rigSection "$rigItem" | LC_ALL=C grep -c 'q-missing' )" 0
+rigAssert "nothing was recorded"                       "$( rigSection "$rigItem" | grep -c 'q-missing' )" 0
 
 echo "-- text the item holds twice is refused --"
 rigVerdict q-twin "Is the twin line changed?"
@@ -95,7 +95,7 @@ rigVerdict q-section "Is the receipt changed?"
 rigOp r5 --record-decision --team-member magic-developer "$rigTask" --kind resolved --text "The receipt changes." --source q-section \
 	--rewrite-from "his verdict q-rewrite" --rewrite-to "nothing"
 rigAssert "it is refused"                              "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken )" refused
-rigAssert "the receipt stands"                         "$( rigSection "$rigItem" | LC_ALL=C grep -c 'his verdict q-rewrite' )" 1
+rigAssert "the receipt stands"                         "$( rigSection "$rigItem" | grep -c 'his verdict q-rewrite' )" 1
 
 echo "-- one of the two options alone is refused --"
 rigVerdict q-half "Is the scope the new helper?"

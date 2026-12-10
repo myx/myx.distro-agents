@@ -43,7 +43,7 @@ case "$rigMethod" in
 		rigPost=$(( $( cat "$RIG_SCENARIO/posts" 2> /dev/null || echo 0 ) + 1 ))
 		printf '%s' "$rigPost" > "$RIG_SCENARIO/posts"
 		cp "$rigBody" "$RIG_SCENARIO/post.$rigPost"
-		rigChannel="$( LC_ALL=C sed -n 's/^{"channel":"\([^"]*\)".*/\1/p' "$rigBody" | head -1 )"
+		rigChannel="$( sed -n 's/^{"channel":"\([^"]*\)".*/\1/p' "$rigBody" | head -1 )"
 		rigThread="$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigBody" | head -1 )"
 		rigWhat="$( LC_ALL=C sed -n 's/.*"tracking":"\([a-z-]*\)".*/\1/p' "$rigBody" | head -1 )"
 		rigTs="$( printf '1700000001.%06d' "$(( rigPost * 100 ))" )"
@@ -70,7 +70,7 @@ case "$rigMethod" in
 		printf '%s %s\n' "$rigFormChannel" "$rigFormTs" >> "$RIG_SCENARIO/deletes"
 		if [ -s "$RIG_SCENARIO/delete-error" ] ; then printf '{"ok":false,"error":"%s"}\n' "$( head -1 "$RIG_SCENARIO/delete-error" )" ; exit 0 ; fi
 		rigDrop=$(( 10#${rigFormTs#*.} / 100 ))
-		LC_ALL=C awk -v drop="$rigDrop" -v channel="$rigFormChannel" '$1 == drop && $2 == channel { next ; } { print ; }' "$RIG_SCENARIO/posts.log" > "$RIG_SCENARIO/posts.log.next" \
+		awk -v drop="$rigDrop" -v channel="$rigFormChannel" '$1 == drop && $2 == channel { next ; } { print ; }' "$RIG_SCENARIO/posts.log" > "$RIG_SCENARIO/posts.log.next" \
 			&& mv "$RIG_SCENARIO/posts.log.next" "$RIG_SCENARIO/posts.log"
 		printf '{"ok":true}\n'
 	;;

@@ -10,7 +10,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subject by its function's name, wherever its include stands.
-rigLib="$( LC_ALL=C grep -l '^AgentsToolsPermissionRelatedStores()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+rigLib="$( grep -l '^AgentsToolsPermissionRelatedStores()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsPermissionRelatedStores"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsPermissionRelatedStoresCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -47,7 +47,7 @@ rigAssert "own, then coworking, then parent" "$( rigStores rig-run )" "rig-run r
 rigAssert "a coworking session that is the run's own is named once, and an empty parent not at all" "$( rigStores rig-alone )" "rig-alone "
 rigAssert "a name with a slash is never a store" "$( rigStores rig-odd )" "rig-odd rig-cow "
 rigAssert "a run with no record is its own store alone" "$( rigStores rig-none )" "rig-none "
-rigAssert "no awk was started" "$( LC_ALL=C awk '/^awk$/ { awkCount++ ; } END { print awkCount + 0 ; }' "$rigTmp/starts" )" 0
+rigAssert "no awk was started" "$( awk '/^awk$/ { awkCount++ ; } END { print awkCount + 0 ; }' "$rigTmp/starts" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION RELATED STORES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

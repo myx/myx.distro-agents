@@ -71,7 +71,7 @@ rigPid="${rigAskSaid#started }" ; rigPid="${rigPid%% *}"
 rigProcNote "$rigPid"
 rigLeft=150
 while [ "$rigLeft" -gt 0 ] ; do
-	LC_ALL=C grep -q 'the thread runs as pid' "$rigThreadDir/thread.log" 2> /dev/null && break
+	grep -q 'the thread runs as pid' "$rigThreadDir/thread.log" 2> /dev/null && break
 	sleep 0.1 ; rigLeft=$(( rigLeft - 1 ))
 done
 [ "$rigLeft" -gt 0 ] || rigRefuse "the thread never said it runs, so nothing below would be measured"

@@ -56,16 +56,16 @@ chmod +x "$rigWs/DistroSourceConsole.sh"
 ( MMDAPP="$rigWs" MDLT_ORIGIN="$rigTmp/origin" MDSC_CMD=rig ; rigGenerate(){ . "$rigGenerator" --quiet ; } ; rigGenerate ) > /dev/null 2> "$rigTmp/gen.err" || :
 rigWsFile="$rigWs/${rigWs##*/}.code-workspace"
 [ -f "$rigWsFile" ] || rigRefuse "the generator wrote no workspace file: $( head -3 "$rigTmp/gen.err" )"
-rigFolders="$( LC_ALL=C awk -F '"' '$2 == "path" { sub( /\/$/, "", $4 ) ; print $4 ; }' "$rigWsFile" )"
-rigAssert "the workspace root is never a listed folder"   "$( printf '%s\n' "$rigFolders" | LC_ALL=C grep -c -x -F "$rigWs" )" 0
+rigFolders="$( awk -F '"' '$2 == "path" { sub( /\/$/, "", $4 ) ; print $4 ; }' "$rigWsFile" )"
+rigAssert "the workspace root is never a listed folder"   "$( printf '%s\n' "$rigFolders" | grep -c -x -F "$rigWs" )" 0
 rigAssert "control: the namespace and the two tooling folders are listed" \
-	"$( printf '%s\n' "$rigFolders" | LC_ALL=C grep -c -x -F -e "$rigWs/source/rigns" -e "$rigWs/.local/.vscode/browse" -e "$rigWs/.local/.vscode/status" )" 3
+	"$( printf '%s\n' "$rigFolders" | grep -c -x -F -e "$rigWs/source/rigns" -e "$rigWs/.local/.vscode/browse" -e "$rigWs/.local/.vscode/status" )" 3
 [ -f "$rigWs/start.sh" ] || rigRefuse "the generator wrote no start.sh"
 rigAssert "start.sh parses"                               "$( bash -n "$rigWs/start.sh" && echo parses || echo broken )" parses
 : > "$rigTmp/scenario/code.log"
 ( cd "$rigTmp" && bash "$rigWs/start.sh" ) > /dev/null 2>&1 || :
-rigAssert "start.sh, run from elsewhere, launches once with the workspace's own store, data and file" "$( LC_ALL=C grep -c -F -- "--extensions-dir $rigWs/.vscode/extensions --user-data-dir $rigWs/.vscode/user-data $rigWs/${rigWs##*/}.code-workspace" "$rigTmp/scenario/code.log" )" 1
-rigAssert "and makes no other code call"                  "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/scenario/code.log" )" 1
+rigAssert "start.sh, run from elsewhere, launches once with the workspace's own store, data and file" "$( grep -c -F -- "--extensions-dir $rigWs/.vscode/extensions --user-data-dir $rigWs/.vscode/user-data $rigWs/${rigWs##*/}.code-workspace" "$rigTmp/scenario/code.log" )" 1
+rigAssert "and makes no other code call"                  "$( awk 'END { print NR ; }' "$rigTmp/scenario/code.log" )" 1
 
 rigHome="$rigWs/.local/agents/vscode-magic-team-panel"
 rigRun(){
@@ -94,7 +94,7 @@ echo "-- the panel: one authoritative copy, linked into every listed folder --"
 rigRun
 [ -d "$rigHome" ] || rigRefuse "no authoritative copy was written: $( grep -v SetInputSpec "$rigTmp/err" | grep ERROR | sed -n 1p )"
 rigAssert "it runs, rc 0"                                 "$rigRc" 0
-rigAssert "no code call was made"                         "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/scenario/code.log" )" 0
+rigAssert "no code call was made"                         "$( awk 'END { print NR ; }' "$rigTmp/scenario/code.log" )" 0
 rigAssert "the copy holds its payload"                    "$( ls -A "$rigHome" | LC_ALL=C sort | tr '\n' ' ' )" \
 	".payload-sum extension.js instructions.md magic-team.basic.md package.json panel.js the-conclave.mark.svg "
 rigAssert "the team text copy matches its source"         "$( cmp -s "$rigHome/magic-team.basic.md" "$rigBasic" && echo same || echo differs )" same
@@ -107,18 +107,18 @@ rigAssert "no build sibling is left"                      "$( ls -A "$rigWs/.loc
 echo "-- a re-run changes nothing --"
 : > "$rigHome/.rig-touch"
 rigRun
-rigAssert "it says unchanged"                             "$( LC_ALL=C grep -c 'panel unchanged' "$rigTmp/err" )" 1
+rigAssert "it says unchanged"                             "$( grep -c 'panel unchanged' "$rigTmp/err" )" 1
 rigAssert "the copy is the same one"                      "$( [ -f "$rigHome/.rig-touch" ] && echo kept || echo rewritten )" kept
-rigAssert "no link is newly made"                         "$( LC_ALL=C grep -c '0 folder(s) newly linked, 4 already linked' "$rigTmp/err" )" 1
+rigAssert "no link is newly made"                         "$( grep -c '0 folder(s) newly linked, 4 already linked' "$rigTmp/err" )" 1
 rigAssert "the home-folder slot still resolves"           "$( rigHomeLinkResolves )" resolves
-rigAssert "and says already linked, not relinked"         "$( LC_ALL=C grep -c -x -F "# DistroAgentsTools --install-vscode-magic-team-panel: $rigHomeSlot already linked" "$rigTmp/err" )" 1
+rigAssert "and says already linked, not relinked"         "$( grep -c -x -F "# DistroAgentsTools --install-vscode-magic-team-panel: $rigHomeSlot already linked" "$rigTmp/err" )" 1
 rm -f "$rigHome/.rig-touch"
 
 echo "-- control: a changed team text rewrites the copy, same version --"
 printf '\nrig change\n' >> "$rigBasic"
 rigRun
-rigAssert "it is rewritten"                               "$( LC_ALL=C grep -c 'panel written' "$rigTmp/err" )" 1
-rigAssert "carrying the changed text"                     "$( LC_ALL=C grep -c 'rig change' "$rigHome/magic-team.basic.md" )" 1
+rigAssert "it is rewritten"                               "$( grep -c 'panel written' "$rigTmp/err" )" 1
+rigAssert "carrying the changed text"                     "$( grep -c 'rig change' "$rigHome/magic-team.basic.md" )" 1
 rigAssert "and every link still resolves to it"           "$( rigResolving )" 3
 
 echo "-- real content in a slot --"
@@ -126,7 +126,7 @@ rm -f "$rigWs/.local/.vscode/status/.vscode/extensions/magic-team-panel"
 mkdir -p "$rigWs/.local/.vscode/status/.vscode/extensions/magic-team-panel"
 : > "$rigWs/.local/.vscode/status/.vscode/extensions/magic-team-panel/rig-own.txt"
 rigRun
-rigAssert "it is removed"                                 "$( LC_ALL=C grep -c -x -F "# DistroAgentsTools --install-vscode-magic-team-panel: removed: $rigWs/.local/.vscode/status/.vscode/extensions/magic-team-panel" "$rigTmp/err" )" 1
+rigAssert "it is removed"                                 "$( grep -c -x -F "# DistroAgentsTools --install-vscode-magic-team-panel: removed: $rigWs/.local/.vscode/status/.vscode/extensions/magic-team-panel" "$rigTmp/err" )" 1
 rigAssert "and the op succeeds, rc 0"                     "$rigRc" 0
 rigAssert "and every folder links to the copy again"      "$( rigResolving )" 3
 
@@ -135,7 +135,7 @@ mkdir -p "$( dirname "$rigHomeSlot" )"
 rm -f "$rigHomeSlot"
 ln -s "$rigTmp/home/.vscode/extensions/rig-gone" "$rigHomeSlot"
 rigRun
-rigAssert "it is reclaimed"                               "$( LC_ALL=C grep -c -F "$rigHomeSlot is a dangling symlink" "$rigTmp/err" )" 1
+rigAssert "it is reclaimed"                               "$( grep -c -F "$rigHomeSlot is a dangling symlink" "$rigTmp/err" )" 1
 rigAssert "and it resolves to the authoritative copy"     "$( rigHomeLinkResolves )" resolves
 
 echo "-- real content in the home-folder slot is warned about, never removed --"
@@ -143,7 +143,7 @@ rm -f "$rigHomeSlot"
 mkdir -p "$rigHomeSlot"
 : > "$rigHomeSlot/rig-own.txt"
 rigRun
-rigAssert "it is warned about"                            "$( LC_ALL=C grep -c -F "WARNING: DistroAgentsTools --install-vscode-magic-team-panel: real content at $rigHomeSlot, left untouched (outside the workspace)" "$rigTmp/err" )" 1
+rigAssert "it is warned about"                            "$( grep -c -F "WARNING: DistroAgentsTools --install-vscode-magic-team-panel: real content at $rigHomeSlot, left untouched (outside the workspace)" "$rigTmp/err" )" 1
 rigAssert "and left in place, not removed"                "$( [ -f "$rigHomeSlot/rig-own.txt" ] && [ ! -L "$rigHomeSlot" ] && echo kept || echo gone )" kept
 rigAssert "and the op still succeeds, rc 0"                "$rigRc" 0
 rm -rf "$rigHomeSlot"
@@ -189,7 +189,7 @@ rigRunX(){
 		bash "$rigTool" --install-vscode-integrations --workspace "$rigWsX" > /dev/null 2> "$rigTmp/x.err" || :
 }
 rigRunX
-rigAssert "X's own console was asked to regenerate"       "$( LC_ALL=C grep -c -x -F 'Distro DistroSourceTools --make-code-workspace --quiet' "$rigWsX/console.log" 2>/dev/null )" 1
+rigAssert "X's own console was asked to regenerate"       "$( grep -c -x -F 'Distro DistroSourceTools --make-code-workspace --quiet' "$rigWsX/console.log" 2>/dev/null )" 1
 rigAssert "X's workspace file is written"                 "$( [ -f "$rigWsX/${rigWsX##*/}.code-workspace" ] && echo written || echo missing )" written
 rigAssert "MMDAPP's workspace file is untouched"          "$(< "$rigWsM/${rigWsM##*/}.code-workspace")" rig-mmdapp-file
 rigAssert "and MMDAPP's console was never asked"          "$( [ -f "$rigWsM/console.log" ] && echo asked || echo never )" never
@@ -206,10 +206,10 @@ rigAssert ".claude/skills links to X's root copy"          "$( rigLinksTo .claud
 rigAssert ".vscode/mcp.json links to X's root copy"        "$( rigLinksTo .vscode/mcp.json "$rigWsX/.vscode/mcp.json" )" resolves
 rigAssert "the panel links to X's authoritative copy"      "$( rigLinksTo .vscode/extensions/magic-team-panel "$rigWsX/.local/agents/vscode-magic-team-panel" )" resolves
 rigRunX
-rigAssert "a re-run links nothing new"                     "$( LC_ALL=C grep -c 'newly linked' "$rigTmp/x.err" ) $( LC_ALL=C grep -c ': 0 folder(s) newly linked, 1 already linked' "$rigTmp/x.err" ) $( LC_ALL=C grep -c ': 0 folder(s) newly linked, 2 already linked' "$rigTmp/x.err" )" "4 3 1"
+rigAssert "a re-run links nothing new"                     "$( grep -c 'newly linked' "$rigTmp/x.err" ) $( grep -c ': 0 folder(s) newly linked, 1 already linked' "$rigTmp/x.err" ) $( grep -c ': 0 folder(s) newly linked, 2 already linked' "$rigTmp/x.err" )" "4 3 1"
 rm -f "$rigXFolder/.claude/skills" ; mkdir -p "$rigXFolder/.claude/skills" ; : > "$rigXFolder/.claude/skills/rig-own"
 rigRunX
-rigAssert "real content in a slot is removed"              "$( LC_ALL=C grep -c -x -F "# DistroAgentsTools --install-vscode-integrations: removed: $rigXFolder/.claude/skills" "$rigTmp/x.err" )" 1
+rigAssert "real content in a slot is removed"              "$( grep -c -x -F "# DistroAgentsTools --install-vscode-integrations: removed: $rigXFolder/.claude/skills" "$rigTmp/x.err" )" 1
 rigAssert "and the slot links to X's root copy again"      "$( rigLinksTo .claude/skills "$rigWsX/.claude/skills" )" resolves
 
 echo "-- a slot already reaching X's root copy is kept --"
@@ -217,19 +217,19 @@ rm -rf "$rigXFolder/.claude" "$rigXFolder/.vscode"
 ln -s ../../../.claude "$rigXFolder/.claude" ; ln -s ../../../.vscode "$rigXFolder/.vscode"
 rigRunX
 rigAssert "X's root .claude/skills is still a real folder"  "$( [ -d "$rigWsX/.claude/skills" ] && [ ! -L "$rigWsX/.claude/skills" ] && echo real || echo gone )" real
-rigAssert "a dir and a file slot through a parent link: no refusal" "$( LC_ALL=C grep -e 'ERROR' -e 'WARNING' -e 'removed:' "$rigTmp/x.err" | LC_ALL=C grep -c -e 'browse/.claude/skills' -e 'browse/.vscode/mcp.json' )" 0
-rigAssert "both count as already linked"                   "$( LC_ALL=C grep -c -e '.claude/skills: 0 folder(s) newly linked, 1 already linked' -e '.vscode/mcp.json: 0 folder(s) newly linked, 1 already linked' "$rigTmp/x.err" )" 2
+rigAssert "a dir and a file slot through a parent link: no refusal" "$( LC_ALL=C grep -e 'ERROR' -e 'WARNING' -e 'removed:' "$rigTmp/x.err" | grep -c -e 'browse/.claude/skills' -e 'browse/.vscode/mcp.json' )" 0
+rigAssert "both count as already linked"                   "$( grep -c -e '.claude/skills: 0 folder(s) newly linked, 1 already linked' -e '.vscode/mcp.json: 0 folder(s) newly linked, 1 already linked' "$rigTmp/x.err" )" 2
 rigAssert "the parent links are left as they were"         "$( readlink "$rigXFolder/.claude" ) $( readlink "$rigXFolder/.vscode" )" "../../../.claude ../../../.vscode"
 rm -f "$rigXFolder/.claude" ; mkdir -p "$rigXFolder/.claude" ; ln -s ../../../../.claude/skills "$rigXFolder/.claude/skills"
 rigRunX
-rigAssert "a differently spelled link to it: no refusal"   "$( LC_ALL=C grep -e 'ERROR' -e 'WARNING' -e 'removed:' "$rigTmp/x.err" | LC_ALL=C grep -c 'browse/.claude/skills' )" 0
+rigAssert "a differently spelled link to it: no refusal"   "$( LC_ALL=C grep -e 'ERROR' -e 'WARNING' -e 'removed:' "$rigTmp/x.err" | grep -c 'browse/.claude/skills' )" 0
 rigAssert "and it is kept as spelled"                      "$( readlink "$rigXFolder/.claude/skills" )" ../../../../.claude/skills
 
 echo "-- a slot whose real parent is outside the workspace is left untouched --"
 mkdir -p "$rigTmp/outside/skills" ; printf 'rig-outside\n' > "$rigTmp/outside/skills/own.txt"
 rm -rf "$rigXFolder/.claude" ; ln -s "$rigTmp/outside" "$rigXFolder/.claude"
 rigRunX
-rigAssert "it is warned about"                             "$( LC_ALL=C grep -c -F "WARNING: DistroAgentsTools --install-vscode-integrations: $rigXFolder/.claude/skills lies outside the workspace, left untouched" "$rigTmp/x.err" )" 1
+rigAssert "it is warned about"                             "$( grep -c -F "WARNING: DistroAgentsTools --install-vscode-integrations: $rigXFolder/.claude/skills lies outside the workspace, left untouched" "$rigTmp/x.err" )" 1
 rigAssert "and the outside content is unchanged"           "$( [ -d "$rigTmp/outside/skills" ] && [ ! -L "$rigTmp/outside/skills" ] && printf '%s\n' "$(< "$rigTmp/outside/skills/own.txt")" )" rig-outside
 
 echo "-- a real folder holding X's root copy is never removed --"
@@ -237,7 +237,7 @@ rm -rf "$rigWsX/.claude/skills" ; mkdir -p "$rigWsX/.local/store/skills/inner"
 ln -s "$rigWsX/.local/store/skills/inner" "$rigWsX/.claude/skills"
 rm -f "$rigXFolder/.claude" ; ln -s "$rigWsX/.local/store" "$rigXFolder/.claude"
 rigRunX
-rigAssert "it is refused with ⛔"                          "$( LC_ALL=C grep -c -F "ERROR: DistroAgentsTools --install-vscode-integrations: $rigXFolder/.claude/skills holds $rigWsX/.claude/skills itself, not removed" "$rigTmp/x.err" )" 1
+rigAssert "it is refused with ⛔"                          "$( grep -c -F "ERROR: DistroAgentsTools --install-vscode-integrations: $rigXFolder/.claude/skills holds $rigWsX/.claude/skills itself, not removed" "$rigTmp/x.err" )" 1
 rigAssert "and the store holding the root copy survives"   "$( [ -d "$rigWsX/.local/store/skills/inner" ] && [ ! -L "$rigWsX/.local/store/skills" ] && echo intact || echo gone )" intact
 
 echo "-- --install-skillset-symlinks converges its own slots --"
@@ -250,37 +250,37 @@ rigRunS(){ ## scope, target root, declared member sources, bundled member names
 }
 mkdir -p "$rigWsS/.agents/skills/magic-tester" ; : > "$rigWsS/.agents/skills/magic-tester/rig-own"
 rigRunS workspace "$rigWsS/.agents/skills" ""
-rigAssert "a bundled slot holding real content is removed" "$( LC_ALL=C grep -c -x -F "# DistroAgentsTools --install-skillset-symlinks: removed: $rigWsS/.agents/skills/magic-tester" "$rigTmp/s.err" )" 1
+rigAssert "a bundled slot holding real content is removed" "$( grep -c -x -F "# DistroAgentsTools --install-skillset-symlinks: removed: $rigWsS/.agents/skills/magic-tester" "$rigTmp/s.err" )" 1
 rigAssert "and linked to the bundle"                       "$( readlink "$rigWsS/.agents/skills/magic-tester" )" "$rigBundle/magic-tester"
 mkdir -p "$rigTmp/home/.agents/skills/magic-tester" ; : > "$rigTmp/home/.agents/skills/magic-tester/rig-own"
 rigRunS user-home "$rigTmp/home/.agents/skills" ""
-rigAssert "outside the workspace it is warned about"       "$( LC_ALL=C grep -c -F "WARNING: DistroAgentsTools --install-skillset-symlinks: real content at $rigTmp/home/.agents/skills/magic-tester, left untouched" "$rigTmp/s.err" )" 1
+rigAssert "outside the workspace it is warned about"       "$( grep -c -F "WARNING: DistroAgentsTools --install-skillset-symlinks: real content at $rigTmp/home/.agents/skills/magic-tester, left untouched" "$rigTmp/s.err" )" 1
 rigAssert "and left untouched"                             "$( [ -f "$rigTmp/home/.agents/skills/magic-tester/rig-own" ] && echo untouched || echo gone )" untouched
 ln -s "$rigBundle" "$rigTmp/tgtS3"
 rigRunS workspace "$rigTmp/tgtS3" ""
 rigAssert "a slot that already is the bundled member is kept" "$( LC_ALL=C grep -c -e "removed: $rigTmp/tgtS3/magic-tester" -e "ERROR: .*$rigTmp/tgtS3/magic-tester" "$rigTmp/s.err" ) $( [ -d "$rigBundle/magic-tester" ] && [ ! -L "$rigBundle/magic-tester" ] && echo intact )" "0 intact"
 ln -s "$rigTmp/origin/myx/myx.distro-agents/skillset" "$rigTmp/tgtSa"
 rigRunS workspace "$rigTmp/tgtSa" "" magic-team
-rigAssert "a bundled slot holding its own member is refused" "$( LC_ALL=C grep -c -F "ERROR: DistroAgentsTools --install-skillset-symlinks: $rigTmp/tgtSa/magic-team holds $rigBundle/magic-team itself, not removed" "$rigTmp/s.err" )" 1
+rigAssert "a bundled slot holding its own member is refused" "$( grep -c -F "ERROR: DistroAgentsTools --install-skillset-symlinks: $rigTmp/tgtSa/magic-team holds $rigBundle/magic-team itself, not removed" "$rigTmp/s.err" )" 1
 rigAssert "and the bundle survives"                        "$( [ -d "$rigBundle/magic-team" ] && [ -d "$rigBundle/magic-tester" ] && echo intact || echo gone )" intact
 mkdir -p "$rigTmp/storeD/rig-dc" ; : > "$rigTmp/storeD/rig-dc/rig-own" ; ln -s "$rigTmp/storeD" "$rigTmp/tgtSd"
 rigRunS workspace "$rigTmp/tgtSd" "rig-dc $rigTmp/storeD/rig-dc"
-rigAssert "a declared slot that already is its source is kept" "$( LC_ALL=C grep -c -e 'removed: .*rig-dc' -e 'ERROR: .*rig-dc' "$rigTmp/s.err" ) $( [ -f "$rigTmp/storeD/rig-dc/rig-own" ] && echo intact )" "0 intact"
+rigAssert "a declared slot that already is its source is kept" "$( grep -c -e 'removed: .*rig-dc' -e 'ERROR: .*rig-dc' "$rigTmp/s.err" ) $( [ -f "$rigTmp/storeD/rig-dc/rig-own" ] && echo intact )" "0 intact"
 mkdir -p "$rigTmp/home/.claude/skills/rig-dc" "$rigTmp/srcD" ; : > "$rigTmp/home/.claude/skills/rig-dc/rig-own"
 rigRunS user-home "$rigTmp/home/.claude/skills" "rig-dc $rigTmp/srcD"
-rigAssert "a declared slot outside the workspace is warned about" "$( LC_ALL=C grep -c -F "WARNING: DistroAgentsTools --install-skillset-symlinks: real content at $rigTmp/home/.claude/skills/rig-dc, left untouched" "$rigTmp/s.err" )" 1
+rigAssert "a declared slot outside the workspace is warned about" "$( grep -c -F "WARNING: DistroAgentsTools --install-skillset-symlinks: real content at $rigTmp/home/.claude/skills/rig-dc, left untouched" "$rigTmp/s.err" )" 1
 rigAssert "and left untouched"                             "$( [ -f "$rigTmp/home/.claude/skills/rig-dc/rig-own" ] && echo untouched || echo gone )" untouched
 mkdir -p "$rigTmp/storeS/rig-member/inner" ; ln -s "$rigTmp/storeS" "$rigTmp/tgtS4"
 rigRunS workspace "$rigTmp/tgtS4" "rig-member $rigTmp/storeS/rig-member/inner"
-rigAssert "a declared slot holding its own source is refused" "$( LC_ALL=C grep -c -F "ERROR: DistroAgentsTools --install-skillset-symlinks: $rigTmp/tgtS4/rig-member holds $rigTmp/storeS/rig-member/inner itself, not removed" "$rigTmp/s.err" )" 1
+rigAssert "a declared slot holding its own source is refused" "$( grep -c -F "ERROR: DistroAgentsTools --install-skillset-symlinks: $rigTmp/tgtS4/rig-member holds $rigTmp/storeS/rig-member/inner itself, not removed" "$rigTmp/s.err" )" 1
 rigAssert "and the source survives"                        "$( [ -d "$rigTmp/storeS/rig-member/inner" ] && echo intact || echo gone )" intact
 mkdir -p "$rigWsS/.claude/skills" "$rigWsS/.claude/rules" ; printf 'rig-own\n' > "$rigWsS/.claude/rules/magic-team.basic.md"
 rigRunS workspace "$rigWsS/.claude/skills" ""
-rigAssert "a rules file holding real content is removed"   "$( LC_ALL=C grep -c -x -F "# DistroAgentsTools --install-skillset-symlinks: removed: $rigWsS/.claude/rules/magic-team.basic.md" "$rigTmp/s.err" )" 1
+rigAssert "a rules file holding real content is removed"   "$( grep -c -x -F "# DistroAgentsTools --install-skillset-symlinks: removed: $rigWsS/.claude/rules/magic-team.basic.md" "$rigTmp/s.err" )" 1
 rigAssert "and linked to the bundle"                       "$( readlink "$rigWsS/.claude/rules/magic-team.basic.md" )" "$rigBundle/magic-team/magic-team.basic.md"
 rm -rf "$rigWsS/.claude/rules" ; ln -s "$rigBundle/magic-team" "$rigWsS/.claude/rules"
 rigRunS workspace "$rigWsS/.claude/skills" ""
-rigAssert "a rules file that already is the bundled file is kept" "$( LC_ALL=C grep -c -e 'removed: .*magic-team.basic.md' -e 'ERROR: .*magic-team.basic.md' "$rigTmp/s.err" ) $( [ -f "$rigBundle/magic-team/magic-team.basic.md" ] && [ ! -L "$rigBundle/magic-team/magic-team.basic.md" ] && echo intact )" "0 intact"
+rigAssert "a rules file that already is the bundled file is kept" "$( grep -c -e 'removed: .*magic-team.basic.md' -e 'ERROR: .*magic-team.basic.md' "$rigTmp/s.err" ) $( [ -f "$rigBundle/magic-team/magic-team.basic.md" ] && [ ! -L "$rigBundle/magic-team/magic-team.basic.md" ] && echo intact )" "0 intact"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ VSCODE PANEL INSTALL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

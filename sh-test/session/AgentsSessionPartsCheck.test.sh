@@ -60,7 +60,7 @@ cmp -s "$rigTmp/store.moved" "$rigCopy/sh-lib/session/AgentsTools.SessionStore.P
 mv -f "$rigTmp/store.moved" "$rigCopy/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 rigCheck "$rigCopy"
 rigAssert "the drift is caught: --check fails, and says the parts file is not what the store gives" \
-	"$rigCheckRc:$( LC_ALL=C grep -c 'is not what the store include gives' "$rigTmp/check.err" )" "1:1"
+	"$rigCheckRc:$( grep -c 'is not what the store include gives' "$rigTmp/check.err" )" "1:1"
 
 echo "-- 3. a builder moved alone --"
 rigCopy="$( rigPackage builder )"

@@ -82,13 +82,13 @@ rigHolds(){ ## file, text
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRecordFile(){
 	local recordFile
@@ -195,7 +195,7 @@ rigThreadOfSession="CRIG00001:1700000000.000001"
 ## Where one post of the scenario went: "<its conversation>:<the thread it is a reply in, or top>".
 rigPostedTo(){ ## post number
 	[ -f "$rigScenarioDir/post.$1" ] || { printf 'no-such-post' ; return 0 ; }
-	printf '%s:%s' "$( LC_ALL=C sed -n 's/^{"channel":"\([^"]*\)".*/\1/p' "$rigScenarioDir/post.$1" | head -1 )" \
+	printf '%s:%s' "$( sed -n 's/^{"channel":"\([^"]*\)".*/\1/p' "$rigScenarioDir/post.$1" | head -1 )" \
 		"$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigScenarioDir/post.$1" | head -1 | LC_ALL=C grep . || printf top )"
 }
 ## The coordinator has an account of its own in every scenario: URIGCOORD.
@@ -220,7 +220,7 @@ rigAssert "asked into a thread it carries its number for that member" "$( rigRec
 rigMemberStart member-no-account-in-thread
 rigCall 60 AskQuestion '{"to":"magic-developer","question":"Which sample goes first?","wait":false}'
 rigAssert "a question to a member with no account: posted the same way, where before nothing could be sent to it" \
-	"$( rigFirstLine "$rigScenarioDir/out" ):$( rigPostedTo 1 ):$( LC_ALL=C grep -c 'has no Slack DM channel' "$rigScenarioDir/out" )" "ASK-RESULT: POSTED:CRIG00001:1700000000.000001:0"
+	"$( rigFirstLine "$rigScenarioDir/out" ):$( rigPostedTo 1 ):$( grep -c 'has no Slack DM channel' "$rigScenarioDir/out" )" "ASK-RESULT: POSTED:CRIG00001:1700000000.000001:0"
 rigAssert "it is addressed to that member by its name, and its record says who was asked" \
 	"$( rigHolds "$rigScenarioDir/post.1" '→ 🤖 *_magic-developer_*.' ):$( rigRecordField address-to )" "yes:magic-developer"
 
@@ -264,7 +264,7 @@ rigCall 60 AskQuestion '{"to":"human-owner","level":"scope","question":"What sho
 rigAssert "asked again: posted, as a new message of its own in the owner's conversation, never under the withdrawn one" \
 	"$( rigFirstLine "$rigScenarioDir/out" ):$( rigPostedTo "$(( rigPostsBefore + 1 ))" ):$( cat "$rigScenarioDir/posts" 2>/dev/null )" "ASK-RESULT: POSTED:URIGOWNER:top:$(( rigPostsBefore + 1 ))"
 rigAssert "and it is a record of its own, open, beside the withdrawn one" \
-	"$( LC_ALL=C grep -l -x 'status: reply-pending' "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md 2>/dev/null | LC_ALL=C grep -c . ):$( LC_ALL=C grep -l -x 'status: withdrawn' "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md 2>/dev/null | LC_ALL=C grep -c . )" "1:1"
+	"$( grep -l -x 'status: reply-pending' "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md 2>/dev/null | grep -c . ):$( grep -l -x 'status: withdrawn' "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md 2>/dev/null | grep -c . )" "1:1"
 
 rigStart reask-after-answer
 rigSession="rig-askplace-first"
@@ -281,7 +281,7 @@ rigSession=""
 rigAssert "accepted sibling: asked again after it was answered, it still goes into its own thread" \
 	"$( rigPostedTo "$(( rigPostsBefore + 1 ))" )" "CRIG00001:1700000001.000101"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

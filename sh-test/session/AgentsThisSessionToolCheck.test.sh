@@ -70,10 +70,10 @@ rigScene(){ ## scenario name
 	printf '%s\n' "$rigThread" > "$rigChat/session.thread"
 }
 ## The chat file's first block, as the write path leaves it: "<ts> <from> -> <to>:", then the body.
-rigChatFirst(){ LC_ALL=C sed -n '1s/^[^ ]* //p' "$rigChat/session.chat" 2> /dev/null ; }
+rigChatFirst(){ sed -n '1s/^[^ ]* //p' "$rigChat/session.chat" 2> /dev/null ; }
 ## How many lines the chat file held at the moment of a post: the fake curl records it, so a post
 ## whose message was recorded first is told from one recorded after.
-rigHeldAtPost(){ LC_ALL=C awk -v want="${1:-1}" '$1 == want { print $2 ; exit ; }' "$rigScn/at-post" 2> /dev/null ; }
+rigHeldAtPost(){ awk -v want="${1:-1}" '$1 == want { print $2 ; exit ; }' "$rigScn/at-post" 2> /dev/null ; }
 ## How many posts the fake curl answered.
 rigPosts(){ cat "$rigScn/posts" 2> /dev/null || printf '0' ; }
 
@@ -96,31 +96,31 @@ rigCall(){ ## name, arguments json, role
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigHarness" --intern-tool ThisSession ) > "$rigOut" 2> "$rigErr" || callRc=$?
 	rigRc="$callRc"
 }
-rigFirst(){ LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" ; }
-rigLines(){ LC_ALL=C awk 'END { print NR + 0 ; }' "$rigOut" ; }
+rigFirst(){ awk 'NR == 1 { print ; exit ; }' "$rigOut" ; }
+rigLines(){ awk 'END { print NR + 0 ; }' "$rigOut" ; }
 rigOutHolds(){ ## fixed text -- how many lines of the result hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigOut" 2> /dev/null || :
+	grep -c -F -- "$1" "$rigOut" 2> /dev/null || :
 }
 rigErrHolds(){ ## fixed text -- how many lines of the harness's own stderr hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigErr" 2> /dev/null || :
+	grep -c -F -- "$1" "$rigErr" 2> /dev/null || :
 }
 
 echo "-- 0. the tool is on the floor, declared as one tool --"
-rigAssert "ThisSession is declared on the harness tool floor"       "$( LC_ALL=C grep -c -F -- '{"type":"function","function":{"name":"ThisSession","description":"Post to your own session thread.' "$rigWire" )" 1
-rigAssert "and it is the tool that posts, the operation its argument" "$( LC_ALL=C grep -c -F -- 'operation post sends message there and nowhere else, with address_to naming who it is for.' "$rigWire" )" 1
-rigAssert "it is served over MCP by the mirror, derived from that floor" "$( MMDAPP="$rigTmp" MDLT_ORIGIN="$rigOrigin" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2> /dev/null | LC_ALL=C grep -c '"name":"ThisSession"' )" 1
-rigAssert "the session's title and chapter are operations of the same one tool, named as the epic names them" "$( LC_ALL=C grep -c -F -- '"set-session-topic","set-session-chapter"]' "$rigWire" )" 1
+rigAssert "ThisSession is declared on the harness tool floor"       "$( grep -c -F -- '{"type":"function","function":{"name":"ThisSession","description":"Post to your own session thread.' "$rigWire" )" 1
+rigAssert "and it is the tool that posts, the operation its argument" "$( grep -c -F -- 'operation post sends message there and nowhere else, with address_to naming who it is for.' "$rigWire" )" 1
+rigAssert "it is served over MCP by the mirror, derived from that floor" "$( MMDAPP="$rigTmp" MDLT_ORIGIN="$rigOrigin" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2> /dev/null | grep -c '"name":"ThisSession"' )" 1
+rigAssert "the session's title and chapter are operations of the same one tool, named as the epic names them" "$( grep -c -F -- '"set-session-topic","set-session-chapter"]' "$rigWire" )" 1
 
 echo "-- 1. a post from a session lands in its thread --"
 rigScene post
 rigCall post-1 '{"operation":"post","message":"RIG-TOOL-ONE hello"}' session
 rigAssert "it posts, once"                                          "$rigRc:$( rigPosts )" "0:1"
-rigAssert "to the session thread: its channel and its thread ts"    "$( LC_ALL=C grep -c -F -e '"channel":"CRIG00001"' -e '"thread_ts":"1760000000.000050"' "$rigScn/post.1" )" 1
-rigAssert "with the words as its text, and nowhere else as a target" "$( LC_ALL=C grep -c -F 'RIG-TOOL-ONE hello' "$rigScn/post.1" ):$( LC_ALL=C grep -c -F '"channel":"CRIGOTHER"' "$rigScn/post.1" )" "1:0"
+rigAssert "to the session thread: its channel and its thread ts"    "$( grep -c -F -e '"channel":"CRIG00001"' -e '"thread_ts":"1760000000.000050"' "$rigScn/post.1" )" 1
+rigAssert "with the words as its text, and nowhere else as a target" "$( grep -c -F 'RIG-TOOL-ONE hello' "$rigScn/post.1" ):$( grep -c -F '"channel":"CRIGOTHER"' "$rigScn/post.1" )" "1:0"
 rigAssert "recorded in the session chat file, from the member, to all" "$( rigChatFirst )" "rig-member -> all:"
-rigAssert "the chat file holds the message itself"                  "$( LC_ALL=C grep -c -x -F 'RIG-TOOL-ONE hello' "$rigChat/session.chat" )" 1
+rigAssert "the chat file holds the message itself"                  "$( grep -c -x -F 'RIG-TOOL-ONE hello' "$rigChat/session.chat" )" 1
 rigAssert "and it was recorded BEFORE the post went out"            "$( [ "$( rigHeldAtPost 1 )" -gt 0 ] 2> /dev/null && printf first || printf after )" first
-rigAssert "indexed by the session thread"                           "$( LC_ALL=C awk -F'\t' '$1 == 1 { print $3 ; }' "$rigChat/session.chat.index" )" "$rigThread"
+rigAssert "indexed by the session thread"                           "$( awk -F'\t' '$1 == 1 { print $3 ; }' "$rigChat/session.chat.index" )" "$rigThread"
 
 echo "-- 2. and it returns a clear result --"
 rigAssert "one line, naming the thread, the message in it and the member" "$( rigFirst )" "POSTED to your own session thread $rigThread at CRIG00001:1760000000.000101 as rig-member, and recorded in the session chat file first, then posted."
@@ -131,7 +131,7 @@ echo "-- 3. the address_to argument --"
 rigScene post-addressed
 rigCall post-2 '{"operation":"post","message":"RIG-TOOL-TWO for one","address_to":"rig-part"}' session
 rigAssert "the addressee is passed to the send"                     "$rigRc:$( LC_ALL=C grep -c -E '^[0-9T:Z-]+ rig-member -> rig-part:$' "$rigChat/session.chat" )" "0:1"
-rigAssert "the post is still the session thread's"                  "$( LC_ALL=C grep -c -F '"thread_ts":"1760000000.000050"' "$rigScn/post.1" )" 1
+rigAssert "the post is still the session thread's"                  "$( grep -c -F '"thread_ts":"1760000000.000050"' "$rigScn/post.1" )" 1
 rigAssert "and the result is the same clear line"                   "$( rigFirst )" "POSTED to your own session thread $rigThread at CRIG00001:1760000000.000101 as rig-member, and recorded in the session chat file first, then posted."
 
 echo "-- 4. a session with no thread is refused with ERROR --"
@@ -154,7 +154,7 @@ rigAssert "post with no message is refused before anything runs"    "$rigRc:$( r
 rigCall r-4 '{"operation":"routine-run-inline"}' session
 rigAssert "routine-run-inline with no routine is refused"           "$rigRc:$( rigOutHolds 'routine is required' ):$( [ -f "$rigScn/posts" ] && cat "$rigScn/posts" || printf 0 )" "1:1:0"
 rigCall r-5 '{"operation":"routine-run-inline","routine":"rig-no-such-routine"}' session
-rigAssert "a routine it cannot resolve is refused, by the one file that runs routines" "$rigRc:$( rigFirst | LC_ALL=C grep -c '^ERROR: ' ):$( [ -f "$rigScn/posts" ] && cat "$rigScn/posts" || printf 0 )" "1:1:0"
+rigAssert "a routine it cannot resolve is refused, by the one file that runs routines" "$rigRc:$( rigFirst | grep -c '^ERROR: ' ):$( [ -f "$rigScn/posts" ] && cat "$rigScn/posts" || printf 0 )" "1:1:0"
 rigCall r-6 '{"operation":"post","message":"RIG-TOOL-NO-MEMBER"}' nomember
 rigAssert "from no member's session: refused, nothing posted"       "$rigRc:$( rigOutHolds 'no member' ):$( [ -f "$rigScn/posts" ] && cat "$rigScn/posts" || printf 0 )" "1:1:0"
 rigCall r-7 '{"operation":"post","message":"RIG-TOOL-NO-SESSION"}' nosession
@@ -171,7 +171,7 @@ rigAssert "the words reach the tool file, from no member's session: refused ther
 
 echo "-- 7. state-line, offered on this one tool --"
 rigScene state-line
-rigAssert "the operation is declared, with its words" "$( LC_ALL=C grep -c -F -- '"idle-wait","state-line"]' "$rigWire" ):$( LC_ALL=C grep -c -F -- 'operation state-line appends message' "$rigWire" )" "1:1"
+rigAssert "the operation is declared, with its words" "$( grep -c -F -- '"idle-wait","state-line"]' "$rigWire" ):$( grep -c -F -- 'operation state-line appends message' "$rigWire" )" "1:1"
 rigCall s-1 '{"operation":"state-line"}' session
 rigAssert "a line with no words is refused before anything runs" "$rigRc:$( rigOutHolds 'message is required' ):$( rigOutHolds 'Nothing was written' )" "1:1:1"
 rigCall s-2 '{"operation":"state-line","message":"RIG-A\nRIG-B"}' session

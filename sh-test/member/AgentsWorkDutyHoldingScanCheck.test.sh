@@ -60,15 +60,15 @@ rigOwnerBoardReady || rigRefuse "the board could not be made ready"
 echo "-- 1. with holding set the scan says so, ahead of its inbox section --"
 rigEnv "MDAT_SCHEDULE_HOLDING=on"
 rigAssert "the scan exits 0" "$( rigScan "$rigTmp/hold.out" "$rigTmp/hold.err" )" "0"
-rigAssert "it carries the holding line once" "$( LC_ALL=C grep -c -F '**HOLDING:**' "$rigTmp/hold.out" || : )" "1"
+rigAssert "it carries the holding line once" "$( grep -c -F '**HOLDING:**' "$rigTmp/hold.out" || : )" "1"
 rigAssert "and the line comes before the inbox section" \
-	"$( LC_ALL=C awk '/^\*\*HOLDING:\*\*/ { held = NR ; } /^## Inbox: items not yet processed/ { inbox = NR ; } END { print ( held > 0 && inbox > held ) ? "before" : "not-before" ; }' "$rigTmp/hold.out" )" "before"
+	"$( awk '/^\*\*HOLDING:\*\*/ { held = NR ; } /^## Inbox: items not yet processed/ { inbox = NR ; } END { print ( held > 0 && inbox > held ) ? "before" : "not-before" ; }' "$rigTmp/hold.out" )" "before"
 
 echo "-- 2. the control: with no holding set the scan does not carry it --"
 rigEnv ""
 rigAssert "the scan exits 0" "$( rigScan "$rigTmp/free.out" "$rigTmp/free.err" )" "0"
-rigAssert "it carries no holding line" "$( LC_ALL=C grep -c -F '**HOLDING:**' "$rigTmp/free.out" || : )" "0"
-rigAssert "and it still carries the inbox section, so the scan read what it reads" "$( LC_ALL=C grep -c -x -F '## Inbox: items not yet processed' "$rigTmp/free.out" || : )" "1"
+rigAssert "it carries no holding line" "$( grep -c -F '**HOLDING:**' "$rigTmp/free.out" || : )" "0"
+rigAssert "and it still carries the inbox section, so the scan read what it reads" "$( grep -c -x -F '## Inbox: items not yet processed' "$rigTmp/free.out" || : )" "1"
 
 ## A reflection and a note in the coordinator's inbox: the reflection is read only while the schedule's learning flag is on.
 rigIn="$rigData/inboxes/magic-coordinator/incoming"
@@ -76,7 +76,7 @@ mkdir -p "$rigIn"
 printf -- '---\ntype: reflection\nfrom: magic-librarian\ndate: 2026-10-18 09:00 +0000\n---\n\n# Rig reflection\n' > "$rigIn/reflection-20261018T0900Z-rig.md"
 printf -- '---\ntype: note\nfrom: magic-librarian\ndate: 2026-10-18 09:00 +0000\n---\n\n# Rig note\n' > "$rigIn/note-20261018T0900Z-rig.md"
 rigReflectionRows(){ ## scan file -- the section heading, the reflection's name and the note's name, as counts
-	printf '%s:%s:%s' "$( LC_ALL=C grep -c -x -F '## Current Inbox Reflections' "$1" || : )" "$( LC_ALL=C grep -c -F 'reflection-20261018T0900Z-rig.md' "$1" || : )" "$( LC_ALL=C grep -c -F 'note-20261018T0900Z-rig.md' "$1" || : )"
+	printf '%s:%s:%s' "$( grep -c -x -F '## Current Inbox Reflections' "$1" || : )" "$( grep -c -F 'reflection-20261018T0900Z-rig.md' "$1" || : )" "$( grep -c -F 'note-20261018T0900Z-rig.md' "$1" || : )"
 }
 
 echo "-- 3. the reflections of the inbox are in the scan while learning is on, and only then --"
@@ -86,7 +86,7 @@ rigAssert "learning on: the reflections section and the reflection are in the sc
 rigEnv ""
 rigAssert "the scan exits 0 with learning off" "$( rigScan "$rigTmp/nolearn.out" "$rigTmp/nolearn.err" )" "0"
 rigAssert "learning off: no reflections section and no reflection in the scan, the note still there" "$( rigReflectionRows "$rigTmp/nolearn.out" | LC_ALL=C sed 's/:[1-9][0-9]*/:in/g' )" "0:0:in"
-rigAssert "learning off: no line of the scan names the reflections section, not even as not requested" "$( LC_ALL=C grep -c 'Inbox Reflections' "$rigTmp/nolearn.out" || : )" "0"
+rigAssert "learning off: no line of the scan names the reflections section, not even as not requested" "$( grep -c 'Inbox Reflections' "$rigTmp/nolearn.out" || : )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY HOLDING SCAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

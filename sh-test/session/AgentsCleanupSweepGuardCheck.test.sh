@@ -104,7 +104,7 @@ rigAssert "the guards hold and the dead sandbox goes" "$rigOutcome" "running=kep
 ## The word, not only the folder: `missing` keeps a folder too, so the outcome above passes on a record no reader can parse.
 rigAssert "the marker of the rig's open record reads held" "$( MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsUndoHoldState "$2"' rig "$rigPackage/sh-lib/undo/AgentsTools.UndoHold.include" "$rigSp/rigcl-undo/undo.hold" 2> /dev/null )" "held"
 printf '  # the pass returned %s%s\n' "$( cat "$rigTmp/sweep.rc" )" \
-	"$( [ ! -s "$rigTmp/sweep.err" ] || printf ', saying: %s' "$( LC_ALL=C grep -e 'ERROR' -e 'invalid option' "$rigTmp/sweep.err" 2> /dev/null | LC_ALL=C sed -n 1p )" )"
+	"$( [ ! -s "$rigTmp/sweep.err" ] || printf ', saying: %s' "$( LC_ALL=C grep -e 'ERROR' -e 'invalid option' "$rigTmp/sweep.err" 2> /dev/null | sed -n 1p )" )"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CLEANUP SWEEP GUARD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -48,7 +48,7 @@ echo "-- 2. the same due time by append is refused too --"
 rigOut="$( rigCall rig-parent magic-coordinator '{"append":["Refresh the rig (due: next tuesday-ish)"],"member":"magic-developer","session":"rig-child"}' CheckList )"
 rigAssert "the append is refused, naming the field" "$( rigHolds "$rigOut" 'due must be a date-time' )" "yes"
 rigAssert "and nothing is written" \
-	"$( LC_ALL=C grep -c 'tuesday-ish' "$rigChildList" || : )" 0
+	"$( grep -c 'tuesday-ish' "$rigChildList" || : )" 0
 
 echo "-- 3. with a readable past due mark by append, the Wait does return it --"
 rigOut="$( rigCall rig-parent magic-coordinator '{"append":["Refresh the rig (due: 2020-01-01 00:00 +0000)"],"member":"magic-developer","session":"rig-child"}' CheckList )"

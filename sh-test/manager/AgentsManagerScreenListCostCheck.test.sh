@@ -81,7 +81,7 @@ rigScript(){
 		| "$rigPython" -I -B "$rigDriver" "$rigScreen" script > "$MANAGER_SCREEN_RIG/driver.out" 2>&1
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 ## Sixty seconds of a screen nobody touches, ten seconds a step, which is the screen's own period.
 quietTurns(){
@@ -94,7 +94,7 @@ quietTurns(){
 ## closes on its END; a START arriving while one is still open is two passes at once, whoever
 ## started them and whichever screen they belong to.
 rigOverlaps(){
-	LC_ALL=C awk '
+	awk '
 		$0 ~ /--manager-session-list$/ {
 			if ( $1 == "START" ) { if ( open ) { print "open since " openAt " ; another at " $2 ; bad = 1 } ; open = 1 ; openAt = $2 }
 			else if ( $1 == "END" ) { open = 0 }
@@ -103,7 +103,7 @@ rigOverlaps(){
 	' "$MANAGER_SCREEN_RIG/stamps" | LC_ALL=C sed -n 1p
 }
 rigPassSpans(){ ## every pass' span, oldest first, as `<start>..<end>`, for the reader of a failure
-	LC_ALL=C awk '
+	awk '
 		$0 ~ /--manager-session-list$/ { if ( $1 == "START" ) { start = $2 } else { printf "%s..%s ", start, $2 } }
 		END { printf "\n" }
 	' "$MANAGER_SCREEN_RIG/stamps"

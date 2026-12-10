@@ -10,8 +10,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subjects by their functions' names, wherever their includes stand.
-rigGitLib="$( LC_ALL=C grep -l '^AgentsToolsGitGuardMake()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
-rigLinkLib="$( LC_ALL=C grep -l '^AgentsToolsLnGuardMake()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+rigGitLib="$( grep -l '^AgentsToolsGitGuardMake()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+rigLinkLib="$( grep -l '^AgentsToolsLnGuardMake()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigGitLib" ] && [ -f "$rigLinkLib" ] || rigRefuse "no include of the package defines the guard makers"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsGuardKeptNoForkCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -34,7 +34,7 @@ rigMake(){ ## makes the three guards as a harness process does, the shim first o
 		|| rigRefuse "the guard makers failed"
 }
 rigStamps(){ ## the three guards' inode and mtime, so a rewrite is seen
-	ls -li "$rigGuards/git" "$rigGuards/ln" "$rigGuards/grep" 2> /dev/null | LC_ALL=C awk '{ print $1, $7, $8, $9 ; }'
+	ls -li "$rigGuards/git" "$rigGuards/ln" "$rigGuards/grep" 2> /dev/null | awk '{ print $1, $7, $8, $9 ; }'
 }
 
 echo "-- the first make writes the three guards --"
@@ -45,13 +45,13 @@ rigBefore="$( rigStamps )"
 
 echo "-- a second make keeps the same guards and starts no process to read them --"
 rigMake
-rigAssert "no cat was started" "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/cat.log" )" 0
+rigAssert "no cat was started" "$( awk 'END { print NR ; }' "$rigTmp/cat.log" )" 0
 rigAssert "no guard was written again" "$( rigStamps )" "$rigBefore"
 
 echo "-- control: a guard whose text differs is written again --"
 printf '# changed\n' >> "$rigGuards/ln" || rigRefuse "the ln guard could not be changed"
 rigMake
-rigAssert "the changed guard holds no change any more" "$( LC_ALL=C awk '$0 == "# changed" { seen++ ; } END { print seen + 0 ; }' "$rigGuards/ln" )" 0
+rigAssert "the changed guard holds no change any more" "$( awk '$0 == "# changed" { seen++ ; } END { print seen + 0 ; }' "$rigGuards/ln" )" 0
 
 echo "-- a process that finds the folder made still names its BASH_ENV file, and that file loads no include --"
 rigEnvNamed="$( ( MMDAPP="$rigTmp/ws" env -u BASH_ENV -u MDAT_GIT_GUARD_FOLDER -u MDAT_GIT_GUARD_CHAIN bash -c '
@@ -59,7 +59,7 @@ rigEnvNamed="$( ( MMDAPP="$rigTmp/ws" env -u BASH_ENV -u MDAT_GIT_GUARD_FOLDER -
 	AgentsToolsGitGuardMake "$2" > /dev/null 2>&1
 	printf "%s" "${BASH_ENV:-none}"' rig "$rigGitLib" "$rigGuards" ) 2> /dev/null )"
 rigAssert "the BASH_ENV of a process that kept the folder names its file" "$rigEnvNamed" "$rigGuards/bash-env.sh"
-rigAssert "and the file loads no include of the tooling" "$( LC_ALL=C grep -c 'sh-lib/' "$rigGuards/bash-env.sh" )" 0
+rigAssert "and the file loads no include of the tooling" "$( grep -c 'sh-lib/' "$rigGuards/bash-env.sh" )" 0
 
 echo "-- a guard folder made inside a process that already runs under another guard: a child bash still runs --"
 mkdir -p "$rigTmp/guard-a" "$rigTmp/guard-b" || exit 1

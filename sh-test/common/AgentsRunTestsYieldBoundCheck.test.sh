@@ -27,7 +27,7 @@ rigTmp="$( rigTempDir AgentsRunTestsYieldBoundCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Only what this shell started and knows to be running still is ever signalled, with what is under it, read at that moment.
 rigUnder(){ ## pid -- every process under it now, one on a line
-	ps -A -o pid= -o ppid= 2> /dev/null | LC_ALL=C awk -v root="$1" '{ ppid[ $1 ] = $2 ; } END { for ( pid in ppid ) { top = pid ; hops = 0 ; while ( ( top in ppid ) && top != root && hops++ < 64 ) top = ppid[ top ] ; if ( top == root && pid != root ) print pid ; } ; }'
+	ps -A -o pid= -o ppid= 2> /dev/null | awk -v root="$1" '{ ppid[ $1 ] = $2 ; } END { for ( pid in ppid ) { top = pid ; hops = 0 ; while ( ( top in ppid ) && top != root && hops++ < 64 ) top = ppid[ top ] ; if ( top == root && pid != root ) print pid ; } ; }'
 }
 rigStop(){ ## pid of a background job of this shell that is running -- it and everything under it ended at once, a stopped process too
 	kill -KILL "$1" $( rigUnder "$1" ) 2> /dev/null ; wait "$1" 2> /dev/null
@@ -99,14 +99,14 @@ rigLet(){ ## <session>.<n> -- lets that held check end
 }
 rigUntilIn(){ ## number, fixed text, file, seconds, session or nothing -- waits until the file holds that many lines with the text; rc 1 when it never does, or when that session's runner has ended without it
 	local untilLeft=$(( $4 * 5 ))
-	while [ "$( LC_ALL=C grep -c -F -- "$2" "$3" 2> /dev/null || : )" -lt "$1" ] ; do
+	while [ "$( grep -c -F -- "$2" "$3" 2> /dev/null || : )" -lt "$1" ] ; do
 		[ "$untilLeft" -gt 0 ] || return 1
 		[ -z "${5:-}" ] || [ ! -s "$rigTmp/$5.rc" ] || return 1
 		sleep 0.2 ; untilLeft=$(( untilLeft - 1 ))
 	done
 }
 rigSaid(){ ## session, fixed text -- how many lines of its output hold the text
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigTmp/$1.out" 2> /dev/null || :
 }
 rigTickets(){ ## -- how many places stand in this rig's line
 	local ticketCount=0 ticketEach
@@ -126,15 +126,15 @@ while [ "$( rigTickets )" -lt 2 ] && [ "$rigLineLeft" -gt 0 ] && [ ! -s "$rigTmp
 ## The check ahead ends, so its runner comes to the boundary where it gives its lane up.
 rigLet a.1
 rigUntilIn 1 'BEGIN b.1' "$rigTmp/log" 120 a || :
-rigAssert "the run ahead gave its one lane up, and the run behind took it and began its check" "$( LC_ALL=C grep -c -x 'BEGIN b\.1' "$rigTmp/log" || : )" 1
+rigAssert "the run ahead gave its one lane up, and the run behind took it and began its check" "$( grep -c -x 'BEGIN b\.1' "$rigTmp/log" || : )" 1
 ## Its bound is 120 s. A run that goes on at that bound hands out its next check, and a run that does not never does.
 rigUntilIn 1 'BEGIN a.2' "$rigTmp/log" 220 a || :
 rigLet a.2
 rigEnd "$rigJobA" a 60
-rigAssert "the run ahead handed its next check out at its own bound, so the retake waited no longer than that" "$( LC_ALL=C grep -c -x 'BEGIN a\.2' "$rigTmp/log" || : )" 1
+rigAssert "the run ahead handed its next check out at its own bound, so the retake waited no longer than that" "$( grep -c -x 'BEGIN a\.2' "$rigTmp/log" || : )" 1
 rigAssert "and it ended by itself: rc 0" "$rigRc" 0
 rigAssert "it says how long it waited for its lane, and with how many it went on" "$( rigSaid a 'waited 120s for its lane(s) to come free and goes on with 0 of 1' )" 1
-rigAssert "its summary counts both checks, and nothing of it is said to have stood still" "$( LC_ALL=C tail -n 1 "$( LC_ALL=C sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$rigTmp/a.out" | LC_ALL=C sed -n 1p )/summary.txt" 2> /dev/null | LC_ALL=C sed 's/  WALL .*//' ) $( rigSaid a 'stood still' )" "TOTAL 2  PASS 2  FAIL 0 0"
+rigAssert "its summary counts both checks, and nothing of it is said to have stood still" "$( tail -n 1 "$( sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$rigTmp/a.out" | sed -n 1p )/summary.txt" 2> /dev/null | sed 's/  WALL .*//' ) $( rigSaid a 'stood still' )" "TOTAL 2  PASS 2  FAIL 0 0"
 rigLet b.1 ; rigEnd "$rigJobB" b 120
 rigAssert "the run behind ran its one check and ended too: rc 0" "$rigRc" 0
 rigAssert "nothing of either run is left in the machine's line" "$( rigTickets )" 0
@@ -150,10 +150,10 @@ find "$rigKeeperDir" -mindepth 1 -maxdepth 1 -exec touch -t 202001010000 {} +
 rigKeeperLine="$( python3 -I -B "$rigKeeper" "$rigKeeperDir" 2> /dev/null )"
 touch "$rigKeeperDir/tests.list"
 rigAssert "a touch of tests.list alone, with nothing else changed, leaves the keeper's line as it was" "$( python3 -I -B "$rigKeeper" "$rigKeeperDir" 2> /dev/null )" "$rigKeeperLine"
-rigAssert "the keeper counts the check that started and has no receipt, and the one that has its receipt" "$( printf '%s\n' "$rigKeeperLine" | LC_ALL=C awk '{ print $3, $4 }' )" "1 1"
+rigAssert "the keeper counts the check that started and has no receipt, and the one that has its receipt" "$( printf '%s\n' "$rigKeeperLine" | awk '{ print $3, $4 }' )" "1 1"
 printf 'rc=1\n' > "$rigKeeperDir/RigTiny2.receipt"
-rigAssert "once that check has a receipt, no check of the folder is counted as started and unfinished" "$( python3 -I -B "$rigKeeper" "$rigKeeperDir" 2> /dev/null | LC_ALL=C awk '{ print $3, $4 }' )" "2 0"
-rigAssert "a folder that cannot be read is a failure of the keeper, never an empty line" "$( python3 -I -B "$rigKeeper" "$rigTmp/no-such-folder" > /dev/null 2>&1 ; printf '%s' "$?" ) $( python3 -I -B "$rigKeeper" "$rigTmp/no-such-folder" 2> /dev/null | LC_ALL=C grep -c . || : )" "1 0"
+rigAssert "once that check has a receipt, no check of the folder is counted as started and unfinished" "$( python3 -I -B "$rigKeeper" "$rigKeeperDir" 2> /dev/null | awk '{ print $3, $4 }' )" "2 0"
+rigAssert "a folder that cannot be read is a failure of the keeper, never an empty line" "$( python3 -I -B "$rigKeeper" "$rigTmp/no-such-folder" > /dev/null 2>&1 ; printf '%s' "$?" ) $( python3 -I -B "$rigKeeper" "$rigTmp/no-such-folder" 2> /dev/null | grep -c . || : )" "1 0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RUN TESTS YIELD BOUND CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

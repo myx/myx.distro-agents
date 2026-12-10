@@ -61,7 +61,7 @@ rigCall(){ ## operation -- one call with no argument, as the console unless rigC
 		MDAT_SKILLSET_ROOT="$rigTmp/skills" ${rigCaller[@]+"${rigCaller[@]}"} python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 30 -- bash "$rigTool" "$1" ) > "$rigTmp/said" 2>&1 < /dev/null
 }
 rigInvalid(){ ## operation -- yes where the last call answered `invalid option` naming it
-	if LC_ALL=C grep -q -F -- "invalid option: $1" "$rigTmp/said" ; then printf 'yes' ; else printf 'no' ; fi
+	if grep -q -F -- "invalid option: $1" "$rigTmp/said" ; then printf 'yes' ; else printf 'no' ; fi
 }
 rigNine="--client-sweep-input-scan --magic-advance-input-scan --magic-grooming-input-scan --magic-heartbeat-input-scan --magic-morning-review-input-scan --magic-permission-escalation-input-scan --magic-sweep-input-scan --member-work-session-input-scan --routine-coworking-session-input-scan"
 

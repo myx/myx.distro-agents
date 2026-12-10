@@ -64,7 +64,7 @@ rigCall(){ ## the call's other JSON fields, each leading with its own comma
 		MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
 		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
-rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
+rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
 rigPostText(){ ## post number
 	[ -f "$rigScenarioDir/post.${1:-1}" ] || return 0
 	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null
@@ -74,25 +74,25 @@ echo "-- 1. two pending and no declared count refuses, naming both numbers --"
 rigScene count-mismatch
 printf -- '- [ ] Fix the index\n- [ ] Run the suite\n' > "$rigList"
 rigCall
-rigAssert "the first call is refused" "$( LC_ALL=C sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" )" "REFUSED"
-rigAssert "and its line names both numbers" "$( LC_ALL=C sed -n '1p' "$rigScenarioDir/tool.out" )" \
+rigAssert "the first call is refused" "$( sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" )" "REFUSED"
+rigAssert "and its line names both numbers" "$( sed -n '1p' "$rigScenarioDir/tool.out" )" \
 	"REFUSED: the CheckList holds 2 pending item(s), and this call declares 0. Close them with CheckList, or declare 2 as checklist_pending_count to hand back with them listed as unfinished:"
-rigAssert "with the items it names" "$( LC_ALL=C grep -c '^- \[ \] ' "$rigScenarioDir/tool.out" )" "2"
+rigAssert "with the items it names" "$( grep -c '^- \[ \] ' "$rigScenarioDir/tool.out" )" "2"
 rigAssert "and nothing was posted" "$( rigPosts )" "0"
 
 echo "-- 2. the same call declaring 2 passes on the first attempt, and carries both --"
 rigScene declared
 printf -- '- [ ] Fix the index\n- [ ] Run the suite\n' > "$rigList"
 rigCall ',"checklist_pending_count":2'
-rigAssert "declaring the count is not refused" "$( LC_ALL=C grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
+rigAssert "declaring the count is not refused" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
 rigAssert "and it is posted" "$( rigPosts )" "1"
-rigAssert "the handback carries both" "$( rigPostText | LC_ALL=C grep -c -e '^- \[ \] Fix the index$' -e '^- \[ \] Run the suite$' )" "2"
+rigAssert "the handback carries both" "$( rigPostText | grep -c -e '^- \[ \] Fix the index$' -e '^- \[ \] Run the suite$' )" "2"
 
 echo "-- 3. declaring 1 against 2 refuses --"
 rigScene declared-short
 printf -- '- [ ] Fix the index\n- [ ] Run the suite\n' > "$rigList"
 rigCall ',"checklist_pending_count":1'
-rigAssert "the short count is refused" "$( LC_ALL=C sed -n '1p' "$rigScenarioDir/tool.out" )" \
+rigAssert "the short count is refused" "$( sed -n '1p' "$rigScenarioDir/tool.out" )" \
 	"REFUSED: the CheckList holds 2 pending item(s), and this call declares 1. Close them with CheckList, or declare 2 as checklist_pending_count to hand back with them listed as unfinished:"
 rigAssert "and nothing was posted" "$( rigPosts )" "0"
 
@@ -100,30 +100,30 @@ echo "-- 4. a list whose only pending item names the handback passes with 0, and
 rigScene handback-item
 printf -- '- [x] Read the plan\n- [ ] Handback to the caller\n' > "$rigList"
 rigCall
-rigAssert "it is not refused" "$( LC_ALL=C grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
+rigAssert "it is not refused" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
 rigAssert "and it is posted" "$( rigPosts )" "1"
-rigAssert "the item is closed by the send" "$( LC_ALL=C grep -c '^- \[x\] Handback to the caller$' "$rigList" )" "1"
+rigAssert "the item is closed by the send" "$( grep -c '^- \[x\] Handback to the caller$' "$rigList" )" "1"
 
 echo "-- 5. a list with only an item in progress passes with 0, and the item is not carried --"
 rigScene in-progress
 printf -- '- [x] Read the plan\n- [~] Run the suite\n' > "$rigList"
 rigCall
-rigAssert "it is not refused" "$( LC_ALL=C grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
+rigAssert "it is not refused" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
 rigAssert "and it is posted" "$( rigPosts )" "1"
-rigAssert "an item in progress is never carried" "$( rigPostText | LC_ALL=C grep -c 'Run the suite' )" "0"
+rigAssert "an item in progress is never carried" "$( rigPostText | grep -c 'Run the suite' )" "0"
 
 echo "-- 6. a session that kept no list passes, and says so --"
 rigScene no-list
 rigCall
-rigAssert "it is not refused" "$( LC_ALL=C grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
+rigAssert "it is not refused" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
 rigAssert "and it is posted" "$( rigPosts )" "1"
-rigAssert "the handback says no list was kept" "$( rigPostText | LC_ALL=C grep -c 'No CheckList was kept in this session.' )" "1"
+rigAssert "the handback says no list was kept" "$( rigPostText | grep -c 'No CheckList was kept in this session.' )" "1"
 
 echo "-- 7. a value that is not a whole number is an ERROR, and nothing is posted --"
 rigScene not-a-number
 printf -- '- [ ] Fix the index\n' > "$rigList"
 rigCall ',"checklist_pending_count":"two"'
-rigAssert "the call is an ERROR" "$( LC_ALL=C sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" )" "ERROR"
+rigAssert "the call is an ERROR" "$( sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" )" "ERROR"
 rigAssert "and nothing was posted" "$( rigPosts )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then

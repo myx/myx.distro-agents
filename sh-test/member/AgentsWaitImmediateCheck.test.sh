@@ -101,21 +101,21 @@ rigCall(){ ## result name, op words... -- one call from the rig workspace, in th
 	rigTook=$(( $( date +%s ) - callStart ))
 }
 rigHolds(){ ## result name, text -- how many lines of the result hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigDir/$1.out" || :
+	grep -c -F -- "$2" "$rigDir/$1.out" || :
 }
 rigFirst(){ ## result name -- the first line of the result
 	head -1 "$rigDir/$1.out"
 }
 rigReacted(){ ## conversation -- reacted where the rig's own fake Slack was asked to put a reaction there
 	local reactCount=0
-	[ ! -f "$rigDir/reactions.log" ] || reactCount="$( LC_ALL=C grep -c -F -- "reactions.add $1" "$rigDir/reactions.log" || : )"
+	[ ! -f "$rigDir/reactions.log" ] || reactCount="$( grep -c -F -- "reactions.add $1" "$rigDir/reactions.log" || : )"
 	case "$reactCount" in ''|*[!0-9]*) reactCount=0 ;; esac
 	[ "$reactCount" -lt 1 ] && printf none || printf reacted
 }
 rigFloorHas(){ ## result name, the sources -- yes where the result's sources line holds every one of them
 	local floorOk=1 floorWant
 	for floorWant in "${@:2}" ; do
-		case " $( LC_ALL=C sed -n 's/^# sources: //p' "$rigDir/$1.out" | head -1 ) " in
+		case " $( sed -n 's/^# sources: //p' "$rigDir/$1.out" | head -1 ) " in
 			*" $floorWant "*) ;;
 			*) floorOk=0 ;;
 		esac
@@ -138,7 +138,7 @@ if rigWant duty ; then
 	rigAssert "a duty's round returns the mention: its mentions are due at 15 s, not at the 60 s TTL" \
 		"$( rigFirst duty ):$( rigHolds duty RIG-MENTION-duty )" "WAIT-RESULT: RECEIVED:1"
 	rigAssert "a duty's floor carries its tags (tagged:<member>) beside its DMs and mentions" \
-		"$( LC_ALL=C grep -c '^# sources: .*tagged:keeper-rig' "$rigDir/duty.out" )" "1"
+		"$( grep -c '^# sources: .*tagged:keeper-rig' "$rigDir/duty.out" )" "1"
 	printf '  measured: the duty'"'"'s call ran %ss\n' "$rigTook"
 fi
 
@@ -152,7 +152,7 @@ if rigWant plain ; then
 			"$( rigFirst plain ):$( rigHolds plain RIG-MENTION-plain )" "WAIT-RESULT: TIMEOUT:0"
 	fi
 	rigAssert "a plain session's floor carries no tags source" \
-		"$( LC_ALL=C grep -c '^# sources: .*tagged:' "$rigDir/plain.out" )" "0"
+		"$( grep -c '^# sources: .*tagged:' "$rigDir/plain.out" )" "0"
 fi
 
 if rigWant idle ; then

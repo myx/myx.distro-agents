@@ -97,19 +97,19 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
 }
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen are exactly the text, the spaces at their ends aside
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//' | LC_ALL=C grep -c -x -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//' | grep -c -x -F -- "$2" || :
 }
 rigScreenHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigJoined(){ ## tag -- the left pane of that screen as one text with no blank in it: its lines one after another, so a text holds whatever the wrap
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -e "s/^$1|//" -e 's/^│//' -e 's/^║//' -e 's/│.*$//' -e 's/║.*$//' | LC_ALL=C tr -d ' \n'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | sed -e "s/^$1|//" -e 's/^│//' -e 's/^║//' -e 's/│.*$//' -e 's/║.*$//' | LC_ALL=C tr -d ' \n'
 }
 rigColumnJoined(){ ## tag, the head of a column -- that column of the table of the left pane as one text with no blank in it: its cells one after another, so a text holds whatever the wrap
 	printf '%s\n' "$rigOut" | "$rigPython" -I -B -c '
@@ -123,10 +123,10 @@ print("".join(paneLine[headAt[headRows[0]]:].replace(" ", "") for paneLine in pa
 ' "$1" "$2"
 }
 rigSqHolds(){ ## tag, text -- how many lines of that screen hold the text, every run of blanks in them as one
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C tr -s ' ' | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C tr -s ' ' | grep -c -F -- "$2" || :
 }
 rigCell(){ ## name -- the cells of that name, without the spaces at their end and with every run of spaces as one
-	rigVal "$1" | LC_ALL=C sed -e 's/  *$//' -e 's/   */ ~ /g'
+	rigVal "$1" | sed -e 's/  *$//' -e 's/   */ ~ /g'
 }
 
 echo "-- Configuration holds its two folders ahead of its subjects --"
@@ -210,15 +210,15 @@ advance 11
 turn 3
 get back
 RIGSCRIPT
-rigAssert "entering it runs nothing, nor does time, nor does the key that reads now: the list holds the row that goes up and the row that runs the checks, nothing is populating, and the status line names the key that runs them" "$( rigVal in.path ) $( rigVal in.rows ) $( rigVal in.reading | LC_ALL=C grep -c -F checker ) $( rigScreenHolds in 'Populating' ) [$( rigCell inRun )] [$( rigVal inStatus | sed 's/  *$//' )]" "configuration/checker 2 0 0 [ Run Config Checker...] [ ENTER Open  BSP Up  a Active  u Read  m Menu  ^X Exit  r Run  TAB Window  ? Help  w Cut]"
-rigAssert "r asks for the run, and the status line says so"          "[$( rigVal asked.notice )] $( rigVal asked.reading | LC_ALL=C grep -c -F 'list:configuration/checker' )" "[Run the checks: asked of the tooling, it takes up to a minute] 1"
+rigAssert "entering it runs nothing, nor does time, nor does the key that reads now: the list holds the row that goes up and the row that runs the checks, nothing is populating, and the status line names the key that runs them" "$( rigVal in.path ) $( rigVal in.rows ) $( rigVal in.reading | grep -c -F checker ) $( rigScreenHolds in 'Populating' ) [$( rigCell inRun )] [$( rigVal inStatus | sed 's/  *$//' )]" "configuration/checker 2 0 0 [ Run Config Checker...] [ ENTER Open  BSP Up  a Active  u Read  m Menu  ^X Exit  r Run  TAB Window  ? Help  w Cut]"
+rigAssert "r asks for the run, and the status line says so"          "[$( rigVal asked.notice )] $( rigVal asked.reading | grep -c -F 'list:configuration/checker' )" "[Run the checks: asked of the tooling, it takes up to a minute] 1"
 rigAssert "r while it runs asks for no second run"                   "[$( rigVal twice.notice )]" "[Run the checks: it is running]"
 rigAssert "when it has answered the checks are listed in the order of the operation, each with its state at the end of its row" "$( rigVal done.rows ) [$( rigVal done.notice )] [$( rigCell row2 )][$( rigCell row4 )][$( rigCell row5 )][$( rigCell row6 )][$( rigCell row7 )]" "6 [] [ Run Config Checker...][ Copilot Harness Installed ~ ok][ Grok Credential ~ fail][ Slack Token ~ warn][ Scaleway Check ~ skipped]"
 rigAssert "on the row that goes up the left window is every check as a table, the worst first, nothing above it; how many in the frame" "[$( rigPane u 3 | LC_ALL=C tr -s ' ' )][$( rigPane u 5 | LC_ALL=C tr -s ' ' )] $( rigScreenHolds u '4 checks' ) $( rigScreenHolds u ' 4 rows ' )" "[ CHECK STATE DOMAIN REASON][ Grok Credential fail grok XAI API KEY is not set, and it is required] 0 1"
 rigAssert "a check selected: its state first, why, and its remedy as it is printed" "$( rigVal g.selectedLabel ) [$( rigPane g 2 )][$( rigPane g 3 )][$( rigPane g 5 )][$( rigPane g 7 )]" "Grok Credential [ Grok Credential [wrap]][  state  fail][ XAI API KEY is not set, and it is required][  remedy  /rig/ws_rig/DistroAgentsTools.fn.sh --owner-setup-grok --apply]"
 rigAssert "then where it is from, and that the screen runs no remedy" "[$( rigPane g 8 )][$( rigPane g 9 )] $( rigPaneHolds g ' The remedy is a command for a console: the screen runs none.' ) $( rigPaneHolds s '  section  workspace_rig' )" "[  domain  grok][  key     GROK_CREDENTIAL] 1 1"
 rigAssert "Enter on a check opens nothing, and calls nothing"        "[$( rigVal enter.dialog )] [$( rigVal enter.notice )] $( rigVal enter.path )" "[] [Open: this row has nothing to open] configuration/checker"
-rigAssert "left and entered again it holds what the run gave, its table first: it was run once, by its key alone, with no argument" "$( rigVal up.path ) $( rigVal up.selected ) [$( rigPane f 3 | LC_ALL=C sed 's/[0-9][0-9]:[0-9][0-9]:[0-9][0-9]/HH:MM:SS/' )] $( rigVal back.rows ) $( rigCalled --manager-check-run ) $( LC_ALL=C grep -c -e '--manager-check-run' "$MANAGER_SCREEN_RIG/calls" )" "configuration checker [  CHECK                 STATE   DOMAIN   REASON] 6 1 1"
+rigAssert "left and entered again it holds what the run gave, its table first: it was run once, by its key alone, with no argument" "$( rigVal up.path ) $( rigVal up.selected ) [$( rigPane f 3 | LC_ALL=C sed 's/[0-9][0-9]:[0-9][0-9]:[0-9][0-9]/HH:MM:SS/' )] $( rigVal back.rows ) $( rigCalled --manager-check-run ) $( grep -c -e '--manager-check-run' "$MANAGER_SCREEN_RIG/calls" )" "configuration checker [  CHECK                 STATE   DOMAIN   REASON] 6 1 1"
 
 echo "-- a run of the checks that fails says so in a box --"
 rigCase checkfails
@@ -290,24 +290,24 @@ get absent
 keys DOWN f
 get gf
 RIGSCRIPT
-rigAssert "entering it reads the list once, and each key that can be read once by its name, the deploy key once more for its box below; no period reads any again" "$( rigVal in.path ) $( rigVal in.rows ) $( rigCalled --manager-keys-list ) $( rigCalled '--manager-keys-read deploy' ) $( rigCalled '--manager-keys-read host-ed25519' ) $( rigCalled '--manager-keys-read ours' ) $( rigCalled '--manager-keys-read generated' ) $( rigVal aged.reading | LC_ALL=C grep -c -F keys )" "configuration/keys 10 1 2 1 1 0 0"
+rigAssert "entering it reads the list once, and each key that can be read once by its name, the deploy key once more for its box below; no period reads any again" "$( rigVal in.path ) $( rigVal in.rows ) $( rigCalled --manager-keys-list ) $( rigCalled '--manager-keys-read deploy' ) $( rigCalled '--manager-keys-read host-ed25519' ) $( rigCalled '--manager-keys-read ours' ) $( rigCalled '--manager-keys-read generated' ) $( rigVal aged.reading | grep -c -F keys )" "configuration/keys 10 1 2 1 1 0 0"
 rigAssert "the groups stand in the order of the operation, each by the label its row gives, its keys under it" "[$( rigCell row2 )][$( rigCell row3 )][$( rigCell row4 )][$( rigCell row5 )][$( rigCell row6 )][$( rigCell row7 )][$( rigCell row8 )]" "[ Keys To Trust When Connecting][ ~ Host Key ED25519][ Keys To Add To Git][ ~ Deploy Key][ ~ Generated Key ~ absent][ Our Key For Targets That Welcome…][ ~ Our Key]"
-rigAssert "on the row that goes up: one table, each group under its label, each key with its type and its whole public line" "[$( rigPane u 3 | LC_ALL=C tr -s ' ' )][$( rigPane u 4 | LC_ALL=C tr -s ' ' )][$( rigPane u 5 | LC_ALL=C tr -s ' ' )] $( rigColumnJoined u 'PUBLIC LINE' | LC_ALL=C grep -c -F 'rig-hostssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIhostHOSThostHOSThostHOSThostHOSThostHOSThostHOSThost' )" \
+rigAssert "on the row that goes up: one table, each group under its label, each key with its type and its whole public line" "[$( rigPane u 3 | LC_ALL=C tr -s ' ' )][$( rigPane u 4 | LC_ALL=C tr -s ' ' )][$( rigPane u 5 | LC_ALL=C tr -s ' ' )] $( rigColumnJoined u 'PUBLIC LINE' | grep -c -F 'rig-hostssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIhostHOSThostHOSThostHOSThostHOSThostHOSThostHOSThost' )" \
 	"[ KEY TYPE PUBLIC LINE][ Keys To Trust When Connecting][ Host Key ssh-ed25519 rig-host ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIhostHOSTh] 1"
-rigAssert "a key that cannot be read says so, and the key of ours for a target stands whole as the others" "$( rigScreenHolds u 'absent: /rig/mdci/.ssh/id_ed25519.pub' ) $( rigPaneHolds u '  Our Key For Targets That Welcome Us' ) $( rigColumnJoined u 'PUBLIC LINE' | LC_ALL=C grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIoursOURSoursOURSoursOURSoursOURSoursOURSoursOURSoursmdci@rig-host' ) $( rigColumnJoined u 'PUBLIC LINE' | LC_ALL=C grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' )" "1 1 1 1"
+rigAssert "a key that cannot be read says so, and the key of ours for a target stands whole as the others" "$( rigScreenHolds u 'absent: /rig/mdci/.ssh/id_ed25519.pub' ) $( rigPaneHolds u '  Our Key For Targets That Welcome Us' ) $( rigColumnJoined u 'PUBLIC LINE' | grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIoursOURSoursOURSoursOURSoursOURSoursOURSoursOURSoursmdci@rig-host' ) $( rigColumnJoined u 'PUBLIC LINE' | grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' )" "1 1 1 1"
 rigAssert "a group the screen was never told of stands as the others, by its row, with the note of that row under its label" "$( rigPaneHolds u '  Keys Of The Rig' ) $( rigSqHolds u '│ - - no public key can be read at /rig/kept.pub' ) $( rigSqHolds u '│ Kept Key - absent: /rig/kept.pub' )" "1 1 1"
 rigAssert "a group selected: the left window shows that group alone, and the key of a key says it is not for it" "$( rigVal g.selected ) [$( rigPane g 2 )][$( rigPane g 4 )] $( rigPaneHolds g '  Keys To Add To Git' ) [$( rigVal gf.selected )] [$( rigVal gf.notice )] [$( rigVal gf.dialog )]" "group trust-on-connect [ Keys To Trust When Connecting [wrap]][  Keys To Trust When Connecting] 0 [group add-to-authorized-keys] [Full public line: for a server key, not for what is selected] []"
 rigAssert "a key selected: what it is for, its type, its fingerprint, its file, its group as the row named it" "$( rigVal d.selected ) [$( rigPane d 2 )][$( rigPane d 3 )][$( rigPane d 5 )][$( rigPane d 6 )][$( rigPane d 7 )][$( rigPane d 8 )]" \
 	"deploy [ Deploy Key [wrap]][ the deploy key of this server, to list on each git repository it reads][  type         ssh-ed25519][  fingerprint  SHA256:abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ][  file         /rig/mdci/deploy-keys/mdci.pub][  group        Keys To Add To Git]"
-rigAssert "then its whole public line, as it is pasted, what goes on set further in" "[$( rigPane d 12 )][$( rigPane d 13 )] $( rigPane d 14 | LC_ALL=C grep -c '^       AAAAC3NzaC1lZDI1NTE5AAAAIabc' ) $( rigJoined d | LC_ALL=C grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' )" "[ Its public line, whole, as it is pasted:][   ssh-ed25519] 1 1"
+rigAssert "then its whole public line, as it is pasted, what goes on set further in" "[$( rigPane d 12 )][$( rigPane d 13 )] $( rigPane d 14 | grep -c '^       AAAAC3NzaC1lZDI1NTE5AAAAIabc' ) $( rigJoined d | grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' )" "[ Its public line, whole, as it is pasted:][   ssh-ed25519] 1 1"
 rigAssert "where it is to be registered; no sentence names the key that shows it alone: the status line names it" "$( rigPaneHolds d ' It is to be registered on each of these repositories:' ) $( rigPaneHolds d '   myx/myx.common git@github.com:myx/myx.common.git' ) $( rigPaneHolds d '   myx/myx.distro-agents git@github.com:myx/myx.distro-agents.git' ) $( rigPaneHolds d ' f shows it alone, in a box to copy.' ) [$( rigVal dStatus | sed 's/  *$//' )]" "1 1 1 0 [ f Full  R Regenerate  d Delete  ENTER Full  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help]"
-rigAssert "it is whole in Basic B/W and in Magic too"                "$( rigJoined dbw | LC_ALL=C grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' ) $( rigJoined dmagic | LC_ALL=C grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' )" "1 1"
-rigAssert "the shortened key of a row is nowhere on the screen, and no line of the left window is cut" "$( rigScreenHolds u 'SHORT-never' ) $( rigScreenHolds g 'SHORT-never' ) $( rigScreenHolds d 'SHORT-never' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -e '^u|' -e '^d|' | LC_ALL=C sed -e 's/│║.*$//' | LC_ALL=C grep -c -F '…' )" "0 0 0 0"
+rigAssert "it is whole in Basic B/W and in Magic too"                "$( rigJoined dbw | grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' ) $( rigJoined dmagic | grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' )" "1 1"
+rigAssert "the shortened key of a row is nowhere on the screen, and no line of the left window is cut" "$( rigScreenHolds u 'SHORT-never' ) $( rigScreenHolds g 'SHORT-never' ) $( rigScreenHolds d 'SHORT-never' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -e '^u|' -e '^d|' | sed -e 's/│║.*$//' | grep -c -F '…' )" "0 0 0 0"
 rigAssert "f opens the box of that key alone, which says that its line is being read" "[$( rigVal asked.dialog )] [$( rigVal asked.dialogTitle )] [$( rigVal asked.dialogHolds )]" "[keyline:ok|] [Deploy Key] [Its public line is being read.]"
 rigAssert "it is read anew for the box, by the name of the key, and stands whole there, broken only where the box is full" "$( rigCalled '--manager-keys-read deploy' ) $( rigScreenHolds b '║    ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJ   ║' ) $( rigScreenHolds b '║   KLMNOPQRSTUVWXYZ0123 mdci@rig-host' ) $( rigScreenHolds b ' »OK« ▅' )" "2 1 1 1"
 rigAssert "with its group, its type and its fingerprint, and where it is to be registered" "$( rigScreenHolds b 'group     Keys To Add To Git' ) $( rigScreenHolds b 'type      ssh-ed25519' ) $( rigScreenHolds b 'fingerprint SHA256:abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ' ) $( rigScreenHolds b '  myx/myx.common  git@github.com:myx/myx.common.git' ) $( rigScreenHolds b '  myx/myx.distro-agents  git@github.com:myx/myx.distro-agents.git' )" "1 1 1 1 1"
 rigAssert "Enter closes the box"                                     "[$( rigVal closed.dialog )]" "[]"
-rigAssert "a key that cannot be read says so, and f opens no box and reads nothing" "$( rigPaneHolds a ' No public key can be read at its file.' ) $( rigPaneHolds a '  state  absent' ) [$( rigVal absent.dialog )] [$( rigVal absent.notice )] $( LC_ALL=C grep -c -e '--manager-keys-read' "$MANAGER_SCREEN_RIG/calls" )" "1 1 [] [Full public line: no public key can be read there] 4"
+rigAssert "a key that cannot be read says so, and f opens no box and reads nothing" "$( rigPaneHolds a ' No public key can be read at its file.' ) $( rigPaneHolds a '  state  absent' ) [$( rigVal absent.dialog )] [$( rigVal absent.notice )] $( grep -c -e '--manager-keys-read' "$MANAGER_SCREEN_RIG/calls" )" "1 1 [] [Full public line: no public key can be read there] 4"
 
 echo "-- Config Checker: its row runs the checks like the key, and a run goes on when its folder is left --"
 rigCase checkrow
@@ -336,8 +336,8 @@ wait check 30
 turn
 get done
 RIGSCRIPT
-rigAssert "Enter on the row Run Config Checker asks for the run, as the key does: once, with the same words" "[$( rigVal asked.notice )] $( rigVal asked.reading | LC_ALL=C grep -c -F 'list:configuration/checker' ) [$( rigVal twice.notice )]" "[Run Config Checker: asked of the tooling, it takes up to a minute] 1 [Run Config Checker: it is running]"
-rigAssert "the folder left while they run: its row says that they run, the folder entered again says it and its list is populating as it is, and nothing starts the run anew" "$( rigVal left.path | LC_ALL=C sed 's/^$/-/' ) [$( rigVal left.selectedLabel )] $( rigScreenHolds left 'They are running now' ) $( rigVal back.path ) $( rigScreenHolds back 'They are running now' ) $( rigScreenHolds back 'Populating' ) $( rigCalled --manager-check-run )" "configuration [Config Checker] 1 configuration/checker 1 1 1"
+rigAssert "Enter on the row Run Config Checker asks for the run, as the key does: once, with the same words" "[$( rigVal asked.notice )] $( rigVal asked.reading | grep -c -F 'list:configuration/checker' ) [$( rigVal twice.notice )]" "[Run Config Checker: asked of the tooling, it takes up to a minute] 1 [Run Config Checker: it is running]"
+rigAssert "the folder left while they run: its row says that they run, the folder entered again says it and its list is populating as it is, and nothing starts the run anew" "$( rigVal left.path | sed 's/^$/-/' ) [$( rigVal left.selectedLabel )] $( rigScreenHolds left 'They are running now' ) $( rigVal back.path ) $( rigScreenHolds back 'They are running now' ) $( rigScreenHolds back 'Populating' ) $( rigCalled --manager-check-run )" "configuration [Config Checker] 1 configuration/checker 1 1 1"
 rigAssert "the run that went on answered: the checks stand in the folder, still by the one run" "$( rigVal done.rows ) $( rigCalled --manager-check-run )" "6 1"
 
 echo "-- Server Keys, as the list names its two groups now: ours, of several kinds, and the keys we trust --"
@@ -374,7 +374,7 @@ cells row6 7 85 119
 show u
 RIGSCRIPT
 rigAssert "two groups, each by the label its row gives, the keys under the row ahead of them whatever each is for, the keys we trust last" "$( rigVal in.rows ) [$( rigCell row2 )][$( rigCell row3 )][$( rigCell row4 )][$( rigCell row5 )][$( rigCell row6 )]" "6 [ Our Keys To Trust][ ~ Deploy Key][ ~ Host Key ED25519][ Keys We Trust][ ~ laptop@rig]"
-rigAssert "a key we trust is read by its name as the others are, and its whole line stands in its row" "$( rigCalled '--manager-keys-read trusted-1' ) $( rigColumnJoined u 'PUBLIC LINE' | LC_ALL=C grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAItrustedTRUSTEDtrusted' )" "1 1"
+rigAssert "a key we trust is read by its name as the others are, and its whole line stands in its row" "$( rigCalled '--manager-keys-read trusted-1' ) $( rigColumnJoined u 'PUBLIC LINE' | grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAItrustedTRUSTEDtrusted' )" "1 1"
 
 echo "-- an older tooling: no row of a group and no whole line in the list --"
 rigCase older
@@ -398,7 +398,7 @@ cells row5 6 85 119
 show u
 RIGSCRIPT
 rigAssert "a group shows by its word, the dashes as blanks, capitalised, in the order its keys come" "$( rigVal in.rows ) [$( rigCell row2 )][$( rigCell row3 )][$( rigCell row4 )][$( rigCell row5 )]" "5 [ Add to git][ ~ Deploy Key][ Trust on connect][ ~ Host Key ED25519]"
-rigAssert "the whole line of each key is read by its name, once, and stands in its row" "$( rigCalled '--manager-keys-read deploy' ) $( rigCalled '--manager-keys-read host-ed25519' ) $( rigColumnJoined u 'PUBLIC LINE' | LC_ALL=C grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' ) $( rigColumnJoined u 'PUBLIC LINE' | LC_ALL=C grep -c -F 'rig-hostssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIhostHOSThostHOSThostHOSThostHOSThostHOSThostHOSThost' ) $( rigScreenHolds u 'SHORT-never' )" "1 1 1 1 0"
+rigAssert "the whole line of each key is read by its name, once, and stands in its row" "$( rigCalled '--manager-keys-read deploy' ) $( rigCalled '--manager-keys-read host-ed25519' ) $( rigColumnJoined u 'PUBLIC LINE' | grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' ) $( rigColumnJoined u 'PUBLIC LINE' | grep -c -F 'rig-hostssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIhostHOSThostHOSThostHOSThostHOSThostHOSThostHOSThost' ) $( rigScreenHolds u 'SHORT-never' )" "1 1 1 1 0"
 
 echo "-- a key whose line cannot be read: its place says so, and so does its box --"
 rigCase keyfails
@@ -424,7 +424,7 @@ wait plan 30
 turn
 get failed
 RIGSCRIPT
-rigAssert "under each key the folder says that its line could not be read, and no box opens of itself" "[$( rigVal in.dialog )] $( rigColumnJoined u 'PUBLIC LINE' | LC_ALL=C grep -o -F 'Itspubliclinecouldnotberead:rig-tools:⛔ERROR:therigsaid' | LC_ALL=C awk 'END { print NR ; }' )" "[] 2"
+rigAssert "under each key the folder says that its line could not be read, and no box opens of itself" "[$( rigVal in.dialog )] $( rigColumnJoined u 'PUBLIC LINE' | LC_ALL=C grep -o -F 'Itspubliclinecouldnotberead:rig-tools:⛔ERROR:therigsaid' | awk 'END { print NR ; }' )" "[] 2"
 rigAssert "its own box says that it could not be read, and no other box opens" "[$( rigVal failed.dialog )] [$( rigVal failed.dialogHolds )] $( rigVal failed.waiting )" "[keyline:ok|] [Its public line could not be read: / rig-tools: ⛔ ERROR: the rig said fail] 0"
 
 echo "-- inside a subject the lines stand group by group, where its groups hold lines of one name --"
@@ -490,7 +490,7 @@ cells o2 4 85 119
 cells o3 5 85 119
 RIGSCRIPT
 rigTrim(){ ## name -- the cells of that name without the spaces at their end
-	rigVal "$1" | LC_ALL=C sed -e 's/  *$//'
+	rigVal "$1" | sed -e 's/  *$//'
 }
 rigAssert "a subject with groups of lines of one name: a heading for each group, and each line under its own, set in by two" "$( rigVal in.path ) $( rigVal in.rows ) [$( rigTrim r1 )][$( rigTrim r2 )][$( rigTrim r3 )][$( rigTrim r4 )][$( rigTrim r5 )][$( rigTrim r6 )][$( rigTrim r7 )][$( rigTrim r8 )][$( rigTrim r9 )][$( rigTrim r10 )]" "configuration/cli 13 [ Workspace Defaults][   Spawn CLI Service][ claude][   CLI Usable][   CLI Key...][ grok][   CLI Usable][ copilot][   CLI Usable][ claude-native]"
 rigAssert "a heading is the label the row of its group gives, and a line under it is titled with that label; a group whose row gives none, and one that has no row, as a digest of before prints it, keep their own word" "[$( rigTrim r1 )] [$( rigVal wtitle )] [$( rigTrim r3 )] [$( rigTrim r6 )] [$( rigTrim r8 )]" "[ Workspace Defaults] [Workspace Defaults: Spawn CLI Service [wrap]] [ claude] [ grok] [ copilot]"
@@ -543,8 +543,8 @@ get none
 show n
 RIGSCRIPT
 rigAssert "on its row the left window is a table of each name and where it is, nothing above it, how many in the frame, once the selection has rested there" "$( rigVal on.selectedLabel ) [$( rigPane t 2 )][$( rigPane t 3 )] $( rigScreenHolds t '4 commands' ) $( rigScreenHolds t ' 4 rows ' )" "Tooling Commands [ Tooling Commands [wrap]][  NAME                     PATH] 0 1"
-rigAssert "PATH is where the command is located, its project as workspace:project path, under the source folder of the workspace, no file name, no sh-scripts, no source; a folder in no workspace's source by the place: form, in no location as it is, and a dash where nothing resolves, in the order the operation gives" "$( rigColumnJoined t PATH | LC_ALL=C cut -c1-56 ) $( rigColumnJoined t PATH | LC_ALL=C grep -c -F -e '.fn.sh' -e 'sh-scripts' -e 'source/' )" "ws-one:myx/myx.distro-agents/rig/elsewhere-tools-dir:pkg 0"
-rigAssert "it is read by the one operation, with no argument, once" "$( rigCalled --manager-command-list ) $( LC_ALL=C grep -c -e '--manager-command-list' "$MANAGER_SCREEN_RIG/calls" )" "1 1"
+rigAssert "PATH is where the command is located, its project as workspace:project path, under the source folder of the workspace, no file name, no sh-scripts, no source; a folder in no workspace's source by the place: form, in no location as it is, and a dash where nothing resolves, in the order the operation gives" "$( rigColumnJoined t PATH | LC_ALL=C cut -c1-56 ) $( rigColumnJoined t PATH | grep -c -F -e '.fn.sh' -e 'sh-scripts' -e 'source/' )" "ws-one:myx/myx.distro-agents/rig/elsewhere-tools-dir:pkg 0"
+rigAssert "it is read by the one operation, with no argument, once" "$( rigCalled --manager-command-list ) $( grep -c -e '--manager-command-list' "$MANAGER_SCREEN_RIG/calls" )" "1 1"
 rigAssert "inside, each command is a row of its own, by its name" "$( rigVal in.path ) $( rigVal in.rows ) [$( rigCell row2 )][$( rigCell row3 )][$( rigCell row4 )]" "manuals/commands 5 [ DistroAgentsTools.fn.sh][ JumpRig.fn.sh][ ScreenTo.fn.sh]"
 rigAssert "a command selected: its help is read by the help read with its name, once, and the left window shows it rendered, its title says so" "$( rigVal help.selected ) $( rigCalled '--manager-help-read DistroAgentsTools.fn.sh' ) [$( rigPane h 2 )] $( rigPaneHolds h ' 📘 syntax: DistroAgentsTools.fn.sh --only-in-the-include' ) $( rigPaneHolds h '  Summary:' ) $( rigScreenHolds h '##' ) $( rigScreenHolds h '**' ) $( rigScreenHolds h '`' )" "DistroAgentsTools.fn.sh 1 [ DistroAgentsTools.fn.sh [markdown] [wrap]] 1 1 0 0 0"
 rigAssert "its option heads its text, set in as the help sets it, plain as --help prints it, and a long sentence is broken to the window" "$( rigPaneHolds h '         --rig-option <value>' ) $( printf '%s\n' "$rigOut" | "$rigPython" -I -c '
@@ -562,7 +562,7 @@ else:
     print("none")
 ' h hr '--rig-option <value>' ) $( rigScreenHolds h 'ENDWORD' ) $( rigScreenHolds h 'What the option does, a long sentence that goes on and on, so that it is broken across the width of the left window, and ENDWORD.' )" "1 .................... 1 0"
 rigAssert "g shows it as it is, b renders it again, and w cuts each line instead of breaking it" "$( rigVal raw.textMode ) $( rigPaneHolds r ' ##  Summary:' ) $( rigVal cut.textMode ) $( rigScreenHolds c 'What the option does, a long sentence that goes on and on, so that' ) $( rigScreenHolds c 'ENDWORD' ) $( rigScreenHolds c '[cut]' )" "raw 1 summary 1 0 1"
-rigAssert "a command whose help read gives nothing says plainly that it has no help file, and only the selected commands were read" "$( rigVal none.selected ) $( rigPaneHolds n ' JumpRig.fn.sh has no help file beside it.' ) $( LC_ALL=C grep -c -e '^--manager-help-read' "$MANAGER_SCREEN_RIG/calls" ) $( rigCalled '--manager-help-read ScreenTo.fn.sh' )" "JumpRig.fn.sh 1 2 0"
+rigAssert "a command whose help read gives nothing says plainly that it has no help file, and only the selected commands were read" "$( rigVal none.selected ) $( rigPaneHolds n ' JumpRig.fn.sh has no help file beside it.' ) $( grep -c -e '^--manager-help-read' "$MANAGER_SCREEN_RIG/calls" ) $( rigCalled '--manager-help-read ScreenTo.fn.sh' )" "JumpRig.fn.sh 1 2 0"
 
 echo "-- Diagnostics: the resolved context of the tooling, read-only, a name and a value, and the team-data checkout diagnosis --"
 rigCase diag

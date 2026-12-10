@@ -27,7 +27,7 @@ rigTmp="$( rigTempDir AgentsHarnessToolCallsReadCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 ## The functions under test, lifted out of the harness and its model-round include by their own names.
-rigLift="$( LC_ALL=C awk '
+rigLift="$( awk '
 	/^(AgentsHarnessArgParse|AgentsHarnessArgFind|AgentsHarnessFileText|AgentsHarnessToolCallsRead)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }

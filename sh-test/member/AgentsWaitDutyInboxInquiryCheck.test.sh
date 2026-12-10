@@ -83,10 +83,10 @@ rigRan(){ ## result name -- ran where the wait gave TIMEOUT or RECEIVED, else it
 	case "$( rigResult "$1" )" in TIMEOUT|RECEIVED) printf ran ;; *) rigResult "$1" ;; esac
 }
 rigInboxArrived(){ ## result name -- how many times the result says the inbox arrived
-	LC_ALL=C grep -c -x -F -- '# arrived on: inbox:magic-coordinator' "$rigTmp/$1.out" || :
+	grep -c -x -F -- '# arrived on: inbox:magic-coordinator' "$rigTmp/$1.out" || :
 }
 rigInquiriesArrived(){ ## result name -- how many times the result says the inquiries arrived
-	LC_ALL=C grep -c -x -F -- '# arrived on: inquiries:magic-coordinator' "$rigTmp/$1.out" || :
+	grep -c -x -F -- '# arrived on: inquiries:magic-coordinator' "$rigTmp/$1.out" || :
 }
 rigSourcesLine(){ ## result name, pattern -- how many times the sources line of the result holds the pattern
 	LC_ALL=C grep -c -E -- "^# sources: .*$2" "$rigTmp/$1.out" || :
@@ -94,12 +94,12 @@ rigSourcesLine(){ ## result name, pattern -- how many times the sources line of 
 rigNamedOthers(){ ## result name -- how many of the four documents that are no inquiry the result names
 	local namedOne namedCount=0
 	for namedOne in $rigOthers ; do
-		! LC_ALL=C grep -q -F -- "$namedOne" "$rigTmp/$1.out" || namedCount=$(( namedCount + 1 ))
+		! grep -q -F -- "$namedOne" "$rigTmp/$1.out" || namedCount=$(( namedCount + 1 ))
 	done
 	printf '%s' "$namedCount"
 }
 rigNamedInquiry(){ ## result name -- yes where the result names the inquiry
-	LC_ALL=C grep -q -F -- "$rigInquiry" "$rigTmp/$1.out" && printf yes || printf no
+	grep -q -F -- "$rigInquiry" "$rigTmp/$1.out" && printf yes || printf no
 }
 
 echo "-- 1. a duty's default wait holds its inquiries, and a note, a reflection or another document of its inbox wakes nothing --"
@@ -137,8 +137,8 @@ rigAssert "a duty session: RECEIVED, on the inbox, with the inquiry and the four
 echo "-- 5. the inquiries of another member are refused, as its inbox is --"
 rigWait r1 rig-plain-three inbox:magic-librarian
 rigWait r2 rig-plain-four inquiries:magic-librarian
-rigAssert "inbox: of another member: ERROR, naming the own inbox only" "$( rigResult r1 ):$( LC_ALL=C grep -c -F 'inbox:<own member name> is the own inbox only' "$rigTmp/r1.err" || : )" "ERROR:1"
-rigAssert "inquiries: of another member: ERROR, naming the own inbox only" "$( rigResult r2 ):$( LC_ALL=C grep -c -F 'inquiries:<own member name> is the own inbox only' "$rigTmp/r2.err" || : )" "ERROR:1"
+rigAssert "inbox: of another member: ERROR, naming the own inbox only" "$( rigResult r1 ):$( grep -c -F 'inbox:<own member name> is the own inbox only' "$rigTmp/r1.err" || : )" "ERROR:1"
+rigAssert "inquiries: of another member: ERROR, naming the own inbox only" "$( rigResult r2 ):$( grep -c -F 'inquiries:<own member name> is the own inbox only' "$rigTmp/r2.err" || : )" "ERROR:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT DUTY INBOX INQUIRY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

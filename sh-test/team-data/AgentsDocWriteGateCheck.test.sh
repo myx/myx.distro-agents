@@ -39,13 +39,13 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 rigField(){ ## file, field -- the value of one frontmatter field, bounded to the first --- block
 	LC_ALL=C awk -v fieldKey="$2" '$0 == "---" { dashCount++ ; if ( dashCount >= 2 ) { exit ; } ; next ; } dashCount == 1 && index( $0, fieldKey ": " ) == 1 { print substr( $0, length( fieldKey ) + 3 ) ; exit ; }' "$1"
 }
 rigFieldCount(){ ## file, field
-	LC_ALL=C awk -v fieldKey="$2" '$0 == "---" { dashCount++ ; if ( dashCount >= 2 ) { exit ; } ; next ; } dashCount == 1 && index( $0, fieldKey ": " ) == 1 { keyCount++ ; } END { print keyCount + 0 ; }' "$1"
+	awk -v fieldKey="$2" '$0 == "---" { dashCount++ ; if ( dashCount >= 2 ) { exit ; } ; next ; } dashCount == 1 && index( $0, fieldKey ": " ) == 1 { keyCount++ ; } END { print keyCount + 0 ; }' "$1"
 }
 ## One team op, guarded, against the rig's own stores; rc into <result>.rc. RIG_AGENT, when set, becomes MDAT_SPAWN_AGENT, RIG_USER USER.
 rigOp(){ ## result file, op and arguments...
@@ -65,7 +65,7 @@ rigMeets(){ ## kind, file
 	local meetsRows meetsRc=0
 	meetsRows="$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/idbin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 		bash "$rigTool" --intern-doc-validate "$1" "$2" 2> /dev/null )" || meetsRc=$?
-	printf '%s:%s' "$meetsRc" "$( printf '%s' "$meetsRows" | LC_ALL=C grep -c . || : )"
+	printf '%s:%s' "$meetsRc" "$( printf '%s' "$meetsRows" | grep -c . || : )"
 }
 
 echo "-- 1. a board create: the headers are filled, the item meets its contract --"
@@ -112,9 +112,9 @@ rigAssert "a bad value changed for another bad value is the fault it was: writte
 rigOp "$rigTmp/e3" --intern-op-board-upsert-move-edit review "$rigStoredTask" --from-state:running
 rigAssert "a move with no new fault goes" "$(< "$rigTmp/e3.rc"):$( [ -f "$rigData/board/review/$rigStoredTask" ] && echo moved )" "0:moved"
 rigOp "$rigTmp/e4" --intern-op-board-upsert-move-edit review "$rigStoredTask" --from-state:review --header:upsert:archive:yes
-rigAssert "a refusing fault the write introduces refuses it: ERROR, the item as it was" "$(< "$rigTmp/e4.rc"):$( rigField "$rigData/board/review/$rigStoredTask" archive | LC_ALL=C wc -c | LC_ALL=C tr -d ' ' ):$( rigHolds "$rigTmp/e4" 'board-upsert-move-edit: ⛔ ERROR: ' ):$( rigHolds "$rigTmp/e4" 'the key archive is not the word true: yes' )" "1:0:yes:yes"
+rigAssert "a refusing fault the write introduces refuses it: ERROR, the item as it was" "$(< "$rigTmp/e4.rc"):$( rigField "$rigData/board/review/$rigStoredTask" archive | wc -c | LC_ALL=C tr -d ' ' ):$( rigHolds "$rigTmp/e4" 'board-upsert-move-edit: ⛔ ERROR: ' ):$( rigHolds "$rigTmp/e4" 'the key archive is not the word true: yes' )" "1:0:yes:yes"
 rigE4Rule="$( LC_ALL=C grep '⛔ ERROR: ' "$rigTmp/e4" | LC_ALL=C grep -v 'place(s)' | sed -n 1p | LC_ALL=C sed "s/.*$rigStoredTask: //" | LC_ALL=C cut -d: -f1 )"
-rigAssert "the closing line names the breach by its rule, so a caller that keeps the last line has its cause" "$( [ -n "$rigE4Rule" ] && LC_ALL=C grep 'place(s) the write introduces' "$rigTmp/e4" | LC_ALL=C grep -c -F -- "nothing was written: $rigE4Rule: " )" 1
+rigAssert "the closing line names the breach by its rule, so a caller that keeps the last line has its cause" "$( [ -n "$rigE4Rule" ] && LC_ALL=C grep 'place(s) the write introduces' "$rigTmp/e4" | grep -c -F -- "nothing was written: $rigE4Rule: " )" 1
 rigOp "$rigTmp/e5" --intern-op-board-upsert-move-edit review "$rigStoredTask" --from-state:review --header:upsert:own-note:looked
 rigAssert "a reporting fault is said as a WARNING and the write goes on" "$(< "$rigTmp/e5.rc"):$( rigField "$rigData/board/review/$rigStoredTask" own-note ):$( rigHolds "$rigTmp/e5" 'board-upsert-move-edit: ⚠️ WARNING: ' ):$( rigHolds "$rigTmp/e5" 'the key own-note is not named by the contract' )" "0:looked:yes:yes"
 rigOp "$rigTmp/e6" --intern-op-board-upsert-move-edit review "$rigStoredTask" --from-state:review --header:upsert:own-note:looked
@@ -136,7 +136,7 @@ printf 'misfiled\n' | RIG_AGENT=rig-member rigOp "$rigTmp/u2" --intern-op-member
 rigAssert "a type in the wrong store is a rule of the gate: a WARNING line of the same form, the item written" \
 	"$(< "$rigTmp/u2.rc"):$( rigHolds "$rigTmp/u2" 'member-inbox-upsert: ⚠️ WARNING: new item: warning-20261001T1030Z-misfiled.md is not an inbox type' )" "0:yes"
 rigAssert "there is no second mechanism: the naming check function is gone, and the two primitives ask the one gate" \
-	"$( LC_ALL=C grep -r -l 'AgentsToolsItemNameShapeCheck' "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c 'AgentsToolsDocValidateGate ' "$rigPackage/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" ):$( LC_ALL=C grep -c 'AgentsToolsDocValidateGate ' "$rigPackage/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" )" "0:2:2"
+	"$( grep -r -l 'AgentsToolsItemNameShapeCheck' "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( grep -c 'AgentsToolsDocValidateGate ' "$rigPackage/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" ):$( grep -c 'AgentsToolsDocValidateGate ' "$rigPackage/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" )" "0:2:2"
 
 echo "-- 5. the inbox --"
 printf 'a note\n' | RIG_AGENT=rig-member rigOp "$rigTmp/i1" --upsert-inbox-note --team-member rig-member note-20261001T1040Z-own.md
@@ -163,12 +163,12 @@ RIG_AGENT=rig-member rigOp "$rigTmp/t1" --append-transcript --team-member rig-me
 rigTranscript="$rigData/audit/2026-10/transcript-20261001T1050Z-rig.md"
 rigAssert "a new transcript opens with its contract and type" "$(< "$rigTmp/t1.rc"):$( rigField "$rigTranscript" document-contract ):$( rigField "$rigTranscript" type ):$( LC_ALL=C sed -n 1p "$rigTranscript" )" "0:audit-item.transcript:transcript:---"
 RIG_AGENT=rig-member rigOp "$rigTmp/t2" --append-transcript --team-member rig-member --speaker rig-member --timestamp 2026-10-01T10:01:00Z --message "second" --transcript-name transcript-20261001T1050Z-rig.md
-rigAssert "a later entry adds no frontmatter, and the transcript meets its contract" "$(< "$rigTmp/t2.rc"):$( LC_ALL=C grep -c '^document-contract: ' "$rigTranscript" ):$( rigHolds "$rigTranscript" 'first' ):$( rigHolds "$rigTranscript" 'second' ):$( rigMeets audit-item.transcript "$rigTranscript" )" "0:1:yes:yes:0:0"
+rigAssert "a later entry adds no frontmatter, and the transcript meets its contract" "$(< "$rigTmp/t2.rc"):$( grep -c '^document-contract: ' "$rigTranscript" ):$( rigHolds "$rigTranscript" 'first' ):$( rigHolds "$rigTranscript" 'second' ):$( rigMeets audit-item.transcript "$rigTranscript" )" "0:1:yes:yes:0:0"
 
 echo "-- 7. every writer of an audit item names its contract, and what it writes meets it --"
 rigArtFile="$rigData/audit/artifact-20261001T1060Z-rig.md"
 ( export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" ; artCmd=rig artRecord="$rigArtFile" artNumber=D-1 artCode=D artTitle=Rig artMember=rig-member artSession=rig-session artFullTitle="D-1 Rig" artKind=D
-	eval "$( LC_ALL=C sed -n '/^AgentsToolsArtifactRecordWrite(){/,/^}/p' "$rigPackage/sh-lib/common/AgentsTools.InternArtifact.include" )"
+	eval "$( sed -n '/^AgentsToolsArtifactRecordWrite(){/,/^}/p' "$rigPackage/sh-lib/common/AgentsTools.InternArtifact.include" )"
 	AgentsToolsArtifactRecordWrite published https://rig.example/doc ) > /dev/null 2>&1
 rigAssert "the artifact record: its contract named, and it meets it" "$( rigField "$rigArtFile" document-contract ):$( rigMeets audit-item.artifact "$rigArtFile" )" "audit-item.artifact:0:0"
 rigSnapOut="$rigTmp/snap.out"
@@ -177,7 +177,7 @@ rigSnapOut="$rigTmp/snap.out"
 	AgentsToolsItemUpsert(){ ## member, --from-audit, name, --from-file, file, ...
 		cp -- "$5" "$RIG_SNAP" ; printf '%s' "$3" > "$RIG_SNAP.name"
 	}
-	eval "$( LC_ALL=C sed -n '/^AgentsToolsClientCommsSnapshotBeforeWrite(){/,/^}/p' "$rigPackage/sh-lib/client/AgentsTools.ClientComms.include" )"
+	eval "$( sed -n '/^AgentsToolsClientCommsSnapshotBeforeWrite(){/,/^}/p' "$rigPackage/sh-lib/client/AgentsTools.ClientComms.include" )"
 	AgentsToolsClientCommsSnapshotBeforeWrite rig-member jira-issue-transition jira issue ABC-1 AgentsToolsAtlassianJiraIssueRead ABC-1 ) > /dev/null 2>&1
 rigSnapFile="$rigTmp/$(< "$rigSnapOut.name")"
 cp -- "$rigSnapOut" "$rigSnapFile" 2> /dev/null
@@ -189,7 +189,7 @@ rigStyleLog(){ ## declaration|refusal -- the file the output-style writer made
 			declaration) printf 'A declared text.\n' | AgentsToolsOutputStyleRefusal rig-member report rig-destination "" none ;;
 			refusal) printf 'One clause; another clause.\n' | AgentsToolsOutputStyleRefusal rig-member "" rig-destination "" semicolon ;;
 		esac ) > /dev/null 2>&1
-	ls "$rigData"/audit/"$1"-*-output-style.md 2> /dev/null | LC_ALL=C sed -n 1p
+	ls "$rigData"/audit/"$1"-*-output-style.md 2> /dev/null | sed -n 1p
 }
 rigDeclLog="$( rigStyleLog declaration )"
 rigAssert "the output-style declaration log: its contract named, and it meets it" "$( rigField "$rigDeclLog" document-contract ):$( rigMeets audit-item.declaration "$rigDeclLog" )" "audit-item.declaration:0:0"
@@ -197,7 +197,7 @@ rigRefLog="$( rigStyleLog refusal )"
 rigAssert "the output-style refusal log: its contract named, and it meets it" "$( rigField "$rigRefLog" document-contract ):$( rigMeets audit-item.refusal "$rigRefLog" )" "audit-item.refusal:0:0"
 
 echo "-- 8. the dispatch the spawn proxy creates names its acting member --"
-rigAssert "the create of the dispatch item carries --acting-member:<the caller>" "$( LC_ALL=C grep -c -e '--acting-member:"$callerName"' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.include" )" "1"
+rigAssert "the create of the dispatch item carries --acting-member:<the caller>" "$( grep -c -e '--acting-member:"$callerName"' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.include" )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DOC WRITE GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

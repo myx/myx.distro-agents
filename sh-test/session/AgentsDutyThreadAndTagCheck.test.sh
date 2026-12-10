@@ -26,8 +26,8 @@ checkAssert(){ ## what, got, want
 checkRecord(){ ## spawn record
 	local recordLog recordSession
 	[ -f "$1" ] || { echo "⛔ ERROR: no record at $1, so this check would report on nothing" >&2 ; return 1 ; }
-	recordLog="$( LC_ALL=C sed -n 's/^agent-log-thread: //p' "$1" | head -1 )"
-	recordSession="$( LC_ALL=C sed -n 's/^session-thread: //p' "$1" | head -1 )"
+	recordLog="$( sed -n 's/^agent-log-thread: //p' "$1" | head -1 )"
+	recordSession="$( sed -n 's/^session-thread: //p' "$1" | head -1 )"
 	printf '  record: %s\n' "${1##*/}"
 	printf '    agent-log-thread: %s\n' "${recordLog:-<none>}"
 	printf '    session-thread:   %s\n' "${recordSession:-<none>}"
@@ -64,7 +64,7 @@ checkTag(){ ## canned lines, what the check calls it
 	CHECK_CANNED="$( printf '%s' "$1" | LC_ALL=C sed "s/^CHECKSTAMP/$(( checkBase + checkTick ))/" )"
 	: > "$checkRoot/.local/agents/schedule/tags/magic-coordinator"
 	AgentsToolsScheduleTeamTags magic-coordinator yes > /dev/null 2>&1
-	checkHit="$( LC_ALL=C sed -n '1p' "$checkRoot/.local/agents/schedule/tags/magic-coordinator" 2> /dev/null )"
+	checkHit="$( sed -n '1p' "$checkRoot/.local/agents/schedule/tags/magic-coordinator" 2> /dev/null )"
 	printf '  %s -> tag %s\n' "$2" "${checkHit:-<none>}"
 }
 

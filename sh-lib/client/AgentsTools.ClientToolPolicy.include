@@ -140,9 +140,9 @@ AgentsToolsClientToolPolicyRetiredAllowEntries(){
 	type AgentsToolsClientAccessReferenceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" || return 1
 	retiredRoots="$( AgentsToolsClientAccessReferenceRoots read "$retiredWs" )" || return 1
 	printf 'Read(/%s/**)\n' "$retiredWs/.claude/skills"
-	printf '%s\n' "$retiredRoots" | LC_ALL=C awk 'NF { print "Read(/" $0 "/**)" ; }'
+	printf '%s\n' "$retiredRoots" | awk 'NF { print "Read(/" $0 "/**)" ; }'
 	retiredRoots="$( AgentsToolsClientAccessReferenceRoots write "$retiredWs" )" || return 1
-	printf '%s\n' "$retiredRoots" | LC_ALL=C awk 'NF { print "Read(/" $0 "/**)" ; print "Edit(/" $0 "/**)" ; }'
+	printf '%s\n' "$retiredRoots" | awk 'NF { print "Read(/" $0 "/**)" ; print "Edit(/" $0 "/**)" ; }'
 }
 
 ## The deny-reroute keys, one per line: the hooks that exist to route a *-native

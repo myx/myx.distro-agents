@@ -51,15 +51,15 @@ printf '%s\n' \
 
 echo "-- 1. the run's own post is one block --"
 AgentsToolsSessionChatImport rig-post-once "$rigThread" "$rigTmp/render" slack
-rigAssert "the chat file holds the own post once, beside its cache line and Slack's copy of it" "$( LC_ALL=C grep -c 'RIG-OWN' "$rigDir/session.chat" )" 1
-rigAssert "the session thread reader gives it once" "$( AgentsToolsSessionChatThreadMessages rig-post-once "$rigThread" keeper-other "" 20 | LC_ALL=C grep -c 'RIG-OWN' )" 1
-rigBlocks="$( LC_ALL=C wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
+rigAssert "the chat file holds the own post once, beside its cache line and Slack's copy of it" "$( grep -c 'RIG-OWN' "$rigDir/session.chat" )" 1
+rigAssert "the session thread reader gives it once" "$( AgentsToolsSessionChatThreadMessages rig-post-once "$rigThread" keeper-other "" 20 | grep -c 'RIG-OWN' )" 1
+rigBlocks="$( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )"
 AgentsToolsSessionChatImport rig-post-once "$rigThread" "$rigTmp/render" slack
-rigAssert "the same read again adds nothing" "$( LC_ALL=C wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )" "$rigBlocks"
+rigAssert "the same read again adds nothing" "$( wc -l < "$rigDir/session.chat.index" | LC_ALL=C tr -d ' ' )" "$rigBlocks"
 
 echo "-- 2. the controls --"
-rigAssert "a person's message is one block" "$( LC_ALL=C grep -c 'RIG-PERSON' "$rigDir/session.chat" )" 1
-rigAssert "a post of ours the file does not hold, read with its Slack ts, is one block" "$( LC_ALL=C grep -c 'RIG-LINKED' "$rigDir/session.chat" )" 1
+rigAssert "a person's message is one block" "$( grep -c 'RIG-PERSON' "$rigDir/session.chat" )" 1
+rigAssert "a post of ours the file does not hold, read with its Slack ts, is one block" "$( grep -c 'RIG-LINKED' "$rigDir/session.chat" )" 1
 
 echo "-- 3. the kept view holds a write made in its own second --"
 rigStaleCount=0
@@ -67,7 +67,7 @@ for (( rigRound = 1 ; rigRound <= 30 ; rigRound++ )) ; do
 	AgentsToolsSessionChatReadPath rig-post-once || rigRefuse "the session has no view to read"
 	printf 'RIG-VIEW-%s' "$rigRound" | AgentsToolsSessionChatAppend rig-post-once keeper-rig all "$(( 1760000200 + rigRound )).000001" "$rigThread" slack > /dev/null
 	AgentsToolsSessionChatReadPath rig-post-once || rigRefuse "the session has no view to read"
-	[ "$( LC_ALL=C wc -l < "$agentsSessionChatReadPath" )" = "$( LC_ALL=C wc -l < "$rigDir/session.chat.index" )" ] || rigStaleCount=$(( rigStaleCount + 1 ))
+	[ "$( wc -l < "$agentsSessionChatReadPath" )" = "$( wc -l < "$rigDir/session.chat.index" )" ] || rigStaleCount=$(( rigStaleCount + 1 ))
 done
 rigAssert "a view asked for again after an append holds it, in 30 rounds" "$rigStaleCount" 0
 

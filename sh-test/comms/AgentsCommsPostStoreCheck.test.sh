@@ -49,42 +49,42 @@ case "$rigFirst" in
 	[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z-*) rigIdForm="yes" ;;
 esac
 rigAssert "a post answers with a local id" "$rigIdForm" yes
-rigAssert "and writes one line, into its month's messages.txt" "$( LC_ALL=C grep -c 'RIG-POST-BODY' "$rigEntry/202611/messages.txt" )" 1
-rigAssert "whose body carries that id as its local tag" "$( LC_ALL=C grep -c -F "[local: $rigFirst]" "$rigEntry/202611/messages.txt" )" 1
+rigAssert "and writes one line, into its month's messages.txt" "$( grep -c 'RIG-POST-BODY' "$rigEntry/202611/messages.txt" )" 1
+rigAssert "whose body carries that id as its local tag" "$( grep -c -F "[local: $rigFirst]" "$rigEntry/202611/messages.txt" )" 1
 rigAssert "and whose first field is the post's own epoch, in the store's own ts form" "$( LC_ALL=C awk '/RIG-POST-BODY/ { print ( $1 ~ /^[0-9]+\.[0-9][0-9][0-9][0-9][0-9][0-9]$/ ? "yes" : $1 ) ; }' "$rigEntry/202611/messages.txt" )" yes
 rigSecond="$( AgentsToolsCommsCachePostStore "$rigEntry" magic-developer "RIG-POST-TWO" )"
 rigAssert "a second post gets its own id" "$( [ "$rigSecond" != "$rigFirst" ] && echo different || echo same )" different
-rigAssert "and the store holds two lines of our own" "$( LC_ALL=C grep -c 'RIG-POST' "$rigEntry/202611/messages.txt" )" 2
+rigAssert "and the store holds two lines of our own" "$( grep -c 'RIG-POST' "$rigEntry/202611/messages.txt" )" 2
 
 echo "-- 5. Serve serves the stored post once, and the thread's own message with it --"
 rigServed="$( AgentsToolsCommsCacheServe "$rigEntry" 0 nohead )"
-rigAssert "the stored post is served" "$( printf '%s\n' "$rigServed" | LC_ALL=C grep -c 'RIG-POST-BODY' )" 1
-rigAssert "and the other member's message is served too" "$( printf '%s\n' "$rigServed" | LC_ALL=C grep -c 'another member' )" 1
-rigAssert "so the whole serve is three messages: the thread's, and our two posts" "$( printf '%s\n' "$rigServed" | LC_ALL=C grep -c . )" 3
+rigAssert "the stored post is served" "$( printf '%s\n' "$rigServed" | grep -c 'RIG-POST-BODY' )" 1
+rigAssert "and the other member's message is served too" "$( printf '%s\n' "$rigServed" | grep -c 'another member' )" 1
+rigAssert "so the whole serve is three messages: the thread's, and our two posts" "$( printf '%s\n' "$rigServed" | grep -c . )" 3
 
 echo "-- 6. after the link, our own post is served once still, though the store holds three lines of it --"
-rigPostEpoch="$( LC_ALL=C awk '/RIG-POST-BODY/ { sub(/\..*/, "", $1) ; print $1 ; exit ; }' "$rigEntry/202611/messages.txt" )"
+rigPostEpoch="$( awk '/RIG-POST-BODY/ { sub(/\..*/, "", $1) ; print $1 ; exit ; }' "$rigEntry/202611/messages.txt" )"
 rigTs="$(( rigPostEpoch + 3 )).000100"
 AgentsToolsCommsCachePostLink "$rigEntry" magic-developer "$rigFirst" "$rigPostEpoch" "$rigTs"
 ## The Slack read's own copy of the same message: untagged, its ts in field one, the body repeated.
 printf '%s\n' "$rigTs | U0BT7PCNG7Q | RIG-POST-BODY" >> "$rigEntry/202611/messages.txt"
-rigAssert "the store now holds the post's line, its link line, and the read's copy" "$( LC_ALL=C grep -c 'RIG-POST-BODY\|\[local: '"$rigFirst"'\]' "$rigEntry/202611/messages.txt" )" 3
+rigAssert "the store now holds the post's line, its link line, and the read's copy" "$( grep -c 'RIG-POST-BODY\|\[local: '"$rigFirst"'\]' "$rigEntry/202611/messages.txt" )" 3
 rigServed="$( AgentsToolsCommsCacheServe "$rigEntry" 0 nohead )"
-rigAssert "the post is served once from the whole store" "$( printf '%s\n' "$rigServed" | LC_ALL=C grep -c 'RIG-POST-BODY' )" 1
-rigAssert "and it is the post's own line, at its own time" "$( printf '%s\n' "$rigServed" | LC_ALL=C awk '/RIG-POST-BODY/ { sub(/\..*/, "", $1) ; print $1 ; }' )" "$rigPostEpoch"
+rigAssert "the post is served once from the whole store" "$( printf '%s\n' "$rigServed" | grep -c 'RIG-POST-BODY' )" 1
+rigAssert "and it is the post's own line, at its own time" "$( printf '%s\n' "$rigServed" | awk '/RIG-POST-BODY/ { sub(/\..*/, "", $1) ; print $1 ; }' )" "$rigPostEpoch"
 
 echo "-- 7. a reader whose floor sits between the post's epoch and its ts still gets it once --"
 rigServed="$( AgentsToolsCommsCacheServe "$rigEntry" "$(( rigPostEpoch + 1 ))" nohead )"
-rigAssert "the message is served once to that reader" "$( printf '%s\n' "$rigServed" | LC_ALL=C grep -c 'RIG-POST-BODY' )" 1
-rigAssert "and it is the read's line, which is at or after the floor" "$( printf '%s\n' "$rigServed" | LC_ALL=C awk '/RIG-POST-BODY/ { print $1 ; }' )" "$rigTs"
+rigAssert "the message is served once to that reader" "$( printf '%s\n' "$rigServed" | grep -c 'RIG-POST-BODY' )" 1
+rigAssert "and it is the read's line, which is at or after the floor" "$( printf '%s\n' "$rigServed" | awk '/RIG-POST-BODY/ { print $1 ; }' )" "$rigTs"
 
 echo "-- 8. the ingest's fold holds the ts the link names, so the read makes no second message of it --"
 ## A read of the thread as Slack answers it: our own post, and the other member's message.
 printf '%s' '{"ok":true,"messages":[{"ts":"'"$rigTs"'","user":"U0BT7PCNG7Q","text":"RIG-POST-BODY"},{"ts":"1794918100.000100","user":"U0BT7PCNG7Q","text":"a message of another member"}]}' > "$rigTmp/read.json"
 rigRows="$( LC_ALL=C awk -v storeFiles="$rigEntry/202611/messages.txt" -v lineBytes=2000 -v headBytes=400 \
 	-f "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$rigIngestAwk" < "$rigTmp/read.json" )"
-rigAssert "a read of messages the store already holds makes no new message of them" "$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' '$1 == "msg"' | LC_ALL=C awk 'END { print NR ; }' )" 0
-rigAssert "and our own post is no second message of the store" "$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' -v ts="$rigTs" '$1 == "msg" && $3 == ts' | LC_ALL=C awk 'END { print NR ; }' )" 0
+rigAssert "a read of messages the store already holds makes no new message of them" "$( printf '%s\n' "$rigRows" | awk -F'\t' '$1 == "msg"' | awk 'END { print NR ; }' )" 0
+rigAssert "and our own post is no second message of the store" "$( printf '%s\n' "$rigRows" | awk -F'\t' -v ts="$rigTs" '$1 == "msg" && $3 == ts' | awk 'END { print NR ; }' )" 0
 
 echo "-- 9. a thread folder our post makes is named by a line of its own kind, and nothing pulls it --"
 rigLocal="$rigTmp/cache/slack/slack-bot-D0RIGLOCL1-1794918200.000100"
@@ -110,7 +110,7 @@ rigLists(){ ## tag -- both lists, rebuilt from the store as it stands
 rigLists with
 mv "$rigLocal" "$rigTmp/aside"
 rigLists without
-rigAssert "control: the lists name the conversation folder" "$( LC_ALL=C grep -c 'slack-D0RIGCONV1' "$rigTmp/ingest.with" ):$( LC_ALL=C grep -c 'slack-D0RIGCONV1' "$rigTmp/transfer.with" )" "1:1"
+rigAssert "control: the lists name the conversation folder" "$( grep -c 'slack-D0RIGCONV1' "$rigTmp/ingest.with" ):$( grep -c 'slack-D0RIGCONV1' "$rigTmp/transfer.with" )" "1:1"
 rigAssert "the ingest pass's list is the same with the local folder as without it" "$( cmp -s "$rigTmp/ingest.with" "$rigTmp/ingest.without" && echo same || echo differs )" same
 rigAssert "and so is the transfer's" "$( cmp -s "$rigTmp/transfer.with" "$rigTmp/transfer.without" && echo same || echo differs )" same
 

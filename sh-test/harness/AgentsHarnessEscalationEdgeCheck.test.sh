@@ -68,11 +68,11 @@ rigOutboxLines(){
 	cat "$rigScenarioDir"/ws/.local/cache/comms/slack/*/outbox.messages.txt 2> /dev/null || :
 }
 rigAllPosts(){ ## -> how many posts left, either way
-	printf '%s' "$(( $( LC_ALL=C grep -c '^chat.postMessage$' "$RIG_CURL_LOG" ) + $( rigOutboxLines | LC_ALL=C grep -c 'chat.postMessage' ) ))"
+	printf '%s' "$(( $( grep -c '^chat.postMessage$' "$RIG_CURL_LOG" ) + $( rigOutboxLines | grep -c 'chat.postMessage' ) ))"
 }
 ## how often posts, sent or queued, carry a text: counted by occurrence, since the outbox packs records into one message
 rigPostsWith(){ ## fixed text
-	printf '%s' "$(( $( cat "$rigScenarioDir"/post.[0-9]* 2> /dev/null | LC_ALL=C grep -o -F -- "$1" | LC_ALL=C wc -l ) + $( rigOutboxLines | LC_ALL=C grep -o -F -- "$1" | LC_ALL=C wc -l ) ))"
+	printf '%s' "$(( $( cat "$rigScenarioDir"/post.[0-9]* 2> /dev/null | LC_ALL=C grep -o -F -- "$1" | wc -l ) + $( rigOutboxLines | LC_ALL=C grep -o -F -- "$1" | wc -l ) ))"
 }
 ## Acting as RIG_OP_AGENT: magic-coordinator, the member these answers come from, unless set.
 rigOp(){ ## caller session (may be empty), output file, operation and its arguments
@@ -98,8 +98,8 @@ for rigRound in 1 2 3 ; do
 	done
 	sleep 1
 	rigAssert "round $rigRound: two posts"               "$( rigAllPosts )" 2
-	rigAssert "round $rigRound: one of them opens the thread" "$( LC_ALL=C grep -L -F '"thread_ts"' "$rigScenarioDir"/post.[0-9]* 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )" 1
-	rigAssert "round $rigRound: the thread is recorded once" "$( LC_ALL=C awk 'END { print NR ; }' "$rigThreadFile" 2>/dev/null || printf none )" 1
+	rigAssert "round $rigRound: one of them opens the thread" "$( LC_ALL=C grep -L -F '"thread_ts"' "$rigScenarioDir"/post.[0-9]* 2> /dev/null | awk 'END { print NR ; }' )" 1
+	rigAssert "round $rigRound: the thread is recorded once" "$( awk 'END { print NR ; }' "$rigThreadFile" 2>/dev/null || printf none )" 1
 	rigAssert "round $rigRound: the other post is in that thread" "$( rigPostsWith "\"thread_ts\":\"$( sed -n 's/^[^:]*:\([0-9.]*\)$/\1/p' "$rigThreadFile" 2>/dev/null )\"" )" 1
 done
 
@@ -125,7 +125,7 @@ rigAssert "two say it is self-signed (allow-write is Edit and Write)" "$( rigPos
 rigTool rig-plan Write "{\"path\":\"$rigBad\",\"content\":\"x\"}" "$rigScenarioDir/out.2"
 rigAssert "the same session is not told twice"         "$( rigPostsWith '🚫 refusal: Planned allow ignored' )" 5
 rigTool rig-plan Write "{\"path\":\"$rigOk\",\"content\":\"x\"}" "$rigScenarioDir/out.3"
-rigAssert "control: the well-formed entry admits its call" "$( LC_ALL=C sed -n '1s/^\(OK: wrote\).*/\1/p' "$rigScenarioDir/out.3" )" "OK: wrote"
+rigAssert "control: the well-formed entry admits its call" "$( sed -n '1s/^\(OK: wrote\).*/\1/p' "$rigScenarioDir/out.3" )" "OK: wrote"
 HOME="$rigHomeKept" ; export HOME
 RIG_DATA_ROOT=""
 
@@ -143,7 +143,7 @@ rigAssert "the refusal is posted"                      "$( rigPostsWith "$rigTic
 rigAssert "the post carries the target with U+02CB for its backtick, its code span closing right after it, and no %60" "$( rigPostsWith 'aˋb`\nmember: ' ):$( rigPostsWith 'a%60b' )" 1:0
 rigAssert "and on the plain line of its reason the same target reads as written, its backtick a backtick" "$( rigPostsWith 'OUT/a`b"' )" 1
 rigAssert "the stored record keeps the target as requested" \
-	"$( LC_ALL=C sed -n 's/^target: //p' "$rigScenarioDir/ws/.local/agents/sessions/rig-tick/$rigTickId.md" 2>/dev/null )" "$rigTickTarget"
+	"$( sed -n 's/^target: //p' "$rigScenarioDir/ws/.local/agents/sessions/rig-tick/$rigTickId.md" 2>/dev/null )" "$rigTickTarget"
 
 echo "-- an answer pinned to one session, and two answers at once --"
 rigStart answers no
@@ -166,10 +166,10 @@ rigAsk(){ ## target path
 		for rigPendingFile in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
 			[ -f "$rigPendingFile" ] || continue
 			case "$rigBefore" in *" ${rigPendingFile##*/} "*) continue ;; esac
-			LC_ALL=C grep -q '^status: reply-pending$' "$rigPendingFile" || continue
+			grep -q '^status: reply-pending$' "$rigPendingFile" || continue
 			## only a complete record: its header closed and its body begun
-			LC_ALL=C grep -q -x -F '# Question asked' "$rigPendingFile" || continue
-			[ "$( LC_ALL=C grep -c -x -F -- '---' "$rigPendingFile" )" -ge 2 ] || continue
+			grep -q -x -F '# Question asked' "$rigPendingFile" || continue
+			[ "$( grep -c -x -F -- '---' "$rigPendingFile" )" -ge 2 ] || continue
 			rigPending="${rigPendingFile##*/}" ; rigPending="${rigPending%.md}"
 		done
 	done
@@ -178,17 +178,17 @@ rigAsk(){ ## target path
 ## grant lines naming one refusal; no grants file is none
 rigGrantCount(){ ## refusal id
 	[ -f "$rigScenarioDir/ws/.local/agents/sessions/rig-asker/grants" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C grep -c -F -- "$1" "$rigScenarioDir/ws/.local/agents/sessions/rig-asker/grants" || :
+	grep -c -F -- "$1" "$rigScenarioDir/ws/.local/agents/sessions/rig-asker/grants" || :
 }
 rigAskStop(){
 	{ rigProcGroupSignal TERM "$rigAskPid" || : ; sleep 1 ; rigProcGroupSignal KILL "$rigAskPid" || : ; wait "$rigAskPid" || : ; } 2>/dev/null
 }
 rigAsk "$rigScenarioDir/ws/OUT/p"
 rigPendingFile="$rigScenarioDir/ws/.local/agents/pending/$rigPending.md"
-LC_ALL=C awk 'NR == 1 { print ; print "answerer-session: rig-pinned" ; next ; } { print ; }' "$rigPendingFile" > "$rigPendingFile.new" && mv "$rigPendingFile.new" "$rigPendingFile"
+awk 'NR == 1 { print ; print "answerer-session: rig-pinned" ; next ; } { print ; }' "$rigPendingFile" > "$rigPendingFile.new" && mv "$rigPendingFile.new" "$rigPendingFile"
 rigOp rig-coordinator "$rigScenarioDir/op" --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
-rigAssert "an answer from another session than the pinned one is refused" "$( LC_ALL=C grep -c 'may be answered only from session rig-pinned' "$rigScenarioDir/op.err" )" 1
-rigAssert "and the record stays open"                  "$( LC_ALL=C grep -c '^status: reply-pending$' "$rigPendingFile" )" 1
+rigAssert "an answer from another session than the pinned one is refused" "$( grep -c 'may be answered only from session rig-pinned' "$rigScenarioDir/op.err" )" 1
+rigAssert "and the record stays open"                  "$( grep -c '^status: reply-pending$' "$rigPendingFile" )" 1
 rigOp rig-pinned "$rigScenarioDir/op" --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
 rigAssert "control: the pinned session's answer is applied" "$( LC_ALL=C grep -c "^ESCALATION: $rigPending answered" "$rigScenarioDir/op" )" 1
 rigAskStop
@@ -206,7 +206,7 @@ rigAskStop
 ## a claim names host, pid and start: a gone holder is taken over once, a live one respected
 rigClaimHost="$( hostname -s 2>/dev/null || echo unknown )"
 rigClaimStart(){ ## pid -> when it started, as a claim writes it
-	LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; }'
+	LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; }'
 }
 rigClaimSet(){ ## holder text, or empty for a claim that names none
 	mkdir "$rigScenarioDir/ws/.local/agents/pending/$rigPending.answered" || rigRefuse "the rig could not make the claim it tests"
@@ -232,7 +232,7 @@ rigClaimSet "$rigGoneHolder"
 rigAssert "control: the rig read that process's start before it ended" "$( case "$rigGoneHolder" in (*:*:?*) printf yes ;; (*) printf no ;; esac )" yes
 rigAssert "a claim whose holder is gone is taken over: the answer is applied, one grant, a second holder beside the first" "$( rigClaimAnswer )" "1:0:1:2"
 rigAssert "the takeover removed and renamed nothing: the holder that is gone is still named as it was" "$( readlink "$rigScenarioDir/ws/.local/agents/pending/$rigPending.answered/holder.1" 2>/dev/null )" "$rigGoneHolder"
-rigAssert "and it is said, naming who was gone"        "$( LC_ALL=C grep -c -F "is taken over: $rigGoneHolder is gone" "$rigScenarioDir/op.err" )" 1
+rigAssert "and it is said, naming who was gone"        "$( grep -c -F "is taken over: $rigGoneHolder is gone" "$rigScenarioDir/op.err" )" 1
 rigAssert "the answer after it finds the record answered, and applies nothing more" "$( rigClaimAnswer | cut -d: -f1-3 ):$( LC_ALL=C grep -c "$rigPending is not open, so it takes no answer" "$rigScenarioDir/op.err" )" "0:0:1:1"
 rigAskStop
 ## a live holder is respected; once it is gone, the same answer is applied
@@ -242,7 +242,7 @@ rigLivePid=$!
 rigProcNote "$rigLivePid"
 rigClaimSet "$rigClaimHost:$rigLivePid:$( rigClaimStart "$rigLivePid" )"
 rigAssert "a claim held by a live applier is not taken: nothing applied, no grant, no second holder" "$( rigClaimAnswer )" "0:1:0:1"
-rigAssert "and the record stays open"                  "$( LC_ALL=C grep -c '^status: reply-pending$' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" 1
+rigAssert "and the record stays open"                  "$( grep -c '^status: reply-pending$' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" 1
 { rigProcSignal TERM "$rigLivePid" || : ; wait "$rigLivePid" || : ; } 2>/dev/null
 rigAssert "once that holder is gone, the answer is applied, once" "$( rigClaimAnswer )" "1:0:1:2"
 rigAskStop
@@ -278,7 +278,7 @@ rigClaimSet "$rigGoneHolder"
 printf 'verdict: allow-once\nby: magic-coordinator\ntext: \nsession: rig-coordinator\nclosed-by: \nfloor: \n' > "$rigScenarioDir/ws/.local/agents/pending/$rigPending.answered/verdict"
 rigRead
 rigAssert "stopped after the note, before the grant: the next read completes the noted answer, with one grant" \
-	"$( LC_ALL=C grep -c "^ESCALATION: $rigPending answered" "$rigScenarioDir/op" ):$( LC_ALL=C grep -c -x 'VERDICT: allow-once' "$rigScenarioDir/op" ):$( LC_ALL=C grep -c -x 'ANSWERED-BY: magic-coordinator' "$rigScenarioDir/op" ):$( rigGrantCount "$rigCrashRefusal" )" "1:1:1:1"
+	"$( LC_ALL=C grep -c "^ESCALATION: $rigPending answered" "$rigScenarioDir/op" ):$( grep -c -x 'VERDICT: allow-once' "$rigScenarioDir/op" ):$( grep -c -x 'ANSWERED-BY: magic-coordinator' "$rigScenarioDir/op" ):$( rigGrantCount "$rigCrashRefusal" )" "1:1:1:1"
 rigAssert "the note is marked applied, and names the stamp and the grant it wrote" \
 	"$( rigNoteState ):$( LC_ALL=C grep -c -e '^grant-stamp: [0-9T]*Z$' -e "^grant: once $rigCrashRefusal\$" "$rigScenarioDir/ws/.local/agents/pending/$rigPending.answered/verdict.applied" 2>/dev/null )" "applied:2"
 rigAskStop
@@ -294,19 +294,19 @@ rigAssert "control: a whole apply leaves its note applied, and one grant" \
 rigCrashPosts="$( rigPostsWith 'permission granted' )"
 rigPendingFile="$( rigRecordAt )"
 mv "$rigScenarioDir/ws/.local/agents/pending/$rigPending.answered/verdict.applied" "$rigScenarioDir/ws/.local/agents/pending/$rigPending.answered/verdict"
-LC_ALL=C awk '$0 == "status: reply-received" && ! isReopened { print "status: reply-pending" ; isReopened = 1 ; next ; } { print ; }' "$rigPendingFile" > "$rigPendingFile.new" && mv "$rigPendingFile.new" "$rigPendingFile"
+awk '$0 == "status: reply-received" && ! isReopened { print "status: reply-pending" ; isReopened = 1 ; next ; } { print ; }' "$rigPendingFile" > "$rigPendingFile.new" && mv "$rigPendingFile.new" "$rigPendingFile"
 rigRead
 rigPendingFile="$( rigRecordAt )"
 rigAssert "stopped after the grant, before the close: completed and closed, with no second grant line and no second post" \
-	"$( LC_ALL=C grep -c "^ESCALATION: $rigPending answered" "$rigScenarioDir/op" ):$( LC_ALL=C grep -c -x 'status: reply-received' "$rigPendingFile" ):$( rigNoteState ):$( rigGrantCount "$rigCrashRefusal" ):$(( $( rigPostsWith 'permission granted' ) - rigCrashPosts ))" "1:1:applied:1:0"
+	"$( LC_ALL=C grep -c "^ESCALATION: $rigPending answered" "$rigScenarioDir/op" ):$( grep -c -x 'status: reply-received' "$rigPendingFile" ):$( rigNoteState ):$( rigGrantCount "$rigCrashRefusal" ):$(( $( rigPostsWith 'permission granted' ) - rigCrashPosts ))" "1:1:applied:1:0"
 ## stopped after the close, before the rest of it was kept
 rigPendingFile="$( rigRecordAt )"
 mv "$rigScenarioDir/ws/.local/agents/pending/$rigPending.answered/verdict.applied" "$rigScenarioDir/ws/.local/agents/pending/$rigPending.answered/verdict"
-LC_ALL=C awk 'index( $0, "grant: " ) != 1 { print ; }' "$rigPendingFile" > "$rigPendingFile.new" && mv "$rigPendingFile.new" "$rigPendingFile"
+awk 'index( $0, "grant: " ) != 1 { print ; }' "$rigPendingFile" > "$rigPendingFile.new" && mv "$rigPendingFile.new" "$rigPendingFile"
 rigRead
 rigPendingFile="$( rigRecordAt )"
 rigAssert "stopped after the close, before the rest: the read finishes it, the grant line back on the record, nothing granted twice" \
-	"$( LC_ALL=C grep -c "^ESCALATION: $rigPending answered" "$rigScenarioDir/op" ):$( LC_ALL=C grep -c -x "GRANT: once $rigCrashRefusal" "$rigScenarioDir/op" ):$( LC_ALL=C grep -c '^grant: once ' "$rigPendingFile" ):$( rigNoteState ):$( rigGrantCount "$rigCrashRefusal" )" "1:1:1:applied:1"
+	"$( LC_ALL=C grep -c "^ESCALATION: $rigPending answered" "$rigScenarioDir/op" ):$( LC_ALL=C grep -c -x "GRANT: once $rigCrashRefusal" "$rigScenarioDir/op" ):$( grep -c '^grant: once ' "$rigPendingFile" ):$( rigNoteState ):$( rigGrantCount "$rigCrashRefusal" )" "1:1:1:applied:1"
 rigAskStop
 ## another answer that finds a stopped apply completes the noted one, and is not applied
 rigAsk "$rigScenarioDir/ws/OUT/crash-other"
@@ -317,7 +317,7 @@ printf 'verdict: allow-once\nby: magic-coordinator\ntext: \nsession: rig-coordin
 rigOp rig-coordinator "$rigScenarioDir/op" --answer-escalation --team-member magic-coordinator "$rigPending" deny
 rigPendingFile="$( rigRecordAt )"
 rigAssert "a deny that finds a stopped allow completes the allow that was noted, and is itself not applied" \
-	"$( LC_ALL=C grep -c -x 'verdict: allow-once' "$rigPendingFile" ):$( rigGrantCount "$rigCrashRefusal" ):$( LC_ALL=C grep -c 'was answered first by magic-coordinator, with allow-once, so this answer is not applied' "$rigScenarioDir/op.err" ):$( LC_ALL=C grep -c "the answer deny for $rigPending was not applied" "$rigScenarioDir/op.err" )" "1:1:1:1"
+	"$( grep -c -x 'verdict: allow-once' "$rigPendingFile" ):$( rigGrantCount "$rigCrashRefusal" ):$( grep -c 'was answered first by magic-coordinator, with allow-once, so this answer is not applied' "$rigScenarioDir/op.err" ):$( LC_ALL=C grep -c "the answer deny for $rigPending was not applied" "$rigScenarioDir/op.err" )" "1:1:1:1"
 rigAskStop
 ## an allow whose grant cannot be written is not recorded, and the request stays open
 rigAsk "$rigScenarioDir/ws/OUT/no-grant"
@@ -326,7 +326,7 @@ rigPendingFile="$rigScenarioDir/ws/.local/agents/pending/$rigPending.md"
 mv "$rigScenarioDir/ws/.local/agents/sessions/rig-asker/$rigCrashRefusal.md" "$rigScenarioDir/refusal.away"
 rigOp rig-coordinator "$rigScenarioDir/op" --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
 rigAssert "an allow whose grant cannot be written is not recorded: still open, said as returned with the reason, no claim left" \
-	"$( LC_ALL=C grep -c -x 'status: reply-pending' "$rigPendingFile" ):$( LC_ALL=C grep -c -x "ESCALATION: $rigPending open" "$rigScenarioDir/op" ):$( LC_ALL=C grep -c -x 'VERDICT: RETURNED' "$rigScenarioDir/op" ):$( LC_ALL=C grep -c 'but its grant could not be written' "$rigScenarioDir/op" ):$( [ -e "${rigPendingFile%.md}.answered" ] && printf claim-left || printf no-claim ):$( rigGrantCount "$rigCrashRefusal" )" "1:1:1:1:no-claim:0"
+	"$( grep -c -x 'status: reply-pending' "$rigPendingFile" ):$( LC_ALL=C grep -c -x "ESCALATION: $rigPending open" "$rigScenarioDir/op" ):$( grep -c -x 'VERDICT: RETURNED' "$rigScenarioDir/op" ):$( grep -c 'but its grant could not be written' "$rigScenarioDir/op" ):$( [ -e "${rigPendingFile%.md}.answered" ] && printf claim-left || printf no-claim ):$( rigGrantCount "$rigCrashRefusal" )" "1:1:1:1:no-claim:0"
 mv "$rigScenarioDir/refusal.away" "$rigScenarioDir/ws/.local/agents/sessions/rig-asker/$rigCrashRefusal.md"
 rigOp rig-coordinator "$rigScenarioDir/op" --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
 rigAssert "and once it can be written, the same answer is applied, with one grant" "$( LC_ALL=C grep -c "^ESCALATION: $rigPending answered" "$rigScenarioDir/op" ):$( rigGrantCount "$rigCrashRefusal" )" "1:1"
@@ -354,8 +354,8 @@ done
 rigAsk "$rigScenarioDir/ws/OUT/s"
 rigPendingFile="$rigScenarioDir/ws/.local/agents/pending/$rigPending.md"
 RIG_OP_AGENT=magic-tester rigOp rig-coordinator "$rigScenarioDir/op" --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
-rigAssert "another member's session cannot answer as the coordinator" "$( LC_ALL=C grep -c 'this session acts as magic-tester, so it cannot act as magic-coordinator' "$rigScenarioDir/op.err" )" 1
-rigAssert "and the record stays open"                  "$( LC_ALL=C grep -c '^status: reply-pending$' "$rigPendingFile" )" 1
+rigAssert "another member's session cannot answer as the coordinator" "$( grep -c 'this session acts as magic-tester, so it cannot act as magic-coordinator' "$rigScenarioDir/op.err" )" 1
+rigAssert "and the record stays open"                  "$( grep -c '^status: reply-pending$' "$rigPendingFile" )" 1
 rigOp rig-coordinator "$rigScenarioDir/op" --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
 rigAssert "control: the coordinator's session answers as the addressee itself" "$( LC_ALL=C grep -c "^ESCALATION: $rigPending answered" "$rigScenarioDir/op" )" 1
 rigAskStop
@@ -429,7 +429,7 @@ rigAssert "an unquoted first line still decides alone"    "$( rigVerdictOf readb
 rigAssert "the plain answer text skips the quote too"     "$( printf '1700000001.000200 | URIGOWNER | %s\n' $'```Did I read it?```\nkeep it, signed off\nmore' | LC_ALL=C awk -f "$rigHere"/*/AgentsPendingReplyAnswerText.awk )" "keep it, signed off"
 rigAssert "and the clarifications start after it"         "$( printf '1700000001.000200 | URIGOWNER | %s\n' $'```Did I read it?```\nkeep it, signed off\nmore' | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$rigHere"/*/AgentsPendingReplyClarifications.awk | cut -f3 )" "more"
 
-rigAssert "no request left this box"                   "$( cat "$rigTmp"/*/curl.log | LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request left this box"                   "$( cat "$rigTmp"/*/curl.log | awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ESCALATION EDGE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

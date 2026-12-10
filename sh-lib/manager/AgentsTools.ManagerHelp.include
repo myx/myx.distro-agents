@@ -33,7 +33,7 @@ case "$1" in
 		## resolves to there; a name it does not list is refused.
 		if [ $# -eq 1 ] ; then
 			local helpName="$1" helpFile helpFolder
-			helpFile="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCommand.include" --manager-command-list | LC_ALL=C awk -F'\t' -v name="$helpName" '$1 == name { print $2 ; exit ; }' )"
+			helpFile="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCommand.include" --manager-command-list | awk -F'\t' -v name="$helpName" '$1 == name { print $2 ; exit ; }' )"
 			if [ -z "$helpFile" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --manager-help-read: no tooling command of that name: $helpName" >&2
 				set +e ; return 1
@@ -42,7 +42,7 @@ case "$1" in
 			helpFolder="${helpFile%/*}"
 			helpFolder="${helpFolder%/*}/sh-lib/help/Help.${helpName%.fn.sh}"
 			if [ -f "$helpFolder.include" ] ; then
-				LC_ALL=C awk -v help="$helpFolder.help.md" '
+				awk -v help="$helpFolder.help.md" '
 					BEGIN { while ((getline line < help) > 0) held[line] = 1 ; }
 					/^[ \t]*echo "📘 syntax: / {
 						msg = $0 ; sub(/^[ \t]*echo "/, "", msg) ; sub(/"[^"]*$/, "", msg)
@@ -57,7 +57,7 @@ case "$1" in
 		## ones and those the agents call (a member's, the librarian's, the coordinator's, a
 		## client's, a routine's, a console channel's). The rule is this one line.
 		local helpReadOut='--intern- --librarian- --client- --routine- --console-'
-		LC_ALL=C awk -v out="$helpReadOut" '
+		awk -v out="$helpReadOut" '
 			BEGIN { count = split(out, outs, " ") ; }
 			/^echo "📘 syntax: DistroAgentsTools\.fn\.sh \[?--/ {
 				msg = $0 ; sub(/^echo "/, "", msg) ; sub(/" >&2$/, "", msg)
@@ -75,7 +75,7 @@ case "$1" in
 		## option, the heading of the options the last of them, or `foot` for one after the options,
 		## then the line as it is written. The syntax lines that open the file are not among them; the
 		## options are where the entries above are read from (AgentsMemberHelpEntriesRender.awk).
-		LC_ALL=C awk '
+		awk '
 			/^## / { inOptions = ( $0 ~ /^##  Options:/ ) ; if ( inOptions ) { print "chapter\thead\t" $0 ; past = 1 ; next ; } ; }
 			inOptions || ( !past && /^📘 syntax:/ ) { next ; }
 			{ print "chapter\t" ( past ? "foot" : "head" ) "\t" $0 ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md" || { set +e ; return 1 ; }

@@ -38,7 +38,7 @@ else
 		bash -c 'case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac ; cd "$MMDAPP" && exec bash "$0" --make-console-command --quiet' "$rigFn" \
 		> /dev/null 2> "$rigGen/make.err"
 fi
-[ -f "$rigGen/ws/DistroAgentsConsole.sh" ] || rigRefuse "no console was generated: $( LC_ALL=C tail -2 "$rigGen/make.err" 2> /dev/null )"
+[ -f "$rigGen/ws/DistroAgentsConsole.sh" ] || rigRefuse "no console was generated: $( tail -2 "$rigGen/make.err" 2> /dev/null )"
 
 ## The rig origin: every package of the real tree by copy, and the agents package by copy too except its dispatcher, which is the stub.
 rigOrigin="$rigTmp/origin"
@@ -102,7 +102,7 @@ rigEntryPty(){ ## the text to wait for, the keys, console args...
 	rigPty="$( python3 -I -B "$rigDriver" "$rigScreenFile" pty 100 30 "$ptyWait" "$ptyKeys" 90 -- \
 		env -i HOME="$rigDir/home" PATH="$rigDir/bin:/usr/bin:/bin" TERM=xterm RIG_TMP="$rigTmp" RIG_CONSOLE="$rigDir/ws/DistroAgentsConsole.sh" RIG_SCREEN="$rigScreen" RIG_OUT="$rigDir/out" MDAT_CLAUDE_HARNESS="$rigDir/bin/leg-stand-in" ${rigPre[@]+"${rigPre[@]}"} \
 		bash -c "$rigGuard"' if [ "$1" = RIG-OUTPUT-TO-FILE ] ; then shift ; exec bash "$RIG_CONSOLE" "$@" > "$RIG_OUT" ; fi ; exec bash "$RIG_CONSOLE" "$@"' rig "$@" 2>&1 )"
-	rigRc="$( printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.rc=//p" | LC_ALL=C sed -n 1p )"
+	rigRc="$( printf '%s\n' "$rigPty" | sed -n "s/^pty\.rc=//p" | sed -n 1p )"
 }
 ## Agents --start-console on that pseudo-terminal, as a console user calls it: the workspace and the origin are named, the context is sourced, and the function is called with the words given.
 rigAgentsPty(){ ## Agents arguments...
@@ -121,16 +121,16 @@ rigAgentsPty(){ ## Agents arguments...
 			. "$rigContext" || exit 98
 			Agents "${rigWords[@]}"
 		' rig "$@" 2>&1 )"
-	rigRc="$( printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.rc=//p" | LC_ALL=C sed -n 1p )"
+	rigRc="$( printf '%s\n' "$rigPty" | sed -n "s/^pty\.rc=//p" | sed -n 1p )"
 }
 rigManager(){ ## how many times the entry of the manager screen was called, and with what the first time
-	printf '%s [%s]' "$( LC_ALL=C grep -c '^called ' "$rigDir/manager.log" || : )" "$( LC_ALL=C sed -n 's/^called //p' "$rigDir/manager.log" | LC_ALL=C sed -n 1p )"
+	printf '%s [%s]' "$( grep -c '^called ' "$rigDir/manager.log" || : )" "$( sed -n 's/^called //p' "$rigDir/manager.log" | sed -n 1p )"
 }
 rigVendorHas(){ ## fixed text -- whether the words it was started with hold it
-	LC_ALL=C grep '^started claude ' "$rigDir/cli.log" | LC_ALL=C grep -q -F -- "$1" && printf yes || printf no
+	LC_ALL=C grep '^started claude ' "$rigDir/cli.log" | grep -q -F -- "$1" && printf yes || printf no
 }
 rigLegHas(){ ## fixed text -- whether the words it was started with hold it
-	LC_ALL=C grep -q -F -- "$1" "$rigDir/leg.log" && printf yes || printf no
+	grep -q -F -- "$1" "$rigDir/leg.log" && printf yes || printf no
 }
 rigScreenOnly="1 [--manager]"
 
@@ -138,106 +138,106 @@ echo "-- WITH A TERMINAL, a native setup (claude-native configured, the command 
 rigScenario native-pty claude-native claude
 rigEntryPty - -
 rigAssert "a plain start opens the manager screen: its entry is called once, with no option, and ends as it ends" "$( rigManager ) $rigRc" "$rigScreenOnly 0"
-rigAssert "and the vendor's console is not started"                    "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" 0
+rigAssert "and the vendor's console is not started"                    "$( grep -c '^started claude ' "$rigDir/cli.log" || : )" 0
 rigEntryPty - - --cli-auto
-rigAssert "--cli-auto, which is what Agents --start-console gives, opens the screen too, and no vendor console" "$( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 0"
+rigAssert "--cli-auto, which is what Agents --start-console gives, opens the screen too, and no vendor console" "$( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 0"
 rigAgentsPty --start-console
-rigAssert "Agents --start-console itself opens the screen, and no vendor console" "$( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 0"
+rigAssert "Agents --start-console itself opens the screen, and no vendor console" "$( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 0"
 rigEntryPty - - --cli-configured
-rigAssert "--cli-configured names no CLI either: the screen, and no vendor console" "$( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 0"
+rigAssert "--cli-configured names no CLI either: the screen, and no vendor console" "$( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 0"
 rigEntryPty - - --cli-auto RIG-WORD
-rigAssert "a word after the flags is not handed on, and names no CLI: the screen, with no option and no word" "$( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 0"
+rigAssert "a word after the flags is not handed on, and names no CLI: the screen, with no option and no word" "$( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 0"
 echo "-- sibling: the same starts with the vendor CLI named --"
 rigEntryPty - - --cli claude-native
-rigAssert "--cli claude-native starts the vendor's console, once, on the terminal" "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | LC_ALL=C sed -n 1p ) $rigRc" "1 yes 0"
+rigAssert "--cli claude-native starts the vendor's console, once, on the terminal" "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | sed -n 1p ) $rigRc" "1 yes 0"
 rigAssert "and no manager screen, and it is no spawn: no prompt option"  "$( rigManager ) $( rigVendorHas '[-p]' )" "0 [] no"
 rigEntryPty - - --cli-auto --cli claude-native
-rigAssert "--cli-auto --cli claude-native, which is what Agents --start-console --cli claude-native gives, starts it too" "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | LC_ALL=C sed -n 1p ) $( rigManager )" "1 yes 0 []"
+rigAssert "--cli-auto --cli claude-native, which is what Agents --start-console --cli claude-native gives, starts it too" "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | sed -n 1p ) $( rigManager )" "1 yes 0 []"
 rigAgentsPty --start-console --cli claude-native
-rigAssert "Agents --start-console --cli claude-native itself starts the vendor's console on the terminal, and no screen" "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | LC_ALL=C sed -n 1p ) $( rigManager )" "1 yes 0 []"
+rigAssert "Agents --start-console --cli claude-native itself starts the vendor's console on the terminal, and no screen" "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | sed -n 1p ) $( rigManager )" "1 yes 0 []"
 echo "-- the forms that say what they start are as they were --"
 rigEntryPty - - --cli claude
-rigAssert "--cli naming the leg: the screen, and no vendor console"     "$( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^leg ' "$rigDir/leg.log" || : )" "$rigScreenOnly 0 0"
+rigAssert "--cli naming the leg: the screen, and no vendor console"     "$( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( grep -c '^leg ' "$rigDir/leg.log" || : )" "$rigScreenOnly 0 0"
 rigEntryPty - - --manager
-rigAssert "--manager: the screen, and no vendor console"                "$( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 0"
+rigAssert "--manager: the screen, and no vendor console"                "$( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 0"
 rigEntryPty - - --cli-configured --non-interactive RIG-PROMPT
-rigAssert "a spawn on a terminal is a spawn: the vendor CLI with the prompt, and no screen" "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigVendorHas '[-p][--][RIG-PROMPT]' ) $( rigManager )" "1 yes 0 []"
+rigAssert "a spawn on a terminal is a spawn: the vendor CLI with the prompt, and no screen" "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigVendorHas '[-p][--][RIG-PROMPT]' ) $( rigManager )" "1 yes 0 []"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" "MDAT_SPAWN_SESSION_ID=00000000-0000-4000-8000-00000000d1a6" )
 rigEntryPty - - --cli-configured --non-interactive RIG-PROMPT
 rigPre=()
 rigAssert "a member's own session, as the spawner starts it, never shows the screen: the vendor CLI as that member, with the prompt" \
-	"$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigVendorHas '[--agent][keeper-rig]' ) $( rigVendorHas '[--session-id][00000000-0000-4000-8000-00000000d1a6]' ) $( rigVendorHas '[-p][--][RIG-PROMPT]' ) $( rigManager )" "1 yes yes yes 0 []"
+	"$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigVendorHas '[--agent][keeper-rig]' ) $( rigVendorHas '[--session-id][00000000-0000-4000-8000-00000000d1a6]' ) $( rigVendorHas '[-p][--][RIG-PROMPT]' ) $( rigManager )" "1 yes yes yes 0 []"
 echo "-- the plain start once more, with the real entry of the screen behind it --"
 ## The keys that end the screen are the screen's own matter, and none of this check: `q` and Ctrl-x are both sent, so the start is judged here whichever of them the screen has.
 rigScreen=real
 ## The text awaited is a row of the first screen: the root `Magic-Team (Agents)`, which holds `Sessions (Activity)`.
 rigEntryPty "Magic-Team (Agents)" 'q\p\x18'
 rigScreen=""
-rigAssert "the screen comes up on the terminal, and its exit key ends it with status 0" "$( printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.frame=//p" | LC_ALL=C sed -n 1p ) $rigRc" "yes 0"
-rigAssert "the terminal is left as it was, and no vendor console was started" "$( printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.modeBack=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.errorAfterLeft=//p" | LC_ALL=C sed -n 1p ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "yes none 0"
+rigAssert "the screen comes up on the terminal, and its exit key ends it with status 0" "$( printf '%s\n' "$rigPty" | sed -n "s/^pty\.frame=//p" | sed -n 1p ) $rigRc" "yes 0"
+rigAssert "the terminal is left as it was, and no vendor console was started" "$( printf '%s\n' "$rigPty" | sed -n "s/^pty\.modeBack=//p" | sed -n 1p ) $( printf '%s\n' "$rigPty" | sed -n "s/^pty\.errorAfterLeft=//p" | sed -n 1p ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "yes none 0"
 
 echo "-- WITH A TERMINAL, a harness setup (the claude leg configured, the command claude on PATH) --"
 rigScenario harness-pty claude claude
 rigEntryPty - -
-rigAssert "a plain start opens the manager screen, as it did"           "$( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^leg ' "$rigDir/leg.log" || : ) $rigRc" "$rigScreenOnly 0 0 0"
+rigAssert "a plain start opens the manager screen, as it did"           "$( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( grep -c '^leg ' "$rigDir/leg.log" || : ) $rigRc" "$rigScreenOnly 0 0 0"
 rigEntryPty - - --cli-auto
-rigAssert "--cli-auto opens it too"                                     "$( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^leg ' "$rigDir/leg.log" || : )" "$rigScreenOnly 0 0"
+rigAssert "--cli-auto opens it too"                                     "$( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( grep -c '^leg ' "$rigDir/leg.log" || : )" "$rigScreenOnly 0 0"
 rigAgentsPty --start-console
-rigAssert "and Agents --start-console"                                  "$( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^leg ' "$rigDir/leg.log" || : )" "$rigScreenOnly 0 0"
+rigAssert "and Agents --start-console"                                  "$( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( grep -c '^leg ' "$rigDir/leg.log" || : )" "$rigScreenOnly 0 0"
 rigEntryPty - - --cli claude-native
-rigAssert "--cli claude-native starts the vendor's console here as well, on the terminal, and no screen" "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | LC_ALL=C sed -n 1p ) $( rigManager ) $( LC_ALL=C grep -c '^leg ' "$rigDir/leg.log" || : )" "1 yes 0 [] 0"
+rigAssert "--cli claude-native starts the vendor's console here as well, on the terminal, and no screen" "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | sed -n 1p ) $( rigManager ) $( grep -c '^leg ' "$rigDir/leg.log" || : )" "1 yes 0 [] 0"
 rigAgentsPty --start-console --cli claude-native
-rigAssert "and so does Agents --start-console --cli claude-native"      "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | LC_ALL=C sed -n 1p ) $( rigManager )" "1 yes 0 []"
+rigAssert "and so does Agents --start-console --cli claude-native"      "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | sed -n 1p ) $( rigManager )" "1 yes 0 []"
 rigEntryPty - - --manager
-rigAssert "--manager: the screen"                                       "$( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^leg ' "$rigDir/leg.log" || : )" "$rigScreenOnly 0 0"
+rigAssert "--manager: the screen"                                       "$( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( grep -c '^leg ' "$rigDir/leg.log" || : )" "$rigScreenOnly 0 0"
 rigEntryPty - - --cli-configured --non-interactive RIG-PROMPT
-rigAssert "a spawn on a terminal is a spawn: the leg with the prompt, no screen and no vendor CLI" "$( LC_ALL=C grep -c '^leg ' "$rigDir/leg.log" || : ) $( rigLegHas '[RIG-PROMPT]' ) $( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "1 yes 0 [] 0"
+rigAssert "a spawn on a terminal is a spawn: the leg with the prompt, no screen and no vendor CLI" "$( grep -c '^leg ' "$rigDir/leg.log" || : ) $( rigLegHas '[RIG-PROMPT]' ) $( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "1 yes 0 [] 0"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" "MDAT_SPAWN_SESSION_ID=00000000-0000-4000-8000-00000000d1a6" )
 rigEntryPty - - --cli-configured --non-interactive RIG-PROMPT
 rigPre=()
 rigAssert "a member's own session never shows the screen: the leg as that member, with the prompt" \
-	"$( LC_ALL=C grep -c '^leg ' "$rigDir/leg.log" || : ) $( rigLegHas '[--agent][keeper-rig]' ) $( rigLegHas '[RIG-PROMPT]' ) $( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "1 yes yes 0 [] 0"
+	"$( grep -c '^leg ' "$rigDir/leg.log" || : ) $( rigLegHas '[--agent][keeper-rig]' ) $( rigLegHas '[RIG-PROMPT]' ) $( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "1 yes yes 0 [] 0"
 
 echo "-- WITH NO TERMINAL, the native setup: nothing is changed --"
 rigScenario native-none claude-native claude
 rigEntry
-rigAssert "a plain start starts the vendor's console, as it did, and no screen" "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | LC_ALL=C sed -n 1p ) $( rigManager ) $rigRc" "1 no 0 [] 0"
-rigAssert "named claude-native, as configured"                          "$( LC_ALL=C grep -c -x 'DISTRO_CONSOLE_EXEC=claude-native' "$rigDir/out" || : )" 1
+rigAssert "a plain start starts the vendor's console, as it did, and no screen" "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | sed -n 1p ) $( rigManager ) $rigRc" "1 no 0 [] 0"
+rigAssert "named claude-native, as configured"                          "$( grep -c -x 'DISTRO_CONSOLE_EXEC=claude-native' "$rigDir/out" || : )" 1
 rigEntry --cli-auto
-rigAssert "--cli-auto starts it too"                                    "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigManager )" "1 0 []"
+rigAssert "--cli-auto starts it too"                                    "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigManager )" "1 0 []"
 rigEntry --cli claude-native
-rigAssert "and --cli claude-native"                                     "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigManager )" "1 0 []"
+rigAssert "and --cli claude-native"                                     "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigManager )" "1 0 []"
 rigEntry --manager
-rigAssert "--manager calls the entry of the screen, which says in one line that it needs a terminal: status 1, no vendor console" "$( rigManager ) $( LC_ALL=C grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' "$rigDir/err" || : ) $rigRc $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 1 1 0"
+rigAssert "--manager calls the entry of the screen, which says in one line that it needs a terminal: status 1, no vendor console" "$( rigManager ) $( grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' "$rigDir/err" || : ) $rigRc $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 1 1 0"
 rigEntry --cli-configured --non-interactive RIG-PROMPT
-rigAssert "a spawn: the vendor CLI with the prompt, and no screen"      "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigVendorHas '[-p][--][RIG-PROMPT]' ) $( rigManager )" "1 yes 0 []"
+rigAssert "a spawn: the vendor CLI with the prompt, and no screen"      "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigVendorHas '[-p][--][RIG-PROMPT]' ) $( rigManager )" "1 yes 0 []"
 echo "-- sibling: its input is a terminal and its output is a file, which is no terminal by the screen's own test --"
 rigEntryPty - - RIG-OUTPUT-TO-FILE
-rigAssert "the vendor's console is started, as with no terminal, and no screen" "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | LC_ALL=C sed -n 1p ) $( rigManager )" "1 no 0 []"
+rigAssert "the vendor's console is started, as with no terminal, and no screen" "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C sed -n 's/^started claude tty=\([a-z]*\) .*$/\1/p' "$rigDir/cli.log" | sed -n 1p ) $( rigManager )" "1 no 0 []"
 
 echo "-- WITH NO TERMINAL, the harness setup: nothing is changed --"
 rigScenario harness-none claude claude
 rigEntry
-rigAssert "a plain start calls the entry of the screen, which says in one line that it needs a terminal: status 1" "$( rigManager ) $( LC_ALL=C grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' "$rigDir/err" || : ) $rigRc" "$rigScreenOnly 1 1"
-rigAssert "and nothing starts in its place"                             "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( LC_ALL=C grep -c '^leg ' "$rigDir/leg.log" || : )" "0 0"
+rigAssert "a plain start calls the entry of the screen, which says in one line that it needs a terminal: status 1" "$( rigManager ) $( grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' "$rigDir/err" || : ) $rigRc" "$rigScreenOnly 1 1"
+rigAssert "and nothing starts in its place"                             "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( grep -c '^leg ' "$rigDir/leg.log" || : )" "0 0"
 rigEntry --cli-auto
-rigAssert "--cli-auto does the same"                                    "$( rigManager ) $( LC_ALL=C grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' "$rigDir/err" || : ) $rigRc $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 1 1 0"
+rigAssert "--cli-auto does the same"                                    "$( rigManager ) $( grep -c 'ERROR: LocalManagerScreen: the manager screen needs a terminal' "$rigDir/err" || : ) $rigRc $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "$rigScreenOnly 1 1 0"
 rigEntry --cli claude-native
-rigAssert "--cli claude-native starts the vendor's console, and no screen" "$( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigManager )" "1 0 []"
+rigAssert "--cli claude-native starts the vendor's console, and no screen" "$( grep -c '^started claude ' "$rigDir/cli.log" || : ) $( rigManager )" "1 0 []"
 rigEntry --cli-configured --non-interactive RIG-PROMPT
-rigAssert "a spawn: the leg with the prompt, and no screen"             "$( LC_ALL=C grep -c '^leg ' "$rigDir/leg.log" || : ) $( rigLegHas '[RIG-PROMPT]' ) $( rigManager ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "1 yes 0 [] 0"
+rigAssert "a spawn: the leg with the prompt, and no screen"             "$( grep -c '^leg ' "$rigDir/leg.log" || : ) $( rigLegHas '[RIG-PROMPT]' ) $( rigManager ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "1 yes 0 [] 0"
 
 echo "-- WITH A TERMINAL, nothing configured and no CLI on PATH: the screen needs none --"
 rigScenario bare-pty ""
 rigEntryPty - -
 rigAssert "a plain start opens the manager screen"                      "$( rigManager ) $rigRc" "$rigScreenOnly 0"
 rigEntryPty - - --cli claude-native
-rigAssert "a vendor CLI that is named and not installed is an error, status 1, and the screen does not start in its place" "$rigRc $( rigManager ) $( printf '%s\n' "$rigPty" | LC_ALL=C sed -n "s/^pty\.error=//p" | LC_ALL=C sed -n 1p | LC_ALL=C grep -c -F -- "'claude-native' CLI not found in PATH" || : )" "1 0 [] 1"
+rigAssert "a vendor CLI that is named and not installed is an error, status 1, and the screen does not start in its place" "$rigRc $( rigManager ) $( printf '%s\n' "$rigPty" | sed -n "s/^pty\.error=//p" | sed -n 1p | grep -c -F -- "'claude-native' CLI not found in PATH" || : )" "1 0 [] 1"
 
 echo "-- a spawn with no tier is refused, naming SPAWN_TIER_NORMAL --"
 rigScenario bare-spawn ""
 rigEntry --cli-configured --non-interactive RIG-PROMPT
-rigAssert "no tier: status 5, the reason names SPAWN_TIER_NORMAL, and no CLI is started" "$rigRc $( LC_ALL=C grep -c 'SPAWN_TIER_NORMAL' "$rigDir/err" ) $( LC_ALL=C grep -c '^started claude ' "$rigDir/cli.log" || : )" "5 1 0"
+rigAssert "no tier: status 5, the reason names SPAWN_TIER_NORMAL, and no CLI is started" "$rigRc $( grep -c 'SPAWN_TIER_NORMAL' "$rigDir/err" ) $( grep -c '^started claude ' "$rigDir/cli.log" || : )" "5 1 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CONSOLE DEFAULT START CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -29,14 +29,14 @@ rigAssert "token functions the token include defines" "$( LC_ALL=C grep -c '^Age
 echo "-- 2. the token include alone answers --"
 mkdir -p "$rigTmp/ws/.local/agents/sessions/rig-sess" && printf '10 20 30 40\n' > "$rigTmp/ws/.local/agents/sessions/rig-sess/tokens"
 rigAssert "a session's tokens header value, from the token include alone" \
-	"$( MMDAPP="$rigTmp/ws" bash -c '. "$1" || exit 1 ; AgentsSessionTokensHeaderValue rig-sess' rig "$rigTk" 2> /dev/null | LC_ALL=C grep -c 'in=10' )" 1
+	"$( MMDAPP="$rigTmp/ws" bash -c '. "$1" || exit 1 ; AgentsSessionTokensHeaderValue rig-sess' rig "$rigTk" 2> /dev/null | grep -c 'in=10' )" 1
 
 echo "-- 3. every caller loads the token include --"
 rigBad=""
 for rigFile in $( LC_ALL=C grep -rlE '(^|[^A-Za-z0-9_])AgentsSessionTokens(Add|HeaderUpdate|HeaderValue|Line|NewRunsInto|RollupRowOf|RollupRows|RollupText|RowsInto)([^A-Za-z0-9_(]|$)' "$rigPkg/sh-lib" "$rigPkg/sh-scripts" ) ; do
 	[ "$rigFile" != "$rigTk" ] || continue
 	LC_ALL=C grep -vE '^[[:space:]]*#' "$rigFile" | LC_ALL=C grep -qE '(^|[^A-Za-z0-9_])AgentsSessionTokens[A-Za-z]+([^A-Za-z0-9_(]|$)' || continue
-	LC_ALL=C grep -q 'AgentsTools.SessionTokens.include' "$rigFile" || rigBad="$rigBad ${rigFile#$rigPkg/}"
+	grep -q 'AgentsTools.SessionTokens.include' "$rigFile" || rigBad="$rigBad ${rigFile#$rigPkg/}"
 done
 rigAssert "callers that never load the token include" "${rigBad:-none}" none
 

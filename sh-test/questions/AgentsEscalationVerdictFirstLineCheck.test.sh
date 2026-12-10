@@ -164,7 +164,7 @@ for rigArg in "$@" ; do
 	case "$rigArg" in https://slack.com/api/conversations.replies*) rigGrow="$RIG_SCENARIO/replies.next.json" ;; esac
 done
 bash "$RIG_FIXTURE_CURL" "$@" ; rigRc=$?
-if [ -n "$rigGrow" ] && [ -f "$rigGrow" ] && LC_ALL=C grep -q -F '1700000001.000200' "$RIG_SCENARIO/replies.json" ; then mv -f "$rigGrow" "$RIG_SCENARIO/replies.json" ; fi
+if [ -n "$rigGrow" ] && [ -f "$rigGrow" ] && grep -q -F '1700000001.000200' "$RIG_SCENARIO/replies.json" ; then mv -f "$rigGrow" "$RIG_SCENARIO/replies.json" ; fi
 exit "$rigRc"
 RIG_CURL
 for rigModel in claude codex ; do
@@ -226,7 +226,7 @@ rigToolSaid(){ ## what the member is given: its verdict line, the words line, an
 	local saidWant saidCount=0
 	printf '%s|%s' "$( LC_ALL=C grep -m1 '^VERDICT: ' "$rigToolDir/out" || printf none )" "$( LC_ALL=C grep -m1 '^VERDICT-TEXT: ' "$rigToolDir/out" || printf none )"
 	for saidWant in "$@" ; do
-		LC_ALL=C grep -q -F -- "$saidWant" "$rigToolDir/out" && saidCount=$(( saidCount + 1 ))
+		grep -q -F -- "$saidWant" "$rigToolDir/out" && saidCount=$(( saidCount + 1 ))
 	done
 	printf '|%s' "$saidCount"
 }
@@ -237,7 +237,7 @@ rigToolStart words
 rigToolThread "$( rigToolMsg 000200 'beta, but run alpha right after\nand tell me when done' )$( rigToolMsg 000300 'one more thing' )"
 rigToolCall 60 EscalateDecision "{$rigAsk,\"question\":\"Which check first?\",$rigAskOptions}"
 rigAssert "a decision answered with his words: the verdict, his words on its line, the line under it and his later reply, each once; and the record" \
-	"$rigToolKilled:$( rigToolSaid 'and tell me when done' 'one more thing' ):$( LC_ALL=C grep -c -F 'one more thing' "$rigToolDir/out" ):$( rigToolField status ):$( rigToolField verdict )" \
+	"$rigToolKilled:$( rigToolSaid 'and tell me when done' 'one more thing' ):$( grep -c -F 'one more thing' "$rigToolDir/out" ):$( rigToolField status ):$( rigToolField verdict )" \
 	"no:VERDICT: beta|VERDICT-TEXT: but run alpha right after|2:1:reply-received:beta"
 rigToolStart none
 rigToolThread "$( rigToolMsg 000200 'beta but run alpha right after' )"
@@ -256,14 +256,14 @@ rigToolStart grows
 rigToolThread "$( rigToolMsg 000200 'beta.' )"
 rigToolThread "$( rigToolMsg 000200 'beta.' )$( rigToolMsg 000300 'and one more thing' )" replies.next.json
 rigToolCall 60 EscalateDecision "{$rigAsk,\"question\":\"Which check first?\",$rigAskOptions}"
-rigGrowsFirst="$rigToolKilled:$( rigToolSaid ):$( LC_ALL=C grep -c -F 'and one more thing' "$rigToolDir/out" )"
+rigGrowsFirst="$rigToolKilled:$( rigToolSaid ):$( grep -c -F 'and one more thing' "$rigToolDir/out" )"
 rigToolCall 60 Wait '{"mode":"continue"}'
-rigGrowsReached="$(( ${rigGrowsFirst##*:} + $( LC_ALL=C grep -c -F 'and one more thing' "$rigToolDir/out" ) ))"
+rigGrowsReached="$(( ${rigGrowsFirst##*:} + $( grep -c -F 'and one more thing' "$rigToolDir/out" ) ))"
 rigAssert "the verdict is given, and his next reply with it or by the next Wait, once" \
 	"${rigGrowsFirst%:*}:$rigToolKilled:$rigGrowsReached:$( [ -f "$rigToolDir/replies.next.json" ] && printf unread || printf read )" \
 	"no:VERDICT: beta|none|0:no:1:read"
 
-rigUnknown="$( LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log 2> /dev/null )"
+rigUnknown="$( awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log 2> /dev/null )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 rigAssert "and no model was called"                    "$( [ -e "$rigTmp/model-calls" ] && printf called || printf none )" none
 

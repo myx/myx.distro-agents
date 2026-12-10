@@ -83,12 +83,12 @@ AgentsHarnessDshHooksInstall(){ ## workspace
 		printf '%s\n' "    - id: $agentsDshHooksRowId"
 		printf '%s\n' "      name: '$agentsDshHooksPackage'"
 		printf '%s\n' '      config:'
-		printf '%s\n' "        configPath: '$( printf '%s' "$dshSettings" | LC_ALL=C sed "s/'/''/g" )'"
+		printf '%s\n' "        configPath: '$( printf '%s' "$dshSettings" | sed "s/'/''/g" )'"
 		printf '%s\n' "$agentsDshHooksPatchEnd"
 	} > "$dshProfile/.cordis-row.yml.tmp" || return 1
 
 	if [ -f "$dshPatch" ] ; then
-		LC_ALL=C awk -v begin="$agentsDshHooksPatchBegin" -v end="$agentsDshHooksPatchEnd" -v block="$dshProfile/.cordis-row.yml.tmp" '
+		awk -v begin="$agentsDshHooksPatchBegin" -v end="$agentsDshHooksPatchEnd" -v block="$dshProfile/.cordis-row.yml.tmp" '
 			$0 == begin { while ((getline row < block) > 0) print row ; close(block) ; wrote = 1 ; inBlock = 1 ; next ; }
 			$0 == end { inBlock = 0 ; next ; }
 			inBlock { next ; }
@@ -122,7 +122,7 @@ AgentsHarnessDshHooksInstall(){ ## workspace
 		echo "⛔ ERROR: $agentsDshHooksPackage is not installed in $dshProfile -- the app runs no hooks" >&2
 		return 1
 	fi
-	if [ "$( LC_ALL=C grep -c -x -F -- "    - id: $agentsDshHooksRowId" "$dshPatch" 2>/dev/null || : )" != "1" ] ; then
+	if [ "$( grep -c -x -F -- "    - id: $agentsDshHooksRowId" "$dshPatch" 2>/dev/null || : )" != "1" ] ; then
 		echo "⛔ ERROR: the home patch does not carry $agentsDshHooksRowId exactly once -- the app mounts no bridge" >&2
 		return 1
 	fi

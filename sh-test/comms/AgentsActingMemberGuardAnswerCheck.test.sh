@@ -69,7 +69,7 @@ rigBounded(){ ## output name, seconds, command...
 }
 rigRc(){ cat "$rigTmp/$1.rc" ; }
 rigSaid(){ ## output name, text -- whether its stdout or stderr holds the text
-	LC_ALL=C grep -q -F -- "$2" "$rigTmp/$1.out" "$rigTmp/$1.err" 2> /dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$rigTmp/$1.out" "$rigTmp/$1.err" 2> /dev/null && printf yes || printf no
 }
 
 rigPassCount=0
@@ -95,17 +95,17 @@ echo "-- 1. a Trello operation answers, instead of failing before its body --"
 rigAs trello "$rigTrello" --trello-whoami "$rigMember"
 rigAssert "it does not fail as command not found"               "$( rigSaid trello 'command not found' )" no
 rigAssert "it answers, rc 0"                                    "$( rigRc trello )" 0
-rigAssert "with the acting member's own Trello identity"        "$( LC_ALL=C sed -n 's/^TRELLO_USER_ID=//p' "$rigTmp/trello.out" | sed -n 1p )" "rig-id-1"
+rigAssert "with the acting member's own Trello identity"        "$( sed -n 's/^TRELLO_USER_ID=//p' "$rigTmp/trello.out" | sed -n 1p )" "rig-id-1"
 ## The control for the row above: the operation reached its own Trello call. Without this, a call that
 ## failed earlier for another reason would pass every row here by saying nothing.
-rigAssert "and its own body ran: the Trello endpoint was called" "$( LC_ALL=C grep -c 'members/me' "$rigTmp/curl.log" )" 1
+rigAssert "and its own body ran: the Trello endpoint was called" "$( grep -c 'members/me' "$rigTmp/curl.log" )" 1
 
 echo "-- 2. a wait answers, instead of failing before its own result --"
 : > "$rigTmp/curl.log"
 rigBounded wait 45 "$rigSession" --wait-for-input "$rigMember" --wait-timeout 1
 rigAssert "it does not fail as command not found"               "$( rigSaid wait 'command not found' )" no
 rigAssert "it does not report an error result"                  "$( rigSaid wait 'WAIT-RESULT: ERROR' )" no
-rigAssert "it returns a wait result of its own, rc 0"           "$( rigRc wait ):$( LC_ALL=C grep -c '^WAIT-RESULT: ' "$rigTmp/wait.out" )" "0:1"
+rigAssert "it returns a wait result of its own, rc 0"           "$( rigRc wait ):$( grep -c '^WAIT-RESULT: ' "$rigTmp/wait.out" )" "0:1"
 
 echo
 printf 'ACTING_MEMBER_GUARD_ANSWER: %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"

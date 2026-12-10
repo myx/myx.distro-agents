@@ -46,7 +46,7 @@ esac
 case "$rigMethod" in
 	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"%s"}\n' "$rigUser" ;;
 	chat.postMessage)
-		rigPosted="$( LC_ALL=C sed -n 's/^{"channel":"\([^"]*\)".*/\1/p' "$rigBodyFile" 2> /dev/null | head -1 )"
+		rigPosted="$( sed -n 's/^{"channel":"\([^"]*\)".*/\1/p' "$rigBodyFile" 2> /dev/null | head -1 )"
 		case "$rigPosted" in U*) rigPosted="D${rigPosted#U}" ;; esac
 		rigThread="$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigBodyFile" 2> /dev/null | head -1 )"
 		rigCount=$(( $( cat "$RIG_SCENARIO/posts" 2> /dev/null || echo 0 ) + 1 ))

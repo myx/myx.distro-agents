@@ -36,7 +36,7 @@ rigAssert(){ ## what is asserted, got, want
 rigTokens(){ ## item -- its in and out fields from the rollup's row
 	HOME="$rigTmp/home" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash -c '. "$1" 2> /dev/null ; AgentsSessionTokensRollupRows "$2"' _ "$rigInclude" "$1" 2> /dev/null \
-		| LC_ALL=C awk -F'\t' 'NF >= 5 { print $2 "/" $5 ; exit ; }'
+		| awk -F'\t' 'NF >= 5 { print $2 "/" $5 ; exit ; }'
 }
 
 ## The parent and the item that tracks it, with the tokens headers the rollup sums.

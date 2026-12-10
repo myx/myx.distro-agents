@@ -80,7 +80,7 @@ rigAssert "the body carries the key and the name as the caller gave them" \
 	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v path=key -v dialect=atlassian -f "$rigField" )/$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v path=name -v dialect=atlassian -f "$rigField" )" "PRODUCTS/Products"
 rigAssert "no description is sent when none is asked for" \
 	"$( printf '%s' "$( cat "$rigBody" )" | LC_ALL=C awk -v path=description -v optional=1 -v dialect=atlassian -f "$rigField" 2>/dev/null )" ""
-rigAssert "the created space is printed with its own URL" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 2p )" \
+rigAssert "the created space is printed with its own URL" "$( printf '%s\n' "$rigOut" | sed -n 2p )" \
 	"42	PRODUCTS	Products	https://rig-space.atlassian.invalid/wiki/spaces/PRODUCTS"
 
 rigAnswer 201 '{"id":"43","key":"TEAM","name":"Team","_links":{"base":"https://rig-space.atlassian.invalid/wiki","webui":"/spaces/TEAM"}}'

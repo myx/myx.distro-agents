@@ -82,10 +82,10 @@ rigAssert(){ ## what is asserted, got, want
 
 rigOut="$( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	bash "$rigTool" --slack-conversations-roster --team-member magic-team --identity bot 2>&1 )" || rigRc=$?
-LC_ALL=C grep -q '^auth.test ' "$rigTmp/calls" || rigRefuse "auth.test never reached the fake curl at all, so nothing below would be measured"
+grep -q '^auth.test ' "$rigTmp/calls" || rigRefuse "auth.test never reached the fake curl at all, so nothing below would be measured"
 
-rigAssert "the whole user directory is never fetched" "$( LC_ALL=C grep -c '^users.list ' "$rigTmp/calls" )" 0
-rigAssert "exactly one users.info call per distinct counterparty" "$( LC_ALL=C grep -c '^users.info ' "$rigTmp/calls" )" 2
+rigAssert "the whole user directory is never fetched" "$( grep -c '^users.list ' "$rigTmp/calls" )" 0
+rigAssert "exactly one users.info call per distinct counterparty" "$( grep -c '^users.info ' "$rigTmp/calls" )" 2
 rigAssert "the first counterparty is named" "$( printf '%s' "$rigOut" | grep -c 'counterparty=UCOUNTERPARTY1|handle=alice' )" 1
 rigAssert "the second counterparty is named" "$( printf '%s' "$rigOut" | grep -c 'counterparty=UCOUNTERPARTY2|handle=bob' )" 1
 rigAssert "the roster is reported complete" "$( printf '%s' "$rigOut" | grep -c '^ROSTER_STATUS=complete$' )" 1

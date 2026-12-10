@@ -54,15 +54,15 @@ echo "-- 1. the headers program stands once, and both owners name it there --"
 rigAssert "the one program is in the package's core, where both owners may read it" \
 	"$( [ -f "$rigShared" ] && printf there || printf absent )" there
 rigAssert "the run-record reader names it, in one call" \
-	"$( LC_ALL=C grep -c 'awk -v keys="\$headKeys" -f "\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues\.awk"' "$rigSession" || : )" 1
+	"$( grep -c 'awk -v keys="\$headKeys" -f "\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues\.awk"' "$rigSession" || : )" 1
 rigAssert "the board item reader names it, in one call" \
-	"$( LC_ALL=C grep -c 'awk -v keys="\$headKeys" -f "\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues\.awk"' "$rigItem" || : )" 1
+	"$( grep -c 'awk -v keys="\$headKeys" -f "\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues\.awk"' "$rigItem" || : )" 1
 rigAssert "the run-record reader carries no copy of the program" \
-	"$( LC_ALL=C grep -c 'index( \$0, k\[i\]' "$rigSession" || : )" 0
+	"$( grep -c 'index( \$0, k\[i\]' "$rigSession" || : )" 0
 rigAssert "the board item reader carries no copy either" \
-	"$( LC_ALL=C grep -c 'index( \$0, k\[i\]' "$rigItem" || : )" 0
+	"$( grep -c 'index( \$0, k\[i\]' "$rigItem" || : )" 0
 rigAssert "the one program's body stands once in the package" \
-	"$( cat "$rigSession" "$rigItem" "$rigShared" 2> /dev/null | LC_ALL=C grep -c 'index( \$0, k\[i\]' || : )" 1
+	"$( cat "$rigSession" "$rigItem" "$rigShared" 2> /dev/null | grep -c 'index( \$0, k\[i\]' || : )" 1
 
 echo "-- 2. both readers answer the same values for the same keys --"
 printf -- '---\nspawn-id: rig-run-1\nmember: rig-fixture\nstatus: spawn-started\nsession-comment: a run of this rig\n---\nmark: this body line is no header\n' | rigOwnerSpawnPut rig-run-1 \
@@ -97,7 +97,7 @@ for rigState in $rigAllStates ; do
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || exit 1
 		AgentsToolsBoardItemInto readPath "'"note-20261117T0000Z-$rigState.md"'" || exit 1
 		printf "%s" "${readPath%/*}"
-	' | LC_ALL=C sed 's|^.*/board/||' ) "
+	' | sed 's|^.*/board/||' ) "
 done
 rigAssert "the lookup reaches every state of the one list" "$rigFound" "$rigWant"
 
@@ -113,7 +113,7 @@ rigAssert "a name a live state and the backlog both hold answers the live one" \
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || exit 1
 		AgentsToolsBoardItemInto readPath note-20261117T0000Z-two-states.md || exit 1
 		printf "%s" "${readPath%/*}"
-	' | LC_ALL=C sed 's|^.*/board/||' )" "running"
+	' | sed 's|^.*/board/||' )" "running"
 
 ## An appended state is the case a literal list cannot meet: the vocabulary grows, and no further code changes. The
 ## list is extended, the board's own maker stands the appended state's folder up, the item writer puts one item there,
@@ -129,14 +129,14 @@ rigAssert "a state appended to the one list is made and found with no further co
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || exit 1
 		AgentsToolsBoardItemInto readPath note-20261117T0000Z-appended.md || exit 1
 		printf "%s" "${readPath%/*}"
-	' | LC_ALL=C sed 's|^.*/board/||' )" "rig-new-state"
+	' | sed 's|^.*/board/||' )" "rig-new-state"
 
 ## The one awk a call: the count inside each reader's own body, never the whole include.
 rigBody(){ ## file, function name -- that function's body
-	LC_ALL=C awk -v fn="$2" 'index( $0, fn "()" ) == 1 { inBody = 1 ; next ; } inBody && $0 == "}" { exit ; } inBody { print ; }' "$1"
+	awk -v fn="$2" 'index( $0, fn "()" ) == 1 { inBody = 1 ; next ; } inBody && $0 == "}" { exit ; } inBody { print ; }' "$1"
 }
 rigAssert "the run-record reader makes one awk call in its own body" \
-	"$( rigBody "$rigSession" AgentsSessionRunHeadersInto | LC_ALL=C grep -c 'LC_ALL=C awk' || : )" 1
+	"$( rigBody "$rigSession" AgentsSessionRunHeadersInto | grep -c 'LC_ALL=C awk' || : )" 1
 rigAssert "the board item reader makes one awk call in its own body" \
 	"$( rigBody "$rigItem" AgentsToolsBoardItemHeadersInto | LC_ALL=C grep -c 'LC_ALL=C awk' || : )" 1
 

@@ -90,17 +90,17 @@ rigOne(){ ## inherited data root, the name of its results, the workspace the con
 	printf '%s' "$?" > "$rigTmp/$oneName.rc"
 }
 rigSaid(){ ## results name, fixed text -- how many lines of them hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigTmp/$1.out" 2> /dev/null || :
 }
 rigItemOf(){ ## store path -- the dispatch item this store gained
-	( cd "$1" 2> /dev/null && find . -name 'dispatch-*.md' -type f | LC_ALL=C sed -n '1p' ) 2> /dev/null
+	( cd "$1" 2> /dev/null && find . -name 'dispatch-*.md' -type f | sed -n '1p' ) 2> /dev/null
 }
 rigSaidBoth(){ ## results name, the inherited store, this workspace's own store -- lines naming both
 	LC_ALL=C grep -F "the inherited data root $2 is another workspace's" "$rigTmp/$1.out" 2> /dev/null \
-		| LC_ALL=C grep -c -F "uses $3's own" || :
+		| grep -c -F "uses $3's own" || :
 }
 rigRootRecord(){ ## -- the data-root this workspace's newest session record names
-	LC_ALL=C cat "$rigWs"/.local/agents/sessions/*/data-root 2> /dev/null | LC_ALL=C sed -n '1p'
+	cat "$rigWs"/.local/agents/sessions/*/data-root 2> /dev/null | sed -n '1p'
 }
 
 echo "-- 0. the known positive: a start holding this workspace's own store writes into it --"
@@ -109,7 +109,7 @@ rigOne "$rigOwnStore" own
 rigAssert "the start succeeds"                          "$( cat "$rigTmp/own.rc" )" 0
 rigAssert "and says nothing of another workspace"       "$( rigSaid own 'is another workspace' )" 0
 rigAssert "and its dispatch item is in this store"      "$( [ -n "$( rigItemOf "$rigOwnStore" )" ] && echo item || echo none )" item
-rigAssert "on a store it found with nothing of its own in it" "$( printf '%s\n' "$rigOwnBefore" | LC_ALL=C grep -c . || : )" 0
+rigAssert "on a store it found with nothing of its own in it" "$( printf '%s\n' "$rigOwnBefore" | grep -c . || : )" 0
 rigAssert "and the item is not in the other workspace's store" "$( [ -n "$( rigItemOf "$rigOtherStore" )" ] && echo item || echo none )" none
 
 echo "-- 1 and 2. another workspace's own store: re-resolved, said once, and never written --"
@@ -122,8 +122,8 @@ rigAssert "names both stores in one line, in the words of whichever layer resolv
 rigAssert "its dispatch item is in this workspace's own store" "$( [ -n "$( rigItemOf "$rigOwnStore" )" ] && echo item || echo none )" item
 rigAssert "and the session record names this workspace's own store" "$( rigRootRecord )" "$rigOwnStore"
 rigAssert "the other workspace's store is left exactly as it was found" "$( rigStoreTree "$rigOtherStore" | LC_ALL=C diff -q <( printf '%s\n' "$rigOtherBefore" ) - > /dev/null && echo same || echo changed )" same
-rigAssert "and holds no dispatch item"                  "$( find "$rigOtherStore" -name 'dispatch-*.md' -type f 2> /dev/null | LC_ALL=C grep -c . || : )" 0
-rigAssert "and the other workspace's store holds no audit of this start" "$( printf '%s\n' "$( rigStoreTree "$rigOtherStore" )" | LC_ALL=C grep -c -F 'audit/' || : )" 0
+rigAssert "and holds no dispatch item"                  "$( find "$rigOtherStore" -name 'dispatch-*.md' -type f 2> /dev/null | grep -c . || : )" 0
+rigAssert "and the other workspace's store holds no audit of this start" "$( printf '%s\n' "$( rigStoreTree "$rigOtherStore" )" | grep -c -F 'audit/' || : )" 0
 
 echo "-- 3. a rig configured with its own team data directory keeps it --"
 mkdir -p "$rigWs/.local/.agents" || rigRefuse "the configured directory could not be made"
@@ -135,7 +135,7 @@ rigOne "$rigOtherStore" configured
 rigAssert "the start succeeds"                          "$( cat "$rigTmp/configured.rc" )" 0
 rigAssert "the inherited store is named as another workspace's, and not as a configured directory" "$( rigSaid configured 'is another workspace' ):$( rigSaid configured 'is not the team data' )" "1:0"
 rigAssert "its dispatch item is in the configured directory" "$( [ -n "$( rigItemOf "$rigCfg" )" ] && echo item || echo none )" item
-rigAssert "the configured directory was empty of items before this start" "$( printf '%s\n' "$rigCfgBefore" | LC_ALL=C grep -c . || : )" 0
+rigAssert "the configured directory was empty of items before this start" "$( printf '%s\n' "$rigCfgBefore" | grep -c . || : )" 0
 rigAssert "this workspace's own default store is untouched, because nothing names it" "$( rigStoreTree "$rigOwnStore" | LC_ALL=C diff -q <( printf '%s\n' "$rigOwnBefore" ) - > /dev/null && echo same || echo changed )" same
 rigAssert "and the other workspace's store is untouched" "$( rigStoreTree "$rigOtherStore" | LC_ALL=C diff -q <( printf '%s\n' "$rigOtherBefore" ) - > /dev/null && echo same || echo changed )" same
 

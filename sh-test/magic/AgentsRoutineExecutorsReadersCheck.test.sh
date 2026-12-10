@@ -65,7 +65,7 @@ rigMembers(){ ## value
 ## awk reads no backslash of them.
 rigReader(){ ## file, function (may be empty), call pattern (ERE), old split text (may be empty)
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	RIG_FUNCTION="$2" RIG_CALL="$3" RIG_OLD="$4" LC_ALL=C awk '
+	RIG_FUNCTION="$2" RIG_CALL="$3" RIG_OLD="$4" awk '
 		BEGIN { fn = ENVIRON["RIG_FUNCTION"] ; callPattern = ENVIRON["RIG_CALL"] ; oldText = ENVIRON["RIG_OLD"] ; inBody = ( fn == "" ) ; seen = ( fn == "" ) ; }
 		fn != "" && index( $0, fn "(){" ) == 1 { inBody = 1 ; seen = 1 ; next ; }
 		fn != "" && inBody && $0 == "}" { inBody = 0 ; next ; }
@@ -147,13 +147,13 @@ rigAssert "builtin path: magic-developer (easy) gives magic-developer without (e
 
 echo "-- 4. an entry with a parenthetical answers as it does without one --"
 rigAssert "validator: one member with a parenthetical raises no not-one-member row" \
-	"$( rigValidateRows "$( rigRoutine one 'magic-tester (effort:high)' standalone "$rigCheckpointRows" "$rigTmp" )" | LC_ALL=C grep -c 'not one member' || : )" "0"
+	"$( rigValidateRows "$( rigRoutine one 'magic-tester (effort:high)' standalone "$rigCheckpointRows" "$rigTmp" )" | grep -c 'not one member' || : )" "0"
 rigAssert "validator: two members raise the not-one-member row (control)" \
-	"$( rigValidateRows "$( rigRoutine two 'magic-tester, magic-librarian' standalone "$rigCheckpointRows" "$rigTmp" )" | LC_ALL=C grep -c 'not one member' || : )" "1"
+	"$( rigValidateRows "$( rigRoutine two 'magic-tester, magic-librarian' standalone "$rigCheckpointRows" "$rigTmp" )" | grep -c 'not one member' || : )" "1"
 rigAssert "validator: a runs-at beside magic-team with a parenthetical raises the starts-nothing row" \
-	"$( rigValidateRows "$( rigRoutine team 'magic-team (effort:none)' coworking "$rigAutorunRow" "$rigTmp" )" | LC_ALL=C grep -c 'starts nothing' || : )" "1"
+	"$( rigValidateRows "$( rigRoutine team 'magic-team (effort:none)' coworking "$rigAutorunRow" "$rigTmp" )" | grep -c 'starts nothing' || : )" "1"
 rigAssert "validator: a runs-at beside one member with a parenthetical raises no starts-nothing row (control)" \
-	"$( rigValidateRows "$( rigRoutine solo 'magic-tester (effort:none)' coworking "$rigAutorunRow" "$rigTmp" )" | LC_ALL=C grep -c 'starts nothing' || : )" "0"
+	"$( rigValidateRows "$( rigRoutine solo 'magic-tester (effort:none)' coworking "$rigAutorunRow" "$rigTmp" )" | grep -c 'starts nothing' || : )" "0"
 rigSingle(){ ## routine file
 	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
 		AgentsToolsThisSessionSingleParticipant "$1" ; printf "%s" "$?"' "$1"
@@ -171,7 +171,7 @@ rigAssert "executor test: a member named with a parenthetical is an executor"   
 rigAssert "executor test: the second member of the list is an executor"         "$( rigIsExecutor seat.routine magic-librarian )" "0"
 rigAssert "executor test: a member not named is not an executor (control)"      "$( rigIsExecutor seat.routine magic-coordinator )" "1"
 rigSlots(){ ## routine selector
-	rigShell '"$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --manager-routine-slots "$1" < /dev/null' "$1" | LC_ALL=C awk -F'\t' '$1 == "slot" && $2 == "executors" { printf "%s%s", ( n++ ? "," : "" ), $3 } END { printf "" }'
+	rigShell '"$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --manager-routine-slots "$1" < /dev/null' "$1" | awk -F'\t' '$1 == "slot" && $2 == "executors" { printf "%s%s", ( n++ ? "," : "" ), $3 } END { printf "" }'
 }
 rigRoutine plain 'magic-tester, magic-librarian' standalone '' "$rigMembers/magic-tester" > /dev/null
 rigAssert "console slots: an entry list with parentheticals gives one slot a member" "$( rigSlots magic-tester.seat.routine.md )" "magic-tester,magic-librarian"

@@ -9,7 +9,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-rigWaitSlack="$( LC_ALL=C grep -l '^AgentsWaitReadRendered()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+rigWaitSlack="$( grep -l '^AgentsWaitReadRendered()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigWaitSlack" ] || rigRefuse "no include of the package defines AgentsWaitReadRendered"
 MMDAPP="$MMDAPP" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" > /dev/null || exit 9' rig "$rigWaitSlack" || rigRefuse "the Wait's Slack reader did not load: $rigWaitSlack"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -35,14 +35,14 @@ rigRead(){ ## cache-only (true or empty) -- the read's rc, then the number of se
 		AgentsWaitReadRendered rig-member CRIGTHR01:1700000000.000100 thread "" "$2/render" || readRc=$?
 		printf "%s" "$readRc"
 	' rig-read "$rigWaitSlack" "$rigTmp" 2> "$rigTmp/read.err"
-	printf ':%s' "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/service.calls" )"
+	printf ':%s' "$( awk 'END { print NR ; }' "$rigTmp/service.calls" )"
 }
 
 echo "-- 1. cache-only: a thread the cache did not serve is left as it was, and the service is not read --"
 rigAssert "the read leaves the thread as it was, and makes no read of the service" "$( rigRead true )" "0:0"
 echo "-- 2. control: with no cache-only read, the service is read --"
 rigAssert "the same thread is read from the service" "$( rigRead "" | LC_ALL=C cut -d: -f2 )" "1"
-rigAssert "and its failure passes the error on, and none of the Slack client's per-call lines" "$( LC_ALL=C awk '/^ERROR: rig read failed/ { errorCount++ ; } /^(X-Request-Detail|ACTING_IDENTITY|RESPONSE_BODY_STATE)/ { protocolCount++ ; } END { print ( errorCount + 0 ) ":" ( protocolCount + 0 ) ; }' "$rigTmp/read.err" )" "1:0"
+rigAssert "and its failure passes the error on, and none of the Slack client's per-call lines" "$( awk '/^ERROR: rig read failed/ { errorCount++ ; } /^(X-Request-Detail|ACTING_IDENTITY|RESPONSE_BODY_STATE)/ { protocolCount++ ; } END { print ( errorCount + 0 ) ":" ( protocolCount + 0 ) ; }' "$rigTmp/read.err" )" "1:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT THREAD CACHE ONLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

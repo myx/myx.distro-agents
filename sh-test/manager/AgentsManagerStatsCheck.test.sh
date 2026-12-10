@@ -79,16 +79,16 @@ echo "-- what the Dispatcher refuses, it refuses here, with its status --"
 rigAssert "a key that is none ends 1, nothing on stdout" "$( rigSame --manager-stats-tokens --token-stats --by nothing )" "1 1 same 0"
 rigAssert "a routine with no run ends 1, nothing on stdout" "$( rigSame --manager-stats-routines --routine-stats nothing.routine.md )" "1 1 same 0"
 rigRun "$rigTools" "$rigTmp/n" --manager-stats-tokens --by nothing
-rigAssert "and the error line says what was wrong" "$( LC_ALL=C grep -c -F -- '--by is day, weekday, hour, member, routine, preset, credential or session' "$rigTmp/n.err" || : )" "1"
+rigAssert "and the error line says what was wrong" "$( grep -c -F -- '--by is day, weekday, hour, member, routine, preset, credential or session' "$rigTmp/n.err" || : )" "1"
 
 echo "-- the help pair --"
 rigHelpInclude="$rigPackage/sh-lib/help/Help.DistroAgentsTools.include"
 rigHelpMd="$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md"
 for rigOp in --manager-stats-tokens --manager-stats-routines ; do
-	rigAssert "$rigOp has its syntax echo once, its syntax line once, and its entry once" "$( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -E "^		$rigOp( |\$)" "$rigHelpMd" || : )" "1 1 1"
+	rigAssert "$rigOp has its syntax echo once, its syntax line once, and its entry once" "$( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -E "^		$rigOp( |\$)" "$rigHelpMd" || : )" "1 1 1"
 done
 rigRun "$rigTools" "$rigTmp/h" --help-syntax
-rigAssert "--help-syntax prints both lines" "$( LC_ALL=C grep -c -F -e 'syntax: DistroAgentsTools.fn.sh --manager-stats-tokens' -e 'syntax: DistroAgentsTools.fn.sh --manager-stats-routines' "$rigTmp/h.err" || : )" "2"
+rigAssert "--help-syntax prints both lines" "$( grep -c -F -e 'syntax: DistroAgentsTools.fn.sh --manager-stats-tokens' -e 'syntax: DistroAgentsTools.fn.sh --manager-stats-routines' "$rigTmp/h.err" || : )" "2"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER STATS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

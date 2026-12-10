@@ -92,7 +92,7 @@ AgentsToolsTeamGrantRows(){ ## workspace, permissions.registry|permissions-tags.
 		[ -r "$rowsRoot/.local/agents/$2" ] || continue
 		rowsFiles+=( "$rowsRoot/.local/agents/$2" )
 	done <<< "$( AgentsToolsTeamGrantWorkspaces "$1" )"
-	[ "${#rowsFiles[@]}" -eq 0 ] || LC_ALL=C awk -F: 'NF >= 4' "${rowsFiles[@]}"
+	[ "${#rowsFiles[@]}" -eq 0 ] || awk -F: 'NF >= 4' "${rowsFiles[@]}"
 }
 
 ## Adds a workspace root to the shared grant pointers when it is not there yet, under a
@@ -107,7 +107,7 @@ AgentsToolsTeamGrantPointerUpsert(){ ## workspace
 		[ "$upsertWait" -le 10 ] || return 1
 		sleep 1
 	done
-	if [ ! -f "$upsertFile" ] || ! LC_ALL=C grep -Fxq -- "${1%/}" "$upsertFile" ; then
+	if [ ! -f "$upsertFile" ] || ! grep -Fxq -- "${1%/}" "$upsertFile" ; then
 		printf '%s\n' "${1%/}" >> "$upsertFile" || upsertRc=1
 	fi
 	rmdir "$upsertLock" 2>/dev/null || :
@@ -124,7 +124,7 @@ AgentsToolsTeamMemberIndexText(){ ## workspace
 	indexWs="$( cd "$indexWs" && pwd )" || return 1
 	indexOwn="$indexWs/.local/agents/members.registry"
 	[ -f "$indexOwn" ] || return 0
-	LC_ALL=C awk -F'\t' -v here="$indexWs" '
+	awk -F'\t' -v here="$indexWs" '
 		NF < 5 || $3 == "rules-symlink" || $1 == "" || $1 == "trash" || $2 != here || ($1 in own) { next ; }
 		{ own[$1] = 1 ; print $1 "\t" $5 "\t" $2 "\t" $3 ; }
 	' "$indexOwn"
@@ -146,7 +146,7 @@ AgentsToolsTeamMemberDirectoryText(){
 	[ -f "$directoryShared" ] || directoryShared=/dev/null
 	directoryHomes="${HOME:-}/.agents/magic-team/member-homes.registry"
 	[ -f "$directoryHomes" ] || directoryHomes=/dev/null
-	LC_ALL=C awk -F'\t' '
+	awk -F'\t' '
 		FILENAME == ARGV[1] { if ( $1 != "" && !( $1 in seen ) ) { seen[$1] = 1 ; print $1 "\t" $2 ; } next ; }
 		FILENAME == ARGV[2] { if ( NF >= 2 ) home[$1] = $2 ; next ; }
 		NF < 5 || $3 == "rules-symlink" || $1 == "" || $1 == "trash" || ( $1 in seen ) { next ; }
@@ -188,7 +188,7 @@ AgentsToolsTeamMemberDirectory(){ ## member
 		printf '%s\n' "$directoryRoot/$1"
 		return 0
 	fi
-	directoryFound="$( AgentsToolsTeamMemberDirectoryText | LC_ALL=C awk -F'\t' -v who="$1" '$1 == who { print $2 ; exit ; }' )"
+	directoryFound="$( AgentsToolsTeamMemberDirectoryText | awk -F'\t' -v who="$1" '$1 == who { print $2 ; exit ; }' )"
 	[ -n "$directoryFound" ] && [ -d "$directoryFound" ] || return 1
 	printf '%s\n' "$directoryFound"
 }
@@ -277,7 +277,7 @@ AgentsToolsTeamMemberIndexWrite(){ ## workspace
 	## A temp file of this write's own, by mktemp and never by $$, with its mode set on the
 	## temp (AgentsToolsRegistryWrite, AgentsTools.Registries.include).
 	writeTemp="$( mktemp "$writeDir/members.index.XXXXXX" )" || return 1
-	if ! { printf '%s\n' "$writeText" | LC_ALL=C awk 'NF' > "$writeTemp" && chmod 644 "$writeTemp" && mv -f "$writeTemp" "$writeDir/members.index" ; } ; then
+	if ! { printf '%s\n' "$writeText" | awk 'NF' > "$writeTemp" && chmod 644 "$writeTemp" && mv -f "$writeTemp" "$writeDir/members.index" ; } ; then
 		rm -f "$writeTemp"
 		return 1
 	fi

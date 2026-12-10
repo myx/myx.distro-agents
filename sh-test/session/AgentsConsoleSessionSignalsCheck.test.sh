@@ -44,7 +44,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## still the process that was noted as it started.
 rigEnd(){
 	rigProcNoteFrom "$rigTmp"/*/notes
-	rigProcSignalWithChildren KILL $( cat "$rigTmp"/*/notes 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )
+	rigProcSignalWithChildren KILL $( cat "$rigTmp"/*/notes 2> /dev/null | awk '{ print $1 ; }' )
 	rm -rf -- "$rigTmp"
 }
 trap rigEnd EXIT
@@ -110,7 +110,7 @@ rigStart(){ ## scenario, label
 	startHolder="$( rigValue "$1" "$2" HOLDER_PID )"
 	rigProcNoteFile "$rigTmp/$1/notes" $( rigValue "$1" "$2" CONSOLE_PID ) $startHolder
 	while [ -n "$startHolder" ] && [ -z "$startKid" ] && [ "$startTurns" -gt 0 ] ; do
-		startKid="$( "$rigRealPs" -A -o pid=,ppid= 2> /dev/null | LC_ALL=C awk -v holderPid="$startHolder" '$2 == holderPid { print $1 ; }' )"
+		startKid="$( "$rigRealPs" -A -o pid=,ppid= 2> /dev/null | awk -v holderPid="$startHolder" '$2 == holderPid { print $1 ; }' )"
 		[ -n "$startKid" ] || { sleep 0.2 ; startTurns=$(( startTurns - 1 )) ; }
 	done
 	[ -z "$startKid" ] || rigProcNoteFile "$rigTmp/$1/notes" $startKid
@@ -120,7 +120,7 @@ rigStop(){ ## scenario
 }
 rigBare(){ ## scenario, console or holder -- its pid file made to hold the pid alone, as channels were kept before
 	local bareFile ; bareFile="$( rigValue "$1" s1 CHANNEL_DIR )/$2.pid"
-	LC_ALL=C sed 's/ .*//' "$bareFile" > "$bareFile.rig" && mv "$bareFile.rig" "$bareFile"
+	sed 's/ .*//' "$bareFile" > "$bareFile.rig" && mv "$bareFile.rig" "$bareFile"
 }
 ## The console of a scenario ended hard, as one that died would be: the channel is then stale, its holder left.
 rigConsoleDies(){ ## scenario
@@ -157,7 +157,7 @@ rigLive(){ ## scenario, label of a start -- which of its two processes are still
 	printf '%s' "${liveSaid:-none}"
 }
 rigSaid(){ ## file, fixed text -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 rigKeptForm='^[0-9]+ [A-Z][a-z]{2}_[A-Z][a-z]{2}_[0-9]{1,2}_[0-9:]{8}_[0-9]{4}$'
 
@@ -175,7 +175,7 @@ rigAssert "a console that ignores exit and the polite end is ended by the hard o
 
 echo "-- 2. the pid files hold the pid and when the process began --"
 rigAssert "console.pid and holder.pid each hold one line, the pid the start printed and when it began, as the tooling keeps a process" \
-	"$( LC_ALL=C grep -c -E "$rigKeptForm" "$rigTmp/plain/console.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c "^$( rigValue plain s1 CONSOLE_PID ) " "$rigTmp/plain/console.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c -E "$rigKeptForm" "$rigTmp/plain/holder.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c "^$( rigValue plain s1 HOLDER_PID ) " "$rigTmp/plain/holder.pid.kept" 2> /dev/null || : ) $( cat "$rigTmp/plain/console.pid.kept" "$rigTmp/plain/holder.pid.kept" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1 1 1 1 2"
+	"$( LC_ALL=C grep -c -E "$rigKeptForm" "$rigTmp/plain/console.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c "^$( rigValue plain s1 CONSOLE_PID ) " "$rigTmp/plain/console.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c -E "$rigKeptForm" "$rigTmp/plain/holder.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c "^$( rigValue plain s1 HOLDER_PID ) " "$rigTmp/plain/holder.pid.kept" 2> /dev/null || : ) $( cat "$rigTmp/plain/console.pid.kept" "$rigTmp/plain/holder.pid.kept" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "1 1 1 1 2"
 
 echo "-- 3. a stop: the number another process has taken is not signalled; a pid file with no start is not signalled by the number alone --"
 rigAssert "the process list says that both pids began at another time than their files say: neither is signalled and both live on, nothing is warned of, and the channel is removed all the same" \
@@ -185,7 +185,7 @@ rigAssert "pid files with no start, as channels were kept before: neither proces
 
 echo "-- 4. a start over a stale channel: what is left of it is ended only while it is still the process its file names --"
 rigAssert "control: each of the three channels was stale, its console gone and its holder left, and was made anew" \
-	"$( cat "$rigTmp/stale/s2.err" "$rigTmp/stale-taken/s2.err" "$rigTmp/stale-bare/s2.err" 2> /dev/null | LC_ALL=C grep -c -F 'stale channel found (no live processes), recreating' ) $( cat "$rigTmp/stale/s2.rc" "$rigTmp/stale-taken/s2.rc" "$rigTmp/stale-bare/s2.rc" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "3 0 0 0 "
+	"$( cat "$rigTmp/stale/s2.err" "$rigTmp/stale-taken/s2.err" "$rigTmp/stale-bare/s2.err" 2> /dev/null | grep -c -F 'stale channel found (no live processes), recreating' ) $( cat "$rigTmp/stale/s2.rc" "$rigTmp/stale-taken/s2.rc" "$rigTmp/stale-bare/s2.rc" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "3 0 0 0 "
 rigAssert "the holder left of a stale channel, still the process its file names, is ended, and the new channel has a console and a holder of its own" \
 	"$( rigLive stale s1 ) / $( rigLive stale s2 ) / $( [ "$( rigValue stale s1 HOLDER_PID )" != "$( rigValue stale s2 HOLDER_PID )" ] && echo another-holder )" "none / console holder / another-holder"
 rigAssert "its number taken by another process, the holder a file names is not signalled and lives on, and nothing is warned of" \
@@ -195,7 +195,7 @@ rigAssert "a holder file with no start: nothing is signalled by the number alone
 
 echo "-- a session keeps its processes by the one reading the tooling keeps a process by --"
 rigAssert "the include signals the pid of a file with the comparison of when it began, keeps and reads that through AgentsToolsRunProcessesBegan, and ends no pid by the old names" \
-	"$( rigCode "$rigInclude" | LC_ALL=C grep -c -F '= "$signalLine" ] && kill "-$1" "$signalPid"' ) $( rigCode "$rigInclude" | LC_ALL=C grep -c -F '| AgentsToolsRunProcessesBegan' ) $( rigCode "$rigInclude" | LC_ALL=C grep -c -e '-9 "\$' )" "1 2 0"
+	"$( rigCode "$rigInclude" | grep -c -F '= "$signalLine" ] && kill "-$1" "$signalPid"' ) $( rigCode "$rigInclude" | grep -c -F '| AgentsToolsRunProcessesBegan' ) $( rigCode "$rigInclude" | grep -c -e '-9 "\$' )" "1 2 0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONSOLE SESSION SIGNALS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

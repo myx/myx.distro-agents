@@ -46,7 +46,7 @@ runLaneDir="${HOME:-}/.agents/magic-team/suite-lanes"
 runLaneMine="" runLaneAlone="" runLaneCountNow=1 runLaneWhy=""
 ## A detached run takes its caller's ticket over first, so the caller hands its place on at once.
 if [ -n "${MDAT_SUITE_QUEUE_ADOPT:-}" ] && [ -f "$runQueueDir/$MDAT_SUITE_QUEUE_ADOPT" ] ; then
-	{ LC_ALL=C grep -v -E '^(pid|pstart)=' "$runQueueDir/$MDAT_SUITE_QUEUE_ADOPT" ; printf 'pid=%s\npstart=%s\n' "$$" "$( ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print ; }' )" ; } > "$runQueueDir/.$MDAT_SUITE_QUEUE_ADOPT" \
+	{ LC_ALL=C grep -v -E '^(pid|pstart)=' "$runQueueDir/$MDAT_SUITE_QUEUE_ADOPT" ; printf 'pid=%s\npstart=%s\n' "$$" "$( ps -o lstart= -p "$$" 2> /dev/null | awk '{ $1 = $1 ; print ; }' )" ; } > "$runQueueDir/.$MDAT_SUITE_QUEUE_ADOPT" \
 		&& mv -f "$runQueueDir/.$MDAT_SUITE_QUEUE_ADOPT" "$runQueueDir/$MDAT_SUITE_QUEUE_ADOPT" || {
 		echo "⛔ ERROR: AgentsRunTests.sh: cannot take over its caller's ticket in the machine's line of test runs: $runQueueDir/$MDAT_SUITE_QUEUE_ADOPT" >&2 ; exit 1
 	}
@@ -128,7 +128,7 @@ AgentsRunHandLockNote(){ ## -- what the hand lock's holder wrote in it, on one l
 }
 AgentsRunHandLockOwn(){ ## -- rc 0 when the lock was taken by hand by this run's own caller, for this run
 	[ -n "$runOwnFolder" ] || return 1
-	! LC_ALL=C grep -q '^runner-pid: ' "$runHandLock"/* 2>/dev/null || return 1
+	! grep -q '^runner-pid: ' "$runHandLock"/* 2>/dev/null || return 1
 	case " $( LC_ALL=C awk '{ gsub( /[^A-Za-z0-9._-]/, " " ) ; printf "%s ", $0 ; }' "$runHandLock"/* 2>/dev/null ) " in
 		*" $runOwnFolder "*) return 0 ;;
 	esac
@@ -177,7 +177,7 @@ AgentsRunTicketState(){ ## ticket file, the lane holders now on one line (Agents
 	case "$ticketSession" in *[!A-Za-z0-9._-]*) printf 'gone' ; return 0 ;; esac
 	## This session's own ticket is no place ahead, unless its process died.
 	if [ "$ticketSession" = "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" ] ; then
-		if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] && [ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print ; }' )" != "$ticketPstart" ] ; then printf 'gone' ; else printf 'own' ; fi
+		if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] && [ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | awk '{ $1 = $1 ; print ; }' )" != "$ticketPstart" ] ; then printf 'gone' ; else printf 'own' ; fi
 		return 0
 	fi
 	## The round's clock, set once per pass by the waiting loop; a reader called alone takes its own.
@@ -200,7 +200,7 @@ AgentsRunTicketState(){ ## ticket file, the lane holders now on one line (Agents
 	case "$ticketBeat" in ''|*[!0-9]*) ticketBeat="" ;; *) [ "$(( ticketClock - ticketBeat ))" -gt 120 ] || { printf 'alive' ; return 0 ; } ;; esac
 	## A named process that is gone, or whose number was reused, frees the line.
 	if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] ; then
-		[ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print ; }' )" = "$ticketPstart" ] || { printf 'gone' ; return 0 ; }
+		[ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | awk '{ $1 = $1 ; print ; }' )" = "$ticketPstart" ] || { printf 'gone' ; return 0 ; }
 	fi
 	## A run holding one of the machine's lanes is running and not waiting: its lane's own holder record says it is there.
 	[ "$ticketKind" != check ] || ticketPid=""
@@ -427,7 +427,7 @@ AgentsRunAloneWanted(){ ## test name... -- the tests asking for the machine to i
 	for aloneTest in "$@" ; do
 		alonePath="$( AgentsRunTestPath "$aloneTest" )"
 		[ -f "$alonePath" ] || continue
-		! LC_ALL=C awk 'NR <= 40 && /^## lane: alone[[:space:]]*$/ { aloneFound = 1 ; } END { exit ! aloneFound ; }' "$alonePath" 2>/dev/null || printf ' %s' "$aloneTest"
+		! awk 'NR <= 40 && /^## lane: alone[[:space:]]*$/ { aloneFound = 1 ; } END { exit ! aloneFound ; }' "$alonePath" 2>/dev/null || printf ' %s' "$aloneTest"
 	done
 	return 0
 }
@@ -464,8 +464,8 @@ AgentsRunLaneFreeOne(){ ## lanes to try -- the first free lane number, or nothin
 ## A hand-taken lock, or a runner's without `lanes: yes`, shuts every lane.
 AgentsRunHandLockByHand(){ ## -- rc 0 where the hand lock stands and no run holding it reads the lanes
 	[ -d "$runHandLock" ] || return 1
-	LC_ALL=C grep -q '^runner-pid: ' "$runHandLock"/* 2>/dev/null || return 0
-	LC_ALL=C grep -q '^lanes: yes' "$runHandLock"/* 2>/dev/null && return 1
+	grep -q '^runner-pid: ' "$runHandLock"/* 2>/dev/null || return 0
+	grep -q '^lanes: yes' "$runHandLock"/* 2>/dev/null && return 1
 	return 0
 }
 ## A session's run keeps its folder in that session's output; stated here because a copied runner has no sh-lib.
@@ -509,7 +509,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 			*)
 				turnTierItem="$( LC_ALL=C grep -m1 -oE '(task|dispatch)-[0-9]{8}T[0-9]{4}Z-[A-Za-z0-9.-]+\.md' "$MMDAPP/.local/agents/spawned/$turnTierSession/$turnTierSession.spawn.md" 2> /dev/null )" || :
 				if [ -n "$turnTierItem" ] && command -v DistroAgentsItems.fn.sh > /dev/null 2>&1 ; then
-					MDAT_SUITE_TIER="$( DistroAgentsItems.fn.sh --get-board-item "$turnTierItem" 2> /dev/null | LC_ALL=C awk '/^mark:/ && ! markSeen++ { sub( /^mark: */, "" ) ; print ; }' )" || :
+					MDAT_SUITE_TIER="$( DistroAgentsItems.fn.sh --get-board-item "$turnTierItem" 2> /dev/null | awk '/^mark:/ && ! markSeen++ { sub( /^mark: */, "" ) ; print ; }' )" || :
 				fi
 			;;
 		esac
@@ -524,7 +524,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 		turnBegan="${runTicket#0[abc]-}" ; turnBegan="$(( 10#${turnBegan%%.*} ))"
 	else
 		## Written whole or not at all; pid and start let a waiter judge a dead run at once.
-		printf 'session=%s\norigin=%s\nkind=run\nsince=%s\npid=%s\npstart=%s\n%s' "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" "$MDLT_ORIGIN" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$$" "$( ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print ; }' )" "${turnTierPrefix:+tier=$MDAT_SUITE_TIER
+		printf 'session=%s\norigin=%s\nkind=run\nsince=%s\npid=%s\npstart=%s\n%s' "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" "$MDLT_ORIGIN" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$$" "$( ps -o lstart= -p "$$" 2> /dev/null | awk '{ $1 = $1 ; print ; }' )" "${turnTierPrefix:+tier=$MDAT_SUITE_TIER
 }" > "$runQueueDir/.$runTicket" \
 			&& mv -f "$runQueueDir/.$runTicket" "$runQueueDir/$runTicket" || {
 			echo "⛔ ERROR: AgentsRunTests.sh: cannot stand in the machine's line of test runs: $runQueueDir" >&2 ; exit 1
@@ -591,7 +591,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 		## The hand lock of any other session, taken by hand, shuts every lane: no run starts beside a session on the hand rule.
 		if AgentsRunHandLockByHand ; then
 			## A hand lock and an older runner's lock are named apart.
-			if LC_ALL=C grep -q '^runner-pid: ' "$runHandLock"/* 2>/dev/null ; then
+			if grep -q '^runner-pid: ' "$runHandLock"/* 2>/dev/null ; then
 				turnWhom="the lock $runHandLock, held by a runner from before the lanes: $( AgentsRunHandLockNote ) -- it runs alone on the whole machine, and this one waits for it"
 			else
 				turnWhom="the lock $runHandLock, taken by hand and held by: $( AgentsRunHandLockNote ) -- where that was done for this very run, remove it: the run takes the turn itself"
@@ -715,13 +715,13 @@ runCount="$( grep -c . "$runList" || : )"
 for runLane in $runLaneMine ; do
 	runLaneRecord="$runHandLock/holder.txt"
 	case "$runLane" in 1) ;; *) runLaneRecord="$runLaneDir/lane.$runLane/pid" ;; esac
-	! LC_ALL=C grep -q '^rundir=.' "$runLaneRecord" 2>/dev/null || continue
+	! grep -q '^rundir=.' "$runLaneRecord" 2>/dev/null || continue
 	printf 'checks=%s\nrundir=%s\n' "$runCount" "$runDir" >> "$runLaneRecord" 2>/dev/null || :
 done
 
 ## Read as AgentsToolsRunProcessesBegan reads a start, since a runner copied alone into a rig has no sh-lib.
 AgentsRunHolderLives(){ ## `<pid> <start>` -- rc 0 while that pid is still the process that began then
-	[ "$( LC_ALL=C ps -o pid= -o stat= -o lstart= -p "${1%% *}" 2> /dev/null | LC_ALL=C awk 'NF > 2 && $2 !~ /^Z/ { beganPid = $1 ; $1 = "" ; $2 = "" ; sub( /^ +/, "" ) ; gsub( / +/, "_" ) ; print beganPid, $0 ; }' )" = "$1" ]
+	[ "$( LC_ALL=C ps -o pid= -o stat= -o lstart= -p "${1%% *}" 2> /dev/null | awk 'NF > 2 && $2 !~ /^Z/ { beganPid = $1 ; $1 = "" ; $2 = "" ; sub( /^ +/, "" ) ; gsub( / +/, "_" ) ; print beganPid, $0 ; }' )" = "$1" ]
 }
 
 AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run list
@@ -753,7 +753,7 @@ AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run li
 	[ ! -s "$runDir/$oneName.started" ] || IFS= read -r oneStart < "$runDir/$oneName.started" || :
 	rm -f "$runDir/$oneName.started"
 	oneEnd="$( date +%s )"
-	oneLast="$( LC_ALL=C awk '$0 != "" { lastLine = $0 ; } END { print lastLine ; }' "$runDir/$oneName.log" )"
+	oneLast="$( awk '$0 != "" { lastLine = $0 ; } END { print lastLine ; }' "$runDir/$oneName.log" )"
 	## A test ended at its time limit says so, since 128+ALRM reads as a bare number.
 	[ ! -s "$runDir/$oneName.started.limit" ] || IFS= read -r oneEnded < "$runDir/$oneName.started.limit" || :
 	rm -f "$runDir/$oneName.started.limit"
@@ -849,7 +849,7 @@ AgentsRunYieldGive(){ ## the waiting tickets, a line each
 		sleep 1
 	done
 	for giveLane in $runLaneMine ; do [ "$( AgentsRunLaneHolder "$giveLane" )" != "$$" ] || AgentsRunLaneGive "$giveLane" ; done
-	echo "# AgentsRunTests.sh: gave its lane(s)$runLaneMine back between two checks: $( printf '%s' "$1" | LC_ALL=C grep -c . ) ticket(s) behind it wait for them" >&2
+	echo "# AgentsRunTests.sh: gave its lane(s)$runLaneMine back between two checks: $( printf '%s' "$1" | grep -c . ) ticket(s) behind it wait for them" >&2
 	## A waiter that took a lane may yield in its turn: waiting for it to end would hold this run back for the whole chain while a lane stands free.
 	giveUntil=$(( SECONDS + runYieldBound ))
 	while IFS= read -r giveWaiter ; do
@@ -930,7 +930,7 @@ AgentsRunNarrowWait(){ ## -- `<tests of the narrower request that waits> <tests 
 	[ "$narrowLeft" -gt 0 ] || return 0
 	for narrowFile in "$MDAT_RETEST_YIELD_DIR"/*.request ; do
 		[ -f "$narrowFile" ] || continue
-		narrowCount="$( LC_ALL=C grep -c '^test: ' "$narrowFile" 2> /dev/null || : )"
+		narrowCount="$( grep -c '^test: ' "$narrowFile" 2> /dev/null || : )"
 		case "$narrowCount" in ''|*[!0-9]*|0) continue ;; esac
 		[ "$narrowCount" -lt "$narrowLeft" ] || continue
 		printf '%s %s\n' "$narrowCount" "$narrowLeft"
@@ -982,7 +982,7 @@ AgentsRunStallEnd(){ ## seconds stood still, `finished` where every test has its
 	fi
 	## Pids are read and signalled in one go, none kept: the driver gets TERM, all under it KILL.
 	endSelf="$( exec sh -c 'echo "$PPID"' )"
-	ps -A -o pid= -o ppid= -o comm= 2>/dev/null | LC_ALL=C awk -v rootPid="$$" -v selfPid="$endSelf" '
+	ps -A -o pid= -o ppid= -o comm= 2>/dev/null | awk -v rootPid="$$" -v selfPid="$endSelf" '
 		{ parentOf[ $1 ] = $2 ; commandOf[ $1 ] = $3 ; }
 		END {
 			for ( processId in parentOf ) {
@@ -1149,7 +1149,7 @@ exec 8<&- 9<&-
 			if [ -n "$runEnded" ] ; then
 				runTimedOut=$(( runTimedOut + 1 ))
 				runKind=" kind=TIMEOUT"
-			elif LC_ALL=C grep -q -F 'refusing to report a result' "$runDir/$runName.log" 2>/dev/null ; then
+			elif grep -q -F 'refusing to report a result' "$runDir/$runName.log" 2>/dev/null ; then
 				runRefused=$(( runRefused + 1 ))
 				runKind=" kind=REFUSED"
 			else
@@ -1162,7 +1162,7 @@ exec 8<&- 9<&-
 	## Every red is named, since a count alone sends nobody to the work.
 	if [ "$runUnowned" -gt 0 ] ; then
 		printf 'UNOWNED-TESTS %s\n' "$runUnowned"
-		printf '%s' "$runUnownedRows" | LC_ALL=C sort | LC_ALL=C sed 's/^/  /'
+		printf '%s' "$runUnownedRows" | LC_ALL=C sort | sed 's/^/  /'
 	fi
 	[ -z "$runStalled" ] || echo "STALLED  never ran $runNeverCount  never ended $runOpenCount"
 	## The totals line keeps its shape, which checks read; FAIL is every check that did not pass.
@@ -1178,14 +1178,14 @@ while IFS= read -r runFolderOld ; do
 	[ ! -r "$runFolderOld/runner.pid" ] || IFS= read -r runFolderPid < "$runFolderOld/runner.pid" || :
 	case "$runFolderPid" in ''|*[!0-9]*) ;; *) ! kill -0 "$runFolderPid" 2> /dev/null || continue ;; esac
 	rm -rf -- "$runFolderOld"
-done < <( printf '%s\n' "${runDir%/*}"/2*/ | LC_ALL=C sort -r | LC_ALL=C sed 1,40d )
+done < <( printf '%s\n' "${runDir%/*}"/2*/ | LC_ALL=C sort -r | sed 1,40d )
 ## Every run sweeps the rigs nobody holds, by the rules of AgentsRunSweep.sh.
 env -u MDAT_SUITE_QUEUE_ADOPT MDAT_SUITE_TESTDIR="$runTestDir" "$BASH" "$runTestDir/runner/AgentsRunSweep.sh" --sweep-rigs 24 2> /dev/null | LC_ALL=C grep -e '^sweep: removed ' >&2 || :
 
 echo "---" >&2
 grep '^FAIL' "$runDir/summary.txt" || :
 ## Unowned reds are named on the console too.
-LC_ALL=C awk '/^UNOWNED-TESTS/ { print ; namedSection = 1 ; next ; } namedSection && /^  / { print ; next ; } namedSection { exit ; }' "$runDir/summary.txt" 2> /dev/null || :
+awk '/^UNOWNED-TESTS/ { print ; namedSection = 1 ; next ; } namedSection && /^  / { print ; next ; } namedSection { exit ; }' "$runDir/summary.txt" 2> /dev/null || :
 tail -n 1 "$runDir/summary.txt"
 if [ -n "$runNoWatch" ] ; then
 	echo "⛔ ERROR: AgentsRunTests.sh: this run was ended because no stall watch was left beside it: nothing was watching it for a run that stood still, so it was ended with the checks it had. Never ran, $runNeverCount of $runCount test(s):${runNever:- none}. Started and never ended, $runOpenCount:${runOpen:- none}. What did end is in $runDir/summary.txt, and the note of this in $runDir/stalled.txt" >&2

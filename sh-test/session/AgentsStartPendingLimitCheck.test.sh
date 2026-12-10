@@ -74,7 +74,7 @@ rigItem(){ ## file name, then header lines -- one board item, written by the boa
 rigReset(){ rm -f "$rigPending"/*.md "$rigSpawnLog" "$rigItemsLog" "$rigLimitLog" ; rigLimitLine="" ; }
 rigSpawned(){ [ -f "$rigSpawnLog" ] && wc -l < "$rigSpawnLog" | tr -d ' ' || printf '0' ; }
 rigLimitReads(){ [ -f "$rigLimitLog" ] && wc -l < "$rigLimitLog" | tr -d ' ' || printf '0' ; }
-rigFirst(){ [ -f "$rigSpawnLog" ] && LC_ALL=C awk 'NR == 1 { print $1 ; }' "$rigSpawnLog" || printf 'none' ; }
+rigFirst(){ [ -f "$rigSpawnLog" ] && awk 'NR == 1 { print $1 ; }' "$rigSpawnLog" || printf 'none' ; }
 rigRunPass(){ rigOut="$( AgentsToolsScheduleStartPending 2>&1 )" ; }
 
 echo "-- 1. at the limit nothing starts --"
@@ -83,14 +83,14 @@ rigItem task-20261101T0000Z-a.md 'approved-by: human-owner' 'owner: magic-develo
 rigLimitLine="3 3" ; rigRunPass
 rigAssert "at the limit the approved item is not spawned and not moved to running" \
 	"$( rigSpawned ):$( [ -f "$rigItemsLog" ] && echo moved || echo untouched )" "0:untouched"
-rigAssert "and the line names the limit and what runs" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'start-pending: held by the spawn limit, 3 live runs of 3 allowed, and the runs counted are: none, nothing started' )" 1
+rigAssert "and the line names the limit and what runs" "$( printf '%s\n' "$rigOut" | grep -c -F 'start-pending: held by the spawn limit, 3 live runs of 3 allowed, and the runs counted are: none, nothing started' )" 1
 rigLimitLine="3 3 run-a run-b" ; rigRunPass
-rigAssert "a held line carries the runs the cap counted, so a reader can check them" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'start-pending: held by the spawn limit, 3 live runs of 3 allowed, and the runs counted are: run-a run-b, nothing started' )" 1
+rigAssert "a held line carries the runs the cap counted, so a reader can check them" "$( printf '%s\n' "$rigOut" | grep -c -F 'start-pending: held by the spawn limit, 3 live runs of 3 allowed, and the runs counted are: run-a run-b, nothing started' )" 1
 rigReset
 rigItem task-20261101T0000Z-a.md 'approved-by: human-owner' 'owner: magic-developer'
 rigRunPass
 rigAssert "CONTROL: under the limit the same item is spawned and moved to running first" \
-	"$( rigSpawned ):$( LC_ALL=C awk 'NR == 1 { print $1 ; }' "$rigItemsLog" )" "1:--advance-to-running"
+	"$( rigSpawned ):$( awk 'NR == 1 { print $1 ; }' "$rigItemsLog" )" "1:--advance-to-running"
 
 echo "-- 2. the limit is read only when an item can start --"
 rigReset

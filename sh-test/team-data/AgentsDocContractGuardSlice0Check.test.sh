@@ -47,7 +47,7 @@ mkdir -p "$rigDir"
 
 echo "-- 1. the registry states its four columns --"
 rigAssert "the registry exists" "$( [ -f "$rigRegistry" ] && printf yes || printf no )" yes
-rigAssert "its header names the four columns" "$( LC_ALL=C grep -c '^#   kind' "$rigRegistry" )" 1
+rigAssert "its header names the four columns" "$( grep -c '^#   kind' "$rigRegistry" )" 1
 
 echo "-- 2. the decision function allows an unregistered path, the validator never reached --"
 rigDecision="$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigTmp" bash -c '
@@ -63,13 +63,13 @@ rigPayload='{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"Writ
 printf '%s\n' "$rigPayload" | ( cd "$rigTmp" && MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" HOME="$rigTmp/home" \
 	bash "$rigTool" --intern-mcp-server --run ) > "$rigTmp/wire" 2> "$rigTmp/err" || :
 rigAssert "Write landed" "$( [ -f "$rigDir/w.md" ] && printf yes || printf no )" yes
-rigAssert "Write refused nothing" "$( LC_ALL=C grep -c 'document-contract guard refused' "$rigTmp/err" )" 0
+rigAssert "Write refused nothing" "$( grep -c 'document-contract guard refused' "$rigTmp/err" )" 0
 
 rigPayload='{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"Edit","arguments":{"path":"'"$rigDir"'/w.md","old_text":"# w","new_text":"# ww"}}}'
 printf '%s\n' "$rigPayload" | ( cd "$rigTmp" && MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" HOME="$rigTmp/home" \
 	bash "$rigTool" --intern-mcp-server --run ) > "$rigTmp/wire" 2> "$rigTmp/err" || :
-rigAssert "Edit landed" "$( LC_ALL=C grep -q '# ww' "$rigDir/w.md" && printf yes || printf no )" yes
-rigAssert "Edit refused nothing" "$( LC_ALL=C grep -c 'document-contract guard refused' "$rigTmp/err" )" 0
+rigAssert "Edit landed" "$( grep -q '# ww' "$rigDir/w.md" && printf yes || printf no )" yes
+rigAssert "Edit refused nothing" "$( grep -c 'document-contract guard refused' "$rigTmp/err" )" 0
 
 echo "-- 5. the native hook answers nothing for an unregistered path --"
 rigPayload='{"session_id":"s-rig","cwd":"'"$rigTmp"'","hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'"$rigDir"'/n.md","content":"x"}}'
@@ -78,13 +78,13 @@ rigAssert "hook answers nothing (allow)" "$rigOut" ""
 
 echo "-- 6. the hook is native-only, and the harness hook list leaves it out --"
 rigAssert "policy: class native, matcher Edit|Write|MultiEdit" \
-	"$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyHookRecords' | LC_ALL=C awk -F'\t' '$5 == "document-contract-guard.sh" { print $1 ":" $2 ":" $4 ; }' )" \
+	"$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyHookRecords' | awk -F'\t' '$5 == "document-contract-guard.sh" { print $1 ":" $2 ":" $4 ; }' )" \
 	"PreToolUse:native:Edit|Write|MultiEdit"
 rigAssert "harness list leaves it out, no fault" "$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 	. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; . "'"$rigHere"'/harness/AgentsHarnessHooksLoad.include"
 	harnessHooksList="" harnessHooksFault="" harnessHooksSkipped=0
 	AgentsHarnessHooksFromRecords "$( AgentsToolsClientToolPolicyHookRecords )"
-	printf "%s:%s" "[$harnessHooksFault]" "$( printf "%s" "$harnessHooksList" | LC_ALL=C grep -c document-contract-guard )"
+	printf "%s:%s" "[$harnessHooksFault]" "$( printf "%s" "$harnessHooksList" | grep -c document-contract-guard )"
 ' )" "[]:0"
 
 if [ "$rigFail" -ne 0 ] ; then

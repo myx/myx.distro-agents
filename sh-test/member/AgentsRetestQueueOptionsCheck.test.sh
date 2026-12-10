@@ -51,7 +51,7 @@ rigWaitingTests(){ ## -- the request files that wait, by their test lines, one r
 	local testsFile
 	for testsFile in "$rigQueue/waiting"/*.request ; do
 		[ -f "$testsFile" ] || continue
-		LC_ALL=C sed -n 's/^test: //p' "$testsFile" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+		sed -n 's/^test: //p' "$testsFile" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 		printf '\n'
 	done
 }
@@ -66,12 +66,12 @@ rigAssert "--no-wait is the same" "$rigRc $( rigField "$rigQueue/waiting/$rigId.
 rigAsk "$rigTmp/p1c" --by rig-builder --why 'last counts' --wait --no-wait RigOne
 rigAssert "of the two flags the last counts" "$rigRc $( rigField "$rigQueue/waiting/$rigId.request" priority )" "0 no-wait"
 rigAsk "$rigTmp/p1d" --by rig-builder --why 'unknown' --soon RigOne
-rigAssert "an option it does not know is refused, and the syntax names the flags" "$rigRc $( LC_ALL=C grep -c -F -- '[--wait|--no-wait]' "$rigTmp/p1d.err" ) $( LC_ALL=C grep -c -F -- 'unknown option: --soon' "$rigTmp/p1d.err" )" "1 1 1"
+rigAssert "an option it does not know is refused, and the syntax names the flags" "$rigRc $( LC_ALL=C grep -c -F -- '[--wait|--no-wait]' "$rigTmp/p1d.err" ) $( grep -c -F -- 'unknown option: --soon' "$rigTmp/p1d.err" )" "1 1 1"
 
 echo "-- 2. project --"
 rigFresh
 rigAsk "$rigTmp/j2" --by rig-builder --why 'none registered' --project "$rigProject"
-rigAssert "a project nothing is registered for is refused, saying where to register, and queues nothing" "$rigRc $( LC_ALL=C grep -c -F -- 'no test is registered for the project' "$rigTmp/j2.err" ) $( rigHolds waiting )" "1 1 0"
+rigAssert "a project nothing is registered for is refused, saying where to register, and queues nothing" "$rigRc $( grep -c -F -- 'no test is registered for the project' "$rigTmp/j2.err" ) $( rigHolds waiting )" "1 1 0"
 rigRegister RigOne RigTwo
 rigAsk "$rigTmp/j2b" --by rig-builder --why 'the project' --project "$rigProject"
 rigAssert "the tests registered for the project are queued, and only those (RigThree is not registered)" "$rigRc [$( rigWaitingTests )]" "0 [RigOne RigTwo]"
@@ -88,7 +88,7 @@ rigRegister RigThree
 rm -f "$( rigRoot live )/myx/myx.distro-agents/sh-test/RigThree.test.sh"
 rigAsk "$rigTmp/j2e" --by rig-builder --why 'one row has no script' --project "$rigProject"
 rigAssert "a row whose script is gone is left out and named once, and the rest of the project queues" \
-	"$rigRc [$( rigWaitingTests )] $( LC_ALL=C grep -c -F -- 'RigThree, whose script is not there any more' "$rigTmp/j2e.err" )" "0 [RigOne RigTwo] 1"
+	"$rigRc [$( rigWaitingTests )] $( grep -c -F -- 'RigThree, whose script is not there any more' "$rigTmp/j2e.err" )" "0 [RigOne RigTwo] 1"
 
 echo "-- 3. a waiting call --"
 rigFresh
@@ -113,7 +113,7 @@ rigScript=DistroAgentsTools ; rigCall "$rigTmp/w4" --retest-queue --by rig-third
 rigUntil "retest-" "$rigTmp/w4.out" || rigRefuse "the call with --wait did not say its request id"
 rigOp "$rigTmp/d4" --retest-drain
 rigEnd "$rigWaitPid"
-rigAssert "a test that fails: the call says FAIL, and ends with rc 1" "$rigRc $( LC_ALL=C grep -c '^RETEST retest-.* FAIL -- asked by rig-third about live: 0 passed, FAILED: RigOne -- fails$' "$rigTmp/w4.out" )" "1 1"
+rigAssert "a test that fails: the call says FAIL, and ends with rc 1" "$rigRc $( grep -c '^RETEST retest-.* FAIL -- asked by rig-third about live: 0 passed, FAILED: RigOne -- fails$' "$rigTmp/w4.out" )" "1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RETEST QUEUE OPTIONS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

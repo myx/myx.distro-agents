@@ -79,7 +79,7 @@ rigWait(){ ## pending id -- one Wait on the question, in a session of its own; t
 		bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "rig-miss-$1" --wait-source "ask:$1" --wait-timeout 12 --wait-poll-interval 1 ) > "$rigTmp/out" 2> "$rigTmp/err"
 }
 rigHas(){ ## text -- how many lines of the last result hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigTmp/out" || :
+	grep -c -F -- "$1" "$rigTmp/out" || :
 }
 rigFirst(){ LC_ALL=C sed -n 1p "$rigTmp/out" ; }
 rigRecord(){ ## id, status, thread-ts, follow-floor (may be empty), identity (user|bot)
@@ -97,7 +97,7 @@ printf '{"ok":true,"messages":[%s,{"ts":"1700000003.000101","thread_ts":"1700000
 rigRecord rig-ask-one reply-pending 1700000001.000101 "" user
 rigWait rig-ask-one
 rigAssert "a record that says the user identity asked, the conversation the bot's own: the owner's reply arrives" "$( rigFirst ) $( rigHas RIG-REPLY-ONE )" "WAIT-RESULT: RECEIVED 1"
-rigAssert "and the question is not left unread (the owner DM of the rig cannot be opened, which the defaults may say)" "$( LC_ALL=C grep '^WAIT-NEVER-READ' "$rigTmp/out" | LC_ALL=C grep -c 'ask:rig-ask-one' || : )" "0"
+rigAssert "and the question is not left unread (the owner DM of the rig cannot be opened, which the defaults may say)" "$( LC_ALL=C grep '^WAIT-NEVER-READ' "$rigTmp/out" | grep -c 'ask:rig-ask-one' || : )" "0"
 rm -f "$rigScenario/bot-only"
 
 echo "-- 2. a reply after a readback --"
@@ -147,7 +147,7 @@ printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGOWNER","text":"RIG-M3"},{"
 	RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" \
 	bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "rig-miss-posts" --wait-timeout 12 --wait-poll-interval 1 ) > "$rigTmp/out" 2> "$rigTmp/err"
 rigUnder(){ ## message marker -- the posts whose heading the marker stands under, comma-separated
-	LC_ALL=C awk -v markText="$1" '/^# replies to your post / { postId = $NF ; sub(/^.*:/, "", postId) ; } index( $0, markText ) { printf "%s%s", sepText, postId ; sepText = "," ; }' "$rigTmp/out"
+	awk -v markText="$1" '/^# replies to your post / { postId = $NF ; sub(/^.*:/, "", postId) ; } index( $0, markText ) { printf "%s%s", sepText, postId ; sepText = "," ; }' "$rigTmp/out"
 }
 rigAssert "M1 stands once, under the first post, the latest one above it" "$( rigUnder RIG-M1 )" "$rigPostOne"
 rigAssert "M2 stands once, under the second post" "$( rigUnder RIG-M2 )" "$rigPostTwo"
@@ -171,9 +171,9 @@ echo "-- 6. a named set replaces the stored one, the floor stands beside it, and
 
 printf '{"ok":true,"messages":[],"has_more":false}\n' > "$rigScenario/history.json"
 : > "$rigWs/named-a.txt" ; : > "$rigWs/named-b.txt"
-rigSourcesOf(){ LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/out" | sed -n 1p ; }
+rigSourcesOf(){ sed -n 's/^# sources: //p' "$rigTmp/out" | sed -n 1p ; }
 rigDefault rig-miss-named --wait-source "file:$rigWs/named-a.txt"
-rigAssert "a default call naming a source watches it in place of the defaults: the file, and no team channel or owner DM" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e slack:magic-team -e slack:human-owner ):$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" )" "0:1"
+rigAssert "a default call naming a source watches it in place of the defaults: the file, and no team channel or owner DM" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | grep -c -x -e slack:magic-team -e slack:human-owner ):$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" )" "0:1"
 rigDefault rig-miss-named --wait-source "file:$rigWs/named-b.txt"
 rigAssert "and the next call, naming another, replaces the first in the stored set: only the second file" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" -e "file:$rigWs/named-b.txt" )" "1"
 rigDefault rig-miss-named
@@ -181,24 +181,24 @@ rigAssert "a call naming nothing goes back to the defaults: the team channel and
 ( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" bash "$rigTools" --wait-for-input --team-member "$rigMember" --unwait "file:$rigWs/named-a.txt" --wait-session-id rig-miss-named ) > "$rigTmp/out" 2> "$rigTmp/err"
 rigDefault rig-miss-named
 rigAssert "a file that left the stored set stays out, and --unwait of it changes nothing" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" ) $( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-b.txt" )" "0 0"
-rigAssert "the header says which session thread is on record for the session, or that none is" "$( LC_ALL=C grep -c '^# session thread: ' "$rigTmp/out" )" "1"
+rigAssert "the header says which session thread is on record for the session, or that none is" "$( grep -c '^# session thread: ' "$rigTmp/out" )" "1"
 rigStateDir="$rigWs/.local/agents/sessions/rig-miss-floors/wait"
 mkdir -p "$rigStateDir"
 printf 'sources: replies:rig-miss-floors slack:magic-team\naddressee: \ninclude-own: false\nfloor slack:magic-team 1700000100.000001\nfloor slack:CGONE0001 1700000200.000001\nfloor slack:human-owner 1700000300.000001\n' > "$rigStateDir/state"
 rigStart="$( date +%s )"
 rigDefault rig-miss-floors
-rigAssert "the floor of a source of the stored set is used; a source that comes back after a gap starts at the wait's start, not at a stale floor stored for it" "$( LC_ALL=C sed -n 's/^# filters: .*floors=\(.*\) addressee=.*$/\1/p' "$rigTmp/out" | LC_ALL=C tr ' ' '\n' | LC_ALL=C awk -F= -v startStamp="$rigStart" '$1 == "slack:magic-team" { printf "kept=%s ", $2 ; } $1 == "slack:human-owner" { printf "back=%s", ( $2 + 0 >= startStamp - 2 ) ? "start" : "stale" ; }' )" "kept=1700000100.000001 back=start"
-rigAssert "a floor stored for a source that is not in the set is dropped when the state is written" "$( LC_ALL=C grep -c 'slack:CGONE0001' "$rigStateDir/state" || : )" "0"
+rigAssert "the floor of a source of the stored set is used; a source that comes back after a gap starts at the wait's start, not at a stale floor stored for it" "$( sed -n 's/^# filters: .*floors=\(.*\) addressee=.*$/\1/p' "$rigTmp/out" | LC_ALL=C tr ' ' '\n' | awk -F= -v startStamp="$rigStart" '$1 == "slack:magic-team" { printf "kept=%s ", $2 ; } $1 == "slack:human-owner" { printf "back=%s", ( $2 + 0 >= startStamp - 2 ) ? "start" : "stale" ; }' )" "kept=1700000100.000001 back=start"
+rigAssert "a floor stored for a source that is not in the set is dropped when the state is written" "$( grep -c 'slack:CGONE0001' "$rigStateDir/state" || : )" "0"
 
 echo "-- 7. a thread Slack refuses as not visible is read once, said once, and not read again --"
 rigReads(){ ## how many reads of a thread the last Wait made
-	LC_ALL=C grep -c '^conversations.replies ' "$rigScenario/calls" || :
+	grep -c '^conversations.replies ' "$rigScenario/calls" || :
 }
 : > "$rigScenario/gone"
 rigRecord rig-ask-gone reply-pending 1700000001.000101 "" bot
 rigWait rig-ask-gone
 rigAssert "an ask of the bot, its thread in a conversation no identity is in: the first Wait reads it once, though it ran many rounds" "$( rigReads )" "1"
-rigAssert "the result says it once, naming the thread" "$( LC_ALL=C grep '^# not visible: ' "$rigTmp/out" | LC_ALL=C grep -c -F 'thread DRIG00001:1700000001.000101 could not be read as the team bot' || : ) $( rigHas '# not visible' )" "1 1"
+rigAssert "the result says it once, naming the thread" "$( LC_ALL=C grep '^# not visible: ' "$rigTmp/out" | grep -c -F 'thread DRIG00001:1700000001.000101 could not be read as the team bot' || : ) $( rigHas '# not visible' )" "1 1"
 rigAssert "and the open ask is the one named as having made the Wait read it" "$( rigHas 'it was read for the open ask rig-ask-gone' )" "1"
 rigAssert "the refusal is kept beside the ask's record" "$( [ -f "$rigWs/.local/agents/pending/rig-ask-gone.unseen" ] && echo kept || echo none )" "kept"
 rigWait rig-ask-gone
@@ -222,8 +222,8 @@ rigGonePosts(){ ## one Wait over the run's own posts
 : > "$rigScenario/calls"
 rigGonePosts
 rigAssert "a post of the run, its thread in such a conversation: the first Wait makes the one read of it (the account, the bot, the bot again), not one a look" "$( [ "$( rigReads )" -le 3 ] && echo once || echo repeated )" "once"
-rigAssert "the result says it once, naming the thread and the post" "$( LC_ALL=C grep '^# not visible: ' "$rigTmp/out" | LC_ALL=C grep -c -F "thread DRIG00001:$rigGonePost could not be read as magic-tester's own account and the team bot" || : ) $( rigHas 'it was read for your post' )" "1 1"
-rigAssert "the post's line in the record carries the refusal" "$( LC_ALL=C grep -c ' unseen$' "$rigSessionDir/last-own-post" || : )" "1"
+rigAssert "the result says it once, naming the thread and the post" "$( LC_ALL=C grep '^# not visible: ' "$rigTmp/out" | grep -c -F "thread DRIG00001:$rigGonePost could not be read as magic-tester's own account and the team bot" || : ) $( rigHas 'it was read for your post' )" "1 1"
+rigAssert "the post's line in the record carries the refusal" "$( grep -c ' unseen$' "$rigSessionDir/last-own-post" || : )" "1"
 : > "$rigScenario/calls"
 rigGonePosts
 rigAssert "the next Wait reads no thread of it and does not say it again" "$( rigReads ) $( rigHas '# not visible' )" "0 0"
@@ -235,7 +235,7 @@ printf '{"ok":true,"messages":[%s,{"ts":"1700000003.000101","thread_ts":"1700000
 rigRecord rig-ask-asbot reply-pending 1700000001.000101 "" bot
 rigWait rig-ask-asbot
 rigAssert "the owner's reply typed under the bot's thread arrives" "$( rigFirst ) $( rigHas RIG-BOT-ASK-REPLY )" "WAIT-RESULT: RECEIVED 1"
-rigAssert "and no read of it was made as the user identity" "$( LC_ALL=C grep -c '^conversations.replies user ' "$rigScenario/calls" || : )" "0"
+rigAssert "and no read of it was made as the user identity" "$( grep -c '^conversations.replies user ' "$rigScenario/calls" || : )" "0"
 rm -f "$rigScenario/bot-only"
 
 echo "-- 9. an open ask's refused thread is tried again after the hour, a closed ask's never --"
@@ -243,12 +243,12 @@ echo "-- 9. an open ask's refused thread is tried again after the hour, a closed
 rigMark="$rigWs/.local/agents/pending/rig-ask-hour.unseen"
 rigRecord rig-ask-hour reply-pending 1700000001.000101 "" bot
 rigWait rig-ask-hour
-rigAssert "the first refusal is told, and its mark holds the moment of it" "$( rigHas '# not visible' ) $( LC_ALL=C awk '{ print ( $4 + 0 > 1700000000 ? "stamped" : "bare" ) ; }' "$rigMark" )" "1 stamped"
-rigAssert "it says the conversation is of another Slack than the one read, as the call's own diagnostic does, and names the ask" "$( LC_ALL=C grep '^# not visible: ' "$rigTmp/out" | LC_ALL=C grep -c -F -e 'channel_not_found: that conversation is of another Slack than the one read (the Slack ' -e 'it was read for the open ask rig-ask-hour, and it is looked at again once an hour' || : )" "1"
+rigAssert "the first refusal is told, and its mark holds the moment of it" "$( rigHas '# not visible' ) $( awk '{ print ( $4 + 0 > 1700000000 ? "stamped" : "bare" ) ; }' "$rigMark" )" "1 stamped"
+rigAssert "it says the conversation is of another Slack than the one read, as the call's own diagnostic does, and names the ask" "$( LC_ALL=C grep '^# not visible: ' "$rigTmp/out" | grep -c -F -e 'channel_not_found: that conversation is of another Slack than the one read (the Slack ' -e 'it was read for the open ask rig-ask-hour, and it is looked at again once an hour' || : )" "1"
 printf 'bot magic-tester DRIG00001:1700000001.000101 %s\n' "$(( $( date +%s ) - 3700 ))" > "$rigMark"
 rigWait rig-ask-hour
 rigAssert "an open ask whose refusal is an hour old is tried again: one read, and nothing said again" "$( rigReads ) $( rigHas '# not visible' )" "1 0"
-rigAssert "its mark moves to the new moment, so the next try is an hour on" "$( LC_ALL=C awk -v nowStamp="$( date +%s )" '{ print ( nowStamp - $4 < 900 ? "moved" : "old" ) ; }' "$rigMark" )" "moved"
+rigAssert "its mark moves to the new moment, so the next try is an hour on" "$( awk -v nowStamp="$( date +%s )" '{ print ( nowStamp - $4 < 900 ? "moved" : "old" ) ; }' "$rigMark" )" "moved"
 rigWait rig-ask-hour
 rigAssert "and a Wait before that hour is out reads nothing of it" "$( rigReads )" "0"
 printf 'bot magic-tester DRIG00001:1700000001.000101 %s\n' "$(( $( date +%s ) - 3700 ))" > "$rigMark"
@@ -274,10 +274,10 @@ rigSendAs(){ ## flags -- one send to the owner's conversation, its report in err
 printf '{"ok":true,"messages":[%s],"has_more":false}\n' "$rigQuestion" > "$rigScenario/replies.json"
 : > "$rigScenario/is-im" ; : > "$rigScenario/im-peer"
 rigSendAs --identity-bot
-rigAssert "a post under the bot says so" "$( LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$rigTmp/err" ) $( LC_ALL=C grep -rigMsgOne -e ERROR "$rigTmp/err" | LC_ALL=C cut -c1-250 )" "bot "
+rigAssert "a post under the bot says so" "$( sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$rigTmp/err" ) $( LC_ALL=C grep -rigMsgOne -e ERROR "$rigTmp/err" | LC_ALL=C cut -c1-250 )" "bot "
 : > "$rigScenario/bot-post-refused"
 rigSendAs --identity-bot
-rigAssert "a post the bot was refused, which went out under the member's own account, says that" "$( LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$rigTmp/err" )" "user"
+rigAssert "a post the bot was refused, which went out under the member's own account, says that" "$( sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$rigTmp/err" )" "user"
 rm -f "$rigScenario/bot-post-refused" "$rigScenario/is-im" "$rigScenario/im-peer"
 rigOwnId="rig-own-id"
 mkdir -p "$rigWs/.local/agents/sessions/$rigOwnId"
@@ -302,13 +302,13 @@ printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"post by the
 	RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" \
 	bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "rig-miss-bot-post" --wait-timeout 12 --wait-poll-interval 1 ) > "$rigTmp/out" 2> "$rigTmp/err"
 rigAssert "a post made under the bot, in a conversation only the bot is in: its reply arrives" "$( rigHas RIG-BOT-POST-REPLY )" "1"
-rigAssert "and the thread was read as the bot, never as the member's account" "$( LC_ALL=C grep -c '^conversations.replies user ' "$rigScenario/calls" || : )" "0"
+rigAssert "and the thread was read as the bot, never as the member's account" "$( grep -c '^conversations.replies user ' "$rigScenario/calls" || : )" "0"
 rm -f "$rigScenario/bot-only"
 : > "$rigScenario/user-only"
 printf '{"ok":true,"messages":[%s,{"ts":"1700000003.000101","thread_ts":"1700000001.000101","user":"URIGOWNER","text":"RIG-USER-ASK-REPLY"}],"has_more":false}\n' "$rigQuestion" > "$rigScenario/replies.json"
 rigRecord rig-ask-asuser reply-pending 1700000001.000101 "" user
 rigWait rig-ask-asuser
-rigAssert "an ask that went out under the member's own account, in a conversation the bot is not in: its reply arrives, read as that account" "$( rigFirst ) $( rigHas RIG-USER-ASK-REPLY ) $( LC_ALL=C grep -c '^conversations.replies bot ' "$rigScenario/calls" || : )" "WAIT-RESULT: RECEIVED 1 0"
+rigAssert "an ask that went out under the member's own account, in a conversation the bot is not in: its reply arrives, read as that account" "$( rigFirst ) $( rigHas RIG-USER-ASK-REPLY ) $( grep -c '^conversations.replies bot ' "$rigScenario/calls" || : )" "WAIT-RESULT: RECEIVED 1 0"
 rm -f "$rigScenario/user-only"
 
 if [ "$rigFails" -ne 0 ] ; then

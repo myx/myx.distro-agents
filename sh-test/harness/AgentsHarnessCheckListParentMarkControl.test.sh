@@ -63,24 +63,24 @@ rigCall(){ ## the JSON arguments
 
 echo "-- 1. the seed's mark is written, and the read shows it --"
 printf 'RIG-SEEDED-TASK\n' | rigSeedList
-rigAssert "the seed's mark is on the list's marks file"    "$( LC_ALL=C grep -c -x -F -- "parent	RIG-SEEDED-TASK" "$rigMarks" 2>/dev/null )" 1
-rigAssert "and the read shows it as the parent's"          "$( rigItems "$( rigCall '{}' )" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-SEEDED-TASK [parent]' )" 1
+rigAssert "the seed's mark is on the list's marks file"    "$( grep -c -x -F -- "parent	RIG-SEEDED-TASK" "$rigMarks" 2>/dev/null )" 1
+rigAssert "and the read shows it as the parent's"          "$( rigItems "$( rigCall '{}' )" | grep -c -x -F -- '- [ ] RIG-SEEDED-TASK [parent]' )" 1
 
 echo "-- 2. the member's own item reads with no mark at all --"
 rigCall '{"todos":[{"content":"RIG-SEEDED-TASK","status":"pending","activeForm":"A"},{"content":"RIG-OWN-ITEM","status":"pending","activeForm":"Doing the own item"}]}' > /dev/null
 rigRead="$( rigCall '{}' )"
-rigAssert "the own item reads with no suffix"              "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-OWN-ITEM' )" 1
-rigAssert "and its mark is own"                            "$( LC_ALL=C grep -c -x -F -- "own	RIG-OWN-ITEM" "$rigMarks" 2>/dev/null )" 1
+rigAssert "the own item reads with no suffix"              "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] RIG-OWN-ITEM' )" 1
+rigAssert "and its mark is own"                            "$( grep -c -x -F -- "own	RIG-OWN-ITEM" "$rigMarks" 2>/dev/null )" 1
 
 echo "-- 3. a mark of any other name is shown too --"
 printf -- 'step\tRIG-OWN-ITEM\nparent\tRIG-SEEDED-TASK\n' > "$rigMarks"
-rigAssert "a step mark reads as a step mark"               "$( rigItems "$( rigCall '{}' )" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-OWN-ITEM [step]' )" 1
+rigAssert "a step mark reads as a step mark"               "$( rigItems "$( rigCall '{}' )" | grep -c -x -F -- '- [ ] RIG-OWN-ITEM [step]' )" 1
 
 echo "-- 4. control for the control: with no marks file, nothing is shown --"
 rm -f "$rigMarks"
 rigRead="$( rigCall '{}' )"
-rigAssert "no item reads with a suffix"                    "$( rigItems "$rigRead" | LC_ALL=C grep -c -e '\[step\]' -e '\[parent\]' )" 0
-rigAssert "and both items are still read"                  "$( rigItems "$rigRead" | LC_ALL=C grep -c -e 'RIG-OWN-ITEM' -e 'RIG-SEEDED-TASK' )" 2
+rigAssert "no item reads with a suffix"                    "$( rigItems "$rigRead" | grep -c -e '\[step\]' -e '\[parent\]' )" 0
+rigAssert "and both items are still read"                  "$( rigItems "$rigRead" | grep -c -e 'RIG-OWN-ITEM' -e 'RIG-SEEDED-TASK' )" 2
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS CHECKLIST PARENT MARK CONTROL FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

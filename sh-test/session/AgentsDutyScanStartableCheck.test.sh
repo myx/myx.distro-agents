@@ -74,23 +74,23 @@ rigScan(){ ## the flags of the scan, after the member and the common ones
 
 echo "-- 1 to 3. the startable set is this member's pending and running items --"
 rigOut="$( rigScan --do-board-related-startable )"
-rigAssert "the pending item of this member stands in the scan" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'task-rig-pending.md' )" 1
-rigAssert "and its running one too" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'task-rig-running.md' )" 1
-rigAssert "the backlog item is left out" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'task-rig-backlog.md' )" 0
-rigAssert "the review item is left out" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'task-rig-review.md' )" 0
-rigAssert "the blocked item is left out" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'task-rig-blocked.md' )" 0
-rigAssert "the parked item is left out" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'task-rig-parked.md' )" 0
-rigAssert "another member's pending item is left out" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'task-rig-other.md' )" 0
+rigAssert "the pending item of this member stands in the scan" "$( printf '%s\n' "$rigOut" | grep -c 'task-rig-pending.md' )" 1
+rigAssert "and its running one too" "$( printf '%s\n' "$rigOut" | grep -c 'task-rig-running.md' )" 1
+rigAssert "the backlog item is left out" "$( printf '%s\n' "$rigOut" | grep -c 'task-rig-backlog.md' )" 0
+rigAssert "the review item is left out" "$( printf '%s\n' "$rigOut" | grep -c 'task-rig-review.md' )" 0
+rigAssert "the blocked item is left out" "$( printf '%s\n' "$rigOut" | grep -c 'task-rig-blocked.md' )" 0
+rigAssert "the parked item is left out" "$( printf '%s\n' "$rigOut" | grep -c 'task-rig-parked.md' )" 0
+rigAssert "another member's pending item is left out" "$( printf '%s\n' "$rigOut" | grep -c 'task-rig-other.md' )" 0
 
 echo "-- 4. a --state that contradicts the set is an error --"
 rigErr="$( rigScan --do-board-related-startable --state backlog )"
 rigAssert "naming a state of its own answers an error, not an intersection" \
-	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'supplies its own state set' )" 1
+	"$( printf '%s\n' "$rigErr" | grep -c 'supplies its own state set' )" 1
 
 echo "-- 5. the wider set is still reachable --"
 rigWide="$( rigScan --do-board-related-active )"
-rigAssert "the active set still carries the backlog item" "$( printf '%s\n' "$rigWide" | LC_ALL=C grep -c 'task-rig-backlog.md' )" 1
-rigAssert "and the review and blocked items" "$( printf '%s\n' "$rigWide" | LC_ALL=C grep -c 'task-rig-review.md' )$( printf '%s\n' "$rigWide" | LC_ALL=C grep -c 'task-rig-blocked.md' )" '11'
+rigAssert "the active set still carries the backlog item" "$( printf '%s\n' "$rigWide" | grep -c 'task-rig-backlog.md' )" 1
+rigAssert "and the review and blocked items" "$( printf '%s\n' "$rigWide" | grep -c 'task-rig-review.md' )$( printf '%s\n' "$rigWide" | grep -c 'task-rig-blocked.md' )" '11'
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DUTY SCAN STARTABLE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

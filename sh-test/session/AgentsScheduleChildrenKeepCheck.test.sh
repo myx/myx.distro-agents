@@ -38,12 +38,12 @@ rigAssert "the parent's list names its child"                  "$( cat "$rigWs/.
 echo "-- 2. within the bound, nothing is rewritten --"
 rigRecord b-folder rig-b rig-parent
 rigKeep 3600
-rigAssert "nothing is rewritten: the child made since is not listed yet" "$( cat "$rigWs/.local/agents/children/rig-parent" 2> /dev/null | LC_ALL=C grep -c rig-b )" 0
+rigAssert "nothing is rewritten: the child made since is not listed yet" "$( cat "$rigWs/.local/agents/children/rig-parent" 2> /dev/null | grep -c rig-b )" 0
 
 echo "-- 3. a mark older than the bound is repaired again --"
 touch -t 202001010000 "$rigMark"
 rigKeep 3600
-rigAssert "the child made since is listed"                     "$( cat "$rigWs/.local/agents/children/rig-parent" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "a-folder/rig-a.spawn.md b-folder/rig-b.spawn.md"
+rigAssert "the child made since is listed"                     "$( cat "$rigWs/.local/agents/children/rig-parent" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "a-folder/rig-a.spawn.md b-folder/rig-b.spawn.md"
 rigAssert "and the mark is fresh"                              "$( [ -z "$( find "$rigMark" -mmin +1 )" ] && printf yes || printf no )" yes
 
 echo "-- 4. the bound at 0: never --"

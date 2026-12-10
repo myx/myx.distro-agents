@@ -53,7 +53,7 @@ AgentsToolsTestingFolders(){ ## workspace root, op name for messages
 	foldersSelected="$( Distro ListDistroProjects --select-all )" || { echo "⛔ ERROR: $foldersOp: COULD-NOT-CHECK the testing directives: ListDistroProjects --select-all failed for workspace $foldersWs" >&2 ; return 2 ; }
 	[ -n "$foldersSelected" ] || return 3
 	foldersRows="$( AgentsToolsTestingDirectiveRows "$foldersSelected" "$foldersOp" )" || { echo "⛔ ERROR: $foldersOp: COULD-NOT-CHECK the testing directives: ListDistroDeclares failed for workspace $foldersWs" >&2 ; return 2 ; }
-	[ -z "$foldersRows" ] || printf '%s\n' "$foldersRows" | LC_ALL=C awk -F'\t' -v ws="$foldersWs" 'NF == 2 { print ws "/source/" $1 "/" $2 ; }'
+	[ -z "$foldersRows" ] || printf '%s\n' "$foldersRows" | awk -F'\t' -v ws="$foldersWs" 'NF == 2 { print ws "/source/" $1 "/" $2 ; }'
 }
 
 AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messages
@@ -68,7 +68,7 @@ AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messag
 		type AgentsDistroDeclaresCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.include"
 		declLocal="$( AgentsDistroDeclaresCut "$declWs" 'magic-team:permissions:workspace' )" \
 			|| { echo "⛔ ERROR: $declOp: COULD-NOT-CHECK declared grants: the distro tooling could not list the declares of $declWs" >&2 ; return 2 ; }
-		declLocal="$( printf '%s\n' "$declLocal" | LC_ALL=C awk -v pkg="$declWs/.local/myx/" 'NF { idCount = split( $1, id, "/" ) ; print pkg id[idCount] " " $2 ; }' )"
+		declLocal="$( printf '%s\n' "$declLocal" | awk -v pkg="$declWs/.local/myx/" 'NF { idCount = split( $1, id, "/" ) ; print pkg id[idCount] " " $2 ; }' )"
 		[ -z "$declLocal" ] || declLocal="$declLocal"$'\n'
 	fi
 	if [ -d "$declWs/source" ] ; then
@@ -94,8 +94,8 @@ AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messag
 	fi
 	## The tooling package's rows, from source and .local alike, each once: a named member's are standing rows, appended last. Its
 	## member `*` rows are the team floor and no registry row: the tools through AgentsToolsPermissionOriginFloorTools, the writes in the index.
-	declFloor="$( printf '%s\n%s\n' "$declWorkspace" "$declLocal" | LC_ALL=C awk '$1 ~ /(^|\/)myx\.distro-agents$/ && !floorSeen[$2]++ { split( $2, floorField, ":" ) ; if ( floorField[3] != "*" ) print ; }' )"
-	declWorkspace="$( printf '%s\n' "$declWorkspace" | LC_ALL=C awk '$1 !~ /(^|\/)myx\.distro-agents$/' )"$'\n'"$declFloor"
+	declFloor="$( printf '%s\n%s\n' "$declWorkspace" "$declLocal" | awk '$1 ~ /(^|\/)myx\.distro-agents$/ && !floorSeen[$2]++ { split( $2, floorField, ":" ) ; if ( floorField[3] != "*" ) print ; }' )"
+	declWorkspace="$( printf '%s\n' "$declWorkspace" | awk '$1 !~ /(^|\/)myx\.distro-agents$/' )"$'\n'"$declFloor"
 	if [ "$declSelectStatus" != "0" ] ; then
 		echo "⛔ ERROR: $declOp: COULD-NOT-CHECK declared grants: ListDistroProjects --select-all exited $declSelectStatus for workspace $declWs" >&2
 		declTrusted=2
@@ -163,7 +163,7 @@ AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messag
 							[ -n "$declRoot" ] || continue
 							printf 'row\t%s:%s:namespace:%s(/%s/source/%s/%s)\n' "$declMember" "$declName" "$declPerm" "$declRoot" "$declOne" "${declGlob:-**}"
 						done <<< "$agentsGrantsRoots"
-					done <<< "$( if [ "$declSel" = "*" ] ; then printf '%s\n' "$declSelected" | LC_ALL=C awk -F/ 'NF { if ( !seenNamespace[$1]++ ) print $1 ; }' ; else printf '%s\n' "$declSel" ; fi )"
+					done <<< "$( if [ "$declSel" = "*" ] ; then printf '%s\n' "$declSelected" | awk -F/ 'NF { if ( !seenNamespace[$1]++ ) print $1 ; }' ; else printf '%s\n' "$declSel" ; fi )"
 				;;
 				workspace)
 					declPattern=0

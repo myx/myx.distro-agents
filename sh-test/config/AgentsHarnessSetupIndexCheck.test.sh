@@ -102,7 +102,7 @@ rigWriteIndex(){
 echo "-- the roots index answers as the producer does --"
 rigUnit rigWriteIndex
 ## Every root but the one MDLT_ORIGIN names, which each reader merges in for its own origin.
-rigAssert "a roots index is written" "$( LC_ALL=C grep -c '^read	' "$rigWs/.local/agents/harness.roots.index" )" "$( rigUnit eval 'MDLT_ORIGIN="" ; AgentsToolsClientAccessRoots "$rigWs" ""' | LC_ALL=C grep -c . )"
+rigAssert "a roots index is written" "$( grep -c '^read	' "$rigWs/.local/agents/harness.roots.index" )" "$( rigUnit eval 'MDLT_ORIGIN="" ; AgentsToolsClientAccessRoots "$rigWs" ""' | grep -c . )"
 ## Older than its sources by a second, so the newer-than checks are what they will be in use.
 sleep 1 ; touch "$rigWs/.local/agents/harness.roots.index"
 for rigMember in "" alpha "new member" ; do
@@ -112,7 +112,7 @@ for rigMember in "" alpha "new member" ; do
 done
 mkdir -p "$rigWs/.local/temp/member/alpha"
 rigAssert "a root created since is resolved now, not as stored" "$( rigUnit rigIndexed alpha )" "$( rigUnit rigComputed alpha )"
-rigAssert "control: the producer itself was never needed" "$( rigUnit rigIndexed "" | LC_ALL=C grep -c 'index-not-used' )" 0
+rigAssert "control: the producer itself was never needed" "$( rigUnit rigIndexed "" | grep -c 'index-not-used' )" 0
 rigAssert "a member linked only in \$HOME/.claude/skills is no root" "$( LC_ALL=C grep -c "src/gamma" "$rigWs/.local/agents/harness.roots.index" )" 0
 for rigMember in "" alpha ; do
 	rigWant="$( rigUnit eval 'MDLT_ORIGIN="$rigTmp/origin-b" ; rigComputed "$rigMember"' )"
@@ -140,7 +140,7 @@ sleep 1 ; rigUnit rigWriteIndex ; sleep 1 ; touch "$rigWs/.local/agents/harness.
 printf 'myx.distro harness.roots.index 4\nprint\tx\n' > "$rigTmp/cut"
 rigAssert "an index cut short"                     "$( rigUnit eval 'cp "$rigTmp/cut" "$rigWs/.local/agents/harness.roots.index" ; rigIndexed ""' )" index-not-used
 sleep 1 ; rigUnit rigWriteIndex ; sleep 1 ; touch "$rigWs/.local/agents/harness.roots.index"
-LC_ALL=C sed '1s/ 4$/ 3/' "$rigWs/.local/agents/harness.roots.index" > "$rigTmp/v1" ; touch -r "$rigWs/.local/agents/harness.roots.index" "$rigTmp/v1"
+sed '1s/ 4$/ 3/' "$rigWs/.local/agents/harness.roots.index" > "$rigTmp/v1" ; touch -r "$rigWs/.local/agents/harness.roots.index" "$rigTmp/v1"
 rigAssert "an index of format version 3"          "$( rigUnit eval 'cp -p "$rigTmp/v1" "$rigWs/.local/agents/harness.roots.index" ; rigIndexed ""' )" index-not-used
 
 echo "-- the hooks index answers as the policy does, and settings.json is never read --"
@@ -167,13 +167,13 @@ rigHooks(){ ## prints: computed list, index-written, index list, then one verdic
 	)
 }
 rigHookOut="$( rigHooks )"
-rigPolicyList="$( printf '%s\n' "$rigHookOut" | LC_ALL=C sed -n 1p )"
+rigPolicyList="$( printf '%s\n' "$rigHookOut" | sed -n 1p )"
 rigAssert "hooks: computed from the policy, settings.json not read, each hook run by the bash the harness runs in" "$rigPolicyList" "[the client tool policy][][12][Read	$BASH $rigHere/client-hooks/deny-memory-md-read.sh\\nGlob	$BASH $rigHere/client-hooks/deny-memory-md-read.sh Glob\\nGrep	$BASH $rigHere/client-hooks/deny-memory-md-read.sh Grep\\nEdit|Write	$BASH $rigHere/client-hooks/protect-memory-md.sh\\n]"
-rigAssert "hooks: the index is written" "$( printf '%s\n' "$rigHookOut" | LC_ALL=C sed -n 2p )" written
-rigAssert "hooks: the index gives the policy's answer" "$( printf '%s\n' "$rigHookOut" | LC_ALL=C sed -n 3p )" "${rigPolicyList/the client tool policy/harness.hooks.index}"
-rigAssert "hooks: another policy's index is refused" "$( printf '%s\n' "$rigHookOut" | LC_ALL=C sed -n 4p )" "the client tool policy"
-rigAssert "hooks: a version 2 index is refused" "$( printf '%s\n' "$rigHookOut" | LC_ALL=C sed -n 5p )" "the client tool policy"
-rigAssert "hooks: an index cut short is refused" "$( printf '%s\n' "$rigHookOut" | LC_ALL=C sed -n 6p )" "the client tool policy"
+rigAssert "hooks: the index is written" "$( printf '%s\n' "$rigHookOut" | sed -n 2p )" written
+rigAssert "hooks: the index gives the policy's answer" "$( printf '%s\n' "$rigHookOut" | sed -n 3p )" "${rigPolicyList/the client tool policy/harness.hooks.index}"
+rigAssert "hooks: another policy's index is refused" "$( printf '%s\n' "$rigHookOut" | sed -n 4p )" "the client tool policy"
+rigAssert "hooks: a version 2 index is refused" "$( printf '%s\n' "$rigHookOut" | sed -n 5p )" "the client tool policy"
+rigAssert "hooks: an index cut short is refused" "$( printf '%s\n' "$rigHookOut" | sed -n 6p )" "the client tool policy"
 
 echo "-- through the harness: the same request and report, indexes or not --"
 mkdir -p "$rigTmp/bin"
@@ -211,9 +211,9 @@ rigAssert "both runs answered" "$( cat "$rigTmp/computed.out" ):$( cat "$rigTmp/
 rigAssert "the request names the same roots, byte for byte" "$( cat "$rigTmp/indexed.req" )" "$( cat "$rigTmp/computed.req" )"
 rigAssert "the request did name the fixture's roots"        "$( LC_ALL=C grep -c "$rigTmp/src/alpha" "$rigTmp/indexed.req" )" 1
 rigAssert "the stderr report is the same, but for where the hooks came from" "$( LC_ALL=C grep -v '^── round\|AgentsUniversalHarness\.\|PreToolUse hooks' "$rigTmp/indexed.err" )" "$( LC_ALL=C grep -v '^── round\|AgentsUniversalHarness\.\|PreToolUse hooks' "$rigTmp/computed.err" )"
-rigAssert "the indexed run said the hooks came from the index" "$( LC_ALL=C grep -c 'PreToolUse hooks from.*harness.hooks.index' "$rigTmp/indexed.err" )" 1
-rigAssert "the computed run said they were computed"          "$( LC_ALL=C grep -c 'PreToolUse hooks computed from.*the client tool policy' "$rigTmp/computed.err" )" 1
-rigAssert "and it reported a skipped reroute"                 "$( LC_ALL=C grep -c 'skipped' "$rigTmp/indexed.err" )" 1
+rigAssert "the indexed run said the hooks came from the index" "$( grep -c 'PreToolUse hooks from.*harness.hooks.index' "$rigTmp/indexed.err" )" 1
+rigAssert "the computed run said they were computed"          "$( grep -c 'PreToolUse hooks computed from.*the client tool policy' "$rigTmp/computed.err" )" 1
+rigAssert "and it reported a skipped reroute"                 "$( grep -c 'skipped' "$rigTmp/indexed.err" )" 1
 
 echo "-- children and the sandbox: the same roots, listed or scanned, handed over or resolved --"
 ## Three spawn records: two children of rig-parent (one under a linked sandbox), one of another.
@@ -227,7 +227,7 @@ rm -rf "$rigWs/.local/agents/children"
 CLAUDE_CODE_SESSION_ID=rig-parent rigHarnessRun children-scanned
 ## The install's own op writes every harness index and leaves the children lists alone.
 ( set +u ; HOME="$rigHome" MDAT_SKILLSET_ROOT="$rigSkills" MMDAPP="$rigWs" "${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh" --make-harness-indices ) > "$rigTmp/make.out" 2> "$rigTmp/make.err"
-rigAssert "the install op wrote every harness index"             "$( find "$rigWs/.local/agents" -maxdepth 1 \( -name harness.roots.index -o -name harness.hooks.index -o -name mcp.servers.index \) | LC_ALL=C grep -c . )" 3
+rigAssert "the install op wrote every harness index"             "$( find "$rigWs/.local/agents" -maxdepth 1 \( -name harness.roots.index -o -name harness.hooks.index -o -name mcp.servers.index \) | grep -c . )" 3
 rigAssert "and left the children lists alone"                    "$( [ -e "$rigWs/.local/agents/children" ] && printf yes || printf no )" no
 ## The main loop's repair lists every record and marks the lists complete: a stale list goes, and an id that could name another file is skipped.
 mkdir -p "$rigWs/.local/agents/children" "$rigSpawned/bad"
@@ -236,7 +236,7 @@ printf -- '---\nparent-spawn-id: ../escape\n---\n' > "$rigSpawned/bad/sp4.spawn.
 ( set +u ; . "$rigChildrenFile" && AgentsToolsChildrenIndexRepair "$rigWs" ) 2> "$rigTmp/repair.err"
 rigAssert "the repair marked the children lists complete"        "$( [ -f "$rigWs/.local/agents/children/.indexed" ] && printf yes || printf no )" yes
 rigAssert "and listed rig-parent's two children"                "$( LC_ALL=C sort "$rigWs/.local/agents/children/rig-parent" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "a-linked/sp2.spawn.md b-child/sp1.spawn.md "
-rigAssert "and every list there is, none other"                 "$( find "$rigWs/.local/agents/children" -mindepth 1 -maxdepth 1 -name '[!.]*' | LC_ALL=C sed 's|.*/||' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "rig-parent someone-else "
+rigAssert "and every list there is, none other"                 "$( find "$rigWs/.local/agents/children" -mindepth 1 -maxdepth 1 -name '[!.]*' | sed 's|.*/||' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "rig-parent someone-else "
 rm -rf "$rigSpawned/bad"
 ## A listed child twice over, as two appends leave it, reads as one.
 printf 'b-child/sp1.md\n' >> "$rigWs/.local/agents/children/rig-parent"

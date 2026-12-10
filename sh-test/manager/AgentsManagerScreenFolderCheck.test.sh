@@ -48,19 +48,19 @@ rigStart(){ ## operation -- one start from the rig workspace, as the console use
 }
 
 echo "-- 1. sh-lib/manager/ holds the console app's python --"
-rigAssert "the folder stands, with python files in it"        "$( [ -d "$rigLib/manager" ] && echo folder || echo none ) $( find "$rigLib/manager" -maxdepth 1 -name '*.py' -type f 2> /dev/null | LC_ALL=C grep -c . | LC_ALL=C sed -e 's/^[1-9][0-9]*$/python/' )" "folder python"
+rigAssert "the folder stands, with python files in it"        "$( [ -d "$rigLib/manager" ] && echo folder || echo none ) $( find "$rigLib/manager" -maxdepth 1 -name '*.py' -type f 2> /dev/null | grep -c . | LC_ALL=C sed -e 's/^[1-9][0-9]*$/python/' )" "folder python"
 
 echo "-- 2. none of it stays at the top of sh-lib --"
-rigAssert "the console app's python files at the top of sh-lib" "[$( find "$rigLib" -maxdepth 1 -name 'AgentsManagerScreen*.py' -type f -exec basename {} \; | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//' )]" "[]"
+rigAssert "the console app's python files at the top of sh-lib" "[$( find "$rigLib" -maxdepth 1 -name 'AgentsManagerScreen*.py' -type f -exec basename {} \; | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//' )]" "[]"
 
 echo "-- 3. the start starts the screen from a sh-lib/manager/ of the family --"
 rigStart --manager
-LC_ALL=C grep -q -F 'invalid option: --manager' "$rigTmp/out" && rigStart --intern-manager
+grep -q -F 'invalid option: --manager' "$rigTmp/out" && rigStart --intern-manager
 ## The screen's entry lives in `.local`'s sh-lib/manager since the split, so the folder asserted is that one, in
 ## whichever package of the family holds it: what this check holds is that python is started on a file there, and
 ## never on one at the top of a sh-lib.
 rigAssert "python is started on a file in sh-lib/manager/, with the workspace and the tools" \
-	"$( LC_ALL=C awk -F'\t' -v wantWs="$rigWs" -v wantTool="$rigTool" '$1 == "start" { for ( f = 2 ; f <= NF ; f++ ) if ( $f ~ /\.py$/ ) script = $f ; ws = 0 ; tools = 0 ; for ( f = 2 ; f < NF ; f++ ) { if ( $f == "--workspace" && $(f+1) == wantWs ) ws = 1 ; if ( $f == "--tools" && $(f+1) == wantTool ) tools = 1 ; } ; print ( index( script, "/sh-lib/manager/" ) > 0 ? "manager-folder" : "elsewhere:" script ) ( ws ? " workspace" : "" ) ( tools ? " tools" : "" ) ; exit ; }' "$rigTmp/starts" )" "manager-folder workspace tools"
+	"$( awk -F'\t' -v wantWs="$rigWs" -v wantTool="$rigTool" '$1 == "start" { for ( f = 2 ; f <= NF ; f++ ) if ( $f ~ /\.py$/ ) script = $f ; ws = 0 ; tools = 0 ; for ( f = 2 ; f < NF ; f++ ) { if ( $f == "--workspace" && $(f+1) == wantWs ) ws = 1 ; if ( $f == "--tools" && $(f+1) == wantTool ) tools = 1 ; } ; print ( index( script, "/sh-lib/manager/" ) > 0 ? "manager-folder" : "elsewhere:" script ) ( ws ? " workspace" : "" ) ( tools ? " tools" : "" ) ; exit ; }' "$rigTmp/starts" )" "manager-folder workspace tools"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN FOLDER CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

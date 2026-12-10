@@ -22,5 +22,5 @@ if sendOut="$( printf '%s' "$sendBody" | AgentsReviewTools --intern-op-comms-sla
 	printf 'sent %s %s\n' "$sendMember" "$sendThread"
 	return 0
 fi
-printf 'not sent: the send to %s in %s failed: %s\n' "$sendMember" "$sendThread" "$( printf '%s\n' "$sendOut" | LC_ALL=C awk '/ERROR/ && ! lineSeen++ { print ; }' )"
+printf 'not sent: the send to %s in %s failed: %s\n' "$sendMember" "$sendThread" "$( printf '%s\n' "$sendOut" | awk '/ERROR/ && ! lineSeen++ { print ; }' )"
 return 1

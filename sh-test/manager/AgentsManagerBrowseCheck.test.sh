@@ -74,10 +74,10 @@ rigOut(){ ## -- the last stdout, TAB written as a space, a line a `|`
 	LC_ALL=C tr '\t\n' ' |' < "$rigTmp/out"
 }
 rigErrors(){ ## -- how many lines of the last stderr say ERROR or ASSERT, but for the one every rig of this package gets
-	LC_ALL=C grep -E 'ERROR|ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
+	LC_ALL=C grep -E 'ERROR|ASSERT' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigRefused(){ ## -- the status, the bytes on stdout and the count of error lines of the last call
-	printf '%s %s %s' "$rigRc" "$(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" "$( rigErrors )"
+	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( rigErrors )"
 }
 rigSums(){ ## -- every file of the team data, of the member's folder and beside it, with the sum of its bytes, as one sum: the registries a call of the family rebuilds aside
 	( cd "$rigTmp" && find ws/.local/agents/team-data-root skills outside -type f -exec cksum {} + | LC_ALL=C sort | cksum )
@@ -145,7 +145,7 @@ for rigWords in "$rigData board" "$rigFiles keeper-rig" ; do
 	# shellcheck disable=SC2086
 	rigRun $rigWords
 	rigPre=()
-	[ "$rigRc" = 1 ] && [ ! -s "$rigTmp/out" ] && LC_ALL=C grep -q -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" || rigBad="$rigBad [${rigWords%% *}]"
+	[ "$rigRc" = 1 ] && [ ! -s "$rigTmp/out" ] && grep -q -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" || rigBad="$rigBad [${rigWords%% *}]"
 done
 rigAssert "from inside a member's session both are refused, rc 1, nothing on stdout, in the one line of the family" "${rigBad:-each refused}" "each refused"
 rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
@@ -153,11 +153,11 @@ rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigBad=""
 for rigSyntax in "$rigData <store> [<folder> [<item>]] [--include-processed]" "$rigFiles <team-member> [<file>]" ; do
 	rigLine="📘 syntax: DistroAgentsTools.fn.sh $rigSyntax"
-	[ "$( LC_ALL=C grep -c -x -F -- "echo \"$rigLine\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigLine" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s' "$rigSyntax" )" "$rigHelpMd" || : )" = "1 1 1" ] || rigBad="$rigBad [$rigSyntax]"
+	[ "$( grep -c -x -F -- "echo \"$rigLine\" >&2" "$rigHelpInclude" || : ) $( grep -c -x -F -- "$rigLine" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s' "$rigSyntax" )" "$rigHelpMd" || : )" = "1 1 1" ] || rigBad="$rigBad [$rigSyntax]"
 done
 rigAssert "each has its syntax echo, its syntax line and its entry, once each" "${rigBad:-each paired}" "each paired"
-rigAssert "the entry of the team data read gives the form of each of its rows" "$( LC_ALL=C grep -c -x -F -e '			`store <store> <state> <folders> <items>`' -e '			`folder <store> <folder> <items>`' -e '			`item <store> <folder> <name> <bytes> <stamp> <type> <status> <owner> <date>`' -e '			`file <path> <bytes> <text>`' "$rigHelpMd" || : )" "4"
-rigAssert "the family's include has one arm for the team data, which sources its include" "$( LC_ALL=C grep -c -x -e '	--manager-team-data-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamData.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
+rigAssert "the entry of the team data read gives the form of each of its rows" "$( grep -c -x -F -e '			`store <store> <state> <folders> <items>`' -e '			`folder <store> <folder> <items>`' -e '			`item <store> <folder> <name> <bytes> <stamp> <type> <status> <owner> <date>`' -e '			`file <path> <bytes> <text>`' "$rigHelpMd" || : )" "4"
+rigAssert "the family's include has one arm for the team data, which sources its include" "$( grep -c -x -e '	--manager-team-data-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamData.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER BROWSE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

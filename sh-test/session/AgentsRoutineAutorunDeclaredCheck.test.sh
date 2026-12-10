@@ -39,7 +39,7 @@ rigGrooming="$rigSkillset/magic-team/magic-team.grooming.routine.md"
 rigDaily="$rigSkillset/magic-coordinator/magic-coordinator.daily.routine.md"
 rigRetro="$rigSkillset/magic-coordinator/magic-coordinator.retro.routine.md"
 rigKeys(){ ## file -- its autorun keys, in a line
-	LC_ALL=C awk 'NR == 1 { next ; } $0 == "---" { exit ; } /^(runs-at|runs-after): / { printf "%s | ", $0 ; }' "$1"
+	awk 'NR == 1 { next ; } $0 == "---" { exit ; } /^(runs-at|runs-after): / { printf "%s | ", $0 ; }' "$1"
 }
 
 echo "-- 1. the declarations --"
@@ -65,7 +65,7 @@ rigDue(){ ## routine name -- what --routine-due says, its answer line without th
 	local dueOut dueRc=0
 	dueOut="$( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigDir/home" PATH="$rigDir/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigScn" bash "$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" --routine-due "$1" 2> /dev/null < /dev/null )" || dueRc=$?
-	printf '%s rc=%s' "$( printf '%s\n' "$dueOut" | LC_ALL=C grep -E '^(DUE|NOT-DUE|REFUSED): ' | head -1 | LC_ALL=C sed 's/ [^ :]*\.routine\.md:\{0,1\}//' )" "$dueRc"
+	printf '%s rc=%s' "$( printf '%s\n' "$dueOut" | LC_ALL=C grep -E '^(DUE|NOT-DUE|REFUSED): ' | head -1 | sed 's/ [^ :]*\.routine\.md:\{0,1\}//' )" "$dueRc"
 }
 rigDone(){ ## id, owner, routine file name, started, resolved -- a completed run of a routine, as the spawner records it
 	mkdir -p "$rigSp/$1"
@@ -90,7 +90,7 @@ rigAt 1792836000
 rigAssert "Saturday: none of the three is due, workdays being the days" "$( rigDue magic-librarian.morning-review | LC_ALL=C cut -c1-32 ):$( rigDue magic-team.grooming | LC_ALL=C cut -c1-32 ):$( rigDue magic-coordinator.daily | LC_ALL=C cut -c1-32 )" "NOT-DUE: today is not one of its:NOT-DUE: today is not one of its:NOT-DUE: today is not one of its"
 
 echo "-- 4. the daily spawns no morning review --"
-rigAssert "no spawn-morning-review in the daily or the librarian's routine" "$( LC_ALL=C grep -c 'spawn-morning-review' "$rigDaily" "$rigReview" | LC_ALL=C tr '\n' ' ' )" "$rigDaily:0 $rigReview:0 "
+rigAssert "no spawn-morning-review in the daily or the librarian's routine" "$( grep -c 'spawn-morning-review' "$rigDaily" "$rigReview" | LC_ALL=C tr '\n' ' ' )" "$rigDaily:0 $rigReview:0 "
 rigAssert "the steps of the daily are numbered from 1, one after another" "$( LC_ALL=C awk '/^# Steps/ { on = 1 ; next ; } /^# / { on = 0 ; } on && /^[0-9]+\. \*\*/ { n++ ; split( $0, a, "." ) ; if ( a[1] + 0 != n ) bad++ ; } END { print n + 0, bad + 0 ; }' "$rigDaily" )" "9 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then

@@ -81,9 +81,9 @@ rigRun --intern-op-atlassian-confluence-page-move --member routine-move --page-i
 rigAssert "the arm runs at all" "$rigRc" "0"
 rigAssert "the move is the v1 append route, and the read-back is v2" "$( LC_ALL=C sed -n 1p "$rigCalls" )/$( LC_ALL=C sed -n 2p "$rigCalls" )" \
 	"PUT /wiki/rest/api/content/$rigPage/move/append/$rigParent none/GET /wiki/api/v2/pages/$rigPage none"
-rigAssert "the printed row is the read-back's own answer" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 2p )" \
+rigAssert "the printed row is the read-back's own answer" "$( printf '%s\n' "$rigOut" | sed -n 2p )" \
 	"$rigPage	RMM2 the plan	$rigParent"
-rigAssert "and its header names the three columns" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 1p )" "PAGE_ID	TITLE	PARENT_ID"
+rigAssert "and its header names the three columns" "$( printf '%s\n' "$rigOut" | sed -n 1p )" "PAGE_ID	TITLE	PARENT_ID"
 
 ## The read-back is what decides success: a move the answer claims and the page denies is UNKNOWN.
 rigAnswer GET 200 "{\"id\":\"$rigPage\",\"parentId\":\"4799889413\",\"title\":\"RMM2 the plan\"}"

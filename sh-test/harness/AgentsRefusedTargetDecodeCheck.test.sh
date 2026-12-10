@@ -172,7 +172,7 @@ rigAssert "it does not match the target its escaped text looks like" \
 
 echo "-- control: no request left this box, across every scenario above --"
 rigAssert "no non-Slack URL was ever called" \
-	"$( LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '{ s += $1 ; } END { print s + 0 ; }' )" 0
+	"$( awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log 2>/dev/null | awk '{ s += $1 ; } END { print s + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REFUSED TARGET DECODE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

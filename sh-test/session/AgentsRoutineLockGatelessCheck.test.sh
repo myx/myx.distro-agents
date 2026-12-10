@@ -85,7 +85,7 @@ printf '%s' "$rigBlockerPid" > "$rigGate" || exit 1
 rigAcquire first > /dev/null 2>&1 & rigAcqPid="$!" ; rigProcNote "$rigAcqPid" || :
 if rigWaitEach 15 "$rigAcqPid" ; then rigAcqResult="ended" ; else rigAcqResult="still-running" ; fi
 rigAssert "an acquire behind a gate a live process holds ends rather than waiting its bound out" "$rigAcqResult" ended
-rigAssert "and it took the routine's own lock" "$( LC_ALL=C grep -c '^begin first' "$rigTmp/log/calls" || : )" 1
+rigAssert "and it took the routine's own lock" "$( grep -c '^begin first' "$rigTmp/log/calls" || : )" 1
 
 echo "-- 2. it took no gate, and left the planted one as it was found --"
 rigAssert "the gate another process holds is left alone" "$( cat "$rigGate" 2> /dev/null )" "$rigBlockerPid"
@@ -97,7 +97,7 @@ rm -f "$rigGate"
 rigAcquire second > /dev/null 2>&1 & rigAcqPid="$!" ; rigProcNote "$rigAcqPid" || :
 if rigWaitEach 15 "$rigAcqPid" ; then rigAcqResult="ended" ; else rigAcqResult="still-running" ; fi
 rigAssert "an acquire with no gate there ends" "$rigAcqResult" ended
-rigAssert "and it took the routine's own lock" "$( LC_ALL=C grep -c '^begin second' "$rigTmp/log/calls" || : )" 1
+rigAssert "and it took the routine's own lock" "$( grep -c '^begin second' "$rigTmp/log/calls" || : )" 1
 rigAssert "no gate file is made" "$( [ -e "$rigGate" ] && printf made || printf absent )" absent
 
 echo "-- 4. two acquires on one store never stand inside it together --"
@@ -128,7 +128,7 @@ rigAcquireSpan second > /dev/null 2>&1 & rigSpanB="$!" ; rigProcNote "$rigSpanB"
 if rigWaitEach 30 "$rigSpanA" "$rigSpanB" ; then rigSpanDone="ended" ; else rigSpanDone="still-running" ; fi
 rigAssert "both acquires ended" "$rigSpanDone" ended
 rigAssert "and never stood inside one store's git at once" \
-	"$( LC_ALL=C awk '$1 == "in" { inside++ ; if ( inside > peak ) peak = inside ; next } $1 == "out" { inside-- ; next } END { print peak + 0 }' "$rigTmp/log/span" 2> /dev/null )" 1
+	"$( awk '$1 == "in" { inside++ ; if ( inside > peak ) peak = inside ; next } $1 == "out" { inside-- ; next } END { print peak + 0 }' "$rigTmp/log/span" 2> /dev/null )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE LOCK GATELESS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

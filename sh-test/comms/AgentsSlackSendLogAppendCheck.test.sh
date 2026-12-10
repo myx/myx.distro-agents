@@ -52,30 +52,30 @@ rigSend(){ ## mode (ok|fail), result file, [spawn session id]
 	printf '%s' "$?" > "$2.rc"
 }
 rigWarned(){ ## result file
-	LC_ALL=C grep -c 'could not append this send.s outcome to' "$1" || :
+	grep -c 'could not append this send.s outcome to' "$1" || :
 }
 
 rigDir="$rigWs/.local/agents"
 rigOld="$rigDir/comms-slack-send.log"
 rigLog="$rigDir/comms-slack-send.$( date -u +%Y-%m ).log"
-rigLines(){ LC_ALL=C awk 'END { print NR ; }' "$1" 2> /dev/null ; }
+rigLines(){ awk 'END { print NR ; }' "$1" 2> /dev/null ; }
 
 echo "-- control: the log is writable, and the pre-monthly log is migrated on the first write --"
 mkdir -p "$rigDir"
 printf '20250801T000000Z\tm\tt\tc\tbot\tok\t\n20250815T000000Z\tm\tt\tc\tbot\tfailed\tx\n20250930T235959Z\tm\tt\tc\tbot\tok\t\n' > "$rigOld"
 rigOldSum="$( cksum < "$rigOld" )"
 rigSend ok "$rigTmp/c" rig-session-1
-LC_ALL=C grep -q 'chat.postMessage' "$rigTmp/scenario/argv.log" 2> /dev/null || rigRefuse "no send reached the fake curl: $( LC_ALL=C tail -3 "$rigTmp/c" )"
+grep -q 'chat.postMessage' "$rigTmp/scenario/argv.log" 2> /dev/null || rigRefuse "no send reached the fake curl: $( tail -3 "$rigTmp/c" )"
 rigAssert "a send succeeds, rc 0"                      "$( cat "$rigTmp/c.rc" )" 0
 rigAssert "with no append warning"                     "$( rigWarned "$rigTmp/c" )" 0
 rigAssert "and its line is in this UTC month's log, comms-slack-send.YYYY-MM.log" "$( rigLines "$rigLog" )" 1
-rigAssert "the line has eight columns, the session id last" "$( LC_ALL=C awk -F'\t' '{ print NF " " $8 ; }' "$rigLog" )" "8 rig-session-1"
+rigAssert "the line has eight columns, the session id last" "$( awk -F'\t' '{ print NF " " $8 ; }' "$rigLog" )" "8 rig-session-1"
 rigAssert "the first seven columns keep their places"  "$( LC_ALL=C awk -F'\t' '{ print ($1 ~ /^[0-9]{8}T[0-9]{6}Z$/) " " $2 " " $3 " " $5 " " $6 ; }' "$rigLog" )" "1 magic-team magic-team bot ok"
 rigAssert "migration: the old log's August lines are in the August file" "$( rigLines "$rigDir/comms-slack-send.2025-08.log" )" 2
 rigAssert "migration: its September line is in the September file"       "$( rigLines "$rigDir/comms-slack-send.2025-09.log" )" 1
 rigAssert "migration: the old log is renamed .migrated, unchanged, never deleted" "$( [ ! -e "$rigOld" ] && cksum < "$rigOld.migrated" )" "$rigOldSum"
 rigSend ok "$rigTmp/d"
-rigAssert "a send with no session known logs '-' as its session" "$( LC_ALL=C awk -F'\t' 'END { print NF " " $8 ; }' "$rigLog" )" "8 -"
+rigAssert "a send with no session known logs '-' as its session" "$( awk -F'\t' 'END { print NF " " $8 ; }' "$rigLog" )" "8 -"
 rigAssert "and appends to the same monthly file"       "$( rigLines "$rigLog" )" 2
 printf '20250802T000000Z\tm\tt\tc\tbot\tok\t\n' > "$rigOld"
 rigSend ok "$rigTmp/e"
@@ -148,27 +148,27 @@ time.sleep = fakeSleep
 sys.argv = [modPath, scopeName]
 runpy.run_path(modPath, run_name="__main__")
 RIG_PY
-rigSendRows="$( LC_ALL=C awk -F'\t' '$3 != "socket"' "$rigLog" | cksum )"
+rigSendRows="$( awk -F'\t' '$3 != "socket"' "$rigLog" | cksum )"
 env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" SOCKET_MODE_APP_TOKEN="$rigAppToken" \
 	SOCKET_MODE_TOOL_PATH="$rigTmp/bin/rig-file-tool" SOCKET_MODE_LOG_DIR="$rigDir" \
 	"$rigPython" -I "$rigTmp/socket-rig.py" "$rigHere/slack/AgentsSlackSocketMode.py" magic-team "$rigMarker" "$rigAppToken" \
 	> "$rigTmp/socket.out" 2>&1
 rigSocketRc=$?
 rigAssert "the receiver stops on SIGTERM, rc 0, nothing on stderr" "$rigSocketRc:$( cat "$rigTmp/socket.out" )" "0:"
-rigAssert "control: the mention's body reached the filing tool" "$( LC_ALL=C grep -c -F "$rigMarker" "$rigTmp/scenario/filed.log" 2> /dev/null )" 1
-rigSocketRows(){ LC_ALL=C awk -F'\t' '$3 == "socket"' "$rigLog" ; }
+rigAssert "control: the mention's body reached the filing tool" "$( grep -c -F "$rigMarker" "$rigTmp/scenario/filed.log" 2> /dev/null )" 1
+rigSocketRows(){ awk -F'\t' '$3 == "socket"' "$rigLog" ; }
 rigAssert "its rows are in this UTC month's comms-slack-send.YYYY-MM.log, one per event" "$( rigSocketRows | rigLines /dev/stdin )" 9
-rigAssert "every row has the eight columns" "$( rigSocketRows | LC_ALL=C awk -F'\t' 'NF != 8 { bad++ ; } END { print bad + 0 ; }' )" 0
+rigAssert "every row has the eight columns" "$( rigSocketRows | awk -F'\t' 'NF != 8 { bad++ ; } END { print bad + 0 ; }' )" 0
 rigAssert "member is the app scope, target socket, identity app, session '-'" \
 	"$( rigSocketRows | LC_ALL=C awk -F'\t' '{ print ($1 ~ /^[0-9]{8}T[0-9]{6}Z$/) " " $2 " " $3 " " $5 " " $8 ; }' | LC_ALL=C sort -u )" "1 magic-team socket app -"
-rigAssert "column 6 is the event kind, in order" "$( rigSocketRows | LC_ALL=C awk -F'\t' '{ printf "%s%s", (NR > 1 ? " " : ""), $6 ; }' )" \
+rigAssert "column 6 is the event kind, in order" "$( rigSocketRows | awk -F'\t' '{ printf "%s%s", (NR > 1 ? " " : ""), $6 ; }' )" \
 	"connected connected received error received received error reconnect stopped"
 rigAssert "a received mention: channel column and reason event type plus channel:ts" \
-	"$( rigSocketRows | LC_ALL=C awk -F'\t' '$6 == "received" && $7 ~ /^app_mention / { print $4 " " $7 ; }' )" "CRIG00001 app_mention CRIG00001:1700000000.000100"
-rigAssert "a token-shaped string in a reason is redacted" "$( rigSocketRows | LC_ALL=C awk -F'\t' '$6 == "reconnect" { print $7 ; }' )" "reconnecting after: disconnect requested_ reason=refresh_requested redacted"
-rigAssert "no row holds the body"  "$( LC_ALL=C grep -c -F "$rigMarker" "$rigLog" )" 0
-rigAssert "no row holds the token" "$( LC_ALL=C grep -c -F -e "$rigAppToken" -e "ARIG-$$" "$rigLog" )" 0
-rigAssert "the send rows before them are untouched" "$( LC_ALL=C awk -F'\t' '$3 != "socket"' "$rigLog" | cksum )" "$rigSendRows"
+	"$( rigSocketRows | awk -F'\t' '$6 == "received" && $7 ~ /^app_mention / { print $4 " " $7 ; }' )" "CRIG00001 app_mention CRIG00001:1700000000.000100"
+rigAssert "a token-shaped string in a reason is redacted" "$( rigSocketRows | awk -F'\t' '$6 == "reconnect" { print $7 ; }' )" "reconnecting after: disconnect requested_ reason=refresh_requested redacted"
+rigAssert "no row holds the body"  "$( grep -c -F "$rigMarker" "$rigLog" )" 0
+rigAssert "no row holds the token" "$( grep -c -F -e "$rigAppToken" -e "ARIG-$$" "$rigLog" )" 0
+rigAssert "the send rows before them are untouched" "$( awk -F'\t' '$3 != "socket"' "$rigLog" | cksum )" "$rigSendRows"
 env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
 	RIG_SCENARIO="$rigTmp/scenario" RIG_WS="$rigWs" RIG_MODE=ok RIG_SENTINEL="$rigSentinel" RIG_SENTINEL_B64=none RIG_TMP="$rigTmp" RIG_FN="$rigFn" \
@@ -176,10 +176,10 @@ env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT
 		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 		cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-comms-slack-socket-status magic-team
 	' > "$rigTmp/status.out" 2> "$rigTmp/status.err"
-rigAssert "socket-status names the monthly Slack log" "$( LC_ALL=C grep -c -F "log=$rigLog" "$rigTmp/status.out" )" 1
-rigAssert "and reads the receiver's last row from it" "$( LC_ALL=C tail -n 1 "$rigTmp/status.out" )" "$( rigSocketRows | LC_ALL=C tail -n 1 )"
+rigAssert "socket-status names the monthly Slack log" "$( grep -c -F "log=$rigLog" "$rigTmp/status.out" )" 1
+rigAssert "and reads the receiver's last row from it" "$( tail -n 1 "$rigTmp/status.out" )" "$( rigSocketRows | tail -n 1 )"
 rigAssert "no slack-socket.<scope>.log is named or made any more" \
-	"$( { find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 ; cat "$rigHere/slack/AgentsTools.MemberCommsSlackSocket.include" "$rigTmp/status.out" ; } | LC_ALL=C grep -c 'slack-socket\.[^.]*\.log' )" 0
+	"$( { find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 ; cat "$rigHere/slack/AgentsTools.MemberCommsSlackSocket.include" "$rigTmp/status.out" ; } | grep -c 'slack-socket\.[^.]*\.log' )" 0
 
 echo "-- the log cannot be appended --"
 rm -f "$rigLog"

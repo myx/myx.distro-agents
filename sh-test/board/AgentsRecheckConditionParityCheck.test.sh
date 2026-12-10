@@ -90,8 +90,8 @@ while IFS='|' read -r rigWant rigCondition ; do
 	rigName="$( printf 'task-20260101T00%02dZ-parity' "$rigRow" )"
 	if ! type AgentsToolsRecheckConditionUnmet > /dev/null 2>&1 ; then rigTest=missing
 	elif AgentsToolsRecheckConditionUnmet "$rigCondition" ; then rigTest=holds ; else rigTest=free ; fi
-	if LC_ALL=C grep -q -x -F -- "$rigName.md" "$rigLog" ; then rigStart=free ; else rigStart=holds ; fi
-	if printf '%s\n' "$rigSupervised" | LC_ALL=C grep -q -F -- "pending-skipped ws $rigName recheck=" ; then rigSupervise=holds ; else rigSupervise=free ; fi
+	if grep -q -x -F -- "$rigName.md" "$rigLog" ; then rigStart=free ; else rigStart=holds ; fi
+	if printf '%s\n' "$rigSupervised" | grep -q -F -- "pending-skipped ws $rigName recheck=" ; then rigSupervise=holds ; else rigSupervise=free ; fi
 	case "$( printf '%s\n' "$rigDue" | LC_ALL=C awk -F "$( printf '\034' )" -v rowName="/$rigName.md" 'substr( $1, length( $1 ) - length( rowName ) + 1 ) == rowName { print $3 ; exit ; }' )" in
 		recheck-date-ahead) rigDueWord=holds ;;
 		due) rigDueWord=free ;;

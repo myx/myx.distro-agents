@@ -135,7 +135,7 @@ AgentsToolsSessionChatWriterHandler(){ ## kind, the request file
 		IFS= read -r handlerSession && IFS= read -r handlerFrom && IFS= read -r handlerTo && IFS= read -r handlerTs \
 			&& IFS= read -r handlerWhere && IFS= read -r handlerOrigin && IFS= read -r handlerTime && IFS= read -r handlerSeen
 	} < "$handlerFile" || { printf '%s a request file has fewer than eight header lines: %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$handlerFile" >&2 ; rm -f "$handlerFile" ; return 0 ; }
-	handlerNo="$( LC_ALL=C tail -n +9 "$handlerFile" | AgentsToolsSessionChatAppendDirect "$handlerSession" "$handlerFrom" "$handlerTo" "$handlerTs" "$handlerWhere" "$handlerOrigin" "$handlerTime" "$handlerSeen" )" \
+	handlerNo="$( tail -n +9 "$handlerFile" | AgentsToolsSessionChatAppendDirect "$handlerSession" "$handlerFrom" "$handlerTo" "$handlerTs" "$handlerWhere" "$handlerOrigin" "$handlerTime" "$handlerSeen" )" \
 		|| printf '%s the append for session %s failed\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$handlerSession" >&2
 	rm -f "$handlerFile" 2> /dev/null
 	[ -z "$handlerNo" ] || printf '%s\n' "$handlerNo" >&3

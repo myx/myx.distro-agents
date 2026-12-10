@@ -16,7 +16,7 @@ rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 ## printed with it, so a rig that could not start differs from a subject that broke.
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2
-	[ ! -s "$rigScenarioDir/err" ] || { echo "--- what the harness said:" >&2 ; LC_ALL=C tail -6 "$rigScenarioDir/err" >&2 ; }
+	[ ! -s "$rigScenarioDir/err" ] || { echo "--- what the harness said:" >&2 ; tail -6 "$rigScenarioDir/err" >&2 ; }
 	exit 1
 }
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at the origin this workspace resolves: $rigHarness"

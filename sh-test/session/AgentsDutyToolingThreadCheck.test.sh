@@ -50,14 +50,14 @@ rigEnv(){ ## the rig's environment, then the command
 
 echo "-- 1. --spawn-session takes the thread mode the schedule passes --"
 rigBadOut="$( rigEnv bash -c 'cd "$MMDAPP" && exec bash "$RIG_FN" --spawn-session --session-thread:bogus --routine keeper-myx.work-duty.routine.md keeper-myx' 2>&1 < /dev/null )" ; rigBadRc=$?
-rigAssert "a mode that is neither event-track nor magic-team is refused" "$rigBadRc:$( printf '%s' "$rigBadOut" | LC_ALL=C grep -c -F 'the mode is event-track or magic-team' )" "1:1"
+rigAssert "a mode that is neither event-track nor magic-team is refused" "$rigBadRc:$( printf '%s' "$rigBadOut" | grep -c -F 'the mode is event-track or magic-team' )" "1:1"
 rigGoodOut="$( rigEnv bash -c 'cd "$MMDAPP" && exec bash "$RIG_FN" --spawn-session --session-thread:event-track --routine keeper-myx.work-duty.routine.md keeper-myx' 2>&1 < /dev/null )" ; rigGoodRc=$?
-rigAssert "event-track is taken: the start is made, and the option is not called invalid" "$rigGoodRc:$( printf '%s' "$rigGoodOut" | LC_ALL=C grep -c -F 'invalid option' )" "0:0"
+rigAssert "event-track is taken: the start is made, and the option is not called invalid" "$rigGoodRc:$( printf '%s' "$rigGoodOut" | grep -c -F 'invalid option' )" "0:0"
 [ "$rigGoodRc" = 0 ] || printf '%s\n' "$rigGoodOut" | head -5 | cut -c1-300
 rigWaited=0
-while LC_ALL=C grep -l -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned"/*/*.spawn.md > /dev/null 2>&1 && [ "$rigWaited" -lt 60 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+while grep -l -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned"/*/*.spawn.md > /dev/null 2>&1 && [ "$rigWaited" -lt 60 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigRecord="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | head -1 )"
-rigAssert "its record names both its tooling thread and its session thread" "$( LC_ALL=C grep -c '^agent-log-thread: ' "$rigRecord" || : ):$( LC_ALL=C grep -c '^session-thread: ' "$rigRecord" || : )" "1:1"
+rigAssert "its record names both its tooling thread and its session thread" "$( grep -c '^agent-log-thread: ' "$rigRecord" || : ):$( grep -c '^session-thread: ' "$rigRecord" || : )" "1:1"
 
 echo "-- 2. a duty with no session thread is told to go in its tooling thread --"
 rigDutyRecord(){ ## spawn id, extra header line -- a duty's record, and the sandbox it sits in
@@ -75,35 +75,35 @@ rigDismiss(){ ## spawn id -- one call of the dismissal, its run idle (the activi
 : > "$rigTmp/bodies"
 rigDutyRecord rig-duty-tooling 'agent-log-thread: CRIG00002:1760000000.000100'
 rigToldOut="$( rigDismiss rig-duty-tooling )"
-rigAssert "it is told to go" "$( printf '%s' "$rigToldOut" | LC_ALL=C grep -c -F 'rig-duty-tooling of keeper-myx is told to go' )" "1"
-rigAssert "the post is DISMISSED, in its tooling thread, addressed to it" "$( LC_ALL=C grep -c -F '"text":"DISMISSED' "$rigTmp/bodies" || : ):$( LC_ALL=C grep -c -F '"channel":"CRIG00002"' "$rigTmp/bodies" || : ):$( LC_ALL=C grep -c -F '"thread_ts":"1760000000.000100"' "$rigTmp/bodies" || : )" "1:1:1"
+rigAssert "it is told to go" "$( printf '%s' "$rigToldOut" | grep -c -F 'rig-duty-tooling of keeper-myx is told to go' )" "1"
+rigAssert "the post is DISMISSED, in its tooling thread, addressed to it" "$( grep -c -F '"text":"DISMISSED' "$rigTmp/bodies" || : ):$( grep -c -F '"channel":"CRIG00002"' "$rigTmp/bodies" || : ):$( grep -c -F '"thread_ts":"1760000000.000100"' "$rigTmp/bodies" || : )" "1:1:1"
 
 echo "-- 3. a record with neither thread is not told to go --"
 rigDutyRecord rig-duty-none ''
-rigBodiesBefore="$( LC_ALL=C grep -c '' "$rigTmp/bodies" || : )"
+rigBodiesBefore="$( grep -c '' "$rigTmp/bodies" || : )"
 rigNoneOut="$( rigDismiss rig-duty-none )"
-rigAssert "it says it has neither thread, and posts nothing" "$( printf '%s' "$rigNoneOut" | LC_ALL=C grep -c -F 'neither a session thread nor a tooling thread' ):$( LC_ALL=C grep -c '' "$rigTmp/bodies" || : )" "1:$rigBodiesBefore"
+rigAssert "it says it has neither thread, and posts nothing" "$( printf '%s' "$rigNoneOut" | grep -c -F 'neither a session thread nor a tooling thread' ):$( grep -c '' "$rigTmp/bodies" || : )" "1:$rigBodiesBefore"
 
 echo "-- 4. a record with no thread of its own is told in the thread its session folder names --"
 rigDutyRecord rig-duty-session 'session-id: rig-session-threaded'
 mkdir -p "$rigWs/.local/agents/sessions/rig-session-threaded"
 printf '%s\n' 'CRIG00002:1760000000.000200' > "$rigWs/.local/agents/sessions/rig-session-threaded/event-track.thread"
-rigBodiesBefore="$( LC_ALL=C grep -c '' "$rigTmp/bodies" || : )"
+rigBodiesBefore="$( grep -c '' "$rigTmp/bodies" || : )"
 rigSessionOut="$( rigDismiss rig-duty-session )"
-rigAssert "it is told to go" "$( printf '%s' "$rigSessionOut" | LC_ALL=C grep -c -F 'rig-duty-session of keeper-myx is told to go' )" "1"
-rigAssert "one post lands" "$( LC_ALL=C grep -c '' "$rigTmp/bodies" || : )" "$(( rigBodiesBefore + 1 ))"
-rigSessionPost="$( LC_ALL=C tail -n 1 "$rigTmp/bodies" )"
+rigAssert "it is told to go" "$( printf '%s' "$rigSessionOut" | grep -c -F 'rig-duty-session of keeper-myx is told to go' )" "1"
+rigAssert "one post lands" "$( grep -c '' "$rigTmp/bodies" || : )" "$(( rigBodiesBefore + 1 ))"
+rigSessionPost="$( tail -n 1 "$rigTmp/bodies" )"
 rigAssert "the post is DISMISSED, in the thread its session folder names, addressed to it" \
-	"$( printf '%s' "$rigSessionPost" | LC_ALL=C grep -c -F '"text":"DISMISSED' ):$( printf '%s' "$rigSessionPost" | LC_ALL=C grep -c -F '"channel":"CRIG00002"' ):$( printf '%s' "$rigSessionPost" | LC_ALL=C grep -c -F '"thread_ts":"1760000000.000200"' )" "1:1:1"
+	"$( printf '%s' "$rigSessionPost" | grep -c -F '"text":"DISMISSED' ):$( printf '%s' "$rigSessionPost" | grep -c -F '"channel":"CRIG00002"' ):$( printf '%s' "$rigSessionPost" | grep -c -F '"thread_ts":"1760000000.000200"' )" "1:1:1"
 
 echo "-- 5. a record with no thread anywhere, and a session, is dismissed in its own session --"
 rigDutyRecord rig-duty-local 'session-id: rig-session-local'
 mkdir -p "$rigWs/.local/agents/sessions/rig-session-local"
-rigBodiesBefore="$( LC_ALL=C grep -c '' "$rigTmp/bodies" || : )"
+rigBodiesBefore="$( grep -c '' "$rigTmp/bodies" || : )"
 rigLocalOut="$( rigDismiss rig-duty-local )"
-rigAssert "it is told to go" "$( printf '%s' "$rigLocalOut" | LC_ALL=C grep -c -F 'rig-duty-local of keeper-myx is told to go' )" "1"
+rigAssert "it is told to go" "$( printf '%s' "$rigLocalOut" | grep -c -F 'rig-duty-local of keeper-myx is told to go' )" "1"
 rigAssert "its run carries the dismissal mark its next idle-wait reads" "$( [ -f "$rigWs/.local/agents/sessions/rig-duty-local/dismissed" ] && echo marked || echo none )" "marked"
-rigAssert "and nothing is posted" "$( LC_ALL=C grep -c '' "$rigTmp/bodies" || : )" "$rigBodiesBefore"
+rigAssert "and nothing is posted" "$( grep -c '' "$rigTmp/bodies" || : )" "$rigBodiesBefore"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ DUTY TOOLING THREAD CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

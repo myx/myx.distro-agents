@@ -85,10 +85,10 @@ rigCall(){ ## tool, arguments JSON, further environment words (NAME=value)... --
 		MDAT_SESSION_THREAD="$rigThread" MDAT_SPAWN_SESSION_ID="$rigSpawn" MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" "$@" \
 		bash "$rigHarness" --intern-tool "$callTool" > "$rigDir/tool.out" 2> "$rigDir/tool.err" )
 }
-rigFirst(){ LC_ALL=C sed -n '1p' "$rigDir/tool.out" ; }
-rigLast(){ LC_ALL=C grep . "$rigDir/tool.out" | LC_ALL=C tail -n 1 ; }
+rigFirst(){ sed -n '1p' "$rigDir/tool.out" ; }
+rigLast(){ LC_ALL=C grep . "$rigDir/tool.out" | tail -n 1 ; }
 rigHas(){ ## fixed text -- how many lines of the result hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigDir/tool.out"
+	grep -c -F -- "$1" "$rigDir/tool.out"
 }
 rigMark(){ ## what the session's store keeps of its dismissal
 	local markDir="$rigDir/ws/.local/agents/sessions/$rigSpawn"
@@ -96,7 +96,7 @@ rigMark(){ ## what the session's store keeps of its dismissal
 }
 rigSaid(){ ## file, fixed text -- how many of its lines hold it, 0 where there is no such file
 	local saidCount
-	saidCount="$( LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null )" || :
+	saidCount="$( grep -c -F -- "$2" "$1" 2> /dev/null )" || :
 	printf '%s' "${saidCount:-0}"
 }
 rigEndedLine='the tooling ends this run: it was dismissed, its handback is given, and it did not end by itself'

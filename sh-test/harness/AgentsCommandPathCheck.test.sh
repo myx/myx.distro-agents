@@ -58,19 +58,19 @@ echo "-- 1. the include puts the family's scripts on the path --"
 rigAssert "a clean PATH does not resolve the name"   "$( rigResolve without DistroAgentsTools.fn.sh )" none
 rigAssert "with the include, the name resolves"      "$( rigResolve with DistroAgentsTools.fn.sh )" "$rigWant"
 rigAssert "the .local scripts stand before the agents'" "$( env -i PATH="$rigPath" MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigTmp/ws" bash -c '. "$1" ; printf "%s" "$PATH"' _ "$rigInclude" 2> /dev/null \
-	| LC_ALL=C awk -F: -v l="$rigOrigin/myx/myx.distro-.local/sh-scripts" -v a="$rigOrigin/myx/myx.distro-agents/sh-scripts" '{ for (i = 1 ; i <= NF ; i++) { if ($i == l && !pl) pl = i ; if ($i == a && !pa) pa = i ; } ; } END { print ( pl && pa && pl < pa ) ? "yes" : "no" ; }' )" yes
+	| awk -F: -v l="$rigOrigin/myx/myx.distro-.local/sh-scripts" -v a="$rigOrigin/myx/myx.distro-agents/sh-scripts" '{ for (i = 1 ; i <= NF ; i++) { if ($i == l && !pl) pl = i ; if ($i == a && !pa) pa = i ; } ; } END { print ( pl && pa && pl < pa ) ? "yes" : "no" ; }' )" yes
 rigAssert "a project command of the prepared index resolves" "$( rigResolve with RigCustom.fn.sh )" "$rigCustom"
 rigAssert "a second sourcing appends nothing"       "$( env -i PATH="$rigPath" MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigTmp/ws" bash -c '. "$1" ; one="$PATH" ; . "$1" ; [ "$one" = "$PATH" ] && printf same || printf grew' _ "$rigInclude" 2> /dev/null )" same
 ## Read, not timed (the hot-path rule): a line of the include that substitutes a command, pipes, or tests a folder is a cost per call.
 ## A pipe between spaces is a pipeline; the bar of a case alternative (`a|b)`) is not one.
-rigAssert "the include starts no process and tests no folder or file" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -e '\$(' -e '`' -e ' | ' -e '\[ -' -e '\[ ! -' -e '\[\[ ' )" 0
+rigAssert "the include starts no process and tests no folder or file" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -e '\$(' -e '`' -e ' | ' -e '\[ -' -e '\[ ! -' -e '\[\[ ' )" 0
 rigAssert "with no index, the include is quiet and the family resolves" "$( env -i PATH="$rigPath" MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigTmp/no-such-ws" bash -c '. "$1" 2>&1 ; command -v DistroAgentsTools.fn.sh' _ "$rigInclude" )" "$rigWant"
 
 echo "-- 2. execute resolves a command by name from a clean PATH --"
 rigAssert "execute resolves the name"                "$( cd "$rigTmp/ws" && printf 'command -v DistroAgentsTools.fn.sh\n' | env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_WORKSPACE_MODE=just-agents \
 	bash "$rigWant" --intern-mcp-execute 2> /dev/null | LC_ALL=C grep -F "/sh-scripts/DistroAgentsTools.fn.sh" | head -n 1 )" "$rigWant"
 rigAssert "execute runs the project command by name" "$( cd "$rigTmp/ws" && printf 'RigCustom.fn.sh\n' | env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_WORKSPACE_MODE=just-agents \
-	bash "$rigWant" --intern-mcp-execute 2> /dev/null | LC_ALL=C grep -c RIG-CUSTOM-RAN )" 1
+	bash "$rigWant" --intern-mcp-execute 2> /dev/null | grep -c RIG-CUSTOM-RAN )" 1
 
 echo "-- 3. the served Bash tool resolves a command by name --"
 rigCall(){ ## argument object, call name
@@ -80,7 +80,7 @@ rigCall(){ ## argument object, call name
 		> "$rigTmp/$2.out" 2> "$rigTmp/$2.err" || :
 }
 rigCall "{\"command\":\"command -v DistroAgentsTools.fn.sh\",\"cwd\":\"$rigTmp/inside\",\"background\":false}" bash
-rigAssert "the Bash tool resolves a command by name"  "$( LC_ALL=C grep -F "/sh-scripts/DistroAgentsTools.fn.sh" "$rigTmp/bash.out" | LC_ALL=C grep -c "DistroAgentsTools.fn.sh" )" 1
+rigAssert "the Bash tool resolves a command by name"  "$( LC_ALL=C grep -F "/sh-scripts/DistroAgentsTools.fn.sh" "$rigTmp/bash.out" | grep -c "DistroAgentsTools.fn.sh" )" 1
 rigCall "{\"command\":\"RigCustom.fn.sh\",\"cwd\":\"$rigTmp/inside\",\"background\":false}" custom
 rigAssert "the Bash tool runs the project command by name" "$( LC_ALL=C grep -c RIG-CUSTOM-RAN "$rigTmp/custom.out" )" 1
 

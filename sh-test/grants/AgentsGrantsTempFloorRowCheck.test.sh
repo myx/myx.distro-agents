@@ -122,7 +122,7 @@ rigRun(){ ## workspace, operation and arguments... -- the tool there, rig HOME, 
 ## it exactly once, `no-member` when the index carries no member at all -- so a run over an empty
 ## member list is never read as a pass -- else how many members hold it of how many there are.
 rigSeat(){ ## index, verb, glob
-	LC_ALL=C awk -F'\t' -v seatVerb="$2" -v seatGlob="$3" '
+	awk -F'\t' -v seatVerb="$2" -v seatGlob="$3" '
 		$2 ~ /^(read|write|approve|tool|deny-read|deny-write|unresolved)$/ { member[$1] = 1 ; }
 		$2 == seatVerb && $3 == seatGlob { held[$1]++ ; }
 		END {
@@ -135,12 +135,12 @@ rigSeat(){ ## index, verb, glob
 		}' "$1"
 }
 rigRows(){ ## index, member, verb, glob -- how many rows of that member, verb and glob
-	LC_ALL=C awk -F'\t' -v rowsMember="$2" -v rowsVerb="$3" -v rowsGlob="$4" '$1 == rowsMember && $2 == rowsVerb && $3 == rowsGlob { rowCount++ ; } END { print rowCount + 0 ; }' "$1"
+	awk -F'\t' -v rowsMember="$2" -v rowsVerb="$3" -v rowsGlob="$4" '$1 == rowsMember && $2 == rowsVerb && $3 == rowsGlob { rowCount++ ; } END { print rowCount + 0 ; }' "$1"
 }
 ## The floor rows the index holds for a workspace's own source/. The standing read every
 ## workspace's registry carries is no floor row and is not counted (see the header).
 rigOwnSource(){ ## index, workspace
-	LC_ALL=C awk -F'\t' -v ownPrefix="${2%/}/source/" 'index( $3, ownPrefix ) == 1 && $5 == "floor" { rowCount++ ; } END { print rowCount + 0 ; }' "$1"
+	awk -F'\t' -v ownPrefix="${2%/}/source/" 'index( $3, ownPrefix ) == 1 && $5 == "floor" { rowCount++ ; } END { print rowCount + 0 ; }' "$1"
 }
 
 rigRun "$rigWsA" --make-agents-indices

@@ -62,10 +62,10 @@ rigConsole(){ ## console args...
 		' rig "$@" < /dev/null > "$rigDir/out" 2> "$rigDir/err"
 	printf '%s' "$?" > "$rigDir/rc"
 }
-rigStarted(){ LC_ALL=C grep -c '^started ' "$rigDir/claude.log" || : ; }
-rigKey(){ LC_ALL=C sed -n 's/^started key=\[\(.*\)\]$/\1/p' "$rigDir/claude.log" | sed -n 1p ; }
+rigStarted(){ grep -c '^started ' "$rigDir/claude.log" || : ; }
+rigKey(){ sed -n 's/^started key=\[\(.*\)\]$/\1/p' "$rigDir/claude.log" | sed -n 1p ; }
 rigHolds(){ ## file, text
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 ## One spawn-proxy call in the rig's workspace, guarded, the caller naming its own options: its stdout
 ## is $rigDir/out, its stderr $rigDir/err, its status $rigDir/rc.
@@ -116,23 +116,23 @@ rigScenario proxy in ""
 printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\nexit 6\n' > "$rigDir/ws/DistroAgentsConsole.sh"
 chmod +x "$rigDir/ws/DistroAgentsConsole.sh"
 rigSpawnProxy --wait
-rigAssert "rc 6 is reported as cli-not-authenticated"   "$( LC_ALL=C grep -c '^SETUP_STATUS=cli-not-authenticated$' "$rigDir/out" )" 1
+rigAssert "rc 6 is reported as cli-not-authenticated"   "$( grep -c '^SETUP_STATUS=cli-not-authenticated$' "$rigDir/out" )" 1
 
 echo "-- a spawn nobody waits on, whose console launches no CLI, is the error it is --"
 rigScenario not-launched out ""
 printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\nexit 6\n' > "$rigDir/ws/DistroAgentsConsole.sh"
 chmod +x "$rigDir/ws/DistroAgentsConsole.sh"
 rigSpawnProxy
-rigAssert "no receipt calls it a start"                  "$( LC_ALL=C grep -c '^STATUS=' "$rigDir/out" )" 0
+rigAssert "no receipt calls it a start"                  "$( grep -c '^STATUS=' "$rigDir/out" )" 0
 rigAssert "and it ends non-zero"                        "$( cat "$rigDir/rc" )" 1
-rigAssert "saying that no CLI was launched"             "$( LC_ALL=C grep -c '⛔ ERROR: ' "$rigDir/err" ):$( rigHolds "$rigDir/err" 'no agent CLI was launched' )" "1:yes"
+rigAssert "saying that no CLI was launched"             "$( grep -c '⛔ ERROR: ' "$rigDir/err" ):$( rigHolds "$rigDir/err" 'no agent CLI was launched' )" "1:yes"
 
 echo "-- and the control: the same spawn, whose console launches one, is the start it is --"
 rigScenario launched out ""
 printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\nprintf "rig-cli\\n" > "$MDAT_SPAWN_LAUNCH_MARKER"\nexit 0\n' > "$rigDir/ws/DistroAgentsConsole.sh"
 chmod +x "$rigDir/ws/DistroAgentsConsole.sh"
 rigSpawnProxy
-rigAssert "the receipt calls it a start"                 "$( LC_ALL=C grep -c '^STATUS=started$' "$rigDir/out" )" 1
+rigAssert "the receipt calls it a start"                 "$( grep -c '^STATUS=started$' "$rigDir/out" )" 1
 rigAssert "and it ends well"                             "$( cat "$rigDir/rc" )" 0
 ## The run this receipt returned from closes behind it, in the rig's tree, before the trap removes that tree.
 sleep 2

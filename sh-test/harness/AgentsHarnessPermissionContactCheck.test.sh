@@ -71,24 +71,24 @@ rigHolds(){ ## file, text
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; verdictFound = 1 ; exit ; } END { if ( ! verdictFound ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; verdictFound = 1 ; exit ; } END { if ( ! verdictFound ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 ## The pending-reply records of the scenario, oldest first by the post they stand at.
 rigRecordFiles(){
 	local recordFile
 	for recordFile in "$rigWs/.local/agents/pending"/*.md "$rigWs/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		printf '%s\t%s\n' "$( LC_ALL=C sed -n 's/^question-ts: //p' "$recordFile" | sed -n 1p )" "$recordFile"
+		printf '%s\t%s\n' "$( sed -n 's/^question-ts: //p' "$recordFile" | sed -n 1p )" "$recordFile"
 	done | LC_ALL=C sort | cut -f2-
 }
 rigRecordField(){ ## field of the first record
-	LC_ALL=C awk -v fieldKey="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, fieldKey ": " ) == 1 { print substr( $0, length( fieldKey ) + 3 ) ; fieldFound = 1 ; exit ; } END { if ( ! fieldFound ) { print "none" ; } ; }' "$( rigRecordFiles | LC_ALL=C sed -n 1p )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v fieldKey="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, fieldKey ": " ) == 1 { print substr( $0, length( fieldKey ) + 3 ) ; fieldFound = 1 ; exit ; } END { if ( ! fieldFound ) { print "none" ; } ; }' "$( rigRecordFiles | sed -n 1p )" 2>/dev/null || printf 'no-record'
 }
 ## The text a post, or an edit of one, carries: the JSON string of its body, as sent.
 rigTextOf(){ ## body file
@@ -142,7 +142,7 @@ rigThreadNow(){ ## which post, the owner's reaction name or empty
 
 ## How many calls that change something in Slack the scenario has made: a post, an edit, an emoji.
 rigWrites(){
-	LC_ALL=C awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
+	awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
 }
 ## One served call of a tool, as the rig's member in the session rigSession. A question nobody answers is re-waited by design, so a killed run is reported as such.
 ## With settle the guard is a quiet time, counted from the first thread read and restarted at every post, edit or emoji.
@@ -193,12 +193,12 @@ rigAskOne(){ ## refusal id, optional quiet seconds
 ## Whether the session holds a grant for one call: the first word after GRANT:, or none.
 rigGranted(){ ## tool, path
 	rigOp --intern-op-permission-grant-read "$rigMember" --session-id "$rigSession" --tool "$1" --target "$2"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk '{ print ; grantFound = 1 ; } END { if ( ! grantFound ) { print "none" ; } ; }'
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | awk '{ print ; grantFound = 1 ; } END { if ( ! grantFound ) { print "none" ; } ; }'
 }
 ## The emoji of the tooling's own on one post: "<placed, in order>|<taken off, in order>".
 rigEmoji(){ ## which post
-	printf '%s|%s' "$( LC_ALL=C awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiOut = emojiOut ( emojiOut == "" ? "" : " " ) $2 ; } END { print emojiOut ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
-		"$( LC_ALL=C awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiOut = emojiOut ( emojiOut == "" ? "" : " " ) $2 ; } END { print emojiOut ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
+	printf '%s|%s' "$( awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiOut = emojiOut ( emojiOut == "" ? "" : " " ) $2 ; } END { print emojiOut ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
+		"$( awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiOut = emojiOut ( emojiOut == "" ? "" : " " ) $2 ; } END { print emojiOut ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
 }
 
 ## The thread of one post with a reply of the owner under it, as conversations.replies returns it.
@@ -223,12 +223,12 @@ rigRefusedFor(){ ## contact id, tool, target -- the refusal id
 	LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p
 }
 rigAllows(){ ## contact id -- the allows: of its record
-	LC_ALL=C sed -n 's/^allows: //p' "$rigScenarioDir/data/contacts/persons/$1.md" | LC_ALL=C sed -E 's/[0-9]{8}T[0-9]{6}Z/<time>/g'
+	sed -n 's/^allows: //p' "$rigScenarioDir/data/contacts/persons/$1.md" | LC_ALL=C sed -E 's/[0-9]{8}T[0-9]{6}Z/<time>/g'
 }
 ## What the chain says of a contact for one call in one session: the first words after GRANT:, or none.
 rigContactGranted(){ ## contact id, session, tool, target
 	rigOp --intern-op-permission-grant-read "contact:$1" --session-id "$2" --tool "$3" --target "$4"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk '{ print ; grantFound = 1 ; } END { if ( ! grantFound ) { print "none" ; } ; }'
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | awk '{ print ; grantFound = 1 ; } END { if ( ! grantFound ) { print "none" ; } ; }'
 }
 
 echo "-- a permission asked for a contact, answered by a click on 👤: the contact itself is granted --"
@@ -245,9 +245,9 @@ rigAssert "under how to answer: deny, the session and the contact; not once, not
 	"$( rigTextLine "$rigScenarioDir/post.1" '- click ❌ to deny, or 🔁 to allow for this session' ):$( rigTextLine "$rigScenarioDir/post.1" '- or click 👤 to allow **dispatch** to the contact `alice-two`, for good, whatever the session' ):$( rigTextLine "$rigScenarioDir/post.1" '- or reply `deny` or `allow-session`, or `allow-contact` for 👤' ):$( rigTextCount "$rigScenarioDir/post.1" 'allow-once' ):$( rigTextCount "$rigScenarioDir/post.1" '📁' )" \
 	"yes:yes:yes:0:0"
 rigAssert "the emoji placed are the cross, the repeat sign and 👤; answered, it gets the answered mark and the bot takes its own answer emoji off" "$( rigEmoji 1 )" "x repeat bust_in_silhouette white_check_mark|x repeat bust_in_silhouette"
-rigAssert "the request is a single permission, closed with that verdict" "$( rigRecordFiles | LC_ALL=C awk 'END { print NR + 0 ; }' ):$( rigRecordField kind ):$( rigRecordField status ):$( rigRecordField verdict )" "1:permission:reply-received:allow-contact"
+rigAssert "the request is a single permission, closed with that verdict" "$( rigRecordFiles | awk 'END { print NR + 0 ; }' ):$( rigRecordField kind ):$( rigRecordField status ):$( rigRecordField verdict )" "1:permission:reply-received:allow-contact"
 rigAssert "the grant is an entry of the allows: of the contact's record, signed by the account that answered, and one dated line of its log says it, by his name" \
-	"$( rigAllows alice-two ):$( LC_ALL=C grep -c -E -- '-- human-owner -- allowed: dispatch job-30 \(standing\)$' "$rigScenarioDir/data/contacts/persons/alice-two.md" )" "contact:dispatch:job-30:URIGOWNER:<time>:1"
+	"$( rigAllows alice-two ):$( grep -c -E -- '-- human-owner -- allowed: dispatch job-30 \(standing\)$' "$rigScenarioDir/data/contacts/persons/alice-two.md" )" "contact:dispatch:job-30:URIGOWNER:<time>:1"
 rigAssert "the confirmation in the thread says the grant is the contact's, for good: to the contact, not to the member that asked" \
 	"$( rigCalls chat.postMessage ):$( cat "$rigScenarioDir/posted-as.2" 2>/dev/null ):$( rigHolds "$rigScenarioDir/post.2" "\"thread_ts\":\"$( rigPostTs 1 )\"" ):$( rigHolds "$rigScenarioDir/post.2" 'Read: `allow-contact` by human-owner. Granted: dispatch on job-30 to contact:alice-two, for the contact, whatever the session.' )" \
 	"2:$rigBotToken:yes:yes"
@@ -278,7 +278,7 @@ rigStart holder
 rigContact alice-two
 rigAskOne "$( rigRefusedFor alice-two dispatch job-30 )" 8
 ( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SESSION_THREAD MDAT_SPAWN_SESSION_ID=rig-contact-coordinator MDAT_SPAWN_AGENT=magic-coordinator \
-	MDAT_DATA_ROOT="$rigScenarioDir/data" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigWs" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --answer-escalation --team-member magic-coordinator "$( rigRecordFiles | LC_ALL=C sed -n 1p | LC_ALL=C sed 's|.*/||; s|\.md$||' )" allow-contact ) \
+	MDAT_DATA_ROOT="$rigScenarioDir/data" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigWs" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --answer-escalation --team-member magic-coordinator "$( rigRecordFiles | sed -n 1p | sed 's|.*/||; s|\.md$||' )" allow-contact ) \
 	> "$rigScenarioDir/op.out" 2> "$rigScenarioDir/op.err"
 rigAssert "magic-coordinator answers allow-contact for a call it does not hold: not applied, the request stays open, nothing is granted" \
 	"$( rigRecordField status ):$( rigAllows alice-two ):$( rigContactGranted alice-two some-other-session dispatch job-30 )" "reply-pending::none"
@@ -306,7 +306,7 @@ rigFill(){ ## want, template, form -- the slots come from the caller's environme
 rigAssert "the filler: with a contact the permission post places 👤 beside the cross and the repeat sign, and with none the three as before" \
 	"$( ASKP_F_contact=alice-two rigFill reactions request-permission.post.format.md grant | LC_ALL=C tr '\n' ' ' ):$( rigFill reactions request-permission.post.format.md grant | LC_ALL=C tr '\n' ' ' )" "x repeat bust_in_silhouette :x one repeat "
 
-rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION CONTACT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

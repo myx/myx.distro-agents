@@ -59,24 +59,24 @@ rigSend(){ ## result file, group (empty: none), body
 		' > "$1" 2>&1
 	printf '%s' "$?" > "$1.rc"
 }
-rigPosts(){ ls "$rigScenario"/post.* 2>/dev/null | LC_ALL=C awk 'END { print NR ; }' ; }
+rigPosts(){ ls "$rigScenario"/post.* 2>/dev/null | awk 'END { print NR ; }' ; }
 
 echo "-- 1. control: an ordinary send reaches the fake curl --"
 rigSend "$rigTmp/a" "" "The call-path sweep is done and the checks pass."
-LC_ALL=C grep -q 'chat.postMessage' "$rigScenario/curl.log" 2>/dev/null || rigRefuse "no send reached the fake curl: $( tail -3 "$rigTmp/a" )"
+grep -q 'chat.postMessage' "$rigScenario/curl.log" 2>/dev/null || rigRefuse "no send reached the fake curl: $( tail -3 "$rigTmp/a" )"
 rigAssert "rc 0 and one post reached Slack" "$( cat "$rigTmp/a.rc" ) $( rigPosts )" "0 1"
 
 echo "-- 2. a relay naming a bare file and a line number is refused --"
 rigSend "$rigTmp/b" relay "Applied the Show Detail fix in style.css.tpl:1314"
 rigAssert "refused with its reason, and no new post" \
-	"$( [ "$( cat "$rigTmp/b.rc" )" != 0 ] && printf refused || printf sent ):$( LC_ALL=C grep -c 'does not give that file its place path and its read-back' "$rigTmp/b" ):$( rigPosts )" "refused:1:1"
+	"$( [ "$( cat "$rigTmp/b.rc" )" != 0 ] && printf refused || printf sent ):$( grep -c 'does not give that file its place path and its read-back' "$rigTmp/b" ):$( rigPosts )" "refused:1:1"
 rigAssert "and it names both faults" \
-	"$( LC_ALL=C grep -c -e '^applied-without-place-path: ' -e '^applied-without-read-back: ' "$rigTmp/b" )" "2"
+	"$( grep -c -e '^applied-without-place-path: ' -e '^applied-without-read-back: ' "$rigTmp/b" )" "2"
 
 echo "-- 3. a relay naming the place path with no read-back is refused --"
 rigSend "$rigTmp/c" relay "Applied at ws-sample:source/myx/style.css.tpl"
 rigAssert "refused, and only the read-back is named" \
-	"$( [ "$( cat "$rigTmp/c.rc" )" != 0 ] && printf refused || printf sent ):$( LC_ALL=C grep -c '^applied-without-place-path: ' "$rigTmp/c" ):$( LC_ALL=C grep -c '^applied-without-read-back: ' "$rigTmp/c" ):$( rigPosts )" "refused:0:1:1"
+	"$( [ "$( cat "$rigTmp/c.rc" )" != 0 ] && printf refused || printf sent ):$( grep -c '^applied-without-place-path: ' "$rigTmp/c" ):$( grep -c '^applied-without-read-back: ' "$rigTmp/c" ):$( rigPosts )" "refused:0:1:1"
 
 echo "-- 4. a relay naming the path and its read-back goes through --"
 rigSend "$rigTmp/d" relay "Applied ws-sample:source/myx/style.css.tpl, cksum 1234-99"

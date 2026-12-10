@@ -88,7 +88,7 @@ rigRun(){
 		"$rigHarness" --access-root "$rigScenarioDir" RIG-TASK-MARKER \
 		> "$rigScenarioDir/out" 2> "$rigScenarioDir/err" || rigRunStatus=$?
 	IFS= read -r rigRoundCount < "$rigScenarioDir/round" || :
-	[ "$rigRoundCount" != 0 ] || rigRefuse "the harness issued no request at all, so this scenario exercised nothing -- its stderr: $( LC_ALL=C head -5 "$rigScenarioDir/err" )"
+	[ "$rigRoundCount" != 0 ] || rigRefuse "the harness issued no request at all, so this scenario exercised nothing -- its stderr: $( head -5 "$rigScenarioDir/err" )"
 }
 
 rigPassCount=0
@@ -242,7 +242,7 @@ rigClaudeRun(){ ## round 1 input_tokens
 		"$rigHere"/*/AgentsClaudeHarness.sh --access-root "$rigScenarioDir" RIG-TASK-MARKER \
 		> "$rigScenarioDir/out" 2> "$rigScenarioDir/err" || rigRunStatus=$?
 	IFS= read -r rigRoundCount < "$rigScenarioDir/round" || :
-	[ "$rigRoundCount" != 0 ] || rigRefuse "the claude leaf issued no request at all, so this scenario exercised nothing -- its stderr: $( LC_ALL=C head -5 "$rigScenarioDir/err" )"
+	[ "$rigRoundCount" != 0 ] || rigRefuse "the claude leaf issued no request at all, so this scenario exercised nothing -- its stderr: $( head -5 "$rigScenarioDir/err" )"
 }
 rigStart claude-under-margin
 rigClaudeRun 808807

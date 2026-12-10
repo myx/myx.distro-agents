@@ -90,14 +90,14 @@ echo "-- 0. guard: sourcing the include has no side effect --"
 rigProbe(){ LC_ALL=C sed -n "s/^$1: //p" "$rigTmp/probe.out" | head -1 ; }
 rigAssert "it sources cleanly, saying nothing"                ["$( [ -f "$rigInclude" ] && echo there || echo missing ):$( LC_ALL=C tr '\n' ' ' 2> /dev/null < "$rigTmp/probe.said" )]" "[there:]"
 rigAssert "no set -e"                                         "$( rigProbe options )" "as they were"
-rigAssert "no variable set"                                   "[$( rigProbe variables | LC_ALL=C sed -e 's/ $//' )]" "[]"
+rigAssert "no variable set"                                   "[$( rigProbe variables | sed -e 's/ $//' )]" "[]"
 rigAssert "the three checks are among the functions it defines" "$( for rigFn in AgentsToolsMagicCallerCheck AgentsToolsClientCallerCheck AgentsToolsManagerCallerCheck ; do rigProbe functions | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x "$rigFn" ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 "
-rigAssert "no team-data access: the data root as it was, and no git started" "$( LC_ALL=C find "$rigTmp/probe-data" -mindepth 1 -maxdepth 1 | LC_ALL=C sed 's#.*/##' | LC_ALL=C tr '\n' ' ' ):$( [ -s "$rigTmp/git.calls" ] && echo git || echo none )" "rig-item.md :none"
+rigAssert "no team-data access: the data root as it was, and no git started" "$( LC_ALL=C find "$rigTmp/probe-data" -mindepth 1 -maxdepth 1 | sed 's#.*/##' | LC_ALL=C tr '\n' ' ' ):$( [ -s "$rigTmp/git.calls" ] && echo git || echo none )" "rig-item.md :none"
 
 echo "-- 1. the include is there, and a stand-in .fn.sh calls the three checks through it --"
 rigAssert "the shared include exists"                         "$( [ -f "$rigInclude" ] && printf exists || printf missing )" exists
 rigAs probe console "$rigTmp/RigStandIn.fn.sh" type AgentsToolsMagicCallerCheck AgentsToolsClientCallerCheck AgentsToolsManagerCallerCheck
-rigAssert "the three checks are defined there, and nothing else is needed" "$( rigRc probe ):$( LC_ALL=C grep -c 'is a function' "$rigTmp/probe.out" )" "0:3"
+rigAssert "the three checks are defined there, and nothing else is needed" "$( rigRc probe ):$( grep -c 'is a function' "$rigTmp/probe.out" )" "0:3"
 
 echo "-- 1b. AgentsToolsActingMemberCheck: its refusal names who owns it and how to ask --"
 rigAs a1 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsActingMemberCheck magic-coordinator advance-to-running
@@ -160,7 +160,7 @@ rigAs dm keeper-myx "$rigFn" --advance-to-running --team-member magic-coordinato
 rigAs dc keeper-myx "$rigFn" --client-comms-slack-read client-nrt
 rigAs dg keeper-myx "$rigFn" --manager-session-list
 rigAssert "control: the dispatcher refuses the three, each with a refusal" "$( [ "$( rigRc dm )" -ne 0 ] && [ "$( rigRc dc )" -ne 0 ] && [ "$( rigRc dg )" -ne 0 ] && printf refused || printf passed ):$( [ "$( rigRefusalOf dm )" != none ] && [ "$( rigRefusalOf dc )" != none ] && [ "$( rigRefusalOf dg )" != none ] && printf said || printf unsaid )" refused:said
-rigAssert "the coordinator's own operations: the same refusal, but for the name of the tool file that says it" "$( rigIdMasked "$( rigRefusalOf m3 )" )" "$( rigIdMasked "$( rigRefusalOf dm | LC_ALL=C sed 's/^DistroAgentsItems:/DistroAgentsTools:/' )" )"
+rigAssert "the coordinator's own operations: the same refusal, but for the name of the tool file that says it" "$( rigIdMasked "$( rigRefusalOf m3 )" )" "$( rigIdMasked "$( rigRefusalOf dm | sed 's/^DistroAgentsItems:/DistroAgentsTools:/' )" )"
 rigAssert "--client-*: the same refusal"                      "$( rigIdMasked "$( rigRefusalOf c3 )" )" "$( rigIdMasked "$( rigRefusalOf dc )" )"
 rigAssert "--manager-*: the same refusal"                     "$( rigIdMasked "$( rigRefusalOf g3 )" )" "$( rigIdMasked "$( rigRefusalOf dg )" )"
 rigAssert "each of those six refusals carries a real REFUSAL-ID of its own" "$( for rigOne in m3 dm c3 dc g3 dg ; do case "$( rigIdMasked "$( rigRefusalOf "$rigOne" )" )" in ( *' REFUSAL-ID: <id>' ) printf 'id ' ;; ( * ) printf '%s:no ' "$rigOne" ;; esac ; done )" "id id id id id id "

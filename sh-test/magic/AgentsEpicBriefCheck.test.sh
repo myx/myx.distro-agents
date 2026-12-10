@@ -36,7 +36,7 @@ rigRun(){ ## result prefix, words... -- rc in rigRc
 	rigRc=$?
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 printf '# Rig epic\n\n## S101 - Wave 1: The floor\n\nOwner: magic-developer. State: open.\n\nGoal:\nA wait holds the sources its routine declares.\n\nWork:\n1. Read the floor block whole.\n2. Write the tests first.\n\nHandback:\nThe diff, the red run and the green run.\n\nRank:\nEffect high, cost small.\n\n## S102 - Wave 1: Another\n\nGoal:\nRIG-OTHER the second feature holds.\n' > "$rigEpic"
 

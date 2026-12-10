@@ -33,25 +33,25 @@ echo "-- 1. .local knows nothing of the agents --"
 rigBad=""
 for rigFile in "$rigLocal/places/LocalTools.Places.include" "$rigLocal/manager/LocalTools.ManagerPlace.include" "$rigLocal/manager/LocalManagerPlaceRows.awk" ; do
 	rigCode="$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigFile" )"
-	[ "$( printf '%s\n' "$rigCode" | LC_ALL=C grep -c -e 'AgentsTools' -e 'MDAT_MANAGER_PLACE' -e 'agentsPlaces' || : )" = 0 ] || rigBad="$rigBad [code ${rigFile##*/}]"
+	[ "$( printf '%s\n' "$rigCode" | grep -c -e 'AgentsTools' -e 'MDAT_MANAGER_PLACE' -e 'agentsPlaces' || : )" = 0 ] || rigBad="$rigBad [code ${rigFile##*/}]"
 	[ "$( printf '%s\n' "$rigCode" | LC_ALL=C grep -c -E '^Agents[A-Za-z]*\(\)' || : )" = 0 ] || rigBad="$rigBad [function ${rigFile##*/}]"
 done
 ## the only variable of the agents the places still read is the skillset root, which names the built-in place of the member set (LocalToolsPlacesBuiltinRows)
 rigAssert "the three place files of .local name no AgentsTools function, no variable of the places by the agents' prefix, and define no Agents* function" "${rigBad:- clean}" " clean"
 
 ## one field formatter for every console: .local's (LocalTools.ManagerField.include); the agents' readers call it and define none
-rigAssert "the field of a row is written once: LocalToolsManagerField is defined by one file of .local, and no file of the agents' manager folder or of .local's defines or calls another (ManagerPlaceField, ManagerWorkspaceField)" "$( LC_ALL=C grep -l -e '^LocalToolsManagerField(){' "$rigLocal"/manager/*.include "$rigHere"/manager/*.include | LC_ALL=C sed 's#.*/##' | LC_ALL=C tr '\n' ' ')$( LC_ALL=C grep -l -e 'ManagerPlaceField' -e 'ManagerWorkspaceField' "$rigLocal"/manager/*.include "$rigHere"/manager/*.include | LC_ALL=C awk 'END { print NR ; }' )" "LocalTools.ManagerField.include 0"
+rigAssert "the field of a row is written once: LocalToolsManagerField is defined by one file of .local, and no file of the agents' manager folder or of .local's defines or calls another (ManagerPlaceField, ManagerWorkspaceField)" "$( grep -l -e '^LocalToolsManagerField(){' "$rigLocal"/manager/*.include "$rigHere"/manager/*.include | sed 's#.*/##' | LC_ALL=C tr '\n' ' ')$( grep -l -e 'ManagerPlaceField' -e 'ManagerWorkspaceField' "$rigLocal"/manager/*.include "$rigHere"/manager/*.include | awk 'END { print NR ; }' )" "LocalTools.ManagerField.include 0"
 
 echo "-- 2. the list and the arm --"
 rigList="$rigHere/config/place-blocks.list"
-rigAssert "the list names the three kinds in order, each reader a function of the include the line names" "$( LC_ALL=C awk -F'\t' '$1 == "block" { printf "%s=%s ", $2, $3 ; }' "$rigList" )" "sessions=AgentsToolsManagerPlaceSessions stands=AgentsToolsManagerPlaceStands members=AgentsToolsManagerPlaceMembers "
+rigAssert "the list names the three kinds in order, each reader a function of the include the line names" "$( awk -F'\t' '$1 == "block" { printf "%s=%s ", $2, $3 ; }' "$rigList" )" "sessions=AgentsToolsManagerPlaceSessions stands=AgentsToolsManagerPlaceStands members=AgentsToolsManagerPlaceMembers "
 rigBad=""
 while IFS=$'\t' read -r rigLine rigKind rigReader rigInclude ; do
 	[ "$rigLine" = "block" ] || continue
 	( . "$MDLT_ORIGIN/myx/$rigInclude" ; type "$rigReader" > /dev/null 2>&1 ) || rigBad="$rigBad [$rigKind]"
 done < "$rigList"
 rigAssert "each reader is defined by the include its line names" "${rigBad:- all defined}" " all defined"
-rigAssert "the arm of the places gives the list to the include" "$( LC_ALL=C grep -c -F -e 'local managerConsolePlaceList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/place-blocks.list"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1"
+rigAssert "the arm of the places gives the list to the include" "$( grep -c -F -e 'local managerConsolePlaceList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/place-blocks.list"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1"
 
 echo "-- 3. the reader asked for by a kind --"
 mkdir -p "$rigTmp/inc"
@@ -67,7 +67,7 @@ rigAsk(){ ## list file or -, kind -- placeReader, rc and the error line of Local
 	  MDLT_ORIGIN="$rigTmp/rig-origin"
 	  if [ "$askList" = "-" ] ; then unset managerConsolePlaceList ; else managerConsolePlaceList="$askList" ; fi
 	  LocalToolsManagerPlaceReader "$askKind" 2> "$rigTmp/ask.err" ; rigAskRc=$?
-	  printf '[%s] rc=%s [%s]' "$placeReader" "$rigAskRc" "$( LC_ALL=C sed 's/^.*the reader/the reader/;s/ -- nothing is shown$//' "$rigTmp/ask.err" )" )
+	  printf '[%s] rc=%s [%s]' "$placeReader" "$rigAskRc" "$( sed 's/^.*the reader/the reader/;s/ -- nothing is shown$//' "$rigTmp/ask.err" )" )
 }
 rigAssert "no list: no reader, rc 0" "$( rigAsk - sessions )" "[] rc=0 []"
 rigAssert "a list that does not name the kind: no reader, rc 0" "$( rigAsk "$rigTmp/comment.list" sessions )" "[] rc=0 []"
@@ -90,8 +90,8 @@ rigBare(){ ## op words -- the same include run with no list at all
 	( cd "$rigTmp/ws" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=rig \
 		bash -c 'set -- "$@" ; f() { . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include" ; } ; f "$@"' rig "$@" 2> /dev/null < /dev/null )
 }
-rigAssert "with the agents' blocks the workspace counts its session and the read prints its member and its consoles" "$( rigOp --manager-place-list | LC_ALL=C awk -F'\t' '$2 == "ws-rig" { printf "sessions=%s ", $9 ; }' ) $( rigOp --manager-place-read ws-rig | LC_ALL=C awk -F'\t' '$1 == "member" || ( $1 == "stands" && $2 == "console" ) { what = $2 ; if ( $2 == "console" ) what = $3 ; printf "%s:%s ", $1, what ; }' )" "sessions=1  stands:DistroAgentsConsole.sh member:keeper-rig "
-rigAssert "with none: the sessions column reads -, and the read prints the consoles of the workspace and no member and no member home" "$( rigBare --manager-place-list | LC_ALL=C awk -F'\t' '$2 == "ws-rig" { printf "sessions=%s ", $9 ; }' ) $( rigBare --manager-place-read ws-rig | LC_ALL=C awk -F'\t' '$1 == "member" || ( $1 == "stands" && $2 == "console" ) { what = $2 ; if ( $2 == "console" ) what = $3 ; printf "%s:%s ", $1, what ; }' )" "sessions=-  stands:DistroAgentsConsole.sh "
+rigAssert "with the agents' blocks the workspace counts its session and the read prints its member and its consoles" "$( rigOp --manager-place-list | awk -F'\t' '$2 == "ws-rig" { printf "sessions=%s ", $9 ; }' ) $( rigOp --manager-place-read ws-rig | awk -F'\t' '$1 == "member" || ( $1 == "stands" && $2 == "console" ) { what = $2 ; if ( $2 == "console" ) what = $3 ; printf "%s:%s ", $1, what ; }' )" "sessions=1  stands:DistroAgentsConsole.sh member:keeper-rig "
+rigAssert "with none: the sessions column reads -, and the read prints the consoles of the workspace and no member and no member home" "$( rigBare --manager-place-list | awk -F'\t' '$2 == "ws-rig" { printf "sessions=%s ", $9 ; }' ) $( rigBare --manager-place-read ws-rig | awk -F'\t' '$1 == "member" || ( $1 == "stands" && $2 == "console" ) { what = $2 ; if ( $2 == "console" ) what = $3 ; printf "%s:%s ", $1, what ; }' )" "sessions=-  stands:DistroAgentsConsole.sh "
 
 printf '\nTOTAL: %d passed, %d failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

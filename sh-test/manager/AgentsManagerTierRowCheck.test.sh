@@ -88,10 +88,10 @@ echo "-- F. a paying workspace this machine does not know --"
 printf 'SPAWN_SETTINGS_WORKSPACE=no-such-workspace-x\n' >> "$rigAgents/magic-team.agent.env"
 rigFilesBefore="$( cksum < "$rigAgents/magic-team.agent.env" )/$( cksum < "$rigPayerAgents/magic-team.agent.env" )"
 rigInput="rig-b" ; rigRun --manager-scope-set agents:magic-team SPAWN_TIER_NORMAL
-rigAssert "the write is refused, and the refusal names the paying workspace" "$rigRc $( LC_ALL=C grep -c 'no-such-workspace-x' "$rigTmp/run.err" )" "1 1"
+rigAssert "the write is refused, and the refusal names the paying workspace" "$rigRc $( grep -c 'no-such-workspace-x' "$rigTmp/run.err" )" "1 1"
 rigAssert "neither workspace's file changes on the refusal" "$( cksum < "$rigAgents/magic-team.agent.env" )/$( cksum < "$rigPayerAgents/magic-team.agent.env" )" "$rigFilesBefore"
 rigInput="" ; rigRun --manager-scope-unset agents:magic-team SPAWN_TIER_NORMAL
-rigAssert "the removal is refused, and the refusal names the paying workspace" "$rigRc $( LC_ALL=C grep -c 'no-such-workspace-x' "$rigTmp/run.err" )" "1 1"
+rigAssert "the removal is refused, and the refusal names the paying workspace" "$rigRc $( grep -c 'no-such-workspace-x' "$rigTmp/run.err" )" "1 1"
 rigAssert "neither workspace's file changes on the refused removal" "$( cksum < "$rigAgents/magic-team.agent.env" )/$( cksum < "$rigPayerAgents/magic-team.agent.env" )" "$rigFilesBefore"
 
 printf '\nTOTAL: %d passed, %d failed\n' "$rigPassCount" "$rigFailCount"

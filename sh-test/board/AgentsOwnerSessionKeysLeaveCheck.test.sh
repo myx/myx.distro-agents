@@ -83,11 +83,11 @@ for rigRoutineFile in "$rigGrooming" "$rigInterview" "$rigWorkDuty" ; do
 	[ -f "$rigRoutineFile" ] || rigRefuse "a routine this statement names is not in the tree: $rigRoutineFile"
 done
 rigAssert "the grooming routine reads the digest's held line" \
-	"$( LC_ALL=C grep -c -F -- 'the digest marks the item `held`' "$rigGrooming" )" 1
+	"$( grep -c -F -- 'the digest marks the item `held`' "$rigGrooming" )" 1
 rigAssert "the interview routine reads the scan's held line and says no key is set by hand" \
-	"$( LC_ALL=C grep -c -F -- 'so no key is set or refreshed by hand' "$rigInterview" )" 1
+	"$( grep -c -F -- 'so no key is set or refreshed by hand' "$rigInterview" )" 1
 rigAssert "the work-duty names the held reason among its no-action reasons" \
-	"$( LC_ALL=C grep -c -F -- 'the digest marks the item `held`' "$rigWorkDuty" )" 1
+	"$( grep -c -F -- 'the digest marks the item `held`' "$rigWorkDuty" )" 1
 
 echo "-- 5. controls: the probe answers both ways --"
 mkdir -p "$rigTmp/with-key" "$rigTmp/with-reader" "$rigTmp/clean"

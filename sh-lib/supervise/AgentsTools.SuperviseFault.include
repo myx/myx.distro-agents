@@ -57,7 +57,7 @@ AgentsToolsSuperviseFault(){ ## <run-id> --owner <member> --title <text> [--from
 		case "$faultSaid" in ''|-) continue ;; esac
 		faultItem="$faultSaid" ; break
 	done
-	faultName="inquiry-$( date -u +%Y%m%dT%H%M%SZ )-fault-$( printf '%s' "$faultTitle" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9' '-' | LC_ALL=C sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' | cut -c1-60 ).md"
+	faultName="inquiry-$( date -u +%Y%m%dT%H%M%SZ )-fault-$( printf '%s' "$faultTitle" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9' '-' | sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' | cut -c1-60 ).md"
 	## The run's own facts go in the item, not in a thread: its reader is the member that owns the code.
 	faultEvidence="# Fault: $faultTitle
 

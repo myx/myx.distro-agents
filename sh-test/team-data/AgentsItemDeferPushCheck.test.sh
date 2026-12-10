@@ -48,7 +48,7 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 )) ; fi
 }
 rigPushes(){ ## fixed text in the caller's words -- how many `git push` calls such a caller made
-	LC_ALL=C awk -F'\t' -v who="$1" '$3 ~ /(^| )push( |$)/ && index( $2, who ) { n++ ; } END { print n + 0 ; }' "$rigBin/git.log" 2> /dev/null
+	awk -F'\t' -v who="$1" '$3 ~ /(^| )push( |$)/ && index( $2, who ) { n++ ; } END { print n + 0 ; }' "$rigBin/git.log" 2> /dev/null
 }
 rigRun(){ ## result name, thread setting (on|off), shell text run with the item writer loaded -- in the rig, under one env -i
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigBin:/usr/bin:/bin:/usr/sbin:/sbin" GIT_CONFIG_NOSYSTEM=1 MYXROOT="$rigMyxRoot" \
@@ -66,12 +66,12 @@ rigUntilGone(){ ## path, bound seconds -- gone|still there
 	while [ -e "$1" ] && [ "$goneWaited" -lt "$2" ] ; do sleep 1 ; goneWaited=$(( goneWaited + 1 )) ; done
 	[ -e "$1" ] && printf 'still there' || printf gone
 }
-rigOnOrigin(){ git --git-dir="$rigBare" log --format=%s main 2> /dev/null | LC_ALL=C grep -c -F "$1" ; }
+rigOnOrigin(){ git --git-dir="$rigBare" log --format=%s main 2> /dev/null | grep -c -F "$1" ; }
 
 echo "-- 1. a plain board write commits and returns: no push of its own, and the push owed --"
 rigRun w1 on 'rigWrite task-20990101T0000Z-rig-defer-one.md'
 rigAssert "rc 0, no push by the writer, the marker left, and said" \
-	"$( cat "$rigTmp/w1.rc" ):$( rigPushes 'bash -c' ):$( [ -e "$rigOwed" ] && echo owed || echo none ):$( LC_ALL=C grep -c -F 'push deferred to the team-data thread' "$rigTmp/w1.out" )" "0:0:owed:1"
+	"$( cat "$rigTmp/w1.rc" ):$( rigPushes 'bash -c' ):$( [ -e "$rigOwed" ] && echo owed || echo none ):$( grep -c -F 'push deferred to the team-data thread' "$rigTmp/w1.out" )" "0:0:owed:1"
 
 echo "-- 2. the thread pushes once for two writes, then the marker goes --"
 rigAssert "the first owed push is made by the thread" "$( rigUntilGone "$rigOwed" 30 )" gone
@@ -88,7 +88,7 @@ rigOp(){ ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home
 	MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" MDSC_CMD=DistroAgentsTools RIG_GIT_LOG="$rigBin/git.log" RIG_REAL_GIT="$rigRealGit" \
 	bash "$rigFn" "$@" ) > "$rigTmp/op.out" 2>&1 < /dev/null ; }
 rigOp --intern-op-routine-lock-take grooming magic-coordinator rig
-rigAssert "the take pushed itself, and the origin holds the lock" "$( [ "$( rigPushes routine-lock-take )" -ge 1 ] && echo pushed || echo none ):$( git --git-dir="$rigBare" show main:inboxes/magic-coordinator/incoming/note-20260809T154332Z-grooming-state-and-lock.md 2> /dev/null | LC_ALL=C grep -c -x 'state: grooming-running' )" "pushed:1"
+rigAssert "the take pushed itself, and the origin holds the lock" "$( [ "$( rigPushes routine-lock-take )" -ge 1 ] && echo pushed || echo none ):$( git --git-dir="$rigBare" show main:inboxes/magic-coordinator/incoming/note-20260809T154332Z-grooming-state-and-lock.md 2> /dev/null | grep -c -x 'state: grooming-running' )" "pushed:1"
 rigOp --intern-op-routine-lock-close grooming magic-coordinator
 rigAssert "the close pushed itself and said RELEASED" "$( [ "$( rigPushes routine-lock-close )" -ge 1 ] && echo pushed || echo none ):$( LC_ALL=C grep -c -x RELEASED "$rigTmp/op.out" )" "pushed:1"
 

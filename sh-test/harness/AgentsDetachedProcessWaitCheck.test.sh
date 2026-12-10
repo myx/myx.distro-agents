@@ -70,22 +70,22 @@ rigCall(){ ## tool, argument object, session, call name -- what the call printed
 	printf '%s' "$rigStatus" > "$rigTmp/$rigName.rc"
 }
 rigSaid(){ ## fixed whole line, call name -- how many lines of what that call printed are exactly it
-	LC_ALL=C grep -c -x -F -- "$1" "$rigTmp/$2.out" 2> /dev/null || :
+	grep -c -x -F -- "$1" "$rigTmp/$2.out" 2> /dev/null || :
 }
 rigSaidRe(){ ## regular expression, call name -- how many lines of what that call printed match it
 	LC_ALL=C grep -c -E -- "$1" "$rigTmp/$2.out" 2> /dev/null || :
 }
 rigHead(){ ## call name -- the first line of what that call printed
-	LC_ALL=C head -1 "$rigTmp/$1.out" 2> /dev/null || :
+	head -1 "$rigTmp/$1.out" 2> /dev/null || :
 }
 rigHandle(){ ## call name -- the process handle a detached start printed
-	LC_ALL=C sed -n 's/^Process handle: //p' "$rigTmp/$1.out" 2> /dev/null | LC_ALL=C head -1
+	sed -n 's/^Process handle: //p' "$rigTmp/$1.out" 2> /dev/null | head -1
 }
 rigLineOf(){ ## fixed whole line, call name -- the number of its first line, or 0
-	LC_ALL=C grep -n -x -F -- "$1" "$rigTmp/$2.out" 2> /dev/null | LC_ALL=C head -1 | LC_ALL=C cut -d : -f 1
+	LC_ALL=C grep -n -x -F -- "$1" "$rigTmp/$2.out" 2> /dev/null | head -1 | LC_ALL=C cut -d : -f 1
 }
 rigSection(){ ## process handle, call name -- the lines of what that call printed under the source process:<handle> alone (a session's Wait set keeps the sources of its earlier waits, so one wait can bring several)
-	LC_ALL=C awk -v want="# arrived on: process:$1" '$0 == want { inSection = 1 ; next ; } /^# arrived on: / { inSection = 0 ; } /^# --- end ---$/ { inSection = 0 ; } inSection { print ; }' "$rigTmp/$2.out" 2> /dev/null
+	awk -v want="# arrived on: process:$1" '$0 == want { inSection = 1 ; next ; } /^# arrived on: / { inSection = 0 ; } /^# --- end ---$/ { inSection = 0 ; } inSection { print ; }' "$rigTmp/$2.out" 2> /dev/null
 }
 rigEarlier(){ ## fixed text, fixed text, call name -- yes where the first stands above the second
 	local rigFirst rigSecond
@@ -97,7 +97,7 @@ rigAwaitEnd(){ ## session, handle, call name -- reads the process by its handle 
 	while [ "$rigTry" -lt 60 ] ; do
 		rigTry=$(( rigTry + 1 ))
 		rigCall Bash "{\"handle\":\"$2\"}" "$1" "$3"
-		LC_ALL=C grep -q -x 'PROCESS-RESULT: FINISHED' "$rigTmp/$3.out" 2> /dev/null && return 0
+		grep -q -x 'PROCESS-RESULT: FINISHED' "$rigTmp/$3.out" 2> /dev/null && return 0
 		sleep 0.25
 	done
 	return 1
@@ -246,7 +246,7 @@ rigAssert "the wait on the first handle resolves the first process, and brings i
 	"WAIT-RESULT: RECEIVED:1:1:0"
 rigCall Wait "{\"sources\":\"process:$rigHandle7b\",\"since_utime\":\"$rigSince\",\"timeout\":40}" "$rigSession7" watch7b
 rigAssert "the wait on the second handle resolves the second process, and brings its output alone" \
-	"$( rigHead watch7b ):$( rigSaid "# arrived on: process:$rigHandle7b" watch7b ):$( rigSection "$rigHandle7b" watch7b | LC_ALL=C grep -c -x '>RIG-SECOND-OWN' ):$( rigSection "$rigHandle7b" watch7b | LC_ALL=C grep -c -x '>RIG-FIRST-OWN' )" \
+	"$( rigHead watch7b ):$( rigSaid "# arrived on: process:$rigHandle7b" watch7b ):$( rigSection "$rigHandle7b" watch7b | grep -c -x '>RIG-SECOND-OWN' ):$( rigSection "$rigHandle7b" watch7b | grep -c -x '>RIG-FIRST-OWN' )" \
 	"WAIT-RESULT: RECEIVED:1:1:0"
 rigCall Bash "{\"handle\":\"$rigHandle7a\"}" "$rigSession7" read7a
 rigAssert "a read of the first handle still names the first command and its output: the second start overwrote nothing" \
@@ -304,7 +304,7 @@ rigCall Wait '{"mode":"continue","timeout":3}' "$rigSession8" watch8c
 rigAssert "nor does a wait on it: the closed source returns nothing more, on the straggler or on the later line" \
 	"$( rigSaidRe '^WAIT-RESULT: TIMEOUT' watch8c ):$( rigSaid '>RIG-STRAggler-AFTER-CLOSE' watch8c ):$( rigSaid '>RIG-AFTER-CLOSE' watch8c )" "1:0:0"
 rigAssert "the command itself wrote nothing after the stop, even to its own file: nothing was left running to write it" \
-	"$( LC_ALL=C grep -c -F -- 'RIG-AFTER-CLOSE' "$rigProcessDir8/$rigHandle8.out" 2> /dev/null || : )" "0"
+	"$( grep -c -F -- 'RIG-AFTER-CLOSE' "$rigProcessDir8/$rigHandle8.out" 2> /dev/null || : )" "0"
 ## The rows above have read the stop path: a child the stop missed is ended here, so it outlives no run.
 [ "$rigAlive8" = "still running" ] && kill -9 "$rigChild8" 2> /dev/null || :
 

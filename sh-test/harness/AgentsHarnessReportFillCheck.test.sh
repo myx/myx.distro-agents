@@ -114,10 +114,10 @@ rigCall(){ ## the extra JSON fields
 		MDAT_SPAWN_CALLER_WAITS=true HOME="$rigHome" \
 		timeout 120 bash "$rigHarness" --intern-tool SubagentHandback > "$rigScen/tool.out" 2> "$rigScen/tool.err" )
 }
-rigTurnedBack(){ LC_ALL=C grep -c '^RECHECK: ' "$rigScen/tool.out" 2>/dev/null ; }
+rigTurnedBack(){ grep -c '^RECHECK: ' "$rigScen/tool.out" 2>/dev/null ; }
 rigSentinel(){ LC_ALL=C sed -n 's/.*recheck_confirmed set to \([A-Za-z0-9-]*\).*/\1/p' "$rigScen/tool.out" 2>/dev/null | sed -n 1p ; }
-rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
-rigFillFails(){ LC_ALL=C grep -c 'could not be filled from its template' "$rigScen/tool.out" 2>/dev/null ; }
+rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
+rigFillFails(){ grep -c 'could not be filled from its template' "$rigScen/tool.out" 2>/dev/null ; }
 
 echo "-- 1. a handback of a routine that asks for the recheck is turned back --"
 rigCall ''
@@ -131,7 +131,7 @@ rigCall ",\"recheck_confirmed\":\"$rigValue\""
 rigAssert "no fill failure is reported" "$( rigFillFails )" "0"
 rigAssert "the handback is not turned back" "$( rigTurnedBack )" "0"
 rigAssert "the posted body carries the outcome text" \
-	"$( [ "$( rigPosts )" = 1 ] && LC_ALL=C grep -F -q -- "$rigOutcome" "$rigScen/post.1" && printf carried || printf not-carried )" "carried"
+	"$( [ "$( rigPosts )" = 1 ] && grep -F -q -- "$rigOutcome" "$rigScen/post.1" && printf carried || printf not-carried )" "carried"
 
 ## ---- 3: the notification of a spawned run, through the served MCP server ----
 ## One server life, the wire shape AgentsHarnessPushNotificationCheck uses. The recursion marker
@@ -148,16 +148,16 @@ rigAssert "the posted body carries the outcome text" \
 		MDAT_SPAWN_CALLER_WAITS=true \
 		timeout 120 bash "$rigTool" --intern-mcp-server --run > "$rigScenPush/serve.wire" 2> "$rigScenPush/serve.err"
 ) || :
-LC_ALL=C grep -q '"id":1,' "$rigScenPush/serve.wire" 2>/dev/null || {
+grep -q '"id":1,' "$rigScenPush/serve.wire" 2>/dev/null || {
 	sed 's/^/    /' "$rigScenPush/serve.err" >&2
 	rigRefuse "the server did not answer initialize, so nothing was served"
 }
 
 echo "-- 3. a served notification of severity info from a spawned run is filled and posted --"
 rigAssert "no fill failure is reported" \
-	"$( LC_ALL=C grep -c 'could not be filled from its template' "$rigScenPush/serve.wire" 2>/dev/null )" "0"
+	"$( grep -c 'could not be filled from its template' "$rigScenPush/serve.wire" 2>/dev/null )" "0"
 rigAssert "the posted body carries the headline" \
-	"$( LC_ALL=C grep -l -F -- "$rigHeadline" "$rigScenPush"/post.* 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "1"
+	"$( grep -l -F -- "$rigHeadline" "$rigScenPush"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' )" "1"
 
 ## ---- 4 and 5: the fill at function level ----
 ## The fill runs as its own short script under the rig, so a composer that never ends is bounded
@@ -220,7 +220,7 @@ rigFailStatus="$( rigFill no "$rigFailBin" )"
 rigAssert "a failing fill is not reported as success" \
 	"$( [ "${rigFailStatus%% *}" = 0 ] && printf success || printf failure )" "failure"
 rigAssert "and its reason reaches the fill's error line" \
-	"$( LC_ALL=C grep -F -q -- 'rig composer: the block under test could not be read' "$rigFillDir/report-post.err" 2>/dev/null && printf named || printf unnamed )" "named"
+	"$( grep -F -q -- 'rig composer: the block under test could not be read' "$rigFillDir/report-post.err" 2>/dev/null && printf named || printf unnamed )" "named"
 rigOkStatus="$( rigFill no "$rigOkBin" )"
 rigAssert "control: a composer that exits 0 is a success" \
 	"$( [ "${rigOkStatus%% *}" = 0 ] && printf success || printf failure )" "success"

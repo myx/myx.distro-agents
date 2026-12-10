@@ -35,8 +35,8 @@ case "$rigMethod" in
 		rigPost=$(( $( cat "$RIG_SCENARIO/posts" 2>/dev/null || echo 0 ) + 1 ))
 		printf '%s' "$rigPost" > "$RIG_SCENARIO/posts"
 		[ -z "$rigBody" ] || cp "$rigBody" "$RIG_SCENARIO/post.$rigPost"
-		rigChannel="$( LC_ALL=C sed -n 's/.*"channel":"\([^"]*\)".*/\1/p' "$rigBody" 2> /dev/null | head -1 )"
-		rigPostThread="$( LC_ALL=C sed -n 's/.*"thread_ts":"\([^"]*\)".*/\1/p' "$rigBody" 2> /dev/null | head -1 )"
+		rigChannel="$( sed -n 's/.*"channel":"\([^"]*\)".*/\1/p' "$rigBody" 2> /dev/null | head -1 )"
+		rigPostThread="$( sed -n 's/.*"thread_ts":"\([^"]*\)".*/\1/p' "$rigBody" 2> /dev/null | head -1 )"
 		case "$rigChannel" in ''|-*) rigChannel="-" ;; esac
 		rigThread="$rigPostThread"
 		case "$rigThread" in ''|-*) rigThread="-" ;; esac

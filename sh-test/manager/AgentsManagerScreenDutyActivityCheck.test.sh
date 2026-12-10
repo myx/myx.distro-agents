@@ -94,7 +94,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' | grep -c -F -- "$2" || :
 }
 
 echo "-- 1. a duty session's summary says what each run does now --"
@@ -163,7 +163,7 @@ rigAssert "the second look, back on the session, holds the same lines" \
 
 echo "-- 4. a provider-refusal flag that still holds is shown, with the time it was set --"
 rigCase held
-LC_ALL=C awk -F'\t' 'BEGIN { OFS = "\t" } $1 == "store" && $2 == "'"$rigR1"'" { $21 = "1796410800" } { print; }' \
+awk -F'\t' 'BEGIN { OFS = "\t" } $1 == "store" && $2 == "'"$rigR1"'" { $21 = "1796410800" } { print; }' \
 	"$rigF/rows.--manager-session-read" > "$MANAGER_SCREEN_RIG/rows.--manager-session-read"
 rigScript <<RIGSCRIPT
 at @activity active-sessions

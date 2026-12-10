@@ -146,8 +146,8 @@ rigOut="$rigSpawnOut"
 ## returns 1 without printing it on a failed first start (AgentsTools.MagicSpawnSession.include), so no
 ## caller of that operation ever sees that line. Exit status and stderr are what a caller has.
 rigAssert "the spawn is refused: the call returned non-zero"      "$( rigRc )" non-zero
-rigAssert "and no session was started: no SESSION_ID is reported" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^SESSION_ID=' )" 0
-rigAssert "the refusal names the console regeneration"          "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -- '--make-console-command' )" 1
+rigAssert "and no session was started: no SESSION_ID is reported" "$( printf '%s\n' "$rigOut" | grep -c '^SESSION_ID=' )" 0
+rigAssert "the refusal names the console regeneration"          "$( printf '%s\n' "$rigOut" | grep -c -- '--make-console-command' )" 1
 ## Scoped to a refusal LINE: a started session also prints `PARTICIPANTS=`, and counting that would
 ## make this row pass on a tree where no refusal exists at all.
 rigAssert "the refusal itself says the console cannot carry the participants" \
@@ -160,8 +160,8 @@ echo "-- 2. the same session on a console that reads the variable: started --"
 rigConsole current
 rigSpawnRun --routine-default --participants 'rig-member-b' rig-member-a
 rigOut="$rigSpawnOut"
-rigAssert "a session id is reported"                            "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^SESSION_ID=' )" 1
-rigAssert "and the participants are named in it"                "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -x -F 'PARTICIPANTS=rig-member-b' )" 1
+rigAssert "a session id is reported"                            "$( printf '%s\n' "$rigOut" | grep -c '^SESSION_ID=' )" 1
+rigAssert "and the participants are named in it"                "$( printf '%s\n' "$rigOut" | grep -c -x -F 'PARTICIPANTS=rig-member-b' )" 1
 rigWaitFor 20 test -s "$rigTmp/console-current.log"
 rigAssert "the console that knows them was started"             "$( [ -s "$rigTmp/console-current.log" ] && printf yes || printf no )" yes
 
@@ -170,7 +170,7 @@ echo "-- 3. control: a session with no participant still starts on the older con
 rigConsole stale
 rigSpawnRun --routine-default --participants none rig-member-a
 rigOut="$rigSpawnOut"
-rigAssert "a session id is reported"                            "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^SESSION_ID=' )" 1
+rigAssert "a session id is reported"                            "$( printf '%s\n' "$rigOut" | grep -c '^SESSION_ID=' )" 1
 rigWaitFor 20 test -s "$rigTmp/console-stale.log"
 rigAssert "and the console was started"                         "$( [ -s "$rigTmp/console-stale.log" ] && printf yes || printf no )" yes
 

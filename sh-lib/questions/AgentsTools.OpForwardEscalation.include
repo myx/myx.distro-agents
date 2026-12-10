@@ -34,7 +34,7 @@
 		fi
 		## Not forwarded when it is already answered: by an earlier ask of the same session, or in its item's Decisions.
 		local forwardEarlier=""
-				forwardEarlier="$( LC_ALL=C awk 'seenBody { print ; next ; } /^# Question asked$/ { seenBody = 1 ; }' "$forwardFile" \
+				forwardEarlier="$( awk 'seenBody { print ; next ; } /^# Question asked$/ { seenBody = 1 ; }' "$forwardFile" \
 			| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$forwardBy" \
 				--kind "$( AgentsToolsEscalationField "$forwardFile" kind )" \
 				--session-id "$( AgentsToolsEscalationField "$forwardFile" session-id )" \

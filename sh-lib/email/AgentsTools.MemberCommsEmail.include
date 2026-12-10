@@ -15,6 +15,7 @@ AgentsToolsCommsEmailMarkSeen(){ ## <team-member> <uid>
 		echo "⛔ ERROR: $MDSC_CMD --email-mark-seen: <team-member> missing" >&2
 		set +e ; return 1
 	fi
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$memberName" "<team-member>" email-mark-seen || { set +e ; return 1 ; }
 	case "$memberName" in
 		routine-*)
@@ -94,6 +95,7 @@ case "$1" in
 				echo "⛔ ERROR: $MDSC_CMD --email-check: <team-member> missing" >&2
 				set +e ; return 1
 			fi
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$memberName" "<team-member>" email-check || { set +e ; return 1 ; }
 			case "$memberName" in
 				routine-*)
@@ -140,6 +142,7 @@ case "$1" in
 				echo "⛔ ERROR: $MDSC_CMD --email-read: <team-member> missing" >&2
 				set +e ; return 1
 			fi
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$memberName" "<team-member>" email-read || { set +e ; return 1 ; }
 			case "$memberName" in
 				routine-*)
@@ -199,8 +202,13 @@ case "$1" in
 			if [ "$readRc" -ne 0 ] ; then rm -f "$readWork" ; fi
 			[ "$readRc" -ne 0 ] || cat "$readWork"
 			if [ "$readRc" -eq 0 ] ; then
-				readFrom="$( LC_ALL=C sed -n '/^From: /{ s/^From: //p; q; }' "$readWork" 2> /dev/null )"
-				readSubject="$( LC_ALL=C sed -n '/^Subject: /{ s/^Subject: //p; q; }' "$readWork" 2> /dev/null )"
+				local readLine
+				while IFS= read -r readLine || [ -n "$readLine" ] ; do
+					case "$readLine" in
+						'From: '*) [ -n "$readFrom" ] || readFrom="${readLine#From: }" ;;
+						'Subject: '*) [ -n "$readSubject" ] || readSubject="${readLine#Subject: }" ;;
+					esac
+				done < "$readWork"
 				readDate="$( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsCollectMailDate.py" < "$readWork" 2> /dev/null )" || :
 				case "$readDate" in ????????T????Z) readMonth="${readDate:0:6}" ;; *) readMonth="$( date -u +%Y%m )" ;; esac
 				AgentsToolsCommsEmailCacheFile "$emailCacheDir" "$mailUid" "$readMonth" "${readFrom:-unknown}" "${readSubject:-no subject}" "$readWork" || \
@@ -233,6 +241,7 @@ case "$1" in
 				echo "⛔ ERROR: $MDSC_CMD --email-send: <team-member> missing" >&2
 				set +e ; return 1
 			fi
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$memberName" "<team-member>" email-send || { set +e ; return 1 ; }
 			case "$memberName" in
 				routine-*)
@@ -449,19 +458,19 @@ case "$1" in
 						[ -f "$markdownAwk" ] || markdownAwk=""
 					fi
 					if [ -n "$markdownAwk" ] ; then
-						textPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -f "$markdownAwk" )" || textPartBody="$bodyLines"
+						textPartBody="$( LC_ALL=C awk -f "$markdownAwk" <<< "$bodyLines" )" || textPartBody="$bodyLines"
 					else
 						echo "# $MDSC_CMD --email-send: myx.common lib/catMarkdown is not on this machine, so the plain part carries the body unrendered" >&2
 					fi
 					## Best effort: with no document renderer the mail is still sent, its html part escaped and linkified by AgentsEmailHtmlBuild.awk as for --format text.
 					htmlRenderer="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/markdown/LocalMarkdownHtmlDocument.awk"
-					[ ! -f "$htmlRenderer" ] || htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -f "$htmlRenderer" 2> /dev/null )" || :
+					[ ! -f "$htmlRenderer" ] || htmlPartBody="$( LC_ALL=C awk -f "$htmlRenderer" <<< "$bodyLines" 2> /dev/null )" || :
 					if [ -z "$htmlPartBody" ] ; then
 						echo "# $MDSC_CMD --email-send: no document renderer answered on this machine, so the html part is escaped and linkified only" >&2
-						htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -v format=text -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" )" || exit 1
+						htmlPartBody="$( LC_ALL=C awk -v format=text -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" <<< "$bodyLines" )" || exit 1
 					fi
 				else
-					htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -v format="$mailFormat" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" )" || exit 1
+					htmlPartBody="$( LC_ALL=C awk -v format="$mailFormat" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" <<< "$bodyLines" )" || exit 1
 				fi
 				mimeBoundary="mdat-comms-email-boundary-$$-$RANDOM"
 				{

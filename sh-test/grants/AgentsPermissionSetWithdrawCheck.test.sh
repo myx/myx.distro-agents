@@ -80,7 +80,7 @@ rigField(){ ## file, field
 	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG"
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG"
 }
 
 ## The rig workspace: a session rig-set of three participants, each spawn on its own host; a
@@ -123,7 +123,7 @@ rigSetAsk(){ ## item, request options... -> the pending id
 	RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-set
 	rigOp --request-permission-set --team-member magic-coordinator "$@"
 	RIG_OP_AGENT="" RIG_OP_SESSION=""
-	LC_ALL=C sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out"
+	sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out"
 }
 rigWithdraw(){ ## pending id, reason, [the member that withdraws; default the asker]
 	RIG_OP_AGENT="${3:-magic-coordinator}" RIG_OP_SESSION=rig-set
@@ -141,17 +141,17 @@ rigTextOf(){ ## body file
 }
 ## What an edit must carry: the text the post was sent with, less its how-to-answer part.
 rigClosedOf(){ ## the body file of the post
-	rigTextOf "$1" | LC_ALL=C sed 's/\\n\\n\*\*✅ How to answer\*\*.*$//'
+	rigTextOf "$1" | sed 's/\\n\\n\*\*✅ How to answer\*\*.*$//'
 }
 ## Whether an edit is a whole message as the send builds one: it names the post it edits, has
 ## blocks, and says nowhere how to answer -- "<names it>:<blocks>:<how to answer>".
 rigEditShape(){ ## edit body file, ts of the post
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	printf '%s:%s:%s' "$( LC_ALL=C grep -c -F "\"ts\":\"$2\"" "$1" )" "$( LC_ALL=C grep -c -F '"blocks":[' "$1" )" "$( LC_ALL=C grep -c -e 'to allow the set' -e 'allow-set' "$1" )"
+	printf '%s:%s:%s' "$( grep -c -F "\"ts\":\"$2\"" "$1" )" "$( grep -c -F '"blocks":[' "$1" )" "$( grep -c -e 'to allow the set' -e 'allow-set' "$1" )"
 }
 ## The emoji placed on, or taken off, one post: its names in the order asked for.
 rigReacted(){ ## reactions|reactions.removed, ts
-	LC_ALL=C awk -v want="$2" '$1 == want { out = out ( out == "" ? "" : " " ) $2 ; } END { print out ; }' "$rigTmp/$1" 2> /dev/null
+	awk -v want="$2" '$1 == want { out = out ( out == "" ? "" : " " ) $2 ; } END { print out ; }' "$rigTmp/$1" 2> /dev/null
 }
 ## The post of one request: the body file the fake curl kept for the message its record names.
 rigPostOf(){ ## pending id
@@ -175,21 +175,21 @@ rigAssert "the request is open, as a permission set"       "$( rigField "$rigSet
 rigAssert "its post says how to answer"                    "$( rigHas "$rigSetPost" '- click ❌ to deny, or 🔓 to allow the set: an allow gives these to every participant listed' ):$( rigHas "$rigSetPost" '- or reply `allow-set`, `deny`, or `edit:` followed by the change' )" "yes:yes"
 rigAssert "and shows what is asked, what is held, and the task" "$( rigHas "$rigSetPost" 'rig-ws:SETP/**` — Read, Write' ):$( rigHas "$rigSetPost" 'rig-ws:DEV/held/**` — Edit (magic-developer)' ):$( rigHas "$rigSetPost" 'Fix the vars loader' )" "yes:yes:yes"
 rigAssert "the two answer emoji are placed under it"       "$( rigReacted reactions "$rigSetTs" )" "x unlock"
-rigAssert "the record keeps what was held, with its holder" "$( LC_ALL=C grep -c -x -F "held: Edit:$rigWs/DEV/held/**"$'\t''magic-developer' "${rigSetFile%.md}.set" ):$( LC_ALL=C grep -c '^entry: ' "${rigSetFile%.md}.set" )" "1:3"
+rigAssert "the record keeps what was held, with its holder" "$( grep -c -x -F "held: Edit:$rigWs/DEV/held/**"$'\t''magic-developer' "${rigSetFile%.md}.set" ):$( grep -c '^entry: ' "${rigSetFile%.md}.set" )" "1:3"
 
 echo "-- withdrawn: the post is edited to the same text without how to answer, loses the answer emoji, gets the cancelled mark --"
 rigPostsBefore="$( rigCalls chat.postMessage )"
 rigWithdraw "$rigSetId" "the task was dropped"
 rigAssert "it is withdrawn"                                "$( head -1 "$rigTmp/op.out" ):$( rigField "$rigSetFile" status )" "WITHDRAWN $rigSetId:withdrawn"
-rigAssert "nothing is said about a post that was not edited" "$( LC_ALL=C grep -c -e 'was not edited' -e 'could not be edited' -e 'could not be filled' "$rigTmp/op.err" )" 0
+rigAssert "nothing is said about a post that was not edited" "$( grep -c -e 'was not edited' -e 'could not be edited' -e 'could not be filled' "$rigTmp/op.err" )" 0
 rigAssert "the post is edited, once, and it is that post"  "$( rigCalls chat.update ):$( LC_ALL=C tr '\n' ' ' 2> /dev/null < "$rigTmp/edited" )" "1:$rigSetTs "
 rigAssert "as a whole message, saying nowhere how to answer" "$( rigEditShape "$rigTmp/edit.$rigSetTs" "$rigSetTs" )" "1:1:0"
 rigAssert "to the text it was sent with, less how to answer" "$( rigTextOf "$rigTmp/edit.$rigSetTs" )" "$( rigClosedOf "$rigSetPost" )"
 rigAssert "which still shows what was asked, its purpose, what was held, the task and who asked" \
 	"$( rigHas "$rigTmp/edit.$rigSetTs" 'rig-ws:SETP/**` — Read, Write' ):$( rigHas "$rigTmp/edit.$rigSetTs" 'need to read some files' ):$( rigHas "$rigTmp/edit.$rigSetTs" 'rig-ws:DEV/held/**` — Edit (magic-developer)' ):$( rigHas "$rigTmp/edit.$rigSetTs" 'Fix the vars loader' ):$( rigHas "$rigTmp/edit.$rigSetTs" 'Asked by' )" "yes:yes:yes:yes:yes"
-rigAssert "and ends with who asked, nothing after it"      "$( rigTextOf "$rigTmp/edit.$rigSetTs" | LC_ALL=C sed 's/^.*Asked by\*\*\\n//' | LC_ALL=C grep -c '\\n' )" 0
+rigAssert "and ends with who asked, nothing after it"      "$( rigTextOf "$rigTmp/edit.$rigSetTs" | sed 's/^.*Asked by\*\*\\n//' | grep -c '\\n' )" 0
 rigAssert "the tooling's two answer emoji are taken off"   "$( rigReacted reactions.removed "$rigSetTs" )" "x unlock"
-rigAssert "and it gets the cancelled mark"                 "$( rigReacted reactions "$rigSetTs" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x no_entry_sign )" 1
+rigAssert "and it gets the cancelled mark"                 "$( rigReacted reactions "$rigSetTs" | LC_ALL=C tr ' ' '\n' | grep -c -x no_entry_sign )" 1
 rigAssert "one note is posted in its thread, as before"    "$(( $( rigCalls chat.postMessage ) - rigPostsBefore ))" 1
 rigAssert "a withdrawn set grants nothing"                 "$( rigGrantRead magic-tester rig-set-tester Read "$rigWs/SETP/a.txt" )" ""
 
@@ -203,7 +203,7 @@ rigWithdraw "$rigOldId" "asked again another way"
 rigAssert "it is withdrawn, and its post edited"           "$( head -1 "$rigTmp/op.out" ):$( rigEditShape "$rigTmp/edit.$rigOldTs" "$rigOldTs" )" "WITHDRAWN $rigOldId:1:1:0"
 rigAssert "to what was asked, in its scope's own words, without the held part its record never kept" \
 	"$( rigHas "$rigTmp/edit.$rigOldTs" 'rig-ws:SETO/**` — Read' ):$( rigHas "$rigTmp/edit.$rigOldTs" 'for this session only' ):$( rigHas "$rigTmp/edit.$rigOldTs" 'Already held' )" "yes:yes:no"
-rigAssert "its emoji taken off, the mark put on"           "$( rigReacted reactions.removed "$rigOldTs" ):$( rigReacted reactions "$rigOldTs" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x no_entry_sign )" "x unlock:1"
+rigAssert "its emoji taken off, the mark put on"           "$( rigReacted reactions.removed "$rigOldTs" ):$( rigReacted reactions "$rigOldTs" | LC_ALL=C tr ' ' '\n' | grep -c -x no_entry_sign )" "x unlock:1"
 
 echo "-- an edit Slack refuses never fails the withdraw: the mark and the emoji still change, and it is logged --"
 rigRefId="$( rigSetAsk dispatch-rig-set --entry "Read:$rigWs/SETF/**" --scope task --session-id rig-set "${rigSetThree[@]}" )"
@@ -215,8 +215,8 @@ rigWithdraw "$rigRefId" "not needed"
 rm -f "$rigTmp/edit-refuse"
 rigAssert "it is withdrawn all the same"                   "$( head -1 "$rigTmp/op.out" ):$( rigField "$rigRefFile" status )" "WITHDRAWN $rigRefId:withdrawn"
 rigAssert "the edit was asked for once, and refused"       "$( LC_ALL=C grep -c -x "$rigRefTs" "$rigTmp/edit-refused" 2> /dev/null ):$( [ -e "$rigTmp/edit.$rigRefTs" ] && printf edited || printf none )" "1:none"
-rigAssert "the post still loses the emoji and gets the mark" "$( rigReacted reactions.removed "$rigRefTs" ):$( rigReacted reactions "$rigRefTs" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x no_entry_sign )" "x unlock:1"
-rigAssert "and the refused edit is logged, not dropped"    "$( LC_ALL=C grep -c -F "the post CRIG00001:$rigRefTs could not be edited to drop its How to answer part" "$rigTmp/op.err" )" 1
+rigAssert "the post still loses the emoji and gets the mark" "$( rigReacted reactions.removed "$rigRefTs" ):$( rigReacted reactions "$rigRefTs" | LC_ALL=C tr ' ' '\n' | grep -c -x no_entry_sign )" "x unlock:1"
+rigAssert "and the refused edit is logged, not dropped"    "$( grep -c -F "the post CRIG00001:$rigRefTs could not be edited to drop its How to answer part" "$rigTmp/op.err" )" 1
 
 echo "-- only its asker withdraws it, and an allow-set still grants the asked entries, never a held one --"
 rigKeepId="$( rigSetAsk dispatch-rig-set --entry "Read:$rigWs/SETK/**" --entry "Edit:$rigWs/DEV/held/**" --scope task --session-id rig-set "${rigSetThree[@]}" )"
@@ -232,7 +232,7 @@ RIG_OP_SESSION=""
 rigAssert "the allow-set grants the one asked entry to each participant" "$( rigHas "$rigTmp/op.out" 'GRANT: set 3 entries for ' )" yes
 rigAssert "and not the entry that was held already"        "$( rigGrantRead magic-tester rig-set-tester Read "$rigWs/SETK/a.txt" ):$( rigGrantRead magic-tester rig-set-tester Edit "$rigWs/DEV/held/x" )" "task:"
 
-rigAssert "no request left this box"                       "$( LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
+rigAssert "no request left this box"                       "$( awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION SET WITHDRAW CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

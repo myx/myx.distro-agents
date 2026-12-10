@@ -29,7 +29,7 @@ rigWire="$( printf '%s\n' "$rigRead" | env -u MDAT_SPAWN_SANDBOX_ROOT -u MDAT_MC
 	"$rigPkg/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$rigServerPid" 900901 3>&1 > /dev/null 2> /dev/null )"
 printf '%s\n' "$rigRead" | env -u MDAT_SPAWN_SANDBOX_ROOT -u MDAT_MCP_SERVED_MARKER -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u harnessSessionId MDAT_SPAWN_SESSION_ID="" SHELLOPTS=xtrace PS4='+ ' \
 	"$rigPkg/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$rigServerPid" 900902 3> /dev/null > /dev/null 2> "$rigTmp/trace"
-rigAssert "request folders made or removed" "$( LC_ALL=C grep -cE '^\++ (mkdir|rm) .*/req\.' "$rigTmp/trace" )" 0
+rigAssert "request folders made or removed" "$( grep -cE '^\++ (mkdir|rm) .*/req\.' "$rigTmp/trace" )" 0
 rigAssert "the Read answers with the file's text" "$( case "$rigWire" in (*'name: magic-team'*) echo carried ;; (*) echo "other: ${rigWire:0:200}" ;; esac )" carried
 
 echo "-- 2. the parse keeps every value exact --"

@@ -213,7 +213,7 @@ case "$1" in
 		fi
 		joinOut="$( printf '%s\n' "$joinTask" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" --intern-op-agent-spawn-proxy magic-coordinator --from-stdin --dispatch-doc:create --session-id "$scopeSession" --routine-default \
 			--description "$joinWhy" --context "$joinOp" )" || { set +e ; return 1 ; }
-		joinItem="$( printf '%s\n' "$joinOut" | LC_ALL=C awk -F= '$1 == "DISPATCH_ITEM" { print $2 ; exit ; }' )"
+		joinItem="$( printf '%s\n' "$joinOut" | awk -F= '$1 == "DISPATCH_ITEM" { print $2 ; exit ; }' )"
 		## The row names the join and no place it was announced, which a session with no thread has not got: this reads the
 		## thread once more, after the start that opens a joined session's thread where it has none, and says which of the
 		## two happened -- a thread opened to announce the joining in, or none at all -- instead of guessing. A note, as the

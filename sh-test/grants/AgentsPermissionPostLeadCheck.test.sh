@@ -96,7 +96,7 @@ rigPermissionPosts(){ ## -> how many there are
 rigAnyPostHolds(){ ## text
 	local anyNo=1
 	while [ -f "$rigScenarioDir/post.$anyNo" ] ; do
-		! LC_ALL=C grep -q -F -- "$1" "$rigScenarioDir/post.$anyNo" 2> /dev/null || { printf 'yes' ; return 0 ; }
+		! grep -q -F -- "$1" "$rigScenarioDir/post.$anyNo" 2> /dev/null || { printf 'yes' ; return 0 ; }
 		anyNo=$(( anyNo + 1 ))
 	done
 	printf 'no'
@@ -146,24 +146,24 @@ rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "
 [ -n "$rigRefusalId" ] || { echo "⛔ ERROR: the rig produced no refusal to ask permission for -- refusing to report a result" >&2 ; exit 1 ; }
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","reactions":[{"name":"%s","count":2,"users":["URIGSELF1","URIGOWNER"]}]}],"has_more":false}\n' one > "$rigScenarioDir/replies.json"
 rigCall 200 RequestPermission "{\"to\":\"human-owner\",\"question\":\"$rigAsked\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"$rigWhy\",\"task_ref\":\"dispatch-rig\"}" ; rigKilled=$?
-[ -f "$rigScenarioDir/post.1" ] || { echo "⛔ ERROR: the permission was never posted, so there is no post to read: $( LC_ALL=C head -1 "$rigScenarioDir/out" ) -- refusing to report a result" >&2 ; exit 1 ; }
-rigAssert "it ran to its answer"                          "$rigKilled:$( LC_ALL=C awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out" )" "0:VERDICT: allow-once"
+[ -f "$rigScenarioDir/post.1" ] || { echo "⛔ ERROR: the permission was never posted, so there is no post to read: $( head -1 "$rigScenarioDir/out" ) -- refusing to report a result" >&2 ; exit 1 ; }
+rigAssert "it ran to its answer"                          "$rigKilled:$( awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out" )" "0:VERDICT: allow-once"
 rigAssert "the first line under the title names the refused tool, its target and who it was refused for, and what an allow grants" "$( rigLeadOf "$rigScenarioDir/post.1" )" "$rigLead"
 ## Parenthesised patterns keep bash 3.2 from closing this substitution early.
 rigAssert "the asker's question is not that line"         "$( case "$( rigLeadOf "$rigScenarioDir/post.1" )" in (*"every file under"*) printf asker ;; (*) printf tooling ;; esac )" tooling
 rigAssert "the asker's words stand under Why this task needs it: the question, then the reason" "$( rigWhyOf "$rigScenarioDir/post.1" )" "$rigAsked\\n$rigWhy"
 rigAssert "and nowhere else in the post: each stands once" "$( rigTimesIn "$rigScenarioDir/post.1" "$rigAsked" ):$( rigTimesIn "$rigScenarioDir/post.1" "$rigWhy" )" "1:1"
 rigAssert "the reason follows the first line at once, and the refusal stands by its id on the last line of the post, where it interrupts nothing" \
-	"$( LC_ALL=C grep -q -F -- "nothing wider.\\n\\n**💡 Why this task needs it**" "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no ):$( rigTextOf "$rigScenarioDir/post.1" | LC_ALL=C awk '{ lineCount = split( $0, lineOf, /\\n/ ) ; print lineOf[lineCount] ; }' )" "yes:_Refusal:_ \`$rigRefusalId\`"
+	"$( grep -q -F -- "nothing wider.\\n\\n**💡 Why this task needs it**" "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no ):$( rigTextOf "$rigScenarioDir/post.1" | awk '{ lineCount = split( $0, lineOf, /\\n/ ) ; print lineOf[lineCount] ; }' )" "yes:_Refusal:_ \`$rigRefusalId\`"
 rigAssert "each fact is said once under the title: the target, the member, the refusal id, and no block repeats them; the tool once in the first line and once more in the line of the folder answer, which says what that answer grants" \
-	"$( rigUnderTitle "$rigScenarioDir/post.1" '**Write**' ):$( rigUnderTitle "$rigScenarioDir/post.1" "$rigFile" ):$( rigUnderTitle "$rigScenarioDir/post.1" "$rigMember" ):$( rigUnderTitle "$rigScenarioDir/post.1" "$rigRefusalId" ):$( LC_ALL=C grep -q -F -- 'Refused call' "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no ):$( LC_ALL=C grep -q -F -- 'refused for' "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no )" "2:1:1:1:no:no"
-rigAssert "the lines that say how to answer are as before" "$( LC_ALL=C grep -q -F -- 'click ❌ to deny, 1️⃣ to allow once, or 🔁 to allow for this session' "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no )" yes
+	"$( rigUnderTitle "$rigScenarioDir/post.1" '**Write**' ):$( rigUnderTitle "$rigScenarioDir/post.1" "$rigFile" ):$( rigUnderTitle "$rigScenarioDir/post.1" "$rigMember" ):$( rigUnderTitle "$rigScenarioDir/post.1" "$rigRefusalId" ):$( grep -q -F -- 'Refused call' "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no ):$( grep -q -F -- 'refused for' "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no )" "2:1:1:1:no:no"
+rigAssert "the lines that say how to answer are as before" "$( grep -q -F -- 'click ❌ to deny, 1️⃣ to allow once, or 🔁 to allow for this session' "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no )" yes
 ## What the click granted, as the tooling says it in the thread: the same tool, target and member.
 rigAssert "what the click granted is what the first line asked: the confirmation names the same tool, target and member" \
 	"$( rigAnyPostHolds "Granted: Write on $rigFile to $rigMember, for this one call." )" yes
 rigAssert "the grant itself is written for that one refused call" "$( LC_ALL=C grep -c -x "GRANT: once $rigRefusalId" "$rigScenarioDir/out" )" 1
 rigAssert "the record keeps the post as it was sent: the same first line" \
-	"$( LC_ALL=C awk 'seenTitle && NF { print ; exit ; } /^# 🔐 Permission/ { seenTitle = 1 ; }' "$( rigRecordFile )" 2> /dev/null )" "$rigLead"
+	"$( awk 'seenTitle && NF { print ; exit ; } /^# 🔐 Permission/ { seenTitle = 1 ; }' "$( rigRecordFile )" 2> /dev/null )" "$rigLead"
 
 echo "-- the same under the second name of the tools --"
 rigStart second-name
@@ -175,7 +175,7 @@ rigCall 200 RequestPermission "{\"to\":\"human-owner\",\"question\":\"$rigAsked\
 rigAssert "its first line is made from the refused call too" "$( rigLeadOf "$rigScenarioDir/post.1" )" "$rigLead"
 rigAssert "and the asker's words are the reason there too" "$( rigWhyOf "$rigScenarioDir/post.1" ):$( rigTimesIn "$rigScenarioDir/post.1" "$rigAsked" )" "$rigAsked\\n$rigWhy:1"
 rigAssert "with the refusal by its id, and the target and the member said once" \
-	"$( LC_ALL=C grep -q -F -- "_Refusal:_ \`$rigRefusalId\`" "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no ):$( rigUnderTitle "$rigScenarioDir/post.1" "$rigFile" ):$( rigUnderTitle "$rigScenarioDir/post.1" "$rigMember" ):$( LC_ALL=C grep -q -F -- 'Refused call' "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no )" "yes:1:1:no"
+	"$( grep -q -F -- "_Refusal:_ \`$rigRefusalId\`" "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no ):$( rigUnderTitle "$rigScenarioDir/post.1" "$rigFile" ):$( rigUnderTitle "$rigScenarioDir/post.1" "$rigMember" ):$( grep -q -F -- 'Refused call' "$rigScenarioDir/post.1" 2> /dev/null && printf yes || printf no )" "yes:1:1:no"
 
 echo "-- a request asked again, changed: the same first line, the changed reason --"
 rigStart revised
@@ -185,16 +185,16 @@ rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "
 ## Nobody answers: each asking call is stopped once its post is up and recorded.
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"first"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
 rigCall 30 RequestPermission "{\"to\":\"human-owner\",\"question\":\"$rigAsked\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"$rigWhy\",\"task_ref\":\"dispatch-rig\"}"
-[ -f "$( rigRecordFile )" ] || { echo "⛔ ERROR: the permission that is to be asked again was never recorded: $( LC_ALL=C head -1 "$rigScenarioDir/out" ) -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$( rigRecordFile )" ] || { echo "⛔ ERROR: the permission that is to be asked again was never recorded: $( head -1 "$rigScenarioDir/out" ) -- refusing to report a result" >&2 ; exit 1 ; }
 rigCall 30 RequestPermission "{\"pending_id\":\"$( rigRecordId )\",\"revise\":true,\"reason\":\"The task rewrites two pages there.\"}"
 rigChanged="$( rigPermissionPost 2 )"
-[ -f "$rigChanged" ] || { echo "⛔ ERROR: the changed request was never posted, so there is no post to read: $( LC_ALL=C head -1 "$rigScenarioDir/out" ) -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigChanged" ] || { echo "⛔ ERROR: the changed request was never posted, so there is no post to read: $( head -1 "$rigScenarioDir/out" ) -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "the request and the changed one are the two permission posts there are" "$( rigPermissionPosts )" 2
 rigAssert "the changed request says it is updated, and leads with the same refused call" \
-	"$( LC_ALL=C grep -q -F -- '# 🔐 Permission ✏️ updated' "$rigChanged" 2> /dev/null && printf yes || printf no ):$( rigLeadOf "$rigChanged" )" "yes:$rigLead"
+	"$( grep -q -F -- '# 🔐 Permission ✏️ updated' "$rigChanged" 2> /dev/null && printf yes || printf no ):$( rigLeadOf "$rigChanged" )" "yes:$rigLead"
 rigAssert "its reason is the asker's question, then the changed reason" "$( rigWhyOf "$rigChanged" )" "$rigAsked\\nThe task rewrites two pages there."
 rigAssert "and it says each fact once too: the target, the member, the refusal id" \
-	"$( rigUnderTitle "$rigChanged" "$rigFile" ):$( rigUnderTitle "$rigChanged" "$rigMember" ):$( rigUnderTitle "$rigChanged" "$rigRefusalId" ):$( LC_ALL=C grep -q -F -- 'Refused call' "$rigChanged" 2> /dev/null && printf yes || printf no )" "1:1:1:no"
+	"$( rigUnderTitle "$rigChanged" "$rigFile" ):$( rigUnderTitle "$rigChanged" "$rigMember" ):$( rigUnderTitle "$rigChanged" "$rigRefusalId" ):$( grep -q -F -- 'Refused call' "$rigChanged" 2> /dev/null && printf yes || printf no )" "1:1:1:no"
 
 echo "-- the asker gives the reason only: no question of its own, and the same request known by its call --"
 rigStart reason-only
@@ -204,20 +204,20 @@ rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "
 ## Nobody answers: an asking call that posts is stopped once its post is up and recorded.
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"first"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
 rigCall 30 RequestPermission "{\"to\":\"human-owner\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"$rigWhy\",\"task_ref\":\"dispatch-rig\"}"
-[ -f "$rigScenarioDir/post.1" ] || { echo "⛔ ERROR: the request with no question was never posted: $( LC_ALL=C head -1 "$rigScenarioDir/out" ) -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigScenarioDir/post.1" ] || { echo "⛔ ERROR: the request with no question was never posted: $( head -1 "$rigScenarioDir/out" ) -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "with no question it is posted, led by the refused call" "$( rigLeadOf "$rigScenarioDir/post.1" )" "$rigLead"
 rigAssert "and its reason is the reason alone, with no empty line over it" "$( rigWhyOf "$rigScenarioDir/post.1" )" "$rigWhy"
 rigAssert "control: that request is the one permission post so far" "$( rigPermissionPosts )" 1
 rigCall 120 RequestPermission "{\"to\":\"human-owner\",\"question\":\"May the rig please have that one page?\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"Other words for the same call.\",\"task_ref\":\"dispatch-rig\"}" ; rigKilled=$?
 rigAssert "the same refused call asked again in other words, while its request is open: not posted again" \
-	"$rigKilled:$( LC_ALL=C head -1 "$rigScenarioDir/out" ):$( rigPermissionPosts ):$( rigAnyPostHolds 'May the rig please have that one page?' )" "0:ASK-RESULT: ALREADY-OPEN:1:no"
-rigAssert "and it names the request that is open"         "$( LC_ALL=C grep -q -F -- "is already open as pending reply $( rigRecordId )" "$rigScenarioDir/out" 2> /dev/null && printf yes || printf no )" yes
+	"$rigKilled:$( head -1 "$rigScenarioDir/out" ):$( rigPermissionPosts ):$( rigAnyPostHolds 'May the rig please have that one page?' )" "0:ASK-RESULT: ALREADY-OPEN:1:no"
+rigAssert "and it names the request that is open"         "$( grep -q -F -- "is already open as pending reply $( rigRecordId )" "$rigScenarioDir/out" 2> /dev/null && printf yes || printf no )" yes
 rigCall 120 Write "{\"path\":\"$rigFile\",\"content\":\"x\"}"
 rigAgainId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" )"
 [ -n "$rigAgainId" ] && [ "$rigAgainId" != "$rigRefusalId" ] || { echo "⛔ ERROR: the same call refused again gave no refusal of its own -- refusing to report a result" >&2 ; exit 1 ; }
 rigCall 120 RequestPermission "{\"to\":\"human-owner\",\"refusal_id\":\"$rigAgainId\",\"reason\":\"$rigWhy\",\"task_ref\":\"dispatch-rig\"}"
 rigAssert "the same call refused again, a refusal of its own: still that one request, not posted again" \
-	"$( LC_ALL=C head -1 "$rigScenarioDir/out" ):$( rigPermissionPosts )" "ASK-RESULT: ALREADY-OPEN:1"
+	"$( head -1 "$rigScenarioDir/out" ):$( rigPermissionPosts )" "ASK-RESULT: ALREADY-OPEN:1"
 rigAssert "and the open post is left as it was asked: the same call, however often it is asked, changes nothing" "$( [ -e "$rigScenarioDir/edited" ] && printf edited || printf untouched )" untouched
 rigCall 120 Write "{\"path\":\"/dev/null/rig-lead/folder/another-file.txt\",\"content\":\"x\"}"
 rigOtherId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" )"
@@ -225,10 +225,10 @@ rigOtherId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$r
 rigCall 30 RequestPermission "{\"to\":\"human-owner\",\"question\":\"May the rig please have that one page?\",\"refusal_id\":\"$rigOtherId\",\"reason\":\"Other words for the same call.\",\"task_ref\":\"dispatch-rig\"}"
 ## Asked of the human-owner while a request of the session is open, a further call makes no post of its own but is added to the open one: what shows that it is another request is that the open post now asks for both calls.
 rigAssert "another refused call, in the very words of the request before it, is not that request: the open post is edited once, and asks for both calls" \
-	"$( rigPermissionPosts ):$( LC_ALL=C grep -c . "$rigScenarioDir/edited" 2> /dev/null ):$( LC_ALL=C grep -q -F -- 'one-file.txt' "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no ):$( LC_ALL=C grep -q -F -- 'another-file.txt' "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no ):$( LC_ALL=C grep -q -F -- 'Other words for the same call.' "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no )" \
+	"$( rigPermissionPosts ):$( LC_ALL=C grep -c . "$rigScenarioDir/edited" 2> /dev/null ):$( grep -q -F -- 'one-file.txt' "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no ):$( grep -q -F -- 'another-file.txt' "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no ):$( grep -q -F -- 'Other words for the same call.' "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no )" \
 	"1:1:yes:yes:yes"
 rigCall 120 AskQuestion "{\"to\":\"human-owner\",\"wait\":false}"
-rigAssert "control: a question that is no permission still needs its question" "$( LC_ALL=C grep -q -F -- 'ERROR: AskQuestion: question is required and was empty' "$rigScenarioDir/out" 2> /dev/null && printf yes || printf no )" yes
+rigAssert "control: a question that is no permission still needs its question" "$( grep -q -F -- 'ERROR: AskQuestion: question is required and was empty' "$rigScenarioDir/out" 2> /dev/null && printf yes || printf no )" yes
 
 echo "-- a request withdrawn: its post, edited, still leads with the refused call --"
 rigStart withdrawn
@@ -238,15 +238,15 @@ rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "
 ## Nobody answers: the asking call is stopped once its post is up and recorded.
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"first"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
 rigCall 30 RequestPermission "{\"to\":\"human-owner\",\"question\":\"$rigAsked\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"$rigWhy\",\"task_ref\":\"dispatch-rig\"}"
-[ -f "$( rigRecordFile )" ] || { echo "⛔ ERROR: the permission that is to be withdrawn was never recorded: $( LC_ALL=C head -1 "$rigScenarioDir/out" ) -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$( rigRecordFile )" ] || { echo "⛔ ERROR: the permission that is to be withdrawn was never recorded: $( head -1 "$rigScenarioDir/out" ) -- refusing to report a result" >&2 ; exit 1 ; }
 rigCall 120 RequestPermission "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"the rig went on by itself\"}"
-rigAssert "the post was edited"                           "$( LC_ALL=C head -1 "$rigScenarioDir/edited" 2> /dev/null )" "1700000001.000101"
+rigAssert "the post was edited"                           "$( head -1 "$rigScenarioDir/edited" 2> /dev/null )" "1700000001.000101"
 rigAssert "to the same text, led by the refused call"     "$( rigLeadOf "$rigScenarioDir/edit.1700000001.000101" )" "$rigLead"
-rigAssert "with the asker's words still the reason, and no How to answer" "$( rigWhyOf "$rigScenarioDir/edit.1700000001.000101" ):$( LC_ALL=C grep -q -F -- 'How to answer' "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no )" "$rigAsked\\n$rigWhy:no"
+rigAssert "with the asker's words still the reason, and no How to answer" "$( rigWhyOf "$rigScenarioDir/edit.1700000001.000101" ):$( grep -q -F -- 'How to answer' "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no )" "$rigAsked\\n$rigWhy:no"
 rigAssert "and the refusal by its id, each fact said once there too" \
-	"$( LC_ALL=C grep -q -F -- "_Refusal:_ \`$rigRefusalId\`" "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no ):$( rigUnderTitle "$rigScenarioDir/edit.1700000001.000101" "$rigFile" ):$( rigUnderTitle "$rigScenarioDir/edit.1700000001.000101" "$rigRefusalId" ):$( LC_ALL=C grep -q -F -- 'Refused call' "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no )" "yes:1:1:no"
+	"$( grep -q -F -- "_Refusal:_ \`$rigRefusalId\`" "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no ):$( rigUnderTitle "$rigScenarioDir/edit.1700000001.000101" "$rigFile" ):$( rigUnderTitle "$rigScenarioDir/edit.1700000001.000101" "$rigRefusalId" ):$( grep -q -F -- 'Refused call' "$rigScenarioDir/edit.1700000001.000101" 2> /dev/null && printf yes || printf no )" "yes:1:1:no"
 
-rigAssert "no request left this box"                    "$( LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log )" 0
+rigAssert "no request left this box"                    "$( awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION POST LEAD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

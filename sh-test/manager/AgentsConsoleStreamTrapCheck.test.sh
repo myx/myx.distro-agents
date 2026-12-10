@@ -101,10 +101,10 @@ rigWaitFile(){ ## file -- waits, twenty seconds at most, for it to be there
 	[ -e "$1" ]
 }
 rigAsked(){ ## what the console asked for (-0, -TERM) -- how many times, for the pid of the stub
-	LC_ALL=C grep -c -x -F -- "$1 $( cat "$rigDir/claude.pid" 2> /dev/null )" "$rigDir/kill.log" 2> /dev/null || :
+	grep -c -x -F -- "$1 $( cat "$rigDir/claude.pid" 2> /dev/null )" "$rigDir/kill.log" 2> /dev/null || :
 }
 rigSignals(){ ## -- how many signals the console asked for in all, probes apart
-	LC_ALL=C grep -c -v -e '^-0 ' "$rigDir/kill.log" 2> /dev/null || :
+	grep -c -v -e '^-0 ' "$rigDir/kill.log" 2> /dev/null || :
 }
 
 echo "-- a TERM while the CLI runs is forwarded to it --"
@@ -135,7 +135,7 @@ rigAssert "nothing is signalled, and the console ends with the CLI's own status"
 
 echo "-- the trap names its CLI only while that is the script's to wait for --"
 rigAssert "the trap of the template signals nothing where the pid is empty, and the pid is emptied once the CLI has been waited for" \
-	"$( rigCode "$rigTemplate" | LC_ALL=C grep -c -F "trap '[ -n \"\$claudePid\" ] && kill -TERM \"\$claudePid\" 2>/dev/null' TERM INT" ) $( rigCode "$rigTemplate" | LC_ALL=C grep -c -x -e '[[:space:]]*claudePid=""' )" "1 1"
+	"$( rigCode "$rigTemplate" | grep -c -F "trap '[ -n \"\$claudePid\" ] && kill -TERM \"\$claudePid\" 2>/dev/null' TERM INT" ) $( rigCode "$rigTemplate" | grep -c -x -e '[[:space:]]*claudePid=""' )" "1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONSOLE STREAM TRAP CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

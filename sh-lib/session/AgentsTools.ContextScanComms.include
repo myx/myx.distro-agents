@@ -243,7 +243,7 @@
 								imAnySourceFailed="true"
 							else
 								## The shared list reader: search nests its array at `messages.matches`.
-								mentionHits="$( printf '%s\n' "$mentionResponse" | LC_ALL=C awk \
+								mentionHits="$( printf '%s\n' "$mentionResponse" | awk \
 									-v array=messages.matches -v want=channel.id,ts \
 									-v mode=records -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || mentionHits=""
 								local mentionChannel mentionTs mentionCount=0
@@ -254,7 +254,7 @@
 								done <<< "$mentionHits"
 								## One page is read; Slack's paging count says whether more exist, and an unreadable count is said as incomplete.
 								local mentionPages="" mentionPagesRc=0 mentionMore=""
-								mentionPages="$( printf '%s\n' "$mentionResponse" | LC_ALL=C awk \
+								mentionPages="$( printf '%s\n' "$mentionResponse" | awk \
 									-v path=messages.paging.pages \
 									-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || mentionPagesRc=$?
 								case "$mentionPagesRc:$mentionPages" in
@@ -334,9 +334,9 @@
 						parseBlocks="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -v kind=slack -v source="$fetchLabel" -v channel="$fetchChannel" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" )" || parseFail="items"
 						## Trimmed against the floor the paging used, so nothing is fetched and then silently dropped.
 						if [ -z "$parseFail" ] && [ -n "$fetchFloor" ] && [ -n "$parseBlocks" ] ; then
-							parseAll="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk '/^## / { hitCount++ ; } END { print hitCount + 0 ; }' )" || parseAll=-1
+							parseAll="$( printf '%s\n' "$parseBlocks" | awk '/^## / { hitCount++ ; } END { print hitCount + 0 ; }' )" || parseAll=-1
 							parseBlocks="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk -v cut="$fetchFloor" -v ctx=0 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" )" || parseFail="trim"
-							parseKept="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk '/^## / { hitCount++ ; } END { print hitCount + 0 ; }' )" || parseKept=-1
+							parseKept="$( printf '%s\n' "$parseBlocks" | awk '/^## / { hitCount++ ; } END { print hitCount + 0 ; }' )" || parseKept=-1
 						fi
 						if [ -n "$parseFail" ] ; then
 							printf '%s\n' "$parseFail" > "$sourcePrefetchDir/fail.$1"
@@ -351,7 +351,7 @@
 							-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackHistoryThreadTargets.awk" )" ; then
 								if [ -n "$parseFound" ] ; then
 									## The discovering source is kept beside each target: two sources hold two floors for one thread.
-									printf '%s\n' "$parseFound" | LC_ALL=C awk -v stalePath="$sourcePrefetchDir/stale.$1" -v srcIndex="$1" '$1 == "stale" { print $2 > stalePath ; next ; } NF >= 2 { print srcIndex "\t" $1 "\t" $2 ; next ; } NF { print srcIndex "\t" $1 ; }' | sort -u > "$sourcePrefetchDir/threads.$1"
+									printf '%s\n' "$parseFound" | awk -v stalePath="$sourcePrefetchDir/stale.$1" -v srcIndex="$1" '$1 == "stale" { print $2 > stalePath ; next ; } NF >= 2 { print srcIndex "\t" $1 "\t" $2 ; next ; } NF { print srcIndex "\t" $1 ; }' | sort -u > "$sourcePrefetchDir/threads.$1"
 								fi
 							else
 								printf 'discovery\n' > "$sourcePrefetchDir/disc.$1"
@@ -533,12 +533,12 @@
 				uniqueThreads="$( printf '%s\n' "${threadTargets[@]+"${threadTargets[@]}"}" | LC_ALL=C sort -u )" || :
 				## One floor a thread: the older of its discovering sources', else the pass cut-off; compared as strings.
 				threadFloors="$( printf '%s\n' "${threadSources[@]+"${threadSources[@]}"}" | LC_ALL=C awk -F '\034' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextThreadFloors.awk" | LC_ALL=C sort )" || threadFloors=""
-				[ -z "$threadFloors" ] || threadOwnFloors="$( printf '%s\n' "$threadFloors" | LC_ALL=C awk -F '\t' '$3 != "pass cut-off" { hitCount++ ; } END { print hitCount + 0 ; }' )" || threadOwnFloors=0
+				[ -z "$threadFloors" ] || threadOwnFloors="$( printf '%s\n' "$threadFloors" | awk -F '\t' '$3 != "pass cut-off" { hitCount++ ; } END { print hitCount + 0 ; }' )" || threadOwnFloors=0
 
 				## A known-stale thread is counted as scanned without a read, unless it is a target anyway.
 				local staleOnlyCount=0
 				if [ ${#staleTargets[@]} -gt 0 ] ; then
-					staleOnlyCount="$( LC_ALL=C awk 'NR == FNR { readTargets[$0] = 1 ; next ; } $0 != "" && ! ( $0 in readTargets ) && ! staleSeen[$0]++ { hitCount++ ; } END { print hitCount + 0 ; }' \
+					staleOnlyCount="$( awk 'NR == FNR { readTargets[$0] = 1 ; next ; } $0 != "" && ! ( $0 in readTargets ) && ! staleSeen[$0]++ { hitCount++ ; } END { print hitCount + 0 ; }' \
 						<( printf '%s\n' "$uniqueThreads" ) <( printf '%s\n' ${staleTargets[@]+"${staleTargets[@]}"} ) )" || staleOnlyCount=0
 				fi
 
@@ -669,7 +669,7 @@
 				## A thread root arrives from history and from replies: the first copy is kept, with its channel recency.
 				if [ -n "$imBlocks" ] ; then
 					local imDeduped=""
-					imDeduped="$( printf '%s' "$imBlocks" | LC_ALL=C awk '
+					imDeduped="$( printf '%s' "$imBlocks" | awk '
 						/^## / { dropping = ($0 in headSeen) ; headSeen[$0] = 1 ; }
 						!dropping { print ; }
 					' )" || imDeduped=""
@@ -764,9 +764,9 @@
 			fi
 
 			local imCount emailCount trelloCount
-			imCount="$( printf '%s' "$imBlocks" | LC_ALL=C awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
-			emailCount="$( printf '%s' "$emailBlocks" | LC_ALL=C awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
-			trelloCount="$( printf '%s' "$trelloBlocks" | LC_ALL=C awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
+			imCount="$( printf '%s' "$imBlocks" | awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
+			emailCount="$( printf '%s' "$emailBlocks" | awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
+			trelloCount="$( printf '%s' "$trelloBlocks" | awk 'BEGIN { blockCount = 0 ; } /^## / { blockCount++ ; } END { print blockCount ; }' )"
 
 			local anyCommsConfigured="false" allCommsEmptyAndScanned="true"
 			## A source nothing is configured for was never looked at, so it decides nothing.
@@ -886,7 +886,7 @@
 					## The UID count, not the block count: the fetch stops at the cap.
 					[ "$emailUidsTotal" -le "$emailCount" ] || printf '**NOTE:** truncated -- %s items found, capped at %s\n' "$emailUidsTotal" "$emailCount"
 					printf '\n'
-					printf '%s' "$emailBlocks" | LC_ALL=C awk -v showCap="$sessionContextCapEmail" '/^## / { blockCount++ ; } blockCount <= showCap'
+					printf '%s' "$emailBlocks" | awk -v showCap="$sessionContextCapEmail" '/^## / { blockCount++ ; } blockCount <= showCap'
 				fi
 			fi
 
@@ -925,7 +925,7 @@
 				else
 					[ "$trelloTotal" -le "$trelloCount" ] || printf '**NOTE:** truncated -- %s items found, capped at %s\n' "$trelloTotal" "$trelloCount"
 					printf '\n'
-					printf '%s' "$trelloBlocks" | LC_ALL=C awk -v showCap="$sessionContextCapTrello" '/^## / { blockCount++ ; } blockCount <= showCap'
+					printf '%s' "$trelloBlocks" | awk -v showCap="$sessionContextCapTrello" '/^## / { blockCount++ ; } blockCount <= showCap'
 				fi
 			fi
 
@@ -1071,11 +1071,11 @@
 							inboxWhole+=( "$inboxFile" )
 						fi
 					done <<< "$inboxOrdered"
-					[ ${#inboxWhole[@]} -eq 0 ] || LC_ALL=C awk \
+					[ ${#inboxWhole[@]} -eq 0 ] || awk \
 						-v bodyByteCap="$inboxSectionBytes" \
 						-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxItemBlockPrint.awk" \
 						${inboxWhole[@]+"${inboxWhole[@]}"}
-					[ ${#inboxLines[@]} -eq 0 ] || LC_ALL=C awk \
+					[ ${#inboxLines[@]} -eq 0 ] || awk \
 						-v lineMode=1 -v lineCap=300 \
 						-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxItemBlockPrint.awk" \
 						${inboxLines[@]+"${inboxLines[@]}"}

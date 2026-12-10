@@ -112,5 +112,5 @@
 				return 0
 			;;
 		esac
-		printf '%s\n' "$answerOut" | LC_ALL=C sed -n 's/^VERDICT-REASON: /⛔ ERROR: not applied: /p' >&2
+		printf '%s\n' "$answerOut" | sed -n 's/^VERDICT-REASON: /⛔ ERROR: not applied: /p' >&2
 		set +e ; return 1

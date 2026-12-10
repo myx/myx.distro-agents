@@ -51,7 +51,7 @@ rigAssert "guards whose file defines no such function" "$rigUndefined" ""
 
 echo "-- 2. a registry's path is written where it is used --"
 rigAssert "files naming AgentsToolsRegistryFile" \
-	"$( LC_ALL=C grep -rlF 'AgentsToolsRegistryFile' "$rigPkg/sh-lib" "$rigPkg/sh-scripts" | sed "s|^$rigPkg/||" | tr '\n' ' ' )" ""
+	"$( grep -rlF 'AgentsToolsRegistryFile' "$rigPkg/sh-lib" "$rigPkg/sh-scripts" | sed "s|^$rigPkg/||" | tr '\n' ' ' )" ""
 
 echo "-- 3. the context show answers --"
 rigShow="$( "$rigPkg/sh-scripts/DistroAgentsTools.fn.sh" --intern-context-show < /dev/null 2> /dev/null )" ; rigShowRc=$?

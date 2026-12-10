@@ -34,7 +34,7 @@ for rigMember in magic-coordinator magic-tester keeper-myx ; do
 done
 ## The mention cache the member send reads, keyed by the same lock generation it computes.
 rigCache="$rigWs/.local/.agents/slack-mention-ids.cache"
-{ LC_ALL=C cat "$rigData/inboxes/magic-coordinator/note-20260809T154715Z-advance-state-and-lock.md" \
+{ cat "$rigData/inboxes/magic-coordinator/note-20260809T154715Z-advance-state-and-lock.md" \
 	"$rigData/inboxes/magic-coordinator/note-20260809T155000Z-heartbeat-state-and-lock.md" 2> /dev/null | cksum
   printf 'magic-tester=URIGTEST1\nmagic-coordinator=URIGCOORD1\nkeeper-myx=URIGKEEP1\n'
 } > "$rigCache"
@@ -64,24 +64,24 @@ rigNow="$( date +%s )"
 rigItem dispatch-20261102T0030Z-unseen magic-tester "$(( rigNow - 600 ))"
 : > "$rigTmp/curl.log"
 rigOut="$( rigScan )"
-rigAssert "the scan raises it, once"                   "$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-unseen.md waited' )" 1
-rigAssert "the line names the reviewer told"           "$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'told to magic-tester' )" 1
-rigAssert "the reviewer was sent one message"          "$( LC_ALL=C awk 'index( $0, "chat.postMessage" ) { found++ ; } END { print found + 0 ; }' "$rigTmp/curl.log" )" 1
+rigAssert "the scan raises it, once"                   "$( printf '%s' "$rigOut" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-unseen.md waited' )" 1
+rigAssert "the line names the reviewer told"           "$( printf '%s' "$rigOut" | grep -c 'told to magic-tester' )" 1
+rigAssert "the reviewer was sent one message"          "$( awk 'index( $0, "chat.postMessage" ) { found++ ; } END { print found + 0 ; }' "$rigTmp/curl.log" )" 1
 rigAssert "the item stays in review"                   "$( [ -f "$rigData/board/review/dispatch-20261102T0030Z-unseen.md" ] && printf review || printf moved )" review
 
 echo "-- 2. a control: a handback inside the limit is left alone, and a raised one is not raised twice --"
 rigItem dispatch-20261102T0030Z-fresh magic-tester "$rigNow"
 : > "$rigTmp/curl.log"
 rigOut2="$( rigScan )"
-rigAssert "the fresh handback raises nothing"          "$( printf '%s' "$rigOut2" | LC_ALL=C grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-fresh' )" 0
-rigAssert "the raised one is not raised again"         "$( printf '%s' "$rigOut2" | LC_ALL=C grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-unseen' )" 0
-rigAssert "and nothing more was sent"                  "$( LC_ALL=C awk 'index( $0, "chat.postMessage" ) { found++ ; } END { print found + 0 ; }' "$rigTmp/curl.log" )" 0
+rigAssert "the fresh handback raises nothing"          "$( printf '%s' "$rigOut2" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-fresh' )" 0
+rigAssert "the raised one is not raised again"         "$( printf '%s' "$rigOut2" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-unseen' )" 0
+rigAssert "and nothing more was sent"                  "$( awk 'index( $0, "chat.postMessage" ) { found++ ; } END { print found + 0 ; }' "$rigTmp/curl.log" )" 0
 
 echo "-- 3. an item whose reviewer is a person is raised to the coordinator --"
 rigItem dispatch-20261102T0030Z-person human-owner "$(( rigNow - 600 ))"
 : > "$rigTmp/curl.log"
 rigOut3="$( rigScan )"
-rigAssert "it is raised to magic-coordinator"          "$( printf '%s' "$rigOut3" | LC_ALL=C grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-person.md waited .* told to magic-coordinator' )" 1
+rigAssert "it is raised to magic-coordinator"          "$( printf '%s' "$rigOut3" | grep -c 'REVIEW-UNSEEN: dispatch-20261102T0030Z-person.md waited .* told to magic-coordinator' )" 1
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ UNSEEN HANDBACK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

@@ -97,7 +97,7 @@ rigSession="$1" ; set --
 . "$RIG_REGISTRIES" || exit 1
 AgentsToolsRegistrySpawnedSessionsRebuild || exit 1
 AgentsToolsRegistryMeasureRows "$MMDAPP/.local/agents/spawned-sessions.registry" rig "$rigSession" 16 fresh > /dev/null || exit 1
-printf '%s\n' "$measuredRows" | LC_ALL=C awk -v want="$rigSession" '$2 == want { printf "%s", ( said++ ? "/" : "" ) $13 ; }'
+printf '%s\n' "$measuredRows" | awk -v want="$rigSession" '$2 == want { printf "%s", ( said++ ? "/" : "" ) $13 ; }'
 RIGROW
 rigRowOf(){ ## session id -- the state its run's row reads; a reader that cannot run stops the check
 	local rowSaid
@@ -124,9 +124,9 @@ echo "-- 3. a killed run that is still alive is never finished --"
 ## The row is not asserted here: a row reads live only for a process this rig would have to start, and the
 ## liveness order is the derivation's own, which is what this row holds.
 rigAssert "a live run carrying the mark answers neither finished nor failed" \
-	"$( rigDerive forking spawn-failed running kill-sess kill-run | LC_ALL=C grep -c -x -e finished -e failed || : )" "0"
+	"$( rigDerive forking spawn-failed running kill-sess kill-run | grep -c -x -e finished -e failed || : )" "0"
 rigAssert "and the same in the derivation without a fork" \
-	"$( rigDerive set spawn-failed running kill-sess kill-run | LC_ALL=C grep -c -x -e finished -e failed || : )" "0"
+	"$( rigDerive set spawn-failed running kill-sess kill-run | grep -c -x -e finished -e failed || : )" "0"
 
 echo
 if [ "$rigFail" -ne 0 ] ; then

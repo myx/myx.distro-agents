@@ -24,7 +24,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## The function as the template holds it, and nothing else of the template.
-rigFunction="$( LC_ALL=C sed -n '/^DagcLegFileFor(){/,/^}/p' "$rigTemplate" )"
+rigFunction="$( sed -n '/^DagcLegFileFor(){/,/^}/p' "$rigTemplate" )"
 [ -n "$rigFunction" ] || rigRefuse "DagcLegFileFor is not in the template"
 eval "$rigFunction"
 DAGC_VENDOR_CLIS="copilot-native claude-native grok-native"

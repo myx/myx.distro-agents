@@ -69,7 +69,7 @@ AgentsWaitRepliesLook(){ ## member, now (epoch), the post's line, the rendering 
 	local lookRc=0 lookFail
 	AgentsWaitRepliesLookRead "$@" || lookRc=$?
 	if [ "$lookRc" = "2" ] || [ "$lookRc" = "6" ] ; then
-		lookFail="$( printf '%s\n' "$3" | LC_ALL=C awk -v now="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " now ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' )"
+		lookFail="$( printf '%s\n' "$3" | awk -v now="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " now ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' )"
 		[ "$lookRc" != "6" ] || lookFail="$lookFail unseen"
 		printf '%s\n' "$lookFail" >> "$4.advance"
 		[ "$lookRc" != "6" ] || lookRc=2
@@ -171,7 +171,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	AgentsWaitOwnFile "$lookFile.thread.out" || return 2
 	AgentsWaitOwnFile "$lookFile.thread.side" || return 2
 	if [ "$lookRc" != "0" ] ; then
-		[ ! -s "$lookFile.thread.err" ] || LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$lookFile.thread.err" >&2
+		[ ! -s "$lookFile.thread.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$lookFile.thread.err" >&2
 		return 2
 	fi
 	if [ "$lookDeliver" = "1" ] ; then
@@ -231,7 +231,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		AgentsWaitOwnFile "$lookFile.chan.out" || return 2
 		AgentsWaitOwnFile "$lookFile.chan.side" || return 2
 		if [ "$lookRc" != "0" ] ; then
-			[ ! -s "$lookFile.chan.err" ] || LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$lookFile.chan.err" >&2
+			[ ! -s "$lookFile.chan.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$lookFile.chan.err" >&2
 			return 2
 		fi
 		AgentsWaitRepliesSide lookSide "$lookFile.chan.side" newest
@@ -241,7 +241,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	fi
 	## A reaction to the post: returned when the post has a set it did not have when it was last returned.
 	if [ -n "$lookReactions" ] && [ "$lookReactions" != "-" ] ; then
-		lookSignature="$( printf '%s' "$lookReactions" | LC_ALL=C cksum )" ; lookSignature="${lookSignature%% *}"
+		lookSignature="$( printf '%s' "$lookReactions" | cksum )" ; lookSignature="${lookSignature%% *}"
 		if [ "$lookSignature" != "$lookReact" ] ; then
 			lookNewReact="$lookSignature"
 			lookFound="reactions on your post $lookTs: $lookReactions"

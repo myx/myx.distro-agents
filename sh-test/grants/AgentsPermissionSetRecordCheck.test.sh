@@ -100,11 +100,11 @@ rigAsk(){
 	## A record written as the call was ended is still this call's: the settle waits for the file.
 	while [ "$settleLeft" -gt 0 ] ; do
 		[ -z "$( rigRecordFiles )" ] || break
-		[ -n "$( LC_ALL=C grep -c . "$rigOut" 2>/dev/null | LC_ALL=C awk '{ print ( $1 > 0 ? "said" : "" ) ; }' )" ] || { sleep 1 ; settleLeft=$(( settleLeft - 1 )) ; continue ; }
+		[ -n "$( LC_ALL=C grep -c . "$rigOut" 2>/dev/null | awk '{ print ( $1 > 0 ? "said" : "" ) ; }' )" ] || { sleep 1 ; settleLeft=$(( settleLeft - 1 )) ; continue ; }
 		break
 	done
-	rigPost="$( LC_ALL=C grep -c '^chat.postMessage$' "$RIG_CURL_LOG" 2>/dev/null )"
-	rigRecord="$( rigRecordFiles | LC_ALL=C grep -c . )"
+	rigPost="$( grep -c '^chat.postMessage$' "$RIG_CURL_LOG" 2>/dev/null )"
+	rigRecord="$( rigRecordFiles | grep -c . )"
 }
 ## The pending records of the case's workspace, one path a line.
 rigRecordFiles(){
@@ -115,9 +115,9 @@ echo "-- 1. the owner's account cannot be named: the post lands, and the record 
 rigStart unnameable CRIGDM001
 rigAsk
 rigAssert "the ask was posted" "$rigPost" "1"
-rigAssert "and its pending record was created, as a permission set of the asking member" "$rigRecord:$( LC_ALL=C sed -n 's/^kind: //p' "$rigWs/.local/agents/pending"/*.md 2>/dev/null | head -1 )" "1:permission-set"
-rigAssert "its addressees are the party it is for, by its member name, so an answer is recognised" "$( LC_ALL=C sed -n 's/^addressees: //p' "$rigWs/.local/agents/pending"/*.md 2>/dev/null | head -1 )" "human-owner"
-rigAssert "and the failure this check was written for is gone" "$( LC_ALL=C grep -c 'could not be named' "$rigOut" 2>/dev/null )" "0"
+rigAssert "and its pending record was created, as a permission set of the asking member" "$rigRecord:$( sed -n 's/^kind: //p' "$rigWs/.local/agents/pending"/*.md 2>/dev/null | head -1 )" "1:permission-set"
+rigAssert "its addressees are the party it is for, by its member name, so an answer is recognised" "$( sed -n 's/^addressees: //p' "$rigWs/.local/agents/pending"/*.md 2>/dev/null | head -1 )" "human-owner"
+rigAssert "and the failure this check was written for is gone" "$( grep -c 'could not be named' "$rigOut" 2>/dev/null )" "0"
 
 echo "-- 2. control: his account resolvable, the same instrument sees the same record --"
 rigStart resolvable URIGOWNER
@@ -128,7 +128,7 @@ echo "-- 3. control: a conversation nobody named posts nothing, and no record st
 rigStart unpublished ""
 rigAsk
 rigAssert "nothing is posted, and nothing is recorded for it" "$rigPost:$rigRecord" "0:0"
-rigAssert "and it says so, as an error rather than a result" "$( LC_ALL=C grep -c '^ERROR: ' "$rigOut" 2>/dev/null | LC_ALL=C awk '{ print ( $1 > 0 ? "said" : "silent" ) ; }' )" "said"
+rigAssert "and it says so, as an error rather than a result" "$( grep -c '^ERROR: ' "$rigOut" 2>/dev/null | awk '{ print ( $1 > 0 ? "said" : "silent" ) ; }' )" "said"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION SET RECORD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

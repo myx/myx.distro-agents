@@ -52,7 +52,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigLine(){ ## tag, line counted from 1 -- that line of the screen, as drawn
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/|$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/|$//'
 }
 rigLines(){ ## tag -- how many lines that screen has
 	printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^$1|" || :
@@ -97,8 +97,8 @@ rigAssert "and the two windows hold as many lines"                           "$(
 rigAssert "the first line is the menu bar, across the whole width, a hot letter in it apart"  "$( rigLine k 1 | LC_ALL=C tr H R ) $( rigLine k 1 | LC_ALL=C cut -c1-10 )" "$( rigRepeat R 120 ) RRRRHRRRHR"
 rigAssert "the last line is the status line, across the whole width, a key in it apart"   "$( rigLine k 40 | LC_ALL=C tr H R ) $( rigLine k 40 | LC_ALL=C cut -c1-10 )" "$( rigRepeat R 120 ) RHHHHHRRRR"
 rigAssert "the column between the panes does not cross them"         "[$( rigVal sepTop )][$( rigVal sepBottom )]" "[][]"
-rigAssert "the top line shows the workspace and the clock"           "$( rigLine a 1 | LC_ALL=C sed -e 's/  */ /g' )" " ≡ Go View Help ws-rig 12:34:56 "
-rigAssert "the bottom line shows the key hints"                      "$( rigLine a 40 | LC_ALL=C sed -e 's/  *$//' )" " ENTER Open  a Active  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut"
+rigAssert "the top line shows the workspace and the clock"           "$( rigLine a 1 | sed -e 's/  */ /g' )" " ≡ Go View Help ws-rig 12:34:56 "
+rigAssert "the bottom line shows the key hints"                      "$( rigLine a 40 | sed -e 's/  *$//' )" " ENTER Open  a Active  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut"
 rigAssert "nothing was drawn past the end of a line"                 "$( rigVal d.spills )" 0
 
 echo "-- at 80 columns by 24 lines --"
@@ -130,7 +130,7 @@ get q
 RIGSCRIPT
 rigAssert "one line says that the terminal is too small"             "[$( rigLine a 1 )]" "[Too small: 20x5 (ne…]"
 rigAssert "and the other lines are empty"                            "[$( rigLine a 2 )$( rigLine a 3 )$( rigLine a 4 )$( rigLine a 5 )]" "[$( rigRepeat ' ' 80 )]"
-rigAssert "the screen does not fail, and goes on drawing"            "$( rigVal a.layout ) $( rigVal b.frames ) $( rigVal b.quit ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c DRIVER-FAILED )" "none 3 no 0"
+rigAssert "the screen does not fail, and goes on drawing"            "$( rigVal a.layout ) $( rigVal b.frames ) $( rigVal b.quit ) $( printf '%s\n' "$rigOut" | grep -c DRIVER-FAILED )" "none 3 no 0"
 rigAssert "a key moves nothing while nothing can be seen"            "$( rigVal b.selected )" pending
 rigAssert "resized, the frame is drawn again"                        "$( rigVal c.layout ) $( rigVal c.listWidth )" "ok 24"
 rigAssert "too small again, the quit key still ends it"              "$( rigVal q.layout ) $( rigVal q.quit )" "none yes"
@@ -156,7 +156,7 @@ rigAssert "the panes are drawn at the new widths, the scroll bar of the left win
 rigAssert "the list still takes a quarter to a third (23 to 30)"     "$( rigBetween "$( rigVal b.listWidth )" 23 30 )" yes
 rigAssert "the old column between the panes is gone"                 "[$( rigVal oldSep )]" "[]"
 rigAssert "nothing of the old drawing is left: the screen is what a new terminal of that size shows" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^b|//p' | cksum )" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^f|//p' | cksum )"
+	"$( printf '%s\n' "$rigOut" | sed -n 's/^b|//p' | cksum )" "$( printf '%s\n' "$rigOut" | sed -n 's/^f|//p' | cksum )"
 rigAssert "and that screen has its 40 lines"                         "$( rigLines b ) $( rigLines f )" "40 40"
 
 echo "-- a line with a character that takes two cells --"
@@ -207,21 +207,21 @@ rigAssert "and nothing was written as an error"                      "$( rigVal 
 
 echo "-- the real screen on a pseudo-terminal: a failure inside it --"
 rigPty 80 24 "Dashboard (Monitor)" '\r' "$rigPython" -I -B "$rigDriver" "$rigScreen" child-raise --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
-rigAssert "the screen came up, and then failed on its data"          "$( rigVal pty.frame ) $( rigVal pty.error | LC_ALL=C grep -c 'the stand-in for the data of the screen fails' )" "yes 1"
+rigAssert "the screen came up, and then failed on its data"          "$( rigVal pty.frame ) $( rigVal pty.error | grep -c 'the stand-in for the data of the screen fails' )" "yes 1"
 rigAssert "its status is not 0"                                      "$( rigVal pty.rc )" 1
 rigAssert "the terminal was given back before the error was written" "$( rigVal pty.left ) $( rigVal pty.errorAfterLeft ) $( rigVal pty.modeBack )" "yes yes yes"
-rigAssert "the error is one line of the screen's own"                "$( rigVal pty.error | LC_ALL=C grep -c '^⛔ ERROR: LocalManagerScreen: the screen failed, and the terminal was given back first: RuntimeError: ' )" 1
+rigAssert "the error is one line of the screen's own"                "$( rigVal pty.error | grep -c '^⛔ ERROR: LocalManagerScreen: the screen failed, and the terminal was given back first: RuntimeError: ' )" 1
 
 echo "-- Python without the curses module --"
-rigCallsBefore="$( LC_ALL=C grep -c '' "$rigTmp/rig/calls" )"
+rigCallsBefore="$( grep -c '' "$rigTmp/rig/calls" )"
 RIG_REAL_PYTHON3="$rigPython" bash "$rigFixtures/manager-screen.python3.stub.sh" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" < /dev/null > "$rigTmp/nocurses.out" 2> "$rigTmp/nocurses.err"
 rigAssert "the status is not 0"                                      "$?" 1
-rigAssert "it says so in one line, and nothing else"                 "$( LC_ALL=C grep -c '' "$rigTmp/nocurses.err" ) $( LC_ALL=C grep -c 'needs the curses module of Python' "$rigTmp/nocurses.err" ) $( LC_ALL=C grep -c '' "$rigTmp/nocurses.out" )" "1 1 0"
+rigAssert "it says so in one line, and nothing else"                 "$( grep -c '' "$rigTmp/nocurses.err" ) $( grep -c 'needs the curses module of Python' "$rigTmp/nocurses.err" ) $( grep -c '' "$rigTmp/nocurses.out" )" "1 1 0"
 echo "-- sibling: the same call with the module there, and no terminal --"
 "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" < /dev/null > "$rigTmp/notty.out" 2> "$rigTmp/notty.err"
 rigAssert "the status is not 0"                                      "$?" 1
-rigAssert "it says in one line that it needs a terminal"             "$( LC_ALL=C grep -c '' "$rigTmp/notty.err" ) $( LC_ALL=C grep -c 'needs a terminal' "$rigTmp/notty.err" ) $( LC_ALL=C grep -c '' "$rigTmp/notty.out" )" "1 1 0"
-rigAssert "and no operation was called for either"                   "$( LC_ALL=C grep -c '' "$rigTmp/rig/calls" )" "$rigCallsBefore"
+rigAssert "it says in one line that it needs a terminal"             "$( grep -c '' "$rigTmp/notty.err" ) $( grep -c 'needs a terminal' "$rigTmp/notty.err" ) $( grep -c '' "$rigTmp/notty.out" )" "1 1 0"
+rigAssert "and no operation was called for either"                   "$( grep -c '' "$rigTmp/rig/calls" )" "$rigCallsBefore"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN FRAME CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

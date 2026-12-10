@@ -15,7 +15,7 @@ AgentsToolsHandbackStampRun(){
 	[ -d "$stampStore" ] || return 0
 	for stampFile in "$stampStore"/*.md ; do
 		[ -f "$stampFile" ] || continue
-		stampHead="$( LC_ALL=C awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } { print }' "$stampFile" 2> /dev/null )"
+		stampHead="$( awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } { print }' "$stampFile" 2> /dev/null )"
 		case "$stampHead" in *'handback-given:'*) continue ;; esac
 		stampSession="$( LC_ALL=C sed -n '/^execution-receipt: spawn:\([0-9a-f-]\{36\}\):.*$/{ s/^execution-receipt: spawn:\([0-9a-f-]\{36\}\):.*$/\1/p; q; }' <<< "$stampHead" )"
 		[ -n "$stampSession" ] || continue

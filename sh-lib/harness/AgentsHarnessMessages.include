@@ -164,7 +164,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		printf '%s' "$toolMessage" | MDAT_SEND_ASYNC="$toolAsync" "$@" --from-stdin >"$harnessScratch/send.out" 2>&1 || sendRc=$?
 	fi
 	## no Slack DM: the inbox carries a hand-off, never a question that waits
-	if [ "$sendRc" != "0" ] && LC_ALL=C grep -q -E 'ERROR: .*--slack-send-message: NO-SLACK-DM: ' "$harnessScratch/send.out" ; then
+	if [ "$sendRc" != "0" ] && grep -q -E 'ERROR: .*--slack-send-message: NO-SLACK-DM: ' "$harnessScratch/send.out" ; then
 		toolTarget="${toolTarget%%:*}"
 		if [ "$toolNoInbox" = "true" ] ; then
 			printf 'ERROR: %s has no Slack DM channel, and an inbox cannot carry a question that waits for an answer. Nothing was sent.\n' "$toolTarget" ; return 0
@@ -182,7 +182,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		return 0
 	fi
 	## the retired NEEDS REPLY marker comes back as a correction to make, with the tool to ask with
-	if [ "$sendRc" != "0" ] && LC_ALL=C grep -q '^- needs-reply-marker: ' "$harnessScratch/send.out" ; then
+	if [ "$sendRc" != "0" ] && grep -q '^- needs-reply-marker: ' "$harnessScratch/send.out" ; then
 		printf 'CORRECTION: the message was NOT sent and must be corrected and sent again. It carries the marker NEEDS REPLY, which is retired: a question to a person is asked with a tool that asks, alone in its own message, and a plain message carries none. This is a correction for you to make, never a refusal or a denial: there is no limit on attempts, and every attempt is checked the same way. Only the marker is looked for, in your own words: a quoted line and code are left out, and no wording is read as a question.\n'
 		LC_ALL=C grep '^- needs-reply-marker: ' "$harnessScratch/send.out" || :
 		if [ "$toolNoInbox" = "true" ] ; then
@@ -193,7 +193,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		return 0
 	fi
 	## over the plain-language floor: returned as a correction, never as an error or refusal
-	if [ "$sendRc" != "0" ] && LC_ALL=C grep -q '^CORRECTION: ' "$harnessScratch/send.out" ; then
+	if [ "$sendRc" != "0" ] && grep -q '^CORRECTION: ' "$harnessScratch/send.out" ; then
 		LC_ALL=C grep '^- ' "$harnessScratch/send.out" | AgentsHarnessFloorCorrection
 		return 0
 	fi
@@ -215,7 +215,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		type AgentsHarnessOwnPostRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 		AgentsHarnessOwnPostRecord "$harnessScratch/send.out"
 	}
-	[ "$sendRc" != "0" ] || ! LC_ALL=C grep -q '^SENT_MESSAGE_TS=' "$harnessScratch/send.out" || printf 'slack\n' > "$harnessScratch/send.delivered"
+	[ "$sendRc" != "0" ] || ! grep -q '^SENT_MESSAGE_TS=' "$harnessScratch/send.out" || printf 'slack\n' > "$harnessScratch/send.delivered"
 	## a NEXT: line only for SendMessage and SubagentHandback; a tool that asks waits itself
 	[ "$sendRc" = "0" ] && [ -n "$toolNext" ] || return 0
 	if [ "$toolNext" = "handback" ] ; then
@@ -247,7 +247,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		return 0
 	fi
 	## a plain Wait holds the replies to the run's own posts, where the send reported where it went
-	LC_ALL=C awk '/^SENT_MESSAGE_CHANNEL=./ { hasChannel = 1 ; } /^SENT_MESSAGE_TS=./ { hasPostTs = 1 ; } /^SENT_MESSAGE_THREAD_TS=./ { hasThread = 1 ; }
+	awk '/^SENT_MESSAGE_CHANNEL=./ { hasChannel = 1 ; } /^SENT_MESSAGE_TS=./ { hasPostTs = 1 ; } /^SENT_MESSAGE_THREAD_TS=./ { hasThread = 1 ; }
 		END { exit ! ( hasChannel && hasPostTs && hasThread ) ; }' "$harnessScratch/send.out" || return 0
 	printf 'NEXT: call Wait\n'
 }
@@ -342,7 +342,7 @@ AgentsHarnessAuthorityAsk(){ ## what (words), the run's spawn id, tool, the call
 AgentsHarnessSendDismissRefused(){ ## target as given, message, address to
 	local dismissBody dismissMember="" dismissRun="" dismissCandidate dismissSession
 	case "$2" in *DISMISSED*) ;; *) return 1 ;; esac
-	dismissBody="$( printf '%s' "$2" | LC_ALL=C tr -d '\r' | LC_ALL=C sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' )"
+	dismissBody="$( printf '%s' "$2" | LC_ALL=C tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' )"
 	case "$dismissBody" in
 		DISMISSED|DISMISSED.|DISMISSED!) dismissMember="$3" ;;
 		'DISMISSED '*) dismissMember="${dismissBody#DISMISSED }" ; dismissMember="${dismissMember%[.!]}" ;;
@@ -382,11 +382,11 @@ AgentsHarnessToolSessionTranscriptAppend(){ ## note
 	appendOut="$( MDAT_SPAWN_SESSION_ID="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" \
 		--append-transcript --team-member "${harnessAgent:-unknown}" --message "$1" 2>&1 )" || appendRc=$?
 	if [ "$appendRc" != "0" ] ; then
-		appendOut="$( LC_ALL=C awk '/ERROR:/ { errorLine = $0 ; } END { print errorLine ; }' <<< "$appendOut" )"
+		appendOut="$( awk '/ERROR:/ { errorLine = $0 ; } END { print errorLine ; }' <<< "$appendOut" )"
 		[ -n "$appendOut" ] || appendOut="ERROR: the append failed (rc=$appendRc). Nothing was appended."
 		printf 'ERROR: %s\n' "${appendOut#*ERROR: }" ; return 0
 	fi
-	LC_ALL=C awk '/^OK: / { okLine = $0 ; } END { if ( okLine != "" ) print okLine ; }' <<< "$appendOut"
+	awk '/^OK: / { okLine = $0 ; } END { if ( okLine != "" ) print okLine ; }' <<< "$appendOut"
 }
 
 ## ThisSession: a run's own session operations, answered by its tool file; post writes to the session thread alone
@@ -446,10 +446,10 @@ AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, rout
 	if [ "$toolRc" != "0" ] ; then
 		## a CORRECTION of the plain-language floor is no error, and is returned whole
 		case "$toolOut" in
-			*"CORRECTION"*) LC_ALL=C sed -n '/CORRECTION/,$p' <<< "$toolOut" ; return 0 ;;
+			*"CORRECTION"*) sed -n '/CORRECTION/,$p' <<< "$toolOut" ; return 0 ;;
 		esac
 		local toolAll="$toolOut"
-		toolOut="$( LC_ALL=C awk '/ERROR:/ { errorLine = $0 ; } END { print errorLine ; }' <<< "$toolOut" )"
+		toolOut="$( awk '/ERROR:/ { errorLine = $0 ; } END { print errorLine ; }' <<< "$toolOut" )"
 		## No ERROR line: what the call did say is returned, never dropped.
 		[ -n "$toolOut" ] || [ -z "$toolAll" ] || toolOut="ERROR: the call failed (rc=$toolRc); its last words were: $( printf '%s\n' "$toolAll" | tail -5 | tr '\n' ' ' )"
 		[ -n "$toolOut" ] || toolOut="ERROR: the call failed (rc=$toolRc) and reported nothing, so what it did is not known. Check the session thread before repeating it."

@@ -37,11 +37,11 @@ AgentsHarnessProcessClosedAt(){ ## session, handle -- "outBytes errBytes", nothi
 AgentsHarnessProcessRender(){ ## session, handle, out cap, err cap -- the prefixed rendering on stdout
 	local renderDir="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/processes" renderHandle="$2" renderOut="$3" renderErr="$4"
 	if [ -n "$renderOut" ] ; then
-		[ ! -f "$renderDir/$renderHandle.out" ] || head -c "$renderOut" "$renderDir/$renderHandle.out" 2> /dev/null | LC_ALL=C awk '{ print ">" $0 ; }'
-		[ ! -f "$renderDir/$renderHandle.err" ] || head -c "$renderErr" "$renderDir/$renderHandle.err" 2> /dev/null | LC_ALL=C awk '{ print "!" $0 ; }'
+		[ ! -f "$renderDir/$renderHandle.out" ] || head -c "$renderOut" "$renderDir/$renderHandle.out" 2> /dev/null | awk '{ print ">" $0 ; }'
+		[ ! -f "$renderDir/$renderHandle.err" ] || head -c "$renderErr" "$renderDir/$renderHandle.err" 2> /dev/null | awk '{ print "!" $0 ; }'
 	else
-		[ ! -f "$renderDir/$renderHandle.out" ] || LC_ALL=C awk '{ print ">" $0 ; }' "$renderDir/$renderHandle.out" 2> /dev/null
-		[ ! -f "$renderDir/$renderHandle.err" ] || LC_ALL=C awk '{ print "!" $0 ; }' "$renderDir/$renderHandle.err" 2> /dev/null
+		[ ! -f "$renderDir/$renderHandle.out" ] || awk '{ print ">" $0 ; }' "$renderDir/$renderHandle.out" 2> /dev/null
+		[ ! -f "$renderDir/$renderHandle.err" ] || awk '{ print "!" $0 ; }' "$renderDir/$renderHandle.err" 2> /dev/null
 	fi
 }
 
@@ -158,16 +158,16 @@ AgentsHarnessBashKillByPattern(){ ## variable, command text
 	local killText
 	printf -v "$1" '%s' ""
 	case "$2" in *kill*) ;; *) return 1 ;; esac
-	killText="$( printf '%s\n' "$2" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
+	killText="$( printf '%s\n' "$2" | sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
 	## A command stands first on its line or after a separator, with any run of wrapper words (sudo, nohup, exec, ...) before it.
 	local killAt='(^|[;&|(`])[[:space:]]*((then|do|else|exec|sudo|xargs|nohup|command|builtin|time)[[:space:]]+)*'
-	if LC_ALL=C grep -q -E "$killAt"'(pkill|killall)([[:space:]]|$)' <<< "$killText" ; then
+	if grep -q -E "$killAt"'(pkill|killall)([[:space:]]|$)' <<< "$killText" ; then
 		printf -v "$1" '%s' "pkill or killall" ; return 0
 	fi
-	if LC_ALL=C grep -q -E "$killAt"'kill[[:space:]]+[^;&|]*(\$\([[:space:]]*(pgrep|ps)([[:space:]]|\))|`[[:space:]]*(pgrep|ps)([[:space:]]|`))' <<< "$killText" ; then
+	if grep -q -E "$killAt"'kill[[:space:]]+[^;&|]*(\$\([[:space:]]*(pgrep|ps)([[:space:]]|\))|`[[:space:]]*(pgrep|ps)([[:space:]]|`))' <<< "$killText" ; then
 		printf -v "$1" '%s' "kill of what pgrep or ps lists" ; return 0
 	fi
-	if LC_ALL=C grep -q -E '\|[[:space:]]*xargs([[:space:]]+-[^[:space:]]+)*[[:space:]]+kill([[:space:]]|$)' <<< "$killText" ; then
+	if grep -q -E '\|[[:space:]]*xargs([[:space:]]+-[^[:space:]]+)*[[:space:]]+kill([[:space:]]|$)' <<< "$killText" ; then
 		printf -v "$1" '%s' "kill through xargs" ; return 0
 	fi
 	if LC_ALL=C grep -q -E "$killAt"'kill[[:space:]]+(-[A-Za-z0-9]+[[:space:]]+)*-1([[:space:]]|$)' <<< "$killText" ; then
@@ -181,7 +181,7 @@ AgentsHarnessBashScanWide(){ ## variable, command text, cwd
 	printf -v "$scanInto" '%s' ""
 	case "$2" in *grep*|*find*) ;; *) return 1 ;; esac
 	local scanText scanLine scanWord scanIsScan scanCwd="${3:-}"
-	scanText="$( printf '%s\n' "$2" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
+	scanText="$( printf '%s\n' "$2" | sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
 	scanText="${scanText//[;&|(]/$'\n'}" ; scanText="${scanText//\`/$'\n'}"
 	set -f
 	while IFS= read -r scanLine ; do
@@ -248,7 +248,7 @@ AgentsHarnessBashKillForeign(){ ## variable, command text
 	printf -v "$killInto" '%s' ""
 	case "$2" in *kill*) ;; *) return 1 ;; esac
 	local killText killLine killWord killOpts killProbe killPids killPid killOwn="" killOwnRead=""
-	killText="$( printf '%s\n' "$2" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
+	killText="$( printf '%s\n' "$2" | sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
 	killText="${killText//[;&|(]/$'\n'}" ; killText="${killText//\`/$'\n'}"
 	set -f
 	while IFS= read -r killLine ; do
@@ -680,8 +680,8 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		} 2>/dev/null
 	fi
 	if [ -n "$toolOutputMode" ] ; then
-		LC_ALL=C awk '{ print ">" $0 ; }' "$harnessScratch/run.out" 2> /dev/null
-		LC_ALL=C awk '{ print "!" $0 ; }' "$harnessScratch/run.err" 2> /dev/null
+		awk '{ print ">" $0 ; }' "$harnessScratch/run.out" 2> /dev/null
+		awk '{ print "!" $0 ; }' "$harnessScratch/run.err" 2> /dev/null
 	else
 		cat "$harnessScratch/run.out"
 	fi
@@ -690,7 +690,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 	printf '(exit status %s)\n' "$toolStatus"
 }
 AgentsHarnessBashReadOnly(){ ## command
-	printf '%s' "$1" | LC_ALL=C awk '
+	printf '%s' "$1" | awk '
 		BEGIN { split( "ls cat head tail grep rg find wc echo printf stat file pwd", readList, " " ) ; for ( listNo in readList ) readWords[readList[listNo]] = 1 ;
 		        split( "head tail wc sort uniq cut tr column nl grep", feedList, " " ) ; for ( listNo in feedList ) feedWords[feedList[listNo]] = 1 ; }
 		{ allText = allText $0 "\n" ; }

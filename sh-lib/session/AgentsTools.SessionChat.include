@@ -14,7 +14,7 @@ AgentsToolsSessionChatNewestInto(){ ## variable, session, conversation:thread
 	printf -v "$1" '%s' 0
 	case "${2:-}" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	AgentsToolsSessionChatReadPath "$2" || return 0
-	newestValue="$( LC_ALL=C awk -F'\t' -v wantWhere="${3:-}" '$3 == wantWhere { split($2, tsPart, ".") ; if ( ( tsPart[1] + 0 ) > newestAt ) { newestAt = tsPart[1] + 0 ; } ; } END { print newestAt + 0 ; }' "$agentsSessionChatReadPath" 2> /dev/null )" || newestValue=0
+	newestValue="$( awk -F'\t' -v wantWhere="${3:-}" '$3 == wantWhere { split($2, tsPart, ".") ; if ( ( tsPart[1] + 0 ) > newestAt ) { newestAt = tsPart[1] + 0 ; } ; } END { print newestAt + 0 ; }' "$agentsSessionChatReadPath" 2> /dev/null )" || newestValue=0
 	printf -v "$1" '%s' "${newestValue:-0}"
 	return 0
 }
@@ -178,8 +178,8 @@ AgentsToolsSessionChatAppendDirect(){ ## session, from, to, ts, where, origin, t
 	appendBody="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionChatBody.awk" )"
 	AgentsToolsSessionChatLockTake "$1"
 	appendFile="$appendDir/$agentsSessionChatName"
-	appendLine=$(( $( { LC_ALL=C wc -l < "$appendFile" ; } 2> /dev/null || printf 0 ) + 1 ))
-	appendNo=$(( $( { LC_ALL=C wc -l < "$appendFile.index" ; } 2> /dev/null || printf 0 ) + 1 ))
+	appendLine=$(( $( { wc -l < "$appendFile" ; } 2> /dev/null || printf 0 ) + 1 ))
+	appendNo=$(( $( { wc -l < "$appendFile.index" ; } 2> /dev/null || printf 0 ) + 1 ))
 	{
 		printf '%s %s -> %s:\n' "$appendTime" "$appendFrom" "$appendTo"
 		[ -z "$appendBody" ] || printf '%s\n' "$appendBody"
@@ -219,7 +219,7 @@ AgentsToolsSessionChatResolve(){ ## the index file, the stamps file
 	local resolveIndex="$1" resolveStamps="$2"
 	[ -f "$resolveIndex" ] || return 1
 	[ -s "$resolveStamps" ] || { cat "$resolveIndex" ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v OFS='\t' '
+	awk -F'\t' -v OFS='\t' '
 		FILENAME == ARGV[1] {
 			stampNo[$1] = 1
 			if ( $2 != "" && $2 != "-" ) { stampTs[$1] = $2 ; }
@@ -353,7 +353,7 @@ AgentsToolsSessionChatPointerSet(){ ## session, reader, value, max (optional)
 	pointerTmp="$( mktemp "$pointerFile.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$pointerTmp" ] ; then
 		[ -f "$pointerFile" ] || pointerFrom=/dev/null
-		LC_ALL=C awk -F'\t' -v OFS='\t' -v wantKey="$2" -v newValue="$3" -v onlyForward="${4:-}" '
+		awk -F'\t' -v OFS='\t' -v wantKey="$2" -v newValue="$3" -v onlyForward="${4:-}" '
 			$1 == wantKey { hasKey = 1 ; if ( onlyForward == "max" && ( $2 + 0 ) > ( newValue + 0 ) ) { print ; } else { print wantKey, newValue ; } next ; }
 			{ print ; }
 			END { if ( ! hasKey ) { print wantKey, newValue ; } ; }' "${pointerFrom:-$pointerFile}" >| "$pointerTmp" 2> /dev/null \
@@ -373,7 +373,7 @@ AgentsToolsSessionChatPointerUnset(){ ## session, reader -- direct, as the point
 	AgentsToolsSessionChatLockTake "$1"
 	unsetTmp="$( mktemp "$unsetFile.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$unsetTmp" ] ; then
-		LC_ALL=C awk -F'\t' -v OFS='\t' -v wantKey="$2" '$1 != wantKey { print ; }' "$unsetFile" >| "$unsetTmp" 2> /dev/null \
+		awk -F'\t' -v OFS='\t' -v wantKey="$2" '$1 != wantKey { print ; }' "$unsetFile" >| "$unsetTmp" 2> /dev/null \
 			&& mv -f "$unsetTmp" "$unsetFile" 2> /dev/null || rm -f "$unsetTmp"
 	fi
 	AgentsToolsSessionChatLockGive
@@ -511,7 +511,7 @@ AgentsToolsSessionChatSeen(){ ## session, member, block number...
 	seenNumbers=" $* "
 	case "$seenNumbers" in *[!\ 0-9]*) return 1 ;; esac
 	AgentsToolsSessionChatLockTake "$seenSession"
-	seenRows="$( SEEN_NUMBERS="$seenNumbers" LC_ALL=C awk -F'\t' -v wantMember="$seenMember" '
+	seenRows="$( SEEN_NUMBERS="$seenNumbers" awk -F'\t' -v wantMember="$seenMember" '
 		$1 + 0 > 0 && index(ENVIRON["SEEN_NUMBERS"], " " $1 " ") > 0 {
 			seenCount = split($6, seenList, ",") ; seenHas = 0 ;
 			for ( seenAt = 1 ; seenAt <= seenCount ; seenAt++ ) { if ( seenList[seenAt] == wantMember ) { seenHas = 1 ; } ; }
@@ -551,8 +551,8 @@ AgentsToolsSessionChatImportDirect(){ ## session, conversation:thread, rendering
 	[ -f "$importDir/$agentsSessionChatName.index" ] || : > "$importDir/$agentsSessionChatName.index"
 	[ -f "$importDir/$agentsSessionChatName" ] || : > "$importDir/$agentsSessionChatName"
 	[ -f "$importDir/$agentsSessionChatName.stamps" ] || : > "$importDir/$agentsSessionChatName.stamps"
-	importLine=$(( $( { LC_ALL=C wc -l < "$importDir/$agentsSessionChatName" ; } 2> /dev/null || printf 0 ) + 1 ))
-	importNo=$(( $( { LC_ALL=C wc -l < "$importDir/$agentsSessionChatName.index" ; } 2> /dev/null || printf 0 ) + 1 ))
+	importLine=$(( $( { wc -l < "$importDir/$agentsSessionChatName" ; } 2> /dev/null || printf 0 ) + 1 ))
+	importNo=$(( $( { wc -l < "$importDir/$agentsSessionChatName.index" ; } 2> /dev/null || printf 0 ) + 1 ))
 	importMap="$importWork/identities"
 	type AgentsSlackIdentityRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 	AgentsSlackIdentityRows > "$importMap" 2> /dev/null || : > "$importMap"

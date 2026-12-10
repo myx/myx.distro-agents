@@ -39,15 +39,15 @@ rigAssert "the two settings it already writes are still there, so the new lines 
 
 echo "-- 2. each takes its value from a variable the instance can declare --"
 rigAssert "the name comes from MDCI_TEAM_DATA_GIT_USER_NAME, as every other setting of the fragment takes its value" \
-	"$( LC_ALL=C grep -c -E 'TEAM_DATA_GIT_USER_NAME[[:space:]]+"\$\{MDCI_TEAM_DATA_GIT_USER_NAME' "$rigFragment" )" "1"
+	"$( grep -c -E 'TEAM_DATA_GIT_USER_NAME[[:space:]]+"\$\{MDCI_TEAM_DATA_GIT_USER_NAME' "$rigFragment" )" "1"
 rigAssert "and the email from MDCI_TEAM_DATA_GIT_USER_EMAIL" \
-	"$( LC_ALL=C grep -c -E 'TEAM_DATA_GIT_USER_EMAIL[[:space:]]+"\$\{MDCI_TEAM_DATA_GIT_USER_EMAIL' "$rigFragment" )" "1"
+	"$( grep -c -E 'TEAM_DATA_GIT_USER_EMAIL[[:space:]]+"\$\{MDCI_TEAM_DATA_GIT_USER_EMAIL' "$rigFragment" )" "1"
 
 echo "-- 3. the tooling owns both names, so the upsert lands (the check's own control) --"
 rigAssert "the settings option spec knows TEAM_DATA_GIT_USER_NAME and TEAM_DATA_GIT_USER_EMAIL" \
-	"$( LC_ALL=C grep -c -E '^[[:space:]]*TEAM_DATA_GIT_USER_NAME\)' "$rigOptionSpec" ) $( LC_ALL=C grep -c -E '^[[:space:]]*TEAM_DATA_GIT_USER_EMAIL\)' "$rigOptionSpec" )" "1 1"
+	"$( grep -c -E '^[[:space:]]*TEAM_DATA_GIT_USER_NAME\)' "$rigOptionSpec" ) $( grep -c -E '^[[:space:]]*TEAM_DATA_GIT_USER_EMAIL\)' "$rigOptionSpec" )" "1 1"
 rigAssert "and the commit reader reads both through AgentsToolsConfigOption" \
-	"$( LC_ALL=C grep -c 'AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_NAME' "$rigCommitReader" ) $( LC_ALL=C grep -c 'AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_EMAIL' "$rigCommitReader" )" "1 1"
+	"$( grep -c 'AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_NAME' "$rigCommitReader" ) $( grep -c 'AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_EMAIL' "$rigCommitReader" )" "1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ TEAM DATA GIT IDENTITY CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

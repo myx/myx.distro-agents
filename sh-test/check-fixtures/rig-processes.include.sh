@@ -114,7 +114,7 @@ rigProcStill(){ ## pid...
 	stillNow="$( rigProcBegan "$@" )" || :
 	[ -n "$stillNow" ] || return 0
 	{ printf '%s\n' "$rigProcNoted" ; printf '=\n%s\n' "$stillNow" ; } \
-		| PATH="$rigProcPath" LC_ALL=C awk '$0 == "=" { stillRead = 1 ; next ; } ! stillRead { stillNoted[$0] = 1 ; next ; } ( $0 in stillNoted ) && ! stillSaid[$1]++ { print $1 ; }'
+		| PATH="$rigProcPath" awk '$0 == "=" { stillRead = 1 ; next ; } ! stillRead { stillNoted[$0] = 1 ; next ; } ( $0 in stillNoted ) && ! stillSaid[$1]++ { print $1 ; }'
 	return 0
 }
 
@@ -136,7 +136,7 @@ rigProcSignalWithChildren(){ ## signal, pid...
 	[ -n "$withPids" ] || return 1
 	## read while the processes are still themselves: one ps of the whole table, then every descendant
 	## of a still pid in it -- a child, a child's child, and on -- not only a direct child.
-	withKids="$( PATH="$rigProcPath" ps -A -o pid=,ppid= 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v withRoots=" $( printf '%s ' $withPids )" '
+	withKids="$( PATH="$rigProcPath" ps -A -o pid=,ppid= 2> /dev/null | PATH="$rigProcPath" awk -v withRoots=" $( printf '%s ' $withPids )" '
 		{ ppidOf[$1] = $2 ; seen[$1] = 1 ; }
 		END {
 			rootCount = split( withRoots, rootList, " " )
@@ -171,7 +171,7 @@ rigProcGroupSignal(){ ## signal, group id...
 	for groupId in "$@" ; do
 		case "$groupId" in ''|*[!0-9]*|0|1) continue ;; esac
 		[ -n "$rigProcNoted" ] || continue
-		groupMembers="$( PATH="$rigProcPath" ps -A -o pid=,pgid= 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v wantGroup="$groupId" '$2 == wantGroup { print $1 ; }' )" || :
+		groupMembers="$( PATH="$rigProcPath" ps -A -o pid=,pgid= 2> /dev/null | PATH="$rigProcPath" awk -v wantGroup="$groupId" '$2 == wantGroup { print $1 ; }' )" || :
 		[ -n "$groupMembers" ] || continue
 		## never the group this check itself runs in, whatever was noted
 		case " $( printf '%s ' $groupMembers )" in *" $$ "*) continue ;; esac
@@ -179,7 +179,7 @@ rigProcGroupSignal(){ ## signal, group id...
 		[ -n "$groupBegan" ] || continue
 		## its own still: one of its members is a process this check noted, the same now as then
 		groupOwn="$( { printf '%s\n' "$rigProcNoted" ; printf '=\n%s\n' "$groupBegan" ; } \
-			| PATH="$rigProcPath" LC_ALL=C awk '$0 == "=" { groupRead = 1 ; next ; } ! groupRead { groupNoted[$0] = 1 ; next ; } ( $0 in groupNoted ) { print "own" ; exit ; }' )" || groupOwn=""
+			| PATH="$rigProcPath" awk '$0 == "=" { groupRead = 1 ; next ; } ! groupRead { groupNoted[$0] = 1 ; next ; } ( $0 in groupNoted ) { print "own" ; exit ; }' )" || groupOwn=""
 		[ "$groupOwn" = "own" ] || continue
 		rigProcNoted="$rigProcNoted
 $groupBegan"

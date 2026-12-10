@@ -46,7 +46,7 @@ for rigShim in awk sed grep ; do
 	chmod +x "$rigTmp/bin/$rigShim"
 done
 rigKeyReads(){ ## -- how many processes the last wait gave a routine file to read its `wait-sources:`
-	LC_ALL=C awk '/want=wait-sources/ { wantCount++ ; } END { print wantCount + 0 ; }' "$rigTmp/routine-reads" 2> /dev/null
+	awk '/want=wait-sources/ { wantCount++ ; } END { print wantCount + 0 ; }' "$rigTmp/routine-reads" 2> /dev/null
 }
 
 rigPassCount=0
@@ -88,12 +88,12 @@ rigWait(){ ## output basename
 	wait "$waitPid" 2>/dev/null
 	## The watcher ends by itself within a second of the wait: a kill would leave its sleep running past this check.
 	wait "$waitWatch" 2>/dev/null || :
-	LC_ALL=C grep -q -E '^WAIT-RESULT: ' "$rigOut" || rigRefuse "the wait gave no result: $( head -3 "$rigDir/$1.err" )"
+	grep -q -E '^WAIT-RESULT: ' "$rigOut" || rigRefuse "the wait gave no result: $( head -3 "$rigDir/$1.err" )"
 }
 ## The sources the wait says it read, one a line, from its own filters line.
-rigSources(){ LC_ALL=C sed -n 's/^# filters: sources=\(.*\) floors=.*$/\1/p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep . ; }
+rigSources(){ sed -n 's/^# filters: sources=\(.*\) floors=.*$/\1/p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep . ; }
 rigHasSource(){ ## exact source -- yes or no
-	rigSources | LC_ALL=C grep -q -x -F -- "$1" && printf yes || printf no
+	rigSources | grep -q -x -F -- "$1" && printf yes || printf no
 }
 rigMemberWide(){ ## -- the member-wide sources the wait named, space-separated, or none
 	local wideList=""
@@ -107,7 +107,7 @@ rigWait noroutine
 rigAssert "it names no dms:, mentions:, wake:, tagged: or inquiries: of its member" "$( rigMemberWide )" none
 rigAssert "it watches no team conversation" "$( rigHasSource slack:magic-team ):$( rigHasSource slack:human-owner )" "no:no"
 rigAssert "it makes no call to Slack" "$( LC_ALL=C grep -c . "$rigDir/api.log" | LC_ALL=C tr -d ' ' )" 0
-rigAssert "it prints no owed block, though the member owes a reply" "$( LC_ALL=C grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' )" 0
+rigAssert "it prints no owed block, though the member owes a reply" "$( grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' )" 0
 rigAssert "control: it holds its own chat source" "$( rigHasSource "chat:$rigSession" )" yes
 
 echo "-- 2. a coworking session names its chat source and no member-wide source --"
@@ -133,10 +133,10 @@ rigWait workduty
 for rigWay in dms mentions wake tagged inquiries ; do
 	rigAssert "it names $rigWay:$rigMember" "$( rigHasSource "$rigWay:$rigMember" )" yes
 done
-rigAssert "it prints the owed block" "$( LC_ALL=C grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' )" 1
+rigAssert "it prints the owed block" "$( grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' )" 1
 echo "-- 4. the floor starts no process to read a routine's wait-sources: --"
 rigAssert "no process read the routine's wait-sources: for the work-duty wait" "$( rigKeyReads )" 0
-printf 'processes given a routine file in the work-duty wait: %s\n' "$( LC_ALL=C awk '/[.]routine[.]md/ { routineCount++ ; } END { print routineCount + 0 ; }' "$rigTmp/routine-reads" )"
+printf 'processes given a routine file in the work-duty wait: %s\n' "$( awk '/[.]routine[.]md/ { routineCount++ ; } END { print routineCount + 0 ; }' "$rigTmp/routine-reads" )"
 
 
 if [ "$rigFailCount" -ne 0 ] ; then

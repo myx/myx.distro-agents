@@ -32,7 +32,7 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 		rootChannel="${rootRequest%%:*}" ; rootThread="${rootRequest#*:}"
 	else
 		type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-		rootChannel="$( DistroAgentsToolsResolveTarget "$rootTarget" 2> /dev/null | LC_ALL=C sed -n 's/^CHANNEL=//p' )" || :
+		rootChannel="$( DistroAgentsToolsResolveTarget "$rootTarget" 2> /dev/null | sed -n 's/^CHANNEL=//p' )" || :
 		if [ -z "$rootChannel" ] ; then
 			echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: $rootTarget names no conversation this workspace sets" >&2
 			return 0
@@ -64,7 +64,7 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 		rootResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$rootCaller" --api chat.postMessage --identity bot --json-body "$rootPayload" \
 			--context --intern-op-agent-spawn-proxy 2> "$rootErrFile" )" || rootRc=$?
 		[ "$rootRc" != "0" ] || break
-		if [ "$rootJoined" = "false" ] && LC_ALL=C grep -q '"error":"not_in_channel"' "$rootErrFile" ; then
+		if [ "$rootJoined" = "false" ] && grep -q '"error":"not_in_channel"' "$rootErrFile" ; then
 			rootJoined="true"
 			if AgentsToolsCommsSlackRun --intern-op-slack-call "$rootCaller" --api conversations.join --identity bot --form "channel=$rootChannel" \
 				--context --intern-op-agent-spawn-proxy > /dev/null 2>&1 ; then
@@ -72,7 +72,7 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 			fi
 		fi
 		## A request thread the member's token cannot reach is tried once with the team's token.
-		if [ -n "$rootRequest" ] && [ "$rootRetried" = "false" ] && [ "$rootCaller" != "magic-team" ] && LC_ALL=C grep -q -E '"error":"(channel_not_found|not_in_channel)"' "$rootErrFile" ; then
+		if [ -n "$rootRequest" ] && [ "$rootRetried" = "false" ] && [ "$rootCaller" != "magic-team" ] && grep -q -E '"error":"(channel_not_found|not_in_channel)"' "$rootErrFile" ; then
 			rootRetried="true" ; rootJoined="false" ; rootCaller="magic-team"
 			continue
 		fi
@@ -86,7 +86,7 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 			rootThreadRoot="$( printf '%s\n' "$rootResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 			if [ -z "$rootThreadRoot" ] ; then
 				if AgentsToolsCommsSlackRun --intern-op-slack-call "$rootCaller" --api conversations.replies --identity bot --form "channel=${rootIn:-$rootChannel}" --form "ts=$rootThread" --form "oldest=$rootTs" --form inclusive=true --form limit=1 \
-					--context --intern-op-agent-spawn-proxy 2> /dev/null | LC_ALL=C grep -q -F "\"ts\":\"$rootTs\"" ; then
+					--context --intern-op-agent-spawn-proxy 2> /dev/null | grep -q -F "\"ts\":\"$rootTs\"" ; then
 					rootThreadRoot="$rootThread"
 				else
 					if AgentsToolsCommsSlackRun --intern-op-slack-call "$rootCaller" --api chat.delete --identity bot --form "channel=${rootIn:-$rootChannel}" --form "ts=$rootTs" \
@@ -175,11 +175,11 @@ AgentsToolsSpawnProxyEventTrackClose(){ ## thread, member, outcome, exit code, m
 		--field cli="$( AgentsToolsSpawnProxyExecutedCli "$closeMarker" )" --field armed="$closeArmed" --field setup="$closeSetup" \
 		--field timed-out-after="$( [ "$closeTimedOut" = "0" ] || printf '%s' "$closeTimeout" )" --field tokens="$closeTokens" \
 		--field ended-at="$closeEndedAt" < /dev/null 2>&1 > /dev/null \
-		| LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warnedOnce { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track close not posted " $0 > "/dev/stderr" ; warnedOnce = 1 ; }'
+		| awk 'index( $0, "⛔" ) == 1 && ! warnedOnce { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track close not posted " $0 > "/dev/stderr" ; warnedOnce = 1 ; }'
 	[ -n "$closeStart" ] || return 0
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-react "$closeMember" "$closeStart" checkered_flag --identity-bot 2>&1 > /dev/null \
-		| LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warnedOnce { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track finish flag not added " $0 > "/dev/stderr" ; warnedOnce = 1 ; }' \
+		| awk 'index( $0, "⛔" ) == 1 && ! warnedOnce { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track finish flag not added " $0 > "/dev/stderr" ; warnedOnce = 1 ; }' \
 		|| :
 	return 0
 }
@@ -195,7 +195,7 @@ AgentsToolsSpawnProxyEventTrackBatch(){ ## thread, member, output file
 		sleep 60
 		[ -f "$batchLog" ] || continue
 		## Only the lines after the last one seen go through awk, whose last line is the count of lines read, after \037.
-		batchRead="$( LC_ALL=C tail -n +"$(( batchLineCount + 1 ))" "$batchLog" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionToolRows.awk" )"
+		batchRead="$( tail -n +"$(( batchLineCount + 1 ))" "$batchLog" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionToolRows.awk" )"
 		batchNew="${batchRead##*$'\037'}"
 		case "$batchNew" in ''|*[!0-9]*) continue ;; esac
 		[ "$batchNew" -gt 0 ] || continue
@@ -218,7 +218,7 @@ AgentsToolsSpawnProxyEventTrackLaunchedPost(){ ## thread, member, marker file, t
 	[ -n "$launchedCli" ] && [ "$launchedCli" != "$launchedResolved" ] || return 0
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" --intern-op-event-track-post "$launchedMember" "$launchedThread" --kind notice --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
 		--field what="launched on $launchedCli, not on $launchedResolved as resolved for the start post" < /dev/null 2>&1 > /dev/null \
-		| LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warnedOnce { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track launched-cli reply not posted " $0 > "/dev/stderr" ; warnedOnce = 1 ; }'
+		| awk 'index( $0, "⛔" ) == 1 && ! warnedOnce { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track launched-cli reply not posted " $0 > "/dev/stderr" ; warnedOnce = 1 ; }'
 	return 0
 }
 

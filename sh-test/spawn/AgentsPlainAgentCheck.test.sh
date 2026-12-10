@@ -51,10 +51,10 @@ rigSet(){ ## preset, key, value
 	rigEnv bash "$rigTool" --agents-config-option "preset-$1" --upsert "$2" "$3" > /dev/null 2>&1 < /dev/null || rigRefuse "the preset $1 did not take $2=$3"
 }
 rigStarts(){
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/console.starts" 2> /dev/null || printf 0
+	awk 'END { print NR + 0 ; }' "$rigTmp/console.starts" 2> /dev/null || printf 0
 }
 rigRecords(){
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$rigWs/.local/agents/plain-agent.log" 2> /dev/null || printf 0
+	awk 'END { print NR + 0 ; }' "$rigWs/.local/agents/plain-agent.log" 2> /dev/null || printf 0
 }
 rigSet rig-plain PRESET_CLI_SERVICE standard-v1
 rigSet rig-plain PRESET_ENDPOINT_URL https://rig-plain.invalid/v1
@@ -76,7 +76,7 @@ rigEffortOf(){ ## preset, then any other words of the call -- the effort the sta
 	shift
 	rm -f "$rigTmp/console.efforts"
 	printf 'omega\n' | rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-preset "$rigEffortPreset" --from-stdin "$@" > /dev/null 2>&1
-	rigEffortLine="$( LC_ALL=C tail -1 "$rigTmp/console.efforts" 2> /dev/null )"
+	rigEffortLine="$( tail -1 "$rigTmp/console.efforts" 2> /dev/null )"
 	case "$rigEffortLine" in
 		'effort=[none]') printf none ;;
 		'effort=['*) printf other ;;
@@ -86,7 +86,7 @@ rigEffortOf(){ ## preset, then any other words of the call -- the effort the sta
 rigBatchEffortOf(){ ## preset -- the same, for a batch of one input and no --thinking word
 	rm -f "$rigTmp/console.efforts"
 	printf '{{input}}\n' | rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-preset "$1" --from-stdin --batch-from "$rigTmp/batch.in" --batch-to "$rigTmp/batch.effort.out" > /dev/null 2>&1
-	case "$( LC_ALL=C tail -1 "$rigTmp/console.efforts" 2> /dev/null )" in
+	case "$( tail -1 "$rigTmp/console.efforts" 2> /dev/null )" in
 		'effort=[none]') printf none ;;
 		'effort=['*) printf other ;;
 		*) printf not-started ;;
@@ -98,24 +98,24 @@ printf 'alpha is the word\n' | rigEnv bash "$rigDispatcher" --spawn-plain-agent 
 rigAssert "the call ends at rc 0" "$?" "0"
 rigAssert "it prints the answer, with no thinking text" "$( cat "$rigTmp/one.out" )" "ANSWER-alpha"
 rigAssert "the stand-in console ran once" "$( rigStarts )" "1"
-rigAssert "the record of plain-agent calls gained one line, naming the preset and an answer" "$( rigRecords ):$( LC_ALL=C grep -c -F -e 'preset=rig-plain' "$rigWs/.local/agents/plain-agent.log" 2> /dev/null ):$( LC_ALL=C grep -c -F -e 'answered=yes' "$rigWs/.local/agents/plain-agent.log" 2> /dev/null )" "1:1:1"
+rigAssert "the record of plain-agent calls gained one line, naming the preset and an answer" "$( rigRecords ):$( grep -c -F -e 'preset=rig-plain' "$rigWs/.local/agents/plain-agent.log" 2> /dev/null ):$( grep -c -F -e 'answered=yes' "$rigWs/.local/agents/plain-agent.log" 2> /dev/null )" "1:1:1"
 
 rigPlainRuns=0
 for rigPlainRecord in "$rigWs"/.local/agents/spawned/*/*.spawn.md ; do
-	[ -f "$rigPlainRecord" ] && LC_ALL=C grep -q -x 'start-context: plain-agent' "$rigPlainRecord" && LC_ALL=C grep -q -x 'status: spawn-succeeded' "$rigPlainRecord" && rigPlainRuns=$(( rigPlainRuns + 1 ))
+	[ -f "$rigPlainRecord" ] && grep -q -x 'start-context: plain-agent' "$rigPlainRecord" && grep -q -x 'status: spawn-succeeded' "$rigPlainRecord" && rigPlainRuns=$(( rigPlainRuns + 1 ))
 done
 rigAssert "the run is a session of its own: one run record of the plain-agent kind, ended well, which the console lists" "$rigPlainRuns" "1"
 echo "-- 2. a dispatch over the preset's context is refused --"
-rigBig="$( LC_ALL=C awk 'BEGIN { for ( at = 0 ; at < 400 ; at++ ) { printf "word " } ; print "" }' )"
+rigBig="$( awk 'BEGIN { for ( at = 0 ; at < 400 ; at++ ) { printf "word " } ; print "" }' )"
 printf '%s\n' "$rigBig" | rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-preset rig-plain --from-stdin > "$rigTmp/big.out" 2> "$rigTmp/big.err"
 rigAssert "the call is refused at rc 1" "$?" "1"
-rigAssert "the refusal names the dispatch's size and the preset's" "$( LC_ALL=C grep -c -E -e 'takes about [0-9]+ tokens' "$rigTmp/big.err" ):$( LC_ALL=C grep -c -F -e 'holds 200' "$rigTmp/big.err" )" "1:1"
+rigAssert "the refusal names the dispatch's size and the preset's" "$( LC_ALL=C grep -c -E -e 'takes about [0-9]+ tokens' "$rigTmp/big.err" ):$( grep -c -F -e 'holds 200' "$rigTmp/big.err" )" "1:1"
 rigAssert "and nothing was started" "$( rigStarts )" "1"
 
 echo "-- 3. a call of no session is refused --"
 printf 'beta\n' | RIG_NO_SESSION=RIG_NONE=1 rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-preset rig-plain --from-stdin > "$rigTmp/nosess.out" 2> "$rigTmp/nosess.err"
 rigAssert "the call is refused at rc 1" "$?" "1"
-rigAssert "the refusal says it belongs to no session" "$( LC_ALL=C grep -c -F -e 'belongs to no session' "$rigTmp/nosess.err" )" "1"
+rigAssert "the refusal says it belongs to no session" "$( grep -c -F -e 'belongs to no session' "$rigTmp/nosess.err" )" "1"
 rigAssert "and nothing was started" "$( rigStarts )" "1"
 
 echo "-- 4. a batch: one line an input, in order, the failed marked, the count last --"
@@ -124,14 +124,14 @@ printf '{{input}}\n' | rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-pr
 rigAssert "the batch ends at rc 0" "$?" "0"
 rigAssert "three lines, in the input's order" "$( LC_ALL=C cut -f1 "$rigTmp/batch.out" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "gamma delta omega "
 rigAssert "the two answers of the form are ok, the third is failed" "$( LC_ALL=C cut -f2 "$rigTmp/batch.out" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "ok ok failed "
-rigAssert "each answer stands whole on its line" "$( LC_ALL=C cut -f3 "$rigTmp/batch.out" 2> /dev/null | LC_ALL=C sed -n 2p )" "ANSWER-delta"
-rigAssert "the last line on stdout is the count" "$( LC_ALL=C tail -1 "$rigTmp/batch.std" )" "inputs 3, ok 2, failed 1"
+rigAssert "each answer stands whole on its line" "$( LC_ALL=C cut -f3 "$rigTmp/batch.out" 2> /dev/null | sed -n 2p )" "ANSWER-delta"
+rigAssert "the last line on stdout is the count" "$( tail -1 "$rigTmp/batch.std" )" "inputs 3, ok 2, failed 1"
 
 echo "-- 5. a batch of no input ends with a count of zero --"
 : > "$rigTmp/empty.in"
 printf '{{input}}\n' | rigEnv bash "$rigDispatcher" --spawn-plain-agent --cli-preset rig-plain --from-stdin --batch-from "$rigTmp/empty.in" --batch-to "$rigTmp/empty.out" > "$rigTmp/empty.std" 2> "$rigTmp/empty.err"
 rigAssert "the empty batch ends at rc 0" "$?" "0"
-rigAssert "its count is zero" "$( LC_ALL=C tail -1 "$rigTmp/empty.std" )" "inputs 0, ok 0, failed 0"
+rigAssert "its count is zero" "$( tail -1 "$rigTmp/empty.std" )" "inputs 0, ok 0, failed 0"
 
 echo "-- 6. no --thinking word: the preset's effort decides; the word wins over it --"
 rigAssert "effort normal, no word: not forced to none" "$( rigEffortOf rig-effort )" "other"

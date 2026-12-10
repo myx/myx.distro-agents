@@ -112,7 +112,7 @@ printf '%s' RIG-QUEUED-ONE | ( cd "$rigDir/ws" && env -u MDAT_DATA_ROOT -u MDAT_
 	"MDAT_SESSION_ID=$rigSession" "MDAT_SEND_ASYNC=true" bash "$rigTool" --slack-send-message --team-member keeper-rig "$rigThread" --from-stdin ) > "$rigDir/send.out" 2> "$rigDir/send.err"
 rigRc=$?
 rigAssert "a send into the session's own thread, the reader live, is queued: recorded now, no Slack call" \
-	"$rigRc:$( LC_ALL=C grep -c '"queued":true' "$rigDir/send.out" ):$( LC_ALL=C awk '$2 == "chat.postMessage" { callCount++ ; } END { print callCount + 0 ; }' "$rigDir/api.log" )" "0:1:0"
+	"$rigRc:$( grep -c '"queued":true' "$rigDir/send.out" ):$( awk '$2 == "chat.postMessage" { callCount++ ; } END { print callCount + 0 ; }' "$rigDir/api.log" )" "0:1:0"
 rigAssert "its block is in the chat file" "$( LC_ALL=C awk '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { blockCount++ ; } END { print blockCount + 0 ; }' "$rigChat" 2> /dev/null )" 1
 rigAssert "control: no block is addressed to the sender yet, and none says a post failed" "$( rigReportedTo keeper-rig 1 )" "0 0"
 ## One push of every channel's cache outbox, as the reader makes it.
@@ -120,9 +120,9 @@ rigAssert "control: no block is addressed to the sender yet, and none says a pos
 	"PATH=$rigPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 	bash -c ". \"$rigCommsInclude\" || exit 9 ; . \"$rigCacheInclude\" || exit 9 ; AgentsToolsCommsCachePushAll \"\$( date +%s )\"" ) > "$rigDir/queue.out" 2> "$rigDir/queue.err"
 rigRc=$?
-rigAssert "the push reaches Slack for it" "$( LC_ALL=C awk '$2 == "chat.postMessage" { callCount++ ; } END { print callCount + 0 ; }' "$rigDir/api.log" )" 1
+rigAssert "the push reaches Slack for it" "$( awk '$2 == "chat.postMessage" { callCount++ ; } END { print callCount + 0 ; }' "$rigDir/api.log" )" 1
 rigAssert "control: the refusal path ran -- the block's stamp line, the mark its index line resolves to, is refused" \
-	"$( LC_ALL=C awk -F'\t' '$1 == 1 { lastMark = $3 ; } END { print ( lastMark == "" ? "no-line" : lastMark ) ; }' "$rigChat.stamps" 2> /dev/null ):$( MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". \"$rigChatInclude\" || exit 9 ; AgentsToolsSessionChatResolve \"$rigChat.index\" \"$rigChat.stamps\"" 2> /dev/null | LC_ALL=C awk -F'\t' '$1 == 1 { print $3 ; }' )" "refused:refused"
+	"$( awk -F'\t' '$1 == 1 { lastMark = $3 ; } END { print ( lastMark == "" ? "no-line" : lastMark ) ; }' "$rigChat.stamps" 2> /dev/null ):$( MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". \"$rigChatInclude\" || exit 9 ; AgentsToolsSessionChatResolve \"$rigChat.index\" \"$rigChat.stamps\"" 2> /dev/null | awk -F'\t' '$1 == 1 { print $3 ; }' )" "refused:refused"
 rigAssert "and one block reaches the sender's chat file, addressed to the sender, naming the block, saying it was not posted" \
 	"$( rigReportedTo keeper-rig 1 )" "1 1"
 
@@ -137,12 +137,12 @@ rigStart(){ ## output basename -- one start of the reader in the scene's workspa
 ## A lock whose note names a process that is gone: what every live start line of the log reports meeting.
 printf '999999 Mon_Jan__1_00:00:00_2001\n' > "$rigDir/ws/.local/agents/comms/lock"
 rigStart first
-rigDaemon="$( LC_ALL=C sed -n 's/^started \([0-9][0-9]*\)$/\1/p' "$rigDir/first.out" | LC_ALL=C head -1 )"
+rigDaemon="$( LC_ALL=C sed -n 's/^started \([0-9][0-9]*\)$/\1/p' "$rigDir/first.out" | head -1 )"
 [ -z "$rigDaemon" ] || { rigProcNote "$rigDaemon" ; rigStarted="$rigStarted $rigDaemon" ; }
 rigWaited=0
-while [ "$rigWaited" -lt 40 ] && [ "$( LC_ALL=C awk '{ print $1 ; }' < "$rigDir/ws/.local/agents/comms/lock" 2> /dev/null )" != "${rigDaemon:-none}" ] ; do sleep 0.5 ; rigWaited=$(( rigWaited + 1 )) ; done
+while [ "$rigWaited" -lt 40 ] && [ "$( awk '{ print $1 ; }' < "$rigDir/ws/.local/agents/comms/lock" 2> /dev/null )" != "${rigDaemon:-none}" ] ; do sleep 0.5 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "control: the first start does make one process, which takes the lock and is named by it" \
-	"$( LC_ALL=C grep -c 'a start of the communications reader is made' "$rigDir/ws/.local/agents/comms/log" 2> /dev/null ):$( [ -n "$rigDaemon" ] && [ "$( LC_ALL=C awk '{ print $1 ; }' < "$rigDir/ws/.local/agents/comms/lock" 2> /dev/null )" = "$rigDaemon" ] && printf named || printf unnamed ):$( rigProcStill "${rigDaemon:-0}" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1:named:1"
+	"$( grep -c 'a start of the communications reader is made' "$rigDir/ws/.local/agents/comms/log" 2> /dev/null ):$( [ -n "$rigDaemon" ] && [ "$( awk '{ print $1 ; }' < "$rigDir/ws/.local/agents/comms/lock" 2> /dev/null )" = "$rigDaemon" ] && printf named || printf unnamed ):$( rigProcStill "${rigDaemon:-0}" | wc -l | LC_ALL=C tr -d ' ' )" "1:named:1"
 ## A pause, well inside the minute this arm is about.
 sleep 8
 rigScndFrom="$( date +%s )"
@@ -150,9 +150,9 @@ printf '999999 Mon_Jan__1_00:00:00_2001\n' > "$rigDir/ws/.local/agents/comms/loc
 rigStart second
 rigAssert "the two starts are inside one minute of each other" \
 	"$( [ $(( $( date +%s ) - rigScndFrom )) -ge 60 ] || printf within )" "within"
-rigAssert "the second start, inside that minute, starts no second process" "$( LC_ALL=C grep -c 'a start of the communications reader is made' "$rigDir/ws/.local/agents/comms/log" 2> /dev/null )" "1"
+rigAssert "the second start, inside that minute, starts no second process" "$( grep -c 'a start of the communications reader is made' "$rigDir/ws/.local/agents/comms/log" 2> /dev/null )" "1"
 rigAssert "and its answer is no started process" \
-	"$( LC_ALL=C head -1 "$rigDir/second.out" | LC_ALL=C grep -c '^started ' )" "0"
+	"$( head -1 "$rigDir/second.out" | grep -c '^started ' )" "0"
 rigAssert "and it ended well" "$rigRc" 0
 
 echo "-- a pull of a direct conversation the user identity cannot reach resolves, and is not tried again --"
@@ -210,29 +210,29 @@ rigPull(){ ## output basename -- one pull of the watched channels
 	rigRc=$?
 }
 rigPull dm-1
-rigAssert "control: the pull reaches the conversation at all -- it ends well, and calls it as $( LC_ALL=C awk '{ printf "%s=%s ", $1, $2 ; }' "$rigDir/dm-calls" 2> /dev/null )" \
-	"$( [ "$rigRc" = 0 ] && printf ok || printf 'rc=%s' "$rigRc" ):$( LC_ALL=C awk '$1 == "conversations.history" { hitCount++ ; } END { print ( hitCount > 0 ) ? "reached" : "unreached" ; }' "$rigDir/dm-calls" 2> /dev/null )" "ok:reached"
-rigAssert "the direct conversation's message is served from the cache after the pull" "$( LC_ALL=C grep -c -F -e RIG-DM-ONE "$rigDmDir"/*/messages.txt 2> /dev/null | LC_ALL=C awk -F: '{ hitCount += $NF ; } END { print hitCount + 0 ; }' )" "1"
-rigAssert "the user's read was refused and the bot's answered it: $( LC_ALL=C awk '{ printf "%s=%s ", $1, $2 ; }' "$rigDir/dm-calls" 2> /dev/null )" \
-	"$( LC_ALL=C awk '$1 == "conversations.history" && $2 == "user" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/dm-calls" 2> /dev/null ):$( LC_ALL=C awk '$1 == "conversations.history" && $2 == "bot" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/dm-calls" 2> /dev/null )" "1:1"
-rigAssert "the recipe keeps its one folder, false: $( LC_ALL=C tail -n 1 "$rigDmDir/.state.txt" 2> /dev/null )" \
-	"$( printf '%s\n' "$( LC_ALL=C tail -n 1 "$rigDmDir/.state.txt" 2> /dev/null )" | LC_ALL=C awk '{ print $4 ; }' )" "false"
+rigAssert "control: the pull reaches the conversation at all -- it ends well, and calls it as $( awk '{ printf "%s=%s ", $1, $2 ; }' "$rigDir/dm-calls" 2> /dev/null )" \
+	"$( [ "$rigRc" = 0 ] && printf ok || printf 'rc=%s' "$rigRc" ):$( awk '$1 == "conversations.history" { hitCount++ ; } END { print ( hitCount > 0 ) ? "reached" : "unreached" ; }' "$rigDir/dm-calls" 2> /dev/null )" "ok:reached"
+rigAssert "the direct conversation's message is served from the cache after the pull" "$( grep -c -F -e RIG-DM-ONE "$rigDmDir"/*/messages.txt 2> /dev/null | awk -F: '{ hitCount += $NF ; } END { print hitCount + 0 ; }' )" "1"
+rigAssert "the user's read was refused and the bot's answered it: $( awk '{ printf "%s=%s ", $1, $2 ; }' "$rigDir/dm-calls" 2> /dev/null )" \
+	"$( awk '$1 == "conversations.history" && $2 == "user" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/dm-calls" 2> /dev/null ):$( awk '$1 == "conversations.history" && $2 == "bot" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/dm-calls" 2> /dev/null )" "1:1"
+rigAssert "the recipe keeps its one folder, false: $( tail -n 1 "$rigDmDir/.state.txt" 2> /dev/null )" \
+	"$( printf '%s\n' "$( tail -n 1 "$rigDmDir/.state.txt" 2> /dev/null )" | awk '{ print $4 ; }' )" "false"
 ## And the source stays the pass's: the list its next pass builds over this same store holds the folder.
 ( cd "$rigDir/ws" && env "MMDAPP=$rigDir/ws" "MDLT_ORIGIN=$MDLT_ORIGIN" bash -c ". \"$rigIngestInclude\" || exit 9 ; AgentsCommsIngestPassSources \"$rigDir/ingest.list\" \"$rigDir/ws/.local/cache/comms/slack\"" ) > /dev/null 2>&1
-rigAssert "and the ingest pass still lists that direct conversation" "$( LC_ALL=C grep -c -F "$rigDmEntry" "$rigDir/ingest.list" 2> /dev/null )" 1
+rigAssert "and the ingest pass still lists that direct conversation" "$( grep -c -F "$rigDmEntry" "$rigDir/ingest.list" 2> /dev/null )" 1
 rigAssert "and no second folder of that conversation was made" \
-	"$( find "$rigDir/ws/.local/cache/comms/slack" -mindepth 1 -maxdepth 1 -name "*$rigDm" | LC_ALL=C grep -c . )" 1
+	"$( find "$rigDir/ws/.local/cache/comms/slack" -mindepth 1 -maxdepth 1 -name "*$rigDm" | grep -c . )" 1
 : > "$rigDir/dm-calls"
 ## The channel aged past the reader's TTL, so the identity a later pull chooses can be measured.
 printf '%s %s %s\n' "$(( rigNow - 3600 ))" 1795300000.000001 1795300000.000001 > "$rigDir/state.head"
-{ cat "$rigDir/state.head" ; LC_ALL=C tail -n +2 "$rigDmDir/.state.txt" ; } > "$rigDir/state.next" && mv -f "$rigDir/state.next" "$rigDmDir/.state.txt"
+{ cat "$rigDir/state.head" ; tail -n +2 "$rigDmDir/.state.txt" ; } > "$rigDir/state.next" && mv -f "$rigDir/state.next" "$rigDmDir/.state.txt"
 ## The sweep is kept out of the measurement: refreshing the ingest marker makes its read not due, so only the pull's own call is counted.
 : > "$rigDmDir/.ingest.txt"
 : > "$rigDmDir/.want"
 rigPull dm-2
-rigAssert "control: the second pull reaches the conversation too, and calls it as $( LC_ALL=C awk '{ printf "%s=%s ", $1, $2 ; }' "$rigDir/dm-calls" 2> /dev/null )" \
-	"$( LC_ALL=C awk '$1 == "conversations.history" { hitCount++ ; } END { print ( hitCount > 0 ) ? "reached" : "unreached" ; }' "$rigDir/dm-calls" 2> /dev/null )" "reached"
-rigAssert "and still answers it under the bot: $( LC_ALL=C awk '{ printf "%s=%s ", $1, $2 ; }' "$rigDir/dm-calls" 2> /dev/null )" "$( LC_ALL=C awk '$1 == "conversations.history" && $2 == "bot" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/dm-calls" 2> /dev/null )" "1"
+rigAssert "control: the second pull reaches the conversation too, and calls it as $( awk '{ printf "%s=%s ", $1, $2 ; }' "$rigDir/dm-calls" 2> /dev/null )" \
+	"$( awk '$1 == "conversations.history" { hitCount++ ; } END { print ( hitCount > 0 ) ? "reached" : "unreached" ; }' "$rigDir/dm-calls" 2> /dev/null )" "reached"
+rigAssert "and still answers it under the bot: $( awk '{ printf "%s=%s ", $1, $2 ; }' "$rigDir/dm-calls" 2> /dev/null )" "$( awk '$1 == "conversations.history" && $2 == "bot" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/dm-calls" 2> /dev/null )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ COMMS QUEUE REPORT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

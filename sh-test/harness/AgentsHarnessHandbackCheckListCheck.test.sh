@@ -64,7 +64,7 @@ rigCall(){ ## the call's other JSON fields, each leading with its own comma
 		MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
 		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
-rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
+rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
 rigPostText(){ ## post number
 	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null
 }
@@ -73,31 +73,31 @@ echo "-- 1. an item naming the handback is that step, and a delivered handback c
 rigScene handback-item
 printf -- '- [x] Read the plan\n- [ ] Handback to the caller\n' > "$rigList"
 rigCall
-rigAssert "the handback is not refused" "$( LC_ALL=C grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
+rigAssert "the handback is not refused" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
 rigAssert "and it is posted" "$( rigPosts )" "1"
-rigAssert "the item is closed by the send" "$( LC_ALL=C grep -c '^- \[x\] Handback to the caller$' "$rigList" )" "1"
+rigAssert "the item is closed by the send" "$( grep -c '^- \[x\] Handback to the caller$' "$rigList" )" "1"
 rigAssert "the mark the idle Wait reads is left" "$( [ -s "$rigScenarioDir/ws/.local/agents/spawned/child-folder/handback.given" ] && printf yes || printf no )" "yes"
 
 echo "-- 2. other open items, against a declared count that is not theirs, refuse and post nothing --"
 rigScene other-items
 printf -- '- [ ] Fix the index\n- [ ] Run the suite\n' > "$rigList"
 rigCall
-rigAssert "the call is refused" "$( LC_ALL=C sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" )" "REFUSED"
-rigAssert "with the items it names" "$( LC_ALL=C grep -c '^- \[ \] ' "$rigScenarioDir/tool.out" )" "2"
+rigAssert "the call is refused" "$( sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" )" "REFUSED"
+rigAssert "with the items it names" "$( grep -c '^- \[ \] ' "$rigScenarioDir/tool.out" )" "2"
 rigAssert "and nothing was posted" "$( rigPosts )" "0"
 
 echo "-- 3. the same call declaring that count passes, and carries them as unfinished --"
 rigCall ',"checklist_pending_count":2'
-rigAssert "the declared call is not refused" "$( LC_ALL=C grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
+rigAssert "the declared call is not refused" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
 rigAssert "and it is posted" "$( rigPosts )" "1"
-rigAssert "the handback carries them" "$( rigPostText | LC_ALL=C grep -c -e '^- \[ \] Fix the index$' -e '^- \[ \] Run the suite$' )" "2"
+rigAssert "the handback carries them" "$( rigPostText | grep -c -e '^- \[ \] Fix the index$' -e '^- \[ \] Run the suite$' )" "2"
 
 echo "-- 4. a session that kept no list passes, and says so --"
 rigScene no-list
 rigCall
-rigAssert "it is not refused" "$( LC_ALL=C grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
+rigAssert "it is not refused" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" )" "0"
 rigAssert "and it is posted" "$( rigPosts )" "1"
-rigAssert "the handback says no list was kept" "$( rigPostText | LC_ALL=C grep -c 'No CheckList was kept in this session.' )" "1"
+rigAssert "the handback says no list was kept" "$( rigPostText | grep -c 'No CheckList was kept in this session.' )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS HANDBACK CHECKLIST CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -88,13 +88,13 @@ echo "-- the read lists, so a cause line costs no model row --"
 runLeg rig-models.invalid
 check "the served answer ends 0" "$legRc" 0
 check "two models, one a line" "$( wc -l < "$rigTmp/out" | tr -d ' ' )" 2
-check "the first row is qwen3-4b's, with its profile and limits" "$( LC_ALL=C grep -c '^qwen3-4b[[:space:]]' "$rigTmp/out" )" 1
-check "the second row is qwen3:8b's" "$( LC_ALL=C grep -c '^qwen3:8b[[:space:]]' "$rigTmp/out" )" 1
+check "the first row is qwen3-4b's, with its profile and limits" "$( grep -c '^qwen3-4b[[:space:]]' "$rigTmp/out" )" 1
+check "the second row is qwen3:8b's" "$( grep -c '^qwen3:8b[[:space:]]' "$rigTmp/out" )" 1
 
 echo "-- the credential the leg declares reaches the server, and only on curl's stdin --"
-check "an Authorization line is handed to curl on its stdin" "$( LC_ALL=C grep -c '^Authorization: Bearer ' "$rigTmp/stdin" )" 1
-check "the token is the one the environment names, not the leg's own default" "$( LC_ALL=C grep -c '^Authorization: Bearer rig-token$' "$rigTmp/stdin" )" 1
-check "no credential reaches curl's argv" "$( LC_ALL=C grep -c 'rig-token\|Authorization' "$rigTmp/argv" )" 0
+check "an Authorization line is handed to curl on its stdin" "$( grep -c '^Authorization: Bearer ' "$rigTmp/stdin" )" 1
+check "the token is the one the environment names, not the leg's own default" "$( grep -c '^Authorization: Bearer rig-token$' "$rigTmp/stdin" )" 1
+check "no credential reaches curl's argv" "$( grep -c 'rig-token\|Authorization' "$rigTmp/argv" )" 0
 
 echo "-- an answer carrying no status line still lists its models --"
 runLeg rig-nostatus.invalid
@@ -105,52 +105,52 @@ echo "-- a credential the server will not take reads the line that says so --"
 runLeg rig-401.invalid
 check "a 401 ends 1" "$legRc" 1
 check "the refused answer's body prints no model row" "$( wc -c < "$rigTmp/out" | tr -d ' ' )" 0
-check "its line names the status the server answered" "$( LC_ALL=C grep -c '401' "$rigTmp/err" )" 1
-check "its line says the credential was not accepted" "$( LC_ALL=C grep -c 'did not accept' "$rigTmp/err" )" 1
+check "its line names the status the server answered" "$( grep -c '401' "$rigTmp/err" )" 1
+check "its line says the credential was not accepted" "$( grep -c 'did not accept' "$rigTmp/err" )" 1
 oneCauseLine 401
 
 runLeg rig-403.invalid
 check "a 403 ends 1" "$legRc" 1
-check "a 403 reads the same credential line, since it is a refusal of it" "$( LC_ALL=C grep -c 'did not accept' "$rigTmp/err" )" 1
-check "its line names the status it answered" "$( LC_ALL=C grep -c '403' "$rigTmp/err" )" 1
+check "a 403 reads the same credential line, since it is a refusal of it" "$( grep -c 'did not accept' "$rigTmp/err" )" 1
+check "its line names the status it answered" "$( grep -c '403' "$rigTmp/err" )" 1
 oneCauseLine 403
 
 echo "-- a status that is not about the credential reads its own line --"
 runLeg rig-404.invalid
 check "a 404 ends 1" "$legRc" 1
-check "its line names the status the server answered" "$( LC_ALL=C grep -c '404' "$rigTmp/err" )" 1
-check "and does not blame the credential" "$( LC_ALL=C grep -c 'did not accept' "$rigTmp/err" )" 0
+check "its line names the status the server answered" "$( grep -c '404' "$rigTmp/err" )" 1
+check "and does not blame the credential" "$( grep -c 'did not accept' "$rigTmp/err" )" 0
 oneCauseLine 404
 
 runLeg rig-500.invalid
 check "a 500 ends 1" "$legRc" 1
-check "its line names the status the server answered" "$( LC_ALL=C grep -c '500' "$rigTmp/err" )" 1
-check "and does not blame the credential" "$( LC_ALL=C grep -c 'did not accept' "$rigTmp/err" )" 0
+check "its line names the status the server answered" "$( grep -c '500' "$rigTmp/err" )" 1
+check "and does not blame the credential" "$( grep -c 'did not accept' "$rigTmp/err" )" 0
 oneCauseLine 500
 
 echo "-- a server that accepts and never answers reads its own line --"
 runLeg rig-slow.invalid
 check "the wait ends 1" "$legRc" 1
-check "its line names the wait" "$( LC_ALL=C grep -c 'did not answer in time' "$rigTmp/err" )" 1
+check "its line names the wait" "$( grep -c 'did not answer in time' "$rigTmp/err" )" 1
 oneCauseLine slow
 
 echo "-- a server that cannot be reached reads its own line --"
 runLeg rig-down.invalid
 check "the refused connection ends 1" "$legRc" 1
-check "its line names the connection" "$( LC_ALL=C grep -c 'could not be reached' "$rigTmp/err" )" 1
+check "its line names the connection" "$( grep -c 'could not be reached' "$rigTmp/err" )" 1
 oneCauseLine down
 
 echo "-- a curl failure the four do not name reads a line of its own --"
 runLeg rig-shut.invalid
 check "an answer that closed unread ends 1" "$legRc" 1
-check "it carries curl's own rc, so the reader can look it up" "$( LC_ALL=C grep -c 'rc=52' "$rigTmp/err" )" 1
+check "it carries curl's own rc, so the reader can look it up" "$( grep -c 'rc=52' "$rigTmp/err" )" 1
 oneCauseLine shut
 
 echo "-- an answer that names no model reads a line saying so --"
 runLeg rig-empty.invalid
 check "an empty list ends 1" "$legRc" 1
 check "nothing is printed on stdout" "$( wc -c < "$rigTmp/out" | tr -d ' ' )" 0
-check "its line says the answer named no model" "$( LC_ALL=C grep -c 'named no model' "$rigTmp/err" )" 1
+check "its line says the answer named no model" "$( grep -c 'named no model' "$rigTmp/err" )" 1
 oneCauseLine empty
 
 echo "-- the cause lines are all different, and none is empty --"

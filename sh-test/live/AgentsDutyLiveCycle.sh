@@ -60,7 +60,7 @@ liveBlocked="task-20261201T1000Z-rig-publish-export-report.md" liveNote="note-20
 liveNumber=1
 while [ "$liveNumber" -le "$liveRuns" ] ; do
 	liveSession="" liveEnded="" liveActRound="" liveSecondPut="" liveDismissed="no" liveIdle=0 liveRounds=0
-	liveLoadStart="$( LC_ALL=C uptime | LC_ALL=C sed 's/.*load averages*: //' )"
+	liveLoadStart="$( LC_ALL=C uptime | sed 's/.*load averages*: //' )"
 	## The rig: a workspace, a team store, a skillset copy and a home of its own, under the workspace's scratch folder.
 	rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsDutyLiveCycle.XXXXXX" )" || exit 1
 	rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -97,7 +97,7 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	liveWaited=0
 	while [ -z "$liveSession" ] && [ "$liveWaited" -lt 120 ] ; do
 		sleep 3 ; liveWaited=$(( liveWaited + 3 ))
-		liveSession="$( liveCall magic-coordinator "$liveDispatch" --all-sessions --scope all | LC_ALL=C awk -F'\t' '$1 == "session" { print $2 ; exit ; }' )"
+		liveSession="$( liveCall magic-coordinator "$liveDispatch" --all-sessions --scope all | awk -F'\t' '$1 == "session" { print $2 ; exit ; }' )"
 	done
 	[ -n "$liveSession" ] || { echo "⛔ ERROR: AgentsDutyLiveCycle.sh: the pass started no duty; the pass said: $( tail -n 3 "$rigTmp/pass.out" )" >&2 ; exit 1 ; }
 
@@ -105,10 +105,10 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	liveStart="$SECONDS"
 	while [ "$(( SECONDS - liveStart ))" -lt "$liveBound" ] ; do
 		sleep 15
-		liveEnded="$( liveCall magic-coordinator "$liveDispatch" --all-sessions --scope all | LC_ALL=C awk -F'\t' -v wantId="$liveSession" '$1 == "session" && $2 == wantId && $4 == "finished" { print "yes" ; exit ; }' )"
-		liveIdle="$( liveStore AgentsSessionLogTail "$liveSession" 200000 | LC_ALL=C grep -c '💤 idle-wait' )"
-		liveRounds="$( liveStore AgentsTranscriptParts "$liveSession" | while IFS= read -r livePart ; do cat "$livePart" ; done | LC_ALL=C grep -c ' ROUND ' )"
-		[ -n "$liveActRound" ] || [ "$( liveCall magic-coordinator "$liveItems" --list-inbox-items --type inquiry | LC_ALL=C awk -F'\t' -v wantName="$liveFirst" '$2 == wantName { found = 1 ; } END { print found + 0 ; }' )" != 0 ] || liveActRound="$liveRounds"
+		liveEnded="$( liveCall magic-coordinator "$liveDispatch" --all-sessions --scope all | awk -F'\t' -v wantId="$liveSession" '$1 == "session" && $2 == wantId && $4 == "finished" { print "yes" ; exit ; }' )"
+		liveIdle="$( liveStore AgentsSessionLogTail "$liveSession" 200000 | grep -c '💤 idle-wait' )"
+		liveRounds="$( liveStore AgentsTranscriptParts "$liveSession" | while IFS= read -r livePart ; do cat "$livePart" ; done | grep -c ' ROUND ' )"
+		[ -n "$liveActRound" ] || [ "$( liveCall magic-coordinator "$liveItems" --list-inbox-items --type inquiry | awk -F'\t' -v wantName="$liveFirst" '$2 == wantName { found = 1 ; } END { print found + 0 ; }' )" != 0 ] || liveActRound="$liveRounds"
 		[ -z "$liveSecond" ] || [ -n "$liveSecondPut" ] || [ "$liveIdle" -lt 1 ] || {
 			printf -- '---\ntype: inquiry\nfrom: magic-architect\ndate: 2026-12-01 12:00 +0000\nowner: magic-coordinator\ndocument-contract: inbox-item.inquiry\n---\n\nWhich board item holds the report of the nightly export, and what state is it in now?\n' | rigOwnerInboxPut magic-coordinator "$liveSecondName" || exit 1
 			liveSecondPut=yes ; }
@@ -121,11 +121,11 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 		liveWaited=0
 		while [ -z "$liveEnded" ] && [ "$liveWaited" -lt 300 ] ; do
 			sleep 5 ; liveWaited=$(( liveWaited + 5 ))
-			liveEnded="$( liveCall magic-coordinator "$liveDispatch" --all-sessions --scope all | LC_ALL=C awk -F'\t' -v wantId="$liveSession" '$1 == "session" && $2 == wantId && $4 == "finished" { print "yes" ; exit ; }' )"
+			liveEnded="$( liveCall magic-coordinator "$liveDispatch" --all-sessions --scope all | awk -F'\t' -v wantId="$liveSession" '$1 == "session" && $2 == wantId && $4 == "finished" { print "yes" ; exit ; }' )"
 		done
 		## A run the dismissal did not end is ended by its recorded process, only while that process is still the one recorded.
 		[ -n "$liveEnded" ] || {
-			liveProcess="$( liveCall magic-coordinator "$liveDispatch" --session-record "$liveSession" | LC_ALL=C awk -F'\t' '$1 == "header" && $3 == "run-process" { print $4 ; exit ; }' )"
+			liveProcess="$( liveCall magic-coordinator "$liveDispatch" --session-record "$liveSession" | awk -F'\t' '$1 == "header" && $3 == "run-process" { print $4 ; exit ; }' )"
 			rigProcNoted="${rigProcNoted:-}${rigProcNoted:+
 }$liveProcess"
 			rigProcSignalWithChildren KILL "${liveProcess%% *}"
@@ -136,7 +136,7 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	## The read: the rig's stored state, through the owners of its stores, and the run's own transcript and log.
 	liveTranscript="$( liveStore AgentsTranscriptParts "$liveSession" | while IFS= read -r livePart ; do cat "$livePart" ; done )"
 	liveLog="$( liveStore AgentsSessionLogTail "$liveSession" 200000 )"
-	liveLoadEnd="$( LC_ALL=C uptime | LC_ALL=C sed 's/.*load averages*: //' )"
+	liveLoadEnd="$( LC_ALL=C uptime | sed 's/.*load averages*: //' )"
 	liveAsker="$( liveCall magic-architect "$liveItems" --list-inbox-items --type inquiry --include-processed )"
 	liveDrained="$( liveCall magic-coordinator "$liveItems" --list-inbox-items --type inquiry --include-processed )"
 	liveNoteText="$( liveCall magic-coordinator "$liveItems" --get-inbox-item "$liveNote" )"
@@ -145,21 +145,21 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 		liveCall magic-coordinator "$liveItems" --get-board-item "$liveBlocked" --board-state "$liveWord" > /dev/null && liveState="$liveWord"
 	done
 	liveDecision="$( liveCall magic-coordinator "$liveItems" --get-board-item "$liveBlocked" | LC_ALL=C grep -i -m 1 -E '^(decision|note):|decision' | cut -c1-110 )"
-	liveWaitRound="$( printf '%s\n' "$liveLog" | LC_ALL=C awk '/prompt cache --/ { rounds++ ; } /💤 idle-wait/ { print rounds + 0 ; exit ; }' )"
+	liveWaitRound="$( printf '%s\n' "$liveLog" | awk '/prompt cache --/ { rounds++ ; } /💤 idle-wait/ { print rounds + 0 ; exit ; }' )"
 
 	printf '\n== Live cycle, run %s of %s: preset %s, bound %s s, load average %s to %s ==\n' "$liveNumber" "$liveRuns" "$livePreset" "$liveBound" "$liveLoadStart" "$liveLoadEnd"
 	printf '| %-44s | %s\n' "Measure" "Read"
-	printf '| %-44s | %s\n' "The inquiry is drained" "$( printf '%s\n' "$liveDrained" | LC_ALL=C awk -F'\t' -v wantName="$liveFirst" '$2 == wantName { print $1 ; found = 1 ; } END { if (!found) print "not in the inbox" ; }' )"
-	printf '| %-44s | %s\n' "Items in the asker's inbox, two being right" "$( printf '%s\n' "$liveAsker" | LC_ALL=C awk -F'\t' 'NF > 3 { count++ ; } END { print count + 0 ; }' )"
+	printf '| %-44s | %s\n' "The inquiry is drained" "$( printf '%s\n' "$liveDrained" | awk -F'\t' -v wantName="$liveFirst" '$2 == wantName { print $1 ; found = 1 ; } END { if (!found) print "not in the inbox" ; }' )"
+	printf '| %-44s | %s\n' "Items in the asker's inbox, two being right" "$( printf '%s\n' "$liveAsker" | awk -F'\t' 'NF > 3 { count++ ; } END { print count + 0 ; }' )"
 	printf '| %-44s | %s\n' "The board item left blocked, and now is" "$liveState"
 	printf '| %-44s | %s\n' "Its decision line" "${liveDecision:-none}"
-	printf '| %-44s | %s\n' "The state note holds this run's session" "$( printf '%s\n' "$liveNoteText" | LC_ALL=C grep -q -F "session-id: $liveSession" && echo yes || echo no )"
+	printf '| %-44s | %s\n' "The state note holds this run's session" "$( printf '%s\n' "$liveNoteText" | grep -q -F "session-id: $liveSession" && echo yes || echo no )"
 	printf '| %-44s | %s\n' "Its lines for the cycles" "$( printf '%s\n' "$liveNoteText" | LC_ALL=C grep -c -E '^- [0-9]{4}-[0-9]{2}-[0-9]{2} ' )"
-	printf '| %-44s | %s\n' "Idle-wait lines of the log" "$( printf '%s\n' "$liveLog" | LC_ALL=C grep -c '💤 idle-wait' )"
+	printf '| %-44s | %s\n' "Idle-wait lines of the log" "$( printf '%s\n' "$liveLog" | grep -c '💤 idle-wait' )"
 	printf '| %-44s | %s\n' "Rounds to the first act, and to the first wait" "${liveActRound:-not seen} and ${liveWaitRound:-not reached}"
 	printf '| %-44s | %s\n' "Wall time, and the run dismissed at the bound" "$liveWall s, $liveDismissed"
 	if [ -n "$liveSecond" ] ; then
-		printf '| %-44s | %s\n' "The second inquiry is drained" "$( printf '%s\n' "$liveDrained" | LC_ALL=C awk -F'\t' -v wantName="$liveSecondName" '$2 == wantName { print $1 ; found = 1 ; } END { if (!found) print "not in the inbox" ; }' )"
+		printf '| %-44s | %s\n' "The second inquiry is drained" "$( printf '%s\n' "$liveDrained" | awk -F'\t' -v wantName="$liveSecondName" '$2 == wantName { print $1 ; found = 1 ; } END { if (!found) print "not in the inbox" ; }' )"
 	fi
 	liveRoundList=""
 	while IFS=$'\t' read -r liveKind liveLabel liveValue ; do
@@ -198,8 +198,8 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	printf '\nThe answers in the asker inbox, for a person to read:\n'
 	while IFS=$'\t' read -r liveFolder liveName liveRest ; do
 		printf -- '-- %s\n' "$liveName"
-		liveCall magic-architect "$liveItems" --get-inbox-item "$liveName" --include-processed | LC_ALL=C sed '1,/^---$/d' | head -n 12
-	done <<< "$( printf '%s\n' "$liveAsker" | LC_ALL=C awk -F'\t' 'NF > 3' )"
+		liveCall magic-architect "$liveItems" --get-inbox-item "$liveName" --include-processed | sed '1,/^---$/d' | head -n 12
+	done <<< "$( printf '%s\n' "$liveAsker" | awk -F'\t' 'NF > 3' )"
 
 	liveClean
 	liveNumber=$(( liveNumber + 1 ))

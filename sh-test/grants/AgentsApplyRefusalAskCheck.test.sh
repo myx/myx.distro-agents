@@ -46,7 +46,7 @@ rigLay(){ ## workspace
 	printf 'one\ntwo\nthree\n' > "$1/source/myx/p/d/a.sh"
 	mkdir -p "$1/scratch/base/myx/p/d" "$1/scratch/source/myx/p/d"
 	cp -p "$1/source/myx/p/d/a.sh" "$1/scratch/base/myx/p/d/a.sh"
-	LC_ALL=C sed 's/^two$/two MINE/' "$1/source/myx/p/d/a.sh" > "$1/scratch/source/myx/p/d/a.sh"
+	sed 's/^two$/two MINE/' "$1/source/myx/p/d/a.sh" > "$1/scratch/source/myx/p/d/a.sh"
 	printf 'myx/p/d/a.sh\n' > "$1/scratch/changed-files.txt"
 	cp -p "$1/scratch/changed-files.txt" "$1/scratch/apply-order.txt"
 	printf 'myx/p\n' > "$1/scratch/packages.txt"
@@ -88,14 +88,14 @@ rigAsk(){ ## output file, refusal id, session
 		bash "$rigHarness" --intern-tool RequestPermission <<< \
 		"{\"to\":\"human-owner\",\"question\":\"May this run write the tree the apply refused?\",\"address_to\":\"human-owner\",\"refusal_id\":\"$2\",\"reason\":\"the apply of the staged lane\",\"task_ref\":\"rig check\"}" ) > "$1" 2> "$1.err"
 }
-rigPosts(){ LC_ALL=C awk 'END { print $0 + 0 ; }' "$rigTmp/posts" 2> /dev/null || printf 0 ; }
+rigPosts(){ awk 'END { print $0 + 0 ; }' "$rigTmp/posts" 2> /dev/null || printf 0 ; }
 ## The grant an answer writes, opened directly as the human-owner's, and then the apply's own scan of it.
 rigGrant(){ ## refusal id
 	( cd "$rigRunWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_DATA_ROOT -u MDAT_DATA_ROOT_OF \
 		MMDAPP="$rigRunWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="$rigSession" \
 		MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \
 		"$BASH" -c '. "$1" ; shift ; DistroAgentsTools --intern-op-permission-grant-open "$@"' _ \
-		"$rigTools" human-owner --session-id "$rigSession" --refusal-id "$1" --kind session ) 2>&1 | LC_ALL=C sed -n '1,4p'
+		"$rigTools" human-owner --session-id "$rigSession" --refusal-id "$1" --kind session ) 2>&1 | sed -n '1,4p'
 }
 rigScanHolds(){
 	( cd "$rigPinWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_DATA_ROOT -u MDAT_DATA_ROOT_OF \
@@ -110,7 +110,7 @@ rigPlan
 rigId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/plan.out" | head -1 )"
 rigAssert "it prints one refusal id of its own shape" "$( [ -n "$rigId" ] && printf yes || printf no )" yes
 rigAssert "and the refusal is a GRANT REFUSED line for that path" \
-	"$( LC_ALL=C grep -c -x -F "GRANT REFUSED: $rigLive -- $rigActor holds no grant for it" "$rigTmp/plan.out" )" 1
+	"$( grep -c -x -F "GRANT REFUSED: $rigLive -- $rigActor holds no grant for it" "$rigTmp/plan.out" )" 1
 [ -n "$rigId" ] || rigStop "the apply tool printed no refusal id, so the rest of this check has no subject"
 
 echo "-- half one: that id is a record the member's own ask reads --"
@@ -124,14 +124,14 @@ echo "-- half two: an ask by that id posts, and its grant lets the refused call 
 rigAsk "$rigTmp/ask.out" "$rigId" "$rigSession"
 rigAssert "the ask posts one message" "$( rigPosts )" 1
 rigAssert "and is named as posted, not refused" \
-	"$( LC_ALL=C grep -c '^WAIT-ID: ask:' "$rigTmp/ask.out" )" 1
+	"$( grep -c '^WAIT-ID: ask:' "$rigTmp/ask.out" )" 1
 rigAssert "and is not answered 'no refusal is recorded for this session'" \
 	"$( LC_ALL=C grep -c "no refusal $rigId is recorded for this session" "$rigTmp/ask.out" )" 0
-rigAssert "the grant is written for that refusal" "$( rigGrant "$rigId" | LC_ALL=C grep -c -x -F "GRANT: session $rigId" )" 1
+rigAssert "the grant is written for that refusal" "$( rigGrant "$rigId" | grep -c -x -F "GRANT: session $rigId" )" 1
 rigAssert "and the apply tool's own grant scan then holds the path" "$( rigScanHolds )" HOLDS
 rigPlan
 rigAssert "and the refused call's own gate no longer refuses it" \
-	"$( LC_ALL=C grep -c -x -F "GRANT REFUSED: $rigLive -- $rigActor holds no grant for it" "$rigTmp/plan.out" )" 0
+	"$( grep -c -x -F "GRANT REFUSED: $rigLive -- $rigActor holds no grant for it" "$rigTmp/plan.out" )" 0
 
 echo "-- controls --"
 ## The same gate, on a live path the member holds by the floor row of its own workspace's .local/temp.
@@ -142,7 +142,7 @@ mkdir -p "$rigFloorRepo/source/myx/p/d" "$rigFloorScratch/base/myx/p/d" "$rigFlo
 	|| rigStop "the control's tree could not be laid"
 printf 'one\ntwo\nthree\n' > "$rigFloorRepo/source/myx/p/d/a.sh"
 cp -p "$rigFloorRepo/source/myx/p/d/a.sh" "$rigFloorScratch/base/myx/p/d/a.sh"
-LC_ALL=C sed 's/^two$/two MINE/' "$rigFloorRepo/source/myx/p/d/a.sh" > "$rigFloorScratch/source/myx/p/d/a.sh"
+sed 's/^two$/two MINE/' "$rigFloorRepo/source/myx/p/d/a.sh" > "$rigFloorScratch/source/myx/p/d/a.sh"
 printf 'myx/p/d/a.sh\n' > "$rigFloorScratch/changed-files.txt"
 cp -p "$rigFloorScratch/changed-files.txt" "$rigFloorScratch/apply-order.txt"
 printf 'myx/p\n' > "$rigFloorScratch/packages.txt"
@@ -153,12 +153,12 @@ printf 'myx/p\n' > "$rigFloorScratch/packages.txt"
 	"$BASH" -c '. "$1" ; shift ; DistroAgentsTesting --apply-tool plan --repository "$@"' _ \
 	"$rigApplyTool" "$rigFloorRepo" --scratch "$rigFloorScratch" ) > "$rigTmp/floor.out" 2>&1
 rigAssert "the control: the plan reads that file" \
-	"$( LC_ALL=C grep -c '^at base: myx/p/d/a.sh' "$rigTmp/floor.out" )" 1
+	"$( grep -c '^at base: myx/p/d/a.sh' "$rigTmp/floor.out" )" 1
 rigAssert "and a path the member holds by the floor row is not refused" \
-	"$( LC_ALL=C grep -c 'GRANT REFUSED' "$rigTmp/floor.out" )" 0
+	"$( grep -c 'GRANT REFUSED' "$rigTmp/floor.out" )" 0
 rigAsk "$rigTmp/none.out" "refusal-00000000-0000-0000-0000-000000000000" "$rigSession"
 rigAssert "an unknown id is refused, so no green above came from a reader that finds anything" \
-	"$( LC_ALL=C grep -c 'is recorded for this session' "$rigTmp/none.out" )" 1
+	"$( grep -c 'is recorded for this session' "$rigTmp/none.out" )" 1
 rigAssert "a session that is not this run's own still resolves from the workspace" \
 	"$( cd "$rigPinWs" && env -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigPinWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SESSION_ID="$rigOther" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \

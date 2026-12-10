@@ -87,7 +87,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigScreenHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 
 echo "-- 1. the new names, and neither old one --"
@@ -107,8 +107,8 @@ turn
 show sessionsShown
 RIGSCRIPT
 [ "$( rigScreenHolds rootShown 'Magic-Team (Agents)' )" -ge 1 ] 2> /dev/null || rigRefuse "the root list was never drawn, so nothing below would be measured: $( printf '%s\n' "$rigOut" | LC_ALL=C grep -m2 -e DRIVER-FAILED -e Traceback -e Error )"
-rigAssert "Launchpad is named, and not Launch / Spawn" "$( rigScreenHolds sessionsShown 'Launchpad' | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "named" : "unnamed" ; }' ):$( rigScreenHolds sessionsShown 'Launch / Spawn' )" "named:0"
-rigAssert "the root list names Consoles, and not Consoles (Tools)" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^rootShown|' | LC_ALL=C grep -c -E ' Consoles  ' ):$( rigScreenHolds rootShown 'Consoles (Tools)' )" "1:0"
+rigAssert "Launchpad is named, and not Launch / Spawn" "$( rigScreenHolds sessionsShown 'Launchpad' | awk '{ print ( $1 >= 1 ) ? "named" : "unnamed" ; }' ):$( rigScreenHolds sessionsShown 'Launch / Spawn' )" "named:0"
+rigAssert "the root list names Consoles, and not Consoles (Tools)" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^rootShown|' | grep -c -E ' Consoles  ' ):$( rigScreenHolds rootShown 'Consoles (Tools)' )" "1:0"
 rigAssert "the menu names neither old name"                   "$( rigScreenHolds menu 'Launch / Spawn' ):$( rigScreenHolds menu 'Consoles (Tools)' )" "0:0"
 
 echo "-- 2. the pane of a session has no keys line; the status line names the keys --"
@@ -123,7 +123,7 @@ cells keys1 37 1 83
 cells status 39 0 120
 RIGSCRIPT
 rigAssert "control: the session is selected"                 "$( rigVal s1.selected )" "$rigS1"
-rigAssert "the pane's line under its facts is no keys: line" "[$( rigVal keys1 | LC_ALL=C sed -n 's/^\(keys:\).*/\1/p' )]" "[]"
+rigAssert "the pane's line under its facts is no keys: line" "[$( rigVal keys1 | sed -n 's/^\(keys:\).*/\1/p' )]" "[]"
 rigAssert "control: the status line names k and c"           "$( rigVal status | LC_ALL=C grep -c -E ' k [A-Z][a-z]+ .* c [A-Z][a-z]+' )" 1
 
 echo "-- 3. the box of a failed operation's output: one line and two characters more margin --"
@@ -155,8 +155,8 @@ print( "%d %d %d %d" % ( filled[0], len(inside) - 1 - filled[-1], min( len(r) - 
 }
 rigMarginsGot="$( rigMargins 2> /dev/null )"
 ## The box before F11.0 had one blank line above the text, none below its buttons, one blank column at its left.
-rigAssert "at least two blank lines above the text, and one below the buttons" "$( printf '%s' "$rigMarginsGot" | LC_ALL=C awk '{ print ( $1 >= 2 && $2 >= 1 ) ? "roomy" : "tight " $1 " " $2 ; }' )" roomy
-rigAssert "at least three blank columns at each side of the text" "$( printf '%s' "$rigMarginsGot" | LC_ALL=C awk '{ print ( $3 >= 3 && $4 >= 3 ) ? "roomy" : "tight " $3 " " $4 ; }' )" roomy
+rigAssert "at least two blank lines above the text, and one below the buttons" "$( printf '%s' "$rigMarginsGot" | awk '{ print ( $1 >= 2 && $2 >= 1 ) ? "roomy" : "tight " $1 " " $2 ; }' )" roomy
+rigAssert "at least three blank columns at each side of the text" "$( printf '%s' "$rigMarginsGot" | awk '{ print ( $3 >= 3 && $4 >= 3 ) ? "roomy" : "tight " $3 " " $4 ; }' )" roomy
 
 echo "-- 5. spacers between groups of the root list --"
 rigCase spacers
@@ -224,26 +224,26 @@ if not above or not below : print("no-such-rows")
 else : print("spaced" if below[0] == above[0] + 2 and rows[ above[0] + 1 ] == "-" else "|".join( rows[ above[0] : below[0] + 1 ] ))' "$1" "$2"
 }
 ## No team data is configured in this rig, so Team Data is not shown. The roots fall in five groups: Dashboard and Pending Questions, Magic-Team (Agents), Locations and Consoles, Settings, Configuration and Optional Features, Manuals.
-rigAssert "control: Team Data is not shown, no team data being configured" "$( printf '%s\n' "$rigRootRows" | LC_ALL=C tr '|' '\n' | LC_ALL=C grep -c '^Team Data' )" 0
+rigAssert "control: Team Data is not shown, no team data being configured" "$( printf '%s\n' "$rigRootRows" | LC_ALL=C tr '|' '\n' | grep -c '^Team Data' )" 0
 rigAssert "a spacer between Pending Questions and Magic-Team (Agents)" "$( rigSpaceAfter 'Pending' 'Magic-Team' )" spaced
 rigAssert "a spacer between Magic-Team (Agents) and Locations"  "$( rigSpaceAfter 'Magic-Team' 'Locations' )" spaced
 rigAssert "a spacer between This Machine and Settings"            "$( rigSpaceAfter 'This Machine' 'Settings' )" spaced
-rigAssert "a spacer between Optional Features and Manuals, and none between Configuration and Optional Features" "$( rigSpaceAfter 'Optional Features' 'Manuals' ) $( printf '%s\n' "$rigRootRows" | LC_ALL=C tr '|' '\n' | LC_ALL=C grep -A 1 -x 'Configuration' | LC_ALL=C tail -1 )" "spaced Optional Features"
-rigAssert "and no other spacer at the root"                    "$( printf '%s\n' "$rigRootRows" | LC_ALL=C tr '|' '\n' | LC_ALL=C grep -c -x -- '-' )" 4
+rigAssert "a spacer between Optional Features and Manuals, and none between Configuration and Optional Features" "$( rigSpaceAfter 'Optional Features' 'Manuals' ) $( printf '%s\n' "$rigRootRows" | LC_ALL=C tr '|' '\n' | LC_ALL=C grep -A 1 -x 'Configuration' | tail -1 )" "spaced Optional Features"
+rigAssert "and no other spacer at the root"                    "$( printf '%s\n' "$rigRootRows" | LC_ALL=C tr '|' '\n' | grep -c -x -- '-' )" 4
 ## In any folder a spacer stands between its commands (FIXED_ROWS) and its children: in Launchpad, after Free prompt.
 rigAssert "in Launchpad, a spacer between the Free prompt and the routines" "$( rigListRows sessionsShown | "$rigPython" -I -c 'import sys
 rows = sys.stdin.read().strip().split("|")
 at = [ i for i, row in enumerate(rows) if row.startswith("Free") ]
 print("spaced" if at and len(rows) > at[0] + 2 and rows[ at[0] + 1 ] == "-" and rows[ at[0] + 2 ] != "-" else "|".join(rows))' )" spaced
-rigAssert "and no other spacer there"                          "$( rigListRows sessionsShown | LC_ALL=C tr '|' '\n' | LC_ALL=C grep -c -x -- '-' )" 1
+rigAssert "and no other spacer there"                          "$( rigListRows sessionsShown | LC_ALL=C tr '|' '\n' | grep -c -x -- '-' )" 1
 rigAssert "every step of the cursor selects a row, never a spacer" "$( for rigStep in 0 1 2 3 4 5 6 7 8 9 10 11 12 ; do [ -n "$( rigVal "r$rigStep.selected" )" ] || printf 'empty-at-%s ' "$rigStep" ; done )" ""
 rigAssert "the number keys go to the roots by their order in the list: 2 Pending Questions, 5 Consoles" "$( rigVal n3.path ) $( rigVal n6.path )" "pending consoles"
 ## MDLT_MANAGER_SPACERS, the console user's own setting of .local beside MDLT_CONSOLE_HISTORY: `disable` turns every
 ## spacer off. Given here as the environment of the screen's start, as a console user's settings reach it.
 rigCase nospacers
 rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\ntable view:magic-team/activity/active-sessions/*:record none\ntable view:magic-team/activity/active-sessions/*/*:transcript none\ntable feed:magic-team/activity/active-sessions/*/*:transcript none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot magic-team\n' "$rigTools" ; printf 'turn\nwait sessions 30\nshow rootList\nat @magic-team launch\nturn\nwait list 30\nturn\nshow sessionsShown\n' ; } | MDLT_MANAGER_SPACERS=disable "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
-rigAssert "with MDLT_MANAGER_SPACERS=disable, no spacer at the root nor in Launchpad" "$( rigListRows rootList | LC_ALL=C tr '|' '\n' | LC_ALL=C grep -c -x -- '-' ):$( rigListRows sessionsShown | LC_ALL=C tr '|' '\n' | LC_ALL=C grep -c -x -- '-' )" "0:0"
-rigAssert "control: the root list is drawn all the same"      "$( rigListRows rootList | LC_ALL=C tr '|' '\n' | LC_ALL=C grep -c '^Settings' )" 1
+rigAssert "with MDLT_MANAGER_SPACERS=disable, no spacer at the root nor in Launchpad" "$( rigListRows rootList | LC_ALL=C tr '|' '\n' | grep -c -x -- '-' ):$( rigListRows sessionsShown | LC_ALL=C tr '|' '\n' | grep -c -x -- '-' )" "0:0"
+rigAssert "control: the root list is drawn all the same"      "$( rigListRows rootList | LC_ALL=C tr '|' '\n' | grep -c '^Settings' )" 1
 
 echo "-- 6. summary mode: a run in Wait shows what it waits on, and for how long --"
 rigCase summary
@@ -255,10 +255,10 @@ rigCase summary
 } > "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigS1"
 cp "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigS1" "$MANAGER_SCREEN_RIG/rows.--manager-session-read --session-id $rigS1 --run"
 rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; printf 'keys ENTER\nwait sessions 30\nkeys DOWN\nkeys ENTER\nwait list 30\nkeys DOWN DOWN DOWN DOWN DOWN\nwait view 30\nturn\nget sumview\nshow sum\n' ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
-rigWaitsLine="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^sum|' | LC_ALL=C grep -F 'waits on' | sed -n 1p | LC_ALL=C sed -e 's/^sum|//' -e 's/  */ /g' )"
+rigWaitsLine="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^sum|' | LC_ALL=C grep -F 'waits on' | sed -n 1p | sed -e 's/^sum|//' -e 's/  */ /g' )"
 rigAssert "control: the left window is in summary mode, b"   "$( rigVal sumview.viewMode )" summary
-rigAssert "control: its waits on line says what it waits on"  "$( printf '%s' "$rigWaitsLine" | LC_ALL=C grep -c -F 'waits on ask:Q12' )" 1
-rigAssert "and for how long"                                   "$( printf '%s' "$rigWaitsLine" | LC_ALL=C grep -c -F 'waits on ask:Q12 for 12m' )" 1
+rigAssert "control: its waits on line says what it waits on"  "$( printf '%s' "$rigWaitsLine" | grep -c -F 'waits on ask:Q12' )" 1
+rigAssert "and for how long"                                   "$( printf '%s' "$rigWaitsLine" | grep -c -F 'waits on ask:Q12 for 12m' )" 1
 
 echo "-- 7. the raw log, g, shows the time of each of its lines --"
 rigCase rawlog
@@ -272,10 +272,10 @@ cp "$rigTmp/summary/rows.--manager-session-read --session-id $rigS1"* "$MANAGER_
 } > "$MANAGER_SCREEN_RIG/rows.--manager-session-transcript-read --session-id $rigS1 --run --log"
 rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; printf 'keys ENTER\nwait sessions 30\nkeys DOWN\nkeys ENTER\nwait list 30\nkeys DOWN DOWN DOWN DOWN DOWN\nkeys ENTER\nwait list 30\nkeys DOWN DOWN\nwait view 30\nkeys g\nwait feed 30\nturn\nget raw\nshow rawShown\n' ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 rigRawLine(){ ## fixed text -- the line of the raw log as g shows it that holds the text, its blanks squeezed
-	printf '%s\n' "$rigOut" | LC_ALL=C grep '^rawShown|' | LC_ALL=C grep -F -- "$1" | sed -n 1p | LC_ALL=C sed -e 's/^rawShown|//' -e 's/  */ /g'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep '^rawShown|' | LC_ALL=C grep -F -- "$1" | sed -n 1p | sed -e 's/^rawShown|//' -e 's/  */ /g'
 }
 rigAssert "control: g shows the raw log, its lines there"     "$( rigVal raw.rawLog ):$( [ -n "$( rigRawLine 'TOOL Wait' )" ] && [ -n "$( rigRawLine 'TOOL SendMessage' )" ] && printf shown || printf missing )" "yes:shown"
-rigAssert "g shows the time of each line, by the line"       "$( rigRawLine 'TOOL Wait' | LC_ALL=C grep -c '17:05:00' ):$( rigRawLine 'TOOL SendMessage' | LC_ALL=C grep -c '17:09:30' )" "1:1"
+rigAssert "g shows the time of each line, by the line"       "$( rigRawLine 'TOOL Wait' | grep -c '17:05:00' ):$( rigRawLine 'TOOL SendMessage' | grep -c '17:09:30' )" "1:1"
 
 echo "-- 4. the table colour rule: alternate rows differ only in their background --"
 ## Read from the screen's declaration of its looks, by the screen module itself, in each style and scheme it offers:

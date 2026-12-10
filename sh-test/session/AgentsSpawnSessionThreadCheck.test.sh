@@ -7,7 +7,7 @@ rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
 ## the address field name, read from the module that declares it; another module would answer nothing
-rigReportsTo="$( LC_ALL=C sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere"/*/AgentsTools.RunRoute.include )"
+rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere"/*/AgentsTools.RunRoute.include )"
 
 ## a rig that cannot reach its subject never reaches its PASS lines
 rigRefuse(){
@@ -74,14 +74,14 @@ rigSpawn(){ ## member (default keeper-myx), extra proxy arguments...
 }
 ## posts of the last spawn: those that open a thread, and replies in one
 rigOpeners(){ ## fixed text
-	LC_ALL=C grep -F -- "$1" "$rigTmp/bodies" | LC_ALL=C grep -c -v -F '"thread_ts"' || :
+	LC_ALL=C grep -F -- "$1" "$rigTmp/bodies" | grep -c -v -F '"thread_ts"' || :
 }
 rigReplies(){ ## fixed text
-	LC_ALL=C grep -F -- "$1" "$rigTmp/bodies" | LC_ALL=C grep -c -F '"thread_ts"' || :
+	LC_ALL=C grep -F -- "$1" "$rigTmp/bodies" | grep -c -F '"thread_ts"' || :
 }
 ## the starter the session root of the last spawn names
 rigStarter(){
-	LC_ALL=C sed -n 's/.*started by \(.*\)","metadata".*/\1/p' "$rigTmp/bodies" | LC_ALL=C sed -n 1p
+	sed -n 's/.*started by \(.*\)","metadata".*/\1/p' "$rigTmp/bodies" | sed -n 1p
 }
 ## a member as the send shows it with no names row: its name once, with the default icon of its group
 rigShown(){ ## member
@@ -96,7 +96,7 @@ rigJoined(){ ## member that joined, who the line is for as the header says it, w
 }
 ## the spawn records of one coworking session, and one header of the newest record
 rigRecordsOf(){ ## session id
-	LC_ALL=C grep -l -x -F -- "session-id: $1" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }'
+	grep -l -x -F -- "session-id: $1" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | awk 'END { print NR + 0 ; }'
 }
 rigNewest(){ ## header
 	local newestFile
@@ -126,9 +126,9 @@ rigAssert "the spawn launched" "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=
 rigAssert "a bare command line: a run that starts its own session, and no parent session is recorded" "$( rigNewest start-context ):$( rigNewest parent-session-id )" "spawned:"
 rigAssert "it reports to the person whose account started it at the console" "$( rigNewest "$rigReportsTo" )" "user-$( id -un )"
 rigAssert "the opening is posted once, under the bot token" \
-	"$( LC_ALL=C awk '$1 == "chat.postMessage" { print $2 ; }' "$rigTmp/calls" )" rig-bot-token-TEAM
+	"$( awk '$1 == "chat.postMessage" { print $2 ; }' "$rigTmp/calls" )" rig-bot-token-TEAM
 rigAssert "the opening is the session's own post, seeded by the tooling: no author line, no addressee, and the default title of a raw spawn with a member" \
-	"$( grep -c '→' "$rigTmp/bodies" ) $( rigOpeners '"text":"🧵 Session *keeper-myx, standalone ' ) $( LC_ALL=C grep -c -F '"sender":"magic-team","tracking":"session-root"' "$rigTmp/bodies" )" "0 1 1"
+	"$( grep -c '→' "$rigTmp/bodies" ) $( rigOpeners '"text":"🧵 Session *keeper-myx, standalone ' ) $( grep -c -F '"sender":"magic-team","tracking":"session-root"' "$rigTmp/bodies" )" "0 1 1"
 rigFirstSession="$( rigNewest session-id )"
 ## a session's name carries its short id, so two of one name are told apart
 rigAssert "the record carries that default title: the member, standalone, its id, and the short id" \
@@ -156,7 +156,7 @@ rigOut="$( rigSpawn keeper-myx --description "change the loader code" --session-
 rigAssert "the first member a native caller brings in: launched, in the caller's own session" \
 	"$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' ):$( rigRecordsOf rig-native-one )" "1:1"
 rigAssert "it opens the session thread, naming who started the session and the session's name" \
-	"$( LC_ALL=C sed -n 's/.*started by \(.*\)","metadata".*/\1/p' "$rigTmp/bodies" | LC_ALL=C sed -n 1p ):$( LC_ALL=C sed -n 's/.*"text":"🧵 Session \*\([^*]*\)\*.*/\1/p' "$rigTmp/bodies" | LC_ALL=C sed -n 1p )" "magic-coordinator:rework the vars loader ($( printf '%s' "$( rigNewest session-id )" | cut -c1-8 ))"
+	"$( sed -n 's/.*started by \(.*\)","metadata".*/\1/p' "$rigTmp/bodies" | sed -n 1p ):$( sed -n 's/.*"text":"🧵 Session \*\([^*]*\)\*.*/\1/p' "$rigTmp/bodies" | sed -n 1p )" "magic-coordinator:rework the vars loader ($( printf '%s' "$( rigNewest session-id )" | cut -c1-8 ))"
 rigAssert "and says in it that it joined, with what it was brought in for" \
 	"$( rigReplies 'keeper-myx joined: change the loader code' )" 1
 rigAssert "its record names the member that made the spawn call, the calling session's own" "$( rigNewest parent-member )" magic-coordinator
@@ -169,7 +169,7 @@ rigTrackOne="$( cat "$rigWs/.local/agents/sessions/rig-native-one/event-track.th
 rigAssert "the session's thread and its tracking-thread are recorded under the caller's session id" \
 	"$( [ -n "$rigThreadOne" ] && printf thread || printf none ):$( [ -n "$rigTrackOne" ] && printf track || printf none )" "thread:track"
 rigAssert "the session's box in the tracking-thread links to the session thread's root in the team's conversation" \
-	"$( LC_ALL=C grep -c -F "<https://rig.slack.com/archives/${rigThreadOne%%:*}/p$( printf '%s' "${rigThreadOne#*:}" | tr -d . )|session thread in magic-team>" "$rigTmp/bodies" )" 1
+	"$( grep -c -F "<https://rig.slack.com/archives/${rigThreadOne%%:*}/p$( printf '%s' "${rigThreadOne#*:}" | tr -d . )|session thread in magic-team>" "$rigTmp/bodies" )" 1
 rigFirstSpawn="$( rigNewest spawn-id )"
 rigOut="$( rigSpawn magic-tester --description "check it against the samples" --session-name-or-comment "a second name" )"
 rigAssert "the second member the same caller brings in joins that session" \
@@ -201,7 +201,7 @@ rigAssert "a caller that acts as no member: the line is addressed to nobody, and
 rigCaller=( MDAT_SPAWN_SESSION_ID=rig-run-inside MDAT_SESSION_ID=rig-team-session MDAT_SESSION_THREAD=CRIG00001:9.000009 MDAT_SPAWN_AGENT=keeper-myx )
 rigOut="$( rigSpawn magic-tester --description "help with the samples" )"
 rigAssert "a spawn made from inside a team session still joins that session, in its thread" \
-	"$( rigRecordsOf rig-team-session ):$( rigNewest session-thread ):$( rigOpeners '🧵 Session ' ):$( rigReplies 'magic-tester joined: help with the samples' ):$( LC_ALL=C grep -c -F '"thread_ts":"9.000009"' "$rigTmp/bodies" )" "1:CRIG00001:9.000009:0:1:1"
+	"$( rigRecordsOf rig-team-session ):$( rigNewest session-thread ):$( rigOpeners '🧵 Session ' ):$( rigReplies 'magic-tester joined: help with the samples' ):$( grep -c -F '"thread_ts":"9.000009"' "$rigTmp/bodies" )" "1:CRIG00001:9.000009:0:1:1"
 rigAssert "it is joined, and its parent is the session it was spawned from, not the run that spawned it" "$( rigNewest start-context ):$( rigNewest parent-session-id ):$( rigNewest parent-spawn-id )" "joined:rig-team-session:rig-run-inside"
 rigAssert "its line is addressed to the member of the session it was spawned from" \
 	"$( rigJoined magic-tester "$( rigShown keeper-myx )" 'help with the samples' )" 1
@@ -273,13 +273,13 @@ rigAssert "a reviewer that is none of its forms is refused, and nothing is spawn
 rigOut="$( rigSpawn keeper-myx --reports-to 'rig:one:two' )"
 rigAssert "an address that is none of its forms is refused, and nothing is spawned" \
 	"$( printf '%s\n' "$rigOut" | grep -c 'ERROR: --reports-to requires' ):$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=' )" "1:0"
-rigRecordsBefore="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )"
+rigRecordsBefore="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | awk 'END { print NR + 0 ; }' )"
 rigOut="$( rigSpawn keeper-myx --start-context sideways )"
 rigAssert "a start context that is none of the three is refused, and nothing is spawned" \
 	"$( printf '%s\n' "$rigOut" | grep -c 'ERROR: --start-context requires spawned, inline or joined' ):$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=' )" "1:0"
 rigOut="$( rigSpawn keeper-myx --parent-session '../rig-native-one' )"
 rigAssert "a parent session that is no bare name is refused, and nothing is spawned" \
-	"$( printf '%s\n' "$rigOut" | grep -c 'ASSERT: --parent-session must be a bare name' ):$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=' ):$(( $( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ) - rigRecordsBefore ))" "1:0:0"
+	"$( printf '%s\n' "$rigOut" | grep -c 'ASSERT: --parent-session must be a bare name' ):$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=' ):$(( $( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | awk 'END { print NR + 0 ; }' ) - rigRecordsBefore ))" "1:0:0"
 
 echo "-- the spawn record names the member that made the spawn call --"
 ## said by the proxy's caller, for a session whose environment names no member
@@ -292,10 +292,10 @@ rigOut="$( rigSpawn keeper-myx --calling-member magic-tester --description "its 
 rigAssert "a calling session whose environment names its member: that one stands, whatever is said" \
 	"$( rigNewest parent-member ):$( rigJoined keeper-myx "$( rigShown magic-coordinator )" 'its own member stands' )" "magic-coordinator:1"
 rigCaller=( CLAUDE_CODE_SESSION_ID=rig-native-four )
-rigRecordsBefore="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )"
+rigRecordsBefore="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | awk 'END { print NR + 0 ; }' )"
 rigOut="$( rigSpawn keeper-myx --calling-member '../magic-tester' )"
 rigAssert "a calling member that is no bare name is refused, and nothing is spawned" \
-	"$( printf '%s\n' "$rigOut" | grep -c 'ASSERT: --calling-member must be a bare name' ):$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=' ):$(( $( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ) - rigRecordsBefore ))" "1:0:0"
+	"$( printf '%s\n' "$rigOut" | grep -c 'ASSERT: --calling-member must be a bare name' ):$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=' ):$(( $( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | awk 'END { print NR + 0 ; }' ) - rigRecordsBefore ))" "1:0:0"
 
 echo "-- every starter that is no member names itself, and the root harness is read from its own record --"
 ## the schedule names itself and the start's origin
@@ -329,7 +329,7 @@ rigAssert "a start the root harness made names it from its own record, never fro
 	"$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' ):$( rigStarter )" "1:magic-coordinator, root-harness"
 ## the record names the person at the console, the start line says it, and the run carries it on
 rigAssert "the root harness's record names the person it serves" \
-	"$( LC_ALL=C sed -n 's/^for-member: user-//p' "$rigWs/.local/agents/spawned/$rigRootHarnessSession/$rigRootHarnessSession.spawn.md" )" "$( id -un )"
+	"$( sed -n 's/^for-member: user-//p' "$rigWs/.local/agents/spawned/$rigRootHarnessSession/$rigRootHarnessSession.spawn.md" )" "$( id -un )"
 rigAssert "and the start it makes says who it acted for, after its own routine" \
 	"$( rigStarter )" "magic-coordinator, root-harness, user-$( id -un )"
 rigAssert "and the run it made carries that person on, so a post of its own says it too" \
@@ -363,18 +363,18 @@ rigAgentPid="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^PID=\([0-9][0-9]*\
 rigWaited=0
 while ! grep -q 'RIG-AGENT-BRIEF' "$rigTmp/brief" 2> /dev/null && [ "$rigWaited" -lt 90 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 grep -q 'RIG-AGENT-BRIEF' "$rigTmp/brief" || rigRefuse "the Agent tool's spawn never reached the console, so nothing below would be measured: $( printf '%s\n' "$rigOut" | grep ERROR | sed -n 1p )"
-rigAgentRecord="$( LC_ALL=C grep -l -x -F 'parent-spawn-id: rig-native-six' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | sed -n 1p )"
+rigAgentRecord="$( grep -l -x -F 'parent-spawn-id: rig-native-six' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | sed -n 1p )"
 [ -n "$rigAgentRecord" ] || rigRefuse "the spawn left no record that names the native session as its parent"
 rigAgentField(){ ## header
 	LC_ALL=C sed -n "s/^$1: //p" "$rigAgentRecord" | sed -n 1p
 }
-rigAssert "the parent session has no record of its own" "$( ls "$rigWs/.local/agents/spawned"/*/rig-native-six.spawn.md 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 0
+rigAssert "the parent session has no record of its own" "$( ls "$rigWs/.local/agents/spawned"/*/rig-native-six.spawn.md 2> /dev/null | awk 'END { print NR + 0 ; }' )" 0
 rigAssert "the helper's record names the member the Agent call was made as" "$( rigAgentField owner ):$( rigAgentField parent-member )" "keeper-myx:magic-coordinator"
 rigAssert "its joined line is addressed to that member" "$( rigJoined keeper-myx "$( rigShown magic-coordinator )" 'hand it back' )" 1
 ## the helper's own handback, with no addressee, into its session thread
 rigOut="$( rigServed SubagentHandback '{"outcome":"RIG-HANDBACK-OUTCOME"}' MDAT_SPAWN_SESSION_ID="$( rigAgentField spawn-id )" MDAT_SPAWN_AGENT=keeper-myx MDAT_SESSION_ID=rig-native-six MDAT_SESSION_THREAD="$( rigAgentField session-thread )" )"
 rigAssert "its handback is addressed to the member that spawned it" \
-	"$( LC_ALL=C grep -F 'RIG-HANDBACK-OUTCOME' "$rigTmp/bodies" | LC_ALL=C grep -c -F "\"text\":\"$( rigShown keeper-myx ) → $( rigShown magic-coordinator ).\\n# 🏁 Handback" ):$( LC_ALL=C grep -c -F 'RIG-HANDBACK-OUTCOME' "$rigTmp/bodies" )" "1:1"
+	"$( LC_ALL=C grep -F 'RIG-HANDBACK-OUTCOME' "$rigTmp/bodies" | grep -c -F "\"text\":\"$( rigShown keeper-myx ) → $( rigShown magic-coordinator ).\\n# 🏁 Handback" ):$( grep -c -F 'RIG-HANDBACK-OUTCOME' "$rigTmp/bodies" )" "1:1"
 ## the spawn runs on behind the Agent call: it is left to end before the rig's tree goes
 rigWaited=0
 while { [ "$( rigAgentField status )" = "spawn-started" ] || { [ -n "$rigAgentPid" ] && kill -0 "$rigAgentPid" 2> /dev/null ; } ; } && [ "$rigWaited" -lt 120 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done

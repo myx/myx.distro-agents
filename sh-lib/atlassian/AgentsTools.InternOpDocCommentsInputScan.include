@@ -73,7 +73,7 @@
 		docReadRc=0
 		docRead="$( DistroAgentsAtlassian --confluence-comment-read --team-member "$docBy" "$docPage" --inline 2>&1 )" || docReadRc=$?
 		if [ "$docReadRc" -ne 0 ] ; then
-			docNotes="$docNotes**NOTE:** partial -- page $docPage could not be read, so its open comments are not listed: $( printf '%s\n' "$docRead" | LC_ALL=C awk 'NF { print ; exit ; }' )"$'\n'
+			docNotes="$docNotes**NOTE:** partial -- page $docPage could not be read, so its open comments are not listed: $( printf '%s\n' "$docRead" | awk 'NF { print ; exit ; }' )"$'\n'
 			docRc=2
 			continue
 		fi
@@ -81,13 +81,13 @@
 		case "$docRead" in
 			*'more: unknown'*) docCap=1 ;;
 		esac
-		docRows="$docRows$( printf '%s\n' "$docRead" | LC_ALL=C awk -F '\t' '$1 != "COMMENT_ID" && $7 == "open" { print $5 "\t" $1 "\t" $2 "\t" $3 ; }' )"$'\n'
+		docRows="$docRows$( printf '%s\n' "$docRead" | awk -F '\t' '$1 != "COMMENT_ID" && $7 == "open" { print $5 "\t" $1 "\t" $2 "\t" $3 ; }' )"$'\n'
 	done
 
 	printf '## open page comments (doc-comments, %s): PAGE_ID COMMENT_ID AUTHOR CREATED\n\n' "$docBy"
 	printf 'scope: %s page(s), %s\n' "$docPages" "$docScope"
 	[ -z "$docCap" ] || printf 'cap: a page is read once, up to its first 100 comments, and the endpoint reports no total\n'
-	printf '%s' "$docRows" | LC_ALL=C awk 'NF'
+	printf '%s' "$docRows" | awk 'NF'
 	[ -z "$docNotes" ] || printf '\n%s' "$docNotes"
 	if [ "$docReadPages" -eq 0 ] ; then set +e ; return 1 ; fi
 	set +e ; return "$docRc"

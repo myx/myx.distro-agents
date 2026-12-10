@@ -102,7 +102,7 @@ AgentsToolsRegistryAgentsIndicesBuild(){ ## the operation as it was called, regi
 		[ $# -eq 0 ] || case " $* " in *" $indicesName "*) ;; *) continue ;; esac
 		indicesFile="$MMDAPP/.local/agents/$indicesName.registry"
 		if AgentsToolsRegistryRebuild "$indicesName" ; then
-			indicesRows="$( LC_ALL=C awk 'END { print NR + 0 ; }' "$indicesFile" )"
+			indicesRows="$( awk 'END { print NR + 0 ; }' "$indicesFile" )"
 			echo "# $MDSC_CMD $registryBuildOp: wrote $indicesFile ($indicesRows rows)" >&2
 		else
 			echo "⛔ ERROR: $MDSC_CMD $registryBuildOp: could not write $indicesFile" >&2

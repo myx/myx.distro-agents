@@ -43,9 +43,9 @@ rigAssert "and the first run keeps context.jsonl"               "$( rigOf "$rigR
 rigAssert "the first run's file is untouched by the lookups"    "$( head -1 "$rigRoot/context.jsonl" )" '{"type":"context","version":1,"session":"run-exec","member":"rig-coordinator"}'
 
 echo "-- the context is placed by that rule, and the resume reads the run's own file --"
-rigAssert "the harness places its context by AgentsHarnessContextFileOf" "$( LC_ALL=C grep -c -F 'harnessContextFile="$( AgentsHarnessContextFileOf "$MDAT_SPAWN_SANDBOX_ROOT" "$MDAT_SPAWN_SESSION_ID" )"' "$rigLib" )" 1
+rigAssert "the harness places its context by AgentsHarnessContextFileOf" "$( grep -c -F 'harnessContextFile="$( AgentsHarnessContextFileOf "$MDAT_SPAWN_SANDBOX_ROOT" "$MDAT_SPAWN_SESSION_ID" )"' "$rigLib" )" 1
 rigAssert "the resume prefers context.<spawn id>.jsonl, else context.jsonl" \
-	"$( LC_ALL=C grep -c -F 'if [ -f "${ctxRecord%/*}/context.$ctxSpawn.jsonl" ] ; then ctxFile="${ctxRecord%/*}/context.$ctxSpawn.jsonl" ; else ctxFile="${ctxRecord%/*}/context.jsonl" ; fi' "$rigResume" )" 1
+	"$( grep -c -F 'if [ -f "${ctxRecord%/*}/context.$ctxSpawn.jsonl" ] ; then ctxFile="${ctxRecord%/*}/context.$ctxSpawn.jsonl" ; else ctxFile="${ctxRecord%/*}/context.jsonl" ; fi' "$rigResume" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS CONTEXT FILE OF CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

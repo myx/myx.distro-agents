@@ -61,7 +61,7 @@ printf '%s\n%s\n' "$rigTmp/ws-one" "$rigTmp/decoy/ws-one" > "$rigList"
 rigResolve ws-one
 rigAssert "a name two paths hold is still refused"   "$rigRc" "1"
 rigAssert "and both paths are said"                  "$( rigBoth "$rigOut" "$rigTmp/ws-one" "$rigTmp/decoy/ws-one" )" "both"
-rigAssert "each said once, never twice for one path" "$( printf '%s' "$rigOut" | LC_ALL=C grep -o -F -- "$rigTmp/ws-one" | LC_ALL=C grep -c . )" "1"
+rigAssert "each said once, never twice for one path" "$( printf '%s' "$rigOut" | LC_ALL=C grep -o -F -- "$rigTmp/ws-one" | grep -c . )" "1"
 
 ## 3. control: a name no list holds
 rigResolve ws-nowhere

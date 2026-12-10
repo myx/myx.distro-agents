@@ -56,7 +56,7 @@ rigLocalItem(){ ## selector (`board running note-x.md`, `inbox magic-tester note
 rigBodyCount=0
 ## An item's body alone: the text its writer was given, without the frontmatter and the one blank line under it.
 rigBody(){ ## item file
-	LC_ALL=C awk '
+	awk '
 		NR == 1 && $0 != "---" { bodyOn = 1 ; }
 		! bodyOn && $0 == "---" { fenceCount++ ; next ; }
 		! bodyOn && fenceCount >= 2 { bodyOn = 1 ; if ( $0 == "" ) next ; }
@@ -127,9 +127,9 @@ rigRun "$rigDir/p" 'AgentsToolsTeamDataPushIfAhead "rig close"'
 rigAssert "the store's origin is the remote the setting names"   "$( git -C "$rigStore" remote get-url origin 2> /dev/null )" "$rigTmp/fresh.git"
 rigAssert "its branch is kept as it was"                        "$( git -C "$rigStore" symbolic-ref --short HEAD 2> /dev/null )" main
 rigAssert "the close push brings its work to the remote"         "$( git -C "$rigTmp/fresh.git" rev-parse -q --verify refs/heads/main 2> /dev/null )" "$( git -C "$rigStore" rev-parse HEAD )"
-rigAssert "one line says the origin was set"                     "$( LC_ALL=C grep -c -F -- "its origin is now TEAM_DATA_GIT_REMOTE $rigTmp/fresh.git" "$rigDir/p.err" 2> /dev/null || : )" 1
+rigAssert "one line says the origin was set"                     "$( grep -c -F -- "its origin is now TEAM_DATA_GIT_REMOTE $rigTmp/fresh.git" "$rigDir/p.err" 2> /dev/null || : )" 1
 rigRun "$rigDir/p2" 'AgentsToolsTeamDataPushIfAhead "rig close"'
-rigAssert "a second close says nothing: the store is in step"    "$( LC_ALL=C grep -c -e WARNING -e 'origin is now' "$rigDir/p2.err" || : )" 0
+rigAssert "a second close says nothing: the store is in step"    "$( grep -c -e WARNING -e 'origin is now' "$rigDir/p2.err" || : )" 0
 
 echo "-- the same through the storage step of the set-up --"
 git init -q --bare "$rigTmp/setup.git" || rigRefuse "could not init the empty remote"
@@ -137,7 +137,7 @@ rigScenario setup ""
 ## The storage step of the set-up of the rig's workspace; its store is the workspace's own.
 RIG_NO_ROOT=RIG_UNSET=1 rigOp "$rigDir/a1" --owner-setup-storage --workspace-root "$rigDir/ws" --apply
 rigStore="$rigDir/ws/.local/agents/team-data-root"
-rigAssert "with no remote the store is initialised, nothing more" "$( [ -d "$rigStore/.git" ] && printf repo || printf none ):$( git -C "$rigStore" remote 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "repo:0"
+rigAssert "with no remote the store is initialised, nothing more" "$( [ -d "$rigStore/.git" ] && printf repo || printf none ):$( git -C "$rigStore" remote 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "repo:0"
 rigSetupBranch="$( git -C "$rigStore" symbolic-ref --short HEAD 2> /dev/null )"
 rigLocalItem "board running note-20261014T0101Z-local.md" "local item"
 printf 'TEAM_DATA_GIT_REMOTE=%s\n' "$rigTmp/setup.git" > "$rigDir/ws/.local/.agents/magic-team.agent.env"
@@ -162,7 +162,7 @@ rigLocalItem "inbox magic-tester note-rig.md" "local note"
 RIG_NO_ROOT=RIG_UNSET=1 rigOp "$rigDir/a" --owner-setup-storage --workspace-root "$rigDir/ws" --apply
 rigAssert "the folder is a clone of the remote now"              "$( git -C "$rigStore" rev-parse HEAD 2> /dev/null ):$( git -C "$rigStore" remote get-url origin 2> /dev/null )" "$( git -C "$rigTmp/filled.git" rev-parse -q --verify refs/heads/main 2> /dev/null || printf none ):$rigTmp/filled.git"
 rigAssert "no file of it was changed"                            "$( { cat "$rigStore/README.md" ; rigBody "$rigStore/board/running/note-20261014T0101Z-local.md" ; rigBody "$rigStore/inboxes/magic-tester/incoming/note-rig.md" ; } 2> /dev/null | LC_ALL=C tr '\n' '/' )" "local readme/local item/local note/"
-rigAssert "one line says git/cloneSync made it a clone"          "$( LC_ALL=C grep -c -F -- "git/cloneSync made $rigStore a clone of TEAM_DATA_GIT_REMOTE" "$rigDir/a.err" 2> /dev/null || : )" 1
+rigAssert "one line says git/cloneSync made it a clone"          "$( grep -c -F -- "git/cloneSync made $rigStore a clone of TEAM_DATA_GIT_REMOTE" "$rigDir/a.err" 2> /dev/null || : )" 1
 
 echo "-- a folder with content and an empty remote: handed to git/cloneSync, which adopts it --"
 ## myx.common git/cloneSync commits such a folder and pushes it into an empty remote: it becomes a clone, its file stands, and the file is in the remote.
@@ -171,8 +171,8 @@ rigScenario unborn "$rigTmp/unborn.git"
 rigStore="$rigDir/ws/.local/agents/team-data-root"
 rigLocalItem "board running note-20261014T0101Z-local.md" "local item"
 RIG_NO_ROOT=RIG_UNSET=1 rigOp "$rigDir/a" --owner-setup-storage --workspace-root "$rigDir/ws" --apply
-rigAssert "git/cloneSync adopted it: a clone of the remote, its file stands and is in the remote" "$( [ -e "$rigStore/.git" ] && printf repo || printf folder ):$( rigBody "$rigStore/board/running/note-20261014T0101Z-local.md" 2> /dev/null ):$( git -C "$rigStore" remote get-url origin 2> /dev/null ):$( git --git-dir="$rigTmp/unborn.git" log --all --format= --name-only 2> /dev/null | LC_ALL=C grep -c -x -F 'board/running/note-20261014T0101Z-local.md' )" "repo:local item:$rigTmp/unborn.git:1"
-rigAssert "and the step says git/cloneSync made it a clone"      "$( LC_ALL=C grep -c -F -- "git/cloneSync made $rigStore a clone of TEAM_DATA_GIT_REMOTE" "$rigDir/a.err" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- "is not a clone of TEAM_DATA_GIT_REMOTE yet" "$rigDir/a.err" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- "fatal: not a git repository" "$rigDir/a.err" 2> /dev/null || : )" "1:0:0"
+rigAssert "git/cloneSync adopted it: a clone of the remote, its file stands and is in the remote" "$( [ -e "$rigStore/.git" ] && printf repo || printf folder ):$( rigBody "$rigStore/board/running/note-20261014T0101Z-local.md" 2> /dev/null ):$( git -C "$rigStore" remote get-url origin 2> /dev/null ):$( git --git-dir="$rigTmp/unborn.git" log --all --format= --name-only 2> /dev/null | grep -c -x -F 'board/running/note-20261014T0101Z-local.md' )" "repo:local item:$rigTmp/unborn.git:1"
+rigAssert "and the step says git/cloneSync made it a clone"      "$( grep -c -F -- "git/cloneSync made $rigStore a clone of TEAM_DATA_GIT_REMOTE" "$rigDir/a.err" 2> /dev/null || : ):$( grep -c -F -- "is not a clone of TEAM_DATA_GIT_REMOTE yet" "$rigDir/a.err" 2> /dev/null || : ):$( grep -c -F -- "fatal: not a git repository" "$rigDir/a.err" 2> /dev/null || : )" "1:0:0"
 
 echo "-- a folder with content whose remote cannot be reached is left as it was --"
 rigScenario unreach "$rigTmp/missing.git"
@@ -180,7 +180,7 @@ rigStore="$rigDir/ws/.local/agents/team-data-root"
 rigLocalItem "board running note-20261014T0101Z-local.md" "local item"
 RIG_NO_ROOT=RIG_UNSET=1 rigOp "$rigDir/a" --owner-setup-storage --workspace-root "$rigDir/ws" --apply
 rigAssert "it is no repository, and its file stands"             "$( [ -e "$rigStore/.git" ] && printf repo || printf plain ):$( rigBody "$rigStore/board/running/note-20261014T0101Z-local.md" )" "plain:local item"
-rigAssert "one warning says it is no clone of the remote yet"    "$( LC_ALL=C grep -c -F -- "is not a clone of TEAM_DATA_GIT_REMOTE yet" "$rigDir/a.err" 2> /dev/null || : )" 1
+rigAssert "one warning says it is no clone of the remote yet"    "$( grep -c -F -- "is not a clone of TEAM_DATA_GIT_REMOTE yet" "$rigDir/a.err" 2> /dev/null || : )" 1
 
 echo "-- a clone whose origin is another address than the setting --"
 rigRemote movedfrom
@@ -189,7 +189,7 @@ rigScenario moved "$rigTmp/moved.git"
 git clone -q "$rigTmp/movedfrom.git" "$rigStore" 2> /dev/null || rigRefuse "could not make the clone"
 rigLocalItem "board running note-20261014T0101Z-local.md" "local item"
 rigRun "$rigDir/p" 'AgentsToolsTeamDataCommitPaths "rig write" "$MDAT_DATA_ROOT/board/running/note-20261014T0101Z-local.md" ; AgentsToolsTeamDataPushIfAhead "rig close"'
-rigAssert "the origin is the setting's, said in one line"        "$( git -C "$rigStore" remote get-url origin ):$( LC_ALL=C grep -c -F -- "its origin is now TEAM_DATA_GIT_REMOTE $rigTmp/moved.git" "$rigDir/p.err" 2> /dev/null || : )" "$rigTmp/moved.git:1"
+rigAssert "the origin is the setting's, said in one line"        "$( git -C "$rigStore" remote get-url origin ):$( grep -c -F -- "its origin is now TEAM_DATA_GIT_REMOTE $rigTmp/moved.git" "$rigDir/p.err" 2> /dev/null || : )" "$rigTmp/moved.git:1"
 rigAssert "the commit went to it, and not to the old address"    "$( [ "$( git -C "$rigTmp/moved.git" rev-parse refs/heads/main )" = "$( git -C "$rigStore" rev-parse HEAD )" ] && printf new || printf not ):$( [ "$( git -C "$rigTmp/movedfrom.git" rev-parse -q --verify refs/heads/main 2> /dev/null || printf none )" = "$( git -C "$rigStore" rev-parse HEAD )" ] && printf old || printf untouched )" "new:untouched"
 
 echo "-- a commit is followed by a push at the close --"
@@ -217,20 +217,20 @@ rigScenario claima "$rigTmp/claims.git"
 git clone -q "$rigTmp/claims.git" "$rigStore" 2> /dev/null || rigRefuse "could not make the first clone"
 rigClaimNote="inboxes/magic-coordinator/incoming/note-20260809T154332Z-grooming-state-and-lock.md"
 rigOp "$rigDir/a" --intern-op-routine-lock-take grooming magic-coordinator rig-a
-rigAssert "the first takes it, and its claim is on the remote's main" "$( cat "$rigDir/a.rc" ):$( LC_ALL=C grep -c -x ACQUIRED "$rigDir/a" ):$( git -C "$rigTmp/claims.git" show "main:$rigClaimNote" 2> /dev/null | LC_ALL=C grep -c -x 'session-id: rig-a' )" "0:1:1"
+rigAssert "the first takes it, and its claim is on the remote's main" "$( cat "$rigDir/a.rc" ):$( LC_ALL=C grep -c -x ACQUIRED "$rigDir/a" ):$( git -C "$rigTmp/claims.git" show "main:$rigClaimNote" 2> /dev/null | grep -c -x 'session-id: rig-a' )" "0:1:1"
 rigDir="$rigTmp/claimb" ; rigStore="$rigDir/store"
 rigOp "$rigDir/b" --intern-op-routine-lock-take grooming magic-coordinator rig-b
 rigAssert "the second does not take it"                          "$( [ "$( cat "$rigDir/b.rc" )" != 0 ] && printf refused || printf took ):$( LC_ALL=C grep -c -x ACQUIRED "$rigDir/b" )" "refused:0"
-rigAssert "the remote's main still holds the first's claim"      "$( git -C "$rigTmp/claims.git" show "main:$rigClaimNote" 2> /dev/null | LC_ALL=C grep -c -x 'session-id: rig-a' )" 1
+rigAssert "the remote's main still holds the first's claim"      "$( git -C "$rigTmp/claims.git" show "main:$rigClaimNote" 2> /dev/null | grep -c -x 'session-id: rig-a' )" 1
 
 echo "-- control: with no remote set nothing of this happens --"
 rigScenario none ""
 rigInitStore master
 rigRun "$rigDir/p" 'AgentsToolsTeamDataEnsureClone rig ; AgentsToolsTeamDataPushIfAhead "rig close"'
-rigAssert "no word, no origin, no branch change"                 "$( cat "$rigDir/p" "$rigDir/p.err" | LC_ALL=C wc -c | LC_ALL=C tr -d ' ' ):$( git -C "$rigStore" remote | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( git -C "$rigStore" symbolic-ref --short HEAD )" "0:0:master"
+rigAssert "no word, no origin, no branch change"                 "$( cat "$rigDir/p" "$rigDir/p.err" | wc -c | LC_ALL=C tr -d ' ' ):$( git -C "$rigStore" remote | wc -l | LC_ALL=C tr -d ' ' ):$( git -C "$rigStore" symbolic-ref --short HEAD )" "0:0:master"
 
 echo "-- the ssh of the system was never started by any of it --"
-rigAssert "no ssh was asked for"                                 "$( [ -e "$rigTmp/system-ssh.asked" ] && LC_ALL=C wc -l < "$rigTmp/system-ssh.asked" | LC_ALL=C tr -d ' ' || printf 0 )" 0
+rigAssert "no ssh was asked for"                                 "$( [ -e "$rigTmp/system-ssh.asked" ] && wc -l < "$rigTmp/system-ssh.asked" | LC_ALL=C tr -d ' ' || printf 0 )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TEAM DATA REMOTE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

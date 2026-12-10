@@ -7,7 +7,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 . "$rigPackage/sh-lib/member/AgentsTools.LibrarianWork.include"
 rigFails=0 rigPasses=0
 rigAssert(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 )) ; else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi ; }
-rigHas(){ LC_ALL=C grep -c -F -- "$1" <<< "$2" || : ; }
+rigHas(){ grep -c -F -- "$1" <<< "$2" || : ; }
 rigTmp="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsConcreteEditPendingCheck.XXXXXX" )" || exit 1 ; trap 'rm -rf -- "$rigTmp"' EXIT ; mkdir -p "$rigTmp/data"
 rigOut="$( MDSC_CMD=AgentLibrarianTools AgentsToolsLibrarianQueueAsk --queue-ask 2>&1 )" ; rigRc=$?
 ## the operation names itself in the message and then the syntax, so the line reads "… --queue-ask: syntax is <name>"

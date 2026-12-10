@@ -111,7 +111,7 @@ rigAskDue(){ ## the member with overtime (may be empty), seconds to the next wor
 			AgentsToolsScheduleThreadAskDue
 			printf "%s" "$agentsScheduleThreadKeep"
 			AgentsToolsScheduleThreadAskDue
-			printf " asks=%s" "$( LC_ALL=C grep -c "^ask$" "$RIG_ASKS" 2> /dev/null | LC_ALL=C head -1 )"
+			printf " asks=%s" "$( LC_ALL=C grep -c "^ask$" "$RIG_ASKS" 2> /dev/null | head -1 )"
 		' 2> /dev/null )"
 	printf '%s' "$asked"
 }

@@ -228,7 +228,7 @@ done
 echo "-- the gate takes an operation word only, its reader loaded wherever the call comes --"
 ## A lookup call begins two ways: the general bracketed line, and the line leading --add-source-docs, so both are taken.
 rigAssert "the gate's reader: an option inside a line is no operation, and a word a call begins with is one" \
-	"$( . "$rigHere/harness/AgentsContext.FrontTable.Help.include" && for rigWord in --team-member --query-keyword --list-places --add-source-docs ; do printf '%s:%s ' "$rigWord" "$( AgentsToolsFrontSyntaxLines DistroAgentsKnowledge "$rigWord" operation-word | LC_ALL=C grep -c . )" ; done )" \
+	"$( . "$rigHere/harness/AgentsContext.FrontTable.Help.include" && for rigWord in --team-member --query-keyword --list-places --add-source-docs ; do printf '%s:%s ' "$rigWord" "$( AgentsToolsFrontSyntaxLines DistroAgentsKnowledge "$rigWord" operation-word | grep -c . )" ; done )" \
 	"--team-member:0 --query-keyword:0 --list-places:1 --add-source-docs:2 "
 rigAssert "on the wire, an option inside a syntax line is refused as an operation" \
 	"$( rigHolds "$( rigValue "$rigTmp/gate10" error.message )" 'not an operation of that tool file' )" yes
@@ -239,7 +239,7 @@ rigAssert "a file's own operation with no row is taken through the syntax reader
 rigAssert "a word a call may begin with, the first of a query, is taken though it is not the line's first word" \
 	"$( rigHolds "$( rigValue "$rigTmp/gate13" error.message )$( rigValue "$rigTmp/gate13" result.content.0.text )" 'not an operation of that tool file' )" no
 rigAssert "the syntax reader is loaded before the gate calls it, in the secondary arm itself" \
-	"$( LC_ALL=C awk 'BEGIN { arm = 1 ; } arm && /type AgentsToolsFrontSyntaxLines/ { print "loaded-first" ; exit ; } arm && /if \[ -z "\$mcpSecondaryOp" \]/ { print "loaded-late" ; exit ; }' "$rigHere/mcp/AgentsTools.InternMcpRequestSecondary.include" ):$( LC_ALL=C grep -c 'command not found' "$rigTmp/gateerr" || : )" "loaded-first:0"
+	"$( awk 'BEGIN { arm = 1 ; } arm && /type AgentsToolsFrontSyntaxLines/ { print "loaded-first" ; exit ; } arm && /if \[ -z "\$mcpSecondaryOp" \]/ { print "loaded-late" ; exit ; }' "$rigHere/mcp/AgentsTools.InternMcpRequestSecondary.include" ):$( grep -c 'command not found' "$rigTmp/gateerr" || : )" "loaded-first:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SECONDARY TOOL DISPATCH CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

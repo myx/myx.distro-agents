@@ -60,14 +60,14 @@ if ! type AgentsToolsUndoHoldState >/dev/null 2>&1 ; then
 		local addMarker="$1/undo.hold" addLine="$2/$3"
 		[ -d "$1" ] && [ ! -L "$1" ] || return 1
 		[ -f "$addMarker" ] || : > "$addMarker" || return 1
-		LC_ALL=C grep -Fxq -- "$addLine" "$addMarker" || printf '%s\n' "$addLine" >> "$addMarker"
+		grep -Fxq -- "$addLine" "$addMarker" || printf '%s\n' "$addLine" >> "$addMarker"
 	}
 
 	## Takes one record's line out of the marker, and the marker once it names nothing.
 	AgentsToolsUndoHoldDrop(){ ## folder, session id, record id
 		local dropMarker="$1/undo.hold" dropKeep
 		[ -f "$dropMarker" ] || return 0
-		dropKeep="$( LC_ALL=C awk -v want="$2/$3" '$0 != want' "$dropMarker" 2> /dev/null )" || :
+		dropKeep="$( awk -v want="$2/$3" '$0 != want' "$dropMarker" 2> /dev/null )" || :
 		if [ -z "$dropKeep" ] ; then
 			rm -f -- "$dropMarker"
 			return 0

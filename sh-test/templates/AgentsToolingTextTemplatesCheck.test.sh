@@ -94,7 +94,7 @@ rigAssert "being contacted by a sender nobody recorded: said so, with the next s
 	"$( ASKP_F_value=UX rigBlock "$rigNote" Contacts/contacted-unknown | sed -n 1p )" \
 	'No contact is recorded for UX. It is met at Moot and Contact only: read the request, answer what needs no record, commit nothing.'
 rigAssert "being contacted by a recorded sender: the access first, the tiers the record gives, the calls to make (three lines hold the four)" \
-	"$( ASKP_F_id=alice-one ASKP_F_access='dispatch on job-18 (allowed by human-owner)' ASKP_F_tiers="$( rigBlock "$rigNote" Contacts/tier-none )" rigBlock "$rigNote" Contacts/contacted-known | LC_ALL=C grep -c -F -e 'Access of alice-one: dispatch on job-18 (allowed by human-owner)' -e 'Moot, always: read and understand it.' -e '--contact-access alice-one --tool <tool> --target <target>' -e '--escalate-contact alice-one' )" 3
+	"$( ASKP_F_id=alice-one ASKP_F_access='dispatch on job-18 (allowed by human-owner)' ASKP_F_tiers="$( rigBlock "$rigNote" Contacts/tier-none )" rigBlock "$rigNote" Contacts/contacted-known | grep -c -F -e 'Access of alice-one: dispatch on job-18 (allowed by human-owner)' -e 'Moot, always: read and understand it.' -e '--contact-access alice-one --tool <tool> --target <target>' -e '--escalate-contact alice-one' )" 3
 rigAssert "the tiers of a record with none: the four, each including the ones before it" \
 	"$( rigBlock "$rigNote" Contacts/tier-none )" \
 	'A request is in one of five tiers, each including the ones before it. Moot, always: read and understand it. Contact, no record needed: conversation, public information, consultation, expertise, nothing long-running or costly committed. Client, for friends and partners: talk about what the team does, a little help, small research or investigation. Admin and Owner, for what affects the board, dispatches jobs or asks for internal information: only what the access above names.'
@@ -146,7 +146,7 @@ rigAssert "a value is placed as it is: a slot mark, a group mark, an ampersand a
 echo "-- no line of code holds one of these texts --"
 ## Each text by words only it has; a comment line is no code.
 rigInCode(){ ## fixed text -> how many code lines of the package hold it
-	cat "$rigHere"/*/*.sh "$rigHere"/*/*.include "$rigPackage/sh-scripts"/*.sh 2>/dev/null | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -F -- "$1" || :
+	cat "$rigHere"/*/*.sh "$rigHere"/*/*.include "$rigPackage/sh-scripts"/*.sh 2>/dev/null | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -F -- "$1" || :
 }
 for rigPhrase in ' joined%s' 'posted no handback' 'left questions of its own open' 'Answered by $' 'Readback by $' 'Withdrawn by $' 'is now yours to answer' 'The answer in this thread is the verdict' 'Still waiting for your answer' \
 	"'Handback\\n" "'Findings: %s" 'Task as given:' 'What was established' 'Unfinished, and what was not checked' 'Confidence, and what was not checked' 'Action required:' 'What you need to do' 'Answers collected, and questions still open' \
@@ -168,10 +168,10 @@ for rigEntry in "$rigPackage"/* ; do
 	esac
 done
 for rigMarked in "$rigNote" "$rigReport" ; do
-	LC_ALL=C awk '/^```/ { inFence = ! inFence ; print ; isFirst = inFence ; next ; } isFirst { print "RIGMARK " $0 ; isFirst = 0 ; next ; } { print ; }' "$rigHere/templates/$rigMarked" \
+	awk '/^```/ { inFence = ! inFence ; print ; isFirst = inFence ; next ; } isFirst { print "RIGMARK " $0 ; isFirst = 0 ; next ; } { print ; }' "$rigHere/templates/$rigMarked" \
 		> "$rigOrigin/myx/myx.distro-agents/sh-lib/templates/$rigMarked" || rigRefuse "the template $rigMarked could not be marked"
 done
-[ "$( LC_ALL=C grep -c '^RIGMARK ' "$rigOrigin/myx/myx.distro-agents/sh-lib/templates/$rigNote" )" -ge 6 ] || rigRefuse "the marked copy of $rigNote holds no marked block"
+[ "$( grep -c '^RIGMARK ' "$rigOrigin/myx/myx.distro-agents/sh-lib/templates/$rigNote" )" -ge 6 ] || rigRefuse "the marked copy of $rigNote holds no marked block"
 
 rigScenarioDir=""
 rigScenarioOrigin=""
@@ -218,7 +218,7 @@ rigSaid(){ ## fixed text
 	local saidFile saidCount=0
 	for saidFile in "$rigScenarioDir"/post.[0-9]* ; do
 		[ -f "$saidFile" ] || continue
-		LC_ALL=C grep -q -F -- "$1" "$saidFile" && saidCount=$(( saidCount + 1 ))
+		grep -q -F -- "$1" "$saidFile" && saidCount=$(( saidCount + 1 ))
 	done
 	printf '%s' "$saidCount"
 }
@@ -240,7 +240,7 @@ rigTool Artifact '{"to":"magic-team","url":"https://rig.invalid/doc","kind":"pro
 rigAssert "a document announced with no title: the word for one as its title, then its fields" "$( rigBodyOf 4 )" \
 	'# 📘 Document\n\n**🏷 Kind**\nproposal\n\n**🔗 Link**\nhttps://rig.invalid/doc\n\n**📝 Summary**\nThe rig, on one page.'
 rigTool PushNotification '{"to":"magic-team","severity":"bogus","headline":"The rig."}'
-rigAssert "control: a severity that is none is still refused, and nothing more is posted" "$( LC_ALL=C grep -c 'severity must be info, warn or alert' "$rigScenarioDir/out" ):$( rigPosts )" "1:4"
+rigAssert "control: a severity that is none is still refused, and nothing more is posted" "$( grep -c 'severity must be info, warn or alert' "$rigScenarioDir/out" ):$( rigPosts )" "1:4"
 
 echo "-- a report of a session that works a task says the task in words --"
 ## The session's spawn was dispatched for a board item: a dispatch that tracks a task.
@@ -249,7 +249,7 @@ mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/rig-report-session"
 rigOwnerData="$rigScenarioDir/data" rigOwnerBoardWrite running "task-20261012T0000Z-rig-widget.md" -- '---\ntype: task\nowner: %s\n---\n\n# Rework the rig widget\n\nThe widget drops its last line. Make it keep it.\n' "$rigMember"
 rigOwnerData="$rigScenarioDir/data" rigOwnerBoardWrite running "dispatch-20261012T0100Z-rig-widget.md" -- '---\ntype: dispatch\nowner: %s\nstatus: dispatch-started\nspawn-id: rig-report-session\ntracks: task-20261012T0000Z-rig-widget\n---\n\n# rig dispatch\n' "$rigMember"
 ## the run reports to magic-coordinator, so the item is reviewed there and no review prompt adds a post
-rigReportsTo="$( LC_ALL=C sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere/member/AgentsTools.RunRoute.include" )"
+rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere/member/AgentsTools.RunRoute.include" )"
 [ -n "$rigReportsTo" ] || rigRefuse "the package names no field for where a run reports to (agentsRunRouteField)"
 printf -- '---\nsession-id: rig-report-session\nspawn-id: rig-report-session\nparent-spawn-id: none\n%s: magic-coordinator\nowner: %s\nstatus: spawn-started\nspawns: dispatch-20261012T0100Z-rig-widget\n---\n' "$rigReportsTo" "$rigMember" > "$rigScenarioDir/ws/.local/agents/spawned/rig-report-session/rig-report-session.spawn.md"
 ## Its session has a thread: the handback of a run that reports to a member goes there, addressed to that member.
@@ -324,14 +324,14 @@ rigRecord 11111111-0000-0000-0000-000000000002 decision human-owner $'- alpha th
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"first"},{"ts":"%s","user":"URIGOWNER","text":"the later one, I think","thread_ts":"%s"}],"has_more":false}\n' \
 	"$rigRecordTs" "$(( ${rigRecordTs%%.*} + 30 )).000200" "$rigRecordTs" > "$rigScenarioDir/replies.json"
 RIG_OP_AGENT="$rigMember" rigOp --readback-escalation --team-member "$rigMember" 11111111-0000-0000-0000-000000000002 beta "the later one is the second way"
-rigAssert "the readback note follows its template"        "$( LC_ALL=C grep -c '^ESCALATION: 11111111-0000-0000-0000-000000000002 answered' "$rigScenarioDir/op.out" ):$( rigBodyOf 1 )" \
+rigAssert "the readback note follows its template"        "$( grep -c '^ESCALATION: 11111111-0000-0000-0000-000000000002 answered' "$rigScenarioDir/op.out" ):$( rigBodyOf 1 )" \
 	'1:RIGMARK 🔁 Readback by magic-tester: I take your reply to mean `beta` -- the later one is the second way\nIf that is wrong, reply here. Your reply is kept on this decision.'
 
 rigStart forwarded "$rigOrigin"
 rigRecord 11111111-0000-0000-0000-000000000003 decision magic-coordinator $'- alpha the first way\n- beta the second way'
 rigOp --forward-escalation --team-member magic-coordinator 11111111-0000-0000-0000-000000000003
 rigAssert "the line a forwarded request opens with follows its template, ahead of the request as its record holds it" \
-	"$( LC_ALL=C grep -c '^ESCALATION: 11111111-0000-0000-0000-000000000003 forwarded' "$rigScenarioDir/op.out" ):$( rigBodyOf 1 | LC_ALL=C sed 's/\\n.*$//' ):$( rigSaid 'Which way should the rig go?' )" \
+	"$( grep -c '^ESCALATION: 11111111-0000-0000-0000-000000000003 forwarded' "$rigScenarioDir/op.out" ):$( rigBodyOf 1 | sed 's/\\n.*$//' ):$( rigSaid 'Which way should the rig go?' )" \
 	'1:RIGMARK Forwarded by magic-coordinator. The answer in this thread is the verdict for this request.:1'
 rigAssert "and it shows no request id"                    "$( rigSaid '11111111-0000-0000-0000-000000000003' )" 0
 
@@ -345,7 +345,7 @@ printf '%s\n' '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTool
 		MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_DATA_ROOT="$rigScenarioDir/data" \
 		bash "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-execute ) > "$rigScenarioDir/op.out" 2> "$rigScenarioDir/op.err"
 rigAssert "the reminder line follows its template, the question quoted under it" \
-	"$( LC_ALL=C grep -c '^REMINDED 11111111-0000-0000-0000-000000000004 human-owner ' "$rigScenarioDir/op.out" ):$( rigBodyOf 1 | LC_ALL=C sed 's/(asked [^)]*, reminder/(asked WHEN, reminder/' )" \
+	"$( grep -c '^REMINDED 11111111-0000-0000-0000-000000000004 human-owner ' "$rigScenarioDir/op.out" ):$( rigBodyOf 1 | sed 's/(asked [^)]*, reminder/(asked WHEN, reminder/' )" \
 	'1:RIGMARK ⏰ Still waiting for your answer (asked WHEN, reminder 1):\n> Which way should the rig go?'
 
 rigStart joined "$rigOrigin"
@@ -359,11 +359,11 @@ chmod +x "$rigScenarioDir/ws/DistroAgentsConsole.sh"
 	CLAUDE_CODE_SESSION_ID=rig-native-one MDAT_SPAWN_AGENT=magic-coordinator MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" \
 	bash "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-agent-spawn-proxy keeper-myx --description "change the loader code" \
 		--dispatch-doc:none --wait --context rig-tooling-texts <<< "RIG-BRIEF-MARKER" ) > "$rigScenarioDir/op.out" 2>&1 || :
-LC_ALL=C grep -q 'RIG-BRIEF-MARKER' "$rigScenarioDir/brief" 2>/dev/null || rigRefuse "the fake console never received the brief, so the joined line was never due: $( LC_ALL=C grep -m1 ERROR "$rigScenarioDir/op.out" )"
+grep -q 'RIG-BRIEF-MARKER' "$rigScenarioDir/brief" 2>/dev/null || rigRefuse "the fake console never received the brief, so the joined line was never due: $( LC_ALL=C grep -m1 ERROR "$rigScenarioDir/op.out" )"
 rigAssert "the joined line follows its template, as a reply in the session's thread" \
-	"$( LC_ALL=C grep -l -F 'RIGMARK keeper-myx joined: change the loader code' "$rigScenarioDir"/post.[0-9]* 2>/dev/null | LC_ALL=C xargs grep -l -F '"thread_ts"' 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
+	"$( LC_ALL=C grep -l -F 'RIGMARK keeper-myx joined: change the loader code' "$rigScenarioDir"/post.[0-9]* 2>/dev/null | LC_ALL=C xargs grep -l -F '"thread_ts"' 2>/dev/null | awk 'END { print NR + 0 ; }' )" 1
 
-rigAssert "no request left this box"                     "$( cat "$rigTmp"/*/curl.log | LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request left this box"                     "$( cat "$rigTmp"/*/curl.log | awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TOOLING TEXT TEMPLATES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

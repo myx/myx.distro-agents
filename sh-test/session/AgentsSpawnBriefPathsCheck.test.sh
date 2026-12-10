@@ -79,10 +79,10 @@ rigProbeList(){ ## brief, own input folder, sandbox root -- the probe's own line
 	done
 }
 rigProbeMissing(){ ## brief, own input folder, sandbox root -- how many paths were found missing
-	rigProbe "$1" "$2" "$3" | LC_ALL=C grep -c '^missing' || :
+	rigProbe "$1" "$2" "$3" | grep -c '^missing' || :
 }
 rigProbeChecked(){ ## brief, own input folder, sandbox root -- how many paths the brief names at all
-	rigProbe "$1" "$2" "$3" | LC_ALL=C grep -c . || :
+	rigProbe "$1" "$2" "$3" | grep -c . || :
 }
 
 printf '%s\n' '#!/usr/bin/env bash' \
@@ -123,8 +123,8 @@ rigSpawn(){ ## -- the brief at $rigTmp/brief.keeper-rig, the run's live input fo
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy "$@"
 		' rig-brief-paths keeper-rig --routine rigscanned --session-new --dispatch-doc:none --wait <<< "RIG-TASK-TEXT" > "$rigTmp/spawn.out" 2>&1
-	[ -f "$rigTmp/brief.keeper-rig" ] || rigRefuse "the stand-in console recorded no brief: $( LC_ALL=C tail -3 "$rigTmp/spawn.out" )"
-	[ -d "$rigTmp/input.live" ] || rigRefuse "the stand-in console copied no live input folder: $( LC_ALL=C tail -3 "$rigTmp/spawn.out" )"
+	[ -f "$rigTmp/brief.keeper-rig" ] || rigRefuse "the stand-in console recorded no brief: $( tail -3 "$rigTmp/spawn.out" )"
+	[ -d "$rigTmp/input.live" ] || rigRefuse "the stand-in console copied no live input folder: $( tail -3 "$rigTmp/spawn.out" )"
 }
 
 echo "-- 1. the positive control: a brief naming a file the writer fills --"
@@ -139,12 +139,12 @@ echo "-- 2. negative control: a brief naming a path nothing writes --"
 printf '[scan] the note: planted-note.md in your own input folder holds the rig note, beside input/never-written.md.\n' > "$rigTmp/plant/brief.negative"
 rigProbeList "$rigTmp/plant/brief.negative" "$rigTmp/plant/own" "$rigTmp/plant/box"
 rigAssert "the path nothing writes is missing" "$( rigProbeMissing "$rigTmp/plant/brief.negative" "$rigTmp/plant/own" "$rigTmp/plant/box" )" "1"
-rigAssert "and it is that one path, named, while the planted file is reported found" "$( rigProbe "$rigTmp/plant/brief.negative" "$rigTmp/plant/own" "$rigTmp/plant/box" | LC_ALL=C awk -F '\t' '{ printf "%s:%s ", $1, $2 ; }' )" "missing:input/never-written.md ok:planted-note.md "
+rigAssert "and it is that one path, named, while the planted file is reported found" "$( rigProbe "$rigTmp/plant/brief.negative" "$rigTmp/plant/own" "$rigTmp/plant/box" | awk -F '\t' '{ printf "%s:%s ", $1, $2 ; }' )" "missing:input/never-written.md ok:planted-note.md "
 
 echo "-- 3. the measurement: a real spawn, and every path its brief names --"
 rigSpawn
 rigBoxRoot="$( LC_ALL=C sed -n 1p "$rigTmp/sandbox.root" 2> /dev/null )"
-[ -n "$rigBoxRoot" ] && [ -d "$rigBoxRoot" ] || rigRefuse "the stand-in console recorded no sandbox root: $( LC_ALL=C tail -3 "$rigTmp/spawn.out" )"
+[ -n "$rigBoxRoot" ] && [ -d "$rigBoxRoot" ] || rigRefuse "the stand-in console recorded no sandbox root: $( tail -3 "$rigTmp/spawn.out" )"
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigProbeList "$rigTmp/brief.keeper-rig" "$rigTmp/input.live" "$rigBoxRoot"
 rigAssert "the brief names at least one sandbox path" "$( [ "$( rigProbeChecked "$rigTmp/brief.keeper-rig" "$rigTmp/input.live" "$rigBoxRoot" )" -ge 1 ] && echo some || echo none )" "some"
@@ -154,8 +154,8 @@ echo "-- 4. negative control on the real brief: the scan line worded as the wron
 cp "$rigTmp/brief.keeper-rig" "$rigTmp/brief.old"
 LC_ALL=C sed -i.bak -e 's#^\(input-scan: \)input-scan\.md in your own input folder#\1input/input-scan.md of your sandbox#' "$rigTmp/brief.old"
 rm -f "$rigTmp/brief.old.bak"
-rigAssert "the control brief carries the wrong wording" "$( LC_ALL=C grep -c -F 'input/input-scan.md of your sandbox' "$rigTmp/brief.old" )" "1"
-rigAssert "and none of the right wording" "$( LC_ALL=C grep -c -F 'input-scan.md in your own input folder' "$rigTmp/brief.old" )" "0"
+rigAssert "the control brief carries the wrong wording" "$( grep -c -F 'input/input-scan.md of your sandbox' "$rigTmp/brief.old" )" "1"
+rigAssert "and none of the right wording" "$( grep -c -F 'input-scan.md in your own input folder' "$rigTmp/brief.old" )" "0"
 rigAssert "the same run's folder does hold its scan, so only the named path is wrong" "$( [ -f "$rigTmp/input.live/input-scan.md" ] && [ -r "$rigTmp/input.live/input-scan.md" ] && echo held || echo none )" "held"
 rigProbeList "$rigTmp/brief.old" "$rigTmp/input.live" "$rigBoxRoot"
 rigAssert "the path the wrong wording names is missing" "$( rigProbeMissing "$rigTmp/brief.old" "$rigTmp/input.live" "$rigBoxRoot" )" "1"

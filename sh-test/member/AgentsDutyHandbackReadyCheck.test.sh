@@ -70,19 +70,19 @@ rigWait(){ ## result name -- one Wait on the scan source, timeout 0, as a run of
 }
 rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line, or none
 	local resultWord
-	resultWord="$( LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p' "$rigTmp/$1.out" | LC_ALL=C sed -n 1p )"
+	resultWord="$( LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p' "$rigTmp/$1.out" | sed -n 1p )"
 	printf '%s' "${resultWord:-none}"
 }
 rigHolds(){ ## result name, text -- yes or no
-	LC_ALL=C grep -q -F -e "$2" "$rigTmp/$1.out" && printf yes || printf no
+	grep -q -F -e "$2" "$rigTmp/$1.out" && printf yes || printf no
 }
 
 rigSection(){ ## result name -- the lines of the report's `Handbacks ready for the duty` section (the board digest of a coordinator names every review item, so only that section tells whose they are)
-	LC_ALL=C awk '/^## Handbacks ready for the duty/ { on = 1 ; next ; } on && /^## / { exit ; } on { print ; }' "$rigTmp/$1.out"
+	awk '/^## Handbacks ready for the duty/ { on = 1 ; next ; } on && /^## / { exit ; } on { print ; }' "$rigTmp/$1.out"
 }
 
 rigReportOf(){ ## result name -- the scan report a wait returned: the lines inside the block of its source
-	LC_ALL=C awk '/^# --- what that source holds now follows ---$/ { on = 1 ; next ; } /^# --- end ---$/ { on = 0 ; } on { print ; }' "$rigTmp/$1.out"
+	awk '/^# --- what that source holds now follows ---$/ { on = 1 ; next ; } /^# --- end ---$/ { on = 0 ; } on { print ; }' "$rigTmp/$1.out"
 }
 rigViewOfReport(){ ## report file -- its view, with the run's spawn id named, as a wait compares it
 	( export MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source"
@@ -92,9 +92,9 @@ rigViewOfReport(){ ## report file -- its view, with the run's spawn id named, as
 rigDiffReports(){ ## first result name, second result name -- the lines of the second report's view that the first lacks, and the lines gone, as a failure names them
 	rigReportOf "$1" > "$rigTmp/$1.report" ; rigReportOf "$2" > "$rigTmp/$2.report"
 	rigViewOfReport "$rigTmp/$1.report" > "$rigTmp/$1.view" ; rigViewOfReport "$rigTmp/$2.report" > "$rigTmp/$2.view"
-	printf '        lines of the view: %s before, %s after\n' "$( LC_ALL=C wc -l < "$rigTmp/$1.view" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C wc -l < "$rigTmp/$2.view" | LC_ALL=C tr -d ' ' )"
-	LC_ALL=C grep -v -x -F -f "$rigTmp/$1.view" "$rigTmp/$2.view" | LC_ALL=C sed -n 1,8p | LC_ALL=C cut -c1-200 | LC_ALL=C sed 's/^/        new line: /'
-	LC_ALL=C grep -v -x -F -f "$rigTmp/$2.view" "$rigTmp/$1.view" | LC_ALL=C sed -n 1,8p | LC_ALL=C cut -c1-200 | LC_ALL=C sed 's/^/        gone line: /'
+	printf '        lines of the view: %s before, %s after\n' "$( wc -l < "$rigTmp/$1.view" | LC_ALL=C tr -d ' ' )" "$( wc -l < "$rigTmp/$2.view" | LC_ALL=C tr -d ' ' )"
+	LC_ALL=C grep -v -x -F -f "$rigTmp/$1.view" "$rigTmp/$2.view" | sed -n 1,8p | LC_ALL=C cut -c1-200 | sed 's/^/        new line: /'
+	LC_ALL=C grep -v -x -F -f "$rigTmp/$2.view" "$rigTmp/$1.view" | sed -n 1,8p | LC_ALL=C cut -c1-200 | sed 's/^/        gone line: /'
 }
 
 echo "-- 1. the first wait reads the report --"
@@ -115,7 +115,7 @@ rigAssert "RECEIVED again, with the same item" "$( rigResult w4 ):$( rigHolds w4
 echo "-- 5. another member's handback is no input of this duty --"
 rigReview dispatch-rig-other keeper-other.work-duty.routine
 rigWait w5
-rigAssert "the section lists this duty's item and not the other's, with one ready" "$( rigSection w5 | LC_ALL=C grep -c 'dispatch-rig-ready' || : ):$( rigSection w5 | LC_ALL=C grep -c 'dispatch-rig-other' || : ):$( rigSection w5 | LC_ALL=C grep -c '# ready: 1' || : )" "1:0:1"
+rigAssert "the section lists this duty's item and not the other's, with one ready" "$( rigSection w5 | grep -c 'dispatch-rig-ready' || : ):$( rigSection w5 | grep -c 'dispatch-rig-other' || : ):$( rigSection w5 | grep -c '# ready: 1' || : )" "1:0:1"
 echo "-- 6. taken: the report changes once, then the wait idles --"
 rm -f "$rigD/board/review/dispatch-rig-ready.md"
 rigWait w6
@@ -124,7 +124,7 @@ rigWait w7
 rigAssert "and the wait after it idles" "$( rigResult w7 )" "TIMEOUT"
 
 rigInquirySection(){ ## result name -- the lines of the report's `Inquiries standing in the inbox` section
-	LC_ALL=C awk '/^## Inquiries standing in the inbox/ { on = 1 ; next ; } on && /^## / { exit ; } on { print ; }' "$rigTmp/$1.out"
+	awk '/^## Inquiries standing in the inbox/ { on = 1 ; next ; } on && /^## / { exit ; } on { print ; }' "$rigTmp/$1.out"
 }
 rigIncoming="$rigD/inboxes/magic-coordinator/incoming"
 rigInboxReady "$rigD" magic-coordinator
@@ -132,7 +132,7 @@ rigDoc(){ ## file name, type -- one document in the coordinator's incoming/
 	printf -- '---\ntype: %s\nfrom: keeper-rig\ndate: 2026-10-18 09:00 +0000\n---\n\n# Rig document %s\n' "$2" "$1" > "$rigIncoming/$1"
 }
 echo "-- 7. an inquiry standing in the inbox is ready input, a note or a reflection alone is not --"
-rigAssert "the report of step 6 says none stand, in the section of the inquiries" "$( rigInquirySection w6 | LC_ALL=C grep -c '^# ready: 0$' || : )" "1"
+rigAssert "the report of step 6 says none stand, in the section of the inquiries" "$( rigInquirySection w6 | grep -c '^# ready: 0$' || : )" "1"
 rigDoc note-20261018T0900Z-rig.md note
 rigWait w9
 rigAssert "a note alone: the wait idles" "$( rigResult w9 )" "TIMEOUT"
@@ -141,15 +141,15 @@ rigWait w10
 rigAssert "a reflection beside the note: the wait idles" "$( rigResult w10 )" "TIMEOUT"
 rigDoc inquiry-20261018T0900Z-rig.md inquiry
 rigWait w11
-rigAssert "an inquiry: RECEIVED, one stands" "$( rigResult w11 ):$( rigInquirySection w11 | LC_ALL=C grep -c '^# ready: 1$' || : )" "RECEIVED:1"
+rigAssert "an inquiry: RECEIVED, one stands" "$( rigResult w11 ):$( rigInquirySection w11 | grep -c '^# ready: 1$' || : )" "RECEIVED:1"
 rigWait w12
-rigAssert "not taken: RECEIVED again at once, one stands" "$( rigResult w12 ):$( rigInquirySection w12 | LC_ALL=C grep -c '^# ready: 1$' || : )" "RECEIVED:1"
+rigAssert "not taken: RECEIVED again at once, one stands" "$( rigResult w12 ):$( rigInquirySection w12 | grep -c '^# ready: 1$' || : )" "RECEIVED:1"
 rigWait w13
 rigAssert "and a third time" "$( rigResult w13 )" "RECEIVED"
-rigAssert "the handbacks section still holds no inquiry, and its own count is as it was" "$( rigSection w13 | LC_ALL=C grep -c 'inquiry' || : ):$( rigSection w13 | LC_ALL=C grep -c '^# ready: 0$' || : )" "0:1"
+rigAssert "the handbacks section still holds no inquiry, and its own count is as it was" "$( rigSection w13 | grep -c 'inquiry' || : ):$( rigSection w13 | grep -c '^# ready: 0$' || : )" "0:1"
 mv "$rigIncoming/inquiry-20261018T0900Z-rig.md" "$rigD/inboxes/magic-coordinator/processed/inquiry-20261018T0900Z-rig.md"
 rigWait w14
-rigAssert "marked processed: the report changes once, with none standing" "$( rigResult w14 ):$( rigInquirySection w14 | LC_ALL=C grep -c '^# ready: 0$' || : )" "RECEIVED:1"
+rigAssert "marked processed: the report changes once, with none standing" "$( rigResult w14 ):$( rigInquirySection w14 | grep -c '^# ready: 0$' || : )" "RECEIVED:1"
 rigWait w15
 rigAssert "and the wait after it idles, the note and the reflection still in the inbox" "$( rigResult w15 )" "TIMEOUT"
 echo "-- 8. the render of the spawned sessions that a scan prints is kept for each question it answers --"
@@ -166,11 +166,11 @@ rigKeptFirst="$( rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agen
 sleep 2
 rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agents 1 "" "" live > /dev/null
 rigTries=0
-while [ -n "$( find "$rigW/.local/agents" -maxdepth 1 -name 'spawned-sessions.render.??????' 2> /dev/null | LC_ALL=C sed -n 1p )" ] && [ "$rigTries" -lt 60 ] ; do sleep 0.5 ; rigTries=$(( rigTries + 1 )) ; done
+while [ -n "$( find "$rigW/.local/agents" -maxdepth 1 -name 'spawned-sessions.render.??????' 2> /dev/null | sed -n 1p )" ] && [ "$rigTries" -lt 60 ] ; do sleep 0.5 ; rigTries=$(( rigTries + 1 )) ; done
 sleep 1
 rigKeptSecond="$( rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agents 600 )"
-rigAssert "control: the agents view prints the table of spawned sessions" "$( printf '%s\n' "$rigKeptFirst" | LC_ALL=C grep -c '^columns: ' || : )" 1
-rigAssert "the live form asked in between leaves the copy of the agents view as it was" "$( [ "$rigKeptFirst" = "$rigKeptSecond" ] && printf same || printf differs ):$( printf '%s\n' "$rigKeptSecond" | LC_ALL=C grep -c '^columns: ' || : )" "same:1"
+rigAssert "control: the agents view prints the table of spawned sessions" "$( printf '%s\n' "$rigKeptFirst" | grep -c '^columns: ' || : )" 1
+rigAssert "the live form asked in between leaves the copy of the agents view as it was" "$( [ "$rigKeptFirst" = "$rigKeptSecond" ] && printf same || printf differs ):$( printf '%s\n' "$rigKeptSecond" | grep -c '^columns: ' || : )" "same:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DUTY HANDBACK READY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

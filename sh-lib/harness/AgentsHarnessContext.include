@@ -96,7 +96,7 @@ AgentsHarnessContextBegin(){ ## from (default 0)
 	AgentsHarnessContextEscapeInto beginMachine "$( hostname -s 2>/dev/null || echo unknown )" ; AgentsHarnessContextEscapeInto beginPrompt "${harnessPrompt:-}"
 	local beginSystem="${agentsWireSystemJson:-}"
 	[ "$harnessWire" = AnthropicMessages ] || AgentsHarnessContextEscapeInto beginSystem "$harnessSystemText"
-	beginSum="$( printf '%s' "$beginTools" | LC_ALL=C cksum )"
+	beginSum="$( printf '%s' "$beginTools" | cksum )"
 	AgentsTranscriptNowInto beginNow 2> /dev/null || beginNow="$( date +%s )"
 	AgentsTranscriptUtcInto beginStamp "$beginNow" 2> /dev/null || beginStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	{
@@ -358,10 +358,10 @@ AgentsHarnessContextResume(){
 	while [ "$resumeIndex" -lt "$resumeCount" ] ; do
 		case "${harnessMessages[$resumeIndex]}" in
 			'{"role":"assistant"'*'"tool_calls"'*)
-				resumeCallIds="$resumeCallIds$( printf '%s' "${harnessMessages[$resumeIndex]}" | LC_ALL=C grep -o -E '"id":"[^"]+"' | LC_ALL=C sed -E 's/^"id":"//; s/"$//' )"$'\n'
+				resumeCallIds="$resumeCallIds$( printf '%s' "${harnessMessages[$resumeIndex]}" | LC_ALL=C grep -o -E '"id":"[^"]+"' | sed -E 's/^"id":"//; s/"$//' )"$'\n'
 			;;
 			'{"role":"assistant"'*'"type":"tool_use"'*)
-				resumeCallIds="$resumeCallIds$( printf '%s' "${harnessMessages[$resumeIndex]}" | LC_ALL=C grep -o -E '"type":"tool_use","id":"[^"]+"' | LC_ALL=C sed -E 's/^"type":"tool_use","id":"//; s/"$//' )"$'\n'
+				resumeCallIds="$resumeCallIds$( printf '%s' "${harnessMessages[$resumeIndex]}" | LC_ALL=C grep -o -E '"type":"tool_use","id":"[^"]+"' | sed -E 's/^"type":"tool_use","id":"//; s/"$//' )"$'\n'
 			;;
 			*'"tool_call_id":"'*|*'"tool_use_id":"'*)
 				while IFS= read -r resumeCallId ; do
@@ -383,7 +383,7 @@ AgentsHarnessContextResume(){
 		agentsWirePromptCacheKey="$resumeKey"
 	fi
 	resumeTools="$( sed -n 3p "$resumeFile" | LC_ALL=C awk -v path=cksum -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
-	resumeSum="$( AgentsHarnessContextToolsJson | LC_ALL=C cksum )" ; resumeSum="${resumeSum%% *}"
+	resumeSum="$( AgentsHarnessContextToolsJson | cksum )" ; resumeSum="${resumeSum%% *}"
 	[ "$resumeTools" = "$resumeSum" ] \
 		|| echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the tool set differs from the one the context was kept with -- resuming anyway, but the prompt cache will not cover the tools" >&2
 	## The corrections are the new user turn; the task a later restart re-renders keeps both.

@@ -459,7 +459,7 @@ AgentsHarnessArmNote(){ ## tool name, arguments JSON, result -- records the armi
 			if [ "$( AgentsToolsBatchArg "$noteCalls" "calls.$noteAt.tool" )" = Skill ] ; then
 				case "$3" in
 					'{'*) noteText="" ; [ "$( AgentsToolsBatchArg "$3" "entries.$noteAt.status" )" != ok ] || noteText="$( AgentsToolsBatchArg "$3" "entries.$noteAt.result" )" ;;
-					*) noteText="$( printf '%s\n' "$3" | LC_ALL=C awk -v wantEntry="$(( noteAt + 1 ))" '/^BATCH-ENTRY: / { inEntry = ( $2 == wantEntry && $4 == "ok" ) ; next ; } /^BATCH-RESULT: / { inEntry = 0 ; } inEntry' )" ;;
+					*) noteText="$( printf '%s\n' "$3" | awk -v wantEntry="$(( noteAt + 1 ))" '/^BATCH-ENTRY: / { inEntry = ( $2 == wantEntry && $4 == "ok" ) ; next ; } /^BATCH-RESULT: / { inEntry = 0 ; } inEntry' )" ;;
 				esac
 				[ -z "$noteText" ] || AgentsHarnessArmNote Skill "$( AgentsToolsBatchArg "$noteCalls" "calls.$noteAt.arguments" raw )" "$noteText"
 			fi
@@ -489,7 +489,7 @@ AgentsHarnessArmNote(){ ## tool name, arguments JSON, result -- records the armi
 		*) harnessArmRanges="$harnessArmRanges${harnessArmRanges:+$'\n'}$armRange" ;;
 	esac
 	[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || printf '%s\n' "$harnessArmRanges" > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.armed-ranges" 2>/dev/null || :
-	[ "$harnessArmRanges" = "whole" ] || [ -n "$( printf '%s\n' "$harnessArmRanges" | LC_ALL=C sort -n -k1,1 | LC_ALL=C awk '
+	[ "$harnessArmRanges" = "whole" ] || [ -n "$( printf '%s\n' "$harnessArmRanges" | LC_ALL=C sort -n -k1,1 | awk '
 		{ if ( $3 > totalLines ) { totalLines = $3 ; } ; if ( $1 <= reachLine + 1 ) { if ( $2 > reachLine ) { reachLine = $2 ; } ; } else { hasGap = 1 ; } ; }
 		END { if ( ! hasGap && totalLines > 0 && reachLine >= totalLines ) { print "covered" ; } ; }
 	' )" ] || return 0
@@ -743,7 +743,7 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 					AgentsHarnessAskOptionsSplit
 					AgentsHarnessAskProse \
 						| LC_ALL=C awk -v textGroup=message -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsOutputStyleCheck.awk" \
-						| LC_ALL=C awk -F'\t' 'NF >= 2 && index( " word-cap semicolon paragraph-gate ", " " $1 " " ) > 0 { printf "- %s: %s\n", $1, $2 ; }'
+						| awk -F'\t' 'NF >= 2 && index( " word-cap semicolon paragraph-gate ", " " $1 " " ) > 0 { printf "- %s: %s\n", $1, $2 ; }'
 				)" || taskFloorFaults=""
 				if [ -n "$taskFloorFaults" ] ; then
 					## The correction is printed here, in this shell: the measuring subshell above loaded its functions for itself alone.

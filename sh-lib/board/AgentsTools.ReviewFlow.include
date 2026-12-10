@@ -197,7 +197,7 @@ AgentsReviewPutIntoReview(){ ## item file name, the state it stands in, the revi
 	putOut="$( AgentsReviewTools --intern-op-board-upsert-move-edit review "$putItem" --from-state:"$putFrom" \
 		--header:upsert:review-since-epoch:"$( date +%s )" --header:upsert:review-reason:"$putWhy" \
 		--context "${MDSC_CMD:-review}" --log-verb:updated 2>&1 )" || putRc=$?
-	putFault="$( printf '%s\n' "$putOut" | LC_ALL=C awk '/ERROR|WARNING/ && ! lineSeen++ { print ; }' )"
+	putFault="$( printf '%s\n' "$putOut" | awk '/ERROR|WARNING/ && ! lineSeen++ { print ; }' )"
 	[ "$putRc" = 0 ] && [ -z "$putFault" ] && return 0
 	printf '%s\n' "${putFault:-the move of ${putItem%.md} into review failed (rc $putRc)}" >&2
 	return 1
@@ -235,7 +235,7 @@ AgentsReviewCliSetting(){ ## resolved cli
 		grok-native) setBin=grok ;;
 	esac
 	if [ -n "$setBin" ] && command -v "$setBin" > /dev/null 2>&1 ; then
-		setHash="$( "$setBin" --version < /dev/null 2> /dev/null | LC_ALL=C cksum | LC_ALL=C awk '{ printf "%08x", $1 ; }' )" || setHash="-"
+		setHash="$( "$setBin" --version < /dev/null 2> /dev/null | cksum | awk '{ printf "%08x", $1 ; }' )" || setHash="-"
 	fi
 	printf '%s+%s' "${setValue:-none}" "${setHash:--}"
 }
@@ -382,7 +382,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 		fi
 	fi
 	if [ "$rsRc" != 0 ] ; then
-		printf 'RETURN: not restarted: the spawn of %s for %s failed (rc %s): %s\n' "$rsMember" "${rsItem%.md}" "$rsRc" "$( printf '%s\n' "$rsOut" | LC_ALL=C awk '/ERROR/ && ! lineSeen++ { print ; }' )"
+		printf 'RETURN: not restarted: the spawn of %s for %s failed (rc %s): %s\n' "$rsMember" "${rsItem%.md}" "$rsRc" "$( printf '%s\n' "$rsOut" | awk '/ERROR/ && ! lineSeen++ { print ; }' )"
 		return 1
 	fi
 	## A resume records its own path once it runs (the proxy); a new process is recorded here.
@@ -456,7 +456,7 @@ AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member w
 		rfHand=""
 		if [ "${3:-}" = handback ] ; then
 			type AgentsToolsDecisionsLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-			rfHand="$( AgentsToolsDecisionsLines "$MDAT_DATA_ROOT/board/review/$rfName.md" 100000 | LC_ALL=C awk 'index( $0, " handback: " ) > 0 && ! lineSeen++ { sub( /^- /, "" ) ; print ; }' )"
+			rfHand="$( AgentsToolsDecisionsLines "$MDAT_DATA_ROOT/board/review/$rfName.md" 100000 | awk 'index( $0, " handback: " ) > 0 && ! lineSeen++ { sub( /^- /, "" ) ; print ; }' )"
 			[ -z "$rfHand" ] || rfHand=" | $( AgentsToolsDecisionsOneLine "$rfHand" 300 )"
 		fi
 		if [ -n "$rfBy" ] ; then
@@ -639,8 +639,8 @@ AgentsReviewPromptVerdict(){ ## record file, pending id, verdict (accept|return|
 	esac
 	pvOut="$( printf '%s' "$pvText" | MDAT_REVIEW_PROMPT_GIVING="$pvId" AgentsReviewTools "--intern-op-review-$pvVerdict" "$pvBy" "$pvItem" ${pvText:+--from-stdin} ${pvClaim[@]+"${pvClaim[@]}"} --context "${MDSC_CMD:-review}" 2>&1 )" || pvRc=$?
 	[ "$pvRc" != 0 ] || return 0
-	pvWhy="$( printf '%s\n' "$pvOut" | LC_ALL=C awk '/ERROR/ && ! lineSeen++ { sub( /^.*ERROR: /, "" ) ; print ; }' )"
-	[ -n "$pvWhy" ] || pvWhy="$( printf '%s\n' "$pvOut" | LC_ALL=C awk '$0 != "" { lastLine = $0 ; } END { print lastLine ; }' )" || :
+	pvWhy="$( printf '%s\n' "$pvOut" | awk '/ERROR/ && ! lineSeen++ { sub( /^.*ERROR: /, "" ) ; print ; }' )"
+	[ -n "$pvWhy" ] || pvWhy="$( printf '%s\n' "$pvOut" | awk '$0 != "" { lastLine = $0 ; } END { print lastLine ; }' )" || :
 	## A verdict that moved the item is given, even if not finished.
 	if pvPath="$( AgentsToolsDecisionsItemPath "$pvItem" )" && pvState="${pvPath%/*}" && [ "${pvState##*/}" != "review" ] ; then
 		echo "⚠️ WARNING: ${MDSC_CMD:-review}: the $pvVerdict of $pvItem by $pvBy is given, but not finished: ${pvWhy:-the review operation failed (rc $pvRc)}" >&2
@@ -708,14 +708,14 @@ AgentsReviewChildrenDismiss(){ ## the closing run's record path, the member clos
 AgentsReviewReworkHandlerOps(){ ## item path, item name
 	local reworkPath="$1" reworkItem="${2%.md}.md" reworkRoutine="" reworkProducer="" reworkPaths=()
 	type AgentsToolsBoardItemHandler > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
-	reworkRoutine="$( AgentsToolsBoardItemHandler "$reworkPath" 2> /dev/null | LC_ALL=C awk -F '\t' '$1 == "routine" && ! lineSeen++ { print $2 ; }' )"
+	reworkRoutine="$( AgentsToolsBoardItemHandler "$reworkPath" 2> /dev/null | awk -F '\t' '$1 == "routine" && ! lineSeen++ { print $2 ; }' )"
 	type AgentsToolsDecisionsField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	[ -n "$reworkRoutine" ] || reworkRoutine="$( AgentsToolsDecisionsField "$reworkPath" handler-routine )"
 	case "$reworkRoutine" in *verify.routine.md) ;; *) return 0 ;; esac
 	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	AgentsToolsSpawnedAllRecordsInto reworkPaths
 	## one awk reads the front matter of every record that names the item: the newest producer wins
-	reworkProducer="$( LC_ALL=C grep -l -F "Board item $reworkItem" ${reworkPaths[@]+"${reworkPaths[@]}"} /dev/null 2> /dev/null | LC_ALL=C awk '
+	reworkProducer="$( grep -l -F "Board item $reworkItem" ${reworkPaths[@]+"${reworkPaths[@]}"} /dev/null 2> /dev/null | LC_ALL=C awk '
 		{
 			recordPath = $0 ; startedAt = "" ; routineName = "" ; lineAt = 0 ;
 			while ( ( getline recordLine < recordPath ) > 0 ) {

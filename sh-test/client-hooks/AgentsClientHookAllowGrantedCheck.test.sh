@@ -69,7 +69,7 @@ rigHookRun(){ ## spawn agent (empty: none), tool, tool_input object, [extra env]
 	case "$runOut" in
 		'') printf none ;;
 		*'"permissionDecision": "allow"'*) printf allow ;;
-		*'"permissionDecision": "deny"'*) printf 'deny:%s' "$( printf '%s' "$runOut" | LC_ALL=C sed -n 's/.*"permissionDecisionReason": "\(.*\)"$/\1/p' )" ;;
+		*'"permissionDecision": "deny"'*) printf 'deny:%s' "$( printf '%s' "$runOut" | sed -n 's/.*"permissionDecisionReason": "\(.*\)"$/\1/p' )" ;;
 		*) printf 'other:%s' "$runOut" ;;
 	esac
 }
@@ -122,18 +122,18 @@ rigAssert "Write there, the sandbox output named" "$( rigHookRun rig-member Writ
 echo "-- 4. the human's own session --"
 rigIn="$( rigObj file_path "$rigTmp/granted/a.txt" old_string a new_string b )"
 rigAssert "no spawn identity: no answer"      "$( rigHookRun "" Edit "$rigIn" )" none
-rigAssert "and the reroute hook still denies it" "$( rigPayload Edit "$rigIn" | env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin bash "$rigReroute" Edit | LC_ALL=C grep -c '"permissionDecision": "deny"' )" 1
+rigAssert "and the reroute hook still denies it" "$( rigPayload Edit "$rigIn" | env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin bash "$rigReroute" Edit | grep -c '"permissionDecision": "deny"' )" 1
 
 rigAssert "Monitor is rerouted: the policy names it, and the reroute hook sends it to Wait" \
-	"$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyRerouteToolNames' | LC_ALL=C grep -c -x Monitor ):$( printf '{}' | env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin bash "$rigReroute" Monitor | LC_ALL=C grep -c '"permissionDecision": "deny"' ):$( printf '{}' | env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin bash "$rigReroute" Monitor | LC_ALL=C grep -c 'method mcp__myx_distro__Wait' )" "1:1:1"
+	"$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyRerouteToolNames' | grep -c -x Monitor ):$( printf '{}' | env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin bash "$rigReroute" Monitor | grep -c '"permissionDecision": "deny"' ):$( printf '{}' | env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin bash "$rigReroute" Monitor | grep -c 'method mcp__myx_distro__Wait' )" "1:1:1"
 
 echo "-- 5. our own harness never runs it --"
-rigAssert "the policy states it, class native" "$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyHookRecords' | LC_ALL=C awk -F'\t' '$5 == "allow-granted-native-tool.sh" { print $1 ":" $2 ":" $4 ; }' )" "PreToolUse:native:Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob"
+rigAssert "the policy states it, class native" "$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyHookRecords' | awk -F'\t' '$5 == "allow-granted-native-tool.sh" { print $1 ":" $2 ":" $4 ; }' )" "PreToolUse:native:Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob"
 rigAssert "and the harness hook list leaves it out, with no fault" "$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 	. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; . "'"$rigHere"'/harness/AgentsHarnessHooksLoad.include"
 	harnessHooksList="" harnessHooksFault="" harnessHooksSkipped=0
 	AgentsHarnessHooksFromRecords "$( AgentsToolsClientToolPolicyHookRecords )"
-	printf "%s:%s" "[$harnessHooksFault]" "$( printf "%s" "$harnessHooksList" | LC_ALL=C grep -c allow-granted-native-tool )"
+	printf "%s:%s" "[$harnessHooksFault]" "$( printf "%s" "$harnessHooksList" | grep -c allow-granted-native-tool )"
 ' )" "[]:0"
 
 echo "-- 6. a deny row of project.inf refuses first, the session sandbox stays open --"

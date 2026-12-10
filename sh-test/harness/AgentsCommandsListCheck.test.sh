@@ -39,24 +39,24 @@ rigList(){ ## words...
 
 echo "-- 1. the family's commands, with their paths --"
 rigList > "$rigTmp/list"
-rigAssert "DistroAgentsTools is listed with the family's own path, not the index's shadow" "$( LC_ALL=C awk -F'\t' '$1 == "DistroAgentsTools" { print $2 ; }' "$rigTmp/list" )" "$rigTool"
-rigAssert "the agents' and the deploy's commands are in it" "$( LC_ALL=C grep -c -e '^DistroAgentsItems	' -e '^DeployProjectSsh	' "$rigTmp/list" )" 2
-rigAssert "a family command that is no .fn.sh is listed"    "$( LC_ALL=C awk -F'\t' '$1 == "workspace-install.sh" { print $2 ; }' "$rigTmp/list" )" "$MDLT_ORIGIN/myx/myx.distro-.local/sh-scripts/workspace-install.sh"
-rigAssert "each name once"                                  "$( LC_ALL=C cut -f 1 "$rigTmp/list" | LC_ALL=C sort | LC_ALL=C uniq -d | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "DistroAgentsTools is listed with the family's own path, not the index's shadow" "$( awk -F'\t' '$1 == "DistroAgentsTools" { print $2 ; }' "$rigTmp/list" )" "$rigTool"
+rigAssert "the agents' and the deploy's commands are in it" "$( grep -c -e '^DistroAgentsItems	' -e '^DeployProjectSsh	' "$rigTmp/list" )" 2
+rigAssert "a family command that is no .fn.sh is listed"    "$( awk -F'\t' '$1 == "workspace-install.sh" { print $2 ; }' "$rigTmp/list" )" "$MDLT_ORIGIN/myx/myx.distro-.local/sh-scripts/workspace-install.sh"
+rigAssert "each name once"                                  "$( LC_ALL=C cut -f 1 "$rigTmp/list" | LC_ALL=C sort | LC_ALL=C uniq -d | wc -l | LC_ALL=C tr -d ' ' )" 0
 
 echo "-- 2. the prepared index's commands --"
-rigAssert "the project command of the index is listed"      "$( LC_ALL=C awk -F'\t' '$1 == "RigCustom" { print $2 ; }' "$rigTmp/list" )" "$rigWs/source/rig/one/sh-scripts/RigCustom.fn.sh"
-rigAssert "a command of the index that is no .fn.sh is listed" "$( LC_ALL=C awk -F'\t' '$1 == "RigPlain.sh" { print $2 ; }' "$rigTmp/list" )" "$rigWs/source/rig/one/sh-scripts/RigPlain.sh"
-rigAssert "a file of the index the shell does not run is not listed" "$( LC_ALL=C awk -F'\t' '$1 == "RigNote.txt"' "$rigTmp/list" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
-rigAssert "the list is sorted by name"                      "$( LC_ALL=C cut -f 1 "$rigTmp/list" | LC_ALL=C sort -c 2>&1 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "the project command of the index is listed"      "$( awk -F'\t' '$1 == "RigCustom" { print $2 ; }' "$rigTmp/list" )" "$rigWs/source/rig/one/sh-scripts/RigCustom.fn.sh"
+rigAssert "a command of the index that is no .fn.sh is listed" "$( awk -F'\t' '$1 == "RigPlain.sh" { print $2 ; }' "$rigTmp/list" )" "$rigWs/source/rig/one/sh-scripts/RigPlain.sh"
+rigAssert "a file of the index the shell does not run is not listed" "$( awk -F'\t' '$1 == "RigNote.txt"' "$rigTmp/list" | wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "the list is sorted by name"                      "$( LC_ALL=C cut -f 1 "$rigTmp/list" | LC_ALL=C sort -c 2>&1 | wc -l | LC_ALL=C tr -d ' ' )" 0
 
 echo "-- 3. the names alone, and a refused word --"
-rigAssert "--names prints names alone"                      "$( rigList --names | LC_ALL=C grep -c '	' )" 0
-rigAssert "and the same count"                              "$( rigList --names | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C wc -l < "$rigTmp/list" | LC_ALL=C tr -d ' ' )"
-rigAssert "another word is refused"                         "$( rigList --paths | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c 'takes --names or nothing' "$rigTmp/err" )" "0:1"
+rigAssert "--names prints names alone"                      "$( rigList --names | grep -c '	' )" 0
+rigAssert "and the same count"                              "$( rigList --names | wc -l | LC_ALL=C tr -d ' ' )" "$( wc -l < "$rigTmp/list" | LC_ALL=C tr -d ' ' )"
+rigAssert "another word is refused"                         "$( rigList --paths | wc -l | LC_ALL=C tr -d ' ' ):$( grep -c 'takes --names or nothing' "$rigTmp/err" )" "0:1"
 
 echo "-- 4. through the tooling command itself --"
-rigAssert "the command answers the same first row"          "$( cd "$rigWs" && MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigTool" --commands-list 2> /dev/null | LC_ALL=C head -n 1 )" "$( LC_ALL=C head -n 1 "$rigTmp/list" )"
+rigAssert "the command answers the same first row"          "$( cd "$rigWs" && MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigTool" --commands-list 2> /dev/null | head -n 1 )" "$( head -n 1 "$rigTmp/list" )"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ COMMANDS LIST CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

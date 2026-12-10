@@ -40,7 +40,7 @@ rigRecord(){ ## folder, spawn id, started-at -- tracking-name is the folder, whi
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-name: %s\nhost: %s\nowner: keeper-myx\nstatus: spawn-started\nstarted-at: %s\n---\n' \
 		"$2" "$2" "$1" "$rigHost" "$3" > "$rigSpawned/$1/$2.spawn.md"
 }
-rigStatus(){ LC_ALL=C sed -n 's/^status: //p' "$1" 2> /dev/null | head -1 ; }
+rigStatus(){ sed -n 's/^status: //p' "$1" 2> /dev/null | head -1 ; }
 rigRead(){ ## the demand read: the registry rendered, which is where the TTL check begins
 	## The check is started detached, so this call holds its own shell open while it runs: a shell
 	## that exits takes the check with it before it has read a record.

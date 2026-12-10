@@ -86,7 +86,7 @@ echo "-- 2. the verdict of an ended run reaches a commit --"
   . "$rigLib/board/AgentsTools.ReviewFlow.include"
   AgentsReviewRecord rig-member dispatch-rig-unseen.md verdict "accepted: rig" VERDICT rigspawn1 ) > "$rigTmp/record.out" 2>&1
 rigAssert "2. the verdict is written into the run's transcript" \
-	"$( LC_ALL=C grep -c 'VERDICT item=dispatch-rig-unseen' "$rigData/audit/2026-11/session-rig-rigspawn1.log" )" 1
+	"$( grep -c 'VERDICT item=dispatch-rig-unseen' "$rigData/audit/2026-11/session-rig-rigspawn1.log" )" 1
 rigAssert "2. the transcript reaches a commit"          "$( rigClean )" clean
 rigSettle
 
@@ -104,7 +104,7 @@ printf 'another git process, long gone, left this\n' > "$rigData/.git/index.lock
 rigCommit "rig: a write behind a stale lock" "$rigData/audit/stray-3.log"
 rigAssert "4. the stale lock is removed"                "$( [ -e "$rigData/.git/index.lock" ] && printf present || printf gone )" gone
 rigAssert "4. the write behind it reaches a commit"     "$( rigClean )" clean
-rigAssert "4. the repair says what it did"              "$( LC_ALL=C grep -c 'stale index.lock was found with no git holding it' "$rigTmp/commit.out" )" 1
+rigAssert "4. the repair says what it did"              "$( grep -c 'stale index.lock was found with no git holding it' "$rigTmp/commit.out" )" 1
 
 echo "-- 5. a live run's lines reach a commit on a bound, and not before it --"
 ## Two directions on one session: a bound far off leaves the line uncommitted, and a bound of zero

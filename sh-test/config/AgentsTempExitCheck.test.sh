@@ -65,7 +65,7 @@ read -r -t 120 -u 9 rigLine
 RIG-STUB
 
 rigLeft(){ ## -- how many entries stand directly under the rig's .local/temp
-	find "$rigTemp" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C grep -c . || :
+	find "$rigTemp" -mindepth 1 -maxdepth 1 2> /dev/null | grep -c . || :
 }
 rigFresh(){ ## -- the rig's .local/temp, empty, and a fresh hold folder, for the end that follows
 	rm -rf "$rigTemp" "$rigHoldDir" || exit 1
@@ -79,7 +79,7 @@ rigStubPid=$!
 rigProcNote "$rigStubPid"
 rigReady=""
 for rigTurn in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 ; do
-	LC_ALL=C grep -q 'RIG-CLAIMED' "$rigTmp/term.out" 2> /dev/null && { rigReady=yes ; break ; }
+	grep -q 'RIG-CLAIMED' "$rigTmp/term.out" 2> /dev/null && { rigReady=yes ; break ; }
 	sleep 0.2
 done
 [ -n "$rigReady" ] || rigRefuse "the claim stub never reached its claim, so nothing was measured: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/term.err" )"

@@ -34,7 +34,7 @@ rigCopyTree(){ ## source, destination
 	fi
 	[ -n "${MMDAPP:-}" ] && [ -d "$MMDAPP" ] || { echo "⛔ ERROR: rigCopyTree: MMDAPP names no workspace, so the lane of $1 has no place" >&2 ; return 1 ; }
 	(
-		copyLane="$( cd -P "$1" && pwd -P | LC_ALL=C cksum )" || exit 1
+		copyLane="$( cd -P "$1" && pwd -P | cksum )" || exit 1
 		copyLane="$MMDAPP/.local/agents/scratch/rig-lanes/${copyLane%% *}"
 		mkdir -p "${copyLane%/*}" || exit 1
 		copyTries=0

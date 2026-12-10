@@ -56,7 +56,7 @@ rigBeforeMessages(){ ## request file -- everything ahead of the messages: the sy
 	LC_ALL=C awk 'BEGIN { RS = "\001" ; } { msgAt = index( $0, "\"messages\":[" ) ; if ( msgAt == 0 ) print "no-messages" ; else printf "%s", substr( $0, 1, msgAt - 1 ) ; }' "$1"
 }
 rigFirstUserBlock(){ ## request file -- the escaped text of the first user content block
-	LC_ALL=C sed -e 's/.*"role":"user","content":\[{"type":"text","text":"//' -e 's/","cache_control".*//' "$1"
+	sed -e 's/.*"role":"user","content":\[{"type":"text","text":"//' -e 's/","cache_control".*//' "$1"
 }
 rigMemberLayer(){ ## request file -- the member layer at the start of the first user block, before the prefetch block; rig path neutralised
 	rigFirstUserBlock "$1" | LC_ALL=C awk '{ roleAt = index( $0, "\\n\\n## Your role" ) ; if ( roleAt > 0 ) $0 = substr( $0, 1, roleAt - 1 ) ; print ; }' | LC_ALL=C sed -e "s#$rigTmp#<rig>#g"
@@ -180,10 +180,10 @@ rigBlockWant(){ ## the files, as written after the folder name
 	for wantFile in "$@" ; do printf -- '- `Skill` name `magic-team`, file `%s`\n' "$wantFile" ; done
 }
 rigBlockGot(){ ## output file -- from the heading to the end of the file
-	LC_ALL=C awk -v wantHead="$rigBlockHead" '$0 == wantHead { blockOn = 1 ; } blockOn' "$1"
+	awk -v wantHead="$rigBlockHead" '$0 == wantHead { blockOn = 1 ; } blockOn' "$1"
 }
 rigBlankBefore(){ ## output file -- one-blank where the line ahead of the heading is empty and the one before it is not
-	LC_ALL=C awk -v wantHead="$rigBlockHead" '$0 == wantHead { print ( lineAhead == "" && lineBefore != "" && NR > 2 ) ? "one-blank" : "not-one-blank:" NR ; hitFound = 1 ; exit ; } { lineBefore = lineAhead ; lineAhead = $0 ; } END { if ( ! hitFound ) print "no-heading" ; }' "$1"
+	awk -v wantHead="$rigBlockHead" '$0 == wantHead { print ( lineAhead == "" && lineBefore != "" && NR > 2 ) ? "one-blank" : "not-one-blank:" NR ; hitFound = 1 ; exit ; } { lineBefore = lineAhead ; lineAhead = $0 ; } END { if ( ! hitFound ) print "no-heading" ; }' "$1"
 }
 ## A run of one scene whose request is read next: the routine of this check, under the policy named.
 rigRunRoutine(){ ## scene name, the references (may be empty), cache-prefix (routine by default)
@@ -235,17 +235,17 @@ rigRunRoutine with-key "$rigRefZuluLine"$'\n'"$rigRefAlphaLine"
 rigWithReq="$rigTmp/with.req.1" ; cp "$rigDir/req.1" "$rigWithReq"
 rigNoneEnd="$( rigPfEnd "$rigNoneReq" )" ; rigWithEnd="$( rigPfEnd "$rigWithReq" )"
 rigAssert "control: the reads block of the request with the key is longer by at least the two texts"  "$( [ "$(( rigWithEnd - rigNoneEnd ))" -ge "$(( ${#rigRefAlpha} + ${#rigRefZulu} ))" ] && printf grew || printf not-grew )" grew
-rigAssert "the system text, the tools and the settings of the request are byte for byte the same"  "$( [ "$( rigBeforeMessages "$rigNoneReq" | LC_ALL=C cksum )" = "$( rigBeforeMessages "$rigWithReq" | LC_ALL=C cksum )" ] && [ "$(( $( rigBeforeMessages "$rigWithReq" | wc -c ) ))" -gt 1000 ] && printf same || printf differ )" same
-rigAssert "none of the reference text is in them"                                          "$( rigBeforeMessages "$rigWithReq" | LC_ALL=C grep -c -F -e 'RIG-REF-' || : )" 0
+rigAssert "the system text, the tools and the settings of the request are byte for byte the same"  "$( [ "$( rigBeforeMessages "$rigNoneReq" | cksum )" = "$( rigBeforeMessages "$rigWithReq" | cksum )" ] && [ "$(( $( rigBeforeMessages "$rigWithReq" | wc -c ) ))" -gt 1000 ] && printf same || printf differ )" same
+rigAssert "none of the reference text is in them"                                          "$( rigBeforeMessages "$rigWithReq" | grep -c -F -e 'RIG-REF-' || : )" 0
 rigAssert "the member layer is the same"                                                   "$( [ -n "$( rigMemberLayer "$rigNoneReq" )" ] && [ "$( rigMemberLayer "$rigNoneReq" )" = "$( rigMemberLayer "$rigWithReq" )" ] && printf same || printf differ )" same
-rigAssert "the task block, from the marker that ends the reads, is the same bytes, each scene's own folder neutralised"  "$( [ "$( tail -c +"$(( rigNoneEnd + 1 ))" "$rigNoneReq" | LC_ALL=C sed -e "s#$rigTmp/none#<scene>#g" | LC_ALL=C cksum )" = "$( tail -c +"$(( rigWithEnd + 1 ))" "$rigWithReq" | LC_ALL=C sed -e "s#$rigTmp/with-key#<scene>#g" | LC_ALL=C cksum )" ] && printf same || printf differ )" same
+rigAssert "the task block, from the marker that ends the reads, is the same bytes, each scene's own folder neutralised"  "$( [ "$( tail -c +"$(( rigNoneEnd + 1 ))" "$rigNoneReq" | LC_ALL=C sed -e "s#$rigTmp/none#<scene>#g" | cksum )" = "$( tail -c +"$(( rigWithEnd + 1 ))" "$rigWithReq" | LC_ALL=C sed -e "s#$rigTmp/with-key#<scene>#g" | cksum )" ] && printf same || printf differ )" same
 rigAssert "the extra bytes are ahead of that marker: the reads block differs, the marker's count is the same"  "$( [ "$rigWithEnd" -gt "$rigNoneEnd" ] && printf grew || printf not-grew ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigNoneReq" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigWithReq" | awk 'END { print NR + 0 ; }' )" grew:3:3
 
 echo "-- 6. the kinds of run that load the key --"
 ## A work-duty: the team's own routine file, policy `extended`, its routine carried by the dispatch; the rig's copy gets the key as its first frontmatter line.
 rigWorkDuty="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team"
 rigScene workduty ""
-LC_ALL=C awk -v refLine="references: $rigRefAlphaLine" 'NR == 1 { print ; print refLine ; next ; } { print ; }' "$rigWorkDuty/magic-team.work-duty.routine.md" > "$rigSkills/magic-team/magic-team.work-duty.routine.md" || rigRefuse "the work-duty routine could not be copied into the rig"
+awk -v refLine="references: $rigRefAlphaLine" 'NR == 1 { print ; print refLine ; next ; } { print ; }' "$rigWorkDuty/magic-team.work-duty.routine.md" > "$rigSkills/magic-team/magic-team.work-duty.routine.md" || rigRefuse "the work-duty routine could not be copied into the rig"
 cp "$rigWorkDuty/magic-team.standalone.routine.md" "$rigSkills/magic-team/" || rigRefuse "the standalone routine could not be copied into the rig"
 rigWdPolicy="$( . "$rigHere/routine/AgentsTools.RoutineRequirements.include" ; AgentsToolsRoutineKey "$rigSkills/magic-team/magic-team.work-duty.routine.md" cache-prefix )"
 rigAssert "the work-duty routine of the team declares cache-prefix: extended, and the rig's copy names the reference"  "$rigWdPolicy:$( rigCount "$rigSkills/magic-team/magic-team.work-duty.routine.md" "references: $rigRefAlphaLine" )" extended:1
@@ -269,7 +269,7 @@ for rigOp in get-routine-text routine-run-inline ; do
 	rigScene "block-$rigOp" "$rigRefZuluLine"$'\n'"$rigRefAlphaLine"
 	rigSessionTool "$rigDir/op.out" "--$rigOp" magic-team.rigroutine.routine.md ; rigPlainOut "$rigDir/plain.out" "$rigOp"
 	rigAssert "$rigOp: control: the text carries the routine's own steps, and the plain text is there to compare with"  "$( rigIn "$( cat "$rigDir/op.out" )" 'rig-own-work' ):$( [ -s "$rigDir/plain.out" ] && printf plain || printf no-plain )" yes:plain
-	rigAssert "$rigOp: the text ahead of the block is the plain text, byte for byte"          "$( [ "$( head -c "$( wc -c < "$rigDir/plain.out" )" "$rigDir/op.out" | LC_ALL=C cksum )" = "$( LC_ALL=C cksum < "$rigDir/plain.out" )" ] && printf same || printf differ )" same
+	rigAssert "$rigOp: the text ahead of the block is the plain text, byte for byte"          "$( [ "$( head -c "$( wc -c < "$rigDir/plain.out" )" "$rigDir/op.out" | cksum )" = "$( cksum < "$rigDir/plain.out" )" ] && printf same || printf differ )" same
 	rigAssert "$rigOp: one block, with one blank line ahead of it"                            "$( rigCount "$rigDir/op.out" "$rigBlockHead" ):$( rigBlankBefore "$rigDir/op.out" )" 1:one-blank
 	rigAssert "$rigOp: the block ends the text, and lists both files, in the order named, with the Skill tool's own parameters name and file"  "$( rigBlockGot "$rigDir/op.out" )" "$( rigBlockWant reference/rig-zulu.md reference/rig-alpha.md )"
 	rigScene "plain-$rigOp" ""

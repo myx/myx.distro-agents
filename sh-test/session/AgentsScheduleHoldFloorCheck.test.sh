@@ -130,8 +130,8 @@ AgentsToolsScheduleStartedDutyRecords(){ [ -z "${RIG_STALE:-}" ] || printf '%s\n
 AgentsToolsScheduleDutyStaleClose(){ printf 'close\t%s\n' "$1" >> "$RIG_CALLS" ; return 0 ; }
 AgentsToolsScheduleDutyLifetime(){ printf 'lifetime\t%s\n' "$2" >> "$RIG_CALLS" ; return 0 ; }
 AgentsToolsScheduleWorkDutyRecord(){
-	LC_ALL=C grep -q -x -F -e "$1" "$RIG_DUTY" 2> /dev/null && { printf '%s/rig.spawn.md\n' "$RIG_WS" ; return 0 ; }
-	LC_ALL=C grep -q -x -F -e "start"$'\t'"work-duty.$1" "$RIG_CALLS" 2> /dev/null && { printf '%s/rig.spawn.md\n' "$RIG_WS" ; return 0 ; }
+	grep -q -x -F -e "$1" "$RIG_DUTY" 2> /dev/null && { printf '%s/rig.spawn.md\n' "$RIG_WS" ; return 0 ; }
+	grep -q -x -F -e "start"$'\t'"work-duty.$1" "$RIG_CALLS" 2> /dev/null && { printf '%s/rig.spawn.md\n' "$RIG_WS" ; return 0 ; }
 	return 1
 }
 PRELUDE
@@ -164,17 +164,17 @@ rigHold(){ ## on|off
 	else rigRun 'AgentsToolsScheduleOverride --override-flag --no holding > /dev/null' ; fi
 }
 rigStarts(){ ## the members whose duty the passes started, in the order they were started
-	LC_ALL=C awk -F '\t' '$1 == "start" { sub( /^work-duty\./, "", $2 ) ; printf "%s ", $2 ; }' "$rigTmp/calls"
+	awk -F '\t' '$1 == "start" { sub( /^work-duty\./, "", $2 ) ; printf "%s ", $2 ; }' "$rigTmp/calls"
 }
 rigCalls(){ ## a line of the call log, whole -- how many times it stands there
-	LC_ALL=C grep -c -x -F -- "$1" "$rigTmp/calls" || :
+	grep -c -x -F -- "$1" "$rigTmp/calls" || :
 }
 rigReview(){ printf -- '---\ntype: task\nowner: magic-coordinator\n---\n\n# rig\n' | rigOwnerBoardPut review task-20261120T000000Z-rig-review.md || rigRefuse "the review item could not be written" ; }
 rigNoReview(){ rm -f "$rigData/board/review"/*.md ; }
 
 echo "-- 1. holding is holding: no duty starts, and only his direct message wakes the coordinator --"
 rigHold on
-rigAssert "the rig is holding: the flags line says so" "$( rigRun 'AgentsToolsScheduleCurrentFlags --current-flags' ; LC_ALL=C grep -c -x 'holding: yes' "$rigTmp/out" || : )" 1
+rigAssert "the rig is holding: the flags line says so" "$( rigRun 'AgentsToolsScheduleCurrentFlags --current-flags' ; grep -c -x 'holding: yes' "$rigTmp/out" || : )" 1
 rigReview
 rigPasses
 rigAssert "the board has a review item: no duty is started, the board's news wakes nothing under a hold" "$( rigStarts )" ""
@@ -206,7 +206,7 @@ rigAssert "every live duty is told to go in each pass, the coordinator's include
 
 echo "-- 3. the controls: the same rig with no hold --"
 rigHold off
-rigAssert "the flags line says no hold" "$( rigRun 'AgentsToolsScheduleCurrentFlags --current-flags' ; LC_ALL=C grep -c -x 'holding: no' "$rigTmp/out" || : )" 1
+rigAssert "the flags line says no hold" "$( rigRun 'AgentsToolsScheduleCurrentFlags --current-flags' ; grep -c -x 'holding: no' "$rigTmp/out" || : )" 1
 rigReview
 rigPasses
 rigAssert "with a review item the whole roster is started, the coordinator first" "$( rigStarts )" "magic-coordinator keeper-rig-one keeper-rig-two "
@@ -232,7 +232,7 @@ rigHold off
 rigReview
 rigPasses
 rigAssert "after the hold is lifted the roster is started again" "$( rigStarts )" "magic-coordinator keeper-rig-one keeper-rig-two "
-rigAssert "and the pass no longer says it is holding" "$( LC_ALL=C grep -c 'holding:' "$rigTmp/out" || : )" 0
+rigAssert "and the pass no longer says it is holding" "$( grep -c 'holding:' "$rigTmp/out" || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULE HOLD FLOOR CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

@@ -71,11 +71,11 @@ rigSeedList(){ ## the item text
 		bash -c '. "$1" || exit 1 ; AgentsToolsCheckListSeed rig-child "$2" ""' rig "$rigSeed" "$rigMember" > /dev/null 2>&1 )
 }
 ## Line n of the list as stored.
-rigLine(){ LC_ALL=C awk -v want="$1" '/^- \[[ x~]\] / { if ( ++n == want ) { print ; exit ; } ; }' "$rigList" 2> /dev/null ; }
+rigLine(){ awk -v want="$1" '/^- \[[ x~]\] / { if ( ++n == want ) { print ; exit ; } ; }' "$rigList" 2> /dev/null ; }
 ## The list and its marks as they stand, for a comparison byte for byte.
 rigSnap(){ cat "$rigList" 2> /dev/null ; printf '%s\n' '--marks--' ; cat "$rigMarks" 2> /dev/null ; }
 ## The list and its marks with line n of the list left out.
-rigSnapBut(){ LC_ALL=C awk -v skip="$1" '/^- \[[ x~]\] / { if ( ++n == skip ) next ; } { print ; }' "$rigList" 2> /dev/null ; printf '%s\n' '--marks--' ; cat "$rigMarks" 2> /dev/null ; }
+rigSnapBut(){ awk -v skip="$1" '/^- \[[ x~]\] / { if ( ++n == skip ) next ; } { print ; }' "$rigList" 2> /dev/null ; printf '%s\n' '--marks--' ; cat "$rigMarks" 2> /dev/null ; }
 
 rigSeedList RIG-PARENT-ITEM
 rigCall '{"todos":[{"content":"RIG-ALPHA","status":"pending","activeForm":"Doing alpha","due":"2030-01-01 10:00 +0000"},{"content":"RIG-BETA","status":"pending","activeForm":"Doing beta"},{"content":"RIG-GAMMA","status":"in_progress","activeForm":"Doing gamma"},{"content":"RIG-GAMMA-TWO","status":"pending","activeForm":"Doing gamma two"}]}' > /dev/null
@@ -84,7 +84,7 @@ rigCall '{"todos":[{"content":"RIG-ALPHA","status":"pending","activeForm":"Doing
 echo "-- 1. by number: that one line changes, the rest stays byte for byte --"
 rigBefore="$( rigSnapBut 2 )"
 rigOut="$( rigCall '{"item":2,"status":"completed"}' )"
-rigAssert "the result says which item, and how it now reads" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'OK: item 2 of the checklist of rig-runner in session rig-child is now: - [x] RIG-BETA' )" 1
+rigAssert "the result says which item, and how it now reads" "$( printf '%s\n' "$rigOut" | grep -c -F 'OK: item 2 of the checklist of rig-runner in session rig-child is now: - [x] RIG-BETA' )" 1
 rigAssert "item 2 is closed"                                 "$( rigLine 2 )" "- [x] RIG-BETA"
 rigAssert "every other line and the marks are as they were"  "$( [ "$( rigSnapBut 2 )" = "$rigBefore" ] && printf same || printf changed )" same
 
@@ -104,7 +104,7 @@ rigAssert "and RIG-GAMMA-TWO, whose text it begins, is not"  "$( rigLine 4 )" "-
 echo "-- 5. a parent's item is closed by it, and keeps its mark --"
 rigCall '{"item":"RIG-PARENT","status":"completed"}' > /dev/null
 rigAssert "the parent's item is closed"                      "$( rigLine 5 )" "- [x] RIG-PARENT-ITEM"
-rigAssert "its mark is still the parent's"                   "$( LC_ALL=C grep -c -x -F -- "parent	RIG-PARENT-ITEM" "$rigMarks" 2> /dev/null )" 1
+rigAssert "its mark is still the parent's"                   "$( grep -c -x -F -- "parent	RIG-PARENT-ITEM" "$rigMarks" 2> /dev/null )" 1
 
 echo "-- 6. refused, the list and its marks unchanged --"
 for rigBad in '{"item":4,"status":"in_progress"}' '{"item":9,"status":"completed"}' '{"item":0,"status":"completed"}' \
@@ -115,17 +115,17 @@ for rigBad in '{"item":4,"status":"in_progress"}' '{"item":9,"status":"completed
 	rigAssert "refused: $rigBad" "$( case "$rigOut" in (ERROR:*'Nothing was written.'*) printf refused ;; (*) printf '%s' "${rigOut%%$'\n'*}" ;; esac ):$( [ "$( rigSnap )" = "$rigBefore" ] && printf same || printf changed )" "refused:same"
 done
 rigOut="$( rigCall '{"item":"RIG-","status":"completed"}' )"
-rigAssert "a text start of several items names their numbers" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'items 1, 2, 3, 4, 5' )" 1
+rigAssert "a text start of several items names their numbers" "$( printf '%s\n' "$rigOut" | grep -c -F 'items 1, 2, 3, 4, 5' )" 1
 
 echo "-- 7. several items in one BatchTools call --"
 rigOut="$( rigTool BatchTools '{"calls":[{"tool":"CheckList","arguments":{"item":"RIG-GAMMA-TWO","status":"completed"}},{"tool":"CheckList","arguments":{"item":1,"status":"completed"}}]}' )"
-rigAssert "both entries are ok"                              "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^BATCH-ENTRY: [12] CheckList ok' )" 2
+rigAssert "both entries are ok"                              "$( printf '%s\n' "$rigOut" | grep -c '^BATCH-ENTRY: [12] CheckList ok' )" 2
 rigAssert "and both items are closed"                        "$( rigLine 4 ) / $( rigLine 1 )" "- [x] RIG-GAMMA-TWO / - [x] RIG-ALPHA"
 
 echo "-- 8. the served declaration --"
 rigDecl="$( LC_ALL=C grep -F '"name":"CheckList"' "$rigWire" )"
-rigAssert "CheckList declares item"                          "$( printf '%s' "$rigDecl" | LC_ALL=C grep -c -F '"item":{' )" 1
-rigAssert "and says several items go in one BatchTools call" "$( printf '%s' "$rigDecl" | LC_ALL=C grep -c -F 'one CheckList call each, in one BatchTools call' )" 1
+rigAssert "CheckList declares item"                          "$( printf '%s' "$rigDecl" | grep -c -F '"item":{' )" 1
+rigAssert "and says several items go in one BatchTools call" "$( printf '%s' "$rigDecl" | grep -c -F 'one CheckList call each, in one BatchTools call' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS CHECKLIST ITEM CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

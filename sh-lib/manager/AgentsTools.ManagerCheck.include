@@ -145,13 +145,13 @@ case "$1" in
 					## Each with when it began, under the pid of its check, so that what is still there
 					## later is known to be that process.
 					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
-					endKept="$endKept$( printf '%s\n' $endFound | AgentsToolsRunProcessesBegan 2> /dev/null | LC_ALL=C awk -v endPid="$endPid" '{ print endPid, $0 ; }' )"$'\n'
+					endKept="$endKept$( printf '%s\n' $endFound | AgentsToolsRunProcessesBegan 2> /dev/null | awk -v endPid="$endPid" '{ print endPid, $0 ; }' )"$'\n'
 					kill -TERM $endFound 2> /dev/null
 				done
 				sleep 2
 				for runPid in $runAlive ; do
 					endPid="${runPid#*|}" ; endPid="${endPid%%|*}"
-					endLeft="$( AgentsToolsRunGroupLeft "$endPid" "$( printf '%s\n' "$endKept" | LC_ALL=C awk -v endPid="$endPid" '$1 == endPid { print $2, $3 ; }' )" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+					endLeft="$( AgentsToolsRunGroupLeft "$endPid" "$( printf '%s\n' "$endKept" | awk -v endPid="$endPid" '$1 == endPid { print $2, $3 ; }' )" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 					[ -z "${endLeft// /}" ] || kill -KILL $endLeft 2> /dev/null
 				done
 				break
@@ -163,7 +163,7 @@ case "$1" in
 		runRows="$( AgentsToolsManagerCheckRows "$runFolder" "$runWanted" "$runSeconds" )"
 		rm -rf -- "$runFolder"
 		[ -z "$runRows" ] || printf '%s\n' "$runRows"
-		printf '%s\n' "$runRows" | LC_ALL=C awk -F'\t' -v OFS='\t' -v took="$(( SECONDS - runBegan ))" '$1 == "check" { checks++ ; state[$6]++ ; } END { print "summary", checks + 0, state["ok"] + 0, state["warn"] + 0, state["fail"] + 0, state["skipped"] + 0, took ; }'
+		printf '%s\n' "$runRows" | awk -F'\t' -v OFS='\t' -v took="$(( SECONDS - runBegan ))" '$1 == "check" { checks++ ; state[$6]++ ; } END { print "summary", checks + 0, state["ok"] + 0, state["warn"] + 0, state["fail"] + 0, state["skipped"] + 0, took ; }'
 		return 0
 	;;
 

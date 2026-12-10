@@ -11,7 +11,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subject by its function's name, wherever its include stands.
-rigLib="$( LC_ALL=C grep -l '^AgentsToolsRegistryPendingRepliesCurrent()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+rigLib="$( grep -l '^AgentsToolsRegistryPendingRepliesCurrent()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsRegistryPendingRepliesCurrent"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsPendingRepliesRegistryOnChangeCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -58,10 +58,10 @@ rigRebuild(){ ## the rebuild as the tooling runs it, the shim first on PATH; pri
 	: > "$rigTmp/awk.log"
 	( PATH="$rigTmp/shim:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" bash -c '. "$1" ; AgentsToolsRegistryPendingRepliesCurrent' rig "$rigLib" ) \
 		|| rigRefuse "the rebuild failed"
-	LC_ALL=C awk 'index( $0, "AgentsRegistryHeaderRows.awk" ) { rowsRuns++ ; } END { print rowsRuns + 0 ; }' "$rigTmp/awk.log"
+	awk 'index( $0, "AgentsRegistryHeaderRows.awk" ) { rowsRuns++ ; } END { print rowsRuns + 0 ; }' "$rigTmp/awk.log"
 }
 rigRows(){ ## the registry rows that hold a word
-	LC_ALL=C awk -v rowWord="$1" 'index( $0, rowWord ) { rowCount++ ; } END { print rowCount + 0 ; }' "$rigWs/.local/agents/pending-replies.registry"
+	awk -v rowWord="$1" 'index( $0, rowWord ) { rowCount++ ; } END { print rowCount + 0 ; }' "$rigWs/.local/agents/pending-replies.registry"
 }
 rigAskA="$( head -1 "$rigTmp/open-ask-a.out" )"
 

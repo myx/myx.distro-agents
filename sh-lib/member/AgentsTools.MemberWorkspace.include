@@ -86,7 +86,7 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 	esac
 	[ -f "$resolveIndex" ] || return 0
 	resolveHere="$( cd "$MMDAPP" 2>/dev/null && pwd )" || resolveHere="${MMDAPP%/}"
-	resolveRows="$( LC_ALL=C awk -F'\t' -v who="$resolveMember" -v here="$resolveHere" '
+	resolveRows="$( awk -F'\t' -v who="$resolveMember" -v here="$resolveHere" '
 		NF < 5 { next ; }
 		$2 == here { tracked = 1 ; }
 		$1 == who {
@@ -109,8 +109,8 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 	resolveTracked="$( LocalToolsPlacesWorkspaceRoots )"
 	## A workspace this machine knows by the tooling's own record is tracked too: the places API lists what a person registered, and a
 	## workspace an invited member came from is often known only there.
-	resolveTracked="$resolveTracked"$'\n'"$( LC_ALL=C awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null )"
-	resolveHome="$( LC_ALL=C awk -F'\t' -v who="$resolveMember" '$1 == who { print $2 ; exit ; }' "${HOME:-}/.agents/magic-team/member-homes.registry" 2> /dev/null )" || :
+	resolveTracked="$resolveTracked"$'\n'"$( awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null )"
+	resolveHome="$( awk -F'\t' -v who="$resolveMember" '$1 == who { print $2 ; exit ; }' "${HOME:-}/.agents/magic-team/member-homes.registry" 2> /dev/null )" || :
 	for resolveWanted in home source-symlink any ; do
 		while IFS=$'\t' read -r resolveRoot resolveKind ; do
 			[ -n "$resolveRoot" ] || continue
@@ -126,7 +126,7 @@ AgentsToolsMemberWorkspaceResolve(){ ## member, operation
 		[ -z "$resolvePath" ] || break
 	done
 	if [ -z "$resolvePath" ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $resolveOp: member '$resolveMember' is in the team members index but is present in no tracked workspace -- nothing was done. It was asked for from ${MMDAPP%/}, where it is not set up, and its own workspace was looked for among the tracked workspaces of this machine (${HOME:-}/.agents/magic-team), which hold none of: $( printf '%s\n' "$resolveRows" | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", sep, $1 ; sep = ", " ; }' )" >&2
+		echo "⛔ ERROR: $MDSC_CMD $resolveOp: member '$resolveMember' is in the team members index but is present in no tracked workspace -- nothing was done. It was asked for from ${MMDAPP%/}, where it is not set up, and its own workspace was looked for among the tracked workspaces of this machine (${HOME:-}/.agents/magic-team), which hold none of: $( printf '%s\n' "$resolveRows" | awk -F'\t' 'NF { printf "%s%s", sep, $1 ; sep = ", " ; }' )" >&2
 		return 1
 	fi
 	if [ ! -d "$resolvePath" ] ; then
@@ -157,7 +157,7 @@ AgentsToolsWorkspaceByName(){ ## name
 		case "|$bySeen|" in *"|$byRoot|"*) continue ;; esac
 		bySeen="$bySeen$byRoot|"
 		byCount=$(( byCount + 1 )) ; byFound="$byFound${byFound:+, }$byRoot"
-	done <<< "$( { LocalToolsPlacesWorkspaceRoots 2> /dev/null ; LC_ALL=C awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null ; } )"
+	done <<< "$( { LocalToolsPlacesWorkspaceRoots 2> /dev/null ; awk 'NF == 1 && $1 != "" { gsub( /\/+$/, "", $1 ) ; print $1 ; }' "${HOME:-}/.agents/magic-team/known-workspaces.registry" 2> /dev/null ; } )"
 	case "$byCount" in
 		0) printf 'no workspace this machine knows has that name (%s)' "${HOME:-}/.agents/magic-team" ; return 1 ;;
 		1) ;;

@@ -81,16 +81,16 @@ rigSpawn(){ ## routine short name, joined|new
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy "$@"
 		' rig-start-warning keeper-rig --routine "$1" "${spawnSession[@]}" --dispatch-doc:none --wait <<< "RIG-TASK-TEXT" > "$rigTmp/spawn.out" 2>&1 || rigRc=$?
-	rigInquiries="$( ls "$rigData"/inboxes/magic-coordinator/incoming/inquiry-* 2> /dev/null | LC_ALL=C grep -c . || : )"
-	rigWarned="$( LC_ALL=C grep -h -c '^start-warning: tracking-item' "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C awk '{ n += $1 ; } END { print n + 0 ; }' )"
-	rigItems="$( find "$rigData/board" -type f -name '*.md' 2> /dev/null | LC_ALL=C grep -c . || : )"
+	rigInquiries="$( ls "$rigData"/inboxes/magic-coordinator/incoming/inquiry-* 2> /dev/null | grep -c . || : )"
+	rigWarned="$( grep -h -c '^start-warning: tracking-item' "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | awk '{ n += $1 ; } END { print n + 0 ; }' )"
+	rigItems="$( find "$rigData/board" -type f -name '*.md' 2> /dev/null | grep -c . || : )"
 }
 
 echo "-- 1-4. a joined start of a routine that requires an item, with none --"
 rigSpawn needsitem joined
 rigAssert "the start goes on: exit 0, the run briefed" "$rigRc:$( [ -e "$rigTmp/brief.keeper-rig" ] && echo briefed || echo none )" "0:briefed"
-rigAssert "it says the warning, naming the routine" "$( LC_ALL=C grep -c 'WARNING: magic-team.needsitem.routine.md: tracking-item' "$rigTmp/spawn.out" )" "1"
-rigAssert "one inquiry in magic-coordinator's inbox, naming the routine and the requirement" "$rigInquiries:$( LC_ALL=C grep -l -F 'magic-team.needsitem.routine.md' "$rigData"/inboxes/magic-coordinator/incoming/inquiry-* 2> /dev/null | LC_ALL=C grep -c . ):$( LC_ALL=C grep -l -F 'tracking-item' "$rigData"/inboxes/magic-coordinator/incoming/inquiry-* 2> /dev/null | LC_ALL=C grep -c . )" "1:1:1"
+rigAssert "it says the warning, naming the routine" "$( grep -c 'WARNING: magic-team.needsitem.routine.md: tracking-item' "$rigTmp/spawn.out" )" "1"
+rigAssert "one inquiry in magic-coordinator's inbox, naming the routine and the requirement" "$rigInquiries:$( grep -l -F 'magic-team.needsitem.routine.md' "$rigData"/inboxes/magic-coordinator/incoming/inquiry-* 2> /dev/null | grep -c . ):$( grep -l -F 'tracking-item' "$rigData"/inboxes/magic-coordinator/incoming/inquiry-* 2> /dev/null | grep -c . )" "1:1:1"
 rigAssert "the run's record carries one start-warning:" "$rigWarned" "1"
 
 echo "-- 5. controls --"

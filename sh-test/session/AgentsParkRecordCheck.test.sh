@@ -48,7 +48,7 @@ rigView(){ ## the registry's agent view, and its session view
 		bash -c '. "$1" ; AgentsToolsRegistryRenderSpawnedSessions "$2"' rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" "$1" 2>&1
 }
 rigStateOf(){ ## view output, spawn id -- the state column of that row
-	printf '%s\n' "$1" | LC_ALL=C awk -v want="$2" '$8 == want { print $13 ; }' | head -1
+	printf '%s\n' "$1" | awk -v want="$2" '$8 == want { print $13 ; }' | head -1
 }
 
 echo "-- 1. a parked run's record reads parked in the view (S27.2) --"
@@ -58,7 +58,7 @@ rigRecord rig-done rig-done-$$ spawn-succeeded
 rigOut="$( rigView agents )"
 rigAssert "the parked row reads parked"                   "$( rigStateOf "$rigOut" "rig-parked-$$" )" "parked"
 rigAssert "the settled row still reads finished"          "$( rigStateOf "$rigOut" "rig-done-$$" )" "finished"
-rigAssert "the session view reads it too"                 "$( rigView sessions | LC_ALL=C awk 'index( $0, "parked" ) { found++ ; } END { print found + 0 ; }' )" 1
+rigAssert "the session view reads it too"                 "$( rigView sessions | awk 'index( $0, "parked" ) { found++ ; } END { print found + 0 ; }' )" 1
 
 echo "-- 2. a control: the mark taken away leaves it finished again --"
 rm -f "$rigWs/.local/agents/sessions/rig-parked-$$/parked"
@@ -75,7 +75,7 @@ mkdir -p "$rigWs/.local/agents/sessions/rig-closing-$$"
 	MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SPAWN_AGENT=magic-coordinator \
 	bash -c '. "$1" ; AgentsToolsSpawnProxyCloseSandbox "$2" succeeded 0 "the rig closed it"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.include" \
 	"$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" ) > /dev/null 2>&1
-rigAssert "the record is closed"                          "$( LC_ALL=C sed -n 's/^status: //p' "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" | head -1 )" "spawn-succeeded"
+rigAssert "the record is closed"                          "$( sed -n 's/^status: //p' "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" | head -1 )" "spawn-succeeded"
 rigAssert "and its mark is gone"                          "$( [ -f "$rigWs/.local/agents/sessions/rig-closing-$$/parked" ] && printf present || printf gone )" "gone"
 rigAssert "so the row reads finished, not parked" "$( rigStateOf "$( rigView agents )" "rig-closing-$$" )" "finished"
 

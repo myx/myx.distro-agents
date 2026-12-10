@@ -54,24 +54,24 @@ rigArm(){ ## answers value, message
 		'
 }
 rigRecord(){ ## the handler's name in the record, or nothing
-	LC_ALL=C awk -F'\t' 'NR == 1 { print $1 ; }' "$rigTmp/arm.record" 2> /dev/null
+	awk -F'\t' 'NR == 1 { print $1 ; }' "$rigTmp/arm.record" 2> /dev/null
 }
 rigRecordFirst(){ ## the handler's own first argument, or nothing
-	LC_ALL=C awk -F'\t' 'NR == 1 { print $2 ; }' "$rigTmp/arm.record" 2> /dev/null
+	awk -F'\t' 'NR == 1 { print $2 ; }' "$rigTmp/arm.record" 2> /dev/null
 }
 rigRecordArgs(){ ## every argument the handler recorded, or nothing
-	LC_ALL=C awk -F'\t' 'NR == 1 { print $3 ; }' "$rigTmp/arm.record" 2> /dev/null
+	awk -F'\t' 'NR == 1 { print $3 ; }' "$rigTmp/arm.record" 2> /dev/null
 }
 rigRecordCount(){ ## how many handler calls the record holds
-	LC_ALL=C awk 'END { print NR ; }' "$rigTmp/arm.record" 2> /dev/null
+	awk 'END { print NR ; }' "$rigTmp/arm.record" 2> /dev/null
 }
 
 echo "-- 0. the recorder tells a call from no call --"
 ## The instrument's own control: the same read over a record holding one call and over one holding none must differ.
 : > "$rigTmp/control.record"
-rigControlEmpty="$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/control.record" )"
+rigControlEmpty="$( awk 'END { print NR ; }' "$rigTmp/control.record" )"
 printf 'send\tC0RIG\tthe call\n' > "$rigTmp/control.record"
-rigControlHeld="$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/control.record" )"
+rigControlHeld="$( awk 'END { print NR ; }' "$rigTmp/control.record" )"
 rigAssert "the recorder answers both ways, so a silence it shows is the answer's" "$rigControlEmpty/$rigControlHeld" '0/1'
 
 echo "-- 1. the arm hands each answers value on by its service --"
@@ -109,13 +109,13 @@ rigDriver(){ ## channel-id, member, body -- prints what the dispatch printed, le
 		'
 }
 rigDriverRecord(){ ## the driver the dispatch reached, or nothing
-	LC_ALL=C awk -F'\t' 'NR == 1 { print $1 ; }' "$rigTmp/driver.record" 2> /dev/null
+	awk -F'\t' 'NR == 1 { print $1 ; }' "$rigTmp/driver.record" 2> /dev/null
 }
 rigDriverArgs(){ ## every argument the driver was given, or nothing
-	LC_ALL=C awk -F'\t' 'NR == 1 { print $2 ; }' "$rigTmp/driver.record" 2> /dev/null
+	awk -F'\t' 'NR == 1 { print $2 ; }' "$rigTmp/driver.record" 2> /dev/null
 }
 rigDriverCount(){ ## how many driver calls the record holds
-	LC_ALL=C awk 'END { print NR ; }' "$rigTmp/driver.record" 2> /dev/null
+	awk 'END { print NR ; }' "$rigTmp/driver.record" 2> /dev/null
 }
 rigDriver 'email:rig@rig.invalid:17' keeper-rig 'the answer' > /dev/null 2>&1
 rigAssert "an email answer reaches the email driver" "$( rigDriverRecord )" email

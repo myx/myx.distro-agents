@@ -82,7 +82,7 @@ rigVerdict(){ ## fixed strings the answer must name... -- `0` where it passed, e
 	if [ "$rigRc" -eq 0 ] ; then printf '0' ; return ; fi
 	verdictText="refused"
 	for verdictName in "$@" ; do
-		if LC_ALL=C grep -q -F -- "$verdictName" "$rigTmp/said" ; then verdictText="$verdictText $verdictName" ; else verdictText="$verdictText (not-named:$verdictName)" ; fi
+		if grep -q -F -- "$verdictName" "$rigTmp/said" ; then verdictText="$verdictText $verdictName" ; else verdictText="$verdictText (not-named:$verdictName)" ; fi
 	done
 	printf '%s' "$verdictText"
 }
@@ -109,11 +109,11 @@ rigAssert "the key and a heading missing: both named"           "$( rigVerdict r
 
 echo "-- 2b. the optional keys may be left out --"
 rigAssert "the complete routine carries none of tracking-item:, operations:, start-context:, nor requires:, and passes" \
-	"$( LC_ALL=C grep -c -E '^(tracking-item|operations|start-context|requires):' "$( rigFile complete )" ):$( rigRun "$( rigFile complete )" ; printf '%s' "$rigRc" )" "0:0"
+	"$( grep -c -E '^(tracking-item|operations|start-context|requires):' "$( rigFile complete )" ):$( rigRun "$( rigFile complete )" ; printf '%s' "$rigRc" )" "0:0"
 
 ## The complete routine with extra frontmatter lines (a line a key, `\n` between them), as a routine of the given name.
 rigWith(){ ## name, frontmatter lines
-	EXTRA="$2" LC_ALL=C awk '{ print ; } $0 == "requires-session-kind: coworking" { printf "%s\n", ENVIRON["EXTRA"] ; }' "$( rigFile complete )" > "$rigTmp/routines/magic-tester.$1.routine.md"
+	EXTRA="$2" awk '{ print ; } $0 == "requires-session-kind: coworking" { printf "%s\n", ENVIRON["EXTRA"] ; }' "$( rigFile complete )" > "$rigTmp/routines/magic-tester.$1.routine.md"
 }
 rigWithRun(){ ## name, frontmatter lines -- one run of it
 	rigWith "$1" "$2" ; rigRun "$( rigFile "$1" )"
@@ -185,7 +185,7 @@ echo "-- 2f. runs-at: beside an executors the autorun skips --"
 ## multi-member routine (AgentsToolsScheduleAutorun). The pairing is refused by the validator, so the author is told.
 ## One named executor beside the same runs-at is the control: the same routine shape, and the rule turns the rest away.
 rigAutorun(){ ## name, executors (empty leaves the key out), runs-at, [no-kind] -- the complete routine, those keys
-	LC_ALL=C awk -v ex="$2" -v at="$3" -v noKind="${4:-}" '
+	awk -v ex="$2" -v at="$3" -v noKind="${4:-}" '
 		$0 == "executors: magic-tester" { if ( ex != "" ) { print "executors: " ex ; } ; next }
 		$0 == "runs-at: none" { print "runs-at: " at ; next }
 		noKind != "" && $0 == "requires-session-kind: coworking" { next }
@@ -193,7 +193,7 @@ rigAutorun(){ ## name, executors (empty leaves the key out), runs-at, [no-kind] 
 	' "$( rigFile complete )" > "$rigTmp/routines/magic-tester.$1.routine.md"
 }
 rigAtRow(){ ## -- the runs-at: rows the last call said, the reason cut, then its rc
-	printf '%s rc=%s' "$( LC_ALL=C grep -E '^[^ ]+:[0-9]+: runs-at: ' "$rigTmp/said" | LC_ALL=C sed 's/^[^ ]*:[0-9]*: runs-at: //' | LC_ALL=C sed 's/ starts nothing:.*//' )" "$rigRc"
+	printf '%s rc=%s' "$( LC_ALL=C grep -E '^[^ ]+:[0-9]+: runs-at: ' "$rigTmp/said" | LC_ALL=C sed 's/^[^ ]*:[0-9]*: runs-at: //' | sed 's/ starts nothing:.*//' )" "$rigRc"
 }
 rigAutorun one-executor magic-tester 'workdays 09:30'
 rigRun "$( rigFile one-executor )"
@@ -202,7 +202,7 @@ rigAutorun team-executor magic-team 'workdays 09:30'
 rigRun "$( rigFile team-executor )"
 rigAssert "executors: magic-team beside runs-at: refused, both keys named" \
 	"$( rigAtRow )" "runs-at: workdays 09:30 beside executors: magic-team rc=1"
-rigAssert "...and the row says what to write instead"              "$( LC_ALL=C grep -c -F 'name the one member that starts it, or write runs-at: none' "$rigTmp/said" )" "1"
+rigAssert "...and the row says what to write instead"              "$( grep -c -F 'name the one member that starts it, or write runs-at: none' "$rigTmp/said" )" "1"
 rigAutorun star-executor '*' 'workdays 09:30'
 rigRun "$( rigFile star-executor )"
 rigAssert "executors: * beside runs-at: refused, both keys named" "$( rigAtRow )" "runs-at: workdays 09:30 beside executors: * rc=1"

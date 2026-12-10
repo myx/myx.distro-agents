@@ -32,13 +32,13 @@ AgentsSlackIdentitiesFileInto(){ ## variable -- the store of this workspace, mov
 AgentsSlackIdentityRows(){
 	local rowsFile ; AgentsSlackIdentitiesFileInto rowsFile
 	[ -s "$rowsFile" ] || return 0
-	LC_ALL=C awk 'index( $0, "=" ) > 1' "$rowsFile"
+	awk 'index( $0, "=" ) > 1' "$rowsFile"
 }
 AgentsSlackIdentityId(){ ## member
-	AgentsSlackIdentityRows | LC_ALL=C awk -F= -v who="$1" '$1 == who && $2 != "-" && $2 != "" { print $2 ; exit ; }'
+	AgentsSlackIdentityRows | awk -F= -v who="$1" '$1 == who && $2 != "-" && $2 != "" { print $2 ; exit ; }'
 }
 AgentsSlackIdentityMember(){ ## user id, --not-owner to pass the human-owner by
-	AgentsSlackIdentityRows | LC_ALL=C awk -F= -v id="$1" -v notOwner="${2:-}" '$2 == id && !( notOwner != "" && $1 == "human-owner" ) { print $1 ; exit ; }'
+	AgentsSlackIdentityRows | awk -F= -v id="$1" -v notOwner="${2:-}" '$2 == id && !( notOwner != "" && $1 == "human-owner" ) { print $1 ; exit ; }'
 }
 AgentsSlackIdentityTeamIds(){
 	AgentsSlackIdentityRows | LC_ALL=C awk -F= '$2 ~ /^U[A-Z0-9]+$/ { print $2 ; }'
@@ -103,7 +103,7 @@ AgentsToolsCommsSlackMentionRowBackfill(){ ## member, user id
 	local backfillFile ; AgentsSlackIdentitiesFileInto backfillFile
 	local backfillRow
 	backfillRow="$1=$2=$( AgentsToolsCommsSlackMentionAccountColumns "$1" "$2" "$( [ "$1" != "human-owner" ] || printf magic-coordinator )" )"
-	LC_ALL=C awk -F= -v who="$1" -v row="$backfillRow" '$1 == who { print row ; next ; } { print ; }' "$backfillFile" > "$backfillFile.new" 2> /dev/null \
+	awk -F= -v who="$1" -v row="$backfillRow" '$1 == who { print row ; next ; } { print ; }' "$backfillFile" > "$backfillFile.new" 2> /dev/null \
 		&& chmod 600 "$backfillFile.new" 2> /dev/null && mv -f "$backfillFile.new" "$backfillFile" 2> /dev/null || rm -f "$backfillFile.new" 2> /dev/null || :
 }
 ## One member's Slack user id, for a real mention element; nothing at all when
@@ -122,19 +122,19 @@ AgentsToolsCommsSlackMentionUserId(){
 	type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	lockAdvanceNote="$( AgentsToolsInboxNotePath magic-coordinator note-20260809T154715Z-advance-state-and-lock.md )"
 	lockHeartbeatNote="$( AgentsToolsInboxNotePath magic-coordinator note-20260809T155000Z-heartbeat-state-and-lock.md )"
-	lockGen="$( LC_ALL=C cat "$lockAdvanceNote" "$lockHeartbeatNote" 2> /dev/null | cksum )"
-	if [ "$lockGen" != "$( LC_ALL=C head -n 1 "$cacheFile" 2> /dev/null )" ] ; then
+	lockGen="$( cat "$lockAdvanceNote" "$lockHeartbeatNote" 2> /dev/null | cksum )"
+	if [ "$lockGen" != "$( head -n 1 "$cacheFile" 2> /dev/null )" ] ; then
 		printf '%s\n' "$lockGen" > "$cacheFile" 2> /dev/null || :
 		## A cache, not a config scope, so it does not take the scope mode; a plain redirect would leave it at the umask.
 		chmod 600 "$cacheFile" 2> /dev/null || :
 	fi
 	local cachedId
-	cachedId="$( LC_ALL=C awk -F= -v who="$1" '$1 == who { cachedId = $2 ; } END { print cachedId ; }' "$cacheFile" 2> /dev/null )" || :
+	cachedId="$( awk -F= -v who="$1" '$1 == who { cachedId = $2 ; } END { print cachedId ; }' "$cacheFile" 2> /dev/null )" || :
 	if [ -n "$cachedId" ] ; then
 		if [ "$cachedId" != "-" ] ; then
 			printf '%s\n' "$cachedId"
 			## A row from before the account columns is completed once, after the id is already out.
-			[ "$( LC_ALL=C awk -F= -v who="$1" '$1 == who { cols = NF ; } END { print cols + 0 ; }' "$cacheFile" 2> /dev/null )" -ge 6 ] || AgentsToolsCommsSlackMentionRowBackfill "$1" "$cachedId"
+			[ "$( awk -F= -v who="$1" '$1 == who { cols = NF ; } END { print cols + 0 ; }' "$cacheFile" 2> /dev/null )" -ge 6 ] || AgentsToolsCommsSlackMentionRowBackfill "$1" "$cachedId"
 		fi
 		return 0
 	fi
@@ -147,7 +147,7 @@ AgentsToolsCommsSlackMentionUserId(){
 		authResp="$( curl -sS --connect-timeout 10 --max-time 30 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $memberToken" 2> /dev/null )" || :
 		memberId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 	elif [ "$1" = "human-owner" ] ; then
-		memberId="$( DistroAgentsToolsResolveTarget human-owner | LC_ALL=C sed -n 's/^CHANNEL=//p' )" || :
+		memberId="$( DistroAgentsToolsResolveTarget human-owner | sed -n 's/^CHANNEL=//p' )" || :
 		## Only a user id, U… or W…, is an account. A DM conversation id is not one, and
 		## the member degrades to plain text rather than mentioning a channel.
 		case "$memberId" in

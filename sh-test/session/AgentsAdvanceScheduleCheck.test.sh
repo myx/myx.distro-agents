@@ -38,7 +38,7 @@ rigScheduleSetup 1
 rigNow=1792404000 ; rigEnd=$(( rigNow - 3600 ))
 rigAt "$rigNow"
 ## The real advance routine, but for its scan (a check of the loop does not need it) and its executors' cli: the lock note is the coordinator's standing one.
-LC_ALL=C sed -e 's/^input-scan-def: .*$/input-scan-def: none/' "$rigPackage/skillset/magic-team/magic-team/magic-team.advance.routine.md" > "$rigSkills/magic-team/magic-team.advance.routine.md" \
+sed -e 's/^input-scan-def: .*$/input-scan-def: none/' "$rigPackage/skillset/magic-team/magic-team/magic-team.advance.routine.md" > "$rigSkills/magic-team/magic-team.advance.routine.md" \
 	|| rigRefuse "the advance routine is not in the package skillset"
 rigInbox="$rigData/inboxes/magic-coordinator/incoming"
 rigAdvanceNote="$rigInbox/note-20260809T154715Z-advance-state-and-lock.md"
@@ -140,7 +140,7 @@ echo "-- 7. control: the same loop does start a routine that has a time --"
 rigAt $(( rigNow + 7 * 86400 ))
 rigRun n16 > /dev/null
 rigAssert "the autorun routine of the rig is started by the same iteration" "$( rigRecordsOf keeper-rig-01.auto.routine.md )" "1"
-rigAssert "the advance routine says runs-at: none" "$( LC_ALL=C grep -c -x 'runs-at: none' "$rigPackage/skillset/magic-team/magic-team/magic-team.advance.routine.md" 2> /dev/null || :)" "1"
+rigAssert "the advance routine says runs-at: none" "$( grep -c -x 'runs-at: none' "$rigPackage/skillset/magic-team/magic-team/magic-team.advance.routine.md" 2> /dev/null || :)" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ADVANCE SCHEDULE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -18,7 +18,7 @@ rigRoot(){ ## reactions annotations -- Q224's own post, with those reactions on 
 }
 rigVerdict(){ ## reactions annotations, the reply lines after the root -- the verdict and its author, read with the team account among those that answer
 	{ rigRoot "$1" ; printf '%s' "$2" ; } \
-		| LC_ALL=C awk -v rootTs=1794985734.592889 -v askingUsers="" -v fromUsers="U0KGBC75G U0C4JFNT4Q7 magic-coordinator" -v tag="" -v threadCount=1 -v others="" \
+		| awk -v rootTs=1794985734.592889 -v askingUsers="" -v fromUsers="U0KGBC75G U0C4JFNT4Q7 magic-coordinator" -v tag="" -v threadCount=1 -v others="" \
 			-f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/slack/AgentsSlackThreadAnswers.awk" 2> /dev/null \
 		| MDAT_VERDICT_KIND=question MDAT_VERDICT_SELECT=one MDAT_VERDICT_OPTIONS=$'run — reclaim space then install/updates on the six hosts, read back from each\nhold — no host is touched, and the six stay as they read' \
 			MDAT_VERDICT_AUTHORS="U0KGBC75G U0C4JFNT4Q7 magic-coordinator" MDAT_VERDICT_ASKING="" LC_ALL=C awk -f "$rigHere/questions/AgentsEscalationVerdict.awk" 2> /dev/null | head -1 | LC_ALL=C cut -f1-2

@@ -50,7 +50,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHas(){ ## file, fixed string -> yes|no
-	if [ -f "$1" ] && LC_ALL=C grep -q -F -e "$2" "$1" ; then echo yes ; else echo no ; fi
+	if [ -f "$1" ] && grep -q -F -e "$2" "$1" ; then echo yes ; else echo no ; fi
 }
 
 ## Runs one call with fresh scenario records; its rc is left in rigRc.
@@ -75,29 +75,29 @@ rigExposure(){ ## label, body-carrying: yes|no
 	fi
 	rigAssert "$1: control, the in-flight scan saw a probe written to the workspace's scratch folder" "$( rigHas "$rigScenario/probe.log" RIG-SCRATCH-PROBE )" yes
 	rigAssert "$1: no temp file held the credential while the call ran" "$( [ -s "$rigScenario/disk.log" ] && cat "$rigScenario/disk.log" || echo none )" none
-	rigAssert "$1: every mdat-* temp file is gone after it" "$( find "$rigWs/.local/temp" -maxdepth 1 -name 'mdat-*' | LC_ALL=C grep -c . )" 0
+	rigAssert "$1: every mdat-* temp file is gone after it" "$( find "$rigWs/.local/temp" -maxdepth 1 -name 'mdat-*' | grep -c . )" 0
 	rigAssert "$1: the credential is nowhere on disk outside the credential files" \
-		"$( LC_ALL=C grep -rl -F -e "$rigSentinel" -e "$rigSentinelB64" "$rigWs" | LC_ALL=C grep -v '/\.local/\.agents/' | LC_ALL=C sed -n 1p )" ""
+		"$( grep -rl -F -e "$rigSentinel" -e "$rigSentinelB64" "$rigWs" | LC_ALL=C grep -v '/\.local/\.agents/' | sed -n 1p )" ""
 }
 
 rigSendLog="$rigWs/.local/agents/comms-slack-send.$( date -u +%Y-%m ).log"
 
 echo "-- a Slack send that succeeds --"
 rigCall ok --slack-send-message --team-member magic-team magic-team --identity-bot "$rigBodyMarker"
-LC_ALL=C grep -q 'chat.postMessage' "$rigScenario/argv.log" 2> /dev/null || rigRefuse "no Slack send reached the fake curl: $( LC_ALL=C grep -v SystemContext "$rigScenario/out" | LC_ALL=C grep -m1 -E "ERROR|WARNING" )"
+grep -q 'chat.postMessage' "$rigScenario/argv.log" 2> /dev/null || rigRefuse "no Slack send reached the fake curl: $( LC_ALL=C grep -v SystemContext "$rigScenario/out" | LC_ALL=C grep -m1 -E "ERROR|WARNING" )"
 rigAssert "slack ok: rc" "$rigRc" 0
 rigExposure "slack ok" yes
 rigAssert "slack ok: control, the body marker reached curl" "$( rigHas "$rigScenario/bodies.log" "$rigBodyMarker" )" yes
-rigAssert "slack ok: the send log has one line" "$( LC_ALL=C awk 'END { print NR ; }' "$rigSendLog" 2> /dev/null )" 1
-rigAssert "slack ok: that line reads ok" "$( LC_ALL=C awk -F '\t' 'END { print $6 ; }' "$rigSendLog" 2> /dev/null )" ok
+rigAssert "slack ok: the send log has one line" "$( awk 'END { print NR ; }' "$rigSendLog" 2> /dev/null )" 1
+rigAssert "slack ok: that line reads ok" "$( awk -F '\t' 'END { print $6 ; }' "$rigSendLog" 2> /dev/null )" ok
 
 echo "-- a Slack send that fails --"
 rigCall fail --slack-send-message --team-member magic-team magic-team --identity-bot "$rigBodyMarker"
 rigAssert "slack fail: rc is non-zero" "$( [ "$rigRc" -ne 0 ] && echo non-zero || echo 0 )" non-zero
 rigExposure "slack fail" yes
-rigAssert "slack fail: the send log has a second line" "$( LC_ALL=C awk 'END { print NR ; }' "$rigSendLog" 2> /dev/null )" 2
-rigAssert "slack fail: that line reads failed" "$( LC_ALL=C awk -F '\t' 'END { print $6 ; }' "$rigSendLog" 2> /dev/null )" failed
-rigAssert "slack fail: its reason carries Slack's error code" "$( LC_ALL=C awk -F '\t' 'END { print ( index( $7, "error=channel_not_found" ) ? "yes" : "no" ) ; }' "$rigSendLog" 2> /dev/null )" yes
+rigAssert "slack fail: the send log has a second line" "$( awk 'END { print NR ; }' "$rigSendLog" 2> /dev/null )" 2
+rigAssert "slack fail: that line reads failed" "$( awk -F '\t' 'END { print $6 ; }' "$rigSendLog" 2> /dev/null )" failed
+rigAssert "slack fail: its reason carries Slack's error code" "$( awk -F '\t' 'END { print ( index( $7, "error=channel_not_found" ) ? "yes" : "no" ) ; }' "$rigSendLog" 2> /dev/null )" yes
 rigAssert "the send log holds no token" "$( rigHas "$rigSendLog" "$rigSentinel" )" no
 rigAssert "the send log holds no body" "$( rigHas "$rigSendLog" "$rigBodyMarker" )" no
 
@@ -105,7 +105,7 @@ rigAdf="{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"c
 
 echo "-- an Atlassian call that succeeds --"
 rigCall ok --client-comms-jira-comment-add --team-member client-rig RIG-1 --body-adf "$rigAdf"
-LC_ALL=C grep -q 'rig.atlassian.invalid' "$rigScenario/argv.log" 2> /dev/null || rigRefuse "no Atlassian call reached the fake curl: $( LC_ALL=C grep -v SystemContext "$rigScenario/out" | LC_ALL=C grep -m1 -E "ERROR|WARNING" )"
+grep -q 'rig.atlassian.invalid' "$rigScenario/argv.log" 2> /dev/null || rigRefuse "no Atlassian call reached the fake curl: $( LC_ALL=C grep -v SystemContext "$rigScenario/out" | LC_ALL=C grep -m1 -E "ERROR|WARNING" )"
 rigAssert "atlassian ok: rc" "$rigRc" 0
 rigExposure "atlassian ok" yes
 
@@ -133,20 +133,20 @@ chmod +x "$rigTmp/hbin/curl"
 	MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 \
 	bash "$rigHere/harness/AgentsUniversalHarness.sh" --access-root "$rigHarnessDir" RIG-TASK-MARKER ) > "$rigHarnessDir/out" 2> "$rigHarnessDir/err" || :
 [ -s "$rigHarnessDir/rounds.log" ] || rigRefuse "the harness made no model call, so its scratch was never observed: $( LC_ALL=C grep -m1 -E 'ERROR' "$rigHarnessDir/err" )"
-rigAssert "the harness scratch was under the workspace's .local/agents/scratch while it ran" "$( LC_ALL=C grep -c '^AgentsUniversalHarness\.' "$rigHarnessDir/scratch.log" 2> /dev/null )" 1
-rigAssert "and it was removed after" "$( find "$rigHarnessDir/.local/agents/scratch" -maxdepth 1 -name 'AgentsUniversalHarness.*' | LC_ALL=C grep -c . )" 0
+rigAssert "the harness scratch was under the workspace's .local/agents/scratch while it ran" "$( grep -c '^AgentsUniversalHarness\.' "$rigHarnessDir/scratch.log" 2> /dev/null )" 1
+rigAssert "and it was removed after" "$( find "$rigHarnessDir/.local/agents/scratch" -maxdepth 1 -name 'AgentsUniversalHarness.*' | grep -c . )" 0
 ## A served call, as the MCP server makes one: its scratch is in the same place, and is gone after it.
 ( cd "$rigHarnessDir" && printf '{"pattern":"*","path":"%s"}' "$rigHarnessDir" | env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID HOME="$rigTmp/home" \
 	MMDAPP="$rigHarnessDir" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsUniversalHarness.sh" --intern-tool Glob \
 	--access-read-root "$rigHarnessDir" --access-write-root "$rigHarnessDir" ) > "$rigHarnessDir/served.out" 2> "$rigHarnessDir/served.err" || :
-rigAssert "a served call ran" "$( LC_ALL=C grep -c -F "$rigHarnessDir/out" "$rigHarnessDir/served.out" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "ran" : "not-run" ; }' )" ran
+rigAssert "a served call ran" "$( grep -c -F "$rigHarnessDir/out" "$rigHarnessDir/served.out" | awk '{ print ( $1 >= 1 ) ? "ran" : "not-run" ; }' )" ran
 rigAssert "and left no scratch in the workspace's scratch folder" \
-	"$( find "$rigHarnessDir/.local/agents/scratch" -maxdepth 1 -name 'AgentsUniversalHarness.*' 2> /dev/null | LC_ALL=C grep -c . )" 0
+	"$( find "$rigHarnessDir/.local/agents/scratch" -maxdepth 1 -name 'AgentsUniversalHarness.*' 2> /dev/null | grep -c . )" 0
 ## With no workspace there is no scratch, and no call: never a fall back to the system's temp folder.
 ( cd "$rigHarnessDir" && printf '{"pattern":"*","path":"%s"}' "$rigHarnessDir" | env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID -u MMDAPP HOME="$rigTmp/home" \
 	MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsUniversalHarness.sh" --intern-tool Glob \
 	--access-read-root "$rigHarnessDir" --access-write-root "$rigHarnessDir" ) > "$rigHarnessDir/bare.out" 2> "$rigHarnessDir/bare.err" || :
-rigAssert "with no workspace, a served call is refused, saying why" "$( LC_ALL=C grep -c '^ERROR: no workspace to keep the scratch of this call in' "$rigHarnessDir/bare.out" )" 1
+rigAssert "with no workspace, a served call is refused, saying why" "$( grep -c '^ERROR: no workspace to keep the scratch of this call in' "$rigHarnessDir/bare.out" )" 1
 rigAssert "and runs nothing: its one line is that refusal" "$( LC_ALL=C grep -c . "$rigHarnessDir/bare.out" )" 1
 ## That every mktemp of the package takes a template under the workspace, and no code names the system's temp
 ## folder, is held for every file of the package by AgentsTempNamesCheck: the scans above are complete by it.

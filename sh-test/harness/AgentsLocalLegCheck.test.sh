@@ -20,13 +20,13 @@ check(){ ## name, got, want
 }
 
 echo "-- the leg declares the service and nothing else --"
-check "the console can find it: a provider name is declared" "$( LC_ALL=C grep -c '^HARNESS_PROVIDER_NAME=' "$leg" )" 1
+check "the console can find it: a provider name is declared" "$( grep -c '^HARNESS_PROVIDER_NAME=' "$leg" )" 1
 check "the leg is executable, because it is run as a program" "$( [ -x "$leg" ] && printf yes || printf no )" yes
-check "it speaks the OpenAI chat wire" "$( LC_ALL=C grep -c '^HARNESS_WIRE="OpenAiChat"' "$leg" )" 1
-check "it needs no credential: a literal stands in for the token the core wants" "$( LC_ALL=C grep -c 'HARNESS_TOKEN_MAIN="${LOCAL_AI_API_KEY:-local}"' "$leg" )" 1
+check "it speaks the OpenAI chat wire" "$( grep -c '^HARNESS_WIRE="OpenAiChat"' "$leg" )" 1
+check "it needs no credential: a literal stands in for the token the core wants" "$( grep -c 'HARNESS_TOKEN_MAIN="${LOCAL_AI_API_KEY:-local}"' "$leg" )" 1
 check "the macros resolve to the agreed Qwen3.5 4B and 9B, by their served ids" \
-	"$( LC_ALL=C grep -c -e '^HARNESS_MODEL_LIGHT="${HARNESS_MODEL_LIGHT:-qwen3.5-4b-q8_0}"' -e '^HARNESS_MODEL_MAIN="${HARNESS_MODEL_MAIN:-qwen3.5-9b-q8_0}"' "$leg" )" 2
-check "its table is the one open-model table, stated once" "$( LC_ALL=C grep -c 'AgentsHarnessOpenModelTable' "$leg" )" 1
+	"$( grep -c -e '^HARNESS_MODEL_LIGHT="${HARNESS_MODEL_LIGHT:-qwen3.5-4b-q8_0}"' -e '^HARNESS_MODEL_MAIN="${HARNESS_MODEL_MAIN:-qwen3.5-9b-q8_0}"' "$leg" )" 2
+check "its table is the one open-model table, stated once" "$( grep -c 'AgentsHarnessOpenModelTable' "$leg" )" 1
 
 echo "-- the tooling read: the models that are installed --"
 cat > "$rigTmp/bin/curl" <<'EOF'
@@ -57,17 +57,17 @@ printf 'data: {"choices":[{"index":0,"delta":{"content":"RIG-LOCAL-ANSWER"},"fin
 rigRc="$( cd "$rigTmp/work" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin2:/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" RIG_SCENARIO="$rigScn" \
 	bash "$leg" --access-root "$rigTmp/work" "rig prompt" > "$rigTmp/run.out" 2> "$rigTmp/run.err" ; echo $? )"
 check "with no endpoint, no model and no credential set it runs and ends 0" "$rigRc" 0
-check "the answer is the output, after exactly one request" "$( LC_ALL=C grep -c 'RIG-LOCAL-ANSWER' "$rigTmp/run.out" ) $( cat "$rigScn/round" )" "1 1"
-check "the request names the larger model by default" "$( LC_ALL=C grep -c '^{"model":"qwen3.5-9b-q8_0"' "$rigScn/req.1" )" 1
-check "and goes to the local server's own address" "$( LC_ALL=C grep -c -F '127.0.0.1:8181/v1' "$rigTmp/curl.argv" )" 1
+check "the answer is the output, after exactly one request" "$( grep -c 'RIG-LOCAL-ANSWER' "$rigTmp/run.out" ) $( cat "$rigScn/round" )" "1 1"
+check "the request names the larger model by default" "$( grep -c '^{"model":"qwen3.5-9b-q8_0"' "$rigScn/req.1" )" 1
+check "and goes to the local server's own address" "$( grep -c -F '127.0.0.1:8181/v1' "$rigTmp/curl.argv" )" 1
 echo "-- the tooling operation that calls the read --"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 check "the operation is in the table of the tool files, in DistroAgentsKnowledge, for any member" \
-	"$( LC_ALL=C grep -c -x 'DistroAgentsKnowledge	--local-models-list	member' "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.include" )" 1
+	"$( grep -c -x 'DistroAgentsKnowledge	--local-models-list	member' "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.include" )" 1
 check "the tool file calls the leg's read, with the rc passed through" \
-	"$( LC_ALL=C grep -c 'AgentsLocalHarness.sh" --list-models' "$rigPackage/sh-scripts/DistroAgentsKnowledge.fn.sh" )" 1
+	"$( grep -c 'AgentsLocalHarness.sh" --list-models' "$rigPackage/sh-scripts/DistroAgentsKnowledge.fn.sh" )" 1
 check "its syntax line stands in the help, in the list and in the manual" \
-	"$( LC_ALL=C grep -c -F -e 'DistroAgentsKnowledge.fn.sh --local-models-list' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" | LC_ALL=C awk -F: '{ n += $NF ; } END { print n ; }' )" 2
+	"$( grep -c -F -e 'DistroAgentsKnowledge.fn.sh --local-models-list' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" | awk -F: '{ n += $NF ; } END { print n ; }' )" 2
 
 if [ "$fail" = 0 ] ; then printf 'LOCAL_LEG: OK (%s assertions, offline)\n' "$pass" ; exit 0 ; fi
 printf '⛔ LOCAL_LEG CHECK FAILED: %s of %s assertion(s)\n' "$fail" "$(( pass + fail ))" ; exit 1

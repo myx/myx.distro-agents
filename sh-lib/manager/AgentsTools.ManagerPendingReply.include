@@ -79,7 +79,7 @@ AgentsToolsManagerPendingOutcome(){ ## record file, standing member, answer word
 	while IFS= read -r outcomeAsked ; do
 		[ -n "$outcomeAsked" ] || continue
 		case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-holds "$outcomeHolder" "${outcomeAsked%%$'\t'*}" "${outcomeAsked#*$'\t'}" \
-			${outcomeSession:+--session-id "$outcomeSession"} | LC_ALL=C sed -n '1p' )" in
+			${outcomeSession:+--session-id "$outcomeSession"} | sed -n '1p' )" in
 			'HOLDS '*) ;;
 			*) printf 'up-the-chain\n' ; return 0 ;;
 		esac
@@ -137,7 +137,7 @@ AgentsToolsManagerPendingAnswers(){ ## record file, standing member
 				answersLine="${answersLine#- }"
 				answersWord="${answersLine%%[ $'\t']*}" ; answersLabel="${answersLine#"$answersWord"}"
 				answersWord="$( printf '%s' "${answersWord%:}" | LC_ALL=C tr 'A-Z' 'a-z' )"
-				answersLabel="$( printf '%s' "$answersLabel" | LC_ALL=C sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]/ /g' )"
+				answersLabel="$( printf '%s' "$answersLabel" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]/ /g' )"
 				printf 'answer\t%s\t%s\t%s\t%s\n' "$answersNo" "$answersWord" "$( AgentsToolsManagerPendingOutcome "$1" "$2" "$answersWord" )" "${answersLabel:--}"
 			done < "${1%.md}.options"
 			return 0

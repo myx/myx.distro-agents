@@ -55,7 +55,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigCount(){ ## file, fixed text
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 ## A piece of shell run as the tooling has it, against the rig's own workspace and store.
 rigRun(){ ## result file, shell text
@@ -114,9 +114,9 @@ rigResync(){ ## result name
 		AgentsToolsTeamDataRequestAsk sync "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n "s/^TEAM_DATA_GIT_REMOTE=//p" "$MMDAPP/.local/.agents/magic-team.agent.env" )" main > /dev/null ;
 		printf "RESYNC-RC=%s\n" "$?"'
 }
-rigResyncRc(){ LC_ALL=C sed -n 's/^RESYNC-RC=//p' "$1" | LC_ALL=C sed -n 1p ; }
+rigResyncRc(){ sed -n 's/^RESYNC-RC=//p' "$1" | sed -n 1p ; }
 rigBehind(){ git -C "$rigStore" rev-list --count HEAD..origin/main 2> /dev/null || printf '?' ; }
-rigDirty(){ git -C "$rigStore" status --porcelain | LC_ALL=C grep -c . ; }
+rigDirty(){ git -C "$rigStore" status --porcelain | grep -c . ; }
 
 echo "-- 1. the race: origin moved an item, and a writer here changed the same item and left its entry --"
 rigSeed
@@ -127,7 +127,7 @@ rigResync "$rigTmp/race"
 rigAssert "1. the resync succeeds: the writers were settled, then the tree was moved" \
 	"$( rigResyncRc "$rigTmp/race" ):$( rigCount "$rigTmp/race.err" 'LOCK_UNCHECKABLE' )" "0:0"
 rigAssert "1. the writer's own change is a commit, and reached origin" \
-	"$( git -C "$rigStore" log --format=%s | LC_ALL=C grep -c -F 'rig writer' ):$( git -C "$rigRemoteGit" show "main:$rigShared" | LC_ALL=C grep -c -F 'moved here' )" "1:1"
+	"$( git -C "$rigStore" log --format=%s | grep -c -F 'rig writer' ):$( git -C "$rigRemoteGit" show "main:$rigShared" | grep -c -F 'moved here' )" "1:1"
 rigAssert "1. and the store is level with its origin, holding nothing uncommitted" "$( rigBehind ):$( rigDirty )" "0:0"
 
 echo "-- 2. control: nothing waiting, both directions --"
@@ -158,11 +158,11 @@ rigStoreItem "$rigTmp" "$rigStore" "$rigWs" magic-tester "board running note-202
 	> /dev/null || rigRefuse "could not write the real item through the board's own write"
 rigRun "$rigTmp/stray" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include" ;
 	MDAT_TEAM_DATA_COMMIT_THREAD=off AgentsToolsTeamDataCommitPaths "rig stray" "$MDAT_DATA_ROOT/.local/agents/scratch/sh-test/rigcheck/data/inboxes/rig-member/incoming/note-rig.md" "$MDAT_DATA_ROOT/board/running/note-20260101T0007Z-real.md"'
-rigAssert "3. no rig file is tracked in the store" "$( git -C "$rigStore" ls-files -- .local | LC_ALL=C grep -c . )" "0"
+rigAssert "3. no rig file is tracked in the store" "$( git -C "$rigStore" ls-files -- .local | grep -c . )" "0"
 rigAssert "3. the refusal says what it was, and the call still succeeds" \
 	"$( rigCount "$rigTmp/stray.err" 'local state is never committed into the store' ):$( cat "$rigTmp/stray.rc" )" "1:0"
 rigAssert "3. the real item beside it is committed, so the refusal is a reading and not a broken step" \
-	"$( git -C "$rigStore" ls-files -- board/running/note-20260101T0007Z-real.md | LC_ALL=C grep -c . )" "1"
+	"$( git -C "$rigStore" ls-files -- board/running/note-20260101T0007Z-real.md | grep -c . )" "1"
 ## A stray already in the store's history is let through by the same step, and only so that its removal is committed: that is the one
 ## way it leaves, without a hand git on the live store.
 git -C "$rigStore" add -A && git -C "$rigStore" commit -q -m "the stray, as it stands in the store's history" > /dev/null 2>&1
@@ -170,7 +170,7 @@ rm -f "$rigRigData/inboxes/rig-member/incoming/note-rig.md"
 rigRun "$rigTmp/gone" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include" ;
 	MDAT_TEAM_DATA_COMMIT_THREAD=off AgentsToolsTeamDataCommitPaths "rig stray, removed" "$MDAT_DATA_ROOT/.local/agents/scratch/sh-test/rigcheck/data/inboxes/rig-member/incoming/note-rig.md"'
 rigAssert "3. the tracked stray's removal is committed by the same step" \
-	"$( cat "$rigTmp/gone.rc" ):$( git -C "$rigStore" ls-files -- .local | LC_ALL=C grep -c . )" "0:0"
+	"$( cat "$rigTmp/gone.rc" ):$( git -C "$rigStore" ls-files -- .local | grep -c . )" "0:0"
 
 echo "-- 4. a path git quotes is settled whole, and reaches a commit under its own name --"
 rigSpaced="board/running/item with a space.md"
@@ -179,13 +179,13 @@ printf 'the spaced item\n' > "$rigStore/$rigSpaced"
 git -C "$rigStore" add -A && git -C "$rigStore" commit -q -m "the spaced item, tracked" || rigRefuse "could not commit the spaced item"
 printf 'the spaced item, changed and not yet committed\n' > "$rigStore/$rigSpaced"
 rigAssert "4. control: the store is level, holding one changed tracked path, and git wraps its name in quotes" \
-	"$( rigBehind ):$( rigDirty ):$( git -C "$rigStore" status --porcelain | LC_ALL=C grep -c -F '"' )" "0:1:1"
+	"$( rigBehind ):$( rigDirty ):$( git -C "$rigStore" status --porcelain | grep -c -F '"' )" "0:1:1"
 rigResync "$rigTmp/spaced"
 rigAssert "4. the resync succeeds: the writer was settled, quotes and all" \
 	"$( rigResyncRc "$rigTmp/spaced" ):$( rigCount "$rigTmp/spaced.err" 'LOCK_UNCHECKABLE' )" "0:0"
 rigAssert "4. and the store comes out level, holding nothing uncommitted" "$( rigBehind ):$( rigDirty )" "0:0"
 rigAssert "4. the commit is the settle's own, and it carries the spaced path under its real name" \
-	"$( git -C "$rigStore" log -1 --format=%s ):$( git -C "$rigStore" show --name-only --format= HEAD | LC_ALL=C grep -c -x -F "$rigSpaced" )" \
+	"$( git -C "$rigStore" log -1 --format=%s ):$( git -C "$rigStore" show --name-only --format= HEAD | grep -c -x -F "$rigSpaced" )" \
 	"* the store's writers, settled before the resync:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then

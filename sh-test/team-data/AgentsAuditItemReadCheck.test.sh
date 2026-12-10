@@ -68,7 +68,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed string
-	LC_ALL=C grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 rigOp(){ ## DistroAgentsTools.fn.sh arguments... -- out, err, rc in rigRc
 	rigRc=0
@@ -91,7 +91,7 @@ rigUpsertFinds(){ ## folder of the item below audit (empty: the root), name
 	printf '%s\n' "$upsertNew" > "$rigTmp/upsert.in"
 	rigOp --intern-mcp-execute <<< ". \"$rigHere/items/AgentsTools.InternOpItem.include\" && AgentsToolsItemUpsert magic-tester --from-audit \"$2\" --from-file \"$rigTmp/upsert.in\" --no-push --context rig-audit-read"
 	if [ "$( rigHolds "$upsertAt" "$upsertNew" )" = yes ] ; then printf in-place
-	elif [ -n "$( LC_ALL=C grep -r -l -F -- "$upsertNew" "$rigAudit" 2> /dev/null )" ] ; then printf elsewhere
+	elif [ -n "$( grep -r -l -F -- "$upsertNew" "$rigAudit" 2> /dev/null )" ] ; then printf elsewhere
 	else printf nowhere
 	fi
 }
@@ -146,7 +146,7 @@ for rigName in transcript-20261010T1458Z-rig-absent.md transcript-2026-10-10-rig
 	rigAssert "$rigName: not found, non-zero, naming it"      "$( [ "$rigRc" -ne 0 ] && printf non-zero || printf 0 ) $( rigHolds "$rigTmp/err" 'not found' ) $( rigHolds "$rigTmp/err" "$rigName" )" "non-zero yes yes"
 done
 rigOp --intern-mcp-execute <<< "bash \"$rigTool\" --get-audit-item magic-tester transcript-20261010T1458Z-rig-absent.md"
-rigAssert "through --intern-mcp-execute, as a member's execute call runs it, still non-zero" "$( [ "$rigRc" -ne 0 ] && printf non-zero || printf 0 ) $( cat "$rigTmp/out" "$rigTmp/err" | LC_ALL=C grep -c 'not found' )" "non-zero 1"
+rigAssert "through --intern-mcp-execute, as a member's execute call runs it, still non-zero" "$( [ "$rigRc" -ne 0 ] && printf non-zero || printf 0 ) $( cat "$rigTmp/out" "$rigTmp/err" | grep -c 'not found' )" "non-zero 1"
 
 ## Added by the builder of F5.8: the served paths a member reads through give a not-found as an error, never as a
 ## success: the MCP server's execute tool, as a native client calls it, and the served harness's Bash tool.

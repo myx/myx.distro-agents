@@ -96,15 +96,15 @@ rigTimedWait(){ ## name, read bound seconds, sources...
 	rigTook=$(( $( date +%s ) - timedStart ))
 }
 rigFirst(){ head -1 "$rigTmp/$1.out" ; }
-rigHas(){ LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" || : ; }
+rigHas(){ grep -c -F -- "$2" "$rigTmp/$1.out" || : ; }
 rigNeverRead(){ ## result name -- the WAIT-NEVER-READ line, or none
 	local neverLine
-	neverLine="$( LC_ALL=C sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/$1.out" | head -1 )"
+	neverLine="$( sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/$1.out" | head -1 )"
 	printf '%s' "${neverLine:-none}"
 }
 ## Where a source stands in the round's own order, from the result's sources line.
 rigSourcePlace(){ ## result name, source
-	LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/$1.out" | head -1 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -n -x -F -- "$2" | cut -d: -f1
+	sed -n 's/^# sources: //p' "$rigTmp/$1.out" | head -1 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -n -x -F -- "$2" | cut -d: -f1
 }
 
 echo "-- 1. a 1 s bound, and a source whose first read takes 3 s: it is read --"

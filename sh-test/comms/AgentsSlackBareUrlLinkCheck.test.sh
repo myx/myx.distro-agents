@@ -45,7 +45,7 @@ rigHas(){
 }
 ## How many separate "link" elements the body carries.
 rigLinkCount(){
-	printf '%s' "$1" | LC_ALL=C grep -o '"type":"link"' | LC_ALL=C grep -c . || :
+	printf '%s' "$1" | LC_ALL=C grep -o '"type":"link"' | grep -c . || :
 }
 
 ## Sends agent text through the real path and returns the one captured

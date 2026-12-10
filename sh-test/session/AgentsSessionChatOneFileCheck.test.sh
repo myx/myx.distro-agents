@@ -92,7 +92,7 @@ rigStarted(){ ## wire file, label -- refuse when the server never answered initi
 	local rigStartedAnswer="$( rigReply "$1" 1 )"
 	[ -s "$rigStartedAnswer" ] || {
 		echo "-- $2: the server answered no initialize, so its stderr follows --" >&2
-		LC_ALL=C sed 's/^/    /' "$1.err" >&2
+		sed 's/^/    /' "$1.err" >&2
 		{ echo "⛔ ERROR: $2: the server never started -- refusing to report a result" >&2 ; exit 1 ; }
 	}
 }
@@ -115,7 +115,7 @@ rigBody(){ ## chat file, N -- the body of the Nth block, blank lines trimmed at 
 }
 rigIndex(){ ## chat file, N -- its index line, fields 1..6 tab-separated, space-joined
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v wantNo="$2" '$1 == wantNo { print $1, $2, $3, $4, $5, $6 ; foundRow = 1 ; exit ; } END { if ( ! foundRow ) { print "no-such-block" ; } ; }' "$1.index"
+	awk -F'\t' -v wantNo="$2" '$1 == wantNo { print $1, $2, $3, $4, $5, $6 ; foundRow = 1 ; exit ; } END { if ( ! foundRow ) { print "no-such-block" ; } ; }' "$1.index"
 }
 rigCount(){ ## file, pattern -- matching lines, 0 when the file is absent
 	local rigCountText="$( LC_ALL=C grep -c "$2" "$1" 2> /dev/null )"
@@ -143,8 +143,8 @@ rigStarted "$rigS1Wire" "S1 server"
 
 rigMintAnswer="$( rigReply "$rigS1Wire" 2 )"
 rigMintText="$( LC_ALL=C awk -v path=result.content.0.text -v optional=1 -f "$rigField" < "$rigMintAnswer" 2> /dev/null || : )"
-rigS1Id="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^SESSION: //p' | LC_ALL=C sed -n 1p )"
-rigS1Token="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^TOKEN: //p' | LC_ALL=C sed -n 1p )"
+rigS1Id="$( printf '%s\n' "$rigMintText" | sed -n 's/^SESSION: //p' | sed -n 1p )"
+rigS1Token="$( printf '%s\n' "$rigMintText" | sed -n 's/^TOKEN: //p' | sed -n 1p )"
 rigSendAnswer="$( rigReply "$rigS1Wire" 3 )"
 rigS1Chat="$rigS1Ws/.local/agents/sessions/$rigS1Id/session.chat"
 rigAssert "the RootSession mint is not an error" "$( rigIsError "$rigMintAnswer" )" no
@@ -162,11 +162,11 @@ rigAssert "the external copy was made: Slack was called once" "$( rigCount "$rig
 rigAssert "the payload holds the message" "$( rigCount "$rigS1Sc/post.1" "$rigS1Body" )" 1
 rigAssert "and the author line it always had" "$( rigCount "$rigS1Sc/post.1" '→' )" 1
 rigAssert "the payload never carries the chat file's own header" "$( rigCount "$rigS1Sc/post.1" ' -> all:' )" 0
-rigAssert "the workspace holds exactly one session chat file" "$( find "$rigS1Ws/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort | LC_ALL=C grep -c . )" 1
+rigAssert "the workspace holds exactly one session chat file" "$( find "$rigS1Ws/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort | grep -c . )" 1
 rigAssert "and it is this session's" "$( find "$rigS1Ws/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort )" "$rigS1Chat"
-rigAssert "its body is recorded in that file and nowhere else in the workspace" "$( LC_ALL=C grep -rl -F -- "$rigS1Body" "$rigS1Ws" 2> /dev/null | LC_ALL=C sort )" "$rigS1Chat"
-rigAssert "the send log is not a second record: it carries no body" "$( LC_ALL=C grep -rl -F -- "$rigS1Body" "$rigS1Ws" 2> /dev/null | LC_ALL=C sort | LC_ALL=C grep -c 'comms-slack-send' )" 0
-rigAssert "the root session got no spawn record" "$( find "$rigS1Ws/.local/agents/spawned" -name '*.spawn.md' -type f 2> /dev/null | LC_ALL=C grep -c . || : )" 0
+rigAssert "its body is recorded in that file and nowhere else in the workspace" "$( grep -rl -F -- "$rigS1Body" "$rigS1Ws" 2> /dev/null | LC_ALL=C sort )" "$rigS1Chat"
+rigAssert "the send log is not a second record: it carries no body" "$( grep -rl -F -- "$rigS1Body" "$rigS1Ws" 2> /dev/null | LC_ALL=C sort | grep -c 'comms-slack-send' )" 0
+rigAssert "the root session got no spawn record" "$( find "$rigS1Ws/.local/agents/spawned" -name '*.spawn.md' -type f 2> /dev/null | grep -c . || : )" 0
 rigAssert "and opened no session thread" "$( [ -f "$rigS1Ws/.local/agents/sessions/$rigS1Id/session.thread" ] && printf thread || printf none )" none
 
 ## ---- one file, two kinds; the no-external-channel message alone in it ----
@@ -203,30 +203,30 @@ rigWaitOut(){ ## output basename -- one chat:-only Wait, in the session, at its 
 
 ## The reader's pointer starts before the message: first contact with an empty file is block 0, so its own Wait must return the message that follows.
 rigWaitOut before
-rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( LC_ALL=C head -n 1 "$rigS2/before.out" ):$( < "$rigS2/before.rc" )" "WAIT-RESULT: TIMEOUT:0"
+rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( head -n 1 "$rigS2/before.out" ):$( < "$rigS2/before.rc" )" "WAIT-RESULT: TIMEOUT:0"
 
 ## The console's message, with no external channel.
 rigDirect "$rigS2Sc" --manager-session-message --session-id "$rigS2Session" < "$rigS2/message" > "$rigS2/local.out" 2> "$rigS2/local.err"
 rigS2LocalRc=$?
 rigAssert "the console's message succeeds" "$rigS2LocalRc" 0
-rigAssert "its row says it was recorded in the chat file, as a block" "$( LC_ALL=C awk -F'\t' '{ print $1, $2, $3, $4, $5, $6 ; }' "$rigS2/local.out" )" "message $rigS2Session $rigConsole all chat-file 1"
+rigAssert "its row says it was recorded in the chat file, as a block" "$( awk -F'\t' '{ print $1, $2, $3, $4, $5, $6 ; }' "$rigS2/local.out" )" "message $rigS2Session $rigConsole all chat-file 1"
 rigAssert "a note says nothing is posted and the members read it there" "$( LC_ALL=C grep -c "session $rigS2Session has no Slack thread, so the message is recorded in its chat file only (block 1) and nothing is posted; its members read it there" "$rigS2/local.err" )" 1
 rigAssert "no Slack call is made for a message with no external channel" "$( rigCount "$rigS2Sc/calls" 'chat.postMessage' )" 0
-rigAssert "no inbox file is left for a writer" "$( find "$rigS2Ws/.local/agents/sessions/$rigS2Session/chat.inbox" -name '*.msg' -type f 2> /dev/null | LC_ALL=C grep -c . || : )" 0
+rigAssert "no inbox file is left for a writer" "$( find "$rigS2Ws/.local/agents/sessions/$rigS2Session/chat.inbox" -name '*.msg' -type f 2> /dev/null | grep -c . || : )" 0
 rigAssert "the message is recorded in the session's chat file" "$( [ -f "$rigS2Chat" ] && printf yes || printf no )" yes
 rigAssert "one block, from the person at the console, to all" "$( rigHeaders "$rigS2Chat" ):$( rigHeader "$rigS2Chat" 1 )" "1:$rigConsole -> all:"
 rigAssert "its body is the message, whole" "$( rigBody "$rigS2Chat" 1 )" "$rigS2Local"
 rigAssert "its index line has no ts, the conversation local, and the console as its origin" "$( rigIndex "$rigS2Chat" 1 )" "1 - local console 1 -"
-rigAssert "the message body is in the chat file and in no other file of the workspace" "$( LC_ALL=C grep -rl -F -- "$rigS2Local" "$rigS2Ws" 2> /dev/null | LC_ALL=C sort )" "$rigS2Chat"
+rigAssert "the message body is in the chat file and in no other file of the workspace" "$( grep -rl -F -- "$rigS2Local" "$rigS2Ws" 2> /dev/null | LC_ALL=C sort )" "$rigS2Chat"
 
 ## The session's own reader serves it from that file, once.
 rigWaitOut after-local
-rigAssert "the session's Wait returns the message RECEIVED" "$( LC_ALL=C head -n 1 "$rigS2/after-local.out" ):$( < "$rigS2/after-local.rc" )" "WAIT-RESULT: RECEIVED:0"
+rigAssert "the session's Wait returns the message RECEIVED" "$( head -n 1 "$rigS2/after-local.out" ):$( < "$rigS2/after-local.rc" )" "WAIT-RESULT: RECEIVED:0"
 rigAssert "it says the message arrived on the local conversation" "$( rigCount "$rigS2/after-local.out" '^# arrived on: local$' )" 1
 rigAssert "it carries the message read from the chat file" "$( rigCount "$rigS2/after-local.out" "$rigS2Local" )" 1
 rigWaitOut after-local-again
 rigAssert "the next Wait returns TIMEOUT: the record is delivered once, never twice" \
-	"$( LC_ALL=C head -n 1 "$rigS2/after-local-again.out" ):$( rigCount "$rigS2/after-local-again.out" "$rigS2Local" )" "WAIT-RESULT: TIMEOUT:0"
+	"$( head -n 1 "$rigS2/after-local-again.out" ):$( rigCount "$rigS2/after-local-again.out" "$rigS2Local" )" "WAIT-RESULT: TIMEOUT:0"
 
 ## The same session, the member's own Slack send -- the other kind.
 rigPre=( "MDAT_SESSION_ID=$rigS2Session" )
@@ -239,13 +239,13 @@ rigAssert "the same chat file now holds BOTH kinds, two blocks" "$( rigHeaders "
 rigAssert "block 2 is the member's Slack send, from the member, to all" "$( rigHeader "$rigS2Chat" 2 )" "magic-coordinator -> all:"
 rigAssert "its body is the Slack message, whole" "$( rigBody "$rigS2Chat" 2 )" "$rigS2Slack"
 rigAssert "its index line carries the ts and the conversation:thread the copy got" "$( rigIndex "$rigS2Chat" 2 )" "2 1760000000.000101 CRIG00001:1760000000.000101 own 4 -"
-rigAssert "one index line a block" "$( [ -f "$rigS2Chat.index" ] && LC_ALL=C awk 'END { print NR + 0 ; }' "$rigS2Chat.index" || printf no-index )" 2
+rigAssert "one index line a block" "$( [ -f "$rigS2Chat.index" ] && awk 'END { print NR + 0 ; }' "$rigS2Chat.index" || printf no-index )" 2
 rigAssert "the two kinds differ where they must: ts, conversation, origin" \
-	"$( LC_ALL=C awk -F'\t' '{ print $2, $3, $4 ; }' "$rigS2Chat.index" | LC_ALL=C tr '\n\t' '/ ' )" "- local console/1760000000.000101 CRIG00001:1760000000.000101 own/"
-rigAssert "one session chat file and no per-kind file" "$( find "$rigS2Ws/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort | LC_ALL=C grep -c . )" 1
+	"$( awk -F'\t' '{ print $2, $3, $4 ; }' "$rigS2Chat.index" | LC_ALL=C tr '\n\t' '/ ' )" "- local console/1760000000.000101 CRIG00001:1760000000.000101 own/"
+rigAssert "one session chat file and no per-kind file" "$( find "$rigS2Ws/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort | grep -c . )" 1
 rigAssert "it is the session's one file, whatever the kind" "$( find "$rigS2Ws/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort )" "$rigS2Chat"
-rigAssert "the Slack body is in that file and in no other file of the workspace" "$( LC_ALL=C grep -rl -F -- "$rigS2Slack" "$rigS2Ws" 2> /dev/null | LC_ALL=C sort )" "$rigS2Chat"
-rigAssert "the send log is not a second record: it carries no body" "$( LC_ALL=C grep -rl -F -- "$rigS2Slack" "$rigS2Ws" 2> /dev/null | LC_ALL=C sort | LC_ALL=C grep -c 'comms-slack-send' )" 0
+rigAssert "the Slack body is in that file and in no other file of the workspace" "$( grep -rl -F -- "$rigS2Slack" "$rigS2Ws" 2> /dev/null | LC_ALL=C sort )" "$rigS2Chat"
+rigAssert "the send log is not a second record: it carries no body" "$( grep -rl -F -- "$rigS2Slack" "$rigS2Ws" 2> /dev/null | LC_ALL=C sort | grep -c 'comms-slack-send' )" 0
 rigAssert "the Slack copy's payload holds the body" "$( rigCount "$rigS2Sc/post.1" "$rigS2Slack" )" 1
 rigAssert "and the author line it always had" "$( rigCount "$rigS2Sc/post.1" '→' )" 1
 rigAssert "and never the chat file's own header" "$( rigCount "$rigS2Sc/post.1" ' -> all:' )" 0

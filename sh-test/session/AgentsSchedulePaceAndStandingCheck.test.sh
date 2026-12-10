@@ -69,7 +69,7 @@ rigRegistry(){ ## -- one row a live run, the registry dated with the store's own
 	: > "$rigFile"
 	for rigRow in "$rigWs/.local/agents/spawned"/*/*.spawn.md ; do
 		[ -f "$rigRow" ] || continue
-		LC_ALL=C grep -q '^status: spawn-started$' "$rigRow" || continue
+		grep -q '^status: spawn-started$' "$rigRow" || continue
 		rigRun="${rigRow##*/}" ; rigRun="${rigRun%.spawn.md}"
 		printf '%s %s none rig magic-librarian spawn-started 0 %s - - rig 2026-11-25_00:00_+0000 - rig,_duty running - -\n' "$rigRun" "$rigRun" "$rigRun" >> "$rigFile"
 	done
@@ -88,7 +88,7 @@ export MDAT_TOOL_PACE_CACHE_SECONDS=0
 echo "-- the pace --"
 rigAssert "no run wrote a call: no live run, and that is no reason to hold the one start a pass" "$( rigPace )" "pace: no live run made a call in 5 minutes -- a duty start is allowed, one a pass"
 rigCalls r1 1000 2000
-rigAssert "two calls are too few to judge: a duty start is allowed" "$( rigPace | LC_ALL=C grep -c 'too few to judge, a duty start is allowed' )" "1"
+rigAssert "two calls are too few to judge: a duty start is allowed" "$( rigPace | grep -c 'too few to judge, a duty start is allowed' )" "1"
 rigCalls r1 1000 2000 3000 8000 9000
 rigAssert "five calls, 1 2 3 8 9 s of machinery: the median is 3 s, under the 4 s limit, a start is allowed; dur_ms, ten times it, is not what is read" "$( rigPace )" "pace: 3.0s machinery a call, 5 calls in 5 minutes -- under 4s, a duty start is allowed"
 rigAssert "the same median against a limit of 2 s is over it: a start is held" "$( rigPace 2000 )" "pace: 3.0s machinery a call, 5 calls in 5 minutes -- over 2s, a duty start is held"
@@ -97,9 +97,9 @@ rigAssert "a run that ended does not count, however fresh its file: still 5 call
 rigCallsOld r8 9000 9000 9000
 rigAssert "calls older than the window do not count, whatever their file's age: still 5 calls" "$( rigPace | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "5"
 rm -rf "$rigWs/.local/agents/spawned/r9" "$rigWs/.local/agents/spawned/r8"
-rigAssert "a median equal to the limit is held, as the rule says at or over" "$( rigPace 3000 | LC_ALL=C grep -c 'a duty start is held' )" "1"
+rigAssert "a median equal to the limit is held, as the rule says at or over" "$( rigPace 3000 | grep -c 'a duty start is held' )" "1"
 rigCalls r1 7000 8000 9000
-rigAssert "a median of 8 s is over the 4 s gate: held" "$( rigPace | LC_ALL=C grep -c -- '-- over 4s, a duty start is held' )" "1"
+rigAssert "a median of 8 s is over the 4 s gate: held" "$( rigPace | grep -c -- '-- over 4s, a duty start is held' )" "1"
 rigCalls r2 9000 9000 9000
 rigAssert "the calls of every live run count, two runs together: six calls" "$( rigPace | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "6"
 rigAssert "AgentsToolsSchedulePaceAllows is true under the limit and false over it" "$( rigCalls r1 1000 1000 1000 ; rm -rf "$rigWs/.local/agents/spawned/r2" ; AgentsToolsSchedulePaceAllows && echo yes || echo no ):$( rigCalls r1 9000 9000 9000 ; AgentsToolsSchedulePaceAllows && echo yes || echo no )" "yes:no"
@@ -112,7 +112,7 @@ rigCalls r1 9000 9000 9000 9000 9000 9000 9000 9000
 rigKept2="$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsSchedulePaceText )"
 rigAssert "the first call takes the measure: five calls, a median of 3 s" "$rigKept1" "pace: 3.0s machinery a call, 5 calls in 5 minutes -- under 4s, a duty start is allowed"
 rigAssert "a call within the TTL reads the kept measure and not the new calls" "$rigKept2" "$rigKept1"
-rigAssert "the kept measure is a file of one line, the epoch, the window, the median and the count" "$( LC_ALL=C awk 'END { print NR ":" NF ; }' "$rigWs/.local/agents/schedule/pace.measure" )" "1:4"
+rigAssert "the kept measure is a file of one line, the epoch, the window, the median and the count" "$( awk 'END { print NR ":" NF ; }' "$rigWs/.local/agents/schedule/pace.measure" )" "1:4"
 rigAssert "a TTL of 0 takes the measure again and sees the new calls" "$( MDAT_TOOL_PACE_CACHE_SECONDS=0 AgentsToolsSchedulePaceText | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "8"
 rm -f "$rigWs/.local/agents/schedule/pace.measure"
 rigAssert "with the kept file gone, the next call takes the measure at once" "$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsSchedulePaceText | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "8"

@@ -82,8 +82,8 @@ rigCall(){ ## name, role (executor|participant|none), operation and its argument
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 90 -- bash "$rigSessionFn" "$@" ) > "$rigOut" 2> "$rigErr" < /dev/null || callRc=$?
 	rigRc="$callRc"
 }
-rigErrHolds(){ LC_ALL=C grep -c -F -- "$1" "$rigErr" 2> /dev/null || : ; }
-rigOutHolds(){ LC_ALL=C grep -c -F -- "$1" "$rigOut" 2> /dev/null || : ; }
+rigErrHolds(){ grep -c -F -- "$1" "$rigErr" 2> /dev/null || : ; }
+rigOutHolds(){ grep -c -F -- "$1" "$rigOut" 2> /dev/null || : ; }
 rigHeader(){ ## run id, header -- one record header of the session
 	LC_ALL=C sed -n "s/^$2: //p" "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2> /dev/null | head -1
 }
@@ -93,15 +93,15 @@ rigScene topic-exec
 rigCall t-1 executor --set-session-topic the rig topic
 rigAssert "the executor sets the topic: rc 0 and an OK line"       "$rigRc:$( rigOutHolds 'OK: --set-session-topic' )" "0:1"
 rigAssert "the title is the session-comment header of its records" "$( rigHeader "$rigSession" session-comment ):$( rigHeader rig-spawn-participant session-comment )" "the rig topic:the rig topic"
-rigAssert "the thread's root post is edited to match (a chat.update)" "$( LC_ALL=C grep -c '^chat.update ' "$rigScn/calls" 2> /dev/null )" 1
-rigAssert "no member's message is posted for a topic change"       "$( LC_ALL=C grep -c '^chat.postMessage ' "$rigScn/calls" 2> /dev/null )" 0
+rigAssert "the thread's root post is edited to match (a chat.update)" "$( grep -c '^chat.update ' "$rigScn/calls" 2> /dev/null )" 1
+rigAssert "no member's message is posted for a topic change"       "$( grep -c '^chat.postMessage ' "$rigScn/calls" 2> /dev/null )" 0
 
 echo "-- 2. --set-session-chapter, by the executor --"
 rigScene chapter-exec
 rigCall c-1 executor --set-session-chapter writing the report
 rigAssert "the executor sets the chapter: rc 0 and an OK line"     "$rigRc:$( rigOutHolds 'OK: --set-session-chapter' )" "0:1"
 rigAssert "the chapter is kept in the session's own store"         "$( cat "$rigChat/chapter" 2> /dev/null )" "writing the report"
-rigAssert "it is announced in the session thread (one post)"       "$( LC_ALL=C grep -c '^chat.postMessage ' "$rigScn/calls" 2> /dev/null ):$( LC_ALL=C grep -c -F 'Session chapter: writing the report' "$rigScn/post.1" 2> /dev/null )" "1:1"
+rigAssert "it is announced in the session thread (one post)"       "$( grep -c '^chat.postMessage ' "$rigScn/calls" 2> /dev/null ):$( grep -c -F 'Session chapter: writing the report' "$rigScn/post.1" 2> /dev/null )" "1:1"
 
 echo "-- 3. a participant's change is an escalation, not a direct set --"
 rigScene participant

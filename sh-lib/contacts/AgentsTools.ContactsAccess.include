@@ -35,7 +35,7 @@ AgentsToolsContactsAllowAdd(){ ## id, entry, the natural target (for the log lin
 ## the tiers the record's `tier:` adds to Moot and Contact. An unknown value on a record hand-edited is read as no tier, so it adds nothing.
 AgentsToolsContactsAccessText(){ ## id
 	local accessRows accessTiers="Moot and Contact only"
-	accessRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-contact-holds "contact:$1" | LC_ALL=C awk -F'\t' 'NF >= 5 { printf "%s%s on %s (allowed by %s)", sep, $2, $3, $4 ; sep = ", " ; }' )" || :
+	accessRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-contact-holds "contact:$1" | awk -F'\t' 'NF >= 5 { printf "%s%s on %s (allowed by %s)", sep, $2, $3, $4 ; sep = ", " ; }' )" || :
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsContactsTierName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.include"
 	case "${contactsEffectiveTier:-$( AgentsToolsContactsTierName "$( AgentsToolsFrontmatterKey "$contactsPersons/$1.md" tier )" )}" in

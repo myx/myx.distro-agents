@@ -111,7 +111,7 @@ FNR == 1 { fn = "" ; scope = FILENAME SUBSEP "" ; split( "", recordParam ) ; inS
 
 echo "-- 1. every write onto a run record stands in the two store functions --"
 ( cd "$rigPackage" && find sh-lib sh-scripts -type f \( -name '*.include' -o -name '*.sh' \) ! -name '*.keep' | LC_ALL=C sort ) > "$rigTmp/files"
-rigAssert "control: the tooling's files are read, many of them" "$( [ "$( LC_ALL=C wc -l < "$rigTmp/files" | LC_ALL=C tr -d ' ' )" -ge 150 ] && echo many )" many
+rigAssert "control: the tooling's files are read, many of them" "$( [ "$( wc -l < "$rigTmp/files" | LC_ALL=C tr -d ' ' )" -ge 150 ] && echo many )" many
 rigFound="$( cd "$rigPackage" && rigWriters $( cat "$rigTmp/files" ) | LC_ALL=C tr '\n' ' ' )"
 rigAssert "no write onto a run record, and no removal of a folder of spawned/, past AgentsSpawnRecordWrite and AgentsSpawnRecordRemove" "${rigFound:-none}" none
 mkdir -p "$rigTmp/probe"
@@ -163,22 +163,22 @@ rigRecord S-rig S-rig | rigOwnerSpawnPut S-rig || { echo "⛔ the session's reco
 rigOwnerSessionFolder S-rig > /dev/null 2>&1 || { echo "⛔ the session's folder could not be made" >&2 ; exit 1 ; }
 ## The session's list is primed in a second after the store last changed, so the list is kept.
 sleep 1
-rigPrimed="$( AgentsToolsSpawnedSessionRecords S-rig own | LC_ALL=C sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )"
+rigPrimed="$( AgentsToolsSpawnedSessionRecords S-rig own | sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )"
 rigAssert "control: the primed list holds the session's own record" "$rigPrimed" "S-rig.spawn.md "
 rigAssert "control: the primed list is kept" "$( [ -s "$rigWs/.local/agents/sessions/S-rig/records.kept" ] && echo kept )" kept
-rigStarted="$( AgentsToolsSpawnedStartedRecords | LC_ALL=C sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )"
+rigStarted="$( AgentsToolsSpawnedStartedRecords | sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )"
 rigAssert "control: the primed started list holds the session's record" "$rigStarted" "S-rig.spawn.md "
 ## The join, the close and the reads start on a fresh second, so they run within it where the host is not slow.
 rigSecond="$( date +%s )"
 while [ "$( date +%s )" = "$rigSecond" ] ; do sleep 0.05 ; done
 rigSecond="$( date +%s )"
 rigRecord S-rig R-rig | rigOwnerStore AgentsSpawnRecordWrite R-rig S-rig || { echo "⛔ the joined record could not be written" >&2 ; exit 1 ; }
-rigAssert "the joined record is listed with the session's own" "$( AgentsToolsSpawnedSessionRecords S-rig own | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "R-rig.spawn.md S-rig.spawn.md "
-rigAssert "the started list shows the joined record" "$( AgentsToolsSpawnedStartedRecords | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "R-rig.spawn.md S-rig.spawn.md "
+rigAssert "the joined record is listed with the session's own" "$( AgentsToolsSpawnedSessionRecords S-rig own | sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "R-rig.spawn.md S-rig.spawn.md "
+rigAssert "the started list shows the joined record" "$( AgentsToolsSpawnedStartedRecords | sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "R-rig.spawn.md S-rig.spawn.md "
 AgentsToolsSpawnProxyCloseSandboxOnce "$rigWs/.local/agents/spawned/S-rig/R-rig.spawn.md" succeeded 0 > /dev/null 2>&1 || { echo "⛔ the joined record could not be closed" >&2 ; exit 1 ; }
-rigAssert "control: the joined record is closed" "$( LC_ALL=C sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/S-rig/R-rig.spawn.md" )" spawn-succeeded
-rigAssert "the started list sees the close" "$( AgentsToolsSpawnedStartedRecords | LC_ALL=C sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )" "S-rig.spawn.md "
-rigAssert "the closed record stays listed with its session" "$( AgentsToolsSpawnedSessionRecords S-rig own | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "R-rig.spawn.md S-rig.spawn.md "
+rigAssert "control: the joined record is closed" "$( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/S-rig/R-rig.spawn.md" )" spawn-succeeded
+rigAssert "the started list sees the close" "$( AgentsToolsSpawnedStartedRecords | sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )" "S-rig.spawn.md "
+rigAssert "the closed record stays listed with its session" "$( AgentsToolsSpawnedSessionRecords S-rig own | sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "R-rig.spawn.md S-rig.spawn.md "
 [ "$( date +%s )" = "$rigSecond" ] && echo "  note: the join, the close and the reads ran in one second" || echo "  note: the join, the close and the reads crossed a second"
 AgentsSpawnRecordRemove R-none > /dev/null 2>&1 ; rigOwnerStore AgentsSpawnRecordRemove S-rig
 rigAssert "the store's removal takes the session's folder" "$( [ -e "$rigWs/.local/agents/spawned/S-rig" ] && echo stayed || echo gone )" gone
@@ -192,7 +192,7 @@ rigRecord T-rig T-rig | rigOwnerSpawnPut T-rig || { echo "⛔ the session's reco
 AgentsToolsSpawnedRegistryFileInto rigFound
 rigAssert "control: the registry as it stands lists the session" "$( LC_ALL=C grep -c -w -F T-rig "$rigFound" 2> /dev/null )" 1
 ## The slow rebuild: its rows are read, a record joins the session, and the rows land a second later, without the record.
-eval "rigRowsReal$( declare -f AgentsToolsRegistrySpawnedSessionsRows | LC_ALL=C sed '1s/^AgentsToolsRegistrySpawnedSessionsRows//' )"
+eval "rigRowsReal$( declare -f AgentsToolsRegistrySpawnedSessionsRows | sed '1s/^AgentsToolsRegistrySpawnedSessionsRows//' )"
 AgentsToolsRegistrySpawnedSessionsRows(){
 	rigRowsReal > "$rigTmp/rows"
 	rigRecord T-rig U-rig | rigOwnerStore AgentsSpawnRecordWrite U-rig T-rig || return 1
@@ -200,7 +200,7 @@ AgentsToolsRegistrySpawnedSessionsRows(){
 	cat "$rigTmp/rows"
 }
 ( AGENTS_REGISTRY_HOUSEKEEPING=1 ; export AGENTS_REGISTRY_HOUSEKEEPING ; AgentsToolsRegistrySpawnedSessionsRebuild ) > /dev/null 2>&1
-eval "AgentsToolsRegistrySpawnedSessionsRows$( declare -f rigRowsReal | LC_ALL=C sed '1s/^rigRowsReal//' )"
+eval "AgentsToolsRegistrySpawnedSessionsRows$( declare -f rigRowsReal | sed '1s/^rigRowsReal//' )"
 rigAssert "control: the slow rebuild left the joined record out" "$( LC_ALL=C grep -c -w -F U-rig "$rigWs/.local/agents/spawned-sessions.registry" 2> /dev/null )" 0
 AgentsToolsSpawnedRegistryFileInto rigFound
 rigAssert "the registry as it stands lists the record that joined during the slow rebuild" "$( LC_ALL=C grep -c -w -F U-rig "$rigFound" 2> /dev/null )" 1
@@ -233,9 +233,9 @@ rigRecord X-rig X-rig | rigOwnerSpawnPut X-rig || { echo "⛔ the session's reco
 rigOwnerSessionFolder X-rig > /dev/null 2>&1 || { echo "⛔ the session's folder could not be made" >&2 ; exit 1 ; }
 rigAssert "control: the session keeps no list yet" "$( [ -e "$rigWs/.local/agents/sessions/X-rig/records.kept" ] && echo kept || echo none )" none
 rigRecord X-rig Y-rig | rigOwnerStore AgentsSpawnRecordWrite Y-rig X-rig || { echo "⛔ the joined record could not be written" >&2 ; exit 1 ; }
-rigAssert "the joined record is listed with the session's own" "$( AgentsToolsSpawnedSessionRecords X-rig own | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "X-rig.spawn.md Y-rig.spawn.md "
+rigAssert "the joined record is listed with the session's own" "$( AgentsToolsSpawnedSessionRecords X-rig own | sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "X-rig.spawn.md Y-rig.spawn.md "
 sleep 1
-rigFound="$( AgentsToolsSpawnedSessionRecords X-rig own | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+rigFound="$( AgentsToolsSpawnedSessionRecords X-rig own | sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigAssert "and still once the list is kept, a second later" "$rigFound:$( [ -s "$rigWs/.local/agents/sessions/X-rig/records.kept" ] && echo kept )" "X-rig.spawn.md Y-rig.spawn.md :kept"
 
 if [ "$rigFail" -ne 0 ] ; then

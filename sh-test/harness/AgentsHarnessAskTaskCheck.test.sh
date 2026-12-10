@@ -78,7 +78,7 @@ rigCall(){ ## tool, argument object, call name -- what the call printed in <name
 	printf '%s' "$rigStatus" > "$rigTmp/$3.rc"
 }
 rigSaidRe(){ LC_ALL=C grep -c -E -- "$1" "$rigTmp/$2.out" 2> /dev/null || : ; }
-rigHead(){ LC_ALL=C head -1 "$rigTmp/$1.out" 2> /dev/null || : ; }
+rigHead(){ head -1 "$rigTmp/$1.out" 2> /dev/null || : ; }
 ## Each call asks its own question, so no call is answered ALREADY-OPEN by the one before it.
 rigAsk(){ ## question
 	printf '"to":"magic-team","address_to":"URIGOWNER","question":"%s"' "$1"
@@ -95,7 +95,7 @@ done
 echo "-- 2. the argument filler --"
 rigFilled="$( ( . "$rigWire" ; printf '%s\n' "$harnessToolsJson" ) | LC_ALL=C awk -f "$rigFillAwk" )"
 rigBackgroundOf(){ ## tool name -- yes, no, or no-such-tool
-	printf '%s\n' "$rigFilled" | LC_ALL=C awk -v want="\"name\":\"$1\"" '
+	printf '%s\n' "$rigFilled" | awk -v want="\"name\":\"$1\"" '
 		index( $0, want ) > 0 { found = 1 ; print ( index( $0, "\"background\":" ) ? "yes" : "no" ) ; exit ; }
 		END { if ( ! found ) { print "no-such-tool" ; } ; }'
 }

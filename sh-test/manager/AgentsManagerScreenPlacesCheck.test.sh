@@ -87,7 +87,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigListLine(){ ## tag, text -- the list's part of the first line of that screen whose list holds the text, every run of blanks as one, without its frame
 	RIG_OUT="$rigOut" "$rigPython" -I -B -c '
@@ -117,10 +117,10 @@ for lineNo, rowLine in enumerate(shownLines):
 ' "$1" "$2" "$3" "${4:-0}"
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigPlaceCalls(){ ## how many starts were of an operation of the locations, and how many of those were neither the list with no argument nor the read of one key
-	printf '%s %s' "$( LC_ALL=C grep -c -- '^--manager-place-' "$MANAGER_SCREEN_RIG/calls" || : )" "$( LC_ALL=C grep -- '^--manager-place-' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -v -x -e '--manager-place-list' -e '--manager-place-read [^ ]*' || : )"
+	printf '%s %s' "$( grep -c -- '^--manager-place-' "$MANAGER_SCREEN_RIG/calls" || : )" "$( LC_ALL=C grep -- '^--manager-place-' "$MANAGER_SCREEN_RIG/calls" | grep -c -v -x -e '--manager-place-list' -e '--manager-place-read [^ ]*' || : )"
 }
 ## The line every case of the rule puts into the left window: a path in the longer location, a path that only begins as the workspace's does, the workspace's own path between brackets, and a path in the workspace alone.
 rigSaid='it reads /rig/Workspaces/ws-one/source/deep/a.txt and /rig/Workspaces/ws-one-other/b and (/rig/Workspaces/ws-one) and /rig/Workspaces/ws-one/x.sh too'
@@ -160,7 +160,7 @@ get out
 show s
 EOF
 rigAssert "the list of the locations is read when the screen starts, with no argument, though another root is shown" "$( rigVal start.selected ) $( rigCalled --manager-place-list )" "dashboard 1"
-rigAssert "the root list holds it after Magic-Team (Agents) and the spacer under its group, as a folder" "[$( rigListLine root 'Magic-Team (Agents)' )] [$( rigListLine root 'Locations (Places)' )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^root|' | LC_ALL=C grep -A2 -F 'Magic-Team (Agents)' | LC_ALL=C grep -F 'Locations (Places)' | LC_ALL=C grep -c -F '►' )" "[ Magic-Team (Agents) ►] [ Locations (Places) ►] 1"
+rigAssert "the root list holds it after Magic-Team (Agents) and the spacer under its group, as a folder" "[$( rigListLine root 'Magic-Team (Agents)' )] [$( rigListLine root 'Locations (Places)' )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^root|' | LC_ALL=C grep -A2 -F 'Magic-Team (Agents)' | LC_ALL=C grep -F 'Locations (Places)' | grep -c -F '►' )" "[ Magic-Team (Agents) ►] [ Locations (Places) ►] 1"
 rigAssert "9 goes there: the row that goes up and a row a location, in the order of the operation, and a line that is no row of one is left out" "[$( rigVal in.path )] $( rigVal in.rows ) $( rigHolds t 'another name' ) $( rigHolds t 'short' )" "[places] 6 0 0"
 rigAssert "the table has a header: the key, the kind, the ceiling, the state, the sessions, and no column of a host" "[$( rigListLine t 'PLACE' )] $( rigHolds t 'HOST' )" "[ PLACE KIND CEILING STATE SESSIONS] 0"
 rigAssert "a location is a row of it, by its key; the one the console runs in has the mark ahead of it" "[$( rigListLine t '.skillset-shared' )] [$( rigListLine t '• ws-one ' )] [$( rigListLine t 'gone-work' )]" "[ .skillset-shared directory read-write present -] [ • ws-one workspace read-write present 196 ►] [ gone-work workspace read-write absent 0]"
@@ -170,7 +170,7 @@ rigAssert "on the row that goes up the left window shows every location as a tab
 rigAssert "a location selected: its read is called with its key, once, and the left window shows its facts" "$( rigVal deep.selected ) [$( rigVal deepTitle )] $( rigCalled '--manager-place-read deep' ) $( rigHolds d '│Deep (deep) ' ) $( rigHolds d '│ kind         directory ' ) $( rigHolds d '│ ceiling      read-only ' ) $( rigHolds d '│ state        present ' )" "deep [deep [wrap]] 1 1 1 1 1"
 rigAssert "in the summary of a location its own path and what declares it stand as they are" "$( rigHolds d '│ path         /rig/Workspaces/ws-one/source/deep ' ) $( rigHolds d '│ registry     /rig/Workspaces/ws-one/.local/agents/directories.registry ' ) $( rigHolds d 'declared-by  a-project' ) $( rigVal deep.spills )" "1 1 1 0"
 rigAssert "what stands in it is a table of what, its name and where, each path as it stands under the path of the location, which is said once, at the top; a thing in another location by its key and a colon, as in its members, and one in none keeps its whole path, a row of the same table" "$( rigHolds d '│  WHAT            NAME                    WHERE ' ) $( rigHolds d '│  console         DistroAgentsConsole.sh  DistroAgentsConsole.sh ' ) $( rigHolds d '│  team-data-root  -                       team-data ' ) $( rigHolds d '│  home            keeper-far              /rig/elsewhere/homes/keeper-far ' ) $( rigHolds d '│  home            keeper-wide             ws-one:homes/keeper-wide ' ) $( rigHolds d '/rig/Workspaces/ws-one/source/deep' )" "1 1 1 1 1 1"
-rigAssert "its members stand under that as one table, how each is set up in a column of its own as their rows say it, those whose folder lies in the location first, a folder under its path where it lies there, one in another location by its key and a colon, one in none as it is; one that no registry names has that word in the colour of what to look at" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^d|' | LC_ALL=C grep -o -e '│Its members ' -e '│  MEMBER        KIND    SETUP            FOLDER ' -e '│  keeper-own    keeper  source-symlink   skillset/keeper-own ' -e '│  stray-one     keeper  not-in-registry  .local/agents/members/stray-one ' -e '│  magic-linked  magic   origin-symlink   /rig/origin/skillset/magic-linked ' -e '│  far-one       keeper  origin-symlink   ws-one:skillset/far-one ' | LC_ALL=C tr -d '│' | LC_ALL=C sed 's/^ *//;s/ *$//' | LC_ALL=C tr -s ' ' | LC_ALL=C tr '\n' '|' ) $( rigLookAt d dl 'not-in-registry' ) $( rigLookAt d dl 'source-symlink' ) $( rigHolds d '/rig/Workspaces/ws-one/skillset/far-one' )" "Its members|MEMBER KIND SETUP FOLDER|keeper-own keeper source-symlink skillset/keeper-own|stray-one keeper not-in-registry .local/agents/members/stray-one|magic-linked magic origin-symlink /rig/origin/skillset/magic-linked|far-one keeper origin-symlink ws-one:skillset/far-one| BBBBBBBBBBBBBBB .............. 0"
+rigAssert "its members stand under that as one table, how each is set up in a column of its own as their rows say it, those whose folder lies in the location first, a folder under its path where it lies there, one in another location by its key and a colon, one in none as it is; one that no registry names has that word in the colour of what to look at" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^d|' | LC_ALL=C grep -o -e '│Its members ' -e '│  MEMBER        KIND    SETUP            FOLDER ' -e '│  keeper-own    keeper  source-symlink   skillset/keeper-own ' -e '│  stray-one     keeper  not-in-registry  .local/agents/members/stray-one ' -e '│  magic-linked  magic   origin-symlink   /rig/origin/skillset/magic-linked ' -e '│  far-one       keeper  origin-symlink   ws-one:skillset/far-one ' | LC_ALL=C tr -d '│' | sed 's/^ *//;s/ *$//' | LC_ALL=C tr -s ' ' | LC_ALL=C tr '\n' '|' ) $( rigLookAt d dl 'not-in-registry' ) $( rigLookAt d dl 'source-symlink' ) $( rigHolds d '/rig/Workspaces/ws-one/skillset/far-one' )" "Its members|MEMBER KIND SETUP FOLDER|keeper-own keeper source-symlink skillset/keeper-own|stray-one keeper not-in-registry .local/agents/members/stray-one|magic-linked magic origin-symlink /rig/origin/skillset/magic-linked|far-one keeper origin-symlink ws-one:skillset/far-one| BBBBBBBBBBBBBBB .............. 0"
 rigAssert "a key with a mark in it is given to the read as it is" "$( rigVal odd.selected ) $( rigCalled '--manager-place-read nowhere@ws-two' ) $( rigHolds o '│Nowhere (nowhere@ws-two) ' ) $( rigHolds o '│ path ' )" "nowhere@ws-two 1 1 0"
 rigAssert "Backspace goes back to the root, onto its row, where the left window says the same of the folder" "[$( rigVal out.path )] $( rigVal out.selected ) $( rigHolds s ' 5 rows ' )" "[] places 1"
 rigAssert "no operation of the locations was called but the list with no argument and the read of one key" "$( rigPlaceCalls )" "3 0"
@@ -193,7 +193,7 @@ show c
 get c
 EOF
 rigAssert "at 120 columns: the key and the kind, and the mark" "[$( rigListLine n 'PLACE' )] [$( rigListLine n '•  ws-one ' )] $( rigVal n.spills )" "[ PLACE KIND] [ • ws-one workspace ►] 0"
-rigAssert "the other styles draw it, nothing past a line, the mark of the location the console runs in on one line of the list and of the table of the left pane" "$( rigVal b.spills ) $( rigVal c.spills ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^c|' | LC_ALL=C grep -o -F -e ' • ws-one ' -e ' •  ws-one ' | LC_ALL=C awk 'END { print NR ; }' )" "0 0 2"
+rigAssert "the other styles draw it, nothing past a line, the mark of the location the console runs in on one line of the list and of the table of the left pane" "$( rigVal b.spills ) $( rigVal c.spills ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^c|' | LC_ALL=C grep -o -F -e ' • ws-one ' -e ' •  ws-one ' | awk 'END { print NR ; }' )" "0 0 2"
 
 echo "-- the rule: a path inside a location is drawn by the name of that location"
 rigCase rule
@@ -241,7 +241,7 @@ EOF
 rigAssert "in a view of the sessions: the longest location wins, the workspace's own path is its key, a path that only begins as one does is left alone" "$( rigVal v.selected ) $( rigHolds v "│$rigPlaced " ) $( rigHolds v '/rig/Workspaces/ws-one/' ) $( rigVal v.spills )" "s1 1 0 0"
 rigAssert "the key of a location stands in the palette entry of a folder, and nothing else of the line does" "$( rigLookAt v vr 'it reads deep:a.txt and' ) $( rigLookAt v vr '(ws-one) and ws-one:x.sh too' )" ".........eeee.......... .eeeeee......eeeeee........."
 rigAssert "a value of the dashboard takes the rule where it is set out: the box keeps its width, the key its look" "$( rigHolds dash ' deep:team-data │' ) $( rigHolds dash ' ws-one │' ) $( rigLookAt dash dashr 'deep:team-data' ) $( rigLookAt dash dashr ' ws-one │' )" "1 1 eeeeBBBBBBBBBB .eeeeee.."
-rigAssert "in the subject of the workspace's paths a path stands as it is" "$( rigVal paths.selected ) $( rigHolds p "│$rigSaid " ) $( rigHolds p 'deep/a.txt' | LC_ALL=C sed 's/^1$/as it is/' )" "workspace 1 as it is"
+rigAssert "in the subject of the workspace's paths a path stands as it is" "$( rigVal paths.selected ) $( rigHolds p "│$rigSaid " ) $( rigHolds p 'deep/a.txt' | sed 's/^1$/as it is/' )" "workspace 1 as it is"
 rigAssert "in another subject it takes the rule" "$( rigVal other.selected ) $( rigHolds q "│$rigPlaced " )" "other 1"
 rigAssert "in what is started with the whole terminal a path stands as it is" "$( rigVal console.selected ) $( rigHolds k "│$rigSaid " )" "c1 1"
 
@@ -366,7 +366,7 @@ turn
 get started
 EOF
 rigAssert "a workspace that is there is a folder, its mark at the edge, a directory is none; selected, the left window still shows the location itself" \
-	"[$( rigListLine f '• ws-one' | LC_ALL=C sed 's/.* //' )] [$( rigListLine f ' deep ' | LC_ALL=C sed 's/.* //' )] $( rigHolds f 'Ws One (ws-one)' ) $( rigHolds f 'What stands in it' )" "[►] [-] 1 0"
+	"[$( rigListLine f '• ws-one' | sed 's/.* //' )] [$( rigListLine f ' deep ' | sed 's/.* //' )] $( rigHolds f 'Ws One (ws-one)' ) $( rigHolds f 'What stands in it' )" "[►] [-] 1 0"
 rigAssert "Enter opens it: its commands, each by its name with its emoji, as an item that opens a dialog, read by the key of the workspace" \
 	"$( rigVal inside.path ) $( rigHolds i '🖥️ Start Source Console...' ) $( rigHolds i '⬇️ Pull/Sync All Known Sources...' ) $( rigCalled '--manager-place-command-list ws-one' | LC_ALL=C sed 's/^[123456789][0-9]*$/read/' )" "places/ws-one 1 1 read"
 rigAssert "a command selected: the left window says which package declares it and how it runs" \
@@ -374,7 +374,7 @@ rigAssert "a command selected: the left window says which package declares it an
 rigAssert "Enter asks first: what runs, in which workspace, how, and Run or Cancel; Esc runs nothing" \
 	"$( rigVal ask.dialog ) [$( rigVal ask.dialogTitle )] $( rigHolds ask 'workspace ws-one' ) $( rigHolds ask 'It runs in that workspace with the whole terminal' ) [$( rigVal cancelled.dialog )]" "placecommand:run| [Run: 🖥️ Start Source Console] 1 1 []"
 rigAssert "one that runs unattended runs in the big output dialog, by the operation of the tooling, the workspace and its name as the list gives it" \
-	"[$( rigVal ask2.dialogTitle )] $( rigHolds ask2 'in a window that follows what it writes' ) $( rigVal ran.dialog | LC_ALL=C sed 's/:.*//' ) $( rigVal ran.dialogHolds | LC_ALL=C grep -c -F 'Ended with status 0' ) [$( rigVal closed.dialog )] $( LC_ALL=C grep -c -x -F -e '[--manager-place-command-run][ws-one][⬇️_Pull/Sync_All_Known_Sources]' "$MANAGER_SCREEN_RIG/words" || : )" \
+	"[$( rigVal ask2.dialogTitle )] $( rigHolds ask2 'in a window that follows what it writes' ) $( rigVal ran.dialog | sed 's/:.*//' ) $( rigVal ran.dialogHolds | grep -c -F 'Ended with status 0' ) [$( rigVal closed.dialog )] $( LC_ALL=C grep -c -x -F -e '[--manager-place-command-run][ws-one][⬇️_Pull/Sync_All_Known_Sources]' "$MANAGER_SCREEN_RIG/words" || : )" \
 	"[Run: ⬇️ Pull/Sync All Known Sources] 1 output 1 [] 1"
 rigAssert "one that runs with the whole terminal is given the terminal, as a console is: the dispatcher of the reads, the same operation, from this workspace" \
 	"$( rigVal started.children ) $( rigVal started.childWords ) $( rigVal started.childDirectory ) $( LC_ALL=C grep -c -F -e '[--manager-place-command-run][ws-one][🖥️_Start_Source_Console]' "$MANAGER_SCREEN_RIG/words" || : )" \
@@ -456,7 +456,7 @@ turn
 wait places 5
 get f
 EOF
-rigAssert "a list that fails says so in a box, whole" "[$( rigVal f.dialogTitle )] [$( rigVal f.failed )] $( rigVal f.dialogHolds | LC_ALL=C grep -c -F -- 'operation: --manager-place-list' )" "[A read failed] [list:places] 1"
+rigAssert "a list that fails says so in a box, whole" "[$( rigVal f.dialogTitle )] [$( rigVal f.failed )] $( rigVal f.dialogHolds | grep -c -F -- 'operation: --manager-place-list' )" "[A read failed] [list:places] 1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN PLACES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -13,7 +13,7 @@ rigRefuse(){
 ## 10 of 10 failed, each naming what it wanted. The rig itself starts either way, so no failure here is a rig fault.
 ## Its own file, found by the function it defines over the subsystem folders, never by one fixed folder: a move of the
 ## file leaves this check running, and every load below names this one found file.
-rigSubject="$( LC_ALL=C grep -l -F 'AgentsToolsDutyBatchPark(){' "$rigPackage"/sh-lib/*/"AgentsTools.DutyBatch.include" 2> /dev/null | LC_ALL=C sed -n 1p )"
+rigSubject="$( grep -l -F 'AgentsToolsDutyBatchPark(){' "$rigPackage"/sh-lib/*/"AgentsTools.DutyBatch.include" 2> /dev/null | sed -n 1p )"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDutyBatchCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1

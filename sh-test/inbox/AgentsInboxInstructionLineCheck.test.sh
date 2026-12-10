@@ -69,7 +69,7 @@ rigCall(){ ## result name, the operation's words...
 ## Whether a section of the scan ends with the instruction line: 1 where its last non-blank line is that line, else 0.
 ## A section runs from its own heading to the next inbox-section heading.
 rigSectionEnds(){ ## file, section heading
-	LC_ALL=C awk -v sec="$2" -v want="$rigInstruction" '
+	awk -v sec="$2" -v want="$rigInstruction" '
 		$0 == sec { inside = 1 ; last = "" ; seen = 1 ; next ; }
 		inside && /^## (Active Inbox Inquiry Items|Current Inbox Reflections|Current Inbox Notes|Other Inbox Items|Additional Inbox)/ { inside = 0 ; next ; }
 		inside && /^$/ { next ; }
@@ -79,11 +79,11 @@ rigSectionEnds(){ ## file, section heading
 }
 ## Whether a result's last non-blank line is the instruction: 1 where it is, else 0.
 rigLastLineIs(){ ## result name
-	LC_ALL=C awk -v want="$rigInstruction" 'NF { last = $0 ; } END { print ( last == want ) ? 1 : 0 ; }' "$rigDir/$1.out" 2> /dev/null
+	awk -v want="$rigInstruction" 'NF { last = $0 ; } END { print ( last == want ) ? 1 : 0 ; }' "$rigDir/$1.out" 2> /dev/null
 }
 ## How many times the instruction line stands anywhere in a result.
 rigInstructionCount(){ ## result name
-	LC_ALL=C grep -c -x -F -- "$rigInstruction" "$rigDir/$1.out" 2> /dev/null || :
+	grep -c -x -F -- "$rigInstruction" "$rigDir/$1.out" 2> /dev/null || :
 }
 rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line
 	local resultWord
@@ -103,14 +103,14 @@ rigAssert "the notes section ends with the instruction"            "$( rigSectio
 
 echo "-- 2. the scan: a section holding no item carries no line --"
 rigAssert "the reflections section has no item, so no instruction" "$( rigSectionEnds scan1 '## Current Inbox Reflections' )" 0
-rigAssert "and it says so in its NOTE as before"                   "$( LC_ALL=C grep -c '^\*\*NOTE:\*\* no new Current Inbox Reflections' "$rigDir/scan1.out" )" 1
+rigAssert "and it says so in its NOTE as before"                   "$( grep -c '^\*\*NOTE:\*\* no new Current Inbox Reflections' "$rigDir/scan1.out" )" 1
 rigAssert "the line stands once per section holding items, and nowhere else" "$( rigInstructionCount scan1 )" 2
 
 echo "-- 3. the scan: the widened read-only inbox of another member carries none --"
 rigItem rig-other inquiry-20261101T0102Z-rig-three.md "Inquiry: three"
 rigCall scan2 --intern-op-session-context-scan rig-member --all-types --no-slack --no-email --no-trello --no-board-related \
 	--do-inbox-inquiry-active --do-inbox-also-member rig-other --context rig
-rigAssert "the widened inbox is shown"                             "$( LC_ALL=C grep -c -x '## Active Inbox Inquiry Items -- rig-other' "$rigDir/scan2.out" )" 1
+rigAssert "the widened inbox is shown"                             "$( grep -c -x '## Active Inbox Inquiry Items -- rig-other' "$rigDir/scan2.out" )" 1
 rigAssert "the acting member's own section still ends with the line" "$( rigSectionEnds scan2 '## Active Inbox Inquiry Items' )" 1
 rigAssert "the widened section ends with no instruction"           "$( rigSectionEnds scan2 '## Active Inbox Inquiry Items -- rig-other' )" 0
 
@@ -119,8 +119,8 @@ rigScene wait
 rigItem rig-member note-20261101T0101Z-rig-two.md "Note: two"
 rigCall wait1 --wait-for-input --team-member rig-member --wait-source inbox:rig-member --wait-timeout 5 --wait-poll-interval 1 --wait-since-utime 1
 rigAssert "the wait returned on the item"                          "$( rigResult wait1 ):$( cat "$rigDir/wait1.rc" )" "RECEIVED:0"
-rigAssert "the item is delivered"                                  "$( LC_ALL=C grep -c -x 'note-20261101T0101Z-rig-two.md' "$rigDir/wait1.out" )" 1
-rigAssert "the block ends with the instruction"                    "$( LC_ALL=C awk -v want="$rigInstruction" '
+rigAssert "the item is delivered"                                  "$( grep -c -x 'note-20261101T0101Z-rig-two.md' "$rigDir/wait1.out" )" 1
+rigAssert "the block ends with the instruction"                    "$( awk -v want="$rigInstruction" '
 	/^# --- end ---$/ { if ( inside ) { print ( last == want ) ? 1 : 0 ; done = 1 ; exit ; } ; }
 	/^$/ { next ; }
 	/^# / { next ; }
@@ -141,7 +141,7 @@ rigItem rig-member inquiry-20261101T0100Z-rig-named.md "Inquiry: named one"
 rigCall named1 --intern-op-session-context-scan rig-member --state backlog --item inquiry-20261101T0100Z-rig-named.md --item-include-inbox \
 	--all-types --no-slack --no-email --no-trello --no-board-related --no-inbox-inquiry --no-inbox-reflections --no-inbox-notes --no-inbox-other --context rig
 rigAssert "the named scan ran"                                     "$( cat "$rigDir/named1.rc" )" 0
-rigAssert "control: it delivered the named item as its own block"   "$( LC_ALL=C grep -c -x '## inbox/inquiry-20261101T0100Z-rig-named.md' "$rigDir/named1.out" )" 1
+rigAssert "control: it delivered the named item as its own block"   "$( grep -c -x '## inbox/inquiry-20261101T0100Z-rig-named.md' "$rigDir/named1.out" )" 1
 rigAssert "the named item's block ends with the instruction"        "$( rigLastLineIs named1 )" 1
 
 movedOne="inquiry-20261001T0100Z-rig-done.md"
@@ -162,7 +162,7 @@ printf '1\tinbox:rig-member\t%s\n' "$rigTmp/line6.body" > "$rigTmp/line6.manifes
 printf 'note-rig-6.md\n' > "$rigTmp/line6.body"
 rigLine6='keep it where the record says C:\path and stays'
 rigAssert "a wording carrying a backslash is printed as it was written" \
-	"$( INBOX_LINE="$rigLine6" LC_ALL=C awk -v manifest="$rigTmp/line6.manifest" -f "$rigPkg/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null | LC_ALL=C grep -c -x -F -- "$rigLine6" )" 1
+	"$( INBOX_LINE="$rigLine6" LC_ALL=C awk -v manifest="$rigTmp/line6.manifest" -f "$rigPkg/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null | grep -c -x -F -- "$rigLine6" )" 1
 
 echo "-- 8. the line printed with an inquiry reads true for an inquiry --"
 ## An inquiry leaves the inbox answered, placed on a board item that names it, or trashed (AgentsTools.InquiryClose.include), and is never kept.

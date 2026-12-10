@@ -161,7 +161,7 @@ AgentsHarnessRequestThreadTakes(){ ## the request address <channel>:<ts>, [varia
 			type AgentsToolsContactsIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || echo "⛔ ERROR: AgentsTools.ContactsQuery.include did not load, so no contact is looked up" >&2
 			type AgentsToolsContactsTierFor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.include" || echo "⛔ ERROR: AgentsTools.ContactsTiers.include did not load, so no contact is looked up" >&2
 			if [ -n "${MDAT_DATA_ROOT:-}" ] && AgentsToolsContactsStore request-thread 2> /dev/null ; then
-				takesId="$( AgentsToolsContactsIndex find "$takesAuthor" "" "" "" 2> /dev/null | LC_ALL=C awk -F '\t' '{ personId = $2 ; rowCount++ ; } END { if ( rowCount == 1 ) print personId ; }' )" || :
+				takesId="$( AgentsToolsContactsIndex find "$takesAuthor" "" "" "" 2> /dev/null | awk -F '\t' '{ personId = $2 ; rowCount++ ; } END { if ( rowCount == 1 ) print personId ; }' )" || :
 			fi
 			if [ -n "$takesId" ] && AgentsToolsContactsPersonRead "$contactsPersons/$takesId.md" ; then
 				case "$crOwner:$( AgentsToolsContactsTierFor "" )" in yes:*|*:tier-client|*:tier-admin|*:tier-owner) agentsRequestTakesRc=0 ; agentsRequestTakesAuthor="$takesAuthor" ;; esac
@@ -226,7 +226,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	esac
 	if [ -n "$toolParents" ] ; then
 		printf 'REFUSED: this run’s CheckList holds %s mandatory item(s) its parent set, and they are still open.\nA handback is not given while one of them is open, and checklist_pending_count does not release them.\nClose each with CheckList, writing the same text with status completed:\n%s\n' \
-			"$( LC_ALL=C awk 'END { print NR ; }' <<< "$toolParents" )" "$toolParents"
+			"$( awk 'END { print NR ; }' <<< "$toolParents" )" "$toolParents"
 		return 0
 	fi
 	if [ "$toolOthers" -ne "$toolPendingCount" ] ; then

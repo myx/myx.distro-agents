@@ -52,7 +52,7 @@ rigIsError(){ ## reply file
 	LC_ALL=C sed -n 's/.*"isError":\([a-z]*\).*/\1/p' "$1" | head -1
 }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 
 echo "-- control: the intact harness --"

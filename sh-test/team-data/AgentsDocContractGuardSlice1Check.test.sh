@@ -105,11 +105,11 @@ ROUTINE
 }
 
 rigGood > "$rigDir/good.routine.md"
-rigBroken="$( rigGood | LC_ALL=C sed '/^requires-session-kind: coworking$/d' )"
+rigBroken="$( rigGood | sed '/^requires-session-kind: coworking$/d' )"
 
 ## A document text, JSON-escaped: every real newline becomes the two characters \n.
 rigJson(){ ## text
-	printf '%s' "$1" | LC_ALL=C awk '{ if (NR>1) printf "\\n" ; gsub(/\\/,"\\\\") ; gsub(/"/,"\\\"") ; printf "%s", $0 ; }'
+	printf '%s' "$1" | awk '{ if (NR>1) printf "\\n" ; gsub(/\\/,"\\\\") ; gsub(/"/,"\\\"") ; printf "%s", $0 ; }'
 }
 
 rigServer(){ ## id -- run the payload on stdin through the served harness
@@ -127,38 +127,38 @@ rigEditArgs(){ ## path, old, new
 }
 
 echo "-- 1. the registry names routine, refusing, with its contract present --"
-rigAssert "registry row" "$( LC_ALL=C awk -F'\t' '$1 == "routine" && $3 == "refusing" { print $2 ":" $4 ; }' "$rigRegistry" )" ".routine.md:routine.contract.format.md"
+rigAssert "registry row" "$( awk -F'\t' '$1 == "routine" && $3 == "refusing" { print $2 ":" $4 ; }' "$rigRegistry" )" ".routine.md:routine.contract.format.md"
 rigAssert "contract file present" "$( [ -f "$rigContract" ] && printf yes || printf no )" yes
 
 echo "-- 2. a Write that introduces a required-key fault is refused, the file unchanged --"
 printf '%s\n' "$( rigGood )" > "$rigDir/w.routine.md"
 rigBefore="$( cat "$rigDir/w.routine.md" )"
 rigRequest 2 Write "$( rigWriteArgs "$rigDir/w.routine.md" "$rigBroken" )" | rigServer 2
-rigAssert "the broken write refused" "$( LC_ALL=C grep -c 'the document-contract guard refuses:' "$rigTmp/err.2" )" 1
-rigRefusedRow="$( LC_ALL=C sed -n 's/.*the document-contract guard refuses: //p' "$rigTmp/err.2" | head -1 )"
-rigAssert "the closing line names the breach the guard refused" "$( [ -n "$rigRefusedRow" ] && LC_ALL=C grep 'breaks its contract in' "$rigTmp/err.2" | LC_ALL=C grep -c -F -- "nothing was written: $rigRefusedRow" )" 1
+rigAssert "the broken write refused" "$( grep -c 'the document-contract guard refuses:' "$rigTmp/err.2" )" 1
+rigRefusedRow="$( sed -n 's/.*the document-contract guard refuses: //p' "$rigTmp/err.2" | head -1 )"
+rigAssert "the closing line names the breach the guard refused" "$( [ -n "$rigRefusedRow" ] && LC_ALL=C grep 'breaks its contract in' "$rigTmp/err.2" | grep -c -F -- "nothing was written: $rigRefusedRow" )" 1
 rigAssert "the file is unchanged" "$( cat "$rigDir/w.routine.md" )" "$rigBefore"
 
 echo "-- 3. an Edit that introduces a refusing fault is refused whole --"
 printf '%s\n' "$( rigGood )" > "$rigDir/e.routine.md"
 rigBefore="$( cat "$rigDir/e.routine.md" )"
 rigRequest 3 Edit "$( rigEditArgs "$rigDir/e.routine.md" 'requires-session-kind: coworking' 'requires-session-kind:')" | rigServer 3
-rigAssert "the edit refused" "$( LC_ALL=C grep -c 'the document-contract guard refuses:' "$rigTmp/err.3" )" 1
+rigAssert "the edit refused" "$( grep -c 'the document-contract guard refuses:' "$rigTmp/err.3" )" 1
 rigAssert "nothing written" "$( cat "$rigDir/e.routine.md" )" "$rigBefore"
 
 echo "-- 4. an Edit touching only a body line goes on, the untouched fault not charged --"
 printf '%s\n' "$rigBroken" > "$rigDir/legacy.routine.md"
 rigRequest 4 Edit "$( rigEditArgs "$rigDir/legacy.routine.md" 'One short sentence.' 'One edited sentence.' )" | rigServer 4
-rigAssert "the body edit landed" "$( LC_ALL=C grep -q 'One edited sentence.' "$rigDir/legacy.routine.md" && printf yes || printf no )" yes
-rigAssert "the legacy fault still stands" "$( LC_ALL=C grep -c 'requires-session-kind: coworking' "$rigDir/legacy.routine.md" )" 0
+rigAssert "the body edit landed" "$( grep -q 'One edited sentence.' "$rigDir/legacy.routine.md" && printf yes || printf no )" yes
+rigAssert "the legacy fault still stands" "$( grep -c 'requires-session-kind: coworking' "$rigDir/legacy.routine.md" )" 0
 
 echo "-- 5. the same fixture gives the same verdict through the door and through the hook --"
 printf '%s\n' "$( rigGood )" > "$rigDir/both.routine.md"
 rigRequest 5 Write "$( rigWriteArgs "$rigDir/both.routine.md" "$rigBroken" )" | rigServer 5
-rigDoorVerdict="$( LC_ALL=C grep -c 'the document-contract guard refuses:' "$rigTmp/err.5" )"
+rigDoorVerdict="$( grep -c 'the document-contract guard refuses:' "$rigTmp/err.5" )"
 rigHookPayload='{"session_id":"s-rig","cwd":"'"$rigTmp"'","hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"'"$rigDir"'/both.routine.md","content":"'"$( rigJson "$rigBroken" )"'"}}'
 rigHookOut="$( printf '%s' "$rigHookPayload" | env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHook" 2> "$rigTmp/hook.err" )"
-rigHookVerdict="$( printf '%s' "$rigHookOut" | LC_ALL=C grep -c '"permissionDecision": "deny"' )"
+rigHookVerdict="$( printf '%s' "$rigHookOut" | grep -c '"permissionDecision": "deny"' )"
 rigAssert "door refuses, hook denies, the same fixture" "$rigDoorVerdict:$rigHookVerdict" "1:1"
 
 echo "-- 6. a refusing row whose contract file is missing refuses and names it --"
@@ -172,12 +172,12 @@ rigDecision="$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$rigScratch" MMDAPP="$rig
 	printf "%s" "$?"
 ' _ "$rigDir/good.routine.md" "$rigDir/good.routine.md" "$rigTmp/missing.err" )"
 rigAssert "missing contract refused" "$rigDecision" "1"
-rigAssert "the message names the missing contract" "$( LC_ALL=C grep -c 'routine.contract.format.md' "$rigTmp/missing.err" )" 1
+rigAssert "the message names the missing contract" "$( grep -c 'routine.contract.format.md' "$rigTmp/missing.err" )" 1
 
 echo "-- 7. the guard is called from the two harness doors and the hook, and from no team writer --"
 rigAssert "two door calls, one hook call" \
-	"$( LC_ALL=C grep -c 'AgentsToolsDocGuardDecide \"' "$rigHere/harness/AgentsHarnessToolsFile.include" ):$( LC_ALL=C grep -c 'AgentsToolsDocGuardDecide \"' "$rigHere/client-hooks/document-contract-guard.sh" )" "2:1"
-rigAssert "no team writer calls the guard" "$( LC_ALL=C grep -rc 'AgentsToolsDocGuardDecide' "$rigHere/board" "$rigHere/inbox" 2>/dev/null | LC_ALL=C grep -v ':0' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
+	"$( grep -c 'AgentsToolsDocGuardDecide \"' "$rigHere/harness/AgentsHarnessToolsFile.include" ):$( grep -c 'AgentsToolsDocGuardDecide \"' "$rigHere/client-hooks/document-contract-guard.sh" )" "2:1"
+rigAssert "no team writer calls the guard" "$( grep -rc 'AgentsToolsDocGuardDecide' "$rigHere/board" "$rigHere/inbox" 2>/dev/null | LC_ALL=C grep -v ':0' | wc -l | LC_ALL=C tr -d ' ' )" "0"
 
 echo "-- 8. the vault kinds, by the type word that opens the name --"
 rigVaultRow(){ ## path -> "<match rc>:<row or ->"
@@ -192,7 +192,7 @@ rigAssert "a routine is still matched by its ending"       "$( rigVaultRow /rig/
 mkdir -p "$rigDir/vault"
 rigEpic="$( printf -- '---\ntype: epic-blueprint\ndocument-contract: vault-item.epic-blueprint\nfrom: user-rig\ndate: 2026-11-08 14:37 +0200\n---\n\n# A rig epic\n\nOne goal.\n' )"
 rigRequest 8 Write "$( rigWriteArgs "$rigDir/vault/epic-blueprint-20261108-rig.md" "$rigEpic" )" | rigServer 8
-rigAssert "a Write of a vault epic-blueprint goes on under its reporting row" "$( [ -f "$rigDir/vault/epic-blueprint-20261108-rig.md" ] && printf landed || printf none ):$( LC_ALL=C grep -c 'the document-contract guard refuses:' "$rigTmp/err.8" )" "landed:0"
+rigAssert "a Write of a vault epic-blueprint goes on under its reporting row" "$( [ -f "$rigDir/vault/epic-blueprint-20261108-rig.md" ] && printf landed || printf none ):$( grep -c 'the document-contract guard refuses:' "$rigTmp/err.8" )" "landed:0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ DOC CONTRACT GUARD SLICE 1 CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

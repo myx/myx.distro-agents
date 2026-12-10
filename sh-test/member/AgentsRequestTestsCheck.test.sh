@@ -42,25 +42,25 @@ rigRequest(){ ## result prefix, arguments of --request-tests... -- one call as t
 	rigScript=AgentTestingTools
 	rigOp "$requestOut" --request-tests "$@"
 	rigScript=DistroAgentsTools
-	rigId="$( LC_ALL=C sed -n 's/^\(retest-[0-9A-Za-z-]*\)$/\1/p' "$requestOut.out" | LC_ALL=C sed -n 1p )"
+	rigId="$( LC_ALL=C sed -n 's/^\(retest-[0-9A-Za-z-]*\)$/\1/p' "$requestOut.out" | sed -n 1p )"
 }
 rigInquiry(){ ## -- the one inquiry in magic-tester's inbox (its path), or nothing where there is none or more than one
 	local inquiryList ; inquiryList="$( ls "$rigData/inboxes/magic-tester/incoming" 2> /dev/null | LC_ALL=C grep '^inquiry-' )"
-	[ "$( printf '%s' "$inquiryList" | LC_ALL=C grep -c . )" = 1 ] || return 0
+	[ "$( printf '%s' "$inquiryList" | grep -c . )" = 1 ] || return 0
 	printf '%s\n' "$rigData/inboxes/magic-tester/incoming/$inquiryList"
 }
 rigElsewhere(){ ## -- how many inquiries stand in any other inbox
-	ls "$rigData"/inboxes/rig-member/incoming "$rigData"/inboxes/rig-other/incoming 2> /dev/null | LC_ALL=C grep -c '^inquiry-' || :
+	ls "$rigData"/inboxes/rig-member/incoming "$rigData"/inboxes/rig-other/incoming 2> /dev/null | grep -c '^inquiry-' || :
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 rigBegin=$( date +%s )
 
 echo "-- 1. who --"
 rigFresh
 rigRequest "$rigTmp/h1" --why 'the console asks' RigOne
-rigAssert "a call from no member is refused, and nothing is queued or filed" "$rigRc $( rigHas 'is raised by a member' "$rigTmp/h1.err" ) $( rigHolds waiting ) $( rigInbox magic-tester | LC_ALL=C grep -c . )" "1 1 0 0"
+rigAssert "a call from no member is refused, and nothing is queued or filed" "$rigRc $( rigHas 'is raised by a member' "$rigTmp/h1.err" ) $( rigHolds waiting ) $( rigInbox magic-tester | grep -c . )" "1 1 0 0"
 
 echo "-- 2. the request --"
 rigFresh
@@ -85,18 +85,18 @@ rigScript=DistroAgentsTesting ; rigOp "$rigTmp/g3" --test-register RigTwo --proj
 rigRequest "$rigTmp/n3" --why 'a project, a test and a file' --project "$rigProject" --file myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include RigOne
 rigFile="$rigQueue/waiting/$rigId.request"
 rigInquiryFile="$( rigInquiry )"
-rigAssert "the project's tests and the test named are in the request, with the changed file" "$rigRc $( LC_ALL=C sed -n 's/^test: //p' "$rigFile" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )$( rigField "$rigFile" file )" "0 RigOne RigTwo sh-lib/member/AgentsTools.Member.include"
+rigAssert "the project's tests and the test named are in the request, with the changed file" "$rigRc $( sed -n 's/^test: //p' "$rigFile" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )$( rigField "$rigFile" file )" "0 RigOne RigTwo sh-lib/member/AgentsTools.Member.include"
 rigAssert "the inquiry names the project, the test and the changed file" "$( rigHas "the tests registered for the project $rigProject" "$rigInquiryFile" ) $( rigHas 'RigOne' "$rigInquiryFile" ) $( rigHas 'the changed files myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include' "$rigInquiryFile" )" "1 1 1"
 rigFresh
 rigAs=rig-member
 rigRequest "$rigTmp/n3b" --why 'a test that is not there' RigNone
-rigAssert "a test the copy does not hold is refused by the queue, and nobody is asked" "$rigRc $( rigHolds waiting ) $( rigInbox magic-tester | LC_ALL=C grep -c . )" "1 0 0"
+rigAssert "a test the copy does not hold is refused by the queue, and nobody is asked" "$rigRc $( rigHolds waiting ) $( rigInbox magic-tester | grep -c . )" "1 0 0"
 rigRequest "$rigTmp/n3c" RigOne
-rigAssert "a request without a reason is refused, and nobody is asked" "$rigRc $( rigHas 'syntax is --why <text>' "$rigTmp/n3c.err" ) $( rigHolds waiting ) $( rigInbox magic-tester | LC_ALL=C grep -c . )" "1 1 0 0"
+rigAssert "a request without a reason is refused, and nobody is asked" "$rigRc $( rigHas 'syntax is --why <text>' "$rigTmp/n3c.err" ) $( rigHolds waiting ) $( rigInbox magic-tester | grep -c . )" "1 1 0 0"
 rigRequest "$rigTmp/n3d" --why 'names someone else' --by rig-other RigOne
-rigAssert "--by is refused: the request is the calling member's" "$rigRc $( rigHas '--by is not given' "$rigTmp/n3d.err" ) $( rigHolds waiting ) $( rigInbox magic-tester | LC_ALL=C grep -c . )" "1 1 0 0"
+rigAssert "--by is refused: the request is the calling member's" "$rigRc $( rigHas '--by is not given' "$rigTmp/n3d.err" ) $( rigHolds waiting ) $( rigInbox magic-tester | grep -c . )" "1 1 0 0"
 rigRequest "$rigTmp/n3e" --why 'unknown' --soon RigOne
-rigAssert "an option it does not know is refused, and nobody is asked" "$rigRc $( rigHas 'unknown option: --soon' "$rigTmp/n3e.err" ) $( rigHolds waiting ) $( rigInbox magic-tester | LC_ALL=C grep -c . )" "1 1 0 0"
+rigAssert "an option it does not know is refused, and nobody is asked" "$rigRc $( rigHas 'unknown option: --soon' "$rigTmp/n3e.err" ) $( rigHolds waiting ) $( rigInbox magic-tester | grep -c . )" "1 1 0 0"
 rigRequest "$rigTmp/n3f" --why
 rigAssert "an option without its value is refused" "$rigRc $( rigHas '--why takes a value' "$rigTmp/n3f.err" )" "1 1"
 rigScript=AgentTestingTools ; rigOp "$rigTmp/n3g" --request-nothing ; rigScript=DistroAgentsTools
@@ -122,7 +122,7 @@ rigAs=rig-member
 rigRequest "$rigTmp/s5a" --why 'one member' RigOne ; rigIdA="$rigId"
 rigAs=rig-other
 rigRequest "$rigTmp/s5b" --why 'the other member' RigTwo ; rigIdB="$rigId"
-rigAssert "two members give two requests, each its own, and two inquiries in magic-tester's inbox, each from its member" "$( rigHolds waiting ) $( rigField "$rigQueue/waiting/$rigIdA.request" by ) $( rigField "$rigQueue/waiting/$rigIdB.request" by ) $( rigInbox magic-tester | LC_ALL=C grep -c . ) $( LC_ALL=C grep -l 'from: rig-member' "$rigData"/inboxes/magic-tester/incoming/inquiry-* | LC_ALL=C grep -c . ) $( LC_ALL=C grep -l 'from: rig-other' "$rigData"/inboxes/magic-tester/incoming/inquiry-* | LC_ALL=C grep -c . ) $( rigElsewhere )" "2 rig-member rig-other 2 1 1 0"
+rigAssert "two members give two requests, each its own, and two inquiries in magic-tester's inbox, each from its member" "$( rigHolds waiting ) $( rigField "$rigQueue/waiting/$rigIdA.request" by ) $( rigField "$rigQueue/waiting/$rigIdB.request" by ) $( rigInbox magic-tester | grep -c . ) $( grep -l 'from: rig-member' "$rigData"/inboxes/magic-tester/incoming/inquiry-* | grep -c . ) $( grep -l 'from: rig-other' "$rigData"/inboxes/magic-tester/incoming/inquiry-* | grep -c . ) $( rigElsewhere )" "2 rig-member rig-other 2 1 1 0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ REQUEST TESTS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

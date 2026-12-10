@@ -48,25 +48,25 @@ rigBlock(){ ## member
 
 echo "-- 1. a member with no deny rows is told the seat it may read --"
 rigOut="$( rigBlock magic-developer )"
-rigAssert "the team skillset is named as free to read" "$( LC_ALL=C grep -c '^free to read without asking: .*the team skillset' <<< "$rigOut" )" 1
+rigAssert "the team skillset is named as free to read" "$( grep -c '^free to read without asking: .*the team skillset' <<< "$rigOut" )" 1
 rigAssert "and it stands above the line that says how to ask for more" \
-	"$( LC_ALL=C grep -n '^free to read without asking:' <<< "$rigOut" | LC_ALL=C cut -d: -f1 | LC_ALL=C awk '{ print ( $1 < 99 ? "above" : "below" ) ; }' )" "above"
+	"$( LC_ALL=C grep -n '^free to read without asking:' <<< "$rigOut" | LC_ALL=C cut -d: -f1 | awk '{ print ( $1 < 99 ? "above" : "below" ) ; }' )" "above"
 
 echo "-- 2. the sandbox is not repeated --"
-rigAssert "no sandbox path stands in the free line" "$( LC_ALL=C grep '^free to read without asking:' <<< "$rigOut" | LC_ALL=C grep -c -e '/input' -e '/output' -e 'sandbox' )" 0
+rigAssert "no sandbox path stands in the free line" "$( LC_ALL=C grep '^free to read without asking:' <<< "$rigOut" | grep -c -e '/input' -e '/output' -e 'sandbox' )" 0
 
 echo "-- 3. control: the seat line is the floor's own reading, not a string in the code --"
 ## The line must equal what the floor function answers for the same member, worked out here in
 ## the same call. A hand-typed path in the block would part company with that answer.
 rigFloorSeat="$( ( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_WORKSPACE_MODE=team-rig \
 	bash -c '. "$1" ; AgentsToolsPermissionFreeReadSeats "$2"' _ "$rigHolds" magic-developer ) 2> /dev/null )"
-rigAssert "the block's line is exactly the floor's own answer" "$( LC_ALL=C grep '^free to read without asking:' <<< "$rigOut" | LC_ALL=C sed 's/^free to read without asking: //' )" "$rigFloorSeat"
+rigAssert "the block's line is exactly the floor's own answer" "$( LC_ALL=C grep '^free to read without asking:' <<< "$rigOut" | sed 's/^free to read without asking: //' )" "$rigFloorSeat"
 rigAssert "and that answer is not empty, so the comparison is not two blanks agreeing" "$( [ -n "$rigFloorSeat" ] && printf named || printf empty )" "named"
 
 echo "-- 4. every line the block printed before is still printed --"
 printf 'Name: rig\n' > "$rigWs/source/rig/project.inf"
 rigOut="$( rigBlock magic-developer )"
-rigAssert "the ask line is last, and always there" "$( LC_ALL=C tail -1 <<< "$rigOut" | LC_ALL=C grep -c '^to ask for more: call RequestPermission' )" 1
+rigAssert "the ask line is last, and always there" "$( tail -1 <<< "$rigOut" | grep -c '^to ask for more: call RequestPermission' )" 1
 rigAssert "for a member with no deny rows the block is its seat line and the ask line" "$( LC_ALL=C grep -c . <<< "$rigOut" )" 2
 
 if [ "$rigFailCount" -ne 0 ] ; then

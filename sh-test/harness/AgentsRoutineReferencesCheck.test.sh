@@ -50,7 +50,7 @@ rigIn(){ ## text, needle
 }
 rigCount(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | LC_ALL=C awk 'END { print NR + 0 ; }'
+	LC_ALL=C grep -o -F -- "$2" "$1" | awk 'END { print NR + 0 ; }'
 }
 
 ## A routine file of the rig: its name, and the frontmatter lines after requires-session-kind. A quoted heredoc, so nothing of
@@ -201,7 +201,7 @@ rigRun(){
 	[ "$( cat "$rigDir/round" )" != 0 ] || rigRefuse "the harness issued no request at all -- its stderr: $( head -5 "$rigDir/err" )"
 }
 rigReq(){ ## round
-	LC_ALL=C sed 's/.*"messages":\[//' "$rigDir/req.$1"
+	sed 's/.*"messages":\[//' "$rigDir/req.$1"
 }
 rigOneLine="Already in this run's first message, unchanged since then"
 rigRefEntry(){ ## the cache entry of the reference read
@@ -276,7 +276,7 @@ rigValidate(){ ## name, references line (may be empty)
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" USER=rigacct PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigTesting" --skillset-validate-routine "$rigSkills/magic-team/magic-team.$1.routine.md" ) > "$rigTmp/said" 2>&1 < /dev/null || rigRc=$?
 }
-rigSaid(){ LC_ALL=C grep -c -F -- "$1" "$rigTmp/said" || : ; }
+rigSaid(){ grep -c -F -- "$1" "$rigTmp/said" || : ; }
 rigValidate refok "$rigRefLine"
 rigAssert "a reference that is a file there is: accepted" "$rigRc" 0
 rigValidate refslash 'rig-a'
@@ -298,7 +298,7 @@ rigRefRoot(){ ## the root it resolves to, references line
 }
 rigEmptyRoot="$( rigRefRoot "" "$rigRefLine" )"
 rigAssert "a root that resolves to nothing: refused, naming the key" \
-	"$( printf '%s' "$rigEmptyRoot" | LC_ALL=C cut -d: -f1 ):$( printf '%s' "$rigEmptyRoot" | LC_ALL=C grep -c -F 'references:' || : )" "1:1"
+	"$( printf '%s' "$rigEmptyRoot" | LC_ALL=C cut -d: -f1 ):$( printf '%s' "$rigEmptyRoot" | grep -c -F 'references:' || : )" "1:1"
 rigAssert "the root that names the file: accepted, the control" "$( rigRefRoot "$rigSkills" "$rigRefLine" | LC_ALL=C cut -d: -f1 )" 0
 rigAssert "a root in which the file is not there: refused, the second control" "$( rigRefRoot "$rigSkills" 'rig-a/reference/no-such-file.md' | LC_ALL=C cut -d: -f1 )" 1
 

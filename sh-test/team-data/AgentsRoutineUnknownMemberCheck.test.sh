@@ -28,22 +28,22 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigValidate(){ ## executors value, invitees value, optional maintainers value -> the validator's rows with the file name cut off, one line a row joined by |
 	local copy="$rigTmp/magic-team.rig-copy.routine.md"
-	LC_ALL=C awk -v ex="$1" -v inv="$2" -v mt="${3:-}" 'NR == 1 && $0 == "---" { fm = 1 ; print ; next ; } fm && $0 == "---" { fm = 0 ; } fm && index( $0, "executors: " ) == 1 { print "executors: " ex ; next ; } fm && index( $0, "invitees: " ) == 1 { print "invitees: " inv ; next ; } fm && mt != "" && index( $0, "maintainers: " ) == 1 { print "maintainers: " mt ; next ; } { print ; }' "$rigSource" > "$copy"
+	awk -v ex="$1" -v inv="$2" -v mt="${3:-}" 'NR == 1 && $0 == "---" { fm = 1 ; print ; next ; } fm && $0 == "---" { fm = 0 ; } fm && index( $0, "executors: " ) == 1 { print "executors: " ex ; next ; } fm && index( $0, "invitees: " ) == 1 { print "invitees: " inv ; next ; } fm && mt != "" && index( $0, "maintainers: " ) == 1 { print "maintainers: " mt ; next ; } { print ; }' "$rigSource" > "$copy"
 	( cd "$rigWs" && env -i HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigMembers" bash "$rigTool" --intern-doc-validate routine "$copy" 2>&1 ) \
-		| LC_ALL=C grep -E '\.routine\.md:[0-9]+: ' | LC_ALL=C sed 's|^[^ ]*: ||' | LC_ALL=C tr '\n' '|'
+		| LC_ALL=C grep -E '\.routine\.md:[0-9]+: ' | sed 's|^[^ ]*: ||' | LC_ALL=C tr '\n' '|'
 }
 
 rigAssert "a known member, a choice and none: no fault" "$( rigValidate 'keeper-rig, partner-?' none )" ""
 rigOut="$( rigValidate 'partner-acme-nosuch' none )"
 rigAssert "an executor that names no member: a row naming the name, the key and the nearest member" \
-	"$( printf '%s' "$rigOut" | LC_ALL=C grep -c -e 'executors' ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c -F -e 'partner-acme-nosuch' ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c -F -e 'nearest member is partner-rig' )" "1:1:1"
+	"$( printf '%s' "$rigOut" | grep -c -e 'executors' ):$( printf '%s' "$rigOut" | grep -c -F -e 'partner-acme-nosuch' ):$( printf '%s' "$rigOut" | grep -c -F -e 'nearest member is partner-rig' )" "1:1:1"
 rigOut="$( rigValidate 'keeper-rig' 'keeper-rg, magic-rig' )"
 rigAssert "an invitee that names no member: the same, naming keeper-rig as the nearest" \
-	"$( printf '%s' "$rigOut" | LC_ALL=C grep -c -e 'invitees' ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c -F -e 'keeper-rg' ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c -F -e 'nearest member is keeper-rig' )" "1:1:1"
+	"$( printf '%s' "$rigOut" | grep -c -e 'invitees' ):$( printf '%s' "$rigOut" | grep -c -F -e 'keeper-rg' ):$( printf '%s' "$rigOut" | grep -c -F -e 'nearest member is keeper-rig' )" "1:1:1"
 rigAssert "maintainers that are known members, and the human-owner: no fault" "$( rigValidate 'keeper-rig' none 'magic-rig, human-owner, keeper-?' )" ""
 rigOut="$( rigValidate 'keeper-rig' none 'magic-rig, magic-nosuch' )"
 rigAssert "a maintainer that names no member: the same row, for the key maintainers, nearest member magic-rig" \
-	"$( printf '%s' "$rigOut" | LC_ALL=C grep -c -e 'maintainers' ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c -F -e 'magic-nosuch' ):$( printf '%s' "$rigOut" | LC_ALL=C grep -c -F -e 'nearest member is magic-rig' )" "1:1:1"
+	"$( printf '%s' "$rigOut" | grep -c -e 'maintainers' ):$( printf '%s' "$rigOut" | grep -c -F -e 'magic-nosuch' ):$( printf '%s' "$rigOut" | grep -c -F -e 'nearest member is magic-rig' )" "1:1:1"
 rigOut="$( rigValidate 'keeper-rig, partner-acme-nosuch, keeper-none' none )"
 rigAssert "two unknown names in one value: a row for each" "$( printf '%s' "$rigOut" | LC_ALL=C grep -o -F -e 'partner-acme-nosuch' -e 'keeper-none' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "keeper-none partner-acme-nosuch "
 

@@ -73,7 +73,7 @@ echo "-- 1. the reason the harness kept is what the refusal says --"
 rigScenario kept 'api.deepseek.com gave no complete answer -- gave up after 3 stream attempts, none reached a clean [DONE]' ''
 rigConsoleResume
 rigAssert "the refusal that a run cannot be resumed names the reason the harness kept for its end" \
-	"$( LC_ALL=C grep -c -F -- 'Why the run ended: api.deepseek.com gave no complete answer -- gave up after 3 stream attempts, none reached a clean [DONE]' "$rigDir/err" )" "1"
+	"$( grep -c -F -- 'Why the run ended: api.deepseek.com gave no complete answer -- gave up after 3 stream attempts, none reached a clean [DONE]' "$rigDir/err" )" "1"
 
 echo "-- 1b. the run's own log, where neither the marker nor the record says --"
 ## Run 633f79fd: a fresh spawn whose first run died at a harness fault, with no context kept, no
@@ -91,7 +91,7 @@ LC_ALL=C awk -v logPath="$rigDir/ws/.local/agents/sessions/$rigRun/session.log" 
 ' "$rigSand/$rigRun.spawn.md" > "$rigSand/$rigRun.spawn.next" && mv -f "$rigSand/$rigRun.spawn.next" "$rigSand/$rigRun.spawn.md"
 rigConsoleResume
 rigAssert "with neither marker nor end-reason the refusal names the last line of the run's own log that reports a fault" \
-	"$( LC_ALL=C grep -c -F -- 'Why the run ended: /Users/rig/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh: line 539: export: DistroAgentsTools: not a function' "$rigDir/err" )" "1"
+	"$( grep -c -F -- 'Why the run ended: /Users/rig/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh: line 539: export: DistroAgentsTools: not a function' "$rigDir/err" )" "1"
 ## The log of a run that ended on a refusal holds that refusal too, and the run's own cause is the
 ## fault above it. This is the shape of the 30 logs that carried only the console's own refusal.
 printf '%s\n' '# console: rig access roots' \
@@ -100,29 +100,29 @@ printf '%s\n' '# console: rig access roots' \
 	'⛔ ERROR: DistroAgentsConsole: MDAT_SPAWN_RESUME is true but no kept context, and this is this refusal itself' >> "$rigDir/ws/.local/agents/sessions/$rigRun/session.log"
 rigConsoleResume
 rigAssert "and the console's own refusal, written into that same log after it, is never read as the cause: the fault that ended the run is named" \
-	"$( LC_ALL=C grep -c -F -- 'Why the run ended: ⛔ ERROR: AgentsDeepseekHarness.sh: round 37: gave up after 3 stream attempts, none reached a clean [DONE]' "$rigDir/err" ):$( LC_ALL=C grep -c -F -- 'Why the run ended: ⛔ ERROR: DistroAgentsConsole' "$rigDir/err" )" "1:0"
+	"$( grep -c -F -- 'Why the run ended: ⛔ ERROR: AgentsDeepseekHarness.sh: round 37: gave up after 3 stream attempts, none reached a clean [DONE]' "$rigDir/err" ):$( grep -c -F -- 'Why the run ended: ⛔ ERROR: DistroAgentsConsole' "$rigDir/err" )" "1:0"
 
 echo "-- 2. the spawn record's own end-reason is the second reader --"
 rigScenario record '' 'its round was refused for its context length, and the summarise round was refused too'
 rigConsoleResume
 rigAssert "with no marker the reason comes from the record's end-reason" \
-	"$( LC_ALL=C grep -c -F -- 'Why the run ended: its round was refused for its context length, and the summarise round was refused too' "$rigDir/err" )" "1"
+	"$( grep -c -F -- 'Why the run ended: its round was refused for its context length, and the summarise round was refused too' "$rigDir/err" )" "1"
 
 echo "-- 3. nothing recorded is said as nothing recorded --"
 rigScenario bare '' ''
 rigConsoleResume
 rigAssert "with neither marker nor end-reason the refusal says that nothing recorded a reason" \
-	"$( LC_ALL=C grep -c -F -- 'Why the run ended: nothing recorded a reason for its end' "$rigDir/err" )" "1"
+	"$( grep -c -F -- 'Why the run ended: nothing recorded a reason for its end' "$rigDir/err" )" "1"
 
 echo "-- 4. the control: it refuses, and it exits non-zero --"
 rigAssert "the refusal still refuses rather than starting a session that would look resumed" \
-	"$( LC_ALL=C grep -c -F -- "MDAT_SPAWN_RESUME is true but 'deepseek' has no --resume flag and no kept context" "$rigDir/err" ):$( cat "$rigDir/rc" )" "1:1"
+	"$( grep -c -F -- "MDAT_SPAWN_RESUME is true but 'deepseek' has no --resume flag and no kept context" "$rigDir/err" ):$( cat "$rigDir/rc" )" "1:1"
 ## The control of the control: a run that kept its context is not refused at all.
 rigScenario ctx 'api.deepseek.com gave no complete answer' ''
 printf '%s\n' '{"type":"context","version":1,"session":"'"$rigRun"'","leg":1,"from":0}' > "$rigSand/context.jsonl"
 rigConsoleResume
 rigAssert "control: with a context kept the same start is not refused, so the three assertions above read the branch they name" \
-	"$( LC_ALL=C grep -c -F -- 'MDAT_SPAWN_RESUME is true but' "$rigDir/err" )" "0"
+	"$( grep -c -F -- 'MDAT_SPAWN_RESUME is true but' "$rigDir/err" )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN RESUME REASON CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

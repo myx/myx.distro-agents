@@ -31,7 +31,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigRecord(){ ## id, session, status, pid (may be empty)
 	local recPid="$4" recBegin=""
-	[ -z "$recPid" ] || recBegin="$( ps -o lstart= -p "$recPid" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print }' | LC_ALL=C tr ' ' '_' )"
+	[ -z "$recPid" ] || recBegin="$( ps -o lstart= -p "$recPid" 2> /dev/null | awk '{ $1 = $1 ; print }' | LC_ALL=C tr ' ' '_' )"
 	printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: rig-member\nstatus: %s\nrun-process: %s\n---\n' \
 		"$1" "$2" "$3" "${recPid:+$recPid $recBegin}" > "$rigSpawn/$2/$1.spawn.md"
 }
@@ -45,7 +45,7 @@ rigRecord "rg-peer" "$rigSid" spawn-started "$rigPeer"
 echo "-- 1. a live peer refuses the restart --"
 rigBefore="$( ls "$rigSpawn/$rigSid" 2> /dev/null | awk 'END { print NR ; }' )"
 rigOut="$( rigRestart )"
-rigAssert "the row says live and names the peer" "$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F'\t' '$1 == "restart" && $5 == "live" && index( $6, "rg-peer" ) > 0 { n++ } END { print n + 0 }' )" "1"
+rigAssert "the row says live and names the peer" "$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "restart" && $5 == "live" && index( $6, "rg-peer" ) > 0 { n++ } END { print n + 0 }' )" "1"
 rigAssert "and no new record is written" "$( ls "$rigSpawn/$rigSid" 2> /dev/null | awk 'END { print NR ; }' )" "$rigBefore"
 kill -TERM "$rigPeer" 2> /dev/null || :
 wait "$rigPeer" 2> /dev/null || :
@@ -54,7 +54,7 @@ sleep 60 & rigPeer=$!
 rigRecord "rg-peer" "$rigSid" spawn-started "$rigPeer"
 kill -TERM "$rigPeer" 2> /dev/null || :
 wait "$rigPeer" 2> /dev/null || :
-rigAssert "with the peer gone the restart reaches the item lookup" "$( rigRestart | LC_ALL=C awk -F'\t' '$5 == "no-item" { n++ } END { print n + 0 }' )" "1"
+rigAssert "with the peer gone the restart reaches the item lookup" "$( rigRestart | awk -F'\t' '$5 == "no-item" { n++ } END { print n + 0 }' )" "1"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER RESTART ONE RUN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1
 fi

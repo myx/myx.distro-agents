@@ -154,7 +154,7 @@ rigExists(){ ## path
 
 ## Whole lines, so a second header riding the same stdin channel is visible as a count.
 rigLineCount(){ ## file
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk 'END { print NR + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
 }
 
 rigAtLeast(){ ## value, floor
@@ -167,7 +167,7 @@ rigAtLeast(){ ## value, floor
 
 ## Every destination any request in this whole run went to, distinct, one per line.
 rigDestinations(){
-	LC_ALL=C awk '
+	awk '
 		index($0, "https://") == 1 || index($0, "http://") == 1 { seenUrl[$0] = 1 ; }
 		END { for ( oneUrl in seenUrl ) print oneUrl ; }
 	' "$rigTmp"/*/argv.* 2>/dev/null
@@ -437,7 +437,7 @@ rigVerdict "each tier's own model window governs, not the core's fallback"
 ##    past ARG_MAX on all three platforms, so a body carried in argv never execs curl.
 ## ---------------------------------------------------------------------------
 rigStart g-large-body
-LC_ALL=C awk 'BEGIN { for ( lineIndex = 0 ; lineIndex < 2000 ; lineIndex++ ) printf "%099d\n", lineIndex ; }' > "$rigScenarioDir/big.txt"
+awk 'BEGIN { for ( lineIndex = 0 ; lineIndex < 2000 ; lineIndex++ ) printf "%099d\n", lineIndex ; }' > "$rigScenarioDir/big.txt"
 {
 	printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":['
 	rigCallIndex=0
@@ -464,7 +464,7 @@ rigVerdict "a request body past the OS argument limit is sent, not refused at ex
 ##    the log. This is the assertion every scenario above rests on: an instrument that
 ##    quietly reached the live endpoint would still print its PASS lines.
 ## ---------------------------------------------------------------------------
-rigAssert "every request went to ONE destination"      "$( rigDestinations | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
+rigAssert "every request went to ONE destination"      "$( rigDestinations | awk 'END { print NR + 0 ; }' )" 1
 rigAssert "and that one is the pinned endpoint"        "$( rigDestinations )" 'https://api.x.ai/v1/chat/completions'
 rigAssert "the log is live rather than empty"          "$( rigAtLeast "$( rigRequestCount )" 19 )" at-least-19
 rigAssert "NO REQUEST EVER CARRIED ANOTHER BEARER"     "$( rigForeignBearers )" 0

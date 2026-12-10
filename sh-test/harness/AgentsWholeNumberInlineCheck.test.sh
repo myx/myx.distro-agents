@@ -16,7 +16,7 @@ rigAssert(){ ## what, got, want
 
 echo "-- 1. no file names the helper --"
 rigAssert "files naming AgentsHarnessWholeNumber" \
-	"$( LC_ALL=C grep -rlF 'AgentsHarnessWholeNumber' "$rigPkg/sh-lib" "$rigPkg/sh-scripts" | sed "s|^$rigPkg/||" | tr '\n' ' ' )" ""
+	"$( grep -rlF 'AgentsHarnessWholeNumber' "$rigPkg/sh-lib" "$rigPkg/sh-scripts" | sed "s|^$rigPkg/||" | tr '\n' ' ' )" ""
 
 echo "-- 2. the harness files still parse --"
 rigBad=""

@@ -282,7 +282,7 @@ AgentsToolsCommsPrintbackNoticeDigest(){ ## session, member
 	## this member has not seen, and the blocks it marked, which are appended to the stamps file below.
 	digestNew="$( mktemp "$digestIndex.digest.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$digestNew" ] ; then
-		digestText="$( LC_ALL=C awk -F'\t' -v OFS='\t' -v where="printback:$digestSession" -v member="$digestMember" -v newIndex="$digestNew" '
+		digestText="$( awk -F'\t' -v OFS='\t' -v where="printback:$digestSession" -v member="$digestMember" -v newIndex="$digestNew" '
 			function hasSeen(list,   at, parts, count) {
 				count = split(list, parts, ",") ;
 				for (at = 1 ; at <= count ; at++) { if (parts[at] == member) { return 1 ; } ; }

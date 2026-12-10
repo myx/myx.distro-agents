@@ -111,7 +111,7 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 	todoKept=""
 	if [ -s "$todoFile" ] ; then
 		type AgentsToolsCheckListSourcesList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
-		todoKept="$( CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$todoFile" )" CHECKLIST_NEW="$todoFresh" LC_ALL=C awk '
+		todoKept="$( CHECKLIST_MARKS="$( AgentsToolsCheckListSourcesList "$todoFile" )" CHECKLIST_NEW="$todoFresh" awk '
 			function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
 			BEGIN {
 				newCount = split( ENVIRON["CHECKLIST_NEW"], newLine, "\n" )

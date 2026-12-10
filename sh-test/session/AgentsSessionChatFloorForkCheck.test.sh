@@ -54,10 +54,10 @@ rigPointers="$( MMDAPP="$rigWs" bash -c '
 	printf "member=%s\n" "$( AgentsToolsSessionChatPointer "$2" dms:alpha )"
 	printf "bare=[%s] rc=" "$( AgentsToolsSessionChatPointer "$2" bare:alpha )" ; AgentsToolsSessionChatPointer "$2" bare:alpha > /dev/null ; printf "%s\n" "$?"
 ' rig "$rigPkg" "$rigSession" 2>&1 )"
-rigAssert "the last line kept for a reader wins" "$( printf '%s\n' "$rigPointers" | LC_ALL=C sed -n 's/^last=//p' )" 4
-rigAssert "a reader with no line is rc 1" "$( printf '%s\n' "$rigPointers" | LC_ALL=C sed -n 's/^missing=//p' )" 1
-rigAssert "a member's reader is read from the member's pointers" "$( printf '%s\n' "$rigPointers" | LC_ALL=C sed -n 's/^member=//p' )" 7
-rigAssert "a line with no value answers an empty value, found" "$( printf '%s\n' "$rigPointers" | LC_ALL=C sed -n 's/^bare=//p' )" "[] rc=0"
+rigAssert "the last line kept for a reader wins" "$( printf '%s\n' "$rigPointers" | sed -n 's/^last=//p' )" 4
+rigAssert "a reader with no line is rc 1" "$( printf '%s\n' "$rigPointers" | sed -n 's/^missing=//p' )" 1
+rigAssert "a member's reader is read from the member's pointers" "$( printf '%s\n' "$rigPointers" | sed -n 's/^member=//p' )" 7
+rigAssert "a line with no value answers an empty value, found" "$( printf '%s\n' "$rigPointers" | sed -n 's/^bare=//p' )" "[] rc=0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SESSION CHAT FLOOR FORK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

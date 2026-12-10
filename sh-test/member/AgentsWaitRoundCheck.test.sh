@@ -28,7 +28,7 @@ case " $* " in
 	*" -A "*)
 		case "$*" in
 			*pid=*) cat "$RIG_PS_LIST" 2> /dev/null ;;
-			*) LC_ALL=C sed 's/^[^ ]* //' "$RIG_PS_LIST" 2> /dev/null ;;
+			*) sed 's/^[^ ]* //' "$RIG_PS_LIST" 2> /dev/null ;;
 		esac
 		exit 0
 	;;
@@ -52,17 +52,17 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 ## The one line of the result that starts with a prefix, or a value saying there is none.
 rigLineOf(){ ## prefix
-	LC_ALL=C awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; foundLine = 1 ; exit ; } END { if ( ! foundLine ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
+	awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; foundLine = 1 ; exit ; } END { if ( ! foundLine ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
 }
 ## The record of the scenario's one ask of a kind, and one field of a record.
 rigRecordOf(){ ## kind
 	local recordFile
 	for recordFile in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
-		[ -f "$recordFile" ] && LC_ALL=C grep -q -x -F "kind: $1" "$recordFile" || continue
+		[ -f "$recordFile" ] && grep -q -x -F "kind: $1" "$recordFile" || continue
 		recordFile="${recordFile##*/}"
 		printf '%s' "${recordFile%.md}"
 		return 0
@@ -197,7 +197,7 @@ rigOpLeft=45
 while kill -0 "$rigOpPid" 2> /dev/null && [ "$rigOpLeft" -gt 0 ] ; do sleep 1 ; rigOpLeft=$(( rigOpLeft - 1 )) ; done
 if kill -0 "$rigOpPid" 2> /dev/null ; then
 	pkill -TERM -P "$rigOpPid" 2> /dev/null ; kill -TERM "$rigOpPid" 2> /dev/null
-	"$RIG_PS_REAL" -A -o pid=,command= | LC_ALL=C awk -v wantText="file:$rigScenarioDir/quiet.txt" 'index( $0, wantText ) { print $1 ; }' | while read -r rigStrayPid ; do kill -TERM "$rigStrayPid" 2> /dev/null ; done
+	"$RIG_PS_REAL" -A -o pid=,command= | awk -v wantText="file:$rigScenarioDir/quiet.txt" 'index( $0, wantText ) { print $1 ; }' | while read -r rigStrayPid ; do kill -TERM "$rigStrayPid" 2> /dev/null ; done
 	printf 'rig: the wait did not come back within 45s, and was stopped\n' > "$rigScenarioDir/op.out"
 fi
 wait "$rigOpPid" 2> /dev/null || :
@@ -211,15 +211,15 @@ printf 'WAIT_ROUND_SECONDS=%s\n' 2 >> "$rigScenarioDir/ws/.local/.agents/magic-t
 rigCall 45 Wait "{\"sources\":\"file:$rigScenarioDir/quiet.txt\",\"timeout\":14400}" ; rigKilled=$?
 ## The checklist line is the gate's and no part of the result, so it stands beside the one line.
 rigAssert "one line and no more: nothing arrived, and Wait mode=continue goes on" \
-	"$rigKilled:$( LC_ALL=C awk '! /^(WAIT-NEVER-READ|CHECKLIST): / { lineCount++ ; } END { print lineCount + 0 ; }' "$rigScenarioDir/out" ):$( LC_ALL=C sed -n 's/^WAIT-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: run --idle-wait, if you are waiting for new work or a dismissal$/the-line/p' "$rigScenarioDir/out" )" "0:1:the-line"
+	"$rigKilled:$( awk '! /^(WAIT-NEVER-READ|CHECKLIST): / { lineCount++ ; } END { print lineCount + 0 ; }' "$rigScenarioDir/out" ):$( LC_ALL=C sed -n 's/^WAIT-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: run --idle-wait, if you are waiting for new work or a dismissal$/the-line/p' "$rigScenarioDir/out" )" "0:1:the-line"
 ## The lines themselves, where the count is not one: a red row that names the extra line is a finding, one that gives a number is a riddle.
-[ "$( LC_ALL=C awk '! /^(WAIT-NEVER-READ|CHECKLIST): / { lineCount++ ; } END { print lineCount + 0 ; }' "$rigScenarioDir/out" )" = 1 ] || LC_ALL=C sed 's/^/        out: /' "$rigScenarioDir/out" >&2
+[ "$( awk '! /^(WAIT-NEVER-READ|CHECKLIST): / { lineCount++ ; } END { print lineCount + 0 ; }' "$rigScenarioDir/out" )" = 1 ] || sed 's/^/        out: /' "$rigScenarioDir/out" >&2
 rigCall 45 Wait '{"mode":"continue"}' ; rigKilled=$?
 rigAssert "and going on is the same one line again" \
-	"$rigKilled:$( LC_ALL=C awk '! /^(WAIT-NEVER-READ|CHECKLIST): / { lineCount++ ; } END { print lineCount + 0 ; }' "$rigScenarioDir/out" ):$( LC_ALL=C sed -n 's/^WAIT-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: run --idle-wait, if you are waiting for new work or a dismissal$/the-line/p' "$rigScenarioDir/out" )" "0:1:the-line"
+	"$rigKilled:$( awk '! /^(WAIT-NEVER-READ|CHECKLIST): / { lineCount++ ; } END { print lineCount + 0 ; }' "$rigScenarioDir/out" ):$( LC_ALL=C sed -n 's/^WAIT-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: run --idle-wait, if you are waiting for new work or a dismissal$/the-line/p' "$rigScenarioDir/out" )" "0:1:the-line"
 printf 'RIG-ARRIVAL\n' > "$rigScenarioDir/quiet.txt"
 rigCall 45 Wait '{"mode":"continue"}' ; rigKilled=$?
-rigAssert "an arrival is returned as before, whatever the round" "$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( LC_ALL=C grep -q -F -- 'RIG-ARRIVAL' "$rigScenarioDir/out" 2> /dev/null && printf yes || printf no )" "0:WAIT-RESULT: RECEIVED:yes"
+rigAssert "an arrival is returned as before, whatever the round" "$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( grep -q -F -- 'RIG-ARRIVAL' "$rigScenarioDir/out" 2> /dev/null && printf yes || printf no )" "0:WAIT-RESULT: RECEIVED:yes"
 
 echo "-- a call that asks: with nothing arrived it comes back the same way, its ask open --"
 rigStart ask-round
@@ -228,12 +228,12 @@ rigThread 000101 "" ""
 rigCall 45 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check first?\",$rigOptions}" ; rigKilled=$?
 rigDecision="$( rigRecordOf decision )"
 rigAssert "one line and no more: nothing arrived, and the call that goes on waiting for this answer" \
-	"$rigKilled:$( LC_ALL=C awk 'END { print NR ; }' "$rigScenarioDir/out" ):$( LC_ALL=C sed -n "s/^ASK-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: EscalateDecision pending_id=$rigDecision\$/the-line/p" "$rigScenarioDir/out" )" "0:1:the-line"
+	"$rigKilled:$( awk 'END { print NR ; }' "$rigScenarioDir/out" ):$( LC_ALL=C sed -n "s/^ASK-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: EscalateDecision pending_id=$rigDecision\$/the-line/p" "$rigScenarioDir/out" )" "0:1:the-line"
 rigAssert "the ask stays open, and in the session's Wait set" \
-	"$( rigField "$rigDecision" status ):$( LC_ALL=C grep -c -F "ask:$rigDecision " "$rigScenarioDir/ws/.local/agents/sessions/rig-waitround-$rigScenarioName/wait/state" 2> /dev/null )" "reply-pending:1"
+	"$( rigField "$rigDecision" status ):$( grep -c -F "ask:$rigDecision " "$rigScenarioDir/ws/.local/agents/sessions/rig-waitround-$rigScenarioName/wait/state" 2> /dev/null )" "reply-pending:1"
 rigCall 45 EscalateDecision "{\"pending_id\":\"$rigDecision\"}" ; rigKilled=$?
 rigAssert "going on with that call, still nothing: the same one line" \
-	"$rigKilled:$( LC_ALL=C awk 'END { print NR ; }' "$rigScenarioDir/out" ):$( LC_ALL=C sed -n "s/^ASK-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: EscalateDecision pending_id=$rigDecision\$/the-line/p" "$rigScenarioDir/out" )" "0:1:the-line"
+	"$rigKilled:$( awk 'END { print NR ; }' "$rigScenarioDir/out" ):$( LC_ALL=C sed -n "s/^ASK-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: EscalateDecision pending_id=$rigDecision\$/the-line/p" "$rigScenarioDir/out" )" "0:1:the-line"
 rigThread 000101 "$( rigReactions "$rigBoth" two )" ""
 rigCall 45 EscalateDecision "{\"pending_id\":\"$rigDecision\"}" ; rigKilled=$?
 rigAssert "and with the answer there, that call takes it" "$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigLineOf 'VERDICT: ' ):$( rigField "$rigDecision" status )" "0:ASK-RESULT: RECEIVED:VERDICT: beta:reply-received"
@@ -254,7 +254,7 @@ rigAssert "an answer that comes while the call waits ends it then, long before a
 	"$rigKilled:$( [ -f "$rigScenarioDir/clicked-while-waiting" ] && printf yes || printf no ):$( rigFirstLine "$rigScenarioDir/out" ):$( rigLineOf 'VERDICT: ' ):$( [ $(( $( date +%s ) - rigArrivalStart )) -lt 90 ] && printf 'in-time' || printf 'late' )" \
 	"0:yes:ASK-RESULT: RECEIVED:VERDICT: gamma:in-time"
 
-rigAssert "no request went anywhere but a Slack method" "$( LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log )" 0
+rigAssert "no request went anywhere but a Slack method" "$( awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT ROUND CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

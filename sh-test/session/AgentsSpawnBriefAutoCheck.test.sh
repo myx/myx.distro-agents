@@ -101,7 +101,7 @@ rigAgent(){ ## tool argument JSON
 	sleep 1
 }
 rigCount(){ ## fixed whole line
-	LC_ALL=C grep -c -x -F -- "$1" "$rigTmp/brief"
+	grep -c -x -F -- "$1" "$rigTmp/brief"
 }
 
 echo "-- the proxy, --wait: staying on the task, the blocked caller is the dismissal --"
@@ -109,9 +109,9 @@ rigOut="$( rigSpawn "RIG-TASK-TEXT" keeper-myx )"
 grep -q 'RIG-TASK-TEXT' "$rigTmp/brief" || rigRefuse "the fake console never received the context: $( printf '%s\n' "$rigOut" | grep ERROR | head -1 )"
 rigAssert "the launch succeeded"                          "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
 rigAssert "the brief carries the staying section"         "$( rigCount '## Staying on the task' )" 1
-rigAssert "which names Wait and its MCP mirror"           "$( LC_ALL=C grep -c -F 'done with the Wait tool (mcp__myx_distro__Wait over MCP)' "$rigTmp/brief" )" 1
-rigAssert "and says the blocked caller cannot dismiss"    "$( LC_ALL=C grep -c -F 'Whoever started you is blocked until this run ends, so it cannot dismiss you: when your work is done, hand back with SubagentHandback and end your run.' "$rigTmp/brief" )" 1
-rigAssert "not the wait-for-DISMISSED text"               "$( LC_ALL=C grep -c -F 'End your run only when a Wait returns DISMISSED' "$rigTmp/brief" )" 0
+rigAssert "which names Wait and its MCP mirror"           "$( grep -c -F 'done with the Wait tool (mcp__myx_distro__Wait over MCP)' "$rigTmp/brief" )" 1
+rigAssert "and says the blocked caller cannot dismiss"    "$( grep -c -F 'Whoever started you is blocked until this run ends, so it cannot dismiss you: when your work is done, hand back with SubagentHandback and end your run.' "$rigTmp/brief" )" 1
+rigAssert "not the wait-for-DISMISSED text"               "$( grep -c -F 'End your run only when a Wait returns DISMISSED' "$rigTmp/brief" )" 0
 rigOut="$( rigSpawn "RIG-TASK-TEXT" rig-meta-caller )"
 rigAssert "a caller that is no member gets it too"        "$( rigCount '## Staying on the task' )" 1
 
@@ -119,32 +119,32 @@ echo "-- the harness Agent tool: the brief block is the tooling's --"
 rigOut="$( rigAgent '{"agent":"keeper-myx","prompt":"RIG-AGENT-TASK"}' )"
 grep -q 'RIG-AGENT-TASK' "$rigTmp/brief" || rigRefuse "the Agent tool's spawn never reached the console: $( printf '%s\n' "$rigOut" | grep -m1 ERROR )"
 rigAssert "the block opens the context"                   "$( head -1 "$rigTmp/brief" )" "SPAWN-PREPARE-BRIEF: keeper-myx"
-rigAssert "with its tool-routing line"                    "$( LC_ALL=C grep -c '^tool-routing: ' "$rigTmp/brief" )" 1
+rigAssert "with its tool-routing line"                    "$( grep -c '^tool-routing: ' "$rigTmp/brief" )" 1
 rigAssert "and its read-and-obey line"                    "$( rigCount 'read-and-obey: read keeper-myx.armed.md and magic-team.coworking.routine.md through the skillset reader, in full, before you act. Obey them.' )" 1
 rigAssert "the prompt follows"                            "$( rigCount 'RIG-AGENT-TASK' )" 1
-rigAssert "a spawn nobody blocks on waits for DISMISSED"  "$( LC_ALL=C grep -c -F 'End your run only when a Wait returns DISMISSED: whoever started you dismisses you by a message addressed to you whose body is DISMISSED.' "$rigTmp/brief" )" 1
-rigAssert "after reporting done and waiting"              "$( LC_ALL=C grep -c -F 'report that to whoever started you, with SubagentHandback, saying you are done and waiting for further instructions, then keep waiting.' "$rigTmp/brief" )" 1
+rigAssert "a spawn nobody blocks on waits for DISMISSED"  "$( grep -c -F 'End your run only when a Wait returns DISMISSED: whoever started you dismisses you by a message addressed to you whose body is DISMISSED.' "$rigTmp/brief" )" 1
+rigAssert "after reporting done and waiting"              "$( grep -c -F 'report that to whoever started you, with SubagentHandback, saying you are done and waiting for further instructions, then keep waiting.' "$rigTmp/brief" )" 1
 
 rigOut="$( rigAgent '{"agent":"keeper-myx","prompt":"SPAWN-PREPARE-BRIEF: keeper-myx\nRIG-OWN-BLOCK"}' )"
 grep -q 'RIG-OWN-BLOCK' "$rigTmp/brief" || rigRefuse "the second Agent spawn never reached the console"
-rigAssert "a prompt with its own block is not given another" "$( LC_ALL=C grep -c '^SPAWN-PREPARE-BRIEF: ' "$rigTmp/brief" )" 1
+rigAssert "a prompt with its own block is not given another" "$( grep -c '^SPAWN-PREPARE-BRIEF: ' "$rigTmp/brief" )" 1
 
 rigOut="$( rigAgent '{"agent":"rig-plain","prompt":"RIG-PLAIN-TASK"}' )"
-rigAssert "a member with no .armed.md is still spawned"   "$( LC_ALL=C grep -c -x -F 'RIG-PLAIN-TASK' "$rigTmp/brief" )" 1
-rigAssert "and the result says the block is missing"      "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'NOTE: the spawn brief block (tool-routing, read-and-obey) could not be built for rig-plain' )" 1
+rigAssert "a member with no .armed.md is still spawned"   "$( grep -c -x -F 'RIG-PLAIN-TASK' "$rigTmp/brief" )" 1
+rigAssert "and the result says the block is missing"      "$( printf '%s\n' "$rigOut" | grep -c 'NOTE: the spawn brief block (tool-routing, read-and-obey) could not be built for rig-plain' )" 1
 
 echo "-- the harness system text --"
 rigAssert "says a plain-text reply ends the run, and to Wait instead" \
-	"$( rigHarnessCat | LC_ALL=C grep -c -F 'A plain-text reply with no tool call ends your run, so never give one while the work is still open' )$( rigHarnessCat | LC_ALL=C grep -c -F 'Wait for it with the Wait tool (mcp__myx_distro__Wait over MCP)' )" 11
+	"$( rigHarnessCat | grep -c -F 'A plain-text reply with no tool call ends your run, so never give one while the work is still open' )$( rigHarnessCat | grep -c -F 'Wait for it with the Wait tool (mcp__myx_distro__Wait over MCP)' )" 11
 
 rigAssert "spawned sessions nobody blocks on, that report to someone, are told to wait for DISMISSED" \
-	"$( rigHarnessCat | LC_ALL=C grep -c -F '[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || [ "${MDAT_SPAWN_CALLER_WAITS:-}" = "true" ] || AgentsHarnessReportsNone || harnessSpawnedWaitNote=" You are a spawned session: you never end on your own' )" 1
+	"$( rigHarnessCat | grep -c -F '[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || [ "${MDAT_SPAWN_CALLER_WAITS:-}" = "true" ] || AgentsHarnessReportsNone || harnessSpawnedWaitNote=" You are a spawned session: you never end on your own' )" 1
 rigAssert "the Agent tool tells the spawner how to dismiss" \
-	"$( LC_ALL=C grep -c -F 'To dismiss a helper you started, send the one word DISMISSED to its session thread, with address_to naming that member.' "$rigHere/harness/AgentsOpenAiChatWire.sh" )" 1
+	"$( grep -c -F 'To dismiss a helper you started, send the one word DISMISSED to its session thread, with address_to naming that member.' "$rigHere/harness/AgentsOpenAiChatWire.sh" )" 1
 rigAssert "the Wait tool declares the DISMISSED outcome" \
-	"$( LC_ALL=C grep -c -F 'DISMISSED: a message addressed to you whose body is DISMISSED arrived' "$rigHere/harness/AgentsOpenAiChatWire.sh" )" 1
+	"$( grep -c -F 'DISMISSED: a message addressed to you whose body is DISMISSED arrived' "$rigHere/harness/AgentsOpenAiChatWire.sh" )" 1
 rigAssert "and the MCP mirror serves it" \
-	"$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | LC_ALL=C grep -c -F 'DISMISSED: a message addressed to you whose body is DISMISSED arrived' )" 1
+	"$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | grep -c -F 'DISMISSED: a message addressed to you whose body is DISMISSED arrived' )" 1
 
 echo "-- Wait: DISMISSED only for a dismissal addressed to the waiting member --"
 rigDismissed(){ ## agent -- prints the dismissing head and rc
@@ -171,7 +171,7 @@ printf '%s\n' 'WAIT-RESULT: RECEIVED' '2.000001 | UBOT | [sender: rig-own] *_rig
 	'2.000002 | UBOT | [sender: rig-own] DISMISSED rig-own' 'WAIT-LAST-TS: 2.000002' > "$rigTmp/wait.out"
 rigAssert "the member's own DISMISSED-looking posts are not" "$( rigDismissed rig-own )" " rc=1"
 rigAssert "the harness turns it into the DISMISSED outcome" \
-	"$( rigHarnessCat | LC_ALL=C grep -c -F "printf 'WAIT-RESULT: DISMISSED\\nWAIT-DISMISSED-BY: %s\\n'" )" 1
+	"$( rigHarnessCat | grep -c -F "printf 'WAIT-RESULT: DISMISSED\\nWAIT-DISMISSED-BY: %s\\n'" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN BRIEF AUTO CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

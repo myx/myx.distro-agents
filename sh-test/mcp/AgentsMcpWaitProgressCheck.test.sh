@@ -53,13 +53,13 @@ rigServe(){ ## scenario name, _meta JSON or empty
 			MDAT_MCP_WAIT_BOUND="$rigBoundSafe" MDAT_MCP_WAIT_BOUND_PROGRESS="$rigBoundRaised" MDAT_MCP_PROGRESS_SECONDS=1 MDAT_WAIT_POLL_SECONDS=1 \
 			bash "$rigTool" --intern-mcp-server --run > "$rigTmp/$1.wire" 2> "$rigTmp/$1.err"
 	) || :
-	LC_ALL=C grep -q '"id":2,' "$rigTmp/$1.wire" 2>/dev/null || {
+	grep -q '"id":2,' "$rigTmp/$1.wire" 2>/dev/null || {
 		sed 's/^/    /' "$rigTmp/$1.err" >&2
 		echo "⛔ ERROR: the server gave no reply to the Wait in scenario $1 -- refusing to report a result" >&2 ; exit 1
 	}
 }
 rigFrames(){ ## scenario name -- how many progress frames
-	LC_ALL=C grep -c '"method":"notifications/progress"' "$rigTmp/$1.wire" | tr -d ' '
+	grep -c '"method":"notifications/progress"' "$rigTmp/$1.wire" | tr -d ' '
 }
 ## The rig has no Slack, so the two default sources (the team channel, the owner DM) stand in WAIT-NEVER-READ beside the one line,
 ## and the CheckList's own line may stand after them (a Wait adds it on every return).
@@ -108,18 +108,18 @@ rigServe none ""
 rigAssert "no progress frame is sent"                         "$( rigFrames none )" 0
 rigAssert "the TIMEOUT result is one line"                    "$( rigTimeoutLine none )" "WAIT-RESULT: TIMEOUT (Ns) NEXT: run --idle-wait, if you are waiting for new work or a dismissal"
 rigAssert "it returned by MDAT_MCP_WAIT_BOUND (2s)"           "$( rigBoundOf none )" safe
-rigAssert "and says nothing of a successful wait in prose"    "$( LC_ALL=C grep -c 'COMPLETE, SUCCESSFUL' "$rigTmp/none.wire" | tr -d ' ' )" 0
+rigAssert "and says nothing of a successful wait in prose"    "$( grep -c 'COMPLETE, SUCCESSFUL' "$rigTmp/none.wire" | tr -d ' ' )" 0
 
 echo "-- a string progressToken: frames, the raised bound --"
 rigServe str '{"progressToken":"rig-tok"}'
 rigAssert "progress frames are sent while it waits"           "$( [ "$( rigFrames str )" -ge 3 ] && printf yes || printf no )" yes
-rigAssert "each carries the token as sent"                    "$( LC_ALL=C grep -c '"params":{"progressToken":"rig-tok","progress":' "$rigTmp/str.wire" | tr -d ' ' )" "$( rigFrames str )"
+rigAssert "each carries the token as sent"                    "$( grep -c '"params":{"progressToken":"rig-tok","progress":' "$rigTmp/str.wire" | tr -d ' ' )" "$( rigFrames str )"
 rigAssert "whole lines, rising progress, none after the result" "$( rigWireShape str )" whole
 rigAssert "it returned by MDAT_MCP_WAIT_BOUND_PROGRESS (5s)"  "$( rigBoundOf str )" raised
 
 echo "-- a numeric progressToken --"
 rigServe num '{"progressToken":7}'
-rigAssert "frames carry the number unquoted"                  "$( [ "$( LC_ALL=C grep -c '"progressToken":7,"progress":' "$rigTmp/num.wire" | tr -d ' ' )" -ge 1 ] && printf yes || printf no )" yes
+rigAssert "frames carry the number unquoted"                  "$( [ "$( grep -c '"progressToken":7,"progress":' "$rigTmp/num.wire" | tr -d ' ' )" -ge 1 ] && printf yes || printf no )" yes
 rigAssert "whole lines, rising progress, none after the result" "$( rigWireShape num )" whole
 
 echo "-- a token that is not a JSON string or integer: treated as none --"
@@ -141,7 +141,7 @@ rigGoneStart="$( date +%s )"
 		bash "$rigTool" --intern-mcp-server --run 2> "$rigTmp/gone.err"
 ) | head -n 2 > "$rigTmp/gone.wire"
 rigGoneElapsed=$(( $( date +%s ) - rigGoneStart ))
-rigAssert "the first frame did reach the client"              "$( LC_ALL=C grep -c '"progressToken":"rig-gone"' "$rigTmp/gone.wire" | tr -d ' ' )" 1
+rigAssert "the first frame did reach the client"              "$( grep -c '"progressToken":"rig-gone"' "$rigTmp/gone.wire" | tr -d ' ' )" 1
 rigAssert "the call ended well before its 30s bound"          "$( [ "$rigGoneElapsed" -lt 15 ] && printf yes || printf "no-${rigGoneElapsed}s" )" yes
 
 if [ "$rigFailCount" -ne 0 ] ; then

@@ -35,14 +35,14 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigFaults(){ ## textGroup, file -- how many fault lines the one checker prints, and its exit status
-	printf '%s ' "$( LC_ALL=C awk -v textGroup="$1" -f "$rigChecker" "$2" 2>/dev/null | LC_ALL=C grep -c . )"
+	printf '%s ' "$( LC_ALL=C awk -v textGroup="$1" -f "$rigChecker" "$2" 2>/dev/null | grep -c . )"
 	LC_ALL=C awk -v textGroup="$1" -f "$rigChecker" "$2" > /dev/null 2>&1 ; printf '%s' "$?"
 }
 
 ## The block as each harness receives it: from SPAWN-PREPARE-BRIEF to its closing line, the tag of the other harness's
 ## lines dropped and the emitted harness's tags stripped.
 rigBlock(){ ## harness (own|native), output file
-	LC_ALL=C awk -v want="$1" '
+	awk -v want="$1" '
 		/^SPAWN-PREPARE-BRIEF: / { inBlock = 1 ; print ; next ; }
 		!inBlock { next ; }
 		/^When done, hand back/ { print ; exit ; }
@@ -59,7 +59,7 @@ rigAskLine(){ ## output file
 	( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig MDAT_DATA_ROOT="$rigTmp/data" \
 		bash -c '. "$1" ; AgentsToolsPermissionAccessBlock "$2" ""' _ "$rigHolds" magic-developer ) 2> "$rigTmp/holds.err" > "$1.full"
 	LC_ALL=C grep '^to ask for more:' "$1.full" > "$1"
-	[ -s "$1" ] || rigRefuse "the access block prints no ask line, so there is nothing to measure: $( LC_ALL=C head -2 "$rigTmp/holds.err" )"
+	[ -s "$1" ] || rigRefuse "the access block prints no ask line, so there is nothing to measure: $( head -2 "$rigTmp/holds.err" )"
 }
 mkdir -p "$rigTmp/ws/.local" "$rigTmp/data"
 rigAskLine "$rigTmp/ask"
@@ -75,12 +75,12 @@ rigAssert "each block ends on the closing line the spawner's own code matches" \
 echo "-- 2. the access block's ask line --"
 rigAssert "it draws no fault either" "$( rigFaults brief "$rigTmp/ask" )" "0 0"
 rigAssert "it still says how to ask, and names the owner" \
-	"$( LC_ALL=C grep -o -e 'RequestPermission' -e 'human-owner' "$rigTmp/ask" | LC_ALL=C grep -c . )" "2"
+	"$( LC_ALL=C grep -o -e 'RequestPermission' -e 'human-owner' "$rigTmp/ask" | grep -c . )" "2"
 
 echo "-- 3. the instrument is shown able to fail --"
 printf '%s\n' 'One clause; another clause.' > "$rigTmp/bad-semicolon"
 rigAssert "a semicolon is reported, with a non-zero status" "$( rigFaults brief "$rigTmp/bad-semicolon" )" "1 1"
-LC_ALL=C awk 'BEGIN { for ( i = 1 ; i <= 30 ; i++ ) { printf "%s ", "word" ; } ; printf "\n" ; }' > "$rigTmp/bad-long"
+awk 'BEGIN { for ( i = 1 ; i <= 30 ; i++ ) { printf "%s ", "word" ; } ; printf "\n" ; }' > "$rigTmp/bad-long"
 rigAssert "an over-long sentence is reported" "$( rigFaults brief "$rigTmp/bad-long" )" "1 1"
 printf 'When done, hand back; then Wait until dismissed.\n' > "$rigTmp/live-closing"
 printf 'to ask for more: call RequestPermission naming the tool or path and why; the human-owner decides.\n' > "$rigTmp/live-ask"
@@ -89,7 +89,7 @@ rigAssert "the two lines live carried are each reported, so these assertions wou
 
 echo "-- 4. the instrument measures the whole block, not one line of it --"
 rigAssert "the native block's tools line is read as one paragraph with the rest, and still passes" \
-	"$( LC_ALL=C grep -c '^tools: first, in one call: ToolSearch' "$rigTmp/native" )" 1
+	"$( grep -c '^tools: first, in one call: ToolSearch' "$rigTmp/native" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN BRIEF STYLE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

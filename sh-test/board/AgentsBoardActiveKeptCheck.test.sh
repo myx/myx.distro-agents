@@ -19,9 +19,9 @@ rigTest="$rigOrigin/myx/myx.distro-agents/sh-test"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigScanLib="$( LC_ALL=C grep -l '^AgentsToolsBoardRecheckDueSection()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+rigScanLib="$( grep -l '^AgentsToolsBoardRecheckDueSection()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigScanLib" ] || rigRefuse "no include of the package defines AgentsToolsBoardRecheckDueSection"
-rigReviewLib="$( LC_ALL=C grep -l '^AgentsReviewItemsForRoutine()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+rigReviewLib="$( grep -l '^AgentsReviewItemsForRoutine()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigReviewLib" ] || rigRefuse "no include of the package defines AgentsReviewItemsForRoutine"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBoardActiveKeptCheck )" || exit 1
@@ -94,9 +94,9 @@ rigScan(){ ## output file
 	printf '%s' "$?" > "$1.rc"
 }
 ## How many board items the last scan gave a tool, counted once per item.
-rigReadItems(){ LC_ALL=C sort -u "$rigTmp/reads" | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
+rigReadItems(){ LC_ALL=C sort -u "$rigTmp/reads" | awk 'END { print NR + 0 ; }' ; }
 rigHas(){ ## file, whole line -- yes|no
-	LC_ALL=C grep -q -x -F -- "$2" "$1" && printf yes || printf no
+	grep -q -x -F -- "$2" "$1" && printf yes || printf no
 }
 
 rigStampBehind="$( rigStamp -600 )"
@@ -107,7 +107,7 @@ rigItem pending task-20261201T0102Z-rig-plain.md
 rigItem review task-20261201T0103Z-rig-routine.md "review-by: magic-coordinator.advance.routine"
 rigItem review task-20261201T0104Z-rig-human.md "review-by: human-owner"
 rigItem backlog task-20261201T0105Z-rig-backlog.md
-rigActiveItems="$( find "$rigData/board" -mindepth 2 -maxdepth 2 -name '*.md' | LC_ALL=C awk '$0 !~ /\/backlog\// { activeCount++ ; } END { print activeCount + 0 ; }' )"
+rigActiveItems="$( find "$rigData/board" -mindepth 2 -maxdepth 2 -name '*.md' | awk '$0 !~ /\/backlog\// { activeCount++ ; } END { print activeCount + 0 ; }' )"
 rigDueLine="- running/task-20261201T0100Z-rig-due.md recheck-date $rigStampBehind last-round-at -"
 rigAheadLine="- running/task-20261201T0101Z-rig-ahead.md recheck-date $rigStampBehind last-round-at -"
 rigRoutineLine="- task-20261201T0103Z-rig-routine [review-by: magic-coordinator.advance.routine]"
@@ -121,7 +121,7 @@ rigAssert "control: it answered, the due item and the routine's review item list
 	"$( rigHas "$rigTmp/scan1" "$rigDueLine" ):$( rigHas "$rigTmp/scan1" "$rigRoutineLine" )" "yes:yes"
 rigAssert "control: the first scan read each active item, the instrument sees a read" "$( rigReadItems )" "$rigActiveItems"
 rigScan "$rigTmp/scan2"
-rigAssert "the second scan, with no write between, reads no item" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/reads" )" 0
+rigAssert "the second scan, with no write between, reads no item" "$( awk 'END { print NR + 0 ; }' "$rigTmp/reads" )" 0
 rigAssert "and it answers exactly as the first" "$( cmp -s "$rigTmp/scan1" "$rigTmp/scan2" && printf same || printf differs )" same
 rigAssert "the list is kept beside the store's data, under .local/agents" "$( [ -f "$rigKept" ] && printf kept || printf absent )" kept
 

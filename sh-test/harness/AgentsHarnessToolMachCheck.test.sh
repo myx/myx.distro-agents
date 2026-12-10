@@ -42,14 +42,14 @@ echo "-- the span a tool keeps from inside its subshell reaches its record --"
 rigAssert "kept by AgentsHarnessToolRunMsKeep in the subshell: the 15 s it ran are not machinery" \
 	"$( rigBand "$( rigMeta 'rigOut="$( AgentsHarnessToolRunMsKeep 15000 ; printf ok )"' )" 15000 )" subtracted
 rigAssert "and it is read once: the next call, keeping nothing, is all machinery" \
-	"$( rigMeta 'rigOut="$( AgentsHarnessToolRunMsKeep 15000 ; printf ok )" ; AgentsHarnessContextToolMeta Wait call-0 x "" > /dev/null' | LC_ALL=C awk '{ print ( $1 == $2 ) ? "all" : "subtracted" ; }' )" all
+	"$( rigMeta 'rigOut="$( AgentsHarnessToolRunMsKeep 15000 ; printf ok )" ; AgentsHarnessContextToolMeta Wait call-0 x "" > /dev/null' | awk '{ print ( $1 == $2 ) ? "all" : "subtracted" ; }' )" all
 echo "-- the controls --"
 rigAssert "control: a variable alone set in the subshell is lost, and the call is all machinery" \
 	"$( rigBand "$( rigMeta 'rigOut="$( harnessToolRunMs=15000 ; printf ok )"' )" 15000 )" all
 rigAssert "control: a tool that keeps nothing is all machinery" \
 	"$( rigBand "$( rigMeta ':' )" 15000 )" all
 rigAssert "the Wait and both Bash paths keep their span by it" \
-	"$( LC_ALL=C grep -c 'AgentsHarnessToolRunMsKeep "\$(( waitWaitedSec \* 1000 ))"' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ):$( LC_ALL=C grep -c 'AgentsHarnessToolRunMsKeep "\$harnessToolRunMs"' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" )" "1:2"
+	"$( grep -c 'AgentsHarnessToolRunMsKeep "\$(( waitWaitedSec \* 1000 ))"' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ):$( grep -c 'AgentsHarnessToolRunMsKeep "\$harnessToolRunMs"' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" )" "1:2"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS TOOL MACH CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

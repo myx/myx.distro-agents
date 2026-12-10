@@ -39,7 +39,7 @@ printf '%s\n' "$*" >> "$MANAGER_SCREEN_RIG/calls"
 rigOwn=""
 case "${1:-}" in --manager-place-list|--manager-dashboard-read) rigOwn="yes" ;; esac
 case "$*" in "--read-pending-reply "*" --count") rigOwn="yes" ;; esac
-rigStart="$( LC_ALL=C grep -c -v -e '^--manager-place-list' -e '^--manager-dashboard-read' -e '^--read-pending-reply .* --count$' "$MANAGER_SCREEN_RIG/calls" )"
+rigStart="$( grep -c -v -e '^--manager-place-list' -e '^--manager-dashboard-read' -e '^--read-pending-reply .* --count$' "$MANAGER_SCREEN_RIG/calls" )"
 [ -z "$rigOwn" ] || rigStart="own"
 rigWords=""
 for rigWord in "$@" ; do rigWords="$rigWords[$rigWord]" ; done

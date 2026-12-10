@@ -128,18 +128,18 @@ rigPosts(){
 	ls "$rigScenarioDir"/post.* 2>/dev/null | awk 'END { print NR ; }'
 }
 rigFirst(){
-	LC_ALL=C sed -n '1p' "$rigScenarioDir/tool.out"
+	sed -n '1p' "$rigScenarioDir/tool.out"
 }
 ## What the operation reported, which a failed send keeps whole below its leading cause and the line that says nothing was posted.
 rigReported(){
-	LC_ALL=C sed -n '3,$p' "$rigScenarioDir/tool.out"
+	sed -n '3,$p' "$rigScenarioDir/tool.out"
 }
 ## The header of a post: the first line of its text, as the member send wrote it.
 rigHeader(){ ## post number (default 1)
-	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null | LC_ALL=C sed -n '1p'
+	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null | sed -n '1p'
 }
 rigPostedTo(){ ## thread as <channel>:<ts> -- the first post went into it
-	LC_ALL=C grep -q -F -- "\"channel\":\"${1%%:*}\"" "$rigScenarioDir/post.1" 2>/dev/null && LC_ALL=C grep -q -F -- "\"thread_ts\":\"${1#*:}\"" "$rigScenarioDir/post.1" 2>/dev/null && printf yes || printf no
+	grep -q -F -- "\"channel\":\"${1%%:*}\"" "$rigScenarioDir/post.1" 2>/dev/null && grep -q -F -- "\"thread_ts\":\"${1#*:}\"" "$rigScenarioDir/post.1" 2>/dev/null && printf yes || printf no
 }
 ## The posting tools that declare address_to, each with the arguments it cannot go without, less `to` and `address_to`.
 rigTools='SendMessage="message":"m"
@@ -149,21 +149,21 @@ Artifact="url":"https://x/y"'
 ## Of them, the ones whose address_to names the addressee in a spawned session too.
 rigAddressTools="$( printf '%s\n' "$rigTools" | LC_ALL=C grep -v '^ReportFindings=' )"
 
-[ "$( LC_ALL=C grep -c -F '"name":"SendMessage"' "$rigWire" )" = 1 ] || rigRefuse "the wire adapter declares no SendMessage, so nothing here would be measured"
+[ "$( grep -c -F '"name":"SendMessage"' "$rigWire" )" = 1 ] || rigRefuse "the wire adapter declares no SendMessage, so nothing here would be measured"
 
 echo "-- every posting tool declares address_to, and the MCP mirror serves it --"
 while IFS= read -r rigPair ; do
 	rigAssert "${rigPair%%=*} declares it" \
-		"$( LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"${rigPair%%=*}\"," "$rigWire" | LC_ALL=C grep -c -F '"address_to":{"type":"string","description":"Optional. ' )" 1
+		"$( LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"${rigPair%%=*}\"," "$rigWire" | grep -c -F '"address_to":{"type":"string","description":"Optional. ' )" 1
 done <<< "$rigTools"
 rigAssert "SubagentHandback declares neither to nor address_to" \
-	"$( LC_ALL=C grep -F '{"type":"function","function":{"name":"SubagentHandback",' "$rigWire" | LC_ALL=C grep -c -e '"to":{' -e '"address_to":{' )" 0
+	"$( LC_ALL=C grep -F '{"type":"function","function":{"name":"SubagentHandback",' "$rigWire" | grep -c -e '"to":{' -e '"address_to":{' )" 0
 ## The count to want is read from the wire adapter itself, never a fixed number: a tool gains or loses address_to there first.
 rigAssert "the mirror serves address_to for exactly the tools the wire adapter declares it for" "$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | LC_ALL=C grep -o -F '"address_to":{"type":"string"' | awk 'END { print NR ; }' )" "$( LC_ALL=C grep -o -F '"address_to":{"type":"string"' "$rigWire" | awk 'END { print NR ; }' )"
 rigAssert "SendMessage says how a dismissal is sent" \
-	"$( LC_ALL=C grep -F '"name":"SendMessage",' "$rigWire" | LC_ALL=C grep -c -F 'send the one word DISMISSED to its session thread, with address_to naming that member. Sent with no address_to, DISMISSED dismisses no one.' )" 1
+	"$( LC_ALL=C grep -F '"name":"SendMessage",' "$rigWire" | grep -c -F 'send the one word DISMISSED to its session thread, with address_to naming that member. Sent with no address_to, DISMISSED dismisses no one.' )" 1
 rigAssert "and so does its address_to" \
-	"$( LC_ALL=C grep -F '"name":"SendMessage",' "$rigWire" | LC_ALL=C grep -c -F 'A message DISMISSED dismisses the member named here.' )" 1
+	"$( LC_ALL=C grep -F '"name":"SendMessage",' "$rigWire" | grep -c -F 'A message DISMISSED dismisses the member named here.' )" 1
 
 echo "-- address_to names the addressee in the header, for each tool that takes it --"
 rigWoke(){ ## member -- yes when a post of this scenario touched its wake marker
@@ -206,10 +206,10 @@ rigRowKnown sendAccount SendMessage '{"to":"session-current","address_to":"URIGS
 rigAssert "a Slack account, by its id, resolved as a coordinate the sending member holds" "$( rigPosts ):$( rigHeader )" "1:${rigFrom}<@URIGSOME1>."
 rigRow sendUnknown SendMessage '{"to":"session-current","address_to":"rig-nobody","message":"m"}'
 rigAssert "a name that is no team member: refused as a question to it is, nothing posted" \
-	"$( rigPosts ):$( rigFirst | LC_ALL=C cut -c1-73 ):$( rigReported | LC_ALL=C grep -c -F -- "--address-to 'rig-nobody': no such team member and no contact of that id -- expected a team member the tooling holds" ):$( LC_ALL=C sed -n '2p' "$rigScenarioDir/tool.out" | LC_ALL=C cut -c1-38 )" "0:ERROR: DistroAgentsTools --slack-send-message: --address-to 'rig-nobody'::1:The send failed (rc=1) and nothing was"
+	"$( rigPosts ):$( rigFirst | LC_ALL=C cut -c1-73 ):$( rigReported | grep -c -F -- "--address-to 'rig-nobody': no such team member and no contact of that id -- expected a team member the tooling holds" ):$( sed -n '2p' "$rigScenarioDir/tool.out" | LC_ALL=C cut -c1-38 )" "0:ERROR: DistroAgentsTools --slack-send-message: --address-to 'rig-nobody'::1:The send failed (rc=1) and nothing was"
 rigRow sendResult SendMessage "{\"to\":\"session-current\",\"address_to\":\"$rigOther\",\"message\":\"m\"}"
 rigAssert "the result still says where it went and that the Wait follows" \
-	"$( rigFirst ):$( LC_ALL=C grep -c -x 'NEXT: call Wait' "$rigScenarioDir/tool.out" )" \
+	"$( rigFirst ):$( grep -c -x 'NEXT: call Wait' "$rigScenarioDir/tool.out" )" \
 	"Sent to $rigCurrent (the thread of this session) as $rigMember. What the operation reported follows::1"
 
 echo "-- a handback goes where the session reports to, addressed to the member that route names --"
@@ -233,7 +233,7 @@ rigRecords rig-parent-id "$rigLead"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGPERSON","text":"asked here"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
 rigCall SubagentHandback '{"outcome":"x"}'
 rigAssert "control: that read reaches the reply, and a person who is no contact is still refused" \
-	"$( rigPosts ):$( rigReported | LC_ALL=C grep -c -F "REFUSED -- 'URIGPERSON' is not a known contact" )" "0:1"
+	"$( rigPosts ):$( rigReported | grep -c -F "REFUSED -- 'URIGPERSON' is not a known contact" )" "0:1"
 
 echo "-- and to the coordinator where its route names no member: the handback is posted all the same --"
 rigStart backNoParent
@@ -305,20 +305,20 @@ rigAssert "an account, a member and a conversation, each named as what it is" "$
 ## A well-shaped id says only what a word is; whether the tooling holds it is the gate's question: one the send never resolved is refused, and nothing is posted.
 rigRow shapeUnresolvedAccount SendMessage '{"to":"session-current","address_to":"URIGNEVER1","message":"m"}'
 rigAssert "an account of the right shape that no contact holds: refused, nothing posted" \
-	"$( rigPosts ):$( rigReported | LC_ALL=C grep -c -F -- "REFUSED -- 'URIGNEVER1' is not a known contact" )" "0:1"
+	"$( rigPosts ):$( rigReported | grep -c -F -- "REFUSED -- 'URIGNEVER1' is not a known contact" )" "0:1"
 rigRow shapeUnresolvedPlace SendMessage '{"to":"session-current","address_to":"CRIGNEVER1","message":"m"}'
 rigAssert "a conversation of the right shape that no contact holds: refused the same way" \
-	"$( rigPosts ):$( rigReported | LC_ALL=C grep -c -F -- "REFUSED -- 'CRIGNEVER1' is not a known contact" )" "0:1"
+	"$( rigPosts ):$( rigReported | grep -c -F -- "REFUSED -- 'CRIGNEVER1' is not a known contact" )" "0:1"
 ## What the member send says of a word that names nobody: one line, whole.
 rigRefusal(){ ## the word as it was given
-	rigReported | LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools --slack-send-message: --address-to '$1': no such team member and no contact of that id -- expected a team member the tooling holds, or a contact id the store holds. The word is no Slack id either: an account is U and a conversation C, D or G, then upper-case letters and digits only, nine characters or more in all. Nothing was sent."
+	rigReported | grep -c -F -- "⛔ ERROR: DistroAgentsTools --slack-send-message: --address-to '$1': no such team member and no contact of that id -- expected a team member the tooling holds, or a contact id the store holds. The word is no Slack id either: an account is U and a conversation C, D or G, then upper-case letters and digits only, nine characters or more in all. Nothing was sent."
 }
 rigShapeNo=0
 while IFS= read -r rigWord ; do
 	rigShapeNo=$(( rigShapeNo + 1 ))
-	rigRow "shapeNot$rigShapeNo" SendMessage "{\"to\":\"session-current\",\"address_to\":\"$( printf '%s' "$rigWord" | LC_ALL=C sed 's/\\/\\\\/g;s/"/\\"/g' )\",\"message\":\"m\"}"
-	rigAssert "no id, and no member: $rigWord -- nothing posted, refused in the one line" "$( rigPosts ):$( rigFirst | LC_ALL=C cut -c1-46 ):$( rigRefusal "$rigWord" ):$( LC_ALL=C grep -c -e 'ASSERT' -e 'must be a bare name' "$rigScenarioDir/tool.out" )" "0:ERROR: DistroAgentsTools --slack-send-message::1:0"
-	rigAssert "the same refusal ends with the one call that works, and names no second one: $rigWord" "$( rigReported | LC_ALL=C grep -c -F -- "Nothing was sent. Send it again with --address-to set to a team member's name or to a Slack account id, as the user field of their message in --slack-read shows it." ):$( rigReported | LC_ALL=C grep -c -F -- 'NEXT:' || : )" "1:0"
+	rigRow "shapeNot$rigShapeNo" SendMessage "{\"to\":\"session-current\",\"address_to\":\"$( printf '%s' "$rigWord" | sed 's/\\/\\\\/g;s/"/\\"/g' )\",\"message\":\"m\"}"
+	rigAssert "no id, and no member: $rigWord -- nothing posted, refused in the one line" "$( rigPosts ):$( rigFirst | LC_ALL=C cut -c1-46 ):$( rigRefusal "$rigWord" ):$( grep -c -e 'ASSERT' -e 'must be a bare name' "$rigScenarioDir/tool.out" )" "0:ERROR: DistroAgentsTools --slack-send-message::1:0"
+	rigAssert "the same refusal ends with the one call that works, and names no second one: $rigWord" "$( rigReported | grep -c -F -- "Nothing was sent. Send it again with --address-to set to a team member's name or to a Slack account id, as the user field of their message in --slack-read shows it." ):$( rigReported | grep -c -F -- 'NEXT:' || : )" "1:0"
 done <<'RIG_WORDS'
 URIGSOME1.x
 URIGSOME1","x":"y
@@ -331,7 +331,7 @@ rig-nobody
 Rig.Lead
 RIG_WORDS
 rigRow shapeMail SendMessage '{"to":"session-current","address_to":"someone@example.invalid","message":"m"}'
-rigAssert "control: an email address keeps its own refusal"         "$( rigPosts ):$( rigReported | LC_ALL=C grep -c -F -- "--address-to 'someone@example.invalid': an email addressee is a declared direction that is not built yet." )" "0:1"
+rigAssert "control: an email address keeps its own refusal"         "$( rigPosts ):$( rigReported | grep -c -F -- "--address-to 'someone@example.invalid': an email addressee is a declared direction that is not built yet." )" "0:1"
 rigStart shapeParty
 rigRecords none ""
 rigCall SendMessage '{"to":"human-owner","message":"m","as_bot":true}'

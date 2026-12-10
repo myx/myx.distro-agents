@@ -47,7 +47,7 @@ AgentsToolsMemberHomesDeclares(){ ## workspace
 ## team-member line by its folder's name, a permissions line by its member field; `*`
 ## counted under `*`.
 AgentsToolsMemberHomesWeights(){
-	LC_ALL=C awk '
+	awk '
 		{
 			rest = $0 ; sub( /^[^ ]* /, "", rest ) ; n = split( rest, f, ":" )
 			if ( f[1] == "team-member" && n >= 3 ) {
@@ -79,7 +79,7 @@ AgentsToolsMemberHomesCopies(){
 		copiesReal="$( cd -P "$copiesDir" 2> /dev/null && pwd -P )" || copiesReal="$copiesDir"
 		copiesRows="$copiesRows$copiesKind"$'\t'"$copiesReal"$'\n'
 	done
-	printf '%s' "$copiesRows" | LC_ALL=C awk -F'\t' '
+	printf '%s' "$copiesRows" | awk -F'\t' '
 		!( $2 in rank ) { rank[$2] = 0 ; n++ ; }
 		$1 == "source-symlink" || $1 == "source-declared" { rank[$2] = 2 ; next ; }
 		$1 == ".local-symlink" && rank[$2] < 1 { rank[$2] = 1 ; }
@@ -147,16 +147,16 @@ AgentsToolsMemberHomesWrite(){
 	homesRegistry="${HOME:-}/.agents/magic-team/members.registry"
 	homesFile="${HOME:-}/.agents/magic-team/member-homes.registry"
 	[ -f "$homesRegistry" ] || return 0
-	homesRows="$( LC_ALL=C awk -F'\t' 'NF >= 5 && $1 != "" && $1 != "trash" && $3 != "rules-symlink" && !( ( $1 SUBSEP $2 ) in seen ) { seen[$1 SUBSEP $2] = 1 ; print $1 "\t" $2 "\t" $3 "\t" $5 ; }' "$homesRegistry" )"
-	homesMembers="$( printf '%s\n' "$homesRows" | LC_ALL=C awk -F'\t' 'NF >= 4 { n[$1]++ ; } END { for ( m in n ) if ( n[m] > 1 ) print m ; }' | LC_ALL=C sort )"
+	homesRows="$( awk -F'\t' 'NF >= 5 && $1 != "" && $1 != "trash" && $3 != "rules-symlink" && !( ( $1 SUBSEP $2 ) in seen ) { seen[$1 SUBSEP $2] = 1 ; print $1 "\t" $2 "\t" $3 "\t" $5 ; }' "$homesRegistry" )"
+	homesMembers="$( printf '%s\n' "$homesRows" | awk -F'\t' 'NF >= 4 { n[$1]++ ; } END { for ( m in n ) if ( n[m] > 1 ) print m ; }' | LC_ALL=C sort )"
 	while IFS= read -r homesMember ; do
 		[ -n "$homesMember" ] || continue
-		homesCands="$( printf '%s\n' "$homesRows" | LC_ALL=C awk -F'\t' -v m="$homesMember" '$1 == m { print $2 "\t" $3 "\t" $4 ; }' )"
+		homesCands="$( printf '%s\n' "$homesRows" | awk -F'\t' -v m="$homesMember" '$1 == m { print $2 "\t" $3 "\t" $4 ; }' )"
 		## what its copies are; of copies under .local with no source copy, only the newest are candidates
 		homesState="$( AgentsToolsMemberHomesCopies <<< "$homesCands" )"
 		[ "$homesState" != "all-local" ] || homesCands="$( AgentsToolsMemberHomesNewest "$homesCands" )"
 		## the workspaces left tied after rule 1, whose declares rule 2 reads
-		homesTied="$( printf '%s\n' "$homesCands" | LC_ALL=C awk -F'\t' '
+		homesTied="$( printf '%s\n' "$homesCands" | awk -F'\t' '
 			NF >= 3 { n++ ; ws[n] = $1 ; kind[n] = $2 ; if ( $2 != "source-declared" ) inst++ ; }
 			END { for ( i = 1 ; i <= n ; i++ ) if ( !inst || kind[i] != "source-declared" ) { t++ ; out = out ws[i] "\n" ; } if ( t > 1 ) printf( "%s", out ) ; }
 		' )"
@@ -165,9 +165,9 @@ AgentsToolsMemberHomesWrite(){
 			case "$homesDone" in *$'\n'"$homesRoot"$'\n'*) continue ;; esac
 			homesDone="$homesDone$homesRoot"$'\n'
 			[ -d "$homesRoot" ] || continue
-			homesWeights="$homesWeights$( AgentsToolsMemberHomesDeclares "$homesRoot" | AgentsToolsMemberHomesWeights | LC_ALL=C awk -v ws="$homesRoot" '{ print ws "\t" $0 ; }' )"$'\n'
+			homesWeights="$homesWeights$( AgentsToolsMemberHomesDeclares "$homesRoot" | AgentsToolsMemberHomesWeights | awk -v ws="$homesRoot" '{ print ws "\t" $0 ; }' )"$'\n'
 		done <<< "$homesTied"
-		homesChoice="$( LC_ALL=C awk -F'\t' -v m="$homesMember" '
+		homesChoice="$( awk -F'\t' -v m="$homesMember" '
 			FILENAME == ARGV[1] { if ( NF >= 3 && ( $2 == m || $2 == "*" ) ) w[$1] += $3 ; next ; }
 			NF >= 3 { n++ ; ws[n] = $1 ; kind[n] = $2 ; dir[n] = $3 ; if ( $2 != "source-declared" ) inst++ ; }
 			END {
@@ -185,7 +185,7 @@ AgentsToolsMemberHomesWrite(){
 		homesOut="$homesOut$homesMember"$'\t'"${homesChoice%%$'\t'*}"$'\n'
 		## said only of copies that can conflict (AgentsToolsMemberHomesCopies)
 		if [ "$homesState" = "differ" ] ; then
-			echo "🙋 WARNING: member $homesMember has copies in $( printf '%s\n' "$homesCands" | LC_ALL=C awk -F'\t' 'NF >= 3 { printf( "%s%s", sep, $1 ) ; sep = ", " ; }' ) -- its home is the copy in ${homesChoice%%$'\t'*}: ${homesChoice#*$'\t'}" >&2
+			echo "🙋 WARNING: member $homesMember has copies in $( printf '%s\n' "$homesCands" | awk -F'\t' 'NF >= 3 { printf( "%s%s", sep, $1 ) ; sep = ", " ; }' ) -- its home is the copy in ${homesChoice%%$'\t'*}: ${homesChoice#*$'\t'}" >&2
 		fi
 	done <<< "$homesMembers"
 	mkdir -p "${homesFile%/*}" || return 1

@@ -207,7 +207,7 @@ AgentsToolsManagerRoutineRows(){ ## the operation as it was called
 	fi
 	## What the Dispatcher says of the runs of each routine: nothing where it has no store or no run (every routine then reads `never`).
 	rowsStats="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --routine-stats 2> /dev/null < /dev/null || : )"
-	printf '%s' "$rowsText" | MDAT_ROUTINE_STATS="$rowsStats" LC_ALL=C awk -F'\t' 'BEGIN {
+	printf '%s' "$rowsText" | MDAT_ROUTINE_STATS="$rowsStats" awk -F'\t' 'BEGIN {
 			OFS = "\t" ;
 			statCount = split( ENVIRON["MDAT_ROUTINE_STATS"], statLines, "\n" ) ;
 			for ( statAt = 1 ; statAt <= statCount ; statAt++ ) {

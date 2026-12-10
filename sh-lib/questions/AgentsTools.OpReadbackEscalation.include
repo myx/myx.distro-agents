@@ -91,7 +91,7 @@
 			;;
 		esac
 		## Only a reply to read back: with none yet, the asker would be answering itself.
-		if ! printf '%s\n' "$rbOut" | LC_ALL=C grep -q '^CLARIFY' ; then
+		if ! printf '%s\n' "$rbOut" | grep -q '^CLARIFY' ; then
 			echo "$MDSC_CMD: ⛔ ERROR: nobody has replied to $rbId yet, so there is no reply to read back -- wait for it" >&2
 			set +e ; return 1
 		fi
@@ -110,7 +110,7 @@
 			rbSent="$( printf '%s\n' "$rbNote" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$rbMember" "$rbChannel:$rbThread" \
 				--address-to "$( AgentsToolsEscalationField "$rbFile" address-to )" --from-stdin 2>&1 )" || rbSent=""
 		fi
-		rbTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$rbSent" )"
+		rbTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$rbSent" )"
 		if [ -z "$rbTs" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the readback could not be posted in the thread of $rbId, so it stays open" >&2
 			set +e ; return 1

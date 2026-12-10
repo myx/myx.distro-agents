@@ -93,13 +93,13 @@ rigList(){ ## result file, then env assignments for this call -- reads $rigListB
 rigRow(){ ## result file, tracking name -- that row's live column, or none
 	## live is second-to-last: state (section 12) was appended after it, so the
 	## column this rig actually asserts on moved from the last field to $(NF-1).
-	LC_ALL=C awk -v wantName="$2" '$1 == wantName { print $(NF-1) ; found = 1 ; } END { if ( ! found ) print "no-row" ; }' "$1"
+	awk -v wantName="$2" '$1 == wantName { print $(NF-1) ; found = 1 ; } END { if ( ! found ) print "no-row" ; }' "$1"
 }
 rigState(){ ## result file, tracking name -- that row's own state column, or none
-	LC_ALL=C awk -v wantName="$2" '$1 == wantName { print $NF ; found = 1 ; } END { if ( ! found ) print "no-row" ; }' "$1"
+	awk -v wantName="$2" '$1 == wantName { print $NF ; found = 1 ; } END { if ( ! found ) print "no-row" ; }' "$1"
 }
 rigHasSession(){ ## result file, session id -- yes or no, for the sessions view
-	LC_ALL=C awk -v wantSession="$2" '$1 == wantSession { found = 1 ; } END { print ( found ? "yes" : "no" ) ; }' "$1"
+	awk -v wantSession="$2" '$1 == wantSession { found = 1 ; } END { print ( found ? "yes" : "no" ) ; }' "$1"
 }
 
 echo "-- with a live process that runs as the session id --"
@@ -108,7 +108,7 @@ rigList "$rigTmp/l1" MMDAPP="$rigWs"
 ## Full row, all thirteen fields: the empty-sandbox row's own columns, then
 	## live (unknown, since it carries no spawn-id at all) and state
 	## (unclosed: not finished, not running/remote, no open ask to wait on).
-	rigAssert "an empty sandbox is listed with no session record" "$( LC_ALL=C grep -c -x 'rig-empty - - - - no-session-record - - - - - unknown unclosed' "$rigTmp/l1" || : )" 1
+	rigAssert "an empty sandbox is listed with no session record" "$( grep -c -x 'rig-empty - - - - no-session-record - - - - - unknown unclosed' "$rigTmp/l1" || : )" 1
 rigAssert "this host's record with its process is running" "$( rigRow "$rigTmp/l1" rig-local )" running
 rigAssert "another host's record is remote"            "$( rigRow "$rigTmp/l1" rig-remote )" remote
 rigAssert "a board item alone is not a listed session" "$( rigRow "$rigTmp/l1" dispatch-rig-board-only.md )" no-row
@@ -159,8 +159,8 @@ rigListBody='{"state":"failed"}'
 rigList "$rigTmp/lFailedOnly" MMDAPP="$rigWs"
 rigListBody=""
 rigAssert "a run that failed reads failed, never finished" "$( rigState "$rigTmp/lFailed" rig-failed )" failed
-rigAssert "its reason is printed under its row, first line only" "$( LC_ALL=C grep -c -x 'reason: the model refused the call' "$rigTmp/lFailed" || : ) $( LC_ALL=C grep -c 'no second line is printed' "$rigTmp/lFailed" || : )" "1 0"
-rigAssert "the one failed run that kept a reason is the one that prints it" "$( LC_ALL=C grep -c '^reason: ' "$rigTmp/lFailed" || : )" 1
+rigAssert "its reason is printed under its row, first line only" "$( grep -c -x 'reason: the model refused the call' "$rigTmp/lFailed" || : ) $( grep -c 'no second line is printed' "$rigTmp/lFailed" || : )" "1 0"
+rigAssert "the one failed run that kept a reason is the one that prints it" "$( grep -c '^reason: ' "$rigTmp/lFailed" || : )" 1
 rigAssert "the state filter failed keeps it, and drops a finished row" "$( rigState "$rigTmp/lFailedOnly" rig-failed ) $( rigState "$rigTmp/lFailedOnly" rig-finished )" "failed no-row"
 
 echo "-- after the process ends --"
@@ -172,8 +172,8 @@ rigAssert "the same record is gone"                    "$( rigRow "$rigTmp/l2" r
 echo "-- control: no MMDAPP --"
 rigList "$rigTmp/l3"
 ## The harness itself refuses first, where it has no workspace to keep its scratch in.
-rigAssert "it is a stated ERROR"                       "$( LC_ALL=C grep -c -E '^ERROR: (MMDAPP is not set in this process|no workspace to keep the scratch of this call in -- MMDAPP names none)' "$rigTmp/l3" || : )" 1
-rigAssert "and never an empty list"                    "$( LC_ALL=C grep -c '^## spawned sessions' "$rigTmp/l3" || : )" 0
+rigAssert "it is a stated ERROR"                       "$( grep -c -E '^ERROR: (MMDAPP is not set in this process|no workspace to keep the scratch of this call in -- MMDAPP names none)' "$rigTmp/l3" || : )" 1
+rigAssert "and never an empty list"                    "$( grep -c '^## spawned sessions' "$rigTmp/l3" || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ LIST AGENTS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

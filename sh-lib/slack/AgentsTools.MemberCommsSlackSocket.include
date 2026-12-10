@@ -69,7 +69,7 @@ case "$1" in
 			printf '%s' "$MMDAPP/.local/agents/comms-slack-send.$( date -u +%Y-%m ).log"
 		}
 		AgentsToolsSlackSocketRows(){ ## count: this scope's last receiver rows
-			LC_ALL=C awk -F'\t' -v scope="$socketScope" '$2 == scope && $3 == "socket"' "$( AgentsToolsSlackSocketLog )" 2>/dev/null | tail -n "$1"
+			awk -F'\t' -v scope="$socketScope" '$2 == scope && $3 == "socket"' "$( AgentsToolsSlackSocketLog )" 2>/dev/null | tail -n "$1"
 		}
 
 		case "$socketOp" in

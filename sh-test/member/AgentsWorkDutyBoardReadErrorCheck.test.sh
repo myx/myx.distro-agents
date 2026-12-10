@@ -56,7 +56,7 @@ rigScan(){ ## out-file, err-file
 }
 ## How many lines of the two streams of one run say the board could not be read.
 rigBoardFailures(){ ## out-file, err-file
-	cat "$1" "$2" | LC_ALL=C grep -c 'could not be read' || :
+	cat "$1" "$2" | grep -c 'could not be read' || :
 }
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
@@ -69,7 +69,7 @@ rigItem(){ ## name, owner
 echo "-- 1. the control: a readable board with one item --"
 rigItem task-20261019T0100Z-rig-one.md magic-coordinator
 rigAssert "the scan exits 0" "$( rigScan "$rigTmp/read.out" "$rigTmp/read.err" )" "0"
-rigAssert "the board digest lists the one item" "$( LC_ALL=C grep -c -x -F '## pending/task-20261019T0100Z-rig-one.md' "$rigTmp/read.out" || : )" "1"
+rigAssert "the board digest lists the one item" "$( grep -c -x -F '## pending/task-20261019T0100Z-rig-one.md' "$rigTmp/read.out" || : )" "1"
 rigAssert "and it reports no board read failure" "$( [ "$( rigBoardFailures "$rigTmp/read.out" "$rigTmp/read.err" )" -eq 0 ] && printf silent || printf said )" "silent"
 
 echo "-- 2. a board state folder that cannot be listed: an empty board, not a read --"

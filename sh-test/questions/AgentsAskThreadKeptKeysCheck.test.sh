@@ -12,7 +12,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subject by its functions' name, wherever their include stands.
-rigLib="$( LC_ALL=C grep -l '^AgentsToolsAskThreadStanding()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+rigLib="$( grep -l '^AgentsToolsAskThreadStanding()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsAskThreadStanding"
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin: $rigTool"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsAskThreadKeptKeysCheck.XXXXXX" )" || exit 1
@@ -64,8 +64,8 @@ rigRun AgentsToolsAskThreadStanding CRIG00001 1700000001.000100 > /dev/null
 ## A walk: a line naming pending/ or pending/closed/ itself, or every record of either folder; the kept list beside the store is neither.
 rigStoreWalks(){
 	LC_ALL=C awk -v storePath="$rigStore" \
-		-v openRecords="$( ls "$rigStore" | LC_ALL=C awk '/[.]md$/ { openCount++ ; } END { print openCount + 0 ; }' )" \
-		-v closedRecords="$( ls "$rigStore/closed" | LC_ALL=C awk '/[.]md$/ { closedCount++ ; } END { print closedCount + 0 ; }' )" '{
+		-v openRecords="$( ls "$rigStore" | awk '/[.]md$/ { openCount++ ; } END { print openCount + 0 ; }' )" \
+		-v closedRecords="$( ls "$rigStore/closed" | awk '/[.]md$/ { closedCount++ ; } END { print closedCount + 0 ; }' )" '{
 		lineRest = $0 ; openNamed = 0 ; closedNamed = 0 ; folderNamed = 0
 		while ( ( storeAt = index( lineRest, storePath ) ) > 0 ) {
 			lineRest = substr( lineRest, storeAt + length( storePath ) )
@@ -90,7 +90,7 @@ rigShim=yes
 echo "-- the readers answer from the kept keys, open and closed records alike --"
 rigAssert "a question's own number, and the two questions its thread holds, the closed one among them" \
 	"$( rigRun AgentsToolsAskThreadStanding CRIG00001 1700000001.000100 )" "Q1"$'\t'"2"
-rigClosedEpoch="$( LC_ALL=C awk -F': ' '$1 == "resolved-epoch" { print $2 ; exit ; }' "$rigStore/closed/$( head -1 "$rigTmp/ask-b.out" ).md" )"
+rigClosedEpoch="$( awk -F': ' '$1 == "resolved-epoch" { print $2 ; exit ; }' "$rigStore/closed/$( head -1 "$rigTmp/ask-b.out" ).md" )"
 rigAssert "the other question of that thread, closed at its second" "$( rigRun AgentsToolsAskThreadOthers CRIG00001 1700000001.000100 )" "1700000002.000200/$rigClosedEpoch"
 rigAssert "the thread is a question's own, and its number" "$( rigRun AgentsToolsAskThreadRootTag CRIG00001 1700000001.000100 )" "Q1"
 rigAssert "an open ask with the same key to the same addressee is a duplicate" \
@@ -104,8 +104,8 @@ rigAssert "no reader walked the store while the kept list stood" "$( rigStoreWal
 ## A record is read by the shell's own read, which no shim sees: an unreadable record names itself on stderr wherever it is opened.
 rigAskEFile="$rigStore/$( head -1 "$rigTmp/ask-e.out" ).md"
 chmod 000 "$rigAskEFile" || rigRefuse "the record of ask-e could not be made unreadable"
-rigAssert "control: an open of the unreadable record names it on stderr" "$( { : < "$rigAskEFile" ; } 2>&1 | LC_ALL=C awk -v fileName="$rigAskEFile" 'index( $0, fileName ) { openCount++ ; } END { print openCount + 0 ; }' )" 1
-rigAssert "a find of one key opens no ask of another key to the same person" "$( rigRun AgentsToolsAskThreadFind magic-team magic-coordinator rig-key-a keeper-rig 2>&1 > /dev/null | LC_ALL=C awk -v fileName="$rigAskEFile" 'index( $0, fileName ) { openCount++ ; } END { print openCount + 0 ; }' )" 0
+rigAssert "control: an open of the unreadable record names it on stderr" "$( { : < "$rigAskEFile" ; } 2>&1 | awk -v fileName="$rigAskEFile" 'index( $0, fileName ) { openCount++ ; } END { print openCount + 0 ; }' )" 1
+rigAssert "a find of one key opens no ask of another key to the same person" "$( rigRun AgentsToolsAskThreadFind magic-team magic-coordinator rig-key-a keeper-rig 2>&1 > /dev/null | awk -v fileName="$rigAskEFile" 'index( $0, fileName ) { openCount++ ; } END { print openCount + 0 ; }' )" 0
 chmod 644 "$rigAskEFile" || rigRefuse "the record of ask-e could not be made readable again"
 
 ## The control: with the stamp moved, as a write to the store moves it, the keys are read again from the store, and the shim sees that walk.

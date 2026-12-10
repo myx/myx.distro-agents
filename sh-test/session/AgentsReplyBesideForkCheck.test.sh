@@ -39,7 +39,7 @@ rigAssert "floor captures made by the beside part" \
 rigThreadProbe="$( env MMDAPP="$rigTmp" bash -c '. "$1/sh-lib/session/AgentsTools.SessionChat.include" || exit 9
 	mkdir -p "$MMDAPP/.local/agents/sessions/rig-s" && printf "C1:1.2\n" > "$MMDAPP/.local/agents/sessions/rig-s/session.thread"
 	unset MDAT_SESSION_THREAD ; PS4="+ " ; set -x ; AgentsToolsSessionChatThread rig-s ; set +x' rig "$rigPkg" 2> "$rigTmp/thread.trace" )"
-rigAssert "a thread read answers the thread, with no fork for its folder" "$rigThreadProbe:$( LC_ALL=C grep -c '^++* AgentsToolsSessionChatDir' "$rigTmp/thread.trace" )" "C1:1.2:0"
+rigAssert "a thread read answers the thread, with no fork for its folder" "$rigThreadProbe:$( grep -c '^++* AgentsToolsSessionChatDir' "$rigTmp/thread.trace" )" "C1:1.2:0"
 
 echo "-- 2. the Read answers --"
 rigAssert "the file's text comes back" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:300}" ;; esac )" carried

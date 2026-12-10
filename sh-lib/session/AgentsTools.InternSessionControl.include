@@ -118,7 +118,7 @@ AgentsToolsSessionControlLeave(){
 		if [ -f "$liveFile" ] && [ -n "${controlSession:-}" ] ; then
 			liveTemp="$( mktemp "$liveFile.XXXXXX" 2> /dev/null )" || :
 			if [ -n "$liveTemp" ] ; then
-				LC_ALL=C awk -v goneSession="$controlSession" '$0 != goneSession' "$liveFile" > "$liveTemp" 2> /dev/null && mv -f "$liveTemp" "$liveFile" 2> /dev/null || rm -f "$liveTemp" 2> /dev/null
+				awk -v goneSession="$controlSession" '$0 != goneSession' "$liveFile" > "$liveTemp" 2> /dev/null && mv -f "$liveTemp" "$liveFile" 2> /dev/null || rm -f "$liveTemp" 2> /dev/null
 			fi
 		fi
 	} 2> /dev/null || :
@@ -1003,10 +1003,10 @@ case "$1" in
 			AgentsToolsSessionControlTick
 				## The log is bounded: over 128 KiB it is cut to its last 64 KiB from a whole line, by one rename.
 			if [ -n "$controlWrote" ] || [ "$(( controlTicks % 12 ))" = 0 ] ; then
-				boundSize="$( { LC_ALL=C wc -c < "$controlDir/log" ; } 2> /dev/null )" || boundSize=""
+				boundSize="$( { wc -c < "$controlDir/log" ; } 2> /dev/null )" || boundSize=""
 				boundSize="${boundSize//[!0-9]/}"
 				if [ "${boundSize:-0}" -gt 131072 ] ; then
-					if { LC_ALL=C tail -c 65536 "$controlDir/log" | LC_ALL=C sed 1d > "$controlDir/log.$controlPid.aside" \
+					if { tail -c 65536 "$controlDir/log" | LC_ALL=C sed 1d > "$controlDir/log.$controlPid.aside" \
 						&& mv -f "$controlDir/log.$controlPid.aside" "$controlDir/log" ; } 2> /dev/null ; then
 						## Its own descriptors still name the file that was replaced: pointed at the new one.
 						[ "$controlMode" != "--run" ] || AgentsToolsSessionControlRepoint

@@ -53,7 +53,7 @@ rigRun(){ ## arguments of the tool -- its output, then `rc=<status>`; the scene'
 		bash "$rigTool" "$@" 2>&1 | LC_ALL=C grep -v -e '^SystemContext' -e '^AgentsContext' -e ': Working in:' ; printf 'rc=%s\n' "${PIPESTATUS[0]}" )
 }
 rigStored(){ ## the preset SPAWN_TIER_NORMAL of the scene's workspace names, or nothing
-	LC_ALL=C sed -n 's/^SPAWN_TIER_NORMAL=//p' "$rigWs"/.local/.agents/*.env 2> /dev/null | LC_ALL=C head -1
+	sed -n 's/^SPAWN_TIER_NORMAL=//p' "$rigWs"/.local/.agents/*.env 2> /dev/null | head -1
 }
 
 rigPassCount=0
@@ -74,8 +74,8 @@ rigScene in ok ; rigOut="$( rigRun --owner-setup-cli-auto --check )"
 rigAssert "both work: claude-native is the pick, the check ends well"       "$( rigHolds "$rigOut" 'SPAWN_CLI_AUTO: OK' ):$( rigHolds "$rigOut" 'pick: claude-native,' ):$( rigHolds "$rigOut" 'rc=0' )" yes:yes:yes
 rigAssert "and each is reported, with what was found"                       "$( rigHolds "$rigOut" 'CLAUDE_NATIVE_WORKS: OK' ):$( rigHolds "$rigOut" 'claude is installed and signed in' ):$( rigHolds "$rigOut" 'COPILOT_NATIVE_WORKS: OK' ):$( rigHolds "$rigOut" 'copilot is installed and answers --version' )" yes:yes:yes:yes
 rigAssert "it says what the spawns start now, and the command that applies the pick"  "$( rigHolds "$rigOut" 'now:  the spawns start nothing' ):$( rigHolds "$rigOut" '--owner-setup-cli-auto --apply' )" yes:yes
-rigAssert "a bare call is the same diagnosis"                               "$( rigRun --owner-setup-cli-auto | LC_ALL=C grep -c -e 'SPAWN_CLI_AUTO: OK' -e 'pick: claude-native,' )" 2
-rigAssert "a check stores nothing"                                           "$( rigStored ):$( find "$rigWs/.local/.agents" -mindepth 1 -maxdepth 1 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" ":0"
+rigAssert "a bare call is the same diagnosis"                               "$( rigRun --owner-setup-cli-auto | grep -c -e 'SPAWN_CLI_AUTO: OK' -e 'pick: claude-native,' )" 2
+rigAssert "a check stores nothing"                                           "$( rigStored ):$( find "$rigWs/.local/.agents" -mindepth 1 -maxdepth 1 | wc -l | LC_ALL=C tr -d ' ' )" ":0"
 rigScene out ok ; rigOut="$( rigRun --owner-setup-cli-auto --check )"
 rigAssert "claude installed and nobody signed in: copilot-native is the pick, and claude-native says why not"  "$( rigHolds "$rigOut" 'CLAUDE_NATIVE_WORKS: FAIL' ):$( rigHolds "$rigOut" 'claude is installed and nobody is signed in' ):$( rigHolds "$rigOut" 'pick: copilot-native,' ):$( rigHolds "$rigOut" 'rc=0' )" yes:yes:yes:yes
 rigScene silent ok ; rigOut="$( rigRun --owner-setup-cli-auto --check )"
@@ -91,7 +91,7 @@ rigAssert "nobody signed in and a copilot whose --version fails: the check says 
 rigScene absent absent ; rigOut="$( rigRun --owner-setup-cli-auto --check )"
 rigAssert "neither binary in PATH: the same"                                 "$( rigHolds "$rigOut" 'SPAWN_CLI_AUTO: FAIL' ):$( rigHolds "$rigOut" 'rc=1' )" yes:yes
 rigOut="$( rigRun --owner-setup-cli-auto --apply )"
-rigAssert "--apply then changes nothing, says why on standard error and ends non-zero"  "$( rigHolds "$rigOut" 'neither claude-native nor copilot-native is installed and works' ):$( rigHolds "$rigOut" 'rc=1' ):$( rigStored ):$( find "$rigWs/.local/.agents" -mindepth 1 -maxdepth 1 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" yes:yes::0
+rigAssert "--apply then changes nothing, says why on standard error and ends non-zero"  "$( rigHolds "$rigOut" 'neither claude-native nor copilot-native is installed and works' ):$( rigHolds "$rigOut" 'rc=1' ):$( rigStored ):$( find "$rigWs/.local/.agents" -mindepth 1 -maxdepth 1 | wc -l | LC_ALL=C tr -d ' ' )" yes:yes::0
 
 echo "-- 3. --apply is the setup of the pick, over a selection already made --"
 rigScene in ok
@@ -101,8 +101,8 @@ rigAssert "the check names the selection it would replace"                  "$( 
 rigOut="$( rigRun --owner-setup-cli-auto --apply )"
 rigAssert "claude-native works: its own setup is carried out, with --set-as-default, and says it was"  "$( rigHolds "$rigOut" 'carrying out --owner-setup-claude-native --set-as-default --apply' ):$( rigHolds "$rigOut" 'the spawns start scaleway now' )" yes:yes
 rigAssert "SPAWN_TIER_NORMAL is claude-native in the scene's workspace, the scaleway selection repointed"  "$( rigStored )" claude-native
-rigAssert "the preset named as the CLI is made, with the CLI as its service, and the scaleway preset stands"  "$( LC_ALL=C grep -c '^PRESET_CLI_SERVICE=claude-native$' "$rigWs/.local/.agents/preset-claude-native.agent.env" ) $( LC_ALL=C grep -c '^PRESET_CLI_SERVICE=scaleway$' "$rigWs/.local/.agents/preset-scaleway.agent.env" )" "1 1"
-rigAssert "and nothing is written under the old name"                       "$( LC_ALL=C grep -c '^SPAWN_CLI_SERVICE=' "$rigWs/.local/.agents/magic-team.agent.env" )" 0
+rigAssert "the preset named as the CLI is made, with the CLI as its service, and the scaleway preset stands"  "$( grep -c '^PRESET_CLI_SERVICE=claude-native$' "$rigWs/.local/.agents/preset-claude-native.agent.env" ) $( grep -c '^PRESET_CLI_SERVICE=scaleway$' "$rigWs/.local/.agents/preset-scaleway.agent.env" )" "1 1"
+rigAssert "and nothing is written under the old name"                       "$( grep -c '^SPAWN_CLI_SERVICE=' "$rigWs/.local/.agents/magic-team.agent.env" )" 0
 rigScene absent ok
 rigOut="$( rigRun --owner-setup-cli-auto --apply )"
 rigAssert "only copilot works: the setup of copilot-native is carried out, and it is stored"  "$( rigHolds "$rigOut" 'carrying out --owner-setup-copilot-native --set-as-default --apply' ):$( rigStored )" yes:copilot-native
@@ -114,7 +114,7 @@ printf 'PRESET_CLI_SERVICE=grok\nXAI_API_KEY=xai-rigkey\n' > "$rigWs/.local/.age
 rigOut="$( rigRun --owner-setup-cli-auto --check )"
 rigAssert "the check shows what a spawn resolves"                           "$( rigHolds "$rigOut" 'now:  the spawns start grok' )" yes
 rigOut="$( rigRun --owner-setup-cli-auto --apply )"
-rigAssert "--apply points the tier at the pick: what a spawn resolves is the pick, and the preset it left is untouched"  "$( rigStored ):$( rigHolds "$rigOut" 'still resolves' ):$( LC_ALL=C grep -c '^PRESET_CLI_SERVICE=grok$' "$rigWs/.local/.agents/preset-default.agent.env" )" "claude-native:no:1"
+rigAssert "--apply points the tier at the pick: what a spawn resolves is the pick, and the preset it left is untouched"  "$( rigStored ):$( rigHolds "$rigOut" 'still resolves' ):$( grep -c '^PRESET_CLI_SERVICE=grok$' "$rigWs/.local/.agents/preset-default.agent.env" )" "claude-native:no:1"
 rigScene in ok
 printf 'SPAWN_TIER_NORMAL=scaleway\n' > "$rigWs/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=scaleway\n' > "$rigWs/.local/.agents/preset-scaleway.agent.env"
 rigOut="$( rigRun --owner-setup-cli-auto --apply )"
@@ -122,12 +122,12 @@ rigAssert "and --apply says nothing of a preset standing ahead: what it stored i
 
 echo "-- 4. nothing else is taken --"
 rigScene in ok
-rigAssert "another sub-operation is refused, and nothing is stored"        "$( rigRun --owner-setup-cli-auto --print-apply-command | LC_ALL=C grep -c 'takes --check or --apply' ):$( rigStored )" 1:
-rigAssert "so is a second argument"                                         "$( rigRun --owner-setup-cli-auto --check --apply | LC_ALL=C grep -c 'takes one sub-operation' )" 1
+rigAssert "another sub-operation is refused, and nothing is stored"        "$( rigRun --owner-setup-cli-auto --print-apply-command | grep -c 'takes --check or --apply' ):$( rigStored )" 1:
+rigAssert "so is a second argument"                                         "$( rigRun --owner-setup-cli-auto --check --apply | grep -c 'takes one sub-operation' )" 1
 
 echo "-- 5. the detection is not in the spawn path --"
-rigAssert "the CLI a spawn resolves, and the spawn proxy, do not call the check or name the domain"  "$( LC_ALL=C grep -c -e 'AgentsToolsCliServiceWorks' -e 'cli-auto' -e 'agentsCliServiceAutoOrder' "$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.include" "$rigPackage/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" | LC_ALL=C awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" 0
-rigAssert "the one place that asks is the setup's: the check is called from the setup's own operation alone"  "$( LC_ALL=C grep -l 'AgentsToolsCliServiceWorks' -r "$rigPackage/sh-lib" "$rigPackage/sh-scripts" | LC_ALL=C sed "s|^$rigPackage/||" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "sh-lib/config/AgentsTools.OpOwnerSetupCliAuto.include sh-lib/harness/AgentsTools.CliService.include "
+rigAssert "the CLI a spawn resolves, and the spawn proxy, do not call the check or name the domain"  "$( grep -c -e 'AgentsToolsCliServiceWorks' -e 'cli-auto' -e 'agentsCliServiceAutoOrder' "$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.include" "$rigPackage/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" | awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" 0
+rigAssert "the one place that asks is the setup's: the check is called from the setup's own operation alone"  "$( grep -l 'AgentsToolsCliServiceWorks' -r "$rigPackage/sh-lib" "$rigPackage/sh-scripts" | LC_ALL=C sed "s|^$rigPackage/||" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "sh-lib/config/AgentsTools.OpOwnerSetupCliAuto.include sh-lib/harness/AgentsTools.CliService.include "
 
 echo "-- 6. the manual --"
 rigOut="$( rigRun --help-setup-cli-auto )"

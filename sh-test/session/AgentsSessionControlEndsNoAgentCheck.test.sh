@@ -83,7 +83,7 @@ rigStandIn(){ ## spawn id -- starts it; sets rigStandPid, and keeps it for the t
 	rigPids="$rigPids $rigStandPid"
 }
 rigStarted(){ ## pid -- the start word a record keeps for it
-	LC_ALL=C ps -o lstart= -p "$1" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
+	LC_ALL=C ps -o lstart= -p "$1" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
 }
 rigAlive(){ kill -0 "$1" 2> /dev/null && printf alive || printf gone ; }
 rigRecord(){ ## session id, spawn id, status, extra header lines
@@ -96,7 +96,7 @@ rigRecord(){ ## session id, spawn id, status, extra header lines
 	} > "$rigWs/.local/agents/spawned/$2/$2.spawn.md"
 }
 rigRecordStatus(){ ## spawn id -- the status word of its record
-	LC_ALL=C sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2> /dev/null | LC_ALL=C head -1
+	sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2> /dev/null | head -1
 }
 rigOpenWord(){ ## record status -- `open` or `closed`
 	case "$1" in spawn-started) printf 'open' ;; *) printf 'closed' ;; esac

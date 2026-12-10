@@ -77,7 +77,7 @@ rigRegistry(){ rigSpawnLimitRegistry || rigRefuse "the registry could not be reb
 ## The cap's two opening numbers, `<count> <limit>`: the runs it counted follow them, and AgentsSpawnLimitLiveRunsCheck
 ## holds those.
 rigCapNums(){ ## what rigFn printed
-	printf '%s\n' "$1" | LC_ALL=C sed -n 's/^[^:]*:\([0-9]*\) \([0-9]*\).*/\1 \2/p' | LC_ALL=C sed -n 1p
+	printf '%s\n' "$1" | LC_ALL=C sed -n 's/^[^:]*:\([0-9]*\) \([0-9]*\).*/\1 \2/p' | sed -n 1p
 }
 
 echo "-- 1. the cap: 12 where no setting names one, and this host's live runs --"
@@ -108,19 +108,19 @@ echo "-- 2. the queue, a duty running --"
 sleep 600 > /dev/null 2>&1 < /dev/null &
 rigDutyPid=$!
 rigPids="$rigPids $rigDutyPid"
-rigStart="$( LC_ALL=C ps -o lstart= -p "$rigDutyPid" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+rigStart="$( LC_ALL=C ps -o lstart= -p "$rigDutyPid" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 [ -n "$rigStart" ] || rigRefuse "the stand-in duty has no start time"
 printf -- '---\nspawn-id: %s\nsession-id: rig-duty-session\nowner: magic-coordinator\nstatus: spawn-started\nroutine: magic-coordinator.work-duty.routine.md\nhost: %s\nrun-process: %s %s\nstarted-at: 2026-12-08 03:00 +0100\n---\n\n# Spawn session: %s\n' \
 	"$rigDuty" "$rigHost" "$rigDutyPid" "$rigStart" "$rigDuty" | rigOwnerSpawnPut "$rigDuty" || rigRefuse "the duty's record could not be written"
 rigRegistry
 rigOut="$( rigFn AgentsToolsSpawnQueue "2 2" magic-team.coworking.routine.md "keeper-a keeper-b" "the description" "the task text" )"
-rigItem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^SPAWN_QUEUE_ITEM=//p' )"
-rigAssert "the answer says it is queued, names the inquiry and the duty's session" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^0:SPAWN_QUEUED=true$' ):$( printf '%s\n' "$rigItem" | LC_ALL=C grep -c '^inquiry-[0-9TZ]*-queued-spawn-[0-9]*$' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^SPAWN_QUEUE_CHECKLIST=rig-duty-session:magic-coordinator$' )" "1:1:1"
+rigItem="$( printf '%s\n' "$rigOut" | sed -n 's/^SPAWN_QUEUE_ITEM=//p' )"
+rigAssert "the answer says it is queued, names the inquiry and the duty's session" "$( printf '%s\n' "$rigOut" | grep -c '^0:SPAWN_QUEUED=true$' ):$( printf '%s\n' "$rigItem" | LC_ALL=C grep -c '^inquiry-[0-9TZ]*-queued-spawn-[0-9]*$' ):$( printf '%s\n' "$rigOut" | grep -c '^SPAWN_QUEUE_CHECKLIST=rig-duty-session:magic-coordinator$' )" "1:1:1"
 rigFiled="$rigData/inboxes/magic-coordinator/incoming/$rigItem.md"
 rigAssert "the inquiry is in the coordinator's inbox, filed by the member that acts here" \
-	"$( [ -f "$rigFiled" ] && printf filed || printf absent ):$( LC_ALL=C sed -n 's/^from: //p' "$rigFiled" 2> /dev/null )" "filed:magic-developer"
-rigAssert "its text carries the routine, the members, the description and the task" "$( LC_ALL=C grep -c -e 'routine: magic-team.coworking.routine.md' -e 'members: keeper-a keeper-b' -e 'description: the description' -e '^the task text$' "$rigFiled" 2> /dev/null )" "4"
-rigAssert "the duty's list holds one pending item naming the inquiry" "$( LC_ALL=C grep -c -F -e "- [ ] queued spawn of magic-team.coworking.routine.md: start it when a run ends ($rigItem)" "$rigWs/.local/agents/spawned/$rigDuty/magic-coordinator.checklist.md" 2> /dev/null )" "1"
+	"$( [ -f "$rigFiled" ] && printf filed || printf absent ):$( sed -n 's/^from: //p' "$rigFiled" 2> /dev/null )" "filed:magic-developer"
+rigAssert "its text carries the routine, the members, the description and the task" "$( grep -c -e 'routine: magic-team.coworking.routine.md' -e 'members: keeper-a keeper-b' -e 'description: the description' -e '^the task text$' "$rigFiled" 2> /dev/null )" "4"
+rigAssert "the duty's list holds one pending item naming the inquiry" "$( grep -c -F -e "- [ ] queued spawn of magic-team.coworking.routine.md: start it when a run ends ($rigItem)" "$rigWs/.local/agents/spawned/$rigDuty/magic-coordinator.checklist.md" 2> /dev/null )" "1"
 
 echo "-- 3. the queue, no duty running --"
 kill -9 "$rigDutyPid" 2> /dev/null
@@ -133,7 +133,7 @@ rigDrainInbox(){
 	local drainOne
 	for drainOne in "$rigData/inboxes/magic-coordinator/incoming"/inquiry-*.md ; do
 		[ -f "$drainOne" ] || continue
-		rigMarkInbox "${drainOne##*/}" > "$rigTmp/mark.out" 2>&1 || rigRefuse "an open inquiry could not be marked processed: $( LC_ALL=C head -3 "$rigTmp/mark.out" )"
+		rigMarkInbox "${drainOne##*/}" > "$rigTmp/mark.out" 2>&1 || rigRefuse "an open inquiry could not be marked processed: $( head -3 "$rigTmp/mark.out" )"
 	done
 }
 rigMarkInbox(){ ## the item filename -- the inbox operation, in the rig's own store
@@ -144,8 +144,8 @@ rigMarkInbox(){ ## the item filename -- the inbox operation, in the rig's own st
 }
 rigDrainInbox
 rigOut="$( rigFn AgentsToolsSpawnQueue "2 2" magic-team.coworking.routine.md "keeper-a" "a second description" "a second task" )"
-rigItem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^SPAWN_QUEUE_ITEM=//p' )"
-rigAssert "the answer says there is no list" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^0:SPAWN_QUEUED=true$' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^SPAWN_QUEUE_CHECKLIST=none$' )" "1:1"
+rigItem="$( printf '%s\n' "$rigOut" | sed -n 's/^SPAWN_QUEUE_ITEM=//p' )"
+rigAssert "the answer says there is no list" "$( printf '%s\n' "$rigOut" | grep -c '^0:SPAWN_QUEUED=true$' ):$( printf '%s\n' "$rigOut" | grep -c '^SPAWN_QUEUE_CHECKLIST=none$' )" "1:1"
 rigAssert "the inquiry is filed all the same, and no list was made" "$( [ -f "$rigData/inboxes/magic-coordinator/incoming/$rigItem.md" ] && printf filed || printf absent ):$( [ -e "$rigWs/.local/agents/spawned/$rigDuty/magic-coordinator.checklist.md" ] && printf made || printf none )" "filed:none"
 
 echo "-- 4. a refused filing says why --"
@@ -155,13 +155,13 @@ mv "$rigSkills/magic-coordinator" "$rigSkills/off-magic-coordinator" || rigRefus
 rm -f "$rigTmp/stderr"
 rigOut="$( rigFn AgentsToolsSpawnQueue "2 2" magic-team.coworking.routine.md "keeper-a" "a third description" "a third task" )"
 rigAssert "a refused filing returns 1" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^\([0-9]*\):.*/\1/p' )" "1"
-rigAssert "and the writer's own reason is on the caller's stderr" "$( LC_ALL=C grep -c -F 'no member record of that name on this machine: magic-coordinator' "$rigTmp/stderr" )" "1"
+rigAssert "and the writer's own reason is on the caller's stderr" "$( grep -c -F 'no member record of that name on this machine: magic-coordinator' "$rigTmp/stderr" )" "1"
 mv "$rigSkills/off-magic-coordinator" "$rigSkills/magic-coordinator" || rigRefuse "the seated coordinator could not be put back"
 rigDrainInbox
 rigOut="$( rigFn AgentsToolsSpawnQueue "2 2" magic-team.coworking.routine.md "keeper-a" "a fourth description" "a fourth task" )"
-rigItem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^SPAWN_QUEUE_ITEM=//p' )"
+rigItem="$( printf '%s\n' "$rigOut" | sed -n 's/^SPAWN_QUEUE_ITEM=//p' )"
 rigAssert "and the same call files once the recipient is seated again" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^0:SPAWN_QUEUED=true$' ):$( [ -f "$rigData/inboxes/magic-coordinator/incoming/$rigItem.md" ] && printf filed || printf absent )" "1:filed"
+	"$( printf '%s\n' "$rigOut" | grep -c '^0:SPAWN_QUEUED=true$' ):$( [ -f "$rigData/inboxes/magic-coordinator/incoming/$rigItem.md" ] && printf filed || printf absent )" "1:filed"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN QUEUE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

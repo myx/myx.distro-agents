@@ -39,7 +39,7 @@ AgentsWaitProbedFlush(){
 		flushLines="$flushLines$flushSource"$'\t'"${waitProbedAt[$flushIndex]}"$'\n'
 	done
 	if [ -n "$flushLines" ] && mkdir -p "$waitStateDir" 2> /dev/null && flushTmp="$( mktemp "$waitProbedFile.XXXXXX" 2> /dev/null )" ; then
-		{ LC_ALL=C awk -F'\t' -v keptKeys="$flushKeep" 'index(keptKeys, "[" $1 "]") == 0' "$waitProbedFile" 2> /dev/null ; printf '%s' "$flushLines" ; } > "$flushTmp" 2> /dev/null \
+		{ awk -F'\t' -v keptKeys="$flushKeep" 'index(keptKeys, "[" $1 "]") == 0' "$waitProbedFile" 2> /dev/null ; printf '%s' "$flushLines" ; } > "$flushTmp" 2> /dev/null \
 			&& mv -f "$flushTmp" "$waitProbedFile" 2> /dev/null || rm -f "$flushTmp" 2> /dev/null
 	fi
 	waitProbedDirty="" waitProbedFlushedAt="$SECONDS"
@@ -162,7 +162,7 @@ AgentsWaitAddressConvInto(){ ## variable, member, source -- the conversation of 
 AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Slack id
 	local seenChannel=""
 	## THE SESSION CHAT keeps its own ids beside its rendering, the probe's block numbers, and answers before any channel is worked out.
-	case "$2" in chat:*) LC_ALL=C sed -n 's/^eye //p' "$3.newest" 2> /dev/null ; return 0 ;; esac
+	case "$2" in chat:*) sed -n 's/^eye //p' "$3.newest" 2> /dev/null ; return 0 ;; esac
 	case "${2/#slack:client:/slack:}" in
 		slack:[CDG][[:upper:][:digit:]]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
 		slack:*) type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
@@ -357,7 +357,7 @@ case "$1" in
 			waitLockRecord="${MDAT_SPAWN_SANDBOX_ROOT:-}/$MDAT_SPAWN_SESSION_ID.spawn.md"
 			[ -f "$waitLockRecord" ] || { type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" ; AgentsSessionRunRecordInto waitLockRecord "$MDAT_SPAWN_SESSION_ID" ; } || :
 		esac
-		if [ -n "$waitLockRecord" ] && LC_ALL=C grep -q -s '^routine-lock: ' "$waitLockRecord" 2> /dev/null ; then
+		if [ -n "$waitLockRecord" ] && grep -q -s '^routine-lock: ' "$waitLockRecord" 2> /dev/null ; then
 			type AgentsToolsRoutineLockRefreshOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 			AgentsToolsRoutineLockRefreshOwn "$MDAT_SPAWN_SESSION_ID" || :
 		fi

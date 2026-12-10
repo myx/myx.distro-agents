@@ -57,7 +57,7 @@ rigEffective(){ ## preset, key
 
 echo "-- 1. the list --"
 rigRun --manager-preset-list
-rigAssert "each preset with what it extends and comes to, and by whom it is used" "$( LC_ALL=C awk -F'\t' '{ printf "%s ext=%s svc=%s model=%s eff=%s used=%s / ", $3, $8, $9, $10, $11, $12 ; }' "$rigTmp/out" )" \
+rigAssert "each preset with what it extends and comes to, and by whom it is used" "$( awk -F'\t' '{ printf "%s ext=%s svc=%s model=%s eff=%s used=%s / ", $3, $8, $9, $10, $11, $12 ; }' "$rigTmp/out" )" \
 	"Agents:_preset-rig-base ext=- svc=claude model=- eff=- used=preset-rig-ext_preset-rig-opus / Agents:_preset-rig-ext ext=rig-base svc=claude model=low eff=- used=magic-team / Agents:_preset-rig-opus ext=rig-base svc=claude model=high eff=high used=- / "
 
 echo "-- 2. the variables of a preset by their kinds --"
@@ -68,56 +68,56 @@ rigAssert "a preset that extends: the CLI service is locked, with why; the paren
 rigRun --manager-scope-read agents:preset-rig-base
 rigAssert "a preset that extends none: the CLI service a choice of the ten, no credential locked; the credentials of claude offered; the model a text" "$( rigKeyRow PRESET_CLI_SERVICE | LC_ALL=C cut -c1-60 ) $( rigKeyRow ANTHROPIC_API_KEY ) $( rigKeyRow PRESET_MODEL_OR_MACRO )" \
 	"set|choice|claude=claude,copilot=copilot,grok=grok, missing|text|- missing|text|-"
-rigAssert "a credential offered is one, by its type" "$( LC_ALL=C awk -F'\t' '$1 == "key" && $2 == "ANTHROPIC_API_KEY" { print $5 ; }' "$rigTmp/out" )" "credential"
+rigAssert "a credential offered is one, by its type" "$( awk -F'\t' '$1 == "key" && $2 == "ANTHROPIC_API_KEY" { print $5 ; }' "$rigTmp/out" )" "credential"
 
 echo "-- 3. the tiers --"
 rigRun --manager-scope-read agents:magic-team
-rigAssert "the team's three tiers: set or missing, each of the kind tier, taking the presets, then after a slash the efforts" "$( LC_ALL=C awk -F'\t' '$1 == "key" && $2 ~ /^SPAWN_TIER_/ { efforts = $8 ; sub( /^[^\/]*\//, "", efforts ) ; presets = $8 ; sub( /\/.*$/, "", presets ) ; printf "%s:%s:%s:%s ", $2, $3, $7, efforts ; if ( presets ~ /rig-base/ && presets !~ /:/ ) held++ ; } END { print held + 0 ; }' "$rigTmp/out" )" "SPAWN_TIER_LOW:set:tier:none,low,normal,high SPAWN_TIER_NORMAL:set:tier:none,low,normal,high SPAWN_TIER_HIGH:missing:tier:none,low,normal,high 3"
+rigAssert "the team's three tiers: set or missing, each of the kind tier, taking the presets, then after a slash the efforts" "$( awk -F'\t' '$1 == "key" && $2 ~ /^SPAWN_TIER_/ { efforts = $8 ; sub( /^[^\/]*\//, "", efforts ) ; presets = $8 ; sub( /\/.*$/, "", presets ) ; printf "%s:%s:%s:%s ", $2, $3, $7, efforts ; if ( presets ~ /rig-base/ && presets !~ /:/ ) held++ ; } END { print held + 0 ; }' "$rigTmp/out" )" "SPAWN_TIER_LOW:set:tier:none,low,normal,high SPAWN_TIER_NORMAL:set:tier:none,low,normal,high SPAWN_TIER_HIGH:missing:tier:none,low,normal,high 3"
 rigRun --manager-scope-read agents:keeper-myx
-rigAssert "a member that holds no file of settings is a scope for its tiers: three missing tiers; the id is none of the listed scopes" "$( rigKeyRow SPAWN_TIER_NORMAL ) $( rigRun --manager-scope-list ; LC_ALL=C grep -c 'keeper-myx' "$rigTmp/out" || : )" "missing|tier|rig-base,rig-ext,rig-opus/none,low,norma 0"
+rigAssert "a member that holds no file of settings is a scope for its tiers: three missing tiers; the id is none of the listed scopes" "$( rigKeyRow SPAWN_TIER_NORMAL ) $( rigRun --manager-scope-list ; grep -c 'keeper-myx' "$rigTmp/out" || : )" "missing|tier|rig-base,rig-ext,rig-opus/none,low,norma 0"
 rigRun --manager-preset-tiers
-rigAssert "the tiers listed: the team first with its three, then each member to start" "$( LC_ALL=C awk -F'\t' '{ printf "%s %s %s %s %s / ", $2, $3, $8, $9, $10 ; }' "$rigTmp/out" )" "agents:magic-team Team rig-ext rig-ext - / agents:keeper-myx keeper-myx - - - / agents:magic-coordinator magic-coordinator - - - / "
-rigAssert "each tier row carries what the shell's AgentsToolsPresetChosenLine answered, so the console computes no fallback" "$( LC_ALL=C awk -F'\t' '$1 == "tier" && $2 == "agents:magic-team" { printf "%s %s %s %s %s %s", $11, $12, $13, $14, $15, $16 ; }' "$rigTmp/out" )" "rig-ext set rig-ext set rig-ext uses_the_normal_tier,_used_for_all_tiers"
+rigAssert "the tiers listed: the team first with its three, then each member to start" "$( awk -F'\t' '{ printf "%s %s %s %s %s / ", $2, $3, $8, $9, $10 ; }' "$rigTmp/out" )" "agents:magic-team Team rig-ext rig-ext - / agents:keeper-myx keeper-myx - - - / agents:magic-coordinator magic-coordinator - - - / "
+rigAssert "each tier row carries what the shell's AgentsToolsPresetChosenLine answered, so the console computes no fallback" "$( awk -F'\t' '$1 == "tier" && $2 == "agents:magic-team" { printf "%s %s %s %s %s %s", $11, $12, $13, $14, $15, $16 ; }' "$rigTmp/out" )" "rig-ext set rig-ext set rig-ext uses_the_normal_tier,_used_for_all_tiers"
 printf '# a note, no variable\n' > "$rigAgents/keeper-myx.agent.env"
 rigRun --manager-preset-tiers
-rigAssert "a member whose file holds no variable has the count 0 on one line, one row each, and no complaint on the error stream" "$( LC_ALL=C awk -F'\t' '$2 == "agents:keeper-myx" { printf "%s/%s/%s", NF, $4, $5 ; }' "$rigTmp/out" ) $(( $( wc -l < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F 'integer expression' "$rigTmp/err" || : )" "16/0/no 3 0"
+rigAssert "a member whose file holds no variable has the count 0 on one line, one row each, and no complaint on the error stream" "$( awk -F'\t' '$2 == "agents:keeper-myx" { printf "%s/%s/%s", NF, $4, $5 ; }' "$rigTmp/out" ) $(( $( wc -l < "$rigTmp/out" ) )) $( grep -c -F 'integer expression' "$rigTmp/err" || : )" "16/0/no 3 0"
 rm -f "$rigAgents/keeper-myx.agent.env"
 
 echo "-- 4. the writes go through the setting reader --"
 rigInput="high" ; rigRun --manager-scope-set agents:preset-rig-base PRESET_EFFORT
-rigAssert "a value of the list is saved" "$rigRc $( LC_ALL=C grep -c '^PRESET_EFFORT=high$' "$rigAgents/preset-rig-base.agent.env" )" "0 1"
+rigAssert "a value of the list is saved" "$rigRc $( grep -c '^PRESET_EFFORT=high$' "$rigAgents/preset-rig-base.agent.env" )" "0 1"
 rigInput="enormous" ; rigRun --manager-scope-set agents:preset-rig-base PRESET_EFFORT
-rigAssert "a value that is none of the list is refused and the file is as it was" "$rigRc $( LC_ALL=C grep -c '^PRESET_EFFORT=high$' "$rigAgents/preset-rig-base.agent.env" )" "1 1"
+rigAssert "a value that is none of the list is refused and the file is as it was" "$rigRc $( grep -c '^PRESET_EFFORT=high$' "$rigAgents/preset-rig-base.agent.env" )" "1 1"
 rigInput="grok" ; rigRun --manager-scope-set agents:preset-rig-ext PRESET_CLI_SERVICE
-rigAssert "a CLI service in a preset that extends is refused by the reader itself, as the screen locks it" "$rigRc $( LC_ALL=C grep -c '^PRESET_CLI_SERVICE=' "$rigAgents/preset-rig-ext.agent.env" )" "1 0"
+rigAssert "a CLI service in a preset that extends is refused by the reader itself, as the screen locks it" "$rigRc $( grep -c '^PRESET_CLI_SERVICE=' "$rigAgents/preset-rig-ext.agent.env" )" "1 0"
 rigInput="5000" ; rigRun --manager-scope-set agents:preset-rig-base PRESET_CONTEXT_MAX_SIZE
-rigAssert "a context size is saved" "$rigRc $( LC_ALL=C grep -c '^PRESET_CONTEXT_MAX_SIZE=5000$' "$rigAgents/preset-rig-base.agent.env" )" "0 1"
+rigAssert "a context size is saved" "$rigRc $( grep -c '^PRESET_CONTEXT_MAX_SIZE=5000$' "$rigAgents/preset-rig-base.agent.env" )" "0 1"
 
 echo "-- 5. a preset made --"
 rigInput="" ; rigRun --manager-preset-new rig-made --extend rig-base
-rigAssert "extending one: made, with that as its first variable" "$rigRc $( LC_ALL=C cat "$rigTmp/out" ) $( LC_ALL=C grep -c '^PRESET_EXTEND=rig-base$' "$rigAgents/preset-rig-made.agent.env" )" "0 created	agents:preset-rig-made 1"
+rigAssert "extending one: made, with that as its first variable" "$rigRc $( cat "$rigTmp/out" ) $( grep -c '^PRESET_EXTEND=rig-base$' "$rigAgents/preset-rig-made.agent.env" )" "0 created	agents:preset-rig-made 1"
 rigRun --manager-preset-new rig-own --cli-service grok
-rigAssert "with a CLI service of its own: made" "$rigRc $( LC_ALL=C grep -c '^PRESET_CLI_SERVICE=grok$' "$rigAgents/preset-rig-own.agent.env" )" "0 1"
+rigAssert "with a CLI service of its own: made" "$rigRc $( grep -c '^PRESET_CLI_SERVICE=grok$' "$rigAgents/preset-rig-own.agent.env" )" "0 1"
 rigBad=""
 for rigOne in "rig-made --extend rig-base" "Rig-Capital --cli-service claude" "rig-orphan --extend rig-nowhere" "rig-bogus --cli-service nonsense" "rig-short --extend" ; do
 	# shellcheck disable=SC2086
 	rigRun --manager-preset-new $rigOne ; [ "$rigRc" = 1 ] && [ ! -s "$rigTmp/out" ] || rigBad="$rigBad [$rigOne]"
 done
-rigAssert "a name taken, a capital, a parent that is not there, a service that is none and a wrong count are refused, print nothing and leave no file" "${rigBad:- all refused} $( ls "$rigAgents" | LC_ALL=C grep -c -e 'orphan' -e 'bogus' -e 'Capital' -e 'short' )" " all refused 0"
+rigAssert "a name taken, a capital, a parent that is not there, a service that is none and a wrong count are refused, print nothing and leave no file" "${rigBad:- all refused} $( ls "$rigAgents" | grep -c -e 'orphan' -e 'bogus' -e 'Capital' -e 'short' )" " all refused 0"
 
 echo "-- 6. a preset in use is not deleted --"
 rigRun --manager-scope-delete agents:preset-rig-base
-rigAssert "one a preset extends: refused, naming who" "$rigRc $( LC_ALL=C grep -c 'in use by preset-rig-ext' "$rigTmp/err" ) $( [ -f "$rigAgents/preset-rig-base.agent.env" ] && echo kept )" "1 1 kept"
+rigAssert "one a preset extends: refused, naming who" "$rigRc $( grep -c 'in use by preset-rig-ext' "$rigTmp/err" ) $( [ -f "$rigAgents/preset-rig-base.agent.env" ] && echo kept )" "1 1 kept"
 rigRun --manager-scope-delete agents:preset-rig-ext
-rigAssert "one a tier of the team names: refused, naming the team" "$rigRc $( LC_ALL=C grep -c 'in use by magic-team' "$rigTmp/err" ) $( [ -f "$rigAgents/preset-rig-ext.agent.env" ] && echo kept )" "1 1 kept"
+rigAssert "one a tier of the team names: refused, naming the team" "$rigRc $( grep -c 'in use by magic-team' "$rigTmp/err" ) $( [ -f "$rigAgents/preset-rig-ext.agent.env" ] && echo kept )" "1 1 kept"
 rigRun --manager-scope-delete agents:preset-rig-own
 rigAssert "one nothing uses: deleted" "$rigRc $( [ -f "$rigAgents/preset-rig-own.agent.env" ] && echo kept || echo gone )" "0 gone"
 
 echo "-- 7. end to end: the tier chosen is the preset a spawn gets --"
 rigInput="rig-opus:high" ; rigRun --manager-scope-set agents:magic-team SPAWN_TIER_HIGH
-rigAssert "a tier of the team chosen from the presets is saved" "$rigRc $( LC_ALL=C grep -c '^SPAWN_TIER_HIGH=rig-opus:high$' "$rigAgents/magic-team.agent.env" )" "0 1"
+rigAssert "a tier of the team chosen from the presets is saved" "$rigRc $( grep -c '^SPAWN_TIER_HIGH=rig-opus:high$' "$rigAgents/magic-team.agent.env" )" "0 1"
 rigInput="rig-made" ; rigRun --manager-scope-set agents:keeper-myx SPAWN_TIER_LOW
-rigAssert "a tier of a member that had no file makes its file" "$rigRc $( LC_ALL=C grep -c '^SPAWN_TIER_LOW=rig-made$' "$rigAgents/keeper-myx.agent.env" )" "0 1"
+rigAssert "a tier of a member that had no file makes its file" "$rigRc $( grep -c '^SPAWN_TIER_LOW=rig-made$' "$rigAgents/keeper-myx.agent.env" )" "0 1"
 rigAssert "the spawner asked for the light tier (the team's SPAWN_HARNESS_TIER): the member's own low tier stands ahead of the team's" "$( rigChosen keeper-myx )" "rig-made"
 rigAssert "a member with no tier of its own gets the team's, for the same tier" "$( rigChosen magic-coordinator )" "rig-ext"
 printf 'SPAWN_TIER_LOW=rig-ext\nSPAWN_TIER_NORMAL=rig-ext\nSPAWN_TIER_HIGH=rig-opus:high\nSPAWN_HARNESS_TIER=heavy\n' > "$rigAgents/magic-team.agent.env"
@@ -128,10 +128,10 @@ echo "-- 8. a preset renamed --"
 rigRun --manager-preset-new rig-rename --cli-service grok
 rigInput="rig-rename:high" ; rigRun --manager-scope-set agents:magic-team SPAWN_TIER_HIGH
 rigInput="" ; rigRun --manager-preset-rename rig-rename rig-renamed
-rigAssert "renamed: its file moved, and the tier of the team that names it follows, effort and all" "$rigRc $( LC_ALL=C cat "$rigTmp/out" ) $( [ -f "$rigAgents/preset-rig-renamed.agent.env" ] && echo moved || echo gone ) $( LC_ALL=C grep -c '^SPAWN_TIER_HIGH=rig-renamed:high$' "$rigAgents/magic-team.agent.env" )" "0 renamed	preset-rig-rename	preset-rig-renamed moved 1"
+rigAssert "renamed: its file moved, and the tier of the team that names it follows, effort and all" "$rigRc $( cat "$rigTmp/out" ) $( [ -f "$rigAgents/preset-rig-renamed.agent.env" ] && echo moved || echo gone ) $( grep -c '^SPAWN_TIER_HIGH=rig-renamed:high$' "$rigAgents/magic-team.agent.env" )" "0 renamed	preset-rig-rename	preset-rig-renamed moved 1"
 rigRun --manager-preset-new rig-child --extend rig-renamed
 rigInput="" ; rigRun --manager-preset-rename rig-renamed rig-rebase
-rigAssert "a preset that extends the renamed one follows too" "$rigRc $( LC_ALL=C grep -c '^PRESET_EXTEND=rig-rebase$' "$rigAgents/preset-rig-child.agent.env" )" "0 1"
+rigAssert "a preset that extends the renamed one follows too" "$rigRc $( grep -c '^PRESET_EXTEND=rig-rebase$' "$rigAgents/preset-rig-child.agent.env" )" "0 1"
 rigBad=""
 for rigOne in "rig-nowhere --extend rig-x" "rig-rebase --cli-service claude" "Rig-Cap --cli-service claude" ; do
 	# shellcheck disable=SC2086
@@ -145,11 +145,11 @@ rigRun --manager-preset-new rig-dst --cli-service grok
 rigRun --manager-preset-new rig-kid --extend rig-src
 rigInput="rig-src:high" ; rigRun --manager-scope-set agents:keeper-myx SPAWN_TIER_HIGH
 rigInput="" ; rigRun --manager-preset-delete rig-src
-rigAssert "one a preset extends and a tier names: the plain delete is refused, naming both" "$rigRc $( LC_ALL=C grep -c -F 'in use by' "$rigTmp/err" ) $( LC_ALL=C grep -c -F 'preset-rig-kid' "$rigTmp/err" ) $( LC_ALL=C grep -c -F 'keeper-myx' "$rigTmp/err" ) $( [ -f "$rigAgents/preset-rig-src.agent.env" ] && echo kept )" "1 1 1 1 kept"
+rigAssert "one a preset extends and a tier names: the plain delete is refused, naming both" "$rigRc $( grep -c -F 'in use by' "$rigTmp/err" ) $( grep -c -F 'preset-rig-kid' "$rigTmp/err" ) $( grep -c -F 'keeper-myx' "$rigTmp/err" ) $( [ -f "$rigAgents/preset-rig-src.agent.env" ] && echo kept )" "1 1 1 1 kept"
 rigRun --manager-preset-delete rig-src --switch rig-dst
-rigAssert "with the switch, the extending preset and the tier follow, the effort kept, and the block is deleted" "$rigRc $( LC_ALL=C grep -c '^PRESET_EXTEND=rig-dst$' "$rigAgents/preset-rig-kid.agent.env" ) $( LC_ALL=C grep -c '^SPAWN_TIER_HIGH=rig-dst:high$' "$rigAgents/keeper-myx.agent.env" ) $( [ -f "$rigAgents/preset-rig-src.agent.env" ] && echo kept || echo gone )" "0 1 1 gone"
+rigAssert "with the switch, the extending preset and the tier follow, the effort kept, and the block is deleted" "$rigRc $( grep -c '^PRESET_EXTEND=rig-dst$' "$rigAgents/preset-rig-kid.agent.env" ) $( grep -c '^SPAWN_TIER_HIGH=rig-dst:high$' "$rigAgents/keeper-myx.agent.env" ) $( [ -f "$rigAgents/preset-rig-src.agent.env" ] && echo kept || echo gone )" "0 1 1 gone"
 rigRun --manager-preset-delete rig-dst
-rigAssert "the switch target, now in use by the moved users, is refused the same way" "$rigRc $( LC_ALL=C grep -c -F 'in use by' "$rigTmp/err" ) $( LC_ALL=C grep -c -F 'preset-rig-kid' "$rigTmp/err" ) $( [ -f "$rigAgents/preset-rig-dst.agent.env" ] && echo kept )" "1 1 1 kept"
+rigAssert "the switch target, now in use by the moved users, is refused the same way" "$rigRc $( grep -c -F 'in use by' "$rigTmp/err" ) $( grep -c -F 'preset-rig-kid' "$rigTmp/err" ) $( [ -f "$rigAgents/preset-rig-dst.agent.env" ] && echo kept )" "1 1 1 kept"
 rigRun --manager-preset-new rig-lone --cli-service grok
 rigRun --manager-preset-delete rig-lone
 rigAssert "one nothing uses: deleted" "$rigRc $( [ -f "$rigAgents/preset-rig-lone.agent.env" ] && echo kept || echo gone )" "0 gone"

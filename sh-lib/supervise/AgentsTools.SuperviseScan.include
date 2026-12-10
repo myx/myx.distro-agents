@@ -52,7 +52,7 @@ AgentsToolsSuperviseScan(){
 	## Every record is answered from one list: scanLive the ids a process runs as, scanBegan each process and when it began.
 	scanLive="$( printf '%s\n' "$scanPs" | AgentsToolsRunWords )" || :
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	scanBegan="$( printf '%s\n' "$scanPs" | LC_ALL=C awk 'NF { print $1 ; }' | AgentsToolsRunProcessesBegan )" || :
+	scanBegan="$( printf '%s\n' "$scanPs" | awk 'NF { print $1 ; }' | AgentsToolsRunProcessesBegan )" || :
 	for scanWs in ${scanWorkspaces[@]+"${scanWorkspaces[@]}"} ; do
 		scanRigOwner="$( AgentsToolsSuperviseRigOwner "$scanWs" )" || :
 		scanAgents="$scanWs/.local/agents"
@@ -118,7 +118,7 @@ AgentsToolsSuperviseScan(){
 				esac ;;
 			esac
 			## A reply that starts with no option is kept as a clarification and the ask stays open: the newest one is shown.
-			scanClar="$( LC_ALL=C awk '/^## Clarifications/ { inClar = 1 ; next ; } /^## / { inClar = 0 ; } inClar && /^- / { lastClar = $0 ; } END { print lastClar ; }' "$scanFile" )"
+			scanClar="$( awk '/^## Clarifications/ { inClar = 1 ; next ; } /^## / { inClar = 0 ; } inClar && /^- / { lastClar = $0 ; } END { print lastClar ; }' "$scanFile" )"
 			scanClar="${scanClar#- }"
 			[ -z "$scanClar" ] || printf 'ask-clarified %s %s %s\n' "${scanWs##*/}" "$scanId" "${scanClar:0:160}"
 			## An owner ask its own parent can settle: the asking run's parent session is a live magic-coordinator's.
@@ -134,7 +134,7 @@ AgentsToolsSuperviseScan(){
 			case "$scanReminders" in ''|*[!0-9]*) scanReminders=0 ;; esac
 			printf 'owner-ask %s %s age=%s reminders=%s\n' "${scanWs##*/}" "$scanId" "$scanOwnerAge" "$scanReminders"
 			## Each session's parent and the parent's member, indexed from the record table on the first owner ask.
-			[ -n "$scanParents" ] || scanParents=$'\n'"$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' '
+			[ -n "$scanParents" ] || scanParents=$'\n'"$( printf '%s\n' "$scanTable" | awk -F'\t' '
 				$4 != "" { parentOf[ $4 ] = $9 ; ownerOf[ $4 ] = $6 ; }
 				END { for ( childSid in parentOf ) if ( parentOf[ childSid ] != "" && ( parentOf[ childSid ] in ownerOf ) ) print childSid "\t" parentOf[ childSid ] "\t" ownerOf[ parentOf[ childSid ] ] ; }' )"$'\n' || scanParents=$'\n'
 			case "$scanParents" in
@@ -171,7 +171,7 @@ AgentsToolsSuperviseScan(){
 				}'
 		fi
 		## Only rows a finding or a live run can come from: a bash loop over every record was most of the scan's time.
-		scanOpenRows="$( printf '%s\n' "$scanTable" | scanLive="$scanLive" scanBegan="$scanBegan" LC_ALL=C awk -F'\t' '
+		scanOpenRows="$( printf '%s\n' "$scanTable" | scanLive="$scanLive" scanBegan="$scanBegan" awk -F'\t' '
 			BEGIN { liveIds = "\n" ENVIRON["scanLive"] "\n" ; beganRows = "\n" ENVIRON["scanBegan"] "\n" ; }
 			$4 == "" { next ; }
 			$7 == "spawn-started" || index( liveIds, "\n" $4 "\n" ) > 0 || ( $8 != "" && index( beganRows, "\n" $8 "\n" ) > 0 )
@@ -354,9 +354,9 @@ AgentsToolsSuperviseScan(){
 		## Alive by pid and begin moment, since a pid is reused, and asked once for every session of the workspace.
 		type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
 		scanCtlRows="$( MMDAPP="$scanWs" AgentsSessionControlPidRows )"
-		scanCtlLive=$'\n'"$( printf '%s\n' "$scanCtlRows" | LC_ALL=C cut -f1 | MMDAPP="$scanWs" AgentsToolsSessionControlLive 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )"$'\n'
+		scanCtlLive=$'\n'"$( printf '%s\n' "$scanCtlRows" | LC_ALL=C cut -f1 | MMDAPP="$scanWs" AgentsToolsSessionControlLive 2> /dev/null | awk '{ print $1 ; }' )"$'\n'
 		## A record is open until the writer names it closed.
-		scanCtlOpen=$'\n'"$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' '$5 != "" && $7 != "spawn-succeeded" && $7 != "spawn-failed" && $7 != "spawn-ended-without-close" { print $5 ; }' )"$'\n'
+		scanCtlOpen=$'\n'"$( printf '%s\n' "$scanTable" | awk -F'\t' '$5 != "" && $7 != "spawn-succeeded" && $7 != "spawn-failed" && $7 != "spawn-ended-without-close" { print $5 ; }' )"$'\n'
 		while IFS=$'\t' read -r scanCtlSid scanCtlPid ; do
 			[ -n "$scanCtlSid" ] || continue
 			case "$scanCtlLive" in *$'\n'"$scanCtlSid"$'\n'*) ;; *) continue ;; esac

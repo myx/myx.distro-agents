@@ -113,7 +113,7 @@ AgentsToolsPresetCredentialKeys(){ ## cli service
 		[ -n "$legFound" ] || continue
 		## The declaration is shell, evaluated alone in an empty environment, so an expansion gives its default; non-names are dropped.
 		local legAssign=""
-		legAssign="$( LC_ALL=C sed -n '/^HARNESS_CREDENTIAL_NAMES=/{p;q;}' "$legFile" 2> /dev/null )" || :
+		legAssign="$( sed -n '/^HARNESS_CREDENTIAL_NAMES=/{p;q;}' "$legFile" 2> /dev/null )" || :
 		[ -n "$legAssign" ] || { echo ; return 0 ; }
 		env -i "$BASH" -c "$legAssign"' ; printf "%s\n" "$HARNESS_CREDENTIAL_NAMES"' 2> /dev/null | LC_ALL=C tr ' \t' '\n\n' \
 			| LC_ALL=C awk '/^[A-Z][A-Z0-9_]*$/ { printf "%s%s", joinText, $0 ; joinText = " " ; } END { print "" ; }'
@@ -218,7 +218,7 @@ AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (
 		if [ -z "$checkCli" ] ; then
 			AgentsToolsPresetRefuse "a preset holds the credentials of its CLI service, and preset $checkName has none: set PRESET_CLI_SERVICE (or PRESET_EXTEND) first"
 		else
-			AgentsToolsPresetRefuse "the key given is none of preset $checkName's: its keys are ${agentsPresetKeys// /, }, and the credentials of its CLI service, $checkCli: $( AgentsToolsPresetCredentialKeys "$checkCli" | LC_ALL=C sed 's/ /, /g' )"
+			AgentsToolsPresetRefuse "the key given is none of preset $checkName's: its keys are ${agentsPresetKeys// /, }, and the credentials of its CLI service, $checkCli: $( AgentsToolsPresetCredentialKeys "$checkCli" | sed 's/ /, /g' )"
 		fi
 		return 1
 	fi

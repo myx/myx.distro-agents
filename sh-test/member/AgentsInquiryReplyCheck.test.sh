@@ -34,17 +34,17 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed text
-	[ -f "$1" ] && LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	[ -f "$1" ] && grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 rigField(){ ## file, field
 	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { print substr($0, length(f) + 3) ; exit ; }' "$1"
 }
 rigInc(){ printf '%s/inboxes/%s/incoming' "$rigData" "$1" ; }
-rigNotes(){ ls "$( rigInc "$1" )" 2> /dev/null | LC_ALL=C grep -c '^note-' || : ; }
-rigNoteName(){ ls "$( rigInc "$1" )" 2> /dev/null | LC_ALL=C grep '^note-.*-inquiry-reply-' | LC_ALL=C sed -n 1p ; }
+rigNotes(){ ls "$( rigInc "$1" )" 2> /dev/null | grep -c '^note-' || : ; }
+rigNoteName(){ ls "$( rigInc "$1" )" 2> /dev/null | LC_ALL=C grep '^note-.*-inquiry-reply-' | sed -n 1p ; }
 rigValidateNote(){ ## file
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		bash -c 'cd "$MMDAPP" && exec bash "$RIG_FN" --intern-doc-validate inbox-item.note "$1"' rig "$1" 2> /dev/null | LC_ALL=C grep -c . || :
+		bash -c 'cd "$MMDAPP" && exec bash "$RIG_FN" --intern-doc-validate inbox-item.note "$1"' rig "$1" 2> /dev/null | grep -c . || :
 }
 rigOp(){ ## result file, op and arguments...
 	local opOut="$1" ; shift

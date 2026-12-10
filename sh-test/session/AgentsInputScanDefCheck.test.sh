@@ -85,10 +85,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSumOf(){ ## file -- the sum of its bytes, as a wait keeps the sum of a report: <cksum>-<size>
-	LC_ALL=C cksum < "$1" 2> /dev/null | LC_ALL=C awk '{ print $1 "-" $2 ; }'
+	cksum < "$1" 2> /dev/null | awk '{ print $1 "-" $2 ; }'
 }
 rigPointerOf(){ ## scan -- the pointer the run's session holds for the scan of keeper-rig, or none
-	cat "$rigTmp/pointers.seen" 2> /dev/null | LC_ALL=C awk -F '\t' -v want="scan:$1:keeper-rig" '$1 == want { print $2 ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }'
+	cat "$rigTmp/pointers.seen" 2> /dev/null | awk -F '\t' -v want="scan:$1:keeper-rig" '$1 == want { print $2 ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }'
 }
 rigFirst(){ ## file -- its first line
 	LC_ALL=C sed -n 1p "$1" 2> /dev/null
@@ -111,18 +111,18 @@ rigSpawn(){ ## routine short name
 echo "-- 1. the spawner runs the declared scan and saves its result --"
 rigSpawn rigscanned
 rigAssert "control: the start made a sandbox with its input folder" "$( [ -n "$rigSandbox" ] && [ -d "$rigSandbox/input" ] && echo sandbox || echo none )" "sandbox"
-rigAssert "input/input-scan.md holds the scan's report, its macros filled (read by the live run)" "$( [ -f "$rigTmp/input-scan.seen" ] && echo saved || echo none ):$( LC_ALL=C grep -c -F 'permission asks addressed to' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/report/' ):$( LC_ALL=C grep -c -F '{{' "$rigTmp/input-scan.seen" 2> /dev/null )" "saved:report:0"
+rigAssert "input/input-scan.md holds the scan's report, its macros filled (read by the live run)" "$( [ -f "$rigTmp/input-scan.seen" ] && echo saved || echo none ):$( grep -c -F 'permission asks addressed to' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/report/' ):$( grep -c -F '{{' "$rigTmp/input-scan.seen" 2> /dev/null )" "saved:report:0"
 rigAssert "7. the run's session holds the scan's pointer at the report the run was given"  "$( rigPointerOf permission-escalation )" "$( rigSumOf "$rigTmp/input-scan.seen" )"
 rigAssert "7. so the first wait on that scan has nothing new: TIMEOUT"                      "$( rigFirst "$rigTmp/wait.seen" )" "WAIT-RESULT: TIMEOUT"
 rigAssert "7. control: a scan the spawner did not run wakes the first time: RECEIVED"       "$( rigFirst "$rigTmp/wait.control" )" "WAIT-RESULT: RECEIVED"
 
 echo "-- 2. it is presented through the brief --"
-rigAssert "the brief names input/input-scan.md"                  "$( LC_ALL=C grep -c -F 'input-scan.md' "$rigTmp/brief.keeper-rig" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "named"
+rigAssert "the brief names input/input-scan.md"                  "$( grep -c -F 'input-scan.md' "$rigTmp/brief.keeper-rig" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' )" "named"
 
 echo "-- 3. control: a routine with no scan has no input-scan.md --"
 rigSpawn rigplain
 rigAssert "a sandbox, and no input/input-scan.md in it (read by the live run)" "$( [ -n "$rigSandbox" ] && echo sandbox || echo none ):$( [ -e "$rigTmp/input-scan.seen" ] && echo saved || echo none )" "sandbox:none"
-rigAssert "7. a start that ran no scan keeps no scan pointer"                                "$( cat "$rigTmp/pointers.seen" 2> /dev/null | LC_ALL=C awk '/^scan:/ { hit++ ; } END { print hit + 0 ; }' )" "0"
+rigAssert "7. a start that ran no scan keeps no scan pointer"                                "$( cat "$rigTmp/pointers.seen" 2> /dev/null | awk '/^scan:/ { hit++ ; } END { print hit + 0 ; }' )" "0"
 
 echo "-- 4. several lines run in order, each result under its scan --"
 rigSpawn rigtwo
@@ -130,19 +130,19 @@ rigAssert "two headings, in order, and both scans' own text (read by the live ru
 ## Each report keeps its own headings, one level down: the two sections above are the only `##` lines
 ## left, so a report's own `##` came out as `###`. Left as they came, the reports' headings would stand
 ## beside the sections instead of under them, and two reports' third-level headings would be impossible to tell apart.
-rigAssert "each report is nested under its own section, its headings reworked" "$( LC_ALL=C grep -c '^## ' "$rigTmp/input-scan.seen" 2> /dev/null ):$( LC_ALL=C grep -c '^### ' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^0$/none/' -e 's/^[1-9][0-9]*$/some/' )" "2:some"
-rigAssert "the brief names the scans, joined" "$( LC_ALL=C grep -c -F '(permission-escalation, member-work-session)' "$rigTmp/brief.keeper-rig" 2> /dev/null )" "1"
+rigAssert "each report is nested under its own section, its headings reworked" "$( grep -c '^## ' "$rigTmp/input-scan.seen" 2> /dev/null ):$( grep -c '^### ' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^0$/none/' -e 's/^[1-9][0-9]*$/some/' )" "2:some"
+rigAssert "the brief names the scans, joined" "$( grep -c -F '(permission-escalation, member-work-session)' "$rigTmp/brief.keeper-rig" 2> /dev/null )" "1"
 rigAssert "7. each scan of two has its pointer, and the first wait on one has nothing new"  "$( rigPointerOf permission-escalation | LC_ALL=C grep -c -E '^[0-9]+-[0-9]+$' ):$( rigPointerOf member-work-session | LC_ALL=C grep -c -E '^[0-9]+-[0-9]+$' ):$( rigFirst "$rigTmp/wait.seen" )" "1:1:WAIT-RESULT: TIMEOUT"
 
 echo "-- 5. a line naming no scan stops the start; none runs none --"
 rigSpawn rigbad
-rigAssert "the start fails naming the line, and no brief reached a console" "$( LC_ALL=C grep -c -F "input-scan-def: 'nosuch-scan' does not start with a scan of the tooling" "$rigTmp/spawn.out" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | LC_ALL=C grep -c . )" "1:0"
+rigAssert "the start fails naming the line, and no brief reached a console" "$( grep -c -F "input-scan-def: 'nosuch-scan' does not start with a scan of the tooling" "$rigTmp/spawn.out" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | grep -c . )" "1:0"
 rigSpawn rignone
 rigAssert "none: a sandbox, and no input/input-scan.md in it" "$( [ -n "$rigSandbox" ] && echo sandbox || echo none ):$( [ -e "$rigTmp/input-scan.seen" ] && echo saved || echo none )" "sandbox:none"
 
 echo "-- 6. a scan that fails does not stop the start --"
 rigSpawn rigfail
-rigAssert "the start ran; the file says the scan failed and names the line" "$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | LC_ALL=C grep -c . ):$( LC_ALL=C grep -c -F '## input scan failed' "$rigTmp/input-scan.seen" 2> /dev/null ):$( LC_ALL=C grep -c -F 'permission-escalation-input-scan keeper-rig --bogus keeper-rig' "$rigTmp/input-scan.seen" 2> /dev/null )" "1:1:1"
+rigAssert "the start ran; the file says the scan failed and names the line" "$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | grep -c . ):$( grep -c -F '## input scan failed' "$rigTmp/input-scan.seen" 2> /dev/null ):$( grep -c -F 'permission-escalation-input-scan keeper-rig --bogus keeper-rig' "$rigTmp/input-scan.seen" 2> /dev/null )" "1:1:1"
 rigAssert "7. a scan that failed has no pointer"                                           "$( rigPointerOf permission-escalation )" "none"
 
 echo "-- 7. the pointer of a definition with options is of the view by name, and of the report a scan kept (the function alone) --"
@@ -159,7 +159,7 @@ rigSeedUnit(){ ## definition line, the text the spawner's run printed, [names-on
 	( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigTmp/seed-ws" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_LINE="$1" RIG_RUN_TEXT="$2" RIG_RUN_FILE="$rigTmp/seed-run.out" RIG_NAMES_RC="${3:-0}" ${RIG_SESSION+RIG_SESSION="$RIG_SESSION"} \
 		bash "$rigTmp/seed-unit.sh" ) > /dev/null 2>&1
 	## A pointer is its reader's, the member's (member-pointers/<member>.pointers); the session's own file is read too.
-	cat "$rigTmp/seed-ws/.local/agents/sessions/seed-unit-session/session.chat.pointers" "$rigTmp/seed-ws/.local/agents/member-pointers"/*.pointers 2> /dev/null | LC_ALL=C awk -F '\t' '$1 == "scan:permission-escalation:keeper-rig" { print $2 ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }'
+	cat "$rigTmp/seed-ws/.local/agents/sessions/seed-unit-session/session.chat.pointers" "$rigTmp/seed-ws/.local/agents/member-pointers"/*.pointers 2> /dev/null | awk -F '\t' '$1 == "scan:permission-escalation:keeper-rig" { print $2 ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }'
 }
 printf 'NAMES-ONLY-VIEW\n' > "$rigTmp/seed-names.txt" ; printf 'OPTIONS-VIEW\n' > "$rigTmp/seed-options.txt"
 rigAssert "a bare line: the pointer is the sum of the report the spawner printed"                  "$( rigSeedUnit 'permission-escalation' 'OPTIONS-VIEW' )" "$( rigSumOf "$rigTmp/seed-options.txt" )"

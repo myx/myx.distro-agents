@@ -101,17 +101,17 @@ rigDuty(){ ## member
 	while [ ! -f "$rigWs/.local/agents/schedule/starting/work-duty.$1.rc" ] && [ "$waited" -lt 120 ] ; do sleep 1 ; waited=$(( waited + 1 )) ; done
 	## The run closes its record after the start came back: wait for that, so the tree is quiet when the next start looks at it.
 	waited=0
-	while LC_ALL=C grep -l -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned"/*/*.spawn.md > /dev/null 2>&1 && [ "$waited" -lt 60 ] ; do sleep 1 ; waited=$(( waited + 1 )) ; done
+	while grep -l -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned"/*/*.spawn.md > /dev/null 2>&1 && [ "$waited" -lt 60 ] ; do sleep 1 ; waited=$(( waited + 1 )) ; done
 	cat "$rigWs/.local/agents/schedule/starting/work-duty.$1.rc" 2> /dev/null || echo norc
 }
 ## How many session roots went to the team channel. S23.4 puts a duty's own root in the owner's
 ## conversation, so this reads the body's channel and counts only the team channel's.
-rigRoots(){ LC_ALL=C grep -F '"tracking":"session-root"' "$rigTmp/bodies" 2> /dev/null | LC_ALL=C grep -c -F '"channel":"CRIG00001"' || : ; }
+rigRoots(){ LC_ALL=C grep -F '"tracking":"session-root"' "$rigTmp/bodies" 2> /dev/null | grep -c -F '"channel":"CRIG00001"' || : ; }
 rigSessions(){ ## member -- the session ids of its spawn records, oldest first, one a line
 	local sessionsFile
 	for sessionsFile in $( ls -tr "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null ) ; do
-		[ "$( LC_ALL=C sed -n 's/^owner: //p' "$sessionsFile" | head -1 )" = "$1" ] || continue
-		LC_ALL=C sed -n 's/^session-id: //p' "$sessionsFile" | head -1
+		[ "$( sed -n 's/^owner: //p' "$sessionsFile" | head -1 )" = "$1" ] || continue
+		sed -n 's/^session-id: //p' "$sessionsFile" | head -1
 	done
 }
 
@@ -126,8 +126,8 @@ rigFirst="$( rigSessions keeper-myx | sed -n 1p )"
 rigSecond="$( rigSessions keeper-myx | sed -n 2p )"
 rigAssert "both starts are in one session" "$( [ -n "$rigFirst" ] && [ "$rigFirst" = "$rigSecond" ] && echo same || echo "differ:$rigFirst:$rigSecond" )" "same"
 rigAssert "the session is kept for the next start" "$( cat "$rigWs/.local/agents/schedule/duty-session/keeper-myx" 2> /dev/null )" "$rigFirst"
-rigAssert "each record names its tooling thread and its session thread" "$( for rigRec in $( LC_ALL=C grep -l -x 'owner: keeper-myx' "$rigWs/.local/agents/spawned"/*/*.spawn.md ) ; do printf '%s/%s ' "$( LC_ALL=C grep -c '^agent-log-thread: ' "$rigRec" )" "$( LC_ALL=C grep -c '^session-thread: ' "$rigRec" || : )" ; done )" "1/1 1/1 "
-rigAssert "the member is not announced as brought in the second time: no reply says it joined" "$( LC_ALL=C grep -c -F ' joined: ' "$rigTmp/bodies" || : )" "0"
+rigAssert "each record names its tooling thread and its session thread" "$( for rigRec in $( grep -l -x 'owner: keeper-myx' "$rigWs/.local/agents/spawned"/*/*.spawn.md ) ; do printf '%s/%s ' "$( grep -c '^agent-log-thread: ' "$rigRec" )" "$( grep -c '^session-thread: ' "$rigRec" || : )" ; done )" "1/1 1/1 "
+rigAssert "the member is not announced as brought in the second time: no reply says it joined" "$( grep -c -F ' joined: ' "$rigTmp/bodies" || : )" "0"
 echo "-- the duty of another member is its own session --"
 rigDuty keeper-rig2 > /dev/null
 rigAssert "no header for the other member either" "$( rigRoots )" "0"
@@ -150,7 +150,7 @@ rigStartOnce "$rigTmp/race.2" &
 rigRacePid2=$!
 wait "$rigRacePid1" "$rigRacePid2" 2> /dev/null
 rigWaited=0
-while LC_ALL=C grep -l -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned"/*/*.spawn.md > /dev/null 2>&1 && [ "$rigWaited" -lt 60 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+while grep -l -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned"/*/*.spawn.md > /dev/null 2>&1 && [ "$rigWaited" -lt 60 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "the member has duty records in one session only, however the two starts fell" "$( rigSessions keeper-rig3 | LC_ALL=C sort -u | wc -l | tr -d ' ' )" "1"
 rigAssert "no header in the team channel for the two starts" "$(( $( rigRoots ) - rigRootsBefore ))" "0"
 rigAssert "the kept session is that session" "$( cat "$rigWs/.local/agents/schedule/duty-session/keeper-rig3" 2> /dev/null )" "$( rigSessions keeper-rig3 | sed -n 1p )"

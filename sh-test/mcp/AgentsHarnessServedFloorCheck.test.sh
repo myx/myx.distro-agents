@@ -78,7 +78,7 @@ while : ; do
 	[ "$( LC_ALL=C awk -v path="t.$rigAt" -v mode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2>/dev/null )" = "$( rigSliceRead "result.tools.$(( rigIndex - 1 ))" raw )" ] || continue
 	printf '%s\n' "$rigName" >> "$rigTmp/harness"
 	rigSliceRead "result.tools.$(( rigIndex - 1 )).inputSchema.properties" keys > "$rigTmp/props"
-	! LC_ALL=C grep -qx 'command' "$rigTmp/props" || printf '%s\n' "$rigName" >> "$rigTmp/commanded"
+	! grep -qx 'command' "$rigTmp/props" || printf '%s\n' "$rigName" >> "$rigTmp/commanded"
 done
 
 ## The tools whose own function executes a caller-supplied string as a shell command, read off the core: attributed by the enclosing function header and a closing brace in column one, never by brace depth, which mis-attributes a top-level line to the function it merely sits after. The AgentsHarnessTool<Name> naming this relies on is held by AgentsHarnessSelfCheck.test.awk.
@@ -110,7 +110,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 rigCount(){ ## record name -- how many names it holds
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/$1"
+	awk 'END { print NR + 0 ; }' "$rigTmp/$1"
 }
 
 rigNonEmpty(){ ## record name -- yes when it holds more than nothing
@@ -158,7 +158,7 @@ rigAskHolds(){ ## served tool name, field -- yes when its served schema declares
 rigAssert "the served Read and Skill state the MCP cap" \
 	"$( LC_ALL=C grep -o -F "Content over the ${agentsReadCapMcp}-byte cap is cut" "$rigTmp/list" | wc -l | tr -d ' ' )" "2"
 rigAssert "no unfilled cap placeholder is served" \
-	"$( LC_ALL=C grep -c -F '{{READ_CAP_BYTES}}' "$rigTmp/list" )" "0"
+	"$( grep -c -F '{{READ_CAP_BYTES}}' "$rigTmp/list" )" "0"
 rigAssert "a hosted wire's rendering states the wire cap" \
 	"$( MDAT_READ_CAP_BYTES="$agentsReadCapWire" bash "$rigMirror" 2>/dev/null | LC_ALL=C grep -o -F "Content over the ${agentsReadCapWire}-byte cap is cut" | wc -l | tr -d ' ' )" "2"
 ## Each field on the tool that owns it, and pending_id on each of them. The tool name sets
@@ -194,10 +194,10 @@ done
 rigAssert "every served tool was read for its description" "$( rigCount intent )" "$rigServedCount"
 ## Every tool takes the optional intent description and says so, except ThisSession, whose description is its owner's own words without the house sentence: its parameter is still declared and optional, its row is dropped from this count and asserted separately below.
 rigAssert "every served tool takes the optional intent description, and says so" \
-	"$( LC_ALL=C grep -v '^ThisSession ' "$rigTmp/intent" | LC_ALL=C grep -c -v ' intent optional told$' )" "0"
+	"$( LC_ALL=C grep -v '^ThisSession ' "$rigTmp/intent" | grep -c -v ' intent optional told$' )" "0"
 rigAssert "ThisSession takes it too, and its description is the owner's own words without the house sentence" \
-	"$( LC_ALL=C grep -c -x 'ThisSession intent optional untold' "$rigTmp/intent" )" "1"
-rigAssert "execute is one of them" "$( LC_ALL=C grep -c -x 'execute intent optional told' "$rigTmp/intent" )" "1"
+	"$( grep -c -x 'ThisSession intent optional untold' "$rigTmp/intent" )" "1"
+rigAssert "execute is one of them" "$( grep -c -x 'execute intent optional told' "$rigTmp/intent" )" "1"
 
 ## The list is fixed for the run: no host is ever told to list again (no listChanged), whether it listed before its first call or not; the call is a refused Bash, which renders the floor and answers without running anything. Each line is sent only once the answer to the one before is on the wire, as a host waits for it, bounded at 60 s.
 rigListChanged(){ ## scenario name, then the request lines, each carrying its own id
@@ -216,16 +216,16 @@ rigListChanged(){ ## scenario name, then the request lines, each carrying its ow
 		done
 	done | MMDAPP="$rigTmp/$listScenario" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash "$rigTool" --intern-mcp-server --run 2>/dev/null >> "$rigTmp/$listScenario.wire" || :
-	LC_ALL=C grep -c '"id":9,' "$rigTmp/$listScenario.wire" | tr -d '\n'
+	grep -c '"id":9,' "$rigTmp/$listScenario.wire" | tr -d '\n'
 	printf ' answered, '
-	LC_ALL=C grep -c 'notifications/tools/list_changed' "$rigTmp/$listScenario.wire" | tr -d '\n'
+	grep -c 'notifications/tools/list_changed' "$rigTmp/$listScenario.wire" | tr -d '\n'
 	printf ' notice(s)'
 }
 echo "-- the tool list is fixed for the run: nothing is announced --"
 rigAssert "a call with no recorded listing sends no list_changed" \
 	"$( rigListChanged unlisted '{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"Bash","arguments":{}}}' )" "1 answered, 0 notice(s)"
 rigAssert "initialize declares no listChanged" \
-	"$( LC_ALL=C grep -c -F '"listChanged":false' "$rigTmp/wire" ) $( LC_ALL=C grep -c -F '"listChanged":true' "$rigTmp/wire" || : )" "1 0"
+	"$( grep -c -F '"listChanged":false' "$rigTmp/wire" ) $( grep -c -F '"listChanged":true' "$rigTmp/wire" || : )" "1 0"
 rigAssert "a call after listing the same floor sends none" \
 	"$( rigListChanged listed '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' '{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"Bash","arguments":{}}}' )" "1 answered, 0 notice(s)"
 
@@ -290,22 +290,22 @@ for rigUnserved in Bash WorkspaceContextExecute ; do
 		*'runs in the harness only'*) rigUnservedSays=said ;;
 	esac
 	rigAssert "$rigUnserved is listed over MCP with a description saying it runs in the harness, and takes no command" \
-		"$rigUnservedSays $( rigSliceRead "result.tools.$rigUnservedAt.inputSchema.properties" keys | LC_ALL=C grep -c -x 'command' || : )" "said 0"
+		"$rigUnservedSays $( rigSliceRead "result.tools.$rigUnservedAt.inputSchema.properties" keys | grep -c -x 'command' || : )" "said 0"
 done
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUnserved.include"
 rigHarnessUnserved="$( AgentsToolsUnservedInHarness )"
 rigAssert "every tool only the MCP server serves is listed over MCP: execute, RootSession and the secondary tools" \
 	"$( for rigName in execute $rigHarnessUnserved ; do LC_ALL=C grep -qx -- "$rigName" "$rigTmp/served" || printf '%s ' "$rigName" ; done )" ""
 rigAssert "the harness lists each of them, saying it runs over MCP" \
-	"$( LC_ALL=C grep -c -F -e 'AgentsToolsUnservedInHarness' -e 'AgentsToolsUnservedSays harness' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh" ) $( AgentsToolsUnservedSays harness RootSession | LC_ALL=C grep -c 'runs over MCP only' )" "2 1"
+	"$( grep -c -F -e 'AgentsToolsUnservedInHarness' -e 'AgentsToolsUnservedSays harness' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh" ) $( AgentsToolsUnservedSays harness RootSession | grep -c 'runs over MCP only' )" "2 1"
 
 echo "-- the job store of execute, exercised through the real server --"
-rigAssert "Monitor is not served: Wait replaces the native Monitor" "$( LC_ALL=C grep -qx 'Monitor' "$rigTmp/served" && printf 'served' || printf 'unserved' )" "unserved"
-rigAssert "execute is served, so a background job has a home" "$( LC_ALL=C grep -qx 'execute' "$rigTmp/served" && printf 'served' || printf 'unserved' )" "served"
+rigAssert "Monitor is not served: Wait replaces the native Monitor" "$( grep -qx 'Monitor' "$rigTmp/served" && printf 'served' || printf 'unserved' )" "unserved"
+rigAssert "execute is served, so a background job has a home" "$( grep -qx 'execute' "$rigTmp/served" && printf 'served' || printf 'unserved' )" "served"
 rigAssert "an execute start created out, pid and cursor in its job store" "$( LC_ALL=C sort "$rigTmp/jobfiles" | tr '\n' ' ' )" "cursor out pid "
-rigAssert "a poll returned the new lines" "$( [ "$( rigAnswer 12 | LC_ALL=C grep -c 'one\\ntwo\\n\[job' )" != 0 ] && printf 'yes' || printf 'no' )" "yes"
-rigAssert "action kill stopped the job" "$( [ "$( rigAnswer 14 | LC_ALL=C grep -c 'stopped before it could finish' )" != 0 ] && printf 'stopped' || printf 'not stopped' )" "stopped"
-rigAssert "a finished job reports its exit code" "$( [ "$( rigAnswer 16 | LC_ALL=C grep -c 'finished, exit code 3' )" != 0 ] && printf 'yes' || printf 'no' )" "yes"
+rigAssert "a poll returned the new lines" "$( [ "$( rigAnswer 12 | grep -c 'one\\ntwo\\n\[job' )" != 0 ] && printf 'yes' || printf 'no' )" "yes"
+rigAssert "action kill stopped the job" "$( [ "$( rigAnswer 14 | grep -c 'stopped before it could finish' )" != 0 ] && printf 'stopped' || printf 'not stopped' )" "stopped"
+rigAssert "a finished job reports its exit code" "$( [ "$( rigAnswer 16 | grep -c 'finished, exit code 3' )" != 0 ] && printf 'yes' || printf 'no' )" "yes"
 
 
 ## execute's own poll, one answer at a time, while its job is still writing: every token the job wrote must come back exactly once across the polls, so a cursor saved from the file's size after the read, which skips what landed between the two, fails. A poll hands out bytes, not lines, so the answers are joined before anything is counted.
@@ -331,13 +331,13 @@ rigPollLines=20000
 		while [ "$rigPollId" -lt 1000 ] ; do
 			rigCall "$rigPollId" execute "{\"job\":$rigJob}"
 			rigPollAwait "$rigPollId"
-			[ "$( rigPollAnswer "$rigPollId" | LC_ALL=C grep -c 'finished, exit code' )" = 0 ] || break
+			[ "$( rigPollAnswer "$rigPollId" | grep -c 'finished, exit code' )" = 0 ] || break
 			rigPollId=$(( rigPollId + 1 ))
 		done
 	fi
 } | MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	bash "$rigTool" --intern-mcp-server --run > "$rigTmp/pollwire" 2> "$rigTmp/pollerr" || :
-LC_ALL=C grep -q 'finished, exit code 0' "$rigTmp/pollwire" || rigRefuse "the polled execute job was never seen to finish, so no count below would be complete"
+grep -q 'finished, exit code 0' "$rigTmp/pollwire" || rigRefuse "the polled execute job was never seen to finish, so no count below would be complete"
 ## Every poll answer's own output, in id order, joined with no separator, its status line from the last "\n[job " on dropped, and an empty poll's placeholder too.
 rigPollText="" ; rigPollAt=22
 while [ -n "$( rigPollAnswer "$rigPollAt" )" ] ; do

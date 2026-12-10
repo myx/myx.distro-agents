@@ -123,7 +123,7 @@ rigSaid(){ ## text -- whether the last call's output holds it
 echo "-- 1. setting holding, and what the override answers --"
 rigRun 'AgentsToolsScheduleOverride --override-flag holding'
 rigAssert "setting holding with no TTL answers holding: yes" "$rigOut" 'holding: yes'
-rigAssert "and what it stored is an override with no end" "$( LC_ALL=C grep -c -x -F 'MDAT_SCHEDULE_HOLDING=on' "$rigTmp/settings" || : )" 1
+rigAssert "and what it stored is an override with no end" "$( grep -c -x -F 'MDAT_SCHEDULE_HOLDING=on' "$rigTmp/settings" || : )" 1
 
 echo "-- 2. --current-flags lists it --"
 rigRun 'AgentsToolsScheduleCurrentFlags --current-flags'

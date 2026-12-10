@@ -11,7 +11,7 @@ agentsCollectWritten=() agentsCollectDefer="no"
 
 ## The value of a key of a source's state, nothing for a key it has none of.
 AgentsToolsCollectStateGet(){ ## kind, member, key
-	LC_ALL=C awk -v want="$3" '$1 == want { sub( /^[^ ]+ ?/, "" ) ; print ; exit ; }' "$MMDAPP/.local/agents/collect/$1.$2.state" 2> /dev/null || :
+	awk -v want="$3" '$1 == want { sub( /^[^ ]+ ?/, "" ) ; print ; exit ; }' "$MMDAPP/.local/agents/collect/$1.$2.state" 2> /dev/null || :
 }
 
 ## Sets keys of a source's state: key, value, key, value ...; an empty value removes the key. Written whole, then renamed.
@@ -46,7 +46,7 @@ AgentsToolsCollectScanMembers(){
 		[ -n "$scanMemberDir" ] || continue
 		for scanFile in "$scanMemberDir"/*.routine.md ; do
 			[ -f "$scanFile" ] || continue
-			AgentsToolsRoutineKeyLinesOwn "$scanFile" input-scan-def | LC_ALL=C awk '$1 == "sweep" { found = 1 ; } END { exit ! found ; }' || continue
+			AgentsToolsRoutineKeyLinesOwn "$scanFile" input-scan-def | awk '$1 == "sweep" { found = 1 ; } END { exit ! found ; }' || continue
 			scanExecutors="$( AgentsToolsRoutineKeyOwn "$scanFile" executors )"
 			for scanExecutor in ${scanExecutors//,/ } ; do
 				scanExecutorDir="$( AgentsToolsTeamMemberDirectory "$scanExecutor" )" || :
@@ -150,7 +150,7 @@ AgentsToolsCollectBlocks(){ ## kind, member, since, cap, blocks variable, total 
 		if [ -n "$blkSince" ] && [ "$blkDate" \< "$blkSince" ] ; then continue ; fi
 		blkTotal=$(( blkTotal + 1 ))
 		[ "$blkCount" -lt "$blkCap" ] || continue
-		blkBody="$( LC_ALL=C awk 'fenceCount < 2 && $0 == "---" { fenceCount++ ; next ; } fenceCount >= 2 && ( NF || bodyStarted ) { bodyStarted = 1 ; print ; }' "$blkFile" )"
+		blkBody="$( awk 'fenceCount < 2 && $0 == "---" { fenceCount++ ; next ; } fenceCount >= 2 && ( NF || bodyStarted ) { bodyStarted = 1 ; print ; }' "$blkFile" )"
 		blkText="$blkText$blkBody"$'\n\n'
 		blkCount=$(( blkCount + 1 ))
 	done
@@ -198,7 +198,7 @@ AgentsToolsCollectMail(){ ## member, since
 		return 1
 	fi
 	mailPass=""
-	mailUids="$( printf '%s\n' "$mailOut" | LC_ALL=C awk '{ sub( /\r$/, "" ) ; } /^\* SEARCH/ { searchSeen = 1 ; for ( fieldAt = 3 ; fieldAt <= NF ; fieldAt++ ) { print $fieldAt ; } ; } END { if ( ! searchSeen ) { exit 1 ; } ; }' )" || {
+	mailUids="$( printf '%s\n' "$mailOut" | awk '{ sub( /\r$/, "" ) ; } /^\* SEARCH/ { searchSeen = 1 ; for ( fieldAt = 3 ; fieldAt <= NF ; fieldAt++ ) { print $fieldAt ; } ; } END { if ( ! searchSeen ) { exit 1 ; } ; }' )" || {
 		agentsCollectWhy="the IMAP session returned no search answer"
 		rm -rf "$mailWork"
 		return 1

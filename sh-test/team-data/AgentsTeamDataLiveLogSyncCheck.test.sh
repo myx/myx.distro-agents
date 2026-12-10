@@ -54,7 +54,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigCount(){ ## file, fixed text
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 ## A bare remote holding one item, one foreign inbox item and one tracked live log, and the store cloned from it.
 rigSeed(){
@@ -118,10 +118,10 @@ rigPull(){ ## result name
 		printf "PULL-OUT=%s\n" "$rigSaid"
 		exit 0'
 }
-rigPullRc(){ LC_ALL=C sed -n 's/^PULL-RC=//p' "$1" | LC_ALL=C sed -n 1p ; }
+rigPullRc(){ sed -n 's/^PULL-RC=//p' "$1" | sed -n 1p ; }
 rigBehind(){ git -C "$rigStore" rev-list --count HEAD..origin/main 2> /dev/null || printf '?' ; }
-rigDirty(){ git -C "$rigStore" status --porcelain | LC_ALL=C grep -c . || : ; }
-rigTrackedLogs(){ git -C "$rigStore" ls-files -- audit | LC_ALL=C grep -c '\.log$' || : ; }
+rigDirty(){ git -C "$rigStore" status --porcelain | grep -c . || : ; }
+rigTrackedLogs(){ git -C "$rigStore" ls-files -- audit | grep -c '\.log$' || : ; }
 
 echo "-- 1. a live session's append does not refuse the pull, and the log keeps every line --"
 rigSeed
@@ -133,14 +133,14 @@ rigAssert "1. the pull runs to a clean end, and reports no uncheckable lock" \
 	"$( rigPullRc "$rigTmp/live" ):$( rigCount "$rigTmp/live.err" 'LOCK_UNCHECKABLE' )" "0:0"
 rigAssert "1. the store comes out level, holding nothing uncommitted" "$( rigBehind ):$( rigDirty )" "0:0"
 rigAssert "1. the line this store appended is still on disk, and so is origin's" \
-	"$( LC_ALL=C grep -c -F 'TOOL here' "$rigStore/$rigLiveLog" ):$( LC_ALL=C grep -c -F 'line two' "$rigStore/$rigLiveLog" )" "1:1"
+	"$( grep -c -F 'TOOL here' "$rigStore/$rigLiveLog" ):$( grep -c -F 'line two' "$rigStore/$rigLiveLog" )" "1:1"
 
 echo "-- 2. the family left the tracked set, and the store's own ignore rule says so --"
 rigAssert "2. no live log is tracked any more" "$( rigTrackedLogs )" "0"
 rigAssert "2. the ignore rule is in the store's own file, and the file is tracked" \
-	"$( LC_ALL=C grep -c -x -F 'audit/**/*.log' "$rigStore/.gitignore" ):$( git -C "$rigStore" ls-files -- .gitignore | LC_ALL=C grep -c . )" "1:1"
+	"$( grep -c -x -F 'audit/**/*.log' "$rigStore/.gitignore" ):$( git -C "$rigStore" ls-files -- .gitignore | grep -c . )" "1:1"
 rigAssert "2. the rule reached origin" \
-	"$( git -C "$rigRemoteGit" show "main:.gitignore" | LC_ALL=C grep -c -x -F 'audit/**/*.log' )" "1"
+	"$( git -C "$rigRemoteGit" show "main:.gitignore" | grep -c -x -F 'audit/**/*.log' )" "1"
 rigLiveAppend "$rigLiveLog" '2026-01-01T00:12:00Z TOOL here, after the family left the index'
 rigAssert "2. a later append to a log leaves the store clean" "$( rigDirty )" "0"
 
@@ -153,7 +153,7 @@ rigPull "$rigTmp/foreign"
 rigAssert "3. the pull runs to a clean end, and reports no uncheckable lock" \
 	"$( rigPullRc "$rigTmp/foreign" ):$( rigCount "$rigTmp/foreign.err" 'LOCK_UNCHECKABLE' )" "0:0"
 rigAssert "3. the foreign change survives, and reached origin" \
-	"$( LC_ALL=C grep -c -F 'changed here' "$rigStore/$rigForeign" ):$( git -C "$rigRemoteGit" show "main:$rigForeign" | LC_ALL=C grep -c -F 'changed here' )" "1:1"
+	"$( grep -c -F 'changed here' "$rigStore/$rigForeign" ):$( git -C "$rigRemoteGit" show "main:$rigForeign" | grep -c -F 'changed here' )" "1:1"
 rigAssert "3. and the store comes out level" "$( rigBehind ):$( rigDirty )" "0:0"
 
 echo "-- 4. a path the store's own rules will not commit is named, and nothing of it is lost --"
@@ -167,7 +167,7 @@ rigPull "$rigTmp/held"
 rigAssert "4. the pull is not run, and one line names the path that stopped it" \
 	"$( rigPullRc "$rigTmp/held" ):$( rigCount "$rigTmp/held.err" 'the team-data pull was not run: origin also moves these paths' )" "1:1"
 rigAssert "4. and the file this store held is untouched" \
-	"$( LC_ALL=C grep -c -F 'the local state this store' "$rigStore/$rigState" )" "1"
+	"$( grep -c -F 'the local state this store' "$rigStore/$rigState" )" "1"
 
 echo "-- 5. control: an in-step store, and a store behind its origin with nothing waiting --"
 rigSeed
@@ -194,9 +194,9 @@ rigPull "$rigTmp/settled"
 rigAssert "6. the pull settles the item and comes level" \
 	"$( rigPullRc "$rigTmp/settled" ):$( rigBehind ):$( rigDirty )" "0:0:0"
 rigAssert "6. no line of either side of that item is lost" \
-	"$( LC_ALL=C grep -c -F 'as origin wrote it' "$rigStore/$rigForeign" ):$( LC_ALL=C grep -c -F 'as this store wrote it' "$rigStore/$rigForeign" )" "1:1"
+	"$( grep -c -F 'as origin wrote it' "$rigStore/$rigForeign" ):$( grep -c -F 'as this store wrote it' "$rigStore/$rigForeign" )" "1:1"
 rigAssert "6. and the live log's own line is on disk" \
-	"$( LC_ALL=C grep -c -F 'TOOL here, beside' "$rigStore/$rigLiveLog" )" "1"
+	"$( grep -c -F 'TOOL here, beside' "$rigStore/$rigLiveLog" )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TEAM DATA LIVE LOG SYNC CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

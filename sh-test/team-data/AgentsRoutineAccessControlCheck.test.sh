@@ -44,7 +44,7 @@ rigValidate(){ ## name -- rc in rigRc, both streams in $rigTmp/said
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" USER=rigacct PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 		MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$rigTesting" --skillset-validate-routine "$rigTmp/skills/magic-team/magic-team.$1.routine.md" ) > "$rigTmp/said" 2>&1 < /dev/null || rigRc=$?
 }
-rigSaid(){ LC_ALL=C grep -c -F -- "$1" "$rigTmp/said" || : ; }
+rigSaid(){ grep -c -F -- "$1" "$rigTmp/said" || : ; }
 
 echo "-- 1. the six verbs pass --"
 rigRoutine six 'access-control: participants:allow-read:docs/**, participants:allow-write:out/**, executors:allow-tool:WebFetch, participants:deny-read:docs/secret/**, participants:deny-write:out/no/**, rig-a:deny-tool:WebSearch'

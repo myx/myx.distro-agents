@@ -117,9 +117,9 @@ rigWait(){ ## output name -- one plain Wait of this rig, killed if it will not r
 }
 rigHolds(){ ## text -- yes when the last output holds it
 	[ -f "$rigOut" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C grep -q -F -- "$1" "$rigOut" && printf yes || printf no
+	grep -q -F -- "$1" "$rigOut" && printf yes || printf no
 }
-rigFirstLine(){ LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" 2> /dev/null || : ; }
+rigFirstLine(){ awk 'NR == 1 { print ; exit ; }' "$rigOut" 2> /dev/null || : ; }
 
 ## ---- 1. a post that is a reply in a shared thread ----
 echo "-- 1. a member's post inside a shared thread returns the message to it, and not another member's handback --"

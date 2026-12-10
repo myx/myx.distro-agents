@@ -16,7 +16,7 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigLib="$( LC_ALL=C grep -l '^AgentsToolsPendingKeys()' "$rigPkg"/sh-lib/*/*.include 2> /dev/null )"
+rigLib="$( grep -l '^AgentsToolsPendingKeys()' "$rigPkg"/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsPendingKeys"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPendingKeysWorkCheck )" || exit 1
@@ -49,14 +49,14 @@ rigLook(){ ## has|ids, line... -- its answer, then `rc=<rc>`; the calls it made 
 		. "$1" || exit 9
 		shift ; AgentsToolsPendingKeys "$@" ; printf "rc=%s\n" "$?"' rig "$rigLib" "$@" ) 2> "$rigTmp/look.err" | LC_ALL=C tr '\n' ' '
 }
-rigCalls(){ LC_ALL=C awk '{ callCount[$1]++ ; } END { printf "stat=%d date=%d grep=%d awk=%d", callCount["stat"], callCount["date"], callCount["grep"], callCount["awk"] ; }' "$rigTmp/calls" ; }
+rigCalls(){ awk '{ callCount[$1]++ ; } END { printf "stat=%d date=%d grep=%d awk=%d", callCount["stat"], callCount["date"], callCount["grep"], callCount["awk"] ; }' "$rigTmp/calls" ; }
 
 echo "-- 1. control: ids and has answer from a walk, which asks no stat or date --"
 rigRecord ask-a 1700000001.000001 1700000000.000001
 rigRecord ask-b 1700000002.000002 1700000000.000001
 touch -t 202001010000 "$rigStore"
 rigAssert "ids of a thread names both its records" "$( rigLook ids 'thread-ts: 1700000000.000001' )" "ask-a ask-b rc=0 "
-rigAssert "the walk asks no stat or date" "$( rigCalls | LC_ALL=C awk '{ print $1, $2 ; }' )" "stat=0 date=0"
+rigAssert "the walk asks no stat or date" "$( rigCalls | awk '{ print $1, $2 ; }' )" "stat=0 date=0"
 rigAssert "has of a held line is 0" "$( rigLook has 'question-ts: 1700000002.000002' )" "rc=0 "
 rigAssert "has of a line no record holds is 1" "$( rigLook has 'question-ts: 1700000099.000099' )" "rc=1 "
 
@@ -81,7 +81,7 @@ while [ "$rigAt" -lt 2000 ] ; do
 	rigRecord "aaa-$(( 10000 + rigAt ))" "1700001000.$(( 100000 + rigAt ))" "1700002000.$(( 100000 + rigAt ))"
 	rigAt=$(( rigAt + 1 ))
 done
-rigAssert "control: the records hold more than a pipe does" "$( [ "$( cat "$rigStore"/*.md | LC_ALL=C wc -c | LC_ALL=C tr -d ' ' )" -gt 131072 ] && echo longer )" longer
+rigAssert "control: the records hold more than a pipe does" "$( [ "$( cat "$rigStore"/*.md | wc -c | LC_ALL=C tr -d ' ' )" -gt 131072 ] && echo longer )" longer
 rigAssert "has of the first row's line is 0" "$( rigLook has 'question-ts: 1700001000.100000' )" "rc=0 "
 rigAssert "and no write error is reported" "$( LC_ALL=C awk 'tolower( $0 ) ~ /write error|broken pipe/ { errorCount++ ; } END { print errorCount + 0 ; }' "$rigTmp/look.err" )" 0
 

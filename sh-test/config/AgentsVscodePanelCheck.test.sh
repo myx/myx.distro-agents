@@ -46,7 +46,7 @@ rigAssert "one activity-bar container" "$( rigJson contributes.viewsContainers.a
 rigAssert "its views are listed under that container's id" "$( rigJson "contributes.views.$rigContainer.__count" )" 1
 rigAssert "the view is a webview" "$( rigJson "contributes.views.$rigContainer.0.type" )" webview
 rigAssert "the view id is in the container's namespace" "$( case "$rigView" in ("$rigContainer".?*) printf yes ;; (*) printf 'no: %s' "$rigView" ;; esac )" yes
-rigExtensionView="$( LC_ALL=C sed -n "s/.*registerWebviewViewProvider('\([^']*\)'.*/\1/p" "$rigPanel/extension.js" )"
+rigExtensionView="$( sed -n "s/.*registerWebviewViewProvider('\([^']*\)'.*/\1/p" "$rigPanel/extension.js" )"
 rigAssert "extension.js registers the manifest's view id" "$rigExtensionView" "$rigView"
 rigAssert "the only activation is onView of that id" "$( rigJson activationEvents.__count ) $( rigJson activationEvents.0 )" "1 onView:$rigExtensionView"
 rigAssert "main points at extension.js" "$( rigJson main )" ./extension.js
@@ -55,16 +55,16 @@ rigAssert "the icon is the organization codicon" "$( rigJson contributes.viewsCo
 echo "-- the view is locked down (always run) --"
 rigCsp="$( LC_ALL=C grep -o -h 'Content-Security-Policy" content="[^"]*"' "$rigPanel/extension.js" "$rigPanel/panel.js" )"
 rigAssert "one CSP in each script: the panel's, and the one of the loader's own one-line page" \
-	"$( LC_ALL=C grep -c 'Content-Security-Policy" content="' "$rigPanel/extension.js" ) $( LC_ALL=C grep -c 'Content-Security-Policy" content="' "$rigPanel/panel.js" )" "1 1"
-rigAssert "each CSP defaults to none" "$( printf '%s\n' "$rigCsp" | LC_ALL=C grep -c "default-src 'none'" )" 2
+	"$( grep -c 'Content-Security-Policy" content="' "$rigPanel/extension.js" ) $( grep -c 'Content-Security-Policy" content="' "$rigPanel/panel.js" )" "1 1"
+rigAssert "each CSP defaults to none" "$( printf '%s\n' "$rigCsp" | grep -c "default-src 'none'" )" 2
 rigAssert "no CSP names a script source" "$( case "$rigCsp" in (*script-src*) printf present ;; (*) printf none ;; esac )" none
-rigAssert "scripts are disabled in the webview options" "$( LC_ALL=C grep -c 'enableScripts: false' "$rigPanel/panel.js" ) $( cat "$rigPanel/extension.js" "$rigPanel/panel.js" | LC_ALL=C grep -c 'enableScripts: true' )" "1 0"
-rigAssert "the one command a link in the view may run is the loader's click command" "$( LC_ALL=C grep -c 'enableCommandUris: \[host.clickCommand\]' "$rigPanel/panel.js" ) $( cat "$rigPanel/extension.js" "$rigPanel/panel.js" | LC_ALL=C grep -c 'enableCommandUris: true' )" "1 0"
+rigAssert "scripts are disabled in the webview options" "$( grep -c 'enableScripts: false' "$rigPanel/panel.js" ) $( cat "$rigPanel/extension.js" "$rigPanel/panel.js" | grep -c 'enableScripts: true' )" "1 0"
+rigAssert "the one command a link in the view may run is the loader's click command" "$( grep -c 'enableCommandUris: \[host.clickCommand\]' "$rigPanel/panel.js" ) $( cat "$rigPanel/extension.js" "$rigPanel/panel.js" | grep -c 'enableCommandUris: true' )" "1 0"
 rigAssert "and every link in the view is a click on it" \
-	"$( LC_ALL=C grep -c 'command:${host.clickCommand}?' "$rigPanel/panel.js" ) $( LC_ALL=C grep -o 'href="' "$rigPanel/panel.js" | LC_ALL=C grep -c . ) $( LC_ALL=C grep -o 'href="${clickHref(host, ' "$rigPanel/panel.js" | LC_ALL=C grep -c . )" "1 2 2"
+	"$( grep -c 'command:${host.clickCommand}?' "$rigPanel/panel.js" ) $( LC_ALL=C grep -o 'href="' "$rigPanel/panel.js" | grep -c . ) $( LC_ALL=C grep -o 'href="${clickHref(host, ' "$rigPanel/panel.js" | grep -c . )" "1 2 2"
 rigAssert "the loader is the loader only: no task, no text file, no link, no webview option of the panel's" \
-	"$( LC_ALL=C grep -c -e 'fetchTasks' -e 'executeTask' -e 'instructions.md' -e 'href=' -e 'webview.options' "$rigPanel/extension.js" )" 0
-rigAssert "and it reads the panel from the one file beside it" "$( LC_ALL=C grep -c "path.join(__dirname, 'panel.js')" "$rigPanel/extension.js" )" 1
+	"$( grep -c -e 'fetchTasks' -e 'executeTask' -e 'instructions.md' -e 'href=' -e 'webview.options' "$rigPanel/extension.js" )" 0
+rigAssert "and it reads the panel from the one file beside it" "$( grep -c "path.join(__dirname, 'panel.js')" "$rigPanel/extension.js" )" 1
 
 ## The JavaScript part runs on node when node is on PATH, else on the stand-in, put first on PATH as `node` for the drivers below.
 rigRuntime=""
@@ -339,24 +339,24 @@ EOF
 	}
 	rigFull="$( rigTree full )"
 	rigRender "$rigFull" "$rigTmp/full.html" || rigRefuse "the render failed: $( head -3 "$rigTmp/full.html.err" )"
-	rigAssert "the name is the Public Information one" "$( LC_ALL=C grep -c '<h1>RIG-NAME</h1>' "$rigTmp/full.html" )" 1
-	rigAssert "the description is joined into one paragraph" "$( LC_ALL=C grep -c '<p>RIG-DESCRIPTION spread over two lines.</p>' "$rigTmp/full.html" )" 1
-	rigAssert "the mark is an image through the webview URI" "$( LC_ALL=C grep -c 'src="rig-webview:.*the-conclave.mark.svg"' "$rigTmp/full.html" )" 1
-	rigItems="$( LC_ALL=C grep -c '^- ' "$rigPanel/instructions.md" )"
-	rigAssert "instructions.md is a list, with no heading" "$( [ "$rigItems" -gt 0 ] && printf items || printf none ) $( LC_ALL=C grep -c '^#' "$rigPanel/instructions.md" )" "items 0"
+	rigAssert "the name is the Public Information one" "$( grep -c '<h1>RIG-NAME</h1>' "$rigTmp/full.html" )" 1
+	rigAssert "the description is joined into one paragraph" "$( grep -c '<p>RIG-DESCRIPTION spread over two lines.</p>' "$rigTmp/full.html" )" 1
+	rigAssert "the mark is an image through the webview URI" "$( grep -c 'src="rig-webview:.*the-conclave.mark.svg"' "$rigTmp/full.html" )" 1
+	rigItems="$( grep -c '^- ' "$rigPanel/instructions.md" )"
+	rigAssert "instructions.md is a list, with no heading" "$( [ "$rigItems" -gt 0 ] && printf items || printf none ) $( grep -c '^#' "$rigPanel/instructions.md" )" "items 0"
 	rigAssert "each of its items is an item of one list in the view" \
-		"$( LC_ALL=C sed -n '/^<ul><li>/,/^<\/ul>/p' "$rigTmp/full.html" | LC_ALL=C grep -c '<li>' ) $( LC_ALL=C grep -c '^<ul><li>' "$rigTmp/full.html" )" "$rigItems 1"
+		"$( sed -n '/^<ul><li>/,/^<\/ul>/p' "$rigTmp/full.html" | grep -c '<li>' ) $( grep -c '^<ul><li>' "$rigTmp/full.html" )" "$rigItems 1"
 	rigAssert "the rendered view holds no script" "$( LC_ALL=C grep -c -i '<script' "$rigTmp/full.html" )" 0
 
 	echo "-- buttons: one per workspace-sourced palette task, not a second list (JavaScript part) --"
 	rigAssert "each workspace-sourced task becomes a command-link button" \
-		"$( LC_ALL=C grep -c '<a class="task" href="command:magic-team.conclave.click?' "$rigTmp/full.html" )" 2
+		"$( grep -c '<a class="task" href="command:magic-team.conclave.click?' "$rigTmp/full.html" )" 2
 	rigAssert "a button names the Agents Console task" \
-		"$( LC_ALL=C grep -c '<a class="task" href="command:magic-team.conclave.click?[^"]*">🤖 Start Agents Console...</a>' "$rigTmp/full.html" )" 1
+		"$( grep -c '<a class="task" href="command:magic-team.conclave.click?[^"]*">🤖 Start Agents Console...</a>' "$rigTmp/full.html" )" 1
 	rigAssert "a button names the Update Local Tools task" \
-		"$( LC_ALL=C grep -c '<a class="task" href="command:magic-team.conclave.click?[^"]*">📦 Update Local Tools</a>' "$rigTmp/full.html" )" 1
+		"$( grep -c '<a class="task" href="command:magic-team.conclave.click?[^"]*">📦 Update Local Tools</a>' "$rigTmp/full.html" )" 1
 	rigAssert "a task from another source (not the workspace's own tasks array) is not a button" \
-		"$( LC_ALL=C grep -c 'rig-other-provider-task' "$rigTmp/full.html" )" 0
+		"$( grep -c 'rig-other-provider-task' "$rigTmp/full.html" )" 0
 
 	echo "-- a click: through the view's command gate to the task, its button held while it starts (JavaScript part) --"
 	for rigScenario in start running silent ended gone unreadable refused shown clicked broken hollow held unloadable ; do
@@ -395,8 +395,8 @@ EOF
 	rigPlanted="$( rigTree planted )"
 	printf -- '# RIG-HEADING\n\n- RIG-PLANT <script>alert(1)</script>\n' >> "$rigPlanted/instructions.md"
 	rigRender "$rigPlanted" "$rigTmp/planted.html" || rigRefuse "the planted render failed: $( head -3 "$rigTmp/planted.html.err" )"
-	rigAssert "a heading in the instructions is a heading in the view" "$( LC_ALL=C grep -c '^<h2>RIG-HEADING</h2>$' "$rigTmp/planted.html" )" 1
-	rigAssert "a <script> in the instructions is shown escaped" "$( LC_ALL=C grep -c 'RIG-PLANT &lt;script&gt;alert(1)&lt;/script&gt;' "$rigTmp/planted.html" )" 1
+	rigAssert "a heading in the instructions is a heading in the view" "$( grep -c '^<h2>RIG-HEADING</h2>$' "$rigTmp/planted.html" )" 1
+	rigAssert "a <script> in the instructions is shown escaped" "$( grep -c 'RIG-PLANT &lt;script&gt;alert(1)&lt;/script&gt;' "$rigTmp/planted.html" )" 1
 	rigAssert "and is not a script" "$( LC_ALL=C grep -c -i '<script' "$rigTmp/planted.html" )" 0
 
 	for rigMissing in skillset/magic-team/magic-team/resources/the-conclave.mark.svg skillset/magic-team/magic-team/magic-team.basic.md vscode/magic-team/instructions.md ; do
@@ -416,7 +416,7 @@ EOF
 		|| rigRefuse "the flat copy could not be made"
 	[ ! -e "$rigTmp/flat/skillset" ] || rigRefuse "the flat copy has a skillset above it, so it would not test the installed layout"
 	rigRender "$rigFlat" "$rigTmp/flat.html" || rigRefuse "the flat render failed: $( head -3 "$rigTmp/flat.html.err" )"
-	rigAssert "installed layout: the name is read from beside extension.js" "$( LC_ALL=C grep -c '<h1>RIG-NAME</h1>' "$rigTmp/flat.html" )" 1
+	rigAssert "installed layout: the name is read from beside extension.js" "$( grep -c '<h1>RIG-NAME</h1>' "$rigTmp/flat.html" )" 1
 	rigAssert "installed layout: the mark is the flat copy" "$( LC_ALL=C grep -c "src=\"rig-webview:$rigFlat/the-conclave.mark.svg\"" "$rigTmp/flat.html" )" 1
 	rm -f "$rigFlat/the-conclave.mark.svg"
 	rigRender "$rigFlat" "$rigTmp/flat-nomark.html" || rigRefuse "the flat render without its mark failed: $( head -3 "$rigTmp/flat-nomark.html.err" )"
@@ -427,7 +427,7 @@ EOF
 	rm -f "$rigFlat/panel.js"
 	rigRender "$rigFlat" "$rigTmp/flat-nopanel.html" || rigRefuse "the render of a copy without panel.js failed: $( head -3 "$rigTmp/flat-nopanel.html.err" )"
 	rigAssert "a copy installed without panel.js: the loader's own one line, and nothing of the panel" \
-		"$( LC_ALL=C grep -c "^<p>$rigFlat/panel.js could not be loaded: ENOENT. Switch to another view and back to retry.</p>\$" "$rigTmp/flat-nopanel.html" ) $( LC_ALL=C grep -c -e '<img' -e '<a ' -e '<ul' "$rigTmp/flat-nopanel.html" )" "1 0"
+		"$( LC_ALL=C grep -c "^<p>$rigFlat/panel.js could not be loaded: ENOENT. Switch to another view and back to retry.</p>\$" "$rigTmp/flat-nopanel.html" ) $( grep -c -e '<img' -e '<a ' -e '<ul' "$rigTmp/flat-nopanel.html" )" "1 0"
 fi
 
 if [ "$rigFailCount" -ne 0 ] ; then

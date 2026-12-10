@@ -90,13 +90,13 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 }
 rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p ; }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigBoxHas(){ ## tag, text -- how many lines of that drawing of a dialog hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigType(){ ## text -- the keys that type it, one a character
 	local typeText="$1" typeKeys="" typeChar
@@ -119,7 +119,7 @@ get in
 rowids ids
 show s
 RIGSCRIPT
-rigAssert "the list is asked once of the operation of the features, and of nothing else of theirs" "$( rigCalled --manager-feature-list ) $( LC_ALL=C grep -c -F -e 'feature-part' -e 'feature-ask' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0"
+rigAssert "the list is asked once of the operation of the features, and of nothing else of theirs" "$( rigCalled --manager-feature-list ) $( grep -c -F -e 'feature-part' -e 'feature-ask' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0"
 rigAssert "each feature, its parts and the commands the tooling gave: in the order of the operation" "$( rigVal ids )" ".. $rigLance $rigLance:install $rigAi $rigAi/stt-whisper-small-q5_1 $rigAi/stt-whisper-small-q5_1:update $rigAi/stt-whisper-small-q5_1:uninstall $rigAi/qwen3-4b-q4_k_m $rigAi/qwen3-4b-q4_k_m:update $rigAi/qwen3-4b-q4_k_m:uninstall $rigAi/qwen3-8b-q4_k_m $rigAi/qwen3-8b-q4_k_m:install"
 rigAssert "the folder as a table: the state, the size on disk and the memory of the parts, as the operation gave them" "$( rigHolds s 'qwen3-4b-q4_k_m         installed      2.3G    2.7G    yes' ) $( rigHolds s 'setup.feature-lancedb   not installed  -       -       -' ) $( rigHolds s 'qwen3-8b-q4_k_m         not installed  0B      5.5G    no' )" "1 1 1"
 
@@ -143,7 +143,7 @@ get esc
 RIGSCRIPT
 rigAssert "the selection is on the Install of the model that is not installed" "$( rigVal on.selected )" "$rigAi/qwen3-8b-q4_k_m:install"
 rigAssert "Enter reads the plan of the operation, without --yes, and shows it: what is fetched, the space, the memory, the needs" "$( rigCalled "--manager-feature-part install $rigAi qwen3-8b-q4_k_m" ) $( rigVal asked.dialogTitle ) $( rigHolds d 'download' ) $( rigHolds d 'package llama.cpp' )" "1 Install qwen3-8b-q4_k_m 1 1"
-rigAssert "Esc closes it and nothing was run: the operation was never called with --yes" "[$( rigVal esc.dialog )] $( LC_ALL=C grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
+rigAssert "Esc closes it and nothing was run: the operation was never called with --yes" "[$( rigVal esc.dialog )] $( grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
 rigCase run
 rigScript <<'RIGSCRIPT'
 at @features
@@ -177,7 +177,7 @@ turn
 get pressed
 box b
 RIGSCRIPT
-rigAssert "the Install of LanceDB has a plan the operation says is blocked: it says so and Run does nothing" "$( rigVal on.selected ) $( rigHolds b 'less than 1 GB free' ) [$( rigVal pressed.dialogSays )] $( LC_ALL=C grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "$rigLance:install 2 [the plan is blocked: less than 1 GB free] 0"
+rigAssert "the Install of LanceDB has a plan the operation says is blocked: it says so and Run does nothing" "$( rigVal on.selected ) $( rigHolds b 'less than 1 GB free' ) [$( rigVal pressed.dialogSays )] $( grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "$rigLance:install 2 [the plan is blocked: less than 1 GB free] 0"
 
 echo "-- 2b. a broken row keeps its update, and the update asks the plan first --"
 rigCase broken
@@ -206,7 +206,7 @@ get esc
 RIGSCRIPT
 rigAssert "a broken part draws the update and the uninstall the tooling gave it" "$( rigVal ids )" ".. $rigLance $rigLance:install $rigAi $rigAi/qwen3-4b-q4_k_m $rigAi/qwen3-4b-q4_k_m:update $rigAi/qwen3-4b-q4_k_m:uninstall"
 rigAssert "its update is reached, and Enter reads the plan of the operation, without --yes, and shows it" "$( rigVal on.selected ) $( rigCalled "--manager-feature-part update $rigAi qwen3-4b-q4_k_m" ) $( rigVal asked.dialogTitle )" "$rigAi/qwen3-4b-q4_k_m:update 1 Update qwen3-4b-q4_k_m"
-rigAssert "Esc closes that plan and nothing was run" "[$( rigVal esc.dialog )] $( LC_ALL=C grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
+rigAssert "Esc closes that plan and nothing was run" "[$( rigVal esc.dialog )] $( grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
 
 echo "-- 3. Local AI in This Machine: the parts, and their uses --"
 rigCase ai
@@ -221,7 +221,7 @@ turn
 get in
 rowids ids
 RIGSCRIPT
-rigAssert "This Machine holds the row of Local AI" "$( rigVal folder | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x local-ai )" "1"
+rigAssert "This Machine holds the row of Local AI" "$( rigVal folder | LC_ALL=C tr ' ' '\n' | grep -c -x local-ai )" "1"
 rigAssert "the parts of the local AI alone, each with its commands, and under an installed part its uses" "$( rigVal ids )" ".. $rigAi $rigAi/stt-whisper-small-q5_1 $rigAi/stt-whisper-small-q5_1:update $rigAi/stt-whisper-small-q5_1:uninstall $rigAi/stt-whisper-small-q5_1:voice $rigAi/qwen3-4b-q4_k_m $rigAi/qwen3-4b-q4_k_m:update $rigAi/qwen3-4b-q4_k_m:uninstall $rigAi/qwen3-4b-q4_k_m:ask $rigAi/qwen3-4b-q4_k_m:preset $rigAi/qwen3-8b-q4_k_m $rigAi/qwen3-8b-q4_k_m:install"
 rigCase ask
 rigScript <<RIGSCRIPT
@@ -326,7 +326,7 @@ turn
 get esc
 RIGSCRIPT
 rigAssert "i asks the operation for the plan of the host's profile, without --yes, and shows each part with its state and size, the total against the free space" "$( rigCalled '--manager-feature-models' ) $( rigVal opened.dialogTitle ) $( rigBoxHas p 'qwen3.5-4b-q8_0, not installed, 4.2G (default)' ) $( rigBoxHas p 'to fetch' ) $( rigBoxHas p 'blocked' )" "1 Install the agreed set 1 1 1"
-rigAssert "Esc closes it and nothing was installed" "[$( rigVal esc.dialog )] $( LC_ALL=C grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
+rigAssert "Esc closes it and nothing was installed" "[$( rigVal esc.dialog )] $( grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
 rigCase setrun
 rigScript <<'RIGSCRIPT'
 at @features
@@ -362,7 +362,7 @@ turn
 get pressed
 RIGSCRIPT
 rigAssert "another profile asks for its own plan; one that does not fit is shown as blocked" "$( rigCalled '--manager-feature-models --profile gpu' ) $( rigBoxHas b 'blocked' ) $( rigBoxHas b 'it does not fit' )" "1 1 1"
-rigAssert "Install on a blocked plan does nothing: the dialog says so and the operation is never called with --yes" "[$( rigVal pressed.dialogSays )] $( LC_ALL=C grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[the plan is blocked: nothing can be installed] 0"
+rigAssert "Install on a blocked plan does nothing: the dialog says so and the operation is never called with --yes" "[$( rigVal pressed.dialogSays )] $( grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[the plan is blocked: nothing can be installed] 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN FEATURES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

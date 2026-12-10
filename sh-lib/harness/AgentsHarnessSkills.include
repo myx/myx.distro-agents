@@ -63,12 +63,12 @@ AgentsHarnessPrefetchStamp(){ ## files... -- one line a file: its checksum, size
 	for stampFile in "$@" ; do
 		if [ -f "$stampFile" ] && [ -r "$stampFile" ] ; then stampPresent+=( "$stampFile" ) ; else printf 'absent %s\n' "$stampFile" ; fi
 	done
-	[ "${#stampPresent[@]}" -eq 0 ] || LC_ALL=C cksum ${stampPresent[@]+"${stampPresent[@]}"}
+	[ "${#stampPresent[@]}" -eq 0 ] || cksum ${stampPresent[@]+"${stampPresent[@]}"}
 }
 
 ## An entry is `stamp <n>`, the n lines of the stamp, `--`, then the text byte for byte; written beside and renamed over.
 AgentsHarnessPrefetchEntry(){ ## entry file, body file, stamp text, build function -- prints cache or built; rc 1 where there is no text
-	local entryCount="$( printf '%s\n' "$3" | LC_ALL=C awk 'END { print NR ; }' )" entryTemp
+	local entryCount="$( printf '%s\n' "$3" | awk 'END { print NR ; }' )" entryTemp
 	if [ -f "$1" ] && [ "$( head -n "$(( entryCount + 2 ))" "$1" 2> /dev/null )" = "stamp $entryCount"$'\n'"$3"$'\n'"--" ] \
 		&& tail -n "+$(( entryCount + 3 ))" "$1" > "$2" 2> /dev/null && [ -s "$2" ] ; then printf 'cache' ; return 0 ; fi
 	"$4" > "$2" 2> /dev/null || return 1
@@ -164,7 +164,7 @@ AgentsHarnessPrefetchBuild(){
 		pfPath="$pfRoot/$pfName/$pfFile"
 		harnessPrefetchReadName="$pfName" harnessPrefetchReadFile="$pfFile" harnessPrefetchReadSections="$pfSections"
 		pfStamp="$pfName"$'\t'"$pfFile"$'\t'"$pfSections"$'\n'"$( AgentsHarnessPrefetchStamp "$pfPath" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkillSection.awk" )" || continue
-		pfSum="$( printf '%s' "$pfSections" | LC_ALL=C cksum )"
+		pfSum="$( printf '%s' "$pfSections" | cksum )"
 		pfHow="$( AgentsHarnessPrefetchEntry "$MMDAPP/.local/agents/prefetch/read.$pfName.${pfFile//\//%}.${pfSum%% *}" "$pfBody" "$pfStamp" AgentsHarnessPrefetchRead )" || {
 			## The armed file must come: without it the run is not armed, and there is no prefetch.
 			[ "$pfCount" -gt 0 ] || return 0
@@ -173,7 +173,7 @@ AgentsHarnessPrefetchBuild(){
 		case "$pfHow" in cache) pfHits=$(( pfHits + 1 )) ;; *) pfBuilt=$(( pfBuilt + 1 )) ;; esac
 		pfCount=$(( pfCount + 1 ))
 		[ "$pfCount" -gt 1 ] || pfArmed="$( < "$pfBody" )"
-		pfReads="$pfReads$( LC_ALL=C cksum < "$pfPath" )"$'\t'"$pfName"$'\t'"$pfFile"$'\t'"$pfSections"$'\n'
+		pfReads="$pfReads$( cksum < "$pfPath" )"$'\t'"$pfName"$'\t'"$pfFile"$'\t'"$pfSections"$'\n'
 		printf -v pfRead '{name: %s, file: %s%s}, read for you before your task:\n\n%s' "$pfName" "$pfFile" "${pfSections:+, section: $pfSections}" "$( < "$pfBody" )"
 		## member layer (armed) first, task reads in the session layer: the provider caches only an exact prefix
 		if [ "$pfCount" -eq 1 ] ; then
@@ -181,7 +181,7 @@ AgentsHarnessPrefetchBuild(){
 		else
 			pfSessionReads="${pfSessionReads}${pfSessionReads:+$'\n\n'}${pfRead}"
 		fi
-	done <<< "$( printf '%s' "$pfWanted" | LC_ALL=C awk '! isSeen[$0]++' )"
+	done <<< "$( printf '%s' "$pfWanted" | awk '! isSeen[$0]++' )"
 	[ "$pfCount" -gt 0 ] || return 0
 	pfText="## Your role's armed content -- the same for every session of $harnessAgent"$'\n\n'"$pfMemberText"
 	## the routine text where the prefix is the routine`s; a work-duty (extended) has it in its dispatch
@@ -205,8 +205,8 @@ AgentsHarnessPrefetchBuild(){
 				## the routine is the session layer's first item, so sessions of one member and routine share it
 				printf -v pfRoutineText '%s\n\n%s\n\n%s' "## This session -- the routine" "DistroAgentsSession.fn.sh --get-routine-text $pfRoutine, read for you before your task:" "$( < "$pfRoutineBody" )"
 				## What a read of the routine is compared with: the checksum of the mixed text as read, and of the two files it is mixed of.
-				harnessPrefetchRoutineSum="$( LC_ALL=C cksum < "$pfRoutineBody" )" || :
-				harnessPrefetchRoutineFiles="$( LC_ALL=C cksum "$harnessPrefetchRoutineFile" ${pfKindFile:+"$pfKindFile"} | LC_ALL=C awk '{ fileName = $3 ; sub( /^.*\//, "", fileName ) ; print $1 " " $2 " " fileName ; }' )" || :
+				harnessPrefetchRoutineSum="$( cksum < "$pfRoutineBody" )" || :
+				harnessPrefetchRoutineFiles="$( cksum "$harnessPrefetchRoutineFile" ${pfKindFile:+"$pfKindFile"} | awk '{ fileName = $3 ; sub( /^.*\//, "", fileName ) ; print $1 " " $2 " " fileName ; }' )" || :
 				type AgentsToolsPrefetchMarkerWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.PrefetchRoutine.include"
 				AgentsToolsPrefetchMarkerWrite "${harnessPrefetchRoutineFile##*/}" "$harnessPrefetchRoutineSum"
 			fi
@@ -313,7 +313,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 		local skillMember="${skillDir##*/}" skillTeamDir="" skillMixins=()
 		if [ -f "$skillDir/$skillMember.basic.md" ] && [ -f "$skillDir/$skillMember.armed.md" ] \
 			&& [ "${skillFirst#ERROR:}" = "$skillFirst" ] \
-			&& [ "$( LC_ALL=C awk 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } /^status:[ \t]*reference-only[ \t\r]*$/ { print "yes" ; exit ; }' "$skillPath" )" != yes ] ; then
+			&& [ "$( awk 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } /^status:[ \t]*reference-only[ \t\r]*$/ { print "yes" ; exit ; }' "$skillPath" )" != yes ] ; then
 			type AgentsToolsMergeMdFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.include"
 			skillMixins=( --mixin "$skillDir/$skillMember.basic.md" "$skillMember.basic.md" --mixin "$skillDir/$skillMember.armed.md" "$skillMember.armed.md" )
 			if [ "$skillMember" != magic-team ] ; then
@@ -334,7 +334,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 		local skillReader="${harnessAgent:-${MDAT_SPAWN_AGENT:-}}" skillIndex=""
 		if [ -n "$skillReader" ] && [ "$skillReader" = "$skillMember" ] && [ -f "$skillDir/$skillMember.basic.md" ] ; then
 			skillIndex="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include" --intern-op-tool-index --ensure 2> "$harnessScratch/skill.index.err" | sed -n '1p' )" || :
-			if [ -n "$skillIndex" ] && LC_ALL=C grep -q -x -F -- "# $skillMember" "$skillIndex" 2> /dev/null ; then
+			if [ -n "$skillIndex" ] && grep -q -x -F -- "# $skillMember" "$skillIndex" 2> /dev/null ; then
 				type AgentsToolsMergeMdFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.include"
 				printf '\n' >> "$harnessScratch/skill.out"
 				AgentsToolsMergeMdFiles --section-limit 6 --mixin --section-include "$skillMember" "$skillIndex" "Tool index" \
@@ -454,7 +454,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 	fi
 	## a read the prefetch made, asked again of unchanged bytes, is said in one line and not read again
 	if [ -n "$harnessPrefetchReads" ] && [ -z "$toolOffset$toolLimit" ] ; then
-		skillOwnSum="$( LC_ALL=C cksum < "$skillPath" )"$'\t'"$toolName"$'\t'"$toolFile"$'\t'"$toolSection"
+		skillOwnSum="$( cksum < "$skillPath" )"$'\t'"$toolName"$'\t'"$toolFile"$'\t'"$toolSection"
 		case $'\n'"$harnessPrefetchReads"$'\n' in
 			*$'\n'"$skillOwnSum"$'\n'*)
 				printf '%s: %s%s of the %s skill. Nothing was read again.\n' "$harnessPrefetchOneLine" "$toolFile" "${toolSection:+, the sections you asked for,}" "$toolName"
@@ -464,7 +464,7 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 	fi
 	## the same for this run's routine files while the mixed text the prefetch read is unchanged
 	if [ -n "$harnessPrefetchRoutineSum" ] && [ -z "$toolSection$toolOffset$toolLimit" ] ; then
-		skillOwnSum="$( LC_ALL=C cksum < "$skillPath" ) $toolFile"
+		skillOwnSum="$( cksum < "$skillPath" ) $toolFile"
 		case $'\n'"$harnessPrefetchRoutineFiles"$'\n' in
 			*$'\n'"$skillOwnSum"$'\n'*)
 				type AgentsToolsPrefetchRoutineUnchanged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.PrefetchRoutine.include"

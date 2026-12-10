@@ -66,7 +66,7 @@ AgentsToolsRecheckPendingBody(){ ## writer label, item name, header operations (
 			return 1
 		;;
 	esac
-	printf '%s\n' "$pendingBody" | LC_ALL=C awk -v itemLabel="$1: $2" '
+	printf '%s\n' "$pendingBody" | awk -v itemLabel="$1: $2" '
 		{ bodyLine[ NR ] = $0 ; }
 		NR == 1 { inFront = ( $0 == "---" ) ; next ; }
 		inFront && $0 == "---" { inFront = 0 ; frontEnd = NR ; next ; }

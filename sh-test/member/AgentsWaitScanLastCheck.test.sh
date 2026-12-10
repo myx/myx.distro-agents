@@ -74,14 +74,14 @@ rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line, or none
 	printf '%s' "${resultWord:-none}"
 }
 rigSources(){ ## result name -- the `# sources:` line without the floor of the session (`replies:` and `chat:`)
-	LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/$1.out" | head -1 | LC_ALL=C sed -e 's/replies:[^ ]* *//' -e 's/chat:[^ ]* *//' -e 's/ *$//'
+	sed -n 's/^# sources: //p' "$rigTmp/$1.out" | head -1 | sed -e 's/replies:[^ ]* *//' -e 's/chat:[^ ]* *//' -e 's/ *$//'
 }
 rigArrivals(){ ## result name -- the sources that arrived, in order, space separated
-	LC_ALL=C sed -n 's/^# arrived on: //p' "$rigTmp/$1.out" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	sed -n 's/^# arrived on: //p' "$rigTmp/$1.out" | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigNeverRead(){ ## result name -- the WAIT-NEVER-READ line, or none
 	local neverLine
-	neverLine="$( LC_ALL=C sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/$1.out" | head -1 )"
+	neverLine="$( sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/$1.out" | head -1 )"
 	printf '%s' "${neverLine:-none}"
 }
 

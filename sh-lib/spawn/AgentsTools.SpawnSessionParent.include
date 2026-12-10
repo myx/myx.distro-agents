@@ -27,7 +27,7 @@ AgentsToolsSpawnSessionParentClose(){ ## parent record
 		closeOutcome="failed" ; closeList="$closeList${closeList:+, }$closeFailed start-failed"
 	done
 	[ -n "$closeList" ] || { closeOutcome="failed" ; closeList="no child was started" ; }
-	closeText="$( LC_ALL=C awk -v newOutcome="$closeOutcome" -v resolvedStamp="$( date +"%Y-%m-%d %H:%M %z" )" '
+	closeText="$( awk -v newOutcome="$closeOutcome" -v resolvedStamp="$( date +"%Y-%m-%d %H:%M %z" )" '
 		NR == 1 { print ; next ; }
 		$0 == "---" && !isStamped { print "resolved-at: " resolvedStamp ; print ; isStamped = 1 ; next ; }
 		$0 == "status: spawn-started" { print "status: spawn-" newOutcome ; next ; }
@@ -53,7 +53,7 @@ AgentsToolsSpawnSessionRecordNote(){ ## spawn record file
 	[ -f "$noteFile" ] || return 1
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include" || return 1
 	noteOps="$( mktemp "$noteFile.ops.XXXXXX" )" || return 1
-	LC_ALL=C awk -F'\t' 'NF >= 2 { printf "upsert\t%s\t%s\n", $1, $2 ; }' > "$noteOps"
+	awk -F'\t' 'NF >= 2 { printf "upsert\t%s\t%s\n", $1, $2 ; }' > "$noteOps"
 	while [ "$noteTries" -lt 3 ] ; do
 		noteTries=$(( noteTries + 1 ))
 		noteSeen="" ; IFS= read -r -d '' noteSeen < "$noteFile" 2> /dev/null || :
@@ -179,7 +179,7 @@ AgentsToolsSpawnSessionParentStart(){ ## parent session id, queue entry
 	esac
 	startOut="$( { [ -z "$startScope" ] || printf 'scope: %s\n' "$startScope" ; cat "$startTaskFile" ; } \
 		| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" --intern-op-agent-spawn-proxy "$startMember" ${startArgs[@]+"${startArgs[@]}"} --reports-to "$1" --session-new --parent-session "$1" --context --spawn-session )" || return 1
-	startChild="$( LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' <<< "$startOut" )"
+	startChild="$( awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' <<< "$startOut" )"
 	[ -n "$startChild" ] || return 1
 	## A coworking child holds a magic-coordinator instance as its executor, as every coworking session does: seated once its member started it.
 	if [ "$startMember" != magic-coordinator ] ; then

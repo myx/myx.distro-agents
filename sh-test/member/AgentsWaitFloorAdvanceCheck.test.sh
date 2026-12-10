@@ -140,7 +140,7 @@ rigStateFile(){
 	cat "$rigDir/ws/.local/agents/sessions/$rigSession/wait/state" 2> /dev/null
 }
 rigFloorState(){ ## source
-	LC_ALL=C awk -v want="$1" '$1 == "floor" && $2 == want { print $3 ; exit ; }' "$rigDir/ws/.local/agents/sessions/$rigSession/wait/state" 2> /dev/null
+	awk -v want="$1" '$1 == "floor" && $2 == want { print $3 ; exit ; }' "$rigDir/ws/.local/agents/sessions/$rigSession/wait/state" 2> /dev/null
 }
 
 echo "-- 1. the bug, reproduced: the floor shows it, then Wait's own probe -- reading the still-stale stored floor -- shows it again --"

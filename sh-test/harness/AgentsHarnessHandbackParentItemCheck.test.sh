@@ -89,19 +89,19 @@ rigCall(){ ## the extra JSON fields
 }
 rigOut(){ cat "$rigScen/tool.out" 2>/dev/null ; }
 ## How many lines of the answer are the tool's own refusal. A refusal is one line beginning `REFUSED: `.
-rigRefused(){ LC_ALL=C grep -c '^REFUSED: ' "$rigScen/tool.out" 2>/dev/null ; }
+rigRefused(){ grep -c '^REFUSED: ' "$rigScen/tool.out" 2>/dev/null ; }
 ## What the refusal says, from its first line on: the refusal names the items it refuses over.
-rigRefusal(){ LC_ALL=C sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2>/dev/null ; }
-rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
+rigRefusal(){ sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2>/dev/null ; }
+rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | awk 'END { print NR + 0 ; }' ; }
 rigItem(){ ## a text -- the list's line for it, or nothing
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
-	LC_ALL=C awk -v want="$1" 'index( $0, want ) { print ; exit ; }' "$rigList"
+	awk -v want="$1" 'index( $0, want ) { print ; exit ; }' "$rigList"
 }
 
 echo "-- 1. the seeded item is the parent's, and it is open --"
 printf 'RIG-SEEDED-TASK\n' | rigSeedList
 rigAssert "the seeded item is on the list, open"          "$( rigItem RIG-SEEDED-TASK )" "- [ ] RIG-SEEDED-TASK"
-rigAssert "the seed marked it the parent's"               "$( LC_ALL=C grep -c -x -F -- "parent	RIG-SEEDED-TASK" "${rigList%.checklist.md}.checklist-sources.md" 2>/dev/null )" 1
+rigAssert "the seed marked it the parent's"               "$( grep -c -x -F -- "parent	RIG-SEEDED-TASK" "${rigList%.checklist.md}.checklist-sources.md" 2>/dev/null )" 1
 
 echo "-- 2. the gate the fix must widen is here: the count alone is refused, nothing else is asked --"
 ## THE CONTROL FOR THE REFUSAL THAT FOLLOWS. The hand back refuses today on the declared count alone, so this call --
@@ -109,7 +109,7 @@ echo "-- 2. the gate the fix must widen is here: the count alone is refused, not
 ## works, so the next section's red is about the parent's item and not about a call that never reaches the tool.
 rigCall ''
 rigAssert "a count that is not the list's is refused"      "$( rigRefused )" "1"
-rigAssert "and that refusal names the item it counted"     "$( rigRefusal | LC_ALL=C grep -c -F -- 'RIG-SEEDED-TASK' )" "1"
+rigAssert "and that refusal names the item it counted"     "$( rigRefusal | grep -c -F -- 'RIG-SEEDED-TASK' )" "1"
 rigAssert "and nothing was posted"                         "$( rigPosts )" "0"
 
 ## THE MARKER IS NOT THIS CHECK'S TO CHOOSE. The refusal has to say that the item is the parent's, and the wording the
@@ -119,7 +119,7 @@ rigSaysParent(){ LC_ALL=C grep -c -i -E -e 'parent|mandatory|not yours to close'
 echo "-- 3 and 4. a hand back over that item is refused, names it, and posts nothing --"
 rigCall ',"checklist_pending_count":1'
 rigAssert "the call is refused"                            "$( rigRefused )" "1"
-rigAssert "the refusal names the item it refuses over"     "$( rigRefusal | LC_ALL=C grep -c -F -- 'RIG-SEEDED-TASK' )" "1"
+rigAssert "the refusal names the item it refuses over"     "$( rigRefusal | grep -c -F -- 'RIG-SEEDED-TASK' )" "1"
 rigAssert "and says the item is the parent's, and so is not the run's to close" "$( rigRefusal | LC_ALL=C grep -c -i -E -e 'parent|mandatory|not yours to close' )" "1"
 rigAssert "and nothing was posted"                         "$( rigPosts )" "0"
 

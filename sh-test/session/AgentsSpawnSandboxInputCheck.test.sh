@@ -61,17 +61,17 @@ printf 'Work on rigrepo/rigpkg/file.sh following magic-team.rig.routine.md and r
 [ -f "$rigTmp/input-while-running" ] || rigRefuse "the console never ran, so input/ was never observed: $( tail -3 "$rigTmp/spawn.err" )"
 rigHeld(){ LC_ALL=C grep -q -x -- "$1" "$rigTmp/input-while-running" ; }
 rigAssert "the brief is there as dispatch.md"          "$( rigYes rigHeld dispatch.md )" yes
-rigAssert "the board item is there"                    "$( rigYes env LC_ALL=C grep -q -E '^dispatch-.*\.md$' "$rigTmp/input-while-running" )" yes
+rigAssert "the board item is there"                    "$( rigYes env grep -q -E '^dispatch-.*\.md$' "$rigTmp/input-while-running" )" yes
 rigAssert "the named package's MAGIC.md is copied"     "$( rigYes rigHeld 'MAGIC.rigrepo--rigpkg.md' )" yes
 rigAssert "the named routine is a pointer, not a copy" "$( rigYes rigHeld magic-team.rig.routine.md )" no
-rigAssert "pointers.md names the routine's reader"     "$( rigYes env LC_ALL=C grep -q -F 'magic-team.rig.routine.md`: read with Skill' "$rigTmp/input-content" )" yes
+rigAssert "pointers.md names the routine's reader"     "$( rigYes env grep -q -F 'magic-team.rig.routine.md`: read with Skill' "$rigTmp/input-content" )" yes
 rigAssert "pointers.md is there"                       "$( rigYes rigHeld pointers.md )" yes
 rigAssert "a skillset file is a pointer, not a copy"   "$( rigYes rigHeld rig-member.armed.md )" no
-rigAssert "nothing secret is in input/"                "$( rigYes env LC_ALL=C grep -q -F "$rigSecret" "$rigTmp/input-content" )" no
+rigAssert "nothing secret is in input/"                "$( rigYes env grep -q -F "$rigSecret" "$rigTmp/input-content" )" no
 rigSandbox="$( ls -d "$rigWs/.local/agents/spawned"/*/ 2>/dev/null | head -1 )"
 rigSandbox="${rigSandbox%/}"
 [ -n "$rigSandbox" ] || rigRefuse "no sandbox was created"
-rigAssert "after close the run's own input folder is empty" "$( find "$rigSandbox"/input/*/ -mindepth 1 2>/dev/null | LC_ALL=C grep -c . || : )" 0
+rigAssert "after close the run's own input folder is empty" "$( find "$rigSandbox"/input/*/ -mindepth 1 2>/dev/null | grep -c . || : )" 0
 rigAssert "the input container is kept"               "$( rigYes test -d "$rigSandbox/input" )" yes
 rigAssert "and output/ keeps the deliverable"          "$( cat "$rigSandbox/output/result.txt" 2>/dev/null )" deliverable
 
@@ -100,16 +100,16 @@ env -i MDAT_WORKSPACE_MODE=team-rig PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP=
 		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 		MDSC_CMD=rig ; . "$RIG_LIB" ; AgentsToolsSpawnSandboxSweep rig-sweep
 	' 2> "$rigTmp/sweep.err"
-rigLeft(){ find "$rigSpawned/$1/input" -mindepth 2 -maxdepth 2 -type f 2>/dev/null | LC_ALL=C grep -c . || : ; }
+rigLeft(){ find "$rigSpawned/$1/input" -mindepth 2 -maxdepth 2 -type f 2>/dev/null | grep -c . || : ; }
 rigAssert "a stale sandbox is emptied"                 "$( rigLeft stale )" 0
-rigAssert "and said"                                   "$( rigYes env LC_ALL=C grep -q 'emptied input/ of stale' "$rigTmp/sweep.err" )" yes
+rigAssert "and said"                                   "$( rigYes env grep -q 'emptied input/ of stale' "$rigTmp/sweep.err" )" yes
 rigAssert "a fresh one is skipped"                     "$( rigLeft fresh )" 1
 rigAssert "one with no record is skipped"              "$( rigLeft norecord )" 1
 rigAssert "another host's is skipped"                  "$( rigLeft otherhost )" 1
-rigScratchLeft(){ find "$rigSpawned/$1/tmp" -mindepth 1 2>/dev/null | LC_ALL=C grep -c . || : ; }
+rigScratchLeft(){ find "$rigSpawned/$1/tmp" -mindepth 1 2>/dev/null | grep -c . || : ; }
 rigAssert "a stale sandbox's leftover scratch in tmp/ is cleared, tmp/ kept" "$( rigScratchLeft stale ):$( rigYes test -d "$rigSpawned/stale/tmp" )" 0:yes
 rigAssert "so is one whose input/ was already empty"   "$( rigScratchLeft scratchonly )" 0
-rigAssert "and said"                                   "$( rigYes env LC_ALL=C grep -q 'cleared the scratch left in tmp/ of scratchonly' "$rigTmp/sweep.err" )" yes
+rigAssert "and said"                                   "$( rigYes env grep -q 'cleared the scratch left in tmp/ of scratchonly' "$rigTmp/sweep.err" )" yes
 rigAssert "a fresh one keeps its scratch"              "$( rigScratchLeft fresh )" 2
 
 echo "-- a session-joining spawn uses the session's own sandbox, not a fresh uuid --"
@@ -127,7 +127,7 @@ printf 'Work on rigrepo/rigpkg/file.sh following magic-team.rig.routine.md and r
 rigJoinSandbox="$rigWs/.local/agents/spawned/$rigSessionId"
 rigAssert "the session's own sandbox folder is used"      "$( rigYes test -d "$rigJoinSandbox" )" yes
 rigAssert "output/<member> exists under it"                "$( rigYes test -d "$rigJoinSandbox/output/rig-member" )" yes
-rigAssert "the dispatch text names the own-scratch line"   "$( rigYes env LC_ALL=C grep -q -F "Your own scratch inside it: $rigJoinSandbox/output/rig-member" "$rigTmp/join-dispatch.txt" )" yes
+rigAssert "the dispatch text names the own-scratch line"   "$( rigYes env grep -q -F "Your own scratch inside it: $rigJoinSandbox/output/rig-member" "$rigTmp/join-dispatch.txt" )" yes
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN SANDBOX INPUT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

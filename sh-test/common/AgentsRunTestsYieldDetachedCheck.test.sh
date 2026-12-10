@@ -72,7 +72,7 @@ rigRun(){ ## session, held (non-empty|empty), runner args... -- that session's r
 }
 rigUntil(){ ## fixed text, file, tenths of a second -- waits for a line of the file to hold the text; rc 1 when it never does
 	local untilLeft="$3"
-	while ! LC_ALL=C grep -q -F -- "$1" "$2" 2> /dev/null ; do
+	while ! grep -q -F -- "$1" "$2" 2> /dev/null ; do
 		[ "$untilLeft" -gt 0 ] || return 1
 		sleep 0.2 ; untilLeft=$(( untilLeft - 2 ))
 	done
@@ -85,7 +85,7 @@ rigUntil 'BEGIN a' "$rigTmp/log" 1200 || rigRefuse "the run holding the lane nev
 rigRun b yes ; rigPidB="$rigLast"
 rigUntil 'queued and not waited on' "$rigTmp/b.out" 1200 || rigRefuse "the run with no --wait never went on detached: $( cat "$rigTmp/b.out" )"
 rigChild="$( LC_ALL=C sed -n 's/^.* as pid \([0-9]*\), on ticket .*/\1/p' "$rigTmp/b.out" )"
-rigFolder="$( LC_ALL=C sed -n 's|^# AgentsRunTests.sh: read it later: \(.*\)/progress.txt as its checks end, .*|\1|p' "$rigTmp/b.out" )"
+rigFolder="$( sed -n 's|^# AgentsRunTests.sh: read it later: \(.*\)/progress.txt as its checks end, .*|\1|p' "$rigTmp/b.out" )"
 [ -n "$rigChild" ] && [ -n "$rigFolder" ] || rigRefuse "the detached run named no pid or no run folder: $( cat "$rigTmp/b.out" )"
 rigStarted="$rigStarted $rigChild" ; rigProcNote "$rigChild"
 ## b takes the lane, begins its first check, and c, given --wait, stands behind it with no lane free.
@@ -98,7 +98,7 @@ rigUntil 'waits its turn behind' "$rigTmp/c.out" 1200 || rigRefuse "the run behi
 ## 1. The boundary: b's first check let go, and the run behind it begins within a minute.
 rigLet b.1
 rigUntil 'BEGIN c' "$rigTmp/log" 600 ; rigBeganC=$?
-rigAssert "the detached run gave its lane up at its boundary, and the run behind it began its check within a minute" "$rigBeganC $( LC_ALL=C grep -c -F -- 'gave its lane(s)' "$rigFolder/runner.log" || : )" "0 1"
+rigAssert "the detached run gave its lane up at its boundary, and the run behind it began its check within a minute" "$rigBeganC $( grep -c -F -- 'gave its lane(s)' "$rigFolder/runner.log" || : )" "0 1"
 ## A run behind that never began is the deadlock itself: nothing after it would end, so the check ends here, and its trap ends what it started.
 [ "$rigBeganC" = 0 ] || { printf 'RUN_TESTS_YIELD_DETACHED: FAIL (%d of %d assertions) -- the run behind it never began\n' "$rigFails" "$(( rigPasses + rigFails ))" ; exit 1 ; }
 
@@ -108,13 +108,13 @@ wait "$rigPidA" 2> /dev/null || :
 rigRcC=0 ; wait "$rigPidC" 2> /dev/null || rigRcC=$?
 rigUntil 'b.2' "$rigTmp/log" 600 || :
 rigUntil 'TOTAL' "$rigFolder/summary.txt" 600 || :
-rigAssert "the run behind it passed, and the detached run took its lane back and passed both its checks" "$rigRcC $( LC_ALL=C grep -c '^PASS ' "$rigFolder/summary.txt" 2> /dev/null || : )" "0 2"
-rigAssert "in the order: its first check, the run behind it, its second check" "$( LC_ALL=C grep -e '^BEGIN [bc]' -e '^END [bc]' "$rigTmp/log" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "BEGIN b.1 END b.1 BEGIN c END c BEGIN b.2 END b.2"
+rigAssert "the run behind it passed, and the detached run took its lane back and passed both its checks" "$rigRcC $( grep -c '^PASS ' "$rigFolder/summary.txt" 2> /dev/null || : )" "0 2"
+rigAssert "in the order: its first check, the run behind it, its second check" "$( LC_ALL=C grep -e '^BEGIN [bc]' -e '^END [bc]' "$rigTmp/log" | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "BEGIN b.1 END b.1 BEGIN c END c BEGIN b.2 END b.2"
 
 ## 3. Nothing left in the line once the detached run has ended.
 rigLeft=300
 while [ "$rigLeft" -gt 0 ] && kill -0 "$rigChild" 2> /dev/null ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
-rigAssert "the line is empty once every run has ended" "$( ls "$rigQueue" 2> /dev/null | LC_ALL=C grep -c '\.ticket$' || : )" "0"
+rigAssert "the line is empty once every run has ended" "$( ls "$rigQueue" 2> /dev/null | grep -c '\.ticket$' || : )" "0"
 
 [ "$rigFails" = 0 ] || { printf 'RUN_TESTS_YIELD_DETACHED: FAIL (%d of %d assertions)\n' "$rigFails" "$(( rigPasses + rigFails ))" ; exit 1 ; }
 printf 'RUN_TESTS_YIELD_DETACHED: OK (%d assertions, offline, rig machine only)\n' "$rigPasses"

@@ -55,7 +55,7 @@ rigRow(){ ## name or kind
 }
 ## The undo template filled straight, its slots from the caller's environment.
 rigFill(){ ## want
-	ASKP_WANT="$1" ASKP_FORM=verdict LC_ALL=C awk \
+	ASKP_WANT="$1" ASKP_FORM=verdict awk \
 		-f "$rigLib/comms/AgentsToolingTemplateFill.awk" -f "$rigLib/questions/AgentsAskPostFill.awk" \
 		"$rigLib/templates/undo-approve.post.format.md" 2>&1
 }
@@ -87,20 +87,20 @@ rigAssert "a kind outside the table is still refused" "$( rigRow not-a-kind )" "
 
 echo "-- 2. the post --"
 rigAssert "the post names who acted, the act, the step that undoes it, and what is held" \
-	"$( rigFillPost post | LC_ALL=C grep -c -e '^lexr acted' -e '`file-write` on `/ws/source/myx/x.include`' -e '^  step AgentsUniversalHarness --intern-tool /ws/source/myx/x.include' -e '^ws:source/myx/x.spawn/input' )" 4
+	"$( rigFillPost post | grep -c -e '^lexr acted' -e '`file-write` on `/ws/source/myx/x.include`' -e '^  step AgentsUniversalHarness --intern-tool /ws/source/myx/x.include' -e '^ws:source/myx/x.spawn/input' )" 4
 rigAssert "and it says how to answer, in the three words" \
-	"$( rigFillPost post | LC_ALL=C grep -c -e '`accept`, `reject` or `rework`' -e 'rework needs your words' )" 2
+	"$( rigFillPost post | grep -c -e '`accept`, `reject` or `rework`' -e 'rework needs your words' )" 2
 
 echo "-- 3. the post that takes no answer any more --"
 rigAssert "the closed post keeps the act and drops How to answer" \
-	"$( rigFillPost closed | LC_ALL=C grep -c 'How to answer' ):$( rigFillPost closed | LC_ALL=C grep -c 'To undo it' )" "0:1"
+	"$( rigFillPost closed | grep -c 'How to answer' ):$( rigFillPost closed | grep -c 'To undo it' )" "0:1"
 rigAssert "and its one mark is the cancelled sign" \
 	"$( ASKP_F_member=lexr ASKP_BLOCK=Marks/cancelled rigFill block )" "no_entry_sign"
 
 echo "-- 4. the emoji the tooling places --"
 rigAssert "the post carries accept, reject and rework, one a line, and never the answered mark" \
-	"$( rigFillPost reactions | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "leftwards_arrow_with_hook +1 x"
-rigAssert "none of them is white_check_mark" "$( rigFillPost reactions | LC_ALL=C grep -c white_check_mark )" 0
+	"$( rigFillPost reactions | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "leftwards_arrow_with_hook +1 x"
+rigAssert "none of them is white_check_mark" "$( rigFillPost reactions | grep -c white_check_mark )" 0
 
 echo "-- 5. the verdict reader --"
 rigAssert "accept reads as accept and carries his words" "$( rigVerdict 'accept, looks right' )" "accept -- looks right|URIGOWNER"
@@ -113,19 +113,19 @@ rigAssert "a plain affirmation never accepts an act here" \
 
 echo "-- 6. what the act changed --"
 rigAssert "the post shows the diff of the base against the result, under its heading and in a fence" \
-	"$( rigFillChanged | LC_ALL=C grep -c '^\*\*📝 What it changed\*\*$' ):$( rigFillChanged | LC_ALL=C grep -c '^```$' ):$( rigFillChanged | LC_ALL=C grep -c -e '^-a$' -e '^+b$' )" "1:2:2"
+	"$( rigFillChanged | grep -c '^\*\*📝 What it changed\*\*$' ):$( rigFillChanged | grep -c '^```$' ):$( rigFillChanged | grep -c -e '^-a$' -e '^+b$' )" "1:2:2"
 rigAssert "and a diff it cut says how much is not shown, and where the whole one is kept" \
-	"$( rigFillChanged "$rigCutLine" | LC_ALL=C grep -c -F "$rigCutLine" )" 1
+	"$( rigFillChanged "$rigCutLine" | grep -c -F "$rigCutLine" )" 1
 rigAssert "an act that changed no file shows no change at all -- the negative control" \
-	"$( rigFillPost post | LC_ALL=C grep -c 'What it changed' )" 0
+	"$( rigFillPost post | grep -c 'What it changed' )" 0
 
 echo "-- 7. the parts a change holds --"
 rigParts=$'- part 1: `file-write` on `/ws/source/myx/a.include`\n- part 2: `file-write` on `/ws/source/myx/b.include`'
 rigAssert "the post lists each part an epic has not judged, under its own heading" \
 	"$( ASKP_F_member=lexr ASKP_F_act="$rigAct" ASKP_F_parts="$rigParts" ASKP_F_inverse="$rigInverse" ASKP_F_hold="$rigHold" rigFill post \
-		| LC_ALL=C grep -c -e '^\*\*🧩 Parts\*\*$' -e '^- part 1: ' -e '^- part 2: ' )" 3
+		| grep -c -e '^\*\*🧩 Parts\*\*$' -e '^- part 1: ' -e '^- part 2: ' )" 3
 rigAssert "and a change of one part leaves that group out whole -- the negative control" \
-	"$( rigFillPost post | LC_ALL=C grep -c 'Parts' )" 0
+	"$( rigFillPost post | grep -c 'Parts' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ UNDO ASK CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

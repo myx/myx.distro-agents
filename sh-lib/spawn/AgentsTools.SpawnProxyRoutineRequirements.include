@@ -22,7 +22,7 @@
 				if mkdir -p "$MMDAPP/.local/temp" "$MMDAPP/.local/cache/agents" ; then
 					local startAskCount startAskFile
 					: >> "$MMDAPP/.local/cache/agents/routine-start-warnings.txt"
-					startAskCount="$( LC_ALL=C awk -v wantKey="tracking-item:${routineRecorded%.routine.md}" -v newFile="$MMDAPP/.local/cache/agents/routine-start-warnings.txt.new" '$1 == wantKey { wantCount = $2 + 0 ; next ; } { print > newFile ; } END { print wantKey, wantCount + 1 > newFile ; print wantCount + 1 ; }' "$MMDAPP/.local/cache/agents/routine-start-warnings.txt" 2> /dev/null )" \
+					startAskCount="$( awk -v wantKey="tracking-item:${routineRecorded%.routine.md}" -v newFile="$MMDAPP/.local/cache/agents/routine-start-warnings.txt.new" '$1 == wantKey { wantCount = $2 + 0 ; next ; } { print > newFile ; } END { print wantKey, wantCount + 1 > newFile ; print wantCount + 1 ; }' "$MMDAPP/.local/cache/agents/routine-start-warnings.txt" 2> /dev/null )" \
 						&& mv "$MMDAPP/.local/cache/agents/routine-start-warnings.txt.new" "$MMDAPP/.local/cache/agents/routine-start-warnings.txt" 2> /dev/null \
 						|| { rm -f "$MMDAPP/.local/cache/agents/routine-start-warnings.txt.new" ; startAskCount=1 ; }
 					echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the start of $routineRecorded lacks tracking-item (${requirementVerdict#*$'\t'}) and goes on -- warning $startAskCount for tracking-item:${routineRecorded%.routine.md}" >&2
@@ -45,7 +45,7 @@
 			}
 			## What the routine's `operations:` finds against its executors is said and refuses nothing: the row predicts another system's refusal.
 			requirementVerdict="$( AgentsToolsRoutineRequirement operations spawn "$routineFilePath" )" || :
-			printf '%s\n' "$requirementVerdict" | LC_ALL=C awk -F'\t' -v routine="$routineRecorded" '$1 == "reject" || $1 == "help" { print "⚠️ REPORT: " routine ": " $2 ; }' >&2 || :
+			printf '%s\n' "$requirementVerdict" | awk -F'\t' -v routine="$routineRecorded" '$1 == "reject" || $1 == "help" { print "⚠️ REPORT: " routine ": " $2 ; }' >&2 || :
 			## `review-by:` names the reviewer, `none` disables review, `inherit` leaves it to the report target; a caller `--review-by` wins.
 			local routineReviewBy
 			requirementVerdict="$( AgentsToolsRoutineRequirement review-by spawn "$routineFilePath" )" || {

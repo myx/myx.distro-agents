@@ -97,7 +97,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 	## The line: in the outcome field only, at the start of a line, once.
 	nextLines="$( printf '%s\n' "$nextOutcome" | LC_ALL=C awk 'index( $0, "next-routine: " ) == 1 { print substr( $0, 15 ) ; }' )"
 	[ -n "$nextLines" ] || return 0
-	nextLineCount="$( printf '%s\n' "$nextLines" | LC_ALL=C awk 'END { print NR ; }' )"
+	nextLineCount="$( printf '%s\n' "$nextLines" | awk 'END { print NR ; }' )"
 	nextLine="$nextLines"
 	nextNamed="${nextLine%% *}"
 	case "$nextLine" in *" "*) nextInput="${nextLine#* }" ;; esac
@@ -159,7 +159,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 				*) nextGateRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include" --intern-doc-validate vault-item.epic-blueprint "$nextReal" 2>&1 )" || nextGateRc=$? ;;
 			esac
 		fi
-		[ "$nextGateRc" = 0 ] || nextWhy="the epic validator refuses the input, so no wave starts."$'\n\n```\n'"$( printf '%s\n' "$nextGateRows" | LC_ALL=C grep -v -E ': report-[a-z-]+: ' | LC_ALL=C cut -c1-200 | LC_ALL=C head -8 )"$'\n```'
+		[ "$nextGateRc" = 0 ] || nextWhy="the epic validator refuses the input, so no wave starts."$'\n\n```\n'"$( printf '%s\n' "$nextGateRows" | LC_ALL=C grep -v -E ': report-[a-z-]+: ' | LC_ALL=C cut -c1-200 | head -8 )"$'\n```'
 	fi
 	if [ -n "$nextWhy" ] ; then
 		AgentsToolsHandbackNextRefuse "$nextWhy" "$nextManual"
@@ -168,7 +168,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 	## Once per successor and input, whoever hands back: taken before the spawn, kept where it started, given back where it was refused.
 	nextDir="$MMDAPP/.local/agents/handback-next"
 	mkdir -p "$nextDir" 2> /dev/null || return 0
-	nextMarker="$nextDir/${nextWant%.routine.md}.$( printf '%s\n%s\n' "$nextWant" "$nextReal" | cksum | LC_ALL=C awk '{ print $1 ; }' )"
+	nextMarker="$nextDir/${nextWant%.routine.md}.$( printf '%s\n%s\n' "$nextWant" "$nextReal" | cksum | awk '{ print $1 ; }' )"
 	( set -C ; printf '%s\n' "$nextSession" > "$nextMarker" ) 2> /dev/null || return 0
 	## The start is made apart: the spawner runs the input scans of the routine before its member begins, which the handback must not wait for.
 	(
@@ -183,7 +183,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 			rm -f "$nextMarker"
 			AgentsToolsHandbackNextRefuse "the start of $nextWant failed: $( printf '%s\n' "$nextOut" | LC_ALL=C grep -m 1 'ERROR' | LC_ALL=C cut -c1-200 )" "$nextManual"
 		else
-			AgentsToolsHandbackNextSay "$nextMember" "The next-routine line of this handback started $nextWant as session $( printf '%s\n' "$nextOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )."
+			AgentsToolsHandbackNextSay "$nextMember" "The next-routine line of this handback started $nextWant as session $( printf '%s\n' "$nextOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )."
 		fi
 		printf '%s\n' "$nextRc" > "$nextMarker.rc"
 	) > /dev/null 2>&1 < /dev/null &

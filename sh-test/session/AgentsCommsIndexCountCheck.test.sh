@@ -25,7 +25,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## The function alone, as the include defines it: the include's other code needs a workspace this check does not make.
-LC_ALL=C sed -n '/^AgentsToolsSessionCommsIndexCount(){/,/^}/p' "$rigComms" > "$rigTmp/count.sh"
+sed -n '/^AgentsToolsSessionCommsIndexCount(){/,/^}/p' "$rigComms" > "$rigTmp/count.sh"
 [ -s "$rigTmp/count.sh" ] || rigRefuse "AgentsToolsSessionCommsIndexCount is not in $rigComms"
 . "$rigTmp/count.sh"
 type AgentsToolsSessionCommsIndexCount > /dev/null 2>&1 || rigRefuse "AgentsToolsSessionCommsIndexCount could not be loaded"
@@ -47,12 +47,12 @@ while [ "$rigLine" -lt 800 ] ; do
 	printf '%s\t1700000000.%06d\tCRIG00001:1700000000.000100\tslack\tmagic-coordinator\t%s\n' "$rigLine" "$rigLine" "a block of the session chat, kept as one line of its index"
 	rigLine=$(( rigLine + 1 ))
 done > "$rigTmp/large"
-rigWant="$( LC_ALL=C wc -l < "$rigTmp/large" | LC_ALL=C tr -d ' ' )"
+rigWant="$( wc -l < "$rigTmp/large" | LC_ALL=C tr -d ' ' )"
 rigStart="$SECONDS"
 rigGot="$( rigCount "$rigTmp/large" )"
 rigTook=$(( SECONDS - rigStart ))
 rigAssert "a large index counts as wc -l does" "$rigGot" "$rigWant"
-rigAssert "a large index ($( LC_ALL=C wc -c < "$rigTmp/large" | LC_ALL=C tr -d ' ' ) bytes) is counted within 2 s" "$( [ "$rigTook" -le 2 ] && printf within || printf "over: ${rigTook}s" )" within
+rigAssert "a large index ($( wc -c < "$rigTmp/large" | LC_ALL=C tr -d ' ' ) bytes) is counted within 2 s" "$( [ "$rigTook" -le 2 ] && printf within || printf "over: ${rigTook}s" )" within
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	printf '⛔ COMMS_INDEX_COUNT CHECK FAILED: %s of %s assertion(s)\n' "$rigFailCount" "$(( rigPassCount + rigFailCount ))" >&2

@@ -67,13 +67,13 @@ rigContact(){ ## result prefix, words after --collect-contact
 	rigRun "$contactOut" "$rigTool" --collect-contact "$@"
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" 2> /dev/null || :
+	grep -c -F -- "$1" "$2" 2> /dev/null || :
 }
 rigTier(){ ## contact id -- its `tier:` as it stands
-	LC_ALL=C sed -n 's/^tier: //p' "$rigData/contacts/persons/$1.md" 2> /dev/null
+	sed -n 's/^tier: //p' "$rigData/contacts/persons/$1.md" 2> /dev/null
 }
 rigPosts(){ ## -- how many messages the fake Slack was asked to post
-	LC_ALL=C grep -c '^chat.postMessage$' "$RIG_CURL_LOG" 2> /dev/null || :
+	grep -c '^chat.postMessage$' "$RIG_CURL_LOG" 2> /dev/null || :
 }
 ## One contact, held by a member, with no tier yet.
 rigAs=keeper-x
@@ -99,10 +99,10 @@ rigAs=client-nrt
 rigContact "$rigTmp/m1" --id bob-one --tier tier-client
 rigAssert "the member's call writes no tier" "$rigRc $( rigTier bob-one )" "1 tier-owner"
 rigAssert "it says the tier is his to set, and names the contact and the tier asked" "$( rigHas "--tier is the human-owner's to set" "$rigTmp/m1.err" ) $( rigHas 'bob-one' "$rigTmp/m1.err" ) $( rigHas 'tier-client' "$rigTmp/m1.err" )" "1 1 1"
-rigAssert "it posted exactly one ask, into his own conversation" "$( rigPosts ) $( LC_ALL=C grep -c 'URIGOWNER' "$rigTmp"/post.1 2> /dev/null || : )" "1 1"
-rigAsk="$( LC_ALL=C sed -n 's/^ASKED\t//p' "$rigTmp/m1.out" | LC_ALL=C cut -f3 )"
+rigAssert "it posted exactly one ask, into his own conversation" "$( rigPosts ) $( grep -c 'URIGOWNER' "$rigTmp"/post.1 2> /dev/null || : )" "1 1"
+rigAsk="$( sed -n 's/^ASKED\t//p' "$rigTmp/m1.out" | LC_ALL=C cut -f3 )"
 cp "$rigWs/.local/questions/$rigAsk.md" "$rigTmp/ask.record" 2> /dev/null || :
-rigAssert "it prints ASKED with the contact, the tier and the ask it opened" "$( LC_ALL=C sed -n 's/^ASKED\t//p' "$rigTmp/m1.out" | LC_ALL=C cut -f1,2 ) $( printf '%s' "$rigAsk" | LC_ALL=C grep -c '^[0-9a-f-][0-9a-f-]*$' )" "bob-one	tier-client 1"
+rigAssert "it prints ASKED with the contact, the tier and the ask it opened" "$( sed -n 's/^ASKED\t//p' "$rigTmp/m1.out" | LC_ALL=C cut -f1,2 ) $( printf '%s' "$rigAsk" | LC_ALL=C grep -c '^[0-9a-f-][0-9a-f-]*$' )" "bob-one	tier-client 1"
 rigContact "$rigTmp/m2" --id bob-one --tier tier-client
 rigAssert "the same call again asks nothing more: it names the ask already standing" "$( rigPosts ) $( rigHas 'already asked as' "$rigTmp/m2.err" )" "1 1"
 ## D6: a member's call carrying a tier loses no field in silence, and a refusal about its own case is true about that case.
@@ -112,7 +112,7 @@ rigContact "$rigTmp/d6b" --id bob-two --name "Bob Two" --tier tier-client
 rigAssert "D6: a tier ask about a contact not yet recorded refuses truly: it says the ask needs the record, and that the tier call writes nothing" "$rigRc $( [ -f "$rigData/contacts/persons/bob-two.md" ] && printf recorded || printf absent ) $( rigHas 'nothing in this call was written' "$rigTmp/d6b.err" ) $( rigHas 'is not recorded' "$rigTmp/d6b.err" )" "1 absent 1 1"
 
 echo "-- 3. his verdict writes it --"
-rigAskTs="$( LC_ALL=C sed -n 's/^question-ts: //p' "$rigTmp/ask.record" 2> /dev/null )"
+rigAskTs="$( sed -n 's/^question-ts: //p' "$rigTmp/ask.record" 2> /dev/null )"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"Set the tier of the contact bob-one? client-nrt proposes the tier partner."},{"ts":"1700000500.000001","user":"URIGOWNER","text":"tier-contact","thread_ts":"%s"}]}' "$rigAskTs" "$rigAskTs" > "$RIG_SCENARIO/replies.$rigAskTs.json"
 rigRun "$rigTmp/v1" "$rigTools" --intern-op-pending-reply-collect --ended
 rigAssert "his word in the ask's own thread is read, carried out, and is the tier the record takes" "$rigRc $( rigTier bob-one )" "0 tier-contact"
@@ -120,7 +120,7 @@ rigAssert "his word in the ask's own thread is read, carried out, and is the tie
 ## One answer sets a tier once (S6.36). His answer's own action is run again: the answer he already gave must set no second tier, and the second
 ## run must refuse. The run above is what stamps it acted on, so the stamp is read here too.
 echo "-- 3b. his answer is used once: its action run again writes nothing --"
-rigAssert "the answer his first run used is stamped as acted on" "$( LC_ALL=C grep -c '^acted-at: ' "$rigWs/.local/questions/$rigAsk.md" "$rigWs/.local/agents/pending/closed/$rigAsk.md" 2> /dev/null | LC_ALL=C awk -F: '{ stampCount = stampCount + $2 ; } END { print stampCount + 0 ; }' )" 1
+rigAssert "the answer his first run used is stamped as acted on" "$( grep -c '^acted-at: ' "$rigWs/.local/questions/$rigAsk.md" "$rigWs/.local/agents/pending/closed/$rigAsk.md" 2> /dev/null | awk -F: '{ stampCount = stampCount + $2 ; } END { print stampCount + 0 ; }' )" 1
 ## The same answer run again: the record must not be set from it a second time.
 rigAuth="$rigAsk"
 rigRun "$rigTmp/a2" "$rigTools" --intern-op-contact-tier-apply bob-one --by keeper-x
@@ -131,18 +131,18 @@ echo "-- 3c. a member's --scope-tier asks him too, and his answer writes that sc
 rigAs=client-nrt
 rigPostsBefore="$( rigPosts )"
 rigContact "$rigTmp/sc1" --id bob-one --scope-tier rmm2=partner
-rigAssert "the member's scope call writes no scope tier, says it is his to set, and asked once more" "$rigRc [$( LC_ALL=C sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/bob-one.md" )] $( rigHas "--scope-tier is the human-owner's to set" "$rigTmp/sc1.err" ) $(( $( rigPosts ) - rigPostsBefore ))" "1 [] 1 1"
-rigScopeAsk="$( LC_ALL=C sed -n 's/^ASKED\t//p' "$rigTmp/sc1.out" | LC_ALL=C cut -f3 )"
-rigAssert "it prints ASKED with the contact and the scope=tier proposed" "$( LC_ALL=C sed -n 's/^ASKED\t//p' "$rigTmp/sc1.out" | LC_ALL=C cut -f1,2 )" "bob-one	rmm2=tier-client"
+rigAssert "the member's scope call writes no scope tier, says it is his to set, and asked once more" "$rigRc [$( sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/bob-one.md" )] $( rigHas "--scope-tier is the human-owner's to set" "$rigTmp/sc1.err" ) $(( $( rigPosts ) - rigPostsBefore ))" "1 [] 1 1"
+rigScopeAsk="$( sed -n 's/^ASKED\t//p' "$rigTmp/sc1.out" | LC_ALL=C cut -f3 )"
+rigAssert "it prints ASKED with the contact and the scope=tier proposed" "$( sed -n 's/^ASKED\t//p' "$rigTmp/sc1.out" | LC_ALL=C cut -f1,2 )" "bob-one	rmm2=tier-client"
 rigContact "$rigTmp/sc2" --id bob-one --scope-tier rmm2=partner
 rigAssert "the same call again asks nothing more: the ask for that scope stands" "$(( $( rigPosts ) - rigPostsBefore )) $( rigHas 'already asked as' "$rigTmp/sc2.err" )" "1 1"
 rigContact "$rigTmp/sc3" --id bob-one --scope-tier rmm2=partner --scope-tier nrtp=partner
 rigAssert "two scopes in a member's call are refused, nothing asked" "$rigRc $( rigHas 'one --scope-tier at a time' "$rigTmp/sc3.err" ) $(( $( rigPosts ) - rigPostsBefore ))" "1 1 1"
 cp "$rigWs/.local/questions/$rigScopeAsk.md" "$rigTmp/scope.record" 2> /dev/null || :
-rigScopeTs="$( LC_ALL=C sed -n 's/^question-ts: //p' "$rigTmp/scope.record" 2> /dev/null )"
+rigScopeTs="$( sed -n 's/^question-ts: //p' "$rigTmp/scope.record" 2> /dev/null )"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"Set the tier of the contact bob-one for the scope rmm2?"},{"ts":"1700000600.000001","user":"URIGOWNER","text":"tier-admin","thread_ts":"%s"}]}' "$rigScopeTs" "$rigScopeTs" > "$RIG_SCENARIO/replies.$rigScopeTs.json"
 rigRun "$rigTmp/sc4" "$rigTools" --intern-op-pending-reply-collect --ended
-rigAssert "his word is carried out: the scope takes it, the record's own tier stays" "$rigRc $( LC_ALL=C sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/bob-one.md" ) $( rigTier bob-one )" "0 rmm2=tier-admin tier-contact"
+rigAssert "his word is carried out: the scope takes it, the record's own tier stays" "$rigRc $( sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/bob-one.md" ) $( rigTier bob-one )" "0 rmm2=tier-admin tier-contact"
 rigAs=""
 
 echo "-- 4. what a later reader is told --"
@@ -168,11 +168,11 @@ rigAssert "a contact of no organisation holds no tier until he sets one" "$rigRc
 rigAs=keeper-x
 rigContact "$rigTmp/s1" --id carol-one --scope-tier rmm2=tier-client --reached-by keeper-x
 rigAs=""
-rigAssert "a member's --scope-tier is refused as his to set, and writes nothing" "$rigRc $( rigHas "--scope-tier is the human-owner's to set" "$rigTmp/s1.err" ) [$( LC_ALL=C sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/carol-one.md" )]" "1 1 []"
+rigAssert "a member's --scope-tier is refused as his to set, and writes nothing" "$rigRc $( rigHas "--scope-tier is the human-owner's to set" "$rigTmp/s1.err" ) [$( sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/carol-one.md" )]" "1 1 []"
 rigContact "$rigTmp/s2" --id carol-one --scope-tier rmm2=partner --reached-by keeper-x
-rigAssert "his --scope-tier is written, an old word read as its new one" "$rigRc $( LC_ALL=C sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/carol-one.md" )" "0 rmm2=tier-client"
+rigAssert "his --scope-tier is written, an old word read as its new one" "$rigRc $( sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/carol-one.md" )" "0 rmm2=tier-client"
 rigContact "$rigTmp/s3" --id carol-one --scope-tier nrtp=tier-admin --scope-tier rmm2=tier-admin --reached-by keeper-x
-rigAssert "a second scope is added and the first scope's entry is replaced, one entry a scope" "$rigRc $( LC_ALL=C sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/carol-one.md" )" "0 nrtp=tier-admin,rmm2=tier-admin"
+rigAssert "a second scope is added and the first scope's entry is replaced, one entry a scope" "$rigRc $( sed -n 's/^scope-tiers: //p' "$rigData/contacts/persons/carol-one.md" )" "0 nrtp=tier-admin,rmm2=tier-admin"
 rigContact "$rigTmp/s4" --id carol-one --scope-tier rmm2 --reached-by keeper-x
 rigAssert "a --scope-tier without its tier is refused" "$rigRc $( rigHas "is <scope>=<tier>" "$rigTmp/s4.err" )" "1 1"
 rigContact "$rigTmp/s5" --id carol-one --scope-tier rmm2=gold --reached-by keeper-x
@@ -190,13 +190,13 @@ rigAssert "an older record with an organisation and no tier reads as tier-contac
 
 ## The scope tiers in the reads: the last field of a row, and a filter by scope or by scope=tier.
 rigRun "$rigTmp/c8" "$rigTool" --all-contacts
-rigAssert "--all-contacts: carol-one's row ends in her scope tiers, erin-one's in -" "$( LC_ALL=C awk -F'\t' '$2 == "carol-one" { print $7 ; }' "$rigTmp/c8.out" ) $( LC_ALL=C awk -F'\t' '$2 == "erin-one" { print $7 ; }' "$rigTmp/c8.out" )" "nrtp=tier-admin,rmm2=tier-admin -"
+rigAssert "--all-contacts: carol-one's row ends in her scope tiers, erin-one's in -" "$( awk -F'\t' '$2 == "carol-one" { print $7 ; }' "$rigTmp/c8.out" ) $( awk -F'\t' '$2 == "erin-one" { print $7 ; }' "$rigTmp/c8.out" )" "nrtp=tier-admin,rmm2=tier-admin -"
 rigRun "$rigTmp/c9" "$rigTool" --all-contacts --scope nrtp
 rigAssert "--all-contacts --scope nrtp keeps the contacts holding that scope, and only them" "$( LC_ALL=C cut -f2 "$rigTmp/c9.out" | LC_ALL=C tr '\n' ' ' )" "carol-one "
 rigRun "$rigTmp/c10" "$rigTool" --all-contacts --scope rmm2=tier-client
-rigAssert "--scope rmm2=tier-client keeps nobody, as her rmm2 tier is tier-admin" "$( LC_ALL=C grep -c '^contact' "$rigTmp/c10.out" || : )" 0
+rigAssert "--scope rmm2=tier-client keeps nobody, as her rmm2 tier is tier-admin" "$( grep -c '^contact' "$rigTmp/c10.out" || : )" 0
 rigRun "$rigTmp/c11" "$rigTool" --find-contact carol-one --scope rmm2=tier-admin
-rigAssert "--find-contact with --scope rmm2=tier-admin finds her, matched on id, scope tiers last" "$( LC_ALL=C awk -F'\t' '{ print $2 " " $6 " " $7 ; }' "$rigTmp/c11.out" )" "carol-one id nrtp=tier-admin,rmm2=tier-admin"
+rigAssert "--find-contact with --scope rmm2=tier-admin finds her, matched on id, scope tiers last" "$( awk -F'\t' '{ print $2 " " $6 " " $7 ; }' "$rigTmp/c11.out" )" "carol-one id nrtp=tier-admin,rmm2=tier-admin"
 
 ## How an ask to a tier closes: the first answer for tier-owner, a quorum for tier-admin, stuck where no quorum can come.
 rigClose(){ ## tier, holders, answers... -- what the decision prints

@@ -63,19 +63,19 @@ rigUnnamedSections(){ ## routine file
 			case "$rigHead" in
 				Contents|*"— the actual procedure") continue ;;
 			esac
-			printf '%s\n' "$rigMixinSections" | LC_ALL=C grep -qxF -- "$rigHead" || printf '%s\n' "$rigHead"
+			printf '%s\n' "$rigMixinSections" | grep -qxF -- "$rigHead" || printf '%s\n' "$rigHead"
 		done
 }
 ## What a routine loses: one line for each of its unnamed sections that its mixed text does not carry as a heading at any level.
 rigLosses(){ ## routine file, mixed text
 	rigUnnamedSections "$1" | while IFS= read -r rigHead ; do
-		LC_ALL=C grep -qE "^#+ $( printf '%s' "$rigHead" | LC_ALL=C sed 's/[][\\.*^$/]/\\&/g' )\$" "$2" || printf '%s\n' "$rigHead"
+		grep -qE "^#+ $( printf '%s' "$rigHead" | sed 's/[][\\.*^$/]/\\&/g' )\$" "$2" || printf '%s\n' "$rigHead"
 	done
 }
 ## A count of a routine file's `# ` sections named in the mixin list, so the control can name a routine that is all eight.
 rigNamedCount(){ ## routine file
 	LC_ALL=C awk 'NR == 1 && $0 == "---" { fm = 1 ; next ; } fm { if ( $0 == "---" ) { fm = 0 ; } ; next ; } /^# / { print substr( $0, 3 ) ; }' "$1" \
-		| while IFS= read -r rigHead ; do printf '%s\n' "$rigMixinSections" | LC_ALL=C grep -qxF -- "$rigHead" && printf 'one\n' ; done | LC_ALL=C grep -c . || :
+		| while IFS= read -r rigHead ; do printf '%s\n' "$rigMixinSections" | grep -qxF -- "$rigHead" && printf 'one\n' ; done | grep -c . || :
 }
 
 echo "-- 0. control: a routine of the eight named sections, and only those, loses nothing --"
@@ -103,7 +103,7 @@ LC_ALL=C grep -v -e 'RIG-SPARE-TABLE' -e 'RIG-SPARE-ROW' "$rigTmp/rigspare.text"
 rigAssert "the detector reports a section the mixed text does not hold, by its caption" \
 	"$( rigLosses "$rigOwn" "$rigTmp/rigspare.lost" )" "RIG-SPARE-TABLE"
 rigAssert "and a routine's own ninth section is in its mixed text, with its content" \
-	"$( rigLosses "$rigOwn" "$rigTmp/rigspare.text" ):$( LC_ALL=C grep -c -F 'RIG-SPARE-ROW' "$rigTmp/rigspare.text" || : )" ":1"
+	"$( rigLosses "$rigOwn" "$rigTmp/rigspare.text" ):$( grep -c -F 'RIG-SPARE-ROW' "$rigTmp/rigspare.text" || : )" ":1"
 
 echo "-- 2. the package's own routines: none loses a section --"
 rigLostReport="" rigRoutineCount=0

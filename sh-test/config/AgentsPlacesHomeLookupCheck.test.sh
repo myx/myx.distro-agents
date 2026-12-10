@@ -10,7 +10,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subject by its function's name, wherever its include stands.
-rigLib="$( LC_ALL=C grep -l '^LocalToolsPlacesHome()' "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/*.include 2> /dev/null )"
+rigLib="$( grep -l '^LocalToolsPlacesHome()' "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigLib" ] || rigRefuse "no include of the .local package defines LocalToolsPlacesHome"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsPlacesHomeLookupCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -37,7 +37,7 @@ rigHome(){ ## extra environment words... -- the home the lookup prints, its stat
 	env -i PATH="$rigTmp/bin" HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" "$@" "$BASH" -c '. "$1" && LocalToolsPlacesHome' rig "$rigLib"
 }
 rigStatStarts(){
-	LC_ALL=C awk '/^stat$/ { statCount++ ; } END { print statCount + 0 ; }' "$rigTmp/starts"
+	awk '/^stat$/ { statCount++ ; } END { print statCount + 0 ; }' "$rigTmp/starts"
 }
 
 echo "-- no MDCI_HOME and no getent: HOME, and no stat --"

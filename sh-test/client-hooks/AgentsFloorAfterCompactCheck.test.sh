@@ -47,26 +47,26 @@ rigMarker="$rigWs/.local/agents/sessions/$rigId/floor-dropped"
 echo "-- 1. Claude Code: SessionStart, matcher compact --"
 rigRun serve -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "the pointer names the team's armed file and the member's own, and says it was compacted" \
-	"$( LC_ALL=C grep -c -F 'magic-team.armed.md' "$rigTmp/hook.out" ):$( LC_ALL=C grep -c -F 'rig-member.armed.md' "$rigTmp/hook.out" ):$( LC_ALL=C grep -c -F 'rules are gone' "$rigTmp/hook.out" ):$rigRc" "1:1:1:0"
+	"$( grep -c -F 'magic-team.armed.md' "$rigTmp/hook.out" ):$( grep -c -F 'rig-member.armed.md' "$rigTmp/hook.out" ):$( grep -c -F 'rules are gone' "$rigTmp/hook.out" ):$rigRc" "1:1:1:0"
 rigPolicy="$( . "$rigHere/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyHookRecords )"
 rigAssert "the client tool policy wires it as a native SessionStart hook with the matcher compact" \
-	"$( printf '%s\n' "$rigPolicy" | LC_ALL=C awk -F '\t' '$1 == "SessionStart" && $2 == "native" && $4 == "compact" && $5 == "floor-after-compact.sh" && $6 == "serve"' | wc -l | tr -d ' ' )" "1"
+	"$( printf '%s\n' "$rigPolicy" | awk -F '\t' '$1 == "SessionStart" && $2 == "native" && $4 == "compact" && $5 == "floor-after-compact.sh" && $6 == "serve"' | wc -l | tr -d ' ' )" "1"
 
 echo "-- 2. a session the tooling did not spawn is told as magic-coordinator, a name that is no bare name gets no note, and always exit 0 --"
 rigRun serve -- MDLT_ORIGIN="$MDLT_ORIGIN"
-rigAssert "no member: the note names the armed file of magic-coordinator, exit 0" "$( LC_ALL=C grep -c -F 'magic-coordinator.armed.md' "$rigTmp/hook.out" ):$rigRc" "1:0"
+rigAssert "no member: the note names the armed file of magic-coordinator, exit 0" "$( grep -c -F 'magic-coordinator.armed.md' "$rigTmp/hook.out" ):$rigRc" "1:0"
 rigRun serve -- MDAT_SPAWN_AGENT='../evil;x' MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "a name that is no bare name: nothing on stdout, exit 0" "$( wc -c < "$rigTmp/hook.out" | tr -d ' ' ):$rigRc" "0:0"
 
 echo "-- 2b. the note names the plans, and the CheckList left open --"
 rigRun serve -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "with no list: the note names the plans to read again, and says nothing of a CheckList" \
-	"$( LC_ALL=C grep -c -F 'the sketch, the sprint or epic and the board item your open work serves' "$rigTmp/hook.out" ):$( LC_ALL=C grep -c -F 'continue your CheckList' "$rigTmp/hook.out" )" "1:0"
+	"$( grep -c -F 'the sketch, the sprint or epic and the board item your open work serves' "$rigTmp/hook.out" ):$( grep -c -F 'continue your CheckList' "$rigTmp/hook.out" )" "1:0"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the owner-writes fixture would not load"
 printf 'the first item\nthe second item\n' | rigOwnerCheckListAppend "$rigId" rig-member || rigRefuse "the list's own writer could not add the items"
 rigRun serve -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "with two open items: the note says to continue the CheckList, with their count, and still exit 0" \
-	"$( LC_ALL=C grep -c -F 'Then continue your CheckList: 2 open.' "$rigTmp/hook.out" ):$rigRc" "1:0"
+	"$( grep -c -F 'Then continue your CheckList: 2 open.' "$rigTmp/hook.out" ):$rigRc" "1:0"
 
 echo "-- 3. Grok Build: PostCompact marks, the next PreToolUse answers once --"
 ## A workspace the tooling installed into holds the session concern's parts file, which is where a launch that sets no folder value
@@ -106,14 +106,14 @@ rigAssert "a launch that hands the folder: the marker is written in that folder"
 rm -f "$rigMarker"
 rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDAT_SESSION_FOLDER=""
 rigAssert "no folder value and no parts file installed: nothing is written, one line on stderr, and exit 0" \
-	"$( [ -f "$rigMarker" ] && printf written || printf none )|$( LC_ALL=C grep -c 'no session folder' "$rigTmp/hook.err" ):$rigRc" "none|1:0"
+	"$( [ -f "$rigMarker" ] && printf written || printf none )|$( grep -c 'no session folder' "$rigTmp/hook.err" ):$rigRc" "none|1:0"
 mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.include" "$rigParts"
 rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDAT_SESSION_FOLDER=""
 rigAssert "no folder value, and the parts file is installed: the folder comes from the concern's own file" \
 	"$( [ -f "$rigMarker" ] && printf written || printf none ):$rigRc" "written:0"
 ## The store's leaf moved in the parts file alone: the hook follows the file, so the marker lands in the new place only.
 rigMoved="$rigWs/.local/agents/sessions-moved/$rigId/floor-dropped"
-LC_ALL=C sed 's|^agentsSessionPartsLeaf=".*"$|agentsSessionPartsLeaf=".local/agents/sessions-moved"|' "$rigParts" > "$rigTmp/parts.moved" && mv -f "$rigTmp/parts.moved" "$rigParts"
+sed 's|^agentsSessionPartsLeaf=".*"$|agentsSessionPartsLeaf=".local/agents/sessions-moved"|' "$rigParts" > "$rigTmp/parts.moved" && mv -f "$rigTmp/parts.moved" "$rigParts"
 rm -f "$rigMarker"
 rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDAT_SESSION_FOLDER=""
 rigAssert "the store leaf moved in the parts file alone: the marker follows it, and the old path stays empty" \

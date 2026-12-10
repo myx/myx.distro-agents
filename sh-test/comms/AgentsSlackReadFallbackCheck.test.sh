@@ -88,42 +88,42 @@ rigRun(){ ## environment words..., then the tool arguments after `--` -- one dis
 	( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_THREAD RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" ${runEnv[@]+"${runEnv[@]}"} bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 }
 rigCalls(){ ## method -- the identities that method was called under, in order, comma-separated
-	LC_ALL=C awk -v want="$1" '$1 == want { printf "%s%s", sep, $2 ; sep = "," ; }' "$rigTmp/calls"
+	awk -v want="$1" '$1 == want { printf "%s%s", sep, $2 ; sep = "," ; }' "$rigTmp/calls"
 }
 
 echo "-- 1. a send that fell back to the bot, then a read of its thread --"
 rigRun -- --slack-send-message --team-member magic-coordinator DRIG00001 "RIG-QUESTION"
 rigAssert "the send: the user identity cannot reach the conversation, so it is posted under the bot" "$rigRc $( rigCalls chat.postMessage )" "0 user,bot"
 rigRun -- --slack-read --team-member magic-coordinator DRIG00001:1700000000.000100 --thread
-rigAssert "the read of that thread: answered, with the owner's reply in it" "$rigRc $( LC_ALL=C grep -c 'RIG-OWNER-REPLY' "$rigTmp/out" )" "0 1"
+rigAssert "the read of that thread: answered, with the owner's reply in it" "$rigRc $( grep -c 'RIG-OWNER-REPLY' "$rigTmp/out" )" "0 1"
 rigAssert "it asked as the user first and then as the bot, once each" "$( rigCalls conversations.replies )" "user,bot"
-rigAssert "and said so, on standard error" "$( LC_ALL=C grep -c 'reading once under bot identity' "$rigTmp/err" )" "1"
+rigAssert "and said so, on standard error" "$( grep -c 'reading once under bot identity' "$rigTmp/err" )" "1"
 rigRun -- --intern-op-comms-slack-read magic-coordinator DRIG00001:1700000000.000100 --thread
-rigAssert "the tooling's own form of the read (what Wait and the readback call) is the same" "$rigRc $( LC_ALL=C grep -c 'RIG-OWNER-REPLY' "$rigTmp/out" ) $( rigCalls conversations.replies )" "0 1 user,bot"
+rigAssert "the tooling's own form of the read (what Wait and the readback call) is the same" "$rigRc $( grep -c 'RIG-OWNER-REPLY' "$rigTmp/out" ) $( rigCalls conversations.replies )" "0 1 user,bot"
 
 echo "-- 1b. a reply, whose thread the bot cannot see --"
 rigRun -- --slack-send-message --team-member magic-coordinator DRIG00001:1700000000.000100 "RIG-REPLY"
 rigAssert "a reply into a thread the bot sees: the user cannot reach the conversation, the bot posts it" "$rigRc $( rigCalls chat.postMessage )" "0 user,bot"
 rigRun -- --slack-send-message --team-member magic-coordinator DOTHER0001:1700000000.000100 "RIG-REPLY"
-rigAssert "a reply into a thread whose parent is in another conversation than the bot can see: an error, and nothing posted under the bot" "$( [ "$rigRc" != 0 ] && echo failed ) $( rigCalls chat.postMessage ) $( LC_ALL=C grep -c 'NOT posted\|nothing was posted' "$rigTmp/err" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "failed user said"
+rigAssert "a reply into a thread whose parent is in another conversation than the bot can see: an error, and nothing posted under the bot" "$( [ "$rigRc" != 0 ] && echo failed ) $( rigCalls chat.postMessage ) $( grep -c 'NOT posted\|nothing was posted' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "failed user said"
 
 echo "-- 2. a whole conversation --"
 rigRun -- --slack-read --team-member magic-coordinator DRIG00001 --oldest 1
-rigAssert "a conversation the user cannot reach is read under the bot: the owner's top-level messages come back" "$rigRc $( LC_ALL=C grep -c 'RIG-OWNER-REPLY' "$rigTmp/out" ) $( rigCalls conversations.history )" "0 1 user,bot"
+rigAssert "a conversation the user cannot reach is read under the bot: the owner's top-level messages come back" "$rigRc $( grep -c 'RIG-OWNER-REPLY' "$rigTmp/out" ) $( rigCalls conversations.history )" "0 1 user,bot"
 
 echo "-- 3. a conversation the user reaches --"
 rigRun -- --slack-read --team-member magic-coordinator DUSER0001:1700000000.000100 --thread
-rigAssert "read once under the user token; the bot is not asked" "$rigRc $( LC_ALL=C grep -c 'RIG-OWNER-REPLY' "$rigTmp/out" ) $( rigCalls conversations.replies )" "0 1 user"
+rigAssert "read once under the user token; the bot is not asked" "$rigRc $( grep -c 'RIG-OWNER-REPLY' "$rigTmp/out" ) $( rigCalls conversations.replies )" "0 1 user"
 
 echo "-- 4. --identity-bot asked, and a conversation no identity reaches --"
 rigRun -- --slack-read --team-member magic-coordinator DRIG00001:1700000000.000100 --thread --identity-bot
 rigAssert "--identity-bot is final: one call, the bot's" "$rigRc $( rigCalls conversations.replies )" "0 bot"
 rigRun -- --slack-read --team-member magic-coordinator DNONE0001:1700000000.000100 --thread
-rigAssert "neither identity reaches it: both are asked, once, and the exit is 1 with Slack's error" "$rigRc $( rigCalls conversations.replies ) $( LC_ALL=C grep -c 'channel_not_found' "$rigTmp/err" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "1 user,bot said"
+rigAssert "neither identity reaches it: both are asked, once, and the exit is 1 with Slack's error" "$rigRc $( rigCalls conversations.replies ) $( grep -c 'channel_not_found' "$rigTmp/err" | awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "1 user,bot said"
 
 echo "-- 5. a thread the bot started in its own direct conversation --"
 rigRun -- --slack-read --team-member magic-coordinator DTHREAD001:1700000000.000100 --thread
-rigAssert "a thread the user identity cannot see is read under the bot" "$rigRc $( LC_ALL=C grep -c 'RIG-THREAD-REPLY' "$rigTmp/out" )" "0 1"
+rigAssert "a thread the user identity cannot see is read under the bot" "$rigRc $( grep -c 'RIG-THREAD-REPLY' "$rigTmp/out" )" "0 1"
 rigAssert "it asked as the user first and then as the bot, once each" "$( rigCalls conversations.replies )" "user,bot"
 
 if [ "$rigFails" -ne 0 ] ; then

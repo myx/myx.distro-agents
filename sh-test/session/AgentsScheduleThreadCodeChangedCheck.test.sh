@@ -106,11 +106,11 @@ rigLeg(){ ## code file newer than the lock, as the ask names it (empty for none)
 
 echo "-- 1. control: no code file newer than the lock --"
 rigLeg ''
-rigAssert "the ask says alive with the process, and the stand-in lives" "$( LC_ALL=C sed -n '1p' "$rigTmp/ask.out" ):$( rigEnded "$rigPid" && echo ended || echo lives )" "alive $rigPid:lives"
+rigAssert "the ask says alive with the process, and the stand-in lives" "$( sed -n '1p' "$rigTmp/ask.out" ):$( rigEnded "$rigPid" && echo ended || echo lives )" "alive $rigPid:lives"
 
 echo "-- 1b. a code file newer, asked inside the gap --"
 rigLeg AgentsTools.ScheduleThread.include asked
-rigAssert "the ask inside the gap says waiting, and the stand-in lives" "$( LC_ALL=C sed -n '1p' "$rigTmp/ask.out" ):$( rigEnded "$rigPid" && echo ended || echo lives )" "waiting:lives"
+rigAssert "the ask inside the gap says waiting, and the stand-in lives" "$( sed -n '1p' "$rigTmp/ask.out" ):$( rigEnded "$rigPid" && echo ended || echo lives )" "waiting:lives"
 
 echo "-- 2. each of the three code files, newer alone --"
 for rigNewer in AgentsTools.ScheduleThread.include AgentsTools.DispatcherSchedule.include AgentsTools.SessionControlStart.include ; do
@@ -118,7 +118,7 @@ for rigNewer in AgentsTools.ScheduleThread.include AgentsTools.DispatcherSchedul
 	rigWaitLeft=25
 	while ! rigEnded "$rigPid" && [ "$rigWaitLeft" -gt 0 ] ; do sleep 0.2 ; rigWaitLeft=$(( rigWaitLeft - 1 )) ; done
 	rigAssert "$rigNewer newer: the ask says it ends the thread and names the file, and the stand-in is ended" \
-		"$( LC_ALL=C sed -n '1p' "$rigTmp/ask.out" ):$( rigEnded "$rigPid" && echo ended || echo lives )" "ending - its code changed: $rigNewer:ended"
+		"$( sed -n '1p' "$rigTmp/ask.out" ):$( rigEnded "$rigPid" && echo ended || echo lives )" "ending - its code changed: $rigNewer:ended"
 done
 
 echo "-- 3. the next ask starts one on the current code --"
@@ -135,7 +135,7 @@ rigLockLine="$( cat "$rigDir/thread.lock" 2> /dev/null )"
 rigAssert "the ask after the end says started with a process that is not the one ended, and the lock names that process, alive" \
 	"$( [ -n "$rigNewPid" ] && [ "$rigNewPid" != "$rigPid" ] && echo new ):$( [ "${rigLockLine%% *}" = "$rigNewPid" ] && [ "$( rigProcBegan "$rigNewPid" )" = "$rigLockLine" ] && echo lives )" "new:lives"
 rigAskReal
-rigWord="$( LC_ALL=C sed -n '1p' "$rigTmp/ask.out" | LC_ALL=C awk '{ print $1 ; }' )"
+rigWord="$( sed -n '1p' "$rigTmp/ask.out" | awk '{ print $1 ; }' )"
 case "$rigWord" in alive|waiting) rigWord="alive-or-waiting" ;; esac
 rigAssert "the ask after that does not end it again: its lock is newer than the code, so it says alive or waiting, and the thread lives" \
 	"$rigWord:$( rigEnded "${rigNewPid:-99999999}" && echo ended || echo lives )" "alive-or-waiting:lives"

@@ -98,25 +98,25 @@ rigTimedWait(){ ## name, bound, sources... -- one Wait, and how many seconds it 
 	rigTook=$(( $( date +%s ) - timedStart ))
 }
 rigFirst(){ head -1 "$rigTmp/$1.out" ; }
-rigHas(){ LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" || : ; }
+rigHas(){ grep -c -F -- "$2" "$rigTmp/$1.out" || : ; }
 mkdir -p "$rigTmp/data/board"
 
 echo "-- 1. a slow source costs at most one read bound --"
 rigTimedWait slo2 1 --wait-source slack:CBTSLOW03 --wait-source slack:CBTSLOW04
 rigAssert "each slow source is read once in its round" \
-	"$( LC_ALL=C grep -c ' CBTSLOW03$' "$rigScenario/calls.log" || : ):$( LC_ALL=C grep -c ' CBTSLOW04$' "$rigScenario/calls.log" || : )" "1:1"
+	"$( grep -c ' CBTSLOW03$' "$rigScenario/calls.log" || : ):$( grep -c ' CBTSLOW04$' "$rigScenario/calls.log" || : )" "1:1"
 rigAssert "and each read ended at its 3 s read bound, by the read's own record, never at the 5 s its call takes" \
-	"$( LC_ALL=C grep -c -F 'a Slack read was ended at its bound of 3 s' "$rigTmp/slo2.err" || : )" "2"
+	"$( grep -c -F 'a Slack read was ended at its bound of 3 s' "$rigTmp/slo2.err" || : )" "2"
 rigAssert "and both are named never read" \
-	"$( LC_ALL=C sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/slo2.out" | LC_ALL=C grep -c -F -e '[slack:CBTSLOW03]' -e '[slack:CBTSLOW04]' || : ):$( LC_ALL=C sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/slo2.out" | LC_ALL=C grep -o -F -e '[slack:CBTSLOW03]' -e '[slack:CBTSLOW04]' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1:2"
+	"$( sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/slo2.out" | grep -c -F -e '[slack:CBTSLOW03]' -e '[slack:CBTSLOW04]' || : ):$( sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/slo2.out" | LC_ALL=C grep -o -F -e '[slack:CBTSLOW03]' -e '[slack:CBTSLOW04]' | wc -l | LC_ALL=C tr -d ' ' )" "1:2"
 printf '  measured: bound 1 s, read bound 3 s, two slow sources, took %ss of wall clock, %s\n' "$rigTook" "$( rigFirst slo2 )"
 
 echo "-- 2. a hit ends the round --"
 rigTimedWait hit 60 --wait-source slack:CRIGAAANEWS01 --wait-source slack:CRIGZZZSLOW02
 rigAssert "a source with news, read first, ends the round: the round's own source line puts it before the sleeping source" \
-	"$([ "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/hit.out" | head -1 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -n -x -F slack:CRIGAAANEWS01 | cut -d: -f1)" -lt "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/hit.out" | head -1 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -n -x -F slack:CRIGZZZSLOW02 | cut -d: -f1)" ] && printf ordered || printf reversed )" "ordered"
+	"$([ "$( sed -n 's/^# sources: //p' "$rigTmp/hit.out" | head -1 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -n -x -F slack:CRIGAAANEWS01 | cut -d: -f1)" -lt "$( sed -n 's/^# sources: //p' "$rigTmp/hit.out" | head -1 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -n -x -F slack:CRIGZZZSLOW02 | cut -d: -f1)" ] && printf ordered || printf reversed )" "ordered"
 rigAssert "and the wait returns the news" "$( rigFirst hit ):$( rigHas hit RIG-NEWS )" "WAIT-RESULT: RECEIVED:1"
-printf '  measured: bound 60 s, took %ss, the sleeping source after the hit called %s time(s)\n' "$rigTook" "$( LC_ALL=C grep -c 'CRIGZZZSLOW02' "$rigScenario/calls.log" || : )"
+printf '  measured: bound 60 s, took %ss, the sleeping source after the hit called %s time(s)\n' "$rigTook" "$( grep -c 'CRIGZZZSLOW02' "$rigScenario/calls.log" || : )"
 
 echo "-- 3. the control: a wait with nothing to return still waits out its bound --"
 rigTimedWait quiet 8 --wait-source slack:CBTQUIET01

@@ -27,8 +27,8 @@ rigSecret="rig-bot-token-SECRET0123456789abcdef"
 mkdir -p "$rigFix" "$rigTmp/.local/.agents" "$rigTmp/home"
 printf 'SLACK_BOT_TOKEN=%s\n' "$rigSecret" > "$rigTmp/.local/.agents/magic-team.agent.env"
 ## The long file: 400 numbered lines of about 50 bytes, its first line marked; the short one: 40 such lines.
-LC_ALL=C awk 'BEGIN { print "RIG-FIRST-LINE of the long result" ; for ( lineNo = 2 ; lineNo <= 400 ; lineNo++ ) { printf "rig line %04d of the long result, padded to length\n", lineNo ; } ; }' > "$rigFix/long.txt"
-LC_ALL=C awk 'BEGIN { print "RIG-FIRST-LINE of the short result" ; for ( lineNo = 2 ; lineNo <= 40 ; lineNo++ ) { printf "rig line %04d of the short result, padded to length\n", lineNo ; } ; }' > "$rigFix/short.txt"
+awk 'BEGIN { print "RIG-FIRST-LINE of the long result" ; for ( lineNo = 2 ; lineNo <= 400 ; lineNo++ ) { printf "rig line %04d of the long result, padded to length\n", lineNo ; } ; }' > "$rigFix/long.txt"
+awk 'BEGIN { print "RIG-FIRST-LINE of the short result" ; for ( lineNo = 2 ; lineNo <= 40 ; lineNo++ ) { printf "rig line %04d of the short result, padded to length\n", lineNo ; } ; }' > "$rigFix/short.txt"
 { cat "$rigFix/long.txt" ; printf 'the token is %s\n' "$rigSecret" ; } > "$rigFix/long-secret.txt"
 { cat "$rigFix/short.txt" ; printf 'the token is %s\n' "$rigSecret" ; } > "$rigFix/short-secret.txt"
 
@@ -53,19 +53,19 @@ rigMcp(){ ## name, tool, arguments JSON -- one tools/call of the MCP server; its
 		bash "$rigTool" --intern-mcp-server --run ) 2> "$rigTmp/$1.err" | LC_ALL=C grep '^{"jsonrpc":"2.0","id":2,' > "$rigTmp/$1.out"
 }
 rigBytes(){ ## name -- the size of its reply
-	printf '%s' "$(( $( LC_ALL=C wc -c < "$rigTmp/$1.out" ) ))"
+	printf '%s' "$(( $( wc -c < "$rigTmp/$1.out" ) ))"
 }
 rigShort(){ ## name -- whether its reply is short
 	[ "$( rigBytes "$1" )" -lt 4096 ] && printf short || printf "long:$( rigBytes "$1" )"
 }
 rigHasBody(){ ## name, marker -- how many lines of its reply hold the marker
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" || :
+	grep -c -F -- "$2" "$rigTmp/$1.out" || :
 }
 ## The file a reply names: the first absolute path in it that is a file and holds the marker.
 rigNamed(){ ## name, marker
 	local namedPath
 	for namedPath in $( LC_ALL=C grep -o -E '/[^ "\\]+' "$rigTmp/$1.out" 2> /dev/null ) ; do
-		[ -f "$namedPath" ] && LC_ALL=C grep -q -F -- "$2" "$namedPath" 2> /dev/null && { printf '%s' "$namedPath" ; return 0 ; }
+		[ -f "$namedPath" ] && grep -q -F -- "$2" "$namedPath" 2> /dev/null && { printf '%s' "$namedPath" ; return 0 ; }
 	done
 }
 
@@ -76,7 +76,7 @@ rigAssert "the reply is short"                                "$( rigShort long 
 rigAssert "and holds none of the lines past the first screen" "$( rigHasBody long 'rig line 0399 of the long result' )" 0
 rigLongFile="$( rigNamed long 'rig line 0399 of the long result' )"
 rigAssert "it names a file holding the result"                "$( [ -n "$rigLongFile" ] && printf named || printf none )" named
-rigAssert "it gives the file's size, in bytes and in lines"   "$( [ -n "$rigLongFile" ] && LC_ALL=C grep -q -w -- "$(( $( LC_ALL=C wc -c < "$rigLongFile" ) ))" "$rigTmp/long.out" && LC_ALL=C grep -q -w -- "$(( $( LC_ALL=C wc -l < "$rigLongFile" ) ))" "$rigTmp/long.out" && printf sized || printf not-sized )" sized
+rigAssert "it gives the file's size, in bytes and in lines"   "$( [ -n "$rigLongFile" ] && LC_ALL=C grep -q -w -- "$(( $( wc -c < "$rigLongFile" ) ))" "$rigTmp/long.out" && LC_ALL=C grep -q -w -- "$(( $( wc -l < "$rigLongFile" ) ))" "$rigTmp/long.out" && printf sized || printf not-sized )" sized
 ## The preview: the whole lines of the result that fit in the byte bound, or its first lines up to the minimum, whichever is more.
 rigPreviewLines(){ ## file -- how many lines the preview of that result holds
 	LC_ALL=C awk '{ byteTotal += length( $0 ) + 1 ; if ( byteTotal <= 1024 ) { fitLines = NR ; } ; } END { print ( fitLines > 10 ) ? fitLines : 10 ; }' "$1"
@@ -84,7 +84,7 @@ rigPreviewLines(){ ## file -- how many lines the preview of that result holds
 rigPreviewEnds(){ ## reply name, result file -- `ends-right` where the reply holds the preview's last line and not the line after it
 	[ -f "$2" ] || { printf no-file ; return 0 ; }
 	local endsAt="$( rigPreviewLines "$2" )"
-	LC_ALL=C grep -q -F -- "$( LC_ALL=C sed -n "${endsAt}p" "$2" )" "$rigTmp/$1.out" && ! LC_ALL=C grep -q -F -- "$( LC_ALL=C sed -n "$(( endsAt + 1 ))p" "$2" )" "$rigTmp/$1.out" && printf ends-right || printf "ends-wrong-at-$endsAt"
+	grep -q -F -- "$( LC_ALL=C sed -n "${endsAt}p" "$2" )" "$rigTmp/$1.out" && ! grep -q -F -- "$( LC_ALL=C sed -n "$(( endsAt + 1 ))p" "$2" )" "$rigTmp/$1.out" && printf ends-right || printf "ends-wrong-at-$endsAt"
 }
 rigAssert "the preview: the first line, and the whole lines that fit in 1 KB or 10, whichever is more" "$( rigHasBody long 'RIG-FIRST-LINE of the long result' ) $( rigPreviewEnds long "${rigLongFile:-/nonexistent}" )" "1 ends-right"
 rigAssert "and one line that says to read the rest by line range, naming the original file and not the kept copy" "$( LC_ALL=C grep -F -- "$rigFix/long.txt" "$rigTmp/long.out" | LC_ALL=C grep -c -i -E 'range|offset|start-line' ) $( [ -n "$rigLongFile" ] && LC_ALL=C grep -F -- "$rigLongFile" "$rigTmp/long.out" | LC_ALL=C grep -c -i -E 'range|offset|start-line' )" "1 0"
@@ -98,11 +98,11 @@ rigWhere(){ ## path, session (default: the served one) -- session-folder where i
 	esac
 }
 rigAssert "in the session's folder"                           "$( rigWhere "$rigLongFile" )" session-folder
-rigAssert "the whole result: its first and its last line"     "$( LC_ALL=C grep -c -e 'RIG-FIRST-LINE of the long result' -e 'rig line 0400 of the long result' "${rigLongFile:-/nonexistent}" 2> /dev/null || printf 0 )" 2
+rigAssert "the whole result: its first and its last line"     "$( grep -c -e 'RIG-FIRST-LINE of the long result' -e 'rig line 0400 of the long result' "${rigLongFile:-/nonexistent}" 2> /dev/null || printf 0 )" 2
 
 echo "-- 3. the caller reaches it --"
 rigServe back Read "{\"file_path\":\"${rigLongFile:-/nonexistent}\",\"offset\":1,\"limit\":3}"
-rigAssert "a served Read of it by line range gives its first line" "$( rigHasBody back 'RIG-FIRST-LINE of the long result' | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "reached" : "not-reached" ; }' )" reached
+rigAssert "a served Read of it by line range gives its first line" "$( rigHasBody back 'RIG-FIRST-LINE of the long result' | awk '{ print ( $1 >= 1 ) ? "reached" : "not-reached" ; }' )" reached
 
 echo "-- 4. through MCP, the JSON reply carries only the reference --"
 rigMcp mlong execute "{\"command\":\"cat '$rigFix/long.txt'\"}"
@@ -131,8 +131,8 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigLoopDir/bin:/u
 	bash -c 'cd "$MMDAPP" && exec bash "$0" --access-read-root "$MMDAPP" --access-read-root "$MDAT_SKILLSET_ROOT" --access-write-root "$MMDAPP/OUT" --agent magic-tester RIG-TASK' "$rigHarness" \
 	> "$rigLoopDir/out" 2> "$rigLoopDir/err" < /dev/null || :
 [ -s "$rigLoopDir/req.2" ] || rigRefuse "the loop never gave the model the tool's result, so nothing below would be measured: $( tail -3 "$rigLoopDir/err" | LC_ALL=C tr '\n' ' ' )"
-rigAssert "the tool result the model is given holds none of the body past the preview" "$( LC_ALL=C grep -c -F 'rig line 0399 of the long result' "$rigLoopDir/req.2" || : )" 0
-rigAssert "and names the file in the loop session's folder"    "$( LC_ALL=C grep -c -F "$rigTmp/.local/agents/sessions/rig-long-loop/" "$rigLoopDir/req.2" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "named" : "none" ; }' )" named
+rigAssert "the tool result the model is given holds none of the body past the preview" "$( grep -c -F 'rig line 0399 of the long result' "$rigLoopDir/req.2" || : )" 0
+rigAssert "and names the file in the loop session's folder"    "$( grep -c -F "$rigTmp/.local/agents/sessions/rig-long-loop/" "$rigLoopDir/req.2" | awk '{ print ( $1 >= 1 ) ? "named" : "none" ; }' )" named
 
 echo "-- 6. control: a result below the threshold is returned whole, with no file --"
 rigServe short Read "{\"file_path\":\"$rigFix/short.txt\"}"
@@ -147,7 +147,7 @@ rigServe lsecret Read "{\"file_path\":\"$rigFix/long-secret.txt\"}"
 rigSecretFile="$( rigNamed lsecret 'rig line 0399 of the long result' )"
 rigAssert "the long result went to a file"                    "$( [ -n "$rigSecretFile" ] && printf named || printf none )" named
 rigAssert "the file shows the credential as the short reply does" \
-	"$( LC_ALL=C grep -c -F -- "$rigSecret" "${rigSecretFile:-/nonexistent}" 2> /dev/null || printf none )" "$( rigHasBody ssecret "$rigSecret" )"
+	"$( grep -c -F -- "$rigSecret" "${rigSecretFile:-/nonexistent}" 2> /dev/null || printf none )" "$( rigHasBody ssecret "$rigSecret" )"
 
 echo "-- 8. a Read given a range returns that range whole; with neither it is kept, and the hint names the original file --"
 rigServe rangedoff Read "{\"file_path\":\"$rigFix/long.txt\",\"offset\":1}"
@@ -176,21 +176,21 @@ rigAssert "through MCP, a range over Read's own cap: cut by Read at a whole line
 ## The same file read with neither: kept as before, and the hint to read the rest names the file read and the next offset.
 rigNext=$(( $( rigPreviewLines "${rigLongFile:-/nonexistent}" ) + 1 ))
 rigAssert "served, with neither: kept, and the hint names the original file and the next offset, not the kept copy" \
-	"$( LC_ALL=C grep -c -F -- "Read file_path=$rigFix/long.txt offset=$rigNext" "$rigTmp/long.out" || : ) $( LC_ALL=C grep -c -F -- "Read file_path=$rigLongFile" "$rigTmp/long.out" || : )" "1 0"
+	"$( grep -c -F -- "Read file_path=$rigFix/long.txt offset=$rigNext" "$rigTmp/long.out" || : ) $( grep -c -F -- "Read file_path=$rigLongFile" "$rigTmp/long.out" || : )" "1 0"
 rigMcp mkept Read "{\"file_path\":\"$rigFix/long.txt\"}"
 [ -s "$rigTmp/mkept.out" ] || rigRefuse "the MCP server gave no reply to a Read, so nothing below would be measured: $( head -3 "$rigTmp/mkept.err" | LC_ALL=C tr '\n' ' ' )"
 rigMcpKept="$( rigNamed mkept 'rig line 0399 of the long result' )"
 rigAssert "through MCP, with neither: kept in the client's folder"   "$( rigWhere "$rigMcpKept" "$rigClient" )" session-folder
 rigAssert "and its hint names the original file and the next offset" \
-	"$( LC_ALL=C grep -c -F -- "Read file_path=$rigFix/long.txt offset=$rigNext" "$rigTmp/mkept.out" || : ) $( LC_ALL=C grep -c -F -- "Read file_path=$rigMcpKept" "$rigTmp/mkept.out" || : )" "1 0"
-rigAssert "control: another tool keeps the 8 KB rule and its hint reads the kept copy" "$( LC_ALL=C grep -c -F -- "Read file_path=$( rigNamed mlong 'rig line 0399 of the long result' )" "$rigTmp/mlong.out" || : )" 1
+	"$( grep -c -F -- "Read file_path=$rigFix/long.txt offset=$rigNext" "$rigTmp/mkept.out" || : ) $( grep -c -F -- "Read file_path=$rigMcpKept" "$rigTmp/mkept.out" || : )" "1 0"
+rigAssert "control: another tool keeps the 8 KB rule and its hint reads the kept copy" "$( grep -c -F -- "Read file_path=$( rigNamed mlong 'rig line 0399 of the long result' )" "$rigTmp/mlong.out" || : )" 1
 
 echo "-- 9. max_bytes sets the size of the block a Read returns, and the hint under a cut result says so --"
 ## rigCap is Read's own cap through MCP (section 8); the ceiling of max_bytes is that cap, the floor 1024.
 rigMcp mb2048 Read "{\"file_path\":\"$rigFix/long.txt\",\"offset\":1,\"limit\":400,\"max_bytes\":2048}"
 ## The bound fits the first line and 34 whole lines after it, and the 36th is the next.
 rigAssert "a ranged Read with max_bytes 2048: whole lines within 2048 bytes (34 of the lines after the first), and the offset to continue from" \
-	"$( LC_ALL=C grep -o 'rig line [0-9]* of the long result' "$rigTmp/mb2048.out" | LC_ALL=C awk 'END { print NR + 0 ; }' ) $( rigHasBody mb2048 'rig line 0035 of the long result' ) $( rigHasBody mb2048 'rig line 0036 of the long result' ) $( rigHasBody mb2048 'continue with offset 36' )" "34 1 0 1"
+	"$( LC_ALL=C grep -o 'rig line [0-9]* of the long result' "$rigTmp/mb2048.out" | awk 'END { print NR + 0 ; }' ) $( rigHasBody mb2048 'rig line 0035 of the long result' ) $( rigHasBody mb2048 'rig line 0036 of the long result' ) $( rigHasBody mb2048 'continue with offset 36' )" "34 1 0 1"
 rigMcp mbigmax Read "{\"file_path\":\"$rigFix/big.txt\",\"limit\":2000,\"max_bytes\":$(( rigCap + 40000 ))}"
 rigAssert "a bound above the default cap is refused, with the cap named as the ceiling, and nothing read" \
 	"$( rigHasBody mbigmax "from 1024 up to $rigCap, got: $(( rigCap + 40000 ))." ) $( rigHasBody mbigmax 'rig line 0001 of the big result' )" "1 0"
@@ -212,7 +212,7 @@ rigServe mbonly Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":60000}"
 rigAssert "served, a Read with max_bytes alone is a range: whole, with no file" "$( rigHasBody mbonly 'rig line 0400 of the long result' ) $( rigHasBody mbonly 'KEPT:' )" "1 0"
 rigHint='... max_bytes on that Read sets how much of the rest comes back, so read the rest only where the work needs it ...'
 rigAssert "the hint under a cut Read result holds the new sentence once, and its old line to read the rest from the file" \
-	"$( LC_ALL=C grep -c -F -- "$rigHint" "$rigTmp/long.out" || : ) $( LC_ALL=C grep -c -F -- "... read the rest from the file itself, by line range: Read file_path=$rigFix/long.txt offset=$rigNext ..." "$rigTmp/long.out" || : ) $( LC_ALL=C grep -c -E -- '^\.\.\. KEPT: the whole result, [0-9]+ bytes in [0-9]+ lines, is in [^ ]+ -- lines 1 to [0-9]+ are shown above \.\.\.$' "$rigTmp/long.out" || : )" "1 1 1"
+	"$( grep -c -F -- "$rigHint" "$rigTmp/long.out" || : ) $( grep -c -F -- "... read the rest from the file itself, by line range: Read file_path=$rigFix/long.txt offset=$rigNext ..." "$rigTmp/long.out" || : ) $( LC_ALL=C grep -c -E -- '^\.\.\. KEPT: the whole result, [0-9]+ bytes in [0-9]+ lines, is in [^ ]+ -- lines 1 to [0-9]+ are shown above \.\.\.$' "$rigTmp/long.out" || : )" "1 1 1"
 rigAssert "through MCP, under a cut result of another tool: the new sentence once, after the old line that reads the rest by range" \
 	"$( rigHasBody mlong "$rigHint" ) $( rigHasBody mlong 'read the rest, lines ' )" "1 1"
 

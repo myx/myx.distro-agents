@@ -36,9 +36,9 @@ echo "-- 1. a served Read reads none of the list --"
 rigWire="$( rigCall 900501 "$rigRead" )"
 rigCall 900502 "$rigRead" "$rigTmp/trace" > /dev/null
 rigAssert "the list's include and the unserved include loaded by the Read" \
-	"$( LC_ALL=C grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/(AgentsTools\.McpToolList|AgentsHarnessUnserved)\.include" "$rigTmp/trace" )" 0
+	"$( grep -cE "^\++[^ ]+ (\.|source) '?[^ ]*/(AgentsTools\.McpToolList|AgentsHarnessUnserved)\.include" "$rigTmp/trace" )" 0
 rigAssert "pieces of the list read into the Read" \
-	"$( LC_ALL=C grep -cE '^\++[^ ]+ (read -r -d .. )?mcp(ServedTools|UnservedEntries|SecondaryTools)Json=?' "$rigTmp/trace" )" 0
+	"$( grep -cE '^\++[^ ]+ (read -r -d .. )?mcp(ServedTools|UnservedEntries|SecondaryTools)Json=?' "$rigTmp/trace" )" 0
 
 echo "-- 2. the Read answers --"
 rigAssert "the file's text comes back" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:300}" ;; esac )" carried

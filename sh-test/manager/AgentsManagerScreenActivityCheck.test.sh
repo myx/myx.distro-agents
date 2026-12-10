@@ -114,10 +114,10 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' | grep -c -F -- "$2" || :
 }
 
 echo "-- 1. Magic-Team (Agents) is a root: after the Dashboard and Pending Questions, which is second --"
@@ -143,7 +143,7 @@ rigAssert "Magic-Team (Agents) holds Activity, Launchpad, Team Members and Routi
 	"$( rigVal team )" ".. activity launch team routines schedule"
 rigAssert "each shows by its name, and a spacer stands under Launchpad, setting it apart from the members" "[$( rigVal row1 )][$( rigVal row2 )][$( rigVal gap | sed 's/ *$//' )][$( rigVal row3 )]" "[ Activity                        ►][ Launchpad                       ►][][ Team Members                    ►]"
 rigAssert "Pending Questions at the root reads the questions, and Magic-Team holds no copy of it" \
-	"$( rigCalled "--read-pending-reply --team-member magic-coordinator --any-owner" ) $( printf '%s\n' "$( rigVal team )" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -- 'pending' )" "1 0"
+	"$( rigCalled "--read-pending-reply --team-member magic-coordinator --any-owner" ) $( printf '%s\n' "$( rigVal team )" | LC_ALL=C tr ' ' '\n' | grep -c -x -- 'pending' )" "1 0"
 
 echo "-- 2. Activity: the lists; Launchpad stands above, under Magic-Team; its left pane is the table of the sessions --"
 rigCase activity
@@ -163,7 +163,7 @@ rigAssert "Active Sessions, Closed Sessions, Top Tokens, Active Agents, Waiting 
 	"$( rigVal act )" ".. active-sessions closed-sessions top-tokens active-agents waiting-agents closed-agents"
 rigAssert "they show by those names" "[$( rigVal row2 )][$( rigVal row3 )][$( rigVal row4 )][$( rigVal row5 )][$( rigVal row6 )][$( rigVal row7 )]" \
 	"[ Active Sessions                 ►][ Closed Sessions                 ►][ Top Tokens                      ►][ Active Agents                   ►][ Waiting Agents                  ►][ Closed Agents                   ►]"
-rigAssert "the left pane on Activity is the table every root draws: its subsections and what each holds, and no session of any of them" "$( printf '%s' "$( rigVal head )" | LC_ALL=C sed 's/  */ /g' )" " FOLDER WHAT"
+rigAssert "the left pane on Activity is the table every root draws: its subsections and what each holds, and no session of any of them" "$( printf '%s' "$( rigVal head )" | sed 's/  */ /g' )" " FOLDER WHAT"
 
 echo "-- 3. the lists of sessions --"
 rigCase sessions
@@ -457,8 +457,8 @@ get cred
 RIGSCRIPT
 
 rigAssert "every line of the scope of a member is a row that Enter opens, the plain, the enum and the path ones, whatever the digest says of changing it" "$( rigVal setids ) [$( rigVal mrow1 )][$( rigVal mrow2 )][$( rigVal mrow3 )][$( rigVal mrow4 )]" ".. TEAM_DATA_GIT_REMOTE MDAT_KNOWLEDGE_STORE TEAM_DATA_ROOT SLACK_BOT_TOKEN [ TEAM_DATA_GIT_REMOTE...][ MDAT_KNOWLEDGE_STORE...][ TEAM_DATA_ROOT...][ SLACK_BOT_TOKEN...]"
-rigAssert "Enter on a plain one opens its form, its value read whole, typed over, and saved in the scope of the member by the operation of the scope, the value on the standard input alone" "$( rigVal plain.dialog ) / $( rigVal plainLoaded.dialog ) / $( rigVal plainTyped.dialog ) / $( rigCalled '--manager-scope-set agents:magic-coordinator TEAM_DATA_GIT_REMOTE' ) [$( rigVal plainSaved.dialog )] $( LC_ALL=C grep -c -F -- 'board' "$MANAGER_SCREEN_RIG/calls" || : )" "scope-edit:words| / scope-edit:words|git@rig.example:board.git / scope-edit:words|board / 1 [] 0"
-rigAssert "Enter on an enum one opens the form of a choice on the value it holds, with the values the digest declares for the key, and saves the one chosen in that scope" "$( rigVal enum.dialog ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | LC_ALL=C grep -c -F -e ' Off' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | LC_ALL=C grep -c -F -e ' On' ) / $( rigVal enumPicked.dialog ) / $( rigCalled '--manager-scope-set agents:magic-coordinator MDAT_KNOWLEDGE_STORE' ) [$( rigVal enumSaved.dialog )] [$( LC_ALL=C tr -d '\n' < "$MANAGER_SCREEN_RIG/stdin.--manager-scope-set" 2> /dev/null )]" "setting:choice|off 1 1 / setting:choice|on / 1 [] [boardon]"
+rigAssert "Enter on a plain one opens its form, its value read whole, typed over, and saved in the scope of the member by the operation of the scope, the value on the standard input alone" "$( rigVal plain.dialog ) / $( rigVal plainLoaded.dialog ) / $( rigVal plainTyped.dialog ) / $( rigCalled '--manager-scope-set agents:magic-coordinator TEAM_DATA_GIT_REMOTE' ) [$( rigVal plainSaved.dialog )] $( grep -c -F -- 'board' "$MANAGER_SCREEN_RIG/calls" || : )" "scope-edit:words| / scope-edit:words|git@rig.example:board.git / scope-edit:words|board / 1 [] 0"
+rigAssert "Enter on an enum one opens the form of a choice on the value it holds, with the values the digest declares for the key, and saves the one chosen in that scope" "$( rigVal enum.dialog ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | grep -c -F -e ' Off' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^enum|' | grep -c -F -e ' On' ) / $( rigVal enumPicked.dialog ) / $( rigCalled '--manager-scope-set agents:magic-coordinator MDAT_KNOWLEDGE_STORE' ) [$( rigVal enumSaved.dialog )] [$( LC_ALL=C tr -d '\n' < "$MANAGER_SCREEN_RIG/stdin.--manager-scope-set" 2> /dev/null )]" "setting:choice|off 1 1 / setting:choice|on / 1 [] [boardon]"
 rigAssert "Enter on a path one opens the form of a text with its value read whole" "$( rigVal path.dialog ) / $( rigVal pathLoaded.dialog )" "scope-edit:words| / scope-edit:words|/rig/ws/team-data"
 rigAssert "Enter on a credential of the scope opens the form of a credential, its one form in the field, with Reveal, as in Scope Settings" "$( rigVal cred.dialog )" "scope-credential:words|xoxb-1************"
 
@@ -488,7 +488,7 @@ turn
 show viewmenuTeam
 RIGSCRIPT
 rigAssert "not in the status line of Closed Sessions or of the agents, not in the menu View of Active Sessions; in the status line of the members" \
-	"$( printf '%s' "$( rigVal stClosed )" | LC_ALL=C grep -c -F ' a Active' ) $( printf '%s' "$( rigVal stAgents )" | LC_ALL=C grep -c -F ' a Active' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^viewmenu|' | LC_ALL=C grep -c -F 'All or active' || : ) $( printf '%s' "$( rigVal stTeam )" | LC_ALL=C grep -c -F ' a Active' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^viewmenuTeam|' | LC_ALL=C grep -c -F 'All or active' || : )" "0 0 0 1 1"
+	"$( printf '%s' "$( rigVal stClosed )" | grep -c -F ' a Active' ) $( printf '%s' "$( rigVal stAgents )" | grep -c -F ' a Active' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^viewmenu|' | grep -c -F 'All or active' || : ) $( printf '%s' "$( rigVal stTeam )" | grep -c -F ' a Active' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^viewmenuTeam|' | grep -c -F 'All or active' || : )" "0 0 0 1 1"
 
 echo
 if [ "$rigFailCount" -gt 0 ] ; then

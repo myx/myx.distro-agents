@@ -24,7 +24,7 @@ AgentsToolsManagerConsoleUser(){
 AgentsToolsManagerConsoleMember(){
 	local memberAccount
 	memberAccount="$( AgentsToolsManagerConsoleAccount )" || return 1
-	memberAccount="$( printf '%s\n' "$memberAccount" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n' '-' | LC_ALL=C sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' )"
+	memberAccount="$( printf '%s\n' "$memberAccount" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n' '-' | sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' )"
 	[ -n "$memberAccount" ] || return 1
 	printf 'user-%s\n' "$memberAccount"
 }

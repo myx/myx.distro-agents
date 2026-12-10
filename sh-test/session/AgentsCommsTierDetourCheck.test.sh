@@ -73,7 +73,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## The posts the last call made, one `chat.postMessage` a line.
-rigPosts(){ LC_ALL=C grep -c -F 'chat.postMessage' "$rigScenario/calls" 2> /dev/null || : ; }
+rigPosts(){ grep -c -F 'chat.postMessage' "$rigScenario/calls" 2> /dev/null || : ; }
 rigSendOut="" ; rigSendRc=0
 rigSend(){ ## session, arguments...
 	local rigSendSession="$1" ; shift
@@ -114,7 +114,7 @@ rigSend rig-open "" --from-stdin
 rigAssert "the send is refused, rc 1" "$rigSendRc" 1
 rigAssert "and no message was posted anywhere" "$( rigPosts )" 0
 rigAssert "the private body reached no chat file either" \
-	"$( LC_ALL=C grep -r -l -F "$rigSecret" "$rigSessions" 2> /dev/null | LC_ALL=C grep -c . )" 0
+	"$( grep -r -l -F "$rigSecret" "$rigSessions" 2> /dev/null | grep -c . )" 0
 
 echo "-- 2. control: the same send from a shared session is posted --"
 rigSecret="$( rigBodyOf s52 )"
@@ -135,17 +135,17 @@ rigSession rig-detour system
 : > "$rigScenario/calls" ; : > "$rigScenario/bodies"
 rigPublish rig-detour private 'CRIG00001:1700000000.000001' magic-coordinator
 rigAssert "the detour reports two sends, one for the private part and one for the pointer" \
-	"$( printf '%s\n' "$rigPublishOut" | LC_ALL=C grep -c '^SENT_MESSAGE_TS=' )" 2
+	"$( printf '%s\n' "$rigPublishOut" | grep -c '^SENT_MESSAGE_TS=' )" 2
 rigAssert "the private part goes as the bot, not as the member's own account" \
-	"$( LC_ALL=C grep -c -F 'chat.postMessage rig-bot-token-TEAM' "$rigScenario/calls" )" 1
+	"$( grep -c -F 'chat.postMessage rig-bot-token-TEAM' "$rigScenario/calls" )" 1
 rigAssert "the private body was posted once, so the private part went first" \
-	"$( LC_ALL=C grep -c -F "$rigSecret" "$rigScenario/bodies" )" 1
+	"$( grep -c -F "$rigSecret" "$rigScenario/bodies" )" 1
 rigAssert "the pointer names the party and the conversation, and carries no word of the private body" \
 	"$( LC_ALL=C grep -c -i 'direct conversation' "$rigScenario/bodies" )" 1
 rigAssert "and the pointer carries no marker of the private body" \
-	"$( LC_ALL=C grep -i 'direct conversation' "$rigScenario/bodies" | LC_ALL=C grep -c -F "$rigSecret" )" 0
+	"$( LC_ALL=C grep -i 'direct conversation' "$rigScenario/bodies" | grep -c -F "$rigSecret" )" 0
 rigAssert "a pointer that lands reports no POINTER-FAILED line" \
-	"$( printf '%s\n' "$rigPublishOut" | LC_ALL=C grep -c 'POINTER-FAILED=' )" 0
+	"$( printf '%s\n' "$rigPublishOut" | grep -c 'POINTER-FAILED=' )" 0
 
 echo "-- 7. a failed pointer is reported, and the private part is never reposted --"
 rigSecret="$( rigBodyOf s64 )"
@@ -154,11 +154,11 @@ printf '1\n' > "$rigScenario/post-exits"
 rigPublish rig-detour private 'CRIG00001:1700000000.000002' magic-coordinator
 rm -f "$rigScenario/post-exits"
 rigAssert "the failure is reported as POINTER-FAILED=, with the conversation it could not reach" \
-	"$( printf '%s\n' "$rigPublishOut" | LC_ALL=C grep -c 'POINTER-FAILED=CRIG00001:1700000000.000002' )" 1
+	"$( printf '%s\n' "$rigPublishOut" | grep -c 'POINTER-FAILED=CRIG00001:1700000000.000002' )" 1
 rigAssert "the private part is posted once and never again" \
-	"$( LC_ALL=C grep -c -F "$rigSecret" "$rigScenario/bodies" )" 1
+	"$( grep -c -F "$rigSecret" "$rigScenario/bodies" )" 1
 rigAssert "so no post of it reached the open thread" \
-	"$( LC_ALL=C grep -c -F 'chat.postMessage' "$rigScenario/calls" )" 1
+	"$( grep -c -F 'chat.postMessage' "$rigScenario/calls" )" 1
 
 echo "-- 8. the door: a member reaches the detour as an operation, with a help pair --"
 ## The detour's function is proved above; this case proves the operation a member can actually call. Its
@@ -168,18 +168,18 @@ rigSessionTool="$( cd "$rigPackage/sh-scripts" && pwd )/DistroAgentsSession.fn.s
 rigDoorHelp="$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	bash "$rigSessionTool" --help-syntax --post-tier-message 2>&1 )"
 rigAssert "the session tool prints a syntax line for --post-tier-message, and no refusal of it" \
-	"$( printf '%s\n' "$rigDoorHelp" | LC_ALL=C grep -c 'syntax: DistroAgentsSession.fn.sh --post-tier-message' )$( printf '%s\n' "$rigDoorHelp" | LC_ALL=C grep -c 'invalid option' )" "10"
+	"$( printf '%s\n' "$rigDoorHelp" | grep -c 'syntax: DistroAgentsSession.fn.sh --post-tier-message' )$( printf '%s\n' "$rigDoorHelp" | grep -c 'invalid option' )" "10"
 rigAssert "and the line names the member and the address it takes, as its siblings do" \
-	"$( printf '%s\n' "$rigDoorHelp" | LC_ALL=C grep -c -- '--team-member' )" 1
+	"$( printf '%s\n' "$rigDoorHelp" | grep -c -- '--team-member' )" 1
 rigSecret="$( rigBodyOf s66 )"
 : > "$rigScenario/calls" ; : > "$rigScenario/bodies"
 rigDoorOut="$( printf '%s' "$rigSecret" | ( cd "$rigWs" && env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_SCENARIO="$rigScenario" \
 	MDAT_SESSION_ID=rig-detour MDAT_SESSION_WORKSPACE="$rigWs" MDAT_SPAWN_AGENT=magic-tester \
 	bash "$rigSessionTool" --post-tier-message --team-member magic-tester --address-to magic-coordinator --from-stdin 2>&1 ) )"
 rigAssert "one run of the door posts twice: the private part, then the pointer" \
-	"$( printf '%s\n' "$rigDoorOut" | LC_ALL=C grep -c 'chat.postMessage' )" 2
+	"$( printf '%s\n' "$rigDoorOut" | grep -c 'chat.postMessage' )" 2
 rigAssert "the private part reached the owner's conversation, under the bot's own identity" \
-	"$( LC_ALL=C grep -c -F 'chat.postMessage rig-bot-token-TEAM' "$rigScenario/calls" )" 1
+	"$( grep -c -F 'chat.postMessage rig-bot-token-TEAM' "$rigScenario/calls" )" 1
 
 echo "-- 9. the door passes its addressee to both posts --"
 rigDoor(){ ## session -- the door run once on the body in rigSecret, its output and status in rigDoorOut and rigDoorRc
@@ -191,14 +191,14 @@ rigDoor(){ ## session -- the door run once on the body in rigSecret, its output 
 rigSecret="$( rigBodyOf s67 )"
 rigDoor rig-detour
 rigAssert "the addressee is named in the private part and in the pointer, one body line each" \
-	"$( LC_ALL=C grep -c -F 'magic-coordinator' "$rigScenario/bodies" )" 2
+	"$( grep -c -F 'magic-coordinator' "$rigScenario/bodies" )" 2
 
 echo "-- 10. a public session's door and detour post nothing --"
 rigSecret="$( rigBodyOf s68 )"
 rigSession rig-pub public
 rigDoor rig-pub
 rigAssert "the door refuses, naming the contacts route, with a status" \
-	"$( printf '%s\n' "$rigDoorOut" | LC_ALL=C grep -c 'contacts route' ):$rigDoorRc" "1:1"
+	"$( printf '%s\n' "$rigDoorOut" | grep -c 'contacts route' ):$rigDoorRc" "1:1"
 rigAssert "and the door posted nothing" "$( rigPosts )" 0
 rigSecret="$( rigBodyOf s69 )"
 : > "$rigScenario/calls" ; : > "$rigScenario/bodies"

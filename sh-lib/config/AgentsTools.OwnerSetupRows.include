@@ -245,10 +245,10 @@ AgentsToolsOwnerCliFragmentRow(){ ## cli word, workspace, the tool path, the ext
 		AgentsToolsOwnerSetupRow "Skill access roots" "NO GRANTS"
 		return 1
 	else
-		fragRoots="$( LC_ALL=C awk -F'\t' '{ rootPath = ( NF >= 2 ? $2 : $0 ) ; if ( rootPath ~ /^\// ) { print rootPath ; } ; }' "$fragHere/.claude/copilot-add-dir.fragment" )"
+		fragRoots="$( awk -F'\t' '{ rootPath = ( NF >= 2 ? $2 : $0 ) ; if ( rootPath ~ /^\// ) { print rootPath ; } ; }' "$fragHere/.claude/copilot-add-dir.fragment" )"
 		fragCurrent="$( type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessRoots "$fragHere" )"
-		fragStale="$( LC_ALL=C awk 'NR == FNR { haveRoot[$0] = 1 ; next ; } $0 != "" && ! ( $0 in haveRoot ) { print ; }' <( printf '%s\n' "$fragCurrent" ) - <<< "$fragRoots" )"
-		fragMissing="$( LC_ALL=C awk 'NR == FNR { haveRoot[$0] = 1 ; next ; } $0 != "" && ! ( $0 in haveRoot ) { print ; }' <( printf '%s\n' "$fragRoots" ) - <<< "$fragCurrent" )"
+		fragStale="$( awk 'NR == FNR { haveRoot[$0] = 1 ; next ; } $0 != "" && ! ( $0 in haveRoot ) { print ; }' <( printf '%s\n' "$fragCurrent" ) - <<< "$fragRoots" )"
+		fragMissing="$( awk 'NR == FNR { haveRoot[$0] = 1 ; next ; } $0 != "" && ! ( $0 in haveRoot ) { print ; }' <( printf '%s\n' "$fragRoots" ) - <<< "$fragCurrent" )"
 		if [ -z "$fragStale" ] && [ -z "$fragMissing" ] ; then
 			[ "$setupOperation" != "--check" ] || echo "CLIENT_ACCESS_ROOTS: OK"
 			AgentsToolsOwnerSetupRow "Skill access roots" "current"

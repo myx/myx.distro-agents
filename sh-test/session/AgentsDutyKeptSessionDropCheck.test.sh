@@ -104,7 +104,7 @@ rigScheduleStart(){
 	while [ ! -s "$rigTmp/calls" ] && [ "$startLeft" -gt 0 ] ; do sleep 0.1 ; startLeft=$(( startLeft - 1 )) ; done
 }
 rigStartJoined(){ ## -- the kept id the start was told to join, or `fresh`
-	LC_ALL=C awk -v joinFlag="--join-session" '
+	awk -v joinFlag="--join-session" '
 		{ for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) if ( $fieldAt == joinFlag && fieldAt < NF ) { print $( fieldAt + 1 ) ; joinFound = 1 ; exit ; } ; }
 		END { if ( ! joinFound ) print "fresh" ; }
 	' "$rigTmp/calls" 2> /dev/null
@@ -118,7 +118,7 @@ rigProxy(){
 		''|*[!0-9]*) ;;
 		*) case "$( ps -o command= -p "$proxyPid" 2> /dev/null )" in *"$rigTmp"*) kill -9 "$proxyPid" 2> /dev/null || : ;; esac ;;
 	esac
-	LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' "$rigTmp/proxy.out" 2> /dev/null
+	awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' "$rigTmp/proxy.out" 2> /dev/null
 }
 
 echo "-- 1. a killed session's kept id is dropped by the schedule's own start --"
@@ -156,9 +156,9 @@ MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" bash -c '
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.include" || exit 1
 	AgentsToolsManagerKillMark "$1" human-owner "2026-11-23 17:56 +0200"
 ' rig "$rigWs/.local/agents/spawned/$rigKeptSession/$rigKeptSession.spawn.md" || :
-rigMarkOnce="$( LC_ALL=C awk 'NR == 1 { next ; } $0 == "---" { exit ; } sub( /^killed-at: /, "" ) { print ; exit ; }' "$rigWs/.local/agents/spawned/$rigKeptSession/$rigKeptSession.spawn.md" )"
+rigMarkOnce="$( awk 'NR == 1 { next ; } $0 == "---" { exit ; } sub( /^killed-at: /, "" ) { print ; exit ; }' "$rigWs/.local/agents/spawned/$rigKeptSession/$rigKeptSession.spawn.md" )"
 rigAssert "the mark names a stamp, not an empty field" "$( [ -n "$rigMarkOnce" ] && printf stamped || printf empty )" "stamped"
-rigAssert "a second read of the same file finds the same stamp" "$( LC_ALL=C awk 'NR == 1 { next ; } $0 == "---" { exit ; } sub( /^killed-at: /, "" ) { print ; exit ; }' "$rigWs/.local/agents/spawned/$rigKeptSession/$rigKeptSession.spawn.md" )" "$rigMarkOnce"
+rigAssert "a second read of the same file finds the same stamp" "$( awk 'NR == 1 { next ; } $0 == "---" { exit ; } sub( /^killed-at: /, "" ) { print ; exit ; }' "$rigWs/.local/agents/spawned/$rigKeptSession/$rigKeptSession.spawn.md" )" "$rigMarkOnce"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DUTY KEPT SESSION DROP CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

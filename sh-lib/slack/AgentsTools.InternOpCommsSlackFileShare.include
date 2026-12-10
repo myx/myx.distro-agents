@@ -177,7 +177,7 @@ case "$1" in
 			## BYTES, never characters. A character count sends a wrong length to a
 			## pre-signed upload and fails in a way that never names length.
 			local shareBytes=""
-			shareBytes="$( LC_ALL=C wc -c < "$shareBodyFile" | tr -d '[:space:]' )"
+			shareBytes="$( wc -c < "$shareBodyFile" | tr -d '[:space:]' )"
 			if [ -z "$shareBytes" ] || [ "$shareBytes" = "0" ] ; then
 				[ -z "$shareStdinFile" ] || rm -f "$shareStdinFile"
 				echo "⛔ ERROR: $MDSC_CMD --slack-file-share: the content is empty -- there is nothing to share." >&2

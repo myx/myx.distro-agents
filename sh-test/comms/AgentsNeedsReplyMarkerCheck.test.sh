@@ -70,13 +70,13 @@ rigHolds(){ ## file, text
 }
 rigFirstWord(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstWord = $1 ; } END { if ( NR == 0 ) { firstWord = "empty-output" ; } print firstWord ; }' "$1"
+	awk 'NR == 1 { firstWord = $1 ; } END { if ( NR == 0 ) { firstWord = "empty-output" ; } print firstWord ; }' "$1"
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigCount(){ ## file, line start
-	LC_ALL=C awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
 }
 rigRecords(){
 	local recordFile recordCount=0
@@ -228,7 +228,7 @@ rigCall 30 AskQuestion '{"to":"magic-team","address_to":"human-owner","level":"s
 rigAssert "accepted sibling: a question with no marker is posted as before" \
 	"$rigKilled:$( rigFirstWord "$rigScenarioDir/out" ):$( rigCalls chat.postMessage ):$( rigRecords )" "no:ASK-RESULT::1:1"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

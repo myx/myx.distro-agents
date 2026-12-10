@@ -61,7 +61,7 @@ scanFile "$scanBuilt/sh-lib/gamma/other.include" ScanGammaOther "$scanOtherProg"
 scanArmStart='## duplicate: an awk program of 80+ characters'
 scanArmStop='## the internal contracts: unreached calls'
 for scanMark in "$scanArmStart" "$scanArmStop" ; do
-	scanMarkCount="$( LC_ALL=C grep -cF "$scanMark" "$scanTool" )" || :
+	scanMarkCount="$( grep -cF "$scanMark" "$scanTool" )" || :
 	[ "$scanMarkCount" = 1 ] || scanRefuse "the line naming the arm ($scanMark) appears $scanMarkCount times in $scanTool, so the red copy would prove nothing"
 done
 scanRedDir="$scanRig/red"
@@ -70,14 +70,14 @@ cp "$scanPackage/sh-test/solid/AgentsSolidContracts.py" "$scanPackage/sh-test/so
 cat > "$scanRedDir/old-arm.txt" <<'REDARM'
 	## duplicate: an awk program of 80+ characters, one row per extra file carrying it
 	LC_ALL=C grep -rnoE "awk [^|]{0,40}'[^']{80,}'" sh-lib --include='*.include' --include='*.sh' |
-		LC_ALL=C awk -F: '{ f = $1 ; l = $2 ; $1 = "" ; $2 = "" ; t = $0 ; sub(/^[^'"'"']*/, "", t) ; if (!(t in first)) first[t] = f ":" l ; else if (index(first[t], f ":") != 1) printf "duplicate\t%s:%s\tsame awk program as %s\n", f, l, first[t] ; }'
+		awk -F: '{ f = $1 ; l = $2 ; $1 = "" ; $2 = "" ; t = $0 ; sub(/^[^'"'"']*/, "", t) ; if (!(t in first)) first[t] = f ":" l ; else if (index(first[t], f ":") != 1) printf "duplicate\t%s:%s\tsame awk program as %s\n", f, l, first[t] ; }'
 REDARM
 scanRedTool="$scanRedDir/AgentsSolidBreachScan.sh"
-LC_ALL=C awk -v start="$scanArmStart" -v stop="$scanArmStop" -v armFile="$scanRedDir/old-arm.txt" '
+awk -v start="$scanArmStart" -v stop="$scanArmStop" -v armFile="$scanRedDir/old-arm.txt" '
 	!skipping && index($0, start) > 0 { skipping = 1 ; next }
 	skipping { if (index($0, stop) > 0) { while ((getline armLine < armFile) > 0) print armLine ; close(armFile) ; skipping = 0 ; print } ; next }
 	{ print }' "$scanTool" > "$scanRedTool" || scanRefuse "the red copy could not be written"
-LC_ALL=C grep -qF -- "$scanArmStop" "$scanRedTool" || scanRefuse "the red copy lost the line that ends the arm"
+grep -qF -- "$scanArmStop" "$scanRedTool" || scanRefuse "the red copy lost the line that ends the arm"
 chmod +x "$scanRedTool" || scanRefuse "the red copy could not be made executable"
 
 scanPassCount=0
@@ -93,11 +93,11 @@ scanRun(){ ## scan, package -- its rows
 	bash "$1" "$2" 2> "$scanRig/scan.err"
 }
 scanDupOf(){ ## rows, file -- the duplicate row naming that file, `<file>:<line>` and what it repeats
-	LC_ALL=C awk -F'\t' -v want="$2" '$2 == "duplicate" && $3 == want { printf "%s %s", $3, $4 ; }' <<< "$1"
+	awk -F'\t' -v want="$2" '$2 == "duplicate" && $3 == want { printf "%s %s", $3, $4 ; }' <<< "$1"
 }
 
 echo "-- 1. control: the scan reads the constructed package --"
-scanRows="$( scanRun "$scanTool" "$scanBuilt" )" || scanRefuse "the scan failed on the constructed package: $( LC_ALL=C tail -n 3 "$scanRig/scan.err" )"
+scanRows="$( scanRun "$scanTool" "$scanBuilt" )" || scanRefuse "the scan failed on the constructed package: $( tail -n 3 "$scanRig/scan.err" )"
 scanAssert "control: the scan printed rows for the constructed package at all" \
 	"$( [ -n "$scanRows" ] && printf rows || printf none )" rows
 
@@ -108,37 +108,37 @@ scanAssert "the split program's second copy is a row, naming the first" \
 
 echo "-- 3. a program on one line is still a row --"
 scanAssert "the one-line pair is one row, naming both files" \
-	"$( LC_ALL=C awk -F'\t' '$2 == "duplicate" { site = $3 " " $4 ; if (index(site, "line-copy.include:3") > 0 && index(site, "line.include:3") > 0) { n++ ; } } END { print n + 0 ; }' <<< "$scanRows" )" 1
+	"$( awk -F'\t' '$2 == "duplicate" { site = $3 " " $4 ; if (index(site, "line-copy.include:3") > 0 && index(site, "line.include:3") > 0) { n++ ; } } END { print n + 0 ; }' <<< "$scanRows" )" 1
 
 echo "-- 4. red: the arm as it stood reports the one-line row and no row for the split program --"
-scanRedRows="$( scanRun "$scanRedTool" "$scanBuilt" )" || scanRefuse "the red copy of the scan failed on the constructed package: $( LC_ALL=C tail -n 3 "$scanRig/scan.err" )"
+scanRedRows="$( scanRun "$scanRedTool" "$scanBuilt" )" || scanRefuse "the red copy of the scan failed on the constructed package: $( tail -n 3 "$scanRig/scan.err" )"
 scanAssert "red: the one-line pair is one row, naming both files" \
-	"$( LC_ALL=C awk -F'\t' '$2 == "duplicate" { line = $3 " " $4 ; if (index(line, "line-copy.include:3") > 0 && index(line, "line.include:3") > 0) { n++ ; } } END { print n + 0 ; }' <<< "$scanRedRows" )" 1
+	"$( awk -F'\t' '$2 == "duplicate" { line = $3 " " $4 ; if (index(line, "line-copy.include:3") > 0 && index(line, "line.include:3") > 0) { n++ ; } } END { print n + 0 ; }' <<< "$scanRedRows" )" 1
 scanAssert "red: the split program is no row at all" \
-	"$( LC_ALL=C awk -F'\t' '$2 == "duplicate" && index($3 $4, "split") > 0 { print $3 ; }' <<< "$scanRedRows" )" ""
+	"$( awk -F'\t' '$2 == "duplicate" && index($3 $4, "split") > 0 { print $3 ; }' <<< "$scanRedRows" )" ""
 
 echo "-- 5. the red copy carries the arm this feature replaced --"
 scanAssert "the red copy holds the old one-line pattern once, and none of the new arm's own marking" \
-	"$( LC_ALL=C grep -cF "awk [^|]{0,40}'[^']{80,}'" "$scanRedTool" )/$( LC_ALL=C grep -cF 'minProgram' "$scanRedTool" )" "1/0"
+	"$( grep -cF "awk [^|]{0,40}'[^']{80,}'" "$scanRedTool" )/$( grep -cF 'minProgram' "$scanRedTool" )" "1/0"
 
 echo "-- 6. a program under 80 characters in two files is no row --"
 scanAssert "one filter finds the pair over the floor and nothing for the pair under it" \
-	"$( LC_ALL=C awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "line-copy.include:3") > 0) { print "found" ; } }' <<< "$scanRows" )/$( LC_ALL=C awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "short") > 0) { print "found" ; } }' <<< "$scanRows" )" "found/"
+	"$( awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "line-copy.include:3") > 0) { print "found" ; } }' <<< "$scanRows" )/$( awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "short") > 0) { print "found" ; } }' <<< "$scanRows" )" "found/"
 
 echo "-- 7. two programs differing by one line are no row --"
 scanAssert "the near-miss program raises nothing" \
-	"$( LC_ALL=C awk -F'\t' '$2 == "duplicate" && index($3, "gamma") > 0 { print $3 ; }' <<< "$scanRows" )" ""
+	"$( awk -F'\t' '$2 == "duplicate" && index($3, "gamma") > 0 { print $3 ; }' <<< "$scanRows" )" ""
 scanAssert "the near-miss program is one line from the split program, so the pair it is not is real" \
-	"$( diff <( sed -n '3,6p' "$scanBuilt/sh-lib/alpha/split.include" ) <( sed -n '3,6p' "$scanBuilt/sh-lib/gamma/other.include" ) | LC_ALL=C grep -c '^[<>]' )" "2"
+	"$( diff <( sed -n '3,6p' "$scanBuilt/sh-lib/alpha/split.include" ) <( sed -n '3,6p' "$scanBuilt/sh-lib/gamma/other.include" ) | grep -c '^[<>]' )" "2"
 
 echo "-- 8. three files carrying one program raise a row per copy after the first --"
 scanFile "$scanBuilt/sh-lib/gamma/split-third.include" ScanGammaSplit "$scanSplitProg"
-scanTrioRows="$( scanRun "$scanTool" "$scanBuilt" )" || scanRefuse "the scan failed with the third copy planted: $( LC_ALL=C tail -n 3 "$scanRig/scan.err" )"
+scanTrioRows="$( scanRun "$scanTool" "$scanBuilt" )" || scanRefuse "the scan failed with the third copy planted: $( tail -n 3 "$scanRig/scan.err" )"
 scanAssert "three copies raise two rows, one for each copy after the first" \
-	"$( LC_ALL=C awk -F'\t' '$2 == "duplicate" && index($3, "split") > 0 { print $3 ; }' <<< "$scanTrioRows" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
+	"$( awk -F'\t' '$2 == "duplicate" && index($3, "split") > 0 { print $3 ; }' <<< "$scanTrioRows" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
 	"sh-lib/beta/split-copy.include:3 sh-lib/gamma/split-third.include:3 "
 rm -f "$scanBuilt/sh-lib/gamma/split-third.include" || exit 1
-scanPairRows="$( scanRun "$scanTool" "$scanBuilt" )" || scanRefuse "the scan failed after the third copy was removed: $( LC_ALL=C tail -n 3 "$scanRig/scan.err" )"
+scanPairRows="$( scanRun "$scanTool" "$scanBuilt" )" || scanRefuse "the scan failed after the third copy was removed: $( tail -n 3 "$scanRig/scan.err" )"
 scanAssert "with one of the three removed, the remaining pair still raises its one row" \
 	"$( scanDupOf "$scanPairRows" sh-lib/beta/split-copy.include:3 )" \
 	"sh-lib/beta/split-copy.include:3 same awk program as sh-lib/alpha/split.include:3"

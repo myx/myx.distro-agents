@@ -37,7 +37,7 @@ rigRun(){ ## result prefix, words... -- rc in rigRc
 	rigRc=$?
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 printf '# Rig epic\n\n## S1 - First feature\n\n1. alpha\n2. beta\n\n## S2 - Second feature\n\n1. gamma\n' > "$rigEpic"
 printf '# Rig epic two\n\n## S1 - Only\n' > "$rigWs/todo-sketchpad/backlog/20990102-rig.epic.md"

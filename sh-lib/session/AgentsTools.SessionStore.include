@@ -517,7 +517,7 @@ AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
 				elif [ -s "$factsDir/feed.posting" ] ; then factsFeedIds+=( "$factsId" ) ; factsFeedFiles+=( "$factsDir/feed.posting" ) ; fi
 			;;
 		esac
-	done <<< "$( LC_ALL=C awk '! idSeen[ $0 ]++' )"
+	done <<< "$( awk '! idSeen[ $0 ]++' )"
 	## one stat for all; a file gone since the test shortens the answer, and then no second is printed at all
 	if [ "${#factsStampFiles[@]}" -gt 0 ] ; then
 		printf -v factsStampText '%s\n' "${factsStampKeys[@]}"
@@ -542,7 +542,7 @@ AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
 		printf -v factsFeedText '%s\n' "${factsFeedIds[@]}"
 		printf -v factsFeedFilesText '%s\n' "${factsFeedFiles[@]}"
 		MDAT_FEED_IDS="${factsFeedText%$'\n'}" MDAT_FEED_FILES="${factsFeedFilesText%$'\n'}" \
-			MDAT_FEED_WANT="$factsWanted" LC_ALL=C awk '
+			MDAT_FEED_WANT="$factsWanted" awk '
 			BEGIN {
 				wantText = ENVIRON["MDAT_FEED_WANT"] ;
 				split(ENVIRON["MDAT_FEED_IDS"], feedIds, "\n") ;
@@ -613,7 +613,7 @@ AgentsSessionRunHeaderRows(){ ## -- stdin: run ids
 	while IFS= read -r headerRun ; do
 		AgentsSessionRunRecordInto headerRecord "$headerRun" || continue
 		headerIds="$headerIds$headerRun " ; headerFiles+=( "$headerRecord" )
-	done <<< "$( LC_ALL=C awk '! idSeen[ $0 ]++' )"
+	done <<< "$( awk '! idSeen[ $0 ]++' )"
 	[ "${#headerFiles[@]}" -gt 0 ] || return 0
 	MDAT_HEADER_RUNS="$headerIds" LC_ALL=C awk '
 		BEGIN {

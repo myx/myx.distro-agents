@@ -46,7 +46,7 @@ rigHolds(){ ## file, text
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigAtMost(){ ## value, limit
 	case "$1" in ''|*[!0-9]*) printf 'not-a-number:%s' "$1" ; return 0 ;; esac
@@ -59,7 +59,7 @@ rigAtLeast(){ ## value, limit
 ## The seconds of the tick the waited line names, taken from the line itself: the code's own default is the subject here, so no check of this file holds a tick of its own.
 rigTickSeconds(){ ## waited output file
 	local tickText=""
-	tickText="$( LC_ALL=C sed -n 's/.*poll round(s) at \([0-9][0-9]*\)s tick for local sources.*/\1/p' "$1" 2> /dev/null | LC_ALL=C head -1 )"
+	tickText="$( LC_ALL=C sed -n 's/.*poll round(s) at \([0-9][0-9]*\)s tick for local sources.*/\1/p' "$1" 2> /dev/null | head -1 )"
 	case "$tickText" in ''|*[!0-9]*) printf 'no-tick-named' ; return 0 ;; esac
 	printf '%s' "$tickText"
 }
@@ -148,9 +148,9 @@ rigMeasure(){
 	measureEnded="$( date +%s )"
 	measureLatency=$(( measureEnded - measureArrived ))
 	[ "$measureLatency" -ge 0 ] || measureLatency=0
-	measureRounds="$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of .*, \([0-9]*\) poll round(s).*/\1/p' "$measureOut" | LC_ALL=C head -1 )"
+	measureRounds="$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of .*, \([0-9]*\) poll round(s).*/\1/p' "$measureOut" | head -1 )"
 	## the fake Slack's own count of thread reads
-	measureReads="$( LC_ALL=C awk -v wantMethod=conversations.replies '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/curl.log" 2>/dev/null || printf 'no-such-log' )"
+	measureReads="$( awk -v wantMethod=conversations.replies '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/curl.log" 2>/dev/null || printf 'no-such-log' )"
 	[ ! -f "$rigScenarioDir/ws/.local/agents/wake/$rigMember" ] || measureMarker="marker-written"
 	printf '%s|%s|%s|%s|%s\n' "$measureLatency" "${measureRounds:-no-rounds}" "$measureReads" "$( rigFirstLine "$measureOut" )" "${measureMarker:-no-marker}"
 }

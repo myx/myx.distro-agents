@@ -64,7 +64,7 @@ rigLine(){ ## name, file -- the value of the line `name: value`, as printed ("<n
 	LC_ALL=C awk -v want="$1: " 'index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; found = 1 ; exit ; } index( $0, substr( want, 1, length( want ) - 1 ) ) == 1 && length( $0 ) == length( want ) - 1 { print "" ; found = 1 ; exit ; } END { if ( ! found ) print "<none>" ; }' "$2"
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 rigSame(){ ## file, file -- `same`, or the first of what differs
 	if cmp -s "$1" "$2" ; then printf same ; else printf 'DIFF:' ; diff "$1" "$2" | head -c 160 | LC_ALL=C tr '\n' '~' ; fi
@@ -208,10 +208,10 @@ rigRunNeeds "$rigTmp/p4" -- --librarian-rig-needs-session --session-id
 rigAssert "neither the variable nor the option: refused naming the option, and the operation does not run" "$( rigHas 'needs --session-id: no MDAT_SESSION_ID in this context' "$rigTmp/p1.err" ) $( rigHas 'invalid option: --librarian-rig-needs-session' "$rigTmp/p1.err" ) $( [ ! -s "$rigTmp/p1.out" ] && printf none )" "1 0 none"
 rigAssert "the variable alone, and the option alone, are enough: the call goes on to the dispatcher" "$( rigHas 'needs --session-id' "$rigTmp/p2.err" ) $( rigHas 'invalid option: --librarian-rig-needs-session' "$rigTmp/p2.err" ) $( rigHas 'needs --session-id' "$rigTmp/p3.err" ) $( rigHas 'invalid option: --librarian-rig-needs-session' "$rigTmp/p3.err" )" "0 1 0 1"
 rigAssert "an option without a value is no value" "$( rigHas 'takes a value' "$rigTmp/p4.err" ) $( rigHas 'invalid option: --librarian-rig-needs-session' "$rigTmp/p4.err" )" "1 0"
-rigAssert "control: the same operation under the real manual does not need it, and the implied context-show runs with no session at all" "$( rigLine session-id "$rigTmp/a1.out" | LC_ALL=C awk '{ print ( $0 == "" ? "empty" : $0 ) ; }' ) $( rigHas 'needs --session-id' "$rigTmp/a1.err" )" "empty 0"
+rigAssert "control: the same operation under the real manual does not need it, and the implied context-show runs with no session at all" "$( rigLine session-id "$rigTmp/a1.out" | awk '{ print ( $0 == "" ? "empty" : $0 ) ; }' ) $( rigHas 'needs --session-id' "$rigTmp/a1.err" )" "empty 0"
 
 echo "-- 11. the kept index of the manual --"
-rigAssert "a fresh workspace keeps the index at its first call: one shell function, which every later call parses once" "$( LC_ALL=C sed -n 1p "$rigWs/.local/agents/common-options/index" 2> /dev/null ) $( LC_ALL=C grep -c '^AgentsCommonSyntaxRow(){' "$rigWs/.local/agents/common-options/index" 2> /dev/null || : )" "# format: myx.distro common-syntax 2 1"
+rigAssert "a fresh workspace keeps the index at its first call: one shell function, which every later call parses once" "$( LC_ALL=C sed -n 1p "$rigWs/.local/agents/common-options/index" 2> /dev/null ) $( grep -c '^AgentsCommonSyntaxRow(){' "$rigWs/.local/agents/common-options/index" 2> /dev/null || : )" "# format: myx.distro common-syntax 2 1"
 
 echo "-- 12. the kept index follows its manual, whatever the manual's own time --"
 ## A rig origin of the reader and its builder alone, and a manual of one line, so the manual can be put back with an older time.
@@ -246,10 +246,10 @@ rigTool="$rigToolMain"
 rigAssert "control: an operation of DistroAgentsContacts.fn.sh judges a --team-member given after its words as one given first: two different members are refused" "$( rigHas 'is given twice' "$rigTmp/o1.err" )" "1"
 rigAssert "the forwarding operation under DistroAgentsContacts.fn.sh is no operation of it: its forwarded --team-member words are not judged, and the call meets the operation" "$( rigHas 'is given twice' "$rigTmp/o2.err" ) $( rigHas 'invalid option: --client-operation-run' "$rigTmp/o2.err" )" "0 1"
 rigAssert "control: the dispatcher's FrontDoor does not judge the same forwarded words either" "$( rigHas 'is given twice' "$rigTmp/o3.err" )" "0"
-rigDoor="$( LC_ALL=C grep -l 'THE TEAM MEMBER OPTION STANDS ANYWHERE' "$rigPackage"/sh-lib/*/*.include 2> /dev/null )"
+rigDoor="$( grep -l 'THE TEAM MEMBER OPTION STANDS ANYWHERE' "$rigPackage"/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigDoor" ] || rigRefuse "no one include of the package holds the hoist of --team-member: ${rigDoor:-none}"
 ## Each hoist runs from its first comment line to the end of its case, read without its indentation.
-rigAssert "the hoist in DistroAgentsContacts.fn.sh is the hoist of AgentsContext.FrontDoor.include, line for line" "$( LC_ALL=C awk '
+rigAssert "the hoist in DistroAgentsContacts.fn.sh is the hoist of AgentsContext.FrontDoor.include, line for line" "$( awk '
 	FNR == 1 { fileIndex++ ; blockOn = 0 ; linesLeft = 0 ; }
 	/THE TEAM MEMBER OPTION STANDS ANYWHERE/ { blockOn = 1 ; }
 	blockOn {

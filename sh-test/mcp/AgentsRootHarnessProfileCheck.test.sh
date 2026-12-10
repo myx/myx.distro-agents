@@ -33,7 +33,7 @@ rigCall(){ ## id, tool, arguments object
 	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$1" "$2" "$3"
 }
 rigLine(){ ## wire file, id -- the answer line of that id
-	LC_ALL=C grep "\"id\":$2," "$1" 2> /dev/null | LC_ALL=C head -1
+	LC_ALL=C grep "\"id\":$2," "$1" 2> /dev/null | head -1
 }
 
 ## One server life with a minted session.
@@ -53,7 +53,7 @@ mkdir -p "$rigTmp/root/.local"
 
 echo "-- 1. the tool list --"
 rigList="$( rigLine "$rigTmp/wire" 2 )"
-rigAssert "AgentDispatcherTools is listed, once" "$( printf '%s' "$rigList" | LC_ALL=C grep -o '"name":"AgentDispatcherTools"' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1"
+rigAssert "AgentDispatcherTools is listed, once" "$( printf '%s' "$rigList" | LC_ALL=C grep -o '"name":"AgentDispatcherTools"' | wc -l | LC_ALL=C tr -d ' ' )" "1"
 
 echo "-- 2. the root-harness session is held to its profile --"
 rigHint='root-harness'
@@ -85,7 +85,7 @@ echo "-- 3. the workspace rule of a spawn, with the places API stood in: the tea
 		"$( rigGate no --select-workspace rig-unknown --routine-default )"
 ) > "$rigTmp/place" 2>&1
 rigAssert "no MMDAPP and no workspace is refused; a set MMDAPP needs none; a resolved name and a directory are taken; a missing directory and an unresolved name are refused" "$( cat "$rigTmp/place" )" "none-implied=refused|none-set=taken|known=taken|path=taken|nodir=refused|unknown-set=refused"
-rigAssert "the refusal names the way to list the places" "$( ( export MMDAPP="$rigTmp/root" MDAT_MMDAPP_IMPLIED=1 ; . "$rigHere/spawn/AgentsTools.CoordinatorSpawn.include" ; AgentsToolsCoordinatorSpawnGate --spawn-run --routine-default 2>&1 ) | LC_ALL=C grep -c -- '--manager-place-list' )" "1"
+rigAssert "the refusal names the way to list the places" "$( ( export MMDAPP="$rigTmp/root" MDAT_MMDAPP_IMPLIED=1 ; . "$rigHere/spawn/AgentsTools.CoordinatorSpawn.include" ; AgentsToolsCoordinatorSpawnGate --spawn-run --routine-default 2>&1 ) | grep -c -- '--manager-place-list' )" "1"
 
 echo "-- 3b. the two forms of the one spawn, and who may use it --"
 (
@@ -104,12 +104,12 @@ rigAssert "a routine first starts a coworking session, a member name first start
 		"$( unset MDAT_SPAWN_AGENT ; AgentsToolsCoordinatorSpawnAllowed --spawn-run > /dev/null 2>&1 && printf allowed || printf refused )" \
 		"$( MDAT_SPAWN_AGENT=magic-coordinator AgentsToolsCoordinatorSpawnAllowed --spawn-run > /dev/null 2>&1 && printf allowed || printf refused )" \
 		"$( MDAT_SPAWN_AGENT=magic-developer AgentsToolsCoordinatorSpawnAllowed --spawn-run > /dev/null 2>&1 && printf allowed || printf refused )"
-	MDAT_SPAWN_AGENT=magic-developer AgentsToolsCoordinatorSpawnAllowed --spawn-run 2>&1 | LC_ALL=C grep -c -F 'RequestPermission'
+	MDAT_SPAWN_AGENT=magic-developer AgentsToolsCoordinatorSpawnAllowed --spawn-run 2>&1 | grep -c -F 'RequestPermission'
 ) > "$rigTmp/allowed" 2>&1
 rigAssert "the console and the coordinator (a standing row) may; a member with no allow-tool row is refused, with the way to ask" "$( LC_ALL=C tr '\n' ' ' < "$rigTmp/allowed" )" "console=allowed|coordinator=allowed|developer=refused 1 "
-rigAssert "the Agent tool is kept as a stub that makes the same spawn and says where it went" "$( LC_ALL=C grep -c -F 'MOVED: Agent is replaced by AgentDispatcherTools operation=--spawn-run' "$rigHere/harness/AgentsHarnessRun.include" )" "1"
-rigAssert "the coordinator's standing row is declared in the package" "$( LC_ALL=C grep -c -F 'allow-tool:magic-coordinator:AgentDispatcherTools' "$rigHere/../project.inf" )" "1"
-rigDeclared="$( LC_ALL=C grep -o -e 'magic-team:permissions:workspace:\*:deny-[a-z]*:magic-coordinator:[A-Za-z*]*' "$rigHere/../project.inf" | LC_ALL=C sed 's/.*workspace:\*://' | LC_ALL=C tr '\n' ' ' )"
+rigAssert "the Agent tool is kept as a stub that makes the same spawn and says where it went" "$( grep -c -F 'MOVED: Agent is replaced by AgentDispatcherTools operation=--spawn-run' "$rigHere/harness/AgentsHarnessRun.include" )" "1"
+rigAssert "the coordinator's standing row is declared in the package" "$( grep -c -F 'allow-tool:magic-coordinator:AgentDispatcherTools' "$rigHere/../project.inf" )" "1"
+rigDeclared="$( LC_ALL=C grep -o -e 'magic-team:permissions:workspace:\*:deny-[a-z]*:magic-coordinator:[A-Za-z*]*' "$rigHere/../project.inf" | sed 's/.*workspace:\*://' | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the coordinator's deny rows are declared in the package: no shell, no disk but its sandbox" "$rigDeclared" "deny-read:magic-coordinator:** deny-write:magic-coordinator:** deny-tool:magic-coordinator:Bash deny-tool:magic-coordinator:execute deny-tool:magic-coordinator:WorkspaceContextExecute "
 
 echo "-- 6. a session RootSession did not mint is held to none of this --"
@@ -124,10 +124,10 @@ echo "-- 7. the profile is the routine's rows, and no served tool escapes it --"
 ## The tools a server serves: the harness tools (the wire), the secondary tools, execute and RootSession. A tool is allowed to a root-harness session when it is a floor tool,
 ## RootSession, AgentDispatcherTools or CheckList, which no permission row decides; every other is named by a deny-tool row of magic-coordinator.root-harness.routine, so a tool added later and left out of both fails here.
 rigRoutineFile="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-coordinator/magic-coordinator.root-harness.routine.md"
-rigRows="$( LC_ALL=C sed -n 's/^access-control: //p' "$rigRoutineFile" | LC_ALL=C head -1 )"
-rigServed="$( LC_ALL=C grep -o '"function":{"name":"[A-Za-z]*"' "$rigHere/harness/AgentsOpenAiChatWire.sh" | LC_ALL=C sed 's/.*"name":"//; s/"//' ) execute"
+rigRows="$( sed -n 's/^access-control: //p' "$rigRoutineFile" | head -1 )"
+rigServed="$( LC_ALL=C grep -o '"function":{"name":"[A-Za-z]*"' "$rigHere/harness/AgentsOpenAiChatWire.sh" | sed 's/.*"name":"//; s/"//' ) execute"
 rigSecondary="$( ( . "$rigHere/harness/AgentsContext.FrontTable.include" ; printf '%s' "$agentsFrontSecondary" ) | LC_ALL=C tr '\n' ' ' )"
-rigFloor="$( LC_ALL=C sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' "$rigHere/../project.inf" | LC_ALL=C tr '\n' ' ' )"
+rigFloor="$( sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' "$rigHere/../project.inf" | LC_ALL=C tr '\n' ' ' )"
 rigEscaped=""
 for rigTool7 in $rigServed $rigSecondary ; do
 	case " $rigFloor RootSession AgentDispatcherTools CheckList " in *" $rigTool7 "*) continue ;; esac
@@ -141,7 +141,7 @@ for rigTool7 in $rigFloor RootSession AgentDispatcherTools CheckList ; do
 	esac
 done
 rigAssert "and no row denies a tool the profile allows" "[${rigAllowedDenied# }]" "[]"
-rigAssert "the session minted runs that routine: its folder records it" "$( find "$rigTmp/root/.local/agents/sessions" -mindepth 2 -maxdepth 2 -name root-session.routine 2> /dev/null | LC_ALL=C head -1 | xargs cat 2> /dev/null )" "magic-coordinator.root-harness.routine.md"
+rigAssert "the session minted runs that routine: its folder records it" "$( find "$rigTmp/root/.local/agents/sessions" -mindepth 2 -maxdepth 2 -name root-session.routine 2> /dev/null | head -1 | xargs cat 2> /dev/null )" "magic-coordinator.root-harness.routine.md"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ ROOT HARNESS PROFILE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

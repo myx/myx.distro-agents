@@ -119,7 +119,7 @@ AgentsToolsContactAssertKnown(){ ## <team-member> --tool <bare-op-name, no leadi
 	## approval covers only what the human-owner actually saw -- a
 	## changed message to the same recipient needs its own approval.
 	local assertDigest assertBoundTarget
-	assertDigest="$( printf '%s' "$assertMessage" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 ; }' )"
+	assertDigest="$( printf '%s' "$assertMessage" | cksum | awk '{ print $1 ; }' )"
 	assertBoundTarget="$assertTarget#msg-$assertDigest"
 	## The checks this gate made, in the order above: one wording for the
 	## recorded reason and the ERROR alike.

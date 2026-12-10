@@ -58,10 +58,10 @@ rigGate(){ ## result prefix, the gate's words after the member... -- the gate as
 	rigRc=$?
 }
 rigRefusals(){ ## [session] -- the refusal records of the rig session, or of the session named
-	find "$rigWs/.local/agents/sessions/${1:-rig-session}" -maxdepth 1 -name 'refusal-*' 2> /dev/null | LC_ALL=C grep -c . || :
+	find "$rigWs/.local/agents/sessions/${1:-rig-session}" -maxdepth 1 -name 'refusal-*' 2> /dev/null | grep -c . || :
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 rigBegin=$( date +%s )
 
@@ -86,7 +86,7 @@ rigGate "$rigTmp/k3" --tool email-send --target ALICE@NRT.EXAMPLE --message hell
 rigAssert "an e-mail address of that contact, in any case, with no team" "$rigRc" "0"
 rigGate "$rigTmp/k4" --tool slack-send-message --target U111ABC --message hello
 rigAssert "a Slack id with no team given (a caller that does not name one): matched by the id alone" "$rigRc" "0"
-rigAssert "none of them was refused or recorded: nothing printed, no new refusal" "$( cat "$rigTmp/k1.out" "$rigTmp/k2.out" "$rigTmp/k3.out" "$rigTmp/k4.out" | LC_ALL=C grep -c . ) $( rigRefusals )" "0 1"
+rigAssert "none of them was refused or recorded: nothing printed, no new refusal" "$( cat "$rigTmp/k1.out" "$rigTmp/k2.out" "$rigTmp/k3.out" "$rigTmp/k4.out" | grep -c . ) $( rigRefusals )" "0 1"
 
 echo "-- 2. what is not --"
 rigGate "$rigTmp/n1" --tool email-send --target stranger@nowhere.example --message hello
@@ -100,7 +100,7 @@ rigAssert "and known when the send is of that team (the contact is held by the m
 rigGate "$rigTmp/n4" --tool slack-send-message --target "Alice One" --team client-nrt --message hello
 rigGate "$rigTmp/n5" --tool slack-send-message --target alice-one --team client-nrt --message hello
 rigGate "$rigTmp/n6" --tool slack-send-message --target @alice --team client-nrt --message hello
-rigAssert "a name, a contact's id and a handle are no address: each refused" "$( cat "$rigTmp/n4.err" "$rigTmp/n5.err" "$rigTmp/n6.err" | LC_ALL=C grep -c 'REFUSED' )" "3"
+rigAssert "a name, a contact's id and a handle are no address: each refused" "$( cat "$rigTmp/n4.err" "$rigTmp/n5.err" "$rigTmp/n6.err" | grep -c 'REFUSED' )" "3"
 rigAssert "each refusal was recorded (the first one of the empty store, and these six)" "$( rigRefusals )" "7"
 
 echo "-- 3. what needs no record --"
@@ -114,7 +114,7 @@ echo "-- 4. the old note is not read --"
 rigOwnerInboxWrite client-nrt "note-20260904T190756Z-contacts.md" -- '%s\n' '| slack-id | contact | handle | email | organisation | permission level |' '| --- | --- | --- | --- | --- | --- |' '| UOLDNOTE1 | rig-old | @rig-old | old@example.com | rig | unset |'
 rigGate "$rigTmp/o1" --tool slack-send-message --target UOLDNOTE1 --team client-nrt --message hello
 rigGate "$rigTmp/o2" --tool email-send --target old@example.com --message hello
-rigAssert "a recipient listed only in a contacts note of the retired format: refused" "$( cat "$rigTmp/o1.err" "$rigTmp/o2.err" | LC_ALL=C grep -c 'REFUSED' )" "2"
+rigAssert "a recipient listed only in a contacts note of the retired format: refused" "$( cat "$rigTmp/o1.err" "$rigTmp/o2.err" | grep -c 'REFUSED' )" "2"
 
 echo "-- 5. the session a refusal is recorded under --"
 rigSessionEnv="CLAUDE_CODE_SESSION_ID=rig-claude-session"

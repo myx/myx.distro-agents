@@ -75,7 +75,7 @@ rigHas(){ ## needle -- yes when the answer holds it
 
 echo "-- a search that is answered --"
 rigSearch ok '{"query":"rigquery"}'
-rigAssert "both requests carry the named User-Agent" "$( LC_ALL=C grep -c 'agent=\[myx.distro-agents/1.0\]' "$rigTmp/curl.log" ) of $( LC_ALL=C grep -c '^CALL' "$rigTmp/curl.log" )" "2 of 2"
+rigAssert "both requests carry the named User-Agent" "$( LC_ALL=C grep -c 'agent=\[myx.distro-agents/1.0\]' "$rigTmp/curl.log" ) of $( grep -c '^CALL' "$rigTmp/curl.log" )" "2 of 2"
 rigAssert "the instant answer is on top" "$( rigHas 'RIGABSTRACT about the query' )" yes
 rigAssert "the web results are read: title, url, snippet, markup and entities gone" "$( rigHas '1. Example Title One' ) $( rigHas 'https://example.org/a?x=1' ) $( rigHas 'First snippet with bold & more' ) $( rigHas '2. Second Title' )" "yes yes yes yes"
 rigBefore=no
@@ -182,7 +182,7 @@ printf '%s' '{"type":"error","error":{"type":"rate_limit_error","message":"RIGLI
 rigTextStream "$rigDir/res.3" RIG-FINAL-MARKER
 rigHarnessRun native-fail anthropic:web_search_20250305
 rigAssert "a refusal of the service search is reported as an error, with its status and reason" "$( rigHeld "$rigDir/req.3" 'ERROR: the service search answered HTTP 429' ) $( rigHeld "$rigDir/req.3" 'RIGLIMIT too many' )" "yes yes"
-rigAssert "and DuckDuckGo answers instead" "$( LC_ALL=C grep -c 'duckduckgo' "$rigDir/ddg.log" | LC_ALL=C tr -d ' ' | LC_ALL=C sed 's/^[1-9][0-9]*$/called/' ) $( rigHeld "$rigDir/req.3" 'RIGDDGFALLBACK' )" "called yes"
+rigAssert "and DuckDuckGo answers instead" "$( grep -c 'duckduckgo' "$rigDir/ddg.log" | LC_ALL=C tr -d ' ' | LC_ALL=C sed 's/^[1-9][0-9]*$/called/' ) $( rigHeld "$rigDir/req.3" 'RIGDDGFALLBACK' )" "called yes"
 rigDir="$rigTmp/native-none" ; mkdir -p "$rigDir"
 rigToolStream "$rigDir/res.1" '{\"query\": \"rigq\"}'
 rigTextStream "$rigDir/res.2" RIG-FINAL-MARKER

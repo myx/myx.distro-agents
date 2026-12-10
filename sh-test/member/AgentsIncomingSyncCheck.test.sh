@@ -81,7 +81,7 @@ rigAssert "the DMs are force-read too, one line, none -- the member holds no Sla
 rigAssert "the session chat is said too, one line, no session in the rig" "$( rigCount "$rigTmp/out" '^collect: chat:rig-member: no session ' )" "1"
 rigAssert "the mailbox notes are in the member's incoming" "$( ( cd "$rigIncoming" 2> /dev/null && ls -1 note-*-email-u*.md 2> /dev/null | tr '\n' ' ' ) )" "note-20261006T1021Z-email-u201.md note-20261006T1022Z-email-u202.md "
 rigAssert "the Trello note is in the member's incoming" "$( ( cd "$rigIncoming" 2> /dev/null && ls -1 note-*-trello-*.md 2> /dev/null | tr '\n' ' ' ) )" "note-20261006T0905Z-trello-n1.md "
-rigAssert "the password is in no output" "$( LC_ALL=C grep -r -l -F "$rigSecret" "$rigTmp/out" "$rigTmp/err" 2> /dev/null | wc -l | tr -d '[:space:]' )" "0"
+rigAssert "the password is in no output" "$( grep -r -l -F "$rigSecret" "$rigTmp/out" "$rigTmp/err" 2> /dev/null | wc -l | tr -d '[:space:]' )" "0"
 
 echo "-- 3. a second sync finds nothing new and writes nothing twice --"
 rigRun rig-member

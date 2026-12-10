@@ -26,7 +26,7 @@ rigScript(){ ## the commands of the driver on standard input; what it printed is
 	rigOut="$( python3 -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 
 echo "-- the root --"
@@ -241,8 +241,8 @@ get g
 keys TAB DOWN
 get h
 RIGSCRIPT
-rigAssert "the list has the focus first, and its title shows it"     "$( rigVal a.focus ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^la|//p' | LC_ALL=C sed -n '2p' | LC_ALL=C cut -c1,85 )" "list .B"
-rigAssert "Tab moves the focus to the left pane, and its title shows it" "$( rigVal b.focus ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^lb|//p' | LC_ALL=C sed -n '2p' | LC_ALL=C cut -c1,85 )" "view B."
+rigAssert "the list has the focus first, and its title shows it"     "$( rigVal a.focus ) $( printf '%s\n' "$rigOut" | sed -n 's/^la|//p' | sed -n '2p' | LC_ALL=C cut -c1,85 )" "list .B"
+rigAssert "Tab moves the focus to the left pane, and its title shows it" "$( rigVal b.focus ) $( printf '%s\n' "$rigOut" | sed -n 's/^lb|//p' | sed -n '2p' | LC_ALL=C cut -c1,85 )" "view B."
 rigAssert "Down three times scrolls the left pane by three lines"    "$( rigVal b.viewTop ) [$( rigVal bFirst )]" "3 [line 004]"
 rigAssert "and the selection of the list has not moved"              "$( rigVal b.selected )" "pending"
 rigAssert "PageDown scrolls it by the height of the pane"            "$( rigVal c.viewTop ) $( rigVal c.viewHeight )" "39 36"
@@ -390,7 +390,7 @@ cells memberBottom 39 0 120
 RIGSCRIPT
 rigAssert "a session is selected: with no handler of an action built the pane names no key, and its last line is its content's" "$( rigVal none.selected ) [$( rigVal noneKeys )]" "s1 []"
 rigAssert "the status line names the keys that act on the session, and after them those of every window"             "[$( rigVal noneBottom )]" "[ ENTER Open  BSP Up  / Filter  k Kill  c Control  M Message  J Join  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
-rigAssert "with handlers built, the pane still names no key: its last line is its content's, and the status line names the key that acts on a session" "[$( rigVal builtKeys )] $( rigVal builtBottom | LC_ALL=C grep -c -F ' k Kill ' )" "[] 1"
+rigAssert "with handlers built, the pane still names no key: its last line is its content's, and the status line names the key that acts on a session" "[$( rigVal builtKeys )] $( rigVal builtBottom | grep -c -F ' k Kill ' )" "[] 1"
 rigAssert "Launchpad has no such key"                           "$( rigVal launch.selected ) [$( rigVal launchKeys )]" "launch []"
 rigAssert "an ask has none: no key answers it"                       "$( rigVal ask.path ) $( rigVal ask.selected ) [$( rigVal askKeys )]" "pending a1 []"
 rigAssert "a team member: no line of the pane names the key that starts it" "$( rigVal member.path ) $( rigVal member.selected ) [$( rigVal memberKeys )]" "magic-team/team m1 []"

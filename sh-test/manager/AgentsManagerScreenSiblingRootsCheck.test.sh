@@ -64,7 +64,7 @@ rowids ids
 RIGSCRIPT
 rigAssert "Configuration is a root of the local app, and Installed Subsystems stands under it" "$( rigIds ids .. subsystems )" ".. subsystems "
 rigAssert "none of the agents' own screens stands there" "$( rigIds ids checker keys clipresets git harness diagnostics )" ""
-rigAssert "the driver reports no failure" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'DRIVER-FAILED\|Traceback\|PluginError' )" "0"
+rigAssert "the driver reports no failure" "$( printf '%s\n' "$rigOut" | grep -c 'DRIVER-FAILED\|Traceback\|PluginError' )" "0"
 
 echo "-- 2. the local app: Settings holds Scope Settings --"
 rigCase local-settings

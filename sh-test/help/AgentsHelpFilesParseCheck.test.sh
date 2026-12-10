@@ -56,7 +56,7 @@ rigRow(){ ## file below myx/, line, rule, text
 }
 rigLineOf(){ ## file, fixed text -- the first line of the file holding the text, else 1
 	local lineOf
-	lineOf="$( LC_ALL=C grep -n -F -m 1 -- "$2" "$1" 2> /dev/null | LC_ALL=C sed -n '1s/:.*//p' )"
+	lineOf="$( LC_ALL=C grep -n -F -m 1 -- "$2" "$1" 2> /dev/null | sed -n '1s/:.*//p' )"
 	printf '%s\n' "${lineOf:-1}"
 }
 ## The rows of one manual: the renderer in both forms, then what the lines themselves must be.
@@ -88,7 +88,7 @@ rigScanManual(){ ## root, file below myx/
 			}' "$scanOut" > "$rigTmp/spans.bad"
 		while IFS= read -r scanRow ; do
 			[ -n "$scanRow" ] || continue
-			scanReason="${scanRow%%$'\t'*}" ; scanText="${scanRow#*$'\t'}" ; scanText="$( printf '%s' "$scanText" | LC_ALL=C sed -e 's/^ *//' -e 's/ *$//' )"
+			scanReason="${scanRow%%$'\t'*}" ; scanText="${scanRow#*$'\t'}" ; scanText="$( printf '%s' "$scanText" | sed -e 's/^ *//' -e 's/ *$//' )"
 			rigRow "$2" "$( rigLineOf "$scanFile" "$scanText" )" render-spans "$scanReason"
 		done < "$rigTmp/spans.bad"
 	fi
@@ -110,7 +110,7 @@ rigScanInclude(){ ## root, file below myx/
 	local scanFile="$1/myx/$2" scanOut="$rigTmp/run.out" scanRc scanMsg scanLine scanSyntax scanRef scanPath scanReal
 	rigIncludes=$(( rigIncludes + 1 ))
 	if ! bash -n "$scanFile" > "$rigTmp/bashn.out" 2>&1 ; then
-		scanLine="$( LC_ALL=C sed -n 's/^.*: line \([0-9][0-9]*\): .*$/\1/p' "$rigTmp/bashn.out" | LC_ALL=C sed -n 1p )"
+		scanLine="$( LC_ALL=C sed -n 's/^.*: line \([0-9][0-9]*\): .*$/\1/p' "$rigTmp/bashn.out" | sed -n 1p )"
 		rigRow "$2" "${scanLine:-1}" bash-n "$( LC_ALL=C sed -n 1p "$rigTmp/bashn.out" | LC_ALL=C sed 's/^.*: line [0-9]*: //' | LC_ALL=C cut -c1-120 )"
 		return 0
 	fi
@@ -118,7 +118,7 @@ rigScanInclude(){ ## root, file below myx/
 	LC_ALL=C grep -n -E '[cC]atMarkdown[^"]*"[^"]*"' "$scanFile" | LC_ALL=C grep -v -E '^[0-9]+:[[:space:]]*#' > "$rigTmp/refs" || :
 	while IFS= read -r scanRef ; do
 		[ -n "$scanRef" ] || continue
-		scanLine="${scanRef%%:*}" ; scanPath="$( printf '%s' "$scanRef" | LC_ALL=C sed -n 's/^[^"]*[cC]atMarkdown[^"]*"\([^"]*\)".*$/\1/p' )"
+		scanLine="${scanRef%%:*}" ; scanPath="$( printf '%s' "$scanRef" | sed -n 's/^[^"]*[cC]atMarkdown[^"]*"\([^"]*\)".*$/\1/p' )"
 		[ -n "$scanPath" ] || continue
 		scanReal="$( printf '%s' "$scanPath" | LC_ALL=C sed -e "s|\${MDLT_ORIGIN}|$1|g" -e "s|\$MDLT_ORIGIN|$1|g" )"
 		case "$scanReal" in *'$'*) continue ;; esac
@@ -158,20 +158,20 @@ echo "-- 1. all six packages --"
 : > "$rigRows"
 rigScan "$MDLT_ORIGIN" myx.distro-.local myx.distro-agents myx.distro-deploy myx.distro-remote myx.distro-source myx.distro-system
 rigAssert "every manual and every include of the six packages parses by the code that reads it: no row ($rigManuals manuals, $rigIncludes includes)" "$( LC_ALL=C grep -c . "$rigRows" ) rows" "0 rows"
-LC_ALL=C sed 's/^/        /' "$rigRows" | LC_ALL=C head -40
+sed 's/^/        /' "$rigRows" | head -40
 rigAssert "the manuals and includes were found, not nothing: at least a dozen of each" "$( [ "$rigManuals" -ge 12 ] && [ "$rigIncludes" -ge 12 ] && printf enough )" "enough"
 
 echo "-- 2. the seeded defects --"
 rigSeed="$rigTmp/seed" rigSeedHelp="$rigTmp/seed/myx/myx.distro-seed/sh-lib/help"
 mkdir -p "$rigSeedHelp"
 ## a pair that is well made
-printf '%s\n' 'echo "📘 syntax: Seed.fn.sh [--help]" >&2' 'if [ "$1" = "--help" ]; then' '	myx.common lib/catMarkdown "@ORIGIN@/myx/myx.distro-seed/sh-lib/help/Help.Good.help.md" >&2' 'fi' | LC_ALL=C sed 's|@ORIGIN@|$MDLT_ORIGIN|' > "$rigSeedHelp/Help.Good.include"
+printf '%s\n' 'echo "📘 syntax: Seed.fn.sh [--help]" >&2' 'if [ "$1" = "--help" ]; then' '	myx.common lib/catMarkdown "@ORIGIN@/myx/myx.distro-seed/sh-lib/help/Help.Good.help.md" >&2' 'fi' | sed 's|@ORIGIN@|$MDLT_ORIGIN|' > "$rigSeedHelp/Help.Good.include"
 printf '%s\n' '📘 syntax: Seed.fn.sh [--help]' '' '##  Summary:' '' '		Prints a seed.' '' '##  Examples:' '' '		# Show it' '		`Seed.fn.sh`' > "$rigSeedHelp/Help.Good.help.md"
 ## includes with a defect each
 printf '%s\n' 'echo "📘 syntax: Seed.fn.sh [--help]" >&2' 'echo ok' 'fi' > "$rigSeedHelp/Help.StrayFi.include"
 printf '%s\n' 'echo "📘 syntax: Seed.fn.sh [--help]" >&2' 'a_command_that_is_not_there_for_the_help_check' > "$rigSeedHelp/Help.NoCommand.include"
 printf '%s\n' 'echo "📘 syntax: --oops" >&2' 'echo "	Options:" >&2' > "$rigSeedHelp/Help.NoName.include"
-printf '%s\n' 'echo "📘 syntax: Seed.fn.sh [--help]" >&2' 'if [ "$1" = "--help" ]; then' '	myx.common lib/catMarkdown "@ORIGIN@/myx/myx.distro-seed/sh-lib/help/Help.Nowhere.help.md" >&2' 'fi' | LC_ALL=C sed 's|@ORIGIN@|$MDLT_ORIGIN|' > "$rigSeedHelp/Help.NoManual.include"
+printf '%s\n' 'echo "📘 syntax: Seed.fn.sh [--help]" >&2' 'if [ "$1" = "--help" ]; then' '	myx.common lib/catMarkdown "@ORIGIN@/myx/myx.distro-seed/sh-lib/help/Help.Nowhere.help.md" >&2' 'fi' | sed 's|@ORIGIN@|$MDLT_ORIGIN|' > "$rigSeedHelp/Help.NoManual.include"
 printf '%s\n' ':' > "$rigSeedHelp/Help.Silent.include"
 ## manuals with a defect each
 printf '%s\n' '📘 syntax: Seed.fn.sh [--help]' '' '##  Examples:' '```' 'Seed.fn.sh' '' 'and the rest of the text' > "$rigSeedHelp/Help.Fence.help.md"
@@ -184,7 +184,7 @@ printf '%s\n' '📘 syntax: Seed.fn.sh [--help]' '📘 syntax: <project>' '' '##
 rigManuals=0 rigIncludes=0
 rigScan "$rigSeed" myx.distro-seed
 rigRowsOf(){ ## file name -- the "line: rule" of every row of that file, one line
-	LC_ALL=C sed -n "s|^myx\.distro-seed/sh-lib/help/$1:\([0-9]*\): \([a-z-]*\): .*|\1 \2|p" "$rigRows" | LC_ALL=C sort | LC_ALL=C tr '\n' ',' | LC_ALL=C sed 's/,$//'
+	LC_ALL=C sed -n "s|^myx\.distro-seed/sh-lib/help/$1:\([0-9]*\): \([a-z-]*\): .*|\1 \2|p" "$rigRows" | LC_ALL=C sort | LC_ALL=C tr '\n' ',' | sed 's/,$//'
 }
 rigAssert "the pair that is well made: no row" "[$( rigRowsOf Help.Good.include )][$( rigRowsOf Help.Good.help.md )]" "[][]"
 rigAssert "a stray fi: bash-n, on its line (3)" "$( rigRowsOf Help.StrayFi.include )" "3 bash-n"

@@ -57,11 +57,11 @@ rigServe(){ ## handshake line, reply file
 		| LC_ALL=C grep '"id":2' > "$2" || :
 }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 
 echo "-- 1. the identity the harness names --"
-rigAssert "a handshake from a run that knows its session names it" "$( rigHandshake "$rigRunId" | LC_ALL=C grep -c -F -- "\"sessionId\":\"$rigRunId\"" )" 1
+rigAssert "a handshake from a run that knows its session names it" "$( rigHandshake "$rigRunId" | grep -c -F -- "\"sessionId\":\"$rigRunId\"" )" 1
 rigAssert "a client that knows no session names none, and its handshake is the one it always was" "$( rigHandshake '' )" '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"AgentsUniversalHarness","version":"1"}}}'
 
 echo "-- 2. the session a served tool is given --"

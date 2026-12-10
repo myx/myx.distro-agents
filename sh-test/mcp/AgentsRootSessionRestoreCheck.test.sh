@@ -71,7 +71,7 @@ rigIsError(){ ## answer line file -- yes when the call was refused
 	esac
 }
 rigFieldOf(){ ## text, key -- the value of the `<key>: ` line, first one
-	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | sed -n 1p
 }
 rigShape(){ ## text -- the upper-case field names of its lines, one space each
 	printf '%s\n' "$1" | LC_ALL=C sed -n 's/^\([A-Z][A-Z]*\):.*/\1/p' | tr '\n' ' '
@@ -161,9 +161,9 @@ rigSpawnRecords(){ ## workspace -- how many CONSOLE RUN records it holds
 	local rigSpawnOne=""
 	for rigSpawnOne in "$1/.local/agents/spawned"/*/*.spawn.md ; do
 		[ -f "$rigSpawnOne" ] || continue
-		LC_ALL=C grep -q -x -F 'start-context: root-harness' "$rigSpawnOne" && continue
+		grep -q -x -F 'start-context: root-harness' "$rigSpawnOne" && continue
 		printf 'x\n'
-	done | LC_ALL=C grep -c . || :
+	done | grep -c . || :
 }
 rigCall(){ ## id, operation, extra arguments JSON (empty for none) -- one RootSession request
 	if [ -z "${3:-}" ] ; then
@@ -181,7 +181,7 @@ rigAssertRootSessionPathless(){ ## label, text -- the pathlessness F1.3 holds fo
 	rigAssert "$1 names no server scratch store" "$( rigHolds "$2" 'agent-mcp.' )" no
 }
 rigAssertNoSlack(){ ## label
-	rigAssert "$1: no Slack post was made" "$( cat "$rigSlack/calls" 2> /dev/null | LC_ALL=C grep -c 'chat.postMessage' )" 0
+	rigAssert "$1: no Slack post was made" "$( cat "$rigSlack/calls" 2> /dev/null | grep -c 'chat.postMessage' )" 0
 	rigAssert "$1: no Slack body was sent" "$( [ ! -s "$rigSlack/bodies" ] && printf yes || printf no )" yes
 }
 
@@ -208,7 +208,7 @@ rigAssert "A's mint returned the token that proves it" "$( [ -n "$rigToken" ] &&
 rigAssert "the token is a bare value" "$( rigBare "$rigToken" )" yes
 rigAssert "the mint result shape is SESSION, TOKEN, USE" "$( rigShape "$rigMintText" )" "SESSION TOKEN USE "
 rigAssertRootSessionPathless "A's mint result" "$rigMintText"
-rigAssert "A's mint no longer has a running scratch root" "$( find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 -type d -name 'agent-mcp.*' 2> /dev/null | LC_ALL=C grep -c . )" 0
+rigAssert "A's mint no longer has a running scratch root" "$( find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 -type d -name 'agent-mcp.*' 2> /dev/null | grep -c . )" 0
 rigAssert "A's session record folder remains" "$( [ -d "$( rigSessionDir "$rigWs" "$rigId" )" ] && printf yes || printf no )" yes
 rigAssert "the token mint printed remains beside it" \
 	"$( IFS= read -r rigKeptToken < "$( rigSessionDir "$rigWs" "$rigId" )/root-session.token" ; printf '%s' "${rigKeptToken:-}" )" "$rigToken"
@@ -261,7 +261,7 @@ rigWaitAnswer="$( rigReply "$rigTmp/s1-b.wire" 5 )"
 rigWaitText="$( rigText "$rigWaitAnswer" )"
 rigAssert "the served Wait answered" "$( rigAnswered "$rigWaitAnswer" )" yes
 rigAssert "the served Wait is not an error" "$( rigIsError "$rigWaitAnswer" )" no
-rigAssert "Wait returns TIMEOUT" "$( printf '%s\n' "$rigWaitText" | LC_ALL=C sed -n '1s/^WAIT-RESULT: TIMEOUT.*$/yes/p' )" yes
+rigAssert "Wait returns TIMEOUT" "$( printf '%s\n' "$rigWaitText" | sed -n '1s/^WAIT-RESULT: TIMEOUT.*$/yes/p' )" yes
 rigAssert "Wait is not refused for want of a session" "$( rigHolds "$rigWaitText" 'needs --wait-session-id' )" no
 rigAssert "the Wait TIMEOUT carries no path-shaped value" "$( rigPathless "$rigWaitText" )" yes
 rigAssert "the Wait TIMEOUT carries no absolute path" "$( rigNoAbsolute "$rigWaitText" )" yes
@@ -293,15 +293,15 @@ rigAssert "no console run: the restored workspace holds no spawn record" "$( rig
 rigAssert "no session thread was opened" "$( [ ! -e "$( rigSessionDir "$rigWs" "$rigId" )/session.thread" ] && printf yes || printf no )" yes
 rigAssert "no transcript pointer was written" "$( [ ! -e "$( rigSessionDir "$rigWs" "$rigId" )/transcript" ] && printf yes || printf no )" yes
 rigAssert "no team data is written" "$( [ ! -e "$rigWs/.local/agents/team-data-root" ] && printf yes || printf no )" yes
-rigAssert "no board item was written" "$( find "$rigWs" -path '*/board/*' -type f 2> /dev/null | LC_ALL=C grep -c . )" 0
+rigAssert "no board item was written" "$( find "$rigWs" -path '*/board/*' -type f 2> /dev/null | grep -c . )" 0
 rigAssertNoSlack "restore"
 
 ## ---- S2: the three refusals, and nothing changed ----
 echo "-- S2: wrong token, unknown id and tokenless adopt are refused and change nothing --"
 rigUnknown="99999999-8888-7777-6666-555555555555"
 rigWrong="00000000-0000-4000-8000-000000000000"
-rigFoldersBefore="$( rigSessionDirs "$rigWs" | LC_ALL=C grep -c . )"
-rigTokensBefore="$( rigTokenFiles "$rigWs" | LC_ALL=C grep -c . )"
+rigFoldersBefore="$( rigSessionDirs "$rigWs" | grep -c . )"
+rigTokensBefore="$( rigTokenFiles "$rigWs" | grep -c . )"
 rigSequence "$rigTmp/s2.wire" "$rigWs" \
 	"$rigInit" \
 	"$( rigCall 2 adopt "\"session\":\"$rigId\",\"token\":\"$rigWrong\"" )" \
@@ -348,8 +348,8 @@ rigAssert "its refusal says there is no place to be kept" "$( rigHolds "$( rigTe
 rigAssert "after the refusals execute sees no session id, so no store exists" \
 	"$( rigLine "$( rigText "$( rigReply "$rigTmp/s2.wire" 7 )" )" none )" yes
 rigAssert "no unknown-id session folder was made" "$( [ ! -e "$( rigSessionDir "$rigWs" "$rigUnknown" )" ] && printf yes || printf no )" yes
-rigAssert "the session-folder count is unchanged" "$( rigSessionDirs "$rigWs" | LC_ALL=C grep -c . )" "$rigFoldersBefore"
-rigAssert "the token-record count is unchanged" "$( rigTokenFiles "$rigWs" | LC_ALL=C grep -c . )" "$rigTokensBefore"
+rigAssert "the session-folder count is unchanged" "$( rigSessionDirs "$rigWs" | grep -c . )" "$rigFoldersBefore"
+rigAssert "the token-record count is unchanged" "$( rigTokenFiles "$rigWs" | grep -c . )" "$rigTokensBefore"
 rigAssert "the session's own token still reads as mint printed" \
 	"$( IFS= read -r rigKeptToken < "$( rigSessionDir "$rigWs" "$rigId" )/root-session.token" ; printf '%s' "${rigKeptToken:-}" )" "$rigToken"
 
@@ -366,7 +366,7 @@ rigAssertRootSessionPathless "the final info result" "$rigInfoFinalText"
 
 rigAssert "no console run: the refusal workspace holds no spawn record" "$( rigSpawnRecords "$rigWs" )" 0
 rigAssert "no session thread was opened by the refusals" "$( [ ! -e "$( rigSessionDir "$rigWs" "$rigId" )/session.thread" ] && printf yes || printf no )" yes
-rigAssert "no board item was written by the refusals" "$( find "$rigWs" -path '*/board/*' -type f 2> /dev/null | LC_ALL=C grep -c . )" 0
+rigAssert "no board item was written by the refusals" "$( find "$rigWs" -path '*/board/*' -type f 2> /dev/null | grep -c . )" 0
 rigAssertNoSlack "refusals"
 
 ## ---- S3: behaviour with no session is unchanged ----
@@ -405,9 +405,9 @@ rigSkillEmptyAnswer="$( rigReply "$rigTmp/s3.wire" 5 )"
 rigAssert "the no-session Skill still works" "$( rigIsError "$rigSkillEmptyAnswer" )" no
 rigAssert "Skill read the skillset file with no session" "$( rigHolds "$( rigText "$rigSkillEmptyAnswer" )" 'RIG-SKILL-MARKER' )" yes
 rigAssert "with no session an execute call sees no session id" "$( rigLine "$( rigText "$( rigReply "$rigTmp/s3.wire" 6 )" )" none )" yes
-rigAssert "no session folder was made by the no-session server" "$( rigSessionDirs "$rigWsEmpty" | LC_ALL=C grep -c . )" 0
+rigAssert "no session folder was made by the no-session server" "$( rigSessionDirs "$rigWsEmpty" | grep -c . )" 0
 rigAssert "no console run: no spawn record was made with no session" "$( rigSpawnRecords "$rigWsEmpty" )" 0
-rigAssert "no board item was written with no session" "$( find "$rigWsEmpty" -path '*/board/*' -type f 2> /dev/null | LC_ALL=C grep -c . )" 0
+rigAssert "no board item was written with no session" "$( find "$rigWsEmpty" -path '*/board/*' -type f 2> /dev/null | grep -c . )" 0
 rigAssert "no team data is written with no session" "$( [ ! -e "$rigWsEmpty/.local/agents/team-data-root" ] && printf yes || printf no )" yes
 rigAssertNoSlack "no-session control"
 

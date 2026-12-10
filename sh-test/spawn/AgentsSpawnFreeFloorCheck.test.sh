@@ -81,9 +81,9 @@ rigSpawn(){ ## free KiB -- the spawn's output on the rig's own streams, its stat
 			' > "$rigTmp/spawn.out" 2> "$rigTmp/spawn.err"
 	printf '%s' "$?" > "$rigTmp/spawn.rc"
 }
-rigSandboxCount(){ find "$rigWs/.local/agents/spawned" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | LC_ALL=C grep -c . || : ; }
+rigSandboxCount(){ find "$rigWs/.local/agents/spawned" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | grep -c . || : ; }
 rigSaidFloor(){ ## -- the lines of the spawn that name the floor or the setting, on one line
-	LC_ALL=C grep -h -e 'under the floor' -e 'MDAT_MONITORING_DISK_FREE_GIB' "$rigTmp/spawn.out" "$rigTmp/spawn.err" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
+	LC_ALL=C grep -h -e 'under the floor' -e 'MDAT_MONITORING_DISK_FREE_GIB' "$rigTmp/spawn.out" "$rigTmp/spawn.err" 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
 }
 
 echo "-- 1. under the floor --"

@@ -72,7 +72,7 @@ rigStart(){ ## words after the operation... -- one start from the rig workspace;
 		bash "$rigTool" "$rigOp" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigHanded(){ ## -- what the last start handed the screen after its workspace and its tools: `nothing`, or the words, a space between them; `other-start` where the screen was not started as the start starts it, `starts:<n>` where it was not started once
-	LC_ALL=C awk -F'\t' -v wantScreen="$rigScreen" -v wantWs="$rigWs" -v wantTool="$rigTool" '
+	awk -F'\t' -v wantScreen="$rigScreen" -v wantWs="$rigWs" -v wantTool="$rigTool" '
 		$1 == "start" {
 			starts++
 			if ( $2 != "-I" || $3 != "-B" || $4 != wantScreen || $5 != "--workspace" || $6 != wantWs || $7 != "--tools" || $8 != wantTool ) { said = "other-start" ; next ; }
@@ -83,7 +83,7 @@ rigHanded(){ ## -- what the last start handed the screen after its workspace and
 		END { print ( starts == 1 ) ? said : "starts:" starts + 0 ; }' "$rigTmp/starts"
 }
 rigSeen(){ ## -- the variable of the environment as the screen saw it in the last start, `none` where it was not set
-	LC_ALL=C awk -F'\t' '$1 == "environment" { print $2 ; }' "$rigTmp/starts"
+	awk -F'\t' '$1 == "environment" { print $2 ; }' "$rigTmp/starts"
 }
 rigSave(){ ## value -- the style the user saved, written by hand; with no value, nothing saved
 	rm -rf "${rigOwn%/*}"
@@ -102,7 +102,7 @@ rigSave
 rigTreeBefore="$( rigTree )"
 rigStart
 rigAssert "the screen is started once, for the rig workspace, with the tool as its way to the tooling, and no style is handed on" "$rigRc $( rigHanded ) $( rigSeen )" "0 nothing none"
-rigAssert "another user's saved style and the one in the workspace's own settings file are not taken, and the start wrote nothing" "$( LC_ALL=C grep -c -x -e "$rigKey=bw" "$rigWs/.local/home/rig-other-user/MDLT.settings.env" "$rigWs/.local/MDLT.settings.env" | LC_ALL=C awk -F: '{ matchCount += $2 ; } END { print matchCount + 0 ; }' ) $( rigTree )" "2 $rigTreeBefore"
+rigAssert "another user's saved style and the one in the workspace's own settings file are not taken, and the start wrote nothing" "$( LC_ALL=C grep -c -x -e "$rigKey=bw" "$rigWs/.local/home/rig-other-user/MDLT.settings.env" "$rigWs/.local/MDLT.settings.env" | awk -F: '{ matchCount += $2 ; } END { print matchCount + 0 ; }' ) $( rigTree )" "2 $rigTreeBefore"
 
 echo "-- 2. the user's saved style is the look of the next start --"
 for rigOne in tv-blue:tv-blue nu-system:nu-system bw-light:bw-light magic:nu-gray bw:bw-system tv:tv-system tv-light:tv-gray ; do
@@ -153,7 +153,7 @@ rigAssert "the status the screen ends with is the status of the start" "$rigRc $
 
 echo "-- 6. what the start does not take --"
 rigRefusedStart(){ ## -- the last start: its rc, how often the screen was started, whether the syntax of the start was said
-	printf '%s %s %s' "$rigRc" "$( LC_ALL=C grep -c -e '^start' "$rigTmp/starts" || : )" "$( LC_ALL=C grep -c -x -F -e "  DistroAgentsTools $rigOp [--style <name>]" "$rigTmp/err" || : )"
+	printf '%s %s %s' "$rigRc" "$( grep -c -e '^start' "$rigTmp/starts" || : )" "$( grep -c -x -F -e "  DistroAgentsTools $rigOp [--style <name>]" "$rigTmp/err" || : )"
 }
 rigStart --style
 rigAssert "--style with no name is refused, rc 1, with the syntax, and nothing is started" "$( rigRefusedStart )" "1 0 1"
@@ -168,7 +168,7 @@ rigAssert "and a bare word" "$( rigRefusedStart )" "1 0 1"
 
 echo "-- 6b. the spacers of the screen's lists: the console user's MDLT_MANAGER_SPACERS of .local --"
 rigSpacers(){ ## -- MDLT_MANAGER_SPACERS as the screen saw it in the last start, `none` where it was not set
-	LC_ALL=C awk -F'\t' '$1 == "spacers" { print $2 ; }' "$rigTmp/starts"
+	awk -F'\t' '$1 == "spacers" { print $2 ; }' "$rigTmp/starts"
 }
 rigSave
 rigStart
@@ -184,7 +184,7 @@ rigSave
 
 echo "-- 6c. the mouse of the screen: the console user's MDLT_MANAGER_MOUSE of .local, beside the spacers --"
 rigMouse(){ ## -- MDLT_MANAGER_MOUSE as the screen saw it in the last start, `none` where it was not set
-	LC_ALL=C awk -F'\t' '$1 == "mouse" { print $2 ; }' "$rigTmp/starts"
+	awk -F'\t' '$1 == "mouse" { print $2 ; }' "$rigTmp/starts"
 }
 rigStart
 rigAssert "with nothing saved and nothing in the environment the screen is given no such setting: its mouse is on" "$rigRc $( rigHanded ) $( rigMouse )" "0 nothing none"

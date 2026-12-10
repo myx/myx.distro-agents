@@ -61,25 +61,25 @@ rigBuild(){ ## workspace folder
 		bash -c '. "$RIG_INCLUDE" && AgentsToolsSessionLiveBlockText'
 }
 rigStarts(){ ## processes counted in the log, those of the process list excluded
-	LC_ALL=C grep -c -v '^ps$' "$rigLog" 2> /dev/null || :
+	grep -c -v '^ps$' "$rigLog" 2> /dev/null || :
 }
 
 echo "-- 1. the text of three blocks --"
 rigMake "$rigTmp/ws3" 3
 rigText="$( rigBuild "$rigTmp/ws3" )"
 rigStartsThree="$( rigStarts )"
-rigAssert "each block: its id with its word and pid, then its rows" "$( printf '%s\n' "$rigText" | LC_ALL=C grep -c -E '^rig-session-[0-9]+	gone	999999$' ):$( printf '%s\n' "$rigText" | LC_ALL=C grep -c '^row-' )" "3:6"
+rigAssert "each block: its id with its word and pid, then its rows" "$( printf '%s\n' "$rigText" | LC_ALL=C grep -c -E '^rig-session-[0-9]+	gone	999999$' ):$( printf '%s\n' "$rigText" | grep -c '^row-' )" "3:6"
 
 echo "-- 2. no process a block --"
 rigMake "$rigTmp/ws12" 12
 rigText="$( rigBuild "$rigTmp/ws12" )"
 rigAssert "twelve blocks start as many processes as three" "$( rigStarts )" "$rigStartsThree"
-rigAssert "and twelve blocks are all in the text" "$( printf '%s\n' "$rigText" | LC_ALL=C grep -c '^row-one' )" "12"
+rigAssert "and twelve blocks are all in the text" "$( printf '%s\n' "$rigText" | grep -c '^row-one' )" "12"
 
 echo "-- 3. a stale block is rebuilt --"
 printf 'seq: 3\nowner: 999999 Mon_Jan_1_00:00:00_2001\nrow-one-of-stale\n' > "$rigTmp/ws3/.local/agents/live/rig-session-1.rows"
 rigText="$( rigBuild "$rigTmp/ws3" )"
-rigAssert "the stale block's own rows are not taken as fact" "$( printf '%s\n' "$rigText" | LC_ALL=C grep -c 'row-one-of-stale' )" "0"
+rigAssert "the stale block's own rows are not taken as fact" "$( printf '%s\n' "$rigText" | grep -c 'row-one-of-stale' )" "0"
 
 printf '%s: %s passed, %s failed\n' "${0##*/}" "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

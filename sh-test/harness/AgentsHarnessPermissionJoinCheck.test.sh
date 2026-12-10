@@ -74,24 +74,24 @@ rigHolds(){ ## file, text
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigCallsAs(){ ## method, token, optional rest of the line (a reaction's "<ts> <name>")
-	LC_ALL=C awk -v wantCall="$1 $2${3:+ $3}" '$0 == wantCall { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
+	awk -v wantCall="$1 $2${3:+ $3}" '$0 == wantCall { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
 }
 ## How many lines of a file are one text exactly.
 rigLines(){ ## file, line
-	LC_ALL=C awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
 }
 ## How many lines of a file start with one text.
 rigStarts(){ ## file, line start
-	LC_ALL=C awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
+	awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; verdictSeen = 1 ; exit ; } END { if ( ! verdictSeen ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; verdictSeen = 1 ; exit ; } END { if ( ! verdictSeen ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRefusal(){ ## output file -> the refusal id it printed
 	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | sed -n 1p
@@ -101,11 +101,11 @@ rigRecordFiles(){
 	local recordFile
 	for recordFile in "$rigScenarioDir/ws/.local/agents/pending"/*.md "$rigScenarioDir/ws/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
-		printf '%s\t%s\n' "$( LC_ALL=C sed -n 's/^question-ts: //p' "$recordFile" | sed -n 1p )" "$recordFile"
+		printf '%s\t%s\n' "$( sed -n 's/^question-ts: //p' "$recordFile" | sed -n 1p )" "$recordFile"
 	done | LC_ALL=C sort | cut -f2-
 }
 rigRecordCount(){
-	rigRecordFiles | LC_ALL=C awk 'END { print NR + 0 ; }'
+	rigRecordFiles | awk 'END { print NR + 0 ; }'
 }
 rigRecordFile(){ ## which, counting from 1
 	rigRecordFiles | LC_ALL=C sed -n "${1:-1}p"
@@ -157,7 +157,7 @@ rigThreadLater(){ ## the owner's reaction name, the file (a glob) his click wait
 
 ## How many calls that change something in Slack the scenario has made: a post, an edit, an emoji.
 rigWrites(){
-	LC_ALL=C awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
+	awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
 }
 ## One served call of a tool, as the rig's member in the session rigSession. A question nobody answers is re-waited without end by design, so the guard is the scenario's: a killed run is reported as such, never as a result. With settle the guard is a quiet time, counted from the first thread read the call makes and started again at every post, edit or emoji, so the call is ended only once it does nothing but wait, however long its work took before that.
 rigKilled=""
@@ -215,12 +215,12 @@ rigAsk(){ ## refusal id, the question, optional quiet seconds
 ## Whether the session holds a grant for one write: the first word after GRANT:, or none.
 rigGranted(){ ## path
 	rigOp --intern-op-permission-grant-read "$rigMember" --session-id "$rigSession" --tool Write --target "$1"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk '{ print ; grantSeen = 1 ; } END { if ( ! grantSeen ) { print "none" ; } ; }'
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | awk '{ print ; grantSeen = 1 ; } END { if ( ! grantSeen ) { print "none" ; } ; }'
 }
 ## The emoji of the tooling's own on the first post: "<placed, in order>|<taken off, in order>".
 rigEmoji(){
-	printf '%s|%s' "$( LC_ALL=C awk '$1 == "1700000001.000101" { emojiOut = emojiOut ( emojiOut == "" ? "" : " " ) $2 ; } END { print emojiOut ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
-		"$( LC_ALL=C awk '$1 == "1700000001.000101" { emojiOut = emojiOut ( emojiOut == "" ? "" : " " ) $2 ; } END { print emojiOut ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
+	printf '%s|%s' "$( awk '$1 == "1700000001.000101" { emojiOut = emojiOut ( emojiOut == "" ? "" : " " ) $2 ; } END { print emojiOut ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
+		"$( awk '$1 == "1700000001.000101" { emojiOut = emojiOut ( emojiOut == "" ? "" : " " ) $2 ; } END { print emojiOut ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
 }
 ## The first post, and how often it was edited: its text as it stands is the body of its last edit.
 rigPrompt="1700000001.000101"
@@ -254,7 +254,7 @@ rigAssert "it shows every call asked for, by place and tool, and how one answer 
 rigAssert "why each call is needed stands under its place" \
 	"$( rigHolds "$rigScenarioDir/edit.$rigPrompt" 'the rig needs it for May the rig write the first file?' ):$( rigHolds "$rigScenarioDir/edit.$rigPrompt" 'the rig needs it for May the rig write the second file?' )" "yes:yes"
 rigAssert "its record is a permission set now, still open, with no refusal of its own and no slots of a single question" \
-	"$( rigRecordField kind ):$( rigRecordField status ):$( rigRecordField refusal-id ):$( [ -f "$( rigRecordFile )" ] && [ ! -f "$( rigSetFile | LC_ALL=C sed 's/\.set$/.fields/' )" ] && printf gone || printf kept )" \
+	"$( rigRecordField kind ):$( rigRecordField status ):$( rigRecordField refusal-id ):$( [ -f "$( rigRecordFile )" ] && [ ! -f "$( rigSetFile | sed 's/\.set$/.fields/' )" ] && printf gone || printf kept )" \
 	"permission-set:reply-pending:none:gone"
 rigAssert "its set is for this session and this member alone, and holds each call exactly, with the refusal it came from" \
 	"$( rigLines "$( rigSetFile )" 'scope: session' ):$( rigLines "$( rigSetFile )" "session-id: $rigSession" ):$( rigLines "$( rigSetFile )" "participants: $rigMember" ):$( rigStarts "$( rigSetFile )" 'entry: ' ):$( rigLines "$( rigSetFile )" "entry: Write:$rigOne" ):$( rigLines "$( rigSetFile )" "entry: Write:$rigTwo" ):$( rigLines "$( rigSetFile )" "refusal: $rigFirst	Write:$rigOne" ):$( rigLines "$( rigSetFile )" "refusal: $rigSecond	Write:$rigTwo" )" \
@@ -380,7 +380,7 @@ rigAssert "its post is edited to the same set with no way to answer left, and bo
 	"$( rigHolds "$rigScenarioDir/edit.$rigPrompt" 'Permission set' ):$( rigHolds "$rigScenarioDir/edit.$rigPrompt" "$rigOne" ):$( rigHolds "$rigScenarioDir/edit.$rigPrompt" "$rigTwo" ):$( rigHolds "$rigScenarioDir/edit.$rigPrompt" 'allow-set' )" \
 	"yes:yes:yes:no"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

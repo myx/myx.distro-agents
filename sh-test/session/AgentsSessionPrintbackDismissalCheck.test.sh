@@ -96,7 +96,7 @@ rigFieldOf(){ ## text, key -- the value of the `<key>: ` line, first one
 	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | sed -n 1p
 }
 rigFirstLine(){ ## text -- its first line
-	printf '%s\n' "$1" | LC_ALL=C sed -n '1p'
+	printf '%s\n' "$1" | sed -n '1p'
 }
 rigReply(){ ## wire file, request id -- path of the line carrying that answer, empty when none
 	local rigReplyFile="$1.id$2"
@@ -170,7 +170,7 @@ rigBody(){ ## chat file, N -- the body of the Nth block, blank lines trimmed at 
 		END { while ( lineCount > 0 && bodyLines[lineCount] == "" ) { lineCount-- ; } for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { print bodyLines[lineAt] ; } ; }' "$1"
 }
 rigIndexKind(){ ## chat file, N -- its index line without the header line number: block, ts, conversation, origin, seen
-	LC_ALL=C awk -F'\t' -v wantBlock="$2" '$1 == wantBlock { print $1, $2, $3, $4, $6 ; hasBlock = 1 ; exit ; } END { if ( ! hasBlock ) { print "no-such-block" ; } ; }' "$1.index" 2> /dev/null
+	awk -F'\t' -v wantBlock="$2" '$1 == wantBlock { print $1, $2, $3, $4, $6 ; hasBlock = 1 ; exit ; } END { if ( ! hasBlock ) { print "no-such-block" ; } ; }' "$1.index" 2> /dev/null
 }
 rigChats(){ ## workspace -- every session chat file in it, one a line
 	find "$1/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort || :
@@ -224,12 +224,12 @@ rigSpawnRc=0
 [ -f "$rigScn/dispatch" ] || rigRefuse "the fake console never received a dispatch, so nothing of S3 would be measured: $( LC_ALL=C grep 'ERROR' "$rigTmp/spawn.out" "$rigTmp/spawn.err" | sed -n 1,2p | LC_ALL=C tr '\n' ' ' )"
 rigDispatch="$( cat "$rigScn/dispatch" )"
 rigSpawnId="$( for rigRecord in "$rigWs"/.local/agents/spawned/*/*.spawn.md ; do
-	LC_ALL=C grep -qx -F "session-id: $rigRootSession" "$rigRecord" 2> /dev/null && LC_ALL=C sed -n 's/^spawn-id: //p' "$rigRecord"
+	grep -qx -F "session-id: $rigRootSession" "$rigRecord" 2> /dev/null && sed -n 's/^spawn-id: //p' "$rigRecord"
 done | sed -n 1p )"
 [ -n "$rigSpawnId" ] || rigRefuse "the spawn made no record in the root session, so the helper could not be served: $( head -3 "$rigTmp/spawn.err" | LC_ALL=C tr '\n' ' ' )"
-rigAssert "the spawn succeeds and puts the helper in the root's session" "$rigSpawnRc:$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigTmp/spawn.out" | sed -n 1p )" "0:$rigRootSession"
+rigAssert "the spawn succeeds and puts the helper in the root's session" "$rigSpawnRc:$( sed -n 's/^SESSION_ID=//p' "$rigTmp/spawn.out" | sed -n 1p )" "0:$rigRootSession"
 rigAssert "the helper is a run of the root session, and of it only" "$( for rigRecord in "$rigWs"/.local/agents/spawned/*/*.spawn.md ; do
-	LC_ALL=C grep -qx -F "session-id: $rigRootSession" "$rigRecord" 2> /dev/null && printf '%s|%s\n' "${rigRecord##*/}" "$( LC_ALL=C sed -n 's/^owner: //p' "$rigRecord" | sed -n 1p )"
+	grep -qx -F "session-id: $rigRootSession" "$rigRecord" 2> /dev/null && printf '%s|%s\n' "${rigRecord##*/}" "$( sed -n 's/^owner: //p' "$rigRecord" | sed -n 1p )"
 done | LC_ALL=C sort )" "$rigSpawnId.spawn.md|$rigHelperMember"
 rigAssert "the dispatch names the channel kind in use" "$( rigTextCount "$rigDispatch" -- 'channel kind: printback' )" 1
 rigAssert "and the channel-id the kind is named by" "$( rigTextCount "$rigDispatch" -F -- "printback:$rigRootSession" )" 1
@@ -292,7 +292,7 @@ rigAssert "the session keeps one chat file, the mint's" "$( rigChats "$rigWs" )"
 ## the helper's join is a recorded notice of a printback session: block 1, so the report is block 2
 rigAssert "it holds the join notice and the report: two blocks" "$( rigHeaders "$rigChat" )" 2
 rigAssert "the first is the join notice, recorded on the printback channel" \
-	"$( rigIndexKind "$rigChat" 1 | LC_ALL=C awk '{ print $4 ; }' )" "notice"
+	"$( rigIndexKind "$rigChat" 1 | awk '{ print $4 ; }' )" "notice"
 rigAssert "the report's header names the helper and the root" "$( rigHeader "$rigChat" 2 )" "$rigHelperMember -> $rigRootMember:"
 rigAssert "the body is the handback, the report in it" "$( rigTextCount "$( rigBody "$rigChat" 2 )" -F -- "$rigReportBody" )" 1
 rigAssert "the report's index names the conversation as the printback channel-id, origin printback" \
@@ -443,10 +443,10 @@ rigServerWire="$rigConvWait2"
 } | rigServer "$rigConvWait2" "$rigConvWs" "$rigConvScn" "$rigConvSession" "$rigConvSpawn" "$rigConvThread"
 rigStarted "$rigConvWait2" "the conversation fixture's dismissed wait server"
 rigConvWait2Text="$( rigText "$( rigReply "$rigConvWait2" 2 )" )"
-rigConvFilters="$( printf '%s\n' "$rigConvWait2Text" | LC_ALL=C sed -n 's/^# filters: //p' | sed -n 1p )"
+rigConvFilters="$( printf '%s\n' "$rigConvWait2Text" | sed -n 's/^# filters: //p' | sed -n 1p )"
 rigAssert "with a conversation present, the helper's Wait still returns DISMISSED from the chat" "$( rigFirstLine "$rigConvWait2Text" )" "WAIT-RESULT: DISMISSED"
 rigAssert "the wait's own filters name the chat file and no Slack source" "$( rigTextCount "$rigConvFilters" -F -- "chat:$rigConvSession" ):$( rigTextCount "$rigConvFilters" -F -- 'slack:' )" "1:0"
-rigAssert "the fixture's workspace holds one session chat file too" "$( rigChats "$rigConvWs" | LC_ALL=C grep -c . )" 1
+rigAssert "the fixture's workspace holds one session chat file too" "$( rigChats "$rigConvWs" | grep -c . )" 1
 rigAssert "and it reached no Slack either: the fake curl is never reached" "$( rigSlackReached "$rigConvScn" )" none
 
 ## ---- 6. no Slack call, no thread, no second record ----
@@ -455,8 +455,8 @@ rigAssert "no Slack call was made: the fake curl is never reached at all, in eit
 rigAssert "no session thread was opened for the session" "$( rigThreadFile "$rigRootSession" )" none
 rigAssert "the printback kind left no outbox" "$( rigExists "$( rigSessionDir "$rigRootSession" )/chat.outbox" )" no
 rigAssert "and no inbox" "$( rigExists "$( rigSessionDir "$rigRootSession" )/chat.inbox" )" no
-rigAssert "no Slack send log was written" "$( find "$rigWs" -name 'comms-slack-send*' -type f 2> /dev/null | LC_ALL=C grep -c . )" 0
-rigAssert "the workspace holds exactly one session chat file" "$( rigChats "$rigWs" | LC_ALL=C grep -c . )" 1
+rigAssert "no Slack send log was written" "$( find "$rigWs" -name 'comms-slack-send*' -type f 2> /dev/null | grep -c . )" 0
+rigAssert "the workspace holds exactly one session chat file" "$( rigChats "$rigWs" | grep -c . )" 1
 rigAssert "the report body is recorded in that one file, and the fake console's dispatch is not it" \
 	"$( rigCount "$rigChat" "$rigReportBody" ):$( rigCount "$rigScn/dispatch" "$rigReportBody" )" "1:0"
 

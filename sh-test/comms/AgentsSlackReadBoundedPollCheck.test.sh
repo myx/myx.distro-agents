@@ -16,7 +16,7 @@ rigRefuse(){
 }
 [ -f "$rigInclude" ] || rigRefuse "the Slack comms include is not in the package: $rigInclude"
 ## The function from its own `Name(){` line to the first line that is a lone `}`.
-rigLift="$( LC_ALL=C awk '
+rigLift="$( awk '
 	/^AgentsToolsSlackReadBounded\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
@@ -59,7 +59,7 @@ echo "-- 3. a read that ends at once --"
 rigFrom="$SECONDS"
 for rigN in 1 2 3 4 5 ; do AgentsToolsSlackReadBounded "$rigTmp/quick.out" "$rigTmp/quick.err" true || : ; done
 rigAssert "five reads that end at once take under two seconds in all" "$(( SECONDS - rigFrom < 2 ))" "1"
-rigAssert "...and no watch of theirs is left running" "$( jobs -p | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
+rigAssert "...and no watch of theirs is left running" "$( jobs -p | wc -l | LC_ALL=C tr -d ' ' )" "0"
 
 echo "-- 4. a read ended by TERM at its bound gets no KILL after its caller collected it --"
 rigKills="$rigTmp/kill.log"
@@ -71,7 +71,7 @@ unset -f kill
 rigReadPid=""
 { IFS= read -r rigReadPid < "$rigTmp/read.pid" ; } 2> /dev/null || :
 rigAssert "the read was sent TERM, and no KILL followed once its caller had collected it" \
-	"$( LC_ALL=C awk -v readPid="$rigReadPid" '$NF == readPid && $1 == "-TERM" { termSeen = 1 ; } $NF == readPid && $1 == "-KILL" { killSeen = 1 ; } END { print ( termSeen ? "term" : "no-term" ) ":" ( killSeen ? "kill" : "no-kill" ) ; }' "$rigKills" 2> /dev/null )" "term:no-kill"
+	"$( awk -v readPid="$rigReadPid" '$NF == readPid && $1 == "-TERM" { termSeen = 1 ; } $NF == readPid && $1 == "-KILL" { killSeen = 1 ; } END { print ( termSeen ? "term" : "no-term" ) ":" ( killSeen ? "kill" : "no-kill" ) ; }' "$rigKills" 2> /dev/null )" "term:no-kill"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SLACK READ BOUNDED POLL CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

@@ -71,14 +71,14 @@ for rigAt in 10 9 8 7 6 5 4 3 2 1 ; do
 	printf 'CRIG:17000009%02d.000100 17000009%02d.000100 U0RIGONE - - 0 - -\n' "$rigAt" "$rigAt"
 done > "$MMDAPP/.local/agents/sessions/rigfresh-0001/last-own-post"
 for rigRun in 1 2 3 4 5 ; do rigCall rigfresh-0001 "$(( rigBase + rigRun * 10 ))" ; done
-rigAssert "each of the ten posts was looked at" "$( LC_ALL=C sort -u "$rigLog" | LC_ALL=C grep -c . )" 10
+rigAssert "each of the ten posts was looked at" "$( LC_ALL=C sort -u "$rigLog" | grep -c . )" 10
 echo "-- 5. nothing is lost --"
 rigRecord="$MMDAPP/.local/agents/sessions/rigfresh-0001/last-own-post"
 rigAssert "the record still holds ten lines" "$( LC_ALL=C grep -c . "$rigRecord" )" 10
-rigAssert "each post stands once, in the order it had" "$( LC_ALL=C awk '{ print $1 ; }' "$rigRecord" | LC_ALL=C tr '\n' ' ' )" \
+rigAssert "each post stands once, in the order it had" "$( awk '{ print $1 ; }' "$rigRecord" | LC_ALL=C tr '\n' ' ' )" \
 	"$( for rigAt in 10 9 8 7 6 5 4 3 2 1 ; do printf 'CRIG:17000009%02d.000100 ' "$rigAt" ; done )"
 rigAssert "every post kept its own timestamp, addressee and floors: only the last field moved" \
-	"$( LC_ALL=C awk '{ print $2 " " $3 " " $4 " " $5 " " $6 " " $7 ; }' "$rigRecord" | LC_ALL=C sort -u | LC_ALL=C grep -c . )" 10
+	"$( awk '{ print $2 " " $3 " " $4 " " $5 " " $6 " " $7 ; }' "$rigRecord" | LC_ALL=C sort -u | grep -c . )" 10
 
 echo "-- 3. the check due longest goes first --"
 : > "$rigLog"
@@ -89,7 +89,7 @@ rigAssert "the post due longest is looked at first, then the next due, then the 
 echo "-- 4. a record of one post --"
 : > "$rigLog"
 rigCall rigsolo-0001 "$rigBase" ; rigCall rigsolo-0001 "$(( rigBase + 10 ))"
-rigAssert "control: its one post is looked at in each call" "$( LC_ALL=C grep -c -x -F 1700000099.000100 "$rigLog" )" 2
+rigAssert "control: its one post is looked at in each call" "$( grep -c -x -F 1700000099.000100 "$rigLog" )" 2
 
 printf 'WAIT_REPLIES_CURSOR: %s (%d assertions, offline, rig tree only)\n' "$( [ "$rigFail" = 0 ] && echo OK || echo FAIL )" "$(( rigPass + rigFail ))"
 [ "$rigFail" = 0 ] || exit 1

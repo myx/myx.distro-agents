@@ -72,7 +72,7 @@ rigClose "sess-one rig 2026-11-09T01:30:00Z"
 rigAssert "control: with no marks the activity of a live run is none of the two words this row is about" \
 	"$( rigState spawn-started running sess-one "" )" ""
 rigAssert "a run that is live is never finished by a close: liveness is read before the close" \
-	"$( rigState spawn-started running sess-one "" | LC_ALL=C grep -c -x -F finished || : )" "0"
+	"$( rigState spawn-started running sess-one "" | grep -c -x -F finished || : )" "0"
 
 echo "-- 4. a run that carries its own id is closed by that id, and by no other --"
 rigClose "run-other rig 2026-11-09T01:30:00Z"

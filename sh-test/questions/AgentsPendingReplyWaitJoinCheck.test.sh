@@ -44,7 +44,7 @@ rigOpen(){ ## session id or empty -- opens a question, prints its id
 		--channel CRIG00001 --question-ts 1700000000.000100 --thread-ts 1700000000.000100 --addressees URIGOWNER --asking-accounts ' URIGSELF1 ' 2> "$rigTmp/open.err" )
 }
 rigLines(){ ## session, source -- how many times the source stands in the `sources:` line of the session's stored wait
-	LC_ALL=C awk -v want="$2" '$1 == "sources:" { for ( fieldNo = 2 ; fieldNo <= NF ; fieldNo++ ) if ( $fieldNo == want ) hits++ ; } END { print hits + 0 ; }' "$rigWs/.local/agents/sessions/$1/wait/state" 2> /dev/null || printf 0
+	awk -v want="$2" '$1 == "sources:" { for ( fieldNo = 2 ; fieldNo <= NF ; fieldNo++ ) if ( $fieldNo == want ) hits++ ; } END { print hits + 0 ; }' "$rigWs/.local/agents/sessions/$1/wait/state" 2> /dev/null || printf 0
 }
 
 echo "-- 1. a question opened for a session joins its stored wait at once --"
@@ -66,7 +66,7 @@ echo "-- 4. no session, no stored wait --"
 rigBefore="$( find "$rigWs/.local/agents/sessions" -name state | LC_ALL=C sort | tr '\n' ' ' )"
 rigIdNone="$( rigOpen "" )"
 rigAssert "control: the question was opened" "$( [ -n "$rigIdNone" ] && [ -f "$rigWs/.local/agents/pending/$rigIdNone.md" ] && echo yes || echo no )" yes
-rigAssert "no session's stored wait holds it, and no stored wait was made" "$( LC_ALL=C grep -r -l -F -- "ask:$rigIdNone" "$rigWs/.local/agents/sessions" 2> /dev/null | wc -l | tr -d ' ' ):$( find "$rigWs/.local/agents/sessions" -name state | LC_ALL=C sort | tr '\n' ' ' )" "0:$rigBefore"
+rigAssert "no session's stored wait holds it, and no stored wait was made" "$( grep -r -l -F -- "ask:$rigIdNone" "$rigWs/.local/agents/sessions" 2> /dev/null | wc -l | tr -d ' ' ):$( find "$rigWs/.local/agents/sessions" -name state | LC_ALL=C sort | tr '\n' ' ' )" "0:$rigBefore"
 
 if [ "$rigFailCount" = 0 ] ; then
 	printf 'PENDING_REPLY_WAIT_JOIN: OK (%s assertions, offline, rig tree only)\n' "$rigPassCount" ; exit 0

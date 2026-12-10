@@ -53,7 +53,7 @@ rigRequest(){ ## folder, bound, operation... --, fields...
 }
 rigOut(){ cat "$rigTmp/out.txt" 2> /dev/null ; }
 rigLocks(){ ## folder -- how many lock files stand there
-	LC_ALL=C find "$1" -maxdepth 1 -name 'thread.lock' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
+	LC_ALL=C find "$1" -maxdepth 1 -name 'thread.lock' 2> /dev/null | wc -l | LC_ALL=C tr -d ' '
 }
 ## An id as the event-id thread mints one: the date and the time, `Z`, `-`, six decimal places and three hex of the
 ## origin. A shape, never a figure: the thread's own clock gives the date and the time.
@@ -74,7 +74,7 @@ echo "-- 1b. the control, both directions: this instrument can read rc 1 --"
 rigAssert "1b. a path with no folder is rc 1" "$( rigRequest "" 25 --intern-comms-event-id --run -- 1 )" 1
 rigAssert "1b. a field holding a tab is refused, rc 1" "$( rigRequest "$rigDir" 25 --intern-comms-event-id --run -- "$( printf 'a\tb' )" )" 1
 rigAssert "1b. and the refusal is the thread's own, named" \
-	"$( LC_ALL=C grep -c 'tab or a newline' "$rigTmp/err.txt" || : )" 1
+	"$( grep -c 'tab or a newline' "$rigTmp/err.txt" || : )" 1
 
 echo "-- 2. against a living thread it asks, and starts no second one --"
 rigBefore="$( cat "$rigDir/thread.lock" 2> /dev/null )"
@@ -96,11 +96,11 @@ rigThreadsStop
 
 echo "-- 4. the comms ingest goes through that one path, and its local loop is gone --"
 rigAssert "4. its id batch calls the shared path once" \
-	"$( LC_ALL=C grep -c -F 'AgentsToolsOnDemandThreadRequest "$nextDir"' "$rigComms" 2> /dev/null || : )" 1
+	"$( grep -c -F 'AgentsToolsOnDemandThreadRequest "$nextDir"' "$rigComms" 2> /dev/null || : )" 1
 rigAssert "4. and it keeps no retry loop of its own" \
-	"$( LC_ALL=C grep -c -F 'nextAsks' "$rigComms" 2> /dev/null || : )" 0
+	"$( grep -c -F 'nextAsks' "$rigComms" 2> /dev/null || : )" 0
 rigAssert "4. and no reply fifo of its own" \
-	"$( LC_ALL=C grep -c -F 'nextReply' "$rigComms" 2> /dev/null || : )" 0
+	"$( grep -c -F 'nextReply' "$rigComms" 2> /dev/null || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	printf '⛔ ON_DEMAND_THREAD_REQUEST CHECK FAILED: %s of %s assertion(s)\n' "$rigFailCount" "$(( rigPassCount + rigFailCount ))" >&2

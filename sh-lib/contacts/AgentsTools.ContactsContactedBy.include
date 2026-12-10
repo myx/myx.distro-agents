@@ -13,14 +13,14 @@ AgentsToolsContactsNotAddedFresh(){ ## prints the floor epoch: entries newer tha
 	freshOrg="$( LC_ALL=C ls -t "${MDAT_DATA_ROOT:-${MMDAPP%/}/.local/agents/team-data-root}/contacts/organisations/"*.md 2> /dev/null | sed -n 1p )"
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	[ -z "$freshOrg" ] || AgentsToolsFileMtimeInto freshOrg "$freshOrg" || freshOrg=0
-	LC_ALL=C awk -v a="$(( freshNow - 43200 ))" -v b="${freshOrg:-0}" 'BEGIN { print ( a > b ? a : b ) ; }'
+	awk -v a="$(( freshNow - 43200 ))" -v b="${freshOrg:-0}" 'BEGIN { print ( a > b ? a : b ) ; }'
 }
 
 AgentsToolsContactsNotAddedGet(){ ## id -- prints the held profile (may be empty), rc 1 where none holds
 	local getFile getFloor
 	getFile="${MMDAPP:-/nonexistent}/.local/agents/contacts-not-added.tsv" ; [ -f "$getFile" ] || return 1
 	getFloor="$( AgentsToolsContactsNotAddedFresh )"
-	LC_ALL=C awk -F '\t' -v id="$1" -v floor="$getFloor" '$1 == id && $2 > floor { print $3 ; found = 1 ; exit ; } END { exit found ? 0 : 1 ; }' "$getFile" 2> /dev/null
+	awk -F '\t' -v id="$1" -v floor="$getFloor" '$1 == id && $2 > floor { print $3 ; found = 1 ; exit ; } END { exit found ? 0 : 1 ; }' "$getFile" 2> /dev/null
 }
 
 AgentsToolsContactsNotAddedPut(){ ## id, profile
@@ -29,7 +29,7 @@ AgentsToolsContactsNotAddedPut(){ ## id, profile
 	mkdir -p "${putFile%/*}" 2> /dev/null || return 0
 	putFloor="$( AgentsToolsContactsNotAddedFresh )"
 	putTmp="$( mktemp "$putFile.XXXXXX" 2> /dev/null )" || return 0
-	{ [ ! -f "$putFile" ] || LC_ALL=C awk -F '\t' -v id="$1" -v floor="$putFloor" '$1 != id && $2 > floor' "$putFile" ; printf '%s\t%s\t%s\n' "$1" "$( date +%s )" "$( printf '%s' "${2:-}" | LC_ALL=C tr '\t\n' '  ' )" ; } > "$putTmp" 2> /dev/null && mv -f "$putTmp" "$putFile" 2> /dev/null || rm -f "$putTmp"
+	{ [ ! -f "$putFile" ] || awk -F '\t' -v id="$1" -v floor="$putFloor" '$1 != id && $2 > floor' "$putFile" ; printf '%s\t%s\t%s\n' "$1" "$( date +%s )" "$( printf '%s' "${2:-}" | LC_ALL=C tr '\t\n' '  ' )" ; } > "$putTmp" 2> /dev/null && mv -f "$putTmp" "$putFile" 2> /dev/null || rm -f "$putTmp"
 }
 
 AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
@@ -128,14 +128,14 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 					## that holds no Slack account yet (one recorded by hand). Only a record of the same name holding another account is another
 					## person, and the new one takes an id of its own.
 					local byMailRecord=""
-					[ -z "$byProfileMail" ] || byMailRecord="$( LC_ALL=C grep -l -i -E "^email:.*(^|[ ,:])$( printf '%s' "$byProfileMail" | LC_ALL=C sed 's/[.[\*^$]/\\&/g' )(,|\$| )" "$contactsPersons"/*.md 2> /dev/null | sed -n '1p' )" || :
+					[ -z "$byProfileMail" ] || byMailRecord="$( LC_ALL=C grep -l -i -E "^email:.*(^|[ ,:])$( printf '%s' "$byProfileMail" | sed 's/[.[\*^$]/\\&/g' )(,|\$| )" "$contactsPersons"/*.md 2> /dev/null | sed -n '1p' )" || :
 					## Two records may turn out to be one person (two addresses, met apart). Where the e-mail names one record and the name
 					## another, the person is recorded on the e-mail's, and the other is named as a likely same person, for a merge.
 					local byMaybeSame=""
 					if [ -n "$byMailRecord" ] ; then
 						[ ! -e "$contactsPersons/$byNewId.md" ] || [ "$contactsPersons/$byNewId.md" = "$byMailRecord" ] || byMaybeSame="$byNewId"
 						byNewId="${byMailRecord##*/}" ; byNewId="${byNewId%.md}"
-					elif [ -e "$contactsPersons/$byNewId.md" ] && LC_ALL=C grep -q '^slack-id:' "$contactsPersons/$byNewId.md" 2> /dev/null ; then
+					elif [ -e "$contactsPersons/$byNewId.md" ] && grep -q '^slack-id:' "$contactsPersons/$byNewId.md" 2> /dev/null ; then
 						byNewId="$byNewId-$( printf '%s' "$byValue" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
 					fi
 					if "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" --collect-contact --id "$byNewId" \

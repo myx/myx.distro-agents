@@ -57,7 +57,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigVals(){ ## name -- the values of every `<name>=` line, a space between them
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//'
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 rigPty(){ ## columns, lines, the text to wait for, keys, the command... -- what the driver says of the run is kept in rigOut
 	local ptyColumns="$1" ptyLines="$2" ptyWait="$3" ptyKeys="$4" ; shift 4
@@ -103,7 +103,7 @@ rigAssert "a click inside the left window gives it the keys, and selects nothing
 rigAssert "a click on a row of the list selects that row, and the list has the keys" "$( rigVal row.focus ) $( rigVal row.selected ) $( rigVal row.path )" "list r003 magic-team/activity/active-sessions"
 rigAssert "a click on another row selects that one, and opens nothing" "$( rigVal other.selected ) $( rigVal other.path )" "r001 magic-team/activity/active-sessions"
 rigAssert "a second click on the selected row opens it, as Enter does" "$( rigVal opened.path )" "magic-team/activity/active-sessions/r001"
-rigAssert "a double click on a row of the root selects it and opens it: the list is then in the row that was clicked, whichever root stands on that line" "[$( rigVal root.path )] $( [ -n "$( rigVal doubled.path )" ] && echo opened ) $( rigVal doubledTitle | LC_ALL=C grep -c -F -- "$( rigVal doubledRow | LC_ALL=C sed -e 's/^ //' -e 's/  *►$//' )" )" "[] opened 1"
+rigAssert "a double click on a row of the root selects it and opens it: the list is then in the row that was clicked, whichever root stands on that line" "[$( rigVal root.path )] $( [ -n "$( rigVal doubled.path )" ] && echo opened ) $( rigVal doubledTitle | grep -c -F -- "$( rigVal doubledRow | sed -e 's/^ //' -e 's/  *►$//' )" )" "[] opened 1"
 rigAssert "the wheel moves the selection of the list under the pointer, down and up" "$(( $( rigVal wheeled.index ) - $( rigVal before.index ) )) $(( $( rigVal back.index ) - $( rigVal wheeled.index ) )) $( rigVal back.focus )" "2 -1 list"
 rigAssert "over the left window it scrolls that window, and the keys stay where they were" "$( rigVal viewDown.viewTop ) $( rigVal viewUp.viewTop ) $( rigVal viewDown.focus )" "3 0 list"
 rigAssert "a click on the lower half of the scroll bar pages down, on the upper half up" "$( [ "$( rigVal paged.index )" -gt 30 ] && echo down ) $( [ "$( rigVal pagedUp.index )" -lt 10 ] && echo up ) $( rigVal paged.spills )" "down up 0"

@@ -23,7 +23,7 @@
 		undoRunSteps="$( AgentsToolsUndoSteps "$undoRunDir" )"
 		if [ -z "$undoRunSteps" ] ; then
 			if [ "$( AgentsToolsUndoPartsUnsettled "$undoRunDir" )" != 0 ] ; then
-				printf 'not run: %s\n' "$( AgentsToolsUndoBlockedBy "$undoRunDir" | LC_ALL=C tr '\n' ';' | LC_ALL=C sed 's/;*$//' )"
+				printf 'not run: %s\n' "$( AgentsToolsUndoBlockedBy "$undoRunDir" | LC_ALL=C tr '\n' ';' | sed 's/;*$//' )"
 				set +e ; return 1
 			fi
 			AgentsToolsUndoSet "$undoRunDir" state settled || { echo "⛔ ERROR: $MDSC_CMD --undo-run: could not close the record" >&2 ; set +e ; return 1 ; }
@@ -44,7 +44,7 @@
 		while IFS=$'\t' read -r undoRunTool undoRunOp undoRunArg undoRunKey ; do
 			[ -n "$undoRunKey" ] || continue
 			undoRunNo=$(( undoRunNo + 1 ))
-			if LC_ALL=C grep -Fxq -- "made"$'\t'"$undoRunKey" "$undoRunDir/steps" 2> /dev/null ; then
+			if grep -Fxq -- "made"$'\t'"$undoRunKey" "$undoRunDir/steps" 2> /dev/null ; then
 				printf '  step %s already made\n' "$undoRunKey"
 				continue
 			fi

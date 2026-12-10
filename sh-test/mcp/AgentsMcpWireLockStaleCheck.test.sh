@@ -37,11 +37,11 @@ rigRequest(){ ## wire file -- starts one ping request on the scratch root, its r
 rigAnswered(){ ## wire file, seconds -- 0 when the response frame is in the file within the seconds
 	local waitLeft="$2"
 	while [ "$waitLeft" -gt 0 ] ; do
-		LC_ALL=C grep -q '"id":1' "$1" 2> /dev/null && return 0
+		grep -q '"id":1' "$1" 2> /dev/null && return 0
 		sleep 1
 		waitLeft=$(( waitLeft - 1 ))
 	done
-	LC_ALL=C grep -q '"id":1' "$1" 2> /dev/null
+	grep -q '"id":1' "$1" 2> /dev/null
 }
 
 ## A process id that is gone: a child that has ended and been waited for.

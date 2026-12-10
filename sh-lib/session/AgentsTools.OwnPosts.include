@@ -38,7 +38,7 @@ AgentsOwnPostsReplace(){ ## session, a file of lines
 	AgentsToolsLocalLockTakeInto ownLock "own-posts-$1" 5 "the record of the run's own posts" 2> /dev/null || :
 	replaceTmp="$( mktemp "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/last-own-post.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$replaceTmp" ] ; then
-		LC_ALL=C awk -v advance="$2" '
+		awk -v advance="$2" '
 			BEGIN {
 				while ( ( getline line < advance ) > 0 ) {
 					split(line, word, " ")

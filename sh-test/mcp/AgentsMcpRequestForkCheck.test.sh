@@ -56,11 +56,11 @@ echo "-- 2. control: the answer --"
 rigAssert "the answer carries the file's text" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:900}" ;; esac )" carried
 echo "-- 3. no rm of a file the call never made --"
 ## Counted by the file names, which only the request includes use: the caller's file reads empty past the call's own job.
-rigAssert "rm of the kill file and the heartbeat stop file" "$( LC_ALL=C awk '/ rm .*(killed[.]|[.]beatstop)/ { rmCount++ ; } END { print rmCount + 0 ; }' "$rigCount" "$rigExecCount" )" "0"
+rigAssert "rm of the kill file and the heartbeat stop file" "$( awk '/ rm .*(killed[.]|[.]beatstop)/ { rmCount++ ; } END { print rmCount + 0 ; }' "$rigCount" "$rigExecCount" )" "0"
 rigAssert "control: execute ran its command" "$( case "$rigExecWire" in (*rig-executed*) echo ran ;; (*) echo "other: ${rigExecWire:0:300}" ;; esac )" ran
-rigAssert "control: the request removes its own output file" "$( LC_ALL=C awk '/ rm .*tool[.]900092$/ { rmCount++ ; } END { print rmCount + 0 ; }' "$rigCount" )" "1"
+rigAssert "control: the request removes its own output file" "$( awk '/ rm .*tool[.]900092$/ { rmCount++ ; } END { print rmCount + 0 ; }' "$rigCount" )" "1"
 echo "-- 4. a Glob reads no empty error output --"
-rigAssert "cat of the Glob's error output" "$( LC_ALL=C awk '/ cat .*glob[.]err/ { catCount++ ; } END { print catCount + 0 ; }' "$rigGlobCount" )" "0"
+rigAssert "cat of the Glob's error output" "$( awk '/ cat .*glob[.]err/ { catCount++ ; } END { print catCount + 0 ; }' "$rigGlobCount" )" "0"
 rigAssert "control: the Glob found its file" "$( case "$rigGlobWire" in (*rig-temp.include.sh*) echo found ;; (*) echo "other: ${rigGlobWire:0:300}" ;; esac )" found
 
 if [ "$rigFail" -ne 0 ] ; then

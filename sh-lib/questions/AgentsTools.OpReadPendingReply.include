@@ -67,7 +67,7 @@
 			readRegistry="$MMDAPP/.local/agents/pending-replies.registry"
 			if AgentsToolsRegistryPendingRepliesCurrent ; then
 				## An open ask with no live asker is found now from the rows, never stored, so only this output says it.
-				readAskers="$( LC_ALL=C awk '$2 == "ask" && $5 == "reply-pending" && $3 != "-" && ! askerSeen[$3]++ { print $3 ; }' "$readRegistry" 2> /dev/null | AgentsToolsPendingReplyAskers )"
+				readAskers="$( awk '$2 == "ask" && $5 == "reply-pending" && $3 != "-" && ! askerSeen[$3]++ { print $3 ; }' "$readRegistry" 2> /dev/null | AgentsToolsPendingReplyAskers )"
 			else
 				echo "$MDSC_CMD: ⚠️ WARNING: the pending-replies registry could not be rebuilt at $readRegistry -- the list is read from the records themselves, and no asker of it was measured" >&2
 			fi

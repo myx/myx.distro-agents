@@ -47,7 +47,7 @@ mkdir -p "$rigTmp/bin" "$rigTmp/ws/.local/temp"
 
 ## One function out of a file of the tooling, whole, from its opening line to its closing brace.
 rigLift(){ ## file, function name
-	LC_ALL=C awk -v wantName="$2" '
+	awk -v wantName="$2" '
 		index( $0, wantName "(){" ) == 1 { inFn = 1 ; }
 		inFn { print ; }
 		inFn && /^\}$/ { inFn = 0 ; seen++ ; }
@@ -118,7 +118,7 @@ rigWatched(){ ## -- what became of the watched process: it began or not, and cam
 	printf '%s %s' "$( [ -e "$rigDir/watched.began" ] && echo began || echo never-began )" "$( [ -e "$rigDir/watched.ended" ] && echo ended-by-itself || echo not-ended-by-itself )"
 }
 rigSaid(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" 2> /dev/null || :
+	grep -c -F -- "$1" "$2" 2> /dev/null || :
 }
 rigReadings(){ ## -- how many times the process list was asked when a process began
 	LC_ALL=C grep -c . "$rigDir/ps.readings" 2> /dev/null || :
@@ -160,7 +160,7 @@ rigAssert "at the bound the pid began at another time than the command did: noth
 	"$( rigWatched ) $( rigSaid 'TIMED OUT' "$rigDir/out" ) $( rigSaid 'RIG-COMMAND-OUTPUT' "$rigDir/out" ) $( rigSaid '(exit status 0)' "$rigDir/out" ) $( [ -e "$rigDir/run.timedout" ] && echo flagged || echo not-flagged )" "began ended-by-itself 0 1 1 not-flagged"
 rigBash bash-quick 5 0 host
 rigAssert "a command that comes back before its bound is answered as before, and the records of its processes are gone" \
-	"$( rigWatched ) $( rigSaid 'RIG-COMMAND-OUTPUT' "$rigDir/out" ) $( rigSaid '(exit status 0)' "$rigDir/out" ) $( rigSaid 'TIMED OUT' "$rigDir/out" ) $( find "$rigDir" -maxdepth 1 -name '*.pid' | LC_ALL=C grep -c . )" "began ended-by-itself 1 1 0 0"
+	"$( rigWatched ) $( rigSaid 'RIG-COMMAND-OUTPUT' "$rigDir/out" ) $( rigSaid '(exit status 0)' "$rigDir/out" ) $( rigSaid 'TIMED OUT' "$rigDir/out" ) $( find "$rigDir" -maxdepth 1 -name '*.pid' | grep -c . )" "began ended-by-itself 1 1 0 0"
 
 ## ---- 2. the MCP client ----
 ## One exchange with a server that never answers, by the client's own function, on a host with no `timeout` command:
@@ -236,7 +236,7 @@ rigAssert "the number taken between the two ends: the hard one is not sent, and 
 echo "-- each watchdog keeps its process by the one reading the tooling keeps a process by --"
 ## The harness holds two such watchdogs, each reading twice: the Bash tool's and the one behind WorkspaceContextExecute.
 rigAssert "none of the three files signals a pid after a wait by the number alone, and each reads when its process began through AgentsToolsRunProcessesBegan" \
-	"$( rigCode <( rigHarnessCat ) | LC_ALL=C grep -c -e 'sleep "\$toolTimeout" ; kill' ) $( rigCode "$rigMcpClient" | LC_ALL=C grep -c -e 'sleep "\$runBound" ; kill' ) $( rigCode "$rigSpawnInclude" | LC_ALL=C grep -c -e 'sleep 180 ; kill' ) $( rigCode <( rigHarnessCat ) | LC_ALL=C grep -c -F '"$harnessRunPid" | AgentsToolsRunProcessesBegan' ) $( rigCode "$rigMcpClient" | LC_ALL=C grep -c -F '"$runPid" | AgentsToolsRunProcessesBegan' ) $( rigCode "$rigSpawnInclude" | LC_ALL=C grep -c -F '"$warnRetryPid" | AgentsToolsRunProcessesBegan' )" "0 0 0 4 2 3"
+	"$( rigCode <( rigHarnessCat ) | grep -c -e 'sleep "\$toolTimeout" ; kill' ) $( rigCode "$rigMcpClient" | grep -c -e 'sleep "\$runBound" ; kill' ) $( rigCode "$rigSpawnInclude" | grep -c -e 'sleep 180 ; kill' ) $( rigCode <( rigHarnessCat ) | grep -c -F '"$harnessRunPid" | AgentsToolsRunProcessesBegan' ) $( rigCode "$rigMcpClient" | grep -c -F '"$runPid" | AgentsToolsRunProcessesBegan' ) $( rigCode "$rigSpawnInclude" | grep -c -F '"$warnRetryPid" | AgentsToolsRunProcessesBegan' )" "0 0 0 4 2 3"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ TOOLING WATCHDOGS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

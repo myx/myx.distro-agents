@@ -64,8 +64,8 @@ rigCase(){ ## name -- a fresh rig: the Dashboard with the group of the tokens an
 	for rigOne in "day day" "preset preset" "credential credential" "agent member" "routine routine" "weekday weekday" "hour hour" ; do
 		rigRows "${rigOne#* }" > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* }"
 		## what the tooling prints with --share: the same rows with the share and the peak share after them (the stand-in gives 0 0 but for the day), and with --average the averages
-		rigRows "${rigOne#* }" | LC_ALL=C awk -F'\t' -v OFS='\t' '{ print $0, 0, 0 ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* } --share"
-		rigRows "${rigOne#* }" | LC_ALL=C awk -F'\t' -v OFS='\t' '{ runCount = $3 + 0 ; print $1, $2, $3, ( runCount ? int($4 / runCount) : 0 ), ( runCount ? int($5 / runCount) : 0 ), ( runCount ? int($6 / runCount) : 0 ), ( runCount ? int($7 / runCount) : 0 ), 0, 0 ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* } --share --average"
+		rigRows "${rigOne#* }" | awk -F'\t' -v OFS='\t' '{ print $0, 0, 0 ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* } --share"
+		rigRows "${rigOne#* }" | awk -F'\t' -v OFS='\t' '{ runCount = $3 + 0 ; print $1, $2, $3, ( runCount ? int($4 / runCount) : 0 ), ( runCount ? int($5 / runCount) : 0 ), ( runCount ? int($6 / runCount) : 0 ), ( runCount ? int($7 / runCount) : 0 ), 0, 0 ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* } --share --average"
 	done
 	## the day, with the shares of the `in` tokens the tooling would print: 1000 and 3000 of 4000 (25 and 75), of the largest (33 and 100); the averages, which the stand-in picks apart from what a division would give (777 and 333, not 500 and 250)
 	printf 'tokens\t2026-10-18\t4\t1000\t2000000\t300000\t4000\t25\t33\ntokens\t2026-10-19\t6\t3000\t6000000\t900000\t12000\t75\t100\n' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day --share"
@@ -75,13 +75,13 @@ rigScript(){
 	rigOut="$( { printf 'tools bash %s\nwall 2026-10-13 02:30 +0000\nsize 140 40\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigCalled(){ ## words -- how many times the stand-in was started with exactly these words
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- the views stand in the group of the tokens, and in no other --"
@@ -239,7 +239,7 @@ keys RIGHT RIGHT RIGHT
 turn
 get downed
 RIGSCRIPT
-rigAssert "the hour chart is wider than the pane, so it PANS: viewLeft is not 0 after RIGHT" "$( rigVal tall.viewWidth | LC_ALL=C awk '$1 > 0 { print 1 ; }' ):$( rigVal downed.viewLeft | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' )" "1:1"
+rigAssert "the hour chart is wider than the pane, so it PANS: viewLeft is not 0 after RIGHT" "$( rigVal tall.viewWidth | awk '$1 > 0 { print 1 ; }' ):$( rigVal downed.viewLeft | awk '{ print ( $1 > 0 ) ; }' )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN TOKENS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

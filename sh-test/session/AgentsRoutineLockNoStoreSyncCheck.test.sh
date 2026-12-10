@@ -153,11 +153,11 @@ rigAcquire(){ ## the store, a name for this run
 		' rig-acquire "$rigInclude" \
 		> "$rigTmp/$acqName.out" 2>&1
 	printf '%s' "$?" > "$rigTmp/$acqName.rc"
-	printf 'sync=%s\n' "$( LC_ALL=C grep -c -x 'sync' "$rigRequests" 2> /dev/null || : )" > "$rigTmp/$acqName.requests"
+	printf 'sync=%s\n' "$( grep -c -x 'sync' "$rigRequests" 2> /dev/null || : )" > "$rigTmp/$acqName.requests"
 	## The count said beside every row it qualifies, so a reader takes the number off the run and never off a claim.
-	printf '  SYNC  %-9s %s sync request(s), state %s\n' "$acqName" "$( LC_ALL=C sed -n 's/^sync=//p' "$rigTmp/$acqName.requests" )" "$( cat "$rigTmp/$acqName.rc" )"
+	printf '  SYNC  %-9s %s sync request(s), state %s\n' "$acqName" "$( sed -n 's/^sync=//p' "$rigTmp/$acqName.requests" )" "$( cat "$rigTmp/$acqName.rc" )"
 	## A refusal says why, in the acquire's own words, so a red row is read and never guessed at.
-	[ "$( cat "$rigTmp/$acqName.rc" )" = "0" ] || { printf '  SAYS  %s\n' "$acqName" ; LC_ALL=C sed -n '1,4p' "$rigTmp/$acqName.out" | LC_ALL=C sed 's/^/        /' ; }
+	[ "$( cat "$rigTmp/$acqName.rc" )" = "0" ] || { printf '  SAYS  %s\n' "$acqName" ; sed -n '1,4p' "$rigTmp/$acqName.out" | sed 's/^/        /' ; }
 }
 
 export RIG_ITEM_NOTE RIG_REQUESTS RIG_REMOTE RIG_LOCK_VALUE RIG_SESSION
@@ -180,7 +180,7 @@ rigAssert "the store's branch is level with origin" \
 printf '  WALL  the acquire took %ss on the level path\n' "$rigBehindSeconds"
 
 echo "-- 2. the checkout is left clean, so no later commit carries a path of this --"
-rigAssert "the checkout reports nothing" "$( git -C "$rigStore" status --porcelain --untracked-files=all | LC_ALL=C awk 'END { print NR + 0 ; }' )" "0"
+rigAssert "the checkout reports nothing" "$( git -C "$rigStore" status --porcelain --untracked-files=all | awk 'END { print NR + 0 ; }' )" "0"
 
 echo "-- 3. control: a store with its own commit is refused the fast-forward, and the thread carries it --"
 printf 'this store own work\n' > "$rigStore/OWN.md"
@@ -204,8 +204,8 @@ git -C "$rigStore" add -A && git -C "$rigStore" commit -q -m "the lock write, it
 rigAcquire "$rigStore" ahead
 rigAssert "the lock is taken on a store ahead of origin" "$( cat "$rigTmp/ahead.rc" )" "0"
 rigAssert "the thread is asked for exactly one sync" "$( LC_ALL=C sed -n 's/^sync=\([0-9]*\)$/\1/p' "$rigTmp/ahead.requests" )" "1"
-rigAssert "this store's own lock commit is kept, not dropped by the fallback" "$( git -C "$rigStore" log --format=%s | LC_ALL=C grep -c -x 'the lock write, its push not landed' || : )" "1"
-rigAssert "and it reached origin, as the whole sync pushes what it is ahead by" "$( git -C "$rigRemote" log --format=%s main | LC_ALL=C grep -c -x 'the lock write, its push not landed' || : )" "1"
+rigAssert "this store's own lock commit is kept, not dropped by the fallback" "$( git -C "$rigStore" log --format=%s | grep -c -x 'the lock write, its push not landed' || : )" "1"
+rigAssert "and it reached origin, as the whole sync pushes what it is ahead by" "$( git -C "$rigRemote" log --format=%s main | grep -c -x 'the lock write, its push not landed' || : )" "1"
 
 echo "-- 5. a store behind origin holding work of its own elsewhere is no fallback: the fast-forward carries it --"
 git -C "$rigStore" checkout -q main 2> /dev/null || rigRefuse "the store could not stand on main"
@@ -221,8 +221,8 @@ echo "-- 6. a branch origin does not have is refused with its own reason, and le
 git -C "$rigStore" checkout -q -b rig-only 2> /dev/null || rigRefuse "the store own branch could not be made"
 rigAcquire "$rigStore" nobranch
 rigAssert "the acquire refuses on a branch origin has never seen" "$( cat "$rigTmp/nobranch.rc" )" "1"
-rigAssert "and the refusal names the branch it could not bring level" "$( LC_ALL=C grep -c -F 'could not be brought level with origin' "$rigTmp/nobranch.out" || : )" "1"
-rigAssert "nothing is left staged" "$( git -C "$rigStore" diff --cached --name-only | LC_ALL=C awk 'END { print NR + 0 ; }' )" "0"
+rigAssert "and the refusal names the branch it could not bring level" "$( grep -c -F 'could not be brought level with origin' "$rigTmp/nobranch.out" || : )" "1"
+rigAssert "nothing is left staged" "$( git -C "$rigStore" diff --cached --name-only | awk 'END { print NR + 0 ; }' )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE LOCK NO STORE SYNC CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

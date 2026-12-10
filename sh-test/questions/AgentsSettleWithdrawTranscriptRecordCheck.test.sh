@@ -99,15 +99,15 @@ rigRecordResolve(){
 }
 rigLines(){ ## -- the lines the transcript log holds now
 	[ -f "$rigLogPath" ] || { printf '0' ; return 0 ; }
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$rigLogPath"
+	awk 'END { print NR + 0 ; }' "$rigLogPath"
 }
 rigHas(){ ## fixed text -- yes or no, over the whole transcript log
 	[ -f "$rigLogPath" ] || { printf 'no' ; return 0 ; }
-	if LC_ALL=C grep -q -F -- "$1" "$rigLogPath" ; then printf 'yes' ; else printf 'no' ; fi
+	if grep -q -F -- "$1" "$rigLogPath" ; then printf 'yes' ; else printf 'no' ; fi
 }
 rigNewNaming(){ ## lines-before, fixed text -- how many of the lines added since carry it
 	[ -f "$rigLogPath" ] || { printf '0' ; return 0 ; }
-	LC_ALL=C awk -v from="$1" -v want="$2" 'NR > from && index( $0, want ) { hits++ } END { print hits + 0 }' "$rigLogPath"
+	awk -v from="$1" -v want="$2" 'NR > from && index( $0, want ) { hits++ } END { print hits + 0 }' "$rigLogPath"
 }
 rigField(){ ## file, field -- the record's own header value
 	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit }' "$1" 2> /dev/null
@@ -116,7 +116,7 @@ rigField(){ ## file, field -- the record's own header value
 echo "-- the positive control: a known writer's line lands in the acting run's transcript --"
 rigEnv bash "$rigTool" --append-transcript --team-member "$rigMember" --message "$rigControlText" --create \
 	< /dev/null > "$rigTmp/control.out" 2> "$rigTmp/control.err"
-rigAssert "the control wrote, so the session's transcript exists" "$( LC_ALL=C grep -c '^OK: appended to ' "$rigTmp/control.out" )" 1
+rigAssert "the control wrote, so the session's transcript exists" "$( grep -c '^OK: appended to ' "$rigTmp/control.out" )" 1
 rigLogPath="" ; rigResolved="no"
 rigRecordResolve && rigResolved="yes"
 rigAssert "the session's own pointer names a log file" "$rigResolved" yes
@@ -136,7 +136,7 @@ rigLinesBefore="$( rigLines )"
 rigWithdrawRc=0
 rigEnv bash "$rigTool" --settle-pending-reply --team-member "$rigMember" "$rigAskId" --reason "$rigReason" --withdraw \
 	< /dev/null > "$rigTmp/withdraw.out" 2> "$rigTmp/withdraw.err" || rigWithdrawRc=$?
-rigAssert "the withdraw says what it did" "$( LC_ALL=C grep -c -x -F "WITHDRAWN $rigAskId" "$rigTmp/withdraw.out" )" 1
+rigAssert "the withdraw says what it did" "$( grep -c -x -F "WITHDRAWN $rigAskId" "$rigTmp/withdraw.out" )" 1
 rigAssert "and the call ends 0" "$rigWithdrawRc" 0
 ## The close moves the record to pending/closed/, so a status in the open folder would be stale.
 rigClosedFile="$rigWs/.local/agents/pending/closed/$rigAskId.md"

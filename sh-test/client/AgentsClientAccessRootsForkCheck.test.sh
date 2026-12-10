@@ -32,7 +32,7 @@ rigAssert "every member, the linked one where it leads, trash skipped" "$( rigSe
 
 echo "-- 2. no process per member --"
 rigSet "$rigTmp/trace" > /dev/null
-rigAssert "pwd -P commands in the traced set" "$( LC_ALL=C grep -c '^++* pwd -P' "$rigTmp/trace" )" 0
+rigAssert "pwd -P commands in the traced set" "$( grep -c '^++* pwd -P' "$rigTmp/trace" )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ CLIENT ACCESS ROOTS FORK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

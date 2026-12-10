@@ -25,9 +25,9 @@ rigMachineSetup
 rigProject=myx/myx.distro-agents
 rigTesting(){ local testingScript="$rigScript" ; rigScript=DistroAgentsTesting ; rigOp "$@" ; rigScript="$testingScript" ; }
 rigTools(){ local toolsScript="$rigScript" ; rigScript=DistroAgentsTools ; rigOp "$@" ; rigScript="$toolsScript" ; }
-rigHas(){ LC_ALL=C grep -c -F -- "$1" "$2" || : ; }
-rigHolds(){ ls "$rigQueue/$1" 2> /dev/null | LC_ALL=C grep -c -e '\.request$' -e '\.result$' || : ; }
-rigField(){ LC_ALL=C sed -n "s/^$2: //p" "$1" | LC_ALL=C sed -n 1p ; }
+rigHas(){ grep -c -F -- "$1" "$2" || : ; }
+rigHolds(){ ls "$rigQueue/$1" 2> /dev/null | grep -c -e '\.request$' -e '\.result$' || : ; }
+rigField(){ LC_ALL=C sed -n "s/^$2: //p" "$1" | sed -n 1p ; }
 
 echo "-- 1. the operation exists --"
 rigTesting "$rigTmp/h1" --help-syntax --run-all-nightly-regressions
@@ -41,7 +41,7 @@ rigTesting "$rigTmp/r2" --test-register RigTwo --project "$rigProject" --script 
 rigTesting "$rigTmp/a1" --run-all-nightly-regressions
 rigFile="$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/a1.out" ).request"
 rigAssert "it enqueues exactly the eligible tests, by the acting member, with the reason" \
-	"$rigRc $( LC_ALL=C sed -n 's/^test: //p' "$rigFile" | LC_ALL=C tr '\n' ' ' )$( rigField "$rigFile" by ) $( rigField "$rigFile" why )" \
+	"$rigRc $( sed -n 's/^test: //p' "$rigFile" | LC_ALL=C tr '\n' ' ' )$( rigField "$rigFile" by ) $( rigField "$rigFile" why )" \
 	"0 RigOne RigTwo magic-tester the nightly regressions of the testbed"
 rigAs=""
 
@@ -50,7 +50,7 @@ rigTools "$rigTmp/d1" --retest-drain
 rigTesting "$rigTmp/u1" --test-update RigTwo --nightly no
 rigTesting "$rigTmp/a2" --run-all-nightly-regressions
 rigFile="$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/a2.out" ).request"
-rigAssert "only the flagged test is enqueued" "$rigRc $( LC_ALL=C sed -n 's/^test: //p' "$rigFile" | LC_ALL=C tr '\n' ' ' )" "0 RigOne "
+rigAssert "only the flagged test is enqueued" "$rigRc $( sed -n 's/^test: //p' "$rigFile" | LC_ALL=C tr '\n' ' ' )" "0 RigOne "
 
 echo "-- 4. with none eligible, nothing is enqueued --"
 rigTools "$rigTmp/d2" --retest-drain

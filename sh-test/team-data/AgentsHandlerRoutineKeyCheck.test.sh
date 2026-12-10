@@ -39,14 +39,14 @@ rigRun(){ ## kind, file
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" USER=rigacct PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 		MDAT_SKILLSET_ROOT="$rigSkillsRoot" bash "$rigTool" --intern-doc-validate "$1" "$2" ) > "$rigTmp/said.out" 2> "$rigTmp/said.err" < /dev/null || rigRc=$?
 }
-rigRules(){ LC_ALL=C sed -n -E 's/^.*:[0-9]+: ((report-)?contract-[a-z-]+): .*$/\1/p' "$rigTmp/said.out" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' ; }
-rigHas(){ LC_ALL=C grep -c -F -- "$1" "$rigTmp/said.out" || : ; }
+rigRules(){ LC_ALL=C sed -n -E 's/^.*:[0-9]+: ((report-)?contract-[a-z-]+): .*$/\1/p' "$rigTmp/said.out" | LC_ALL=C tr '\n' ' ' | sed 's/ $//' ; }
+rigHas(){ grep -c -F -- "$1" "$rigTmp/said.out" || : ; }
 rigTask(){ ## file name, the lines after owner
 	local taskName="$1" ; shift
 	printf '%s\n' '---' 'document-contract: board-item.task' 'type: task' 'from: keeper-rig' 'date: 2026-10-01 10:00 +0300' 'owner: keeper-rig' "$@" '---' '# Task: a matter' '' 'The work.' > "$rigD/$taskName"
 }
 ## The contract of the rig: the package's task contract with the key as a row beside review-by, and the form listed.
-LC_ALL=C awk '{ print ; } /^\| `review-by` \|/ { print "| `handler-routine` | optional | member | `routine` | The routine that runs this item'"'"'s next iteration, in place of its type'"'"'s default. |" }' \
+awk '{ print ; } /^\| `review-by` \|/ { print "| `handler-routine` | optional | member | `routine` | The routine that runs this item'"'"'s next iteration, in place of its type'"'"'s default. |" }' \
 	"$rigTemplates/board-item.task.contract.format.md" > "$rigSkills/magic-team/contracts/board-item.task.contract.format.md"
 printf -- '---\nexecutors: keeper-rig\nmaintainers: keeper-rig\nrequires-session-kind: standalone\n---\n# a rig routine\n' > "$rigSkills/magic-team/magic-team.rigchange.routine.md"
 rigName=task-20261001T1000Z-a-matter.md
@@ -73,7 +73,7 @@ echo "-- 4. a contract that does not name the key says so and refuses nothing --
 ## THE RUN'S OWN CONTRACT, WITHOUT THE ROW: the package's task contract now names `handler-routine`, so a rig that leans on the
 ## package lacking it tests nothing. This one is the package's contract with the row taken out, so the key really is unknown.
 mkdir -p "$rigTmp/none/magic-team/contracts"
-LC_ALL=C awk '! /^\| `handler-routine` \|/' "$rigTemplates/board-item.task.contract.format.md" > "$rigTmp/none/magic-team/contracts/board-item.task.contract.format.md"
+awk '! /^\| `handler-routine` \|/' "$rigTemplates/board-item.task.contract.format.md" > "$rigTmp/none/magic-team/contracts/board-item.task.contract.format.md"
 rigSkillsRoot="$rigTmp/none"
 rigTask "$rigName" 'handler-routine: magic-team.nosuch.routine.md'; rigRun board-item.task "$rigD/$rigName"
 rigSkillsRoot="$rigSkills"

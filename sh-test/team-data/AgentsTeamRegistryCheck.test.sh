@@ -73,28 +73,28 @@ printf '%s\t%s\t%s\t%s\t%s\n' \
 
 echo "-- the installer writes the registries and the index, never into a vendor folder --"
 rigRun --install-skillset-symlinks > "$rigTmp/install.out" 2>&1
-rigAssert "the install wrote the member index" "$( LC_ALL=C grep -c 'member index written' "$rigTmp/install.out" )" 1
-rigAssert "no registry file in any vendor link folder" "$( ls -a "$rigWs/.claude/skills" "$rigWs/.agents/skills" 2>/dev/null | LC_ALL=C grep -c 'linked\.' )" 0
+rigAssert "the install wrote the member index" "$( grep -c 'member index written' "$rigTmp/install.out" )" 1
+rigAssert "no registry file in any vendor link folder" "$( ls -a "$rigWs/.claude/skills" "$rigWs/.agents/skills" 2>/dev/null | grep -c 'linked\.' )" 0
 rigAssert "the workspace registry: one row per bundled member, rules row included" \
-	"$( LC_ALL=C awk -F'\t' -v r="$rigWs" '$2 == r && NF == 5 && $3 != "rules-symlink" { print $1 ; }' "$rigWs/.local/agents/members.registry" | LC_ALL=C sort -u )" "$rigBundled"
+	"$( awk -F'\t' -v r="$rigWs" '$2 == r && NF == 5 && $3 != "rules-symlink" { print $1 ; }' "$rigWs/.local/agents/members.registry" | LC_ALL=C sort -u )" "$rigBundled"
 rigAssert "its rows carry the member directory" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "magic-team" { print $5 ; }' "$rigWs/.local/agents/members.registry" )" "$rigBundle/magic-team"
+	"$( awk -F'\t' '$1 == "magic-team" { print $5 ; }' "$rigWs/.local/agents/members.registry" )" "$rigBundle/magic-team"
 rigRun --install-skillset-symlinks --scope user-home > "$rigTmp/install-home.out" 2>&1
-rigAssert "no registry file in any home vendor folder" "$( ls -a "$rigHome/.claude/skills" "$rigHome/.agents/skills" "$rigHome/.copilot/skills" 2>/dev/null | LC_ALL=C grep -c 'linked\.' )" 0
+rigAssert "no registry file in any home vendor folder" "$( ls -a "$rigHome/.claude/skills" "$rigHome/.agents/skills" "$rigHome/.copilot/skills" 2>/dev/null | grep -c 'linked\.' )" 0
 rigAssert "the machine-wide registry: this workspace's rows added, the other's kept" \
-	"$( LC_ALL=C awk -F'\t' -v r="$rigWs" '$2 == r { n++ ; } $2 != r { o++ ; } END { print n + 0, o + 0 ; }' "$rigShared" )" "$( printf '%s\n' "$rigBundled" | LC_ALL=C grep -c . ) 3"
+	"$( awk -F'\t' -v r="$rigWs" '$2 == r { n++ ; } $2 != r { o++ ; } END { print n + 0, o + 0 ; }' "$rigShared" )" "$( printf '%s\n' "$rigBundled" | grep -c . ) 3"
 
 echo "-- the member index: this workspace's own members only, each name once --"
 rigIndex="$rigWs/.local/agents/members.index"
 rigAssert "own members, in the index" \
-	"$( LC_ALL=C awk -F'\t' '$3 == r' r="$rigWs" "$rigIndex" | cut -f1 | LC_ALL=C sort -u )" "$rigBundled"
+	"$( awk -F'\t' '$3 == r' r="$rigWs" "$rigIndex" | cut -f1 | LC_ALL=C sort -u )" "$rigBundled"
 rigAssert "the index holds only this workspace's own rows" \
-	"$( LC_ALL=C awk -F'\t' '$3 != r' r="$rigWs" "$rigIndex" | LC_ALL=C grep -c . )" 0
+	"$( awk -F'\t' '$3 != r' r="$rigWs" "$rigIndex" | grep -c . )" 0
 rigAssert "the bundled magic-coordinator wins over the other workspace's copy" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "magic-coordinator" { print $2 ; }' "$rigIndex" )" "$rigBundle/magic-coordinator"
+	"$( awk -F'\t' '$1 == "magic-coordinator" { print $2 ; }' "$rigIndex" )" "$rigBundle/magic-coordinator"
 rigAssert "a member only another workspace publishes has no row in the index" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "keeper-rig"' "$rigIndex" | LC_ALL=C grep -c . )" 0
-rigAssert "each name once" "$( cut -f1 "$rigIndex" | LC_ALL=C sort | uniq -d | LC_ALL=C grep -c . )" 0
+	"$( awk -F'\t' '$1 == "keeper-rig"' "$rigIndex" | grep -c . )" 0
+rigAssert "each name once" "$( cut -f1 "$rigIndex" | LC_ALL=C sort | uniq -d | grep -c . )" 0
 ## The rig is a test tree, a sandbox, where a link into a source tree is never made (AgentsToolsLinkMake): a slot whose member is in a
 ## source tree holds a copy of it, and any other holds a link to it.
 rigSlotReaches(){ ## slot, member directory -- `reaches` where the slot is that link, or a copy of that directory
@@ -125,10 +125,10 @@ rm -rf -- "$rigWs/.local/agents/members/magic-coordinator"
 ln -s "$rigTmp/copy/magic-coordinator" "$rigWs/.local/agents/members/magic-coordinator"
 printf 'keeper-rig\t%s\t%s\tsource-symlink\n' "$rigOther/source/ns/skillset/keeper-rig" "$rigOther" >> "$rigIndex"
 rigAssert "control: the planted foreign link and row are there before the rewrite" \
-	"$( readlink "$rigWs/.local/agents/members/keeper-rig" ) $( LC_ALL=C grep -c '^keeper-rig' "$rigIndex" )" "$rigOther/source/ns/skillset/keeper-rig 1"
+	"$( readlink "$rigWs/.local/agents/members/keeper-rig" ) $( grep -c '^keeper-rig' "$rigIndex" )" "$rigOther/source/ns/skillset/keeper-rig 1"
 ( . "$rigHere/team-data/AgentsTools.TeamRegistry.include" ; HOME="$rigHome" AgentsToolsTeamMemberIndexWrite "$rigWs" )
 rigAssert "the rewrite removed the foreign link and the foreign row" \
-	"$( [ -L "$rigWs/.local/agents/members/keeper-rig" ] && printf link || printf none ) $( LC_ALL=C grep -c '^keeper-rig' "$rigIndex" )" "none 0"
+	"$( [ -L "$rigWs/.local/agents/members/keeper-rig" ] && printf link || printf none ) $( grep -c '^keeper-rig' "$rigIndex" )" "none 0"
 rigAssert "and replaced an own member's link to another workspace's copy with its own" \
 	"$( rigSlotReaches "$rigWs/.local/agents/members/magic-coordinator" "$rigBundle/magic-coordinator" )" "reaches"
 
@@ -143,7 +143,7 @@ rigMembers(){ ## purpose
 rigAssert "acting members: the index's directories, a re-pointed home link ignored" \
 	"$( rigMembers acting | LC_ALL=C grep -c "$rigTmp/copy" )" 0
 rigAssert "readable members are this workspace's own: the other workspace's member is granted by its own" \
-	"$( rigMembers readable | LC_ALL=C grep -c "keeper-rig" )" 0
+	"$( rigMembers readable | grep -c "keeper-rig" )" 0
 ## A link is read through to its member's directory; a copy is the member's directory in this tree.
 rigOwnReadable="$rigBundle/magic-coordinator"
 [ -L "$rigWs/.local/agents/members/magic-coordinator" ] || rigOwnReadable="$rigWs/.local/agents/members/magic-coordinator"
@@ -151,19 +151,19 @@ rigAssert "control: readable members hold this workspace's own" \
 	"$( rigMembers readable | LC_ALL=C grep -c -x -e "$rigOwnReadable" )" 1
 ( . "$rigHere/team-data/AgentsTools.TeamRegistry.include" ; HOME="$rigHome" AgentsToolsTeamMemberIndexWrite "$rigWs" )
 rigAssert "a rebuilt index still ignores the vendor folders" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "magic-coordinator" { print $2 ; }' "$rigIndex" )" "$rigBundle/magic-coordinator"
+	"$( awk -F'\t' '$1 == "magic-coordinator" { print $2 ; }' "$rigIndex" )" "$rigBundle/magic-coordinator"
 ## A copy drifts here; a link is never written through, since its far end is the member's own source.
 [ -L "$rigWs/.local/agents/members/magic-coordinator" ] || printf 'rig drift\n' >> "$rigWs/.local/agents/members/magic-coordinator/SKILL.md"
 rigRewriteRc=0 ; ( . "$rigHere/team-data/AgentsTools.TeamRegistry.include" ; HOME="$rigHome" AgentsToolsTeamMemberIndexWrite "$rigWs" ) 2> "$rigTmp/rewrite.err" || rigRewriteRc=$?
 rigAssert "a rewrite keeps each own slot reaching its member, a drifted copy refreshed, and succeeds" \
-	"$rigRewriteRc $( rigSlotReaches "$rigWs/.local/agents/members/magic-coordinator" "$rigBundle/magic-coordinator" ) $( LC_ALL=C grep -c 'real content' "$rigTmp/rewrite.err" )" "0 reaches 0"
+	"$rigRewriteRc $( rigSlotReaches "$rigWs/.local/agents/members/magic-coordinator" "$rigBundle/magic-coordinator" ) $( grep -c 'real content' "$rigTmp/rewrite.err" )" "0 reaches 0"
 
 echo "-- the resolver, the grants, the tags and the workspace list read the new files --"
-rigAssert "the user-home install registers no workspace: registration is the update's own step" "$( ls "$rigHome/.agents/magic-team" 2>/dev/null | LC_ALL=C grep -c -e directories -e known-workspaces )" 0
+rigAssert "the user-home install registers no workspace: registration is the update's own step" "$( ls "$rigHome/.agents/magic-team" 2>/dev/null | grep -c -e directories -e known-workspaces )" 0
 rigRun --owner-workspace-upsert "$rigOther" >/dev/null 2>&1
 rigAssert "the upsert writes this workspace's own registry: its own row, then the owner row" \
-	"$( LC_ALL=C awk -F'\t' '{ printf "%s:%s:%s ", $1, $2, $5 ; }' "$rigWs/.local/agents/directories.registry" 2>/dev/null )" "ws-here:workspace:workspace ws-other:workspace:owner "
-rigAssert "and the machine-wide pointers name both, under this workspace's root" "$( LC_ALL=C awk -F'\t' -v r="$rigWs" '$2 == r' "$rigHome/.agents/magic-team/directories.registry" 2>/dev/null | LC_ALL=C grep -c . )" 2
+	"$( awk -F'\t' '{ printf "%s:%s:%s ", $1, $2, $5 ; }' "$rigWs/.local/agents/directories.registry" 2>/dev/null )" "ws-here:workspace:workspace ws-other:workspace:owner "
+rigAssert "and the machine-wide pointers name both, under this workspace's root" "$( awk -F'\t' -v r="$rigWs" '$2 == r' "$rigHome/.agents/magic-team/directories.registry" 2>/dev/null | grep -c . )" 2
 rigAssert "and no list is written beside the vendor links" "$( [ -e "$rigHome/.claude/skills/.human-owner.workspaces.md" ] && printf yes || printf no )" no
 rigAssert "the resolver switches to the workspace publishing the member's source" \
 	"$( env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/member/AgentsTools.MemberWorkspace.include" ; AgentsToolsMemberWorkspaceResolve keeper-rig --rig' 2>&1 )" "$rigOther"
@@ -214,24 +214,24 @@ rigSlotRun(){ ## workspace, origin -- one user-home pass into the rig slots; out
 		' > "$rigTmp/slot.out" 2>&1 || rigSlotRc=$?
 }
 rigSlotRows(){ ## member -- that member's rows in the slot HOME's registry: workspace basename and kind
-	LC_ALL=C awk -F'\t' -v m="$1" '$1 == m { w = $2 ; sub( /.*\//, "", w ) ; print w ":" $3 ; }' "$rigSlotHome/.agents/magic-team/members.registry" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
+	awk -F'\t' -v m="$1" '$1 == m { w = $2 ; sub( /.*\//, "", w ) ; print w ":" $3 ; }' "$rigSlotHome/.agents/magic-team/members.registry" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
 }
 rigSrcBundle="$rigSrcWs/source/myx/myx.distro-agents/skillset/magic-team"
 rigSlotRun "$rigSrcWs" "$rigSrcWs/source"
-rigAssert "control: the source workspace's pass ran clean, rc 0 and no error line of the install" "$rigSlotRc $( LC_ALL=C grep -c '⛔.*--install-skillset-symlinks' "$rigTmp/slot.out" )" "0 0"
+rigAssert "control: the source workspace's pass ran clean, rc 0 and no error line of the install" "$rigSlotRc $( grep -c '⛔.*--install-skillset-symlinks' "$rigTmp/slot.out" )" "0 0"
 rigAssert "a slot on another workspace's installed copy is taken by the workspace holding the member in its source" \
 	"$( readlink "$rigSlots/magic-coordinator" )" "$rigSrcBundle/magic-coordinator"
 rigAssert "and that workspace registers the slot, as its source" "$( rigSlotRows magic-coordinator )" "ws-src:source-symlink "
 rigAssert "a slot on another workspace's source copy is kept" "$( readlink "$rigSlots/magic-architect" )" "$rigOtherSrc/magic-architect"
 rigAssert "with one warning, naming both copies" \
-	"$( LC_ALL=C grep -c 'two source copies' "$rigTmp/slot.out" ) $( LC_ALL=C grep 'two source copies' "$rigTmp/slot.out" | LC_ALL=C grep -c -F -e "$rigOtherSrc/magic-architect" | LC_ALL=C tr -d ' ' )$( LC_ALL=C grep 'two source copies' "$rigTmp/slot.out" | LC_ALL=C grep -c -F -e "$rigSrcBundle/magic-architect" )" "1 11"
+	"$( grep -c 'two source copies' "$rigTmp/slot.out" ) $( LC_ALL=C grep 'two source copies' "$rigTmp/slot.out" | grep -c -F -e "$rigOtherSrc/magic-architect" | LC_ALL=C tr -d ' ' )$( LC_ALL=C grep 'two source copies' "$rigTmp/slot.out" | grep -c -F -e "$rigSrcBundle/magic-architect" )" "1 11"
 rigAssert "and the source workspace's own copy is registered beside it" "$( rigSlotRows magic-architect )" "ws-src:source-symlink "
 rigAssert "a free slot is linked to the source as before" "$( readlink "$rigSlots/magic-tester" )" "$rigSrcBundle/magic-tester"
 rigSlotRun "$rigInstWs" "$rigInstWs/.local"
-rigAssert "control: the installed-copy workspace's pass ran clean, rc 0 and no error line of the install" "$rigSlotRc $( LC_ALL=C grep -c '⛔.*--install-skillset-symlinks' "$rigTmp/slot.out" )" "0 0"
+rigAssert "control: the installed-copy workspace's pass ran clean, rc 0 and no error line of the install" "$rigSlotRc $( grep -c '⛔.*--install-skillset-symlinks' "$rigTmp/slot.out" )" "0 0"
 rigAssert "an installed-copy workspace never takes a slot from a source workspace" \
 	"$( readlink "$rigSlots/magic-coordinator" ):$( readlink "$rigSlots/magic-tester" )" "$rigSrcBundle/magic-coordinator:$rigSrcBundle/magic-tester"
-rigAssert "and says nothing of two source copies" "$( LC_ALL=C grep -c 'two source copies' "$rigTmp/slot.out" )" 0
+rigAssert "and says nothing of two source copies" "$( grep -c 'two source copies' "$rigTmp/slot.out" )" 0
 rigAssert "every copy stays listed in the machine registry, one row per member and workspace" "$( rigSlotRows magic-coordinator )" "ws-inst:.local-symlink ws-src:source-symlink "
 rm -f "$rigSlots/magic-tester" ; mkdir -p "$rigSlots/magic-tester" ; printf 'real\n' > "$rigSlots/magic-tester/rig-real.txt"
 rigSlotRun "$rigSrcWs" "$rigSrcWs/source"
@@ -273,42 +273,42 @@ rigGrantRun(){ ## op and arguments... -- the tool in gws-one under the grants HO
 		' rig "$@" > "$rigTmp/grants.out" 2>&1 || rigGrantRc=$?
 }
 rigGrantRows(){ ## file, member -- that member rows, the member cut and Edit or Read made neutral, sorted
-	LC_ALL=C awk -F: -v wantMember="$2" '$1 == wantMember { sub( /^[^:]*:/, "" ) ; sub( /:(Read|Edit)\(/, ":GRANT(" ) ; print ; }' "$1" 2>/dev/null | LC_ALL=C sort
+	awk -F: -v wantMember="$2" '$1 == wantMember { sub( /^[^:]*:/, "" ) ; sub( /:(Read|Edit)\(/, ":GRANT(" ) ; print ; }' "$1" 2>/dev/null | LC_ALL=C sort
 }
 rigGrantRoots(){ ## producer and arguments -- one access-root producer in gws-one under the grants HOME
 	env -i HOME="$rigGHome" PATH=/usr/bin:/bin MMDAPP="$rigG1" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.include" ; "$@"' rig "$@"
 }
 rigCount(){ ## fixed text, file -- how many times it occurs
-	LC_ALL=C grep -o -F -e "$1" "$2" 2>/dev/null | LC_ALL=C grep -c .
+	LC_ALL=C grep -o -F -e "$1" "$2" 2>/dev/null | grep -c .
 }
 rigGrantRun --owner-workspace-upsert "$rigG1"
 rigGrantRun --owner-workspace-upsert "$rigG2"
 rigGrantDeclares "magic-team:permissions:workspace:.:allow-read:keeper-o:ronly/**"
 ## The registry is --make-agents-indices's; --install-claude-permissions projects it.
 rigGrantRun --make-agents-indices
-rigAssert "control: the registry was written on a trusted scan, rc 0" "$rigGrantRc $( LC_ALL=C grep -c 'make-agents-indices: wrote .*permissions.registry' "$rigTmp/grants.out" )" "0 1"
+rigAssert "control: the registry was written on a trusted scan, rc 0" "$rigGrantRc $( grep -c 'make-agents-indices: wrote .*permissions.registry' "$rigTmp/grants.out" )" "0 1"
 ## Settings an earlier run left: the Edit it projected for a registry row, with no record of it,
 ## and an entry of the user's own.
 mkdir -p "$rigGHome/.claude"
 printf '{"permissions": {"allow": ["Edit(/%s/shared/**)", "Read(//rig-user/own/**)"]}}\n' "$rigG1" > "$rigGSettings"
 rigGrantRun --install-claude-permissions
-rigAssert "control: the install ran, rc 0" "$rigGrantRc $( LC_ALL=C grep -c 'claude permissions installed' "$rigTmp/grants.out" )" "0 1"
+rigAssert "control: the install ran, rc 0" "$rigGrantRc $( grep -c 'claude permissions installed' "$rigTmp/grants.out" )" "0 1"
 ## A namespace grant applies in every tooling workspace: `.` and `*` both name the one
 ## namespace here, so one row each in gws-one and gws-two, the same row never twice.
 rigAssert "control: allow-write rows for every scope, its selectors resolved" \
-	"$( LC_ALL=C awk -F: '$1 == "keeper-w" { print $3 ; }' "$rigGReg" | LC_ALL=C sort | uniq -c | LC_ALL=C awk '{ printf "%s:%s ", $2, $1 ; }' )" "namespace:2 project:1 workspace:4 "
+	"$( awk -F: '$1 == "keeper-w" { print $3 ; }' "$rigGReg" | LC_ALL=C sort | uniq -c | awk '{ printf "%s:%s ", $2, $1 ; }' )" "namespace:2 project:1 workspace:4 "
 rigAssert "a namespace grant applies in every tooling workspace" \
-	"$( LC_ALL=C grep -c -F -e "keeper-w:gws-one:namespace:Edit(/$rigG1/source/rig/**)" -e "keeper-w:gws-one:namespace:Edit(/$rigG2/source/rig/**)" "$rigGReg" )" 2
+	"$( grep -c -F -e "keeper-w:gws-one:namespace:Edit(/$rigG1/source/rig/**)" -e "keeper-w:gws-one:namespace:Edit(/$rigG2/source/rig/**)" "$rigGReg" )" 2
 rigAssert "allow-read rows are the allow-write rows, scope by scope and root by root, the verb aside" \
 	"$( rigGrantRows "$rigGReg" keeper-r )" "$( rigGrantRows "$rigGReg" keeper-w )"
 rigAssert "every allow-read row is Read, none Edit or Write" \
-	"$( LC_ALL=C awk -F: '$1 == "keeper-r" || $1 == "keeper-o"' "$rigGReg" | LC_ALL=C grep -c ':Read(' ) $( LC_ALL=C awk -F: '$1 == "keeper-r" || $1 == "keeper-o"' "$rigGReg" | LC_ALL=C grep -c -e ':Edit(' -e ':Write(' )" "8 0"
+	"$( awk -F: '$1 == "keeper-r" || $1 == "keeper-o"' "$rigGReg" | grep -c ':Read(' ) $( awk -F: '$1 == "keeper-r" || $1 == "keeper-o"' "$rigGReg" | grep -c -e ':Edit(' -e ':Write(' )" "8 0"
 rigAssert "control: the provenance tags span own, explicit and wildcard" \
-	"$( LC_ALL=C awk -F: '$1 == "keeper-w" { print $3 ; }' "$rigGTags" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "explicit own wildcard "
+	"$( awk -F: '$1 == "keeper-w" { print $3 ; }' "$rigGTags" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "explicit own wildcard "
 rigAssert "allow-read roots are tagged as the allow-write roots are" \
 	"$( rigGrantRows "$rigGTags" keeper-r )" "$( rigGrantRows "$rigGTags" keeper-w )"
 rigAssert "a lone allow-read is one Read row, for its own member" \
-	"$( LC_ALL=C awk -F: '$1 == "keeper-o"' "$rigGReg" )" "keeper-o:gws-one:workspace:Read(/$rigG1/ronly/**)"
+	"$( awk -F: '$1 == "keeper-o"' "$rigGReg" )" "keeper-o:gws-one:workspace:Read(/$rigG1/ronly/**)"
 ## No file grant is written into the settings: the PreToolUse hooks decide.
 rigAssert "the settings carry no file grant for it, Read, Edit or Write" "$( rigCount "Read(/$rigG1/ronly" "$rigGSettings" ) $( rigCount "Edit(/$rigG1/ronly" "$rigGSettings" ) $( rigCount "Write(/$rigG1/ronly" "$rigGSettings" )" "0 0 0"
 rigAssert "nor for the allow-write and allow-read grants beside it" \
@@ -321,17 +321,17 @@ cp "$rigGSettings" "$rigTmp/grants.settings.first"
 rigGrantRun --install-claude-permissions
 rigAssert "a second run changes nothing" "$rigGrantRc $( cmp -s "$rigTmp/grants.settings.first" "$rigGSettings" && printf same || printf changed )" "0 same"
 rigAssert "our read-grant roots name it for its member" "$( rigGrantRoots AgentsToolsClientAccessReadGrantRoots keeper-o )" "$rigG1/ronly"
-rigAssert "it joins the read roots a client is granted" "$( rigGrantRoots AgentsToolsClientAccessRoots "$rigG1" "" | LC_ALL=C grep -c -x -F "$rigG1/ronly" )" 1
+rigAssert "it joins the read roots a client is granted" "$( rigGrantRoots AgentsToolsClientAccessRoots "$rigG1" "" | grep -c -x -F "$rigG1/ronly" )" 1
 rigAssert "it is no write root of its member" "$( rigGrantRoots AgentsToolsClientAccessGrantRoots keeper-o )" ""
-rigAssert "nor of the union a writer with no member gets" "$( rigGrantRoots AgentsToolsClientAccessGrantRoots | LC_ALL=C grep -c -F "/ronly" )" 0
-rigAssert "control: the allow-write root is a write root" "$( rigGrantRoots AgentsToolsClientAccessGrantRoots keeper-w | LC_ALL=C grep -c -x -F "$rigG1/shared" )" 1
+rigAssert "nor of the union a writer with no member gets" "$( rigGrantRoots AgentsToolsClientAccessGrantRoots | grep -c -F "/ronly" )" 0
+rigAssert "control: the allow-write root is a write root" "$( rigGrantRoots AgentsToolsClientAccessGrantRoots keeper-w | grep -c -x -F "$rigG1/shared" )" 1
 rigAssert "its root carries the provenance tag an allow-write root here would" "$( rigGrantRoots AgentsToolsClientAccessRootTag "$rigG1/ronly" )" own
 ## A malformed verb, beside the good ones: refused, the scan untrusted, nothing rewritten.
 cp "$rigGReg" "$rigTmp/grants.reg.before"
 rigGrantRefusal(){ ## malformed verb -- rc, its refusal count, the untrusted warning count, the registry kept or not | the refusal, its verb made neutral
 	printf '%s %s %s %s|%s' "$rigGrantRc" \
 		"$( LC_ALL=C grep -c "unsupported permissions verb in .*: $1 (" "$rigTmp/grants.out" )" \
-		"$( LC_ALL=C grep -c 'declared allow-write was not determined' "$rigTmp/grants.out" )" \
+		"$( grep -c 'declared allow-write was not determined' "$rigTmp/grants.out" )" \
 		"$( cmp -s "$rigGReg" "$rigTmp/grants.reg.before" && printf kept || printf rewritten )" \
 		"$( LC_ALL=C grep 'unsupported permissions verb' "$rigTmp/grants.out" | LC_ALL=C sed "s/$1/VERB/g" )"
 }

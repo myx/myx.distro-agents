@@ -28,7 +28,7 @@
 ## setup.feature-* of mdci-packages-myx, as before. A declared name wins over the folder of the same name.
 AgentsToolsManagerFeatureDeclared(){ ## -- `<name><TAB><folder>` a line, the features this workspace's distro declares
 	type AgentsDistroDeclaresCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.include"
-	AgentsDistroDeclaresCut "${MMDAPP%/}" 'mdci-installable:feature' 2> /dev/null | LC_ALL=C awk -v origin="$MDLT_ORIGIN" '
+	AgentsDistroDeclaresCut "${MMDAPP%/}" 'mdci-installable:feature' 2> /dev/null | awk -v origin="$MDLT_ORIGIN" '
 		NF >= 2 && $2 != "" && !( $2 in seen ) { seen[$2] = 1 ; print $2 "\t" origin "/" $1 ; }' || :
 }
 AgentsToolsManagerFeatureDir(){ ## feature -- its folder: the project that declares it, else the folder of its name under the features' root

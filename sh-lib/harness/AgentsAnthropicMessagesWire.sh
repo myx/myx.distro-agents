@@ -111,7 +111,7 @@ AgentsWireAssistantToolCallsRecord(){ ## the core's assembled calls (this wire d
 	while [ "$recordIdx" -lt "$recordCount" ] ; do
 		recordId="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx.id" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 		recordName=""
-		[ -z "$recordId" ] || recordName="$( printf '%s\n' "$2" | LC_ALL=C awk -F'\t' -v wantId="$recordId" '$1 == wantId && ! nameFound { print $2 ; nameFound = 1 ; }' )" || :
+		[ -z "$recordId" ] || recordName="$( printf '%s\n' "$2" | awk -F'\t' -v wantId="$recordId" '$1 == wantId && ! nameFound { print $2 ; nameFound = 1 ; }' )" || :
 		if [ -z "$recordName" ] ; then
 			recordRaw="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path="content.$recordIdx" -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
 		else
@@ -276,7 +276,7 @@ AgentsWireStreamConsume(){
 				esac
 			;;
 		esac
-	done < <( agentsWireStreamScratch="$harnessScratch" agentsWireStreamSeen="$blockSeen" agentsWireStreamFlags="$-" LC_ALL=C awk \
+	done < <( agentsWireStreamScratch="$harnessScratch" agentsWireStreamSeen="$blockSeen" agentsWireStreamFlags="$-" awk \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsAnthropicMessagesStream.awk" )
 }

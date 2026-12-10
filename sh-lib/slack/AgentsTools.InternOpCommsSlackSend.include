@@ -93,8 +93,8 @@ case "$1" in
 			local dutyTold=""
 			case " $* " in *" --told "*) dutyTold="argv" ;; esac
 			if [ -z "$dutyTold" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -f "${MDAT_SPAWN_SANDBOX_ROOT:-}/${MDAT_SPAWN_SESSION_ID:-}.spawn.md" ] \
-				&& LC_ALL=C grep -q -x 'day-first: yes' "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md" 2> /dev/null \
-				&& ! LC_ALL=C awk -F '\t' -v wantRun="$MDAT_SPAWN_SESSION_ID" '$3 == "magic-team" && $NF == wantRun { hitFound = 1 ; exit ; } END { exit hitFound ? 0 : 1 ; }' "$MMDAPP/.local/agents/comms-slack-send.$( date -u +%Y-%m ).log" 2> /dev/null ; then
+				&& grep -q -x 'day-first: yes' "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md" 2> /dev/null \
+				&& ! awk -F '\t' -v wantRun="$MDAT_SPAWN_SESSION_ID" '$3 == "magic-team" && $NF == wantRun { hitFound = 1 ; exit ; } END { exit hitFound ? 0 : 1 ; }' "$MMDAPP/.local/agents/comms-slack-send.$( date -u +%Y-%m ).log" 2> /dev/null ; then
 				dutyTold="day-first"
 			fi
 			if [ -z "$dutyTold" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
@@ -601,7 +601,7 @@ case "$1" in
 					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the thread $sendChannel:$threadTs is no thread of this conversation: Slack holds no message of that ts here, and a reply under it would be posted at the top level of $sendChannel. Nothing was sent. NEXT: reply in the conversation the message was read from, with the <conversation>:<ts> it was read as (its Wait or read line names both); never move a ts to another conversation.${answerWhy:+ The thread was taken because $answerWhy. Pass --told to post at the top instead.}" >&2
 					set +e ; return 1
 				fi
-				replyAuthor="$( printf '%s\n' "$rpMessage" | LC_ALL=C awk -v path=messages.0.user -v optional=1 -v dialect=slack \
+				replyAuthor="$( printf '%s\n' "$rpMessage" | awk -v path=messages.0.user -v optional=1 -v dialect=slack \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || replyAuthor=""
 				case "$replyAuthor" in U[A-Z0-9][A-Z0-9]*) ;; *) replyAuthor="" ;; esac
 				## A message a bot posted (the team's own bot, an integration) answers to no person: the addressee stays the caller's.
@@ -715,7 +715,7 @@ case "$1" in
 							imKept="$imKept $imWho"
 						done
 						## Each word once, in order: one pass, since the swaps repeat the party.
-						addressToList="$( printf '%s\n' $imKept | LC_ALL=C awk '! wordSeen[$0]++ { printf "%s%s", wordGap, $0 ; wordGap = " " ; }' )"
+						addressToList="$( printf '%s\n' $imKept | awk '! wordSeen[$0]++ { printf "%s%s", wordGap, $0 ; wordGap = " " ; }' )"
 						[ -z "$imSwapped" ] || echo "# $MDSC_CMD --slack-send-message: the direct message $sendChannel is with $imParty, so the message is addressed to that party in place of${imSwapped}." >&2
 					fi
 				;;
@@ -895,7 +895,7 @@ case "$1" in
 			local bareId bareSaid
 			type AgentsToolsContactsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 1
 			for bareId in $( LC_ALL=C awk '{ lineLeft = $0 ; while ( match( lineLeft, /[UW][A-Z0-9]+/ ) ) { if ( RLENGTH >= 9 && ( RSTART == 1 || substr( lineLeft, RSTART - 1, 1 ) !~ /[@<A-Z0-9]/ ) && substr( lineLeft, RSTART + RLENGTH, 1 ) != ">" ) { foundId = substr( lineLeft, RSTART, RLENGTH ) ; if ( ! ( foundId in idSeen ) ) { idSeen[foundId] = 1 ; print foundId ; } } lineLeft = substr( lineLeft, RSTART + RLENGTH ) ; } }' <<< "$rawText" ) ; do
-				bareSaid="$( AgentsToolsContactsFind --find-contact "$bareId" 2> /dev/null | LC_ALL=C awk -F '\t' '$1 == "contact" && ! rowSeen++ { printf "%s%s", $3, ( $4 != "" && $4 != "-" ? ", " $4 : "" ) ; }' )" || :
+				bareSaid="$( AgentsToolsContactsFind --find-contact "$bareId" 2> /dev/null | awk -F '\t' '$1 == "contact" && ! rowSeen++ { printf "%s%s", $3, ( $4 != "" && $4 != "-" ? ", " $4 : "" ) ; }' )" || :
 				[ -n "$bareSaid" ] || bareSaid="an account with no record"
 				rawText="$( printf '%s\n' "$rawText" | bareSaid="$bareSaid" LC_ALL=C awk -v wantId="$bareId" '
 					BEGIN { saidAs = ENVIRON["bareSaid"] ; }
@@ -998,7 +998,7 @@ case "$1" in
 			local hisRootLine="" hisRootDir hisMemberId=""
 			for hisRootDir in "${MMDAPP:-}"/.local/cache/comms/slack/slack-*"$sendChannel"* ; do
 				[ -d "$hisRootDir" ] || continue
-				hisRootLine="$( LC_ALL=C awk -v wantTs="$threadTs" 'index( $0, wantTs " | " ) == 1 { print ; exit ; }' "$hisRootDir"/*/messages.txt 2> /dev/null )" || :
+				hisRootLine="$( awk -v wantTs="$threadTs" 'index( $0, wantTs " | " ) == 1 { print ; exit ; }' "$hisRootDir"/*/messages.txt 2> /dev/null )" || :
 				[ -z "$hisRootLine" ] || break
 			done
 			if [[ "$hisRootLine" == "$threadTs | $outsideOwner |"* ]] ; then
@@ -1052,7 +1052,7 @@ case "$1" in
 		if [ -z "$sendAgain" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "$sentBody" ] ; then
 			local sentRecent="" sentKey sentAt sentTo sentText sentSum sentNow
 			AgentsSessionSentRecentInto sentRecent "$MDAT_SPAWN_SESSION_ID"
-			sentSum="$( printf '%s' "$sentBody" | LC_ALL=C cksum )" ; sentSum="${sentSum%% *}"
+			sentSum="$( printf '%s' "$sentBody" | cksum )" ; sentSum="${sentSum%% *}"
 			sentKey="${sendChannel}:${threadTs}"
 			sentNow="$( date +%s )"
 			if [ -n "$sentRecent" ] ; then

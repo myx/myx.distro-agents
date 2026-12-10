@@ -35,14 +35,14 @@ rigProbe(){ ## output file
 echo "-- the control: a past due item is filed as due, and said once --"
 printf -- '- [ ] Overdue (due: 2020-01-01 00:00 +0000)\n- [ ] Plain\n' > "$rigList"
 rigProbe "$rigTmp/past.out"
-rigAssert "the past due item is in the due bucket" "$( LC_ALL=C grep -c '^due'$'\t' "$rigTmp/past.out" || : )" 1
+rigAssert "the past due item is in the due bucket" "$( grep -c '^due'$'\t' "$rigTmp/past.out" || : )" 1
 
 echo "-- a future due item is not due, and is not said twice --"
 printf -- '- [ ] Later (due: 2099-01-01 00:00 +0000)\n- [ ] Plain\n' > "$rigList"
 rigProbe "$rigTmp/future.out"
-rigAssert "nothing is in the due bucket" "$( LC_ALL=C grep -c '^due'$'\t' "$rigTmp/future.out" || : )" 0
+rigAssert "nothing is in the due bucket" "$( grep -c '^due'$'\t' "$rigTmp/future.out" || : )" 0
 rigAssert "and the item is said once" \
-	"$( LC_ALL=C grep -c -F -- 'Later (due: 2099-01-01 00:00 +0000)' "$rigTmp/future.out" || : )" 1
+	"$( grep -c -F -- 'Later (due: 2099-01-01 00:00 +0000)' "$rigTmp/future.out" || : )" 1
 
 if [ "$rigFail" -ne 0 ] ; then
 	printf 'WAIT CHECKLIST DUE BUCKET: FAILED, %d of %d assertions red\n' "$rigFail" "$(( rigPass + rigFail ))" >&2

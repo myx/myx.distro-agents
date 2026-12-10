@@ -71,7 +71,7 @@ rigStand(){ ## command line text (may be empty)
 	[ -z "${1:-}" ] || printf '%s %s\n' "$rigStandPid" "$1" >> "$rigTmp/ps.list"
 }
 rigStart(){ ## pid -- when that process began, as one word, as a spawn record keeps it
-	LC_ALL=C "$rigTmp/bin/ps.real" -o lstart= -p "$1" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
+	LC_ALL=C "$rigTmp/bin/ps.real" -o lstart= -p "$1" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
 }
 rigRecord(){ ## spawn-id, status, sandbox folder (default: the spawn-id), extra frontmatter lines (may be empty)
 	local recFolder="${3:-$1}"
@@ -113,10 +113,10 @@ rigLog rig-founder 'rig founder log
 '
 rigStand "bash $rigFn --intern-op-rig-waits-on-session rig-founder"
 rigOutput "$rigTmp/o1" founder
-[ "$( cat "$rigTmp/o1.rc" )" = 0 ] && LC_ALL=C grep -q '^OUTPUT-RESULT: ' "$rigTmp/o1" || rigRefuse "the served TaskOutput gave no result, so nothing below would be measured: $( LC_ALL=C head -2 "$rigTmp/o1" "$rigTmp/o1.err" | LC_ALL=C tr '\n' ' ' )"
-rigAssert "control: the rig's process list holds a tooling line that carries the founder's id" "$( LC_ALL=C grep -c -F -- "DistroAgentsTools.fn.sh --intern-op-rig-waits-on-session rig-founder" "$rigTmp/ps.list" )" 1
-rigAssert "an ended founder reads FINISHED while a process of the tooling waits on its session" "$( LC_ALL=C sed -n '1p' "$rigTmp/o1" )" "OUTPUT-RESULT: FINISHED"
-rigAssert "in the words a finished run always had, and with its log" "$( LC_ALL=C grep -c -F -- "$rigSaidDone" "$rigTmp/o1" || : ):$( LC_ALL=C grep -c -F -- "$rigSaidLive" "$rigTmp/o1" || : ):$( LC_ALL=C grep -c -F -- 'rig founder log' "$rigTmp/o1" || : )" "1:0:1"
+[ "$( cat "$rigTmp/o1.rc" )" = 0 ] && grep -q '^OUTPUT-RESULT: ' "$rigTmp/o1" || rigRefuse "the served TaskOutput gave no result, so nothing below would be measured: $( head -2 "$rigTmp/o1" "$rigTmp/o1.err" | LC_ALL=C tr '\n' ' ' )"
+rigAssert "control: the rig's process list holds a tooling line that carries the founder's id" "$( grep -c -F -- "DistroAgentsTools.fn.sh --intern-op-rig-waits-on-session rig-founder" "$rigTmp/ps.list" )" 1
+rigAssert "an ended founder reads FINISHED while a process of the tooling waits on its session" "$( sed -n '1p' "$rigTmp/o1" )" "OUTPUT-RESULT: FINISHED"
+rigAssert "in the words a finished run always had, and with its log" "$( grep -c -F -- "$rigSaidDone" "$rigTmp/o1" || : ):$( grep -c -F -- "$rigSaidLive" "$rigTmp/o1" || : ):$( grep -c -F -- 'rig founder log' "$rigTmp/o1" || : )" "1:0:1"
 ## An ended founder, and a participant of its session: the participant's line holds the session folder path, which carries the founder's id inside another word.
 rigRecord rig-founder2 spawn-succeeded
 rigItem founder2 rig-founder2
@@ -129,8 +129,8 @@ rigLog rig-part 'rig participant log
 rigStand "claude --add-dir $rigSpawned/rig-founder2/input --session-id rig-part --agent keeper-myx Readable $rigSpawned/rig-founder2/input"
 rigOutput "$rigTmp/o2" founder2
 rigOutput "$rigTmp/o3" part
-rigAssert "an ended founder reads FINISHED while a participant's line holds its id inside a path" "$( LC_ALL=C sed -n '1p' "$rigTmp/o2" )" "OUTPUT-RESULT: FINISHED"
-rigAssert "and that participant, alive by its own word, reads RUNNING" "$( LC_ALL=C sed -n '1p' "$rigTmp/o3" ):$( LC_ALL=C grep -c -F -- 'rig participant log' "$rigTmp/o3" || : )" "OUTPUT-RESULT: RUNNING:1"
+rigAssert "an ended founder reads FINISHED while a participant's line holds its id inside a path" "$( sed -n '1p' "$rigTmp/o2" )" "OUTPUT-RESULT: FINISHED"
+rigAssert "and that participant, alive by its own word, reads RUNNING" "$( sed -n '1p' "$rigTmp/o3" ):$( grep -c -F -- 'rig participant log' "$rigTmp/o3" || : )" "OUTPUT-RESULT: RUNNING:1"
 ## An id quoted in the text of another run's line, after that run's own word.
 rigRecord rig-quoted spawn-started
 rigItem quoted rig-quoted
@@ -138,7 +138,7 @@ rigLog rig-quoted 'rig quoted log
 '
 rigStand "claude --session-id rig-quoter --agent keeper-myx Continue what was said by --session-id rig-quoted"
 rigOutput "$rigTmp/o4" quoted
-rigAssert "an id quoted in the text of another run's line is no run: FINISHED" "$( LC_ALL=C sed -n '1p' "$rigTmp/o4" )" "OUTPUT-RESULT: FINISHED"
+rigAssert "an id quoted in the text of another run's line is no run: FINISHED" "$( sed -n '1p' "$rigTmp/o4" )" "OUTPUT-RESULT: FINISHED"
 
 echo "-- TaskOutput: a live run still reads RUNNING, whichever way it is told --"
 rigRecord rig-live spawn-started
@@ -147,21 +147,21 @@ rigLog rig-live 'rig live log
 '
 rigStand "rig-run --session-id rig-live"
 rigOutput "$rigTmp/o5" live
-rigAssert "a run alive by its own --session-id word reads RUNNING" "$( LC_ALL=C sed -n '1p' "$rigTmp/o5" )" "OUTPUT-RESULT: RUNNING"
-rigAssert "in the words a running run always had, and with its log so far" "$( LC_ALL=C grep -c -F -- "$rigSaidLive" "$rigTmp/o5" || : ):$( LC_ALL=C grep -c -F -- "$rigSaidDone" "$rigTmp/o5" || : ):$( LC_ALL=C grep -c -F -- 'rig live log' "$rigTmp/o5" || : )" "1:0:1"
+rigAssert "a run alive by its own --session-id word reads RUNNING" "$( sed -n '1p' "$rigTmp/o5" )" "OUTPUT-RESULT: RUNNING"
+rigAssert "in the words a running run always had, and with its log so far" "$( grep -c -F -- "$rigSaidLive" "$rigTmp/o5" || : ):$( grep -c -F -- "$rigSaidDone" "$rigTmp/o5" || : ):$( grep -c -F -- 'rig live log' "$rigTmp/o5" || : )" "1:0:1"
 rigRecord rig-resumed spawn-started
 rigItem resumed rig-resumed
 rigLog rig-resumed 'rig resumed log
 '
 rigStand "rig-run --resume rig-resumed"
 rigOutput "$rigTmp/o6" resumed
-rigAssert "a run alive by its own --resume word reads RUNNING" "$( LC_ALL=C sed -n '1p' "$rigTmp/o6" )" "OUTPUT-RESULT: RUNNING"
+rigAssert "a run alive by its own --resume word reads RUNNING" "$( sed -n '1p' "$rigTmp/o6" )" "OUTPUT-RESULT: RUNNING"
 rigRecord rig-quiet spawn-started
 rigItem quiet rig-quiet
 rigLog rig-quiet ''
 rigStand "rig-run --session-id rig-quiet"
 rigOutput "$rigTmp/o7" quiet
-rigAssert "a live run that has written nothing yet reads EMPTY, as before" "$( LC_ALL=C sed -n '1p' "$rigTmp/o7" ):$( LC_ALL=C grep -c -F -- 'this session has written NOTHING YET' "$rigTmp/o7" || : )" "OUTPUT-RESULT: EMPTY:1"
+rigAssert "a live run that has written nothing yet reads EMPTY, as before" "$( sed -n '1p' "$rigTmp/o7" ):$( grep -c -F -- 'this session has written NOTHING YET' "$rigTmp/o7" || : )" "OUTPUT-RESULT: EMPTY:1"
 ## A run of a CLI that is given no session word: no line of the list runs as it or holds its id, and its record names the process its launch started.
 rigStand ""
 rigNoWordPid="$rigStandPid"
@@ -173,18 +173,18 @@ rigItem noword rig-noword
 rigLog rig-noword 'rig noword log
 '
 rigOutput "$rigTmp/o8" noword
-rigAssert "control: no line of the rig's process list runs as that spawn, or holds its id" "$( LC_ALL=C grep -c -F -- "rig-noword" "$rigTmp/ps.list" )" 0
-rigAssert "a run with no session word is told by the process its record names: RUNNING" "$( LC_ALL=C sed -n '1p' "$rigTmp/o8" )" "OUTPUT-RESULT: RUNNING"
+rigAssert "control: no line of the rig's process list runs as that spawn, or holds its id" "$( grep -c -F -- "rig-noword" "$rigTmp/ps.list" )" 0
+rigAssert "a run with no session word is told by the process its record names: RUNNING" "$( sed -n '1p' "$rigTmp/o8" )" "OUTPUT-RESULT: RUNNING"
 rigStand "bash $rigFn --intern-op-rig-waits-on-session rig-noword"
 rigNoWordWaiter="$rigStandPid"
 rigOutput "$rigTmp/o9" noword
-rigAssert "and still RUNNING with a process of the tooling waiting on it" "$( LC_ALL=C sed -n '1p' "$rigTmp/o9" )" "OUTPUT-RESULT: RUNNING"
+rigAssert "and still RUNNING with a process of the tooling waiting on it" "$( sed -n '1p' "$rigTmp/o9" )" "OUTPUT-RESULT: RUNNING"
 
 echo "-- TaskOutput: a run with no session word that is gone reads FINISHED, whatever carries its id --"
 rigProcSignal TERM "$rigNoWordPid"
 rigLeft=20 ; while kill -0 "$rigNoWordPid" 2> /dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 0.25 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigOutput "$rigTmp/o10" noword
-rigAssert "its recorded process gone, it reads FINISHED while the tooling's process still carries its id" "$( kill -0 "$rigNoWordWaiter" 2> /dev/null && printf waiting || printf gone ):$( LC_ALL=C sed -n '1p' "$rigTmp/o10" )" "waiting:OUTPUT-RESULT: FINISHED"
+rigAssert "its recorded process gone, it reads FINISHED while the tooling's process still carries its id" "$( kill -0 "$rigNoWordWaiter" 2> /dev/null && printf waiting || printf gone ):$( sed -n '1p' "$rigTmp/o10" )" "waiting:OUTPUT-RESULT: FINISHED"
 ## A recorded pid that another process has taken: the same pid, begun at another time.
 rigStand ""
 rigRecord rig-reused spawn-started "" "run-process: $rigStandPid Mon_Jan__1_00:00:00_2001
@@ -194,7 +194,7 @@ rigLog rig-reused 'rig reused log
 '
 rigStand "bash $rigFn --intern-op-rig-waits-on-session rig-reused"
 rigOutput "$rigTmp/o11" reused
-rigAssert "a recorded pid that another process has taken is no run of it: FINISHED" "$( LC_ALL=C sed -n '1p' "$rigTmp/o11" )" "OUTPUT-RESULT: FINISHED"
+rigAssert "a recorded pid that another process has taken is no run of it: FINISHED" "$( sed -n '1p' "$rigTmp/o11" )" "OUTPUT-RESULT: FINISHED"
 
 echo "-- TaskOutput: a run with no dispatch item is reached through the spawned-sessions registry --"
 ## Every spawn has a sandbox record, with or without a dispatch item, and ListAgents lists it: a handle that no dispatch item carries is resolved through that registry to the session's newest run and that run's log, and the first line is the state ListAgents derives for it.
@@ -204,10 +204,10 @@ rigRecord "$rigNoId" spawn-succeeded "" "started-at: 2026-10-28_10:00_+0200
 rigLog "$rigNoId" 'rig no-item log
 '
 rigOutput "$rigTmp/o12" "run $rigNoId"
-rigAssert "control: no dispatch item of the rig names that run" "$( find "$rigData/board" -type f -name "*$rigNoId*" | LC_ALL=C grep -c . || : )" 0
+rigAssert "control: no dispatch item of the rig names that run" "$( find "$rigData/board" -type f -name "*$rigNoId*" | grep -c . || : )" 0
 rigAssert "a run with no dispatch item is read by its own id: FINISHED, by the registry, with its log" \
-	"$( LC_ALL=C sed -n '1p' "$rigTmp/o12" ):$( LC_ALL=C grep -c -F -- 'rig no-item log' "$rigTmp/o12" || : ):$( LC_ALL=C grep -c -F -- 'Located by: the spawned-sessions registry' "$rigTmp/o12" || : )" "OUTPUT-RESULT: FINISHED:1:1"
-rigAssert "and its state is the one ListAgents derives" "$( LC_ALL=C grep -c -F -- 'Session state: finished' "$rigTmp/o12" || : )" 1
+	"$( sed -n '1p' "$rigTmp/o12" ):$( grep -c -F -- 'rig no-item log' "$rigTmp/o12" || : ):$( grep -c -F -- 'Located by: the spawned-sessions registry' "$rigTmp/o12" || : )" "OUTPUT-RESULT: FINISHED:1:1"
+rigAssert "and its state is the one ListAgents derives" "$( grep -c -F -- 'Session state: finished' "$rigTmp/o12" || : )" 1
 ## A session of two runs, neither with a dispatch item: its founder has ended, and the run that joined it lives by its own session word; the handle is the session id, and the newest run is read.
 rigShare="rig-share"
 rigRecord "$rigShare" spawn-succeeded "" "started-at: 2026-10-28_09:00_+0200
@@ -221,12 +221,12 @@ rigLog "rig-joined-noid" 'rig newest run log
 rigStand "rig-run --session-id rig-joined-noid"
 rigOutput "$rigTmp/o13" "run $rigShare"
 rigAssert "the session id of two runs, with no dispatch item, reads the newest run's log" \
-	"$( LC_ALL=C sed -n '1p' "$rigTmp/o13" ):$( LC_ALL=C grep -c -F -- 'rig newest run log' "$rigTmp/o13" || : ):$( LC_ALL=C grep -c -F -- 'rig founder log' "$rigTmp/o13" || : )" "OUTPUT-RESULT: RUNNING:1:0"
-rigAssert "and says which run it read" "$( LC_ALL=C grep -c -F -- "its newest run rig-joined-noid of 2" "$rigTmp/o13" || : )" 1
+	"$( sed -n '1p' "$rigTmp/o13" ):$( grep -c -F -- 'rig newest run log' "$rigTmp/o13" || : ):$( grep -c -F -- 'rig founder log' "$rigTmp/o13" || : )" "OUTPUT-RESULT: RUNNING:1:0"
+rigAssert "and says which run it read" "$( grep -c -F -- "its newest run rig-joined-noid of 2" "$rigTmp/o13" || : )" 1
 ## Control: a handle that is neither a dispatch item nor a run of this workspace stays an ERROR.
 rigOutput "$rigTmp/o14" "run rig-nosuchrun"
 rigAssert "control: a handle no registry row names is still not read" \
-	"$( LC_ALL=C grep -c -F -- "no dispatch item matches handle rig-nosuchrun" "$rigTmp/o14" || : ):$( LC_ALL=C grep -c -F -- 'OUTPUT-RESULT' "$rigTmp/o14" || : )" "1:0"
+	"$( grep -c -F -- "no dispatch item matches handle rig-nosuchrun" "$rigTmp/o14" || : ):$( grep -c -F -- 'OUTPUT-RESULT' "$rigTmp/o14" || : )" "1:0"
 
 echo "-- the sweep: only a run that lives by the one rule holds its sandbox --"
 rigFill(){ ## sandbox folder, record of it to age (may be empty: the record stays new)
@@ -272,7 +272,7 @@ rigSweep(){ ## result file, the folder whose ps is first on PATH
 	printf '%s' "$?" > "$1.rc"
 }
 rigKept(){ ## sandbox folder -- what is left of its input/ and of its scratch
-	printf '%s:%s' "$( find "$rigSpawned/$1/input" -mindepth 1 | LC_ALL=C grep -c . || : )" "$( find "$rigSpawned/$1/tmp" -mindepth 1 2> /dev/null | LC_ALL=C grep -c . || : )"
+	printf '%s:%s' "$( find "$rigSpawned/$1/input" -mindepth 1 | grep -c . || : )" "$( find "$rigSpawned/$1/tmp" -mindepth 1 2> /dev/null | grep -c . || : )"
 }
 rigSweep "$rigTmp/s0" "$rigTmp/nops"
 rigAssert "a process list that cannot be read tells nothing: the sweep touches no sandbox, as before" \
@@ -281,14 +281,14 @@ rigSweep "$rigTmp/s1" "$rigTmp/bin"
 rigAssert "the sweep ran" "$( cat "$rigTmp/s1.rc" )" 0
 rigAssert "the sandbox of an ended run is emptied while a process of the tooling carries its id" "$( rigKept rig-sw-ended ):$( [ -d "$rigSpawned/rig-sw-ended/input" ] && [ -d "$rigSpawned/rig-sw-ended/tmp" ] && printf folders-kept )" "0:0:folders-kept"
 rigAssert "and said, in the words the sweep always had" \
-	"$( LC_ALL=C grep -c -F -- "# rig: rig-sweep: emptied input/ of rig-sw-ended, whose session is no longer running" "$rigTmp/s1" || : ):$( LC_ALL=C grep -c -F -- "# rig: rig-sweep: cleared the scratch left in tmp/ of rig-sw-ended, whose session is no longer running" "$rigTmp/s1" || : )" "1:1"
+	"$( grep -c -F -- "# rig: rig-sweep: emptied input/ of rig-sw-ended, whose session is no longer running" "$rigTmp/s1" || : ):$( grep -c -F -- "# rig: rig-sweep: cleared the scratch left in tmp/ of rig-sw-ended, whose session is no longer running" "$rigTmp/s1" || : )" "1:1"
 rigAssert "the sandbox of a run alive by its own word is left alone" "$( rigKept rig-sw-live )" "1:2"
 rigAssert "the sandbox of a run with no session word, alive by the process its record names, is left alone" "$( rigKept rig-sw-noword )" "1:2"
 rigAssert "the sandbox of a run that is gone is emptied while another run's line holds its path" "$( rigKept rig-sw-gone )" "0:0"
 rigAssert "a sandbox two runs share is left alone while one of them lives" "$( rigKept rig-sw-shared )" "1:2"
 rigAssert "a sandbox whose record is under ten minutes old is left alone, as before" "$( rigKept rig-sw-fresh )" "1:2"
 rigAssert "nothing is said of a sandbox that is left alone" "$( LC_ALL=C grep -c -e "rig-sw-live" -e "rig-sw-noword" -e "rig-sw-shared" -e "rig-sw-fresh" "$rigTmp/s1" || : )" 0
-[ ! -s "$rigTmp/net-calls" ] || rigRefuse "a request was made over the network: $( LC_ALL=C head -1 "$rigTmp/net-calls" )"
+[ ! -s "$rigTmp/net-calls" ] || rigRefuse "a request was made over the network: $( head -1 "$rigTmp/net-calls" )"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ RUN RULE READERS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

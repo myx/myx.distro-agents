@@ -138,7 +138,7 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigLeft(){ ## tag -- what the left window of that screen holds: its lines that hold something, without the frame, a ` / ` between two
 	RIG_OUT="$rigOut" "$rigPython" -I -B -c '
@@ -152,14 +152,14 @@ print(" / ".join(heldRows))
 ' "$1"
 }
 rigCalls(){ ## text -- how many starts of the stand-in name it in their words, the count of the asks, which the root reads whatever is shown, left out
-	LC_ALL=C grep -v -x -F -- "$rigAsksCount" "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -F -- "$1" || :
+	LC_ALL=C grep -v -x -F -- "$rigAsksCount" "$MANAGER_SCREEN_RIG/calls" | grep -c -F -- "$1" || :
 }
 rigCallsIn(){ ## file, text -- the same in a copy of the calls
-	LC_ALL=C grep -v -x -F -- "$rigAsksCount" "$1" | LC_ALL=C grep -c -F -- "$2" || :
+	LC_ALL=C grep -v -x -F -- "$rigAsksCount" "$1" | grep -c -F -- "$2" || :
 }
 rigAsksCount="--read-pending-reply --team-member magic-coordinator --any-owner --count"
 rigFolderCalls(){ ## how many starts were of the lists that only a folder asks for: not of those that are read whatever is shown
-	LC_ALL=C grep -c -v -e '^--manager-dashboard-read$' -e '^--manager-place-list$' -e '^--manager-session-list' -e "^$rigAsksCount\$" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-dashboard-read$' -e '^--manager-place-list$' -e '^--manager-session-list' -e "^$rigAsksCount\$" "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- the roots: the selection on each loads it and shows its summary, with no Enter --"
@@ -211,12 +211,12 @@ wait focus 5
 show F
 get end
 RIGSCRIPT
-rigMagicRows="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^X|│ \([^│║]*[^ │║]\) *│║.*/\1/p' )"
-rigAssert "Magic-Team: no section it holds has a dash in its WHAT column" "$( printf '%s\n' "$rigMagicRows" | LC_ALL=C grep -c -E '^(Activity|Launchpad|Team Members|Routines|Schedule) +-$' || : )" "0"
+rigMagicRows="$( printf '%s\n' "$rigOut" | sed -n 's/^X|│ \([^│║]*[^ │║]\) *│║.*/\1/p' )"
+rigAssert "Magic-Team: no section it holds has a dash in its WHAT column" "$( printf '%s\n' "$rigMagicRows" | grep -c -E '^(Activity|Launchpad|Team Members|Routines|Schedule) +-$' || : )" "0"
 rigAssert "and Launchpad, Routines and Schedule each say what they hold" "$( printf '%s\n' "$rigMagicRows" | LC_ALL=C grep -c -E '^(Launchpad|Routines|Schedule) +[a-z]' || : )" "3"
-rigAssert "the sessions: the table of the root, its subsections and what each holds, and no session of any of them" "$( printf '%s' "$( rigLeft S )" | LC_ALL=C cut -d/ -f1 | LC_ALL=C sed -e 's/  */ /g' -e 's/ *$//' )" " FOLDER WHAT"
+rigAssert "the sessions: the table of the root, its subsections and what each holds, and no session of any of them" "$( printf '%s' "$( rigLeft S )" | LC_ALL=C cut -d/ -f1 | sed -e 's/  */ /g' -e 's/ *$//' )" " FOLDER WHAT"
 rigAssert "the asks: every ask as a table, nothing above it, with how long it waits, its kind, who asks whom and the question" "$( rigLeft Q )" "    AGE KIND  FROM         TO               QUESTION /  ❓ 10m ques… keeper-myx   human-owner      Which of the two layouts stays? /  ❓ 2h  ques… keeper-appc  magic-           Who owns the template of the report? /                            coordinator /     3d  appr… magic-devops human-owner      May the old volume be removed now that /                                             the copy is proven on the second host?"
-rigAssert "the members: their table alone, numbered, and no line of a summary" "$( rigLeft T )" "$( printf ' %s  %-17s  %-7s  %-8s  %-6s  %s / ' '#' MEMBER RUN STATUS KIND WHERE 1 magic-coordinator running active lead - 2 keeper-myx - active keeper - 3 human-owner - ref-only human - 4 far-member - active keeper - | LC_ALL=C sed 's| / $||' )"
+rigAssert "the members: their table alone, numbered, and no line of a summary" "$( rigLeft T )" "$( printf ' %s  %-17s  %-7s  %-8s  %-6s  %s / ' '#' MEMBER RUN STATUS KIND WHERE 1 magic-coordinator running active lead - 2 keeper-myx - active keeper - 3 human-owner - ref-only human - 4 far-member - active keeper - | sed 's| / $||' )"
 rigAssert "the locations: every location as a table with its path, nothing above it" "$( rigLeft P )" "   PLACE     KIND     STATE   PATH                               SESSIONS CEILING /    gone-work workspa… absent  /rig/Volumes/gone-work             0        read-wr… /  • ws-one    workspa… present /rig/Workspaces/ws-one             2        read-wr… /    deep      directo… present /rig/Workspaces/ws-one/source/deep -        read-on…"
 rigAssert "what is to start: each as a table with its command, nothing above it" "$( rigLeft C )" " CONSOLE         GROUP   COMMAND /  Agents Console  Distro  bash DistroAgentsConsole.sh /  Source Console  Distro  bash DistroSourceConsole.sh /  Top             System  top"
 rigAssert "the workspace: its facts, the rows of the operation as it printed them, with no Enter" "$( rigLeft W )" " name  ws-one /  path  /rig/Workspaces/ws-one"
@@ -244,8 +244,8 @@ wait focus 5
 	wait view 5
 show came
 RIGSCRIPT
-rigAssert "on the row at once: it waits by its name, and nothing of it is asked yet" "[$( rigLeft at )] [$( rigVal at.reading | tr ',' '\n' | LC_ALL=C grep -c -F pending )] $( rigVal at.restLeft )" "[] [0] 0.25"
-rigAssert "not before the selection has rested there" "[$( rigVal soon.reading | tr ',' '\n' | LC_ALL=C grep -c -F pending )]" "[0]"
+rigAssert "on the row at once: it waits by its name, and nothing of it is asked yet" "[$( rigLeft at )] [$( rigVal at.reading | tr ',' '\n' | grep -c -F pending )] $( rigVal at.restLeft )" "[] [0] 0.25"
+rigAssert "not before the selection has rested there" "[$( rigVal soon.reading | tr ',' '\n' | grep -c -F pending )]" "[0]"
 rigAssert "rested: its list is asked for, and the window still waits" "[$( rigLeft rested )] [$( rigVal rested.reading | tr ',' '\n' | LC_ALL=C grep -F pending )]" "[] [list:pending]"
 rigAssert "the rows have come: the summary stands there" "$( rigHolds came 'Which of the two layouts stays?' ) $( rigHolds came 'Populating' )" "1 0"
 
@@ -271,7 +271,7 @@ wait focus 5
 	wait view 5
 show stop
 RIGSCRIPT
-rigAssert "over four folders in half a second: no read of a folder was started on the way" "$( rigVal ran.selected ) $( LC_ALL=C grep -v -x -F -- "$rigAsksCount" "$MANAGER_SCREEN_RIG/calls.ran" | LC_ALL=C grep -c -e --read-pending-reply -e --manager-team-member-list -e --manager-console-list -e --manager-config-digest )" "consoles 0"
+rigAssert "over four folders in half a second: no read of a folder was started on the way" "$( rigVal ran.selected ) $( LC_ALL=C grep -v -x -F -- "$rigAsksCount" "$MANAGER_SCREEN_RIG/calls.ran" | grep -c -e --read-pending-reply -e --manager-team-member-list -e --manager-console-list -e --manager-config-digest )" "consoles 0"
 rigAssert "and where it stops, that folder alone is read" "$( rigFolderCalls ) $( rigCalls --manager-console-list ) $( rigHolds stop 'DistroAgentsConsole.sh' )" "1 1 1"
 
 echo "-- a slow read of a folder that was left: it holds the next one back, and never shows in another folder --"
@@ -300,7 +300,7 @@ turn
 show back
 RIGSCRIPT
 rigAssert "the asks are being read, as a read of the focus" "[$( rigVal asks.selected )] [$( rigVal asks.reading | tr ',' '\n' | LC_ALL=C grep -F pending )]" "[pending] [list:pending]"
-rigAssert "three folders on, while that read runs: the folder there waits by its own name, its read held back, and nothing of the asks shows" "[$( rigVal other.selected )] [$( rigLeft other )] [$( rigVal other.reading | tr ',' '\n' | LC_ALL=C grep -c -F consoles )]" "[consoles] [] [0]"
+rigAssert "three folders on, while that read runs: the folder there waits by its own name, its read held back, and nothing of the asks shows" "[$( rigVal other.selected )] [$( rigLeft other )] [$( rigVal other.reading | tr ',' '\n' | grep -c -F consoles )]" "[consoles] [] [0]"
 rigAssert "when it has ended the folder there is read and shown, and still nothing of the asks" "$( rigHolds later 'DistroAgentsConsole.sh' ) $( rigHolds later 'Which of the two layouts stays?' ) $( rigCalls --manager-console-list )" "1 0 1"
 rigAssert "back on the asks: what that read gave stands there at once, and it was made once" "$( rigHolds back 'Which of the two layouts stays?' ) $( rigCalls --read-pending-reply )" "1 1"
 
@@ -403,7 +403,7 @@ wait focus 5
 show I
 RIGSCRIPT
 rigAssert "Launchpad: every routine as a table, its start in a word, nothing above it" "$( rigLeft L )" " ROUTINE  START          OWNER              TITLE          SESSION /  daily    startable      magic-coordinator  Daily meeting  work /  retro    members        magic-coordinator  Retro          work /  sweep    broken         keeper-myx         Sweep          work /  audit    not-startable  keeper-myx         Audit          work"
-rigAssert "the checker on its row, rested, the period passed and a read asked for: it was not run; the folder says so and names the key, which the status line offers" "[$( rigVal k0.selected )] [$( rigLeft K0 | sed 's/ \/ .*$//' )] $( rigHolds K0 'r runs them.' ) [$( rigVal k0s | LC_ALL=C grep -c -F 'r Run' )]" "[checker] [The checks were not run yet in this run of the screen.] 1 [1]"
+rigAssert "the checker on its row, rested, the period passed and a read asked for: it was not run; the folder says so and names the key, which the status line offers" "[$( rigVal k0.selected )] [$( rigLeft K0 | sed 's/ \/ .*$//' )] $( rigHolds K0 'r runs them.' ) [$( rigVal k0s | grep -c -F 'r Run' )]" "[checker] [The checks were not run yet in this run of the screen.] 1 [1]"
 rigAssert "r on that row runs them, once, and the folder then holds every check as a table, the worst first, nothing above it" "[$( rigVal asked.notice )] $( rigCalls --manager-check-run ) [$( rigLeft K1 )]" "[Run the checks: asked of the tooling, it takes up to a minute] 1 [ CHECK  STATE  DOMAIN   REASON /  Token  fail   slack    the token is missing /  Bash   ok     install  fine]"
 rigAssert "Server Keys: its groups in one table, each public key whole and never its short form, the list read once and each key that can be read" "$( rigLeft Y ) $( rigHolds Y short-marker ) $( rigCalls --manager-keys-list ) $( rigCalls '--manager-keys-read deploy' ) $( rigCalls '--manager-keys-read host' )" " KEY         TYPE         PUBLIC LINE /  To add to git /  Deploy key  ssh-ed25519  ssh-ed25519 AAAAC3NzaWHOLEKEY rig@host /  To trust when connecting /  Host key    ssh-ed25519  absent: /rig/keys/host.pub 0 1 1 0"
 rigAssert "a subject of the configuration: its missing line first, a secret in its one form and nothing beside it (F11.7)" "$( rigLeft U ) $( rigHolds U hidden-value )" " SETTING         VALUE           SOURCE  KEY /  missing, first /  Signing secret  not configured  file    signing in hooks /  app /  Channel         C123            file    channel /  Bot token       hidd********    file    token 0"

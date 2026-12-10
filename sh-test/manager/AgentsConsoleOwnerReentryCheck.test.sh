@@ -61,7 +61,7 @@ rigReentry(){ ## effective account, owner word (empty = unreadable), path, argum
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ConsoleOwner.include" ; AgentsToolsConsoleOwnerReentry "$@"' _ "$reentryPath" "$reentryArg" ) 2> /dev/null
 	rigReentryRc=$?
 }
-rigSudoLog(){ LC_ALL=C cat "$rigTmp/sudo.log" 2> /dev/null | LC_ALL=C tr '\n' ' ' ; }
+rigSudoLog(){ cat "$rigTmp/sudo.log" 2> /dev/null | LC_ALL=C tr '\n' ' ' ; }
 rigReentry myx acct "$rigWs/DistroAgentsTools.fn.sh" --manager
 rigAssert "a caller that is not the owner re-enters: sudo -u the owner -H, the launcher and its arguments" \
 	"$rigReentryRc $( rigSudoLog )" "7 sudo: -u acct -H $BASH $rigWs/DistroAgentsTools.fn.sh --manager "
@@ -89,10 +89,10 @@ rigAssert "and the owner's home is not the caller's" "$( [ "$rigOwnerHome" != "$
 
 echo "-- the two starts of the screen call the one function, and no other place reads the owner --"
 rigCount(){ ## file... -- how many lines that are no comment read stat for the owner
-	cat "$@" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -e "stat -c '%U'" -e "stat -f '%Su'" || :
+	cat "$@" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e "stat -c '%U'" -e "stat -f '%Su'" || :
 }
 rigAssert "the launcher and --manager each source the one include and call the one re-entry" \
-	"$( LC_ALL=C grep -c -F -- 'AgentsTools.ConsoleOwner.include' "$rigPackage/sh-scripts/AgentsConsoleManager.fn.sh" ) $( LC_ALL=C grep -c -F -- 'AgentsTools.ConsoleOwner.include' "$rigPackage/sh-lib/manager/AgentsTools.InternManager.include" ) $( LC_ALL=C grep -c -F -- 'AgentsToolsConsoleOwnerReentry' "$rigPackage/sh-scripts/AgentsConsoleManager.fn.sh" ) $( LC_ALL=C grep -c -F -- 'AgentsToolsConsoleOwnerReentry' "$rigPackage/sh-lib/manager/AgentsTools.InternManager.include" )" "1 1 1 1"
+	"$( grep -c -F -- 'AgentsTools.ConsoleOwner.include' "$rigPackage/sh-scripts/AgentsConsoleManager.fn.sh" ) $( grep -c -F -- 'AgentsTools.ConsoleOwner.include' "$rigPackage/sh-lib/manager/AgentsTools.InternManager.include" ) $( grep -c -F -- 'AgentsToolsConsoleOwnerReentry' "$rigPackage/sh-scripts/AgentsConsoleManager.fn.sh" ) $( grep -c -F -- 'AgentsToolsConsoleOwnerReentry' "$rigPackage/sh-lib/manager/AgentsTools.InternManager.include" )" "1 1 1 1"
 rigAssert "the one place holds the reading of the owner; the two starts hold none of their own" \
 	"$( rigCount "$rigInclude" ) $( rigCount "$rigPackage/sh-scripts/AgentsConsoleManager.fn.sh" "$rigPackage/sh-lib/manager/AgentsTools.InternManager.include" )" "4 0"
 

@@ -206,7 +206,7 @@ case "$1" in
 			else
 				rm -f "$renTmp"
 			fi
-		done <<< "$( LC_ALL=C grep -rl -F -- "$renOldBase" "$MDAT_DATA_ROOT/board" "$MDAT_DATA_ROOT/inboxes" "$MDAT_DATA_ROOT/vault" 2> /dev/null )"
+		done <<< "$( grep -rl -F -- "$renOldBase" "$MDAT_DATA_ROOT/board" "$MDAT_DATA_ROOT/inboxes" "$MDAT_DATA_ROOT/vault" 2> /dev/null )"
 		type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 		AgentsToolsTeamDataCommitPaths "* vault: $renOld renamed $renNew by $renMember, $renCount citing item(s) repointed" \
 			"$MDAT_DATA_ROOT/vault/$renOld" "$MDAT_DATA_ROOT/vault/$renNew" ${renChanged[@]+"${renChanged[@]}"}

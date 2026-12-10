@@ -209,9 +209,9 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 		local colScopeEntry colScopeOld colScopeNew
 		while IFS= read -r colScopeEntry ; do
 			[ -n "$colScopeEntry" ] || continue
-			colScopeOld="$( printf '%s' "$crScopeTiers" | LC_ALL=C tr ',' '\n' | LC_ALL=C awk -F= -v s="${colScopeEntry%%=*}" '$1 == s { print $2 ; }' )"
+			colScopeOld="$( printf '%s' "$crScopeTiers" | LC_ALL=C tr ',' '\n' | awk -F= -v s="${colScopeEntry%%=*}" '$1 == s { print $2 ; }' )"
 			[ "$colScopeOld" = "${colScopeEntry#*=}" ] && continue
-			colScopeNew="$( printf '%s' "$crScopeTiers" | LC_ALL=C tr ',' '\n' | LC_ALL=C awk -F= -v s="${colScopeEntry%%=*}" 'NF && $1 != s' | LC_ALL=C tr '\n' ',' )"
+			colScopeNew="$( printf '%s' "$crScopeTiers" | LC_ALL=C tr ',' '\n' | awk -F= -v s="${colScopeEntry%%=*}" 'NF && $1 != s' | LC_ALL=C tr '\n' ',' )"
 			crScopeTiers="$colScopeNew$colScopeEntry"
 			collectChanged="${collectChanged:+$collectChanged, }scope-tier ${colScopeEntry%%=*}$( [ -z "$colScopeOld" ] || printf ' (was: %s)' "$colScopeOld" )"
 		done <<< "${colScopeTier//,/$'\n'}"
@@ -224,13 +224,13 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	AgentsToolsContactsMerge crLanguage "language" "$colLanguage" "$colCorrect"
 	## the lists add what is new
 	local colBefore
-	colBefore="$crSlackId" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crSlackId="$( AgentsToolsContactsListAdd "$crSlackId" "$colItem" )" ; done <<< "$( printf '%s' "$colSlack" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed 's/^ *//' )"
+	colBefore="$crSlackId" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crSlackId="$( AgentsToolsContactsListAdd "$crSlackId" "$colItem" )" ; done <<< "$( printf '%s' "$colSlack" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' )"
 	[ "$colBefore" = "$crSlackId" ] || collectChanged="${collectChanged:+$collectChanged, }slack-id"
-	colBefore="$crSlackHandle" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crSlackHandle="$( AgentsToolsContactsListAdd "$crSlackHandle" "$colItem" )" ; done <<< "$( printf '%s' "$colHandle" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed 's/^ *//' )"
+	colBefore="$crSlackHandle" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crSlackHandle="$( AgentsToolsContactsListAdd "$crSlackHandle" "$colItem" )" ; done <<< "$( printf '%s' "$colHandle" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' )"
 	[ "$colBefore" = "$crSlackHandle" ] || collectChanged="${collectChanged:+$collectChanged, }slack-handle"
-	colBefore="$crSlackConv" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crSlackConv="$( AgentsToolsContactsListAdd "$crSlackConv" "$colItem" )" ; done <<< "$( printf '%s' "$colConv" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed 's/^ *//' )"
+	colBefore="$crSlackConv" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crSlackConv="$( AgentsToolsContactsListAdd "$crSlackConv" "$colItem" )" ; done <<< "$( printf '%s' "$colConv" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' )"
 	[ "$colBefore" = "$crSlackConv" ] || collectChanged="${collectChanged:+$collectChanged, }slack-conversation"
-	colBefore="$crEmail" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crEmail="$( AgentsToolsContactsListAdd "$crEmail" "$colItem" )" ; done <<< "$( printf '%s' "$colMail" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed 's/^ *//' )"
+	colBefore="$crEmail" ; while IFS= read -r colItem ; do [ -z "$colItem" ] || crEmail="$( AgentsToolsContactsListAdd "$crEmail" "$colItem" )" ; done <<< "$( printf '%s' "$colMail" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' )"
 	[ "$colBefore" = "$crEmail" ] || collectChanged="${collectChanged:+$collectChanged, }email"
 	## a coordinate dropped, by the value as it is written
 	if [ -n "$colDrop" ] ; then
@@ -241,7 +241,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 			crSlackId="$( AgentsToolsContactsListDrop "$crSlackId" "$colItem" )" ; crSlackHandle="$( AgentsToolsContactsListDrop "$crSlackHandle" "$colItem" )"
 			crSlackConv="$( AgentsToolsContactsListDrop "$crSlackConv" "$colItem" )" ; crEmail="$( AgentsToolsContactsListDrop "$crEmail" "$colItem" )"
 			[ "$colBefore" = "$crSlackId|$crSlackHandle|$crSlackConv|$crEmail" ] || colDropped="${colDropped:+$colDropped, }$colItem"
-		done <<< "$( printf '%s' "$colDrop" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed 's/^ *//' )"
+		done <<< "$( printf '%s' "$colDrop" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' )"
 		[ -z "$colDropped" ] || collectChanged="${collectChanged:+$collectChanged, }dropped $colDropped"
 	fi
 	colBefore="$crReached"

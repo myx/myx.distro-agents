@@ -143,8 +143,8 @@ rigTextStream "$rigScenarioDir/res.2" RIG-SUMMARY-MARKER stop 20
 rigTextStream "$rigScenarioDir/res.3" RIG-FINAL-MARKER stop 20
 rigRun 1000 3
 rigSpawnRoot="" rigSpawnId=""
-rigAssert "the restart was recorded beside the run record" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigScenarioDir/rig-restart-run.restarts" 2> /dev/null || printf 0 )" 1
-rigAssert "with its number and the threshold it restarted at" "$( LC_ALL=C awk '{ print $1, $2 ; }' "$rigScenarioDir/rig-restart-run.restarts" 2> /dev/null )" "1 1000"
+rigAssert "the restart was recorded beside the run record" "$( awk 'END { print NR + 0 ; }' "$rigScenarioDir/rig-restart-run.restarts" 2> /dev/null || printf 0 )" 1
+rigAssert "with its number and the threshold it restarted at" "$( awk '{ print $1, $2 ; }' "$rigScenarioDir/rig-restart-run.restarts" 2> /dev/null )" "1 1000"
 rigVerdict "each restart is kept beside the run record"
 
 ## The state the run keeps on disk comes back with the handover: the fresh leg's first messages carry the run's CheckList file and the Decisions of its dispatch item, both kept by the tooling, so what was written down survives what the handover left out; the control beside it is a run with neither file, which gets the handover alone.

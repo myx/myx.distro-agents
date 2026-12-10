@@ -42,8 +42,8 @@ rm -rf "$rigWs" ; mkdir -p "$rigWs/.local/agents/pending" "$rigWs/.local/agents/
 printf -- 'scope: session\nsession-id: bad/session\nparticipants: rig-member\nentry: Read:$rigWs/rig/**\n' > "$rigWs/.local/agents/pending/rig-set-bad.set"
 rigOut="$( rigApply rig-set-bad rig-approver )" ; rigRc=$?
 rigAssert "the apply fails rather than reporting a success with 0 entries" "$( [ "$rigRc" != 0 ] && printf failed )" failed
-rigAssert "it names the session-id that could not be used" "$( printf '%s' "$rigOut" | LC_ALL=C grep -c -F 'bad/session' )" 1
-rigAssert "and GRANT: set 0 is never printed" "$( printf '%s' "$rigOut" | LC_ALL=C grep -c -F 'GRANT: set 0' )" 0
+rigAssert "it names the session-id that could not be used" "$( printf '%s' "$rigOut" | grep -c -F 'bad/session' )" 1
+rigAssert "and GRANT: set 0 is never printed" "$( printf '%s' "$rigOut" | grep -c -F 'GRANT: set 0' )" 0
 rigAssert "nothing was written to any session's grants" "$( find "$rigWs/.local/agents/sessions" -name grants 2>/dev/null | wc -l | LC_ALL=C tr -d ' ' )" 0
 
 echo "-- 2. a valid session-id still applies, and the grant is written --"
@@ -51,7 +51,7 @@ rm -rf "$rigWs" ; mkdir -p "$rigWs/.local/agents/pending" "$rigWs/.local/agents/
 printf -- 'scope: session\nsession-id: rig-session-good\nparticipants: rig-member\nentry: Read:$rigWs/rig/**\n' > "$rigWs/.local/agents/pending/rig-set-good.set"
 rigOut="$( rigApply rig-set-good rig-approver )" ; rigRc=$?
 rigAssert "the apply succeeds" "$rigRc" 0
-rigAssert "with a real, non-zero count" "$( printf '%s' "$rigOut" | LC_ALL=C grep -c -F 'GRANT: set 1 entries for rig-member' )" 1
+rigAssert "with a real, non-zero count" "$( printf '%s' "$rigOut" | grep -c -F 'GRANT: set 1 entries for rig-member' )" 1
 rigAssert "and the grant is on disk" "$( find "$rigWs/.local/agents/sessions/rig-session-good" -name grants 2>/dev/null | wc -l | LC_ALL=C tr -d ' ' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then

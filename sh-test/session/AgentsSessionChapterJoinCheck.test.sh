@@ -68,7 +68,7 @@ rigChapter(){ ## session id
 	cat "$rigWs/.local/agents/sessions/$1/chapter"
 }
 rigReplies(){ ## fixed text -- posts that are replies in a thread
-	LC_ALL=C grep -F -- "$1" "$rigTmp/bodies" | LC_ALL=C grep -c -F '"thread_ts"' || :
+	LC_ALL=C grep -F -- "$1" "$rigTmp/bodies" | grep -c -F '"thread_ts"' || :
 }
 ## One session opened by a bare command line, its id printed. Refuses rather than report on a spawn that never
 ## reached its console.
@@ -101,7 +101,7 @@ rigAssert "the run joined that session" "$( rigNewest start-context ):$( rigNewe
 rigAssert "the join writes the chapter as one line: the joining member and its description" \
 	"$( rigChapter "$rigOne" )" "magic-tester: check the samples"
 rigAssert "the join adds no thread post for the chapter: the one joined line stands" \
-	"$( LC_ALL=C grep -c -F 'Session chapter' "$rigTmp/bodies" ):$( rigReplies 'magic-tester joined: check the samples' )" "0:1"
+	"$( grep -c -F 'Session chapter' "$rigTmp/bodies" ):$( rigReplies 'magic-tester joined: check the samples' )" "0:1"
 
 echo "-- 3. a join with neither a description nor a name writes nothing --"
 rigTwo="$( rigOpenSession 'the second rig session' )"

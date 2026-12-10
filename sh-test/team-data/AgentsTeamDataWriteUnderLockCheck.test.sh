@@ -98,26 +98,26 @@ rigWriteTimed(){ ## result name, refusal (0|1), the operation and its words... -
 rigClean(){ [ -z "$( git -C "$rigData" status --porcelain --untracked-files=all )" ] && printf clean || printf dirty ; }
 ## The number of add and commit calls in a log whose calling process names the writer's own operation; a committer thread's call names the thread.
 rigCallsIn(){ ## writer operation word, log file -- how many
-	LC_ALL=C awk -F'\t' -v opName="$1" '
+	awk -F'\t' -v opName="$1" '
 		$3 !~ /(^| )add( |$)|(^| )commit( |$)/ { next ; }
 		index( $2, opName ) > 0 { hitCount++ ; }
 		END { print hitCount + 0 ; }
 	' "$2" 2> /dev/null || printf '0'
 }
 rigCallsByWriter(){ rigCallsIn "$1" "$rigBin/git.log" ; }
-rigAnyCalls(){ LC_ALL=C awk -F'\t' '$3 ~ /(^| )add( |$)|(^| )commit( |$)/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigBin/git.log" 2> /dev/null || printf '0' ; }
+rigAnyCalls(){ awk -F'\t' '$3 ~ /(^| )add( |$)|(^| )commit( |$)/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigBin/git.log" 2> /dev/null || printf '0' ; }
 rigGitRefuse=0 rigGitFailFirst=0 rigEnvExtra=()
 rigThreadLock="$rigData/.git/team-data-commit/thread.lock"
 rigThreadLog="$rigData/.git/team-data-commit/thread.log"
 rigOwedFile="$rigWs/.local/agents/team-data-commit.owed"
 rigCount(){ ## file, fixed text -- how many lines hold it
 	[ -f "$1" ] || { printf '0' ; return 0 ; }
-	LC_ALL=C awk -v wantText="$2" 'index( $0, wantText ) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
+	awk -v wantText="$2" 'index( $0, wantText ) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
 }
-rigCommitted(){ LC_ALL=C git -C "$rigData" log --format=%s -1 -- "$1" 2> /dev/null | LC_ALL=C grep -c . ; }
+rigCommitted(){ LC_ALL=C git -C "$rigData" log --format=%s -1 -- "$1" 2> /dev/null | grep -c . ; }
 rigOwed(){ ## how many paths the store still owes a commit for
 	[ -s "$rigOwedFile" ] || { printf '0' ; return 0 ; }
-	LC_ALL=C wc -l < "$rigOwedFile" | LC_ALL=C tr -d ' '
+	wc -l < "$rigOwedFile" | LC_ALL=C tr -d ' '
 }
 ## One commit of the given paths made by the module itself, with the thread off, read at once rather than through the thread.
 rigCommitPaths(){ ## result name, context, path...
@@ -202,7 +202,7 @@ echo "-- 1. control, and the instrument's known positive: a working git, no writ
 rigWrite control 0 --intern-op-board-upsert-move-edit running note-rig-control.md \
 	--from-state:running --header:upsert:rig-word:control --context rig
 rigAssert "1. the board writer exits 0" "$( cat "$rigTmp/control.rc" )" 0
-rigAssert "1. the board item holds the new word" "$( LC_ALL=C grep -c -x -F 'rig-word: control' "$rigData/board/running/note-rig-control.md" )" 1
+rigAssert "1. the board item holds the new word" "$( grep -c -x -F 'rig-word: control' "$rigData/board/running/note-rig-control.md" )" 1
 ## With the committer thread on the writer never commits itself, so the store settles within a bound rather than by the time the call returns.
 rigWaited=0
 while [ "$rigWaited" -lt 60 ] && [ "$( rigClean )" = dirty ] ; do
@@ -220,7 +220,7 @@ echo "-- 2. a git that cannot take the lock does not fail the write --"
 rigWrite lockBoard 1 --intern-op-board-upsert-move-edit running note-rig-locked.md \
 	--from-state:running --header:upsert:rig-word:locked --context rig
 rigAssert "2. the board writer exits 0 under the lock" "$( cat "$rigTmp/lockBoard.rc" )" 0
-rigAssert "2. and its item is written" "$( LC_ALL=C grep -c -x -F 'rig-word: locked' "$rigData/board/running/note-rig-locked.md" )" 1
+rigAssert "2. and its item is written" "$( grep -c -x -F 'rig-word: locked' "$rigData/board/running/note-rig-locked.md" )" 1
 rigWrite lockInbox 1 --intern-op-member-inbox-upsert rig-member note-20261102T0000Z-rig-locked.md --context rig
 rigAssert "2. the inbox writer exits 0 under the lock" "$( cat "$rigTmp/lockInbox.rc" )" 0
 rigAssert "2. and its note is written" "$( [ -f "$rigData/inboxes/rig-member/incoming/note-20261102T0000Z-rig-locked.md" ] && printf written || printf missing )" written
@@ -253,7 +253,7 @@ rigWritten=0
 rigExited=0
 rigIdx=1
 while [ "$rigIdx" -le 5 ] ; do
-	[ "$( LC_ALL=C grep -c -x -F "rig-word: par-$rigIdx" "$rigData/board/running/note-rig-par-$rigIdx.md" 2> /dev/null || : )" = 1 ] && rigWritten=$(( rigWritten + 1 ))
+	[ "$( grep -c -x -F "rig-word: par-$rigIdx" "$rigData/board/running/note-rig-par-$rigIdx.md" 2> /dev/null || : )" = 1 ] && rigWritten=$(( rigWritten + 1 ))
 	[ "$( cat "$rigTmp/par-$rigIdx.rc" 2> /dev/null )" = 0 ] && rigExited=$(( rigExited + 1 ))
 	rigIdx=$(( rigIdx + 1 ))
 done
@@ -310,14 +310,14 @@ rigLogBound(){ ## log path -- missing, or rc= with the bound function's own stat
 rigLogSmall="$rigTmp/thread-small.log"
 printf 'RIG-SMALL-1\nRIG-SMALL-2\n' > "$rigLogSmall"
 rigAssert "7. E3 self-test: a log under the 128 KiB bound is not cut" "$( rigLogBound "$rigLogSmall" )" "rc=1"
-rigAssert "7. E3 self-test: and it is left as it was" "$( LC_ALL=C grep -c 'RIG-SMALL-' "$rigLogSmall" )" 2
+rigAssert "7. E3 self-test: and it is left as it was" "$( grep -c 'RIG-SMALL-' "$rigLogSmall" )" 2
 rigLogBig="$rigTmp/thread-big.log"
-LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 8000 ; lineNo++ ) printf "RIG-BIG-%05d a line of the thread log, long enough to grow it past the bound\n", lineNo ; }' > "$rigLogBig"
+awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 8000 ; lineNo++ ) printf "RIG-BIG-%05d a line of the thread log, long enough to grow it past the bound\n", lineNo ; }' > "$rigLogBig"
 rigAssert "7. E3: the bound fired on a log over 128 KiB" "$( rigLogBound "$rigLogBig" )" "rc=0"
-rigBigAfter="$( LC_ALL=C wc -c < "$rigLogBig" | LC_ALL=C tr -d ' ' )"
+rigBigAfter="$( wc -c < "$rigLogBig" | LC_ALL=C tr -d ' ' )"
 rigAssert "7. E3: the log is now under the 128 KiB bound" "$([ "${rigBigAfter:-0}" -lt 131072 ] && printf under || printf over )" under
 rigAssert "7. E3: and it is not emptied to do it" "$([ "${rigBigAfter:-0}" -gt 0 ] && printf kept || printf emptied )" kept
-rigAssert "7. E3: what is kept begins at a whole line" "$( LC_ALL=C head -c 10 "$rigLogBig" | LC_ALL=C grep -c '^RIG-BIG-' )" 1
+rigAssert "7. E3: what is kept begins at a whole line" "$( head -c 10 "$rigLogBig" | grep -c '^RIG-BIG-' )" 1
 
 echo "-- 8. E4: item-upsert rides out a held index.lock by running its add again --"
 ## item-upsert still commits in its own process and races the thread: a held lock must not fail the call.
@@ -331,7 +331,7 @@ rigGitFailFirst=3
 rigItemUpsert e4 note-20261102T0100Z-rig-e4.md "$rigTmp/e4-body.md"
 rigGitFailFirst=0
 rigAssert "8. E4: item-upsert exits 0 through three refused adds" "$( cat "$rigTmp/e4.rc" )" 0
-rigAssert "8. E4: the note holds the new text" "$( LC_ALL=C grep -c -x -F 'RIG-E4-NEW' "$rigData/board/backlog/note-20261102T0100Z-rig-e4.md" )" 1
+rigAssert "8. E4: the note holds the new text" "$( grep -c -x -F 'RIG-E4-NEW' "$rigData/board/backlog/note-20261102T0100Z-rig-e4.md" )" 1
 rigAssert "8. E4: and the note is committed" "$( rigCommitted "$rigData/board/backlog/note-20261102T0100Z-rig-e4.md" )" 1
 rigAssert "8. E4 self-test: the fake git did refuse adds the writer made" \
 	"$([ "$( cat "$rigBin/gitfail.count" 2> /dev/null || echo 0 )" -ge 1 ] && printf refused || printf passed)" refused
@@ -345,11 +345,11 @@ mkdir -p "$rigData/.git/team-data-commit/thread.log"
 rigWrite e5 0 --intern-op-board-upsert-move-edit running note-rig-e5.md \
 	--from-state:running --header:upsert:rig-word:e5 --context rig
 rigAssert "9. E5: the writer exits 0" "$( cat "$rigTmp/e5.rc" )" 0
-rigAssert "9. E5: and its item is written" "$( LC_ALL=C grep -c -x -F 'rig-word: e5' "$rigData/board/running/note-rig-e5.md" )" 1
+rigAssert "9. E5: and its item is written" "$( grep -c -x -F 'rig-word: e5' "$rigData/board/running/note-rig-e5.md" )" 1
 rigAssert "9. E5: the writer says the thread could not be started" \
-	"$( LC_ALL=C grep -c 'thread could not be started' "$rigTmp/e5.out" )" 1
+	"$( grep -c 'thread could not be started' "$rigTmp/e5.out" )" 1
 rigAssert "9. E5: no entry is left for a thread that is not there" \
-	"$( LC_ALL=C find "$rigData/.git/team-data-commit" -maxdepth 1 -name '*.entry' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+	"$( LC_ALL=C find "$rigData/.git/team-data-commit" -maxdepth 1 -name '*.entry' 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" 0
 rigAssert "9. E5: and the writer committed the item in its own process" "$( rigCommitted "$rigData/board/running/note-rig-e5.md" )" 1
 rmdir "$rigData/.git/team-data-commit/thread.log" 2> /dev/null || :
 
@@ -367,7 +367,7 @@ rigF1Second="$( rigWriteTimed f1b 0 --intern-op-board-upsert-move-edit running n
 rigAssert "10. F1: the writer behind a thread already alive returns within 20s" \
 	"$([ "${rigF1Second:-999}" -lt 20 ] && printf at-once || printf "waited ${rigF1Second}s" )" at-once
 rigAssert "10. F1: and both items are written" \
-	"$(( $( LC_ALL=C grep -c -x -F 'rig-word: f1a' "$rigData/board/running/note-rig-f1a.md" 2> /dev/null ) + $( LC_ALL=C grep -c -x -F 'rig-word: f1b' "$rigData/board/running/note-rig-f1b.md" 2> /dev/null ) ))" 2
+	"$(( $( grep -c -x -F 'rig-word: f1a' "$rigData/board/running/note-rig-f1a.md" 2> /dev/null ) + $( grep -c -x -F 'rig-word: f1b' "$rigData/board/running/note-rig-f1b.md" 2> /dev/null ) ))" 2
 rigEnvExtra=()
 rigThreadStop
 

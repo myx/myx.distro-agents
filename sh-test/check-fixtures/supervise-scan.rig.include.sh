@@ -108,7 +108,7 @@ rigStand(){ ## run id -- a process carrying the id, so the run reads live
 
 rigLaunched(){ ## run id, pid -- the record's own run-process line, inside its frontmatter, as the launcher writes it
 	local begun
-	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || :
+	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || :
 	[ -n "$begun" ] || rigRefuse "the stand-in process named no start: $2"
 	rigRunProcess "$1" "$2 $begun"
 }
@@ -116,7 +116,7 @@ rigLaunched(){ ## run id, pid -- the record's own run-process line, inside its f
 rigRunProcess(){ ## run id, the kept `<pid> <start>` -- one more frontmatter line of that record, before its closing fence
 	local recordFile="$rigAgents/spawned/$1/$1.spawn.md" tmpFile
 	tmpFile="$( mktemp "$recordFile.XXXXXX" )" || rigRefuse "no temp beside the record: $recordFile"
-	LC_ALL=C awk -v line="run-process: $2" '
+	awk -v line="run-process: $2" '
 		$0 == "---" { fence++ ; if ( fence == 2 && !wrote ) { print line ; wrote = 1 ; } ; print ; next ; }
 		{ print ; }
 	' "$recordFile" > "$tmpFile" || rigRefuse "the record could not be rewritten: $1"
@@ -139,7 +139,7 @@ rigRunEnded(){ ## run id, member -- a record whose run has ended, as a closed on
 
 rigControl(){ ## session id, pid -- a control thread's pid file, naming the process and when it began
 	local begun
-	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || :
+	begun="$( LC_ALL=C ps -o lstart= -p "$2" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )" || :
 	mkdir -p "$rigAgents/sessions/$1/control" || rigRefuse "the control folder could not be made: $1"
 	printf '%s %s\n' "$2" "$begun" > "$rigAgents/sessions/$1/control/pid"
 	: > "$rigAgents/sessions/$1/control/state"
@@ -179,7 +179,7 @@ else:
 	rigGroups="${rigGroups:-} $groupPid"
 	rigProcNote "$groupPid"
 	disown "$groupPid" 2> /dev/null || :
-	rigRunProcess "$1" "$groupPid $( LC_ALL=C ps -o lstart= -p "$groupPid" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+	rigRunProcess "$1" "$groupPid $( LC_ALL=C ps -o lstart= -p "$groupPid" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 	## The child is noted too while its leader stands, so the group is shown this rig's own once the leader has ended.
 	sleep 0.5
 	rigProcGroupSignal 0 "$groupPid" || :
@@ -205,5 +205,5 @@ rigScan(){ ## extra NAME=value words...
 		bash "$rigFn" --supervise-scan --workspace "$rigWs" 2>&1
 }
 
-rigKind(){ printf '%s\n' "$rigOut" | LC_ALL=C awk -v want="$1" '$1 == want' ; }   ## kind -- its lines
-rigKindHas(){ rigKind "$1" | LC_ALL=C grep -c -F -- "$2" ; }                    ## kind, text -- how many lines hold it
+rigKind(){ printf '%s\n' "$rigOut" | awk -v want="$1" '$1 == want' ; }   ## kind -- its lines
+rigKindHas(){ rigKind "$1" | grep -c -F -- "$2" ; }                    ## kind, text -- how many lines hold it

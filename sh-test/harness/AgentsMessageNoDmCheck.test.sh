@@ -39,10 +39,10 @@ rigSend(){ ## no-inbox (true or empty), result name
 		' > "$rigTmp/$2.out" 2>&1
 }
 rigSend "" inbox
-rigAssert "a member to a member with no live session: no Slack send" "$( LC_ALL=C grep -c -e '--slack-send-message' "$rigTmp/calls" || : )" 0
-rigAssert "it goes to the target's inbox" "$( LC_ALL=C grep -c -e '--upsert-inbox-inquiry keeper-nobody' "$rigTmp/calls" || : )" 1
+rigAssert "a member to a member with no live session: no Slack send" "$( grep -c -e '--slack-send-message' "$rigTmp/calls" || : )" 0
+rigAssert "it goes to the target's inbox" "$( grep -c -e '--upsert-inbox-inquiry keeper-nobody' "$rigTmp/calls" || : )" 1
 rigAssert "and says why, naming the human-owner's DM as his" "$( LC_ALL=C grep -c "own channel of the human-owner" "$rigTmp/inbox.out" || : )" 1
 rigSend true wait
-rigAssert "a question that waits keeps the DM: one Slack send" "$( LC_ALL=C grep -c -e '--slack-send-message' "$rigTmp/calls" || : )" 1
+rigAssert "a question that waits keeps the DM: one Slack send" "$( grep -c -e '--slack-send-message' "$rigTmp/calls" || : )" 1
 if [ "$rigFail" -ne 0 ] ; then echo "⛔ MESSAGE NO DM CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1 ; fi
 printf 'MESSAGE_NO_DM: OK (%d assertions, offline, rig tree only)\n' "$rigPass"

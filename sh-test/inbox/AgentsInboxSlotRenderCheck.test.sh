@@ -54,25 +54,25 @@ rigScenario note
 printf -- 'matter: Rig the widget\nbody:\n  The widget drops its last line.\n  Make it keep it.\n' \
 	| rigOp "$rigDir/c" --intern-op-member-inbox-upsert keeper-myx note-20261014T0101Z-rig.md --upsert-from-slots --no-commit --context rig
 rigAssert "the create succeeds"                              "$( cat "$rigDir/c.rc" )" 0
-rigAssert "the type and contract are stamped"               "$( LC_ALL=C grep -c -e '^type: note$' -e '^document-contract: inbox-item.note$' -e '^owner: keeper-myx$' "$rigStore/inboxes/keeper-myx/incoming/note-20261014T0101Z-rig.md" 2>/dev/null )" 3
-rigAssert "the title is rendered from matter"               "$( LC_ALL=C grep -c '^# Note: Rig the widget$' "$rigStore/inboxes/keeper-myx/incoming/note-20261014T0101Z-rig.md" 2>/dev/null )" 1
-rigAssert "the body is rendered, no stray indent"           "$( LC_ALL=C grep -c -e '^The widget drops its last line\.$' -e '^Make it keep it\.$' "$rigStore/inboxes/keeper-myx/incoming/note-20261014T0101Z-rig.md" 2>/dev/null )" 2
+rigAssert "the type and contract are stamped"               "$( grep -c -e '^type: note$' -e '^document-contract: inbox-item.note$' -e '^owner: keeper-myx$' "$rigStore/inboxes/keeper-myx/incoming/note-20261014T0101Z-rig.md" 2>/dev/null )" 3
+rigAssert "the title is rendered from matter"               "$( grep -c '^# Note: Rig the widget$' "$rigStore/inboxes/keeper-myx/incoming/note-20261014T0101Z-rig.md" 2>/dev/null )" 1
+rigAssert "the body is rendered, no stray indent"           "$( grep -c -e '^The widget drops its last line\.$' -e '^Make it keep it\.$' "$rigStore/inboxes/keeper-myx/incoming/note-20261014T0101Z-rig.md" 2>/dev/null )" 2
 
 echo "-- a reflection from its slots --"
 rigScenario reflection
 printf -- 'matter: The loader crashed\nbody:\n  It crashed at start.\n  Guard the missing file.\n' \
 	| rigOp "$rigDir/c" --intern-op-member-inbox-upsert keeper-myx reflection-20261014T0102Z-rig.md --upsert-from-slots --no-commit --context rig
 rigAssert "the reflection create succeeds"                  "$( cat "$rigDir/c.rc" )" 0
-rigAssert "the reflection contract is stamped"              "$( LC_ALL=C grep -c -e '^type: reflection$' -e '^document-contract: inbox-item.reflection$' "$rigStore/inboxes/keeper-myx/incoming/reflection-20261014T0102Z-rig.md" 2>/dev/null )" 2
-rigAssert "the reflection title is rendered"                "$( LC_ALL=C grep -c '^# Reflection: The loader crashed$' "$rigStore/inboxes/keeper-myx/incoming/reflection-20261014T0102Z-rig.md" 2>/dev/null )" 1
+rigAssert "the reflection contract is stamped"              "$( grep -c -e '^type: reflection$' -e '^document-contract: inbox-item.reflection$' "$rigStore/inboxes/keeper-myx/incoming/reflection-20261014T0102Z-rig.md" 2>/dev/null )" 2
+rigAssert "the reflection title is rendered"                "$( grep -c '^# Reflection: The loader crashed$' "$rigStore/inboxes/keeper-myx/incoming/reflection-20261014T0102Z-rig.md" 2>/dev/null )" 1
 
 echo "-- an inquiry from its slots --"
 rigScenario inquiry
 printf -- 'matter: Which loader\nbody:\n  Pick the loader.\n' \
 	| rigOp "$rigDir/c" --intern-op-member-inbox-upsert keeper-myx inquiry-20261014T0103Z-rig.md --upsert-from-slots --no-commit --context rig
 rigAssert "the inquiry create succeeds"                     "$( cat "$rigDir/c.rc" )" 0
-rigAssert "the inquiry contract is stamped"                 "$( LC_ALL=C grep -c -e '^type: inquiry$' -e '^document-contract: inbox-item.inquiry$' "$rigStore/inboxes/keeper-myx/incoming/inquiry-20261014T0103Z-rig.md" 2>/dev/null )" 2
-rigAssert "the inquiry title is rendered"                   "$( LC_ALL=C grep -c '^# Inquiry: Which loader$' "$rigStore/inboxes/keeper-myx/incoming/inquiry-20261014T0103Z-rig.md" 2>/dev/null )" 1
+rigAssert "the inquiry contract is stamped"                 "$( grep -c -e '^type: inquiry$' -e '^document-contract: inbox-item.inquiry$' "$rigStore/inboxes/keeper-myx/incoming/inquiry-20261014T0103Z-rig.md" 2>/dev/null )" 2
+rigAssert "the inquiry title is rendered"                   "$( grep -c '^# Inquiry: Which loader$' "$rigStore/inboxes/keeper-myx/incoming/inquiry-20261014T0103Z-rig.md" 2>/dev/null )" 1
 
 echo "-- an unknown inbox type is refused --"
 rigScenario unknown

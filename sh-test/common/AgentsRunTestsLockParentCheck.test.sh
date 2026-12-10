@@ -65,8 +65,8 @@ rigEnded(){ ## name, bound seconds -- runs that copy's runner from the workspace
 	rigRunning "$endedPid" && rigProcSignal TERM "$endedPid"
 	wait "$endedPid" 2> /dev/null || rigRc=$?
 }
-rigPass(){ LC_ALL=C grep -c '^PASS  RigTiny ' "$rigTmp/$1.out" 2> /dev/null || : ; }
-rigWaits(){ LC_ALL=C grep -c -e 'waits its turn behind' -e 'taken by hand' "$rigTmp/$1.out" 2> /dev/null || : ; }
+rigPass(){ grep -c '^PASS  RigTiny ' "$rigTmp/$1.out" 2> /dev/null || : ; }
+rigWaits(){ grep -c -e 'waits its turn behind' -e 'taken by hand' "$rigTmp/$1.out" 2> /dev/null || : ; }
 
 echo "-- 1. the control: the rig runs the runner, and this workspace holds no .local/temp --"
 rigAssert "the workspace the run starts in has .local and no .local/temp" "$( [ -d "$rigWs/.local" ] && printf local || printf none ) $( [ -d "$rigWs/.local/temp" ] && printf temp || printf no-temp )" "local no-temp"
@@ -92,7 +92,7 @@ rm -rf "$rigWs/.local/temp"
 rigEnded blockedFolder 120
 rigAssert "the run ends at once rather than waiting for ever" "$rigStood" no
 rigAssert "it exits 1 and runs no test" "$rigRc $( rigPass blockedFolder )" "1 0"
-rigAssert "and it names the folder it could not make" "$( LC_ALL=C grep -c -F -- "⛔ ERROR: AgentsRunTests.sh: cannot create $rigWs/.local/temp, the folder of the lock a run takes at its turn" "$rigTmp/blockedFolder.out" || : )" 1
+rigAssert "and it names the folder it could not make" "$( grep -c -F -- "⛔ ERROR: AgentsRunTests.sh: cannot create $rigWs/.local/temp, the folder of the lock a run takes at its turn" "$rigTmp/blockedFolder.out" || : )" 1
 rm -f "$rigWs/.local/temp"
 
 if [ "$rigFails" -ne 0 ] ; then

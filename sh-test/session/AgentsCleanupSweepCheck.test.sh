@@ -109,7 +109,7 @@ echo "-- one apply pass over the rig --"
 	MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_CLEANUP_OUTPUT_AGE_HOURS="${RIG_OUTPUT_FLOOR_HOURS:-48}" MDAT_CLEANUP_STAGED_AGE_HOURS="${RIG_STAGED_FLOOR_HOURS:-120}" \
 	bash "$rigTool" --intern-cleanup-sweep --apply ) > "$rigTmp/sweep.out" 2> "$rigTmp/sweep.err"
 printf '%s' "$?" > "$rigTmp/sweep.rc"
-rigSummary="$( LC_ALL=C awk '$0 == "removed=5 left-records=1" { summaryCount++ ; } END { print summaryCount + 0 ; }' "$rigTmp/sweep.out" "$rigTmp/sweep.err" 2> /dev/null )"
+rigSummary="$( awk '$0 == "removed=5 left-records=1" { summaryCount++ ; } END { print summaryCount + 0 ; }' "$rigTmp/sweep.out" "$rigTmp/sweep.err" 2> /dev/null )"
 rigAssert "one apply pass says removed=5 left-records=1: the aged scratch, the dead holder's lock, the old breaker's name, the old output, the old staged output" "$( cat "$rigTmp/sweep.rc" ):$rigSummary" "0:1"
 rigHolds(){ ## run -- yes where its output still holds a file
 	[ -n "$( find "$rigSp/$1/output" -mindepth 1 -type f -print -quit 2> /dev/null )" ] && printf yes || printf no
@@ -123,10 +123,10 @@ rigAssert "a staged output 72 hours old, inside its floor of 120, is kept" "$( r
 rigAssert "the output of an item in review is kept" "$( rigHolds rigcl-review )" yes
 rigAssert "the old output of a closed item is released" "$( rigHolds rigcl-closed )" no
 rigAssert "the staged output past every floor is released" "$( rigHolds rigcl-stageold )" no
-[ ! -s "$rigTmp/sweep.err" ] || printf '  # the sweep said: %s\n' "$( LC_ALL=C grep -e 'ERROR' -e 'invalid option' "$rigTmp/sweep.err" 2> /dev/null | LC_ALL=C sed -n 1p )"
+[ ! -s "$rigTmp/sweep.err" ] || printf '  # the sweep said: %s\n' "$( LC_ALL=C grep -e 'ERROR' -e 'invalid option' "$rigTmp/sweep.err" 2> /dev/null | sed -n 1p )"
 
 if [ "$rigFailCount" -ne 0 ] ; then
-	printf '  # what the pass listed and said:\n' ; LC_ALL=C cut -c1-200 "$rigTmp/sweep.out" "$rigTmp/sweep.err" 2> /dev/null | LC_ALL=C sed -n 1,14p
+	printf '  # what the pass listed and said:\n' ; LC_ALL=C cut -c1-200 "$rigTmp/sweep.out" "$rigTmp/sweep.err" 2> /dev/null | sed -n 1,14p
 	echo "⛔ CLEANUP SWEEP CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi
 printf 'CLEANUP_SWEEP: OK (%d assertions, offline, rig tree only)\n' "$rigPassCount"

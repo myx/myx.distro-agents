@@ -61,35 +61,35 @@ for rigShape in basic human-owner keeper-warden oncall-expert partner-client rou
 	[ ! -f "$rigMember/contracts/$rigShape.contract.format.md" ] || rigShapes=$(( rigShapes + 1 ))
 done
 rigAssert "the seven shapes are in contracts/" "$rigShapes" "7"
-rigAssert "no *.contract.format.md stays anywhere else in the skillset" "$( find -L "$rigPackage/skillset" -name '*.contract.format.md' ! -path "$rigMember/contracts/*" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
+rigAssert "no *.contract.format.md stays anywhere else in the skillset" "$( find -L "$rigPackage/skillset" -name '*.contract.format.md' ! -path "$rigMember/contracts/*" | wc -l | LC_ALL=C tr -d ' ' )" "0"
 rigAssert "no templates/ folder is left in the member folder" "$( [ -e "$rigMember/templates" ] && echo present || echo gone )" "gone"
 
 echo "-- 3. no citation names the old place --"
 rigSpell(){ ## the spellings of an authority contract in the files of the package, one a line, with the folder before it where it has one
 	LC_ALL=C grep -r -o -h -E '([A-Za-z-]+/)*magic-team[.]authority[.][a-z<>]+[.]contract[.]md' "$rigPackage" --include='*.md' --include='*.include' --include='*.sh' --include='*.awk' --include='*.py' --include='*.inf' --exclude-dir=.git --exclude='AgentsAuthorityContractsMoveCheck.test.sh' 2> /dev/null
 }
-rigTotal="$( rigSpell | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
-rigOld="$( rigSpell | LC_ALL=C grep -c -v -E '^(magic-team/)?contracts/magic-team[.]authority[.]' || : )"
+rigTotal="$( rigSpell | wc -l | LC_ALL=C tr -d ' ' )"
+rigOld="$( rigSpell | grep -c -v -E '^(magic-team/)?contracts/magic-team[.]authority[.]' || : )"
 rigAssert "every spelling is in contracts/ ($rigTotal in the package)" "$rigOld" "0"
 rigAssert "the package cites them at all (the control that can return zero)" "$( [ "$rigTotal" -ge 10 ] && echo yes || echo no )" "yes"
-rigAssert "the shared-files list names the folder" "$( LC_ALL=C grep -c -F '`contracts/`' "$rigMember/SKILL.md" || : )" "1"
+rigAssert "the shared-files list names the folder" "$( grep -c -F '`contracts/`' "$rigMember/SKILL.md" || : )" "1"
 
 echo "-- 4. every named citation resolves --"
 rigValidate(){ ## file -- the rows of report-citation that name an authority contract
 	( cd "$rigTmp/ws" && env -i HOME="$rigTmp/home" USER=rigacct PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
-		MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$rigTool" --intern-doc-validate document "$1" 2> /dev/null < /dev/null ) | LC_ALL=C grep -c 'report-citation: .*authority' || :
+		MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$rigTool" --intern-doc-validate document "$1" 2> /dev/null < /dev/null ) | grep -c 'report-citation: .*authority' || :
 }
 rigBadFiles=0 rigChecked=0
 while IFS= read -r rigFile ; do
 	rigChecked=$(( rigChecked + 1 ))
 	[ "$( rigValidate "$rigFile" )" = "0" ] || { rigBadFiles=$(( rigBadFiles + 1 )) ; printf '        unresolved in %s\n' "$rigFile" ; }
-done <<< "$( LC_ALL=C grep -r -l -F 'magic-team.authority.' "$rigPackage/skillset" --include='*.md' | LC_ALL=C sort )"
+done <<< "$( grep -r -l -F 'magic-team.authority.' "$rigPackage/skillset" --include='*.md' | LC_ALL=C sort )"
 rigAssert "no skillset document ($rigChecked of them cite one) has a citation of an authority contract that is not there" "$rigBadFiles" "0"
 
 echo "-- 5. the controls --"
 printf -- '---\ntype: note\n---\nAn old citation: `magic-team/magic-team.authority.client.contract.md`, and a good one: `magic-team/contracts/magic-team.authority.partner.contract.md`.\n' > "$rigTmp/planted.md"
 rigAssert "the validator finds an old-form citation, and only it" "$( rigValidate "$rigTmp/planted.md" )" "1"
-rigAssert "the text check finds it" "$( printf '%s\n' 'magic-team/magic-team.authority.client.contract.md' 'magic-team/contracts/magic-team.authority.partner.contract.md' | LC_ALL=C grep -c -v -E '^(magic-team/)?contracts/magic-team[.]authority[.]' || : )" "1"
+rigAssert "the text check finds it" "$( printf '%s\n' 'magic-team/magic-team.authority.client.contract.md' 'magic-team/contracts/magic-team.authority.partner.contract.md' | grep -c -v -E '^(magic-team/)?contracts/magic-team[.]authority[.]' || : )" "1"
 
 echo "-- 6. the harness serves a moved file --"
 rigCopyTree "$rigMember" "$rigTmp/ws/.local/agents/members/magic-team"

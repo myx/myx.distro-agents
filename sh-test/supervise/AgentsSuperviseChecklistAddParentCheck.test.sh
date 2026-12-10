@@ -110,9 +110,9 @@ rigHandback(){ ## the extra JSON fields
 		MDAT_SPAWN_SESSION_ID="$rigRun" MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigSkills" HOME="$rigHome" \
 		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScen/tool.out" 2> /dev/null )
 }
-rigRefusals(){ LC_ALL=C grep -c '^REFUSED: ' "$rigScen/tool.out" 2>/dev/null ; }
-rigRefusal(){ LC_ALL=C sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2>/dev/null ; }
-rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
+rigRefusals(){ grep -c '^REFUSED: ' "$rigScen/tool.out" 2>/dev/null ; }
+rigRefusal(){ sed -n '/^REFUSED: /,$p' "$rigScen/tool.out" 2>/dev/null ; }
+rigPosts(){ LC_ALL=C ls "$rigScen"/post.* 2>/dev/null | wc -l | LC_ALL=C tr -d ' ' ; }
 ## One idle wait as the run makes it: its answer and the requests its store keeps.
 rigIdle(){ ## any arguments of the operation
 	rm -f "$rigWs/.local/agents/sessions/$rigRun/checkpoint.request" 2>/dev/null || :
@@ -123,25 +123,25 @@ rigIdle(){ ## any arguments of the operation
 }
 rigItem(){ ## a text -- the list's line for it, or nothing
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
-	LC_ALL=C awk -v want="$1" 'index( $0, want ) { print ; exit ; }' "$rigList"
+	awk -v want="$1" 'index( $0, want ) { print ; exit ; }' "$rigList"
 }
 
 echo "-- 1 and 2. the supervisor's items are the parent's, and the read shows them so --"
 rigOut="$( rigSupervise --supervise-checklist-add "$rigRun" --item "RIG-SUPERVISOR-TASK" --item "RIG-REPORT-TASK" )"
 rigAssert "the add reaches the run's list"                 "$( rigItem RIG-SUPERVISOR-TASK )" "- [ ] RIG-SUPERVISOR-TASK"
-rigAssert "each item it added is marked parent"            "$( LC_ALL=C grep -c -x -F -- "parent	RIG-SUPERVISOR-TASK" "$rigMarks" 2>/dev/null ):$( LC_ALL=C grep -c -x -F -- "parent	RIG-REPORT-TASK" "$rigMarks" 2>/dev/null )" "1:1"
-rigAssert "and the read shows each of them as the parent's" "$( rigCheck '{}' | LC_ALL=C grep -c -e '^- \[ \] RIG-SUPERVISOR-TASK \[parent\]$' -e '^- \[ \] RIG-REPORT-TASK \[parent\]$' )" 2
+rigAssert "each item it added is marked parent"            "$( grep -c -x -F -- "parent	RIG-SUPERVISOR-TASK" "$rigMarks" 2>/dev/null ):$( grep -c -x -F -- "parent	RIG-REPORT-TASK" "$rigMarks" 2>/dev/null )" "1:1"
+rigAssert "and the read shows each of them as the parent's" "$( rigCheck '{}' | grep -c -e '^- \[ \] RIG-SUPERVISOR-TASK \[parent\]$' -e '^- \[ \] RIG-REPORT-TASK \[parent\]$' )" 2
 
 echo "-- 3. a hand back over one of them is refused, and the refusal names it --"
 rigHandback ',"checklist_pending_count":2'
 rigAssert "the call is refused"                            "$( rigRefusals )" "1"
-rigAssert "the refusal names the item"                     "$( rigRefusal | LC_ALL=C grep -c -F -- 'RIG-SUPERVISOR-TASK' )" "1"
+rigAssert "the refusal names the item"                     "$( rigRefusal | grep -c -F -- 'RIG-SUPERVISOR-TASK' )" "1"
 rigAssert "and says it is the parent's, not the run's own" "$( rigRefusal | LC_ALL=C grep -c -i -E -e 'parent|mandatory|not yours to close' )" "1"
 rigAssert "and nothing was posted"                         "$( rigPosts )" "0"
 
 echo "-- 4. an idle wait over one of them is refused, and the refusal names it --"
 rigIdle
-rigAssert "the refusal names the item"                     "$( LC_ALL=C grep -c -F -- 'RIG-SUPERVISOR-TASK' "$rigTmp/out" )" "1"
+rigAssert "the refusal names the item"                     "$( grep -c -F -- 'RIG-SUPERVISOR-TASK' "$rigTmp/out" )" "1"
 rigAssert "and says it is the parent's, not the run's own" "$( rigSaysParent "$rigTmp/out" )" "1"
 rigAssert "and it waits on nothing"                        "$( [ -s "$rigWs/.local/agents/sessions/$rigRun/checkpoint.request" ] && printf waited || printf none )" "none"
 
@@ -151,7 +151,7 @@ rigCheck '{"todos":[{"content":"RIG-OWN-ITEM","status":"pending","activeForm":"D
 rigAssert "nothing is left to be kept for a later write"   "$( [ -e "$rigList.added" ] && printf left || printf none )" none
 rigAssert "the supervisor's first item survives the write" "$( rigItem RIG-SUPERVISOR-TASK )" "- [ ] RIG-SUPERVISOR-TASK"
 rigAssert "and so does the second"                         "$( rigItem RIG-REPORT-TASK )" "- [ ] RIG-REPORT-TASK"
-rigAssert "and each is still shown as the parent's"        "$( rigCheck '{}' | LC_ALL=C grep -c -e '^- \[ \] RIG-SUPERVISOR-TASK \[parent\]$' -e '^- \[ \] RIG-REPORT-TASK \[parent\]$' )" 2
+rigAssert "and each is still shown as the parent's"        "$( rigCheck '{}' | grep -c -e '^- \[ \] RIG-SUPERVISOR-TASK \[parent\]$' -e '^- \[ \] RIG-REPORT-TASK \[parent\]$' )" 2
 
 echo "-- 6. control: the run's own item, left out of a write, is dropped --"
 rigCheck '{"todos":[{"content":"RIG-SECOND-ITEM","status":"pending","activeForm":"Doing the second item"}]}' > /dev/null

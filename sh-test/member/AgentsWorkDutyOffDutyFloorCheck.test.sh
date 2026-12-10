@@ -58,7 +58,7 @@ rigScan(){ ## label, the scan's own options... -- rc in <label>.rc, report in <l
 	printf '%s' "$scanRc" > "$rigTmp/$scanName.rc"
 }
 rigHas(){ ## label, a fixed line prefix -- how many lines of that report carry it
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" || :
+	grep -c -F -- "$2" "$rigTmp/$1.out" || :
 }
 
 echo "-- 1. the off-duty floor is accepted, and narrows the external owners' section away --"
@@ -81,8 +81,8 @@ rigAssert "and so does the work-duty scan"                   "$( rigHas workduty
 echo "-- 4. a floor that is no floor is refused, naming both --"
 rigScan badfloor --floor sometimes
 rigScan novalue --floor
-rigAssert "an unknown floor exits 1, naming both floors"     "$( cat "$rigTmp/badfloor.rc" ):$( LC_ALL=C grep -c -F 'takes work-duty or off-duty' "$rigTmp/badfloor.err" )" "1:1"
-rigAssert "--floor with no value exits 1, naming both"       "$( cat "$rigTmp/novalue.rc" ):$( LC_ALL=C grep -c -F 'work-duty or off-duty' "$rigTmp/novalue.err" )" "1:1"
+rigAssert "an unknown floor exits 1, naming both floors"     "$( cat "$rigTmp/badfloor.rc" ):$( grep -c -F 'takes work-duty or off-duty' "$rigTmp/badfloor.err" )" "1:1"
+rigAssert "--floor with no value exits 1, naming both"       "$( cat "$rigTmp/novalue.rc" ):$( grep -c -F 'work-duty or off-duty' "$rigTmp/novalue.err" )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY OFF DUTY FLOOR CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

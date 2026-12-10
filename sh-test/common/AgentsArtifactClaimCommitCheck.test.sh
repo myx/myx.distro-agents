@@ -132,12 +132,12 @@ rigLastSubject(){ "$rigRealGit" -C "$rigData" log -1 --format=%s 2> /dev/null ; 
 ## must make too. HEAD is not that read, so a check built on HEAD cannot see the defect it would guard.
 rigRecordSubject(){ "$rigRealGit" -C "$rigData" log -1 --format=%s -- "audit" 2> /dev/null ; }
 ## Add and commit calls whose calling process's own words hold the fixed text given.
-rigCallsBy(){ LC_ALL=C awk -F'\t' -v want="$1" 'index( $2, want ) > 0 { callCount++ ; } END { print callCount + 0 ; }' "$rigGitLog" 2> /dev/null || printf '0' ; }
-rigAnyCalls(){ LC_ALL=C wc -l < "$rigGitLog" 2> /dev/null | LC_ALL=C tr -d ' ' || printf '0' ; }
+rigCallsBy(){ awk -F'\t' -v want="$1" 'index( $2, want ) > 0 { callCount++ ; } END { print callCount + 0 ; }' "$rigGitLog" 2> /dev/null || printf '0' ; }
+rigAnyCalls(){ wc -l < "$rigGitLog" 2> /dev/null | LC_ALL=C tr -d ' ' || printf '0' ; }
 ## The state the claim left its record in, read off the record's own frontmatter; `none` when no record is there.
 rigRecordState(){
 	local recordFile="" recordCount
-	recordCount="$( find "$rigData/audit" -maxdepth 1 -name 'artifact-*.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+	recordCount="$( find "$rigData/audit" -maxdepth 1 -name 'artifact-*.md' 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )"
 	[ "$recordCount" = 1 ] || { printf '%s records' "$recordCount" ; return 0 ; }
 	recordFile="$( find "$rigData/audit" -maxdepth 1 -name 'artifact-*.md' 2> /dev/null )"
 	LC_ALL=C awk '$0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, "state: " ) == 1 { print substr( $0, 8 ) ; exit ; }' "$recordFile" 2> /dev/null
@@ -155,17 +155,17 @@ echo "-- 2. where the number is verified, the claim's commit is made in the clai
 : > "$rigGitLog"
 rigClaimBody | rigClaim first
 rigAssert "the claim returned 0"                                              "$( cat "$rigTmp/first.rc" )" 0
-rigAssert "and handed out the first number"                                   "$( LC_ALL=C sed -n 's/^CLAIM_NUMBER=//p' "$rigTmp/first.out" )" "ADR-001"
+rigAssert "and handed out the first number"                                   "$( sed -n 's/^CLAIM_NUMBER=//p' "$rigTmp/first.out" )" "ADR-001"
 rigAssert "the commit it read back is its own claim, not an earlier one"       "$( rigLastSubject | LC_ALL=C sed 's/, rig-session [0-9]*$//' )" "* intern-artifact-publish: ADR-001 claimed by magic-tester"
 rigAssert "the claim made an add and a commit in its own process"             "$( rigCallsBy '--intern-mcp-execute' )" "2"
 rigAssert "and the team-data thread made none of them"                        "$( rigCallsBy '--intern-team-data-commit' )" "0"
-rigAssert "so the number was secured before anything was published"           "$( LC_ALL=C grep -c -F 'could not be committed to the team data' "$rigTmp/first.err" )" "0"
+rigAssert "so the number was secured before anything was published"           "$( grep -c -F 'could not be committed to the team data' "$rigTmp/first.err" )" "0"
 
 echo "-- 3. the record survives, and the next claim takes the next number --"
 rigAssert "the reservation it wrote is still on disk, as reserved"            "$( rigRecordState )" "reserved"
 : > "$rigGitLog"
 rigClaimBody | rigClaim second
-rigAssert "the second claim returned 0, on the next number"                   "$( cat "$rigTmp/second.rc" ):$( LC_ALL=C sed -n 's/^CLAIM_NUMBER=//p' "$rigTmp/second.out" )" "0:ADR-002"
+rigAssert "the second claim returned 0, on the next number"                   "$( cat "$rigTmp/second.rc" ):$( sed -n 's/^CLAIM_NUMBER=//p' "$rigTmp/second.out" )" "0:ADR-002"
 rigAssert "and its own commit is what the read-back found"                     "$( rigLastSubject | LC_ALL=C sed 's/, rig-session [0-9]*$//' )" "* intern-artifact-publish: ADR-002 claimed by magic-tester"
 rigAssert "no commit of either claim was made by the team-data thread"        "$( rigCallsBy '--intern-team-data-commit' )" "0"
 
@@ -177,10 +177,10 @@ rigGitForeign=1
 rigClaimBody | rigClaim third
 rigGitForeign=0
 rigAssert "the claim returned 0 behind another writer's commit"               "$( cat "$rigTmp/third.rc" )" 0
-rigAssert "and handed out the next number"                                    "$( LC_ALL=C sed -n 's/^CLAIM_NUMBER=//p' "$rigTmp/third.out" )" "ADR-003"
-rigAssert "and did not report the number unsecured"                           "$( LC_ALL=C grep -c -F 'could not be committed to the team data' "$rigTmp/third.err" )" "0"
+rigAssert "and handed out the next number"                                    "$( sed -n 's/^CLAIM_NUMBER=//p' "$rigTmp/third.out" )" "ADR-003"
+rigAssert "and did not report the number unsecured"                           "$( grep -c -F 'could not be committed to the team data' "$rigTmp/third.err" )" "0"
 rigAssert "the claim's own record is the newest commit touching it"            "$( rigRecordSubject | LC_ALL=C sed 's/, rig-session [0-9]*$//' )" "* intern-artifact-publish: ADR-003 claimed by magic-tester"
-rigAssert "and its record is still on disk"                                   "$( find "$rigData/audit" -maxdepth 1 -name 'artifact-*.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "3"
+rigAssert "and its record is still on disk"                                   "$( find "$rigData/audit" -maxdepth 1 -name 'artifact-*.md' 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "3"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ARTIFACT CLAIM COMMIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

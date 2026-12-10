@@ -58,14 +58,14 @@ rigScan(){ ## member -- the work-duty scan of that member
 	rigRun "$rigTool" --intern-op-work-duty-input-scan "$1" --session-id rig-session
 }
 rigSteps(){ ## text -- the open-steps section, from its heading to the next section, no blank line at either end
-	printf '%s\n' "$1" | LC_ALL=C awk '
+	printf '%s\n' "$1" | awk '
 		$0 == "## Open steps of the active epics" { on = 1 ; }
 		on && /^## / && $0 != "## Open steps of the active epics" { on = 0 ; }
 		on { kept[++keptCount] = $0 ; }
 		END { while ( keptCount > 0 && kept[keptCount] == "" ) { keptCount-- ; } for ( keptIdx = 1 ; keptIdx <= keptCount ; keptIdx++ ) { print kept[keptIdx] ; } ; }'
 }
 rigCount(){ ## text, fixed line -- how many lines are exactly it
-	printf '%s\n' "$1" | LC_ALL=C grep -c -x -F -- "$2" || :
+	printf '%s\n' "$1" | grep -c -x -F -- "$2" || :
 }
 rigEpicA='epic-blueprint-20261118T0000Z-rig-a'
 rigFeatures=$'## S1 - The first feature\n\nOwner: magic-developer. State: open.\n\n1. First outcome. Owner: magic-developer.\n\n3. Third outcome. Owner: magic-developer.\n\n## S2 - The second feature\n\nOwner: magic-tester. State: planned.\nStatus: running\n\n1. Only outcome. Owner: magic-tester.\n\n'
@@ -88,10 +88,10 @@ echo "-- 1 and 2. the line of a feature, its status, the done count --"
 rigCoord="$( rigScan magic-coordinator )"
 [ -n "$rigCoord" ] || rigRefuse "a scan of the rig printed nothing"
 rigCoordSteps="$( rigSteps "$rigCoord" )"
-rigAssert "the section holds the epic under the same heading as its Decisions" "$( rigCount "$rigCoordSteps" "### The rig epic ($rigEpicA)" ):$( printf '%s\n' "$rigCoord" | LC_ALL=C grep -c -x -F "### The rig epic ($rigEpicA)" || : )" "1:2"
+rigAssert "the section holds the epic under the same heading as its Decisions" "$( rigCount "$rigCoordSteps" "### The rig epic ($rigEpicA)" ):$( printf '%s\n' "$rigCoord" | grep -c -x -F "### The rig epic ($rigEpicA)" || : )" "1:2"
 rigAssert "the S1 line holds its owner, its State text as status and its open ids" "$( rigCount "$rigCoordSteps" "$rigLineS1" )" 1
 rigAssert "the S2 line shows its Status line, not its State text" "$( rigCount "$rigCoordSteps" "$rigLineS2" )" 1
-rigAssert "S1 stands before S2, the file order" "$( printf '%s\n' "$rigCoordSteps" | LC_ALL=C awk '$0 == "'"$rigLineS1"'" { one = NR ; } $0 == "'"$rigLineS2"'" { two = NR ; } END { print ( one > 0 && two > one ) ? "ordered" : "unordered" ; }' )" ordered
+rigAssert "S1 stands before S2, the file order" "$( printf '%s\n' "$rigCoordSteps" | awk '$0 == "'"$rigLineS1"'" { one = NR ; } $0 == "'"$rigLineS2"'" { two = NR ; } END { print ( one > 0 && two > one ) ? "ordered" : "unordered" ; }' )" ordered
 rigAssert "the done line counts the one line of ## Done" "$( rigCount "$rigCoordSteps" 'done: 1' )" 1
 
 echo "-- the section as the rig printed it --"
@@ -99,7 +99,7 @@ printf '%s\n' "$rigCoordSteps"
 echo "-- 3. the same text twice, and after --add-settled --"
 rigAssert "a second scan prints the same section" "$( [ -n "$rigCoordSteps" ] && [ "$( rigSteps "$( rigScan magic-coordinator )" )" = "$rigCoordSteps" ] && echo same || echo differs )" same
 RIG_AS=magic-coordinator rigRun "$rigSurface" --epic-update "$rigEpicA" --add-settled S1 'A settled rule holds for the first feature.' > /dev/null
-rigAssert "control: the settled line landed in the epic" "$( RIG_AS=magic-coordinator rigRun "$rigSurface" --epic-read "$rigEpicA" --feature S1 | LC_ALL=C grep -c -F 'A settled rule holds for the first feature.' || : )" 1
+rigAssert "control: the settled line landed in the epic" "$( RIG_AS=magic-coordinator rigRun "$rigSurface" --epic-read "$rigEpicA" --feature S1 | grep -c -F 'A settled rule holds for the first feature.' || : )" 1
 rigAssert "after --add-settled the section is unchanged" "$( [ "$( rigSteps "$( rigScan magic-coordinator )" )" = "$rigCoordSteps" ] && echo same || echo differs )" same
 
 echo "-- 4. a closed item changes the section --"
@@ -113,8 +113,8 @@ echo "-- 5. past the cap --"
 rigCapped="$( RIG_CAP=$(( ${#rigLineS1After} + 1 )) rigScan magic-coordinator )"
 rigCappedSteps="$( rigSteps "$rigCapped" )"
 rigAssert "the first feature stays, the second is left out, and done: stays" "$( rigCount "$rigCappedSteps" "$rigLineS1After" ):$( rigCount "$rigCappedSteps" "$rigLineS2" ):$( rigCount "$rigCappedSteps" 'done: 2' )" "1:0:1"
-rigAssert "the cap line counts the features shown of all and names the read command" "$( printf '%s\n' "$rigCappedSteps" | LC_ALL=C grep -c -x -F "cap: 1 of 2 features shown; the rest is read with AgentDispatcherTools.fn.sh --epic-read $rigEpicA --feature <id>" || : )" 1
-rigAssert "the cap line is the last line of the epic's lines" "$( printf '%s\n' "$rigCappedSteps" | LC_ALL=C awk -v want="### The rig epic ($rigEpicA)" '$0 == want { on = 1 ; next ; } on && /^### / { on = 0 ; } on && NF { last = $0 ; } END { print ( index( last, "cap: " ) == 1 ) ? "last" : "not-last" ; }' )" last
+rigAssert "the cap line counts the features shown of all and names the read command" "$( printf '%s\n' "$rigCappedSteps" | grep -c -x -F "cap: 1 of 2 features shown; the rest is read with AgentDispatcherTools.fn.sh --epic-read $rigEpicA --feature <id>" || : )" 1
+rigAssert "the cap line is the last line of the epic's lines" "$( printf '%s\n' "$rigCappedSteps" | awk -v want="### The rig epic ($rigEpicA)" '$0 == want { on = 1 ; next ; } on && /^### / { on = 0 ; } on && NF { last = $0 ; } END { print ( index( last, "cap: " ) == 1 ) ? "last" : "not-last" ; }' )" last
 rigAssert "a cap setting that is no number is the default: nothing is left out" "$( RIG_CAP=many rigScan magic-coordinator | LC_ALL=C grep -c -e '^cap: [0-9]* of [0-9]* features shown' -e '^- S2 | running' )" 1
 
 echo "-- 7. the status is one short clause --"
@@ -127,7 +127,7 @@ rigAssert "an epic with Done lines and no feature says no feature stands, once, 
 
 echo "-- 6. the control: a member that takes part reads no open steps --"
 rigKeeper="$( rigScan keeper-rig )"
-rigAssert "keeper-rig reads the Decisions of the epic and has no open-steps section" "$( printf '%s\n' "$rigKeeper" | LC_ALL=C grep -c -x -F '## Decisions of the active epics' || : ):$( printf '%s\n' "$rigKeeper" | LC_ALL=C grep -c -F 'Open steps of the active epics' || : )" "1:0"
+rigAssert "keeper-rig reads the Decisions of the epic and has no open-steps section" "$( printf '%s\n' "$rigKeeper" | grep -c -x -F '## Decisions of the active epics' || : ):$( printf '%s\n' "$rigKeeper" | grep -c -F 'Open steps of the active epics' || : )" "1:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY EPIC STEPS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

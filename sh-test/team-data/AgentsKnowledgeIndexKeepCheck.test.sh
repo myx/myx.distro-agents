@@ -40,7 +40,7 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
 rigHolds(){ ## result name, text -- yes or no
-	if LC_ALL=C grep -q -F -- "$2" "$rigTmp/$1.out" 2> /dev/null ; then printf yes ; else printf no ; fi
+	if grep -q -F -- "$2" "$rigTmp/$1.out" 2> /dev/null ; then printf yes ; else printf no ; fi
 }
 
 echo "-- the rig: a distro workspace, the store's Python and model stand-ins, an empty team-data store --"
@@ -139,9 +139,9 @@ rigQuery fromindex on --add-vault-items --query-keyword rigKEPTWORD
 mv "$rigIndexRoot" "$rigIndexRoot.aside"
 rigQuery fromtext on --add-vault-items --query-keyword rigKEPTWORD
 mv "$rigIndexRoot.aside" "$rigIndexRoot"
-rigAssert "the index names itself on stderr"                     "$( LC_ALL=C grep -c -F 'answered from the index' "$rigTmp/fromindex.err" || : ):$( LC_ALL=C grep -c -F 'answered from the' "$rigTmp/fromindex.out" || : )" "1:0"
-rigAssert "the text alone names itself and why, on stderr"        "$( LC_ALL=C grep -c -F 'answered from the text alone' "$rigTmp/fromtext.err" || : ):$( LC_ALL=C grep -c -F 'no index stands' "$rigTmp/fromtext.err" || : ):$( rigHolds fromtext rigKEPTWORD )" "1:1:yes"
-rigAssert "the answer text is the document itself, free of that line" "$( LC_ALL=C grep -c -F 'The rigKEPTWORD stands in this document.' "$rigTmp/fromtext.out" || : ):$( LC_ALL=C grep -c -F 'answered from' "$rigTmp/fromtext.out" || : )" "1:0"
+rigAssert "the index names itself on stderr"                     "$( grep -c -F 'answered from the index' "$rigTmp/fromindex.err" || : ):$( grep -c -F 'answered from the' "$rigTmp/fromindex.out" || : )" "1:0"
+rigAssert "the text alone names itself and why, on stderr"        "$( grep -c -F 'answered from the text alone' "$rigTmp/fromtext.err" || : ):$( grep -c -F 'no index stands' "$rigTmp/fromtext.err" || : ):$( rigHolds fromtext rigKEPTWORD )" "1:1:yes"
+rigAssert "the answer text is the document itself, free of that line" "$( grep -c -F 'The rigKEPTWORD stands in this document.' "$rigTmp/fromtext.out" || : ):$( grep -c -F 'answered from' "$rigTmp/fromtext.out" || : )" "1:0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ KNOWLEDGE INDEX KEEP CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2

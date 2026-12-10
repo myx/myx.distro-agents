@@ -79,7 +79,7 @@ rigPass task-plain.md
 rigAssert "control: an approved item with no blocked-by is moved and started, and stays pending only because the move is a stub" \
 	"$rigOut" "moved|spawned|pending"
 rigAssert "control: that pass prints no holding line" \
-	"$( printf '%s' "$rigSaid" | LC_ALL=C grep -c 'blocked-by' || : )" 0
+	"$( printf '%s' "$rigSaid" | grep -c 'blocked-by' || : )" 0
 
 rigPass task-held-a.md 'blocked-by: task-open'
 rigAssert "a blocked-by naming an item in running holds the item: never moved, never started, and left in board-pending" \
@@ -113,7 +113,7 @@ rigPass task-free.md 'blocked-by: task-done'
 rigAssert "a blocked-by naming an item in processed, a concluded state, holds nothing: the item is moved and started" \
 	"$rigOut" "moved|spawned|pending"
 rigAssert "and the concluded name is not said as a hold" \
-	"$( printf '%s' "$rigSaid" | LC_ALL=C grep -c 'blocked-by' || : )" 0
+	"$( printf '%s' "$rigSaid" | grep -c 'blocked-by' || : )" 0
 
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ START PENDING BLOCKED BY CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "START_PENDING_BLOCKED_BY: OK ($rigPasses assertions, offline)"

@@ -64,7 +64,7 @@ makeText="$( makeHeader="$makeHeader" LC_ALL=C awk -v want="$makeBlocks" '
 	END { printf "" ; }
 ' "$makeRoot/sh-lib/session/AgentsTools.SessionStore.Paths.include" "$makeStore" )"
 [ -n "$makeText" ] || { echo "⛔ ERROR: AgentsSessionPartsMake: $makeStore gave none of: $makeBlocks" >&2 ; exit 1; }
-makeText="$( printf '%s\n%s\n' "$makeHeader" "$makeText" | LC_ALL=C sed -e 's/agentsSessionStoreLeaf/agentsSessionPartsLeaf/g' \
+makeText="$( printf '%s\n%s\n' "$makeHeader" "$makeText" | sed -e 's/agentsSessionStoreLeaf/agentsSessionPartsLeaf/g' \
 	-e 's/AgentsSessionStoreDirInto/AgentsSessionPartsStoreDirInto/g' \
 	-e 's/AgentsSessionFolderInto/AgentsSessionPartsFolderInto/g' \
 	-e 's/AgentsSessionPartInto/AgentsSessionPartsPartInto/g' )"

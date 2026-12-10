@@ -31,7 +31,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 
 	## Splits a relation value (`a, b, c`) into one trimmed entry per line.
 	AgentsToolsApprovalCascadeSplit(){ ## <value>
-		LC_ALL=C awk 'NF { sub(/^[[:space:]]*/, "") ; sub(/[[:space:]]*$/, "") ; print }' <<< "${1//,/$'\n'}"
+		awk 'NF { sub(/^[[:space:]]*/, "") ; sub(/[[:space:]]*$/, "") ; print }' <<< "${1//,/$'\n'}"
 	}
 
 	## Runs the cascade for one approval already written at <approval-path> (its

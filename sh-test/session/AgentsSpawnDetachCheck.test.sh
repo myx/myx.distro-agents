@@ -91,27 +91,27 @@ rigPassGroup=""
 rigLeads(){
 	local leadGroup leadPid
 	leadGroup="$( rigGroup )"
-	leadPid="$( LC_ALL=C sed -n 's/^PID=//p' "$rigDir/proxy.out" 2>/dev/null | LC_ALL=C sed -n 1p )"
+	leadPid="$( sed -n 's/^PID=//p' "$rigDir/proxy.out" 2>/dev/null | sed -n 1p )"
 	[ "$leadGroup" != none ] && [ "$leadGroup" = "$leadPid" ] && [ "$leadGroup" != "$rigPassGroup" ] && printf yes \
 		|| printf 'no: its console is in group %s, it was started as %s, its starter is group %s' "$leadGroup" "${leadPid:-none}" "$rigPassGroup"
 }
 ## Whether the scenario's run recorded its own close: the spawn record of the run its receipt names (the folder of its session log is its spawn id) says it ended as succeeded.
 rigClosed(){
 	local closedId
-	closedId="$( LC_ALL=C sed -n 's|^OUTPUT_FILE=.*/sessions/\([^/]*\)/session\.log$|\1|p' "$rigDir/proxy.out" 2>/dev/null | LC_ALL=C sed -n 1p )"
-	[ -n "$closedId" ] && LC_ALL=C grep -q -x 'status: spawn-succeeded' "$rigWs"/.local/agents/spawned/*/"$closedId.spawn.md" 2>/dev/null && printf yes || printf no
+	closedId="$( sed -n 's|^OUTPUT_FILE=.*/sessions/\([^/]*\)/session\.log$|\1|p' "$rigDir/proxy.out" 2>/dev/null | sed -n 1p )"
+	[ -n "$closedId" ] && grep -q -x 'status: spawn-succeeded' "$rigWs"/.local/agents/spawned/*/"$closedId.spawn.md" 2>/dev/null && printf yes || printf no
 }
 rigIsClosed(){ [ "$( rigClosed )" = yes ] ; }
 ## How many members of the scenario's session recorded their own close: the records of the session its starter named, which its members share a sandbox under.
 rigSessionClosed(){
 	local closedSession
-	closedSession="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigDir/session.out" 2>/dev/null | LC_ALL=C sed -n 1p )"
+	closedSession="$( sed -n 's/^SESSION_ID=//p' "$rigDir/session.out" 2>/dev/null | sed -n 1p )"
 	[ -n "$closedSession" ] || { printf 0 ; return 0 ; }
 	## Every spawn keeps a folder of its own (spawned/<spawn-id>/<spawn-id>.spawn.md); a member's record names its session as parent-session-id, and the session's own record is no member.
 	local closedFile closedCount=0
 	for closedFile in "$rigWs/.local/agents/spawned"/*/*.spawn.md ; do
 		[ -f "$closedFile" ] || continue
-		LC_ALL=C grep -q -x "parent-session-id: $closedSession" "$closedFile" && LC_ALL=C grep -q -x 'status: spawn-succeeded' "$closedFile" && LC_ALL=C grep -q '^owner: rig-member-' "$closedFile" && closedCount=$(( closedCount + 1 ))
+		LC_ALL=C grep -q -x "parent-session-id: $closedSession" "$closedFile" && grep -q -x 'status: spawn-succeeded' "$closedFile" && grep -q '^owner: rig-member-' "$closedFile" && closedCount=$(( closedCount + 1 ))
 	done
 	printf '%s' "$closedCount"
 }
@@ -124,13 +124,13 @@ rigTracking(){ ## on or off
 ## The copies of the proxy under the subshell it started (PID= of its receipt): the poster of the run's feed, and beside it, until the launch is seen, the launch poller.
 rigPosters(){
 	local postersLead
-	postersLead="$( LC_ALL=C sed -n 's/^PID=//p' "$rigDir/proxy.out" 2>/dev/null | LC_ALL=C sed -n 1p )"
+	postersLead="$( sed -n 's/^PID=//p' "$rigDir/proxy.out" 2>/dev/null | sed -n 1p )"
 	[ -n "$postersLead" ] || return 0
-	ps -axww -o pid=,ppid=,command= | LC_ALL=C awk -v leadPid="$postersLead" '$2 == leadPid && index( $0, "--intern-op-agent-spawn-proxy" ) { print $1 ; }'
+	ps -axww -o pid=,ppid=,command= | awk -v leadPid="$postersLead" '$2 == leadPid && index( $0, "--intern-op-agent-spawn-proxy" ) { print $1 ; }'
 }
 rigOnePoster(){ [ "$( rigPosters | wc -l | tr -d ' ' )" = 1 ] ; }
 ## Whether the line the console wrote into its run's feed was posted.
-rigSaid(){ LC_ALL=C grep -q -F 'after-the-hangup' "$rigDir/bodies" 2>/dev/null ; }
+rigSaid(){ grep -q -F 'after-the-hangup' "$rigDir/bodies" 2>/dev/null ; }
 
 ## One spawn, started as "the pass" in its own process group, as the main loop starts one, then that group is ended the way the pass bound ends it: TERM, then KILL.
 rigSpawnAndEndPass(){ ## scenario, parent session id or empty, --wait or empty, console seconds
@@ -236,7 +236,7 @@ rigSessionAndEndPass(){ ## scenario, parent session id or empty, console seconds
 rigSessionAsserts(){
 	local sessionGroupA sessionGroupB
 	sessionGroupA="$( rigGroup rig-member-a )" ; sessionGroupB="$( rigGroup rig-member-b )"
-	rigAssert "the session is started with both members"    "$( LC_ALL=C grep -c -x 'MEMBERS=rig-member-a rig-member-b' "$rigDir/session.out" )" 1
+	rigAssert "the session is started with both members"    "$( grep -c -x 'MEMBERS=rig-member-a rig-member-b' "$rigDir/session.out" )" 1
 	rigAssert "its first member, started inside a command substitution, is not in its starter's group" \
 		"$( [ "$sessionGroupA" != none ] && [ "$sessionGroupA" != "$rigPassGroup" ] && printf own || printf 'group %s, its starter is group %s' "$sessionGroupA" "$rigPassGroup" )" own
 	rigAssert "nor is its second member"                     \
@@ -264,16 +264,16 @@ echo "-- a spawn from inside a session, background --"
 rigSpawnAndEndPass nested-bg parent-rig-session "" 6
 rigAssert "it leads a process group of its own"         "$( rigLeads )" yes
 rigAssert "it survives its caller's pass being ended"   "$( rigAlive )" alive
-rigPostsAtEnd="$( LC_ALL=C grep -c '^chat.postMessage ' "$rigDir/calls" 2>/dev/null || : )"
+rigPostsAtEnd="$( grep -c '^chat.postMessage ' "$rigDir/calls" 2>/dev/null || : )"
 rigWaitFor 15 test -f "$rigDir/console.done"
 rigAssert "and runs to its own end"                      "$( cat "$rigDir/console.done" 2>/dev/null )" finished
-rigPostsNow(){ [ "$( LC_ALL=C grep -c '^chat.postMessage ' "$rigDir/calls" 2>/dev/null || : )" -gt "${rigPostsAtEnd:-0}" ] ; }
+rigPostsNow(){ [ "$( grep -c '^chat.postMessage ' "$rigDir/calls" 2>/dev/null || : )" -gt "${rigPostsAtEnd:-0}" ] ; }
 rigWaitFor 20 rigPostsNow
 rigAssert "and records its own close after the pass ended" "$( rigPostsNow && printf yes || printf no )" yes
 
 echo "-- a spawn from a bare console, no session id at all, background: detached the same --"
 rigSpawnAndEndPass bare-bg "" "" 6
-rigAssert "its starter is returned to at once"          "$( LC_ALL=C grep -c -x 'STATUS=started' "$rigDir/proxy.out" )" 1
+rigAssert "its starter is returned to at once"          "$( grep -c -x 'STATUS=started' "$rigDir/proxy.out" )" 1
 rigAssert "it leads a process group of its own"         "$( rigLeads )" yes
 rigAssert "it survives its starter being ended"         "$( rigAlive )" alive
 rigWaitFor 15 test -f "$rigDir/console.done"
@@ -310,7 +310,7 @@ mkdir -p "$rigDir" "$rigWs/.local/agents/sessions/rig-poster-hup"
 		kill -0 "$rigPoster" 2>/dev/null && { echo alive ; rigProcSignal KILL "$rigPoster" ; } || echo gone
 	' rig-console > "$rigDir/poster.after" 2> "$rigDir/caller.err" )
 rigAssert "the hangup ends it"                          "$( cat "$rigDir/poster.after" 2>/dev/null )" gone
-rigAssert "and the line it held open is posted"         "$( LC_ALL=C grep -c -F 'open-at-the-hangup' "$rigDir/bodies" 2>/dev/null | awk '{ print ( $1 > 0 ) ? "yes" : "no" ; }' )" yes
+rigAssert "and the line it held open is posted"         "$( grep -c -F 'open-at-the-hangup' "$rigDir/bodies" 2>/dev/null | awk '{ print ( $1 > 0 ) ? "yes" : "no" ; }' )" yes
 rigTracking off
 
 echo "-- the spawner run as a function: the caller's own job control is left as it was found --"
@@ -331,7 +331,7 @@ rigSessionAsserts
 
 echo "-- two members of one --spawn-session call that close in the same moment --"
 rigSessionAndEndPass session-close-at-once "" 90 5
-rigAssert "the session is started with both members"    "$( LC_ALL=C grep -c -x 'MEMBERS=rig-member-a rig-member-b' "$rigDir/session.out" )" 1
+rigAssert "the session is started with both members"    "$( grep -c -x 'MEMBERS=rig-member-a rig-member-b' "$rigDir/session.out" )" 1
 : > "$rigDir/release"
 rigWaitFor 15 test -f "$rigDir/rig-member-a/console.done" ; rigWaitFor 15 test -f "$rigDir/rig-member-b/console.done"
 rigAssert "both end in the same moment"                  "$( cat "$rigDir/rig-member-a/console.done" "$rigDir/rig-member-b/console.done" 2>/dev/null | tr '\n' ' ' )" "finished finished "

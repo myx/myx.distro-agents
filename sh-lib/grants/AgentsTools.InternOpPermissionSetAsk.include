@@ -205,7 +205,7 @@
 				return 0
 			fi
 			if [ -n "$ownNamed" ] && [ -z "$setEscalate" ] ; then
-				echo "CORRECTION: $MDSC_CMD: nothing was asked. A participant who is running in this session already holds what you ask for: $( printf '%s' "$ownNamed" | LC_ALL=C tr '\n' ';' | LC_ALL=C sed 's/;$//;s/;/; /g' ). Ask that participant to do it for you, or to pass the permission on. If you need it for yourself, call RequestPermission again with escalate true and it is asked as it stands." >&2
+				echo "CORRECTION: $MDSC_CMD: nothing was asked. A participant who is running in this session already holds what you ask for: $( printf '%s' "$ownNamed" | LC_ALL=C tr '\n' ';' | sed 's/;$//;s/;/; /g' ). Ask that participant to do it for you, or to pass the permission on. If you need it for yourself, call RequestPermission again with escalate true and it is asked as it stands." >&2
 				set +e ; return 6
 			fi
 		fi
@@ -214,11 +214,11 @@
 		if [ -n "$setOwn" ] ; then
 			setParticipants="$setBy"
 		elif [ "$setScope" = "task" ] && [ -n "$setNamed" ] ; then
-			setParticipants="$( printf '%s' "$setNamed" | LC_ALL=C awk 'NF && $1 != "human-owner" && !seenMember[$1]++ { print $1 ; }' )"
+			setParticipants="$( printf '%s' "$setNamed" | awk 'NF && $1 != "human-owner" && !seenMember[$1]++ { print $1 ; }' )"
 		elif [ "$setScope" = "task" ] ; then
-			setParticipants="$( AgentsToolsPermissionParticipants "" "$setItem" | LC_ALL=C awk 'NF && $1 != "human-owner" && !seenMember[$1]++ { print $1 ; }' )"
+			setParticipants="$( AgentsToolsPermissionParticipants "" "$setItem" | awk 'NF && $1 != "human-owner" && !seenMember[$1]++ { print $1 ; }' )"
 		else
-			setParticipants="$( { AgentsToolsPermissionParticipants "$setSession" "$setItem" ; printf '%s' "$setNamed" ; } | LC_ALL=C awk 'NF && $1 != "human-owner" && !seenMember[$1]++ { print $1 ; }' )"
+			setParticipants="$( { AgentsToolsPermissionParticipants "$setSession" "$setItem" ; printf '%s' "$setNamed" ; } | awk 'NF && $1 != "human-owner" && !seenMember[$1]++ { print $1 ; }' )"
 		fi
 		if [ -z "$setParticipants" ] ; then
 			echo "CORRECTION: $MDSC_CMD: nothing was asked. The set would be for nobody: no member was named, and the records of $setItem and of the session name none. Name each member the set is for with --participant <member>, and run the request again." >&2
@@ -302,12 +302,12 @@
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask could not be posted, so nothing was asked or recorded: $( LC_ALL=C grep -m1 '⛔' <<< "$setOut" )" >&2
 			set +e ; return 1
 		}
-		setChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$setOut" )"
-		setTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$setOut" )"
-		setThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$setOut" )"
-		setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$setOut" )"
+		setChannel="$( sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$setOut" )"
+		setTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$setOut" )"
+		setThread="$( sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$setOut" )"
+		setAddressees="$( sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$setOut" )"
 		## An addressee with no Slack account of its own stands among the addressees by its member name.
-		[ -n "$setAddressees" ] || setAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$setOut" )"
+		[ -n "$setAddressees" ] || setAddressees="$( sed -n '/^SENT_MESSAGE_ADDRESSEE_MEMBERS=/{ s/^SENT_MESSAGE_ADDRESSEE_MEMBERS=//p; q; }' <<< "$setOut" )"
 		setAsking="$( printf '%s\n' "$setOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
 		if [ -z "$setChannel" ] || [ -z "$setTs" ] || [ -z "$setAddressees" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask was posted but its thread or addressee could not be named, so its answer could not be recognised" >&2
@@ -327,14 +327,14 @@
 			printf 'item: %s\n' "$setItem"
 			printf 'session-id: %s\n' "$setSession"
 			printf 'participants: %s\n' "${setParticipants//$'\n'/ }"
-			printf '%s' "$setExtra" | LC_ALL=C awk 'NF { print "entry: " $0 ; }'
-			printf '%s' "$setPlaces" | LC_ALL=C awk 'NF { print "place: " $0 ; }'
+			printf '%s' "$setExtra" | awk 'NF { print "entry: " $0 ; }'
+			printf '%s' "$setPlaces" | awk 'NF { print "place: " $0 ; }'
 			## What the asker said each place's access is for: its exact target, a TAB, the text.
-			printf '%s' "$setPurposes" | LC_ALL=C awk 'NF { print "purpose: " $0 ; }'
+			printf '%s' "$setPurposes" | awk 'NF { print "purpose: " $0 ; }'
 			## What the asker said the whole access is for, where it said so: shown once in the post.
 			[ -z "$setReason" ] || printf 'reason: %s\n' "$setReason"
 			## What a participant held already, kept for the post alone: the entry, a TAB, its holder.
-			printf '%s' "$setHeld" | LC_ALL=C awk 'NF { print "held: " $0 ; }'
+			printf '%s' "$setHeld" | awk 'NF { print "held: " $0 ; }'
 		} > "$MMDAPP/.local/agents/pending/$setId.set" || {
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask $setId is recorded but its entries are not, so an allow-set would grant nothing" >&2
 			set +e ; return 1
@@ -347,7 +347,7 @@
 		## For the harness, which waits on a member's own set as on a post of its own: the reach, the entries asked, and where the post stands.
 		if [ -n "$setOwn" ] ; then
 			printf 'SCOPE: %s%s\n' "$setScope" "${setItem:+ $setItem}"
-			printf 'ENTRIES: %s\n' "$( LC_ALL=C awk '$0 != "" { extraCount++ ; } END { print extraCount + 0 ; }' <<< "$setExtra" )"
+			printf 'ENTRIES: %s\n' "$( awk '$0 != "" { extraCount++ ; } END { print extraCount + 0 ; }' <<< "$setExtra" )"
 			printf 'SENT_MESSAGE_CHANNEL=%s\nSENT_MESSAGE_TS=%s\nSENT_MESSAGE_THREAD_TS=%s\nSENT_MESSAGE_ADDRESSEES=%s\n' "$setChannel" "$setTs" "${setThread:-$setTs}" "$setAddressees"
 		fi
 		return 0

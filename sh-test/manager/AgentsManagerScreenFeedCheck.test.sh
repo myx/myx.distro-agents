@@ -86,14 +86,14 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\ntable view:magic-team/activity/active-sessions/*:record none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigLook(){ ## tag, line of the screen counted from 0, from, to -- the letters of the looks of those cells, each letter once
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -n "$(( $2 + 1 ))p" | LC_ALL=C cut -c"$(( $3 + 1 ))-$4" | LC_ALL=C fold -w 1 | LC_ALL=C sort -u | LC_ALL=C tr -d '\n'
 }
 rigBody(){ ## the tags of the lines of one body, in their order -- its lines joined by a blank, each without its indent
 	local bodyText="" bodyTag
-	for bodyTag in "$@" ; do bodyText="$bodyText $( rigVal "$bodyTag" | LC_ALL=C sed -e 's/^  *//' )" ; done
+	for bodyTag in "$@" ; do bodyText="$bodyText $( rigVal "$bodyTag" | sed -e 's/^  *//' )" ; done
 	printf '%s' "${bodyText# }"
 }
 
@@ -129,7 +129,7 @@ rigAssert "the day line is the date"                              "[$( rigVal l3
 rigAssert "a short entry: its head, the time and the member ended by a colon" "[$( rigVal l4 )]" "[02:00:05 magic-coordinator:]"
 rigAssert "and its body on the next line, set in by the width of the time and one blank, its mark first" "[$( rigVal l5 )]" "[         🧠 round 98 · in 37K · cache 163K · out 56]"
 rigAssert "every entry has a head of its own, the member in it" "[$( rigVal l6 )][$( rigVal l7 )][$( rigVal l8 )]" "[02:00:40 magic-coordinator:][         💻 run the named tests — execute job 7 · 31 s][02:01:10 magic-coordinator:]"
-rigAssert "a long body is broken at words into lines that all start in that column" "$( for rigTag in l9 l10 l11 ; do rigVal "$rigTag" | LC_ALL=C sed -e 's/^\( *\).*$/\1/' | LC_ALL=C tr ' ' '_' ; done | LC_ALL=C tr '\n' ' ' )" "_________ _________ _________ "
+rigAssert "a long body is broken at words into lines that all start in that column" "$( for rigTag in l9 l10 l11 ; do rigVal "$rigTag" | sed -e 's/^\( *\).*$/\1/' | LC_ALL=C tr ' ' '_' ; done | LC_ALL=C tr '\n' ' ' )" "_________ _________ _________ "
 rigAssert "and no word of it is lost"                                "[$( rigBody l9 l10 l11 )]" "[$rigLong]"
 rigAssert "a text that looks like a head is a body: the head comes from the row" "[$( rigVal l12 )][$( rigVal l13 )]" "[02:01:20 magic-coordinator:][         12:34:56 nobody: a text that looks like a head]"
 rigAssert "the same member in the same minute has a head of its own again" "[$( rigVal l14 )][$( rigVal l15 )][$( rigVal l16 )]" "[02:01:30 magic-coordinator:][         ⏳ wait going idle][]"
@@ -158,7 +158,7 @@ cells n14 14 1 55
 RIGSCRIPT
 rigAssert "at 80 columns the window is 54 cells wide inside its frame" "$( rigVal n.viewWidth ) $( rigVal n.viewTop ) $( rigVal n.spills )" "55 0 0"
 rigAssert "the head and the body of a short entry stand as they are" "[$( rigVal n3 )][$( rigVal n4 )][$( rigVal n5 )]" "[2026-10-13][02:00:05 magic-coordinator:][         🧠 round 98 · in 37K · cache 163K · out 56]"
-rigAssert "the long body takes more lines there, every one set in the same" "[$( rigVal n8 )] $( for rigTag in n9 n10 n11 n12 n13 ; do rigVal "$rigTag" | LC_ALL=C sed -e 's/^\( *\).*$/\1/' | LC_ALL=C tr ' ' '_' ; done | LC_ALL=C tr '\n' ' ' )[$( rigVal n14 )]" "[02:01:10 magic-coordinator:] _________ _________ _________ _________ _________ [02:01:20 magic-coordinator:]"
+rigAssert "the long body takes more lines there, every one set in the same" "[$( rigVal n8 )] $( for rigTag in n9 n10 n11 n12 n13 ; do rigVal "$rigTag" | sed -e 's/^\( *\).*$/\1/' | LC_ALL=C tr ' ' '_' ; done | LC_ALL=C tr '\n' ' ' )[$( rigVal n14 )]" "[02:01:10 magic-coordinator:] _________ _________ _________ _________ _________ [02:01:20 magic-coordinator:]"
 rigAssert "and holds every word"                                     "[$( rigBody n9 n10 n11 n12 n13 )]" "[$rigLong]"
 
 echo "-- the log of one agent names its member in the head too --"

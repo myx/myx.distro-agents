@@ -37,32 +37,32 @@ rigLoadOf(){ ## MDAT_DATA_ROOT value, MDAT_DATA_ROOT_OF value -- prints the MDAT
 
 echo "-- 1. another workspace's default root is re-resolved --"
 rigAssert "another workspace's default root is re-resolved" "$( rigLoad "$rigTmp/wsB/.local/agents/team-data-root" )" "$rigTmp/wsA/.local/agents/team-data-root"
-rigAssert "and said once"                                   "$( LC_ALL=C grep -c 'is another workspace.s, so this call uses' "$rigTmp/load.err" )" 1
+rigAssert "and said once"                                   "$( grep -c 'is another workspace.s, so this call uses' "$rigTmp/load.err" )" 1
 
 echo "-- 2. what is kept --"
-rigAssert "this workspace's own default root is kept"       "$( rigLoad "$rigTmp/wsA/.local/agents/team-data-root" ):$( LC_ALL=C grep -c 'another workspace' "$rigTmp/load.err" )" "$rigTmp/wsA/.local/agents/team-data-root:0"
-rigAssert "a root of another shape is kept as given"        "$( rigLoad "$rigTmp/data" ):$( LC_ALL=C grep -c 'another workspace' "$rigTmp/load.err" )" "$rigTmp/data:0"
+rigAssert "this workspace's own default root is kept"       "$( rigLoad "$rigTmp/wsA/.local/agents/team-data-root" ):$( grep -c 'another workspace' "$rigTmp/load.err" )" "$rigTmp/wsA/.local/agents/team-data-root:0"
+rigAssert "a root of another shape is kept as given"        "$( rigLoad "$rigTmp/data" ):$( grep -c 'another workspace' "$rigTmp/load.err" )" "$rigTmp/data:0"
 rigAssert "with none set, the workspace's own is resolved"  "$( rigLoad unset )" "$rigTmp/wsA/.local/agents/team-data-root"
 
 echo "-- 3. a rig, configured with a team data directory, works on it alone --"
 mkdir -p "$rigTmp/wsA/.local/.agents" "$rigTmp/dataA"
 printf 'TEAM_DATA_DIRECTORY=%s\n' "$rigTmp/dataA" > "$rigTmp/wsA/.local/.agents/magic-coordinator.agent.env"
 rigAssert "a rig uses its configured directory"             "$( rigLoad "$rigTmp/data" )" "$rigTmp/dataA"
-rigAssert "and says so once"                                "$( LC_ALL=C grep -c 'is not the team data .* is configured with, so this call uses its own' "$rigTmp/load.err" )" 1
-rigAssert "the configured directory itself is kept, quietly" "$( rigLoad "$rigTmp/dataA" ):$( LC_ALL=C grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/dataA:0"
+rigAssert "and says so once"                                "$( grep -c 'is not the team data .* is configured with, so this call uses its own' "$rigTmp/load.err" )" 1
+rigAssert "the configured directory itself is kept, quietly" "$( rigLoad "$rigTmp/dataA" ):$( grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/dataA:0"
 rigAssert "another workspace's default root becomes it too"  "$( rigLoad "$rigTmp/wsB/.local/agents/team-data-root" )" "$rigTmp/dataA"
-rigAssert "with none set, the configured one is resolved"   "$( rigLoad unset ):$( LC_ALL=C grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/dataA:0"
+rigAssert "with none set, the configured one is resolved"   "$( rigLoad unset ):$( grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/dataA:0"
 
 echo "-- 4. the read is made once per workspace: the mark beside the root --"
 rigAssert "a resolution marks the workspace it is for"      "$( rigLoadOf "$rigTmp/data" )" "$rigTmp/wsA"
-rigAssert "a call marked for this workspace keeps its root and reads nothing" "$( rigLoad "$rigTmp/data" "$rigTmp/wsA" ):$( LC_ALL=C grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/data:0"
-rigAssert "a call marked for another workspace resolves its own" "$( rigLoad "$rigTmp/data" "$rigTmp/wsB" ):$( LC_ALL=C grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/dataA:1"
+rigAssert "a call marked for this workspace keeps its root and reads nothing" "$( rigLoad "$rigTmp/data" "$rigTmp/wsA" ):$( grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/data:0"
+rigAssert "a call marked for another workspace resolves its own" "$( rigLoad "$rigTmp/data" "$rigTmp/wsB" ):$( grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/dataA:1"
 rigAssert "and marks it for its children"                   "$( rigLoadOf "$rigTmp/data" "$rigTmp/wsB" )" "$rigTmp/wsA"
-rigAssert "a default-shape root marked for this workspace is kept, and reads nothing" "$( rigLoad "$rigTmp/wsB/.local/agents/team-data-root" "$rigTmp/wsA" ):$( LC_ALL=C grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/wsB/.local/agents/team-data-root:0"
+rigAssert "a default-shape root marked for this workspace is kept, and reads nothing" "$( rigLoad "$rigTmp/wsB/.local/agents/team-data-root" "$rigTmp/wsA" ):$( grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/wsB/.local/agents/team-data-root:0"
 
 echo "-- 5. a workspace configured with another workspace's default root keeps it, quietly --"
 printf 'TEAM_DATA_DIRECTORY=%s\n' "$rigTmp/wsB/.local/agents/team-data-root" > "$rigTmp/wsA/.local/.agents/magic-coordinator.agent.env"
-rigAssert "the configured root is kept, and nothing is said" "$( rigLoad "$rigTmp/wsB/.local/agents/team-data-root" ):$( LC_ALL=C grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/wsB/.local/agents/team-data-root:0"
+rigAssert "the configured root is kept, and nothing is said" "$( rigLoad "$rigTmp/wsB/.local/agents/team-data-root" ):$( grep -c 'so this call uses' "$rigTmp/load.err" )" "$rigTmp/wsB/.local/agents/team-data-root:0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ CONTEXT DATA ROOT OWN CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

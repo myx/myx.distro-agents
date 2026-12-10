@@ -138,7 +138,7 @@ rigRoute(){ ## session, request threads
 rigTo(){ printf '%s\n' "$rigRouteLine" | LC_ALL=C sed -n 's/^rc=[0-9]* to=\[\([^]]*\)\] address=\[\([^]]*\)\]$/\1|\2/p' | sed -n 1p ; }
 rigSentLines(){ LC_ALL=C grep -c . "$rigScenario/sends" 2> /dev/null || : ; }
 rigSentFirst(){ head -1 "$rigScenario/sends" 2> /dev/null || : ; }
-rigGateReads(){ LC_ALL=C grep -c '^conversations.replies$' "$rigScenario/calls" 2> /dev/null || : ; }
+rigGateReads(){ grep -c '^conversations.replies$' "$rigScenario/calls" 2> /dev/null || : ; }
 
 rigOwnerThread=CRIGREQ01:1700000000.000100
 rigDirectThread=DRIGDIR01:1700000000.000100
@@ -182,7 +182,7 @@ rigAssert "a contact at tier-owner wrote the root: the report goes into that thr
 rigAuthor UPLAIN00001
 rigRoute rig-chan "$rigOwnerThread"
 rigAssert "a contact at tier-contact wrote the root: the report keeps the coordinator duty thread, and the route says so" \
-	"$( rigTo ):$( printf '%s\n' "$rigRouteLine" | LC_ALL=C grep -c 'keep their usual place' )" "CRIGDUTY01:1700000000.000300|magic-coordinator:1"
+	"$( rigTo ):$( printf '%s\n' "$rigRouteLine" | grep -c 'keep their usual place' )" "CRIGDUTY01:1700000000.000300|magic-coordinator:1"
 rigAuthor USTRANGER01
 rigRoute rig-chan "$rigOwnerThread"
 rigAssert "an account no record holds wrote the root: the report keeps the coordinator duty thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
@@ -191,7 +191,7 @@ rigAssert "the same stranger in a direct thread: the report keeps the coordinato
 rigAuthor error:channel_not_found
 rigRoute rig-chan "$rigOwnerThread"
 rigAssert "a root that cannot be read: the report keeps the coordinator duty thread, and the route says why" \
-	"$( rigTo ):$( printf '%s\n' "$rigRouteLine" | LC_ALL=C grep -c 'could not be read' )" "CRIGDUTY01:1700000000.000300|magic-coordinator:1"
+	"$( rigTo ):$( printf '%s\n' "$rigRouteLine" | grep -c 'could not be read' )" "CRIGDUTY01:1700000000.000300|magic-coordinator:1"
 
 echo "-- 2. ReportFindings, the real report function, posts once, to the same route --"
 rigReport(){ ## session, request threads
@@ -235,8 +235,8 @@ rigSend(){ ## request threads (may be empty)
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/send" MDLT_ORIGIN="$rigTmp/origin" RIG_CALLS="$rigCalls" RIG_SRC="$rigPackage/sh-lib/harness/AgentsHarnessMessages.include" RIG_SCRATCH="$rigTmp/scratch" ${1:+"MDAT_CONVERSATION_THREADS=$1" "MDAT_SESSION_THREAD=$1"} \
 		bash "$rigTmp/drive-send.sh" > "$rigTmp/send.out" 2>&1
 }
-rigSendTarget(){ LC_ALL=C sed -n 's/.*--slack-send-message --team-member keeper-rig \([^ ]*\).*/\1/p' "$rigCalls" | sed -n 1p ; }
-rigSendCount(){ LC_ALL=C grep -c -- '--slack-send-message' "$rigCalls" 2> /dev/null || : ; }
+rigSendTarget(){ sed -n 's/.*--slack-send-message --team-member keeper-rig \([^ ]*\).*/\1/p' "$rigCalls" | sed -n 1p ; }
+rigSendCount(){ grep -c -- '--slack-send-message' "$rigCalls" 2> /dev/null || : ; }
 rm -f "$rigOwedFile"
 rigSend CRIGREQ01:1700000000.000100
 rigAssert "nothing owed: exactly one post, in the thread the run was started for" "$( rigSendCount ):$( rigSendTarget )" "1:CRIGREQ01:1700000000.000100"
@@ -246,7 +246,7 @@ rigAssert "a reply owed beats the request thread: exactly one post, in the threa
 printf '%s\tslack:DRIGOWED02:1700000000.000500\tUPERSON1\ta question\n' "$(( $( date +%s ) - 86400 ))" > "$rigOwedFile"
 rigSend CRIGREQ01:1700000000.000100
 rigAssert "a reply owed for a day is stale: exactly one post, in the thread the run was started for" "$( rigSendCount ):$( rigSendTarget )" "1:CRIGREQ01:1700000000.000100"
-rigAssert "no function was missing from the send rig beyond the two stubbed helpers" "$( LC_ALL=C grep 'not found' "$rigTmp/send.out" | LC_ALL=C head -3 | LC_ALL=C cut -c1-200 | LC_ALL=C tr '\n' '|' || : )" ""
+rigAssert "no function was missing from the send rig beyond the two stubbed helpers" "$( LC_ALL=C grep 'not found' "$rigTmp/send.out" | head -3 | LC_ALL=C cut -c1-200 | LC_ALL=C tr '\n' '|' || : )" ""
 
 if [ "$rigFail" -ne 0 ] ; then echo "⛔ REQUEST THREAD ROUTE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1 ; fi
 printf 'REQUEST_THREAD_ROUTE: OK (%d assertions, offline, rig tree only)\n' "$rigPass"

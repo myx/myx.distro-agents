@@ -49,7 +49,7 @@ printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
 printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
 	"rig-run-3" "rig-session-deadRun" "spawn" "rig-host" "rig" "owner" "started" "2026-11-24T00:30:00Z" 1 0 0 "gone"    "unclosed" >> "$rigRows"
 printf '== the rig rows, %s of them, with %s fields the first:\n' \
-	"$( grep -c . "$rigRows" )" "$( head -1 "$rigRows" | LC_ALL=C awk -F'\t' '{ print NF ; }' )"
+	"$( grep -c . "$rigRows" )" "$( head -1 "$rigRows" | awk -F'\t' '{ print NF ; }' )"
 
 rigCheck(){ ## start-mode -- the check's own output, with its starts kept
 	: > "$rigTmp/started"
@@ -70,19 +70,19 @@ rigCheck(){ ## start-mode -- the check's own output, with its starts kept
 
 echo "-- 1. a running session with no live control thread is given one --"
 rigOut="$( rigCheck normal )"
-rigAssert "the running session's thread was started" "$( LC_ALL=C grep -c '^start rig-session-run$' "$rigTmp/started" 2> /dev/null | LC_ALL=C head -1 )" 1
-rigAssert "and the check named it as started" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^rig-session-run started' )" 1
+rigAssert "the running session's thread was started" "$( grep -c '^start rig-session-run$' "$rigTmp/started" 2> /dev/null | head -1 )" 1
+rigAssert "and the check named it as started" "$( printf '%s\n' "$rigOut" | grep -c '^rig-session-run started' )" 1
 
 echo "-- 2. a finished session is given none --"
-rigAssert "the finished session was started not at all" "$( LC_ALL=C grep -c 'rig-session-done' "$rigTmp/started" 2> /dev/null | LC_ALL=C head -1 )" 0
+rigAssert "the finished session was started not at all" "$( grep -c 'rig-session-done' "$rigTmp/started" 2> /dev/null | head -1 )" 0
 
 echo "-- 3. a session whose run ended unclosed is still watched, and is given one --"
-rigAssert "the unclosed session's thread was started" "$( LC_ALL=C grep -c '^start rig-session-deadRun$' "$rigTmp/started" 2> /dev/null | LC_ALL=C head -1 )" 1
+rigAssert "the unclosed session's thread was started" "$( grep -c '^start rig-session-deadRun$' "$rigTmp/started" 2> /dev/null | head -1 )" 1
 
 echo "-- 4. a start that fails is named, and the check itself still reads 0 --"
 rigOut="$( rigCheck failing )"
-rigAssert "the failed start is named beside its session" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^rig-session-run failed' )" 1
-rigAssert "and the check's own status is 0" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^rc 0$' )" 1
+rigAssert "the failed start is named beside its session" "$( printf '%s\n' "$rigOut" | grep -c '^rig-session-run failed' )" 1
+rigAssert "and the check's own status is 0" "$( printf '%s\n' "$rigOut" | grep -c '^rc 0$' )" 1
 
 echo "-- 5. the pass itself makes this check, so a rig with no main loop keeps them --"
 ## The first four sections prove what the keep does with its rows. This one proves the pass reaches it at all, which is
@@ -104,7 +104,7 @@ rigPassOut="$( env -i HOME="$rigHome" PATH="$rigTmpBin:/usr/bin:/bin" MMDAPP="$r
 		agentsScheduleThreadGap=0
 		AgentsToolsScheduleThreadPass
 	' rig 2>&1 )"
-rigAssert "one pass reaches the control keep" "$( LC_ALL=C grep -c '^kept$' "$rigTmp/kept" 2> /dev/null | LC_ALL=C head -1 )" 1
+rigAssert "one pass reaches the control keep" "$( grep -c '^kept$' "$rigTmp/kept" 2> /dev/null | head -1 )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULE CONTROL KEEP CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

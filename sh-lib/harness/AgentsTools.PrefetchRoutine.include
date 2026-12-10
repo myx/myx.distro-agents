@@ -46,7 +46,7 @@ AgentsToolsPrefetchRoutineUnchanged(){ ## routine file path, [file name, checksu
 	fi
 	[ -n "$unchangedName" ] && [ -n "$unchangedSum" ] && [ "${1##*/}" = "$unchangedName" ] || return 1
 	type AgentsToolsSpawnRoutineMixText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || return 1
-	[ "$( AgentsToolsSpawnRoutineMixText "$1" 2> /dev/null | LC_ALL=C cksum )" = "$unchangedSum" ]
+	[ "$( AgentsToolsSpawnRoutineMixText "$1" 2> /dev/null | cksum )" = "$unchangedSum" ]
 }
 
 ## The answer of --get-routine-text for a routine this run read into its first message, where that text is unchanged: the line, rc 0.

@@ -50,13 +50,13 @@ rigSend(){ ## result file, session id (empty: none), body, [extra option]
 		' > "$1" 2>&1
 	printf '%s' "$?" > "$1.rc"
 }
-rigPosts(){ LC_ALL=C grep -c 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || :; }
+rigPosts(){ grep -c 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || :; }
 rigRc(){ cat "$1.rc"; }
 
 rigFloor=hold ## the member stub sets it on every member send
 echo "-- a plain message goes through --"
 rigSend "$rigTmp/a" "" "The call-path sweep is done and the checks pass."
-LC_ALL=C grep -q 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || rigRefuse "no send reached the fake curl: $( tail -3 "$rigTmp/a" )"
+grep -q 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || rigRefuse "no send reached the fake curl: $( tail -3 "$rigTmp/a" )"
 rigAssert "rc 0 and one post reached Slack" "$( rigRc "$rigTmp/a" ) $( rigPosts )" "0 1"
 
 echo "-- a message that talks of him is refused --"
@@ -64,7 +64,7 @@ n=1
 for rigBody in "Tick record, and the human-owner has asked for less traffic." "He wrote at 20:54 slow down." "Human owner said stop." "His ruling is in the record." "He asked for one line." ; do
 	n=$(( n + 1 ))
 	rigSend "$rigTmp/r$n" "" "$rigBody"
-	rigAssert "refused, says so, posts nothing: $rigBody" "$( [ "$( rigRc "$rigTmp/r$n" )" != 0 ] && printf refused || printf sent ) $( LC_ALL=C grep -c 'never who said what' "$rigTmp/r$n" || : ) $( rigPosts )" "refused 1 1"
+	rigAssert "refused, says so, posts nothing: $rigBody" "$( [ "$( rigRc "$rigTmp/r$n" )" != 0 ] && printf refused || printf sent ) $( grep -c 'never who said what' "$rigTmp/r$n" || : ) $( rigPosts )" "refused 1 1"
 done
 
 echo "-- words that only look alike go through --"
@@ -77,7 +77,7 @@ printf 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER01\n' >> "$rigWs/.local/.agents/magic
 rigTarget=session-current
 for rigAddr in human-owner URIGOWNER01 ; do
 	rigSend "$rigTmp/t-$rigAddr" rig-sess "Round 3 done, next the board."
-	rigAssert "addressed to $rigAddr: refused, names magic-coordinator, posts nothing" "$( [ "$( rigRc "$rigTmp/t-$rigAddr" )" != 0 ] && printf refused || printf sent ) $( LC_ALL=C grep -c 'Address it to magic-coordinator' "$rigTmp/t-$rigAddr" || : ) $( rigPosts )" "refused 1 2"
+	rigAssert "addressed to $rigAddr: refused, names magic-coordinator, posts nothing" "$( [ "$( rigRc "$rigTmp/t-$rigAddr" )" != 0 ] && printf refused || printf sent ) $( grep -c 'Address it to magic-coordinator' "$rigTmp/t-$rigAddr" || : ) $( rigPosts )" "refused 1 2"
 done
 rigAddr=magic-coordinator
 rigSend "$rigTmp/t-coord" rig-sess "Round 3 done, next the board."
@@ -99,7 +99,7 @@ printf '%s\n' '1700000300.000100 | URIGOWNER01 | Look at the page in the screens
 printf '%s\n' 'CONV|identity=user|auth=URIGTEAM01|id=DRIGOWNER01|kind=im|counterparty=URIGOWNER01|handle=-|counterparty-deleted=-|latest=-' > "$rigWs/.local/agents/sessions/rig-sess/dms-roster.magic-team"
 rigTarget=DRIGOWNER01:1700000300.000100 ; rigPostsBefore="$( rigPosts )"
 rigSend "$rigTmp/h-unaddressed" rig-sess "Read back: the page is served as XML."
-rigAssert "his message names no member: the reply is refused, names magic-coordinator, posts nothing" "$( [ "$( rigRc "$rigTmp/h-unaddressed" )" != 0 ] && printf refused || printf sent ) $( LC_ALL=C grep -c 'does not address magic-team' "$rigTmp/h-unaddressed" || : ) $(( $( rigPosts ) - rigPostsBefore ))" "refused 1 0"
+rigAssert "his message names no member: the reply is refused, names magic-coordinator, posts nothing" "$( [ "$( rigRc "$rigTmp/h-unaddressed" )" != 0 ] && printf refused || printf sent ) $( grep -c 'does not address magic-team' "$rigTmp/h-unaddressed" || : ) $(( $( rigPosts ) - rigPostsBefore ))" "refused 1 0"
 rigTarget=DRIGOWNER01:1700000400.000100 ; rigPostsBefore="$( rigPosts )"
 rigSend "$rigTmp/h-addressed" rig-sess "Read back: the page is served as XML."
 [ "$( rigRc "$rigTmp/h-addressed" )" = 0 ] || LC_ALL=C grep -E 'ERROR|CORRECTION' "$rigTmp/h-addressed" | head -n 2 | sed 's/^/        out: /'
@@ -121,7 +121,7 @@ case "$( head -1 "$rigIdentities" )" in *=*|'') rigRefuse "the identity cache ho
 printf '%s\n' "$( head -1 "$rigIdentities" )" 'human-owner=-' > "$rigIdentities.new" && mv -f "$rigIdentities.new" "$rigIdentities"
 rigTarget=session-current ; rigAddr=URIGOWNER01 ; rigPostsBefore="$( rigPosts )"
 rigSend "$rigTmp/k-stale" rig-sess "Round 4 done, next the inbox."
-rigAssert "his cache row reads - in this lock cycle and the setting holds his id: addressed to URIGOWNER01, refused, names magic-coordinator, posts nothing" "$( [ "$( rigRc "$rigTmp/k-stale" )" != 0 ] && printf refused || printf sent ) $( LC_ALL=C grep -c 'Address it to magic-coordinator' "$rigTmp/k-stale" || : ) $(( $( rigPosts ) - rigPostsBefore ))" "refused 1 0"
+rigAssert "his cache row reads - in this lock cycle and the setting holds his id: addressed to URIGOWNER01, refused, names magic-coordinator, posts nothing" "$( [ "$( rigRc "$rigTmp/k-stale" )" != 0 ] && printf refused || printf sent ) $( grep -c 'Address it to magic-coordinator' "$rigTmp/k-stale" || : ) $(( $( rigPosts ) - rigPostsBefore ))" "refused 1 0"
 echo "-- a cache cut to its generation line takes his id back from the setting, a W id as well as a U id --"
 ## A workspace of its own, so the setting is read fresh and the cache holds no generation line, which the next mention lookup cuts.
 rigWsMain="$rigWs" ; rigWs="$rigTmp/ws-w"
@@ -131,7 +131,7 @@ printf '%s\n' 'human-owner=URIGOWNER01=-=-=-=-' > "$rigWs/.local/agents/cache/sl
 printf '%s\n' 'CRIG00001:1700000000.000100' > "$rigWs/.local/agents/sessions/rig-sess/session.thread"
 rigAddr=human-owner
 rigSend "$rigTmp/w-word" rig-sess "Round 5 done, next the review."
-rigAssert "the setting a W id, the cache cut: his row holds that id, never -" "$( LC_ALL=C grep -c '^human-owner=WRIGOWNER01=' "$rigWs/.local/agents/cache/slack-identities.cache" || : ) $( LC_ALL=C grep -c '^human-owner=-$' "$rigWs/.local/agents/cache/slack-identities.cache" || : )" "1 0"
+rigAssert "the setting a W id, the cache cut: his row holds that id, never -" "$( grep -c '^human-owner=WRIGOWNER01=' "$rigWs/.local/agents/cache/slack-identities.cache" || : ) $( grep -c '^human-owner=-$' "$rigWs/.local/agents/cache/slack-identities.cache" || : )" "1 0"
 rigWs="$rigWsMain" ; rigTarget="" ; rigAddr=""
 
 if [ "$rigFailCount" -ne 0 ] ; then

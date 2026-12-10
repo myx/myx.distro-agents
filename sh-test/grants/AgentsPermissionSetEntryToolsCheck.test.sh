@@ -78,7 +78,7 @@ rigField(){ ## file, field
 	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2>/dev/null
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG"
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG"
 }
 
 ## The rig workspace: a session rig-set of three participants, each spawn on its own host; a
@@ -121,7 +121,7 @@ rigSetAsk(){ ## item, request options... -> the pending id
 	RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-set
 	rigOp --request-permission-set --team-member magic-coordinator "$@"
 	RIG_OP_AGENT="" RIG_OP_SESSION=""
-	LC_ALL=C sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out"
+	sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out"
 }
 rigWithdraw(){ ## pending id, reason, [the member that withdraws; default the asker]
 	RIG_OP_AGENT="${3:-magic-coordinator}" RIG_OP_SESSION=rig-set
@@ -139,17 +139,17 @@ rigTextOf(){ ## body file
 }
 ## What an edit must carry: the text the post was sent with, less its how-to-answer part.
 rigClosedOf(){ ## the body file of the post
-	rigTextOf "$1" | LC_ALL=C sed 's/\\n\\n\*\*✅ How to answer\*\*.*$//'
+	rigTextOf "$1" | sed 's/\\n\\n\*\*✅ How to answer\*\*.*$//'
 }
 ## Whether an edit is a whole message as the send builds one: it names the post it edits, has
 ## blocks, and says nowhere how to answer -- "<names it>:<blocks>:<how to answer>".
 rigEditShape(){ ## edit body file, ts of the post
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	printf '%s:%s:%s' "$( LC_ALL=C grep -c -F "\"ts\":\"$2\"" "$1" )" "$( LC_ALL=C grep -c -F '"blocks":[' "$1" )" "$( LC_ALL=C grep -c -e 'to allow the set' -e 'allow-set' "$1" )"
+	printf '%s:%s:%s' "$( grep -c -F "\"ts\":\"$2\"" "$1" )" "$( grep -c -F '"blocks":[' "$1" )" "$( grep -c -e 'to allow the set' -e 'allow-set' "$1" )"
 }
 ## The emoji placed on, or taken off, one post: its names in the order asked for.
 rigReacted(){ ## reactions|reactions.removed, ts
-	LC_ALL=C awk -v want="$2" '$1 == want { out = out ( out == "" ? "" : " " ) $2 ; } END { print out ; }' "$rigTmp/$1" 2>/dev/null
+	awk -v want="$2" '$1 == want { out = out ( out == "" ? "" : " " ) $2 ; } END { print out ; }' "$rigTmp/$1" 2>/dev/null
 }
 ## The post of one request: the body file the fake curl kept for the message its record names.
 rigPostOf(){ ## pending id
@@ -171,10 +171,10 @@ rigSetTry(){ ## item, request options...
 	RIG_OP_AGENT="" RIG_OP_SESSION=""
 }
 rigLine(){ ## file, line -> how many lines of the file are that text
-	LC_ALL=C awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null
+	awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null
 }
 ## The names the model's own list holds, as a correction says them.
-rigKnown="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" ; printf "%s" "$agentsPermissionEntryTools"' 2>/dev/null | LC_ALL=C sed 's/^ *//;s/ *$//;s/  */, /g' )"
+rigKnown="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" ; printf "%s" "$agentsPermissionEntryTools"' 2>/dev/null | sed 's/^ *//;s/ *$//;s/  */, /g' )"
 ## The names of those given that the model's own list lacks.
 rigLacking(){ ## names...
 	local lackName
@@ -191,34 +191,34 @@ rigAssert "the model's own list names the file tools and the others a gate asks 
 echo "-- a name the model does not know at all: a correction that names the ones it does, and nothing is asked --"
 rigSetTry dispatch-rig-set --entry 'Raed:/nowhere/rig-set/one' --scope task --session-id rig-set "${rigSetThree[@]}"
 rigAssert "a single-tool entry: rc 6, nothing posted or recorded, and the first word on stderr is CORRECTION" \
-	"$rigRc:$( rigCalls chat.postMessage ):$( ls "$rigWs/.local/agents/pending" 2>/dev/null | LC_ALL=C grep -c . ):$( LC_ALL=C grep -c '^CORRECTION: ' "$rigTmp/op.err" )" "6:0:0:1"
+	"$rigRc:$( rigCalls chat.postMessage ):$( ls "$rigWs/.local/agents/pending" 2>/dev/null | grep -c . ):$( grep -c '^CORRECTION: ' "$rigTmp/op.err" )" "6:0:0:1"
 rigAssert "it names the tool it does not know, and every name the model's list holds" \
 	"$( rigHas "$rigTmp/op.err" "names a tool the permission model does not know: 'Raed'" ):$( rigHas "$rigTmp/op.err" ": $rigKnown;" )" "yes:yes"
 rigSetTry dispatch-rig-set --entry 'Read,Raed:/nowhere/rig-set/one' --scope task --session-id rig-set "${rigSetThree[@]}"
 rigAssert "a comma list with one such name: the same" \
 	"$rigRc:$( rigCalls chat.postMessage ):$( rigHas "$rigTmp/op.err" "names a tool the permission model does not know: 'Raed'" ):$( rigHas "$rigTmp/op.err" ": $rigKnown;" )" "6:0:yes:yes"
 rigSetTry dispatch-rig-set --entry 'Read,,Glob:/nowhere/rig-set/one' --scope task --session-id rig-set "${rigSetThree[@]}"
-rigAssert "a list with a name left empty: a correction too" "$rigRc:$( rigCalls chat.postMessage ):$( LC_ALL=C grep -c '^CORRECTION: ' "$rigTmp/op.err" )" "6:0:1"
+rigAssert "a list with a name left empty: a correction too" "$rigRc:$( rigCalls chat.postMessage ):$( grep -c '^CORRECTION: ' "$rigTmp/op.err" )" "6:0:1"
 rigSetTry dispatch-rig-set --entry 'read:/nowhere/rig-set/one' --scope task --session-id rig-set "${rigSetThree[@]}"
 rigAssert "a name is taken as it is written: read in small letters is no tool" "$rigRc:$( rigCalls chat.postMessage )" "6:0"
 
 echo "-- any tool the model can decide on is asked, alone or in a list, and the post shows each as asked --"
 rigSetTry dispatch-rig-set --entry 'Artifact:publish' --entry 'Agent' --entry 'spend:rig-budget' --entry 'Bash,Read:/nowhere/rig-set/two' \
 	--entry 'mcp__rig__tool' --entry 'Artifact,Agent:/nowhere/rig-set/three' --scope task --session-id rig-set "${rigSetThree[@]}"
-rigAssert "asked: rc 0 and one post" "$rigRc:$( rigCalls chat.postMessage ):$( LC_ALL=C grep -c '^PERMISSION-SET: asked ' "$rigTmp/op.out" )" "0:1:1"
+rigAssert "asked: rc 0 and one post" "$rigRc:$( rigCalls chat.postMessage ):$( grep -c '^PERMISSION-SET: asked ' "$rigTmp/op.out" )" "0:1:1"
 rigAssert "a tool beyond the ten of before is an entry: Artifact, Agent, spend, each as asked" \
 	"$( rigLine "$rigTmp/op.out" 'EXTRA: Artifact:publish' ):$( rigLine "$rigTmp/op.out" 'EXTRA: Agent' ):$( rigLine "$rigTmp/op.out" 'EXTRA: spend:rig-budget' )" "1:1:1"
 rigAssert "a list takes them too, one entry a tool, a native tool name among them" \
 	"$( rigLine "$rigTmp/op.out" 'EXTRA: Bash:/nowhere/rig-set/two' ):$( rigLine "$rigTmp/op.out" 'EXTRA: Read:/nowhere/rig-set/two' ):$( rigLine "$rigTmp/op.out" 'EXTRA: Artifact:/nowhere/rig-set/three' ):$( rigLine "$rigTmp/op.out" 'EXTRA: Agent:/nowhere/rig-set/three' )" "1:1:1:1"
 rigAssert "a tool of an MCP server is named by its own name" "$( rigLine "$rigTmp/op.out" 'EXTRA: mcp__rig__tool' )" "1"
-rigSetId="$( LC_ALL=C sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out" )"
+rigSetId="$( sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out" )"
 rigAssert "the set keeps each entry exactly as asked" \
-	"$( rigLine "$rigWs/.local/agents/pending/$rigSetId.set" 'entry: Artifact:publish' ):$( rigLine "$rigWs/.local/agents/pending/$rigSetId.set" 'entry: Bash:/nowhere/rig-set/two' ):$( rigLine "$rigWs/.local/agents/pending/$rigSetId.set" 'entry: mcp__rig__tool' ):$( LC_ALL=C grep -c '^entry: ' "$rigWs/.local/agents/pending/$rigSetId.set" )" "1:1:1:8"
+	"$( rigLine "$rigWs/.local/agents/pending/$rigSetId.set" 'entry: Artifact:publish' ):$( rigLine "$rigWs/.local/agents/pending/$rigSetId.set" 'entry: Bash:/nowhere/rig-set/two' ):$( rigLine "$rigWs/.local/agents/pending/$rigSetId.set" 'entry: mcp__rig__tool' ):$( grep -c '^entry: ' "$rigWs/.local/agents/pending/$rigSetId.set" )" "1:1:1:8"
 rigAssert "and the post shows each tool as it was asked" \
 	"$( for rigName in Artifact Agent spend Bash Read mcp__rig__tool ; do printf '%s ' "$( rigHas "$rigTmp/post.1" "$rigName" )" ; done )" "yes yes yes yes yes yes "
 rigSetTry dispatch-rig-set --entry 'SendMessage' --scope task --session-id rig-set "${rigSetThree[@]}"
 rigAssert "accepted sibling: a team tool every member holds is known, and is held, so nothing more is asked" \
-	"$rigRc:$( LC_ALL=C grep -c '^CORRECTION: ' "$rigTmp/op.err" ):$( LC_ALL=C grep -c '^HELD: SendMessage by ' "$rigTmp/op.out" ):$( rigCalls chat.postMessage )" "0:0:1:1"
+	"$rigRc:$( grep -c '^CORRECTION: ' "$rigTmp/op.err" ):$( grep -c '^HELD: SendMessage by ' "$rigTmp/op.out" ):$( rigCalls chat.postMessage )" "0:0:1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION SET ENTRY TOOLS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

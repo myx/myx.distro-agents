@@ -117,8 +117,8 @@ rigRecordFile(){ ## pending id
 	if [ -f "$rigWs/.local/agents/pending/$1.md" ] ; then printf '%s' "$rigWs/.local/agents/pending/$1.md"
 	else printf '%s' "$rigWs/.local/agents/pending/closed/$1.md" ; fi
 }
-rigStatus(){ LC_ALL=C sed -n 's/^status: //p' "$( rigRecordFile "$1" )" 2> /dev/null | LC_ALL=C head -1 ; }
-rigVerdict(){ LC_ALL=C sed -n 's/^verdict: //p' "$( rigRecordFile "$1" )" 2> /dev/null | LC_ALL=C head -1 ; }
+rigStatus(){ sed -n 's/^status: //p' "$( rigRecordFile "$1" )" 2> /dev/null | head -1 ; }
+rigVerdict(){ sed -n 's/^verdict: //p' "$( rigRecordFile "$1" )" 2> /dev/null | head -1 ; }
 ## Each question has a thread of its own, named by its number: 1700000000.0001<n>.
 rigAskNo=0
 rigThread=""
@@ -144,7 +144,7 @@ rigNew(){ ## fixed text...
 		newNo=$(( newNo + 1 ))
 		[ -f "$rigTmp/post.$newNo" ] || continue
 		newAll=1
-		for newText in "$@" ; do LC_ALL=C grep -q -F -- "$newText" "$rigTmp/post.$newNo" || { newAll="" ; break ; } ; done
+		for newText in "$@" ; do grep -q -F -- "$newText" "$rigTmp/post.$newNo" || { newAll="" ; break ; } ; done
 		[ -z "$newAll" ] || newCount=$(( newCount + 1 ))
 	done
 	printf '%s' "$newCount"

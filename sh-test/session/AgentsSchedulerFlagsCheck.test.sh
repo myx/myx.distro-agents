@@ -64,7 +64,7 @@ rigSetting(){ ## key -- the stored value, `-` where none
 }
 rigFlag(){ ## flag -- its line of --current-flags
 	rigRun "$rigDispatcher" --current-flags
-	printf '%s' "$rigOut" | LC_ALL=C awk -v wantFlag="$1" 'index( $0, wantFlag ": " ) == 1 && ! flagSeen { print ; flagSeen = 1 ; }'
+	printf '%s' "$rigOut" | awk -v wantFlag="$1" 'index( $0, wantFlag ": " ) == 1 && ! flagSeen { print ; flagSeen = 1 ; }'
 }
 rigStore(){ ## -- the settings file of the rig, as its sum
 	[ -f "$rigWs/.local/.agents/magic-team.agent.env" ] && cksum < "$rigWs/.local/.agents/magic-team.agent.env" || printf 'none'
@@ -166,10 +166,10 @@ rigAssert "overtime --member <ttl>: yes with its seconds left, and no team overt
 rigRun "$rigDispatcher" --override-flag vacation --member rig-member
 rigRun "$rigDispatcher" --override-flag overtime --member rig-member 600
 rigRun "$rigTool" --manager-schedule-read
-rigAssert "the read lists the roster's member with its overtime and its vacation, a row each" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -E '^flag	overtime:rig-member	yes	\(' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -E '^flag	vacation:rig-member	yes	-' )" "1:1"
+rigAssert "the read lists the roster's member with its overtime and its vacation, a row each" "$( printf '%s\n' "$rigOut" | grep -c -E '^flag	overtime:rig-member	yes	\(' ):$( printf '%s\n' "$rigOut" | grep -c -E '^flag	vacation:rig-member	yes	-' )" "1:1"
 rigAt $(( rigMon13 + 601 ))
 rigRun "$rigTool" --manager-schedule-read
-rigAssert "a member's overtime is gone from the read at its end, and its vacation, with none, stands" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -E '^flag	overtime:rig-member	' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -E '^flag	vacation:rig-member	yes' )" "0:1"
+rigAssert "a member's overtime is gone from the read at its end, and its vacation, with none, stands" "$( printf '%s\n' "$rigOut" | grep -c -E '^flag	overtime:rig-member	' ):$( printf '%s\n' "$rigOut" | grep -c -E '^flag	vacation:rig-member	yes' )" "0:1"
 rigAt "$rigMon13"
 rigRun "$rigDispatcher" --override-flag --no vacation --member client-nrt
 rigAssert "--no --member clears that member's flag alone: no, and the setting gone" "$rigRc:$rigOut:$( rigSetting MDAT_SCHEDULE_VACATION_CLIENT_NRT )" "0:vacation client-nrt: no:-"
@@ -230,7 +230,7 @@ rigAssert "--days with no number at all is refused, rc 1, nothing stored" "$rigR
 rigRun "$rigDispatcher" --override-flag --no overtime --days 3
 rigAssert "--no with --days is refused, clearing taking no end, and the override stands" "$rigRc:$( rigSetting MDAT_SCHEDULE_OVERTIME )" "1:until $rigThuStart"
 rigRun "$rigDispatcher" --override-flag emergency --days 3
-rigAssert "--days on emergency is refused, naming overtime as the one flag it belongs to" "$rigRc:$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'belongs to overtime alone' ):$( rigSetting MDAT_SCHEDULE_EMERGENCY )" "1:1:-"
+rigAssert "--days on emergency is refused, naming overtime as the one flag it belongs to" "$rigRc:$( printf '%s\n' "$rigOut" | grep -c 'belongs to overtime alone' ):$( rigSetting MDAT_SCHEDULE_EMERGENCY )" "1:1:-"
 rigRun "$rigDispatcher" --override-flag overtime 3600 --days 3
 rigAssert "--days with a TTL: the earlier end wins, here the TTL's" "$rigRc:$( rigSetting MDAT_SCHEDULE_OVERTIME )" "0:until $(( rigMon18 + 3600 ))"
 rigRun "$rigDispatcher" --override-flag overtime 999999 --days 3
@@ -285,34 +285,34 @@ rigAssert "planned-maintenance <ttl>: its flag line with the seconds left, the e
 	"0:planned-maintenance: yes (3600 seconds left):until $(( rigMon13 + 3600 ))"
 rigRun "$rigDispatcher" --current-flags
 rigAssert "--current-flags still prints its flags in order, holding among them" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n '1,9s/: .*//p' | tr '\n' '|' ):$( rigFlag holding )" \
+	"$( printf '%s\n' "$rigOut" | sed -n '1,9s/: .*//p' | tr '\n' '|' ):$( rigFlag holding )" \
 	"worktime|weekend|holidays|holding|emergency|overtime|learning|supervised|idle-tasks|:holding: yes (3600 seconds left)"
 rigRun "$rigDispatcher" --override-flag --no planned-maintenance
 rigAssert "--no: its flag line says no, and the setting is gone" "$rigRc:$rigOut:$( rigSetting MDAT_SCHEDULE_PLANNED_MAINTENANCE )" "0:planned-maintenance: no:-"
 rigRun "$rigDispatcher" --override-flag --no holding
 rigRun "$rigDispatcher" --override-flag bogus
 rigAssert "an unknown flag is refused, rc 1, and the message names every flag" \
-	"$rigRc:$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/.*no flag bogus -- the flags are \(.*\), and all but.*/\1/p' | LC_ALL=C tr ', ' '\n\n' \
-		| LC_ALL=C grep -c -x -e worktime -e weekend -e holidays -e holding -e emergency -e overtime -e learning -e supervised -e idle-tasks -e planned-maintenance )" "1:10"
+	"$rigRc:$( printf '%s\n' "$rigOut" | sed -n 's/.*no flag bogus -- the flags are \(.*\), and all but.*/\1/p' | LC_ALL=C tr ', ' '\n\n' \
+		| grep -c -x -e worktime -e weekend -e holidays -e holding -e emergency -e overtime -e learning -e supervised -e idle-tasks -e planned-maintenance )" "1:10"
 ## The syntax message is the other half of the unknown-flag pair: a call with no flag is told the same overridable flags that the override takes.
 rigRun "$rigDispatcher" --override-flag
 rigAssert "a call with no flag is refused, rc 1, and the syntax message names every overridable flag, planned-maintenance among them" \
-	"$rigRc:$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/.*syntax is .*, the flag \(.*\), or vacation or overtime with.*/\1/p' | LC_ALL=C sed 's/ or /, /g' | LC_ALL=C tr ', ' '\n\n' \
-		| LC_ALL=C grep -c -x -e holidays -e holding -e emergency -e overtime -e learning -e supervised -e planned-maintenance )" "1:7"
+	"$rigRc:$( printf '%s\n' "$rigOut" | sed -n 's/.*syntax is .*, the flag \(.*\), or vacation or overtime with.*/\1/p' | sed 's/ or /, /g' | LC_ALL=C tr ', ' '\n\n' \
+		| grep -c -x -e holidays -e holding -e emergency -e overtime -e learning -e supervised -e planned-maintenance )" "1:7"
 
 ## MDAT_TOOLING_REQUESTS_EMAIL is optional: --current-flags says how a tooling request leaves the workspace in one last line where it is set, and prints nothing where it is not.
 echo "-- 8. the tooling-requests address in --current-flags --"
 rigRun "$rigDispatcher" --current-flags
-rigAssert "with no address set, no line names tooling requests" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'tooling requests' )" 0
+rigAssert "with no address set, no line names tooling requests" "$( printf '%s\n' "$rigOut" | grep -c 'tooling requests' )" 0
 rigRun "$rigTool" --agents-config-option magic-team --upsert MDAT_TOOLING_REQUESTS_EMAIL rig@example.invalid
 rigAssert "the address is stored as a setting of the team scope" "$( rigSetting MDAT_TOOLING_REQUESTS_EMAIL )" "rig@example.invalid"
 rigRun "$rigDispatcher" --current-flags
 rigAssert "with the address set, the last line says to send a tooling request by email, once, with the evidence" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'tooling requests' ):$( printf '%s\n' "$rigOut" | LC_ALL=C tail -n 1 )" \
+	"$( printf '%s\n' "$rigOut" | grep -c 'tooling requests' ):$( printf '%s\n' "$rigOut" | tail -n 1 )" \
 	"1:tooling requests: send by email to rig@example.invalid (DistroAgentsMail --email-send), once, with the evidence"
 rigRun "$rigTool" --agents-config-option magic-team --delete MDAT_TOOLING_REQUESTS_EMAIL
 rigRun "$rigDispatcher" --current-flags
-rigAssert "with the address cleared again, the line is gone" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'tooling requests' )" 0
+rigAssert "with the address cleared again, the line is gone" "$( printf '%s\n' "$rigOut" | grep -c 'tooling requests' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULER FLAGS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

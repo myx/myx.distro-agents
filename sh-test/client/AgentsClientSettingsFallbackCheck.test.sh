@@ -91,13 +91,13 @@ rigRun(){ ## args... -- one dispatcher call from ws-here, the call logs emptied 
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }
 rigHoldingLines(){ ## file, fixed text -- how many lines hold it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 rigLines(){ ## file -- how many lines it has
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$1" 2> /dev/null
+	awk 'END { print NR + 0 ; }' "$1" 2> /dev/null
 }
 rigCalls(){ ## -- the calls of the last run, in their order, joined by "; "
-	LC_ALL=C awk '{ printf "%s%s", ( NR > 1 ? "; " : "" ), $0 ; }' "$rigTmp/calls"
+	awk '{ printf "%s%s", ( NR > 1 ? "; " : "" ), $0 ; }' "$rigTmp/calls"
 }
 rigFrom(){ ## whose -- how many calls of the last run carried a setting of that owner
 	LC_ALL=C grep -c -i -F -- "$1" "$rigTmp/calls" || :
@@ -109,7 +109,7 @@ rigTreeSum(){ ## workspace -- one checksum over every file under its .local
 rigHeldHere(){ ## -- how many settings of any system this workspace's scope of the client holds
 	local heldFile="$rigWork/ws-here/.local/.agents/client-nrt.agent.env"
 	[ -f "$heldFile" ] || { echo 0 ; return 0 ; }
-	LC_ALL=C grep -c -E '^(SLACK|EMAIL|JIRA|CONFLUENCE|TRELLO|GOOGLE)_' "$heldFile" || :
+	grep -c -E '^(SLACK|EMAIL|JIRA|CONFLUENCE|TRELLO|GOOGLE)_' "$heldFile" || :
 }
 rigSaid(){ ## -- how many lines of the last run say a member's own settings are read from another workspace
 	rigHoldingLines "$rigTmp/err" "holds no settings of its own in"
@@ -169,7 +169,7 @@ for rigOp in "${rigOps[@]}" ; do
 	rigAssert "no call carried a setting of either workspace's own team" "$( rigTeams )" 0
 done
 rigRun --client-comms-trello-whoami --team-member client-nrt && rigRc=0 || rigRc=$?
-rigAssert "the call itself is made from the workspace everything is run from: only the settings are read from the other" "$( LC_ALL=C awk '{ print $2 ; exit ; }' "$rigTmp/envs" )" "MMDAPP=$rigWork/ws-here"
+rigAssert "the call itself is made from the workspace everything is run from: only the settings are read from the other" "$( awk '{ print $2 ; exit ; }' "$rigTmp/envs" )" "MMDAPP=$rigWork/ws-here"
 rigAssert "the workspace the client is set up in is only read: nothing is written under its .local" "$( rigTreeSum ws-there )" "$rigSumThere"
 rigAssert "and nothing of those systems is written into this workspace's scope of the client" "$( rigHeldHere )" 0
 
@@ -244,7 +244,7 @@ rigAssert "and the workspace the client is set up in is only read by both" "$( r
 rigRun --client-comms-slack-read --team-member client-nrt CNRT00001 --oldest 1 && rigRc=0 || rigRc=$?
 rigAssert "after the sweeps the client's Slack is still read from the workspace it is set up in" "$rigRc $( rigCalls )" "0 slack conversations.history rig-user-token-NRTTHERE"
 rigRun --client-operation-run magic-coordinator --client-comms-email-mark-seen client-nrt 41 && rigRc=0 || rigRc=$?
-rigAssert "magic-coordinator's own operation, run as the client, marks a message in the mailbox the client holds where it is set up, and says once which settings are read from there" "$rigRc $( LC_ALL=C awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" ) $( rigHoldingLines "$rigTmp/err" "holds no settings of its own in" )" "0 imap imap-nrtthere.invalid us@nrtthere.invalid UID STORE 1"
+rigAssert "magic-coordinator's own operation, run as the client, marks a message in the mailbox the client holds where it is set up, and says once which settings are read from there" "$rigRc $( awk '{ print $1, $2, $3, $4, $5 ; }' "$rigTmp/calls" ) $( rigHoldingLines "$rigTmp/err" "holds no settings of its own in" )" "0 imap imap-nrtthere.invalid us@nrtthere.invalid UID STORE 1"
 rigSettings NRTHERE SLACK EMAIL TRELLO | rigScopeOf ws-here client-nrt
 rigRun --intern-op-client-sweep-input-scan client-nrt && rigRc=0 || rigRc=$?
 rigAssert "control: where this workspace holds the client's Slack settings, the sweep reads them and persists the workspace it resolved here, as before" "$( rigHoldingLines "$rigTmp/out" 'identity: slack URIGNRTHERE (config: client-nrt)' ) $( rigHoldingLines "$rigTmp/out" 'SLACK_WORKSPACE_DOMAIN: OK (resolved rig.invalid)' ) $( rigHoldingLines "$rigWork/ws-here/.local/.agents/client-nrt.agent.env" 'SLACK_WORKSPACE_DOMAIN=rig.invalid' ) $( rigFrom NRTTHERE )" "1 1 1 0"
@@ -255,7 +255,7 @@ rigSumThere="$( rigTreeSum ws-there )"
 rigRun --agents-config-option client-nrt --upsert SLACK_WORKSPACE_DOMAIN nrthere.slack.invalid && rigRc=0 || rigRc=$?
 rigAssert "the write is made as it always was: here, and nothing under the workspace the client is set up in" "$rigRc $( rigKeyHere client-nrt SLACK_WORKSPACE_DOMAIN ) $( [ "$( rigTreeSum ws-there )" = "$rigSumThere" ] && printf untouched || printf written )" "0 1 untouched"
 rigAssert "and the tooling says in one line that Slack is read here alone from now on, and which settings of it, held in the other workspace, are no longer read" "$( rigEnded ) $( rigEndedFor client-nrt SLACK_WORKSPACE_DOMAIN SLACK_ 'SLACK_USER_TOKEN, SLACK_CONVERSATIONS' )" "1 1"
-rigAssert "by their names only: no value of the other workspace's is in anything the write said" "$( cat "$rigTmp/err" "$rigTmp/out" | LC_ALL=C grep -c -e 'rig-user-token-NRTTHERE' -e 'CNRT00001' -e 'nrtthere' || : )" 0
+rigAssert "by their names only: no value of the other workspace's is in anything the write said" "$( cat "$rigTmp/err" "$rigTmp/out" | grep -c -e 'rig-user-token-NRTTHERE' -e 'CNRT00001' -e 'nrtthere' || : )" 0
 rigRun --client-comms-slack-read --team-member client-nrt CNRT00001 --oldest 1 && rigRc=0 || rigRc=$?
 rigAssert "what the line says holds: the client's Slack read from here finds no token now, and the other workspace's is not used" "$( [ "$rigRc" != 0 ] && printf refused || printf ran ) $( rigLines "$rigTmp/calls" )" "refused 0"
 rigRun --agents-config-option client-nrt --upsert SLACK_CONVERSATIONS CHERE0009 && rigRc=0 || rigRc=$?
@@ -263,7 +263,7 @@ rigAssert "a further setting of a system already held here says nothing: nothing
 : > "$rigTmp/calls" ; : > "$rigTmp/envs"
 ( cd "$rigWork/ws-here" && printf '%s' 'rig-mail-secret-NRTHERE' | env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_REAL_PYTHON3="$rigRealPython" \
 	bash "$rigTool" --agents-config-option client-nrt --upsert-from-stdin EMAIL_APP_PASSWORD ) > "$rigTmp/out" 2> "$rigTmp/err" && rigRc=0 || rigRc=$?
-rigAssert "a setting written from stdin is the same: mail is read here alone from now on, the other workspace's mail settings named, and neither value shown" "$rigRc $( rigKeyHere client-nrt EMAIL_APP_PASSWORD ) $( rigEndedFor client-nrt EMAIL_APP_PASSWORD EMAIL_ 'EMAIL_IMAP_HOST, EMAIL_SMTP_HOST, EMAIL_SMTP_PORT, EMAIL_USER' ) $( cat "$rigTmp/err" "$rigTmp/out" | LC_ALL=C grep -c -e 'rig-mail-secret' -e 'nrtthere' || : )" "0 1 1 0"
+rigAssert "a setting written from stdin is the same: mail is read here alone from now on, the other workspace's mail settings named, and neither value shown" "$rigRc $( rigKeyHere client-nrt EMAIL_APP_PASSWORD ) $( rigEndedFor client-nrt EMAIL_APP_PASSWORD EMAIL_ 'EMAIL_IMAP_HOST, EMAIL_SMTP_HOST, EMAIL_SMTP_PORT, EMAIL_USER' ) $( cat "$rigTmp/err" "$rigTmp/out" | grep -c -e 'rig-mail-secret' -e 'nrtthere' || : )" "0 1 1 0"
 rigRun --agents-config-option client-nrt --upsert-if TRELLO_KEY rig-trello-key-NRTHERE rig-not-the-value-held && rigRc=0 || rigRc=$?
 rigAssert "a conditional write that writes nothing ends no borrowing and says nothing" "$rigRc $( rigKeyHere client-nrt TRELLO_KEY ) $( rigEnded )" "0 0 0"
 rigRun --agents-config-option client-nrt --select TRELLO_KEY && rigRc=0 || rigRc=$?
@@ -315,11 +315,11 @@ rigAssert "control: nor does a delete in the team's own scope, which is never re
 
 echo "-- 9. static --"
 ## The arm of --agents-config-option is found by the function that holds it, wherever its include lies.
-rigConfigOptionFile="$( LC_ALL=C grep -l -E '^AgentsToolsConfigOption\(\)' "$rigHere"/*/*.include )"
+rigConfigOptionFile="$( grep -l -E '^AgentsToolsConfigOption\(\)' "$rigHere"/*/*.include )"
 [ -f "$rigConfigOptionFile" ] || rigRefuse "no one include of the package defines AgentsToolsConfigOption, so the static rows would read nothing: [$rigConfigOptionFile]"
-rigAssert "the line of a delete is said where a setting is deleted, after the delete, which is the sibling package's own, unchanged" "$( LC_ALL=C awk '/--delete\|--delete-if\)/ { inArm = 1 ; } inArm && /LocalTools.Config.include/ && ! deleteRow { deleteRow = NR ; } inArm && /AgentsToolsMemberSettingsBorrowBegunSay "\$optionScope" "\$optionKey" "\$agentsConfigOptionElsewhere"/ && ! saidRow { saidRow = NR ; } END { print ( deleteRow && saidRow && deleteRow < saidRow ) ? "deleted-then-said" : "not" ; }' "$rigConfigOptionFile" )" deleted-then-said
-rigAssert "the line of a write is said where a setting is written, after the write, and the write is the sibling package's own, unchanged" "$( LC_ALL=C awk '/--upsert\|--upsert-from-stdin\|--upsert-if\)/ { inArm = 1 ; } inArm && /LocalTools.Config.include/ && ! writeRow { writeRow = NR ; } inArm && /AgentsToolsMemberSettingsBorrowEndedSay "\$optionScope" "\$optionKey" "\$optionThere"/ && ! saidRow { saidRow = NR ; } END { print ( writeRow && saidRow && writeRow < saidRow ) ? "written-then-said" : "not" ; }' "$rigConfigOptionFile" )" written-then-said
-rigAssert "the one place the tooling persists a setting it resolved asks first whether that scope's system is read from elsewhere" "$( LC_ALL=C awk '/AgentsToolsConfigOptionElsewhere "\$callingMember" "\$resolveWorkspaceKey"/ && ! askRow { askRow = NR ; } /AgentsToolsConfigOption "\$callingMember" --upsert "\$resolveWorkspaceKey"/ && ! writeRow { writeRow = NR ; } END { print ( askRow && writeRow && askRow < writeRow ) ? "asked-first" : "not" ; }' "$rigHere"/*/AgentsTools.InternOpCheckConfigs.include )" asked-first
+rigAssert "the line of a delete is said where a setting is deleted, after the delete, which is the sibling package's own, unchanged" "$( awk '/--delete\|--delete-if\)/ { inArm = 1 ; } inArm && /LocalTools.Config.include/ && ! deleteRow { deleteRow = NR ; } inArm && /AgentsToolsMemberSettingsBorrowBegunSay "\$optionScope" "\$optionKey" "\$agentsConfigOptionElsewhere"/ && ! saidRow { saidRow = NR ; } END { print ( deleteRow && saidRow && deleteRow < saidRow ) ? "deleted-then-said" : "not" ; }' "$rigConfigOptionFile" )" deleted-then-said
+rigAssert "the line of a write is said where a setting is written, after the write, and the write is the sibling package's own, unchanged" "$( awk '/--upsert\|--upsert-from-stdin\|--upsert-if\)/ { inArm = 1 ; } inArm && /LocalTools.Config.include/ && ! writeRow { writeRow = NR ; } inArm && /AgentsToolsMemberSettingsBorrowEndedSay "\$optionScope" "\$optionKey" "\$optionThere"/ && ! saidRow { saidRow = NR ; } END { print ( writeRow && saidRow && writeRow < saidRow ) ? "written-then-said" : "not" ; }' "$rigConfigOptionFile" )" written-then-said
+rigAssert "the one place the tooling persists a setting it resolved asks first whether that scope's system is read from elsewhere" "$( awk '/AgentsToolsConfigOptionElsewhere "\$callingMember" "\$resolveWorkspaceKey"/ && ! askRow { askRow = NR ; } /AgentsToolsConfigOption "\$callingMember" --upsert "\$resolveWorkspaceKey"/ && ! writeRow { writeRow = NR ; } END { print ( askRow && writeRow && askRow < writeRow ) ? "asked-first" : "not" ; }' "$rigHere"/*/AgentsTools.InternOpCheckConfigs.include )" asked-first
 rigAssert "and it is the only place the tooling writes a setting of a scope by a name it was handed" "$( cat "$rigHere"/*/*.include | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -E -e '(DistroAgentsTools --agents-config-option|AgentsToolsConfigOption) "\$[A-Za-z]+" --upsert "\$' || : )" 1
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CLIENT SETTINGS FALLBACK CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -69,8 +69,8 @@ AgentsToolsSpawnRoutineResolve(){
 }
 AgentsToolsRoutineKeyOwn(){
 	case "$2" in
-		runs-at) LC_ALL=C awk -F': ' '/^runs-at: / { print $2 ; exit ; }' "$1" ;;
-		runs-after) LC_ALL=C awk -F': ' '/^runs-after: / { print $2 ; exit ; }' "$1" ;;
+		runs-at) awk -F': ' '/^runs-at: / { print $2 ; exit ; }' "$1" ;;
+		runs-after) awk -F': ' '/^runs-after: / { print $2 ; exit ; }' "$1" ;;
 	esac
 }
 AgentsToolsScheduleTimeSeconds(){ printf '%s\n' "$(( ( 10#${1%%:*} * 60 + 10#${1#*:} ) * 60 ))" ; }

@@ -43,21 +43,21 @@ rigSend(){ ## result file, session id (empty: none), body, [extra option]
 		' > "$1" 2>&1
 	printf '%s' "$?" > "$1.rc"
 }
-rigPosts(){ LC_ALL=C grep -c 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || :; }
+rigPosts(){ grep -c 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || :; }
 rigRc(){ cat "$1.rc"; }
 
 ## The run keeps its recent sends in its own session folder, which a real run has and the rig makes.
 mkdir -p "$rigWs/.local/agents/sessions/rig-session-1" "$rigWs/.local/agents/sessions/rig-session-2"
 echo "-- the first send of a line goes through --"
 rigSend "$rigTmp/a" rig-session-1 "Same first line"
-LC_ALL=C grep -q 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || rigRefuse "no send reached the fake curl: $( tail -3 "$rigTmp/a" )"
+grep -q 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || rigRefuse "no send reached the fake curl: $( tail -3 "$rigTmp/a" )"
 rigAssert "rc 0 and one post reached Slack"                     "$( rigRc "$rigTmp/a" ) $( rigPosts )" "0 1"
 
 echo "-- the same line to the same place again is refused --"
 rigSend "$rigTmp/b" rig-session-1 "Same first line"
 rigAssert "refused: rc not 0"                                    "$( [ "$( rigRc "$rigTmp/b" )" != 0 ] && printf refused || printf sent )" refused
-rigAssert "it says a repeat is a loop"                           "$( LC_ALL=C grep -c 'a repeat is a loop' "$rigTmp/b" || : )" 1
-rigAssert "it names --again"                                     "$( LC_ALL=C grep -c -e '--again' "$rigTmp/b" || : )" 1
+rigAssert "it says a repeat is a loop"                           "$( grep -c 'a repeat is a loop' "$rigTmp/b" || : )" 1
+rigAssert "it names --again"                                     "$( grep -c -e '--again' "$rigTmp/b" || : )" 1
 rigAssert "nothing more reached Slack"                           "$( rigPosts )" 1
 
 echo "-- --again lets the repeat through --"
@@ -75,7 +75,7 @@ rigAssert "a call with no session is not judged, twice"          "$( rigRc "$rig
 
 echo "-- the run keeps its last fifty sends --"
 rigRecent="$rigWs/.local/agents/sessions/rig-session-1/sent.recent"
-rigAssert "sent.recent of the run holds its sends, three columns each" "$( LC_ALL=C awk -F'\t' 'NF != 3 { bad++ ; } END { print NR " " bad + 0 ; }' "$rigRecent" )" "2 0"
+rigAssert "sent.recent of the run holds its sends, three columns each" "$( awk -F'\t' 'NF != 3 { bad++ ; } END { print NR " " bad + 0 ; }' "$rigRecent" )" "2 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SLACK SEND REPEAT GUARD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -17,7 +17,7 @@ for rigFile in "$rigHere/harness/AgentsHarnessMcpClient.sh" "$rigHere/harness/Ag
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 ## The function from its own `Name(){` line to the first line that is a lone `}`.
-rigLift="$( LC_ALL=C awk '
+rigLift="$( awk '
 	/^AgentsHarnessMcpReply\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
@@ -63,7 +63,7 @@ echo "-- 2. the control: the answer arrives --"
 printf '%s\n' '{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"rig-answer"}]}}' >> "$harnessScratch/mcp.out"
 AgentsHarnessMcpReply 3 && rigFound=yes || rigFound=no
 rigAssert "the next poll returns it" "$rigFound" "yes"
-rigAssert "and it is the answer of the id awaited" "$( printf '%s' "$harnessMcpReply" | LC_ALL=C grep -c 'rig-answer' )" "1"
+rigAssert "and it is the answer of the id awaited" "$( printf '%s' "$harnessMcpReply" | grep -c 'rig-answer' )" "1"
 
 echo "-- 3. the control: another id over the same output --"
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05"}}' > "$harnessScratch/mcp.out"

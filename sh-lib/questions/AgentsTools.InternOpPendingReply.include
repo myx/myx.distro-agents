@@ -38,7 +38,7 @@ AgentsToolsPendingReplyFloorNotice(){ ## record file, pending id, verdict (may b
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionKnown "$noticeSession" || return 1
 	## The question: the first line of text under `# Question asked` that is no heading.
-	noticeQuestion="$( LC_ALL=C awk '
+	noticeQuestion="$( awk '
 		$0 == "---" { dashes++ ; next ; }
 		dashes < 2 { next ; }
 		$0 == "# Question asked" { inQuestion = 1 ; next ; }
@@ -81,7 +81,7 @@ AgentsToolsPendingReplyThreadHasOpen(){ ## channel, thread ts
 	while IFS= read -r openId ; do
 		[ -n "$openId" ] || continue
 		openFile="$MMDAPP/.local/agents/pending/$openId.md"
-		LC_ALL=C grep -q -x -F "channel: $1" "$openFile" 2>/dev/null && LC_ALL=C grep -q -x -F "status: reply-pending" "$openFile" 2>/dev/null && return 0
+		grep -q -x -F "channel: $1" "$openFile" 2>/dev/null && grep -q -x -F "status: reply-pending" "$openFile" 2>/dev/null && return 0
 	done < <( AgentsToolsPendingKeys ids "thread-ts: $2" )
 	return 1
 }

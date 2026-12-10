@@ -78,7 +78,7 @@ echo "-- 2. keep and end: the copy --"
 rigRun keep "$( rigPayload "$rigId" "$rigLog" Stop )"
 rigAssert "keep copies the log, byte for byte"                                        "$( rigSame "$rigLog" "$rigCopy" )" same
 rigAssert "mode 600"                                                                   "$( rigMode "$rigCopy" )" 600
-rigAssert "no temp file is left beside it, nothing on stdout, exit 0"                  "$( ls "$rigSandbox" | LC_ALL=C grep -c 'native.jsonl\.' ):$( wc -c < "$rigTmp/hook.out" | tr -d ' ' ):$rigRc" 0:0:0
+rigAssert "no temp file is left beside it, nothing on stdout, exit 0"                  "$( ls "$rigSandbox" | grep -c 'native.jsonl\.' ):$( wc -c < "$rigTmp/hook.out" | tr -d ' ' ):$rigRc" 0:0:0
 printf '{"type":"assistant","message":"two"}\n' >> "$rigLog"
 rigRun end "$( rigPayload "$rigId" "$rigLog" SessionEnd )"
 rigAssert "end copies the log that grew"                                              "$( rigSame "$rigLog" "$rigCopy" )" same
@@ -127,14 +127,14 @@ rigAssert "control: the same payload, as it should be, copies"                  
 echo "-- 4. the client tool policy --"
 rigRecords="$( env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" bash -c '. "$1/client/AgentsTools.ClientToolPolicy.include" && AgentsToolsClientToolPolicyHookRecords' rig "$rigHere" 2> /dev/null )"
 rigRecordOf(){ ## arg -- the policy's record of the hook with that argument
-	printf '%s\n' "$rigRecords" | LC_ALL=C awk -F '\t' -v arg="$1" '$5 == "native-transcript-keep.sh" && $6 == arg { print ; exit ; }'
+	printf '%s\n' "$rigRecords" | awk -F '\t' -v arg="$1" '$5 == "native-transcript-keep.sh" && $6 == arg { print ; exit ; }'
 }
 rigAssert "SessionStart: the pointer, a native record, no matcher, no timeout"        "$( rigRecordOf start | LC_ALL=C tr '\t' '|' )" "SessionStart|native|.claude/hooks/native-transcript-keep.sh start||native-transcript-keep.sh|start"
 rigAssert "Stop: the copy at the end of a turn"                                        "$( rigRecordOf keep | LC_ALL=C tr '\t' '|' )" "Stop|native|.claude/hooks/native-transcript-keep.sh keep||native-transcript-keep.sh|keep"
 rigAssert "SessionEnd: the last copy, with its own 5 s"                                "$( rigRecordOf end | LC_ALL=C tr '\t' '|' )" "SessionEnd|native|.claude/hooks/native-transcript-keep.sh end||native-transcript-keep.sh|end|5"
-rigAssert "the root session's own two hooks are as they were"                          "$( printf '%s\n' "$rigRecords" | LC_ALL=C grep -c 'root-session-end.sh' )" 2
+rigAssert "the root session's own two hooks are as they were"                          "$( printf '%s\n' "$rigRecords" | grep -c 'root-session-end.sh' )" 2
 rigAssert "the harness has no counterpart for them: its hook list holds none of them" \
-	"$( env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" BASH="$BASH" bash -c 'harnessHooksList="" ; harnessHooksSkipped=0 ; harnessHooksFault="" ; . "$1/harness/AgentsHarnessHooksLoad.include" && . "$1/client/AgentsTools.ClientToolPolicy.include" && AgentsHarnessHooksFromRecords "$( AgentsToolsClientToolPolicyHookRecords )" && printf "%s" "$harnessHooksList"' rig "$rigHere" 2> /dev/null | LC_ALL=C grep -c 'native-transcript-keep' )" 0
+	"$( env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" BASH="$BASH" bash -c 'harnessHooksList="" ; harnessHooksSkipped=0 ; harnessHooksFault="" ; . "$1/harness/AgentsHarnessHooksLoad.include" && . "$1/client/AgentsTools.ClientToolPolicy.include" && AgentsHarnessHooksFromRecords "$( AgentsToolsClientToolPolicyHookRecords )" && printf "%s" "$harnessHooksList"' rig "$rigHere" 2> /dev/null | grep -c 'native-transcript-keep' )" 0
 
 echo "-- 5. installed under .claude/hooks, with no MMDAPP --"
 mkdir -p "$rigWs/.claude/hooks"
@@ -153,14 +153,14 @@ rm -rf "$rigStore" "$rigHanded"
 rm -rf "$rigWs/.local/myx"
 rigRun start "$( rigPayload "$rigId" "$rigLog" SessionStart )" MDAT_SESSION_FOLDER=""
 rigAssert "no folder value and no parts file installed: nothing is written, one line on stderr, exit 0" \
-	"$( [ -d "$rigStore" ] && printf made || printf none ):$( LC_ALL=C grep -c 'no session folder' "$rigTmp/hook.err" ):$rigRc" "none:1:0"
+	"$( [ -d "$rigStore" ] && printf made || printf none ):$( grep -c 'no session folder' "$rigTmp/hook.err" ):$rigRc" "none:1:0"
 mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.include" "$rigParts"
 rigRun start "$( rigPayload "$rigId" "$rigLog" SessionStart )" MDAT_SESSION_FOLDER=""
 rigAssert "no folder value, and the parts file is installed: the folder comes from the concern's own file" \
 	"$( cat "$rigStore/native-log" 2> /dev/null ):$rigRc" "$rigCopy:0"
 ## The store's leaf moved in the parts file alone: the hook follows the file, so native-log lands in the new place only.
 rigMoved="$rigWs/.local/agents/sessions-moved/$rigId"
-LC_ALL=C sed 's|^agentsSessionPartsLeaf=".*"$|agentsSessionPartsLeaf=".local/agents/sessions-moved"|' "$rigParts" > "$rigTmp/parts.moved" && mv -f "$rigTmp/parts.moved" "$rigParts"
+sed 's|^agentsSessionPartsLeaf=".*"$|agentsSessionPartsLeaf=".local/agents/sessions-moved"|' "$rigParts" > "$rigTmp/parts.moved" && mv -f "$rigTmp/parts.moved" "$rigParts"
 rm -rf "$rigStore" "$rigMoved"
 rigRun start "$( rigPayload "$rigId" "$rigLog" SessionStart )" MDAT_SESSION_FOLDER=""
 rigAssert "the store leaf moved in the parts file alone: native-log follows it, and the old path is not made" \

@@ -68,25 +68,25 @@ rigPosts(){ ls "$rigScenarioDir"/scenario/post.* 2>/dev/null | wc -l | tr -d ' '
 echo "-- 1. control: a handback that claims no apply is posted --"
 rigScene no-apply
 rigCall "The checks pass and the notes are written."
-rigAssert "not refused, and posted" "$( LC_ALL=C grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "0:1"
+rigAssert "not refused, and posted" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "0:1"
 
 echo "-- 2. a handback naming a bare file and a line number is refused --"
 rigScene bare-name
 rigCall "Applied the Show Detail fix in style.css.tpl:1314 and the checks pass."
-rigAssert "refused and nothing posted" "$( LC_ALL=C sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" ):$( rigPosts )" "REFUSED:0"
+rigAssert "refused and nothing posted" "$( sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" ):$( rigPosts )" "REFUSED:0"
 rigAssert "and it names both faults" \
-	"$( LC_ALL=C grep -c -e '^applied-without-place-path: ' -e '^applied-without-read-back: ' "$rigScenarioDir/tool.out" )" "2"
+	"$( grep -c -e '^applied-without-place-path: ' -e '^applied-without-read-back: ' "$rigScenarioDir/tool.out" )" "2"
 
 echo "-- 3. the place path with no read-back is refused, and only that fault is named --"
 rigScene no-readback
 rigCall "Applied ws-sample:source/myx/style.css.tpl and the checks pass."
 rigAssert "refused, one read-back fault, nothing posted" \
-	"$( LC_ALL=C sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" ):$( LC_ALL=C grep -c '^applied-without-place-path: ' "$rigScenarioDir/tool.out" ):$( LC_ALL=C grep -c '^applied-without-read-back: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "REFUSED:0:1:0"
+	"$( sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" ):$( grep -c '^applied-without-place-path: ' "$rigScenarioDir/tool.out" ):$( grep -c '^applied-without-read-back: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "REFUSED:0:1:0"
 
 echo "-- 4. the path and its read-back are posted --"
 rigScene named
 rigCall "Applied ws-sample:source/myx/style.css.tpl, cmp clean against the staged file."
-rigAssert "not refused, and posted" "$( LC_ALL=C grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "0:1"
+rigAssert "not refused, and posted" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "0:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ APPLY REPORT HANDBACK CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

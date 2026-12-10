@@ -16,7 +16,7 @@ AgentsToolsSpawnSettingKey(){ ## key
 		''|SPAWN_*|*[!A-Z0-9_]*) return 1 ;;
 	esac
 	## The credential names the harness legs declare, read once a process: a process that outlives an edit of them is restarted on new code.
-	[ -n "${agentsSpawnKeyNames+set}" ] || agentsSpawnKeyNames="$( LC_ALL=C sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "${BASH_SOURCE[0]%/*}/../harness/"Agents*Harness.sh 2> /dev/null | LC_ALL=C tr -c 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_' ' ' )" || :
+	[ -n "${agentsSpawnKeyNames+set}" ] || agentsSpawnKeyNames="$( sed -n 's/^HARNESS_CREDENTIAL_NAMES=//p' "${BASH_SOURCE[0]%/*}/../harness/"Agents*Harness.sh 2> /dev/null | LC_ALL=C tr -c 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_' ' ' )" || :
 	case " $agentsSpawnKeyNames " in
 		*" $1 "*) return 0 ;;
 	esac

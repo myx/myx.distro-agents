@@ -11,7 +11,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subject by its function's name, wherever its include stands.
-rigLib="$( LC_ALL=C grep -l '^AgentsToolsPermissionEscalationAsk()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+rigLib="$( grep -l '^AgentsToolsPermissionEscalationAsk()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsPermissionEscalationAsk"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsEscalationAskOpenSetsCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -60,15 +60,15 @@ rigOpen set-e other-session "" ; rigSet "$rigId" task-rig other-session 'Write /
 
 rigAsk="$( MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" bash -c '. "$1" ; AgentsToolsPermissionEscalationAsk magic-coordinator "$2" "$3" 2026-12-01' rig "$rigLib" "$rigWs" "$rigEsc" 2> "$rigTmp/ask.err" )" \
 	|| rigRefuse "the escalation ask failed: $( cat "$rigTmp/ask.err" )"
-rigLine="$( printf '%s\n' "$rigAsk" | LC_ALL=C sed -n 's/^set-requests: //p' )"
+rigLine="$( printf '%s\n' "$rigAsk" | sed -n 's/^set-requests: //p' )"
 rigNamed(){ ## text -- yes where the set-requests line holds it
 	case "$rigLine" in *"$1"*) printf yes ;; *) printf no ;; esac
 }
-rigAssert "control: the ask is printed for its own id" "$( printf '%s\n' "$rigAsk" | LC_ALL=C awk -v want="## permission ask $rigEsc" '$0 == want { seen++ ; } END { print seen + 0 ; }' )" 1
+rigAssert "control: the ask is printed for its own id" "$( printf '%s\n' "$rigAsk" | awk -v want="## permission ask $rigEsc" '$0 == want { seen++ ; } END { print seen + 0 ; }' )" 1
 rigAssert "the open set of the ask's session is named" "$( rigNamed "$rigSetA (Read /rig/a)" )" yes
 rigAssert "the open set of the ask's item is named" "$( rigNamed "$rigSetE (Write /rig/e)" )" yes
 rigAssert "an answered set, a set of another item and session, and an ask with no set are not" \
-	"$( rigNamed '/rig/b' ):$( rigNamed '/rig/c' ):$( printf '%s' "$rigLine" | LC_ALL=C awk -F'; ' '{ print NF ; }' )" "no:no:2"
+	"$( rigNamed '/rig/b' ):$( rigNamed '/rig/c' ):$( printf '%s' "$rigLine" | awk -F'; ' '{ print NF ; }' )" "no:no:2"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ESCALATION ASK OPEN SETS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

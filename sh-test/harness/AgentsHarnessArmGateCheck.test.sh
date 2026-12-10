@@ -32,7 +32,7 @@ cp "$rigTest/check-fixtures/harness-arm-gate.curl.stub.sh" "$rigTmp/bin/curl" ||
 chmod +x "$rigTmp/bin/curl"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
 ## The duty file: ten short lines, so a range ending on the last one is line 10.
-LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 10 ; lineNo++ ) printf "rig duty line %d\n", lineNo ; }' > "$rigTmp/skills/$rigMember/$rigMember.armed.md"
+awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 10 ; lineNo++ ) printf "rig duty line %d\n", lineNo ; }' > "$rigTmp/skills/$rigMember/$rigMember.armed.md"
 
 rigPassCount=0
 rigFailCount=0
@@ -136,9 +136,9 @@ rigAssert "an unarmed mcp__*__SendMessage is redirected" "$( rigRedirected 5 )" 
 rigAssert "after a full read, the Write lands"         "$( cat "$rigDir/ws/OUT/a.txt" 2> /dev/null )" rig
 rigAssert "and mcp__*__Write is no longer redirected"  "$( rigRedirected 8 )" no
 rigAssert "the .armed file holds when"                 "$( rigYes test -s "$rigDir/sandbox/rig-session-arm.armed" )" yes
-rigAssert "the redirects were posted to event-track once" "$( LC_ALL=C grep -c 'Unarmed call redirected' "$rigDir/slack.bodies" 2> /dev/null || : )" 1
+rigAssert "the redirects were posted to event-track once" "$( grep -c 'Unarmed call redirected' "$rigDir/slack.bodies" 2> /dev/null || : )" 1
 rigAssert "as a system box naming the run, the tool and the member's duty file" \
-	"$( rigYes env LC_ALL=C grep -q -F "\"subtitle\":{\"type\":\"mrkdwn\",\"text\":\"run \`rig-sess\` · <!date^" "$rigDir/slack.bodies" ):$( rigYes env LC_ALL=C grep -q -F "\"text\":\"🚫 refusal: Unarmed call redirected\\ntool: \`Write\`\\nreason: read $rigMember.armed.md with Skill first\"" "$rigDir/slack.bodies" )" yes:yes
+	"$( rigYes env grep -q -F "\"subtitle\":{\"type\":\"mrkdwn\",\"text\":\"run \`rig-sess\` · <!date^" "$rigDir/slack.bodies" ):$( rigYes env grep -q -F "\"text\":\"🚫 refusal: Unarmed call redirected\\ntool: \`Write\`\\nreason: read $rigMember.armed.md with Skill first\"" "$rigDir/slack.bodies" )" yes:yes
 
 rigAssert "it is a tracking post of the run's session: with no tracking thread yet it opens one, recorded as the session's" \
 	"$( cat "$rigDir/ws/.local/agents/sessions/rig-session-arm/event-track.thread" 2> /dev/null )" "CRIGTRACK:1700000001.000100"
@@ -154,7 +154,7 @@ rigLoop rig-session-tracked
 rigAssert "control: the unarmed Write is redirected" "$( rigRedirected 1 )" yes
 rigPush
 rigAssert "in a session that has a tracking thread the redirect is posted once, as a reply there" \
-	"$( LC_ALL=C grep -c 'Unarmed call redirected' "$rigDir/slack.bodies" 2> /dev/null || : ):$( LC_ALL=C grep 'Unarmed call redirected' "$rigDir/slack.bodies" 2> /dev/null | LC_ALL=C grep -c -F '"thread_ts":"1699999999.000900"' )" "1:1"
+	"$( grep -c 'Unarmed call redirected' "$rigDir/slack.bodies" 2> /dev/null || : ):$( LC_ALL=C grep 'Unarmed call redirected' "$rigDir/slack.bodies" 2> /dev/null | grep -c -F '"thread_ts":"1699999999.000900"' )" "1:1"
 rigAssert "and the session's thread stays the one it had" \
 	"$( cat "$rigDir/ws/.local/agents/sessions/rig-session-tracked/event-track.thread" 2> /dev/null )" "CRIGTRACK:1699999999.000900"
 
@@ -177,7 +177,7 @@ rigScenario truncated
 ## 6000 numbered lines: the loop's 200000-byte cap cuts at 3922; a continuation from 4001 skips 79 lines.
 rigBig="$rigTmp/skills/$rigMember/$rigMember.armed.md"
 cp "$rigBig" "$rigTmp/armed.small"
-LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 6000 ; lineNo++ ) printf "rig duty line %05d padding-padding-padding-paddin\n", lineNo ; }' > "$rigBig"
+awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 6000 ; lineNo++ ) printf "rig duty line %05d padding-padding-padding-paddin\n", lineNo ; }' > "$rigBig"
 rigCall Skill "{\"name\":\"$rigMember\",\"file\":\"$rigMember.armed.md\"}"
 rigCall Write "{\"path\":\"$rigTmp/truncated/ws/OUT/t.txt\",\"content\":\"rig\"}"
 rigCall Skill "{\"name\":\"$rigMember\",\"file\":\"$rigMember.armed.md\",\"offset\":4001}"
@@ -187,7 +187,7 @@ rigCall Write "{\"path\":\"$rigTmp/truncated/ws/OUT/t.txt\",\"content\":\"rig\"}
 rigEnd
 rigLoop rig-session-truncated
 cp "$rigTmp/armed.small" "$rigBig"
-rigAssert "the full read was cut, at the offset this rig expects" "$( LC_ALL=C grep -o -E 'TRUNCATED[^.]*continue with offset [0-9]+' "$rigDir/req.2" | sed -n 1p | LC_ALL=C sed 's/.*offset /offset /' )" "offset 3922"
+rigAssert "the full read was cut, at the offset this rig expects" "$( LC_ALL=C grep -o -E 'TRUNCATED[^.]*continue with offset [0-9]+' "$rigDir/req.2" | sed -n 1p | sed 's/.*offset /offset /' )" "offset 3922"
 rigAssert "a cut read does not arm"                    "$( rigRedirected 2 )" yes
 rigAssert "a continuation that skips lines does not arm" "$( rigRedirected 4 )" yes
 rigAssert "filling the skipped lines arms"             "$( cat "$rigDir/ws/OUT/t.txt" 2> /dev/null )" rig
@@ -247,14 +247,14 @@ rigClose(){ ## armed mode (yes|no|unknown); prints the tracking record's armed l
 	printf '%s\n' "$!" >> "$rigTmp/close.groups"
 	set +m
 	wait "$!" 2> /dev/null || :
-	LC_ALL=C cat "$rigDir/ws/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -E '^armed(-at)?: ' | LC_ALL=C sort | tr '\n' ' '
+	cat "$rigDir/ws/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -E '^armed(-at)?: ' | LC_ALL=C sort | tr '\n' ' '
 	rm -rf "$rigDir/ws/.local/agents/spawned"
 }
 rigAssert "armed yes, with armed-at"                   "$( rigClose yes )" "armed-at: 2026-09-29 10:00 +0300 armed: yes "
 rigAssert "armed no, a harness loop that never armed"  "$( rigClose no )" "armed: no "
 rigAssert "armed unknown, no harness marker at all"    "$( rigClose unknown )" "armed: unknown "
 
-rigAssert "no request went anywhere but the fake's two kinds" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | LC_ALL=C grep -v -c -E '^(https://slack.com/api/|https://harness-arm-gate-check.invalid/)' || : )" 0
+rigAssert "no request went anywhere but the fake's two kinds" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | grep -v -c -E '^(https://slack.com/api/|https://harness-arm-gate-check.invalid/)' || : )" 0
 
 ## The senders the closes detached end by themselves once posted (S12.119, 6 to 7 s): waited for, at most 30 s, and never signalled.
 for rigCloseGroup in $( cat "$rigTmp/close.groups" 2> /dev/null ) ; do

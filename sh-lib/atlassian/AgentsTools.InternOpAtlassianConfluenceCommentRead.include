@@ -72,7 +72,7 @@
 			fi
 			## A row's children are walked whether or not the bound keeps the row itself: a reply later
 			## than the bound sits under a comment that may be older than it.
-			confCRIds="$( printf '%s\n' "$confCRRows" | LC_ALL=C awk -F'\t' '$1 != "" { print $1 ; }' )"
+			confCRIds="$( printf '%s\n' "$confCRRows" | awk -F'\t' '$1 != "" { print $1 ; }' )"
 			for confCRId in $confCRIds ; do
 				case " $confCRSeen " in
 					*" $confCRId "*) continue ;;
@@ -80,7 +80,7 @@
 				confCRSeen="$confCRSeen $confCRId"
 				confCRQueue+=( "$confCRLeg:$confCRId" )
 			done
-			[ -z "$confCRRows" ] || [ -z "$confCRSince" ] || confCRRows="$( printf '%s\n' "$confCRRows" | LC_ALL=C awk -F'\t' -v since="$confCRSince" '$3 >= since' )"
+			[ -z "$confCRRows" ] || [ -z "$confCRSince" ] || confCRRows="$( printf '%s\n' "$confCRRows" | awk -F'\t' -v since="$confCRSince" '$3 >= since' )"
 			[ -z "$confCRRows" ] || confCROut="$confCROut$confCRRows"$'\n'
 		done
 		printf 'COMMENT_ID\tVERSION_AUTHOR_ID\tCREATED\tBODY\tPAGE_ID\tSTATUS\tRESOLUTION_STATUS\tPARENT_COMMENT_ID\n'

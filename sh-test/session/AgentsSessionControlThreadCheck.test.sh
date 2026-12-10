@@ -121,7 +121,7 @@ rigStand(){ ## spawn id (may be empty)
 }
 rigUnlist(){ ## spawn id -- its run ends: the stand-in that ran as it, and its line of the rig's process list
 	local unlistPids
-	unlistPids="$( LC_ALL=C awk -v wantId="$1" '$2 == "claude" { for ( wordAt = 3 ; wordAt < NF ; wordAt++ ) { if ( $wordAt == "--session-id" && $( wordAt + 1 ) == wantId ) { print $1 ; } ; } ; }' "$rigTmp/ps.list" )"
+	unlistPids="$( awk -v wantId="$1" '$2 == "claude" { for ( wordAt = 3 ; wordAt < NF ; wordAt++ ) { if ( $wordAt == "--session-id" && $( wordAt + 1 ) == wantId ) { print $1 ; } ; } ; }' "$rigTmp/ps.list" )"
 	[ -z "$unlistPids" ] || rigProcSignal TERM $unlistPids
 	LC_ALL=C grep -v -F -- " --session-id $1 " "$rigTmp/ps.list" > "$rigTmp/ps.list.new" ; mv -f "$rigTmp/ps.list.new" "$rigTmp/ps.list"
 }
@@ -179,13 +179,13 @@ rigHolds(){ ## session id, pid -- the pid file of the session names that pid
 	[ -n "$holdsLine" ] && [ "${holdsLine%% *}" = "$2" ]
 }
 rigState(){ ## session id -- the word of its state file
-	LC_ALL=C sed -n '/^state: /{s///p;q;}' "$rigStores/$1/control/state" 2> /dev/null
+	sed -n '/^state: /{s///p;q;}' "$rigStores/$1/control/state" 2> /dev/null
 }
 rigStateIs(){ ## session id, word
 	[ "$( rigState "$1" )" = "$2" ]
 }
 rigLogHas(){ ## session id, fixed text -- how many lines of its log hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigStores/$1/control/log" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigStores/$1/control/log" 2> /dev/null || :
 }
 rigLogSays(){ ## session id, fixed text -- at least one line of its log holds it
 	[ "$( rigLogHas "$1" "$2" )" -ge 1 ]
@@ -194,11 +194,11 @@ rigErrors(){ ## -- the ERROR lines of the last stderr, but for the one every rig
 	LC_ALL=C grep -F -- 'ERROR' "$rigTmp/err" | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigErrorCount(){
-	rigErrors | LC_ALL=C grep -c . || :
+	rigErrors | grep -c . || :
 }
 rigPrint(){ ## file -- its inode and the sum of its bytes; no-file where there is none
 	[ -f "$1" ] || { printf 'no-file\n' ; return 0 ; }
-	printf '%s:%s\n' "$( ls -i "$1" | LC_ALL=C awk '{ print $1 ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )"
+	printf '%s:%s\n' "$( ls -i "$1" | awk '{ print $1 ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )"
 }
 rigTree(){ ## -- every folder, file and link under the rig's .local/agents, each file with the sum of its bytes, as one sum
 	( cd "$rigAgents" && find . | LC_ALL=C sort | while IFS= read -r treeName ; do
@@ -211,7 +211,7 @@ rigTickRight(){ ## session id, pid of its thread
 	if rigWaitFor 10 rigStateIs "$1" running && ! rigEnded "$2" ; then printf 'there, and right' ; else printf 'state [%s], thread %s' "$( rigState "$1" )" "$( rigEnded "$2" && echo ended || echo there )" ; fi
 }
 rigControl(){ ## session id -- the names in its control folder, a space between them
-	( cd "$rigStores/$1/control" 2> /dev/null && LC_ALL=C ls -A | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )
+	( cd "$rigStores/$1/control" 2> /dev/null && LC_ALL=C ls -A | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )
 }
 
 echo "-- 1. at the door: syntax, an id that names no session, one tick --"
@@ -223,21 +223,21 @@ mkdir -p "$rigStores/run-a2"
 rigTreeBefore="$( rigTree )"
 rigRun "$rigOp"
 rigAssert "a call with no mode prints its syntax, both modes with their id, and ends 1" \
-	"$rigRc:$( LC_ALL=C grep -c -F -- "$rigOp --run --session-id <id>" "$rigTmp/err" ):$( LC_ALL=C grep -c -F -- "$rigOp --one --session-id <id>" "$rigTmp/err" ):$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1:1:1:0"
+	"$rigRc:$( grep -c -F -- "$rigOp --run --session-id <id>" "$rigTmp/err" ):$( grep -c -F -- "$rigOp --one --session-id <id>" "$rigTmp/err" ):$( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' )" "1:1:1:0"
 rigRun "$rigOp" --stay --session-id sess-a
-rigAssert "so does a call with a word that is no mode" "$rigRc:$( LC_ALL=C grep -c -F -- "$rigOp --run --session-id <id>" "$rigTmp/err" )" "1:1"
+rigAssert "so does a call with a word that is no mode" "$rigRc:$( grep -c -F -- "$rigOp --run --session-id <id>" "$rigTmp/err" )" "1:1"
 rigRun "$rigOp" --run
-rigAssert "a mode with no --session-id is refused in one line" "$rigRc:$( rigErrorCount ):$( rigErrors | LC_ALL=C grep -c -F -- 'got no --session-id' )" "1:1:1"
+rigAssert "a mode with no --session-id is refused in one line" "$rigRc:$( rigErrorCount ):$( rigErrors | grep -c -F -- 'got no --session-id' )" "1:1:1"
 rigRun "$rigOp" --one --session-id sess-a --more
-rigAssert "and so is a word it does not know" "$rigRc:$( rigErrorCount ):$( rigErrors | LC_ALL=C grep -c -F -- 'got: --more' )" "1:1:1"
+rigAssert "and so is a word it does not know" "$rigRc:$( rigErrorCount ):$( rigErrors | grep -c -F -- 'got: --more' )" "1:1:1"
 rigOne nothing-such
 rigAssert "an id that no record carries and no folder of a session has is refused in one line, status 1" \
-	"$rigRc:$( rigErrorCount ):$( rigErrors | LC_ALL=C grep -c -F -- "'nothing-such' names no session of this workspace" )" "1:1:1"
+	"$rigRc:$( rigErrorCount ):$( rigErrors | grep -c -F -- "'nothing-such' names no session of this workspace" )" "1:1:1"
 rigOne run-a2
 rigAssert "the own id of a run that joined a session is refused in one line that names its session" \
-	"$rigRc:$( rigErrorCount ):$( rigErrors | LC_ALL=C grep -c -F -- "'run-a2' is the own id of a run of session sess-a" )" "1:1:1"
+	"$rigRc:$( rigErrorCount ):$( rigErrors | grep -c -F -- "'run-a2' is the own id of a run of session sess-a" )" "1:1:1"
 rigOne 'sess/a'
-rigAssert "an id that is no name is refused" "$rigRc:$( rigErrorCount ):$( rigErrors | LC_ALL=C grep -c -F -- 'is no id of a session' )" "1:1:1"
+rigAssert "an id that is no name is refused" "$rigRc:$( rigErrorCount ):$( rigErrors | grep -c -F -- 'is no id of a session' )" "1:1:1"
 rigAssert "and none of these calls took a lock or wrote anything under .local/agents" "$( rigTree )" "$rigTreeBefore"
 rigOne sess-a
 rigAssert "--one makes one tick, ends 0, and leaves no pid file and no lock: the state and one line of the log" "$rigRc:$( rigControl sess-a ):$( rigState sess-a )" "0:log state:running"
@@ -250,16 +250,16 @@ rigABegan="$( rigProcBegan "$rigA" )"
 rigAssert "its pid file holds its pid with when that process began, as the tooling keeps a process" "$( cat "$rigStores/sess-a/control/pid" )" "$rigABegan"
 rigAssert "its lock is a file that names the same process" "$( cat "$rigStores/sess-a/control/lock" 2> /dev/null )" "$rigABegan"
 rigALine="$( "$rigTmp/bin/ps.real" -ww -o args= -p "$rigA" 2> /dev/null )"
-rigAssert "its command line holds the operation and the id of its session" "$( LC_ALL=C grep -c -F -- " $rigOp --run --session-id sess-a " <<< " $rigALine " )" "1"
+rigAssert "its command line holds the operation and the id of its session" "$( grep -c -F -- " $rigOp --run --session-id sess-a " <<< " $rigALine " )" "1"
 rigAssert "its starter is told once which pid it is and where its log is, and nothing more" \
-	"$( LC_ALL=C grep -c -F -- "the control thread of session sess-a runs as pid $rigA: its log is $rigStores/sess-a/control/log" "$rigTmp/a.err" ):$( LC_ALL=C grep -c -v -e 'SystemContext' -e 'SetInputSpec' -e '^$' "$rigTmp/a.err" ):$( wc -c < "$rigTmp/a.out" | LC_ALL=C tr -d ' ' )" "1:1:0"
+	"$( grep -c -F -- "the control thread of session sess-a runs as pid $rigA: its log is $rigStores/sess-a/control/log" "$rigTmp/a.err" ):$( grep -c -v -e 'SystemContext' -e 'SetInputSpec' -e '^$' "$rigTmp/a.err" ):$( wc -c < "$rigTmp/a.out" | LC_ALL=C tr -d ' ' )" "1:1:0"
 rigAssert "and its log holds its start" "$( rigLogHas sess-a "the control thread of session sess-a runs as pid $rigA, a tick every 1s" )" "1"
 rigPidBefore="$( rigPrint "$rigStores/sess-a/control/pid" )"
 rigRun "$rigOp" --run --session-id sess-a
 rigAssert "a second start of the same session is refused in one line that names the holder, status 1" \
-	"$rigRc:$( rigErrorCount ):$( rigErrors | LC_ALL=C grep -c -F -- "the control thread of session sess-a already runs as pid $rigA, begun ${rigABegan#* } -- a second one is not started" )" "1:1:1"
+	"$rigRc:$( rigErrorCount ):$( rigErrors | grep -c -F -- "the control thread of session sess-a already runs as pid $rigA, begun ${rigABegan#* } -- a second one is not started" )" "1:1:1"
 rigOne sess-a
-rigAssert "and so is one tick by hand while the thread lives" "$rigRc:$( rigErrorCount ):$( rigErrors | LC_ALL=C grep -c -F -- "already runs as pid $rigA" )" "1:1:1"
+rigAssert "and so is one tick by hand while the thread lives" "$rigRc:$( rigErrorCount ):$( rigErrors | grep -c -F -- "already runs as pid $rigA" )" "1:1:1"
 rigAssert "the first thread goes on, with its pid file and its lock as they were" "$( rigLives "$rigA" ):$( rigPrint "$rigStores/sess-a/control/pid" ):$( cat "$rigStores/sess-a/control/lock" 2> /dev/null )" "1:$rigPidBefore:$rigABegan"
 rigRec sess-b sess-b sess-b sess-b "$rigHost" spawn-started ''
 rigStand sess-b
@@ -282,12 +282,12 @@ rigWaitFor 20 rigHolds sess-quiet "$rigQ" || rigRefuse "the thread of sess-quiet
 rigQLine="$( "$rigTmp/bin/ps.real" -ww -o args= -p "$rigQ" 2> /dev/null )"
 printf '%s %s\n' "$rigQ" "$rigQLine" >> "$rigTmp/ps.list"
 printf '%s %s\n' "$rigA" "$rigALine" >> "$rigTmp/ps.list"
-rigAssert "control: the rig's process list holds the thread's own command line, with --session-id and the id of its session" "$( LC_ALL=C grep -c -F -- "$rigOp --run --session-id sess-quiet" "$rigTmp/ps.list" )" "1"
+rigAssert "control: the rig's process list holds the thread's own command line, with --session-id and the id of its session" "$( grep -c -F -- "$rigOp --run --session-id sess-quiet" "$rigTmp/ps.list" )" "1"
 rigRun --manager-session-list
 rigAssert "with its thread in the process list, the list of sessions shows no run of that session as running" \
-	"$rigRc:$( LC_ALL=C awk -F'\t' '$1 == "session" && $2 == "sess-quiet" { print $4 ; } $1 == "run" && $2 == "sess-quiet" { print $6 ; }' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' )" "0:unclosed gone "
+	"$rigRc:$( awk -F'\t' '$1 == "session" && $2 == "sess-quiet" { print $4 ; } $1 == "run" && $2 == "sess-quiet" { print $6 ; }' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' )" "0:unclosed gone "
 rigAssert "the one rule of a live run reads nothing from the thread's command line" \
-	"$( printf '%s %s\n' "$rigQ" "$rigQLine" | ( PATH="$rigProcPath" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunState.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include" ; AgentsToolsRunWords ) | LC_ALL=C grep -c . )" "0"
+	"$( printf '%s %s\n' "$rigQ" "$rigQLine" | ( PATH="$rigProcPath" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunState.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include" ; AgentsToolsRunWords ) | grep -c . )" "0"
 sleep 3
 rigAssert "and the thread, which reads that same list at every tick, sets no state for a session that has no run: it stays, and says so once" \
 	"$( rigLives "$rigQ" ):[$( rigState sess-quiet )]:$( rigLogHas sess-quiet 'no run of it is alive on this host and 1 record(s) are still open' )" "1:[]:1"
@@ -307,12 +307,12 @@ rigRc=0
 ( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 	bash --norc "$rigTool" "$rigOp" --one --session-id sess-norc ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 rigAssert "a start whose own command line would read as a run is refused in one line, and nothing is written" \
-	"$rigRc:$( rigErrorCount ):$( rigErrors | LC_ALL=C grep -c -F -- 'the command line of this process would read as a run of a session' ):$( [ "$( rigTree )" = "$rigTreeBefore" ] && echo untouched || echo written )" "1:1:1:untouched"
+	"$rigRc:$( rigErrorCount ):$( rigErrors | grep -c -F -- 'the command line of this process would read as a run of a session' ):$( [ "$( rigTree )" = "$rigTreeBefore" ] && echo untouched || echo written )" "1:1:1:untouched"
 rigRc=0
 printf '%s\n' "DistroAgentsTools $rigOp --run --session-id sess-norc" | ( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 	bash "$rigTool" --intern-mcp-execute ) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 rigAssert "--run inside another operation's process, where it would not show in the process list as itself, is refused, and nothing is written" \
-	"$rigRc:$( rigErrorCount ):$( rigErrors | LC_ALL=C grep -c -F -- '--run is a process of its own' ):$( [ "$( rigTree )" = "$rigTreeBefore" ] && echo untouched || echo written )" "1:1:1:untouched"
+	"$rigRc:$( rigErrorCount ):$( rigErrors | grep -c -F -- '--run is a process of its own' ):$( [ "$( rigTree )" = "$rigTreeBefore" ] && echo untouched || echo written )" "1:1:1:untouched"
 
 echo "-- 4. nothing but TERM ends it: signals, a closed starter, a broken record, an unreadable process list, vanished files, its log --"
 rigBare ; rigBareHup="$rigBarePid" ; rigBare ; rigBareInt="$rigBarePid"
@@ -370,17 +370,17 @@ rigWaitFor 10 rigStateIs sess-c running
 : > "$rigTmp/starter.thread.release"
 rigWaitFor 10 rigEnded "$rigCReader"
 rigAssert "a starter that is closed: the starter's pipe comes to its end while the thread lives, so the thread holds none of the descriptors it was handed" \
-	"$( rigLives "$rigCReader" ):$( rigLives "$rigC" ):$( LC_ALL=C grep -c -F -- "the control thread of session sess-c runs as pid $rigC" "$rigTmp/starter.thread.read" ):$( LC_ALL=C grep -c -x -F -- 'the starter ends' "$rigTmp/starter.thread.read" )" "0:1:1:1"
+	"$( rigLives "$rigCReader" ):$( rigLives "$rigC" ):$( grep -c -F -- "the control thread of session sess-c runs as pid $rigC" "$rigTmp/starter.thread.read" ):$( grep -c -x -F -- 'the starter ends' "$rigTmp/starter.thread.read" )" "0:1:1:1"
 rm -rf "$rigTmp/starter-dir.thread"
 sleep 2
 rigAssert "the folder it was started in is removed: the thread is there, and its next tick is right" "$( rigLives "$rigC" ):$( rigTickRight sess-c "$rigC" )" "1:there, and right"
 ## Its errors are its own log too, and /dev/null for as long as it waits between two ticks: read as either.
 if command -v lsof > /dev/null 2>&1 ; then
 	rigAssert "its working folder is /, its input is /dev/null and its output its own log, and none of its descriptors 0 to 9 is anything else" \
-		"$( lsof -a -p "$rigC" -d cwd,0,1 -Fn 2> /dev/null | LC_ALL=C sed -n 's/^n//p' | LC_ALL=C tr '\n' ' ' ):$( lsof -a -p "$rigC" -d 0-9 -Fn 2> /dev/null | LC_ALL=C sed -n 's/^n//p' | LC_ALL=C grep -c -v -x -F -e /dev/null -e "$rigStores/sess-c/control/log" )" "/ /dev/null $rigStores/sess-c/control/log :0"
+		"$( lsof -a -p "$rigC" -d cwd,0,1 -Fn 2> /dev/null | sed -n 's/^n//p' | LC_ALL=C tr '\n' ' ' ):$( lsof -a -p "$rigC" -d 0-9 -Fn 2> /dev/null | sed -n 's/^n//p' | grep -c -v -x -F -e /dev/null -e "$rigStores/sess-c/control/log" )" "/ /dev/null $rigStores/sess-c/control/log :0"
 elif [ -d "/proc/$rigC/fd" ] ; then
 	rigAssert "its working folder is /, its input is /dev/null and its output its own log, and none of its descriptors 0 to 9 is anything else" \
-		"$( readlink "/proc/$rigC/cwd" ) $( readlink "/proc/$rigC/fd/0" ) $( readlink "/proc/$rigC/fd/1" ) :$( for rigFd in 0 1 2 3 4 5 6 7 8 9 ; do [ ! -e "/proc/$rigC/fd/$rigFd" ] || readlink "/proc/$rigC/fd/$rigFd" ; done | LC_ALL=C grep -c -v -x -F -e /dev/null -e "$rigStores/sess-c/control/log" )" "/ /dev/null $rigStores/sess-c/control/log :0"
+		"$( readlink "/proc/$rigC/cwd" ) $( readlink "/proc/$rigC/fd/0" ) $( readlink "/proc/$rigC/fd/1" ) :$( for rigFd in 0 1 2 3 4 5 6 7 8 9 ; do [ ! -e "/proc/$rigC/fd/$rigFd" ] || readlink "/proc/$rigC/fd/$rigFd" ; done | grep -c -v -x -F -e /dev/null -e "$rigStores/sess-c/control/log" )" "/ /dev/null $rigStores/sess-c/control/log :0"
 else
 	echo "  SKIP  its working folder and its descriptors: neither lsof nor /proc on this host to read them by"
 fi
@@ -436,7 +436,7 @@ if [ "$( id -u )" != 0 ] ; then
 	chmod a-w "$rigStores/sess-a/control"
 	sleep 4
 	rigAssert "a state that cannot be written, the folder closed to writing as a full disk closes it: the thread is there, and no half state lies about" \
-		"$( rigLives "$rigA" ):[$( rigState sess-a )]:$( ls -A "$rigStores/sess-a/control" | LC_ALL=C grep -c -F -- '.aside' )" "1:[]:0"
+		"$( rigLives "$rigA" ):[$( rigState sess-a )]:$( ls -A "$rigStores/sess-a/control" | grep -c -F -- '.aside' )" "1:[]:0"
 	chmod u+w "$rigStores/sess-a/control"
 	rigAssert "writable again: the state is set by the next tick" "$( rigWaitFor 10 rigStateIs sess-a running ; rigLives "$rigA" ):$( rigState sess-a )" "1:running"
 	rigAssert "and its log said once that the state could not be written" "$( rigLogHas sess-a 'the state running could not be written' )" "1"
@@ -448,7 +448,7 @@ fi
 rigRec sess-e sess-e sess-e sess-e "$rigHost" spawn-started ''
 rigStand sess-e
 mkdir -p "$rigStores/sess-e/control"
-LC_ALL=C awk 'BEGIN { for ( lineAt = 1 ; lineAt <= 4000 ; lineAt++ ) { printf "2026-10-13T00:00:00Z old line %05d of a log that grew and grew and grew\n", lineAt ; } ; }' > "$rigStores/sess-e/control/log"
+awk 'BEGIN { for ( lineAt = 1 ; lineAt <= 4000 ; lineAt++ ) { printf "2026-10-13T00:00:00Z old line %05d of a log that grew and grew and grew\n", lineAt ; } ; }' > "$rigStores/sess-e/control/log"
 rigLogBefore="$( wc -c < "$rigStores/sess-e/control/log" | LC_ALL=C tr -d ' ' )"
 rigThread e sess-e ; rigE="$rigThreadPid"
 rigWaitFor 20 rigHolds sess-e "$rigE" || rigRefuse "the thread of sess-e did not start: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/e.err" | cut -c1-600 )"
@@ -456,9 +456,9 @@ rigWaitFor 10 rigLogSays sess-e 'holds its last 64 KiB now'
 rigLogAfter="$( wc -c < "$rigStores/sess-e/control/log" | LC_ALL=C tr -d ' ' )"
 rigAssert "control: the log the thread found was over the bound" "$( [ "$rigLogBefore" -gt 131072 ] && echo over || echo "$rigLogBefore" )" "over"
 rigAssert "a log over 128 KiB is cut back to its last 64 KiB: whole lines, the newest kept, and one line that says so" \
-	"$( [ "$rigLogAfter" -le 70000 ] && [ "$rigLogAfter" -ge 60000 ] && echo cut || echo "$rigLogAfter" ):$( LC_ALL=C sed -n '1p' "$rigStores/sess-e/control/log" | LC_ALL=C grep -c -E '^2026-10-13T00:00:00Z old line [0-9]{5} of a log that grew and grew and grew$' ):$( rigLogHas sess-e 'old line 04000 ' ):$( rigLogHas sess-e 'old line 00001 ' ):$( rigLogHas sess-e 'the log had grown over 128 KiB and holds its last 64 KiB now' )" "cut:1:1:0:1"
+	"$( [ "$rigLogAfter" -le 70000 ] && [ "$rigLogAfter" -ge 60000 ] && echo cut || echo "$rigLogAfter" ):$( sed -n '1p' "$rigStores/sess-e/control/log" | LC_ALL=C grep -c -E '^2026-10-13T00:00:00Z old line [0-9]{5} of a log that grew and grew and grew$' ):$( rigLogHas sess-e 'old line 04000 ' ):$( rigLogHas sess-e 'old line 00001 ' ):$( rigLogHas sess-e 'the log had grown over 128 KiB and holds its last 64 KiB now' )" "cut:1:1:0:1"
 rigAssert "and the thread goes on writing to the log that is there now: its start is in it, and its next tick is right" \
-	"$( rigLogHas sess-e "the control thread of session sess-e runs as pid $rigE" ):$( rigTickRight sess-e "$rigE" ):$( rigLogHas sess-e 'session sess-e: running: a run of the session is alive on this host' | LC_ALL=C awk '{ print ( $1 >= 2 ) ? "said" : $1 ; }' )" "1:there, and right:said"
+	"$( rigLogHas sess-e "the control thread of session sess-e runs as pid $rigE" ):$( rigTickRight sess-e "$rigE" ):$( rigLogHas sess-e 'session sess-e: running: a run of the session is alive on this host' | awk '{ print ( $1 >= 2 ) ? "said" : $1 ; }' )" "1:there, and right:said"
 
 ## ITS OWN SHELL ENDS WITHOUT ITS DOING: a signal that cannot be ignored and that it has no care for, the limit of
 ## processor time, as any fault that ends a shell. The thread is put back in place: the same process, by exec.
@@ -503,17 +503,17 @@ ln -s '99999999 Mon_Jan__1_00:00:00_2001' "$rigStores/sess-a/control/lock"
 printf '99999999 Mon_Jan__1_00:00:00_2001\n' > "$rigStores/sess-a/control/pid"
 rigOne sess-a
 rigAssert "a lock that names a process id no process has is taken over, and one line says so: the tick is made, and neither the dead thread's pid file nor its lock is left" \
-	"$rigRc:$( LC_ALL=C grep -c -F -- 'took over the lock of pid 99999999, which is gone' "$rigTmp/err" ):$( rigLogHas sess-a 'took over the lock of pid 99999999, which is gone' ):$( rigControl sess-a )" "0:1:1:log state"
+	"$rigRc:$( grep -c -F -- 'took over the lock of pid 99999999, which is gone' "$rigTmp/err" ):$( rigLogHas sess-a 'took over the lock of pid 99999999, which is gone' ):$( rigControl sess-a )" "0:1:1:log state"
 ## A lock whose number another process has: a stand-in that lives, and that began at another time than the lock says.
 rigStand '' ; rigOther="$rigStandPid"
 ln -s "$rigOther Mon_Jan__1_00:00:00_2001" "$rigStores/sess-a/control/lock"
 rigOne sess-a
 rigAssert "a lock whose process id another process has taken is taken over, and one line says so; that process is never signalled" \
-	"$rigRc:$( LC_ALL=C grep -c -F -- "took over the lock of pid $rigOther: that number is another process's now" "$rigTmp/err" ):$( rigLives "$rigOther" ):$( rigControl sess-a )" "0:1:1:log state"
+	"$rigRc:$( grep -c -F -- "took over the lock of pid $rigOther: that number is another process's now" "$rigTmp/err" ):$( rigLives "$rigOther" ):$( rigControl sess-a )" "0:1:1:log state"
 ln -s "$( rigProcBegan "$rigOther" )" "$rigStores/sess-a/control/lock"
 rigOne sess-a
 rigAssert "control: a lock whose holder lives, the same pid begun when the lock says, is not taken over: refused, and the lock left" \
-	"$rigRc:$( rigErrors | LC_ALL=C grep -c -F -- "already runs as pid $rigOther" ):$( cat "$rigStores/sess-a/control/lock" 2> /dev/null ):$( rigLives "$rigOther" )" "1:1:$( rigProcBegan "$rigOther" ):1"
+	"$rigRc:$( rigErrors | grep -c -F -- "already runs as pid $rigOther" ):$( cat "$rigStores/sess-a/control/lock" 2> /dev/null ):$( rigLives "$rigOther" )" "1:1:$( rigProcBegan "$rigOther" ):1"
 rm -f "$rigStores/sess-a/control/lock"
 ## Two starts at the same moment.
 rigRec sess-f sess-f sess-f sess-f "$rigHost" spawn-started ''
@@ -527,7 +527,7 @@ rigWaitFor 20 rigHolds sess-f "$rigFWon"
 rigStatusOf "$rigFLost"
 sleep 2
 rigAssert "two starts at the same moment leave one thread: one holds the lock and ticks, the other is refused with status 1 and the line that names the holder" \
-	"$( rigLives "$rigF1" "$rigF2" ):$rigGot:$( LC_ALL=C grep -c -F -- "the control thread of session sess-f already runs as pid $rigFWon" "$rigTmp/$rigFLostName.err" ):$( cat "$rigStores/sess-f/control/pid" ):$( rigState sess-f )" "1:1:1:$( rigProcBegan "$rigFWon" ):running"
+	"$( rigLives "$rigF1" "$rigF2" ):$rigGot:$( grep -c -F -- "the control thread of session sess-f already runs as pid $rigFWon" "$rigTmp/$rigFLostName.err" ):$( cat "$rigStores/sess-f/control/pid" ):$( rigState sess-f )" "1:1:1:$( rigProcBegan "$rigFWon" ):running"
 ## A thread that finds another live holder in its lock: the lock's own rule, never two.
 ## The lock first, then the pid file, as a thread that takes a lock over writes them.
 ln -s "$( rigProcBegan "$rigOther" )" "$rigStores/sess-f/control/lock.rig" ; mv -f "$rigStores/sess-f/control/lock.rig" "$rigStores/sess-f/control/lock"
@@ -541,7 +541,7 @@ rigRec sess-m sess-m sess-m sess-m "$rigHost" spawn-started ''
 rigStand sess-m
 rigPre=( MDAT_SPAWN_AGENT=keeper-rig MDAT_SPAWN_SESSION_ID=rig-member-session MDAT_SPAWN_SANDBOX_ROOT=/nonexistent/rig-sandbox harnessAgent=keeper-rig harnessSessionId=rig-member-session CLAUDE_CODE_SESSION_ID=rig-client-session )
 rigRun --manager-session-list
-rigAssert "control: that environment is a member's session: an operation of the console is refused in it" "$rigRc:$( rigErrors | LC_ALL=C grep -c -F -- 'this session acts as keeper-rig' )" "1:1"
+rigAssert "control: that environment is a member's session: an operation of the console is refused in it" "$rigRc:$( rigErrors | grep -c -F -- 'this session acts as keeper-rig' )" "1:1"
 rm -f "$rigTmp/ps.env"
 rigOne sess-m
 rigAssert "a call from inside a member's session is not refused: the tick is made as from anywhere" "$rigRc:$( rigErrorCount ):$( rigState sess-m ):$( rigControl sess-m )" "0:0:running:log state"

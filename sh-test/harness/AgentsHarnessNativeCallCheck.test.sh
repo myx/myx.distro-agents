@@ -48,7 +48,7 @@ printf 'Needle one\nneedle two\nother\nneedle three\n' > "$rigG/a.js"
 printf 'needle in txt\n' > "$rigG/b.txt"
 printf 'needle ts\n' > "$rigG/c.ts"
 printf 'needle d\n' > "$rigG/sub/d.js"
-LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 300 ; lineNo++ ) printf "hit %03d\n", lineNo ; }' > "$rigS/big/big.txt"
+awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 300 ; lineNo++ ) printf "hit %03d\n", lineNo ; }' > "$rigS/big/big.txt"
 ## Kept out of the g tree, so a glob with a slash has a path to filter to without moving any other case's file set.
 mkdir -p "$rigS/sl/src/deep"
 printf 'needle e\n' > "$rigS/sl/src/deep/e.ts"
@@ -265,7 +265,7 @@ rigPathSet(){ ## text
 
 ## The result lines that are exactly a path under the rig and nothing else.
 rigOnlyPaths(){ ## text
-	printf '%s\n' "$1" | LC_ALL=C awk -v rigRoot="$rigG/" 'NF { total++ ; if ( index($0, rigRoot) == 1 && index($0, ":") == 0 ) { bare++ ; } ; } END { print ( total > 0 && total == bare ) ? "yes" : "no" ; }'
+	printf '%s\n' "$1" | awk -v rigRoot="$rigG/" 'NF { total++ ; if ( index($0, rigRoot) == 1 && index($0, ":") == 0 ) { bare++ ; } ; } END { print ( total > 0 && total == bare ) ? "yes" : "no" ; }'
 }
 
 rigHits(){ ## text -- how many "hit NNN" match lines it carries

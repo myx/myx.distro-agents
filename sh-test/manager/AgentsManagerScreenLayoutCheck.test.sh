@@ -89,7 +89,7 @@ rigWide(){ ## tag -- the three widths of the layout of that state and its ratio:
 rigColumn(){ ## tag, column counted from 0, first line, last line -- those cells of one column of a drawn screen, top to bottom
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -n "$(( $3 + 1 )),$(( $4 + 1 ))p" | "$rigPython" -I -B -c 'import sys
 column = int(sys.argv[1])
-print("".join(line[column:column + 1] for line in sys.stdin.buffer.read().decode("utf-8").split("\n") if line))' "$2" | LC_ALL=C cat
+print("".join(line[column:column + 1] for line in sys.stdin.buffer.read().decode("utf-8").split("\n") if line))' "$2" | cat
 }
 rigChars(){ ## tag, from, to -- those characters of the value of that name, counted from 0; a to below 0 counts from its end
 	rigVal "$1" | "$rigPython" -I -B -c 'import sys
@@ -98,7 +98,7 @@ sys.stdout.buffer.write(text[int(sys.argv[1]):int(sys.argv[2]) or None].encode("
 }
 rigIndent(){ ## tag... -- the indent of the value of each name, a `_` a blank
 	local indentTag
-	for indentTag in "$@" ; do rigVal "$indentTag" | LC_ALL=C sed -e 's/^\( *\).*$/\1/' | LC_ALL=C tr ' \n' '_ ' ; done
+	for indentTag in "$@" ; do rigVal "$indentTag" | sed -e 's/^\( *\).*$/\1/' | LC_ALL=C tr ' \n' '_ ' ; done
 }
 
 echo "-- the split: a ratio, moved by two keys, within the limits of the right window --"
@@ -306,7 +306,7 @@ keys LEFT
 turn
 get x2
 RIGSCRIPT
-rigAssert "a table is a line a row, wrapped or cut"                  "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^wrappedTable|' | LC_ALL=C cut -c1-70 | LC_ALL=C grep -c 'magic-tester' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^cutTable|' | LC_ALL=C cut -c1-70 | LC_ALL=C grep -c 'magic-tester' )" "1 1"
+rigAssert "a table is a line a row, wrapped or cut"                  "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^wrappedTable|' | LC_ALL=C cut -c1-70 | grep -c 'magic-tester' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^cutTable|' | LC_ALL=C cut -c1-70 | grep -c 'magic-tester' )" "1 1"
 rigAssert "nothing is drawn past the window, at any place sideways: Right goes no further than the widest line, and the table of the agents, with no column that none of them has a word for, fits the window, so Right stays at its start" "$( rigVal t.spills ) $( rigVal tc.spills ) $( rigVal x1.spills ) $( rigVal x2.spills ) $( rigVal x1.viewLeft )" "0 0 0 0 0"
 
 echo "-- the right border of the left window is a scroll bar while it holds more than it shows --"

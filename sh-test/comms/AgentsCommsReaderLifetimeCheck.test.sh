@@ -55,7 +55,7 @@ rigPass1(){ ## workspace, entry-script as $0 (yes|no)
 			set +e +u
 			. "$1"
 			AgentsCommsIngestPass 1 > /dev/null 2>&1
-			printf "ALIVE errexit=%s\n" "$( set -o | LC_ALL=C awk '"'"'$1=="errexit"{print $2}'"'"' )"
+			printf "ALIVE errexit=%s\n" "$( set -o | awk '"'"'$1=="errexit"{print $2}'"'"' )"
 			false
 			printf "SURVIVED\n"
 		' "$rigTool" "$rigPass" 2> /dev/null
@@ -64,7 +64,7 @@ rigPass1(){ ## workspace, entry-script as $0 (yes|no)
 			set +e +u
 			. "$2"
 			AgentsCommsIngestPass 1 > /dev/null 2>&1
-			printf "ALIVE errexit=%s\n" "$( set -o | LC_ALL=C awk '"'"'$1=="errexit"{print $2}'"'"' )"
+			printf "ALIVE errexit=%s\n" "$( set -o | awk '"'"'$1=="errexit"{print $2}'"'"' )"
 			false
 			printf "SURVIVED\n"
 		' "$rigPass" "$rigPass" 2> /dev/null
@@ -73,17 +73,17 @@ rigPass1(){ ## workspace, entry-script as $0 (yes|no)
 
 echo "-- row 1: the reader's own shape, one pass over a due source whose read cannot succeed --"
 rigBusy="$( rigPass1 "$( rigWorkspace busy yes )" yes )"
-rigAssert "the process reaches its own next line after the pass" "$( printf '%s\n' "$rigBusy" | LC_ALL=C sed -n '1s/ .*//p' )" "ALIVE"
-rigAssert "and errexit is still off there, as the pass found it" "$( printf '%s\n' "$rigBusy" | LC_ALL=C sed -n '1s/.*errexit=//p' )" "off"
-rigAssert "and it survives a failing command after the pass" "$( printf '%s\n' "$rigBusy" | LC_ALL=C sed -n '2p' )" "SURVIVED"
+rigAssert "the process reaches its own next line after the pass" "$( printf '%s\n' "$rigBusy" | sed -n '1s/ .*//p' )" "ALIVE"
+rigAssert "and errexit is still off there, as the pass found it" "$( printf '%s\n' "$rigBusy" | sed -n '1s/.*errexit=//p' )" "off"
+rigAssert "and it survives a failing command after the pass" "$( printf '%s\n' "$rigBusy" | sed -n '2p' )" "SURVIVED"
 
 echo "-- control: the same pass over a store with no source due --"
 rigQuiet="$( rigPass1 "$( rigWorkspace quiet no )" yes )"
-rigAssert "it reaches its own next line" "$( printf '%s\n' "$rigQuiet" | LC_ALL=C sed -n '1s/ .*//p' )" "ALIVE"
+rigAssert "it reaches its own next line" "$( printf '%s\n' "$rigQuiet" | sed -n '1s/ .*//p' )" "ALIVE"
 
 echo "-- control: the same pass in a process whose command line names no entry script --"
 rigPlain="$( rigPass1 "$( rigWorkspace plain yes )" no )"
-rigAssert "it reaches its own next line too, so row 1 turns on the reader's shape" "$( printf '%s\n' "$rigPlain" | LC_ALL=C sed -n '1s/ .*//p' )" "ALIVE"
+rigAssert "it reaches its own next line too, so row 1 turns on the reader's shape" "$( printf '%s\n' "$rigPlain" | sed -n '1s/ .*//p' )" "ALIVE"
 
 printf '\n%d passed, %d failed\n' "$rigPasses" "$rigFails"
 [ "$rigFails" = 0 ]

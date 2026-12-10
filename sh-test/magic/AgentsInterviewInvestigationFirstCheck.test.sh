@@ -53,11 +53,11 @@ rigAssert "step 1 is investigation-round" "$rigFirstStep" investigation-round
 
 echo "-- 3. and it runs before the first question --"
 rigAssert "step 1 says it runs before the first question" \
-	"$( rigStepText "$rigRoutine" 1 | LC_ALL=C grep -c 'before the first question' )" 1
+	"$( rigStepText "$rigRoutine" 1 | grep -c 'before the first question' )" 1
 
 echo "-- 4. control: the same reading on a copy whose first two steps are swapped --"
 cp -p "$rigRoutine" "$rigTmp/swapped.md" || rigRefuse "the routine could not be copied for its own control"
-LC_ALL=C sed -e 's/^1\. \*\*investigation-round\*\*/2. **investigation-round**/' \
+sed -e 's/^1\. \*\*investigation-round\*\*/2. **investigation-round**/' \
 	-e 's/^2\. \*\*process-own-inbox\*\*/1. **process-own-inbox**/' \
 	"$rigRoutine" > "$rigTmp/swapped.md"
 rigSwappedFirst="$( rigStepText "$rigTmp/swapped.md" 1 | LC_ALL=C sed -n 's/^[0-9]*\. \*\*\([a-z-]*\)\*\*.*/\1/p' | head -1 )"

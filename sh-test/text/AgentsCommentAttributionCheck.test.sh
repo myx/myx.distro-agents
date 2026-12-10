@@ -45,7 +45,7 @@ rigScan(){ ## root
 
 ## A scanned path with no row on the list, and a row the scan no longer finds.
 rigUnlisted(){ ## list file, scanned paths file
-	LC_ALL=C awk -F'|' '
+	awk -F'|' '
 		FILENAME == ARGV[1] { listedRows[$1] = 1 ; next ; }
 		{ foundRows[$1] = 1 ; }
 		END {
@@ -152,18 +152,18 @@ printf '%s\n' \
 rigAssert "control: the family is read, and files of it carry the shape" \
 	"$( [ -s "$rigTmp/rigLiveScan" ] && [ -s "$rigTmp/rigListRows" ] && echo read )" "read"
 rigAssert "every file carrying the shape stands on the list" \
-	"$( rigUnlisted "$rigTmp/rigListRows" "$rigTmp/rigLiveScan" | LC_ALL=C grep -c '^NOT ON THE LIST: ' || : )" "0"
+	"$( rigUnlisted "$rigTmp/rigListRows" "$rigTmp/rigLiveScan" | grep -c '^NOT ON THE LIST: ' || : )" "0"
 rigAssert "the list holds no file the scan does not find" \
-	"$( rigUnlisted "$rigTmp/rigListRows" "$rigTmp/rigLiveScan" | LC_ALL=C grep -c '^CLEAN ROW: ' || : )" "0"
+	"$( rigUnlisted "$rigTmp/rigListRows" "$rigTmp/rigLiveScan" | grep -c '^CLEAN ROW: ' || : )" "0"
 rigAssert "every row's reason is a named one" \
-	"$( LC_ALL=C awk -F'|' 'FNR == NR { reasonNamed[$1] = 1 ; next ; } { if ( ! ( $2 in reasonNamed ) ) reasonUnknown++ ; } END { print reasonUnknown + 0 ; }' "$rigTmp/rigReasonRows" "$rigTmp/rigListRows" )" "0"
+	"$( awk -F'|' 'FNR == NR { reasonNamed[$1] = 1 ; next ; } { if ( ! ( $2 in reasonNamed ) ) reasonUnknown++ ; } END { print reasonUnknown + 0 ; }' "$rigTmp/rigReasonRows" "$rigTmp/rigListRows" )" "0"
 rigAssert "every named reason is used by a row" \
-	"$( LC_ALL=C awk -F'|' 'FNR == NR { reasonUsed[$2] = 1 ; next ; } { if ( ! ( $1 in reasonUsed ) ) reasonUnused++ ; } END { print reasonUnused + 0 ; }' "$rigTmp/rigListRows" "$rigTmp/rigReasonRows" )" "0"
+	"$( awk -F'|' 'FNR == NR { reasonUsed[$2] = 1 ; next ; } { if ( ! ( $1 in reasonUsed ) ) reasonUnused++ ; } END { print reasonUnused + 0 ; }' "$rigTmp/rigListRows" "$rigTmp/rigReasonRows" )" "0"
 printf 'the debt: %s file(s) carry the shape, %s on the list as @rework, %s @ruling, %s @archive\n' \
-	"$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/rigLiveScan" )" \
-	"$( LC_ALL=C awk -F'|' '$2 == "@rework" { reworkRows++ ; } END { print reworkRows + 0 ; }' "$rigTmp/rigListRows" )" \
-	"$( LC_ALL=C awk -F'|' '$2 == "@ruling" { rulingRows++ ; } END { print rulingRows + 0 ; }' "$rigTmp/rigListRows" )" \
-	"$( LC_ALL=C awk -F'|' '$2 == "@archive" { archiveRows++ ; } END { print archiveRows + 0 ; }' "$rigTmp/rigListRows" )"
+	"$( awk 'END { print NR + 0 ; }' "$rigTmp/rigLiveScan" )" \
+	"$( awk -F'|' '$2 == "@rework" { reworkRows++ ; } END { print reworkRows + 0 ; }' "$rigTmp/rigListRows" )" \
+	"$( awk -F'|' '$2 == "@ruling" { rulingRows++ ; } END { print rulingRows + 0 ; }' "$rigTmp/rigListRows" )" \
+	"$( awk -F'|' '$2 == "@archive" { archiveRows++ ; } END { print archiveRows + 0 ; }' "$rigTmp/rigListRows" )"
 
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ COMMENT ATTRIBUTION CHECK FAILED: $rigFails of $(( rigFails + rigPasses )) assertion(s)" >&2

@@ -48,7 +48,7 @@ rigStale="$( rigReturn stale )"
 rigAssert "a tool return with a stale thread cache starts no pull" "${rigStale%% *}" no-pull
 echo "-- 2. control: news in the cache still reaches the chat file --"
 rigNews="$( rigReturn news )"
-rigAssert "a tool return with news in the cache imports it" "$( printf '%s' "$rigNews" | LC_ALL=C awk '{ print $2 }' )" imported
+rigAssert "a tool return with news in the cache imports it" "$( printf '%s' "$rigNews" | awk '{ print $2 }' )" imported
 echo "-- 3. the thread is registered as of interest --"
 rigAssert "the stale return registers interest in its thread" "${rigStale##* }" interest
 

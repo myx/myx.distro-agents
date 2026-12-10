@@ -49,7 +49,7 @@ ln -s "$rigWs" "$rigTmp/wslink"
 rigScanNamed(){ ## the workspace path the spawner runs in
 	( export MMDAPP="$1" MDLT_ORIGIN MDAT_SPAWN_SANDBOX_ROOT="$1/.local/agents/spawned/$rigRunId"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.include"
-		AgentsToolsWorkDutyDispatchVariables rig-session "$rigRunId" "2026-12-01 10:00 UTC" "$rigTmp/scan.md" magic-tester ) | LC_ALL=C awk '$1 == "scan-result:" { print $2 ; exit ; }'
+		AgentsToolsWorkDutyDispatchVariables rig-session "$rigRunId" "2026-12-01 10:00 UTC" "$rigTmp/scan.md" magic-tester ) | awk '$1 == "scan-result:" { print $2 ; exit ; }'
 }
 cp "$rigTmp/scan.md" "$rigWs/.local/agents/spawned/$rigRunId/input/$rigRunId/input-scan.md"
 
@@ -92,7 +92,7 @@ rigAssert "Glob and Grep of its own input folder"                           "$( 
 rigAssert "Read, Glob and Grep of its own output folder"                    "$( rigRead "$rigWs" "$rigWs/.local/agents/spawned/$rigRunId/output/magic-tester/note.txt" ):$( rigGlob "$rigWs" "$rigWs/.local/agents/spawned/$rigRunId/output" ):$( rigGrep "$rigWs" "$rigWs/.local/agents/spawned/$rigRunId/output" )" passed:passed:passed
 rigAssert "Read of its own output through the link"                         "$( rigRead "$rigTmp/wslink" "$rigTmp/wslink/.local/agents/spawned/$rigRunId/output/magic-tester/note.txt" )" passed
 ## The Bash tool is the one writer of a session's processes/ folder: its own claim makes the file a reply names.
-rigProcessLib="$( LC_ALL=C grep -l '^AgentsHarnessProcessClaimHandle()' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+rigProcessLib="$( grep -l '^AgentsHarnessProcessClaimHandle()' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
 [ -f "$rigProcessLib" ] || { echo "⛔ ERROR: no include of the package defines AgentsHarnessProcessClaimHandle -- refusing to report a result" >&2 ; exit 1 ; }
 rigProcessHandle="$( MMDAPP="$rigWs" bash -c '. "$1" || exit 9 ; AgentsHarnessProcessClaimHandle "$2"' rig "$rigProcessLib" "$rigRunId" )" || { echo "⛔ ERROR: the Bash tool's claim made no output file for the run -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "Read of its own background output, where a tool's reply sends it"   "$( rigRead "$rigWs" "$rigWs/.local/agents/sessions/$rigRunId/processes/$rigProcessHandle.out" )" passed
@@ -101,12 +101,12 @@ rigAssert "with no resolved name of the sandbox exported, scan and output pass" 
 echo "-- a path outside the roots is refused and the refusal says what works --"
 rigTarget="$rigWs/OUT/seed.txt"
 rigAssert "a Read outside the roots is refused"                             "$( rigRead "$rigWs" "$rigTarget" )" refused
-rigAssert "the first line opens with the path"                   "$( LC_ALL=C head -1 "$rigTmp/out" | LC_ALL=C cut -c1-$(( ${#rigTarget} + 48 )) )" "ERROR: path not in the allowed access-root set: $rigTarget"
-rigAssert "the refusal lists the folders the run holds as roots"            "$( LC_ALL=C grep -q -F -- "The folders this run holds as roots: " "$rigTmp/out" && printf yes || printf no )" yes
-rigAssert "they include the run's own input and output folders"             "$( LC_ALL=C grep -q -F -- "$rigWs/.local/agents/spawned/$rigRunId/input, $rigWs/.local/agents/spawned/$rigRunId/output" "$rigTmp/out" && printf yes || printf no )" yes
-rigAssert "and no root that lies away from the path, as the skillset does"    "$( LC_ALL=C grep -q -F -- "$rigSkills" "$rigTmp/out" && printf yes || printf no )" no
-rigAssert "the refusal id and the ask that widens the roots are kept"       "$( LC_ALL=C grep -q -F -- 'REFUSAL-ID: refusal-' "$rigTmp/out" && printf yes || printf no ):$( LC_ALL=C grep -q -F -- 'RequestPermission refusal_id=refusal-' "$rigTmp/out" && printf yes || printf no )" yes:yes
-rigAssert "Grep and Glob outside the roots say it too"                      "$( rigGrep "$rigWs" "$rigWs/OUT" ):$( LC_ALL=C grep -q -F -- 'The folders this run holds as roots: ' "$rigTmp/out" && printf yes || printf no ):$( rigGlob "$rigWs" "$rigWs/OUT" ):$( LC_ALL=C grep -q -F -- 'The folders this run holds as roots: ' "$rigTmp/out" && printf yes || printf no )" refused:yes:refused:yes
+rigAssert "the first line opens with the path"                   "$( head -1 "$rigTmp/out" | LC_ALL=C cut -c1-$(( ${#rigTarget} + 48 )) )" "ERROR: path not in the allowed access-root set: $rigTarget"
+rigAssert "the refusal lists the folders the run holds as roots"            "$( grep -q -F -- "The folders this run holds as roots: " "$rigTmp/out" && printf yes || printf no )" yes
+rigAssert "they include the run's own input and output folders"             "$( grep -q -F -- "$rigWs/.local/agents/spawned/$rigRunId/input, $rigWs/.local/agents/spawned/$rigRunId/output" "$rigTmp/out" && printf yes || printf no )" yes
+rigAssert "and no root that lies away from the path, as the skillset does"    "$( grep -q -F -- "$rigSkills" "$rigTmp/out" && printf yes || printf no )" no
+rigAssert "the refusal id and the ask that widens the roots are kept"       "$( grep -q -F -- 'REFUSAL-ID: refusal-' "$rigTmp/out" && printf yes || printf no ):$( grep -q -F -- 'RequestPermission refusal_id=refusal-' "$rigTmp/out" && printf yes || printf no )" yes:yes
+rigAssert "Grep and Glob outside the roots say it too"                      "$( rigGrep "$rigWs" "$rigWs/OUT" ):$( grep -q -F -- 'The folders this run holds as roots: ' "$rigTmp/out" && printf yes || printf no ):$( rigGlob "$rigWs" "$rigWs/OUT" ):$( grep -q -F -- 'The folders this run holds as roots: ' "$rigTmp/out" && printf yes || printf no )" refused:yes:refused:yes
 rigAssert "the whole spawned store is not a root"                           "$( rigGlob "$rigWs" "$rigWs/.local/agents/spawned" )" refused
 
 echo "-- a run reads the output of a run its own member started, and nothing else of it --"
@@ -125,7 +125,7 @@ rigAssert "the started run's output is not writable"                        "$( 
 
 echo "-- the write gate holds --"
 rigAssert "a Write outside the write roots is refused"                      "$( rigWrite "$rigWs" "$rigWs/OUT/new.txt" )" refused
-rigAssert "it names the write-root set and writes nothing"                  "$( LC_ALL=C grep -q -F -- 'ERROR: path not in the allowed write-root set' "$rigTmp/out" && printf yes || printf no ):$( [ -e "$rigWs/OUT/new.txt" ] && printf yes || printf no )" yes:no
+rigAssert "it names the write-root set and writes nothing"                  "$( grep -q -F -- 'ERROR: path not in the allowed write-root set' "$rigTmp/out" && printf yes || printf no ):$( [ -e "$rigWs/OUT/new.txt" ] && printf yes || printf no )" yes:no
 rigAssert "the run's own input folder is not writable"                      "$( rigWrite "$rigWs" "$rigWs/.local/agents/spawned/$rigRunId/input/$rigRunId/new.txt" )" refused
 rigAssert "a Write into the run's own output folder passes"                 "$( rigWrite "$rigWs" "$rigWs/.local/agents/spawned/$rigRunId/output/magic-tester/new.txt" ):$( [ -f "$rigWs/.local/agents/spawned/$rigRunId/output/magic-tester/new.txt" ] && printf yes || printf no )" passed:yes
 

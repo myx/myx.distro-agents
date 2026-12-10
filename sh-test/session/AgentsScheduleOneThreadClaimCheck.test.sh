@@ -55,14 +55,14 @@ rigRunSchedule(){ ## the file this call's own output goes to
 rigServeWait(){
 	local waitLeft=150
 	while [ "$waitLeft" -gt 0 ] ; do
-		[ ! -s "$rigSch/thread.lock" ] || ! LC_ALL=C grep -q -F 'the thread runs as pid' "$rigSch/thread.log" 2> /dev/null || break
+		[ ! -s "$rigSch/thread.lock" ] || ! grep -q -F 'the thread runs as pid' "$rigSch/thread.log" 2> /dev/null || break
 		sleep 0.2 ; waitLeft=$(( waitLeft - 1 ))
 	done
-	LC_ALL=C awk '{ print $1 ; exit ; }' "$rigSch/thread.lock" 2> /dev/null
+	awk '{ print $1 ; exit ; }' "$rigSch/thread.lock" 2> /dev/null
 }
 ## How many lines of the serving thread's log carry a refusal to start a second one.
 rigRefusalLines(){
-	LC_ALL=C grep -c -F 'one schedule thread already runs' "$rigSch/thread.log" 2> /dev/null || :
+	grep -c -F 'one schedule thread already runs' "$rigSch/thread.log" 2> /dev/null || :
 }
 
 echo "-- 1. the refusal comes from the start, on its own stderr, not into the shared log --"
@@ -76,7 +76,7 @@ rigRunSchedule "$rigTmp/second.log"
 rigSecondRc=$?
 rigAssert "the second start refuses" "$rigSecondRc" 1
 rigAssert "and says on its own stderr that one already runs" \
-	"$( LC_ALL=C grep -c -F 'one schedule thread already runs' "$rigTmp/second.log" 2> /dev/null || : )" 1
+	"$( grep -c -F 'one schedule thread already runs' "$rigTmp/second.log" 2> /dev/null || : )" 1
 rigAssert "and the serving thread's log gained no refusal from it" "$( rigRefusalLines )" "$rigRefusalsBefore"
 rigAssert "the serving thread still runs" "$( kill -0 "$rigServePid" 2> /dev/null && printf alive || printf gone )" alive
 
@@ -93,9 +93,9 @@ while [ "$rigLeft" -gt 0 ] ; do
 	sleep 0.1 ; rigLeft=$(( rigLeft - 1 ))
 done
 rigAssert "exactly one of the two serves" \
-	"$( LC_ALL=C grep -c -h -F 'the thread runs as pid' "$rigSch/thread.log" 2> /dev/null || : )" 1
+	"$( grep -c -h -F 'the thread runs as pid' "$rigSch/thread.log" 2> /dev/null || : )" 1
 rigAssert "and the other says on its own stderr that one already runs" \
-	"$( LC_ALL=C grep -l -F 'one schedule thread already runs' "$rigTmp/race-a.log" "$rigTmp/race-b.log" 2> /dev/null | LC_ALL=C wc -l | tr -d ' ' )" 1
+	"$( grep -l -F 'one schedule thread already runs' "$rigTmp/race-a.log" "$rigTmp/race-b.log" 2> /dev/null | wc -l | tr -d ' ' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULE ONE THREAD CLAIM CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

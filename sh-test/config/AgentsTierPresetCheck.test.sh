@@ -87,9 +87,9 @@ rigAssert "a good value from stdin is written"                                  
 rigRunStdin "rig-nothing" --agents-config-option magic-team --upsert-from-stdin SPAWN_TIER_LOW ; rigRc=$?
 rigAssert "a bad one is refused and the stored value stands"                       "$rigRc $( rigRead=1 rigRun --agents-config-option magic-team --select SPAWN_TIER_LOW ; cat "$rigTmp/run.out" )" "1 rig-haiku:low"
 rigRun --agents-config-option magic-team --upsert SPAWN_TIER_NORMAL "RIGPASTED-secret-Zq81"
-rigAssert "a refusal repeats nothing that was given"                               "$( cat "$rigTmp/run.out" "$rigTmp/run.err" | LC_ALL=C grep -c -F -e 'RIGPASTED-secret-Zq81' )" 0
+rigAssert "a refusal repeats nothing that was given"                               "$( cat "$rigTmp/run.out" "$rigTmp/run.err" | grep -c -F -e 'RIGPASTED-secret-Zq81' )" 0
 rigRun --agents-config-option keeper-rig --delete SPAWN_TIER_NORMAL ; rigRc=$?
-rigAssert "a tier setting is taken off by a delete"                                "$rigRc $( LC_ALL=C grep -c '^SPAWN_TIER_' "$rigWs/.local/.agents/keeper-rig.agent.env" )" "0 0"
+rigAssert "a tier setting is taken off by a delete"                                "$rigRc $( grep -c '^SPAWN_TIER_' "$rigWs/.local/.agents/keeper-rig.agent.env" )" "0 0"
 rigRun --agents-config-option keeper-rig --upsert SPAWN_TIER_NORMAL rig-scw
 rigRun --agents-config-option magic-team --upsert SPAWN_TIER_LOW rig-haiku
 
@@ -107,7 +107,7 @@ rigAssert "a model name leaves the tier asked, light, normal or heavy"          
 rigAssert "and effort high lifts it from normal to heavy"                          "$( rigFn AgentsToolsPresetTier claude-sonnet-5-5 high normal )" "heavy rc=0"
 rigAssert "no macro and no tier asked is the normal tier"                          "$( rigFn AgentsToolsPresetTier '' '' '' )" "normal rc=0"
 rigAssert "no macro: the tier asked stands"                                        "$( rigFn AgentsToolsPresetTier '' '' light )$( rigFn AgentsToolsPresetTier '' '' heavy )" "light rc=0heavy rc=0"
-rigAssert "the harness gate is not widened: --tier takes light, normal and heavy, and the default is normal" "$( LC_ALL=C grep -c -F -e 'light|normal|heavy) harnessTier="$2" ;;' -e 'harnessTier="normal"' "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsUniversalHarness.sh )" 2
+rigAssert "the harness gate is not widened: --tier takes light, normal and heavy, and the default is normal" "$( grep -c -F -e 'light|normal|heavy) harnessTier="$2" ;;' -e 'harnessTier="normal"' "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsUniversalHarness.sh )" 2
 
 echo "-- the preset a spawner chooses --"
 rigAssert "asked none: the team's normal tier"                                     "$( rigFn AgentsToolsPresetChosen '' )" "rig-sonnet rc=0"
@@ -155,14 +155,14 @@ rigRun --agents-config-option magic-team --select-default SPAWN_CLI_SERVICE fall
 rigAssert "--select-default is answered the same way"                              "$( cat "$rigTmp/run.out" )" scaleway
 rigPreset=""
 rigAssert "a key that is no spawn setting is read as ever"                         "$( rigRead=1 rigRun --agents-config-option magic-team --select SLACK_BOT_TOKEN ; [ "$( < "$rigTmp/run.out" )" = "rig-bot-token-TEAM" ] && printf same || printf differs )$( rigRead=1 rigRun --agents-config-option magic-team --select WAIT_ROUND_SECONDS ; cat "$rigTmp/run.out" )" "same120"
-rigAssert "the team's own spawn settings are not erased: they stand in their scope, read by the scope's reader"  "$( LC_ALL=C grep -c -e '^SPAWN_CLI_SERVICE=claude-native$' "$rigWs/.local/.agents/magic-team.agent.env" )" 1
+rigAssert "the team's own spawn settings are not erased: they stand in their scope, read by the scope's reader"  "$( grep -c -e '^SPAWN_CLI_SERVICE=claude-native$' "$rigWs/.local/.agents/magic-team.agent.env" )" 1
 printf 'SPAWN_TIER_NORMAL=rig-gone\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 rigRun --agents-config-option magic-team --select SPAWN_CLI_SERVICE ; rigRc=$?
-rigAssert "a tier setting that names a preset that is not there is said, and answers nothing" "$rigRc $( LC_ALL=C grep -c -e 'rig-gone' "$rigTmp/run.err" ) $( cat "$rigTmp/run.out" )" "1 1 "
+rigAssert "a tier setting that names a preset that is not there is said, and answers nothing" "$rigRc $( grep -c -e 'rig-gone' "$rigTmp/run.err" ) $( cat "$rigTmp/run.out" )" "1 1 "
 rigRun --agents-config-option magic-team --upsert SPAWN_TIER_NORMAL rig-sonnet
 printf 'SPAWN_TIER_NORMAL=rig-nocli\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 rigRun --agents-config-option magic-team --select SPAWN_CLI_SERVICE ; rigRc=$?
-rigAssert "a preset with no CLI service is said, and answers nothing"              "$rigRc $( LC_ALL=C grep -c -e 'rig-nocli' "$rigTmp/run.err" ) $( cat "$rigTmp/run.out" )" "1 1 "
+rigAssert "a preset with no CLI service is said, and answers nothing"              "$rigRc $( grep -c -e 'rig-nocli' "$rigTmp/run.err" ) $( cat "$rigTmp/run.out" )" "1 1 "
 rigRun --agents-config-option magic-team --upsert SPAWN_TIER_NORMAL rig-sonnet
 
 echo "-- a CLI service named by the caller --"
@@ -202,8 +202,8 @@ rigAssert "and, where that has none, in this workspace's own"                   
 rigPreset=""
 
 echo "-- guard: no whole secret on any stream; the real workspace untouched --"
-rigAssert "no whole credential of the rig appears in any output"                   "$( LC_ALL=C grep -c -F -e "$rigSecretA" -e "$rigSecretB" -e "$rigSecretC" -e "$rigOldKey" -e "$rigOldDeep" "$rigTmp/all.out" )" 0
-rigAssert "the real workspace holds no setting made by this check"                 "$( LC_ALL=C grep -l -e 'rig-sonnet' -e 'rig-haiku' "${MMDAPP%/}/.local/.agents"/*.agent.env 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "no whole credential of the rig appears in any output"                   "$( grep -c -F -e "$rigSecretA" -e "$rigSecretB" -e "$rigSecretC" -e "$rigOldKey" -e "$rigOldDeep" "$rigTmp/all.out" )" 0
+rigAssert "the real workspace holds no setting made by this check"                 "$( grep -l -e 'rig-sonnet' -e 'rig-haiku' "${MMDAPP%/}/.local/.agents"/*.agent.env 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TIER PRESET CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

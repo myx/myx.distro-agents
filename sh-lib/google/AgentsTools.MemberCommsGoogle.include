@@ -7,6 +7,7 @@ AgentsToolsGoogleResolveMember() {
 	local opName="$1"
 	local memberName="$2"
 
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$memberName" "<team-member>" "$opName" || return 1
 	case "$memberName" in
 		routine-*)

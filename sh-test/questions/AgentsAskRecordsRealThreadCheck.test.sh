@@ -191,15 +191,15 @@ for rigModeNow in thread plain ; do
 	mkdir -p "$rigWs/.local/agents/spawned/rig-set" "$rigWs/.local/agents/sessions/rig-set"
 	: > "$rigWs/.local/agents/permissions.registry"
 	rigAs "$rigDir/refusal-one" magic-tester rig-set --intern-op-permission-refusal-log magic-tester --session-id rig-set --tool Write --target "$rigWs/SETA/one.txt" --reason rig
-	rigRefusalOne="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigDir/refusal-one" | LC_ALL=C head -1 )"
+	rigRefusalOne="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigDir/refusal-one" | head -1 )"
 	rigAs "$rigDir/refusal-two" magic-tester rig-set --intern-op-permission-refusal-log magic-tester --session-id rig-set --tool Write --target "$rigWs/SETB/two.txt" --reason rig
-	rigRefusalTwo="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigDir/refusal-two" | LC_ALL=C head -1 )"
+	rigRefusalTwo="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigDir/refusal-two" | head -1 )"
 	rigAs "$rigDir/set" magic-tester rig-set --intern-op-permission-set-ask magic-tester --session-id rig-set --refusal-id "$rigRefusalOne" --task-ref "the rig" --reason rig --entry "Write:$rigWs/SETA/**"
 	rigAssert "the permission set is recorded with the thread its post went to ($rigModeNow)" "$( rigPair )" "$rigWant:1"
 	: > "$rigDir/replies.fixed"
 	rigAs "$rigDir/add" magic-tester rig-set --intern-op-escalation-permission-add magic-tester --session-id rig-set --refusal-id "$rigRefusalTwo" --reason rig
 	rigAssert "the call added to it is told as that thread and message ($rigModeNow)" \
-		"$( LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' "$rigDir/add" ):$( LC_ALL=C sed -n 's/^SENT_MESSAGE_TS=//p' "$rigDir/add" )" "$rigWant"
+		"$( sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' "$rigDir/add" ):$( sed -n 's/^SENT_MESSAGE_TS=//p' "$rigDir/add" )" "$rigWant"
 done
 
 if [ "$rigFailCount" -ne 0 ] ; then

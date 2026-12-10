@@ -113,16 +113,16 @@ rigAssert "and its own set still wins over the rig's team set" "$rigRc $rigHostS
 echo "-- 3. the rig's magic-team scope comes last, and a member that holds nothing here reaches it --"
 rigCall keeper-none jira own
 rigAssert "a member holding no Jira set here reaches the rig's magic-team set" "$rigRc $rigHostSeen" "0 jira-TEAM.invalid"
-rigScope "$rigHere" keeper-none "$( rigKeys HALF jira | LC_ALL=C sed -n 1p )"
+rigScope "$rigHere" keeper-none "$( rigKeys HALF jira | sed -n 1p )"
 rigCall keeper-none jira own
-rigAssert "a member holding one key of the set here takes the whole set from there, never two places" "$rigRc $rigHostSeen $( LC_ALL=C grep -c -F 'JIRA_USER/JIRA_API_TOKEN missing' "$rigErr" )" "6 none 1"
+rigAssert "a member holding one key of the set here takes the whole set from there, never two places" "$rigRc $rigHostSeen $( grep -c -F 'JIRA_USER/JIRA_API_TOKEN missing' "$rigErr" )" "6 none 1"
 
 echo "-- 4. a client-* call never reaches the team's set --"
 rigEnv
 rigScope "$rigHere" magic-team "$( rigKeys TEAM jira )"
 rigCall client-nrt jira own
 rigAssert "a client-* member on our own side is refused with nothing sent" "$rigRc $rigHostSeen" "6 none"
-rigAssert "and the refusal names the way to the other organisation" "$( LC_ALL=C grep -c -F 'has no Jira settings on our own organisation' "$rigErr" )" 1
+rigAssert "and the refusal names the way to the other organisation" "$( grep -c -F 'has no Jira settings on our own organisation' "$rigErr" )" 1
 rigCall client-nrt jira client
 rigAssert "on the client side with no set of its own, the team's set stands in for nothing" "$rigRc $rigHostSeen" "6 none"
 rigScope "$rigHere" client-nrt "$( rigKeys NRT jira CLIENT_ )"
@@ -144,7 +144,7 @@ echo "-- 6. the Jira and Confluence sets stay apart --"
 rigEnv
 rigScope "$rigHere" magic-team "$( rigKeys TEAM jira )"
 rigCall keeper-none confluence own
-rigAssert "a team holding only Jira is no Confluence credential: refused, naming the three" "$rigRc $rigHostSeen $( LC_ALL=C grep -c -F 'CONFLUENCE_SITE/CONFLUENCE_USER/CONFLUENCE_API_TOKEN missing' "$rigErr" )" "6 none 1"
+rigAssert "a team holding only Jira is no Confluence credential: refused, naming the three" "$rigRc $rigHostSeen $( grep -c -F 'CONFLUENCE_SITE/CONFLUENCE_USER/CONFLUENCE_API_TOKEN missing' "$rigErr" )" "6 none 1"
 rigScope "$rigHere" magic-team "$( rigKeys TEAM jira )" ; rigScope "$rigHere" magic-team "$( rigKeys TEAM jira ; rigKeys TEAMCONF confluence )"
 rigCall keeper-none confluence own
 rigAssert "with the Confluence set in team scope too, the same member reads Confluence" "$rigRc $rigHostSeen" "0 confluence-TEAMCONF.invalid"

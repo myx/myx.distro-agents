@@ -79,10 +79,10 @@ rigIsError(){ ## answer line file -- yes when the call was refused
 	esac
 }
 rigFieldOf(){ ## text, key -- the value of the `<key>: ` line, first one
-	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | sed -n 1p
 }
 rigFirstLine(){ ## text -- its first line
-	printf '%s\n' "$1" | LC_ALL=C sed -n '1p'
+	printf '%s\n' "$1" | sed -n '1p'
 }
 rigReply(){ ## wire file, request id -- path of the line carrying that answer, empty when none
 	local rigReplyFile="$1.id$2"
@@ -160,7 +160,7 @@ rigIndexField(){ ## chat file, N, field 1..6 -- that field of the block's line i
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
 	( type AgentsToolsSessionChatResolve > /dev/null 2>&1 || . "$rigRigPackage/sh-lib/session/AgentsTools.SessionChat.include" ; \
 		AgentsToolsSessionChatResolve "$1.index" "$1.stamps" ) \
-		| LC_ALL=C awk -F'\t' -v wantBlock="$2" -v wantField="$3" '$1 == wantBlock && ! hitFound { print $wantField ; hitFound = 1 ; } END { if ( ! hitFound ) { print "no-such-block" ; } ; }'
+		| awk -F'\t' -v wantBlock="$2" -v wantField="$3" '$1 == wantBlock && ! hitFound { print $wantField ; hitFound = 1 ; } END { if ( ! hitFound ) { print "no-such-block" ; } ; }'
 }
 rigChats(){ ## workspace -- every session chat file in it, one a line
 	find "$1/.local/agents/sessions" -name 'session.chat' -type f 2> /dev/null | LC_ALL=C sort || :
@@ -169,7 +169,7 @@ rigChatFilesWith(){ ## workspace, fixed text -- how many session chat files hold
 	local rigWithFound=0 rigWithFile
 	for rigWithFile in "$1"/.local/agents/sessions/*/session.chat ; do
 		[ -f "$rigWithFile" ] || continue
-		LC_ALL=C grep -q -F -- "$2" "$rigWithFile" && rigWithFound=$(( rigWithFound + 1 ))
+		grep -q -F -- "$2" "$rigWithFile" && rigWithFound=$(( rigWithFound + 1 ))
 	done
 	printf '%s' "$rigWithFound"
 }
@@ -177,13 +177,13 @@ rigChatFilesWith(){ ## workspace, fixed text -- how many session chat files hold
 ## ---- the fake Slack, as the offline copy of every Slack call ----
 rigCalls(){ ## scenario -- how many calls the fake curl was given, 0 when none
 	[ -f "$1/calls" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C awk '/./ { lineCount++ ; } END { print lineCount + 0 ; }' "$1/calls"
+	awk '/./ { lineCount++ ; } END { print lineCount + 0 ; }' "$1/calls"
 }
 rigPostCount(){ ## scenario, fixed text -- how many posted payloads hold the text
 	local rigPostFile="" rigPostSeen=0
 	for rigPostFile in "$1"/post.* ; do
 		[ -f "$rigPostFile" ] || continue
-		LC_ALL=C grep -q -F -- "$2" "$rigPostFile" && rigPostSeen=$(( rigPostSeen + 1 ))
+		grep -q -F -- "$2" "$rigPostFile" && rigPostSeen=$(( rigPostSeen + 1 ))
 	done
 	printf '%s' "$rigPostSeen"
 }
@@ -191,14 +191,14 @@ rigPostBody(){ ## scenario, fixed text -- the first posted payload holding the t
 	local rigPostFile=""
 	for rigPostFile in "$1"/post.* ; do
 		[ -f "$rigPostFile" ] || continue
-		LC_ALL=C grep -q -F -- "$2" "$rigPostFile" && { printf '%s' "$rigPostFile" ; return 0 ; }
+		grep -q -F -- "$2" "$rigPostFile" && { printf '%s' "$rigPostFile" ; return 0 ; }
 	done
 	printf 'no-post'
 }
 rigPostField(){ ## scenario, fixed text, json key -- the first value of that key in the payload holding the text
 	local rigPostHit="$( rigPostBody "$1" "$2" )"
 	[ "$rigPostHit" != "no-post" ] || { printf 'no-post' ; return 0 ; }
-	LC_ALL=C sed -n 's/.*"'"$3"'":"\([^"]*\)".*/\1/p' "$rigPostHit" | LC_ALL=C sed -n 1p
+	sed -n 's/.*"'"$3"'":"\([^"]*\)".*/\1/p' "$rigPostHit" | sed -n 1p
 }
 rigLogFile(){ ## workspace -- the one monthly Slack send log, empty when there is none
 	local rigLogFound=""
@@ -211,12 +211,12 @@ rigLogRows(){ ## workspace, target, channel, member (optional) -- how many log l
 	## The rows naming this send are the measure: the tooling appends rows of its own while a check runs, so a whole-log total moves for one send.
 	local rigLogPath="$( rigLogFile "$1" )"
 	[ -n "$rigLogPath" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v wantTarget="$2" -v wantChannel="$3" -v wantMember="${4:-}" '($3 == wantTarget && $4 == wantChannel) && (wantMember == "" || $2 == wantMember) { rowCount++ ; } END { print rowCount + 0 ; }' "$rigLogPath"
+	awk -F'\t' -v wantTarget="$2" -v wantChannel="$3" -v wantMember="${4:-}" '($3 == wantTarget && $4 == wantChannel) && (wantMember == "" || $2 == wantMember) { rowCount++ ; } END { print rowCount + 0 ; }' "$rigLogPath"
 }
 rigLogLine(){ ## workspace, target, channel, member (optional) -- the send log's line naming them, `none` when absent
 	local rigLogPath="$( rigLogFile "$1" )"
 	[ -n "$rigLogPath" ] || { printf 'no-log' ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v wantTarget="$2" -v wantChannel="$3" -v wantMember="${4:-}" '($3 == wantTarget && $4 == wantChannel) && (wantMember == "" || $2 == wantMember) { print ; hitFound = 1 ; exit ; } END { if ( ! hitFound ) { print "no-such-line" ; } ; }' "$rigLogPath"
+	awk -F'\t' -v wantTarget="$2" -v wantChannel="$3" -v wantMember="${4:-}" '($3 == wantTarget && $4 == wantChannel) && (wantMember == "" || $2 == wantMember) { print ; hitFound = 1 ; exit ; } END { if ( ! hitFound ) { print "no-such-line" ; } ; }' "$rigLogPath"
 }
 
 ## ---- the rig's own workspaces, mint and spawn ----
@@ -258,7 +258,7 @@ rigSpawn(){ ## workspace, scenario, session -- a real spawn proxy run, fake cons
 		bash "$rigRigTool" --intern-op-agent-spawn-proxy "$rigHelperMember" --from-stdin --dispatch-doc:none \
 			--context Agent --calling-member "$rigRootMember" --wait ) > "$rigSpawnOut" 2> "$rigSpawnOut.err" <<< "RIG-TASK dispatch a helper into the $rigSpawnSession session"
 	rigSpawnRc=$?
-	[ -f "$rigSpawnScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in ${rigSpawnWs##*/}, so the session's channel was never opened: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" 2> /dev/null | LC_ALL=C sed -n 1,2p | LC_ALL=C tr '\n' ' ' )"
+	[ -f "$rigSpawnScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in ${rigSpawnWs##*/}, so the session's channel was never opened: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" 2> /dev/null | sed -n 1,2p | LC_ALL=C tr '\n' ' ' )"
 }
 rigSendMessage(){ ## workspace, scenario, session, token, arguments json, label -- one served SendMessage from the root
 	local rigSendWs="$1" rigSendScn="$2" rigSendSession="$3" rigSendToken="$4" rigSendArgs="$5" rigSendLabel="$6"
@@ -306,14 +306,14 @@ for rigKind in none track full ; do
 		track)
 			rigSpawn "$rigWs" "$rigScn" "$rigKindSession"
 			rigAssert "$rigKind: the spawn succeeds and opens the session's tooling thread" \
-				"$rigSpawnRc:$( rigThreadOf "$rigWs" "$rigKindSession" event-track.thread | LC_ALL=C sed 's/:.*//' )" "0:CRIGTRACK"
+				"$rigSpawnRc:$( rigThreadOf "$rigWs" "$rigKindSession" event-track.thread | sed 's/:.*//' )" "0:CRIGTRACK"
 			rigOwnChannel="$( rigThreadOf "$rigWs" "$rigKindSession" event-track.thread )"
 			rigAssert "$rigKind: no session thread was created" "$( rigThreadOf "$rigWs" "$rigKindSession" session.thread )" "none"
 		;;
 		full)
 			rigSpawn "$rigWs" "$rigScn" "$rigKindSession"
 			rigAssert "$rigKind: the spawn succeeds and opens the session's team-channel thread" \
-				"$rigSpawnRc:$( rigThreadOf "$rigWs" "$rigKindSession" session.thread | LC_ALL=C sed 's/:.*//' )" "0:CRIG00001"
+				"$rigSpawnRc:$( rigThreadOf "$rigWs" "$rigKindSession" session.thread | sed 's/:.*//' )" "0:CRIG00001"
 			rigOwnChannel="$( rigThreadOf "$rigWs" "$rigKindSession" session.thread )"
 		;;
 	esac
@@ -412,7 +412,7 @@ for rigKind in none track full ; do
 			"$( rigCalls "$rigScn" ):$( rigTextCount "$( cat "$rigScn/calls" 2> /dev/null )" -F -- 'URIGOWNER' )" "1:1"
 	fi
 	rigAssert "$rigKind: no result carried the settings file or a session-folder path" \
-		"$( LC_ALL=C cat "$rigTmp"/wire-send-*-"$rigKind" 2> /dev/null | LC_ALL=C grep -c -e 'magic-team.agent.env' -e '/sessions/' )" "0"
+		"$( cat "$rigTmp"/wire-send-*-"$rigKind" 2> /dev/null | grep -c -e 'magic-team.agent.env' -e '/sessions/' )" "0"
 done
 
 if [ "$rigFailCount" -ne 0 ] ; then

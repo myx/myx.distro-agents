@@ -215,7 +215,7 @@ AgentsToolsPermissionOriginFloorTools(){ ## workspace holding the origin (option
 	agentsPermissionOriginFloorTools=""
 	if [ -n "$originWs" ] ; then
 		type AgentsDistroDeclaresCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.include"
-		agentsPermissionOriginFloorTools="$( AgentsDistroDeclaresCut "$originWs" 'magic-team:permissions:workspace:*:allow-tool:*' 2> /dev/null | LC_ALL=C awk '$1 == "myx/myx.distro-agents" && $2 != "" { fieldCount = split( $2, floorField, ":" ) ; floorList = floorList " " floorField[fieldCount] ; } END { if ( floorList != "" ) print floorList " " ; }' )"
+		agentsPermissionOriginFloorTools="$( AgentsDistroDeclaresCut "$originWs" 'magic-team:permissions:workspace:*:allow-tool:*' 2> /dev/null | awk '$1 == "myx/myx.distro-agents" && $2 != "" { fieldCount = split( $2, floorField, ":" ) ; floorList = floorList " " floorField[fieldCount] ; } END { if ( floorList != "" ) print floorList " " ; }' )"
 	fi
 	if [ -z "$agentsPermissionOriginFloorTools" ] ; then
 		[ -n "${1:-}" ] || agentsPermissionOriginFloorRead=0
@@ -735,7 +735,7 @@ AgentsToolsPermissionAccessBlock(){ ## member, routine file (optional)
 				'access-control: '*) abAccess="${abLine#access-control: }" ;;
 				'executors: '*) abExecutors="${abLine#executors: }" ;;
 			esac
-		done < <( LC_ALL=C awk 'NR == 1 && $0 == "---" { inFront = 1 ; next ; } inFront && $0 == "---" { exit ; } inFront { print ; }' "$abFile" )
+		done < <( awk 'NR == 1 && $0 == "---" { inFront = 1 ; next ; } inFront && $0 == "---" { exit ; } inFront { print ; }' "$abFile" )
 	fi
 	case ", ${abExecutors//,/ ,} ," in *" $abMember ,"*|*" magic-team ,"*|*" * ,"*) abIsExec=1 ;; esac
 	abRest="$abAccess"
@@ -968,7 +968,7 @@ AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (ma
 			type AgentsToolsDecisionsTrackingOwners > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			AgentsToolsDecisionsTrackingOwners "$partItem"
 		fi
-	} | LC_ALL=C awk 'NF && !seenMember[$1]++ { print $1 ; }'
+	} | awk 'NF && !seenMember[$1]++ { print $1 ; }'
 }
 
 ## `<member> <layer>` for each participant holding the call, the human-owner always last: the chain a request goes up.

@@ -33,7 +33,7 @@ printf 'settled\n' > "$rigTmp/quiet/item-one" || exit 1
 
 ## 1. The control.
 ( ls "$rigTmp/quiet" > /dev/null ; ls "$rigTmp/quiet" > /dev/null ; ls "$rigTmp/quiet" > /dev/null ; ls "$rigTmp/quiet" > /dev/null ; ls "$rigTmp/quiet" > /dev/null )
-rigCtl="$( LC_ALL=C grep -c '^ls$' "$rigCount" || : )"
+rigCtl="$( grep -c '^ls$' "$rigCount" || : )"
 [ "$rigCtl" = "5" ] || rigFail "the counter recorded $rigCtl of the 5 ls calls a rig made: a count below would be short the same way"
 
 ## 2. The tick: a short wait and a longer one, and what the longer one adds.
@@ -43,9 +43,9 @@ rigWait(){ ## seconds, output file
 		--wait-source "file:$rigTmp/quiet" --wait-timeout "$1" --wait-poll-interval 1 > "$2" 2> /dev/null
 }
 rigWait 6 "$rigTmp/short.out"
-rigLsShort="$( LC_ALL=C grep -c '^ls$' "$rigCount" || : )"
+rigLsShort="$( grep -c '^ls$' "$rigCount" || : )"
 rigWait 24 "$rigTmp/long.out"
-rigLsLong="$( LC_ALL=C grep -c '^ls$' "$rigCount" || : )"
+rigLsLong="$( grep -c '^ls$' "$rigCount" || : )"
 rigRounds1="$( LC_ALL=C sed -n 's/.*, \([0-9][0-9]*\) poll round(s).*/\1/p' "$rigTmp/short.out" | tail -1 )"
 rigRounds2="$( LC_ALL=C sed -n 's/.*, \([0-9][0-9]*\) poll round(s).*/\1/p' "$rigTmp/long.out" | tail -1 )"
 case "${rigRounds1:-x}${rigRounds2:-x}" in ''|*[!0-9]*) rigFail "a wait reported no poll rounds, so nothing was measured: $( tail -1 "$rigTmp/long.out" )" ;; esac
@@ -61,14 +61,14 @@ rigGrew=$(( rigLsLong - rigLsShort ))
 	--wait-source "file:$rigTmp/quiet" --wait-timeout 30 --wait-poll-interval 1 > "$rigTmp/arrival.out" 2> /dev/null &
 rigWaitPid=$!
 rigLeft=100
-while [ "$rigLeft" -gt 0 ] && ! LC_ALL=C grep -q 'poll round' "$rigTmp/arrival.out" ; do sleep 0.1 ; rigLeft=$(( rigLeft - 1 )) ; done
+while [ "$rigLeft" -gt 0 ] && ! grep -q 'poll round' "$rigTmp/arrival.out" ; do sleep 0.1 ; rigLeft=$(( rigLeft - 1 )) ; done
 sleep 1
 printf 'arrived\n' > "$rigTmp/quiet/item-two" || exit 1
 rigLeft=300
 while [ "$rigLeft" -gt 0 ] && kill -0 "$rigWaitPid" 2> /dev/null ; do sleep 0.1 ; rigLeft=$(( rigLeft - 1 )) ; done
 kill -TERM "$rigWaitPid" 2> /dev/null || :
 wait "$rigWaitPid" 2> /dev/null || :
-LC_ALL=C grep -q '^WAIT-RESULT: RECEIVED' "$rigTmp/arrival.out" \
+grep -q '^WAIT-RESULT: RECEIVED' "$rigTmp/arrival.out" \
 	|| rigFail "a file written into the directory did not wake the wait, so its listing is no longer read: $( tail -2 "$rigTmp/arrival.out" )"
 
 echo "PASS: a directory source started $rigGrew ls call(s) over $rigMore further rounds, and an arrival still woke the wait"

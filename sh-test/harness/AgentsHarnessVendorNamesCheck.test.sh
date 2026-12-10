@@ -23,26 +23,26 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 rigCode(){ ## file -- its lines that are no comment
-	LC_ALL=C awk '$0 !~ /^[[:space:]]*#/' "$1"
+	awk '$0 !~ /^[[:space:]]*#/' "$1"
 }
 
 echo "-- 1. the harness serves no call under the vendor's ask name --"
 ( cd "$rigTmp/ws" && printf '{"to":"human-owner","level":"scope","question":"x","wait":false}' | env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID \
 	MMDAPP="$rigTmp/ws" MDAT_SPAWN_AGENT=magic-tester MDAT_WORKSPACE_MODE=team-rig bash "$rigHarness" --intern-tool AskUserQuestion ) > "$rigTmp/out" 2> "$rigTmp/err"
-rigAssert "the call is an unknown tool" "$( LC_ALL=C grep -c -F 'ERROR: unknown tool: AskUserQuestion' "$rigTmp/out" || : )" "1"
-rigAssert "...and nothing was asked: no ask result, no pending record" "$( LC_ALL=C grep -c -E '^ASK-RESULT' "$rigTmp/out" || : ):$( ls "$rigTmp/ws/.local/agents/pending" 2> /dev/null | wc -l | tr -d ' ' )" "0:0"
+rigAssert "the call is an unknown tool" "$( grep -c -F 'ERROR: unknown tool: AskUserQuestion' "$rigTmp/out" || : )" "1"
+rigAssert "...and nothing was asked: no ask result, no pending record" "$( grep -c -E '^ASK-RESULT' "$rigTmp/out" || : ):$( ls "$rigTmp/ws/.local/agents/pending" 2> /dev/null | wc -l | tr -d ' ' )" "0:0"
 
 echo "-- 2. the code of the harness names no vendor tool --"
 for rigFile in sh-lib/harness/AgentsHarnessRun.include sh-lib/harness/AgentsHarnessBatch.include sh-lib/harness/AgentsHarnessBatchTools.include sh-lib/harness/AgentsHarnessCheckList.include sh-lib/harness/AgentsHarnessCheckListRead.include sh-lib/harness/AgentsHarnessCheckListAppend.include $( cd "$rigPack" && ls sh-lib/harness/AgentsHarnessAsk*.include ) sh-lib/harness/AgentsUniversalHarness.sh ; do
-	rigAssert "$rigFile: no AskUserQuestion, no TodoWrite" "$( rigCode "$rigPack/$rigFile" | LC_ALL=C grep -c -E 'AskUserQuestion|TodoWrite' || : )" "0"
+	rigAssert "$rigFile: no AskUserQuestion, no TodoWrite" "$( rigCode "$rigPack/$rigFile" | grep -c -E 'AskUserQuestion|TodoWrite' || : )" "0"
 done
 
 echo "-- 3. the tool descriptions --"
-rigAssert "the CheckList description names no vendor tool and no vendor" "$( LC_ALL=C grep -F '"name":"CheckList"' "$rigPack/sh-lib/harness/AgentsOpenAiChatWire.sh" | LC_ALL=C grep -c -E 'TodoWrite|Claude Code|AskUserQuestion' || : )" "0"
-rigAssert "no description of a served tool names AskUserQuestion" "$( LC_ALL=C grep -c 'AskUserQuestion' "$rigPack/sh-lib/harness/AgentsOpenAiChatWire.sh" || : )" "0"
+rigAssert "the CheckList description names no vendor tool and no vendor" "$( LC_ALL=C grep -F '"name":"CheckList"' "$rigPack/sh-lib/harness/AgentsOpenAiChatWire.sh" | grep -c -E 'TodoWrite|Claude Code|AskUserQuestion' || : )" "0"
+rigAssert "no description of a served tool names AskUserQuestion" "$( grep -c 'AskUserQuestion' "$rigPack/sh-lib/harness/AgentsOpenAiChatWire.sh" || : )" "0"
 
 echo "-- 4. the tools that ask --"
-rigAssert "the table of them holds no row of the vendor's name" "$( rigCode "$rigPack/sh-lib/questions/AgentsTools.AskPost.include" | LC_ALL=C grep -c -E '^AskUserQuestion\|' || : )" "0"
+rigAssert "the table of them holds no row of the vendor's name" "$( rigCode "$rigPack/sh-lib/questions/AgentsTools.AskPost.include" | grep -c -E '^AskUserQuestion\|' || : )" "0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ HARNESS VENDOR NAMES CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

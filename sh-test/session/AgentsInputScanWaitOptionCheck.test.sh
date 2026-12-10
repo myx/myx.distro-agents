@@ -70,10 +70,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSumOf(){ ## file -- the sum of its bytes, as a wait keeps the sum of a report: <cksum>-<size>
-	LC_ALL=C cksum < "$1" 2> /dev/null | LC_ALL=C awk '{ print $1 "-" $2 ; }'
+	cksum < "$1" 2> /dev/null | awk '{ print $1 "-" $2 ; }'
 }
 rigPointerOf(){ ## scan -- the pointer the run's session holds for the scan of keeper-rig, or none
-	cat "$rigTmp/pointers.seen" 2> /dev/null | LC_ALL=C awk -F '\t' -v want="scan:$1:keeper-rig" '$1 == want { print $2 ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }'
+	cat "$rigTmp/pointers.seen" 2> /dev/null | awk -F '\t' -v want="scan:$1:keeper-rig" '$1 == want { print $2 ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }'
 }
 rigFirst(){ ## file -- its first line
 	LC_ALL=C sed -n 1p "$1" 2> /dev/null
@@ -89,7 +89,7 @@ rigSpawn(){ ## routine short name
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy "$@"
 		' rig-scan-def keeper-rig --routine "$1" --session-new --dispatch-doc:none --wait <<< "RIG-TASK-TEXT" > "$rigTmp/spawn.out" 2>&1
-	rigSandbox="$( find "$rigWs/.local/agents/spawned" -type d -name input 2> /dev/null | LC_ALL=C head -1 )"
+	rigSandbox="$( find "$rigWs/.local/agents/spawned" -type d -name input 2> /dev/null | head -1 )"
 	rigSandbox="${rigSandbox%/input}"
 }
 
@@ -102,7 +102,7 @@ rigItem(){ ## name -- an inbox item of keeper-rig not yet processed
 }
 rigRecords(){ ## how many spawn records the rig holds
 	## The spawn records only: a run's folder also holds its CheckList files.
-	find "$rigWs/.local/agents/spawned" -name '*.spawn.md' 2> /dev/null | LC_ALL=C grep -c . || :
+	find "$rigWs/.local/agents/spawned" -name '*.spawn.md' 2> /dev/null | grep -c . || :
 }
 rigTimed(){ ## routine short name -- one start, and its seconds in rigTook
 	local timedAt
@@ -113,28 +113,28 @@ rigTimed(){ ## routine short name -- one start, and its seconds in rigTook
 
 echo "-- 1. empty, and nothing comes: no spawn --"
 rigTimed rigwaitshort
-rigAssert "the start waited its ten seconds and ended: nothing was spawned (no brief reached a console, no sandbox, no record)" "$( [ "$rigTook" -ge 10 ] && [ "$rigTook" -le 60 ] && echo waited || echo "took:$rigTook" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | LC_ALL=C grep -c . ):$( [ -n "$rigSandbox" ] && echo sandbox || echo none ):$( rigRecords )" "waited:0:none:0"
-rigAssert "one line says so, naming the scan and the seconds" "$( LC_ALL=C grep -c -F 'nothing came on the member-work-session scan of magic-team.rigwaitshort.routine.md within 10 seconds: no agent was started' "$rigTmp/spawn.out" )" "1"
+rigAssert "the start waited its ten seconds and ended: nothing was spawned (no brief reached a console, no sandbox, no record)" "$( [ "$rigTook" -ge 10 ] && [ "$rigTook" -le 60 ] && echo waited || echo "took:$rigTook" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | grep -c . ):$( [ -n "$rigSandbox" ] && echo sandbox || echo none ):$( rigRecords )" "waited:0:none:0"
+rigAssert "one line says so, naming the scan and the seconds" "$( grep -c -F 'nothing came on the member-work-session scan of magic-team.rigwaitshort.routine.md within 10 seconds: no agent was started' "$rigTmp/spawn.out" )" "1"
 
 echo "-- 2. empty, then input at 4 seconds: one spawn, and the report holds both --"
 ( sleep 4 ; rigItem alpha ; rigItem beta ) &
 rigLater=$!
 rigTimed rigwaitlong
 wait "$rigLater" 2> /dev/null
-rigAssert "one spawn, started when the input came and not when the sixty seconds were out" "$( [ "$rigTook" -ge 3 ] && [ "$rigTook" -le 40 ] && echo early || echo "took:$rigTook" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | LC_ALL=C grep -c . ):$( rigRecords )" "early:1:1"
-rigAssert "the report the start was given holds both items that came together (read by the live run)" "$( LC_ALL=C grep -c 'alpha' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/yes/' ):$( LC_ALL=C grep -c 'beta' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/yes/' )" "yes:yes"
-rigAssert "and says nothing was waited on again: the spawn made no second scan folder" "$( find "$rigWs/.local/agents/scratch" -maxdepth 1 -name 'scan-wait.*' 2> /dev/null | LC_ALL=C grep -c . || : )" "0"
+rigAssert "one spawn, started when the input came and not when the sixty seconds were out" "$( [ "$rigTook" -ge 3 ] && [ "$rigTook" -le 40 ] && echo early || echo "took:$rigTook" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | grep -c . ):$( rigRecords )" "early:1:1"
+rigAssert "the report the start was given holds both items that came together (read by the live run)" "$( grep -c 'alpha' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/yes/' ):$( grep -c 'beta' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/yes/' )" "yes:yes"
+rigAssert "and says nothing was waited on again: the spawn made no second scan folder" "$( find "$rigWs/.local/agents/scratch" -maxdepth 1 -name 'scan-wait.*' 2> /dev/null | grep -c . || : )" "0"
 
 echo "-- 3. input at the start: it goes on at once --"
 rigItem gamma
 rigTimed rigwaitlong
-rigAssert "the start did not wait: one spawn, well inside the sixty seconds, the item in its report" "$( [ "$rigTook" -le 40 ] && echo quick || echo "took:$rigTook" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | LC_ALL=C grep -c . ):$( LC_ALL=C grep -c 'gamma' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/yes/' )" "quick:1:yes"
+rigAssert "the start did not wait: one spawn, well inside the sixty seconds, the item in its report" "$( [ "$rigTook" -le 40 ] && echo quick || echo "took:$rigTook" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | grep -c . ):$( grep -c 'gamma' "$rigTmp/input-scan.seen" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/yes/' )" "quick:1:yes"
 
 echo "-- 4. the wait reads its sources from the start of the line, not from its own first pass --"
 ##   What arrives between the scan's reading and the Wait's first pass is an arrival (the floor of the wait, --wait-since-utime), or it would wait out the whole time.
 rigWaitOp(){ ## words... -- the first line of one --wait-for-input --team-member call of the rig
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash -c 'cd "$MMDAPP" && exec bash "$1" --wait-for-input --team-member keeper-rig "${@:2}"' _ "$rigTool" "$@" 2> /dev/null < /dev/null | LC_ALL=C head -n 1
+		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash -c 'cd "$MMDAPP" && exec bash "$1" --wait-for-input --team-member keeper-rig "${@:2}"' _ "$rigTool" "$@" 2> /dev/null < /dev/null | head -n 1
 }
 rigItem delta
 ## The inbox has an empty baseline (AgentsTools.MemberWait.include, agentsWaitKindEmptyBaseline): an item standing in incoming/ when a wait begins

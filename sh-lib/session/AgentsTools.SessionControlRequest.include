@@ -110,15 +110,15 @@ AgentsToolsSessionControlRequestAnswer(){ ## the control folder, result, reason,
 	local answerAside
 	answerAside="$( mktemp "$1/outcome.aside.XXXXXX" 2> /dev/null )" || return 1
 	{
-		{ [ ! -f "$1/outcome" ] || LC_ALL=C awk -v keptBefore=3 '
+		{ [ ! -f "$1/outcome" ] || awk -v keptBefore=3 '
 			/^request: / { blockNo++ ; }
 			{ blockOf[NR] = blockNo ; lineOf[NR] = $0 ; }
 			END { for ( lineNo = 1 ; lineNo <= NR ; lineNo++ ) if ( blockOf[lineNo] > 0 && blockOf[lineNo] > blockNo - keptBefore ) print lineOf[lineNo] ; }
 		' "$1/outcome" ; } \
 		&& printf 'request: %s\nkind: %s\nfor: %s\nsession: %s\nby: %s\nat: %s\nresult: %s\nreason: %s\nstatus: %s\ndone-at: %s\nprocess: %s\n' \
 			"$requestId" "$requestKind" "$requestFor" "$requestSession" "$requestBy" "$requestAt" "$2" "${3:--}" "${4:--}" "$( date +"%Y-%m-%d %H:%M %z" )" "${7:--}" \
-		&& { [ -z "${5:-}" ] || [ ! -s "$5" ] || LC_ALL=C sed 's/^/row: /' "$5" ; } \
-		&& { [ -z "${6:-}" ] || [ ! -s "$6" ] || LC_ALL=C sed 's/^/note: /' "$6" ; }
+		&& { [ -z "${5:-}" ] || [ ! -s "$5" ] || sed 's/^/row: /' "$5" ; } \
+		&& { [ -z "${6:-}" ] || [ ! -s "$6" ] || sed 's/^/note: /' "$6" ; }
 	} > "$answerAside" 2> /dev/null && chmod 644 "$answerAside" 2> /dev/null && mv -f "$answerAside" "$1/outcome" 2> /dev/null || { rm -f "$answerAside" 2> /dev/null ; return 1 ; }
 	return 0
 }

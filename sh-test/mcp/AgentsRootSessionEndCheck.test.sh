@@ -85,7 +85,7 @@ rigRunning(){ ## session id -- listed or absent among the sessions AgentsToolsPe
 rigWaitFor(){ ## file, fixed text, seconds -- yes once the file holds the text, else no
 	local waitLeft="$3"
 	while [ "$waitLeft" -gt 0 ] ; do
-		LC_ALL=C grep -q -F -- "$2" "$1" 2> /dev/null && { printf yes ; return 0 ; }
+		grep -q -F -- "$2" "$1" 2> /dev/null && { printf yes ; return 0 ; }
 		sleep 1 ; waitLeft=$(( waitLeft - 1 ))
 	done
 	printf no
@@ -112,8 +112,8 @@ rigAssert "control: before its end it is listed among the running sessions" "$( 
 touch -t 202001010000 "$rigSessions/$rigRoot/grants" "$rigTmp/ref-2020"
 touch -t 202001010001 "$rigTmp/ref-2020-later"
 rigHookRun end "$( rigPayload SessionEnd "$rigRoot" ',"reason":"prompt_input_exit"' )"
-rigAssert "the hook exits 0 and says nothing on stdout" "$rigHookRc $( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/hook.out" )" "0 0"
-rigAssert "the marker names the reason" "$( LC_ALL=C sed -n 's/^reason: //p' "$rigSessions/$rigRoot/ended" 2> /dev/null )" prompt_input_exit
+rigAssert "the hook exits 0 and says nothing on stdout" "$rigHookRc $( awk 'END { print NR + 0 ; }' "$rigTmp/hook.out" )" "0 0"
+rigAssert "the marker names the reason" "$( sed -n 's/^reason: //p' "$rigSessions/$rigRoot/ended" 2> /dev/null )" prompt_input_exit
 rigAssert "the store was touched, so every index joining it rebuilds" "$( [ "$rigSessions/$rigRoot/grants" -nt "$rigTmp/ref-2020-later" ] && printf touched || printf stale )" touched
 rigAssert "the session now reads as ended, and its session grant no longer counts" "$( rigEnded "$rigRoot" ) $( rigScan "$rigRoot" )" "ended none"
 rigAssert "and it is no longer listed among the running sessions" "$( rigRunning "$rigRoot" )" absent
@@ -143,7 +143,7 @@ rigAssert "a fork source leaves it: a fork is a new id" "$( rigEnded "$rigLone" 
 rigHookRun resume "$( rigPayload SessionStart "rig-other-$$-ee" ',"source":"resume"' )"
 rigAssert "a resume of another id leaves it: only the same id is reopened" "$( rigEnded "$rigLone" )" ended
 rigHookRun resume "$( rigPayload SessionStart "$rigLone" ',"source":"resume"' )"
-rigAssert "a resume removes it, and says nothing on stdout" "$( rigEnded "$rigLone" ) $rigHookRc $( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/hook.out" )" "open 0 0"
+rigAssert "a resume removes it, and says nothing on stdout" "$( rigEnded "$rigLone" ) $rigHookRc $( awk 'END { print NR + 0 ; }' "$rigTmp/hook.out" )" "open 0 0"
 
 echo "-- 4. installed under the workspace .claude/hooks with no MMDAPP: it finds its workspace by its own place --"
 mkdir -p "$rigWs/.claude/hooks"
@@ -151,7 +151,7 @@ cp "$rigHook" "$rigWs/.claude/hooks/root-session-end.sh" && chmod +x "$rigWs/.cl
 rigPlaced="rig-placed-$$-dd"
 ( cd / && rigPayload SessionEnd "$rigPlaced" ',"reason":"logout"' | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigPath" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	CLAUDE_PROJECT_DIR="$rigWs" bash "$rigWs/.claude/hooks/root-session-end.sh" end ) > /dev/null 2>&1
-rigAssert "the marker lands in that workspace" "$( LC_ALL=C sed -n 's/^reason: //p' "$rigSessions/$rigPlaced/ended" 2> /dev/null )" logout
+rigAssert "the marker lands in that workspace" "$( sed -n 's/^reason: //p' "$rigSessions/$rigPlaced/ended" 2> /dev/null )" logout
 
 echo "-- 5. the console root harness: Ctrl+C stops the session, and the spawn proxy closes its record --"
 ## The console the proxy launches: records its start, then works for 25 s; resumed (the handback retry), it hands back at once.
@@ -175,8 +175,8 @@ while kill -0 "$rigRootPid" 2> /dev/null && [ "$rigRootLeft" -gt 0 ] ; do sleep 
 kill -0 "$rigRootPid" 2> /dev/null && { kill -KILL -"$rigRootPid" 2> /dev/null ; rigRefuse "the root harness did not return within 60 s of Ctrl+C" ; }
 rigRootRecord="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -v "/rig-sandbox/" | head -1 )"
 rigAssert "Ctrl+C stopped the session before its work finished" "$( LC_ALL=C tr '\n' ' ' < "$rigTmp/session.events" )" "started "
-rigAssert "and the proxy closed its record: a closed status and its resolved-at" "$( LC_ALL=C sed -n 's/^status: //p' "$rigRootRecord" 2> /dev/null | head -1 ) $( LC_ALL=C grep -c '^resolved-at: ' "$rigRootRecord" 2> /dev/null )" "spawn-failed 1"
-rigAssert "the command waited for its session and printed its end" "$( LC_ALL=C grep -c -E '^(EXIT_CODE|STATUS)=' "$rigTmp/root.out" ) $( LC_ALL=C grep -c '^STATUS=started$' "$rigTmp/root.out" )" "2 0"
+rigAssert "and the proxy closed its record: a closed status and its resolved-at" "$( sed -n 's/^status: //p' "$rigRootRecord" 2> /dev/null | head -1 ) $( grep -c '^resolved-at: ' "$rigRootRecord" 2> /dev/null )" "spawn-failed 1"
+rigAssert "the command waited for its session and printed its end" "$( grep -c -E '^(EXIT_CODE|STATUS)=' "$rigTmp/root.out" ) $( grep -c '^STATUS=started$' "$rigTmp/root.out" )" "2 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROOT SESSION END CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

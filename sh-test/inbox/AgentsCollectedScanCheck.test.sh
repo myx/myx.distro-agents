@@ -74,7 +74,7 @@ rigState="$rigWs/.local/agents/collect"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigSkills"
 rigAge(){ ## state name, seconds -- the check time of a source moved back
-	LC_ALL=C awk -v old="$(( $(date +%s) - $2 ))" '$1 == "checked-at" { print "checked-at " old ; next ; } { print ; }' "$rigState/$1.state" > "$rigState/$1.state.new" && mv "$rigState/$1.state.new" "$rigState/$1.state"
+	awk -v old="$(( $(date +%s) - $2 ))" '$1 == "checked-at" { print "checked-at " old ; next ; } { print ; }' "$rigState/$1.state" > "$rigState/$1.state.new" && mv "$rigState/$1.state.new" "$rigState/$1.state"
 }
 
 echo "-- 1. the email section, from the notes --"
@@ -86,10 +86,10 @@ rigAssert "a block is what the scan prints" "$( rigCount "$rigTmp/out" '^subject
 rigAssert "the instrument line and the identity are the same" "$( rigCount "$rigTmp/out" '^instrument: unread-semantics \(IMAP UID SEARCH UNSEEN\)$' ):$( rigCount "$rigTmp/out" '^identity: email rig@rig.invalid ' )" "1:1"
 rigAssert "one session was made, by the collection, read-only" "$( rigCount "$rigFix/imap.log" '^CONNECT ' ):$( rigCount "$rigFix/imap.log" '^EXAMINE INBOX$' ):$( rigCount "$rigFix/imap.log" '^UID FETCH [0-9]+ \(BODY\.PEEK\[\]\)$' ):$( rigCount "$rigFix/imap.log" 'STORE|COPY|EXPUNGE' )" "1:1:2:0"
 rigAssert "the document is not the notes' frontmatter: no note is printed as an inbox item" "$( rigCount "$rigTmp/out" '^## inbox/' )" "0"
-rigAssert "the password is in no output" "$( LC_ALL=C grep -l -F "$rigSecret" "$rigTmp/out" "$rigTmp/err" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' )" "0"
+rigAssert "the password is in no output" "$( grep -l -F "$rigSecret" "$rigTmp/out" "$rigTmp/err" 2> /dev/null | wc -l | LC_ALL=C tr -d '[:space:]' )" "0"
 rigScan rig-member --do-email --no-trello --no-inbox-notes
 rigAssert "a scan inside the TTL connects to nothing and prints the same" "$( rigCount "$rigFix/imap.log" '^CONNECT ' ):$( rigCount "$rigTmp/out" '^## email-message (201|202)$' )" "0:2"
-rigAssert "no mdat-* file is left" "$( find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 -name 'mdat-*' | LC_ALL=C grep -c . || : )" "0"
+rigAssert "no mdat-* file is left" "$( find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 -name 'mdat-*' | grep -c . || : )" "0"
 
 echo "-- 2. the cut-off --"
 rigAge mail.rig-member 3600
@@ -110,7 +110,7 @@ rigAssert "a UID with no message is said, not dropped" "$( rigCount "$rigTmp/out
 rigAge mail.rig-member 3600
 rigScan rig-member --do-email --no-trello --no-inbox-notes
 rigAssert "a failed session is not scanned, said, never an empty source" "$( rigCount "$rigTmp/out" '^sources-scanned: 0 of 1$' ):$( rigCount "$rigTmp/out" 'NOTE:\*\* no scan was made -- the IMAP session' ):$( rigCount "$rigTmp/out" '^## email-message ' ):$( [ "$rigRc" != 0 ] && echo partial )" "1:1:0:partial"
-rigAssert "and says why on its error output, without the password" "$( rigCount "$rigTmp/err" 'collect: mail:rig-member: failed' ):$( LC_ALL=C grep -l -F "$rigSecret" "$rigTmp/err" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' )" "1:0"
+rigAssert "and says why on its error output, without the password" "$( rigCount "$rigTmp/err" 'collect: mail:rig-member: failed' ):$( grep -l -F "$rigSecret" "$rigTmp/err" 2> /dev/null | wc -l | LC_ALL=C tr -d '[:space:]' )" "1:0"
 rm -f "$rigFix/login-fails"
 rigScan rig-member --do-email --no-trello --no-inbox-notes
 rigAssert "the next scan tries again at once" "$rigRc:$( rigCount "$rigTmp/out" '^sources-scanned: 1 of 1$' )" "0:1"

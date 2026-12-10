@@ -186,7 +186,7 @@ AgentsToolsTeamDataCommitPendingRun(){
 		fi
 		## Read back: the remote branch must now name this very commit.
 		headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || :
-		remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$headBranch" 2>/dev/null | LC_ALL=C awk 'NR == 1 { print $1 ; }' )" || :
+		remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$headBranch" 2>/dev/null | awk 'NR == 1 { print $1 ; }' )" || :
 		if [ -z "$headFull" ] || [ "$remoteHead" != "$headFull" ] ; then
 			echo "TEAM-DATA-NOT-PUSHED: the push reported success but origin's $headBranch reads back '${remoteHead:-<nothing>}', not $headFull"
 			echo "⛔ ERROR: $MDSC_CMD --commit-pending: committed $commitId, push not confirmed by read-back" >&2

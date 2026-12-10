@@ -64,8 +64,8 @@ for rigTinyFunction in AgentsToolsRunProcessesBegan AgentsToolsThreadLockTake ; 
 done
 rigTinyBegan="$( printf '%s\n' "$rigTinyStand" "$rigTinyCtrlStand" "$rigTinyControl" | AgentsToolsRunProcessesBegan )"
 printf '%s\n' "$rigTinyBegan" > "$RIG_SHARED/$rigTinyName.noted"
-AgentsToolsThreadLockTake "$rigTinyRig/ws/.local/agents/comms/lock" "$( printf '%s\n' "$rigTinyBegan" | LC_ALL=C awk -v standPid="$rigTinyStand" '$1 == standPid' )" > /dev/null || exit 1
-AgentsToolsThreadLockTake "$rigTinyRig/ws/.local/agents/sessions/rig-session-x/control/lock" "$( printf '%s\n' "$rigTinyBegan" | LC_ALL=C awk -v standPid="$rigTinyCtrlStand" '$1 == standPid' )" > /dev/null || exit 1
+AgentsToolsThreadLockTake "$rigTinyRig/ws/.local/agents/comms/lock" "$( printf '%s\n' "$rigTinyBegan" | awk -v standPid="$rigTinyStand" '$1 == standPid' )" > /dev/null || exit 1
+AgentsToolsThreadLockTake "$rigTinyRig/ws/.local/agents/sessions/rig-session-x/control/lock" "$( printf '%s\n' "$rigTinyBegan" | awk -v standPid="$rigTinyCtrlStand" '$1 == standPid' )" > /dev/null || exit 1
 printf '%s Mon_Jan_1_00:00:00_2001' "$rigTinyControl" > "$rigTinyRig/ws/.local/agents/schedule-thread/thread.lock"
 printf 'STAND %s %s\nCTRLSTAND %s %s\nCONTROL %s %s\n' "$rigTinyName" "$rigTinyStand" "$rigTinyName" "$rigTinyCtrlStand" "$rigTinyName" "$rigTinyControl" >> "$RIG_SHARED/log"
 echo "RIG_THREADS: started"
@@ -80,7 +80,7 @@ cp "$rigTests/RigThreadsPass.test.sh" "$rigTests/RigThreadsFail.test.sh"
 rigRc=$?
 
 echo "-- 1. the runner ran both: the one passed, the other failed --"
-rigAssert "the run: rc not 0, one PASS and one FAIL line" "$( [ "$rigRc" = 0 ] && printf 0 || printf not-0 ) $( LC_ALL=C grep -c '^PASS  RigThreadsPass ' "$rigTmp/run.out" ) $( LC_ALL=C grep -c '^FAIL  RigThreadsFail ' "$rigTmp/run.out" )" "not-0 1 1"
+rigAssert "the run: rc not 0, one PASS and one FAIL line" "$( [ "$rigRc" = 0 ] && printf 0 || printf not-0 ) $( grep -c '^PASS  RigThreadsPass ' "$rigTmp/run.out" ) $( grep -c '^FAIL  RigThreadsFail ' "$rigTmp/run.out" )" "not-0 1 1"
 [ -s "$rigTmp/RigThreadsPass.noted" ] && [ -s "$rigTmp/RigThreadsFail.noted" ] || { sed 's/^/  run: /' "$rigTmp/run.out" ; rigRefuse "a tiny test never started its stand-in and control, so nothing below would be measured" ; }
 rigProcNoteFrom "$rigTmp"/*.noted
 
@@ -95,7 +95,7 @@ for rigName in RigThreadsPass RigThreadsFail ; do
 done
 
 echo "-- 3. the runner says what it ended, and the passed check's rig goes --"
-rigAssert "the runner's line names each check that left threads, and both kinds" "$( LC_ALL=C awk 'index( $0, "# AgentsRunTests.sh: ended 2 thread(s) the check left in its rigs: " ) == 1 && /comms-reader/ && /session-control/ { seen++ ; } END { print seen + 0 ; }' "$rigTmp/run.out" )" "2"
+rigAssert "the runner's line names each check that left threads, and both kinds" "$( awk 'index( $0, "# AgentsRunTests.sh: ended 2 thread(s) the check left in its rigs: " ) == 1 && /comms-reader/ && /session-control/ { seen++ ; } END { print seen + 0 ; }' "$rigTmp/run.out" )" "2"
 rigAssert "the passed check's rig is removed, the failed check's kept" "$( [ -e "$( cat "$rigTmp/RigThreadsPass.rig" )" ] && printf kept || printf removed ) $( [ -e "$( cat "$rigTmp/RigThreadsFail.rig" )" ] && printf kept || printf removed )" "removed kept"
 
 if [ "$rigFails" -gt 0 ] ; then

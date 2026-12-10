@@ -36,7 +36,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ##   a comment mention is a line whose first non-blank character is `#`;
 ##   a call site is a mention that is none of those three.
 rigClassify(){
-	LC_ALL=C awk -v name='AgentsToolsActingMemberCheck' '
+	awk -v name='AgentsToolsActingMemberCheck' '
 		{
 			if ( index( $0, name ) == 0 ) { next ; }
 			mentions++ ;
@@ -101,7 +101,7 @@ rigAssert "the self-test shapes are judged by the same rule the tree is" "$( rig
 
 echo "-- 1. the population, derived from every mention of the name --"
 cd "$rigPackage" || rigRefuse "the package left the origin between two lines of this check"
-LC_ALL=C grep -rl -F 'AgentsToolsActingMemberCheck' sh-lib sh-scripts 2>/dev/null | LC_ALL=C sort > "$rigTmp/names.txt" || :
+grep -rl -F 'AgentsToolsActingMemberCheck' sh-lib sh-scripts 2>/dev/null | LC_ALL=C sort > "$rigTmp/names.txt" || :
 [ -s "$rigTmp/names.txt" ] || rigRefuse "no file of the package names the guard, so this check has nothing to read and reports nothing"
 : > "$rigTmp/per-file.txt"
 while IFS= read -r rigFile ; do
@@ -109,7 +109,7 @@ while IFS= read -r rigFile ; do
 	printf '%s %s\n' "$rigNumbers" "$rigFile" >> "$rigTmp/per-file.txt"
 done < "$rigTmp/names.txt"
 rigTotal(){ ## the column named, summed over the files -- 1 calls, 2 arms, 3 defs, 4 comments, 5 mentions
-	LC_ALL=C awk -v col="$1" '{ total += $col ; } END { print total + 0 ; }' "$rigTmp/per-file.txt"
+	awk -v col="$1" '{ total += $col ; } END { print total + 0 ; }' "$rigTmp/per-file.txt"
 }
 ## THE COUNT IS DERIVED AND NEVER PINNED. It was 27 call sites in 25 calling files at HEAD e519852d
 ## (2026-11-25 15:54 +0200), and it read 28 an hour later when another change added a call and brought
@@ -119,7 +119,7 @@ rigTotal(){ ## the column named, summed over the files -- 1 calls, 2 arms, 3 def
 ##   - every mention is one of the four kinds, so nothing is silently unclassified,
 ##   - and no calling file is short of an arming line, which is the assertion that must never move.
 rigAssert "control: the derivation read the tree, not an empty list" "$( [ "$( rigTotal 1 )" -ge 25 ] && printf read || printf empty )" read
-echo "        | derived: $( rigTotal 1 ) call site(s) in $( LC_ALL=C awk '$1 > 0 { n++ ; } END { print n + 0 ; }' "$rigTmp/per-file.txt" ) calling file(s), $( rigTotal 2 ) arming line(s), $( rigTotal 3 ) definition(s), at $( date '+%Y-%m-%d %H:%M:%S %z' ) on $( uname -s )"
+echo "        | derived: $( rigTotal 1 ) call site(s) in $( awk '$1 > 0 { n++ ; } END { print n + 0 ; }' "$rigTmp/per-file.txt" ) calling file(s), $( rigTotal 2 ) arming line(s), $( rigTotal 3 ) definition(s), at $( date '+%Y-%m-%d %H:%M:%S %z' ) on $( uname -s )"
 ## The arming lines are not counted to a fixed number here: they are the thing the fix adds, so their
 ## count moves with it. What must not move is the population above, and every calling file's own arming.
 rigAssert "the definition is one"                      "$( rigTotal 3 )" 1
@@ -130,14 +130,14 @@ rigKindSum=$(( $( rigTotal 1 ) + $( rigTotal 2 ) + $( rigTotal 3 ) + $( rigTotal
 rigAssert "every mention is one of the four kinds"     "$rigKindSum" "$rigMentions"
 
 echo "-- 2. each calling file arms the guard once for every call site it makes --"
-LC_ALL=C awk '$1 > 0 && $1 > $2 { printf "%s (%d call site(s), %d arming line(s))\n", $6, $1, $2 ; }' "$rigTmp/per-file.txt" > "$rigTmp/short.txt"
-cat "$rigTmp/short.txt" | LC_ALL=C sed 's/^/        | /'
+awk '$1 > 0 && $1 > $2 { printf "%s (%d call site(s), %d arming line(s))\n", $6, $1, $2 ; }' "$rigTmp/per-file.txt" > "$rigTmp/short.txt"
+cat "$rigTmp/short.txt" | sed 's/^/        | /'
 rigAssert "no calling file is short of an arming line"  "$( wc -l < "$rigTmp/short.txt" | tr -d ' ' )" 0
 ## An arming line that names a path no file has arms nothing, and reads as an arming line to every row
 ## above. Each one's own path is resolved against the origin here, so a mistyped include is caught.
 rigArmedPathsFile="$rigTmp/armed-paths.txt"
 ( cd "$rigPackage" && LC_ALL=C grep -rh '^[[:space:]]*type AgentsToolsActingMemberCheck > /dev/null 2>&1 || \.' sh-lib sh-scripts 2>/dev/null ) \
-	| LC_ALL=C sed -n 's|.*\. "\$MDLT_ORIGIN/\([^"]*\)".*|\1|p' | LC_ALL=C sort -u > "$rigArmedPathsFile"
+	| sed -n 's|.*\. "\$MDLT_ORIGIN/\([^"]*\)".*|\1|p' | LC_ALL=C sort -u > "$rigArmedPathsFile"
 rigArmedPaths="$( wc -l < "$rigArmedPathsFile" | tr -d ' ' )"
 rigArmedMissing=0
 while IFS= read -r rigArmPath ; do
@@ -150,14 +150,14 @@ rigAssert "every arming line names a file the origin holds"  "$rigArmedPaths:$ri
 rigAssert "control: and the paths were actually read"        "$( [ "$rigArmedPaths" -ge 1 ] && printf read || printf none )" read
 
 echo "-- 3. the definition: one, in its own file, sourcing nothing --"
-rigDefiner="$( LC_ALL=C awk '$3 > 0 { print $6 ; }' "$rigTmp/per-file.txt" )"
+rigDefiner="$( awk '$3 > 0 { print $6 ; }' "$rigTmp/per-file.txt" )"
 ## The item's own two targets, named, so a green says the fault's own arms are armed and not merely that
 ## every file happens to hold an arming line somewhere.
 for rigTarget in sh-lib/trello/AgentsTools.MemberCommsTrello.include sh-lib/wait/AgentsTools.MemberWait.include ; do
-	rigAssert "the target ${rigTarget##*/} is armed now"   "$( LC_ALL=C awk -v f="$rigTarget" '$6 == f { print ( $1 <= $2 ? "armed" : "short" ) ; }' "$rigTmp/per-file.txt" )" armed
+	rigAssert "the target ${rigTarget##*/} is armed now"   "$( awk -v f="$rigTarget" '$6 == f { print ( $1 <= $2 ? "armed" : "short" ) ; }' "$rigTmp/per-file.txt" )" armed
 done
 rigAssert "the file that defines the guard"            "$rigDefiner" "sh-lib/member/AgentsTools.ActingMember.include"
-rigAssert "it calls the guard itself nowhere"          "$( LC_ALL=C awk '$3 > 0 { print $1 ; }' "$rigTmp/per-file.txt" )" 0
+rigAssert "it calls the guard itself nowhere"          "$( awk '$3 > 0 { print $1 ; }' "$rigTmp/per-file.txt" )" 0
 
 echo
 printf 'ACTING_MEMBER_GUARD_ARMING: %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"

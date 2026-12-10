@@ -56,7 +56,7 @@ rigAssert "move-to-processed: refused" "$( rigRefused "$( rigGate magic-libraria
 rigAssert "grooming-to-pending: refused" "$( rigRefused "$( rigGate magic-architect --grooming-to-pending task-20261020T0100Z-rig-old.md --from-state:backlog )" )" yes
 rigAssert "grooming-create-backlog: refused" "$( rigRefused "$( printf x | rigGate magic-librarian --grooming-create-backlog task-20261020T0100Z-rig-new.md )" )" yes
 rigAssert "and nothing moved or made" "$( [ -f "$rigData/board/backlog/task-20261020T0100Z-rig-old.md" ] && [ ! -f "$rigData/board/processed/task-20261020T0100Z-rig-old.md" ] && [ ! -f "$rigData/board/backlog/task-20261020T0100Z-rig-new.md" ] && printf unchanged )" unchanged
-rigAssert "and names how to ask" "$( rigGate magic-librarian --move-to-processed task-20261020T0100Z-rig-old.md --from-state:backlog | LC_ALL=C grep -c -F 'post-inquiry' )" 1
+rigAssert "and names how to ask" "$( rigGate magic-librarian --move-to-processed task-20261020T0100Z-rig-old.md --from-state:backlog | grep -c -F 'post-inquiry' )" 1
 
 echo "-- 2. the internal operation decides no grant: the tooling's own write under a member's identity goes through --"
 rigScene internal

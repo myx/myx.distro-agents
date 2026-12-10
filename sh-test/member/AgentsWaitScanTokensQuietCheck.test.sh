@@ -70,7 +70,7 @@ rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line, or none
 	printf '%s' "${resultWord:-none}"
 }
 rigHolds(){ ## result name, text -- yes or no
-	LC_ALL=C grep -q -F -e "$2" "$rigTmp/$1.out" && printf yes || printf no
+	grep -q -F -e "$2" "$rigTmp/$1.out" && printf yes || printf no
 }
 
 echo "-- 1. the first wait reads the report, counters and all --"

@@ -80,13 +80,13 @@ rigOp(){ ## result prefix, the tools' words... -- DistroAgentsTools.fn.sh; rc in
 	rigRc=$?
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 rigKey(){ ## file, key
 	LC_ALL=C awk -v want="$2: " 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigRefusalId(){ ## result prefix -- the refusal id a refusal-log printed
-	LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$1.out" | LC_ALL=C sed -n 1p
+	LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$1.out" | sed -n 1p
 }
 rigPerson="$rigData/contacts/persons"
 rigGrantCount(){ ## pattern -- how many lines of the grants of the session sess-e match it (0 where there are none yet)
@@ -106,11 +106,11 @@ rigAs=""
 echo "-- 1. a refusal for a contact --"
 rigOp "$rigTmp/r1" --intern-op-permission-refusal-log contact:alice-one --session-id sess-a --tool dispatch --target job-17 --reason "Alice asks for a job run"
 rigRefA="$( rigRefusalId "$rigTmp/r1" )"
-rigAssert "recorded: an id, and the record in the session's store with the contact for its owner" "$rigRc $( printf '%s' "$rigRefA" | LC_ALL=C grep -c '^refusal-' ) $( rigKey "$rigWs/.local/agents/sessions/sess-a/$rigRefA.md" owner ) $( rigKey "$rigWs/.local/agents/sessions/sess-a/$rigRefA.md" tool ) $( rigKey "$rigWs/.local/agents/sessions/sess-a/$rigRefA.md" target )" "0 1 contact:alice-one dispatch job-17"
+rigAssert "recorded: an id, and the record in the session's store with the contact for its owner" "$rigRc $( printf '%s' "$rigRefA" | grep -c '^refusal-' ) $( rigKey "$rigWs/.local/agents/sessions/sess-a/$rigRefA.md" owner ) $( rigKey "$rigWs/.local/agents/sessions/sess-a/$rigRefA.md" tool ) $( rigKey "$rigWs/.local/agents/sessions/sess-a/$rigRefA.md" target )" "0 1 contact:alice-one dispatch job-17"
 rigOp "$rigTmp/r2" --intern-op-permission-refusal-log contact:nobody-at-all --session-id sess-a --tool dispatch --target job-17
 rigOp "$rigTmp/r3" --intern-op-permission-refusal-log contact:Bad_Id --session-id sess-a --tool dispatch --target job-17
 rigOp "$rigTmp/r4" --intern-op-permission-refusal-log other:alice-one --session-id sess-a --tool dispatch --target job-17
-rigAssert "a contact that is not recorded, a bad id, another name with a colon: refused, nothing recorded" "$( cat "$rigTmp/r2.err" "$rigTmp/r3.err" "$rigTmp/r4.err" | LC_ALL=C grep -c 'ASSERT' ) $( ls "$rigWs/.local/agents/sessions/sess-a" | LC_ALL=C grep -c '^refusal-' )" "3 1"
+rigAssert "a contact that is not recorded, a bad id, another name with a colon: refused, nothing recorded" "$( cat "$rigTmp/r2.err" "$rigTmp/r3.err" "$rigTmp/r4.err" | grep -c 'ASSERT' ) $( ls "$rigWs/.local/agents/sessions/sess-a" | grep -c '^refusal-' )" "3 1"
 
 echo "-- 2. a session grant for a contact --"
 rigOp "$rigTmp/g1" --intern-op-permission-grant-open human-owner --session-id sess-a --refusal-id "$rigRefA" --kind session
@@ -129,22 +129,22 @@ rigOp "$rigTmp/h1" --intern-op-permission-refusal-log contact:alice-one --sessio
 rigRefB="$( rigRefusalId "$rigTmp/h1" )"
 rigOp "$rigTmp/h2" --intern-op-permission-grant-open human-owner --session-id sess-a --refusal-id "$rigRefB" --kind contact
 rigAssert "granted for the contact: said so" "$rigRc $( LC_ALL=C sed -n 1p "$rigTmp/h2.out" | LC_ALL=C sed 's/refusal-[0-9a-f-]*/<ref>/' )" "0 GRANT: contact <ref>"
-rigAssert "an entry joined the allows: of the record, and a line of its log says it" "$( rigKey "$rigPerson/alice-one.md" allows | LC_ALL=C sed -E 's/[0-9]{8}T[0-9]{6}Z/<time>/' ) $( LC_ALL=C grep -c -E -- '-- human-owner -- allowed: dispatch job-18 \(standing\)$' "$rigPerson/alice-one.md" )" "contact:dispatch:job-18:human-owner:<time> 1"
+rigAssert "an entry joined the allows: of the record, and a line of its log says it" "$( rigKey "$rigPerson/alice-one.md" allows | LC_ALL=C sed -E 's/[0-9]{8}T[0-9]{6}Z/<time>/' ) $( grep -c -E -- '-- human-owner -- allowed: dispatch job-18 \(standing\)$' "$rigPerson/alice-one.md" )" "contact:dispatch:job-18:human-owner:<time> 1"
 rigOp "$rigTmp/h3" --intern-op-permission-grant-read contact:alice-one --session-id sess-zz --tool dispatch --target job-18
-rigAssert "the chain reads it for the contact, whatever the session" "$rigRc $( LC_ALL=C cat "$rigTmp/h3.out" )" "0 GRANT: contact alice-one"
+rigAssert "the chain reads it for the contact, whatever the session" "$rigRc $( cat "$rigTmp/h3.out" )" "0 GRANT: contact alice-one"
 rigOp "$rigTmp/h4" --intern-op-permission-grant-read contact:alice-one --session-id sess-zz --tool dispatch --target job-19
 rigOp "$rigTmp/h5" --intern-op-permission-grant-read contact:alice-one --session-id sess-zz --tool other-tool --target job-18
 rigOp "$rigTmp/h6" --intern-op-permission-grant-read contact:alice-two --session-id sess-zz --tool dispatch --target job-18
 rigAssert "not for another target, another tool, another contact" "$( cat "$rigTmp/h4.rc" 2> /dev/null )$( [ "$( LC_ALL=C grep -c . "$rigTmp/h4.out" )" = 0 ] && printf none ) $( LC_ALL=C grep -c . "$rigTmp/h5.out" ) $( LC_ALL=C grep -c . "$rigTmp/h6.out" )" "none 0 0"
 rigOp "$rigTmp/h7" --intern-op-permission-grant-open human-owner --session-id sess-a --refusal-id "$rigRefB" --kind contact
-rigAssert "given again for the same call: it stands once, and the log does not repeat" "$rigRc $( rigKey "$rigPerson/alice-one.md" allows | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -c . ) $( LC_ALL=C grep -c -- 'allowed: dispatch job-18' "$rigPerson/alice-one.md" )" "0 1 1"
+rigAssert "given again for the same call: it stands once, and the log does not repeat" "$rigRc $( rigKey "$rigPerson/alice-one.md" allows | LC_ALL=C tr ',' '\n' | grep -c . ) $( grep -c -- 'allowed: dispatch job-18' "$rigPerson/alice-one.md" )" "0 1 1"
 rigOp "$rigTmp/h8" --intern-op-permission-refusal-log contact:alice-one --session-id sess-a --tool Read --target "/rig/projects/**"
 rigRefC="$( rigRefusalId "$rigTmp/h8" )"
 rigOp "$rigTmp/h9" --intern-op-permission-grant-open human-owner --session-id sess-a --refusal-id "$rigRefC" --kind contact
 rigOp "$rigTmp/h10" --intern-op-permission-grant-read contact:alice-one --session-id sess-zz --tool Read --target /rig/projects/one/two.md
-rigAssert "a folder pattern covers what lies under it; the entry has the target's colons and commas escaped, and the chain reads it back" "$rigRc $( LC_ALL=C cat "$rigTmp/h10.out" ) $( rigKey "$rigPerson/alice-one.md" allows | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -c . )" "0 GRANT: contact alice-one 2"
+rigAssert "a folder pattern covers what lies under it; the entry has the target's colons and commas escaped, and the chain reads it back" "$rigRc $( cat "$rigTmp/h10.out" ) $( rigKey "$rigPerson/alice-one.md" allows | LC_ALL=C tr ',' '\n' | grep -c . )" "0 GRANT: contact alice-one 2"
 ## an entry whose signer does not hold what it names counts for nothing
-LC_ALL=C awk '$0 ~ /^allows: / { print $0 ",contact:Edit:/rig/secret.md:keeper-x:20261020T000000Z" ; next ; } { print ; }' "$rigPerson/alice-one.md" > "$rigTmp/alice.forged" && cp "$rigTmp/alice.forged" "$rigPerson/alice-one.md"
+awk '$0 ~ /^allows: / { print $0 ",contact:Edit:/rig/secret.md:keeper-x:20261020T000000Z" ; next ; } { print ; }' "$rigPerson/alice-one.md" > "$rigTmp/alice.forged" && cp "$rigTmp/alice.forged" "$rigPerson/alice-one.md"
 rigOp "$rigTmp/h11" --intern-op-permission-grant-read contact:alice-one --session-id sess-zz --tool Edit --target /rig/secret.md
 rigAssert "an entry signed by a member that holds nothing of what it names is ignored" "$rigRc $( LC_ALL=C grep -c . "$rigTmp/h11.out" )" "1 0"
 
@@ -154,20 +154,20 @@ rigRefD="$( rigRefusalId "$rigTmp/k1" )"
 rigOp "$rigTmp/k2" --intern-op-permission-grant-open human-owner --session-id sess-a --refusal-id "$rigRefD" --kind once
 printf -- '---\ntype: task\n---\n\nx\n' | rigOwnerBoardPut running "task-rig-item.md"
 rigOp "$rigTmp/k3" --intern-op-permission-grant-open human-owner --session-id sess-a --refusal-id "$rigRefD" --kind task --task task-rig-item
-rigAssert "a contact is granted for a session or for the contact, not once and not for a task: refused, no grant" "$( LC_ALL=C grep -c 'is a contact, granted for a session' "$rigTmp/k2.err" ) $( LC_ALL=C grep -c 'is a contact, granted for a session' "$rigTmp/k3.err" ) $( LC_ALL=C grep -c ":$rigRefD\$" "$rigWs/.local/agents/sessions/sess-a/grants" )" "1 1 0"
+rigAssert "a contact is granted for a session or for the contact, not once and not for a task: refused, no grant" "$( grep -c 'is a contact, granted for a session' "$rigTmp/k2.err" ) $( grep -c 'is a contact, granted for a session' "$rigTmp/k3.err" ) $( LC_ALL=C grep -c ":$rigRefD\$" "$rigWs/.local/agents/sessions/sess-a/grants" )" "1 1 0"
 rigOp "$rigTmp/k4" --intern-op-permission-refusal-log keeper-x --session-id sess-a --tool dispatch --target job-21
 rigRefE="$( rigRefusalId "$rigTmp/k4" )"
 rigOp "$rigTmp/k5" --intern-op-permission-grant-open human-owner --session-id sess-a --refusal-id "$rigRefE" --kind contact
-rigAssert "the kind contact is for a contact's refusal alone" "$rigRc $( LC_ALL=C grep -c -- '--kind contact is for the refusal of a contact' "$rigTmp/k5.err" )" "1 1"
+rigAssert "the kind contact is for a contact's refusal alone" "$rigRc $( grep -c -- '--kind contact is for the refusal of a contact' "$rigTmp/k5.err" )" "1 1"
 rigOp "$rigTmp/k6" --intern-op-permission-grant-open keeper-x --session-id sess-a --refusal-id "$rigRefD" --kind contact
-rigAssert "the approver must hold what it approves: a member that holds nothing of it cannot grant it, rc 3, and nothing is written" "$rigRc $( LC_ALL=C grep -c '^NOT-HOLDS: keeper-x dispatch job-20' "$rigTmp/k6.out" ) $( rigKey "$rigPerson/alice-one.md" allows | LC_ALL=C grep -c 'job-20' )" "3 1 0"
+rigAssert "the approver must hold what it approves: a member that holds nothing of it cannot grant it, rc 3, and nothing is written" "$rigRc $( grep -c '^NOT-HOLDS: keeper-x dispatch job-20' "$rigTmp/k6.out" ) $( rigKey "$rigPerson/alice-one.md" allows | grep -c 'job-20' )" "3 1 0"
 
 echo "-- 5. --contact-access and the chain's listing --"
 rigSid=sess-zz
 rigTool "$rigTmp/a1" --contact-access alice-one --tool dispatch --target job-18
-rigAssert "a call the contact may ask for: the chain's own words, rc 0" "$rigRc $( LC_ALL=C cat "$rigTmp/a1.out" )" "0 GRANT: contact alice-one"
+rigAssert "a call the contact may ask for: the chain's own words, rc 0" "$rigRc $( cat "$rigTmp/a1.out" )" "0 GRANT: contact alice-one"
 rigTool "$rigTmp/a2" --contact-access alice-one --tool dispatch --target job-99
-rigAssert "a call it may not: NO-GRANT with the call, rc 1" "$rigRc $( LC_ALL=C cat "$rigTmp/a2.out" )" "1 NO-GRANT: contact:alice-one dispatch job-99"
+rigAssert "a call it may not: NO-GRANT with the call, rc 1" "$rigRc $( cat "$rigTmp/a2.out" )" "1 NO-GRANT: contact:alice-one dispatch job-99"
 rigSid=sess-a
 rigTool "$rigTmp/a3" --contact-access alice-one --tool dispatch --target job-17
 rigAssert "what a session grant allows, in that session" "$rigRc $( LC_ALL=C sed 's/refusal-[0-9a-f-]*/<ref>/' "$rigTmp/a3.out" )" "0 GRANT: session <ref>"
@@ -177,16 +177,16 @@ rigAssert "with no call: what it holds standing, a row each (the forged entry is
 rigTool "$rigTmp/a5" --contact-access nobody-at-all --tool dispatch --target x
 rigTool "$rigTmp/a6" --contact-access alice-one --tool dispatch
 rigTool "$rigTmp/a7" --contact-access alice-two
-rigAssert "a contact that is not recorded, a tool without its target: refused; a contact with nothing standing lists none" "$( LC_ALL=C grep -c 'no contact nobody-at-all is recorded' "$rigTmp/a5.err" ) $( LC_ALL=C grep -c -- '--tool and --target come together' "$rigTmp/a6.err" ) $( LC_ALL=C grep -c . "$rigTmp/a7.out" ) $( cat "$rigTmp/a7.rc" 2> /dev/null )" "1 1 0 "
+rigAssert "a contact that is not recorded, a tool without its target: refused; a contact with nothing standing lists none" "$( grep -c 'no contact nobody-at-all is recorded' "$rigTmp/a5.err" ) $( grep -c -- '--tool and --target come together' "$rigTmp/a6.err" ) $( LC_ALL=C grep -c . "$rigTmp/a7.out" ) $( cat "$rigTmp/a7.rc" 2> /dev/null )" "1 1 0 "
 rigOp "$rigTmp/a8" --intern-op-permission-contact-holds keeper-x ; rigRc8="$rigRc"
 rigOp "$rigTmp/a9" --intern-op-permission-contact-holds contact:nobody-at-all
-rigAssert "the chain's listing refuses a name that is no contact, and one that is not recorded" "$rigRc8 $( LC_ALL=C grep -c 'contact:<id>' "$rigTmp/a8.err" ) $rigRc $( LC_ALL=C grep -c 'not recorded' "$rigTmp/a9.err" )" "1 1 1 1"
+rigAssert "the chain's listing refuses a name that is no contact, and one that is not recorded" "$rigRc8 $( grep -c 'contact:<id>' "$rigTmp/a8.err" ) $rigRc $( grep -c 'not recorded' "$rigTmp/a9.err" )" "1 1 1 1"
 
 echo "-- 6. --escalate-contact --"
 rigAs=client-nrt ; rigSid=sess-e
 rigTool "$rigTmp/e1" --escalate-contact alice-two --tool dispatch --target job-30 --asked "Alice Two wants a job run for the rig."
-rigRefF="$( LC_ALL=C sed -n 's/^REFUSAL-ID: //p' "$rigTmp/e1.out" )"
-rigAssert "asked: the refusal id, rc 0" "$rigRc $( printf '%s' "$rigRefF" | LC_ALL=C grep -c '^refusal-' )" "0 1"
+rigRefF="$( sed -n 's/^REFUSAL-ID: //p' "$rigTmp/e1.out" )"
+rigAssert "asked: the refusal id, rc 0" "$rigRc $( printf '%s' "$rigRefF" | grep -c '^refusal-' )" "0 1"
 rigAssert "the refusal is the permission model's, recorded for the contact in the member's session" "$( rigKey "$rigWs/.local/agents/sessions/sess-e/$rigRefF.md" owner ) $( rigKey "$rigWs/.local/agents/sessions/sess-e/$rigRefF.md" tool ) $( rigKey "$rigWs/.local/agents/sessions/sess-e/$rigRefF.md" target )" "contact:alice-two dispatch job-30"
 rigAssert "the log of the contact says it, with the member, the call, the words and the refusal" "$( LC_ALL=C grep -c -E -- "-- client-nrt -- escalated: dispatch job-30: Alice Two wants a job run for the rig\. \(refusal $rigRefF\)\$" "$rigPerson/alice-two.md" )" "1"
 rigAssert "the way to ask, from the template: the one call of the existing escalation path on that refusal, and what his answer opens; this operation sent nothing itself" "$( rigHas "The refusal $rigRefF is recorded for the contact alice-two (Alice Two), in session sess-e. Ask the human-owner with \`RequestPermission refusal_id=$rigRefF reason=\"client-nrt asks about the contact alice-two: Alice Two wants a job run for the rig.\" task_ref=<the task this serves>\`." "$rigTmp/e1.out" ) $( rigHas 'His click or word opens the grant: for this session, or, with 👤, for the contact whatever the session.' "$rigTmp/e1.out" ) $( LC_ALL=C grep -c . "$rigTmp/curl.log" )" "1 1 0"
@@ -198,14 +198,14 @@ rigTool "$rigTmp/e4" --escalate-contact nobody-at-all --tool dispatch --target j
 rigTool "$rigTmp/e5" --escalate-contact alice-two --tool dispatch --target job-31
 rigTool "$rigTmp/e6" --escalate-contact alice-two --tool dispatch --target job-31 --asked "$( printf 'x%.0s' $(seq 1 401) )"
 rigTool "$rigTmp/e7" --escalate-contact alice-two --tool dispatch --target job-31 --asked x --soon
-rigAssert "from no member's session, with no session, for a contact not recorded, with the asked text missing or too long, with an option it does not know: each refused, no refusal recorded" "$( rigHas 'comes from no member' "$rigTmp/e2.err" ) $( rigHas 'names none: --session-id' "$rigTmp/e3.err" ) $( rigHas 'no contact nobody-at-all is recorded' "$rigTmp/e4.err" ) $( rigHas '--tool, --target and --asked are needed' "$rigTmp/e5.err" ) $( rigHas 'at most 400 characters' "$rigTmp/e6.err" ) $( rigHas 'unknown option: --soon' "$rigTmp/e7.err" ) $( ls "$rigWs/.local/agents/sessions/sess-e" | LC_ALL=C grep -c '^refusal-' )" "1 1 1 1 1 1 1"
+rigAssert "from no member's session, with no session, for a contact not recorded, with the asked text missing or too long, with an option it does not know: each refused, no refusal recorded" "$( rigHas 'comes from no member' "$rigTmp/e2.err" ) $( rigHas 'names none: --session-id' "$rigTmp/e3.err" ) $( rigHas 'no contact nobody-at-all is recorded' "$rigTmp/e4.err" ) $( rigHas '--tool, --target and --asked are needed' "$rigTmp/e5.err" ) $( rigHas 'at most 400 characters' "$rigTmp/e6.err" ) $( rigHas 'unknown option: --soon' "$rigTmp/e7.err" ) $( ls "$rigWs/.local/agents/sessions/sess-e" | grep -c '^refusal-' )" "1 1 1 1 1 1 1"
 
 echo "-- 7. --allow-contact: a member gives a contact what it holds --"
 rigAs=client-nrt ; rigSid=sess-e
 rigTool "$rigTmp/w1" --allow-contact alice-two --session-id sess-e --refusal-id "$rigRefF" --kind session
 rigAssert "a member that does not hold what the call is cannot give it: rc 3, the holders up the chain named, nothing granted" "$rigRc $( rigHas 'NOT-HOLDS: client-nrt dispatch job-30' "$rigTmp/w1.out" ) $( rigGrantCount ":$rigRefF\$" )" "3 1 0"
 rigTool "$rigTmp/w2" --escalate-contact alice-two --tool SendMessage --target rig-room --asked "Alice Two wants a note in the rig room."
-rigRefG="$( LC_ALL=C sed -n 's/^REFUSAL-ID: //p' "$rigTmp/w2.out" )"
+rigRefG="$( sed -n 's/^REFUSAL-ID: //p' "$rigTmp/w2.out" )"
 rigTool "$rigTmp/w3" --allow-contact alice-two --session-id sess-e --refusal-id "$rigRefG" --kind session
 rigAssert "one it holds (a tool of the team floor): given for the session, signed by the member and not by the human-owner" "$rigRc $( LC_ALL=C sed 's/refusal-[0-9a-f-]*/<ref>/' "$rigTmp/w3.out" ) $( LC_ALL=C grep -c "^session:SendMessage:rig-room:client-nrt:[0-9TZ]*:$rigRefG\$" "$rigWs/.local/agents/sessions/sess-e/grants" ) $( LC_ALL=C grep -c "human-owner:[0-9TZ]*:$rigRefG\$" "$rigWs/.local/agents/sessions/sess-e/grants" )" "0 GRANT: session <ref> 1 0"
 rigAssert "the log says who gave it, for which session" "$( LC_ALL=C grep -c -E -- "-- client-nrt -- allowed for the session sess-e: SendMessage rig-room \(refusal $rigRefG\)\$" "$rigPerson/alice-two.md" )" "1"
@@ -215,7 +215,7 @@ rigTool "$rigTmp/w5" --allow-contact alice-two --session-id sess-e --refusal-id 
 rigAssert "for the contact, standing: an allows: entry signed by the member" "$rigRc $( LC_ALL=C sed 's/refusal-[0-9a-f-]*/<ref>/' "$rigTmp/w5.out" ) $( rigKey "$rigPerson/alice-two.md" allows | LC_ALL=C sed -E 's/[0-9]{8}T[0-9]{6}Z/<time>/' )" "0 GRANT: contact <ref> contact:SendMessage:rig-room:client-nrt:<time>"
 rigSid=sess-nothing
 rigTool "$rigTmp/w6" --contact-access alice-two --tool SendMessage --target rig-room
-rigAssert "and read for the contact in any session" "$rigRc $( LC_ALL=C cat "$rigTmp/w6.out" )" "0 GRANT: contact alice-two"
+rigAssert "and read for the contact in any session" "$rigRc $( cat "$rigTmp/w6.out" )" "0 GRANT: contact alice-two"
 rigSid=sess-e
 rigTool "$rigTmp/w7" --allow-contact alice-one --session-id sess-e --refusal-id "$rigRefG" --kind session
 rigTool "$rigTmp/w8" --allow-contact alice-two --session-id sess-e --refusal-id refusal-nothing --kind session
@@ -239,7 +239,7 @@ rigTool "$rigTmp/b3" --contacted-by UNOBODY999
 rigAssert "a sender nobody recorded: the next step, rc 1" "$rigRc $( rigHas 'No contact is recorded for UNOBODY999.' "$rigTmp/b3.out" ) $( rigHas 'DistroAgentsContacts.fn.sh --collect-contact --id <slug> --name <name> --slack <team>:<slack-id>' "$rigTmp/b3.out" )" "1 1 1"
 rigAssert "and it names the tiers by their own words: nothing beyond Contact before the record, and no retired word" "$( rigHas 'Anything beyond Contact waits for that record' "$rigTmp/b3.out" ) $( LC_ALL=C grep -c -w -E 'Ingest|Basic|Partner|Recorded' "$rigTmp/b3.out" || : )" "1 0"
 rigTool "$rigTmp/b4" --contacted-by "alice"
-rigAssert "a value that names two contacts: the rows, and the way to say which, rc 1" "$rigRc $( LC_ALL=C grep -c '^contact' "$rigTmp/b4.out" ) $( rigHas 'names 2 contacts' "$rigTmp/b4.err" )" "1 2 1"
+rigAssert "a value that names two contacts: the rows, and the way to say which, rc 1" "$rigRc $( grep -c '^contact' "$rigTmp/b4.out" ) $( rigHas 'names 2 contacts' "$rigTmp/b4.err" )" "1 2 1"
 rigTool "$rigTmp/b5" --contacted-by U111ABC --slack-team other-team
 rigAssert "within a Slack team that is not the contact's: nobody recorded" "$rigRc" "1"
 rigTool "$rigTmp/b6" --reach-contact alice-one
@@ -263,18 +263,18 @@ rigTool "$rigTmp/t1" --contacted-by bare@nrt.example
 ## the ones below it. The old words ingest, basic, partner and recorded are retired: no tier is named by them, and a call giving one is refused.
 rigAssert "no tier on the record: the five tiers, each including the ones before it, and no word of a tier the record does not give" "$( rigHas 'A request is in one of five tiers, each including the ones before it. Moot, always: read and understand it. Contact, no record needed: conversation, public information, consultation, expertise, nothing long-running or costly committed.' "$rigTmp/t1.out" ) $( rigHas 'This contact is a client.' "$rigTmp/t1.out" ) $( rigHas 'nothing standing, so Moot and Contact only' "$rigTmp/t1.out" )" "1 0 1"
 rigTool "$rigTmp/t2r" --collect-contact --id bare-one --tier partner --reached-by client-nrt
-rigAssert "partner, a retired word: refused with the five words, and no tier is stored" "$rigRc $( rigHas '--tier is tier-moot, tier-contact, tier-client, tier-admin and tier-owner: partner' "$rigTmp/t2r.err" ) $( LC_ALL=C sed -n 's/^tier: //p' "$rigPerson/bare-one.md" )" "1 1 "
+rigAssert "partner, a retired word: refused with the five words, and no tier is stored" "$rigRc $( rigHas '--tier is tier-moot, tier-contact, tier-client, tier-admin and tier-owner: partner' "$rigTmp/t2r.err" ) $( sed -n 's/^tier: //p' "$rigPerson/bare-one.md" )" "1 1 "
 rigTool "$rigTmp/t2" --collect-contact --id bare-one --tier tier-client --reached-by client-nrt
-rigAssert "the owner sets tier-client on a contact recorded already: tier-client is stored" "$rigRc $( LC_ALL=C sed -n 's/^tier: //p' "$rigPerson/bare-one.md" )" "0 tier-client"
+rigAssert "the owner sets tier-client on a contact recorded already: tier-client is stored" "$rigRc $( sed -n 's/^tier: //p' "$rigPerson/bare-one.md" )" "0 tier-client"
 rigTool "$rigTmp/t3" --contacted-by bare@nrt.example
 rigAssert "client: the tier's whole rules, every tier below it named, and what client never covers" "$( rigHas 'This contact is a client. Every tier below is open to it, and Client besides.' "$rigTmp/t3.out" ) $( rigHas '- Moot, always: read and understand it.' "$rigTmp/t3.out" ) $( rigHas '- Contact, no record needed: conversation, public information, consultation, expertise, nothing long-running or costly committed.' "$rigTmp/t3.out" ) $( rigHas '- Client: talk about what the team does, politely and in a friendly way, and give a little help. Do small research or investigation for it.' "$rigTmp/t3.out" ) $( rigHas 'Client never covers credentials or client-confidential material. A client changes a project, the board or the team'"'"'s work only through escalation to the human-owner.' "$rigTmp/t3.out" ) $( rigHas 'A request is in one of five tiers.' "$rigTmp/t3.out" ) $( rigHas 'nothing standing, so Moot, Contact and Client only' "$rigTmp/t3.out" )" "1 1 1 1 1 0 1"
 rigTool "$rigTmp/t4r" --collect-contact --id bare-one --tier recorded --correct --reached-by client-nrt
-rigAssert "recorded, a retired word: refused with the five words, and the tier it has stays" "$rigRc $( rigHas '--tier is tier-moot, tier-contact, tier-client, tier-admin and tier-owner: recorded' "$rigTmp/t4r.err" ) $( LC_ALL=C sed -n 's/^tier: //p' "$rigPerson/bare-one.md" )" "1 1 tier-client"
+rigAssert "recorded, a retired word: refused with the five words, and the tier it has stays" "$rigRc $( rigHas '--tier is tier-moot, tier-contact, tier-client, tier-admin and tier-owner: recorded' "$rigTmp/t4r.err" ) $( sed -n 's/^tier: //p' "$rigPerson/bare-one.md" )" "1 1 tier-client"
 rigTool "$rigTmp/t4" --collect-contact --id bare-one --tier tier-admin --correct --reached-by client-nrt
 rigTool "$rigTmp/t5" --contacted-by bare@nrt.example
 rigAssert "tier-admin: the tiers below it, and what admin adds" "$( rigHas 'This contact is an admin. Every tier below is open to it, and Admin besides.' "$rigTmp/t5.out" ) $( rigHas '- Admin: what affects the board, dispatches jobs or asks for internal information, and only what the access above names.' "$rigTmp/t5.out" ) $( rigHas 'nothing standing, so Moot, Contact, Client and Admin only' "$rigTmp/t5.out" ) $( rigHas 'This contact is a client.' "$rigTmp/t5.out" )" "1 1 1 0"
 rigTool "$rigTmp/t6" --collect-contact --id bare-one --tier gold --reached-by client-nrt
-rigAssert "a value that is neither: refused, and the tier it has stays" "$rigRc $( LC_ALL=C sed -n 's/^tier: //p' "$rigPerson/bare-one.md" )" "1 tier-admin"
+rigAssert "a value that is neither: refused, and the tier it has stays" "$rigRc $( sed -n 's/^tier: //p' "$rigPerson/bare-one.md" )" "1 tier-admin"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONTACTS ACCESS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

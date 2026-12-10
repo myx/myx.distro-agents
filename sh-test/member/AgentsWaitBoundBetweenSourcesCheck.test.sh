@@ -103,12 +103,12 @@ rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line, or none
 }
 rigNeverRead(){ ## result name -- the WAIT-NEVER-READ line, or none
 	local neverLine
-	neverLine="$( LC_ALL=C sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/$1.out" | head -1 )"
+	neverLine="$( sed -n 's/^WAIT-NEVER-READ: //p' "$rigTmp/$1.out" | head -1 )"
 	printf '%s' "${neverLine:-none}"
 }
 
 rigArrivals(){ ## result name -- the sources that arrived, in order, space separated
-	LC_ALL=C sed -n 's/^# arrived on: //p' "$rigTmp/$1.out" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	sed -n 's/^# arrived on: //p' "$rigTmp/$1.out" | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 echo "-- 1. a bound that passes in the first probe, which found something: the source after it is read too --"
 rigWait w1 1 yes no

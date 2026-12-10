@@ -52,14 +52,14 @@ rigAssert(){
 }
 echo "-- 1. the control: no bound, every record is a row --"
 rigAll="$( rigRows "" )"
-rigAssert "three rows without a bound" "$( printf '%s\n' "$rigAll" | LC_ALL=C awk 'NF { n++ } END { print n + 0 }' )" "3"
+rigAssert "three rows without a bound" "$( printf '%s\n' "$rigAll" | awk 'NF { n++ } END { print n + 0 }' )" "3"
 echo "-- 2. the bound leaves the old closed record out and keeps the old started one --"
 rigBounded="$( rigRows 3600 )"
-rigAssert "two rows with a one-hour bound" "$( printf '%s\n' "$rigBounded" | LC_ALL=C awk 'NF { n++ } END { print n + 0 }' )" "2"
-rigAssert "the old started record is kept" "$( printf '%s\n' "$rigBounded" | LC_ALL=C awk -F'\t' '$1 == "rig-old-started" { n++ } END { print n + 0 }' )" "1"
-rigAssert "the old closed record is left out" "$( printf '%s\n' "$rigBounded" | LC_ALL=C awk -F'\t' '$1 == "rig-old-closed" { n++ } END { print n + 0 }' )" "0"
+rigAssert "two rows with a one-hour bound" "$( printf '%s\n' "$rigBounded" | awk 'NF { n++ } END { print n + 0 }' )" "2"
+rigAssert "the old started record is kept" "$( printf '%s\n' "$rigBounded" | awk -F'\t' '$1 == "rig-old-started" { n++ } END { print n + 0 }' )" "1"
+rigAssert "the old closed record is left out" "$( printf '%s\n' "$rigBounded" | awk -F'\t' '$1 == "rig-old-closed" { n++ } END { print n + 0 }' )" "0"
 echo "-- 3. the recent record is a row either way --"
-rigAssert "the recent record survives the bound" "$( printf '%s\n' "$rigBounded" | LC_ALL=C awk -F'\t' '$1 == "rig-recent" { n++ } END { print n + 0 }' )" "1"
+rigAssert "the recent record survives the bound" "$( printf '%s\n' "$rigBounded" | awk -F'\t' '$1 == "rig-recent" { n++ } END { print n + 0 }' )" "1"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWNED RECORD ROWS BOUND CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1
 fi

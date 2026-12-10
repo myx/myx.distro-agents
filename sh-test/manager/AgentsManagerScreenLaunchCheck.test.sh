@@ -83,25 +83,25 @@ rigKeysNamed(){ ## cells name -- `keys: ENTER start` where the status line names
 	case "$( rigVal "${1}Status" ) " in *" ENTER Start "*) printf 'keys: ENTER start' ;; esac
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
 }
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' | grep -c -F -- "$2" || :
 }
 rigLooks(){ ## tag, line counted from 1, the cells from and to counted from 1 -- how those cells are drawn
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -n "${2}p" | LC_ALL=C cut -c"$3-$4"
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigStarts(){ ## how many times the operation that starts a session was started, whatever its arguments
-	LC_ALL=C grep -c -- '^--spawn-session' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -- '^--spawn-session' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigStartWords(){ ## number -- the arguments of that start of the operation that starts a session, each between brackets
 	LC_ALL=C grep -F -- '[--spawn-session]' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C sed -n "${1}p"
 }
 rigOthers(){ ## how many starts were none of the operations this screen may call here (the slots of a routine are asked before its form): the list of the team is read while a dialog that offers members is open. The list of the locations, which every start of the screen reads, is not counted.
-	LC_ALL=C grep -c -v -e '^--manager-session-list' -e '^--manager-routine-list --facts-only$' -e '^--spawn-session' -e '^--manager-routine-slots ' -e '^--manager-team-member-list$' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-list' -e '^--manager-routine-list --facts-only$' -e '^--spawn-session' -e '^--manager-routine-slots ' -e '^--manager-team-member-list$' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigType(){ ## text -- the keys that type it, one a character
 	local typeText="$1" typeKeys="" typeChar
@@ -208,7 +208,7 @@ rigAssert "a broken file: what the operation says of it, and no key" "$( rigVal 
 
 echo "-- Enter twice starts a routine under its own name --"
 rigCase start
-rigBoxHas(){ printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || : ; } ## tag, text -- how many lines of that drawing of a dialog hold the text
+rigBoxHas(){ printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || : ; } ## tag, text -- how many lines of that drawing of a dialog hold the text
 rigScript <<RIGSCRIPT
 keys DOWN DOWN ENTER
 wait list 30
@@ -243,11 +243,11 @@ rigAssert "the dialog says what will be started, and as whom"        "$( rigBoxH
 rigAssert "its fields are what the session is to work on and its name, over Start and Cancel" "$( rigBoxHas d '║   Comments/Scope ' ) $( rigBoxHas d '║   Name of the session, or none ' ) $( rigBoxHas d ' »Start« ▅   Cancel  ▅' ) $( rigBoxHas d 'With no name the session shows by its id.' )" "1 1 1 1"
 rigAssert "until Enter is pressed again nothing is started"          "[$( rigVal waiting.dialog )] $( rigVal waiting.calls ) [$( rigVal waiting.reading )]" "[routine:task|] 0 []"
 ## The bottom line is the command line, with the last notice cut at its right, so a notice is checked by its start.
-rigAssert "Enter again starts it, beside the screen"                 "[$( rigVal started.dialog )] $( rigVal started.reading ) $( [ "$( printf '%s' "$( rigVal started.notice )" | LC_ALL=C grep -c 'start asked of the tool' )" -gt 0 ] && printf 1 || printf 0 )" "[] action:launch:$rigDaily 1"
+rigAssert "Enter again starts it, beside the screen"                 "[$( rigVal started.dialog )] $( rigVal started.reading ) $( [ "$( printf '%s' "$( rigVal started.notice )" | grep -c 'start asked of the tool' )" -gt 0 ] && printf 1 || printf 0 )" "[] action:launch:$rigDaily 1"
 rigAssert "the operation is called once, with that routine and the name daily" "$( rigStarts ) [$( rigStartWords 1 )]" "1 [[--spawn-session][--routine][$rigDaily][--session-name-or-comment][daily]]"
 rigAssert "nothing goes to its standard input, and nothing else is called" "$( rigInput '' ) $( rigOthers )" "none 0"
 rigAssert "the bottom line is the command line: it carries actions, never the message first, and and no message of the last operation" \
-	"$( [ -n "$( rigVal answeredRow )" ] && printf 1 || printf 0 ):$( [ "$( printf '%s' "$( rigVal answeredRow )" | LC_ALL=C grep -c 'started: session' )" -eq 0 ] && printf 1 || printf 0 )" "1:1"
+	"$( [ -n "$( rigVal answeredRow )" ] && printf 1 || printf 0 ):$( [ "$( printf '%s' "$( rigVal answeredRow )" | grep -c 'started: session' )" -eq 0 ] && printf 1 || printf 0 )" "1:1"
 rigAssert "the left pane shows what the operation printed: the session, its name, the routine, the members" "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )][$( rigPane a 6 )][$( rigPane a 7 )]" \
 	"[ the start, answered 02:30:00:][ session   $rigNew][ name      daily][ routine   $rigDaily][ members   magic-coordinator, magic-librarian]"
 rigAssert "and what it noted, then the routine as before" "[$( rigPane a 8 )][$( rigPane a 9 )][$( rigPane a 10 )]" "[ note      spawn-session: added magic-librarian: the rig says so][][ magic-coordinator.daily.routine — the daily meeting]"
@@ -332,7 +332,7 @@ RIGSCRIPT
 rigAssert "Esc closes the line: nothing is started, and the bottom line is empty" "[$( rigVal esc.dialog )] [$( rigVal escLine )] $( rigVal esc.selected )" "[] [] magic-coordinator/$rigDaily"
 rigAssert "Enter on a routine that cannot be started opens the information box: the routine, who executes it, and why" "$( rigVal discuss.selected ) [$( rigVal discuss.dialog )] [$( rigVal discuss.dialogTitle )] [$( rigVal discuss.dialogHolds )]" \
 	"magic-team/magic-team.discuss.routine.md [information:ok|] [The routine is not started] [magic-team.discuss cannot be started from here. / routine: magic-team.discuss.routine.md / owner: magic-team / executors: magic-team / start: not-startable / why: its executors, magic-team, is any member: the session spawner starts it only with members named]"
-rigAssert "the box sets its facts out, the reason broken to the box with its underscores as spaces, over one button" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^discussBox|' | LC_ALL=C grep -c -F -e '║   routine   magic-team.discuss.routine.md ' -e '║   executors magic-team ' -e '║   why       its executors, magic-team, is any member: the session ' -e '║             starts it only with members named ' -e ' »OK« ▅' )" "5"
+rigAssert "the box sets its facts out, the reason broken to the box with its underscores as spaces, over one button" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^discussBox|' | grep -c -F -e '║   routine   magic-team.discuss.routine.md ' -e '║   executors magic-team ' -e '║   why       its executors, magic-team, is any member: the session ' -e '║             starts it only with members named ' -e ' »OK« ▅' )" "5"
 rigAssert "the box says it and the status line does not; Enter closes it" "[$( rigVal discuss.notice )] [$( rigVal closed.dialog )] [$( rigVal closed.notice )]" "[] [] []"
 rigAssert "Right on it opens no box and dives nowhere: it pages down, as in every list" "$( rigVal right.path ) [$( rigVal right.dialog )] $( [ "$( rigVal right.index )" -gt "$( rigVal closed.index )" ] && echo down )" "magic-team/launch [] down"
 rigAssert "a click on it while it is selected, the click that opens, too" "$( rigVal click.selected ) [$( rigVal click.dialog )] [$( rigVal click.dialogTitle )]" "magic-team/magic-team.discuss.routine.md [information:ok|] [The routine is not started]"
@@ -484,7 +484,7 @@ rigAssert "Start Standalone Session: one member in a list, the goal, the name" "
 rigAssert "Start Work-Duty Session: one member, comments or scope that may stay empty" "[$( rigVal duty.dialog )] [$( rigVal duty.dialogTitle )] $( rigBoxHas d '║   Comments/Scope ' )" "[pad-work-duty:goal|] [Start Work-Duty Session] 1"
 rigAssert "Start Routine Session: the routines to choose from, one chosen, and Next in place of Start" "[$( rigVal rou.dialog )] [$( rigVal rou.dialogTitle )] $( rigBoxHas r '║   Routine ' ) $( rigBoxHas r 'choose one' ) $( rigBoxHas r 'magic-coordinator.daily' ) $( rigBoxHas r 'Next' ) $( rigBoxHas r 'Prompt' )" "[pad-routine:routine|] [Start Routine Session] 1 1 1 1 0"
 rigAssert "Free Prompt: one member for now, the prompt, the name" "[$( rigVal free.dialog )] [$( rigVal free.dialogTitle )] $( rigBoxHas f '║   Prompt ' ) $( rigBoxHas f '║   Member ' )" "[pad-free:prompt|] [Free Prompt] 1 1"
-rigAssert "opening a form starts nothing" "$( rigStarts ) $( LC_ALL=C grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : )" "0 0"
+rigAssert "opening a form starts nothing" "$( rigStarts ) $( grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : )" "0 0"
 
 echo "-- a coworking start: the first member is asked for, the others after --also, the goal after --goal --"
 rigMembersCase padCow
@@ -501,7 +501,7 @@ wait action 30
 RIGSCRIPT
 rigAssert "the dialog holds the goal and the name" "[$( rigVal typed.dialog )]" "[pad-coworking:name|monday]"
 rigAssert "the operation is called once: the first member checked, the kind, the others after --also, the goal, the name" "$( LC_ALL=C grep -c -F -- '[--manager-spawn-member]' "$MANAGER_SCREEN_RIG/words" || : ) [$( LC_ALL=C grep -F -- '[--manager-spawn-member]' "$MANAGER_SCREEN_RIG/words" )]" "1 [[--manager-spawn-member][magic-coordinator][--session-name-or-comment][monday][--kind][coworking][--also][magic-tester][--goal][the plan for Monday]]"
-rigAssert "the start is asked beside the screen, and the status line says so" "[$( rigVal started.dialog )] $( [ "$( printf '%s' "$( rigVal started.notice )" | LC_ALL=C grep -c 'start asked of the tool' )" -gt 0 ] && printf 1 || printf 0 )" "[] 1"
+rigAssert "the start is asked beside the screen, and the status line says so" "[$( rigVal started.dialog )] $( [ "$( printf '%s' "$( rigVal started.notice )" | grep -c 'start asked of the tool' )" -gt 0 ] && printf 1 || printf 0 )" "[] 1"
 
 echo "-- a coworking start with no member checked, and no goal, starts nothing --"
 rigMembersCase padCowNone
@@ -514,7 +514,7 @@ keys TAB TAB SPACE
 get none
 box n
 RIGSCRIPT
-rigAssert "the form refuses inside itself, in one line, and nothing is called" "[$( rigVal none.dialog )] [$( rigVal none.dialogSays )] $( LC_ALL=C grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : )" "[pad-coworking:members|] [no member is checked: check one at least, with Space] 0"
+rigAssert "the form refuses inside itself, in one line, and nothing is called" "[$( rigVal none.dialog )] [$( rigVal none.dialogSays )] $( grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : )" "[pad-coworking:members|] [no member is checked: check one at least, with Space] 0"
 
 echo "-- a routine session: the routine is chosen on the first page, the routine's own start is the next --"
 rigMembersCase padRoutine
@@ -532,11 +532,11 @@ get next
 box nx
 RIGSCRIPT
 rigAssert "Next with no routine chosen is refused inside the form, and the form stays" "[$( rigVal none.dialog )] [$( rigVal none.dialogSays )]" "[pad-routine:routine|] [nothing is started: no routine is chosen]"
-rigAssert "with a routine chosen the routine's own start follows the form (it asks the tooling for the slots), and nothing is started yet" "[$( rigVal next.dialog )] [$( rigVal next.dialogTitle )] $( rigStarts ) $( LC_ALL=C grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : )" "[routine-slots-wait:cancel|] [Start the routine] 0 0"
+rigAssert "with a routine chosen the routine's own start follows the form (it asks the tooling for the slots), and nothing is started yet" "[$( rigVal next.dialog )] [$( rigVal next.dialogTitle )] $( rigStarts ) $( grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : )" "[routine-slots-wait:cancel|] [Start the routine] 0 0"
 
 echo "-- standalone, work-duty and free: one member, the kind, the goal or the prompt --"
 rigPadWords(){ ## the arguments of the call of the operation that starts a member, each between brackets
-	LC_ALL=C grep -F -- '[--manager-spawn-member]' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C sed -n "1p"
+	LC_ALL=C grep -F -- '[--manager-spawn-member]' "$MANAGER_SCREEN_RIG/words" | sed -n "1p"
 }
 rigPadStart(){ ## case, steps down to the row of the kind, what is typed (none: nothing) -- one start of that kind in a fresh rig
 	rigMembersCase "$1"
@@ -572,7 +572,7 @@ rigAssert "free with a member: --kind free and no --goal; the prompt goes on the
 
 echo "-- a free prompt to no member: a plain agent, through its own operation, the prompt on its standard input --"
 rigPadStart padFreeNone "DOWN DOWN DOWN DOWN DOWN" 'look at the index'
-rigAssert "free with none chosen: --manager-spawn-agent and no word of a member, no --kind; the prompt on standard input, whole" "[$( LC_ALL=C grep -F -- '[--manager-spawn-agent]' "$MANAGER_SCREEN_RIG/words" )] $( printf '%s\n' 'look at the index' | cmp -s - "$MANAGER_SCREEN_RIG/stdin.--manager-spawn-agent" && echo same ) $( LC_ALL=C grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : )" "[[--manager-spawn-agent]] same 0"
+rigAssert "free with none chosen: --manager-spawn-agent and no word of a member, no --kind; the prompt on standard input, whole" "[$( LC_ALL=C grep -F -- '[--manager-spawn-agent]' "$MANAGER_SCREEN_RIG/words" )] $( printf '%s\n' 'look at the index' | cmp -s - "$MANAGER_SCREEN_RIG/stdin.--manager-spawn-agent" && echo same ) $( grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : )" "[[--manager-spawn-agent]] same 0"
 
 echo "-- a second work-duty of a member: the tooling refuses it, and the screen shows the refusal and starts nothing else --"
 ## one duty session a member is the tooling's rule (--manager-spawn-member checks the member's duty record); the form draws the refusal and does not decide it
@@ -589,7 +589,7 @@ get failed
 show f
 RIGSCRIPT
 rigAssert "the refusal of the operation stands in a box, whole, with the operation that was asked" "[$( rigVal failed.dialogTitle )] $( rigBoxHas f 'rig said fail' ) $( rigBoxHas f 'work-duty' )" "[The start failed] 2 1"
-rigAssert "the operation was asked once, and nothing was joined or started instead" "$( LC_ALL=C grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : ) $( rigStarts ) $( LC_ALL=C grep -c -- 'join-session' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0 0"
+rigAssert "the operation was asked once, and nothing was joined or started instead" "$( grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : ) $( rigStarts ) $( grep -c -- 'join-session' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0 0"
 
 echo "-- a free prompt with no prompt starts nothing --"
 rigMembersCase padFreeEmpty
@@ -601,7 +601,7 @@ wait list 30
 keys TAB TAB SPACE
 get empty
 RIGSCRIPT
-rigAssert "the form refuses inside itself and nothing is called" "[$( rigVal empty.dialog )] [$( rigVal empty.dialogSays )] $( LC_ALL=C grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : )" "[pad-free:prompt|] [nothing is started: the prompt is empty] 0"
+rigAssert "the form refuses inside itself and nothing is called" "[$( rigVal empty.dialog )] [$( rigVal empty.dialogSays )] $( grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || : )" "[pad-free:prompt|] [nothing is started: the prompt is empty] 0"
 
 echo "-- a routine whose executors ask which member: a required select for each, none chosen for the user, even with one candidate --"
 rigSlotsCase(){ ## name -- a fresh rig whose list holds one routine that asks `keeper-?` and `partner-?`, and the slots the tooling gives for it

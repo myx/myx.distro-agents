@@ -150,7 +150,7 @@ rigSystemBytes(){ ## request file -- everything before the first message: model,
 	head -c "$( rigOffset "$1" '"role":"user"' )" "$1"
 }
 rigDiffAt(){ ## request file, request file -- the 0-based byte of their first difference
-	cmp -l "$1" "$2" 2>/dev/null | sed -n 1p | LC_ALL=C awk '{ print $1 - 1 ; }'
+	cmp -l "$1" "$2" 2>/dev/null | sed -n 1p | awk '{ print $1 - 1 ; }'
 }
 rigSessionAt(){ ## request file -- the first byte of the session layer: the work-duty dispatch, the routine, the task's reads, the run notes
 	local sessionStart="$( rigOffset "$1" '## Work-duty dispatch --' )"
@@ -182,8 +182,8 @@ rigAssert "and it does not hold either member's own words: the member label is t
 rigAssert "the member label names the member and follows the team layer"         "$( rigCount "$rigA1" '## Your role -- the same for every session of rig-a' ):$( rigCount "$rigB1" '## Your role -- the same for every session of rig-b' )" "1:1"
 rigAssert "the request puts the tool floor before the messages, so the floor is inside the shared prefix" \
 	"$( [ -n "$( rigOffset "$rigA1" '"tools":[' )" ] && [ -n "$( rigOffset "$rigA1" '"messages":[' )" ] && [ "$( rigOffset "$rigA1" '"tools":[' )" -lt "$( rigOffset "$rigA1" '"messages":[' )" ] && printf before )" before
-rigToolsA="$( LC_ALL=C sed -e 's/.*"tools":\[//' -e 's/\],"messages":.*//' "$rigA1" )"
-rigToolsB="$( LC_ALL=C sed -e 's/.*"tools":\[//' -e 's/\],"messages":.*//' "$rigB1" )"
+rigToolsA="$( sed -e 's/.*"tools":\[//' -e 's/\],"messages":.*//' "$rigA1" )"
+rigToolsB="$( sed -e 's/.*"tools":\[//' -e 's/\],"messages":.*//' "$rigB1" )"
 rigAssert "the tool floor is the same bytes for two different members"            "$( [ -n "$rigToolsA" ] && [ "$rigToolsA" = "$rigToolsB" ] && printf same || printf differ )" same
 rigAssert "the first difference of two members is after the tool floor and at the member label" \
 	"$( [ "$rigDiffAB" -ge "$( rigOffset "$rigA1" '## Your role -- the same for every session of ' )" ] && [ "$rigDiffAB" -ge "$( rigOffset "$rigA1" '"messages":[' )" ] && printf after-floor )" after-floor
@@ -201,7 +201,7 @@ rigAssert "the section read is labelled as this session's, after the member laye
 	"$( [ "$( rigLastOffset "$rigAsec" 'RIG-TEAM-SECTION-ONE' )" -gt "$( rigOffset "$rigAsec" 'RIG-A-ARMED-LINE-119' )" ] && [ "$( rigLastOffset "$rigAsec" 'RIG-TEAM-SECTION-ONE' )" -gt "$( rigOffset "$rigAsec" '## This session -- what its task tells you to read' )" ] && printf in-session )" in-session
 rigPrefixAsec="$( head -c "$( rigSessionAt "$rigAsec" )" "$rigAsec" )"
 rigAssert "no byte of the run (its spawn id, sandbox, session, dispatch) is before the session layer" \
-	"$( printf '%s' "$rigPrefixAsec" | LC_ALL=C grep -c -E 'spawn\.a-armed-sec|a-armed-sec|/spawned/|RIG-TASK-A-SEC|DISPATCH-A-SEC' )" 0
+	"$( printf '%s' "$rigPrefixAsec" | grep -c -E 'spawn\.a-armed-sec|a-armed-sec|/spawned/|RIG-TASK-A-SEC|DISPATCH-A-SEC' )" 0
 
 echo "-- 2. member layer: two sessions of one member share team and member --"
 rigSpawn a-armed-2 rig-a "" "" 'DISPATCH-A-TWO
@@ -348,14 +348,14 @@ rigConsoleTemplate="$( printf '%s' "$rigHere"/*/AgentsConsoleShellScript.templat
 rigLegStart="$( LC_ALL=C grep -n -F 'if [ -n "$DAGC_ACCESS_WRITE_FLAG" ] ; then' "$rigConsoleTemplate" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1 )"
 rigLegEnd="$( LC_ALL=C grep -n -F 'elif [ -n "$DAGC_ACCESS_FLAG" ] ; then' "$rigConsoleTemplate" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1 )"
 rigLegBranch="$( [ -n "$rigLegStart" ] && [ -n "$rigLegEnd" ] && [ "$rigLegEnd" -gt "$rigLegStart" ] && sed -n "${rigLegStart},$(( rigLegEnd - 1 ))p" "$rigConsoleTemplate" )"
-rigAssert "the leg branch of the console names no sandbox path on the access flags"  "$( printf '%s' "$rigLegBranch" | LC_ALL=C grep -c 'MDAT_SPAWN_SANDBOX_ROOT' )" 0
-rigAssert "the console still names it for a non-leg client CLI, which has no harness of ours"  "$( LC_ALL=C grep -c 'DagcAccessAppend .*MDAT_SPAWN_SANDBOX_ROOT/' "$rigConsoleTemplate" )" 2
+rigAssert "the leg branch of the console names no sandbox path on the access flags"  "$( printf '%s' "$rigLegBranch" | grep -c 'MDAT_SPAWN_SANDBOX_ROOT' )" 0
+rigAssert "the console still names it for a non-leg client CLI, which has no harness of ours"  "$( grep -c 'DagcAccessAppend .*MDAT_SPAWN_SANDBOX_ROOT/' "$rigConsoleTemplate" )" 2
 
 echo "-- the Team+ and Member+ layers are real: the harness says so, and reads the files where the skillset keeps them --"
 ## the Team+ and Member+ files are optional: a skillset without them has no such layer
-rigAssert "the harness does not say there is no + layer" "$( LC_ALL=C grep -c -F 'There is no + layer' "$rigHarness" || : )" 0
-rigAssert "the Team+ file is read beside magic-team.armed.md, where the skillset keeps the team's files" "$( LC_ALL=C grep -c -F '/magic-team/magic-team.armed-extended.md' "$rigHarness" ):$( [ -f "${rigHere%/sh-lib}/skillset/magic-team/magic-team/magic-team.armed.md" ] && echo beside )" "2:beside"
-rigAssert "the Member+ layer is built from the member's reference files and reads no armed-extended file" "$( LC_ALL=C grep -c -F 'armed-extended' "$rigHere"/*/AgentsHarnessSkills.include || : ):$( LC_ALL=C grep -c -F 'AgentsHarnessMemberPlusText' "$rigHere"/*/AgentsHarnessSkills.include )" "0:2"
+rigAssert "the harness does not say there is no + layer" "$( grep -c -F 'There is no + layer' "$rigHarness" || : )" 0
+rigAssert "the Team+ file is read beside magic-team.armed.md, where the skillset keeps the team's files" "$( grep -c -F '/magic-team/magic-team.armed-extended.md' "$rigHarness" ):$( [ -f "${rigHere%/sh-lib}/skillset/magic-team/magic-team/magic-team.armed.md" ] && echo beside )" "2:beside"
+rigAssert "the Member+ layer is built from the member's reference files and reads no armed-extended file" "$( grep -c -F 'armed-extended' "$rigHere"/*/AgentsHarnessSkills.include || : ):$( grep -c -F 'AgentsHarnessMemberPlusText' "$rigHere"/*/AgentsHarnessSkills.include )" "0:2"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PROMPT CACHE LAYERS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

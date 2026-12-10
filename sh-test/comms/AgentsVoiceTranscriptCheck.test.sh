@@ -114,11 +114,11 @@ rigCacheThread(){ ## origin, install path, channel:ts, rendering file
 		bash -c '. "$1/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" ; AgentsToolsCommsCacheSlackThread keeper-myx "$3" "$4" false "$( date +%s )"' _ "$1" "$2" "$3" "$4" 2> "$rigTmp/stderr" )
 }
 rigCount(){ ## file, literal substring
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 
 rigOut="$( rigRead "$rigOriginIn" "$rigInstallIn" )" || rigOut="$rigOut"
-LC_ALL=C grep -q '^conversations.history ' "$rigScenario/calls" \
+grep -q '^conversations.history ' "$rigScenario/calls" \
 	|| rigRefuse "the conversation was never read through the fake curl, so nothing below would be measured"
 
 echo "-- a voice message, where the local AI feature is installed --"
@@ -127,7 +127,7 @@ rigAssert "the clip is read into text, in the place its file annotation stood" \
 rigAssert "the clip's own file annotation is gone, not left beside the words" \
 	"$( rigHas "$rigOut" '[file: FVOICE01' )" no
 rigAssert "the words come out on the line of that message, behind its ts and sender" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^1700000001\.000100 | UVOICEPERSON | \[voice transcript: these are the rig clip words\]' )" 1
+	"$( printf '%s\n' "$rigOut" | grep -c '^1700000001\.000100 | UVOICEPERSON | \[voice transcript: these are the rig clip words\]' )" 1
 rigAssert "the clip's bytes came from files.info's own download url, once" \
 	"$( rigCount "$rigScenario/calls" 'download https://files.slack.com/FVOICE01' )" 1
 rigAssert "the speech-to-text command was asked for that one clip, once" \
@@ -175,7 +175,7 @@ rigOut="$( rigRead "$rigOriginIn" "$rigInstallBroken" )" || rigOut="$rigOut"
 rigAssert "the message is marked untranscribed" "$( rigHas "$rigOut" '[voice: untranscribed]' )" yes
 rigAssert "the command was asked, once" "$( rigCount "$RIG_FEATURE_LOG" 'transcribe' )" 1
 rigAssert "and one line carries the reason the install gave" \
-	"$( LC_ALL=C grep -c 'the speech endpoint 127.0.0.1:8182 does not answer' "$rigTmp/stderr" )" 1
+	"$( grep -c 'the speech endpoint 127.0.0.1:8182 does not answer' "$rigTmp/stderr" )" 1
 
 echo "-- where the install is absent, the message stays marked untranscribed --"
 ## The words of a clip that was transcribed by the case above are kept for the member, so this case starts without them.
@@ -184,7 +184,7 @@ rm -rf "$rigWs/.local/agents/schedule/voice"
 rigOut="$( rigRead "$rigOriginIn" "$rigInstallOut" )" || rigOut="$rigOut"
 rigAssert "the message is marked untranscribed" "$( rigHas "$rigOut" '[voice: untranscribed]' )" yes
 rigAssert "and one line says why, where the rendering does not" \
-	"$( LC_ALL=C grep -c 'setup.feature-local-ai is not installed on this machine' "$rigTmp/stderr" )" 1
+	"$( grep -c 'setup.feature-local-ai is not installed on this machine' "$rigTmp/stderr" )" 1
 
  echo "-- and that costs one look, not one per message --"
 ## The state is kept beside the clip, as a transcript is, so a poll that hands the same message over again looks nothing up.

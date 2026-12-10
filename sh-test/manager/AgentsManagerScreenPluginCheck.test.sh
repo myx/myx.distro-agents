@@ -405,7 +405,7 @@ rigAssert "a plugin whose command takes the key of another in its view is refuse
 rigAssert "and the registries stay as they were" "$( rigVal kept )" "yes"
 rigAssert "a command that is only on rows of its own, with a key the generic command of the view has, is no clash" "$( rigVal layered )" "yes"
 rigAssert "a name registered twice is refused" "$( rigVal twice )" "PluginError"
-rigAssert "a plugin that names no app of the console is refused, and the refusal names it" "$( rigVal noapps | LC_ALL=C grep -c -e PluginError -e 'plugin rigrig declares no' )" "1"
+rigAssert "a plugin that names no app of the console is refused, and the refusal names it" "$( rigVal noapps | grep -c -e PluginError -e 'plugin rigrig declares no' )" "1"
 
 echo "-- 9. every app feature is a plugin --"
 rigAssert "the features are registered as plugins: the roots in the order of the list, Pending Questions second after the Dashboard, and the plugins that stand under Magic-Team (Agents), Launchpad among them" "$( rigVal ten ) / $( rigVal sections | cut -d' ' -f1-10 )" "dashboard pending magic-team activity launch team teamdata places consoles settings configuration manuals / dashboard pending magic-team places consoles workspace machine settings configuration features"

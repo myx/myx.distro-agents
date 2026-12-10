@@ -44,7 +44,7 @@ rigAssert(){ ## what is asserted, got, want
 
 ## The declared seat of a Declares block on stdin, one tool a line, sorted.
 rigDeclaredSeat(){
-	LC_ALL=C sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' | LC_ALL=C sort -u
+	sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' | LC_ALL=C sort -u
 }
 ## The origin seat as the code reads it, for a given workspace, one tool a line, sorted.
 rigOriginSeat(){ ## workspace holding the tooling origin
@@ -59,8 +59,8 @@ rigDisagreement(){ ## workspace holding the tooling origin
 	originsSeat="$( rigOriginSeat "$1" )"
 	declaredSeat="$( rigDeclaredSeat < "$rigOriginInf" )"
 	printf '%s\n%s\n' \
-		"$( LC_ALL=C comm -23 <( printf '%s\n' "$originsSeat" ) <( printf '%s\n' "$declaredSeat" ) | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ *$//' )" \
-		"$( LC_ALL=C comm -13 <( printf '%s\n' "$originsSeat" ) <( printf '%s\n' "$declaredSeat" ) | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ *$//' )"
+		"$( LC_ALL=C comm -23 <( printf '%s\n' "$originsSeat" ) <( printf '%s\n' "$declaredSeat" ) | LC_ALL=C tr '\n' ' ' | sed 's/ *$//' )" \
+		"$( LC_ALL=C comm -13 <( printf '%s\n' "$originsSeat" ) <( printf '%s\n' "$declaredSeat" ) | LC_ALL=C tr '\n' ' ' | sed 's/ *$//' )"
 }
 ## The Declares block of a project.inf, as a project of the rig carries it.
 rigDeclares(){ ## project.inf path
@@ -81,30 +81,30 @@ echo "-- 1. the seat names exactly the declared tools --"
 rigOriginWs="$( rigWorkspace origin "$( rigDeclares "$rigOriginInf" )" )" || rigRefuse "the origin's workspace could not be made"
 rigAssert "nothing the seat names is missing from the project.inf" "$( rigDisagreement "$rigOriginWs" | head -1 )" ""
 rigAssert "and nothing the project.inf names is missing from the seat" "$( rigDisagreement "$rigOriginWs" | tail -1 )" ""
-rigAssert "control: the instrument sees a full seat, not two empty ones" "$( rigDeclaredSeat < "$rigOriginInf" | LC_ALL=C grep -c . ):$( rigOriginSeat "$rigOriginWs" | LC_ALL=C grep -c . )" "$( rigDeclaredSeat < "$rigOriginInf" | LC_ALL=C grep -c . ):$( rigDeclaredSeat < "$rigOriginInf" | LC_ALL=C grep -c . )"
-rigAssert "control: the declared seat is not empty" "$( [ "$( rigDeclaredSeat < "$rigOriginInf" | LC_ALL=C grep -c . )" -gt 0 ] && printf full || printf empty )" "full"
+rigAssert "control: the instrument sees a full seat, not two empty ones" "$( rigDeclaredSeat < "$rigOriginInf" | grep -c . ):$( rigOriginSeat "$rigOriginWs" | grep -c . )" "$( rigDeclaredSeat < "$rigOriginInf" | grep -c . ):$( rigDeclaredSeat < "$rigOriginInf" | grep -c . )"
+rigAssert "control: the declared seat is not empty" "$( [ "$( rigDeclaredSeat < "$rigOriginInf" | grep -c . )" -gt 0 ] && printf full || printf empty )" "full"
 
 echo "-- 2. control: a workspace whose declares drop a tool is reported by name --"
-rigDropped="$( rigWorkspace dropped "$( rigDeclares "$rigOriginInf" | LC_ALL=C awk '!/:Wait \\$/ { print ; }' )" )" || rigRefuse "the dropped tool's workspace could not be made"
+rigDropped="$( rigWorkspace dropped "$( rigDeclares "$rigOriginInf" | awk '!/:Wait \\$/ { print ; }' )" )" || rigRefuse "the dropped tool's workspace could not be made"
 rigAssert "the tool the origin no longer names is reported" "$( rigDisagreement "$rigDropped" | head -1 )" ""
 rigAssert "and it is the one that was dropped" "$( rigDisagreement "$rigDropped" | tail -1 )" "Wait"
 
 echo "-- 3. control: a workspace whose declares add a tool is reported by name --"
-rigAdded="$( rigWorkspace added "$( rigDeclares "$rigOriginInf" | LC_ALL=C awk '{ print ; } /allow-tool:[*]:Skill \\$/ { print "\tmagic-team:permissions:workspace:*:allow-tool:*:RigExtraFloorTool \\" ; }' )" )" || rigRefuse "the added tool's workspace could not be made"
+rigAdded="$( rigWorkspace added "$( rigDeclares "$rigOriginInf" | awk '{ print ; } /allow-tool:[*]:Skill \\$/ { print "\tmagic-team:permissions:workspace:*:allow-tool:*:RigExtraFloorTool \\" ; }' )" )" || rigRefuse "the added tool's workspace could not be made"
 rigAssert "a tool the origin names and the code does not is reported" "$( rigDisagreement "$rigAdded" | head -1 )" "RigExtraFloorTool"
 rigAssert "and nothing is reported the other way" "$( rigDisagreement "$rigAdded" | tail -1 )" ""
 
 echo "-- 4. the seat is the workspace's own source project, never an installed copy under its .local --"
 mkdir -p "$rigOriginWs/.local/myx/myx.distro-agents" || rigRefuse "the installed copy's folder could not be made"
-printf 'Name: myx.distro-agents\n%s\n' "$( rigDeclares "$rigOriginInf" | LC_ALL=C awk '{ print ; } /allow-tool:[*]:Skill \\$/ { print "\tmagic-team:permissions:workspace:*:allow-tool:*:RigLocalOnlyTool \\" ; }' )" > "$rigOriginWs/.local/myx/myx.distro-agents/project.inf" || rigRefuse "the installed copy could not be written"
-rigAssert "a row only an installed copy holds is not a floor tool" "$( rigOriginSeat "$rigOriginWs" | LC_ALL=C grep -c 'RigLocalOnlyTool' )" "0"
+printf 'Name: myx.distro-agents\n%s\n' "$( rigDeclares "$rigOriginInf" | awk '{ print ; } /allow-tool:[*]:Skill \\$/ { print "\tmagic-team:permissions:workspace:*:allow-tool:*:RigLocalOnlyTool \\" ; }' )" > "$rigOriginWs/.local/myx/myx.distro-agents/project.inf" || rigRefuse "the installed copy could not be written"
+rigAssert "a row only an installed copy holds is not a floor tool" "$( rigOriginSeat "$rigOriginWs" | grep -c 'RigLocalOnlyTool' )" "0"
 
 echo "-- 5. a floor that reads empty fails the read, and a full one does not --"
-rigEmpty="$( rigWorkspace empty "$( rigDeclares "$rigOriginInf" | LC_ALL=C awk '!/allow-tool:[*]:/ { print ; }' )" )" || rigRefuse "the empty floor's workspace could not be made"
+rigEmpty="$( rigWorkspace empty "$( rigDeclares "$rigOriginInf" | awk '!/allow-tool:[*]:/ { print ; }' )" )" || rigRefuse "the empty floor's workspace could not be made"
 rigRead(){ ## workspace -- "<the reader's rc>:<how many lines of stderr say the floor was not read>"
 	local readRc=0 readErr
 	readErr="$( export MMDAPP="$1" ; bash -c '. "$1/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" ; AgentsToolsPermissionOriginFloorTools "$2"' _ "$rigOrigin" "$1" 2>&1 > /dev/null )" || readRc=$?
-	printf '%s:%s' "$readRc" "$( printf '%s\n' "$readErr" | LC_ALL=C grep -c 'team floor tools were not read' )"
+	printf '%s:%s' "$readRc" "$( printf '%s\n' "$readErr" | grep -c 'team floor tools were not read' )"
 }
 rigAssert "a workspace whose declares name no floor tool: rc 1 and it says so" "$( rigRead "$rigEmpty" )" "1:1"
 rigAssert "control: the full floor: rc 0 and nothing said" "$( rigRead "$rigOriginWs" )" "0:0"

@@ -43,7 +43,7 @@ rigAssert "and it is said plainly"  "$( rigReport magic-tester magic-coordinator
 
 echo "-- 2. control: an addressee whose run is alive is not named --"
 mkdir -p "$rigWs/.local/agents/spawned/rig-run"
-printf -- '---\nsession-id: rig-run\nspawn-id: rig-run\nhost: %s\nstatus: spawn-started\nowner: magic-tester\nrun-process: %s %s\n---\n\n# rig\n' "$( hostname -s 2> /dev/null || printf unknown )" "$$" "$( ps -o lstart= -p $$ 2>/dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; }' )" > "$rigWs/.local/agents/spawned/rig-run/rig-run.spawn.md"
+printf -- '---\nsession-id: rig-run\nspawn-id: rig-run\nhost: %s\nstatus: spawn-started\nowner: magic-tester\nrun-process: %s %s\n---\n\n# rig\n' "$( hostname -s 2> /dev/null || printf unknown )" "$$" "$( ps -o lstart= -p $$ 2>/dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; }' )" > "$rigWs/.local/agents/spawned/rig-run/rig-run.spawn.md"
 rigAssert "a live carry says nothing"        "$( rigReport magic-tester magic-coordinator )" ""
 
 echo "-- 3. control: the sender is never named --"

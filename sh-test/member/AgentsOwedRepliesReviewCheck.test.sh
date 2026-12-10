@@ -58,12 +58,12 @@ rigAssert(){ ## what is asserted, got, want
 	return 0
 }
 rigCalls(){ LC_ALL=C grep -c "^chat.getPermalink $1\$" "$rigScenario/calls" 2> /dev/null || : ; }
-rigRows(){ LC_ALL=C awk 'END { print NR + 0 ; }' "$rigStore" 2> /dev/null ; }
+rigRows(){ awk 'END { print NR + 0 ; }' "$rigStore" 2> /dev/null ; }
 rigDismissed(){ ## text -- how many rows of the dismissal record hold it, and 0 where the record is not there
 	if [ ! -f "$rigStore.dismissed" ] ; then printf 0 ; return 0 ; fi
-	LC_ALL=C awk -v want="$1" 'index( $0, want ) { count++ } END { print count + 0 ; }' "$rigStore.dismissed" ; }
+	awk -v want="$1" 'index( $0, want ) { count++ } END { print count + 0 ; }' "$rigStore.dismissed" ; }
 rigRow(){ ## ts -- 1 where the store holds a row of that ts
-	LC_ALL=C awk -v want="$1" 'index( $0, want ) { count++ } END { print ( count ? 1 : 0 ) ; }' "$rigStore" 2> /dev/null ; }
+	awk -v want="$1" 'index( $0, want ) { count++ } END { print ( count ? 1 : 0 ) ; }' "$rigStore" 2> /dev/null ; }
 rigHere(){ printf '{"ok":true,"permalink":"https://rig.invalid/archives/C0RIGTEAM1/p%s","channel":"C0RIGTEAM1"}\n' "${1//./}" > "$rigScenario/here.$1.json" ; }
 rigGone(){ rm -f "$rigScenario/here.$1.json" ; }
 rigAbsent(){ printf '{"ok":false,"error":"message_not_found"}\n' > "$rigScenario/here.$1.json" ; }
@@ -80,15 +80,15 @@ rigSeed \
 	"$( printf '1794216000\tslack:C0RIGTEAM1:1794217003.000000\tU0RIGBOT01\t[ask: aaaa-0004] another mirror line' )"
 : > "$rigScenario/calls"
 printf '' | MDAT_OWED_PROVE_MAX=2 AgentsToolsOwedRepliesNote "$rigMember" 1794217100
-rigAssert "two rows proved in one pass, and no more" "$( LC_ALL=C grep -c '^chat.getPermalink ' "$rigScenario/calls" )" "2"
+rigAssert "two rows proved in one pass, and no more" "$( grep -c '^chat.getPermalink ' "$rigScenario/calls" )" "2"
 printf '' | MDAT_OWED_PROVE_MAX=2 AgentsToolsOwedRepliesNote "$rigMember" 1794217200
 rigAssert "the second pass proves the other two, and asks about no row twice" \
-	"$( LC_ALL=C grep -c '^chat.getPermalink ' "$rigScenario/calls" )" "4"
+	"$( grep -c '^chat.getPermalink ' "$rigScenario/calls" )" "4"
 rigAssert "each of the four addresses was asked about once" \
 	"$( rigCalls 1794217000.000001 ):$( rigCalls 1794217001.000001 ):$( rigCalls 1794217002.000000 ):$( rigCalls 1794217003.000000 )" "1:1:1:1"
 rigAssert "the four rows stay, because every one of them answered that the message is there" "$( rigRows )" "4"
 printf '' | MDAT_OWED_PROVE_MAX=0 AgentsToolsOwedRepliesNote "$rigMember" 1794217300
-rigAssert "a bound of zero makes no call at all" "$( LC_ALL=C grep -c '^chat.getPermalink ' "$rigScenario/calls" )" "4"
+rigAssert "a bound of zero makes no call at all" "$( grep -c '^chat.getPermalink ' "$rigScenario/calls" )" "4"
 
 echo "-- 2. no row is dismissed on an answer that proves nothing --"
 rigSeed "$( printf '1794216000\tslack:C0RIGTEAM1:1794218000.000001\tU0RIGBOT01\t[ask: bbbb-0001] an ask Slack holds' )"
@@ -117,7 +117,7 @@ printf '# in C0RIGTEAM1\n1794216000.000001 | UPERSON01 | [reply-to: slack:C0RIGT
 rigAssert "the pass that shows the message once more leaves the store empty" "$( rigRows )" "0"
 AgentsToolsOwedRepliesClear "$rigMember" slack C0RIGTEAM1 1794219000.000001
 rigAssert "a second clear records no second dismissal" "$( rigDismissed 1794219000.000001 )" "1"
-rigAssert "and the block lists nothing for it" "$( MDAT_OWED_REPLY_SECONDS=0 AgentsToolsOwedRepliesPrint "$rigMember" 1794220000 '*' | LC_ALL=C grep -c '1794219000' )" "0"
+rigAssert "and the block lists nothing for it" "$( MDAT_OWED_REPLY_SECONDS=0 AgentsToolsOwedRepliesPrint "$rigMember" 1794220000 '*' | grep -c '1794219000' )" "0"
 
 echo "-- 4. a mention by account id counts only where a cache holds the id --"
 rigCached "-"
@@ -133,11 +133,11 @@ rigAssert "control: with the id cached the same message is owed" "$( rigRow 1794
 echo "-- 5. the human-owner's own event notice is not owed --"
 rigSeed
 printf '# in C0RIGTEAM1\n1794216000.000001 | UOWNERRIG | [reply-to: slack:C0RIGTEAM1:1794219300.000001] has joined the channel\n1794216010.000001 | UOWNERRIG | [reply-to: slack:C0RIGTEAM1:1794219310.000001] @%s please check the deploy\n' "$rigMember" > "$rigTmp/arrivals"
-rigAssert "control: the notice and his message are both in the rendering" "$( LC_ALL=C grep -c 'has joined the channel' "$rigTmp/arrivals" )" "1"
+rigAssert "control: the notice and his message are both in the rendering" "$( grep -c 'has joined the channel' "$rigTmp/arrivals" )" "1"
 printf '%s\n' "$( cat "$rigTmp/arrivals" )" | AgentsToolsOwedRepliesNote "$rigMember" 1794219400 2> /dev/null
 rigAssert "the human-owner's join notice is not owed" "$( rigRow 1794219300.000001 )" "0"
 rigAssert "control: his message that names the member is owed" "$( rigRow 1794219310.000001 )" "1"
-rigAssert "and the block lists that one message alone" "$( MDAT_OWED_REPLY_SECONDS=0 AgentsToolsOwedRepliesPrint "$rigMember" 1794220000 '*' | LC_ALL=C grep -c '^- ' )" "1"
+rigAssert "and the block lists that one message alone" "$( MDAT_OWED_REPLY_SECONDS=0 AgentsToolsOwedRepliesPrint "$rigMember" 1794220000 '*' | grep -c '^- ' )" "1"
 
 echo "-- 6. a legacy row is judged by the same rule --"
 rigSeed \
@@ -160,7 +160,7 @@ rigAssert "the message's own row stays, so the message is still owed once" "$( r
 rigSeed
 printf '# in C0RIGTEAM1\n1794216000.000001 | UPERSON01 | [reply-to: slack:C0RIGTEAM1:1794219900.000000] [ask: cccc-0001] Morning, team\n1794216000.000002 | UPERSON01 | [reply-to: slack:C0RIGTEAM1:1794219901.130819] [ask: cccc-0001] Morning, team\n' | AgentsToolsOwedRepliesNote "$rigMember" 1794220000 2> /dev/null
 rigAssert "one message that arrives under two ts values is noted once" \
-	"$( LC_ALL=C grep -c 'Morning, team' "$rigStore" )" "1"
+	"$( grep -c 'Morning, team' "$rigStore" )" "1"
 
 printf '\n%d passed, %d failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

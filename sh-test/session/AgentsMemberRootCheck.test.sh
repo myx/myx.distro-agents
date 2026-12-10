@@ -95,8 +95,8 @@ rigOne(){ ## name -- the pass, its output kept as $rigDir/<name>.out and .err
 	wait "$onePid"
 	rigOneRc=$?
 }
-rigDepReport(){ LC_ALL=C sed -n '1,60p' "$rigWs/.local/agents/board-dependencies.last" 2> /dev/null ; }
-rigReportHas(){ printf '%s\n' "$( rigDepReport )" | LC_ALL=C grep -c -F -- "$1" || : ; }
+rigDepReport(){ sed -n '1,60p' "$rigWs/.local/agents/board-dependencies.last" 2> /dev/null ; }
+rigReportHas(){ printf '%s\n' "$( rigDepReport )" | grep -c -F -- "$1" || : ; }
 
 echo "-- 1. an inherited data root is resolved again --"
 rigOne pass1
@@ -105,7 +105,7 @@ rigOne pass1
 ## the dependencies report is the product that only a pass which reached its board step writes.
 rigAssert "the pass ran: its answer is one its contract gives, and its board step wrote the report" \
 	"$( { [ "$rigOneRc" = 0 ] || [ "$rigOneRc" = 2 ] ; } && printf ran || printf other ):$( [ -s "$rigWs/.local/agents/board-dependencies.last" ] && printf report || printf none )" "ran:report"
-rigAssert "and it reported no error of its own" "$( LC_ALL=C grep -c -E 'ERROR' "$rigDir/pass1.err" || : )" "0"
+rigAssert "and it reported no error of its own" "$( grep -c -E 'ERROR' "$rigDir/pass1.err" || : )" "0"
 rigAssert "its report is written in the workspace's own state folder, whatever store was inherited" \
 	"$( [ -s "$rigWs/.local/agents/board-dependencies.last" ] && printf report )" "report"
 rigAssert "the report names the one edge of this workspace's own board" \

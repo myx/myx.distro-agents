@@ -109,7 +109,7 @@ rigWaitFor(){ ## seconds, test command...
 	while ! "$@" && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
 	"$@"
 }
-rigStarts(){ LC_ALL=C grep -c '^start ' "$rigDir/console.log" 2>/dev/null || printf 0 ; }
+rigStarts(){ grep -c '^start ' "$rigDir/console.log" 2>/dev/null || printf 0 ; }
 rigAtLeast(){ [ "$( "$2" )" -ge "$1" ] ; }
 
 echo "-- the guard refuses a workspace outside the rig tree --"
@@ -123,25 +123,25 @@ echo "-- a bound that fires --"
 rigScenario bounded 20 90
 rigLoopStart
 rigWaitFor 60 rigAtLeast 1 rigStarts || { cat "$rigDir/loop.err" >&2 ; rigRefuse "the loop never started a pass" ; }
-rigFirstPid="$( LC_ALL=C sed -n '1s/^start //p' "$rigDir/console.log" )"
-rigWaitFor 60 env LC_ALL=C grep -q 'MAIN_LOOP_LAST_OUTCOME=timed-out' "$rigDir/ws/.local/agents/main-loop.state"
-rigAssert "the state records timed-out"                "$( LC_ALL=C grep -c '^MAIN_LOOP_LAST_OUTCOME=timed-out$' "$rigDir/ws/.local/agents/main-loop.state" 2>/dev/null || printf 0 )" 1
+rigFirstPid="$( sed -n '1s/^start //p' "$rigDir/console.log" )"
+rigWaitFor 60 env grep -q 'MAIN_LOOP_LAST_OUTCOME=timed-out' "$rigDir/ws/.local/agents/main-loop.state"
+rigAssert "the state records timed-out"                "$( grep -c '^MAIN_LOOP_LAST_OUTCOME=timed-out$' "$rigDir/ws/.local/agents/main-loop.state" 2>/dev/null || printf 0 )" 1
 rigAssert "the hung pass is gone, its whole group with it" "$( kill -0 "$rigFirstPid" 2>/dev/null && printf alive || printf gone )" gone
 rigAssert "it never reached its own end"               "$( LC_ALL=C grep -c "^end $rigFirstPid$" "$rigDir/console.log" )" 0
-rigAssert "the ending is said on stderr"               "$( LC_ALL=C grep -c 'passed MAIN_LOOP_PASS_TIMEOUT_SECONDS=20 -- ending it' "$rigDir/loop.err" )" 1
-rigAssert "event-track is told"                        "$( LC_ALL=C grep -q -F 'Heartbeat pass timed out' "$rigDir/posted" 2>/dev/null && printf yes || printf no )" yes
+rigAssert "the ending is said on stderr"               "$( grep -c 'passed MAIN_LOOP_PASS_TIMEOUT_SECONDS=20 -- ending it' "$rigDir/loop.err" )" 1
+rigAssert "event-track is told"                        "$( grep -q -F 'Heartbeat pass timed out' "$rigDir/posted" 2>/dev/null && printf yes || printf no )" yes
 ## The live fault: it was a post of its own at the top of event-track. It is a tracking post
 ## about that pass, so it is a reply in the tracking thread that pass's start post opened,
 ## the one recorded for its session.
 rigTimedOutThread="$( cat "$rigDir/ws/.local/agents/sessions"/*/event-track.thread 2>/dev/null | head -1 )"
 rigAssert "as a reply in the tracking thread of the pass that timed out, once" \
-	"$( [ -n "$rigTimedOutThread" ] && printf recorded || printf none ):$( LC_ALL=C grep -c -F 'Heartbeat pass timed out' "$rigDir/posted" 2>/dev/null ):$( LC_ALL=C grep -F 'Heartbeat pass timed out' "$rigDir/posted" 2>/dev/null | LC_ALL=C grep -c -F "{\"channel\":\"${rigTimedOutThread%%:*}\"" ):$( LC_ALL=C grep -F 'Heartbeat pass timed out' "$rigDir/posted" 2>/dev/null | LC_ALL=C grep -c -F "\"thread_ts\":\"${rigTimedOutThread#*:}\"" )" "recorded:1:1:1"
+	"$( [ -n "$rigTimedOutThread" ] && printf recorded || printf none ):$( grep -c -F 'Heartbeat pass timed out' "$rigDir/posted" 2>/dev/null ):$( LC_ALL=C grep -F 'Heartbeat pass timed out' "$rigDir/posted" 2>/dev/null | grep -c -F "{\"channel\":\"${rigTimedOutThread%%:*}\"" ):$( LC_ALL=C grep -F 'Heartbeat pass timed out' "$rigDir/posted" 2>/dev/null | grep -c -F "\"thread_ts\":\"${rigTimedOutThread#*:}\"" )" "recorded:1:1:1"
 ## When it happened is a Slack date token, so each reader sees it in their own timezone: its
 ## epoch is this run's own time, and its fallback is that same moment as UTC text.
 rigAtToken="$( LC_ALL=C grep -o -E 'at: <!date\^[0-9]+\^\{date_num\} \{time\}\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>' "$rigDir/posted" 2>/dev/null | head -1 )"
 rigAtEpoch="$( printf '%s' "$rigAtToken" | LC_ALL=C sed -n 's/^at: <!date^\([0-9]*\)^.*$/\1/p' )"
 rigAssert "it says when, as a Slack date token, unescaped" \
-	"$( [ -n "$rigAtToken" ] && printf yes || printf no ):$( LC_ALL=C grep -c -F '&lt;!date' "$rigDir/posted" 2>/dev/null )" yes:0
+	"$( [ -n "$rigAtToken" ] && printf yes || printf no ):$( grep -c -F '&lt;!date' "$rigDir/posted" 2>/dev/null )" yes:0
 rigAssert "the token's epoch is this run's time, and its fallback the same moment in UTC" \
 	"$( [ "${rigAtEpoch:-0}" -ge "$(( $( date +%s ) - 600 ))" ] && [ "${rigAtEpoch:-0}" -le "$( date +%s )" ] && printf now || printf off ):${rigAtToken#at: }" \
 	"now:$( printf '%s\tdate-time\n' "${rigAtEpoch:-x}" | LC_ALL=C awk -v sldStandalone=token -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackDate.awk" )"
@@ -157,7 +157,7 @@ echo "-- Ctrl-C interrupts the loop: no child of the spawned pass survives --"
 rigScenario sigint 0 90
 rigLoopStart
 rigWaitFor 60 rigAtLeast 1 rigStarts || { cat "$rigDir/loop.err" >&2 ; rigRefuse "the loop never started a pass" ; }
-rigFirstPid="$( LC_ALL=C sed -n '1s/^start //p' "$rigDir/console.log" )"
+rigFirstPid="$( sed -n '1s/^start //p' "$rigDir/console.log" )"
 rigLoopStop
 rigAssert "a Ctrl-C style interrupt leaves no surviving child of the spawned pass" "$( kill -0 "$rigFirstPid" 2>/dev/null && printf alive || printf gone )" gone
 
@@ -165,11 +165,11 @@ echo "-- no bound: a long pass is reported, never ended --"
 rigScenario unbounded 0 66
 rigLoopStart
 rigWaitFor 60 rigAtLeast 1 rigStarts || rigRefuse "the loop never started a pass"
-rigFirstPid="$( LC_ALL=C sed -n '1s/^start //p' "$rigDir/console.log" )"
+rigFirstPid="$( sed -n '1s/^start //p' "$rigDir/console.log" )"
 rigWaitFor 90 env LC_ALL=C grep -q "^end $rigFirstPid$" "$rigDir/console.log"
 rigAssert "the long pass reached its own end"          "$( LC_ALL=C grep -c "^end $rigFirstPid$" "$rigDir/console.log" )" 1
-rigAssert "it was said running, again at the loop's pace" "$( [ "$( LC_ALL=C grep -c 'heartbeat pass running for 1 min' "$rigDir/loop.err" )" -ge 2 ] && printf yes || printf no )" yes
-rigAssert "nothing ended it"                           "$( LC_ALL=C grep -c 'ending it (TERM, then KILL)' "$rigDir/loop.err" )" 0
+rigAssert "it was said running, again at the loop's pace" "$( [ "$( grep -c 'heartbeat pass running for 1 min' "$rigDir/loop.err" )" -ge 2 ] && printf yes || printf no )" yes
+rigAssert "nothing ended it"                           "$( grep -c 'ending it (TERM, then KILL)' "$rigDir/loop.err" )" 0
 rigLoopStop
 
 echo "-- control: a short pass --"
@@ -177,11 +177,11 @@ echo "-- control: a short pass --"
 rigScenario short 120 1
 rigLoopStart
 rigWaitFor 60 rigAtLeast 2 rigStarts || rigRefuse "the loop never ran two passes"
-rigAssert "no running line"                            "$( LC_ALL=C grep -c 'heartbeat pass running for' "$rigDir/loop.err" )" 0
-rigAssert "no ending"                                  "$( LC_ALL=C grep -c 'ending it (TERM, then KILL)' "$rigDir/loop.err" )" 0
-rigAssert "and no timed-out state"                     "$( LC_ALL=C grep -q 'timed-out' "$rigDir/ws/.local/agents/main-loop.state" 2>/dev/null && printf yes || printf no )" no
+rigAssert "no running line"                            "$( grep -c 'heartbeat pass running for' "$rigDir/loop.err" )" 0
+rigAssert "no ending"                                  "$( grep -c 'ending it (TERM, then KILL)' "$rigDir/loop.err" )" 0
+rigAssert "and no timed-out state"                     "$( grep -q 'timed-out' "$rigDir/ws/.local/agents/main-loop.state" 2>/dev/null && printf yes || printf no )" no
 ## The iteration's own children-list repair, said and marked before its pass.
-rigAssert "the iteration rebuilt the children lists"  "$( [ "$( LC_ALL=C grep -c 'children lists rebuilt' "$rigDir/loop.err" )" -ge 1 ] && [ -f "$rigDir/ws/.local/agents/children/.indexed" ] && printf yes || printf no )" yes
+rigAssert "the iteration rebuilt the children lists"  "$( [ "$( grep -c 'children lists rebuilt' "$rigDir/loop.err" )" -ge 1 ] && [ -f "$rigDir/ws/.local/agents/children/.indexed" ] && printf yes || printf no )" yes
 rigLoopStop
 
 echo "-- --run names heartbeat as the routine to run, non-interactively --"
@@ -190,27 +190,27 @@ rigLoopStart
 rigWaitFor 60 rigAtLeast 1 rigStarts || { cat "$rigDir/loop.err" >&2 ; rigRefuse "the loop never started a pass" ; }
 rigLoopStop
 rigAssert "told INTERACTION-MODE: non-interactive" \
-	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | LC_ALL=C grep -c -x -F 'INTERACTION-MODE: non-interactive -- run one loop, then exit.' )" 1
+	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | grep -c -x -F 'INTERACTION-MODE: non-interactive -- run one loop, then exit.' )" 1
 rigAssert "names heartbeat as the routine to run" \
-	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | LC_ALL=C grep -c -x -F 'read-and-obey: read magic-coordinator.armed.md and magic-coordinator.heartbeat.routine.md through the skillset reader, in full, before you act. Obey them.' )" 1
+	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | grep -c -x -F 'read-and-obey: read magic-coordinator.armed.md and magic-coordinator.heartbeat.routine.md through the skillset reader, in full, before you act. Obey them.' )" 1
 rigAssert "names the armed.md sections" \
-	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | LC_ALL=C grep -c -x -F 'Read these two sections of magic-team/magic-team.armed.md with section and not the whole file:' )$( cat "$rigDir"/console.stdin.* 2>/dev/null | LC_ALL=C grep -c -x -F -- '- {name: magic-team, file: magic-team.armed.md, section: Nothing stops on its own: log, escalate, resolve|Every message is addressed, tagged, and sent on a real channel}' )" 11
+	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | grep -c -x -F 'Read these two sections of magic-team/magic-team.armed.md with section and not the whole file:' )$( cat "$rigDir"/console.stdin.* 2>/dev/null | grep -c -x -F -- '- {name: magic-team, file: magic-team.armed.md, section: Nothing stops on its own: log, escalate, resolve|Every message is addressed, tagged, and sent on a real channel}' )" 11
 rigAssert "ends its block with the handback line" \
-	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | LC_ALL=C grep -c -x -F 'When done, hand back and Wait until dismissed.' )" 1
+	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | grep -c -x -F 'When done, hand back and Wait until dismissed.' )" 1
 
 echo "-- --one names heartbeat as the routine to run, non-interactively --"
 rigScenario routine-one 0 1
 rigOneRun
 rigAssert "told INTERACTION-MODE: non-interactive" \
-	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | LC_ALL=C grep -c -x -F 'INTERACTION-MODE: non-interactive -- run one loop, then exit.' )" 1
+	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | grep -c -x -F 'INTERACTION-MODE: non-interactive -- run one loop, then exit.' )" 1
 rigAssert "names heartbeat as the routine to run" \
-	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | LC_ALL=C grep -c -x -F 'read-and-obey: read magic-coordinator.armed.md and magic-coordinator.heartbeat.routine.md through the skillset reader, in full, before you act. Obey them.' )" 1
+	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | grep -c -x -F 'read-and-obey: read magic-coordinator.armed.md and magic-coordinator.heartbeat.routine.md through the skillset reader, in full, before you act. Obey them.' )" 1
 rigAssert "names the armed.md sections" \
-	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | LC_ALL=C grep -c -x -F 'Read these two sections of magic-team/magic-team.armed.md with section and not the whole file:' )$( cat "$rigDir"/console.stdin.* 2>/dev/null | LC_ALL=C grep -c -x -F -- '- {name: magic-team, file: magic-team.armed.md, section: Nothing stops on its own: log, escalate, resolve|Every message is addressed, tagged, and sent on a real channel}' )" 11
+	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | grep -c -x -F 'Read these two sections of magic-team/magic-team.armed.md with section and not the whole file:' )$( cat "$rigDir"/console.stdin.* 2>/dev/null | grep -c -x -F -- '- {name: magic-team, file: magic-team.armed.md, section: Nothing stops on its own: log, escalate, resolve|Every message is addressed, tagged, and sent on a real channel}' )" 11
 rigAssert "ends its block with the handback line" \
-	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | LC_ALL=C grep -c -x -F 'When done, hand back and Wait until dismissed.' )" 1
+	"$( cat "$rigDir"/console.stdin.* 2>/dev/null | grep -c -x -F 'When done, hand back and Wait until dismissed.' )" 1
 
-rigAssert "no request left for a real host"            "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C grep -v -c 'slack.com/api/' || : )" 0
+rigAssert "no request left for a real host"            "$( cat "$rigTmp"/*/curl.log 2>/dev/null | grep -v -c 'slack.com/api/' || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MAIN LOOP PASS BOUND CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

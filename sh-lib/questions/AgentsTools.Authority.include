@@ -645,7 +645,7 @@ AgentsToolsAuthorityRequestAct(){ ## request record
 	if [ "$actRc" = 0 ] ; then
 		printf 'ACTED %s: %s, exit %s\n' "$actId" "${actWords[*]}" "$actRc"
 	else
-		printf 'ACTED-NOT %s: %s, exit %s: %s\n' "$actId" "${actWords[*]}" "$actRc" "$( LC_ALL=C awk '! /^SystemContext/ { lastLine = $0 ; } END { print lastLine ; }' <<< "$actOut" )"
+		printf 'ACTED-NOT %s: %s, exit %s: %s\n' "$actId" "${actWords[*]}" "$actRc" "$( awk '! /^SystemContext/ { lastLine = $0 ; } END { print lastLine ; }' <<< "$actOut" )"
 	fi
 	[ "$actRc" = 0 ]
 }
@@ -897,7 +897,7 @@ AgentsToolsAuthorityRequestRead(){ ## request record, variable for `read` or `un
 	readVerdict="${readOut%%$'\n'*}"
 	[ -z "${2:-}" ] || case "${readVerdict%%$'\t'*}" in ''|UNREADABLE) printf -v "$2" unreadable ;; *) printf -v "$2" read ;; esac
 	if [ "${readVerdict%%$'\t'*}" = RETURNED ] && [ "$( AgentsToolsAuthorityField "$readFile" kind )" = question ] ; then
-		readText="$( printf '%s\n' "$readOut" | LC_ALL=C awk -F'\t' '$1 == "CLARIFY" && $4 != "" && ! lineSeen++ { text = $0 ; sub( /^[^\t]*\t[^\t]*\t[^\t]*\t/, "", text ) ; print text "\t" $3 ; }' )"
+		readText="$( printf '%s\n' "$readOut" | awk -F'\t' '$1 == "CLARIFY" && $4 != "" && ! lineSeen++ { text = $0 ; sub( /^[^\t]*\t[^\t]*\t[^\t]*\t/, "", text ) ; print text "\t" $3 ; }' )"
 		[ -z "$readText" ] || readVerdict="$readText"
 	fi
 	case "${readVerdict%%$'\t'*}" in

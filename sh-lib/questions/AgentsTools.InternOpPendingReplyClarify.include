@@ -39,13 +39,13 @@
 		AgentsToolsLocalLockTakeInto clarLock "pending-reply-$clarId" 30 || { echo "$MDSC_CMD: ⛔ ERROR: the lock on $clarId could not be taken, so nothing was kept" >&2 ; set +e ; return 1 ; }
 		while IFS=$'\t' read -r clarTs clarBy clarText ; do
 			[ -n "$clarTs" ] && [ -n "$clarText" ] || continue
-			! LC_ALL=C grep -q -F -- "- $clarTs " "$clarFile" || continue
+			! grep -q -F -- "- $clarTs " "$clarFile" || continue
 			case "$clarNew" in *"- $clarTs "*) continue ;; esac
 			clarNew="$clarNew- $clarTs ${clarBy:-unknown}: ${clarText//$'\n'/ }"$'\n'
 			clarCount=$(( clarCount + 1 ))
 		done <<< "$clarIn"
 		if [ -n "$clarNew" ] ; then
-			{ LC_ALL=C grep -q -x -F '## Clarifications' "$clarFile" || printf '\n## Clarifications\n\n' ; printf '%s' "$clarNew" ; } >> "$clarFile" \
+			{ grep -q -x -F '## Clarifications' "$clarFile" || printf '\n## Clarifications\n\n' ; printf '%s' "$clarNew" ; } >> "$clarFile" \
 				|| { AgentsToolsLocalLockGive "$clarLock" ; echo "$MDSC_CMD: ⛔ ERROR: the clarifications could not be written to $clarFile" >&2 ; set +e ; return 1 ; }
 		fi
 		if [ -n "$clarFloor" ] ; then

@@ -86,7 +86,7 @@ rigRigs(){ ## none
 		rig "$rigRigA" 2>&1
 }
 rigReached(){ ## a scan's whole output -- the workspaces whose `dead` finding it printed, in its order, each once, space-separated
-	printf '%s\n' "$1" | LC_ALL=C awk '$1 == "dead" && NF > 2 { print $2 ; }' | LC_ALL=C awk '!seen[$0]++ { printf "%s%s", ( n++ ? " " : "" ), $0 ; }'
+	printf '%s\n' "$1" | awk '$1 == "dead" && NF > 2 { print $2 ; }' | awk '!seen[$0]++ { printf "%s%s", ( n++ ? " " : "" ), $0 ; }'
 }
 
 echo "-- 1. the no-argument scan covers every rig of the fixture --"
@@ -95,34 +95,34 @@ rigAssert "the no-argument scan reaches both rigs" "$( rigReached "$rigOut" | LC
 
 echo "-- 2. a workspace that is no rig is not one of them, and a named rig is read alone --"
 rigAssert "the workspace naming no owner account is not in the no-argument pass" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c ' rigs-flat ' )" "0"
+	"$( printf '%s\n' "$rigOut" | grep -c ' rigs-flat ' )" "0"
 rigOnly="$( rigOp --supervise-scan --workspace "$rigRigA" )"
 rigAssert "the scan of one rig names that rig, and the other not at all" \
-	"$( rigReached "$rigOnly" ):$( printf '%s\n' "$rigOnly" | LC_ALL=C grep -c ' rigs-b ' )" "rigs-a:0"
+	"$( rigReached "$rigOnly" ):$( printf '%s\n' "$rigOnly" | grep -c ' rigs-b ' )" "rigs-a:0"
 
 echo "-- 3. a --workspace that is no rig is refused, naming why --"
 rigFlatOut="$( rigOp --supervise-scan --workspace "$rigFlat" )" ; rigFlatRc=$?
 rigAssert "the refusal names the workspace" \
-	"$( printf '%s\n' "$rigFlatOut" | LC_ALL=C grep -c -F "⛔ ERROR: --supervise-scan: $rigFlat is no rig" )" "1"
+	"$( printf '%s\n' "$rigFlatOut" | grep -c -F "⛔ ERROR: --supervise-scan: $rigFlat is no rig" )" "1"
 rigAssert "and it states the rule a rig is held to" \
-	"$( printf '%s\n' "$rigFlatOut" | LC_ALL=C grep -c -F 'a rig is a workspace whose own settings make it a team rig and run the team duties' )" "1"
+	"$( printf '%s\n' "$rigFlatOut" | grep -c -F 'a rig is a workspace whose own settings make it a team rig and run the team duties' )" "1"
 rigAssert "and the call fails, so no caller reads it as a clean scan" "$rigFlatRc" "1"
 rigAssert "and no finding of the refused workspace was printed" \
-	"$( printf '%s\n' "$rigFlatOut" | LC_ALL=C grep -c 'rigdeadf' )" "0"
+	"$( printf '%s\n' "$rigFlatOut" | grep -c 'rigdeadf' )" "0"
 
 echo "-- 4. one owner function states the rigs and each rig's own owner account --"
 rigTable="$( rigRigs )"
 rigAssert "both rigs are listed, each beside its own account" \
-	"$( printf '%s\n' "$rigTable" | LC_ALL=C awk -F'\t' -v a="$rigRigA" -v b="$rigRigB" \
+	"$( printf '%s\n' "$rigTable" | awk -F'\t' -v a="$rigRigA" -v b="$rigRigB" \
 		'$1 == a { first = $2 ; } $1 == b { second = $2 ; } END { print first "/" second ; }' )" \
 	"$rigOwnerA/$rigOwnerB"
 rigAssert "and the workspace that is no rig is not one of them" \
-	"$( printf '%s\n' "$rigTable" | LC_ALL=C grep -c -F "$rigFlat" )" "0"
+	"$( printf '%s\n' "$rigTable" | grep -c -F "$rigFlat" )" "0"
 ## THE ROUTINE'S OWN READ: the same list through the operation a routine can call, which is what step 1 of the supervision
 ## routine reads. A routine holds no shell, so a function alone would leave it guessing the rigs.
 rigToolTable="$( rigOp --supervise-rigs )"
 rigAssert "--supervise-rigs prints the same two rigs, each beside its own account" \
-	"$( printf '%s\n' "$rigToolTable" | LC_ALL=C awk -F'\t' -v a="$rigRigA" -v b="$rigRigB" \
+	"$( printf '%s\n' "$rigToolTable" | awk -F'\t' -v a="$rigRigA" -v b="$rigRigB" \
 		'$1 == a { first = $2 ; } $1 == b { second = $2 ; } END { print first "/" second ; }' )" \
 	"$rigOwnerA/$rigOwnerB"
 
@@ -130,7 +130,7 @@ echo "-- 5. the control: the same third workspace, made a team rig, is scanned -
 rigTeamSettings "$rigFlat" team-rig URIGOWNRC
 rigFlatNow="$( rigOp --supervise-scan --workspace "$rigFlat" )"
 rigAssert "its finding is named once it is a rig, so it held one all along" \
-	"$( printf '%s\n' "$rigFlatNow" | LC_ALL=C grep -c 'rigdeadf' )" "1"
+	"$( printf '%s\n' "$rigFlatNow" | grep -c 'rigdeadf' )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SUPERVISE RIGS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

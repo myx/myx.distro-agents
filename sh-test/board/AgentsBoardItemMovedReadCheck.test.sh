@@ -48,7 +48,7 @@ rigScan(){ ## output file, rc file
 	printf '%s' "$scanRc" > "$scanRcFile"
 }
 rigSection(){ ## output file, state, item name
-	LC_ALL=C grep -c -x -F -- "## $2/$3.md" "$1" || :
+	grep -c -x -F -- "## $2/$3.md" "$1" || :
 }
 
 echo "-- an item the scan cannot read --"
@@ -56,7 +56,7 @@ chmod 000 "$rigTmp/data/board/review/task-rig-gone.md"
 rigScan "$rigTmp/moved" "$rigTmp/moved.rc"
 chmod 644 "$rigTmp/data/board/review/task-rig-gone.md"
 rigAssert "the scan still succeeds"                   "$( cat "$rigTmp/moved.rc" )" 0
-rigAssert "the unreadable item is named and skipped"  "$( LC_ALL=C grep -c 'item not read -- review/task-rig-gone.md' "$rigTmp/moved" || : )" 1
+rigAssert "the unreadable item is named and skipped"  "$( grep -c 'item not read -- review/task-rig-gone.md' "$rigTmp/moved" || : )" 1
 rigAssert "its neighbour in the same state is read"   "$( rigSection "$rigTmp/moved" review task-rig-kept )" 1
 rigAssert "and so is the other one"                   "$( rigSection "$rigTmp/moved" review task-rig-also )" 1
 rigAssert "a running item's section is read too"      "$( rigSection "$rigTmp/moved" running task-rig-running )" 1
@@ -64,9 +64,9 @@ rigAssert "a running item's section is read too"      "$( rigSection "$rigTmp/mo
 echo "-- control: every item readable --"
 rigScan "$rigTmp/whole" "$rigTmp/whole.rc"
 rigAssert "control: the scan succeeds"                "$( cat "$rigTmp/whole.rc" )" 0
-rigAssert "control: all three review items are read"  "$( LC_ALL=C grep -c -x -E '## review/task-rig-(kept|gone|also)[.]md' "$rigTmp/whole" || : )" 3
+rigAssert "control: all three review items are read"  "$( grep -c -x -E '## review/task-rig-(kept|gone|also)[.]md' "$rigTmp/whole" || : )" 3
 rigAssert "control: and the running item is read"     "$( rigSection "$rigTmp/whole" running task-rig-running )" 1
-rigAssert "control: and nothing is named as skipped"  "$( LC_ALL=C grep -c 'item not read --' "$rigTmp/whole" || : )" 0
+rigAssert "control: and nothing is named as skipped"  "$( grep -c 'item not read --' "$rigTmp/whole" || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BOARD ITEM MOVED READ CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

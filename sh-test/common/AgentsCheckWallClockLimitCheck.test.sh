@@ -85,7 +85,7 @@ echo "-- 3. a run's own turn is not bounded twice --"
 	MDAT_SUITE_QUEUE_TURN="${MDAT_SUITE_QUEUE_TURN:-rig-turn}"
 	export MDAT_SUITE_QUEUE_TURN
 	rigTempDir AgentsScheduleWallClockCheck > /dev/null || :
-	printf '%s\n' "limit=$( rigCheckSecondsLeft ) watch=$( jobs -pr | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+	printf '%s\n' "limit=$( rigCheckSecondsLeft ) watch=$( jobs -pr | wc -l | LC_ALL=C tr -d ' ' )"
 ) > "$rigTmp/in-run.out" 2> /dev/null
 rigAssert "a check inside a run takes no deadline and no watch of its own: the run's own limit covers it" "$( cat "$rigTmp/in-run.out" )" "limit=0 watch=0"
 
@@ -113,9 +113,9 @@ rigOverrunSeconds=$(( $( date +%s ) - rigOverrunStart ))
 rigOverrunChild="$( sed -n 's/^OVERRUN-CHILD //p' "$rigTmp/overrun.out" )"
 sleep 1
 rigAssert "a check that overruns its limit is ended at it, and not at the end of its work" \
-	"$( LC_ALL=C grep -c 'OVERRUN-REACHED-END' "$rigTmp/overrun.out" || : )" "0"
+	"$( grep -c 'OVERRUN-REACHED-END' "$rigTmp/overrun.out" || : )" "0"
 rigAssert "and the overrun is its result, said where its reader finds it" \
-	"$( LC_ALL=C grep -c 'overran its wall-clock limit of 3s' "$rigTmp/overrun.out" || : )" 1
+	"$( grep -c 'overran its wall-clock limit of 3s' "$rigTmp/overrun.out" || : )" 1
 rigAssert "and what it started is ended with it" \
 	"$( [ -n "$rigOverrunChild" ] && kill -0 "$rigOverrunChild" 2> /dev/null && echo alive || echo gone )" "gone"
 ## The limit counts from the turn: a check that waited in the line is given its whole limit, never what is left of one counted from its start.
@@ -145,7 +145,7 @@ HOME="$rigTmp/line-home" MMDAPP="$rigTmp/line-ws" MDAT_SUITE_CHECK_LIMIT_SECONDS
 wait "$rigStarted" || :
 rigStarted=""
 rigAssert "a check that waited in the line is given its whole limit once its turn comes" \
-	"$(( $( LC_ALL=C sed -n 's/^WAITER-SECONDS-LEFT //p' "$rigTmp/waiter.out" ) > 6 && $( LC_ALL=C sed -n 's/^WAITER-SECONDS-LEFT //p' "$rigTmp/waiter.out" ) <= 10 ))" "1"
+	"$(( $( sed -n 's/^WAITER-SECONDS-LEFT //p' "$rigTmp/waiter.out" ) > 6 && $( sed -n 's/^WAITER-SECONDS-LEFT //p' "$rigTmp/waiter.out" ) <= 10 ))" "1"
 fi
 
 if [ "$rigFailCount" -ne 0 ] ; then

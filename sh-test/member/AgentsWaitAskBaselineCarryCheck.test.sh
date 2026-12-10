@@ -45,7 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 
 rigScenarioDir="$rigTmp/closed-no-thread"
@@ -81,14 +81,14 @@ rigAssert "the first wait on a freshly-closed question receives it" "$( rigFirst
 
 rigOp --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "$rigSession" --wait-source "ask:$rigPendingId" --wait-since-utime 1 --wait-timeout 5 --wait-poll-interval 1
 rigAssert "a later default wait naming since_utime, nothing new, times out" \
-	"$( rigFirstLine "$rigScenarioDir/out" | LC_ALL=C sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
+	"$( rigFirstLine "$rigScenarioDir/out" | sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
 
 rigOp --wait-for-input --team-member "$rigMember" --wait-continue --wait-session-id "$rigSession" --wait-timeout 5 --wait-poll-interval 1
 rigAssert "control: a plain continue of the same stored wait also times out" \
-	"$( rigFirstLine "$rigScenarioDir/out" | LC_ALL=C sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
+	"$( rigFirstLine "$rigScenarioDir/out" | sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
 
 rigAssert "no request went anywhere but a Slack method" \
-	"$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+	"$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT ASK BASELINE CARRY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

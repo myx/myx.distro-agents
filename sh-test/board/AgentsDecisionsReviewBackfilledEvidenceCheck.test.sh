@@ -102,8 +102,8 @@ rigRc=0
 	MDAT_HARNESS_WAIT_TIMEOUT=1 RIG_SCENARIO="$RIG_SCENARIO" RIG_CURL_LOG="$RIG_CURL_LOG" \
 	bash "$rigTool" --record-decision --team-member "$rigMember" "$rigRev" --review --with human-owner ) \
 	> "$rigTmp/rev.out" 2> "$rigTmp/rev.err" || rigRc=$?
-rigId="$( LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/rev.out" | LC_ALL=C head -1 )"
-[ -n "$rigId" ] || rigRefuse "the review asked nothing, so this check has no list to read: rc $rigRc, $( LC_ALL=C head -2 "$rigTmp/rev.err" | LC_ALL=C tr '\n' ' ' )"
+rigId="$( LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/rev.out" | head -1 )"
+[ -n "$rigId" ] || rigRefuse "the review asked nothing, so this check has no list to read: rc $rigRc, $( head -2 "$rigTmp/rev.err" | LC_ALL=C tr '\n' ' ' )"
 rigFields=""
 for rigOne in "$rigPending/$rigId.fields" "$rigPending/closed/$rigId.fields" ; do
 	[ -f "$rigOne" ] || continue
@@ -113,7 +113,7 @@ done
 rigPlan="$( LC_ALL=C awk -F'\t' '$1 == "understood" { print substr( $0, length( $1 ) + 2 ) ; exit ; }' "$rigFields" )"
 ## The list is kept in the record as one line, its rows parted by a literal `\n`: each row is written
 ## back as its own line here, so an assertion reads the row rather than the escape.
-rigPlanLines="$( printf '%s' "$rigPlan" | LC_ALL=C awk '{ gsub( /\\n/, "\n" ) ; print }' )"
+rigPlanLines="$( printf '%s' "$rigPlan" | awk '{ gsub( /\\n/, "\n" ) ; print }' )"
 ## The action listed for the line whose text holds the phrase, or `absent`: each row reads
 ## `1. confirm: <who>, <kind>, <day>` and the row after it carries the decision's own text.
 rigActionOf(){ ## a phrase of the line's own text -> the action listed for it
@@ -128,7 +128,7 @@ echo "-- 0. control: the list is drawn, and holds every unconfirmed line and no 
 rigAssert "the review asked, and its list is on the record"     "$( [ -n "$rigId" ] && printf asked || printf none ):$( [ -n "$rigPlan" ] && printf list || printf empty )" "asked:list"
 ## Ten unconfirmed lines, one per shape; the eleventh line is already confirmed and stays out.
 rigAssert "eleven lines are listed: the confirmed one is left out" "$( printf '%s\n' "$rigPlanLines" | LC_ALL=C grep -c '^[0-9]\+\. ' )" 11
-rigAssert "control: the already-confirmed line is not listed"    "$( printf '%s\n' "$rigPlanLines" | LC_ALL=C grep -c 'The rig already stands' )" 0
+rigAssert "control: the already-confirmed line is not listed"    "$( printf '%s\n' "$rigPlanLines" | grep -c 'The rig already stands' )" 0
 
 echo "-- 1. a mark naming a message id, bare digits --"
 rigAssert "it is proposed as confirm"                           "$( rigActionOf 'The rig ships on Friday' )" confirm

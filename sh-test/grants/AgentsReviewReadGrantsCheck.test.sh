@@ -98,7 +98,7 @@ rigCame(){ ## word, text
 		*'not in the allowed access-root set'*|*'not in the allowed write-root set'*) printf 'refused' ;;
 		*'is a read-only place'*) printf 'readonly' ;;
 		*"$2"*) printf '%s' "$1" ;;
-		*) printf 'other:%s' "$( LC_ALL=C head -1 "$rigTmp/call.out" )" ;;
+		*) printf 'other:%s' "$( head -1 "$rigTmp/call.out" )" ;;
 	esac
 }
 rigCall(){ ## member, session, tool, arguments JSON
@@ -116,13 +116,13 @@ rigGrantRead(){ ## member, session, tool, path -- what grants that call, as its 
 	rigEnv=( MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" )
 	rigRun "$rigTmp/read.out" bash "$rigFn" --intern-op-permission-grant-read "$1" --session-id "$2" --tool "$3" --target "$4"
 	rigEnv=()
-	LC_ALL=C sed -n 's/^GRANT: //p' "$rigTmp/read.out" | LC_ALL=C head -1
+	sed -n 's/^GRANT: //p' "$rigTmp/read.out" | head -1
 }
 rigHolds(){ ## member, session, tool, path -- the HOLDS or NOT-HOLDS line
 	rigEnv=( MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" )
 	rigRun "$rigTmp/holds.out" bash "$rigFn" --intern-op-permission-holds "$1" "$3" "$4" --session-id "$2"
 	rigEnv=()
-	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds.out" | LC_ALL=C head -1
+	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds.out" | head -1
 }
 ## The native client's PreToolUse hook asked about one call. It decides by the session index alone:
 ## `allow <what admitted it>`, `none` when no row does, else `deny`.

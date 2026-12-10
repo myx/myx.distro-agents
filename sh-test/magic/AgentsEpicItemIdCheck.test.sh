@@ -38,10 +38,10 @@ rigRun(){ ## result prefix, words... -- rc in rigRc
 	rigRc=$?
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 rigHasX(){ ## exact line, file -- how many lines of the file equal it
-	LC_ALL=C grep -c -x -F -- "$1" "$2" || :
+	grep -c -x -F -- "$1" "$2" || :
 }
 ## The fixture: S10 holds a plain list, S18 holds a list with a gap in its numbering, and S18.4 is a `### ` heading
 ## whose own list restarts at 1. S18's item 4 and the heading share one id, as the live epic's do.

@@ -55,7 +55,7 @@ rigHeader(){ ## state, item, header -- the value of the first front matter line 
 	LC_ALL=C awk -v key="$3" 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$rigData/board/$1/$2" 2> /dev/null
 }
 rigSaid(){ ## text -- how many lines of the last call carry it
-	LC_ALL=C grep -c -F -- "$1" "$rigLast" || :
+	grep -c -F -- "$1" "$rigLast" || :
 }
 rigItem(){ ## state, item filename, extra frontmatter lines
 	rigOwnerBoardWrite "$1" "$2" -- '---\ntype: task\nowner: rig\n%s---\n\nrig item\n' "$3"
@@ -109,7 +109,7 @@ rigStart task-rig-body.md '2026-12-01 10:01 +0000'
 rigBack task-rig-body.md running
 printf '%s' '{ print ; } END { print "" ; print "A rig line the run added." ; }' > "$rigTmp/edit.awk"
 rigIn="$rigTmp/edit.awk" rigGo --grooming-to-backlog --team-member magic-coordinator task-rig-body.md --from-state:backlog --owner-header-value rig --edit-script-from-stdin:awk
-rigAssert "the body edit is written" "$rigRc:$( LC_ALL=C grep -c -F 'A rig line the run added.' "$rigData/board/backlog/task-rig-body.md" )" "0:1"
+rigAssert "the body edit is written" "$rigRc:$( grep -c -F 'A rig line the run added.' "$rigData/board/backlog/task-rig-body.md" )" "0:1"
 rigApprove task-rig-body.md backlog
 rigAssert "a body edit since the last approval: approved again" "$rigRc:$( rigWhere task-rig-body.md )" "0:pending"
 
@@ -176,7 +176,7 @@ rigAssert "to processed: no record stamp" "$( rigControl processed task-rig-c-pr
 rigAssert "to archived: no record stamp" "$( rigControl archived task-rig-c-archived.md )" \
 	"0:---|type: task|owner: rig|approved-by: human-owner|approved-at: 2026-09-29 10:00 +0000|approved-record: 1-1 -|started-at: 2026-09-29 10:00 +0000|groomed-from: pending|track: true|---||rig item||## Decisions|<!-- decisions-of: task-rig-c-archived -->||- <time> magic-coordinator dismissed: archived: not done: no spawn record found for task-rig-c-archived.md (spawn-id -) (no-session)|"
 rigAssert "a reason given where no repeat is in question leaves no Decisions line" \
-	"$( rigItem pending task-rig-c-same.md "$rigControlFixture" ; rigGo --grooming-to-pending --team-member magic-coordinator task-rig-c-same.md --from-state:pending --owner-header-value rig --reason "no repeat" ; printf '%s:%s' "$rigRc" "$( LC_ALL=C grep -c 'approval:' "$rigData/board/pending/task-rig-c-same.md" )" )" "0:0"
+	"$( rigItem pending task-rig-c-same.md "$rigControlFixture" ; rigGo --grooming-to-pending --team-member magic-coordinator task-rig-c-same.md --from-state:pending --owner-header-value rig --reason "no repeat" ; printf '%s:%s' "$rigRc" "$( grep -c 'approval:' "$rigData/board/pending/task-rig-c-same.md" )" )" "0:0"
 
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ GROOMING APPROVAL REPEAT CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "GROOMING_APPROVAL_REPEAT: OK ($rigPasses assertions, offline, rig tree only)"

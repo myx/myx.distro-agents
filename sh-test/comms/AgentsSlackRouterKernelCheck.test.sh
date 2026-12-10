@@ -50,10 +50,10 @@ rigAssert(){ ## what is asserted, got, want
 
 ## THE READER. A log is the files one call sourced, a path a line.
 rigNamed(){ ## log, a file name -- `named` where the log holds a path ending in that name, else `absent`
-	LC_ALL=C awk -v want="$2" '{ n = split( $0, part, "/" ) ; if ( part[ n ] == want ) found = 1 ; } END { print found ? "named" : "absent" ; }' "$1"
+	awk -v want="$2" '{ n = split( $0, part, "/" ) ; if ( part[ n ] == want ) found = 1 ; } END { print found ? "named" : "absent" ; }' "$1"
 }
 rigFiles(){ ## log -- the include files it names, once each, a basename a line, in a line
-	LC_ALL=C awk '{ n = split( $0, part, "/" ) ; if ( part[ n ] ~ /\.include$/ ) print part[ n ] ; }' "$1" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	awk '{ n = split( $0, part, "/" ) ; if ( part[ n ] ~ /\.include$/ ) print part[ n ] ; }' "$1" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 
 echo "-- 4. the instrument: the reader on logs made by hand --"
@@ -74,11 +74,11 @@ for rigPkg in "$MDLT_ORIGIN"/myx/myx.distro-* "$MDLT_ORIGIN"/myx/myx.common ; do
 	[ -d "$rigPkg" ] || continue
 	rigCopyTree "$rigPkg" "$rigOrigin/myx/${rigPkg##*/}" || rigRefuse "the copy of ${rigPkg##*/} failed"
 done
-[ "$( find "$rigOrigin" -type l | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" = "0" ] || rigRefuse "the copy holds a link, so a rig could reach the real tree"
+[ "$( find "$rigOrigin" -type l | wc -l | LC_ALL=C tr -d ' ' )" = "0" ] || rigRefuse "the copy holds a link, so a rig could reach the real tree"
 find "$rigOrigin" -name .git -prune -exec rm -rf {} +
 rigLogLine='[ -z "${RIG_SOURCED_LOG:-}" ] || printf '"'"'%s\n'"'"' "${BASH_SOURCE[0]}" >> "$RIG_SOURCED_LOG"'
 find "$rigOrigin/$rigPackageRel/sh-lib" -name '*.include' -type f | while IFS= read -r rigFile ; do
-	LC_ALL=C awk -v logLine="$rigLogLine" 'NR == 1 && $0 !~ /^#!/ { print logLine ; } { print ; } NR == 1 && $0 ~ /^#!/ { print logLine ; }' "$rigFile" > "$rigFile.rigtmp" \
+	awk -v logLine="$rigLogLine" 'NR == 1 && $0 !~ /^#!/ { print logLine ; } { print ; } NR == 1 && $0 ~ /^#!/ { print logLine ; }' "$rigFile" > "$rigFile.rigtmp" \
 		&& cat "$rigFile.rigtmp" > "$rigFile" && rm -f "$rigFile.rigtmp" || exit 1
 done || rigRefuse "the log line could not be put at the head of the includes"
 rigTools="$rigOrigin/$rigPackageRel/sh-scripts/DistroAgentsTools.fn.sh"
@@ -122,7 +122,7 @@ rigEnv(){ ## the command's own environment: a workspace of the rig, the copy as 
 		> "$rigTmp/call.out" 2> "$rigTmp/call.err" < /dev/null ; rigRc=$?
 }
 rigScopes(){ ## -- the scopes the last call printed, on one line
-	LC_ALL=C tr '\n' ' ' < "$rigTmp/call.out" | LC_ALL=C sed 's/ $//'
+	LC_ALL=C tr '\n' ' ' < "$rigTmp/call.out" | sed 's/ $//'
 }
 
 echo "-- 1. the answer: a plain source defines the functions and runs nothing; the Run answers the pair --"
@@ -142,17 +142,17 @@ rigAssert "the kernel was not sourced" "$( rigNamed "$RIG_SOURCED_LOG" "$rigKern
 echo "-- 3. the arms that need the kernel still reach their Slack method --"
 : > "$RIG_CURL_LOG" ; : > "$RIG_SOURCED_LOG"
 rigEnv bash "$rigTools" --slack-react CRIG00001:1700000000.000100 eyes
-rigAssert "react: ended 0 and asked reactions.add" "$rigRc:$( LC_ALL=C grep -c -x -F reactions.add "$RIG_CURL_LOG" | LC_ALL=C tr -d ' ' )" "0:1"
+rigAssert "react: ended 0 and asked reactions.add" "$rigRc:$( grep -c -x -F reactions.add "$RIG_CURL_LOG" | LC_ALL=C tr -d ' ' )" "0:1"
 : > "$RIG_CURL_LOG" ; : > "$RIG_SOURCED_LOG"
 rigEnv bash "$rigTools" --slack-send-message CRIG00001 RIG-BODY
-rigAssert "send: ended 0 and asked chat.postMessage" "$rigRc:$( LC_ALL=C grep -c -x -F chat.postMessage "$RIG_CURL_LOG" | LC_ALL=C tr -d ' ' )" "0:1"
+rigAssert "send: ended 0 and asked chat.postMessage" "$rigRc:$( grep -c -x -F chat.postMessage "$RIG_CURL_LOG" | LC_ALL=C tr -d ' ' )" "0:1"
 
 ## A Wait over a Slack source loads the router with the pair and then needs the kernel's resolver and readers: the kernel must be loaded where the Wait uses it.
 for rigSource in slack:CRIG00001 slack:magic-team ; do
 	: > "$RIG_CURL_LOG"
 	rigEnv bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-source "$rigSource" --wait-timeout 2 --wait-poll-interval 1
 	rigAssert "a Wait over $rigSource: ended 0, ran its rounds, read the conversation, and no command was missing" \
-		"$rigRc:$( LC_ALL=C grep -c 'poll round' "$rigTmp/call.out" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "ran" : "did-not-run" ; }' ):$( LC_ALL=C grep -c -x -F conversations.history "$RIG_CURL_LOG" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "read" : "not-read" ; }' ):$( LC_ALL=C grep -c 'command not found' "$rigTmp/call.err" | LC_ALL=C tr -d ' ' )" "0:ran:read:0"
+		"$rigRc:$( grep -c 'poll round' "$rigTmp/call.out" | awk '{ print ( $1 > 0 ) ? "ran" : "did-not-run" ; }' ):$( grep -c -x -F conversations.history "$RIG_CURL_LOG" | awk '{ print ( $1 > 0 ) ? "read" : "not-read" ; }' ):$( grep -c 'command not found' "$rigTmp/call.err" | LC_ALL=C tr -d ' ' )" "0:ran:read:0"
 done
 
 echo "-- 4b. the instrument sees the kernel when it is sourced --"

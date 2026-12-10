@@ -54,16 +54,16 @@ mkdir -p "$rigTmp/dws/source/rig/rig.alpha/MAGIC.LanceDB"
 printf '[{"section":"Stored note","text":"The RIGSTOREWORD lives in the store."}]' > "$rigTmp/dws/source/rig/rig.alpha/MAGIC.LanceDB/sections.json"
 mv "$rigTmp/dws/.local/lancedb" "$rigTmp/dws/.local/lancedb.aside"
 rigQuery off --add-source-docs --query-keyword RIGSTOREWORD ; rigRc=$?
-rigAssert "the store record does not answer while the store is not installed" "$rigRc:$( LC_ALL=C grep -q -F -- "RIGSTOREWORD" "$rigTmp/off.out" 2> /dev/null && printf yes || printf no )" "0:no"
+rigAssert "the store record does not answer while the store is not installed" "$rigRc:$( grep -q -F -- "RIGSTOREWORD" "$rigTmp/off.out" 2> /dev/null && printf yes || printf no )" "0:no"
 rigQuery offdoc --add-source-docs --query-keyword RIGDOCWORD ; rigRc=$?
 mv "$rigTmp/dws/.local/lancedb.aside" "$rigTmp/dws/.local/lancedb"
-rigAssert "the MAGIC.md text still answers" "$rigRc:$( LC_ALL=C grep -q -F -- "RIGDOCWORD" "$rigTmp/offdoc.out" 2> /dev/null && printf yes || printf no )" "0:yes"
+rigAssert "the MAGIC.md text still answers" "$rigRc:$( grep -q -F -- "RIGDOCWORD" "$rigTmp/offdoc.out" 2> /dev/null && printf yes || printf no )" "0:yes"
 
 echo "-- the store installed: its record answers with the text, named by the MAGIC.md reference --"
 rigQuery on --add-source-docs --query-keyword RIGSTOREWORD ; rigRc=$?
-rigAssert "the store record answers, and its section is under the MAGIC.md reference" "$rigRc:$( LC_ALL=C grep -q -F -- "RIGSTOREWORD" "$rigTmp/on.out" 2> /dev/null && printf yes || printf no ):$( LC_ALL=C grep -c -x -F '# source/rig/rig.alpha/MAGIC.md' "$rigTmp/on.out" || : ):$( LC_ALL=C grep -c -x -F '## Stored note' "$rigTmp/on.out" || : )" "0:yes:1:1"
+rigAssert "the store record answers, and its section is under the MAGIC.md reference" "$rigRc:$( grep -q -F -- "RIGSTOREWORD" "$rigTmp/on.out" 2> /dev/null && printf yes || printf no ):$( grep -c -x -F '# source/rig/rig.alpha/MAGIC.md' "$rigTmp/on.out" || : ):$( grep -c -x -F '## Stored note' "$rigTmp/on.out" || : )" "0:yes:1:1"
 rigQuery onboth --add-source-docs --query-keyword RIGDOCWORD
-rigAssert "the text and the store answer the same query" "$( LC_ALL=C grep -q -F -- "RIGDOCWORD" "$rigTmp/onboth.out" 2> /dev/null && printf yes || printf no ):$( LC_ALL=C grep -q -F -- 'Alpha rules' "$rigTmp/onboth.out" 2> /dev/null && printf yes || printf no )" "yes:yes"
+rigAssert "the text and the store answer the same query" "$( grep -q -F -- "RIGDOCWORD" "$rigTmp/onboth.out" 2> /dev/null && printf yes || printf no ):$( grep -q -F -- 'Alpha rules' "$rigTmp/onboth.out" 2> /dev/null && printf yes || printf no )" "yes:yes"
 
 echo "-- JSON: the store entry has the MAGIC.md reference and its caption --"
 rigQuery onjson --mdat-output-format json --add-source-docs --query-keyword RIGSTOREWORD
@@ -75,22 +75,22 @@ print( indexEntry["source"] + ":" + indexEntry["store"] + ":" + indexEntry["sect
 echo "-- spread: the sections not kept move to the store, the MAGIC.md keeps the rest --"
 rigStoreRun spread --knowledge-store-spread source/rig/rig.alpha/MAGIC.md --keep 'Alpha rules' --keep 'Alpha other' ; rigRc=$?
 rigAssert "spread succeeds and prints the reference" "$rigRc:$( LC_ALL=C tr -d '\n' < "$rigTmp/spread.out" )" "0:source/rig/rig.alpha/MAGIC.md"
-rigAssert "the moved section is out of the MAGIC.md, the kept ones stay" "$( LC_ALL=C grep -q -F -- 'RIGSPREADWORD' "$rigTmp/spread.out" 2> /dev/null && printf yes || printf no ):$( LC_ALL=C grep -c -F 'Alpha spread me' "$rigTmp/dws/source/rig/rig.alpha/MAGIC.md" || : ):$( LC_ALL=C grep -c -F 'Alpha rules' "$rigTmp/dws/source/rig/rig.alpha/MAGIC.md" || : )" "no:0:1"
+rigAssert "the moved section is out of the MAGIC.md, the kept ones stay" "$( grep -q -F -- 'RIGSPREADWORD' "$rigTmp/spread.out" 2> /dev/null && printf yes || printf no ):$( grep -c -F 'Alpha spread me' "$rigTmp/dws/source/rig/rig.alpha/MAGIC.md" || : ):$( grep -c -F 'Alpha rules' "$rigTmp/dws/source/rig/rig.alpha/MAGIC.md" || : )" "no:0:1"
 rigQuery spreadq --add-source-docs --query-keyword RIGSPREADWORD ; rigRc=$?
-rigAssert "the moved section is found through the store, not the text" "$rigRc:$( LC_ALL=C grep -q -F -- "RIGSPREADWORD" "$rigTmp/spreadq.out" 2> /dev/null && printf yes || printf no ):$( LC_ALL=C grep -q -F -- 'Alpha spread me' "$rigTmp/spreadq.out" 2> /dev/null && printf yes || printf no )" "0:yes:yes"
+rigAssert "the moved section is found through the store, not the text" "$rigRc:$( grep -q -F -- "RIGSPREADWORD" "$rigTmp/spreadq.out" 2> /dev/null && printf yes || printf no ):$( grep -q -F -- 'Alpha spread me' "$rigTmp/spreadq.out" 2> /dev/null && printf yes || printf no )" "0:yes:yes"
 
 echo "-- retire: the records a --section names are deleted, and the query no longer finds them --"
 rigStoreRun retire --knowledge-store-retire source/rig/rig.alpha/MAGIC.md --section 'Alpha spread me' --section 'Stored note' ; rigRc=$?
 rigAssert "retire succeeds and reports two removed" "$rigRc:$( LC_ALL=C tr -d '\n' < "$rigTmp/retire.out" )" "0:2"
 rigQuery retireq --add-source-docs --query-keyword RIGSPREADWORD ; rigRc=$?
 rigQuery retireq2 --add-source-docs --query-keyword RIGSTOREWORD ; rigRcSecond=$?
-rigAssert "neither retired record answers any more" "$rigRc:$( LC_ALL=C grep -q -F -- "RIGSPREADWORD" "$rigTmp/retireq.out" 2> /dev/null && printf yes || printf no ):$rigRcSecond:$( LC_ALL=C grep -q -F -- "RIGSTOREWORD" "$rigTmp/retireq2.out" 2> /dev/null && printf yes || printf no )" "0:no:0:no"
+rigAssert "neither retired record answers any more" "$rigRc:$( grep -q -F -- "RIGSPREADWORD" "$rigTmp/retireq.out" 2> /dev/null && printf yes || printf no ):$rigRcSecond:$( grep -q -F -- "RIGSTOREWORD" "$rigTmp/retireq2.out" 2> /dev/null && printf yes || printf no )" "0:no:0:no"
 
 echo "-- refused, rc 1, nothing written --"
 rigStoreRun nokeep --knowledge-store-spread source/rig/rig.alpha/MAGIC.md ; rigRc=$?
-rigAssert "spread with no --keep refuses" "$rigRc:$( LC_ALL=C grep -c -F -e 'at least one --keep' "$rigTmp/nokeep.err" || : )" "1:1"
+rigAssert "spread with no --keep refuses" "$rigRc:$( grep -c -F -e 'at least one --keep' "$rigTmp/nokeep.err" || : )" "1:1"
 rigStoreRun emptykeep --knowledge-store-spread source/rig/rig.alpha/MAGIC.md --keep 'No such section' ; rigRc=$?
-rigAssert "a keep that would remove every section refuses, and the MAGIC.md is left whole" "$rigRc:$( LC_ALL=C grep -c -F -e 'remove every section' "$rigTmp/emptykeep.err" || : ):$( LC_ALL=C grep -c -F 'Alpha rules' "$rigTmp/dws/source/rig/rig.alpha/MAGIC.md" || : )" "1:1:1"
+rigAssert "a keep that would remove every section refuses, and the MAGIC.md is left whole" "$rigRc:$( grep -c -F -e 'remove every section' "$rigTmp/emptykeep.err" || : ):$( grep -c -F 'Alpha rules' "$rigTmp/dws/source/rig/rig.alpha/MAGIC.md" || : )" "1:1:1"
 rigStoreOffRun(){ ## result name, words... -- a store operation, the store not installed (its Python moved aside for the run); returns its status
 	local offRc=0
 	mv "$rigTmp/dws/.local/lancedb" "$rigTmp/dws/.local/lancedb.aside"
@@ -100,18 +100,18 @@ rigStoreOffRun(){ ## result name, words... -- a store operation, the store not i
 }
 rigStoreOffRun offspread --knowledge-store-spread source/rig/rig.alpha/MAGIC.md --keep 'Alpha rules' ; rigRc=$?
 rigStoreOffRun offretire --knowledge-store-retire source/rig/rig.alpha/MAGIC.md --section 'Stored note' ; rigRcSecond=$?
-rigAssert "with the store not installed both refuse, naming --install-knowledge-store" "$rigRc:$( LC_ALL=C grep -c -F -e 'not installed' "$rigTmp/offspread.err" || : ):$rigRcSecond:$( LC_ALL=C grep -c -F -e 'not installed' "$rigTmp/offretire.err" || : )" "1:1:1:1"
+rigAssert "with the store not installed both refuse, naming --install-knowledge-store" "$rigRc:$( grep -c -F -e 'not installed' "$rigTmp/offspread.err" || : ):$rigRcSecond:$( grep -c -F -e 'not installed' "$rigTmp/offretire.err" || : )" "1:1:1:1"
 rigStoreOffRun offbuild --knowledge-index-build ; rigRc=$?
-rigAssert "the index build refuses with the store not installed, under its own label, and builds nothing" "$rigRc:$( LC_ALL=C grep -c -F -e 'not installed' "$rigTmp/offbuild.err" || : ):$( LC_ALL=C grep -c -F -e '--install-knowledge-store:' "$rigTmp/offbuild.err" || : ):$( [ -e "$rigTmp/dws/.local/knowledge-index" ] && printf built || printf none )" "1:1:0:none"
+rigAssert "the index build refuses with the store not installed, under its own label, and builds nothing" "$rigRc:$( grep -c -F -e 'not installed' "$rigTmp/offbuild.err" || : ):$( grep -c -F -e '--install-knowledge-store:' "$rigTmp/offbuild.err" || : ):$( [ -e "$rigTmp/dws/.local/knowledge-index" ] && printf built || printf none )" "1:1:0:none"
 rigStoreRun argbuild --knowledge-index-build stray ; rigRc=$?
-rigAssert "the index build refuses an argument" "$rigRc:$( LC_ALL=C grep -c -F -e 'takes no arguments' "$rigTmp/argbuild.err" || : )" "1:1"
+rigAssert "the index build refuses an argument" "$rigRc:$( grep -c -F -e 'takes no arguments' "$rigTmp/argbuild.err" || : )" "1:1"
 rigStoreRun nomodelbuild --knowledge-index-build ; rigRc=$?
-rigAssert "the index build refuses while the store names no model, and builds nothing" "$rigRc:$( LC_ALL=C grep -c -F -e 'embedding model' "$rigTmp/nomodelbuild.err" || : ):$( [ -e "$rigTmp/dws/.local/knowledge-index" ] && printf built || printf none )" "1:1:none"
+rigAssert "the index build refuses while the store names no model, and builds nothing" "$rigRc:$( grep -c -F -e 'embedding model' "$rigTmp/nomodelbuild.err" || : ):$( [ -e "$rigTmp/dws/.local/knowledge-index" ] && printf built || printf none )" "1:1:none"
 rigNoDataRc=0
 ( cd "$rigTmp/dws" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin:$rigPythonDir" MMDAPP="$rigTmp/dws" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 	MDAT_DATA_ROOT="$rigTmp/no-data-root" MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_LANCEDB_STUB="$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/knowledge-store-lancedb.stub" \
 	bash "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --knowledge-index-build ) > "$rigTmp/nodatabuild.out" 2> "$rigTmp/nodatabuild.err" < /dev/null || rigNoDataRc=$?
-rigAssert "the index build refuses with no team data root, and builds nothing" "$rigNoDataRc:$( LC_ALL=C grep -c -F -e 'no team data root' "$rigTmp/nodatabuild.err" || : ):$( [ -e "$rigTmp/dws/.local/knowledge-index" ] && printf built || printf none )" "1:1:none"
+rigAssert "the index build refuses with no team data root, and builds nothing" "$rigNoDataRc:$( grep -c -F -e 'no team data root' "$rigTmp/nodatabuild.err" || : ):$( [ -e "$rigTmp/dws/.local/knowledge-index" ] && printf built || printf none )" "1:1:none"
 
 echo "-- the index engine: one row a section, keyed by source and heading path --"
 ## The engine's own Python is the store's stand-in, so its `lancedb` and `model2vec` are staged side by side and imported through PYTHONPATH (the model stand-in's encode logs every text it was given).
@@ -134,7 +134,7 @@ indexRows = json.load( open( indexPath ) ) if os.path.exists( indexPath ) else [
 print( "".join( str( indexRow.get( sys.argv[2], "" ) ) + "\n" for indexRow in indexRows ), end = "" )' "$rigTmp/index/sections.json" "$1"
 }
 rigEmbeds(){ ## -- how many texts the model was given, and how many were the changed one
-	LC_ALL=C awk '/^TEXT/ { textCount++ ; } /^TEXT.*ONESHARED/ { changedCount++ ; } END { printf "%d:%d", textCount + 0, changedCount + 0 ; }' "$rigTmp/model.log" 2> /dev/null || printf '0:0'
+	awk '/^TEXT/ { textCount++ ; } /^TEXT.*ONESHARED/ { changedCount++ ; } END { printf "%d:%d", textCount + 0, changedCount + 0 ; }' "$rigTmp/model.log" 2> /dev/null || printf '0:0'
 }
 rigIndexPairs(){ ## -- section id and hash of every row, sorted
 	python3 -I -c 'import json, sys
@@ -152,8 +152,8 @@ rigAssert "every row holds the eleven columns and an embedded vector" "$( python
 wantColumns = ["section-id", "source", "heading-path", "heading", "text", "hash", "vector", "group", "project-id", "members", "file-date"]
 indexRows = json.load( open( sys.argv[1] ) )
 print( "".join( "%d:%s:%d\n" % ( len( indexRow ), sorted( indexRow ) == sorted( wantColumns ), len( indexRow.get( "vector", [] ) ) ) for indexRow in indexRows ), end = "" )' "$rigTmp/index/sections.json" | LC_ALL=C sort -u | LC_ALL=C tr '\n' '|' )" "11:True:2|"
-rigAssert "the build makes the full-text index the fusion needs" "$( [ -f "$rigTmp/index/sections.fts" ] && LC_ALL=C cat "$rigTmp/index/sections.fts" || printf 'none' )" "text"
-rigAssert "a repeat of one heading path inside a file takes ~2" "$( rigIndexField section-id | LC_ALL=C grep -c -e '#One>Twice$' || : ):$( rigIndexField section-id | LC_ALL=C grep -c -e '#One>Twice~2$' || : )" "1:1"
+rigAssert "the build makes the full-text index the fusion needs" "$( [ -f "$rigTmp/index/sections.fts" ] && cat "$rigTmp/index/sections.fts" || printf 'none' )" "text"
+rigAssert "a repeat of one heading path inside a file takes ~2" "$( rigIndexField section-id | grep -c -e '#One>Twice$' || : ):$( rigIndexField section-id | grep -c -e '#One>Twice~2$' || : )" "1:1"
 rigIndexPairs > "$rigTmp/pairs.before" || { echo "⛔ ERROR: cannot read the index the first build wrote -- refusing to report a result" >&2 ; exit 1 ; }
 : > "$rigTmp/model.log"
 printf '# One\n\n## Shared\n\nThe ONESHAREDWORD is now changed.\n\n## Twice\n\nThe first TWICEWORD.\n\n## Twice\n\nThe second TWICEWORD.\n' > "$rigTmp/dws/source/rig/rig.alpha/docs/one.md"
@@ -161,7 +161,7 @@ rigBuild 'potion-base-8M@aaa111@2' "$rigTmp/dws/source/rig/rig.alpha/docs/one.md
 rigAssert "an incremental pass succeeds" "$rigRc" "0"
 rigAssert "it embeds one text, and that text is the changed section" "$( rigEmbeds )" "1:1"
 rigIndexPairs > "$rigTmp/pairs.after" || { echo "⛔ ERROR: cannot read the index the second build wrote -- refusing to report a result" >&2 ; exit 1 ; }
-rigAssert "only the changed row's hash differs, and no other row moved" "$( LC_ALL=C comm -3 "$rigTmp/pairs.before" "$rigTmp/pairs.after" | LC_ALL=C grep -c -e 'one.md#One>Shared' || : ):$( LC_ALL=C comm -3 "$rigTmp/pairs.before" "$rigTmp/pairs.after" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "2:2"
+rigAssert "only the changed row's hash differs, and no other row moved" "$( LC_ALL=C comm -3 "$rigTmp/pairs.before" "$rigTmp/pairs.after" | grep -c -e 'one.md#One>Shared' || : ):$( LC_ALL=C comm -3 "$rigTmp/pairs.before" "$rigTmp/pairs.after" | wc -l | LC_ALL=C tr -d ' ' )" "2:2"
 : > "$rigTmp/model.log"
 rigBuild 'potion-base-8M@aaa111@2' "$rigTmp/dws/source/rig/rig.alpha/docs/two.md" ; rigRc=$?
 rigAssert "the vanished file's rows are deleted, the rest stand, and nothing is embedded" "$rigRc:$( rigIndexField section-id | LC_ALL=C tr '\n' '|' ):$( rigEmbeds )" "0:source/rig/rig.alpha/docs/two.md#Two|source/rig/rig.alpha/docs/two.md#Two>Shared|:0:0"
@@ -187,7 +187,7 @@ rigHoldPid=$!
 mkdir -p "$rigTmp/index.lock"
 printf '%s\n' "$rigHoldPid" > "$rigTmp/index.lock/pid"
 rigBuild 'potion-base-8M@bbb222@2' "$rigTmp/dws/source/rig/rig.alpha/docs/two.md" ; rigRc=$?
-rigAssert "a build refuses while another holds the index lock, and names it" "$rigRc:$( LC_ALL=C grep -c -e 'holds the index lock' "$rigTmp/build.err" || : )" "1:1"
+rigAssert "a build refuses while another holds the index lock, and names it" "$rigRc:$( grep -c -e 'holds the index lock' "$rigTmp/build.err" || : )" "1:1"
 kill "$rigHoldPid" 2> /dev/null || :
 { wait "$rigHoldPid" ; } 2> /dev/null || :
 rigDumpRc=0

@@ -239,13 +239,13 @@ for rigEmulation in narrow wide ; do
 		"$( rigVal 'await.Magic-Team_(Agents)' ) $( rigVal await.magic-devops ) $( rigVal await.long-log ) $( rigVal await.line_49 ) $( rigVal end.rc )" "yes yes yes yes 0"
 	rigAssert "$rigEmulation: after every step every cell of the terminal is what the screen drew last" "$( rigClean )" "none"
 	rigAssert "$rigEmulation: so no mark of the selection, no line of a frame and no shade of a scroll bar stands anywhere it was not drawn" \
-		"$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F'=' '/\.(marks|frames|shades)=/ && !/^idle\./ { sum += $2 ; } END { print sum + 0 ; }' )" "0"
+		"$( printf '%s\n' "$rigOut" | awk -F'=' '/\.(marks|frames|shades)=/ && !/^idle\./ { sum += $2 ; } END { print sum + 0 ; }' )" "0"
 	rigAssert "$rigEmulation: the bar moved over a menu item by item changes no character, each item the same text at every step, and the look of two items a move, the one it left and the one it came to" \
 		"$( printf '%s\n' "$rigOut" | LC_ALL=C awk '/^m[012]\.item\./ { split($0, kv, "=") ; split(kv[1], key, ".") ; text = kv[2] ; sub(/@[0-9,]*$/, "", text) ; looks = kv[2] ; sub(/^.*@/, "", looks)
 			if ( ( key[3] in seen ) && seen[key[3]] != text ) { moved++ ; } ; seen[key[3]] = text ; look[substr(key[1], 2) + 0, key[3]] = looks ; items[key[3]] = 1 ; }
 			END { out = moved + 0 ; for ( step = 1 ; step <= 2 ; step++ ) { changed = 0 ; for ( item in items ) { if ( look[step, item] != look[step - 1, item] ) { changed++ ; } ; } ; out = out " " changed ; } ; print out ; }' )" "0 2 2"
 	rigAssert "$rigEmulation: a quiet tick sends the clock and nothing else: under a hundred bytes a second" \
-		"$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F'=' '/^idle\.bytes=/ { print ( $2 > 0 && $2 < 300 ) ? "yes" : "no: " $2 ; }' )" "yes"
+		"$( printf '%s\n' "$rigOut" | awk -F'=' '/^idle\.bytes=/ { print ( $2 > 0 && $2 < 300 ) ? "yes" : "no: " $2 ; }' )" "yes"
 done
 
 echo "-- the end: nothing of the screen stays, the cursor at the start of an empty line, a failure said after it --"
@@ -294,14 +294,14 @@ for rigOther in with without ; do
 	rigNoAlt="$( [ "$rigOther" = without ] && echo 1 || echo 0 )"
 	rigVt narrow "$( printf '%s\n' 'await Magic-Team (Agents)' 'keys \x18' 'end end' 'left key' )" MANAGER_SCREEN_VT_NOALT="$rigNoAlt"
 	rigAssert "$rigOther another screen, ended by its key: no cell of the screen stands, the cursor at the start of a blank line" \
-		"$( rigVal end.rc ) $( rigVal key.cells ) $( rigVal key.cursor | LC_ALL=C sed 's/^.*,//' ) $( rigVal key.lineBlank )" "0 0 0 yes"
+		"$( rigVal end.rc ) $( rigVal key.cells ) $( rigVal key.cursor | sed 's/^.*,//' ) $( rigVal key.lineBlank )" "0 0 0 yes"
 	rigVt narrow "$( printf '%s\n' 'await Magic-Team (Agents)' 'signal SIGTERM' 'end end' 'left term' )" MANAGER_SCREEN_VT_NOALT="$rigNoAlt"
 	rigAssert "$rigOther another screen, ended by a signal: the same" \
-		"$( rigVal end.rc ) $( rigVal term.cells ) $( rigVal term.cursor | LC_ALL=C sed 's/^.*,//' ) $( rigVal term.lineBlank )" "143 0 0 yes"
+		"$( rigVal end.rc ) $( rigVal term.cells ) $( rigVal term.cursor | sed 's/^.*,//' ) $( rigVal term.lineBlank )" "143 0 0 yes"
 done
 rigVt narrow "$( printf '%s\n' 'await Magic-Team (Agents)' 'end end' 'left failed' )" MANAGER_SCREEN_VT_NOALT=1 MANAGER_SCREEN_VT_RAISE=1
 rigAssert "a failure of the drawing, without another screen: what it says stands alone on the terminal once it was given back" \
-	"$( rigVal end.rc ) $( rigVal failed.first | LC_ALL=C grep -c -F 'the screen failed, and the terminal was given back first: RuntimeError' )" "1 1"
+	"$( rigVal end.rc ) $( rigVal failed.first | grep -c -F 'the screen failed, and the terminal was given back first: RuntimeError' )" "1 1"
 
 echo "-- every dialog: the button that has the keys is the only one in its look, and the one default keeps its marks --"
 rigDialogs="$( "$rigPython" -I -B - "$rigScreen" <<'RIGDIALOGS'

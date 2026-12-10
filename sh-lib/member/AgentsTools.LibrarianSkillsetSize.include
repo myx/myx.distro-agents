@@ -27,7 +27,7 @@ AgentsToolsLibrarianSkillsetSize(){ ## the operation as it was called, then the 
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	sizeDirectory="$( AgentsToolsTeamMemberDirectoryText | LC_ALL=C sort )"
 	for sizeName in $sizeWanted ; do
-		printf '%s\n' "$sizeDirectory" | LC_ALL=C awk -F'\t' -v want="$sizeName" '$1 == want { found = 1 ; } END { exit ( found ? 0 : 1 ) ; }' || {
+		printf '%s\n' "$sizeDirectory" | awk -F'\t' -v want="$sizeName" '$1 == want { found = 1 ; } END { exit ( found ? 0 : 1 ) ; }' || {
 			echo "⛔ ERROR: $MDSC_CMD $sizeOp: $sizeName is no registered team member -- nothing was printed" >&2
 			return 1
 		}
@@ -39,17 +39,17 @@ AgentsToolsLibrarianSkillsetSize(){ ## the operation as it was called, then the 
 		sizeMemberLines=0 sizeMemberBytes=0
 		while IFS= read -r sizeFile ; do
 			[ -n "$sizeFile" ] || continue
-			sizeBytes="$( LC_ALL=C wc -c < "$sizeDir/$sizeFile" )" ; sizeBytes="${sizeBytes// /}"
-			sizeNul="$( LC_ALL=C tr -d '\000' < "$sizeDir/$sizeFile" | LC_ALL=C wc -c )" ; sizeNul="${sizeNul// /}"
+			sizeBytes="$( wc -c < "$sizeDir/$sizeFile" )" ; sizeBytes="${sizeBytes// /}"
+			sizeNul="$( LC_ALL=C tr -d '\000' < "$sizeDir/$sizeFile" | wc -c )" ; sizeNul="${sizeNul// /}"
 			if [ "$sizeNul" = "$sizeBytes" ] ; then
-				sizeLines="$( LC_ALL=C awk 'END { print NR + 0 ; }' "$sizeDir/$sizeFile" )"
+				sizeLines="$( awk 'END { print NR + 0 ; }' "$sizeDir/$sizeFile" )"
 				sizeMemberLines=$(( sizeMemberLines + sizeLines ))
 			else
 				sizeLines="-"
 			fi
 			sizeMemberBytes=$(( sizeMemberBytes + sizeBytes ))
 			sizeOut="$sizeOut"$'file\t'"$sizeMember"$'\t'"$sizeFile"$'\t'"$sizeLines"$'\t'"$sizeBytes"$'\n'
-		done <<< "$( cd "$sizeDir" && find -L . \( -name '.*' -a ! -name . \) -prune -o -type f -print | LC_ALL=C sed 's|^\./||' | LC_ALL=C sort )"
+		done <<< "$( cd "$sizeDir" && find -L . \( -name '.*' -a ! -name . \) -prune -o -type f -print | sed 's|^\./||' | LC_ALL=C sort )"
 		sizeOut="$sizeOut"$'member\t'"$sizeMember"$'\t-\t'"$sizeMemberLines"$'\t'"$sizeMemberBytes"$'\n'
 		sizeTotalLines=$(( sizeTotalLines + sizeMemberLines )) sizeTotalBytes=$(( sizeTotalBytes + sizeMemberBytes ))
 	done <<< "$sizeDirectory"

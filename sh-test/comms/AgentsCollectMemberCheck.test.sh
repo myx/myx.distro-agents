@@ -7,7 +7,7 @@ set -u
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigInclude="$( LC_ALL=C grep -l '^AgentsToolsCollectKnown()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null | sed -n 1p )"
+rigInclude="$( grep -l '^AgentsToolsCollectKnown()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null | sed -n 1p )"
 [ -n "$rigInclude" ] || rigRefuse "no include of the package defines AgentsToolsCollectKnown"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1

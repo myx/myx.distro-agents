@@ -27,14 +27,14 @@ MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" PS4='+:${FUNCNAME[0]:-main}: ' bash -c '
 	. "$rigPkg/sh-lib/comms/AgentsTools.CommsTransfer.include" || exit 1
 	AgentsCommsTransferSources "$MMDAPP/.local/cache/comms/.transfer/sources.txt" "$MMDAPP/.local/cache/comms/slack" || exit 1
 	set -x ; AgentsCommsTransferSlack magic-rig' > /dev/null 2> "$rigTmp/trace"
-rigAssert "subshells of the separator in one pass" "$( LC_ALL=C grep -cE "^\+\+[+]*:AgentsCommsTransferSlack: printf '\\\\t'" "$rigTmp/trace" )" 0
+rigAssert "subshells of the separator in one pass" "$( grep -cE "^\+\+[+]*:AgentsCommsTransferSlack: printf '\\\\t'" "$rigTmp/trace" )" 0
 
 echo "-- 2. the pass reads the list and hands nothing over --"
 rigAssert "the list it read" "$( LC_ALL=C grep -c . "$rigTmp/ws/.local/cache/comms/.transfer/sources.txt" )" 285
 rigAssert "no pointer for a reader with no source" "$( [ -e "$rigTmp/ws/.local/cache/comms/.transfer/magic-rig.txt" ] && echo written || echo none )" none
 
 echo "-- 3. no read takes its separator from a command substitution --"
-rigAssert "such reads in the tooling" "$( LC_ALL=C grep -rnE 'IFS="\$\(' "$rigPkg/sh-lib" "$rigPkg/sh-scripts" | LC_ALL=C grep -vc ':[[:space:]]*##' )" 0
+rigAssert "such reads in the tooling" "$( LC_ALL=C grep -rnE 'IFS="\$\(' "$rigPkg/sh-lib" "$rigPkg/sh-scripts" | grep -vc ':[[:space:]]*##' )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ READ FIELD SEPARATOR FORK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

@@ -140,20 +140,20 @@ rigScan(){
 		bash "$rigFn" --supervise-scan --workspace "$rigWs" 2>&1
 }
 rigOwed(){ ## the text -- every owner-owed line, one a line
-	printf '%s\n' "$rigOut" | LC_ALL=C awk '$1 == "owner-owed"' | LC_ALL=C grep -F -- "$1" || :
+	printf '%s\n' "$rigOut" | awk '$1 == "owner-owed"' | LC_ALL=C grep -F -- "$1" || :
 }
 rigOut="$( rigScan )"
 
 echo "-- 0. the control: the store is the check's own, and another channel is not read --"
 rigAssert "control: the rig's cache holds message files the reading can open" \
-	"$( LC_ALL=C cat "$rigStore"/*/[0-9][0-9][0-9][0-9][0-9][0-9]/messages.txt 2> /dev/null | LC_ALL=C grep -c -- '^[0-9]' | LC_ALL=C awk '$1 > 0 { print "held" ; }' )" held
+	"$( cat "$rigStore"/*/[0-9][0-9][0-9][0-9][0-9][0-9]/messages.txt 2> /dev/null | LC_ALL=C grep -c -- '^[0-9]' | awk '$1 > 0 { print "held" ; }' )" held
 rigAssert "control the other way: the same reading prints nothing where no message of his stands" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C awk '$1 == "owner-owed" && $3 ~ /D0RIGEMPT1/ { print "line" ; }' )" ""
+	"$( printf '%s\n' "$rigOut" | awk '$1 == "owner-owed" && $3 ~ /D0RIGEMPT1/ { print "line" ; }' )" ""
 rigAssert "a channel that is neither the team channel nor a direct one yields no line" "$( rigOwed RIG-OWED-OUTSIDE )" ""
 
 echo "-- 1. his unanswered message in his own conversation --"
 rigAssert "the scan read the rig rather than a missing store" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -E '^error ' )" 0
+	"$( printf '%s\n' "$rigOut" | grep -c -E '^error ' )" 0
 rigAssert "its line names the conversation, its own ts and its age, then his own words with the store's tags stripped" \
 	"$( rigOwed RIG-OWED-ONE )" \
 	"$( printf 'owner-owed %s D0RIGONLY1:%s.000100 age=120m RIG-OWED-ONE unanswered in his own conversation\n' "${rigWs##*/}" "$(( rigNow - 7200 ))" )"
@@ -162,7 +162,7 @@ echo "-- 2. a reply after it removes the line --"
 rigAssert "no line for the message another account answered" "$( rigOwed RIG-OWED-TWO )" ""
 
 echo "-- 3. a reply before it does not --"
-rigAssert "the line stands, and names his own message by its conversation and ts" "$( rigOwed RIG-OWED-THREE | LC_ALL=C awk '{ print $3 ; }' )" \
+rigAssert "the line stands, and names his own message by its conversation and ts" "$( rigOwed RIG-OWED-THREE | awk '{ print $3 ; }' )" \
 	"D0RIGBEFR1:$(( rigNow - 8000 )).000100"
 
 echo "-- 4. a message of another account alone --"
@@ -172,29 +172,29 @@ echo "-- 5. the team channel and its threads --"
 rigAssert "the channel's answered message yields no line" "$( rigOwed 'RIG-OWED-FIVE answered' )" ""
 rigAssert "his channel message its own thread folder answers yields no line" "$( rigOwed RIG-OWED-FIVE-THREADED )" ""
 rigAssert "his channel message whose thread answers nothing still yields its line" \
-	"$( rigOwed RIG-OWED-FIVE-LONELY | LC_ALL=C awk '{ print $3 ; }' )" "$rigTeam:$(( rigNow - 6300 )).000100"
+	"$( rigOwed RIG-OWED-FIVE-LONELY | awk '{ print $3 ; }' )" "$rigTeam:$(( rigNow - 6300 )).000100"
 rigAssert "the folder whose name and pulling line differ is read from the pulling line" \
-	"$( rigOwed RIG-OWED-NAMEMISMATCH | LC_ALL=C awk '{ print $3 ; }' )" "D0RIGREAL9:$(( rigNow - 6200 )).000100"
-rigAssert "its thread's unanswered message yields its own line" "$( rigOwed RIG-OWED-THREADED | LC_ALL=C awk '{ print $3 ; }' )" \
+	"$( rigOwed RIG-OWED-NAMEMISMATCH | awk '{ print $3 ; }' )" "D0RIGREAL9:$(( rigNow - 6200 )).000100"
+rigAssert "its thread's unanswered message yields its own line" "$( rigOwed RIG-OWED-THREADED | awk '{ print $3 ; }' )" \
 	"$rigTeam:$(( rigNow - 6600 )).000100"
 
 echo "-- 8. a local copy of our reply, in a thread folder no pull made --"
 rigAssert "his message answered only by our local copy in its thread yields no line" "$( rigOwed RIG-OWED-LOCAL )" ""
-rigAssert "control: the same copy in a folder that names no thread leaves him owed" "$( rigOwed RIG-OWED-BARE | LC_ALL=C awk '{ print $3 ; }' )" "D0RIGLOCL1:$rigBareAt"
+rigAssert "control: the same copy in a folder that names no thread leaves him owed" "$( rigOwed RIG-OWED-BARE | awk '{ print $3 ; }' )" "D0RIGLOCL1:$rigBareAt"
 
 echo "-- 9. a direct conversation is one thread folder a post --"
 rigAssert "his message answered by our later post in a thread of its own yields no line" "$( rigOwed RIG-OWED-DMCROSS )" ""
 rigAssert "control: the same shape with our post before his message leaves him owed" \
-	"$( rigOwed RIG-OWED-DMBEFORE | LC_ALL=C awk '{ print $3 ; }' )" "D0RIGDMX02:$(( rigNow - 5400 )).000100"
+	"$( rigOwed RIG-OWED-DMBEFORE | awk '{ print $3 ; }' )" "D0RIGDMX02:$(( rigNow - 5400 )).000100"
 rigAssert "control: our next post, an hour or more after his message, answers nothing of his" \
-	"$( rigOwed RIG-OWED-DMLATE | LC_ALL=C awk '{ print $3 ; }' )" "D0RIGDMX03:$(( rigNow - 9300 )).000100"
+	"$( rigOwed RIG-OWED-DMLATE | awk '{ print $3 ; }' )" "D0RIGDMX03:$(( rigNow - 9300 )).000100"
 rigAssert "control: in the team channel a later post in another thread answers nothing" \
-	"$( rigOwed RIG-OWED-TEAMCROSS | LC_ALL=C awk '{ print $3 ; }' )" "$rigTeam:$(( rigNow - 5300 )).000100"
+	"$( rigOwed RIG-OWED-TEAMCROSS | awk '{ print $3 ; }' )" "$rigTeam:$(( rigNow - 5300 )).000100"
 
 echo "-- 6. the kind is the scanner's own, and no service is reached --"
 rigAssert "the scan's header lists the kind" \
-	"$( LC_ALL=C grep -c -- 'owner-owed' "$rigPkg/sh-lib/supervise/AgentsTools.SuperviseScan.include" )" 1
-rigAssert "the scan made no service call: no Slack request in its output" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -E 'slack-workspace|X-Request-Detail|auth.test' )" 0
+	"$( grep -c -- 'owner-owed' "$rigPkg/sh-lib/supervise/AgentsTools.SuperviseScan.include" )" 1
+rigAssert "the scan made no service call: no Slack request in its output" "$( printf '%s\n' "$rigOut" | grep -c -E 'slack-workspace|X-Request-Detail|auth.test' )" 0
 [ -f "$rigInclude" ] && rigAssert "the reading is a file of its own beside the scan" yes yes || rigRefuse "the reading's include is not at the origin: $rigInclude"
 
 printf 'SUPERVISE_OWNER_OWED: %s (%d assertions)\n' "$( [ "$rigFail" = 0 ] && echo OK || echo FAIL )" "$(( rigPass + rigFail ))"

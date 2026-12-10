@@ -46,4 +46,4 @@ fi
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SKILLSET OP DISPATCH CHECK FAILED" >&2 ; exit 1
 fi
-printf 'SKILLSET_OP_DISPATCH: OK (%s ops named, each with an arm; arm existence only, not reachability)\n' "$( printf '%s\n' "$rigNamed" | LC_ALL=C awk 'NF { opCount++ ; } END { print opCount + 0 ; }' )"
+printf 'SKILLSET_OP_DISPATCH: OK (%s ops named, each with an arm; arm existence only, not reachability)\n' "$( printf '%s\n' "$rigNamed" | awk 'NF { opCount++ ; } END { print opCount + 0 ; }' )"

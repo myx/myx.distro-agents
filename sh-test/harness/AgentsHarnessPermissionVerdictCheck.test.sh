@@ -23,7 +23,7 @@ rigOwnAccount(){ ## user id
 	printf '%s %s\n' "$( date +%s )" "$1" > "$rigScenarioDir/ws/.local/cache/comms/slack/.user-id-$rigMember.txt"
 }
 rigLineOf(){ ## prefix
-	LC_ALL=C awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
+	awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
 }
 
 ## ---------------------------------------------------------------------------
@@ -67,14 +67,14 @@ rigTool rig-session RequestPermission "{\"to\":\"magic-team\",\"question\":\"May
 rigAssert "an answer naming no option is RETURNED"         "$( rigLineOf 'VERDICT: ' )" "VERDICT: RETURNED"
 rigAssert "and nothing is posted for it"                   "$( cat "$rigScenarioDir/posts" )" 1
 rigAssert "and no grants file exists"                      "$( [ -e "$rigScenarioDir/ws/.local/agents/sessions/rig-session/grants" ] && printf yes || printf no )" no
-rigRewaitId="$( LC_ALL=C sed -n 's/^RequestPermission pending_id=//p' "$rigScenarioDir/out" | tail -1 )"
+rigRewaitId="$( sed -n 's/^RequestPermission pending_id=//p' "$rigScenarioDir/out" | tail -1 )"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGBOT01","text":"question"},{"ts":"1700000001.000200","user":"URIGOWNER","text":"maybe later","thread_ts":"1700000001.000101"},{"ts":"1700000001.000300","user":"URIGOWNER","text":"deny","thread_ts":"1700000001.000101"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
 rigTool rig-session RequestPermission "{\"pending_id\":\"$rigRewaitId\"}"
 rigAssert "a re-wait on its id finds the valid answer"     "$( rigLineOf 'VERDICT: ' )" "VERDICT: deny"
 rigAssert "and still no grant"                             "$( rigLineOf 'GRANT: ' )" "no-GRANT: line"
 ## The deny it applied is confirmed by the answered mark on the question, a reaction: no reply is posted or queued for it.
 rigAssert "and the re-wait posts nothing itself, and marks the question answered" \
-	"$( cat "$rigScenarioDir/posts" ):$( cat "$rigScenarioDir"/ws/.local/cache/comms/slack/*/outbox.messages.txt 2> /dev/null | LC_ALL=C awk '/chat.postMessage/ { postCount++ ; } END { print postCount + 0 ; }' ):$( rigHolds "$rigScenarioDir/reactions" '1700000001.000101 white_check_mark' )" "1:0:yes"
+	"$( cat "$rigScenarioDir/posts" ):$( cat "$rigScenarioDir"/ws/.local/cache/comms/slack/*/outbox.messages.txt 2> /dev/null | awk '/chat.postMessage/ { postCount++ ; } END { print postCount + 0 ; }' ):$( rigHolds "$rigScenarioDir/reactions" '1700000001.000101 white_check_mark' )" "1:0:yes"
 rigTool other-session RequestPermission "{\"pending_id\":\"$rigRewaitId\"}"
 rigAssert "another session may not re-wait on it"          "$( rigHolds "$rigScenarioDir/out" 'belongs to session rig-session' )" yes
 rigVerdict "permission deny, or an unrecognised answer -- nothing is granted, and a re-wait finds the real answer"
@@ -109,7 +109,7 @@ printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","tex
 printf 'WAIT_ROUND_SECONDS=20\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 rigTool rig-session RequestPermission "{\"to\":\"magic-team\",\"question\":\"May this task write the refused file?\",\"address_to\":\"URIGSELF1\",\"refusal_id\":\"$rigIdW\",\"reason\":\"r\",\"task_ref\":\"t\"}"
 rigAssert "a self-answer is not a verdict: the ask waits on" "$( rigFirstLine "$rigScenarioDir/out" | cut -c1-19 ):$( rigLineOf 'VERDICT: ' )" "ASK-RESULT: TIMEOUT:no-VERDICT: line"
-rigAssert "and its record is still open"                   "$( LC_ALL=C awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending"/*.md 2> /dev/null )" reply-pending
+rigAssert "and its record is still open"                   "$( awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending"/*.md 2> /dev/null )" reply-pending
 rigAssert "no grant is written"                            "$( rigLineOf 'GRANT: ' )" "no-GRANT: line"
 rigAssert "the retry is still refused"                     "$( rigWriteCall rig-session "$rigTarget" )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTarget"
 rigVerdict "no self-approval -- the asking account's own answer grants nothing"
@@ -177,14 +177,14 @@ rigAssert "control: the colleague's refusal is recorded in the session they shar
 	bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-grant-open human-owner \
 	--session-id rig-cow --refusal-id "$rigHeldRefusal" --kind session ) > "$rigScenarioDir/grant.out" 2> "$rigScenarioDir/grant.err"
 rigAssert "control: the human-owner opens the colleague's session grant on that call" \
-	"$( LC_ALL=C sed -n 's/^\(GRANT: .*\)$/\1/p' "$rigScenarioDir/grant.out" | sed -n 1p )" "GRANT: session $rigHeldRefusal"
+	"$( sed -n 's/^\(GRANT: .*\)$/\1/p' "$rigScenarioDir/grant.out" | sed -n 1p )" "GRANT: session $rigHeldRefusal"
 ## The asker's own refusal of the very same call, then the ask for one call alone.
 rigTool rig-session Write "{\"path\":\"$rigHeldTarget\",\"content\":\"x\"}"
 rigAskId="$( rigRefusalId )"
 rigAskPosts="$( rigCalls chat.postMessage )"
 rigTool rig-session RequestPermission "{\"to\":\"human-owner\",\"question\":\"May this task write the refused file?\",\"address_to\":\"human-owner\",\"refusal_id\":\"$rigAskId\",\"reason\":\"the task report goes there\",\"task_ref\":\"dispatch-rig\"}"
 rigAssert "a call a running participant holds: nothing was asked, and the correction names them" \
-	"$( LC_ALL=C grep -c '^CORRECTION: RequestPermission: nothing was asked\. A participant who is running in this session already holds what you ask for: Write on ' "$rigScenarioDir/out" ):$( rigHolds "$rigScenarioDir/out" 'held by magic-developer' ):$(( $( rigCalls chat.postMessage ) - rigAskPosts ))" \
+	"$( grep -c '^CORRECTION: RequestPermission: nothing was asked\. A participant who is running in this session already holds what you ask for: Write on ' "$rigScenarioDir/out" ):$( rigHolds "$rigScenarioDir/out" 'held by magic-developer' ):$(( $( rigCalls chat.postMessage ) - rigAskPosts ))" \
 	"1:yes:0"
 rigAssert "and it names the explicit parameter" "$( rigHolds "$rigScenarioDir/out" 'escalate true' )" yes
 ## The same call with escalate: asked as it stands, answered as any permission question is.
@@ -196,7 +196,7 @@ rigAssert "with escalate true the same call is asked as it stands, and posted" \
 	"ASK-RESULT: RECEIVED:posted:no"
 rigVerdict "one call asked alone -- held by a running participant it is refused, and escalate asks it"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method"    "$rigUnknown" 0
 rigVerdict "offline -- every request was answered by the fake"
 

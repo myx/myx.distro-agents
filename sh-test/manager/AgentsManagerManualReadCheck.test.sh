@@ -45,7 +45,7 @@ rigRun(){ ## words... -- the call from the rig workspace; rc in rigRc, stdout in
 	rigDistroRun "$rigWs" "$rigHome" "$@" > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 }
 rigRefused(){ ## -- rc, what stdout held in bytes, and whether stderr names an error
-	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( LC_ALL=C grep -c -F -- '⛔ ERROR: DistroAgentsTools --manager-manual-read:' "$rigTmp/err" || : )"
+	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( grep -c -F -- '⛔ ERROR: DistroAgentsTools --manager-manual-read:' "$rigTmp/err" || : )"
 }
 rigTree(){ ## -- every file of the rig, each with the sum of its bytes, as one sum
 	( cd "$rigTmp" && find ws home -type f ! -path 'ws/.local/system-index/*' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ) | cksum
@@ -55,7 +55,7 @@ rigTab="$( printf '\t' )"
 
 echo "-- the build sequence, as the listing gives it --"
 rigRun --list-namespaces rigrepo
-rigAssert "control: the listing of the rig names the three projects, in its own order" "$( LC_ALL=C awk -F'\t' '{ printf "%s ", $2 ; }' "$rigTmp/out" )" "rigrepo/aa-app rigrepo/mm-none rigrepo/zz-base "
+rigAssert "control: the listing of the rig names the three projects, in its own order" "$( awk -F'\t' '{ printf "%s ", $2 ; }' "$rigTmp/out" )" "rigrepo/aa-app rigrepo/mm-none rigrepo/zz-base "
 
 echo "-- the user manuals: the README.md of each project that has one --"
 rigRun $rigOp user
@@ -95,8 +95,8 @@ echo "-- the help pair --"
 rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp <user|maintainer> [<project>]"
-rigAssert "the operation has its syntax echo, its syntax line and its entry, once each" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s <user|maintainer> [<project>]' "$rigOp" )" "$rigHelpMd" || : )" "1 1 1"
-rigAssert "the family's include has one arm for the manuals, which sources their include" "$( LC_ALL=C grep -c -x -e '	--manager-manual-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerManual.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
+rigAssert "the operation has its syntax echo, its syntax line and its entry, once each" "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s <user|maintainer> [<project>]' "$rigOp" )" "$rigHelpMd" || : )" "1 1 1"
+rigAssert "the family's include has one arm for the manuals, which sources their include" "$( grep -c -x -e '	--manager-manual-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerManual.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER MANUAL READ CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

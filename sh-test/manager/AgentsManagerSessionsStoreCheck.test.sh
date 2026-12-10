@@ -30,7 +30,7 @@ rigTool="$rigPkg/sh-scripts/DistroAgentsTools.fn.sh"
 ## THE OPERATION THE SCREEN ITSELF DECLARES for each of the two lists, read from the screen's own source, so this check
 ## follows the screen rather than a name it chose. A screen that moves to another operation is measured by the one it names.
 rigDeclaredOp(){ ## the screen file, the read key -- the operation the declaration names, or nothing
-	LC_ALL=C grep -F "\"$2\":" "$rigPkg/sh-lib/manager/$1" 2> /dev/null | LC_ALL=C awk -F'"' '{ print $6 ; exit ; }'
+	LC_ALL=C grep -F "\"$2\":" "$rigPkg/sh-lib/manager/$1" 2> /dev/null | awk -F'"' '{ print $6 ; exit ; }'
 }
 rigOpActive="$( rigDeclaredOp AgentsManagerScreen.Sessions.py list:activity )"
 rigOpEpic="$( rigDeclaredOp AgentsManagerScreen.Epics.py list:epics )"
@@ -139,7 +139,7 @@ rigLiveSession(){ ## root, sandbox name, session id, started-at
 ## all, which would be this fixture's fault and never the read's. The last field names the sandbox folder of the session's
 ## run, which is what the close writes there, so the page has a runs block and a record to open for a row it shows.
 rigClosedMoment(){ ## a moment written as a record writes it: its words joined by `_`
-	printf '%s' "$1" | LC_ALL=C awk '{ for ( at = 1 ; at <= NF ; at++ ) printf "%s%s", ( at > 1 ? "_" : "" ), $at ; }'
+	printf '%s' "$1" | awk '{ for ( at = 1 ; at <= NF ; at++ ) printf "%s%s", ( at > 1 ? "_" : "" ), $at ; }'
 }
 rigClosedSession(){ ## root, sandbox name, session id, started-at, resolved-at, sequence number
 	local seWs="$1/ws" seBox="$2" seId="$3" seAt="$4" seResolved="$5" seSeq="$6"
@@ -195,7 +195,7 @@ rigOpened(){ ## root
 	find "$1/ws/.local" "$1/data" -type f -anewer "$rigACutRef" ! -newer "$rigMCutRef" 2> /dev/null | LC_ALL=C sort
 }
 rigOpenedCount(){ ## root
-	rigOpened "$1" | LC_ALL=C awk 'END { print NR + 0 ; }'
+	rigOpened "$1" | awk 'END { print NR + 0 ; }'
 }
 rigOpenedMatching(){ ## root, extended regular expression
 	rigOpened "$1" | LC_ALL=C grep -c -E -- "$2" || :
@@ -211,10 +211,10 @@ rigRead(){ ## root, the operation and its words...
 		bash "$rigTool" "$@" ) > "$rdRoot/out" 2> "$rdRoot/err" < /dev/null || rigRc=$?
 }
 rigSessionsListed(){ ## root -- the session ids the last read printed, sorted
-	LC_ALL=C awk -F'\t' '$1 == "session" { print $2 ; }' "$1/out" | LC_ALL=C sort | LC_ALL=C awk '{ printf "%s ", $0 ; }'
+	awk -F'\t' '$1 == "session" { print $2 ; }' "$1/out" | LC_ALL=C sort | awk '{ printf "%s ", $0 ; }'
 }
 rigSessionRows(){ ## root
-	LC_ALL=C awk -F'\t' '$1 == "session" { n++ ; } END { print n + 0 ; }' "$1/out"
+	awk -F'\t' '$1 == "session" { n++ ; } END { print n + 0 ; }' "$1/out"
 }
 ## A read known to scale with the whole store: every spawn record of a fixture, read by the check itself. It is the
 ## known-bad subject the comparison is shown able to fail on. A file is READ here, not merely opened.
@@ -247,7 +247,7 @@ rigDeclared(){ ## a word -- `declared` where it is not empty, else `not-declared
 	## pattern inside a command substitution is misread by the shell.
 	if [ -n "${1:-}" ] ; then printf declared ; else printf not-declared ; fi
 }
-rigActiveArm="$( LC_ALL=C grep -c -F -e "${rigOpActive:-none})" "$rigPkg/sh-lib/manager/AgentsTools.ManagerSession.include" 2> /dev/null || : )"
+rigActiveArm="$( grep -c -F -e "${rigOpActive:-none})" "$rigPkg/sh-lib/manager/AgentsTools.ManagerSession.include" 2> /dev/null || : )"
 rigAssert "the screen declares an operation for its Active Sessions list, and the tooling dispatches that one" \
 	"$( rigDeclared "$rigOpActive" ) $rigActiveArm" "declared 1"
 rigAssert "the screen declares an operation for its Epics list, and it is --epic-list" "$rigOpEpic" "--epic-list"
@@ -377,9 +377,9 @@ rigAssert "the live block's token is the seq its session's state carries now" \
 rigStoreWrite "$rigWrWs" "AgentsToolsSessionClosedAppend s-write finished -" || rigRefuse "the closed-line writer failed"
 rigWrClosed="$rigWrWs/.local/agents/closed-sessions.index"
 rigAssert "the close's own writer appends one line, naming the session it closed" \
-	"$( LC_ALL=C awk -F'\t' '$2 == "s-write" { n++ ; } END { print n + 0 ; }' "$rigWrClosed" 2> /dev/null )" "1"
+	"$( awk -F'\t' '$2 == "s-write" { n++ ; } END { print n + 0 ; }' "$rigWrClosed" 2> /dev/null )" "1"
 rigAssert "the closed line carries its sequence number first, and the end word in the seventh field" \
-	"$( LC_ALL=C awk -F'\t' '$2 == "s-write" { print $1, $7 ; }' "$rigWrClosed" 2> /dev/null )" "1 finished"
+	"$( awk -F'\t' '$2 == "s-write" { print $1, $7 ; }' "$rigWrClosed" 2> /dev/null )" "1 finished"
 
 ## 5. CLOSED SESSIONS: page 1 of the index's window, and nothing proportional to the store.
 ## ONE READ OF THE PAGE, with the read's own process-list cache dropped first. That cache is a file the read writes, kept ten
@@ -410,7 +410,7 @@ rigClosedOpened(){ ## root, from, to, in|out -- the files of a row of that range
 		  if ( ( want == "in" ) == ( seq != "" && seq + 0 >= from && seq + 0 <= to ) ) print $0 ; }'
 }
 rigClosedCount(){ ## root, from, to, in|out
-	rigClosedOpened "$1" "$2" "$3" "$4" | LC_ALL=C awk 'END { print NR + 0 ; }'
+	rigClosedOpened "$1" "$2" "$3" "$4" | awk 'END { print NR + 0 ; }'
 }
 
 echo "-- 5. Closed Sessions: a page of the index's window, and nothing proportional to the store --"

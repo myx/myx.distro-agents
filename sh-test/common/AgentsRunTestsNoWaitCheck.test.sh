@@ -75,13 +75,13 @@ rigRun(){ ## session, held (non-empty|empty), runner args... -- that session's r
 }
 rigUntil(){ ## fixed text, file -- waits for a line of the file to hold the text, up to four minutes; rc 1 when it never does
 	local untilLeft=1200
-	while ! LC_ALL=C grep -q -F -- "$1" "$2" 2> /dev/null ; do
+	while ! grep -q -F -- "$1" "$2" 2> /dev/null ; do
 		[ "$untilLeft" -gt 0 ] || return 1
 		sleep 0.2 ; untilLeft=$(( untilLeft - 1 ))
 	done
 }
 rigTickets(){ ## -- how many tickets stand in the line
-	ls "$rigQueue" 2> /dev/null | LC_ALL=C grep -c '\.ticket$' || :
+	ls "$rigQueue" 2> /dev/null | grep -c '\.ticket$' || :
 }
 
 ## 1. The only lane held by a, and b started with no --wait behind it.
@@ -97,7 +97,7 @@ kill -0 "$rigPidB" 2> /dev/null || { rigRcB=0 ; wait "$rigPidB" 2> /dev/null || 
 rigAssert "a run with no --wait behind the held lane returns within ten seconds, with status 75" "$rigRcB" "75"
 rigTicketLine="$( LC_ALL=C sed -n 's/^# AgentsRunTests.sh: queued and not waited on: .* as pid \([0-9]*\), on ticket \(.*\)$/\1 \2/p' "$rigTmp/b.out" )"
 rigChild="${rigTicketLine%% *}" ; rigTicket="${rigTicketLine#* }"
-rigFolder="$( LC_ALL=C sed -n 's|^# AgentsRunTests.sh: read it later: \(.*\)/progress.txt as its checks end, .*|\1|p' "$rigTmp/b.out" )"
+rigFolder="$( sed -n 's|^# AgentsRunTests.sh: read it later: \(.*\)/progress.txt as its checks end, .*|\1|p' "$rigTmp/b.out" )"
 [ -z "$rigChild" ] || { rigStarted="$rigStarted $rigChild" ; rigProcNote "$rigChild" ; }
 rigAssert "it names a ticket that still stands in the line, held by a run that is not the caller" \
 	"$( [ -n "$rigChild" ] && [ "$rigChild" != "$rigPidB" ] && [ -f "$rigTicket" ] && LC_ALL=C grep -q -x "pid=$rigChild" "$rigTicket" && kill -0 "$rigChild" 2> /dev/null && echo held-detached || echo "${rigTicketLine:-no ticket named}" )" "held-detached"
@@ -115,10 +115,10 @@ rigAssert "a run given --wait behind them is still waiting, its call not returne
 rigUntil 'END c' "$rigTmp/log" || :
 wait "$rigPidA" 2> /dev/null || :
 wait "$rigPidC" 2> /dev/null || :
-rigAssert "the three tests ran one after another, in the order they arrived" "$( LC_ALL=C grep -e '^BEGIN ' -e '^END ' "$rigTmp/log" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "BEGIN a END a BEGIN b END b BEGIN c END c"
+rigAssert "the three tests ran one after another, in the order they arrived" "$( LC_ALL=C grep -e '^BEGIN ' -e '^END ' "$rigTmp/log" | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "BEGIN a END a BEGIN b END b BEGIN c END c"
 [ -z "$rigFolder" ] || rigUntil 'RigTiny' "$rigFolder/summary.txt" || :
-rigAssert "the detached run wrote its test's receipt, rc 0, in the folder it named" "$( LC_ALL=C sed -n 's/^rc=//p' "${rigFolder:-/nonexistent}/RigTiny.receipt" 2> /dev/null )" "0"
-rigAssert "and its summary there passes the test" "$( LC_ALL=C grep -c '^PASS .*RigTiny' "${rigFolder:-/nonexistent}/summary.txt" 2> /dev/null || : )" "1"
+rigAssert "the detached run wrote its test's receipt, rc 0, in the folder it named" "$( sed -n 's/^rc=//p' "${rigFolder:-/nonexistent}/RigTiny.receipt" 2> /dev/null )" "0"
+rigAssert "and its summary there passes the test" "$( grep -c '^PASS .*RigTiny' "${rigFolder:-/nonexistent}/summary.txt" 2> /dev/null || : )" "1"
 
 ## 4. Nothing left in the line once the detached run has ended.
 rigTries=300

@@ -44,17 +44,17 @@ rigOut="$( rigRun magic-coordinator 1700000002 )"
 echo "-- an open ask of another member, naming the member, after the floor, is returned --"
 rigAssert "the open ask, with its asker and its record"      "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -x '1700000005.000500 | keeper-rig | \[ask: ask-open.md\] May the rig go on?' )" 1
 ## Three asks of this call stand in the one thread: the open one, the one for two members, and the one from before the floor shown once.
-rigAssert "behind the thread it was asked in"                 "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -x '# in DRIG00001:1700000001.000100' )" 3
-rigAssert "an ask naming two members reaches each"           "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'ask-two.md' ):$( rigRun magic-tester 1700000002 | LC_ALL=C grep -c 'ask-two.md' )" "1:1"
+rigAssert "behind the thread it was asked in"                 "$( printf '%s\n' "$rigOut" | grep -c -x '# in DRIG00001:1700000001.000100' )" 3
+rigAssert "an ask naming two members reaches each"           "$( printf '%s\n' "$rigOut" | grep -c 'ask-two.md' ):$( rigRun magic-tester 1700000002 | grep -c 'ask-two.md' )" "1:1"
 
 echo "-- and nothing else is --"
-rigAssert "never the member's own ask"                        "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'ask-own.md' )" 0
-rigAssert "an open ask from before the floor, never shown: once" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'ask-old.md' )" 1
-rigAssert "and never again past the floor"                    "$( rigRun magic-coordinator 1700000002 | LC_ALL=C grep -c 'ask-old.md' )" 0
-rigAssert "while a new one past the floor is returned again"  "$( rigRun magic-coordinator 1700000002 | LC_ALL=C grep -c 'ask-open.md' )" 1
-rigAssert "never one already answered"                        "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'ask-done.md' )" 0
-rigAssert "never one of someone else"                         "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'ask-other.md' )" 0
-rigAssert "with no floor, the one before it is returned too"  "$( rigRun magic-coordinator '' | LC_ALL=C grep -c 'ask-old.md' )" 1
+rigAssert "never the member's own ask"                        "$( printf '%s\n' "$rigOut" | grep -c 'ask-own.md' )" 0
+rigAssert "an open ask from before the floor, never shown: once" "$( printf '%s\n' "$rigOut" | grep -c 'ask-old.md' )" 1
+rigAssert "and never again past the floor"                    "$( rigRun magic-coordinator 1700000002 | grep -c 'ask-old.md' )" 0
+rigAssert "while a new one past the floor is returned again"  "$( rigRun magic-coordinator 1700000002 | grep -c 'ask-open.md' )" 1
+rigAssert "never one already answered"                        "$( printf '%s\n' "$rigOut" | grep -c 'ask-done.md' )" 0
+rigAssert "never one of someone else"                         "$( printf '%s\n' "$rigOut" | grep -c 'ask-other.md' )" 0
+rigAssert "with no floor, the one before it is returned too"  "$( rigRun magic-coordinator '' | grep -c 'ask-old.md' )" 1
 
 echo "-- the open asks come from the kept keys of the store: a record that is not open is never read --"
 ## A shim before each reader on PATH notes the words it is given. The stamp of the store is set back, so its keys are kept.
@@ -70,13 +70,13 @@ rigRunShimmed(){ ## member, floor
 touch -t 202001010000 "$rigTmp/ws/.local/agents/pending" || rigRefuse "the stamp of the store could not be set back"
 rigRun magic-coordinator 1700000002 > /dev/null
 : > "$rigTmp/shim.log"
-rigAssert "the open ask is returned all the same"             "$( rigRunShimmed magic-coordinator 1700000002 | LC_ALL=C grep -c 'ask-open.md' )" 1
-rigAssert "the answered record is read by no reader"           "$( LC_ALL=C grep -c 'ask-done\.md' "$rigTmp/shim.log" )" 0
+rigAssert "the open ask is returned all the same"             "$( rigRunShimmed magic-coordinator 1700000002 | grep -c 'ask-open.md' )" 1
+rigAssert "the answered record is read by no reader"           "$( grep -c 'ask-done\.md' "$rigTmp/shim.log" )" 0
 ## The control: with the stamp moved past the kept list, as a write to the store moves it, the keys are read again from every record, and the shim sees that walk.
 touch "$rigTmp/ws/.local/agents/pending" || rigRefuse "the stamp of the store could not be moved"
 : > "$rigTmp/shim.log"
 rigRunShimmed magic-coordinator 1700000002 > /dev/null
-rigAssert "control: a walk of the store is seen by the shim"   "$( LC_ALL=C grep -q 'ask-done\.md' "$rigTmp/shim.log" && printf 'seen' )" "seen"
+rigAssert "control: a walk of the store is seen by the shim"   "$( grep -q 'ask-done\.md' "$rigTmp/shim.log" && printf 'seen' )" "seen"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT ADDRESSED ASKS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

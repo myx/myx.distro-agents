@@ -67,7 +67,7 @@ rigHookSays(){ ## tool, path
 		MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID=s-rig MDAT_SPAWN_SANDBOX_ROOT="$rigSandbox" bash "$rigHook" < "$rigTmp/hook.in" 2> "$rigTmp/hook.err" )"
 	case "$hookOut" in
 		'') printf 'none' ;;
-		*'"permissionDecision": "allow"'*) printf 'allow %s' "$( printf '%s\n' "$hookOut" | LC_ALL=C sed -n 's/.*"permissionDecisionReason": "granted to rig-member: \(.*\)"$/\1/p' )" ;;
+		*'"permissionDecision": "allow"'*) printf 'allow %s' "$( printf '%s\n' "$hookOut" | sed -n 's/.*"permissionDecisionReason": "granted to rig-member: \(.*\)"$/\1/p' )" ;;
 		*) printf 'deny' ;;
 	esac
 }
@@ -83,7 +83,7 @@ rigAssert "a Write into its output/ is admitted, by the floor" "$( rigHookSays W
 rigAssert "a Read in its input/ is admitted, by the floor"  "$( rigHookSays Read "$rigSandbox/input/i.txt" )" "allow floor"
 rigAssert "control: a Write into its input/ is not, nor one elsewhere" "$( rigHookSays Write "$rigSandbox/input/i.txt" ):$( rigHookSays Write "$rigTmp/elsewhere/e.txt" )" none:none
 rigAssert "the index's header is the session's own, byte for byte" "$( head -1 "$rigIndex" 2> /dev/null )" "$rigVersion"$'\t'"rig-member"$'\t'"$rigSandbox/input"$'\t'"$rigSandbox/output"$'\t'"$MDLT_ORIGIN/myx/myx.distro-agents/skillset"
-rigAssert "and it is one whole session file: its own floor row after the header, its end row last" "$( LC_ALL=C sed -n '2p' "$rigIndex" 2> /dev/null | LC_ALL=C cut -f1 ):$( tail -n 1 "$rigIndex" 2> /dev/null )" allow:end
+rigAssert "and it is one whole session file: its own floor row after the header, its end row last" "$( sed -n '2p' "$rigIndex" 2> /dev/null | LC_ALL=C cut -f1 ):$( tail -n 1 "$rigIndex" 2> /dev/null )" allow:end
 ## A second on, so the index built next is strictly newer than everything it is made from.
 sleep 1 ; rigHookSays Read "$rigSandbox/input/i.txt" > /dev/null
 sleep 1 ; : > "$rigTmp/marker" ; sleep 1
@@ -115,7 +115,7 @@ printf 'myx.distro grants.index 1\trig\n' > "$rigTmp/awk.index"
 ## The header line and the floor rows the awk prints: `<header>;` then `<tools>|<pattern>;` for each allow row.
 rigAwkSays(){ ## awk arguments...
 	LC_ALL=C awk -v member=rig-member "$@" -f "$rigLib/grants/AgentsGrantsPattern.awk" -f "$rigLib/grants/AgentsGrantsSessionIndex.awk" "$rigTmp/awk.index" 2> "$rigTmp/awk.err" \
-		| LC_ALL=C awk -F'\t' 'NR == 1 { printf "%s;", $0 ; next ; } $1 == "store" { printf "store %s;", $2 ; } $1 == "allow" { printf "%s|%s;", $2, $3 ; }'
+		| awk -F'\t' 'NR == 1 { printf "%s;", $0 ; next ; } $1 == "store" { printf "store %s;", $2 ; } $1 == "allow" { printf "%s|%s;", $2, $3 ; }'
 }
 rigAssert "from the environment, a backslash kept as it is" \
 	"$( agentsGrantsSessionHeader='rig\thead' agentsGrantsSandboxIn='/rig/i\n' agentsGrantsSandboxOut='/rig/o\t' agentsGrantsOrigin='/rig/s\n' agentsGrantsStores=/rig/store rigAwkSays )" \

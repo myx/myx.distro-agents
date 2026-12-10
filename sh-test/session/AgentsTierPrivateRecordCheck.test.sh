@@ -79,7 +79,7 @@ rigAssert(){ ## what is asserted, got, want
 rigAllChatText(){ cat "$rigSessions/$rigSession"/session.chat* 2> /dev/null || : ; }
 rigTranscriptText(){ cat "$rigTranscript" 2> /dev/null || : ; }
 rigCount(){ ## text, fixed marker -- matching lines, 0 where none
-	printf '%s\n' "$1" | LC_ALL=C grep -c -F -- "$2" 2> /dev/null || :
+	printf '%s\n' "$1" | grep -c -F -- "$2" 2> /dev/null || :
 }
 rigOut="" ; rigOutRc=0
 ## An unaddressed send: the empty target is the send's own "the session's own channel", and the body
@@ -113,14 +113,14 @@ echo "-- 3. to 7. the detour: private body nowhere in the records, the pointer i
 : > "$rigScenario/calls" ; : > "$rigScenario/bodies"
 rigPublish magic-tester private 'CRIG00001:1700000000.000001' magic-coordinator
 rigAssert "the detour ran, and reported its two sends" \
-	"$( printf '%s\n' "$rigPublishOut" | LC_ALL=C grep -c '^SENT_MESSAGE_TS=' )" 2
+	"$( printf '%s\n' "$rigPublishOut" | grep -c '^SENT_MESSAGE_TS=' )" 2
 rigAssert "the private body is in neither the chat index nor the chat file" \
 	"$( rigCount "$( rigAllChatText )" "$rigSecret" )" 0
 rigAssert "and not in the session transcript either" "$( rigCount "$( rigTranscriptText )" "$rigSecret" )" 0
 rigAssert "the pointer line is in the session chat file, so the record says the detour happened" \
 	"$( rigCount "$( rigAllChatText )" 'direct conversation' )" 1
 rigAssert "and the private body reached the owner's own conversation, so it was delivered and not dropped" \
-	"$( LC_ALL=C grep -c -F "$rigSecret" "$rigScenario/bodies" )" 1
+	"$( grep -c -F "$rigSecret" "$rigScenario/bodies" )" 1
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ TIER PRIVATE RECORD CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

@@ -61,10 +61,10 @@ rigSpawn(){ ## cli service -- the path of the record the spawn wrote
 		"MDLT_OPTION=--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" \
 		bash -c 'cd "$MMDAPP" && exec bash "$0" --intern-op-agent-spawn-proxy magic-coordinator --spawn-cli-service "$1" --dispatch-doc:create --wait --context rig-cache-numbers' \
 		"$rigTool" "$1" <<< 'RIG-BRIEF-TEXT' > "$rigTmp/spawn.out" 2>&1 ) || :
-	find "$rigWs/.local/agents/spawned" -name '*.spawn.md' 2> /dev/null | LC_ALL=C sed -n 1p
+	find "$rigWs/.local/agents/spawned" -name '*.spawn.md' 2> /dev/null | sed -n 1p
 }
 rigField(){ ## record, field name -- that field's value, empty where the record carries none
-	LC_ALL=C sed -n "s/^$2: //p" "$1" 2> /dev/null | LC_ALL=C sed -n 1p
+	LC_ALL=C sed -n "s/^$2: //p" "$1" 2> /dev/null | sed -n 1p
 }
 ## The table read through the package's own function, one CLI service at a time.
 rigTable(){ ## cli service -- its three numbers, or nothing where the table has no row for it
@@ -96,13 +96,13 @@ rigAssert "duty-cache-turns is the wakes that repay a rebuild" "$( rigField "$ri
 echo "-- 2. the control: a service with no cache prices carries none of the three --"
 rigRecord="$( rigSpawn copilot-native )"
 rigAssert "the spawn started on that service"                 "$( rigField "$rigRecord" cli )" "copilot-native"
-rigAssert "and its record carries none of the three"          "$( LC_ALL=C grep -c '^duty-cache-' "$rigRecord" 2> /dev/null || : )" "0"
+rigAssert "and its record carries none of the three"          "$( grep -c '^duty-cache-' "$rigRecord" 2> /dev/null || : )" "0"
 
 echo "-- 3. the table itself, row by row --"
 rigAssert "claude-native: its round, its life, and the 20 wakes" "$( rigTable claude-native )" "2700 3600 20"
 rigAssert "a service the table has no row for answers nothing"   "$( rigTable copilot-native ):" ":"
 rigBadRow=""
-for rigRow in $( LC_ALL=C sed -n 's/^agentsCliServiceCacheRegions="//p' "$rigCli" | LC_ALL=C sed 's/"$//' ) ; do
+for rigRow in $( sed -n 's/^agentsCliServiceCacheRegions="//p' "$rigCli" | sed 's/"$//' ) ; do
 	rigService="${rigRow%%:*}"
 	rigRest="${rigRow#*:}"
 	rigLife="${rigRest%%:*}"

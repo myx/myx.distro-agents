@@ -80,7 +80,7 @@ rigAssert "a heading under the answer leaves the answer as it is" "$( printf '%s
 
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 ## The scenario's one record: its file, its id, one header field of it, and how many of its lines hold a text.
 rigRecordFile(){
@@ -145,15 +145,15 @@ rigCall 60 AskQuestion "{$rigAsk,\"question\":\"May the rig keep its report file
 rigAssert "the question is answered"                   "$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status )" "no:ASK-RESULT: RECEIVED:reply-received"
 rigAssert "the recorded answer is the member's answer, not its send header" "$( rigRecordField verdict )" "yes, keep it"
 rigAssert "the rest of that reply is kept, and the later reply, each in the member's own words" \
-	"$( LC_ALL=C grep -c -F -- '- 1700000001.000200 URIGOWNER: but rename it first' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '- 1700000001.000300 URIGOWNER: to report-final' "$( rigRecordFile )" 2> /dev/null || : )" "1:1"
-rigAssert "the answer is not kept again as a clarification" "$( LC_ALL=C grep -c -F -- 'URIGOWNER: yes, keep it' "$( rigRecordFile )" 2> /dev/null || : )" 0
-rigAssert "and the record holds no send header"        "$( LC_ALL=C grep -c -F -- '*_magic-coordinator_*' "$( rigRecordFile )" 2> /dev/null || : )" 0
+	"$( grep -c -F -- '- 1700000001.000200 URIGOWNER: but rename it first' "$( rigRecordFile )" 2> /dev/null || : ):$( grep -c -F -- '- 1700000001.000300 URIGOWNER: to report-final' "$( rigRecordFile )" 2> /dev/null || : )" "1:1"
+rigAssert "the answer is not kept again as a clarification" "$( grep -c -F -- 'URIGOWNER: yes, keep it' "$( rigRecordFile )" 2> /dev/null || : )" 0
+rigAssert "and the record holds no send header"        "$( grep -c -F -- '*_magic-coordinator_*' "$( rigRecordFile )" 2> /dev/null || : )" 0
 
 echo "-- a later message of the member arriving on Wait: kept in its own words --"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$rigMemberAnswer$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000500 "$rigHeader\\ncorrection: keep a copy too" )" > "$rigScenarioDir/replies.json"
 rigCall 60 Wait '{"mode":"continue"}'
-rigAssert "it arrives as a clarification on the answer" "$rigKilled:$( LC_ALL=C grep -q -F -- 'ASK-RESULT: CLARIFIED' "$rigScenarioDir/out" && printf yes || printf no )" "no:yes"
-rigAssert "and is kept without its header"             "$( LC_ALL=C grep -c -F -- '- 1700000001.000500 URIGOWNER: correction: keep a copy too' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '*_magic-coordinator_*' "$( rigRecordFile )" 2> /dev/null || : )" "1:0"
+rigAssert "it arrives as a clarification on the answer" "$rigKilled:$( grep -q -F -- 'ASK-RESULT: CLARIFIED' "$rigScenarioDir/out" && printf yes || printf no )" "no:yes"
+rigAssert "and is kept without its header"             "$( grep -c -F -- '- 1700000001.000500 URIGOWNER: correction: keep a copy too' "$( rigRecordFile )" 2> /dev/null || : ):$( grep -c -F -- '*_magic-coordinator_*' "$( rigRecordFile )" 2> /dev/null || : )" "1:0"
 rigAssert "the recorded answer is left as it was"      "$( rigRecordField verdict )" "yes, keep it"
 
 echo "-- the collect of a question nobody waited on: the same answer, the same clarifications --"
@@ -166,23 +166,23 @@ rigTool --intern-op-pending-reply-collect --session-id "rig-words-$rigScenarioNa
 rigAssert "the collect says answered, with the member's answer" "$( LC_ALL=C grep -c "^ANSWERED $( basename "$( rigRecordFile )" .md ) .* | yes, keep it\$" "$rigScenarioDir/collect" ):$( rigRecordField status )" "1:reply-received"
 rigAssert "the recorded answer is the member's answer, not its send header" "$( rigRecordField verdict )" "yes, keep it"
 rigAssert "the rest of that reply is kept, and the later reply, each in the member's own words" \
-	"$( LC_ALL=C grep -c -F -- '- 1700000001.000200 URIGOWNER: but rename it first' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '- 1700000001.000300 URIGOWNER: to report-final' "$( rigRecordFile )" 2> /dev/null || : )" "1:1"
-rigAssert "the answer is not kept again as a clarification, and the record holds no send header" "$( LC_ALL=C grep -c -F -- 'URIGOWNER: yes, keep it' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '*_magic-coordinator_*' "$( rigRecordFile )" 2> /dev/null || : )" "0:0"
+	"$( grep -c -F -- '- 1700000001.000200 URIGOWNER: but rename it first' "$( rigRecordFile )" 2> /dev/null || : ):$( grep -c -F -- '- 1700000001.000300 URIGOWNER: to report-final' "$( rigRecordFile )" 2> /dev/null || : )" "1:1"
+rigAssert "the answer is not kept again as a clarification, and the record holds no send header" "$( grep -c -F -- 'URIGOWNER: yes, keep it' "$( rigRecordFile )" 2> /dev/null || : ):$( grep -c -F -- '*_magic-coordinator_*' "$( rigRecordFile )" 2> /dev/null || : )" "0:0"
 
 echo "-- the escalation read of a question with an answer form: its clarifications --"
 rigStart read-form
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000200 "$rigHeader\\nbeta\\nbecause it is quick" )$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000300 "$rigHeader and tell ops first" )" > "$rigScenarioDir/replies.json"
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Which check first?\",\"select\":\"one\",\"options\":\"alpha -- the unit checks\\nbeta -- the lint\\ngamma -- the smoke run\"}"
-rigAssert "the member's answer under its header is the verdict" "$rigKilled:$( LC_ALL=C awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out" ):$( rigRecordField verdict )" "no:VERDICT: beta:beta"
+rigAssert "the member's answer under its header is the verdict" "$rigKilled:$( awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out" ):$( rigRecordField verdict )" "no:VERDICT: beta:beta"
 rigAssert "what follows the answer is kept, and the later reply, each in the member's own words" \
-	"$( LC_ALL=C grep -c -F -- '- 1700000001.000200 URIGOWNER: because it is quick' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '- 1700000001.000300 URIGOWNER: and tell ops first' "$( rigRecordFile )" 2> /dev/null || : )" "1:1"
-rigAssert "the answer is not kept as a clarification, and the record holds no send header" "$( LC_ALL=C grep -c -F -- 'URIGOWNER: beta' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '*_magic-coordinator_*' "$( rigRecordFile )" 2> /dev/null || : )" "0:0"
+	"$( grep -c -F -- '- 1700000001.000200 URIGOWNER: because it is quick' "$( rigRecordFile )" 2> /dev/null || : ):$( grep -c -F -- '- 1700000001.000300 URIGOWNER: and tell ops first' "$( rigRecordFile )" 2> /dev/null || : )" "1:1"
+rigAssert "the answer is not kept as a clarification, and the record holds no send header" "$( grep -c -F -- 'URIGOWNER: beta' "$( rigRecordFile )" 2> /dev/null || : ):$( grep -c -F -- '*_magic-coordinator_*' "$( rigRecordFile )" 2> /dev/null || : )" "0:0"
 
 echo "-- a person's comment is recorded whole, through each path that keeps an answer --"
 ## A person's answer with a heading line under it, and a later reply with one in its middle.
 rigComment="$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000200 'yes, keep it\n# why\nit is the final one' )$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000300 'rename it\n# to\nreport-final' )"
 rigCommentKept(){ ## -> how many of the two replies are kept whole on the record, as "<first>:<second>"
-	printf '%s:%s' "$( LC_ALL=C grep -c -F -- '- 1700000001.000200 URIGOWNER: # why / it is the final one' "$( rigRecordFile )" 2> /dev/null || : )" "$( LC_ALL=C grep -c -F -- '- 1700000001.000300 URIGOWNER: rename it / # to / report-final' "$( rigRecordFile )" 2> /dev/null || : )"
+	printf '%s:%s' "$( grep -c -F -- '- 1700000001.000200 URIGOWNER: # why / it is the final one' "$( rigRecordFile )" 2> /dev/null || : )" "$( grep -c -F -- '- 1700000001.000300 URIGOWNER: rename it / # to / report-final' "$( rigRecordFile )" 2> /dev/null || : )"
 }
 rigStart comment-close
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$rigComment" > "$rigScenarioDir/replies.json"
@@ -194,10 +194,10 @@ printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","tex
 rigCall 30 AskQuestion "{$rigAsk,\"question\":\"May the rig keep its report file?\",\"wait\":false}"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$rigComment" > "$rigScenarioDir/replies.json"
 rigCall 60 Wait '{"mode":"continue"}'
-rigAssert "the answer taken by Wait: the answer, and both replies whole" "$rigKilled:$( LC_ALL=C grep -q -F -- 'ASK-RESULT: RECEIVED' "$rigScenarioDir/out" && printf yes || printf no ):$( rigRecordField verdict ):$( rigCommentKept )" "no:yes:yes, keep it:1:1"
+rigAssert "the answer taken by Wait: the answer, and both replies whole" "$rigKilled:$( grep -q -F -- 'ASK-RESULT: RECEIVED' "$rigScenarioDir/out" && printf yes || printf no ):$( rigRecordField verdict ):$( rigCommentKept )" "no:yes:yes, keep it:1:1"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$rigComment$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000500 'one more thing\n# note\nkeep a copy' )" > "$rigScenarioDir/replies.json"
 rigCall 60 Wait '{"mode":"continue"}'
-rigAssert "a later message arriving on Wait is kept whole" "$rigKilled:$( LC_ALL=C grep -q -F -- 'ASK-RESULT: CLARIFIED' "$rigScenarioDir/out" && printf yes || printf no ):$( LC_ALL=C grep -c -F -- '- 1700000001.000500 URIGOWNER: one more thing / # note / keep a copy' "$( rigRecordFile )" 2> /dev/null || : )" "no:yes:1"
+rigAssert "a later message arriving on Wait is kept whole" "$rigKilled:$( grep -q -F -- 'ASK-RESULT: CLARIFIED' "$rigScenarioDir/out" && printf yes || printf no ):$( grep -c -F -- '- 1700000001.000500 URIGOWNER: one more thing / # note / keep a copy' "$( rigRecordFile )" 2> /dev/null || : )" "no:yes:1"
 
 rigStart comment-collect
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "" > "$rigScenarioDir/replies.json"
@@ -210,7 +210,7 @@ rigStart comment-read
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000200 'beta\n# why\nit is quick' )$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000300 'rename it\n# to\nreport-final' )" > "$rigScenarioDir/replies.json"
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Which check first?\",\"select\":\"one\",\"options\":\"alpha -- the unit checks\\nbeta -- the lint\\ngamma -- the smoke run\"}"
 rigAssert "the escalation read: the verdict, and both replies whole" \
-	"$rigKilled:$( LC_ALL=C awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out" ):$( LC_ALL=C grep -c -F -- '- 1700000001.000200 URIGOWNER: # why / it is quick' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '- 1700000001.000300 URIGOWNER: rename it / # to / report-final' "$( rigRecordFile )" 2> /dev/null || : )" "no:VERDICT: beta:1:1"
+	"$rigKilled:$( awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out" ):$( grep -c -F -- '- 1700000001.000200 URIGOWNER: # why / it is quick' "$( rigRecordFile )" 2> /dev/null || : ):$( grep -c -F -- '- 1700000001.000300 URIGOWNER: rename it / # to / report-final' "$( rigRecordFile )" 2> /dev/null || : )" "no:VERDICT: beta:1:1"
 
 ## The wait's own line is no part of a comment: a question closed elsewhere while it is waited on, with no floor to watch its thread from, is said by the wait in a line of its own under the replies it read, kept on no record.
 rigStart comment-closed-elsewhere
@@ -221,9 +221,9 @@ rigAssert "control: closed elsewhere, with no floor to watch its thread from" "$
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$rigComment" > "$rigScenarioDir/replies.json"
 rigCall 60 Wait '{"mode":"continue"}'
 rigAssert "control: the wait says the question is closed, in its own line under the replies" "$rigKilled:$( LC_ALL=C grep -c "^# pending reply $( basename "$( rigRecordFile )" .md ) is closed: reply-received\$" "$rigScenarioDir/out" )" "no:1"
-rigAssert "the replies are kept whole, and the wait's own line is kept nowhere" "$( rigCommentKept ):$( LC_ALL=C grep -c -F -- 'is closed: reply-received' "$( rigRecordFile )" 2> /dev/null || : )" "1:1:0"
+rigAssert "the replies are kept whole, and the wait's own line is kept nowhere" "$( rigCommentKept ):$( grep -c -F -- 'is closed: reply-received' "$( rigRecordFile )" 2> /dev/null || : )" "1:1:0"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 rigAssert "and no model was called"                    "$( [ -e "$rigTmp/model-calls" ] && printf called || printf none )" none
 

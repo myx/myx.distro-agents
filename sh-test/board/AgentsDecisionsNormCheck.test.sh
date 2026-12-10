@@ -8,7 +8,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subject by its function's name, wherever its include stands.
-rigLib="$( LC_ALL=C grep -l '^AgentsToolsDecisionsNorm()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+rigLib="$( grep -l '^AgentsToolsDecisionsNorm()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsDecisionsNorm"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsDecisionsNormCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -35,7 +35,7 @@ rigAssert "an empty text stays empty" "$( rigNorm '' )" ""
 rigAssert "bytes beyond ASCII are other characters" "$( rigNorm 'ÄÖ äö mixed 123_x' )" "mixed 123 x"
 : > "$rigTmp/starts"
 rigNorm 'One more question, to count the starts?' > /dev/null
-rigAssert "one process a text: no tr and no sed, one awk" "$( LC_ALL=C awk '{ startCount[$1]++ ; } END { printf "tr=%d sed=%d awk=%d", startCount["tr"], startCount["sed"], startCount["awk"] ; }' "$rigTmp/starts" )" "tr=0 sed=0 awk=1"
+rigAssert "one process a text: no tr and no sed, one awk" "$( awk '{ startCount[$1]++ ; } END { printf "tr=%d sed=%d awk=%d", startCount["tr"], startCount["sed"], startCount["awk"] ; }' "$rigTmp/starts" )" "tr=0 sed=0 awk=1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ DECISIONS NORM CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

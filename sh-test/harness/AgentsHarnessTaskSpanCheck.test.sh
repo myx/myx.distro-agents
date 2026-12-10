@@ -32,7 +32,7 @@ rigAssert(){ ## what is asserted, got, want
 ## The harness sets these before it loads the include; a check that loads it alone sets them the same way.
 . "$rigContextLib" > /dev/null 2>&1 || rigRefuse "the context include would not load"
 type AgentsTranscriptOutcomeOf > /dev/null 2>&1 || . "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.include" > /dev/null 2>&1 || rigRefuse "the transcript include would not load"
-eval "$( LC_ALL=C awk '/^AgentsHarnessTaskBody\(\)/ { on = 1 ; } on { print ; } on && /^}/ { exit ; }' "$rigRunLib" )"
+eval "$( awk '/^AgentsHarnessTaskBody\(\)/ { on = 1 ; } on { print ; } on && /^}/ { exit ; }' "$rigRunLib" )"
 type AgentsHarnessTaskBody > /dev/null 2>&1 || rigRefuse "the task body was not found in $rigRunLib"
 ## The stand-in tool: it ran 3000 ms, and keeps that span as every tool does.
 AgentsHarnessRunToolNow(){ AgentsHarnessToolRunMsKeep 3000 ; harnessResult="done" ; }
@@ -53,10 +53,10 @@ echo "-- 2. a span under another call's id marks no later call --"
 ( harnessScratch="$rigOwner" ; harnessCallId=call-2 ; AgentsHarnessTaskBody Bash '{}' ) > /dev/null 2>&1
 read -r rigDur rigMach <<< "$( rigMeta call-3 )"
 rigAssert "a later call counts its whole time" "${rigDur:-x}" "${rigMach:-y}"
-rigAssert "and the stray span is taken away" "$( ls "$rigOwner" | LC_ALL=C grep -c 'tool.run.ms' )" 0
+rigAssert "and the stray span is taken away" "$( ls "$rigOwner" | grep -c 'tool.run.ms' )" 0
 
 echo "-- 3. the task's own folder goes with it --"
-rigAssert "no task folder is left beside the caller's" "$( ls "$rigTmp/runs" | LC_ALL=C grep -c '^AgentsUniversalHarness\.' )" 0
+rigAssert "no task folder is left beside the caller's" "$( ls "$rigTmp/runs" | grep -c '^AgentsUniversalHarness\.' )" 0
 echo
 [ "$rigFailCount" -eq 0 ] || { echo "⛔ HARNESS TASK SPAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1 ; }
 echo "HARNESS_TASK_SPAN: OK ($rigPassCount assertions, offline)"

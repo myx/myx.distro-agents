@@ -84,7 +84,7 @@ rigNth(){ ## the Nth header line of the chat file, without its time
 }
 rigIndex(){ ## the index line of block N
 	[ -f "$rigChat.index" ] || { printf 'no-index' ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v want="$1" '$1 == want { print $2 " " $3 ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-block" ; } ; }' "$rigChat.index"
+	awk -F'\t' -v want="$1" '$1 == want { print $2 " " $3 ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-block" ; } ; }' "$rigChat.index"
 }
 rigPayload(){ ## the Nth payload posted
 	cat "$rigScene/post.$1" 2> /dev/null || printf 'no-payload'
@@ -97,17 +97,17 @@ rigSceneMake record rig-chat-1
 rigSend keeper-rig magic-team "$rigBodyText" --address-to keeper-addr
 rigAssert "the send succeeds"                                  "$( cat "$rigScene/send.rc" )" 0
 rigAssert "the chat file is in the session's folder, one block" "$( [ -f "$rigChat" ] && printf 'file:' ; rigHeaders )" "file:1"
-rigAssert "the header is <iso-time> <from> -> <to>:"            "$( LC_ALL=C head -1 "$rigChat" | LC_ALL=C sed 's/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z //' )" "keeper-rig -> keeper-addr:"
-rigAssert "the time is UTC, to the second"                     "$( LC_ALL=C head -1 "$rigChat" | LC_ALL=C grep -c -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z ' )" 1
-rigAssert "the body is the Markdown the sender wrote"           "$( LC_ALL=C sed -n '2,$p' "$rigChat" | LC_ALL=C awk 'NF || seen { seen = 1 ; lines[++lineCount] = $0 ; } END { while ( lineCount > 0 && lines[lineCount] == "" ) { lineCount-- ; } for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { print lines[lineAt] ; } ; }' )" "$rigBodyText"
-rigAssert "no Slack shape in the file: no arrow, no bold addressee" "$( LC_ALL=C grep -c -e '→' -e '\*_' "$rigChat" )" 0
+rigAssert "the header is <iso-time> <from> -> <to>:"            "$( head -1 "$rigChat" | LC_ALL=C sed 's/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z //' )" "keeper-rig -> keeper-addr:"
+rigAssert "the time is UTC, to the second"                     "$( head -1 "$rigChat" | LC_ALL=C grep -c -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z ' )" 1
+rigAssert "the body is the Markdown the sender wrote"           "$( sed -n '2,$p' "$rigChat" | awk 'NF || seen { seen = 1 ; lines[++lineCount] = $0 ; } END { while ( lineCount > 0 && lines[lineCount] == "" ) { lineCount-- ; } for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { print lines[lineAt] ; } ; }' )" "$rigBodyText"
+rigAssert "no Slack shape in the file: no arrow, no bold addressee" "$( grep -c -e '→' -e '\*_' "$rigChat" )" 0
 rigSceneMake record-all rig-chat-2
 rigSend keeper-rig magic-team "RIG-NO-ADDRESSEE"
 rigAssert "a message that names nobody is to all"               "$( rigNth 1 )" "keeper-rig -> all:"
 rigSceneMake record-bot rig-chat-3
 rigSend keeper-bot magic-team "RIG-BY-THE-BOT" --identity-bot
 rigAssert "from is the member, though the bot account posted it" "$( rigNth 1 )" "keeper-bot -> all:"
-rigAssert "the post went out under the bot token"               "$( LC_ALL=C awk '$1 == "chat.postMessage" { print $2 ; exit ; }' "$rigScene/calls" )" "rig-bot-token-TEAM"
+rigAssert "the post went out under the bot token"               "$( awk '$1 == "chat.postMessage" { print $2 ; exit ; }' "$rigScene/calls" )" "rig-bot-token-TEAM"
 
 echo "-- 2. first, then the post --"
 rigSceneMake first rig-chat-4
@@ -117,16 +117,16 @@ rigAssert "the file already held header and body when it was called" "$( cat "$r
 rigSceneMake refused rig-chat-5
 printf 'is_archived\n' > "$rigScene/post-errors"
 rigSend keeper-rig magic-team "RIG-REFUSED"
-rigAssert "a post Slack refuses fails the send"       "$( [ "$( cat "$rigScene/send.rc" )" != 0 ] && printf failed ; LC_ALL=C grep -c 'nothing was posted' "$rigScene/send.err" )" "failed1"
+rigAssert "a post Slack refuses fails the send"       "$( [ "$( cat "$rigScene/send.rc" )" != 0 ] && printf failed ; grep -c 'nothing was posted' "$rigScene/send.err" )" "failed1"
 rigAssert "the message stays recorded"                          "$( rigNth 1 )" "keeper-rig -> all:"
 rigAssert "and its index line has no ts, and says Slack refused it, so the writer never posts it again" "$( rigIndex 1 )" "- refused"
 
 echo "-- 3. the post's shape --"
 rigSceneMake payload rig-chat-6
 rigSend keeper-rig magic-team "RIG-PAYLOAD" --address-to keeper-addr
-rigAssert "the Slack text opens with the arrow and the addressee" "$( rigPayload 1 | LC_ALL=C grep -c -F -e '→' -e 'keeper-addr' )" 1
-rigAssert "the body is in the Slack payload"                    "$( rigPayload 1 | LC_ALL=C grep -c 'RIG-PAYLOAD' )" 1
-rigAssert "the header of the file is not"                       "$( rigPayload 1 | LC_ALL=C grep -c -F ' -> keeper-addr:' )" 0
+rigAssert "the Slack text opens with the arrow and the addressee" "$( rigPayload 1 | grep -c -F -e '→' -e 'keeper-addr' )" 1
+rigAssert "the body is in the Slack payload"                    "$( rigPayload 1 | grep -c 'RIG-PAYLOAD' )" 1
+rigAssert "the header of the file is not"                       "$( rigPayload 1 | grep -c -F ' -> keeper-addr:' )" 0
 
 echo "-- 4. one file a session --"
 rigSceneMake onefile rig-chat-7
@@ -134,7 +134,7 @@ rigSend keeper-rig magic-team "RIG-ONE"
 rigSend keeper-rig magic-team "RIG-TWO" --address-to keeper-addr
 rigAssert "two sends, one file, two blocks"                     "$( rigHeaders )" 2
 rigAssert "the second block is from the second send"            "$( rigNth 2 )" "keeper-rig -> keeper-addr:"
-rigAssert "the index has a line for each block"                 "$( LC_ALL=C wc -l < "$rigChat.index" | LC_ALL=C tr -d ' ' )" 2
+rigAssert "the index has a line for each block"                 "$( wc -l < "$rigChat.index" | LC_ALL=C tr -d ' ' )" 2
 rigAssert "block 1 carries the ts Slack gave it and its conversation" "$( rigIndex 1 )" "1760000000.000101 CRIG00001:1760000000.000101"
 rigAssert "block 2 likewise"                                    "$( rigIndex 2 )" "1760000000.000102 CRIG00001:1760000000.000102"
 rigSceneMake other rig-chat-8
@@ -148,18 +148,18 @@ echo "-- 5. the forms --"
 rigSceneMake forms rig-chat-10
 rigSend keeper-rig magic-team $'RIG-LINE-ONE\n2026-10-19T10:00:00Z somebody -> else:\nRIG-LINE-THREE'
 rigAssert "a body line that reads as a header does not make a block" "$( rigHeaders )" 1
-rigAssert "it is kept, one space in"                            "$( LC_ALL=C grep -c -x -F ' 2026-10-19T10:00:00Z somebody -> else:' "$rigChat" )" 1
+rigAssert "it is kept, one space in"                            "$( grep -c -x -F ' 2026-10-19T10:00:00Z somebody -> else:' "$rigChat" )" 1
 rigSceneMake blocks rig-chat-11
 rigSend keeper-rig magic-team '[{"type":"section","text":{"type":"mrkdwn","text":"RIG-BLOCK"}}]' --format blocks --message-text "RIG-TEXT-VERSION"
-rigAssert "a blocks send records its text version"              "$( LC_ALL=C sed -n '2p' "$rigChat" )" "RIG-TEXT-VERSION"
+rigAssert "a blocks send records its text version"              "$( sed -n '2p' "$rigChat" )" "RIG-TEXT-VERSION"
 rigSceneMake edit rig-chat-12
 rigSend keeper-rig magic-team "RIG-EDIT" --update-ts 1760000000.000001
 rigAssert "an edit records nothing"                             "$( [ -f "$rigChat" ] && printf 'file' || printf 'none' )" none
 rigSceneMake nosession ""
-rigBefore="$( find "$rigWs/.local/agents/sessions" -name 'session.chat*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigBefore="$( find "$rigWs/.local/agents/sessions" -name 'session.chat*' | wc -l | LC_ALL=C tr -d ' ' )"
 rigSend keeper-rig magic-team "RIG-NO-SESSION"
 rigAssert "a call with no session posts"                "$( cat "$rigScene/send.rc" ):$( cat "$rigScene/posts" 2> /dev/null )" "0:1"
-rigAssert "and records nothing, in no session folder"           "$( find "$rigWs/.local/agents/sessions" -name 'session.chat*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "$rigBefore"
+rigAssert "and records nothing, in no session folder"           "$( find "$rigWs/.local/agents/sessions" -name 'session.chat*' | wc -l | LC_ALL=C tr -d ' ' )" "$rigBefore"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION CHAT FILE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

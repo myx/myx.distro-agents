@@ -118,7 +118,7 @@ AgentsWaitScanInputKeep(){ ## scan, the file holding the report
 	AgentsToolsSessionRoutineFileInto keepRoutine "$MDAT_SPAWN_SESSION_ID" 2> /dev/null || keepRoutine=""
 	## One file holds the reports of every scan of a routine, so a routine that declares several is not written by one of them.
 	if [ -n "$keepRoutine" ] ; then
-		keepDeclared="$( AgentsToolsRoutineKeyLines "$keepRoutine" input-scan-def | LC_ALL=C awk 'NF > 0 && $1 != "none" { count++ ; first = $1 ; } END { print count + 0 ":" first ; }' )"
+		keepDeclared="$( AgentsToolsRoutineKeyLines "$keepRoutine" input-scan-def | awk 'NF > 0 && $1 != "none" { count++ ; first = $1 ; } END { print count + 0 ":" first ; }' )"
 		[ "$keepDeclared" = "1:$1" ] || return 0
 	fi
 	cmp -s "$2" "$keepFile" 2> /dev/null && return 0
@@ -165,14 +165,14 @@ AgentsWaitProbeScan(){
 		*) return 2 ;;
 	esac
 	if [ "$probeScanRc" -ne 0 ] ; then
-		[ ! -s "$probeOut.err" ] || LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$probeOut.err" >&2
+		[ ! -s "$probeOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$probeOut.err" >&2
 		return 2
 	fi
 	AgentsWaitOwnFile "$probeOut.reply" || return 2
 	## MDAT_SCAN_TRACE=1 on the wait: the seconds each section of the scan took, which the scan wrote to its stderr, are said on this one.
 	[ -z "${MDAT_SCAN_TRACE:-}" ] || LC_ALL=C grep '^scan-trace: ' "$probeOut.err" >&2 || :
 	## A report kept for the session is named by the reply (AgentsTranscriptReplyRef); the report is what that file holds.
-	probeKept="$( LC_ALL=C sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' "$probeOut.reply" )"
+	probeKept="$( sed -n '/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/{ s/^\.\.\. KEPT: .* is in \(.*\) -- .*\.\.\.$/\1/p; q; }' "$probeOut.reply" )"
 	if [ -n "$probeKept" ] && [ -f "$probeKept" ] ; then
 		cat "$probeKept" > "$probeOut.report" 2> /dev/null || return 2
 	else

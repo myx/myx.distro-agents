@@ -349,11 +349,11 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 	## 2. The question.
 	if [ -z "$workAsked" ] ; then
 		workOut="$( AgentsToolsSessionControlDeathAsk "$workSession" "$workRecord" "$workWhere" "$workWhom" "$workItem" )" || {
-			workOut="$( LC_ALL=C awk '/^failed / && !hitOnce { print ; hitOnce = 1 ; }' <<< "$workOut" )"
+			workOut="$( awk '/^failed / && !hitOnce { print ; hitOnce = 1 ; }' <<< "$workOut" )"
 			printf 'asked: failed\nerror: %s\n' "${workOut#failed }" >> "$workResult"
 			return 0
 		}
-		workAsked="$( LC_ALL=C awk 'sub( /^asked /, "" ) { askedId = $0 ; } END { print askedId ; }' <<< "$workOut" )"
+		workAsked="$( awk 'sub( /^asked /, "" ) { askedId = $0 ; } END { print askedId ; }' <<< "$workOut" )"
 		[ -n "$workAsked" ] || { printf 'asked: failed\nerror: %s\n' "the question left no id" >> "$workResult" ; return 0 ; }
 		AgentsToolsSessionControlDeathRecordMark "$workRecord" death-asked "$workAsked" || :
 		if [ -z "$workTold" ] ; then
@@ -388,11 +388,11 @@ AgentsToolsSessionControlDeathAgain(){ ## session id, record file, the line of t
 	[ "$againSame" -ge 3 ] || againSame=""
 	[ "$againBack" != "-" ] || againBack=""
 	againOut="$( AgentsToolsSessionControlDeathAsk "$againSession" "$againRecord" "$againWhere" "$againWhom" "$againItem" "$(( againTries + 1 ))" "$againOption" "${againReason//_/ }" "$againSame" "$againBack" )" || {
-		againOut="$( LC_ALL=C awk '/^failed / && !hitOnce { print ; hitOnce = 1 ; }' <<< "$againOut" )"
+		againOut="$( awk '/^failed / && !hitOnce { print ; hitOnce = 1 ; }' <<< "$againOut" )"
 		printf 'asked: failed\nerror: %s\n' "${againOut#failed }" >> "$againResult"
 		return 0
 	}
-	againId="$( LC_ALL=C awk 'sub( /^asked /, "" ) { askedId = $0 ; } END { print askedId ; }' <<< "$againOut" )"
+	againId="$( awk 'sub( /^asked /, "" ) { askedId = $0 ; } END { print askedId ; }' <<< "$againOut" )"
 	[ -n "$againId" ] || { printf 'asked: failed\nerror: %s\n' "the question left no id" >> "$againResult" ; return 0 ; }
 	AgentsToolsSessionControlDeathRecordMark "$againRecord" death-asked "$againId" || :
 	printf 'asked: %s\n' "$againId" >> "$againResult"
@@ -453,7 +453,7 @@ AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the
 							| ( set -- --intern-op-review-return "$actBy" "$actItem" --from-stdin --context "${MDSC_CMD:-session-control}"
 								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" ) 2>&1
 					)" || actWhy="the return of its item did not start it again"
-					actOut="$( LC_ALL=C awk '( /^RETURN: / || /ERROR/ ) && !hitOnce { print ; hitOnce = 1 ; }' <<< "$actOut" )"
+					actOut="$( awk '( /^RETURN: / || /ERROR/ ) && !hitOnce { print ; hitOnce = 1 ; }' <<< "$actOut" )"
 					case "$actOut" in
 						'RETURN: restarted '*', resuming '*) actSaid="death-resumed" ;;
 						'RETURN: restarted '*', new process ('*)

@@ -41,14 +41,14 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigTeaches(){ ## what the declaration must carry, and what it must not
 	local teachesHave teachesHaveNot
-	teachesHave="$( LC_ALL=C grep -c -F -- "$1" "$rigAgents/sh-lib/harness/AgentsOpenAiChatWire.sh" 2> /dev/null )" || teachesHave=0
-	teachesHaveNot="$( LC_ALL=C grep -c -F -- "$2" "$rigAgents/sh-lib/harness/AgentsOpenAiChatWire.sh" 2> /dev/null )" || teachesHaveNot=0
+	teachesHave="$( grep -c -F -- "$1" "$rigAgents/sh-lib/harness/AgentsOpenAiChatWire.sh" 2> /dev/null )" || teachesHave=0
+	teachesHaveNot="$( grep -c -F -- "$2" "$rigAgents/sh-lib/harness/AgentsOpenAiChatWire.sh" 2> /dev/null )" || teachesHaveNot=0
 	printf '%s:%s' "$teachesHave" "$teachesHaveNot"
 }
 rigPractice(){ ## the practice every refusal repeats, one line
 	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" \
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" ; AgentsToolsPermissionAskPractice' rig 2> /dev/null \
-		| LC_ALL=C grep -c -F -- '<place>:<relative>/**' || :
+		| grep -c -F -- '<place>:<relative>/**' || :
 }
 rigEntry(){ ## entry -- "<target>|<place>|<rc>"
 	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDSC_CMD=rig \

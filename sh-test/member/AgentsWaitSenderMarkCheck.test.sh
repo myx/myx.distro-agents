@@ -32,7 +32,7 @@ rigAssert "name, organisation and contact id on the head line" "$( printf '%s\n'
 
 echo "-- 2. an unknown account is told to be escalated, with no name --"
 rigOut="$( printf '%s\n' '1794303093.674579 | UNOREC0001 | a question' | rigMark )"
-rigAssert "no record: do not address by name, escalate" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^1794303093.674579 | UNOREC0001 | \[sender: no record: do not address by name, escalate\] a question$' )" "1"
+rigAssert "no record: do not address by name, escalate" "$( printf '%s\n' "$rigOut" | grep -c '^1794303093.674579 | UNOREC0001 | \[sender: no record: do not address by name, escalate\] a question$' )" "1"
 
 echo "-- 3. the owner is not marked --"
 rigOut="$( printf '%s\n' '1794293140.109929 | UOWNER001 | his word' | rigMark )"

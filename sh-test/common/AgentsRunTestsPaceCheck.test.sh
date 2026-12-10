@@ -31,7 +31,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ## The function under test, cut out of the runner whole: from its own first line to the line holding its closing brace at
 ## column one. A cut that finds no such function refuses, so a stage that reached nothing never reports a result.
 rigCut(){ ## function name, the file to write
-	LC_ALL=C awk -v want="$1" '
+	awk -v want="$1" '
 		$0 == want "(){" || $0 ~ ( "^" want "\\(\\)\\{" ) { inside = 1 ; }
 		inside { print ; }
 		inside && $0 == "}" { done = 1 ; exit ; }
@@ -177,10 +177,10 @@ rigAssert "a median at the gate: the duty gate holds" "$( rigDutyVerdict 4000 50
 rigAssert "and the line runs one lane" "$( rigLaneWord )" "1"
 rigAssert "2 calls over the gate: the duty gate allows" "$( rigDutyVerdict 9000 2 )" "allowed"
 rigAssert "and the line runs the lane maximum" "$( rigLaneWord )" "3"
-rigAssert "the function names the rigs as --flags does, AgentsToolsSuperviseRigs" "$( LC_ALL=C grep -c -F 'AgentsToolsSuperviseRigs "$MMDAPP"' "$rigLaneCountText" )" "1"
-rigAssert "and the include it loads defines that function" "$( LC_ALL=C grep -c -F 'sh-lib/supervise/AgentsTools.SuperviseRigs.include' "$rigLaneCountText" ; LC_ALL=C grep -c '^AgentsToolsSuperviseRigs()' "$rigPkg/sh-lib/supervise/AgentsTools.SuperviseRigs.include" )" "$( printf '1\n1' )"
-rigAssert "the function keeps no floor, times no loop and walks no run folder" "$( LC_ALL=C grep -c -e 'pace-floor' -e 'TIMEFORMAT' -e 'spawned/' -e 'AgentsRunPaceMs' "$rigLaneCountText" || : )" "0"
-rigAssert "and the runner holds no probe of its own" "$( LC_ALL=C grep -c -e 'AgentsRunPaceMs' -e 'pace-floor' "$rigRunner" || : )" "0"
+rigAssert "the function names the rigs as --flags does, AgentsToolsSuperviseRigs" "$( grep -c -F 'AgentsToolsSuperviseRigs "$MMDAPP"' "$rigLaneCountText" )" "1"
+rigAssert "and the include it loads defines that function" "$( grep -c -F 'sh-lib/supervise/AgentsTools.SuperviseRigs.include' "$rigLaneCountText" ; grep -c '^AgentsToolsSuperviseRigs()' "$rigPkg/sh-lib/supervise/AgentsTools.SuperviseRigs.include" )" "$( printf '1\n1' )"
+rigAssert "the function keeps no floor, times no loop and walks no run folder" "$( grep -c -e 'pace-floor' -e 'TIMEFORMAT' -e 'spawned/' -e 'AgentsRunPaceMs' "$rigLaneCountText" || : )" "0"
+rigAssert "and the runner holds no probe of its own" "$( grep -c -e 'AgentsRunPaceMs' -e 'pace-floor' "$rigRunner" || : )" "0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ RUN TESTS PACE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

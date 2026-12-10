@@ -84,7 +84,7 @@ rigConsoleRun(){ ## the console's mode, the session to resume (may be empty), "l
 	) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 }
 rigStarts(){ ## -- how many times the console was started in the last run
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/console.log"
+	awk 'END { print NR + 0 ; }' "$rigTmp/console.log"
 }
 rigStart(){ ## which -- that start of the last run, as the console recorded it
 	LC_ALL=C sed -n "${1}p" "$rigTmp/console.log"
@@ -93,7 +93,7 @@ rigGiven(){ ## the session to resume (may be empty), the prompt -- the line a st
 	printf 'workspace=%s root=%s/.local/agents/members session=rig-session thread=C1:2.3 conversations=C9:8.7 resume-from=%s args=[--cli rig-cli --tier rig --non-interactive] prompt=[%s]' "$rigWs" "$rigWs" "$1" "$2"
 }
 rigRecords(){ ## -- what the last run recorded on the item, its lines joined by " # "
-	LC_ALL=C awk '{ printf "%s%s", ( NR > 1 ? " # " : "" ), $0 ; }' "$rigTmp/records"
+	awk '{ printf "%s%s", ( NR > 1 ? " # " : "" ), $0 ; }' "$rigTmp/records"
 }
 rigResumed='magic-tester rig-item.md review: restart: resumed (from rig-old-session) [RESTART rig-new]'
 
@@ -114,7 +114,7 @@ echo "-- 3. a resume that ends before its first event falls back, once, to a new
 rigConsoleRun ends-early rig-old-session
 rigAssert "the console is started twice: the resume, then a new process with the full brief and no session to resume" "$rigRc $( rigStarts ) $( rigStart 1 ) | $( rigStart 2 )" "0 2 $( rigGiven rig-old-session RIG-CORRECTIONS ) | $( rigGiven '' RIG-FULL-BRIEF )"
 rigAssert "the item's record says a new process was started, and why, once" "$( rigRecords )" 'magic-tester rig-item.md review: restart: new-process (the resume of rig-old-session exited 7 before its first event) [RESTART rig-new]'
-rigAssert "and the run says so itself" "$( LC_ALL=C grep -c -F 'the resume of rig-old-session exited 7 before its first event -- starting a new process instead' "$rigTmp/err" || : )" 1
+rigAssert "and the run says so itself" "$( grep -c -F 'the resume of rig-old-session exited 7 before its first event -- starting a new process instead' "$rigTmp/err" || : )" 1
 
 echo "-- 4. a resume that fails after its first event is that run's own failure: nothing is run again --"
 rigConsoleRun fails-late rig-old-session

@@ -232,7 +232,7 @@ AgentsToolsClientAccessRoots(){
 	accessRoots="$accessRoots"$'\n'"$( AgentsToolsClientAccessReadGrantRoots "$grantMember" )" || return 1
 	## Sorted-unique: the declared grants re-derive roots the functions above
 	## already yield, and a repeated root is a duplicate `--add-dir`.
-	printf '%s\n' "$accessRoots" | LC_ALL=C sort -u | LC_ALL=C awk 'NF'
+	printf '%s\n' "$accessRoots" | LC_ALL=C sort -u | awk 'NF'
 }
 
 ## The roots one member is granted, read off the finished grants index (AgentsTools.Grants.include),
@@ -285,5 +285,5 @@ AgentsToolsClientAccessMemberRoots(){
 		memberOrigin="$( cd "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" 2> /dev/null && pwd -P )" || :
 		[ -z "$memberOrigin" ] || memberRoots="$memberRoots$memberOrigin"$'\n'
 	fi
-	printf '%s' "$memberRoots" | LC_ALL=C sort -u | LC_ALL=C awk 'NF'
+	printf '%s' "$memberRoots" | LC_ALL=C sort -u | awk 'NF'
 }

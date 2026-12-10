@@ -55,22 +55,22 @@ rigFill(){ ## the spawn's own input folder, member, scan text
 
 echo "-- 1. the control: the first member's scan lands in its own folder --"
 rigFill "$rigBox/input/$rigIdRig" keeper-rig "scan of keeper-rig, first"
-rigAssert "its own folder holds its scan" "$( LC_ALL=C grep -c -x -F 'scan of keeper-rig, first' "$rigBox/input/$rigIdRig/input-scan.md" 2> /dev/null || : )" "1"
+rigAssert "its own folder holds its scan" "$( grep -c -x -F 'scan of keeper-rig, first' "$rigBox/input/$rigIdRig/input-scan.md" 2> /dev/null || : )" "1"
 
 echo "-- 2. a second member's fill writes to its own folder, and leaves the first alone --"
 rigFill "$rigBox/input/$rigIdTwo" keeper-two "scan of keeper-two, second"
-rigAssert "the first member's scan is untouched" "$( LC_ALL=C grep -c -x -F 'scan of keeper-rig, first' "$rigBox/input/$rigIdRig/input-scan.md" 2> /dev/null || : )" "1"
-rigAssert "the second member's folder holds its own scan" "$( LC_ALL=C grep -c -x -F 'scan of keeper-two, second' "$rigBox/input/$rigIdTwo/input-scan.md" 2> /dev/null || : )" "1"
+rigAssert "the first member's scan is untouched" "$( grep -c -x -F 'scan of keeper-rig, first' "$rigBox/input/$rigIdRig/input-scan.md" 2> /dev/null || : )" "1"
+rigAssert "the second member's folder holds its own scan" "$( grep -c -x -F 'scan of keeper-two, second' "$rigBox/input/$rigIdTwo/input-scan.md" 2> /dev/null || : )" "1"
 
 echo "-- 3. neither folder holds the other member's scan --"
-rigAssert "the first folder holds none of the second's" "$( LC_ALL=C grep -c -x -F 'scan of keeper-two, second' "$rigBox/input/$rigIdRig/input-scan.md" 2> /dev/null || : )" "0"
-rigAssert "the second folder holds none of the first's" "$( LC_ALL=C grep -c -x -F 'scan of keeper-rig, first' "$rigBox/input/$rigIdTwo/input-scan.md" 2> /dev/null || : )" "0"
+rigAssert "the first folder holds none of the second's" "$( grep -c -x -F 'scan of keeper-two, second' "$rigBox/input/$rigIdRig/input-scan.md" 2> /dev/null || : )" "0"
+rigAssert "the second folder holds none of the first's" "$( grep -c -x -F 'scan of keeper-rig, first' "$rigBox/input/$rigIdTwo/input-scan.md" 2> /dev/null || : )" "0"
 
 echo "-- 4. a second fill of the same member's own folder replaces its own scan --"
 rigFill "$rigBox/input/$rigIdRig" keeper-rig "scan of keeper-rig, second start"
-rigAssert "its own folder holds its newest scan" "$( LC_ALL=C grep -c -x -F 'scan of keeper-rig, second start' "$rigBox/input/$rigIdRig/input-scan.md" 2> /dev/null || : )" "1"
-rigAssert "and the earlier scan is gone from it" "$( LC_ALL=C grep -c -x -F 'scan of keeper-rig, first' "$rigBox/input/$rigIdRig/input-scan.md" 2> /dev/null || : )" "0"
-rigAssert "and the other member's folder is still untouched" "$( LC_ALL=C grep -c -x -F 'scan of keeper-two, second' "$rigBox/input/$rigIdTwo/input-scan.md" 2> /dev/null || : )" "1"
+rigAssert "its own folder holds its newest scan" "$( grep -c -x -F 'scan of keeper-rig, second start' "$rigBox/input/$rigIdRig/input-scan.md" 2> /dev/null || : )" "1"
+rigAssert "and the earlier scan is gone from it" "$( grep -c -x -F 'scan of keeper-rig, first' "$rigBox/input/$rigIdRig/input-scan.md" 2> /dev/null || : )" "0"
+rigAssert "and the other member's folder is still untouched" "$( grep -c -x -F 'scan of keeper-two, second' "$rigBox/input/$rigIdTwo/input-scan.md" 2> /dev/null || : )" "1"
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

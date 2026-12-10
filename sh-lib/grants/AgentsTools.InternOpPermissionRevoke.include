@@ -81,7 +81,7 @@
 			revokeTask="${revokeTask##*/}" ; revokeTask="${revokeTask%.md}"
 			if [ -n "$revokeTask" ] && revokePath="$( AgentsToolsDecisionsItemPath "$revokeTask" )" ; then
 				revokeState="${revokePath%/*}" ; revokeState="${revokeState##*/}"
-				revokeWas="$( AgentsToolsDecisionsField "$revokePath" access-control | LC_ALL=C sed 's/, */,/g' )"
+				revokeWas="$( AgentsToolsDecisionsField "$revokePath" access-control | sed 's/, */,/g' )"
 				revokeOld="$revokeWas"
 				revokeRows=""
 				while IFS= read -r revokeEntry ; do
@@ -103,7 +103,7 @@
 				done
 				if [ "$revokeNew" != "$revokeWas" ] ; then
 					if printf '{ print ; }\n' | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$revokeState" "${revokePath##*/}" --from-state:"$revokeState" \
-						--edit-script-from-stdin:awk "$( if [ -n "$revokeNew" ] ; then printf -- '--header:upsert:access-control:%s' "$( printf '%s' "$revokeNew" | LC_ALL=C sed 's/,/, /g' )" ; else printf -- '--header:remove:access-control' ; fi )" \
+						--edit-script-from-stdin:awk "$( if [ -n "$revokeNew" ] ; then printf -- '--header:upsert:access-control:%s' "$( printf '%s' "$revokeNew" | sed 's/,/, /g' )" ; else printf -- '--header:remove:access-control' ; fi )" \
 						--context "$MDSC_CMD" --log-verb:updated > /dev/null ; then
 						revokeAllowsGone="$revokeTask"
 					else

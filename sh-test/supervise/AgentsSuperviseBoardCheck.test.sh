@@ -106,12 +106,12 @@ AgentsToolsBoardStateFoldersInto(){ ## array variable, state...
 	return 0
 }
 rigOut="$( MMDAPP="$rigWs" AgentsToolsSuperviseBoard "$rigWs" 2> /dev/null )"
-rigHas(){ printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- "$1" ; }
+rigHas(){ printf '%s\n' "$rigOut" | grep -c -F -- "$1" ; }
 echo "-- epic --"
-rigAssert "a still epic is marked still" "$( rigHas 'epic ws epic-blueprint-20260101T0000Z-still edited=' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep 'still edited=' | LC_ALL=C grep -c ' still$' )" "1:1"
-rigAssert "a moving epic is not" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '20260101T0000Z-moving' | LC_ALL=C grep -c ' still$' )" "0"
-rigAssert "an epic with a line under its ## Done reads done" "$( rigHas 'epic ws epic-blueprint-20260101T0000Z-done edited=' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep 'Z-done edited=' | LC_ALL=C grep -c ' done$' )" "1:1"
-rigAssert "and a delivered epic is never still" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep 'Z-done edited=' | LC_ALL=C grep -c ' still$' )" "0"
+rigAssert "a still epic is marked still" "$( rigHas 'epic ws epic-blueprint-20260101T0000Z-still edited=' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep 'still edited=' | grep -c ' still$' )" "1:1"
+rigAssert "a moving epic is not" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '20260101T0000Z-moving' | grep -c ' still$' )" "0"
+rigAssert "an epic with a line under its ## Done reads done" "$( rigHas 'epic ws epic-blueprint-20260101T0000Z-done edited=' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep 'Z-done edited=' | grep -c ' done$' )" "1:1"
+rigAssert "and a delivered epic is never still" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep 'Z-done edited=' | grep -c ' still$' )" "0"
 echo "-- pending-skipped --"
 rigAssert "a recheck-date not due beside an unmet condition is named" "$( rigHas 'pending-skipped ws task-20260101T0002Z-recheck recheck=2099-01-01_08:00_+0000' )" "1"
 rigAssert "one beside a met condition is not: the start pass starts it" "$( rigHas 'task-20260101T0011Z-met' )" "0"

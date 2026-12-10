@@ -82,12 +82,12 @@ rigOut="$( rigScan "$rigWs" )"
 rigAssert "the closed run's live control thread is reported as a rig orphan" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^rig-orphan ${rigWs##*/} rig-clos pid=$rigCtlPidA " )" 1
 rigAssert "and the folder the run was left in is named, without the workspace prefix" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^rig-orphan ' | LC_ALL=C awk '{ print $NF ; }' )" 'sessions/run-a/output/control/pid'
+	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^rig-orphan ' | awk '{ print $NF ; }' )" 'sessions/run-a/output/control/pid'
 
 echo "-- 2. and it is quiet while nothing is alive --"
 rigProcSignal TERM "$rigCtlPidA" || :
 sleep 1
-rigAssert "no rig orphan is reported once its process is gone" "$( rigScan "$rigWs" | LC_ALL=C grep -c '^rig-orphan ' )" 0
+rigAssert "no rig orphan is reported once its process is gone" "$( rigScan "$rigWs" | grep -c '^rig-orphan ' )" 0
 
 echo "-- 3. control-stuck names a session's thread alive with nothing to watch --"
 mkdir -p "$rigAgents/sessions/rig-session-x/control" || exit 1
@@ -104,14 +104,14 @@ echo "-- 5. and it is quiet for a pid a later process reused --"
 rigBeganB="$( cat "$rigAgents/sessions/rig-session-x/control/pid" )"
 printf '%s Mon_Jan__1_00:00:00_2001\n' "$rigCtlPidB" > "$rigAgents/sessions/rig-session-x/control/pid"
 rigAssert "an alive pid begun at another time than the file says is no stuck thread" \
-	"$( rigScan "$rigWs" | LC_ALL=C grep -c '^control-stuck .* rig-session-x ' )" 0
+	"$( rigScan "$rigWs" | grep -c '^control-stuck .* rig-session-x ' )" 0
 printf '%s\n' "$rigBeganB" > "$rigAgents/sessions/rig-session-x/control/pid"
 
 echo "-- 4. and it is quiet while a record of that session is open --"
 mkdir -p "$rigAgents/spawned/rig-session-x-run" || exit 1
 printf -- '---\nsession-id: rig-session-x\nspawn-id: rig-session-x-run\nowner: rig-keeper\nstatus: spawn-started\nstarted-at: 2026-11-06 11:00 +0000\n---\n' > "$rigAgents/spawned/rig-session-x-run/rig-session-x-run.spawn.md"
 rigAssert "a thread whose session still has an open record is not called stuck" \
-	"$( rigScan "$rigWs" | LC_ALL=C grep -c '^control-stuck .* rig-session-x ' )" 0
+	"$( rigScan "$rigWs" | grep -c '^control-stuck .* rig-session-x ' )" 0
 
 echo "-- 6. and it is quiet under a record the writer does not name closed --"
 rigPidsK=""
@@ -145,10 +145,10 @@ echo "-- 8. control-stuck is quiet under a record with no status line --"
 ## The session of row 3, whose thread the scan reports while its record reads spawn-started: only its record's status line moves.
 printf -- '---\nsession-id: rig-session-x\nspawn-id: rig-session-x-run\nowner: rig-keeper\nstarted-at: 2026-11-06 11:00 +0000\n---\n' > "$rigAgents/spawned/rig-session-x-run/rig-session-x-run.spawn.md"
 rigAssert "a session whose only record carries no status line reads no stuck thread" \
-	"$( rigScan "$rigWs" | LC_ALL=C grep -c '^control-stuck .* rig-session-x ' )" 0
+	"$( rigScan "$rigWs" | grep -c '^control-stuck .* rig-session-x ' )" 0
 printf -- '---\nsession-id: rig-session-x\nspawn-id: rig-session-x-run\nowner: rig-keeper\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 11:00 +0000\nresolved-at: 2026-11-06 11:30 +0000\n---\n' > "$rigAgents/spawned/rig-session-x-run/rig-session-x-run.spawn.md"
 rigAssert "the control: the same session under a record named closed is reported as stuck" \
-	"$( rigScan "$rigWs" | LC_ALL=C grep -c '^control-stuck .* rig-session-x ' )" 1
+	"$( rigScan "$rigWs" | grep -c '^control-stuck .* rig-session-x ' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SUPERVISE PID FILE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount ))" >&2 ; exit 1

@@ -25,9 +25,9 @@ rigMachineSetup
 rigProject=myx/myx.distro-agents
 rigTesting(){ local testingScript="$rigScript" ; rigScript=DistroAgentsTesting ; rigOp "$@" ; rigScript="$testingScript" ; }
 rigTools(){ local toolsScript="$rigScript" ; rigScript=DistroAgentsTools ; rigOp "$@" ; rigScript="$toolsScript" ; }
-rigHas(){ LC_ALL=C grep -c -F -- "$1" "$2" || : ; }
-rigHolds(){ ls "$rigQueue/$1" 2> /dev/null | LC_ALL=C grep -c -e '\.request$' -e '\.result$' || : ; }
-rigField(){ LC_ALL=C sed -n "s/^$2: //p" "$1" | LC_ALL=C sed -n 1p ; }
+rigHas(){ grep -c -F -- "$1" "$2" || : ; }
+rigHolds(){ ls "$rigQueue/$1" 2> /dev/null | grep -c -e '\.request$' -e '\.result$' || : ; }
+rigField(){ LC_ALL=C sed -n "s/^$2: //p" "$1" | sed -n 1p ; }
 
 echo "-- 1. the operation exists --"
 rigTesting "$rigTmp/h1" --help-syntax --run-oldest-untested

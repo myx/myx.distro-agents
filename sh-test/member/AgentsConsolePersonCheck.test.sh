@@ -51,12 +51,12 @@ rigAssert "with none at all: nothing, and the refusal rc 1" "$( rigLine '' '' ''
 rigAssert "a blank in a name is one underscore" "$( rigLine mdci mdci 'my x' "$rigAccount" )" "my_x rc=0 "
 rigAssert "and a pair of underscores is one too, as before" "$( rigLine mdci mdci 'my__x' "$rigAccount" )" "my_x rc=0 "
 : > "$rigTmp/tr.starts"
-rigAssert "a name with no blank in it is read with no tr" "$( rigLine mdci mdci myx "$rigAccount" ):$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/tr.starts" )" "myx rc=0 :0"
+rigAssert "a name with no blank in it is read with no tr" "$( rigLine mdci mdci myx "$rigAccount" ):$( awk 'END { print NR + 0 ; }' "$rigTmp/tr.starts" )" "myx rc=0 :0"
 
 echo "-- every caller takes it from there --"
 rigContext(){ ## effective account, USER, SUDO_USER -- the team member the common options default to
 	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$rigBin:$PATH" RIG_ID="$1" ${2:+USER="$2"} ${3:+SUDO_USER="$3"} MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		bash "$rigTools" --intern-context-show ) 2> /dev/null | LC_ALL=C sed -n 's/^team-member: //p' | head -1
+		bash "$rigTools" --intern-context-show ) 2> /dev/null | sed -n 's/^team-member: //p' | head -1
 }
 rigAssert "the team member of the common options: user-myx under sudo from myx, user-root under sudo from root, user-mdci with no sudo" "$( rigContext mdci mdci myx ) $( rigContext mdci mdci root ) $( rigContext mdci mdci '' )" "user-myx user-root user-mdci"
 rigAssert "and none with no account: the call is refused for want of a member" "[$( rigContext '' '' '' )]" "[]"
@@ -67,7 +67,7 @@ rigAssert "the caller of the authority gate: the person, as user-<account>" "$( 
 
 echo "-- and no other place asks the system for the account --"
 rigCount(){ ## file... -- how many lines that are no comment ask `id -un` or SUDO_USER
-	cat "$@" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -e 'id -un' -e 'SUDO_USER' || :
+	cat "$@" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'id -un' -e 'SUDO_USER' || :
 }
 rigAssert "the callers' own layer holds the one reading of the account; the console's account, its member, the authority gate and the common options hold none of their own" \
 	"$( rigCount "$rigPackage/sh-lib/member/AgentsTools.ActingMember.include" ) $( rigCount "$rigPackage/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include" ) $( rigCount "$rigPackage/sh-lib/questions/AgentsTools.Authority.include" ) $( rigCount "$rigPackage/sh-lib/common/AgentsTools.CommonOptions.include" ) $( rigCount "$rigPackage/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" "$rigPackage/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" )" "2 0 0 0 0"

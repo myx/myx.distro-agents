@@ -40,15 +40,15 @@ rigI=0 ; while [ "$rigI" -lt 20 ] ; do rigCall 8388608 ; rigI=$(( rigI + 1 )) ; 
 rigAssert "the part measured by twenty processes" "$( rigWcs )" 1
 
 echo "-- 2. the lines land --"
-rigAssert "tool lines in the transcript" "$( LC_ALL=C grep -c ' TOOL Read' "$rigLog" )" 20
+rigAssert "tool lines in the transcript" "$( grep -c ' TOOL Read' "$rigLog" )" 20
 
 echo "-- 3. a kept size a minute old is measured again, and the part rolls --"
-LC_ALL=C awk 'BEGIN { for ( i = 0 ; i < 40 ; i++ ) printf "%063d\n", i }' >> "$rigLog"
+awk 'BEGIN { for ( i = 0 ; i < 40 ; i++ ) printf "%063d\n", i }' >> "$rigLog"
 printf '%s %s %s\n' "$(( $( date +%s ) - 61 ))" 10 "$rigLog" > "$rigDir/transcript.size"
 : > "$rigForks"
 rigCall 1000
 rigAssert "measured again" "$( rigWcs )" 1
-rigAssert "the line went to the next part" "$( LC_ALL=C grep -c ' TOOL Read' "${rigLog%.log}-part2.log" 2> /dev/null )" 1
+rigAssert "the line went to the next part" "$( grep -c ' TOOL Read' "${rigLog%.log}-part2.log" 2> /dev/null )" 1
 
 echo "-- 4. control: another part's kept size is not taken --"
 printf '%s %s %s\n' "$( date +%s )" 10 "$rigTmp/store/log/other.log" > "$rigDir/transcript.size"

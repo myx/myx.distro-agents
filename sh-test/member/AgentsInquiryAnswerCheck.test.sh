@@ -33,7 +33,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed text
-	[ -f "$1" ] && LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	[ -f "$1" ] && grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 rigField(){ ## file, field
 	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { dashCount++ ; if (dashCount >= 2) exit ; next ; } dashCount == 1 && index($0, fieldName ": ") == 1 { print substr($0, length(fieldName) + 3) ; exit ; }' "$1" 2> /dev/null
@@ -85,7 +85,7 @@ rigAssert "the answer is headed with the original's title" "$( rigHolds "$rigDat
 rigAssert "the answer holds the given text" "$( rigHolds "$rigData/inboxes/rig-asker/incoming/$rigA1" 'The rig uses port 8123.' )" yes
 rigAssert "the answer is an inquiry from the answering member to the asker" "$( rigField "$rigData/inboxes/rig-asker/incoming/$rigA1" type ):$( rigField "$rigData/inboxes/rig-asker/incoming/$rigA1" from ):$( rigField "$rigData/inboxes/rig-asker/incoming/$rigA1" owner )" "inquiry:rig-member:rig-asker"
 rigAssert "its header names the original it answers" "$( rigField "$rigData/inboxes/rig-asker/incoming/$rigA1" references )" "${rigQ1%.md}"
-rigAssert "the answer carries no reply-requested key" "$( LC_ALL=C grep -c '^reply-requested:' "$rigData/inboxes/rig-asker/incoming/$rigA1" || : )" 0
+rigAssert "the answer carries no reply-requested key" "$( grep -c '^reply-requested:' "$rigData/inboxes/rig-asker/incoming/$rigA1" || : )" 0
 rigAssert "the original left incoming/ and is in processed/, stamped" "$( rigWhere rig-member "$rigQ1" ):$( [ -n "$( rigField "$rigData/inboxes/rig-member/processed/$rigQ1" processed-at )" ] && echo stamped )" "processed:stamped"
 rigAssert "the original's header names the answer item" "$( rigField "$rigData/inboxes/rig-member/processed/$rigQ1" references )" "${rigA1%.md}"
 rigAssert "the call says where the answer is written, and that the original is processed" "$( rigHolds "$rigTmp/a1" "$rigA1" ):$( rigHolds "$rigTmp/a1" "$rigQ1 processed" )" "yes:yes"
@@ -107,7 +107,7 @@ rigPut incoming rig-member "$rigQ3" rig-asker "Which host does the rig use" "Ple
 rigAnswer "$rigTmp/a3" "$rigQ3" --text "The rig uses host rig-one."
 rigAssert "the answer is written, the original is processed" "$( cat "$rigTmp/a3.rc" ):$( rigWhere rig-asker "$rigA3" ):$( rigWhere rig-member "$rigQ3" )" "0:incoming:processed"
 rigAssert "the answer is the reply: no outcome note is filed beside it" "$( rigCount rig-asker '^note-' )" 0
-rigAssert "the answer carries no reply-requested key either" "$( LC_ALL=C grep -c '^reply-requested:' "$rigData/inboxes/rig-asker/incoming/$rigA3" || : )" 0
+rigAssert "the answer carries no reply-requested key either" "$( grep -c '^reply-requested:' "$rigData/inboxes/rig-asker/incoming/$rigA3" || : )" 0
 
 echo "-- 4. one subject --"
 rigQ4=inquiry-20261130T1200Z-rig-backup.md
@@ -142,9 +142,9 @@ rigAnswer "$rigTmp/r5" "$rigQ5" --text "x" --reply
 rigAssert "a call with --reply is refused, the original stays open" "$( [ "$( cat "$rigTmp/r5.rc" )" != 0 ] && echo refused ):$( rigHolds "$rigTmp/r5" 'answer-inbox-inquiry:' ):$( rigHolds "$rigTmp/r5" 'never asks for a reply' ):$( rigNone "$rigQ5" )" "refused:yes:yes:asker-same:incoming"
 
 echo "-- 6. the contract --"
-rigAssert "the answer meets the inquiry contract: the validator finds no row" "$( rigOp "$rigTools" "$rigTmp/validate" --intern-doc-validate inbox-item.inquiry "$rigData/inboxes/rig-asker/incoming/$rigA1" ; LC_ALL=C grep -c ': contract-' "$rigTmp/validate" || : )" 0
+rigAssert "the answer meets the inquiry contract: the validator finds no row" "$( rigOp "$rigTools" "$rigTmp/validate" --intern-doc-validate inbox-item.inquiry "$rigData/inboxes/rig-asker/incoming/$rigA1" ; grep -c ': contract-' "$rigTmp/validate" || : )" 0
 printf -- '---\ntype: note\n---\nno owner, no from\n' > "$rigTmp/bad.md"
-rigAssert "control: a known-bad item makes the validator find rows" "$( rigOp "$rigTools" "$rigTmp/validate" --intern-doc-validate inbox-item.inquiry "$rigTmp/bad.md" ; [ "$( LC_ALL=C grep -c ': contract-' "$rigTmp/validate" || : )" -gt 0 ] && echo rows )" rows
+rigAssert "control: a known-bad item makes the validator find rows" "$( rigOp "$rigTools" "$rigTmp/validate" --intern-doc-validate inbox-item.inquiry "$rigTmp/bad.md" ; [ "$( grep -c ': contract-' "$rigTmp/validate" || : )" -gt 0 ] && echo rows )" rows
 
 echo "-- 7. marking an inquiry --"
 rigMark(){ ## result file, arguments after the operation name...

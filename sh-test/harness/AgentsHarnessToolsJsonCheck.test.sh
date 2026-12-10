@@ -85,7 +85,7 @@ if [ -z "$checkToolsJson" ] ; then
 fi
 
 ## What the self-check sees: envelopes matched as text, never parsed.
-checkTextCount="$( printf '%s\n' "$checkToolsJson" | LC_ALL=C awk '
+checkTextCount="$( printf '%s\n' "$checkToolsJson" | awk '
 	{ envelopeCount += gsub(/\{"type":"function","function":\{"name":"/, "&") ; }
 	END { print envelopeCount + 0 ; }
 ' )"
@@ -165,7 +165,7 @@ fi
 ## SubagentHandback alone has an optional addressee; the tools sharing its send path keep a required one.
 ## An empty read is a FAIL as well, so a declaration the awk cannot find never reads as a pass.
 checkRequiredOf(){ ## tool name -- its required list as written
-	printf '%s\n' "$checkToolsJson" | LC_ALL=C awk -v name="$1" '
+	printf '%s\n' "$checkToolsJson" | awk -v name="$1" '
 		index($0, "\"name\":\"" name "\"") { partCount = split($0, parts, "\"required\":") ; tail = parts[partCount] ; sub(/\].*/, "]", tail) ; print tail ; exit ; }
 	'
 }

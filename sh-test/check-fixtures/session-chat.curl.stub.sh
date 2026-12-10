@@ -31,7 +31,7 @@ case "$rigMethod" in
 		rigPost=$(( $( cat "$RIG_SCENARIO/posts" 2>/dev/null || echo 0 ) + 1 ))
 		printf '%s' "$rigPost" > "$RIG_SCENARIO/posts"
 		rigHeld=""
-		[ ! -f "${RIG_CHAT:-/nonexistent}" ] || rigHeld="$( LC_ALL=C wc -l < "$RIG_CHAT" | LC_ALL=C tr -d ' ' )"
+		[ ! -f "${RIG_CHAT:-/nonexistent}" ] || rigHeld="$( wc -l < "$RIG_CHAT" | LC_ALL=C tr -d ' ' )"
 		printf '%s %s\n' "$rigPost" "$rigHeld" >> "$RIG_SCENARIO/at-post"
 		[ -z "$rigBody" ] || cp "$rigBody" "$RIG_SCENARIO/post.$rigPost"
 		if [ -s "$RIG_SCENARIO/post-errors" ] ; then

@@ -109,30 +109,30 @@ rigKeysNamed(){ ## cells name -- `keys: k kill` where the status line names it; 
 	case "$( rigVal "${1}Status" ) " in *" k Kill "*) printf 'keys: k kill' ;; esac
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
 }
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' | grep -c -F -- "$2" || :
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigKills(){ ## how many times the kill operation was started to kill, whatever its arguments: a plan of it, which ends nothing, is not counted
-	LC_ALL=C grep -- '^--manager-session-kill' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -v -- ' --plan$' || :
+	LC_ALL=C grep -- '^--manager-session-kill' "$MANAGER_SCREEN_RIG/calls" | grep -c -v -- ' --plan$' || :
 }
 rigKillWords(){ ## the arguments of every start of the kill operation that kills, each between brackets, a start a line
 	LC_ALL=C grep -F -- '[--manager-session-kill]' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C grep -v -F -- '[--plan]' || :
 }
 rigPlans(){ ## how many times the plan of a kill was read
-	LC_ALL=C grep -c -- '^--manager-session-kill .* --plan$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -- '^--manager-session-kill .* --plan$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigOthers(){ ## how many starts were neither the list of the sessions nor the kill. The list of the locations, which every start of the screen reads, is not counted.
-	LC_ALL=C grep -c -v -e '^--manager-session-list' -e '^--manager-session-kill' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-list' -e '^--manager-session-kill' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- the kill key asks first, and says exactly what will be killed --"
 rigCase esc
-rigBoxHas(){ printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || : ; } ## tag, text -- how many lines of that drawing of a dialog hold the text
+rigBoxHas(){ printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || : ; } ## tag, text -- how many lines of that drawing of a dialog hold the text
 rigScript <<'RIGSCRIPT'
 keys ENTER
 wait sessions 30
@@ -259,7 +259,7 @@ rigAssert "it says: that agent alone, by its own id, and of which session" "$( r
 rigAssert "and that the others run on"                              "$( rigBoxHas b '║   It ends the hard way: no closure runs, it is asked nothing. The others ' )" "1"
 rigAssert "its plan is read once, with its own id and --run, on opening, and says which question of its own is dismissed with it" "$( rigCalled "$rigKillTester --plan" ) $( rigBoxHas p '║   It dismisses 1 question of it that waits: ' ) $( rigBoxHas p "║     $rigQuestionTester  asked by magic-tester " )" "1 1 1"
 rigAssert "the operation is called once, with the run's own id and --run" "$( rigKills ) [$( rigKillWords )]" "1 [[--manager-session-kill][--session-id][$rigRunTester][--run]]"
-rigAssert "and never with the id of its session"                     "$( LC_ALL=C grep -c -F -- "$rigSessionDaily" "$MANAGER_SCREEN_RIG/words" || : )" 0
+rigAssert "and never with the id of its session"                     "$( grep -c -F -- "$rigSessionDaily" "$MANAGER_SCREEN_RIG/words" || : )" 0
 rigAssert "the answer of that one run is shown"                      "[$( rigVal answered.notice )] [$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )]" "[kill: 1 ended] [ the kill, answered 02:30:00:][   magic-tester       ended][]"
 
 echo "-- on the founder, whose id is its session's, --run is passed too --"
@@ -605,10 +605,10 @@ rigAssert "with the focus on the left pane, k asks and the word kills" "$( rigVa
 echo "-- a kill that was confirmed is carried out whole, also when the screen ends first --"
 rigEnded(){ ## the arguments of a start, tenths of a second to wait at most -- how many starts with exactly those came to their own end by then
 	local endedWaited=0
-	while [ "$endedWaited" -lt "$2" ] && ! LC_ALL=C grep -q -x -F -- "$1" "$MANAGER_SCREEN_RIG/ended" ; do
+	while [ "$endedWaited" -lt "$2" ] && ! grep -q -x -F -- "$1" "$MANAGER_SCREEN_RIG/ended" ; do
 		sleep 0.1 ; endedWaited=$(( endedWaited + 1 ))
 	done
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/ended" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/ended" || :
 }
 rigCase lasting
 echo "sleep 2" > "$MANAGER_SCREEN_RIG/mode.--manager-session-kill"
@@ -661,7 +661,7 @@ rigAssert "the confirmation shows the plan as it was first read, with its pids" 
 rigAssert "confirmed while the run started another command, it is not refused: the word is taken and the kill is asked" \
 	"[$( rigVal after.dialog )] [$( rigVal after.dialogSays )] [$( rigVal after.notice )] $( rigKills )" "[] [] [kill asked of the tooling: the session daily of Monday] 1"
 rigAssert "the plan was read once alone, when the dialog opened" "$( rigPlans ) $( rigCalled "$rigKillSession --plan" )" "1 1"
-rigAssert "and nothing of the plan as the second read named it was said to the person"  "$( printf '%s\n' "$( rigVal after.dialogSays )" | LC_ALL=C grep -c -F -- 'changed while this stood open' || : )" "0"
+rigAssert "and nothing of the plan as the second read named it was said to the person"  "$( printf '%s\n' "$( rigVal after.dialogSays )" | grep -c -F -- 'changed while this stood open' || : )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN KILL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

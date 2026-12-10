@@ -73,7 +73,7 @@ rigRc=$?
 rigElapsed=$(( $( date +%s ) - rigFrom ))
 rigPullsAtReturn="$( rigPullsNow )"
 rigAssert "the call is served" "$rigRc" 0
-rigAssert "with the message the cache already held" "$( LC_ALL=C grep -c 'RIG-STALE' "$rigTmp/stale.txt" )" 1
+rigAssert "with the message the cache already held" "$( grep -c 'RIG-STALE' "$rigTmp/stale.txt" )" 1
 rigAssert "and it answered before the slow read could have finished" "$( [ "$rigElapsed" -lt "$rigSlow" ] && echo quick || echo slow )" quick
 rigAssert "and no pull had finished by then, so the answer was the cache's own" "$rigPullsAtReturn" 0
 ## A reader starts no refresh (epic `## Decisions` line 95, ruling 14): the pull the old branch started detached is looked for
@@ -87,7 +87,7 @@ MDAT_COMMS_CACHE_STALE_OK=true MDAT_SLACK_THREAD_CACHE_SECONDS=15 \
 	AgentsToolsCommsCacheSlackThread "$rigMember" "$rigChannel:$rigThread" "$rigTmp/freshFolder.txt" true "$rigNow"
 rigRc=$?
 rigAssert "the fresh folder is served" "$rigRc" 0
-rigAssert "with the message it holds" "$( LC_ALL=C grep -c 'RIG-STALE' "$rigTmp/freshFolder.txt" )" 1
+rigAssert "with the message it holds" "$( grep -c 'RIG-STALE' "$rigTmp/freshFolder.txt" )" 1
 sleep $(( rigSlow + 1 ))
 rigAssert "and nothing is pulled for it" "$( rigPullsNow )" 0
 

@@ -57,7 +57,7 @@ rigWaited=0
 while [ "$rigWaited" -lt 90 ] && kill -0 "$rigControlPid" 2> /dev/null ; do
 	sleep 1 ; rigWaited=$(( rigWaited + 1 ))
 done
-rigStatus="$( LC_ALL=C sed -n 's/^status: //p' "$rigSpawned/rig-end/rig-run.spawn.md" 2> /dev/null | head -1 )"
+rigStatus="$( sed -n 's/^status: //p' "$rigSpawned/rig-end/rig-run.spawn.md" 2> /dev/null | head -1 )"
 rigAssert "the run's record is closed"                  "$rigStatus" "spawn-ended-without-close"
 rigAssert "the control thread ended by itself"          "$( kill -0 "$rigControlPid" 2> /dev/null && printf running || printf ended )" ended
 

@@ -75,7 +75,7 @@ echo "  -- control, a trace within it:   $rigSaidClean"
 ## the rig does not). The budget is what the rig measured when this section was written, plus 30,000 bytes.
 ## The processes a path's traced call started: an external command a builtin could do is a breach of "a call path starts no process".
 rigForksOf(){ ## store name
-	LC_ALL=C grep -cE '^[+]+ (awk|grep|sed|wc|cut|sort|head|tail|tr|find|cat|date|ps) ' "$rigTmp/store.$1/trace"
+	grep -cE '^[+]+ (awk|grep|sed|wc|cut|sort|head|tail|tr|find|cat|date|ps) ' "$rigTmp/store.$1/trace"
 }
 
 ## A CALL ON A PATH OF ITS OWN: a fresh store per call, since a working workspace takes a different branch of some of them, and the
@@ -122,7 +122,7 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
 rigField(){ ## the classifier's line, the field's name -- its value
-	printf '%s\n' "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -n "s/^$2=//p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -n "s/^$2=//p" | sed -n 1p
 }
 rigAssert "an error-only call sources no more than ${rigBudget} bytes (the unsplit shape sourced 115,103)" "$( rigField "$rigSaid" budget )" "kept"
 rigAssert "no file it parses is past the ${rigFileCap}-byte cap" "$( rigField "$rigSaid" over-cap )" "0"
@@ -133,7 +133,7 @@ rigAssert "the start/spawn path sources no more than ${rigSpawnBudget} bytes in 
 rigAssert "the permission gate sources no more than ${rigPermissionBudget} bytes in a rig (161,820 measured)" "$( rigField "$rigSaidPermission" budget )" "kept"
 rigAssert "the ask path sources no more than ${rigAskBudget} bytes in a rig (136,846 measured)" "$( rigField "$rigSaidAsk" budget )" "kept"
 rigAssert "the Wait round sources no more than ${rigWaitBudget} bytes in a rig (211,356 measured)" "$( rigField "$rigSaidWait" budget )" "kept"
-rigAssert "no error-only call starts a process of its own" "$( LC_ALL=C grep -cE '^[+]+ (awk|grep|sed|wc|cut|sort|head|tail|tr|find|cat|date|ps) ' "$rigTmp/trace" )" "0"
+rigAssert "no error-only call starts a process of its own" "$( grep -cE '^[+]+ (awk|grep|sed|wc|cut|sort|head|tail|tr|find|cat|date|ps) ' "$rigTmp/trace" )" "0"
 rigAssert "the permission gate and the ask start no process" "$( rigForksOf permission )$( rigForksOf ask )" "00"
 rigAssert "the start/spawn path starts at most the one date it stamps with" "$( rigForksOf spawn )" "1"
 rigAssert "the schedule operation sources no more than ${rigScheduleBudget} bytes in a rig (160,162 measured)" "$( rigField "$rigSaidSchedule" budget )" "kept"

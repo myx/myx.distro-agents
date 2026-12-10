@@ -234,13 +234,13 @@
 		[ -n "$originRoot" ] || originRoot="$compositeRoot"
 
 		local dcMember dcSources dcLinkTarget dcSrc
-		for dcMember in $( printf '%s' "$memberSources" | LC_ALL=C awk 'NF { print $1 ; }' | sort -u ) ; do
-			dcSources="$( printf '%s\n' "$memberSources" | LC_ALL=C awk -v rowMember="$dcMember" '$1 == rowMember { sub(/^[^ ]+ /, "") ; print ; }' )"
+		for dcMember in $( printf '%s' "$memberSources" | awk 'NF { print $1 ; }' | sort -u ) ; do
+			dcSources="$( printf '%s\n' "$memberSources" | awk -v rowMember="$dcMember" '$1 == rowMember { sub(/^[^ ]+ /, "") ; print ; }' )"
 
 			if [[ " $ownedNames " == *" $dcMember "* ]] ; then
 				## Every declared source resolving to the slot's own folder is one member declared twice, not a collision.
 				local dcOwnedReal="" dcSame="true"
-				dcOwnedReal="$( printf '%s\n' "$ownedMembers" | LC_ALL=C awk -v rowMember="$dcMember" '! rowSaid && NF && $1 == rowMember { sub( /^[^ ]+ /, "" ) ; print ; rowSaid = 1 ; }' )"
+				dcOwnedReal="$( printf '%s\n' "$ownedMembers" | awk -v rowMember="$dcMember" '! rowSaid && NF && $1 == rowMember { sub( /^[^ ]+ /, "" ) ; print ; rowSaid = 1 ; }' )"
 				dcOwnedReal="$( cd "$dcOwnedReal" 2>/dev/null && pwd -P )" || :
 				while IFS= read -r dcSrc ; do
 					[ -n "$dcSrc" ] || continue
@@ -570,7 +570,7 @@
 				case "$regContent" in *$'\n'"$regLine"$'\n'*) continue ;; esac
 				if [[ "$regContent" == *$'\n'"$regName"$'\t'"$workspaceRoot"$'\t'* ]] ; then
 					regTmp="$registryFile.tmp.$$"
-					if ROW_WORKSPACE="$workspaceRoot" LC_ALL=C awk -F'\t' -v rowMember="$regName" '!( $1 == rowMember && $2 == ENVIRON["ROW_WORKSPACE"] )' "$registryFile" > "$regTmp" ; then
+					if ROW_WORKSPACE="$workspaceRoot" awk -F'\t' -v rowMember="$regName" '!( $1 == rowMember && $2 == ENVIRON["ROW_WORKSPACE"] )' "$registryFile" > "$regTmp" ; then
 						printf '%s\n' "$regLine" >> "$regTmp" || {
 							echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry rewrite failed for $regLine" >&2
 							rm -f "$regTmp" 2>/dev/null || :
@@ -612,7 +612,7 @@
 			else
 				local rcOwned rcName rcType rcRel rcPath rcSlot rcTmp
 				rcOwned="$(
-					ROW_WORKSPACE="$workspaceRoot" LC_ALL=C awk -F'\t' '
+					ROW_WORKSPACE="$workspaceRoot" awk -F'\t' '
 						$2 == ENVIRON["ROW_WORKSPACE"] && NF >= 5 { printf "%s\t%s\t%s\n", $1, $3, $5 ; }
 					' "$registryFile"
 				)" || {
@@ -633,7 +633,7 @@
 					fi
 
 					rcTmp="$registryFile.tmp.$$"
-					if ! ROW_WORKSPACE="$workspaceRoot" LC_ALL=C awk -F'\t' -v rowMember="$rcName" '!( $1 == rowMember && $2 == ENVIRON["ROW_WORKSPACE"] )' "$registryFile" > "$rcTmp" ; then
+					if ! ROW_WORKSPACE="$workspaceRoot" awk -F'\t' -v rowMember="$rcName" '!( $1 == rowMember && $2 == ENVIRON["ROW_WORKSPACE"] )' "$registryFile" > "$rcTmp" ; then
 						echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry read failed while removing $rcName of $workspaceRoot -- registry left untouched" >&2
 						rm -f "$rcTmp" 2>/dev/null || :
 						hadError="true"
@@ -647,7 +647,7 @@
 					fi
 					deletedMembers="${deletedMembers}${rcName} "
 
-					if LC_ALL=C awk -F'\t' -v rowMember="$rcName" '$1 == rowMember { rowHeld = 1 ; } END { exit ! rowHeld ; }' "$registryFile" 2>/dev/null ; then
+					if awk -F'\t' -v rowMember="$rcName" '$1 == rowMember { rowHeld = 1 ; } END { exit ! rowHeld ; }' "$registryFile" 2>/dev/null ; then
 						continue
 					fi
 					## A rules link lives beside .claude/skills; a member link is unlinked from every folder of this scope.
@@ -692,7 +692,7 @@
 				case " $rulesNames " in *" $regLineName "*) continue ;; esac
 				case " $ownedNames " in *" $regLineName "*) continue ;; esac
 				foreignMembers="${foreignMembers}${regLineName} "
-			done < <( ROW_WORKSPACE="$workspaceRoot" LC_ALL=C awk -F'\t' '$1 != "" && $2 != ENVIRON["ROW_WORKSPACE"] && ! rowSeen[$1]++ { print $1 ; }' "$registryFile" )
+			done < <( ROW_WORKSPACE="$workspaceRoot" awk -F'\t' '$1 != "" && $2 != ENVIRON["ROW_WORKSPACE"] && ! rowSeen[$1]++ { print $1 ; }' "$registryFile" )
 		fi
 		case "$shortRoot" in
 			"$workspaceRoot"/*) shortRoot=".${shortRoot#$workspaceRoot}" ;;

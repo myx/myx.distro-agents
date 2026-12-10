@@ -26,12 +26,12 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigRowsOf(){ ## class -- the rows of that class, `<file>:<line> <detail>`, joined by `; `
-	LC_ALL=C awk -F'\t' -v rowClass="$1" '$1 == rowClass { printf "%s%s %s", rowSep, $2, $3 ; rowSep = "; " ; }' <<< "$rigRows"
+	awk -F'\t' -v rowClass="$1" '$1 == rowClass { printf "%s%s %s", rowSep, $2, $3 ; rowSep = "; " ; }' <<< "$rigRows"
 }
 
 echo "-- control: the scan reads a package of code files --"
 rigAssert "control: sh-lib and sh-scripts hold more than a hundred .include and .sh files" \
-	"$( find "$rigRoot/sh-lib" "$rigRoot/sh-scripts" -type f \( -name '*.include' -o -name '*.sh' \) | LC_ALL=C awk 'END { print ( NR > 100 ) ? "many" : NR ; }' )" many
+	"$( find "$rigRoot/sh-lib" "$rigRoot/sh-scripts" -type f \( -name '*.include' -o -name '*.sh' \) | awk 'END { print ( NR > 100 ) ? "many" : NR ; }' )" many
 
 echo "-- 1. every load by a literal path finds its file --"
 rigAssert "no load-missing row" "[$( rigRowsOf load-missing )]" "[]"

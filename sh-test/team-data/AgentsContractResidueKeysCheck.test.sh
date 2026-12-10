@@ -83,7 +83,7 @@ printf '%s' "$rigStdin" | ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig H
 	bash "$rigTool" --intern-op-board-upsert-move-edit pending task-20261020T0100Z-rig-follow.md --create --acting-member:rig-member --upsert-from-stdin \
 	--header:upsert:follows-up:task-20261020T0000Z-rig-before --header:upsert:review-since-epoch:1791485680 --header:upsert:review-reason:handback --context rig ) > "$rigTmp/w.out" 2> "$rigTmp/w.err"
 rigAssert "the create is written" "$( [ -f "$rigData/board/pending/task-20261020T0100Z-rig-follow.md" ] && printf yes || printf no )" yes
-rigAssert "and says nothing of a key the contract does not name" "$( LC_ALL=C grep -c 'is not named by the contract' "$rigTmp/w.err" || : )" 0
+rigAssert "and says nothing of a key the contract does not name" "$( grep -c 'is not named by the contract' "$rigTmp/w.err" || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CONTRACT RESIDUE KEYS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

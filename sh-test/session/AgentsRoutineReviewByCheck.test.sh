@@ -88,7 +88,7 @@ rigAssert "the item is in board/review"                          "$rigItemAt" "r
 echo "-- 1. review-by: none: the item closes straight to processed, review: none in its Decisions --"
 rigSpawn rignoreview
 rigAssert "the item is in board/processed"                       "$rigItemAt" "processed"
-rigAssert "its Decisions say review: none"                       "$( LC_ALL=C grep -c -F 'review: none' "$rigItem" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/said/' )" "said"
+rigAssert "its Decisions say review: none"                       "$( grep -c -F 'review: none' "$rigItem" 2> /dev/null | LC_ALL=C sed -e 's/^[1-9][0-9]*$/said/' )" "said"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE REVIEW BY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

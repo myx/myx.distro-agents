@@ -67,7 +67,7 @@ rigOrder(){
 }
 ## How many times the literal substring $2 occurs in $1.
 rigCount(){
-	printf '%s' "$1" | LC_ALL=C grep -o -- "$2" | LC_ALL=C grep -c . || :
+	printf '%s' "$1" | LC_ALL=C grep -o -- "$2" | grep -c . || :
 }
 
 ## Sends one message through the real path, build-only (never reaches curl):
@@ -90,7 +90,7 @@ rigSendArgs(){ ## subject, then every argument that stands before the first `--`
 }
 ## The one header line of that name in a built message, its value alone.
 rigHeader(){ ## message, header name
-	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | sed -n 1p
 }
 
 ## The subject has to be reachable before anything is asserted about it.

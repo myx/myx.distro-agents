@@ -42,7 +42,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigN(){ ## file, fixed text -- how many lines hold it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2>/dev/null || :
+	grep -c -F -- "$2" "$1" 2>/dev/null || :
 }
 rigCut(){ ## -- stdin with the rig tree written T
 	LC_ALL=C sed "s|$rigTmp|T|g"
@@ -123,7 +123,7 @@ rigRun --owner-workspace-list
 rigAssert "the owner's list holds both, with their folders"   "$rigRc:$( LC_ALL=C grep '^\.' "$rigTmp/out" | rigCut | LC_ALL=C tr '\t\n' ' |' )" "0:.skillset-.local directory read-write T/ws-main/.local/agents/members present|.skillset-shared directory read-write T/home/.claude/skills present|"
 rigAssert "a permission shows its target by the name"         "$( rigSays --intern-op-permission-place magic-coordinator "$rigSkills/keeper-local/a.md" )" "0:.skillset-shared:keeper-local/a.md|"
 rigRun --intern-op-permission-holds magic-coordinator Read "$rigSkills/keeper-local/a.md"
-rigAssert "the grants index holds both as places, read-write" "$( LC_ALL=C awk -F'\t' '$1 == "*" && $2 == "ceiling" && index( $6, "." ) == 1 { print $6 " " $5 ; }' "$rigMain/.local/agents/grants.index" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' '|' )" ".skillset-.local read-write|.skillset-shared read-write|"
+rigAssert "the grants index holds both as places, read-write" "$( awk -F'\t' '$1 == "*" && $2 == "ceiling" && index( $6, "." ) == 1 { print $6 " " $5 ; }' "$rigMain/.local/agents/grants.index" 2> /dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' '|' )" ".skillset-.local read-write|.skillset-shared read-write|"
 
 ## ---------------------------------------------------------------- never a row
 echo "-- 3. a row cannot take a name that starts with a dot --"
@@ -132,19 +132,19 @@ rigAssert "the registry holds none of them, and a name with dots inside" "$( LC_
 rigAssert "the built-in name still names the machine's skillset, never the directive's folder" "$( rigSays --intern-directory-resolve .skillset-shared )" "0:T/home/.claude/skills|"
 rigAssert "a custom dot name names no place"                  "$( rigSays --intern-directory-resolve .mine ):$( rigN "$rigTmp/err" 'unknown place: .mine' )" "1::1"
 rigRun --owner-workspace-upsert "$rigTmp/mine" --name .mine --kind directory --ceiling read-write
-rigAssert "the owner cannot register one: refused, one line" "$rigRc:$( LC_ALL=C grep -c '⛔' "$rigTmp/err" ):$( rigN "$rigTmp/err" 'the name .mine starts with a dot, which only a built-in place' )" "1:1:1"
+rigAssert "the owner cannot register one: refused, one line" "$rigRc:$( grep -c '⛔' "$rigTmp/err" ):$( rigN "$rigTmp/err" 'the name .mine starts with a dot, which only a built-in place' )" "1:1:1"
 rigRun --owner-workspace-upsert "$rigTmp/elsewhere" --name .skillset-shared --kind directory --ceiling read-only
 rigAssert "nor a built-in place's own name"                   "$rigRc:$( rigN "$rigTmp/err" 'the name .skillset-shared starts with a dot' ):$( rigSays --intern-directory-resolve .skillset-shared )" "1:1:0:T/home/.claude/skills|"
 rigRun --owner-workspace-upsert "$rigTmp/.hidden" --kind directory --ceiling read-write
 rigAssert "nor a folder under its own dot name: another --name is asked for" "$rigRc:$( rigN "$rigTmp/err" 'give this path another --name' )" "1:1"
 rigRun --owner-workspace-forget .skillset-.local
-rigAssert "a built-in place is not forgotten: refused, one line" "$rigRc:$( LC_ALL=C grep -c '⛔' "$rigTmp/err" ):$( rigN "$rigTmp/err" 'the name .skillset-.local starts with a dot, which only a built-in place' ):$( rigSays --intern-directory-resolve .skillset-.local )" "1:1:1:0:T/ws-main/.local/agents/members|"
+rigAssert "a built-in place is not forgotten: refused, one line" "$rigRc:$( grep -c '⛔' "$rigTmp/err" ):$( rigN "$rigTmp/err" 'the name .skillset-.local starts with a dot, which only a built-in place' ):$( rigSays --intern-directory-resolve .skillset-.local )" "1:1:1:0:T/ws-main/.local/agents/members|"
 ## Rows another workspace's registry holds, as a hand or an earlier release could have left them.
 printf '%s\tdirectory\tread-only\t%s\towner\n' .skillset-.local "$rigTmp/elsewhere" .planted "$rigTmp/mine" >> "$rigTwo/.local/agents/directories.registry"
 printf '%s\t%s\n' .skillset-.local "$rigTwo" .planted "$rigTwo" >> "$rigHome/.agents/magic-team/directories.registry"
 rigAssert "a row of another workspace's registry does not take the name" "$( rigSays --intern-directory-resolve .skillset-.local )$( rigSays --intern-directory-resolve .planted )" "0:T/ws-main/.local/agents/members|1:"
 rigRun --owner-workspace-list
-rigAssert "the list holds no such row, and says each refused"   "$( LC_ALL=C grep -c -e '^\.planted' -e 'elsewhere' "$rigTmp/out" ):$( rigN "$rigTmp/err" 'place .planted is refused' ):$( rigN "$rigTmp/err" 'place .skillset-.local is refused' )" "0:1:1"
+rigAssert "the list holds no such row, and says each refused"   "$( grep -c -e '^\.planted' -e 'elsewhere' "$rigTmp/out" ):$( rigN "$rigTmp/err" 'place .planted is refused' ):$( rigN "$rigTmp/err" 'place .skillset-.local is refused' )" "0:1:1"
 rigRun --list-places
 rigAssert "the members' list still holds two dot names, both read-write" "$( LC_ALL=C grep '^\.' "$rigTmp/out" | LC_ALL=C tr '\t\n' ' |' )" ".skillset-.local directory read-write|.skillset-shared directory read-write|"
 

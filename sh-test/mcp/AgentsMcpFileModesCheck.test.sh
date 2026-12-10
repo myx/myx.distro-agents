@@ -36,7 +36,7 @@ rigMode(){ ## path -- the permission string, or absent
 	ls -l "$1" | cut -c1-10
 }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 rigScenario(){ ## name -- a workspace that passes the set-up check, and an empty HOME
 	rigDir="$rigTmp/$1"
@@ -59,7 +59,7 @@ rigRun(){ ## umask, result file, op and arguments...
 echo "-- the installer under umask 077, creating the files --"
 rigScenario create
 rigRun 077 "$rigDir/i" --install-vscode-integrations
-rigAssert "it registered all three MCP configs"        "$( LC_ALL=C grep -c -E '^🔌 myx.common registered in (\.local/agents/mcp\.servers\.json|\.vscode/mcp\.json|\.mcp\.json)$' "$rigDir/i" || : )" 3
+rigAssert "it registered all three MCP configs"        "$( grep -c -E '^🔌 myx.common registered in (\.local/agents/mcp\.servers\.json|\.vscode/mcp\.json|\.mcp\.json)$' "$rigDir/i" || : )" 3
 rigAssert ".local/agents/mcp.servers.json is 0644"     "$( rigMode "$rigDir/ws/.local/agents/mcp.servers.json" )" "-rw-r--r--"
 rigAssert ".vscode/mcp.json is 0644"                   "$( rigMode "$rigDir/ws/.vscode/mcp.json" )" "-rw-r--r--"
 rigAssert ".mcp.json is 0644"                          "$( rigMode "$rigDir/ws/.mcp.json" )" "-rw-r--r--"

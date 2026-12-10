@@ -112,7 +112,7 @@ rigAssert "control: the same ticket past the hold limit is still given up, so th
 
 echo "-- 6. a ticket of this check's own session is its own while its process lives, and given up once it is gone --"
 rigQueueSessionWas="${rigQueueSession:-}" ; rigQueueSession=rig-own-session
-rigOwnStart="$( ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C tr -s ' ' | LC_ALL=C sed 's/^ //;s/ $//' )"
+rigOwnStart="$( ps -o lstart= -p "$$" 2> /dev/null | LC_ALL=C tr -s ' ' | sed 's/^ //;s/ $//' )"
 printf 'session=rig-own-session\norigin=%s\nkind=check\nsince=%s\npid=%s\npstart=%s\n' "${MDLT_ORIGIN:-}" "$( rigAgo 0 )" "$$" "$rigOwnStart" > "$rigQueue/00000000012.000000.rig-own-session.ticket"
 rigAssert "control: a ticket of this session whose process lives is its own, no place ahead" \
 	"$( rigQueueTicketState "$rigQueue/00000000012.000000.rig-own-session.ticket" )" "own"

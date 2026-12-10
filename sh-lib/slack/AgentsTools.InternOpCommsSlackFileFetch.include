@@ -134,14 +134,14 @@ case "$1" in
 			esac
 			local infoSizeState="" infoSize="" infoName="" infoMimetype=""
 			local infoUrlDownloadState="" infoUrlDownload="" infoUrlPrivateState="" infoUrlPrivate=""
-			infoSizeState="$( LC_ALL=C sed -n '/^SIZE_STATE=/{ s/^SIZE_STATE=//p; q; }' <<< "$infoOut" )"
-			infoSize="$( LC_ALL=C sed -n '/^SIZE=/{ s/^SIZE=//p; q; }' <<< "$infoOut" )"
-			infoName="$( LC_ALL=C sed -n '/^NAME=/{ s/^NAME=//p; q; }' <<< "$infoOut" )"
-			infoMimetype="$( LC_ALL=C sed -n '/^MIMETYPE=/{ s/^MIMETYPE=//p; q; }' <<< "$infoOut" )"
-			infoUrlDownloadState="$( LC_ALL=C sed -n '/^URL_PRIVATE_DOWNLOAD_STATE=/{ s/^URL_PRIVATE_DOWNLOAD_STATE=//p; q; }' <<< "$infoOut" )"
-			infoUrlDownload="$( LC_ALL=C sed -n '/^URL_PRIVATE_DOWNLOAD=/{ s/^URL_PRIVATE_DOWNLOAD=//p; q; }' <<< "$infoOut" )"
-			infoUrlPrivateState="$( LC_ALL=C sed -n '/^URL_PRIVATE_STATE=/{ s/^URL_PRIVATE_STATE=//p; q; }' <<< "$infoOut" )"
-			infoUrlPrivate="$( LC_ALL=C sed -n '/^URL_PRIVATE=/{ s/^URL_PRIVATE=//p; q; }' <<< "$infoOut" )"
+			infoSizeState="$( sed -n '/^SIZE_STATE=/{ s/^SIZE_STATE=//p; q; }' <<< "$infoOut" )"
+			infoSize="$( sed -n '/^SIZE=/{ s/^SIZE=//p; q; }' <<< "$infoOut" )"
+			infoName="$( sed -n '/^NAME=/{ s/^NAME=//p; q; }' <<< "$infoOut" )"
+			infoMimetype="$( sed -n '/^MIMETYPE=/{ s/^MIMETYPE=//p; q; }' <<< "$infoOut" )"
+			infoUrlDownloadState="$( sed -n '/^URL_PRIVATE_DOWNLOAD_STATE=/{ s/^URL_PRIVATE_DOWNLOAD_STATE=//p; q; }' <<< "$infoOut" )"
+			infoUrlDownload="$( sed -n '/^URL_PRIVATE_DOWNLOAD=/{ s/^URL_PRIVATE_DOWNLOAD=//p; q; }' <<< "$infoOut" )"
+			infoUrlPrivateState="$( sed -n '/^URL_PRIVATE_STATE=/{ s/^URL_PRIVATE_STATE=//p; q; }' <<< "$infoOut" )"
+			infoUrlPrivate="$( sed -n '/^URL_PRIVATE=/{ s/^URL_PRIVATE=//p; q; }' <<< "$infoOut" )"
 			## Through the comms cache, when the caller names the message this file came with: fetched
 			## once there (AgentsToolsCommsCacheSlackFile), and every later ask for the same file is a
 			## copy, not a fresh GET. Falls through to the direct fetch below on any cache miss.
@@ -212,14 +212,14 @@ case "$1" in
 					echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: NOT FETCHED -- the authenticated GET for $fetchFileId did not complete (see the op's own diagnostic above, which carries the HTTP status it saw). Whatever arrived was discarded with the temporary file, and '$fetchDestAbs' was not created or modified." >&2
 					exit 1
 				fi
-				fetchContentType="$( LC_ALL=C sed -n '/^FETCH_CONTENT_TYPE=/{ s/^FETCH_CONTENT_TYPE=//p; q; }' <<< "$fetchDiag" )"
+				fetchContentType="$( sed -n '/^FETCH_CONTENT_TYPE=/{ s/^FETCH_CONTENT_TYPE=//p; q; }' <<< "$fetchDiag" )"
 				case "$fetchContentType" in
 					text/html*)
 						echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: NOT THE FILE -- the fetch of $fetchFileId returned HTTP 200 but the server sent Content-Type '$fetchContentType', which is a WEB PAGE and not $fetchFileId's content (files.info reports it as '${infoMimetype:-<no mimetype>}'). This is Slack's sign-in page: the request reached Slack but was not accepted as authenticated for this file, which answers 200 with a login form rather than an error. A 200 is NOT evidence the bytes are the file. Nothing was written to '$fetchDestAbs'." >&2
 						exit 1
 					;;
 				esac
-				if LC_ALL=C head -c 1024 "$fetchTmp" | LC_ALL=C tr -d '\000' | LC_ALL=C grep -qiE '<!doctype[[:space:]]+html|<html[[:space:]>]' ; then
+				if head -c 1024 "$fetchTmp" | LC_ALL=C tr -d '\000' | LC_ALL=C grep -qiE '<!doctype[[:space:]]+html|<html[[:space:]>]' ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: NOT THE FILE -- the fetch of $fetchFileId returned HTTP 200 and Content-Type '$fetchContentType', but the bytes themselves begin as an HTML document. This is Slack's sign-in page wearing the right content type: an unauthenticated or under-scoped fetch of a url_private is answered with a login form at HTTP 200, and only reading the bytes catches it. files.info reports this file as '${infoMimetype:-<no mimetype>}'. Nothing was written to '$fetchDestAbs'." >&2
 					exit 1
 				fi
@@ -227,7 +227,7 @@ case "$1" in
 				## bash 3.2 suppresses errexit inside a subshell whose status is
 				## tested, so an unchecked step here would be skipped in silence.
 				## Digits enumerated, never a bracket range -- see MAGIC.md.
-				fetchActualBytes="$( LC_ALL=C wc -c < "$fetchTmp" | LC_ALL=C tr -d '[:space:]' )"
+				fetchActualBytes="$( wc -c < "$fetchTmp" | LC_ALL=C tr -d '[:space:]' )"
 				case "$fetchActualBytes" in
 					''|*[!0-9]*)
 						echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: NOT FETCHED -- the bytes that arrived for $fetchFileId could not be counted, so the size check that decides whether this is the file never ran. An uncounted body is never treated as a verified one. Nothing was written to '$fetchDestAbs'." >&2

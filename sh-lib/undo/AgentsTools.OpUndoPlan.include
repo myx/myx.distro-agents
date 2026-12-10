@@ -24,7 +24,7 @@
 		undoPlanWhy="$( AgentsToolsUndoBlockedBy "$undoPlanDir" )"
 		undoPlanSteps="$( AgentsToolsUndoSteps "$undoPlanDir" )"
 		if [ -z "$undoPlanSteps" ] ; then
-			[ -z "$undoPlanWhy" ] || printf 'not ready: %s\n' "$( printf '%s' "$undoPlanWhy" | LC_ALL=C tr '\n' ';' | LC_ALL=C sed 's/;*$//' )"
+			[ -z "$undoPlanWhy" ] || printf 'not ready: %s\n' "$( printf '%s' "$undoPlanWhy" | LC_ALL=C tr '\n' ';' | sed 's/;*$//' )"
 			[ -n "$undoPlanWhy" ] || printf 'not ready: every part of the change carries a settled verdict, so nothing is left to undo\n'
 			return 1
 		fi
@@ -36,5 +36,5 @@
 				*) printf '  step %s %s %s\n' "$undoPlanStep" "$undoPlanOp" "$undoPlanArg" ;;
 			esac
 		done <<< "$undoPlanSteps"
-		[ -z "$undoPlanWhy" ] || printf '%s\n' "$undoPlanWhy" | LC_ALL=C sed 's/^/  not ready: /'
+		[ -z "$undoPlanWhy" ] || printf '%s\n' "$undoPlanWhy" | sed 's/^/  not ready: /'
 		return 0

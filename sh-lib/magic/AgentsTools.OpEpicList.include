@@ -21,7 +21,7 @@
 					printf '%s REFUSED: no valid epic-blueprint name, so no read and no write reaches it\n' "${listFile##*/}"
 					continue
 				fi
-				listCount="$( LC_ALL=C awk 'index( $0, "## " ) == 1 { n++ ; } END { print n + 0 ; }' "$listFile" )"
+				listCount="$( awk 'index( $0, "## " ) == 1 { n++ ; } END { print n + 0 ; }' "$listFile" )"
 				printf '%s %s sections\n' "${listFile##*/}" "$listCount"
 			done
 			[ "$listFound" = yes ] || printf 'EPIC-LIST: no epic item in %s/vault\n' "$MDAT_DATA_ROOT"
@@ -39,7 +39,7 @@
 		for listFile in "$listDir"/*.epic.md ; do
 			[ -f "$listFile" ] || continue
 			listFound=yes
-			listCount="$( LC_ALL=C awk 'index( $0, "## " ) == 1 { n++ ; } END { print n + 0 ; }' "$listFile" )"
+			listCount="$( awk 'index( $0, "## " ) == 1 { n++ ; } END { print n + 0 ; }' "$listFile" )"
 			printf '%s %s sections\n' "${listFile##*/}" "$listCount"
 		done
 		[ "$listFound" = yes ] || printf 'EPIC-LIST: no epic file in %s\n' "$listDir"

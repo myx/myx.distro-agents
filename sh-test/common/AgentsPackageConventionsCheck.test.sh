@@ -28,7 +28,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigCount(){ ## text -- how many lines it holds
-	printf '%s\n' "$1" | LC_ALL=C grep -c . || :
+	printf '%s\n' "$1" | grep -c . || :
 }
 
 echo "-- 1. every text file ends with a newline --"

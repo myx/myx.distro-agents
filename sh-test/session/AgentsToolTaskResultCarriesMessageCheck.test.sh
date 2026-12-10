@@ -90,9 +90,9 @@ rigStarted="$rigStarted $!"
 rigOut="$( rigCall MDAT_TOOL_TASK_POLL=1 MDAT_TOOL_TASK_RECHECK=1 harnessAgent=keeper-two "rig long" "" "" "" 'sleep 8 ; echo body-ended' )"
 wait $! 2> /dev/null || :
 rigAssert "the call's own result carries the message's words" \
-	"$( rigText "$rigOut" | LC_ALL=C grep -c -F -- 'RIG-OWED-MESSAGE-TWO' )" "1"
+	"$( rigText "$rigOut" | grep -c -F -- 'RIG-OWED-MESSAGE-TWO' )" "1"
 rigAssert "and the call ran to its own end" \
-	"$( rigText "$rigOut" | LC_ALL=C grep -c -F -- 'body-ended' )" "1"
+	"$( rigText "$rigOut" | grep -c -F -- 'body-ended' )" "1"
 rigAssert "control: that message was owed after the call too, so the rig did append it and nothing delivered it" \
 	"$( rigOwed keeper-two mark-after )" "rc=0"
 
@@ -100,16 +100,16 @@ echo "-- 3. control: a call with nothing owed carries no message text --"
 rigOut="$( rigCall MDAT_TOOL_TASK_POLL=1 MDAT_TOOL_TASK_RECHECK=1 harnessAgent=keeper-three "rig short" "" "" "" 'sleep 1 ; echo quiet' )"
 rigAssert "the call answered its own stdout and nothing else" "$( rigHead "$rigOut" ):$( rigText "$rigOut" )" "no|0|:quiet"
 rigAssert "and no message text rode along" \
-	"$( rigText "$rigOut" | LC_ALL=C grep -c -F -- 'RIG-OWED-MESSAGE' )" "0"
+	"$( rigText "$rigOut" | grep -c -F -- 'RIG-OWED-MESSAGE' )" "0"
 
 echo "-- 4. control: a message for another member is not carried into this one --"
 ( sleep 2 ; printf '%s\n' 'RIG-OTHER-MEMBER-THREE' | rigAppend magic-developer ) > /dev/null 2>&1 &
 rigStarted="$rigStarted $!"
 rigOut="$( rigCall MDAT_TOOL_TASK_POLL=1 MDAT_TOOL_TASK_RECHECK=1 harnessAgent=keeper-four "rig quiet" "" "" "" 'sleep 8 ; echo quiet-ended' )"
 wait $! 2> /dev/null || :
-rigAssert "the call ran to its own end" "$( rigText "$rigOut" | LC_ALL=C grep -c -F -- 'quiet-ended' )" "1"
+rigAssert "the call ran to its own end" "$( rigText "$rigOut" | grep -c -F -- 'quiet-ended' )" "1"
 rigAssert "and the other member's message is not carried into it" \
-	"$( rigText "$rigOut" | LC_ALL=C grep -c -F -- 'RIG-OTHER-MEMBER-THREE' )" "0"
+	"$( rigText "$rigOut" | grep -c -F -- 'RIG-OTHER-MEMBER-THREE' )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	printf 'TOOL TASK RESULT CARRIES MESSAGE: FAILED, %d of %d assertions red\n' "$rigFails" "$(( rigPasses + rigFails ))" >&2

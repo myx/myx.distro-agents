@@ -15,7 +15,7 @@ set -u
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigInclude="$( LC_ALL=C grep -l -E '^AgentsToolsGrantsMemberRows\(\)[{]' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+rigInclude="$( grep -l -E '^AgentsToolsGrantsMemberRows\(\)[{]' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
 case "$rigInclude" in ''|*$'\n'*) rigRefuse "AgentsToolsGrantsMemberRows is defined in no one include of sh-lib/*/: ${rigInclude:-none}" ;; esac
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsGrantsMemberRowsSliceCheck )" || exit 1
@@ -37,9 +37,9 @@ done > "$rigIndex"
 printf '*\tread\t/rig/all/**\t/rig/all/*\tstanding\n' >> "$rigIndex"
 printf '*\tceiling\t/rig/ro/**\t/rig/ro/*\tread-only\trig-ro-place\n' >> "$rigIndex"
 printf 'rig-alpha\ttool\tWebFetch\t*\tfloor\n' >> "$rigIndex"
-LC_ALL=C awk -F'\t' '$1 == "rig-alpha" || $1 == "*"' "$rigIndex" > "$rigIndex.by-member/rig-alpha"
-rigWant="$( LC_ALL=C awk -F'\t' '$1 == "rig-alpha" { print $2 "\t" $3 "\t" $4 "\t" $5 ; }' "$rigIndex" )"
-rigWantBeta="$( LC_ALL=C awk -F'\t' '$1 == "rig-beta" { print $2 "\t" $3 "\t" $4 "\t" $5 ; }' "$rigIndex" )"
+awk -F'\t' '$1 == "rig-alpha" || $1 == "*"' "$rigIndex" > "$rigIndex.by-member/rig-alpha"
+rigWant="$( awk -F'\t' '$1 == "rig-alpha" { print $2 "\t" $3 "\t" $4 "\t" $5 ; }' "$rigIndex" )"
+rigWantBeta="$( awk -F'\t' '$1 == "rig-beta" { print $2 "\t" $3 "\t" $4 "\t" $5 ; }' "$rigIndex" )"
 rigStamp(){ ## epoch -- a touch -t stamp
 	date -r "$1" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$1" +%Y%m%d%H%M.%S
 }
@@ -90,12 +90,12 @@ mkdir -p "$rigWs/.local/agents/members" || rigRefuse "the rig workspace could no
 AgentsToolsSkillsetRootInto(){ printf -v "$1" '%s' "${2%/}/.local/agents/members" ; }
 AgentsToolsGrantsIndexText(){ printf '# rig grants index\n' ; cat "$rigIndex" ; printf 'end\n' ; }
 AgentsToolsGrantsIndexWrite "$rigWs" || rigRefuse "the index writer failed in the rig"
-rigAssert "the slice of every member holds the rows for every member, in the index's order" "$( cat "$rigWs/.local/agents/grants.index.by-member/.all" 2> /dev/null )" "$( LC_ALL=C awk -F'\t' '$1 == "*"' "$rigIndex" )"
-rigAssert "...and each member's slice still holds them" "$( LC_ALL=C awk -F'\t' '$1 == "*"' "$rigWs/.local/agents/grants.index.by-member/rig-beta" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "2"
+rigAssert "the slice of every member holds the rows for every member, in the index's order" "$( cat "$rigWs/.local/agents/grants.index.by-member/.all" 2> /dev/null )" "$( awk -F'\t' '$1 == "*"' "$rigIndex" )"
+rigAssert "...and each member's slice still holds them" "$( awk -F'\t' '$1 == "*"' "$rigWs/.local/agents/grants.index.by-member/rig-beta" | wc -l | LC_ALL=C tr -d ' ' )" "2"
 
 echo "-- 6. the ceiling place reads the slice of every member while it is fresh --"
 touch -t "$( rigStamp $(( rigNow - 60 )) )" "$rigIndex"
-LC_ALL=C awk -F'\t' '$1 == "*"' "$rigIndex" > "$rigIndex.by-member/.all" && touch -t "$( rigStamp $(( rigNow - 30 )) )" "$rigIndex.by-member/.all" || rigRefuse "the slice could not be placed in the rig"
+awk -F'\t' '$1 == "*"' "$rigIndex" > "$rigIndex.by-member/.all" && touch -t "$( rigStamp $(( rigNow - 30 )) )" "$rigIndex.by-member/.all" || rigRefuse "the slice could not be placed in the rig"
 : > "$rigTmp/cat.log"
 rigGot="$( AgentsToolsGrantsCeilingPlace "$rigTmp" /rig/ro/x )"
 rigAssert "the reader was handed the slice of every member alone" "$( rigHanded )" "grants.index.by-member/.all "

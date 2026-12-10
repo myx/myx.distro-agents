@@ -107,11 +107,11 @@ rigAssert "a start that printed nothing says so, with its status" \
 echo "-- 5. the report consumes its own files, and keeps the failed start's whole output --"
 rigClear
 rigEnded probe-e 1 '⛔ ERROR: a failure said once' "$( printf 'x%.0s' $( seq 1 700 ) )" 'the cause past the cap'
-rigAssert "the report line is cut before the cause" "$( printf '%s' "$( rigReport "$rigInclude" )" | LC_ALL=C grep -c -F 'the cause past the cap' || : )" 0
+rigAssert "the report line is cut before the cause" "$( printf '%s' "$( rigReport "$rigInclude" )" | grep -c -F 'the cause past the cap' || : )" 0
 rigAssert "the start's own status and output files are gone after the report" \
-	"$( ls "$rigWs/.local/agents/schedule/starting" | LC_ALL=C grep -c -E '^probe-e\.(rc|out)$' || : )" 0
+	"$( ls "$rigWs/.local/agents/schedule/starting" | grep -c -E '^probe-e\.(rc|out)$' || : )" 0
 rigAssert "and its whole output is kept for reading, the cause the line dropped included" \
-	"$( LC_ALL=C grep -c -F 'the cause past the cap' "$rigWs/.local/agents/schedule/starting/probe-e.failed.out" || : )" 1
+	"$( grep -c -F 'the cause past the cap' "$rigWs/.local/agents/schedule/starting/probe-e.failed.out" || : )" 1
 rigAssert "and a second pass says nothing of it" "$( rigReport "$rigInclude" )" ''
 
 echo "-- 6. a start that succeeds ends the kept output of its key --"

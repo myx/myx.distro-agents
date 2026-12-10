@@ -123,7 +123,7 @@ sh-test/check-fixtures/rig-owner-writes.include.sh:117|a pending item as old dat
 rows(){
 	## foreign-package
 	LC_ALL=C grep -rnoE --include='*.include' --include='*.sh' --include='*.py' --include='*.awk' -e '\$MDLT_ORIGIN/myx/myx\.common/' sh-lib sh-scripts |
-		LC_ALL=C awk -F: '{ m = $3 ; sub(/.*\/myx\//, "", m) ; sub(/\/$/, "", m) ; printf "foreign-package\t%s:%s\tpath into %s\n", $1, $2, m ; }'
+		awk -F: '{ m = $3 ; sub(/.*\/myx\//, "", m) ; sub(/\/$/, "", m) ; printf "foreign-package\t%s:%s\tpath into %s\n", $1, $2, m ; }'
 	LC_ALL=C grep -rnE --include='*.include' --include='*.sh' -e '\b(LocalTools[A-Za-z]+|DistroLocal[A-Za-z]+)\b' sh-lib sh-scripts |
 		allowed="$allowedForeignFunctions" LC_ALL=C awk -F: '
 			BEGIN { n = split(ENVIRON["allowed"], allowedLines, "\n") ; for (allowedAt = 1 ; allowedAt <= n ; allowedAt++) { if (allowedLines[allowedAt] == "") continue ; allowedName = allowedLines[allowedAt] ; sub(/\|.*/, "", allowedName) ; allowedFn[allowedName] = 1 ; } ; }
@@ -219,7 +219,7 @@ rows(){
 	## duplicate: an awk program of 80+ characters, one row per extra file carrying it. The files selected are those
 	## whose awk invocation opens its program quote within 40 characters, and each is read whole so that a program
 	## split over several lines is read on to its closing quote rather than being cut at the line end.
-	LC_ALL=C grep -rlE --include='*.include' --include='*.sh' "awk [^|]{0,40}'" sh-lib | LC_ALL=C sort |
+	grep -rlE --include='*.include' --include='*.sh' "awk [^|]{0,40}'" sh-lib | LC_ALL=C sort |
 		LC_ALL=C awk '
 			BEGIN { quoteChar = "\x27" ; minProgram = 80 ; headMost = 40 }
 			{
@@ -271,13 +271,13 @@ prioritise(){
 }
 if [ -n "$summary" ] || [ -n "$recordWs" ] ; then
 	scanRows="$( rows | prioritise )"
-	printf '%s\n' "$scanRows" | LC_ALL=C awk -F'\t' 'NF { n[$1 " " $2]++ ; t++ ; split($3, f, "/") ; d[$1 " " $2 " " f[1] "/" f[2]]++ ; } END { for (c in n) printf "class %s %d\n", c, n[c] ; for (k in d) printf "where %s %d\n", k, d[k] ; printf "total %d\n", t + 0 ; }' | LC_ALL=C sort -k1,1 -k2,2
+	printf '%s\n' "$scanRows" | awk -F'\t' 'NF { n[$1 " " $2]++ ; t++ ; split($3, f, "/") ; d[$1 " " $2 " " f[1] "/" f[2]]++ ; } END { for (c in n) printf "class %s %d\n", c, n[c] ; for (k in d) printf "where %s %d\n", k, d[k] ; printf "total %d\n", t + 0 ; }' | LC_ALL=C sort -k1,1 -k2,2
 else
 	rows | prioritise
 fi
 ## THE READING KEPT FOR THE SUPERVISOR, through that store's own writer. A marker not kept is a failed run, never a silent one.
 if [ -n "$recordWs" ] ; then
-	scanTotal="$( printf '%s\n' "$scanRows" | LC_ALL=C awk 'NF { t++ ; } END { print t + 0 ; }' )"
+	scanTotal="$( printf '%s\n' "$scanRows" | awk 'NF { t++ ; } END { print t + 0 ; }' )"
 	. "$scanHere/../../sh-lib/supervise/AgentsTools.SuperviseSolidDelta.include"
 	AgentsToolsSolidGateMarkerWrite "$recordWs" "$scanTotal" "$( pwd -P )" \
 		|| { echo "⛔ ERROR: AgentsSolidBreachScan.sh: the reading could not be kept at ${recordWs%/}/.local/agents/solid-gate.last" >&2 ; exit 1 ; }

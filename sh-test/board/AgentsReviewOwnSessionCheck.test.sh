@@ -83,7 +83,7 @@ rigLiveRun(){ ## session the record names, the run's own spawn id, the member th
 	rigLivePids="$rigLivePids $livePid"
 	rigProcNote "$livePid"
 	disown "$livePid" 2> /dev/null || :
-	liveBegan="$( PATH="$rigProcPath" ps -o lstart= -p "$livePid" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+	liveBegan="$( PATH="$rigProcPath" ps -o lstart= -p "$livePid" 2> /dev/null | PATH="$rigProcPath" awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 	[ -n "$liveBegan" ] || rigRefuse "the live run stand-in did not start, so nothing below would be measured"
 	rigRecord "$1" "$2" "$3" "status: spawn-started
 run-process: $livePid $liveBegan

@@ -68,7 +68,7 @@ rigOldSpawnerSet(){ ## executors value
 rigRoster(){ ## executors value
 	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 		out="$( AgentsToolsSpawnRoutineExecutorsRoster "$1" )" ; rc=$?
-		printf "%s:%s:%s" "$rc" "$( printf "%s" "$out" | LC_ALL=C sed -n 1p | LC_ALL=C tr "\t" "|" )" "$( printf "%s\n" "$out" | LC_ALL=C grep -c . || : )"' "$1"
+		printf "%s:%s:%s" "$rc" "$( printf "%s" "$out" | sed -n 1p | LC_ALL=C tr "\t" "|" )" "$( printf "%s\n" "$out" | grep -c . || : )"' "$1"
 }
 ## The routine validator's exit status for a routine file.
 rigValidateRc(){ ## routine file
@@ -78,12 +78,12 @@ rigValidateRc(){ ## routine file
 ## The routine validator's fault rows, the file path cut off.
 rigValidateRows(){ ## routine file
 	rigShell '"$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh" --skillset-validate-routine "$1" 2>&1' "$1" \
-		| LC_ALL=C sed -e 's/^[^ :]*myx\.distro-agents\///'
+		| sed -e 's/^[^ :]*myx\.distro-agents\///'
 }
 ## How many times a split of the executors value appears in one function's own body, and whether the function calls
 ## the parse: `<splits>:<parse-calls>`.
 rigFunctionProbe(){ ## file, function name, the split's own text
-	LC_ALL=C awk -v fn="$2" -v splitText="$3" '
+	awk -v fn="$2" -v splitText="$3" '
 		index( $0, fn "(){" ) == 1 { inBody = 1 ; next ; }
 		inBody && $0 == "}" { inBody = 0 ; next ; }
 		!inBody { next ; }
@@ -113,7 +113,7 @@ rigAssert "a two-parameter parenthetical is still one member"   "$( rigEntries '
 
 echo "-- 2. the validator accepts it, and names no fragment --"
 rigAssert "the validator accepts the four-word parenthetical"   "$( rigValidateRc "$( rigRoutine four "$rigFour" )" )" "0"
-rigAssert "...and its rows name no fragment of it"              "$( rigValidateRows "$( rigRoutine four "$rigFour" )" | LC_ALL=C grep -c -F -e '(preset' -e 'high)' -e 'effort:high ' || : )" "0"
+rigAssert "...and its rows name no fragment of it"              "$( rigValidateRows "$( rigRoutine four "$rigFour" )" | grep -c -F -e '(preset' -e 'high)' -e 'effort:high ' || : )" "0"
 
 echo "-- 3. the roster answers that one member --"
 rigAssert "one member, rc 0"                                    "$( rigRoster "$rigFour" )" "0:magic-tester:1"
@@ -121,13 +121,13 @@ rigAssert "one member, rc 0"                                    "$( rigRoster "$
 echo "-- 4. the partition reader takes its members from the parse --"
 rigAssert "the member list carries a wildcard whole"            "$( rigParseSet 'magic-* (effort:high)' )" "magic-*"
 rigAssert "--spawn-session takes its partition members from the parse" \
-	"$( LC_ALL=C grep -c 'AgentsToolsRoutineExecutorsParse member-list "$routineExecutorsLine"' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.include" || : )" "1"
+	"$( grep -c 'AgentsToolsRoutineExecutorsParse member-list "$routineExecutorsLine"' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.include" || : )" "1"
 rigAssert "--spawn-session holds no split of that line of its own" \
-	"$( LC_ALL=C grep -c 'routineExecutorsLine//,/ }' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.include" || : )" "0"
+	"$( grep -c 'routineExecutorsLine//,/ }' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.include" || : )" "0"
 rigAssert "the executors roster splits nothing itself, and calls the parse" \
 	"$( rigFunctionProbe "$rigPackage/sh-lib/spawn/AgentsTools.SpawnRoutine.include" AgentsToolsSpawnRoutineExecutorsRoster "IFS=','" )" "0:1"
 rigAssert "the validator's executors loop splits nothing itself, and calls the parse" \
-	"$( LC_ALL=C awk '
+	"$( awk '
 		/for routineKeyName in executors invitees maintainers/ { inLoop = 1 }
 		inLoop { print }
 		inLoop && $0 == "\tdone" { inLoop = 0 }
@@ -150,7 +150,7 @@ while IFS= read -r rigValue ; do
 	rigDeclared=$(( rigDeclared + 1 ))
 	[ "$( rigParseSet "$rigValue" )" = "$( rigOldValidatorSet "$rigValue" )" ] || rigMoved="$rigMoved|$rigValue:validator"
 	[ "$( rigParseSet "$rigValue" )" = "$( rigOldSpawnerSet "$rigValue" )" ] || rigMoved="$rigMoved|$rigValue:spawner"
-done <<< "$( LC_ALL=C grep -rh '^executors: ' "$rigPackage/skillset/" | LC_ALL=C sed 's/^executors: //' | LC_ALL=C sort -u )"
+done <<< "$( LC_ALL=C grep -rh '^executors: ' "$rigPackage/skillset/" | sed 's/^executors: //' | LC_ALL=C sort -u )"
 rigAssert "the declarations were read at all"                   "$( [ "$rigDeclared" -gt 0 ] && echo read || echo none )" "read"
 rigAssert "no declaration moved a member"                       "${rigMoved:-(none)}" "(none)"
 
@@ -172,7 +172,7 @@ rigParseEvery(){ ## -- one line a file that does not parse
 		fi
 	done
 }
-rigAssert "the files under test parse, so a green here reads about behaviour" "$( rigParseEvery | LC_ALL=C grep -c . || : )" "0"
+rigAssert "the files under test parse, so a green here reads about behaviour" "$( rigParseEvery | grep -c . || : )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROUTINE EXECUTORS PARSE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

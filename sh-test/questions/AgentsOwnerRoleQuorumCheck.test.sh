@@ -59,12 +59,12 @@ rigThree=$'M1\nM2\nM3'
 
 echo "-- 1. human-owner is a role with members, one authenticated account each --"
 rigSet 'HUMAN_OWNER_MEMBERS=URIGOWNER UOWNER2 owner@example.com' 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER'
-check "the setting lists the members" "$( rigMembers | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "URIGOWNER UOWNER2 owner@example.com"
+check "the setting lists the members" "$( rigMembers | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "URIGOWNER UOWNER2 owner@example.com"
 
 echo "-- 2. a console account is never a member --"
 rigSet 'HUMAN_OWNER_MEMBERS=URIGOWNER user-myx UOWNER2' 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER' 'HUMAN_OWNER_CONSOLE_ACCOUNT=myx'
 check "a user-* word in the setting is dropped, and the console mapping adds no member" \
-	"$( rigMembers | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "URIGOWNER UOWNER2"
+	"$( rigMembers | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "URIGOWNER UOWNER2"
 
 echo "-- 3. unset, the role is the one SLACK_CHANNEL_HUMAN_OWNER account --"
 rigSet 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER'
@@ -86,21 +86,21 @@ echo "-- 5b. a rule word the mechanism cannot apply is refused, and never become
 rigSet 'HUMAN_OWNER_QUORUM=permission=majorityy' 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER'
 check "a mistyped rule prints no rule at all" "$( rigRule permission )" ""
 check "and the reader fails" "$( rigRuleRc permission )" "1"
-check "naming the word it cannot apply" "$( rigRuleErr permission | LC_ALL=C grep -c 'majorityy' )" "1"
-check "and the kind it was set for" "$( rigRuleErr permission | LC_ALL=C grep -c 'permission' )" "1"
+check "naming the word it cannot apply" "$( rigRuleErr permission | grep -c 'majorityy' )" "1"
+check "and the kind it was set for" "$( rigRuleErr permission | grep -c 'permission' )" "1"
 rigSet 'HUMAN_OWNER_QUORUM=permission=majorityy decision=all' 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER'
 check "a typo on one kind leaves another kind's own rule standing" "$( rigRule decision )" "all"
 
 echo "-- 5c. an unapplied rule reaching the decider is refused, never reported as still open --"
 check "an unapplicable rule prints no verdict" "$( rigDecide majorityy "$rigThree" $'M1=allow-once\nM2=allow-once\nM3=allow-once' )" ""
 check "and the decider fails rather than answering OPEN" "$( rigDecideRc majorityy "$rigThree" $'M1=allow-once\nM2=allow-once\nM3=allow-once' )" "1"
-check "naming the rule it cannot apply" "$( rigDecideErr majorityy "$rigThree" $'M1=allow-once' | LC_ALL=C grep -c 'majorityy' )" "1"
+check "naming the rule it cannot apply" "$( rigDecideErr majorityy "$rigThree" $'M1=allow-once' | grep -c 'majorityy' )" "1"
 
 echo "-- 5d. an unnamed kind takes the documented default, and its own text names that default --"
 rigSet 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER'
 check "no pair for the kind: the default rule is first" "$( rigRule readback )" "first"
-check "the owner setup's text for the key names that default" "$( rigSpec HUMAN_OWNER_QUORUM | LC_ALL=C grep -c 'first' )" "1"
-check "and a key whose text names no default reads none" "$( rigSpec HUMAN_OWNER_MEMBERS | LC_ALL=C grep -c 'first' )" "0"
+check "the owner setup's text for the key names that default" "$( rigSpec HUMAN_OWNER_QUORUM | grep -c 'first' )" "1"
+check "and a key whose text names no default reads none" "$( rigSpec HUMAN_OWNER_MEMBERS | grep -c 'first' )" "0"
 
 echo "-- 6. any-approves (permit overrides): an approve decides, and a reject falls back --"
 check "one approve of three: approved" "$( rigDecide any-approves "$rigThree" $'M1=deny\nM2=allow-once' )" "APPROVED allow-once M2"

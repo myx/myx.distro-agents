@@ -76,7 +76,7 @@ rigTag="${rigTmp##*.}"
 rigPost="Could the librarian check the README of the board, please?"
 ## A session's thread: its opener, then one post of a person after every Wait's since, then what a scene adds.
 rigThreadOf(){ ## session
-	printf 'CSEAT0001:1700000002.0002%02d' "$( printf '%s' "$1" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 % 100 ; }' )"
+	printf 'CSEAT0001:1700000002.0002%02d' "$( printf '%s' "$1" | cksum | awk '{ print $1 % 100 ; }' )"
 }
 rigSession(){ ## session, extra messages JSON (each led by a comma) or empty
 	local sessionThread
@@ -117,18 +117,18 @@ rigCall(){ ## run id, member, session, tool, arguments JSON -- output in $rigTmp
 rigWaitArgs='{"sources":"slack:session-current","since_utime":"1700000100","timeout":3}'
 rigReads(){ ## run id, member, session -- whether its Wait delivered the post: read, or not-read
 	rigCall "$1" "$2" "$3" Wait "$rigWaitArgs"
-	LC_ALL=C grep -q -F -- "$rigPost" "$rigTmp/$1.Wait.out" && printf read || printf not-read
+	grep -q -F -- "$rigPost" "$rigTmp/$1.Wait.out" && printf read || printf not-read
 }
 rigFirst(){ ## run id, tool -- the first line of that run's last call of that tool
-	LC_ALL=C sed -n '1p' "$rigTmp/$1.$2.out" 2> /dev/null
+	sed -n '1p' "$rigTmp/$1.$2.out" 2> /dev/null
 }
 rigSends(){ ## run id, member, session, words -- how many posts hold the words, once the run sent them to its session
 	rm -f "$rigTmp"/post.* "$rigTmp/posts"
 	rigCall "$1" "$2" "$3" SendMessage "{\"to\":\"session-current\",\"message\":\"$4\"}"
-	cat "$rigTmp"/post.* 2> /dev/null | LC_ALL=C grep -c -F -- "$4" || :
+	cat "$rigTmp"/post.* 2> /dev/null | grep -c -F -- "$4" || :
 }
 rigSaid(){ ## run id, tool, fixed text -- how many lines of that run's last call of that tool hold it
-	LC_ALL=C grep -c -F -- "$3" "$rigTmp/$1.$2.out" 2> /dev/null || :
+	grep -c -F -- "$3" "$rigTmp/$1.$2.out" 2> /dev/null || :
 }
 rigRefusal(){ ## run id, tool, holder run id, session, member -- <refusal's start>:<holder named>:<session:member named>
 	printf '%s:%s:%s' "$( rigFirst "$1" "$2" | LC_ALL=C cut -c1-15 )" "$( rigSaid "$1" "$2" "run $3 holds the seat" )" "$( rigSaid "$1" "$2" "$4:$5" )"
@@ -238,12 +238,12 @@ rigProxy(){ ## output file, member, extra proxy arguments...
 }
 rigProxy "$rigTmp/proxy-second.out" keeper-myx
 rigAssert "a second keeper run is refused, naming the run that holds the seat and where to ask it" \
-	"$( cat "$rigTmp/proxy-second.out.rc" ):$( LC_ALL=C grep -c -F -e "run $rigKeep2 holds its seat" "$rigTmp/proxy-second.out" ):$( LC_ALL=C grep -c -F -e "$rigS:keeper-myx" "$rigTmp/proxy-second.out" ):$( LC_ALL=C grep -c '^LAUNCHED=true' "$rigTmp/proxy-second.out" )" "1:1:1:0"
+	"$( cat "$rigTmp/proxy-second.out.rc" ):$( grep -c -F -e "run $rigKeep2 holds its seat" "$rigTmp/proxy-second.out" ):$( grep -c -F -e "$rigS:keeper-myx" "$rigTmp/proxy-second.out" ):$( grep -c '^LAUNCHED=true' "$rigTmp/proxy-second.out" )" "1:1:1:0"
 rigProxy "$rigTmp/proxy-spawned.out" keeper-myx --start-context spawned
 rigAssert "a start said spawned into that session is refused the same way, on every start path" \
-	"$( cat "$rigTmp/proxy-spawned.out.rc" ):$( LC_ALL=C grep -c -F -e "run $rigKeep2 holds its seat" "$rigTmp/proxy-spawned.out" ):$( LC_ALL=C grep -c '^LAUNCHED=true' "$rigTmp/proxy-spawned.out" )" "1:1:0"
+	"$( cat "$rigTmp/proxy-spawned.out.rc" ):$( grep -c -F -e "run $rigKeep2 holds its seat" "$rigTmp/proxy-spawned.out" ):$( grep -c '^LAUNCHED=true' "$rigTmp/proxy-spawned.out" )" "1:1:0"
 rigProxy "$rigTmp/proxy-restart.out" keeper-myx --restarted-from "$rigKeep2"
-rigAssert "a restart of the run that holds it is not refused on the seat" "$( LC_ALL=C grep -c -F 'holds its seat' "$rigTmp/proxy-restart.out" )" 0
+rigAssert "a restart of the run that holds it is not refused on the seat" "$( grep -c -F 'holds its seat' "$rigTmp/proxy-restart.out" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION SEAT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

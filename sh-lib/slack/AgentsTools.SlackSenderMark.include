@@ -47,12 +47,12 @@ AgentsToolsMemberSlackSenderMark(){
 	}
 	markKnown="$( markLoad )"
 	## The accounts the read shows, taken once for the two passes below.
-	markIds="$( printf '%s\n' "$markIn" | { LC_ALL=C grep -o -E '^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|' | LC_ALL=C awk '{ print $3 ; }' ; printf '%s\n' "$markIn" | LC_ALL=C grep -o -E '"user":"U[A-Z0-9]+"' | LC_ALL=C sed 's/^"user":"//; s/"$//' ; } | LC_ALL=C sort -u )"
+	markIds="$( printf '%s\n' "$markIn" | { LC_ALL=C grep -o -E '^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|' | awk '{ print $3 ; }' ; printf '%s\n' "$markIn" | LC_ALL=C grep -o -E '"user":"U[A-Z0-9]+"' | sed 's/^"user":"//; s/"$//' ; } | LC_ALL=C sort -u )"
 	## A person with no record is recorded here, on contact, by --contacted-by (its Slack profile), once; the store is read again after.
 	for markId in $markIds ; do
 		[ "$markId" != "$markOwner" ] || continue
 		case "$markOwn" in *" $markId "*) continue ;; esac
-		printf '%s\n' "$markKnown" | LC_ALL=C grep -q "^$markId"$'\t' && continue
+		printf '%s\n' "$markKnown" | grep -q "^$markId"$'\t' && continue
 		type AgentsToolsContactsNotAddedGet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.include"
 		AgentsToolsContactsNotAddedGet "$markId" > /dev/null 2>&1 && continue
 		( AgentsToolsContactsContactedBy --contacted-by "$markId" ) > /dev/null 2>&1 < /dev/null && markNew="$markNew $markId"
@@ -61,7 +61,7 @@ AgentsToolsMemberSlackSenderMark(){
 	for markId in $markIds ; do
 		[ "$markId" != "$markOwner" ] || continue
 		case "$markOwn" in *" $markId "*) continue ;; esac
-		markRow="$( printf '%s\n' "$markKnown" | LC_ALL=C awk -F'\t' -v id="$markId" '$1 == id { print $2 ; exit ; }' )"
+		markRow="$( printf '%s\n' "$markKnown" | awk -F'\t' -v id="$markId" '$1 == id { print $2 ; exit ; }' )"
 		case " $markNew " in *" $markId "*) markRow="${markRow:+$markRow, first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by $markId gives the rules and the next step}" ;; esac
 		if [ -z "$markRow" ] ; then
 			markHeld="$( AgentsToolsContactsNotAddedGet "$markId" 2> /dev/null )" || :
@@ -107,7 +107,7 @@ AgentsSessionLearnAdd(){ ## session, signal line
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionFolderInto learnFolder "${MMDAPP:-}" "$1" || return 0
-	LC_ALL=C grep -q -F -- "$2" "$learnFolder/learn" 2> /dev/null && return 0
+	grep -q -F -- "$2" "$learnFolder/learn" 2> /dev/null && return 0
 	printf '%s %s\n' "$( date '+%Y-%m-%d %H:%M %z' )" "$2" >> "$learnFolder/learn" 2> /dev/null || :
 	return 0
 }
@@ -118,7 +118,7 @@ AgentsSessionToldHas(){ ## session, entry
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionFolderInto toldFolder "${MMDAPP:-}" "$1" || return 1
-	LC_ALL=C grep -q -x -F -- "$2" "$toldFolder/corrections.told" 2> /dev/null
+	grep -q -x -F -- "$2" "$toldFolder/corrections.told" 2> /dev/null
 }
 
 ## Records that a session's run was told of a reaction, by its entry `<ts> <emoji> <user>`.
@@ -144,7 +144,7 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 ' ' ' )"
 	sigOwner="$( AgentsSlackIdentityId human-owner )"
 	type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
-	[ "$( AgentsToolsScheduleCurrentFlags --current-flags 2> /dev/null | LC_ALL=C sed -n 's/^learning: //p' )" != yes ] || sigLearning=yes
+	[ "$( AgentsToolsScheduleCurrentFlags --current-flags 2> /dev/null | sed -n 's/^learning: //p' )" != yes ] || sigLearning=yes
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	sigStore="${MDAT_DATA_ROOT:-${MMDAPP%/}/.local/agents/team-data-root}/contacts/persons"
 	sigLog="$MMDAPP/.local/agents/comms-slack-send.$( date -u +%Y-%m ).log"
@@ -160,7 +160,7 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 			## Any other is no class of ours: the posting run sees it and decides what it means.
 			*) sigKind=other ;;
 		esac
-		sigSession="$( LC_ALL=C awk -F '\t' -v want="ts=$sigTs" 'index( $7 " ", want " " ) { foundSession = $NF ; } END { print foundSession ; }' "$sigLog" 2> /dev/null )"
+		sigSession="$( awk -F '\t' -v want="ts=$sigTs" 'index( $7 " ", want " " ) { foundSession = $NF ; } END { print foundSession ; }' "$sigLog" 2> /dev/null )"
 		case "$sigSession" in ''|-|*/*) continue ;; esac
 		AgentsSessionKnown "$sigSession" || continue
 		## Who reacted: the human-owner, a team member (by the mention cache), or a contact by the highest of its tiers.
@@ -200,14 +200,14 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 		case " $sigTo " in *" $sigUser "*) sigCounts=yes ;; esac
 		[ -n "$sigCounts" ] || continue
 		AgentsSessionToldHas "$sigSession" "$sigTs $sigEmoji $sigUser" && continue
-		sigPoster="$( LC_ALL=C awk -F '\t' -v want="ts=$sigTs" 'index( $7 " ", want " " ) { foundMember = $2 ; } END { print foundMember ; }' "$sigLog" 2> /dev/null )"
+		sigPoster="$( awk -F '\t' -v want="ts=$sigTs" 'index( $7 " ", want " " ) { foundMember = $2 ; } END { print foundMember ; }' "$sigLog" 2> /dev/null )"
 		type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 		## A reaction on the question of an open ask is its answer, never a reaction of no class: the record still pending whose question-ts
 		## is this post's names the ask, and a number emoji names the option. The run is told to take the verdict now, with the one call that
 		## reads the click; until it does, the ask stands open and nothing it gates moves.
 		local sigAsk="" sigOption=""
 		type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-		sigAsk="$( { AgentsToolsPendingKeys ids "status: reply-pending" ; printf '\n' ; AgentsToolsPendingKeys ids "question-ts: $sigTs" ; } | LC_ALL=C awk 'NF == 0 { readTsIds = 1 ; next ; } readTsIds == 0 { openAskIds[$0] = 1 ; next ; } foundAsk == "" && ( $0 in openAskIds ) { foundAsk = $0 ; print ; }' )"
+		sigAsk="$( { AgentsToolsPendingKeys ids "status: reply-pending" ; printf '\n' ; AgentsToolsPendingKeys ids "question-ts: $sigTs" ; } | awk 'NF == 0 { readTsIds = 1 ; next ; } readTsIds == 0 { openAskIds[$0] = 1 ; next ; } foundAsk == "" && ( $0 in openAskIds ) { foundAsk = $0 ; print ; }' )"
 		case "$sigEmoji" in one) sigOption=1 ;; two) sigOption=2 ;; three) sigOption=3 ;; four) sigOption=4 ;; five) sigOption=5 ;; six) sigOption=6 ;; seven) sigOption=7 ;; eight) sigOption=8 ;; nine) sigOption=9 ;; keycap_ten) sigOption=10 ;; esac
 		if [ -n "$sigPoster" ] ; then
 			case "$sigAsk:$sigOption" in

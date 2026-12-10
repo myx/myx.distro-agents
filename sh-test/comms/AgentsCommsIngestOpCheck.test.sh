@@ -31,7 +31,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## THE RIG ENDS WHAT IT STARTED: the event-id thread the pass starts is a process of its own, noted as it begins and signalled the one
 ## safe way sh-test signals a process it did not start.
 rigThreadPids(){
-	LC_ALL=C awk '/the thread runs as pid/ { for (i = 1 ; i < NF ; i++) if ($i == "pid") { print $(i + 1) ; } ; }' \
+	awk '/the thread runs as pid/ { for (i = 1 ; i < NF ; i++) if ($i == "pid") { print $(i + 1) ; } ; }' \
 		"$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null | LC_ALL=C tr -d ':,' | LC_ALL=C awk '/^[0-9]+$/'
 }
 rigEndThreads(){
@@ -39,7 +39,7 @@ rigEndThreads(){
 	while [ "$rigWaited" -lt 25 ] ; do
 		rigAlive=0
 		for rigPid in $( rigThreadPids ) ; do
-			LC_ALL=C ps -o pid= -p "$rigPid" 2> /dev/null | LC_ALL=C grep -q . && rigAlive=1
+			LC_ALL=C ps -o pid= -p "$rigPid" 2> /dev/null | grep -q . && rigAlive=1
 		done
 		[ "$rigAlive" = 1 ] || break
 		sleep 1 ; rigWaited=$(( rigWaited + 1 ))
@@ -109,10 +109,10 @@ rigIngest(){ ## the words after the tool -- its rc, its output in the rig's file
 		"MDAT_DATA_ROOT=$rigScn/data" "RIG_SCN=$rigScn" "MDAT_SPAWN_AGENT=keeper-rig" "MDAT_COMMS_EVENT_ID_IDLE_SECONDS=3" \
 		bash "$rigTools" "$@" ) > "$rigScn/call.out" 2> "$rigScn/call.err"
 }
-rigEvents(){ LC_ALL=C cat "$rigCacheDir"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt 2> /dev/null ; }
-rigEventCount(){ rigEvents | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' ; }
-rigPointer(){ LC_ALL=C cat "$rigCacheDir/.ingest.txt" 2> /dev/null ; }
-rigLastId(){ rigEvents | LC_ALL=C cut -f1 | LC_ALL=C sort | LC_ALL=C tail -1 ; }
+rigEvents(){ cat "$rigCacheDir"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt 2> /dev/null ; }
+rigEventCount(){ rigEvents | awk 'NF' | awk 'END { print NR ; }' ; }
+rigPointer(){ cat "$rigCacheDir/.ingest.txt" 2> /dev/null ; }
+rigLastId(){ rigEvents | LC_ALL=C cut -f1 | LC_ALL=C sort | tail -1 ; }
 
 echo "-- 0. the control: the tool reaches its own arms, so a refusal below is the operation's own --"
 rigIngest --intern-comms-event-id --run
@@ -128,14 +128,14 @@ rigAssert "and no store was made" "$( [ -e "$rigWs/.local/cache/comms/slack" ] &
 echo "-- 2. a pass writes the events its read holds, and moves the pointer --"
 rigIngest --intern-comms-ingest --run keeper-rig CRIG00001
 rigAssert "the pass ran" "$?" 0
-rigAssert "it wrote its message" "$( rigEvents | LC_ALL=C awk -F'\t' '$2 == "msg" { n++ ; } END { print n + 0 ; }' )" 1
+rigAssert "it wrote its message" "$( rigEvents | awk -F'\t' '$2 == "msg" { n++ ; } END { print n + 0 ; }' )" 1
 rigAssert "the pointer names the file's last id" "$( rigPointer )" "$( rigLastId )"
 rigAssert "and the pointer is the EventIdentifier form" "$( rigPointer | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { n++ ; } END { print n + 0 ; }' )" 1
 
 echo "-- 3. the ids come from the event-id thread, which ran for the pass --"
-rigThreadStarts(){ LC_ALL=C grep -c -F -e "the thread runs as pid" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null ; }
+rigThreadStarts(){ grep -c -F -e "the thread runs as pid" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null ; }
 rigAssert "the rig's id thread started, the control's or the pass's own" "$( [ "$( rigThreadStarts )" -ge 1 ] && printf yes || printf no )" yes
-rigAssert "and reports no error of its own" "$( LC_ALL=C grep -c -F -e "command not found" -e "⛔ ERROR" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null )" 0
+rigAssert "and reports no error of its own" "$( grep -c -F -e "command not found" -e "⛔ ERROR" "$rigWs/.local/cache/comms/.event-id/thread.log" 2> /dev/null )" 0
 
 echo "-- 4. a channel naming no valid id is refused, and nothing moves --"
 rigCountBefore="$( rigEventCount )"

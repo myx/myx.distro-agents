@@ -9,7 +9,7 @@ prRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subject by its function's name, wherever its include stands.
-prInclude="$( LC_ALL=C grep -l '^AgentsToolsProcessedRetentionRun()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+prInclude="$( grep -l '^AgentsToolsProcessedRetentionRun()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$prInclude" ] || prRefuse "no include of the package defines AgentsToolsProcessedRetentionRun"
 prRoot="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsProcessedRetentionCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$prRoot" 2> /dev/null || :' EXIT
@@ -54,8 +54,8 @@ prAssert "the referenced old item is kept" "$( [ -e "$prProcessed/task-20261101T
 prAssert "and one named by a stem of several words, with a full stop after it" "$( [ -e "$prProcessed/verbatim-record-20261101T0000Z-said-old.md" ] && echo kept || echo deleted )" "kept"
 prAssert "and so is the old item a backlog item names" "$( [ -e "$prProcessed/task-20261101T0000Z-backlog-referenced-old.md" ] && echo kept || echo deleted )" "kept"
 prAssert "the new unreferenced item is kept" "$( [ -e "$prProcessed/task-20261125T0000Z-unreferenced-new.md" ] && echo kept || echo deleted )" "kept"
-prAssert "one line says what it removed" "$( printf '%s\n' "$prOut" | LC_ALL=C awk '/removed 3 unreferenced item/ { seen++ ; } END { print seen + 0 ; }' )" "1"
-prAssert "the deletions of each store take one rm, two stores here" "$( LC_ALL=C awk 'END { print NR ; }' "$prRoot/rm.log" )" "2"
+prAssert "one line says what it removed" "$( printf '%s\n' "$prOut" | awk '/removed 3 unreferenced item/ { seen++ ; } END { print seen + 0 ; }' )" "1"
+prAssert "the deletions of each store take one rm, two stores here" "$( awk 'END { print NR ; }' "$prRoot/rm.log" )" "2"
 if [ "$prFails" -ne 0 ] ; then
 	echo "⛔ PROCESSED RETENTION CHECK FAILED: $prFails of $(( prPasses + prFails )) assertion(s)" >&2 ; exit 1
 fi

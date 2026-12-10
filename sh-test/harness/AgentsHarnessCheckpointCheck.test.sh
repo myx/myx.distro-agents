@@ -43,7 +43,7 @@ rigSame(){ ## two files -- same or differs
 }
 rigCount(){ ## file, text -- how many times the file holds the text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | LC_ALL=C awk 'END { print NR + 0 ; }'
+	LC_ALL=C grep -o -F -- "$2" "$1" | awk 'END { print NR + 0 ; }'
 }
 
 ## The rig's skillset: team files, one member, a routine that allows the checkpoint operations and one that allows none.
@@ -120,7 +120,7 @@ rigRun(){ ## further harness arguments
 	return "$runStatus"
 }
 rigHeld(){ ## the names of the snapshots the run's store holds, in order, space-joined
-	LC_ALL=C awk -F '\t' 'NF { printf "%s%s", joinText, $1 ; joinText = " " ; }' "$rigStore/snapshots" 2> /dev/null
+	awk -F '\t' 'NF { printf "%s%s", joinText, $1 ; joinText = " " ; }' "$rigStore/snapshots" 2> /dev/null
 }
 
 echo "-- 1. push, work, rewind: the request after the rewind is the request after the push --"
@@ -136,7 +136,7 @@ rigAssert "the request after the rewind is the request after the push, byte for 
 rigAssert "the work between is not in the conversation any more"                         "$( rigCount "$rigDir/req.3" 'RIG-WORK' ):$( rigCount "$rigDir/req.4" 'RIG-WORK' )" 1:0
 rigAssert "but the file it wrote is still there: only the conversation returns"           "$( cat "$rigDir/work.txt" 2> /dev/null )" RIG-WORK
 rigAssert "the run says what it did"                                                     "$( rigIn "$( cat "$rigDir/err" )" 'snapshot opening -- count, 3 message(s)' ):$( rigIn "$( cat "$rigDir/err" )" 'rewound' )" yes:yes
-rigAssert "the first request holds the prefetch block, so the armed snapshot is the init kind"  "$( rigCount "$rigDir/req.1" 'RIG-A-ARMED-BODY' ):$( LC_ALL=C awk -F '\t' '$1 == "armed" { print $2 ":" $3 ; }' "$rigStore/snapshots" )" 1:init:0
+rigAssert "the first request holds the prefetch block, so the armed snapshot is the init kind"  "$( rigCount "$rigDir/req.1" 'RIG-A-ARMED-BODY' ):$( awk -F '\t' '$1 == "armed" { print $2 ":" $3 ; }' "$rigStore/snapshots" )" 1:init:0
 
 echo "-- 2. a rewind to armed: the very first request again --"
 rigScene to-armed rigsolo
@@ -153,7 +153,7 @@ rigToolStream "$rigDir/res.1" Skill '{"name":"rig-a","file":"rig-a.armed.md"}'
 rigToolStream "$rigDir/res.2" Write "$( rigWorkJson two.txt )"
 rigToolStream "$rigDir/res.3" Bash "$( rigOp --executor-checkpoint-rewind armed )"
 rigTextStream "$rigDir/res.4" RIG-DONE ; rigRun ; rigPrefetch="on"
-rigAssert "armed is the end of the round of the read: count kind, three messages"         "$( LC_ALL=C awk -F '\t' '$1 == "armed" { print $2 ":" $3 ; }' "$rigStore/snapshots" )" count:3
+rigAssert "armed is the end of the round of the read: count kind, three messages"         "$( awk -F '\t' '$1 == "armed" { print $2 ":" $3 ; }' "$rigStore/snapshots" )" count:3
 rigAssert "the request after the rewind is the request after the read, byte for byte"    "$( rigSame "$rigDir/req.2" "$rigDir/req.4" )" same
 
 echo "-- 4. a snapshot asked in a round of two calls is made after both have their results --"
@@ -162,7 +162,7 @@ rigToolStream "$rigDir/res.1" Bash "$( rigOp --executor-checkpoint-push both )" 
 rigToolStream "$rigDir/res.2" Write "$( rigWorkJson later.txt )"
 rigToolStream "$rigDir/res.3" Bash "$( rigOp --executor-checkpoint-rewind both )"
 rigTextStream "$rigDir/res.4" RIG-DONE ; rigRun
-rigAssert "the snapshot holds the first message, the turn and both results: four messages"  "$( LC_ALL=C awk -F '\t' '$1 == "both" { print $3 ; }' "$rigStore/snapshots" )" 4
+rigAssert "the snapshot holds the first message, the turn and both results: four messages"  "$( awk -F '\t' '$1 == "both" { print $3 ; }' "$rigStore/snapshots" )" 4
 rigAssert "the request after the push holds both results"                                "$( rigCount "$rigDir/req.2" '"type":"tool_result"' )" 2
 rigAssert "and the request after the rewind is that request, byte for byte"              "$( rigSame "$rigDir/req.2" "$rigDir/req.4" )" same
 
@@ -180,7 +180,7 @@ rigToolStream "$rigDir/res.1" Bash "$( rigOp --executor-checkpoint-push a )"
 rigToolStream "$rigDir/res.2" Bash "$( rigOp --executor-checkpoint-push b )"
 rigToolStream "$rigDir/res.3" Bash "$( rigOp --executor-checkpoint-push a )"
 rigTextStream "$rigDir/res.4" RIG-DONE ; rigRun
-rigAssert "a name held again replaces the older one, and goes to the top"                "$( rigHeld ):$( LC_ALL=C awk -F '\t' '$1 == "a" { print $3 ; }' "$rigStore/snapshots" )" "armed b a:7"
+rigAssert "a name held again replaces the older one, and goes to the top"                "$( rigHeld ):$( awk -F '\t' '$1 == "a" { print $3 ; }' "$rigStore/snapshots" )" "armed b a:7"
 rigScene exit rigsolo
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --executor-checkpoint-push a )"
 rigToolStream "$rigDir/res.2" Bash "$( rigOp --executor-checkpoint-exit )"
@@ -194,7 +194,7 @@ rigScene leg rigsolo
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --executor-checkpoint-push opening )"
 rigToolStream "$rigDir/res.2" Bash "$( rigOp --executor-checkpoint-rewind opening )"
 rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
-rigAssert "the rewind opens a second leg of the kept context, as a restart does"         "$( LC_ALL=C grep -c '"type":"context"' "$rigSandbox/context.jsonl" 2> /dev/null ):$( LC_ALL=C grep '"type":"context"' "$rigSandbox/context.jsonl" 2> /dev/null | LC_ALL=C grep -c '"leg":2,' )" "1:1"
+rigAssert "the rewind opens a second leg of the kept context, as a restart does"         "$( grep -c '"type":"context"' "$rigSandbox/context.jsonl" 2> /dev/null ):$( LC_ALL=C grep '"type":"context"' "$rigSandbox/context.jsonl" 2> /dev/null | grep -c '"leg":2,' )" "1:1"
 
 echo "-- 7. where the routine does not allow them --"
 rigScene denied rigdeny
@@ -257,16 +257,16 @@ rigIdle(){ ## what the Wait says (a line each, | between), then the calls to mak
 }
 rigGot='WAIT-RESULT: RECEIVED|# arrived on: scan:a|a report|NEXT: call Wait mode=continue'
 rigAssert "an arrival with a checkpoint held: the run returns to it with the arrival, through the reply layer, the Wait's own next step left out"  "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake opening count ; harnessMessages+=( "x" "y" ) ; AgentsHarnessIdleWait - scan:a' )" '{"role":"user","content":"Your --idle-wait returned: a message arrived while this run was idle, and it may be new work, an ask or news. The conversation is returned to its checkpoint opening, so none of the work after it is in front of you. The files are as that work left them. Read your CheckList and the Decisions of the items you work, then act on what arrived. What arrived:||REPLY<Wait:WAIT-RESULT: RECEIVED|# arrived on: scan:a|a report>"}ask[scan:a;;default] '
-rigAssert "only the Wait's own last line is left off: a line of the report that begins alike stays"                                           "$( rigIdle 'WAIT-RESULT: RECEIVED|a line|NEXT: inside the report|more report|NEXT: call Wait mode=continue' 'AgentsHarnessIdleWait - scan:a' | LC_ALL=C sed 's/.*What arrived:/What arrived:/' )" 'What arrived:||REPLY<Wait:WAIT-RESULT: RECEIVED|a line|NEXT: inside the report|more report>"}ask[scan:a;;default] '
+rigAssert "only the Wait's own last line is left off: a line of the report that begins alike stays"                                           "$( rigIdle 'WAIT-RESULT: RECEIVED|a line|NEXT: inside the report|more report|NEXT: call Wait mode=continue' 'AgentsHarnessIdleWait - scan:a' | sed 's/.*What arrived:/What arrived:/' )" 'What arrived:||REPLY<Wait:WAIT-RESULT: RECEIVED|a line|NEXT: inside the report|more report>"}ask[scan:a;;default] '
 rigAssert "opening is the checkpoint where the run holds both; the work after it is dropped"                                                    "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake armed count ; AgentsHarnessSnapshotTake opening count ; harnessMessages+=( "x" ) ; AgentsHarnessSnapshotTake later count ; harnessMessages+=( "y" ) ; AgentsHarnessIdleWait - scan:a ; printf "%s:" "${#harnessMessages[@]}"' )" '2:{"role":"user","content":"Your --idle-wait returned: a message arrived while this run was idle, and it may be new work, an ask or news. The conversation is returned to its checkpoint opening, so none of the work after it is in front of you. The files are as that work left them. Read your CheckList and the Decisions of the items you work, then act on what arrived. What arrived:||REPLY<Wait:WAIT-RESULT: RECEIVED|# arrived on: scan:a|a report>"}ask[scan:a;;default] '
 rigAssert "only armed, of the init kind: the task block is the task, a blank line and the arrival"                                              "$( rigIn "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake armed init ; harnessMessages+=( "x" ) ; AgentsHarnessIdleWait 30 scan:a' )" '{"role":"user","content":"init:T||Your --idle-wait returned: a message arrived' )" yes
 rigAssert "a run that is no duty has no scan file to bring current: no scan token is left in what it is given"                                    "$( rigIn "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait 30 scan:a' )" '{{scan-state}}' )" no
-rigAssert "the bound is the Wait's, - being none; the sources named are asked as they are"                                                    "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait 30 scan:a scan:b' | LC_ALL=C sed 's/.*}ask/ask/' )" 'ask[scan:a scan:b;30;default] '
-rigAssert "no scan: the floor is named, as the one source (not the defaults of a bare Wait)"                                                  "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait -' | LC_ALL=C sed 's/.*}ask/ask/' )" 'ask[chat:k;;default] '
+rigAssert "the bound is the Wait's, - being none; the sources named are asked as they are"                                                    "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait 30 scan:a scan:b' | sed 's/.*}ask/ask/' )" 'ask[scan:a scan:b;30;default] '
+rigAssert "no scan: the floor is named, as the one source (not the defaults of a bare Wait)"                                                  "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait -' | sed 's/.*}ask/ask/' )" 'ask[chat:k;;default] '
 rigAssert "an arrival with no snapshot held: a message, and the conversation stays"                                                           "$( rigIdle "$rigGot" 'harnessMessages+=( "x" ) ; AgentsHarnessIdleWait - scan:a ; printf "%s:" "${#harnessMessages[@]}"' )" '3:{"role":"user","content":"Something arrived while this run was idle, and no snapshot is held, so your conversation was not returned. What arrived:||REPLY<Wait:WAIT-RESULT: RECEIVED|# arrived on: scan:a|a report>"}ask[scan:a;;default] '
-rigAssert "a TIMEOUT returns nothing: the model is told, and how to wait on"                                                                   "$( rigIdle 'WAIT-RESULT: TIMEOUT (5s) NEXT: Wait mode=continue' 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait 5 scan:a ; printf "%s:" "${#harnessMessages[@]}"' | LC_ALL=C sed 's/ask\[.*//' )" '2:{"role":"user","content":"Your --idle-wait ended with no arrival, and your conversation was not returned. Call --idle-wait again to keep waiting.||WAIT-RESULT: TIMEOUT (5s)"}'
-rigAssert "a dismissal returns nothing, and is given as it came"                                                                              "$( rigIdle 'WAIT-RESULT: DISMISSED|WAIT-DISMISSED-BY: boss|NEXT: you are dismissed' 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait - ; printf "%s:" "${#harnessMessages[@]}"' | LC_ALL=C sed 's/ask\[.*//' )" '2:{"role":"user","content":"Your --idle-wait ended on a dismissal, and your conversation was not returned.||WAIT-RESULT: DISMISSED|WAIT-DISMISSED-BY: boss|NEXT: you are dismissed"}'
-rigAssert "a wait that could not be made returns nothing, and says what it said"                                                              "$( rigIdle 'WAIT-RESULT: ERROR|no such source' 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait - ; printf "%s:" "${#harnessMessages[@]}"' | LC_ALL=C sed 's/ask\[.*//' )" '2:{"role":"user","content":"Your --idle-wait could not be made, and your conversation was not returned. What the wait said:||WAIT-RESULT: ERROR|no such source"}'
+rigAssert "a TIMEOUT returns nothing: the model is told, and how to wait on"                                                                   "$( rigIdle 'WAIT-RESULT: TIMEOUT (5s) NEXT: Wait mode=continue' 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait 5 scan:a ; printf "%s:" "${#harnessMessages[@]}"' | sed 's/ask\[.*//' )" '2:{"role":"user","content":"Your --idle-wait ended with no arrival, and your conversation was not returned. Call --idle-wait again to keep waiting.||WAIT-RESULT: TIMEOUT (5s)"}'
+rigAssert "a dismissal returns nothing, and is given as it came"                                                                              "$( rigIdle 'WAIT-RESULT: DISMISSED|WAIT-DISMISSED-BY: boss|NEXT: you are dismissed' 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait - ; printf "%s:" "${#harnessMessages[@]}"' | sed 's/ask\[.*//' )" '2:{"role":"user","content":"Your --idle-wait ended on a dismissal, and your conversation was not returned.||WAIT-RESULT: DISMISSED|WAIT-DISMISSED-BY: boss|NEXT: you are dismissed"}'
+rigAssert "a wait that could not be made returns nothing, and says what it said"                                                              "$( rigIdle 'WAIT-RESULT: ERROR|no such source' 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait - ; printf "%s:" "${#harnessMessages[@]}"' | sed 's/ask\[.*//' )" '2:{"role":"user","content":"Your --idle-wait could not be made, and your conversation was not returned. What the wait said:||WAIT-RESULT: ERROR|no such source"}'
 rigIdleSeq(){ ## the Wait's first answer, its second (| between the lines), the calls to make -- as rigIdle, the Wait answering a first call, then every next
 	rm -f "$rigTmp/idle-count"
 	rigUnit 'harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" ) ; harnessPrompt=T ; harnessCheckpointTask=T ; sleep(){ :; }
@@ -296,7 +296,7 @@ rigOpText(){ ## text, operation word and arguments -- the Bash call that makes i
 	printf '{"cwd":"%s","command":"printf %%s %s | bash \\"%s\\" %s"}' "$rigDir" "$1" "$rigSession" "${*:2}"
 }
 cat > "$rigTmp/procs.sh" <<'RIGEOF'
-ps -A -ww -o pid=,ppid=,args= | LC_ALL=C awk -v wantText="AgentsUniversalHarness.sh --agent rig-a --access-root $1" '
+ps -A -ww -o pid=,ppid=,args= | awk -v wantText="AgentsUniversalHarness.sh --agent rig-a --access-root $1" '
 	index( $0, wantText ) && index( $0, "awk -v wantText" ) == 0 { isMine[$1] = 1 ; parentOf[$1] = $2 ; }
 	END { for ( onePid in isMine ) { if ( ! ( parentOf[onePid] in isMine ) ) { topCount++ ; } ; } ; print topCount + 0 ; }
 '
@@ -335,7 +335,7 @@ rigAssert "the duty started again in place on the new code, and the run ended af
 rigAssert "after the restart in place one process runs the duty"  "$( cat "$rigDir/procs" 2> /dev/null )" 1
 rigAssert "the new process takes the arrival as the input of its cycle: the first request holds the task and the arrival"  "$( rigCount "$rigDir/req.2" RIG-TASK-MARKER ):$( rigCount "$rigDir/req.2" RIG-ARRIVAL-ONE )" 1:1
 rigAssert "the next return carries its own dispatch and the task, and not the arrival that caused the restart"  "$( rigCount "$rigDir/req.3" RIG-TASK-MARKER ):$( rigCount "$rigDir/req.3" RIG-ARRIVAL-TWO ):$( rigCount "$rigDir/req.3" RIG-ARRIVAL-ONE )" 1:1:0
-rigAssert "no file of the hand-over is left in the run's store"  "$( ls -A "$rigStore" 2> /dev/null | LC_ALL=C grep -c '^restart\.arrival' || : )" 0
+rigAssert "no file of the hand-over is left in the run's store"  "$( ls -A "$rigStore" 2> /dev/null | grep -c '^restart\.arrival' || : )" 0
 
 echo "-- 11. a dismissed duty is not started again in place on new tooling code --"
 rigSession="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"

@@ -74,10 +74,10 @@ rigBare(){ ## the commands of the driver on standard input, with no dispatcher
 	rigOut="$( { printf 'workspace /somewhere/ws-rig\nwall 2026-10-13 02:30 +0000\nsize %s\n' "${rigSize:-100 30}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that drawn screen hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigLook(){ ## tag, line of the screen counted from 0, from, to -- the letters of the looks of those cells, each letter once
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -n "$(( $2 + 1 ))p" | LC_ALL=C cut -c"$(( $3 + 1 ))-$4" | LC_ALL=C fold -w 1 | LC_ALL=C sort -u | LC_ALL=C tr -d '\n'
@@ -103,7 +103,7 @@ cells rList3 3 85 119
 RIGSCRIPT
 rigAssert "the sessions are being read, and none has come yet"       "$( rigVal w.path ) $( rigVal w.reading ) $( rigVal w.rows )" "magic-team/activity/active-sessions list:magic-team/activity 1"
 rigAssert "no word of filling stands under the row that goes up: the root holds ready information only"     "[$( rigVal wList1 )][$( rigVal wList2 )][$( rigVal wList3 )]" "[>..][][]"
-rigAssert "and the left window shows the table of the root on its first line, not a word of filling" "$( printf '%s' "$( rigVal wView )" | LC_ALL=C sed 's/  */ /g' )" " FOLDER WHAT"
+rigAssert "and the left window shows the table of the root on its first line, not a word of filling" "$( printf '%s' "$( rigVal wView )" | sed 's/  */ /g' )" " FOLDER WHAT"
 rigAssert "nothing of filling follows the row that goes up" "$( rigHolds wr 'Populating' )" "0"
 rigAssert "once the rows have come neither says it"                  "$( rigVal r.rows ) $( rigHolds rs 'Populating' ) [$( rigVal rList3 | LC_ALL=C cut -c1-16 )]" "2 0 [ daily of Monday]"
 

@@ -50,15 +50,15 @@ rigClean(){
 ## The session log the proxy named: the session's own, holding the child's output.
 rigSessionLog(){ ## proxy stdout file
 	local logPath
-	logPath="$( LC_ALL=C sed -n 's/^OUTPUT_FILE=//p' "$1" | head -1 )"
+	logPath="$( sed -n 's/^OUTPUT_FILE=//p' "$1" | head -1 )"
 	[ -n "$logPath" ] || { printf 'no-output-file' ; return 0 ; }
 	case "$logPath" in "$rigTmp/ws/.local/agents/sessions/"*/session.log) ;; *) printf "not-a-session-log: $logPath" ; return 0 ;; esac
 	[ -f "$logPath" ] || { printf "absent: $logPath" ; return 0 ; }
-	LC_ALL=C grep -q '^rig-child-output$' "$logPath" && printf session-log || printf "no-child-output: $logPath"
+	grep -q '^rig-child-output$' "$logPath" && printf session-log || printf "no-child-output: $logPath"
 }
 ## Spawn output, a session log or a launch marker anywhere in the team data store: none belongs there.
 rigOutputInStore(){
-	find "$rigStore" -path "$rigStore/.git" -prune -o \( -name '*.output.log' -o -name 'session.log' -o -name '*.launch' \) -print | LC_ALL=C grep -c .
+	find "$rigStore" -path "$rigStore/.git" -prune -o \( -name '*.output.log' -o -name 'session.log' -o -name '*.launch' \) -print | grep -c .
 }
 ## Waits, up to 40 seconds, while a file lacks a line or a process is alive.
 rigWaitLine(){ ## file, line pattern
@@ -71,7 +71,7 @@ rigWaitGone(){ ## pid
 }
 ## The dispatch item's own name, as the proxy reported it on --dispatch-doc:create.
 rigDispatchItem(){ ## proxy stdout file
-	LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$1" | head -1
+	sed -n 's/^DISPATCH_ITEM=//p' "$1" | head -1
 }
 ## Which board/<state>/ folder, if any, actually holds a named item right now.
 rigItemBoardState(){ ## item filename
@@ -100,7 +100,7 @@ rigProxyReuse(){ ## stdout file, item filename, extra proxy args...
 
 echo "-- a failing child, waited on --"
 rigProxy fail "$rigTmp/f" --wait
-rigAssert "the proxy reports the failure"              "$( LC_ALL=C grep -c '^EXIT_CODE=3$' "$rigTmp/f" )" 1
+rigAssert "the proxy reports the failure"              "$( grep -c '^EXIT_CODE=3$' "$rigTmp/f" )" 1
 rigAssert "its output lands in the session's own log"  "$( rigSessionLog "$rigTmp/f" )" session-log
 rigAssert "and none of it in the team data"            "$( rigOutputInStore )" 0
 rigAssert "and the store is clean"                     "$( rigClean )" clean
@@ -112,30 +112,30 @@ rigBoardStates "$rigStore" blocked
 printf -- '---\ntype: task\nowner: rig\n---\n\nreuse me\n' | rigStoreItem "$rigStore" board blocked task-rig-reuse.md
 git -C "$rigStore" add -A && git -C "$rigStore" commit -q -m "seed reused item"
 rigProxyReuse "$rigTmp/r" task-rig-reuse.md --wait
-rigAssert "the reuse close reports no error"           "$( LC_ALL=C grep -c '^TRACKING_ITEM=task-rig-reuse\.md$' "$rigTmp/r" )" 1
+rigAssert "the reuse close reports no error"           "$( grep -c '^TRACKING_ITEM=task-rig-reuse\.md$' "$rigTmp/r" )" 1
 rigAssert "the reused item stays in its own state"      "$( rigItemBoardState task-rig-reuse.md )" blocked
 rigAssert "and the store is clean"                     "$( rigClean )" clean
 
 echo "-- review-by: none written by default, even with a parent session; written where the caller says one --"
 RIG_PARENT_SESSION="rig-parent-session-uuid-1234" rigProxy fail "$rigTmp/pb" --wait
-rigAssert "with a parent session and no --review-by, no review-by: its review falls to where the run reports to"    "$( LC_ALL=C grep -c '^review-by:' "$rigStore/board/review/$( rigDispatchItem "$rigTmp/pb" )" )" 0
+rigAssert "with a parent session and no --review-by, no review-by: its review falls to where the run reports to"    "$( grep -c '^review-by:' "$rigStore/board/review/$( rigDispatchItem "$rigTmp/pb" )" )" 0
 RIG_PARENT_SESSION="rig-parent-session-uuid-1234" rigProxy fail "$rigTmp/pr" --wait --review-by magic-architect
-rigAssert "--review-by is written as said"    "$( LC_ALL=C grep -c -x -F 'review-by: magic-architect' "$rigStore/board/review/$( rigDispatchItem "$rigTmp/pr" )" )" 1
+rigAssert "--review-by is written as said"    "$( grep -c -x -F 'review-by: magic-architect' "$rigStore/board/review/$( rigDispatchItem "$rigTmp/pr" )" )" 1
 
 echo "-- review-by: absent when the parent session is empty --"
 unset RIG_PARENT_SESSION
 rigProxy fail "$rigTmp/pe" --wait
-rigAssert "no review-by header is written"             "$( LC_ALL=C grep -c '^review-by:' "$rigStore/board/review/$( rigDispatchItem "$rigTmp/pe" )" )" 0
+rigAssert "no review-by header is written"             "$( grep -c '^review-by:' "$rigStore/board/review/$( rigDispatchItem "$rigTmp/pe" )" )" 0
 
 echo "-- an interrupt while waiting --"
-rigChildLogs="$( LC_ALL=C grep -l -x 'rig-child-output' "$rigTmp/ws/.local/agents/sessions"/*/session.log 2> /dev/null | LC_ALL=C grep -c . )"
+rigChildLogs="$( grep -l -x 'rig-child-output' "$rigTmp/ws/.local/agents/sessions"/*/session.log 2> /dev/null | grep -c . )"
 set -m
 rigProxy sleep "$rigTmp/t" --wait &
 rigProxyPid=$!
 set +m
 ## The TERM waits until the child has written to its log, so a start slowed by load still reaches the close it tests.
 rigLeft=40
-while [ "$( LC_ALL=C grep -l -x 'rig-child-output' "$rigTmp/ws/.local/agents/sessions"/*/session.log 2> /dev/null | LC_ALL=C grep -c . )" -le "$rigChildLogs" ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+while [ "$( grep -l -x 'rig-child-output' "$rigTmp/ws/.local/agents/sessions"/*/session.log 2> /dev/null | grep -c . )" -le "$rigChildLogs" ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 kill -TERM -- "-$rigProxyPid" 2>/dev/null
 rigLeft=20
 while kill -0 "$rigProxyPid" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
@@ -151,15 +151,15 @@ rigAssert "and the store is clean"                     "$( rigClean )" clean
 
 echo "-- the async branch, once its subshell ends --"
 rigProxy async "$rigTmp/a"
-rigAssert "the proxy returns at once, started"         "$( LC_ALL=C grep -c '^STATUS=started$' "$rigTmp/a" )" 1
-rigWaitGone "$( LC_ALL=C sed -n 's/^PID=//p' "$rigTmp/a" | head -1 )"
+rigAssert "the proxy returns at once, started"         "$( grep -c '^STATUS=started$' "$rigTmp/a" )" 1
+rigWaitGone "$( sed -n 's/^PID=//p' "$rigTmp/a" | head -1 )"
 sleep 1
 rigAssert "its output lands in the session's own log, the subshell's close lines with it" \
-	"$( rigSessionLog "$rigTmp/a" ):$( LC_ALL=C grep -c 'AI service used' "$( LC_ALL=C sed -n 's/^OUTPUT_FILE=//p' "$rigTmp/a" | head -1 )" )" session-log:1
+	"$( rigSessionLog "$rigTmp/a" ):$( grep -c 'AI service used' "$( sed -n 's/^OUTPUT_FILE=//p' "$rigTmp/a" | head -1 )" )" session-log:1
 rigAssert "and none of it in the team data"            "$( rigOutputInStore )" 0
 rigAssert "and the store is clean"                     "$( rigClean )" clean
-rigAssert "no launch marker is left in any session's state" "$( find "$rigTmp/ws/.local/agents/sessions" -name 'launch*' | LC_ALL=C grep -c . )" 0
-rigAssert "the async branch's new pending-reply close call reports no error" "$( LC_ALL=C grep -c ':no_entry:' "$rigTmp/a.err" )" 0
+rigAssert "no launch marker is left in any session's state" "$( find "$rigTmp/ws/.local/agents/sessions" -name 'launch*' | grep -c . )" 0
+rigAssert "the async branch's new pending-reply close call reports no error" "$( grep -c ':no_entry:' "$rigTmp/a.err" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN PROXY CLOSE COMMIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

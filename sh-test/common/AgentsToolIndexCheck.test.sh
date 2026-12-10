@@ -77,7 +77,7 @@ rigListed(){ ## file, name, owner
 	printf absent
 }
 rigFamilyHinted(){ ## file, family prefix, owner -- whether a line names the family with its owner and a hint
-	LC_ALL=C grep -F -- "$2" "$1" 2> /dev/null | LC_ALL=C grep -F -- "$3" | LC_ALL=C grep -q -E -e 'ask' -e '--help-syntax' && printf hinted || printf absent
+	LC_ALL=C grep -F -- "$2" "$1" 2> /dev/null | LC_ALL=C grep -F -- "$3" | grep -q -E -e 'ask' -e '--help-syntax' && printf hinted || printf absent
 }
 
 echo "-- 1. the generator writes the index --"
@@ -89,9 +89,9 @@ echo "-- 2. it covers the shell tool files, the harness tools and the MCP tools 
 rigMissing=""
 for rigFile in "$rigPackage"/sh-scripts/DistroAgents*.fn.sh "$rigPackage"/sh-scripts/Agent*Tools.fn.sh ; do
 	[ -f "$rigFile" ] || continue
-	LC_ALL=C grep -q -F -- "${rigFile##*/}" "$rigTmp/index.1" || rigMissing="$rigMissing ${rigFile##*/}"
+	grep -q -F -- "${rigFile##*/}" "$rigTmp/index.1" || rigMissing="$rigMissing ${rigFile##*/}"
 done
-for rigName in $( LC_ALL=C grep -o '"name":"[A-Za-z]*"' "$rigHere/harness/AgentsOpenAiChatWire.sh" | LC_ALL=C sed 's/"name":"\(.*\)"/\1/' | LC_ALL=C sort -u ) execute ; do
+for rigName in $( LC_ALL=C grep -o '"name":"[A-Za-z]*"' "$rigHere/harness/AgentsOpenAiChatWire.sh" | sed 's/"name":"\(.*\)"/\1/' | LC_ALL=C sort -u ) execute ; do
 	LC_ALL=C grep -q -w -- "$rigName" "$rigTmp/index.1" || rigMissing="$rigMissing $rigName"
 done
 rigAssert "every tool file and every harness and MCP tool is named" "[${rigMissing# }]" "[]"
@@ -103,12 +103,12 @@ rigAssert "and it holds no date or time"                      "$( LC_ALL=C grep 
 
 echo "-- 4. the coordinator's Skill read: the index as one section, its own operation described --"
 rigSkill magic-coordinator
-rigAssert "one section of the read is the index"              "$( LC_ALL=C grep -c -E '^#+ .*[Tt]ool' "$rigTmp/skill.magic-coordinator.out" )" 1
+rigAssert "one section of the read is the index"              "$( grep -c -E '^#+ .*[Tt]ool' "$rigTmp/skill.magic-coordinator.out" )" 1
 rigAssert "--advance-to-running, which it may call, with its description" "$( rigListed "$rigTmp/skill.magic-coordinator.out" --advance-to-running magic-coordinator )" described
 
 echo "-- 5. the tester's Skill read: that operation by family only, with its owner and the hint --"
 rigSkill magic-tester
-rigAssert "not described to the tester"                       "$( rigListed "$rigTmp/skill.magic-tester.out" --advance-to-running magic-coordinator | LC_ALL=C sed 's/^hinted$/not-described/; s/^absent$/not-described/' )" not-described
+rigAssert "not described to the tester"                       "$( rigListed "$rigTmp/skill.magic-tester.out" --advance-to-running magic-coordinator | sed 's/^hinted$/not-described/; s/^absent$/not-described/' )" not-described
 rigAssert "its family, the coordinator's own operations, with its owner and the hint" "$( rigFamilyHinted "$rigTmp/skill.magic-tester.out" "the coordinator's own operations" magic-coordinator )" hinted
 
 echo "-- 6. a project.inf permission: WebFetch for the architect alone --"
@@ -124,14 +124,14 @@ rigHelp(){ ## result name, words... -- the help call, its stderr and rc
 	printf '%s' "$?" > "$rigTmp/$helpName.rc"
 }
 rigSyntaxOf(){ ## result name -- its syntax lines, as `<op>`, each once
-	LC_ALL=C sed -n 's/^📘 syntax: [^ ]* \(--[^ ]*\).*/\1/p' "$rigTmp/$1.err" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' '
+	sed -n 's/^📘 syntax: [^ ]* \(--[^ ]*\).*/\1/p' "$rigTmp/$1.err" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' '
 }
 rigHelp h1 --advance-to-running
 rigAssert "one operation: its syntax line alone"              "$( cat "$rigTmp/h1.rc" ):$( rigSyntaxOf h1 )" "0:--advance-to-running "
 rigHelp h2 --manager-
-rigAssert "a family prefix: its operations alone, more than one" "$( cat "$rigTmp/h2.rc" ):$( rigSyntaxOf h2 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -v -e '^--manager-' -e '^$' ):$( rigSyntaxOf h2 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c '^--manager-' )" "0:0:$( LC_ALL=C sed -n 's/^📘 syntax: [^ ]* \(--manager-[^ ]*\).*/\1/p' "${rigHere}/help/Help.DistroAgentsTools.help.md" | LC_ALL=C sort -u | LC_ALL=C grep -c . )"
+rigAssert "a family prefix: its operations alone, more than one" "$( cat "$rigTmp/h2.rc" ):$( rigSyntaxOf h2 | LC_ALL=C tr ' ' '\n' | grep -c -v -e '^--manager-' -e '^$' ):$( rigSyntaxOf h2 | LC_ALL=C tr ' ' '\n' | grep -c '^--manager-' )" "0:0:$( sed -n 's/^📘 syntax: [^ ]* \(--manager-[^ ]*\).*/\1/p' "${rigHere}/help/Help.DistroAgentsTools.help.md" | LC_ALL=C sort -u | grep -c . )"
 rigHelp h3 --no-such-operation
-rigAssert "a word that names none is refused"                 "$( cat "$rigTmp/h3.rc" ):$( LC_ALL=C grep -c -F -- '--help-syntax --no-such-operation: no operation is named so' "$rigTmp/h3.err" )" "1:1"
+rigAssert "a word that names none is refused"                 "$( cat "$rigTmp/h3.rc" ):$( grep -c -F -- '--help-syntax --no-such-operation: no operation is named so' "$rigTmp/h3.err" )" "1:1"
 
 echo "-- 8. a build from inside a session records no refusal: its member probes are no refused calls --"
 mkdir -p "$rigWs/.local/agents/sessions/rig-probe-session"
@@ -139,7 +139,7 @@ rm -f "$rigWs/.local/agents/tool-index.md"
 ( cd "$rigWs" && env -u MDAT_DATA_ROOT CLAUDE_CODE_SESSION_ID=rig-probe-session HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 	MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$rigTool" --intern-op-tool-index ) > "$rigTmp/g8.out" 2> "$rigTmp/g8.err"
 rigAssert "the index is written"                                "$( [ -s "$rigIndex" ] && printf written || printf none )" "written"
-rigAssert "no refusal record anywhere in the workspace"         "$( find "$rigWs/.local" -name 'refusal-*.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
+rigAssert "no refusal record anywhere in the workspace"         "$( find "$rigWs/.local" -name 'refusal-*.md' 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TOOL INDEX CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

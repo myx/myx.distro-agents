@@ -63,7 +63,7 @@ export MDLT_ORIGIN="$rigOrigin"
 ## The stubs: what the function asks of the rest of the tooling.
 rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes
 AgentsToolsScheduleCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: %s\n' "$rigWorktime" "$rigEmergency" ; }
-AgentsToolsBoardItemHandler(){ printf 'routine\t%s\tstub\n' "$( LC_ALL=C sed -n 's/^handler-routine: //p' "$1" | LC_ALL=C sed -n 1p | LC_ALL=C grep . || printf 'magic-team.verify.routine.md' )" ; }
+AgentsToolsBoardItemHandler(){ printf 'routine\t%s\tstub\n' "$( sed -n 's/^handler-routine: //p' "$1" | sed -n 1p | LC_ALL=C grep . || printf 'magic-team.verify.routine.md' )" ; }
 rigLimitLine=""
 AgentsToolsSpawnLimitReached(){ [ -n "$rigLimitLine" ] || return 1 ; printf '%s\n' "$rigLimitLine" ; }
 AgentsToolsScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
@@ -134,7 +134,7 @@ rigReset
 rigEpic epic-blueprint-20261102T0000Z-rig.md 'approved-by: human-owner (rig-session, 2026-11-02T09:00:00Z)' 'approved-at: 2026-11-02 11:00 +0200'
 rigItem task-a.md 'epic: epic-blueprint-20261102T0000Z-rig' 'owner: magic-developer'
 rigRunPass
-rigAssert "an item whose epic carries a go is started, and moved to running first" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" ):$( [ -f "$rigItemsLog" ] && LC_ALL=C awk 'NR == 1 { print $1, $2, $3 ; }' "$rigItemsLog" || echo untouched )" "1:magic-developer:--advance-to-running magic-coordinator task-a.md"
+rigAssert "an item whose epic carries a go is started, and moved to running first" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" ):$( [ -f "$rigItemsLog" ] && awk 'NR == 1 { print $1, $2, $3 ; }' "$rigItemsLog" || echo untouched )" "1:magic-developer:--advance-to-running magic-coordinator task-a.md"
 rigReset
 rigEpic epic-blueprint-20261102T0000Z-rig.md ''
 rigItem task-a.md 'epic: epic-blueprint-20261102T0000Z-rig' 'owner: magic-developer'
@@ -271,10 +271,10 @@ for rigVerify in task-v1 task-v2 task-v3 ; do
 		| rigOwnerSpawnPut "rig-$rigVerify" || rigRefuse "the record of a verify run could not be written"
 done
 rigRunPass
-rigAssert "three verify items processed: three verdicts kept" "$( ls "$rigWs/.local/agents/schedule/verify-stale" 2> /dev/null | LC_ALL=C grep -c -x 'task-v[123].md' )" "3"
+rigAssert "three verify items processed: three verdicts kept" "$( ls "$rigWs/.local/agents/schedule/verify-stale" 2> /dev/null | grep -c -x 'task-v[123].md' )" "3"
 rigReset
 rigRunPass
-rigAssert "none of them pending any more, moved on or gone: no kept file is left" "$( ls "$rigWs/.local/agents/schedule/verify-stale" 2> /dev/null | LC_ALL=C grep -c 'task-v' )" "0"
+rigAssert "none of them pending any more, moved on or gone: no kept file is left" "$( ls "$rigWs/.local/agents/schedule/verify-stale" 2> /dev/null | grep -c 'task-v' )" "0"
 
 ## SMALL WORK IS NO SESSION: an item whose handler is the inline routine goes to its owner's duty (the item is moved to running, its receipt says so, the duty is woken).
 rigInline='handler-routine: magic-team.inline.routine.md'
@@ -284,7 +284,7 @@ rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' "$rigInlin
 rigRunPass
 rigAssert "INLINE, the owner's duty live: no session is spawned, and the item is moved to running first, from pending" "$( rigSpawned ):$( head -1 "$rigItemsLog" 2> /dev/null | cut -c1-100 )" "0:--advance-to-running magic-coordinator task-a.md --from-state:pending"
 rigAssert "its receipt says it went to the owner's duty, and no spawn receipt is written" "$( grep -c -F -- '--from-state:running --header:upsert:execution-receipt:duty:magic-developer:' "$rigItemsLog" ):$( grep -c -F 'execution-receipt:spawn:' "$rigItemsLog" )" "1:0"
-rigAssert "the owner's duty is woken: its wake marker holds the first arrival, written by the start" "$( LC_ALL=C awk '{ print $2 " " $3 ; }' "$rigWs/.local/agents/wake/magic-developer" 2> /dev/null )" "1 start-pending"
+rigAssert "the owner's duty is woken: its wake marker holds the first arrival, written by the start" "$( awk '{ print $2 " " $3 ; }' "$rigWs/.local/agents/wake/magic-developer" 2> /dev/null )" "1 start-pending"
 rigAssert "and no other member is woken" "$( ls "$rigWs/.local/agents/wake" 2> /dev/null )" "magic-developer"
 
 rigReset
@@ -297,7 +297,7 @@ rigReset
 rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer' 'handler-routine: magic-team.epic-build.routine.md'
 rigRunPass
 rigAssert "ANOTHER HANDLER is spawned exactly as before: its routine and its owner, moved to running first, nobody woken" \
-	"$( rigSpawned ):$( LC_ALL=C awk '{ print $1, $2, $3, $NF ; }' "$rigSpawnLog" ):$( head -1 "$rigItemsLog" | cut -c1-100 ):$( rigWoken magic-developer )" \
+	"$( rigSpawned ):$( awk '{ print $1, $2, $3, $NF ; }' "$rigSpawnLog" ):$( head -1 "$rigItemsLog" | cut -c1-100 ):$( rigWoken magic-developer )" \
 	"1:pending.task-a --routine magic-team.epic-build.routine.md magic-developer:--advance-to-running magic-coordinator task-a.md --from-state:pending:quiet"
 rigReset
 rigDutyMembers="magic-developer"
@@ -352,7 +352,7 @@ rigReset
 
 ## A SKIP IS SAID, NAMING THE ITEM AND THE REASON, ONCE AN HOUR: what is started does not change, the three skips that said nothing before each say a line, and the same item and reason say no second line within the hour.
 rigSaid(){ ## fixed text -- how many lines of the last pass hold it
-	printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- "$1"
+	printf '%s\n' "$rigOut" | grep -c -F -- "$1"
 }
 rigUntouched(){ [ ! -f "$rigItemsLog" ] && [ "$( rigSpawned )" = 0 ] && printf untouched || printf started ; }
 rigReset

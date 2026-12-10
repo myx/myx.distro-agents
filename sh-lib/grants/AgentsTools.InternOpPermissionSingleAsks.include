@@ -47,7 +47,7 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 			[ "$( AgentsToolsPermissionField "$singleFile" owner )" = "$singleMember" ] && [ "$( AgentsToolsPermissionField "$singleFile" status )" = "reply-received" ] || continue
 			case "$( AgentsToolsPermissionField "$singleFile" kind )" in
 				permission) ;;
-				permission-set) LC_ALL=C grep -q '^refusal: ' "${singleFile%.md}.set" 2> /dev/null || continue ;;
+				permission-set) grep -q '^refusal: ' "${singleFile%.md}.set" 2> /dev/null || continue ;;
 				*) continue ;;
 			esac
 			case "$( AgentsToolsPermissionField "$singleFile" verdict )" in
@@ -70,5 +70,5 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 		singleFound="$( printf '%s' "$singleFound" | LC_ALL=C sort | LC_ALL=C cut -f2- )"
 		singleHas="$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$singleFound" || : )"
 		printf 'SINGLE-ASKS: %s %s %s\n' "$( [ "$singleHas" -ge "$agentsPermissionSingleAsks" ] && printf 'stop' || printf 'go' )" "$singleHas" "$agentsPermissionSingleAsks"
-		[ -z "$singleFound" ] || printf '%s\n' "$singleFound" | LC_ALL=C awk 'NF { print "ANSWERED: " $0 ; }'
+		[ -z "$singleFound" ] || printf '%s\n' "$singleFound" | awk 'NF { print "ANSWERED: " $0 ; }'
 		return 0

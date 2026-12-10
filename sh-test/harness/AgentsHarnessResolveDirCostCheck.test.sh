@@ -28,7 +28,7 @@ rigPs4='+${FUNCNAME[0]}: '
 echo "-- 1. a lookup costs the same, however many came before it --"
 rigLines="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessAccess.include" || exit 1 ; PS4="$3" ; set -x
 	costAt=0 ; while [ "$costAt" -lt 200 ] ; do AgentsHarnessResolveDir "$2/absent-$costAt" costOut ; costAt=$(( costAt + 1 )) ; done
-	set +x' _ "$rigPkg" "$rigTmp" "$rigPs4" 2>&1 > /dev/null | LC_ALL=C awk '/^\++AgentsHarnessResolveDir: / { n++ } END { print n + 0 }' )"
+	set +x' _ "$rigPkg" "$rigTmp" "$rigPs4" 2>&1 > /dev/null | awk '/^\++AgentsHarnessResolveDir: / { n++ } END { print n + 0 }' )"
 rigAssert "control: the trace reaches the function" "$( [ "$rigLines" -gt 0 ] && echo reached || echo none )" reached
 rigAssert "two hundred lookups stay within twelve lines each ($rigLines lines)" "$( [ "$rigLines" -le 2400 ] && echo bounded || echo grows )" bounded
 
@@ -41,12 +41,12 @@ rigAnswers="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessAccess.include" || exi
 	AgentsHarnessResolveDir "$2/later" ansBefore ; mkdir "$2/later" ; printf "LATER-BEGIN\n" >&2
 	set -x ; AgentsHarnessResolveDir "$2/later" ansAfter ; set +x ; printf "LATER=%s|%s\n" "$ansBefore" "$ansAfter"
 ' _ "$rigPkg" "$rigTmp" "$rigPs4" 2>&1 )"
-rigAssert "a path that is no directory answers itself" "$( printf '%s\n' "$rigAnswers" | LC_ALL=C sed -n 's/^MISS=//p' )" "$rigTmp/absent-x"
-rigAssert "a directory answers its real path" "$( printf '%s\n' "$rigAnswers" | LC_ALL=C sed -n 's/^HIT=//p' )" "$rigTmp/real-dir"
-rigAssert "and asked again answers the same" "$( printf '%s\n' "$rigAnswers" | LC_ALL=C sed -n 's/^AGAIN=//p' )" "$rigTmp/real-dir"
-rigAssert "the second ask and a miss enter no directory" "$( printf '%s\n' "$rigAnswers" | LC_ALL=C sed '/^LATER-BEGIN$/,$d' | LC_ALL=C grep -c -E '^\++AgentsHarnessResolveDir: cd ' || : )" "0"
-rigAssert "a path that became a directory after its miss answers its real path" "$( printf '%s\n' "$rigAnswers" | LC_ALL=C sed -n 's/^LATER=//p' )" "$rigTmp/later|$rigTmp/later"
-rigAssert "and is entered afresh, not answered from its miss" "$( printf '%s\n' "$rigAnswers" | LC_ALL=C sed -n '/^LATER-BEGIN$/,$p' | LC_ALL=C grep -c -E '^\++AgentsHarnessResolveDir: cd ' || : )" "1"
+rigAssert "a path that is no directory answers itself" "$( printf '%s\n' "$rigAnswers" | sed -n 's/^MISS=//p' )" "$rigTmp/absent-x"
+rigAssert "a directory answers its real path" "$( printf '%s\n' "$rigAnswers" | sed -n 's/^HIT=//p' )" "$rigTmp/real-dir"
+rigAssert "and asked again answers the same" "$( printf '%s\n' "$rigAnswers" | sed -n 's/^AGAIN=//p' )" "$rigTmp/real-dir"
+rigAssert "the second ask and a miss enter no directory" "$( printf '%s\n' "$rigAnswers" | sed '/^LATER-BEGIN$/,$d' | grep -c -E '^\++AgentsHarnessResolveDir: cd ' || : )" "0"
+rigAssert "a path that became a directory after its miss answers its real path" "$( printf '%s\n' "$rigAnswers" | sed -n 's/^LATER=//p' )" "$rigTmp/later|$rigTmp/later"
+rigAssert "and is entered afresh, not answered from its miss" "$( printf '%s\n' "$rigAnswers" | sed -n '/^LATER-BEGIN$/,$p' | grep -c -E '^\++AgentsHarnessResolveDir: cd ' || : )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ HARNESS RESOLVE DIR COST CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

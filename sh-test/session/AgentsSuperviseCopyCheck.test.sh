@@ -53,7 +53,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigField(){ ## output, the leading word, the field number -- that word of the first such row
-	printf '%s\n' "$1" | LC_ALL=C awk -v want="$2" -v at="$3" -F'\t' '$1 == want { print $at ; exit ; }'
+	printf '%s\n' "$1" | awk -v want="$2" -v at="$3" -F'\t' '$1 == want { print $at ; exit ; }'
 }
 ## `-ef` is the shell's own answer to "are these one file", and it needs no stat(1): `stat` differs by platform, and its
 ## `bsd || gnu` retry is forbidden by this package's MAGIC.md. The count of names is read off `ls -i` instead, which is
@@ -63,8 +63,8 @@ rigSameFile(){ ## two paths -- yes where the shell says they are one file
 }
 rigLinks(){ ## path -- how many names that inode has in its own folder
 	local rigWant
-	rigWant="$( LC_ALL=C ls -i "$1" 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )" || :
-	LC_ALL=C ls -i "$( dirname "$1" )" 2> /dev/null | LC_ALL=C awk -v want="$rigWant" '$1 == want { names++ ; } END { print names + 0 ; }'
+	rigWant="$( LC_ALL=C ls -i "$1" 2> /dev/null | awk '{ print $1 ; }' )" || :
+	LC_ALL=C ls -i "$( dirname "$1" )" 2> /dev/null | awk -v want="$rigWant" '$1 == want { names++ ; } END { print names + 0 ; }'
 }
 rigWritable(){ ## folder -- yes where a write bit is on for its owner
 	[ -w "$1" ] && printf yes || printf no
@@ -103,7 +103,7 @@ rigAssert "it was a new file there" "$( rigField "$rigOut" copy 6 )" "new"
 rigAssert "its body is the source's, byte for byte" \
 	"$( cmp -s "$rigSrc" "$rigAgents/spawned/$rigTo/input/plan.md" && printf same || printf different )" "same"
 rigAssert "and its size is the copy's own count" \
-	"$( rigField "$rigOut" copy 7 )" "$( LC_ALL=C wc -c < "$rigSrc" | LC_ALL=C tr -d ' ' )"
+	"$( rigField "$rigOut" copy 7 )" "$( wc -c < "$rigSrc" | LC_ALL=C tr -d ' ' )"
 
 echo "-- 2. a real copy, never a link --"
 rigAssert "the destination is a regular file" \
@@ -155,33 +155,33 @@ rigAssert "and the body is still the source's" \
 echo "-- 5. what is refused, and writes nothing --"
 rigOut="$( rigCall --supervise-copy "$rigFrom" output/nothing.md "$rigTo" input/nothing.md )" ; rigRc=$?
 rigAssert "a source that is not there is refused, naming the path" \
-	"$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'no file at output/nothing.md' ) $( [ -e "$rigAgents/spawned/$rigTo/input/nothing.md" ] && printf there || printf absent )" "1 1 absent"
+	"$rigRc $( printf '%s\n' "$rigOut" | grep -c 'no file at output/nothing.md' ) $( [ -e "$rigAgents/spawned/$rigTo/input/nothing.md" ] && printf there || printf absent )" "1 1 absent"
 rigOut="$( rigCall --supervise-copy "$rigFrom" ../../escape.md "$rigTo" input/escape.md )" ; rigRc=$?
 rigAssert "a path with .. in it is refused, before any run is read" \
-	"$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'no .. part' )" "1 1"
+	"$rigRc $( printf '%s\n' "$rigOut" | grep -c 'no .. part' )" "1 1"
 rigOut="$( rigCall --supervise-copy "$rigFrom" "$rigSrc" "$rigTo" input/abs.md )" ; rigRc=$?
-rigAssert "an absolute source path is refused" "$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'never absolute' )" "1 1"
+rigAssert "an absolute source path is refused" "$rigRc $( printf '%s\n' "$rigOut" | grep -c 'never absolute' )" "1 1"
 ln -s "$rigSrc" "$rigAgents/spawned/$rigFrom/output/alias.md" || rigRefuse "the rig's link could not be made"
 rigOut="$( rigCall --supervise-copy "$rigFrom" output/alias.md "$rigTo" input/alias.md )" ; rigRc=$?
 rigAssert "a source that is a link is refused, and nothing is written" \
-	"$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'is a link' ) $( [ -e "$rigAgents/spawned/$rigTo/input/alias.md" ] && printf there || printf absent )" "1 1 absent"
+	"$rigRc $( printf '%s\n' "$rigOut" | grep -c 'is a link' ) $( [ -e "$rigAgents/spawned/$rigTo/input/alias.md" ] && printf there || printf absent )" "1 1 absent"
 rigOut="$( rigCall --supervise-copy "$rigFrom" output/plan.md "$rigFrom" output/plan.md )" ; rigRc=$?
-rigAssert "a copy of a file onto itself is refused" "$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'one path' )" "1 1"
+rigAssert "a copy of a file onto itself is refused" "$rigRc $( printf '%s\n' "$rigOut" | grep -c 'one path' )" "1 1"
 ln "$rigSrc" "$rigAgents/spawned/$rigTo/output/same-inode.md" 2> /dev/null || rigRefuse "the rig's hardlink could not be made"
 rigOut="$( rigCall --supervise-copy "$rigFrom" output/plan.md "$rigTo" output/same-inode.md )" ; rigRc=$?
 rigAssert "and so is a copy onto another name for the same file" \
-	"$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'one file' )" "1 1"
+	"$rigRc $( printf '%s\n' "$rigOut" | grep -c 'one file' )" "1 1"
 rigOut="$( rigCall --supervise-copy "$rigFrom" output/plan.md rignosuchrun input/plan.md )" ; rigRc=$?
 rigAssert "a run id no record carries is refused, naming it" \
-	"$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'rignosuchrun' )" "1 1"
+	"$rigRc $( printf '%s\n' "$rigOut" | grep -c 'rignosuchrun' )" "1 1"
 rigOut="$( rigCall --supervise-copy "$rigFrom" output/plan.md )" ; rigRc=$?
 rigAssert "a call short of its four words is refused" \
-	"$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'syntax is' )" "1 1"
+	"$rigRc $( printf '%s\n' "$rigOut" | grep -c 'syntax is' )" "1 1"
 
 echo "-- 6. the operation is the supervisor's --"
 rigOut="$( rigActing=magic-tester rigCall --supervise-copy "$rigFrom" output/plan.md "$rigTo" input/by-tester.md )" ; rigRc=$?
 rigAssert "another member's session is refused, and told whose the operation is" \
-	"$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'runs only as magic-coordinator' ) $( [ -e "$rigAgents/spawned/$rigTo/input/by-tester.md" ] && printf there || printf absent )" "1 1 absent"
+	"$rigRc $( printf '%s\n' "$rigOut" | grep -c 'runs only as magic-coordinator' ) $( [ -e "$rigAgents/spawned/$rigTo/input/by-tester.md" ] && printf there || printf absent )" "1 1 absent"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SUPERVISE COPY CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

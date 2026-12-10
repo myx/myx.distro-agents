@@ -148,27 +148,27 @@ rigSessId="$rigSpawn" rigWsShared=""
 rigScene rewind rigquiet
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --executor-checkpoint-rewind armed )"
 rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
-rigAssert "the run ends normally, in two requests, and returned to armed"                  "$rigRunStatus:$( cat "$rigDir/round" ):$( LC_ALL=C grep -c 'rewound' "$rigDir/err" )" 0:2:1
+rigAssert "the run ends normally, in two requests, and returned to armed"                  "$rigRunStatus:$( cat "$rigDir/round" ):$( grep -c 'rewound' "$rigDir/err" )" 0:2:1
 
 echo "-- 2. so does the return of an idle-wait that an arrival ends --"
 rigScene idle rigduty
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait )"
 rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
-rigAssert "the arrival returned the run (the scan's report is in the request after it)"      "$( rigCount "$rigDir/req.2" 'state-and-lock (routine-grooming)' ):$( LC_ALL=C grep -c 'rewound' "$rigDir/err" )" 1:1
+rigAssert "the arrival returned the run (the scan's report is in the request after it)"      "$( rigCount "$rigDir/req.2" 'state-and-lock (routine-grooming)' ):$( grep -c 'rewound' "$rigDir/err" )" 1:1
 
 echo "-- 3. a run with no team session still returns on a rewind --"
 rigSessId=""
 rigScene nosession rigquiet
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --executor-checkpoint-rewind armed )"
 rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
-rigAssert "the rewind is made"                                                              "$( LC_ALL=C grep -c 'rewound' "$rigDir/err" )" 1
+rigAssert "the rewind is made"                                                              "$( grep -c 'rewound' "$rigDir/err" )" 1
 rigSessId="$rigSpawn"
 
 echo "-- 4. a refused rewind returns nothing --"
 rigScene refused rigquiet
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --executor-checkpoint-rewind nosuch )"
 rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
-rigAssert "no snapshot of that name: refused in the call's answer, no return"              "$( LC_ALL=C grep -c 'rewound' "$rigDir/err" )" 0
+rigAssert "no snapshot of that name: refused in the call's answer, no return"              "$( grep -c 'rewound' "$rigDir/err" )" 0
 
 echo "-- 5. done when: the member's next run starts armed from the cached entry --"
 rigWsShared="$rigTmp/ws-shared" ; rigSessId=""
@@ -178,13 +178,13 @@ rigToolStream "$rigDir/res.1" Write "$( rigWriteJson one.txt )"
 rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
 rigFirstDir="$rigDir" rigEntry="$( ls "$rigWsShared"/.local/agents/prefetch/read.rig-a.rig-a.armed.md.* 2> /dev/null | sed -n 1p )"
 rigFirstTime="$( rigMtime "$rigEntry" )"
-rigAssert "control: the first spawn built the entry, from nothing, and acted in its first round"  "$( LC_ALL=C grep -c '0 from the cache, 1 built' "$rigDir/err" ):$( cat "$rigDir/one.txt" 2> /dev/null ):$( cat "$rigDir/round" )" 1:RIG-ACTED:2
+rigAssert "control: the first spawn built the entry, from nothing, and acted in its first round"  "$( grep -c '0 from the cache, 1 built' "$rigDir/err" ):$( cat "$rigDir/one.txt" 2> /dev/null ):$( cat "$rigDir/round" )" 1:RIG-ACTED:2
 sleep 2
 rigSpawn="rig-spawn-second"
 rigScene second ""
 rigToolStream "$rigDir/res.1" Write "$( rigWriteJson two.txt )"
 rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
-rigAssert "the second spawn is served its armed file from the entry the first left: 1 from the cache, 0 built"  "$( LC_ALL=C grep -c '1 from the cache, 0 built' "$rigDir/err" )" 1
+rigAssert "the second spawn is served its armed file from the entry the first left: 1 from the cache, 0 built"  "$( grep -c '1 from the cache, 0 built' "$rigDir/err" )" 1
 rigAssert "and the entry is untouched by it: not rewritten"                                  "$( rigMtime "$rigEntry" ):$( [ -n "$rigEntry" ] && printf entry || printf none )" "$rigFirstTime:entry"
 rigAssert "it is armed at the start: it acts in its first round with no read round (two requests, no Skill call)"  "$( cat "$rigDir/round" ):$( cat "$rigDir/two.txt" 2> /dev/null ):$( rigCount "$rigDir/req.2" '"name":"Skill","input"' ):$( rigCount "$rigDir/req.2" '"name":"Write","input"' )" 2:RIG-ACTED:0:1
 rigAssert "its first message already holds the armed file, once, and says it is read for it"  "$( rigCount "$rigDir/req.1" 'RIG-A-ARMED-BODY' ):$( rigCount "$rigDir/req.1" 'read for you before your task' )" 1:1

@@ -97,31 +97,31 @@ rigHolds(){ ## file, text
 
 rigMarker(){ ## stdout file
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 
 rigMarkerLines(){ ## stdout file
-	LC_ALL=C awk '/^WAIT-RESULT: / { markerCount++ ; } END { print markerCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-output'
+	awk '/^WAIT-RESULT: / { markerCount++ ; } END { print markerCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-output'
 }
 
 rigWaited(){ ## stdout file
-	LC_ALL=C awk '/^# waited: / { waitedLine = $0 ; sub(/^# waited: /, "", waitedLine) ; sub(/s of .*/, "", waitedLine) ; } END { if ( waitedLine == "" ) { waitedLine = "no-waited-line" ; } print waitedLine ; }' "$1" 2>/dev/null || printf 'no-such-output'
+	awk '/^# waited: / { waitedLine = $0 ; sub(/^# waited: /, "", waitedLine) ; sub(/s of .*/, "", waitedLine) ; } END { if ( waitedLine == "" ) { waitedLine = "no-waited-line" ; } print waitedLine ; }' "$1" 2>/dev/null || printf 'no-such-output'
 }
 
 ## Rounds are read from the operation's own line, never the clock.
 rigRoundsOf(){ ## stdout file -- the poll rounds the operation reports
-	LC_ALL=C awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; } END { if ( roundText == "" ) { roundText = "no-rounds-line" ; } print roundText ; }' "$1" 2>/dev/null || printf 'no-such-output'
+	awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; } END { if ( roundText == "" ) { roundText = "no-rounds-line" ; } print roundText ; }' "$1" 2>/dev/null || printf 'no-such-output'
 }
 
 ## The whole sources line, since a substring would pass on a changed set.
 rigSourcesLine(){ ## stdout file
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk '/^# sources: / { sourcesLine = $0 ; lineFound = 1 ; } END { if ( ! lineFound ) { sourcesLine = "no-sources-line" ; } print sourcesLine ; }' "$1"
+	awk '/^# sources: / { sourcesLine = $0 ; lineFound = 1 ; } END { if ( ! lineFound ) { sourcesLine = "no-sources-line" ; } print sourcesLine ; }' "$1"
 }
 
 rigSlackEscapes(){ ## log file
 	[ -f "$1" ] || { printf 'no-such-log' ; return 0 ; }
-	LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
+	awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
 }
 
 rigWithin(){ ## value, ceiling
@@ -171,10 +171,10 @@ rigPrefix(){ ## file, prefix
 }
 
 rigCurlCalls(){
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk 'END { print NR + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigCurlNamed(){ ## substring
-	LC_ALL=C awk -v wantText="$1" 'index($0, wantText) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantText="$1" 'index($0, wantText) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 
 ## Output goes to files: a capture returns on pipe EOF, not on the process.
@@ -312,10 +312,10 @@ rigDropM="$rigTmp/dropM.txt"
 rigOp failing-source-mixed "$rigMember" --wait-source "file:not-an-absolute-path" --wait-source "file:$rigDropM" --wait-timeout 2 --wait-poll-interval 1
 rigAssert "mixed: the wait completes"                   "$( rigMarker "$rigOpOut" )" "WAIT-RESULT: TIMEOUT"
 rigAssert "mixed: it returns 0"                         "$rigOpStatus" 0
-rigAssert "mixed: the read source is not named as never read" "$( LC_ALL=C awk -v wantText="$rigDropM" '/^WAIT-NEVER-READ: / && index( $0, wantText ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigOpOut" )" 0
+rigAssert "mixed: the read source is not named as never read" "$( awk -v wantText="$rigDropM" '/^WAIT-NEVER-READ: / && index( $0, wantText ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigOpOut" )" 0
 rigAssert "mixed: it does not say none could be read"   "$( rigHolds "$rigOpOut" 'None of the sources could be read' )" no
 rigAssert "mixed: no blanket read claim"                "$( rigHolds "$rigOpOut" 'those sources were read' )" no
-rigAssert "mixed: the never-read line names only the unread one" "$( LC_ALL=C awk '/^WAIT-NEVER-READ: / { print ; }' "$rigOpOut" )" "WAIT-NEVER-READ: [file:not-an-absolute-path]"
+rigAssert "mixed: the never-read line names only the unread one" "$( awk '/^WAIT-NEVER-READ: / { print ; }' "$rigOpOut" )" "WAIT-NEVER-READ: [file:not-an-absolute-path]"
 rigAssert "no request left this box"                    "$( rigCurlCalls )" 0
 rigVerdict "a source that cannot be read is named while the wait carries on over the rest"
 
@@ -382,17 +382,17 @@ rigVerdict "a floor ahead of the present -- ERROR at second zero, rc 1, and the 
 
 ## 6. The listing offers exactly the kinds the build names, each with a probe in the source.
 rigOp list-sources "$rigMember" --wait-list-sources
-rigKindsNamed="$( LC_ALL=C awk '/^agentsWaitSourceKinds="/ { kindsLine = $0 ; sub(/^[^"]*"/, "", kindsLine) ; sub(/".*/, "", kindsLine) ; kindCount = split(kindsLine, kindWord, " ") ; for ( kindAt = 1 ; kindAt <= kindCount ; kindAt++ ) { print kindWord[kindAt] ; } ; }' "$rigInclude" | LC_ALL=C sort | tr '\n' ' ' )"
-rigKindsCount="$( printf '%s' "$rigKindsNamed" | LC_ALL=C awk '{ print NF + 0 ; }' )"
+rigKindsNamed="$( awk '/^agentsWaitSourceKinds="/ { kindsLine = $0 ; sub(/^[^"]*"/, "", kindsLine) ; sub(/".*/, "", kindsLine) ; kindCount = split(kindsLine, kindWord, " ") ; for ( kindAt = 1 ; kindAt <= kindCount ; kindAt++ ) { print kindWord[kindAt] ; } ; }' "$rigInclude" | LC_ALL=C sort | tr '\n' ' ' )"
+rigKindsCount="$( printf '%s' "$rigKindsNamed" | awk '{ print NF + 0 ; }' )"
 rigAssert "the marker line opens stdout"                "$( rigMarker "$rigOpOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "it returns 0"                                "$rigOpStatus" 0
 rigAssert "it waited on nothing"                        "$( rigHolds "$rigOpOut" '# waited:' )" no
-rigAssert "one listed kind per kind the build names"    "$( LC_ALL=C awk -F'\t' 'NF == 2 { listedCount++ ; } END { print listedCount + 0 ; }' "$rigOpOut" )" "$rigKindsCount"
-rigAssert "the listing offers exactly the kinds the build names" "$( LC_ALL=C awk -F'\t' 'NF == 2 { print $1 ; }' "$rigOpOut" | LC_ALL=C sort | tr '\n' ' ' )" "$rigKindsNamed"
+rigAssert "one listed kind per kind the build names"    "$( awk -F'\t' 'NF == 2 { listedCount++ ; } END { print listedCount + 0 ; }' "$rigOpOut" )" "$rigKindsCount"
+rigAssert "the listing offers exactly the kinds the build names" "$( awk -F'\t' 'NF == 2 { print $1 ; }' "$rigOpOut" | LC_ALL=C sort | tr '\n' ' ' )" "$rigKindsNamed"
 rigAssert "at least one kind is named at all"           "$( rigAtLeast "$rigKindsCount" 1 )" "at-least-1"
 cat "$rigHere"/wait/AgentsTools.MemberWait*.include > "$rigTmp/wait-family.include" || rigRefuse "the wait includes could not be read together"
 for rigKind in $rigKindsNamed ; do
-	rigNamedProbe="$( LC_ALL=C awk -F'\t' -v wantKind="$rigKind" '$1 == wantKind { print $2 ; }' "$rigOpOut" )"
+	rigNamedProbe="$( awk -F'\t' -v wantKind="$rigKind" '$1 == wantKind { print $2 ; }' "$rigOpOut" )"
 	rigAssert "the build names $rigKind and the listing's probe is defined in the source" \
 		"$( [ -n "$rigNamedProbe" ] && rigHolds "$rigTmp/wait-family.include" "${rigNamedProbe}(){" || printf 'not-listed' )" yes
 done
@@ -542,7 +542,7 @@ rigAnswersDismiss="$rigTmp/answers.dismiss.out"
 LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v tag="" -v threadCount=0 -v others="" -v mode="conversation" -v callerName="$rigMember" -v includeOwn=0 \
 	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderDismiss" > "$rigAnswersDismiss"
 rigAssert "same-bot spawner DISMISSED tagged to the caller is kept" "$( rigHolds "$rigAnswersDismiss" '1700000002.000001' )" yes
-rigAssert "...with its body line"                                  "$( LC_ALL=C grep -c -x 'DISMISSED' "$rigAnswersDismiss" )" 1
+rigAssert "...with its body line"                                  "$( grep -c -x 'DISMISSED' "$rigAnswersDismiss" )" 1
 rigAssert "the caller's own DISMISSED-looking post is dropped"     "$( rigHolds "$rigAnswersDismiss" '1700000003.000001' )" no
 rigAssert "a DISMISSED tagged to someone else is dropped"          "$( rigHolds "$rigAnswersDismiss" '1700000004.000001' )" no
 rigAssert "a DISMISSED to @here is dropped"                        "$( rigHolds "$rigAnswersDismiss" '1700000005.000001' )" no
@@ -633,15 +633,15 @@ rigNewIn(){ ## output basename, then arguments -- under the scenario's own sessi
 }
 rigNth(){ ## file, line number
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk -v wantLine="$2" 'NR == wantLine { print ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print "no-such-line" ; } ; }' "$1"
+	awk -v wantLine="$2" 'NR == wantLine { print ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print "no-such-line" ; } ; }' "$1"
 }
 rigOpens(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk -v wantText="$2" 'index($0, wantText) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
+	awk -v wantText="$2" 'index($0, wantText) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
 }
 rigLines(){ ## file -- how many lines it holds, 0 for a file never written
 	[ -f "$1" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C awk 'END { print NR + 0 ; }' "$1"
+	awk 'END { print NR + 0 ; }' "$1"
 }
 rigNewState(){ ## session id -- the stored wait state directory, present or absent
 	[ -d "$rigNewDir/ws/.local/agents/sessions/$1/wait" ] && printf present || printf absent
@@ -651,7 +651,7 @@ rigNewStateFile(){ ## session id
 }
 ## The two logs are written in lockstep, one reactions.add per reactions line.
 rigReactionOrder(){ ## "<ts> <name>"
-	LC_ALL=C awk -v wantLine="$1" '
+	awk -v wantLine="$1" '
 		FILENAME == ARGV[1] {
 			if ( $0 == "reactions.add" ) { reactCount++ ; reactAt[reactCount] = FNR ; }
 			if ( $0 == "conversations.replies" && firstRead == 0 ) { firstRead = FNR ; }
@@ -893,8 +893,8 @@ rigNewPoll="1"
 rigNewReplies ""
 : > "$rigNewDir/curl.log"
 rigNewIn activity-reads --wait-default --wait-source "slack:$rigReactChannel:$rigReactThread:conversation" --wait-source "slack:$rigReactChannel:1700000001.000999:conversation" --wait-since-utime "$rigReactThread" --wait-timeout 4 --wait-poll-interval 1
-rigActReads="$( LC_ALL=C awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/curl.log" )"
-rigActRounds="$( LC_ALL=C awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; print roundText ; }' "$rigNewOut" )"
+rigActReads="$( awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/curl.log" )"
+rigActRounds="$( awk '/^# waited: / { roundText = $0 ; sub(/.*bound, /, "", roundText) ; sub(/ poll round.*/, "", roundText) ; print roundText ; }' "$rigNewOut" )"
 ## At least two reads and at most two a round.
 rigAssert "two Slack thread sources: two reads per round, no more" "$( [ "$rigActReads" -ge 2 ] && [ "$rigActReads" -le $(( ${rigActRounds:-0} * 2 )) ] && printf within || printf '%s reads in %s rounds' "$rigActReads" "${rigActRounds:-?}" )" "within"
 rigVerdict "the backoff counts from the newest activity: a fresh question or own post resets it to 5s, the 300s cap and formula unchanged"
@@ -931,7 +931,7 @@ for rigReactEntry in $rigReactTable ; do
 	rigReactRest="${rigReactEntry#*:}"
 	rigReactEmoji="${rigReactRest%%:*}"
 	rigReactTs="${rigReactRest#*:}"
-	rigAssert "$rigReactSet is reacted as :$rigReactEmoji: on $rigReactTs" "$( LC_ALL=C awk -v wantText="$rigReactTs $rigReactEmoji" '$0 == wantText { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/reactions" 2>/dev/null || printf 0 )" 1
+	rigAssert "$rigReactSet is reacted as :$rigReactEmoji: on $rigReactTs" "$( awk -v wantText="$rigReactTs $rigReactEmoji" '$0 == wantText { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/reactions" 2>/dev/null || printf 0 )" 1
 done
 ## The named reactions, plus eyes on msg-400 and msg-500.
 rigAssert "the named ones, and one automatic eyes per returned message" "$( rigLines "$rigNewDir/reactions" )" 6
@@ -1137,13 +1137,13 @@ rigMakeOrigin(){ ## directory, kind-every value
 	[ "$( rigHolds "$originDir/$originInclude" "agentsWaitKindEvery=\"$originEvery\"" )" = yes ] || rigRefuse "the scratch include does not carry the divider $originEvery, so the divider rows would test nothing"
 }
 rigSlackReads(){ ## the fake Slack's own count of thread reads in this scenario
-	LC_ALL=C awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/curl.log" 2>/dev/null || printf 'no-such-log'
+	awk '$0 == "conversations.replies" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/curl.log" 2>/dev/null || printf 'no-such-log'
 }
 ## The arrival is written after the Nth logged read, so only a later round can see it; no wall clock.
 rigDivArriveAfterRead(){ ## log file, reads wanted, arrival file, text
 	( rigDivWaited=0
 	  while [ "$rigDivWaited" -lt 600 ] ; do
-		rigDivSeen="$( LC_ALL=C awk '$0 == "conversations.replies" { seenCount++ ; } END { print seenCount + 0 ; }' "$1" 2>/dev/null || printf 0 )"
+		rigDivSeen="$( awk '$0 == "conversations.replies" { seenCount++ ; } END { print seenCount + 0 ; }' "$1" 2>/dev/null || printf 0 )"
 		[ "${rigDivSeen:-0}" -lt "$2" ] || break
 		sleep 0.2
 		rigDivWaited=$(( rigDivWaited + 1 ))
@@ -1368,10 +1368,10 @@ rigAssert "control: the declaration slice is the Wait one"     "$( rigHolds "$ri
 rigAssert "control: and stops before the next tool"            "$( rigHolds "$rigScenarioDir/wait-declaration" '"name":"AskQuestion"' )" no
 rigAssert "the model is shown TIMEOUT as its opening"          "$( rigPrefix "$rigScenarioDir/result" 'WAIT-RESULT: TIMEOUT (' )" yes
 rigAssert "as the one line, without the mode header"           "$( rigHolds "$rigScenarioDir/result" 'WAIT-MODE: default' )" no
-rigAssert "the session state landed in the session store"      "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
+rigAssert "the session state landed in the session store"      "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2>/dev/null | awk 'END { print NR + 0 ; }' )" 1
 rigAssert "the round carried on to an answer"                  "$( < "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigAssert "a TIMEOUT names the idle wait as its next step" "$( rigHolds "$rigScenarioDir/result" 's) NEXT: run --idle-wait, if you are waiting for new work or a dismissal' )" yes
-rigAssert "and names it once"                                  "$( LC_ALL=C awk '{ hitCount += gsub( /NEXT: /, "&" ) ; } END { print hitCount + 0 ; }' "$rigScenarioDir/result" )" 1
+rigAssert "and names it once"                                  "$( awk '{ hitCount += gsub( /NEXT: /, "&" ) ; } END { print hitCount + 0 ; }' "$rigScenarioDir/result" )" 1
 rigVerdict "the Wait tool declares mode and the id sets, and an explicit default stores its state"
 
 ## A RECEIVED names the continue call; the named since makes timing irrelevant.
@@ -1415,7 +1415,7 @@ rigRun --agent "$rigMember"
 rigToolResult "$rigScenarioDir/req.2" "$rigScenarioDir/result"
 rigAssert "an omitted mode is a wait that times out"           "$( rigPrefix "$rigScenarioDir/result" 'WAIT-RESULT: TIMEOUT' )" yes
 rigAssert "an omitted mode is stateful: its TIMEOUT is the one line" "$( rigHolds "$rigScenarioDir/result" 'NEXT: run --idle-wait, if you are waiting for new work or a dismissal' )" yes
-rigAssert "and stored its state"                               "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
+rigAssert "and stored its state"                               "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2>/dev/null | awk 'END { print NR + 0 ; }' )" 1
 rigVerdict "the Wait tool with no mode -- the existing call shape -- is the default mode"
 
 rigStart tool-mode-close
@@ -1428,12 +1428,12 @@ rigRun --agent "$rigMember"
 rigToolResult "$rigScenarioDir/req.2" "$rigScenarioDir/result"
 rigAssert "mode close through the tool: CLOSED opens the result" "$( rigPrefix "$rigScenarioDir/result" 'WAIT-RESULT: CLOSED' )" yes
 rigAssert "it is not a wait that ran the 600s bound"           "$( rigHolds "$rigScenarioDir/result" '# waited:' )" no
-rigAssert "no state is left in the session store"              "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 0
+rigAssert "no state is left in the session store"              "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2>/dev/null | awk 'END { print NR + 0 ; }' )" 0
 rigAssert "a CLOSED names no next step"                        "$( rigHolds "$rigScenarioDir/result" 'NEXT:' )" no
 rigVerdict "the Wait tool with mode close returns CLOSED at once and leaves no state"
 
-rigAssert "no new row issued a request that was not a Slack method" "$( LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/new-*/curl.log )" 0
-rigAssert "and the new rows did issue some, so the logs are live" "$( LC_ALL=C awk 'NF { rowCount++ ; } END { print ( rowCount >= 6 ) ? "live" : "silent" ; }' "$rigTmp"/new-*/curl.log )" live
+rigAssert "no new row issued a request that was not a Slack method" "$( awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/new-*/curl.log )" 0
+rigAssert "and the new rows did issue some, so the logs are live" "$( awk 'NF { rowCount++ ; } END { print ( rowCount >= 6 ) ? "live" : "silent" ; }' "$rigTmp"/new-*/curl.log )" live
 rigVerdict "the session Wait rows stayed offline -- every request is on a log, and each was a Slack-shaped one"
 
 rigAssert "nothing ever reached slack.com"               "$( rigCurlNamed 'slack.com' )" 0

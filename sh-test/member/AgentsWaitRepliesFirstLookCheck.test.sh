@@ -105,7 +105,7 @@ rigRecord(){ ## record lines, newest first
 	printf '%s\n' "$@" > "$rigChat/last-own-post"
 }
 rigField(){ ## line, field
-	LC_ALL=C awk -v wantLine="$1" -v wantField="$2" 'NR == wantLine { print $wantField ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-line" ; } ; }' "$rigChat/last-own-post" 2> /dev/null
+	awk -v wantLine="$1" -v wantField="$2" 'NR == wantLine { print $wantField ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-line" ; } ; }' "$rigChat/last-own-post" 2> /dev/null
 }
 ## A floor field of a record line, said by the run's own beginning: none, the post's own ts, the run's start or later, or older.
 ## Given the post's ts as a third word, it answers yes or no instead: is the floor that very ts.
@@ -125,7 +125,7 @@ rigFloorOf(){ ## line, field, [the post's ts]
 }
 ## Every line of the record due again: the check time back to the start of time.
 rigDue(){
-	LC_ALL=C awk '{ $8 = 0 ; print ; }' "$rigChat/last-own-post" > "$rigChat/last-own-post.due" && mv -f "$rigChat/last-own-post.due" "$rigChat/last-own-post"
+	awk '{ $8 = 0 ; print ; }' "$rigChat/last-own-post" > "$rigChat/last-own-post.due" && mv -f "$rigChat/last-own-post.due" "$rigChat/last-own-post"
 }
 ## The operation under the scenario's workspace, with a guard: a wait that does not return is killed.
 rigWait(){ ## output basename, then the operation's arguments after the member
@@ -155,7 +155,7 @@ rigWait(){ ## output basename, then the operation's arguments after the member
 }
 rigFirstLine(){
 	[ -f "$rigOut" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut"
+	awk 'NR == 1 { print ; exit ; }' "$rigOut"
 }
 rigHolds(){ ## text
 	[ -f "$rigOut" ] || { printf 'no-such-output' ; return 0 ; }
@@ -166,17 +166,17 @@ rigSeenClaims(){ ## ts -- the claim file the seen store holds for that message
 }
 rigReactAttempts(){ ## ts -- how many reaction requests the fake Slack was asked for that message
 	[ -f "$rigDir/reactions" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C awk -v want="$1" '$3 == want { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/reactions"
+	awk -v want="$1" '$3 == want { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/reactions"
 }
 rigReactResultOf(){ ## ts, channel of the attempt -- "<account> <result>" of the last attempt on it
-	LC_ALL=C awk -v want="$1" -v wantChannel="$2" '$2 == wantChannel && $3 == want { account = $1 ; result = $5 ; } END { print ( account == "" ? "no-attempt" : account " " result ) ; }' "$rigDir/reactions" 2> /dev/null
+	awk -v want="$1" -v wantChannel="$2" '$2 == wantChannel && $3 == want { account = $1 ; result = $5 ; } END { print ( account == "" ? "no-attempt" : account " " result ) ; }' "$rigDir/reactions" 2> /dev/null
 }
 ## The log the react path keeps: one line per attempt. Read whole, as a table of fields.
 rigReactLog(){ ## -- the attempts log of the scenario's workspace, one line a step
 	cat "$rigDir/ws/.local/agents/comms-slack-react."*.log 2> /dev/null
 }
 rigReactLogCount(){ ## ts, field to match -- how many logged attempts match
-	rigReactLog | LC_ALL=C awk -v want="$1" -v field="$2" 'index($0, want) > 0 && ( field == "" || index($0, field) > 0 ) { hitCount++ ; } END { print hitCount + 0 ; }'
+	rigReactLog | awk -v want="$1" -v field="$2" 'index($0, want) > 0 && ( field == "" || index($0, field) > 0 ) { hitCount++ ; } END { print hitCount + 0 ; }'
 }
 
 ## ---------------------------------------------------------------------------
@@ -217,7 +217,7 @@ rigRecord "CRIGDM001:$rigPost $rigPost URIGADDR1 - - 0 - 0"
 rigWait quiet 3
 rigAssert "a thread whose messages all predate the run: TIMEOUT"          "$( rigFirstLine )" "WAIT-RESULT: TIMEOUT"
 rigAssert "and nothing was delivered"                                     "$( rigHolds 'RIG-OLD-REPLY' )" no
-rigAssert "and nothing was marked"                                        "$( LC_ALL=C awk 'NF { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/reactions" )" 0
+rigAssert "and nothing was marked"                                        "$( awk 'NF { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/reactions" )" 0
 
 ## ---------------------------------------------------------------------------
 ## 3. A reply that arrives while the run works still arrives (no loss by the new floor).

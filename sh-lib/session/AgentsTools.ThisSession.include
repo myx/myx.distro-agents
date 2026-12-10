@@ -310,7 +310,7 @@ AgentsToolsThisSessionCheckpoint(){ ## push|rewind|exit, then the operation's ar
 	checkpointStore="$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID"
 	mkdir -p "$checkpointStore" 2> /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: $checkpointWord: $checkpointStore could not be made. Nothing was done." >&2 ; return 1 ; }
 	if [ "$checkpointOp" = rewind ] ; then
-		checkpointHeld="$( LC_ALL=C awk -F '\t' 'NF { printf "%s ", $1 ; }' "$checkpointStore/snapshots" 2> /dev/null )"
+		checkpointHeld="$( awk -F '\t' 'NF { printf "%s ", $1 ; }' "$checkpointStore/snapshots" 2> /dev/null )"
 		if [ -z "$checkpointHeld" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $checkpointWord: this run holds no snapshot to return to. Nothing was done." >&2
 			return 1
@@ -368,7 +368,7 @@ AgentsToolsThisSessionFloorRemove(){ ## the operation's arguments
 	floorPointers="$floorDir/$agentsSessionChatName.pointers"
 	if [ -f "$floorPointers" ] ; then
 		floorTemp="$( mktemp "$floorPointers.tmp.XXXXXX" )" || :
-		LC_ALL=C awk -F'\t' -v readerName="$MDAT_SPAWN_AGENT" '$1 != "read:" readerName { print ; }' "$floorPointers" > "$floorTemp" 2>/dev/null && chmod 644 "$floorTemp" && mv -f "$floorTemp" "$floorPointers"
+		awk -F'\t' -v readerName="$MDAT_SPAWN_AGENT" '$1 != "read:" readerName { print ; }' "$floorPointers" > "$floorTemp" 2>/dev/null && chmod 644 "$floorTemp" && mv -f "$floorTemp" "$floorPointers"
 		[ -z "$floorTemp" ] || rm -f -- "$floorTemp"
 	fi
 	rm -f "${MMDAPP:-/nonexistent}/.local/agents/sessions/$floorKey/last-own-post" 2> /dev/null || :
@@ -724,10 +724,10 @@ AgentsToolsThisSessionRuns(){ ## the operation's arguments (none)
 	## The kinds are read from the file written with the registry, not derived by a pass over the store.
 	runsKept="$( {
 		AgentsToolsDispatcherSubSessions "$runsKey"
-		AgentsToolsDispatcherKinds "$runsRows" | LC_ALL=C awk -F'\t' '$2 == "coworking" { print $1 ; }'
-		printf '%s\n' "$runsRows" | LC_ALL=C awk -F'\t' -v ownerName="$MDAT_SPAWN_AGENT" '$1 == "run" && $4 == ownerName { print $2 ; }'
+		AgentsToolsDispatcherKinds "$runsRows" | awk -F'\t' '$2 == "coworking" { print $1 ; }'
+		printf '%s\n' "$runsRows" | awk -F'\t' -v ownerName="$MDAT_SPAWN_AGENT" '$1 == "run" && $4 == ownerName { print $2 ; }'
 	} | LC_ALL=C sort -u )"
-	printf '%s\n' "$runsRows" | DISPATCH_KEPT="$runsKept" LC_ALL=C awk -F'\t' '
+	printf '%s\n' "$runsRows" | DISPATCH_KEPT="$runsKept" awk -F'\t' '
 		BEGIN {
 			keptCount = split( ENVIRON["DISPATCH_KEPT"], keptList, "\n" ) ;
 			for (keptAt = 1 ; keptAt <= keptCount ; keptAt++) if (keptList[keptAt] != "") keptOf[keptList[keptAt]] = 1 ;

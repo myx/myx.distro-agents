@@ -632,7 +632,7 @@ AgentsToolsCommsCacheMerge(){ ## cache folder, fresh read, covered from (ts), no
 		oneRecord != "" { oneRecord = oneRecord "\037" $0 ; }
 		END { if ( oneRecord != "" ) { print oneRecord ; } ; }' "$2" > "$mergeRecs" || { rm -f "$mergeRecs" ; return 1 ; }
 	## The months of the fresh reads, one process: the month's folder is made before anything is written into it.
-	mergeMonths="$( LC_ALL=C awk -F'\t' '!seenMonth[$1]++ { print $1 ; }' "$mergeRecs" )"
+	mergeMonths="$( awk -F'\t' '!seenMonth[$1]++ { print $1 ; }' "$mergeRecs" )"
 	for mergeMonth in $mergeMonths ; do [ -d "$1/$mergeMonth" ] || mkdir -p "$1/$mergeMonth" 2> /dev/null || { rm -f "$mergeRecs" ; return 1 ; } ; done
 	## Where every fresh message is newer than the newest held, each is appended and nothing is rewritten.
 	AgentsToolsCommsCacheState "$1" || :
@@ -700,7 +700,7 @@ AgentsToolsCommsCacheMerge(){ ## cache folder, fresh read, covered from (ts), no
 ## A search answer kept by its query signature, so a repeat inside the TTL asks Slack nothing.
 AgentsToolsCommsCacheSearchSignature(){ ## target, query, cutoff, max pages, pretty
 	local signSum signSize
-	printf '%s|%s|%s|%s|%s\n' "$1" "$2" "$3" "$4" "$5" | LC_ALL=C cksum | { read -r signSum signSize ; printf '%s-%s\n' "$signSum" "$signSize" ; }
+	printf '%s|%s|%s|%s|%s\n' "$1" "$2" "$3" "$4" "$5" | cksum | { read -r signSum signSize ; printf '%s-%s\n' "$signSum" "$signSize" ; }
 }
 
 ## Prints the held answer while younger than the TTL; rc 1 otherwise, and a TTL of nought always misses.

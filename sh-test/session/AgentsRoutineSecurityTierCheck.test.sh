@@ -98,24 +98,24 @@ rigDigest(){ ## subject... -- the tool's own digest line for the tier setting, e
 ## The tier setting has two rows in the digest: the scope key under `scopes`, and the changeable setting
 ## under `control`. The row this case is about is the control one, so it is selected by its group and
 ## its key, never by the first line that carries the key.
-rigRow="$( rigDigest | LC_ALL=C awk -F'\t' '$2 == "control" && $4 == "SECURITY_TIER_DEFAULT"' | head -1 )"
-rigScopeRow="$( rigDigest | LC_ALL=C awk -F'\t' '$2 == "scopes" && $4 == "SECURITY_TIER_DEFAULT"' | head -1 )"
+rigRow="$( rigDigest | awk -F'\t' '$2 == "control" && $4 == "SECURITY_TIER_DEFAULT"' | head -1 )"
+rigScopeRow="$( rigDigest | awk -F'\t' '$2 == "scopes" && $4 == "SECURITY_TIER_DEFAULT"' | head -1 )"
 rigAssert "control: the digest carries the same key as a scope key too, so the row below is selected and not merely found" \
 	"[$( [ -n "$rigScopeRow" ] && printf present || printf absent )]" "[present]"
 rigAssert "the digest lists the tier default, with the value the workspace saved" \
-	"$( printf '%s\n' "$rigRow" | LC_ALL=C awk -F'\t' '{ print $6 }' )" private
+	"$( printf '%s\n' "$rigRow" | awk -F'\t' '{ print $6 }' )" private
 rigAssert "as a changeable setting" \
-	"$( printf '%s\n' "$rigRow" | LC_ALL=C awk -F'\t' '{ print $9 }' )" yes
+	"$( printf '%s\n' "$rigRow" | awk -F'\t' '{ print $9 }' )" yes
 rigAssert "whose kind is a choice" \
-	"$( printf '%s\n' "$rigRow" | LC_ALL=C awk -F'\t' '{ print $10 }' )" choice
+	"$( printf '%s\n' "$rigRow" | awk -F'\t' '{ print $10 }' )" choice
 rigAssert "and what it takes is the four tiers" \
-	"$( printf '%s\n' "$rigRow" | LC_ALL=C awk -F'\t' '{ print $13 }' | LC_ALL=C tr ',' '\n' | LC_ALL=C sed -n 's/=.*//p' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" \
+	"$( printf '%s\n' "$rigRow" | awk -F'\t' '{ print $13 }' | LC_ALL=C tr ',' '\n' | sed -n 's/=.*//p' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" \
 	"private public shared system"
 
 echo "-- 6. control: the console's free-number settings are still numbers --"
 rigNumberRow="$( rigDigest | LC_ALL=C grep -F 'SESSION_CONTROL_KILL_SECONDS' | head -1 )"
 rigAssert "a number setting is not offered the tiers" \
-	"$( printf '%s\n' "$rigNumberRow" | LC_ALL=C awk -F'\t' '{ print $10 }' )" number
+	"$( printf '%s\n' "$rigNumberRow" | awk -F'\t' '{ print $10 }' )" number
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ ROUTINE SECURITY TIER CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

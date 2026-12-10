@@ -149,7 +149,7 @@ rigRecords(){
 		END { for ( fileNo = 1 ; fileNo <= fileCount ; fileNo++ ) { print questionTs[ fileList[ fileNo ] ] "\t" fileList[ fileNo ] ; } ; }
 	' "${recordList[@]}" | LC_ALL=C sort | LC_ALL=C cut -f2-
 }
-rigRecordCount(){ rigRecords | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
+rigRecordCount(){ rigRecords | awk 'END { print NR + 0 ; }' ; }
 rigRecord(){ ## n (default: the newest)
 	if [ -n "${1:-}" ] ; then rigRecords | LC_ALL=C sed -n "${1}p" ; else rigRecords | tail -1 ; fi
 }
@@ -158,11 +158,11 @@ rigField(){ ## field, record n (default: the newest)
 	LC_ALL=C awk -v fieldName="$1" '$0 == "---" { if ( ++fenceCount == 2 ) { exit ; } next ; } fenceCount == 1 && index( $0, fieldName ": " ) == 1 { print substr( $0, length( fieldName ) + 3 ) ; fieldFound = 1 ; exit ; } END { if ( ! fieldFound ) { print "none" ; } ; }' "$( rigRecord "${2:-}" )" 2> /dev/null || printf 'no-record'
 }
 ## The prompt as it was posted: the body its record keeps.
-rigPromptBody(){ LC_ALL=C awk 'seenBody { print ; next ; } $0 == "# Question asked" { seenBody = 1 ; getline ; }' "$( rigRecord "${1:-}" )" 2> /dev/null ; }
+rigPromptBody(){ awk 'seenBody { print ; next ; } $0 == "# Question asked" { seenBody = 1 ; getline ; }' "$( rigRecord "${1:-}" )" 2> /dev/null ; }
 ## The folder of the kept change a record's prompt shows.
 rigKeptDir(){ ## record n (default: the newest)
 	local keptMeta
-	keptMeta="$( LC_ALL=C grep -l -x -F "ask: $( rigId "${1:-}" )" "$rigWs/.local/agents/sessions/$rigSpawn/changes"/*/change 2> /dev/null | LC_ALL=C sed -n 1p )"
+	keptMeta="$( grep -l -x -F "ask: $( rigId "${1:-}" )" "$rigWs/.local/agents/sessions/$rigSpawn/changes"/*/change 2> /dev/null | sed -n 1p )"
 	case "$keptMeta" in '') printf 'no-kept-change' ;; *) printf '%s' "${keptMeta%/change}" ;; esac
 }
 ## The prompt's thread as Slack returns it: the bot's two emoji always, and its change reply unless rigThreadOwn is empty.
@@ -192,7 +192,7 @@ rigReadLine(){ ## prefix -- the first line of the read with it
 }
 ## The emoji placed on, or taken off, a prompt: their names in the order asked for.
 rigReacted(){ ## reactions|reactions.removed, record n
-	LC_ALL=C awk -v wantedTs="$( rigField question-ts "${2:-}" )" '$1 == wantedTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigDir/$1" 2> /dev/null
+	awk -v wantedTs="$( rigField question-ts "${2:-}" )" '$1 == wantedTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigDir/$1" 2> /dev/null
 }
 ## What a reminder of a prompt quotes of it (AgentsTools.PendingReplyRemind.include).
 rigRemindQuote(){ ## record n (default: the newest)
@@ -203,7 +203,7 @@ rigFill(){ ## want -- the template filled straight, the slots from the caller's 
 	ASKP_WANT="$1" ASKP_FORM=approve LC_ALL=C awk -f "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsToolingTemplateFill.awk -f "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsAskPostFill.awk "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/templates/change-approve.post.format.md" 2>&1
 }
 rigWaitSet(){ ## record n -- 1 while that prompt is in the Wait set of the session
-	LC_ALL=C awk -v wantedAsk="ask:$( rigId "${1:-}" )" 'sub( /^sources: /, "" ) && index( $0, wantedAsk ) { lineCount++ ; } END { print lineCount + 0 ; }' "$rigWs/.local/agents/sessions/$rigSpawn/wait/state" 2> /dev/null || printf '0'
+	awk -v wantedAsk="ask:$( rigId "${1:-}" )" 'sub( /^sources: /, "" ) && index( $0, wantedAsk ) { lineCount++ ; } END { print lineCount + 0 ; }' "$rigWs/.local/agents/sessions/$rigSpawn/wait/state" 2> /dev/null || printf '0'
 }
 rigHeldLine(){ ## file -- the first line of a held result for it
 	printf 'HELD: this change to %s is held for the approval of the human-owner, and nothing is written yet. It is shown to him as a diff, and is applied exactly as shown when he approves.' "$1"
@@ -246,10 +246,10 @@ rigEdit edit "$rigWs/held/notes.md" beta BETA "Raise the second word"
 rigAssert "the Edit is held, and says so in a plain line" "$( rigFirst edit )" "$( rigHeldLine "$rigWs/held/notes.md" )"
 rigAssert "nothing is written: the file is byte for byte as it was" "$( rigBytes "$rigWs/held/notes.md" )" 'alpha\nbeta\ngamma\ndelta\n'
 rigAssert "the result says a read sees the file as it is, how the verdict arrives, and how to take the change back" \
-	"$( rigHas "$rigDir/edit" 'a Read of it shows the file as it is now, without this change.' ):$( rigHas "$rigDir/edit" "His verdict comes to you on Wait, as pending reply $( rigId )" ):$( rigHas "$rigDir/edit" "AskQuestion pending_id=$( rigId ) withdraw=<why>" ):$( LC_ALL=C grep -c -x -F "WAIT-ID: ask:$( rigId )" "$rigDir/edit" )" "yes:yes:yes:1"
-rigAssert "it is no refusal and no error: the call ends well, nothing is recorded to ask for" "$( < "$rigDir/edit.rc" ):$( LC_ALL=C grep -c 'REFUSAL-ID' "$rigDir/edit" )" "0:0"
+	"$( rigHas "$rigDir/edit" 'a Read of it shows the file as it is now, without this change.' ):$( rigHas "$rigDir/edit" "His verdict comes to you on Wait, as pending reply $( rigId )" ):$( rigHas "$rigDir/edit" "AskQuestion pending_id=$( rigId ) withdraw=<why>" ):$( grep -c -x -F "WAIT-ID: ask:$( rigId )" "$rigDir/edit" )" "yes:yes:yes:1"
+rigAssert "it is no refusal and no error: the call ends well, nothing is recorded to ask for" "$( < "$rigDir/edit.rc" ):$( grep -c 'REFUSAL-ID' "$rigDir/edit" )" "0:0"
 rigAssert "two posts, by the team bot: the first a message of its own in its conversation with the human-owner, addressed to him" \
-	"$( rigPosts ):$( < "$rigDir/post.1.token" ):$( LC_ALL=C grep -c '"channel": *"URIGOWNER"' "$rigDir/post.1" 2> /dev/null ):$( rigHas "$rigDir/post.1" '<@URIGOWNER>' ):$( rigHas "$rigDir/post.1" '"thread_ts"' )" "2:rig-bot-token-TEAM:1:yes:no"
+	"$( rigPosts ):$( < "$rigDir/post.1.token" ):$( grep -c '"channel": *"URIGOWNER"' "$rigDir/post.1" 2> /dev/null ):$( rigHas "$rigDir/post.1" '<@URIGOWNER>' ):$( rigHas "$rigDir/post.1" '"thread_ts"' )" "2:rig-bot-token-TEAM:1:yes:no"
 rigAssert "its record: a change, asked of the human-owner by the member that made it, for its session and item" \
 	"$( rigRecordCount ):$( rigField kind ):$( rigField address-to ):$( rigField owner ):$( rigField session-id ):$( rigField item ):$( rigField ask-identity ):$( rigField status )" \
 	"1:change:human-owner:keeper-myx:$rigSpawn:$rigItem:bot:reply-pending"
@@ -259,19 +259,19 @@ rigAssert "which names its thread, who may answer and who asked, so it is remind
 rigAssert "the second is the first reply in the thread the first opens, addressed to him too" \
 	"$( < "$rigDir/post.2.token" ):$( rigHas "$rigDir/post.2" "\"thread_ts\":\"$( rigField question-ts )\"" ):$( rigHas "$rigDir/post.2" '<@URIGOWNER>' )" "rig-bot-token-TEAM:yes:yes"
 rigAssert "its click answers are placed under the first, and none under the reply" \
-	"$( rigReacted reactions ):$( LC_ALL=C awk -v wantedTs="$( rigField question-ts )" '$1 != wantedTs { otherCount++ ; } END { print otherCount + 0 ; }' "$rigDir/reactions" 2> /dev/null )" "+1 x:0"
+	"$( rigReacted reactions ):$( awk -v wantedTs="$( rigField question-ts )" '$1 != wantedTs { otherCount++ ; } END { print otherCount + 0 ; }' "$rigDir/reactions" 2> /dev/null )" "+1 x:0"
 rigAssert "what is kept of the first post beside its record is what it was filled with, and no diff" \
-	"$( LC_ALL=C awk -F'\t' '{ printf "%s ", $1 ; }' "$rigWs/.local/agents/pending/$( rigId ).fields" 2> /dev/null )" "member act file purpose "
+	"$( awk -F'\t' '{ printf "%s ", $1 ; }' "$rigWs/.local/agents/pending/$( rigId ).fields" 2> /dev/null )" "member act file purpose "
 rigAssert "it is in the Wait of the session that made the change" "$( rigWaitSet )" 1
 rigKept="$( rigKeptDir )"
 rigAssert "the change is kept in the store of that session: the call, the file as it was, the file as the call leaves it, the diff" \
 	"$( LC_ALL=C ls "$rigKept" 2> /dev/null | LC_ALL=C tr '\n' ' ' ):$( rigBytes "$rigKept/base" ):$( rigBytes "$rigKept/result" )" 'base call.json change change.diff result :alpha\nbeta\ngamma\ndelta\n:alpha\nBETA\ngamma\ndelta\n'
 rigAssert "with who, the tool, the file and what its edit matched" \
-	"$( LC_ALL=C grep -c -x -e 'owner: keeper-myx' -e "session-id: $rigSpawn" -e 'tool: Edit' -e "file: $rigWs/held/notes.md" -e 'matched: 1' "$rigKept/change" 2> /dev/null )" 5
+	"$( grep -c -x -e 'owner: keeper-myx' -e "session-id: $rigSpawn" -e 'tool: Edit' -e "file: $rigWs/held/notes.md" -e 'matched: 1' "$rigKept/change" 2> /dev/null )" 5
 rigTool "$rigDir/readfile" Read '{"file_path":"'"$rigWs/held/notes.md"'"}'
 rigAssert "a later Read of the file sees it as it is, not the held change" "$( rigHas "$rigDir/readfile" beta ):$( rigHas "$rigDir/readfile" BETA )" "yes:no"
 rigEdit other "$rigWs/other/notes.md" beta BETA
-rigAssert "a file no grant covers is refused as before, with its refusal id" "$( LC_ALL=C grep -c -e '^ERROR: path not in the allowed write-root set' -e '^REFUSAL-ID: refusal-' "$rigDir/other" ):$( rigRecordCount )" "2:1"
+rigAssert "a file no grant covers is refused as before, with its refusal id" "$( grep -c -e '^ERROR: path not in the allowed write-root set' -e '^REFUSAL-ID: refusal-' "$rigDir/other" ):$( rigRecordCount )" "2:1"
 rigEdit missing "$rigWs/held/notes.md" nope NOPE
 rigAssert "a call that cannot be applied is refused at once, in the tool's own words, and nothing is held" \
 	"$( rigFirst missing ):$( rigRecordCount ):$( rigPosts )" "ERROR: old_string not found in $rigWs/held/notes.md -- nothing was written:1:2"
@@ -279,7 +279,7 @@ rigEdit same "$rigWs/held/notes.md" beta beta
 rigAssert "a call that leaves the file as it is has nothing to hold" "$( rigFirst same ):$( rigRecordCount )" "OK: nothing is held or written: this call leaves $rigWs/held/notes.md exactly as it is:1"
 
 echo "-- 2. shown: who asks, what for, the task in words, the session, the file by its place name, the diff --"
-rigAssert "the file is shown by its place name, never by its absolute path" "$( rigPromptBody | LC_ALL=C sed -n 's/^keeper-myx wants to change `\(.*\)`\.$/\1/p' ):$( rigPromptBody | LC_ALL=C grep -c -F "$rigWs/held" )" "rig-ws:held/notes.md:0"
+rigAssert "the file is shown by its place name, never by its absolute path" "$( rigPromptBody | sed -n 's/^keeper-myx wants to change `\(.*\)`\.$/\1/p' ):$( rigPromptBody | grep -c -F "$rigWs/held" )" "rig-ws:held/notes.md:0"
 rigAssert "the record keeps the two posts as they were shown: the message that opens the thread, then the change" "$( rigPromptBody )" $'# ✏️ Change for approval\n\nkeeper-myx wants to change `rig-ws:held/notes.md`.\n\n**💡 What it is for**\nRaise the second word\n\n'"$rigHow"$'\n\n'$'**📝 The change**\n```\n@@ -1,4 +1,4 @@\n alpha\n-beta\n+BETA\n gamma\n delta\n```\n\n**🗂 Task**\nRework the rig widget\n`task-20261012T0000Z-held` · `dispatch-20261012T0100Z-held`\nThe widget drops its last line. Make it keep it.\n\n**🧵 Session**\nrework the rig widget · `5e55104a` · `CSES00001:1700000000.000100`\n\n**🙋 Asked by**\nkeeper-myx · '"$rigHost"' / ws'
 rigAssert "the first post is the few lines: what it is for and how to answer, and no diff, task, session or asker block" \
 	"$( rigHas "$rigDir/post.1" 'What it is for' ):$( rigHas "$rigDir/post.1" 'How to answer' ):$( rigHas "$rigDir/post.1" '@@ -1,4 +1,4 @@' ):$( rigHas "$rigDir/post.1" 'The change' ):$( rigHas "$rigDir/post.1" 'rig widget' ):$( rigHas "$rigDir/post.1" 'Session' ):$( rigHas "$rigDir/post.1" 'Asked by' )" "yes:yes:no:no:no:no:no"
@@ -303,14 +303,14 @@ rigAssert "the file is the file as it was shown" "$( rigBytes "$rigWs/held/notes
 rigAssert "the record closes with the verdict, who gave it and what was done" "$( rigField status ):$( rigField verdict ):$( rigField answered-by ):$( rigField change-outcome )" \
 	"reply-received:approve:URIGOWNER:applied -- OK: replaced one occurrence in $rigWs/held/notes.md"
 rigAssert "one confirmation reply under the prompt, by the team bot: what was read and what was done" \
-	"$( rigPosts ):$( < "$rigDir/post.3.token" ):$( LC_ALL=C grep -c -F 'Read: `approve` by human-owner. The change is applied to `rig-ws:held/notes.md`, exactly as shown.' "$rigDir/post.3" 2> /dev/null ):$( rigHas "$rigDir/post.3" "\"thread_ts\":\"$( rigField question-ts )\"" )" "3:rig-bot-token-TEAM:1:yes"
+	"$( rigPosts ):$( < "$rigDir/post.3.token" ):$( grep -c -F 'Read: `approve` by human-owner. The change is applied to `rig-ws:held/notes.md`, exactly as shown.' "$rigDir/post.3" 2> /dev/null ):$( rigHas "$rigDir/post.3" "\"thread_ts\":\"$( rigField question-ts )\"" )" "3:rig-bot-token-TEAM:1:yes"
 rigAssert "with the answered mark the tooling takes its own click answers off the prompt, and puts no cancelled mark on it" \
 	"$( rigReacted reactions.removed ):$( rigReacted reactions )" "+1 x:+1 x white_check_mark"
 rigAssert "and the prompt is edited to its first post's text without How to answer, the reply under it left as it is" \
 	"$( LC_ALL=C tr '\n' ' ' < "$rigDir/edited" ):$( rigHas "$rigDir/edit.$( rigField question-ts )" 'wants to change' ):$( rigHas "$rigDir/edit.$( rigField question-ts )" 'Raise the second word' ):$( rigHas "$rigDir/edit.$( rigField question-ts )" 'How to answer' ):$( rigHas "$rigDir/edit.$( rigField question-ts )" '@@ -1,4 +1,4 @@' )" "$( rigField question-ts ) :yes:yes:no:no"
-rigAssert "the item's Decisions hold the verdict" "$( LC_ALL=C grep -c -F -- "-> approve" "$rigData/board/running/$rigItem.md" )" 1
+rigAssert "the item's Decisions hold the verdict" "$( grep -c -F -- "-> approve" "$rigData/board/running/$rigItem.md" )" 1
 rigRead
-rigAssert "a second read reports the same, and applies, says, takes off and edits nothing again" "$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' ):$( rigPosts ):$( rigBytes "$rigWs/held/notes.md" ):$( rigReacted reactions.removed ):$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigDir/edited" )" \
+rigAssert "a second read reports the same, and applies, says, takes off and edits nothing again" "$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' ):$( rigPosts ):$( rigBytes "$rigWs/held/notes.md" ):$( rigReacted reactions.removed ):$( awk 'END { print NR + 0 ; }' "$rigDir/edited" )" \
 	"VERDICT: approve:CHANGE: applied -- OK: replaced one occurrence in $rigWs/held/notes.md:3:alpha\\nBETA\\ngamma\\ndelta\\n:+1 x:1"
 
 echo "-- 4. rejected: dropped, nothing applied, the prompt closed as the post of a discarded permission set is --"
@@ -319,11 +319,11 @@ rigEdit edit "$rigWs/held/notes.md" beta BETA
 rigThread "$( rigClick x URIGOWNER )" "$( rigReply 000250 URIGOWNER 'not this word' )"
 rigRead
 rigAssert "his ❌ is read as reject, and the change is dropped" "$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' )" "VERDICT: reject:CHANGE: dropped -- rejected, so nothing is applied to rig-ws:held/notes.md"
-rigAssert "what he wrote beside the click comes with it" "$( LC_ALL=C grep -c -F 'not this word' "$rigDir/read" )" 1
+rigAssert "what he wrote beside the click comes with it" "$( grep -c -F 'not this word' "$rigDir/read" )" 1
 rigAssert "nothing is applied" "$( rigBytes "$rigWs/held/notes.md" ):$( rigField status ):$( rigField verdict )" 'alpha\nbeta\ngamma\ndelta\n:reply-received:reject'
-rigAssert "its click answers are taken off, with the answered mark and as the prompt is closed, and it is marked" "$( rigReacted reactions.removed ):$( rigReacted reactions | LC_ALL=C awk '{ print $NF ; }' )" "+1 x +1 x:no_entry_sign"
+rigAssert "its click answers are taken off, with the answered mark and as the prompt is closed, and it is marked" "$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" "+1 x +1 x:no_entry_sign"
 rigAssert "its post is edited to the same text without How to answer" \
-	"$( LC_ALL=C grep -c -F 'wants to change' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( LC_ALL=C grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null )" "1:0"
+	"$( grep -c -F 'wants to change' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null )" "1:0"
 rigAssert "the reply under it, the change, is left as it is: the first post alone is edited, and nothing is deleted" \
 	"$( LC_ALL=C sort -u "$rigDir/edited" | LC_ALL=C tr '\n' ' ' ):$( [ -f "$rigDir/deleted" ] && printf deleted || printf none )" "$( rigField question-ts ) :none"
 rigAssert "and its thread is told what was read" "$( LC_ALL=C awk -v wantedText='Read: `reject` by human-owner. The change is dropped: nothing is applied to `rig-ws:held/notes.md`.' 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" 1
@@ -337,14 +337,14 @@ rigEdit edit "$rigWs/held/notes.md" beta BETA
 rigThread "" "$( rigReply 000250 URIGOWNER 'why BETA and not Beta? it shouts' )"
 rigTool "$rigDir/wait1" Wait '{"timeout":30}'
 rigAssert "his reply arrives on the member's Wait as RETURNED, with his whole text" \
-	"$( LC_ALL=C grep -c -x -e 'ASK-RESULT: RECEIVED' -e 'VERDICT: RETURNED' "$rigDir/wait1" ):$( rigHas "$rigDir/wait1" 'why BETA and not Beta? it shouts' )" "2:yes"
+	"$( grep -c -x -e 'ASK-RESULT: RECEIVED' -e 'VERDICT: RETURNED' "$rigDir/wait1" ):$( rigHas "$rigDir/wait1" 'why BETA and not Beta? it shouts' )" "2:yes"
 rigAssert "with what it is and the ways on, each with its call" \
 	"$( rigHas "$rigDir/wait1" 'This is the approval prompt of a change you made, which is held.' ):$( rigHas "$rigDir/wait1" "SendMessage to=CRIG00001:$( rigField question-ts )" ):$( rigHas "$rigDir/wait1" "AskQuestion pending_id=$( rigId ) withdraw=<why>" )" "yes:yes:yes"
 rigAssert "the change stays held, nothing applied, and the prompt in its Wait" "$( rigField status ):$( rigBytes "$rigWs/held/notes.md" ):$( rigWaitSet )" 'reply-pending:alpha\nbeta\ngamma\ndelta\n:1'
 rigThread "" "$( rigReply 000250 URIGOWNER 'why BETA and not Beta? it shouts' )$( rigReply 000260 URIGOWNER 'Approve: fine for now, soften it later' )"
 rigTool "$rigDir/wait2" Wait '{"mode":"continue","timeout":30}'
 rigAssert "his approve by reply arrives on the next Wait as the verdict, applied, his words with it" \
-	"$( LC_ALL=C grep -c -x -e 'ASK-RESULT: RECEIVED' -e 'VERDICT: approve' -e 'VERDICT-TEXT: fine for now, soften it later' -e "CHANGE: applied -- OK: replaced one occurrence in $rigWs/held/notes.md" "$rigDir/wait2" )" 4
+	"$( grep -c -x -e 'ASK-RESULT: RECEIVED' -e 'VERDICT: approve' -e 'VERDICT-TEXT: fine for now, soften it later' -e "CHANGE: applied -- OK: replaced one occurrence in $rigWs/held/notes.md" "$rigDir/wait2" )" 4
 rigAssert "the file is changed, and the prompt has left the Wait of nothing more to hear but his later words" "$( rigBytes "$rigWs/held/notes.md" ):$( rigField status )" 'alpha\nBETA\ngamma\ndelta\n:reply-received'
 
 echo "-- 6. the file changed meanwhile --"
@@ -363,7 +363,7 @@ rigRead
 rigAssert "the kept edit no longer fits exactly: nothing is applied, and the member is told to make the change again" "$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' )" \
 	"VERDICT: approve:CHANGE: not-applied -- $rigWs/held/notes.md has changed since this change was shown: its old_string matched 1 place(s) then and matches 2 now, so nothing was written. Make the change again: it is held and shown to him anew."
 rigAssert "the file is as the other change left it" "$( rigBytes "$rigWs/held/notes.md" )" 'alpha\nbetatwo\ngamma\nbeta\n'
-rigAssert "the change is dropped: its record closed, its prompt closed and marked" "$( rigField status ):$( rigReacted reactions.removed ):$( rigReacted reactions | LC_ALL=C awk '{ print $NF ; }' )" "reply-received:+1 x +1 x:no_entry_sign"
+rigAssert "the change is dropped: its record closed, its prompt closed and marked" "$( rigField status ):$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" "reply-received:+1 x +1 x:no_entry_sign"
 rigAssert "and he is told his approve was not applied, why, and that the member makes the change again" "$( LC_ALL=C awk -v wantedText="Read: \`approve\` by human-owner, and the change is not applied to \`rig-ws:held/notes.md\`: $rigWs/held/notes.md has changed since this change was shown: its old_string matched 1 place(s) then and matches 2 now, so nothing was written. It is dropped, and keeper-myx is told to make it again: it is then shown to you anew." 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" 1
 rigStart later
 rigEdit edit "$rigWs/held/notes.md" beta BETA
@@ -373,7 +373,7 @@ rigRead
 chmod u+w "$rigWs/held"
 rigAssert "an approve that cannot be applied this time is not applied, and is not lost: the change stays held" "$( rigReadLine 'ESCALATION: ' ):$( rigReadLine 'VERDICT: ' ):$( rigField status ):$( rigBytes "$rigWs/held/notes.md" )" \
 	"ESCALATION: $( rigId ) open:VERDICT: RETURNED:reply-pending:alpha\\nbeta\\ngamma\\ndelta\\n"
-rigAssert "the member is told why, and so is he, once" "$( rigReadLine 'VERDICT-REASON: ' | LC_ALL=C sed 's/ time: ERROR: .*, so nothing/ time: ERROR, so nothing/' ):$( LC_ALL=C awk -v wantedText='Read: `approve` by human-owner, and nothing is done with it yet: the approved change could not be applied this time: ERROR: ' 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null ):$( LC_ALL=C awk -v wantedText='The change to `rig-ws:held/notes.md` stays held.' 'index( $0, wantedText ) { lineTotal++ ; } END { print lineTotal + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" \
+rigAssert "the member is told why, and so is he, once" "$( rigReadLine 'VERDICT-REASON: ' | sed 's/ time: ERROR: .*, so nothing/ time: ERROR, so nothing/' ):$( LC_ALL=C awk -v wantedText='Read: `approve` by human-owner, and nothing is done with it yet: the approved change could not be applied this time: ERROR: ' 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null ):$( LC_ALL=C awk -v wantedText='The change to `rig-ws:held/notes.md` stays held.' 'index( $0, wantedText ) { lineTotal++ ; } END { print lineTotal + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" \
 	"VERDICT-REASON: the approved change could not be applied this time: ERROR, so nothing is done with that answer yet and the change stays held:1:1"
 rigRead
 rigAssert "the next read applies it: his approve still stands under the prompt" "$( rigReadLine 'CHANGE: ' ):$( rigBytes "$rigWs/held/notes.md" ):$( rigField status )" \
@@ -387,20 +387,20 @@ rigAssert "the text it changes is gone: nothing is applied" "$( rigReadLine 'CHA
 
 echo "-- 7. a long change: shown cut, with how much is not shown and where the whole diff is kept --"
 rigStart long
-LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 200 ; lineNo++ ) { printf "line %d\n", lineNo ; } ; }' > "$rigWs/held/long.md"
-rigTool "$rigDir/write" Write '{"file_path":"'"$rigWs/held/long.md"'","content":"'"$( LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 200 ; lineNo++ ) { printf "LINE %d\\n", lineNo ; } ; }' )"'"}'
+awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 200 ; lineNo++ ) { printf "line %d\n", lineNo ; } ; }' > "$rigWs/held/long.md"
+rigTool "$rigDir/write" Write '{"file_path":"'"$rigWs/held/long.md"'","content":"'"$( awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 200 ; lineNo++ ) { printf "LINE %d\\n", lineNo ; } ; }' )"'"}'
 rigKept="$( rigKeptDir )"
 rigAssert "the Write is held, and its result says how much of the diff is shown" "$( rigFirst write )" \
 	"HELD: this change to $rigWs/held/long.md is held for the approval of the human-owner, and nothing is written yet. It is shown to him as a diff, the first 60 of its 401 lines, and is applied exactly as shown when he approves."
 rigAssert "the prompt says it rewrites the file, and shows the first 60 lines of the diff" \
-	"$( rigPromptBody | LC_ALL=C grep -c -x -F 'keeper-myx wants to rewrite the whole of `rig-ws:held/long.md`.' ):$( rigPromptBody | LC_ALL=C awk '$0 == "```" { inDiff = ! inDiff ; next ; } inDiff { lineCount++ ; } END { print lineCount + 0 ; }' )" "1:60"
-rigAssert "then the plain line: how much is not shown, and where the whole diff is kept, by its place name" "$( rigPromptBody | LC_ALL=C grep -c -x -F "✂️ The diff is cut here: 341 more of its 401 lines are not shown. The whole diff is kept in \`rig-ws:.local/agents/sessions/$rigSpawn/changes/${rigKept##*/}/change.diff\`." )" 1
+	"$( rigPromptBody | grep -c -x -F 'keeper-myx wants to rewrite the whole of `rig-ws:held/long.md`.' ):$( rigPromptBody | awk '$0 == "```" { inDiff = ! inDiff ; next ; } inDiff { lineCount++ ; } END { print lineCount + 0 ; }' )" "1:60"
+rigAssert "then the plain line: how much is not shown, and where the whole diff is kept, by its place name" "$( rigPromptBody | grep -c -x -F "✂️ The diff is cut here: 341 more of its 401 lines are not shown. The whole diff is kept in \`rig-ws:.local/agents/sessions/$rigSpawn/changes/${rigKept##*/}/change.diff\`." )" 1
 rigAssert "that line stands in the reply under the prompt, with the diff, and not in the first post" \
 	"$( rigHas "$rigDir/post.2" 'The diff is cut here: 341 more of its 401 lines are not shown.' ):$( rigHas "$rigDir/post.1" 'The diff is cut here' )" "yes:no"
-rigAssert "the whole diff is kept there" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigKept/change.diff" 2> /dev/null )" 401
+rigAssert "the whole diff is kept there" "$( awk 'END { print NR + 0 ; }' "$rigKept/change.diff" 2> /dev/null )" 401
 rigThread "$( rigClick +1 URIGOWNER )" ""
 rigRead
-rigAssert "approved, the whole change is applied, not only what was shown" "$( rigReadLine 'CHANGE: ' ):$( LC_ALL=C grep -c '^LINE ' "$rigWs/held/long.md" )" "CHANGE: applied -- OK: wrote $rigWs/held/long.md:200"
+rigAssert "approved, the whole change is applied, not only what was shown" "$( rigReadLine 'CHANGE: ' ):$( grep -c '^LINE ' "$rigWs/held/long.md" )" "CHANGE: applied -- OK: wrote $rigWs/held/long.md:200"
 
 echo "-- 8. the session ended: the held change is dropped --"
 rigStart ended
@@ -409,7 +409,7 @@ rigOp "$rigDir/collect" --intern-op-pending-reply-collect --session-id "$rigSpaw
 rigAssert "at the session's own end its held change is dropped, by the tooling, and said why" "$( LC_ALL=C grep -c "^DROPPED $( rigId ) " "$rigDir/collect" ):$( rigField status ):$( rigField withdrawn-by ):$( rigField withdraw-reason )" \
 	"1:withdrawn:tooling:the session that made it has ended"
 rigAssert "its prompt is closed and marked, and its thread told" \
-	"$( rigReacted reactions.removed ):$( rigReacted reactions | LC_ALL=C awk '{ print $NF ; }' ):$( LC_ALL=C grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( LC_ALL=C awk -v wantedText='This change is dropped: the session that made it has ended. Nothing is applied, and the prompt above takes no answer any more.' 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" "+1 x:no_entry_sign:0:1"
+	"$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' ):$( grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( LC_ALL=C awk -v wantedText='This change is dropped: the session that made it has ended. Nothing is applied, and the prompt above takes no answer any more.' 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" "+1 x:no_entry_sign:0:1"
 rigThread "$( rigClick +1 URIGOWNER )" ""
 rigRead
 rigAssert "his approve afterwards applies nothing" "$( rigReadLine 'ESCALATION: ' ):$( rigBytes "$rigWs/held/notes.md" )" "ESCALATION: $( rigId ) closed withdrawn:alpha\\nbeta\\ngamma\\ndelta\\n"
@@ -426,7 +426,7 @@ rigStart two
 rigEdit edit1 "$rigWs/held/notes.md" beta BETA
 rigEdit edit2 "$rigWs/held/notes.md" delta DELTA
 rigAssert "each call is one change and one prompt, both held, the file as it was" "$( rigFirst edit1 | LC_ALL=C cut -c1-5 ):$( rigFirst edit2 | LC_ALL=C cut -c1-5 ):$( rigRecordCount ):$( rigPosts ):$( rigBytes "$rigWs/held/notes.md" )" 'HELD::HELD::2:4:alpha\nbeta\ngamma\ndelta\n'
-rigAssert "the second is shown against the file as it is, without the first" "$( rigPromptBody 2 | LC_ALL=C grep -c -x -e ' beta' -e '-delta' -e '+DELTA' ):$( rigPromptBody 2 | LC_ALL=C grep -c -F BETA )" "3:0"
+rigAssert "the second is shown against the file as it is, without the first" "$( rigPromptBody 2 | grep -c -x -e ' beta' -e '-delta' -e '+DELTA' ):$( rigPromptBody 2 | grep -c -F BETA )" "3:0"
 rigThread "$( rigClick +1 URIGOWNER )" "" 2
 rigRead 2
 rigAssert "the second approved first: applied, the first still held" "$( rigReadLine 'CHANGE: ' | LC_ALL=C cut -c1-17 ):$( rigBytes "$rigWs/held/notes.md" ):$( rigField status 1 )" 'CHANGE: applied -:alpha\nbeta\ngamma\nDELTA\n:reply-pending'
@@ -448,8 +448,8 @@ rigEdit edit "$rigWs/held/notes.md" beta BETA
 ## He replied under the prompt, so it is marked and edited: a prompt nobody replied to or reacted on is deleted instead.
 rigThread "" "$( rigReply 000250 URIGOWNER 'why BETA?' )"
 rigTool "$rigDir/withdraw" AskQuestion '{"pending_id":"'"$( rigId )"'","withdraw":"a better wording came up"}'
-rigAssert "the asker takes its held change back with the call its result named" "$( LC_ALL=C grep -c -x 'ASK-RESULT: WITHDRAWN' "$rigDir/withdraw" ):$( rigField status ):$( rigField withdrawn-by )" "1:withdrawn:keeper-myx"
-rigAssert "its prompt is closed and marked, and it has left the Wait" "$( rigReacted reactions.removed ):$( rigReacted reactions | LC_ALL=C awk '{ print $NF ; }' ):$( rigWaitSet )" "+1 x:no_entry_sign:0"
+rigAssert "the asker takes its held change back with the call its result named" "$( grep -c -x 'ASK-RESULT: WITHDRAWN' "$rigDir/withdraw" ):$( rigField status ):$( rigField withdrawn-by )" "1:withdrawn:keeper-myx"
+rigAssert "its prompt is closed and marked, and it has left the Wait" "$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' ):$( rigWaitSet )" "+1 x:no_entry_sign:0"
 rigThread "$( rigClick +1 URIGOWNER )" ""
 rigRead
 rigAssert "his approve afterwards applies nothing" "$( rigReadLine 'ESCALATION: ' ):$( rigBytes "$rigWs/held/notes.md" )" "ESCALATION: $( rigId ) closed withdrawn:alpha\\nbeta\\ngamma\\ndelta\\n"
@@ -458,7 +458,7 @@ echo "-- 11. Write: a file rewritten, a file created, a rewrite over a file that
 rigStart write
 rigTool "$rigDir/create" Write '{"file_path":"'"$rigWs/held/deep/new.md"'","content":"one\ntwo\n","description":"A new note"}'
 rigAssert "a Write of a file that is not there is held, and nothing is created, not its folder either" "$( rigFirst create ):$( [ -e "$rigWs/held/deep" ] && printf there || printf none )" "$( rigHeldLine "$rigWs/held/deep/new.md" ):none"
-rigAssert "the prompt says it creates the file, and shows every line as added" "$( rigPromptBody | LC_ALL=C grep -c -x -e 'keeper-myx wants to create `rig-ws:held/deep/new.md`.' -e '@@ -0,0 +1,2 @@' -e '+one' -e '+two' )" 4
+rigAssert "the prompt says it creates the file, and shows every line as added" "$( rigPromptBody | grep -c -x -e 'keeper-myx wants to create `rig-ws:held/deep/new.md`.' -e '@@ -0,0 +1,2 @@' -e '+one' -e '+two' )" 4
 rigThread "" "$( rigReply 000250 URIGOWNER 'approved' )"
 rigRead
 rigAssert "approved, the file is created as shown" "$( rigReadLine 'CHANGE: ' ):$( rigBytes "$rigWs/held/deep/new.md" )" "CHANGE: applied -- OK: wrote $rigWs/held/deep/new.md:one\\ntwo\\n"
@@ -478,7 +478,7 @@ rigAssert "a click and a reply by somebody else are no answer" "$( rigReadLine '
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID=rig-other-session )
 rigOp "$rigDir/answer" --answer-escalation --team-member magic-coordinator "$( rigId )" approve
 rigEnv=()
-rigAssert "no member answers it through the team operation, the coordinator neither" "$( < "$rigDir/answer.rc" ):$( LC_ALL=C grep -c -F 'approve is not a verdict of this change, so nothing is applied' "$rigDir/answer" ):$( rigField status ):$( rigBytes "$rigWs/held/notes.md" )" '1:1:reply-pending:alpha\nbeta\ngamma\ndelta\n'
+rigAssert "no member answers it through the team operation, the coordinator neither" "$( < "$rigDir/answer.rc" ):$( grep -c -F 'approve is not a verdict of this change, so nothing is applied' "$rigDir/answer" ):$( rigField status ):$( rigBytes "$rigWs/held/notes.md" )" '1:1:reply-pending:alpha\nbeta\ngamma\ndelta\n'
 rigThread "" "$( rigReply 000250 URIGOWNER 'ok, looks fine' )"
 rigRead
 rigAssert "a plain agreement approves nothing: it comes back as RETURNED" "$( rigReadLine 'VERDICT: ' ):$( rigField status ):$( rigBytes "$rigWs/held/notes.md" )" 'VERDICT: RETURNED:reply-pending:alpha\nbeta\ngamma\ndelta\n'
@@ -508,20 +508,20 @@ rigHook(){ ## result name, tool name, tool_input JSON
 	rigEnv=()
 }
 rigHookSays(){ ## result name -- allow, or deny and the first words of its message
-	LC_ALL=C sed -n -e 's/^.*"behavior":"allow".*$/allow/p' -e 's/^.*"behavior":"deny","message":"\([^ ]* [^ ]* [^ ]*\).*$/deny: \1/p' "$rigDir/$1" | LC_ALL=C sed -n 1p
+	sed -n -e 's/^.*"behavior":"allow".*$/allow/p' -e 's/^.*"behavior":"deny","message":"\([^ ]* [^ ]* [^ ]*\).*$/deny: \1/p' "$rigDir/$1" | sed -n 1p
 }
 rigHook hook1 Edit '{"file_path":"'"$rigWs/held/notes.md"'","old_string":"beta","new_string":"BETA"}'
-rigAssert "the client's own Edit is denied, with the result that says its change is held" "$( rigHookSays hook1 ):$( rigRecordCount ):$( rigField kind ):$( rigBytes "$rigWs/held/notes.md" ):$( LC_ALL=C grep -c 'REFUSAL-ID' "$rigDir/hook1" )" 'deny: HELD: this change:1:change:alpha\nbeta\ngamma\ndelta\n:0'
+rigAssert "the client's own Edit is denied, with the result that says its change is held" "$( rigHookSays hook1 ):$( rigRecordCount ):$( rigField kind ):$( rigBytes "$rigWs/held/notes.md" ):$( grep -c 'REFUSAL-ID' "$rigDir/hook1" )" 'deny: HELD: this change:1:change:alpha\nbeta\ngamma\ndelta\n:0'
 rigAssert "and the prompt is in the Wait of that session" "$( rigWaitSet )" 1
 rigHook hook2 MultiEdit '{"file_path":"'"$rigWs/held/notes.md"'","edits":[{"old_string":"alpha","new_string":"ALPHA"},{"old_string":"gamma","new_string":"GAMMA"}]}'
-rigAssert "a MultiEdit is one change of several edits: one more prompt" "$( rigHookSays hook2 ):$( rigRecordCount ):$( LC_ALL=C grep -c -x 'matched: 1 1' "$( rigKeptDir )/change" 2> /dev/null )" "deny: HELD: this change:2:1"
+rigAssert "a MultiEdit is one change of several edits: one more prompt" "$( rigHookSays hook2 ):$( rigRecordCount ):$( grep -c -x 'matched: 1 1' "$( rigKeptDir )/change" 2> /dev/null )" "deny: HELD: this change:2:1"
 rigThread "$( rigClick +1 URIGOWNER )" ""
 rigRead
 rigAssert "approved, it is applied whole" "$( rigReadLine 'CHANGE: ' ):$( rigBytes "$rigWs/held/notes.md" )" "CHANGE: applied -- OK: applied 2 edit(s) in $rigWs/held/notes.md:ALPHA\\nbeta\\nGAMMA\\ndelta\\n"
 rigHook hook3 Write '{"file_path":"'"$rigWs/held/new.md"'","content":"one\n"}'
 rigAssert "its own Write is held too" "$( rigHookSays hook3 ):$( rigRecordCount ):$( [ -e "$rigWs/held/new.md" ] && printf there || printf none )" "deny: HELD: this change:3:none"
 rigHook hook4 Edit '{"file_path":"'"$rigWs/other/notes.md"'","old_string":"beta","new_string":"BETA"}'
-rigAssert "a call no grant covers is refused as before, with its refusal id" "$( rigHookSays hook4 ):$( LC_ALL=C grep -c 'REFUSAL-ID: refusal-' "$rigDir/hook4" ):$( rigRecordCount )" "deny: Refused. REFUSAL-ID: refusal-$( LC_ALL=C sed -n 's/^.*REFUSAL-ID: refusal-\([0-9a-f-]*\)\..*$/\1/p' "$rigDir/hook4" | LC_ALL=C sed -n 1p ).:1:3"
+rigAssert "a call no grant covers is refused as before, with its refusal id" "$( rigHookSays hook4 ):$( grep -c 'REFUSAL-ID: refusal-' "$rigDir/hook4" ):$( rigRecordCount )" "deny: Refused. REFUSAL-ID: refusal-$( LC_ALL=C sed -n 's/^.*REFUSAL-ID: refusal-\([0-9a-f-]*\)\..*$/\1/p' "$rigDir/hook4" | sed -n 1p ).:1:3"
 rigHook hook5 Edit '{"file_path":"'"$rigWs/held/notes.md"'","old_string":"nope","new_string":"NOPE"}'
 rigAssert "a covered call that cannot be applied is denied in the tool's own words, and nothing is held" "$( rigHookSays hook5 ):$( rigRecordCount )" "deny: ERROR: old_string not:3"
 
@@ -531,7 +531,7 @@ rigStart unposted
 rigEdit edit "$rigWs/held/notes.md" beta BETA
 rigAssert "the call says the change is NOT held, and nothing was written" "$( rigFirst edit ):$( rigBytes "$rigWs/held/notes.md" )" \
 	"ERROR: Edit: a change to $rigWs/held/notes.md needs the approval of the human-owner, and it could not be shown to him, so it is NOT held and nothing was written. Make the call again once what stopped it is cleared. What the operation reported follows:"':alpha\nbeta\ngamma\ndelta\n'
-rigAssert "no record, nothing kept, nothing in its Wait" "$( rigRecordCount ):$( ls "$rigWs/.local/agents/sessions/$rigSpawn/changes" 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "0:0"
+rigAssert "no record, nothing kept, nothing in its Wait" "$( rigRecordCount ):$( ls "$rigWs/.local/agents/sessions/$rigSpawn/changes" 2> /dev/null | awk 'END { print NR + 0 ; }' )" "0:0"
 rigStart unshown
 : > "$rigDir/reply.fail"
 rigEdit edit "$rigWs/held/notes.md" beta BETA
@@ -542,12 +542,12 @@ rigAssert "with what the operation reported: the prompt is taken away again, and
 rigAssert "the first post is deleted, and no click answer was placed under it" \
 	"$( rigPosts ):$( LC_ALL=C tr '\n' ' ' < "$rigDir/deleted" ):$( [ -f "$rigDir/reactions" ] && printf placed || printf none )" "1:1700000001.000101 :none"
 rigAssert "no record, nothing kept, nothing in its Wait: a prompt whose change is not shown is never left to be answered" \
-	"$( rigRecordCount ):$( ls "$rigWs/.local/agents/sessions/$rigSpawn/changes" 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' ):$( rigWaitSet )" "0:0:0"
+	"$( rigRecordCount ):$( ls "$rigWs/.local/agents/sessions/$rigSpawn/changes" 2> /dev/null | awk 'END { print NR + 0 ; }' ):$( rigWaitSet )" "0:0:0"
 rigStart unrecorded
 : > "$rigWs/.local/agents/pending"
 rigEdit edit "$rigWs/held/notes.md" beta BETA
 rigAssert "both posted and the prompt not recorded: NOT held, nothing written, and both posts are taken away again, the reply first" \
-	"$( rigFirst edit | LC_ALL=C cut -c1-12 ):$( rigHas "$rigDir/edit" 'was shown, but its prompt could not be recorded' ):$( rigBytes "$rigWs/held/notes.md" ):$( rigPosts ):$( LC_ALL=C tr '\n' ' ' < "$rigDir/deleted" ):$( ls "$rigWs/.local/agents/sessions/$rigSpawn/changes" 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" \
+	"$( rigFirst edit | LC_ALL=C cut -c1-12 ):$( rigHas "$rigDir/edit" 'was shown, but its prompt could not be recorded' ):$( rigBytes "$rigWs/held/notes.md" ):$( rigPosts ):$( LC_ALL=C tr '\n' ' ' < "$rigDir/deleted" ):$( ls "$rigWs/.local/agents/sessions/$rigSpawn/changes" 2> /dev/null | awk 'END { print NR + 0 ; }' )" \
 	'ERROR: Edit::yes:alpha\nbeta\ngamma\ndelta\n:2:1700000001.000201 1700000001.000101 :0'
 
 echo "-- 15. what the member holds, and what its grants list says --"
@@ -557,12 +557,12 @@ rigOp "$rigDir/holds-read" --intern-op-permission-holds keeper-myx Read "$rigWs/
 rigAssert "a write by approval is not held, so it is never passed on or approved by the member; its read is" \
 	"$( LC_ALL=C grep -m1 -E '^(HOLDS|NOT-HOLDS)' "$rigDir/holds-edit" | LC_ALL=C cut -d' ' -f1 ):$( LC_ALL=C grep -m1 -E '^(HOLDS|NOT-HOLDS)' "$rigDir/holds-read" )" "NOT-HOLDS:HOLDS standing"
 rigOp "$rigDir/list" --intern-op-permission-list keeper-myx
-rigAssert "the grants list names it: standing, approve, the place" "$( LC_ALL=C awk -F'\t' -v wantedTarget="$rigWs/held/**" '$1 == "standing" && $2 == "approve" && $3 == wantedTarget { print $1, $2, $4 ; }' "$rigDir/list" )" "standing approve rig-ws:held/**"
+rigAssert "the grants list names it: standing, approve, the place" "$( awk -F'\t' -v wantedTarget="$rigWs/held/**" '$1 == "standing" && $2 == "approve" && $3 == wantedTarget { print $1, $2, $4 ; }' "$rigDir/list" )" "standing approve rig-ws:held/**"
 rigAssert "the grants index holds its read row and its approve row, and no write row" \
-	"$( LC_ALL=C awk -F'\t' -v wantedTarget="$rigWs/held/**" '$1 == "keeper-myx" && $3 == wantedTarget { printf "%s ", $2 ; }' "$rigWs/.local/agents/grants.index" )" "read approve "
+	"$( awk -F'\t' -v wantedTarget="$rigWs/held/**" '$1 == "keeper-myx" && $3 == wantedTarget { printf "%s ", $2 ; }' "$rigWs/.local/agents/grants.index" )" "read approve "
 rigMember="magic-tester"
 rigEdit tester "$rigWs/held/notes.md" beta BETA
-rigAssert "another member on the same file is refused as before" "$( LC_ALL=C grep -c -e '^ERROR: path not in the allowed write-root set' -e '^REFUSAL-ID: refusal-' "$rigDir/tester" )" 2
+rigAssert "another member on the same file is refused as before" "$( grep -c -e '^ERROR: path not in the allowed write-root set' -e '^REFUSAL-ID: refusal-' "$rigDir/tester" )" 2
 rigMember="keeper-myx"
 
 echo "-- 16. the first use: the librarian's standing access to the skills of the team is by approval --"
@@ -577,17 +577,17 @@ printf 'rig-seed mark\n' > "$rigWs/source/rig/rig-proj/skillset/keeper-here/mark
 ln -s "$rigWs/source/rig/rig-proj/skillset/keeper-here" "$rigDir/.claude/skills/keeper-here"
 rigSkillFile="$rigWs/source/rig/rig-proj/skillset/keeper-here/keeper-here.armed.md"
 rigEdit lib "$rigDir/.claude/skills/keeper-here/keeper-here.armed.md" rig-seed "rig-seed edited"
-rigAssert "the librarian's Edit of a skill .md file, by the HOME link, is held on the real file, not asked for and not applied" "$( rigFirst lib ):$( rigBytes "$rigSkillFile" ):$( LC_ALL=C grep -c 'REFUSAL-ID' "$rigDir/lib" )" "$( rigHeldLine "$rigSkillFile" ):rig-seedarmed\\n:0"
-rigAssert "its prompt is the librarian's, for the human-owner" "$( rigField kind ):$( rigField owner ):$( rigField address-to ):$( rigPromptBody | LC_ALL=C grep -c -F 'magic-librarian wants to change' )" "change:magic-librarian:human-owner:1"
+rigAssert "the librarian's Edit of a skill .md file, by the HOME link, is held on the real file, not asked for and not applied" "$( rigFirst lib ):$( rigBytes "$rigSkillFile" ):$( grep -c 'REFUSAL-ID' "$rigDir/lib" )" "$( rigHeldLine "$rigSkillFile" ):rig-seedarmed\\n:0"
+rigAssert "its prompt is the librarian's, for the human-owner" "$( rigField kind ):$( rigField owner ):$( rigField address-to ):$( rigPromptBody | grep -c -F 'magic-librarian wants to change' )" "change:magic-librarian:human-owner:1"
 rigTool "$rigDir/libread" Read '{"file_path":"'"$rigSkillFile"'"}'
 rigAssert "it reads the file as before" "$( rigHas "$rigDir/libread" 'rig-seed armed' )" yes
 rigThread "$( rigClick +1 URIGOWNER )" ""
 rigRead
 rigAssert "approved, the skill file is changed as shown" "$( rigReadLine 'CHANGE: ' ):$( rigBytes "$rigSkillFile" )" "CHANGE: applied -- OK: replaced one occurrence in $rigSkillFile:rig-seededitedarmed\\n"
 rigEdit libtxt "$rigWs/source/rig/rig-proj/skillset/keeper-here/mark.txt" rig-seed "rig-seed edited"
-rigAssert "which files it covers is unchanged: a file there that is no .md is refused as before" "$( LC_ALL=C grep -c -e '^ERROR: path not in the allowed write-root set' -e '^REFUSAL-ID: refusal-' "$rigDir/libtxt" )" 2
+rigAssert "which files it covers is unchanged: a file there that is no .md is refused as before" "$( grep -c -e '^ERROR: path not in the allowed write-root set' -e '^REFUSAL-ID: refusal-' "$rigDir/libtxt" )" 2
 rigAssert "the grants index holds the skill as the librarian's to read, and to write by approval" \
-	"$( LC_ALL=C awk -F'\t' -v wantedTarget="$rigWs/source/rig/rig-proj/skillset/keeper-here/**.md" '$1 == "magic-librarian" && $3 == wantedTarget { printf "%s ", $2 ; }' "$rigWs/.local/agents/grants.index" )" "read approve "
+	"$( awk -F'\t' -v wantedTarget="$rigWs/source/rig/rig-proj/skillset/keeper-here/**.md" '$1 == "magic-librarian" && $3 == wantedTarget { printf "%s ", $2 ; }' "$rigWs/.local/agents/grants.index" )" "read approve "
 
 echo "-- 17. what comes ahead of an approval: a grant given for the task, nothing held standing or by the floor --"
 rigStart ahead
@@ -626,7 +626,7 @@ rigBefore(){ ## that prompt, the newest, made the one post it was
 		shift 2
 	done > "${beforeRecord%.md}.fields"
 	{
-		printf '%s\n\n' "$( LC_ALL=C awk '{ print ; } $0 == "# Question asked" { exit ; }' "$beforeRecord" )"
+		printf '%s\n\n' "$( awk '{ print ; } $0 == "# Question asked" { exit ; }' "$beforeRecord" )"
 		ASKP_F_member=keeper-myx ASKP_F_act=change ASKP_F_file=rig-ws:held/notes.md ASKP_F_purpose='Raise the second word' ASKP_F_task="$beforeTask" ASKP_F_session="$beforeSession" \
 			ASKP_F_asked_by="$beforeBy" ASKP_F_fence='```' ASKP_F_diff="$beforeDiff" rigFill post
 	} > "$beforeRecord.rig" && mv -f "$beforeRecord.rig" "$beforeRecord"
@@ -636,7 +636,7 @@ rigStart before
 rigEdit edit "$rigWs/held/notes.md" beta BETA "Raise the second word"
 rigBefore
 rigAssert "its record keeps the one post whole, the diff among what it was filled with" \
-	"$( rigPromptBody | LC_ALL=C grep -c -x -e '\*\*📝 The change\*\*' -e '+BETA' -e '\*\*✅ How to answer\*\*' ):$( LC_ALL=C cut -f1 "$rigWs/.local/agents/pending/$( rigId ).fields" | LC_ALL=C tr '\n' ' ' )" "3:member act file purpose task session asked-by fence diff "
+	"$( rigPromptBody | grep -c -x -e '\*\*📝 The change\*\*' -e '+BETA' -e '\*\*✅ How to answer\*\*' ):$( LC_ALL=C cut -f1 "$rigWs/.local/agents/pending/$( rigId ).fields" | LC_ALL=C tr '\n' ' ' )" "3:member act file purpose task session asked-by fence diff "
 rigAssert "a reminder quotes the line it always did" "$( rigRemindQuote )" 'keeper-myx wants to change `rig-ws:held/notes.md`.'
 rigThread "" ""
 rigRead
@@ -654,14 +654,14 @@ rigBeforeEdit="$rigDir/edit.$( rigField question-ts )"
 rigAssert "with the answered mark its click answers leave it, and it is edited to the one post it was without How to answer, its change still in it" \
 	"$( rigReacted reactions.removed ):$( rigReacted reactions ):$( rigHas "$rigBeforeEdit" 'wants to change' ):$( rigHas "$rigBeforeEdit" 'How to answer' ):$( rigHas "$rigBeforeEdit" '@@ -1,4 +1,4 @@' ):$( rigHas "$rigBeforeEdit" 'Rework the rig widget' )" "+1 x:+1 x white_check_mark:yes:no:yes:yes"
 rigAssert "and it is confirmed with one reply in its thread" \
-	"$(( $( rigPosts ) - rigBeforePosts )):$( LC_ALL=C grep -c -F 'Read: `approve` by human-owner. The change is applied to `rig-ws:held/notes.md`, exactly as shown.' "$rigDir/post.$( rigPosts )" 2> /dev/null ):$( rigHas "$rigDir/post.$( rigPosts )" "\"thread_ts\":\"$( rigField question-ts )\"" )" "1:1:yes"
+	"$(( $( rigPosts ) - rigBeforePosts )):$( grep -c -F 'Read: `approve` by human-owner. The change is applied to `rig-ws:held/notes.md`, exactly as shown.' "$rigDir/post.$( rigPosts )" 2> /dev/null ):$( rigHas "$rigDir/post.$( rigPosts )" "\"thread_ts\":\"$( rigField question-ts )\"" )" "1:1:yes"
 rigStart before-rejected
 rigEdit edit "$rigWs/held/notes.md" beta BETA "Raise the second word"
 rigBefore
 rigThread "$( rigClick x URIGOWNER )" ""
 rigRead
 rigAssert "rejected: dropped, nothing applied, its click answers taken off, and it is marked" \
-	"$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' ):$( rigBytes "$rigWs/held/notes.md" ):$( rigReacted reactions.removed ):$( rigReacted reactions | LC_ALL=C awk '{ print $NF ; }' )" \
+	"$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'CHANGE: ' ):$( rigBytes "$rigWs/held/notes.md" ):$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" \
 	'VERDICT: reject:CHANGE: dropped -- rejected, so nothing is applied to rig-ws:held/notes.md:alpha\nbeta\ngamma\ndelta\n:+1 x +1 x:no_entry_sign'
 rigBeforeEdit="$rigDir/edit.$( rigField question-ts )"
 rigAssert "its post is edited to the one post it was, without How to answer: the change, the task, the session and who asked stay in it" \
@@ -675,7 +675,7 @@ rigThread "" "$( rigReply 000250 URIGOWNER 'why BETA?' )"
 rigTool "$rigDir/withdraw" AskQuestion '{"pending_id":"'"$( rigId )"'","withdraw":"a better wording came up"}'
 rigBeforeEdit="$rigDir/edit.$( rigField question-ts )"
 rigAssert "taken back by its asker: closed and marked, its post the one post it was without How to answer" \
-	"$( LC_ALL=C grep -c -x 'ASK-RESULT: WITHDRAWN' "$rigDir/withdraw" ):$( rigField status ):$( rigReacted reactions.removed ):$( rigReacted reactions | LC_ALL=C awk '{ print $NF ; }' ):$( rigHas "$rigBeforeEdit" '@@ -1,4 +1,4 @@' ):$( rigHas "$rigBeforeEdit" 'How to answer' )" "1:withdrawn:+1 x:no_entry_sign:yes:no"
+	"$( grep -c -x 'ASK-RESULT: WITHDRAWN' "$rigDir/withdraw" ):$( rigField status ):$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' ):$( rigHas "$rigBeforeEdit" '@@ -1,4 +1,4 @@' ):$( rigHas "$rigBeforeEdit" 'How to answer' )" "1:withdrawn:+1 x:no_entry_sign:yes:no"
 rigStart before-ended
 rigEdit edit "$rigWs/held/notes.md" beta BETA "Raise the second word"
 rigBefore
@@ -698,15 +698,15 @@ rigEdit edit "$rigWs/held/notes.md" beta BETA
 rigThreadAs '{"name":"+1","count":2,"users":["URIGBOT01","URIGOWNER"]},{"name":"x","count":1,"users":["URIGBOT01"]}'
 rigTool "$rigDir/wait1" Wait '{"timeout":30}'
 rigAssert "his click arrives on the Wait as the verdict, applied, and its thread stays watched" \
-	"$( LC_ALL=C grep -c -x -e 'ASK-RESULT: RECEIVED' -e 'VERDICT: approve' "$rigDir/wait1" ):$( rigField status ):$( rigField follow-floor ):$( rigWaitSet )" "2:reply-received:$( rigField question-ts ):1"
+	"$( grep -c -x -e 'ASK-RESULT: RECEIVED' -e 'VERDICT: approve' "$rigDir/wait1" ):$( rigField status ):$( rigField follow-floor ):$( rigWaitSet )" "2:reply-received:$( rigField question-ts ):1"
 rigThreadAs '{"name":"+1","count":1,"users":["URIGOWNER"]},{"name":"white_check_mark","count":1,"users":["URIGBOT01"]}'
 rigTool "$rigDir/wait2" Wait '{"mode":"continue","timeout":6}'
 rigAssert "the next Wait brings nothing: the tooling's own emoji gone from the prompt is no arrival, and the answer is not given twice" \
-	"$( LC_ALL=C grep -c '^WAIT-RESULT: TIMEOUT' "$rigDir/wait2" ):$( LC_ALL=C grep -c -e '^ASK-RESULT: ' -e '^reaction on the question: ' "$rigDir/wait2" )" "1:0"
+	"$( grep -c '^WAIT-RESULT: TIMEOUT' "$rigDir/wait2" ):$( grep -c -e '^ASK-RESULT: ' -e '^reaction on the question: ' "$rigDir/wait2" )" "1:0"
 rigThreadAs '{"name":"+1","count":1,"users":["URIGOWNER"]},{"name":"white_check_mark","count":1,"users":["URIGBOT01"]}' "$( rigReply 000450 URIGOWNER 'soften it later, please' )"
 rigTool "$rigDir/wait3" Wait '{"mode":"continue","timeout":30}'
 rigAssert "what he writes there after still arrives, kept with the answer" \
-	"$( LC_ALL=C grep -c -x 'ASK-RESULT: CLARIFIED' "$rigDir/wait3" ):$( rigHas "$rigDir/wait3" 'soften it later, please' )" "1:yes"
+	"$( grep -c -x 'ASK-RESULT: CLARIFIED' "$rigDir/wait3" ):$( rigHas "$rigDir/wait3" 'soften it later, please' )" "1:yes"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CHANGE APPROVAL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

@@ -90,17 +90,17 @@ rigRequests(){ ## the canned requests this run made, by round number, in order
 	LC_ALL=C ls "$rigDir"/req.* 2> /dev/null | LC_ALL=C sort -t. -k2 -n
 }
 rigInstructions(){ ## how many requests carry the quit instruction
-	LC_ALL=C grep -l -F "This session's CheckList still holds" "$rigDir"/req.* 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }'
+	grep -l -F "This session's CheckList still holds" "$rigDir"/req.* 2> /dev/null | awk 'END { print NR + 0 ; }'
 }
 rigAttempts(){ ## the attempt numbers of the instruction, in round order, one a line
 	local reqFile
 	for reqFile in $( rigRequests ) ; do
-		LC_ALL=C grep -o -E 'This is attempt [0-9]+ of 5 on this same list' "$reqFile" 2> /dev/null | LC_ALL=C sed -E 's/This is attempt ([0-9]+) .*/\1/' | LC_ALL=C tail -1 || :
+		LC_ALL=C grep -o -E 'This is attempt [0-9]+ of 5 on this same list' "$reqFile" 2> /dev/null | LC_ALL=C sed -E 's/This is attempt ([0-9]+) .*/\1/' | tail -1 || :
 	done
 }
 rigSaid(){ ## file, fixed text -- how many of its lines hold it, 0 where there is no such file
 	local saidCount
-	saidCount="$( LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null )" || :
+	saidCount="$( grep -c -F -- "$2" "$1" 2> /dev/null )" || :
 	printf '%s' "${saidCount:-0}"
 }
 
@@ -114,7 +114,7 @@ rigAssert "it names the pending count, not the round"           "$( rigSaid "$ri
 rigAssert "it names the handback's own argument"                 "$( rigSaid "$rigDir/req.2" 'hand back with checklist_pending_count=1 listing them as unfinished' )" "1"
 
 echo "-- 2. the same set gets five instructions, and the sixth plain reply ends the run --"
-rigAssert "the attempt numbers count one to five"              "$( rigAttempts | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "1 2 3 4 5"
+rigAssert "the attempt numbers count one to five"              "$( rigAttempts | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "1 2 3 4 5"
 rigAssert "and the run ended cleanly on the sixth"              "$rigLoopRc:$( LC_ALL=C grep -c . "$rigDir/out" )" "0:6"
 
 echo "-- 3. a list with only an item in progress ends the run on the first plain reply --"

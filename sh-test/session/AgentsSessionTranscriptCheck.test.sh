@@ -55,7 +55,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHas(){ ## file, fixed text -- 1 when some line holds it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2>/dev/null | awk '{ print ( $1 > 0 ) ? 1 : 0 ; }'
+	grep -c -F -- "$2" "$1" 2>/dev/null | awk '{ print ( $1 > 0 ) ? 1 : 0 ; }'
 }
 rigCommits(){ git -C "$rigStore" rev-list --count HEAD ; }
 
@@ -70,7 +70,7 @@ rigLine="$( printf '%s' '{"pattern":"a|b","path":"/p","glob":"*.sh","output_mode
 rigAssert "a Grep line carries pattern, path, glob and mode" "$rigLine" 'T0 TOOL Grep pattern="a|b" path=/p glob="*.sh" mode=content -> ok'
 rigLine="$( printf '%s' '{"command":"ls -la\nrm -rf x","description":"List it"}' | STL_TS=T0 STL_TOOL=execute STL_OUTCOME=error STL_FIRST='ERROR: boom' STL_DUR_MS=2500 STL_COMMENT='model text' LC_ALL=C awk -v stlStandalone=tool -f "$rigFormat" )"
 rigAssert "a command is its first line only, and the call's own description wins as the comment" "$rigLine" 'T0 TOOL execute cmd="ls -la" -> error "ERROR: boom" 2.5s | "List it"'
-rigAssert "file content never reaches a line" "$( printf '%s' '{"file_path":"/f","content":"SECRET-BODY"}' | STL_TS=T0 STL_TOOL=Write STL_OUTCOME=ok LC_ALL=C awk -v stlStandalone=tool -f "$rigFormat" | LC_ALL=C grep -c SECRET )" 0
+rigAssert "file content never reaches a line" "$( printf '%s' '{"file_path":"/f","content":"SECRET-BODY"}' | STL_TS=T0 STL_TOOL=Write STL_OUTCOME=ok LC_ALL=C awk -v stlStandalone=tool -f "$rigFormat" | grep -c SECRET )" 0
 ## A checklist call's item in progress is its comment, ahead of the model's text: the native
 ## TodoWrite, and CheckList, its counterpart in the harness, bare or served.
 rigTodoArgs='{"todos":[{"content":"Read it","status":"completed","activeForm":"Reading it"},{"content":"Write the check","status":"in_progress","activeForm":"Writing the check"}]}'
@@ -180,7 +180,7 @@ rigAssert "speaker defaults to the member, timestamp to now (UTC)" "$( LC_ALL=C 
 rigAssert "a given speaker and timestamp are kept" "$( LC_ALL=C grep -B1 '^> given speaker$' "$rigT" | head -1 | sed 's/^[^ ]* //' )" "NOTE by=human-owner at=2026-10-08T01:02:03Z"
 rigOut="$( MDAT_SPAWN_SESSION_ID= "$rigFn" --append-transcript --team-member magic-tester --message 'no session line' 2>&1 ; echo "rc=$?" )"
 rigAssert "the op refuses where no session resolves" "$( printf '%s\n' "$rigOut" | tail -1 )" rc=1
-rigAssert "and says so" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'ERROR: .*--append-transcript: no session resolves' )" 1
+rigAssert "and says so" "$( printf '%s\n' "$rigOut" | grep -c 'ERROR: .*--append-transcript: no session resolves' )" 1
 rigAssert "and writes nothing" "$( rigHas "$rigT" '> no session line' )" 0
 rigOut="$( "$rigFn" --append-transcript --team-member magic-tester --message 'create on existing' --create 2>&1 ; echo "rc=$?" )"
 rigAssert "--create on a session that has a transcript just appends" "$( printf '%s\n' "$rigOut" | tail -1 )" rc=0
@@ -197,7 +197,7 @@ rigAssert "and the line is in that session's transcript" "$( rigHas "$rigT" '> b
 rigOut="$( MDAT_SPAWN_SESSION_ID= "$rigFn" --append-transcript --team-member magic-coordinator --message 'no id' 2>&1 ; echo "rc=$?" )"
 rigAssert "the coordinator, naming no session and having none, has nowhere to append" "$( printf '%s\n' "$rigOut" | tail -1 )" rc=1
 rigOut="$( MDAT_SPAWN_AGENT=magic-developer "$rigFn" --append-transcript --team-member magic-tester --message 'impersonated' 2>&1 ; echo "rc=$?" )"
-rigAssert "a spawned session appends as no other member" "$( printf '%s\n' "$rigOut" | tail -1 ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'this session acts as magic-developer' ):$( rigHas "$rigT" '> impersonated' )" rc=1:1:0
+rigAssert "a spawned session appends as no other member" "$( printf '%s\n' "$rigOut" | tail -1 ):$( printf '%s\n' "$rigOut" | grep -c 'this session acts as magic-developer' ):$( rigHas "$rigT" '> impersonated' )" rc=1:1:0
 rigOut="$( MDAT_SPAWN_AGENT=magic-tester "$rigFn" --append-transcript --team-member magic-tester --message 'as itself' 2>&1 ; echo "rc=$?" )"
 rigAssert "and appends as its own member" "$( printf '%s\n' "$rigOut" | tail -1 ):$( rigHas "$rigT" '> as itself' )" rc=0:1
 rigOut="$( MDAT_SPAWN_AGENT=magic-developer MDAT_SKILLSET_ROOT="$rigTmp/skills" "$rigFn" --append-transcript --team-member magic-tester --speaker magic-tester --timestamp 2026-10-08T01:02:03Z --message 'shared, impersonated' --transcript-name transcript-2026-10-08-rig-access.md --create 2>&1 ; echo "rc=$?" )"
@@ -212,7 +212,7 @@ rigOut="$( printf '%s' '{"note":"served note"}' | MDAT_SKILLSET_ROOT="$rigTmp/sk
 rigAssert "the SessionTranscriptAppend tool appends through the served harness" "$rigOut" "OK: appended to ${rigT##*/}"
 rigAssert "with the member as speaker" "$( LC_ALL=C grep -A1 'NOTE by=magic-tester' "$rigT" | tail -1 )" '> served note'
 rigOut="$( printf '%s' '{"note":"x"}' | MDAT_SPAWN_SESSION_ID= MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_AGENT=magic-tester "$rigHarness" --intern-tool SessionTranscriptAppend 2>/dev/null )"
-rigAssert "the tool refuses with ERROR where no session resolves" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^ERROR: .*--append-transcript: no session resolves' )" 1
+rigAssert "the tool refuses with ERROR where no session resolves" "$( printf '%s\n' "$rigOut" | grep -c '^ERROR: .*--append-transcript: no session resolves' )" 1
 
 echo "-- the MCP paths: execute, a served tool, a refusal; the daemon log --"
 printf 'rig file line\n' > "$rigWs/rig.txt"
@@ -228,33 +228,33 @@ rigServe "$rigTmp/wire1" "$rigTmp/err1" \
 	'{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"Read","arguments":{"file_path":"'"$rigWs"'/rig.txt"}}}' \
 	'{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"execute","arguments":{"command":"echo hi\nexit 3"}}}' \
 	'{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"Bash","arguments":{"command":"ls"}}}'
-LC_ALL=C grep -q '"id":4,' "$rigTmp/wire1" || { sed 's/^/    /' "$rigTmp/err1" >&2 ; rigRefuse "the rig server did not answer every call" ; }
-rigAssert "no per-server calls log is created" "$( [ -e "$rigWs/.local/agents/mcp-calls" ] && echo created || echo none ):$( find "$rigWs/.local" -name 'myx.distro.*.log' 2>/dev/null | LC_ALL=C grep -c . )" none:0
+grep -q '"id":4,' "$rigTmp/wire1" || { sed 's/^/    /' "$rigTmp/err1" >&2 ; rigRefuse "the rig server did not answer every call" ; }
+rigAssert "no per-server calls log is created" "$( [ -e "$rigWs/.local/agents/mcp-calls" ] && echo created || echo none ):$( find "$rigWs/.local" -name 'myx.distro.*.log' 2>/dev/null | grep -c . )" none:0
 rigAssert "the served Read reaches the transcript, its access refusal marked refused" "$( LC_ALL=C grep -c "TOOL Read path=[^ ]*/rig.txt -> refused \"ERROR: path not in the allowed access-root set" "$rigT" )" 1
 rigAssert "execute reaches it, with its command and its exit as the first line" "$( rigHas "$rigT" 'TOOL execute cmd="echo hi" -> error "[exit code: 3]"' )" 1
 rigAssert "a refused call reaches it too" "$( rigHas "$rigT" 'TOOL Bash cmd=ls -> error "ERROR: Bash is not served' )" 1
-rigAssert "the daemon log holds every call, each prefixed by its session" "$( LC_ALL=C grep -c '^aaaa1111 [^ ]* TOOL ' "$rigTmp/err1" )" 3
+rigAssert "the daemon log holds every call, each prefixed by its session" "$( grep -c '^aaaa1111 [^ ]* TOOL ' "$rigTmp/err1" )" 3
 rigAssert "the daemon log line is the transcript's line" "$( LC_ALL=C grep "^aaaa1111 [^ ]* TOOL Read " "$rigTmp/err1" | cut -d" " -f2- )" "$( LC_ALL=C grep " TOOL Read path=[^ ]*/rig.txt" "$rigT" )"
 : > "$rigWs/.local/agents/sessions/$rigSid/transcript.stream"
-rigBeforeLines="$( LC_ALL=C grep -c ' TOOL ' "$rigT" )"
+rigBeforeLines="$( grep -c ' TOOL ' "$rigT" )"
 rigServe "$rigTmp/wire2" "$rigTmp/err2" '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"Read","arguments":{"file_path":"'"$rigWs"'/rig.txt"}}}'
-rigAssert "a native spawn's own stream writes its tool lines: the served call adds none" "$( LC_ALL=C grep -c ' TOOL ' "$rigT" )" "$rigBeforeLines"
-rigAssert "while the daemon log still gets it, with its session" "$( LC_ALL=C grep -c '^aaaa1111 [^ ]* TOOL Read ' "$rigTmp/err2" )" 1
+rigAssert "a native spawn's own stream writes its tool lines: the served call adds none" "$( grep -c ' TOOL ' "$rigT" )" "$rigBeforeLines"
+rigAssert "while the daemon log still gets it, with its session" "$( grep -c '^aaaa1111 [^ ]* TOOL Read ' "$rigTmp/err2" )" 1
 rm -f "$rigWs/.local/agents/sessions/$rigSid/transcript.stream"
 
 echo "-- the call's own description is its comment: the loop, execute, a served tool, the daemon log --"
 agentsTranscriptRoundText="RIG model text before"
 AgentsTranscriptToolStart Grep ; AgentsTranscriptToolDone Grep '{"pattern":"rigneedle","description":"Find the rig needle"}' 'a' loop
 agentsTranscriptRoundText=""
-rigAssert "a loop call's description wins over the model's text" "$( LC_ALL=C grep ' TOOL Grep pattern=rigneedle ' "$rigT" | LC_ALL=C grep -c ' | "Find the rig needle"$' )" 1
+rigAssert "a loop call's description wins over the model's text" "$( LC_ALL=C grep ' TOOL Grep pattern=rigneedle ' "$rigT" | grep -c ' | "Find the rig needle"$' )" 1
 rigServe "$rigTmp/wire3" "$rigTmp/err3" \
 	'{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"execute","arguments":{"command":"echo rig-intent","description":"Say the rig intent"}}}' \
 	'{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"Glob","arguments":{"pattern":"rig-intent-*.txt","path":"'"$rigWs"'","description":"Look for the rig intent files"}}}'
-LC_ALL=C grep -q '"id":3,' "$rigTmp/wire3" && LC_ALL=C grep -q '"id":2,' "$rigTmp/wire3" || { sed 's/^/    /' "$rigTmp/err3" >&2 ; rigRefuse "the rig server did not answer every description call" ; }
-rigAssert "execute with a description runs as without: its output comes back" "$( LC_ALL=C grep '"id":2,' "$rigTmp/wire3" | rigReplyBare | LC_ALL=C grep -c -F '"text":"rig-intent"}],"isError":false' )" 1
-rigAssert "execute's line carries its description" "$( LC_ALL=C grep ' TOOL execute cmd=' "$rigT" | LC_ALL=C grep -c 'cmd="echo rig-intent" -> ok .* | "Say the rig intent"$' )" 1
-rigAssert "a served tool's line carries its description" "$( LC_ALL=C grep -F ' TOOL Glob pattern="rig-intent-*.txt" ' "$rigT" | LC_ALL=C grep -c ' | "Look for the rig intent files"$' )" 1
-rigAssert "the daemon log lines carry them too" "$( LC_ALL=C grep -c -e '^aaaa1111 .* | "Say the rig intent"$' -e '^aaaa1111 .* | "Look for the rig intent files"$' "$rigTmp/err3" )" 2
+grep -q '"id":3,' "$rigTmp/wire3" && grep -q '"id":2,' "$rigTmp/wire3" || { sed 's/^/    /' "$rigTmp/err3" >&2 ; rigRefuse "the rig server did not answer every description call" ; }
+rigAssert "execute with a description runs as without: its output comes back" "$( LC_ALL=C grep '"id":2,' "$rigTmp/wire3" | rigReplyBare | grep -c -F '"text":"rig-intent"}],"isError":false' )" 1
+rigAssert "execute's line carries its description" "$( LC_ALL=C grep ' TOOL execute cmd=' "$rigT" | grep -c 'cmd="echo rig-intent" -> ok .* | "Say the rig intent"$' )" 1
+rigAssert "a served tool's line carries its description" "$( LC_ALL=C grep -F ' TOOL Glob pattern="rig-intent-*.txt" ' "$rigT" | grep -c ' | "Look for the rig intent files"$' )" 1
+rigAssert "the daemon log lines carry them too" "$( grep -c -e '^aaaa1111 .* | "Say the rig intent"$' -e '^aaaa1111 .* | "Look for the rig intent files"$' "$rigTmp/err3" )" 2
 
 echo "-- the harness model loop: rounds, tokens, text, tools, restart, final --"
 cp "$rigTest/check-fixtures/harness-restart-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing"
@@ -314,8 +314,8 @@ rigAssert "the progress formatter still prints the result" "$rigOut" "All done."
 rigAssert "the model" "$( rigHas "$rigStreamT" 'MODEL model=claude-opus-5-5 service=claude-native' )" 1
 rigAssert "a native tool line with its arguments, size and the text before it" "$( rigHas "$rigStreamT" 'TOOL Grep pattern=x path=/p -> ok 3B/2L <1s | "Let me look."' )" 1
 rigAssert "a hook refusal is refused, kept in full" "$( rigHas "$rigStreamT" 'TOOL Bash cmd=ls -> refused "PreToolUse:Bash hook error: blocked"' )$( rigHas "$rigStreamT" '> PreToolUse:Bash hook error: blocked' )" 11
-rigAssert "a call's own description is its comment" "$( LC_ALL=C grep ' TOOL Bash cmd=ls ' "$rigStreamT" | LC_ALL=C grep -c ' | "List"$' )" 1
-rigAssert "a later turn's call with no text before it carries no earlier turn's text" "$( LC_ALL=C grep ' TOOL Read path=/q ' "$rigStreamT" | LC_ALL=C grep -c ' | "' )" 0
+rigAssert "a call's own description is its comment" "$( LC_ALL=C grep ' TOOL Bash cmd=ls ' "$rigStreamT" | grep -c ' | "List"$' )" 1
+rigAssert "a later turn's call with no text before it carries no earlier turn's text" "$( LC_ALL=C grep ' TOOL Read path=/q ' "$rigStreamT" | grep -c ' | "' )" 0
 rigAssert "each round's tokens" "$( rigHas "$rigStreamT" 'ROUND n=1 in=10 cache-read=1000 cache-write=100 out=40' )$( rigHas "$rigStreamT" 'ROUND n=2 in=3 cache-read=1200 cache-write=0 out=7' )" 11
 rigAssert "thinking is never kept" "$( LC_ALL=C grep -c SECRET-THOUGHT "$rigStreamT" )" 0
 rigAssert "the result with its usage" "$( rigHas "$rigStreamT" 'RESULT outcome=ok turns=2 in=13 cache-read=2200 cache-write=100 out=47' )" 1
@@ -325,7 +325,7 @@ rigAssert "with no session the progress output is byte-identical to the formatte
 	"$( MDAT_SPAWN_SESSION_ID= rigStreamAwk 2>&1 | cksum )" "$( LC_ALL=C awk -f "$rigHere/core/AgentsProgressLineSafe.awk" -f "$rigHere/harness/AgentsClaudeStreamJsonFormat.awk" < "$rigTmp/stream.jsonl" 2>&1 | cksum )"
 rigAssert "a native round keeps its visible text after its tokens" "$( LC_ALL=C grep -A1 'ROUND n=1 ' "$rigStreamT" | tail -1 )" '> Let me look.'
 rigAssert "the console reads like the post: a served tool's argument shown, a call's own description first" \
-	"$( MDAT_SPAWN_SESSION_ID= rigStreamAwk 2>&1 >/dev/null | LC_ALL=C grep -c -x -F -e '  -> tool: mcp__myx_distro__Grep(x)' -e '  -> tool: List — Bash(ls)' )" 2
+	"$( MDAT_SPAWN_SESSION_ID= rigStreamAwk 2>&1 >/dev/null | grep -c -x -F -e '  -> tool: mcp__myx_distro__Grep(x)' -e '  -> tool: List — Bash(ls)' )" 2
 
 echo "-- a call's own description leads, ahead of the model's text: a native spawn's served call, the harness model loop --"
 rigIntentSid="eeee5555-0000-4000-8000-000000000005"
@@ -339,7 +339,7 @@ rigIntentT="$rigStore/audit/2026-10/session-intent.log"
 	printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"num_turns":1,"result":"ok","session_id":"cli-5","total_cost_usd":0,"usage":{"input_tokens":1,"output_tokens":2}}'
 } > "$rigTmp/stream-intent.jsonl"
 ( MDAT_SPAWN_SESSION_ID="$rigIntentSid" LC_ALL=C awk -f "$rigHere/core/AgentsProgressLineSafe.awk" -f "$rigFormat" -f "$rigHere/harness/AgentsClaudeStreamJsonTranscript.awk" -f "$rigHere/harness/AgentsClaudeStreamJsonFormat.awk" < "$rigTmp/stream-intent.jsonl" > /dev/null 2>&1 ) || :
-rigAssert "a native spawn's served call: its description, not the text before it" "$( rigHas "$rigIntentT" 'TOOL Glob pattern="*.md" -> ok' )$( LC_ALL=C grep ' TOOL Glob ' "$rigIntentT" | LC_ALL=C grep -c ' | "Find the notes"$' )" 11
+rigAssert "a native spawn's served call: its description, not the text before it" "$( rigHas "$rigIntentT" 'TOOL Glob pattern="*.md" -> ok' )$( LC_ALL=C grep ' TOOL Glob ' "$rigIntentT" | grep -c ' | "Find the notes"$' )" 11
 rigLoopSid2="ffff6666-0000-4000-8000-000000000006"
 rigLoop2="$rigTmp/loop2"
 mkdir -p "$rigLoop2"
@@ -362,8 +362,8 @@ rigLoopT2="$rigStore/audit/2026-10/session-loop-intent.log"
 	"$rigHarness" --session-id "$rigLoopSid2" --access-root "$rigLoop2" RIG-TASK > "$rigLoop2/out" 2> "$rigLoop2/err"
 ) || :
 [ "$( cat "$rigLoop2/round" )" = 2 ] || { sed 's/^/    /' "$rigLoop2/err" >&2 ; rigRefuse "the harness did not run its two description rounds" ; }
-rigAssert "the loop: a call without one carries the model's text" "$( LC_ALL=C grep -F " TOOL Read path=$rigLoop2/read.txt -> ok" "$rigLoopT2" | LC_ALL=C grep -c ' | "Model text before the calls."$' )" 1
-rigAssert "the loop: a call with one carries its description instead" "$( LC_ALL=C grep -F " TOOL Glob pattern=read.txt path=$rigLoop2 -> ok" "$rigLoopT2" | LC_ALL=C grep -c ' | "Look for the rig file"$' )" 1
+rigAssert "the loop: a call without one carries the model's text" "$( LC_ALL=C grep -F " TOOL Read path=$rigLoop2/read.txt -> ok" "$rigLoopT2" | grep -c ' | "Model text before the calls."$' )" 1
+rigAssert "the loop: a call with one carries its description instead" "$( LC_ALL=C grep -F " TOOL Glob pattern=read.txt path=$rigLoop2 -> ok" "$rigLoopT2" | grep -c ' | "Look for the rig file"$' )" 1
 rigAssert "the loop: the call with one ran as without, its result back to the model" \
 	"$( rigReplyBare < "$rigLoop2/req.2" | LC_ALL=C grep -o '"tool_call_id":"c2","content":"[^"]*"' )" "\"tool_call_id\":\"c2\",\"content\":\"$rigLoop2/read.txt\""
 ## Every built-in this rig session is offered, CheckList among them: the declarations are
@@ -371,8 +371,8 @@ rigAssert "the loop: the call with one ran as without, its result back to the mo
 ## One description property for each tool the request offers (the count of tools is read off the same request, so a
 ## tool added to the harness does not stale this row; a tool that lost it fails it).
 ## The built-ins alone: a served server's tool is declared as the server sent it, with no description added (AgentsHarnessMcpCheck), so it is not counted here.
-rigToolsOffered="$( LC_ALL=C grep -o -E '"type":"function","function":\{"name":"[A-Za-z_]*"' "$rigLoop2/req.1" | LC_ALL=C grep -v -c '"name":"mcp__' || : )"
-rigAssert "the request declared the description to the model, on every tool it offers (and offers some)" "$( LC_ALL=C grep -o -F '"description":{"type":"string","description":"Optional. One short sentence: why this call is made' "$rigLoop2/req.1" | LC_ALL=C wc -l | tr -d ' ' ) of $rigToolsOffered" "$rigToolsOffered of $rigToolsOffered"
+rigToolsOffered="$( LC_ALL=C grep -o -E '"type":"function","function":\{"name":"[A-Za-z_]*"' "$rigLoop2/req.1" | grep -v -c '"name":"mcp__' || : )"
+rigAssert "the request declared the description to the model, on every tool it offers (and offers some)" "$( LC_ALL=C grep -o -F '"description":{"type":"string","description":"Optional. One short sentence: why this call is made' "$rigLoop2/req.1" | wc -l | tr -d ' ' ) of $rigToolsOffered" "$rigToolsOffered of $rigToolsOffered"
 rigAssert "control: the tools offered were counted" "$( [ "$rigToolsOffered" -gt 5 ] && echo yes || echo no )" yes
 
 echo "-- a native spawn: model text redacted, a provider or CLI error kept before the first tool --"

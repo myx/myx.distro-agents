@@ -86,7 +86,7 @@ if [ -n "$plainBatchFrom" ] ; then
 	wait
 	for plainLine in "$plainDir"/* ; do [ -f "$plainLine" ] && cat "$plainLine" >> "$plainBatchTo" ; done
 	rm -rf "$plainDir"
-	plainOk="$( LC_ALL=C awk -F'\t' '$2 == "ok" { n++ ; } END { print n + 0 ; }' "$plainBatchTo" )"
+	plainOk="$( awk -F'\t' '$2 == "ok" { n++ ; } END { print n + 0 ; }' "$plainBatchTo" )"
 	plainBad=$(( plainAll - plainOk ))
 	printf '%s\tcaller=%s\tsession=%s\ttier=%s\tpreset=%s\tbatch=%s\tok=%s\tfailed=%s\n' "$( date +"%Y-%m-%d %H:%M %z" )" "${MDAT_SPAWN_AGENT:-magic-coordinator}" "$plainSession" "${plainTier:--}" "$plainPreset" "$plainAll" "$plainOk" "$plainBad" >> "$MMDAPP/.local/agents/plain-agent.log" 2> /dev/null || :
 	printf 'inputs %s, ok %s, failed %s\n' "$plainAll" "$plainOk" "$plainBad"

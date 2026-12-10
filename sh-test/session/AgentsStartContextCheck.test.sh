@@ -88,7 +88,7 @@ rigValidate(){ ## short name -- `0`, or `refused` and whether the answer names s
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigTesting" --skillset-validate-routine "$rigTmp/routines/magic-team.$1.routine.md" ) > "$rigTmp/validate" 2>&1 < /dev/null || validateRc=$?
 	if [ "$validateRc" -eq 0 ] ; then printf 0 ; return ; fi
-	if LC_ALL=C grep -q -E 'start-context|Run inline|Run as its own session' "$rigTmp/validate" ; then printf 'refused named' ; else printf 'refused unnamed' ; fi
+	if grep -q -E 'start-context|Run inline|Run as its own session' "$rigTmp/validate" ; then printf 'refused named' ; else printf 'refused unnamed' ; fi
 }
 
 echo "-- 1. the three words, each with its closure lines --"

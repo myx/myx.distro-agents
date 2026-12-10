@@ -175,16 +175,16 @@ rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace; re
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }
 rigTroubles(){ ## -- how many lines of the last stderr are an error or a warning, but for the one every rig of this package gets
-	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
+	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigWhole(){ ## file, text -- how many lines of the file are that text, whole
-	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 rigBlock(){ ## block, file (the last output where not given) -- its `block` row and its figures, TABs as blanks, a `/` after each row
-	LC_ALL=C awk -F'\t' -v wantBlock="$1" '$1 != "group" && $2 == wantBlock { gsub( /\t/, " " ) ; printf "%s/", $0 ; }' "${2:-$rigTmp/out}"
+	awk -F'\t' -v wantBlock="$1" '$1 != "group" && $2 == wantBlock { gsub( /\t/, " " ) ; printf "%s/", $0 ; }' "${2:-$rigTmp/out}"
 }
 rigBlocks(){ ## file (the last output where not given) -- the blocks printed, in their order
-	LC_ALL=C awk -F'\t' '$1 == "block" { printf "%s%s", ( saidCount++ ? " " : "" ), $2 ; }' "${1:-$rigTmp/out}"
+	awk -F'\t' '$1 == "block" { printf "%s%s", ( saidCount++ ? " " : "" ), $2 ; }' "${1:-$rigTmp/out}"
 }
 rigTree(){ ## -- every file of the rig's workspaces, homes and member set but the temp folders, each with the sum of its bytes, and every folder
 	( cd "$rigTmp" && { find ws-here ws-bare home home-bare skills -type f ! -path '*/.local/temp/*' 2> /dev/null | LC_ALL=C sort | while IFS= read -r treeFile ; do printf '%s %s\n' "$treeFile" "$( cksum < "$treeFile" )" ; done ; find ws-here ws-bare home home-bare skills -type d ! -path '*/.local/temp' 2> /dev/null | LC_ALL=C sort ; } ) | cksum
@@ -214,7 +214,7 @@ rigAssert "disk: three volumes, the workspace's ok, its temp folder's above the 
 rigAssert "testing: two retests wait, the one that is done not counted, and the oldest has waited an hour" "$( rigBlock testing )" \
 	"block testing Retest_Queue 2/figure testing waiting Retests_Waiting 2 count - -/figure testing oldest-age Oldest_Retest_Age 3600 seconds - -/"
 
-rigAssert "the Dashboard ends with its submenus that apply: Agents: Tokens, which holds two panels" "$( LC_ALL=C awk -F'\t' '$1 == "group" { gsub( /\t/, " " ) ; printf "%s/", $0 ; }' "$rigTmp/whole" )" "group tokens Agents:_Tokens 2/"
+rigAssert "the Dashboard ends with its submenus that apply: Agents: Tokens, which holds two panels" "$( awk -F'\t' '$1 == "group" { gsub( /\t/, " " ) ; printf "%s/", $0 ; }' "$rigTmp/whole" )" "group tokens Agents:_Tokens 2/"
 
 rigModeFile="$( cat "$rigWs/.local/.agents/magic-team.agent.env" )"
 printf 'MDAT_WORKSPACE_MODE=team-rig\n' > "$rigWs/.local/.agents/magic-team.agent.env"
@@ -232,7 +232,7 @@ echo "-- 2. the names --"
 rigRun "$rigRead" disk sessions machine ; rigRc=$?
 rigAssert "named blocks alone are printed, in the declared order whatever the order given, each as the whole read has it" "$rigRc $( rigBlocks ) $( [ "$( rigBlock sessions )$( rigBlock machine )$( rigBlock disk )" = "$( rigBlock sessions "$rigTmp/whole" )$( rigBlock machine "$rigTmp/whole" )$( rigBlock disk "$rigTmp/whole" )" ] && echo same )" "0 sessions machine disk same"
 rigRun "$rigRead" disk no-such-block ; rigRc=$?
-rigAssert "a word that is no block refuses the call, rc 1, nothing on stdout, in one line that lists the blocks and does not repeat the word" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: a word given is none of its blocks -- nothing was printed. Its blocks: sessions, pending, tokens, team, team-data, team-data-git, loop, machine, disk, testing" ) $( rigTroubles ) $( LC_ALL=C grep -c -F -e 'no-such-block' "$rigTmp/err" || : )" "1 0 1 1 0"
+rigAssert "a word that is no block refuses the call, rc 1, nothing on stdout, in one line that lists the blocks and does not repeat the word" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigRead: a word given is none of its blocks -- nothing was printed. Its blocks: sessions, pending, tokens, team, team-data, team-data-git, loop, machine, disk, testing" ) $( rigTroubles ) $( grep -c -F -e 'no-such-block' "$rigTmp/err" || : )" "1 0 1 1 0"
 
 echo "-- 2b. a refusal that is no usage limit is flagged too, with its reason (sketch 3.6) --"
 ( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.UsageLimit.include" ; AgentsToolsUsageLimitMark sp-today 'openai refused the request -- invalid_request_error: your account is suspended' ) \
@@ -259,7 +259,7 @@ rigRunWs="$rigBare" ; rigRunHome="$rigHomeBare"
 rigRun "$rigRead" ; rigRc=$?
 rigAssert "it prints what it has: the members, the team data, the machine, the volume; no sessions, no questions, no tokens, no loop, no retests" "$rigRc $( rigTroubles ) $( rigBlocks )" "0 0 team team-data machine disk"
 rigAssert "the team data says where its root would be and that it is not there, bad, with no size and no board" "$( rigBlock team-data )" "block team-data Team_Data 3/figure team-data root Team_Data_Root $rigBare/.local/agents/team-data-root - - -/figure team-data mode Workspace_Mode just-agents - - -/figure team-data present Team_Data_Present no - bad -/"
-rigAssert "the members with no figure of who runs, since no session was read; and the folder that is not there has no volume" "$( rigBlock team )|$( LC_ALL=C grep -c -e 'team-data-size' "$rigTmp/out" || : )" "block team Team_Members 2/figure team members Members_Known 3 count - -/figure team startable Members_To_Start 2 count - 66/|0"
+rigAssert "the members with no figure of who runs, since no session was read; and the folder that is not there has no volume" "$( rigBlock team )|$( grep -c -e 'team-data-size' "$rigTmp/out" || : )" "block team Team_Members 2/figure team members Members_Known 3 count - -/figure team startable Members_To_Start 2 count - 66/|0"
 rigRunWs="$rigWs" ; rigRunHome="$rigHome"
 
 echo "-- 5. what is kept, by the rig's clock --"
@@ -267,10 +267,10 @@ rigAssert "the whole read walked the team data once" "$(( $( wc -l < "$rigTmp/du
 mkdir -p "$rigSkills/keeper-new" && printf -- '---\nname: keeper-new\nstatus: active\n---\n' > "$rigSkills/keeper-new/SKILL.md"
 printf '%s\n' "$(( rigNow + 599 ))" > "$rigTmp/now"
 rigRun "$rigRead" team team-data ; rigRc=$?
-rigAssert "within ten minutes the size and the counts of the members are read from what was kept: no walk, and a member set up since is not counted yet" "$rigRc $(( $( wc -l < "$rigTmp/du.calls" ) )) $( LC_ALL=C awk -F'\t' '$3 == "size" || $3 == "members" { printf "%s=%s ", $3, $5 ; }' "$rigTmp/out" )" "0 1 members=3 size=125952 "
+rigAssert "within ten minutes the size and the counts of the members are read from what was kept: no walk, and a member set up since is not counted yet" "$rigRc $(( $( wc -l < "$rigTmp/du.calls" ) )) $( awk -F'\t' '$3 == "size" || $3 == "members" { printf "%s=%s ", $3, $5 ; }' "$rigTmp/out" )" "0 1 members=3 size=125952 "
 printf '%s\n' "$(( rigNow + 600 ))" > "$rigTmp/now"
 rigRun "$rigRead" team team-data ; rigRc=$?
-rigAssert "after ten minutes both are read again: one more walk, and the new member is counted" "$rigRc $(( $( wc -l < "$rigTmp/du.calls" ) )) $( LC_ALL=C awk -F'\t' '$3 == "size" || $3 == "members" || $3 == "startable" { printf "%s=%s ", $3, $5 ; }' "$rigTmp/out" )" "0 2 members=4 startable=3 size=125952 "
+rigAssert "after ten minutes both are read again: one more walk, and the new member is counted" "$rigRc $(( $( wc -l < "$rigTmp/du.calls" ) )) $( awk -F'\t' '$3 == "size" || $3 == "members" || $3 == "startable" { printf "%s=%s ", $3, $5 ; }' "$rigTmp/out" )" "0 2 members=4 startable=3 size=125952 "
 rm -rf "$rigSkills/keeper-new"
 printf '%s\n' "$rigNow" > "$rigTmp/now"
 ## `ps-args.txt` beside them is the family's own 10 s process list (AgentsTools.Registries.include), not this read's.
@@ -281,13 +281,13 @@ rigRun "$rigRead" team-data ; rigRc=$?
 rigKeptBad="$( [ -w "$rigWs/.local/temp" ] && echo writable )"
 chmod 755 "$rigWs/.local/temp" ; printf '%s\n' "$rigNow" > "$rigTmp/now"
 if [ -z "$rigKeptBad" ] ; then
-	rigAssert "where the answer cannot be kept the team data is not walked at all, and has no size" "$rigRc $( [ -f "$rigTmp/du.calls" ] && echo walked || echo no-walk ) $( LC_ALL=C grep -c -e 'Team_Data_Size' "$rigTmp/out" || : ) $( LC_ALL=C grep -c -e 'Team_Data_Present' "$rigTmp/out" || : )" "0 no-walk 0 1"
+	rigAssert "where the answer cannot be kept the team data is not walked at all, and has no size" "$rigRc $( [ -f "$rigTmp/du.calls" ] && echo walked || echo no-walk ) $( grep -c -e 'Team_Data_Size' "$rigTmp/out" || : ) $( grep -c -e 'Team_Data_Present' "$rigTmp/out" || : )" "0 no-walk 0 1"
 else
 	printf '  NOTE  whoever runs this check writes into a folder no mode lets it: the read with nowhere to keep its answer is not held here\n'
 fi
 
 echo "-- 6. no figure is a secret, and it only reads --"
-rigAssert "no row and no message of the whole read holds the value of a setting or the path of a scope" "$( LC_ALL=C grep -c -F -e "$rigSecret" -e '.agent.env' -e '.local/.agents' "$rigTmp/whole" "$rigTmp/whole.err" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e "s|$rigTmp/||g" )" "whole:0 whole.err:0 "
+rigAssert "no row and no message of the whole read holds the value of a setting or the path of a scope" "$( grep -c -F -e "$rigSecret" -e '.agent.env' -e '.local/.agents' "$rigTmp/whole" "$rigTmp/whole.err" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e "s|$rigTmp/||g" )" "whole:0 whole.err:0 "
 rm -rf "$rigBare/.local/temp"
 rigAssert "every file of the rig but the kept ones is as it was: no registry rebuilt, no record and no store touched" "$( rigTree )" "$rigTreeBefore"
 rigAssert "no git command and nothing remote was run" "$( [ -f "$rigTmp/forbidden.calls" ] && cat "$rigTmp/forbidden.calls" || echo none )" "none"
@@ -319,7 +319,7 @@ rigSetupFile="$( cat "$rigWs/.local/.agents/magic-team.agent.env" )"
 rigNoCli(){ ## the Dashboard and the submenu, read afresh (nothing kept): `<dashboard>|<group>`
 	rm -f "$rigWs/.local/temp/mdat-manager-dashboard.cli-service"
 	rigRun "$rigRead"
-	printf '%s %s %s %s|' "$?" "$( rigTroubles )" "$( rigBlocks )" "$( LC_ALL=C grep -c '^group' "$rigTmp/out" || : )"
+	printf '%s %s %s %s|' "$?" "$( rigTroubles )" "$( rigBlocks )" "$( grep -c '^group' "$rigTmp/out" || : )"
 	rigRun "$rigRead" --group tokens
 	printf '%s %s %s' "$?" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( rigTroubles )"
 }
@@ -342,7 +342,7 @@ rigNoCliSaid="$( rigNoCli )"
 rigAssert "a tier setting whose preset names a usable CLI sets one up: the panel of tokens and the submenu are there" "${rigNoCliSaid%|*}" "0 0 sessions pending tokens team team-data loop machine disk testing 1"
 rigAssert "and the group prints its two panels" "$( rigBlocks )" "tokens top-sessions"
 mv "$rigTmp/bin/claude" "$rigTmp/claude.away"
-rigAssert "the same preset where its CLI is not usable here sets none up" "$( rigNoCli | LC_ALL=C sed 's/|.*//' )" "$rigWithoutTokens"
+rigAssert "the same preset where its CLI is not usable here sets none up" "$( rigNoCli | sed 's/|.*//' )" "$rigWithoutTokens"
 mv "$rigTmp/claude.away" "$rigTmp/bin/claude"
 rm -f "$rigWs/.local/.agents/preset-rig-tier.agent.env"
 printf '%s\n' "$rigSetupFile" > "$rigWs/.local/.agents/magic-team.agent.env"
@@ -352,30 +352,30 @@ echo "-- 7. the caller rule of the family, and its place in it --"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigRead" ; rigRc=$?
 rigPre=()
-rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
-rigAssert "the family's include has one arm for the dashboard, which names the list of panels of the console and sources the include of the local tools" "$( LC_ALL=C grep -c -x -e '	--manager-dashboard-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e 'managerConsoleDashboardList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/dashboard-panels.list"' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1 1"
+rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
+rigAssert "the family's include has one arm for the dashboard, which names the list of panels of the console and sources the include of the local tools" "$( grep -c -x -e '	--manager-dashboard-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e 'managerConsoleDashboardList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/dashboard-panels.list"' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1 1"
 rigRun --manager-dashboard-no-such ; rigRc=$?
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-dashboard-no-such" )" "1 1"
 rigList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/dashboard-panels.list"
-rigAssert "the panels have one declaration, the list of the console: each reader it names is a function of the include it names, the local tools' where it names none; each submenu's condition is one too" "$( LC_ALL=C awk -F'\t' '$1 == "panel" { panelCount++ ; } END { print panelCount + 0 ; }' "$rigList" ) $( LC_ALL=C awk -F'\t' '$1 == "panel" { print $5 "\t" $6 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do rigFile="$MDLT_ORIGIN/myx/$rigInclude" ; [ "$rigInclude" != "-" ] || rigFile="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include" ; LC_ALL=C grep -c -e "^$rigReader(){" "$rigFile" || : ; done | LC_ALL=C tr -d '\n' ) $( LC_ALL=C awk -F'\t' '$1 == "group" { print $4 "\t" $5 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do LC_ALL=C grep -c -e "^$rigReader(){" "$MDLT_ORIGIN/myx/$rigInclude" || : ; done | LC_ALL=C tr -d '\n' )" "12 111111111111 1"
+rigAssert "the panels have one declaration, the list of the console: each reader it names is a function of the include it names, the local tools' where it names none; each submenu's condition is one too" "$( awk -F'\t' '$1 == "panel" { panelCount++ ; } END { print panelCount + 0 ; }' "$rigList" ) $( awk -F'\t' '$1 == "panel" { print $5 "\t" $6 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do rigFile="$MDLT_ORIGIN/myx/$rigInclude" ; [ "$rigInclude" != "-" ] || rigFile="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include" ; LC_ALL=C grep -c -e "^$rigReader(){" "$rigFile" || : ; done | LC_ALL=C tr -d '\n' ) $( awk -F'\t' '$1 == "group" { print $4 "\t" $5 ; }' "$rigList" | while IFS=$'\t' read -r rigReader rigInclude ; do LC_ALL=C grep -c -e "^$rigReader(){" "$MDLT_ORIGIN/myx/$rigInclude" || : ; done | LC_ALL=C tr -d '\n' )" "12 111111111111 1"
 
 echo "-- 8. the help pair --"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigEntry(){ ## heading -- that operation's entry in the help.md, from under its heading to the next operation's
-	LC_ALL=C awk -v entryHead="$( printf '\t\t%s' "$1" )" '$0 == entryHead { inEntry = 1 ; next ; } inEntry && /^\t\t--/ { exit ; } inEntry { print ; }' "$rigHelpMd"
+	awk -v entryHead="$( printf '\t\t%s' "$1" )" '$0 == entryHead { inEntry = 1 ; next ; } inEntry && /^\t\t--/ { exit ; } inEntry { print ; }' "$rigHelpMd"
 }
 rigForm(){ ## heading, row kind -- the form line of that row in that entry, its back quotes and its indent taken off
-	rigEntry "$1" | LC_ALL=C sed -n -e 's/^[[:space:]]*`\('"$2"' <.*>\)`$/\1/p'
+	rigEntry "$1" | sed -n -e 's/^[[:space:]]*`\('"$2"' <.*>\)`$/\1/p'
 }
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigRead [--group <group>] [<block>...]"
-rigAssert "it has its syntax echo, its syntax line and its entry, once each" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHere/help/Help.DistroAgentsTools.include" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s' "$rigRead [--group <group>] [<block>...]" )" "$rigHelpMd" || : )" "1 1 1"
+rigAssert "it has its syntax echo, its syntax line and its entry, once each" "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHere/help/Help.DistroAgentsTools.include" || : ) $( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s' "$rigRead [--group <group>] [<block>...]" )" "$rigHelpMd" || : )" "1 1 1"
 rigAssert "the entry gives the forms of its three rows" "$( rigForm "$rigRead [--group <group>] [<block>...]" block ) | $( rigForm "$rigRead [--group <group>] [<block>...]" figure ) | $( rigForm "$rigRead [--group <group>] [<block>...]" group )" "block <block> <label> <figures> | figure <block> <figure> <label> <value> <unit> <level> <share> | group <group> <label> <panels>"
-rigAssert "and every row of the whole read has exactly the fields its form names, each block counting its figures" "$( for rigOne in block figure group ; do LC_ALL=C awk -F'\t' -v wantKind="$rigOne" -v wantFields="$( rigForm "$rigRead [--group <group>] [<block>...]" "$rigOne" | LC_ALL=C awk '{ print NF ; }' )" '$1 == wantKind { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s:%s ", wantKind, ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/whole" ; done ; LC_ALL=C awk -F'\t' '$1 == "block" { if ( openBlock != "" && leftFigures != 0 ) badCount++ ; openBlock = $2 ; leftFigures = $4 ; next ; } $1 == "figure" { if ( $2 != openBlock ) badCount++ ; leftFigures-- ; next ; } $1 == "group" { next ; } { badCount++ ; } END { if ( leftFigures != 0 ) badCount++ ; printf "counts:%s", badCount + 0 ; }' "$rigTmp/whole" )" "block:rows:0 figure:rows:0 group:rows:0 counts:0"
-rigAssert "every unit and every level of the whole read is one the entry names, and every share a whole number from 0 to 100 or -" "$( LC_ALL=C awk -F'\t' '$1 == "figure" { if ( $6 != "count" && $6 != "bytes" && $6 != "seconds" && $6 != "-" ) badCount++ ; if ( $7 != "ok" && $7 != "warn" && $7 != "bad" && $7 != "-" ) badCount++ ; if ( $8 != "-" && ( $8 !~ /^[0-9]+$/ || $8 + 0 > 100 ) ) badCount++ ; } END { print badCount + 0 ; }' "$rigTmp/whole" ) $( for rigWord in count bytes seconds ok warn bad ; do rigEntry "$rigRead [--group <group>] [<block>...]" | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "0 yyyyyy"
-rigAssert "the entry names each block by its key and its label, and says that it only reads, runs no git command, and what it keeps" "$( for rigOne in "sessions:Sessions And Agents" "pending:Pending Questions" "tokens:Session Tokens" "team:Team Members" "team-data:Team Data" "loop:Main Loop" "machine:The Machine" "disk:Disk Space" "testing:Retest Queue" ; do rigEntry "$rigRead [--group <group>] [<block>...]" | LC_ALL=C grep -c -F -- "\`${rigOne%%:*}\`, ${rigOne#*:}:" | LC_ALL=C awk '{ printf "%s", ( $1 == 1 ) ? "y" : "n" ; }' ; done ) $( rigEntry "$rigRead [--group <group>] [<block>...]" | LC_ALL=C tr -s ' \t\n' ' ' | LC_ALL=C grep -c -F -e 'no git command is run' || : ) $( rigEntry "$rigRead [--group <group>] [<block>...]" | LC_ALL=C tr -s ' \t\n' ' ' | LC_ALL=C grep -c -F -e 'is kept for ten minutes' || : )" "yyyyyyyyy 1 1"
-rigAssert "the labels of the blocks in the entry are those the read prints" "$( LC_ALL=C awk -F'\t' '$1 == "block" { gsub( /_/, " ", $3 ) ; printf "%s:%s/", $2, $3 ; }' "$rigTmp/whole" )" "sessions:Sessions And Agents/pending:Pending Questions/tokens:Session Tokens/team:Team Members/team-data:Team Data/loop:Main Loop/machine:The Machine/disk:Disk Space/testing:Retest Queue/"
+rigAssert "and every row of the whole read has exactly the fields its form names, each block counting its figures" "$( for rigOne in block figure group ; do awk -F'\t' -v wantKind="$rigOne" -v wantFields="$( rigForm "$rigRead [--group <group>] [<block>...]" "$rigOne" | awk '{ print NF ; }' )" '$1 == wantKind { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s:%s ", wantKind, ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/whole" ; done ; awk -F'\t' '$1 == "block" { if ( openBlock != "" && leftFigures != 0 ) badCount++ ; openBlock = $2 ; leftFigures = $4 ; next ; } $1 == "figure" { if ( $2 != openBlock ) badCount++ ; leftFigures-- ; next ; } $1 == "group" { next ; } { badCount++ ; } END { if ( leftFigures != 0 ) badCount++ ; printf "counts:%s", badCount + 0 ; }' "$rigTmp/whole" )" "block:rows:0 figure:rows:0 group:rows:0 counts:0"
+rigAssert "every unit and every level of the whole read is one the entry names, and every share a whole number from 0 to 100 or -" "$( LC_ALL=C awk -F'\t' '$1 == "figure" { if ( $6 != "count" && $6 != "bytes" && $6 != "seconds" && $6 != "-" ) badCount++ ; if ( $7 != "ok" && $7 != "warn" && $7 != "bad" && $7 != "-" ) badCount++ ; if ( $8 != "-" && ( $8 !~ /^[0-9]+$/ || $8 + 0 > 100 ) ) badCount++ ; } END { print badCount + 0 ; }' "$rigTmp/whole" ) $( for rigWord in count bytes seconds ok warn bad ; do rigEntry "$rigRead [--group <group>] [<block>...]" | grep -c -F -- "\`$rigWord\`" | awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "0 yyyyyy"
+rigAssert "the entry names each block by its key and its label, and says that it only reads, runs no git command, and what it keeps" "$( for rigOne in "sessions:Sessions And Agents" "pending:Pending Questions" "tokens:Session Tokens" "team:Team Members" "team-data:Team Data" "loop:Main Loop" "machine:The Machine" "disk:Disk Space" "testing:Retest Queue" ; do rigEntry "$rigRead [--group <group>] [<block>...]" | grep -c -F -- "\`${rigOne%%:*}\`, ${rigOne#*:}:" | awk '{ printf "%s", ( $1 == 1 ) ? "y" : "n" ; }' ; done ) $( rigEntry "$rigRead [--group <group>] [<block>...]" | LC_ALL=C tr -s ' \t\n' ' ' | grep -c -F -e 'no git command is run' || : ) $( rigEntry "$rigRead [--group <group>] [<block>...]" | LC_ALL=C tr -s ' \t\n' ' ' | grep -c -F -e 'is kept for ten minutes' || : )" "yyyyyyyyy 1 1"
+rigAssert "the labels of the blocks in the entry are those the read prints" "$( awk -F'\t' '$1 == "block" { gsub( /_/, " ", $3 ) ; printf "%s:%s/", $2, $3 ; }' "$rigTmp/whole" )" "sessions:Sessions And Agents/pending:Pending Questions/tokens:Session Tokens/team:Team Members/team-data:Team Data/loop:Main Loop/machine:The Machine/disk:Disk Space/testing:Retest Queue/"
 rigRun --help-syntax ; rigRc=$?
-rigAssert "--help-syntax prints its line, once" "$rigRc $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigTmp/err" || : )" "0 1"
+rigAssert "--help-syntax prints its line, once" "$rigRc $( grep -c -x -F -- "$rigSyntax" "$rigTmp/err" || : )" "0 1"
 [ "$( uname -s 2> /dev/null )" = "Linux" ] || printf '  NOTE  the reader of the machine for Linux reads /proc of the host itself and is not run by this check on a host that is not Linux\n'
 
 if [ "$rigFails" -ne 0 ] ; then

@@ -15,7 +15,7 @@ rigAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$(( rigPass + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
-rigLib="$( LC_ALL=C grep -l '^AgentsToolsFileMtimeInto()' "$rigPkg"/sh-lib/*/*.include 2> /dev/null )"
+rigLib="$( grep -l '^AgentsToolsFileMtimeInto()' "$rigPkg"/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigLib" ] || { echo "⛔ ERROR: no include of the package defines AgentsToolsFileMtimeInto -- refusing to report a result" >&2 ; exit 1 ; }
 . "$rigLib" || exit 1
 ## 2020-01-02 03:04:05 UTC, the one epoch every row expects.

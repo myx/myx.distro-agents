@@ -99,7 +99,7 @@ rigCallCount(){ LC_ALL=C grep -c "^$1 " "$rigTmp/calls" || : ; }
 ## One field of the JSON body the last write carried.
 rigSentField(){ LC_ALL=C awk -v path="$1" -v optional=1 -v dialect=atlassian -f "$rigField" < "$rigTmp/sent.json" 2>/dev/null || : ; }
 ## One column of the run's one data row, its header excluded.
-rigPrinted(){ printf '%s\n' "$rigOut" | LC_ALL=C awk -F'\t' -v c="$1" 'NR == 2 { print $c ; }' ; }
+rigPrinted(){ printf '%s\n' "$rigOut" | awk -F'\t' -v c="$1" 'NR == 2 { print $c ; }' ; }
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
@@ -191,7 +191,7 @@ rigAssert 'the run is refused as refused-by-the-site' "$rigRc" 9
 rigAssert 'and nothing is written' "$( rigCallCount PUT )" 0
 
 echo '-- 9. the manual carries its syntax line --'
-rigAssert 'the tool file manual names the operation once' "$( LC_ALL=C grep -c -F '📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-comment-resolve ' "$rigManual" )" 1
+rigAssert 'the tool file manual names the operation once' "$( grep -c -F '📘 syntax: DistroAgentsAtlassian.fn.sh --confluence-comment-resolve ' "$rigManual" )" 1
 
 printf '\n%s assertion(s) failed of %s\n' "$rigFail" "$(( rigPass + rigFail ))"
 [ "$rigFail" -eq 0 ] || exit 1

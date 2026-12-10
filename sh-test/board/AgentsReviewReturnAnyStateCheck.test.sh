@@ -146,7 +146,7 @@ echo "-- 3. a return on an item in pending --"
 rigReturnFrom pending dispatch-20261117T0900Z-pen "rig-child-pen-$$" CPEN00001:1794900000.000300
 echo "-- 4. a return on an item in review, the case that already worked --"
 rigReturnFrom review dispatch-20261117T0900Z-rev "rig-child-rev-$$" CREV00001:1794900000.000400
-rigAssert "the review row still clears its review mark"        "$( LC_ALL=C grep -c '^review-since-epoch:' "$rigData/board/running/dispatch-20261117T0900Z-rev.md" 2> /dev/null || : )" 0
+rigAssert "the review row still clears its review mark"        "$( grep -c '^review-since-epoch:' "$rigData/board/running/dispatch-20261117T0900Z-rev.md" 2> /dev/null || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REVIEW RETURN ANY STATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

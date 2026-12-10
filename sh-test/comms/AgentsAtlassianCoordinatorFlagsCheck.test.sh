@@ -34,7 +34,7 @@ rigMissing(){ ## declared, parsed
 ## line carries. A flag only its help names is not parsed, and is not this check's subject.
 rigParsed(){ ## operation file
 	LC_ALL=C grep -o -- '--[a-z][a-z-]*)' "$1" \
-		| LC_ALL=C sed 's/)$//' \
+		| sed 's/)$//' \
 		| LC_ALL=C sort -u \
 		| LC_ALL=C grep -v -x -e '--member' -e '--context' \
 		| tr '\n' ' '
@@ -45,8 +45,8 @@ rigDeclared(){ ## the arm's own line
 	local armLine="$1" restKind="" declared=""
 	restKind="$( printf '%s\n' "$armLine" | LC_ALL=C sed -n 's/.*fwdRestKind=\([A-Za-z]*\).*/\1/p' )"
 	declared="$( printf '%s\n' "$armLine" | LC_ALL=C sed -n 's/.*fwdSecondFlag=\(--[a-z][a-z-]*\).*/\1/p' )"
-	declared="$declared $( printf '%s\n' "$armLine" | LC_ALL=C sed -n "s/.*fwdStubValues='\([^']*\)'.*/\1/p" )"
-	declared="$declared $( printf '%s\n' "$armLine" | LC_ALL=C sed -n "s/.*fwdStubNoValues='\([^']*\)'.*/\1/p" )"
+	declared="$declared $( printf '%s\n' "$armLine" | sed -n "s/.*fwdStubValues='\([^']*\)'.*/\1/p" )"
+	declared="$declared $( printf '%s\n' "$armLine" | sed -n "s/.*fwdStubNoValues='\([^']*\)'.*/\1/p" )"
 	case "$restKind" in
 		limit) declared="$declared --limit" ;;
 		commentRead) declared="$declared --format --start-at" ;;
@@ -73,7 +73,7 @@ while IFS= read -r rigRow ; do
 	rigOpFile=""
 	for rigCandidate in "$pkg"/sh-lib/atlassian/AgentsTools.InternOpAtlassian*.include ; do
 		case "$rigCandidate" in *InternOpAtlassianCall*|*InternOpAtlassianCheck*) continue ;; esac
-		LC_ALL=C grep -q -F -- "--intern-op-atlassian-$rigOp\`" "$rigCandidate" || continue
+		grep -q -F -- "--intern-op-atlassian-$rigOp\`" "$rigCandidate" || continue
 		rigOpFile="$rigCandidate" ; break
 	done
 	if [ -z "$rigOpFile" ] ; then

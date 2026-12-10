@@ -76,7 +76,7 @@ rigCall(){ ## result name, op words... -- one call from the rig workspace; rc, o
 	printf '%s' "$(( $( date +%s ) - callStart ))" > "$rigDir/$callName.took"
 }
 rigHolds(){ ## result name, text -- how many lines of the result hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigDir/$1.out" || :
+	grep -c -F -- "$2" "$rigDir/$1.out" || :
 }
 rigScan(){ ## result name
 	rigCall "$1" --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
@@ -116,7 +116,7 @@ rigNoMatch(){ ## file
 ## The session's pointer of the source, where the last Wait left it: a little behind now.
 rigMentionsPointer(){ printf 'mentions:keeper-rig\t%s.000000\n' "$(( rigNow - 100 ))" >> "$rigWs/.local/agents/sessions/$rigSession/session.chat.pointers" ; }
 rigSearches(){ ## scene -- how many searches were made
-	LC_ALL=C grep -c '^search.messages ' "$rigTmp/$1/search.log" 2> /dev/null || printf 0
+	grep -c '^search.messages ' "$rigTmp/$1/search.log" 2> /dev/null || printf 0
 }
 mkdir -p "$rigTmp/skills/magic-coordinator" && printf 'rig\n' > "$rigTmp/skills/magic-coordinator/magic-coordinator.basic.md"
 
@@ -128,7 +128,7 @@ printf 'keeper-rig=URIGKEEP1=k=K=K=d\n' > "$rigWs/.local/.agents/slack-mention-i
 rigSearch "$rigDir/search.rig-user-KEEPER.json" "$(( rigNow - 10 )).000003" 'RIG-THREAD-MENTION <@URIGKEEP1> in a thread'
 rigScan mention
 rigAssert "the reply that mentions it is returned at once, its conversation and thread named, by one search for its id" \
-	"$( [ "$( rigTook mention )" -le 25 ] && echo within || echo "took:$( rigTook mention )" ):$( rigHolds mention RIG-THREAD-MENTION ):$( rigHolds mention '# in CRIGOTHER' )$( rigHolds mention '[thread-reply of' ):$( rigSearches mention ):$( LC_ALL=C grep -c -F 'search.messages rig-user-KEEPER <@URIGKEEP1>' "$rigDir/search.log" )" "within:1:11:1:1"
+	"$( [ "$( rigTook mention )" -le 25 ] && echo within || echo "took:$( rigTook mention )" ):$( rigHolds mention RIG-THREAD-MENTION ):$( rigHolds mention '# in CRIGOTHER' )$( rigHolds mention '[thread-reply of' ):$( rigSearches mention ):$( grep -c -F 'search.messages rig-user-KEEPER <@URIGKEEP1>' "$rigDir/search.log" )" "within:1:11:1:1"
 
 echo "-- the member's own Wait gives the mention it returns the seen reaction, in the mention's conversation --"
 rigScene seen 60
@@ -137,7 +137,7 @@ printf 'keeper-rig=URIGKEEP1=k=K=K=d\n' > "$rigWs/.local/.agents/slack-mention-i
 rigSearch "$rigDir/search.rig-user-KEEPER.json" "$(( rigNow - 10 )).000005" 'RIG-SEEN-MENTION <@URIGKEEP1>'
 rigCall seen --intern-op-wait-for-input keeper-rig --wait-default --wait-session-id "$rigSession" --wait-source mentions:keeper-rig --wait-since-utime "$(( rigNow - 100 ))" --wait-timeout 10
 rigAssert "the mention is returned, and an eyes reaction is asked for in its conversation" \
-	"$( rigHolds seen RIG-SEEN-MENTION ):$( [ "$( LC_ALL=C grep -c '^reactions.add CRIGOTHER' "$rigDir/api.log" )" -ge 1 ] && echo reacted || echo none )" "1:reacted"
+	"$( rigHolds seen RIG-SEEN-MENTION ):$( [ "$( grep -c '^reactions.add CRIGOTHER' "$rigDir/api.log" )" -ge 1 ] && echo reacted || echo none )" "1:reacted"
 
 echo "-- the TTL holds across Waits: one search per expired check, none at a Wait start inside it --"
 rigScene ttl 20
@@ -166,7 +166,7 @@ printf 'SLACK_USER_TOKEN=rig-user-COORD\n' > "$rigWs/.local/.agents/magic-coordi
 rigSearch "$rigDir/search.rig-user-COORD.json" "$(( rigNow - 10 )).000004" 'RIG-TEXT-MENTION @keeper-rig look at this'
 rigScan text
 rigAssert "the text mention is returned, found by the coordinator's search for the text @keeper-rig" \
-	"$( rigHolds text RIG-TEXT-MENTION ):$( LC_ALL=C grep -c -F 'search.messages rig-user-COORD "@keeper-rig"' "$rigDir/search.log" )" "1:1"
+	"$( rigHolds text RIG-TEXT-MENTION ):$( grep -c -F 'search.messages rig-user-COORD "@keeper-rig"' "$rigDir/search.log" )" "1:1"
 
 echo "-- the team identity that searches is the magic-team setting WAIT_MENTIONS_SEARCHER --"
 rigScene searcher 60
@@ -178,7 +178,7 @@ printf 'SLACK_USER_TOKEN=rig-user-COORD\n' > "$rigWs/.local/.agents/magic-coordi
 rigSearch "$rigDir/search.rig-user-SEARCHER.json" "$(( rigNow - 10 )).000006" 'RIG-SET-MENTION @keeper-rig'
 rigScan searcher
 rigAssert "the setting's member searches, not the coordinator" \
-	"$( rigHolds searcher RIG-SET-MENTION ):$( LC_ALL=C grep -c '^search.messages rig-user-SEARCHER ' "$rigDir/search.log" ):$( LC_ALL=C grep -c '^search.messages rig-user-COORD ' "$rigDir/search.log" )" "1:1:0"
+	"$( rigHolds searcher RIG-SET-MENTION ):$( grep -c '^search.messages rig-user-SEARCHER ' "$rigDir/search.log" ):$( grep -c '^search.messages rig-user-COORD ' "$rigDir/search.log" )" "1:1:0"
 
 echo "-- no identity may search: the source is never read, never an empty result, and the comms thread's log says why --"
 ## THE WAIT CALLS NO SERVICE (the owner's design): the comms service thread searches, and where no identity may, the folder stays
@@ -186,7 +186,7 @@ echo "-- no identity may search: the source is never read, never an empty result
 rigScene noscope 60
 rigCall noscope --intern-op-wait-for-input keeper-rig --wait-source mentions:keeper-rig --wait-timeout 4
 rigAssert "no error of the Wait's own, the source never read, and the thread's log says no identity may search" \
-	"$( LC_ALL=C grep -c '^WAIT-SOURCE-ERROR: \[mentions:keeper-rig\]' "$rigDir/noscope.out" ):$( LC_ALL=C grep -c '^WAIT-NEVER-READ: .*mentions' "$rigDir/noscope.out" ):$( LC_ALL=C grep -c -F 'no identity may search its mentions' "$rigWs/.local/agents/comms/log" 2> /dev/null )" "0:1:1"
+	"$( LC_ALL=C grep -c '^WAIT-SOURCE-ERROR: \[mentions:keeper-rig\]' "$rigDir/noscope.out" ):$( grep -c '^WAIT-NEVER-READ: .*mentions' "$rigDir/noscope.out" ):$( grep -c -F 'no identity may search its mentions' "$rigWs/.local/agents/comms/log" 2> /dev/null )" "0:1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DM WAKE LATENCY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

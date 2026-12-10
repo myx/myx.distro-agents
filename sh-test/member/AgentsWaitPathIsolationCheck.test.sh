@@ -78,10 +78,10 @@ rigAssert(){ ## what is asserted, got, want
 
 ## THE CLASSIFIER. A log is the files one call sourced, a path a line; a probe list is the probe functions the process held, a name a line.
 rigFamilyOf(){ ## log -- the family's files it names, once each, a basename a line, sorted
-	LC_ALL=C awk -v rx="$rigFamilyRegex" '{ n = split( $0, part, "/" ) ; if ( part[ n ] ~ rx ) print part[ n ] ; }' "$1" | LC_ALL=C sort -u
+	awk -v rx="$rigFamilyRegex" '{ n = split( $0, part, "/" ) ; if ( part[ n ] ~ rx ) print part[ n ] ; }' "$1" | LC_ALL=C sort -u
 }
 rigSorted(){ ## words... -- one a line, sorted, once each
-	printf '%s\n' "$@" | LC_ALL=C tr ' ' '\n' | LC_ALL=C awk 'NF' | LC_ALL=C sort -u
+	printf '%s\n' "$@" | LC_ALL=C tr ' ' '\n' | awk 'NF' | LC_ALL=C sort -u
 }
 rigDiff(){ ## got lines, want lines -- `ok`, or what is missing and what is more, in a line
 	local diffMissing diffMore
@@ -119,7 +119,7 @@ rigWantFiles(){ ## withArm (yes|no), pieces... -- the files a call must source, 
 }
 rigWantProbes(){ ## pieces... -- the probe functions a call may hold, a line each
 	local wantPiece
-	for wantPiece in "$@" ; do rigProbesOfPiece "$wantPiece" ; printf ' ' ; done | LC_ALL=C tr ' ' '\n' | LC_ALL=C awk 'NF' | LC_ALL=C sort -u
+	for wantPiece in "$@" ; do rigProbesOfPiece "$wantPiece" ; printf ' ' ; done | LC_ALL=C tr ' ' '\n' | awk 'NF' | LC_ALL=C sort -u
 }
 
 echo "-- 4. the instrument: the classifier on logs and lists made by hand --"
@@ -145,11 +145,11 @@ for rigPkg in "$MDLT_ORIGIN"/myx/myx.distro-* "$MDLT_ORIGIN"/myx/myx.common ; do
 	[ -d "$rigPkg" ] || continue
 	rigCopyTree "$rigPkg" "$rigOrigin/myx/${rigPkg##*/}" || rigRefuse "the copy of ${rigPkg##*/} failed"
 done
-[ "$( find "$rigOrigin" -type l | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" = "0" ] || rigRefuse "the copy holds a link, so a rig could reach the real tree"
+[ "$( find "$rigOrigin" -type l | wc -l | LC_ALL=C tr -d ' ' )" = "0" ] || rigRefuse "the copy holds a link, so a rig could reach the real tree"
 find "$rigOrigin" -name .git -prune -exec rm -rf {} +
 rigLogLine='[ -z "${RIG_SOURCED_LOG:-}" ] || printf '"'"'%s\n'"'"' "${BASH_SOURCE[0]}" >> "$RIG_SOURCED_LOG"'
 find "$rigOrigin/$rigPackageRel/sh-lib" -name '*.include' -type f | while IFS= read -r rigFile ; do
-	LC_ALL=C awk -v logLine="$rigLogLine" 'NR == 1 && $0 !~ /^#!/ { print logLine ; } { print ; } NR == 1 && $0 ~ /^#!/ { print logLine ; }' "$rigFile" > "$rigFile.rigtmp" \
+	awk -v logLine="$rigLogLine" 'NR == 1 && $0 !~ /^#!/ { print logLine ; } { print ; } NR == 1 && $0 ~ /^#!/ { print logLine ; }' "$rigFile" > "$rigFile.rigtmp" \
 		&& cat "$rigFile.rigtmp" > "$rigFile" && rm -f "$rigFile.rigtmp" || exit 1
 done || rigRefuse "the log line could not be put at the head of the includes"
 rigTools="$rigOrigin/$rigPackageRel/sh-scripts/DistroAgentsTools.fn.sh"
@@ -191,7 +191,7 @@ rigProcess(){ ## the shell script to run in one process of the copy, then the pr
 	( cd "$rigTmp/ws" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS \
 		MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" MDAT_WAIT_REMIND=off \
 		bash -c "$1"'
-			declare -F | LC_ALL=C awk '"'"'$3 ~ /^AgentsWaitProbe(Slack|SlackPerson|File|Process|Inbox|Board|Wake|Ask|Replies|Chat|Scan|Dms|Mentions|Tagged)$/ { print $3 ; }'"'"' | LC_ALL=C sort > "$RIG_HELD_LIST"' \
+			declare -F | awk '"'"'$3 ~ /^AgentsWaitProbe(Slack|SlackPerson|File|Process|Inbox|Board|Wake|Ask|Replies|Chat|Scan|Dms|Mentions|Tagged)$/ { print $3 ; }'"'"' | LC_ALL=C sort > "$RIG_HELD_LIST"' \
 		rig "$rigTools" ) > "$rigTmp/process.out" 2> "$rigTmp/process.err" < /dev/null
 }
 RIG_HELD_LIST="$rigTmp/held.out"
@@ -235,7 +235,7 @@ rigProcess '. "$1" ; set +e ; DistroAgentsTools --wait-for-input --team-member '
 rigAssert "a wait of a file source in a session with no routine: the arm, the core, Local, Replies and Slack, and no other" \
 	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles yes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" )" )" ok
 rigAssert "and it holds the probe functions of those pieces, and no other" \
-	"$( rigDiff "$( LC_ALL=C cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" )" )" ok
+	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" )" )" ok
 
 echo "-- 3. the callers that source a piece of the wait --"
 rigProcess '. "$1" ; set +e ; . "$MDLT_ORIGIN/'"$rigPackageRel"'/sh-lib/questions/AgentsTools.PendingReplyRecords.include" ; AgentsToolsPendingReplyPollOwn '"$rigMember"' ;'
@@ -244,7 +244,7 @@ cp "$RIG_SOURCED_LOG" "$RIG_POLLOWN_LOG"
 rigAssert "AgentsToolsPendingReplyPollOwn: the core, the Ask piece and the Slack piece it needs, and no other; never the arm file" \
 	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles no "$rigPieceAsk" "$rigPieceSlack" )" )" ok
 rigAssert "and it holds the ask probe and the Slack probes, and no other" \
-	"$( rigDiff "$( LC_ALL=C cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceAsk" "$rigPieceSlack" )" )" ok
+	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceAsk" "$rigPieceSlack" )" )" ok
 
 rigHas(){ ## haystack, needle -- yes or no
 	case "$1" in *"$2"*) printf yes ;; *) printf no ;; esac
@@ -254,7 +254,7 @@ rigAtMostOnePiece(){ ## log -- `ok`, or what is wrong: the arm sourced, no core,
 	oneFamily="$( rigFamilyOf "$1" )"
 	case " $( printf '%s' "$oneFamily" | LC_ALL=C tr '\n' ' ' ) " in *" $rigArm "*) printf 'the arm file was sourced' ; return 0 ;; esac
 	case " $( printf '%s' "$oneFamily" | LC_ALL=C tr '\n' ' ' ) " in *" $rigPieceCore "*) ;; *) printf 'the core was not sourced' ; return 0 ;; esac
-	onePieces="$( printf '%s\n' "$oneFamily" | LC_ALL=C awk -v core="$rigPieceCore" 'NF && $0 != core { printf "%s ", $0 ; }' )"
+	onePieces="$( printf '%s\n' "$oneFamily" | awk -v core="$rigPieceCore" 'NF && $0 != core { printf "%s ", $0 ; }' )"
 	case "${onePieces% }" in *" "*) printf 'more than one piece besides the core: %s' "${onePieces% }" ; return 0 ;; esac
 	printf ok
 }
@@ -296,7 +296,7 @@ rigFloorImport "$rigRoot,$rigNew"
 : > "$RIG_SOURCED_LOG"
 RIG_SOURCED_LOG="$RIG_SOURCED_LOG" rigFloorOut="$( RIG_SOURCED_LOG="$RIG_SOURCED_LOG" rigFloorDeliver )"
 rigAssert "the floor of the session chat delivered the new message, and moved the stored wait's floor to its ts (the advance ran)" \
-	"$( rigHas "$rigFloorOut" RIG-NEW-ONE ):$( LC_ALL=C awk '$1 == "floor" { print $3 ; exit ; }' "$rigFloorWs/.local/agents/sessions/$rigFloorSession/wait/state" )" \
+	"$( rigHas "$rigFloorOut" RIG-NEW-ONE ):$( awk '$1 == "floor" { print $3 ; exit ; }' "$rigFloorWs/.local/agents/sessions/$rigFloorSession/wait/state" )" \
 	"yes:$(( rigNow - 100 )).000001"
 rigAssert "the floor advance: the core and at most one piece, and never the arm file" "$( rigAtMostOnePiece "$RIG_SOURCED_LOG" )" ok
 
@@ -304,7 +304,7 @@ echo "-- 5. a finding beside the split: the poll of a member's own asks goes on 
 ## The poll reaches a record through that record's collect, run as an operation of its own (AgentsTools.PendingReplyRecords.include:
 ## the harness resolve needs harnessAgent), never by sourcing the ask harness into the poll: so the harness include is not sourced here.
 rigAssert "AgentsToolsPendingReplyPollOwn leaves the records to their collect, and sources no ask harness include" \
-	"$( LC_ALL=C grep -c 'AgentsHarnessAsk\.include$' "$RIG_POLLOWN_LOG" | LC_ALL=C tr -d ' ' )" 0
+	"$( grep -c 'AgentsHarnessAsk\.include$' "$RIG_POLLOWN_LOG" | LC_ALL=C tr -d ' ' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT PATH ISOLATION CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

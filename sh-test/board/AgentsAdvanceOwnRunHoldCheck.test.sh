@@ -61,7 +61,7 @@ rigStepLines(){ ## routine file, step number
 }
 ## How many of a region's lines name a word.
 rigCountIn(){ ## region lines, word
-	printf '%s\n' "$1" | LC_ALL=C grep -c -F -- "$2"
+	printf '%s\n' "$1" | grep -c -F -- "$2"
 }
 
 echo "-- 1. control: the hand-or-run step is found, after pick-the-iteration --"
@@ -71,7 +71,7 @@ rigAssert "the routine names its pick-the-iteration step" "$rigPickIteration" 1
 rigAssert "and its hand-or-run step, after it" "$rigHandOrRun" 2
 rigStepText="$( rigStepLines "$rigRoutine" "$rigHandOrRun" )"
 rigAssert "control: the hand-or-run step carries lines of its own" \
-	"$( printf '%s\n' "$rigStepText" | LC_ALL=C grep -c -F -- '**hand-or-run**' )" 1
+	"$( printf '%s\n' "$rigStepText" | grep -c -F -- '**hand-or-run**' )" 1
 
 echo "-- 2. it reads the digest's held line and names the holder's spawn id --"
 rigAssert "the step reads the digest's held line" \

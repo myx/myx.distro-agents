@@ -127,7 +127,7 @@ AgentsToolsInquiryOnBoard(){ ## inquiry name without .md
 	while IFS= read -r boardHit ; do
 		[ -n "$boardHit" ] || continue
 		if AgentsToolsInquiryNamedIn "$boardHit" "$1" ; then printf '%s\n' "$boardHit" ; return 0 ; fi
-	done < <( LC_ALL=C grep -l -F -e "$1" -- "${boardPaths[@]}" 2> /dev/null )
+	done < <( grep -l -F -e "$1" -- "${boardPaths[@]}" 2> /dev/null )
 	return 1
 }
 

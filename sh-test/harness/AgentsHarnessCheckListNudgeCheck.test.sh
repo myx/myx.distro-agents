@@ -93,7 +93,7 @@ rigLoop(){ ## -- the model loop of the spawned session, guarded
 	[ "$( cat "$rigDir/round" )" != 0 ] || rigRefuse "the harness made no model request: $( tail -3 "$rigDir/err" | LC_ALL=C tr '\n' ' ' )"
 }
 rigNudgeAt(){ ## the round number of the first request that carries the nudge, empty where none does
-	LC_ALL=C grep -l -F "has not changed for 30 minutes" "$rigDir"/req.* 2> /dev/null | LC_ALL=C sed 's|.*/req\.||' | LC_ALL=C sort -n | sed -n 1p
+	grep -l -F "has not changed for 30 minutes" "$rigDir"/req.* 2> /dev/null | sed 's|.*/req\.||' | LC_ALL=C sort -n | sed -n 1p
 }
 rigNudgeMost(){ ## the most times one request carries the nudge: 1 where it was added once and kept in the history
 	local mostCount=0 reqFile reqCount
@@ -112,7 +112,7 @@ rigPlainRounds 6
 rigLoop
 rigAssert "the message is added once, not once a round"            "$( rigNudgeMost )" "1"
 rigAssert "and the sixteenth request is the first to carry it"     "$( rigNudgeAt )" "16"
-rigAssert "it names the line it wants"                             "$( LC_ALL=C grep -c -F 'Say in one plain line where the work stands' "$rigDir/req.16" 2> /dev/null )" "1"
+rigAssert "it names the line it wants"                             "$( grep -c -F 'Say in one plain line where the work stands' "$rigDir/req.16" 2> /dev/null )" "1"
 
 echo "-- 2. fourteen such calls: no message --"
 rigScene old-list-few-calls 1860 '- [ ] Fix the index'

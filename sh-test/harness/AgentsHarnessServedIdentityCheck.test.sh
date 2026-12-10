@@ -60,7 +60,7 @@ rigServe(){ ## scenario name, MDAT_SPAWN_AGENT value or empty for unset, skillse
 		HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDAT_SKILLSET_ROOT="$3" \
 			bash "$rigTool" --intern-mcp-server --run > "$rigTmp/$1.wire" 2> "$rigTmp/$1.err"
 	) || :
-	LC_ALL=C grep -q '"id":1,' "$rigTmp/$1.wire" 2>/dev/null || {
+	grep -q '"id":1,' "$rigTmp/$1.wire" 2>/dev/null || {
 		sed 's/^/    /' "$rigTmp/$1.err" >&2
 		rigRefuse "the server did not answer initialize in scenario $1, so nothing was served"
 	}
@@ -88,8 +88,8 @@ rigRead(){ ## scenario name -- whether the served Read still worked
 ## The body AskQuestion builds for a question with options. The rig holds no Slack
 ## config, so the send is refused offline; what is read is whether the body built at all.
 rigAskBody(){ ## scenario name
-	LC_ALL=C grep -q '"id":4,' "$rigTmp/$1.wire" 2>/dev/null || { printf 'no-answer' ; return 0 ; }
-	if LC_ALL=C grep -q 'command substitution' "$rigTmp/$1.err" ; then printf 'body-broken' ; else printf 'body-built' ; fi
+	grep -q '"id":4,' "$rigTmp/$1.wire" 2>/dev/null || { printf 'no-answer' ; return 0 ; }
+	if grep -q 'command substitution' "$rigTmp/$1.err" ; then printf 'body-broken' ; else printf 'body-built' ; fi
 }
 
 rigFails=0

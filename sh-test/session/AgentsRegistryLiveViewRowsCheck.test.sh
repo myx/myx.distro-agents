@@ -65,7 +65,7 @@ rigRender(){ ## the render's own arguments
 }
 ## The data rows of a render's text, the heading, the notes and the prose left out: what a consumer of the view reads.
 rigDataRows(){ ## render text
-	printf '%s\n' "$1" | LC_ALL=C awk '/^## / || /^registry: / || /^this-host: / || /^this-workspace: / || /^columns: / || /^live and state: / || /^Compare these rows/ || NF == 0 { next ; } { print ; }'
+	printf '%s\n' "$1" | awk '/^## / || /^registry: / || /^this-host: / || /^this-workspace: / || /^columns: / || /^live and state: / || /^Compare these rows/ || NF == 0 { next ; } { print ; }'
 }
 
 echo "-- 1. control: the plain view measures both records the rig wrote --"
@@ -73,22 +73,22 @@ rigRecord run-live || rigRefuse "the record of the live session could not be wri
 rigRecord run-quiet || rigRefuse "the record of the session off the live list could not be written"
 rigLiveList run-live || rigRefuse "the live list of the rig could not be written"
 rigPlain="$( rigRender agents "" "" )" || rigRefuse "the plain view of the rig could not be rendered"
-rigAssert "the plain view prints a row for each record of the rig's store" "$( rigDataRows "$rigPlain" | LC_ALL=C awk 'END { printf "%d\n", NR ; }' )" "2"
-rigAssert "and every row of it carries the thirteen columns a consumer reads" "$( rigDataRows "$rigPlain" | LC_ALL=C awk '$0 != "" { print NF ; }' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "13 "
+rigAssert "the plain view prints a row for each record of the rig's store" "$( rigDataRows "$rigPlain" | awk 'END { printf "%d\n", NR ; }' )" "2"
+rigAssert "and every row of it carries the thirteen columns a consumer reads" "$( rigDataRows "$rigPlain" | awk '$0 != "" { print NF ; }' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "13 "
 
 echo "-- 2. the live form prints a row for the session the live list names --"
 rigLive="$( rigRender agents "" "" live )" || rigRefuse "the live form of the rig could not be rendered"
-rigAssert "the live form prints one data row, for the session the live list names" "$( rigDataRows "$rigLive" | LC_ALL=C awk 'END { printf "%d\n", NR ; }' )" "1"
-rigAssert "and it names that session's run" "$( rigDataRows "$rigLive" | LC_ALL=C awk '{ print $8 ; }' )" "run-live"
+rigAssert "the live form prints one data row, for the session the live list names" "$( rigDataRows "$rigLive" | awk 'END { printf "%d\n", NR ; }' )" "1"
+rigAssert "and it names that session's run" "$( rigDataRows "$rigLive" | awk '{ print $8 ; }' )" "run-live"
 
 echo "-- 3. that row is the measured thirteen columns, not the stored seventeen --"
-rigAssert "the live row carries thirteen columns" "$( rigDataRows "$rigLive" | LC_ALL=C awk 'NF { print NF ; }' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "13 "
+rigAssert "the live row carries thirteen columns" "$( rigDataRows "$rigLive" | awk 'NF { print NF ; }' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "13 "
 rigAssert "its twelfth column answers a live word and its thirteenth a state word" \
-	"$( rigDataRows "$rigLive" | LC_ALL=C awk '$12 ~ /^(running|gone|remote|unknown)$/ && $13 ~ /^(thinking|tool|waiting|idling|busy|paused|parked|failed|finished|unclosed|starting)$/ { print "shaped" ; }' )" "shaped"
-rigAssert "a settled run reads finished there, as the prune reads it" "$( rigDataRows "$rigLive" | LC_ALL=C awk '{ print $13 ; }' )" "finished"
+	"$( rigDataRows "$rigLive" | awk '$12 ~ /^(running|gone|remote|unknown)$/ && $13 ~ /^(thinking|tool|waiting|idling|busy|paused|parked|failed|finished|unclosed|starting)$/ { print "shaped" ; }' )" "shaped"
+rigAssert "a settled run reads finished there, as the prune reads it" "$( rigDataRows "$rigLive" | awk '{ print $13 ; }' )" "finished"
 
 echo "-- 4. the session the live list does not name is in no live row --"
-rigAssert "the record of the session off the live list is named by no live row" "$( rigDataRows "$rigLive" | LC_ALL=C awk '{ print $8 ; }' | LC_ALL=C grep -c -x -e run-quiet || : )" "0"
+rigAssert "the record of the session off the live list is named by no live row" "$( rigDataRows "$rigLive" | awk '{ print $8 ; }' | grep -c -x -e run-quiet || : )" "0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ REGISTRY LIVE VIEW ROWS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

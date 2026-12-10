@@ -67,7 +67,7 @@ rigLoc(){ ## bare item filename -- which board/<state>/ holds it, or not-found
 	printf 'not-found'
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" 2> /dev/null || :
+	grep -c -F -- "$1" "$2" 2> /dev/null || :
 }
 rigSeen(){ ## scan file, item filename -- the state folder the scan's board digest shows the item under, or none
 	LC_ALL=C awk -v want="$2" '/^## [a-z]+\// { name = substr( $0, 4 ) ; split( name, part, "/" ) ; if ( part[2] == want ) { print part[1] ; found = 1 ; exit ; } ; } END { if ( ! found ) print "none" ; }' "$1" 2> /dev/null

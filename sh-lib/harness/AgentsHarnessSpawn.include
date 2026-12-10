@@ -50,7 +50,7 @@ AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 	[ "${#dispatchFiles[@]}" -gt 0 ] || return 0
 	if [ "${2:-}" = "every" ] ; then
 		## The first session-id and the first spawn-id of each frontmatter, compared as text.
-		MDAT_HARNESS_WANT_ID="$handleText" LC_ALL=C awk '
+		MDAT_HARNESS_WANT_ID="$handleText" awk '
 			function itemSaid() {
 				if ( itemFile == "" ) { return ; }
 				if ( itemSpawn == wantId ) { print "own " itemFile ; }
@@ -68,7 +68,7 @@ AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 		return 0
 	fi
 	## Matched inside the frontmatter only; the value travels in ENVIRON, which decodes no backslash.
-	MDAT_HARNESS_WANT_ID="$handleText" LC_ALL=C awk '
+	MDAT_HARNESS_WANT_ID="$handleText" awk '
 		FNR == 1 { inFront = ($0 == "---") ; next ; }
 		!inFront { next ; }
 		$0 == "---" { inFront = 0 ; next ; }
@@ -131,7 +131,7 @@ AgentsHarnessSessionPids(){ ## session id, optional `own-word` (as above)
 	type AgentsToolsRunLeftKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include"
 	if [ "${2:-}" = "own-word" ] ; then
 		## With what an earlier stop signalled and left: it stands under no process of the run any more.
-		{ AgentsToolsRunProcesses "$1" "" - ; AgentsToolsRunLeftKept "$1" ; } | LC_ALL=C awk '$1 != "" && ! pidSaid[$1]++ { print $1 ; }'
+		{ AgentsToolsRunProcesses "$1" "" - ; AgentsToolsRunLeftKept "$1" ; } | awk '$1 != "" && ! pidSaid[$1]++ { print $1 ; }'
 		return 0
 	fi
 	AgentsToolsRunProcesses "$1" "" -
@@ -274,7 +274,7 @@ AgentsHarnessRegistryRunLog(){ ## handle
 		AgentsToolsSpawnedRegistryFileInto registryStanding 2> /dev/null
 		[ -n "$registryStanding" ] || { printf 'error the spawned-sessions registry at %s could not be read, so this handle was not looked up in it\n' "$MMDAPP/.local/agents/spawned-sessions.registry" ; exit 0 ; }
 		AgentsToolsRegistryMeasureRows "$registryStanding" "" "" 14
-		printf '%s' "$measuredDated" | MDAT_HARNESS_WANT_ID="$1" LC_ALL=C awk '
+		printf '%s' "$measuredDated" | MDAT_HARNESS_WANT_ID="$1" awk '
 			NF != 16 { next ; }
 			{
 				rowCount++
@@ -300,7 +300,7 @@ AgentsHarnessRegistryRunLog(){ ## handle
 		'') return 0 ;;
 		error*) printf '%s\n' "$registryRun" ; return 0 ;;
 	esac
-	registrySpawn="$( LC_ALL=C sed -n 's/^run //p' <<< "$registryRun" )"
+	registrySpawn="$( sed -n 's/^run //p' <<< "$registryRun" )"
 	type AgentsSessionLogInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	local logRecord="" ; AgentsSessionRunRecordInto logRecord "$registrySpawn" || : ; logPath="$( AgentsHarnessDispatchField "$logRecord" output-file )"
 	if [ ! -f "$logPath" ] ; then
@@ -366,7 +366,7 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 			done <<< "$registryRun"
 			if [ -z "$logPath" ] ; then
 				case "$registryRun" in
-					error*) printf 'ERROR: %s\n' "$( LC_ALL=C sed -n 's/^error //p' <<< "$registryRun" )" ; return 0 ;;
+					error*) printf 'ERROR: %s\n' "$( sed -n 's/^error //p' <<< "$registryRun" )" ; return 0 ;;
 					'') printf 'ERROR: no dispatch item matches handle %s in any board state under %s, and no spawn record under %s/.local/agents/spawned names it as its own run or as the session it joined, so it is neither a run this workspace lists nor a log. Nothing was read, and no output is implied to be absent.\n' "$toolHandle" "$MDAT_DATA_ROOT" "$MMDAPP" ; return 0 ;;
 					*) printf 'ERROR: no dispatch item matches handle %s in any board state under %s, so it was looked for in %s, and that run names no log that exists: the log is absent rather than unread.\n' "$toolHandle" "$MDAT_DATA_ROOT" "$logHow" ; return 0 ;;
 				esac
@@ -465,14 +465,14 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		printf 'ERROR: task_id is required: the spawn-id of the run, which ListAgents prints, or the dispatch item filename, which the Agent result names as DISPATCH_ITEM. Nothing was signalled.\n' ; return 0
 	fi
 	stopItems="$( AgentsHarnessDispatchItemPath "$toolHandle" every )"
-	itemPath="$( LC_ALL=C sed -n 's/^file //p' <<< "$stopItems" )"
+	itemPath="$( sed -n 's/^file //p' <<< "$stopItems" )"
 	if [ -z "$itemPath" ] ; then
 		## The item of the run that has this id as its own, never the first that holds it.
-		stopNamed="$( LC_ALL=C sed -n 's/^own //p' <<< "$stopItems" )"
-		[ -n "$stopNamed" ] || stopNamed="$( LC_ALL=C sed -n 's/^sole //p' <<< "$stopItems" )"
+		stopNamed="$( sed -n 's/^own //p' <<< "$stopItems" )"
+		[ -n "$stopNamed" ] || stopNamed="$( sed -n 's/^sole //p' <<< "$stopItems" )"
 		case "$stopNamed" in
 			*$'\n'*)
-				printf 'ERROR: %s dispatch item(s) name %s as their own run: %s. Pass the filename of the one to stop as task_id. Nothing was signalled.\n' "$( LC_ALL=C awk '$0 != "" { itemCount++ ; } END { print itemCount + 0 ; }' <<< "$stopNamed" )" "$toolHandle" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
+				printf 'ERROR: %s dispatch item(s) name %s as their own run: %s. Pass the filename of the one to stop as task_id. Nothing was signalled.\n' "$( awk '$0 != "" { itemCount++ ; } END { print itemCount + 0 ; }' <<< "$stopNamed" )" "$toolHandle" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
 			;;
 		esac
 		itemPath="$stopNamed"
@@ -483,9 +483,9 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		AgentsSessionRunRecordInto stopRecord "$toolHandle" || :
 		if [ -z "$stopRecord" ] ; then
 			## Items that name it only as the session they joined: no run of its own.
-			stopNamed="$( LC_ALL=C sed -n 's/^shared //p' <<< "$stopItems" )"
+			stopNamed="$( sed -n 's/^shared //p' <<< "$stopItems" )"
 			if [ -n "$stopNamed" ] ; then
-				printf 'ERROR: %s is the session id of %s dispatch item(s), and no item and no spawn record has it as its own run: %s. Pass the filename of the one to stop, or its spawn-id, as task_id. Nothing was signalled.\n' "$toolHandle" "$( LC_ALL=C awk '$0 != "" { itemCount++ ; } END { print itemCount + 0 ; }' <<< "$stopNamed" )" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
+				printf 'ERROR: %s is the session id of %s dispatch item(s), and no item and no spawn record has it as its own run: %s. Pass the filename of the one to stop, or its spawn-id, as task_id. Nothing was signalled.\n' "$toolHandle" "$( awk '$0 != "" { itemCount++ ; } END { print itemCount + 0 ; }' <<< "$stopNamed" )" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
 			fi
 			printf 'ERROR: no dispatch item matches handle %s in any board state under %s, and no spawn record under %s names it as its spawn-id. A run is reached by its dispatch item, or by the spawn-id ListAgents prints for it, and this handle is neither, so nothing was signalled.\n' "$toolHandle" "$MDAT_DATA_ROOT" "${MMDAPP:-<no MMDAPP>}/.local/agents/spawned" ; return 0
 		fi

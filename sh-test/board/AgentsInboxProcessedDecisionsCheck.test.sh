@@ -49,14 +49,14 @@ rigWhere(){ ## prints the item's live path, incoming or processed
 	fi
 }
 rigDecisions(){ ## item file -> its Decisions section lines, in file order
-	LC_ALL=C awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1" 2>/dev/null
+	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1" 2>/dev/null
 }
 ## A fresh note carrying one recorded decision line.
 rigSeeded(){ ## item stamp, decision text
 	rigItem="note-20261101T${1}Z-rig.md"
 	rigRun "seed-$1" --upsert-inbox-note "$rigItem" --from-member "$rigMember" <<< "$( printf -- '---\ntype: note\nowner: %s\n---\n\n# Note: rig\n\nBody of %s.\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-11-01T12:00Z magic-developer resolved: %s\n' "$rigMember" "${rigItem%.md}" "${rigItem%.md}" "$2" )"
 	[ "$rigRc" = 0 ] || rigRefuse "the seed note of $rigItem failed: $( cat "$rigOut/seed-$1.err" )"
-	[ "$( rigDecisions "$( rigWhere )" | LC_ALL=C grep -c -F -- "$2" )" = 1 ] \
+	[ "$( rigDecisions "$( rigWhere )" | grep -c -F -- "$2" )" = 1 ] \
 		|| rigRefuse "the seed decision of $rigItem cannot be read back -- the rig cannot see its own subject"
 }
 rigNoteDoc(){ ## body text, [decisions-block text]
@@ -68,38 +68,38 @@ echo "== 1. the unguarded call: --mark-inbox-processed carrying a whole new body
 rigSeeded 1200 "RIG-NOTE-DECISION-A must stand."
 rigRun m1 --mark-inbox-processed "$rigItem" --upsert-from-stdin <<< "$( rigNoteDoc "Second body line." )"
 rigAssert "the mark succeeds"                        "$rigRc" 0
-rigAssert "the new body line is stored"              "$( LC_ALL=C grep -c '^Second body line\.$' "$( rigWhere )" )" 1
-rigAssert "CLAIM 1: the decision stands"             "$( rigDecisions "$( rigWhere )" | LC_ALL=C grep -c 'RIG-NOTE-DECISION-A must stand\.' )" 1
-rigAssert "one Decisions section only"               "$( LC_ALL=C grep -c '^## Decisions' "$( rigWhere )" )" 1
+rigAssert "the new body line is stored"              "$( grep -c '^Second body line\.$' "$( rigWhere )" )" 1
+rigAssert "CLAIM 1: the decision stands"             "$( rigDecisions "$( rigWhere )" | grep -c 'RIG-NOTE-DECISION-A must stand\.' )" 1
+rigAssert "one Decisions section only"               "$( grep -c '^## Decisions' "$( rigWhere )" )" 1
 
 echo "== 2. a body that carries a decision line of its own =="
 rigSeeded 1201 "RIG-NOTE-DECISION-B must stand."
 rigRun m2 --mark-inbox-processed "$rigItem" --upsert-from-stdin <<< "$( rigNoteDoc "Third body line." "- 2026-11-01T13:00Z magic-developer clarification: RIG-NOTE-DECISION-C new line." )"
 rigAssert "the mark succeeds"                        "$rigRc" 0
-rigAssert "CLAIM 2: the carried line is stored"      "$( rigDecisions "$( rigWhere )" | LC_ALL=C grep -c 'RIG-NOTE-DECISION-C new line\.' )" 1
-rigAssert "CLAIM 3: merging keeps B"                 "$( rigDecisions "$( rigWhere )" | LC_ALL=C grep -c 'RIG-NOTE-DECISION-B must stand\.' )" 1
+rigAssert "CLAIM 2: the carried line is stored"      "$( rigDecisions "$( rigWhere )" | grep -c 'RIG-NOTE-DECISION-C new line\.' )" 1
+rigAssert "CLAIM 3: merging keeps B"                 "$( rigDecisions "$( rigWhere )" | grep -c 'RIG-NOTE-DECISION-B must stand\.' )" 1
 
 echo "== 3. a patch that rewrites a decision line =="
 rigSeeded 1202 "RIG-NOTE-DECISION-D must stand."
 rigRun m3 --mark-inbox-processed "$rigItem" --edit-patch-from-stdin <<< '[{"old":"RIG-NOTE-DECISION-D must stand.","new":"RIG-NOTE-DECISION-D was reworded."}]'
 rigAssert "CLAIM 4: the patch is refused"            "$( [ "$rigRc" -ne 0 ] && printf refused || printf taken )" refused
-rigAssert "CLAIM 5: the refusal names the line"      "$( LC_ALL=C grep -c 'RIG-NOTE-DECISION-D must stand\.' "$rigOut/m3.err" )" 1
-rigAssert "the original line still stands"           "$( rigDecisions "$( rigWhere )" | LC_ALL=C grep -c 'RIG-NOTE-DECISION-D must stand\.' )" 1
-rigAssert "and the rewording was not written"        "$( LC_ALL=C grep -c 'RIG-NOTE-DECISION-D was reworded\.' "$( rigWhere )" )" 0
+rigAssert "CLAIM 5: the refusal names the line"      "$( grep -c 'RIG-NOTE-DECISION-D must stand\.' "$rigOut/m3.err" )" 1
+rigAssert "the original line still stands"           "$( rigDecisions "$( rigWhere )" | grep -c 'RIG-NOTE-DECISION-D must stand\.' )" 1
+rigAssert "and the rewording was not written"        "$( grep -c 'RIG-NOTE-DECISION-D was reworded\.' "$( rigWhere )" )" 0
 
 echo "== 4. CONTROL DIRECTION: a patch of ordinary body text =="
 rigSeeded 1203 "RIG-NOTE-DECISION-E must stand."
 rigRun m4 --mark-inbox-processed "$rigItem" --edit-patch-from-stdin <<< '[{"old":"Body of note-20261101T1203Z-rig.","new":"A patched body line."}]'
 rigAssert "a body patch is accepted"                 "$rigRc" 0
-rigAssert "the patched line is stored"               "$( LC_ALL=C grep -c '^A patched body line\.$' "$( rigWhere )" )" 1
-rigAssert "and the decision survives that patch"     "$( rigDecisions "$( rigWhere )" | LC_ALL=C grep -c 'RIG-NOTE-DECISION-E must stand\.' )" 1
+rigAssert "the patched line is stored"               "$( grep -c '^A patched body line\.$' "$( rigWhere )" )" 1
+rigAssert "and the decision survives that patch"     "$( rigDecisions "$( rigWhere )" | grep -c 'RIG-NOTE-DECISION-E must stand\.' )" 1
 
 echo "== 5. CONTROL DIRECTION: a plain mark, which writes no body of its own =="
 rigSeeded 1204 "RIG-NOTE-DECISION-F must stand."
 rigRun m5 --mark-inbox-processed "$rigItem"
 rigAssert "a plain mark succeeds"                    "$rigRc" 0
-rigAssert "the stamp is written"                     "$( LC_ALL=C awk 'NR == 1 { next ; } $0 == "---" { exit ; } index($0, "processed-at: ") == 1 { print 1 ; exit ; }' "$( rigWhere )" )" 1
-rigAssert "and the decision stands"                  "$( rigDecisions "$( rigWhere )" | LC_ALL=C grep -c 'RIG-NOTE-DECISION-F must stand\.' )" 1
+rigAssert "the stamp is written"                     "$( awk 'NR == 1 { next ; } $0 == "---" { exit ; } index($0, "processed-at: ") == 1 { print 1 ; exit ; }' "$( rigWhere )" )" 1
+rigAssert "and the decision stands"                  "$( rigDecisions "$( rigWhere )" | grep -c 'RIG-NOTE-DECISION-F must stand\.' )" 1
 
 printf '\n'
 if [ "$rigFail" -ne 0 ] ; then

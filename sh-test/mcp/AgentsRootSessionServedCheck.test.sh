@@ -261,9 +261,9 @@ rigSpawnRecords(){ ## workspace -- how many CONSOLE RUN records it holds
 	local rigSpawnOne=""
 	for rigSpawnOne in "$1/.local/agents/spawned"/*/*.spawn.md ; do
 		[ -f "$rigSpawnOne" ] || continue
-		LC_ALL=C grep -q -x -F 'start-context: root-harness' "$rigSpawnOne" && continue
+		grep -q -x -F 'start-context: root-harness' "$rigSpawnOne" && continue
 		printf 'x\n'
-	done | LC_ALL=C grep -c . || :
+	done | grep -c . || :
 }
 rigCount(){ ## file, pattern -- matching lines, 0 when the file is absent
 	local rigCountText=""
@@ -321,7 +321,7 @@ rigAssert "the catalogue after the mint carries CheckList" "$( rigLists "$rigLis
 rigAssert "the tool block is byte-identical before and after the mint" \
 	"$( rigSlice "$rigListAfter" result raw )" "$( rigSlice "$rigListBefore" result raw )"
 rigAssert "the mint announced no catalogue change: the block is static" \
-	"$( LC_ALL=C grep -c 'notifications/tools/list_changed' "$rigWireFile" )" 0
+	"$( grep -c 'notifications/tools/list_changed' "$rigWireFile" )" 0
 
 ## S1: the call runs as the session the server carries. The place of a root session's
 ## checklist is its own session folder, sessions/<id>, and the served identity is the root
@@ -373,7 +373,7 @@ rigAssert "a call after the mint runs with that sandbox named" \
 rigAssert "no console run: the workspace holds no spawn record" "$( rigSpawnRecords "$rigWs" )" 0
 rigAssert "no session thread was opened" "$( [ ! -e "$( rigSessionDir "$rigWs" "$rigSession" )/session.thread" ] && printf yes || printf no )" yes
 rigAssert "no Slack message was posted by the calls" "$( rigCount "$rigSlack/calls" 'chat.postMessage' )" 0
-rigAssert "no board item was written" "$( find "$rigWs" -path '*/board/*' -type f 2> /dev/null | LC_ALL=C grep -c . )" 0
+rigAssert "no board item was written" "$( find "$rigWs" -path '*/board/*' -type f 2> /dev/null | grep -c . )" 0
 rigAssert "the calls wrote into the session folder only, as their own session record" \
 	"$( [ -f "$( rigSessionDir "$rigWs" "$rigSession" )/root-session.token" ] && printf yes || printf no )" yes
 
@@ -456,7 +456,7 @@ rigAssert "with no session an execute call sees no session id" "$( rigLine "$( r
 rigAssert "ToolSearch finds CheckList with no session" \
 	"$( rigHolds "$( rigText "$rigSearchEmpty" )" '"name":"CheckList"' )" yes
 rigAssert "no session folder was made" \
-	"$( find "$rigWsEmpty/.local/agents/sessions" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | LC_ALL=C grep -c . )" 0
+	"$( find "$rigWsEmpty/.local/agents/sessions" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | grep -c . )" 0
 rigAssert "no console run: no spawn record was made" "$( rigSpawnRecords "$rigWsEmpty" )" 0
 
 ## ---- D7: reached through another MCP server, the served list is exactly `execute` ----
@@ -473,7 +473,7 @@ rigWireMarked="$rigTmp/marked.wire"
 rigListMarked="$( rigReply "$rigWireMarked" 2 )"
 rigAssert "the marked server answered tools/list" "$( rigAnswered "$rigListMarked" )" yes
 rigAssert "reached through another server, exactly one tool is served" \
-	"$( rigTools "$rigListMarked" | LC_ALL=C grep -c . )" 1
+	"$( rigTools "$rigListMarked" | grep -c . )" 1
 rigAssert "that one tool is execute" "$( rigTools "$rigListMarked" | head -n 1 )" execute
 rigAssert "RootSession is absent there: the whole floor is" "$( rigLists "$rigListMarked" RootSession )" no
 rigAssert "CheckList is absent there: the whole floor is" "$( rigLists "$rigListMarked" CheckList )" no
@@ -487,7 +487,7 @@ rigWireOut="$( rigQuiet "$rigWsEmpty" bash -c '. "$1" ; printf "%s" "$harnessToo
 rigAssert "the wire the model path sources declares CheckList" \
 	"$( rigHolds "$rigWireOut" '{"type":"function","function":{"name":"CheckList",' )" yes
 rigAssert "the harness's model-path filter no longer drops it" \
-	"$( LC_ALL=C grep -c 'grep -v -F .{\"type\":\"function\",\"function\":{\"name\":\"CheckList\",' "$rigHarness" )" 0
+	"$( grep -c 'grep -v -F .{\"type\":\"function\",\"function\":{\"name\":\"CheckList\",' "$rigHarness" )" 0
 rigPlaceOut="$( rigQuiet "$rigWsEmpty" bash "$rigHarness" --intern-checklist-place < /dev/null 2> /dev/null )" || :
 rigAssert "with no session the harness knows no place for it" \
 	"$( rigHolds "$rigPlaceOut" 'this call belongs to no session yet' )" yes

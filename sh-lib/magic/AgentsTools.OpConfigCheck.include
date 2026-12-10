@@ -67,7 +67,7 @@
 			while IFS= read -r stateReflectLine ; do
 				[ -n "$stateReflectLine" ] || continue
 				echo "REFLECT_MODELS: WARN"
-				echo "  warn: the ${stateReflectLine%% *} half is selected and this workspace lacks: $( printf '%s' "${stateReflectLine#* }" | LC_ALL=C sed 's/ /, /g' )"
+				echo "  warn: the ${stateReflectLine%% *} half is selected and this workspace lacks: $( printf '%s' "${stateReflectLine#* }" | sed 's/ /, /g' )"
 				echo "  fix:  DistroAgentsTools.fn.sh --owner-setup-reflection --apply"
 			done <<< "$( AgentsToolsReflectHalfLacks "$stateReflectModel" )"
 		fi

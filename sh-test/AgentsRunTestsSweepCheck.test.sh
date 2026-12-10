@@ -59,16 +59,16 @@ done
 bash -c "sleep 300 ; : $rigRigs/BusyCheck.eeeeeeee" < /dev/null > /dev/null 2>&1 &
 rigBusyPid=$!
 rigWaited=0
-while [ "$rigWaited" -lt 20 ] && ! ps -A -ww -o args= 2> /dev/null | LC_ALL=C grep -q -F "$rigRigs/BusyCheck.eeeeeeee" ; do sleep 0.25 ; rigWaited=$(( rigWaited + 1 )) ; done
+while [ "$rigWaited" -lt 20 ] && ! ps -A -ww -o args= 2> /dev/null | grep -q -F "$rigRigs/BusyCheck.eeeeeeee" ; do sleep 0.25 ; rigWaited=$(( rigWaited + 1 )) ; done
 ## The grep that reads the list names the rig in its own arguments too, so the control asks for one process at least.
-rigAssert "control: a live process names the busy rig" "$( [ "$( ps -A -ww -o args= 2> /dev/null | LC_ALL=C grep -c -F "$rigRigs/BusyCheck.eeeeeeee" )" -ge 1 ] && printf named || printf none )" named
+rigAssert "control: a live process names the busy rig" "$( [ "$( ps -A -ww -o args= 2> /dev/null | grep -c -F "$rigRigs/BusyCheck.eeeeeeee" )" -ge 1 ] && printf named || printf none )" named
 
 rigSweep(){ ## the form, then the hours -- the runner's output in rigOut, its rc in rigRc
 	rigOut="$( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash "$rigRunner" "$1" "$2" 2>&1 )" ; rigRc=$?
 	rigOut="${rigOut//$rigRigs\//}"
 }
 rigSaid(){ ## a text -- the count of the runner's lines holding it
-	printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- "$1"
+	printf '%s\n' "$rigOut" | grep -c -F -- "$1"
 }
 
 echo "-- 1. the list form names what would go and removes nothing --"
@@ -77,7 +77,7 @@ rigAssert "rc 0, and the old, frozen and busy-named rigs are listed as would-rem
 rigAssert "the busy rig and the link rig are kept, each with its reason" "$( rigSaid 'kept, a process names it: BusyCheck.eeeeeeee' ):$( rigSaid 'kept, a link in it reaches a source tree: LinkCheck.cccccccc' )" "1:1"
 rigAssert "the young rig is neither listed nor kept-with-reason, and the file is named as no rig folder" "$( rigSaid 'YoungCheck.bbbbbbbb' ):$( rigSaid 'kept, no rig folder: stray.out' )" "0:1"
 rigAssert "the summary counts two to remove, two kept, one young" "$( rigSaid '2 rig(s) would be removed, 2 kept (a process or a link), 1 younger than 24 hour(s)' )" 1
-rigAssert "every folder is still there after the list" "$( ls -1 "$rigRigs" | LC_ALL=C grep -c . )" 6
+rigAssert "every folder is still there after the list" "$( ls -1 "$rigRigs" | grep -c . )" 6
 
 echo "-- 2. the removing form removes the old and the frozen rig --"
 rigSweep --sweep-rigs 24
@@ -94,7 +94,7 @@ rigAssert "the source tree the link reaches is intact" "$( [ -d "$rigOrigin/myx/
 echo "-- 4. a file that is no rig folder is left, and a word for the hours is refused --"
 rigAssert "the stray file is still there" "$( [ -f "$rigRigs/stray.out" ] && printf there || printf gone )" there
 rigSweep --sweep-rigs x
-rigAssert "a word where the hours should be is refused, rc 1, nothing removed" "$rigRc:$( rigSaid 'takes a number of hours: x' ):$( ls -1 "$rigRigs" | LC_ALL=C grep -c . )" "1:1:4"
+rigAssert "a word where the hours should be is refused, rc 1, nothing removed" "$rigRc:$( rigSaid 'takes a number of hours: x' ):$( ls -1 "$rigRigs" | grep -c . )" "1:1:4"
 
 echo "-- 5. a check's rig under .local/temp is swept, and nothing else there --"
 rigTemp="$rigWs/.local/temp"

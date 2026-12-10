@@ -75,13 +75,13 @@ rigAssert "each machine wrote the refusal log and the declaration log under its 
 	"$( rigFiles host-a refusal )|$( rigFiles host-b refusal )|$( rigFiles host-a declaration )|$( rigFiles host-b declaration )" \
 	"refusal-${rigDay}T0000Z-host-a-output-style.md |refusal-${rigDay}T0000Z-host-b-output-style.md |declaration-${rigDay}T0000Z-host-a-output-style.md |declaration-${rigDay}T0000Z-host-b-output-style.md "
 rigAssert "a file holds the rows of its own machine: a's refusals 2 of rig-a and none of rig-b; b's 3 of rig-b and none of rig-a" \
-	"$( cat "$rigTmp/clone-host-a/audit/refusal-${rigDay}T0000Z-host-a-output-style.md" | LC_ALL=C grep -c '	rig-a	' || : ):$( cat "$rigTmp/clone-host-a/audit/refusal-${rigDay}T0000Z-host-a-output-style.md" | LC_ALL=C grep -c '	rig-b	' || : ):$( cat "$rigTmp/clone-host-b/audit/refusal-${rigDay}T0000Z-host-b-output-style.md" | LC_ALL=C grep -c '	rig-b	' || : ):$( cat "$rigTmp/clone-host-b/audit/refusal-${rigDay}T0000Z-host-b-output-style.md" | LC_ALL=C grep -c '	rig-a	' || : )" "2:0:3:0"
+	"$( cat "$rigTmp/clone-host-a/audit/refusal-${rigDay}T0000Z-host-a-output-style.md" | grep -c '	rig-a	' || : ):$( cat "$rigTmp/clone-host-a/audit/refusal-${rigDay}T0000Z-host-a-output-style.md" | grep -c '	rig-b	' || : ):$( cat "$rigTmp/clone-host-b/audit/refusal-${rigDay}T0000Z-host-b-output-style.md" | grep -c '	rig-b	' || : ):$( cat "$rigTmp/clone-host-b/audit/refusal-${rigDay}T0000Z-host-b-output-style.md" | grep -c '	rig-a	' || : )" "2:0:3:0"
 
 echo "-- 2. the clones merge without a conflict, and the union holds every row --"
 git -C "$rigTmp/clone-host-a" push -q origin HEAD 2> /dev/null || rigRefuse "host-a could not push"
 rigPullRc=0
 git -C "$rigTmp/clone-host-b" pull -q --no-rebase --no-edit origin "$rigBranch" > /dev/null 2>&1 || rigPullRc=$?
-rigAssert "host-b pulls what host-a pushed with no conflict and no merge left open" "$rigPullRc:$( [ -e "$rigTmp/clone-host-b/.git/MERGE_HEAD" ] && printf open || printf closed ):$( git -C "$rigTmp/clone-host-b" diff --name-only --diff-filter=U | LC_ALL=C grep -c . || : )" "0:closed:0"
+rigAssert "host-b pulls what host-a pushed with no conflict and no merge left open" "$rigPullRc:$( [ -e "$rigTmp/clone-host-b/.git/MERGE_HEAD" ] && printf open || printf closed ):$( git -C "$rigTmp/clone-host-b" diff --name-only --diff-filter=U | grep -c . || : )" "0:closed:0"
 rigAssert "the union of the day's files holds every row of both machines: 5 refusals, 3 declarations" \
 	"$( rigRows host-b refusal rig-a ) + $( rigRows host-b refusal rig-b ) : $( rigRows host-b declaration rig-a ) + $( rigRows host-b declaration rig-b )" "2 + 3 : 2 + 1"
 
@@ -101,12 +101,12 @@ git -C "$rigTmp/clone-host-b" merge --abort > /dev/null 2>&1 || :
 echo "-- 4. the declaration queue is the union of the day's files --"
 rigQueue="$rigTmp/clone-host-a/audit"
 rm -f "$rigQueue/declaration-${rigDay}T0000Z-"*
-LC_ALL=C awk 'BEGIN { for ( n = 1 ; n <= 600 ; n++ ) printf "row\n" ; }' > "$rigQueue/declaration-${rigDay}T0000Z-output-style.md"
-LC_ALL=C awk 'BEGIN { for ( n = 1 ; n <= 399 ; n++ ) printf "row\n" ; }' > "$rigQueue/declaration-${rigDay}T0000Z-host-b-output-style.md"
+awk 'BEGIN { for ( n = 1 ; n <= 600 ; n++ ) printf "row\n" ; }' > "$rigQueue/declaration-${rigDay}T0000Z-output-style.md"
+awk 'BEGIN { for ( n = 1 ; n <= 399 ; n++ ) printf "row\n" ; }' > "$rigQueue/declaration-${rigDay}T0000Z-host-b-output-style.md"
 rigWrite host-a declaration rig-a 1
-rigAssert "999 rows between a file of the days before the change and another machine's file: a declaration is still taken" "$rigWriteRc:$( LC_ALL=C grep -c 'THE DECLARATION QUEUE IS FULL' "$rigTmp/write.err" || : )" "0:0"
+rigAssert "999 rows between a file of the days before the change and another machine's file: a declaration is still taken" "$rigWriteRc:$( grep -c 'THE DECLARATION QUEUE IS FULL' "$rigTmp/write.err" || : )" "0:0"
 rigWrite host-a declaration rig-a 1
-rigAssert "1000 rows or more across the files: it is refused, nothing is sent, and the error says why" "$rigWriteRc:$( LC_ALL=C grep -c 'THE DECLARATION QUEUE IS FULL' "$rigTmp/write.err" || : )" "1:1"
+rigAssert "1000 rows or more across the files: it is refused, nothing is sent, and the error says why" "$rigWriteRc:$( grep -c 'THE DECLARATION QUEUE IS FULL' "$rigTmp/write.err" || : )" "1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ OUTPUT STYLE HOST FILES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

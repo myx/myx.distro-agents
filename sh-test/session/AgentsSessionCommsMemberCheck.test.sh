@@ -12,9 +12,9 @@ set -u
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigInclude="$( LC_ALL=C grep -l -E '^AgentsToolsSessionCommsMember\(\)[{]' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+rigInclude="$( grep -l -E '^AgentsToolsSessionCommsMember\(\)[{]' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
 case "$rigInclude" in ''|*$'\n'*) rigRefuse "AgentsToolsSessionCommsMember is defined in no one include of sh-lib/*/: ${rigInclude:-none}" ;; esac
-rigLift="$( LC_ALL=C awk '
+rigLift="$( awk '
 	/^AgentsToolsSessionCommsMember\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }

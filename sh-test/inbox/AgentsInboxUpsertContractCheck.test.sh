@@ -40,7 +40,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSaid(){ ## fixed text -- yes where the last call's output holds it
-	LC_ALL=C grep -q -F -- "$1" "$rigTmp/out" && printf yes || printf no
+	grep -q -F -- "$1" "$rigTmp/out" && printf yes || printf no
 }
 rigIn(){ ## member, item filename -- yes where it is in that inbox, incoming/ or processed/
 	[ -f "$rigData/inboxes/$1/incoming/$2" ] || [ -f "$rigData/inboxes/$1/processed/$2" ] && printf yes || printf no
@@ -134,7 +134,7 @@ rigOld="$rigData/inboxes/magic-coordinator/incoming/note-20261118T2113Z-rig-put-
 printf -- '---\ntype: note\nfrom: magic-coordinator\nowner: magic-coordinator\n---\n\nOld.\n' > "$rigOld" || rigRefuse "could not plant the stored item $rigOld"
 printf -- '---\ntype: note\nfrom: magic-coordinator\nowner: magic-coordinator\nstate: rig-running\n---\n\nOld, updated.\n' > "$rigTmp/put-old.md"
 rigPut note-20261118T2113Z-rig-put-old.md "$rigTmp/put-old.md"
-rigAssert "control: a stored note that lacks keys stays writable" "$rigRc:$( LC_ALL=C grep -c -F 'Old, updated.' "$rigOld" )" "0:1"
+rigAssert "control: a stored note that lacks keys stays writable" "$rigRc:$( grep -c -F 'Old, updated.' "$rigOld" )" "0:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INBOX UPSERT CONTRACT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

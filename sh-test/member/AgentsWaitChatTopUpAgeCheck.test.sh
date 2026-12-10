@@ -51,10 +51,10 @@ rigTopUp(){ ## seconds since the last top-up, seconds since the thread's newest 
 			AgentsWaitChatTopUp rig-member rig-session "CRIG00001:$rigTs" "$rigRecord.out"
 		' _ "$rigInclude" "$rigClock" > /dev/null 2>&1
 	)
-	LC_ALL=C grep -c '^read$' "$topRecord" 2> /dev/null | LC_ALL=C tr -d ' '
+	grep -c '^read$' "$topRecord" 2> /dev/null | LC_ALL=C tr -d ' '
 }
 rigMoved(){ ## the same row's record: what the pointer was set to
-	LC_ALL=C sed -n 's/^pointer //p' "$rigTmp/record.$$.$1.$2" 2> /dev/null
+	sed -n 's/^pointer //p' "$rigTmp/record.$$.$1.$2" 2> /dev/null
 }
 
 echo "-- 1. a quiet session is weighed again after 3 seconds, and not after 2 --"

@@ -104,13 +104,13 @@ rigAssert "it joins the session it inherited, and its own run id is not that ses
 rigAssert "the chapter is written from the joining member and its description" \
 	"$( rigChapter "$rigSessionId" )" "magic-coordinator: the inherited stage"
 rigAssert "its list holds the item its brief states" \
-	"$( rigList magic-coordinator | LC_ALL=C grep -c -x -F -- '- [ ] RIG-INHERIT-STEP' )" 1
+	"$( rigList magic-coordinator | grep -c -x -F -- '- [ ] RIG-INHERIT-STEP' )" 1
 rigAssert "and the item its argument states" \
-	"$( rigList magic-coordinator | LC_ALL=C grep -c -x -F -- '- [ ] RIG-INHERIT-ARG' )" 1
+	"$( rigList magic-coordinator | grep -c -x -F -- '- [ ] RIG-INHERIT-ARG' )" 1
 rigAssert "and the routine's steps stated for all participants" \
-	"$( rigList magic-coordinator | LC_ALL=C grep -c -x -e '- \[ \] rig-shared-work' -e '- \[ \] rig-shared-close' )" 2
+	"$( rigList magic-coordinator | grep -c -x -e '- \[ \] rig-shared-work' -e '- \[ \] rig-shared-close' )" 2
 rigAssert "and no step the executor alone runs" \
-	"$( rigList magic-coordinator | LC_ALL=C grep -c -x -e '- \[ \] rig-lead' -e '- \[ \] rig-dispatch' -e '- \[ \] rig-close' )" 0
+	"$( rigList magic-coordinator | grep -c -x -e '- \[ \] rig-lead' -e '- \[ \] rig-dispatch' -e '- \[ \] rig-close' )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ THIS SPAWN INHERITED JOIN CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

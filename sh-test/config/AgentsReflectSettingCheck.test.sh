@@ -49,7 +49,7 @@ rigRun(){ ## args -- the call's whole output, both streams, the startup lines le
 		-u CONFLUENCE_SITE -u CONFLUENCE_USER -u CONFLUENCE_API_TOKEN -u REFLECT_MODELS \
 		PATH="$rigBin:$PATH" MDAT_SKILLSET_ROOT="$rigTmp/skills" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash "$rigTool" "$@" 2>&1 )" || runRc=$?
-	printf '%s\n' "$runOut" | LC_ALL=C sed -e '/^SystemContext: init: /d' -e '/^AgentsContext\.SetInputSpec: /d'
+	printf '%s\n' "$runOut" | sed -e '/^SystemContext: init: /d' -e '/^AgentsContext\.SetInputSpec: /d'
 	return "$runRc"
 }
 rigRc(){ ## args -- the status of that call, its output thrown away
@@ -91,40 +91,40 @@ rigExpect "and reads back as it was stored" \
 	"$( rigRun --agents-config-option magic-team --select REFLECT_MODELS )" "jira+confluence"
 rigScope "$HALF_BASE"
 rigExpect "a board position that is none of the three is refused at write" \
-	"$( rigRun --agents-config-option magic-team --upsert REFLECT_MODELS 'asana+none' | LC_ALL=C grep -c 'board position is none, jira or trello' )" "1"
+	"$( rigRun --agents-config-option magic-team --upsert REFLECT_MODELS 'asana+none' | grep -c 'board position is none, jira or trello' )" "1"
 rigEqual "and nothing was written" "$( rigHolds REFLECT_MODELS )" "0"
 rigExpect "a documents position that is none of the three is refused at write" \
-	"$( rigRun --agents-config-option magic-team --upsert REFLECT_MODELS 'none+notion' | LC_ALL=C grep -c 'documents position is none, confluence or google-docs' )" "1"
+	"$( rigRun --agents-config-option magic-team --upsert REFLECT_MODELS 'none+notion' | grep -c 'documents position is none, confluence or google-docs' )" "1"
 rigEqual "and nothing was written there either" "$( rigHolds REFLECT_MODELS )" "0"
 rigExpect "a value naming no position is refused, so a typo cannot make a third model" \
-	"$( rigRun --agents-config-option magic-team --upsert REFLECT_MODELS 'jira' | LC_ALL=C grep -c 'is <board>+<documents>, or none' )" "1"
+	"$( rigRun --agents-config-option magic-team --upsert REFLECT_MODELS 'jira' | grep -c 'is <board>+<documents>, or none' )" "1"
 rigExpect "none stores, and reads back as both halves off" \
 	"$( rigRun --agents-config-option magic-team --upsert REFLECT_MODELS 'none' ; rigRun --agents-config-option magic-team --select REFLECT_MODELS )" "none"
 rigExpect "none+google-docs stores, which is the documents-only state" \
 	"$( rigRun --agents-config-option magic-team --upsert REFLECT_MODELS 'none+google-docs' ; rigRun --agents-config-option magic-team --select REFLECT_MODELS )" "none+google-docs"
 rigExpect "a value given on stdin passes the same two lists" \
-	"$( printf 'trello+pager' | rigRun --agents-config-option magic-team --upsert-from-stdin REFLECT_MODELS | LC_ALL=C grep -c 'documents position' )" "1"
+	"$( printf 'trello+pager' | rigRun --agents-config-option magic-team --upsert-from-stdin REFLECT_MODELS | grep -c 'documents position' )" "1"
 
 echo "-- 2. the fault line: one warning for a selected half the workspace lacks, silence otherwise --"
 rigScope "$HALF_BASE" 'REFLECT_MODELS=jira+confluence' "${CONFLUENCE_KEYS[@]}"
 rigCheckA="$( rigRun --config-check )"
 rigEqual "exactly one reflection warning, for the one half that is short" \
-	"$( printf '%s\n' "$rigCheckA" | LC_ALL=C grep -c '^REFLECT_MODELS: WARN$' )" "1"
+	"$( printf '%s\n' "$rigCheckA" | grep -c '^REFLECT_MODELS: WARN$' )" "1"
 rigEqual "and it names the four keys that half needs" \
-	"$( printf '%s\n' "$rigCheckA" | LC_ALL=C grep '^  warn: the jira half' | LC_ALL=C grep -c 'JIRA_SITE, JIRA_USER, JIRA_API_TOKEN, REFLECT_JIRA_PROJECT' )" "1"
+	"$( printf '%s\n' "$rigCheckA" | LC_ALL=C grep '^  warn: the jira half' | grep -c 'JIRA_SITE, JIRA_USER, JIRA_API_TOKEN, REFLECT_JIRA_PROJECT' )" "1"
 rigEqual "the confluence half, whole, draws no warning of its own" \
-	"$( printf '%s\n' "$rigCheckA" | LC_ALL=C grep -c 'confluence half' )" "0"
+	"$( printf '%s\n' "$rigCheckA" | grep -c 'confluence half' )" "0"
 rigEqual "a warning never gates the call: the same workspace gives the same status with no reflection line at all" \
 	"$( rigRc --config-check )/$( rigScope "$HALF_BASE" "${CONFLUENCE_KEYS[@]}" "${JIRA_KEYS[@]}" ; rigRc --config-check )" "1/1"
 rigScope "$HALF_BASE" 'REFLECT_MODELS=jira+confluence' "${CONFLUENCE_KEYS[@]}" "${JIRA_KEYS[@]}"
 rigEqual "control: the same model with both halves whole prints no reflection line" \
-	"$( rigRun --config-check | LC_ALL=C grep -c '^REFLECT_MODELS:' )" "0"
+	"$( rigRun --config-check | grep -c '^REFLECT_MODELS:' )" "0"
 rigScope "$HALF_BASE" 'REFLECT_MODELS=none' "${CONFLUENCE_KEYS[@]}" "${JIRA_KEYS[@]}"
 rigEqual "a token with no half is no fault: the model is none and every token is there" \
-	"$( rigRun --config-check | LC_ALL=C grep -c '^REFLECT_MODELS:' )" "0"
+	"$( rigRun --config-check | grep -c '^REFLECT_MODELS:' )" "0"
 rigScope "$HALF_BASE" 'REFLECT_MODELS=jira+gogle-docs' 'JIRA_SITE=rig.atlassian.example'
 rigEqual "a stored value outside the closed lists is reported, never read as a model" \
-	"$( rigRun --config-check | LC_ALL=C grep -c 'no half is read from it' )" "1"
+	"$( rigRun --config-check | grep -c 'no half is read from it' )" "1"
 
 echo "-- 3. the wizard: step 2 lists exactly what is lacking, step 5 writes the model last --"
 rigScope "$HALF_BASE" 'REFLECT_MODELS=jira+confluence' "${CONFLUENCE_KEYS[@]}"
@@ -133,9 +133,9 @@ rigEqual "step 2 names the four keys the jira half lacks, and no fifth" \
 	"$( printf '%s\n' "$rigMissingA" | LC_ALL=C grep '^MISSING: ' | LC_ALL=C tr '\n' ' ' )" \
 	"MISSING: jira JIRA_SITE MISSING: jira JIRA_USER MISSING: jira JIRA_API_TOKEN MISSING: jira REFLECT_JIRA_PROJECT "
 rigEqual "and no key of the confluence half, which is whole" \
-	"$( printf '%s\n' "$rigMissingA" | LC_ALL=C grep -c 'CONFLUENCE' )" "0"
+	"$( printf '%s\n' "$rigMissingA" | grep -c 'CONFLUENCE' )" "0"
 rigEqual "a key missing leaves the step not ready, and the step names four keys" \
-	"$( rigRc --owner-setup-reflection --render-missing )/$( printf '%s\n' "$rigMissingA" | LC_ALL=C grep -c '^MISSING: jira ' )" "1/4"
+	"$( rigRc --owner-setup-reflection --render-missing )/$( printf '%s\n' "$rigMissingA" | grep -c '^MISSING: jira ' )" "1/4"
 rigScope "$HALF_BASE" 'REFLECT_MODELS=jira+confluence' "${CONFLUENCE_KEYS[@]}" "${JIRA_KEYS[@]}"
 rigExpect "a whole model's step 2 says nothing is missing" \
 	"$( rigRun --owner-setup-reflection --render-missing )" "MISSING: none"
@@ -154,7 +154,7 @@ rigEqual "step 4 asked the fake site, so a live read really ran" \
 	"$( [ -s "$rigTmp/curl.calls" ] && printf yes || printf no )" "yes"
 rigEqual "the model line is now stored" "$( rigHolds REFLECT_MODELS )" "1"
 rigEqual "and the apply added that one line, removing nothing" \
-	"$( diff "$rigTmp/scope.before" "$rigScopes/magic-team.agent.env" | LC_ALL=C grep -c '^>' )/$( diff "$rigTmp/scope.before" "$rigScopes/magic-team.agent.env" | LC_ALL=C grep -c '^<' )" "1/0"
+	"$( diff "$rigTmp/scope.before" "$rigScopes/magic-team.agent.env" | grep -c '^>' )/$( diff "$rigTmp/scope.before" "$rigScopes/magic-team.agent.env" | grep -c '^<' )" "1/0"
 
 ## The control that proves step 5 can fail: the site refuses the jira half, so the model is not
 ## written at all and the workspace keeps exactly the file it had.
@@ -176,13 +176,13 @@ echo "-- 4. the shape: one write path, no global out-parameter, and no stray arg
 ## writes it, so nothing of it stands at file scope.
 rigReflectInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.include"
 rigEqual "the include names no variable outside a function: no global carries a value out" \
-	"$( LC_ALL=C grep -c 'agentsReflectStdin' "$rigReflectInclude" )" "0"
+	"$( grep -c 'agentsReflectStdin' "$rigReflectInclude" )" "0"
 rigEqual "a good value on stdin still stores, through the one write path" \
 	"$( printf 'trello+google-docs' | rigRun --agents-config-option magic-team --upsert-from-stdin REFLECT_MODELS ; rigRun --agents-config-option magic-team --select REFLECT_MODELS )" "trello+google-docs"
 rigEqual "and a bad one still leaves the stored value alone" \
 	"$( printf 'trello+pager' | rigRun --agents-config-option magic-team --upsert-from-stdin REFLECT_MODELS > /dev/null ; rigRun --agents-config-option magic-team --select REFLECT_MODELS )" "trello+google-docs"
 rigEqual "the half table is called with the arguments it takes, and no other" \
-	"$( LC_ALL=C grep -c 'AgentsToolsReflectKeyValue "\$setupReflectKey" ""' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Owner.include" )" "0"
+	"$( grep -c 'AgentsToolsReflectKeyValue "\$setupReflectKey" ""' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Owner.include" )" "0"
 
 if [ "$rigFail" = 0 ] ; then printf 'AGENTS_REFLECT_SETTING: OK (%s assertions, offline)\n' "$rigPass" ; exit 0 ; fi
 printf '⛔ AGENTS REFLECT SETTING CHECK FAILED: %s of %s assertion(s)\n' "$rigFail" "$(( rigPass + rigFail ))" ; exit 1

@@ -68,7 +68,7 @@ rigRun(){ ## result prefix, runner arguments... -- the copy's runner on the copy
 	rigCall "$runOut" env MDLT_ORIGIN="$rigCopy" MDLT_OPTION="--run-from-path $rigCopy" bash "$rigTests/AgentsRunTests.sh" "$@"
 }
 rigRan(){ ## test file name -- how many times it ran, by the shared log
-	LC_ALL=C grep -c -x -F -- "RAN $1" "$rigTmp/log" || :
+	grep -c -x -F -- "RAN $1" "$rigTmp/log" || :
 }
 
 echo "-- 1. the runner finds a test in a subfolder of sh-test, and nothing of check-fixtures/ --"
@@ -77,11 +77,11 @@ rigAssert "asked what has passed, it lists the test in sh-test and the one in se
 	"$rigRc [$( LC_ALL=C cut -d' ' -f1 "$rigTmp/p1.out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )]" "0 [RigSub RigTop ]"
 : > "$rigTmp/log"
 rigRun "$rigTmp/r1" RigSub
-rigAssert "the test in the subfolder is run by its name, and passes" "$rigRc $( LC_ALL=C grep -c '^PASS  RigSub ' "$rigTmp/r1.out" ) $( rigRan RigSub.test.sh )" "0 1 1"
+rigAssert "the test in the subfolder is run by its name, and passes" "$rigRc $( grep -c '^PASS  RigSub ' "$rigTmp/r1.out" ) $( rigRan RigSub.test.sh )" "0 1 1"
 : > "$rigTmp/log"
 rigRun "$rigTmp/r2"
 rigAssert "a run with no names runs both tests, each once, and never the fixture" \
-	"$rigRc $( LC_ALL=C grep -c '^PASS  ' "$rigTmp/r2.out" ) $( rigRan RigTop.test.sh ) $( rigRan RigSub.test.sh ) $( rigRan rig-thing.stub.sh )" "0 2 1 1 0"
+	"$rigRc $( grep -c '^PASS  ' "$rigTmp/r2.out" ) $( rigRan RigTop.test.sh ) $( rigRan RigSub.test.sh ) $( rigRan rig-thing.stub.sh )" "0 2 1 1 0"
 
 echo "-- 2. the retest queue takes the test in the subfolder, and its drain runs it --"
 rigCall "$rigTmp/q1" bash "$rigTool" --retest-queue --about rig-copy --by rig-builder --why 'a test in a subfolder, by its name' RigSub
@@ -96,14 +96,14 @@ rigAssert "control: a fixture given as a changed file is a file, not a test" "$r
 : > "$rigTmp/log"
 rigCall "$rigTmp/d1" bash "$rigTool" --retest-drain
 rigAssert "the drain runs the test in the subfolder for the requests that named it, and never the fixture" \
-	"$rigRc $( rigRan RigSub.test.sh ) $( rigRan rig-thing.stub.sh ) $( LC_ALL=C grep -c -F -- "RETEST $rigId2 PASS " "$rigTmp/d1.out" )" "0 1 0 1"
+	"$rigRc $( rigRan RigSub.test.sh ) $( rigRan rig-thing.stub.sh ) $( grep -c -F -- "RETEST $rigId2 PASS " "$rigTmp/d1.out" )" "0 1 0 1"
 
 echo "-- 3. the package: nothing but a check ends in .test.sh, and every check has a name of its own --"
 rigAssert "no fixture of check-fixtures/ ends in .test.sh: each is named by its type" \
 	"$( cd "$rigPackage/sh-test/check-fixtures" && ls | LC_ALL=C grep '\.test\.sh$' | LC_ALL=C tr '\n' ' ' )" ""
-rigAssert "control: check-fixtures/ is read, and holds fixtures" "$( ls "$rigPackage/sh-test/check-fixtures" | LC_ALL=C awk 'END { print ( NR >= 10 ) ? "fixtures" : NR ; }' )" "fixtures"
+rigAssert "control: check-fixtures/ is read, and holds fixtures" "$( ls "$rigPackage/sh-test/check-fixtures" | awk 'END { print ( NR >= 10 ) ? "fixtures" : NR ; }' )" "fixtures"
 rigAssert "no two checks of sh-test and its subfolders share a name" \
-	"$( cd "$rigPackage/sh-test" && ls *.test.sh */*.test.sh 2> /dev/null | LC_ALL=C sed 's|.*/||' | LC_ALL=C sort | LC_ALL=C uniq -d | LC_ALL=C tr '\n' ' ' )" ""
+	"$( cd "$rigPackage/sh-test" && ls *.test.sh */*.test.sh 2> /dev/null | sed 's|.*/||' | LC_ALL=C sort | LC_ALL=C uniq -d | LC_ALL=C tr '\n' ' ' )" ""
 rigAssert "nothing stands in sh-test itself but the runner and its timing instrument: every check is in the folder of the sh-lib system it is about" \
 	"$( cd "$rigPackage/sh-test" && for rigTop in * ; do [ -f "$rigTop" ] && printf '%s ' "$rigTop" ; done )" "AgentsRunTests.sh AgentsSweepTimingInstrument.sh "
 rigAssert "every folder of sh-test but check-fixtures is named after a folder of sh-lib, this package's or the .local package's whose system it checks" \

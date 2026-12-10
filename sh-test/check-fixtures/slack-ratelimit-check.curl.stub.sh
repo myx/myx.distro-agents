@@ -18,7 +18,7 @@ for rigArg in "$@" ; do
 	rigPrevArg="$rigArg"
 done
 printf 'call\n' >> "$RIG_SCENARIO/calls"
-rigCallCount="$( LC_ALL=C awk 'END { print NR ; }' "$RIG_SCENARIO/calls" )"
+rigCallCount="$( awk 'END { print NR ; }' "$RIG_SCENARIO/calls" )"
 rigMode="$( cat "$RIG_SCENARIO/mode" )"
 rigLimited="no"
 case "$rigMode" in

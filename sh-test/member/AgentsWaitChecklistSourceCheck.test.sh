@@ -78,7 +78,7 @@ echo "-- 1. the kind is registered --"
 rigOut="$( rigWait 1 --wait-list-sources )"
 rigAssert "the listing offers the checklist kind" "$( rigHolds "$rigOut" 'checklist	AgentsWaitProbeChecklist' )" "yes"
 rigAssert "and the probe it names is defined in the source" \
-	"$( LC_ALL=C grep -c '^AgentsWaitProbeChecklist(){' "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitLocal.include" 2> /dev/null | LC_ALL=C tr -d ' ' )" "1"
+	"$( grep -c '^AgentsWaitProbeChecklist(){' "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitLocal.include" 2> /dev/null | LC_ALL=C tr -d ' ' )" "1"
 
 ## THE BASELINE IS THE STORED WAIT, NEVER THE CLOCK. A first look at a source with a non-empty baseline takes that look as
 ## the baseline and returns nothing, so an append made while a call is running races that first look: measured, an append
@@ -88,38 +88,38 @@ rigAssert "and the probe it names is defined in the source" \
 echo "-- 2. the control, both directions --"
 printf -- '- [ ] First\n' > "$rigList"
 rigOut="$( rigWait 2 --wait-default --wait-source "checklist:$rigMember" )"
-rigAssert "a first look only stores the baseline" "$( LC_ALL=C head -1 <<< "$rigOut" | LC_ALL=C sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
+rigAssert "a first look only stores the baseline" "$( head -1 <<< "$rigOut" | sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
 rigOut="$( rigWait 2 --wait-continue )"
-rigAssert "and a list that does not change is a TIMEOUT" "$( LC_ALL=C head -1 <<< "$rigOut" | LC_ALL=C sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
+rigAssert "and a list that does not change is a TIMEOUT" "$( head -1 <<< "$rigOut" | sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
 printf -- '- [ ] Second\n' >> "$rigList"
 rigOut="$( rigWait 5 --wait-continue )"
-rigAssert "a line appended after the store is an arrival" "$( LC_ALL=C head -1 <<< "$rigOut" )" "WAIT-RESULT: RECEIVED"
+rigAssert "a line appended after the store is an arrival" "$( head -1 <<< "$rigOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "and it names the source that fired" "$( rigHolds "$rigOut" 'arrived on: checklist:' )" "yes"
 rigAssert "and carries the list as it now stands" \
-	"$( LC_ALL=C grep -c -e 'First' -e 'Second' <<< "$rigOut" )" "2"
+	"$( grep -c -e 'First' -e 'Second' <<< "$rigOut" )" "2"
 rigAssert "each open item on a line of its own kind" \
-	"$( LC_ALL=C grep -c -e '^open	' <<< "$rigOut" )" "2"
+	"$( grep -c -e '^open	' <<< "$rigOut" )" "2"
 
 echo "-- 3. an item past its due time is rendered first --"
 printf -- '- [ ] Later still\n- [ ] Overdue (due: 2020-01-01 00:00 +0000)\n' > "$rigList"
 rigOut="$( rigWait 2 --wait-default --wait-source "checklist:$rigMember" )"
-rigAssert "a new list is an arrival on the stored baseline" "$( LC_ALL=C head -1 <<< "$rigOut" )" "WAIT-RESULT: RECEIVED"
+rigAssert "a new list is an arrival on the stored baseline" "$( head -1 <<< "$rigOut" )" "WAIT-RESULT: RECEIVED"
 rigOut="$( rigWait 2 --wait-continue )"
 rigAssert "and the baseline has moved on, so a quiet continue waits" \
-	"$( LC_ALL=C head -1 <<< "$rigOut" | LC_ALL=C sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
+	"$( head -1 <<< "$rigOut" | sed 's/ (.*//' )" "WAIT-RESULT: TIMEOUT"
 printf -- '- [ ] One more\n' >> "$rigList"
 rigOut="$( rigWait 5 --wait-continue )"
 rigAssert "the arrival carries the due item's line before the rest" \
-	"$( LC_ALL=C awk '/^due\t/ { print "due-first" ; exit ; }' <<< "$rigOut" )" "due-first"
+	"$( awk '/^due\t/ { print "due-first" ; exit ; }' <<< "$rigOut" )" "due-first"
 rigAssert "and the overdue item is in that line" \
-	"$( LC_ALL=C grep -c -F -e 'due	- [ ] Overdue (due: 2020-01-01 00:00 +0000)' <<< "$rigOut" )" "1"
+	"$( grep -c -F -e 'due	- [ ] Overdue (due: 2020-01-01 00:00 +0000)' <<< "$rigOut" )" "1"
 rigAssert "with the other open items after it" \
-	"$( LC_ALL=C grep -c -e '^open	' <<< "$rigOut" )" "3"
+	"$( grep -c -e '^open	' <<< "$rigOut" )" "3"
 
 echo "-- 4. another member's list is refused --"
 rigOut="$( rigWait 1 --wait-source "checklist:magic-tester" )"
 rigAssert "the call is refused at once, naming the rule" \
-	"$( LC_ALL=C head -1 <<< "$rigOut" ) $( rigHolds "$rigOut" 'checklist:<own member name> is the own list only' )" "WAIT-RESULT: ERROR yes"
+	"$( head -1 <<< "$rigOut" ) $( rigHolds "$rigOut" 'checklist:<own member name> is the own list only' )" "WAIT-RESULT: ERROR yes"
 
 echo "-- 5. a session with no place for a list is never read, not read as empty --"
 rigOut="$( env -u MDAT_SESSION_ID -u MDAT_SPAWN_SESSION_ID MMDAPP="$rigWs" MDLT_ORIGIN="$rigMdltOrigin" \

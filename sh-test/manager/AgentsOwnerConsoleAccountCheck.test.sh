@@ -52,7 +52,7 @@ printf '%s\n' 'HUMAN_OWNER_CONSOLE_ACCOUNT=other' > "$rigWs/.local/.agents/magic
 check "a changed mapping moves the owner with it (the gate reads the setting, not a built-in name)" "$( rigNamed user-myx ) $( rigNamed user-other )" "1 0"
 : > "$rigWs/.local/.agents/magic-team.agent.env"
 check "unset maps no one" "$( rigNamed user-myx )" "1"
-check "and no member scope offers it" "$( rigKnown magic-tester | LC_ALL=C grep -c -e '^HUMAN_OWNER_CONSOLE_ACCOUNT' )" "0"
+check "and no member scope offers it" "$( rigKnown magic-tester | grep -c -e '^HUMAN_OWNER_CONSOLE_ACCOUNT' )" "0"
 
 if [ "$fail" = 0 ] ; then printf 'OWNER_CONSOLE_ACCOUNT: OK (%s assertions, offline)\n' "$pass" ; exit 0 ; fi
 printf '⛔ OWNER_CONSOLE_ACCOUNT CHECK FAILED: %s of %s assertion(s)\n' "$fail" "$(( pass + fail ))" ; exit 1

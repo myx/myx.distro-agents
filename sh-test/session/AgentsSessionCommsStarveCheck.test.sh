@@ -81,20 +81,20 @@ printf 'user-myx -> magic-coordinator:\nRIG-CONSOLE-BODY\n' > "$rigSessDir/chat.
 	bash "$rigTool" --intern-session-comms --one --session-id "$rigSession" ) > "$rigDir/pass-1.out" 2> "$rigDir/pass-1.err"
 rigRc=$?
 rigCalls(){ ## method -- how many calls of it the log holds
-	LC_ALL=C awk -v want="$1" '$2 == want { count++ ; } END { print count + 0 ; }' "$rigDir/api.log"
+	awk -v want="$1" '$2 == want { count++ ; } END { print count + 0 ; }' "$rigDir/api.log"
 }
 rigFirstCall(){ ## the text of the first chat.postMessage the pass made
-	LC_ALL=C sed -n 's/.*"text":"\([^"]*\)".*/\1/p' "$rigDir/post.1" 2> /dev/null | head -1
+	sed -n 's/.*"text":"\([^"]*\)".*/\1/p' "$rigDir/post.1" 2> /dev/null | head -1
 }
 rigLeftInCache(){ ## records of the channel's cache outbox still waiting: those past the one the push has sent
 	local leftSent=0 leftAll=0
 	{ read -r leftSent _ _ < "$rigCacheDir/.push.txt" ; } 2> /dev/null || leftSent=0
 	case "$leftSent" in ''|*[!0-9]*) leftSent=0 ;; esac
-	leftAll="$( cat "$rigCacheDir/outbox.messages.txt" "$rigCacheDir/outbox.pushing.txt" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+	leftAll="$( cat "$rigCacheDir/outbox.messages.txt" "$rigCacheDir/outbox.pushing.txt" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )"
 	printf '%s' "$(( leftAll - leftSent ))"
 }
 rigChatPosted(){ ## whether the chat file records the console's block as slack
-	LC_ALL=C grep -c -F -e RIG-CONSOLE-BODY "$rigSessDir/session.chat" 2> /dev/null
+	grep -c -F -e RIG-CONSOLE-BODY "$rigSessDir/session.chat" 2> /dev/null
 }
 
 rigAssert "one pass ends well"                                   "$rigRc" 0
@@ -125,8 +125,8 @@ rigBefore="$( rigCalls chat.postMessage )"
 	"MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" "MDAT_COMMS_READER=off" \
 	bash "$rigTool" --intern-session-comms --one --session-id "$rigSession" ) > "$rigDir/pass-3.out" 2> "$rigDir/pass-3.err"
 rigRc=$?
-rigAssert "a session's own outbox holds two posts back for the next pass" "$( ls "$rigSessDir/chat.outbox" 2> /dev/null | LC_ALL=C grep -c '\.retry$' )" 2
-rigAssert "and the console's message of that pass is posted all the same" "$( LC_ALL=C grep -c -F RIG-SECOND-CONSOLE "$rigSessDir/session.chat" )" 1
+rigAssert "a session's own outbox holds two posts back for the next pass" "$( ls "$rigSessDir/chat.outbox" 2> /dev/null | grep -c '\.retry$' )" 2
+rigAssert "and the console's message of that pass is posted all the same" "$( grep -c -F RIG-SECOND-CONSOLE "$rigSessDir/session.chat" )" 1
 rigAssert "the pass still ends well"                             "$rigRc" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

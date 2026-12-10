@@ -49,19 +49,19 @@ MMDAPP="$rigWs"
 . "$rigPackage/sh-lib/manager/AgentsTools.ManagerSessionRows.include" || exit 1
 sleep 1
 rigAssert "control: the session's kept list names its own record" \
-	"$( AgentsToolsSpawnedSessionRecords s-rig own | LC_ALL=C sed 's#.*/##' )" "run-rig.spawn.md"
+	"$( AgentsToolsSpawnedSessionRecords s-rig own | sed 's#.*/##' )" "run-rig.spawn.md"
 
 echo "-- 1. the closed line: ten fields, none of them carrying a space --"
 rigStoreCall 'AgentsToolsSessionClosedAppend s-rig finished 4321' || { echo "⛔ the closed-line writer refused" >&2 ; exit 1 ; }
 rigIndex="$rigWs/.local/agents/closed-sessions.index"
-rigLine="$( LC_ALL=C tail -1 "$rigIndex" 2> /dev/null )"
+rigLine="$( tail -1 "$rigIndex" 2> /dev/null )"
 rigField(){ ## the field of the line -- its value, empty where the line has no such field
-	printf '%s\n' "$rigLine" | LC_ALL=C awk -F'\t' -v want="$1" '{ print ( NF >= want ? $want : "" ) ; }'
+	printf '%s\n' "$rigLine" | awk -F'\t' -v want="$1" '{ print ( NF >= want ? $want : "" ) ; }'
 }
 rigAssert "the closed line holds ten TAB-separated fields" \
-	"$( printf '%s\n' "$rigLine" | LC_ALL=C awk -F'\t' '{ print NF ; }' )" "10"
+	"$( printf '%s\n' "$rigLine" | awk -F'\t' '{ print NF ; }' )" "10"
 rigAssert "no field of the closed line carries a space" \
-	"$( printf '%s\n' "$rigLine" | LC_ALL=C awk -F'\t' '{ for ( at = 1 ; at <= NF ; at++ ) if ( $at ~ / / ) bad++ ; } END { print bad + 0 ; }' )" "0"
+	"$( printf '%s\n' "$rigLine" | awk -F'\t' '{ for ( at = 1 ; at <= NF ; at++ ) if ( $at ~ / / ) bad++ ; } END { print bad + 0 ; }' )" "0"
 
 echo "-- 2. the four columns the session's own record carries --"
 rigAssert "the line names the member its record carries" "$( rigField 3 )" "rig-member"
@@ -72,12 +72,12 @@ rigAssert "the start moment is the record's, in the line's own form: a space wri
 echo "-- 3. and 4. the runs field names the run's folder, and the page renders the line as a row --"
 rigAssert "the runs field names the folder of the session's run" "$( rigField 10 )" "run-rig"
 rigAssert "the closed window returns the line whole, ten fields of it, with no space in the start moment" \
-	"$( AgentsToolsSessionClosedWindow 0 40 | LC_ALL=C awk -F'\t' '{ print NF, ( $8 ~ / / ? "spaced" : "flat" ) ; }' )" "10 flat"
+	"$( AgentsToolsSessionClosedWindow 0 40 | awk -F'\t' '{ print NF, ( $8 ~ / / ? "spaced" : "flat" ) ; }' )" "10 flat"
 rigPage="$( AgentsToolsManagerSessionClosedRows --manager-session-closed-list 0 2>&1 )"
 rigAssert "the page renders the line as a session row of that session" \
-	"$( printf '%s\n' "$rigPage" | LC_ALL=C awk -F'\t' '$1 == "session" && $2 == "s-rig" { n++ ; } END { print n + 0 ; }' )" "1"
+	"$( printf '%s\n' "$rigPage" | awk -F'\t' '$1 == "session" && $2 == "s-rig" { n++ ; } END { print n + 0 ; }' )" "1"
 rigAssert "the page's run row names the run's folder and its member, so the runs field reached that folder's block" \
-	"$( printf '%s\n' "$rigPage" | LC_ALL=C awk -F'\t' '$1 == "run" && $3 == "run-rig" { print $2, $3, $4 ; }' | LC_ALL=C sort -u )" \
+	"$( printf '%s\n' "$rigPage" | awk -F'\t' '$1 == "run" && $3 == "run-rig" { print $2, $3, $4 ; }' | LC_ALL=C sort -u )" \
 	"s-rig run-rig rig-member"
 
 echo "-- 5. the control: a start moment carrying a space is no row at all --"
@@ -85,9 +85,9 @@ printf '2\ts-gap\trig-member\tmagic-team.coworking.routine.md\t%s\t2026-11-20_11
 	"$rigHost" >> "$rigIndex"
 rigControl="$( AgentsToolsManagerSessionClosedRows --manager-session-closed-list 0 2>&1 )"
 rigAssert "control: a start moment carrying a space makes no row of its line" \
-	"$( printf '%s\n' "$rigControl" | LC_ALL=C awk -F'\t' '$1 == "session" && $2 == "s-gap" { n++ ; } END { print n + 0 ; }' )" "0"
+	"$( printf '%s\n' "$rigControl" | awk -F'\t' '$1 == "session" && $2 == "s-gap" { n++ ; } END { print n + 0 ; }' )" "0"
 rigAssert "control: the line written without a space is still a row beside it" \
-	"$( printf '%s\n' "$rigControl" | LC_ALL=C awk -F'\t' '$1 == "session" && $2 == "s-rig" { n++ ; } END { print n + 0 ; }' )" "1"
+	"$( printf '%s\n' "$rigControl" | awk -F'\t' '$1 == "session" && $2 == "s-rig" { n++ ; } END { print n + 0 ; }' )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SESSION CLOSED APPEND CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

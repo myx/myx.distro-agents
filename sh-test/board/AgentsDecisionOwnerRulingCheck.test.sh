@@ -44,7 +44,7 @@ rigOp(){ ## output name, arguments... -- one call of the questions tool in this 
 		bash "$rigTool" "$@" ) > "$rigTmp/$opOut" 2> "$rigTmp/$opOut.err" || rigRc=$?
 }
 rigSection(){ ## item file -> its Decisions lines, in file order
-	LC_ALL=C awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
+	awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
 }
 ## A closed readback, as the questions store keeps one: the one a decision was made with answered it.
 rigConfirmed(){ ## pending id, item, understood text, who answered
@@ -57,7 +57,7 @@ echo "-- a ruling the human-owner never gave is refused --"
 rigConfirmed rb-member "$rigTask" "His ruling is that the rig stands." magic-coordinator
 rigOp r1 --record-decision --team-member magic-developer "$rigTask.md" --kind clarification --text "His ruling is that the rig stands." --readback rb-member
 rigAssert "the line is refused"                       "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken )" refused
-rigAssert "and the refusal says what backs a ruling"  "$( LC_ALL=C grep -c 'human-owner' "$rigTmp/r1.err" )" 1
+rigAssert "and the refusal says what backs a ruling"  "$( grep -c 'human-owner' "$rigTmp/r1.err" )" 1
 rigAssert "nothing was written"                       "$( rigSection "$rigData/board/running/$rigTask.md" | wc -l | tr -d ' ' )" 0
 
 echo "-- the same text lands with the message it came from named --"
@@ -65,13 +65,13 @@ rigConfirmed rb-sourced "$rigTask" "His ruling is that the rig stands." magic-co
 rigOp r2 --record-decision --team-member magic-developer "$rigTask" --kind clarification --text "His ruling is that the rig stands." \
 	--source "slack:URIGOWNER:1794000000.000100" --readback rb-sourced
 rigAssert "the line lands"                            "$( [ "$rigRc" -eq 0 ] && echo landed || echo refused )" landed
-rigAssert "with his message in its source"            "$( rigSection "$rigData/board/running/$rigTask.md" | LC_ALL=C grep -c 'slack:URIGOWNER:1794000000.000100' )" 1
+rigAssert "with his message in its source"            "$( rigSection "$rigData/board/running/$rigTask.md" | grep -c 'slack:URIGOWNER:1794000000.000100' )" 1
 
 echo "-- a readback he confirmed lands his ruling with no further source --"
 rigConfirmed rb-his-own "$rigTask" "His verdict was to keep the rig clause."
 rigOp r3 --record-decision --team-member magic-developer "$rigTask" --kind resolved --text "His verdict was to keep the rig clause." --readback rb-his-own
 rigAssert "the line lands"                            "$( [ "$rigRc" -eq 0 ] && echo landed || echo refused )" landed
-rigAssert "with the readback in its source"           "$( rigSection "$rigData/board/running/$rigTask.md" | LC_ALL=C grep -c 'readback rb-his-own' )" 1
+rigAssert "with the readback in its source"           "$( rigSection "$rigData/board/running/$rigTask.md" | grep -c 'readback rb-his-own' )" 1
 
 ## The ask he ANSWERED is his decision too: the help promises "the message or the ask's verdict it
 ## came from", and the verdict half was the loop he named as a bug -- a settlement he had already
@@ -86,13 +86,13 @@ rigPendingBefore="$( ls "$rigTmp/ws/.local/questions" | wc -l | tr -d ' ' )"
 rigOp r5 --record-decision --team-member magic-developer "$rigTask" --kind resolved --text "The rig clause is kept, as he answered." --source q-his-verdict \
 	--rewrite-from "rig item for the ruling guard" --rewrite-to "rig item for the ruling guard, its rig clause kept"
 rigAssert "the line lands from his verdict"           "$( [ "$rigRc" -eq 0 ] && echo landed || echo refused )" landed
-rigAssert "with his verdict in its source"            "$( rigSection "$rigData/board/running/$rigTask.md" | LC_ALL=C grep -c 'his verdict q-his-verdict' )" 1
+rigAssert "with his verdict in its source"            "$( rigSection "$rigData/board/running/$rigTask.md" | grep -c 'his verdict q-his-verdict' )" 1
 rigAssert "and nothing new was posted at him"         "$( ls "$rigTmp/ws/.local/questions" | wc -l | tr -d ' ' )" "$rigPendingBefore"
 echo "-- control: an ask another member answered is no verdict of his --"
 rigVerdict q-not-his "$rigTask" "Is the rig clause kept?" magic-coordinator yes
 rigOp r6 --record-decision --team-member magic-developer "$rigTask" --kind resolved --text "The rig clause is dropped, he says." --source q-not-his
 rigAssert "it is refused, with no readback named"     "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken )" refused
-rigAssert "and nothing was recorded"                  "$( rigSection "$rigData/board/running/$rigTask.md" | LC_ALL=C grep -c 'The rig clause is dropped' )" 0
+rigAssert "and nothing was recorded"                  "$( rigSection "$rigData/board/running/$rigTask.md" | grep -c 'The rig clause is dropped' )" 0
 
 echo "-- text that tells no person's decision is untouched --"
 rigConfirmed rb-plain "$rigTask" "The rig scope is the decisions helper only."

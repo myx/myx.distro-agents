@@ -86,7 +86,7 @@ rigPartLineCount(){ ## answer line file, fixed text -- the non-empty lines of th
 	while [ "$rigPartAt" -lt "$rigPartParts" ] ; do
 		rigPartFound="$( rigPartText "$1" "$rigPartAt" )"
 		case "$rigPartFound" in
-			*"$2"*) printf '%s\n' "$rigPartFound" | LC_ALL=C awk 'NF { lineCount++ ; } END { print lineCount + 0 ; }' ; return 0 ;;
+			*"$2"*) printf '%s\n' "$rigPartFound" | awk 'NF { lineCount++ ; } END { print lineCount + 0 ; }' ; return 0 ;;
 		esac
 		rigPartAt=$(( rigPartAt + 1 ))
 	done
@@ -149,21 +149,21 @@ rigThreadOf(){ ## workspace, session, record name -- the recorded thread, `none`
 }
 rigIndexField(){ ## chat file, block, field 1..6 -- that field of the block's index line
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v wantBlock="$2" -v fieldNum="$3" '$1 == wantBlock { print $fieldNum ; foundBlock = 1 ; exit ; } END { if ( ! foundBlock ) { print "no-such-block" ; } ; }' "$1.index"
+	awk -F'\t' -v wantBlock="$2" -v fieldNum="$3" '$1 == wantBlock { print $fieldNum ; foundBlock = 1 ; exit ; } END { if ( ! foundBlock ) { print "no-such-block" ; } ; }' "$1.index"
 }
 rigNoticeCount(){ ## workspace, session -- index blocks recorded as notices on the printback channel
 	local rigNoticeIndex="$1/.local/agents/sessions/$2/session.chat.index"
 	[ -f "$rigNoticeIndex" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v chatWhere="printback:$2" '$3 == chatWhere && $4 == "notice" { noticeCount++ ; } END { print noticeCount + 0 ; }' "$rigNoticeIndex"
+	awk -F'\t' -v chatWhere="printback:$2" '$3 == chatWhere && $4 == "notice" { noticeCount++ ; } END { print noticeCount + 0 ; }' "$rigNoticeIndex"
 }
 rigPrintbackCount(){ ## chat file -- index lines whose conversation is a printback channel
 	[ -f "$1.index" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C awk -F'\t' '$3 ~ /^printback:/ { lineCount++ ; } END { print lineCount + 0 ; }' "$1.index"
+	awk -F'\t' '$3 ~ /^printback:/ { lineCount++ ; } END { print lineCount + 0 ; }' "$1.index"
 }
 rigNoticeBody(){ ## workspace, session, notice number (1-based among the notice blocks) -- its body, one line
 	local rigBodyIndex="$1/.local/agents/sessions/$2/session.chat.index" rigBodyChat="$1/.local/agents/sessions/$2/session.chat"
 	[ -f "$rigBodyIndex" ] && [ -f "$rigBodyChat" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v chatWhere="printback:$2" -v wantNum="$3" '
+	awk -F'\t' -v chatWhere="printback:$2" -v wantNum="$3" '
 		FILENAME == ARGV[1] { if ( $3 == chatWhere && $4 == "notice" ) { noticeSeen++ ; if ( noticeSeen == wantNum ) { headLine = $5 ; foundNotice = 1 ; } ; } next ; }
 		foundNotice && FNR >= headLine { if ( FNR == headLine ) { bodyText = "" ; next ; } if ( $0 ~ /^[ \t]*$/ ) { if ( bodyText != "" ) { exit ; } next ; } bodyText = ( bodyText == "" ) ? $0 : bodyText " " $0 ; }
 		END { print ( bodyText == "" ) ? "no-body" : bodyText ; }
@@ -184,7 +184,7 @@ rigPostCount(){ ## scenario, fixed text -- how many posted payloads hold the tex
 	local rigPostFile="" rigPostSeen=0
 	for rigPostFile in "$1"/post.* ; do
 		[ -f "$rigPostFile" ] || continue
-		LC_ALL=C grep -q -F -- "$2" "$rigPostFile" && rigPostSeen=$(( rigPostSeen + 1 ))
+		grep -q -F -- "$2" "$rigPostFile" && rigPostSeen=$(( rigPostSeen + 1 ))
 	done
 	printf '%s' "$rigPostSeen"
 }
@@ -216,8 +216,8 @@ rigMint(){ ## workspace, scenario -- mints one session; keeps rigSession, rigTok
 	} | rigServer "$rigServerWire" "$1" "$2"
 	rigStarted "$rigServerWire" "the mint server of ${1##*/}"
 	rigMintText="$( rigText "$( rigReply "$rigServerWire" 2 )" )"
-	rigSession="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^SESSION: //p' | sed -n 1p )"
-	rigToken="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^TOKEN: //p' | sed -n 1p )"
+	rigSession="$( printf '%s\n' "$rigMintText" | sed -n 's/^SESSION: //p' | sed -n 1p )"
+	rigToken="$( printf '%s\n' "$rigMintText" | sed -n 's/^TOKEN: //p' | sed -n 1p )"
 	[ -n "$rigSession" ] && [ -n "$rigToken" ] || rigRefuse "the RootSession mint printed no session id and token: $rigMintText"
 	rigChat="$1/.local/agents/sessions/$rigSession/session.chat"
 }
@@ -236,7 +236,7 @@ rigSpawn(){ ## workspace, scenario, session, `wait` or `detach` -- a real spawn 
 		rigSpawnAt=$(( rigSpawnAt + 1 ))
 	done
 	[ -f "$rigSpawnScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in ${rigSpawnWs##*/}, so the spawn was not exercised: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" 2> /dev/null | sed -n 1,2p | LC_ALL=C tr '\n' ' ' )"
-	rigSpawnSessionOut="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | sed -n 1p )"
+	rigSpawnSessionOut="$( sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | sed -n 1p )"
 }
 rigServed(){ ## workspace, scenario, session, token, label, then the calls as id:marker pairs -- one server, in order
 	local rigServedWs="$1" rigServedScn="$2" rigServedSession="$3" rigServedToken="$4" rigServedLabel="$5"
@@ -270,7 +270,7 @@ rigAssert "the chat file records exactly two notice blocks, on the session's pri
 rigAssert "the first notice is the helper's start, one line" \
 	"$( rigNoticeBody "$rigWs" "$rigSession" 1 )" "$rigHelperMember joined"
 rigAssert "the second is its end with no handback, one line" \
-	"$( printf '%s' "$( rigNoticeBody "$rigWs" "$rigSession" 2 )" | LC_ALL=C grep -c -F -- 'posted no handback' )" "1"
+	"$( printf '%s' "$( rigNoticeBody "$rigWs" "$rigSession" 2 )" | grep -c -F -- 'posted no handback' )" "1"
 rigAssert "no session thread was created (none's external side is the printback channel)" \
 	"$( rigThreadOf "$rigWs" "$rigSession" session.thread )" "none"
 rigAssert "no Slack post carries either notice line: the record is the chat file's" \
@@ -286,11 +286,11 @@ rigAssert "S2: the first call's own result is exactly what the tool printed" "$(
 rigAssert "S2: the notices are a content part of their own, one line each" \
 	"$( rigPartHas "$rigFirstAnswer" "$rigHelperMember joined" ):$( rigPartLineCount "$rigFirstAnswer" "$rigHelperMember joined" )" "1:2"
 rigAssert "S2: that part holds the end notice's line too" \
-	"$( printf '%s' "$( rigPartTextOf "$rigFirstAnswer" "$rigHelperMember joined" )" | LC_ALL=C grep -c -F -- 'posted no handback' )" "1"
+	"$( printf '%s' "$( rigPartTextOf "$rigFirstAnswer" "$rigHelperMember joined" )" | grep -c -F -- 'posted no handback' )" "1"
 rigAssert "S2: the notices are not inside the tool's own output" \
-	"$( printf '%s' "$( rigText "$rigFirstAnswer" )" | LC_ALL=C grep -c -F -- 'joined' )" "0"
+	"$( printf '%s' "$( rigText "$rigFirstAnswer" )" | grep -c -F -- 'joined' )" "0"
 rigAssert "S3: the first call carries each notice line exactly once" \
-	"$( printf '%s\n' "$( rigPartTextOf "$rigFirstAnswer" "$rigHelperMember joined" )" | LC_ALL=C grep -c -x -F -- "$rigHelperMember joined" )" "1"
+	"$( printf '%s\n' "$( rigPartTextOf "$rigFirstAnswer" "$rigHelperMember joined" )" | grep -c -x -F -- "$rigHelperMember joined" )" "1"
 rigAssert "S3: the second call carries no notice line at all" \
 	"$( rigPartHas "$rigSecondAnswer" "$rigHelperMember joined" ):$( rigPartHas "$rigSecondAnswer" 'posted no handback' )" "0:0"
 rigAssert "S3: the chat index marks each notice as surfaced to the root member" \
@@ -302,7 +302,7 @@ rigWorkspace track
 rigMint "$rigWs" "$rigScn"
 rigSpawn "$rigWs" "$rigScn" "$rigSession" wait
 rigAssert "track: the spawn succeeds and opens the session's tooling thread" \
-	"$rigSpawnRc:$( rigThreadOf "$rigWs" "$rigSession" event-track.thread | LC_ALL=C sed 's/:.*//' )" "0:CRIGTRACK"
+	"$rigSpawnRc:$( rigThreadOf "$rigWs" "$rigSession" event-track.thread | sed 's/:.*//' )" "0:CRIGTRACK"
 rigAssert "track: no notice block and no printback conversation are recorded" \
 	"$( rigNoticeCount "$rigWs" "$rigSession" ):$( rigPrintbackCount "$rigChat" )" "0:0"
 rigServed "$rigWs" "$rigScn" "$rigSession" "$rigToken" track 3 CALL-TRACK
@@ -313,7 +313,7 @@ rigWorkspace full
 rigMint "$rigWs" "$rigScn"
 rigSpawn "$rigWs" "$rigScn" "$rigSession" wait
 rigAssert "full: the spawn succeeds and opens the session's team-channel thread" \
-	"$rigSpawnRc:$( rigThreadOf "$rigWs" "$rigSession" session.thread | LC_ALL=C sed 's/:.*//' )" "0:CRIG00001"
+	"$rigSpawnRc:$( rigThreadOf "$rigWs" "$rigSession" session.thread | sed 's/:.*//' )" "0:CRIG00001"
 rigAssert "full: the join is still posted into the session thread" "$( rigPostCount "$rigScn" "$rigHelperMember joined" )" "1"
 rigAssert "full: no notice block and no printback conversation are recorded" \
 	"$( rigNoticeCount "$rigWs" "$rigSession" ):$( rigPrintbackCount "$rigChat" )" "0:0"

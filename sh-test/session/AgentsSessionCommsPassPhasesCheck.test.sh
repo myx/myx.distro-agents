@@ -49,7 +49,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigNewest(){ ## the moment of the reader last row, 0 before its first
-	LC_ALL=C awk 'END { print ( NR ? $1 : 0 ) ; }' "$rigPasses" 2> /dev/null || echo 0
+	awk 'END { print ( NR ? $1 : 0 ) ; }' "$rigPasses" 2> /dev/null || echo 0
 }
 
 ( cd "$rigWs" && exec env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS \
@@ -70,11 +70,11 @@ rigLog="$rigWs/.local/agents/comms/log"
 rigLeft=90
 rigSaidCount(){ ## how many passes the log has said
 	local saidCount
-	saidCount="$( LC_ALL=C grep -c ' a pass took ' "$rigLog" 2> /dev/null )"
+	saidCount="$( grep -c ' a pass took ' "$rigLog" 2> /dev/null )"
 	printf '%s' "${saidCount:-0}"
 }
 while [ "$rigLeft" -gt 0 ] && [ "$( rigSaidCount )" -lt 2 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
-rigLine="$( LC_ALL=C grep ' a pass took ' "$rigLog" 2> /dev/null | LC_ALL=C sed -n 2p )"
+rigLine="$( LC_ALL=C grep ' a pass took ' "$rigLog" 2> /dev/null | sed -n 2p )"
 rigAssert "two passes said, a line each" "$( [ "$( rigSaidCount )" -ge 2 ] && echo yes || echo no )" "yes"
 echo "-- 2. every phase is named --"
 rigAssert "the line names want, take, ticks, push, activity, pull and ask" "$( printf '%s\n' "$rigLine" | LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) { split( $i, part, "=" ) ; if ( part[2] ~ /^[0-9]+$/ ) { printf "%s ", part[1] } } }' )" "want take ticks push activity pull ask "
@@ -84,8 +84,8 @@ echo "-- 4. the phases add up to the pass --"
 rigAssert "the sum of the phases is the pass, within a second" "$( printf '%s\n' "$rigLine" | LC_ALL=C awk '{ for ( i = 1 ; i <= NF ; i++ ) { if ( $i ~ /^[0-9]+s:$/ ) { total = $i + 0 } ; if ( $i ~ /^[a-z]+=[0-9]+$/ ) { split( $i, part, "=" ) ; sum += part[2] } } ; print ( total > 0 && total - sum <= 1 && sum - total <= 1 ? "yes" : "no" ) }' )" "yes"
 
 echo "-- 5. a pass builds its phase line only where it says it --"
-rigAssert "control: the stand-in looked at two passes or more" "$( [ "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigBuilt" 2> /dev/null )" -ge 2 ] && echo yes || echo no )" yes
-rigAssert "no pass held a phase line before its end" "$( LC_ALL=C awk '$1 > 0 { n++ ; } END { print n + 0 ; }' "$rigBuilt" 2> /dev/null )" 0
+rigAssert "control: the stand-in looked at two passes or more" "$( [ "$( awk 'END { print NR + 0 ; }' "$rigBuilt" 2> /dev/null )" -ge 2 ] && echo yes || echo no )" yes
+rigAssert "no pass held a phase line before its end" "$( awk '$1 > 0 { n++ ; } END { print n + 0 ; }' "$rigBuilt" 2> /dev/null )" 0
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SESSION COMMS PASS PHASES CHECK FAILED: $rigFails of $(( rigPassCount + rigFails )) assertion(s)" >&2 ; exit 1

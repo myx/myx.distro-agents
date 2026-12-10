@@ -46,7 +46,7 @@
 				elif [ ! -e "$applyAddLive" ] ; then echo "🙋 WARNING: GONE on live: $applyAddFile" ; applyAddBad=1
 				elif ! cmp -s "$applyAddLive" "$applyAddLaneBase" ; then echo "🙋 WARNING: MOVED on live, and a removal or a rename source is never merged: $applyAddFile" ; applyAddBad=1
 				elif [ -f "$applyAddCandMine" ] ; then echo "🙋 WARNING: CONFLICT: the candidate changes a file this work removes or renames: $applyAddFile" ; applyAddBad=1
-				elif LC_ALL=C grep -Fxq -- "$applyAddFile" "$applyAddStage/changed-files.txt" ; then echo "already in the candidate or on live: $applyAddFile"
+				elif grep -Fxq -- "$applyAddFile" "$applyAddStage/changed-files.txt" ; then echo "already in the candidate or on live: $applyAddFile"
 				else
 					mkdir -p "${applyAddCandBase%/*}" && cp -p "$applyAddLive" "$applyAddCandBase" && printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage $applyAddFile" >&2 ; exit 1 ; }
 					echo "added: $applyAddFile (removed)"
@@ -55,7 +55,7 @@
 			;;
 		esac
 		[ -f "$applyAddLaneMine" ] || { echo "🙋 WARNING: NOT IN THE SCRATCH: $applyAddFile" ; applyAddBad=1 ; continue ; }
-		if LC_ALL=C grep -Fxq -- "$applyAddFile" "$applyAddStage/changed-files.txt" && [ ! -f "$applyAddCandMine" ] ; then echo "🙋 WARNING: the release candidate lists it and holds no text of it: $applyAddFile" ; applyAddBad=1 ; continue ; fi
+		if grep -Fxq -- "$applyAddFile" "$applyAddStage/changed-files.txt" && [ ! -f "$applyAddCandMine" ] ; then echo "🙋 WARNING: the release candidate lists it and holds no text of it: $applyAddFile" ; applyAddBad=1 ; continue ; fi
 		if [ ! -f "$applyAddLaneBase" ] ; then
 			if [ -e "$applyAddLive" ] ; then echo "EXISTS on live, though new in this work: $applyAddFile" ; applyAddBad=1
 			elif [ ! -f "$applyAddCandMine" ] ; then
@@ -76,17 +76,17 @@
 		diff3 -m -E "$applyAddRebased" "$applyAddLaneBase" "$applyAddLaneMine" > "$applyAddStage/merged" 2> /dev/null || { echo "🙋 WARNING: CONFLICT: this work does not merge with the candidate and live: $applyAddFile" ; applyAddBad=1 ; continue ; }
 		if cmp -s "$applyAddStage/merged" "$applyAddRebased" ; then echo "already in the candidate or on live: $applyAddFile" ; continue ; fi
 		mkdir -p "${applyAddCandMine%/*}" "${applyAddCandBase%/*}" && cp -p "$applyAddLive" "$applyAddCandBase" && cp "$applyAddStage/merged" "$applyAddCandMine" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage $applyAddFile" >&2 ; exit 1 ; }
-		LC_ALL=C grep -Fxq -- "$applyAddFile" "$applyAddStage/changed-files.txt" || printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt"
+		grep -Fxq -- "$applyAddFile" "$applyAddStage/changed-files.txt" || printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt"
 		echo "added: $applyAddFile"
 	done < "$applyScratch/changed-files.txt"
 	[ -z "$applyAddBad" ] || { echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; }
 	for applyAddList in removals.txt renames.txt ; do
 		[ ! -f "$applyScratch/$applyAddList" ] || while IFS= read -r applyAddLine || [ -n "$applyAddLine" ] ; do
-			[ -z "$applyAddLine" ] || LC_ALL=C grep -Fxq -- "$applyAddLine" "$applyAddStage/$applyAddList" || printf '%s\n' "$applyAddLine" >> "$applyAddStage/$applyAddList"
+			[ -z "$applyAddLine" ] || grep -Fxq -- "$applyAddLine" "$applyAddStage/$applyAddList" || printf '%s\n' "$applyAddLine" >> "$applyAddStage/$applyAddList"
 		done < "$applyScratch/$applyAddList"
 	done
 	if DistroAgentsTestingApplyListsRefused "$applyAddStage" "$applyAddStage/renames.txt" "$applyAddStage/removals.txt" ; then echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; fi
-	LC_ALL=C awk -F/ '{ addKey = $1 "/" $2 ; if ( !( addKey in addSeen ) ) { addSeen[addKey] = 1 ; print addKey ; } }' "$applyAddStage/changed-files.txt" > "$applyAddStage/packages.txt"
+	awk -F/ '{ addKey = $1 "/" $2 ; if ( !( addKey in addSeen ) ) { addSeen[addKey] = 1 ; print addKey ; } }' "$applyAddStage/changed-files.txt" > "$applyAddStage/packages.txt"
 	DistroAgentsTestingApplyFloor "$applyRepo" "$applyAddStage" "Fix each in the scratch, or in the release candidate it is merged into, then release-add again" || { echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; }
 	if [ -d "$MMDAPP/.local/agents/release-candidate/release-run.lock" ] ; then
 		{ IFS= read -r applyAddHolder < "$MMDAPP/.local/agents/release-candidate/release-run.lock/pid" ; } 2> /dev/null || applyAddHolder=""

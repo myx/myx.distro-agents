@@ -74,21 +74,21 @@ rigSeedList(){ ## the item text
 }
 rigItem(){ ## a text -- the list's whole lines, joined by ` | `
 	[ -f "$rigList" ] || { printf 'no-list' ; return 0 ; }
-	LC_ALL=C awk -v want="$1" 'index( $0, want ) { printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$rigList"
+	awk -v want="$1" 'index( $0, want ) { printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$rigList"
 }
 
 echo "-- 1. the seed marks its item the parent's, and the read shows it so --"
 rigSeedList RIG-PARENT-ITEM
 rigAssert "the seed put the item on the list"            "$( rigItem RIG-PARENT-ITEM )" "- [ ] RIG-PARENT-ITEM"
-rigAssert "the seed marked it the parent's"             "$( LC_ALL=C grep -c -x -F -- "parent	RIG-PARENT-ITEM" "${rigList%.checklist.md}.checklist-sources.md" 2>/dev/null )" 1
-rigAssert "and the read shows it as the parent's"       "$( rigItems "$( rigCall '{}' )" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-PARENT-ITEM [parent]' )" 1
+rigAssert "the seed marked it the parent's"             "$( grep -c -x -F -- "parent	RIG-PARENT-ITEM" "${rigList%.checklist.md}.checklist-sources.md" 2>/dev/null )" 1
+rigAssert "and the read shows it as the parent's"       "$( rigItems "$( rigCall '{}' )" | grep -c -x -F -- '- [ ] RIG-PARENT-ITEM [parent]' )" 1
 rigAssert "the seed wrote nothing to keep for a later write" "$( [ -e "$rigList.added" ] && printf left || printf none )" none
 
 echo "-- 2. a whole-list write that leaves the parent's item out keeps it, open --"
 rigCall '{"todos":[{"content":"RIG-OWN-ITEM","status":"pending","activeForm":"Doing the own item"}]}' > /dev/null
 rigAssert "the member's own item is written"             "$( rigItem RIG-OWN-ITEM )" "- [ ] RIG-OWN-ITEM"
 rigAssert "and the parent's item is still there, open"   "$( rigItem RIG-PARENT-ITEM )" "- [ ] RIG-PARENT-ITEM"
-rigAssert "with its source intact"                       "$( rigItems "$( rigCall '{}' )" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-PARENT-ITEM [parent]' )" 1
+rigAssert "with its source intact"                       "$( rigItems "$( rigCall '{}' )" | grep -c -x -F -- '- [ ] RIG-PARENT-ITEM [parent]' )" 1
 
 echo "-- 3. and after a read of its own list, which clears what another session added --"
 rigCall '{}' > /dev/null

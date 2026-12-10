@@ -98,7 +98,7 @@ rigId=2
 while [ "$rigId" -le 26 ] ; do
 	LC_ALL=C grep -q "^{\"jsonrpc\":\"2.0\",\"id\":$rigId," "$rigTmp/wire" || {
 		echo "-- the server left request $rigId unanswered, so its stderr follows --" >&2
-		LC_ALL=C sed 's/^/    /' "$rigTmp/err" >&2
+		sed 's/^/    /' "$rigTmp/err" >&2
 		rigRefuse "no answer for request $rigId"
 	}
 	rigId=$(( rigId + 1 ))
@@ -111,7 +111,7 @@ rigResult(){ ## request id
 	resultPartIndex="$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.content.__count" -v optional=1 -f "$rigField" 2> /dev/null || : )"
 	resultPartIndex=$(( ${resultPartIndex:-0} - 2 ))
 	while [ "$resultPartIndex" -ge 0 ] ; do
-		[ "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.content.$resultPartIndex.type" -v optional=1 -f "$rigField" 2> /dev/null || : )" != text ] || { LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.content.$resultPartIndex.text" -v optional=1 -f "$rigField" 2> /dev/null | LC_ALL=C sed -n 1p ; return 0 ; }
+		[ "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.content.$resultPartIndex.type" -v optional=1 -f "$rigField" 2> /dev/null || : )" != text ] || { LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.content.$resultPartIndex.text" -v optional=1 -f "$rigField" 2> /dev/null | sed -n 1p ; return 0 ; }
 		resultPartIndex=$(( resultPartIndex - 1 ))
 	done
 }
@@ -176,7 +176,7 @@ rigAssert "the second of two has an empty old_string: named, in the single form'
 rigAssert "and the file is as it was"                    "$( rigKept "$rigDir/l-empty" )" unchanged
 rigAssert "a later edit misses what an earlier one removed" "$( rigResult 15 )" "$( rigWording "$rigSingleMiss" s-miss l-gone 2 2 )"
 rigAssert "and the file is as it was"                    "$( rigKept "$rigDir/l-gone" )" unchanged
-rigAssert "no refused call left a temp file or a lock behind" "$( find "$rigDir" -mindepth 1 -maxdepth 1 -name '*mdat-edit*' | LC_ALL=C grep -c . ) $( find "$rigTmp/.local/agents/locks" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C grep -c . )" "0 0"
+rigAssert "no refused call left a temp file or a lock behind" "$( find "$rigDir" -mindepth 1 -maxdepth 1 -name '*mdat-edit*' | grep -c . ) $( find "$rigTmp/.local/agents/locks" -mindepth 1 -maxdepth 1 2> /dev/null | grep -c . )" "0 0"
 
 echo "-- replace_all inside a list --"
 rigAssert "it changes every occurrence, the edit beside it one" "$( rigBytes "$rigDir/l-all" )" 'A\nY\nY\nY\n'
@@ -243,13 +243,13 @@ mkdir -p "$rigTmp/render-ws/.local/.agents" "$rigTmp/post"
 	unset MDAT_SKILLSET_ROOT
 	. "$rigPost"
 	MMDAPP="$rigTmp/render-ws" AgentsEventTrackPostRender feed magic-tester "abcdef01-2345-4000-8000-000000000001" "$rigTmp/post" "$rigTmp/lines"
-) > /dev/null 2> "$rigTmp/post.err" || rigRefuse "the tracking post did not render: $( LC_ALL=C head -n 3 "$rigTmp/post.err" | LC_ALL=C tr '\n' ' ' )"
+) > /dev/null 2> "$rigTmp/post.err" || rigRefuse "the tracking post did not render: $( head -n 3 "$rigTmp/post.err" | LC_ALL=C tr '\n' ' ' )"
 rigPlain="$rigTmp/post/000001.plain.001"
 [ -f "$rigPlain" ] || rigRefuse "the tracking post rendered no plain text to read: $rigPlain"
-rigAssert "a list names its file, and its outcome says how many edits" "$( LC_ALL=C grep -c -x -F -- '✏️ Edit `AgentsUniversalHarness.sh` → 3 edits' "$rigPlain" 2> /dev/null || : )" 1
-rigAssert "one edit in a list is one edit"               "$( LC_ALL=C grep -c -x -F -- '✏️ Fix the one line — Edit `sh-lib/One.sh` → 1 edit' "$rigPlain" 2> /dev/null || : )" 1
-rigAssert "control: the single form's line is as it was" "$( LC_ALL=C grep -c -x -F -- '✏️ Edit `sh-lib/Plain.sh` → ok' "$rigPlain" 2> /dev/null || : )" 1
-rigAssert "a refused list renders as an error naming the edit" "$( LC_ALL=C grep -c -x -F -- '⛔ Edit `sh-lib/Bad.sh` → error: ERROR: edit 2 of 2 failed, none was applied: old_string not found in /w/sh-lib/Bad.sh -- nothing was written' "$rigPlain" 2> /dev/null || : )" 1
+rigAssert "a list names its file, and its outcome says how many edits" "$( grep -c -x -F -- '✏️ Edit `AgentsUniversalHarness.sh` → 3 edits' "$rigPlain" 2> /dev/null || : )" 1
+rigAssert "one edit in a list is one edit"               "$( grep -c -x -F -- '✏️ Fix the one line — Edit `sh-lib/One.sh` → 1 edit' "$rigPlain" 2> /dev/null || : )" 1
+rigAssert "control: the single form's line is as it was" "$( grep -c -x -F -- '✏️ Edit `sh-lib/Plain.sh` → ok' "$rigPlain" 2> /dev/null || : )" 1
+rigAssert "a refused list renders as an error naming the edit" "$( grep -c -x -F -- '⛔ Edit `sh-lib/Bad.sh` → error: ERROR: edit 2 of 2 failed, none was applied: old_string not found in /w/sh-lib/Bad.sh -- nothing was written' "$rigPlain" 2> /dev/null || : )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ EDIT LIST CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

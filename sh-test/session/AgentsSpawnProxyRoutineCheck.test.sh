@@ -109,7 +109,7 @@ rigRootHarness(){ ## extra --intern-root-harness args...
 ## line, then the spawn context" shape S5 asks for, checked the same way regardless of
 ## what the spawn context itself looks like in a given source mode.
 rigBlankGapThenContent(){ ## file
-	LC_ALL=C awk '
+	awk '
 		$0 == "When done, hand back and Wait until dismissed." { base = NR ; next ; }
 		base && NR == base + 1 { blank = ( $0 == "" ) ; next ; }
 		base && NR == base + 2 { print ( blank && $0 != "" ) ? "ok" : "bad" ; exit ; }
@@ -141,7 +141,7 @@ rigAssert "names the armed.md sections" \
 	"$( grep -c -x -F 'Read these two sections of magic-team/magic-team.armed.md with section and not the whole file:' "$rigTmp/brief" )$( grep -c -x -F -- '- {name: magic-team, file: magic-team.armed.md, section: Nothing stops on its own: log, escalate, resolve|Every message is addressed, tagged, and sent on a real channel}' "$rigTmp/brief" )" 11
 rigAssert "one blank line separates the block from the task text" "$( rigBlankGapThenContent "$rigTmp/brief" )" ok
 rigAssert "the task text itself follows"                 "$( grep -c -x -F 'RIG-TASK-TEXT' "$rigTmp/brief" )" 1
-rigAssert "the session record names the resolved routine" "$( cat "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C grep -c -x -F 'routine: magic-team.coworking.routine.md' )" 1
+rigAssert "the session record names the resolved routine" "$( cat "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c -x -F 'routine: magic-team.coworking.routine.md' )" 1
 
 echo "-- --routine-default, --from-file source: the block still comes first --"
 rigOut="$( rigSpawn "RIG-UNUSED-STDIN" --routine-default --from-file "$rigTmp/task-file.txt" )"
@@ -162,7 +162,7 @@ rigOut="$( rigSpawn "RIG-TASK-TEXT" )"
 rigAssert "the launch succeeded"                         "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
 rigAssert "no brief block is prepended"                  "$( grep -c '^SPAWN-PREPARE-BRIEF:' "$rigTmp/brief" )" 0
 rigAssert "the task text itself opens the context, unchanged" "$( head -1 "$rigTmp/brief" )" "RIG-TASK-TEXT"
-rigAssert "and its session record names no routine"      "$(( $( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C grep -c . ) - $( cat "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C grep -c '^routine: ' ) ))" 1
+rigAssert "and its session record names no routine"      "$(( $( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c . ) - $( cat "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c '^routine: ' ) ))" 1
 
 echo "-- both --routine and --routine-default: refused before anything launches --"
 : > "$rigTmp/brief"
@@ -195,14 +195,14 @@ rigRoutineTail="-- the dispatch's --routine parameter: run it as this pass's pay
 rigRoutineFile="magic-coordinator.advance.routine.md"
 printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\nrequires-session-kind: standalone\n---\n# rig advance routine fixture\n' > "$rigSkills/magic-coordinator/$rigRoutineFile"
 rigLineNo(){ ## file, fixed text at the start of a line -- the number of the first such line, or none
-	LC_ALL=C awk -v want="$2" 'index($0, want) == 1 { print NR ; found = 1 ; exit ; } END { if ( ! found ) print "none" ; }' "$1"
+	awk -v want="$2" 'index($0, want) == 1 { print NR ; found = 1 ; exit ; } END { if ( ! found ) print "none" ; }' "$1"
 }
 
 echo "-- --intern-root-harness through the real proxy: the packet names the payload routine --"
 rigOut="$( rigRootHarness --routine advance --non-interactive --wait )"
 grep -q 'INTERACTION-MODE:' "$rigTmp/brief" || rigRefuse "the fake console never received the brief: $( printf '%s\n' "$rigOut" | grep ERROR | head -1 )"
 rigAssert "the launch succeeded"                          "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
-rigAssert "the packet has exactly one routine line, naming the resolved file" "$( LC_ALL=C grep -c -x -F "$rigRoutineLabel $rigRoutineFile $rigRoutineTail" "$rigTmp/brief" )" 1
+rigAssert "the packet has exactly one routine line, naming the resolved file" "$( grep -c -x -F "$rigRoutineLabel $rigRoutineFile $rigRoutineTail" "$rigTmp/brief" )" 1
 rigModeNo="$( rigLineNo "$rigTmp/brief" 'INTERACTION-MODE: non-interactive' )"
 rigRoutineNo="$( rigLineNo "$rigTmp/brief" "$rigRoutineLabel " )"
 rigBriefNo="$( rigLineNo "$rigTmp/brief" 'SPAWN-REQUEST' )"
@@ -240,7 +240,7 @@ rigExpect "$rigModeNon" "$rigRoutineLine"
 rigAssert "non-interactive with a routine: the include returns 0"  "$rigStubRc" 0
 rigAssert "the packet is exactly mode line, routine line, one blank line, the unchanged brief" "$( cmp -s "$rigTmp/stub.stdin" "$rigTmp/stub.expect" && echo identical || echo different )" identical
 rigAssert "the proxy gets the raw selector, --session-thread and --wait, in that order" "$( cat "$rigTmp/stub.args" )" "--spawn-prompt magic-coordinator --session-thread:event-track --routine advance --wait"
-rigAssert "the brief's own sections are all in the packet"       "$( for rigSec in SPAWN-REQUEST GOAL CONTEXT WAIT ; do LC_ALL=C grep -c -e "^$rigSec" -e "^## $rigSec" -e "^# $rigSec" "$rigTmp/stub.stdin" | LC_ALL=C awk '{ printf "%s ", ( $1 > 0 ? "yes" : "no" ) ; }' ; done )" "yes yes yes yes "
+rigAssert "the brief's own sections are all in the packet"       "$( for rigSec in SPAWN-REQUEST GOAL CONTEXT WAIT ; do LC_ALL=C grep -c -e "^$rigSec" -e "^## $rigSec" -e "^# $rigSec" "$rigTmp/stub.stdin" | awk '{ printf "%s ", ( $1 > 0 ? "yes" : "no" ) ; }' ; done )" "yes yes yes yes "
 rigStubRun "$rigStubRoot" --intern-root-harness --routine advance
 rigExpect "$rigModeInt" "$rigRoutineLine"
 rigAssert "interactive with a routine: the packet carries the routine line too" "$( cmp -s "$rigTmp/stub.stdin" "$rigTmp/stub.expect" && echo identical || echo different )" identical
@@ -251,14 +251,14 @@ rigAssert "interactive without a routine: no routine line, the packet is mode li
 rigAssert "and no --routine reaches the proxy"                   "$( cat "$rigTmp/stub.args" )" "--spawn-prompt magic-coordinator --session-thread:magic-team --wait"
 rigStubRun "$rigStubRoot" --intern-root-harness --non-interactive --wait
 rigAssert "non-interactive without a routine is refused, rc 1"     "$rigStubRc" 1
-rigAssert "with its own message"                                  "$( LC_ALL=C grep -c -x -F '⛔ ERROR: --non-interactive requires --routine <selector>' <( LC_ALL=C sed 's/^DistroAgentsTools --intern-root-harness: //' "$rigTmp/stub.out" ) || : )" 1
+rigAssert "with its own message"                                  "$( grep -c -x -F '⛔ ERROR: --non-interactive requires --routine <selector>' <( sed 's/^DistroAgentsTools --intern-root-harness: //' "$rigTmp/stub.out" ) || : )" 1
 rigAssert "and the proxy was never called: no arguments, no packet" "$( [ -e "$rigTmp/stub.args" ] || [ -e "$rigTmp/stub.stdin" ] && echo called || echo never-called )" never-called
 rigStubRun "$rigStubRoot" --intern-root-harness --routine no-such-routine --non-interactive --wait
-rigAssert "a selector that matches nothing is refused, rc 1, with the resolver's own line" "$rigStubRc $( LC_ALL=C grep -c -F -e '⛔ ERROR: --routine no-such-routine: matches no routine file' "$rigTmp/stub.out" || : )" "1 1"
+rigAssert "a selector that matches nothing is refused, rc 1, with the resolver's own line" "$rigStubRc $( grep -c -F -e '⛔ ERROR: --routine no-such-routine: matches no routine file' "$rigTmp/stub.out" || : )" "1 1"
 rigAssert "and nothing was piped to the proxy"                  "$( [ -e "$rigTmp/stub.args" ] || [ -e "$rigTmp/stub.stdin" ] && echo called || echo never-called )" never-called
 rigStubRun "$rigStubTwo" --intern-root-harness --routine advance --non-interactive --wait
-rigAssert "control: a decoy matching the same selector is refused, rc 1" "$rigStubRc $( LC_ALL=C grep -c -F -e '⛔ ERROR: --routine advance: matches more than one routine file' "$rigTmp/stub.out" || : )" "1 1"
-rigAssert "and both candidates are named"                       "$( LC_ALL=C grep -c -e "^  $rigRoutineFile\$" -e '^  magic-team.advance-extra.routine.md$' "$rigTmp/stub.out" || : )" 2
+rigAssert "control: a decoy matching the same selector is refused, rc 1" "$rigStubRc $( grep -c -F -e '⛔ ERROR: --routine advance: matches more than one routine file' "$rigTmp/stub.out" || : )" "1 1"
+rigAssert "and both candidates are named"                       "$( grep -c -e "^  $rigRoutineFile\$" -e '^  magic-team.advance-extra.routine.md$' "$rigTmp/stub.out" || : )" 2
 rigAssert "and nothing was piped to the proxy"                  "$( [ -e "$rigTmp/stub.args" ] || [ -e "$rigTmp/stub.stdin" ] && echo called || echo never-called )" never-called
 rigStubRun "$rigStubRoot" --intern-root-harness --routine advance --non-interactive --wait
 { printf '%s\n' "$rigModeNon" "$rigRoutineLabel advance -- the dispatch's --routine parameter: run it as this pass's payload." ; printf '\n' ; cat "$rigBriefFile" ; } > "$rigTmp/stub.oldshape"
@@ -279,7 +279,7 @@ for rigEntry in "$MDLT_ORIGIN"/myx/* ; do [ "${rigEntry##*/}" = myx.distro-agent
 rigCopyTree "$MDLT_ORIGIN/myx/myx.distro-agents" "$rigOld/myx/myx.distro-agents" || rigRefuse "the rig origin could not copy myx.distro-agents"
 rigOldInc="$rigOld/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.include"
 LC_ALL=C grep -v -F "$rigRoutineLabel \${rootHarnessRoutineFile##*/}" "$rigOldInc" > "$rigOldInc.new" && mv "$rigOldInc.new" "$rigOldInc"
-rigAssert "control: the copy really lacks the edit"       "$( LC_ALL=C grep -c -F "$rigRoutineLabel \${rootHarnessRoutineFile##*/}" "$rigOldInc" || : )" 0
+rigAssert "control: the copy really lacks the edit"       "$( grep -c -F "$rigRoutineLabel \${rootHarnessRoutineFile##*/}" "$rigOldInc" || : )" 0
 rigRealOrigin="$MDLT_ORIGIN"
 MDLT_ORIGIN="$rigOld"
 rigStubRun "$rigStubRoot" --intern-root-harness --routine advance --non-interactive --wait
@@ -299,7 +299,7 @@ done
 rigCacheRecord(){ ## the routine selector, or none -- the cache-prefix line of the record that spawn wrote, or `absent`
 	rm -rf "$rigWs/.local/agents/spawned" ; mkdir -p "$rigWs/.local/agents/spawned"
 	if [ "$1" = none ] ; then rigSpawn "RIG-TASK-TEXT" > /dev/null ; else rigSpawn "RIG-TASK-TEXT" --routine "$1" > /dev/null ; fi
-	LC_ALL=C sed -n 's/^cache-prefix: //p' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | head -1 | LC_ALL=C grep . || printf 'absent'
+	sed -n 's/^cache-prefix: //p' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | head -1 | LC_ALL=C grep . || printf 'absent'
 }
 rigAssert "a routine that says cache-prefix: routine has it on the record"    "$( rigCacheRecord cachea )" routine
 rigAssert "a routine that says nothing has armed, the default"                "$( rigCacheRecord cacheb )" armed
@@ -314,12 +314,12 @@ printf -- '---\nexecutors: keeper-myx\nmaintainers: magic-coordinator, magic-lib
 rm -rf "$rigWs/.local/agents/spawned" ; mkdir -p "$rigWs/.local/agents/spawned"
 rigSpawn "RIG-TASK-TEXT" --routine magic-team.rigworkduty.routine.md > /dev/null
 rigParentRecord="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | head -1 )"
-rigParentId="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigParentRecord" | head -1 )"
-rigAssert "the routine-prefix spawn carries routine on its record"  "$( LC_ALL=C sed -n 's/^cache-prefix: //p' "$rigParentRecord" )" routine
+rigParentId="$( sed -n 's/^spawn-id: //p' "$rigParentRecord" | head -1 )"
+rigAssert "the routine-prefix spawn carries routine on its record"  "$( sed -n 's/^cache-prefix: //p' "$rigParentRecord" )" routine
 rigSpawnFrom "$rigParentId" "RIG-TASK-TEXT" > /dev/null
-rigChildRecord="$( LC_ALL=C grep -l -x -F "prefix-routine: magic-team.rigworkduty.routine.md" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | head -1 )"
-rigAssert "its ad-hoc helper inherits the parent's prefix"  "$( [ -n "$rigChildRecord" ] && LC_ALL=C sed -n 's/^cache-prefix: //p' "$rigChildRecord" )" routine
-rigAssert "and names the routine the prefix mixes as prefix-routine, keeping no routine of its own"  "$( LC_ALL=C grep -c -x -F 'prefix-routine: magic-team.rigworkduty.routine.md' "$rigChildRecord" 2> /dev/null ):$( LC_ALL=C grep -c '^routine: ' "$rigChildRecord" 2> /dev/null )" 1:0
+rigChildRecord="$( grep -l -x -F "prefix-routine: magic-team.rigworkduty.routine.md" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | head -1 )"
+rigAssert "its ad-hoc helper inherits the parent's prefix"  "$( [ -n "$rigChildRecord" ] && sed -n 's/^cache-prefix: //p' "$rigChildRecord" )" routine
+rigAssert "and names the routine the prefix mixes as prefix-routine, keeping no routine of its own"  "$( grep -c -x -F 'prefix-routine: magic-team.rigworkduty.routine.md' "$rigChildRecord" 2> /dev/null ):$( grep -c '^routine: ' "$rigChildRecord" 2> /dev/null )" 1:0
 
 echo "-- a work-duty spawn's dispatch: the routine and the member static guidance, then the variables --"
 mkdir -p "$rigSkills/keeper-myx/reference"
@@ -328,11 +328,11 @@ printf -- '---\nexecutors: keeper-myx\nmaintainers: magic-coordinator\ninvitees:
 	> "$rigSkills/magic-team/magic-team.rigworkduty.work-duty.routine.md"
 rigSpawn "RIG-TASK-TEXT" --routine magic-team.rigworkduty.work-duty.routine.md > /dev/null
 rigAssert "the dispatch opens with the work-duty static head"  "$( head -1 "$rigTmp/brief" )" "## Work-duty dispatch -- the routine and the member static guidance, the same bytes for every run of this member"
-rigAssert "the routine follows in it, once"                     "$( LC_ALL=C grep -c -x -F 'RIG-WORK-DUTY-ROUTINE.' "$rigTmp/brief" )" 1
-rigAssert "the member's reference guidance follows the routine" "$( LC_ALL=C grep -c -x -F 'RIG-REFERENCE-GUIDANCE' "$rigTmp/brief" )" 1
-rigAssert "and the run's variables are last, after both"        "$( LC_ALL=C awk '/^RIG-REFERENCE-GUIDANCE$/ { ref = NR ; } /^## This run -- its own variables$/ { vars = NR ; } END { print ( ref && vars && vars > ref ) ? "after" : "before" ; }' "$rigTmp/brief" )" after
-rigAssert "the variables name the session, the spawn and the start time"  "$( LC_ALL=C grep -c -E '^(session-id|spawn-id|started-at): ' "$rigTmp/brief" )" 3
-rigAssert "an ordinary routine spawn carries no work-duty dispatch"  "$( rigSpawn "RIG-TASK-TEXT" --routine magic-team.coworking.routine.md > /dev/null ; LC_ALL=C grep -c '^## Work-duty dispatch --' "$rigTmp/brief" )" 0
+rigAssert "the routine follows in it, once"                     "$( grep -c -x -F 'RIG-WORK-DUTY-ROUTINE.' "$rigTmp/brief" )" 1
+rigAssert "the member's reference guidance follows the routine" "$( grep -c -x -F 'RIG-REFERENCE-GUIDANCE' "$rigTmp/brief" )" 1
+rigAssert "and the run's variables are last, after both"        "$( awk '/^RIG-REFERENCE-GUIDANCE$/ { ref = NR ; } /^## This run -- its own variables$/ { vars = NR ; } END { print ( ref && vars && vars > ref ) ? "after" : "before" ; }' "$rigTmp/brief" )" after
+rigAssert "the variables name the session, the spawn and the start time"  "$( grep -c -E '^(session-id|spawn-id|started-at): ' "$rigTmp/brief" )" 3
+rigAssert "an ordinary routine spawn carries no work-duty dispatch"  "$( rigSpawn "RIG-TASK-TEXT" --routine magic-team.coworking.routine.md > /dev/null ; grep -c '^## Work-duty dispatch --' "$rigTmp/brief" )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN PROXY ROUTINE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

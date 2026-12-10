@@ -36,10 +36,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 rigCount(){ ## file, text
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 
 ## A bare remote holding one seed commit on main: README.md, a board item, an audit file,
@@ -145,10 +145,10 @@ rigHeadBefore="$( git -C "$rigTmp/rig" rev-parse HEAD )"
 rigOp "$rigTmp/rig" "$rigTmp/d" magic-coordinator
 rigAssert "it exits 0"                                 "$( cat "$rigTmp/d.rc" )" 0
 rigAssert "it says the checkout is 3 local ahead and 1 behind" "$( LC_ALL=C grep -c "^TEAM-DATA-CHECKOUT: $rigTmp/rig branch $rigBranch is 3 local commit(s) ahead of origin/$rigBranch and 1 behind it$" "$rigTmp/d" )" 1
-rigAssert "it lists the three local-only commits"       "$( LC_ALL=C grep -c '^TEAM-DATA-LOCAL-COMMIT: ' "$rigTmp/d" )" 3
-rigAssert "it lists the one remote-only commit"         "$( LC_ALL=C grep -c '^TEAM-DATA-REMOTE-COMMIT: ' "$rigTmp/d" )" 1
-rigAssert "it trial-merges clean in a throwaway copy"   "$( LC_ALL=C grep -c '^TEAM-DATA-TRIAL-MERGE: clean$' "$rigTmp/d" )" 1
-rigAssert "it offers the two modes by their commands"   "$( LC_ALL=C grep -c '^TEAM-DATA-REPAIR-OFFER: ' "$rigTmp/d" )" 2
+rigAssert "it lists the three local-only commits"       "$( grep -c '^TEAM-DATA-LOCAL-COMMIT: ' "$rigTmp/d" )" 3
+rigAssert "it lists the one remote-only commit"         "$( grep -c '^TEAM-DATA-REMOTE-COMMIT: ' "$rigTmp/d" )" 1
+rigAssert "it trial-merges clean in a throwaway copy"   "$( grep -c '^TEAM-DATA-TRIAL-MERGE: clean$' "$rigTmp/d" )" 1
+rigAssert "it offers the two modes by their commands"   "$( grep -c '^TEAM-DATA-REPAIR-OFFER: ' "$rigTmp/d" )" 2
 rigAssert "and changes nothing"                         "$( git -C "$rigTmp/rig" rev-parse HEAD )" "$rigHeadBefore"
 rigAssert "with no throwaway copy left behind"          "$( find "$rigTmp/ws/.local/temp" -maxdepth 1 -name 'mdat-team-data-checkout-repair.*' 2> /dev/null | wc -l | tr -d '[:space:]' )" 0
 
@@ -164,7 +164,7 @@ rigRemoteSetting "$rigTmp/take.git"
 rigBranch="$( rigBranchOf "$rigTmp/rig" )"
 rigHeadBefore="$( git -C "$rigTmp/rig" rev-parse HEAD )"
 rigOp "$rigTmp/rig" "$rigTmp/t" magic-coordinator --take-remote
-rigAsideRef="$( LC_ALL=C sed -n 's/^TEAM-DATA-SET-ASIDE: the local commits stay reachable at \(refs\/heads\/[^ ]*\) (.*$/\1/p' "$rigTmp/t" | head -1 )"
+rigAsideRef="$( sed -n 's/^TEAM-DATA-SET-ASIDE: the local commits stay reachable at \(refs\/heads\/[^ ]*\) (.*$/\1/p' "$rigTmp/t" | head -1 )"
 rigAssert "it exits 0"                                 "$( cat "$rigTmp/t.rc" )" 0
 rigAssert "it set the local commits aside at a ref"     "$( [ -n "$rigAsideRef" ] && git -C "$rigTmp/rig" rev-parse "$rigAsideRef" 2> /dev/null )" "$rigHeadBefore"
 rigAssert "the branch took the remote"                  "$( git -C "$rigTmp/rig" rev-parse HEAD )" "$( git -C "$rigTmp/rig" rev-parse "origin/$rigBranch" )"
@@ -198,12 +198,12 @@ rigRemoteSetting "$rigTmp/conflict.git"
 rigBranch="$( rigBranchOf "$rigTmp/rig" )"
 rigHeadBefore="$( git -C "$rigTmp/rig" rev-parse HEAD )"
 rigOp "$rigTmp/rig" "$rigTmp/c" magic-coordinator
-rigAssert "the trial says the merge conflicts"          "$( LC_ALL=C grep -c '^TEAM-DATA-TRIAL-MERGE: conflicts:' "$rigTmp/c" )" 1
+rigAssert "the trial says the merge conflicts"          "$( grep -c '^TEAM-DATA-TRIAL-MERGE: conflicts:' "$rigTmp/c" )" 1
 rigAssert "and the diagnosis changes nothing"           "$( git -C "$rigTmp/rig" rev-parse HEAD )" "$rigHeadBefore"
 rigOp "$rigTmp/rig" "$rigTmp/cm" magic-coordinator --keep-merged
 ## cloneSync gives up on the conflict, and the repair takes the merge again and settles it (AgentsToolsTeamDataMergeAgain), as the close push does.
 rigAssert "keep-merged settles the conflict and exits 0" "$( cat "$rigTmp/cm.rc" ):$( rigHolds "$rigTmp/cm" 'TEAM-DATA-SETTLED: the conflict was settled by the team-data merge settle, and the merge committed' )" "0:yes"
-rigAssert "both sides are kept, no merge left in progress" "$( git -C "$rigTmp/rig" merge-base --is-ancestor "$rigHeadBefore" HEAD && printf local ):$( git -C "$rigTmp/rig" merge-base --is-ancestor "origin/$rigBranch" HEAD && printf remote ):$( [ -e "$rigTmp/rig/.git/MERGE_HEAD" ] && printf merge || printf none ):$( LC_ALL=C grep -r -l '^<<<<<<< ' "$rigTmp/rig" --exclude-dir=.git 2> /dev/null | wc -l | tr -d ' ' )" "local:remote:none:0"
+rigAssert "both sides are kept, no merge left in progress" "$( git -C "$rigTmp/rig" merge-base --is-ancestor "$rigHeadBefore" HEAD && printf local ):$( git -C "$rigTmp/rig" merge-base --is-ancestor "origin/$rigBranch" HEAD && printf remote ):$( [ -e "$rigTmp/rig/.git/MERGE_HEAD" ] && printf merge || printf none ):$( grep -r -l '^<<<<<<< ' "$rigTmp/rig" --exclude-dir=.git 2> /dev/null | wc -l | tr -d ' ' )" "local:remote:none:0"
 rigOp "$rigTmp/rig" "$rigTmp/ct" magic-coordinator --take-remote
 rigAssert "take-remote still repairs a conflicting checkout" "$( cat "$rigTmp/ct.rc" ):$( git -C "$rigTmp/rig" rev-parse HEAD ):$( git -C "$rigTmp/rig" rev-parse "origin/$rigBranch" )" "0:$( git -C "$rigTmp/rig" rev-parse "origin/$rigBranch" ):$( git -C "$rigTmp/rig" rev-parse "origin/$rigBranch" )"
 
@@ -228,7 +228,7 @@ rigAssert "uncommitted paths are refused"               "$( cat "$rigTmp/r4.rc" 
 
 echo "-- one implementation --"
 rigAssert "the older function is gone from TeamDataCommit.include, and the one arm of the tool file sources the one include" \
-	"$( LC_ALL=C grep -c 'AgentsToolsTeamDataCheckoutRepair' "$rigPackage/sh-lib/team-data/AgentsTools.TeamDataCommit.include" || : ):$( LC_ALL=C grep -c -e '--repair-team-data-checkout)' "$rigPackage/sh-scripts/DistroAgentsItems.fn.sh" || : ):$( LC_ALL=C grep -c 'AgentsTools.TeamDataCheckoutRepair.include' "$rigPackage/sh-scripts/DistroAgentsItems.fn.sh" || : )" "0:1:1"
+	"$( grep -c 'AgentsToolsTeamDataCheckoutRepair' "$rigPackage/sh-lib/team-data/AgentsTools.TeamDataCommit.include" || : ):$( grep -c -e '--repair-team-data-checkout)' "$rigPackage/sh-scripts/DistroAgentsItems.fn.sh" || : ):$( grep -c 'AgentsTools.TeamDataCheckoutRepair.include' "$rigPackage/sh-scripts/DistroAgentsItems.fn.sh" || : )" "0:1:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ TEAM DATA CHECKOUT REPAIR CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -39,7 +39,7 @@ rigAlive(){ ## -- starts the sleeper; its pid in rigAlivePid, its start as the t
 	python3 -I -B -c 'import time; time.sleep(180)' > /dev/null 2>&1 &
 	rigAlivePid=$! ; rigProcNote "$rigAlivePid" ; rigPids="$rigPids $rigAlivePid" ; disown "$rigAlivePid" 2> /dev/null || :
 	sleep 1
-	rigAliveStart="$( LC_ALL=C ps -o lstart= -p "$rigAlivePid" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+	rigAliveStart="$( LC_ALL=C ps -o lstart= -p "$rigAlivePid" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 	[ -n "$rigAliveStart" ] || rigRefuse "the stand-in process of the live run gives no start"
 }
 rigPassCount=0
@@ -79,17 +79,17 @@ rigRun(){ ## tool arguments... -- rc in rigRc, stdout in out, stderr in err
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigRows(){ ## kind -- those rows of the last stdout, TAB as a space
-	LC_ALL=C awk -F'\t' -v kind="$1" '$1 == kind { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out"
+	awk -F'\t' -v kind="$1" '$1 == kind { gsub( /\t/, " " ) ; print ; }' "$rigTmp/out"
 }
 rigHead(){ ## kind, how many fields -- the first fields of those rows, TAB as a space
-	LC_ALL=C awk -F'\t' -v kind="$1" -v count="$2" '$1 == kind { line = $1 ; for ( at = 2 ; at <= count ; at++ ) line = line " " $at ; print line ; }' "$rigTmp/out"
+	awk -F'\t' -v kind="$1" -v count="$2" '$1 == kind { line = $1 ; for ( at = 2 ; at <= count ; at++ ) line = line " " $at ; print line ; }' "$rigTmp/out"
 }
-rigCurls(){ [ -f "$rigTmp/curl.calls" ] && LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/curl.calls" || printf 0 ; }
+rigCurls(){ [ -f "$rigTmp/curl.calls" ] && awk 'END { print NR + 0 ; }' "$rigTmp/curl.calls" || printf 0 ; }
 
 echo "-- 1. a run that still lives is not touched --"
 rigRun --manager-session-restart --session-id sess-one
 rigAssert "rc 0, one restart row, live, saying what comes first" "$rigRc [$( rigRows restart | LC_ALL=C tr '\n' '|' )]" "0 [restart sess-one sess-one magic-coordinator live the run still lives: stop or kill it first|]"
-rigAssert "nothing was tried: no record was written to, no process signalled, no request made" "$( LC_ALL=C grep -c -e '^killed-' -e '^restart' "$rigSp/sess-one/sess-one.spawn.md" ) $( rigCurls )" "0 0"
+rigAssert "nothing was tried: no record was written to, no process signalled, no request made" "$( grep -c -e '^killed-' -e '^restart' "$rigSp/sess-one/sess-one.spawn.md" ) $( rigCurls )" "0 0"
 
 echo "-- 2. a finished run no board item names --"
 rigRun --manager-session-restart --session-id run-z --run
@@ -98,12 +98,12 @@ rigAssert "one restart row, no-item" "$rigRc [$( rigRows restart | LC_ALL=C tr '
 echo "-- 3. a finished run with a board item reaches the restart path --"
 rigRun --manager-session-restart --session-id run-a --run
 rigAssert "rc 0, one restart row of that run, failed on this rig, the detail naming the item and the restart's own RETURN line" \
-	"$rigRc [$( rigHead restart 5 )] $( rigRows restart | LC_ALL=C awk '{ print ( $6 == "dispatch-rig-run-a:" ) ? "item" : "no-item:" $6 ; }' ) $( rigRows restart | LC_ALL=C grep -c -F 'not restarted' )" "0 [restart sess-one run-a keeper-rig failed] item 1"
+	"$rigRc [$( rigHead restart 5 )] $( rigRows restart | awk '{ print ( $6 == "dispatch-rig-run-a:" ) ? "item" : "no-item:" $6 ; }' ) $( rigRows restart | grep -c -F 'not restarted' )" "0 [restart sess-one run-a keeper-rig failed] item 1"
 rigAssert "no request was made of Slack" "$( rigCurls )" "0"
 
 echo "-- 4. a session's id takes its founding run; an id nobody has, and one that is no name --"
 rigRun --manager-session-restart --session-id sess-two
-rigAssert "the founding run of the session, finished, is the one started again: its row names it and its item" "$rigRc [$( rigHead restart 5 )] $( rigRows restart | LC_ALL=C awk '{ print ( $6 == "dispatch-rig-sess-two:" ) ? "item" : "no-item:" $6 ; }' )" "0 [restart sess-two sess-two magic-coordinator failed] item"
+rigAssert "the founding run of the session, finished, is the one started again: its row names it and its item" "$rigRc [$( rigHead restart 5 )] $( rigRows restart | awk '{ print ( $6 == "dispatch-rig-sess-two:" ) ? "item" : "no-item:" $6 ; }' )" "0 [restart sess-two sess-two magic-coordinator failed] item"
 rigRun --manager-session-restart --session-id sess-none
 rigAssert "one none row, rc 0" "$rigRc [$( rigRows none | LC_ALL=C cut -d' ' -f1,2 )]" "0 [none sess-none]"
 rigRun --manager-session-restart --session-id '../x'
@@ -111,14 +111,14 @@ rigAssert "a name with a slash is refused: rc 1, a word on stderr, no row" "$rig
 
 echo "-- 5. the syntax --"
 rigRun --manager-session-restart
-rigAssert "no --session-id is refused with the syntax" "$rigRc $( LC_ALL=C grep -c -F 'syntax is --session-id <id> [--run]' "$rigTmp/err" )" "1 1"
+rigAssert "no --session-id is refused with the syntax" "$rigRc $( grep -c -F 'syntax is --session-id <id> [--run]' "$rigTmp/err" )" "1 1"
 rigRun --manager-session-restart --session-id
-rigAssert "--session-id with no value is refused" "$rigRc $( LC_ALL=C grep -c -F 'needs an id' "$rigTmp/err" )" "1 1"
+rigAssert "--session-id with no value is refused" "$rigRc $( grep -c -F 'needs an id' "$rigTmp/err" )" "1 1"
 rigHelpInclude="$rigPackage/sh-lib/help/Help.DistroAgentsTools.include"
 rigHelpMd="$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh --manager-session-restart --session-id <id> [--run]"
 rigAssert "the help pair holds the form: its echo in the include, its line and its entry in the markdown, once each" \
-	"$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t--manager-session-restart --session-id <id> [--run]' )" "$rigHelpMd" )" "1 1 1"
+	"$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" ) $( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" ) $( grep -c -x -F -- "$( printf '\t\t--manager-session-restart --session-id <id> [--run]' )" "$rigHelpMd" )" "1 1 1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION RESTART CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

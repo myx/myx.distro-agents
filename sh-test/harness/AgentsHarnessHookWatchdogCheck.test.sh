@@ -37,7 +37,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/ws"
 
 ## The argument-table functions the refusal reads through, lifted out of the harness.
-rigLift="$( LC_ALL=C awk '
+rigLift="$( awk '
 	/^(AgentsHarnessArgParse|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
@@ -112,7 +112,7 @@ rigHook(){ ## -- what became of the hook's process: it began or not, and came to
 	printf '%s %s' "$( [ -e "$rigDir/hook.began" ] && echo began || echo never-began )" "$( [ -e "$rigDir/hook.ended" ] && echo ended-by-itself || echo not-ended-by-itself )"
 }
 rigSaid(){ ## fixed text -- how many times the refusal of the call holds it
-	LC_ALL=C grep -c -F -- "$1" "$rigDir/refusal" 2> /dev/null || :
+	grep -c -F -- "$1" "$rigDir/refusal" 2> /dev/null || :
 }
 rigReadings(){ ## -- how many times the process list was asked when a process began
 	LC_ALL=C grep -c . "$rigDir/ps.readings" 2> /dev/null || :
@@ -141,7 +141,7 @@ rigAssert "it ran to its end and its silence lets the call go on" "$( rigHook ) 
 echo "-- the watchdog keeps a process by the one reading the tooling keeps a process by --"
 rigCode(){ LC_ALL=C grep -v '^[[:space:]]*#' "$1" ; } ## file -- its lines that are no comment
 rigAssert "the hooks file signals the hook's pid in one place, and reads when it began through AgentsToolsRunProcessesBegan, as it starts and before it signals" \
-	"$( rigCode "$rigHere/harness/AgentsHarnessHooks.sh" | LC_ALL=C grep -c -F 'kill -TERM "$hookRunPid"' ) $( rigCode "$rigHere/harness/AgentsHarnessHooks.sh" | LC_ALL=C grep -c -F '"$hookRunPid" | AgentsToolsRunProcessesBegan' ) $( rigCode "$rigHere/harness/AgentsHarnessHooks.sh" | LC_ALL=C grep -c -F 'sleep 60 ; kill' )" "1 2 0"
+	"$( rigCode "$rigHere/harness/AgentsHarnessHooks.sh" | grep -c -F 'kill -TERM "$hookRunPid"' ) $( rigCode "$rigHere/harness/AgentsHarnessHooks.sh" | grep -c -F '"$hookRunPid" | AgentsToolsRunProcessesBegan' ) $( rigCode "$rigHere/harness/AgentsHarnessHooks.sh" | grep -c -F 'sleep 60 ; kill' )" "1 2 0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ HARNESS HOOK WATCHDOG CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

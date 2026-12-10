@@ -66,7 +66,7 @@ rigRun(){ ## tool, then its words; stdin /dev/null unless rigStdin names text --
 	rigRc=$?
 }
 rigSaid(){ ## how many lines of stderr hold the refusal of the gate
-	LC_ALL=C grep -c -F 'this workspace keeps no team data' "$rigTmp/err" || :
+	grep -c -F 'this workspace keeps no team data' "$rigTmp/err" || :
 }
 rigCreate(){ ## the board create that is the probe of the mode
 	rigStdin=$'---\ntype: task\n---\n\nrig body\n'
@@ -80,7 +80,7 @@ rigRows=$'|||just-agents (default)\n|just-agents||just-agents (default)\n|nonesu
 while IFS='|' read -r rigFile rigEnv rigUnused rigWant ; do
 	rigMode="$rigFile" rigModeEnv="$rigEnv" ; rigFresh ; rigCreate
 	rigAssert "settings [${rigFile:--}] env [${rigEnv:--}]: refused, rc 1" "$rigRc" 1
-	rigAssert "settings [${rigFile:--}] env [${rigEnv:--}]: it says that no team data is kept, and the mode ($rigWant)" "$( rigSaid ):$( LC_ALL=C grep -c -F "its mode is $rigWant," "$rigTmp/err" || : )" 1:1
+	rigAssert "settings [${rigFile:--}] env [${rigEnv:--}]: it says that no team data is kept, and the mode ($rigWant)" "$( rigSaid ):$( grep -c -F "its mode is $rigWant," "$rigTmp/err" || : )" 1:1
 	rigAssert "settings [${rigFile:--}] env [${rigEnv:--}]: nothing is made in the data root" "$( rigUntouched )" 0
 done <<< "$rigRows"
 rigRows=$'|team-rig\nteam-rig|\nteam-rig|just-agents\nnonesuch|team-rig'
@@ -93,11 +93,11 @@ echo "-- 2. the list --"
 rigOps=""
 [ ! -f "$rigGate" ] || rigOps="$( bash -c '. "$1" ; printf "%s\n" "$agentsTeamDataGateOps"' rig-list "$rigGate" 2> /dev/null )"
 rigAssert "the list stands in AgentsTools.TeamDataGate.include, and holds the primitives every item passes" \
-	"$( printf '%s\n' "$rigOps" | LC_ALL=C grep -c -x -e '--intern-op-board-upsert-move-edit' -e '--intern-op-member-inbox-upsert' -e '--intern-op-board-rename' -e '--intern-op-board-trash' -e '--intern-op-item-rename' -e '--intern-op-inbox-to-processed' -e '--intern-team-data-final-gc-deletion' || : )" 7
+	"$( printf '%s\n' "$rigOps" | grep -c -x -e '--intern-op-board-upsert-move-edit' -e '--intern-op-member-inbox-upsert' -e '--intern-op-board-rename' -e '--intern-op-board-trash' -e '--intern-op-item-rename' -e '--intern-op-inbox-to-processed' -e '--intern-team-data-final-gc-deletion' || : )" 7
 rigAssert "and the families of the board's own machinery" \
-	"$( printf '%s\n' "$rigOps" | LC_ALL=C grep -c -x -e '--move-to-\*' -e '--create-running' -e '--grooming-\*' -e '--sweep-state-\*' -e '--config-check' -e '--spawn-prompt' -e '--send-report' -e '--state-note-\*' -e '--intern-op-state-note-upsert' -e '--advance-\*' -e '--daily-\*' -e '--retro-\*' -e '--commit-pending' -e '--intern-main-loop' || : )" 14
+	"$( printf '%s\n' "$rigOps" | grep -c -x -e '--move-to-\*' -e '--create-running' -e '--grooming-\*' -e '--sweep-state-\*' -e '--config-check' -e '--spawn-prompt' -e '--send-report' -e '--state-note-\*' -e '--intern-op-state-note-upsert' -e '--advance-\*' -e '--daily-\*' -e '--retro-\*' -e '--commit-pending' -e '--intern-main-loop' || : )" 14
 rigAssert "and the writers of a transcript and of the record of a published artifact" \
-	"$( printf '%s\n' "$rigOps" | LC_ALL=C grep -c -x -e '--append-transcript' -e '--intern-op-append-session-transcript' -e '--intern-artifact-\*' || : )" 3
+	"$( printf '%s\n' "$rigOps" | grep -c -x -e '--append-transcript' -e '--intern-op-append-session-transcript' -e '--intern-artifact-\*' || : )" 3
 rigMode=just-agents rigModeEnv=""
 while IFS= read -r rigPattern ; do
 	[ -n "$rigPattern" ] || continue
@@ -105,14 +105,14 @@ while IFS= read -r rigPattern ; do
 	case "$rigOp" in --member-*) rigOpArg=rig-member ;; --magic-append-*) rigAs=magic-coordinator ;; --spawn-prompt|--send-report) rigOpArg=magic-coordinator ;; esac
 	rigFresh ; rigRun "$rigTool" "$rigOp" ${rigOpArg:+"$rigOpArg"} ; rigAs=""
 	rigAssert "$rigOp: refused in a just-agents workspace, before anything is made" "$rigRc:$( rigSaid ):$( rigUntouched )" 1:1:0
-	rigAssert "$rigOp: the refusal is the first thing said, and names the operation" "$( LC_ALL=C grep -c -F -e "$rigOp: this workspace keeps no team data" "$rigTmp/err" || : )" 1
+	rigAssert "$rigOp: the refusal is the first thing said, and names the operation" "$( grep -c -F -e "$rigOp: this workspace keeps no team data" "$rigTmp/err" || : )" 1
 	case "$rigPattern" in
 		*'*'*)
 			rigMode=team-rig ; rigFresh ; rigRun "$rigTool" "$rigOp" ; rigMode=just-agents
 			rigAssert "$rigOp: in a team rig the gate does not refuse it" "$( rigSaid )" 0
 		;;
 		*)
-			rigAssert "$rigOp: is a name some file of the tooling other than the list holds" "$( [ "$( LC_ALL=C grep -r -l -F -e "$rigOp" "$rigPackage/sh-scripts" "$rigPackage/sh-lib" --exclude='Help.*' --exclude='AgentsTools.TeamDataGate.include' 2> /dev/null | LC_ALL=C grep -c . )" -gt 0 ] && printf yes || printf no )" yes
+			rigAssert "$rigOp: is a name some file of the tooling other than the list holds" "$( [ "$( grep -r -l -F -e "$rigOp" "$rigPackage/sh-scripts" "$rigPackage/sh-lib" --exclude='Help.*' --exclude='AgentsTools.TeamDataGate.include' 2> /dev/null | grep -c . )" -gt 0 ] && printf yes || printf no )" yes
 		;;
 	esac
 done <<< "$rigOps"
@@ -156,18 +156,18 @@ echo "-- 4c. a session the spawn proxy starts --"
 rigMode=just-agents rigModeEnv="" ; rigFresh
 rigStdin="rig context"
 rigRun "$rigTool" --intern-op-agent-spawn-proxy rig-member --dispatch-doc:create --wait --context rig-gate
-rigAssert "just agents: the session starts and ends, rc 0" "$rigRc:$( LC_ALL=C grep -c '^LAUNCHED=true$' "$rigTmp/out" )" 0:1
-rigAssert "it ran as --dispatch-doc:none: said so, and no tracking item named" "$( LC_ALL=C grep -c '^DISPATCH_DOC=none$' "$rigTmp/out" ):$( LC_ALL=C grep -c '^DISPATCH_ITEM=' "$rigTmp/out" || : )" 1:0
+rigAssert "just agents: the session starts and ends, rc 0" "$rigRc:$( grep -c '^LAUNCHED=true$' "$rigTmp/out" )" 0:1
+rigAssert "it ran as --dispatch-doc:none: said so, and no tracking item named" "$( grep -c '^DISPATCH_DOC=none$' "$rigTmp/out" ):$( grep -c '^DISPATCH_ITEM=' "$rigTmp/out" || : )" 1:0
 rigAssert "the team data holds nothing of it: no board, no audit transcript" "$( rigUntouched )" 0
-rigAssert "its own session records stand where a session keeps them" "$( ls "$rigWs/.local/agents/sessions" 2> /dev/null | LC_ALL=C grep -c . )" 1
-rigAssert "and the output of the child reached its caller" "$( cat "$rigTmp/out" "$rigTmp/err" | LC_ALL=C grep -c '^rig-child-output$' )" 1
+rigAssert "its own session records stand where a session keeps them" "$( ls "$rigWs/.local/agents/sessions" 2> /dev/null | grep -c . )" 1
+rigAssert "and the output of the child reached its caller" "$( cat "$rigTmp/out" "$rigTmp/err" | grep -c '^rig-child-output$' )" 1
 rigRun "$rigTool" --intern-op-agent-spawn-proxy rig-member --dispatch-doc:reuse --from-board task-20261020T0100Z-rig-gate.md --wait --context rig-gate
-rigAssert "a reuse of a tracking item is refused, and starts nothing" "$( [ "$rigRc" != 0 ] && printf refused || printf started ):$( LC_ALL=C grep -c '^LAUNCHED=true$' "$rigTmp/out" || : ):$( rigUntouched )" refused:0:0
+rigAssert "a reuse of a tracking item is refused, and starts nothing" "$( [ "$rigRc" != 0 ] && printf refused || printf started ):$( grep -c '^LAUNCHED=true$' "$rigTmp/out" || : ):$( rigUntouched )" refused:0:0
 rm -rf -- "$rigWs/.local/agents/sessions"
 rigMode=team-rig ; rigFresh
 rigStdin="rig context"
 rigRun "$rigTool" --intern-op-agent-spawn-proxy rig-member --dispatch-doc:create --wait --context rig-gate
-rigAssert "a team rig: the same start creates its tracking item, which closes into board/review" "$rigRc:$( LC_ALL=C grep -c '^DISPATCH_ITEM=' "$rigTmp/out" ):$( ls "$rigData/board/review" 2> /dev/null | LC_ALL=C grep -c '^dispatch-' )" 0:1:1
+rigAssert "a team rig: the same start creates its tracking item, which closes into board/review" "$rigRc:$( grep -c '^DISPATCH_ITEM=' "$rigTmp/out" ):$( ls "$rigData/board/review" 2> /dev/null | grep -c '^dispatch-' )" 0:1:1
 rigStdin=""
 
 if [ "$rigFailCount" -ne 0 ] ; then

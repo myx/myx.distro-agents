@@ -151,13 +151,13 @@ rigMade(){ ## short name of a session -- how many starts the log of its thread h
 	LC_ALL=C grep -c -E -- "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z a start of the control thread of session $( rigId "$1" ) is made: pid [0-9]+, begun [^ ]+\$" "$rigStores/$( rigId "$1" )/control/log" 2> /dev/null || :
 }
 rigSaid(){ ## name of a run, fixed text -- how many lines of its errors hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigDir/$1.err" || :
+	grep -c -F -- "$2" "$rigDir/$1.err" || :
 }
 rigLineOf(){ ## name of a run, fixed text -- the number of the first line of its errors that holds it, 0 for none
-	LC_ALL=C grep -n -F -- "$2" "$rigDir/$1.err" | LC_ALL=C sed -n '1s/:.*$//p' | LC_ALL=C grep . || printf '0\n'
+	LC_ALL=C grep -n -F -- "$2" "$rigDir/$1.err" | sed -n '1s/:.*$//p' | LC_ALL=C grep . || printf '0\n'
 }
 rigPasses(){ ## -- how many times the console of the rig was started: an iteration starts no agent, so none
-	LC_ALL=C grep -c '^start ' "$rigDir/console.log" 2> /dev/null || printf '0\n'
+	grep -c '^start ' "$rigDir/console.log" 2> /dev/null || printf '0\n'
 }
 rigTag2="# DistroAgentsTools --intern-main-loop:"
 
@@ -170,10 +170,10 @@ rigA="$( rigHolder a )"
 rigAssert "after --one a control thread runs for that session, one, in a process group of its own: the iteration did not wait for it" \
 	"$( rigThreads a ):$( [ -n "$rigA" ] && [ "$( rigGroup "$rigA" )" = "$rigA" ] && echo own ):$( rigMade a )" "1:own:1"
 rigAssert "one line on its standard error says what was started" \
-	"$( LC_ALL=C grep -c -x -F -- "$rigTag2 started the control thread of 1 session(s): $( rigId a )" "$rigDir/first.err" )" "1"
+	"$( grep -c -x -F -- "$rigTag2 started the control thread of 1 session(s): $( rigId a )" "$rigDir/first.err" )" "1"
 rigAssert "the iteration went on and passed: its configuration check said so, and no agent was started" "$rigOneRc:$( rigSaid first 'configuration check passed' ):$( rigPasses )" "0:1:0"
 rigAssert "the one control folder is that of the session with the live run" \
-	"$( ls -d "$rigStores"/*/control 2> /dev/null | LC_ALL=C grep -c . ):$( ls -d "$rigStores/$( rigId a )/control" 2> /dev/null | LC_ALL=C grep -c . )" "1:1"
+	"$( ls -d "$rigStores"/*/control 2> /dev/null | grep -c . ):$( ls -d "$rigStores/$( rigId a )/control" 2> /dev/null | grep -c . )" "1:1"
 
 echo "-- 2. an iteration with nothing to start goes on --"
 rigOneRun second
@@ -185,7 +185,7 @@ rigRec i i i "$rigHost" spawn-started ; rigStand i
 mkdir -p "$rigStores/$( rigId i )/control" ; chmod a-w "$rigStores/$( rigId i )/control"
 rigOneRun third
 rigAssert "the folder control/ of a session cannot be written: one line says so, no process is started for it, and the iteration passes" \
-	"$( LC_ALL=C grep -c -x -F -- "$rigTag2 the control thread of session $( rigId i ) could not be started: the log of the thread could not be written: $rigStores/$( rigId i )/control/log" "$rigDir/third.err" ):$( rigThreads i ):$rigOneRc" "1:0:0"
+	"$( grep -c -x -F -- "$rigTag2 the control thread of session $( rigId i ) could not be started: the log of the thread could not be written: $rigStores/$( rigId i )/control/log" "$rigDir/third.err" ):$( rigThreads i ):$rigOneRc" "1:0:0"
 chmod u+w "$rigStores/$( rigId i )/control" ; rm -rf "$rigStores/$( rigId i )" "$rigSp/$( rigId i )"
 
 echo "-- 4. a failure of the check does not stop the iteration --"
@@ -196,12 +196,12 @@ chmod a-w "$rigDir/ws/.local/agents"
 rigOneRun fourth
 chmod u+w "$rigDir/ws/.local/agents"
 rigAssert "the check ends with an error: the iteration logs one line, starts no thread, and goes on" \
-	"$( LC_ALL=C grep -c -x -F -- "$rigTag2 the control threads of the sessions could not be checked -- the iteration goes on" "$rigDir/fourth.err" ):$( rigThreads b ):$rigOneRc" "1:0:0"
+	"$( grep -c -x -F -- "$rigTag2 the control threads of the sessions could not be checked -- the iteration goes on" "$rigDir/fourth.err" ):$( rigThreads b ):$rigOneRc" "1:0:0"
 rigOneRun fifth
 rigWaitFor 20 rigHeld b
 ## The thread of the first session was ended a moment ago, with the others of this check: the check leaves it alone, in silence.
 rigAssert "control: once the registry can be rebuilt again, the next iteration starts the thread that was needed, and not one that has just ended" \
-	"$( rigThreads b ):$( LC_ALL=C grep -c -x -F -- "$rigTag2 started the control thread of 1 session(s): $( rigId b )" "$rigDir/fifth.err" ):$( rigThreads a ):$( rigMade a )" "1:1:0:1"
+	"$( rigThreads b ):$( grep -c -x -F -- "$rigTag2 started the control thread of 1 session(s): $( rigId b )" "$rigDir/fifth.err" ):$( rigThreads a ):$( rigMade a )" "1:1:0:1"
 
 echo "-- 5. nothing is left running, and no request left for a real host --"
 rigThreadsEnd
@@ -209,7 +209,7 @@ rigProcSignalWithChildren KILL $rigStarted
 sleep 1
 rigAssert "every thread an iteration of this check started is ended: no process of this host shows as a thread of one of its sessions" \
 	"$( "$rigRealPs" -A -ww -o args= 2> /dev/null | LC_ALL=C grep -c -E -- "--intern-session-control --run --session-id [a-z0-9]+-$rigTag\$" || : )" "0"
-rigAssert "no request left for a real host" "$( cat "$rigDir/curl.log" 2> /dev/null | LC_ALL=C grep -v -c 'slack.com/api/' || : )" "0"
+rigAssert "no request left for a real host" "$( cat "$rigDir/curl.log" 2> /dev/null | grep -v -c 'slack.com/api/' || : )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION CONTROL MAIN LOOP CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -149,7 +149,7 @@
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: the doc-comments state and lock note of ${inquiryFrom:-the filing member} has no place, so nothing records what is filed -- nothing was done" >&2
 				set +e ; return 1
 			fi
-			if [ -f "$inquiryCommentNote" ] && LC_ALL=C grep -q -x -F -e "$inquiryCommentKey" "$inquiryCommentNote" 2> /dev/null ; then
+			if [ -f "$inquiryCommentNote" ] && grep -q -x -F -e "$inquiryCommentKey" "$inquiryCommentNote" 2> /dev/null ; then
 				[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
 				echo "# $MDSC_CMD --upsert-inbox-inquiry: $inquiryCommentKey is filed already, and ${inquiryCommentNote##*/} records it -- nothing was filed" >&2
 				return 0
@@ -161,13 +161,13 @@
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: the comments of page $inquiryCommentPage could not be read as $inquiryFrom: $inquiryCommentRows -- nothing was done" >&2
 				set +e ; return 1
 			fi
-			inquiryCommentRow="$( printf '%s\n' "$inquiryCommentRows" | LC_ALL=C awk -F '\t' -v wantId="$inquiryCommentId" '$1 == wantId && ! rowFound { print ; rowFound = 1 ; }' )"
+			inquiryCommentRow="$( printf '%s\n' "$inquiryCommentRows" | awk -F '\t' -v wantId="$inquiryCommentId" '$1 == wantId && ! rowFound { print ; rowFound = 1 ; }' )"
 			if [ -z "$inquiryCommentRow" ] ; then
 				[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: $inquiryCommentId is not a comment on page $inquiryCommentPage -- nothing was done" >&2
 				set +e ; return 1
 			fi
-			inquiryCommentParent="$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print ( NF >= 8 ? $NF : "" ) ; }' )"
+			inquiryCommentParent="$( printf '%s\n' "$inquiryCommentRow" | awk -F '\t' '{ print ( NF >= 8 ? $NF : "" ) ; }' )"
 			if [ -n "$inquiryCommentParent" ] ; then
 				[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: $inquiryCommentId answers another comment, $inquiryCommentParent, and a reply is never filed as an inquiry of its own -- file the comment it answers -- nothing was done" >&2
@@ -181,7 +181,7 @@
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: --from-comment composes the inquiry before it is written, and a temp file for it could not be made -- nothing was done" >&2
 				set +e ; return 1
 			fi
-			printf '# %s\n\n%s\n\nComment %s of page %s, by %s, created %s.\n' "$inquiryCommentTitle" "$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print $4 ; }' )" "$inquiryCommentId" "$inquiryCommentPage" "$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print $2 ; }' )" "$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print $3 ; }' )" > "$inquiryCommentComposed" || {
+			printf '# %s\n\n%s\n\nComment %s of page %s, by %s, created %s.\n' "$inquiryCommentTitle" "$( printf '%s\n' "$inquiryCommentRow" | awk -F '\t' '{ print $4 ; }' )" "$inquiryCommentId" "$inquiryCommentPage" "$( printf '%s\n' "$inquiryCommentRow" | awk -F '\t' '{ print $2 ; }' )" "$( printf '%s\n' "$inquiryCommentRow" | awk -F '\t' '{ print $3 ; }' )" > "$inquiryCommentComposed" || {
 				rm -f "$inquiryCommentComposed"
 				[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: the inquiry of comment $inquiryCommentId could not be composed -- nothing was done" >&2
@@ -225,9 +225,9 @@
 				fi
 				if [ -n "$inquiryMerged" ] ; then
 					## The open inquiry stays whole, its frontmatter with it, because the write replaces the item: the new filing adds its body only, with no frontmatter and not its title line.
-					{ LC_ALL=C cat "$MDAT_DATA_ROOT/inboxes/${1:-}/incoming/$inquirySame"
+					{ cat "$MDAT_DATA_ROOT/inboxes/${1:-}/incoming/$inquirySame"
 					  printf '\n## Added %s\n\n' "$( date '+%Y-%m-%d %H:%M %z' )"
-					  LC_ALL=C awk 'NR == 1 && $0 == "---" { inFront = 1 ; next ; } inFront { if ( $0 == "---" ) inFront = 0 ; next ; } titleDone || !/^# / { print ; next ; } { titleDone = 1 ; }' "$inquirySource" ; } > "$inquiryMerged"
+					  awk 'NR == 1 && $0 == "---" { inFront = 1 ; next ; } inFront { if ( $0 == "---" ) inFront = 0 ; next ; } titleDone || !/^# / { print ; next ; } { titleDone = 1 ; }' "$inquirySource" ; } > "$inquiryMerged"
 					inquiryMergedSource="$inquiryMerged"
 				fi
 				if [ -n "$inquiryReply" ] || [ -n "$inquiryMergedSource" ] ; then

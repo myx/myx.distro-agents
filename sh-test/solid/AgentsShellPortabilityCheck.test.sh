@@ -18,12 +18,12 @@ rigScan='
 	/(grep|sed)[^|;]*\\\|/ { if ( match( $0, /(grep|sed)[^|;]*\\\|/ ) && substr( $0, RSTART, RLENGTH ) !~ /[[:space:]]-[[:alpha:]]*E/ ) { print FILENAME ":" FNR ": \\| alternation in a grep or BRE sed pattern" ; } }
 	/\$\( *case |<\( *case / { if ( $0 ~ /\$\( *case .* in [^(;]*[^(;[:space:]]\) / || $0 ~ /<\( *case .* in [^(;]*[^(;[:space:]]\) / ) { print FILENAME ":" FNR ": bare case pattern inside a substitution" ; } }
 '
-rigControl="$( printf '%s\n' "x=\"\$( printf a | grep 'a\\|b' )\"" 'y="$( case "$v" in a*) echo 1 ;; esac )"' "z=\"\$( printf a | grep -q -E 'a \\| b' )\"" | LC_ALL=C awk "$rigScan" | LC_ALL=C awk 'END { print NR ; }' )"
+rigControl="$( printf '%s\n' "x=\"\$( printf a | grep 'a\\|b' )\"" 'y="$( case "$v" in a*) echo 1 ;; esac )"' "z=\"\$( printf a | grep -q -E 'a \\| b' )\"" | LC_ALL=C awk "$rigScan" | awk 'END { print NR ; }' )"
 [ "$rigControl" = 2 ] || { echo "⛔ ERROR: the scan does not see its two controls (saw $rigControl) -- refusing to report a result" >&2 ; exit 1 ; }
 rigFound="$( find "$rigPkg/sh-lib" "$rigPkg/sh-scripts" -type f \( -name '*.sh' -o -name '*.include' \) -exec awk "$rigScan" {} + 2> /dev/null )"
 if [ -n "$rigFound" ] ; then
 	printf '%s\n' "$rigFound" | sed "s#^$rigPkg/##"
-	echo "⛔ SHELL PORTABILITY CHECK FAILED: $( printf '%s\n' "$rigFound" | LC_ALL=C awk 'END { print NR ; }' ) finding(s)" >&2
+	echo "⛔ SHELL PORTABILITY CHECK FAILED: $( printf '%s\n' "$rigFound" | awk 'END { print NR ; }' ) finding(s)" >&2
 	exit 1
 fi
 echo "SHELL_PORTABILITY: OK (2 controls seen, the -E control passed over, every shell and include file of the package scanned)"

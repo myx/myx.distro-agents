@@ -51,10 +51,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
+	awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRecordId(){
 	local recordFile
@@ -65,11 +65,11 @@ rigRecordId(){
 }
 ## The emoji placed on, or taken off, one post: its names sorted, joined by spaces.
 rigReactedSet(){ ## reactions|reactions.removed, ts suffix
-	LC_ALL=C awk -v want="1700000001.$2" '$1 == want { print $2 ; }' "$rigScenarioDir/$1" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//'
+	awk -v want="1700000001.$2" '$1 == want { print $2 ; }' "$rigScenarioDir/$1" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 ## The posts other than the root that the tooling put an emoji on.
 rigReactedElsewhere(){
-	LC_ALL=C awk '$1 != "1700000001.000101" { print $1 ; }' "$rigScenarioDir/reactions" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//'
+	awk '$1 != "1700000001.000101" { print $1 ; }' "$rigScenarioDir/reactions" 2>/dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 rigScenarioDir=""
 rigScenarioName=""
@@ -124,7 +124,7 @@ rigPropose="\"to\":\"magic-team\",\"level\":\"scope\",\"question\":\"Do we retir
 
 echo "-- 1. the template names the emoji it places --"
 rigAssert "x, then white_check_mark, under # Reactions, for approve" \
-	"$( ASKP_WANT=reactions ASKP_FORM=approve LC_ALL=C awk -f "$rigHere/comms/AgentsToolingTemplateFill.awk" -f "$rigHere/questions/AgentsAskPostFill.awk" "$rigHere/templates/propose-approve.post.format.md" 2>&1 | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//' )" "x white_check_mark"
+	"$( ASKP_WANT=reactions ASKP_FORM=approve LC_ALL=C awk -f "$rigHere/comms/AgentsToolingTemplateFill.awk" -f "$rigHere/questions/AgentsAskPostFill.awk" "$rigHere/templates/propose-approve.post.format.md" 2>&1 | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//' )" "x white_check_mark"
 
 echo "-- 2. put: the two placed on the root alone --"
 rigStart put
@@ -152,9 +152,9 @@ rigCall 8 ProposeApprove "{$rigPropose}" from-read
 ## Somebody commented on it, so its post stays and the tooling's own two are taken off the root: a post nobody took part on is deleted instead.
 rigThread 000101 ",\"reactions\":[$rigOwnPlaced]" "$( rigMessage 000101 000201 URIGSELF1 'the proposal' )$( rigMessage 000101 000250 URIGOWNER 'What does it cost us?' )"
 rigCall 60 ProposeApprove "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"superseded by a wider proposal\"}"
-rigAssert "it is withdrawn, and the two are taken off the root"  "$( LC_ALL=C awk 'NR == 1' "$rigScenarioDir/out" ):$( rigReactedSet reactions.removed 000101 )" "ASK-RESULT: WITHDRAWN:white_check_mark x"
+rigAssert "it is withdrawn, and the two are taken off the root"  "$( awk 'NR == 1' "$rigScenarioDir/out" ):$( rigReactedSet reactions.removed 000101 )" "ASK-RESULT: WITHDRAWN:white_check_mark x"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method"          "$rigUnknown" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

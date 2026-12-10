@@ -46,7 +46,7 @@ rigAssert(){ ## what is asserted, got, want
 
 ## THE READER. A block is two or more comment lines in a row; it is counted where its second line is met.
 rigBlocks(){ ## file -- "<blocks> block(s), the first at line <n>" ; "0 block(s)" where there is none
-	LC_ALL=C awk '
+	awk '
 		FNR == 1 && $0 ~ /^#!/ { run = 0 ; next ; }
 		FNR <= 2 && $0 == "# ^^^ for syntax checking in the editor only" { run = 0 ; next ; }
 		$0 ~ /^[[:space:]]*#/ { run++ ; if ( run == 2 ) { blocks++ ; if ( first == 0 ) first = FNR - 1 ; } next ; }
@@ -92,14 +92,14 @@ rigWait(){ ## bound in seconds -- one Wait over the file source, its answer in $
 }
 rigWait 2
 rigAssert "a Wait over a quiet file: ended 0 as TIMEOUT, and ran its rounds" \
-	"$rigRc:$( LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p' "$rigTmp/wait.out" ):$( LC_ALL=C grep -c 'poll round' "$rigTmp/wait.out" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "ran" : "did-not-run" ; }' )" "0:TIMEOUT:ran"
+	"$rigRc:$( LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p' "$rigTmp/wait.out" ):$( grep -c 'poll round' "$rigTmp/wait.out" | awk '{ print ( $1 > 0 ) ? "ran" : "did-not-run" ; }' )" "0:TIMEOUT:ran"
 ( sleep 2 ; printf 'changed\n' >> "$rigTmp/quiet.txt" ) &
 rigWait 12
 wait
 rigAssert "a Wait over a file that changes: ended 0 as RECEIVED, with the new line in its answer" \
-	"$rigRc:$( LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p' "$rigTmp/wait.out" ):$( LC_ALL=C grep -c -x 'changed' "$rigTmp/wait.out" | LC_ALL=C tr -d ' ' )" "0:RECEIVED:1"
+	"$rigRc:$( LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p' "$rigTmp/wait.out" ):$( grep -c -x 'changed' "$rigTmp/wait.out" | LC_ALL=C tr -d ' ' )" "0:RECEIVED:1"
 rigAssert "and it returned before its bound" \
-	"$( LC_ALL=C sed -n 's/^# waited: \([0-9]*\)s of \([0-9]*\)s bound.*/\1 \2/p' "$rigTmp/wait.out" | LC_ALL=C awk '{ print ( $1 < $2 ) ? "before-bound" : "at-bound" ; }' )" before-bound
+	"$( LC_ALL=C sed -n 's/^# waited: \([0-9]*\)s of \([0-9]*\)s bound.*/\1 \2/p' "$rigTmp/wait.out" | awk '{ print ( $1 < $2 ) ? "before-bound" : "at-bound" ; }' )" before-bound
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT COMMENTS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

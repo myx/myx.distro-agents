@@ -88,10 +88,10 @@ rigValidate(){ ## short name -- the validator's exit, then its rows of the rule 
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigTesting" --skillset-validate-routine "$rigTmp/routines/magic-team.$1.routine.md" ) > "$rigTmp/validate" 2> "$rigTmp/validate.err" < /dev/null || validateRc=$?
 	rigRc="$validateRc"
-	rigRows="$( LC_ALL=C grep -c -F ': report-operations: ' "$rigTmp/validate" || : )"
+	rigRows="$( grep -c -F ': report-operations: ' "$rigTmp/validate" || : )"
 }
 rigSays(){ ## fixed string -- yes where a report-operations row holds it
-	if LC_ALL=C grep -F ': report-operations: ' "$rigTmp/validate" | LC_ALL=C grep -q -F -- "$1" ; then printf yes ; else printf no ; fi
+	if LC_ALL=C grep -F ': report-operations: ' "$rigTmp/validate" | grep -q -F -- "$1" ; then printf yes ; else printf no ; fi
 }
 
 echo "-- 1. executors that hold the prefix: no finding --"
@@ -137,7 +137,7 @@ rigSpawn(){ ## routine short name
 }
 rigSpawn mismatch
 rigAssert "the start runs: exit 0, the run briefed" "$rigRc:$( [ -e "$rigTmp/brief.keeper-rig" ] && echo briefed || echo none )" "0:briefed"
-rigAssert "and says the finding, naming the operation and the member" "$( LC_ALL=C grep -c -F 'REPORT' "$rigTmp/spawn.out" ):$( LC_ALL=C grep -F 'REPORT' "$rigTmp/spawn.out" | LC_ALL=C grep -c -F -e "$rigOp" )" "1:1"
+rigAssert "and says the finding, naming the operation and the member" "$( grep -c -F 'REPORT' "$rigTmp/spawn.out" ):$( LC_ALL=C grep -F 'REPORT' "$rigTmp/spawn.out" | grep -c -F -e "$rigOp" )" "1:1"
 rigSpawn manager
 rigAssert "a --manager-* finding stops nothing either: exit 0, the run briefed" "$rigRc:$( [ -e "$rigTmp/brief.keeper-rig" ] && echo briefed || echo none )" "0:briefed"
 

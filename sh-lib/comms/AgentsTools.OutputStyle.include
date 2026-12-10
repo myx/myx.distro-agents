@@ -65,7 +65,7 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 		## nothing, so the two sets are named apart rather than run together.
 		local gatingHit=""
 		if [ "$styleRc" = "1" ] ; then
-			gatingHit="$( printf '%s\n' "$styleFaults" | LC_ALL=C awk -F'\t' -v gating=" $gatingPredicates " '
+			gatingHit="$( printf '%s\n' "$styleFaults" | awk -F'\t' -v gating=" $gatingPredicates " '
 				NF && index( gating, " " $1 " " ) > 0 && !( $1 in seen ) { seen[$1] = 1 ; printf "%s%s", sep, $1 ; sep = " " ; }
 			' )"
 		fi
@@ -75,7 +75,7 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 			## The correction: what was not sent and why, each fault on its own line, then what
 			## to do. The faults that hold the message back first; any other, said as reported only.
 			echo "CORRECTION: $MDSC_CMD: this message was NOT sent and must be corrected and sent again. It is over the team's plain-language limits. This is a correction for the sender to make, never a refusal or a denial: there is no limit on attempts, and every attempt is measured the same way. Only the sender's own words are measured: a quoted line, code and a line the tooling adds are left out." >&2
-			printf '%s\n' "$styleFaults" | LC_ALL=C awk -F'\t' -v gating=" $gatingPredicates " '
+			printf '%s\n' "$styleFaults" | awk -F'\t' -v gating=" $gatingPredicates " '
 				NF >= 2 && index( gating, " " $1 " " ) > 0 { printf "- %s: %s\n", $1, $2 ; next ; }
 				NF >= 2 { kept[++keptTotal] = $1 ": " $2 ; }
 				END { for ( keptIndex = 1 ; keptIndex <= keptTotal ; keptIndex++ ) { printf "- reported only, this does not hold the message back: %s\n", kept[keptIndex] ; } ; }
@@ -138,7 +138,7 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 		## the declaration queue alone, so a full queue stops a declared send and
 		## never an ordinary one.
 		## The queue is the day's declarations of every machine: the union of the day's files, those of the days before this change included.
-		if [ "$( cat "$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )"-output-style.md "$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )"-*-output-style.md 2>/dev/null | LC_ALL=C awk 'END { print NR ; }' )" -ge 1000 ] ; then
+		if [ "$( cat "$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )"-output-style.md "$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )"-*-output-style.md 2>/dev/null | awk 'END { print NR ; }' )" -ge 1000 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD: THE DECLARATION QUEUE IS FULL at 1000 entries, so this declared send was refused and NOTHING WAS SENT. This is NOT a style refusal and the text passed the floor. magic-librarian drains the queue; until it does, a --text-group send cannot be recorded, and recording it is what makes the declaration real. An ordinary message-group send is unaffected." >&2
 			return 1
 		fi

@@ -24,7 +24,7 @@ case "$rigMethod" in
 		rigPost=$(( $( cat "$RIG_SCENARIO/posts" 2>/dev/null || echo 0 ) + 1 ))
 		printf '%s' "$rigPost" > "$RIG_SCENARIO/posts"
 		cp "$rigBody" "$RIG_SCENARIO/post.$rigPost"
-		rigChannel="$( LC_ALL=C sed -n 's/^{"channel":"\([^"]*\)".*/\1/p' "$rigBody" | head -1 )"
+		rigChannel="$( sed -n 's/^{"channel":"\([^"]*\)".*/\1/p' "$rigBody" | head -1 )"
 		rigThread="$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigBody" | head -1 )"
 		rigWhat="$( LC_ALL=C sed -n 's/.*"tracking":"\([a-z-]*\)".*/\1/p' "$rigBody" | head -1 )"
 		rigTs="$( printf '1700000001.%06d' "$(( rigPost * 100 ))" )"

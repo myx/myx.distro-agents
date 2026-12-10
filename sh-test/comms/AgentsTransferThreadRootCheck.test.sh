@@ -55,7 +55,7 @@ rigItemFor(){ ## member, the message's own ts -- the item's file name
 	rigItems "$1" | LC_ALL=C grep -F -e "-slack-$2.md" | head -1
 }
 rigHeader(){ ## member, the message's own ts -- the item's communication-channel-id
-	LC_ALL=C sed -n 's/^communication-channel-id: //p' "$rigData/inboxes/$1/incoming/$( rigItemFor "$1" "$2" )" 2> /dev/null | head -1
+	sed -n 's/^communication-channel-id: //p' "$rigData/inboxes/$1/incoming/$( rigItemFor "$1" "$2" )" 2> /dev/null | head -1
 }
 rigBodyLine(){ ## member, the message's own ts, the key -- that body line's value
 	LC_ALL=C sed -n "s/^$3: //p" "$rigData/inboxes/$1/incoming/$( rigItemFor "$1" "$2" )" 2> /dev/null | tail -1
@@ -99,11 +99,11 @@ rigPass "$rigReader"
 rigPassRc="$?"
 echo "-- 0. the control: the pass ran and handed over its rows --"
 rigAssert "the pass ran" "$rigPassRc" 0
-rigAssert "and wrote seven items, one for each row to hand over" "$( rigItems "$rigReader" | LC_ALL=C awk 'NF' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 7
+rigAssert "and wrote seven items, one for each row to hand over" "$( rigItems "$rigReader" | awk 'NF' | wc -l | LC_ALL=C tr -d ' ' )" 7
 
 echo "-- 1. a reply inside a thread carries the thread root --"
 rigAssert "the reply's header names the root" "$( rigHeader "$rigReader" 1793600000.000011 )" "slack:D0RIGDM01:1793600000.000010"
-rigAssert "and its name stays keyed on the reply's own ts" "$( rigItemFor "$rigReader" 1793600000.000011 | LC_ALL=C grep -c -- '-slack-1793600000.000011.md$' )" 1
+rigAssert "and its name stays keyed on the reply's own ts" "$( rigItemFor "$rigReader" 1793600000.000011 | grep -c -- '-slack-1793600000.000011.md$' )" 1
 
 echo "-- 2. a top-level message and the root itself carry their own ts --"
 rigAssert "the top-level message" "$( rigHeader "$rigReader" 1793600000.000020 )" "slack:D0RIGDM01:1793600000.000020"
@@ -111,7 +111,7 @@ rigAssert "the root of a thread, its thread_ts equal to its ts" "$( rigHeader "$
 
 echo "-- 3. a tab in the text shifts no field --"
 rigAssert "the header of the reply with the escaped tab" "$( rigHeader "$rigReader" 1793600000.000030 )" "slack:D0RIGDM01:1793600000.000010"
-rigAssert "the body has the tab back" "$( LC_ALL=C grep -c "RIG-TAB$( printf '\t' )INSIDE the reply" "$rigData/inboxes/$rigReader/incoming/$( rigItemFor "$rigReader" 1793600000.000030 )" )" 1
+rigAssert "the body has the tab back" "$( grep -c "RIG-TAB$( printf '\t' )INSIDE the reply" "$rigData/inboxes/$rigReader/incoming/$( rigItemFor "$rigReader" 1793600000.000030 )" )" 1
 rigAssert "the author of that row is still the author" "$( rigBodyLine "$rigReader" 1793600000.000030 author )" "$rigOtherId"
 
 echo "-- 4. an edit takes the root of its message from the msg row --"
@@ -122,7 +122,7 @@ rigAssert "the tagged reply" "$( rigHeader "$rigReader" 1793600000.000101 )" "sl
 
 echo "-- 6. the author is a body line, and no author writes none --"
 rigAssert "the author line of the reply" "$( rigBodyLine "$rigReader" 1793600000.000011 author )" "$rigOtherId"
-rigAssert "a row with no author writes no author line" "$( LC_ALL=C grep -c '^author: ' "$rigData/inboxes/$rigReader/incoming/$( rigItemFor "$rigReader" 1793600000.000040 )" )" 0
+rigAssert "a row with no author writes no author line" "$( grep -c '^author: ' "$rigData/inboxes/$rigReader/incoming/$( rigItemFor "$rigReader" 1793600000.000040 )" )" 0
 rigAssert "and its header still names the root" "$( rigHeader "$rigReader" 1793600000.000040 )" "slack:D0RIGDM01:1793600000.000010"
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"

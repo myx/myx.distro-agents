@@ -24,9 +24,9 @@ AgentsHarnessAskAct(){ ## pending id, readback option, withdraw reason, understo
 	fi
 	if [ -n "$actWithdraw" ] ; then
 		actOut="$( "$BASH" "$actTools" --settle-pending-reply --team-member "$harnessAgent" "$actId" --reason "$actWithdraw" --withdraw 2>&1 )" || actRc=$?
-		if [ "$actRc" = "0" ] && printf '%s\n' "$actOut" | LC_ALL=C grep -q -x -F "WITHDRAWN $actId" ; then
+		if [ "$actRc" = "0" ] && printf '%s\n' "$actOut" | grep -q -x -F "WITHDRAWN $actId" ; then
 			AgentsHarnessAskWaitItem drop "$actId" || :
-			printf 'ASK-RESULT: WITHDRAWN\nPending reply %s is withdrawn: closed with your reason and no verdict, so it answers, grants and decides nothing, and it is reminded no more. %sIt has left your Wait set.\n' "$actId" "$( LC_ALL=C sed -n '/^POST-STATE: \(.*\)$/{ s/^POST-STATE: \(.*\)$/\1 /p; q; }' <<< "$actOut" )"
+			printf 'ASK-RESULT: WITHDRAWN\nPending reply %s is withdrawn: closed with your reason and no verdict, so it answers, grants and decides nothing, and it is reminded no more. %sIt has left your Wait set.\n' "$actId" "$( sed -n '/^POST-STATE: \(.*\)$/{ s/^POST-STATE: \(.*\)$/\1 /p; q; }' <<< "$actOut" )"
 			## What could not be done to its post (its mark, its answer emoji, the edit) fails no
 			## withdraw, and is logged as every warning of this tool is, never dropped.
 			printf '%s\n' "$actOut" | LC_ALL=C grep -F -- '⚠️ WARNING: ' >&2 || :
@@ -36,7 +36,7 @@ AgentsHarnessAskAct(){ ## pending id, readback option, withdraw reason, understo
 		return 0
 	fi
 	actOut="$( "$BASH" "$actTools" --readback-escalation --team-member "$harnessAgent" "$actId" "$actReadback" "$actUnderstood" 2>&1 )" || actRc=$?
-	if [ "$actRc" = "0" ] && printf '%s\n' "$actOut" | LC_ALL=C grep -q -x -F "ESCALATION: $actId answered" ; then
+	if [ "$actRc" = "0" ] && printf '%s\n' "$actOut" | grep -q -x -F "ESCALATION: $actId answered" ; then
 		## The item stays in the Wait set: a later reply there is an objection, kept on the decision.
 		AgentsHarnessAskWaitItem add "$actId" || :
 		printf 'ASK-RESULT: RECEIVED\n'
@@ -128,7 +128,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 		case "$revOut" in *'"ok":true'*) revTs="$revLive" ;; *) revTs="" ;; esac
 	else
 		revOut="$( harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$askChannel:$askThreadTs" "$askBody" "$revAsBot" "$toolAddressTo" "" true )"
-		revTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$revOut" )"
+		revTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$revOut" )"
 	fi
 	case "$revOut" in ERROR:*) revTs="" ;; esac
 	## Over the plain-language floor: a correction to make, passed on as it is. The question
@@ -201,7 +201,7 @@ AgentsHarnessAskProposalReply(){ ## -- reads the caller's ask* and tool* fields
 	case "$toolAsBot" in true|1|yes) replyBot="--identity-bot" ;; esac
 	if [ -n "$askChannel" ] && [ -n "$askTs" ] ; then
 		replyOut="$( harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$askChannel:$askTs" "$askBody" "$toolAsBot" "$toolAddressTo" "" true )"
-		askLiveTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$replyOut" )"
+		askLiveTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$replyOut" )"
 		case "$replyOut" in ERROR:*|CORRECTION:*) askLiveTs="" ;; esac
 		if [ -n "$askLiveTs" ] ; then
 			askSent="$askSent"$'\n'"$replyOut"

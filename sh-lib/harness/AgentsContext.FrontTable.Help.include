@@ -62,7 +62,7 @@ AgentsToolsFrontNoTool(){ ## name, the tools this server serves
 }
 
 AgentsToolsFrontSummary(){ ## entry function name
-	printf '%s\n' "$agentsFrontSummary" | LC_ALL=C awk -F'\t' -v key="$1" '$1 == key { print $2 ; exit ; }'
+	printf '%s\n' "$agentsFrontSummary" | awk -F'\t' -v key="$1" '$1 == key { print $2 ; exit ; }'
 }
 
 AgentsToolsFrontHelp(){ ## entry function name, what the tool is

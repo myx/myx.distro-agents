@@ -59,7 +59,7 @@ rigOp(){ ## result prefix, the member (empty for no member), the tool, then its 
 	printf '%s' "$?" > "$rigResult.rc"
 }
 rigCommits(){ git -C "$rigStore" rev-list --count HEAD ; }
-rigSaid(){ LC_ALL=C grep -c -F -- "$2" "$1.err" || : ; }
+rigSaid(){ grep -c -F -- "$2" "$1.err" || : ; }
 
 rigEpicName="epic-blueprint-20261102T0000Z-rig.md"
 rigEpicPath="$rigStore/vault/$rigEpicName"
@@ -95,7 +95,7 @@ printf '%s' "$rigBody" > "$rigTmp/body.md"
 echo "-- 1. the kind is built, and its typed write stamps it --"
 rigOp "$rigTmp/w1" magic-coordinator "$rigItems" --upsert-vault-epic-blueprint "$rigEpicName" --from-file "$rigTmp/body.md"
 rigAssert "the epic blueprint vault write succeeds"             "$( cat "$rigTmp/w1.rc" ):$( [ -f "$rigEpicPath" ] && printf made || printf none )" "0:made"
-rigAssert "it names its contract and its type word"             "$( LC_ALL=C grep -c -x -F 'document-contract: vault-item.epic-blueprint' "$rigEpicPath" ):$( LC_ALL=C grep -c -x -F 'type: epic-blueprint' "$rigEpicPath" )" "1:1"
+rigAssert "it names its contract and its type word"             "$( grep -c -x -F 'document-contract: vault-item.epic-blueprint' "$rigEpicPath" ):$( grep -c -x -F 'type: epic-blueprint' "$rigEpicPath" )" "1:1"
 rigOp "$rigTmp/w1b" magic-coordinator "$rigValidate" --intern-doc-validate no-such-kind "$rigEpicPath"
 rigAssert "the kind is built: it is named among the kinds"      "$( cat "$rigTmp/w1b.rc" ):$( LC_ALL=C grep -c -w 'vault-item.epic-blueprint' "$rigTmp/w1b.err" )" "1:1"
 
@@ -105,37 +105,37 @@ rigAssert "the epic shape passes, its frontmatter skipped"       "$( cat "$rigTm
 rigOp "$rigTmp/c2" "" "$rigValidate" --intern-doc-validate vault-item.epic-blueprint "$rigEpicPath"
 rigAssert "the vault contract passes"                            "$( cat "$rigTmp/c2.rc" ):$( LC_ALL=C grep -c . "$rigTmp/c2.out" )" "0:0"
 printf '%s' "$rigBody" > "$rigTmp/body-live.md"
-LC_ALL=C sed 's/^type: epic-blueprint$/type: epic-blueprint\napproved-by: human-owner (rig-session, 2026-11-02T09:00:00Z)\napproved-at: 2026-11-02 11:00 +0200/' "$rigTmp/body-live.md" > "$rigTmp/epic-blueprint-20261102T0001Z-go.md"
+sed 's/^type: epic-blueprint$/type: epic-blueprint\napproved-by: human-owner (rig-session, 2026-11-02T09:00:00Z)\napproved-at: 2026-11-02 11:00 +0200/' "$rigTmp/body-live.md" > "$rigTmp/epic-blueprint-20261102T0001Z-go.md"
 rigOp "$rigTmp/c5" "" "$rigValidate" --intern-doc-validate vault-item.epic-blueprint "$rigTmp/epic-blueprint-20261102T0001Z-go.md"
-rigAssert "an epic carrying the go: no unnamed key, and the document passes" "$( cat "$rigTmp/c5.rc" ):$( LC_ALL=C grep -c 'contract-unknown-key' "$rigTmp/c5.out" || : )" "0:0"
-LC_ALL=C sed 's/^date: .*$/&\napproved-by: human-owner (rig-session, 2026-11-02T09:00:00Z)/' "$rigTmp/body-live.md" > "$rigTmp/epic-blueprint-20261102T0002Z-go-alone.md"
+rigAssert "an epic carrying the go: no unnamed key, and the document passes" "$( cat "$rigTmp/c5.rc" ):$( grep -c 'contract-unknown-key' "$rigTmp/c5.out" || : )" "0:0"
+sed 's/^date: .*$/&\napproved-by: human-owner (rig-session, 2026-11-02T09:00:00Z)/' "$rigTmp/body-live.md" > "$rigTmp/epic-blueprint-20261102T0002Z-go-alone.md"
 rigOp "$rigTmp/c6" "" "$rigValidate" --intern-doc-validate vault-item.epic-blueprint "$rigTmp/epic-blueprint-20261102T0002Z-go-alone.md"
-rigAssert "control: the go's two keys are required together" "$( cat "$rigTmp/c6.rc" ):$( LC_ALL=C grep -c 'contract-pair' "$rigTmp/c6.out" || : )" "0:1"
+rigAssert "control: the go's two keys are required together" "$( cat "$rigTmp/c6.rc" ):$( grep -c 'contract-pair' "$rigTmp/c6.out" || : )" "0:1"
 
-printf '%s' "$rigBody" | LC_ALL=C sed 's/^# 20261102 rig: the epic$/no title here/' > "$rigTmp/broken-shape.md"
+printf '%s' "$rigBody" | sed 's/^# 20261102 rig: the epic$/no title here/' > "$rigTmp/broken-shape.md"
 rigOp "$rigTmp/c3" "" "$rigValidate" --intern-doc-validate epic "$rigTmp/broken-shape.md"
-rigAssert "control: the epic shape still refuses a document with no title" "$( cat "$rigTmp/c3.rc" ):$( LC_ALL=C grep -c 'epic-title' "$rigTmp/c3.out" )" "1:1"
-printf '%s' "$rigBody" | LC_ALL=C sed '/^type: epic-blueprint$/d' > "$rigTmp/broken-keys.md"
+rigAssert "control: the epic shape still refuses a document with no title" "$( cat "$rigTmp/c3.rc" ):$( grep -c 'epic-title' "$rigTmp/c3.out" )" "1:1"
+printf '%s' "$rigBody" | sed '/^type: epic-blueprint$/d' > "$rigTmp/broken-keys.md"
 rigOp "$rigTmp/c4" "" "$rigValidate" --intern-doc-validate vault-item.epic-blueprint "$rigTmp/broken-keys.md"
-rigAssert "control: the vault contract still refuses a missing key"        "$( cat "$rigTmp/c4.rc" ):$( LC_ALL=C grep -c 'the key type is required' "$rigTmp/c4.out" )" "1:1"
+rigAssert "control: the vault contract still refuses a missing key"        "$( cat "$rigTmp/c4.rc" ):$( grep -c 'the key type is required' "$rigTmp/c4.out" )" "1:1"
 
 echo "-- 3. any member reads it, with no ask --"
 rigOp "$rigTmp/r1" magic-developer "$rigItems" --get-vault-item "$rigEpicName"
-rigAssert "a member reads the item through the vault read"      "$( cat "$rigTmp/r1.rc" ):$( LC_ALL=C grep -c -x -F '## S1 - The rig feature' "$rigTmp/r1.out" )" "0:1"
+rigAssert "a member reads the item through the vault read"      "$( cat "$rigTmp/r1.rc" ):$( grep -c -x -F '## S1 - The rig feature' "$rigTmp/r1.out" )" "0:1"
 rigOp "$rigTmp/r2" magic-developer "$rigDispatch" --epic-read "$rigEpicName"
-rigAssert "a member reads it through --epic-read, whole"        "$( cat "$rigTmp/r2.rc" ):$( LC_ALL=C grep -c -x -F '## Decisions' "$rigTmp/r2.out" )" "0:1"
+rigAssert "a member reads it through --epic-read, whole"        "$( cat "$rigTmp/r2.rc" ):$( grep -c -x -F '## Decisions' "$rigTmp/r2.out" )" "0:1"
 rigOp "$rigTmp/r3" magic-developer "$rigDispatch" --epic-read "$rigEpicName" --feature S1
-rigAssert "one feature of the vault item comes back alone"      "$( cat "$rigTmp/r3.rc" ):$( LC_ALL=C grep -c -x -F '## S1 - The rig feature' "$rigTmp/r3.out" ):$( LC_ALL=C grep -c -x -F '## Decisions' "$rigTmp/r3.out" )" "0:1:0"
+rigAssert "one feature of the vault item comes back alone"      "$( cat "$rigTmp/r3.rc" ):$( grep -c -x -F '## S1 - The rig feature' "$rigTmp/r3.out" ):$( grep -c -x -F '## Decisions' "$rigTmp/r3.out" )" "0:1:0"
 rigOp "$rigTmp/r4" magic-coordinator "$rigDispatch" --epic-list
-rigAssert "the vault's epics are listed with no folder"         "$( cat "$rigTmp/r4.rc" ):$( LC_ALL=C grep -c -F "$rigEpicName" "$rigTmp/r4.out" )" "0:1"
+rigAssert "the vault's epics are listed with no folder"         "$( cat "$rigTmp/r4.rc" ):$( grep -c -F "$rigEpicName" "$rigTmp/r4.out" )" "0:1"
 
 echo "-- 4. one write path: --epic-update, and no generic write around it --"
 rigOp "$rigTmp/u1" magic-developer "$rigDispatch" --epic-update "$rigEpicName" --set-status S1 running
 rigAssert "another member's edit of the epic is refused"         "$( cat "$rigTmp/u1.rc" ):$( rigSaid "$rigTmp/u1" 'runs only as magic-coordinator' )" "1:1"
 rigOp "$rigTmp/u2" magic-coordinator "$rigDispatch" --epic-update "$rigEpicName" --set-status S1 running
-rigAssert "the coordinator edits the vault item, and it is stored" "$( cat "$rigTmp/u2.rc" ):$( LC_ALL=C grep -c -x -F 'Status: running' "$rigEpicPath" )" "0:1"
+rigAssert "the coordinator edits the vault item, and it is stored" "$( cat "$rigTmp/u2.rc" ):$( grep -c -x -F 'Status: running' "$rigEpicPath" )" "0:1"
 rigOp "$rigTmp/u3" magic-coordinator "$rigDispatch" --epic-update "$rigEpicName" --add-settled S1 one rule holds
-rigAssert "a settlement is stored under its feature"             "$( cat "$rigTmp/u3.rc" ):$( LC_ALL=C grep -c -x -F 'one rule holds' "$rigEpicPath" )" "0:1"
+rigAssert "a settlement is stored under its feature"             "$( cat "$rigTmp/u3.rc" ):$( grep -c -x -F 'one rule holds' "$rigEpicPath" )" "0:1"
 printf -- 'x\n' | rigOp "$rigTmp/u4" magic-coordinator "$rigItems" --upsert-vault-item "$rigEpicName" --upsert-from-stdin
 rigAssert "the generic vault write refuses an epic blueprint name" "$( cat "$rigTmp/u4.rc" ):$( rigSaid "$rigTmp/u4" '--upsert-vault-epic-blueprint' )" "1:1"
 
@@ -156,7 +156,7 @@ rigAssert "a vault epic blueprint item that is not there is refused" "$( cat "$r
 rigOp "$rigTmp/x4" magic-developer "$rigDispatch" --epic-list "$rigTmp"
 rigAssert "a folder outside a todo-sketchpad is refused"         "$( cat "$rigTmp/x4.rc" ):$( rigSaid "$rigTmp/x4" 'is not under a todo-sketchpad folder' )" "1:1"
 for rigRefused in w1 c1 c2 r1 r2 r3 u2 u3 u5 h1 x1 x2 x3 x4 ; do
-	[ "$( LC_ALL=C grep -c 'invalid option' "$rigTmp/$rigRefused.err" || : )" = 0 ] || rigAssert "$rigRefused reached its operation, never an unknown one" "$( LC_ALL=C grep -c 'invalid option' "$rigTmp/$rigRefused.err" )" 0
+	[ "$( grep -c 'invalid option' "$rigTmp/$rigRefused.err" || : )" = 0 ] || rigAssert "$rigRefused reached its operation, never an unknown one" "$( grep -c 'invalid option' "$rigTmp/$rigRefused.err" )" 0
 done
 
 if [ "$rigFailCount" -ne 0 ] ; then

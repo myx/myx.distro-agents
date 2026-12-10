@@ -68,7 +68,7 @@ rigBegan(){ ## pid -- "<pid> <when it began>", or nothing
 	rigProcBegan "$1"
 }
 rigStarted(){ ## pid -- the start column a record keeps after the pid
-	rigProcBegan "$1" | LC_ALL=C awk '{ print $2 ; }'
+	rigProcBegan "$1" | awk '{ print $2 ; }'
 }
 ## The pass, as the advance lock take runs it: one call, its report on stdout.
 rigPass_(){ ## the measured rows it is given
@@ -84,7 +84,7 @@ rigBlockingStandIn rig-closed-command ; rigLeft="$rigStandPid"
 rigDetached rig-closed process-1 "$rigLeft"
 rigOut="$( rigPass_ )"
 rigAssert "the process is ended"          "$( kill -0 "$rigLeft" 2> /dev/null && printf alive || printf gone )" gone
-rigAssert "the pass names it once"        "$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'leftover: rig-closed process-1' )" 1
+rigAssert "the pass names it once"        "$( printf '%s' "$rigOut" | grep -c 'leftover: rig-closed process-1' )" 1
 rigAssert "and it is marked closed"       "$( [ -f "$rigWs/.local/agents/sessions/rig-closed/processes/process-1.closed" ] && printf closed || printf open )" closed
 
 echo "-- 2. control: a live session's detached process is left alone --"
@@ -93,7 +93,7 @@ rigRecord rig-live rig-live-run spawn-started "run-process: $rigLive $( rigStart
 rigDetached rig-live process-1 "$rigLive"
 rigOut2="$( rigPass_ )"
 rigAssert "the live process goes on"      "$( kill -0 "$rigLive" 2> /dev/null && printf alive || printf gone )" alive
-rigAssert "and is named by nothing"       "$( printf '%s' "$rigOut2" | LC_ALL=C grep -c 'leftover: rig-live' )" 0
+rigAssert "and is named by nothing"       "$( printf '%s' "$rigOut2" | grep -c 'leftover: rig-live' )" 0
 
 echo "-- 3. control: a process whose pid is no longer the one that began then is not signalled --"
 rigRecord rig-moved rig-moved-run spawn-succeeded
@@ -102,14 +102,14 @@ rigDetached rig-moved process-1 "$rigStranger"
 printf '1 Mon_Jan_1_00:00:00_2001\n' > "$rigWs/.local/agents/sessions/rig-moved/processes/process-1.began"
 rigOut3="$( rigPass_ )"
 rigAssert "the stranger goes on"          "$( kill -0 "$rigStranger" 2> /dev/null && printf alive || printf gone )" alive
-rigAssert "and is named by nothing"       "$( printf '%s' "$rigOut3" | LC_ALL=C grep -c 'leftover: rig-moved' )" 0
+rigAssert "and is named by nothing"       "$( printf '%s' "$rigOut3" | grep -c 'leftover: rig-moved' )" 0
 
 echo "-- 4. control: a session whose folder is gone is not walked, and nothing is made again --"
 rigRecord rig-vanished rig-vanished-run spawn-succeeded
 rigDetached rig-vanished process-1 "$rigStranger"
 rm -rf -- "$rigWs/.local/agents/sessions/rig-vanished"
 rigOut4="$( rigPass_ )"
-rigAssert "nothing is named for it"       "$( printf '%s' "$rigOut4" | LC_ALL=C grep -c 'leftover: rig-vanished' )" 0
+rigAssert "nothing is named for it"       "$( printf '%s' "$rigOut4" | grep -c 'leftover: rig-vanished' )" 0
 rigAssert "and its folder is not made again" "$( [ -e "$rigWs/.local/agents/sessions/rig-vanished" ] && printf made || printf none )" none
 
 if [ "$rigFail" -ne 0 ] ; then

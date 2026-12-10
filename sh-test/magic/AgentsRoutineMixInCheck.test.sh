@@ -54,7 +54,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## The names of the steps of a section of the kind's own file, in order: its sections below the heading (## and deeper), a space between them.
 rigFileSteps(){ ## file, heading
-	LC_ALL=C awk -v want="$2" '
+	awk -v want="$2" '
 		/^# / { on = ( $0 == want ) ; next ; }
 		on && /^##+ / { name = $0 ; sub( /^#+ /, "", name ) ; printf "%s%s", sep, name ; sep = " " ; }
 	' "$1" 2> /dev/null
@@ -69,11 +69,11 @@ rigSteps(){ ## file, heading
 	' "$1" 2> /dev/null
 }
 rigLine(){ ## file, heading -- the line number of that heading, or 0
-	LC_ALL=C grep -n -x -F -- "$2" "$1" 2> /dev/null | LC_ALL=C sed -n '1s/:.*//p' | LC_ALL=C awk '{ print ( $1 == "" ) ? 0 : $1 ; }'
+	LC_ALL=C grep -n -x -F -- "$2" "$1" 2> /dev/null | sed -n '1s/:.*//p' | awk '{ print ( $1 == "" ) ? 0 : $1 ; }'
 }
 ## The same without one step and everything under it (a skipped group takes its steps with it).
 rigFileStepsWithout(){ ## file, heading, step
-	LC_ALL=C awk -v want="$2" -v skip="$3" '
+	awk -v want="$2" -v skip="$3" '
 		/^# / { on = ( $0 == want ) ; skipping = 0 ; next ; }
 		on && /^##+ / {
 			name = $0 ; level = match( $0, /[^#]/ ) - 1 ; sub( /^#+ /, "", name )
@@ -86,7 +86,7 @@ rigFileStepsWithout(){ ## file, heading, step
 rigKindOpening="$( rigFileSteps "$rigKind" '# Opening steps' )"
 rigKindClosure="$( rigFileSteps "$rigKind" '# Closure steps' )"
 rigFirstKindOpening="${rigKindOpening%% *}"
-rigLeafKindOpening="$( printf '%s\n' $rigKindOpening | LC_ALL=C sed -n 2p )"
+rigLeafKindOpening="$( printf '%s\n' $rigKindOpening | sed -n 2p )"
 rigRoutine(){ ## short name, an extra frontmatter line or nothing
 	{
 		printf -- '---\ntype: routine\nexecutors: keeper-rig\nmaintainers: magic-coordinator\nrequires-session-kind: coworking\n'
@@ -114,7 +114,7 @@ rigAssert "its own after them"                                    "$( rigSteps "
 rigAssert "in that order"                                         "$( [ "$( rigLine "$rigTmp/rigmixed.text" "$rigKindHead" )" -gt 0 ] && [ "$( rigLine "$rigTmp/rigmixed.text" "$rigKindHead" )" -lt "$( rigLine "$rigTmp/rigmixed.text" '# Opening steps of magic-team.rigmixed.routine' )" ] && echo kind-first )" "kind-first"
 echo "-- 2. Steps: its own only --"
 rigAssert "the Steps"                                             "$( rigSteps "$rigTmp/rigmixed.text" '# Steps of magic-team.rigmixed.routine' )" "rig-own-work"
-rigAssert "none of the kind's Steps"                              "$( LC_ALL=C grep -c -x -F -- '# Steps of magic-team.coworking.routine' "$rigTmp/rigmixed.text" || : )" "0"
+rigAssert "none of the kind's Steps"                              "$( grep -c -x -F -- '# Steps of magic-team.coworking.routine' "$rigTmp/rigmixed.text" || : )" "0"
 echo "-- 3. Closure: its own first, then the kind's --"
 rigAssert "its own Closure steps"                                 "$( rigSteps "$rigTmp/rigmixed.text" '# Closure steps of magic-team.rigmixed.routine' )" "rig-own-close"
 rigAssert "the kind's after them"                                 "$( rigSteps "$rigTmp/rigmixed.text" "$rigKindClose" ):$( [ "$( rigLine "$rigTmp/rigmixed.text" '# Closure steps of magic-team.rigmixed.routine' )" -gt 0 ] && [ "$( rigLine "$rigTmp/rigmixed.text" '# Closure steps of magic-team.rigmixed.routine' )" -lt "$( rigLine "$rigTmp/rigmixed.text" "$rigKindClose" )" ] && echo own-first )" "$rigKindClosure:own-first"
@@ -134,7 +134,7 @@ echo "-- 6. advance skips what it names; retro skips none --"
 for rigName in advance retro ; do
 	rigText "magic-coordinator.$rigName" "co-$rigName"
 	rigFile="$rigSkills/magic-coordinator/magic-coordinator.$rigName.routine.md"
-	rigSkipped="$( LC_ALL=C sed -n 's/^skips-inherited: *//p' "$rigFile" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed 's/^ *//; s/ *$//' | LC_ALL=C grep . | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )"
+	rigSkipped="$( sed -n 's/^skips-inherited: *//p' "$rigFile" | LC_ALL=C tr ',' '\n' | sed 's/^ *//; s/ *$//' | LC_ALL=C grep . | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )"
 	rigAllKind="$rigKindOpening $rigKindClosure"
 	rigNotKind="" ; rigStill="" ; rigWant=""
 	for rigStep in $rigSkipped ; do
@@ -147,7 +147,7 @@ for rigName in advance retro ; do
 	rigAssert "$rigName: every step it skips is a step of the kind"        "[${rigNotKind# }]" "[]"
 	rigAssert "$rigName: none of them is in its text, all the others are"  "[$( printf '%s' "$rigStill" | LC_ALL=C tr -d '0' )]:$( rigSteps "$rigTmp/co-$rigName.text" "$rigKindHead" ):$( rigSteps "$rigTmp/co-$rigName.text" "$rigKindClose" )" "[]:${rigWant# }:${rigWantClose# }"
 done
-rigAssert "retro skips none: the frontmatter names no step"              "$( LC_ALL=C grep -c '^skips-inherited:' "$rigSkills/magic-coordinator/magic-coordinator.retro.routine.md" || : )" "0"
+rigAssert "retro skips none: the frontmatter names no step"              "$( grep -c '^skips-inherited:' "$rigSkills/magic-coordinator/magic-coordinator.retro.routine.md" || : )" "0"
 
 echo "-- 7. reproducible: two sessions, some seconds apart, the same bytes --"
 rigText magic-coordinator.advance adv-one rig-session-one

@@ -36,7 +36,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## The rules a run named for one page, in row order, space-separated: what the row set says about it.
 rigRules(){ ## page id, the run's rows
-	printf '%s\n' "$2" | LC_ALL=C awk -F'\t' -v id="$1" '$1 == id { printf "%s ", $2 }' | LC_ALL=C tr -s ' '
+	printf '%s\n' "$2" | awk -F'\t' -v id="$1" '$1 == id { printf "%s ", $2 }' | LC_ALL=C tr -s ' '
 }
 
 ## The fake read: fixture header on stderr, fixture body on stdout, the way the real read answers,

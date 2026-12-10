@@ -70,7 +70,7 @@ rigReply(){ ## id -- the reply line of that request
 	LC_ALL=C grep "\"id\":$1[,}]" "$rigTmp/replies" | head -1
 }
 rigHolds(){ ## id, fixed text
-	rigReply "$1" | LC_ALL=C grep -q -F -- "$2" && printf yes || printf no
+	rigReply "$1" | grep -q -F -- "$2" && printf yes || printf no
 }
 rigIsError(){ rigReply "$1" | LC_ALL=C sed -n 's/.*"isError":\([a-z]*\).*/\1/p' | head -1 ; }
 [ -s "$rigTmp/replies" ] || { echo "⛔ ERROR: the server gave no reply -- refusing to report a result" >&2 ; exit 1 ; }

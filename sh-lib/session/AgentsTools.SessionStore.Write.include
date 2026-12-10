@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.SessionStore.Write.include -- the writes of the session and spawn stores, split from AgentsTools.SessionStore.include: a
-## Wait reads those stores and never writes one, so it parses the readers alone; the spawns and the close paths, which write, ask here.
-##
-
-type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
+## AgentsTools.SessionStore.Write.include -- the writes of the session and spawn stores; a Wait parses the readers alone.
 
 AgentsSessionThreadSet(){ ## session, channel:ts
 	local setHere
@@ -23,9 +18,6 @@ AgentsSessionCloseRun(){ ## session, run (`-`: the session itself), who, when
 	{ mkdir -p "${closeFile%/*}" && printf '%s %s %s\n' "$closeRun" "$3" "$4" >> "$closeFile" ; } 2> /dev/null
 }
 
-
-## Appends one line to a session's log. Nothing where the session is no bare name.
-
 ## Appends one line to a session's log. Nothing where the session is no bare name.
 AgentsSessionLogAppend(){ ## session, line
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
@@ -33,10 +25,7 @@ AgentsSessionLogAppend(){ ## session, line
 	return 0
 }
 
-## The launch word of a session, into the named variable: the cli service it runs on. Nothing for none.
-
-## Writes the activity word of a run: one line, overwritten, what the run is doing and never what it achieved.
-## Nothing where the run is no bare name or no workspace is set. A failed write is no error: the word is a hint.
+## One line, overwritten: what the run is doing; a failed write is no error.
 AgentsSessionActivityWrite(){ ## run id, line
 	local activityDir
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
@@ -47,20 +36,13 @@ AgentsSessionActivityWrite(){ ## run id, line
 	return 0
 }
 
-## Whether a path names a change kept for that session to apply: rc 0 where it is the session's own kept change.
-
-## Removes a session's folder from the store, for a session whose making could not be finished. Only a bare id, and only a
-## folder of this workspace's store: nothing else is ever removed. rc 1 for a name that is no session.
+## Only a bare id and only a folder of this workspace's store is removed; rc 1 for no session.
 AgentsSessionDiscard(){ ## session
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
 	[ ! -d "$MMDAPP/$agentsSessionStoreLeaf/$1" ] || rm -rf -- "$MMDAPP/$agentsSessionStoreLeaf/$1" 2> /dev/null || :
 	return 0
 }
-
-## THE STORE'S STAMP: spawned/ itself, its own clock moved by the two functions below after every record they create, rewrite, close
-## or remove, and by nothing else. A reader keeps the clock it read before its walk and walks again when the clock differs; a clock read
-## in its own second is not kept, since a write later in that second leaves it as it was (AgentsSpawnedStoreStampInto).
 
 AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), the record as it must still stand (optional)
 	local writeRecord="${1:-}" writeTemp writeIndex writeNow="" writeWhy="" writeSession writeKept writeKeptTemp writeStamp writeBlockSeq="" writeLine writeTracking=""
@@ -82,6 +64,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 	fi
 	mkdir -p "${writeRecord%/*}" 2> /dev/null || return 1
 	writeTemp="$( mktemp "$writeRecord.XXXXXX" 2> /dev/null )" || return 1
+	type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 	AgentsToolsTempClaim "$writeTemp"
 	if cat > "$writeTemp" 2> /dev/null && chmod 644 "$writeTemp" 2> /dev/null ; then
 		[ $# -lt 3 ] || { IFS= read -r -d '' writeNow < "$writeRecord" 2> /dev/null || : ; }
@@ -99,30 +82,24 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 						rm -f "$writeTemp" 2> /dev/null
 					fi
 				fi
-				## THE FOLDER'S ROWS BLOCK IS REWRITTEN HERE, for this one folder and no other: a reader takes the block as it
-				## stands, and no reader walks a store of thousands of runs for the eleven that are live. The block's own
-				## `src:` token is three headers of this record, so a block a failed write left behind reads stale, never as fact.
+				## The folder's rows block is rewritten here, so no reader walks the store.
 				type AgentsToolsSpawnRowsBlockWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
 				writeTracking="${writeRecord%/*}" ; writeTracking="${writeTracking##*/}"
 				AgentsToolsSpawnRowsBlockWrite "$writeTracking" || :
-				## THE SESSION'S OWN LIST GROWS WITH ITS RECORD: the control thread of a session reads that list at every tick, and a walk of
-				## the store there was the whole load of a machine with eleven sessions on it. The stamp is taken after this write, so the
-				## list reads as current until the next record of any run changes the store. ONLY A LIST THAT STANDS GROWS: a list
-				## written here for a session with none yet would name this record alone, and a kept list is trusted
-				## (AgentsToolsSpawnedSessionRecords), so the session's earlier records would drop out of it. The first read walks.
+				## A standing records.kept list grows with its record; none is started here, or earlier records would drop out.
 				writeSession="$( LC_ALL=C awk 'FNR == 1 { fence = 0 ; } $0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, "session-id: " ) == 1 { print substr( $0, 13 ) ; exit ; }' "$writeRecord" 2> /dev/null )" || :
 				case "$writeSession" in ''|*/*|'.'|'..'|*[[:space:]]*) writeSession="" ;; esac
 				if [ -n "$writeSession" ] && [ -d "${MMDAPP:-}/.local/agents/sessions/$writeSession" ] ; then
 					writeKept="${MMDAPP:-}/.local/agents/sessions/$writeSession/records.kept"
 					type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 					AgentsSpawnedStoreStampInto writeStamp "$MMDAPP"
-					if [ -f "$writeKept" ] && ! LC_ALL=C grep -q -x -F -- "own	$writeRecord" "$writeKept" 2> /dev/null ; then
+					if [ -f "$writeKept" ] && ! grep -q -x -F -- "own	$writeRecord" "$writeKept" 2> /dev/null ; then
 						writeKeptTemp="$( mktemp "$writeKept.XXXXXX" 2> /dev/null )" || :
 						AgentsToolsTempClaim "$writeKeptTemp"
 						## A list that cannot grow is dropped, never left trusted without this record: the next read walks.
 						[ -n "$writeKeptTemp" ] && {
 								case "$writeStamp" in ''|*[!0-9]*) ;; *) printf 'stamp:%s\n' "$writeStamp" ;; esac
-								LC_ALL=C awk 'NR > 1' "$writeKept" 2> /dev/null && printf 'own\t%s\n' "$writeRecord"
+								awk 'NR > 1' "$writeKept" 2> /dev/null && printf 'own\t%s\n' "$writeRecord"
 							} > "$writeKeptTemp" 2> /dev/null && mv -f "$writeKeptTemp" "$writeKept" 2> /dev/null \
 							|| rm -f ${writeKeptTemp:+"$writeKeptTemp"} "$writeKept" 2> /dev/null
 					fi
@@ -132,6 +109,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 					while IFS= read -r writeLine || [ -n "$writeLine" ] ; do
 						case "$writeLine" in "seq: "*) writeBlockSeq="${writeLine#seq: }" ; break ;; esac
 					done < "${MMDAPP:-}/.local/agents/sessions/$writeSession/control/state" 2> /dev/null
+					type AgentsToolsSessionLiveBlockWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
 					[ -z "$writeBlockSeq" ] || AgentsToolsSessionLiveBlockWrite "$writeSession" "$writeBlockSeq" || :
 				fi
 				return 0
@@ -142,16 +120,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 	return 1
 }
 
-## Removes one folder of spawned/ with every record in it, the write permission a record may have lost given back first, then moves the
-## store's stamp. rc 1 where the folder stayed.
-
-## Removes one folder of spawned/ with every record in it, the write permission a record may have lost given back first, then moves the
-## store's stamp. rc 1 where the folder stayed.
-## THE STORE'S RETENTION, here where the store is owned: the rows of dead runs past the given days are removed, a bounded few a call, and
-## the count is printed. A run still started is never a candidate, whatever its age.
-## THE SESSIONS STORE PRUNED, its dead folders going after the same days the runs keep: a session whose folder nothing has written for that
-## long, and whose thread is not live, is history -- its prepared rows, its control files and its kept lists with it. Twenty a pass, so no
-## pass is long. Prints the number removed, nothing where none was.
+## Removes session folders nothing wrote for the given days and no thread holds, a bounded few a call; prints the number.
 AgentsToolsSessionStorePrune(){ ## days, at most -- days: handed by the caller; with none, nothing is removed
 	local storeDays="${1:-}" storeMost="${2:-20}" storeDir storeId storePath storeLive storePid storeGone=0
 	case "$storeDays" in ''|*[!0-9]*) return 0 ;; esac
@@ -159,10 +128,10 @@ AgentsToolsSessionStorePrune(){ ## days, at most -- days: handed by the caller; 
 	storeDir="${MMDAPP:-/nonexistent}/.local/agents/sessions"
 	[ -d "$storeDir" ] || return 0
 	type AgentsToolsSessionLiveIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
-	storeLive=" $( AgentsToolsSessionLiveIds 2> /dev/null | tr '\n' ' ' ) "
-	## THE OLDEST FEW, never the whole store: a pass over twenty-five thousand folders is the cost this retention exists to avoid. One listing
-	## sorted by age, the oldest first, and the bound is the candidates rather than a count after a full walk.
-	for storePath in $( LC_ALL=C ls -1tr "$storeDir" 2> /dev/null | LC_ALL=C head -n "$storeMost" ) ; do
+	storeLive="$( AgentsToolsSessionLiveIds 2> /dev/null )" || :
+	storeLive=" ${storeLive//$'\n'/ } "
+	## The oldest few by one listing, never the whole store.
+	for storePath in $( LC_ALL=C ls -1tr "$storeDir" 2> /dev/null | head -n "$storeMost" ) ; do
 		[ "$storeGone" -lt "$storeMost" ] || break
 		[ -d "$storeDir/$storePath" ] || continue
 		storePath="$storeDir/$storePath"
@@ -182,21 +151,15 @@ AgentsToolsSessionStorePrune(){ ## days, at most -- days: handed by the caller; 
 	return 0
 }
 
-## THE LIVE LIST PRUNED, by the pass that can afford it: a line whose thread is gone, or whose pid is another process now (pids come round),
-## leaves the list, and the count goes back. A reader still drops a line whose pid is dead by itself; this is what removes the line, and what
-## catches a pid begun at another time, which no cheap read can tell. Prints the number removed, nothing where none was.
-## ITS LIVE BLOCK GOES WITH THE LINE, and nothing else does: the block is what a session list reads, so a block left behind would be a
-## session listed for ever. A block whose session's control state was written in the last ten minutes is kept, which is the linger the
-## session list shows an ended session for.
+## Removes live-list lines and blocks whose thread is gone or whose pid is another process now.
 AgentsToolsSessionLivePrune(){
 	local pruneFile pruneId prunePid pruneStart pruneNow pruneTemp pruneGone=0 pruneBlock pruneAt pruneCut
 	pruneFile="${MMDAPP:-/nonexistent}/.local/agents/live-sessions"
 	pruneCut="$(( $( date +%s ) - 600 ))"
-	## ONE PASS OVER THE BLOCKS: a block whose session's state was written in the last ten minutes stays, which is the linger a list
-	## shows an ended session for. Every other block is kept only while its thread is that process still, by the pid file's own test.
-	while IFS= read -r pruneId ; do
+	## A block written in the last ten minutes lingers; else it stays only while its thread lives.
+	for pruneBlock in "${MMDAPP:-/nonexistent}/.local/agents/live/"*.rows ; do
+		pruneId="${pruneBlock##*/}" ; pruneId="${pruneId%.rows}"
 		case "$pruneId" in ''|*/*|-|.|..|*[[:space:]]*) continue ;; esac
-		pruneBlock="${MMDAPP:-/nonexistent}/.local/agents/live/$pruneId.rows"
 		[ -e "$pruneBlock" ] || continue
 		pruneAt="$( LC_ALL=C date -r "${MMDAPP:-/nonexistent}/.local/agents/sessions/$pruneId/control/state" +%s 2> /dev/null )" || :
 		case "$pruneAt" in ''|*[!0-9]*) pruneAt=0 ;; esac
@@ -206,14 +169,15 @@ AgentsToolsSessionLivePrune(){
 		case "$prunePid" in ''|*[!0-9]*) ;; *)
 			kill -0 "$prunePid" 2> /dev/null || prunePid=""
 			[ -z "$prunePid" ] || [ -z "$pruneStart" ] || {
-				pruneNow="$( LC_ALL=C ps -o lstart= -p "$prunePid" 2> /dev/null | LC_ALL=C awk 'NF { gsub( / /, "_" ) ; print ; exit ; }' )" || :
+				pruneNow="$( LC_ALL=C ps -o lstart= -p "$prunePid" 2> /dev/null | awk 'NF { gsub( / /, "_" ) ; print ; exit ; }' )" || :
 				[ -n "$pruneNow" ] && [ "$pruneNow" != "$pruneStart" ] || continue
 			}
 		;; esac
 		rm -f -- "$pruneBlock" 2> /dev/null && pruneGone=$(( pruneGone + 1 ))
-	done <<< "$( LC_ALL=C ls -1 "${MMDAPP:-/nonexistent}/.local/agents/live" 2> /dev/null | LC_ALL=C sed -n 's/\.rows$//p' )"
+	done
 	[ -s "$pruneFile" ] || { [ "$pruneGone" -eq 0 ] || printf '%s\n' "$pruneGone" ; return 0 ; }
 	pruneTemp="$( mktemp "$pruneFile.XXXXXX" 2> /dev/null )" || return 0
+	type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 	AgentsToolsTempClaim "$pruneTemp"
 	while IFS= read -r pruneId ; do
 		case "$pruneId" in ''|*/*|*[[:space:]]*) continue ;; esac
@@ -221,7 +185,7 @@ AgentsToolsSessionLivePrune(){
 		{ IFS=' ' read -r prunePid pruneStart < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$pruneId/control/pid" ; } 2> /dev/null || :
 		case "$prunePid" in ''|*[!0-9]*) pruneGone=$(( pruneGone + 1 )) ; continue ;; esac
 		kill -0 "$prunePid" 2> /dev/null || { pruneGone=$(( pruneGone + 1 )) ; continue ; }
-		pruneNow="$( LC_ALL=C ps -o lstart= -p "$prunePid" 2> /dev/null | LC_ALL=C awk 'NF { gsub( / /, "_" ) ; print ; exit ; }' )" || :
+		pruneNow="$( LC_ALL=C ps -o lstart= -p "$prunePid" 2> /dev/null | awk 'NF { gsub( / /, "_" ) ; print ; exit ; }' )" || :
 		[ -z "$pruneNow" ] || [ "$pruneNow" = "$pruneStart" ] || { pruneGone=$(( pruneGone + 1 )) ; continue ; }
 		printf '%s\n' "$pruneId"
 	done < "$pruneFile" > "$pruneTemp" 2> /dev/null
@@ -243,12 +207,10 @@ AgentsSpawnedRetentionPrune(){ ## days, at most -- stdin: the rows of the spawne
 		case "$pruneRun" in ''|*/*|'.'|'..') continue ;; esac
 		pruneFolder="${MMDAPP:-/nonexistent}/.local/agents/spawned/$pruneRun"
 		[ -d "$pruneFolder" ] || continue
-		## THE LAST WRITE IS THE NEWEST ONE AT OR BENEATH THE FOLDER, never the folder's own time: that time moves only when an
-		## entry is added to or removed from its top level, so a folder whose output is still written reads as untouched.
+		## The newest write at or beneath the folder, never the folder's own time.
 		pruneFresh="$( find "$pruneFolder" -mtime -"$pruneDays" -print -quit 2> /dev/null )" || :
 		[ -z "$pruneFresh" ] || continue
-		## A FOLDER A PROMISE OF UNDO HOLDS IS NEVER PRUNED, whatever its age: the marker is the cleaner's own, and
-		## what it protects is the record it names. A marker naming no open record keeps the folder too, and says which it wanted.
+		## A folder an undo promise holds is never pruned.
 		type AgentsToolsUndoHoldState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.include"
 		pruneHold="$( AgentsToolsUndoHoldState "$pruneFolder/undo.hold" )"
 		case "$pruneHold" in
@@ -262,9 +224,7 @@ AgentsSpawnedRetentionPrune(){ ## days, at most -- stdin: the rows of the spawne
 				continue
 			;;
 		esac
-		## A RUN'S FOLDER IS THE RECORD OF ITS WORK: a board item its record links to, still open, keeps it. An item the board no
-		## longer holds stands open nowhere, so it keeps nothing: a dispatch trashed or archived out of every state is a decision
-		## already taken. Only a held item with no resolved-at is one somebody is still working.
+		## A folder whose record links a still-open board item is kept.
 		pruneOpen=""
 		for pruneRecord in "$pruneFolder"/*.spawn.md ; do
 			[ -f "$pruneRecord" ] || continue
@@ -281,21 +241,19 @@ AgentsSpawnedRetentionPrune(){ ## days, at most -- stdin: the rows of the spawne
 		[ -z "$pruneOpen" ] || continue
 		AgentsSpawnRecordRemove "$pruneRun" 2> /dev/null || continue
 		pruneDone=$(( pruneDone + 1 ))
-	done <<< "$( LC_ALL=C awk '
-		## A FOLDER GOES ONLY WHERE EVERY ROW NAMING IT SETTLES: the render carries the folder in its first word and the derived
-		## state in its thirteenth. One unsettled row anywhere keeps the folder.
+	done <<< "$( awk '
+		## A folder goes only where every row naming it is finished or failed.
 		NF >= 13 && $1 != "" {
-			if ( $13 == "finished" || $13 == "failed" ) settled[$1] = 1 ;
-			else unsettled[$1] = 1 ;
+			if ( $13 == "finished" || $13 == "failed" ) settledFolders[$1] = 1 ;
+			else unsettledFolders[$1] = 1 ;
 		}
-		END { for ( gone in settled ) if ( ! ( gone in unsettled ) ) print gone ; }
+		END { for ( goneFolder in settledFolders ) if ( ! ( goneFolder in unsettledFolders ) ) print goneFolder ; }
 	' | LC_ALL=C sort -u )"
 	[ "$pruneDone" -eq 0 ] || printf '%s\n' "$pruneDone"
 	return 0
 }
 
-## THE DAYS ONE STORE CLASS KEEPS, from the key of that class: the one place the fallback of 30 is written, so no caller and no prune
-## carries a number of its own. A value that is no age answers the fallback rather than reaching a prune.
+## Days kept for a store class; the one place of the fallback 30.
 AgentsToolsStoreRetentionDays(){ ## run|session
 	local daysKept=30 daysValue=""
 	case "${1:-}" in
@@ -308,9 +266,7 @@ AgentsToolsStoreRetentionDays(){ ## run|session
 	printf '%s\n' "$daysValue"
 }
 
-## THE STORE'S OWN DAY: both prunes, once a day at most, by a stamp written before the pass, so a pass that fails is tried again
-## tomorrow and never on every pass. Each prune is handed its own class's days, which only AgentsToolsStoreRetentionDays resolves.
-## Prints one line a prune that removed something; rc 0 always.
+## Both prunes once a day, stamped before the pass; rc 0 always.
 AgentsToolsSpawnedRetentionRun(){
 	local retainStamp="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/spawned-retention.stamp" retainLast="" retainNow retainOut
 	retainNow="$( date +%s )" || return 0
@@ -321,15 +277,13 @@ AgentsToolsSpawnedRetentionRun(){
 	retainOut="$( AgentsToolsSessionStorePrune "$( AgentsToolsStoreRetentionDays session )" 20 2> /dev/null )" || :
 	[ -z "$retainOut" ] || printf 'spawned-retention: removed %s dead session folder(s)\n' "$retainOut"
 	type AgentsToolsRegistryRenderSpawnedSessionsKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
-	## THE WHOLE REGISTRY, never the live form: the live form names the runs of the sessions living now, and a folder the retention is for is one no
-	## session of this moment names. Both forms print the same thirteen columns, so the prune reads either.
+	## The whole registry: dead folders are named by no living session.
 	retainOut="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" 2> /dev/null | AgentsSpawnedRetentionPrune "$( AgentsToolsStoreRetentionDays run )" 20 2> /dev/null )" || :
 	[ -z "$retainOut" ] || printf 'spawned-retention: removed %s dead run folder(s)\n' "$retainOut"
 	return 0
 }
 
-## The same pass in a process of its own, asked for at most once an hour: it reads the store's record folders, so the pass that asks
-## for it never pays for that read. The day's own bound is the pass's stamp, so a run that finds nothing due ends at once.
+## The same pass detached, asked at most once an hour.
 AgentsToolsSpawnedRetentionRunDetached(){
 	local detachAsked="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/spawned-retention.asked" detachNow detachWas=""
 	detachNow="$( date +%s )" || return 0
@@ -352,8 +306,7 @@ AgentsSpawnRecordRemove(){ ## folder
 	[ -n "${MMDAPP:-}" ] || return 1
 	printf -v removeFolder '%s/%s/%s' "$MMDAPP" "$agentsSpawnedStoreLeaf" "$1"
 	[ -e "$removeFolder" ] || return 0
-	## THE SESSIONS WHOSE KEPT LISTS NAME THESE RECORDS, read before they go: a kept list is trusted (AgentsToolsSpawnedSessionRecords),
-	## so a record removed here leaves its session's list, and its parent session's, below, or a reader lists a record that is gone.
+	## Sessions whose kept lists name these records are read before they go.
 	removeSessions="$( LC_ALL=C awk 'FNR == 1 { fence = 0 ; } $0 == "---" { if ( ++fence > 1 ) nextfile ; next ; } fence == 1 && ( index( $0, "session-id: " ) == 1 || index( $0, "parent-session-id: " ) == 1 ) { sub( /^[a-z-]*: /, "" ) ; print ; }' "$removeFolder"/*.spawn.md 2> /dev/null | LC_ALL=C sort -u )" || :
 	chmod -R u+w "$removeFolder" 2> /dev/null || :
 	rm -rf -- "$removeFolder" 2> /dev/null || :
@@ -364,8 +317,9 @@ AgentsSpawnRecordRemove(){ ## folder
 	AgentsToolsSpawnRowsBlockRemove "$1" || :
 	removeIndex="${removeFolder%/*}/.started-records"
 	if [ -f "$removeIndex" ] && removeTemp="$( mktemp "$removeIndex.XXXXXX" 2> /dev/null )" ; then
+		type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 		AgentsToolsTempClaim "$removeTemp"
-		if LC_ALL=C awk -v gone="${removeFolder}/" 'index( $0, gone ) != 1' "$removeIndex" > "$removeTemp" 2> /dev/null ; then
+		if awk -v gone="${removeFolder}/" 'index( $0, gone ) != 1' "$removeIndex" > "$removeTemp" 2> /dev/null ; then
 			mv -f "$removeTemp" "$removeIndex" 2> /dev/null || rm -f "$removeTemp" 2> /dev/null
 		else
 			rm -f "$removeTemp" 2> /dev/null
@@ -377,6 +331,7 @@ AgentsSpawnRecordRemove(){ ## folder
 		removeKept="$MMDAPP/.local/agents/sessions/$removeSession/records.kept"
 		[ -f "$removeKept" ] || continue
 		removeTemp="$( mktemp "$removeKept.XXXXXX" 2> /dev/null )" || :
+		type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 		AgentsToolsTempClaim "$removeTemp"
 		[ -n "$removeTemp" ] && LC_ALL=C awk -v gone="${removeFolder}/" 'NR == 1 || index( substr( $0, index( $0, "\t" ) + 1 ), gone ) != 1' "$removeKept" > "$removeTemp" 2> /dev/null \
 			&& mv -f "$removeTemp" "$removeKept" 2> /dev/null \
@@ -385,20 +340,15 @@ AgentsSpawnRecordRemove(){ ## folder
 	return 0
 }
 
-## The started run records of one folder of spawned/, a record a line, as the store's walks hand a record. One read of the folder.
-
-## Saves the effort a run or a session asks of its model, for the harness to read at its next round, and prints the file
-## it wrote. rc 1 where that id has no store in this workspace; rc 2 where the write failed.
+## Saves the effort asked of a run or session; rc 1 no store, rc 2 write failed.
 AgentsSessionEffortSet(){ ## run or session id, effort word
 	local effortFile effortAside
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionKnown "${1:-}" || return 1
 	printf -v effortFile '%s/%s/%s/effort' "${MMDAPP:-/nonexistent}" "$agentsSessionStoreLeaf" "$1"
 	effortAside="$( mktemp "$effortFile.XXXXXX" 2> /dev/null )" || return 2
+	type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 	AgentsToolsTempClaim "$effortAside"
 	{ printf '%s\n' "$2" > "$effortAside" && mv -f "$effortAside" "$effortFile" ; } 2> /dev/null || { rm -f "$effortAside" 2> /dev/null ; return 2 ; }
 	printf '%s\n' "$effortFile"
 }
-
-## The name of one folder of a workspace's spawned store, from its path, into the named variable: rc 1, the variable empty,
-## where that path is not a folder of that store. No process.

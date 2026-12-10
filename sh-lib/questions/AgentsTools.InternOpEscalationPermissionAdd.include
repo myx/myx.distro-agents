@@ -221,20 +221,20 @@
 			addOps="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-escalation-add-ops.XXXXXX" )" || :
 			[ -z "$addOps" ] || printf 'upsert\tkind\tpermission-set\nremove\trefusal-id\t\n' > "$addOps" || addOps=""
 			[ -z "$addOps" ] || addHead="$( LC_ALL=C awk -v opsFile="$addOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$addOpen" \
-				| LC_ALL=C awk '{ print ; } $0 == "---" && ++dashCount == 2 { exit ; }' )" || addHead=""
+				| awk '{ print ; } $0 == "---" && ++dashCount == 2 { exit ; }' )" || addHead=""
 			[ -z "$addOps" ] || rm -f "$addOps"
 			if [ -n "$addHead" ] && [ "$( AgentsToolsEscalationField "$addOpen" status )" = "reply-pending" ] && {
 				printf 'scope: session\n'
 				printf 'item: %s\n' "$addItem"
 				printf 'session-id: %s\n' "$addSession"
 				printf 'participants: %s\n' "$addMember"
-				printf '%s' "$addNewHave" | LC_ALL=C awk 'NF { print "entry: " $0 ; }'
-				printf '%s' "$addNewPlaces" | LC_ALL=C awk 'NF { print "place: " $0 ; }'
-				printf '%s' "$addNewPurposes" | LC_ALL=C awk 'NF { print "purpose: " $0 ; }'
+				printf '%s' "$addNewHave" | awk 'NF { print "entry: " $0 ; }'
+				printf '%s' "$addNewPlaces" | awk 'NF { print "place: " $0 ; }'
+				printf '%s' "$addNewPurposes" | awk 'NF { print "purpose: " $0 ; }'
 				[ -z "$addWhole" ] || printf 'reason: %s\n' "$addWhole"
 				## The refusal each entry came from: its id, a TAB, the entry.
-				printf '%s%s\t%s\n' "$addRefusals" "$addRefusal" "$addEntry" | LC_ALL=C awk 'NF { print "refusal: " $0 ; }'
-				printf '%s' "$addHeld" | LC_ALL=C awk 'NF { print "held: " $0 ; }'
+				printf '%s%s\t%s\n' "$addRefusals" "$addRefusal" "$addEntry" | awk 'NF { print "refusal: " $0 ; }'
+				printf '%s' "$addHeld" | awk 'NF { print "held: " $0 ; }'
 			} > "${addOpen%.md}.set.$$" && printf '%s\n\n# Question asked\n\n%s\n' "$addHead" "$addBody" > "$addOpen.$$" \
 				&& mv -f "${addOpen%.md}.set.$$" "${addOpen%.md}.set" ; then
 				if mv -f "$addOpen.$$" "$addOpen" ; then
@@ -278,6 +278,6 @@
 		fi
 		AgentsToolsLocalLockGive "$addGate"
 		printf 'ADDED: %s\n' "$addId"
-		printf 'ENTRIES: %s\n' "$( LC_ALL=C awk '$0 != "" { hitCount++ } END { print hitCount + 0 }' <<< "$addNewHave" )"
+		printf 'ENTRIES: %s\n' "$( awk '$0 != "" { hitCount++ } END { print hitCount + 0 }' <<< "$addNewHave" )"
 		printf 'SENT_MESSAGE_CHANNEL=%s\nSENT_MESSAGE_TS=%s\nSENT_MESSAGE_THREAD_TS=%s\nSENT_MESSAGE_ADDRESSEES=%s\n' "$addChannel" "$addOpenTs" "${addOpenThread:-$addOpenTs}" "$addAddressees"
 		return 0

@@ -36,7 +36,7 @@ printf 'keeper-rig=URIGMEM01=m=M=M=d\n' > "$rigWs/.local/.agents/slack-mention-i
 ## counts every call in $rigScn/calls, so a served-from-cache read is told by the count not moving.
 cat > "$rigTmp/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
-rigAuth="$( LC_ALL=C sed -n 's/^Authorization: Bearer //p' | head -1 )"
+rigAuth="$( sed -n 's/^Authorization: Bearer //p' | head -1 )"
 rigMethod="" rigUrl=""
 for rigArg in "$@" ; do
 	case "$rigArg" in
@@ -67,7 +67,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## How many calls the fake curl has answered so far.
-rigCalls(){ LC_ALL=C wc -l < "$rigScn/calls" 2> /dev/null | LC_ALL=C tr -d ' ' ; }
+rigCalls(){ wc -l < "$rigScn/calls" 2> /dev/null | LC_ALL=C tr -d ' ' ; }
 ## One --slack-read, its own cache, and the fake curl first on PATH. Its stderr is kept for the scene that reads a refusal.
 rigRead(){ ## target [read args...] -- the read's output
 	local readTarget="$1"
@@ -86,7 +86,7 @@ rigAssert "the first read reached Slack" "$( [ "${rigAfterFirst:-0}" -ge 1 ] && 
 rigAssert "the second read inside the TTL asked Slack nothing" "$( rigCalls )" "$rigAfterFirst"
 
 echo "-- 2. the second read is what the first returned, not an empty answer --"
-rigAssert "both reads hold the same messages" "$( LC_ALL=C grep -c -F -e 'RIG-FIRST' -e 'RIG-SECOND' -e 'RIG-THIRD' "$rigTmp/read1.txt" ):$( LC_ALL=C grep -c -F -e 'RIG-FIRST' -e 'RIG-SECOND' -e 'RIG-THIRD' "$rigTmp/read2.txt" )" "3:3"
+rigAssert "both reads hold the same messages" "$( grep -c -F -e 'RIG-FIRST' -e 'RIG-SECOND' -e 'RIG-THIRD' "$rigTmp/read1.txt" ):$( grep -c -F -e 'RIG-FIRST' -e 'RIG-SECOND' -e 'RIG-THIRD' "$rigTmp/read2.txt" )" "3:3"
 
 echo "-- 3. a read past the TTL asks again --"
 ## The cache's own state file carries the moment it was filled: push it back past the TTL.
@@ -100,7 +100,7 @@ echo "-- 4. a whole conversation needs a floor --"
 rigBefore="$( rigCalls )"
 rigRead CRIG00001 > "$rigTmp/refused.txt"
 rigAssert "a whole conversation with no floor is refused" "$?" 1
-rigAssert "and the refusal names the option to pass" "$( LC_ALL=C grep -c -F -- '--oldest' "$rigTmp/read.err" )" 1
+rigAssert "and the refusal names the option to pass" "$( grep -c -F -- '--oldest' "$rigTmp/read.err" )" 1
 rigAssert "and Slack was not asked" "$( rigCalls )" "$rigBefore"
 rigRead CRIG00001:1793600000.000001 > "$rigTmp/onemessage.txt"
 rigAssert "control: one message with no floor is still read" "$?" 0

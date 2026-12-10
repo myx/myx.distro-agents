@@ -62,7 +62,7 @@ rigSend(){ ## target -- posts one reply there, and prints the tool's own stderr
 		RIG_THREAD_ROOT="$rigRoot" MDAT_OWED_REPLY_SECONDS=0 \
 		bash "$rigTool" --slack-send-message --team-member magic-coordinator "$1" --told RIG-BODY ) \
 		> "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
-	printf '%s\n' "$( LC_ALL=C sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' "$rigTmp/err" | sed -n 1p )"
+	printf '%s\n' "$( sed -n 's/^SENT_MESSAGE_THREAD_TS=//p' "$rigTmp/err" | sed -n 1p )"
 }
 rigLines(){ printf '%d\n' "$(( $( wc -l < "$rigOwed" ) ))" ; }
 

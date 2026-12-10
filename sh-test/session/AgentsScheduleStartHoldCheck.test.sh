@@ -60,7 +60,7 @@ rigStart(){ ## the key, then the arguments
 	done
 	return 0
 }
-rigCalls(){ LC_ALL=C grep -c -F -- "$1" "$rigTmp/calls" 2> /dev/null || : ; }
+rigCalls(){ grep -c -F -- "$1" "$rigTmp/calls" 2> /dev/null || : ; }
 
 echo "-- 1. a start that failed is held --"
 printf '%s\n' 'SESSION_ID=run-one' > "$rigTmp/answer" ; printf '0\n' > "$rigTmp/rc"
@@ -89,7 +89,7 @@ printf '%s\n' 'REFUSED: refusing to join session stale-one: no spawned-sessions 
 printf '1\n' > "$rigTmp/rc"
 rigStart work-duty.join-member --routine magic-team.work-duty.routine.md join-member
 rigAssert "the refused join is followed by a start that joins nothing: two calls, the second with no --join-session" \
-	"$( rigCalls 'join-member' ):$( LC_ALL=C grep -v -F -- '--join-session' "$rigTmp/calls" 2> /dev/null | LC_ALL=C grep -c -F -- 'join-member' || : )" "2:1"
+	"$( rigCalls 'join-member' ):$( LC_ALL=C grep -v -F -- '--join-session' "$rigTmp/calls" 2> /dev/null | grep -c -F -- 'join-member' || : )" "2:1"
 rigAssert "the stale id is gone, so the next pass starts a session of its own" "$( [ -e "$rigWs/.local/agents/schedule/duty-session/join-member" ] && printf kept )" ""
 
 echo "-- 3. a start that joined is one call, and its id is kept --"

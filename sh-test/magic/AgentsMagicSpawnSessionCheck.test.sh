@@ -100,11 +100,11 @@ printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n
 
 echo "-- explicit members: one session each, under one agent-less parent --"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default rig-member-a rig-member-b )"
-rigSessionId="$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
+rigSessionId="$( printf '%s\n' "$rigOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
 rigAssert "a session id is reported"                     "$( [ -n "$rigSessionId" ] && echo yes || echo no )" yes
 rigAssert "the routine is named"                         "$( printf '%s\n' "$rigOut" | grep -c -x -F 'ROUTINE=magic-team.coworking.routine.md' )" 1
 rigAssert "both members are named, in order"             "$( printf '%s\n' "$rigOut" | grep -c -x -F 'MEMBERS=rig-member-a rig-member-b' )" 1
-rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | LC_ALL=C sed -n 1p )"
+rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | sed -n 1p )"
 rigWaitFor "$rigTmp/brief.rig-member-b" || rigRefuse "rig-member-b's own console never received a context"
 rigAssert "member a's own brief names its own duty file"  "$( grep -c -x -F 'read-and-obey: read rig-member-a.armed.md and magic-team.coworking.routine.md through the skillset reader, in full, before you act. Obey them.' "$rigTmp/brief.rig-member-a" )" 1
 rigAssert "member b's own brief names its own duty file"  "$( grep -c -x -F 'read-and-obey: read rig-member-b.armed.md and magic-team.coworking.routine.md through the skillset reader, in full, before you act. Obey them.' "$rigTmp/brief.rig-member-b" )" 1
@@ -113,13 +113,13 @@ rigAssert "member b's own brief names the armed.md sections" "$( grep -c -x -F '
 rigAssert "member a's own brief ends its block with the handback line" "$( grep -c -x -F 'When done, hand back and Wait until dismissed.' "$rigTmp/brief.rig-member-a" )" 1
 rigAssert "member b's own brief ends its block with the handback line" "$( grep -c -x -F 'When done, hand back and Wait until dismissed.' "$rigTmp/brief.rig-member-b" )" 1
 rigAssert "both spawns name the agent-less parent as their parent session" \
-	"$( LC_ALL=C grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C grep -c . )" 2
+	"$( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c . )" 2
 rigAssert "and each is a session of its own, none the parent's" \
-	"$( LC_ALL=C sed -n 's/^session-id: //p' $( LC_ALL=C grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) | LC_ALL=C grep -v -x -F "$rigSessionId" | LC_ALL=C sort -u | LC_ALL=C grep -c . )" 2
+	"$( sed -n 's/^session-id: //p' $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) | LC_ALL=C grep -v -x -F "$rigSessionId" | LC_ALL=C sort -u | grep -c . )" 2
 rigAssert "both children report to the agent-less parent" \
-	"$( LC_ALL=C grep -l -x -F "reports-to: $rigSessionId" $( LC_ALL=C grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) 2>/dev/null | LC_ALL=C grep -c . )" 2
+	"$( grep -l -x -F "reports-to: $rigSessionId" $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) 2>/dev/null | grep -c . )" 2
 rigAssert "a caller with no member: the parent reports to the person at the console" \
-	"$( LC_ALL=C grep -c '^reports-to: user-' "$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md" 2>/dev/null )" 1
+	"$( grep -c '^reports-to: user-' "$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md" 2>/dev/null )" 1
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned"
 
 echo "-- the agent-less parent owns the run as its caller: the children report to the caller, in the caller's thread --"
@@ -128,45 +128,45 @@ mkdir -p "$rigSkills/magic-coordinator"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 ( rigOwnerSessionThreadSet rig-caller-session CRIG00001:1700000000.000500 ) || rigRefuse "the caller's session thread was not written"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default rig-member-a rig-member-b RIG_CALLER_ENV )"
-rigSessionId="$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
-rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | LC_ALL=C sed -n 1p )"
+rigSessionId="$( printf '%s\n' "$rigOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
+rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | sed -n 1p )"
 rigWaitFor "$rigTmp/brief.rig-member-b" || rigRefuse "rig-member-b's own console never received a context"
 rigAssert "each child reports to the agent-less parent" \
-	"$( LC_ALL=C grep -l -x -F "reports-to: $rigSessionId" $( LC_ALL=C grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) 2>/dev/null | LC_ALL=C grep -c . )" 2
+	"$( grep -l -x -F "reports-to: $rigSessionId" $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) 2>/dev/null | grep -c . )" 2
 rigAssert "and each child's route goes one hop on, to the caller's session and member" \
-	"$( for rigKid in $( LC_ALL=C grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) ; do env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include || exit 1 ; AgentsToolsRunRoute "$1"' rig "$rigKid" ; done | LC_ALL=C sort -u )" "rig-caller-session:magic-coordinator"
+	"$( for rigKid in $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) ; do env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include || exit 1 ; AgentsToolsRunRoute "$1"' rig "$rigKid" ; done | LC_ALL=C sort -u )" "rig-caller-session:magic-coordinator"
 ## Read by AgentsSessionThread: the store's file first, else the record's session-thread header.
 rigAssert "the parent's thread is the caller's, so a child's session-parent is that thread" \
-	"$( rigThreadOf "$rigSessionId" ):$( LC_ALL=C grep -l -x -F 'parent-thread: CRIG00001:1700000000.000500' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C grep -c . )" "CRIG00001:1700000000.000500:2"
+	"$( rigThreadOf "$rigSessionId" ):$( grep -l -x -F 'parent-thread: CRIG00001:1700000000.000500' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c . )" "CRIG00001:1700000000.000500:2"
 rigParentRecord="$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md"
 rigLeft=10 ; while [ ! -s "$rigParentRecord" ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "the parent's own record: the caller is its owner, and it reports where the caller is" \
-	"$( LC_ALL=C grep -c -x -e 'owner: magic-coordinator' -e 'reports-to: rig-caller-session:magic-coordinator' -e 'agent-less: true' "$rigParentRecord" 2>/dev/null )" 3
+	"$( grep -c -x -e 'owner: magic-coordinator' -e 'reports-to: rig-caller-session:magic-coordinator' -e 'agent-less: true' "$rigParentRecord" 2>/dev/null )" 3
 rigAssert "it names its children, its watcher's pid and its host, and names what its session is with its short id" \
-	"$( LC_ALL=C grep -c -x -F "children: $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^CHILDREN=//p' )" "$rigParentRecord" ) $( LC_ALL=C grep -c -E '^run-process: [0-9]+ ' "$rigParentRecord" ) $( LC_ALL=C grep -c -x -F "host: $( hostname -s 2>/dev/null || echo unknown )" "$rigParentRecord" ) $( LC_ALL=C grep -c -F "session-comment: non-agent parent of magic-team.coworking.routine.md (" "$rigParentRecord" )" "1 1 1 1"
+	"$( grep -c -x -F "children: $( printf '%s\n' "$rigOut" | sed -n 's/^CHILDREN=//p' )" "$rigParentRecord" ) $( LC_ALL=C grep -c -E '^run-process: [0-9]+ ' "$rigParentRecord" ) $( grep -c -x -F "host: $( hostname -s 2>/dev/null || echo unknown )" "$rigParentRecord" ) $( grep -c -F "session-comment: non-agent parent of magic-team.coworking.routine.md (" "$rigParentRecord" )" "1 1 1 1"
 rigAssert "its row's name carries the session's own short id, and says what the session is since no name was given" \
-	"$( LC_ALL=C sed -n 's/^session-comment: //p' "$rigParentRecord" | LC_ALL=C sed -n 1p )" \
+	"$( sed -n 's/^session-comment: //p' "$rigParentRecord" | sed -n 1p )" \
 	"non-agent parent of magic-team.coworking.routine.md (${rigSessionId:0:8}): coworking"
 rigAssert "each member row of it carries that same short id and identifying part, so the parent and its runs read as one session" \
-	"$( LC_ALL=C grep -h '^session-comment: ' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C grep -c -x -F -e "session-comment: rig-member-a, coworking (${rigSessionId:0:8}): coworking" -e "session-comment: rig-member-b, coworking (${rigSessionId:0:8}): coworking" )" "2"
-rigLeft=30 ; while LC_ALL=C grep -q -x -F 'status: spawn-started' "$rigParentRecord" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+	"$( LC_ALL=C grep -h '^session-comment: ' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c -x -F -e "session-comment: rig-member-a, coworking (${rigSessionId:0:8}): coworking" -e "session-comment: rig-member-b, coworking (${rigSessionId:0:8}): coworking" )" "2"
+rigLeft=30 ; while grep -q -x -F 'status: spawn-started' "$rigParentRecord" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 ## A notice may be collected for some seconds before it is posted.
-rigLeft=20 ; while ! LC_ALL=C grep -q -F 'agent-less parent: all spawned sessions are done' "$rigTmp/bodies" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigLeft=20 ; while ! grep -q -F 'agent-less parent: all spawned sessions are done' "$rigTmp/bodies" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "the watcher closes it when the last child closes, and its line in the caller's thread names each child and its outcome" \
-	"$( LC_ALL=C sed -n 's/^status: //p' "$rigParentRecord" ) $( for rigChild in $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^CHILDREN=//p' ) ; do LC_ALL=C grep -c -F "$rigChild rig-member-" "$rigTmp/bodies" 2>/dev/null ; done | LC_ALL=C tr '\n' ' ' )$( LC_ALL=C grep -c -F 'agent-less parent: all spawned sessions are done (succeeded): ' "$rigTmp/bodies" 2>/dev/null )" "spawn-succeeded 1 1 1"
+	"$( sed -n 's/^status: //p' "$rigParentRecord" ) $( for rigChild in $( printf '%s\n' "$rigOut" | sed -n 's/^CHILDREN=//p' ) ; do grep -c -F "$rigChild rig-member-" "$rigTmp/bodies" 2>/dev/null ; done | LC_ALL=C tr '\n' ' ' )$( grep -c -F 'agent-less parent: all spawned sessions are done (succeeded): ' "$rigTmp/bodies" 2>/dev/null )" "spawn-succeeded 1 1 1"
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/sessions/rig-caller-session"
 
 echo "-- a start that fails partway: the parent watches the children already started, and the error names them --"
 rm -f "$rigTmp/brief.rig-member-a"
 mkdir -p "$rigSkills/rig-member-c" && printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/rig-member-c/rig-member-c.basic.md"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default rig-member-a rig-member-c )" ; rigRc=$?
-rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | LC_ALL=C sed -n 1p )"
-rigParentRecord="$( LC_ALL=C grep -l -x -F 'agent-less: true' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C sed -n 1p )"
-rigChild="$( LC_ALL=C sed -n 's/^children: //p' "$rigParentRecord" 2>/dev/null )"
+rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | sed -n 1p )"
+rigParentRecord="$( grep -l -x -F 'agent-less: true' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | sed -n 1p )"
+rigChild="$( sed -n 's/^children: //p' "$rigParentRecord" 2>/dev/null )"
 rigAssert "the call fails, its parent record names the one child started, and the error names it too" \
-	"$rigRc $( printf '%s\n' "$rigChild" | LC_ALL=C awk '{ print NF ; }' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- "watches the children already started, and closes over them: $rigChild" ) $( LC_ALL=C grep -c -E '^run-process: [0-9]+ ' "$rigParentRecord" 2>/dev/null )" "1 1 1 1"
-rigLeft=30 ; while LC_ALL=C grep -q -x -F 'status: spawn-started' "$rigParentRecord" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
-rigAssert "and its watcher closes it over that child, failed, the failed start kept" "$( LC_ALL=C sed -n 's/^status: //p' "$rigParentRecord" ) $( LC_ALL=C sed -n 's/^start-failed: //p' "$rigParentRecord" )" "spawn-failed rig-member-c"
+	"$rigRc $( printf '%s\n' "$rigChild" | awk '{ print NF ; }' ) $( printf '%s\n' "$rigOut" | grep -c -F -- "watches the children already started, and closes over them: $rigChild" ) $( LC_ALL=C grep -c -E '^run-process: [0-9]+ ' "$rigParentRecord" 2>/dev/null )" "1 1 1 1"
+rigLeft=30 ; while grep -q -x -F 'status: spawn-started' "$rigParentRecord" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigAssert "and its watcher closes it over that child, failed, the failed start kept" "$( sed -n 's/^status: //p' "$rigParentRecord" ) $( sed -n 's/^start-failed: //p' "$rigParentRecord" )" "spawn-failed rig-member-c"
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned" "$rigSkills/rig-member-c"
 
 echo "-- an orphaned parent, a caller gone, and the coordinator's thread: read by the functions themselves --"
@@ -182,10 +182,10 @@ rigRecordAt rig-kid-a 'session-id: rig-kid-a' 'owner: rig-member-a' 'status: spa
 rigRecordAt rig-kid-b 'session-id: rig-kid-b' 'owner: rig-member-b' 'status: spawn-started'
 rigAssert "the agent-less coordinator-owned record is no coordinator thread" "$( rigFn AgentsToolsSpawnParentThread rig-none rig-x ; echo " rc=$?" )" " rc=1"
 rigFn AgentsToolsSpawnSessionParentClose "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ; rigRc=$?
-rigAssert "an orphaned parent is not closed while a child is open" "$rigRc $( LC_ALL=C sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" )" "1 spawn-started"
+rigAssert "an orphaned parent is not closed while a child is open" "$rigRc $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" )" "1 spawn-started"
 rigRecordAt rig-kid-b 'session-id: rig-kid-b' 'owner: rig-member-b' 'status: spawn-failed'
 rigFn AgentsToolsSpawnSessionParentClose "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ; rigRc=$?
-rigAssert "and is closed from its children's outcomes once they have closed, resolved-at stamped" "$rigRc $( LC_ALL=C sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ) $( LC_ALL=C grep -c '^resolved-at: ' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" )" "0 spawn-failed 1"
+rigAssert "and is closed from its children's outcomes once they have closed, resolved-at stamped" "$rigRc $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ) $( grep -c '^resolved-at: ' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" )" "0 spawn-failed 1"
 rigRecordAt rig-gone-caller 'session-id: rig-gone-caller' 'owner: magic-coordinator' 'status: spawn-succeeded'
 rigRecordAt rig-kid-c 'session-id: rig-kid-c' 'owner: rig-member-a' 'reports-to: rig-gone-caller:magic-coordinator' 'status: spawn-started'
 rigAssert "a reports-to whose caller no longer runs falls back as the route's own steps do" "$( rigFn AgentsToolsRunRoute "$rigWs/.local/agents/spawned/rig-kid-c/rig-kid-c.spawn.md" )" "human-owner"
@@ -194,14 +194,14 @@ chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.loc
 echo "-- --workers: at most that many children open at once, the rest queued on the record and started as children close --"
 rm -f "$rigTmp/brief.rig-member-a" "$rigTmp/brief.rig-member-b"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default --workers 1 rig-member-a rig-member-b )"
-rigSessionId="$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
+rigSessionId="$( printf '%s\n' "$rigOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
 rigParentRecord="$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md"
 rigAssert "one child is started, the other is queued on the record and named so" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^CHILDREN=//p' | LC_ALL=C awk '{ print NF ; }' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^PENDING=//p' ) $( LC_ALL=C sed -n 's/^workers: //p' "$rigParentRecord" )" "1 rig-member-b 1"
+	"$( printf '%s\n' "$rigOut" | sed -n 's/^CHILDREN=//p' | awk '{ print NF ; }' ) $( printf '%s\n' "$rigOut" | sed -n 's/^PENDING=//p' ) $( sed -n 's/^workers: //p' "$rigParentRecord" )" "1 rig-member-b 1"
 ## The close's own post follows the status by a moment, so the record is read once both are there.
-rigLeft=40 ; while { LC_ALL=C grep -q -x -F 'status: spawn-started' "$rigParentRecord" 2>/dev/null || ! LC_ALL=C sed -n 's/^posted: //p' "$rigParentRecord" | LC_ALL=C grep -q -E '(^| )end( |$)' ; } && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigLeft=40 ; while { grep -q -x -F 'status: spawn-started' "$rigParentRecord" 2>/dev/null || ! sed -n 's/^posted: //p' "$rigParentRecord" | grep -q -E '(^| )end( |$)' ; } && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "the watcher starts the queued one once the first closes, then closes the parent over both, each post marked once" \
-	"$( LC_ALL=C sed -n 's/^status: //p' "$rigParentRecord" ) $( LC_ALL=C grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C grep -c . ) $( LC_ALL=C grep -c -x 'pending: *' "$rigParentRecord" ) $( LC_ALL=C sed -n 's/^posted: //p' "$rigParentRecord" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed 's/:.*//' | LC_ALL=C sort | LC_ALL=C uniq -c | LC_ALL=C awk '{ printf "%s=%s ", $2, $1 ; }' )" \
+	"$( sed -n 's/^status: //p' "$rigParentRecord" ) $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c . ) $( grep -c -x 'pending: *' "$rigParentRecord" ) $( sed -n 's/^posted: //p' "$rigParentRecord" | LC_ALL=C tr ' ' '\n' | sed 's/:.*//' | LC_ALL=C sort | LC_ALL=C uniq -c | awk '{ printf "%s=%s ", $2, $1 ; }' )" \
 	"spawn-succeeded 2 1 closed=2 end=1 start=1 started=1 "
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned"
 ## The caller's own thread is the parent's, recorded before the first child starts.
@@ -214,32 +214,32 @@ rigOut="$( env -i MDAT_SPAWN_AGENT=magic-coordinator MDAT_SESSION_ID=rig-caller-
 		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 		cd "$MMDAPP" && exec bash "$RIG_FN" --spawn-session "$@"
 	' rig-run-wrapper --routine-default rig-member-a rig-member-b <<< RIG-TASK-TEXT 2>&1 )"
-rigSessionId="$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
+rigSessionId="$( printf '%s\n' "$rigOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
 rigAssert "the parent's record names the caller's thread, and the store's reader answers it" \
-	"$( LC_ALL=C sed -n 's/^session-thread: //p' "$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md" ):$( rigThreadOf "$rigSessionId" )" \
+	"$( sed -n 's/^session-thread: //p' "$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md" ):$( rigThreadOf "$rigSessionId" )" \
 	"CALLER01:1700000099.000099:CALLER01:1700000099.000099"
-rigLeft=40 ; while LC_ALL=C grep -q -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigLeft=40 ; while grep -q -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned"
 
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default --workers 0 rig-member-a rig-member-b )" ; rigRc=$?
-rigAssert "--workers 0 is refused, and nothing is started" "$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'requires a positive whole number' ) $( ls "$rigWs/.local/agents/spawned" 2>/dev/null | LC_ALL=C grep -c . )" "1 1 0"
+rigAssert "--workers 0 is refused, and nothing is started" "$rigRc $( printf '%s\n' "$rigOut" | grep -c -F 'requires a positive whole number' ) $( ls "$rigWs/.local/agents/spawned" 2>/dev/null | grep -c . )" "1 1 0"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default --workers 2 rig-member-a )" ; rigRc=$?
-rigAssert "--workers on a run that is not partitioned is refused" "$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'applies to a partitioned run only' ) $( ls "$rigWs/.local/agents/spawned" 2>/dev/null | LC_ALL=C grep -c . )" "1 1 0"
+rigAssert "--workers on a run that is not partitioned is refused" "$rigRc $( printf '%s\n' "$rigOut" | grep -c -F 'applies to a partitioned run only' ) $( ls "$rigWs/.local/agents/spawned" 2>/dev/null | grep -c . )" "1 1 0"
 
 echo "-- --partition-scope: one child per member and scope, each named on its record and in its brief, a repeat once --"
 rm -f "$rigTmp/brief.rig-member-a" "$rigTmp/brief.rig-member-b"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default --partition-scope 'ns one' --partition-scope ns-two --partition-scope 'ns one' rig-member-a )"
-rigSessionId="$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
+rigSessionId="$( printf '%s\n' "$rigOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; }' )"
 rigParentRecord="$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md"
-rigLeft=40 ; while LC_ALL=C grep -q -x -F 'status: spawn-started' "$rigParentRecord" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigLeft=40 ; while grep -q -x -F 'status: spawn-started' "$rigParentRecord" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "one member and two scopes, one repeated: two children under one agent-less parent, each record naming its scope" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^CHILDREN=//p' | LC_ALL=C awk '{ print NF ; }' ) $( LC_ALL=C sed -n 's/^scope: //p' $( LC_ALL=C grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' '|' )" \
+	"$( printf '%s\n' "$rigOut" | sed -n 's/^CHILDREN=//p' | awk '{ print NF ; }' ) $( sed -n 's/^scope: //p' $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' '|' )" \
 	"2 ns one|ns-two|"
 rigAssert "the brief of a scoped child names its scope, and the parent closes over both" \
-	"$( LC_ALL=C grep -c -x -E 'scope: (ns one|ns-two)' "$rigTmp/brief.rig-member-a" 2>/dev/null ) $( LC_ALL=C sed -n 's/^status: //p' "$rigParentRecord" )" "1 spawn-succeeded"
+	"$( grep -c -x -E 'scope: (ns one|ns-two)' "$rigTmp/brief.rig-member-a" 2>/dev/null ) $( sed -n 's/^status: //p' "$rigParentRecord" )" "1 spawn-succeeded"
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default --partition-scope "$( printf 'a\tb' )" rig-member-a )" ; rigRc=$?
-rigAssert "a scope holding a tab or a line break is refused, and nothing is started" "$rigRc $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F 'holds a line break or a tab' ) $( ls "$rigWs/.local/agents/spawned" 2>/dev/null | LC_ALL=C grep -c . )" "1 1 0"
+rigAssert "a scope holding a tab or a line break is refused, and nothing is started" "$rigRc $( printf '%s\n' "$rigOut" | grep -c -F 'holds a line break or a tab' ) $( ls "$rigWs/.local/agents/spawned" 2>/dev/null | grep -c . )" "1 1 0"
 
 echo "-- the route through an agent-less parent, its watcher's pass, and its watcher started again: read by the functions themselves --"
 rigRecordAt rig-par 'session-id: rig-par' 'owner: magic-coordinator' 'agent-less: true' 'reports-to: rig-caller:magic-coordinator' 'parent-member: magic-coordinator' 'status: spawn-started'
@@ -253,23 +253,23 @@ rigAssert "one hop and no more: a parent that names itself ends in the route's o
 rigRecordAt rig-held 'session-id: rig-held' 'owner: magic-coordinator' 'agent-less: true' 'reports-to: rig-gone:magic-coordinator' 'parent-member: magic-other' 'workers: 2' 'pending: rig-member-a rig-member-b' 'children:' 'status: spawn-started'
 rigFn AgentsToolsSpawnSessionParentTick "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ; rigRc=$?
 rigAssert "the caller gone: the queue holds, no child is started, and that is said once" \
-	"$rigRc $( LC_ALL=C sed -n 's/^pending: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ) $( LC_ALL=C grep -l -x -F 'parent-session-id: rig-held' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C grep -c . ) $( LC_ALL=C sed -n 's/^posted: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" )" \
+	"$rigRc $( sed -n 's/^pending: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ) $( grep -l -x -F 'parent-session-id: rig-held' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c . ) $( sed -n 's/^posted: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" )" \
 	"1 rig-member-a rig-member-b 0 start caller-gone"
-rigAssert "and the parent is not closed while its queue holds" "$( rigFn AgentsToolsSpawnSessionParentClose "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ; echo "rc=$? $( LC_ALL=C sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" )" )" "rc=1 spawn-started"
+rigAssert "and the parent is not closed while its queue holds" "$( rigFn AgentsToolsSpawnSessionParentClose "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ; echo "rc=$? $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" )" )" "rc=1 spawn-started"
 true & rigDeadPid=$! ; wait "$rigDeadPid" 2>/dev/null
 rigRecordAt rig-dead 'session-id: rig-dead' 'owner: magic-coordinator' 'agent-less: true' 'reports-to: human-owner' 'children: rig-kid-x' 'status: spawn-started'
 rigRecordAt rig-kid-x 'session-id: rig-kid-x' 'owner: rig-member-a' 'reports-to: rig-dead' 'parent-session-id: rig-dead' "host: $( hostname -s 2>/dev/null || echo unknown )" "run-process: $rigDeadPid Thu_Jan__1_00:00:00_2026" 'status: spawn-started'
 touch -t 202601010000 "$rigWs/.local/agents/spawned/rig-kid-x/rig-kid-x.spawn.md"
 rigFn AgentsToolsSpawnSessionParentTick "$rigWs/.local/agents/spawned/rig-dead/rig-dead.spawn.md" ; rigRc=$?
 rigAssert "a dead child no control thread holds is closed by the death path, and the parent closes failed over it" \
-	"$rigRc $( LC_ALL=C sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-kid-x/rig-kid-x.spawn.md" ) $( LC_ALL=C sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-dead/rig-dead.spawn.md" ) $( LC_ALL=C sed -n 's/^posted: //p' "$rigWs/.local/agents/spawned/rig-dead/rig-dead.spawn.md" )" \
+	"$rigRc $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-kid-x/rig-kid-x.spawn.md" ) $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-dead/rig-dead.spawn.md" ) $( sed -n 's/^posted: //p' "$rigWs/.local/agents/spawned/rig-dead/rig-dead.spawn.md" )" \
 	"0 spawn-ended-without-close spawn-failed start dead:rig-kid-x.spawn.md closed:rig-kid-x end"
 rigRecordAt rig-wake 'session-id: rig-wake' 'owner: magic-coordinator' 'agent-less: true' 'reports-to: human-owner' 'children: rig-kid-a' "host: $( hostname -s 2>/dev/null || echo unknown )" "run-process: $rigDeadPid Thu_Jan__1_00:00:00_2026" 'status: spawn-started'
 rigRecordAt rig-kid-a 'session-id: rig-kid-a' 'owner: rig-member-a' 'parent-session-id: rig-wake' 'status: spawn-succeeded'
 rigFn AgentsToolsSpawnSessionParentRevive "$rigWs/.local/agents/spawned/rig-wake/rig-wake.spawn.md" ; rigRc=$?
-rigLeft=20 ; while LC_ALL=C grep -q -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned/rig-wake/rig-wake.spawn.md" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
+rigLeft=20 ; while grep -q -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned/rig-wake/rig-wake.spawn.md" 2>/dev/null && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "a parent whose watcher is gone has it started again, named on its record, and it closes the parent" \
-	"$rigRc $( LC_ALL=C grep -c -E "^run-process: [0-9]+ " "$rigWs/.local/agents/spawned/rig-wake/rig-wake.spawn.md" ) $( LC_ALL=C grep -c -F "run-process: $rigDeadPid " "$rigWs/.local/agents/spawned/rig-wake/rig-wake.spawn.md" ) $( LC_ALL=C sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-wake/rig-wake.spawn.md" )" \
+	"$rigRc $( LC_ALL=C grep -c -E "^run-process: [0-9]+ " "$rigWs/.local/agents/spawned/rig-wake/rig-wake.spawn.md" ) $( grep -c -F "run-process: $rigDeadPid " "$rigWs/.local/agents/spawned/rig-wake/rig-wake.spawn.md" ) $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-wake/rig-wake.spawn.md" )" \
 	"0 1 0 spawn-succeeded"
 rigAssert "a parent whose watcher runs, or that is closed, is not started again" "$( rigFn AgentsToolsSpawnSessionParentRevive "$rigWs/.local/agents/spawned/rig-wake/rig-wake.spawn.md" ; echo "rc=$?" )" "rc=1"
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned"
@@ -277,7 +277,7 @@ chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.loc
 echo "-- a caller's own <type>-* and <type>-? --"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default 'rig-*' )"
 rigAssert "rig-* names both members of the type, one session each" "$( printf '%s\n' "$rigOut" | grep -c -x -F 'MEMBERS=rig-member-a rig-member-b' ):$( printf '%s\n' "$rigOut" | grep -c '^CHILDREN=' )" "1:1"
-rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | LC_ALL=C sed -n 1p )"
+rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | sed -n 1p )"
 rigWaitFor "$rigTmp/brief.rig-member-b" || rigRefuse "rig-member-b's own console never received a context"
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default 'rig-?' )"
@@ -312,7 +312,7 @@ echo "-- a coworking routine with two members and no --participants: one session
 printf -- '---\nexecutors: rig-member-a\nmaintainers: rig-member-a\nrequires-session-kind: coworking\n---\n# rig coworking routine fixture\n' > "$rigSkills/rig-member-a/rig-member-a.warnfix.routine.md"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine warnfix rig-member-a rig-member-b )"
 rigAssert "two members partition, and the call says so and how to make one session" "$( printf '%s\n' "$rigOut" | grep -c '^CHILDREN=' ):$( printf '%s\n' "$rigOut" | grep -c -F 'WARNING: 2 members of a coworking routine and no --participants start 2 sessions' ):$( printf '%s\n' "$rigOut" | grep -c -F 'give --participants' )" "1:1:1"
-rigWaitFor "$rigTmp/brief.rig-member-b" || rigRefuse "rig-member-b's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | LC_ALL=C sed -n 1p )"
+rigWaitFor "$rigTmp/brief.rig-member-b" || rigRefuse "rig-member-b's own console never received a context: $( printf '%s\n' "$rigOut" | grep ERROR | sed -n 1p )"
 rm -f "$rigTmp/brief.rig-member-a" "$rigTmp/brief.rig-member-b"
 rm -rf "$rigSkills/rig-member-a/rig-member-a.warnfix.routine.md"
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned"
@@ -372,7 +372,7 @@ rm -f "$rigTmp/brief.rig-member-a" "$rigTmp/brief.rig-member-b"
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default --description "rework the vars loader" rig-member-a rig-member-b )"
 rigAssert "the session is started"                       "$( printf '%s\n' "$rigOut" | grep -c '^SESSION_ID=' )" 1
 rigAssert "both spawn records keep the description as it was given" \
-	"$( LC_ALL=C grep -h -c -x -F 'description: rework the vars loader' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C awk '{ hitCount += $1 ; } END { print hitCount + 0 ; }' )" 2
+	"$( grep -h -c -x -F 'description: rework the vars loader' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | awk '{ hitCount += $1 ; } END { print hitCount + 0 ; }' )" 2
 rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context"
 rigWaitFor "$rigTmp/brief.rig-member-b" || rigRefuse "rig-member-b's own console never received a context"
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned"
@@ -396,7 +396,7 @@ rigOut="$( PATH="$rigTmp/held:$PATH" rigRun "RIG-TASK-TEXT" --routine-default ri
 rigAssert "the session is started with both members"    "$( printf '%s\n' "$rigOut" | grep -c -x -F 'MEMBERS=rig-member-a rig-member-b' )" 1
 rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context"
 rigWaitFor "$rigTmp/brief.rig-member-b" || rigRefuse "rig-member-b's own console never received a context"
-rigItemsOf(){ LC_ALL=C grep -l -x -F "owner: $1" "$rigData"/board/*/dispatch-*.md 2>/dev/null | wc -l | tr -d ' ' ; } ## member -> its dispatch items, in any state
+rigItemsOf(){ grep -l -x -F "owner: $1" "$rigData"/board/*/dispatch-*.md 2>/dev/null | wc -l | tr -d ' ' ; } ## member -> its dispatch items, in any state
 rigRecordValues(){ LC_ALL=C sed -n "s/^$1: //p" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | LC_ALL=C sort -u ; } ## header -> its values over the spawn records, each once
 rigAssert "each member has a dispatch item of its own"   "$( rigItemsOf rig-member-a ):$( rigItemsOf rig-member-b )" 1:1
 rigAssert "each spawn record names an item of its own"   "$( rigRecordValues spawns | wc -l | tr -d ' ' )" 2
@@ -406,9 +406,9 @@ rigNamesKept=0
 for rigRecord in "$rigWs/.local/agents/spawned"/*/*.spawn.md ; do
 	[ -f "$rigRecord" ] || continue
 	rigSpawnId="${rigRecord##*/}" ; rigSpawnId="${rigSpawnId%.spawn.md}"
-	rigReceipt="$( LC_ALL=C sed -n 's/^execution-receipt: //p' "$rigRecord" | LC_ALL=C sed -n 1p )"
+	rigReceipt="$( sed -n 's/^execution-receipt: //p' "$rigRecord" | sed -n 1p )"
 	printf '%s\n' "$rigReceipt" | LC_ALL=C grep -q -E "^spawn-proxy-20300101T000000Z-[0-9]+-${rigSpawnId:0:8}\$" || continue
-	[ "$( LC_ALL=C sed -n 's/^spawns: //p' "$rigRecord" | LC_ALL=C sed -n 1p )" = "dispatch-20300101T000000Z-spawn-proxy-${rigReceipt#spawn-proxy-20300101T000000Z-}" ] || continue
+	[ "$( sed -n 's/^spawns: //p' "$rigRecord" | sed -n 1p )" = "dispatch-20300101T000000Z-spawn-proxy-${rigReceipt#spawn-proxy-20300101T000000Z-}" ] || continue
 	rigNamesKept=$(( rigNamesKept + 1 ))
 done
 rigAssert "both names keep their form, and end with the first part of the spawn's own id" "$rigNamesKept" 2
@@ -421,12 +421,12 @@ printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/magic-coord
 printf '# rig armed\n' > "$rigSkills/magic-coordinator/magic-coordinator.armed.md"
 rm -f "$rigTmp"/brief.*
 rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default --participants 'rig-member-b, rig-*' --likely-permission 'Edit:/rig/proj/**' --likely-permission 'WebFetch:https://rig.example/*' --likely-tool Edit rig-member-a )"
-rigPartSession="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^SESSION_ID=//p' | LC_ALL=C sed -n 1p )"
+rigPartSession="$( printf '%s\n' "$rigOut" | sed -n 's/^SESSION_ID=//p' | sed -n 1p )"
 rigAssert "the session starts with the coordinator seated first and the executor; the participants are printed, each once, in the order given" \
 	"$( printf '%s\n' "$rigOut" | grep -c '^SESSION_ID=' ):$( printf '%s\n' "$rigOut" | grep -c -x -F 'MEMBERS=magic-coordinator rig-member-a' ):$( printf '%s\n' "$rigOut" | grep -c -x -F 'PARTICIPANTS=rig-member-b rig-member-a' )" "1:1:1"
 ## The run's record write drops the record note, so the live record has no participants.
 rigAssert "the session's record names the session it is, and carries none of the record note the writer drops" \
-	"$( [ -s "$rigWs/.local/agents/spawned/$rigPartSession/$rigPartSession.spawn.md" ] && printf record || printf absent ):$( LC_ALL=C grep -c -e '^participants:' -e '^likely-permissions:' -e '^likely-tools:' "$rigWs/.local/agents/spawned/$rigPartSession/$rigPartSession.spawn.md" 2> /dev/null )" "record:0"
+	"$( [ -s "$rigWs/.local/agents/spawned/$rigPartSession/$rigPartSession.spawn.md" ] && printf record || printf absent ):$( grep -c -e '^participants:' -e '^likely-permissions:' -e '^likely-tools:' "$rigWs/.local/agents/spawned/$rigPartSession/$rigPartSession.spawn.md" 2> /dev/null )" "record:0"
 rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context"
 rigWaitFor "$rigTmp/brief.magic-coordinator" || rigRefuse "magic-coordinator's own console never received a context"
 sleep 2
@@ -506,7 +506,7 @@ sleep 2
 rigAssert "at the limit: the start is answered as queued, with its inquiry named, and no session id" \
 	"$( printf '%s\n' "$rigOut" | grep -c -x 'SPAWN_QUEUED=true' ):$( printf '%s\n' "$rigOut" | grep -c '^SPAWN_QUEUE_ITEM=inquiry-' ):$( printf '%s\n' "$rigOut" | grep -c '^SESSION_ID=' )" "1:1:0"
 rigAssert "and nobody was started: the member's console never received a brief" "$( [ -e "$rigTmp/brief.rig-member-a" ] && printf started || printf none )" "none"
-rigAssert "the request waits in the coordinator's inbox, with its task in it" "$( LC_ALL=C grep -l -F 'RIG-QUEUED-TASK' "$rigData/inboxes/magic-coordinator/incoming"/inquiry-*-queued-spawn-*.md 2> /dev/null | LC_ALL=C grep -c . )" "1"
+rigAssert "the request waits in the coordinator's inbox, with its task in it" "$( grep -l -F 'RIG-QUEUED-TASK' "$rigData/inboxes/magic-coordinator/incoming"/inquiry-*-queued-spawn-*.md 2> /dev/null | grep -c . )" "1"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_LIMIT=2\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 rigOut="$( PATH="$rigTmp/bin:$PATH" rigRun "RIG-TASK-TEXT" --routine-default rig-member-a )"
 rigAssert "a limit not reached: the session starts, nothing is queued" "$( printf '%s\n' "$rigOut" | grep -c '^SESSION_ID=' ):$( printf '%s\n' "$rigOut" | grep -c '^SPAWN_QUEUED=' )" "1:0"

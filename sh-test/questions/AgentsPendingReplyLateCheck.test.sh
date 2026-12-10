@@ -91,19 +91,19 @@ rigNotes(){ ## fixed text -- how many notes in the coordinator's inbox hold it (
 	local noteFile noteCount=0
 	for noteFile in "$rigData/inboxes/magic-coordinator/incoming/"inquiry-*-late-*.md ; do
 		[ -f "$noteFile" ] || continue
-		[ -z "$1" ] || LC_ALL=C grep -q -F -- "$1" "$noteFile" || continue
+		[ -z "$1" ] || grep -q -F -- "$1" "$noteFile" || continue
 		noteCount=$(( noteCount + 1 ))
 	done
 	printf '%s' "$noteCount"
 }
 rigReads(){ ## -- how many thread reads the fake Slack has served
-	LC_ALL=C awk '$0 == "conversations.replies" { hits++ ; } END { print hits + 0 ; }' "$RIG_CURL_LOG"
+	awk '$0 == "conversations.replies" { hits++ ; } END { print hits + 0 ; }' "$RIG_CURL_LOG"
 }
 rigPostHolding(){ ## fixed text -- how many posted bodies hold it
 	local postFile postCount=0
 	for postFile in "$RIG_SCENARIO"/post.* ; do
 		[ -f "$postFile" ] || continue
-		! LC_ALL=C grep -q -F -- "$1" "$postFile" || postCount=$(( postCount + 1 ))
+		! grep -q -F -- "$1" "$postFile" || postCount=$(( postCount + 1 ))
 	done
 	printf '%s' "$postCount"
 }
@@ -144,14 +144,14 @@ rigAssert "the close kept one row for each closed question" "$( [ -f "$rigWs/.lo
 echo "-- a pass before any reply delivers nothing --"
 rigReadsBefore="$( rigReads )"
 rigPass pass0
-rigAssert "it read both threads and delivered nothing" "$( LC_ALL=C tail -1 "$rigTmp/pass0.out" ):$(( $( rigReads ) - rigReadsBefore ))" "LATE: read=2 delivered=0 unreadable=0 dropped=0:2"
+rigAssert "it read both threads and delivered nothing" "$( tail -1 "$rigTmp/pass0.out" ):$(( $( rigReads ) - rigReadsBefore ))" "LATE: read=2 delivered=0 unreadable=0 dropped=0:2"
 rigAssert "the coordinator's inbox holds no note" "$( rigNotes '' )" 0
 
 echo "-- a late reply in each thread reaches the coordinator --"
 rigThread "$rigRootA" ',{"ts":"1700000100.000200","user":"URIGSELF1","text":"RIG-ASK-A","thread_ts":"1700000100.000100"},{"ts":"1700000100.000900","user":"URIGOWNER","text":"RIG-LATE-WORD-A, I would still say yes","thread_ts":"1700000100.000100"}'
 rigThread "$rigRootB" ',{"ts":"1700000300.000200","user":"URIGOWNER","text":"yes, keep them","thread_ts":"1700000300.000100"},{"ts":"1700000300.000400","user":"URIGOWNER","text":"RIG-LATE-WORD-B, on second thought no","thread_ts":"1700000300.000100"}'
 rigPass pass1
-rigAssert "the pass delivered one note for each" "$( LC_ALL=C tail -1 "$rigTmp/pass1.out" )" "LATE: read=2 delivered=2 unreadable=0 dropped=0"
+rigAssert "the pass delivered one note for each" "$( tail -1 "$rigTmp/pass1.out" )" "LATE: read=2 delivered=2 unreadable=0 dropped=0"
 rigAssert "two notes stand in the coordinator's inbox" "$( rigNotes '' )" 2
 rigAssert "the withdrawn question's note names the question, its item, the run that asked and the words" \
 	"$( rigNotes "$rigIdA" ):$( rigNotes "$rigItem" ):$( rigNotes 'rig-asker-run' ):$( rigNotes 'RIG-LATE-WORD-A' )" "1:2:2:1"
@@ -159,12 +159,12 @@ rigAssert "the closed question's note names its question and the words, and not 
 	"$( rigNotes "$rigIdB" ):$( rigNotes 'RIG-LATE-WORD-B' ):$( rigNotes 'yes, keep them' )" "1:1:0"
 rigAssert "the withdrawn question's note says how it closed" "$( rigNotes 'withdrawn by magic-tester (the rig went on by itself)' )" 1
 rigAssert "the late reply is kept on the withdrawn question's record" \
-	"$( LC_ALL=C grep -c -F -- '- 1700000100.000900 URIGOWNER: RIG-LATE-WORD-A' "$rigWs/.local/agents/pending/closed/$rigIdA.md" )" 1
+	"$( grep -c -F -- '- 1700000100.000900 URIGOWNER: RIG-LATE-WORD-A' "$rigWs/.local/agents/pending/closed/$rigIdA.md" )" 1
 
 echo "-- the same replies are not delivered twice --"
 rigReadsBefore="$( rigReads )"
 rigPass pass2
-rigAssert "a second pass read both threads again and delivered nothing" "$( LC_ALL=C tail -1 "$rigTmp/pass2.out" ):$(( $( rigReads ) - rigReadsBefore ))" "LATE: read=2 delivered=0 unreadable=0 dropped=0:2"
+rigAssert "a second pass read both threads again and delivered nothing" "$( tail -1 "$rigTmp/pass2.out" ):$(( $( rigReads ) - rigReadsBefore ))" "LATE: read=2 delivered=0 unreadable=0 dropped=0:2"
 rigAssert "the coordinator's inbox still holds two notes" "$( rigNotes '' )" 2
 
 echo "-- a withdrawn question past the kept window is not looked at --"
@@ -177,16 +177,16 @@ rigThread "$rigRootC" ',{"ts":"1700000500.000200","user":"URIGSELF1","text":"RIG
 sleep 2
 rigReadsBefore="$( rigReads )"
 rigPass pass3 MDAT_PENDING_LATE_DAYS=0
-rigAssert "the pass read no thread, and dropped every row past the window" "$( LC_ALL=C tail -1 "$rigTmp/pass3.out" ):$(( $( rigReads ) - rigReadsBefore ))" "LATE: read=0 delivered=0 unreadable=0 dropped=3:0"
+rigAssert "the pass read no thread, and dropped every row past the window" "$( tail -1 "$rigTmp/pass3.out" ):$(( $( rigReads ) - rigReadsBefore ))" "LATE: read=0 delivered=0 unreadable=0 dropped=3:0"
 rigAssert "no note names the old question's reply" "$( rigNotes 'RIG-LATE-WORD-C' )" 0
-rigAssert "the rows are gone" "$( find "$rigWs/.local/agents/pending-late" -type f | LC_ALL=C awk 'END { print NR + 0 ; }' )" 0
+rigAssert "the rows are gone" "$( find "$rigWs/.local/agents/pending-late" -type f | awk 'END { print NR + 0 ; }' )" 0
 
 echo "-- no Wait round and no harness file names the pass or its rows --"
-rigNamed="$( LC_ALL=C grep -l -E 'pending-late|pending-reply-late|PendingReplyLate' "$rigPackage"/sh-lib/wait/* "$rigPackage"/sh-lib/harness/* 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )"
+rigNamed="$( grep -l -E 'pending-late|pending-reply-late|PendingReplyLate' "$rigPackage"/sh-lib/wait/* "$rigPackage"/sh-lib/harness/* 2> /dev/null | awk 'END { print NR + 0 ; }' )"
 rigAssert "none of the Wait or harness files names it" "$rigNamed" 0
-rigAssert "the control: the main loop does name the pass" "$( LC_ALL=C grep -c -F -- '--intern-op-pending-reply-late' "$rigPackage/sh-lib/magic/AgentsTools.InternMainLoop.include" )" 1
+rigAssert "the control: the main loop does name the pass" "$( grep -c -F -- '--intern-op-pending-reply-late' "$rigPackage/sh-lib/magic/AgentsTools.InternMainLoop.include" )" 1
 rigAssert "the pass globs its own rows folder and no store of records" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigPackage/sh-lib/questions/AgentsTools.InternOpPendingReplyLate.include" | LC_ALL=C grep -c -E '/(pending|pending/closed)"?/\*' || : )" 0
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigPackage/sh-lib/questions/AgentsTools.InternOpPendingReplyLate.include" | grep -c -E '/(pending|pending/closed)"?/\*' || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	printf '⛔ PENDING REPLY LATE CHECK FAILED: %s of %s assertion(s)\n' "$rigFailCount" "$(( rigPassCount + rigFailCount ))" >&2

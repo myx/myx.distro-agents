@@ -80,7 +80,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed string
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 rigOp(){ ## output name, op, arguments...
 	local opOut="$1" ; shift
@@ -99,15 +99,15 @@ rigField(){ ## id, field
 
 echo "-- read: the member's own open records --"
 rigOp list --read-pending-reply --team-member magic-tester
-LC_ALL=C grep -q -F 'PENDING-REPLIES:' "$rigTmp/list" || rigRefuse "the read op never answered: $( grep -m1 ERROR "$rigTmp/list.err" )"
-rigAssert "three are listed"                          "$( LC_ALL=C sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/list" )" 3
+grep -q -F 'PENDING-REPLIES:' "$rigTmp/list" || rigRefuse "the read op never answered: $( grep -m1 ERROR "$rigTmp/list.err" )"
+rigAssert "three are listed"                          "$( sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/list" )" 3
 rigAssert "its own open question is there"            "$( rigHolds "$rigTmp/list" 'PENDING-REPLY: 11111111-0000-0000-0000-000000000001' )" yes
 rigAssert "with its first line"                       "$( rigHolds "$rigTmp/list" 'question: May the rig keep report one?' )" yes
 rigAssert "and its thread"                            "$( rigHolds "$rigTmp/list" 'thread-ts: 1700000001.000101' )" yes
 rigAssert "a closed one is not"                       "$( rigHolds "$rigTmp/list" '000000000002' )" no
 rigAssert "nor another member's"                      "$( rigHolds "$rigTmp/list" '000000000003' )" no
 rigOp listall --read-pending-reply --team-member magic-tester --all
-rigAssert "--all adds the closed one"                 "$( LC_ALL=C sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/listall" )" 4
+rigAssert "--all adds the closed one"                 "$( sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/listall" )" 4
 rigOp listany --read-pending-reply --team-member magic-tester --any-owner
 rigAssert "--any-owner adds the other member's"       "$( rigHolds "$rigTmp/listany" '000000000003' )" yes
 rigOp one --read-pending-reply --team-member magic-tester 11111111-0000-0000-0000-000000000003
@@ -116,11 +116,11 @@ rigOp missing --read-pending-reply --team-member magic-tester 11111111-0000-0000
 rigAssert "a missing id fails"                        "$( [ "$rigRc" -ne 0 ] && echo non-zero || echo 0 )" non-zero
 ## --count: the number of the records the same list shows, by the same store and the same test of what is open, and nothing else.
 rigOp countown --read-pending-reply --team-member magic-tester --count
-rigAssert "--count prints the number the list counts, and nothing else" "[$( cat "$rigTmp/countown" )] [$( LC_ALL=C sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/list" )] $( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/countown" )" "[3] [3] 1"
+rigAssert "--count prints the number the list counts, and nothing else" "[$( cat "$rigTmp/countown" )] [$( sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/list" )] $( awk 'END { print NR + 0 ; }' "$rigTmp/countown" )" "[3] [3] 1"
 rigOp countall --read-pending-reply --team-member magic-tester --all --count
 rigAssert "--all widens the count as it widens the list" "$( cat "$rigTmp/countall" )" 4
 rigOp countany --read-pending-reply --team-member magic-tester --any-owner --count
-rigAssert "--any-owner counts every member's open records, as the list does" "$( [ "$( cat "$rigTmp/countany" )" = "$( LC_ALL=C sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/listany" )" ] && echo same || echo differs ):$( LC_ALL=C grep -c -x -E '[0-9]+' "$rigTmp/countany" )" "same:1"
+rigAssert "--any-owner counts every member's open records, as the list does" "$( [ "$( cat "$rigTmp/countany" )" = "$( sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/listany" )" ] && echo same || echo differs ):$( LC_ALL=C grep -c -x -E '[0-9]+' "$rigTmp/countany" )" "same:1"
 rigOp countid --read-pending-reply --team-member magic-tester 11111111-0000-0000-0000-000000000003 --count
 rigAssert "--count with the id of one record is refused, and prints no number" "$( [ "$rigRc" -ne 0 ] && echo non-zero || echo 0 ):$( LC_ALL=C grep -c -x -E '[0-9]+' "$rigTmp/countid" )" "non-zero:0"
 
@@ -131,9 +131,9 @@ rigAssert "the record is closed"                      "$( rigField 11111111-0000
 rigAssert "with the reason"                           "$( rigField 11111111-0000-0000-0000-000000000001 verdict )" "settled: answered in the thread at 12:47"
 rigAssert "settled by its asker"                      "$( rigField 11111111-0000-0000-0000-000000000001 answered-by )" "magic-tester (settled)"
 rigAssert "with its close time in seconds"            "$( rigField 11111111-0000-0000-0000-000000000001 resolved-epoch | LC_ALL=C grep -c -E '^[0-9]+$' )" 1
-rigAssert "the question is marked settled"            "$( LC_ALL=C grep -c -x -F '1700000001.000102 ballot_box_with_check' "$rigTmp/scenario/reactions" 2>/dev/null )" 1
-rigAssert "not answered"                              "$( LC_ALL=C grep -c -x -F '1700000001.000102 white_check_mark' "$rigTmp/scenario/reactions" 2>/dev/null )" 0
-rigAssert "and the opener is left, others being open" "$( LC_ALL=C grep -c -x -F '1700000001.000101 white_check_mark' "$rigTmp/scenario/reactions" 2>/dev/null )" 0
+rigAssert "the question is marked settled"            "$( grep -c -x -F '1700000001.000102 ballot_box_with_check' "$rigTmp/scenario/reactions" 2>/dev/null )" 1
+rigAssert "not answered"                              "$( grep -c -x -F '1700000001.000102 white_check_mark' "$rigTmp/scenario/reactions" 2>/dev/null )" 0
+rigAssert "and the opener is left, others being open" "$( grep -c -x -F '1700000001.000101 white_check_mark' "$rigTmp/scenario/reactions" 2>/dev/null )" 0
 
 echo "-- settle: refusals --"
 rigOp settle3 --settle-pending-reply --team-member magic-tester 11111111-0000-0000-0000-000000000003 --reason "not mine"
@@ -155,13 +155,13 @@ echo "-- two settles racing on one record: exactly one closes it --"
 ( rigOp raceA --settle-pending-reply --team-member magic-tester 11111111-0000-0000-0000-000000000005 --reason "race A" ) &
 ( rigOp raceB --settle-pending-reply --team-member magic-tester 11111111-0000-0000-0000-000000000005 --reason "race B" ) &
 wait
-rigAssert "one says settled"                          "$( cat "$rigTmp/raceA" "$rigTmp/raceB" | LC_ALL=C grep -c '^SETTLED ' )" 1
-rigAssert "the other says already closed"             "$( cat "$rigTmp/raceA" "$rigTmp/raceB" | LC_ALL=C grep -c '^ALREADY-CLOSED ' )" 1
-rigAssert "and the verdict is the winner's"           "$( rigField 11111111-0000-0000-0000-000000000005 verdict | LC_ALL=C grep -c -E '^settled: race (A|B)$' )" 1
+rigAssert "one says settled"                          "$( cat "$rigTmp/raceA" "$rigTmp/raceB" | grep -c '^SETTLED ' )" 1
+rigAssert "the other says already closed"             "$( cat "$rigTmp/raceA" "$rigTmp/raceB" | grep -c '^ALREADY-CLOSED ' )" 1
+rigAssert "and the verdict is the winner's"           "$( rigField 11111111-0000-0000-0000-000000000005 verdict | grep -c -E '^settled: race (A|B)$' )" 1
 
 echo "-- amend: the coordinator corrects a closed record's verdict --"
 rigRecord 11111111-0000-0000-0000-000000000006 magic-tester reply-unknown "" "May the rig keep report six?"
-LC_ALL=C awk -v addLine='verdict: closed in error' 'NR == 2 { print addLine ; } { print ; }' "$rigStore/11111111-0000-0000-0000-000000000006.md" > "$rigTmp/r6" && mv "$rigTmp/r6" "$rigStore/11111111-0000-0000-0000-000000000006.md"
+awk -v addLine='verdict: closed in error' 'NR == 2 { print addLine ; } { print ; }' "$rigStore/11111111-0000-0000-0000-000000000006.md" > "$rigTmp/r6" && mv "$rigTmp/r6" "$rigStore/11111111-0000-0000-0000-000000000006.md"
 rigRecord 11111111-0000-0000-0000-000000000007 magic-tester reply-received permission "Rig permission seven"
 rigOp amend6 --amend-pending-reply --team-member magic-coordinator 11111111-0000-0000-0000-000000000006 --verdict "No - keep it elsewhere" --reason "the answer in its thread at 12:32"
 rigAssert "it says amended"                           "$( head -1 "$rigTmp/amend6" )" "AMENDED 11111111-0000-0000-0000-000000000006"
@@ -176,7 +176,7 @@ rigAssert "and what it corrected"                     "$( rigHolds "$rigTmp/read
 rigOp amend7 --amend-pending-reply --team-member magic-coordinator 11111111-0000-0000-0000-000000000007 --verdict "deny" --reason "x"
 rigAssert "a permission record is not amended"        "$( rigHolds "$rigTmp/amend7.err" 'corrected through the grant store' )" yes
 rigAssert "and is left as it was"                     "$( rigField 11111111-0000-0000-0000-000000000007 verdict )" ""
-rigAssert "and no Slack mark is posted for it"        "$( LC_ALL=C grep -c -x -F '1700000001.000102 white_check_mark' "$rigTmp/scenario/reactions" 2>/dev/null )" 0
+rigAssert "and no Slack mark is posted for it"        "$( grep -c -x -F '1700000001.000102 white_check_mark' "$rigTmp/scenario/reactions" 2>/dev/null )" 0
 rigOp amendOpen --amend-pending-reply --team-member magic-coordinator 11111111-0000-0000-0000-000000000003 --verdict "x" --reason "y"
 rigAssert "an open record is refused"                 "$( [ "$rigRc" -ne 0 ] && echo non-zero || echo 0 )" non-zero
 rigAssert "and stays open"                            "$( rigField 11111111-0000-0000-0000-000000000003 status )" reply-pending
@@ -209,7 +209,7 @@ rigAssert "closed as withdrawn, a permission too"     "$( rigField 11111111-0000
 rigAssert "with the reason and who withdrew it"       "$( rigField 11111111-0000-0000-0000-000000000010 withdraw-reason ):$( rigField 11111111-0000-0000-0000-000000000010 withdrawn-by )" "the task was cancelled:magic-tester"
 rigAssert "and no verdict, so nothing is granted"     "$( rigField 11111111-0000-0000-0000-000000000010 verdict ):$( rigField 11111111-0000-0000-0000-000000000010 grant )" ":"
 rigAssert "a note is posted in its thread"            "$(( $( cat "$rigTmp/scenario/posts" 2>/dev/null || echo 0 ) - rigPostsBefore ))" 1
-rigAssert "and the note says it needs no answer"      "$( LC_ALL=C grep -c -F 'no longer needs an answer' "$rigTmp/scenario/post.$( cat "$rigTmp/scenario/posts" )" 2>/dev/null )" 1
+rigAssert "and the note says it needs no answer"      "$( grep -c -F 'no longer needs an answer' "$rigTmp/scenario/post.$( cat "$rigTmp/scenario/posts" )" 2>/dev/null )" 1
 rigOp list10 --read-pending-reply --team-member magic-tester
 rigAssert "it is no longer listed as waiting"         "$( rigHolds "$rigTmp/list10" '000000000010' )" no
 RIG_AGENT=magic-tester rigOp wd11 --settle-pending-reply --team-member magic-tester 11111111-0000-0000-0000-000000000011 --reason "not mine" --withdraw
@@ -223,7 +223,7 @@ rigAssert "a closed record is left as it is"          "$( head -1 "$rigTmp/wd10a
 
 echo "-- a permission set: its own verdicts, the human-owner's to give --"
 rigRecord 11111111-0000-0000-0000-000000000009 magic-coordinator reply-pending permission-set "Rig permission set nine"
-LC_ALL=C awk 'NR == 2 { print "address-to: human-owner" ; print "session-id: rig-set-session" ; } { print ; }' "$rigStore/11111111-0000-0000-0000-000000000009.md" > "$rigTmp/r9" && mv "$rigTmp/r9" "$rigStore/11111111-0000-0000-0000-000000000009.md"
+awk 'NR == 2 { print "address-to: human-owner" ; print "session-id: rig-set-session" ; } { print ; }' "$rigStore/11111111-0000-0000-0000-000000000009.md" > "$rigTmp/r9" && mv "$rigTmp/r9" "$rigStore/11111111-0000-0000-0000-000000000009.md"
 printf 'scope: task\nitem: task-rig-none\nsession-id: rig-set-session\nparticipants: magic-tester\nentry: WebSearch\n' > "$rigStore/11111111-0000-0000-0000-000000000009.set"
 rigOp read9 --read-pending-reply --team-member magic-tester 11111111-0000-0000-0000-000000000009
 rigAssert "it reads as a permission-set"              "$( rigHolds "$rigTmp/read9" 'kind: permission-set' )" yes
@@ -267,7 +267,7 @@ rigOp2(){ ## output name, op, arguments... -- rigOp, in that workspace
 		bash "$rigTool" "$@" ) > "$rigTmp/$opOut" 2> "$rigTmp/$opOut.err" || rigRc=$?
 }
 rigRegRow2(){ ## key -- its row of the registry file
-	LC_ALL=C awk -v wantKey="$1" '$1 == wantKey { print ; }' "$rigReg2" 2> /dev/null
+	awk -v wantKey="$1" '$1 == wantKey { print ; }' "$rigReg2" 2> /dev/null
 }
 rigA1=22222222-0000-0000-0000-000000000001 ; rigA2=22222222-0000-0000-0000-000000000002 ; rigA3=22222222-0000-0000-0000-000000000003
 rigAsk2 "$rigA1" reply-pending "$rigHost" "rig-asker-one-$$" "May the rig keep list one?"
@@ -286,19 +286,19 @@ rigStale2(){
 }
 rigStale2
 rigOp2 list2 --read-pending-reply --team-member magic-tester
-LC_ALL=C grep -q -F 'PENDING-REPLIES:' "$rigTmp/list2" || rigRefuse "the read op never answered in the second workspace: $( grep -m1 ERROR "$rigTmp/list2.err" )"
-rigAssert "after a list, an ask the store has closed reads closed in the file" "$( rigRegRow2 "$rigA3.md" | LC_ALL=C awk '{ print $5 ; }' )" reply-received
-rigAssert "an ask the file did not know has its row"  "$( rigRegRow2 "$rigA2.md" | LC_ALL=C awk '{ print $2 ":" $5 ; }' )" "ask:reply-pending"
-rigAssert "a row of a record the store no longer has is gone" "$( LC_ALL=C grep -c 'rig-asker-gone' "$rigReg2" )" 0
-rigAssert "the board item that waits is a row, the data root being the operation's own" "$( rigRegRow2 task-rig-blocked.md | LC_ALL=C awk '{ print $2 ":" $3 ; }' )" "board-item:s-rig-board"
+grep -q -F 'PENDING-REPLIES:' "$rigTmp/list2" || rigRefuse "the read op never answered in the second workspace: $( grep -m1 ERROR "$rigTmp/list2.err" )"
+rigAssert "after a list, an ask the store has closed reads closed in the file" "$( rigRegRow2 "$rigA3.md" | awk '{ print $5 ; }' )" reply-received
+rigAssert "an ask the file did not know has its row"  "$( rigRegRow2 "$rigA2.md" | awk '{ print $2 ":" $5 ; }' )" "ask:reply-pending"
+rigAssert "a row of a record the store no longer has is gone" "$( grep -c 'rig-asker-gone' "$rigReg2" )" 0
+rigAssert "the board item that waits is a row, the data root being the operation's own" "$( rigRegRow2 task-rig-blocked.md | awk '{ print $2 ":" $3 ; }' )" "board-item:s-rig-board"
 ## What the one rows function gives for that workspace now.
-( MMDAPP="$rigWs2" ; MDAT_DATA_ROOT="$rigTmp/data2" ; . "$( LC_ALL=C grep -l '^AgentsToolsRegistryPendingRepliesRows()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include )" && AgentsToolsRegistryPendingRepliesRows ) > "$rigTmp/rows2.want"
-rigAssert "the file is, byte for byte, what the one rebuild writes: every row of the store, and nothing else" "$( cmp -s "$rigReg2" "$rigTmp/rows2.want" && echo same || echo differs ):$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigReg2" )" "same:4"
-rigRowsInclude="$( LC_ALL=C grep -l '^AgentsToolsRegistryPendingRepliesCurrent()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+( MMDAPP="$rigWs2" ; MDAT_DATA_ROOT="$rigTmp/data2" ; . "$( grep -l '^AgentsToolsRegistryPendingRepliesRows()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include )" && AgentsToolsRegistryPendingRepliesRows ) > "$rigTmp/rows2.want"
+rigAssert "the file is, byte for byte, what the one rebuild writes: every row of the store, and nothing else" "$( cmp -s "$rigReg2" "$rigTmp/rows2.want" && echo same || echo differs ):$( awk 'END { print NR + 0 ; }' "$rigReg2" )" "same:4"
+rigRowsInclude="$( grep -l '^AgentsToolsRegistryPendingRepliesCurrent()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigRowsInclude" ] || rigRefuse "no include of the package defines AgentsToolsRegistryPendingRepliesCurrent"
 rigAssert "the read rebuilds through the one rebuild function and writes no registry itself" \
-	"$( LC_ALL=C grep -q 'AgentsToolsRegistryPendingRepliesCurrent' "$rigReadInclude" && LC_ALL=C awk '/^AgentsToolsRegistryPendingRepliesCurrent\(\)/ { inFn = 1 ; } inFn && /AgentsToolsRegistryPendingRepliesRebuild/ { callFound = 1 ; } inFn && /^}/ { exit ; } END { exit ! callFound ; }' "$rigRowsInclude" && echo calls-it || echo never ):$( LC_ALL=C grep -c 'AgentsToolsRegistryWrite' "$rigReadInclude" )" "calls-it:0"
-rigAssert "no temp file of the rebuild is left"       "$( ls "$rigAgents2" | LC_ALL=C grep -c '^pending-replies\.registry\.' )" 0
+	"$( grep -q 'AgentsToolsRegistryPendingRepliesCurrent' "$rigReadInclude" && awk '/^AgentsToolsRegistryPendingRepliesCurrent\(\)/ { inFn = 1 ; } inFn && /AgentsToolsRegistryPendingRepliesRebuild/ { callFound = 1 ; } inFn && /^}/ { exit ; } END { exit ! callFound ; }' "$rigRowsInclude" && echo calls-it || echo never ):$( grep -c 'AgentsToolsRegistryWrite' "$rigReadInclude" )" "calls-it:0"
+rigAssert "no temp file of the rebuild is left"       "$( ls "$rigAgents2" | grep -c '^pending-replies\.registry\.' )" 0
 ## The two open ones, each field in its place, and their count.
 {
 	printf 'PENDING-REPLY: %s\nstatus: reply-pending\nowner: magic-tester\nkind: decision\nsession-id: rig-asker-one-%s\nasked-at: 2026-10-12 12:00 +0300\nquestion: May the rig keep list one?\n\n' "$rigA1" "$$"
@@ -307,23 +307,23 @@ rigAssert "no temp file of the rebuild is left"       "$( ls "$rigAgents2" | LC_
 } > "$rigTmp/list2.want"
 LC_ALL=C grep -v '^asker-live: ' "$rigTmp/list2" > "$rigTmp/list2.before"
 rigAssert "the list prints every line it printed before, in its place: the two open ones and their count" "$( cmp -s "$rigTmp/list2.before" "$rigTmp/list2.want" && echo same || diff "$rigTmp/list2.before" "$rigTmp/list2.want" | sed -n '1,6p' )" same
-rigAssert "and one line more for each open one, before its question" "$( LC_ALL=C grep -c '^asker-live: ' "$rigTmp/list2" ):$( LC_ALL=C grep -A1 '^asker-live: ' "$rigTmp/list2" | LC_ALL=C grep -c '^question: ' )" "2:2"
+rigAssert "and one line more for each open one, before its question" "$( grep -c '^asker-live: ' "$rigTmp/list2" ):$( LC_ALL=C grep -A1 '^asker-live: ' "$rigTmp/list2" | grep -c '^question: ' )" "2:2"
 ## One record by its id: the file is not written again.
 rigStale2
-rigRegBefore="$( ls -i "$rigReg2" | LC_ALL=C awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )"
+rigRegBefore="$( ls -i "$rigReg2" | awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )"
 rigOp2 one2 --read-pending-reply --team-member magic-tester "$rigA1"
 rigAssert "a read of one record by its id shows it"   "$( rigHolds "$rigTmp/one2" "PENDING-REPLY: $rigA1" ):$rigRc" "yes:0"
-rigAssert "and leaves the registry as it lay, the same file and the same bytes" "$( ls -i "$rigReg2" | LC_ALL=C awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )" "$rigRegBefore"
+rigAssert "and leaves the registry as it lay, the same file and the same bytes" "$( ls -i "$rigReg2" | awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )" "$rigRegBefore"
 rigOp2 any2 --read-pending-reply --team-member magic-coordinator --any-owner
 rigAssert "the --any-owner list rebuilds it too"      "$( cmp -s "$rigReg2" "$rigTmp/rows2.want" && echo same || echo differs )" same
 ## The count renders nothing and writes nothing: no registry rebuilt, no asker measured.
 rigStale2
-rigRegBefore="$( ls -i "$rigReg2" | LC_ALL=C awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )"
+rigRegBefore="$( ls -i "$rigReg2" | awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )"
 rigOp2 count2 --read-pending-reply --team-member magic-tester --count
 rigAssert "--count prints the number of the open ones the list shows" "$( cat "$rigTmp/count2" ):$rigRc" "2:0"
-rigAssert "and leaves the registry as it lay, the same file and the same bytes" "$( ls -i "$rigReg2" | LC_ALL=C awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )" "$rigRegBefore"
+rigAssert "and leaves the registry as it lay, the same file and the same bytes" "$( ls -i "$rigReg2" | awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )" "$rigRegBefore"
 rigOp2 count3 --read-pending-reply --team-member magic-coordinator --any-owner --count
-rigAssert "--any-owner --count is the count of that list" "$( cat "$rigTmp/count3" ):$( LC_ALL=C sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/any2" )" "2:2"
+rigAssert "--any-owner --count is the count of that list" "$( cat "$rigTmp/count3" ):$( sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/any2" )" "2:2"
 ## A workspace with no ask store: the list says none, and the registry is written with no row.
 rigWs3="$rigTmp/ws3"
 mkdir -p "$rigWs3/.local" "$rigTmp/data3"
@@ -331,7 +331,7 @@ cp -R "$rigTmp/ws/.local/.agents" "$rigWs3/.local/.agents" || rigRefuse "the thi
 ( cd "$rigWs3" && env -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID HOME="$rigTmp/home" MMDAPP="$rigWs3" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigTmp/data3" bash "$rigTool" --read-pending-reply --team-member magic-tester ) > "$rigTmp/list3" 2> "$rigTmp/list3.err"
 rigAssert "with no ask store the list says none"      "$( cat "$rigTmp/list3" )" "PENDING-REPLIES: 0"
-rigAssert "the registry is written with no row, and no store is made" "$( [ -f "$rigWs3/.local/agents/pending-replies.registry" ] && LC_ALL=C awk 'END { print NR + 0 ; }' "$rigWs3/.local/agents/pending-replies.registry" || echo no-file ):$( [ -e "$rigWs3/.local/agents/pending" ] && echo made || echo none )" "0:none"
+rigAssert "the registry is written with no row, and no store is made" "$( [ -f "$rigWs3/.local/agents/pending-replies.registry" ] && awk 'END { print NR + 0 ; }' "$rigWs3/.local/agents/pending-replies.registry" || echo no-file ):$( [ -e "$rigWs3/.local/agents/pending" ] && echo made || echo none )" "0:none"
 
 echo "-- each open record says whether the run that asked it is alive, by the one rule a run is recognised by --"
 rm -f "$rigStore2"/*.md
@@ -406,16 +406,16 @@ rigAskerOf(){ ## output name, ask number -- the asker-live value of that ask's b
 	' "$rigTmp/$1"
 }
 rigOp2 askers --read-pending-reply --team-member magic-tester
-rigAssert "every open record is listed, each with its asker line" "$( LC_ALL=C sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/askers" ):$( LC_ALL=C grep -c '^asker-live: ' "$rigTmp/askers" )" "17:17"
+rigAssert "every open record is listed, each with its asker line" "$( sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/askers" ):$( grep -c '^asker-live: ' "$rigTmp/askers" )" "17:17"
 rigAssert "a run that lives is running, by its own --session-id word" "$( rigAskerOf askers 1 )" running
 rigAssert "a run whose record is closed and that no process runs as has no process: no live asker" "$( rigAskerOf askers 2 )" no-process
-rigAssert "the founder of a session, gone, has no process, though two command lines hold its session folder" "$( rigAskerOf askers 3 ):$( LC_ALL=C grep -c -F -- "spawned/$rigCow/input" "$rigTmp/ps.list" )" "no-process:1"
+rigAssert "the founder of a session, gone, has no process, though two command lines hold its session folder" "$( rigAskerOf askers 3 ):$( grep -c -F -- "spawned/$rigCow/input" "$rigTmp/ps.list" )" "no-process:1"
 rigAssert "a member that joined a session is matched by its own id: alive, it is running, though the session's id is another's" "$( rigAskerOf askers 4 )" running
-rigAssert "and gone, it has no process, though a member of its session lives and its spawn proxy names it" "$( rigAskerOf askers 5 ):$( LC_ALL=C grep -c -F -- "--session-id $rigJoinDead" "$rigTmp/ps.list" )" "no-process:1"
+rigAssert "and gone, it has no process, though a member of its session lives and its spawn proxy names it" "$( rigAskerOf askers 5 ):$( grep -c -F -- "--session-id $rigJoinDead" "$rigTmp/ps.list" )" "no-process:1"
 rigAssert "a resumed run is running, by its own --resume word" "$( rigAskerOf askers 6 )" running
 rigAssert "a run of a CLI given no session word is running, by the process its record names" "$( rigAskerOf askers 7 )" running
 rigAssert "one whose recorded process is gone has no process" "$( rigAskerOf askers 8 )" no-process
-rigAssert "a pid taken again by another process, started at another time, is not taken for the run" "$( rigAskerOf askers 9 ):$( LC_ALL=C grep -c '^9100003 ' "$rigTmp/ps.list" )" "no-process:1"
+rigAssert "a pid taken again by another process, started at another time, is not taken for the run" "$( rigAskerOf askers 9 ):$( grep -c '^9100003 ' "$rigTmp/ps.list" )" "no-process:1"
 rigAssert "a closed record has no process, whatever process it names" "$( rigAskerOf askers 10 )" no-process
 rigAssert "an id quoted in another run's brief, even after the words --session-id, is no run" "$( rigAskerOf askers 11 )" no-process
 rigAssert "a root session, which no spawn record names, is not measured by a rule for runs" "$( rigAskerOf askers 12 )" no-spawn-record
@@ -425,14 +425,14 @@ rigAssert "an ask of another host is not measured here, though a process of this
 rigAssert "nor one that records no host"              "$( rigAskerOf askers 16 )" host-unrecorded
 rigAssert "one that names no asking session says so" "$( rigAskerOf askers 17 )" no-session-id
 rigOp2 askersall --read-pending-reply --team-member magic-tester --all
-rigAssert "a closed record carries no asker line"     "$( LC_ALL=C sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/askersall" ):$( rigAskerOf askersall 18 ):$( LC_ALL=C grep -c '^asker-live: ' "$rigTmp/askersall" )" "18:absent:17"
-rigAssert "liveness is measured, never stored: no row of the registry holds it" "$( LC_ALL=C grep -c -E '(^| )(running|no-process|session-ended|no-spawn-record)( |$)' "$rigReg2" ):$( LC_ALL=C awk '$2 == "ask" { askRows++ ; } END { print askRows + 0 ; }' "$rigReg2" )" "0:18"
-rigRegBefore="$( ls -i "$rigReg2" | LC_ALL=C awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )"
+rigAssert "a closed record carries no asker line"     "$( sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/askersall" ):$( rigAskerOf askersall 18 ):$( grep -c '^asker-live: ' "$rigTmp/askersall" )" "18:absent:17"
+rigAssert "liveness is measured, never stored: no row of the registry holds it" "$( grep -c -E '(^| )(running|no-process|session-ended|no-spawn-record)( |$)' "$rigReg2" ):$( awk '$2 == "ask" { askRows++ ; } END { print askRows + 0 ; }' "$rigReg2" )" "0:18"
+rigRegBefore="$( ls -i "$rigReg2" | awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )"
 rigOp2 asker1 --read-pending-reply --team-member magic-tester "$( rigAskerId 1 )"
 rigOp2 asker5 --read-pending-reply --team-member magic-tester "$( rigAskerId 5 )"
 rigOp2 asker18 --read-pending-reply --team-member magic-tester "$( rigAskerId 18 )"
 rigAssert "one record by its id says the same of its asker" "$( rigAskerOf asker1 1 ):$( rigAskerOf asker5 5 ):$( rigAskerOf asker18 18 )" "running:no-process:absent"
-rigAssert "and still rebuilds nothing"                "$( ls -i "$rigReg2" | LC_ALL=C awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )" "$rigRegBefore"
+rigAssert "and still rebuilds nothing"                "$( ls -i "$rigReg2" | awk '{ print $1 ; }' ):$( cksum < "$rigReg2" )" "$rigRegBefore"
 ## The process ends: the next read says so, with no record changed.
 LC_ALL=C grep -v '^910001 ' "$rigTmp/ps.list" > "$rigTmp/ps.list.next" && mv "$rigTmp/ps.list.next" "$rigTmp/ps.list"
 rigStoreBefore="$( cat "$rigStore2"/*.md | cksum )"
@@ -445,8 +445,8 @@ chmod a-w "$rigAgents2"
 rigOp2 askers3 --read-pending-reply --team-member magic-tester
 chmod u+w "$rigAgents2"
 rigAssert "where the registry cannot be rebuilt the list still stands, and no asker is called alive or dead" \
-	"$rigRc:$( LC_ALL=C sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/askers3" ):$( rigAskerOf askers3 1 ):$( rigAskerOf askers3 2 ):$( rigAskerOf askers3 15 )" "0:17:not-measured:not-measured:other-host"
-rigAssert "and it says so, once" "$( LC_ALL=C grep -c 'WARNING: the pending-replies registry could not be rebuilt' "$rigTmp/askers3.err" )" 1
+	"$rigRc:$( sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/askers3" ):$( rigAskerOf askers3 1 ):$( rigAskerOf askers3 2 ):$( rigAskerOf askers3 15 )" "0:17:not-measured:not-measured:other-host"
+rigAssert "and it says so, once" "$( grep -c 'WARNING: the pending-replies registry could not be rebuilt' "$rigTmp/askers3.err" )" 1
 : > "$rigTmp/ps.list" ; : > "$rigTmp/ps.started"
 
 echo "-- one record by its id: the whole of what the stores hold, after the lines a list prints --"
@@ -459,7 +459,7 @@ rigWholeOf(){ ## output name, field name -- the lines of that field in the store
 	LC_ALL=C awk -v wantField="$2: " 'storedPart && index( $0, wantField ) == 1 { print substr( $0, length( wantField ) + 1 ) ; } index( $0, "PENDING-REPLY-STORED: " ) == 1 { storedPart = 1 ; }' "$rigTmp/$1"
 }
 rigListBlockOf(){ ## output name, ask number -- that ask's block of a list, its blank line included
-	LC_ALL=C awk -v wantHead="PENDING-REPLY: $( rigWholeId "$2" )" '$0 == wantHead { inBlock = 1 ; } inBlock { print ; } inBlock && $0 == "" { exit ; }' "$rigTmp/$1"
+	awk -v wantHead="PENDING-REPLY: $( rigWholeId "$2" )" '$0 == wantHead { inBlock = 1 ; } inBlock { print ; } inBlock && $0 == "" { exit ; }' "$rigTmp/$1"
 }
 ## A decision with options, asked with the slots kept: a question of two lines, a context that holds a backslash.
 {
@@ -512,19 +512,19 @@ printf 'owner: magic-tester\nsession-id: rig-change-sess\ntool: Edit\nfile: /rig
 printf -- '--- a/report.md\n+++ b/report.md\n@@ -1,3 +1,3 @@\n-old\n+new\n \n same\n' > "$rigAgents2/sessions/rig-change-sess/changes/change-rig-0001/change.diff"
 
 rigOp2 wlist --read-pending-reply --team-member magic-coordinator --any-owner
-rigAssert "the list does not change: five records, and nothing of the stored part" "$( LC_ALL=C sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/wlist" ):$( LC_ALL=C grep -c -e '^PENDING-REPLY-STORED' -e '^posted: ' -e '^option: ' "$rigTmp/wlist" )" "5:0"
-rigStoreBefore="$( cat "$rigStore2"/* | cksum ):$( ls "$rigStore2" | LC_ALL=C awk 'END { print NR + 0 ; }' )"
+rigAssert "the list does not change: five records, and nothing of the stored part" "$( sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/wlist" ):$( grep -c -e '^PENDING-REPLY-STORED' -e '^posted: ' -e '^option: ' "$rigTmp/wlist" )" "5:0"
+rigStoreBefore="$( cat "$rigStore2"/* | cksum ):$( ls "$rigStore2" | awk 'END { print NR + 0 ; }' )"
 for rigWholeNo in 1 2 3 4 5 ; do rigOp2 "whole$rigWholeNo" --read-pending-reply --team-member magic-coordinator "$( rigWholeId "$rigWholeNo" )" ; done
 ## The block a list prints for that record comes first, byte for byte.
 rigWholeHead=""
 for rigWholeNo in 1 2 3 4 5 ; do
 	rigListBlockOf wlist "$rigWholeNo" > "$rigTmp/wblock.want"
-	head -n "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/wblock.want" )" "$rigTmp/whole$rigWholeNo" > "$rigTmp/wblock.got"
+	head -n "$( awk 'END { print NR + 0 ; }' "$rigTmp/wblock.want" )" "$rigTmp/whole$rigWholeNo" > "$rigTmp/wblock.got"
 	cmp -s "$rigTmp/wblock.got" "$rigTmp/wblock.want" && [ -s "$rigTmp/wblock.want" ] && rigWholeHead="$rigWholeHead$rigWholeNo"
 done
 rigAssert "one record by its id starts with the lines a list prints for it, byte for byte, the blank line too" "$rigWholeHead" 12345
-rigAssert "then the stored part, under its own head, right after that blank line" "$( LC_ALL=C grep -n -x -F "PENDING-REPLY-STORED: $( rigWholeId 1 )" "$rigTmp/whole1" | cut -d: -f1 ):$( LC_ALL=C grep -c '^PENDING-REPLY-STORED: ' "$rigTmp/whole1" )" "$(( $( rigListBlockOf wlist 1 | LC_ALL=C awk 'END { print NR + 0 ; }' ) + 1 )):1"
-rigAssert "every line of the stored part is a name, a colon, a space and its text, to the closing blank line" "$( LC_ALL=C awk 'storedPart && $0 != "" && $0 !~ /^[a-z][a-z0-9_.-]*: / { badLines++ ; } index( $0, "PENDING-REPLY-STORED: " ) == 1 { storedPart = 1 ; } END { print badLines + 0 ; }' "$rigTmp/whole1" ):$( tail -n 1 "$rigTmp/whole1" | LC_ALL=C grep -c '^$' )" "0:1"
+rigAssert "then the stored part, under its own head, right after that blank line" "$( LC_ALL=C grep -n -x -F "PENDING-REPLY-STORED: $( rigWholeId 1 )" "$rigTmp/whole1" | cut -d: -f1 ):$( grep -c '^PENDING-REPLY-STORED: ' "$rigTmp/whole1" )" "$(( $( rigListBlockOf wlist 1 | awk 'END { print NR + 0 ; }' ) + 1 )):1"
+rigAssert "every line of the stored part is a name, a colon, a space and its text, to the closing blank line" "$( LC_ALL=C awk 'storedPart && $0 != "" && $0 !~ /^[a-z][a-z0-9_.-]*: / { badLines++ ; } index( $0, "PENDING-REPLY-STORED: " ) == 1 { storedPart = 1 ; } END { print badLines + 0 ; }' "$rigTmp/whole1" ):$( tail -n 1 "$rigTmp/whole1" | grep -c '^$' )" "0:1"
 rigAssert "a decision: its options, each with its words" "$( rigWholeOf whole1 option )" "Keep - the layout stays as it is.
 Hold - nothing moves until the review."
 rigAssert "the question it was asked with, whole, its lines kept under the one name" "$( rigWholeOf whole1 field-question )" "Which of the two layouts does the rig keep?
@@ -536,7 +536,7 @@ rigAssert "what was said in its thread since, as the record keeps it" "$( rigWho
 rigAssert "the header fields a list leaves out, each under its own name: the reason, the task, where it was posted" \
 	"$( rigWholeOf whole1 reason )|$( rigWholeOf whole1 task-ref )|$( rigWholeOf whole1 host )|$( rigWholeOf whole1 communication-channel-id )|$( rigWholeOf whole1 addressees )|$( rigWholeOf whole1 ask-identity )" \
 	"The rig cannot go on until one layout is chosen.|the rig task|rig-elsewhere|slack:human-owner|URIGOWNER|bot"
-rigAssert "and none of the fields printed above it a second time" "$( LC_ALL=C grep -c -e '^status: ' "$rigTmp/whole1" ):$( LC_ALL=C grep -c -e '^channel: ' "$rigTmp/whole1" ):$( LC_ALL=C grep -c -e '^item: ' "$rigTmp/whole1" )" "1:1:1"
+rigAssert "and none of the fields printed above it a second time" "$( grep -c -e '^status: ' "$rigTmp/whole1" ):$( grep -c -e '^channel: ' "$rigTmp/whole1" ):$( grep -c -e '^item: ' "$rigTmp/whole1" )" "1:1:1"
 rigAssert "what lies beside the record is named" "$( rigWholeOf whole1 kept-beside )" "fields options"
 rigAssert "a permission set: its entries" "$( rigWholeOf whole2 set-entry )" "Edit:/rig/ws/source/one/**
 WebSearch"
@@ -546,18 +546,18 @@ rigAssert "what each place is for, what is held already, and the reason" "$( rig
 rigAssert "and the mark beside it" "$( rigWholeOf whole2 kept-beside )" "set told"
 printf 'May the rig keep its report?\n\nIt holds three parts:\n- the list\n- the totals\n\n  An indented last line: it ends here.\n' > "$rigTmp/whole3.want"
 rigWholeOf whole3 posted > "$rigTmp/whole3.got"
-rigAssert "a plain question of several lines: the first line stays where a list has it" "$( LC_ALL=C sed -n 's/^question: //p' "$rigTmp/whole3" )" "May the rig keep its report?"
-rigAssert "and the whole of it follows, line for line, an empty line being the name alone" "$( cmp -s "$rigTmp/whole3.got" "$rigTmp/whole3.want" && echo same || diff "$rigTmp/whole3.got" "$rigTmp/whole3.want" | sed -n '1,5p' ):$( LC_ALL=C grep -c -x -F 'posted: ' "$rigTmp/whole3" )" "same:2"
-rigAssert "its text ends where the next line has another name, or none" "$( LC_ALL=C awk 'index( $0, "posted: " ) == 1 { inText = 1 ; next ; } inText { print ( $0 == "" ? "blank" : $0 ) ; exit ; }' "$rigTmp/whole3" )" "blank"
-rigAssert "a record with nothing beside it names nothing" "$( rigWholeOf whole3 kept-beside ):$( LC_ALL=C grep -c -e '^option: ' -e '^field-' -e '^set-' "$rigTmp/whole3" )" ":0"
+rigAssert "a plain question of several lines: the first line stays where a list has it" "$( sed -n 's/^question: //p' "$rigTmp/whole3" )" "May the rig keep its report?"
+rigAssert "and the whole of it follows, line for line, an empty line being the name alone" "$( cmp -s "$rigTmp/whole3.got" "$rigTmp/whole3.want" && echo same || diff "$rigTmp/whole3.got" "$rigTmp/whole3.want" | sed -n '1,5p' ):$( grep -c -x -F 'posted: ' "$rigTmp/whole3" )" "same:2"
+rigAssert "its text ends where the next line has another name, or none" "$( awk 'index( $0, "posted: " ) == 1 { inText = 1 ; next ; } inText { print ( $0 == "" ? "blank" : $0 ) ; exit ; }' "$rigTmp/whole3" )" "blank"
+rigAssert "a record with nothing beside it names nothing" "$( rigWholeOf whole3 kept-beside ):$( grep -c -e '^option: ' -e '^field-' -e '^set-' "$rigTmp/whole3" )" ":0"
 rigAssert "a permission: the call that was refused, from the record its refusal-id names" "$( rigWholeOf whole4 refused-tool ):$( rigWholeOf whole4 refused-target ):$( rigWholeOf whole4 refused-at )" "Edit:/rig/ws/source/one/report.md:2026-10-12 12:14 +0300"
 rigAssert "what the tool said, its lines kept, and the place as it is shown" "$( rigWholeOf whole4 refused-text )|$( rigWholeOf whole4 refused-place )" \
 	"ERROR: path not in the allowed access-root set: /rig/ws/source/one/report.md
 Ask for it with RequestPermission.|/rig/ws/source/one/report.md${rigTab}rig-ws:source/one/report.md"
-rigAssert "a held change: the change its prompt is of, found by the ask it names, and no other" "$( rigWholeOf whole5 change-file ):$( rigWholeOf whole5 change-tool ):$( rigWholeOf whole5 change-store | LC_ALL=C sed 's/.*\/sessions\///' )" "/rig/ws/source/one/report.md:Edit:rig-change-sess/changes/change-rig-0001"
+rigAssert "a held change: the change its prompt is of, found by the ask it names, and no other" "$( rigWholeOf whole5 change-file ):$( rigWholeOf whole5 change-tool ):$( rigWholeOf whole5 change-store | sed 's/.*\/sessions\///' )" "/rig/ws/source/one/report.md:Edit:rig-change-sess/changes/change-rig-0001"
 rigAssert "the whole change as a diff, line for line, and the diff its prompt showed" "$( rigWholeOf whole5 change-diff | cksum ):$( rigWholeOf whole5 field-diff | LC_ALL=C tr '\n' '|' ):$( rigWholeOf whole5 field-cut )" \
 	"$( printf -- '--- a/report.md\n+++ b/report.md\n@@ -1,3 +1,3 @@\n-old\n+new\n \n same\n' | cksum ):-old|+new|:2 more lines"
-rigAssert "a read of one record still writes nothing: every record and file beside it is as it was" "$( cat "$rigStore2"/* | cksum ):$( ls "$rigStore2" | LC_ALL=C awk 'END { print NR + 0 ; }' )" "$rigStoreBefore"
+rigAssert "a read of one record still writes nothing: every record and file beside it is as it was" "$( cat "$rigStore2"/* | cksum ):$( ls "$rigStore2" | awk 'END { print NR + 0 ; }' )" "$rigStoreBefore"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MEMBER PENDING REPLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

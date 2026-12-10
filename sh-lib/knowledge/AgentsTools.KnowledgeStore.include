@@ -27,9 +27,9 @@ AgentsToolsKnowledgeIndexModel(){ ## -- <model-dir>\n<model-stamp>; rc 1 when th
 	local indexHome="${LANCEDB_HOME:-$MMDAPP/.local/lancedb}" indexEnv indexName indexRevision indexDim
 	indexEnv="$indexHome/lancedb.env"
 	[ -f "$indexEnv" ] || return 1
-	indexName="$( LC_ALL=C sed -n '/^LANCEDB_MODEL_NAME=/{ s/^LANCEDB_MODEL_NAME=//p; q; }' "$indexEnv" )"
-	indexRevision="$( LC_ALL=C sed -n '/^LANCEDB_MODEL_REVISION=/{ s/^LANCEDB_MODEL_REVISION=//p; q; }' "$indexEnv" )"
-	indexDim="$( LC_ALL=C sed -n '/^LANCEDB_MODEL_DIM=/{ s/^LANCEDB_MODEL_DIM=//p; q; }' "$indexEnv" )"
+	indexName="$( sed -n '/^LANCEDB_MODEL_NAME=/{ s/^LANCEDB_MODEL_NAME=//p; q; }' "$indexEnv" )"
+	indexRevision="$( sed -n '/^LANCEDB_MODEL_REVISION=/{ s/^LANCEDB_MODEL_REVISION=//p; q; }' "$indexEnv" )"
+	indexDim="$( sed -n '/^LANCEDB_MODEL_DIM=/{ s/^LANCEDB_MODEL_DIM=//p; q; }' "$indexEnv" )"
 	[ -n "$indexName" ] && [ -n "$indexRevision" ] && [ -n "$indexDim" ] || return 1
 	[ -d "$indexHome/model/$indexName" ] || return 1
 	printf '%s\n%s\n' "$indexHome/model/$indexName" "$indexName@$indexRevision@$indexDim"
@@ -90,7 +90,7 @@ AgentsToolsKnowledgeStoreSpread(){ ## the arguments after the operation word
 			echo "$MDSC_CMD: --knowledge-store-spread: every section of $spreadRef is kept; nothing moved" >&2
 			exit 0
 		fi
-		LC_ALL=C grep -q '^[[:space:]]*#\{1,7\}[[:space:]]' "$spreadKept" 2> /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: --knowledge-store-spread: that would remove every section of $spreadRef -- name what stays with --keep, the title at least" >&2 ; exit 1 ; }
+		grep -q '^[[:space:]]*#\{1,7\}[[:space:]]' "$spreadKept" 2> /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: --knowledge-store-spread: that would remove every section of $spreadRef -- name what stays with --keep, the title at least" >&2 ; exit 1 ; }
 		## the records, written before the file is touched: where the write fails, the MAGIC.md still holds every section
 		"$spreadPython" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsKnowledgeStore.py" add --store "$spreadStore" --source "$spreadRef" --manifest "$spreadManifest" >&2 || exit 1
 		## the file, rewritten with the kept sections alone, over a transient backup
@@ -102,7 +102,7 @@ AgentsToolsKnowledgeStoreSpread(){ ## the arguments after the operation word
 			exit 1
 		fi
 		rm -f "$spreadBackup"
-		echo "$MDSC_CMD: --knowledge-store-spread: moved $( LC_ALL=C awk 'END { print NR + 0 }' "$spreadManifest" ) section(s) of $spreadRef to $spreadStore" >&2
+		echo "$MDSC_CMD: --knowledge-store-spread: moved $( awk 'END { print NR + 0 }' "$spreadManifest" ) section(s) of $spreadRef to $spreadStore" >&2
 		printf '%s\n' "$spreadRef"
 	)
 	return $?
@@ -164,7 +164,7 @@ AgentsToolsKnowledgeIndexBuild(){ ## the arguments after the operation word: non
 	buildFiles="$( {
 		AgentsToolsKnowledgeFiles --add-source-docs --add-board-items --add-vault-items --
 		[ ! -d "$buildData/inboxes" ] || find "$buildData/inboxes" -type f -name '*.md' 2> /dev/null | LC_ALL=C sort
-	} | LC_ALL=C awk '!seen[$0]++' )"
+	} | awk '!seen[$0]++' )"
 	## Nothing changed, nothing is built: the stamp's first line is the digest of the sorted file list, so a move or a
 	## removal changes it, since a move keeps its mtime. With the same list and no file newer than the stamp, the stamp is
 	## renewed and nothing is read or written.

@@ -51,7 +51,7 @@ rigRun(){ ## result file, command...
 	printf '%s' "$?" > "$rigOut.rc"
 }
 rigStatus(){ ## record path
-	LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } NR > 1 { print ; }' "$1" 2> /dev/null | LC_ALL=C sed -n 's/^status: //p' | head -1
+	awk 'NR > 1 && $0 == "---" { exit ; } NR > 1 { print ; }' "$1" 2> /dev/null | sed -n 's/^status: //p' | head -1
 }
 rigOutcomeLine(){ ## record path, header
 	LC_ALL=C sed -n "s/^$2: //p" "$1" 2> /dev/null | head -1
@@ -76,7 +76,7 @@ rigAssert "the item is processed"                  "$( [ -f "$rigData/board/proc
 rigAssert "the run's record is no longer started"  "$( rigStatus "$rigSpawned/$rigSpawn/$rigSpawn.spawn.md" )" "spawn-succeeded"
 rigAssert "its end-reason names the accept"        "$( rigOutcomeLine "$rigSpawned/$rigSpawn/$rigSpawn.spawn.md" end-reason )" "the accept of dispatch-20261101T2300Z-acc by magic-coordinator"
 rigAssert "the verdict is recorded on the item"    "$( LC_ALL=C grep -c -E '^- [0-9TZ:-]+ [a-z-]+ verdict: accepted: good work' "$rigData/board/processed/dispatch-20261101T2300Z-acc.md" 2> /dev/null || : )" 1
-rigAssert "the closing is recorded once"           "$( LC_ALL=C grep -c -E 'dismissed: accept: the run it settles is ended' "$rigData/board/processed/dispatch-20261101T2300Z-acc.md" 2> /dev/null || : )" 1
+rigAssert "the closing is recorded once"           "$( grep -c -E 'dismissed: accept: the run it settles is ended' "$rigData/board/processed/dispatch-20261101T2300Z-acc.md" 2> /dev/null || : )" 1
 
 echo "-- 2. a control: a record that is already closed is left as it is --"
 rigSpawn2="rig-acc-done-$$"
@@ -88,7 +88,7 @@ printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspa
 rigRun "$rigTmp/acc2" bash "$rigFn" --accept-review --team-member magic-coordinator dispatch-20261101T2301Z-acc --summary "also good" --claim-checked "rig: the item was read"
 rigAssert "the accept of an ended run's item succeeds" "$( cat "$rigTmp/acc2.rc" )" 0
 rigAssert "its record keeps the status it had"         "$( rigStatus "$rigSpawned/$rigSpawn2/$rigSpawn2.spawn.md" )" "spawn-succeeded"
-rigAssert "and gains no second closing"                "$( LC_ALL=C grep -c -E 'dismissed: accept: the run it settles is ended' "$rigData/board/processed/dispatch-20261101T2301Z-acc.md" 2> /dev/null || : )" 0
+rigAssert "and gains no second closing"                "$( grep -c -E 'dismissed: accept: the run it settles is ended' "$rigData/board/processed/dispatch-20261101T2301Z-acc.md" 2> /dev/null || : )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ ACCEPT ENDS RUN CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

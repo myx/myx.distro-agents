@@ -114,28 +114,28 @@ rigKeysNamed(){ ## cells name -- `keys: n start` as the status line names it; PA
 	case "$( rigVal "${1}Status" ) " in *" n Start "*) printf 'keys: n start' ;; esac
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
 }
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen are exactly the text, the spaces at their ends aside
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//' | LC_ALL=C grep -c -x -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//' | grep -c -x -F -- "$2" || :
 }
 rigScreenHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigLooks(){ ## tag, line counted from 1, the cells from and to counted from 1 -- how those cells are drawn
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -n "${2}p" | LC_ALL=C cut -c"$3-$4"
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigStarts(){ ## how many times the operation that starts a member was started, whatever its arguments
-	LC_ALL=C grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -- '^--manager-spawn-member' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigStartWords(){ ## number -- the arguments of that start of the operation that starts a member, each between brackets
 	LC_ALL=C grep -F -- '[--manager-spawn-member]' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C sed -n "${1}p"
 }
 rigOthers(){ ## how many starts were none of the four operations this screen may call here. The list of the locations, which every start of the screen reads, is not counted.
-	LC_ALL=C grep -c -v -e '^--manager-session-active-list' -e '^--manager-team-member-list$' -e '^--manager-team-member-read ' -e '^--manager-spawn-member ' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-active-list' -e '^--manager-team-member-list$' -e '^--manager-team-member-read ' -e '^--manager-spawn-member ' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigType(){ ## text -- the keys that type it, one a character
 	local typeText="$1" typeKeys="" typeChar
@@ -155,15 +155,15 @@ rigInput(){ ## text -- what the operation that starts a member got on its standa
 
 echo "-- Team Members lists the members --"
 rigIconCells(){ ## name -- that value with each icon of the fixture written as the two cells the screen gives it
-	rigVal "$1" | LC_ALL=C sed -e 's/👤/##/' -e 's/🤖/##/' -e 's/🔏/##/' -e 's/⚒️/##/'
+	rigVal "$1" | sed -e 's/👤/##/' -e 's/🤖/##/' -e 's/🔏/##/' -e 's/⚒️/##/'
 }
 rigMarked(){ ## a row of the list on standard input -- the row without the mark of a folder at its right edge, and the blanks ahead of it: the row as it is drawn. The stand-in terminal gives an icon that a variation selector makes wide one cell, where the screen counts two, so such a row ends a cell early there and its mark, drawn once more where it belongs, stands twice
-	LC_ALL=C sed -e 's/►$//' -e 's/►$//' -e 's/  *$//'
+	sed -e 's/►$//' -e 's/►$//' -e 's/  *$//'
 }
 rigPaneUnder(){ ## tag, text, count -- that many lines of the left pane of that screen from the one that is exactly the text, each between brackets, each icon of the fixture written as its two cells
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -e "s/^$1|//" -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//' \
-		| LC_ALL=C sed -e 's/👤/##/' -e 's/🤖/##/' -e 's/🔏/##/' -e 's/⚒️/##/' \
-		| LC_ALL=C awk -v wantText="$2" -v wantCount="$3" '$0 == wantText && ! linesLeft { linesLeft = wantCount ; } linesLeft > 0 { printf "[%s]", $0 ; linesLeft-- ; }'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | sed -e "s/^$1|//" -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//' \
+		| sed -e 's/👤/##/' -e 's/🤖/##/' -e 's/🔏/##/' -e 's/⚒️/##/' \
+		| awk -v wantText="$2" -v wantCount="$3" '$0 == wantText && ! linesLeft { linesLeft = wantCount ; } linesLeft > 0 { printf "[%s]", $0 ; linesLeft-- ; }'
 }
 rigCase list
 rigSize="227 40"
@@ -216,11 +216,11 @@ rigAssert "entering it asks the operation that lists the members, once" "$( rigV
 rigAssert "the members stand in a list as every list does, no header: the row that goes up, then every member in the order of the operation, its icon and its name" \
 	"[$( rigVal title )] $( rigVal in.rows ) [$( rigVal row1 )][$( rigIconCells row3 | rigMarked )][$( rigIconCells row4 | rigMarked )][$( rigVal row7 )] $( rigScreenHolds u ' MEMBER ' )" \
 	"[Team Members] 6 [>..][ ## magic-coordinator][ ## keeper-myx][] 1"
-rigAssert "a member that is a folder has the mark of one at the right edge of its row; a member that is none has none" "$( rigVal row3 | LC_ALL=C grep -c '  ►$' ) $( rigVal row6 | LC_ALL=C grep -c '►' )" "1 0"
+rigAssert "a member that is a folder has the mark of one at the right edge of its row; a member that is none has none" "$( rigVal row3 | grep -c '  ►$' ) $( rigVal row6 | grep -c '►' )" "1 0"
 rigAssert "each name starts at the same cell in every row: under an icon of two cells, under one that a variation selector makes wide, and in a row with no icon, which the operation printed before it gave one" \
 	"[$( rigIconCells row2 | rigMarked )][$( rigIconCells row5 | rigMarked )][$( rigIconCells row6 )]" \
 	"[ ## human-owner][ ## keeper-far][    keeper-gone]"
-rigAssert "the icon drawn is the last field of the member's row and nothing else: its mark is drawn nowhere in the list" "[$( rigVal row2 | LC_ALL=C sed 's/ human-owner.*$//' )][$( rigVal row5 | LC_ALL=C sed 's/ keeper-far.*$//' )] $( rigScreenHolds u ':myx:' ) $( rigScreenHolds u "$( LC_ALL=C awk -F'\t' '$2 == "keeper-far" { print $3 ; }' "$rigFixtureTree/rows.--manager-team-member-list" )" )" "[ 👤][ ⚒️] 0 0"
+rigAssert "the icon drawn is the last field of the member's row and nothing else: its mark is drawn nowhere in the list" "[$( rigVal row2 | sed 's/ human-owner.*$//' )][$( rigVal row5 | sed 's/ keeper-far.*$//' )] $( rigScreenHolds u ':myx:' ) $( rigScreenHolds u "$( awk -F'\t' '$2 == "keeper-far" { print $3 ; }' "$rigFixtureTree/rows.--manager-team-member-list" )" )" "[ 👤][ ⚒️] 0 0"
 rigAssert "one with a live run stands out; one nobody is started as, and one whose workspace cannot be reached, show plainer; the other members are plain" "$( rigLooks k 6 162 162 )$( rigLooks k 4 162 162 )$( rigLooks k 8 162 162 )$( rigLooks k 5 162 166 )$( rigLooks k 7 162 162 )" "BDD......"
 rigAssert "a list pane at its smallest, 18 cells inside its frame, shows the icon and the name, a name too long for it cut with the mark of a cut text; nothing was drawn past a pane at any width" \
 	"$(( $( rigVal tiny.listWidth ) - 2 )) [$( rigIconCells tinyRow3 | rigMarked )][$( rigIconCells tinyRow4 | rigMarked )] $( rigVal tiny.spills ) $( rigVal mid.spills ) $( rigVal narrow.spills )" \
@@ -265,7 +265,7 @@ rigAssert "what it is for, a long text broken to the pane"           "[$( rigPan
 rigAssert "its information, the bullets of its basic.md, under Team-member information" "[$( rigPane m 13 )][$( rigPane m 14 )][$( rigPane m 15 )]" "[ Team-member information:][   Description: source-content authority for the rig.][   Name: Sage Bourne.]"
 rigAssert "and nothing more: no sessions, no paths, no settings and no grants, though the read gave them all" \
 	"[$( rigPane m 16 )] $( rigScreenHolds m 'sessions it is in' ) $( rigScreenHolds m '/rig/home_of/ws-rig' ) $( rigScreenHolds m 'SLACK_USER_TOKEN' ) $( rigScreenHolds m 'its grants' ) $( rigScreenHolds m 'COVERS' ) $( rigPaneHolds m ' its information:' )" "[] 0 0 0 0 0 0"
-rigAssert "nothing of the value of a secret is on the screen, though its row carried one" "$( rigScreenHolds m 'xoxb' ) $( rigScreenHolds m 'must-never-show' ) $( LC_ALL=C grep -c -F 'xoxb-must-never-show' "$MANAGER_SCREEN_RIG/rows.--manager-team-member-read --full keeper-myx" )" "0 0 1"
+rigAssert "nothing of the value of a secret is on the screen, though its row carried one" "$( rigScreenHolds m 'xoxb' ) $( rigScreenHolds m 'must-never-show' ) $( grep -c -F 'xoxb-must-never-show' "$MANAGER_SCREEN_RIG/rows.--manager-team-member-read --full keeper-myx" )" "0 0 1"
 rigAssert "the left pane names the key that starts it, and nothing spills" "[$( rigKeysNamed keysLine )] $( rigVal m.spills )" "[keys: n start] 0"
 
 echo "-- the pane of a member scrolls, and a member set up elsewhere says so --"
@@ -475,10 +475,10 @@ turn
 show top
 RIGSCRIPT
 rigSize=""
-rigAssert "the row of the team itself is listed, and the table of the left pane gives it the status word its row gives" "$( rigVal t.selected ) $( rigScreenHolds u ' magic-team ' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' ) $( rigScreenHolds top 'magic-team         -        the-team  team' )" "magic-team 1 1"
-rigAssert "it shows plainer, as every member that is not started from here" "$( rigLooks k "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | LC_ALL=C grep -n -F 'magic-team' | LC_ALL=C sed -e 's/:.*$//' | sed -n 1p )" 162 162 )" "D"
+rigAssert "the row of the team itself is listed, and the table of the left pane gives it the status word its row gives" "$( rigVal t.selected ) $( rigScreenHolds u ' magic-team ' | awk '{ print ( $1 > 0 ) ; }' ) $( rigScreenHolds top 'magic-team         -        the-team  team' )" "magic-team 1 1"
+rigAssert "it shows plainer, as every member that is not started from here" "$( rigLooks k "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | LC_ALL=C grep -n -F 'magic-team' | sed -e 's/:.*$//' | sed -n 1p )" 162 162 )" "D"
 rigAssert "n on it starts nothing: the status line says why, in the words of its row" "[$( rigVal no.dialog )] [$( rigVal no.notice )] $( rigCalled '--manager-spawn-member magic-team' )" "[] [Start: magic-team is not started: its status is the-team: nobody is started as this member] 0"
-rigAssert "the dialog of a start, titled by the member and listing those that are started from here, does not offer that row" "$( rigVal first.selected ) [$( rigVal dlg.dialog )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^pbox|' | LC_ALL=C grep -c -F 'keeper-myx' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^pbox|' | LC_ALL=C grep -c -F 'magic-team' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^pbox|' | LC_ALL=C grep -c -F 'human-owner' )" "keeper-myx [prompt:prompt|] 2 0 0"
+rigAssert "the dialog of a start, titled by the member and listing those that are started from here, does not offer that row" "$( rigVal first.selected ) [$( rigVal dlg.dialog )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^pbox|' | grep -c -F 'keeper-myx' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^pbox|' | grep -c -F 'magic-team' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^pbox|' | grep -c -F 'human-owner' )" "keeper-myx [prompt:prompt|] 2 0 0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN MEMBERS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

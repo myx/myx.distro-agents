@@ -73,7 +73,7 @@ rigRunRecord(){ ## run id, session thread, the reports-to address, the dispatch 
 		"$1" "$1" "$1" "$rigHost" "$3" "$2" "" "${4:-rig-item}" > "$rigSpawned/$1/$1.spawn.md"
 }
 rigNoticedText(){ ## every line of the thread the fake curl kept, one text
-	LC_ALL=C cat "$rigTmp"/post.* 2> /dev/null || :
+	cat "$rigTmp"/post.* 2> /dev/null || :
 }
 
 echo "-- 1. an accept closes the run it settles --"
@@ -93,14 +93,14 @@ rigOut="$( rigClose "$rigSpawned/$rigRun/$rigRun.spawn.md" failed 143 )"
 rigAssert "the status stays the accept's"              "$( rigState "$rigSpawned/$rigRun/$rigRun.spawn.md" status )" "spawn-succeeded"
 rigAssert "the exit code stays the accept's"           "$( rigState "$rigSpawned/$rigRun/$rigRun.spawn.md" exit-code )" "unknown"
 rigAssert "and the end reason is not replaced"         "$( rigState "$rigSpawned/$rigRun/$rigRun.spawn.md" end-reason )" "the accept of $rigItem by magic-coordinator"
-rigAssert "the second close says it left it alone"      "$( printf '%s' "$rigOut" | LC_ALL=C grep -c 'is already settled as spawn-succeeded' )" "1"
+rigAssert "the second close says it left it alone"      "$( printf '%s' "$rigOut" | grep -c 'is already settled as spawn-succeeded' )" "1"
 
 echo "-- 3. an accept is no provider refusal --"
 rigAssert "the run's store holds no provider flag"     "$( [ -f "$rigSessions/$rigRun/usage-limit" ] && cat "$rigSessions/$rigRun/usage-limit" || printf 'none' )" "none"
 : > "$rigTmp/curl.log" ; rm -f "$rigTmp"/post.*
 rigOut="$( rigNotice "$rigSpawned/$rigRun/$rigRun.spawn.md" )"
-rigAssert "the end of the run was told in its session thread" "$( LC_ALL=C grep -c '^chat.postMessage' "$rigTmp/curl.log" )" "1"
-rigAssert "and says nothing of a provider refusal"     "$( printf '%s' "$( rigNoticedText )" | LC_ALL=C grep -c 'provider refusal' )" "0"
+rigAssert "the end of the run was told in its session thread" "$( grep -c '^chat.postMessage' "$rigTmp/curl.log" )" "1"
+rigAssert "and says nothing of a provider refusal"     "$( printf '%s' "$( rigNoticedText )" | grep -c 'provider refusal' )" "0"
 
 echo "-- 4. a control: a refusal the harness kept is still flagged, and still ends the run as failed --"
 rigRun2="rig-ref-$$"
@@ -109,10 +109,10 @@ printf 'rate_limit_error: slow down, too many requests\n' > "$rigSpawned/$rigRun
 : > "$rigTmp/curl.log" ; rm -f "$rigTmp"/post.*
 rigOut="$( rigClose "$rigSpawned/$rigRun2/$rigRun2.spawn.md" failed 1 )"
 rigAssert "a refused run closes as failed"             "$( rigState "$rigSpawned/$rigRun2/$rigRun2.spawn.md" status )" "spawn-failed"
-rigAssert "and its store is flagged with the refusal"  "$( [ -f "$rigSessions/$rigRun2/usage-limit" ] && LC_ALL=C head -1 "$rigSessions/$rigRun2/usage-limit" || printf 'none' )" \
+rigAssert "and its store is flagged with the refusal"  "$( [ -f "$rigSessions/$rigRun2/usage-limit" ] && head -1 "$rigSessions/$rigRun2/usage-limit" || printf 'none' )" \
 	"stopped by a provider refusal: rate_limit_error: slow down, too many requests"
 rigOut="$( rigNotice "$rigSpawned/$rigRun2/$rigRun2.spawn.md" )"
-rigAssert "and the end notice says it stopped on one"  "$( printf '%s' "$( rigNoticedText )" | LC_ALL=C grep -c 'provider refusal' )" "1"
+rigAssert "and the end notice says it stopped on one"  "$( printf '%s' "$( rigNoticedText )" | grep -c 'provider refusal' )" "1"
 
 echo "-- 5. a run that went on after a refusal is not refused at its close --"
 ## A context refusal is kept beside the record, and the harness goes on with a summarise round. A run that ends
@@ -127,7 +127,7 @@ rigAssert "the run that went on closes as succeeded"   "$( rigState "$rigSpawned
 rigAssert "its store holds no provider flag"           "$( [ -f "$rigSessions/$rigRun3/usage-limit" ] && cat "$rigSessions/$rigRun3/usage-limit" || printf 'none' )" "none"
 rigAssert "its end reason is the caller's, not the stale refusal" "$( rigState "$rigSpawned/$rigRun3/$rigRun3.spawn.md" end-reason )" "the accept of rig-item by magic-coordinator"
 rigOut="$( rigNotice "$rigSpawned/$rigRun3/$rigRun3.spawn.md" )"
-rigAssert "and the end notice says nothing of a refusal" "$( printf '%s' "$( rigNoticedText )" | LC_ALL=C grep -c 'provider refusal' )" "0"
+rigAssert "and the end notice says nothing of a refusal" "$( printf '%s' "$( rigNoticedText )" | grep -c 'provider refusal' )" "0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ ACCEPT READS ACCEPTED CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

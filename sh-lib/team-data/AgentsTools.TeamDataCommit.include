@@ -71,13 +71,13 @@ AgentsToolsTeamDataAuditUntrackLocked(){ ## where
 	[ "${#untrackPaths[@]}" -gt 0 ] || return 0
 	if [ ! -f "$untrackRoot/.gitignore" ] ; then
 		printf 'audit/**/*.log\n' > "$untrackRoot/.gitignore"
-	elif ! LC_ALL=C grep -qxF 'audit/**/*.log' "$untrackRoot/.gitignore" 2> /dev/null ; then
+	elif ! grep -qxF 'audit/**/*.log' "$untrackRoot/.gitignore" 2> /dev/null ; then
 		printf 'audit/**/*.log\n' >> "$untrackRoot/.gitignore"
 	fi
 	## A path list goes to git on stdin, never as its arguments: a store's whole audit family outgrows the system's argument limit.
 	while IFS= read -r untrackEntry ; do
 		[ -z "$untrackEntry" ] || untrackPending+=( "${MDAT_DATA_ROOT%/}/$untrackEntry" )
-	done <<< "$( git -C "$untrackRoot" status --porcelain -- audit 2> /dev/null | LC_ALL=C awk '$NF ~ /\.log$/ { print $NF ; }' || : )"
+	done <<< "$( git -C "$untrackRoot" status --porcelain -- audit 2> /dev/null | awk '$NF ~ /\.log$/ { print $NF ; }' || : )"
 	[ "${#untrackPending[@]}" -eq 0 ] || AgentsToolsTeamDataCommitPathsNow "the audit log lines a live session appended, kept in the branch before the family leaves the index" ${untrackPending[@]+"${untrackPending[@]}"}
 	untrackOut="$( printf '%s\0' ${untrackPaths[@]+"${untrackPaths[@]}"} | git -C "$untrackRoot" rm -q --cached --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || {
 		echo "⚠️ WARNING: $MDSC_CMD: $1: the audit log family could not leave the store's index, so a pull is still refused over it: $untrackOut" >&2
@@ -201,7 +201,7 @@ AgentsToolsTeamDataCommitOwedAdd(){ ## the paths that could not be committed
 	[ "$#" -gt 0 ] && [ -n "${MMDAPP:-}" ] || return 0
 	mkdir -p "${MMDAPP%/}/.local/agents" 2> /dev/null && { : >> "${MMDAPP%/}/.local/agents/team-data-commit.owed" ; } 2> /dev/null || return 0
 	## One pass over what is owed and what is added, so a large list costs one read.
-	printf '%s\n' "$@" | LC_ALL=C awk 'FILENAME != "-" { owedHeld[$0] = 1 ; next ; } ! ( $0 in owedHeld ) { owedHeld[$0] = 1 ; print ; }' "${MMDAPP%/}/.local/agents/team-data-commit.owed" - >> "${MMDAPP%/}/.local/agents/team-data-commit.owed" 2> /dev/null || :
+	printf '%s\n' "$@" | awk 'FILENAME != "-" { owedHeld[$0] = 1 ; next ; } ! ( $0 in owedHeld ) { owedHeld[$0] = 1 ; print ; }' "${MMDAPP%/}/.local/agents/team-data-commit.owed" - >> "${MMDAPP%/}/.local/agents/team-data-commit.owed" 2> /dev/null || :
 	return 0
 }
 
@@ -347,7 +347,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 ## The last-change stamp a document carries in its header: the greatest value of its updated, updated-at, last-updated, last-change, changed-at and
 ## resolved-at keys, empty where it has none. The stamps are ISO forms, which compare as text.
 AgentsToolsTeamDataChangeStamp(){ ## file
-	LC_ALL=C awk '
+	awk '
 		NR == 1 && $0 == "---" { inFront = 1 ; next ; }
 		inFront && $0 == "---" { exit ; }
 		inFront && /^(updated|updated-at|last-updated|last-change|changed-at|resolved-at):/ { stampValue = $0 ; sub( /^[^:]*:[ ]*/, "", stampValue ) ; if ( stampValue > bestStamp ) bestStamp = stampValue ; }
@@ -729,7 +729,7 @@ AgentsToolsTeamDataDirtyWarning(){ ## where
 	local dirtyList="" dirtyBranch="" aheadCount=""
 	dirtyList="$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- . 2>/dev/null )" || :
 	if [ -n "$dirtyList" ] ; then
-		echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT holds $( LC_ALL=C awk 'END { print NR + 0 ; }' <<< "$dirtyList" ) uncommitted path(s) after the team's own ops -- a tooling writer did not commit. First ones:" >&2
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT holds $( awk 'END { print NR + 0 ; }' <<< "$dirtyList" ) uncommitted path(s) after the team's own ops -- a tooling writer did not commit. First ones:" >&2
 		printf '%s\n' "$dirtyList" | sed -n 1,10p >&2
 	fi
 	## Measured against the last fetched origin/<branch>: `git rev-list --count origin/<branch>..HEAD`.

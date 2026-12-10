@@ -37,7 +37,7 @@ export RIG_COUNT="$rigCount"
 
 ## 1. The control, before the count below is believed.
 ( mkdir "$rigTmp/ctl-one" ; mkdir "$rigTmp/ctl-two" ; mkdir "$rigTmp/ctl-three" ; mkdir "$rigTmp/ctl-four" ; mkdir "$rigTmp/ctl-five" )
-rigCtl="$( LC_ALL=C grep -c '^mkdir$' "$rigCount" || : )"
+rigCtl="$( grep -c '^mkdir$' "$rigCount" || : )"
 [ "$rigCtl" = "5" ] || rigFail "the counter recorded $rigCtl of the 5 mkdir calls a rig made: a count below would be short the same way"
 
 ## 2. The wait. The wire lock is held for 4 s, longer than a request's own start, and the request
@@ -53,8 +53,8 @@ printf '{"jsonrpc":"2.0","id":1,"method":"ping"}\n' | \
 	"$rigTools" --intern-mcp-request "$rigServerPid" 900041 3> /dev/null > /dev/null 2> "$rigTmp/ping.err"
 wait "$rigReleasePid" 2> /dev/null || :
 rmdir "$rigScratch/wire.lock" 2> /dev/null || :
-rigMkdirs="$( LC_ALL=C grep -c '^mkdir$' "$rigCount" || : )"
-rigSleeps="$( LC_ALL=C grep -c '^sleep' "$rigCount" || : )"
+rigMkdirs="$( grep -c '^mkdir$' "$rigCount" || : )"
+rigSleeps="$( grep -c '^sleep' "$rigCount" || : )"
 [ "$rigMkdirs" -le 40 ] \
 	|| rigFail "one request paid $rigMkdirs mkdir call(s) and $rigSleeps sleep call(s) to wait 4 s for the wire lock: the retry storm is still there, and the request waits on its fifo instead"
 

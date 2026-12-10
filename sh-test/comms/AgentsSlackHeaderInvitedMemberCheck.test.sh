@@ -82,16 +82,16 @@ rigSend(){ ## member, further arguments of the send... -- a --member- send to th
 	rigRunIn ws-here --slack-send-message --team-member "$sendMember" magic-team --told "$@"
 }
 rigText(){ ## -- the text field of the first posted body, escapes as sent
-	LC_ALL=C sed -n '1s/^{"channel":"[^"]*","text":"//; 1s/","blocks":.*//; 1s/"}$//; 1p' "$rigTmp/bodies"
+	sed -n '1s/^{"channel":"[^"]*","text":"//; 1s/","blocks":.*//; 1s/"}$//; 1p' "$rigTmp/bodies"
 }
 rigHeader(){ ## -- its author line: the text up to its first line break
-	rigText | LC_ALL=C sed 's/\\n.*$//'
+	rigText | sed 's/\\n.*$//'
 }
 rigPosts(){ ## -- how many posts were made
-	LC_ALL=C grep -c '^chat.postMessage ' "$rigTmp/calls" 2> /dev/null || :
+	grep -c '^chat.postMessage ' "$rigTmp/calls" 2> /dev/null || :
 }
 rigSaid(){ ## fixed text -- how many lines of the last call's stderr hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigTmp/err" 2> /dev/null || :
+	grep -c -F -- "$1" "$rigTmp/err" 2> /dev/null || :
 }
 rigNoRowLines(){ ## member -- how many lines of the last call's stderr say that member has no row
 	rigSaid "member '$1' has no row in the team-members-names registry"
@@ -102,7 +102,7 @@ rigSum(){ ## file
 
 rigWorld
 [ -d "$( rigView ws-there )/keeper-there" ] && [ ! -e "$( rigView ws-here )/keeper-there" ] || rigRefuse "the fixture does not hold the invited member in its own workspace's view only"
-LC_ALL=C grep -q '^keeper-there ' "$( rigNames ws-here )" && rigRefuse "the fixture's calling workspace has a row for the invited member, so no row below would show where a row is read from"
+grep -q '^keeper-there ' "$( rigNames ws-here )" && rigRefuse "the fixture's calling workspace has a row for the invited member, so no row below would show where a row is read from"
 rigSend keeper-here RIG-BODY
 [ "$rigRc" = 0 ] && [ "$( rigPosts )" = 1 ] || rigRefuse "the baseline send of a member set up here did not post, so no row below would be measured: rc=$rigRc $( LC_ALL=C grep -m1 -E 'ERROR|WARNING' "$rigTmp/err" )"
 
@@ -119,7 +119,7 @@ rigAssert "and nothing is said about a row: it has one"     "$( rigNoRowLines ke
 rigSend keeper-here --address-to keeper-there RIG-BODY
 rigAssert "addressed by a member set up here, it is named by the same row" "$rigRc $( rigText )" '0 🔧 *_keeper-here_* @herakeep (console) → 🌾 *_keeper-there_* @farmhand.\nRIG-BODY'
 rigAssert "the registry of the workspace it is set up in is only read" "$( rigSum "$( rigNames ws-there )" )" "$rigThereSum"
-rigAssert "and this workspace's registry gets no row for it" "$( LC_ALL=C grep -c '^keeper-there ' "$( rigNames ws-here )" )" 0
+rigAssert "and this workspace's registry gets no row for it" "$( grep -c '^keeper-there ' "$( rigNames ws-here )" )" 0
 
 echo "-- a member with no mark of its own has the default icon of its prefix group, and one with its own keeps it --"
 ## The one list of them, asked directly: what the installer's member table shows.
@@ -132,7 +132,7 @@ rigSend keeper-norow RIG-BODY
 rigAssert "a keeper with no row anywhere: its group's icon, its member name as alias" "$rigRc $( rigText )" "0 $( rigKindIcon keeper-norow ) *_keeper-norow_* (console) → this conversation.\\nRIG-BODY"
 rigAssert "and one line on stderr says it has no row, here or where it is set up" "$( rigNoRowLines keeper-norow )" 1
 rigAssert "that line names the workspace the send ran from and what builds the registry" \
-	"$( LC_ALL=C grep -F -- "member 'keeper-norow' has no row" "$rigTmp/err" | LC_ALL=C grep -c -F -- "$rigWork/ws-here" ):$( LC_ALL=C grep -F -- "member 'keeper-norow' has no row" "$rigTmp/err" | LC_ALL=C grep -c -F -- '--make-agents-indices' )" "1:1"
+	"$( LC_ALL=C grep -F -- "member 'keeper-norow' has no row" "$rigTmp/err" | grep -c -F -- "$rigWork/ws-here" ):$( LC_ALL=C grep -F -- "member 'keeper-norow' has no row" "$rigTmp/err" | grep -c -F -- '--make-agents-indices' )" "1:1"
 rigSend magic-plain RIG-BODY
 rigAssert "magic-*, no mark: its group's icon"              "$( rigHeader )" '🤖 *_magic-plain_* (console) → this conversation.'
 rigSend magic-coordinator --identity-bot RIG-BODY
@@ -161,9 +161,9 @@ rigAssert "addressed: a member with no mark by its group's icon and its member n
 rigSend keeper-here --address-to human-owner RIG-BODY
 rigAssert "the human-owner's own mark is kept" "$( rigHeader | LC_ALL=C sed 's/ <@[A-Z0-9]*>\.$/ <@ID>./' )" '🔧 *_keeper-here_* @herakeep (console) → :rig-owner: *_human-owner_* <@ID>.'
 rigAssert "no member is named by the rule: the list holds prefixes, and of single names only the human-owner the member table already had" \
-	"$( LC_ALL=C sed -n '/^AgentsToolsTeamMemberKindIcon()/,/^}/p' "$rigHere/team-data/AgentsTools.TeamRegistry.include" | LC_ALL=C grep -c ') *printf' ):$( LC_ALL=C sed -n '/^AgentsToolsTeamMemberKindIcon()/,/^}/p' "$rigHere/team-data/AgentsTools.TeamRegistry.include" | LC_ALL=C grep ') *printf' | LC_ALL=C grep -v -e '^[[:space:]]*[a-z|*-]*-\*)' -e '^[[:space:]]*\*)' -e '^[[:space:]]*human-owner)' | wc -l | tr -d ' ' ):$( LC_ALL=C sed -n '/^AgentsToolsCommsSlackMemberTeamPresentation()/,/^}/p' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" | LC_ALL=C grep -c -e 'client-[a-z]' -e 'keeper-[a-z]' -e 'magic-[a-z]' -e 'partner-[a-z]' )" "6:0:0"
+	"$( sed -n '/^AgentsToolsTeamMemberKindIcon()/,/^}/p' "$rigHere/team-data/AgentsTools.TeamRegistry.include" | grep -c ') *printf' ):$( sed -n '/^AgentsToolsTeamMemberKindIcon()/,/^}/p' "$rigHere/team-data/AgentsTools.TeamRegistry.include" | LC_ALL=C grep ') *printf' | LC_ALL=C grep -v -e '^[[:space:]]*[a-z|*-]*-\*)' -e '^[[:space:]]*\*)' -e '^[[:space:]]*human-owner)' | wc -l | tr -d ' ' ):$( sed -n '/^AgentsToolsCommsSlackMemberTeamPresentation()/,/^}/p' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" | LC_ALL=C grep -c -e 'client-[a-z]' -e 'keeper-[a-z]' -e 'magic-[a-z]' -e 'partner-[a-z]' )" "6:0:0"
 rigAssert "the installer's table and the author line take the icon from the one list: neither file holds an icon of a kind" \
-	"$( LC_ALL=C grep -c -e '👥' -e '👫' -e '🔏' -e '👤' "$rigHere/config/AgentsTools.Install.include" ):$( cat $( LC_ALL=C grep -l -E 'AgentsToolsCommsSlackMemberTeamPresentation' "$rigHere"/slack/*.include ) | LC_ALL=C grep -c -e '👥' -e '👫' -e '🔏' -e '👤' ):$( LC_ALL=C grep -c 'AgentsToolsTeamMemberKindIcon "' "$rigHere/config/AgentsTools.Install.include" ):$( cat $( LC_ALL=C grep -l -E 'AgentsToolsCommsSlackMemberTeamPresentation' "$rigHere"/slack/*.include ) | LC_ALL=C grep -c 'AgentsToolsTeamMemberKindIcon "' )" "0:0:1:1"
+	"$( grep -c -e '👥' -e '👫' -e '🔏' -e '👤' "$rigHere/config/AgentsTools.Install.include" ):$( cat $( grep -l -E 'AgentsToolsCommsSlackMemberTeamPresentation' "$rigHere"/slack/*.include ) | grep -c -e '👥' -e '👫' -e '🔏' -e '👤' ):$( grep -c 'AgentsToolsTeamMemberKindIcon "' "$rigHere/config/AgentsTools.Install.include" ):$( cat $( grep -l -E 'AgentsToolsCommsSlackMemberTeamPresentation' "$rigHere"/slack/*.include ) | grep -c 'AgentsToolsTeamMemberKindIcon "' )" "0:0:1:1"
 rm -f "$( rigNames ws-there )"
 rigSend keeper-there RIG-BODY
 rigAssert "with no registry at all in the workspace it is set up in: its group's icon, its member name, and the one line" "$rigRc $( rigText ) $( rigNoRowLines keeper-there )" '0 🔏 *_keeper-there_* (console) → this conversation.\nRIG-BODY 1'
@@ -176,7 +176,7 @@ rigWorld
 rigSend client-rig RIG-BODY
 rigAssert "an invited client's --member- send: the mark of its row and its member name, never the alias of its persona" \
 	"$rigRc $( rigText )" '0 🐭 *_client-rig_* (console) → this conversation.\nRIG-BODY'
-rigAssert "the persona's alias and names are not in the post, nor the default icon: it has a mark" "$( LC_ALL=C grep -c -e 'dispatchr' -e 'Magic Vane' -e '👥' "$rigTmp/bodies" )" 0
+rigAssert "the persona's alias and names are not in the post, nor the default icon: it has a mark" "$( grep -c -e 'dispatchr' -e 'Magic Vane' -e '👥' "$rigTmp/bodies" )" 0
 rigAssert "and nothing is said on stderr about its row or its alias" "$( rigNoRowLines client-rig ):$( rigSaid 'is invited from another workspace' )" "0:0"
 rigSend magic-coordinator --identity-bot --address-to client-rig RIG-BODY
 rigAssert "addressed by the member whose persona it shares: two members, two aliases" \
@@ -184,7 +184,7 @@ rigAssert "addressed by the member whose persona it shares: two members, two ali
 rigRunIn ws-there --slack-send-message --team-member client-rig magic-team --told RIG-BODY
 rigAssert "the same in the workspace it is set up in, where the registry holds its persona row" "$rigRc $( rigText )" '0 🐭 *_client-rig_* (console) → this conversation.\nRIG-BODY'
 rigAssert "no registry row is written, added or removed by a send: both registries stand as they were" \
-	"$( LC_ALL=C grep -c '' "$( rigNames ws-here )" ):$( LC_ALL=C grep -c '' "$( rigNames ws-there )" ):$( LC_ALL=C grep -c '^client-rig 🐭 Magic Vane dispatchr$' "$( rigNames ws-there )" )" "7:6:1"
+	"$( grep -c '' "$( rigNames ws-here )" ):$( grep -c '' "$( rigNames ws-there )" ):$( grep -c '^client-rig 🐭 Magic Vane dispatchr$' "$( rigNames ws-there )" )" "7:6:1"
 
 echo "-- the same client to the other organisation: its persona, and nothing of its in-team form --"
 ## What a send into the other organisation needs, in the workspace it is called from: the client's own token there and its contact for the conversation.
@@ -192,9 +192,9 @@ printf '%s\n' 'CLIENT_SLACK_USER_TOKEN=rig-user-token-CLIENTHERE' > "$rigWork/ws
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" client-rig rig-client-team CCLIENT001 -
 rigRunIn ws-here --client-comms-slack-send-message client-rig CCLIENT001 RIG-BODY
-[ "$rigRc" = 0 ] || LC_ALL=C sed 's/^/        err: /' "$rigTmp/err"
+[ "$rigRc" = 0 ] || sed 's/^/        err: /' "$rigTmp/err"
 rigAssert "a --client- send: the mark, names and alias of its persona row, and no member name of ours" \
-	"$rigRc $( rigText ) $( LC_ALL=C grep -c -e 'client-rig' -e '👥' "$rigTmp/bodies" )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'
+	"$rigRc $( rigText ) $( grep -c -e 'client-rig' -e '👥' "$rigTmp/bodies" )" '0 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'
 rigSend client-rig RIG-BODY
 rigAssert "and its --member- send, with that token in its scope, is still the team member's" "$rigRc $( rigHeader )" '0 🐭 *_client-rig_* (console) → this conversation.'
 
@@ -213,7 +213,7 @@ rigAssert "control: an invited member whose alias nobody here has keeps it, with
 echo "-- reading takes what posting writes: a message addressed to the client in its in-team form --"
 ## One message as a wait renders it: its head line, then its text as it was sent, a line break for each one sent; the dismissal reader is the one a Wait asks (AgentsHarnessWaitDismissed.awk).
 rigDismisses(){ ## member, the text of a message as sent -- yes when that message dismisses that member
-	printf '1700000001.000100 | URIGBOT01 | %s\n' "$2" | LC_ALL=C awk '{ gsub( /\\n/, "\n" ) ; print ; }' \
+	printf '1700000001.000100 | URIGBOT01 | %s\n' "$2" | awk '{ gsub( /\\n/, "\n" ) ; print ; }' \
 		| dismissalMember="$1" LC_ALL=C awk -f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/harness/AgentsHarnessWaitDismissed.awk" > /dev/null 2>&1 && printf yes || printf no
 }
 rigSend keeper-here --address-to client-rig DISMISSED
@@ -223,7 +223,7 @@ rigAssert "it dismisses the client, and not the member whose persona the client 
 rigSend keeper-here --address-to magic-coordinator DISMISSED
 rigToPersona="$( rigText )"
 rigAssert "one addressed to that member, by the alias the persona carries, dismisses that member and not the client" \
-	"$( rigHeader | LC_ALL=C sed 's/ → .*$//' ):$( LC_ALL=C grep -c -F -- '*_magic-coordinator_* @dispatchr' "$rigTmp/bodies" ):$( rigDismisses magic-coordinator "$rigToPersona" ):$( rigDismisses client-rig "$rigToPersona" )" '🔧 *_keeper-here_* @herakeep (console):1:yes:no'
+	"$( rigHeader | sed 's/ → .*$//' ):$( grep -c -F -- '*_magic-coordinator_* @dispatchr' "$rigTmp/bodies" ):$( rigDismisses magic-coordinator "$rigToPersona" ):$( rigDismisses client-rig "$rigToPersona" )" '🔧 *_keeper-here_* @herakeep (console):1:yes:no'
 rigAssert "typed with its in-team alias, which is its member name, a dismissal reaches the client" "$( rigDismisses client-rig 'DISMISSED client-rig' ):$( rigDismisses client-rig 'DISMISSED dispatchr' )" "yes:no"
 rigSend client-rig --address-to keeper-here RIG-BODY
 ## memberSendHeaderLength is what every reader of a reply takes a send header off by.
@@ -235,11 +235,11 @@ echo "-- a name is said once: a member whose alias is its own name, as sender an
 rigSend magic-plain --address-to keeper-here --address-to partner-plain RIG-BODY
 rigAssert "its name stands once, with no @name beside it, and a member whose alias is another word keeps name and alias" \
 	"$rigRc $( rigText )" '0 🤖 *_magic-plain_* (console) → 🔧 *_keeper-here_* @herakeep; 👫 *_partner-plain_*.\nRIG-BODY'
-rigAssert "nowhere in the post does the name follow itself" "$( LC_ALL=C grep -c -e '@magic-plain' -e '@partner-plain' "$rigTmp/bodies" )" 0
+rigAssert "nowhere in the post does the name follow itself" "$( grep -c -e '@magic-plain' -e '@partner-plain' "$rigTmp/bodies" )" 0
 rigAssert "the line the reader takes off a reply is the whole first line: a header" \
 	"$( rigText | LC_ALL=C awk -f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigTmp/header.awk" 2> /dev/null )" header
 rigAssert "the one rule is asked in two places of the send, the sender and the addressee, and the send writes no alias of its own" \
-	"$( LC_ALL=C grep -c 'AgentsToolsCommsSlackAliasShown "' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" ):$( LC_ALL=C grep -c -e '@\$fromAlias' -e '@\$addrAlias' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" )" "2:0"
+	"$( grep -c 'AgentsToolsCommsSlackAliasShown "' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" ):$( grep -c -e '@\$fromAlias' -e '@\$addrAlias' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" )" "2:0"
 rigSend keeper-here --address-to magic-plain DISMISSED
 rigToPlain="$( rigText )"
 rigAssert "addressed to it, a dismissal reaches it by its name said once, and nobody else" \
@@ -259,7 +259,7 @@ rigAssert "control: and after a header with name and alias, as before" "$( rigVe
 rigAssert "a person's own words with an arrow in them are no header, a marked word ahead of a name included" \
 	"$( rigVerdictOf 'see *_this_* → b. allow-once' ):$( rigVerdictOf 'see a → b. allow-once' )" "RETURNED:RETURNED"
 
-rigAssert "no request left this box: every call went to the fake curl" "$( LC_ALL=C awk '$1 == "http" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/calls" )" 0
+rigAssert "no request left this box: every call went to the fake curl" "$( awk '$1 == "http" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/calls" )" 0
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SLACK HEADER INVITED MEMBER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2

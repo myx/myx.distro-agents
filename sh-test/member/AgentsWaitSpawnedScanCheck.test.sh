@@ -123,7 +123,7 @@ rigCall(){ ## result name, run id (yes|no), op words...
 rigFloorHas(){ ## result name, the sources -- yes where the result's sources line holds every one of them
 	local floorOk=1 floorWant
 	for floorWant in "${@:2}" ; do
-		case " $( LC_ALL=C sed -n 's/^# sources: //p' "$rigDir/$1.out" | head -1 ) " in
+		case " $( sed -n 's/^# sources: //p' "$rigDir/$1.out" | head -1 ) " in
 			*" $floorWant "*) ;;
 			*) floorOk=0 ;;
 		esac
@@ -160,7 +160,7 @@ rigAssert "the floor carries the duty's tags beside its DMs and mentions, so its
 echo "-- 3. the ask branch: a refused ask of another session scans no folder first --"
 rigCall ask no --intern-op-wait-for-input keeper-rig --wait-default --wait-session-id "$rigSession" --wait-source ask:ask-rig-Q1 --wait-timeout 1
 printf '  measured: rc %s, first line "%s", own record read %s time(s)\n' "$( cat "$rigDir/ask.rc" )" "$( rigSaid ask )" "$( rigScanCount own )"
-rigAssert "the call is refused for an ask of another session" "$( rigScanCount foreign ):$( LC_ALL=C grep -c 'is a question asked by session' "$rigDir/ask.err" )" "0:1"
+rigAssert "the call is refused for an ask of another session" "$( rigScanCount foreign ):$( grep -c 'is a question asked by session' "$rigDir/ask.err" )" "0:1"
 
 echo "-- 4. the run's own id: the routine-lock read hands no reader a foreign path --"
 rigWaitCall lock yes

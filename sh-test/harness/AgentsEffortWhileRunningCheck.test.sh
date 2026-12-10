@@ -162,7 +162,7 @@ rigOp(){ ## arguments -- rc and the two streams in op.out, op.err
 }
 rigAs=""
 rigOp rig-session-1 low
-rigAssert "it saves low and prints one row: the id, the effort, the file"    "$rigRc $( LC_ALL=C awk -F'\t' '{ print $1, $2, $3 ; }' "$rigTmp/op.out" ) $( LC_ALL=C awk -F'\t' '{ n = split( $4, p, "/" ) ; print p[ n - 1 ] "/" p[ n ] ; }' "$rigTmp/op.out" )" "0 effort rig-session-1 low rig-session-1/effort"
+rigAssert "it saves low and prints one row: the id, the effort, the file"    "$rigRc $( awk -F'\t' '{ print $1, $2, $3 ; }' "$rigTmp/op.out" ) $( awk -F'\t' '{ n = split( $4, p, "/" ) ; print p[ n - 1 ] "/" p[ n ] ; }' "$rigTmp/op.out" )" "0 effort rig-session-1 low rig-session-1/effort"
 rigAssert "the file holds that one line"                                      "$( cat "$rigWs/.local/agents/sessions/rig-session-1/effort" )" low
 rigOp rig-session-1 high
 rigAssert "a second write replaces it"                                       "$rigRc $( cat "$rigWs/.local/agents/sessions/rig-session-1/effort" )" "0 high"
@@ -186,8 +186,8 @@ rigAs=keeper-rig
 rigOp rig-session-1 low
 rigAssert "a member's session is refused, as the console's other operations refuse it"  "$rigRc $( cat "$rigWs/.local/agents/sessions/rig-session-1/effort" )" "1 high"
 rigAs=""
-rigAssert "the help carries it, and says the per-message trial is not built"  "$( LC_ALL=C grep -c -e '--manager-session-effort <session-id> <unset|none|low|normal|high>' -e 'needs a measured trial against the real API' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" )" 3
-rigAssert "and so does the syntax list of the help"                           "$( LC_ALL=C grep -c -e '--manager-session-effort <session-id> <unset|none|low|normal|high>' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" )" 1
+rigAssert "the help carries it, and says the per-message trial is not built"  "$( grep -c -e '--manager-session-effort <session-id> <unset|none|low|normal|high>' -e 'needs a measured trial against the real API' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" )" 3
+rigAssert "and so does the syntax list of the help"                           "$( grep -c -e '--manager-session-effort <session-id> <unset|none|low|normal|high>' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ EFFORT WHILE RUNNING CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

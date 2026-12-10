@@ -36,41 +36,41 @@ rigEventTrackRc(){ rigCheckRc --optional 'SLACK_CHANNEL_EVENT_TRACK:<channel-id>
 
 echo "-- 1. a required setting holding an id of another kind is refused --"
 rigSet 'SLACK_CHANNEL_MAGIC_TEAM=U0NOTACHANNEL'
-check "the setting says FAIL, and never WARN" "$( rigTeamChannel | LC_ALL=C grep -c '^SLACK_CHANNEL_MAGIC_TEAM: FAIL$' )" "1"
+check "the setting says FAIL, and never WARN" "$( rigTeamChannel | grep -c '^SLACK_CHANNEL_MAGIC_TEAM: FAIL$' )" "1"
 check "and the check-configs call fails" "$( rigTeamChannelRc )" "1"
-check "naming the kind the setting declares" "$( rigTeamChannel | LC_ALL=C grep -cF 'a public channel id (C...)' )" "1"
-check "naming the kind the value actually is" "$( rigTeamChannel | LC_ALL=C grep -cF 'a user id (U...)' )" "1"
-check "and its own detail line is a fault, not a warning" "$( rigTeamChannel | LC_ALL=C grep -c '^  fail: ' )" "1"
+check "naming the kind the setting declares" "$( rigTeamChannel | grep -cF 'a public channel id (C...)' )" "1"
+check "naming the kind the value actually is" "$( rigTeamChannel | grep -cF 'a user id (U...)' )" "1"
+check "and its own detail line is a fault, not a warning" "$( rigTeamChannel | grep -c '^  fail: ' )" "1"
 
 echo "-- 2. R1: a conversation id given for the owner alias is refused --"
 rigSet 'SLACK_CHANNEL_HUMAN_OWNER=C0GROUPDM01'
-check "a public channel id: FAIL" "$( rigOwnerAlias | LC_ALL=C grep -c '^SLACK_CHANNEL_HUMAN_OWNER: FAIL$' )" "1"
+check "a public channel id: FAIL" "$( rigOwnerAlias | grep -c '^SLACK_CHANNEL_HUMAN_OWNER: FAIL$' )" "1"
 check "and the call fails" "$( rigOwnerAliasRc )" "1"
-check "and nothing in it reads as a warning" "$( rigOwnerAlias | LC_ALL=C grep -c 'WARN' )" "0"
-check "naming the kind it found" "$( rigOwnerAlias | LC_ALL=C grep -cF 'a public channel id (C...)' )" "1"
+check "and nothing in it reads as a warning" "$( rigOwnerAlias | grep -c 'WARN' )" "0"
+check "naming the kind it found" "$( rigOwnerAlias | grep -cF 'a public channel id (C...)' )" "1"
 rigSet 'SLACK_CHANNEL_HUMAN_OWNER=G0GROUPDM02'
-check "a group/private channel id: FAIL" "$( rigOwnerAlias | LC_ALL=C grep -c '^SLACK_CHANNEL_HUMAN_OWNER: FAIL$' )" "1"
+check "a group/private channel id: FAIL" "$( rigOwnerAlias | grep -c '^SLACK_CHANNEL_HUMAN_OWNER: FAIL$' )" "1"
 check "and the call fails" "$( rigOwnerAliasRc )" "1"
-check "naming the kind it found" "$( rigOwnerAlias | LC_ALL=C grep -cF 'a group/private channel id (G...)' )" "1"
+check "naming the kind it found" "$( rigOwnerAlias | grep -cF 'a group/private channel id (G...)' )" "1"
 
 echo "-- 3. the declared kind, held: the setting is well formed --"
 rigSet 'SLACK_CHANNEL_HUMAN_OWNER=U0OWNER'
-check "OK, and no fault line" "$( rigOwnerAlias | LC_ALL=C grep -c '^SLACK_CHANNEL_HUMAN_OWNER: OK$' )" "1"
+check "OK, and no fault line" "$( rigOwnerAlias | grep -c '^SLACK_CHANNEL_HUMAN_OWNER: OK$' )" "1"
 check "and the check-configs call succeeds" "$( rigOwnerAliasRc )" "0"
 
 echo "-- 4. an optional setting keeps its informational shape --"
 rigSet 'SLACK_CHANNEL_EVENT_TRACK=U0NOTACHANNEL'
-check "WARN, as an optional setting's fault always was" "$( rigEventTrack | LC_ALL=C grep -c '^SLACK_CHANNEL_EVENT_TRACK: WARN$' )" "1"
+check "WARN, as an optional setting's fault always was" "$( rigEventTrack | grep -c '^SLACK_CHANNEL_EVENT_TRACK: WARN$' )" "1"
 check "and the check-configs call still succeeds" "$( rigEventTrackRc )" "0"
 
 echo "-- 5. an unset required setting is unchanged --"
 rigSet ''
-check "FAIL, as a required setting's absence always was" "$( rigCheck --required 'SLACK_CHANNEL_MAGIC_TEAM:<channel-id>' | LC_ALL=C grep -c '^SLACK_CHANNEL_MAGIC_TEAM: FAIL$' )" "1"
+check "FAIL, as a required setting's absence always was" "$( rigCheck --required 'SLACK_CHANNEL_MAGIC_TEAM:<channel-id>' | grep -c '^SLACK_CHANNEL_MAGIC_TEAM: FAIL$' )" "1"
 check "and the check-configs call fails" "$( rigCheckRc --required 'SLACK_CHANNEL_MAGIC_TEAM:<channel-id>' )" "1"
 
 echo "-- 6. a setting whose kind nobody declares is not judged at all --"
 rigSet 'SLACK_CHANNEL_HUMAN_OWNER=C0GROUPDM01'
-check "no declaration, no verdict on the id kind" "$( rigOwnerAliasUndeclared | LC_ALL=C grep -c '^SLACK_CHANNEL_HUMAN_OWNER: OK$' )" "1"
+check "no declaration, no verdict on the id kind" "$( rigOwnerAliasUndeclared | grep -c '^SLACK_CHANNEL_HUMAN_OWNER: OK$' )" "1"
 check "and the check-configs call succeeds" "$( rigOwnerAliasUndeclaredRc )" "0"
 
 if [ "$fail" = 0 ] ; then printf 'OWNER_CHANNEL_ID_KIND: OK (%s assertions, offline)\n' "$pass" ; exit 0 ; fi

@@ -67,16 +67,16 @@ rigTree(){ ## folder -- what stands below it, sorted, one line
 	( cd "$1" && find . -mindepth 1 | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )
 }
 rigLocalTree(){ ## folder -- as rigTree, the scope folder of the settings left out
-	rigTree "$1" | LC_ALL=C sed -e 's| *\./\.agents[^ ]*||g;s/^ *//;s/ *$//'
+	rigTree "$1" | sed -e 's| *\./\.agents[^ ]*||g;s/^ *//;s/ *$//'
 }
 rigCalls(){ ## -- how many times the feature was called
-	LC_ALL=C grep -c '^CALL' "$rigDir/feature.log" || :
+	grep -c '^CALL' "$rigDir/feature.log" || :
 }
 
 echo "-- 1. the store has no setting: its install is all it takes --"
 rigNew no-setting
 rigRun --manager-config-set MDAT_KNOWLEDGE_STORE on
-rigAssert "no setting of that name: refused, and nothing is saved" "$( [ "$rigRc" -ne 0 ] && printf refused ) $( cat "$rigDir/ws/.local/.agents/magic-team.agent.env" 2> /dev/null | LC_ALL=C grep -c 'MDAT_KNOWLEDGE_STORE' )" "refused 0"
+rigAssert "no setting of that name: refused, and nothing is saved" "$( [ "$rigRc" -ne 0 ] && printf refused ) $( cat "$rigDir/ws/.local/.agents/magic-team.agent.env" 2> /dev/null | grep -c 'MDAT_KNOWLEDGE_STORE' )" "refused 0"
 
 echo "-- 2. with nothing set, the install calls the feature --"
 rigNew plain
@@ -86,9 +86,9 @@ rigAssert "rc 0, and the feature was called once" "$rigRc $( rigCalls )" "0 1"
 echo "-- 3. the feature is called, its output passed through, its rc returned --"
 rigNew on
 rigRun --install-knowledge-store
-rigAssert "rc 0, and standard output is the Python the feature printed, one line, unchanged" "$rigRc $( LC_ALL=C cat "$rigDir/out" | LC_ALL=C sed -e "s|$rigDir/ws/||" )" "0 .local/lancedb/venv/bin/python"
-rigAssert "the messages of the feature are on standard error, unchanged" "$( LC_ALL=C grep -c -x 'setup.feature-lancedb: the stand-in said this' "$rigDir/err" )" 1
-rigAssert "the feature was called once, with no argument, the workspace and the origin handed over" "$( rigCalls ) $( LC_ALL=C grep -c -x 'CALL' "$rigDir/feature.log" ) $( LC_ALL=C grep -c -x "ENV MMDAPP=$rigDir/ws" "$rigDir/feature.log" ) $( LC_ALL=C grep -c -x "ENV MDLT_ORIGIN=$rigOrigin" "$rigDir/feature.log" )" "1 1 1 1"
+rigAssert "rc 0, and standard output is the Python the feature printed, one line, unchanged" "$rigRc $( cat "$rigDir/out" | LC_ALL=C sed -e "s|$rigDir/ws/||" )" "0 .local/lancedb/venv/bin/python"
+rigAssert "the messages of the feature are on standard error, unchanged" "$( grep -c -x 'setup.feature-lancedb: the stand-in said this' "$rigDir/err" )" 1
+rigAssert "the feature was called once, with no argument, the workspace and the origin handed over" "$( rigCalls ) $( grep -c -x 'CALL' "$rigDir/feature.log" ) $( LC_ALL=C grep -c -x "ENV MMDAPP=$rigDir/ws" "$rigDir/feature.log" ) $( LC_ALL=C grep -c -x "ENV MDLT_ORIGIN=$rigOrigin" "$rigDir/feature.log" )" "1 1 1 1"
 rigAssert "nothing else is written by the operation: the home of the rig is empty, .local holds only the settings" "[$( rigTree "$rigDir/home" )] [$( rigLocalTree "$rigDir/ws/.local" )]" "[] []"
 
 echo "-- 4. --from-folder --"
@@ -104,7 +104,7 @@ rigRefuseCase(){ ## label, what the message names, the arguments
 	shift 2
 	rigNew "refuse-${caseLabel// /-}"
 	rigRun --install-knowledge-store "$@"
-	rigAssert "$caseLabel: refused, rc non-zero, it names $caseNames, the feature not called, nothing written" "$( [ "$rigRc" -ne 0 ] && printf refused ) $( LC_ALL=C grep -c -F -e "$caseNames" "$rigDir/err" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' ) $( rigCalls ) [$( rigLocalTree "$rigDir/ws/.local" )]" "refused named 0 []"
+	rigAssert "$caseLabel: refused, rc non-zero, it names $caseNames, the feature not called, nothing written" "$( [ "$rigRc" -ne 0 ] && printf refused ) $( grep -c -F -e "$caseNames" "$rigDir/err" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' ) $( rigCalls ) [$( rigLocalTree "$rigDir/ws/.local" )]" "refused named 0 []"
 }
 rigRefuseCase "no such folder" "$rigTmp/there-is-no-such-folder" --from-folder "$rigTmp/there-is-no-such-folder"
 rigRefuseCase "the option without a folder" "needs a folder" --from-folder
@@ -113,17 +113,17 @@ rigRefuseCase "another option" "invalid option" --nonsense
 echo "-- 5. the rc of the feature is the rc of the operation --"
 rigNew rc-1
 rigFeatureRc=1 ; rigRun --install-knowledge-store
-rigAssert "1, refused or failed: rc 1, nothing on standard output, the message passed through" "$rigRc [$( LC_ALL=C cat "$rigDir/out" )] $( LC_ALL=C grep -c -x 'setup.feature-lancedb: the stand-in said this' "$rigDir/err" )" "1 [] 1"
+rigAssert "1, refused or failed: rc 1, nothing on standard output, the message passed through" "$rigRc [$( cat "$rigDir/out" )] $( grep -c -x 'setup.feature-lancedb: the stand-in said this' "$rigDir/err" )" "1 [] 1"
 rigNew rc-3
 rigFeatureRc=3 ; rigRun --install-knowledge-store
-rigAssert "3, this platform is not covered: rc 3, nothing on standard output, the store stays off" "$rigRc [$( LC_ALL=C cat "$rigDir/out" )] $( rigCalls )" "3 [] 1"
+rigAssert "3, this platform is not covered: rc 3, nothing on standard output, the store stays off" "$rigRc [$( cat "$rigDir/out" )] $( rigCalls )" "3 [] 1"
 
 echo "-- 6. a feature that is not in the origin --"
 rigNew no-feature
 mv "$rigFeature" "$rigFeature.away"
 rigRun --install-knowledge-store
 mv "$rigFeature.away" "$rigFeature"
-rigAssert "refused, rc non-zero, it names the feature, and the store stays off" "$( [ "$rigRc" -ne 0 ] && printf refused ) $( LC_ALL=C grep -c -F 'setup.feature-lancedb' "$rigDir/err" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' ) $( LC_ALL=C grep -c -i 'stays off' "$rigDir/err" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/off/' ) $( rigCalls )" "refused named off 0"
+rigAssert "refused, rc non-zero, it names the feature, and the store stays off" "$( [ "$rigRc" -ne 0 ] && printf refused ) $( grep -c -F 'setup.feature-lancedb' "$rigDir/err" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' ) $( LC_ALL=C grep -c -i 'stays off' "$rigDir/err" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/off/' ) $( rigCalls )" "refused named off 0"
 
 echo "-- 7. the Python the Knowledge tool uses --"
 rigNew python

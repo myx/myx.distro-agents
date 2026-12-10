@@ -144,7 +144,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	: > "$remindWork/due"
 	## Which records are looked at: every open one, or those of the ids given.
 	if [ -z "$remindOnly" ] ; then
-		LC_ALL=C grep -l -x -F "status: reply-pending" "$remindStore"/*.md > "$remindWork/records" 2>/dev/null || :
+		grep -l -x -F "status: reply-pending" "$remindStore"/*.md > "$remindWork/records" 2>/dev/null || :
 	else
 		for remindId in $remindOnly ; do
 			case "$remindId" in */*|.*) continue ;; esac
@@ -235,7 +235,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	## When an ask was asked is said as a Slack date token, so each reader sees it in their own timezone; a moment the helper cannot read stays as it was.
 	type AgentsToolsSlackDateToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackDate.include"
 	for remindPerson in $( LC_ALL=C cut -f1 "$remindWork/due.sorted" | LC_ALL=C uniq ) ; do
-		LC_ALL=C awk -F'\t' -v wantPerson="$remindPerson" '$1 == wantPerson' "$remindWork/due.sorted" > "$remindWork/group"
+		awk -F'\t' -v wantPerson="$remindPerson" '$1 == wantPerson' "$remindWork/due.sorted" > "$remindWork/group"
 		while IFS=$'\t' read -r rPerson rEpoch rId rFile rStages rNumber rOwner rIdentity rChannel rQts rTts rAskedAt rForward ; do
 			if [ -n "$remindBound" ] ; then
 				[ "$remindBound" -gt 0 ] || break
@@ -249,7 +249,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 				remindHeld=$(( remindHeld + 1 ))
 				continue
 			fi
-			remindQuote="$( AgentsToolsPendingReplyRemindQuestion "$rFile" | LC_ALL=C sed 's/^/> /' )"
+			remindQuote="$( AgentsToolsPendingReplyRemindQuestion "$rFile" | sed 's/^/> /' )"
 			if [ "$rAskedAt" = "-" ] ; then remindAsked="$( AgentsToolsPendingReplyRemindNote "Words/asked-earlier" < /dev/null )" || :
 			else remindAsked="$( AgentsToolsSlackDateToken "$rAskedAt" date-time 2> /dev/null )" || remindAsked="${rAskedAt:0:16}" ; fi
 			## A line that could not be filled is empty, and the send refuses an empty one: FAILED, due again.

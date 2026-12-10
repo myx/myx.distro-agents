@@ -124,7 +124,7 @@ rigAssert "control: the policy registers a hook for each event it names, and eve
 rigAssert "each registered command, run as a client runs it, finds bash by the PATH: the stand-in is asked once, for that hook" "$rigAsked of $rigCount$rigTrouble" "$rigCount of $rigCount"
 rigAssert "and each answers, status and output, exactly as the same script does when the interpreter is given to it" "$rigSame of $rigCount" "$rigCount of $rigCount"
 rigAssert "the read guard of the memory store, the hook that was refused with status 126, runs and denies the read: status 0 and a deny decision" \
-	"$( cat "$rigTmp/by-path.${rigNamedRun:-0}.rc" 2> /dev/null ) $( LC_ALL=C grep -c '"permissionDecision": "deny"' "$rigTmp/by-path.${rigNamedRun:-0}.out" 2> /dev/null )" "0 1"
+	"$( cat "$rigTmp/by-path.${rigNamedRun:-0}.rc" 2> /dev/null ) $( grep -c '"permissionDecision": "deny"' "$rigTmp/by-path.${rigNamedRun:-0}.out" 2> /dev/null )" "0 1"
 rigStarted "by-path.allow" "$( rigPayload Read "$rigProj/notes.md" )" /bin/sh -c '"$CLAUDE_PROJECT_DIR"/.claude/hooks/deny-memory-md-read.sh'
 rigAssert "and lets a read outside the store through, as it did: status 0, nothing said, the PATH asked once" \
 	"$( cat "$rigTmp/by-path.allow.rc" ) [$( cat "$rigTmp/by-path.allow.out" )] $( wc -l < "$rigTmp/by-path.allow.asked" | LC_ALL=C tr -d ' ' )" "0 [] 1"
@@ -150,7 +150,7 @@ rigStarted "nosuch" "$( rigPayload Read "$rigMemory/MEMORY.md" )" "$rigLib/clien
 rigAssert "control: started by its path, a hook whose first line names an interpreter that is not there cannot run: status 126 or 127, no answer" \
 	"$( case "$( cat "$rigTmp/nosuch.rc" )" in (126|127) echo not-startable ;; (*) cat "$rigTmp/nosuch.rc" ;; esac ) [$( cat "$rigTmp/nosuch.out" )]" "not-startable []"
 ## The argument-table functions the refusal reads through, lifted out of the harness.
-rigLift="$( LC_ALL=C awk '
+rigLift="$( awk '
 	/^(AgentsHarnessArgParse|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
@@ -183,7 +183,7 @@ rigRefusal read-deny "" Read "{\"file_path\":\"$rigMemory/MEMORY.md\"}"
 rigAssert "a read of the memory store is denied by its hook, not refused because the hook could not run" "$( rigSaid read-deny )" "$rigDenied"
 rigBashWord="$( printf '%q' "$rigRealBash" )" ; rigLibWord="$( printf '%q' "$rigLib/client-hooks/" )"
 rigAssert "each hook of the harness's list is a hook of the package run by the bash the harness runs in" \
-	"$( LC_ALL=C awk -F'\t' -v want="$rigBashWord $rigLibWord" 'index( $2, want ) == 1 { own++ ; } END { print NR + 0, own + 0 ; }' "$rigTmp/read-deny/list" )" "4 4"
+	"$( awk -F'\t' -v want="$rigBashWord $rigLibWord" 'index( $2, want ) == 1 { own++ ; } END { print NR + 0, own + 0 ; }' "$rigTmp/read-deny/list" )" "4 4"
 rigRefusal read-allow "" Read "{\"file_path\":\"$rigProj/notes.md\"}"
 rigAssert "a read outside the store is let through: the hook ran and said nothing" "[$( cat "$rigTmp/read-allow/refusal" )]" "[]"
 rigRefusal edit-deny "" Edit "{\"file_path\":\"$rigMemory/topic.md\"}"
@@ -293,7 +293,7 @@ rigEntered(){ ## run name, the PATH it is entered with
 	printf '%s' "$?" > "$enteredDir/run.rc"
 }
 rigPathSays(){ ## run name -- how often the directory of the running bash stands on the PATH the command saw, and whether after everything the caller gave
-	LC_ALL=C tr ':' '\n' < "$rigTmp/$1/path" | LC_ALL=C awk -v bashDir="${rigRealBash%/*}" -v lastGiven="$rigNoBash/bin" '
+	LC_ALL=C tr ':' '\n' < "$rigTmp/$1/path" | awk -v bashDir="${rigRealBash%/*}" -v lastGiven="$rigNoBash/bin" '
 		$0 == bashDir { bashCount++ ; bashAt = NR ; } $0 == lastGiven { givenAt = NR ; }
 		END { print bashCount + 0, ( bashCount && givenAt && bashAt > givenAt ) ? "after-what-was-given" : "-" ; }'
 }
@@ -306,10 +306,10 @@ rigAssert "the tool, entered with its bash given, puts the directory of that bas
 rigAssert "at the END of the PATH and once: after everything the caller gave, so nothing of his is shadowed" "$( rigPathSays entered )" "1 after-what-was-given"
 rigAssert "and it hands the running bash on to a starter that is no shell" "$( cat "$rigTmp/entered/handed" 2> /dev/null )" "$rigRealBash"
 rigAssert "the read guard of the memory store, started by its path from that command, runs and denies: status 0 and a deny decision" \
-	"$( cat "$rigTmp/entered/hook.rc" 2> /dev/null ) $( LC_ALL=C grep -c '"permissionDecision": "deny"' "$rigTmp/entered/hook.out" 2> /dev/null )" "0 1"
+	"$( cat "$rigTmp/entered/hook.rc" 2> /dev/null ) $( grep -c '"permissionDecision": "deny"' "$rigTmp/entered/hook.out" 2> /dev/null )" "0 1"
 rigAssert "the manager screen's reader starts the tool script and has its answer" "$( cat "$rigTmp/entered/screen.out" 2> /dev/null )" "status=0 text=RIG-TOOL --rig-operation one"
 rigAssert "the socket receiver files its inquiry through the tool script: the words and the body reached it" \
-	"$( LC_ALL=C grep -c '^--upsert-inbox-inquiry magic-coordinator inquiry-' "$rigTmp/entered/socket.filed.words" 2> /dev/null ) $( LC_ALL=C grep -c -x 'RIG-MENTION' "$rigTmp/entered/socket.filed" 2> /dev/null )" "1 1"
+	"$( grep -c '^--upsert-inbox-inquiry magic-coordinator inquiry-' "$rigTmp/entered/socket.filed.words" 2> /dev/null ) $( grep -c -x 'RIG-MENTION' "$rigTmp/entered/socket.filed" 2> /dev/null )" "1 1"
 rigEntered found "$rigBin:$rigNoBashPath"
 rigAssert "where the PATH holds a bash nothing is put on it: the member's command finds that one, and the running one is handed on all the same" \
 	"$( cat "$rigTmp/found/run.rc" ) $( cat "$rigTmp/found/which" 2> /dev/null ) $( rigPathSays found ) $( cat "$rigTmp/found/handed" 2> /dev/null )" "0 $rigBin/bash 0 - $rigRealBash"
@@ -317,10 +317,10 @@ rigAssert "where the PATH holds a bash nothing is put on it: the member's comman
 rigStarter "$rigTmp/handed" screen MDAT_BASH="$rigRealBash"
 rigStarter "$rigTmp/handed" socket MDAT_BASH="$rigRealBash"
 rigAssert "each starter starts the tool script with the bash handed to it, a name on the PATH never looked up" \
-	"$( cat "$rigTmp/handed/screen.out" ) / $( LC_ALL=C grep -c -x 'RIG-MENTION' "$rigTmp/handed/socket.filed" 2> /dev/null )" "status=0 text=RIG-TOOL --rig-operation one / 1"
+	"$( cat "$rigTmp/handed/screen.out" ) / $( grep -c -x 'RIG-MENTION' "$rigTmp/handed/socket.filed" 2> /dev/null )" "status=0 text=RIG-TOOL --rig-operation one / 1"
 rigStarter "$rigTmp/unhanded" screen
 rigAssert "control: handed none, a starter starts the script by its path as before, which on that PATH finds no bash" "$( cat "$rigTmp/unhanded/screen.out" )" "status=127 text="
-rigAssert "the screen's own start makes its reader that way" "$( LC_ALL=C grep -c -F 'reader = OperationReader(toolsCommandOf(options["--tools"]), options["--workspace"])' "$rigCoreHere/manager/LocalManagerScreen.py" )" 1
+rigAssert "the screen's own start makes its reader that way" "$( grep -c -F 'reader = OperationReader(toolsCommandOf(options["--tools"]), options["--workspace"])' "$rigCoreHere/manager/LocalManagerScreen.py" )" 1
 ## The harness entered with its bash given and no tool before it: a call that names `bash`, the Bash tool with a
 ## timeout of its own, which runs its command in a bash of its own.
 mkdir -p "$rigTmp/harness-call"
@@ -330,7 +330,7 @@ printf '{"command":"echo RIG-RAN-$(( 6 * 7 ))","cwd":"%s","timeout":30}' "$rigEx
 		HARNESS_HOST="bash-path-proof-check.invalid" HARNESS_WIRE="OpenAiChat" HARNESS_CREDENTIAL_NAMES="none -- this check never reads one" \
 		HARNESS_MODEL_LIGHT="rig-light" HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
 		"$rigRealBash" "$rigHarness" --intern-tool Bash --access-root "$rigExecWs" ) > "$rigTmp/harness-call/out" 2> "$rigTmp/harness-call/err"
-rigAssert "the harness, entered with its bash given, runs a Bash call under a timeout: the command ran" "$( LC_ALL=C grep -c -x 'RIG-RAN-42' "$rigTmp/harness-call/out" )" 1
+rigAssert "the harness, entered with its bash given, runs a Bash call under a timeout: the command ran" "$( grep -c -x 'RIG-RAN-42' "$rigTmp/harness-call/out" )" 1
 ## The generated console entered with its bash given: a spawn on the claude leg, which the console starts by its path.
 rigLegWs="$rigTmp/leg-ws"
 mkdir -p "$rigLegWs/.local/.agents" "$rigTmp/leg-home" || rigRefuse "could not create the workspace of the console launch"

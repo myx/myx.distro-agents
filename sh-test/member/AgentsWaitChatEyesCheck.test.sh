@@ -118,7 +118,7 @@ EOF
 ( cd "$rigWs" && env -u MDAT_SESSION_THREAD MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_THREAD="$rigThread" \
 	bash "$rigTmp/probe.sh" "$rigTmp/now.$rigSession" "$rigSession" ) > "$rigTmp/probe.log" 2>&1 ; echo "probe rc=$?" >> "$rigTmp/probe.log"
 rigAssert "the chat source's own sidecar holds the eye line for what it handed over" \
-	"$( LC_ALL=C sed -n 's/^eye //p' "$rigTmp/now.$rigSession.newest" 2> /dev/null )" "CRIGEYES01:1793819903.000901"
+	"$( sed -n 's/^eye //p' "$rigTmp/now.$rigSession.newest" 2> /dev/null )" "CRIGEYES01:1793819903.000901"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	printf '  --- the reads, for the reader:\n'

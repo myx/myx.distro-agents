@@ -19,16 +19,16 @@ DistroAgentsTestingApplyFloor(){ ## repository, scratch, the refusal's own next 
 					"$applyFloorShell" -n "$floorScratch/source/$applyFloorFile" 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
 				;; esac
 				## A staged shell file adds no path written by hand under the system temp folder and no in-place sed with no backup suffix, comments left out.
-				case "$applyFloorFile" in *.sh|*.bash|*.include) [ -z "$( LC_ALL=C awk '{ fileAt = ( FILENAME == ARGV[1] ) ? 1 : 2 ; lineText = $0 ; sub( /(^|[[:space:]])#.*/, "", lineText ) ; if ( lineText ~ /\/tm[p]\// ) tmpCount[fileAt]++ ; if ( lineText ~ /sed[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-i([[:space:]]|$)/ ) sedCount[fileAt]++ ; } END { if ( tmpCount[1] > tmpCount[2] || sedCount[1] > sedCount[2] ) print "added" ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )" ] || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
+				case "$applyFloorFile" in *.sh|*.bash|*.include) [ -z "$( awk '{ fileAt = ( FILENAME == ARGV[1] ) ? 1 : 2 ; lineText = $0 ; sub( /(^|[[:space:]])#.*/, "", lineText ) ; if ( lineText ~ /\/tm[p]\// ) tmpCount[fileAt]++ ; if ( lineText ~ /sed[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-i([[:space:]]|$)/ ) sedCount[fileAt]++ ; } END { if ( tmpCount[1] > tmpCount[2] || sedCount[1] > sedCount[2] ) print "added" ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )" ] || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
 				case "$applyFloorFile" in *.awk)
-					applyFloorAwk="$( LC_ALL=C awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )"
+					applyFloorAwk="$( awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )"
 					[ "${applyFloorAwk% *}" -le "${applyFloorAwk#* }" ] 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
 				;; esac
 			done < "$floorScratch/changed-files.txt"
 			## The extras of each package with a changed file: the backticked bullets of the Apply gate section of its live MAGIC.md, run on live and on the copy, a row only the copy prints refuses.
 			local applyGatePkg applyGateCmd applyGateRows applyGateCopy applyGateLive applyGateNew applyGateGone applyGateRest applyGateNorm='s/:[0-9]+([:[:space:]]|$)/\1/g'
 			[ ! -f "$floorScratch/packages.txt" ] || while IFS= read -r applyGatePkg || [ -n "$applyGatePkg" ] ; do
-				[ -d "$floorScratch/source/$applyGatePkg" ] && LC_ALL=C awk -v pkgPrefix="$applyGatePkg/" 'index( $0, pkgPrefix ) == 1 { pkgFound = 1 ; exit ; } END { exit ! pkgFound ; }' "$floorScratch/changed-files.txt" || continue
+				[ -d "$floorScratch/source/$applyGatePkg" ] && awk -v pkgPrefix="$applyGatePkg/" 'index( $0, pkgPrefix ) == 1 { pkgFound = 1 ; exit ; } END { exit ! pkgFound ; }' "$floorScratch/changed-files.txt" || continue
 				## The copy is the live package with the staged files laid over it, so a scan sees the whole package whatever the scratch holds.
 				applyGateCopy="$( mktemp -d "$MMDAPP/.local/temp/apply-gate.XXXXXX" )" || { applyFloorBroken="$applyFloorBroken$applyGatePkg: no copy could be made for its Apply gate"$'\n' ; continue ; }
 				rsync -rtLO --exclude=.git "$floorRepo/source/$applyGatePkg/" "$applyGateCopy/" && rsync -rtLO "$floorScratch/source/$applyGatePkg/" "$applyGateCopy/" || applyFloorBroken="$applyFloorBroken$applyGatePkg: its Apply gate copy could not be filled"$'\n'
@@ -102,7 +102,7 @@ DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
 		if [ -z "$markPkg" ] || [ -z "$markRel" ] ; then
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: not <namespace>/<package>/<relative-path>: $markFile" >&2 ; continue
 		fi
-		if LC_ALL=C grep -Fxq -- "$markFile" "$markScratch/changed-files.txt" ; then echo "already marked: $markFile" ; continue ; fi
+		if grep -Fxq -- "$markFile" "$markScratch/changed-files.txt" ; then echo "already marked: $markFile" ; continue ; fi
 		if [ -f "$markRepo/source/$markPkg/$markRel" ] ; then
 			if [ -f "$markScratch/source/$markPkg/$markRel" ] && ! cmp -s "$markRepo/source/$markPkg/$markRel" "$markScratch/source/$markPkg/$markRel" ; then
 				echo "🙋 WARNING: REFUSED: $markFile -- the scratch copy is not live's text now: level it before marking, and mark before editing" >&2
@@ -145,10 +145,10 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 			case "$levelItem" in
 				'*deleting')
 					[ -f "$levelCopy/$levelFile" ] || continue
-					if LC_ALL=C grep -Fxq -- "$levelPkg/$levelFile" "$levelScratch/changed-files.txt" ; then
+					if grep -Fxq -- "$levelPkg/$levelFile" "$levelScratch/changed-files.txt" ; then
 						[ -f "$levelScratch/base/$levelPkg/$levelFile" ] || echo "mine, new in the scratch: $levelPkg/$levelFile"
 					## Removed only where a level put it there and it is still what that level left: else it is a builder's new file, and is kept.
-					elif [ "$( LC_ALL=C awk -v sumKey="$levelPkg/$levelFile" '$1 == sumKey { print $2 ; }' "$levelScratch/levelled.sums" | LC_ALL=C tail -1 )" = "$( LC_ALL=C cksum < "$levelCopy/$levelFile" 2> /dev/null | LC_ALL=C awk '{ print $1 "-" $2 ; }' )" ] ; then
+					elif [ "$( awk -v sumKey="$levelPkg/$levelFile" '$1 == sumKey { print $2 ; }' "$levelScratch/levelled.sums" | tail -1 )" = "$( cksum < "$levelCopy/$levelFile" 2> /dev/null | awk '{ print $1 "-" $2 ; }' )" ] ; then
 						rm -f -- "$levelCopy/$levelFile" 2> /dev/null && echo "gone from live, removed from the scratch (not mine): $levelPkg/$levelFile"
 					else
 						echo "new, unmarked: $levelPkg/$levelFile -- kept; mark it before it is applied"
@@ -159,7 +159,7 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 				*) continue ;;
 			esac
 			if [ -f "$levelCopy/$levelFile" ] && cmp -s "$levelLive/$levelFile" "$levelCopy/$levelFile" ; then continue ; fi
-			if LC_ALL=C grep -Fxq -- "$levelPkg/$levelFile" "$levelScratch/changed-files.txt" ; then
+			if grep -Fxq -- "$levelPkg/$levelFile" "$levelScratch/changed-files.txt" ; then
 				if [ -f "$levelScratch/base/$levelPkg/$levelFile" ] && cmp -s "$levelLive/$levelFile" "$levelScratch/base/$levelPkg/$levelFile" ; then
 					echo "mine, live still at its base: $levelPkg/$levelFile"
 				else
@@ -168,15 +168,15 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 				continue
 			fi
 			if [ -f "$levelCopy/$levelFile" ] ; then
-				levelKept="$( LC_ALL=C awk -v sumKey="$levelPkg/$levelFile" '$1 == sumKey { print $2 ; }' "$levelScratch/levelled.sums" | LC_ALL=C tail -1 )"
-				if [ -n "$levelKept" ] && [ "$levelKept" != "$( LC_ALL=C cksum < "$levelCopy/$levelFile" 2> /dev/null | LC_ALL=C awk '{ print $1 "-" $2 ; }' )" ] ; then
+				levelKept="$( awk -v sumKey="$levelPkg/$levelFile" '$1 == sumKey { print $2 ; }' "$levelScratch/levelled.sums" | tail -1 )"
+				if [ -n "$levelKept" ] && [ "$levelKept" != "$( cksum < "$levelCopy/$levelFile" 2> /dev/null | awk '{ print $1 "-" $2 ; }' )" ] ; then
 					echo "🙋 WARNING: EDITED UNMARKED: $levelPkg/$levelFile -- not overwritten from live" ; levelConflict=1 ; continue
 				fi
 			fi
 			mkdir -p "$levelCopy/${levelFile%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not make the scratch folder of $levelPkg/$levelFile" >&2 ; return 1 ; }
 			cp -p "$levelLive/$levelFile" "$levelCopy/$levelFile" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not copy $levelPkg/$levelFile" >&2 ; return 1 ; }
-			levelSum="$( LC_ALL=C cksum < "$levelCopy/$levelFile" 2> /dev/null | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
-			{ LC_ALL=C awk -v sumKey="$levelPkg/$levelFile" '$1 != sumKey' "$levelScratch/levelled.sums" ; printf '%s %s\n' "$levelPkg/$levelFile" "$levelSum" ; } > "$levelScratch/levelled.sums.new" 2> /dev/null && mv -f "$levelScratch/levelled.sums.new" "$levelScratch/levelled.sums" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not keep the checksum of $levelPkg/$levelFile" >&2 ; return 1 ; }
+			levelSum="$( cksum < "$levelCopy/$levelFile" 2> /dev/null | awk '{ print $1 "-" $2 ; }' )"
+			{ awk -v sumKey="$levelPkg/$levelFile" '$1 != sumKey' "$levelScratch/levelled.sums" ; printf '%s %s\n' "$levelPkg/$levelFile" "$levelSum" ; } > "$levelScratch/levelled.sums.new" 2> /dev/null && mv -f "$levelScratch/levelled.sums.new" "$levelScratch/levelled.sums" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not keep the checksum of $levelPkg/$levelFile" >&2 ; return 1 ; }
 			echo "levelled from live: $levelPkg/$levelFile"
 		done <<< "$levelList"
 		## A file this work marked with its base and live no longer holds: another builder removed or renamed it.
@@ -241,7 +241,7 @@ DistroAgentsTestingApplyPathRefused(){ ## repository, scratch, <namespace>/<pack
 		*[[:space:]]*) printf 'PATH REFUSED: %s -- it holds a blank\n' "$3" ; return 0 ;;
 	esac
 	pathPkg="$( DistroAgentsTestingApplyKey "$3" )" || { printf 'PATH REFUSED: %s -- not <namespace>/<package>/<relative-path>\n' "$3" ; return 0 ; }
-	LC_ALL=C grep -Fxq -- "$pathPkg" "$2/packages.txt" 2> /dev/null || { printf 'PATH REFUSED: %s -- not inside a package of packages.txt\n' "$3" ; return 0 ; }
+	grep -Fxq -- "$pathPkg" "$2/packages.txt" 2> /dev/null || { printf 'PATH REFUSED: %s -- not inside a package of packages.txt\n' "$3" ; return 0 ; }
 	while [ "$pathWalk" != "$pathRepo/source" ] ; do
 		[ ! -L "$pathWalk" ] || { printf 'PATH REFUSED: %s -- a symlink on live\n' "$3" ; return 0 ; }
 		pathWalk="${pathWalk%/*}"
@@ -252,7 +252,7 @@ DistroAgentsTestingApplyPathRefused(){ ## repository, scratch, <namespace>/<pack
 ## The faults of renames.txt (`<old><TAB><new>`) and removals.txt, each printed; rc 0 where there is one.
 DistroAgentsTestingApplyListsRefused(){ ## scratch, the list files there are
 	[ $# -gt 1 ] || return 1
-	APPLY_CHANGED="$1/changed-files.txt" LC_ALL=C awk -F'\t' -v isDarwin="$( [ "$( uname -s )" = Darwin ] && printf 1 )" '
+	APPLY_CHANGED="$1/changed-files.txt" awk -F'\t' -v isDarwin="$( [ "$( uname -s )" = Darwin ] && printf 1 )" '
 		BEGIN { changedFile = ENVIRON["APPLY_CHANGED"] ; while ( ( getline listedLine < changedFile ) > 0 ) isListed[listedLine] = 1 ; }
 		FILENAME ~ /renames\.txt$/ && $0 != "" {
 			if ( NF != 2 || $1 == "" || $2 == "" ) { print "REFUSED: renames.txt: not <old><TAB><new>: " $0 ; hasBad = 1 ; next ; }
@@ -267,7 +267,7 @@ DistroAgentsTestingApplyListsRefused(){ ## scratch, the list files there are
 ## What a listed file is to this work: `remove`, `from<TAB><new>` (a rename's source), `to<TAB><old>` (a rename's new path), or nothing.
 DistroAgentsTestingApplyRole(){ ## <package>/<relative-path>, the list files there are
 	[ $# -gt 1 ] || return 0
-	APPLY_WANT="$1" LC_ALL=C awk -F'\t' '
+	APPLY_WANT="$1" awk -F'\t' '
 		BEGIN { wantPath = ENVIRON["APPLY_WANT"] ; }
 		FILENAME ~ /removals\.txt$/ && $0 == wantPath { print "remove" ; exit ; }
 		FILENAME ~ /renames\.txt$/ && NF == 2 && $1 == wantPath { print "from\t" $2 ; exit ; }
@@ -309,12 +309,12 @@ DistroAgentsTestingApplyPlan(){ ## repository, scratch
 		if [ ! -f "$planBase" ] ; then
 			if [ -e "$planLive" ] ; then echo "EXISTS on live, though new in this work: $planFile" ; planBad=1
 			elif [ ! -f "$planMine" ] ; then echo "🙋 WARNING: NOT IN THE SCRATCH: $planFile" ; planBad=1 ; continue
-			elif [ -n "$planRole" ] ; then echo "rename: ${planRole#to?} -> $planFile (this work: $( diff "$planScratch/base/${planRole#to?}" "$planMine" 2> /dev/null | LC_ALL=C awk '/^</ { removedCount++ ; } /^>/ { addedCount++ ; } END { printf "%d removed, %d added\n", removedCount + 0, addedCount + 0 ; }' ))"
+			elif [ -n "$planRole" ] ; then echo "rename: ${planRole#to?} -> $planFile (this work: $( diff "$planScratch/base/${planRole#to?}" "$planMine" 2> /dev/null | awk '/^</ { removedCount++ ; } /^>/ { addedCount++ ; } END { printf "%d removed, %d added\n", removedCount + 0, addedCount + 0 ; }' ))"
 			else echo "new: $planFile" ; fi
 		elif [ ! -e "$planLive" ] ; then
 			echo "🙋 WARNING: GONE on live: $planFile" ; planBad=1 ; continue
 		else
-			planChanged="$( diff "$planBase" "$planMine" 2> /dev/null | LC_ALL=C awk '/^</ { removedCount++ ; } /^>/ { addedCount++ ; } END { printf "%d removed, %d added\n", removedCount + 0, addedCount + 0 ; }' )"
+			planChanged="$( diff "$planBase" "$planMine" 2> /dev/null | awk '/^</ { removedCount++ ; } /^>/ { addedCount++ ; } END { printf "%d removed, %d added\n", removedCount + 0, addedCount + 0 ; }' )"
 			if cmp -s "$planLive" "$planBase" ; then
 				echo "at base: $planFile (this work: $planChanged)"
 			else
@@ -330,7 +330,7 @@ DistroAgentsTestingApplyPlan(){ ## repository, scratch
 		case "$planFile" in *.sh|*.include) "$BASH" -n "$planMine" 2> /dev/null ;; *) : ;; esac || { echo "SYNTAX: $planFile" ; planBad=1 ; }
 	done < "$planOrder"
 	if [ "$planBad" != 0 ] ; then echo "plan: not ready" ; return 4 ; fi
-	printf 'plan ok: %s files\n' "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$planOrder" )"
+	printf 'plan ok: %s files\n' "$( awk 'END { print NR + 0 ; }' "$planOrder" )"
 	return 0
 }
 
@@ -351,7 +351,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 	[ ! -f "$applyScratch/removals.txt" ] || applyLists+=( "$applyScratch/removals.txt" )
 	## The work a record line belongs to: the checksum of its order and its lists, so a line of another work never reads as done.
 	local applyRun
-	applyRun="$( cat "$applyOrder" "${applyLists[@]:1}" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
+	applyRun="$( cat "$applyOrder" "${applyLists[@]:1}" | cksum | awk '{ print $1 "-" $2 ; }' )"
 	if DistroAgentsTestingApplyListsRefused "$applyScratch" "${applyLists[@]:1}" ; then echo "ABORT: nothing put in place" ; return 4 ; fi
 	mkdir -p "${applyLock%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool apply: could not make the lock folder" >&2 ; return 1 ; }
 	(
@@ -379,8 +379,8 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 		: > "$applyStageDir/cand.$applyStep"
 		if DistroAgentsTestingApplyPathRefused "$applyRepo" "$applyScratch" "$applyFile" ; then applyBad=1 ; break 2 ; fi
 		## A step is recorded before it is made: recorded, and live already as it would leave it, it is done.
-		if { [ "$applyPass" = remove ] && [ ! -e "$applyLive" ] && LC_ALL=C grep -Fxq -- "removed"$'\t'"$applyFile"$'\t'"$applyRun" "$applyRecord" 2> /dev/null ; } \
-			|| { [ "$applyPass" = write ] && cmp -s "$applyLive" "$applyMine" && LC_ALL=C grep -Fxq -- "put"$'\t'"$applyFile"$'\t'"$applyRun" "$applyRecord" 2> /dev/null ; } ; then
+		if { [ "$applyPass" = remove ] && [ ! -e "$applyLive" ] && grep -Fxq -- "removed"$'\t'"$applyFile"$'\t'"$applyRun" "$applyRecord" 2> /dev/null ; } \
+			|| { [ "$applyPass" = write ] && cmp -s "$applyLive" "$applyMine" && grep -Fxq -- "put"$'\t'"$applyFile"$'\t'"$applyRun" "$applyRecord" 2> /dev/null ; } ; then
 			printf 'done\n' > "$applyStageDir/kind.$applyStep" ; echo "done already (record): $applyFile" ; continue
 		fi
 		if [ "$applyPass" = remove ] ; then

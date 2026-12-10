@@ -74,7 +74,7 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 		index( $0, "spawn-id: " ) == 1 { heldSpawn = substr( $0, 11 ) ; next ; }
 		index( $0, "blocked-on: " ) == 1 { heldOn = substr( $0, 13 ) ; gsub( /[^A-Za-z0-9._-]+/, " ", heldOn ) ; if ( heldOn ~ /^ *$/ ) { heldOn = "-" ; } next ; }
 		END { heldRow() ; }' "${roundFiles[@]}" )"
-	roundNamed="$( printf '%s\n' "$roundHeld" | LC_ALL=C awk -F'\t' 'NF { printf " %s %s %s", $5, $6, $7 ; }' )"
+	roundNamed="$( printf '%s\n' "$roundHeld" | awk -F'\t' 'NF { printf " %s %s %s", $5, $6, $7 ; }' )"
 	## ONE READING OF THE TABLE OF SESSIONS, for the run state of the running items and for the table itself: the copy kept for a pass.
 	type AgentsToolsRegistryRenderSpawnedSessionsKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 	roundSessions="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents 60 2> /dev/null )" || :
@@ -94,7 +94,7 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 		[ -z "$roundWord" ] || roundWord=" | $( AgentsToolsDecisionsOneLine "$roundWord" 300 )"
 		printf -- '- running/%s | %s %s | session %s %s%s\n' "$roundName" "$roundType" "$roundOwner" "$roundSession" "$roundLive" "$roundWord"
 		roundShown=$(( roundShown + 1 ))
-	done <<< "$roundHeld" 3<<< "$( printf '%s\n@@held\n%s\n' "$roundSessions" "$roundHeld" | LC_ALL=C awk '
+	done <<< "$roundHeld" 3<<< "$( printf '%s\n@@held\n%s\n' "$roundSessions" "$roundHeld" | awk '
 		$0 == "@@held" { stateInHeld = 1 ; next ; }
 		! stateInHeld && NF == 13 && $1 != "columns:" && $12 ~ /^(running|gone|remote|unknown)$/ { stateBySpawn[$8] = $0 ; stateBySession[$2] = $0 ; next ; }
 		! stateInHeld || NF == 0 { next ; }
@@ -114,7 +114,7 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 	printf '\n'
 	AgentsToolsRegistryRenderPlain "team members" team-members "member workspace link-kind skillset-path" || :
 	## THE TABLE OF SESSIONS shows every live session and each session a running, review, blocked or parked item names (by its blocked-on, for the last two), newest first; the ended ones nothing names are one counted line.
-	printf '%s\n' "$roundSessions" | LC_ALL=C awk -v named="$roundNamed " -v registry="$MMDAPP/.local/agents/spawned-sessions.registry" '
+	printf '%s\n' "$roundSessions" | awk -v named="$roundNamed " -v registry="$MMDAPP/.local/agents/spawned-sessions.registry" '
 		BEGIN { while ( ( getline registryLine < registry ) > 0 ) { split( registryLine, registryField, " " ) ; startedAt[ registryField[8] ] = registryField[12] ; } close( registry ) ; named = " " named ; }
 		NF == 13 && $1 != "columns:" && $12 ~ /^(running|gone|remote|unknown)$/ {
 			if ( rowSlot == 0 ) { rowSlot = ++lineCount ; lineText[lineCount] = "" ; }
@@ -144,7 +144,7 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 		printf 'registry: %s -- current with its asks and items for this scan\n\n' "$MMDAPP/.local/agents/pending-replies.registry"
 		type AgentsToolsPendingReplyDetails > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 		roundShown=0
-		roundOpen="$( LC_ALL=C awk '$5 == "reply-pending" { print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $6 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null )"
+		roundOpen="$( awk '$5 == "reply-pending" { print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $6 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null )"
 		while IFS=$'\t' read -r roundKey roundSource roundSession roundAsker roundBlocked ; do
 			[ -n "$roundKey" ] || continue
 			IFS=$'\t' read -r _ roundTo roundItem roundQuestion <&3
@@ -152,7 +152,7 @@ AgentsToolsBoardRoundSections(){ ## calling member, the operation the scan is ca
 			roundShown=$(( roundShown + 1 ))
 		done <<< "$roundOpen" 3<<< "$( AgentsToolsPendingReplyDetails "$roundOpen" )"
 		[ "$roundShown" -gt 0 ] || printf '(none)\n'
-		roundSettled="$( LC_ALL=C awk '$5 != "reply-pending" { settledCount++ ; } END { print settledCount + 0 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null )"
+		roundSettled="$( awk '$5 != "reply-pending" { settledCount++ ; } END { print settledCount + 0 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null )"
 		[ "${roundSettled:-0}" -eq 0 ] || printf '... and %s settled asks (reply-received, withdrawn) not shown: only the open ones are listed\n' "$roundSettled"
 		printf '\n'
 	else

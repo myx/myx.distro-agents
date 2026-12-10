@@ -37,7 +37,7 @@ printf '%s\n' "$rigThread" > "$rigWs/.local/agents/sessions/$rigSession/session.
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ if [ "$2" = "$3" ] ; then rigPassCount=$(( rigPassCount + 1 )) ; else rigFailCount=$(( rigFailCount + 1 )) ; printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; fi ; }
-rigDeliveredCount(){ LC_ALL=C awk -F'\t' '$4 == "delivered" { n++ ; } END { print n + 0 ; }' "$rigWs/.local/agents/sessions/$rigSession/session.chat.index" 2>/dev/null ; }
+rigDeliveredCount(){ awk -F'\t' '$4 == "delivered" { n++ ; } END { print n + 0 ; }' "$rigWs/.local/agents/sessions/$rigSession/session.chat.index" 2>/dev/null ; }
 rigNotice(){ ## extra NAME=value words (empty for before)
 	: > "$rigTmp/bodies"
 	( cd "$rigWs" && env -i PATH="$rigTmp/bin:/usr/bin:/bin" HOME="$rigTmp" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MYXROOT="${MYXROOT:-/usr/local/share/myx.common}" \
@@ -56,9 +56,9 @@ rigAssert "the proxy's own session word stops that copy" "$( rigDeliveredCount )
 
 echo "-- the one place --"
 rigAssert "the proxy exports its session id, so every send it makes is the session's own" \
-	"$( LC_ALL=C grep -c -F 'export MDAT_SESSION_ID="$sessionId"' "$rigProxy" 2> /dev/null )" "1"
+	"$( grep -c -F 'export MDAT_SESSION_ID="$sessionId"' "$rigProxy" 2> /dev/null )" "1"
 rigAssert "the one-send inline thread prefix is gone, covered by that export" \
-	"$( LC_ALL=C grep -c -F 'MDAT_SESSION_THREAD="$sessionThread" DistroAgentsTools --intern-op-comms-slack-send-message' "$rigProxy" 2> /dev/null )" "0"
+	"$( grep -c -F 'MDAT_SESSION_THREAD="$sessionThread" DistroAgentsTools --intern-op-comms-slack-send-message' "$rigProxy" 2> /dev/null )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN PROXY OWN THREAD COPY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

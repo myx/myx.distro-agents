@@ -72,7 +72,7 @@ rigLiveRun(){ ## session id, the member that runs there
 	rigProcNote "$livePid"
 	disown "$livePid" 2> /dev/null || :
 	local liveBegan
-	liveBegan="$( PATH="$rigProcPath" ps -o lstart= -p "$livePid" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+	liveBegan="$( PATH="$rigProcPath" ps -o lstart= -p "$livePid" 2> /dev/null | PATH="$rigProcPath" awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 	[ -n "$liveBegan" ] || rigRefuse "the live run stand-in did not start, so nothing below would be measured"
 	mkdir -p "$rigSpawned/$1"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-name: %s\nhost: %s\nowner: %s\nstatus: spawn-started\nrun-process: %s %s\n---\n\n# rig live run\n' \
@@ -93,7 +93,7 @@ rigJoinedRun(){ ## run id, session id, the member that runs there
 	rigProcNote "$joinedPid"
 	disown "$joinedPid" 2> /dev/null || :
 	local joinedBegan
-	joinedBegan="$( PATH="$rigProcPath" ps -o lstart= -p "$joinedPid" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+	joinedBegan="$( PATH="$rigProcPath" ps -o lstart= -p "$joinedPid" 2> /dev/null | PATH="$rigProcPath" awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 	[ -n "$joinedBegan" ] || rigRefuse "the joined run stand-in did not start, so nothing below would be measured"
 	mkdir -p "$rigSpawned/$1"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-name: %s\nhost: %s\nowner: %s\nstatus: spawn-started\nrun-process: %s %s\n---\n\n# rig joined run\n' \
@@ -169,7 +169,7 @@ rigAssert "the duty gives no verdict on it"                    "$( cat "$rigTmp/
 rigVerdict "$rigTmp/c2" --reject-review --team-member magic-coordinator task-rig-live-parent --message "not its call"
 rigAssert "and a reject waits for that rung too"               "$( cat "$rigTmp/c2.rc" ):$( rigLoc task-rig-live-parent )" 1:review
 rigLocNow="$( rigLoc task-rig-live-parent )"
-rigAssert "so the item carries no verdict of the duty's"       "${rigLocNow}:$( [ -f "$rigData/board/$rigLocNow/task-rig-live-parent.md" ] && LC_ALL=C grep -c '^## Review: ' "$rigData/board/$rigLocNow/task-rig-live-parent.md" )" "review:0"
+rigAssert "so the item carries no verdict of the duty's"       "${rigLocNow}:$( [ -f "$rigData/board/$rigLocNow/task-rig-live-parent.md" ] && grep -c '^## Review: ' "$rigData/board/$rigLocNow/task-rig-live-parent.md" )" "review:0"
 
 echo "-- 2. the controls: every case the climb leaves as it was --"
 rigVerdict "$rigTmp/c3" --accept-review --team-member magic-coordinator task-rig-gone-parent --claim-checked "rig: the item was read"

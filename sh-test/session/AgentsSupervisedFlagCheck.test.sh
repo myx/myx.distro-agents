@@ -70,16 +70,16 @@ rigReadSchedule(){ ## -- the console's own read of the schedule, in the rig
 		bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --manager-schedule-read ) 2>&1 < /dev/null
 }
 rigFlagLine(){ ## flag -- its line of --current-flags
-	rigDispatchFlag --current-flags | LC_ALL=C awk -v want="$1" 'index( $0, want ": " ) == 1 { print ; exit ; }'
+	rigDispatchFlag --current-flags | awk -v want="$1" 'index( $0, want ": " ) == 1 { print ; exit ; }'
 }
-rigFlagNames(){ rigDispatchFlag --current-flags | LC_ALL=C awk -F': ' '/^(worktime|weekend|holidays|emergency|overtime|learning|supervised): / { printf "%s ", $1 ; }' ; }
+rigFlagNames(){ rigDispatchFlag --current-flags | awk -F': ' '/^(worktime|weekend|holidays|emergency|overtime|learning|supervised): / { printf "%s ", $1 ; }' ; }
 rigSettingOf(){ ## key -- the rig's own stored value, or -
 	local settingValue
-	settingValue="$( LC_ALL=C sed -n "s/^$1=//p" "$rigWs/.local/.agents/magic-team.agent.env" 2> /dev/null | LC_ALL=C head -1 )"
+	settingValue="$( LC_ALL=C sed -n "s/^$1=//p" "$rigWs/.local/.agents/magic-team.agent.env" 2> /dev/null | head -1 )"
 	printf '%s\n' "${settingValue:--}"
 }
-rigSuperRecords(){ LC_ALL=C grep -l -x "routine: $rigRoutine" "$rigSp"/*/*.spawn.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
-rigSuperRecord(){ LC_ALL=C grep -l -x "routine: $rigRoutine" "$rigSp"/*/*.spawn.md 2> /dev/null | LC_ALL=C head -1 ; }
+rigSuperRecords(){ LC_ALL=C grep -l -x "routine: $rigRoutine" "$rigSp"/*/*.spawn.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ; }
+rigSuperRecord(){ LC_ALL=C grep -l -x "routine: $rigRoutine" "$rigSp"/*/*.spawn.md 2> /dev/null | head -1 ; }
 rigHeader(){ ## record, key -- that field of the record's frontmatter
 	LC_ALL=C awk -v want="$2" '$0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, want ": " ) == 1 { print substr( $0, length( want ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
@@ -105,7 +105,7 @@ rigSuperLive(){ ## record
 	## real mtime is later than the rig's own instant, and the run would read as working.
 	touch -t 202610190959.00 "$liveDir/wait/state" 2> /dev/null || :
 }
-rigDismissedCount(){ LC_ALL=C grep -l -F DISMISSED "$rigScn"/post.* 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
+rigDismissedCount(){ grep -l -F DISMISSED "$rigScn"/post.* 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ; }
 
 echo "-- 1. the flag is one of the schedule's --"
 rigAssert "supervised is a flag of --current-flags, after learning" "$( rigFlagNames )" "worktime weekend holidays emergency overtime learning supervised "
@@ -127,11 +127,11 @@ rigReadOff="$( rigReadSchedule )"
 rigDispatchFlag --override-flag supervised > /dev/null
 rigReadOn="$( rigReadSchedule )"
 rigAssert "a flag row for each flag, supervised the last of the seven" \
-	"$( printf '%s\n' "$rigReadOff" | LC_ALL=C awk -F'\t' '$1 == "flag" { printf "%s ", $2 ; }' )" "worktime weekend holidays emergency overtime learning supervised "
+	"$( printf '%s\n' "$rigReadOff" | awk -F'\t' '$1 == "flag" { printf "%s ", $2 ; }' )" "worktime weekend holidays emergency overtime learning supervised "
 rigAssert "the row reads no with the flag off and yes with it on" \
-	"$( printf '%s\n' "$rigReadOff" | LC_ALL=C awk -F'\t' '$1 == "flag" && $2 == "supervised" { printf "%s", $3 ; }' ):$( printf '%s\n' "$rigReadOn" | LC_ALL=C awk -F'\t' '$1 == "flag" && $2 == "supervised" { printf "%s", $3 ; }' )" "no:yes"
+	"$( printf '%s\n' "$rigReadOff" | awk -F'\t' '$1 == "flag" && $2 == "supervised" { printf "%s", $3 ; }' ):$( printf '%s\n' "$rigReadOn" | awk -F'\t' '$1 == "flag" && $2 == "supervised" { printf "%s", $3 ; }' )" "no:yes"
 rigAssert "the grid holds it in the hours to come" \
-	"$( printf '%s\n' "$rigReadOn" | LC_ALL=C awk -F'\t' '$1 == "cell" && $4 ~ /supervised/ { cellCount++ ; } END { print ( cellCount > 100 ? "most-cells" : cellCount + 0 ) ; }' )" "most-cells"
+	"$( printf '%s\n' "$rigReadOn" | awk -F'\t' '$1 == "cell" && $4 ~ /supervised/ { cellCount++ ; } END { print ( cellCount > 100 ? "most-cells" : cellCount + 0 ) ; }' )" "most-cells"
 rigDispatchFlag --override-flag --no supervised > /dev/null
 
 echo "-- 4. flag off: the loop starts no supervisor --"
@@ -171,10 +171,10 @@ rigSupId="${rigSuperRec##*/}" ; rigSupId="${rigSupId%.spawn.md}"
 printf '2026-10-19T10:00:00Z start\n2026-10-19T10:05:00Z tool going on\n' > "$rigStores/$rigSupId/milestones"
 rigDismissedBefore="$( rigDismissedCount )"
 rigDismissMarksBefore=0
-[ ! -d "$rigWs/.local/agents/schedule/dismissed" ] || rigDismissMarksBefore="$( find "$rigWs/.local/agents/schedule/dismissed" -mindepth 1 -maxdepth 1 | LC_ALL=C grep -c . || : )"
+[ ! -d "$rigWs/.local/agents/schedule/dismissed" ] || rigDismissMarksBefore="$( find "$rigWs/.local/agents/schedule/dismissed" -mindepth 1 -maxdepth 1 | grep -c . || : )"
 rigOneRun off4
 rigAssert "the loop says nothing of a dismissal that could not land" "$( rigSaid off4 'supervision: ' )" "0"
-rigAssert "and it posts none, so no mark stands either" "$( rigDismissedCount ):$( find "$rigWs/.local/agents/schedule/dismissed" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C grep -c . || : )" "$rigDismissedBefore:$rigDismissMarksBefore"
+rigAssert "and it posts none, so no mark stands either" "$( rigDismissedCount ):$( find "$rigWs/.local/agents/schedule/dismissed" -mindepth 1 -maxdepth 1 2> /dev/null | grep -c . || : )" "$rigDismissedBefore:$rigDismissMarksBefore"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SUPERVISED FLAG CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

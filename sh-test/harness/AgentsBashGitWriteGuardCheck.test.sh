@@ -94,7 +94,7 @@ rigAssert "stash"              "$( rigTry w5 "git -C $rigSource stash" 'git writ
 rigAssert "revert"             "$( rigTry w6 "git -C $rigSource revert --no-edit HEAD" 'git write (revert)' )" "1:none"
 rigAssert "commit"             "$( rigTry w7 "git -C $rigSource commit -m rig" 'git write (commit)' )" "1:none"
 rigAssert "the tree is named"  "$( LC_ALL=C grep -c "Tree: $rigSource" "$rigTmp/w1.out" 2> /dev/null || : )" "1"
-rigAssert "the rule is named"  "$( LC_ALL=C grep -c 'no run writes a source tree with git' "$rigTmp/w1.out" 2> /dev/null || : )" "1"
+rigAssert "the rule is named"  "$( grep -c 'no run writes a source tree with git' "$rigTmp/w1.out" 2> /dev/null || : )" "1"
 
 echo "-- 2. the same write is refused through a wrapper --"
 rigAssert "a shell function in the call" "$( rigTry r1 'g(){ git -C '"$rigSource"' reset --hard HEAD ; } ; g' 'git write (reset)' )" "1:none"
@@ -102,7 +102,7 @@ printf '#!/bin/sh\ngit -C %s reset --hard HEAD\n' "$rigSource" > "$rigTmp/ws/wra
 chmod +x "$rigTmp/ws/wrap-reset.sh"
 rigAssert "a wrapper script that calls git" "$( rigTry r2 "$rigTmp/ws/wrap-reset.sh" 'git write (reset)' )" "1:none"
 rigAssert "git -C naming the tree"          "$( rigTry r3 "git -C $rigSource checkout -- ." 'git write (checkout)' )" "1:none"
-rigAssert "git run from inside the tree"    "$( rm -f "$rigTmp/ws/mark.r4" ; rigCall r4 'git reset --hard HEAD ; touch '"$rigTmp"'/ws/mark.r4' "$rigSource" ; printf '%s:%s' "$( LC_ALL=C grep -c 'git write (reset)' "$rigTmp/r4.out" 2> /dev/null || : )" "$( [ -f "$rigTmp/ws/mark.r4" ] && printf ran || printf none )" )" "1:none"
+rigAssert "git run from inside the tree"    "$( rm -f "$rigTmp/ws/mark.r4" ; rigCall r4 'git reset --hard HEAD ; touch '"$rigTmp"'/ws/mark.r4' "$rigSource" ; printf '%s:%s' "$( grep -c 'git write (reset)' "$rigTmp/r4.out" 2> /dev/null || : )" "$( [ -f "$rigTmp/ws/mark.r4" ] && printf ran || printf none )" )" "1:none"
 
 echo "-- 3. the read-only forms still run (the control) --"
 rigAssert "git status"     "$( rigRuns c1 "git -C $rigSource status --porcelain" 'git write (' )" "0:ran"
@@ -117,7 +117,7 @@ rigAssert "a write in a temp folder"  "$( rigRuns o1 "git -C $rigPlain checkout 
 rigAssert "a write in the store"      "$( rigRuns o2 "git -C $rigTmp/ws/.local/agents/team-data-root checkout -- . 2>&1 || true" 'git write (' )" "0:ran"
 
 echo "-- 5. the stop is recorded in the audit log and the session thread --"
-LC_ALL=C grep -q 'stopped a git reset over a source tree' "$rigTmp/audit.log" 2> /dev/null && rigAudit=found || rigAudit=none
+grep -q 'stopped a git reset over a source tree' "$rigTmp/audit.log" 2> /dev/null && rigAudit=found || rigAudit=none
 rigAssert "the audit log carries the stop"                "$rigAudit" "found"
 LC_ALL=C grep -q "STOPPED: a git reset over a source tree ($rigSource)" "$rigTmp/ws/.local/agents/sessions/rig-session/session.chat" 2> /dev/null && rigChat=found || rigChat=none
 rigAssert "the session thread carries the stop"           "$rigChat" "found"

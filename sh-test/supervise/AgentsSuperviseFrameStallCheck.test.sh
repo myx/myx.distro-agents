@@ -89,7 +89,7 @@ rigScanWith(){ ## NAME=value words...
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" "$@" \
 		bash "$rigFn" --supervise-scan --workspace "$rigWs" 2>&1
 }
-rigKindOf(){ printf '%s\n' "$rigOut" | LC_ALL=C awk -v want="$1" -v run="$2" '$1 == want && $3 == run' ; } ## kind, run id -- its lines
+rigKindOf(){ printf '%s\n' "$rigOut" | awk -v want="$1" -v run="$2" '$1 == want && $3 == run' ; } ## kind, run id -- its lines
 
 ## The rig's runs: a pushed frame unmoved for two hours above an open one; a base frame alone for two hours; a pushed
 ## frame moved a minute ago; and the same unmoved push whose own list holds a pending awaited contribution.
@@ -112,45 +112,45 @@ sleep 2
 rigOut="$( rigScan )"
 
 echo "-- 1. a frame above a live frame, unmoved past the bound, is frame-stall with open=1 --"
-rigAssert "the unmoved upper frame reads frame-stall" "$( rigKindOf frame-stall rigupper | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 1
-rigAssert "naming its routine and open=1" "$( rigKindOf frame-stall rigupper | LC_ALL=C awk '{ print $5, $NF ; }' )" "rig-top.routine.md open=1"
+rigAssert "the unmoved upper frame reads frame-stall" "$( rigKindOf frame-stall rigupper | wc -l | LC_ALL=C tr -d ' ' )" 1
+rigAssert "naming its routine and open=1" "$( rigKindOf frame-stall rigupper | awk '{ print $5, $NF ; }' )" "rig-top.routine.md open=1"
 
 echo "-- 2. a base frame is never frame-stall --"
-rigAssert "the two-hour base frame reads no frame-stall" "$( rigKindOf frame-stall rigbase0 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "the two-hour base frame reads no frame-stall" "$( rigKindOf frame-stall rigbase0 | wc -l | LC_ALL=C tr -d ' ' )" 0
 
 echo "-- 3. a move clears it --"
-rigAssert "the frame moved a minute ago reads no frame-stall" "$( rigKindOf frame-stall rigmoved | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "the frame moved a minute ago reads no frame-stall" "$( rigKindOf frame-stall rigmoved | wc -l | LC_ALL=C tr -d ' ' )" 0
 
 echo "-- 4. a frame held on an awaited contribution is held --"
-rigAssert "the unmoved frame with an awaited item pending reads no frame-stall" "$( rigKindOf frame-stall righeld0 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "the unmoved frame with an awaited item pending reads no frame-stall" "$( rigKindOf frame-stall righeld0 | wc -l | LC_ALL=C tr -d ' ' )" 0
 
 echo "-- 5. every live run with a stack reads one frame line --"
 rigAssert "the four runs each read one frame line" \
-	"$( for rigOne in rigupper rigbase0 rigmoved righeld0 ; do rigKindOf frame "$rigOne" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 1 "
+	"$( for rigOne in rigupper rigbase0 rigmoved righeld0 ; do rigKindOf frame "$rigOne" | wc -l | LC_ALL=C tr -d ' ' ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 1 "
 rigAssert "the base frame's line reads open=0, the upper frame's open=1" \
 	"$( rigKindOf frame rigbase0 | LC_ALL=C grep -o 'open=[0-9]*' ):$( rigKindOf frame rigupper | LC_ALL=C grep -o 'open=[0-9]*' )" "open=0:open=1"
 
 echo "-- 6. a frame's age reads a constant bound, never the run-silence bound --"
 rigOut="$( rigScan )"
 rigAssert "a frame unmoved 900s, open=1, reads no frame-stall at the constant frame bound" \
-	"$( rigKindOf frame-stall rigframe | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+	"$( rigKindOf frame-stall rigframe | wc -l | LC_ALL=C tr -d ' ' )" 0
 rigOut="$( rigScanWith MDAT_SUPERVISE_STALL_SECONDS=100 )"
 rigAssert "the same frame reads no frame-stall with the run-silence bound at 100s" \
-	"$( rigKindOf frame-stall rigframe | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+	"$( rigKindOf frame-stall rigframe | wc -l | LC_ALL=C tr -d ' ' )" 0
 rigAssert "and the run's own stall line does fire at that 100s bound, so the setting took effect" \
-	"$( rigKindOf stall rigframe | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 1
+	"$( rigKindOf stall rigframe | wc -l | LC_ALL=C tr -d ' ' )" 1
 rigOut="$( rigScanWith MDAT_SUPERVISE_STALL_SECONDS=7200 )"
 rigAssert "a frame unmoved 7200s still reads frame-stall, however far the run-silence bound is pushed" \
-	"$( rigKindOf frame-stall rigupper | LC_ALL=C awk '{ print $5, $NF ; }' )" "rig-top.routine.md open=1"
+	"$( rigKindOf frame-stall rigupper | awk '{ print $5, $NF ; }' )" "rig-top.routine.md open=1"
 
 echo "-- 7. a frame pushed twice is frame-repeat, a frame pushed once is not --"
 rigOut="$( rigScan )"
 rigAssert "the twice-pushed frame reads one frame-repeat" \
-	"$( rigKindOf frame-repeat rigtwice | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 1
+	"$( rigKindOf frame-repeat rigtwice | wc -l | LC_ALL=C tr -d ' ' )" 1
 rigAssert "naming its routine and repeat=2" \
-	"$( rigKindOf frame-repeat rigtwice | LC_ALL=C awk '{ print $5, $NF ; }' )" "rig-top.routine.md repeat=2"
+	"$( rigKindOf frame-repeat rigtwice | awk '{ print $5, $NF ; }' )" "rig-top.routine.md repeat=2"
 rigAssert "the frame pushed once reads none" \
-	"$( rigKindOf frame-repeat rigonce0 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+	"$( rigKindOf frame-repeat rigonce0 | wc -l | LC_ALL=C tr -d ' ' )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SUPERVISE FRAME STALL CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

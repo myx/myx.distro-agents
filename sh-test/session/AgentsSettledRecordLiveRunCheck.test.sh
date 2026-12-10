@@ -90,14 +90,14 @@ rigRead(){ ## session -- the state word the tooling wrote for it, in rigState; t
 	rigRc=0
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash "$rigTool" "$rigOp" --one --session-id "$1" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
-	rigState="$( LC_ALL=C sed -n 's/^state: //p' "$rigStores/$1/control/state" 2> /dev/null | LC_ALL=C sed -n '1p' )"
+	rigState="$( sed -n 's/^state: //p' "$rigStores/$1/control/state" 2> /dev/null | sed -n '1p' )"
 }
 
 ## Stand-ins: real processes of this rig, each kept with when it began.
 sleep 900 > /dev/null 2>&1 < /dev/null & rigPidA=$!
 rigProcNote "$rigPidA" ; rigStarted="$rigStarted $rigPidA"
 disown "$rigPidA" 2> /dev/null || :
-rigStartA="$( LC_ALL=C ps -o lstart= -p "$rigPidA" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+rigStartA="$( LC_ALL=C ps -o lstart= -p "$rigPidA" 2> /dev/null | awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 [ -n "$rigStartA" ] || rigRefuse "the stand-in did not start, so nothing below would be measured"
 
 rigSettled="settled-$rigTag" ; rigSettledRun="settledrun-$rigTag" ; rigDeadRun="deadrun-$rigTag"

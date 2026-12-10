@@ -70,15 +70,15 @@ rigCase(){ ## name
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
-rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p ; }
+rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p ; }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
 }
 rigScreenHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | grep -c -F -- "$2" || :
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- 1. the folder stands in Configuration, behind Server Keys, a part of .local --"
@@ -88,7 +88,7 @@ at @configuration
 rowids ids
 RIGSCRIPT
 rigAssert "Configuration holds Installed Subsystems among the rows it always holds, behind the checker and the keys" "$( rigVal ids | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -x -e .. -e checker -e keys -e subsystems | LC_ALL=C tr '\n' ' ' )" ".. checker keys subsystems "
-rigAssert "the python of the folder is a part of .local, which the screen names among the parts it loads from there" "$( [ -f "$rigPart" ] && echo part ) $( LC_ALL=C grep -c -F 'LocalManagerScreen.Subsystems.py' "$rigScreen" )" "part 1"
+rigAssert "the python of the folder is a part of .local, which the screen names among the parts it loads from there" "$( [ -f "$rigPart" ] && echo part ) $( grep -c -F 'LocalManagerScreen.Subsystems.py' "$rigScreen" )" "part 1"
 
 rigCase nopart
 rigRealScreen="$rigScreen"
@@ -99,7 +99,7 @@ mkdir -p "$rigTmp/tree/myx/myx.distro-agents/sh-lib/manager" "$rigTmp/tree/myx/m
 cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/"*.py "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/"*.awk "$rigTmp/tree/myx/myx.distro-agents/sh-lib/manager/" 2> /dev/null
 ## The agents list anchors a part of its own after the one left out; an anchor naming an absent part is refused by name, so a tree with
 ## no such part names it nowhere: the anchor comes off, and that part loads in its list's own order.
-LC_ALL=C sed -e 's/ LocalManagerScreen\.Subsystems\.py / /' -e 's/ LocalManagerScreen\.Subsystems\.py$//' -e 's/ after$//' -e 's/ before$//' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/screen-parts.list" > "$rigTmp/tree/myx/myx.distro-agents/sh-lib/config/screen-parts.list"
+sed -e 's/ LocalManagerScreen\.Subsystems\.py / /' -e 's/ LocalManagerScreen\.Subsystems\.py$//' -e 's/ after$//' -e 's/ before$//' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/screen-parts.list" > "$rigTmp/tree/myx/myx.distro-agents/sh-lib/config/screen-parts.list"
 for rigLocalFile in "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/"*.py "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/"*.awk ; do
 	[ -f "$rigLocalFile" ] || continue
 	[ "${rigLocalFile##*/}" != "LocalManagerScreen.Subsystems.py" ] || continue
@@ -133,10 +133,10 @@ cells r6 9 85 119
 cells r7 10 85 119
 cells r10 14 85 119
 RIGSCRIPT
-rigAssert "the operation was asked for the list, once, and nothing else of the operations of this folder" "$( rigCalled --manager-subsystem-list ) $( LC_ALL=C grep -c -F -e 'subsystem-run' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0"
+rigAssert "the operation was asked for the list, once, and nothing else of the operations of this folder" "$( rigCalled --manager-subsystem-list ) $( grep -c -F -e 'subsystem-run' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0"
 rigAssert "in the order of the operation, Update All first, a command under each subsystem that is offered one (Update for an installed one, the console's own among them), none under .local and system" "$( rigVal ids )" ".. all:update .local system deploy deploy:update deploy:uninstall source source:install remote remote:update remote:uninstall agents agents:update"
-rigAssert "each subsystem shows its state at the end of its row, after the mark Enter opens the installer on" "[$( rigVal r2 | LC_ALL=C sed 's/  */ /g' )][$( rigVal r4 | LC_ALL=C sed 's/  */ /g' )][$( rigVal r6 | LC_ALL=C sed 's/  */ /g' )][$( rigVal r10 | LC_ALL=C sed 's/  */ /g' )]" "[ .local installed][ deploy... installed][ source... not installed][ agents... installed]"
-rigAssert "a command stands set in by two under its subsystem" "[$( rigVal r5 | LC_ALL=C sed 's/ *$//' )][$( rigVal r7 | LC_ALL=C sed 's/ *$//' )] [$( rigVal r1 | LC_ALL=C sed 's/^ *//; s/ *$//' )][$( rigVal r3 | LC_ALL=C sed 's/ *$//' )]" "[   Uninstall...][   Install...] [Update All...][   Update...]"
+rigAssert "each subsystem shows its state at the end of its row, after the mark Enter opens the installer on" "[$( rigVal r2 | sed 's/  */ /g' )][$( rigVal r4 | sed 's/  */ /g' )][$( rigVal r6 | sed 's/  */ /g' )][$( rigVal r10 | sed 's/  */ /g' )]" "[ .local installed][ deploy... installed][ source... not installed][ agents... installed]"
+rigAssert "a command stands set in by two under its subsystem" "[$( rigVal r5 | sed 's/ *$//' )][$( rigVal r7 | sed 's/ *$//' )] [$( rigVal r1 | sed 's/^ *//; s/ *$//' )][$( rigVal r3 | sed 's/ *$//' )]" "[   Uninstall...][   Install...] [Update All...][   Update...]"
 
 echo "-- 3. the left pane --"
 rigCase pane
@@ -188,8 +188,8 @@ turn
 get cancelled
 RIGSCRIPT
 rigAssert "the selection is on the command of deploy" "$( rigVal on.selected )" "deploy:uninstall"
-rigAssert "Enter asks first: a dialog titled by the command, which holds what it runs and by which operation" "$( rigVal asked.dialogTitle ) / $( rigVal asked.dialogHolds | LC_ALL=C grep -c -F -e 'uninstall deploy' )" "Uninstall deploy / 1"
-rigAssert "Esc closes it, and Cancel does: no dialog is left, and nothing was run in all" "[$( rigVal esc.dialog )][$( rigVal cancelled.dialog )] $( LC_ALL=C grep -c -F -e 'subsystem-run' "$MANAGER_SCREEN_RIG/calls" || : )" "[][] 0"
+rigAssert "Enter asks first: a dialog titled by the command, which holds what it runs and by which operation" "$( rigVal asked.dialogTitle ) / $( rigVal asked.dialogHolds | grep -c -F -e 'uninstall deploy' )" "Uninstall deploy / 1"
+rigAssert "Esc closes it, and Cancel does: no dialog is left, and nothing was run in all" "[$( rigVal esc.dialog )][$( rigVal cancelled.dialog )] $( grep -c -F -e 'subsystem-run' "$MANAGER_SCREEN_RIG/calls" || : )" "[][] 0"
 rigCase run
 rigScript <<'RIGSCRIPT'
 root subsystems
@@ -229,7 +229,7 @@ wait follow 30
 turn
 get ended
 RIGSCRIPT
-rigAssert "the selection is on the Update of deploy; Enter asks first, titled by the command, and holds the option of the local tools it runs" "$( rigVal on.selected ) / $( rigVal asked.dialogTitle ) / $( rigVal asked.dialogHolds | LC_ALL=C grep -c -F -e 'update deploy' )" "deploy:update / Update deploy / 1"
+rigAssert "the selection is on the Update of deploy; Enter asks first, titled by the command, and holds the option of the local tools it runs" "$( rigVal on.selected ) / $( rigVal asked.dialogTitle ) / $( rigVal asked.dialogHolds | grep -c -F -e 'update deploy' )" "deploy:update / Update deploy / 1"
 rigAssert "Run runs the operation with exactly those words" "$( rigCalled '--manager-subsystem-run update deploy' )" "1"
 rigCase updateall
 rigScript <<'RIGSCRIPT'
@@ -264,7 +264,7 @@ keys ENTER
 turn
 get on
 RIGSCRIPT
-rigAssert "Enter on .local, which has no command, opens no dialog and runs nothing" "[$( rigVal on.dialog )] $( rigVal on.selected ) $( LC_ALL=C grep -c -F -e 'subsystem-run' "$MANAGER_SCREEN_RIG/calls" || : )" "[] .local 0"
+rigAssert "Enter on .local, which has no command, opens no dialog and runs nothing" "[$( rigVal on.dialog )] $( rigVal on.selected ) $( grep -c -F -e 'subsystem-run' "$MANAGER_SCREEN_RIG/calls" || : )" "[] .local 0"
 
 echo "-- 6. a subsystem selected shows its repository and its README --"
 rigCase read
@@ -280,7 +280,7 @@ wait view 30
 turn
 show s
 RIGSCRIPT
-rigAssert "selecting a subsystem reads it whole: --manager-subsystem-read deploy, once, and no command was run" "$( rigCalled '--manager-subsystem-read deploy' ) $( LC_ALL=C grep -c -F -e 'subsystem-run' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0"
+rigAssert "selecting a subsystem reads it whole: --manager-subsystem-read deploy, once, and no command was run" "$( rigCalled '--manager-subsystem-read deploy' ) $( grep -c -F -e 'subsystem-run' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0"
 rigAssert "the left pane then holds the repository it is pulled from, and the README rendered" "$( rigScreenHolds s 'git@github.com:myx/myx.distro-deploy.git' ) $( rigScreenHolds s 'The deploy side' )" "1 1"
 
 printf '\nTOTAL: %d passed, %d failed\n' "$rigPassCount" "$rigFailCount"

@@ -35,11 +35,11 @@ rigShell(){ ## script: run with the include loaded, as the rig session, its trac
 echo "-- 1. a hundred tool calls run no helper in a subshell --"
 rigShell 'set -x ; i=0 ; while [ $i -lt 100 ] ; do AgentsTranscriptToolStart Read ; AgentsTranscriptToolDone Read "{}" "ok $i" mcp ; i=$(( i + 1 )) ; done' 2> "$rigTmp/trace" > /dev/null
 rigAssert "helper calls inside a subshell, in a hundred calls" \
-	"$( LC_ALL=C grep -cE '^\+\+[+]*:[^:]*: AgentsTranscript(SessionKey|BaseTool|OutcomeOf|SessionDir|Base|Path)( |$)' "$rigTmp/trace" )" 0
+	"$( grep -cE '^\+\+[+]*:[^:]*: AgentsTranscript(SessionKey|BaseTool|OutcomeOf|SessionDir|Base|Path)( |$)' "$rigTmp/trace" )" 0
 
 echo "-- 2. the tool lines still land --"
-rigAssert "tool lines in the transcript" "$( LC_ALL=C grep -c ' TOOL Read ' "$rigLog" )" 100
-rigAssert "each with its outcome" "$( LC_ALL=C grep -c ' TOOL Read.* -> ok' "$rigLog" )" 100
+rigAssert "tool lines in the transcript" "$( grep -c ' TOOL Read ' "$rigLog" )" 100
+rigAssert "each with its outcome" "$( grep -c ' TOOL Read.* -> ok' "$rigLog" )" 100
 
 echo "-- 3. control: the printing forms --"
 rigAssert "the session key prints" "$( rigShell 'AgentsTranscriptSessionKey' 2> /dev/null )" "$rigSession"

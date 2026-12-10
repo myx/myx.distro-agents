@@ -38,8 +38,8 @@ rigRow(){ ## contact id -- the row of --find-contact
 	( cd "$rigTmp/ws" && env -i PATH=/usr/bin:/bin:/opt/homebrew/bin HOME="$rigTmp" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" \
 		bash "$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh" --find-contact "$1" 2> /dev/null )
 }
-rigAssert "a record with a tier: its own tier is the last column" "$( rigRow rig-admin | LC_ALL=C awk -F'\t' '{ print NF ":" $9 ; }' )" "9:tier-admin"
-rigAssert "a record with none: a dash" "$( rigRow rig-plain | LC_ALL=C awk -F'\t' '{ print NF ":" $9 ; }' )" "9:-"
+rigAssert "a record with a tier: its own tier is the last column" "$( rigRow rig-admin | awk -F'\t' '{ print NF ":" $9 ; }' )" "9:tier-admin"
+rigAssert "a record with none: a dash" "$( rigRow rig-plain | awk -F'\t' '{ print NF ":" $9 ; }' )" "9:-"
 
 echo "-- 2. the mark --"
 rigMark(){ ## line -- the line as the sender mark returns it

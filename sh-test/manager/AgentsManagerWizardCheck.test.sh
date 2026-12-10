@@ -71,26 +71,26 @@ rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace as 
 	cat "$rigTmp/out" "$rigTmp/err" >> "$rigTmp/all"
 }
 rigRunIn(){ rigIn="$1" ; shift ; rigRun "$@" ; rigIn="" ; }
-rigTroubles(){ LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : ; }
+rigTroubles(){ LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || : ; }
 rigFlat(){ LC_ALL=C tr '\t' ' ' < "$1" | LC_ALL=C tr '\n' '/' ; }
 rigRows(){ ## pattern -- the rows of the last output whose first fields start with the pattern, TAB written a blank, one a line
 	LC_ALL=C tr '\t' ' ' < "$rigTmp/out" | LC_ALL=C grep -E -- "$1" | LC_ALL=C tr '\n' '/'
 }
 rigHolds(){ ## file, text -- how many lines of the file are that text, whole
-	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 rigNone(){ ## file, text -- how many lines of the file hold the text anywhere
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 rigLeak(){ ## -- how many times the credential stands whole in all that the calls printed
-	LC_ALL=C grep -c -F -- "$rigSecret" "$rigTmp/all" || :
+	grep -c -F -- "$rigSecret" "$rigTmp/all" || :
 }
 
 echo "-- 1. the read of the CLI service's wizard --"
 rigRun --manager-wizard-read cli-service
 rigAssert "the call ends 0, with no error and no warning" "$rigRc $( rigTroubles )" "0 0"
-rigAssert "the ten services of a preset, in the owner's order" "$( LC_ALL=C awk -F'\t' '$1 == "option" && $2 == "cli-service" { printf "%s ", $3 ; }' "$rigTmp/out" )" "claude copilot grok gemini scaleway standard-v1 deepseek local claude-native copilot-native grok-native "
-rigAssert "the five efforts, and the presets there are" "$( LC_ALL=C awk -F'\t' '$1 == "option" && $2 == "effort" { printf "%s ", $3 ; }' "$rigTmp/out" ) / $( LC_ALL=C awk -F'\t' '$1 == "option" && $2 == "preset" { printf "%s ", $3 ; }' "$rigTmp/out" )" "unset none low normal high  / base ext "
+rigAssert "the ten services of a preset, in the owner's order" "$( awk -F'\t' '$1 == "option" && $2 == "cli-service" { printf "%s ", $3 ; }' "$rigTmp/out" )" "claude copilot grok gemini scaleway standard-v1 deepseek local claude-native copilot-native grok-native "
+rigAssert "the five efforts, and the presets there are" "$( awk -F'\t' '$1 == "option" && $2 == "effort" { printf "%s ", $3 ; }' "$rigTmp/out" ) / $( awk -F'\t' '$1 == "option" && $2 == "preset" { printf "%s ", $3 ; }' "$rigTmp/out" )" "unset none low normal high  / base ext "
 rigAssert "the credentials each service reads, from its harness leg" "$( rigRows '^credential (claude|grok) ' )" "credential claude ANTHROPIC_API_KEY/credential claude CLAUDE_CODE_OAUTH_TOKEN/credential grok XAI_API_KEY/"
 rigAssert "what a preset holds: its service, its model, a credential in its one form; and what an extending preset holds" "$( rigRows '^preset (base|ext) ' | LC_ALL=C tr '/' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' '/' )" "preset base ANTHROPIC_API_KEY secret-set $( rigMask "$rigSecret" )/preset base PRESET_CLI_SERVICE set claude/preset base PRESET_MODEL_OR_MACRO set normal/preset ext PRESET_EXTEND set base/"
 rigAssert "what the team holds: its three tiers (none), and no CLI service of its own" "$( rigRows '^current|^team ' )" "team SPAWN_TIER_LOW missing -/team SPAWN_TIER_NORMAL missing -/team SPAWN_TIER_HIGH missing -/"
@@ -109,7 +109,7 @@ rigRunIn "PRESET_MODEL_OR_MACRO"$'\t' --manager-wizard-apply cli-service --prese
 rigAssert "an empty value takes a key out: removed, the key gone from the block, the others standing" "$rigRc $( rigFlat "$rigTmp/out" ) $( rigNone "$rigAgents/preset-fresh.agent.env" PRESET_MODEL_OR_MACRO ) $( rigHolds "$rigAgents/preset-fresh.agent.env" PRESET_EFFORT=high )" "0 removed preset-fresh PRESET_MODEL_OR_MACRO/ 0 1"
 rigSumBefore="$( cksum "$rigAgents/preset-fresh.agent.env" "$rigTeam" )"
 rigRunIn "PRESET_EFFORT"$'\t'"medium"$'\n'"SPAWN_TIER_LOW"$'\t'"fresh" --manager-wizard-apply cli-service --preset fresh
-rigAssert "a value the preset's check refuses stops the rest, says so without the value, and the file stays: the tier after it was not written" "$rigRc $( [ "$( cksum "$rigAgents/preset-fresh.agent.env" "$rigTeam" )" = "$rigSumBefore" ] && echo same ) $( LC_ALL=C grep -c -F -- 'medium' "$rigTmp/err" || : ) $( LC_ALL=C grep -c -F -- 'PRESET_EFFORT was not written to preset-fresh' "$rigTmp/err" )" "1 same 0 1"
+rigAssert "a value the preset's check refuses stops the rest, says so without the value, and the file stays: the tier after it was not written" "$rigRc $( [ "$( cksum "$rigAgents/preset-fresh.agent.env" "$rigTeam" )" = "$rigSumBefore" ] && echo same ) $( grep -c -F -- 'medium' "$rigTmp/err" || : ) $( grep -c -F -- 'PRESET_EFFORT was not written to preset-fresh' "$rigTmp/err" )" "1 same 0 1"
 rigRunIn "PRESET_EFFORT"$'\t'"low"$'\n'"COPILOT_GITHUB_TOKEN"$'\t'"x" --manager-wizard-apply cli-service --preset fresh
 rigAssert "a credential that the preset's service does not read is refused by the check, the rows above it standing" "$rigRc $( rigFlat "$rigTmp/out" )" "1 set preset-fresh PRESET_EFFORT/"
 rigRunIn "SPAWN_TIER_HIGH"$'\t'"no-such-preset" --manager-wizard-apply cli-service --preset fresh
@@ -149,7 +149,7 @@ ln -s "$rigKey" "$rigHome/.ssh/linked"
 rigBad=""
 for rigOne in "user.email"$'\t'"not-an-address" "user.email"$'\t'"a@b@c" "ssh-key"$'\t'".ssh/id_ed25519" "ssh-key"$'\t'"$rigHome/.ssh/none" "ssh-key"$'\t'"$rigHome/.ssh/linked" "ssh-key"$'\t'"$rigHome/.ssh/id;ed25519" "ssh-key"$'\t'"$rigHome/.ssh/a b" "user.name"$'\t'"two"$'\r'"lines" "core.editor"$'\t'"evil" ; do
 	rigRunIn "$rigOne"$'\n' --manager-wizard-apply git-settings
-	[ "$rigRc" = 1 ] && [ "$(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" = 0 ] && [ "$( cksum < "$rigHome/.gitconfig" )" = "$rigGitBefore" ] || rigBad="$rigBad [$( printf '%s' "$rigOne" | LC_ALL=C tr '\t\r' '  ' )]"
+	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] && [ "$( cksum < "$rigHome/.gitconfig" )" = "$rigGitBefore" ] || rigBad="$rigBad [$( printf '%s' "$rigOne" | LC_ALL=C tr '\t\r' '  ' )]"
 done
 rigRunIn "user.name"$'\t'"a"$'\n'"user.name"$'\t'"b"$'\n' --manager-wizard-apply git-settings
 [ "$rigRc" = 1 ] && [ "$( cksum < "$rigHome/.gitconfig" )" = "$rigGitBefore" ] || rigBad="$rigBad [a field twice]"
@@ -162,14 +162,14 @@ rigRunIn "" --manager-wizard-apply no-such-wizard
 rigAssert "and for the apply" "$rigRc $( rigNone "$rigTmp/err" no-such-wizard )" "1 0"
 rigPre=(MDAT_SPAWN_AGENT=magic-coordinator)
 rigBad=""
-rigRun --manager-wizard-read cli-service ; [ "$rigRc" = 1 ] && [ "$(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [read]"
+rigRun --manager-wizard-read cli-service ; [ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [read]"
 rigRunIn "PRESET_EFFORT"$'\t'"low" --manager-wizard-apply cli-service --preset fresh ; [ "$rigRc" = 1 ] || rigBad="$rigBad [apply]"
 rigAssert "a member's session is refused both, magic-coordinator's too" "${rigBad:- all refused}" " all refused"
 rigPre=()
 rigBad=""
 for rigOne in "--manager-wizard-read <cli-service|git-settings>" "--manager-wizard-apply cli-service --preset <name>" "--manager-wizard-apply git-settings" ; do
-	LC_ALL=C grep -q -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOne]"
-	LC_ALL=C grep -q -x -F -- "		$rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOne]"
+	grep -q -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOne]"
+	grep -q -x -F -- "		$rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOne]"
 done
 rigAssert "each has its syntax line and its help entry" "${rigBad:- all paired}" " all paired"
 

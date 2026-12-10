@@ -95,10 +95,10 @@ rigScan(){ ## extra NAME=value words...
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" "$@" \
 		bash "$rigFn" --supervise-scan --workspace "$rigWs" 2>&1
 }
-rigKind(){ printf '%s\n' "$rigOut" | LC_ALL=C awk -v want="$1" '$1 == want' ; }   ## kind -- its lines
-rigKindHas(){ rigKind "$1" | LC_ALL=C grep -c -F -- "$2" ; }                    ## kind, text -- lines holding it
-rigStallLine(){ printf '%s\n' "$rigOut" | LC_ALL=C awk -v want="$1" '$1 == "stall" && $3 == want { print ; exit ; }' ; } ## run id -- its stall line
-rigRunWord(){ printf '%s\n' "$rigOut" | LC_ALL=C awk -v want="$1" -v at="$2" '$1 == "run" && $3 == want { print $at ; exit ; }' ; }
+rigKind(){ printf '%s\n' "$rigOut" | awk -v want="$1" '$1 == want' ; }   ## kind -- its lines
+rigKindHas(){ rigKind "$1" | grep -c -F -- "$2" ; }                    ## kind, text -- lines holding it
+rigStallLine(){ printf '%s\n' "$rigOut" | awk -v want="$1" '$1 == "stall" && $3 == want { print ; exit ; }' ; } ## run id -- its stall line
+rigRunWord(){ printf '%s\n' "$rigOut" | awk -v want="$1" -v at="$2" '$1 == "run" && $3 == want { print $at ; exit ; }' ; }
 
 ## THE RIG'S RUNS. A run silent in its Wait for an hour with two items still pending is the stall. Its controls are that
 ## silence with nothing pending, and that pending work inside the bound. One run is working rather than waiting, so the
@@ -140,7 +140,7 @@ echo "-- 1. a run waiting past the bound with items pending reads stall --"
 rigOut="$( rigScan )"
 rigAssert "the waiting run with pending items is a stall" "$( rigKindHas stall 'rigstall' )" "1"
 rigAssert "and the line carries its age, its pending count and its item" \
-	"$( rigStallLine rigstall | LC_ALL=C grep -o -e 'age=60m' -e 'pending=2' -e 'plan: Run the checks you touch' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "3"
+	"$( rigStallLine rigstall | LC_ALL=C grep -o -e 'age=60m' -e 'pending=2' -e 'plan: Run the checks you touch' | wc -l | LC_ALL=C tr -d ' ' )" "3"
 rigAssert "and the run itself still reads as a run, waiting" "$( rigRunWord rigstall 5 )" "waiting"
 
 echo "-- 2. the controls: nothing pending, and inside the bound --"
@@ -152,8 +152,8 @@ rigAssert "at the default ten minutes the working run is stuck" "$( rigRunWord r
 rigAssert "and it is a stall too, its items being pending" "$( rigKindHas stall 'rigbusy' )" "1"
 rigOut="$( rigScan MDAT_SUPERVISE_STALL_SECONDS=7200 )"
 rigAssert "at two hours the same run is active" "$( rigRunWord rigbusy 5 )" "active"
-rigAssert "and no run is stuck" "$( rigKind run | LC_ALL=C grep -c ' stuck ' )" "0"
-rigAssert "and no run is a stall" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^stall ' )" "0"
+rigAssert "and no run is stuck" "$( rigKind run | grep -c ' stuck ' )" "0"
+rigAssert "and no run is a stall" "$( printf '%s\n' "$rigOut" | grep -c '^stall ' )" "0"
 rigOut="$( rigScan MDAT_SUPERVISE_STALL_SECONDS=120 )"
 rigAssert "at two minutes the five-minute wait is a stall" "$( rigKindHas stall 'rigfresh' )" "1"
 rigAssert "with its age on the line" "$( rigKindHas stall 'age=5m' )" "1"

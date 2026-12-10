@@ -45,7 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigHolds(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
@@ -55,7 +55,7 @@ rigHolds(){ ## file, text
 	esac
 }
 rigSourcesLine(){ ## file
-	LC_ALL=C sed -n 's/^# sources: //p' "$1" | head -1
+	sed -n 's/^# sources: //p' "$1" | head -1
 }
 
 rigScenarioDir="$rigTmp/scenario"
@@ -122,7 +122,7 @@ rigAssert "it is not dropped" \
 rigAssert "it is not carried forward once it is not named" "$( rigHolds "$rigScenarioDir/out" "ask:rig-clarified-001" )" "no"
 
 rigAssert "no request went anywhere but a Slack method" \
-	"$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+	"$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT UNWAIT EXPIRE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

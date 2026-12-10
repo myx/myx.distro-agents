@@ -34,7 +34,7 @@ rigOp(){ ## op and arguments... -- its stdout, then its exit code on the last li
 echo "-- 1. a caller with no member reads the item --"
 rigGot="$( rigOp --get-vault-item rig-vault-read )"
 rigAssert "its first line is printed" "$( printf '%s\n' "$rigGot" | sed -n 1p )" "---"
-rigAssert "with its text" "$( printf '%s\n' "$rigGot" | LC_ALL=C grep -c -F 'RIG-VAULT-READ' )" 1
+rigAssert "with its text" "$( printf '%s\n' "$rigGot" | grep -c -F 'RIG-VAULT-READ' )" 1
 rigAssert "and the read succeeds" "$( printf '%s\n' "$rigGot" | tail -1 )" "rc=0"
 
 echo "-- 2. control: an item that does not exist is still refused --"

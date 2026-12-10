@@ -70,7 +70,7 @@ rigAssert "the first serve holds the folder's lock" "$( [ -s "$rigFolder/thread.
 ) > "$rigTmp/serve2.out" 2> "$rigTmp/serve2.err"
 rigSecondRc=$?
 rigAssert "a second serve of the same folder returns 1 at once, and says a thread already runs" \
-	"$rigSecondRc:$( LC_ALL=C grep -c -F 'a second one is not started' "$rigTmp/serve2.err" 2> /dev/null || : )" "1:1"
+	"$rigSecondRc:$( grep -c -F 'a second one is not started' "$rigTmp/serve2.err" 2> /dev/null || : )" "1:1"
 rigAssert "and the first serve still runs" "$( kill -0 "$rigServe1" 2> /dev/null && printf alive )" "alive"
 
 echo "-- 2. a TERM ends a serving thread --"
@@ -94,12 +94,12 @@ rigStarted="$rigStarted $!"
 ## line that follows the lock by a moment is waited for, never asserted on the instant.
 rigLeft=150
 while [ "$rigLeft" -gt 0 ] && [ ! -s "$rigSch/thread.lock" ] ; do sleep 0.1 ; rigLeft=$(( rigLeft - 1 )) ; done
-rigSchThread="$( LC_ALL=C awk '{ print $1 ; }' "$rigSch/thread.lock" 2> /dev/null )"
+rigSchThread="$( awk '{ print $1 ; }' "$rigSch/thread.lock" 2> /dev/null )"
 rigStarted="$rigStarted $rigSchThread"
 rigLeft=150
-while [ "$rigLeft" -gt 0 ] && ! LC_ALL=C grep -q -F 'the thread runs as pid' "$rigSch/thread.log" 2> /dev/null ; do sleep 0.1 ; rigLeft=$(( rigLeft - 1 )) ; done
+while [ "$rigLeft" -gt 0 ] && ! grep -q -F 'the thread runs as pid' "$rigSch/thread.log" 2> /dev/null ; do sleep 0.1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "a first --intern-schedule --run takes the lock, and its own log says it serves" \
-	"$( [ -s "$rigSch/thread.lock" ] && printf held ):$( LC_ALL=C grep -c -F 'the thread runs as pid' "$rigSch/thread.log" 2> /dev/null || : )" "held:1"
+	"$( [ -s "$rigSch/thread.lock" ] && printf held ):$( grep -c -F 'the thread runs as pid' "$rigSch/thread.log" 2> /dev/null || : )" "held:1"
 (
 	cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/store" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
@@ -107,12 +107,12 @@ rigAssert "a first --intern-schedule --run takes the lock, and its own log says 
 ) > "$rigTmp/sch2.log" 2> "$rigTmp/sch2.err"
 rigSch2Rc=$?
 rigAssert "a second --intern-schedule --run on that folder ends at once with 1, and its own stderr names the holder" \
-	"$rigSch2Rc:$( LC_ALL=C grep -c -F 'a second one is not started' "$rigTmp/sch2.err" 2> /dev/null || : )" "1:1"
+	"$rigSch2Rc:$( grep -c -F 'a second one is not started' "$rigTmp/sch2.err" 2> /dev/null || : )" "1:1"
 kill -TERM "$rigSchThread" 2> /dev/null || :
 rigLeft=200
 while [ "$rigLeft" -gt 0 ] && kill -0 "$rigSchThread" 2> /dev/null ; do sleep 0.1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "a TERM ends that serving thread, and its log says how it ended" \
-	"$( kill -0 "$rigSchThread" 2> /dev/null && printf alive || printf gone ):$( LC_ALL=C grep -c -F 'ends: it was ended by TERM' "$rigSch/thread.log" 2> /dev/null || : )" "gone:1"
+	"$( kill -0 "$rigSchThread" 2> /dev/null && printf alive || printf gone ):$( grep -c -F 'ends: it was ended by TERM' "$rigSch/thread.log" 2> /dev/null || : )" "gone:1"
 rigAssert "and it gave its lock back" "$( [ -s "$rigSch/thread.lock" ] && printf held )" ""
 
 if [ "$rigFailCount" -ne 0 ] ; then

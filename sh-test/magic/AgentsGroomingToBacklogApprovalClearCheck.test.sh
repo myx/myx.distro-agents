@@ -67,7 +67,7 @@ rigItem parked task-rig-caller.md $'approved-by: human-owner\napproved-at: 2026-
 rigOp "$rigTmp/o3" --grooming-to-backlog --team-member magic-coordinator task-rig-caller.md --from-state:parked --owner-header-value rig \
 	'--header:upsert:approved-by:magic-architect (rig-session, 2026-09-29T10:00:00Z)'
 rigAssert "the move succeeds"                   "$( cat "$rigTmp/o3.rc" )" 0
-rigAssert "the caller's approved-by is kept"    "$( LC_ALL=C grep -c -x -F 'approved-by: magic-architect (rig-session, 2026-09-29T10:00:00Z)' "$rigData/board/backlog/task-rig-caller.md" )" 1
+rigAssert "the caller's approved-by is kept"    "$( grep -c -x -F 'approved-by: magic-architect (rig-session, 2026-09-29T10:00:00Z)' "$rigData/board/backlog/task-rig-caller.md" )" 1
 rigAssert "approved-at is untouched"            "$( rigCount task-rig-caller.md approved-at )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then

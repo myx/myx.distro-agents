@@ -33,7 +33,7 @@ rigPath="/usr/bin:/bin:/usr/sbin:/sbin"
 rigTable='*rig-flash*|1048576|32768|thinking:disabled|the rig service, a sentinel row'
 rigSentinel="rig-sentinel-$$-LEG-TOKEN"
 ## The command: how many leg variables the shell holds, then the control, the table and the credential.
-rigCmd='printf "legcount=%s\n" "$( env | LC_ALL=C grep -c "^HARNESS_" || : )" ; printf "control=[%s]\n" "${RIG_KEPT:-gone}" ; printf "table=[%s]\n" "${HARNESS_MODEL_TABLE:-none}" ; printf "token=[%s]\n" "${HARNESS_TOKEN_MAIN:-none}"'
+rigCmd='printf "legcount=%s\n" "$( env | grep -c "^HARNESS_" || : )" ; printf "control=[%s]\n" "${RIG_KEPT:-gone}" ; printf "table=[%s]\n" "${HARNESS_MODEL_TABLE:-none}" ; printf "token=[%s]\n" "${HARNESS_TOKEN_MAIN:-none}"'
 
 rigPassCount=0
 rigFailCount=0
@@ -56,7 +56,7 @@ rigCall(){ ## call name
 		> "$rigTmp/$1.out" 2> "$rigTmp/$1.err" || :
 }
 ## The command as the tool's JSON argument takes it: a quote and a backslash escaped.
-rigCmdEscaped="$( printf '%s' "$rigCmd" | LC_ALL=C awk '{ gsub( /\\/, "\\\\" ) ; gsub( /"/, "\\\"" ) ; printf "%s", $0 ; }' )"
+rigCmdEscaped="$( printf '%s' "$rigCmd" | awk '{ gsub( /\\/, "\\\\" ) ; gsub( /"/, "\\\"" ) ; printf "%s", $0 ; }' )"
 
 echo "-- 1. the call runs, and one variable that is no leg setting still reaches the command --"
 rigCall one
@@ -65,15 +65,15 @@ rigAssert "the control value reaches the command, so a command that inherited no
 
 echo "-- 2. none of the leg's settings reaches the command --"
 rigAssert "the command holds no HARNESS_ variable of the leg at all" \
-	"$( LC_ALL=C grep -o 'legcount=[0-9]*' "$rigTmp/one.out" | LC_ALL=C sed 's/legcount=//' )" 0
+	"$( LC_ALL=C grep -o 'legcount=[0-9]*' "$rigTmp/one.out" | sed 's/legcount=//' )" 0
 rigAssert "the leg's model table is not in the command's environment" \
-	"$( LC_ALL=C grep -c -F 'table=[none]' "$rigTmp/one.out" )" 1
+	"$( grep -c -F 'table=[none]' "$rigTmp/one.out" )" 1
 
 echo "-- 3. the leg's credential reaches neither the command nor the printed call --"
 rigAssert "the credential is not in the command's environment" \
-	"$( LC_ALL=C grep -c -F 'token=[none]' "$rigTmp/one.out" )" 1
+	"$( grep -c -F 'token=[none]' "$rigTmp/one.out" )" 1
 rigAssert "and nothing of the credential stands in what the call printed" \
-	"$( cat "$rigTmp/one.out" "$rigTmp/one.err" 2> /dev/null | LC_ALL=C grep -c -F -- "$rigSentinel" || : )" 0
+	"$( cat "$rigTmp/one.out" "$rigTmp/one.err" 2> /dev/null | grep -c -F -- "$rigSentinel" || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS BASH ENV CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

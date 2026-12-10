@@ -27,14 +27,14 @@ rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwner
 rigOwnerBoardReady
 
 ## The forms, as the section's own list items write them: `<word>: …` in backticks, the section ending at the next heading.
-rigForms="$( LC_ALL=C awk '
+rigForms="$( awk '
 	$0 == "## `condition` and `recheck-date`" { inSection = 1 ; next ; }
 	inSection && /^#/ { exit ; }
 	inSection && /^  - `(unmet|met|none): / { formText = $0 ; sub( /^  - `/, "", formText ) ; sub( /`.*$/, "", formText ) ; print formText ; }
 ' "$rigModel" )"
 rigAssert "the section names the three forms, unmet, met and none, once each" \
-	"$( printf '%s\n' "$rigForms" | LC_ALL=C sed 's/:.*//' | LC_ALL=C sort | tr '\n' ' ' )" "met none unmet "
-rigAssert "its Contents names the section" "$( LC_ALL=C grep -c -x -F -- '- `condition` and `recheck-date`' "$rigModel" || : )" 1
+	"$( printf '%s\n' "$rigForms" | sed 's/:.*//' | LC_ALL=C sort | tr '\n' ' ' )" "met none unmet "
+rigAssert "its Contents names the section" "$( grep -c -x -F -- '- `condition` and `recheck-date`' "$rigModel" || : )" 1
 
 ## One sample of each form on its own approved pending task, every placeholder filled, a recheck-date not yet due beside it.
 rigRow=0
@@ -42,7 +42,7 @@ while IFS= read -r rigForm ; do
 	[ -n "$rigForm" ] || continue
 	rigRow=$(( rigRow + 1 ))
 	{ printf '%s\n' '---' 'type: task' 'owner: rig' 'approved-by: human-owner (rig-session, 2026-01-01T00:00:00Z)'
-	  printf 'condition: %s\n' "$( printf '%s' "$rigForm" | LC_ALL=C sed 's/<[^>]*>/rig/g' )"
+	  printf 'condition: %s\n' "$( printf '%s' "$rigForm" | sed 's/<[^>]*>/rig/g' )"
 	  printf '%s\n' 'recheck-date: 2099-01-01 00:00 +0000' '---' '' '# a form sample' ; } | rigOwnerBoardLegacyPut "task-20260101T000${rigRow}Z-${rigForm%%:*}.md"
 done <<< "$rigForms"
 ## The start pass's own filter, in a workspace that keeps team data, its routine lookup stubbed to log the item and stop, so nothing is moved or started.
@@ -68,8 +68,8 @@ done
 ## The grooming routine writes the same forms: Block the unmet one, Unblock the met and none ones.
 rigFormOf(){ printf '%s\n' "$rigForms" | LC_ALL=C grep -m 1 -e "^$1: " || : ; }
 rigAssert "the grooming Block verb writes the unmet form" \
-	"$( LC_ALL=C grep -F -- '**Block**: `--grooming-to-blocked`' "$rigGrooming" | LC_ALL=C grep -c -F -- "\`condition: $( rigFormOf unmet )\`" || : )" 1
+	"$( LC_ALL=C grep -F -- '**Block**: `--grooming-to-blocked`' "$rigGrooming" | grep -c -F -- "\`condition: $( rigFormOf unmet )\`" || : )" 1
 rigAssert "the grooming Unblock verb writes the met and none forms" \
-	"$( LC_ALL=C grep -F -- '**Unblock**: `--grooming-to-pending`' "$rigGrooming" | LC_ALL=C grep -F -- "\`$( rigFormOf met )\`" | LC_ALL=C grep -c -F -- "\`$( rigFormOf none )\`" || : )" 1
+	"$( LC_ALL=C grep -F -- '**Unblock**: `--grooming-to-pending`' "$rigGrooming" | LC_ALL=C grep -F -- "\`$( rigFormOf met )\`" | grep -c -F -- "\`$( rigFormOf none )\`" || : )" 1
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ CONDITION CONVENTION CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "CONDITION_CONVENTION: OK ($rigPasses assertions, offline)"

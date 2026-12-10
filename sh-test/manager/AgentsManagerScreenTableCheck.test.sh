@@ -384,7 +384,7 @@ rigProbe="$( cd "$rigTmp" && "$rigPython" -I -B "$rigTmp/probe.py" "$rigScreen" 
 rigGot(){ ## name -- the value of the first `<name>=` line of the probe
 	printf '%s\n' "$rigProbe" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
-[ -n "$( rigGot gap2.11 )" ] || rigRefuse "the probe of the renderer gave nothing: $( printf '%s\n' "$rigProbe" | LC_ALL=C grep -e PROBE-FAILED -e Traceback -e Error | LC_ALL=C sed -n 1,3p )"
+[ -n "$( rigGot gap2.11 )" ] || rigRefuse "the probe of the renderer gave nothing: $( printf '%s\n' "$rigProbe" | LC_ALL=C grep -e PROBE-FAILED -e Traceback -e Error | sed -n 1,3p )"
 
 echo "-- 1. two spaces between the columns where the width allows, one where it does not --"
 rigAssert "two columns that fit with one space between and not with two: one space" "$( rigGot gap2.11 )" "[ NAME  KIND][ alpha one][ beta  two]"
@@ -398,7 +398,7 @@ rigAssert "with the lines not wrapped the width is not a limit: two spaces" "$( 
 
 echo "-- 2. a value that wraps: the other columns are reassessed, the row takes the fewest lines --"
 for rigCaseNumber in 1 2 3 4 ; do
-	rigAssert "case $rigCaseNumber: the lines the table takes and the lines of its cells, the fewest any split of its width gives, and no line wider than the pane" "$( rigGot fewest.$rigCaseNumber )" "$( rigGot fewest.$rigCaseNumber | LC_ALL=C awk -F: '{ print $2 ":" $2 ":fits" ; }' )"
+	rigAssert "case $rigCaseNumber: the lines the table takes and the lines of its cells, the fewest any split of its width gives, and no line wider than the pane" "$( rigGot fewest.$rigCaseNumber )" "$( rigGot fewest.$rigCaseNumber | awk -F: '{ print $2 ":" $2 ":fits" ; }' )"
 done
 
 echo "-- 3. one empty line between the rows of the full view, where the table fits both ways with it --"
@@ -406,7 +406,7 @@ rigAssert "the header and the rows fit with the empty lines: one under the heade
 rigAssert "one line too few for them: none" "$( rigGot between.tall )" "[ NAME   KIND][ alpha  one][ beta   two][ gamma  six]"
 rigAssert "the lines not wrapped, the table no wider than the pane: they stand there too" "$( rigGot between.nowrapFits )" "[ NAME   KIND][][ alpha  one][][ beta   two][][ gamma  six]"
 rigAssert "the lines not wrapped and the table wider than the pane: none" "$( rigGot between.nowrapWide )" "[ NAME   KIND][ alpha  one][ beta   two][ gamma  six]"
-rigAssert "a column left out for the width of the pane: none" "$( rigGot between.dropped | LC_ALL=C grep -c -F '[]' )" "0"
+rigAssert "a column left out for the width of the pane: none" "$( rigGot between.dropped | grep -c -F '[]' )" "0"
 rigAssert "the table of the members, which is the whole left window, has them" "$( rigGot between.members )" "3"
 rigAssert "a table inside a summary stays tight" "$( rigGot between.inside )" "0"
 rigAssert "a heading of a group stands against its rows: the empty line is between two rows, never next to a heading" "$( rigGot between.headings )" "[ NAME  KIND][ group one][ a     1][][ b     2][ group two][ c     3][][ d     4]"
@@ -453,13 +453,13 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigPane(){ ## tag -- the lines of the left pane of that screen, the spaces at their ends cut, each between brackets
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -e "s/^$1|//" -e 's/^│//' -e 's/^║//' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | sed -e "s/^$1|//" -e 's/^│//' -e 's/^║//' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
 }
 rigPaneUnder(){ ## tag, text, count -- that many lines of the left pane from the one that is exactly the text, each between brackets
-	rigPane "$1" | LC_ALL=C awk -v wantText="$2" -v wantCount="$3" '$0 == wantText && !leftCount { leftCount = wantCount ; } leftCount > 0 { printf "[%s]", $0 ; leftCount-- ; }'
+	rigPane "$1" | awk -v wantText="$2" -v wantCount="$3" '$0 == wantText && !leftCount { leftCount = wantCount ; } leftCount > 0 { printf "[%s]", $0 ; leftCount-- ; }'
 }
 rigTableLine(){ ## number, name, run, status, kind, where -- one line of the table of the members as the fixture gives it, two spaces between the columns
-	printf ' %-1s  %-17s  %-7s  %-8s  %-6s  %s' "$@" | LC_ALL=C sed 's/  *$//'
+	printf ' %-1s  %-17s  %-7s  %-8s  %-6s  %s' "$@" | sed 's/  *$//'
 }
 rigHead="$( rigTableLine '#' MEMBER RUN STATUS KIND WHERE )"
 rigRow1="$( rigTableLine 1 human-owner - ref-only human - )" ; rigRow2="$( rigTableLine 2 magic-coordinator - active magic - )"
@@ -477,7 +477,7 @@ wait list 30
 turn
 show tall
 RIGSCRIPT
-rigAssert "control: the table of the members is drawn, a header over the four members" "$( rigPane tall | LC_ALL=C grep -c -E '^ # +MEMBER +RUN +STATUS +KIND +WHERE$' ):$( rigPane tall | LC_ALL=C grep -c -E '^ [1-4] +(human-owner|magic-coordinator|keeper-myx|keeper-far) ' )" "1:4"
+rigAssert "control: the table of the members is drawn, a header over the four members" "$( rigPane tall | grep -c -E '^ # +MEMBER +RUN +STATUS +KIND +WHERE$' ):$( rigPane tall | LC_ALL=C grep -c -E '^ [1-4] +(human-owner|magic-coordinator|keeper-myx|keeper-far) ' )" "1:4"
 rigAssert "the columns are two spaces apart, an empty line stands under the header and between every two members" \
 	"$( rigPaneUnder tall "$rigHead" 9 )" \
 	"[$rigHead][][$rigRow1][][$rigRow2][][$rigRow3][][$rigRow4]"

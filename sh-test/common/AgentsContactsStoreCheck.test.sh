@@ -32,7 +32,7 @@ rigRun(){ ## result prefix, tool words... -- one call of DistroAgentsContacts.fn
 	rigRc=$?
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
-	LC_ALL=C grep -c -F -- "$1" "$2" || :
+	grep -c -F -- "$1" "$2" || :
 }
 ## A record as it stands, the stamps of its log lines made `<stamp>`, compared with the text it should be.
 rigSame(){ ## file, expected text (given with a line break at its end)
@@ -52,36 +52,36 @@ cp "$rigOrg/nrt.md" "$rigTmp/nrt.before"
 rigRun "$rigTmp/o2" --collect-organisation --id nrt --name "NRT Ltd" --domain nrt.example
 rigAssert "the same again: unchanged, and the file is not written" "$( LC_ALL=C sed -n 1p "$rigTmp/o2.out" ) $( cmp -s "$rigOrg/nrt.md" "$rigTmp/nrt.before" && printf same )" "ORGANISATION: nrt unchanged same"
 rigRun "$rigTmp/o3" --collect-organisation --id nrt --name "NRT Limited" --note "the client of the rig"
-rigAssert "a known name stays and is said to, an empty field is filled" "$( LC_ALL=C sed -n 1p "$rigTmp/o3.out" ) $( rigHas 'KEPT: display-name is NRT Ltd and stays; NRT Limited was given (--correct replaces a known value)' "$rigTmp/o3.out" ) $( LC_ALL=C sed -n 's/^display-name: //p' "$rigOrg/nrt.md" ) $( LC_ALL=C sed -n 's/^note: //p' "$rigOrg/nrt.md" )" "ORGANISATION: nrt updated 1 NRT Ltd the client of the rig"
+rigAssert "a known name stays and is said to, an empty field is filled" "$( LC_ALL=C sed -n 1p "$rigTmp/o3.out" ) $( rigHas 'KEPT: display-name is NRT Ltd and stays; NRT Limited was given (--correct replaces a known value)' "$rigTmp/o3.out" ) $( sed -n 's/^display-name: //p' "$rigOrg/nrt.md" ) $( sed -n 's/^note: //p' "$rigOrg/nrt.md" )" "ORGANISATION: nrt updated 1 NRT Ltd the client of the rig"
 rigRun "$rigTmp/o4" --collect-organisation --id nrt --name "NRT Limited" --correct
-rigAssert "--correct replaces it, and the log says what it was" "$( LC_ALL=C sed -n 's/^display-name: //p' "$rigOrg/nrt.md" ) $( rigHas 'changed: display-name (corrected, was: NRT Ltd)' "$rigOrg/nrt.md" )" "NRT Limited 1"
+rigAssert "--correct replaces it, and the log says what it was" "$( sed -n 's/^display-name: //p' "$rigOrg/nrt.md" ) $( rigHas 'changed: display-name (corrected, was: NRT Ltd)' "$rigOrg/nrt.md" )" "NRT Limited 1"
 rigRun "$rigTmp/o5" --collect-organisation --id Bad_Id --name x
 rigRun "$rigTmp/o6" --collect-organisation --id other
 rigRun "$rigTmp/o7" --collect-organisation --id other --name x --soon
 rigRun "$rigTmp/o8" --collect-organisation --id other --name "$( printf 'x%.0s' $(seq 1 201) )"
-rigAssert "an id that is none, nothing to record, an option it does not know, a name too long: refused, nothing written" "$( cat "$rigTmp/o5.err" "$rigTmp/o6.err" "$rigTmp/o7.err" "$rigTmp/o8.err" | LC_ALL=C grep -c 'DistroAgentsContacts: ⛔ ERROR' ) $( ls "$rigOrg" | LC_ALL=C grep -c . )" "4 1"
+rigAssert "an id that is none, nothing to record, an option it does not know, a name too long: refused, nothing written" "$( cat "$rigTmp/o5.err" "$rigTmp/o6.err" "$rigTmp/o7.err" "$rigTmp/o8.err" | grep -c 'DistroAgentsContacts: ⛔ ERROR' ) $( ls "$rigOrg" | grep -c . )" "4 1"
 
 echo "-- 2. a contact --"
 rigRun "$rigTmp/c1" --collect-contact --id alice-one --name "Alice One" --organisation nrt --role CTO --relationship "client lead" --how-to-meet "short messages, mornings" --owner no --slack client-nrt:U111ABC --slack-handle client-nrt:@alice --slack-conversation client-nrt:D222DEF --email Alice@Nrt.example --note "met in the client DM"
 rigAssert "recorded: said so, rc 0, no warning" "$rigRc $( LC_ALL=C sed -n 1p "$rigTmp/c1.out" ) $( LC_ALL=C grep -c . "$rigTmp/c1.out" )" "0 CONTACT: alice-one created 1"
 rigAssert "the file is exactly what the tool writes: its fields in order, the title, a dated log line of what was collected, a line for the note" "$( rigSame "$rigPerson/alice-one.md" $'---\ntype: contact\ncontact-id: alice-one\ndisplay-name: Alice One\norganisation: nrt\nrole: CTO\nrelationship: client lead\nis-owner: no\ntier: tier-contact\nreached-by: client-nrt\nslack-id: client-nrt:U111ABC\nslack-handle: client-nrt:@alice\nslack-conversation: client-nrt:D222DEF\nemail: Alice@Nrt.example\nhow-to-meet: short messages, mornings\n---\n# Contact: Alice One\n\n## Log\n\n- <stamp> -- client-nrt -- collected: display-name, organisation, role, relationship, is-owner, tier tier-contact (organisation member), how-to-meet, slack-id, slack-handle, slack-conversation, email, reached-by client-nrt\n- <stamp> -- client-nrt -- note: met in the client DM\n' )" "same"
-rigAssert "the mode is 644 and no temp file or lock is left" "$( stat -f '%Lp' "$rigPerson/alice-one.md" 2> /dev/null || stat -c '%a' "$rigPerson/alice-one.md" ) $( ls -A "$rigPerson" | LC_ALL=C grep -c '\.write\.' ) $( ls "$rigWs/.local/agents/locks" 2> /dev/null | LC_ALL=C grep -c contacts-store )" "644 0 0"
+rigAssert "the mode is 644 and no temp file or lock is left" "$( stat -f '%Lp' "$rigPerson/alice-one.md" 2> /dev/null || stat -c '%a' "$rigPerson/alice-one.md" ) $( ls -A "$rigPerson" | grep -c '\.write\.' ) $( ls "$rigWs/.local/agents/locks" 2> /dev/null | grep -c contacts-store )" "644 0 0"
 cp "$rigPerson/alice-one.md" "$rigTmp/alice.before"
 rigRun "$rigTmp/c2" --collect-contact --id alice-one --name "Alice One" --slack client-nrt:U111ABC --email alice@nrt.example
 rigAssert "the same again, with an e-mail that differs only in case: unchanged, nothing written" "$( LC_ALL=C sed -n 1p "$rigTmp/c2.out" ) $( cmp -s "$rigPerson/alice-one.md" "$rigTmp/alice.before" && printf same )" "CONTACT: alice-one unchanged same"
 rigAs=keeper-x
 rigRun "$rigTmp/c3" --collect-contact --id alice-one --name "Alice X" --role CEO --relationship "friend of the house" --slack keeper-x:U999ZZZ --email a2@nrt.example
-rigAssert "a second member: added to who holds it, what is empty is filled, what is known stays and is said to" "$( LC_ALL=C sed -n 1p "$rigTmp/c3.out" ) $( rigHas 'KEPT: display-name is Alice One and stays; Alice X was given (--correct replaces a known value)' "$rigTmp/c3.out" ) $( rigHas 'KEPT: role is CTO and stays; CEO was given (--correct replaces a known value)' "$rigTmp/c3.out" ) $( LC_ALL=C sed -n 's/^reached-by: //p' "$rigPerson/alice-one.md" ) $( LC_ALL=C sed -n 's/^display-name: //p' "$rigPerson/alice-one.md" )" "CONTACT: alice-one updated 1 1 client-nrt, keeper-x Alice One"
-rigAssert "the lists only grew: both Slack ids, both e-mails" "$( LC_ALL=C sed -n 's/^slack-id: //p' "$rigPerson/alice-one.md" ) | $( LC_ALL=C sed -n 's/^email: //p' "$rigPerson/alice-one.md" )" "client-nrt:U111ABC, keeper-x:U999ZZZ | Alice@Nrt.example, a2@nrt.example"
+rigAssert "a second member: added to who holds it, what is empty is filled, what is known stays and is said to" "$( LC_ALL=C sed -n 1p "$rigTmp/c3.out" ) $( rigHas 'KEPT: display-name is Alice One and stays; Alice X was given (--correct replaces a known value)' "$rigTmp/c3.out" ) $( rigHas 'KEPT: role is CTO and stays; CEO was given (--correct replaces a known value)' "$rigTmp/c3.out" ) $( sed -n 's/^reached-by: //p' "$rigPerson/alice-one.md" ) $( sed -n 's/^display-name: //p' "$rigPerson/alice-one.md" )" "CONTACT: alice-one updated 1 1 client-nrt, keeper-x Alice One"
+rigAssert "the lists only grew: both Slack ids, both e-mails" "$( sed -n 's/^slack-id: //p' "$rigPerson/alice-one.md" ) | $( sed -n 's/^email: //p' "$rigPerson/alice-one.md" )" "client-nrt:U111ABC, keeper-x:U999ZZZ | Alice@Nrt.example, a2@nrt.example"
 rigRun "$rigTmp/c4" --collect-contact --id alice-one --role CEO --correct
-rigAssert "--correct replaces a known value, and the log says what it was and who" "$( LC_ALL=C sed -n 's/^role: //p' "$rigPerson/alice-one.md" ) $( rigHas '-- keeper-x -- changed: role (corrected, was: CTO)' "$rigPerson/alice-one.md" )" "CEO 1"
+rigAssert "--correct replaces a known value, and the log says what it was and who" "$( sed -n 's/^role: //p' "$rigPerson/alice-one.md" ) $( rigHas '-- keeper-x -- changed: role (corrected, was: CTO)' "$rigPerson/alice-one.md" )" "CEO 1"
 rigRun "$rigTmp/c5" --collect-contact --id alice-one --drop keeper-x:U999ZZZ --drop A2@nrt.example
-rigAssert "--drop removes a coordinate by the value as written, without regard to case; the others stay" "$( LC_ALL=C sed -n 's/^slack-id: //p' "$rigPerson/alice-one.md" ) | $( LC_ALL=C sed -n 's/^email: //p' "$rigPerson/alice-one.md" ) | $( rigHas 'changed: dropped keeper-x:U999ZZZ, A2@nrt.example' "$rigPerson/alice-one.md" )" "client-nrt:U111ABC | Alice@Nrt.example | 1"
+rigAssert "--drop removes a coordinate by the value as written, without regard to case; the others stay" "$( sed -n 's/^slack-id: //p' "$rigPerson/alice-one.md" ) | $( sed -n 's/^email: //p' "$rigPerson/alice-one.md" ) | $( rigHas 'changed: dropped keeper-x:U999ZZZ, A2@nrt.example' "$rigPerson/alice-one.md" )" "client-nrt:U111ABC | Alice@Nrt.example | 1"
 ## a key the tool does not know stays as it stands
-LC_ALL=C awk 'NR > 1 && $0 == "---" && ! keyPlaced { print "custom-key: kept as it stands" ; keyPlaced = 1 ; } { print ; }' "$rigPerson/alice-one.md" > "$rigTmp/alice.custom" && cp "$rigTmp/alice.custom" "$rigPerson/alice-one.md"
+awk 'NR > 1 && $0 == "---" && ! keyPlaced { print "custom-key: kept as it stands" ; keyPlaced = 1 ; } { print ; }' "$rigPerson/alice-one.md" > "$rigTmp/alice.custom" && cp "$rigTmp/alice.custom" "$rigPerson/alice-one.md"
 rigRun "$rigTmp/c6" --collect-contact --id alice-one --note "second note"
-rigAssert "a note alone is a log line and a rewrite, and a key the tool does not know stays: after the known ones, before the end of the front matter" "$( LC_ALL=C sed -n 1p "$rigTmp/c6.out" ) $( LC_ALL=C grep -n -x 'custom-key: kept as it stands' "$rigPerson/alice-one.md" | LC_ALL=C cut -d: -f1 ) $( LC_ALL=C grep -n -x -- '---' "$rigPerson/alice-one.md" | LC_ALL=C sed -n 2p | LC_ALL=C cut -d: -f1 ) $( rigHas 'note: second note' "$rigPerson/alice-one.md" )" "CONTACT: alice-one updated 16 17 1"
-rigAssert "the log is in the order it happened" "$( LC_ALL=C sed -n '/^## Log/,$p' "$rigPerson/alice-one.md" | LC_ALL=C grep -c '^- ' ) $( LC_ALL=C sed -n '/^## Log/,$p' "$rigPerson/alice-one.md" | LC_ALL=C grep '^- ' | LC_ALL=C tail -1 | LC_ALL=C sed 's/^.* -- //' )" "6 note: second note"
+rigAssert "a note alone is a log line and a rewrite, and a key the tool does not know stays: after the known ones, before the end of the front matter" "$( LC_ALL=C sed -n 1p "$rigTmp/c6.out" ) $( LC_ALL=C grep -n -x 'custom-key: kept as it stands' "$rigPerson/alice-one.md" | LC_ALL=C cut -d: -f1 ) $( LC_ALL=C grep -n -x -- '---' "$rigPerson/alice-one.md" | sed -n 2p | LC_ALL=C cut -d: -f1 ) $( rigHas 'note: second note' "$rigPerson/alice-one.md" )" "CONTACT: alice-one updated 16 17 1"
+rigAssert "the log is in the order it happened" "$( sed -n '/^## Log/,$p' "$rigPerson/alice-one.md" | grep -c '^- ' ) $( sed -n '/^## Log/,$p' "$rigPerson/alice-one.md" | LC_ALL=C grep '^- ' | tail -1 | sed 's/^.* -- //' )" "6 note: second note"
 
 echo "-- 3. a contact's tier: the human-owner's to set --"
 ## The account at the console that is the human-owner (HUMAN_OWNER_CONSOLE_ACCOUNT), the one setting that makes a person there him.
@@ -91,22 +91,22 @@ mkdir -p "$rigWs/.local/.agents"
 printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "$rigAcct" > "$rigWs/.local/.agents/magic-team.agent.env"
 rigAs=keeper-x
 rigRun "$rigTmp/t1" --collect-contact --id alice-one --tier partner
-rigAssert "a member's session writes no tier: it asks him, and this rig can post no ask, so it is refused and the record is unchanged" "$rigRc $( LC_ALL=C grep -c '^tier: ' "$rigPerson/alice-one.md" )" "1 1"
+rigAssert "a member's session writes no tier: it asks him, and this rig can post no ask, so it is refused and the record is unchanged" "$rigRc $( grep -c '^tier: ' "$rigPerson/alice-one.md" )" "1 1"
 rigAs=""
 rigRun "$rigTmp/t2" --collect-contact --id alice-one --tier partner --reached-by keeper-x
-rigAssert "the console account mapped to him sets partner, read as tier-client: a field of its own, in its place, and the log says what changed" "$rigRc $( LC_ALL=C sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( LC_ALL=C awk '/^tier: / { tierAt = NR ; } /^reached-by: / { byAt = NR ; } END { print ( tierAt && byAt && tierAt < byAt ) ? "before-reached-by" : "misplaced" ; }' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier' "$rigPerson/alice-one.md" )" "0 tier-client before-reached-by 1"
+rigAssert "the console account mapped to him sets partner, read as tier-client: a field of its own, in its place, and the log says what changed" "$rigRc $( sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( awk '/^tier: / { tierAt = NR ; } /^reached-by: / { byAt = NR ; } END { print ( tierAt && byAt && tierAt < byAt ) ? "before-reached-by" : "misplaced" ; }' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier' "$rigPerson/alice-one.md" )" "0 tier-client before-reached-by 1"
 rigRun "$rigTmp/t3" --collect-contact --id alice-one --tier gold --reached-by keeper-x
-rigAssert "a word that is none of the four: refused, naming them, and the record keeps its own" "$rigRc $( rigHas 'tier-moot, tier-contact, tier-client, tier-admin and tier-owner: gold' "$rigTmp/t3.err" ) $( LC_ALL=C sed -n 's/^tier: //p' "$rigPerson/alice-one.md" )" "1 1 tier-client"
+rigAssert "a word that is none of the four: refused, naming them, and the record keeps its own" "$rigRc $( rigHas 'tier-moot, tier-contact, tier-client, tier-admin and tier-owner: gold' "$rigTmp/t3.err" ) $( sed -n 's/^tier: //p' "$rigPerson/alice-one.md" )" "1 1 tier-client"
 rigRun "$rigTmp/t3b" --collect-contact --id alice-one --tier ingest --reached-by keeper-x
-rigAssert "ingest is a tier of the record too, the lowest of the four" "$( LC_ALL=C sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier (was: tier-client)' "$rigPerson/alice-one.md" )" "tier-moot 1"
+rigAssert "ingest is a tier of the record too, the lowest of the four" "$( sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier (was: tier-client)' "$rigPerson/alice-one.md" )" "tier-moot 1"
 rigRun "$rigTmp/t4" --collect-contact --id alice-one --tier recorded --correct --reached-by keeper-x
-rigAssert "a later set replaces it, and the log says which it was" "$( LC_ALL=C sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier (was: tier-moot)' "$rigPerson/alice-one.md" )" "tier-admin 1"
+rigAssert "a later set replaces it, and the log says which it was" "$( sed -n 's/^tier: //p' "$rigPerson/alice-one.md" ) $( rigHas 'changed: tier (was: tier-moot)' "$rigPerson/alice-one.md" )" "tier-admin 1"
 rigRun "$rigTmp/t5" --collect-contact --id alice-one --tier recorded --reached-by keeper-x
-rigAssert "given the value it holds: unchanged, nothing written" "$( LC_ALL=C sed -n 1p "$rigTmp/t5.out" ) $( LC_ALL=C grep -c '^tier: ' "$rigPerson/alice-one.md" )" "CONTACT: alice-one unchanged 1"
+rigAssert "given the value it holds: unchanged, nothing written" "$( LC_ALL=C sed -n 1p "$rigTmp/t5.out" ) $( grep -c '^tier: ' "$rigPerson/alice-one.md" )" "CONTACT: alice-one unchanged 1"
 
 echo "-- 4. what is refused --"
 rigAs=client-nrt
-rigPersonCount="$( ls -A "$rigPerson" | LC_ALL=C grep -c . )"
+rigPersonCount="$( ls -A "$rigPerson" | grep -c . )"
 rigRun "$rigTmp/x1" --collect-contact --id Bad_Id --name x
 rigRun "$rigTmp/x2" --collect-contact --id nobody-org --name x --organisation nowhere
 rigRun "$rigTmp/x3" --collect-contact --id wrong-shape --slack U111ABC
@@ -120,14 +120,14 @@ rigRun "$rigTmp/x10" --collect-contact --id wrong-shape
 rigRun "$rigTmp/x11" --collect-contact --id wrong-shape --role CTO
 rigRun "$rigTmp/x12" --collect-contact --id wrong-shape --name x --soon
 rigAssert "an id that is none, an organisation not recorded, a Slack id without its team, a team that is no bare name, an id in small letters, a handle without @, an e-mail that is none, --owner with another word, a name too long, nothing to record, a new contact with no name and no coordinate, an unknown option: each refused" \
-	"$( for rigN in 1 2 3 4 5 6 7 8 9 10 11 12 ; do LC_ALL=C grep -c 'DistroAgentsContacts: ⛔ ERROR' "$rigTmp/x$rigN.err" | LC_ALL=C tr -d '\n' ; done )" "111111111111"
-rigAssert "and nothing was written for any of them" "$( ls -A "$rigPerson" | LC_ALL=C grep -c . ) $rigPersonCount" "$rigPersonCount $rigPersonCount"
+	"$( for rigN in 1 2 3 4 5 6 7 8 9 10 11 12 ; do grep -c 'DistroAgentsContacts: ⛔ ERROR' "$rigTmp/x$rigN.err" | LC_ALL=C tr -d '\n' ; done )" "111111111111"
+rigAssert "and nothing was written for any of them" "$( ls -A "$rigPerson" | grep -c . ) $rigPersonCount" "$rigPersonCount $rigPersonCount"
 rigAssert "the reasons are said: the shape wanted, the organisation to record first" "$( rigHas 'a Slack coordinate is <team>:<value>' "$rigTmp/x3.err" ) $( rigHas 'record it first: --collect-organisation --id nowhere' "$rigTmp/x2.err" ) $( rigHas 'a Slack id is letters and digits in capitals' "$rigTmp/x5.err" ) $( rigHas 'a Slack handle is <team>:@<handle>' "$rigTmp/x6.err" ) $( rigHas 'not an e-mail address' "$rigTmp/x7.err" )" "1 1 1 1 1"
 rigAs=""
 rigRun "$rigTmp/x13" --collect-contact --id from-console --name "Console One"
-rigAssert "from no member's session, without --reached-by: refused" "$rigRc $( rigHas 'comes from no member' "$rigTmp/x13.err" ) $( ls "$rigPerson" | LC_ALL=C grep -c 'from-console' )" "1 1 0"
+rigAssert "from no member's session, without --reached-by: refused" "$rigRc $( rigHas 'comes from no member' "$rigTmp/x13.err" ) $( ls "$rigPerson" | grep -c 'from-console' )" "1 1 0"
 rigRun "$rigTmp/x14" --collect-contact --id from-console --name "Console One" --reached-by keeper-y
-rigAssert "with --reached-by: recorded as held by that member" "$rigRc $( LC_ALL=C sed -n 's/^reached-by: //p' "$rigPerson/from-console.md" ) $( rigHas '-- keeper-y -- collected:' "$rigPerson/from-console.md" )" "0 keeper-y 1"
+rigAssert "with --reached-by: recorded as held by that member" "$rigRc $( sed -n 's/^reached-by: //p' "$rigPerson/from-console.md" ) $( rigHas '-- keeper-y -- collected:' "$rigPerson/from-console.md" )" "0 keeper-y 1"
 rigAs=client-nrt
 rigRun "$rigTmp/x15" --collect-contact --id from-console --note n --reached-by keeper-y
 rigAssert "--reached-by naming another member than the session acts as: refused" "$rigRc $( rigHas 'it is for a call from no member' "$rigTmp/x15.err" )" "1 1"
@@ -139,7 +139,7 @@ rigRun "$rigTmp/c7" --collect-contact --id bob-two --name "Bob Two" --organisati
 rigAs=""
 rigFind(){ ## result prefix, find words... -- the rows as `id matched-on`, joined
 	rigRun "$1" --find-contact "${@:2}"
-	LC_ALL=C cut -f2,6 "$1.out" | LC_ALL=C tr '\t' ':' | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	LC_ALL=C cut -f2,6 "$1.out" | LC_ALL=C tr '\t' ':' | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigAssert "by id" "$( rigFind "$rigTmp/f1" alice-one )" "alice-one:id"
 rigAssert "by a name: equal, and contained from three characters; not contained under three" "$( rigFind "$rigTmp/f2" "alice one" ) | $( rigFind "$rigTmp/f3" bob ) | $( rigFind "$rigTmp/f4" ob ; printf '%s' "$rigRc" )" "alice-one:name | bob-two:name | 1"
@@ -154,13 +154,13 @@ rigRun "$rigTmp/f17" --find-contact
 rigRun "$rigTmp/f18" --find-contact a b
 rigAssert "no value, or two: refused" "$( rigHas 'syntax is <value>' "$rigTmp/f17.err" ) $( rigHas 'one value, got a second' "$rigTmp/f18.err" )" "1 1"
 rigRun "$rigTmp/l1" --all-contacts
-rigAssert "--all-contacts: a row each, by id: contact, id, name, organisation, who holds it" "$rigRc $( LC_ALL=C cut -f1-5 "$rigTmp/l1.out" | LC_ALL=C tr '\t' '|' | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "0 contact|alice-one|Alice One|nrt|client-nrt, keeper-x contact|bob-two|Bob Two|acme|keeper-x contact|from-console|Console One||keeper-y"
+rigAssert "--all-contacts: a row each, by id: contact, id, name, organisation, who holds it" "$rigRc $( LC_ALL=C cut -f1-5 "$rigTmp/l1.out" | LC_ALL=C tr '\t' '|' | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "0 contact|alice-one|Alice One|nrt|client-nrt, keeper-x contact|bob-two|Bob Two|acme|keeper-x contact|from-console|Console One||keeper-y"
 rigRun "$rigTmp/l2" --all-contacts --organisation nrt
 rigRun "$rigTmp/l3" --all-contacts --reached-by keeper-y
 rigRun "$rigTmp/l4" --all-contacts --organisation nowhere
 rigAssert "the filters, and an empty answer that says so with rc 0" "$( LC_ALL=C cut -f2 "$rigTmp/l2.out" ) $( LC_ALL=C cut -f2 "$rigTmp/l3.out" ) $( LC_ALL=C grep -c . "$rigTmp/l4.out" ) $( rigHas 'no contact is recorded for the organisation nowhere' "$rigTmp/l4.err" )" "alice-one from-console 0 1"
 rigRun "$rigTmp/l5" --all-organisations
-rigAssert "--all-organisations: a row each, by id, with the number of contacts" "$rigRc $( LC_ALL=C tr '\t' '|' < "$rigTmp/l5.out" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "0 organisation|acme|Acme||1 organisation|nrt|NRT Limited|nrt.example|1"
+rigAssert "--all-organisations: a row each, by id, with the number of contacts" "$rigRc $( LC_ALL=C tr '\t' '|' < "$rigTmp/l5.out" | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "0 organisation|acme|Acme||1 organisation|nrt|NRT Limited|nrt.example|1"
 rigRun "$rigTmp/r1" --contact-record alice-one
 rigAssert "--contact-record prints the file whole" "$( cmp -s "$rigTmp/r1.out" "$rigPerson/alice-one.md" && printf same )" "same"
 rigAs=keeper-x
@@ -193,8 +193,8 @@ rigPid2=$!
 ( rigAs=keeper-y ; rigRun "$rigTmp/s3" --collect-contact --id shared-two --name "Shared Two" --email two@example.com ) &
 rigPid3=$!
 wait "$rigPid1" "$rigPid2" "$rigPid3"
-rigAssert "both members' coordinates are in the record, and who holds it" "$( LC_ALL=C sed -n 's/^slack-id: //p' "$rigPerson/shared-one.md" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed 's/^ *//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ) | $( LC_ALL=C sed -n 's/^reached-by: //p' "$rigPerson/shared-one.md" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed 's/^ *//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "client-nrt:USHARED1 keeper-x:USHARED2  | client-nrt keeper-x "
-rigAssert "the third, of another record, was written too, and the lock is given back" "$( ls "$rigPerson" | LC_ALL=C tr '\n' ' ' ) $( ls "$rigWs/.local/agents/locks" 2> /dev/null | LC_ALL=C grep -c contacts-store )" "shared-one.md shared-two.md  0"
+rigAssert "both members' coordinates are in the record, and who holds it" "$( sed -n 's/^slack-id: //p' "$rigPerson/shared-one.md" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ) | $( sed -n 's/^reached-by: //p' "$rigPerson/shared-one.md" | LC_ALL=C tr ',' '\n' | sed 's/^ *//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "client-nrt:USHARED1 keeper-x:USHARED2  | client-nrt keeper-x "
+rigAssert "the third, of another record, was written too, and the lock is given back" "$( ls "$rigPerson" | LC_ALL=C tr '\n' ' ' ) $( ls "$rigWs/.local/agents/locks" 2> /dev/null | grep -c contacts-store )" "shared-one.md shared-two.md  0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONTACTS STORE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

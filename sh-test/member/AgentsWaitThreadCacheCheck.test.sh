@@ -72,20 +72,20 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
 rigHas(){ ## text -- how many lines of the last result hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigTmp/out" || :
+	grep -c -F -- "$1" "$rigTmp/out" || :
 }
 rigFirst(){ LC_ALL=C sed -n 1p "$rigTmp/out" ; }
 rigWholeReads(){ ## -- read where the fake curl answered a whole read of the thread for the last call
-	[ "$( LC_ALL=C grep -c -x 'conversations.replies user no' "$rigScenario/calls" || : )" = "0" ] && echo silent || echo read
+	[ "$( grep -c -x 'conversations.replies user no' "$rigScenario/calls" || : )" = "0" ] && echo silent || echo read
 }
 rigAnyRead(){ ## -- read where the fake curl answered any read of the thread for the last call
-	[ "$( LC_ALL=C grep -c -x 'conversations.replies user yes' "$rigScenario/calls" || : )" = "0" ] && echo silent || echo read
+	[ "$( grep -c -x 'conversations.replies user yes' "$rigScenario/calls" || : )" = "0" ] && echo silent || echo read
 }
 rigCached(){ ## -- the comms cache of the rig's thread: held, or absent
 	set -- "$rigWs/.local/cache/comms/slack/slack-$rigChannel-$rigThread"/*/messages.txt
 	[ -s "$1" ] && echo held || echo absent
 }
-rigNeverRead(){ LC_ALL=C grep -c '^WAIT-NEVER-READ' "$rigTmp/out" || : ; }
+rigNeverRead(){ grep -c '^WAIT-NEVER-READ' "$rigTmp/out" || : ; }
 ## The thread: our own post at its ts, then the replies the cache and Slack are asked about.
 ## The thread as Slack holds it: the member's own root, and replies by another person, since a Wait never returns the run's own messages.
 rigThreadJson(){ ## third reply or none

@@ -22,7 +22,7 @@ for rigFile in "$rigHarness" "$rigHere/harness/AgentsHarnessArgTable.awk" "$rigH
 done
 
 ## Each function from its own `Name(){` line to the first line that is a lone `}`.
-rigLift="$( LC_ALL=C awk '
+rigLift="$( awk '
 	/^(AgentsHarnessArgParse|AgentsHarnessArgFind|AgentsHarnessArgValue|AgentsHarnessArgExact)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
@@ -140,7 +140,7 @@ rigAssert "and is held as harnessArgV_description, absent without one" "${harnes
 ## The per-line mode, as the MCP client's AgentsHarnessMcpReply reads a server's stdout:
 ## the last whole line whose `id` is the awaited one, exactly as the one-awk-per-line loop
 ## it replaced found it.
-rigReplyLift="$( LC_ALL=C awk '
+rigReplyLift="$( awk '
 	/^AgentsHarnessMcpReply\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }

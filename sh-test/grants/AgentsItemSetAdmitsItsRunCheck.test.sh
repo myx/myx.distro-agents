@@ -119,7 +119,7 @@ rigPlaceRegistered(){
 	env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID \
 		HOME="$rigHome" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash "$rigTools" --intern-directory-register > "$rigTmp/register.out" 2>&1 \
-		|| rigRefuse "the rig's place could not be registered: $( LC_ALL=C head -3 "$rigTmp/register.out" )"
+		|| rigRefuse "the rig's place could not be registered: $( head -3 "$rigTmp/register.out" )"
 }
 
 rigPlaceRegistered
@@ -129,7 +129,7 @@ echo "-- 1. the item carries no set: the gate refuses, names its refusal, and no
 rigItemWrite ''
 rigFresh ; rigOp "$rigTmp/no-set.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the lone run is refused, naming the member and the path" \
-	"$( LC_ALL=C grep -c -F "GRANT REFUSED: $rigLiveD/a.sh -- $rigActor holds no grant for it" "$rigTmp/no-set.out" )" 1
+	"$( grep -c -F "GRANT REFUSED: $rigLiveD/a.sh -- $rigActor holds no grant for it" "$rigTmp/no-set.out" )" 1
 rigAssert "and its one REFUSAL-ID is printed under it" "$( rigRefusalIds "$rigTmp/no-set.out" )" 1
 rigAssert "nothing is put in place, and the apply ends not-ready" "$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" ):$( cat "$rigTmp/no-set.out.rc" )" 0:4
 
@@ -138,11 +138,11 @@ echo "-- 2. the same item carrying the set: the lone run's plan and apply are ac
 rigItemWrite "access-control: $rigSetRow"$'\n'
 rigFresh ; rigOp "$rigTmp/plan.out" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the plan names the file at its base, and refuses nothing" \
-	"$( LC_ALL=C grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan.out" ):$( LC_ALL=C grep -c 'GRANT REFUSED' "$rigTmp/plan.out" ):$( cat "$rigTmp/plan.out.rc" )" 1:0:0
+	"$( grep -c 'at base: myx/p/d/a.sh' "$rigTmp/plan.out" ):$( grep -c 'GRANT REFUSED' "$rigTmp/plan.out" ):$( cat "$rigTmp/plan.out.rc" )" 1:0:0
 rigOp "$rigTmp/apply.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the apply puts it in place and reads it back" \
-	"$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" ):$( LC_ALL=C grep -c -x -F "read-back: $rigLiveD/a.sh, cmp clean against the staged file" "$rigTmp/apply.out" ):$( cat "$rigTmp/apply.out.rc" )" 1:1:0
-rigAssert "and no refusal is printed on it" "$( LC_ALL=C grep -c 'GRANT REFUSED' "$rigTmp/apply.out" )" 0
+	"$( grep -c 'two MINE' "$rigLiveD/a.sh" ):$( grep -c -x -F "read-back: $rigLiveD/a.sh, cmp clean against the staged file" "$rigTmp/apply.out" ):$( cat "$rigTmp/apply.out.rc" )" 1:1:0
+rigAssert "and no refusal is printed on it" "$( grep -c 'GRANT REFUSED' "$rigTmp/apply.out" )" 0
 
 ## ---------------------------------------------------------------- 3. the grant it answered with
 echo "-- 3. the grant read names the item's own set --"
@@ -151,13 +151,13 @@ rigAssert "the item's set is what admits the call" "$( LC_ALL=C grep -c -x "GRAN
 rigCall "$rigTmp/holds.out" --intern-op-permission-holds "$rigActor" Write "$rigLiveD/a.sh" --session-id "$rigSession"
 rigAssert "and the member holds it through that set" "$( LC_ALL=C grep -c -x "HOLDS granted planned $rigTask.md" "$rigTmp/holds.out" )" 1
 rigCall "$rigTmp/outside.out" --intern-op-permission-grant-read "$rigActor" --session-id "$rigSession" --tool Write --target "$rigRepo/ELSE/x.txt"
-rigAssert "a path outside the set is still no grant" "$( LC_ALL=C grep -c '^GRANT:' "$rigTmp/outside.out" )" 0
+rigAssert "a path outside the set is still no grant" "$( grep -c '^GRANT:' "$rigTmp/outside.out" )" 0
 
 ## ---------------------------------------------------------------- 4. the item's set is the item's
 echo "-- 4. the set is for the item's members: another member of that session is refused --"
 rigFresh ; rigActor="magic-tester" rigOp "$rigTmp/other.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; rigActor="magic-developer"
 rigAssert "another member's call is refused, with its REFUSAL-ID" \
-	"$( LC_ALL=C grep -c -F 'GRANT REFUSED' "$rigTmp/other.out" ):$( rigRefusalIds "$rigTmp/other.out" )" 1:1
+	"$( grep -c -F 'GRANT REFUSED' "$rigTmp/other.out" ):$( rigRefusalIds "$rigTmp/other.out" )" 1:1
 rigAssert "and nothing of its work is put in place" "$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 0
 
 ## ---------------------------------------------------------------- 5. for as long as the item is open
@@ -165,10 +165,10 @@ echo "-- 5. the item closed, the set admits nothing again --"
 rigOwnerBoardReady || rigRefuse "the board could not be made ready to be written"
 mv "$rigData/board/running/$rigTask.md" "$rigData/board/processed/$rigTask.md"
 rigFresh ; rigOp "$rigTmp/closed.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "refused again, and one REFUSAL-ID printed" "$( LC_ALL=C grep -c -F 'GRANT REFUSED' "$rigTmp/closed.out" ):$( rigRefusalIds "$rigTmp/closed.out" )" 1:1
+rigAssert "refused again, and one REFUSAL-ID printed" "$( grep -c -F 'GRANT REFUSED' "$rigTmp/closed.out" ):$( rigRefusalIds "$rigTmp/closed.out" )" 1:1
 rigAssert "the live file is left as it stood" "$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" ):$( cat "$rigTmp/closed.out.rc" )" 0:4
 mv "$rigData/board/processed/$rigTask.md" "$rigData/board/running/$rigTask.md"
-rigAssert "control: the item open again, the same call lands" "$( rigFresh ; rigOp "$rigTmp/reopen.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )" 1
+rigAssert "control: the item open again, the same call lands" "$( rigFresh ; rigOp "$rigTmp/reopen.out" apply --repository "$rigRepo" --scratch "$rigScratch" ; grep -c 'two MINE' "$rigLiveD/a.sh" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ITEM SET ADMITS ITS RUN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

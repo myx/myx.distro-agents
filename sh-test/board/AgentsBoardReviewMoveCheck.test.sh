@@ -60,7 +60,7 @@ rigOp "$rigTmp/o1" --intern-op-board-upsert-move-edit review task-rig-entry.md -
 	--header:upsert:review-by:magic-tester --context rig
 rigAssert "the move succeeds"                          "$( cat "$rigTmp/o1.rc" )" 0
 rigAssert "the item now sits in board/review"          "$( rigLoc task-rig-entry.md )" review
-rigAssert "review-by is set on the moved item"         "$( LC_ALL=C grep -c -x -F 'review-by: magic-tester' "$rigData/board/review/task-rig-entry.md" )" 1
+rigAssert "review-by is set on the moved item"         "$( grep -c -x -F 'review-by: magic-tester' "$rigData/board/review/task-rig-entry.md" )" 1
 echo "-- the spawn proxy's own close path into review is covered by AgentsSpawnProxyCloseCommitCheck.test.sh, not duplicated here --"
 
 echo "-- reject: review -> running, review as an existing op's --from-state --"

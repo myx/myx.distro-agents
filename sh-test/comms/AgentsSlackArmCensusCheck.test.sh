@@ -99,7 +99,7 @@ rigCensus(){ ## router file -- one line per arm: <label> <load>...
 	' "$1"
 }
 rigAnswers(){ ## include file, word, exact|prefix -- rc 0 where the file holds a case arm that word names
-	LC_ALL=C awk -v word="$2" -v mode="$3" '
+	awk -v word="$2" -v mode="$3" '
 		/^[[:space:]]*#/ { next ; }
 		/^[[:space:]]*--/ {
 			label = $0
@@ -220,9 +220,9 @@ rigAssert "the census reads a file that is no router as no arm at all" \
 
 echo "-- 1. $rigRouterName: every operation arm loads an include that answers it --"
 rigAssert "$rigRouterName: the census reads one arm line for each of the eleven" \
-	"$( rigCensusLabels "$rigRouter" | LC_ALL=C grep -c . )" "11"
+	"$( rigCensusLabels "$rigRouter" | grep -c . )" "11"
 rigAssert "$rigRouterName: a plain word scan over the same router finds the same count, so the census missed no arm" \
-	"$( rigGrepLabels "$rigRouter" | LC_ALL=C grep -c . )" "$( rigCensusLabels "$rigRouter" | LC_ALL=C grep -c . )"
+	"$( rigGrepLabels "$rigRouter" | grep -c . )" "$( rigCensusLabels "$rigRouter" | grep -c . )"
 rigAssert "$rigRouterName: no operation arm is left without an include that exists and answers its own word" \
 	"$( rigCensusFaults "$rigRouter" )" ""
 rigAssert "the reader reached the known arms of the router (control on the census itself)" \

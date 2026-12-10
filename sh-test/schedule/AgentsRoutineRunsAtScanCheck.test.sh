@@ -18,10 +18,10 @@ runsAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; runsPasses=$(( runsPasses + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; runsFails=$(( runsFails + 1 )) ; fi
 }
-runsAssert "two routines carry a schedule, one say none, one has no line" "$( printf '%s\n' "$runsBatch" | LC_ALL=C wc -l | tr -d ' ' )" "2"
-runsAssert "the daily routine is found with its time" "$( printf '%s\n' "$runsBatch" | LC_ALL=C awk -F'\t' '$1 ~ /one[.]routine[.]md$/ { print $2 }' )" "daily 09:00"
-runsAssert "the workdays routine is found with its time" "$( printf '%s\n' "$runsBatch" | LC_ALL=C awk -F'\t' '$1 ~ /four[.]routine[.]md$/ { print $2 }' )" "workdays 10:00"
-runsAssert "the none and the no-line routine are absent" "$( printf '%s\n' "$runsBatch" | LC_ALL=C grep -c -e 'two.routine.md' -e 'three.routine.md' )" "0"
+runsAssert "two routines carry a schedule, one say none, one has no line" "$( printf '%s\n' "$runsBatch" | wc -l | tr -d ' ' )" "2"
+runsAssert "the daily routine is found with its time" "$( printf '%s\n' "$runsBatch" | awk -F'\t' '$1 ~ /one[.]routine[.]md$/ { print $2 }' )" "daily 09:00"
+runsAssert "the workdays routine is found with its time" "$( printf '%s\n' "$runsBatch" | awk -F'\t' '$1 ~ /four[.]routine[.]md$/ { print $2 }' )" "workdays 10:00"
+runsAssert "the none and the no-line routine are absent" "$( printf '%s\n' "$runsBatch" | grep -c -e 'two.routine.md' -e 'three.routine.md' )" "0"
 if [ "$runsFails" -ne 0 ] ; then
 	echo "⛔ ROUTINE RUNS-AT SCAN CHECK FAILED: $runsFails of $(( runsPasses + runsFails )) assertion(s)" >&2 ; exit 1
 fi

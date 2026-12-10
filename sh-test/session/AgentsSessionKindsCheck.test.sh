@@ -91,7 +91,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigFront(){ ## file -- its first frontmatter block
-	LC_ALL=C awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } NR > 1 { print ; }' "$1" 2> /dev/null
+	awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } NR > 1 { print ; }' "$1" 2> /dev/null
 }
 rigReset(){
 	rm -f "$rigTmp"/brief.*
@@ -109,8 +109,8 @@ rigStart(){ ## --spawn-session arguments...
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$RIG_FN" --spawn-session "$@"
 		' rig-kinds "$@" <<< "RIG-TASK-TEXT" > "$rigTmp/start" 2>&1
-	startMembers="$( LC_ALL=C sed -n 's/^MEMBERS=//p' "$rigTmp/start" | head -1 | LC_ALL=C wc -w | LC_ALL=C tr -d ' ' )"
-	while [ "$( ( cd "$rigTmp" && ls brief.* 2> /dev/null ) | LC_ALL=C grep -c . )" -lt "${startMembers:-0}" ] && [ "$startLeft" -gt 0 ] ; do
+	startMembers="$( sed -n 's/^MEMBERS=//p' "$rigTmp/start" | head -1 | LC_ALL=C wc -w | LC_ALL=C tr -d ' ' )"
+	while [ "$( ( cd "$rigTmp" && ls brief.* 2> /dev/null ) | grep -c . )" -lt "${startMembers:-0}" ] && [ "$startLeft" -gt 0 ] ; do
 		sleep 1 ; startLeft=$(( startLeft - 1 ))
 	done
 }
@@ -123,21 +123,21 @@ rigBriefs(){ ## -- the members a brief was recorded for, sorted, waiting up to t
 	local briefsLeft=10
 	while ! ls "$rigTmp"/brief.* > /dev/null 2>&1 && [ "$briefsLeft" -gt 0 ] ; do sleep 1 ; briefsLeft=$(( briefsLeft - 1 )) ; done
 	sleep 1
-	( cd "$rigTmp" && ls brief.* 2> /dev/null ) | LC_ALL=C sed -e 's/^brief\.//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//'
+	( cd "$rigTmp" && ls brief.* 2> /dev/null ) | sed -e 's/^brief\.//' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//'
 }
 rigBriefHolds(){ ## member, fixed text -- yes or no
-	if LC_ALL=C grep -q -F -- "$2" "$rigTmp/brief.$1" 2> /dev/null ; then printf yes ; else printf no ; fi
+	if grep -q -F -- "$2" "$rigTmp/brief.$1" 2> /dev/null ; then printf yes ; else printf no ; fi
 }
 rigThreads(){ ## -- `<records>:<records with a session-thread:>`
 	local threadsAll threadsWith
-	threadsAll="$( ls "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -c . )"
-	threadsWith="$( LC_ALL=C grep -l -E '^session-thread: [^ ]+' "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -c . )"
+	threadsAll="$( ls "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | grep -c . )"
+	threadsWith="$( grep -l -E '^session-thread: [^ ]+' "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | grep -c . )"
 	printf '%s:%s' "$threadsAll" "$threadsWith"
 }
 
 echo "-- 1. the package bundles both kind routines, each declaring its own kind --"
-rigAssert "magic-team.coworking.routine.md declares requires-session-kind: coworking" "$( rigFront "$rigTeam/magic-team.coworking.routine.md" | LC_ALL=C grep -c -x 'requires-session-kind: coworking' )" 1
-rigAssert "magic-team.standalone.routine.md stands, declaring requires-session-kind: standalone" "$( [ -f "$rigTeam/magic-team.standalone.routine.md" ] && echo stands || echo missing ) $( rigFront "$rigTeam/magic-team.standalone.routine.md" | LC_ALL=C grep -c -x 'requires-session-kind: standalone' )" "stands 1"
+rigAssert "magic-team.coworking.routine.md declares requires-session-kind: coworking" "$( rigFront "$rigTeam/magic-team.coworking.routine.md" | grep -c -x 'requires-session-kind: coworking' )" 1
+rigAssert "magic-team.standalone.routine.md stands, declaring requires-session-kind: standalone" "$( [ -f "$rigTeam/magic-team.standalone.routine.md" ] && echo stands || echo missing ) $( rigFront "$rigTeam/magic-team.standalone.routine.md" | grep -c -x 'requires-session-kind: standalone' )" "stands 1"
 
 echo "-- 2. the two kinds, and nothing else --"
 rigValidate(){ ## routine file -- `0`, or `refused` and whether requires-session-kind is named
@@ -145,7 +145,7 @@ rigValidate(){ ## routine file -- `0`, or `refused` and whether requires-session
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigTesting" --skillset-validate-routine "$1" ) > "$rigTmp/validate" 2>&1 < /dev/null || validateRc=$?
 	if [ "$validateRc" -eq 0 ] ; then printf 0 ; return ; fi
-	if LC_ALL=C grep -q -F 'requires-session-kind' "$rigTmp/validate" ; then printf 'refused named' ; else printf 'refused unnamed' ; fi
+	if grep -q -F 'requires-session-kind' "$rigTmp/validate" ; then printf 'refused named' ; else printf 'refused unnamed' ; fi
 }
 for rigKind in standalone coworking ad-hoc root standalone-coworking ; do
 	rigRoutine "rigkind-$rigKind" 'type: routine' 'executors: rig-member-a' "requires-session-kind: $rigKind"
@@ -155,7 +155,7 @@ done
 rigAssert "the validator takes standalone and coworking"          "$( rigValidate "$rigTmp/routines/magic-team.rigkind-standalone.routine.md" ):$( rigValidate "$rigTmp/routines/magic-team.rigkind-coworking.routine.md" )" "0:0"
 rigAssert "and refuses ad-hoc, root and standalone-coworking, naming the key" "$( rigValidate "$rigTmp/routines/magic-team.rigkind-ad-hoc.routine.md" ):$( rigValidate "$rigTmp/routines/magic-team.rigkind-root.routine.md" ):$( rigValidate "$rigTmp/routines/magic-team.rigkind-standalone-coworking.routine.md" )" "refused named:refused named:refused named"
 rigStart --routine rigadhoc
-rigAssert "the spawner refuses a routine of kind ad-hoc, naming the key, and starts nothing" "$( rigSaid SESSION_ID ):$( LC_ALL=C grep -c -F 'requires-session-kind' "$rigTmp/start" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' ):$( ls "$rigWs/.local/agents/spawned" 2> /dev/null | LC_ALL=C grep -c . )" "none:named:0"
+rigAssert "the spawner refuses a routine of kind ad-hoc, naming the key, and starts nothing" "$( rigSaid SESSION_ID ):$( grep -c -F 'requires-session-kind' "$rigTmp/start" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/named/' ):$( ls "$rigWs/.local/agents/spawned" 2> /dev/null | grep -c . )" "none:named:0"
 
 echo "-- 3. a routine inherits from its kind routine --"
 rigStart --routine rigcownoexec
@@ -167,11 +167,11 @@ rigAssert "the brief of a standalone routine carries its kind routine" "$( rigBr
 
 echo "-- 4. the coordinator comes only from frontmatter --"
 rigStart --routine rigcowown
-rigAssert "a coworking routine with its own executors starts them alone"         "$( rigSaid MEMBERS ):$( LC_ALL=C grep -c 'added magic-coordinator' "$rigTmp/start" ):$( rigBriefs )" "rig-member-a:0:rig-member-a"
+rigAssert "a coworking routine with its own executors starts them alone"         "$( rigSaid MEMBERS ):$( grep -c 'added magic-coordinator' "$rigTmp/start" ):$( rigBriefs )" "rig-member-a:0:rig-member-a"
 rigStart --routine rigcowlegacy
-rigAssert "the same with the old session: coworking beside the new key: nothing adds it" "$( rigSaid MEMBERS ):$( LC_ALL=C grep -c 'added magic-coordinator' "$rigTmp/start" ):$( rigBriefs )" "rig-member-a:0:rig-member-a"
+rigAssert "the same with the old session: coworking beside the new key: nothing adds it" "$( rigSaid MEMBERS ):$( grep -c 'added magic-coordinator' "$rigTmp/start" ):$( rigBriefs )" "rig-member-a:0:rig-member-a"
 rigStart --routine rigcowown rig-member-a
-rigAssert "and with its member given on the command line"         "$( rigSaid MEMBERS ):$( LC_ALL=C grep -c 'added magic-coordinator' "$rigTmp/start" ):$( rigBriefs )" "rig-member-a:0:rig-member-a"
+rigAssert "and with its member given on the command line"         "$( rigSaid MEMBERS ):$( grep -c 'added magic-coordinator' "$rigTmp/start" ):$( rigBriefs )" "rig-member-a:0:rig-member-a"
 
 echo "-- 5. both kinds are sessions with a session thread --"
 rigStart --routine rigstand

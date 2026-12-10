@@ -45,7 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed string
-	LC_ALL=C grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
 }
 ## The helper as a command: one `<moment><TAB><style>` in, its token out.
 rigToken(){ ## moment, style
@@ -121,7 +121,7 @@ rigAssert "it returns 1 and prints nothing for what it cannot read, so a caller 
 echo "-- escaping: the helper's own token goes unescaped, and nothing else does --"
 ## ---------------------------------------------------------------------------
 rigOwn='<!date^1791525750^{date_num} {time}|2026-10-09 06:02 UTC>'
-rigEsc(){ printf '%s' "$1" | LC_ALL=C sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' ; }
+rigEsc(){ printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' ; }
 rigAssert "an escaped value's own token is the control sequence again, the rest stays escaped" \
 	"$( rigCall keep "$( rigEsc "at $rigOwn by <!here> & <@U1>" )" )" "at $rigOwn by &lt;!here&gt; &amp; &lt;@U1&gt;"
 rigAssert "two of them, a range, both" "$( rigCall keep "$( rigEsc "${rigOwn}–${rigOwn}" )" )" "${rigOwn}–${rigOwn}"
@@ -151,15 +151,15 @@ rigAssert "a token in a paragraph is a date element between its text" \
 	'[{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"asked "},{"type":"date","timestamp":1791525750,"format":"{date_num} {time}","fallback":"2026-10-09 06:02 UTC"},{"type":"text","text":", reminder 1"}]}]}]'
 rigBlocks "- from <!date^1893456060^{time_secs}|00:01:00 UTC>–<!date^1893456074^{time_secs}|00:01:14 UTC>" > "$rigTmp/blocks.range"
 rigAssert "a range in a list item is two date elements" \
-	"$( LC_ALL=C grep -o '"type":"date"' "$rigTmp/blocks.range" | LC_ALL=C awk 'END { print NR ; }' ):$( rigHolds "$rigTmp/blocks.range" '{"type":"date","timestamp":1893456074,"format":"{time_secs}","fallback":"00:01:14 UTC"}' )" 2:yes
+	"$( LC_ALL=C grep -o '"type":"date"' "$rigTmp/blocks.range" | awk 'END { print NR ; }' ):$( rigHolds "$rigTmp/blocks.range" '{"type":"date","timestamp":1893456074,"format":"{time_secs}","fallback":"00:01:14 UTC"}' )" 2:yes
 { printf '%s\n' "in code \`$rigOwn\` it stays" '```' "$rigOwn" '```' ; } | LC_ALL=C awk -f "$rigLib/slack/AgentsSlackBlocksBuild.awk" > "$rigTmp/blocks.code"
 ## Each wanted element in a variable first: bash 3.2 brace-expands a double-quoted `{a,b}` written inside "$( )".
 rigCodeSpan='{"type":"text","text":"'"$rigOwn"'","style":{"code":true}}'
 rigCodeBlock='{"type":"rich_text_preformatted","elements":[{"type":"text","text":"'"$rigOwn"'"}]}'
 rigAssert "in a code span and in a code block it stays text: no date element" \
-	"$( LC_ALL=C grep -c -F '"type":"date"' "$rigTmp/blocks.code" ):$( rigHolds "$rigTmp/blocks.code" "$rigCodeSpan" ):$( rigHolds "$rigTmp/blocks.code" "$rigCodeBlock" )" 0:yes:yes
+	"$( grep -c -F '"type":"date"' "$rigTmp/blocks.code" ):$( rigHolds "$rigTmp/blocks.code" "$rigCodeSpan" ):$( rigHolds "$rigTmp/blocks.code" "$rigCodeBlock" )" 0:yes:yes
 rigBlocks 'a <!date^x^{time}|no> b <!here>' > "$rigTmp/blocks.not"
-rigAssert "a text that only starts like a token stays text" "$( LC_ALL=C grep -c -F '"type":"date"' "$rigTmp/blocks.not" ):$( rigHolds "$rigTmp/blocks.not" 'a <!date^x^{time}|no> b <!here>' )" 0:yes
+rigAssert "a text that only starts like a token stays text" "$( grep -c -F '"type":"date"' "$rigTmp/blocks.not" ):$( rigHolds "$rigTmp/blocks.not" 'a <!date^x^{time}|no> b <!here>' )" 0:yes
 if command -v python3 > /dev/null 2>&1 ; then
 	rigAssert "the blocks pass the send's own validator, and their text version says the fallback" \
 		"$( python3 "$rigLib/slack/AgentsBlockKitValidate.py" < "$rigTmp/blocks.one" ; printf 'rc=%s' "$?" ):$( python3 "$rigLib/slack/AgentsSlackBlocksTextVersion.py" < "$rigTmp/blocks.one" )" \
@@ -181,7 +181,7 @@ RIG_THREAD_EOF
 LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 -f "$rigLib/slack/AgentsSlackMessagesFormat.awk" < "$rigTmp/thread.json" > "$rigTmp/thread.fmt" 2> "$rigTmp/thread.err" ; rigRc=$?
 rigAssert "the formatter: four messages, no raw control string, each token its fallback" \
-	"$rigRc:$( LC_ALL=C grep -c '^[0-9]*\.[0-9]* | ' "$rigTmp/thread.fmt" ):$( LC_ALL=C grep -c -F '!date^' "$rigTmp/thread.fmt" ):$( LC_ALL=C grep -c -F '2026-10-09 06:02 UTC' "$rigTmp/thread.fmt" )" 0:4:0:2
+	"$rigRc:$( LC_ALL=C grep -c '^[0-9]*\.[0-9]* | ' "$rigTmp/thread.fmt" ):$( grep -c -F '!date^' "$rigTmp/thread.fmt" ):$( grep -c -F '2026-10-09 06:02 UTC' "$rigTmp/thread.fmt" )" 0:4:0:2
 rigAssert "the reminder reads as it was written, the time in UTC" \
 	"$( rigHolds "$rigTmp/thread.fmt" '⏰ Still waiting for your answer (asked 2026-10-09 06:02 UTC, reminder 1):' )" yes
 rigAssert "a Wait's answers: the reply after the tooling's own post, its time as the fallback" \
@@ -193,9 +193,9 @@ rigDismissedBy="$( LC_ALL=C grep -v -F 'DISMISSED' "$rigTmp/thread.fmt" | dismis
 rigAssert "and none where there is none: a reminder with a token dismisses no one" "$rigDismissedBy:rc=$rigRc" ':rc=1'
 COMMS_USER_HANDLES=$'U0TESTER\ttester' LC_ALL=C awk -v kind=slack -v source=rig -v channel=CRIG -f "$rigLib/comms/AgentsSessionContextCommsItems.awk" < "$rigTmp/thread.json" > "$rigTmp/thread.items" 2>> "$rigTmp/thread.err" ; rigRc=$?
 rigAssert "the session-context scan: no raw control string, the text with its fallback" \
-	"$rigRc:$( LC_ALL=C grep -c -F '!date^' "$rigTmp/thread.items" ):$( LC_ALL=C grep -c -x -F 'text: yes, since 2026-10-09 06:02 UTC | fine' "$rigTmp/thread.items" )" 0:0:1
+	"$rigRc:$( grep -c -F '!date^' "$rigTmp/thread.items" ):$( grep -c -x -F 'text: yes, since 2026-10-09 06:02 UTC | fine' "$rigTmp/thread.items" )" 0:0:1
 rigAssert "it still reads who a message with a token is from and for: the send header, and a mention" \
-	"$( LC_ALL=C awk '/^## slack-message CRIG:1791525800/ { on = 1 ; } on && /^(author|addressees): / { printf "%s|", $0 ; } on && /^$/ { exit ; }' "$rigTmp/thread.items" ):$( LC_ALL=C awk '/^## slack-message CRIG:1791525830/ { on = 1 ; } on && /^addressees: / { print ; exit ; }' "$rigTmp/thread.items" )" \
+	"$( awk '/^## slack-message CRIG:1791525800/ { on = 1 ; } on && /^(author|addressees): / { printf "%s|", $0 ; } on && /^$/ { exit ; }' "$rigTmp/thread.items" ):$( awk '/^## slack-message CRIG:1791525830/ { on = 1 ; } on && /^addressees: / { print ; exit ; }' "$rigTmp/thread.items" )" \
 	'author: magic-coordinator|addressees: magic-tester|:addressees: U0TESTER (tester)'
 printf '%s\n' "{\"ok\":true,\"messages\":{\"total\":1,\"paging\":{\"count\":20,\"total\":1,\"page\":1,\"pages\":1},\"matches\":[{\"ts\":\"1791525810.000100\",\"user\":\"U0OWNER\",\"text\":\"yes, since $rigOwn\",\"permalink\":\"https://rig.slack.com/archives/CRIG/p1791525810000100\"}]}}" > "$rigTmp/search.json"
 rigAssert "a search's lines: the fallback" \
@@ -238,36 +238,36 @@ rigRender start "$rigTmp/k-start" /dev/null cli=rig-cli host=rig-host workspace=
 ## (<n>.plain.<part>) for a Slack that refuses the boxes. Each is counted by itself. A box's
 ## subtitle carries one date token of its own, the moment of its first line.
 rigAssert "the start time a caller gives as a token is in the post as that token, in its boxes and in its plain text" \
-	"$( cat "$rigTmp/k-start"/*.blocks | LC_ALL=C grep -c -F 'started: <!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>' ):$( cat "$rigTmp/k-start"/*.plain.* | LC_ALL=C grep -c -F 'started: <!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>' )" 1:1
+	"$( cat "$rigTmp/k-start"/*.blocks | grep -c -F 'started: <!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>' ):$( cat "$rigTmp/k-start"/*.plain.* | grep -c -F 'started: <!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>' )" 1:1
 rigAssert "unescaped, outside a code span, no UTC label after it, and the other values still escaped" \
-	"$( cat "$rigTmp/k-start"/* | LC_ALL=C grep -c -e '&lt;!date' -e '`<!date' -e 'UTC> UTC' ):$( cat "$rigTmp/k-start"/*.blocks | LC_ALL=C grep -c -F '&lt;!here&gt; &amp; co' ):$( cat "$rigTmp/k-start"/*.plain.* | LC_ALL=C grep -c -F '&lt;!here&gt; &amp; co' )" 0:1:1
+	"$( cat "$rigTmp/k-start"/* | grep -c -e '&lt;!date' -e '`<!date' -e 'UTC> UTC' ):$( cat "$rigTmp/k-start"/*.blocks | grep -c -F '&lt;!here&gt; &amp; co' ):$( cat "$rigTmp/k-start"/*.plain.* | grep -c -F '&lt;!here&gt; &amp; co' )" 0:1:1
 rigRender end "$rigTmp/k-end" /dev/null outcome=succeeded armed="yes, at $( rigToken '2026-09-29 10:00 +0300' date-time )" ended-at="$rigStarted"
 rigAssert "the end post's own two, in its plain text: when it armed, and when it ended" \
-	"$( cat "$rigTmp/k-end"/*.plain.* | LC_ALL=C grep -c -F 'armed: yes, at <!date^1790665200^{date_num} {time}|2026-09-29 07:00 UTC>' ):$( cat "$rigTmp/k-end"/*.plain.* | LC_ALL=C grep -c -F 'ended: <!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>' ):$( rigTokens "$rigTmp/k-end"/*.plain.* )" 1:1:2:2
+	"$( cat "$rigTmp/k-end"/*.plain.* | grep -c -F 'armed: yes, at <!date^1790665200^{date_num} {time}|2026-09-29 07:00 UTC>' ):$( cat "$rigTmp/k-end"/*.plain.* | grep -c -F 'ended: <!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>' ):$( rigTokens "$rigTmp/k-end"/*.plain.* )" 1:1:2:2
 rigAssert "and the same two in its boxes, beside the one of the box's own subtitle" \
-	"$( cat "$rigTmp/k-end"/*.blocks | LC_ALL=C grep -c -F 'armed: yes, at <!date^1790665200^{date_num} {time}|2026-09-29 07:00 UTC>' ):$( cat "$rigTmp/k-end"/*.blocks | LC_ALL=C grep -c -F 'ended: <!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>' ):$( rigTokens "$rigTmp/k-end"/*.blocks )" 1:1:3:3
+	"$( cat "$rigTmp/k-end"/*.blocks | grep -c -F 'armed: yes, at <!date^1790665200^{date_num} {time}|2026-09-29 07:00 UTC>' ):$( cat "$rigTmp/k-end"/*.blocks | grep -c -F 'ended: <!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>' ):$( rigTokens "$rigTmp/k-end"/*.blocks )" 1:1:3:3
 rigRender error "$rigTmp/k-foreign" /dev/null what=x detail='<!date^1893456000^{date_num} {time}^https://example.invalid/x|2030-01-01 00:00 UTC> <!date^1893456000^{date_long}|2030-01-01 00:00 UTC>'
-rigAssert "a value's token with a link, or with another token string, is escaped as any value is" "$( rigTokens "$rigTmp/k-foreign"/*.plain.* ):$( cat "$rigTmp/k-foreign"/*.plain.* | LC_ALL=C grep -c -F '&lt;!date^1893456000^{date_long}|2030-01-01 00:00 UTC&gt;' )" 0:0:1
-rigAssert "in its boxes too, where the one token left is the box's own subtitle date" "$( rigTokens "$rigTmp/k-foreign"/*.blocks ):$( cat "$rigTmp/k-foreign"/*.blocks | LC_ALL=C grep -c -F '&lt;!date^1893456000^{date_long}|2030-01-01 00:00 UTC&gt;' )" 1:1:1
+rigAssert "a value's token with a link, or with another token string, is escaped as any value is" "$( rigTokens "$rigTmp/k-foreign"/*.plain.* ):$( cat "$rigTmp/k-foreign"/*.plain.* | grep -c -F '&lt;!date^1893456000^{date_long}|2030-01-01 00:00 UTC&gt;' )" 0:0:1
+rigAssert "in its boxes too, where the one token left is the box's own subtitle date" "$( rigTokens "$rigTmp/k-foreign"/*.blocks ):$( cat "$rigTmp/k-foreign"/*.blocks | grep -c -F '&lt;!date^1893456000^{date_long}|2030-01-01 00:00 UTC&gt;' )" 1:1:1
 ## A line too long for one post is cut: the token at its end goes whole or not at all.
-rigLongHost="$( LC_ALL=C awk 'BEGIN { for ( n = 1 ; n <= 3770 ; n++ ) printf "h" ; }' )"
+rigLongHost="$( awk 'BEGIN { for ( n = 1 ; n <= 3770 ; n++ ) printf "h" ; }' )"
 rigRender error "$rigTmp/k-cut" /dev/null what=x host="$rigLongHost" at="$rigStarted"
 rigCutTokens="$( rigTokens "$rigTmp/k-cut"/* )"
 rigAssert "a line cut by length never ends inside a token" "$( [ "${rigCutTokens%%:*}" = "${rigCutTokens##*:}" ] && printf whole || printf "cut $rigCutTokens" )" whole
 rigRender error "$rigTmp/k-fit" /dev/null what=x host=rig-host at="$rigStarted"
 rigAssert "control: the same line, short, keeps its token, in its plain text and, beside the subtitle's, in its boxes" "$( rigTokens "$rigTmp/k-fit"/*.plain.* ):$( rigTokens "$rigTmp/k-fit"/*.blocks )" 1:1:2:2
 ## Many lines, many posts: every token in every part is whole.
-LC_ALL=C awk 'BEGIN { for ( n = 1 ; n <= 400 ; n++ ) { printf "2030-01-01T00:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d.md -> ok 10B/1L 1ms\n", int( n / 60 ), n % 60, n ; if ( n % 7 == 0 ) printf "2030-01-01T00:%02d:%02dZ VERDICT item=rig-item-%03d by=magic-tester text=\"accepted\"\n", int( n / 60 ), n % 60, n ; } ; }' > "$rigTmp/lines.long"
+awk 'BEGIN { for ( n = 1 ; n <= 400 ; n++ ) { printf "2030-01-01T00:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d.md -> ok 10B/1L 1ms\n", int( n / 60 ), n % 60, n ; if ( n % 7 == 0 ) printf "2030-01-01T00:%02d:%02dZ VERDICT item=rig-item-%03d by=magic-tester text=\"accepted\"\n", int( n / 60 ), n % 60, n ; } ; }' > "$rigTmp/lines.long"
 rigRender feed "$rigTmp/k-long" "$rigTmp/lines.long"
 rigLongTokens="$( rigTokens "$rigTmp/k-long"/* )"
 rigAssert "a post cut into parts: several parts, tokens in them, and every one whole" \
-	"$( [ "$( ls "$rigTmp/k-long" | LC_ALL=C awk 'END { print NR ; }' )" -gt 2 ] && printf several || printf few ):$( [ "${rigLongTokens%%:*}" -gt 0 ] && [ "${rigLongTokens%%:*}" = "${rigLongTokens##*:}" ] && printf whole || printf "cut $rigLongTokens" )" several:whole
+	"$( [ "$( ls "$rigTmp/k-long" | awk 'END { print NR ; }' )" -gt 2 ] && printf several || printf few ):$( [ "${rigLongTokens%%:*}" -gt 0 ] && [ "${rigLongTokens%%:*}" = "${rigLongTokens##*:}" ] && printf whole || printf "cut $rigLongTokens" )" several:whole
 ## What a Wait received, read back from Slack, with a token in it: the line says the fallback.
 printf '%s\n' '2030-01-01T00:09:08Z TOOL Wait sources=slack:C1:1.2 -> ok 1298B/18L 1m05s' '2030-01-01T00:09:08Z WAIT-RESULT' '> WAIT-RESULT: RECEIVED' \
 	"> 1791464999.000100 | U0RIGUSER | since $rigOwn ok" > "$rigTmp/lines.wait"
 rigRender feed "$rigTmp/k-wait" "$rigTmp/lines.wait"
 rigAssert "a Wait's line shows a received token as its fallback, never the control string" \
-	"$( cat "$rigTmp/k-wait"/* | LC_ALL=C grep -c -F '"since 2026-10-09 06:02 UTC ok"' ):$( cat "$rigTmp/k-wait"/* | LC_ALL=C grep -c -e 'date^1791525750' )" 1:0
+	"$( cat "$rigTmp/k-wait"/* | grep -c -F '"since 2026-10-09 06:02 UTC ok"' ):$( cat "$rigTmp/k-wait"/* | grep -c -e 'date^1791525750' )" 1:0
 
 ## ---------------------------------------------------------------------------
 echo "-- a spawn's start and end posts say their times as tokens, offline --"
@@ -325,7 +325,7 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/b
 	' < "$rigTmp/spawn.brief" > "$rigTmp/op.out" 2> "$rigTmp/op.err"
 rigOpRc=$?
 rigAfter="$( date +%s )"
-rigAssert "the spawn ran and launched" "$rigOpRc:$( LC_ALL=C grep -c '^LAUNCHED=true$' "$rigTmp/op.out" )" 0:1
+rigAssert "the spawn ran and launched" "$rigOpRc:$( grep -c '^LAUNCHED=true$' "$rigTmp/op.out" )" 0:1
 rigStartPost="$( LC_ALL=C grep -l -F '🚀 session start' "$rigTmp/scenario"/post.[0-9]* 2>/dev/null | head -1 )"
 rigEndPost="$( LC_ALL=C grep -l -F '🏁 run end' "$rigTmp/scenario"/post.[0-9]* 2>/dev/null | head -1 )"
 ## One labelled token of a post: `<label><token>`, its epoch within this run, its fallback the helper's.
@@ -346,7 +346,7 @@ rigAssert "the end post: when it armed, from the mark's own local stamp" \
 	"$( rigHolds "${rigEndPost:-/dev/null}" 'armed: yes, at <!date^1790665200^{date_num} {time}|2026-09-29 07:00 UTC>' )" yes
 rigAssert "no post holds an escaped token, one in a code span, a UTC label after one, or the old local stamp" \
 	"$( cat "$rigTmp/scenario"/post.[0-9]* 2>/dev/null | LC_ALL=C grep -c -E -e '&lt;!date' -e '`<!date' -e 'UTC> UTC' -e '2026-09-29 10:00 [+]0300' -e '(started|ended): [0-9]{4}-' )" 0
-rigAssert "every call was a Slack method the fake answered" "$( cat "$rigTmp/scenario/calls" 2>/dev/null | LC_ALL=C grep -c -e '^url:' -e '^no-method$' || : )" 0
+rigAssert "every call was a Slack method the fake answered" "$( cat "$rigTmp/scenario/calls" 2>/dev/null | grep -c -e '^url:' -e '^no-method$' || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SLACK DATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

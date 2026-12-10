@@ -56,7 +56,7 @@ rigFake(){ ## root, count -- that many old run folders, one a second from 202601
 	done
 }
 rigCount(){ ## root -- how many run folders it holds
-	find "$1" -maxdepth 1 -type d -name '2*' 2> /dev/null | LC_ALL=C grep -c . || :
+	find "$1" -maxdepth 1 -type d -name '2*' 2> /dev/null | grep -c . || :
 }
 
 rigRoot="$rigWs/.local/temp/mdat-tests"
@@ -69,10 +69,10 @@ printf '%s\n' "$rigDead" > "$rigRoot/20260101T000001Z/runner.pid"
 printf 'not-a-pid\n' > "$rigRoot/20260101T000002Z/runner.pid"
 rigAssert "control: the fixture holds 45 old run folders before the run" "$( rigCount "$rigRoot" )" "45"
 rigRunOne
-rigAssert "the run itself passes" "$rigRc $( LC_ALL=C grep -c '^PASS  RigOne' "$rigTmp/run.out" || : )" "0 1"
+rigAssert "the run itself passes" "$rigRc $( grep -c '^PASS  RigOne' "$rigTmp/run.out" || : )" "0 1"
 rigAssert "the oldest five that no live process holds are removed, and none of the newest 39" "$( rigFolders "$rigRoot" 1 5 )| $( rigFolders "$rigRoot" 6 44 | wc -w | tr -d ' ' )" "| 39"
 rigAssert "the oldest, whose runner.pid names a live process, stays whatever its age" "$( rigFolders "$rigRoot" 0 0 )" "0 "
-rigAssert "the run's own folder stays, and the root holds the newest 40 and the held one" "$( find "$rigRoot" -maxdepth 1 -type d -name '2*' ! -name '20260101T*' | LC_ALL=C grep -c . || : ) $( rigCount "$rigRoot" )" "1 41"
+rigAssert "the run's own folder stays, and the root holds the newest 40 and the held one" "$( find "$rigRoot" -maxdepth 1 -type d -name '2*' ! -name '20260101T*' | grep -c . || : ) $( rigCount "$rigRoot" )" "1 41"
 
 echo "-- 2. each root is kept apart --"
 rigFake "$rigSandbox/output/mdat-tests" 42

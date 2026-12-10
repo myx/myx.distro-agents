@@ -87,24 +87,24 @@ rigTodo(){ ## content -- one todo item object, as the tool takes it
 echo "-- 1 and 2. the read shows a step as the step's and the seed's item as the parent's --"
 rigSeedList RIG-SEEDED-TASK
 rigRead="$( rigCall '{}' )"
-rigAssert "a step of the routine reads as the step's"      "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] rig-step-one [step]' )" 1
-rigAssert "the other step too"                             "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] rig-step-two [step]' )" 1
-rigAssert "the seed's item reads as the parent's"          "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-SEEDED-TASK [parent]' )" 1
+rigAssert "a step of the routine reads as the step's"      "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] rig-step-one [step]' )" 1
+rigAssert "the other step too"                             "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] rig-step-two [step]' )" 1
+rigAssert "the seed's item reads as the parent's"          "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] RIG-SEEDED-TASK [parent]' )" 1
 
 echo "-- 3. an item a supervisor added reads as the parent's too --"
 rigOut="$( rigSupervise --supervise-checklist-add "$rigRun" --item "RIG-SUPERVISOR-TASK" )"
 rigRead="$( rigCall '{}' )"
-rigAssert "the add reached the list"                       "$( LC_ALL=C grep -c -x -F -- '- [ ] RIG-SUPERVISOR-TASK' "$rigList" )" 1
-rigAssert "and the read shows it as the parent's"          "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-SUPERVISOR-TASK [parent]' )" 1
+rigAssert "the add reached the list"                       "$( grep -c -x -F -- '- [ ] RIG-SUPERVISOR-TASK' "$rigList" )" 1
+rigAssert "and the read shows it as the parent's"          "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] RIG-SUPERVISOR-TASK [parent]' )" 1
 
 echo "-- 4. the run's own item reads with no source, and every other item keeps its own --"
 ## The whole list is written with the run's own item added, every other item carried as it reads, so this write is not
 ## the subject of any assertion here: only what a read then shows is.
 rigCall "{\"todos\":[$( rigTodo rig-step-one ),$( rigTodo rig-step-two ),$( rigTodo RIG-SEEDED-TASK ),$( rigTodo RIG-SUPERVISOR-TASK ),$( rigTodo RIG-OWN-ITEM )]}" > /dev/null
 rigRead="$( rigCall '{}' )"
-rigAssert "the run's own item reads with no source"        "$( rigItems "$rigRead" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-OWN-ITEM' )" 1
-rigAssert "the routine's two steps read as the step's"     "$( rigItems "$rigRead" | LC_ALL=C grep -c -e '- \[ \] rig-step-one \[step\]$' -e '- \[ \] rig-step-two \[step\]$' )" 2
-rigAssert "and both parent items read as the parent's"     "$( rigItems "$rigRead" | LC_ALL=C grep -c -e '- \[ \] RIG-SEEDED-TASK \[parent\]$' -e '- \[ \] RIG-SUPERVISOR-TASK \[parent\]$' )" 2
+rigAssert "the run's own item reads with no source"        "$( rigItems "$rigRead" | grep -c -x -F -- '- [ ] RIG-OWN-ITEM' )" 1
+rigAssert "the routine's two steps read as the step's"     "$( rigItems "$rigRead" | grep -c -e '- \[ \] rig-step-one \[step\]$' -e '- \[ \] rig-step-two \[step\]$' )" 2
+rigAssert "and both parent items read as the parent's"     "$( rigItems "$rigRead" | grep -c -e '- \[ \] RIG-SEEDED-TASK \[parent\]$' -e '- \[ \] RIG-SUPERVISOR-TASK \[parent\]$' )" 2
 
 echo "-- 5. control: the read changes nothing, and a second read says the same --"
 rigBefore="$( cat "$rigList" )"

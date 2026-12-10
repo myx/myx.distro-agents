@@ -121,12 +121,12 @@ rigRecordOf(){ ## session id -- its record file
 ## ---- 1. the session and its recorded participants ----
 echo "-- 1. the executor starts, and the participants are named in the report and on the record --"
 rigOut="$( printf 'RIG-TASK-TEXT\n' | rigRun --routine-default --participants 'rig-member-b,rig-member-c' rig-member-a )"
-rigSessionId="$( printf '%s\n' "$rigOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
+rigSessionId="$( printf '%s\n' "$rigOut" | awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
 rigAssert "a session id is reported"                     "$( [ -n "$rigSessionId" ] && printf yes || printf no )" yes
-rigAssert "the report names the participants it was given" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -x -F 'PARTICIPANTS=rig-member-b rig-member-c' )" 1
+rigAssert "the report names the participants it was given" "$( printf '%s\n' "$rigOut" | grep -c -x -F 'PARTICIPANTS=rig-member-b rig-member-c' )" 1
 rigRecord="$( rigRecordOf "$rigSessionId" )"
 rigWaitFor 20 test -s "$rigRecord"
-rigAssert "the session's record names them"              "$( [ -s "$rigRecord" ] && LC_ALL=C grep -c -x -F 'participants: rig-member-b rig-member-c' "$rigRecord" || : )" 1
+rigAssert "the session's record names them"              "$( [ -s "$rigRecord" ] && grep -c -x -F 'participants: rig-member-b rig-member-c' "$rigRecord" || : )" 1
 rigWaitFor 40 test -s "$rigTmp/claude-args"
 rigAssert "the executor's console reached its CLI"       "$( [ -s "$rigTmp/claude-args" ] && printf yes || printf no )" yes
 
@@ -134,19 +134,19 @@ rigAssert "the executor's console reached its CLI"       "$( [ -s "$rigTmp/claud
 echo "-- 2. the console offers every listed participant as an agent type --"
 rigFirst="$( rigArgs | head -n 1 )"
 rigListed="$( rigOffered "$rigFirst" )"
-rigAssert "the member's own tool offers the first listed participant"   "$( printf '%s\n' "$rigListed" | LC_ALL=C grep -c -x -F 'rig-member-b' )" 1
-rigAssert "and the second"                                              "$( printf '%s\n' "$rigListed" | LC_ALL=C grep -c -x -F 'rig-member-c' )" 1
+rigAssert "the member's own tool offers the first listed participant"   "$( printf '%s\n' "$rigListed" | grep -c -x -F 'rig-member-b' )" 1
+rigAssert "and the second"                                              "$( printf '%s\n' "$rigListed" | grep -c -x -F 'rig-member-c' )" 1
 rigAssert "the agent types are asked by name, the tool then finding the first" "$( rigHasAgentArg "$rigFirst" rig-member-a )" yes
 
 ## ---- 3. the executor itself is always offered ----
 echo "-- 3. the executor is offered too, on every session --"
-rigAssert "the executor is among the agent types"        "$( printf '%s\n' "$rigListed" | LC_ALL=C grep -c -x -F 'rig-member-a' )" 1
+rigAssert "the executor is among the agent types"        "$( printf '%s\n' "$rigListed" | grep -c -x -F 'rig-member-a' )" 1
 
 ## ---- 4. a member the session does not list is not offered ----
 echo "-- 4. the bound: a member the session does not name is not offered --"
-rigAssert "a member outside the list is not offered"     "$( printf '%s\n' "$rigListed" | LC_ALL=C grep -c -x -F 'rig-member-c-absent' )" 0
+rigAssert "a member outside the list is not offered"     "$( printf '%s\n' "$rigListed" | grep -c -x -F 'rig-member-c-absent' )" 0
 rigAssert "nor is one that exists on this machine but is not listed" \
-	"$( printf '%s\n' "$rigListed" | LC_ALL=C grep -c -x -e 'magic-coordinator' -e 'magic-librarian' )" 0
+	"$( printf '%s\n' "$rigListed" | grep -c -x -e 'magic-coordinator' -e 'magic-librarian' )" 0
 
 ## ---- 5. the control: a session with no participant offers the executor alone ----
 echo "-- 5. control: a session that lists no participant still offers the executor --"
@@ -154,8 +154,8 @@ echo "-- 5. control: a session that lists no participant still offers the execut
 rigOut2="$( printf 'RIG-TASK-TEXT\n' | rigRun --routine-default --participants none rig-member-a )"
 rigWaitFor 40 test -s "$rigTmp/claude-args"
 rigSolo="$( rigOffered "$( rigArgs | head -n 1 )" )"
-rigAssert "the executor is still offered"                "$( printf '%s\n' "$rigSolo" | LC_ALL=C grep -c -x -F 'rig-member-a' )" 1
-rigAssert "and no participant of the earlier session leaks into it" "$( printf '%s\n' "$rigSolo" | LC_ALL=C grep -c -x -e 'rig-member-b' -e 'rig-member-c' )" 0
+rigAssert "the executor is still offered"                "$( printf '%s\n' "$rigSolo" | grep -c -x -F 'rig-member-a' )" 1
+rigAssert "and no participant of the earlier session leaks into it" "$( printf '%s\n' "$rigSolo" | grep -c -x -e 'rig-member-b' -e 'rig-member-c' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN PARTICIPANTS OFFERED CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

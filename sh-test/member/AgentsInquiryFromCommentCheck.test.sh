@@ -150,7 +150,7 @@ rigAssert 'a service with no comment read is refused' "$rigRc:$( rigFiledCount )
 
 echo '-- 5. control: the watermark lands out of every scan’s reach --'
 rigAssert 'the note is at the state-and-lock path' "$( [ -f "$( rigNotePath )" ] && printf found || printf missing ):$( [ "$( rigNotePath )" = "$MDAT_DATA_ROOT/inboxes/rig-member/processed/$rigNote" ] && printf processed || printf elsewhere )" 'found:processed'
-rigAssert 'and it records the four filed comments, one a line' "$( LC_ALL=C grep -c -x -F -e 'confluence:4919689217:4922703874' -e 'confluence:4919689217:4922376200' -e 'confluence:4919689217:4918509717' -e 'confluence:4919263234:4922671108' "$( rigNotePath )" || : )" 4
+rigAssert 'and it records the four filed comments, one a line' "$( grep -c -x -F -e 'confluence:4919689217:4922703874' -e 'confluence:4919689217:4922376200' -e 'confluence:4919689217:4918509717' -e 'confluence:4919263234:4922671108' "$( rigNotePath )" || : )" 4
 rigAssert 'and nothing of it is in incoming/' "$( [ -f "$MDAT_DATA_ROOT/inboxes/rig-member/incoming/$rigNote" ] && printf present || printf absent )" absent
 
 if [ "$rigFail" = 0 ] ; then printf 'INQUIRY_FROM_COMMENT: OK (%s assertions, offline, temp store only)\n' "$rigPass" ; exit 0 ; fi

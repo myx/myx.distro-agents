@@ -42,7 +42,7 @@ rigTell(){ ## record file -- one tell, with the recorder as the send
 	( cd "$rigTmp/ws" && MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" || exit 1 ; BASH="$2" ; AgentsToolsAuthorityRequestTell "$3" unclear 1796294586.108349' rig "$rigInclude" "$rigTmp/recorder" "$1" ) > "$rigTmp/tell.out" 2>&1
 }
 rigSends(){ LC_ALL=C grep -c . "$rigTmp/sends" 2> /dev/null || : ; }
-rigTold(){ LC_ALL=C sed -n 's/^told-unclear: //p' "$1" ; }
+rigTold(){ sed -n 's/^told-unclear: //p' "$1" ; }
 
 echo "-- 1. an ask of the human-owner in a channel conversation --"
 rigRecord "$rigTmp/r1.md" C0C4DLJJ4F7 human-owner
@@ -53,18 +53,18 @@ rigAssert "and the record keeps no told stamp"               "$( rigTold "$rigTm
 echo "-- 2. an ask of the human-owner in his direct conversation --"
 rigRecord "$rigTmp/r2.md" D0C4XUKBBQE human-owner
 rigTell "$rigTmp/r2.md"
-rigAssert "the tell is sent there, once"                     "$( rigSends ):$( LC_ALL=C head -1 "$rigTmp/sends" )" "1:D0C4XUKBBQE:1796038388.839819"
-rigAssert "and a readback is told with no permission answer" "$( LC_ALL=C grep -c -E 'allow-once|allow-session' "$rigTmp/sent-text" || : )" "0"
+rigAssert "the tell is sent there, once"                     "$( rigSends ):$( head -1 "$rigTmp/sends" )" "1:D0C4XUKBBQE:1796038388.839819"
+rigAssert "and a readback is told with no permission answer" "$( grep -c -E 'allow-once|allow-session' "$rigTmp/sent-text" || : )" "0"
 
 echo "-- 2b. an ask of the human-owner in his direct conversation named by his user id --"
 rigRecord "$rigTmp/r2b.md" URIGOWNER human-owner
 rigTell "$rigTmp/r2b.md"
-rigAssert "the tell is sent there, once"                     "$( rigSends ):$( LC_ALL=C head -1 "$rigTmp/sends" )" "1:URIGOWNER:1796038388.839819"
+rigAssert "the tell is sent there, once"                     "$( rigSends ):$( head -1 "$rigTmp/sends" )" "1:URIGOWNER:1796038388.839819"
 
 echo "-- 3. control: an ask of a member in a team channel --"
 rigRecord "$rigTmp/r3.md" C0BJ49W7ZCM magic-coordinator
 rigTell "$rigTmp/r3.md"
-rigAssert "it is told as before"                             "$( rigSends ):$( LC_ALL=C head -1 "$rigTmp/sends" )" "1:C0BJ49W7ZCM:1796038388.839819"
+rigAssert "it is told as before"                             "$( rigSends ):$( head -1 "$rigTmp/sends" )" "1:C0BJ49W7ZCM:1796038388.839819"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ AUTHORITY TELL PLACE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

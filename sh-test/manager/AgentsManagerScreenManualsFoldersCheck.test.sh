@@ -66,7 +66,7 @@ rigCellsCmds(){ ## -- the cells of the right pane, lines 3 to 14
 rigRows(){ ## -- the rows read by rigCellsCmds, each between brackets, blank lines (spacers) left out
 	local rowsLine rowsText rowsList=""
 	for rowsLine in 3 4 5 6 7 8 9 10 11 12 13 14 ; do
-		rowsText="$( rigVal "r$rowsLine" | LC_ALL=C sed -e 's/^ *//' -e 's/ *[►~].*$//' -e 's/  *$//' )"
+		rowsText="$( rigVal "r$rowsLine" | sed -e 's/^ *//' -e 's/ *[►~].*$//' -e 's/  *$//' )"
 		[ -z "$rowsText" ] || rowsList="$rowsList[$rowsText]"
 	done
 	printf '%s' "$rowsList"
@@ -99,13 +99,13 @@ wait view 30
 turn
 get on
 RIGSCRIPT
-rigAssert "resting on it: it is Tooling Commands, and --manager-command-list was read" "$( rigVal on.selectedLabel ) $( LC_ALL=C grep -c -x -e '--manager-command-list' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/read/' )" "Tooling Commands read"
+rigAssert "resting on it: it is Tooling Commands, and --manager-command-list was read" "$( rigVal on.selectedLabel ) $( grep -c -x -e '--manager-command-list' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/read/' )" "Tooling Commands read"
 
 echo "-- 4. Configuration holds Tooling Commands no more --"
 rigCase configuration
 rigRun "$rigPre"$'root active-sessions\n' < <( printf 'turn\nkeys 8\nwait list 30\nturn\n' ; rigCellsCmds )
 rigConfiguration="$( rigRows )"
-rigAssert "Configuration's rows are read, and Tooling Commands is none of them" "$( [ -n "$rigConfiguration" ] && echo read || echo none ) $( printf '%s' "$rigConfiguration" | LC_ALL=C grep -q -F '[Tooling Commands]' && echo held || echo gone )" "read gone"
+rigAssert "Configuration's rows are read, and Tooling Commands is none of them" "$( [ -n "$rigConfiguration" ] && echo read || echo none ) $( printf '%s' "$rigConfiguration" | grep -q -F '[Tooling Commands]' && echo held || echo gone )" "read gone"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SCREEN MANUALS FOLDERS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

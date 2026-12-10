@@ -54,17 +54,17 @@ rigCollect(){ ## name -- the seconds the slack-collect section took, from the tr
 }
 echo "-- a Wait's scan keeps the window (the control: it must be able to wait) --"
 rigScan waited
-rigAssert "without the mark the collect waits out the twelve seconds" "$( LC_ALL=C grep -c -e 'the team channel over 12s' "$rigTmp/waited.out" ) $( [ "$( rigCollect waited )" -ge 12 ] 2> /dev/null && printf waited || printf "short:%s" "$( rigCollect waited )" )" "1 waited"
+rigAssert "without the mark the collect waits out the twelve seconds" "$( grep -c -e 'the team channel over 12s' "$rigTmp/waited.out" ) $( [ "$( rigCollect waited )" -ge 12 ] 2> /dev/null && printf waited || printf "short:%s" "$( rigCollect waited )" )" "1 waited"
 echo "-- a start's scan reads once --"
 rigScan started MDAT_SCAN_AT_START=1
-rigAssert "with the mark the window is one second, and the collect is shorter" "$( LC_ALL=C grep -c -e 'the team channel over 1s' "$rigTmp/started.out" ) $( [ "$( rigCollect started )" -lt "$( rigCollect waited )" ] 2> /dev/null && printf shorter || printf "waited:%s started:%s" "$( rigCollect waited )" "$( rigCollect started )" )" "1 shorter"
+rigAssert "with the mark the window is one second, and the collect is shorter" "$( grep -c -e 'the team channel over 1s' "$rigTmp/started.out" ) $( [ "$( rigCollect started )" -lt "$( rigCollect waited )" ] 2> /dev/null && printf shorter || printf "waited:%s started:%s" "$( rigCollect waited )" "$( rigCollect started )" )" "1 shorter"
 rigAssert "the report has the same sections either way" "$( LC_ALL=C grep '^## ' "$rigTmp/started.out" | LC_ALL=C sed 's/ over [0-9]*s$//' | cksum )" "$( LC_ALL=C grep '^## ' "$rigTmp/waited.out" | LC_ALL=C sed 's/ over [0-9]*s$//' | cksum )"
 echo "-- the spawner's real run of a scan carries the mark, and its seed run does not --"
 ( export MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source" ; DistroAgentsTools(){ printf '%s start=%s seed=%s\n' "$*" "${MDAT_SCAN_AT_START:-none}" "${MDAT_SCAN_SEED_QUIET:-none}" >> "$rigTmp/wire.calls" ; return 0 ; }
 	. "$rigW/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include" > /dev/null 2>&1
 	AgentsToolsInputScanDefRun "work-duty --session-id {{session-id}}" magic-coordinator rig-wire-session rig-wire-run "$rigTmp/wire.out" ) > "$rigTmp/wire.log" 2>&1
-rigAssert "the real run carries the start mark" "$( LC_ALL=C grep -c -e '--intern-op-work-duty-input-scan magic-coordinator --session-id rig-wire-session start=1 seed=none' "$rigTmp/wire.calls" 2> /dev/null || : )" 1
-rigAssert "the seed run is bare-named and carries the seed mark, not the start mark" "$( LC_ALL=C grep -c -e '--intern-op-work-duty-input-scan magic-coordinator start=none seed=1' "$rigTmp/wire.calls" 2> /dev/null || : )" 1
+rigAssert "the real run carries the start mark" "$( grep -c -e '--intern-op-work-duty-input-scan magic-coordinator --session-id rig-wire-session start=1 seed=none' "$rigTmp/wire.calls" 2> /dev/null || : )" 1
+rigAssert "the seed run is bare-named and carries the seed mark, not the start mark" "$( grep -c -e '--intern-op-work-duty-input-scan magic-coordinator start=none seed=1' "$rigTmp/wire.calls" 2> /dev/null || : )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY START COLLECT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

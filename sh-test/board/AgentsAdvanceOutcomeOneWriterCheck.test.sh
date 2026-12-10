@@ -57,7 +57,7 @@ rigField(){ ## item filename, field
 }
 ## The field set to a value, in place, so a document can be aged past a window.
 rigFieldStamp(){ ## item path, field, value
-	RIG_SET="$3" LC_ALL=C awk -v want="$2" 'index($0, want ": ") == 1 { print want ": " ENVIRON["RIG_SET"] ; next ; } { print ; }' "$1" > "$1.stamp" \
+	RIG_SET="$3" awk -v want="$2" 'index($0, want ": ") == 1 { print want ": " ENVIRON["RIG_SET"] ; next ; } { print ; }' "$1" > "$1.stamp" \
 		&& mv -f "$1.stamp" "$1"
 }
 
@@ -78,7 +78,7 @@ rigAssert "that first write stamped last-round-at, so the guard has a window to 
 	"$( [ "$( rigField task-rig-outcome.md last-round-at )" != "" ] && printf stamped || printf none )" "stamped"
 rigOutcome "$rigTmp/o2" task-rig-outcome.md respawned "round two - 1 item"
 rigAssert "the second write is refused" "$( [ "$( cat "$rigTmp/o2.rc" )" != 0 ] && printf refused || printf allowed )" "refused"
-rigAssert "and it says so" "$( [ "$( LC_ALL=C grep -c -e 'ERROR' -e 'refus' "$rigTmp/o2" )" -ge 1 ] && printf said || printf silent )" "said"
+rigAssert "and it says so" "$( [ "$( grep -c -e 'ERROR' -e 'refus' "$rigTmp/o2" )" -ge 1 ] && printf said || printf silent )" "said"
 rigAssert "the outcome still says what the first write decided" "$( rigField task-rig-outcome.md outcome )" "advanced"
 rigAssert "and so does the receipt" "$( rigField task-rig-outcome.md execution-receipt )" "round one - 2 items"
 

@@ -116,7 +116,7 @@ rigControl sess-five
 rigFive="$( rigRelease sess-five "$( rigRow sess-five sess-five run-absent )" )" ; rigFiveRc=$?
 rigAssert "no mark for a row with no record" "$( rigMarks sess-five )" "none"
 rigAssert "and the tick ends rc 0" "$rigFiveRc" "0"
-rigAssert "with no error line on its output" "$( printf '%s\n' "$rigFive" | LC_ALL=C grep -c 'ERROR' || : )" "0"
+rigAssert "with no error line on its output" "$( printf '%s\n' "$rigFive" | grep -c 'ERROR' || : )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONTROL RELEASE RECORD CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

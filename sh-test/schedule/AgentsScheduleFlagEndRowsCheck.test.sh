@@ -23,12 +23,12 @@ feAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; feFails=$(( feFails + 1 )) ; fi
 }
 feEnd(){ ## flag -> its end epoch
-	LC_ALL=C awk -F'\t' -v flag="$1" '$1 == "flag-end" && $2 == flag { print $3 ; exit }' "$feTmp/rows"
+	awk -F'\t' -v flag="$1" '$1 == "flag-end" && $2 == flag { print $3 ; exit }' "$feTmp/rows"
 }
 feAssert "the emergency prints its own end, within its 90 seconds" \
-	"$( feEnd emergency | LC_ALL=C awk -v n="$feNow" '{ print ( $1 >= n + 80 && $1 <= n + 100 ) ? "in-window" : "out" }' )" "in-window"
+	"$( feEnd emergency | awk -v n="$feNow" '{ print ( $1 >= n + 80 && $1 <= n + 100 ) ? "in-window" : "out" }' )" "in-window"
 feAssert "the overtime prints its own end, within its 3600 seconds" \
-	"$( feEnd overtime | LC_ALL=C awk -v n="$feNow" '{ print ( $1 >= n + 3590 && $1 <= n + 3610 ) ? "in-window" : "out" }' )" "in-window"
+	"$( feEnd overtime | awk -v n="$feNow" '{ print ( $1 >= n + 3590 && $1 <= n + 3610 ) ? "in-window" : "out" }' )" "in-window"
 feAssert "the two ends are 3510 s apart, each flag's own seconds from one clock" \
 	"$(( $( feEnd overtime ) - $( feEnd emergency ) ))" "3510"
 if [ "$feFails" -ne 0 ] ; then

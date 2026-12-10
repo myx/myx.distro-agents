@@ -128,7 +128,7 @@ rigPass(){ ## result file -- one advance pass: the routine takes its lock, free,
 rigSnap(){ ## rig name -- its files with checksums; left out: control/ folders, the registry's control-thread columns, the advance lock note
 	( cd "$rigTmp/$1" && {
 		find ws data -type f ! -path '*/control/*' ! -name 'note-20260809T154715Z-advance-state-and-lock.md' ! -name spawned-sessions.registry -exec cksum {} +
-		find ws data -type f -name spawned-sessions.registry -print -exec env LC_ALL=C awk 'NF >= 16 { $15 = "" ; $16 = "" ; } { print FILENAME, FNR, $0 ; }' {} +
+		find ws data -type f -name spawned-sessions.registry -print -exec env awk 'NF >= 16 { $15 = "" ; $16 = "" ; } { print FILENAME, FNR, $0 ; }' {} +
 	} | LC_ALL=C sort )
 }
 rigSame(){ ## file, file -- same or different
@@ -140,10 +140,10 @@ rigHk(){ ## file -- its housekeeping: lines, sorted
 ## The posted box's lines, read back from the JSON by the package's reader, escapes decoded.
 rigBoxLines(){ ## scenario dir -- the lines of the box posted to the fake Slack
 	LC_ALL=C awk -v path=blocks.0.child_blocks.0.text.text -f "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsHarnessJsonField.awk "$1/bodies.log" 2> /dev/null \
-		| LC_ALL=C sed -e 's/&gt;/>/g' -e 's/&lt;/</g' -e 's/&amp;/\&/g'
+		| sed -e 's/&gt;/>/g' -e 's/&lt;/</g' -e 's/&amp;/\&/g'
 }
 rigLines(){ ## scenario dir -- the housekeeping: lines of the box posted to the fake Slack, sorted
-	rigBoxLines "$1" | LC_ALL=C sed -n 's/^• \(housekeeping: \)/\1/p' | LC_ALL=C sort
+	rigBoxLines "$1" | sed -n 's/^• \(housekeeping: \)/\1/p' | LC_ALL=C sort
 }
 rigNoHk(){ ## file -- everything but its housekeeping: lines
 	LC_ALL=C grep -v '^housekeeping: ' "$1" 2> /dev/null || :
@@ -162,7 +162,7 @@ rigHeader(){ ## file, header name -- that header's value, or absent
 	LC_ALL=C awk -v wantName="$2" 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } index($0, wantName ": ") == 1 { print substr($0, length(wantName) + 3) ; headerFound = 1 ; exit ; } END { if ( ! headerFound ) print "absent" ; }' "$1" 2> /dev/null || printf 'absent'
 }
 rigHasLine(){ ## file, whole line -- yes or no
-	LC_ALL=C grep -q -x -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
+	grep -q -x -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 rigPresent(){ ## path -- present or gone
 	[ -e "$1" ] || [ -L "$1" ] && printf present || printf gone
@@ -202,7 +202,7 @@ rigDone(){ ## session id, exit code, armed, extra header lines -- a closed recor
 	rigSandbox "$1" "$rigHost" spawn-succeeded "exit-code: $2"$'\n'"armed: $3${4:+$'\n'$4}"
 }
 rigRegRow(){ ## scan output file, tracking name -- "status state" of that row of the spawned sessions section
-	LC_ALL=C awk -v wantName="$2" '$0 == "## spawned sessions" { insideSection = 1 ; next ; } /^## / { insideSection = 0 ; } insideSection && $1 == wantName && NF >= 13 && ! rowFound { print $6 " " $NF ; rowFound = 1 ; } END { if ( ! rowFound ) print "no-row" ; }' "$1"
+	awk -v wantName="$2" '$0 == "## spawned sessions" { insideSection = 1 ; next ; } /^## / { insideSection = 0 ; } insideSection && $1 == wantName && NF >= 13 && ! rowFound { print $6 " " $NF ; rowFound = 1 ; } END { if ( ! rowFound ) print "no-row" ; }' "$1"
 }
 
 ## One live session by its id word, the live control of the review, dispatch and registry rows.
@@ -214,7 +214,7 @@ printf '9000001 Mon Oct 12 07:00:00 2026\n9000003 Mon Oct 12 09:30:00 2026\n' > 
 echo "-- board-review: the scan moves no review item, and rewrites review-by only for an ended reviewer session --"
 rigNew b1
 rigHeadings(){ ## scan output file -- how many stdout lines open a housekeeping or review queue section
-	LC_ALL=C grep -c -E '^## (review queue|spawn housekeeping)' "$1" || :
+	grep -c -E '^## (review queue|spawn housekeeping)' "$1" || :
 }
 rigSandbox rig-live "$rigHost" spawn-started
 rigSandbox rig-ended "$rigHost" spawn-succeeded "exit-code: 0"$'\n'"armed: yes"
@@ -242,14 +242,14 @@ rigRb(){ ## item filename, expected review-by -- the review-by that item holds a
 	rigCheck "$1: review-by" "$( rigHeader "$rigD/board/review/$1" review-by )" "$2"
 }
 echo "   nothing leaves board/review"
-rigCheck "control: all 13 review items are still in board/review"      "$( find "$rigD/board/review" -name '*.md' | LC_ALL=C grep -c . || : )" 13
+rigCheck "control: all 13 review items are still in board/review"      "$( find "$rigD/board/review" -name '*.md' | grep -c . || : )" 13
 rigCheck "control: the item with no review-by stays without one"        "$( rigHeader "$rigD/board/review/task-rig-rv-none.md" review-by )" absent
 echo "   the reviewer rewrite"
 rigRb task-rig-rv-ended.md  magic-coordinator
 rigRb task-rig-rv-endedm.md magic-coordinator
 rigRb task-rig-rv-aged.md   magic-coordinator
 rigRb task-rig-rv-advr.md   advance.routine
-rigCheck "a rewritten item keeps exactly one review-by line"            "$( LC_ALL=C grep -c '^review-by: ' "$rigD/board/review/task-rig-rv-ended.md" || : )" 1
+rigCheck "a rewritten item keeps exactly one review-by line"            "$( grep -c '^review-by: ' "$rigD/board/review/task-rig-rv-ended.md" || : )" 1
 rigCheck "a rewritten item keeps its body"                              "$( rigHasLine "$rigD/board/review/task-rig-rv-ended.md" 'rig item' )" yes
 rigCheck "a rewritten item is identical to before except its review-by line" "$( LC_ALL=C grep -v '^review-by: ' "$rigD/board/review/task-rig-rv-ended.md" | cmp -s - "$rigTmp/b1.ended.before" && printf same || printf different )" same
 rigRb task-rig-rv-human.md  human-owner
@@ -259,7 +259,7 @@ rigRb task-rig-rv-livem.md  rig-live:magic-developer
 rigRb task-rig-rv-asked.md  rig-asked
 rigRb task-rig-rv-young.md  rig-nobody
 for rigKept in task-rig-rv-advr.md task-rig-rv-none.md task-rig-rv-human.md task-rig-rv-barec.md task-rig-rv-bared.md task-rig-rv-live.md task-rig-rv-livem.md task-rig-rv-asked.md task-rig-rv-young.md dispatch-rig-rv-triv.md ; do
-	rigCheck "control: $rigKept is byte-identical after the scan"          "$( LC_ALL=C grep -q -F -x -- "$( cd "$rigD/board/review" && cksum -- "$rigKept" )" "$rigTmp/b1.rev0" && printf same || printf different )" same
+	rigCheck "control: $rigKept is byte-identical after the scan"          "$( grep -q -F -x -- "$( cd "$rigD/board/review" && cksum -- "$rigKept" )" "$rigTmp/b1.rev0" && printf same || printf different )" same
 done
 echo "   the scan's result carries nothing about it"
 rigCheck "control: a line that opens either section is counted"        "$( rigHeadings <( printf '## review queue\n## spawn housekeeping\n' ) )" 2
@@ -365,9 +365,9 @@ rigCheck "control: dead, sessions/<id>/ written 5 minutes ago: open"      "$( ri
 rigCheck "control: and its item stays in running"                         "$( rigLoc dispatch-rig-sessnew.md )" running
 echo "   nothing on stdout or stderr"
 rigCheck "an acting pass prints no housekeeping text on stdout, its lock's nor its scan's" "$( cat "$rigTmp/b2.s1.lock" "$rigTmp/b2.s1" | LC_ALL=C grep -c -i -E 'housekeeping|^closed |closed the record' || : )" 0
-rigCheck "with fd 4 closed, the acting pass's housekeeping lines are on its lock's stderr (the daemon line)" "$( [ "$( rigHk "$rigTmp/b2.s1.lock.err" | LC_ALL=C awk 'END { print NR ; }' )" -ge 5 ] && printf yes || printf no )" yes
+rigCheck "with fd 4 closed, the acting pass's housekeeping lines are on its lock's stderr (the daemon line)" "$( [ "$( rigHk "$rigTmp/b2.s1.lock.err" | awk 'END { print NR ; }' )" -ge 5 ] && printf yes || printf no )" yes
 rigCheck "control: apart from those lines, its stderr is byte-identical to a pass with nothing to do" "$( rigSameNoHk "$rigTmp/b2.s1.lock.err" "$rigTmp/b1e.s1.lock.err" )" same
-rigCheck "and the second pass puts no housekeeping line on stderr"        "$( cat "$rigTmp/b2.s2.lock.err" "$rigTmp/b2.s2.err" | LC_ALL=C grep -c '^housekeeping: ' || : )" 0
+rigCheck "and the second pass puts no housekeeping line on stderr"        "$( cat "$rigTmp/b2.s2.lock.err" "$rigTmp/b2.s2.err" | grep -c '^housekeeping: ' || : )" 0
 echo "   a close and the reviewer rewrite in the same scan"
 rigCheck "the dead dispatch is moved to board/review"                     "$( rigLoc dispatch-rig-ldeadrb.md )" review
 rigCheck "its review-by, naming the session just closed, is rewritten in that same scan" "$( rigHeader "$( rigItemFile dispatch-rig-ldeadrb.md )" review-by )" magic-coordinator
@@ -375,7 +375,7 @@ echo "   record linked by spawned-by"
 rigCheck "the record is closed"                                           "$( rigHeader "$rigW/.local/agents/spawned/rig-sb/rig-sb.spawn.md" status )" spawn-ended-without-close
 rigCheck "its item stays in its own state"                                "$( rigLoc task-rig-sb.md )" running
 rigCheck "its item carries the Result block"                              "$( rigHasLine "$( rigItemFile task-rig-sb.md )" '## Result' )" yes
-rigCheck "its item status names ended-without-close"                      "$( rigHeader "$( rigItemFile task-rig-sb.md )" status | LC_ALL=C grep -c 'ended-without-close$' || : )" 1
+rigCheck "its item status names ended-without-close"                      "$( rigHeader "$( rigItemFile task-rig-sb.md )" status | grep -c 'ended-without-close$' || : )" 1
 echo "   registry rows, rebuilt in the same pass"
 rigCheck "the unclosed local row is now closed and finished"              "$( rigRegRow "$rigTmp/b2.s1" rig-ldead )" "spawn-ended-without-close finished"
 rigCheck "the unclosed foreign row is now closed and finished"            "$( rigRegRow "$rigTmp/b2.s1" rig-fdead )" "spawn-ended-without-close finished"
@@ -410,7 +410,7 @@ rigFake="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/credential-ex
 mkdir -p "$rigTmp/bin" && cp "$rigFake" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl"
 rigPosts(){ ## scenario dir -- how many chat.postMessage calls reached the fake curl
 	[ -f "$1/argv.log" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C grep -c 'chat.postMessage' "$1/argv.log" || :
+	grep -c 'chat.postMessage' "$1/argv.log" || :
 }
 ## The pass runs as the spawn rig-advance, whose event-track thread is found by its session's record.
 rigPostSetup(){ ## rig name, thread record yes|no -- one rig with a dead local dispatch, a fake curl first on PATH and a spawn sandbox root
@@ -429,11 +429,11 @@ rigCheck "control: the fake curl is first on PATH"                        "$( PA
 rigPass "$rigTmp/b5.s1"
 rigCheck "the acting pass closed the dead dispatch"                       "$( rigLoc dispatch-rig-d1.md )" review
 rigCheck "exactly one post reached the thread"                            "$( rigPosts "$rigTmp/b5/scenario" )" 1
-rigCheck "the post's text names the closed item"                          "$( rigBoxLines "$rigTmp/b5/scenario" | LC_ALL=C awk '{ hitCount += gsub( /dispatch-rig-d1\.md/, "&" ) ; } END { printf "%d", hitCount ; }' )" 1
-rigCheck "one line per action, each opening with 'housekeeping: ' (the record, the item, the review-by)" "$( rigBoxLines "$rigTmp/b5/scenario" | LC_ALL=C awk '{ hitCount += gsub( /housekeeping: /, "&" ) ; } END { printf "%d", hitCount ; }' )" 3
-rigCheck "the review-by action is one of those lines"                     "$( rigBoxLines "$rigTmp/b5/scenario" | LC_ALL=C grep -c 'housekeeping: task-rig-r1.md review-by -> magic-coordinator' || : )" 1
-rigCheck "the post went to the thread its session's record names"        "$( LC_ALL=C grep -c '1.000001' "$rigTmp/b5/scenario/bodies.log" 2> /dev/null || : )" 1
-rigCheck "and never to one a file of the sandbox names"                   "$( LC_ALL=C grep -c '9.000009' "$rigTmp/b5/scenario/bodies.log" 2> /dev/null || : )" 0
+rigCheck "the post's text names the closed item"                          "$( rigBoxLines "$rigTmp/b5/scenario" | awk '{ hitCount += gsub( /dispatch-rig-d1\.md/, "&" ) ; } END { printf "%d", hitCount ; }' )" 1
+rigCheck "one line per action, each opening with 'housekeeping: ' (the record, the item, the review-by)" "$( rigBoxLines "$rigTmp/b5/scenario" | awk '{ hitCount += gsub( /housekeeping: /, "&" ) ; } END { printf "%d", hitCount ; }' )" 3
+rigCheck "the review-by action is one of those lines"                     "$( rigBoxLines "$rigTmp/b5/scenario" | grep -c 'housekeeping: task-rig-r1.md review-by -> magic-coordinator' || : )" 1
+rigCheck "the post went to the thread its session's record names"        "$( grep -c '1.000001' "$rigTmp/b5/scenario/bodies.log" 2> /dev/null || : )" 1
+rigCheck "and never to one a file of the sandbox names"                   "$( grep -c '9.000009' "$rigTmp/b5/scenario/bodies.log" 2> /dev/null || : )" 0
 rigCheck "stdout carries none of the post's text"                         "$( cat "$rigTmp/b5.s1.lock" "$rigTmp/b5.s1" | LC_ALL=C grep -c -i -E 'housekeeping|closed the record' || : )" 0
 rigCheck "with fd 4 closed, stderr carries the post's lines (the daemon line), the same set" "$( rigHk "$rigTmp/b5.s1.lock.err" | cmp -s - <( rigLines "$rigTmp/b5/scenario" ) && printf same || printf different )" same
 rigPass "$rigTmp/b5.s2"
@@ -443,18 +443,18 @@ rigPass "$rigTmp/b6.s1"
 rigCheck "no thread record: the pass still succeeds and closes the dispatch" "$( rigLoc dispatch-rig-d1.md )" review
 rigCheck "no thread record: nothing is posted, the sandbox file notwithstanding"                              "$( rigPosts "$rigTmp/b6/scenario" )" 0
 rigCheck "no thread file: apart from the daemon lines stderr is that of a pass with nothing to do, so no error" "$( rigSameNoHk "$rigTmp/b6.s1.lock.err" "$rigTmp/b1e.s1.lock.err" )" same
-rigCheck "no thread file: the daemon lines are still on stderr"          "$( rigHk "$rigTmp/b6.s1.lock.err" | LC_ALL=C awk 'END { print NR ; }' )" 3
+rigCheck "no thread file: the daemon lines are still on stderr"          "$( rigHk "$rigTmp/b6.s1.lock.err" | awk 'END { print NR ; }' )" 3
 rigExtraEnv=()
 
 echo "-- the daemon line: file descriptor 4 carries each report line, and never the agent's output --"
 rigPostSetup b7 yes
 rigFd4="$rigTmp/b7.fd4" ; : > "$rigFd4"
 rigPass "$rigTmp/b7.s1"
-rigCheck "the acting pass wrote 3 lines on fd 4"                          "$( LC_ALL=C awk 'END { print NR ; }' "$rigFd4" )" 3
+rigCheck "the acting pass wrote 3 lines on fd 4"                          "$( awk 'END { print NR ; }' "$rigFd4" )" 3
 rigCheck "they are the same lines the event-track stub got"               "$( LC_ALL=C sort "$rigFd4" | cmp -s - <( rigLines "$rigTmp/b7/scenario" ) && printf same || printf different )" same
 rigCheck "control: the stub did get a post"                               "$( rigPosts "$rigTmp/b7/scenario" )" 1
-rigCheck "stdout carries none of them"                                    "$( cat "$rigTmp/b7.s1.lock" "$rigTmp/b7.s1" | LC_ALL=C grep -c 'housekeeping: ' || : )" 0
-rigCheck "stderr carries none of them"                                    "$( cat "$rigTmp/b7.s1.lock.err" "$rigTmp/b7.s1.err" | LC_ALL=C grep -c 'housekeeping: ' || : )" 0
+rigCheck "stdout carries none of them"                                    "$( cat "$rigTmp/b7.s1.lock" "$rigTmp/b7.s1" | grep -c 'housekeeping: ' || : )" 0
+rigCheck "stderr carries none of them"                                    "$( cat "$rigTmp/b7.s1.lock.err" "$rigTmp/b7.s1.err" | grep -c 'housekeeping: ' || : )" 0
 rigFd4Sum="$( cksum < "$rigFd4" )"
 rigPass "$rigTmp/b7.s2"
 rigCheck "second pass: nothing more on fd 4"                              "$( cksum < "$rigFd4" )" "$rigFd4Sum"
@@ -463,7 +463,7 @@ rigFd4=""
 rigPostSetup b8 yes
 rigPass "$rigTmp/b8.s1"
 rigCheck "control, fd 4 closed: the call still succeeds and posts once"   "$( rigPosts "$rigTmp/b8/scenario" )" 1
-rigCheck "control, fd 4 closed: nothing on stdout"                        "$( cat "$rigTmp/b8.s1.lock" "$rigTmp/b8.s1" | LC_ALL=C grep -c 'housekeeping: ' || : )" 0
+rigCheck "control, fd 4 closed: nothing on stdout"                        "$( cat "$rigTmp/b8.s1.lock" "$rigTmp/b8.s1" | grep -c 'housekeeping: ' || : )" 0
 rigCheck "control, fd 4 closed: the lines go to stderr instead, the same set the stub got" "$( rigHk "$rigTmp/b8.s1.lock.err" | cmp -s - <( rigLines "$rigTmp/b8/scenario" ) && printf same || printf different )" same
 rigCheck "control, fd 4 closed: apart from those lines stderr is that of a pass with nothing to do" "$( rigSameNoHk "$rigTmp/b8.s1.lock.err" "$rigTmp/b1e.s1.lock.err" )" same
 rigExtraEnv=()
@@ -475,8 +475,8 @@ rigDone rig-fd 0 yes
 rigFd4="$rigTmp/b9.fd4" ; : > "$rigFd4"
 rigRun "$rigTmp/b9.g1" --intern-team-data-final-gc-deletion magic-coordinator
 rigCheck "the GC removed the item and its folder"                         "$( rigLoc dispatch-rig-fd.md ) $( rigPresent "$rigSp/rig-fd" )" "not-found gone"
-rigCheck "fd 4 holds its report line, naming the folder"                  "$( LC_ALL=C grep -c '^housekeeping: .*rig-fd' "$rigFd4" || : )" 1
-rigCheck "stdout and stderr carry no housekeeping: line"                  "$( cat "$rigTmp/b9.g1" "$rigTmp/b9.g1.err" | LC_ALL=C grep -c 'housekeeping: ' || : )" 0
+rigCheck "fd 4 holds its report line, naming the folder"                  "$( grep -c '^housekeeping: .*rig-fd' "$rigFd4" || : )" 1
+rigCheck "stdout and stderr carry no housekeeping: line"                  "$( cat "$rigTmp/b9.g1" "$rigTmp/b9.g1.err" | grep -c 'housekeeping: ' || : )" 0
 rigFd4=""
 rigNew b9c
 rigSp="$rigW/.local/agents/spawned"
@@ -489,21 +489,21 @@ rigCheck "control, fd 4 closed: apart from the daemon lines stderr is the same" 
 rigCheck "control, fd 4 closed: the daemon lines are on stderr, the set fd 4 got" "$( rigHk "$rigTmp/b9c.g1.err" | cmp -s - <( rigHk "$rigTmp/b9.fd4" ) && printf same || printf different )" same
 
 echo "   AgentsToolsDaemonLine itself"
-rigDl="$( LC_ALL=C grep -l '^AgentsToolsDaemonLine()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.*.include 2> /dev/null | sed -n 1p )" || :
+rigDl="$( grep -l '^AgentsToolsDaemonLine()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.*.include 2> /dev/null | sed -n 1p )" || :
 rigCheck "the function is defined in an include of this package"          "$( [ -n "$rigDl" ] && printf yes || printf no )" yes
 if [ -n "$rigDl" ] ; then
 	bash -c 'MDSC_CMD=rig ; . "$1" ; AgentsToolsDaemonLine "housekeeping: probe"' rig "$rigDl" 4>&- 2> "$rigTmp/dl.err.closed" > "$rigTmp/dl.out.closed"
 	bash -c 'MDSC_CMD=rig ; . "$1" ; AgentsToolsDaemonLine "housekeeping: probe"' rig "$rigDl" 4> "$rigTmp/dl.fd4" 2> "$rigTmp/dl.err.open" > "$rigTmp/dl.out.open"
-	rigCheck "control: with fd 4 open, the line is on fd 4"               "$( LC_ALL=C grep -c -x 'housekeeping: probe' "$rigTmp/dl.fd4" || : )" 1
-	rigCheck "with fd 4 closed, the line is on stderr"                    "$( LC_ALL=C grep -c -x 'housekeeping: probe' "$rigTmp/dl.err.closed" || : )" 1
-	rigCheck "with fd 4 closed, stderr holds that line and nothing else"  "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/dl.err.closed" )" 1
-	rigCheck "with fd 4 closed, stdout stays empty"                       "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/dl.out.closed" )" 0
-	rigCheck "with fd 4 open, stderr and stdout stay empty"               "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/dl.err.open" "$rigTmp/dl.out.open" )" 0
+	rigCheck "control: with fd 4 open, the line is on fd 4"               "$( grep -c -x 'housekeeping: probe' "$rigTmp/dl.fd4" || : )" 1
+	rigCheck "with fd 4 closed, the line is on stderr"                    "$( grep -c -x 'housekeeping: probe' "$rigTmp/dl.err.closed" || : )" 1
+	rigCheck "with fd 4 closed, stderr holds that line and nothing else"  "$( awk 'END { print NR ; }' "$rigTmp/dl.err.closed" )" 1
+	rigCheck "with fd 4 closed, stdout stays empty"                       "$( awk 'END { print NR ; }' "$rigTmp/dl.out.closed" )" 0
+	rigCheck "with fd 4 open, stderr and stdout stay empty"               "$( awk 'END { print NR ; }' "$rigTmp/dl.err.open" "$rigTmp/dl.out.open" )" 0
 fi
 
 echo "   the wrapper keeps fd 4 on the caller's stderr"
 ## 4>&2 must come before a launch line's first stderr redirection, 2>&<fd> or 2>>
-rigCheck "the 6 execute and background launch sites (each with and without --workspace) each have 4>&2 before their stderr redirection" "$( LC_ALL=C awk -v siteMark='--intern-mcp-execute' '
+rigCheck "the 6 execute and background launch sites (each with and without --workspace) each have 4>&2 before their stderr redirection" "$( awk -v siteMark='--intern-mcp-execute' '
 	index($0, siteMark) {
 		siteCount++ ; keptAt = index($0, "4>&2") ; dupAt = index($0, "2>&") ; appendAt = index($0, "2>>")
 		redirectAt = dupAt ; if ( redirectAt == 0 || ( appendAt > 0 && appendAt < redirectAt ) ) { redirectAt = appendAt ; }
@@ -516,16 +516,16 @@ rigCheck "mini-rig, 4>&2 first: the result file holds out and err only"   "$( LC
 rigCheck "mini-rig, 4>&2 first: the outer stderr holds diag"              "$( LC_ALL=C tr '\n' ' ' < "$rigDir4/outer1" )" "diag "
 bash -c '( sh -c "echo out ; echo err >&2 ; echo diag >&4" ) > "$1" 2>&1 4>&2' rig "$rigDir4/f2" 2> "$rigDir4/outer2"
 rigCheck "control, order reversed: diag lands in the result file, so the rig can fail" "$( LC_ALL=C grep -c -x diag "$rigDir4/f2" || : )" 1
-rigCheck "control, order reversed: the outer stderr is empty"             "$( LC_ALL=C awk 'END { print NR ; }' "$rigDir4/outer2" )" 0
+rigCheck "control, order reversed: the outer stderr is empty"             "$( awk 'END { print NR ; }' "$rigDir4/outer2" )" 0
 
 echo "   a spawned child never inherits fd 4"
 set -- "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InternOpAgentSpawnProxy.include ; rigSpawnInc="$1"
-rigCheck "the 4 console launch sites that redirect their own output each close fd 4 with 4>&-" "$( LC_ALL=C awk '
+rigCheck "the 4 console launch sites that redirect their own output each close fd 4 with 4>&-" "$( awk '
 	index($0, "AgentsToolsSpawnConsoleLaunch MDAT_SKILLSET_ROOT=") && index($0, "\"${spawnCliArgs[@]}\"") && index($0, "\"$spawnContext\" >") > 0 { siteCount++ ; if ( index($0, "4>&-") > 0 ) { closedCount++ ; } ; }
 	END { printf "%d %d", siteCount, closedCount ; }' "$rigSpawnInc" )" "4 4"
-rigCheck "the fifth, the detached subshell's console, sits in a subshell whose closing line closes fd 4" "$( LC_ALL=C grep -c -F ') >> "$outputFile" 2>&1 4>&- &' "$rigSpawnInc" || : )" 1
+rigCheck "the fifth, the detached subshell's console, sits in a subshell whose closing line closes fd 4" "$( grep -c -F ') >> "$outputFile" 2>&1 4>&- &' "$rigSpawnInc" || : )" 1
 ## Close steps and the handback retry share the session log, so every writer appends.
-rigCheck "every writer of the session log appends: three appending, none truncating" "$( LC_ALL=C awk '
+rigCheck "every writer of the session log appends: three appending, none truncating" "$( awk '
 	index($0, ">> \"$outputFile\"") > 0 { appendCount++ ; }
 	index($0, "> \"$outputFile\"") > 0 && index($0, ">> \"$outputFile\"") == 0 { truncateCount++ ; }
 	END { printf "%d %d", appendCount, truncateCount ; }' "$rigSpawnInc" )" "3 0"
@@ -552,7 +552,7 @@ printf 'Work on rigrepo/rigpkg/file.sh following rig-member.armed.md.\n' \
 printf '#!/bin/sh\nif [ -e /dev/fd/4 ] ; then echo open ; else echo closed ; fi\n' > "$rigTmp/b10/probe.sh" ; chmod +x "$rigTmp/b10/probe.sh"
 rigCheck "control: a child started with fd 4 open does list it"          "$( bash -c 'exec 4> "$1" ; "$2"' rig "$rigTmp/b10/fd4.ctl" "$rigTmp/b10/probe.sh" )" open
 rigCheck "a console launched by the spawn proxy, with fd 4 open in its caller, does not"  "$( < "$rigTmp/b10/fd4.seen" )" closed
-rigCheck "the launcher kept the process it started on the spawn's record, its pid and when it began" "$( LC_ALL=C grep -l -E '^run-process: [0-9]+ [^ ]+$' "$rigSp"/*/*.spawn.md 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )" 1
+rigCheck "the launcher kept the process it started on the spawn's record, its pid and when it began" "$( LC_ALL=C grep -l -E '^run-process: [0-9]+ [^ ]+$' "$rigSp"/*/*.spawn.md 2> /dev/null | awk 'END { print NR ; }' )" 1
 rm -f "$rigTmp/b10/fd4.seen"
 printf 'Work on rigrepo/rigpkg/file.sh following rig-member.armed.md.\n' \
 	| env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/b10/home" PATH="$rigTmp/ps-bin:/usr/bin:/bin" MMDAPP="$rigW" MDAT_DATA_ROOT="$rigD" MDLT_ORIGIN="$MDLT_ORIGIN" \
@@ -565,7 +565,7 @@ printf 'Work on rigrepo/rigpkg/file.sh following rig-member.armed.md.\n' \
 		' > "$rigTmp/b10/spawn2.out" 2> "$rigTmp/b10/spawn2.err"
 ## Not waited for by the proxy, so this waits for the detached spawn's own close: the record leaving spawn-started.
 rigWaitLoop=0
-while [ "$rigWaitLoop" -lt 120 ] && { [ ! -f "$rigTmp/b10/fd4.seen" ] || LC_ALL=C grep -q -l 'status: spawn-started' "$rigSp"/*/*.spawn.md 2> /dev/null ; } ; do
+while [ "$rigWaitLoop" -lt 120 ] && { [ ! -f "$rigTmp/b10/fd4.seen" ] || grep -q -l 'status: spawn-started' "$rigSp"/*/*.spawn.md 2> /dev/null ; } ; do
 	sleep 0.5 ; rigWaitLoop=$(( rigWaitLoop + 1 ))
 done
 [ -f "$rigTmp/b10/fd4.seen" ] || rigRefuse "the detached fake console never ran: $( tail -3 "$rigTmp/b10/spawn2.err" )"
@@ -603,7 +603,7 @@ rigAsyncRuns(){
 rigAsync rigAsyncRecord exit7 'echo first-on-stdout ; echo second-on-stderr >&2 ; echo third-on-stdout ; exit 7'
 rigAsyncEnded
 rigCheck "its exit status is the run's own, kept on the record"          "$( rigHeader "$rigAsyncRecord" exit-code )" 7
-rigCheck "its output is in the order the run wrote it, both streams"     "$( LC_ALL=C grep -h -o -e first-on-stdout -e second-on-stderr -e third-on-stdout "$( LC_ALL=C sed -n '/^OUTPUT_FILE=/ { s///p ; q ; }' "$rigTmp/b10/async-exit7.out" )" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "first-on-stdout second-on-stderr third-on-stdout "
+rigCheck "its output is in the order the run wrote it, both streams"     "$( LC_ALL=C grep -h -o -e first-on-stdout -e second-on-stderr -e third-on-stdout "$( sed -n '/^OUTPUT_FILE=/ { s///p ; q ; }' "$rigTmp/b10/async-exit7.out" )" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "first-on-stdout second-on-stderr third-on-stdout "
 rigCheck "the record keeps the process the launch started"               "$( LC_ALL=C grep -c -E '^run-process: [0-9]+ [^ ]+$' "$rigAsyncRecord" )" 1
 rigCheck "a run that has ended is not running"                           "$( rigAsyncRuns )" not-running
 ## A stand-in that carries no session word on its command line, and stays: the process the record names is the console itself.
@@ -612,9 +612,9 @@ rigAsync rigAsyncRecord term "echo \"\$\$\" > '$rigTmp/b10/console.pid' ; exec s
 rigWaitLoop=0
 while [ "$rigWaitLoop" -lt 60 ] && [ ! -s "$rigTmp/b10/console.pid" ] ; do sleep 0.5 ; rigWaitLoop=$(( rigWaitLoop + 1 )) ; done
 [ -s "$rigTmp/b10/console.pid" ] || rigRefuse "the stand-in console never ran: $( tail -3 "$rigTmp/b10/async-term.err" )"
-rigCheck "the process the record names is the console the launcher started" "$( rigHeader "$rigAsyncRecord" run-process | LC_ALL=C awk '{ print $1 ; }' )" "$( < "$rigTmp/b10/console.pid" )"
+rigCheck "the process the record names is the console the launcher started" "$( rigHeader "$rigAsyncRecord" run-process | awk '{ print $1 ; }' )" "$( < "$rigTmp/b10/console.pid" )"
 rigCheck "a live run with no session word on its command line, and in no process list of the rig, is running by that process" \
-	"$( LC_ALL=C grep -c -F -- "$( < "$rigTmp/b10/console.pid" ) " "$rigTmp/ps.list" ):$( rigAsyncRuns )" "0:running"
+	"$( grep -c -F -- "$( < "$rigTmp/b10/console.pid" ) " "$rigTmp/ps.list" ):$( rigAsyncRuns )" "0:running"
 kill -TERM "$( < "$rigTmp/b10/console.pid" )" 2> /dev/null || :
 rigAsyncEnded
 rigCheck "a TERM sent to that process ends the run, and its exit status is the signal's" "$( rigHeader "$rigAsyncRecord" exit-code )" 143
@@ -625,7 +625,7 @@ rigPostSetup b11 yes
 rigExtraEnv+=( RIG_MODE=fail )
 rigPass "$rigTmp/b11.s1"
 rigCheck "the post is refused by the fake Slack and the pass still succeeds, closing the dispatch" "$( rigLoc dispatch-rig-d1.md )" review
-rigCheck "the daemon lines are still on stderr"                           "$( rigHk "$rigTmp/b11.s1.lock.err" | LC_ALL=C awk 'END { print NR ; }' )" 3
+rigCheck "the daemon lines are still on stderr"                           "$( rigHk "$rigTmp/b11.s1.lock.err" | awk 'END { print NR ; }' )" 3
 rigCheck "and no error line besides the known context noise"              "$( rigNoHk "$rigTmp/b11.s1.lock.err" | cmp -s - <( rigNoHk "$rigTmp/b1e.s1.lock.err" ) && printf same || printf different )" same
 rigExtraEnv=()
 
@@ -649,7 +649,7 @@ rigMcpCall(){ ## id, tool, arguments object -- sends one tools/call and waits fo
 	rigMcpAwait "$1"
 }
 rigMcpText(){ ## id -- the text of that reply, newlines still written as \n, its date item left out
-	LC_ALL=C grep "\"id\":$1," "$rigMd/replies" | rigReplyBare | LC_ALL=C sed -n '/.*"text":"\(.*\)"}\],"isError".*/ { s//\1/p ; q ; }'
+	LC_ALL=C grep "\"id\":$1," "$rigMd/replies" | rigReplyBare | sed -n '/.*"text":"\(.*\)"}\],"isError".*/ { s//\1/p ; q ; }'
 }
 rigMcpClose(){
 	exec 7>&-
@@ -659,22 +659,22 @@ rigMcpClose(){
 }
 rigMcpOpen m1
 printf '{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n' >&7 ; rigMcpAwait 2
-rigCheck "the execute tool's schema declares merge_stderr as a boolean"   "$( LC_ALL=C awk '/"id":2,/ && /"merge_stderr":\{"type":"boolean"/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigMd/replies" )" 1
+rigCheck "the execute tool's schema declares merge_stderr as a boolean"   "$( awk '/"id":2,/ && /"merge_stderr":\{"type":"boolean"/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigMd/replies" )" 1
 rigMcpCall 3 execute '{"command":"echo rigout ; echo errdefault >&2"}'
 rigCheck "default (no argument): stderr is in the result"                 "$( rigMcpText 3 )" 'rigout\nerrdefault'
 rigMcpCall 4 execute '{"command":"echo rigout ; echo errtrue >&2","merge_stderr":true}'
 rigCheck "merge_stderr true: stderr is in the result"                     "$( rigMcpText 4 )" 'rigout\nerrtrue'
 rigMcpCall 5 execute '{"command":"echo rigout ; echo errfalse >&2","merge_stderr":false}'
 rigCheck "merge_stderr false: only stdout is in the result"               "$( rigMcpText 5 )" 'rigout'
-rigCheck "control: with false the stderr is not lost, it is on the server's own stderr" "$( LC_ALL=C grep -c -x 'errfalse' "$rigMd/server.err" || : )" 1
-rigCheck "control: with true it was not on the server's own stderr"       "$( LC_ALL=C grep -c -x 'errtrue' "$rigMd/server.err" || : )" 0
+rigCheck "control: with false the stderr is not lost, it is on the server's own stderr" "$( grep -c -x 'errfalse' "$rigMd/server.err" || : )" 1
+rigCheck "control: with true it was not on the server's own stderr"       "$( grep -c -x 'errtrue' "$rigMd/server.err" || : )" 0
 rigMcpCall 6 execute '{"command":"echo rigout ; echo errstr >&2","merge_stderr":"no"}'
 rigCheck "only the literal false changes anything: any other value merges" "$( rigMcpText 6 )" 'rigout\nerrstr'
 rigMcpCall 7 execute '{"command":"{ echo rigout ; echo errown >&2 ; } 2>&1","merge_stderr":true}'
 rigMcpCall 8 execute '{"command":"{ echo rigout ; echo errown >&2 ; } 2>&1","merge_stderr":false}'
 rigCheck "a script with its own 2>&1: the result with true"                "$( rigMcpText 7 )" 'rigout\nerrown'
 rigCheck "a script with its own 2>&1: the result with false is the same"   "$( rigMcpText 8 )" "$( rigMcpText 7 )"
-rigCheck "and nothing of it reached the server's own stderr"              "$( LC_ALL=C grep -c -x 'errown' "$rigMd/server.err" || : )" 0
+rigCheck "and nothing of it reached the server's own stderr"              "$( grep -c -x 'errown' "$rigMd/server.err" || : )" 0
 echo "   background execute"
 ## A background execute is a task: process-N.out, .err and .status in the session's processes/ folder.
 rigMcpBg(){ ## first id, merge value, marker -- starts a background task, waits for its end, prints its out, err and status
@@ -691,13 +691,13 @@ rigMcpBg(){ ## first id, merge value, marker -- starts a background task, waits 
 	printf 'OUT:%s\nERR:%s\nSTATUS:%s\n' "$( < "$bgRun.out" )" "$( < "$bgRun.err" )" "$( cat "$bgRun.status" 2> /dev/null )"
 }
 rigBgFalse="$( rigMcpBg 20 false errbgfalse )"
-rigCheck "background with false: the task's out has the stdout"            "$( printf '%s\n' "$rigBgFalse" | LC_ALL=C grep -c -x 'OUT:rigout' || : )" 1
-rigCheck "background with false: the task's out has no stderr"             "$( printf '%s\n' "$rigBgFalse" | LC_ALL=C grep -c -F 'OUT:errbgfalse' || : )" 0
-rigCheck "background with false: the task ended, with its exit status"     "$( printf '%s\n' "$rigBgFalse" | LC_ALL=C grep -c -x 'STATUS:0' || : )" 1
-rigCheck "background with false: the stderr is in the task's err file"     "$( printf '%s\n' "$rigBgFalse" | LC_ALL=C grep -c -x 'ERR:errbgfalse' || : )" 1
+rigCheck "background with false: the task's out has the stdout"            "$( printf '%s\n' "$rigBgFalse" | grep -c -x 'OUT:rigout' || : )" 1
+rigCheck "background with false: the task's out has no stderr"             "$( printf '%s\n' "$rigBgFalse" | grep -c -F 'OUT:errbgfalse' || : )" 0
+rigCheck "background with false: the task ended, with its exit status"     "$( printf '%s\n' "$rigBgFalse" | grep -c -x 'STATUS:0' || : )" 1
+rigCheck "background with false: the stderr is in the task's err file"     "$( printf '%s\n' "$rigBgFalse" | grep -c -x 'ERR:errbgfalse' || : )" 1
 rigBgTrue="$( rigMcpBg 21 true errbgtrue )"
-rigCheck "control, background with true: the task's out has the stderr"    "$( printf '%s\n' "$rigBgTrue" | LC_ALL=C grep -c -x 'errbgtrue' || : )" 1
-rigCheck "control, background with true: the task's err file is empty"     "$( printf '%s\n' "$rigBgTrue" | LC_ALL=C grep -c -x 'ERR:' || : )" 1
+rigCheck "control, background with true: the task's out has the stderr"    "$( printf '%s\n' "$rigBgTrue" | grep -c -x 'errbgtrue' || : )" 1
+rigCheck "control, background with true: the task's err file is empty"     "$( printf '%s\n' "$rigBgTrue" | grep -c -x 'ERR:' || : )" 1
 rigMcpClose
 
 echo "-- stage 2: the daemon line, exit codes in both merge modes, and the withdrawn filter's names --"
@@ -710,8 +710,8 @@ for rigEntry in "$MDLT_ORIGIN"/myx/* ; do [ "${rigEntry##*/}" = myx.distro-agent
 rigCopyTree "$MDLT_ORIGIN/myx/myx.distro-agents" "$rigO2/myx/myx.distro-agents" || rigRefuse "the rig origin could not copy myx.distro-agents"
 rigTool2="$rigO2/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigArmLine='		--rig-daemon) . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include ; AgentsToolsDaemonLine "housekeeping: rig-daemon" ; echo "daemon-op-stdout" ; return 0 ;;' \
-	LC_ALL=C awk '{ print ; } !armsDone && $0 == "\tcase \"$1\" in" { print ENVIRON["rigArmLine"] ; armsDone = 1 ; }' "$rigTool2" > "$rigTool2.new" && mv "$rigTool2.new" "$rigTool2" && chmod +x "$rigTool2"
-rigCheck "control: the throwaway op is in the rig copy's dispatcher"      "$( LC_ALL=C grep -c -e '--rig-daemon)' "$rigTool2" || : )" 1
+	awk '{ print ; } !armsDone && $0 == "\tcase \"$1\" in" { print ENVIRON["rigArmLine"] ; armsDone = 1 ; }' "$rigTool2" > "$rigTool2.new" && mv "$rigTool2.new" "$rigTool2" && chmod +x "$rigTool2"
+rigCheck "control: the throwaway op is in the rig copy's dispatcher"      "$( grep -c -e '--rig-daemon)' "$rigTool2" || : )" 1
 rigNew s2
 rigS2(){ ## result prefix, fd4 (open|closed), arguments... -- one call; <prefix>.out .err .fd4 .rc
 	local s2p="$1" s2fd4="$2" s2rc=0 ; shift 2
@@ -724,22 +724,22 @@ rigS2(){ ## result prefix, fd4 (open|closed), arguments... -- one call; <prefix>
 	printf '%s' "$s2rc" > "$s2p.rc"
 }
 rigCountOf(){ ## file, fixed text -- how many lines of the file contain it
-	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
+	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 echo "   the daemon line"
 rigS2 "$rigTmp/s2j" open --rig-daemon
-rigCheck "fd 4 open: the line is on fd 4"                                 "$( LC_ALL=C grep -c -x 'housekeeping: rig-daemon' "$rigTmp/s2j.fd4" || : )" 1
+rigCheck "fd 4 open: the line is on fd 4"                                 "$( grep -c -x 'housekeeping: rig-daemon' "$rigTmp/s2j.fd4" || : )" 1
 rigCheck "fd 4 open: it is not on stdout"                                 "$( rigCountOf "$rigTmp/s2j.out" 'housekeeping: rig-daemon' )" 0
 rigCheck "fd 4 open: it is not on stderr"                                 "$( rigCountOf "$rigTmp/s2j.err" 'housekeeping: rig-daemon' )" 0
-rigCheck "control: the op's own stdout is there"                          "$( LC_ALL=C grep -c -x 'daemon-op-stdout' "$rigTmp/s2j.out" || : )" 1
+rigCheck "control: the op's own stdout is there"                          "$( grep -c -x 'daemon-op-stdout' "$rigTmp/s2j.out" || : )" 1
 rigS2 "$rigTmp/s2l" closed --rig-daemon
-rigCheck "fd 4 closed: the line is on stderr"                             "$( LC_ALL=C grep -c -x 'housekeeping: rig-daemon' "$rigTmp/s2l.err" || : )" 1
+rigCheck "fd 4 closed: the line is on stderr"                             "$( grep -c -x 'housekeeping: rig-daemon' "$rigTmp/s2l.err" || : )" 1
 rigCheck "fd 4 closed: and never on stdout"                               "$( rigCountOf "$rigTmp/s2l.out" 'housekeeping: rig-daemon' )" 0
 rigCheck "fd 4 closed: stdout is the op's own line and nothing else"      "$( LC_ALL=C grep -c . "$rigTmp/s2l.out" || : )" 1
 echo "   the daemon line function alone, under /bin/sh, bash 3.2, bash --posix and dash (fd 4 closed, a file, read-only)"
 rigDlFn="$rigTmp/daemonline.fn.sh"
-LC_ALL=C awk '/^AgentsToolsDaemonLine\(\)/ { insideCut = 1 ; } insideCut { print ; } insideCut && /^}/ { exit ; }' "$rigDl" > "$rigDlFn"
-rigCheck "control: the function text was cut out of the include"          "$( LC_ALL=C grep -c '^AgentsToolsDaemonLine()' "$rigDlFn" || : )" 1
+awk '/^AgentsToolsDaemonLine\(\)/ { insideCut = 1 ; } insideCut { print ; } insideCut && /^}/ { exit ; }' "$rigDl" > "$rigDlFn"
+rigCheck "control: the function text was cut out of the include"          "$( grep -c '^AgentsToolsDaemonLine()' "$rigDlFn" || : )" 1
 printf 'unchanged\n' > "$rigTmp/dl.ro"
 rigDlRun(){ ## label, fd 4 mode (closed|file|ro), shell and its options... -- <label>.out .err .status; the shell's own status line says it lived on
 	local dlLabel="$1" dlMode="$2" ; shift 2
@@ -756,16 +756,16 @@ for rigDlSpec in "sh:/bin/sh" "bash:$rigDlBash" "bash-posix:$rigDlBash --posix" 
 	rigDlName="${rigDlSpec%%:*}" ; rigDlCmd="${rigDlSpec#*:}"
 	[ -x "${rigDlCmd%% *}" ] || { rigCheck "${rigDlCmd%% *} exists on this machine" no yes ; continue ; }
 	rigDlRun "$rigDlName.c" closed $rigDlCmd
-	rigCheck "[$rigDlName] fd 4 closed: the line is on stderr once"        "$( LC_ALL=C grep -c -x 'housekeeping: probe' "$rigTmp/dl.$rigDlName.c.err" || : )" 1
-	rigCheck "[$rigDlName] fd 4 closed: nothing on stdout"                 "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/dl.$rigDlName.c.out" )" 0
+	rigCheck "[$rigDlName] fd 4 closed: the line is on stderr once"        "$( grep -c -x 'housekeeping: probe' "$rigTmp/dl.$rigDlName.c.err" || : )" 1
+	rigCheck "[$rigDlName] fd 4 closed: nothing on stdout"                 "$( awk 'END { print NR ; }' "$rigTmp/dl.$rigDlName.c.out" )" 0
 	rigCheck "[$rigDlName] fd 4 closed: status 0 and the shell is alive"   "$( cat "$rigTmp/dl.$rigDlName.c.status" 2> /dev/null )" "status=0 alive"
 	rigDlRun "$rigDlName.f" file $rigDlCmd
-	rigCheck "[$rigDlName] fd 4 open to a file: the line is in the file once" "$( LC_ALL=C grep -c -x 'housekeeping: probe' "$rigTmp/dl.$rigDlName.f.rw" || : )" 1
-	rigCheck "[$rigDlName] fd 4 open to a file: nothing on stdout or stderr" "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/dl.$rigDlName.f.out" "$rigTmp/dl.$rigDlName.f.err" )" 0
+	rigCheck "[$rigDlName] fd 4 open to a file: the line is in the file once" "$( grep -c -x 'housekeeping: probe' "$rigTmp/dl.$rigDlName.f.rw" || : )" 1
+	rigCheck "[$rigDlName] fd 4 open to a file: nothing on stdout or stderr" "$( awk 'END { print NR ; }' "$rigTmp/dl.$rigDlName.f.out" "$rigTmp/dl.$rigDlName.f.err" )" 0
 	rigCheck "[$rigDlName] fd 4 open to a file: status 0 and alive"        "$( cat "$rigTmp/dl.$rigDlName.f.status" 2> /dev/null )" "status=0 alive"
 	rigDlRun "$rigDlName.r" ro $rigDlCmd
-	rigCheck "[$rigDlName] fd 4 read-only: the line is on stderr once"     "$( LC_ALL=C grep -c -x 'housekeeping: probe' "$rigTmp/dl.$rigDlName.r.err" || : )" 1
-	rigCheck "[$rigDlName] fd 4 read-only: nothing on stdout"              "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/dl.$rigDlName.r.out" )" 0
+	rigCheck "[$rigDlName] fd 4 read-only: the line is on stderr once"     "$( grep -c -x 'housekeeping: probe' "$rigTmp/dl.$rigDlName.r.err" || : )" 1
+	rigCheck "[$rigDlName] fd 4 read-only: nothing on stdout"              "$( awk 'END { print NR ; }' "$rigTmp/dl.$rigDlName.r.out" )" 0
 	rigCheck "[$rigDlName] fd 4 read-only: status 0 and alive"             "$( cat "$rigTmp/dl.$rigDlName.r.status" 2> /dev/null )" "status=0 alive"
 done
 rigCheck "and the read-only file was left as it was"                       "$( < "$rigTmp/dl.ro" )" unchanged
@@ -776,20 +776,20 @@ rigCall=40
 for rigMerge in true false ; do
 	rigCall=$(( rigCall + 1 ))
 	rigMcpCall "$rigCall" execute "{\"command\":\"DistroAgentsTools --intern-op-work-duty-input-scan magic-coordinator --bad 2> /dev/null ; echo rc=\$?\",\"merge_stderr\":$rigMerge}"
-	rigCheck "a failing op, merge_stderr $rigMerge: it exits 1"           "$( rigMcpText "$rigCall" | LC_ALL=C grep -c 'rc=1$' || : )" 1
+	rigCheck "a failing op, merge_stderr $rigMerge: it exits 1"           "$( rigMcpText "$rigCall" | grep -c 'rc=1$' || : )" 1
 	rigCall=$(( rigCall + 1 ))
 	rigMcpCall "$rigCall" execute "{\"command\":\"MDAT_DATA_ROOT=$rigD DistroAgentsTools --intern-team-data-final-gc-deletion magic-coordinator 2> /dev/null ; echo rc=\$?\",\"merge_stderr\":$rigMerge}"
-	rigCheck "an op with nothing to do, merge_stderr $rigMerge: it exits 2" "$( rigMcpText "$rigCall" | LC_ALL=C grep -c 'rc=2$' || : )" 1
+	rigCheck "an op with nothing to do, merge_stderr $rigMerge: it exits 2" "$( rigMcpText "$rigCall" | grep -c 'rc=2$' || : )" 1
 	rigCall=$(( rigCall + 1 ))
 	rigItem processed "dispatch-rig-rc-$rigCall.md" dispatch dispatch-succeeded none none ; touch -t 202001010000 "$rigD/board/processed/dispatch-rig-rc-$rigCall.md"
 	rigMcpCall "$rigCall" execute "{\"command\":\"MDAT_DATA_ROOT=$rigD DistroAgentsTools --intern-team-data-final-gc-deletion magic-coordinator 2> /dev/null ; echo rc=\$?\",\"merge_stderr\":$rigMerge}"
-	rigCheck "an op that deletes something, merge_stderr $rigMerge: it exits 0"        "$( rigMcpText "$rigCall" | LC_ALL=C grep -c 'rc=0$' || : )" 1
+	rigCheck "an op that deletes something, merge_stderr $rigMerge: it exits 0"        "$( rigMcpText "$rigCall" | grep -c 'rc=0$' || : )" 1
 done
 rigMcpClose
 echo "   the withdrawn filter's names are gone from the package"
 rigNameA="MDAT_TOOLS_""NESTED" ; rigNameB="MDAT_MCP_STDERR_""MERGE"
 rigNameScan(){ ## directory -- how many files under it carry either name, this check's own file excluded
-	LC_ALL=C grep -r -l --exclude-dir=.git --exclude='AgentsAdvanceInputScanStatesCheck.test.sh' -e "$rigNameA" -e "$rigNameB" "$1" 2> /dev/null | LC_ALL=C awk 'END { print NR ; }'
+	grep -r -l --exclude-dir=.git --exclude='AgentsAdvanceInputScanStatesCheck.test.sh' -e "$rigNameA" -e "$rigNameB" "$1" 2> /dev/null | awk 'END { print NR ; }'
 }
 mkdir -p "$rigTmp/namectl" ; printf 'x %s y\n' "$rigNameA" > "$rigTmp/namectl/probe.txt"
 rigCheck "control: the same scan finds a name in a temp file that carries it" "$( rigNameScan "$rigTmp/namectl" )" 1
@@ -827,7 +827,7 @@ rigGc 1
 rigCheck "exit 0, a deletion happened"                                    "$( < "$rigTmp/b4.g1.rc" )" 0
 rigCheck "the item is deleted"                                            "$( rigLoc dispatch-rig-g1.md )" not-found
 rigCheck "its sandbox folder is deleted with it"                          "$( rigPresent "$rigSp/rig-g1" )" gone
-rigCheck "the summary names both removed folders, board and trash"       "$( LC_ALL=C grep -c -F ' 2 sandbox-folders removed.' "$rigTmp/b4.g1" || : )" 1
+rigCheck "the summary names both removed folders, board and trash"       "$( grep -c -F ' 2 sandbox-folders removed.' "$rigTmp/b4.g1" || : )" 1
 rigCheck "control: the orphan folder, no item, is left alone"             "$( rigPresent "$rigSp/rig-orphan/rig-orphan.spawn.md" )" present
 rigCheck "control: the young item and its folder are both kept"           "$( rigLoc dispatch-rig-young.md ) $( rigPresent "$rigSp/rig-young/rig-young.spawn.md" )" "processed present"
 rigCheck "control: a marked inbox item is deleted and touches no sandbox" "$( [ -f "$rigD/inboxes/rig-member/processed/note-rig-inbox.md" ] && printf kept || printf deleted ) $( rigPresent "$rigSp/rig-inbox/rig-inbox.spawn.md" )" "deleted present"
@@ -839,20 +839,20 @@ rigGc 2
 rigCheck "exit 0, a deletion happened"                                    "$( < "$rigTmp/b4.g2.rc" )" 0
 rigCheck "the item is deleted"                                            "$( rigLoc dispatch-rig-g2.md )" not-found
 rigCheck "the folder is kept"                                             "$( rigPresent "$rigSp/rig-g2/rig-g2.spawn.md" )" present
-rigCheck "no sandbox sentence"                                            "$( LC_ALL=C grep -c -F 'sandbox-folders' "$rigTmp/b4.g2" || : )" 0
+rigCheck "no sandbox sentence"                                            "$( grep -c -F 'sandbox-folders' "$rigTmp/b4.g2" || : )" 0
 echo "   folder holds a spawn-started record"
 rigProcessed rig-g3 rig-g3 ; rigSandbox rig-g3 "$rigHost" spawn-started
 rigGc 3
 rigCheck "exit 2, nothing was deleted"                                    "$( < "$rigTmp/b4.g3.rc" )" 2
 rigCheck "the item is kept this pass, still in processed"                 "$( rigLoc dispatch-rig-g3.md )" processed
 rigCheck "the folder is kept"                                             "$( rigPresent "$rigSp/rig-g3/rig-g3.spawn.md" )" present
-rigCheck "no sandbox sentence"                                            "$( LC_ALL=C grep -c -F 'sandbox-folders' "$rigTmp/b4.g3" || : )" 0
+rigCheck "no sandbox sentence"                                            "$( grep -c -F 'sandbox-folders' "$rigTmp/b4.g3" || : )" 0
 echo "   no folder at all"
 rigProcessed rig-g4 rig-g4 ; rigProcessed rig-g4b none
 rigGc 4
 rigCheck "control: the item with a spawn-id and no folder is deleted"     "$( rigLoc dispatch-rig-g4.md )" not-found
 rigCheck "control: the item with no spawn-id is deleted"                  "$( rigLoc dispatch-rig-g4b.md )" not-found
-rigCheck "control: no sandbox sentence"                                   "$( LC_ALL=C grep -c -F 'sandbox-folders' "$rigTmp/b4.g4" || : )" 0
+rigCheck "control: no sandbox sentence"                                   "$( grep -c -F 'sandbox-folders' "$rigTmp/b4.g4" || : )" 0
 rigCheck "control: the held folder of the kept item is still there"       "$( rigPresent "$rigSp/rig-g3/rig-g3.spawn.md" )" present
 echo "   trash: an open folder keeps the item, a folder another board item links to is left alone"
 rigTrash rig-t-open ; rigSandbox rig-t-open "$rigHost" spawn-started
@@ -861,7 +861,7 @@ rigItem running dispatch-rig-t-shared-other.md dispatch dispatch-started none ri
 rigGc 4t
 rigCheck "the trash item with an open folder is kept"                     "$( [ -f "$rigD/trash/dispatch-rig-t-open.md" ] && printf kept || printf deleted ) $( rigPresent "$rigSp/rig-t-open/rig-t-open.spawn.md" )" "kept present"
 rigCheck "the trash item with a shared folder is deleted, the folder kept" "$( [ -f "$rigD/trash/dispatch-rig-t-shared.md" ] && printf kept || printf deleted ) $( rigPresent "$rigSp/rig-t-shared/rig-t-shared.spawn.md" )" "deleted present"
-rigCheck "no sandbox sentence"                                            "$( LC_ALL=C grep -c -F 'sandbox-folders' "$rigTmp/b4.g4t" || : )" 0
+rigCheck "no sandbox sentence"                                            "$( grep -c -F 'sandbox-folders' "$rigTmp/b4.g4t" || : )" 0
 echo "   a symlinked folder and a name with a slash are refused"
 mkdir -p "$rigTmp/b4/elsewhere" "$rigW/.local/agents/victim"
 printf -- '---\nspawn-id: rig-sym\nstatus: spawn-succeeded\n---\n' > "$rigTmp/b4/elsewhere/rig-sym.md"

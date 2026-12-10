@@ -58,16 +58,16 @@ rigRun(){ ## epic file -- rc in rigRc, the rows in $rigTmp/said.out, the other s
 		MDAT_SKILLSET_ROOT="$rigSkills" bash "$rigTool" --intern-doc-validate epic "$1" ) > "$rigTmp/said.out" 2> "$rigTmp/said.err" || rigRc=$?
 }
 rigRowLines(){ ## -- the line of every row printed, comma-separated, in the order printed
-	LC_ALL=C sed -n -E 's/^.*:([0-9]+): [A-Za-z-]+: .*$/\1/p' "$rigTmp/said.out" | LC_ALL=C tr '\n' ',' | LC_ALL=C sed 's/,$//'
+	LC_ALL=C sed -n -E 's/^.*:([0-9]+): [A-Za-z-]+: .*$/\1/p' "$rigTmp/said.out" | LC_ALL=C tr '\n' ',' | sed 's/,$//'
 }
 rigReportLines(){ ## -- the line of every `report-` row printed, comma-separated
-	LC_ALL=C sed -n -E 's/^.*:([0-9]+): report-[A-Za-z-]+: .*$/\1/p' "$rigTmp/said.out" | LC_ALL=C tr '\n' ',' | LC_ALL=C sed 's/,$//'
+	LC_ALL=C sed -n -E 's/^.*:([0-9]+): report-[A-Za-z-]+: .*$/\1/p' "$rigTmp/said.out" | LC_ALL=C tr '\n' ',' | sed 's/,$//'
 }
 rigRefusingLines(){ ## -- the line of every row printed that is no `report-` row, comma-separated
-	LC_ALL=C sed -n -E 's/^.*:([0-9]+): ([A-Za-z-]+): .*$/\1 \2/p' "$rigTmp/said.out" | LC_ALL=C awk '$2 !~ /^report-/ { printf "%s,", $1 ; }' | LC_ALL=C sed 's/,$//'
+	LC_ALL=C sed -n -E 's/^.*:([0-9]+): ([A-Za-z-]+): .*$/\1 \2/p' "$rigTmp/said.out" | awk '$2 !~ /^report-/ { printf "%s,", $1 ; }' | sed 's/,$//'
 }
 rigLineOfWord(){ ## epic file, a word -- the line number of the one bullet holding it
-	LC_ALL=C grep -n -e "$2" "$1" | LC_ALL=C cut -d: -f1 | LC_ALL=C tr '\n' ',' | LC_ALL=C sed 's/,$//'
+	LC_ALL=C grep -n -e "$2" "$1" | LC_ALL=C cut -d: -f1 | LC_ALL=C tr '\n' ',' | sed 's/,$//'
 }
 ## An epic in the contract's own shape, the clean one unless a case gives it other Done bullets: $rigD/<name>.epic.md
 ## Its one feature holds item 1 open, so every Done bullet here names an id of feature S2, which this epic does not hold:
@@ -113,7 +113,7 @@ rigUnprovedEpic="$( rigEpic unproved "- S2.1: the closed item holds now, and a r
 rigRun "$rigUnprovedEpic"
 rigAssert "the bullet is listed as a report row at its own line" "$( rigReportLines )" "$( rigLineOfWord "$rigUnprovedEpic" 'a reader confirms it by hand' )"
 rigAssert "it carries the item's own id, so a reader knows which bullet to read" \
-	"$( LC_ALL=C grep -c -e 'S2\.1' "$rigTmp/said.out" || : )" 1
+	"$( grep -c -e 'S2\.1' "$rigTmp/said.out" || : )" 1
 rigAssert "and it is reported as no fault" "$( rigRefusingLines )" ""
 rigAssert "so the run refuses nothing: a listing is not a red" "$rigRc" 0
 
@@ -122,9 +122,9 @@ rigBothEpic="$( rigEpic both "- S2.1: the closed item holds now, and a reader co
 rigRun "$rigBothEpic"
 rigAssert "the one fault stands alone on its own line" "$( rigRefusingLines )" "$( rigLineOfWord "$rigBothEpic" "$rigCheckAbsent" )"
 rigAssert "and the two unproved bullets are listed, each at its own line" "$( rigReportLines )" \
-	"$( LC_ALL=C grep -n -e 'a reader confirms it by hand' -e 'another reader confirms it by hand' "$rigBothEpic" | LC_ALL=C cut -d: -f1 | LC_ALL=C tr '\n' ',' | LC_ALL=C sed 's/,$//' )"
+	"$( LC_ALL=C grep -n -e 'a reader confirms it by hand' -e 'another reader confirms it by hand' "$rigBothEpic" | LC_ALL=C cut -d: -f1 | LC_ALL=C tr '\n' ',' | sed 's/,$//' )"
 rigAssert "no line is reported twice, under either fact" \
-	"$( printf '%s,%s' "$( rigRefusingLines )" "$( rigReportLines )" | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -c . )/$( printf '%s,%s' "$( rigRefusingLines )" "$( rigReportLines )" | LC_ALL=C tr ',' '\n' | LC_ALL=C grep . | LC_ALL=C sort -u | LC_ALL=C grep -c . )" "3/3"
+	"$( printf '%s,%s' "$( rigRefusingLines )" "$( rigReportLines )" | LC_ALL=C tr ',' '\n' | grep -c . )/$( printf '%s,%s' "$( rigRefusingLines )" "$( rigReportLines )" | LC_ALL=C tr ',' '\n' | LC_ALL=C grep . | LC_ALL=C sort -u | grep -c . )" "3/3"
 rigAssert "and it refuses, because one of its bullets cites a proof that is not there" "$rigRc" 1
 
 echo "-- 6. a name is read as a whole word, as the runner names a check --"

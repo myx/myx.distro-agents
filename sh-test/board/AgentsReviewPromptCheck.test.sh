@@ -7,7 +7,7 @@ rigItems="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh"
 rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigHarness="$( printf '%s' "$rigLib"/*/AgentsUniversalHarness.sh )"
 ## The name of the address field, read where it is held, so a rename is one line there.
-rigReportsTo="$( LC_ALL=C sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" )"
+rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" )"
 rigFixture="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/review-prompt.curl.stub.sh"
 rigTemplate="$rigLib/templates/review-prompt.post.format.md"
 
@@ -54,7 +54,7 @@ rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
 ## the console account of this run, and the member-shaped name an answer from it stands as
 rigAcct="$( id -un 2> /dev/null )" || rigAcct="unknown"
 rigAcct="$( printf '%s' "$rigAcct" | LC_ALL=C tr -s ' \t\r\n' '_' )"
-rigConsole="user-$( printf '%s' "$rigAcct" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n' '-' | LC_ALL=C sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' )"
+rigConsole="user-$( printf '%s' "$rigAcct" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n' '-' | sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' )"
 
 rigPassCount=0
 rigFailCount=0
@@ -160,7 +160,7 @@ rigRecords(){
 	local recordFile
 	for recordFile in $( ls -tr "$rigWs/.local/agents/pending"/*.md "$rigWs/.local/agents/pending/closed"/*.md 2> /dev/null ) ; do printf '%s\n' "$recordFile" ; done
 }
-rigRecordCount(){ rigRecords | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
+rigRecordCount(){ rigRecords | awk 'END { print NR + 0 ; }' ; }
 rigRecord(){ ## n (default: the newest)
 	if [ -n "${1:-}" ] ; then rigRecords | LC_ALL=C sed -n "${1}p" ; else rigRecords | tail -1 ; fi
 }
@@ -169,7 +169,7 @@ rigField(){ ## field, record n (default: the newest)
 	LC_ALL=C awk -v wantKey="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; hasKey = 1 ; exit ; } END { if ( ! hasKey ) { print "none" ; } ; }' "$( rigRecord "${2:-}" )" 2> /dev/null || printf 'no-record'
 }
 ## The prompt as it was posted: the body its record keeps.
-rigPromptBody(){ LC_ALL=C awk 'seenBody { print ; next ; } $0 == "# Question asked" { seenBody = 1 ; getline ; }' "$( rigRecord "${1:-}" )" 2> /dev/null ; }
+rigPromptBody(){ awk 'seenBody { print ; next ; } $0 == "# Question asked" { seenBody = 1 ; getline ; }' "$( rigRecord "${1:-}" )" 2> /dev/null ; }
 ## The prompt's thread as Slack returns it; the bot's own three emoji are always on it.
 rigSeeded='{"name":"+1","count":1,"users":["URIGBOT01"]},{"name":"leftwards_arrow_with_hook","count":1,"users":["URIGBOT01"]},{"name":"x","count":1,"users":["URIGBOT01"]}'
 rigClick(){ ## emoji name, user
@@ -193,7 +193,7 @@ rigReadLine(){ ## prefix -- the first line of the read with it
 }
 ## The emoji placed on, or taken off, the prompt: their names in the order asked for.
 rigReacted(){ ## reactions|reactions.removed
-	LC_ALL=C awk -v wantTs="$( rigField question-ts )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigDir/$1" 2> /dev/null
+	awk -v wantTs="$( rigField question-ts )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigDir/$1" 2> /dev/null
 }
 rigFill(){ ## want -- the template filled straight, the slots from the caller's environment
 	ASKP_WANT="$1" ASKP_FORM=verdict LC_ALL=C awk -f "$rigLib"/*/AgentsToolingTemplateFill.awk -f "$rigLib"/*/AgentsAskPostFill.awk "$rigTemplate" 2>&1
@@ -205,7 +205,7 @@ rigAssert "the post, whole" \
 	"$( ASKP_F_member=keeper-myx ASKP_F_task=$'The task\n`task-a` · `dispatch-b`' ASKP_F_outcome='rig work done' ASKP_F_session='`5e55104a` · `C1:1.2`' rigFill post )" \
 	$'# 🔎 Review\n\nkeeper-myx handed back, and its work waits for your verdict.\n\n**🗂 Task**\nThe task\n`task-a` · `dispatch-b`\n\n**📦 Outcome**\nrig work done\n\n**🧵 Session**\n`5e55104a` · `C1:1.2`\n\n'"$rigHow"
 rigAssert "a field with no value leaves its heading out" \
-	"$( ASKP_F_member=keeper-myx ASKP_F_outcome='rig work done' rigFill post | LC_ALL=C grep -c -e 'Task' -e 'Session' )" 0
+	"$( ASKP_F_member=keeper-myx ASKP_F_outcome='rig work done' rigFill post | grep -c -e 'Task' -e 'Session' )" 0
 rigAssert "with no member nothing is filled" \
 	"$( ASKP_F_outcome='rig work done' rigFill post )" "AgentsAskPostFill.awk: the slot {{member}} is required and has no value"
 rigAssert "a post that takes no answer any more: the same text without How to answer" \
@@ -219,10 +219,10 @@ rigStart handback
 rigWork human-owner
 printf 'SLACK_WORKSPACE_DOMAIN=rig.slack.example\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 rigTool "$rigDir/tool" SubagentHandback '{"outcome":"rig work done"}'
-rigAssert "the handback is posted, by the member"          "$( LC_ALL=C grep -c '^SENT_MESSAGE_TS=' "$rigDir/tool" ):$( cat "$rigDir/post.1.token" 2> /dev/null )" "1:rig-user-token-KEEPER"
+rigAssert "the handback is posted, by the member"          "$( grep -c '^SENT_MESSAGE_TS=' "$rigDir/tool" ):$( cat "$rigDir/post.1.token" 2> /dev/null )" "1:rig-user-token-KEEPER"
 rigAssert "the item moved running -> review"               "$( rigLoc )" review
 rigAssert "one more post: the review prompt, by the team bot" "$( rigPosts ):$( cat "$rigDir/post.2.token" 2> /dev/null )" "2:rig-bot-token-TEAM"
-rigAssert "to the human-owner, addressed to him"           "$( LC_ALL=C grep -c '"channel": *"URIGOWNER"' "$rigDir/post.2" 2> /dev/null ):$( rigHas "$rigDir/post.2" '<@URIGOWNER>' )" "1:yes"
+rigAssert "to the human-owner, addressed to him"           "$( grep -c '"channel": *"URIGOWNER"' "$rigDir/post.2" 2> /dev/null ):$( rigHas "$rigDir/post.2" '<@URIGOWNER>' )" "1:yes"
 rigAssert "the prompt, whole: who, the task in words, the outcome, the session and its thread, how to answer" "$( rigPromptBody )" \
 	$'# 🔎 Review\n\nkeeper-myx handed back, and its work waits for your verdict.\n\n**🗂 Task**\nRework the rig widget\n`task-20261012T0000Z-handback` · `dispatch-20261012T0100Z-handback`\nThe widget drops its last line. Make it keep it.\n\n**📦 Outcome**\nrig work done\n\n**🧵 Session**\nrework the rig widget · `5e55104a` · [thread](https://rig.slack.example/archives/CSES00001/p1700000000000100)\n\n'"$rigHow"
 rigAssert "its record: a review, asked of the human-owner by the member that handed back" \
@@ -233,7 +233,7 @@ rigAssert "which names its thread, who may answer and who asked" \
 	"CRIG00001:1700000001.000201:1700000001.000201:URIGOWNER:URIGBOT01"
 rigAssert "its click answers are placed under it"          "$( rigReacted reactions )" "+1 leftwards_arrow_with_hook x"
 rigAssert "it is in the Wait of the session that handed back" \
-	"$( LC_ALL=C sed -n 's/^sources: //p' "$rigWs/.local/agents/sessions/$rigSpawn/wait/state" 2> /dev/null | LC_ALL=C grep -c -F "ask:$( rigId )" )" 1
+	"$( sed -n 's/^sources: //p' "$rigWs/.local/agents/sessions/$rigSpawn/wait/state" 2> /dev/null | grep -c -F "ask:$( rigId )" )" 1
 rigAssert "the handback is on the item's Decisions as before" "$( rigDecisions 'keeper-myx handback: handback: rig work done' )" 1
 rigHandback "handed back again"
 rigAssert "a handback on an item already in review asks nothing more" "$( rigLoc ):$( rigPosts ):$( rigRecordCount )" "review:2:1"
@@ -278,7 +278,7 @@ rigAssert "Decisions: accepted, signed human-owner"        "$( rigDecisions 'hum
 rigAssert "the transcript has its VERDICT line"            "$( LC_ALL=C grep -c " VERDICT item=$rigItem kind=verdict by=human-owner " "$rigDir/transcript.log" )" 1
 ## a run is dismissed by the mark in its own store, never by a message
 rigAssert "DISMISSED is kept in the run's own store, and nothing is posted for it" "$( rigPosts ):$( [ -s "$rigWs/.local/agents/sessions/$rigSpawn/dismissed" ] && printf yes || printf no )" "2:yes"
-rigAssert "and the second post is the one confirmation reply under the prompt: the verdict read, and who gave it" "$( LC_ALL=C grep -c -F 'Read: `accept` by human-owner. It is given as the verdict of this review.' "$rigDir/post.2" 2> /dev/null )" 1
+rigAssert "and the second post is the one confirmation reply under the prompt: the verdict read, and who gave it" "$( grep -c -F 'Read: `accept` by human-owner. It is given as the verdict of this review.' "$rigDir/post.2" 2> /dev/null )" 1
 rigAssert "the record closes with the verdict and who gave it" "$( rigField status ):$( rigField verdict ):$( rigField answered-by )" "reply-received:accept:URIGOWNER"
 rigRead
 rigAssert "a second read reports the same, and applies nothing again" "$( rigReadLine 'VERDICT: ' ):$( rigPosts ):$( rigDecisions 'human-owner verdict: accepted' )" "VERDICT: accept:2:1"
@@ -291,9 +291,9 @@ rigThread "$( rigClick leftwards_arrow_with_hook URIGOWNER )" ""
 rigRead
 rigAssert "a return clicked with no text is taken at once, with the fixed text" "$( rigLoc ):$( rigField status ):$( rigReadLine 'VERDICT: ' ):$( rigDecisions 'human-owner verdict: returned: returned, no text given' )" "running:reply-received:VERDICT: return:1"
 rigAssert "the fixed text is in the item, under the returned heading signed human-owner" \
-	"$( LC_ALL=C grep -c -E '^## Review: returned \([0-9TZ:-]+, human-owner\)$' "$( rigItemFile )" ):$( LC_ALL=C grep -c -x 'returned, no text given' "$( rigItemFile )" )" "1:1"
+	"$( LC_ALL=C grep -c -E '^## Review: returned \([0-9TZ:-]+, human-owner\)$' "$( rigItemFile )" ):$( grep -c -x 'returned, no text given' "$( rigItemFile )" )" "1:1"
 rigAssert "Decisions: returned, signed human-owner"        "$( rigDecisions 'human-owner verdict: returned: returned, no text given' )" 1
-rigAssert "no post says the click is held: the prompt, the return to the member and the one confirmation are all" "$( rigPosts ):$( LC_ALL=C grep -l -F 'is not applied' "$rigDir"/post.* 2> /dev/null | wc -l | tr -d ' ' )" "3:0"
+rigAssert "no post says the click is held: the prompt, the return to the member and the one confirmation are all" "$( rigPosts ):$( grep -l -F 'is not applied' "$rigDir"/post.* 2> /dev/null | wc -l | tr -d ' ' )" "3:0"
 rigAssert "the record is closed, so no reminder follows it"  "$( rigField status ):$( rigField verdict )" "reply-received:return"
 rigHandback "fixed"
 rigAssert "the next handback is in review again, with a prompt of its own" "$( rigLoc ):$( rigRecordCount ):$( rigField status 1 ):$( rigField status 2 ):$( rigHas "$( rigRecord 2 )" $'**📦 Outcome**\nfixed' )" "review:2:reply-received:reply-pending:yes"
@@ -312,8 +312,8 @@ rigHandback "rig work done"
 rigThread "$( rigClick x URIGOWNER )" "$( rigReply 000250 URIGOWNER 'wrong approach' )$( rigReply 000260 URIGOWNER 'start over' )"
 rigRead
 rigAssert "his ❌ with his replies is a reject"             "$( rigReadLine 'VERDICT: ' )" "VERDICT: reject"
-rigAssert "the item is pending, marked rejected"           "$( rigLoc ):$( LC_ALL=C grep -c -x 'status: review-rejected' "$( rigItemFile )" )" "pending:1"
-rigAssert "both replies are its text, as one line"         "$( LC_ALL=C grep -c -x 'wrong approach / start over' "$( rigItemFile )" )" 1
+rigAssert "the item is pending, marked rejected"           "$( rigLoc ):$( grep -c -x 'status: review-rejected' "$( rigItemFile )" )" "pending:1"
+rigAssert "both replies are its text, as one line"         "$( grep -c -x 'wrong approach / start over' "$( rigItemFile )" )" 1
 rigAssert "Decisions: rejected, signed human-owner"        "$( rigDecisions 'human-owner verdict: rejected: wrong approach / start over' )" 1
 rigAssert "the session is dismissed, by the mark in its own store" "$( [ -s "$rigWs/.local/agents/sessions/$rigSpawn/dismissed" ] && printf yes || printf no )" yes
 
@@ -330,7 +330,7 @@ rigHandback "rig work done"
 rigThread "" "$( rigReply 000250 URIGOWNER 'Return: fix the widget\nand the gadget' )"
 rigRead
 rigAssert "return, in any case and with a colon"           "$( rigReadLine 'VERDICT: ' ):$( rigLoc )" "VERDICT: return:running"
-rigAssert "its text is the rest of the reply, every line of it" "$( LC_ALL=C grep -c -x 'fix the widget / and the gadget' "$( rigItemFile )" ):$( rigReadLine 'VERDICT-TEXT: ' )" "1:VERDICT-TEXT: fix the widget / and the gadget"
+rigAssert "its text is the rest of the reply, every line of it" "$( grep -c -x 'fix the widget / and the gadget' "$( rigItemFile )" ):$( rigReadLine 'VERDICT-TEXT: ' )" "1:VERDICT-TEXT: fix the widget / and the gadget"
 rigStart reply-reject
 rigWork human-owner
 rigHandback "rig work done"
@@ -375,10 +375,10 @@ rigOp "$rigDir/read-code" bash "$rigItems" --record-review-read --team-member ma
 rigOp "$rigDir/typed" --accept-review --team-member magic-coordinator "$rigItem" --summary "last resort" --claim-checked "rig: the item was read"
 rigAssert "the coordinator's typed verdict is applied"     "$( cat "$rigDir/typed.rc" ):$( rigLoc )" "0:processed"
 rigAssert "the prompt's record is withdrawn, by whom and why" "$( rigField status ):$( rigField withdrawn-by ):$( rigField withdraw-reason )" "withdrawn:magic-coordinator:$rigItem was accepted by magic-coordinator"
-rigAssert "its click answers are taken off, and it is marked" "$( rigReacted reactions.removed ):$( rigReacted reactions | LC_ALL=C awk '{ print $NF ; }' )" "+1 leftwards_arrow_with_hook x:no_entry_sign"
+rigAssert "its click answers are taken off, and it is marked" "$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" "+1 leftwards_arrow_with_hook x:no_entry_sign"
 rigAssert "its post is edited to the same text without How to answer" \
-	"$( LC_ALL=C grep -c -F 'handed back, and its work waits for your verdict' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( LC_ALL=C grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null )" "1:0"
-rigAssert "its thread is told"                             "$( LC_ALL=C grep -l -F "This review is settled another way: $rigItem was accepted by magic-coordinator. The prompt above takes no answer any more." "$rigDir"/post.[0-9] 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
+	"$( grep -c -F 'handed back, and its work waits for your verdict' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null )" "1:0"
+rigAssert "its thread is told"                             "$( LC_ALL=C grep -l -F "This review is settled another way: $rigItem was accepted by magic-coordinator. The prompt above takes no answer any more." "$rigDir"/post.[0-9] 2> /dev/null | awk 'END { print NR + 0 ; }' )" 1
 rigAssert "the item's Decisions hold the one verdict"      "$( rigDecisions '[a-z-]+ verdict: ' ):$( rigDecisions '[a-z-]+ dismissed: withdrawn' )" "1:0"
 rigThread "$( rigClick x URIGOWNER )" "$( rigReply 000950 URIGOWNER 'too late' )"
 rigRead
@@ -422,14 +422,14 @@ rigTool "$rigDir/tool" SubagentHandback '{"outcome":"rig work done"}'
 rigAssert "the prompt is posted"                           "$( rigPosts ):$( rigField kind )" "2:review"
 rigThread "" "$( rigReply 000250 URIGOWNER 'is the last line kept now?' )"
 rigTool "$rigDir/wait1" Wait '{"timeout":30}'
-rigAssert "his comment arrives on the member's Wait as RETURNED" "$( LC_ALL=C grep -c -x -e 'ASK-RESULT: RECEIVED' -e 'VERDICT: RETURNED' "$rigDir/wait1" ):$( rigHas "$rigDir/wait1" 'is the last line kept now?' )" "2:yes"
+rigAssert "his comment arrives on the member's Wait as RETURNED" "$( grep -c -x -e 'ASK-RESULT: RECEIVED' -e 'VERDICT: RETURNED' "$rigDir/wait1" ):$( rigHas "$rigDir/wait1" 'is the last line kept now?' )" "2:yes"
 rigAssert "with what it is and the way on"                 "$( rigHas "$rigDir/wait1" 'This is the review prompt of your handback.' ):$( rigHas "$rigDir/wait1" "SendMessage to=CRIG00001:$( rigField question-ts )" )" "yes:yes"
-rigAssert "the review stays open, and the prompt in its Wait" "$( rigLoc ):$( rigField status ):$( LC_ALL=C sed -n 's/^sources: //p' "$rigWs/.local/agents/sessions/$rigSpawn/wait/state" 2> /dev/null | LC_ALL=C grep -c -F "ask:$( rigId )" )" "review:reply-pending:1"
+rigAssert "the review stays open, and the prompt in its Wait" "$( rigLoc ):$( rigField status ):$( sed -n 's/^sources: //p' "$rigWs/.local/agents/sessions/$rigSpawn/wait/state" 2> /dev/null | grep -c -F "ask:$( rigId )" )" "review:reply-pending:1"
 rigThread "$( rigClick +1 URIGOWNER )" "$( rigReply 000250 URIGOWNER 'is the last line kept now?' )"
 rigTool "$rigDir/wait2" Wait '{"mode":"continue","timeout":30}'
-rigAssert "his click arrives on the next Wait as the verdict" "$( LC_ALL=C grep -c -x -e 'ASK-RESULT: RECEIVED' -e 'VERDICT: accept' "$rigDir/wait2" )" 2
+rigAssert "his click arrives on the next Wait as the verdict" "$( grep -c -x -e 'ASK-RESULT: RECEIVED' -e 'VERDICT: accept' "$rigDir/wait2" )" 2
 rigAssert "applied: the item is processed, signed human-owner" "$( rigLoc ):$( rigDecisions 'human-owner verdict: accepted' )" "processed:1"
-rigAssert "and DISMISSED is kept in the run's own store for its next Wait, with no post" "$( [ -s "$rigWs/.local/agents/sessions/$rigSpawn/dismissed" ] && printf yes || printf no ):$( LC_ALL=C grep -l -F 'DISMISSED' "$rigDir"/post.[0-9] 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "yes:0"
+rigAssert "and DISMISSED is kept in the run's own store for its next Wait, with no post" "$( [ -s "$rigWs/.local/agents/sessions/$rigSpawn/dismissed" ] && printf yes || printf no ):$( LC_ALL=C grep -l -F 'DISMISSED' "$rigDir"/post.[0-9] 2> /dev/null | awk 'END { print NR + 0 ; }' )" "yes:0"
 
 echo "-- 12. the owner's own verdict from the console: the account mapped to him answers his review --"
 ## the console account mapped to the human-owner gives a verdict as a click does; any other is not taken
@@ -440,7 +440,7 @@ rigHandback "rig work done"
 rigPendId="$( rigId )"
 rigOp "$rigDir/read" --manager-pending-reply-read --id "$rigPendId"
 rigAssert "the read says beforehand that only his own verdicts are taken, each of them" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "answer" { printf "%s=%s ", $3, $4 ; }' "$rigDir/read" )" "accept=settles return=settles reject=settles "
+	"$( awk -F'\t' '$1 == "answer" { printf "%s=%s ", $3, $4 ; }' "$rigDir/read" )" "accept=settles return=settles reject=settles "
 rigOp "$rigDir/answer" --manager-pending-reply-answer --id "$rigPendId" --answer accept
 rigAssert "his accept, typed at the console, is applied"     "$( cat "$rigDir/answer.rc" ):$( rigLoc ):$( rigField status ):$( rigField verdict ):$( rigField answered-by )" \
 	"0:processed:reply-received:accept:$rigConsole"
@@ -465,7 +465,7 @@ rigAssert "his reject, typed at the console with what to change, is applied" \
 	"$( cat "$rigDir/answer.rc" ):$( rigLoc ):$( rigField status ):$( rigField verdict ):$( rigField answered-by )" \
 	"0:pending:reply-received:reject:$rigConsole"
 rigAssert "the item is pending, marked rejected, and the verdict signed human-owner" \
-	"$( LC_ALL=C grep -c -x 'status: review-rejected' "$( rigItemFile )" ):$( rigDecisions 'human-owner verdict: rejected: wrong approach' )" "1:1"
+	"$( grep -c -x 'status: review-rejected' "$( rigItemFile )" ):$( rigDecisions 'human-owner verdict: rejected: wrong approach' )" "1:1"
 
 rigStart console-not-owner
 rigWork human-owner
@@ -474,19 +474,19 @@ rigHandback "rig work done"
 rigPendId="$( rigId )"
 rigOp "$rigDir/read" --manager-pending-reply-read --id "$rigPendId"
 rigAssert "the read says it is not taken from a console account that is not his" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "answer" { printf "%s=%s ", $3, $4 ; }' "$rigDir/read" )" "accept=not-taken return=not-taken reject=not-taken "
+	"$( awk -F'\t' '$1 == "answer" { printf "%s=%s ", $3, $4 ; }' "$rigDir/read" )" "accept=not-taken return=not-taken reject=not-taken "
 rigOp "$rigDir/answer" --manager-pending-reply-answer --id "$rigPendId" --answer accept
 rigAssert "an answer from any other account is never just a refusal: it goes to the human-owner as a confirmation, and the review stays open meanwhile" \
-	"$( cat "$rigDir/answer.rc" ):$( LC_ALL=C grep -c -F "is the human-owner's own" "$rigDir/answer" ):$( rigField status ):$( rigField verdict ):$( LC_ALL=C grep -c -F 'PENDING ' "$rigDir/answer" )" "0:0:reply-pending:none:1"
+	"$( cat "$rigDir/answer.rc" ):$( grep -c -F "is the human-owner's own" "$rigDir/answer" ):$( rigField status ):$( rigField verdict ):$( grep -c -F 'PENDING ' "$rigDir/answer" )" "0:0:reply-pending:none:1"
 rigPostsWith(){ ## text -- how many posts of the scenario hold it
-	LC_ALL=C grep -l -F -- "$1" "$rigDir"/post.* 2> /dev/null | wc -l | tr -d ' '
+	grep -l -F -- "$1" "$rigDir"/post.* 2> /dev/null | wc -l | tr -d ' '
 }
-rigConfirmPost="$( LC_ALL=C grep -l -F 'the accept of the review of' "$rigDir"/post.* 2> /dev/null | LC_ALL=C sed -n 1p )"
+rigConfirmPost="$( grep -l -F 'the accept of the review of' "$rigDir"/post.* 2> /dev/null | sed -n 1p )"
 rigAssert "the confirmation is its own message to the human-owner, naming the console account, the verdict and the item" \
 	"$( rigPostsWith 'the accept of the review of' ):$( rigHas "$rigConfirmPost" "$rigItem" ):$( rigHas "$rigConfirmPost" 'user-' ):$( rigHas "$rigConfirmPost" '"channel":"URIGOWNER"' )" "1:yes:yes:yes"
 ## HIS NO LEAVES IT OPEN, HIS YES GIVES IT: the confirmation is a request in the questions store; his reply in its thread is read by the sweep (--intern-op-pending-reply-collect).
-rigReqId="$( LC_ALL=C sed -n 's/^PENDING \([^ ]*\) .*/\1/p' "$rigDir/answer" | LC_ALL=C sed -n 1p )"
-rigReqTs="$( LC_ALL=C awk '/^question-ts: / { print $2 ; exit ; }' "$rigWs/.local/questions/$rigReqId.md" 2> /dev/null )"
+rigReqId="$( sed -n 's/^PENDING \([^ ]*\) .*/\1/p' "$rigDir/answer" | sed -n 1p )"
+rigReqTs="$( awk '/^question-ts: / { print $2 ; exit ; }' "$rigWs/.local/questions/$rigReqId.md" 2> /dev/null )"
 [ -n "$rigReqId" ] && [ -n "$rigReqTs" ] || rigRefuse "the confirmation of the console verdict was not recorded as a request, so his answer could not be measured"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"confirm?"},{"ts":"1700000700.000003","user":"URIGOWNER","text":"yes, go on","thread_ts":"%s"}],"has_more":false}\n' "$rigReqTs" "$rigReqTs" > "$rigDir/replies.$rigReqTs.json"
 rigOp "$rigDir/sweep" --intern-op-pending-reply-collect --ended --context rig-console-verdict
@@ -498,8 +498,8 @@ printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=rig-owner-elsewhere\n' >> "$rigWs/.local/.ag
 rigHandback "rig work done"
 rigPendId="$( rigId )"
 rigOp "$rigDir/answer" --manager-pending-reply-answer --id "$rigPendId" --answer accept
-rigReqId="$( LC_ALL=C sed -n 's/^PENDING \([^ ]*\) .*/\1/p' "$rigDir/answer" | LC_ALL=C sed -n 1p )"
-rigReqTs="$( LC_ALL=C awk '/^question-ts: / { print $2 ; exit ; }' "$rigWs/.local/questions/$rigReqId.md" 2> /dev/null )"
+rigReqId="$( sed -n 's/^PENDING \([^ ]*\) .*/\1/p' "$rigDir/answer" | sed -n 1p )"
+rigReqTs="$( awk '/^question-ts: / { print $2 ; exit ; }' "$rigWs/.local/questions/$rigReqId.md" 2> /dev/null )"
 [ -n "$rigReqId" ] && [ -n "$rigReqTs" ] || rigRefuse "the second confirmation was not recorded as a request"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"confirm?"},{"ts":"1700000700.000003","user":"URIGOWNER","text":"no","thread_ts":"%s"}],"has_more":false}\n' "$rigReqTs" "$rigReqTs" > "$rigDir/replies.$rigReqTs.json"
 rigOp "$rigDir/sweep" --intern-op-pending-reply-collect --ended --context rig-console-verdict

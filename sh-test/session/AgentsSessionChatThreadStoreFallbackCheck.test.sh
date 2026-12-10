@@ -78,24 +78,24 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSessions(){ ## a lookup's answer -- the session names it printed, spaced
-	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' '$1 != "" && $1 !~ /^rc=/ { printf "%s ", $2 ; }'
+	printf '%s\n' "$1" | awk -F'\t' '$1 != "" && $1 !~ /^rc=/ { printf "%s ", $2 ; }'
 }
 
 echo "-- 1. control: a thread a registry row carries answers, naming that row's session --"
 rigAnswer="$( rigLookup "$rigRegThread" )"
 rigAssert "the registry row's thread names its session" "$( rigSessions "$rigAnswer" )" "rig-reg-sess "
-rigAssert "the answer is the rig's own root" "$( printf '%s\n' "$rigAnswer" | LC_ALL=C awk -F'\t' 'NF == 2 { print $1 ; exit ; }' )" "$rigWs"
+rigAssert "the answer is the rig's own root" "$( printf '%s\n' "$rigAnswer" | awk -F'\t' 'NF == 2 { print $1 ; exit ; }' )" "$rigWs"
 
 echo "-- 2. control of the fixture: the registry carries the thread, and the folder disagrees with it --"
 rigAssert "the rebuilt registry carries the thread in its tenth column" \
-	"$( LC_ALL=C awk -v want="$rigRegThread" '$10 == want { print $2 ; }' "$rigWs/.local/agents/spawned-sessions.registry" )" "rig-reg-sess"
+	"$( awk -v want="$rigRegThread" '$10 == want { print $2 ; }' "$rigWs/.local/agents/spawned-sessions.registry" )" "rig-reg-sess"
 rigAssert "and that session's own folder names another thread" \
 	"$( cat "$rigWs/.local/agents/sessions/rig-reg-sess/session.thread" )" "$rigOtherThread"
 
 echo "-- 3. a thread no registry row carries answers from the session store --"
 rigAnswer="$( rigLookup "$rigStoreThread" )"
 rigAssert "the store's thread names the session that keeps it" "$( rigSessions "$rigAnswer" )" "rig-store-sess "
-rigAssert "and its status is a success" "$( printf '%s\n' "$rigAnswer" | LC_ALL=C sed -n 's/^rc=//p' )" "0"
+rigAssert "and its status is a success" "$( printf '%s\n' "$rigAnswer" | sed -n 's/^rc=//p' )" "0"
 
 echo "-- 4. the sending session is not named for a thread only it keeps --"
 rigAssert "a thread only the sender keeps answers nothing" "$( rigSessions "$( rigLookup "$rigAbsentThread" rig-sender )" )" ""
@@ -103,7 +103,7 @@ rigAssert "a thread only the sender keeps answers nothing" "$( rigSessions "$( r
 echo "-- 5. control: a thread no session keeps answers nothing, and fails --"
 rigAnswer="$( rigLookup "CRIGVOID1:1700000000.000099" )"
 rigAssert "a thread of no session prints nothing" "$( rigSessions "$rigAnswer" )" ""
-rigAssert "and its status is a failure" "$( printf '%s\n' "$rigAnswer" | LC_ALL=C sed -n 's/^rc=//p' )" "1"
+rigAssert "and its status is a failure" "$( printf '%s\n' "$rigAnswer" | sed -n 's/^rc=//p' )" "1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	printf 'SESSION CHAT THREAD STORE FALLBACK: FAILED, %d of %d assertions red\n' "$rigFails" "$(( rigPasses + rigFails ))" >&2

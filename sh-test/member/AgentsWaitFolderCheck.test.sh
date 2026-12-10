@@ -79,11 +79,11 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
+	awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
 }
 rigCount(){ ## file, extended pattern -> how many lines of the file hold it
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk -v wantPattern="$2" '$0 ~ wantPattern { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
+	awk -v wantPattern="$2" '$0 ~ wantPattern { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
 }
 
 rigScenarioDir=""
@@ -141,7 +141,7 @@ rigFolders(){ ## the working directories of the member that stand in the scenari
 	done
 }
 rigFolderCount(){
-	rigFolders | LC_ALL=C awk 'END { print NR + 0 ; }'
+	rigFolders | awk 'END { print NR + 0 ; }'
 }
 ## The directory a wait just started made: the one that was not there before, once its first round stands in it, by which time that wait is past its sweep.
 rigFolderOfNew(){ ## the directories that stood before, a line each
@@ -325,16 +325,16 @@ for rigShimmed in hostname sh date ; do
 	printf '#!/bin/sh\nprintf "%%s\\n" %s >> "%s"\nexec "%s" "$@"\n' "$rigShimmed" "$rigTmp/sweep.starts" "$rigShimReal" > "$rigTmp/sweepshim/$rigShimmed" && chmod +x "$rigTmp/sweepshim/$rigShimmed" || rigRefuse "the $rigShimmed shim could not be written"
 done
 ## The include is a dispatcher, so the sweep is cut out of it by its own name and run alone.
-rigSweepFn="$( LC_ALL=C awk '/^AgentsWaitFolderSweep\(\)[{]/ { inSweep = 1 ; } inSweep { print ; } inSweep && /^}/ { exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" )"
+rigSweepFn="$( awk '/^AgentsWaitFolderSweep\(\)[{]/ { inSweep = 1 ; } inSweep { print ; } inSweep && /^}/ { exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" )"
 [ -n "$rigSweepFn" ] || rigRefuse "AgentsWaitFolderSweep is not in the wait include"
 : > "$rigTmp/sweep.starts"
 rigSweepSaid="$( env -i HOME="$rigTmp" PATH="$rigTmp/sweepshim:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/sweepws" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	bash -c 'eval "$1" || exit 9 ; AgentsWaitFolderSweep rig-sweeper ; printf "%s|%s\n" "$$" "$agentsWaitFolderShell"' rig "$rigSweepFn" 2> /dev/null )"
 rigSweepShell="${rigSweepSaid#*|}"
 rigAssert "control: the sweep keeps the shell's own process, by its pid and its start" "$( [ -n "${rigSweepSaid%%|*}" ] && [ "${rigSweepShell%% *}" = "${rigSweepSaid%%|*}" ] && [ "${rigSweepShell#* }" != "$rigSweepShell" ] && echo kept || echo "none: $rigSweepSaid" )" "kept"
-rigAssert "with no other folder of the member, it starts no hostname, sh or date" "$( LC_ALL=C sort "$rigTmp/sweep.starts" | LC_ALL=C uniq -c | LC_ALL=C awk '{ printf "%s%s=%s", sepText, $2, $1 ; sepText = " " ; }' )" ""
+rigAssert "with no other folder of the member, it starts no hostname, sh or date" "$( LC_ALL=C sort "$rigTmp/sweep.starts" | LC_ALL=C uniq -c | awk '{ printf "%s%s=%s", sepText, $2, $1 ; sepText = " " ; }' )" ""
 
-rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WAIT FOLDER CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

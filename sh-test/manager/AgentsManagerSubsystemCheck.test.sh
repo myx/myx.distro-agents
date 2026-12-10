@@ -64,7 +64,7 @@ rigLocalRun(){ ## local tools arguments... -- the real local tools, from the rig
 		bash "$rigLocalTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 	cat "$rigTmp/out" "$rigTmp/err" >> "$rigTmp/all"
 }
-rigTroubles(){ LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : ; }
+rigTroubles(){ LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || : ; }
 rigFlat(){ LC_ALL=C tr '\t' ' ' < "$1" | LC_ALL=C tr '\n' '/' ; }
 rigCalls(){ LC_ALL=C tr '\n' '/' < "$rigTmp/local.calls" ; }
 
@@ -74,10 +74,10 @@ rigAssert "the call ends 0, with no error, and lists the six in order: .local th
 	"0 0 subsystem .local installed base no no no/subsystem system installed shared no no no/subsystem deploy installed - no yes yes/subsystem source missing - yes no no/subsystem remote installed - no yes yes/subsystem agents installed console no no yes/"
 rm -rf "$rigWs/.local/myx/myx.distro-system"
 rigRun --manager-subsystem-list
-rigAssert "a subsystem whose copy is not there reads missing, and system has no command whether it is there or not" "$( LC_ALL=C awk -F'\t' '$2 == "system" { print $3, $5, $6 ; }' "$rigTmp/out" )" "missing no no"
+rigAssert "a subsystem whose copy is not there reads missing, and system has no command whether it is there or not" "$( awk -F'\t' '$2 == "system" { print $3, $5, $6 ; }' "$rigTmp/out" )" "missing no no"
 mkdir -p "$rigWs/.local/myx/myx.distro-system/sh-scripts"
 rigRun --manager-subsystem-list extra
-rigAssert "a word after it is refused" "$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" "1 0"
+rigAssert "a word after it is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 
 echo "-- 2. a run --"
 : > "$rigTmp/local.calls"
@@ -101,16 +101,16 @@ rigAssert "update all is Update Local Tools: --upgrade-installed-tools, and noth
 rigBad=""
 for rigOne in "install deploy" "update source" "update .local" "update system" "update no-such-thing" "update" "update deploy extra" "install all" "uninstall all" "uninstall source" "uninstall agents" "install agents" "install .local" "uninstall .local" "install system" "uninstall system" "install no-such-thing" "remove deploy" "install" "install source extra" ; do
 	rigRun --manager-subsystem-run $rigOne
-	[ "$rigRc" = 1 ] && [ "$(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [$rigOne]"
+	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [$rigOne]"
 done
 rigAssert "install of an installed toolset, update of a missing one, uninstall of a missing one, the console's own uninstalled, .local and system either way, a name and a command that are none and a wrong count of words are each refused, with nothing on stdout" "${rigBad:- all refused}" " all refused"
 rigAssert "and nothing of them was run" "$( rigCalls )" ""
 rigRun --manager-subsystem-run uninstall agents
-rigAssert "the refusal of the console's own says it is the console that asks, and repeats nothing of what was given but the subsystem's name" "$( LC_ALL=C grep -c -F -- 'is the console that asks' "$rigTmp/err" )" "1"
+rigAssert "the refusal of the console's own says it is the console that asks, and repeats nothing of what was given but the subsystem's name" "$( grep -c -F -- 'is the console that asks' "$rigTmp/err" )" "1"
 
 echo "-- 3. the uninstall of the local tools --"
 rigLocalRun --uninstall-distro-remote
-rigAssert "the installed copy of a toolset and the console command the install made for it are removed, and said" "$rigRc $( [ -e "$rigWs/.local/myx/myx.distro-remote" ] && echo copy || echo gone ) $( [ -e "$rigWs/DistroRemoteConsole.sh" ] && echo launcher || echo gone ) $( LC_ALL=C grep -c -F -- 'removed' "$rigTmp/err" )" "0 gone gone 1"
+rigAssert "the installed copy of a toolset and the console command the install made for it are removed, and said" "$rigRc $( [ -e "$rigWs/.local/myx/myx.distro-remote" ] && echo copy || echo gone ) $( [ -e "$rigWs/DistroRemoteConsole.sh" ] && echo launcher || echo gone ) $( grep -c -F -- 'removed' "$rigTmp/err" )" "0 gone gone 1"
 rigAssert "the data of the workspace, its settings, the other toolsets and their console commands stand" "$( [ -d "$rigWs/remote/static" ] && echo remote-data ) $( [ -f "$rigWs/.local/MDLT.settings.env" ] && echo settings ) $( [ -d "$rigWs/.local/myx/myx.distro-deploy" ] && echo deploy ) $( [ -f "$rigWs/DistroDeployConsole.sh" ] && echo launcher ) $( [ -f "$rigWs/NOTES.txt" ] && echo notes )" "remote-data settings deploy launcher notes"
 rigLocalRun --uninstall-distro-deploy --uninstall-distro-agents
 rigAssert "several combine in one run" "$rigRc $( [ -e "$rigWs/.local/myx/myx.distro-deploy" ] || [ -e "$rigWs/.local/myx/myx.distro-agents" ] && echo left || echo gone ) $( [ -e "$rigWs/DistroDeployConsole.sh" ] || [ -e "$rigWs/DistroAgentsConsole.sh" ] && echo left || echo gone )" "0 gone gone"
@@ -120,21 +120,21 @@ for rigOne in --uninstall-distro-.local --uninstall-distro-system --uninstall-di
 	[ "$rigRc" = 1 ] && [ -d "$rigWs/.local/myx/myx.distro-.local" ] && [ -d "$rigWs/.local/myx/myx.distro-system" ] && [ -f "$rigWs/DistroLocalConsole.sh" ] || rigBad="$rigBad [$rigOne]"
 done
 rigAssert ".local, system, a toolset that is not installed (source, and remote, which was removed) and an option that is none are each refused, and .local and system stand" "${rigBad:- all refused}" " all refused"
-rigAssert "an option that is none is named in the one line of its refusal, as every invalid option of the local tools is" "$( LC_ALL=C grep -c -F -- 'invalid option: --uninstall-distro-no-such' "$rigTmp/err" || : )" "1"
+rigAssert "an option that is none is named in the one line of its refusal, as every invalid option of the local tools is" "$( grep -c -F -- 'invalid option: --uninstall-distro-no-such' "$rigTmp/err" || : )" "1"
 
 echo "-- 4. from a member's session, and the help pair --"
 rigPre=(MDAT_SPAWN_AGENT=magic-coordinator)
 rigBad=""
-rigRun --manager-subsystem-list ; [ "$rigRc" = 1 ] && [ "$(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [list]"
+rigRun --manager-subsystem-list ; [ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [list]"
 rigRun --manager-subsystem-run install source ; [ "$rigRc" = 1 ] && [ ! -s "$rigTmp/local.calls" ] || rigBad="$rigBad [run]"
 rigPre=()
 rigAssert "a member's session is refused both, magic-coordinator's too" "${rigBad:- all refused}" " all refused"
 rigBad=""
 for rigOne in "--manager-subsystem-list" "--manager-subsystem-run (install|uninstall|update) <subsystem>" ; do
-	LC_ALL=C grep -q -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOne]"
-	LC_ALL=C grep -q -x -F -- "		$rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOne]"
+	grep -q -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOne]"
+	grep -q -x -F -- "		$rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOne]"
 done
-LC_ALL=C grep -q -E -- '^[[:space:]]+--uninstall-distro-(remote|deploy|source|agents)' "$rigLocal/sh-lib/help/Help.DistroLocalTools.help.md" || rigBad="$rigBad [local help.md]"
+grep -q -E -- '^[[:space:]]+--uninstall-distro-(remote|deploy|source|agents)' "$rigLocal/sh-lib/help/Help.DistroLocalTools.help.md" || rigBad="$rigBad [local help.md]"
 rigAssert "each operation has its syntax line and its help entry, and the local tools' help names --uninstall-distro-<name>" "${rigBad:- all paired}" " all paired"
 
 printf '\nTOTAL: %d passed, %d failed\n' "$rigPasses" "$rigFails"

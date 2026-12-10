@@ -19,7 +19,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ## The rows of a tree: `<kind of item>\t<mark row>`, one line per contract holding the row. The kind is the file's own first
 ## segment, so a board item and an inbox item are compared apart while every board contract is compared together.
 rigRows(){ ## contracts-dir
-	LC_ALL=C awk -F'\t' '/^\| `mark` \|/ {
+	awk -F'\t' '/^\| `mark` \|/ {
 		name = FILENAME ; sub( /.*\//, "", name ) ; sub( /\.contract\.format\.md$/, "", name )
 		kind = name ; sub( /-item$/, "-item", kind ) ; sub( /\.[^.]*$/, "", kind )
 		printf "%s\t%s\n", kind, $0
@@ -48,17 +48,17 @@ printf '| `mark` | optional | member | `enum important, urgent` | another row |\
 printf '| `mark` | optional | member | `enum important, urgent` | alone |\n' > "$rigRig/epic.contract.format.md" || exit 1
 rigHits="$( rigOffenders "$( rigRows "$rigRig" )" )"
 rigAssert "a kind whose copies agree is no offender, and a kind alone is none" \
-	"$( printf '%s\n' "$rigHits" | LC_ALL=C grep -c 'board-item\|epic' )" "0"
+	"$( printf '%s\n' "$rigHits" | grep -c 'board-item\|epic' )" "0"
 rigAssert "a kind whose copies differ is one offender, naming the kind" \
-	"$( printf '%s\n' "$rigHits" | LC_ALL=C grep -c 'inbox-item' )" "1"
+	"$( printf '%s\n' "$rigHits" | grep -c 'inbox-item' )" "1"
 
 ## The family this check came with: every contract it carries, compared.
 rigLive="$( rigOffenders "$( rigRows "$rigPkg/skillset/magic-team/magic-team/contracts" )" )"
 if [ -n "$rigLive" ] ; then
-	printf '%s\n' "$rigLive" | LC_ALL=C sed 's/^/        /' >&2
+	printf '%s\n' "$rigLive" | sed 's/^/        /' >&2
 fi
 rigAssert "every kind of item carries one mark row across its contracts" \
-	"$( printf '%s\n' "$rigLive" | LC_ALL=C grep -c . )" "0"
+	"$( printf '%s\n' "$rigLive" | grep -c . )" "0"
 
 if [ "$rigFails" -gt 0 ] ; then
 	echo "⛔ CONTRACT ROW PARITY CHECK FAILED: $rigFails of $(( rigFails + rigPasses )) assertion(s)" >&2

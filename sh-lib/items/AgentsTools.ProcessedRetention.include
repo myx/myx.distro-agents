@@ -21,7 +21,7 @@ AgentsToolsProcessedRetentionRun(){
 		while IFS= read -r retentionFile ; do
 			[ -z "$retentionFile" ] || retentionGone+=( "$retentionFile" )
 		done < <( find "$retentionStore" -maxdepth 1 -type f -name '*.md' -mtime +"$(( retentionDays - 1 ))" 2> /dev/null \
-			| retentionKeep="$retentionRefs" LC_ALL=C awk 'BEGIN { keepCount = split( ENVIRON["retentionKeep"], keepList, "\n" ) ; for ( keepAt = 1 ; keepAt <= keepCount ; keepAt++ ) { keepItem = keepList[keepAt] ; sub( /[.]+$/, "", keepItem ) ; keepName[keepItem] = 1 ; } ; } { fileName = $0 ; sub( /.*\//, "", fileName ) ; if ( ! ( fileName in keepName ) ) print ; }' )
+			| retentionKeep="$retentionRefs" awk 'BEGIN { keepCount = split( ENVIRON["retentionKeep"], keepList, "\n" ) ; for ( keepAt = 1 ; keepAt <= keepCount ; keepAt++ ) { keepItem = keepList[keepAt] ; sub( /[.]+$/, "", keepItem ) ; keepName[keepItem] = 1 ; } ; } { fileName = $0 ; sub( /.*\//, "", fileName ) ; if ( ! ( fileName in keepName ) ) print ; }' )
 		retentionAt=0
 		while [ "$retentionAt" -lt "${#retentionGone[@]}" ] ; do
 			rm -f -- "${retentionGone[@]:$retentionAt:500}" 2> /dev/null || :

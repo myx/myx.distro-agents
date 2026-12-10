@@ -33,7 +33,7 @@ trap 'chmod -R u+w "$scanRig" 2> /dev/null ; rm -rf -- "$scanRig"' EXIT
 ## The section, from its heading to the next heading of the same or a higher level. A file with no such
 ## heading prints nothing, which case 1 catches.
 scanSection(){ ## file
-	LC_ALL=C awk -v want="### Security context tiers" '
+	awk -v want="### Security context tiers" '
 		$0 == want { inside = 1 ; print ; next }
 		inside && /^#{1,3} / { exit }
 		inside { print }' "$1"
@@ -55,7 +55,7 @@ scanAssert "the heading stands in the file, and its body is read" \
 
 echo "-- 2. the reader trips on a planted draft label, and is clear on a clean section --"
 scanDraft(){ ## text -- how many draft labels it carries
-	printf '%s\n' "$1" | LC_ALL=C grep -c -F '(draft)' || :
+	printf '%s\n' "$1" | grep -c -F '(draft)' || :
 }
 scanAssert "red: a planted draft label is caught" \
 	"$( scanDraft "### Security context tiers
@@ -70,7 +70,7 @@ scanAssert "the section as it stands carries no draft label" "$( scanDraft "$( s
 echo "-- 3. the section names all four tiers --"
 scanBody="$( scanSectionOf )"
 scanAssert "each of the four tiers is named" \
-	"$( for scanTier in private system shared public ; do printf '%s\n' "$scanBody" | LC_ALL=C grep -c -E "^\s*[-*] .*\*\*$scanTier\*\*|^\s*[-*] \`$scanTier\`" ; done | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" \
+	"$( for scanTier in private system shared public ; do printf '%s\n' "$scanBody" | LC_ALL=C grep -c -E "^\s*[-*] .*\*\*$scanTier\*\*|^\s*[-*] \`$scanTier\`" ; done | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" \
 	"1 1 1 1"
 
 echo "-- 4. the section states a channel for each of the three tiers that has one --"
@@ -78,7 +78,7 @@ echo "-- 4. the section states a channel for each of the three tiers that has on
 ## are checked here as the behaviour's own statement; the `public` line's wording is reported to the
 ## coordinator as a finding rather than enforced, since the brief fixes the label and not the wording.
 scanAssert "private, system and shared each name a channel" \
-	"$( for scanTier in private system shared ; do printf '%s\n' "$scanBody" | LC_ALL=C grep -E "^\s*[-*] .*\*\*$scanTier\*\*|^\s*[-*] \`$scanTier\`" | LC_ALL=C grep -c -iE 'channel|conversation|thread' ; done | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" \
+	"$( for scanTier in private system shared ; do printf '%s\n' "$scanBody" | LC_ALL=C grep -E "^\s*[-*] .*\*\*$scanTier\*\*|^\s*[-*] \`$scanTier\`" | LC_ALL=C grep -c -iE 'channel|conversation|thread' ; done | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" \
 	"1 1 1"
 
 if [ "$scanFail" -ne 0 ] ; then

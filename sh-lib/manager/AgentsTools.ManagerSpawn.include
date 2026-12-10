@@ -20,7 +20,7 @@ AgentsToolsManagerSpawnMemberCheck(){ ## operation, member
 	## is no member. One it names with no folder here is left to the spawn proxy, which brings a member of another workspace and says what cannot be brought.
 	if ! spawnFolder="$( AgentsToolsTeamMemberDirectory "$checkMember" )" ; then
 		spawnFolder=""
-		if ! AgentsToolsTeamMemberDirectoryText | LC_ALL=C awk -F'\t' -v wantMember="$checkMember" '$1 == wantMember { known = 1 ; } END { exit ( known ? 0 : 1 ) ; }' ; then
+		if ! AgentsToolsTeamMemberDirectoryText | awk -F'\t' -v wantMember="$checkMember" '$1 == wantMember { known = 1 ; } END { exit ( known ? 0 : 1 ) ; }' ; then
 			echo "⛔ ERROR: $MDSC_CMD $checkOp: no such team member: $checkMember -- nothing was started" >&2
 			return 1
 		fi
@@ -178,9 +178,9 @@ case "$1" in
 			## ONE read of the start's own output: both values were parsed again per member, and the
 			## session-id substitution ran even when a session was already named.
 			if [ -n "$spawnSession" ] ; then
-				spawnItem="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "DISPATCH_ITEM" { print $2 ; exit ; }' )"
+				spawnItem="$( printf '%s\n' "$spawnOut" | awk -F= '$1 == "DISPATCH_ITEM" { print $2 ; exit ; }' )"
 			else
-				{ IFS=$'\t' read -r spawnSession spawnItem < <( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { s = $2 } $1 == "DISPATCH_ITEM" { i = $2 } END { printf "%s\t%s\n", s, i }' ) ; }
+				{ IFS=$'\t' read -r spawnSession spawnItem < <( printf '%s\n' "$spawnOut" | awk -F= '$1 == "SESSION_ID" { s = $2 } $1 == "DISPATCH_ITEM" { i = $2 } END { printf "%s\t%s\n", s, i }' ) ; }
 			fi
 			if [ -z "$spawnSession" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD $spawnOp: the start of $spawnEach reported no SESSION_ID, so what was started cannot be named" >&2
@@ -189,7 +189,7 @@ case "$1" in
 			## The session's name as its record keeps it, which is what a list of sessions shows.
 			type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			spawnKept="" ; AgentsSessionRunHeadersInto "$spawnSession" spawnKept=session-comment || spawnKept=""
-			spawnKept="$( printf '%s\n' "$spawnKept" | LC_ALL=C awk '{ gsub( /^[ \t]+|[ \t]+$/, "" ) ; gsub( /[ \t]+/, "_" ) ; print ; exit ; }' )"
+			spawnKept="$( printf '%s\n' "$spawnKept" | awk '{ gsub( /^[ \t]+|[ \t]+$/, "" ) ; gsub( /[ \t]+/, "_" ) ; print ; exit ; }' )"
 			printf 'spawn\t%s\t%s\t%s\t%s\n' "$spawnSession" "$spawnEach" "${spawnKept:--}" "${spawnItem:--}"
 		done
 		return 0

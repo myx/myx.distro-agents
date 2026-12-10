@@ -91,7 +91,7 @@ rigAssert "an unreadable recheck-date holds nothing, beside an unmet condition t
 rigAssert "a conflict-gate hold, as the work-duty writes it, is held while the conflict stands" \
 	"$( rigPass 'condition: unmet: conflicts with task-rig-running' 'recheck-date: 2099-01-01 00:00 +0000' )" held
 rigAssert "the work-duty's conflict gate names the call that writes that condition beside its date" \
-	"$( LC_ALL=C grep -c -F -- '`--move-to-pending <item> --from-state:pending --header:upsert:condition:unmet: conflicts with <job> --recheck-in <n>`' "$rigDuty" || : )" 1
+	"$( grep -c -F -- '`--move-to-pending <item> --from-state:pending --header:upsert:condition:unmet: conflicts with <job> --recheck-in <n>`' "$rigDuty" || : )" 1
 
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ START PENDING RECHECK MET CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "START_PENDING_RECHECK_MET: OK ($rigPasses assertions, offline)"

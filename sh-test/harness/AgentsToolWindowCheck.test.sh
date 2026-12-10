@@ -59,7 +59,7 @@ rigCall(){ ## tool, argument object, call name -- what the call printed in <name
 rigSaidRe(){ ## regular expression, call name -- how many lines of what that call printed match it
 	LC_ALL=C grep -c -E -- "$1" "$rigTmp/$2.out" 2> /dev/null || :
 }
-rigHead(){ LC_ALL=C head -1 "$rigTmp/$1.out" 2> /dev/null || : ; }
+rigHead(){ head -1 "$rigTmp/$1.out" 2> /dev/null || : ; }
 
 echo "-- 1. the table --"
 . "$rigWindow"

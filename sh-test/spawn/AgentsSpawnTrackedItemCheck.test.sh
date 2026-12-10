@@ -86,11 +86,11 @@ rigSpawn(){ ## member, extra proxy arguments...
 		sleep 0.2 ; spawnLeft=$(( spawnLeft - 1 ))
 	done
 	rigOut="$( cat "$rigTmp/spawn.out" )"
-	rigItem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' | LC_ALL=C head -1 )"
+	rigItem="$( printf '%s\n' "$rigOut" | sed -n 's/^DISPATCH_ITEM=//p' | head -1 )"
 }
 ## A spawn's close outlives its call, so it is waited for, bounded: a rig removed under a running close leaves the machine holding its work.
 rigSpawnRunning(){ ## -- the pids of this check's own spawn proxies still running, one a line
-	ps -A -ww -o pid=,args= 2> /dev/null | LC_ALL=C awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-tracked-item/ { print $1 ; }'
+	ps -A -ww -o pid=,args= 2> /dev/null | awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-tracked-item/ { print $1 ; }'
 }
 ## Ends what a spawn of this check left behind: its own proxies and no other process.
 rigSpawnLeftEnd(){
@@ -121,16 +121,16 @@ rigGrantRead(){ ## member, session, tool, path -- what grants it, as the grant r
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash "$rigTool" --intern-op-permission-grant-read "$1" --session-id "$2" --tool "$3" --target "$4" 2> /dev/null ) \
-		| LC_ALL=C sed -n 's/^GRANT: //p' | LC_ALL=C head -1
+		| sed -n 's/^GRANT: //p' | head -1
 }
 
 echo "-- a file brief with no tracked name: the dispatch tracks nothing, and nothing is warned --"
 rigSpawn keeper-myx
-[ -n "$rigItem" ] || rigRefuse "the first spawn wrote no dispatch item, so nothing below would be measured: $( printf '%s\n' "$rigOut" | LC_ALL=C grep -i 'error' | LC_ALL=C head -1 )"
+[ -n "$rigItem" ] || rigRefuse "the first spawn wrote no dispatch item, so nothing below would be measured: $( printf '%s\n' "$rigOut" | LC_ALL=C grep -i 'error' | head -1 )"
 rigAssert "it started, and its dispatch tracks nothing" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigItem" )" tracks )" "1:-"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigItem" )" tracks )" "1:-"
 rigAssert "and nothing in its output says it tracks no item" \
-	"$( LC_ALL=C grep -c 'tracks no item' "$rigTmp/spawn.out" 2> /dev/null || : )" 0
+	"$( grep -c 'tracks no item' "$rigTmp/spawn.out" 2> /dev/null || : )" 0
 
 echo "-- a file brief with a tracked name: tracks: is written, and the run reads that item's rows --"
 rigTask task-20261015T0000Z-rig-alpha keeper-myx "" "$rigWs/WORK/alpha.txt"
@@ -138,32 +138,32 @@ printf 'rig-seed\n' > "$rigWs/WORK/alpha.txt"
 rigSpawn keeper-myx --tracked-item task-20261015T0000Z-rig-alpha
 rigTracked="$rigItem"
 rigAssert "it started, and its dispatch tracks the item it was given" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigTracked" )" tracks )" "1:task-20261015T0000Z-rig-alpha"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigTracked" )" tracks )" "1:task-20261015T0000Z-rig-alpha"
 rigAssert "the run reads the task's row, as its owner and only participant" \
 	"$( rigGrantRead keeper-myx "$( cat "$rigTmp/last-spawn" )" Write "$rigWs/WORK/alpha.txt" )" "planned $rigTracked"
 
 echo "-- a tracked name that resolves to no board item: the spawn refuses, and starts nothing --"
 rigSpawn keeper-myx --tracked-item task-20261015T0000Z-rig-no-such-item
 rigAssert "it refuses, names the item, and starts nothing" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'task-20261015T0000Z-rig-no-such-item' || : ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : )" "1:0"
+	"$( printf '%s\n' "$rigOut" | grep -c 'task-20261015T0000Z-rig-no-such-item' || : ):$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : )" "1:0"
 
 echo "-- an item source and a tracked name: a different one refuses, the same one proceeds --"
 rigTask task-20261015T0001Z-rig-beta keeper-myx "" "$rigWs/WORK/beta.txt"
 rigSpawn keeper-myx --from-board task-20261015T0000Z-rig-alpha.md --tracked-item task-20261015T0001Z-rig-beta
 rigAssert "two items named: it refuses, and starts nothing" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : )" "0"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : )" "0"
 rigSpawn keeper-myx --from-board task-20261015T0000Z-rig-alpha.md --tracked-item task-20261015T0000Z-rig-alpha
 rigAssert "the same item named twice: it proceeds, and tracks it" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigItem" )" tracks )" "1:task-20261015T0000Z-rig-alpha"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigItem" )" tracks )" "1:task-20261015T0000Z-rig-alpha"
 ## A tracked item is a board item: a vault source cannot track its own name, and `tracks:` is never inferred from the source a brief came from.
 rigVaultName="verbatim-20261015T0000Z-rig-vault"
 printf '# rig vault brief\n' | rigOwnerVaultPut "$rigVaultName.md" || rigRefuse "the rig's vault item could not be written"
 rigSpawn keeper-myx --from-vault "$rigVaultName" --tracked-item "$rigVaultName"
 rigAssert "a vault source with its own name tracked: no board item carries it, so it refuses" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'names no board item in any state' || : ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : )" "1:0"
+	"$( printf '%s\n' "$rigOut" | grep -c 'names no board item in any state' || : ):$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : )" "1:0"
 rigSpawn keeper-myx --from-vault "$rigVaultName"
 rigAssert "a vault source with no tracked name: neither guard refuses it, so it starts" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'names no board item in any state' || : )" "1:0"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( printf '%s\n' "$rigOut" | grep -c 'names no board item in any state' || : )" "1:0"
 
 echo "-- a tracked item the member takes no part in: no row is granted by it --"
 rigTask task-20261015T0002Z-rig-gamma magic-tester "" "$rigWs/WORK/gamma.txt"
@@ -171,34 +171,34 @@ printf 'rig-seed\n' > "$rigWs/WORK/gamma.txt"
 rigSpawn keeper-myx --tracked-item task-20261015T0002Z-rig-gamma
 rigNotMine="$rigItem"
 rigAssert "control: it started, and its dispatch tracks that item" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigNotMine" )" tracks )" "1:task-20261015T0002Z-rig-gamma"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigNotMine" )" tracks )" "1:task-20261015T0002Z-rig-gamma"
 rigAssert "the member is no participant and no owner, so the item grants it no row" \
 	"$( rigGrantRead keeper-myx "$( cat "$rigTmp/last-spawn" )" Write "$rigWs/WORK/gamma.txt" )" ""
 rigSpawn magic-tester --tracked-item task-20261015T0002Z-rig-gamma
 rigMineTester="$rigItem"
 rigAssert "and its owner, spawned on the same item, does read it: one item, two answers" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( rigGrantRead magic-tester "$( cat "$rigTmp/last-spawn" )" Write "$rigWs/WORK/gamma.txt" )" "1:planned $rigMineTester"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( rigGrantRead magic-tester "$( cat "$rigTmp/last-spawn" )" Write "$rigWs/WORK/gamma.txt" )" "1:planned $rigMineTester"
 
 echo "-- a brief naming a board item, tracks none: one stderr line, and the spawn still starts --"
 rigBrief="Change the loader as task-20261015T0000Z-rig-alpha says, and keep the rest."
 rigSpawn keeper-myx
 rigAssert "it started, tracks nothing, and says one warning line about it" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigItem" )" tracks ):$( LC_ALL=C grep -c 'tracks no item' "$rigTmp/spawn.out" 2> /dev/null || : )" "1:-:1"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( rigHeader "$( rigItemPath "$rigItem" )" tracks ):$( grep -c 'tracks no item' "$rigTmp/spawn.out" 2> /dev/null || : )" "1:-:1"
 rigAssert "the warning names the item the brief named" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'task-20261015T0000Z-rig-alpha' || : )" 1
+	"$( printf '%s\n' "$rigOut" | grep -c 'task-20261015T0000Z-rig-alpha' || : )" 1
 ## The tooling's own block ahead of the spawner's words lists the open warnings, board items among them: no spawner named those.
 rigBrief="$( printf 'SPAWN-PREPARE-BRIEF: keeper-myx\nOpen warnings: task-20261015T0000Z-rig-alpha\nWhen done, hand back and Wait until dismissed.\n\nChange the loader, and keep the rest.' )"
 rigSpawn keeper-myx
 rigAssert "a board item named only in the tooling's block ahead of the brief is no item the brief names: nothing is warned" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( LC_ALL=C grep -c 'tracks no item' "$rigTmp/spawn.out" 2> /dev/null || : )" "1:0"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( grep -c 'tracks no item' "$rigTmp/spawn.out" 2> /dev/null || : )" "1:0"
 rigBrief="RIG-TASK-TEXT"
 
 echo "-- the wire's Agent declaration carries the argument, so a caller can pass it --"
 for rigWire in "$rigHere"/*/AgentsOpenAiChatWire.sh ; do break ; done
-rigDeclaration="$( LC_ALL=C awk '/\{"type":"function","function":\{"name":"Agent",/ { print ; exit ; }' "$rigWire" )"
+rigDeclaration="$( awk '/\{"type":"function","function":\{"name":"Agent",/ { print ; exit ; }' "$rigWire" )"
 [ -n "$rigDeclaration" ] || rigRefuse "the wire declares no Agent tool, so the served schema was not measured"
 rigAssert "the Agent declaration is reached, and its arguments carry tracked_item beside session_id" \
-	"$( printf '%s' "$rigDeclaration" | LC_ALL=C grep -c '"session_id"' ):$( printf '%s' "$rigDeclaration" | LC_ALL=C grep -c '"tracked_item"' )" "1:1"
+	"$( printf '%s' "$rigDeclaration" | grep -c '"session_id"' ):$( printf '%s' "$rigDeclaration" | grep -c '"tracked_item"' )" "1:1"
 
 echo "-- a schedule start gives its run the item whole, after the fixed head of the dispatch --"
 rigStartEpic='epic-blueprint-20261015T0000Z-rig-start'
@@ -209,7 +209,7 @@ rigStartItemPut(){ ## item name, extra header line (may be empty), token, count 
 		printf -- '---\ntype: task\nowner: keeper-myx\n'
 		[ -z "$2" ] || printf '%s\n' "$2"
 		printf -- '---\n\n# Rig start item\n\nRIG-BODY-%s. This serves feature S1.\n\n' "$3"
-		LC_ALL=C awk -v padCount="$4" 'BEGIN { for ( padIdx = 1 ; padIdx <= padCount ; padIdx++ ) { printf "rig padding line %d of the item\n", padIdx ; } ; }'
+		awk -v padCount="$4" 'BEGIN { for ( padIdx = 1 ; padIdx <= padCount ; padIdx++ ) { printf "rig padding line %d of the item\n", padIdx ; } ; }'
 		printf '\n## Decisions\n\n- RIG-ITEM-DECISION-%s\n' "$3"
 	} | rigOwnerBoardPut running "$1.md" || rigRefuse "the rig's start item $1 could not be written"
 }
@@ -219,48 +219,48 @@ rigBriefNorm(){ ## brief text on stdin, the per-run ids and stamps of a start ma
 rigStartA='task-20261015T0010Z-rig-start-a'
 rigStartItemPut "$rigStartA" "" ALPHA 0
 rigSpawn keeper-myx
-rigAssert "control: a start with no start item says nothing of one" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( LC_ALL=C grep -c -F -- 'The item you start on' "$rigTmp/brief" || : )" "1:0"
+rigAssert "control: a start with no start item says nothing of one" "$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( grep -c -F -- 'The item you start on' "$rigTmp/brief" || : )" "1:0"
 rigPlainBrief="$( rigBriefNorm < "$rigTmp/brief" )"
 rigStartItem="$rigStartA.md"
 rigSpawn keeper-myx
 rigAssert "a start item: the dispatch holds the item's body line and its Decisions line" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( LC_ALL=C grep -c -F -- 'RIG-BODY-ALPHA. This serves feature S1.' "$rigTmp/brief" || : ):$( LC_ALL=C grep -c -F -- '- RIG-ITEM-DECISION-ALPHA' "$rigTmp/brief" || : )" "1:1:1"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( grep -c -F -- 'RIG-BODY-ALPHA. This serves feature S1.' "$rigTmp/brief" || : ):$( grep -c -F -- '- RIG-ITEM-DECISION-ALPHA' "$rigTmp/brief" || : )" "1:1:1"
 rigAssert "it says in one line that the item is given whole, and names the call that reads it again" \
-	"$( LC_ALL=C grep -c -F -- "The item $rigStartA.md is given here whole, as it stood at your start, its Decisions included: read it again later with DistroAgentsItems.fn.sh --get-board-item $rigStartA.md, never at your first round." "$rigTmp/brief" || : )" 1
+	"$( grep -c -F -- "The item $rigStartA.md is given here whole, as it stood at your start, its Decisions included: read it again later with DistroAgentsItems.fn.sh --get-board-item $rigStartA.md, never at your first round." "$rigTmp/brief" || : )" 1
 rigAssert "the item names no epic: no epic Decisions and no plan row come with it" \
-	"$( LC_ALL=C grep -c -F -- 'Decisions of the epic the item names' "$rigTmp/brief" || : ):$( LC_ALL=C grep -c -F -- 'plan row of the feature' "$rigTmp/brief" || : ):$( LC_ALL=C grep -c -F -- 'RIG-EPIC-DECISION-ONE' "$rigTmp/brief" || : )" "0:0:0"
+	"$( grep -c -F -- 'Decisions of the epic the item names' "$rigTmp/brief" || : ):$( grep -c -F -- 'plan row of the feature' "$rigTmp/brief" || : ):$( grep -c -F -- 'RIG-EPIC-DECISION-ONE' "$rigTmp/brief" || : )" "0:0:0"
 rigAssert "the head of the dispatch is the same bytes as with no start item: the rest of it, the item taken out, reads as the control does" \
-	"$( rigBriefNorm < "$rigTmp/brief" | LC_ALL=C awk '/^## The item you start on, whole/ { skipText = 1 ; } /^## Your sandbox/ { skipText = 0 ; } ! skipText { print ; }' | diff <( printf '%s\n' "$rigPlainBrief" ) - | LC_ALL=C head -8 )" ""
+	"$( rigBriefNorm < "$rigTmp/brief" | awk '/^## The item you start on, whole/ { skipText = 1 ; } /^## Your sandbox/ { skipText = 0 ; } ! skipText { print ; }' | diff <( printf '%s\n' "$rigPlainBrief" ) - | head -8 )" ""
 rigAssert "CONTROL: with the item left in, the two dispatches differ, so the row above sees a difference where there is one" \
-	"$( [ "$( rigBriefNorm < "$rigTmp/brief" | diff <( printf '%s\n' "$rigPlainBrief" ) - | LC_ALL=C grep -c 'RIG-BODY-ALPHA' || : )" -ge 1 ] && echo differs || echo same )" "differs"
+	"$( [ "$( rigBriefNorm < "$rigTmp/brief" | diff <( printf '%s\n' "$rigPlainBrief" ) - | grep -c 'RIG-BODY-ALPHA' || : )" -ge 1 ] && echo differs || echo same )" "differs"
 rigStartItemPut task-20261015T0011Z-rig-start-b "epic: $rigStartEpic" BETA 0
 rigStartItem="task-20261015T0011Z-rig-start-b.md"
 rigSpawn keeper-myx
 rigAssert "an item that names an epic: the Decisions of that epic come with it, under their own heading" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : ):$( LC_ALL=C grep -c -F -- '## Decisions of the epic the item names' "$rigTmp/brief" || : ):$( LC_ALL=C grep -c -F -- '### The rig start epic (epic-blueprint-20261015T0000Z-rig-start)' "$rigTmp/brief" || : ):$( LC_ALL=C grep -c -F -- '- RIG-EPIC-DECISION-ONE' "$rigTmp/brief" || : )" "1:1:1:1"
+	"$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : ):$( grep -c -F -- '## Decisions of the epic the item names' "$rigTmp/brief" || : ):$( grep -c -F -- '### The rig start epic (epic-blueprint-20261015T0000Z-rig-start)' "$rigTmp/brief" || : ):$( grep -c -F -- '- RIG-EPIC-DECISION-ONE' "$rigTmp/brief" || : )" "1:1:1:1"
 rigAssert "and the plan row of the feature the item names, where the epic holds it open" \
-	"$( LC_ALL=C grep -c -F -- '- S1 | open | The rig start feature | owner: keeper-myx | open: S1.1' "$rigTmp/brief" || : )" 1
+	"$( grep -c -F -- '- S1 | open | The rig start feature | owner: keeper-myx | open: S1.1' "$rigTmp/brief" || : )" 1
 rigStartItemPut "$rigStartA" "" DELTA 0
 rigStartItem="$rigStartA.md"
 rigSpawn keeper-myx
 rigAssert "a second start of the same item, changed since, carries the item as it stands then and nothing of the first" \
-	"$( LC_ALL=C grep -c -F -- 'RIG-BODY-DELTA' "$rigTmp/brief" || : ):$( LC_ALL=C grep -c -F -- 'RIG-BODY-ALPHA' "$rigTmp/brief" || : )" "1:0"
+	"$( grep -c -F -- 'RIG-BODY-DELTA' "$rigTmp/brief" || : ):$( grep -c -F -- 'RIG-BODY-ALPHA' "$rigTmp/brief" || : )" "1:0"
 rigStartItemPut task-20261015T0012Z-rig-start-c "" GAMMA 400
 rigStartItem="task-20261015T0012Z-rig-start-c.md"
 rigStartCap=2000
 rigSpawn keeper-myx
-rigCutBlock="$( LC_ALL=C awk '/^\(the item is cut at line/ { exit ; } blockOn { print ; } /^The item .* is given here whole/ { getline ; blockOn = 1 ; }' "$rigTmp/brief" )"
+rigCutBlock="$( awk '/^\(the item is cut at line/ { exit ; } blockOn { print ; } /^The item .* is given here whole/ { getline ; blockOn = 1 ; }' "$rigTmp/brief" )"
 rigCutLine="$( LC_ALL=C sed -n 's/^(the item is cut at line \([0-9][0-9]*\) of \([0-9][0-9]*\), past the cap of 2000 bytes: read the rest with DistroAgentsItems.fn.sh --get-board-item task-20261015T0012Z-rig-start-c.md --start-line \([0-9][0-9]*\) --end-line \([0-9][0-9]*\))$/\1 \2 \3 \4/p' "$rigTmp/brief" )"
-rigCutKept="$( printf '%s\n' "$rigCutBlock" | LC_ALL=C awk 'END { print NR ; }' )"
+rigCutKept="$( printf '%s\n' "$rigCutBlock" | awk 'END { print NR ; }' )"
 rigAssert "an item past the cap is cut at a line: the line it was cut at, of the whole, and the range that reads on" \
-	"$rigCutLine" "$rigCutKept $( LC_ALL=C wc -l < "$( rigItemPath task-20261015T0012Z-rig-start-c )" | LC_ALL=C tr -d ' ' ) $(( rigCutKept + 1 )) $( LC_ALL=C wc -l < "$( rigItemPath task-20261015T0012Z-rig-start-c )" | LC_ALL=C tr -d ' ' )"
+	"$rigCutLine" "$rigCutKept $( wc -l < "$( rigItemPath task-20261015T0012Z-rig-start-c )" | LC_ALL=C tr -d ' ' ) $(( rigCutKept + 1 )) $( wc -l < "$( rigItemPath task-20261015T0012Z-rig-start-c )" | LC_ALL=C tr -d ' ' )"
 rigAssert "what it keeps is within the cap, and its first line stands where the last one past it does not" \
-	"$( [ "$( printf '%s\n' "$rigCutBlock" | LC_ALL=C wc -c | LC_ALL=C tr -d ' ' )" -le 2000 ] && echo within || echo over ):$( LC_ALL=C grep -c -F -- 'rig padding line 1 of the item' "$rigTmp/brief" || : ):$( LC_ALL=C grep -c -F -- 'rig padding line 400 of the item' "$rigTmp/brief" || : )" "within:1:0"
+	"$( [ "$( printf '%s\n' "$rigCutBlock" | wc -c | LC_ALL=C tr -d ' ' )" -le 2000 ] && echo within || echo over ):$( grep -c -F -- 'rig padding line 1 of the item' "$rigTmp/brief" || : ):$( grep -c -F -- 'rig padding line 400 of the item' "$rigTmp/brief" || : )" "within:1:0"
 rigStartCap=""
 rigStartItem="task-20261015T0013Z-rig-start-none.md"
 rigSpawn keeper-myx
 rigAssert "a start item that is no board item refuses, names it, and starts nothing" \
-	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'the start item task-20261015T0013Z-rig-start-none names no board item' || : ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DISPATCH_ITEM=' || : )" "1:0"
+	"$( printf '%s\n' "$rigOut" | grep -c 'the start item task-20261015T0013Z-rig-start-none names no board item' || : ):$( printf '%s\n' "$rigOut" | grep -c '^DISPATCH_ITEM=' || : )" "1:0"
 rigStartItem=""
 
 if [ "$rigFailCount" -ne 0 ] ; then

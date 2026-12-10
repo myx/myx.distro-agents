@@ -15,7 +15,7 @@
 			esac
 		done
 		case "$setProfile" in ''|shared-cpu|big-cpu|gpu) ;; *) AgentsToolsManagerFeatureRefuse "$setOp" "no such profile: $setProfile (shared-cpu, big-cpu or gpu)" ; set +e ; return 1 ;; esac
-		AgentsToolsManagerFeatureNames | LC_ALL=C grep -q -x -F -- setup.feature-local-ai || { AgentsToolsManagerFeatureRefuse "$setOp" "no such feature: setup.feature-local-ai" ; set +e ; return 1 ; }
+		AgentsToolsManagerFeatureNames | grep -q -x -F -- setup.feature-local-ai || { AgentsToolsManagerFeatureRefuse "$setOp" "no such feature: setup.feature-local-ai" ; set +e ; return 1 ; }
 		setCheck="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai )" || :
 		setDefault="$( printf '%s\n' "$setCheck" | AgentsToolsManagerFeatureValue host.profile )" || :
 		[ -n "$setProfile" ] || setProfile="${setDefault:-shared-cpu}"
@@ -23,7 +23,7 @@
 		[ -f "$setTsv" ] || { AgentsToolsManagerFeatureRefuse "$setOp" "the list of models of the feature is not here ($setTsv)" ; set +e ; return 1 ; }
 		setFree="$( printf '%s\n' "$setCheck" | AgentsToolsManagerFeatureValue host.free_bytes )" || setFree="-"
 		## THE SET: the speech model, the chat model that is the default of the profile (every chat model with --all), and the LanceDB embedding model where that feature is here.
-		setLine="$( LC_ALL=C awk -F'\t' -v profile="$setProfile" -v all="$setAll" '
+		setLine="$( awk -F'\t' -v profile="$setProfile" -v all="$setAll" '
 			/^#/ || NF < 6 { next ; }
 			$2 == "stt" { print "setup.feature-local-ai\t" $1 "\tstt\t" ( $6 ~ /\*$/ ? "yes" : "no" ) ; next ; }
 			$2 == "chat" {
@@ -31,11 +31,11 @@
 				for ( at = 1 ; at <= count ; at++ ) if ( listed[at] == profile "*" ) mine = 1
 				if ( mine || all == "yes" ) print "setup.feature-local-ai\t" $1 "\tchat\t" ( mine ? "yes" : "no" )
 			}' "$setTsv" )"
-		if AgentsToolsManagerFeatureNames | LC_ALL=C grep -q -x -F -- setup.feature-lancedb ; then
+		if AgentsToolsManagerFeatureNames | grep -q -x -F -- setup.feature-lancedb ; then
 			setLine="${setLine:+$setLine$'\n'}setup.feature-lancedb"$'\t'"lancedb"$'\t'"embedding"$'\t'"yes"
 		fi
 		[ -n "$setLine" ] || { AgentsToolsManagerFeatureRefuse "$setOp" "the list of models names none for the profile $setProfile" ; set +e ; return 1 ; }
-		setCount="$( printf '%s\n' "$setLine" | LC_ALL=C awk 'END { print NR + 0 ; }' )"
+		setCount="$( printf '%s\n' "$setLine" | awk 'END { print NR + 0 ; }' )"
 		printf 'set\t%s\t%s\t%s\n' "$setProfile" "$setCount" "$( [ -n "$setAll" ] && printf all || printf profile )"
 		while IFS=$'\t' read -r setFeature setPart setKind setIsDefault ; do
 			[ -n "$setPart" ] || continue

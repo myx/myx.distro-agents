@@ -37,7 +37,7 @@ case "$rigMethod" in
 				printf 'download %s\n' "$rigUrl" >> "$RIG_SCENARIO/calls"
 				if [ -n "$rigDest" ] ; then cat "$RIG_SCENARIO/clip.bin" > "$rigDest" ; else cat "$RIG_SCENARIO/clip.bin" ; fi
 				## curl's own -w report: http status, bytes, content type, on the last line.
-				printf '200 %s application/octet-stream\n' "$( LC_ALL=C wc -c < "$RIG_SCENARIO/clip.bin" | LC_ALL=C tr -d ' ' )"
+				printf '200 %s application/octet-stream\n' "$( wc -c < "$RIG_SCENARIO/clip.bin" | LC_ALL=C tr -d ' ' )"
 				exit 0
 			;;
 		esac

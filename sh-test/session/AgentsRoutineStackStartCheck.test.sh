@@ -118,7 +118,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigJoined(){ ## text -- the lines of it, joined by |, for one assertion line
-	printf '%s' "$1" | LC_ALL=C awk 'BEGIN { ORS = "" ; } { print ( NR > 1 ? "|" : "" ) $0 ; }'
+	printf '%s' "$1" | awk 'BEGIN { ORS = "" ; } { print ( NR > 1 ? "|" : "" ) $0 ; }'
 }
 
 echo "-- a chain of three: three frames, the first current --"
@@ -146,11 +146,11 @@ rigOut="$( rigSpawn --routine rig-a.routine.md --routine-chain "rig-a.routine.md
 rigAssert "the dispatched chain wins over the routine's own" "$( rigJoined "$( rigStack )" )" "rig-a.routine.md:current|rig-c.routine.md:pending"
 
 echo "-- a chain entry that names no routine: refused, nothing made --"
-rigRecordsBefore="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -c . || : )"
+rigRecordsBefore="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | grep -c . || : )"
 rigOut="$( rigSpawn --routine rig-a.routine.md --routine-chain "rig-a.routine.md,rig-nowhere.routine.md" )"
 rigAssert "is refused, naming the entry" "$( printf '%s\n' "$rigOut" | grep -c 'rig-nowhere.routine.md is not one routine file of the skillset' )" 1
 rigAssert "and nothing launched" "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=' )" 0
-rigAssert "and no record was made for it" "$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -c . || : )" "${rigRecordsBefore:-0}"
+rigAssert "and no record was made for it" "$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | grep -c . || : )" "${rigRecordsBefore:-0}"
 
 echo "-- a chain that begins elsewhere than the routine in force: refused --"
 rigOut="$( rigSpawn --routine rig-a.routine.md --routine-chain "rig-c.routine.md,rig-b.routine.md" )"
@@ -160,11 +160,11 @@ rigAssert "and nothing launched" "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHE
 echo "-- a chain with an empty entry: refused, nothing made --"
 ## The help says an entry that names no routine refuses the spawn, and an empty entry is the one case a
 ## word-split would silently drop: the chain would lose a frame and no one would know.
-rigRecordsBefore="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -c . || : )"
+rigRecordsBefore="$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | grep -c . || : )"
 rigOut="$( rigSpawn --routine rig-a.routine.md --routine-chain "rig-a.routine.md,,rig-b.routine.md" )"
 rigAssert "is refused, naming the empty entry" "$( printf '%s\n' "$rigOut" | grep -c 'the chain holds an empty entry' )" 1
 rigAssert "and nothing launched" "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=' )" 0
-rigAssert "and no record was made for it" "$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -c . || : )" "${rigRecordsBefore:-0}"
+rigAssert "and no record was made for it" "$( ls "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | grep -c . || : )" "${rigRecordsBefore:-0}"
 rigOut="$( rigSpawn --routine rig-a.routine.md --routine-chain "rig-a.routine.md," )"
 rigAssert "and a trailing comma is the same empty entry, refused the same way" "$( printf '%s\n' "$rigOut" | grep -c 'the chain holds an empty entry' )" 1
 
@@ -192,7 +192,7 @@ rigAssert "the frames of a session are read from the record that names it, not o
 rigSettle(){ ## -- rc 0 once no process of this rig is left, rc 1 at the bound
 	local settleLeft=60
 	while [ "$settleLeft" -gt 0 ] ; do
-		[ "$( ps -A -ww -o args= 2>/dev/null | LC_ALL=C awk '/rig-routine-stack/ && !/awk/ { n++ ; } END { print n + 0 ; }' )" != "0" ] || return 0
+		[ "$( ps -A -ww -o args= 2>/dev/null | awk '/rig-routine-stack/ && !/awk/ { n++ ; } END { print n + 0 ; }' )" != "0" ] || return 0
 		sleep 1 ; settleLeft=$(( settleLeft - 1 ))
 	done
 	return 1

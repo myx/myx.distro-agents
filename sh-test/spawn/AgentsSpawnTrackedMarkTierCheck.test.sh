@@ -91,12 +91,12 @@ trackSpawn(){ ## the proxy arguments, the tracked item included
 		' "$rigTool" "$@" <<< "$trackBrief" > "$trackTmp/spawn.out" 2>&1 ) || :
 	trackSettle
 	trackOut="$( cat "$trackTmp/spawn.out" )"
-	trackItem="$( printf '%s\n' "$trackOut" | LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' | head -1 )"
+	trackItem="$( printf '%s\n' "$trackOut" | sed -n 's/^DISPATCH_ITEM=//p' | head -1 )"
 }
 ## A spawn's close runs in a subshell of its own, behind a retry timer, and outlives the call that started it. Waited for here, bounded,
 ## so the check leaves nothing of its own context behind.
 trackRunning(){ ## -- the pids of this check's own spawn proxies still running, one a line
-	ps -A -ww -o pid=,args= 2> /dev/null | LC_ALL=C awk -v self="$$" '$1 != self && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-tracked-mark/ { print $1 ; }'
+	ps -A -ww -o pid=,args= 2> /dev/null | awk -v self="$$" '$1 != self && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-tracked-mark/ { print $1 ; }'
 }
 trackSettle(){
 	local settleLeft=450

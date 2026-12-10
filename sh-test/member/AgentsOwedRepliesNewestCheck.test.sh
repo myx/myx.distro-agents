@@ -84,8 +84,8 @@ rigAssert "the other driver is skipped and the slack line is found" "$( rigNewes
 rigAssert "and nothing was said" "$( wc -c < "$rigErr" | tr -d ' ' )" "0"
 rigStore '900\tslack:C0RIG0001\tUPERSON1\t@keeper-rig no ts' '800\tslack:c0rig0001:1.100000\tUPERSON1\t@keeper-rig lowercase channel' '700\tslack:C0RIG0001:1.2.3\tUPERSON1\t@keeper-rig two dots' '200\tslack:C0RIG0001:2.200000\tUPERSON1\t@keeper-rig good'
 rigAssert "the malformed lines never win" "$( rigNewest keeper-rig )" "0:C0RIG0001:2.200000"
-rigAssert "each is said once on stderr" "$( LC_ALL=C grep -c '^WARNING: the owed store of keeper-rig held the line slack:' "$rigErr" )" "3"
-rigAssert "and each is dropped from the store" "$( wc -l < "$rigFile" | tr -d ' ' ):$( LC_ALL=C grep -c 'good' "$rigFile" )" "1:1"
+rigAssert "each is said once on stderr" "$( grep -c '^WARNING: the owed store of keeper-rig held the line slack:' "$rigErr" )" "3"
+rigAssert "and each is dropped from the store" "$( wc -l < "$rigFile" | tr -d ' ' ):$( grep -c 'good' "$rigFile" )" "1:1"
 rigAssert "the second call says nothing" "$( rigNewest keeper-rig >/dev/null ; wc -c < "$rigErr" | tr -d ' ' )" "0"
 
 echo "-- 5. no fork: a shell with no program on its PATH still answers --"

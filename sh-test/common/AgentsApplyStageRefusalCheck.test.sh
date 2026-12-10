@@ -42,7 +42,7 @@ MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$tool" --apply-tool apply --rep
 rigRc=$?
 chmod 755 "$rigLive"
 rigAssert "the run ends at the abort, 4" "$rigRc" 4
-rigAssert "and names the file it could not stage beside" "$( LC_ALL=C grep -c 'CANNOT STAGE beside myx/p/d/a.sh' "$rigTmp/out" 2> /dev/null || : )" 1
+rigAssert "and names the file it could not stage beside" "$( grep -c 'CANNOT STAGE beside myx/p/d/a.sh' "$rigTmp/out" 2> /dev/null || : )" 1
 rigAssert "nothing was put in place" "$( LC_ALL=C grep -c MINE "$rigLive/a.sh" 2> /dev/null || : )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

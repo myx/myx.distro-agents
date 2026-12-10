@@ -109,16 +109,16 @@ rigRun(){ ## -- the reasons the pass stated, from RIG_CALLS, and the line of eac
 				AgentsToolsScheduleTagCarry(){ return 0 ; }
 				AgentsToolsScheduleDemand(){ return 0 ; }
 				AgentsToolsScheduleDutyRestartDue(){ return 1 ; }
-				AgentsToolsScheduleWorkDutyRecord(){ { [ -s "$RIG_DUTY" ] && [ "$( cat "$RIG_DUTY" )" = "$1" ] ; } || LC_ALL=C cut -f1 "$RIG_CALLS" 2> /dev/null | LC_ALL=C grep -q -x -F "work-duty.$1" && { printf "%s/rig.spawn.md\n" "$RIG_SPAWNED" ; return 0 ; } ; return 1 ; }
+				AgentsToolsScheduleWorkDutyRecord(){ { [ -s "$RIG_DUTY" ] && [ "$( cat "$RIG_DUTY" )" = "$1" ] ; } || LC_ALL=C cut -f1 "$RIG_CALLS" 2> /dev/null | grep -q -x -F "work-duty.$1" && { printf "%s/rig.spawn.md\n" "$RIG_SPAWNED" ; return 0 ; } ; return 1 ; }
 				AgentsToolsScheduleDutyLifetime(){ return 0 ; }
 				AgentsToolsScheduleWorkDuty 2>> "$RIG_REASONS"
 			' > "$rigTmp/run.out" 2> /dev/null
 	done
 	## In the order the pass started them, never sorted: the order is part of what the rows read.
-	printf '%s' "$( LC_ALL=C grep -E '^work-duty\.' "$rigTmp/calls" 2> /dev/null | LC_ALL=C cut -f1 | LC_ALL=C sed 's/^work-duty\.//' | LC_ALL=C tr '\n' ' ' )"
+	printf '%s' "$( LC_ALL=C grep -E '^work-duty\.' "$rigTmp/calls" 2> /dev/null | LC_ALL=C cut -f1 | sed 's/^work-duty\.//' | LC_ALL=C tr '\n' ' ' )"
 }
 rigRoutineOf(){ ## member -- the routine its start was given, from the last call of the run
-	LC_ALL=C awk -F '\t' -v want="work-duty.$1" '$1 == want { got = $2 ; } END { print got ; }' "$rigTmp/calls" 2> /dev/null
+	awk -F '\t' -v want="work-duty.$1" '$1 == want { got = $2 ; } END { print got ; }' "$rigTmp/calls" 2> /dev/null
 }
 rigFlags(){ ## the flag lines the pass will read
 	printf '%s\n' "$@" > "$rigTmp/flags"
@@ -185,9 +185,9 @@ rigModeWord=just-agents ; rigInWorktime ; rigNoPending
 rigAssert "in worktime a workspace that keeps no team data starts nothing" "$( rigRun )" ""
 ## The refusal is said once a pass (AgentsToolsScheduleStartsAllowed), and rigRun runs three passes, so the count is the three.
 rigAssert "and says why, once a pass" \
-	"$( LC_ALL=C grep -c -F 'schedule: nothing is started this pass' "$rigTmp/reasons" 2> /dev/null )" "3"
+	"$( grep -c -F 'schedule: nothing is started this pass' "$rigTmp/reasons" 2> /dev/null )" "3"
 rigAssert "and the reason names the cause, which is the missing team data" \
-	"$( LC_ALL=C grep -c -F 'this workspace keeps no team data' "$rigTmp/reasons" 2> /dev/null )" "3"
+	"$( grep -c -F 'this workspace keeps no team data' "$rigTmp/reasons" 2> /dev/null )" "3"
 rigModeWord=team-rig
 rigInWorktime ; rigNoPending
 rigAssert "CONTROL: the same pass in the team rig starts them" "$( rigRun )" "magic-coordinator keeper-rig-one keeper-rig-two "

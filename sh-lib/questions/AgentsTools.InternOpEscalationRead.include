@@ -65,7 +65,7 @@
 		readRerouted="$( AgentsToolsEscalationField "$readFile" rerouted-from )"
 		## A contact's ask is read as the client-* member that reached it (Q970).
 		local readBy="$readMember" readContactMember=""
-		readContactMember="$( LC_ALL=C awk -F'\t' '$1 == "contact-member" { print $2 ; exit ; }' "${readFile%.md}.fields" 2> /dev/null )" || :
+		readContactMember="$( awk -F'\t' '$1 == "contact-member" { print $2 ; exit ; }' "${readFile%.md}.fields" 2> /dev/null )" || :
 		[ -z "$readContactMember" ] || readBy="$readContactMember"
 		readOut="$( AgentsToolsEscalationThreadVerdict "$readBy" "$readFile" "$readId" \
 			"$( AgentsToolsEscalationField "$readFile" channel )" "$( AgentsToolsEscalationField "$readFile" question-ts )" \
@@ -134,7 +134,7 @@
 		local readFloor=""
 		[ -n "$readForward" ] || readFloor="$( AgentsToolsEscalationFloor "$readOut" )"
 		## The answer's ts takes the acknowledgement; none for a forward, which is another channel.
-		[ -n "$readForward" ] || readAnswerTs="$( printf '%s\n' "$readOut" | LC_ALL=C awk -F'\t' '$1 == "ANSWER-TS" && ! answerSeen++ { print $2 ; }' )"
+		[ -n "$readForward" ] || readAnswerTs="$( printf '%s\n' "$readOut" | awk -F'\t' '$1 == "ANSWER-TS" && ! answerSeen++ { print $2 ; }' )"
 		local readApplied="" readApplyRc=0
 		readApplied="$( AgentsToolsEscalationApply "$readFile" "$readId" "${readVerdict%%$'\t'*}" "$readText" "${readVerdict#*$'\t'}" "" "" "$readFloor" "$readForward" "$readAnswerTs" )" || readApplyRc=$?
 		case "$readApplyRc" in

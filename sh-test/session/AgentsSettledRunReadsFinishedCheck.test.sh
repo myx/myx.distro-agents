@@ -61,7 +61,7 @@ cat > "$rigTmp/control.sh" <<'RIGCONTROL'
 ## session id -- one tick of the session's own control thread, and the state word it left in control/state
 rigA1="$1" ; set --
 "$RIG_BASH" "$RIG_TOOLS" --intern-session-control --one --session-id "$rigA1" > /dev/null 2>&1
-LC_ALL=C sed -n 's/^state: //p' "$MMDAPP/.local/agents/sessions/$rigA1/control/state" 2> /dev/null | LC_ALL=C sed -n '1p'
+sed -n 's/^state: //p' "$MMDAPP/.local/agents/sessions/$rigA1/control/state" 2> /dev/null | sed -n '1p'
 RIGCONTROL
 cat > "$rigTmp/row.sh" <<'RIGROW'
 ## session id -- the state and the usage-limit flag of its session row, as the console's list prints them
@@ -72,12 +72,12 @@ AgentsToolsRegistryMeasureRows "$RIG_ROWS" '' '' 17 '' > /dev/null || exit 1
 ## The store's facts, as its owner hands them: the store this rig wrote is read by the owner, never by the reader under test.
 . "$RIG_STORE" || exit 1
 printf '%s\n' "$measuredDated" \
-	| MDAT_MANAGER_CONTROL='' LC_ALL=C awk -v loadAverage=- \
+	| MDAT_MANAGER_CONTROL='' awk -v loadAverage=- \
 		-f "$RIG_TOKENS" -f "$RIG_MINUTES" -f "$RIG_ROWSAWK" \
-		<( printf '%s\n' "$measuredDated" | LC_ALL=C awk '{ print $8 ; print $2 ; }' | AgentsSessionRunFacts tokens usage-limit chapter ) \
+		<( printf '%s\n' "$measuredDated" | awk '{ print $8 ; print $2 ; }' | AgentsSessionRunFacts tokens usage-limit chapter ) \
 		"$RIG_AGENTS/pending-replies.registry" - \
 	| LC_ALL=C cut -f6- \
-	| LC_ALL=C awk -F'\t' -v want="$rigA1" '$1 == "session" && $2 == want { print $4 "|" $13 ; }'
+	| awk -F'\t' -v want="$rigA1" '$1 == "session" && $2 == want { print $4 "|" $13 ; }'
 RIGROW
 cat > "$rigTmp/notice.sh" <<'RIGNOTICE'
 ## record path -- the end notice of one run, as it was posted
@@ -141,9 +141,9 @@ rigSweep(){
 	rigInRig "$rigHousekeeping" "$rigTmp/sweep.sh" > /dev/null
 }
 rigNoticeRefusals(){ ## record path -- how many provider-refusal lines its end notice carries
-	LC_ALL=C rm -f "$rigTmp"/post.* 2> /dev/null || :
+	rm -f "$rigTmp"/post.* 2> /dev/null || :
 	rigInRig "$rigSandbox" "$rigTmp/notice.sh" "$1" > /dev/null
-	LC_ALL=C cat "$rigTmp"/post.* 2> /dev/null | LC_ALL=C grep -c 'provider refusal' || :
+	cat "$rigTmp"/post.* 2> /dev/null | grep -c 'provider refusal' || :
 }
 
 echo "-- 1. a handback's mark outlives the accept that settled the run, and the pass frees it --"
@@ -177,7 +177,7 @@ printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-na
 	"rig-closing-$$" "rig-closing-$$" "rig-closing-$$" "$rigHost" > "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md"
 : > "$rigStores/rig-closing-$$/parked"
 rigInRig "$rigSandbox" "$rigTmp/close.sh" "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" succeeded unknown "the accept of rig-item by magic-coordinator" > /dev/null
-rigAssert "the settled record is left as it was"               "$( LC_ALL=C sed -n 's/^status: //p' "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" | LC_ALL=C head -1 )" "spawn-succeeded"
+rigAssert "the settled record is left as it was"               "$( sed -n 's/^status: //p' "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" | head -1 )" "spawn-succeeded"
 rigAssert "and its mark is gone"                               "$( rigMark rig-closing-$$ )" "gone"
 
 echo "-- 4. an accept is never shown as a provider refusal --"

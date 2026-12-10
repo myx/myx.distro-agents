@@ -53,7 +53,7 @@ rigEffort(){ ## none form, effort -- what the wire is given: reasoning effort, t
 ## The hard margin (AgentsHarnessLimits.include): the restart comes no later than the window less the
 ## output and less 5% of the window, whatever set the threshold. An expected "window output threshold ..." takes that cap.
 rigCap(){ ## "window output threshold rest..."
-	printf '%s\n' "$1" | LC_ALL=C awk '{ cap = $1 - $2 - int( $1 * 5 / 100 ) ; if ( $3 + 0 > cap ) { $3 = cap ; } print ; }'
+	printf '%s\n' "$1" | awk '{ cap = $1 - $2 - int( $1 * 5 / 100 ) ; if ( $3 + 0 > cap ) { $3 = cap ; } print ; }'
 }
 rigCase(){ ## wrapper, table, model, want "window output threshold noneform"
 	rigAssert "$1: $3" "$( rigJudge "$2" "$3" )" "$( rigCap "$4" )"
@@ -113,7 +113,7 @@ for rigOther in gemma-3n-e4b gemma2:9b gemma-4-31b-it llama-3-8b-instruct llama3
 	rigAssert "standard-v1: $rigOther is of no row this table was read for, so it gets the default limits, not a refusal" "$( rigJudge "$rigStandard" "$rigOther" )" "$( rigCap "32768 8192 24576 omit" )"
 done
 rigAssert "and the default says so, once, on standard error, naming the model and the way to set its own threshold" "$( ( export HARNESS_MODEL_TABLE="$rigStandard" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff="" ; unset PRESET_CONTEXT_MAX_SIZE MDAT_HARNESS_CONTEXT_TOKENS ; . "$rigLimits" ; AgentsHarnessLimitsResolve mistral-7b-instruct "" "" 2>&1 > /dev/null ) )" "rig-leg: the model 'mistral-7b-instruct' is of no family this table was read for, so the default limits apply (window 32768, output 8192); a preset that knows its server's window sets PRESET_CONTEXT_MAX_SIZE"
-rigAssert "a model that has a row says nothing" "$(( $( ( export HARNESS_MODEL_TABLE="$rigStandard" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff="" ; . "$rigLimits" ; AgentsHarnessLimitsResolve qwen3-8b "" "" 2>&1 > /dev/null ) | LC_ALL=C wc -c ) ))" 0
+rigAssert "a model that has a row says nothing" "$(( $( ( export HARNESS_MODEL_TABLE="$rigStandard" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff="" ; . "$rigLimits" ; AgentsHarnessLimitsResolve qwen3-8b "" "" 2>&1 > /dev/null ) | wc -c ) ))" 0
 rigAssert "the DeepSeek-R1 distills keep their rows (131072)" "$( rigJudge "$rigStandard" deepseek-r1-distill-llama-8b | LC_ALL=C cut -d' ' -f1,2 ) $( rigJudge "$rigStandard" DeepSeek-R1-Distill-Qwen-14B | LC_ALL=C cut -d' ' -f1,2 )" "131072 16384 131072 16384"
 rigCase standard-v1 "$rigStandard" Llama-3.3-70B     "131072 8192 122880 omit"
 rigAssert "every wrapper states a table" "$( for rigOne in "$rigClaude" "$rigCopilot" "$rigDeepseek" "$rigGrok" "$rigScaleway" "$rigStandard" ; do [ -n "$rigOne" ] && printf y || printf n ; done )" yyyyyy
@@ -122,15 +122,15 @@ echo "-- 2. the preset's size, and the operator's --"
 for rigWrapper in claude:claude-opus-5-5:1000000:128000 copilot:gpt-5.6-sol:272000:32768 deepseek:deepseek-flash:1048576:32768 grok:grok-4.3:1000000:30000 scaleway:gemma-3-27b-it:40000:8192 standard-v1:qwen3-8b:32768:8192 ; do
 	IFS=: read -r rigName rigModel rigWindow rigOutput <<< "$rigWrapper"
 	case "$rigName" in claude) rigT="$rigClaude" ;; copilot) rigT="$rigCopilot" ;; deepseek) rigT="$rigDeepseek" ;; grok) rigT="$rigGrok" ;; scaleway) rigT="$rigScaleway" ;; *) rigT="$rigStandard" ;; esac
-	rigAssert "$rigName: the preset's 50000 is the threshold, the family's window and output stay" "$( rigJudge "$rigT" "$rigModel" PRESET_CONTEXT_MAX_SIZE=50000 | LC_ALL=C awk '{ print $1, $2, $3 ; }' )" "$( rigCap "$rigWindow $rigOutput 50000" )"
-	rigAssert "$rigName: the operator's 40000 stands ahead of the preset's" "$( rigJudge "$rigT" "$rigModel" PRESET_CONTEXT_MAX_SIZE=50000 MDAT_HARNESS_CONTEXT_TOKENS=40000 | LC_ALL=C awk '{ print $3 ; }' )" "$( rigCap "$rigWindow $rigOutput 40000" | LC_ALL=C awk '{ print $3 ; }' )"
+	rigAssert "$rigName: the preset's 50000 is the threshold, the family's window and output stay" "$( rigJudge "$rigT" "$rigModel" PRESET_CONTEXT_MAX_SIZE=50000 | awk '{ print $1, $2, $3 ; }' )" "$( rigCap "$rigWindow $rigOutput 50000" )"
+	rigAssert "$rigName: the operator's 40000 stands ahead of the preset's" "$( rigJudge "$rigT" "$rigModel" PRESET_CONTEXT_MAX_SIZE=50000 MDAT_HARNESS_CONTEXT_TOKENS=40000 | awk '{ print $3 ; }' )" "$( rigCap "$rigWindow $rigOutput 40000" | awk '{ print $3 ; }' )"
 done
 
 echo "-- 3. a model of no family is refused, with the families listed (the hosted legs; standard-v1, local and scaleway give the default of section 1 instead) --"
 for rigName in claude copilot deepseek grok ; do
 	case "$rigName" in claude) rigT="$rigClaude" ;; copilot) rigT="$rigCopilot" ;; deepseek) rigT="$rigDeepseek" ;; grok) rigT="$rigGrok" ;; scaleway) rigT="$rigScaleway" ;; *) rigT="$rigStandard" ;; esac
 	rigOut="$( rigJudge "$rigT" mystery-model-9 )"
-	rigFirst="$( printf '%s\n' "$rigT" | LC_ALL=C awk -F'|' 'NR == 1 { print $1 ; }' )"
+	rigFirst="$( printf '%s\n' "$rigT" | awk -F'|' 'NR == 1 { print $1 ; }' )"
 	rigRefusal="no: $rigOut"
 	case "$rigOut" in
 		REFUSED*mystery-model-9*"$rigFirst"*) rigRefusal=yes ;;
@@ -143,7 +143,7 @@ rigAssert "the preset's size does not make a model of no family known" "$( rigJu
 rigScalewayCred(){ ## env assignments...
 	( exec(){ return 0 ; } ; unset SCALEWAY_API_KEY SCALEWAY_DEEPSEEK SCALEWAY_GEMMA
 	  while [ $# -gt 0 ] ; do export "$1" ; shift ; done
-	  ( . "$rigHere/harness/AgentsScalewayHarness.sh" 2>&1 > /dev/null ) | LC_ALL=C grep -c 'reads SCALEWAY_API_KEY' | LC_ALL=C tr -d ' '
+	  ( . "$rigHere/harness/AgentsScalewayHarness.sh" 2>&1 > /dev/null ) | grep -c 'reads SCALEWAY_API_KEY' | LC_ALL=C tr -d ' '
 	  . "$rigHere/harness/AgentsScalewayHarness.sh" > /dev/null 2>&1
 	  printf '%s|%s|%s\n' "$HARNESS_CREDENTIAL_NAMES" "$HARNESS_TOKEN_MAIN" "$HARNESS_TOKEN_LIGHT" )
 }
@@ -167,7 +167,7 @@ rigRefuseEffort(){ ## model, effort -- the return code and the error of an effor
 	  if refuseErr="$( AgentsHarnessEffortApply 2>&1 )" ; then printf 'accepted' ; else printf 'refused %s' "$refuseErr" ; fi )
 }
 rigAssert "none of a model whose thinking cannot be switched off: refused, naming the model and the efforts it takes, and nothing sent" "$( rigRefuseEffort claude-opus-5-5 none )" "refused ⛔ ERROR: rig-leg: the model 'claude-opus-5-5' cannot have its reasoning switched off, so the effort none is refused. It takes: unset, low, normal, high."
-rigAssert "the core stops a start whose effort the model refuses: the apply is followed by an exit, and a change mid-run keeps the effort it had" "$( LC_ALL=C grep -c '^AgentsHarnessEffortApply || exit 1$' "$rigHere/harness/AgentsUniversalHarness.sh" ) $( LC_ALL=C grep -c 'was refused for' "$rigHere/harness/AgentsUniversalHarness.sh" )" "1 1"
+rigAssert "the core stops a start whose effort the model refuses: the apply is followed by an exit, and a change mid-run keeps the effort it had" "$( grep -c '^AgentsHarnessEffortApply || exit 1$' "$rigHere/harness/AgentsUniversalHarness.sh" ) $( grep -c 'was refused for' "$rigHere/harness/AgentsUniversalHarness.sh" )" "1 1"
 rigAssert "the other efforts of that model are accepted" "$( rigRefuseEffort claude-opus-5-5 high ) $( rigRefuseEffort claude-opus-5-5 unset )" "accepted accepted"
 rigAssert "none of a model that does not reason: nothing sent"  "$( rigEffort omit none )"     "[] [] [effort none, nothing to send: this model does not reason]"
 

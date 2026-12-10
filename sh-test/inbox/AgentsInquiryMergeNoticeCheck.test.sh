@@ -47,10 +47,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigSaid(){ ## fixed text -- how many lines of the last call's output hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/out" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigTmp/out" 2> /dev/null || :
 }
 rigHolds(){ ## file, fixed text
-	[ -f "$1" ] && LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	[ -f "$1" ] && grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 rigIn(){ ## item filename -- yes where it is in the target's incoming/, no otherwise
 	[ -f "$rigData/inboxes/magic-coordinator/incoming/$1" ] && printf yes || printf no
@@ -121,7 +121,7 @@ rigOp --upsert-inbox-inquiry magic-coordinator inquiry-20261116T1002Z-rig-merge-
 rigAssert "the merge is stored and the call succeeds" "$rigRc" 0
 rigAssert "the success notice is said" "$( rigSaid x 'instead of a second item' )" 1
 rigAssert "the target holds both filings, the second under an Added heading" "$( rigHolds "$rigTarget" 'The first filing.' ):$( rigHolds "$rigTarget" 'The second filing.' ):$( rigHolds "$rigTarget" '## Added ' )" "yes:yes:yes"
-rigAssert "the target keeps its own frontmatter, one block, its type and author" "$( LC_ALL=C awk '$0 == "---" { fenceCount++ ; } END { print fenceCount + 0 ; }' "$rigTarget" ):$( rigHolds "$rigTarget" 'type: inquiry' ):$( rigHolds "$rigTarget" 'from: rig-member' )" "2:yes:yes"
+rigAssert "the target keeps its own frontmatter, one block, its type and author" "$( awk '$0 == "---" { fenceCount++ ; } END { print fenceCount + 0 ; }' "$rigTarget" ):$( rigHolds "$rigTarget" 'type: inquiry' ):$( rigHolds "$rigTarget" 'from: rig-member' )" "2:yes:yes"
 rigAssert "and still no second item of the merged filing's name" "$( rigIn inquiry-20261116T1002Z-rig-merge-subject.md )" no
 
 ## 8. Queue requests: one wording, two targets.

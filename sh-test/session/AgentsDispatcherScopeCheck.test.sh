@@ -8,7 +8,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 . "$rigPackage/sh-lib/schedule/AgentsTools.Dispatcher.include"
 rigFails=0 rigPasses=0
 rigAssert(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 )) ; else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi ; }
-rigHas(){ LC_ALL=C grep -c -F -- "$1" <<< "$2" || : ; }
+rigHas(){ grep -c -F -- "$1" <<< "$2" || : ; }
 ## A member's session (MDAT_SPAWN_AGENT set) is not the coordinator. The exact wording of the reason is the code's to refine:
 ## held here are the refusal, the word refused, and what the reason says about it -- so a rewording is not a break, while an
 ## accepted scope, a lost reason, or a missing accepted word still is.

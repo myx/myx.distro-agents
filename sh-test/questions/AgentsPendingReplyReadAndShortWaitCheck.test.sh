@@ -98,10 +98,10 @@ rigRecordFile(){ ## id -- the record's file, live or closed
 	if [ -f "$rigStore/$1.md" ] ; then printf '%s' "$rigStore/$1.md" ; else printf '%s' "$rigStore/closed/$1.md" ; fi
 }
 rigStatus(){ ## id -- the record's status word
-	LC_ALL=C sed -n 's/^status: //p' "$( rigRecordFile "$1" )" 2> /dev/null | LC_ALL=C head -n 1
+	sed -n 's/^status: //p' "$( rigRecordFile "$1" )" 2> /dev/null | head -n 1
 }
 rigHolds(){ ## id, fixed string -- yes when the record holds that string
-	LC_ALL=C grep -q -F -- "$2" "$( rigRecordFile "$1" )" 2> /dev/null && printf yes || printf no
+	grep -q -F -- "$2" "$( rigRecordFile "$1" )" 2> /dev/null && printf yes || printf no
 }
 rigAnswer(){ ## thread ts, question ts, the reply ts, the words -- the thread's file: the root post, the question, and the owner's reply
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"the rig thread root"},{"ts":"%s","user":"URIGSELF1","text":"the rig question"},{"ts":"%s","user":"URIGOWNER","text":"%s"}]}\n' \
@@ -116,7 +116,7 @@ rigRecord "$rigOwning" 1700000100.000101 1700000100.000102 'Which way for the ri
 rigAssert "before the read the record holds nothing of the owner's words" "$( rigHolds "$rigOwning" 'RIG-OWNER-SAYS-SHIP-IT' )" no
 rigAssert "and it is still waiting"                            "$( rigStatus "$rigOwning" )" reply-pending
 rigOp readA --read-pending-reply --team-member rig-member "$rigOwning"
-rigAssert "the read answers for the record it was given"        "$( LC_ALL=C grep -c -F "PENDING-REPLY: $rigOwning" "$rigTmp/readA" || : )" 1
+rigAssert "the read answers for the record it was given"        "$( grep -c -F "PENDING-REPLY: $rigOwning" "$rigTmp/readA" || : )" 1
 rigAssert "and afterwards the record holds the owner's own words" "$( rigHolds "$rigOwning" 'RIG-OWNER-SAYS-SHIP-IT' )" yes
 ## A record that closes stays, and a closed record is asked for in its own store, so the read of it is
 ## still answered rather than reported as missing.
@@ -155,13 +155,13 @@ rigWaitRc=0
 	bash "$rigTool" --wait-for-input --team-member rig-member $rigSources --wait-timeout 5 ) > "$rigTmp/wait.out" 2> "$rigTmp/wait.err" || rigWaitRc=$?
 rigElapsed=$(( $( date +%s ) - rigStarted ))
 rm -f "$rigScn/slow"
-rigFirst="$( LC_ALL=C sed -n '1p' "$rigTmp/wait.out" )"
+rigFirst="$( sed -n '1p' "$rigTmp/wait.out" )"
 rigAnswered=""
 for rigN in 1 2 3 4 5 6 ; do
-	LC_ALL=C grep -q -F "RIG-ANSWER-$rigN" "$rigTmp/wait.out" && rigAnswered="$rigAnswered $rigN"
+	grep -q -F "RIG-ANSWER-$rigN" "$rigTmp/wait.out" && rigAnswered="$rigAnswered $rigN"
 done
-rigFixtureHolds="$( LC_ALL=C grep -c -F 'RIG-ANSWER-1' "$rigScn/replies.1700000201.000101.json" || : )"
-rigResultLine="$( printf '%s' "$rigFirst" | LC_ALL=C grep -c '^WAIT-RESULT: ' || : )"
+rigFixtureHolds="$( grep -c -F 'RIG-ANSWER-1' "$rigScn/replies.1700000201.000101.json" || : )"
+rigResultLine="$( printf '%s' "$rigFirst" | grep -c '^WAIT-RESULT: ' || : )"
 rigAssert "the wait answered with a WAIT-RESULT line"            "$rigResultLine" 1
 rigAssert "B1. the whole call returned inside 20 seconds, on its own 5-second bound" \
 	"$( [ "$rigElapsed" -le 20 ] && printf yes || printf no )" yes

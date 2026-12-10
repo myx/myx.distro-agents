@@ -45,8 +45,8 @@ rigMember partner-nrt
 . "$rigHere/spawn/AgentsTools.SpawnRoutine.include"
 
 echo "-- the members a type wildcard names --"
-rigAssert "magic-* names the magic members, the team excepted" "$( AgentsToolsSpawnRoutineTypeMembers magic | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "magic-coordinator magic-developer"
-rigAssert "keeper-* names the keepers" "$( AgentsToolsSpawnRoutineTypeMembers keeper | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "keeper-far keeper-myx"
+rigAssert "magic-* names the magic members, the team excepted" "$( AgentsToolsSpawnRoutineTypeMembers magic | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "magic-coordinator magic-developer"
+rigAssert "keeper-* names the keepers" "$( AgentsToolsSpawnRoutineTypeMembers keeper | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "keeper-far keeper-myx"
 rigAssert "a type no member carries names nobody" "$( AgentsToolsSpawnRoutineTypeMembers client )" ""
 
 echo "-- attendance --"
@@ -54,26 +54,26 @@ rigAssert "a magic-* member that says nothing is present" "$( AgentsToolsTeamMem
 rigAssert "attendance: invited reads invited" "$( AgentsToolsTeamMemberPresent magic-developer && echo present || echo invited )" invited
 rigAssert "a non-magic member that says nothing is invited" "$( AgentsToolsTeamMemberPresent keeper-myx && echo present || echo invited )" invited
 rigAssert "attendance: present reads present" "$( AgentsToolsTeamMemberPresent keeper-far && echo present || echo invited )" present
-rigAssert "the members present are the present ones, the team excepted" "$( AgentsToolsSpawnRoutinePresentMembers | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "keeper-far magic-coordinator"
+rigAssert "the members present are the present ones, the team excepted" "$( AgentsToolsSpawnRoutinePresentMembers | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "keeper-far magic-coordinator"
 
 echo "-- the entries a value expands to --"
 rigAssert "a plain name stays a name" "$( AgentsToolsSpawnRoutineEntryMembers 'magic-coordinator' )" "magic-coordinator"
-rigAssert "a wildcard names its members" "$( AgentsToolsSpawnRoutineEntryMembers 'magic-*' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "magic-coordinator magic-developer"
+rigAssert "a wildcard names its members" "$( AgentsToolsSpawnRoutineEntryMembers 'magic-*' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "magic-coordinator magic-developer"
 rigAssert "a wildcard that names no member is none-of-type" "$( AgentsToolsSpawnRoutineEntryMembers 'client-*' )" "$( printf 'none-of-type\tclient\n' )"
-rigAssert "a -? wildcard is a choice to make, its candidates after it" "$( AgentsToolsSpawnRoutineEntryMembers 'magic-?' | LC_ALL=C sed -n '1p' ) $( AgentsToolsSpawnRoutineEntryMembers 'magic-?' | LC_ALL=C sed '1d' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf 'choice-required\tmagic' ) magic-coordinator magic-developer "
+rigAssert "a -? wildcard is a choice to make, its candidates after it" "$( AgentsToolsSpawnRoutineEntryMembers 'magic-?' | sed -n '1p' ) $( AgentsToolsSpawnRoutineEntryMembers 'magic-?' | sed '1d' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf 'choice-required\tmagic' ) magic-coordinator magic-developer "
 
 echo "-- the executors roster --"
 rigAssert "a plain list of members is the roster" "$( AgentsToolsSpawnRoutineExecutorsRoster 'magic-coordinator, keeper-far' )" "magic-coordinator
 keeper-far"
-rigAssert "a wildcard expands into the roster" "$( AgentsToolsSpawnRoutineExecutorsRoster 'keeper-*' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "keeper-far keeper-myx"
+rigAssert "a wildcard expands into the roster" "$( AgentsToolsSpawnRoutineExecutorsRoster 'keeper-*' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "keeper-far keeper-myx"
 rigAssert "a wildcard that names no member is refused" "$( AgentsToolsSpawnRoutineExecutorsRoster 'client-*' 2>&1 || : )" "$( printf 'none-of-type\tclient\n' )"
-rigAssert "a -? wildcard is refused, with its candidates" "$( AgentsToolsSpawnRoutineExecutorsRoster 'magic-?' 2>&1 | LC_ALL=C sed -n '1p' ) $( AgentsToolsSpawnRoutineExecutorsRoster 'magic-?' 2>&1 | LC_ALL=C sed '1d' | LC_ALL=C grep -c . )" "$( printf 'choice-required\tmagic' ) 2"
+rigAssert "a -? wildcard is refused, with its candidates" "$( AgentsToolsSpawnRoutineExecutorsRoster 'magic-?' 2>&1 | sed -n '1p' ) $( AgentsToolsSpawnRoutineExecutorsRoster 'magic-?' 2>&1 | sed '1d' | grep -c . )" "$( printf 'choice-required\tmagic' ) 2"
 rigAssert "all-present-members is refused in executors" "$( AgentsToolsSpawnRoutineExecutorsRoster 'all-present-members' 2>&1 || : )" "all-present-members"
 
 echo "-- the invitees roster --"
 rigAssert "an empty or none value names no invitee" "$( AgentsToolsSpawnRoutineInviteesRoster 'none' )" ""
-rigAssert "all-present-members is the members present" "$( AgentsToolsSpawnRoutineInviteesRoster 'all-present-members' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "keeper-far magic-coordinator"
-rigAssert "a wildcard expands into the invitees" "$( AgentsToolsSpawnRoutineInviteesRoster 'keeper-*' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "keeper-far keeper-myx"
+rigAssert "all-present-members is the members present" "$( AgentsToolsSpawnRoutineInviteesRoster 'all-present-members' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "keeper-far magic-coordinator"
+rigAssert "a wildcard expands into the invitees" "$( AgentsToolsSpawnRoutineInviteesRoster 'keeper-*' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "keeper-far keeper-myx"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ AGENTS TEAM MEMBER CONTRACT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

@@ -92,11 +92,11 @@ rigRecordFile(){
 ## One field of one line of the record: line number, field number.
 rigField(){ ## line, field
 	[ -f "$( rigRecordFile )" ] || { printf 'no-record' ; return 0 ; }
-	LC_ALL=C awk -v wantLine="$1" -v wantField="$2" 'NR == wantLine { print $wantField ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-line" ; } ; }' "$( rigRecordFile )"
+	awk -v wantLine="$1" -v wantField="$2" 'NR == wantLine { print $wantField ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-line" ; } ; }' "$( rigRecordFile )"
 }
 ## Every line of the record due again: the check time (field 8) back to the start of time.
 rigDue(){
-	LC_ALL=C awk '{ $8 = 0 ; print ; }' "$( rigRecordFile )" > "$( rigRecordFile ).due" && mv -f "$( rigRecordFile ).due" "$( rigRecordFile )"
+	awk '{ $8 = 0 ; print ; }' "$( rigRecordFile )" > "$( rigRecordFile ).due" && mv -f "$( rigRecordFile ).due" "$( rigRecordFile )"
 }
 ## The operation under the scenario's workspace, with the guard rigNew has: a wait that does not return is killed.
 rigWait(){ ## output basename, then the operation's arguments after the member
@@ -127,19 +127,19 @@ rigHolds(){ ## text -- whether the last output holds it
 }
 rigCount(){ ## text -- how many lines of the last output hold it
 	[ -f "$rigOut" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk -v wantText="$1" 'index($0, wantText) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$rigOut"
+	awk -v wantText="$1" 'index($0, wantText) > 0 { hitCount++ ; } END { print hitCount + 0 ; }' "$rigOut"
 }
 rigFirstLine(){
 	[ -f "$rigOut" ] || { printf 'no-such-output' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { print ; }' "$rigOut"
+	awk 'NR == 1 { print ; }' "$rigOut"
 }
 ## How many times the fake Slack was asked for a thread or a conversation.
 rigReads(){ ## method, channel, optional ts
-	LC_ALL=C awk -v wantMethod="$1" -v wantChannel="$2" -v wantTs="${3:-}" '$1 == wantMethod && $2 == wantChannel && ( wantTs == "" || $3 == wantTs ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/api.log"
+	awk -v wantMethod="$1" -v wantChannel="$2" -v wantTs="${3:-}" '$1 == wantMethod && $2 == wantChannel && ( wantTs == "" || $3 == wantTs ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/api.log"
 }
 ## How many thread reads of Slack a cache-only Wait made itself, as who.log notes them.
 rigWaitReadsOwn(){
-	LC_ALL=C awk '$1 == "true" && /conversations\.replies/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/who.log" 2> /dev/null || printf '0'
+	awk '$1 == "true" && /conversations\.replies/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/who.log" 2> /dev/null || printf '0'
 }
 rigAt(){ ## seconds back from now, microseconds
 	printf '%s.%06d' "$(( rigNow - $1 ))" "$2"
@@ -216,7 +216,7 @@ rigFieldScene field-named
 rigWait field-named --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGDM001 --wait-timeout 30
 rigAssert "the same watch in a session: the floor is always in, and returns the reply" "$( rigFirstLine ):$( rigHolds 'RIG-FIELD-REPLY' )" "WAIT-RESULT: RECEIVED:yes"
 ## Sources are read shortest interval first, so the set is compared sorted; with no routine the floor is the replies alone.
-rigAssert "the sources named are added to the floor's set"  "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "replies:$rigSession" slack:CRIGDM001 | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+rigAssert "the sources named are added to the floor's set"  "$( sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "replies:$rigSession" slack:CRIGDM001 | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the conversation the Wait names is not read twice: the floor leaves it" "$( [ "$( rigReads conversations.history CRIGDM001 )" -le 1 ] && printf 1 || printf more )" 1
 
 ## 2. The root follow-up, and what a thread returns.
@@ -298,7 +298,7 @@ rigTtl ttl-due 3600 400
 rigPlain ttl-due 30
 rigAssert "control: looked at 400s ago, past its TTL: looked at"  "$( rigReads conversations.replies CRIGDM001 )" 1
 rigAssert "and its reply comes"                                "$( rigHolds 'RIG-TTL-REPLY' )" yes
-rigAssert "the record keeps when it was looked at"             "$( rigField 1 8 | LC_ALL=C awk -v floorNow="$rigNow" '{ print ( $1 >= floorNow ? "now" : "old" ) ; }' )" now
+rigAssert "the record keeps when it was looked at"             "$( rigField 1 8 | awk -v floorNow="$rigNow" '{ print ( $1 >= floorNow ? "now" : "old" ) ; }' )" now
 rigTtl ttl-grows 600 40
 rigPlain ttl-grows 3
 rigAssert "quiet 10 minutes (TTL 35s), looked at 40s ago: looked at"  "$( rigReads conversations.replies CRIGDM001 )" 1
@@ -343,7 +343,7 @@ rigLand "CRIGDM001:$rigPost"
 rigPlain unreadable 5
 ## The processes that read the thread: a read whose transport failed is retried by the client inside it, and is still one try.
 rigAssert "a thread that cannot be read is tried once in five rounds, not at every round" "$( LC_ALL=C awk -v wantMethod=conversations.replies '$0 ~ ( "/api/" wantMethod "([^A-Za-z.]|$)" ) { if ( match( $0, /mdat-slack-call\.[0-9]+\./ ) ) seenPid[substr( $0, RSTART, RLENGTH )] = 1 ; } END { for ( onePid in seenPid ) hitCount++ ; print hitCount + 0 ; }' "$rigDir/who.log" 2> /dev/null || printf '0' ):$( rigWaitReadsOwn )" "1:0"
-rigAssert "and its check time moves, so its TTL paces the next try"  "$( rigField 1 8 | LC_ALL=C awk -v floorNow="$rigNow" '{ print ( $1 >= floorNow ? "now" : "old" ) ; }' )" now
+rigAssert "and its check time moves, so its TTL paces the next try"  "$( rigField 1 8 | awk -v floorNow="$rigNow" '{ print ( $1 >= floorNow ? "now" : "old" ) ; }' )" now
 rigAssert "the Wait says the source could not run"              "$( rigHolds 'probes that could not run' )" yes
 
 ## 4. Limit 2: the next ten siblings of a root post in its channel.
@@ -380,7 +380,7 @@ rigPlain ten-later 30
 rigAssert "its thread stays watched: a later reply there comes"      "$( rigHolds 'RIG-LATE-THREAD-REPLY' )" yes
 rigAssert "the channel's later messages are not watched any more"    "$( rigHolds 'RIG-SIB-TWELFTH-ADDRESSEE' )" no
 rigAssert "but a mention of the run there is still caught"           "$( rigHolds 'RIG-LATE-MENTION' )" yes
-rigAssert "found by reading the channel on, once more, by the comms thread and never by the Wait" "$( [ "$( rigReads conversations.history CRIGDM001 )" -ge 2 ] && printf again || printf once ):$( LC_ALL=C awk '$1 == "true" && /conversations\.history/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/who.log" 2> /dev/null || printf '0' )" "again:0"
+rigAssert "found by reading the channel on, once more, by the comms thread and never by the Wait" "$( [ "$( rigReads conversations.history CRIGDM001 )" -ge 2 ] && printf again || printf once ):$( awk '$1 == "true" && /conversations\.history/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigDir/who.log" 2> /dev/null || printf '0' )" "again:0"
 rigAssert "the count stays at ten"                                   "$( rigField 1 6 )" 10
 rigScene nine
 rigPost="$( rigAt 400 100 )"
@@ -407,7 +407,7 @@ rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 rigHistory CRIGDM001 "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "$rigOwnMeta,$rigReactEyes" )"
 rigPlain react 30
 rigAssert "a reaction to the run's post is returned"                "$( rigHolds "reactions on your post $rigPost: [reactions: eyes x1 (URIGADDR1)]" )" yes
-rigAssert "the record keeps it as seen"                              "$( rigField 1 7 | LC_ALL=C awk '{ print ( $1 == "-" ? "none" : "kept" ) ; }' )" kept
+rigAssert "the record keeps it as seen"                              "$( rigField 1 7 | awk '{ print ( $1 == "-" ? "none" : "kept" ) ; }' )" kept
 rigDue
 rigPlain react-again 3
 rigAssert "the same reaction is not returned twice"                 "$( rigFirstLine ):$( rigHolds 'reactions on your post' )" "WAIT-RESULT: TIMEOUT:no"
@@ -463,11 +463,11 @@ rigThread CRIGDM001 "$rigPost" "$( rigMsg "$rigPost" URIGSELF1 RIG-QUESTION '' "
 rigPlain sources 2
 ## Compared sorted; a session with no thread and no routine reads no team conversation, so its floor is the replies alone.
 rigSourcesWant="$( printf '%s\n' "replies:$rigSession" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
-rigAssert "the plain Wait names the floor among its sources" "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$rigSourcesWant"
+rigAssert "the plain Wait names the floor among its sources" "$( sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$rigSourcesWant"
 rigWait sources-continue --wait-continue --wait-session-id "$rigSession" --wait-timeout 2
-rigAssert "a continued wait keeps it"                                "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$rigSourcesWant"
+rigAssert "a continued wait keeps it"                                "$( sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$rigSourcesWant"
 rigWait sources-named --wait-default --wait-session-id "$rigSession" --wait-source "file:$rigDir/nothing" --wait-timeout 2
-rigAssert "a Wait that names a source replaces the stored set, and the floor stands beside it"      "$( LC_ALL=C sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "replies:$rigSession" "file:$rigDir/nothing" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+rigAssert "a Wait that names a source replaces the stored set, and the floor stands beside it"      "$( sed -n 's/^# sources: //p' "$rigOut" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "replies:$rigSession" "file:$rigDir/nothing" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigWait sources-none --wait-timeout 2
 rigAssert "a call with no session has no record of posts to read: no floor"  "$( rigHolds 'replies:' )" no
 
@@ -494,7 +494,7 @@ rigToolCall(){ ## tool name, arguments JSON, output basename
 		bash "$rigHarness" --intern-tool "$1" > "$rigToolDir/$3.out" 2> "$rigToolDir/$3.err" )
 }
 rigLastLine(){ ## file
-	LC_ALL=C awk 'END { print ; }' "$1"
+	awk 'END { print ; }' "$1"
 }
 rigRecordOf(){ ## line -- of the tool scenario's record
 	LC_ALL=C sed -n "${1}p" "$rigToolDir/ws/.local/agents/sessions/rig-child-id/last-own-post" 2>/dev/null
@@ -511,7 +511,7 @@ rigAssert "the earlier post is kept under it"                                "$(
 rigToolStart ask
 rigToolCall AskQuestion '{"to":"magic-team","address_to":"URIGSOME1","question":"May the rig go on?","wait":false}' ask
 rigAssert "a tool that asks ends with a NEXT: line that says only to call Wait" "$( rigLastLine "$rigToolDir/ask.out" )" "NEXT: call Wait"
-rigAssert "its post is in the record of the run's own posts, whatever tool posted it" "$( rigRecordOf 1 | LC_ALL=C awk '{ print $1 " " $3 ; }' )" "CRIG00001:1700000002.000202 URIGSOME1"
+rigAssert "its post is in the record of the run's own posts, whatever tool posted it" "$( rigRecordOf 1 | awk '{ print $1 " " $3 ; }' )" "CRIG00001:1700000002.000202 URIGSOME1"
 
 rigToolStart wait-tool
 mkdir -p "$rigToolDir/ws/.local/agents/sessions/rig-child-id"
@@ -527,8 +527,8 @@ rigCommsThreadStart "PATH=$rigWaitPath" "RIG_SCENARIO=$rigToolDir" "MMDAPP=$rigT
 rigAskPath="$rigTmp/bin:$PATH"
 rigToolCall Wait '{"timeout":30}' wait
 rigAskPath="$rigTmp/askbin:$PATH"
-rigAssert "the Wait tool with no sources carries the floor, first"          "$( LC_ALL=C grep -c -E '^# sources: replies:rig-child-id ' "$rigToolDir/wait.out" )" 1
-rigAssert "and returns the reply given in the thread"                        "$( LC_ALL=C grep -c -F 'RIG-TOOL-REPLY' "$rigToolDir/wait.out" )" 1
+rigAssert "the Wait tool with no sources carries the floor, first"          "$( grep -c -E '^# sources: replies:rig-child-id ' "$rigToolDir/wait.out" )" 1
+rigAssert "and returns the reply given in the thread"                        "$( grep -c -F 'RIG-TOOL-REPLY' "$rigToolDir/wait.out" )" 1
 
 ## 8. Every own post is watched, the newest first and a few a round, never dropped for the count of the record.
 echo "-- 8. every own post --"

@@ -125,11 +125,11 @@ rigAwaitLock(){ ## lock path, pid, seconds -- the seconds the lock took to name 
 rigLogHits(){ ## comms dir, text -- how many lines of the reader's log hold it
 	local hitsFile="$1/log"
 	[ -f "$hitsFile" ] || { printf 0 ; return 0 ; }
-	LC_ALL=C awk -v want="$2" 'index( $0, want ) > 0 { hits++ ; } END { print hits + 0 ; }' "$hitsFile" 2> /dev/null
+	awk -v want="$2" 'index( $0, want ) > 0 { hits++ ; } END { print hits + 0 ; }' "$hitsFile" 2> /dev/null
 }
 rigSayFailure(){ ## comms dir -- the reader's own log lines, and the lock's own text
 	printf -- '-- the reader of %s --\n' "$1" >&2
-	[ ! -f "$1/log" ] || { LC_ALL=C tail -n 12 "$1/log" 2> /dev/null | LC_ALL=C sed 's/^/    /' >&2 ; }
+	[ ! -f "$1/log" ] || { tail -n 12 "$1/log" 2> /dev/null | sed 's/^/    /' >&2 ; }
 	printf '  the lock: %s\n' "$( rigLock "$1/lock" )" >&2
 }
 
@@ -138,7 +138,7 @@ rigScene regain || rigRefuse "the rig could not make the workspace of the first 
 rigRegainWs="$rigWs" rigRegainComms="$rigComms" rigRegainDir="$rigDir"
 rigStartReader "$rigRegainWs" "$rigRegainDir/start.out"
 rigRegainPid="$( rigStartPid "$rigRegainDir/start.out" )"
-case "$rigRegainPid" in ''|*[!0-9]*) rigRefuse "the first start named no process, and answered: $( LC_ALL=C head -1 "$rigRegainDir/start.out" 2> /dev/null )" ;; esac
+case "$rigRegainPid" in ''|*[!0-9]*) rigRefuse "the first start named no process, and answered: $( head -1 "$rigRegainDir/start.out" 2> /dev/null )" ;; esac
 rigProcNote "$rigRegainPid" ; rigStarted="$rigStarted $rigRegainPid"
 disown "$rigRegainPid" 2> /dev/null || :
 
@@ -146,7 +146,7 @@ rigScene taken || rigRefuse "the rig could not make the workspace of the second 
 rigTakenWs="$rigWs" rigTakenComms="$rigComms" rigTakenDir="$rigDir"
 rigStartReader "$rigTakenWs" "$rigTakenDir/start.out"
 rigTakenPid="$( rigStartPid "$rigTakenDir/start.out" )"
-case "$rigTakenPid" in ''|*[!0-9]*) rigRefuse "the second start named no process, and answered: $( LC_ALL=C head -1 "$rigTakenDir/start.out" 2> /dev/null )" ;; esac
+case "$rigTakenPid" in ''|*[!0-9]*) rigRefuse "the second start named no process, and answered: $( head -1 "$rigTakenDir/start.out" 2> /dev/null )" ;; esac
 rigProcNote "$rigTakenPid" ; rigStarted="$rigStarted $rigTakenPid"
 disown "$rigTakenPid" 2> /dev/null || :
 
@@ -154,7 +154,7 @@ rigScene alone || rigRefuse "the rig could not make the workspace of the control
 rigAloneWs="$rigWs" rigAloneComms="$rigComms" rigAloneDir="$rigDir"
 rigStartReader "$rigAloneWs" "$rigAloneDir/start.out"
 rigAlonePid="$( rigStartPid "$rigAloneDir/start.out" )"
-case "$rigAlonePid" in ''|*[!0-9]*) rigRefuse "the control start named no process, and answered: $( LC_ALL=C head -1 "$rigAloneDir/start.out" 2> /dev/null )" ;; esac
+case "$rigAlonePid" in ''|*[!0-9]*) rigRefuse "the control start named no process, and answered: $( head -1 "$rigAloneDir/start.out" 2> /dev/null )" ;; esac
 rigProcNote "$rigAlonePid" ; rigStarted="$rigStarted $rigAlonePid"
 disown "$rigAlonePid" 2> /dev/null || :
 

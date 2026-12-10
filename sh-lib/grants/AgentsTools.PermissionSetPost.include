@@ -41,7 +41,7 @@ AgentsToolsPermissionSetShown(){ ## places `<target><TAB><place>` lines (may be 
 ## its tools once each in one fixed order, then any other in the order asked. Stdin:
 ## `<tool><TAB><place as shown><TAB><note>` lines; stdout: `<place><TAB><tools><TAB><note>`.
 AgentsToolsPermissionSetGroup(){
-	LC_ALL=C awk -F'\t' -v toolOrder="Read Grep Glob Edit Write NotebookEdit Execute WebFetch WebSearch cred" '
+	awk -F'\t' -v toolOrder="Read Grep Glob Edit Write NotebookEdit Execute WebFetch WebSearch cred" '
 		BEGIN { orderTotal = split( toolOrder, orderList, " " ) ; for ( orderNo = 1 ; orderNo <= orderTotal ; orderNo++ ) { ranked[orderList[orderNo]] = 1 ; } ; }
 		NF >= 2 && $1 != "" {
 			groupKey = $2 SUBSEP $3 ;
@@ -188,8 +188,8 @@ AgentsToolsPermissionSetPost(){ ## asker, item, scope, session id (may be empty)
 			ASKP_F_description="$( AgentsToolsTaskTextLine "$( AgentsToolsPermissionSetSpawnHeader "$postCow" "$postLine" description )" )" AgentsToolsPermissionSetFill block "Lines/participant" )"$'\n'
 	done <<< "$postParts"
 	postWhere="$( AgentsToolsPermissionRefusalWhere )"
-	postByText="$( ASKP_F_member="$postBy" ASKP_F_host="$( LC_ALL=C sed -n 's/^host: //p' <<< "$postWhere" )" \
-		ASKP_F_workspace="$( LC_ALL=C sed -n 's/^workspace: //p' <<< "$postWhere" )" AgentsToolsPermissionSetFill block "Lines/asked-by" )"
+	postByText="$( ASKP_F_member="$postBy" ASKP_F_host="$( sed -n 's/^host: //p' <<< "$postWhere" )" \
+		ASKP_F_workspace="$( sed -n 's/^workspace: //p' <<< "$postWhere" )" AgentsToolsPermissionSetFill block "Lines/asked-by" )"
 	type AgentsToolsAskAboutLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
 	ASKP_F_about="$( AgentsToolsAskAboutLine "$postSession" "$postItem" )" \
 		ASKP_F_scope_words="$( AgentsToolsPermissionSetFill block "Scope words/$postScope" )" ASKP_F_asked="${postAsked%$'\n'}" ASKP_F_held="${postHeldText%$'\n'}" \
@@ -261,7 +261,7 @@ AgentsToolsPermissionSetTold(){ ## <pending-id> <allowed|denied> <answered by>
 	( set -o noclobber ; : > "${toldFile%.set}.told" ) 2> /dev/null || return 0
 	toldText="$( ASKP_F_set_id="${toldId:0:8}" ASKP_F_by="$( AgentsToolsPermissionPartyName "$toldBy" )" ASKP_F_count="$toldCount" \
 		ASKP_F_scope_words="$( AgentsToolsPermissionSetFill block "Scope words/$toldScope" 2> /dev/null )" \
-		ASKP_F_participants="$( printf '%s' "$toldParts" | LC_ALL=C sed 's/  */, /g' )" AgentsToolsPermissionSetFill block "Told/$toldWhat" 2> /dev/null )" || toldText=""
+		ASKP_F_participants="$( printf '%s' "$toldParts" | sed 's/  */, /g' )" AgentsToolsPermissionSetFill block "Told/$toldWhat" 2> /dev/null )" || toldText=""
 	if [ -z "$toldText" ] ; then
 		echo "⚠️ WARNING: $MDSC_CMD: the permission set $toldId is $toldWhat, but the line that tells its participants could not be filled from its template, so they were not told in the session thread" >&2
 		return 0

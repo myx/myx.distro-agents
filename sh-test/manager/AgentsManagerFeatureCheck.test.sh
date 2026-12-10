@@ -106,17 +106,17 @@ rigNoCalls(){ ## -- the calls but for the checks
 	LC_ALL=C grep -v '^CHECK' "$rigState/calls" | LC_ALL=C tr '\n' '|'
 }
 rigErr(){ ## text -- how many lines of the last stderr hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigTmp/err" || :
+	grep -c -F -- "$1" "$rigTmp/err" || :
 }
 rigRow(){ ## kind, id or part (field 2/3 match), fields to cut -- one row of the last stdout, those fields, spaced
-	LC_ALL=C awk -F'\t' -v kind="$1" -v who="$2" '$1 == kind && ( $2 == who || $3 == who || $4 == who ) { print ; exit ; }' "$rigTmp/out" | LC_ALL=C cut -f"$3" | LC_ALL=C tr '\t' ' '
+	awk -F'\t' -v kind="$1" -v who="$2" '$1 == kind && ( $2 == who || $3 == who || $4 == who ) { print ; exit ; }' "$rigTmp/out" | LC_ALL=C cut -f"$3" | LC_ALL=C tr '\t' ' '
 }
 rigAi_="setup.feature-local-ai" rigDb_="setup.feature-lancedb"
 rigCmd="DistroAgentsTools.fn.sh --manager-feature-part"
 
 echo "-- 1. the list --"
 rigRun "" --manager-feature-list
-rigAssert "the features and the parts: the lancedb feature, the local AI feature, and a row for each of the four models, each of eleven fields" "$rigRc $( LC_ALL=C awk -F'\t' '{ print $1 ":" NF ; }' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' )" "0 feature:11 feature:11 part:11 part:11 part:11 part:11 "
+rigAssert "the features and the parts: the lancedb feature, the local AI feature, and a row for each of the four models, each of eleven fields" "$rigRc $( awk -F'\t' '{ print $1 ":" NF ; }' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' )" "0 feature:11 feature:11 part:11 part:11 part:11 part:11 "
 rigAssert "local AI, from its check: broken as its first line says, the bytes on disk, the memory of the parts that run (116 and 60), running, and no command of its own" "$( rigRow feature "$rigAi_" 2-11 | LC_ALL=C cut -d' ' -f1-8 )" "setup.feature-local-ai - broken 5000 176 yes - -"
 rigAssert "its detail is the host and the profile, whitespace read _" "$( rigRow feature "$rigAi_" 11 )" "host.os=FreeBSD;_host.profile=shared-cpu"
 ## S7.25: the local console's own tool answers the same list, through the same include, so its `Optional Features` is not empty.
@@ -133,10 +133,10 @@ mkdir -p "$rigExtra/host/install" "$rigExtra/data"
 rigMake "$rigExtra/host/install/feature-extra.check.txt" '#!/bin/sh' 'echo "CHECK extra FILES=${MDCI_FILES_PATH:-}" >> "$RIG_STATE/calls"' 'printf "extra: installed\nplatform: rig\n"' 'exit 0'
 printf 'myx/mdci-packages-myx/feature.extra mdci-installable:feature:feature.extra\nmyx/mdci-packages-myx/setup.feature-lancedb mdci-installable:feature:setup.feature-lancedb\n' > "$rigState/declares"
 rigRun "" --manager-feature-list
-rigAssert "a declared feature is listed, from its own folder, and the declared lancedb once" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "feature" { print $2 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ) $( LC_ALL=C grep -c 'CHECK extra FILES=.*/feature.extra/data' "$rigState/calls" )" "0 feature.extra setup.feature-lancedb setup.feature-local-ai  1"
+rigAssert "a declared feature is listed, from its own folder, and the declared lancedb once" "$rigRc $( awk -F'\t' '$1 == "feature" { print $2 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ) $( grep -c 'CHECK extra FILES=.*/feature.extra/data' "$rigState/calls" )" "0 feature.extra setup.feature-lancedb setup.feature-local-ai  1"
 rm -f "$rigState/declares"
 rigRun "" --manager-feature-list
-rigAssert "with no declares the folders alone are listed: the extra feature is not among them" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "feature" { print $2 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "0 setup.feature-lancedb setup.feature-local-ai "
+rigAssert "with no declares the folders alone are listed: the extra feature is not among them" "$rigRc $( awk -F'\t' '$1 == "feature" { print $2 ; }' "$rigTmp/out" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "0 setup.feature-lancedb setup.feature-local-ai "
 rm -rf "$rigExtra"
 rigReset
 rigRun "" --manager-feature-list
@@ -151,14 +151,14 @@ rigAssert "the checks were run as they are: the key: value form asked of local A
 printf 'lancedb: not supported here\nplatform: FreeBSD amd64: no wheel\n' > "$rigState/db.check"
 : > "$rigState/ai.check"
 rigRun "" --manager-feature-list
-rigAssert "a feature that does not cover the machine is unsupported, with no command; a check that prints nothing is a broken feature that says so" "$( rigRow feature "$rigDb_" 4-10 | LC_ALL=C cut -d' ' -f1 ) | $( rigRow feature "$rigDb_" 8-10 ) | $( rigRow feature "$rigAi_" 4 ) $( rigRow feature "$rigAi_" 11 ) $( LC_ALL=C grep -c '^part' "$rigTmp/out" || : )" "unsupported | - - - | broken the_check_printed_nothing 0"
+rigAssert "a feature that does not cover the machine is unsupported, with no command; a check that prints nothing is a broken feature that says so" "$( rigRow feature "$rigDb_" 4-10 | LC_ALL=C cut -d' ' -f1 ) | $( rigRow feature "$rigDb_" 8-10 ) | $( rigRow feature "$rigAi_" 4 ) $( rigRow feature "$rigAi_" 11 ) $( grep -c '^part' "$rigTmp/out" || : )" "unsupported | - - - | broken the_check_printed_nothing 0"
 rigRun "" --manager-feature-list extra
 rigAssert "an argument is refused in one line" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigErr 'syntax is --manager-feature-list, got 1 argument(s)' )" "1 0 1"
 
 echo "-- 2. the plan first --"
 rigReset
 rigRun "" --manager-feature-part install "$rigAi_" stt-a
-rigAssert "without --yes the plan is all there is: its row, a need for the package and one for the model, the exit 0, and not a fragment called" "$rigRc | $( rigRow plan stt-a 1-11 ) | $( LC_ALL=C grep -c '^need' "$rigTmp/out" ) | $( rigNoCalls )" "0 | plan install setup.feature-local-ai stt-a 2497280256 - 900000000000 2913493632 17179869184 no - | 2 | TOOL install --dry-run --parse stt-engine stt-a|"
+rigAssert "without --yes the plan is all there is: its row, a need for the package and one for the model, the exit 0, and not a fragment called" "$rigRc | $( rigRow plan stt-a 1-11 ) | $( grep -c '^need' "$rigTmp/out" ) | $( rigNoCalls )" "0 | plan install setup.feature-local-ai stt-a 2497280256 - 900000000000 2913493632 17179869184 no - | 2 | TOOL install --dry-run --parse stt-engine stt-a|"
 rigAssert "the needs say the package and the model, whitespace read _" "$( LC_ALL=C grep '^need' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' )" "need	package_llama.cpp need	model_chat-new_2497280256 "
 rigAssert "and says it was a plan" "$( rigErr 'that is the plan; nothing was done. Add --yes to install stt-a of setup.feature-local-ai' )" "1"
 rigReset
@@ -187,7 +187,7 @@ echo "-- 3. the work is the feature's own fragment --"
 rigReset
 sed -e 's/^local-ai: broken/local-ai: installed/' -e 's/^part.stt-a.state: not installed/part.stt-a.state: installed/' "$rigTmp/ai.check.canned" > "$rigState/ai.after-install"
 rigRun "" --manager-feature-part install "$rigAi_" stt-a --yes
-rigAssert "install: the fragment of the install, with the parts to install (the engine and the model) and the data of the feature; the part is installed after; the row done says it; the fragment's own message is on stderr, not stdout" "$rigRc | $( rigNoCalls | LC_ALL=C sed "s|$rigOrigin|ORIGIN|g" ) | $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' ) | $( LC_ALL=C grep -c 'a message of the fragment' "$rigTmp/out" || : ) $( rigErr 'a message of the fragment' )" "0 | TOOL install --dry-run --parse stt-engine stt-a|INSTALL ai PARTS=stt-engine stt-a FILES=ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data| | done install setup.feature-local-ai stt-a installed | 0 1"
+rigAssert "install: the fragment of the install, with the parts to install (the engine and the model) and the data of the feature; the part is installed after; the row done says it; the fragment's own message is on stderr, not stdout" "$rigRc | $( rigNoCalls | LC_ALL=C sed "s|$rigOrigin|ORIGIN|g" ) | $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' ) | $( grep -c 'a message of the fragment' "$rigTmp/out" || : ) $( rigErr 'a message of the fragment' )" "0 | TOOL install --dry-run --parse stt-engine stt-a|INSTALL ai PARTS=stt-engine stt-a FILES=ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data| | done install setup.feature-local-ai stt-a installed | 0 1"
 rigReset
 sed -e 's/^part.chat-a.state: installed/part.chat-a.state: not installed/' -e 's/^part.chat-a.disk_bytes: 100/part.chat-a.disk_bytes: 0/' "$rigTmp/ai.check.canned" > "$rigState/ai.after-uninstall"
 rigRun "" --manager-feature-part uninstall "$rigAi_" chat-a --yes
@@ -214,7 +214,7 @@ printf 'lancedb: not installed\nplatform: macOS arm64\nhome: /rig/lancedb\n' > "
 cp "$rigTmp/db.check.canned" "$rigState/db.after-install"
 rigRun "" --manager-feature-part install "$rigDb_" lancedb --yes
 rigAssert "LanceDB: its install fragment, with the workspace and the origin, and nothing for local AI; the plan names no download it does not know; installed after" "$rigRc | $( rigNoCalls | LC_ALL=C sed -e "s|$rigOrigin|ORIGIN|g" -e "s|$rigWs|WS|g" ) | $( rigRow plan lancedb 5-6 ) | $( LC_ALL=C grep '^done' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "0 | INSTALL db WS=WS ORIGIN=ORIGIN| | - - | done install setup.feature-lancedb lancedb installed"
-rigAssert "the space it reports is a number: that of the nearest folder that is there" "$( rigRow plan lancedb 7 | LC_ALL=C awk '{ print ( $1 > 0 ) ? "n" : "x" ; }' )" "n"
+rigAssert "the space it reports is a number: that of the nearest folder that is there" "$( rigRow plan lancedb 7 | awk '{ print ( $1 > 0 ) ? "n" : "x" ; }' )" "n"
 cp "$rigTmp/db.check.canned" "$rigState/db.check"
 : > "$rigState/calls"
 printf 'lancedb: not installed\nplatform: macOS arm64\nhome: /rig/lancedb\n' > "$rigState/db.after-uninstall"
@@ -235,9 +235,9 @@ rigRun "" --manager-feature-ask chat-a --from-file "$rigTmp/prompt.txt"
 rigAssert "from a file, the same" "$rigRc $( LC_ALL=C tr '\n' '|' < "$rigState/ask.stdin" )" "0 a prompt from a file|"
 : > "$rigState/calls"
 rigRun "x" --manager-feature-ask stt-a
-rigAssert "a model that is not installed is refused, nothing asked of the model" "$rigRc $( rigErr 'stt-a is not-installed -- nothing was done' ) $( LC_ALL=C grep -c '^TOOL ask' "$rigState/calls" || : )" "1 1 0"
+rigAssert "a model that is not installed is refused, nothing asked of the model" "$rigRc $( rigErr 'stt-a is not-installed -- nothing was done' ) $( grep -c '^TOOL ask' "$rigState/calls" || : )" "1 1 0"
 rigRun "x" --manager-feature-ask stt-b
-rigAssert "a speech model is not asked a question: refused before the command of the feature is called" "$rigRc $( rigErr 'stt-b is a stt model, and a prompt goes to a chat model -- nothing was done' ) $( LC_ALL=C grep -c '^TOOL ask' "$rigState/calls" || : )" "1 1 0"
+rigAssert "a speech model is not asked a question: refused before the command of the feature is called" "$rigRc $( rigErr 'stt-b is a stt model, and a prompt goes to a chat model -- nothing was done' ) $( grep -c '^TOOL ask' "$rigState/calls" || : )" "1 1 0"
 rigRun "x" --manager-feature-ask nothing
 rigAssert "a model that is none" "$rigRc $( rigErr 'nothing is no model of the local AI feature -- nothing was done' )" "1 1"
 rigRun "   " --manager-feature-ask chat-a
@@ -247,7 +247,7 @@ rigRun "x" --manager-feature-ask chat-a
 rigAssert "a model that does not answer is said, with nothing on stdout" "$rigRc $( rigErr 'the model did not answer' ) $(( $( wc -c < "$rigTmp/out" ) ))" "1 1 0"
 rm -f "$rigState/ask.fail"
 rigRun "" --manager-feature-stt-test
-rigAssert "the speech test: the text the server gives, the command asked with no file (it makes the silence itself)" "$rigRc $( LC_ALL=C tr '\n' '|' < "$rigTmp/out" ) $( LC_ALL=C grep -c -x 'TOOL transcribe' "$rigState/calls" || : )" "0  hello world| 1"
+rigAssert "the speech test: the text the server gives, the command asked with no file (it makes the silence itself)" "$rigRc $( LC_ALL=C tr '\n' '|' < "$rigTmp/out" ) $( grep -c -x 'TOOL transcribe' "$rigState/calls" || : )" "0  hello world| 1"
 printf 'RIFFrig' > "$rigTmp/speech.wav"
 rigRun "" --manager-feature-stt-test "$rigTmp/speech.wav"
 rigAssert "with a file, the file is handed on" "$rigRc $( LC_ALL=C grep -c -x "TOOL transcribe $rigTmp/speech.wav" "$rigState/calls" || : )" "0 1"
@@ -263,7 +263,7 @@ rigReset
 rigRun "" --manager-feature-preset chat-a
 rigAssert "made by the preset writer: the row says the scope and the model; the file holds the CLI service local and the model" "$rigRc $( LC_ALL=C tr '\t' ' ' < "$rigTmp/out" ) | $( LC_ALL=C sort "$rigAgents/preset-local.agent.env" | LC_ALL=C tr -d '"' | LC_ALL=C tr '\n' ' ' )" "0 created agents:preset-local chat-a | PRESET_CLI_SERVICE=local PRESET_MODEL_OR_MACRO=chat-a "
 rigRun "" --manager-feature-preset chat-a
-rigAssert "the name is taken: refused by the writer, the preset as it was" "$rigRc | $( LC_ALL=C grep -c 'PRESET_MODEL_OR_MACRO=chat-a' "$rigAgents/preset-local.agent.env" )" "1 | 1"
+rigAssert "the name is taken: refused by the writer, the preset as it was" "$rigRc | $( grep -c 'PRESET_MODEL_OR_MACRO=chat-a' "$rigAgents/preset-local.agent.env" )" "1 | 1"
 rigRun "" --manager-feature-preset chat-a --name local-small
 rigAssert "another name by --name" "$rigRc $( LC_ALL=C cut -f2 "$rigTmp/out" ) $( [ -f "$rigAgents/preset-local-small.agent.env" ] && echo made )" "0 agents:preset-local-small made"
 rigRun "" --manager-feature-preset stt-b --name from-speech
@@ -273,7 +273,7 @@ rigAssert "a model that is broken is refused" "$rigRc $( rigErr 'chat-b is broke
 rigRun "" --manager-feature-preset nothing --name from-nothing
 rigAssert "a model that is none is refused" "$rigRc $( rigErr 'nothing is no model of the local AI feature' )" "1 1"
 rigRun "" --manager-feature-preset chat-a --name "Bad Name"
-rigAssert "a name that is no preset's is refused by the writer, no file" "$rigRc [$( ls "$rigAgents" | LC_ALL=C grep -c 'Bad' || : )]" "1 [0]"
+rigAssert "a name that is no preset's is refused by the writer, no file" "$rigRc [$( ls "$rigAgents" | grep -c 'Bad' || : )]" "1 [0]"
 rigRun "" --manager-feature-preset chat-a --name
 rigAssert "--name with no value is a syntax error" "$rigRc $( rigErr 'syntax is --manager-feature-preset <model-id> [--name <preset>] -- nothing was made' )" "1 1"
 
@@ -283,7 +283,7 @@ rigEndpointRc(){ ## value -- the exit of the setting reader writing PRESET_ENDPO
 	printf '%s' "$rigRc"
 }
 rigAssert "http://127.0.0.1:8181/v1, http://localhost:8181/v1 and http://[::1]:8181/v1 are taken" "$( rigEndpointRc http://127.0.0.1:8181/v1 ) $( rigEndpointRc http://localhost:8181/v1 ) $( rigEndpointRc 'http://[::1]:8181/v1' ) $( rigEndpointRc http://127.0.0.1 )" "0 0 0 0"
-rigAssert "the value stands in the file as written" "$( LC_ALL=C grep -c -F 'http://127.0.0.1' "$rigAgents/preset-local-small.agent.env" || : )" "1"
+rigAssert "the value stands in the file as written" "$( grep -c -F 'http://127.0.0.1' "$rigAgents/preset-local-small.agent.env" || : )" "1"
 rigAssert "another host over http, a host that only begins like loopback, and a url with no host are refused" "$( rigEndpointRc http://example.com/v1 ) $( rigEndpointRc http://127.0.0.1.evil.example/v1 ) $( rigEndpointRc http://localhostx/v1 ) $( rigEndpointRc http:// )" "1 1 1 1"
 rigAssert "https is taken as before, and ftp is not" "$( rigEndpointRc https://api.example.com/v1 ) $( rigEndpointRc ftp://127.0.0.1/v1 )" "0 1"
 
@@ -298,19 +298,19 @@ rigPre=()
 rigRun "" --manager-feature-nothing
 rigAssert "an operation the subject does not have is refused by name" "$rigRc $( rigErr 'invalid option: --manager-feature-nothing' )" "1 1"
 rigAssert "the family has one arm for the features, which sources their include, and that include asks nobody who calls" \
-	"$( LC_ALL=C grep -c -x -e '	--manager-feature-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.include"' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.include" | LC_ALL=C grep -c -e 'AgentsToolsManagerCallerCheck' -e 'AgentsToolsActingMember' || : )" "1 1 0"
+	"$( grep -c -x -e '	--manager-feature-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.include"' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.include" | grep -c -e 'AgentsToolsManagerCallerCheck' -e 'AgentsToolsActingMember' || : )" "1 1 0"
 rigAssert "the include does no work of a feature: no package, no service, no download, no removal of a folder; it runs the fragments and the command of the feature, by sh" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.include" | LC_ALL=C grep -c -E '(^|[^a-zA-Z_-])(pkg|brew|sysrc|service|pip|rm -rf) ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.include" | LC_ALL=C grep -c -E 'curl|wget' || : )" "0 0"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.include" | LC_ALL=C grep -c -E '(^|[^a-zA-Z_-])(pkg|brew|sysrc|service|pip|rm -rf) ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.include" | grep -c -E 'curl|wget' || : )" "0 0"
 rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include" rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 for rigOp in --manager-feature-list --manager-feature-part --manager-feature-models --manager-feature-ask --manager-feature-stt-test --manager-feature-preset ; do
 	rigAssert "$rigOp has its syntax echo once, its syntax line once and its entry once" "$( LC_ALL=C grep -c -E "^echo \"📘 syntax: DistroAgentsTools.fn.sh $rigOp( |\")" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -E "^📘 syntax: DistroAgentsTools.fn.sh $rigOp( |\$)" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -E "^		$rigOp( |\$)" "$rigHelpMd" || : )" "1 1 1"
 done
 rigRun "" --help-syntax --manager-feature-
-rigAssert "--help-syntax of the family prints the six lines" "$rigRc $( LC_ALL=C grep -c 'syntax: DistroAgentsTools.fn.sh --manager-feature-' "$rigTmp/err" || : )" "0 6"
+rigAssert "--help-syntax of the family prints the six lines" "$rigRc $( grep -c 'syntax: DistroAgentsTools.fn.sh --manager-feature-' "$rigTmp/err" || : )" "0 6"
 rigEntry(){ ## operation -- its entry in the help.md, from under its heading to the next operation
 	LC_ALL=C awk -v op="$1" 'index( $0, "\t\t" op ) == 1 && ( length( $0 ) == length( op ) + 2 || substr( $0, length( op ) + 3, 1 ) == " " ) { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd"
 }
-rigAssert "the entry of the list gives the form of the row, and the entry of the part the forms of its plan and its done" "$( rigEntry --manager-feature-list | LC_ALL=C grep -c -F '<feature|part> <feature> <part> <state> <disk-bytes> <memory-bytes> <running> <install> <update> <uninstall> <detail>' ) $( rigEntry --manager-feature-part | LC_ALL=C grep -c -F -e 'plan <action> <feature> <part> <download-bytes> <reclaim-bytes> <free-bytes> <ram-need-bytes> <ram-bytes> <blocked> <why>' -e 'done <action> <feature> <part> <state>' )" "1 2"
+rigAssert "the entry of the list gives the form of the row, and the entry of the part the forms of its plan and its done" "$( rigEntry --manager-feature-list | grep -c -F '<feature|part> <feature> <part> <state> <disk-bytes> <memory-bytes> <running> <install> <update> <uninstall> <detail>' ) $( rigEntry --manager-feature-part | grep -c -F -e 'plan <action> <feature> <part> <download-bytes> <reclaim-bytes> <free-bytes> <ram-need-bytes> <ram-bytes> <blocked> <why>' -e 'done <action> <feature> <part> <state>' )" "1 2"
 
 echo "-- 7. the agreed set of models, by one command (S12.2) --"
 ## the list of models of the stand-in local AI: the speech model of every profile, the default chat model of two profiles
@@ -319,7 +319,7 @@ printf '%s\n' '# id	part	family	params	quant	profiles	file	size_bytes	sha256	url
 rigReset
 rigRun "" --manager-feature-models
 rigAssert "no argument: the profile of the host (shared-cpu), its default chat model, the speech model and LanceDB; rows set, model and total; nothing called but the checks" \
-	"$rigRc | $( LC_ALL=C awk -F'\t' '$1 == "set" || $1 == "model" || $1 == "total" { print $1 ":" NF ; }' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' ) | $( rigNoCalls )" "0 | set:4 model:7 model:7 model:7 total:4  | "
+	"$rigRc | $( awk -F'\t' '$1 == "set" || $1 == "model" || $1 == "total" { print $1 ":" NF ; }' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' ) | $( rigNoCalls )" "0 | set:4 model:7 model:7 model:7 total:4  | "
 rigAssert "the set row names the profile, the number of parts and that it is the profile's own" "$( LC_ALL=C grep '^set' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "set shared-cpu 3 profile"
 rigAssert "each model row: its feature, part, kind, state, bytes and whether it is the profile's default" "$( LC_ALL=C grep '^model' "$rigTmp/out" | LC_ALL=C cut -f2- | LC_ALL=C tr '\t' ' ' | LC_ALL=C tr '\n' '|' )" \
 	"$rigAi_ stt-a stt not-installed 50 yes|$rigAi_ chat-a chat installed 100 yes|$rigDb_ lancedb embedding installed - yes|"
@@ -327,7 +327,7 @@ rigAssert "the total is what is to be fetched (the speech model, 50), the free s
 rigRun "" --manager-feature-models --profile big-cpu
 rigAssert "--profile big-cpu: its default chat model in place of the first; chat-b is broken, so an update, and fetched again" "$( LC_ALL=C grep '^model' "$rigTmp/out" | LC_ALL=C cut -f3,5 | LC_ALL=C tr '\t' ' ' | LC_ALL=C tr '\n' '|' ) $( LC_ALL=C grep '^total' "$rigTmp/out" | LC_ALL=C cut -f2 )" "stt-a not-installed|chat-b broken|lancedb installed| 250"
 rigRun "" --manager-feature-models --all
-rigAssert "--all: every chat model of the list, and the set row says all" "$( LC_ALL=C grep -c '^model' "$rigTmp/out" ) $( LC_ALL=C grep '^set' "$rigTmp/out" | LC_ALL=C cut -f4 )" "4 all"
+rigAssert "--all: every chat model of the list, and the set row says all" "$( grep -c '^model' "$rigTmp/out" ) $( LC_ALL=C grep '^set' "$rigTmp/out" | LC_ALL=C cut -f4 )" "4 all"
 rigRun "" --manager-feature-models --profile nowhere
 rigAssert "a profile that is none, and a word that is none, are refused in one line, nothing called" "$rigRc $( rigErr 'no such profile: nowhere' ) | $( rigNoCalls )" "1 1 | "
 rigRun "" --manager-feature-models --soon

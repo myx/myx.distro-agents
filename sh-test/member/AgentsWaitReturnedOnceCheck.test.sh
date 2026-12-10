@@ -97,14 +97,14 @@ rigCall(){ ## name, session, mode, bound -- one Wait of the session, a new proce
 		> "$rigTmp/$1.out" 2> "$rigTmp/$1.err" < /dev/null || callRc=$?
 	printf '%s' "$callRc" > "$rigTmp/$1.rc"
 }
-rigFirst(){ LC_ALL=C head -1 "$rigTmp/$1.out" | LC_ALL=C sed 's/ (.*//' ; }
+rigFirst(){ head -1 "$rigTmp/$1.out" | sed 's/ (.*//' ; }
 rigHas(){ ## call, text -- shown or absent
-	if LC_ALL=C grep -q -F -- "$2" "$rigTmp/$1.out" ; then printf shown ; else printf absent ; fi
+	if grep -q -F -- "$2" "$rigTmp/$1.out" ; then printf shown ; else printf absent ; fi
 }
 rigRead(){ ## call -- read where its sources were read to the end, else unread
-	if LC_ALL=C grep -q -E '^(# detached at the bound|WAIT-NEVER-READ)' "$rigTmp/$1.out" ; then printf unread ; else printf read ; fi
+	if grep -q -E '^(# detached at the bound|WAIT-NEVER-READ)' "$rigTmp/$1.out" ; then printf unread ; else printf read ; fi
 }
-rigLastTs(){ LC_ALL=C sed -n 's/^WAIT-LAST-TS: //p' "$rigTmp/$1.out" | LC_ALL=C head -1 ; }
+rigLastTs(){ sed -n 's/^WAIT-LAST-TS: //p' "$rigTmp/$1.out" | head -1 ; }
 rigClaim(){ ## ts -- whether the member's seen claim of that message stands
 	if [ -e "$rigWs/.local/agents/schedule/seen/$rigMember/$1" ] ; then printf claimed ; else printf none ; fi
 }
@@ -165,8 +165,8 @@ rigAssert "the newer own post of the same thread does not return that reply agai
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	printf '  --- the calls, for the reader:\n'
-	LC_ALL=C head -c 1200 "$rigTmp/c1.out" "$rigTmp/c2.out" "$rigTmp/c3.out" "$rigTmp/c4.out" "$rigTmp/r1.out" "$rigTmp/r2.out" 2> /dev/null
-	LC_ALL=C head -c 600 "$rigTmp/c2.err" "$rigTmp/r2.err" 2> /dev/null
+	head -c 1200 "$rigTmp/c1.out" "$rigTmp/c2.out" "$rigTmp/c3.out" "$rigTmp/c4.out" "$rigTmp/r1.out" "$rigTmp/r2.out" 2> /dev/null
+	head -c 600 "$rigTmp/c2.err" "$rigTmp/r2.err" 2> /dev/null
 	echo "⛔ WAIT RETURNED ONCE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi
 printf 'WAIT_RETURNED_ONCE: OK (%d assertions, offline)\n' "$rigPassCount"

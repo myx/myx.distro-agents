@@ -56,7 +56,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 			[ "${boardEpic%/*}" = "$boardVault" ] || continue
 			case "${boardEpic##*/}" in epic-blueprint-*.md) ;; *) continue ;; esac
 			## AN EPIC IS CLOSED BY ITS OWN RECORD: `Superseded by` retires it, and a line under the contract's `## Done` records its delivery.
-			boardClosed="$( LC_ALL=C awk '
+			boardClosed="$( awk '
 				/^Superseded by/ { print "superseded" ; exit }
 				$0 == "## Done" { doneAt = 1 ; next }
 				doneAt && $0 ~ /[^[:space:]]/ { print "done" ; exit }
@@ -65,9 +65,9 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 			boardName="${boardEpic##*/}" ; boardName="${boardName%.md}"
 			AgentsToolsFileMtimeInto boardAt "$boardEpic" || continue
 			boardAge=$(( ( boardNow - boardAt ) / 60 ))
-			boardEpics=0 ; [ -z "$boardMoved" ] || boardEpics="$( printf '%s\n' "$boardMoved" | LC_ALL=C xargs grep -l -F -- "$boardName" 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )"
+			boardEpics=0 ; [ -z "$boardMoved" ] || boardEpics="$( printf '%s\n' "$boardMoved" | LC_ALL=C xargs grep -l -F -- "$boardName" 2> /dev/null | awk 'END { print NR ; }' )"
 			AgentsToolsBoardItemsInto boardItems "" running
-			boardRun=0 ; [ ${#boardItems[@]} -eq 0 ] || boardRun="$( LC_ALL=C grep -l -F -- "$boardName" "${boardItems[@]}" 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )"
+			boardRun=0 ; [ ${#boardItems[@]} -eq 0 ] || boardRun="$( grep -l -F -- "$boardName" "${boardItems[@]}" 2> /dev/null | awk 'END { print NR ; }' )"
 			boardEnd=""
 			case "$boardClosed" in
 				done) boardEnd=" done" ;;
@@ -142,7 +142,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 		## are read in one awk over the running tasks' headers.
 		type AgentsToolsDutyRoutineIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.include" || return 1
 		local boardDutyOwners boardOwners="" boardOwner
-		boardDutyOwners=$'\n'"$( printf '%s\n' "$boardRecords" | LC_ALL=C awk -F'\t' -v kinds="$agentsDutyRoutineKinds" '
+		boardDutyOwners=$'\n'"$( printf '%s\n' "$boardRecords" | awk -F'\t' -v kinds="$agentsDutyRoutineKinds" '
 			BEGIN { n = split( kinds, k, " " ) ; }
 			$5 == "spawn-started" { for ( i = 1 ; i <= n ; i++ ) if ( $9 ~ ( "\\." k[ i ] "\\.routine\\.md$" ) ) { print $6 ; break ; } ; }
 		' )"$'\n'
@@ -159,12 +159,12 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 				*$'\n'"$boardKey "*) boardOwner="${boardOwners#*$'\n'"$boardKey "}" ; boardOwner="${boardOwner%%$'\n'*}"
 					case "$boardDutyOwners" in *$'\n'"$boardOwner"$'\n'*) [ -n "$( LC_ALL=C find "$boardItem" -mmin +45 2> /dev/null )" ] || continue ;; esac ;;
 			esac
-			printf '%s\n' "$boardRecords" | LC_ALL=C awk -F'\t' -v k="Board item $boardKey" '$5 == "spawn-started" && index( $8, k ) { found = 1 ; exit ; } END { exit ! found ; }' \
+			printf '%s\n' "$boardRecords" | awk -F'\t' -v k="Board item $boardKey" '$5 == "spawn-started" && index( $8, k ) { found = 1 ; exit ; } END { exit ! found ; }' \
 				|| printf 'running-idle %s %s\n' "$boardWsName" "$boardKey"
 		done
 		## BLOCKED ON AN OWNER THAT RUNS NOTHING: the live owners are read from the records once, the blocked tasks' owner and mark in one awk.
 		local boardLiveOwners boardMark
-		boardLiveOwners=$'\n'"$( printf '%s\n' "$boardRecords" | LC_ALL=C awk -F'\t' '$5 == "spawn-started" { print $6 ; }' )"$'\n'
+		boardLiveOwners=$'\n'"$( printf '%s\n' "$boardRecords" | awk -F'\t' '$5 == "spawn-started" { print $6 ; }' )"$'\n'
 		AgentsToolsBoardItemsInto boardItems "task-" blocked
 		[ ${#boardItems[@]} -eq 0 ] || while IFS=' ' read -r boardKey boardOwner boardMark ; do
 			[ -n "$boardKey" ] || continue
@@ -203,7 +203,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 			[ -n "$boardRow" ] && [ -d "$boardRow/output" ] && boardOutputs+=( "$boardRow/output" )
 		done <<< "$boardRuns"
 		## What each run left, its output folder printed once where a stage, a patch or a diff stands within four levels of it.
-		[ ${#boardOutputs[@]} -eq 0 ] || boardLeft=$'\n'"$( { printf '%s\n' "${boardOutputs[@]}" ; printf '=\n' ; LC_ALL=C find "${boardOutputs[@]}" -maxdepth 4 \( -type d -name stage -o -name '*.patch' -o -name '*.diff' \) -print 2> /dev/null ; } | LC_ALL=C awk '
+		[ ${#boardOutputs[@]} -eq 0 ] || boardLeft=$'\n'"$( { printf '%s\n' "${boardOutputs[@]}" ; printf '=\n' ; LC_ALL=C find "${boardOutputs[@]}" -maxdepth 4 \( -type d -name stage -o -name '*.patch' -o -name '*.diff' \) -print 2> /dev/null ; } | awk '
 			! outputsListed { if ( $0 == "=" ) outputsListed = 1 ; else outputKnown[ $0 ] = 1 ; next ; }
 			{ foundPath = $0 ; for ( levelUp = 0 ; levelUp < 5 && index( foundPath, "/" ) ; levelUp++ ) { sub( /\/[^\/]*$/, "", foundPath ) ; if ( ( foundPath in outputKnown ) && ! ( foundPath in outputTold ) ) { outputTold[ foundPath ] = 1 ; print foundPath ; break ; } ; } ; }
 		' )"$'\n'

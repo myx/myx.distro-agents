@@ -60,7 +60,7 @@ rigCount(){
 			case "$MMDAPP" in "$0"/*) ;; *) exit 99 ;; esac
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" > /dev/null 2>&1 || exit 1
 			AgentsToolsRegistryRunningRows
-		' "$rigTmp" 2> /dev/null | LC_ALL=C awk 'NF { print $1 ; exit ; }'
+		' "$rigTmp" 2> /dev/null | awk 'NF { print $1 ; exit ; }'
 }
 rigRegistry="$rigWs/.local/agents/spawned-sessions.registry"
 ## The rows of the registry its owner rebuilt, under a condition of the arm's own, so an arm whose seeding wrote nothing

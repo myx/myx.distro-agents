@@ -33,7 +33,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigHolds(){ ## file, fixed text
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf yes || printf no
+	grep -q -F -- "$2" "$1" && printf yes || printf no
 }
 ## One team op, guarded, against a named data root; rc into <result>.rc.
 rigOp(){ ## result file, data root, op and arguments...
@@ -108,7 +108,7 @@ rigOp "$rigTmp/w1" "$rigData" --owner-workspace-upsert "$rigTmp/a" "$rigTmp/b"
 rigAssert "upsert with two paths is refused"           "$( cat "$rigTmp/w1.rc" ):$( rigHolds "$rigTmp/w1" 'takes exactly one <path>, and more followed it' )" "1:yes"
 rigOp "$rigTmp/w2" "$rigData" --owner-workspace-forget rig-a rig-b
 rigAssert "forget with two names is refused"           "$( cat "$rigTmp/w2.rc" ):$( rigHolds "$rigTmp/w2" 'takes exactly one <name>, and more followed it' )" "1:yes"
-rigAssert "and nothing was written under HOME"         "$( find "$rigTmp/home" -type f | LC_ALL=C grep -c . || : )" 0
+rigAssert "and nothing was written under HOME"         "$( find "$rigTmp/home" -type f | grep -c . || : )" 0
 
 echo "-- 267: a member bundled and declared from the same folder --"
 rigInstall(){ ## result file, declared source folder
@@ -139,7 +139,7 @@ rigAnnounce(){ ## tool, arguments JSON -- prints the tool's announce line, colou
 		| LC_ALL=C sed 's/\x1b\[[0-9;]*m//g' | LC_ALL=C grep -m1 -F " $1 "
 }
 rigReadLine="$( rigAnnounce Read "{\"path\":\"$rigLong/target-file-name.txt\"}" )"
-rigReadDetail="$( printf '%s' "$rigReadLine" | LC_ALL=C sed 's/^.*Read *//' )"
+rigReadDetail="$( printf '%s' "$rigReadLine" | sed 's/^.*Read *//' )"
 rigAssert "a long path is cut to 110 bytes"            "$( printf '%s' "$rigReadDetail" | LC_ALL=C awk '{ print length($0) ; }' )" 110
 rigAssert "keeping its end, which names the file"      "$( case "$rigReadDetail" in (*target-file-name.txt) printf yes ;; (*) printf no ;; esac )" yes
 rigAssert "Glob announces with 📁"                     "$( case "$( rigAnnounce Glob '{"pattern":"*.txt"}' )" in (*'📁 Glob'*) printf yes ;; (*) printf no ;; esac )" yes

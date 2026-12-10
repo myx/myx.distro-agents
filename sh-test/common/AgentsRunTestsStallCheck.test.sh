@@ -36,7 +36,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Only what this shell started and knows to be running still is ever signalled, with what is under it, read at
 ## that moment: a pid kept from earlier may be another process's by now.
 rigUnder(){ ## pid -- every process under it now, one on a line
-	ps -A -o pid= -o ppid= 2> /dev/null | LC_ALL=C awk -v root="$1" '{ ppid[ $1 ] = $2 ; } END { for ( pid in ppid ) { top = pid ; hops = 0 ; while ( ( top in ppid ) && top != root && hops++ < 64 ) top = ppid[ top ] ; if ( top == root && pid != root ) print pid ; } ; }'
+	ps -A -o pid= -o ppid= 2> /dev/null | awk -v root="$1" '{ ppid[ $1 ] = $2 ; } END { for ( pid in ppid ) { top = pid ; hops = 0 ; while ( ( top in ppid ) && top != root && hops++ < 64 ) top = ppid[ top ] ; if ( top == root && pid != root ) print pid ; } ; }'
 }
 rigStop(){ ## pid of a background job of this shell that is running -- it and everything under it ended at once, a stopped process too
 	kill -KILL "$1" $( rigUnder "$1" ) 2> /dev/null ; wait "$1" 2> /dev/null
@@ -115,7 +115,7 @@ rigLet(){ ## <session>.<n> -- lets that held test end
 }
 rigUntil(){ ## fixed text, file, seconds, session or nothing -- waits for a line of the file to hold the text; rc 1 when it never does, or when that session's runner has ended without it
 	local untilLeft=$(( $3 * 5 ))
-	while ! LC_ALL=C grep -q -F -- "$1" "$2" 2> /dev/null ; do
+	while ! grep -q -F -- "$1" "$2" 2> /dev/null ; do
 		[ "$untilLeft" -gt 0 ] || return 1
 		[ -z "${4:-}" ] || [ ! -s "$rigTmp/$4.rc" ] || return 1
 		sleep 0.2 ; untilLeft=$(( untilLeft - 1 ))
@@ -132,19 +132,19 @@ rigUntilCount(){ ## BEGIN or END, how many, seconds -- waits until that many tes
 	done
 }
 rigBegun(){ ## -- the tests that have begun and not ended, by the shared log, in the order they began, space separated
-	LC_ALL=C awk '$1 == "BEGIN" { on[$2] = 1 ; order[++beginCount] = $2 ; } $1 == "END" { delete on[$2] ; } END { for ( orderAt = 1 ; orderAt <= beginCount ; orderAt++ ) if ( order[orderAt] in on ) printf "%s ", order[orderAt] ; }' "$rigTmp/log"
+	awk '$1 == "BEGIN" { on[$2] = 1 ; order[++beginCount] = $2 ; } $1 == "END" { delete on[$2] ; } END { for ( orderAt = 1 ; orderAt <= beginCount ; orderAt++ ) if ( order[orderAt] in on ) printf "%s ", order[orderAt] ; }' "$rigTmp/log"
 }
 rigMostAtOnce(){ ## -- the most tests that were running at one time, by the shared log
-	LC_ALL=C awk '$1 == "BEGIN" { running++ ; if ( running > most ) most = running ; } $1 == "END" { running-- ; } END { print most + 0 ; }' "$rigTmp/log"
+	awk '$1 == "BEGIN" { running++ ; if ( running > most ) most = running ; } $1 == "END" { running-- ; } END { print most + 0 ; }' "$rigTmp/log"
 }
 rigBegins(){ ## from, to -- the tests of those places in the order they began, on one line; sorted where told, for tests that begin at once
-	LC_ALL=C sed -n 's/^BEGIN //p' "$rigTmp/log" | LC_ALL=C sed -n "$1,$2p" | { if [ "${3:-}" = sorted ] ; then LC_ALL=C sort ; else cat ; fi ; } | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	sed -n 's/^BEGIN //p' "$rigTmp/log" | LC_ALL=C sed -n "$1,$2p" | { if [ "${3:-}" = sorted ] ; then LC_ALL=C sort ; else cat ; fi ; } | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigFolder(){ ## session -- the run folder its runner said
-	LC_ALL=C sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$rigTmp/$1.out" | LC_ALL=C sed -n 1p
+	sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$rigTmp/$1.out" | sed -n 1p
 }
 rigSaid(){ ## session, fixed text -- how many lines of its output hold the text
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigTmp/$1.out" 2> /dev/null || :
 }
 rigFresh(){ ## -- no slot taken and no budget set, an empty log, nothing held or let go, the real dd
 	rm -rf "$rigWorkers" ; : > "$rigTmp/log" ; rm -f "$rigTmp"/*.out "$rigTmp"/*.rc "$rigTmp"/let.* ; rigHold="" ; rigPath="$PATH"
@@ -166,10 +166,10 @@ while [ "$rigEnded" -lt 5 ] ; do
 	[ "$rigEnded" -gt 3 ] || rigUntilCount BEGIN $(( rigEnded + 2 )) 30 || break
 done
 rigEnd "$rigJobA" a 60
-rigAssert "every test of the run ran, and the run ended by itself: rc 0, five begun, five ended, five passed" "$rigRc $( rigCount BEGIN ) $( rigCount END ) $( LC_ALL=C grep -c '^PASS  RigTiny' "$rigTmp/a.out" || : )" "0 5 5 5"
+rigAssert "every test of the run ran, and the run ended by itself: rc 0, five begun, five ended, five passed" "$rigRc $( rigCount BEGIN ) $( rigCount END ) $( grep -c '^PASS  RigTiny' "$rigTmp/a.out" || : )" "0 5 5 5"
 rigAssert "the tests after the first two began in the order of the list, each as a worker came free" "$( rigBegins 3 5 )" "a.3 a.4 a.5"
 rigAssert "and at no time were more running than the run has workers" "$( rigMostAtOnce )" 2
-rigAssert "its summary counts them all, and nothing is said of standing still" "$( LC_ALL=C tail -n 1 "$( rigFolder a )/summary.txt" 2> /dev/null | LC_ALL=C sed 's/  WALL .*//' ) $( rigSaid a 'stood still' ) $( [ -e "$( rigFolder a )/stalled.txt" ] && printf note || printf no-note )" "TOTAL 5  PASS 5  FAIL 0 0 no-note"
+rigAssert "its summary counts them all, and nothing is said of standing still" "$( tail -n 1 "$( rigFolder a )/summary.txt" 2> /dev/null | sed 's/  WALL .*//' ) $( rigSaid a 'stood still' ) $( [ -e "$( rigFolder a )/stalled.txt" ] && printf note || printf no-note )" "TOTAL 5  PASS 5  FAIL 0 0 no-note"
 
 echo "-- 2. a run that stands still is ended, and says so --"
 ## One worker, three tests. The worker is stopped while its first test runs, then that test is let go: it ends, the
@@ -177,7 +177,7 @@ echo "-- 2. a run that stands still is ended, and says so --"
 rigFresh ; rigHold=1
 rigRun b -w 1 -t 12 --stall-margin 2 RigTiny ; rigJobB=$rigLast
 rigUntil 'BEGIN b.1' "$rigTmp/log" 120 b || rigRefuse "the first test never began, so there is no run to stop"
-rigTestPid="$( LC_ALL=C sed -n 's/^H //p' "$rigWorkers/state" 2> /dev/null | LC_ALL=C sed -n 1p )"
+rigTestPid="$( sed -n 's/^H //p' "$rigWorkers/state" 2> /dev/null | sed -n 1p )"
 rigWorkerPid="$( ps -o ppid= -p "${rigTestPid:-0}" 2> /dev/null | LC_ALL=C tr -d ' ' )"
 [ -n "$rigWorkerPid" ] || rigRefuse "the rig did not find the runner's own process that waits for the running test, so it can stop nothing"
 rigWorkerStart="$( ps -o lstart= -p "$rigWorkerPid" 2> /dev/null )"
@@ -189,9 +189,9 @@ rigFolderB="$( rigFolder b )"
 rigAssert "the run is ended as stalled: status 124" "$rigRc" 124
 rigAssert "it says so in one line, with how long a test may take and the margin it was given" "$( rigSaid b '⛔ ERROR: AgentsRunTests.sh: this run stood still and was ended as stalled: nothing of it started, ended or wrote a line for ' ) $( rigSaid b 's, longer than a test may take (12s) and 2s more, so no test of it was running and none waited for a worker slot.' )" "1 1"
 rigAssert "the line names the tests that never ran, and the one that started and never ended" "$( rigSaid b ' Never ran, 2 of 3 test(s): RigTiny2 RigTiny3. Started and never ended, 1: RigTiny1. What did end is in ' )" 1
-rigAssert "the summary holds the same: no result for any of the three, and the count of each kind" "$( LC_ALL=C grep -c '^FAIL RigTiny[123] rc=none$' "$rigFolderB/summary.txt" 2> /dev/null || : ) $( LC_ALL=C grep -c -x 'STALLED  never ran 2  never ended 1' "$rigFolderB/summary.txt" 2> /dev/null || : ) $( LC_ALL=C tail -n 1 "$rigFolderB/summary.txt" 2> /dev/null | LC_ALL=C sed 's/  WALL .*//' )" "3 1 TOTAL 3  PASS 0  FAIL 3"
-rigAssert "the note in the run folder names them too" "$( LC_ALL=C grep -e '^never-ran=' -e '^never-ended=' "$rigFolderB/stalled.txt" 2> /dev/null | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "never-ran=RigTiny2 RigTiny3 never-ended=RigTiny1"
-rigAssert "it stood for longer than a test may take and the margin, and was not ended before" "$( LC_ALL=C awk -F= '$1 == "stood-still" { print ( $2 > 14 ) ? "longer" : "sooner: " $2 ; }' "$rigFolderB/stalled.txt" 2> /dev/null )" "longer"
+rigAssert "the summary holds the same: no result for any of the three, and the count of each kind" "$( grep -c '^FAIL RigTiny[123] rc=none$' "$rigFolderB/summary.txt" 2> /dev/null || : ) $( grep -c -x 'STALLED  never ran 2  never ended 1' "$rigFolderB/summary.txt" 2> /dev/null || : ) $( tail -n 1 "$rigFolderB/summary.txt" 2> /dev/null | sed 's/  WALL .*//' )" "3 1 TOTAL 3  PASS 0  FAIL 3"
+rigAssert "the note in the run folder names them too" "$( LC_ALL=C grep -e '^never-ran=' -e '^never-ended=' "$rigFolderB/stalled.txt" 2> /dev/null | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "never-ran=RigTiny2 RigTiny3 never-ended=RigTiny1"
+rigAssert "it stood for longer than a test may take and the margin, and was not ended before" "$( awk -F= '$1 == "stood-still" { print ( $2 > 14 ) ? "longer" : "sooner: " $2 ; }' "$rigFolderB/stalled.txt" 2> /dev/null )" "longer"
 rigAssert "nothing of the run is left: the worker that was stopped is gone" "$( [ -n "$rigWorkerStart" ] && [ "$( ps -o lstart= -p "$rigWorkerPid" 2> /dev/null )" = "$rigWorkerStart" ] && printf there || printf gone )" "gone"
 ## A run that only takes long: three tests one after another, each held five seconds, longer in all than a test may
 ## take and the margin, and at no time that long with nothing changing.
@@ -202,14 +202,14 @@ for rigIndex in 1 2 3 ; do
 	sleep 5 ; rigLet "c.$rigIndex"
 done
 rigEnd "$rigJobC" c 60
-rigAssert "a run that takes longer in all than a test may take and the margin, one test after another, is not ended: rc 0, three passed, nothing said of standing still, no note" "$rigRc $( LC_ALL=C grep -c '^PASS  RigTiny' "$rigTmp/c.out" || : ) $( rigSaid c 'stood still' ) $( [ -e "$( rigFolder c )/stalled.txt" ] && printf note || printf no-note )" "0 3 0 no-note"
+rigAssert "a run that takes longer in all than a test may take and the margin, one test after another, is not ended: rc 0, three passed, nothing said of standing still, no note" "$rigRc $( grep -c '^PASS  RigTiny' "$rigTmp/c.out" || : ) $( rigSaid c 'stood still' ) $( [ -e "$( rigFolder c )/stalled.txt" ] && printf note || printf no-note )" "0 3 0 no-note"
 ## Tests with no time limit: there is no time by which one must have ended, so no margin makes its run stand still.
 rigFresh ; rigHold=1
 rigRun n -t 0 --stall-margin 1 RigTiny ; rigJobN=$rigLast
 rigUntil 'BEGIN n.1' "$rigTmp/log" 60 n || :
 sleep 6 ; rigLet n.1
 rigEnd "$rigJobN" n 60
-rigAssert "a run whose tests have no time limit is not ended, whatever the margin: rc 0, its test passed after six seconds with nothing changing, nothing said of standing still" "$rigRc $( LC_ALL=C grep -c '^PASS  RigTiny1 ' "$rigTmp/n.out" || : ) $( rigSaid n 'stood still' )" "0 1 0"
+rigAssert "a run whose tests have no time limit is not ended, whatever the margin: rc 0, its test passed after six seconds with nothing changing, nothing said of standing still" "$rigRc $( grep -c '^PASS  RigTiny1 ' "$rigTmp/n.out" || : ) $( rigSaid n 'stood still' )" "0 1 0"
 
 echo "-- 3. a test that waits for a worker slot is not a run that stands still --"
 ## A budget of one, its slot held by a process of the rig. The run's one test may take 3 seconds, the margin is 62:
@@ -224,7 +224,7 @@ sleep 80
 rigAssert "after 80 seconds of waiting, longer than a test may take and the margin, the run still waits: nothing begun, not ended, and it has said twice that it waits" "[$( rigCount BEGIN )] $( [ -e "$rigTmp/n.rc" ] && printf ended || printf waiting ) $( rigSaid n 'a test waits for a worker slot' )" "[0] waiting 2"
 rigProcSignal TERM "$rigHolder" ; wait "$rigHolder" 2> /dev/null
 rigEnd "$rigJobN" n 120
-rigAssert "and it runs once the slot is free: rc 0, its test passed, nothing said of standing still" "$rigRc $( LC_ALL=C grep -c '^PASS  RigTiny1 ' "$rigTmp/n.out" || : ) $( rigSaid n 'stood still' )" "0 1 0"
+rigAssert "and it runs once the slot is free: rc 0, its test passed, nothing said of standing still" "$rigRc $( grep -c '^PASS  RigTiny1 ' "$rigTmp/n.out" || : ) $( rigSaid n 'stood still' )" "0 1 0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ RUN TESTS STALL CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

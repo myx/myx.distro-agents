@@ -12,7 +12,7 @@ rigHarness="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/
 [ -f "$rigHarness" ] || { echo "⛔ ERROR: harness not found at the origin this workspace resolves: $rigHarness" >&2 ; exit 1 ; }
 
 rigExtract(){
-	LC_ALL=C awk -v fnName="$1" '
+	awk -v fnName="$1" '
 		$0 ~ "^" fnName "\\(\\)\\{" { inFn=1 ; }
 		inFn { print ; }
 		inFn && /^\}/ { exit ; }

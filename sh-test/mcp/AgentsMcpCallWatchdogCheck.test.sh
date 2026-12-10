@@ -121,10 +121,10 @@ rigBecame(){ ## scenario, name of the process (watched, deaf, job)
 	[ -n "$becamePid" ] && printf 'still-there' || printf 'never-began'
 }
 rigReply(){ ## scenario, request id -- the line of the wire that answers it
-	LC_ALL=C grep "\"id\":$2," "$rigTmp/$1/wire" 2> /dev/null | LC_ALL=C sed -n 1p
+	LC_ALL=C grep "\"id\":$2," "$rigTmp/$1/wire" 2> /dev/null | sed -n 1p
 }
 rigSaid(){ ## scenario, request id, fixed text -- how many times its answer holds it
-	rigReply "$1" "$2" | LC_ALL=C grep -c -F -- "$3" || :
+	rigReply "$1" "$2" | grep -c -F -- "$3" || :
 }
 rigIsError(){ ## scenario, request id
 	rigReply "$1" "$2" | LC_ALL=C sed -n 's/.*"isError":\([a-z]*\).*/\1/p'
@@ -142,8 +142,8 @@ rigLead=$!
 set +m
 rigProcNote "$rigLead" ; rigStandIns="$rigStandIns $rigLead"
 rigGroupTurns=50
-while [ "$( "$rigRealPs" -A -o pid=,pgid= | LC_ALL=C awk -v wantGroup="$rigLead" '$2 == wantGroup' | wc -l | LC_ALL=C tr -d ' ' )" -lt 3 ] && [ "$rigGroupTurns" -gt 0 ] ; do "$rigRealSleep" 0.2 ; rigGroupTurns=$(( rigGroupTurns - 1 )) ; done
-rigGroupNow="$( "$rigRealPs" -A -o pid=,pgid= | LC_ALL=C awk -v wantGroup="$rigLead" '$2 == wantGroup { print $1 ; }' )"
+while [ "$( "$rigRealPs" -A -o pid=,pgid= | awk -v wantGroup="$rigLead" '$2 == wantGroup' | wc -l | LC_ALL=C tr -d ' ' )" -lt 3 ] && [ "$rigGroupTurns" -gt 0 ] ; do "$rigRealSleep" 0.2 ; rigGroupTurns=$(( rigGroupTurns - 1 )) ; done
+rigGroupNow="$( "$rigRealPs" -A -o pid=,pgid= | awk -v wantGroup="$rigLead" '$2 == wantGroup { print $1 ; }' )"
 rigProcNote $rigGroupNow ; rigStandIns="$rigStandIns $rigGroupNow"
 [ "$( printf '%s\n' "$rigGroupNow" | wc -l | LC_ALL=C tr -d ' ' )" = 3 ] || rigRefuse "the stand-in group did not come up with its three processes, so nothing below would be measured"
 rigGroup(){ ## the tooling's function, then its arguments -- in a shell of its own, as the helper reads a start
@@ -152,22 +152,22 @@ rigGroup(){ ## the tooling's function, then its arguments -- in a shell of its o
 rigLeadKept="$( rigProcBegan "$rigLead" )"
 rigMembers="$( rigGroup AgentsToolsRunGroupBegan "$rigLeadKept" )" ; rigRc=$?
 rigAssert "while the leader is still the process that was kept, the members of its group are given, each with when it began: rc 0, the three of them, the leader among them" \
-	"$rigRc $( printf '%s\n' "$rigMembers" | LC_ALL=C grep -c -E '^[0-9]+ [A-Z][a-z]{2}_[A-Z][a-z]{2}_[0-9]{1,2}_[0-9:]{8}_[0-9]{4}$' ) $( printf '%s\n' "$rigMembers" | LC_ALL=C grep -c -x -F -- "$rigLeadKept" )" "0 3 1"
+	"$rigRc $( printf '%s\n' "$rigMembers" | LC_ALL=C grep -c -E '^[0-9]+ [A-Z][a-z]{2}_[A-Z][a-z]{2}_[0-9]{1,2}_[0-9:]{8}_[0-9]{4}$' ) $( printf '%s\n' "$rigMembers" | grep -c -x -F -- "$rigLeadKept" )" "0 3 1"
 rigTaken="$( rigGroup AgentsToolsRunGroupBegan "$rigLead Mon_Jan__1_00:00:00_2001" )" ; rigRc=$?
 rigBare="$( rigGroup AgentsToolsRunGroupBegan "$rigLead" )" ; rigRcBare=$?
 rigAssert "the same number kept with another start, as once another process has taken it, and one kept with no start, lead no group of the caller's: rc 1, nothing given" "$rigRc [$rigTaken] $rigRcBare [$rigBare]" "1 [] 1 []"
-rigAssert "control: while the leader lives nothing is left of the group but itself: the three" "$( rigGroup AgentsToolsRunGroupLeft "$rigLead" "$rigMembers" | LC_ALL=C grep -c . )" 3
+rigAssert "control: while the leader lives nothing is left of the group but itself: the three" "$( rigGroup AgentsToolsRunGroupLeft "$rigLead" "$rigMembers" | grep -c . )" 3
 rigProcSignal KILL "$rigLead" ; wait "$rigLead" 2> /dev/null
 rigGone="$( rigGroup AgentsToolsRunGroupBegan "$rigLeadKept" )" ; rigRc=$?
 rigAssert "once the leader has ended the group of its number is nobody's: rc 1, nothing given" "$rigRc [$rigGone]" "1 []"
-rigAssert "what is left of it is the two members that are still themselves" "$( rigGroup AgentsToolsRunGroupLeft "$rigLead" "$rigMembers" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "$rigMembers" | LC_ALL=C awk -v leadPid="$rigLead" '$1 != leadPid { print $1 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+rigAssert "what is left of it is the two members that are still themselves" "$( rigGroup AgentsToolsRunGroupLeft "$rigLead" "$rigMembers" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( printf '%s\n' "$rigMembers" | awk -v leadPid="$rigLead" '$1 != leadPid { print $1 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 : > "$rigTmp/group.pipe"
 rigLeftTurns=50
-while [ "$( rigGroup AgentsToolsRunGroupLeft "$rigLead" "$rigMembers" | LC_ALL=C grep -c . )" -lt 3 ] && [ "$rigLeftTurns" -gt 0 ] ; do "$rigRealSleep" 0.2 ; rigLeftTurns=$(( rigLeftTurns - 1 )) ; done
+while [ "$( rigGroup AgentsToolsRunGroupLeft "$rigLead" "$rigMembers" | grep -c . )" -lt 3 ] && [ "$rigLeftTurns" -gt 0 ] ; do "$rigRealSleep" 0.2 ; rigLeftTurns=$(( rigLeftTurns - 1 )) ; done
 rigLeft="$( rigGroup AgentsToolsRunGroupLeft "$rigLead" "$rigMembers" )"
 rigProcNote $rigLeft ; rigStandIns="$rigStandIns $rigLeft"
 rigAssert "a process a kept member started since is left of the group too: three, one of them no kept member" \
-	"$( printf '%s\n' "$rigLeft" | LC_ALL=C grep -c . ) $( { printf '%s\n' "$rigMembers" | LC_ALL=C awk '{ print $1 ; }' ; printf '=\n%s\n' "$rigLeft" ; } | LC_ALL=C awk '$0 == "=" { leftRead = 1 ; next ; } ! leftRead { wasKept[$0] = 1 ; next ; } ! ( $0 in wasKept ) { notKept++ ; } END { print notKept + 0 ; }' )" "3 1"
+	"$( printf '%s\n' "$rigLeft" | grep -c . ) $( { printf '%s\n' "$rigMembers" | awk '{ print $1 ; }' ; printf '=\n%s\n' "$rigLeft" ; } | awk '$0 == "=" { leftRead = 1 ; next ; } ! leftRead { wasKept[$0] = 1 ; next ; } ! ( $0 in wasKept ) { notKept++ ; } END { print notKept + 0 ; }' )" "3 1"
 rigAssert "kept pids that other processes have taken, each begun at another time, are none of it, and nothing they started is" \
 	"[$( rigGroup AgentsToolsRunGroupLeft "$rigLead" "$( printf '%s\n' "$rigMembers" | LC_ALL=C sed 's/_[0-9]*$/_2001/' )" )]" "[]"
 rigProcSignal KILL $rigLeft
@@ -198,8 +198,8 @@ rigFeedOne(){ ## scenario folder, the request
 rigFeedAnswer(){ ## scenario folder, the request
 	local answerTurns=250 answerName answerPid
 	rigInit ; printf '%s\n' "$2"
-	while ! LC_ALL=C grep -q '"id":2,' "$1/wire" 2> /dev/null && [ "$answerTurns" -gt 0 ] ; do "$rigRealSleep" 0.2 ; answerTurns=$(( answerTurns - 1 )) ; done
-	LC_ALL=C grep -q '"id":2,' "$1/wire" 2> /dev/null || return 0
+	while ! grep -q '"id":2,' "$1/wire" 2> /dev/null && [ "$answerTurns" -gt 0 ] ; do "$rigRealSleep" 0.2 ; answerTurns=$(( answerTurns - 1 )) ; done
+	grep -q '"id":2,' "$1/wire" 2> /dev/null || return 0
 	for answerName in deaf harness watched watch grace ; do
 		answerPid="" ; { IFS= read -r answerPid < "$1/$answerName.pid" ; } 2> /dev/null
 		if [ -z "$answerPid" ] ; then echo none ; elif kill -0 "$answerPid" 2> /dev/null ; then echo runs ; else echo gone ; fi > "$1/$answerName.at-answer"
@@ -231,7 +231,7 @@ rigFeedJob(){ ## scenario folder, kept or taken or bare
 	"$rigRealSleep" 2
 	case "$2" in
 		taken) : > "$1/ps.lie" ;;
-		bare) LC_ALL=C sed 's/ .*//' "$1/pid.kept" > "$jobFile.rig" && mv "$jobFile.rig" "$jobFile" ;;
+		bare) sed 's/ .*//' "$1/pid.kept" > "$jobFile.rig" && mv "$jobFile.rig" "$jobFile" ;;
 	esac
 	printf '%s\n' '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"execute","arguments":{"job":2,"action":"kill"}}}'
 }
@@ -263,7 +263,7 @@ rigServe job-bare           host       plain        7  ""   3  3600 rigFeedJob b
 wait
 
 echo "-- 2a. a served call: answered as before, ended at its bound where it hangs, never by a number another process has taken --"
-rigAssert "control: the stand-in was started by a request handler of the rig's server" "$( LC_ALL=C grep -c -e '--intern-mcp-request' "$rigTmp/served-quick/handler.args" 2> /dev/null || : )" 1
+rigAssert "control: the stand-in was started by a request handler of the rig's server" "$( grep -c -e '--intern-mcp-request' "$rigTmp/served-quick/handler.args" 2> /dev/null || : )" 1
 rigAssert "a served call that comes back is answered with what it printed, as no error" "$( rigBecame served-quick watched ) $( rigSaid served-quick 2 'RIG-TOOL-OUTPUT' ) $( rigIsError served-quick 2 ) $( rigSaid served-quick 2 'timed out' )" "ended-by-itself 1 false 0"
 rigAssert "a served call that does not come back is ended at its bound, and its caller is told, as an error, that it timed out and was asked to end, that whatever is left of it is killed five seconds after, and where its output is kept" \
 	"$( rigBecame served-hangs watched ) $( rigSaid served-hangs 2 '[Read timed out after 3600s and was asked to end; whatever of it is left is killed five seconds after that; partial output above is kept at: ' ) $( rigIsError served-hangs 2 ) $( rigSaid served-hangs 2 'and was killed' )" "ended-before-its-time 1 true 0"
@@ -277,7 +277,7 @@ rigAssert "the number taken between the two ends: the hard one is sent neither t
 	"$( rigBecame served-deaf-taken watched )" "ended-by-itself"
 
 echo "-- 2b. a watchdog whose handler was ended hard: it still ends its call, and what ignored the polite end, the leader gone, by its own pid --"
-rigAssert "control: the handler of each of the two scenarios was ended hard while its call ran" "$( ls "$rigTmp/orphan-deaf/handler.ended-hard" "$rigTmp/orphan-deaf-taken/handler.ended-hard" 2> /dev/null | LC_ALL=C grep -c . )" 2
+rigAssert "control: the handler of each of the two scenarios was ended hard while its call ran" "$( ls "$rigTmp/orphan-deaf/handler.ended-hard" "$rigTmp/orphan-deaf-taken/handler.ended-hard" 2> /dev/null | grep -c . )" 2
 rigAssert "the call is ended at its bound by the watchdog alone, and the member that ignored the polite end is ended by the hard one though its leader is gone" \
 	"$( rigBecame orphan-deaf watched ) $( rigBecame orphan-deaf deaf )" "ended-before-its-time ended-before-its-time"
 rigAssert "control: the watchdog asked when the leader began before the hard end, found it gone, and asked of the members it had kept" "$( rigReadings orphan-deaf-taken )" 6
@@ -296,7 +296,7 @@ echo "-- 2d. its handler alive: a watchdog that has fired is left to finish, one
 rigAt(){ ## scenario, name of a process (deaf, harness, watched, watch, grace) -- whether it ran when the answer was on the wire: runs, gone, none
 	cat "$rigTmp/$1/$2.at-answer" 2> /dev/null || printf 'no-answer'
 }
-rigAssert "control: the watchdog of each call that came back in time had begun the wait for its bound" "$( rigAt served-in-time watch | LC_ALL=C grep -c -v -x -e none -e no-answer ) $( rigAt script-in-time watch | LC_ALL=C grep -c -v -x -e none -e no-answer )" "1 1"
+rigAssert "control: the watchdog of each call that came back in time had begun the wait for its bound" "$( rigAt served-in-time watch | grep -c -v -x -e none -e no-answer ) $( rigAt script-in-time watch | grep -c -v -x -e none -e no-answer )" "1 1"
 rigAssert "a served call that comes back in time is answered as before, and when its answer is out nothing of its watchdog is left" \
 	"$( rigBecame served-in-time watched ) $( rigSaid served-in-time 2 'RIG-TOOL-OUTPUT' ) $( rigIsError served-in-time 2 ) $( rigSaid served-in-time 2 'timed out' ) watchdog-$( rigAt served-in-time watch )" "ended-by-itself 1 false 0 watchdog-gone"
 rigAssert "a script that comes back in time is answered as before, and when its answer is out nothing of its watchdog is left" \
@@ -311,7 +311,7 @@ rigAssert "a script that ignores the polite end: the caller is answered while it
 	"script-$( rigAt script-deaf watched ) watchdog-$( rigAt script-deaf grace ) $( rigSaid script-deaf 2 '[timed out after 2s and was asked to end; whatever of it is left is killed five seconds after that; partial output above is kept at: ' ) $( rigBecame script-deaf watched )" "script-runs watchdog-runs 1 ended-before-its-time"
 
 echo "-- 3. the kill action of a job: by the group, only while its leader is still the process its pid file names --"
-rigJobPid="$( LC_ALL=C sed 's/ .*//' "$rigTmp/job-kept/pid.kept" 2> /dev/null )"
+rigJobPid="$( sed 's/ .*//' "$rigTmp/job-kept/pid.kept" 2> /dev/null )"
 rigAssert "the pid file of a job holds one line, its pid and when it began, as the tooling keeps a process" "$( LC_ALL=C grep -c -E '^[0-9]+ [A-Z][a-z]{2}_[A-Z][a-z]{2}_[0-9]{1,2}_[0-9:]{8}_[0-9]{4}$' "$rigTmp/job-kept/pid.kept" 2> /dev/null || : ) $( wc -l < "$rigTmp/job-kept/pid.kept" 2> /dev/null | LC_ALL=C tr -d ' ' )" "1 1"
 rigAssert "the start names the pid alone, and a poll says that the job runs, by that pid" "$( rigSaid job-kept 2 "[job 2 started, pid $rigJobPid]" ) $( rigSaid job-kept 3 "[job 2: still running, pid $rigJobPid -- poll again for more]" )" "1 1"
 rigAssert "a running job is killed as a group, its leader still the process the file names: the caller is told, and the job is ended" \
@@ -323,7 +323,7 @@ rigAssert "a pid file with no start, as jobs were kept before: nothing is signal
 
 echo "-- the request keeps each process it ends by the one reading the tooling keeps a process by --"
 rigAssert "the include probes no call by its number before it ends a group, both watchdogs are the one function, each handler ends its watchdog only where that has not fired, and a job is kept and read with when it began through AgentsToolsRunProcessesBegan" \
-	"$( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | LC_ALL=C grep -c -e 'kill -0 "\$mcpCmdPid"' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | LC_ALL=C grep -c -e '^[[:space:]]*AgentsMcpCallWatch "\$mcp[A-Za-z]*" "\$mcpCmdPid" "\$mcpKillFile" 3>&- &$' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | LC_ALL=C grep -c -x -e '[[:space:]]*if \[ ! -f "\$mcpKillFile" \] ; then' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | LC_ALL=C grep -c -F '"$mcpJobPid" | AgentsToolsRunProcessesBegan' )" "0 2 3 2"
+	"$( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | grep -c -e 'kill -0 "\$mcpCmdPid"' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | LC_ALL=C grep -c -e '^[[:space:]]*AgentsMcpCallWatch "\$mcp[A-Za-z]*" "\$mcpCmdPid" "\$mcpKillFile" 3>&- &$' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | grep -c -x -e '[[:space:]]*if \[ ! -f "\$mcpKillFile" \] ; then' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | grep -c -F '"$mcpJobPid" | AgentsToolsRunProcessesBegan' )" "0 2 3 2"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MCP CALL WATCHDOG CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

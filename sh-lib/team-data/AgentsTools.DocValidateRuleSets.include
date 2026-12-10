@@ -222,7 +222,7 @@ AgentsToolsDocValidateRoutine(){ ## file, file as shown
 		routineIncFile="$( AgentsToolsSpawnRoutineResolve "$routineIncName" 2> /dev/null )" || :
 		if [ -z "$routineIncFile" ] || [ ! -f "$routineIncFile" ] ; then
 			AgentsToolsDocValidateRow "$routineShown" "$routineIncludesLine" includes "includes: $routineIncName names no one routine"
-		elif ! LC_ALL=C grep -q -x -F -- "# $routineIncSection" "$routineIncFile" ; then
+		elif ! grep -q -x -F -- "# $routineIncSection" "$routineIncFile" ; then
 			AgentsToolsDocValidateRow "$routineShown" "$routineIncludesLine" includes "includes: $routineIncName has no section $routineIncSection"
 		fi
 	done
@@ -408,7 +408,7 @@ AgentsToolsDocValidateSelfCheck(){ ## file, file as shown, the document's path (
 						## the registered names, one a line; a name carrying @<workspace> also bare
 						selfPlaces="$(
 							type LocalToolsPlacesMergedText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" || exit 1
-							LocalToolsPlacesMergedText "${MMDAPP%/}" quiet 2> /dev/null | LC_ALL=C awk -F'\t' '{ shownName = $1 ; sub( /@.*$/, "", shownName ) ; print shownName ; print $1 ; }'
+							LocalToolsPlacesMergedText "${MMDAPP%/}" quiet 2> /dev/null | awk -F'\t' '{ shownName = $1 ; sub( /@.*$/, "", shownName ) ; print shownName ; print $1 ; }'
 						)"
 						selfPlacesRead="yes"
 					fi
@@ -426,7 +426,7 @@ AgentsToolsDocValidateSelfCheck(){ ## file, file as shown, the document's path (
 					fi
 					[ -f "$selfFound" ] || continue
 					## The name is read as words: marks of bold and code, and where the line breaks, are no part of it.
-					if [ "$selfFlatFile" != "$selfFound" ] ; then selfFlatText="$( LC_ALL=C awk '{ gsub(/[`*]/, "") ; flatText = ( flatText == "" ? $0 : flatText " " $0 ) ; } END { gsub(/[ \t]+/, " ", flatText) ; print flatText " " ; }' "$selfFound" )" ; selfFlatFile="$selfFound" ; fi
+					if [ "$selfFlatFile" != "$selfFound" ] ; then selfFlatText="$( awk '{ gsub(/[`*]/, "") ; flatText = ( flatText == "" ? $0 : flatText " " $0 ) ; } END { gsub(/[ \t]+/, " ", flatText) ; print flatText " " ; }' "$selfFound" )" ; selfFlatFile="$selfFound" ; fi
 					selfFlatName=${selfName//\`/} ; selfFlatName=${selfFlatName//\*/}
 					while [[ "$selfFlatName" == *"  "* ]] ; do selfFlatName=${selfFlatName//  / } ; done
 					case "$selfFlatText" in
@@ -461,7 +461,7 @@ AgentsToolsDocValidateEpic(){ ## file, file as shown, the document's path (empty
 				MOVED)
 					[ -n "$epicDir" ] || continue
 					if [ ! -f "$epicDir/$epicRule" ] ; then printf '%s\t%s\t%s\n' "$epicLine" report-epic-moved "the epic $epicRule is not beside this one"
-					elif ! LC_ALL=C grep -q -F "## $epicText " "$epicDir/$epicRule" ; then printf '%s\t%s\t%s\n' "$epicLine" report-epic-moved "the section $epicText is not in $epicRule"
+					elif ! grep -q -F "## $epicText " "$epicDir/$epicRule" ; then printf '%s\t%s\t%s\n' "$epicLine" report-epic-moved "the section $epicText is not in $epicRule"
 					fi
 				;;
 			esac

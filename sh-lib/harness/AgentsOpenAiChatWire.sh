@@ -297,7 +297,7 @@ AgentsWireStreamConsume(){
 				printf '%s' "${streamPart//[$'\033'$'\r'$'\b']/ }" >&2
 			;;
 		esac
-	done < <( agentsWireStreamScratch="$harnessScratch" agentsWireStreamSeen="$streamSeen" agentsWireStreamFlags="$-" LC_ALL=C awk \
+	done < <( agentsWireStreamScratch="$harnessScratch" agentsWireStreamSeen="$streamSeen" agentsWireStreamFlags="$-" awk \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsProgressLineSafe.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatStream.awk" )

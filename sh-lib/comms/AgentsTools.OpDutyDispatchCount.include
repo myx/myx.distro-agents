@@ -10,7 +10,7 @@ shift
 local countStore
 for countStore in "$MMDAPP/.local/agents/schedule/duty-dispatch"/* ; do
 	[ -s "$countStore" ] || continue
-	LC_ALL=C awk -F'\t' -v OFS='\t' -v dispatcherName="${countStore##*/}" '
+	awk -F'\t' -v OFS='\t' -v dispatcherName="${countStore##*/}" '
 		{ countKey = $6 OFS dispatcherName OFS $3 ; sentCount[countKey]++ ; if ( $5 ~ /^answered / ) answeredCount[countKey]++ ; if ( !( countKey in keySeen ) ) { keySeen[countKey] = 1 ; keyOrder[++keyCount] = countKey } }
 		END { for ( keyAt = 1 ; keyAt <= keyCount ; keyAt++ ) print keyOrder[keyAt], sentCount[keyOrder[keyAt]], answeredCount[keyOrder[keyAt]] + 0 }' "$countStore" || { set +e ; return 1 ; }
 done

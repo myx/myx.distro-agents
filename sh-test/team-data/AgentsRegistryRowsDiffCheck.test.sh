@@ -83,7 +83,7 @@ rigCompare(){ ## label, workspace, data root
 		cmpOldSecs="$( rigRun "AgentsToolsRegistryLegacy${cmpKind}Rows" "$2" "$3" "$cmpOld" )"
 		cmpNewSecs="$( rigRun "AgentsToolsRegistry${cmpKind}Rows" "$2" "$3" "$cmpNew" )"
 		if cmp -s "$cmpOld" "$cmpNew" && cmp -s "$cmpOld.err" "$cmpNew.err" ; then
-			rigAssert "$1: $cmpKind rows byte-identical ($( LC_ALL=C awk 'END { print NR + 0 ; }' "$cmpNew" ) rows; old ${cmpOldSecs}s, new ${cmpNewSecs}s)" same same
+			rigAssert "$1: $cmpKind rows byte-identical ($( awk 'END { print NR + 0 ; }' "$cmpNew" ) rows; old ${cmpOldSecs}s, new ${cmpNewSecs}s)" same same
 		else
 			rigAssert "$1: $cmpKind rows byte-identical" "$( diff "$cmpOld" "$cmpNew" | sed -n '1,20p' ; diff "$cmpOld.err" "$cmpNew.err" | sed -n '1,5p' )" same
 		fi
@@ -231,7 +231,7 @@ rigAssert "an empty sandbox is a no-session-record row" "$( grep -c '^s-empty - 
 rigAssert "a record's tracking-name carries to later records of its sandbox" "$( grep -c '^renamed-x ' "$rigNewRows" )" 5
 rigAssert "the unreadable record is a row of dashes" "$( grep -c '^s-unread - - - - - - - - - - - - - - - -$' "$rigNewRows" )" 1
 rigAssert "the crafted store reaches the state of a session: the two last columns of its row hold it, also for an id with a backslash, and a file that names no state gives - in both" \
-	"$( LC_ALL=C awk '$2 == "s1" { print $15, $16 ; }' "$rigNewRows" ) / $( LC_ALL=C awk '$2 == "bs\\x" { print $15, $16 ; }' "$rigNewRows" ) / $( LC_ALL=C awk '$2 == "s2" { print $15, $16 ; }' "$rigNewRows" )" "running 2026-10-13_10:21_+0300 / finished 2026-10-13_11:00_+0300 / - -"
+	"$( awk '$2 == "s1" { print $15, $16 ; }' "$rigNewRows" ) / $( awk '$2 == "bs\\x" { print $15, $16 ; }' "$rigNewRows" ) / $( awk '$2 == "s2" { print $15, $16 ; }' "$rigNewRows" )" "running 2026-10-13_10:21_+0300 / finished 2026-10-13_11:00_+0300 / - -"
 
 rigRenderCompare "crafted stores" "$rigWs" "$rigData" s4
 
@@ -338,25 +338,25 @@ rigRenderCompare "state-derivation store, MDAT_DATA_ROOT unset" "$rigRWs" "" 100
 rigRenderOut="$rigTmp/render.state"
 rigRender AgentsToolsRegistryRenderSpawnedSessions "$rigRWs" "$rigRData" "$rigRenderOut" agents "" "" > /dev/null
 rigStateOf(){ ## tracking name -- the last column of its first row
-	LC_ALL=C awk -v wantTracking="$1" '$1 == wantTracking && NF == 13 { print $13 ; exit ; }' "$rigRenderOut"
+	awk -v wantTracking="$1" '$1 == wantTracking && NF == 13 { print $13 ; exit ; }' "$rigRenderOut"
 }
 rigAssert "a closed status is finished" "$( rigStateOf r-finished-3 )" finished
 rigAssert "a status that failed is failed, whatever its host" "$( rigStateOf r-finished-2 )" failed
 rigAssert "a live spawn is thinking" "$( rigStateOf r-running )" thinking
 rigLiveOf(){ ## tracking name -- the live column of its first row
-	LC_ALL=C awk -v wantTracking="$1" '$1 == wantTracking && NF == 13 { print $12 ; exit ; }' "$rigRenderOut"
+	awk -v wantTracking="$1" '$1 == wantTracking && NF == 13 { print $12 ; exit ; }' "$rigRenderOut"
 }
 rigAssert "another host reads remote, and unclosed" "$( rigLiveOf r-foreign ):$( rigStateOf r-foreign )" "remote:unclosed"
 rigAssert "a live run is running by its own --session-id word, whatever else is on its line" "$( rigLiveOf r-running )" running
 rigAssert "and by its own --resume word" "$( rigLiveOf r-resumed ):$( rigStateOf r-resumed )" "running:thinking"
 rigAssert "a run resumed from another session and forked is running under its own id, and the session it forks from is not" "$( rigLiveOf r-forked ):$( rigLiveOf r-forked-from )" "running:gone"
 rigAssert "a founding spawn whose process is gone is not running, though another participant's command line holds its session folder path, and a joiner's spawn proxy names its session" \
-	"$( rigLiveOf r-founder ):$( rigStateOf r-founder ):$( LC_ALL=C grep -c -F -- "spawned/$rigFounder/input" "$rigTmp/ps.list" ):$( LC_ALL=C grep -c -F -- "--intern-op-agent-spawn-proxy rig-member --dispatch-doc:create --session-id $rigFounder" "$rigTmp/ps.list" )" "gone:unclosed:1:1"
+	"$( rigLiveOf r-founder ):$( rigStateOf r-founder ):$( grep -c -F -- "spawned/$rigFounder/input" "$rigTmp/ps.list" ):$( grep -c -F -- "--intern-op-agent-spawn-proxy rig-member --dispatch-doc:create --session-id $rigFounder" "$rigTmp/ps.list" )" "gone:unclosed:1:1"
 rigAssert "an id quoted in another run's brief, even after the words --session-id, is no run" "$( rigLiveOf r-quoted )" gone
 rigAssert "the value is matched whole: a spawn id that is only the start of a longer one is no run" "$( rigLiveOf r-run-prefix )" gone
 rigAssert "a live run of a CLI that is given no session word is running, by the process its record names" "$( rigLiveOf r-noword-live ):$( rigStateOf r-noword-live )" "running:thinking"
 rigAssert "one whose recorded process is gone is not running" "$( rigLiveOf r-noword-dead ):$( rigStateOf r-noword-dead )" "gone:unclosed"
-rigAssert "a pid taken again by another process, started at another time, is not taken for the run" "$( rigLiveOf r-noword-reused ):$( LC_ALL=C grep -c '^9000003 ' "$rigTmp/ps.list" )" "gone:1"
+rigAssert "a pid taken again by another process, started at another time, is not taken for the run" "$( rigLiveOf r-noword-reused ):$( grep -c '^9000003 ' "$rigTmp/ps.list" )" "gone:1"
 rigAssert "a closed record is finished, whatever process it names" "$( rigStateOf r-noword-closed )" finished
 rigAssert "a spawn id with a backslash is matched literally" "$( rigLiveOf r-run-backslash )" running
 rigAssert "a spawn id with pattern characters is matched literally" "$( rigLiveOf r-run-meta )" running
@@ -364,13 +364,13 @@ rigAssert "a ? in a spawn id matches only itself" "$( rigLiveOf r-run-meta-miss 
 rigAssert "an open ask leaves the run unclosed: a run with no live process never reads waiting (sketch 5.4)" "$( rigStateOf r-open-ask )" unclosed
 rigAssert "a received ask is unclosed" "$( rigStateOf r-closed-ask )" unclosed
 rigAssert "a blocked board item leaves it unclosed too" "$( rigStateOf r-board )" unclosed
-rigAssert "the open-ask set is still answered for a caller that asks it: awk's numeric == holds, the session 100 against an ask for session 1e2" "$( ( MMDAPP="$rigRWs" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Registries.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryTeamMembers.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryMemberNames.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistrySpawnedSessions.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingReplies.include; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingRepliesRows.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcesses.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunState.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunLeft.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunRecords.include ; AgentsToolsRegistryPendingOpenSessions "$MMDAPP/.local/agents/spawned-sessions.registry" ) | LC_ALL=C grep -c -x -F -e 100 )" 1
+rigAssert "the open-ask set is still answered for a caller that asks it: awk's numeric == holds, the session 100 against an ask for session 1e2" "$( ( MMDAPP="$rigRWs" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Registries.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryTeamMembers.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryMemberNames.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistrySpawnedSessions.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingReplies.include; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingRepliesRows.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcesses.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunState.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunLeft.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunRecords.include ; AgentsToolsRegistryPendingOpenSessions "$MMDAPP/.local/agents/spawned-sessions.registry" ) | grep -c -x -F -e 100 )" 1
 rigAssert "a backslash id goes through the function itself" "$( rigStateOf r-backslash )" "$( ( MMDAPP="$rigRWs" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Registries.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryTeamMembers.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryMemberNames.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistrySpawnedSessions.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingReplies.include; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingRepliesRows.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcesses.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunState.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunLeft.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunRecords.include ; AgentsToolsRunDeriveState started no-process 'bs\x' ) )"
 rigAssert "a prefix of an open id is not open" "$( rigStateOf r-prefix )" unclosed
 rigAssert "the ask of a run that joined a session is an ask of that session, and that run is unclosed like any other with no live process" "$( rigStateOf r-cow-joined )" unclosed
 rigAssert "and the session's other runs are unclosed too" "$( rigStateOf r-cow-founder ):$( rigStateOf r-cow-mate )" "unclosed:unclosed"
 rigAssert "a session of which nobody asked is not" "$( rigStateOf r-cow-other )" unclosed
-rigAssert "a row with no spawn id is not matched by an ask with no session id" "$( rigStateOf r-nospawn-quiet ):$( LC_ALL=C awk '$3 == "-" && $5 == "reply-pending" { openDash++ ; } END { print openDash + 0 ; }' "$rigRWs/.local/agents/pending-replies.registry" )" "unclosed:1"
+rigAssert "a row with no spawn id is not matched by an ask with no session id" "$( rigStateOf r-nospawn-quiet ):$( awk '$3 == "-" && $5 == "reply-pending" { openDash++ ; } END { print openDash + 0 ; }' "$rigRWs/.local/agents/pending-replies.registry" )" "unclosed:1"
 rigAssert "asked of one session alone, the function answers the same" "$( ( MMDAPP="$rigRWs" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Registries.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryTeamMembers.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryMemberNames.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistrySpawnedSessions.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingReplies.include; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingRepliesRows.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcesses.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunState.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunLeft.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunRecords.include ; AgentsToolsRegistryPendingSessionOpen "s-cow-$$" && printf open || printf none ; AgentsToolsRegistryPendingSessionOpen "s-cow-other-$$" && printf :open || printf :none ; AgentsToolsRegistryPendingSessionOpen s-quiet && printf :open || printf :none ) )" "open:none:none"
 : > "$rigTmp/ps.list" ; : > "$rigTmp/ps.started"
 
@@ -384,20 +384,20 @@ printf -- '---\nsession-id: sd-live\nspawn-id: %s\nhost: %s\nowner: o\nstatus: s
 printf -- '---\nsession-id: sd-named\nspawn-id: pd-named\nhost: elsewhere\nowner: o\nstatus: spawn-failed\nworkspace: wsd\nsession-comment: daily of Monday\n---\n' > "$rigDSp/d-named/pd-named.spawn.md"
 rigRun AgentsToolsRegistrySpawnedSessionsRows "$rigDWs" "" "$rigTmp/dated.rows" > /dev/null
 rigDatedRow(){ ## tracking name -- its row of the rows function, whole
-	LC_ALL=C awk -v wantTracking="$1" '$1 == wantTracking { print ; exit ; }' "$rigTmp/dated.rows"
+	awk -v wantTracking="$1" '$1 == wantTracking { print ; exit ; }' "$rigTmp/dated.rows"
 }
 rigAssert "a row of a closed run carries both dates after workspace, each with _ where the record has a space" "$( rigDatedRow d-closed )" "d-closed sd-closed - elsewhere o spawn-succeeded - pd-closed - - wsd 2026-10-12_16:57_+0300 2026-10-12_17:40_+0300 - - - -"
 rigAssert "a row of a running run carries its start date, and - for the closing date" "$( rigDatedRow d-live )" "d-live sd-live - $rigHost o spawn-started - $rigDLive - - wsd 2026-10-13_09:05_+0300 - - - - -"
 rigAssert "the row of an empty sandbox reads no-session-record, with - in each of the three new columns" "$( rigDatedRow d-empty )" "d-empty - - - - no-session-record - - - - - - - - - - -"
-rigAssert "a row carries the comment of its session in the last column, and a record with none gives -" "$( rigDatedRow d-named | LC_ALL=C awk '{ print $12, $13, $14 ; }' ) / $( rigDatedRow d-live | LC_ALL=C awk '{ print $14 ; }' )" "- - daily_of_Monday / -"
+rigAssert "a row carries the comment of its session in the last column, and a record with none gives -" "$( rigDatedRow d-named | awk '{ print $12, $13, $14 ; }' ) / $( rigDatedRow d-live | awk '{ print $14 ; }' )" "- - daily_of_Monday / -"
 ## The render rebuilds the registry with its new columns and still prints thirteen, which a reader counts.
 printf '900011 claude --verbose --session-id %s --agent rig-member the brief\n' "$rigDLive" > "$rigTmp/ps.list"
 rigRender AgentsToolsRegistryRenderSpawnedSessions "$rigDWs" "" "$rigTmp/dated.render" agents "" "" > /dev/null
 rigDatedWhole(){ ## -- the rows of the registry file as it lies, and how many of them have seventeen columns
-	LC_ALL=C awk 'NF == 17 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigDWs/.local/agents/spawned-sessions.registry" 2> /dev/null
+	awk 'NF == 17 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigDWs/.local/agents/spawned-sessions.registry" 2> /dev/null
 }
 rigAssert "the registry file the render rebuilt has its new columns: seventeen in each of its four rows" "$( rigDatedWhole )" "4:4"
-rigAssert "the render still prints thirteen columns for each of them, live and state last" "$( LC_ALL=C awk '$1 ~ /^d-/ { rowCount++ ; if ( NF == 13 ) thirteenCount++ ; } END { print rowCount + 0 ":" thirteenCount + 0 ; }' "$rigTmp/dated.render" ) $( LC_ALL=C awk '$1 == "d-closed" || $1 == "d-live" { printf "%s %s %s ", $11, $12, $13 ; }' "$rigTmp/dated.render" )" "4:4 wsd remote finished wsd running thinking "
+rigAssert "the render still prints thirteen columns for each of them, live and state last" "$( awk '$1 ~ /^d-/ { rowCount++ ; if ( NF == 13 ) thirteenCount++ ; } END { print rowCount + 0 ":" thirteenCount + 0 ; }' "$rigTmp/dated.render" ) $( awk '$1 == "d-closed" || $1 == "d-live" { printf "%s %s %s ", $11, $12, $13 ; }' "$rigTmp/dated.render" )" "4:4 wsd remote finished wsd running thinking "
 rigAssert "a reader that counts thirteen columns still finds its rows: over that file, the collect of ended asks names the session of the live run as running" \
 	"$( ( MMDAPP="$rigDWs" ; unset MDAT_DATA_ROOT ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.PendingReplyCollect.include ; AgentsToolsPendingReplySessionsRunning ) 2> /dev/null | LC_ALL=C tr -d ' ' ) $( rigDatedWhole )" "sd-live 4:4"
 : > "$rigTmp/ps.list"
@@ -417,14 +417,14 @@ rigStatedFile(){ ## session id, the text of its state file
 	mkdir -p "$rigSSt/$1/control" && printf '%s' "$2" > "$rigSSt/$1/control/state"
 }
 rigStatedRow(){ ## tracking name -- its row of the rows function, whole
-	LC_ALL=C awk -v wantTracking="$1" '$1 == wantTracking { print ; exit ; }' "$rigTmp/stated.rows"
+	awk -v wantTracking="$1" '$1 == wantTracking { print ; exit ; }' "$rigTmp/stated.rows"
 }
 rigStatedRebuild(){ ## -- the rebuild of the registry file of this store; prints its rc and how many lines it said on stderr
 	( MMDAPP="$rigSWs" ; unset MDAT_DATA_ROOT ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Registries.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryTeamMembers.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryMemberNames.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistrySpawnedSessions.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingReplies.include; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingRepliesRows.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcesses.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunState.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunLeft.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunRecords.include ; AgentsToolsRegistrySpawnedSessionsRebuild ) > /dev/null 2> "$rigTmp/stated.rebuild.err"
-	printf '%s:%s\n' "$?" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/stated.rebuild.err" )"
+	printf '%s:%s\n' "$?" "$( awk 'END { print NR + 0 ; }' "$rigTmp/stated.rebuild.err" )"
 }
 rigStatedOf(){ ## session id -- the two last columns of each of its rows in the registry file as it lies, a row a word pair
-	LC_ALL=C awk -v wantSession="$1" '$2 == wantSession { printf "%s%s %s", ( saidCount++ ? " | " : "" ), $15, $16 ; }' "$rigSReg" 2> /dev/null
+	awk -v wantSession="$1" '$2 == wantSession { printf "%s%s %s", ( saidCount++ ? " | " : "" ), $15, $16 ; }' "$rigSReg" 2> /dev/null
 }
 ## States: kept, none, an unknown word, and files that give none (bad, blank, unreadable, a folder).
 rigStatedRec t-founder "$rigSLive" st-run "$rigSLive" "$rigHost" spawn-started
@@ -444,23 +444,23 @@ chmod 000 "$rigSSt/st-unread/control/state"
 mkdir -p "$rigSSt/st-folder/control/state"
 rigRun AgentsToolsRegistrySpawnedSessionsRows "$rigSWs" "" "$rigTmp/stated.rows" > /dev/null
 rigAssert "a row carries the state of its session in the two last columns, the date with _ where the file has a space" "$( rigStatedRow t-founder )" "t-founder st-run - $rigHost o spawn-started - $rigSLive - - wss 2026-10-13_10:00_+0300 - stated_one running 2026-10-13_10:21_+0300 -"
-rigAssert "every row of that session carries the same two: the row of its other run too" "$( rigStatedRow t-member | LC_ALL=C awk '{ print NF, $15, $16 ; }' )" "17 running 2026-10-13_10:21_+0300"
-rigAssert "a session that never had a control thread has - in both columns, and so has the row of an empty sandbox" "$( rigStatedRow t-none | LC_ALL=C awk '{ print NF, $15, $16 ; }' ) / $( rigStatedRow t-empty )" "17 - - / t-empty - - - - no-session-record - - - - - - - - - - -"
-rigAssert "the word is taken as the file holds it, whatever state it names: one a later task writes is stored as it stands" "$( rigStatedRow t-word | LC_ALL=C awk '{ print NF, $15, $16 ; }' )" "17 member-dead 2026-10-13_10:30_+0300"
+rigAssert "every row of that session carries the same two: the row of its other run too" "$( rigStatedRow t-member | awk '{ print NF, $15, $16 ; }' )" "17 running 2026-10-13_10:21_+0300"
+rigAssert "a session that never had a control thread has - in both columns, and so has the row of an empty sandbox" "$( rigStatedRow t-none | awk '{ print NF, $15, $16 ; }' ) / $( rigStatedRow t-empty )" "17 - - / t-empty - - - - no-session-record - - - - - - - - - - -"
+rigAssert "the word is taken as the file holds it, whatever state it names: one a later task writes is stored as it stands" "$( rigStatedRow t-word | awk '{ print NF, $15, $16 ; }' )" "17 member-dead 2026-10-13_10:30_+0300"
 rigAssert "a state file that cannot be read gives - in both: a word that is no state, no word at all, a file that cannot be opened, a folder in its place" \
-	"$( for rigStatedBad in t-bad t-blank t-unread t-folder ; do rigStatedRow "$rigStatedBad" | LC_ALL=C awk '{ printf "%s:%s:%s ", NF, $15, $16 ; }' ; done )" "17:-:- 17:-:- 17:-:- 17:-:- "
-rigAssert "and the rows function said nothing of them on standard error" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/stated.rows.err" )" "0"
-rigAssert "the rebuild does not fail over them: it ends 0 and says nothing, and the file has seventeen columns in each of its nine rows" "$( rigStatedRebuild ) $( LC_ALL=C awk 'NF == 17 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigSReg" 2> /dev/null )" "0:0 9:9"
+	"$( for rigStatedBad in t-bad t-blank t-unread t-folder ; do rigStatedRow "$rigStatedBad" | awk '{ printf "%s:%s:%s ", NF, $15, $16 ; }' ; done )" "17:-:- 17:-:- 17:-:- 17:-:- "
+rigAssert "and the rows function said nothing of them on standard error" "$( awk 'END { print NR + 0 ; }' "$rigTmp/stated.rows.err" )" "0"
+rigAssert "the rebuild does not fail over them: it ends 0 and says nothing, and the file has seventeen columns in each of its nine rows" "$( rigStatedRebuild ) $( awk 'NF == 17 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigSReg" 2> /dev/null )" "0:0 9:9"
 ## The registry stores the state at its rebuild: a state that moves is in the file after the next one.
 rigAssert "control: the registry file holds the state its rebuild read, in each row of the session" "$( rigStatedOf st-run )" "running 2026-10-13_10:21_+0300 | running 2026-10-13_10:21_+0300"
 rigStatedFile st-run "$( printf 'state: finished\nstate-at: 2026-10-13 10:58 +0300\nreason: no run of the session is alive and every record of it is closed' )"$'\n'
-rigAssert "the state file moves to finished, and the registry file as it lies still holds running" "$( LC_ALL=C sed -n 's/^state: //p' "$rigSSt/st-run/control/state" ) / $( rigStatedOf st-run )" "finished / running 2026-10-13_10:21_+0300 | running 2026-10-13_10:21_+0300"
+rigAssert "the state file moves to finished, and the registry file as it lies still holds running" "$( sed -n 's/^state: //p' "$rigSSt/st-run/control/state" ) / $( rigStatedOf st-run )" "finished / running 2026-10-13_10:21_+0300 | running 2026-10-13_10:21_+0300"
 rigAssert "after the next rebuild it holds finished, with the new date" "$( rigStatedRebuild ) $( rigStatedOf st-run )" "0:0 finished 2026-10-13_10:58_+0300 | finished 2026-10-13_10:58_+0300"
 ## Only a caller that asks for the wider row gets it.
 rigStatedAwk(){ ## the count of columns asked for ("" for none) -- how many columns each row of the two records and the empty sandbox has, and the last column of the first
 	printf 'T%s\nDt-founder\nS%s\nDt-member\nS%s\nDt-empty\nE\n' "$rigSSt/st-run/control/state" "$rigSSp/t-founder/$rigSLive.spawn.md" "$rigSSp/t-member/pt-member.spawn.md" \
 		| LC_ALL=C awk -v registryRows=spawned ${1:+-v registryColumns="$1"} -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsRegistryHeaderRows.awk \
-		| LC_ALL=C awk '{ printf "%s ", NF ; } NR == 1 { lastColumn = $NF ; } END { print lastColumn ; }'
+		| awk '{ printf "%s ", NF ; } NR == 1 { lastColumn = $NF ; } END { print lastColumn ; }'
 }
 rigAssert "a caller that asks for fourteen columns still gets fourteen, and no state: the comment of the session is its last column" "$( rigStatedAwk 14 )" "14 14 14 stated_one"
 rigAssert "a caller that names no count still gets its eleven" "$( rigStatedAwk "" )" "11 11 11 wss"
@@ -470,15 +470,15 @@ printf '900021 claude --verbose --session-id %s --agent rig-member the brief\n' 
 rigStatedMeasured(){ ## the stored columns the caller counts ("" for none) -- the words of each measured row of the session, and the two last of the first
 	( MMDAPP="$rigSWs" ; unset MDAT_DATA_ROOT ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Registries.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryTeamMembers.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryMemberNames.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistrySpawnedSessions.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingReplies.include; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RegistryPendingRepliesRows.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcesses.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunState.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunLeft.include ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunRecords.include ; measuredRows="" ; measuredDated="" ; measuredAny=""
 		AgentsToolsRegistryMeasureRows "$rigSReg" "$rigHost" st-run ${1:+"$1"} ; printf '%s' "$measuredDated" ) 2> /dev/null \
-		| LC_ALL=C awk '{ printf "%s ", NF ; } NR == 1 { lastColumns = $( NF - 1 ) " " $NF ; } END { print lastColumns ; }'
+		| awk '{ printf "%s ", NF ; } NR == 1 { lastColumns = $( NF - 1 ) " " $NF ; } END { print lastColumns ; }'
 }
 rigAssert "a reader of the measured rows that names no count still gets sixteen words a row, the comment last" "$( rigStatedMeasured "" )" "16 16 - stated_one"
 rigAssert "and one that names sixteen stored columns gets eighteen, the stored state and its date last" "$( rigStatedMeasured 16 )" "18 18 finished 2026-10-13_10:58_+0300"
 rigRender AgentsToolsRegistryRenderSpawnedSessions "$rigSWs" "" "$rigTmp/stated.render" agents "" "" > /dev/null
 rigAssert "the render prints thirteen columns with the state stored, live and state last, as before" \
-	"$( LC_ALL=C awk '$1 ~ /^t-/ { rowCount++ ; if ( NF == 13 ) thirteenCount++ ; } END { print rowCount + 0 ":" thirteenCount + 0 ; }' "$rigTmp/stated.render" ) $( LC_ALL=C awk '$1 == "t-founder" || $1 == "t-member" { printf "%s %s %s ", $11, $12, $13 ; }' "$rigTmp/stated.render" )$( LC_ALL=C awk 'NF == 17 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigSReg" 2> /dev/null )" "9:9 wss running thinking wss gone finished 9:9"
+	"$( awk '$1 ~ /^t-/ { rowCount++ ; if ( NF == 13 ) thirteenCount++ ; } END { print rowCount + 0 ":" thirteenCount + 0 ; }' "$rigTmp/stated.render" ) $( awk '$1 == "t-founder" || $1 == "t-member" { printf "%s %s %s ", $11, $12, $13 ; }' "$rigTmp/stated.render" )$( awk 'NF == 17 { wholeCount++ ; } END { print NR ":" wholeCount + 0 ; }' "$rigSReg" 2> /dev/null )" "9:9 wss running thinking wss gone finished 9:9"
 rigAssert "a reader that counts thirteen columns finds its rows with the state stored: over that file, the collect of ended asks names the session of the live run as running" \
-	"$( ( MMDAPP="$rigSWs" ; unset MDAT_DATA_ROOT ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.PendingReplyCollect.include ; AgentsToolsPendingReplySessionsRunning ) 2> /dev/null | LC_ALL=C tr -s ' ' '\n' | LC_ALL=C grep -c -x -F -- 'st-run' ) $( rigStatedOf st-run )" "1 finished 2026-10-13_10:58_+0300 | finished 2026-10-13_10:58_+0300"
+	"$( ( MMDAPP="$rigSWs" ; unset MDAT_DATA_ROOT ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.PendingReplyCollect.include ; AgentsToolsPendingReplySessionsRunning ) 2> /dev/null | LC_ALL=C tr -s ' ' '\n' | grep -c -x -F -- 'st-run' ) $( rigStatedOf st-run )" "1 finished 2026-10-13_10:58_+0300 | finished 2026-10-13_10:58_+0300"
 : > "$rigTmp/ps.list"
 
 ## --- a copy of a live workspace's stores ---
@@ -486,7 +486,7 @@ if [ -n "$rigLiveFrom" ] ; then
 	rigLiveWs="$rigTmp/live/ws"
 	rigLiveData="$rigTmp/live/data"
 	rigCopyHead(){ ## source file, target file -- up to and including the closing ---
-		LC_ALL=C awk '{ print ; } $0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; }' "$1" > "$2" 2>/dev/null || :
+		awk '{ print ; } $0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; }' "$1" > "$2" 2>/dev/null || :
 	}
 	mkdir -p "$rigLiveWs/.local/agents/spawned" "$rigLiveWs/.local/agents/pending"
 	for rigDir in "$rigLiveFrom/.local/agents/spawned"/*/ ; do
@@ -517,7 +517,7 @@ if [ -n "$rigLiveFrom" ] ; then
 	fi
 	rigCompare "live copy of $rigLiveFrom" "$rigLiveWs" "$rigLiveData"
 	## This host's rows are measured against the rig's empty process list: none runs on either side.
-	rigRenderCompare "live copy of $rigLiveFrom" "$rigLiveWs" "$rigLiveData" "$( LC_ALL=C awk 'NF >= 2 && $2 != "-" { print $2 ; exit ; }' "$rigTmp/out.SpawnedSessions.new" 2>/dev/null )"
+	rigRenderCompare "live copy of $rigLiveFrom" "$rigLiveWs" "$rigLiveData" "$( awk 'NF >= 2 && $2 != "-" { print $2 ; exit ; }' "$rigTmp/out.SpawnedSessions.new" 2>/dev/null )"
 fi
 
 if [ "$rigFailCount" -ne 0 ] ; then

@@ -71,7 +71,7 @@ rigHeader(){ ## record, field
 	LC_ALL=C sed -n "s/^$2: //p" "$1" | head -1
 }
 rigPostedTo(){ ## channel id -- how many posts went to it
-	LC_ALL=C awk -v want="$1" '$2 == want' "$rigTmp/post-channels" | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
+	awk -v want="$1" '$2 == want' "$rigTmp/post-channels" | wc -l | LC_ALL=C tr -d ' '
 }
 rigMarkIn(){ ## file, mark name -- its value, or none
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
@@ -81,8 +81,8 @@ rigMarkIn(){ ## file, mark name -- its value, or none
 
 echo "-- 0. each reader this check decides with is shown able to answer either way --"
 printf -- '---\nsession-thread: DRIGOWNER01:1760000000.000100\nagent-log-thread: CRIGTRACK:1760000000.000200\n---\n' > "$rigTmp/planted.spawn.md"
-rigAssert "the record reader finds a session thread when one is there" "$( rigHeader "$rigTmp/planted.spawn.md" session-thread | LC_ALL=C sed 's/:.*//' )" "DRIGOWNER01"
-rigAssert "the record reader finds a tooling thread when one is there" "$( rigHeader "$rigTmp/planted.spawn.md" agent-log-thread | LC_ALL=C sed 's/:.*//' )" "CRIGTRACK"
+rigAssert "the record reader finds a session thread when one is there" "$( rigHeader "$rigTmp/planted.spawn.md" session-thread | sed 's/:.*//' )" "DRIGOWNER01"
+rigAssert "the record reader finds a tooling thread when one is there" "$( rigHeader "$rigTmp/planted.spawn.md" agent-log-thread | sed 's/:.*//' )" "CRIGTRACK"
 rigAssert "the record reader answers nothing for a field the record does not hold" "$( rigHeader "$rigTmp/planted.spawn.md" no-such-field )" ""
 printf '1 DRIGOWNER01\n2 CRIG00001\n' > "$rigTmp/post-channels"
 rigAssert "the post counter counts a post to the owner's conversation" "$( rigPostedTo DRIGOWNER01 )" "1"
@@ -143,10 +143,10 @@ rigSchedule(){ ## name
 ## earlier one started, and reads that run's mark as its own.
 rigConsolesSettle(){ ## -- waits until the console log holds the same number of lines twice running
 	local settleLeft=40 settleNow settleThen
-	settleThen="$( LC_ALL=C wc -l < "$rigTmp/console-ran" 2> /dev/null | LC_ALL=C tr -d ' \n' )"
+	settleThen="$( wc -l < "$rigTmp/console-ran" 2> /dev/null | LC_ALL=C tr -d ' \n' )"
 	while [ "$settleLeft" -gt 0 ] ; do
 		sleep 0.5
-		settleNow="$( LC_ALL=C wc -l < "$rigTmp/console-ran" 2> /dev/null | LC_ALL=C tr -d ' \n' )"
+		settleNow="$( wc -l < "$rigTmp/console-ran" 2> /dev/null | LC_ALL=C tr -d ' \n' )"
 		[ "$settleNow" != "$settleThen" ] || return 0
 		settleThen="$settleNow"
 		settleLeft=$(( settleLeft - 1 ))
@@ -158,7 +158,7 @@ rigQuiet(){
 	local rigLeft=600
 	while [ -n "$( LC_ALL=C ls "$rigWs/.local/agents/schedule/starting" 2> /dev/null | LC_ALL=C grep -v -e '\.rc$' -e '\.out$' )" ] && [ "$rigLeft" -gt 0 ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
 	rigLeft=300
-	while LC_ALL=C grep -l -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned"/*/*.spawn.md > /dev/null 2>&1 && [ "$rigLeft" -gt 0 ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
+	while grep -l -x -F 'status: spawn-started' "$rigWs/.local/agents/spawned"/*/*.spawn.md > /dev/null 2>&1 && [ "$rigLeft" -gt 0 ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
 }
 rigDutyRecord(){ ## member -- its work-duty record
 	local rigRecs rigRec
@@ -183,8 +183,8 @@ rigDutyMark(){ ## member, mark name -- its value in that member's kept dispatch,
 rigLaunchMark(){ ## first|last -- the mark that launch carried, no-dispatch where there was none, or none
 	local rigWhichLaunch="$1" rigLaunchLine=""
 	case "$rigWhichLaunch" in
-		first) rigLaunchLine="$( LC_ALL=C head -1 "$rigTmp/console-ran" 2> /dev/null )" ;;
-		last) rigLaunchLine="$( LC_ALL=C tail -1 "$rigTmp/console-ran" 2> /dev/null )" ;;
+		first) rigLaunchLine="$( head -1 "$rigTmp/console-ran" 2> /dev/null )" ;;
+		last) rigLaunchLine="$( tail -1 "$rigTmp/console-ran" 2> /dev/null )" ;;
 	esac
 	[ -n "$rigLaunchLine" ] || { printf 'no-dispatch' ; return 0 ; }
 	printf '%s\n' "$rigLaunchLine" | LC_ALL=C cut -f4
@@ -203,14 +203,14 @@ rigAssert "the schedule started keeper-rig-01 its duty" "$( [ -n "$rigRecordOne"
 rigAssert "the run was launched" "$( [ -f "$rigTmp/brief.keeper-rig-01" ] && printf yes || printf no )" "yes"
 ## One round starts a duty for every member that has work, so the count is read against the duty
 ## records this round made rather than against the one member the rest of this section follows.
-rigStartedNow="$( LC_ALL=C grep -l -E '^routine: [A-Za-z0-9-]+\.work-duty\.routine\.md$' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigStartedNow="$( LC_ALL=C grep -l -E '^routine: [A-Za-z0-9-]+\.work-duty\.routine\.md$' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )"
 printf '  NOTE  this round made %s duty record(s)\n' "$rigStartedNow"
 rigAssert "its session root is posted in the owner's conversation, once for each duty started, and none in the team channel" "$( rigPostedTo DRIGOWNER01 ):$( rigPostedTo CRIG00001 )" "$rigStartedNow:0"
-rigAssert "that post is made under the team bot's token" "$( LC_ALL=C awk '$1 == "chat.postMessage" { print $2 ; }' "$rigTmp/calls" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "rig-bot-token-TEAM "
+rigAssert "that post is made under the team bot's token" "$( awk '$1 == "chat.postMessage" { print $2 ; }' "$rigTmp/calls" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "rig-bot-token-TEAM "
 
 echo "-- 2. the record names both threads, each in its own conversation --"
-rigAssert "its session thread is in the owner's conversation" "$( rigHeader "$rigRecordOne" session-thread | LC_ALL=C sed 's/:.*//' )" "DRIGOWNER01"
-rigAssert "its tooling thread stays in event-track" "$( rigHeader "$rigRecordOne" agent-log-thread | LC_ALL=C sed 's/:.*//' )" "CRIGTRACK"
+rigAssert "its session thread is in the owner's conversation" "$( rigHeader "$rigRecordOne" session-thread | sed 's/:.*//' )" "DRIGOWNER01"
+rigAssert "its tooling thread stays in event-track" "$( rigHeader "$rigRecordOne" agent-log-thread | sed 's/:.*//' )" "CRIGTRACK"
 
 echo "-- 3. the session's own thread record holds that thread, and it is no event-track thread --"
 rigSessionId="$( rigHeader "$rigRecordOne" session-id )"
@@ -227,9 +227,9 @@ rigAssert "a later start that day carries no mark, the greeting being owed alrea
 echo "-- 5. the duty routine's first step is the gated greeting, one message of one line --"
 rigGreetLine="$( LC_ALL=C grep -F 'greet-the-team' "$rigSkills/magic-coordinator/magic-team.work-duty.routine.md" | head -1 )"
 rigAssert "the routine's Opening steps name the greeting" "$( [ -n "$rigGreetLine" ] && printf yes || printf no )" "yes"
-rigAssert "the greeting is posted to magic-team" "$( printf '%s' "$rigGreetLine" | LC_ALL=C grep -c -F 'magic-team' )" "1"
-rigAssert "the greeting is gated on the day-first mark" "$( printf '%s' "$rigGreetLine" | LC_ALL=C grep -c -F 'day-first' )" "1"
-rigAssert "the greeting is one message of one line" "$( printf '%s' "$rigGreetLine" | LC_ALL=C grep -c -F 'one message' )" "1"
+rigAssert "the greeting is posted to magic-team" "$( printf '%s' "$rigGreetLine" | grep -c -F 'magic-team' )" "1"
+rigAssert "the greeting is gated on the day-first mark" "$( printf '%s' "$rigGreetLine" | grep -c -F 'day-first' )" "1"
+rigAssert "the greeting is one message of one line" "$( printf '%s' "$rigGreetLine" | grep -c -F 'one message' )" "1"
 
 echo "-- 6. the day the greeting is owed on is the schedule's own zone --"
 ## The schedule reads its clock through date(1) with MDAT_SCHEDULE_TIMEZONE, and AgentsToolsScheduleDayFirst

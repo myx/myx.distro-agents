@@ -102,29 +102,29 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 }
 rigKeysNamed(){ ## cells name -- the row's own keys k and c as the status line names them, in the words the pane's `keys:` line had; `PANE-KEYS-LINE` where the pane still has a line of its own
 	local namedWords=""
-	if [ "$( rigVal "$1" | LC_ALL=C grep -c '^keys:' )" != 0 ] ; then printf 'PANE-KEYS-LINE' ; return 0 ; fi
+	if [ "$( rigVal "$1" | grep -c '^keys:' )" != 0 ] ; then printf 'PANE-KEYS-LINE' ; return 0 ; fi
 	local namedSaid="$( rigVal "${1}Status" ) "
 	case "$namedSaid" in *' k Kill '*) namedWords="k kill" ;; esac
 	case "$namedSaid" in *' c Control '*) namedWords="${namedWords:+$namedWords  }c control" ;; esac
 	[ -z "$namedWords" ] || printf 'keys: %s' "$namedWords"
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
 }
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | sed -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' | grep -c -F -- "$2" || :
 }
 rigListRow(){ ## what a row shows as, its tail -- that row of the list, a session that can be opened, as it is drawn in its 34 cells with the mark of a folder at its right edge, not selected
 	printf ' %-*s %s ►' "$(( 30 - ${#2} ))" "$1" "$2"
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigStarts(){ ## how many times the start of a control thread was called, whatever its arguments
-	LC_ALL=C grep -c -- '^--manager-session-control-start' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -- '^--manager-session-control-start' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigElse(){ ## how many starts were neither the list of the sessions, nor the read of one, nor the start of a control thread; the reads the screen keeps of its own (the locations, the count of the asks, the dashboard panel) are not counted.
-	LC_ALL=C grep -c -v -e '^--manager-session-list' -e '^--manager-session-read' -e '^--manager-session-control-start' -e '^--manager-place-list$' -e '^--read-pending-reply' -e '^--manager-dashboard-read' -e '^--manager-routine-list' -e '^--manager-team-member-list' "$MANAGER_SCREEN_RIG/calls" || :
+	grep -c -v -e '^--manager-session-list' -e '^--manager-session-read' -e '^--manager-session-control-start' -e '^--manager-place-list$' -e '^--read-pending-reply' -e '^--manager-dashboard-read' -e '^--manager-routine-list' -e '^--manager-team-member-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigStored="stored running, set 2026-10-12 16:58 +0000 (9h ago)"
 
@@ -150,7 +150,7 @@ rigAssert "a running session whose thread is gone carries the mark ahead of its 
 rigAssert "one whose thread lives carries none"                      "[$( rigVal row4 )]" "[$( rigListRow "weekly review" "running" )]"
 rigAssert "nor does one that ended in order, nor one that never had a thread" "[$( rigVal row6 )][$( rigVal row5 )]" "[$( rigListRow "magic-devops 33333333" "finished" )][$( rigListRow "far work" "waiting" )]"
 rigAssert "a finished session whose thread died carries the mark too" "[$( rigVal row7 )]" "[$( rigListRow "broken one" "x finished" )]"
-rigAssert "on the row that goes up the pane is every session as a table, nothing above it, the state of each whose thread is gone with its mark" "[$( rigPane u 3 )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | LC_ALL=C sed 's/│║.*//' | LC_ALL=C grep -c -E ' x (running|waiting|finished|unclosed) ' )" "[  SESSION         STATE     AGE AGENTS TOKENS MEMBERS] 1"
+rigAssert "on the row that goes up the pane is every session as a table, nothing above it, the state of each whose thread is gone with its mark" "[$( rigPane u 3 )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | sed 's/│║.*//' | grep -c -E ' x (running|waiting|finished|unclosed) ' )" "[  SESSION         STATE     AGE AGENTS TOKENS MEMBERS] 1"
 
 echo "-- the left pane of a session says whether its control thread lives, and the state it stored --"
 rigCase pane
@@ -283,7 +283,7 @@ rigAssert "a thread that lives already: the operation is asked all the same, and
 	"1 [control: alive already, pid 4242] [ the control start, answered 02:30:00:][   alive already, pid 4242]"
 rigAssert "a session that needs none: not needed, with the reason the row gives" "$( rigCalled "$rigStart $rigS3" ) [$( rigVal needless.notice )]" \
 	"1 [control: not needed: every run of it has closed its record, and a finished session needs no thread]"
-rigAssert "the reason is broken to the pane, and nothing of it is lost" "[$( rigPane nn 3 | LC_ALL=C sed -e 's/[▲▼▒■].*$//' -e 's/  *$//' )] $( rigPaneHolds nn '   not needed: every run of it has closed its record, and a finished session' ) $( rigPaneHolds nn 'no thread' )" "[ the control start, answered 02:30:00:] 1 1"
+rigAssert "the reason is broken to the pane, and nothing of it is lost" "[$( rigPane nn 3 | sed -e 's/[▲▼▒■].*$//' -e 's/  *$//' )] $( rigPaneHolds nn '   not needed: every run of it has closed its record, and a finished session' ) $( rigPaneHolds nn 'no thread' )" "[ the control start, answered 02:30:00:] 1 1"
 rigAssert "each was called once, no line was opened, and each answer was followed by a read of the list" "$( rigStarts ) [$( rigVal end.dialog )] $( rigCalled --manager-session-list ) $( rigElse )" "2 [] 2 2"
 rigCase slow
 cp "$MANAGER_SCREEN_RIG/slow.rows" "$MANAGER_SCREEN_RIG/rows.$rigStart $rigS1"
@@ -389,7 +389,7 @@ rigHere="Control thread: for a session, not for what is selected"
 rigAssert "on a section c is no key of the view; on the row that goes up the status line says what c is for, and no box opens" "[$( rigVal section.notice )][$( rigVal up.notice )] [$( rigVal section.dialog )$( rigVal up.dialog )]" "[][$rigHere] []"
 rigAssert "on Launchpad there is nothing to control"            "$( rigVal launch.selected ) [$( rigVal launch.notice )]" "launch [$rigHere]"
 rigAssert "an agent of a session names no such key, and c on it says the same: the thread is its session's" "$( rigVal agent.path ) $( rigVal agent.selected ) [$( rigKeysNamed agentKeys )] [$( rigVal onAgent.notice )]" "magic-team/activity/active-sessions/$rigS1 $rigS1 [keys: k kill] [$rigHere]"
-rigAssert "the operation was never called"                           "$( rigStarts ) $( rigElse ) $( rigVal end.calls ) $( rigVal end.reading | LC_ALL=C grep -c -F session )" "0 0 0 0"
+rigAssert "the operation was never called"                           "$( rigStarts ) $( rigElse ) $( rigVal end.calls ) $( rigVal end.reading | grep -c -F session )" "0 0 0 0"
 
 echo "-- c pressed again before the answer has come asks nothing a second time --"
 rigCase twice
@@ -453,7 +453,7 @@ rigReads=""
 rigAssert "a session row of eight fields draws as it did: no mark, and the section says nothing of a thread" "$( rigVal a.rows ) [$( rigVal row3 )] $( rigPaneHolds u 'control thread' )" "2 [$( rigListRow "daily of Monday" "running" )] 0"
 rigAssert "the line control says - of what the row does not tell, before the read of the session and after it, which prints no control row" "[$( rigPane early 4 )][$( rigPane early 5 )] [$( rigPane s 4 )][$( rigPane s 5 )] $( rigPaneHolds s 'The daily of Monday.' )" \
 	"[  state    running][  control  -] [  state    running][  control  -] 1"
-rigAssert "the pane names no key for what it cannot tell, and nothing failed" "[$( rigKeysNamed sKeys )] [$( rigVal s.failed )] $( rigVal s.spills ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -e 'DRIVER-FAILED' -e 'Traceback' )" "[keys: k kill] [] 0 0"
+rigAssert "the pane names no key for what it cannot tell, and nothing failed" "[$( rigKeysNamed sKeys )] [$( rigVal s.failed )] $( rigVal s.spills ) $( printf '%s\n' "$rigOut" | grep -c -e 'DRIVER-FAILED' -e 'Traceback' )" "[keys: k kill] [] 0 0"
 rigAssert "c still asks the operation, whose answer it is"           "$( rigStarts ) [$( rigVal asked.notice )]" "1 [control: started, pid 4321]"
 
 if [ "$rigFailCount" -ne 0 ] ; then

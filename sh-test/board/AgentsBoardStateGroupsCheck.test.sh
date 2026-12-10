@@ -30,7 +30,7 @@ rigAssert(){ ## what, got, want
 }
 ## One named list of an include, as its words in one line.
 rigSubset(){ ## include path, variable name
-	LC_ALL=C sed -n "s/^$2=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\\1/p" "$1" | LC_ALL=C head -1
+	LC_ALL=C sed -n "s/^$2=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\\1/p" "$1" | head -1
 }
 ## The names of every named list an include carries.
 rigSubsetNames(){ ## include path
@@ -101,13 +101,13 @@ echo "-- 3. no group of board states is named outside the states include --"
 ## read as an empty string. A name assigned by this include is no read of it, so the include's own file
 ## is the one such file and no other may assign one. The population is derived from the include's names.
 ## The guard is a function the include defines, so a load that breaks is loud at the call.
-rigNamePattern="$( rigSubsetNames "$rigInclude" | LC_ALL=C awk 'BEGIN { ORS = "" ; } { print ( NR > 1 ? "|" : "" ) "\\$" $1 ; }' )"
+rigNamePattern="$( rigSubsetNames "$rigInclude" | awk 'BEGIN { ORS = "" ; } { print ( NR > 1 ? "|" : "" ) "\\$" $1 ; }' )"
 rigReadBeforeLoad="" ; rigLoadFiles=0
 for rigFile in $( cd "$rigPackage" && LC_ALL=C grep -rlE "$rigNamePattern" sh-lib sh-scripts ) ; do
 	case "$rigFile" in sh-lib/board/AgentsTools.BoardStates.include) continue ;; esac
 	rigLoadFiles=$(( rigLoadFiles + 1 ))
-	rigReadAt="$( LC_ALL=C grep -nE "$rigNamePattern" "$rigPackage/$rigFile" | LC_ALL=C head -1 | LC_ALL=C cut -d: -f1 )"
-	rigLoadAt="$( LC_ALL=C grep -n '\. "\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"' "$rigPackage/$rigFile" | LC_ALL=C head -1 | LC_ALL=C cut -d: -f1 )"
+	rigReadAt="$( LC_ALL=C grep -nE "$rigNamePattern" "$rigPackage/$rigFile" | head -1 | LC_ALL=C cut -d: -f1 )"
+	rigLoadAt="$( LC_ALL=C grep -n '\. "\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"' "$rigPackage/$rigFile" | head -1 | LC_ALL=C cut -d: -f1 )"
 	if [ -z "$rigLoadAt" ] || [ "$rigLoadAt" -ge "$rigReadAt" ] ; then rigReadBeforeLoad="$rigReadBeforeLoad$rigFile:$rigReadAt:$rigLoadAt " ; fi
 done
 rigAssert "every file that reads a subset sources the include above its first read" "$rigReadBeforeLoad" ""
@@ -116,10 +116,10 @@ rigRows="$( rigScanRun "$rigPackage" "$rigInclude" "$rigInclude" | LC_ALL=C awk 
 rigWant="$( rigStanding | LC_ALL=C grep . | LC_ALL=C sort )"
 printf '%s\n' "$rigWant" > "$rigTmp/want"
 rigDiff="$( printf '%s\n' "$rigRows" | LC_ALL=C diff "$rigTmp/want" - || : )"
-rigRowsCount="$( printf '%s' "$rigRows" | LC_ALL=C grep -c . )"
-rigWantCount="$( printf '%s' "$rigWant" | LC_ALL=C grep -c . )"
+rigRowsCount="$( printf '%s' "$rigRows" | grep -c . )"
+rigWantCount="$( printf '%s' "$rigWant" | grep -c . )"
 rigAssert "the groups the scan finds are exactly the rows that stand, with their reasons" "$rigDiff" ""
-[ -z "$rigDiff" ] || printf '%s\n' "$rigDiff" | LC_ALL=C sed 's/^/        /'
+[ -z "$rigDiff" ] || printf '%s\n' "$rigDiff" | sed 's/^/        /'
 printf '        (%s rows found, %s rows standing)\n' "$rigRowsCount" "$rigWantCount"
 
 echo "-- 4. the scan's own controls, both directions --"
@@ -130,20 +130,20 @@ rigFakeInclude="$rigFake/sh-lib/states/rig-states.include"
 printf '#!/usr/bin/env bash\nagentsBoardStates="%s"\n' "$rigStates" > "$rigFakeInclude"
 printf '#!/usr/bin/env bash\n## a comment naming running|review is no row\ncase "$s" in\n\trunning|review) : ;;\nesac\ncase "$s" in\n\trunning|parked|failed|finished) : ;;\nesac\n[ "$s" = running ] || :\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
 rigAssert "the planted pipe-group is found, and the comment, the foreign vocabulary and the single state are not" \
-	"$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" "AgentsTools.Planted.include:4: running|review "
+	"$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" "AgentsTools.Planted.include:4: running|review "
 printf '#!/usr/bin/env bash\nfor s in backlog pending running review ; do : ; done\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
-rigAssert "the planted spaced run is found" "$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" "AgentsTools.Planted.include:2: backlog pending running review "
+rigAssert "the planted spaced run is found" "$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" "AgentsTools.Planted.include:2: backlog pending running review "
 printf '#!/usr/bin/env bash\ncase "$s" in\n\trunning) : ;;\n\treview) : ;;\nesac\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
 rigAssert "a file naming the states apart holds no group" "$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" )" ""
 printf '#!/usr/bin/env bash\ncase "$k:$t" in\n\tinbox:"$who"|board:review|board:parked|board:retained) ;;\nesac\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
 rigAssert "a planted board:-prefixed family is found, its members' prefix dropped" \
-	"$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" "AgentsTools.Planted.include:3: review|parked|retained "
+	"$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" "AgentsTools.Planted.include:3: review|parked|retained "
 printf '#!/usr/bin/env bash\ncase "$k:$t" in\n\tinbox:"$who"|board:review|board:nonsense) ;;\nesac\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
 rigAssert "a board:-prefixed family holding a non-state is foreign, no row" "$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" )" ""
 
 echo "-- 5. a state added to the one list and given no home is homeless --"
 rigGrown="$rigTmp/grown.include"
-LC_ALL=C sed 's/^agentsBoardStates="\(.*\)"$/agentsBoardStates="\1 rig-new-state"/' "$rigInclude" > "$rigGrown"
+sed 's/^agentsBoardStates="\(.*\)"$/agentsBoardStates="\1 rig-new-state"/' "$rigInclude" > "$rigGrown"
 rigGrownUnhomed=""
 for rigWord in $( rigSubset "$rigGrown" agentsBoardStates ) ; do
 	rigHomes=0

@@ -528,7 +528,7 @@ case "$1" in
 			type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			joinSessionThread="$(
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 1
-				LC_ALL=C awk -v wantSession="$joinSessionId" '
+				awk -v wantSession="$joinSessionId" '
 					$2 == wantSession { print ( $10 != "-" ? $10 : "" ) ; rowFound = 1 ; exit ; }
 					END { exit ( rowFound ? 0 : 1 ) ; }
 				' "$MMDAPP/.local/agents/spawned-sessions.registry"
@@ -547,7 +547,7 @@ case "$1" in
 			stdin)
 				spawnContext="$( cat )"
 				type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
-				printf '%s' "$spawnContext" | LC_ALL=C awk '
+				printf '%s' "$spawnContext" | awk '
 					! inBlock && index( $0, "SPAWN-PREPARE-BRIEF: " ) == 1 { inBlock = 1 ; heldText = "" ; }
 					inBlock { heldText = heldText $0 "\n" ; if ( $0 == "When done, hand back and Wait until dismissed." ) { inBlock = 0 ; heldText = "" ; } next ; }
 					{ print ; }
@@ -737,7 +737,7 @@ case "$1" in
 			type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			conversationJoin="$(
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 0
-				LC_ALL=C awk -v wantThreads=" $conversationThreads " '
+				awk -v wantThreads=" $conversationThreads " '
 					$10 != "-" && index( wantThreads, " " $10 " " ) > 0 && ! ( $2 in sessionSeen ) { sessionSeen[$2] = 1 ; sessionCount++ ; joinRow = $2 " " $10 ; }
 					END { if ( sessionCount == 1 ) print joinRow ; }
 				' "$MMDAPP/.local/agents/spawned-sessions.registry" 2>/dev/null
@@ -802,7 +802,7 @@ case "$1" in
 			resumeContextFile=""
 		fi
 
-		if ! LC_ALL=C awk 'index( $0, "cli-configured" ) { configuredSeen = 1 ; } index( $0, "MDAT_SPAWN_LAUNCH_MARKER" ) { markerSeen = 1 ; } END { exit ! ( configuredSeen && markerSeen ) ; }' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null ; then
+		if ! awk 'index( $0, "cli-configured" ) { configuredSeen = 1 ; } index( $0, "MDAT_SPAWN_LAUNCH_MARKER" ) { markerSeen = 1 ; } END { exit ! ( configuredSeen && markerSeen ) ; }' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null ; then
 			echo "SETUP_STATUS=console-stale"
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $MMDAPP/DistroAgentsConsole.sh predates --cli-configured or MDAT_SPAWN_LAUNCH_MARKER, so a configured spawn cannot be started here, or its launch could not be told apart from a silent no-op. Spawn an internal agent instead, or regenerate it with: DistroAgentsTools.fn.sh --make-console-command" >&2
 			set +e ; return 1
@@ -1159,7 +1159,7 @@ case "$1" in
 			type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			[ -n "$sessionThread" ] || sessionThread="$(
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 1
-				LC_ALL=C awk -v wantSession="$sessionId" -v trackChannel="$sessionTrackChannel" '
+				awk -v wantSession="$sessionId" -v trackChannel="$sessionTrackChannel" '
 					$2 == wantSession && $10 != "-" && ( trackChannel == "" || index( $10, trackChannel ":" ) != 1 ) { print $10 ; rowFound = 1 ; exit ; }
 					END { exit ( rowFound ? 0 : 1 ) ; }
 				' "$MMDAPP/.local/agents/spawned-sessions.registry"
@@ -1185,7 +1185,7 @@ case "$1" in
 			local joinChapterDir="" joinChapterNow="" joinChapterText="$callerName: ${spawnDescriptionKept:-$sessionCommentKept}"
 			AgentsSessionFolderInto joinChapterDir "$MMDAPP" "$sessionId" || :
 			{ IFS= read -r joinChapterNow < "$joinChapterDir/chapter" ; } 2> /dev/null || joinChapterNow=""
-			if [ -z "$joinChapterNow" ] || LC_ALL=C grep -q -x -F -- "$joinChapterNow" "$joinChapterDir/chapter.join" 2> /dev/null ; then
+			if [ -z "$joinChapterNow" ] || grep -q -x -F -- "$joinChapterNow" "$joinChapterDir/chapter.join" 2> /dev/null ; then
 				{ { [ -d "$joinChapterDir" ] || mkdir -p "$joinChapterDir" ; } && printf '%s\n' "$joinChapterText" >> "$joinChapterDir/chapter.join" && printf '%s\n' "$joinChapterText" > "$joinChapterDir/chapter" ; } 2> /dev/null \
 					|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the chapter of $sessionId could not be written" >&2
 			fi
@@ -1213,7 +1213,7 @@ case "$1" in
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: no session thread to post the start line in" >&2
 			elif [ "$( printf '%s' "$joinedLine" \
 				| MDAT_SEND_FLOOR=hold AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${joinedArgs[@]+"${joinedArgs[@]}"} --from-stdin 2>&1 > /dev/null \
-				| LC_ALL=C awk -F= '$1 == "SENT_MESSAGE_TS" { tsSeen = 1 ; } END { print tsSeen + 0 ; }' )" != "1" ] ; then
+				| awk -F= '$1 == "SENT_MESSAGE_TS" { tsSeen = 1 ; } END { print tsSeen + 0 ; }' )" != "1" ] ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the start line was not posted in $sessionThread" >&2
 			fi
 		fi
@@ -1339,7 +1339,7 @@ case "$1" in
 			[ -z "$spawnCachePrefix" ] || printf 'cache-prefix: %s\n' "$spawnCachePrefix"
 			[ -z "$prefixRoutine" ] || printf 'prefix-routine: %s\n' "$prefixRoutine"
 			[ -z "$startWarnings" ] || printf '%s' "$startWarnings"
-			[ -z "$routineOverrides" ] || printf '%s' "$routineOverrides" | LC_ALL=C awk 'NF { print "override: " $0 ; }'
+			[ -z "$routineOverrides" ] || printf '%s' "$routineOverrides" | awk 'NF { print "override: " $0 ; }'
 			[ -z "$parentSession" ] || printf 'parent-session-id: %s\n' "$parentSession"
 			[ -z "$reportsTo" ] || printf '%s: %s\n' "$agentsRunRouteField" "$reportsTo"
 			[ -z "$spawnCallMember" ] || printf 'parent-member: %s\n' "$spawnCallMember"
@@ -1675,7 +1675,7 @@ case "$1" in
 		fi
 		if [ -z "$spawnLaunched" ] && [ "$spawnLaunchRc" != "0" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-agent-spawn-proxy: $callerName was not started: no agent CLI was launched, so its session ran nothing and nothing will hand back. Its console ended rc=$spawnLaunchRc. What it reported follows, from $outputFile:" >&2
-			{ LC_ALL=C tail -n 20 "$outputFile" 2> /dev/null || : ; } >&2
+			{ tail -n 20 "$outputFile" 2> /dev/null || : ; } >&2
 			type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 			AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" failed "$spawnLaunchRc" "no agent CLI was launched" || :
 			set +e ; return 1

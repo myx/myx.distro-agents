@@ -37,10 +37,10 @@ rigRun(){ ## output file, op and its arguments
 }
 ## Unrelated headings found, by line, and "not requested" lines.
 rigUnrelated(){ ## output file
-	LC_ALL=C grep -c -E '^(# New Incoming Communications|## Incoming IM Updates|## Incoming Email Updates|## Incoming Trello Updates|## Other Inbox Items)$' "$1" || :
+	grep -c -E '^(# New Incoming Communications|## Incoming IM Updates|## Incoming Email Updates|## Incoming Trello Updates|## Other Inbox Items)$' "$1" || :
 }
 rigNotRequested(){ ## output file
-	LC_ALL=C grep -c -F '**NOTE:** not requested' "$1" || :
+	grep -c -F '**NOTE:** not requested' "$1" || :
 }
 
 echo "-- the board sections of the work-duty scan --"
@@ -51,8 +51,8 @@ echo "-- the board sections of the work-duty scan --"
 	AgentsToolsBoardRoundSections magic-coordinator --intern-op-work-duty-input-scan
 ' ) > "$rigTmp/board" 2> /dev/null
 rigReach='## board digest'
-LC_ALL=C grep -q -x -F -- "$rigReach" "$rigTmp/board" || rigRefuse "the board sections printed no '$rigReach', so their output was never reached"
-LC_ALL=C grep -q -x -F -- '## running/task-rig.md' "$rigTmp/board" || rigRefuse "the board sections did not list the rig's running item, so the board was never read"
+grep -q -x -F -- "$rigReach" "$rigTmp/board" || rigRefuse "the board sections printed no '$rigReach', so their output was never reached"
+grep -q -x -F -- '## running/task-rig.md' "$rigTmp/board" || rigRefuse "the board sections did not list the rig's running item, so the board was never read"
 rigAssert "they emit no unrelated section heading"   "$( rigUnrelated "$rigTmp/board" )" 0
 rigAssert "and no \"not requested\" line"            "$( rigNotRequested "$rigTmp/board" )" 0
 

@@ -37,7 +37,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## How many processes that group holds now.
 rigMembers(){ ## group id
-	ps -ax -o pgid= 2> /dev/null | LC_ALL=C awk -v g="$1" '$1 == g { n++ } END { print n + 0 }'
+	ps -ax -o pgid= 2> /dev/null | awk -v g="$1" '$1 == g { n++ } END { print n + 0 }'
 }
 ## A run started as the drain starts its own: a pipeline in the background, in a group of its own.
 rigRunPid=""
@@ -70,7 +70,7 @@ else
 	## the record as the drain wrote it before it had a record writer
 	printf 'pid: %s\nstarted: %s\n' "$rigRunPid" "$( AgentsToolsRetestProcess "$rigRunPid" )" > "$retestStore/drain.lock/run"
 fi
-rigAssert "the recorded number is the group's id" "$( LC_ALL=C sed -n 's/^pid: //p' "$retestStore/drain.lock/run" )" "$rigRunGroup"
+rigAssert "the recorded number is the group's id" "$( sed -n 's/^pid: //p' "$retestStore/drain.lock/run" )" "$rigRunGroup"
 
 echo "-- the end path of a second process ends the whole group, then gives the lock back --"
 rigEndFromAnother

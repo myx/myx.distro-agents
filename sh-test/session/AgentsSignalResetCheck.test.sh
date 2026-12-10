@@ -29,7 +29,7 @@ rigAssert "the command is exec'd in the same process: the pid before the helper 
 rigAssert "no command: ends 127" "$( rigStart python3 -I -B "$rigHelper" ; echo $? )" 127
 rigAssert "a command that does not exist: ends 127" "$( rigStart python3 -I -B "$rigHelper" no-such-command-rig ; echo $? )" 127
 echo "-- the call is started through the helper --"
-rigAssert "the death start names the helper and the include names no other interpreter" "$( LC_ALL=C grep -c 'AgentsSignalReset.py' "$rigInclude" ) $( LC_ALL=C grep -c -w 'pe[r]l' "$rigInclude" || : )" "1 0"
+rigAssert "the death start names the helper and the include names no other interpreter" "$( grep -c 'AgentsSignalReset.py' "$rigInclude" ) $( LC_ALL=C grep -c -w 'pe[r]l' "$rigInclude" || : )" "1 0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SIGNAL RESET CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

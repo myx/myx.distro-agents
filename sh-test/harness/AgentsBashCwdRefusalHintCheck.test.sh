@@ -43,7 +43,7 @@ rigCall(){ ## argument object, call name
 		> "$rigTmp/$2.out" 2> "$rigTmp/$2.err" || :
 }
 rigHasId(){ ## call name
-	LC_ALL=C grep -c -E '^REFUSAL-ID: (refusal-|none --)' "$rigTmp/$1.out" "$rigTmp/$1.err" 2> /dev/null | LC_ALL=C awk -F: '{ s += $2 ; } END { print s + 0 ; }'
+	grep -c -E '^REFUSAL-ID: (refusal-|none --)' "$rigTmp/$1.out" "$rigTmp/$1.err" 2> /dev/null | awk -F: '{ s += $2 ; } END { print s + 0 ; }'
 }
 
 echo "-- 1. a detached call with a cwd outside the roots carries a REFUSAL-ID --"
@@ -55,9 +55,9 @@ rigCall "{\"command\":\"echo hi\",\"cwd\":\"$rigTmp/outside\"}" foreground
 rigAssert "refused, carrying a REFUSAL-ID" "$( rigHasId foreground )" 1
 
 echo "-- 3. the refusal names the folder in full, the roots the run holds, and how to pass one --"
-rigAssert "the foreground refusal names the cwd as a full path, then says nothing was started" "$( LC_ALL=C grep -c -F -- "ERROR: cwd not in the allowed access-root set: $rigTmp/outside. Nothing was started." "$rigTmp/foreground.out" )" 1
-rigAssert "it lists the root the run holds" "$( LC_ALL=C grep -c -F -- "The folders this run holds as roots: " "$rigTmp/foreground.out" ):$( LC_ALL=C grep -c -F -- "$rigTmp/inside" "$rigTmp/foreground.out" )" "1:1"
-rigAssert "it says how to pass a working folder" "$( LC_ALL=C grep -c -F -- 'Pass one of them, or a folder under it, as the cwd argument, written as an absolute path.' "$rigTmp/foreground.out" )" 1
+rigAssert "the foreground refusal names the cwd as a full path, then says nothing was started" "$( grep -c -F -- "ERROR: cwd not in the allowed access-root set: $rigTmp/outside. Nothing was started." "$rigTmp/foreground.out" )" 1
+rigAssert "it lists the root the run holds" "$( grep -c -F -- "The folders this run holds as roots: " "$rigTmp/foreground.out" ):$( grep -c -F -- "$rigTmp/inside" "$rigTmp/foreground.out" )" "1:1"
+rigAssert "it says how to pass a working folder" "$( grep -c -F -- 'Pass one of them, or a folder under it, as the cwd argument, written as an absolute path.' "$rigTmp/foreground.out" )" 1
 
 echo "-- 4. a call with no cwd of its own runs in the run's default folder, or is refused naming that folder in full --"
 ## A spawned run has a sandbox with an output folder: that is its default. The rig has one, the way a spawn hands it over.
@@ -70,11 +70,11 @@ rigCallSpawned(){ ## argument object, call name -- as rigCall, in a run that has
 		> "$rigTmp/$2.out" 2> "$rigTmp/$2.err" || :
 }
 rigCallSpawned '{"command":"pwd -P"}' nocwd-spawned
-rigAssert "spawned run, no cwd: the command runs in the run's output folder" "$( LC_ALL=C grep -c -x -F -- "$rigSandbox/output" "$rigTmp/nocwd-spawned.out" ):$( LC_ALL=C grep -c 'cwd not in' "$rigTmp/nocwd-spawned.out" || : )" "1:0"
+rigAssert "spawned run, no cwd: the command runs in the run's output folder" "$( grep -c -x -F -- "$rigSandbox/output" "$rigTmp/nocwd-spawned.out" ):$( grep -c 'cwd not in' "$rigTmp/nocwd-spawned.out" || : )" "1:0"
 rigCallSpawned "{\"command\":\"pwd -P\",\"cwd\":\"$rigTmp/outside\"}" outside-spawned
-rigAssert "spawned run, a folder outside its roots: still refused, the full path and the roots named" "$( LC_ALL=C grep -c -F -- "access-root set: $rigTmp/outside. Nothing was started. The folders this run holds as roots: " "$rigTmp/outside-spawned.out" ):$( LC_ALL=C grep -c -F -- "$rigSandbox/output" "$rigTmp/outside-spawned.out" )" "1:1"
+rigAssert "spawned run, a folder outside its roots: still refused, the full path and the roots named" "$( grep -c -F -- "access-root set: $rigTmp/outside. Nothing was started. The folders this run holds as roots: " "$rigTmp/outside-spawned.out" ):$( grep -c -F -- "$rigSandbox/output" "$rigTmp/outside-spawned.out" )" "1:1"
 rigCall '{"command":"pwd -P"}' nocwd-plain
-rigAssert "no sandbox, no cwd: the folder the harness stands in is checked, and is refused by its full path, never as ." "$( LC_ALL=C grep -c -F -- "access-root set: $rigTmp/ws. Nothing was started." "$rigTmp/nocwd-plain.out" ):$( LC_ALL=C grep -c -F -- 'set: . Nothing' "$rigTmp/nocwd-plain.out" || : )" "1:0"
+rigAssert "no sandbox, no cwd: the folder the harness stands in is checked, and is refused by its full path, never as ." "$( grep -c -F -- "access-root set: $rigTmp/ws. Nothing was started." "$rigTmp/nocwd-plain.out" ):$( grep -c -F -- 'set: . Nothing' "$rigTmp/nocwd-plain.out" || : )" "1:0"
 
 echo "-- 5. a background call is refused by its cwd before any handle is given, with a cwd named or none, and a refusal that takes longer than a second --"
 ## A background call returns its handle at the first second, so a refusal that is slow shows whether the gate ran before the call became a task. Slow
@@ -91,11 +91,11 @@ rigCallSlow(){ ## argument object, call name -- as rigCall, with the slow comman
 		> "$rigTmp/$2.out" 2> "$rigTmp/$2.err" || :
 }
 rigCallSlow '{"command":"sleep 3","background":true}' slow-nocwd
-rigAssert "no cwd, slow refusal: the answer is the refusal itself, and no handle was given" "$( LC_ALL=C head -1 "$rigTmp/slow-nocwd.out" | LC_ALL=C grep -c -F 'ERROR: cwd not in the allowed access-root set' ):$( LC_ALL=C grep -c '^TASK-ID=' "$rigTmp/slow-nocwd.out" || : )" "1:0"
+rigAssert "no cwd, slow refusal: the answer is the refusal itself, and no handle was given" "$( head -1 "$rigTmp/slow-nocwd.out" | grep -c -F 'ERROR: cwd not in the allowed access-root set' ):$( grep -c '^TASK-ID=' "$rigTmp/slow-nocwd.out" || : )" "1:0"
 rigCallSlow "{\"command\":\"sleep 3\",\"cwd\":\"$rigTmp/outside\",\"background\":true}" slow-outside
-rigAssert "a cwd outside the roots, slow refusal: the same, and no handle" "$( LC_ALL=C head -1 "$rigTmp/slow-outside.out" | LC_ALL=C grep -c -F 'ERROR: cwd not in the allowed access-root set' ):$( LC_ALL=C grep -c '^TASK-ID=' "$rigTmp/slow-outside.out" || : )" "1:0"
+rigAssert "a cwd outside the roots, slow refusal: the same, and no handle" "$( head -1 "$rigTmp/slow-outside.out" | grep -c -F 'ERROR: cwd not in the allowed access-root set' ):$( grep -c '^TASK-ID=' "$rigTmp/slow-outside.out" || : )" "1:0"
 rigCallSlow "{\"command\":\"sleep 3\",\"cwd\":\"$rigTmp/inside\",\"background\":true}" slow-inside
-rigAssert "control: a cwd inside the roots goes on as a task and is given its handle" "$( LC_ALL=C head -1 "$rigTmp/slow-inside.out" | LC_ALL=C cut -c1-8 )" "TASK-ID="
+rigAssert "control: a cwd inside the roots goes on as a task and is given its handle" "$( head -1 "$rigTmp/slow-inside.out" | LC_ALL=C cut -c1-8 )" "TASK-ID="
 ## The task of the control is the check's own: it is ended here, so that nothing of it outlives the check.
 pkill -TERM -f "$rigTmp" 2> /dev/null || :
 sleep 1

@@ -29,7 +29,7 @@ for rigTool in awk cat ; do
 		'	case " $* " in *"$RIG_HOLD_NAME"*)' \
 		'		: > "$RIG_HOLD_DIR/arrived.$$"' \
 		'		holdNo=0' \
-		'		while [ "$( ls "$RIG_HOLD_DIR" 2> /dev/null | LC_ALL=C grep -c "^arrived\." )" -lt 2 ] && [ "$holdNo" -lt 150 ] ; do holdNo=$(( holdNo + 1 )) ; sleep 0.2 ; done' \
+		'		while [ "$( ls "$RIG_HOLD_DIR" 2> /dev/null | grep -c "^arrived\." )" -lt 2 ] && [ "$holdNo" -lt 150 ] ; do holdNo=$(( holdNo + 1 )) ; sleep 0.2 ; done' \
 		'	;; esac' \
 		'fi' \
 		"exec \"\$RIG_REAL_$( printf '%s' "$rigTool" | LC_ALL=C tr 'a-z' 'A-Z' )\" \"\$@\"" > "$rigTmp/held/$rigTool"
@@ -174,7 +174,7 @@ rigGuard(){ ## list file, shell files...
 }
 ( cd "$rigPackage" && find sh-lib sh-scripts builders ../myx.distro-.local/sh-lib/markdown ../myx.distro-.local/sh-lib/output ../myx.distro-.local/sh-lib/places -type f \( -name '*.sh' -o -name '*.include' -o -name '*.rc' \) | LC_ALL=C sort ) > "$rigTmp/shell-files"
 rigAssert "control: the shell files of the package are read, the console template and the builders among them" \
-	"$( [ "$( wc -l < "$rigTmp/shell-files" | LC_ALL=C tr -d ' ' )" -ge 100 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'sh-lib/manager/AgentsConsoleShellScript.template.sh' -e 'sh-scripts/DistroAgentsTools.fn.sh' -e 'builders/source-prepare/1201-agents-indices.sh' "$rigTmp/shell-files" || : )" "many 3"
+	"$( [ "$( wc -l < "$rigTmp/shell-files" | LC_ALL=C tr -d ' ' )" -ge 100 ] && echo many ) $( grep -c -x -F -e 'sh-lib/manager/AgentsConsoleShellScript.template.sh' -e 'sh-scripts/DistroAgentsTools.fn.sh' -e 'builders/source-prepare/1201-agents-indices.sh' "$rigTmp/shell-files" || : )" "many 3"
 rigGuardOut="$( cd "$rigPackage" && rigGuard "$rigTmp/list" $( < "$rigTmp/shell-files" ) )"
 rigAssert "every \$\$ of the shell files is on the list, and every line of the list stands in the code as often as it says (a new temp name is made by mktemp, or listed with the reason two writers of one shell cannot share it)" "${rigGuardOut:-none}" "none"
 rigAssert "every line of the list gives its reason" "$( LC_ALL=C awk -F'|' 'length( $4 ) < 20 { shortCount++ ; } END { print NR " lines, " shortCount + 0 " without a reason" ; }' "$rigTmp/list" )" "$( wc -l < "$rigTmp/list" | LC_ALL=C tr -d ' ' ) lines, 0 without a reason"
@@ -192,7 +192,7 @@ echo "-- 2. each place that could be shared makes its name by mktemp --"
 rigMade=""
 while IFS='|' read -r rigMadeFile rigMadeName ; do
 	[ -n "$rigMadeFile" ] || continue
-	[ "$( LC_ALL=C grep -v '^[[:space:]]*#' "$( ls -d "$rigLib"/*/"$rigMadeFile" "$rigLib"/../../myx.distro-.local/sh-lib/*/"$rigMadeFile" 2> /dev/null | LC_ALL=C sed -n '1p' )" | LC_ALL=C grep -c -F -- "$rigMadeName" || : )" = "1" ] || rigMade="$rigMade [$rigMadeFile $rigMadeName]"
+	[ "$( LC_ALL=C grep -v '^[[:space:]]*#' "$( ls -d "$rigLib"/*/"$rigMadeFile" "$rigLib"/../../myx.distro-.local/sh-lib/*/"$rigMadeFile" 2> /dev/null | sed -n '1p' )" | grep -c -F -- "$rigMadeName" || : )" = "1" ] || rigMade="$rigMade [$rigMadeFile $rigMadeName]"
 done <<< 'AgentsTools.ApprovalCascade.include|mktemp "$MMDAPP/.local/temp/mdat-approval-cascade.XXXXXX"
 AgentsTools.ClientComms.include|mktemp "$MMDAPP/.local/temp/mdat-snapshot.XXXXXX"
 AgentsTools.EventTrackThread.include|mktemp "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX"
@@ -233,11 +233,11 @@ rigPair(){ ## scenario folder, the temp name held, script -- then optional NAME=
 }
 ## `<shells> <calls held together> <rc of one> <rc of the other>`: one shell for both, both held at the read, both ended 0.
 rigPairMet(){ ## scenario folder
-	printf '%s %s %s %s' "$( cat "$1/a.shell" "$1/b.shell" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C awk 'END { print NR + 0 ; }' )" \
-		"$( ls "$1/hold" 2> /dev/null | LC_ALL=C grep -c '^arrived\.' || : )" "$( cat "$1/a.rc" 2> /dev/null )" "$( cat "$1/b.rc" 2> /dev/null )"
+	printf '%s %s %s %s' "$( cat "$1/a.shell" "$1/b.shell" 2> /dev/null | LC_ALL=C sort -u | awk 'END { print NR + 0 ; }' )" \
+		"$( ls "$1/hold" 2> /dev/null | grep -c '^arrived\.' || : )" "$( cat "$1/a.rc" 2> /dev/null )" "$( cat "$1/b.rc" 2> /dev/null )"
 }
 rigLeft(){ ## name -- how many temp files of that name are left in the workspace
-	ls "$rigWs/.local/temp" 2> /dev/null | LC_ALL=C grep -c -F -- "$1" || :
+	ls "$rigWs/.local/temp" 2> /dev/null | grep -c -F -- "$1" || :
 }
 ## One call of a pair: its shell, the call with its output kept, its end.
 rigCall(){ ## a|b, the call
@@ -257,7 +257,7 @@ rigOwnerInboxWrite rig-member "note-rig-alpha.md" -- '---\ntype: note\n---\n\n# 
 rigOwnerInboxWrite rig-member "note-rig-beta.md" -- '---\ntype: note\n---\n\n# Rig note beta\n'
 rigPair "$rigTmp/inbox" mdat-inbox-to-processed-headers "$( rigCall a 'DistroAgentsTools --intern-op-inbox-to-processed rig-member note-rig-alpha.md --header:upsert:rig-word:alpha' ; rigCall b 'DistroAgentsTools --intern-op-inbox-to-processed rig-member note-rig-beta.md --header:upsert:rig-word:beta' ; echo wait )"
 rigAssert "control: both ran in subshells of one shell, stood at the read of their header changes together, and ended 0" "$( rigPairMet "$rigTmp/inbox" )" "1 2 0 0"
-rigAssert "each item carries its own change and is marked" "$( rigField "$rigData/inboxes/rig-member/processed/note-rig-alpha.md" rig-word ) $( rigField "$rigData/inboxes/rig-member/processed/note-rig-beta.md" rig-word ) $( LC_ALL=C grep -l '^processed-at: ' "$rigData/inboxes/rig-member/processed/note-rig-alpha.md" "$rigData/inboxes/rig-member/processed/note-rig-beta.md" 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "alpha beta 2"
+rigAssert "each item carries its own change and is marked" "$( rigField "$rigData/inboxes/rig-member/processed/note-rig-alpha.md" rig-word ) $( rigField "$rigData/inboxes/rig-member/processed/note-rig-beta.md" rig-word ) $( grep -l '^processed-at: ' "$rigData/inboxes/rig-member/processed/note-rig-alpha.md" "$rigData/inboxes/rig-member/processed/note-rig-beta.md" 2> /dev/null | awk 'END { print NR + 0 ; }' )" "alpha beta 2"
 rigAssert "and no temp file is left" "$( rigLeft mdat-inbox-to-processed-headers )" "0"
 
 echo "-- 3c. two new inbox items at once --"
@@ -275,8 +275,8 @@ rigOwnerBoardWrite backlog "task-rig-refers-two.md" -- '---\ntype: task\nowner: 
 rigPair "$rigTmp/rename" task-rig-refers- "$( rigCall a 'DistroAgentsTools --intern-op-board-rename task-rig-old-one.md task-rig-new-one.md --do-not-track' ; rigCall b 'DistroAgentsTools --intern-op-board-rename task-rig-old-two.md task-rig-new-two.md --do-not-track' ; echo wait )"
 rigAssert "control: both ran in subshells of one shell, stood at the read of their rewritten references together, and ended 0" "$( rigPairMet "$rigTmp/rename" )" "1 2 0 0"
 rigAssert "each referrer is its own text, with the new name of the item it names" \
-	"$( LC_ALL=C grep -c -x -F -- 'the first referrer names task-rig-new-one.md and nothing else' "$rigData/board/backlog/task-rig-refers-one.md" || : ) $( LC_ALL=C grep -c -x -F -- 'the second referrer names task-rig-new-two.md and nothing else' "$rigData/board/backlog/task-rig-refers-two.md" || : )" "1 1"
-rigAssert "and no temp file is left beside the items" "$( ls "$rigData/board/backlog" 2> /dev/null | LC_ALL=C awk '/[.]md[.]/ { leftCount++ ; } END { print leftCount + 0 ; }' )" "0"
+	"$( grep -c -x -F -- 'the first referrer names task-rig-new-one.md and nothing else' "$rigData/board/backlog/task-rig-refers-one.md" || : ) $( grep -c -x -F -- 'the second referrer names task-rig-new-two.md and nothing else' "$rigData/board/backlog/task-rig-refers-two.md" || : )" "1 1"
+rigAssert "and no temp file is left beside the items" "$( ls "$rigData/board/backlog" 2> /dev/null | awk '/[.]md[.]/ { leftCount++ ; } END { print leftCount + 0 ; }' )" "0"
 
 echo "-- 3e. two emails at once: the message each sends --"
 ## Built whole and printed, never handed to curl, to a coordinate of a contact the rig holds.
@@ -287,7 +287,7 @@ rigContactSeed "$rigData" rig-member rig-test - test@example.com
 rigPair "$rigTmp/mail" mdat-comms-email-message "$( rigCall a 'printf "rig body alpha\n" | DistroAgentsMail --email-send --team-member rig-member test@example.com -- "rig subject alpha" -- --from-stdin' ; rigCall b 'printf "rig body beta\n" | DistroAgentsMail --email-send --team-member rig-member test@example.com -- "rig subject beta" -- --from-stdin' ; echo wait )" AGENTS_EMAIL_SEND_BUILD_ONLY=true
 rigAssert "control: both ran in subshells of one shell, stood at the read of their message together, and ended 0" "$( rigPairMet "$rigTmp/mail" )" "1 2 0 0"
 rigAssert "each sends its own message: its subject and its body, and not the other's" \
-	"$( LC_ALL=C grep -c -x -F -- 'Subject: rig subject alpha' "$rigTmp/mail/a.out" || : )$( LC_ALL=C grep -c -x -F -- 'rig body alpha' "$rigTmp/mail/a.out" || : )$( LC_ALL=C grep -c -F -- 'beta' "$rigTmp/mail/a.out" || : ) $( LC_ALL=C grep -c -x -F -- 'Subject: rig subject beta' "$rigTmp/mail/b.out" || : )$( LC_ALL=C grep -c -x -F -- 'rig body beta' "$rigTmp/mail/b.out" || : )$( LC_ALL=C grep -c -F -- 'alpha' "$rigTmp/mail/b.out" || : )" "110 110"
+	"$( grep -c -x -F -- 'Subject: rig subject alpha' "$rigTmp/mail/a.out" || : )$( grep -c -x -F -- 'rig body alpha' "$rigTmp/mail/a.out" || : )$( grep -c -F -- 'beta' "$rigTmp/mail/a.out" || : ) $( grep -c -x -F -- 'Subject: rig subject beta' "$rigTmp/mail/b.out" || : )$( grep -c -x -F -- 'rig body beta' "$rigTmp/mail/b.out" || : )$( grep -c -F -- 'alpha' "$rigTmp/mail/b.out" || : )" "110 110"
 rigAssert "and no temp file is left" "$( rigLeft mdat-comms-email-message )" "0"
 
 echo "-- 3f. the tracking posts of two sessions at once: the post each takes for its own --"
@@ -303,7 +303,7 @@ rigTrack="$rigTmp/track" ; mkdir -p "$rigTrack/ws/.local/agents/sessions" "$rigT
 			--intern-op-event-track-post)
 				printf 'SENT_MESSAGE_CHANNEL=C0RIGTRACK\nSENT_MESSAGE_TS=%s\n' "$rigTrackTs" >&2
 				: > "$rigTrack/posted.$rigTrackTs"
-				while [ "$( ls "$rigTrack" | LC_ALL=C grep -c '^posted\.' )" -lt 2 ] && [ "$toolNo" -lt 150 ] ; do toolNo=$(( toolNo + 1 )) ; sleep 0.2 ; done
+				while [ "$( ls "$rigTrack" | grep -c '^posted\.' )" -lt 2 ] && [ "$toolNo" -lt 150 ] ; do toolNo=$(( toolNo + 1 )) ; sleep 0.2 ; done
 			;;
 		esac
 		return 0
@@ -313,10 +313,10 @@ rigTrack="$rigTmp/track" ; mkdir -p "$rigTrack/ws/.local/agents/sessions" "$rigT
 	( rigTrackTs=2222.000002 ; printf '%s\n' "$$" > "$rigTrack/b.shell" ; AgentsToolsEventTrackThreadPost rig-other rig-session-b --kind start < /dev/null ; printf '%s %s\n' "$?" "$agentsEventTrackPost" > "$rigTrack/b.result" ) &
 	wait
 ) > "$rigTrack/run.out" 2>&1
-rigAssert "control: both posts ran in subshells of one shell and stood posted together" "$( cat "$rigTrack/a.shell" "$rigTrack/b.shell" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C awk 'END { print NR + 0 ; }' ) $( ls "$rigTrack" | LC_ALL=C grep -c '^posted\.' || : )" "1 2"
+rigAssert "control: both posts ran in subshells of one shell and stood posted together" "$( cat "$rigTrack/a.shell" "$rigTrack/b.shell" 2> /dev/null | LC_ALL=C sort -u | awk 'END { print NR + 0 ; }' ) $( ls "$rigTrack" | grep -c '^posted\.' || : )" "1 2"
 rigAssert "each took its own post for its own" "$( cat "$rigTrack/a.result" 2> /dev/null ) | $( cat "$rigTrack/b.result" 2> /dev/null )" "0 C0RIGTRACK:1111.000001 | 0 C0RIGTRACK:2222.000002"
 rigAssert "and each session's thread is the one its own post opened" "$( cat "$rigTrack/ws/.local/agents/sessions/rig-session-a/event-track.thread" 2> /dev/null ) $( cat "$rigTrack/ws/.local/agents/sessions/rig-session-b/event-track.thread" 2> /dev/null )" "C0RIGTRACK:1111.000001 C0RIGTRACK:2222.000002"
-rigAssert "and no temp file is left" "$( ls "$rigTrack/ws/.local/temp" 2> /dev/null | LC_ALL=C grep -c -F -- mdat-event-track-post || : )" "0"
+rigAssert "and no temp file is left" "$( ls "$rigTrack/ws/.local/temp" 2> /dev/null | grep -c -F -- mdat-event-track-post || : )" "0"
 
 echo "-- 4. the lock: a dead lock is broken, and the name it is moved to is not left behind --"
 rigLock="$rigTmp/lock" ; mkdir -p "$rigLock/ws/.local/agents/locks"
@@ -335,7 +335,7 @@ rigLock="$rigTmp/lock" ; mkdir -p "$rigLock/ws/.local/agents/locks"
 	mv(){ return 1 ; }
 	AgentsToolsLocalLockTakeInto rigHeld rig-lost 2 "the rig lock" 2> "$rigLock/lost.err" ; printf '%s\n' "$?" > "$rigLock/lost.result"
 ) > /dev/null 2>&1
-rigAssert "a dead lock is broken and taken, and said" "$( cat "$rigLock/broken.result" 2> /dev/null ) $( LC_ALL=C grep -c -F -- 'broke a stale lock on the rig lock' "$rigLock/broken.err" || : )" "0 held-by-this-shell 1"
+rigAssert "a dead lock is broken and taken, and said" "$( cat "$rigLock/broken.result" 2> /dev/null ) $( grep -c -F -- 'broke a stale lock on the rig lock' "$rigLock/broken.err" || : )" "0 held-by-this-shell 1"
 rigAssert "a breaker whose move did not happen takes nothing" "$( cat "$rigLock/lost.result" 2> /dev/null ) $( cat "$rigLock/ws/.local/agents/locks/rig-lost" 2> /dev/null )" "1 $rigDeadPid"
 rigAssert "and the lock folder holds the two locks and no other name" "$( ls "$rigLock/ws/.local/agents/locks" | LC_ALL=C tr '\n' ' ' )" "rig-broken rig-lost "
 
@@ -395,31 +395,31 @@ rigNoTmpGuard(){ ## list file, sites file
 		END { for ( listAt = 1 ; listAt <= listTotal ; listAt++ ) if ( listGot[listAt] != listWant[listAt] ) print "LIST: " listFile[listAt] " holds `" listText[listAt] "` on " listGot[listAt] " line(s), the list says " listWant[listAt] ; }
 	' "$1" "$2"
 }
-LC_ALL=C cat "$rigTmp/notmp-root" "$rigTmp/notmp-mktemp" "$rigTmp/notmp-python" > "$rigTmp/notmp-sites"
+cat "$rigTmp/notmp-root" "$rigTmp/notmp-mktemp" "$rigTmp/notmp-python" > "$rigTmp/notmp-sites"
 rigNoTmpGuard "$rigTmp/notmp-list" "$rigTmp/notmp-sites" > "$rigTmp/notmp-left"
-rigNoTmpSiteLeft="$( LC_ALL=C grep -c '^SITE: ' "$rigTmp/notmp-left" )"
-rigNoTmpListLeft="$( LC_ALL=C grep -c '^LIST: ' "$rigTmp/notmp-left" )"
+rigNoTmpSiteLeft="$( grep -c '^SITE: ' "$rigTmp/notmp-left" )"
+rigNoTmpListLeft="$( grep -c '^LIST: ' "$rigTmp/notmp-left" )"
 rigNoTmpMissing="" rigNoTmpRead=$'\n'"$( < "$rigTmp/notmp-files" )"
 for rigNoTmpPkg in "$rigNoTmpOrigin"/myx.distro-* ; do
 	rigNoTmpPkg="${rigNoTmpPkg##*/}"
 	case "$rigNoTmpRead" in *$'\n'"$rigNoTmpPkg/"*) ;; *) rigNoTmpMissing="$rigNoTmpMissing $rigNoTmpPkg" ;; esac
 done
 rigAssert "control: the code of every myx.distro-* package is read, myx.distro-.local among them" \
-	"$( [ "$( LC_ALL=C grep -c . "$rigTmp/notmp-files" )" -ge 400 ] && echo many ) [${rigNoTmpMissing# }] $( LC_ALL=C grep -c -x -F -e 'myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh' -e 'myx.distro-agents/sh-test/config/AgentsTempNamesCheck.test.sh' -e 'myx.distro-deploy/sh-scripts/InstallPrepareFiles.fn.sh' -e 'myx.distro-source/sh-scripts/RebuildActions.fn.sh' -e 'myx.distro-system/sh-lib/DistroImage.SyncScriptMaker.include' "$rigTmp/notmp-files" )" "many [] 5"
+	"$( [ "$( LC_ALL=C grep -c . "$rigTmp/notmp-files" )" -ge 400 ] && echo many ) [${rigNoTmpMissing# }] $( grep -c -x -F -e 'myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh' -e 'myx.distro-agents/sh-test/config/AgentsTempNamesCheck.test.sh' -e 'myx.distro-deploy/sh-scripts/InstallPrepareFiles.fn.sh' -e 'myx.distro-source/sh-scripts/RebuildActions.fn.sh' -e 'myx.distro-system/sh-lib/DistroImage.SyncScriptMaker.include' "$rigTmp/notmp-files" )" "many [] 5"
 printf '%s\n' "x=$rigNoTmpRoot/a" "y=\"$rigNoTmpRoot\"" "z=\${$rigNoTmpVar:-$rigNoTmpRoot}" "w=/private$rigNoTmpRoot/b" "v=\$$rigNoTmpVar/c" > "$rigTmp/notmp-probe.sites"
 printf '%s\n' "x=\$rigTmp/a" "y=\"\$dir$rigNoTmpRoot\"" "z=\${base}$rigNoTmpRoot/b" "w=.local/temp/c" "v=${rigNoTmpVar}X" "u=$rigNoTmpRoot""file" > "$rigTmp/notmp-probe.clean"
 printf '%s\n' "a=\"\$( $rigNoTmpMk -d -t RigName )\"" "b=\$($rigNoTmpMk)" "c=\"\$( $rigNoTmpMk -d )\"" "$rigNoTmpMk -dt RigName" "d=\"\$( $rigNoTmpMk rig.XXXXXX )\"" > "$rigTmp/notmp-probe.mk"
 printf '%s\n' "a=\"\$( $rigNoTmpMk -d \"\$MMDAPP/.local/temp/RigName.XXXXXX\" )\"" "b=\"\$( $rigNoTmpMk \"\$target.XXXXXX\" )\"" "c=\$($rigNoTmpMk -d \"\${rigTmp}/x.XXXX\")" "## made by $rigNoTmpMk -t in prose" "echo \"$rigNoTmpMk failed\"" > "$rigTmp/notmp-probe.mkclean"
 rigAssert "control: each matcher finds the five sites of a probe that has them, and none in one that has not" \
-	"$( LC_ALL=C grep -c -E -- "$rigNoTmpPattern" "$rigTmp/notmp-probe.sites" ):$( LC_ALL=C grep -c -E -- "$rigNoTmpPattern" "$rigTmp/notmp-probe.clean" ) $( python3 -I -B "$rigNoTmpMkReader" "$rigNoTmpMk" "$rigTmp/notmp-probe.mk" | LC_ALL=C grep -c . ):$( python3 -I -B "$rigNoTmpMkReader" "$rigNoTmpMk" "$rigTmp/notmp-probe.mkclean" | LC_ALL=C grep -c . )" "5:0 5:0"
+	"$( LC_ALL=C grep -c -E -- "$rigNoTmpPattern" "$rigTmp/notmp-probe.sites" ):$( LC_ALL=C grep -c -E -- "$rigNoTmpPattern" "$rigTmp/notmp-probe.clean" ) $( python3 -I -B "$rigNoTmpMkReader" "$rigNoTmpMk" "$rigTmp/notmp-probe.mk" | grep -c . ):$( python3 -I -B "$rigNoTmpMkReader" "$rigNoTmpMk" "$rigTmp/notmp-probe.mkclean" | grep -c . )" "5:0 5:0"
 printf '%s\n' "rig/Probe.sh|1|probe text|a reason long enough to stand in a control" > "$rigTmp/notmp-probe.list"
 printf '%s\n' "rig/Probe.sh:3:a line of the probe text" "rig/Probe.sh:4:a line the list does not hold" > "$rigTmp/notmp-probe.found"
 rigAssert "control: a site the list holds is no site, one it does not hold is said, and a line of the list that takes no site is said" \
 	"$( rigNoTmpGuard "$rigTmp/notmp-probe.list" "$rigTmp/notmp-probe.found" | LC_ALL=C tr '\n' '~' )" "SITE: rig/Probe.sh:4:a line the list does not hold~"
 rigAssert "no line of any package names the root temp folder or the variable, no mktemp takes -t, goes without a template or takes a bare name, and no python tempfile call goes without dir=, but the sites of the second list" "$rigNoTmpSiteLeft" "0"
 rigAssert "every line of the second list takes as many sites as it says" "$rigNoTmpListLeft" "0"
-[ "$rigNoTmpSiteLeft" -eq 0 ] || { echo "-- the sites --" ; LC_ALL=C grep '^SITE: ' "$rigTmp/notmp-left" | LC_ALL=C cut -c1-260 | LC_ALL=C sed -e 's/^/  /' ; }
-[ "$rigNoTmpListLeft" -eq 0 ] || { echo "-- the list --" ; LC_ALL=C grep '^LIST: ' "$rigTmp/notmp-left" | LC_ALL=C sed -e 's/^/  /' ; }
+[ "$rigNoTmpSiteLeft" -eq 0 ] || { echo "-- the sites --" ; LC_ALL=C grep '^SITE: ' "$rigTmp/notmp-left" | LC_ALL=C cut -c1-260 | sed -e 's/^/  /' ; }
+[ "$rigNoTmpListLeft" -eq 0 ] || { echo "-- the list --" ; LC_ALL=C grep '^LIST: ' "$rigTmp/notmp-left" | sed -e 's/^/  /' ; }
 
 echo "-- 7. every site that keeps tool scratch takes the calling session's output folder first --"
 ## One line a site: file|the text that shows it takes the session's output folder first. Each file must parse.
@@ -427,7 +427,7 @@ rigScratchSaid=""
 while IFS='|' read -r rigScratchFile rigScratchText ; do
 	[ -n "$rigScratchFile" ] || continue
 	bash -n "$rigPackage/$rigScratchFile" 2> /dev/null || rigScratchSaid="$rigScratchSaid $rigScratchFile:no-parse"
-	LC_ALL=C grep -q -F -- "$rigScratchText" "$rigPackage/$rigScratchFile" || rigScratchSaid="$rigScratchSaid $rigScratchFile"
+	grep -q -F -- "$rigScratchText" "$rigPackage/$rigScratchFile" || rigScratchSaid="$rigScratchSaid $rigScratchFile"
 done <<< 'sh-lib/member/AgentsTools.Testbed.include|$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests
 sh-lib/knowledge/AgentsTools.KnowledgeStore.include|spreadBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
 sh-lib/config/AgentsTools.Install.include|patchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"

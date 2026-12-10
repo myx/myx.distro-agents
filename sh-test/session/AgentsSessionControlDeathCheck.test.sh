@@ -182,21 +182,21 @@ rigThreadEnd(){ ## pid of a thread of this check -- TERM, and its end waited for
 	rigProcSignal TERM "$1" ; rigWaitFor 20 rigEnded "$1" ; { wait "$1" ; } 2> /dev/null
 }
 rigState(){ ## session id -- the word of its state file
-	LC_ALL=C sed -n 's/^state: //p' "$rigStores/$1/control/state" 2> /dev/null | LC_ALL=C sed -n '1p'
+	sed -n 's/^state: //p' "$rigStores/$1/control/state" 2> /dev/null | sed -n '1p'
 }
 rigControl(){ ## session id -- the names in its control folder, a space between them
-	( cd "$rigStores/$1/control" 2> /dev/null && ls -A | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )
+	( cd "$rigStores/$1/control" 2> /dev/null && ls -A | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )
 }
 rigLogHas(){ ## session id, fixed text -- how many lines of its log hold it
-	LC_ALL=C grep -c -F -- "$2" "$rigStores/$1/control/log" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigStores/$1/control/log" 2> /dev/null || :
 }
 rigLogSays(){ [ "$( rigLogHas "$1" "$2" )" -ge 1 ] ; } ## session id, fixed text
 ## The lines of control/dead: how many, for one run or for every run; the line of one run; and whether it holds a mark.
 rigDeadLines(){ ## session id, run id (every run where not given)
-	LC_ALL=C awk -v wantRun="${2:-}" 'NF && ( wantRun == "" || $1 == wantRun ) { lineCount++ ; } END { print lineCount + 0 ; }' "$rigStores/$1/control/dead" 2> /dev/null || printf '0\n'
+	awk -v wantRun="${2:-}" 'NF && ( wantRun == "" || $1 == wantRun ) { lineCount++ ; } END { print lineCount + 0 ; }' "$rigStores/$1/control/dead" 2> /dev/null || printf '0\n'
 }
 rigDeadLine(){ ## session id, run id -- its line, the moments it holds written as WHEN
-	LC_ALL=C awk -v wantRun="$2" '$1 == wantRun { print ; exit ; }' "$rigStores/$1/control/dead" 2> /dev/null | LC_ALL=C sed 's/=[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}T[0-9:]*Z/=WHEN/g'
+	awk -v wantRun="$2" '$1 == wantRun { print ; exit ; }' "$rigStores/$1/control/dead" 2> /dev/null | LC_ALL=C sed 's/=[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}T[0-9:]*Z/=WHEN/g'
 }
 rigDeadIs(){ [ "$( rigDeadLines "$1" "$2" )" = "1" ] ; } ## session id, run id
 rigDeadSettled(){ case " $( rigDeadLine "$1" "$2" ) " in *" settled="*) return 0 ;; esac ; return 1 ; } ## session id, run id
@@ -235,14 +235,14 @@ rigPosts(){ ## fixed text, a second fixed text (may be empty), a text it must no
 }
 rigQuestions(){ rigPosts 'Decision' "\`$1\`" | LC_ALL=C tr '\n' ';' ; } ## run id -- the questions about that run
 rigNotes(){ rigPosts 'died:' "\`$1\`" 'Decision' | LC_ALL=C tr '\n' ';' ; } ## run id -- the notes that it died
-rigQuestionBody(){ LC_ALL=C grep -F -- 'Decision' "$rigSlack/bodies" 2> /dev/null | LC_ALL=C grep -F -- "\`$1\`" | LC_ALL=C sed -n '1p' ; } ## run id
+rigQuestionBody(){ LC_ALL=C grep -F -- 'Decision' "$rigSlack/bodies" 2> /dev/null | LC_ALL=C grep -F -- "\`$1\`" | sed -n '1p' ; } ## run id
 ## The open records of the kind decision that carry a session: `<address-to>` a line.
 rigAsks(){ ## session id
 	local asksFile
 	for asksFile in "$rigPending"/*.md ; do
 		[ -f "$asksFile" ] || continue
-		LC_ALL=C grep -q -x -F -- 'kind: decision' "$asksFile" && LC_ALL=C grep -q -x -F -- 'status: reply-pending' "$asksFile" && LC_ALL=C grep -q -x -F -- "session-id: $1" "$asksFile" || continue
-		LC_ALL=C sed -n 's/^address-to: //p' "$asksFile" | LC_ALL=C sed -n '1p'
+		grep -q -x -F -- 'kind: decision' "$asksFile" && grep -q -x -F -- 'status: reply-pending' "$asksFile" && grep -q -x -F -- "session-id: $1" "$asksFile" || continue
+		sed -n 's/^address-to: //p' "$asksFile" | sed -n '1p'
 	done | LC_ALL=C tr '\n' ';'
 }
 rigGoneNotes(){ ## session id, run id -- how many lines of control/gone note that run
@@ -319,7 +319,7 @@ rigRec d-adv d-adv keeper-rig spawn-ended-without-close "${rigClosed}supervisor-
 "
 rigOne d-done ; rigOne d-adv ; rigOne d-adv ; rigOne d-adv
 rigAssert "a closed record is no death, whether its run handed back or the advance pass closed it as ended without close: finished, none recorded, nothing posted" \
-	"$( rigState d-done ):$( rigDeadLines d-done ):$( rigState d-adv ):$( rigDeadLines d-adv ):$( rigPosts '`d-done`' | LC_ALL=C grep -c . ):$( rigPosts '`d-adv`' | LC_ALL=C grep -c . )" "finished:0:finished:0:0:0"
+	"$( rigState d-done ):$( rigDeadLines d-done ):$( rigState d-adv ):$( rigDeadLines d-adv ):$( rigPosts '`d-done`' | grep -c . ):$( rigPosts '`d-adv`' | grep -c . )" "finished:0:finished:0:0:0"
 ## The console killed it: its record says so, and is still open.
 rigRec d-killed d-killed keeper-rig spawn-started "supervisor-process: $rigGoneShell
 killed-by: rig
@@ -328,7 +328,7 @@ killed-at: 2026-10-13T06:10:00Z
 rigOne d-killed ; rigOne d-killed ; rigOne d-killed
 ## The thread closes that record as an ordered end, so its session reads finished with no note or question.
 rigAssert "a run the console killed is no death: none recorded, nothing posted, and its record closed as an ordered end" \
-	"$rigRc:$( rigDeadLines d-killed ):[$( rigState d-killed )]:$( rigPosts '`d-killed`' | LC_ALL=C grep -c . ):$( rigHeader d-killed status )" "0:0:[finished]:0:spawn-ended-without-close"
+	"$rigRc:$( rigDeadLines d-killed ):[$( rigState d-killed )]:$( rigPosts '`d-killed`' | grep -c . ):$( rigHeader d-killed status )" "0:0:[finished]:0:spawn-ended-without-close"
 
 ## A run parked on its handback, or dismissed after giving one, is not dead: its record is closed as an ordered end.
 rigItem item-park d-park human-owner
@@ -339,7 +339,7 @@ rigOwnerStore AgentsSessionMarkerFileInto rigMarkFile d-park parked || rigRefuse
 mkdir -p "${rigMarkFile%/*}" ; date +%s > "$rigMarkFile"
 rigOne d-park ; rigOne d-park
 rigAssert "a run parked on its handback, its process gone and its record open, is no death: no line, no question, and its record is closed" \
-	"$( rigDeadLines d-park ):$( rigPosts '`d-park`' | LC_ALL=C grep -c . ):$( rigHeader d-park status )" "0:0:spawn-ended-without-close"
+	"$( rigDeadLines d-park ):$( rigPosts '`d-park`' | grep -c . ):$( rigHeader d-park status )" "0:0:spawn-ended-without-close"
 rigItem item-dism d-dism human-owner
 rigRec d-dism d-dism keeper-rig spawn-started "supervisor-process: $rigGoneShell
 spawns: item-dism
@@ -348,7 +348,7 @@ rigOwnerStore AgentsSessionMarkerFileInto rigMarkFile d-dism dismissed || rigRef
 mkdir -p "${rigMarkFile%/*}" ; date +%s > "$rigMarkFile" ; : > "$rigMarkFile.handback"
 rigOne d-dism ; rigOne d-dism
 rigAssert "a run dismissed after giving its handback, its process gone and its record open, is no death either: no line, no question, and its record is closed" \
-	"$( rigDeadLines d-dism ):$( rigPosts '`d-dism`' | LC_ALL=C grep -c . ):$( rigHeader d-dism status )" "0:0:spawn-ended-without-close"
+	"$( rigDeadLines d-dism ):$( rigPosts '`d-dism`' | grep -c . ):$( rigHeader d-dism status )" "0:0:spawn-ended-without-close"
 ## The control: the same record shape with no mark on it is still a death.
 rigItem item-nomark d-nomark human-owner
 rigRec d-nomark d-nomark keeper-rig spawn-started "supervisor-process: $rigGoneShell
@@ -365,7 +365,7 @@ rigRec d-old d-old keeper-rig spawn-started "spawns: item-old
 rigOne d-old
 rigNoted="$( cat "$rigStores/d-old/control/gone" 2> /dev/null )"
 rigAssert "its process gone and its record open: the first tick notes that moment for the run in control/gone, and records no death" \
-	"$rigRc:$( printf '%s\n' "$rigNoted" | LC_ALL=C grep -c -E '^d-old [0-9]+$' ):$( rigDeadLines d-old ):[$( rigState d-old )]:$( LC_ALL=C grep -c -F -- 'no run of it is alive on this host and 1 record(s) are still open' "$rigTmp/err" || : )" "0:1:0:[]:1"
+	"$rigRc:$( printf '%s\n' "$rigNoted" | LC_ALL=C grep -c -E '^d-old [0-9]+$' ):$( rigDeadLines d-old ):[$( rigState d-old )]:$( grep -c -F -- 'no run of it is alive on this host and 1 record(s) are still open' "$rigTmp/err" || : )" "0:1:0:[]:1"
 rigOne d-old
 rigAssert "a tick within the closing time records no death, and a thread started again reads the same moment: the closing time is not started anew" \
 	"$( rigDeadLines d-old ):$( cat "$rigStores/d-old/control/gone" 2> /dev/null )" "0:$rigNoted"
@@ -396,20 +396,20 @@ rigAssert "the death of the executor leaves the thread running while a participa
 	"$( rigEnded "$rigExec" && echo ended || echo alive ):$( rigDeadLine d-exec d-exec | LC_ALL=C cut -d ' ' -f 3 ):$( rigState d-exec ):$( rigDeadLines d-exec )" "alive:role=executor:member-dead:1"
 rigThreadEnd "$rigExec"
 ## The only run of a session is a death, and its question is open: d-gone, of section 1.
-rigCalls="$( LC_ALL=C grep -c '^chat.postMessage ' "$rigSlack/calls" )"
+rigCalls="$( grep -c '^chat.postMessage ' "$rigSlack/calls" )"
 rigThread only d-gone ; rigOnly="$rigThreadPid"
 rigWaitFor 20 rigHolds d-gone "$rigOnly" || rigRefuse "the thread of d-gone did not start: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/only.err" | cut -c1-600 )"
 sleep 10
 rigAssert "the thread stays when the only run of its session is a death and its question is open: after ten ticks it lives, with its pid file and its lock, the state member-dead, and it has posted nothing more" \
-	"$( rigEnded "$rigOnly" && echo ended || echo alive ):$( rigControl d-gone | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e pid -e lock ):$( rigState d-gone ):$( rigQuestions d-gone ):$(( $( LC_ALL=C grep -c '^chat.postMessage ' "$rigSlack/calls" ) - rigCalls ))" "alive:2:member-dead:CRIG00001 - magic-coordinator;:0"
+	"$( rigEnded "$rigOnly" && echo ended || echo alive ):$( rigControl d-gone | LC_ALL=C tr ' ' '\n' | grep -c -x -e pid -e lock ):$( rigState d-gone ):$( rigQuestions d-gone ):$(( $( grep -c '^chat.postMessage ' "$rigSlack/calls" ) - rigCalls ))" "alive:2:member-dead:CRIG00001 - magic-coordinator;:0"
 rigCall --manager-session-list > "$rigTmp/list.out" 2> "$rigTmp/list.err" < /dev/null
 rigAssert "a session with no live run and an open question reads waiting in the list of sessions" \
-	"$( LC_ALL=C awk '$1 == "session" && $2 == "d-gone" { for ( wordAt = 3 ; wordAt <= NF ; wordAt++ ) { if ( $wordAt == "waiting" ) { print "waiting" ; exit ; } ; } ; }' "$rigTmp/list.out" )" "waiting"
+	"$( awk '$1 == "session" && $2 == "d-gone" { for ( wordAt = 3 ; wordAt <= NF ; wordAt++ ) { if ( $wordAt == "waiting" ) { print "waiting" ; exit ; } ; } ; }' "$rigTmp/list.out" )" "waiting"
 rigCall --read-pending-reply --team-member magic-coordinator --any-owner > "$rigTmp/pending.out" 2> "$rigTmp/pending.err" < /dev/null
-rigGoneAsk="$( LC_ALL=C grep -l -x -F -- 'session-id: d-gone' "$rigPending"/*.md 2> /dev/null | LC_ALL=C sed -n '1p' )"
+rigGoneAsk="$( grep -l -x -F -- 'session-id: d-gone' "$rigPending"/*.md 2> /dev/null | sed -n '1p' )"
 rigGoneAsk="${rigGoneAsk##*/}" ; rigGoneAsk="${rigGoneAsk%.md}"
 rigAssert "the question is among the pending questions: one open record of the kind decision, addressed to the reviewer, with the id of the session, and the line of the death keeps its id" \
-	"$( [ -n "$rigGoneAsk" ] && LC_ALL=C grep -c -F -- "$rigGoneAsk" "$rigTmp/pending.out" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "listed" : "not-listed" ; }' ):$( LC_ALL=C grep -c -x -F -e 'kind: decision' -e 'address-to: magic-coordinator' -e 'session-id: d-gone' -e 'ask-identity: bot' "$rigPending/$rigGoneAsk.md" 2> /dev/null ):$( rigDeadLine d-gone d-gone | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F -- "asked=$rigGoneAsk" )" "listed:4:1"
+	"$( [ -n "$rigGoneAsk" ] && grep -c -F -- "$rigGoneAsk" "$rigTmp/pending.out" | awk '{ print ( $1 >= 1 ) ? "listed" : "not-listed" ; }' ):$( grep -c -x -F -e 'kind: decision' -e 'address-to: magic-coordinator' -e 'session-id: d-gone' -e 'ask-identity: bot' "$rigPending/$rigGoneAsk.md" 2> /dev/null ):$( rigDeadLine d-gone d-gone | LC_ALL=C tr ' ' '\n' | grep -c -x -F -- "asked=$rigGoneAsk" )" "listed:4:1"
 rigThreadEnd "$rigOnly"
 
 echo "-- 4. who is told and who is asked --"
@@ -419,7 +419,7 @@ session-comment: plain start
 "
 rigOne d-plain ; rigSettle d-plain
 rigAssert "a dead run with no reviewer and no parent session is told to the human-owner as a plain message, in words that say it died, and asked of magic-coordinator in magic-team: one message, one question, one record" \
-	"$( rigNotes d-plain ):$( rigQuestions d-plain ):$( rigAsks d-plain ):$( LC_ALL=C grep -F -- '`d-plain`' "$rigSlack/bodies" | LC_ALL=C grep -c -F -- 'No session requested this run' )" "URIGOWNER - human-owner;:CRIG00001 - magic-coordinator;:magic-coordinator;:1"
+	"$( rigNotes d-plain ):$( rigQuestions d-plain ):$( rigAsks d-plain ):$( LC_ALL=C grep -F -- '`d-plain`' "$rigSlack/bodies" | grep -c -F -- 'No session requested this run' )" "URIGOWNER - human-owner;:CRIG00001 - magic-coordinator;:magic-coordinator;:1"
 rigOne d-plain
 rigAssert "its record stays open and its death unsettled until that question is answered, and the session reads member-dead" \
 	"$( rigHeader d-plain status ):$( rigDeadSettled d-plain d-plain && echo settled || echo unsettled ):$( rigState d-plain )" "spawn-started:unsettled:member-dead"
@@ -444,9 +444,9 @@ rigRec d-ho d-ho keeper-myx spawn-started "${rigAsked}supervisor-process: $rigGo
 spawns: item-ho
 session-comment: daily of Monday
 "
-rigReacts="$( LC_ALL=C grep -c -x -F -- 'reactions.add rig-bot-token-TEAM' "$rigSlack/calls" 2> /dev/null || : )"
+rigReacts="$( grep -c -x -F -- 'reactions.add rig-bot-token-TEAM' "$rigSlack/calls" 2> /dev/null || : )"
 rigOne d-ho ; rigSettle d-ho
-rigReacts=$(( $( LC_ALL=C grep -c -x -F -- 'reactions.add rig-bot-token-TEAM' "$rigSlack/calls" 2> /dev/null || : ) - rigReacts ))
+rigReacts=$(( $( grep -c -x -F -- 'reactions.add rig-bot-token-TEAM' "$rigSlack/calls" 2> /dev/null || : ) - rigReacts ))
 rigAssert "the question about a run whose item a person reviews goes where the run reports to, whatever its reviewer: one post in the thread of that session, to its member, and no note beside it" \
 	"$( rigQuestions d-ho ):$( rigNotes d-ho ):$( rigAsks d-ho )" "${rigReqThread%%:*} ${rigReqThread#*:} magic-coordinator;::magic-coordinator;"
 ## Its reviewer is a session that has ended.
@@ -462,7 +462,7 @@ spawns: item-ended
 "
 rigOne d-ended ; rigSettle d-ended
 rigAssert "the question about a run whose parent session has ended goes to the next rung, magic-coordinator, in magic-team where its own session has no thread, and nothing is posted in the ended session's thread" \
-	"$( rigQuestions d-ended ):$( LC_ALL=C grep -c -F -- 'CRIGSESS2' "$rigSlack/bodies" ):$( rigAsks d-ended )" "CRIG00001 - magic-coordinator;:0:magic-coordinator;"
+	"$( rigQuestions d-ended ):$( grep -c -F -- 'CRIGSESS2' "$rigSlack/bodies" ):$( rigAsks d-ended )" "CRIG00001 - magic-coordinator;:0:magic-coordinator;"
 ## Its own session has a thread, and nobody that could review it is live: the question goes there, to magic-coordinator.
 rigRec s-own s-own magic-coordinator spawn-succeeded "${rigClosed}session-thread: CRIGSESS3:1700000003.000100
 "
@@ -472,7 +472,7 @@ spawns: item-own
 "
 rigOne s-own ; rigSettle s-own
 rigAssert "the question about a dead run with no live reviewer goes to magic-coordinator in the thread of the run's own session, and nothing to the human-owner" \
-	"$( rigQuestions d-own ):$( rigAsks s-own ):$( rigPosts '`d-own`' | LC_ALL=C grep -c -F -- 'URIGOWNER' )" "CRIGSESS3 1700000003.000100 magic-coordinator;:magic-coordinator;:0"
+	"$( rigQuestions d-own ):$( rigAsks s-own ):$( rigPosts '`d-own`' | grep -c -F -- 'URIGOWNER' )" "CRIGSESS3 1700000003.000100 magic-coordinator;:magic-coordinator;:0"
 ## It posted its handback in the thread of the session that requested it, and then died with its record open.
 rigItem item-hb d-hb human-owner review
 rigRec d-hb d-hb keeper-rig spawn-started "${rigAsked}supervisor-process: $rigGoneShell
@@ -503,14 +503,14 @@ rigAssert "two dead runs are two lines, and two questions, each naming one of th
 echo "-- 5. what the question says, and how it is posted --"
 rigBody="$( rigQuestionBody d-ho )"
 rigAssert "the question names the dead member and its session, says that it was the executor, and no id opens a line of it" \
-	"$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -- 'keeper-myx died' ):$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -- 'daily of Monday' ):$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -- 'the executor' ):$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -e '\nd-ho' -e '\n`d-ho' )" "1:1:1:0"
-rigAssert "the question of a dead participant says that it was a participant" "$( rigQuestionBody d-part | LC_ALL=C grep -c -F -- 'a participant' )" "1"
+	"$( printf '%s' "$rigBody" | grep -c -F -- 'keeper-myx died' ):$( printf '%s' "$rigBody" | grep -c -F -- 'daily of Monday' ):$( printf '%s' "$rigBody" | grep -c -F -- 'the executor' ):$( printf '%s' "$rigBody" | grep -c -F -e '\nd-ho' -e '\n`d-ho' )" "1:1:1:0"
+rigAssert "the question of a dead participant says that it was a participant" "$( rigQuestionBody d-part | grep -c -F -- 'a participant' )" "1"
 rigAssert "it offers four numbered options whose first words are resume, fresh, close and kill, in that order" \
-	"$( printf '%s' "$rigBody" | LC_ALL=C awk '{ atOne = index( $0, "1️⃣ resume:" ) ; atTwo = index( $0, "2️⃣ fresh:" ) ; atThree = index( $0, "3️⃣ close:" ) ; atFour = index( $0, "4️⃣ kill:" ) ; print ( atOne > 0 && atTwo > atOne && atThree > atTwo && atFour > atThree ) ? "four-in-order" : atOne ":" atTwo ":" atThree ":" atFour ; }' )" "four-in-order"
+	"$( printf '%s' "$rigBody" | awk '{ atOne = index( $0, "1️⃣ resume:" ) ; atTwo = index( $0, "2️⃣ fresh:" ) ; atThree = index( $0, "3️⃣ close:" ) ; atFour = index( $0, "4️⃣ kill:" ) ; print ( atOne > 0 && atTwo > atOne && atThree > atTwo && atFour > atThree ) ? "four-in-order" : atOne ":" atTwo ":" atThree ":" atFour ; }' )" "four-in-order"
 rigAssert "it is posted as any decision is: filled from the template of a decision, and the number emoji of its four options are placed under it by the team bot" \
-	"$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -- '🧭 Decision' ):$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -- 'How to answer' ):$rigReacts" "1:1:4"
+	"$( printf '%s' "$rigBody" | grep -c -F -- '🧭 Decision' ):$( printf '%s' "$rigBody" | grep -c -F -- 'How to answer' ):$rigReacts" "1:1:4"
 rigAssert "every post of the rig was made as the team bot, and none under another account" \
-	"$( LC_ALL=C awk '$1 == "chat.postMessage" && $2 != "rig-bot-token-TEAM" { otherCount++ ; } END { print otherCount + 0 ; }' "$rigSlack/calls" )" "0"
+	"$( awk '$1 == "chat.postMessage" && $2 != "rig-bot-token-TEAM" { otherCount++ ; } END { print otherCount + 0 ; }' "$rigSlack/calls" )" "0"
 
 echo "-- 6. a post that fails is tried again; a post that hangs holds no tick and is ended at its bound --"
 rigItem item-retry d-retry human-owner
@@ -520,7 +520,7 @@ spawns: item-retry
 printf 'channel_not_found\n' > "$rigSlack/post-errors"
 rigOne d-retry ; rigSettle d-retry
 rigAssert "the stub refuses the first post: no question stands, no record is open, the line of the death keeps no question, and the log of the thread says that it failed" \
-	"[$( rigQuestions d-retry )]:[$( rigAsks d-retry )]:$( rigDeadLine d-retry d-retry | LC_ALL=C grep -c -F -- 'asked=' ):$( rigLogHas d-retry 'it is tried again' | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "said" : "not-said" ; }' ):$( LC_ALL=C grep -c -F -- '`d-retry`' "$rigSlack/bodies.refused" 2> /dev/null )" "[]:[]:0:said:1"
+	"[$( rigQuestions d-retry )]:[$( rigAsks d-retry )]:$( rigDeadLine d-retry d-retry | grep -c -F -- 'asked=' ):$( rigLogHas d-retry 'it is tried again' | awk '{ print ( $1 >= 1 ) ? "said" : "not-said" ; }' ):$( grep -c -F -- '`d-retry`' "$rigSlack/bodies.refused" 2> /dev/null )" "[]:[]:0:said:1"
 rigOne d-retry ; rigSettle d-retry
 rigAssert "and takes the second: one question stands where it was sent, and one record is open" "$( rigQuestions d-retry ):$( rigAsks d-retry )" "CRIG00001 - magic-coordinator;:magic-coordinator;"
 ## Ended at its bound after Slack took the question, before the post marked it: the first emoji is left unanswered.
@@ -530,11 +530,11 @@ spawns: item-cut
 "
 rigBound 2 ; : > "$rigSlack/hang-react"
 rigOne d-cut ; rigSettle d-cut
-rigCutFirst="$( rigQuestions d-cut ):$( rigAsks d-cut ):$( rigDeadLine d-cut d-cut | LC_ALL=C grep -c -F -- 'asked=' ):$( rigLogHas d-cut 'did not end within its bound of 2 seconds' | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "said" : "not-said" ; }' )"
+rigCutFirst="$( rigQuestions d-cut ):$( rigAsks d-cut ):$( rigDeadLine d-cut d-cut | grep -c -F -- 'asked=' ):$( rigLogHas d-cut 'did not end within its bound of 2 seconds' | awk '{ print ( $1 >= 1 ) ? "said" : "not-said" ; }' )"
 rm -f "$rigSlack/hang-react" ; rigBound 30
 rigOne d-cut ; rigSettle d-cut ; rigOne d-cut ; rigSettle d-cut
 rigAssert "a post that is ended at its bound after Slack took the question is not posted again: the next try finds its record, places its emoji and keeps its id on the line, and one question stands with one record" \
-	"$rigCutFirst|$( rigQuestions d-cut ):$( rigAsks d-cut ):$( rigDeadLine d-cut d-cut | LC_ALL=C grep -c -F -- 'asked=' )" "CRIG00001 - magic-coordinator;:magic-coordinator;:0:said|CRIG00001 - magic-coordinator;:magic-coordinator;:1"
+	"$rigCutFirst|$( rigQuestions d-cut ):$( rigAsks d-cut ):$( rigDeadLine d-cut d-cut | grep -c -F -- 'asked=' )" "CRIG00001 - magic-coordinator;:magic-coordinator;:0:said|CRIG00001 - magic-coordinator;:magic-coordinator;:1"
 ## The post was made and its record could not be written: what the send answered is kept, and nothing else of it.
 rigItem item-sent d-sent human-owner
 rigRec d-sent d-sent keeper-rig spawn-started "supervisor-process: $rigGoneShell
@@ -544,7 +544,7 @@ mkdir -p "$rigStores/d-sent/control"
 printf 'SENT_MESSAGE_CHANNEL=CRIG00001\nSENT_MESSAGE_TS=1700000009.000900\nSENT_MESSAGE_ADDRESSEE_MEMBERS=magic-coordinator\n' > "$rigStores/d-sent/control/post.d-sent.sent"
 rigOne d-sent ; rigSettle d-sent
 rigAssert "a question that was posted while its record could not be written gets its record at the next try, and no second post" \
-	"[$( rigQuestions d-sent )]:$( rigAsks d-sent ):$( LC_ALL=C grep -l -x -F -- 'question-ts: 1700000009.000900' "$rigPending"/*.md 2> /dev/null | LC_ALL=C grep -c . ):$( [ -e "$rigStores/d-sent/control/post.d-sent.sent" ] && echo kept || echo taken )" "[]:magic-coordinator;:1:taken"
+	"[$( rigQuestions d-sent )]:$( rigAsks d-sent ):$( grep -l -x -F -- 'question-ts: 1700000009.000900' "$rigPending"/*.md 2> /dev/null | grep -c . ):$( [ -e "$rigStores/d-sent/control/post.d-sent.sent" ] && echo kept || echo taken )" "[]:magic-coordinator;:1:taken"
 ## A post that is not answered, under a thread: a second run of the session dies meanwhile.
 rigBound 2
 rigItem item-hang d-hang human-owner
@@ -568,7 +568,7 @@ rigAssert "a post that hangs does not hold the tick: the death of another run of
 	"$( rigDeadLines s-hang c-hang ):$( rigEnded "$rigHang" && echo ended || echo alive )" "1:alive"
 rigWaitFor 15 rigLogSays s-hang 'did not end within its bound of 2 seconds'
 rigAssert "a post that hangs is ended after its bound: the process that posted is no more, no record is opened, and the log of the thread says so" \
-	"$( rigIsStill "$rigJob" && echo still-there || echo ended ):$( rigAsks s-hang ):$( rigLogHas s-hang 'did not end within its bound of 2 seconds' | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "said" : "not-said" ; }' )" "ended::said"
+	"$( rigIsStill "$rigJob" && echo still-there || echo ended ):$( rigAsks s-hang ):$( rigLogHas s-hang 'did not end within its bound of 2 seconds' | awk '{ print ( $1 >= 1 ) ? "said" : "not-said" ; }' )" "ended::said"
 rigHangAsked(){ [ -n "$( rigQuestions d-hang )" ] && [ -n "$( rigQuestions c-hang )" ] ; }
 rm -f "$rigSlack/hang" ; rigBound 30
 rigWaitFor 40 rigHangAsked
@@ -594,7 +594,7 @@ rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSand
 rigAssert "control: a run no thread told is told by that function as before, as one that posted no handback" \
 	"$( rigPosts 'posted no handback' '`d-other`' | LC_ALL=C tr '\n' ';' )" "${rigReqThread%%:*} ${rigReqThread#*:} magic-coordinator;"
 rigAssert "no text the thread posts is written in its code: each is a block of the note template" \
-	"$( LC_ALL=C grep -c -e 'died:' -e 'What should be done' -e 'resume:' "$rigPackage"/sh-lib/*/AgentsTools.SessionControlDeath.include "$rigPackage"/sh-lib/*/AgentsTools.InternSessionControl.include 2> /dev/null | LC_ALL=C awk -F: '{ textCount += $NF ; } END { print textCount + 0 ; }' ):$( LC_ALL=C grep -c -x -e '## run-died' -e '## question' -e '## options' -e '## context' "$rigPackage"/sh-lib/*/tooling-note.post.format.md )" "0:4"
+	"$( grep -c -e 'died:' -e 'What should be done' -e 'resume:' "$rigPackage"/sh-lib/*/AgentsTools.SessionControlDeath.include "$rigPackage"/sh-lib/*/AgentsTools.InternSessionControl.include 2> /dev/null | awk -F: '{ textCount += $NF ; } END { print textCount + 0 ; }' ):$( grep -c -x -e '## run-died' -e '## question' -e '## options' -e '## context' "$rigPackage"/sh-lib/*/tooling-note.post.format.md )" "0:4"
 
 echo ""
 if [ "$rigFails" -ne 0 ] ; then

@@ -94,7 +94,7 @@ rigSpawn(){ ## content, member, the tier setting of the team (may be empty), the
 		' rig-spawn "$2" "${4:-}" <<< "$1" 2>&1
 }
 rigCount(){ ## fixed text, anywhere in a line of the dispatch
-	LC_ALL=C grep -c -F -- "$1" "$rigTmp/brief"
+	grep -c -F -- "$1" "$rigTmp/brief"
 }
 
 echo "-- 1. no preset chosen: the dispatch of every spawn --"
@@ -102,34 +102,34 @@ rigOut="$( rigSpawn "RIG-TASK-TEXT" keeper-myx "" )"
 grep -q 'RIG-TASK-TEXT' "$rigTmp/brief" || rigRefuse "the fake console never received the context: $( printf '%s\n' "$rigOut" | grep ERROR | head -1 )"
 rigAssert "the launch succeeded"                                  "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
 rigAssert "no extra line is in it"                                "$( rigCount 'RIG-' | tr -d ' ' )" 1
-rigPlainHeadings="$( LC_ALL=C grep -c '^## ' "$rigTmp/brief" )"
+rigPlainHeadings="$( grep -c '^## ' "$rigTmp/brief" )"
 rigPlainLines="$( wc -l < "$rigTmp/brief" | tr -d ' ' )"
 
 echo "-- 2. a preset with a line: once, as a line of its own, after the standing text --"
 rigOut="$( rigSpawn "RIG-TASK-TEXT" keeper-myx "rig-base" )"
 rigAssert "the launch succeeded"                                  "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
-rigAssert "the line is in the dispatch, as a whole line, once"    "$( LC_ALL=C grep -c -x -F -- 'RIG-BASE-LINE do not paraphrase the tool names.' "$rigTmp/brief" )" 1
-rigAssert "after the standing text of the spawn"                  "$( LC_ALL=C awk '/^## Staying on the task/ { stay = NR ; } /^RIG-BASE-LINE/ { line = NR ; } END { print ( stay > 0 && line > stay ) ? "after" : "not after" ; }' "$rigTmp/brief" )" after
+rigAssert "the line is in the dispatch, as a whole line, once"    "$( grep -c -x -F -- 'RIG-BASE-LINE do not paraphrase the tool names.' "$rigTmp/brief" )" 1
+rigAssert "after the standing text of the spawn"                  "$( awk '/^## Staying on the task/ { stay = NR ; } /^RIG-BASE-LINE/ { line = NR ; } END { print ( stay > 0 && line > stay ) ? "after" : "not after" ; }' "$rigTmp/brief" )" after
 
 echo "-- 3. an extension inherits it; its own stands ahead --"
 rigSpawn "RIG-TASK-TEXT" keeper-myx "rig-ext" > /dev/null
-rigAssert "the extension that holds none gets the parent's, once"  "$( LC_ALL=C grep -c -x -F -- 'RIG-BASE-LINE do not paraphrase the tool names.' "$rigTmp/brief" )" 1
+rigAssert "the extension that holds none gets the parent's, once"  "$( grep -c -x -F -- 'RIG-BASE-LINE do not paraphrase the tool names.' "$rigTmp/brief" )" 1
 rigSpawn "RIG-TASK-TEXT" keeper-myx "rig-own" > /dev/null
-rigAssert "the extension that holds its own gets its own"          "$( LC_ALL=C grep -c -x -F -- 'RIG-OWN-LINE keep answers short.' "$rigTmp/brief" )" 1
+rigAssert "the extension that holds its own gets its own"          "$( grep -c -x -F -- 'RIG-OWN-LINE keep answers short.' "$rigTmp/brief" )" 1
 rigAssert "and not the parent's as well"                           "$( rigCount 'RIG-BASE-LINE' )" 0
 
 echo "-- 4. the effort after the name changes nothing --"
 rigSpawn "RIG-TASK-TEXT" keeper-myx "rig-base:high" > /dev/null
-rigAssert "the line is there, once"                                "$( LC_ALL=C grep -c -x -F -- 'RIG-BASE-LINE do not paraphrase the tool names.' "$rigTmp/brief" )" 1
+rigAssert "the line is there, once"                                "$( grep -c -x -F -- 'RIG-BASE-LINE do not paraphrase the tool names.' "$rigTmp/brief" )" 1
 
 echo "-- 5. under no heading of its own; no member is told where it came from --"
 rigSpawn "RIG-TASK-TEXT" keeper-myx "rig-own" > /dev/null
-rigAssert "no heading was added"                                   "$( LC_ALL=C grep -c '^## ' "$rigTmp/brief" )" "$rigPlainHeadings"
+rigAssert "no heading was added"                                   "$( grep -c '^## ' "$rigTmp/brief" )" "$rigPlainHeadings"
 rigAssert "the dispatch is the plain one and the line: two lines more (a blank, the line)" "$(( $( wc -l < "$rigTmp/brief" | tr -d ' ' ) - rigPlainLines ))" 2
-rigAssert "the preset is named nowhere in it"                      "$( LC_ALL=C grep -c -e 'rig-own' -e 'rig-base' -e 'preset' "$rigTmp/brief" )" 0
+rigAssert "the preset is named nowhere in it"                      "$( grep -c -e 'rig-own' -e 'rig-base' -e 'preset' "$rigTmp/brief" )" 0
 
 echo "-- 6. not in the sandbox's input/ --"
-rigAssert "no file but the recorded dispatch and the preset blocks holds the line"  "$( LC_ALL=C grep -rl -F -e 'RIG-OWN-LINE' "$rigTmp" 2> /dev/null | LC_ALL=C grep -v -e "^$rigAgents/" -e "^$rigTmp/brief$" | tr '\n' ' ' )" ""
+rigAssert "no file but the recorded dispatch and the preset blocks holds the line"  "$( grep -rl -F -e 'RIG-OWN-LINE' "$rigTmp" 2> /dev/null | LC_ALL=C grep -v -e "^$rigAgents/" -e "^$rigTmp/brief$" | tr '\n' ' ' )" ""
 
 echo "-- 7. a preset with no line adds nothing; one that is not there adds none --"
 rigOut="$( rigSpawn "RIG-TASK-TEXT" keeper-myx "rig-plain" )"
@@ -140,7 +140,7 @@ rigAssert "a preset that is not there adds no line: the dispatch is the plain on
 echo "-- 8. read in the workspace that pays --"
 rigOut="$( rigSpawn "RIG-TASK-TEXT" keeper-myx "rig-paid" "payer" )"
 rigAssert "the launch succeeded"                                  "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
-rigAssert "the preset of the paying workspace gives its line"      "$( LC_ALL=C grep -c -x -F -- 'RIG-PAYER-LINE only the payer holds this.' "$rigTmp/brief" )" 1
+rigAssert "the preset of the paying workspace gives its line"      "$( grep -c -x -F -- 'RIG-PAYER-LINE only the payer holds this.' "$rigTmp/brief" )" 1
 rigSpawn "RIG-TASK-TEXT" keeper-myx "rig-paid" > /dev/null
 rigAssert "and the spawning workspace, where it pays itself, has no such preset" "$( rigCount 'RIG-PAYER-LINE' )" 0
 

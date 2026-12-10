@@ -95,7 +95,7 @@ rigAnswer(){ ## record id, verdict (accept|reject|rework), his words (may be emp
 	mkdir -p "$rigWs/.local/agents/pending"
 	printf -- '---\nstatus: reply-received\nowner: rig-member\nkind: undo\nverdict: %s%s\nanswered-by: %s\n---\n\n# Question asked\n\nthe prompt\n' \
 		"$2" "${3:+ -- $3}" "${4:-URIGOWNER}" > "$rigWs/.local/agents/pending/$answerAsk.md"
-	LC_ALL=C awk -v askLine="ask: $answerAsk" 'BEGIN { lineDone = 0 ; } index( $0, "ask: " ) == 1 { if ( ! lineDone ) { print askLine ; lineDone = 1 ; } ; next ; } { print ; } END { if ( ! lineDone ) { print askLine ; } ; }' \
+	awk -v askLine="ask: $answerAsk" 'BEGIN { lineDone = 0 ; } index( $0, "ask: " ) == 1 { if ( ! lineDone ) { print askLine ; lineDone = 1 ; } ; next ; } { print ; } END { if ( ! lineDone ) { print askLine ; } ; }' \
 		"$answerRecord" > "$answerRecord.new" && mv -f "$answerRecord.new" "$answerRecord"
 }
 rigRecord(){ ## the file as it stood, the file as the act left it, the live file -- record id in rigId
@@ -103,38 +103,38 @@ rigRecord(){ ## the file as it stood, the file as the act left it, the live file
 	printf '%s\n' "$2" > "$rigTmp/result.txt"
 	printf '%s\n' "$2" > "$rigRun/output/live.txt"
 	rigToolCall --undo-record file-write "$rigRun/output/live.txt" --base "$rigTmp/base.txt" --result "$rigTmp/result.txt" --session-id rigrun
-	rigId="$( LC_ALL=C awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || :
+	rigId="$( awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || :
 }
 
 echo "-- 1. a record, and the hold it writes --"
 rigNew record
 rigRecord one two
 rigAssert "a file act is recorded, and its state is open" \
-	"$( LC_ALL=C awk '/^RECORDED /{ print ( $3 == "open" ? "open" : $3 ) ; exit ; }' "$rigTmp/call.out" )" "open"
+	"$( awk '/^RECORDED /{ print ( $3 == "open" ? "open" : $3 ) ; exit ; }' "$rigTmp/call.out" )" "open"
 rigAssert "the hold in the acting run's sandbox names that record" \
 	"$( LC_ALL=C grep -c "^rigrun/$rigId\$" "$rigRun/undo.hold" 2>/dev/null || : )" 1
 rigAssert "the record keeps the base the inverse puts back" \
 	"$( [ -f "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/base" ] && printf '%s' "$(< "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/base")" || printf 'absent' )" "one"
 rigAssert "the prompt it posted shows the act's change, and keeps the whole diff beside the record" \
-	"$( LC_ALL=C grep -c -F 'What it changed' "$rigDir/post.1" 2> /dev/null ):$( LC_ALL=C grep -c -F -e '-one' "$rigDir/post.1" 2> /dev/null ):$( LC_ALL=C grep -c -F -e '+two' "$rigDir/post.1" 2> /dev/null ):$( [ -f "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/change.diff" ] && printf kept || printf absent )" "1:1:1:kept"
+	"$( grep -c -F 'What it changed' "$rigDir/post.1" 2> /dev/null ):$( grep -c -F -e '-one' "$rigDir/post.1" 2> /dev/null ):$( grep -c -F -e '+two' "$rigDir/post.1" 2> /dev/null ):$( [ -f "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/change.diff" ] && printf kept || printf absent )" "1:1:1:kept"
 rigAssert "and a change short enough to show whole is not cut" \
-	"$( LC_ALL=C grep -c -F 'The diff is cut here' "$rigDir/post.1" 2> /dev/null )" 0
+	"$( grep -c -F 'The diff is cut here' "$rigDir/post.1" 2> /dev/null )" 0
 rigNew samefile
 rigRecord one one
 rigAssert "an act whose result is its base shows no change, and still promises the undo -- the unchanged control" \
-	"$( LC_ALL=C grep -c -F 'What it changed' "$rigDir/post.1" 2> /dev/null ):$( LC_ALL=C grep -c -F 'To undo it' "$rigDir/post.1" 2> /dev/null )" "0:1"
+	"$( grep -c -F 'What it changed' "$rigDir/post.1" 2> /dev/null ):$( grep -c -F 'To undo it' "$rigDir/post.1" 2> /dev/null )" "0:1"
 
 echo "-- 2. a kind outside the closed list --"
 rigToolCall --undo-record not-a-kind anything --session-id rigrun
 rigAssert "a kind that is no inverse is refused, and the kinds are named" \
-	"$( LC_ALL=C grep -c 'is no inverse of this lane' "$rigTmp/call.out" ):$( LC_ALL=C grep -c 'file-write' "$rigTmp/call.out" )" "1:1"
+	"$( grep -c 'is no inverse of this lane' "$rigTmp/call.out" ):$( grep -c 'file-write' "$rigTmp/call.out" )" "1:1"
 rigAssert "and nothing is recorded" "$rigRc" 1
 
 echo "-- 3. a kind the tree cannot run is recorded refused, and holds nothing --"
 rigNew refuse
 rigToolCall --undo-record item-trash dispatch-rig.md --session-id rigrun
 rigAssert "the record says refused, and says why" \
-	"$( LC_ALL=C awk '/^RECORDED /{ print $3 ; exit ; }' "$rigTmp/call.out" ):$( LC_ALL=C grep -c 'refused:' "$rigTmp/call.out" )" "refused:1"
+	"$( awk '/^RECORDED /{ print $3 ; exit ; }' "$rigTmp/call.out" ):$( grep -c 'refused:' "$rigTmp/call.out" )" "refused:1"
 rigAssert "a refused record writes no hold" "$( [ -f "$rigRun/undo.hold" ] && printf held || printf none )" "none"
 
 echo "-- 4. the dry run --"
@@ -142,17 +142,17 @@ rigNew plan
 rigRecord one two
 rigToolCall --undo-plan "$rigId" --session-id rigrun
 rigAssert "an unchanged file is ready, and its step is named" \
-	"$( LC_ALL=C grep -c '^ready ' "$rigTmp/call.out" ):$( LC_ALL=C grep -c 'step AgentsUniversalHarness --intern-tool' "$rigTmp/call.out" )" "1:1"
+	"$( grep -c '^ready ' "$rigTmp/call.out" ):$( grep -c 'step AgentsUniversalHarness --intern-tool' "$rigTmp/call.out" )" "1:1"
 printf 'three\n' > "$rigRun/output/live.txt"
 rigToolCall --undo-plan "$rigId" --session-id rigrun
 rigAssert "a file that moved is not ready, and the reason names it" \
-	"$( LC_ALL=C grep -c '^not ready: the file has changed since the act' "$rigTmp/call.out" )" 1
+	"$( grep -c '^not ready: the file has changed since the act' "$rigTmp/call.out" )" 1
 
 echo "-- 5. the run --"
 printf 'two\n' > "$rigRun/output/live.txt"
 rigToolCall --undo-run "$rigId" --session-id rigrun
 rigAssert "a run nobody answered is refused, and the file stays as the act left it" \
-	"$rigRc:$( LC_ALL=C grep -c 'has no answer yet' "$rigTmp/call.out" ):$(< "$rigRun/output/live.txt")" "1:1:two"
+	"$rigRc:$( grep -c 'has no answer yet' "$rigTmp/call.out" ):$(< "$rigRun/output/live.txt")" "1:1:two"
 printf 'two\n' > "$rigRun/output/live.txt"
 rigAnswer "$rigId" reject
 rigToolCall --undo-run "$rigId" --session-id rigrun
@@ -161,7 +161,7 @@ rigAssert "the record closes as done, and the hold it made is released" \
 	"$( AgentsToolsUndoFieldRig "$rigId" state ):$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "done:released"
 rigToolCall --undo-run "$rigId" --session-id rigrun
 rigAssert "a second run takes no step twice" \
-	"$( LC_ALL=C grep -c '^made' "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/steps" ):$( LC_ALL=C grep -c 'nothing to do' "$rigTmp/call.out" )" "1:1"
+	"$( grep -c '^made' "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/steps" ):$( grep -c 'nothing to do' "$rigTmp/call.out" )" "1:1"
 
 echo "-- 6. the purge --"
 rigNew purge
@@ -172,7 +172,7 @@ rigAssert "a purge with no answer is refused, and the record and its hold stand"
 rigAnswer "$rigId" accept "" rig-member
 rigToolCall --undo-purge "$rigId" --session-id rigrun
 rigAssert "an answer that is not his is refused, and nothing is released" \
-	"$rigRc:$( LC_ALL=C grep -c 'only the answer of the human-owner' "$rigTmp/call.out" )" "1:1"
+	"$rigRc:$( grep -c 'only the answer of the human-owner' "$rigTmp/call.out" )" "1:1"
 rigAnswer "$rigId" reject
 rigToolCall --undo-purge "$rigId" --session-id rigrun
 rigAssert "his reject does not carry a purge" "$rigRc" 1
@@ -206,23 +206,23 @@ while [ "$rigCutLineNo" -le 200 ] ; do
 done
 cp "$rigTmp/result-long.txt" "$rigRun/output/live.txt"
 rigToolCall --undo-record file-write "$rigRun/output/live.txt" --base "$rigTmp/base-long.txt" --result "$rigTmp/result-long.txt" --session-id rigrun
-rigId="$( LC_ALL=C awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || :
+rigId="$( awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || :
 rigCutLine="$( LC_ALL=C grep -m1 'The diff is cut here:' "$rigDir/post.1" 2> /dev/null )"
-rigKeptTotal="$( LC_ALL=C wc -l < "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/change.diff" | LC_ALL=C tr -d ' ' )"
+rigKeptTotal="$( wc -l < "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/change.diff" | LC_ALL=C tr -d ' ' )"
 rigAssert "a change too long to show whole says how many of its lines are not shown, of how many, and where the whole one is kept" \
-	"$( printf '%s' "$rigCutLine" | LC_ALL=C grep -c 'The diff is cut here:' ):$( printf '%s' "$rigCutLine" | LC_ALL=C grep -c 'change.diff' )" "1:1"
+	"$( printf '%s' "$rigCutLine" | grep -c 'The diff is cut here:' ):$( printf '%s' "$rigCutLine" | grep -c 'change.diff' )" "1:1"
 rigAssert "the count it names is the kept diff's own, and the post shows fewer than it holds" \
-	"$( printf '%s' "$rigCutLine" | LC_ALL=C sed -n 's/.*of its \([0-9][0-9]*\) lines are not shown.*/\1/p' ):$([ "$( LC_ALL=C sed -n '/What it changed/,/^✂️/p' "$rigDir/post.1" 2> /dev/null | LC_ALL=C grep -c -e '^-' -e '^+' )" -lt "${rigKeptTotal:-0}" ] && printf fewer || printf not-fewer):$([ "${rigKeptTotal:-0}" -gt 60 ] && printf long || printf short)" "$rigKeptTotal:fewer:long"
+	"$( printf '%s' "$rigCutLine" | LC_ALL=C sed -n 's/.*of its \([0-9][0-9]*\) lines are not shown.*/\1/p' ):$([ "$( sed -n '/What it changed/,/^✂️/p' "$rigDir/post.1" 2> /dev/null | grep -c -e '^-' -e '^+' )" -lt "${rigKeptTotal:-0}" ] && printf fewer || printf not-fewer):$([ "${rigKeptTotal:-0}" -gt 60 ] && printf long || printf short)" "$rigKeptTotal:fewer:long"
 
 echo "-- 9. the readers ask what the marker names --"
 rigNew readers
 printf 'rigrun/undo-record-that-is-not-there\n' > "$rigRun/undo.hold"
 rigSweep "$rigTmp/sweep.out"
 rigAssert "a hold naming no open record keeps the sandbox, and says which record it wanted" \
-	"$( [ -f "$rigRun/input/brief.md" ] && printf kept || printf gone ):$( LC_ALL=C grep -c 'undo-record-that-is-not-there' "$rigTmp/sweep.out" )" "kept:1"
+	"$( [ -f "$rigRun/input/brief.md" ] && printf kept || printf gone ):$( grep -c 'undo-record-that-is-not-there' "$rigTmp/sweep.out" )" "kept:1"
 rigPurge "$rigTmp/purge.out"
 rigAssert "the purge refuses, and names the record it cannot find" \
-	"$rigRc:$( LC_ALL=C grep -c 'undo-record-that-is-not-there' "$rigTmp/purge.out" )" "1:1"
+	"$rigRc:$( grep -c 'undo-record-that-is-not-there' "$rigTmp/purge.out" )" "1:1"
 rm -f "$rigRun/undo.hold"
 rigSweep "$rigTmp/sweep2.out"
 rigAssert "a sandbox with no marker is still emptied" \
@@ -236,12 +236,12 @@ rigToolCall --undo-record file-write "$rigRun/output/part-two.txt" --base "$rigT
 rigAssert "a second act appended to the same change is its part 2" \
 	"$rigRc:$( LC_ALL=C ls "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/parts" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "0:1 2 "
 rigAssert "the change keeps one hold line, and its second part is one prompt in the same thread" \
-	"$( LC_ALL=C grep -c . "$rigRun/undo.hold" 2> /dev/null ):$( LC_ALL=C grep -c '^chat.postMessage' "$rigDir/curl.log" 2> /dev/null )" "1:2"
+	"$( LC_ALL=C grep -c . "$rigRun/undo.hold" 2> /dev/null ):$( grep -c '^chat.postMessage' "$rigDir/curl.log" 2> /dev/null )" "1:2"
 rigAssert "each part keeps its own base and result" \
 	"$(< "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/parts/2/base"):$(< "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/parts/2/result")" "one:two"
 printf 'three\n' > "$rigRun/output/solo.txt" ; printf 'three\n' > "$rigTmp/result-solo.txt"
 rigToolCall --undo-record file-write "$rigRun/output/solo.txt" --base "$rigTmp/base-two.txt" --result "$rigTmp/result-solo.txt" --session-id rigrun
-rigSoloId="$( LC_ALL=C awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || :
+rigSoloId="$( awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || :
 rigAssert "a record with no parts folder reads as one part, its own folder -- the fallback" \
 	"$( ( MDSC_CMD=rig MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/undo/AgentsTools.UndoRecord.include" rig ; AgentsToolsUndoPartDirs "$rigWs/.local/agents/sessions/rigrun/undo/$rigSoloId" ) 2>&1 | LC_ALL=C tr '\t' ':' )" \
 	"1:$rigWs/.local/agents/sessions/rigrun/undo/$rigSoloId"
@@ -251,19 +251,19 @@ rigAssert "the plan names one step per part, each carrying its own part's key" \
 printf 'three\n' > "$rigRun/output/part-two.txt"
 rigToolCall --undo-plan "$rigId" --session-id rigrun
 rigAssert "a part whose own operands moved is named, and the change is still ready for its siblings" \
-	"$( LC_ALL=C grep -c '^ready ' "$rigTmp/call.out" ):$( LC_ALL=C grep -c 'not ready: part 2: the file has changed since the act' "$rigTmp/call.out" )" "1:1"
+	"$( grep -c '^ready ' "$rigTmp/call.out" ):$( grep -c 'not ready: part 2: the file has changed since the act' "$rigTmp/call.out" )" "1:1"
 printf 'two\n' > "$rigRun/output/part-two.txt"
 rigAnswer "$rigId" reject
 rigToolCall --undo-run "$rigId" --session-id rigrun
 rigAssert "the run puts each part back, and records each step once under its part's key" \
-	"$(< "$rigRun/output/live.txt"):$(< "$rigRun/output/part-two.txt"):$( LC_ALL=C awk -F'\t' '$1 == "made" { printf "%s ", $2 ; }' "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/steps" )" "one:one:1.1 2.1 "
+	"$(< "$rigRun/output/live.txt"):$(< "$rigRun/output/part-two.txt"):$( awk -F'\t' '$1 == "made" { printf "%s ", $2 ; }' "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/steps" )" "one:one:1.1 2.1 "
 
 echo "-- 11. the settle arm, its gate, and the epic's own path --"
 rigNew settle
 rigRecord one two
 rigToolCall --undo-settle "$rigId" --by magic-coordinator --text "judged"
 rigAssert "a member's own settle is refused, and no verdict is written" \
-	"$rigRc:$( LC_ALL=C grep -c "an epic's judgement is magic-coordinator's alone" "$rigTmp/call.out" ):$( [ -f "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/verdict" ] && printf present || printf none )" "1:1:none"
+	"$rigRc:$( grep -c "an epic's judgement is magic-coordinator's alone" "$rigTmp/call.out" ):$( [ -f "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/verdict" ] && printf present || printf none )" "1:1:none"
 rigToolCallNoMember(){ ## arguments... -- the tool under no member's session, rc in rigRc
 	( cd "$rigWs" && env -u MDAT_SKILLSET_ROOT -u MDAT_SPAWN_AGENT HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigDir" RIG_CURL_LOG="$rigDir/curl.log" \
@@ -276,7 +276,7 @@ rigAssert "a settle from no member's session is refused, so silence never settle
 	"$rigRc:$( [ -f "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/verdict" ] && printf present || printf none )" "1:none"
 rigToolCallAs magic-coordinator --undo-settle "$rigId" --by magic-coordinator --text "judged"
 rigAssert "a change naming no epic item and feature id is refused" \
-	"$rigRc:$( LC_ALL=C grep -c 'names no epic item and feature id' "$rigTmp/call.out" )" "1:1"
+	"$rigRc:$( grep -c 'names no epic item and feature id' "$rigTmp/call.out" )" "1:1"
 printf '# Rig epic\n\n## S13.19 The undo protocol\n\nStatus: running\n' > "$rigWs/epic-rig.md"
 rigEpicSettle(){ ## record id, feature id, words
 	( cd "$rigWs" && env -u MDAT_SKILLSET_ROOT HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -290,13 +290,13 @@ rigEpicSettle(){ ## record id, feature id, words
 }
 rigEpicSettle "$rigId" S13.19 "judged by the epic"
 rigAssert "the epic's own path keeps the pair on the change and lands the verdict" \
-	"$rigRc:$( AgentsToolsUndoFieldRig "$rigId" epic ):$( AgentsToolsUndoFieldRig "$rigId" feature ):$( LC_ALL=C awk -F'\t' '{ printf "%s|%s|%s", $1, $2, $4 ; }' "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/verdict" 2> /dev/null )" \
+	"$rigRc:$( AgentsToolsUndoFieldRig "$rigId" epic ):$( AgentsToolsUndoFieldRig "$rigId" feature ):$( awk -F'\t' '{ printf "%s|%s|%s", $1, $2, $4 ; }' "$rigWs/.local/agents/sessions/rigrun/undo/$rigId/verdict" 2> /dev/null )" \
 	"0:epic-rig.md:S13.19:settled|magic-coordinator|judged by the epic"
 rigAssert "a change every part of which is settled closes settled, and its hold goes" \
 	"$( AgentsToolsUndoFieldRig "$rigId" state ):$( [ -f "$rigRun/undo.hold" ] && printf held || printf released )" "settled:released"
 rigEpicSettle "$rigId" S13.19 "judged again"
 rigAssert "a second settle on a closed change does nothing, and says so" \
-	"$rigRc:$( LC_ALL=C grep -c 'the change is settled already' "$rigTmp/call.out" )" "0:1"
+	"$rigRc:$( grep -c 'the change is settled already' "$rigTmp/call.out" )" "0:1"
 
 echo "-- 12. every undo operation the help echoes stands in the manual --"
 rigHelpInc="$rigPackage/sh-lib/help/Help.DistroAgentsTools.include"

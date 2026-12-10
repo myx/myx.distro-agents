@@ -73,7 +73,7 @@ rigLife(){ ## record, idle seconds, seconds to the next work time, cache figure 
 			AgentsToolsScheduleDutyLifetime "$RIG_RECORD" magic-coordinator no no
 			printf "kept\n"
 		' 2> /dev/null )"
-	printf '%s\n' "$lifeSaid" | LC_ALL=C grep -E '^(stopped|kept)' | LC_ALL=C head -1
+	printf '%s\n' "$lifeSaid" | LC_ALL=C grep -E '^(stopped|kept)' | head -1
 }
 rigVerdict(){ ## what rigLife printed -- keep, or stop
 	case "$1" in stopped*) printf 'stop' ;; *) printf 'keep' ;; esac
@@ -84,7 +84,7 @@ rigRec="$( rigRecord 2700 3600 20 read )"
 rigAssert "2700 s, eight hours (28800 s) to worktime: keep"                 "$( rigVerdict "$( rigLife "$rigRec" 600 28800 read )" )" "keep"
 rigAssert "2700 s, 53999 s to worktime, one second under 20 waits: keep"   "$( rigVerdict "$( rigLife "$rigRec" 600 53999 read )" )" "keep"
 rigAssert "2700 s, 54000 s, the 20 waits: stop"                            "$( rigVerdict "$( rigLife "$rigRec" 600 54000 read )" )" "stop"
-rigAssert "and the reason names the 20 wakes it measured against"          "$( rigLife "$rigRec" 600 54000 read | LC_ALL=C grep -c -F 'wakes of 2700s that repay a rebuild' )" "1"
+rigAssert "and the reason names the 20 wakes it measured against"          "$( rigLife "$rigRec" 600 54000 read | grep -c -F 'wakes of 2700s that repay a rebuild' )" "1"
 
 echo "-- 2. the safe 270 s round --"
 rigRec="$( rigRecord 270 3600 20 read )"
@@ -95,7 +95,7 @@ rigAssert "270 s, 5400 s, the 20 waits: stop"                             "$( ri
 echo "-- 3. a round past the cache's own life --"
 rigRec="$( rigRecord 3601 3600 20 read )"
 rigAssert "a 3601 s round, an hour to worktime: stop, every wake would miss" "$( rigVerdict "$( rigLife "$rigRec" 600 3600 read )" )" "stop"
-rigAssert "and the reason names the round and the life it passes"           "$( rigLife "$rigRec" 600 3600 read | LC_ALL=C grep -c -F 'reaches past the 3600s its cache lives' )" "1"
+rigAssert "and the reason names the round and the life it passes"           "$( rigLife "$rigRec" 600 3600 read | grep -c -F 'reaches past the 3600s its cache lives' )" "1"
 
 echo "-- 4. a record carrying no numbers: the earlier limits decide --"
 rigRec="$( rigRecord "" "" "" read )"
@@ -105,7 +105,7 @@ rigAssert "and the hour idle it did limit still ends it"                   "$( r
 echo "-- 5. a last wake that read nothing --"
 rigRec="$( rigRecord 2700 3600 20 nothing )"
 rigAssert "2700 s, eight hours, a last wake that read nothing: stop"       "$( rigVerdict "$( rigLife "$rigRec" 600 28800 nothing )" )" "stop"
-rigAssert "and the reason says no keeping is shown cheaper"                "$( rigLife "$rigRec" 600 28800 nothing | LC_ALL=C grep -c -F 'no keeping is shown cheaper' )" "1"
+rigAssert "and the reason says no keeping is shown cheaper"                "$( rigLife "$rigRec" 600 28800 nothing | grep -c -F 'no keeping is shown cheaper' )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DUTY KEEP OR STOP CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

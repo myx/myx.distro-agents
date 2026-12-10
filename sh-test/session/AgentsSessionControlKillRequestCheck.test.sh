@@ -83,7 +83,7 @@ rigRec(){ ## run id, which is its sandbox too; session id; member
 }
 ## What the supervising shell of a run does once the run has ended: its record is closed.
 rigClose(){ ## run id
-	LC_ALL=C sed 's/^status: spawn-started$/status: spawn-failed/' "$rigSp/$1/$1.spawn.md" | rigOwnerSpawnPut "$1" || rigRefuse "the record of $1 could not be closed"
+	sed 's/^status: spawn-started$/status: spawn-failed/' "$rigSp/$1/$1.spawn.md" | rigOwnerSpawnPut "$1" || rigRefuse "the record of $1 could not be closed"
 }
 rigHeader(){ ## run id, header
 	LC_ALL=C sed -n "s/^$2: //p" "$rigSp/$1/$1.spawn.md" 2> /dev/null | sed -n 1p
@@ -127,13 +127,13 @@ rigRc(){ cat "$rigTmp/$1.rc" 2> /dev/null ; }
 rigRows(){ ## label...
 	local rowsLabel
 	for rowsLabel in "$@" ; do cat "$rigTmp/$rowsLabel.out" 2> /dev/null ; done \
-		| LC_ALL=C awk -F'\t' '$1 == "kill" && NF == 8 { print $2 "," $3 "," $4 "," $5 "," $6 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
+		| awk -F'\t' '$1 == "kill" && NF == 8 { print $2 "," $3 "," $4 "," $5 "," $6 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
 }
 rigSaid(){ ## label, a whole line of what the call said -- how often it stands there
-	LC_ALL=C grep -c -x -F -- "$2" "$rigTmp/$1.err" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$rigTmp/$1.err" 2> /dev/null || :
 }
 rigSays(){ ## label, a part of a line
-	LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.err" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigTmp/$1.err" 2> /dev/null || :
 }
 ## The real thread of a session, listed in the rig's process list under its own command line.
 rigThread(){ ## name to fill with its pid, session id
@@ -152,10 +152,10 @@ rigHolds(){ ## session id, pid -- the pid file of the session names that pid
 	[ -n "$holdsLine" ] && [ "${holdsLine%% *}" = "$2" ]
 }
 rigThreadIs(){ ## session id, pid -- alive, holding its session, and its log knows no end
-	printf '%s:%s:%s' "$( rigEnded "$2" && echo ended || echo alive )" "$( rigHolds "$1" "$2" && echo holds || echo lost )" "$( LC_ALL=C grep -c -F -- ', ends: ' "$rigStores/$1/control/log" 2> /dev/null )"
+	printf '%s:%s:%s' "$( rigEnded "$2" && echo ended || echo alive )" "$( rigHolds "$1" "$2" && echo holds || echo lost )" "$( grep -c -F -- ', ends: ' "$rigStores/$1/control/log" 2> /dev/null )"
 }
 rigTakes(){ ## session id -- what its thread says it takes, on one line
-	LC_ALL=C tr '\n' ' ' < "$rigStores/$1/control/takes" 2> /dev/null | LC_ALL=C sed 's/ $//'
+	LC_ALL=C tr '\n' ' ' < "$rigStores/$1/control/takes" 2> /dev/null | sed 's/ $//'
 }
 rigState(){ ## session id, key
 	LC_ALL=C sed -n "s/^$2: //p" "$rigStores/$1/control/state" 2> /dev/null | sed -n 1p
@@ -164,10 +164,10 @@ rigStateIs(){ ## session id, word
 	[ "$( rigState "$1" state )" = "$2" ]
 }
 rigLogHas(){ ## session id, text
-	LC_ALL=C grep -c -F -- "$2" "$rigStores/$1/control/log" 2> /dev/null || :
+	grep -c -F -- "$2" "$rigStores/$1/control/log" 2> /dev/null || :
 }
 rigOutcome(){ ## session id, a whole line -- how often the outcome file holds it
-	LC_ALL=C grep -c -x -F -- "$2" "$rigStores/$1/control/outcome" 2> /dev/null || :
+	grep -c -x -F -- "$2" "$rigStores/$1/control/outcome" 2> /dev/null || :
 }
 rigOutcomeOf(){ ## session id, request id, key -- the value of that key in the outcome of that request
 	LC_ALL=C awk -v wantId="$2" -v wantKey="$3" 'index( $0, "request: " ) == 1 { blockIn = ( $0 == "request: " wantId ) ; next ; } blockIn && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; exit ; }' "$rigStores/$1/control/outcome" 2> /dev/null
@@ -197,19 +197,19 @@ rigRec ka-three ka-run magic-coordinator ; rigStand rigKa3 ka-three
 rigThread rigThreadA ka-run
 rigWaitFor 10 rigStateIs ka-run running
 rigAssert "control: the thread runs with a tick of an hour, reads its session as running, and says what it takes" \
-	"$( LC_ALL=C grep -c -F -- 'a tick every 3600s' "$rigStores/ka-run/control/log" ):$( rigState ka-run state ):$( rigTakes ka-run )" "1:running:kill"
+	"$( grep -c -F -- 'a tick every 3600s' "$rigStores/ka-run/control/log" ):$( rigState ka-run state ):$( rigTakes ka-run )" "1:running:kill"
 rigAsk ka --session-id ka-run
 rigAssert "the id of the session: status 0, and the rows of step one, one for each of its three runs" "$( rigRc ka ) $( rigRows ka )" \
 	"0 ka-run,ka-run,keeper-rig,ended,spawn-started ka-run,ka-three,magic-coordinator,ended,spawn-started ka-run,ka-two,keeper-myx,ended,spawn-started "
 rigAssert "each row names the process that was signalled, and the three processes are gone" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "kill" { print $7 ; }' "$rigTmp/ka.out" | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' ):$( rigLives "$rigKa1" "$rigKa2" "$rigKa3" )" \
+	"$( awk -F'\t' '$1 == "kill" { print $7 ; }' "$rigTmp/ka.out" | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' ):$( rigLives "$rigKa1" "$rigKa2" "$rigKa3" )" \
 	"$( printf '%s\n' "$rigKa1" "$rigKa2" "$rigKa3" | LC_ALL=C sort -n | LC_ALL=C tr '\n' ' ' ):ended ended ended"
 rigAssert "the call says in one line that the thread carried it out, and not that it did so itself" \
 	"$( rigSaid ka "# DistroAgentsTools $rigOp: carried out by the control thread of session ka-run, pid $rigThreadA" ):$( rigSays ka 'carried out directly' )" "1:0"
 rigAssert "the request was taken by the thread: none waits and none is in work, and its log says who carried it out and what became of it" \
 	"$( rigGone "$rigStores/ka-run/control/request" "$rigStores/ka-run/control/request.taken" && echo taken || echo left ):$( rigLogHas ka-run 'a request of the console stands, and is carried out by pid ' ):$( rigLogHas ka-run ', asked by rig: done, with status 0' )" "taken:1:1"
 rigAssert "the outcome names the kind, the session, who asked and when, and holds the rows the call printed" \
-	"$( rigOutcome ka-run 'kind: kill' ):$( rigOutcome ka-run 'for: session' ):$( rigOutcome ka-run 'session: ka-run' ):$( rigOutcome ka-run 'by: rig' ):$( LC_ALL=C grep -c -E '^at: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}$' "$rigStores/ka-run/control/outcome" 2> /dev/null ):$( rigOutcome ka-run 'result: done' ):$( rigOutcome ka-run 'status: 0' ):$( LC_ALL=C sed -n 's/^row: //p' "$rigStores/ka-run/control/outcome" 2> /dev/null | LC_ALL=C cmp -s - <( LC_ALL=C awk -F'\t' '$1 == "kill"' "$rigTmp/ka.out" ) && echo same-rows || echo other-rows )" \
+	"$( rigOutcome ka-run 'kind: kill' ):$( rigOutcome ka-run 'for: session' ):$( rigOutcome ka-run 'session: ka-run' ):$( rigOutcome ka-run 'by: rig' ):$( LC_ALL=C grep -c -E '^at: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}$' "$rigStores/ka-run/control/outcome" 2> /dev/null ):$( rigOutcome ka-run 'result: done' ):$( rigOutcome ka-run 'status: 0' ):$( sed -n 's/^row: //p' "$rigStores/ka-run/control/outcome" 2> /dev/null | cmp -s - <( awk -F'\t' '$1 == "kill"' "$rigTmp/ka.out" ) && echo same-rows || echo other-rows )" \
 	"1:1:1:1:1:1:1:same-rows"
 rigAssert "the ending of each run is on its record, under the name of the console's user" \
 	"$( rigHeader ka-run killed-by ) $( rigHeader ka-two killed-by ) $( rigHeader ka-three killed-by )" "rig rig rig"
@@ -227,14 +227,14 @@ rigWaitFor 20 rigAnswered ka-run hand-pause
 rigAssert "USR1 is sent: the thread ticks at once, takes the request and answers it, within seconds of an hour's tick" \
 	"$( rigAnswered ka-run hand-pause && echo answered || echo open ):$( [ "$(( $( date +%s ) - rigFrom ))" -le 25 ] && echo at-once || echo late ):$( rigGone "$rigStores/ka-run/control/request" "$rigStores/ka-run/control/request.taken" && echo taken || echo left )" "answered:at-once:taken"
 rigAssert "a kind that is not taken is answered as refused, with the reason, and nothing is done: the run lives, and no row is written" \
-	"$( rigOutcomeOf ka-run hand-pause kind ):$( rigOutcomeOf ka-run hand-pause result ):$( rigOutcomeOf ka-run hand-pause reason | LC_ALL=C grep -c -F -- "the kind 'pause' is not taken" ):$( rigLives "$rigKa4" ):$( LC_ALL=C awk '$0 == "request: hand-pause" { blockIn = 1 ; next ; } /^request: / { blockIn = 0 ; } blockIn && /^row: / { rowsIn++ ; } END { print rowsIn + 0 ; }' "$rigStores/ka-run/control/outcome" )" \
+	"$( rigOutcomeOf ka-run hand-pause kind ):$( rigOutcomeOf ka-run hand-pause result ):$( rigOutcomeOf ka-run hand-pause reason | grep -c -F -- "the kind 'pause' is not taken" ):$( rigLives "$rigKa4" ):$( awk '$0 == "request: hand-pause" { blockIn = 1 ; next ; } /^request: / { blockIn = 0 ; } blockIn && /^row: / { rowsIn++ ; } END { print rowsIn + 0 ; }' "$rigStores/ka-run/control/outcome" )" \
 	"pause:refused:1:runs:0"
-rigAssert "the outcome of the kill before it stands in the file still, for the console that asked it" "$( rigOutcome ka-run 'result: done' ):$( LC_ALL=C grep -c '^request: ' "$rigStores/ka-run/control/outcome" )" "1:2"
+rigAssert "the outcome of the kill before it stands in the file still, for the console that asked it" "$( rigOutcome ka-run 'result: done' ):$( grep -c '^request: ' "$rigStores/ka-run/control/outcome" )" "1:2"
 rigRequest ka-run hand-late kill session "$(( $( date +%s ) - 100 ))" 2
 rigProcSignal USR1 "$rigThreadA"
 rigWaitFor 20 rigAnswered ka-run hand-late
 rigAssert "a request left behind, asked longer ago than its console waited, is refused and nothing is ended: no thread that comes later carries it out" \
-	"$( rigOutcomeOf ka-run hand-late result ):$( rigOutcomeOf ka-run hand-late reason | LC_ALL=C grep -c -F -- 'a request left behind is not carried out' ):$( rigLives "$rigKa4" ):$( rigHeader ka-four killed-by )" "refused:1:runs:"
+	"$( rigOutcomeOf ka-run hand-late result ):$( rigOutcomeOf ka-run hand-late reason | grep -c -F -- 'a request left behind is not carried out' ):$( rigLives "$rigKa4" ):$( rigHeader ka-four killed-by )" "refused:1:runs:"
 rigAssert "the thread lives through all of it" "$( rigThreadIs ka-run "$rigThreadA" )" "alive:holds:0"
 
 echo "-- 3. with no thread the operation kills as before, and never signals a process that is not shown to be the thread --"
@@ -262,7 +262,7 @@ rigAssert "a pid file whose number another process has, begun at another time: t
 rigProcBegan "$rigBy" > "$rigStores/kh-run/control/pid"
 rigAsk kh1 --session-id kh-run
 rigAssert "a pid file that names a live process which is no control thread: that process is not signalled either, and the kill is carried out directly" \
-	"$( rigRc kh1 ) $( rigRows kh1 | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -F -- ',kh-run,keeper-rig,ended,' ):$( rigLives "$rigBy" "$rigKh1" ):$( rigSaid kh1 "$( rigDirect kh-run "pid $rigBy holds session kh-run and is no control thread that runs" )" ):$( rigGone "$rigStores/kh-run/control/request" && echo no-request || echo request )" \
+	"$( rigRc kh1 ) $( rigRows kh1 | LC_ALL=C tr ' ' '\n' | grep -c -F -- ',kh-run,keeper-rig,ended,' ):$( rigLives "$rigBy" "$rigKh1" ):$( rigSaid kh1 "$( rigDirect kh-run "pid $rigBy holds session kh-run and is no control thread that runs" )" ):$( rigGone "$rigStores/kh-run/control/request" && echo no-request || echo request )" \
 	"0 1:runs ended:1:no-request"
 
 echo "-- 4. a thread that does not take the request does not hold the kill, and kills nothing later --"
@@ -278,7 +278,7 @@ rigAssert "its thread is stopped and takes no request: after the bound of two se
 	"$( rigRc kc ) $( rigRows kc ):$( rigLives "$rigKc1" "$rigKc2" ):$( [ "$rigTook" -ge 2 ] && [ "$rigTook" -le 30 ] && echo after-its-bound || echo "after ${rigTook}s" )" \
 	"0 kc-run,kc-run,keeper-rig,ended,spawn-started kc-run,kc-two,keeper-myx,ended,spawn-started :ended ended:after-its-bound"
 rigAssert "it says so in one line, and has taken its request back: none waits, none is in work" \
-	"$( rigSaid kc "$( rigDirect kc-run "the control thread of session kc-run, pid $rigThreadC, did not take the request within 2s and the request is taken back" )" ):$( rigGone "$rigStores/kc-run/control/request" "$rigStores/kc-run/control/request.taken" && echo taken-back || echo left ):$( ls "$rigStores/kc-run/control" | LC_ALL=C grep -c -e 'aside' -e 'back' )" "1:taken-back:0"
+	"$( rigSaid kc "$( rigDirect kc-run "the control thread of session kc-run, pid $rigThreadC, did not take the request within 2s and the request is taken back" )" ):$( rigGone "$rigStores/kc-run/control/request" "$rigStores/kc-run/control/request.taken" && echo taken-back || echo left ):$( ls "$rigStores/kc-run/control" | grep -c -e 'aside' -e 'back' )" "1:taken-back:0"
 rigRec kc-new kc-run keeper-rig ; rigStand rigKc3 kc-new
 rigProcSignal CONT "$rigThreadC"
 sleep 4
@@ -295,7 +295,7 @@ rigAsk kd --session-id kd-run
 rigAssert "control: the session is killed through its thread" "$( rigRc kd ) $( rigSays kd 'carried out by the control thread of session kd-run' ):$( rigLives "$rigKd1" "$rigKd2" )" "0 1:ended ended"
 sleep 4
 rigAssert "the runs of the kill are no deaths, also once the closing time of a record has passed: no line is kept of one, and nothing is asked; their records, which no supervising shell is left to close, were closed by the kill, so the session is finished and its thread has ended by itself" \
-	"$( [ -s "$rigStores/kd-run/control/dead" ] && echo dead-kept || echo none ):$( ls "$rigWs/.local/agents/pending" 2> /dev/null | LC_ALL=C grep -c . ):$( rigState kd-run state ):$( rigThreadIs kd-run "$rigThreadD" ):$( rigHeader kd-run status ) $( rigHeader kd-two status )" "none:0:finished:ended:lost:1:spawn-ended-without-close spawn-ended-without-close"
+	"$( [ -s "$rigStores/kd-run/control/dead" ] && echo dead-kept || echo none ):$( ls "$rigWs/.local/agents/pending" 2> /dev/null | grep -c . ):$( rigState kd-run state ):$( rigThreadIs kd-run "$rigThreadD" ):$( rigHeader kd-run status ) $( rigHeader kd-two status )" "none:0:finished:ended:lost:1:spawn-ended-without-close spawn-ended-without-close"
 rigClose kd-run ; rigClose kd-two
 rigWaitFor 20 rigStateIs kd-run finished
 rigWaitFor 20 rigEnded "$rigThreadD"
@@ -347,12 +347,12 @@ wait "$rigJobOne" "$rigJobTwo" || :
 rigAssert "both calls end with status 0, and each was answered by the thread" \
 	"$( rigRc kg1 ) $( rigRc kg2 ):$( rigSays kg1 'carried out by the control thread of session kg-run' ) $( rigSays kg2 'carried out by the control thread of session kg-run' )" "0 0:1 1"
 rigAssert "every run is ended by one of them only: three rows say ended over both, and the other three say that the run was closed, as a run with no process left is" \
-	"$( rigRows kg1 kg2 | LC_ALL=C tr ' ' '\n' | LC_ALL=C awk -F, 'NF == 5 { rowCount[$2 " " $4]++ ; } END { for ( runSaid in rowCount ) { print runSaid "=" rowCount[runSaid] ; } ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ):$( rigLives "$rigKg1" "$rigKg2" "$rigKg3" )" \
+	"$( rigRows kg1 kg2 | LC_ALL=C tr ' ' '\n' | awk -F, 'NF == 5 { rowCount[$2 " " $4]++ ; } END { for ( runSaid in rowCount ) { print runSaid "=" rowCount[runSaid] ; } ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ):$( rigLives "$rigKg1" "$rigKg2" "$rigKg3" )" \
 	"kg-run ended=1 kg-run closed=1 kg-three ended=1 kg-three closed=1 kg-two ended=1 kg-two closed=1 :ended ended ended"
 rigAssert "the request of the first is not overwritten: the outcome file holds both, each done, and each call printed the rows of its own" \
-	"$( LC_ALL=C grep -c '^request: ' "$rigStores/kg-run/control/outcome" ):$( rigOutcome kg-run 'result: done' ):$( LC_ALL=C sed -n 's/^row: //p' "$rigStores/kg-run/control/outcome" | LC_ALL=C sort | LC_ALL=C cmp -s - <( cat "$rigTmp/kg1.out" "$rigTmp/kg2.out" | LC_ALL=C awk -F'\t' '$1 == "kill"' | LC_ALL=C sort ) && echo same-rows || echo other-rows )" "2:2:same-rows"
+	"$( grep -c '^request: ' "$rigStores/kg-run/control/outcome" ):$( rigOutcome kg-run 'result: done' ):$( sed -n 's/^row: //p' "$rigStores/kg-run/control/outcome" | LC_ALL=C sort | cmp -s - <( cat "$rigTmp/kg1.out" "$rigTmp/kg2.out" | awk -F'\t' '$1 == "kill"' | LC_ALL=C sort ) && echo same-rows || echo other-rows )" "2:2:same-rows"
 rigAssert "and the ending of each run is recorded once" \
-	"$( cat "$rigData"/board/*/dispatch-kg-run.md "$rigData"/board/*/dispatch-kg-two.md "$rigData"/board/*/dispatch-kg-three.md 2> /dev/null | LC_ALL=C grep -c -F -- 'manager-kill' )" "3"
+	"$( cat "$rigData"/board/*/dispatch-kg-run.md "$rigData"/board/*/dispatch-kg-two.md "$rigData"/board/*/dispatch-kg-three.md 2> /dev/null | grep -c -F -- 'manager-kill' )" "3"
 
 echo "-- 8. a thread that says nothing of what it takes is asked nothing --"
 rigSettings 3600 20
@@ -399,7 +399,7 @@ rigThread rigThreadK kk-run
 rigWaitFor 10 rigStateIs kk-run running
 rigAsk kk --session-id kk-run
 rigAssert "a run the polite end does not end, and a bound of one second for the kill: the call of the thread is ended at its bound and answers failed, and the console carries the kill out itself, to its end" \
-	"$( rigRc kk ) $( rigRows kk ):$( rigLives "$rigKk1" ):$( rigOutcome kk-run 'result: failed' ):$( LC_ALL=C grep -c -F -- 'reason: it did not end within its bound of 1 seconds, and was ended' "$rigStores/kk-run/control/outcome" 2> /dev/null ):$( rigSays kk "the control thread of session kk-run, pid $rigThreadK, did not carry the request out (failed: it did not end within its bound of 1 seconds, and was ended" ):$( rigSays kk ', so the kill is carried out directly' ):$( LC_ALL=C awk -F'\t' '$1 == "finish" { print $3, $6 ; }' "$rigTmp/kk.out" )" \
+	"$( rigRc kk ) $( rigRows kk ):$( rigLives "$rigKk1" ):$( rigOutcome kk-run 'result: failed' ):$( grep -c -F -- 'reason: it did not end within its bound of 1 seconds, and was ended' "$rigStores/kk-run/control/outcome" 2> /dev/null ):$( rigSays kk "the control thread of session kk-run, pid $rigThreadK, did not carry the request out (failed: it did not end within its bound of 1 seconds, and was ended" ):$( rigSays kk ', so the kill is carried out directly' ):$( awk -F'\t' '$1 == "finish" { print $3, $6 ; }' "$rigTmp/kk.out" )" \
 	"0 kk-run,kk-run,keeper-rig,killed,spawn-started :ended:1:1:1:1:1 finished"
 rigRec kl-run kl-run keeper-rig ; rigStand rigKl1 kl-run
 rigThread rigThreadL kl-run
@@ -408,7 +408,7 @@ printf 'request: hand-lost\nkind: kill\nfor: session\nsession: kl-run\nby: rig-h
 	&& mv -f "$rigStores/kl-run/control/request.rig.aside" "$rigStores/kl-run/control/request.taken"
 rigWaitFor 20 rigAnswered kl-run hand-lost
 rigAssert "a request that stands taken, with no process at work on it and no outcome: after the bound of a kill the thread answers it as failed and clears it, says so, and ends nothing" \
-	"$( rigOutcomeOf kl-run hand-lost result ):$( rigOutcomeOf kl-run hand-lost reason | LC_ALL=C grep -c -F -- 'the process that took it ended and left no outcome' ):$( rigGone "$rigStores/kl-run/control/request.taken" && echo cleared || echo left ):$( rigLogHas kl-run 'the request hand-lost was taken, and the process that took it ended with no outcome' ):$( rigLives "$rigKl1" ):$( rigHeader kl-run killed-by ):$( rigThreadIs kl-run "$rigThreadL" )" \
+	"$( rigOutcomeOf kl-run hand-lost result ):$( rigOutcomeOf kl-run hand-lost reason | grep -c -F -- 'the process that took it ended and left no outcome' ):$( rigGone "$rigStores/kl-run/control/request.taken" && echo cleared || echo left ):$( rigLogHas kl-run 'the request hand-lost was taken, and the process that took it ended with no outcome' ):$( rigLives "$rigKl1" ):$( rigHeader kl-run killed-by ):$( rigThreadIs kl-run "$rigThreadL" )" \
 	"failed:1:cleared:1:runs::alive:holds:0"
 
 rigAssert "no request over the network was made" "$( [ -e "$rigTmp/curl.calls" ] && echo called || echo none )" "none"

@@ -111,7 +111,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 			applySetRef=""
 			for applySetHave in "$applySetDir"/set-*.md ; do
 				[ -f "$applySetHave" ] || continue
-				LC_ALL=C grep -q -x -F -- "escalation: $applySetId" "$applySetHave" && LC_ALL=C grep -q -x -F -- "owner: $applySetPart" "$applySetHave" || continue
+				grep -q -x -F -- "escalation: $applySetId" "$applySetHave" && grep -q -x -F -- "owner: $applySetPart" "$applySetHave" || continue
 				applySetRef="${applySetHave##*/}" ; applySetRef="${applySetRef%.md}"
 				break
 			done
@@ -128,12 +128,12 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 					printf 'escalation: %s\n' "$applySetId"
 					printf '%s\n' "---"
 					printf '\n# Permission set\n\n'
-					printf '%s' "$applySetEntries" | LC_ALL=C awk 'NF { print "- " $0 ; }'
+					printf '%s' "$applySetEntries" | awk 'NF { print "- " $0 ; }'
 					## What the asker said the access is for, by place: why this grant was given. The
 					## grants line itself has no field for a text.
 					if [ -n "$applySetPurposes" ] ; then
 						printf '\n## What the access is for\n\n'
-						printf '%s' "$applySetPurposes" | LC_ALL=C awk -F'\t' 'NF >= 2 { print "- " $1 ": " $2 ; }'
+						printf '%s' "$applySetPurposes" | awk -F'\t' 'NF >= 2 { print "- " $1 ": " $2 ; }'
 					fi
 				} > "$applySetDir/$applySetRef.md" || { echo "$MDSC_CMD: ⛔ ERROR: can't write the set record for $applySetPart" >&2 ; set +e ; return 1 ; }
 				## The places its entries were asked by, as name:relative, beside it.
@@ -170,7 +170,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 	local applySetPath applySetState applySetOld applySetAdd="" applySetOne
 	if [ "$applySetScope" = "task" ] && applySetPath="$( AgentsToolsDecisionsItemPath "$applySetItem" )" ; then
 		applySetState="${applySetPath%/*}" ; applySetState="${applySetState##*/}"
-		applySetOld="$( AgentsToolsDecisionsField "$applySetPath" access-control | LC_ALL=C sed 's/, */,/g' )" || :
+		applySetOld="$( AgentsToolsDecisionsField "$applySetPath" access-control | sed 's/, */,/g' )" || :
 		## Only what the item does not carry from this approver already, whenever it was stamped.
 		while IFS= read -r applySetOne ; do
 			[ -n "$applySetOne" ] || continue
@@ -178,7 +178,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 			applySetAdd="${applySetAdd:+$applySetAdd,}$applySetOne"
 		done < <( printf '%s\n' "${applySetAllows//,/$'\n'}" )
 				[ -z "$applySetAdd" ] || printf '{ print ; }\n' | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$applySetState" "${applySetPath##*/}" --from-state:"$applySetState" \
-			--edit-script-from-stdin:awk "--header:upsert:access-control:$( printf '%s' "${applySetOld:+$applySetOld,}$applySetAdd" | LC_ALL=C sed 's/,/, /g' )" \
+			--edit-script-from-stdin:awk "--header:upsert:access-control:$( printf '%s' "${applySetOld:+$applySetOld,}$applySetAdd" | sed 's/,/, /g' )" \
 			--context "$MDSC_CMD" --log-verb:updated > /dev/null \
 			|| echo "⚠️ WARNING: $MDSC_CMD: the set is granted, but not written as $applySetItem's access-control, so a later dispatch tracking it does not carry it" >&2
 	fi
@@ -186,7 +186,7 @@ AgentsToolsPermissionSetApply(){ ## <pending-id> <approver>
 	## A set that names no item -- a session's own calls, asked with no board item to record
 	## them on (--intern-op-escalation-permission-add) -- has no Decisions.
 		[ -z "$applySetItem" ] \
-	|| { applySetPath="$( AgentsToolsDecisionsItemPath "$applySetItem" 2>/dev/null )" && LC_ALL=C grep -F -- "permission set approved for the " "$applySetPath" 2>/dev/null | LC_ALL=C grep -q -F -- "($applySetId)" ; } \
+	|| { applySetPath="$( AgentsToolsDecisionsItemPath "$applySetItem" 2>/dev/null )" && LC_ALL=C grep -F -- "permission set approved for the " "$applySetPath" 2>/dev/null | grep -q -F -- "($applySetId)" ; } \
 	|| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --intern-op-decisions-append "$applySetBy" "$applySetItem" --kind verdict \
 		--text "permission set approved for the $applySetScope ($applySetParts): $applySetText" --source "$applySetId" \
 		--context "$MDSC_CMD" > /dev/null \
