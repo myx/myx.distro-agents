@@ -8,7 +8,7 @@
 ## While the schedule holds, what may call a duty: the messages that name the member in the team channel, and every direct conversation of the member, written by the human-owner or a contact of tier-admin or above.
 AgentsWaitProbeHoldingCalls(){ ## member, since, the probe's out file
 	local probeMember="$1" probeSince="$2" probeOut="$3" probeFloor="" probeAdmins probeKept probeText="" probeParts=1 probeFailed=0 probeRoster="" probeRosterFile="" probeRosterAt=0 probeNow probeSession
-	local probeLine probeConv probeKind probeIdentity probeArg probeAsBot probeSeen=" " probeTeamChannel probeMemberId probeSeenDir="$MMDAPP/.local/agents/schedule/seen/$1"
+	local probeLine probeConv probeKind probeIdentity probeArg probeAsBot probeTeamChannel probeMemberId probeSeenDir="$MMDAPP/.local/agents/schedule/seen/$1"
 	probeNow="${agentsWaitRoundNow:-$( date +%s )}"
 	## The floor is the moment the hold began, kept by the schedule beside its flag: what stands unhandled since is what calls the duty.
 	{ read -r probeFloor < "$MMDAPP/.local/agents/schedule/holding" ; } 2> /dev/null || probeFloor=""
@@ -64,8 +64,6 @@ AgentsWaitProbeHoldingCalls(){ ## member, since, the probe's out file
 		done
 		[ -n "$probeConv" ] || continue
 		case "$probeKind" in im|mpim) ;; *) continue ;; esac
-		case "$probeSeen" in *" $probeConv "*) continue ;; esac
-		probeSeen="$probeSeen$probeConv "
 		probeParts=$(( probeParts + 1 ))
 		probeAsBot=""
 		[ "$probeIdentity" != "bot" ] || probeAsBot=true
@@ -75,7 +73,7 @@ AgentsWaitProbeHoldingCalls(){ ## member, since, the probe's out file
 		else
 			probeFailed=$(( probeFailed + 1 ))
 		fi
-	done <<< "$probeRoster"
+	done < <( printf '%s\n' "$probeRoster" | awk '/^CONV\|/ { if ( match($0, /id=[^|]*/) ) { convId = substr($0, RSTART+3, RLENGTH-3) ; if ( convId != "" && ! seenDup[convId]++ ) { print $0 ; } } }' )
 	type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	AgentsWaitPut "$probeOut" "$probeText" || return 2
 	AgentsWaitOwnFile "$probeOut" || return 2

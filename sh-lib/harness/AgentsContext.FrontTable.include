@@ -40,7 +40,7 @@ DistroAgentsItems	--advance-batch-outcome	coordinator
 DistroAgentsItems	--advance-to-parked	coordinator
 DistroAgentsItems	--advance-to-running	coordinator
 DistroAgentsItems	--close-review	member
-DistroAgentsItems	--commit-pending	coordinator
+DistroAgentsItems	--commit-pending	member
 DistroAgentsItems	--create-running	coordinator
 DistroAgentsItems	--follow-up-review	member
 DistroAgentsItems	--get-audit-item	member

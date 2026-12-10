@@ -36,13 +36,21 @@ AgentsToolsTeamDataBoundRun(){ ## the call's own name, then the command and its 
 	boundPid=$!
 	boundStart="$SECONDS"
 	(
+		## Each wait runs in the background behind a trap, so the watcher's own TERM ends the sleep with it instead of
+		## leaving an orphan that outlives the call.
+		boundNapPid=""
+		trap 'kill -TERM "${boundNapPid:-}" 2> /dev/null || : ; exit 0' TERM
 		while [ "$boundWaited" -lt "$boundSeconds" ] ; do
 			kill -0 "$boundPid" 2> /dev/null || exit 0
-			sleep 1
+			sleep 1 &
+			boundNapPid=$!
+			wait "$boundNapPid" 2> /dev/null || :
 			boundWaited=$(( boundWaited + 1 ))
 		done
 		kill -TERM "$boundPid" 2> /dev/null || :
-		sleep 2
+		sleep 2 &
+		boundNapPid=$!
+		wait "$boundNapPid" 2> /dev/null || :
 		kill -KILL "$boundPid" 2> /dev/null || :
 		exit 1
 	) > /dev/null 2>&1 &

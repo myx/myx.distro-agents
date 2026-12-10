@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on --commit-pending against temp git stores and temp bare remotes only, never the real team data.
-## A caller that is not magic-coordinator commits: the operation carries no owner, and the commit names the caller it ran as.
+## Any caller commits, the console and a spawned member alike: the operation carries no owner, and the commit names the caller it ran as.
+## Guards: sh-lib/team-data/AgentsTools.TeamDataCommitPending.include, sh-lib/harness/AgentsContext.FrontTable.include, sh-lib/team-data/AgentsTools.TeamDataBound.include
 ## The gating case is shaped like the real store: its own repository root, nested in plain folders, origin equal to TEAM_DATA_GIT_REMOTE, added, changed and deleted paths pending, two commits ahead of origin. The sync case is two clones of one bare remote, as two workspaces.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -63,7 +64,7 @@ rigOp(){ ## store path, result file, member, extra args...
 	( cd "$rigTmp/ws" && env -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID \
 		MDAT_SPAWN_AGENT="$3" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$1" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_WORKSPACE_MODE=team-rig \
-		bash "$rigFn" --commit-pending "${@:3}" ) > "$2" 2> "$2.err"
+		bash "$rigFn" --commit-pending --team-member "$3" "${@:4}" ) > "$2" 2> "$2.err"
 	printf '%s' "$?" > "$2.rc"
 }
 ## The console: no member session stands anyone up, so the call acts as user-<account>, as the human-owner's own console did.
@@ -109,34 +110,56 @@ rigAssert "it says nothing is pending"                 "$( LC_ALL=C grep -c "^TE
 rigAssert "and makes no commit"                        "$( rigCount "$rigGateStore" )" "$rigCountBefore"
 
 echo "-- a caller that is not the coordinator --"
-rigRemote ""
-rigPending "$rigGateStore"
-rigCountBefore="$( rigCount "$rigGateStore" )"
-rigOpConsole "$rigGateStore" "$rigTmp/c0"
+rigConsoleStore="$rigTmp/console/store"
+rigConsoleBare="$rigTmp/console.git"
+rigStore "$rigConsoleStore" "$rigConsoleBare"
+rigRemote "$rigConsoleBare"
+rigConsoleBranch="$( git -C "$rigConsoleStore" rev-parse --abbrev-ref HEAD )"
+rigPending "$rigConsoleStore"
+rigCountBefore="$( rigCount "$rigConsoleStore" )"
+rigOpConsole "$rigConsoleStore" "$rigTmp/c0"
 rigAssert "the console is not refused: it exits 0"       "$(< "$rigTmp/c0.rc")" 0
-rigAssert "and makes the one commit of 3 paths"         "$( LC_ALL=C grep -c "^TEAM-DATA-COMMITTED: [0-9a-f]* 3 path(s) under $rigGateStore$" "$rigTmp/c0" )" 1
-rigAssert "the commit names the caller it ran as"       "$( git -C "$rigGateStore" log -1 --format=%s )" "* team-data pending, user-$( id -un )"
-rigAssert "and the store is one commit further on"      "$( rigCount "$rigGateStore" )" "$(( rigCountBefore + 1 ))"
-rigRemote "$rigBare"
+rigAssert "and makes the one commit of 3 paths"         "$( LC_ALL=C grep -c "^TEAM-DATA-COMMITTED: [0-9a-f]* 3 path(s) under $rigConsoleStore$" "$rigTmp/c0" )" 1
+rigAssert "the commit names the caller it ran as"       "$( git -C "$rigConsoleStore" log -1 --format=%s )" "* team-data pending, user-$( id -un )"
+rigAssert "and the store is one commit further on"      "$( rigCount "$rigConsoleStore" )" "$(( rigCountBefore + 1 ))"
+rigAssert "the commit is pushed, read back as origin's branch" \
+	"$( LC_ALL=C grep -c "^TEAM-DATA-PUSHED: [0-9a-f]* to origin, read back as origin/$rigConsoleBranch = $( git -C "$rigConsoleStore" rev-parse HEAD )$" "$rigTmp/c0" )" 1
 
+echo "-- a spawned member session reaches it --"
+rigMemberStore="$rigTmp/member/store"
+rigStore "$rigMemberStore" ""
+rigRemote ""
+rigPending "$rigMemberStore"
+rigCountBefore="$( rigCount "$rigMemberStore" )"
+rigOp "$rigMemberStore" "$rigTmp/r1" magic-tester
+rigAssert "a spawned member's call is not refused: it exits 0" "$(< "$rigTmp/r1.rc")" 0
+rigAssert "the commit names the member it ran as"      "$( git -C "$rigMemberStore" log -1 --format=%s )" "* team-data pending, magic-tester"
+rigAssert "and the store is one commit further on"     "$( rigCount "$rigMemberStore" )" "$(( rigCountBefore + 1 ))"
+rigRemote "$rigBare"
 echo "-- refusals --"
-rigPending "$rigGateStore"
-rigCountBefore="$( rigCount "$rigGateStore" )"
-rigOp "$rigGateStore" "$rigTmp/r1" magic-tester
-rigAssert "a spawned member's call is refused before this operation runs" "$(< "$rigTmp/r1.rc")" 1
-rigAssert "and nothing is committed"                   "$( rigCount "$rigGateStore" )" "$rigCountBefore"
 mkdir -p "$rigTmp/notrepo"
 ## With a remote configured the dispatcher clones a missing local board, so this store is outside any repository only with none.
 rigRemote ""
 rigOp "$rigTmp/notrepo" "$rigTmp/r2" magic-coordinator
 rigRemote "$rigBare"
 rigAssert "a store outside any repository is refused"  "$(< "$rigTmp/r2.rc"):$( rigHolds "$rigTmp/r2.err" 'is not in a git repository' )" "1:yes"
+rigCountBefore="$( rigCount "$rigGateStore" )"
 : > "$rigGateStore/.git/index.lock"
 rigOp "$rigGateStore" "$rigTmp/r3" magic-coordinator
 rm -f "$rigGateStore/.git/index.lock"
 rigAssert "a leftover index.lock is refused"           "$(< "$rigTmp/r3.rc"):$( rigHolds "$rigTmp/r3" 'TEAM-DATA-REFUSED: the repository shows an interrupted operation: index.lock' )" "1:yes"
 rigAssert "and nothing is committed"                   "$( rigCount "$rigGateStore" )" "$rigCountBefore"
 rigAssert "control: with the lock gone the same store commits" "$( rigOp "$rigGateStore" "$rigTmp/r4" magic-coordinator ; cat "$rigTmp/r4.rc" ; grep -c '^TEAM-DATA-PUSHED:' "$rigTmp/r4" )" "01"
+echo "-- the held store lock, and its waiter's bound --"
+mkdir -p "$rigGateStore/.git/team-data-commit"
+printf '%s' "$$" > "$rigGateStore/.git/team-data-commit/store.lock"
+rigPending "$rigGateStore"
+rigCountBefore="$( rigCount "$rigGateStore" )"
+MDAT_TEAM_DATA_COMMIT_LOCK_SECONDS=2 rigOp "$rigGateStore" "$rigTmp/r5" magic-coordinator
+rigAssert "a live holder keeps the store: it exits 1"    "$(< "$rigTmp/r5.rc" )" 1
+rigAssert "and says the lock stayed held, so nothing was committed" "$( rigHolds "$rigTmp/r5.err" 'the store lock stayed held' )" yes
+rigAssert "and nothing is committed"                    "$( rigCount "$rigGateStore" )" "$rigCountBefore"
+rm -f "$rigGateStore/.git/team-data-commit/store.lock"
 
 echo "-- push guards --"
 rigPending "$rigGateStore"
@@ -270,7 +293,7 @@ rigDoc(){ ## status, verdict, updated (empty for no updated key), owner, body li
 	printf -- '---\ntype: note\nstatus: %s\nverdict: %s\n' "$1" "$2"
 	[ -z "$3" ] || printf 'updated: %s\n' "$3"
 	printf 'owner: %s\n---\n# Note: rig\n\nbase body\n' "$4"
-	[ -z "$5" ] || printf '%s\n' "$5"
+	[ -z "${5:-}" ] || printf '%s\n' "$5"
 }
 for rigDocName in docA.md docB.md docC.md ; do
 	if [ "$rigDocName" = docC.md ] ; then rigDoc open pending "" rig-owner > "$rigTmp/sync-here/$rigDocName" ; else rigDoc open pending 2026-10-27T10:00:00Z rig-owner > "$rigTmp/sync-here/$rigDocName" ; fi

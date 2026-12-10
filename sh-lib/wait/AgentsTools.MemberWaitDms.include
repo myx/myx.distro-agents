@@ -74,7 +74,7 @@ AgentsWaitProbeDms(){
 			fi
 			## A DM ROUND WITH NOTHING NEW WRITES NOTHING: each DM is read once through the cache, into the shell. Where every one reads
 			## as at the last round (its length and its tail), the files stand as they are.
-			local probeQuickKey="" probeQuickOut probeQuickSeen=" "
+			local probeQuickKey="" probeQuickOut
 			if [ -f "$probeOut" ] && [ -n "$probeRoster" ] ; then
 				probeQuickKey="$probeOut@$probeMember"
 				while IFS= read -r probeLine ; do
@@ -90,8 +90,6 @@ AgentsWaitProbeDms(){
 					done
 					[ -n "$probeConv" ] || continue
 					case "$probeKind" in im|mpim) ;; *) continue ;; esac
-					case "$probeQuickSeen" in *" $probeConv "*) continue ;; esac
-					probeQuickSeen="$probeQuickSeen$probeConv "
 					## UNDER A CACHE-ONLY READ the cache's newest is all a read would return, so a row with no latest takes it, by the shell.
 					[ "$probeLatest" != "-" ] || [ "${MDAT_COMMS_CACHE_ONLY:-}" != "true" ] || AgentsWaitDmCachedNewestInto probeLatest "$probeMember" "$probeConv" "$probeIdentity"
 					## A CONVERSATION THAT DID NOT MOVE HOLDS NOTHING NEW: its newest is at or before the pointer.
@@ -101,7 +99,7 @@ AgentsWaitProbeDms(){
 					probeQuickOut="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$probeMember" "$probeConv" --oldest "$probePointer" $probeBotFlag 2> /dev/null < /dev/null )" || probeQuickOut="#failed"
 					probeQuickOut="${#probeQuickOut}:${probeQuickOut: -120}"
 					probeQuickKey="$probeQuickKey/$probeConv=${probeQuickOut//[[:space:]]/_}"
-				done <<< "$probeRoster"
+				done < <( printf '%s\n' "$probeRoster" | awk '/^CONV\|/ { if ( match($0, /id=[^|]*/) ) { convId = substr($0, RSTART+3, RLENGTH-3) ; if ( convId != "" && ! seenDup[convId]++ ) { print $0 ; } } }' )
 				[ -z "$probeQuickKey" ] || case " ${agentsWaitConvSeen:-} " in *" $probeQuickKey "*) AgentsWaitPut "$probeOut" "$probeText" || return 2 ; return 0 ;; esac
 			fi
 			probeText=""

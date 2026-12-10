@@ -11,7 +11,7 @@
 ## deletions -- in one commit, then syncs the store with its remote by myx.common's
 ## git/cloneSync, which pulls and pushes. A conflict between origin and the local commits is settled and committed
 ## (AgentsToolsTeamDataMergeSettle) and the sync runs again, so it always pushes and no conflict is committed. It exists
-## for work left uncommitted, and it is magic-coordinator's only.
+## for work left uncommitted, and it belongs to no member: the caller's own name is read for the commit text alone.
 ##
 
 ## THE STORE'S ONE LOCK SPANS THE WHOLE OPERATION (AgentsTools.TeamDataStoreLock.include): every git step it runs moves or writes the
@@ -198,7 +198,9 @@ case "$1" in
 	--commit-pending)
 		local TeamDataCommitPendingRc=0
 		type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
-		if ! AgentsToolsTeamDataStoreLockTake 300 "--commit-pending" ; then
+		## The store lock's own bound: a console caller must not sit five minutes behind a holder it cannot see, and a check of the lock's
+		## refusal runs in seconds through this one knob.
+		if ! AgentsToolsTeamDataStoreLockTake "${MDAT_TEAM_DATA_COMMIT_LOCK_SECONDS:-300}" "--commit-pending" ; then
 			echo "⛔ ERROR: $MDSC_CMD --commit-pending: the store lock stayed held by another writer, so nothing was committed and nothing was pushed" >&2
 			set +e ; return 1
 		fi
