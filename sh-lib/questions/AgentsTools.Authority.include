@@ -556,11 +556,15 @@ AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 					settleChosen="$2" ; settleVerdict="text"
 				else
 					[ "$( AgentsToolsAuthorityField "$settleFile" kind )" = decision ] && [ -f "${settleFile%.md}.options" ] || { printf 'NOT-AN-ANSWER %s\n' "$settleVerdict" ; return 1 ; }
-					while IFS= read -r settleOption ; do
-						settleOption="${settleOption#- }" ; settleOption="${settleOption%%[ $'\t']*}" ; settleOption="${settleOption%:}"
-						[ "$( printf '%s' "$settleOption" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )" != "$settleVerdict" ] || settleChosen="$settleVerdict"
-					done < "${settleFile%.md}.options"
-					[ -n "$settleChosen" ] || { printf 'NOT-AN-ANSWER %s\n' "$settleVerdict" ; return 1 ; }
+					## An option's word is read by the one reader of an answer (AgentsEscalationVerdict.awk),
+					## so its number and its first word alike name it here.
+					settleOption="$( printf '1.000001 | authority | %s\n' "$settleVerdict" | MDAT_VERDICT_KIND=decision MDAT_VERDICT_AUTHORS=authority \
+						MDAT_VERDICT_OPTIONS="$( cat "${settleFile%.md}.options" 2>/dev/null )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || settleOption=""
+					settleOption="${settleOption%%$'\t'*}"
+					case "$settleOption" in
+						''|RETURNED) printf 'NOT-AN-ANSWER %s\n' "$settleVerdict" ; return 1 ;;
+						*) settleChosen="$settleOption" ;;
+					esac
 				fi
 			;;
 		esac

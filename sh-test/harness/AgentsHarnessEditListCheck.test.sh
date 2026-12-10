@@ -1,22 +1,14 @@
 #!/usr/bin/env bash
-## Behavioural check on the list form of Edit, `edits`: several edits to one file in one
-## call, as the MCP server serves it -- every call goes through the real server's
-## tools/call, and every answer is read off the wire it writes. Covers: edits applied in
-## order; a later edit that matches what an earlier one wrote, and one that misses what an
-## earlier one removed; one edit that cannot be applied leaving the file byte for byte as it
-## was, named by its position in the single form's own wording; replace_all inside a list;
-## both forms in one call, an empty list and a value that is no list, each refused; the
-## checks the single form runs once running once here too; the single form itself, its
-## result text unchanged; the declaration a client is served; and the line the transcript
-## and the tracking post make of such a call.
+## Behavioural check on the list form of Edit, `edits`: several edits to one file in one call, every call going through the real server's tools/call and every answer read off the wire.
+## Covers the order of the edits, one edit that cannot be applied leaving the file as it was, replace_all in a list, the forms refused, the single form unchanged, the declaration served, and the transcript and tracking lines of such a call.
 ## Offline: MMDAPP and HOME are this rig's own, and nothing here reaches an endpoint.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigField="$rigHere/harness/AgentsHarnessJsonField.awk"
-rigFormat="$rigHere/transcript/AgentsSessionTranscriptFormat.awk"
+for rigField in "$rigHere"/*/AgentsHarnessJsonField.awk ; do break ; done
+for rigFormat in "$rigHere"/*/AgentsSessionTranscriptFormat.awk ; do break ; done
 rigPost="$( echo "$rigHere"/*/AgentsTools.EventTrackPost.include )"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -24,7 +16,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 
-for rigFile in "$rigHere/harness/AgentsUniversalHarness.sh" "$rigField" "$rigFormat" "$rigPost" "$rigTool" ; do
+for rigFile in "$rigHere"/*/AgentsUniversalHarness.sh "$rigField" "$rigFormat" "$rigPost" "$rigTool" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
@@ -106,32 +98,28 @@ rigId=2
 while [ "$rigId" -le 26 ] ; do
 	LC_ALL=C grep -q "^{\"jsonrpc\":\"2.0\",\"id\":$rigId," "$rigTmp/wire" || {
 		echo "-- the server left request $rigId unanswered, so its stderr follows --" >&2
-		sed 's/^/    /' "$rigTmp/err" >&2
+		LC_ALL=C sed 's/^/    /' "$rigTmp/err" >&2
 		rigRefuse "no answer for request $rigId"
 	}
 	rigId=$(( rigId + 1 ))
 done
 
-rigPart(){ ## request id, json path under result -- the decoded value, empty when absent
-	LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$2" -v optional=1 -f "$rigField" 2> /dev/null || :
-}
 
-## The first line of the tool's own result: the text part before the last, which is the date part of the reply
-## layer (sh-test/check-fixtures/rig-reply.include.sh), since the head part goes first.
+## The first line of the tool's own result: the text part before the date part the reply layer adds last (sh-test/check-fixtures/rig-reply.include.sh).
 rigResult(){ ## request id
-	local partIndex
-	partIndex="$( rigPart "$1" content.__count )"
-	partIndex=$(( ${partIndex:-0} - 2 ))
-	while [ "$partIndex" -ge 0 ] ; do
-		[ "$( rigPart "$1" "content.$partIndex.type" )" != text ] || { rigPart "$1" "content.$partIndex.text" | sed -n 1p ; return 0 ; }
-		partIndex=$(( partIndex - 1 ))
+	local resultPartIndex
+	resultPartIndex="$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.content.__count" -v optional=1 -f "$rigField" 2> /dev/null || : )"
+	resultPartIndex=$(( ${resultPartIndex:-0} - 2 ))
+	while [ "$resultPartIndex" -ge 0 ] ; do
+		[ "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.content.$resultPartIndex.type" -v optional=1 -f "$rigField" 2> /dev/null || : )" != text ] || { LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.content.$resultPartIndex.text" -v optional=1 -f "$rigField" 2> /dev/null | LC_ALL=C sed -n 1p ; return 0 ; }
+		resultPartIndex=$(( resultPartIndex - 1 ))
 	done
 }
 
 ## Every byte, one character per field, so a newline shows as \n and nothing is trimmed.
 rigBytes(){ ## file path
 	[ -f "$1" ] || { printf 'MISSING' ; return 0 ; }
-	od -An -c "$1" | tr -d ' \n'
+	LC_ALL=C od -An -c "$1" | LC_ALL=C tr -d ' \n'
 }
 
 ## Whether a refused call left its file byte for byte as it was.
@@ -213,22 +201,22 @@ echo "-- the declaration a client is served --"
 rigEditAt=""
 rigAt=0
 while : ; do
-	rigName="$( rigPart 26 "tools.$rigAt.name" )"
+	rigName="$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.tools.$rigAt.name" -v optional=1 -f "$rigField" 2> /dev/null || : )"
 	[ -n "$rigName" ] || break
 	[ "$rigName" != Edit ] || { rigEditAt="$rigAt" ; break ; }
 	rigAt=$(( rigAt + 1 ))
 done
 [ -n "$rigEditAt" ] || rigRefuse "the server's tools/list names no Edit tool"
 rigSchema="tools.$rigEditAt.inputSchema.properties"
-rigAssert "edits is declared as a list of objects"       "$( rigPart 26 "$rigSchema.edits.type" ) $( rigPart 26 "$rigSchema.edits.items.type" )" "array object"
-rigAssert "each with old_string, new_string and replace_all" "$( rigPart 26 "$rigSchema.edits.items.properties.old_string.type" ) $( rigPart 26 "$rigSchema.edits.items.properties.new_string.type" ) $( rigPart 26 "$rigSchema.edits.items.properties.replace_all.type" )" "string string boolean"
+rigAssert "edits is declared as a list of objects"       "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.edits.type" -v optional=1 -f "$rigField" 2> /dev/null || : ) $( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.edits.items.type" -v optional=1 -f "$rigField" 2> /dev/null || : )" "array object"
+rigAssert "each with old_string, new_string and replace_all" "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.edits.items.properties.old_string.type" -v optional=1 -f "$rigField" 2> /dev/null || : ) $( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.edits.items.properties.new_string.type" -v optional=1 -f "$rigField" 2> /dev/null || : ) $( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.edits.items.properties.replace_all.type" -v optional=1 -f "$rigField" 2> /dev/null || : )" "string string boolean"
 rigAssert "and with old_text and new_text, declared in the top level's own words" \
-	"$( rigPart 26 "$rigSchema.edits.items.properties.old_text.description" )|$( rigPart 26 "$rigSchema.edits.items.properties.new_text.description" )" "$( rigPart 26 "$rigSchema.old_text.description" )|$( rigPart 26 "$rigSchema.new_text.description" )"
-rigAssert "which state the precedence, and an edit requires neither name of a pair" "$( rigHas "$( rigPart 26 "$rigSchema.edits.items.properties.old_text.description" )" 'old_string wins when both are given' ) $( rigHas "$( rigPart 26 "$rigSchema.edits.items.properties.new_text.description" )" 'new_string wins when both are given' ) $( rigPart 26 "$rigSchema.edits.items.required.__count" )" "yes yes 0"
-rigAssert "the tool description says where several changes go" "$( rigHas "$( rigPart 26 "tools.$rigEditAt.description" )" 'Several changes to one file that belong to one logical change go in one call with edits.' )" yes
+	"$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.edits.items.properties.old_text.description" -v optional=1 -f "$rigField" 2> /dev/null || : )|$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.edits.items.properties.new_text.description" -v optional=1 -f "$rigField" 2> /dev/null || : )" "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.old_text.description" -v optional=1 -f "$rigField" 2> /dev/null || : )|$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.new_text.description" -v optional=1 -f "$rigField" 2> /dev/null || : )"
+rigAssert "which state the precedence, and an edit requires neither name of a pair" "$( rigHas "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.edits.items.properties.old_text.description" -v optional=1 -f "$rigField" 2> /dev/null || : )" 'old_string wins when both are given' ) $( rigHas "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.edits.items.properties.new_text.description" -v optional=1 -f "$rigField" 2> /dev/null || : )" 'new_string wins when both are given' ) $( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.edits.items.required.__count" -v optional=1 -f "$rigField" 2> /dev/null || : )" "yes yes 0"
+rigAssert "the tool description says where several changes go" "$( rigHas "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.tools.$rigEditAt.description" -v optional=1 -f "$rigField" 2> /dev/null || : )" 'Several changes to one file that belong to one logical change go in one call with edits.' )" yes
 rigAssert "every parameter of the single form is still declared" \
-	"$( for rigName in file_path old_string new_string replace_all path old_text new_text description ; do printf '%s ' "$( rigPart 26 "$rigSchema.$rigName.type" )" ; done )" "string string string boolean string string string string "
-rigAssert "and none of them became required"             "$( rigPart 26 "tools.$rigEditAt.inputSchema.required.__count" )" 0
+	"$( for rigName in file_path old_string new_string replace_all path old_text new_text description ; do printf '%s ' "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$rigSchema.$rigName.type" -v optional=1 -f "$rigField" 2> /dev/null || : )" ; done )" "string string string boolean string string string string "
+rigAssert "and none of them became required"             "$( LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":26," "$rigTmp/wire" | LC_ALL=C awk -v path="result.tools.$rigEditAt.inputSchema.required.__count" -v optional=1 -f "$rigField" 2> /dev/null || : )" 0
 
 echo "-- the transcript line of such a call --"
 rigLine="$( printf '%s' '{"file_path":"/x/f.sh","edits":[{"old_string":"a, [b] {c} RIG-BODY","new_string":"d\"], x"},{"old_string":"e","new_string":"f","replace_all":true}],"description":"Two fixes"}' \
@@ -255,16 +243,13 @@ mkdir -p "$rigTmp/render-ws/.local/.agents" "$rigTmp/post"
 	unset MDAT_SKILLSET_ROOT
 	. "$rigPost"
 	MMDAPP="$rigTmp/render-ws" AgentsEventTrackPostRender feed magic-tester "abcdef01-2345-4000-8000-000000000001" "$rigTmp/post" "$rigTmp/lines"
-) > /dev/null 2> "$rigTmp/post.err" || rigRefuse "the tracking post did not render: $( head -n 3 "$rigTmp/post.err" | tr '\n' ' ' )"
+) > /dev/null 2> "$rigTmp/post.err" || rigRefuse "the tracking post did not render: $( LC_ALL=C head -n 3 "$rigTmp/post.err" | LC_ALL=C tr '\n' ' ' )"
 rigPlain="$rigTmp/post/000001.plain.001"
 [ -f "$rigPlain" ] || rigRefuse "the tracking post rendered no plain text to read: $rigPlain"
-rigCount(){ ## fixed line -- how many lines of the post are exactly it
-	LC_ALL=C grep -c -x -F -- "$1" "$rigPlain" 2> /dev/null || :
-}
-rigAssert "a list names its file, and its outcome says how many edits" "$( rigCount '✏️ Edit `AgentsUniversalHarness.sh` → 3 edits' )" 1
-rigAssert "one edit in a list is one edit"               "$( rigCount '✏️ Fix the one line — Edit `sh-lib/One.sh` → 1 edit' )" 1
-rigAssert "control: the single form's line is as it was" "$( rigCount '✏️ Edit `sh-lib/Plain.sh` → ok' )" 1
-rigAssert "a refused list renders as an error naming the edit" "$( rigCount '⛔ Edit `sh-lib/Bad.sh` → error: ERROR: edit 2 of 2 failed, none was applied: old_string not found in /w/sh-lib/Bad.sh -- nothing was written' )" 1
+rigAssert "a list names its file, and its outcome says how many edits" "$( LC_ALL=C grep -c -x -F -- '✏️ Edit `AgentsUniversalHarness.sh` → 3 edits' "$rigPlain" 2> /dev/null || : )" 1
+rigAssert "one edit in a list is one edit"               "$( LC_ALL=C grep -c -x -F -- '✏️ Fix the one line — Edit `sh-lib/One.sh` → 1 edit' "$rigPlain" 2> /dev/null || : )" 1
+rigAssert "control: the single form's line is as it was" "$( LC_ALL=C grep -c -x -F -- '✏️ Edit `sh-lib/Plain.sh` → ok' "$rigPlain" 2> /dev/null || : )" 1
+rigAssert "a refused list renders as an error naming the edit" "$( LC_ALL=C grep -c -x -F -- '⛔ Edit `sh-lib/Bad.sh` → error: ERROR: edit 2 of 2 failed, none was applied: old_string not found in /w/sh-lib/Bad.sh -- nothing was written' "$rigPlain" 2> /dev/null || : )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ EDIT LIST CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

@@ -1,25 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on where a Wait notes the replies a member owes (sh-lib/wait/AgentsTools.MemberWaitResult.include). It runs the real Wait over a fake Slack and a real inbox. Held:
-##   1. A person's Slack message a stateful Wait hands over is noted in schedule/owed/<member> by its reply address, with the account and the text.
-##   2. A line of the tooling (`[tracking:`) in the same return is not noted. The same message returned to another run adds no second line.
-##      A run's own next Wait is not used for this. It does not hand an unchanged conversation over again, so it would add no line whatever the noting did.
-##   3. An inbox item that carries a thread address in its header is noted by that address, with its author from the item body.
-##   4. The Wait shows that address under the item's name, as a `# reply-to:` line.
-##   5. Only what is new is noted. An item already in the baseline of the same hit is not noted again by a later return.
-##   6. With no baseline only an item younger than three owed periods is noted. An old item of a first Wait is not, and a young one beside it is.
-##   7. Once per Wait: a Wait with a Slack hit and an inbox hit notes each address once, with the Wait's own epoch. A collect that names the
-##      member's mentions, as a duty's collect does, notes the same way.
-##   8. The owed block is the Wait's own queue: it lists only replies owed in a conversation the wait's sources read. A wait of one named
-##      conversation, in a session with no routine, lists the reply owed there and not one owed in another conversation.
-##      Variants: a session that reads no conversation prints no block; a floor of dms: alone lists a direct conversation's owed
-##      reply and not a channel's; a floor with mentions: (the duty's) lists both.
-##   9. What arrived comes first: with 200 replies owed and one new message, the message is printed before the owed block.
-##  10. The human-owner's message comes first among what arrived, though another person's came before it.
-## The kinds run here are slack, inbox and a collect. Replies, chat, dms, mentions, channel and thread take the same arm of the same case and are not run.
-## Red before the change: the owed store stays empty, because the noting read renderings that carried no reply address.
-## Each rig run is a run of a routine that declares dms: and mentions: of its member: a wait notes what is owed only where its
-## routine's `wait-sources:` reads the member's conversations, and a session with no routine owes nothing (AgentsWaitFloorByRoutineCheck).
-## Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, and no model CLI is started.
+## Behavioural check on where a Wait notes the replies a member owes (sh-lib/wait/AgentsTools.MemberWaitResult.include), running the real Wait over a fake Slack and a real inbox. Held: a person's Slack message a stateful Wait hands over is noted in schedule/owed/<member> by its reply address with the account and the text, a line of the tooling (`[tracking:`) in the same return is not noted, and the same message returned to another run adds no second line (a run's own next Wait is not used, since it does not hand an unchanged conversation over again); an inbox item that carries a thread address in its header is noted by that address with its author from the item body, and the Wait shows that address under the item's name as a `# reply-to:` line; only what is new is noted (an item already in the baseline of the same hit is not noted again by a later return, and with no baseline only an item younger than three owed periods is); a Wait with a Slack hit and an inbox hit notes each address once with the Wait's own epoch, as does a collect that names the member's mentions.
+## The owed block is the Wait's own queue and lists only replies owed in a conversation the wait's sources read (a wait of one named conversation, in a session with no routine, lists the reply owed there and not another's; a session that reads no conversation prints no block; a floor of dms: alone lists a direct conversation's owed reply and not a channel's; a floor with mentions: lists both); what arrived comes first (with 200 replies owed and one new message the message is printed before the owed block, and the human-owner's message first among what arrived). The kinds run are slack, inbox and a collect; replies, chat, dms, mentions, channel and thread take the same arm of the same case and are not run.
+## Each rig run is a run of a routine that declares dms: and mentions: of its member: a wait notes what is owed only where its routine's `wait-sources:` reads the member's conversations, and a session with no routine owes nothing (AgentsWaitFloorByRoutineCheck). Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, and no model CLI is started.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -32,7 +14,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigTool" ] || rigRefuse "the team tooling is not at the origin this workspace resolves: $rigTool"
-[ -f "$rigHere/member/AgentsTools.OwedReplies.include" ] || rigRefuse "the owed-replies include is missing"
+for rigOwedInclude in "$rigHere"/*/AgentsTools.OwedReplies.include ; do break ; done
+[ -f "$rigOwedInclude" ] || rigRefuse "the owed-replies include is missing"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 . "$rigFixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsOwedRepliesWaitNoteCheck )" || exit 1
@@ -90,106 +73,102 @@ rigWait(){ ## output basename, then the operation's arguments after the member
 	## The watcher ends by itself within a second of the wait: a kill would leave its sleep running past this check.
 	wait "$waitWatch" 2> /dev/null || :
 }
-rigFirst(){ LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" ; }
-rigOwedFile(){ printf '%s' "$rigWs/.local/agents/schedule/owed/$rigMember" ; }
-rigOwedCount(){ if [ -f "$( rigOwedFile )" ] ; then LC_ALL=C wc -l < "$( rigOwedFile )" | LC_ALL=C tr -d ' ' ; else printf 0 ; fi ; }
+rigOwedCount(){ if [ -f "$rigWs/.local/agents/schedule/owed/$rigMember" ] ; then LC_ALL=C wc -l < "$rigWs/.local/agents/schedule/owed/$rigMember" | LC_ALL=C tr -d ' ' ; else printf 0 ; fi ; }
 rigEpochOk(){ ## -- whether the first line of the store carries an epoch between the scene's start and now
 	local epochSeen epochNow
-	epochSeen="$( head -1 "$( rigOwedFile )" 2> /dev/null | LC_ALL=C cut -f1 )" ; epochNow="$( date +%s )"
+	epochSeen="$( LC_ALL=C head -1 "$rigWs/.local/agents/schedule/owed/$rigMember" 2> /dev/null | LC_ALL=C cut -f1 )" ; epochNow="$( date +%s )"
 	case "$epochSeen" in ''|*[!0123456789]*) printf no ; return 0 ;; esac
 	[ "$epochSeen" -ge "$rigNow" ] && [ "$epochSeen" -le "$epochNow" ] && printf yes || printf no
 }
 rigOwedHas(){ ## fixed text -- how many lines of the owed store hold it
-	if [ -f "$( rigOwedFile )" ] ; then LC_ALL=C grep -c -F -- "$1" "$( rigOwedFile )" || : ; else printf 0 ; fi
+	if [ -f "$rigWs/.local/agents/schedule/owed/$rigMember" ] ; then LC_ALL=C grep -c -F -- "$1" "$rigWs/.local/agents/schedule/owed/$rigMember" || : ; else printf 0 ; fi
 }
 rigItem(){ ## item name, the thread root ts, the message's own ts, the author, the text
 	printf -- '---\ntype: note\nfrom: %s\nowner: %s\ncommunication-channel-id: slack:CRIGXXX01:%s\n---\n\n## slack-message CRIGXXX01:%s\nsource: slack\nchannel: CRIGXXX01\nts: %s\nauthor: %s\n\n%s\n' \
 		"$rigMember" "$rigMember" "$2" "$3" "$3" "$4" "$5" | rigOwnerInboxPut "$rigMember" "$1"
 }
 
-echo "-- 1. a person's Slack message is noted by its reply address --"
+echo "-- a person's Slack message is noted by its reply address --"
 rigScene slack
 rigHistory
-## A bound of its own, as in 7: a Slack probe that outlives a short bound on a loaded host is detached, and the wait returns TIMEOUT before
-## the message it would read. The wait returns once the message is read, so the bound costs nothing where reads are quick.
+## A bound of its own: a Slack probe that outlives a short bound on a loaded host is detached and the wait returns TIMEOUT before the message it would read; the wait returns once the message is read, so the bound costs nothing where reads are quick.
 rigWait slack-1 --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGXXX01 --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 60
-rigAssert "the wait returned the arrivals" "$( rigFirst )" "WAIT-RESULT: RECEIVED"
+rigAssert "the wait returned the arrivals" "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "the line carries the Wait's own epoch" "$( rigEpochOk )" "yes"
 rigAssert "the owed store holds the person's message once, by address, account and text" \
-	"$( LC_ALL=C grep -c -E "^[0-9]+$( printf '\t' )slack:CRIGXXX01:$(( rigNow - 90 )).000001$( printf '\t' )URIGOTHER$( printf '\t' )@rig-member RIG-N-ONE where does the variable go\?$" "$( rigOwedFile )" 2> /dev/null || : )" 1
+	"$( LC_ALL=C grep -c -E "^[0-9]+$( printf '\t' )slack:CRIGXXX01:$(( rigNow - 90 )).000001$( printf '\t' )URIGOTHER$( printf '\t' )@rig-member RIG-N-ONE where does the variable go\?$" "$rigWs/.local/agents/schedule/owed/$rigMember" 2> /dev/null || : )" 1
 
-echo "-- 2. a line of the tooling is not noted, and a return to another run adds nothing --"
+echo "-- a line of the tooling is not noted, and a return to another run adds nothing --"
 rigAssert "the line of the tooling is not in the store" "$( rigOwedHas 'RIG-N-TOOL' )" 0
 rigAssert "and the store holds one line" "$( rigOwedCount )" 1
 mkdir -p "$rigWs/.local/agents/sessions/$rigSession-other" || rigRefuse "could not make the folder of the other run"
 rigDutyRun "$rigSession-other"
 rigWait slack-2 --wait-default --wait-session-id "$rigSession-other" --wait-source slack:CRIGXXX01 --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 60
-rigAssert "the same message returned to another run" "$( rigFirst )" "WAIT-RESULT: RECEIVED"
+rigAssert "the same message returned to another run" "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "adds no second line" "$( rigOwedCount )" 1
 
-echo "-- 3. an inbox item with a thread address in its header is noted by it --"
+echo "-- an inbox item with a thread address in its header is noted by it --"
 rigScene inbox
 rigEA="$(( rigNow - 100 ))" rigEB="$(( rigNow - 90 ))" rigEC="$(( rigNow - 60 ))"
 rigItem "note-20261101T0101Z-slack-$rigEA.000300.md" "$rigEA.000200" "$rigEA.000300" URIGPERSON1 "RIG-W-A please look at the deploy"
 rigItem "note-20261101T0102Z-slack-$rigEB.000400.md" "$rigEB.000400" "$rigEB.000400" URIGPERSON2 "RIG-W-B a top-level question"
 rigWait inbox-1 --wait-default --wait-session-id "$rigSession" --wait-source "inbox:$rigMember" --wait-timeout 5 --wait-since-utime 1
-rigAssert "the wait returned the items" "$( rigFirst )" "WAIT-RESULT: RECEIVED"
+rigAssert "the wait returned the items" "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "the reply is noted by the thread root, with its author and text" \
 	"$( rigOwedHas "$( printf 'slack:CRIGXXX01:%s.000200\tURIGPERSON1\tRIG-W-A please look at the deploy\town' "$rigEA" )" )" 1
 rigAssert "the top-level item is noted by its own ts" \
 	"$( rigOwedHas "$( printf 'slack:CRIGXXX01:%s.000400\tURIGPERSON2\tRIG-W-B a top-level question\town' "$rigEB" )" )" 1
 
-echo "-- 4. the wait shows the address under the item's name --"
+echo "-- the wait shows the address under the item's name --"
 rigAssert "the reply's address stands under its name" \
-	"$( LC_ALL=C awk -v name="note-20261101T0101Z-slack-$rigEA.000300.md" '$0 == name { getline following ; print following ; exit ; }' "$rigOut" )" "# reply-to: slack:CRIGXXX01:$rigEA.000200"
+	"$( LC_ALL=C awk -v wantName="note-20261101T0101Z-slack-$rigEA.000300.md" '$0 == wantName { getline nextLine ; print nextLine ; exit ; }' "$rigOut" )" "# reply-to: slack:CRIGXXX01:$rigEA.000200"
 rigAssert "the top-level item's address stands under its name" \
-	"$( LC_ALL=C awk -v name="note-20261101T0102Z-slack-$rigEB.000400.md" '$0 == name { getline following ; print following ; exit ; }' "$rigOut" )" "# reply-to: slack:CRIGXXX01:$rigEB.000400"
+	"$( LC_ALL=C awk -v wantName="note-20261101T0102Z-slack-$rigEB.000400.md" '$0 == wantName { getline nextLine ; print nextLine ; exit ; }' "$rigOut" )" "# reply-to: slack:CRIGXXX01:$rigEB.000400"
 rigAssert "and each name stays on a line of its own" "$( LC_ALL=C grep -c -x -e "note-20261101T0101Z-slack-$rigEA.000300.md" -e "note-20261101T0102Z-slack-$rigEB.000400.md" "$rigOut" )" 2
 
-echo "-- 5. only what is new is noted by a later return --"
-: > "$( rigOwedFile )"
+echo "-- only what is new is noted by a later return --"
+: > "$rigWs/.local/agents/schedule/owed/$rigMember"
 rigItem "note-20261101T0103Z-slack-$rigEC.000500.md" "$rigEC.000500" "$rigEC.000500" URIGPERSON3 "RIG-W-C the item that arrived last"
 rigWait inbox-2 --wait-continue --wait-session-id "$rigSession" --wait-timeout 5
-rigAssert "the later return came with the new item" "$( rigFirst )" "WAIT-RESULT: RECEIVED"
+rigAssert "the later return came with the new item" "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "the store holds the new item" "$( rigOwedHas "slack:CRIGXXX01:$rigEC.000500" )" 1
 rigAssert "and holds neither item of the first return" "$( rigOwedHas "slack:CRIGXXX01:$rigEA.000200" ):$( rigOwedHas "slack:CRIGXXX01:$rigEB.000400" )" "0:0"
 
-echo "-- 6. with no baseline, an old item is not noted and a young one is --"
+echo "-- with no baseline, an old item is not noted and a young one is --"
 rigScene oldinbox
 rigEOld="$(( rigNow - 90000 ))" rigEYoung="$(( rigNow - 70 ))"
 rigItem "note-20261101T0104Z-slack-$rigEOld.000600.md" "$rigEOld.000600" "$rigEOld.000600" URIGPERSON4 "RIG-W-OLD a question from a day ago"
 rigItem "note-20261101T0105Z-slack-$rigEYoung.000700.md" "$rigEYoung.000700" "$rigEYoung.000700" URIGPERSON5 "RIG-W-YOUNG a question just now"
 rigWait inbox-3 --wait-default --wait-session-id "$rigSession" --wait-source "inbox:$rigMember" --wait-timeout 5 --wait-since-utime 1
-rigAssert "the first wait returned the items" "$( rigFirst )" "WAIT-RESULT: RECEIVED"
+rigAssert "the first wait returned the items" "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "the young item is noted, and the old one is not" "$( rigOwedHas "slack:CRIGXXX01:$rigEYoung.000700" ):$( rigOwedHas "slack:CRIGXXX01:$rigEOld.000600" )" "1:0"
 rigAssert "the old item is still listed, with no address line under it" \
-	"$( LC_ALL=C awk -v name="note-20261101T0104Z-slack-$rigEOld.000600.md" '$0 == name { getline following ; print following ; exit ; }' "$rigOut" | LC_ALL=C grep -c '^# reply-to:' || : )" "0"
+	"$( LC_ALL=C awk -v wantName="note-20261101T0104Z-slack-$rigEOld.000600.md" '$0 == wantName { getline nextLine ; print nextLine ; exit ; }' "$rigOut" | LC_ALL=C grep -c '^# reply-to:' || : )" "0"
 
-echo "-- 7. one note for a Wait, from a Slack hit and an inbox hit together --"
+echo "-- one note for a Wait, from a Slack hit and an inbox hit together --"
 rigScene both
 rigHistory
 rigEBoth="$(( rigNow - 50 ))"
 rigItem "note-20261101T0106Z-slack-$rigEBoth.000800.md" "$rigEBoth.000800" "$rigEBoth.000800" URIGPERSON6 "RIG-W-BOTH an inbox question"
-## A bound of its own: the round reads both sources, and a probe that outlives the bound is detached and read by the next call, so a short
-## bound on a loaded host returns the inbox hit alone. The wait returns once both are read, so the bound costs nothing where reads are quick.
+## A bound of its own: the round reads both sources, and a probe that outlives the bound is detached and read by the next call, so a short bound on a loaded host returns the inbox hit alone; the wait returns once both are read, so the bound costs nothing where reads are quick.
 rigWait both-1 --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGXXX01 --wait-source "inbox:$rigMember" --wait-timeout 60 --wait-since-utime "$(( rigNow - 120 ))"
-rigAssert "the wait returned both hits" "$( rigFirst )" "WAIT-RESULT: RECEIVED"
+rigAssert "the wait returned both hits" "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "each address is in the store once" "$( rigOwedHas "slack:CRIGXXX01:$(( rigNow - 90 )).000001" ):$( rigOwedHas "slack:CRIGXXX01:$rigEBoth.000800" ):$( rigOwedCount )" "1:1:2"
 rigAssert "the lines carry the Wait's own epoch" "$( rigEpochOk )" "yes"
 
-echo "-- 8. a collect notes a message the same way --"
+echo "-- a collect notes a message the same way --"
 rigScene collect
 rigHistory
 ## The collect names the member's mentions, as the duty's own collect does: a collect owes a reply only where it reads the member's conversations.
 rigWait collect-1 --wait-collect 8 --wait-session-id "$rigSession" --wait-source slack:CRIGXXX01 --wait-source "mentions:$rigMember" --wait-since-utime "$(( rigNow - 120 ))"
-rigAssert "the collect returned the arrivals" "$( rigFirst )" "WAIT-RESULT: RECEIVED"
+rigAssert "the collect returned the arrivals" "$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "the collect noted the person's message once and not the line of the tooling" "$( rigOwedHas "slack:CRIGXXX01:$(( rigNow - 90 )).000001" ):$( rigOwedHas 'RIG-N-TOOL' ):$( rigOwedCount )" "1:0:1"
 
-echo "-- 9. the owed block lists only the conversations the wait reads --"
+echo "-- the owed block lists only the conversations the wait reads --"
 rigScene noroutine
 ( rigOwnerStore AgentsSpawnRecordRemove "$rigSession" ) || rigRefuse "the spawn record of $rigSession could not be removed"
 mkdir -p "$rigWs/.local/agents/schedule/owed" || rigRefuse "could not make the owed store's folder"
-printf '%s\tslack:CRIGXXX01:1700000001.000001\tURIGOTHER\t@rig-member RIG-OWED-HERE a question in the conversation it reads\n%s\tslack:CRIGELSE1:1700000002.000001\tURIGOTHER\t@rig-member RIG-OWED-ELSEWHERE a question in another\n' "$(( rigNow - 7200 ))" "$(( rigNow - 7100 ))" > "$( rigOwedFile )"
+printf '%s\tslack:CRIGXXX01:1700000001.000001\tURIGOTHER\t@rig-member RIG-OWED-HERE a question in the conversation it reads\n%s\tslack:CRIGELSE1:1700000002.000001\tURIGOTHER\t@rig-member RIG-OWED-ELSEWHERE a question in another\n' "$(( rigNow - 7200 ))" "$(( rigNow - 7100 ))" > "$rigWs/.local/agents/schedule/owed/$rigMember"
 rigWait noroutine-1 --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGXXX01 --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 3
 rigAssert "control: both replies are owed in the store" "$( rigOwedHas 'RIG-OWED-HERE' ):$( rigOwedHas 'RIG-OWED-ELSEWHERE' )" "1:1"
 rigAssert "the block lists the reply owed in the conversation the wait reads, and not the other" \
@@ -197,19 +176,19 @@ rigAssert "the block lists the reply owed in the conversation the wait reads, an
 
 rigOwedTwo(){ ## -- one reply owed in a direct conversation and one in a channel, both past the bound
 	mkdir -p "$rigWs/.local/agents/schedule/owed" || rigRefuse "could not make the owed store's folder"
-	printf '%s\tslack:DRIGDM001:1700000003.000001\tURIGOTHER\tRIG-OWED-DM a direct question\n%s\tslack:CRIGCHAN1:1700000004.000001\tURIGOTHER\t@rig-member RIG-OWED-CHANNEL a channel question\n' "$(( rigNow - 7200 ))" "$(( rigNow - 7100 ))" > "$( rigOwedFile )"
+	printf '%s\tslack:DRIGDM001:1700000003.000001\tURIGOTHER\tRIG-OWED-DM a direct question\n%s\tslack:CRIGCHAN1:1700000004.000001\tURIGOTHER\t@rig-member RIG-OWED-CHANNEL a channel question\n' "$(( rigNow - 7200 ))" "$(( rigNow - 7100 ))" > "$rigWs/.local/agents/schedule/owed/$rigMember"
 }
 rigOwedShown(){ ## -- DM and channel row counts in the last output, as d:c
 	printf '%s:%s' "$( LC_ALL=C grep -c 'RIG-OWED-DM' "$rigOut" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C grep -c 'RIG-OWED-CHANNEL' "$rigOut" | LC_ALL=C tr -d ' ' )"
 }
-echo "-- 9b. a session that reads no conversation prints no owed block --"
+echo "-- a session that reads no conversation prints no owed block --"
 rigScene noconv
 ( rigOwnerStore AgentsSpawnRecordRemove "$rigSession" ) || rigRefuse "the spawn record of $rigSession could not be removed"
 rigOwedTwo
 : > "$rigDir/quiet.txt"
 rigWait noconv-1 --wait-default --wait-session-id "$rigSession" --wait-source "file:$rigDir/quiet.txt" --wait-timeout 2
 rigAssert "no owed block, though two replies are owed" "$( LC_ALL=C grep -c '^OWED REPLIES:' "$rigOut" | LC_ALL=C tr -d ' ' ):$( rigOwedShown )" "0:0:0"
-echo "-- 9c. a floor of dms: alone lists the direct conversation's owed reply, not the channel's --"
+echo "-- a floor of dms: alone lists the direct conversation's owed reply, not the channel's --"
 rigScene dmsonly
 printf -- '---\ntype: routine\nexecutors: %s\nwait-sources: dms:{{team-member}}\n---\n\n# rig dms-only duty\n' "$rigMember" > "$rigSkills/$rigMember/$rigMember.dmsonly.routine.md"
 printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nroutine: %s.dmsonly.routine.md\nstatus: spawn-started\n---\n' "$rigSession" "$rigSession" "$rigMember" "$rigMember" | rigOwnerSpawnPut "$rigSession" || rigRefuse "the spawn record of $rigSession could not be written"
@@ -217,25 +196,25 @@ rigOwedTwo
 : > "$rigDir/quiet.txt"
 rigWait dmsonly-1 --wait-default --wait-session-id "$rigSession" --wait-source "file:$rigDir/quiet.txt" --wait-timeout 2
 rigAssert "the direct conversation's reply is listed, the channel's is not" "$( rigOwedShown )" "1:0"
-echo "-- 9d. a floor with mentions: lists both --"
+echo "-- a floor with mentions: lists both --"
 rigScene duty
 rigOwedTwo
 : > "$rigDir/quiet.txt"
 rigWait duty-1 --wait-default --wait-session-id "$rigSession" --wait-source "file:$rigDir/quiet.txt" --wait-timeout 2
 rigAssert "both owed replies are listed" "$( rigOwedShown )" "1:1"
 
-echo "-- 10. what arrived is printed before the owed backlog --"
+echo "-- what arrived is printed before the owed backlog --"
 rigScene backlog
 rigHistory
 mkdir -p "$rigWs/.local/agents/schedule/owed" || rigRefuse "could not make the owed store's folder"
-LC_ALL=C awk -v now="$rigNow" 'BEGIN { for ( at = 0 ; at < 200 ; at++ ) { printf "%d\tslack:CRIGOLD01:%d.000100\tURIGOLDER\t@rig-member RIG-OWED-OLD question %d\n", now - 90000 + at, now - 90000 + at, at ; } ; }' > "$( rigOwedFile )"
+LC_ALL=C awk -v nowEpoch="$rigNow" 'BEGIN { for ( rowAt = 0 ; rowAt < 200 ; rowAt++ ) { printf "%d\tslack:CRIGOLD01:%d.000100\tURIGOLDER\t@rig-member RIG-OWED-OLD question %d\n", nowEpoch - 90000 + rowAt, nowEpoch - 90000 + rowAt, rowAt ; } ; }' > "$rigWs/.local/agents/schedule/owed/$rigMember"
 rigWait backlog-1 --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGXXX01 --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 60
 rigAssert "control: the wait returned the new message, and the owed block is printed" \
-	"$( rigFirst ):$( LC_ALL=C grep -c '^OWED REPLIES: ' "$rigOut" | LC_ALL=C tr -d ' ' )" "WAIT-RESULT: RECEIVED:1"
+	"$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" ):$( LC_ALL=C grep -c '^OWED REPLIES: ' "$rigOut" | LC_ALL=C tr -d ' ' )" "WAIT-RESULT: RECEIVED:1"
 rigAssert "the new message stands before the first line of the owed block" \
-	"$( LC_ALL=C awk '/RIG-N-ONE/ && ! message { message = NR ; } /^OWED REPLIES: / && ! owed { owed = NR ; } END { print ( message && owed && message < owed ) ? "first" : "after" ; }' "$rigOut" )" "first"
+	"$( LC_ALL=C awk '/RIG-N-ONE/ && ! messageAt { messageAt = NR ; } /^OWED REPLIES: / && ! owedAt { owedAt = NR ; } END { print ( messageAt && owedAt && messageAt < owedAt ) ? "first" : "after" ; }' "$rigOut" )" "first"
 
-echo "-- 11. the human-owner's message is printed before another person's earlier one --"
+echo "-- the human-owner's message is printed before another person's earlier one --"
 rigScene ownerfirst
 mkdir -p "$rigWs/.local/agents/cache" || rigRefuse "could not make the identity cache's folder"
 printf 'generation 1\nhuman-owner=URIGOWNER=owner=-=-=-\n' > "$rigWs/.local/agents/cache/slack-identities.cache"
@@ -243,9 +222,9 @@ printf '{"ok":true,"messages":[{"ts":"%s.000001","user":"URIGOTHER","text":"RIG-
 	"$(( rigNow - 90 ))" "$(( rigNow - 60 ))" > "$rigDir/history.CRIGXXX01.json"
 rigWait ownerfirst-1 --wait-default --wait-session-id "$rigSession" --wait-source slack:CRIGXXX01 --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 60
 rigAssert "control: the wait returned both messages" \
-	"$( rigFirst ):$( LC_ALL=C grep -c -e 'RIG-P-EARLIER' -e 'RIG-P-OWNER' "$rigOut" | LC_ALL=C tr -d ' ' )" "WAIT-RESULT: RECEIVED:2"
+	"$( LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" ):$( LC_ALL=C grep -c -e 'RIG-P-EARLIER' -e 'RIG-P-OWNER' "$rigOut" | LC_ALL=C tr -d ' ' )" "WAIT-RESULT: RECEIVED:2"
 rigAssert "the owner's message stands first" \
-	"$( LC_ALL=C awk '/RIG-P-OWNER/ && ! owner { owner = NR ; } /RIG-P-EARLIER/ && ! other { other = NR ; } END { print ( owner && other && owner < other ) ? "owner" : "other" ; }' "$rigOut" )" "owner"
+	"$( LC_ALL=C awk '/RIG-P-OWNER/ && ! ownerAt { ownerAt = NR ; } /RIG-P-EARLIER/ && ! otherAt { otherAt = NR ; } END { print ( ownerAt && otherAt && ownerAt < otherAt ) ? "owner" : "other" ; }' "$rigOut" )" "owner"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ OWED REPLIES WAIT NOTE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

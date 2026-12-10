@@ -1,20 +1,14 @@
 #!/usr/bin/env bash
-## Behavioural check on the sum a scan report is compared by (AgentsToolsInputScanReportSum, AgentsTools.InputScanDef.include): a wait on a scan wakes where the sum differs from
-## the one the session was last given, so the sum leaves out what changes without news. Held: the minute of the heading and the token counters are left out; a body line, another member's
-## heading or a board line is summed; of a duty's inbox only its inquiries are summed; blank lines are no change; with the session named, its own row of the spawned-sessions table and its own
-## board block are left out; the time of the dependencies heading is left out; the view of a report is the text the sum is the checksum of.
+## Check on the sum a scan report is compared by (AgentsToolsInputScanReportSum, AgentsTools.InputScanDef.include): a wait on a scan wakes where the sum differs from the one the session was last given, so the sum leaves out what changes without news.
+## Held: the minute of the heading and the token counters are left out; a body line, another member's heading or a board line is summed; of a duty's inbox only its inquiries are summed; blank lines are no change; with the session named, its own row of the spawned-sessions table and its own board block are left out; the time of the dependencies heading is left out; the view of a report is the text the sum is the checksum of.
 ## Offline: the function is called alone, with no tool and no network.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
-rigTest="$rigOrigin/myx/myx.distro-agents/sh-test"
 for rigInclude in "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InputScanDef.include ; do break ; done
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-[ -f "$rigInclude" ] || rigRefuse "the scan include is not at the origin this workspace resolves: $rigInclude"
-. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+[ -f "$rigInclude" ] || { echo "⛔ ERROR: the scan include is not at the origin this workspace resolves: $rigInclude -- refusing to report a result" >&2 ; exit 1 ; }
+. "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScanReportSumCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -45,14 +39,14 @@ printf '%s\n\n## board digest\n%s\n%s\n## Inbox: items not yet processed\n(none)
 printf '%s\n\n## board digest\n%s\n%s\n## Inbox: items not yet processed\n(none)\n' '# Work duty input scan: magic-coordinator, taken 2026-10-26 14:00 +0200' "$rigTokens" 'note: the scan was taken 2026-10-26 14:00 +0200' > "$rigTmp/like.md"
 printf '%s\n\n## board digest\n%s\n%s\n## Inbox: items not yet processed\n(none)\n' '# Work duty input scan: magic-coordinator, taken 2026-10-26 14:00 +0200' "$rigTokens" 'note: the scan was taken 2026-10-26 14:07 +0200' > "$rigTmp/like2.md"
 
-echo "-- 1. the minute of the heading --"
+echo "-- the minute of the heading --"
 rigAssert "a report taken seven minutes later, the same otherwise: the same sum"       "$( [ "$( rigSum "$rigTmp/base.md" )" = "$( rigSum "$rigTmp/minute.md" )" ] && printf same || printf differs )" same
 rigAssert "a report taken the next day in another zone, the same otherwise: the same sum" "$( [ "$( rigSum "$rigTmp/base.md" )" = "$( rigSum "$rigTmp/day.md" )" ] && printf same || printf differs )" same
-echo "-- 2. the token counters --"
+echo "-- the token counters --"
 rigAssert "other token counters, the same otherwise: the same sum"                     "$( [ "$( rigSum "$rigTmp/base.md" )" = "$( rigSum "$rigTmp/tokens.md" )" ] && printf same || printf differs )" same
-echo "-- 3. the body --"
+echo "-- the body --"
 rigAssert "another line in the body: another sum"                                      "$( [ "$( rigSum "$rigTmp/base.md" )" = "$( rigSum "$rigTmp/body.md" )" ] && printf same || printf differs )" differs
-echo "-- 4. only the heading's own time is left out --"
+echo "-- only the heading's own time is left out --"
 rigAssert "the heading of another member: another sum"                                 "$( [ "$( rigSum "$rigTmp/base.md" )" = "$( rigSum "$rigTmp/member.md" )" ] && printf same || printf differs )" differs
 rigAssert "a body line that names a time is summed: another time, another sum"         "$( [ "$( rigSum "$rigTmp/like.md" )" = "$( rigSum "$rigTmp/like2.md" )" ] && printf same || printf differs )" differs
 
@@ -76,7 +70,7 @@ rigDuty "$rigTmp/duty-state.md"  work-duty-finished 'cycle two, with a line more
 rigDuty "$rigTmp/duty-ref.md"    work-duty-running  'cycle one' "$rigNoInq" "$( printf -- '- inbox/%s | from magic-librarian | 2026-10-26 13:00 +0200 | # Rig item\n\n%s' reflection-20261026T1200Z-rig.md "$rigHandle" )" "$rigNoNote" "$rigNoOther" "$rigBody"
 rigDuty "$rigTmp/duty-note.md"   work-duty-running  'cycle one' "$rigNoInq" "$rigNoRef" "$( printf -- '- inbox/%s | from magic-librarian | 2026-10-26 13:00 +0200 | # Rig item\n\n%s' note-20260812T231137Z-sweep-state.md "$rigHandle" )" "$rigNoOther" "$rigBody"
 rigDuty "$rigTmp/duty-other.md"  work-duty-running  'cycle one' "$rigNoInq" "$rigNoRef" "$rigNoNote" "$( printf -- '- inbox/%s | from magic-librarian | 2026-10-26 13:00 +0200 | # Rig item\n\n%s' memo-20261026T1200Z-rig.md "$rigHandle" )" "$rigBody"
-## A member's lean notes: one line each, the section ending on the call that reads one (the whole block of a note new since the previous scan is held in section 8).
+## A member's lean notes: one line each, the section ending on the call that reads one (the whole block of a note new since the previous scan is held in the blocks case below).
 rigDuty "$rigTmp/duty-lean.md"   work-duty-running  'cycle one' "$rigNoInq" "$rigNoRef" "- inbox/note-20261026T1200Z-rig.md | from magic-librarian | 2026-10-26 13:00 +0200 | # Rig note
 - inbox/note-20261026T1100Z-rig.md | from magic-librarian | 2026-10-26 12:00 +0200 | # Rig older note
 
@@ -88,22 +82,22 @@ rigDuty "$rigTmp/duty-inq.md"    work-duty-running  'cycle one' "$( printf -- '-
 rigDuty "$rigTmp/duty-inq2.md"   work-duty-running  'cycle one' "$( printf -- '- inbox/%s | from magic-librarian | 2026-10-26 13:00 +0200 | # Rig item\n\n%s' inquiry-20261026T1300Z-who-owns.md "$rigHandle" )" "$rigNoRef" "$rigNoNote" "$rigNoOther" "$rigBody"
 rigDuty "$rigTmp/duty-board.md"  work-duty-running  'cycle one' "$rigNoInq" "$rigNoRef" "$rigNoNote" "$rigNoOther" 'title: Item Y'
 
-echo "-- 5. of a duty's inbox only its inquiries are summed --"
+echo "-- of a duty's inbox only its inquiries are summed --"
 rigAssert "its own state note rewritten, with another state and body: the same sum"   "$( [ "$( rigSum "$rigTmp/duty.md" )" = "$( rigSum "$rigTmp/duty-state.md" )" ] && printf same || printf differs )" same
 rigAssert "a reflection listed: the same sum"                                         "$( [ "$( rigSum "$rigTmp/duty.md" )" = "$( rigSum "$rigTmp/duty-ref.md" )" ] && printf same || printf differs )" same
 rigAssert "a note listed: the same sum"                                               "$( [ "$( rigSum "$rigTmp/duty.md" )" = "$( rigSum "$rigTmp/duty-note.md" )" ] && printf same || printf differs )" same
 rigAssert "a document of another kind listed: the same sum"                           "$( [ "$( rigSum "$rigTmp/duty.md" )" = "$( rigSum "$rigTmp/duty-other.md" )" ] && printf same || printf differs )" same
 rigAssert "notes listed one line each, with the call that reads one: the same sum"    "$( [ "$( rigSum "$rigTmp/duty.md" )" = "$( rigSum "$rigTmp/duty-lean.md" )" ] && printf same || printf differs )" same
 rigAssert "another count of items scanned, no inquiry among them: the same sum"       "$( [ "$( rigSum "$rigTmp/duty.md" )" = "$( rigSum "$rigTmp/duty-count.md" )" ] && printf same || printf differs )" same
-echo "-- 6. an inquiry, and the board, are summed --"
+echo "-- an inquiry, and the board, are summed --"
 rigAssert "an inquiry listed: another sum"                                            "$( [ "$( rigSum "$rigTmp/duty.md" )" = "$( rigSum "$rigTmp/duty-inq.md" )" ] && printf same || printf differs )" differs
 rigAssert "another inquiry in its place: another sum"                                 "$( [ "$( rigSum "$rigTmp/duty-inq.md" )" = "$( rigSum "$rigTmp/duty-inq2.md" )" ] && printf same || printf differs )" differs
 rigAssert "another line of the board: another sum"                                    "$( [ "$( rigSum "$rigTmp/duty.md" )" = "$( rigSum "$rigTmp/duty-board.md" )" ] && printf same || printf differs )" differs
-echo "-- 7. the rule is the duty report's alone --"
+echo "-- the rule is the duty report's alone --"
 LC_ALL=C sed '1s/.*/# Another input scan: magic-coordinator/' "$rigTmp/duty.md" > "$rigTmp/plain.md"
 LC_ALL=C sed '1s/.*/# Another input scan: magic-coordinator/' "$rigTmp/duty-note.md" > "$rigTmp/plain-note.md"
 rigAssert "under another heading a listed note gives another sum"                     "$( [ "$( rigSum "$rigTmp/plain.md" )" = "$( rigSum "$rigTmp/plain-note.md" )" ] && printf same || printf differs )" differs
-echo "-- 8. inbox items shown as blocks --"
+echo "-- inbox items shown as blocks --"
 ## A member's scan shows each item as a block: its heading, its header lines up to the count of its body lines, then that many lines.
 rigBlocks(){ ## out file, a body line of the note, a body line of the inquiry
 	{
@@ -123,13 +117,13 @@ rigAssert "another body in a note's block: the same sum"                        
 rigAssert "another body in an inquiry's block: another sum"                           "$( [ "$( rigSum "$rigTmp/blocks.md" )" = "$( rigSum "$rigTmp/blocks-inq.md" )" ] && printf same || printf differs )" differs
 rigAssert "a line after the note's section is summed: another count of handbacks ready, another sum" "$( [ "$( rigSum "$rigTmp/blocks.md" )" = "$( rigSum "$rigTmp/blocks-ready.md" )" ] && printf same || printf differs )" differs
 
-echo "-- 9. blank lines --"
+echo "-- blank lines --"
 LC_ALL=C awk '{ print ; } NR == 2 { print "" ; }' "$rigTmp/base.md" > "$rigTmp/blank.md"
 LC_ALL=C awk '{ print ; } /^## Inbox: items not yet processed$/ { print "" ; }' "$rigTmp/duty.md" > "$rigTmp/duty-blank.md"
 rigAssert "a blank line more in a report: the same sum"                               "$( [ "$( rigSum "$rigTmp/base.md" )" = "$( rigSum "$rigTmp/blank.md" )" ] && printf same || printf differs )" same
 rigAssert "a blank line more in a duty's report: the same sum"                        "$( [ "$( rigSum "$rigTmp/duty.md" )" = "$( rigSum "$rigTmp/duty-blank.md" )" ] && printf same || printf differs )" same
 
-echo "-- 10. the waiting session's own row --"
+echo "-- the waiting session's own row --"
 ## The table as the scan prints it: the session id is the second column and the spawn id the eighth, and the last two say what the run does now.
 rigRows(){ ## out file, what the duty's own run does now, what the worker's run does now
 	{
@@ -156,7 +150,7 @@ rigAssert "with no session named every row is summed"                     "$( [ 
 ## Both readers of the sum name the waiting session by one expression, so the seed of a start and the wait after it sum alike.
 rigAssert "the wait's probe and the spawner's seed both name the waiting session"     "$( LC_ALL=C grep -c -F 'AgentsToolsInputScanReportSum "$probeOut.report" "${MDAT_SPAWN_SESSION_ID:-' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/AgentsTools.MemberWaitChat.include || : ):$( LC_ALL=C grep -c -F 'AgentsToolsInputScanReportSum "$seedFile" "${MDAT_SPAWN_SESSION_ID:-' "$rigInclude" || : )" 1:1
 
-echo "-- 11. the board item of the waiting session's own run --"
+echo "-- the board item of the waiting session's own run --"
 rigOwnRun="rig-duty-run"
 rigBoard(){ ## out file, the own item's status, the own item's recheck date, the other item's status, the dependencies stamp, a dependencies line
 	{
@@ -183,12 +177,12 @@ rigAssert "with the session named, the block of another session changed: another
 rigAssert "with another session named, the own block changed: another sum"                       "$( [ "$( rigSumOf "$rigTmp/bd.md" rig-other-run )" = "$( rigSumOf "$rigTmp/bd-own.md" rig-other-run )" ] && printf same || printf differs )" differs
 rigAssert "with no session named, the own block changed: another sum"                            "$( [ "$( rigSum "$rigTmp/bd.md" )" = "$( rigSum "$rigTmp/bd-own.md" )" ] && printf same || printf differs )" differs
 rigAssert "with no session named, a line that names the file changed: another sum"               "$( [ "$( rigSum "$rigTmp/bd.md" )" = "$( rigSum "$rigTmp/bd-recheck.md" )" ] && printf same || printf differs )" differs
-echo "-- 12. the time of the dependencies heading --"
+echo "-- the time of the dependencies heading --"
 rigAssert "another recompute time, a session named: the same sum"                                "$( [ "$( rigSumOf "$rigTmp/bd.md" "$rigOwnRun" )" = "$( rigSumOf "$rigTmp/bd-stamp.md" "$rigOwnRun" )" ] && printf same || printf differs )" same
 rigAssert "another recompute time, no session named: the same sum"                               "$( [ "$( rigSum "$rigTmp/bd.md" )" = "$( rigSum "$rigTmp/bd-stamp.md" )" ] && printf same || printf differs )" same
 rigAssert "a dependencies line changed, a session named: another sum"                            "$( [ "$( rigSumOf "$rigTmp/bd.md" "$rigOwnRun" )" = "$( rigSumOf "$rigTmp/bd-dep.md" "$rigOwnRun" )" ] && printf same || printf differs )" differs
 rigAssert "a dependencies line changed, no session named: another sum"                           "$( [ "$( rigSum "$rigTmp/bd.md" )" = "$( rigSum "$rigTmp/bd-dep.md" )" ] && printf same || printf differs )" differs
-echo "-- 13. the view, and the recorded sums --"
+echo "-- the view, and the recorded sums --"
 rigViewSum(){ ## report file, the waiting session (optional) -- the checksum of the report's view, in the form of a sum
 	( export MMDAPP="$rigTmp" MDLT_ORIGIN="$rigOrigin"
 		. "$rigInclude" || exit 99

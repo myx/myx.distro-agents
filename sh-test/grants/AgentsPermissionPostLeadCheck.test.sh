@@ -5,7 +5,6 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigTest="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test"
 for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
 rigMember="magic-tester"
 
@@ -20,7 +19,7 @@ rigTmp="$( rigTempDir AgentsPermissionPostLeadCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
-cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 export PATH
@@ -120,10 +119,8 @@ rigStart(){ ## scenario directory name
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
 }
-rigKilled=""
-rigCall(){ ## guard seconds, tool, argument object
-	local callPid callLeft="$1"
-	rigKilled="no"
+rigCall(){ ## guard seconds, tool, argument object -- returns 0, or 1 where the guard ended the run
+	local callPid callLeft="$1" callKilled=0
 	set -m
 	( cd "$rigScenarioDir/ws" && printf '%s' "$3" | env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		MDAT_SPAWN_SESSION_ID="rig-lead-$rigScenarioName" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT=1 \
@@ -134,10 +131,11 @@ rigCall(){ ## guard seconds, tool, argument object
 		sleep 1 ; callLeft=$(( callLeft - 1 ))
 	done
 	if kill -0 "$callPid" 2> /dev/null ; then
-		rigKilled="yes"
+		callKilled=1
 		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
 	wait "$callPid" 2> /dev/null || :
+	return "$callKilled"
 }
 
 ## The asker's words name a whole folder, and the refused call, which is all a grant is written for, is one file in it.
@@ -149,12 +147,12 @@ rigLead="Allow **Write** on \`$rigFile\` for **$rigMember**? An allow grants exa
 echo "-- the first line is made from the refused call, and the asker's words are the reason --"
 rigStart owner
 rigCall 120 Write "{\"path\":\"$rigFile\",\"content\":\"x\"}"
-rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C head -1 )"
+rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C sed -n 1p )"
 [ -n "$rigRefusalId" ] || rigRefuse "the rig produced no refusal to ask permission for"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","reactions":[{"name":"%s","count":2,"users":["URIGSELF1","URIGOWNER"]}]}],"has_more":false}\n' one > "$rigScenarioDir/replies.json"
-rigCall 200 RequestPermission "{\"to\":\"human-owner\",\"question\":\"$rigAsked\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"$rigWhy\",\"task_ref\":\"dispatch-rig\"}"
+rigCall 200 RequestPermission "{\"to\":\"human-owner\",\"question\":\"$rigAsked\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"$rigWhy\",\"task_ref\":\"dispatch-rig\"}" ; rigKilled=$?
 [ -f "$rigScenarioDir/post.1" ] || rigRefuse "the permission was never posted, so there is no post to read: $( LC_ALL=C head -1 "$rigScenarioDir/out" )"
-rigAssert "it ran to its answer"                          "$rigKilled:$( LC_ALL=C awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out" )" "no:VERDICT: allow-once"
+rigAssert "it ran to its answer"                          "$rigKilled:$( LC_ALL=C awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out" )" "0:VERDICT: allow-once"
 rigAssert "the first line under the title names the refused tool, its target and who it was refused for, and what an allow grants" "$( rigLeadOf "$rigScenarioDir/post.1" )" "$rigLead"
 ## Parenthesised patterns keep bash 3.2 from closing this substitution early.
 rigAssert "the asker's question is not that line"         "$( case "$( rigLeadOf "$rigScenarioDir/post.1" )" in (*"every file under"*) printf asker ;; (*) printf tooling ;; esac )" tooling
@@ -175,7 +173,7 @@ rigAssert "the record keeps the post as it was sent: the same first line" \
 echo "-- the same under the second name of the tools --"
 rigStart second-name
 rigCall 120 Write "{\"path\":\"$rigFile\",\"content\":\"x\"}"
-rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C head -1 )"
+rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C sed -n 1p )"
 [ -n "$rigRefusalId" ] || rigRefuse "the rig produced no refusal to ask permission for"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"first","reactions":[{"name":"%s","count":2,"users":["URIGSELF1","URIGOWNER"]}]}],"has_more":false}\n' one > "$rigScenarioDir/replies.json"
 rigCall 200 RequestPermission "{\"to\":\"human-owner\",\"question\":\"$rigAsked\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"$rigWhy\",\"task_ref\":\"dispatch-rig\"}"
@@ -187,7 +185,7 @@ rigAssert "with the refusal by its id, and the target and the member said once" 
 echo "-- a request asked again, changed: the same first line, the changed reason --"
 rigStart revised
 rigCall 120 Write "{\"path\":\"$rigFile\",\"content\":\"x\"}"
-rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C head -1 )"
+rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C sed -n 1p )"
 [ -n "$rigRefusalId" ] || rigRefuse "the rig produced no refusal to ask permission for"
 ## Nobody answers: each asking call is stopped once its post is up and recorded.
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"first"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
@@ -206,7 +204,7 @@ rigAssert "and it says each fact once too: the target, the member, the refusal i
 echo "-- the asker gives the reason only: no question of its own, and the same request known by its call --"
 rigStart reason-only
 rigCall 120 Write "{\"path\":\"$rigFile\",\"content\":\"x\"}"
-rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C head -1 )"
+rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C sed -n 1p )"
 [ -n "$rigRefusalId" ] || rigRefuse "the rig produced no refusal to ask permission for"
 ## Nobody answers: an asking call that posts is stopped once its post is up and recorded.
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"first"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
@@ -215,19 +213,19 @@ rigCall 30 RequestPermission "{\"to\":\"human-owner\",\"refusal_id\":\"$rigRefus
 rigAssert "with no question it is posted, led by the refused call" "$( rigLeadOf "$rigScenarioDir/post.1" )" "$rigLead"
 rigAssert "and its reason is the reason alone, with no empty line over it" "$( rigWhyOf "$rigScenarioDir/post.1" )" "$rigWhy"
 rigAssert "control: that request is the one permission post so far" "$( rigPermissionPosts )" 1
-rigCall 120 RequestPermission "{\"to\":\"human-owner\",\"question\":\"May the rig please have that one page?\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"Other words for the same call.\",\"task_ref\":\"dispatch-rig\"}"
+rigCall 120 RequestPermission "{\"to\":\"human-owner\",\"question\":\"May the rig please have that one page?\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"Other words for the same call.\",\"task_ref\":\"dispatch-rig\"}" ; rigKilled=$?
 rigAssert "the same refused call asked again in other words, while its request is open: not posted again" \
-	"$rigKilled:$( LC_ALL=C head -1 "$rigScenarioDir/out" ):$( rigPermissionPosts ):$( rigAnyPostHolds 'May the rig please have that one page?' )" "no:ASK-RESULT: ALREADY-OPEN:1:no"
+	"$rigKilled:$( LC_ALL=C head -1 "$rigScenarioDir/out" ):$( rigPermissionPosts ):$( rigAnyPostHolds 'May the rig please have that one page?' )" "0:ASK-RESULT: ALREADY-OPEN:1:no"
 rigAssert "and it names the request that is open"         "$( LC_ALL=C grep -q -F -- "is already open as pending reply $( rigRecordId )" "$rigScenarioDir/out" 2> /dev/null && printf yes || printf no )" yes
 rigCall 120 Write "{\"path\":\"$rigFile\",\"content\":\"x\"}"
-rigAgainId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C head -1 )"
+rigAgainId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C sed -n 1p )"
 [ -n "$rigAgainId" ] && [ "$rigAgainId" != "$rigRefusalId" ] || rigRefuse "the same call refused again gave no refusal of its own"
 rigCall 120 RequestPermission "{\"to\":\"human-owner\",\"refusal_id\":\"$rigAgainId\",\"reason\":\"$rigWhy\",\"task_ref\":\"dispatch-rig\"}"
 rigAssert "the same call refused again, a refusal of its own: still that one request, not posted again" \
 	"$( LC_ALL=C head -1 "$rigScenarioDir/out" ):$( rigPermissionPosts )" "ASK-RESULT: ALREADY-OPEN:1"
 rigAssert "and the open post is left as it was asked: the same call, however often it is asked, changes nothing" "$( [ -e "$rigScenarioDir/edited" ] && printf edited || printf untouched )" untouched
 rigCall 120 Write "{\"path\":\"/dev/null/rig-lead/folder/another-file.txt\",\"content\":\"x\"}"
-rigOtherId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C head -1 )"
+rigOtherId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C sed -n 1p )"
 [ -n "$rigOtherId" ] || rigRefuse "the rig produced no refusal for the other call"
 rigCall 30 RequestPermission "{\"to\":\"human-owner\",\"question\":\"May the rig please have that one page?\",\"refusal_id\":\"$rigOtherId\",\"reason\":\"Other words for the same call.\",\"task_ref\":\"dispatch-rig\"}"
 ## Asked of the human-owner while a request of the session is open, a further call makes no post of its own but is added to the open one: what shows that it is another request is that the open post now asks for both calls.
@@ -240,7 +238,7 @@ rigAssert "control: a question that is no permission still needs its question" "
 echo "-- a request withdrawn: its post, edited, still leads with the refused call --"
 rigStart withdrawn
 rigCall 120 Write "{\"path\":\"$rigFile\",\"content\":\"x\"}"
-rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C head -1 )"
+rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C sed -n 1p )"
 [ -n "$rigRefusalId" ] || rigRefuse "the rig produced no refusal to ask permission for"
 ## Nobody answers: the asking call is stopped once its post is up and recorded.
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"first"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"

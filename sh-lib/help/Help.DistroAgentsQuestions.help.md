@@ -69,7 +69,8 @@
 			dismissed line names that readback, so it strikes once. `--with <party>` asks it, and its yes or edit
 			strikes the line by itself; a no keeps it. `--with` naming anyone but the line's own confirmer, the
 			human-owner, or a contact at tier-admin or tier-owner for the item is refused at once, so no readback
-			is opened that its own close would throw away. A strike takes no `--kind` and no `--text`.
+			is opened that its own close would throw away. A line with no confirmer behind it is asked of the
+			human-owner or of such a contact alone. A strike takes no `--kind` and no `--text`.
 
 		--record-decision <item-filename> --review --with <party> [--wait]
 			Reads back every unconfirmed line of that item's own Decisions as one numbered list. An unconfirmed

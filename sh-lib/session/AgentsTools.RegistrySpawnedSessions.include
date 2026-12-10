@@ -532,7 +532,7 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 	local viewWanted="${1:-agents}" filterSession="${2:-}" filterState="${3:-}"
 	local measureFile="$MMDAPP/.local/agents/spawned-sessions.registry"
 	local registryFile thisHost thisWorkspace rowState rowLive
-	local extendedRows="" registryRow sawRow="false" sawAny="false" measuredRows="" measuredDated="" measuredAny="false" liveIds liveId liveKind livePath livePrepared=() liveUnprepared liveRowsFile
+	local extendedRows="" registryRow sawRow="false" sawAny="false" measuredRows="" measuredDated="" measuredAny="false" liveIds liveId livePath liveRowsFile=""
 	registryFile="$MMDAPP/.local/agents/spawned-sessions.registry"
 	printf '%s\n\n' "## spawned sessions"
 	if [ ! -d "$MMDAPP/.local/agents/spawned" ] ; then
@@ -552,8 +552,9 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 	printf 'registry: %s -- rebuilt by this scan\n' "$registryFile"
 	printf 'this-host: %s\n' "$thisHost"
 	printf 'this-workspace: %s\n' "$thisWorkspace"
-	## The three appended columns of a measured row are not this view's: it prints thirteen.
-	## The live sessions' own list names the eleven threads of this moment; their rows are a handful of files, and no registry is read.
+	## The three appended columns of a measured row are not this view's: it prints thirteen, the eleven stored ones and then live and state.
+	## EVERY FORM PRINTS THOSE THIRTEEN, measured here: a row of stored columns alone carries no live and no state, and no reader of this view takes it.
+	## The live sessions' own list names the eleven threads of this moment; their rows are the runs those threads' records name, and no registry is read.
 	case "${4:-}" in
 		live)
 			type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
@@ -561,27 +562,22 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 			type AgentsToolsSessionLiveIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 			liveIds="$( AgentsToolsSessionLiveIds 2> /dev/null )"
 			[ -n "$liveIds" ] || return 0
-			## The prepared rows, in one cat: a session writes its own where its state is written.
-			livePrepared=() liveUnprepared=""
-			for liveId in $liveIds ; do
-				liveRowsFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$liveId/control/live.rows"
-				if [ -s "$liveRowsFile" ] ; then livePrepared+=( "$liveRowsFile" ) ; else liveUnprepared="$liveUnprepared $liveId" ; fi
-			done
-			[ "${#livePrepared[@]}" -eq 0 ] || cat "${livePrepared[@]}" 2> /dev/null || :
-			[ -n "$liveUnprepared" ] || return 0
+			## THE RUNS COME FROM EACH SESSION'S OWN KEPT LIST, one path a line, and their stored columns go to a file this call owns, because
+			## the measure below reads a file. Its answer is the thirteen columns above, which is what every consumer of this view filters on.
+			liveRowsFile="$( mktemp "$MMDAPP/.local/agents/spawned-sessions.live.XXXXXX" 2> /dev/null )" || return 0
 			{
-				for liveId in $liveUnprepared ; do
-					while IFS=$'\t' read -r liveKind livePath ; do
-						[ "$liveKind" = "own" ] || continue
+				for liveId in $liveIds ; do
+					while IFS= read -r livePath ; do
 						[ -f "$livePath" ] || continue
 						AgentsToolsRegistryRowsEntry S "$livePath"
 					done <<< "$( AgentsToolsSpawnedSessionRecords "$liveId" own 2> /dev/null )"
 				done
-			} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=17 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk"
-			return 0
+			} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=14 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" > "$liveRowsFile"
+			measureFile="$liveRowsFile"
 		;;
 	esac
 	AgentsToolsRegistryMeasureRows "$measureFile" "$thisHost" "$filterSession"
+	[ -z "$liveRowsFile" ] || rm -f "$liveRowsFile" 2> /dev/null
 	extendedRows="$measuredRows" ; sawAny="$measuredAny"
 	if [ "$viewWanted" = "sessions" ] ; then
 		AgentsToolsRegistryRenderSpawnedSessionsGrouped "$extendedRows" "$filterState"

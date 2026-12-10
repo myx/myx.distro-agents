@@ -1,23 +1,18 @@
 #!/usr/bin/env bash
-## Behavioural check on the root `Dashboard (Monitor)` of the manager screen (sh-lib/manager/LocalManagerScreen.py), run rather than read through the stand-in terminal of the driver
-## (check-fixtures/manager-screen.driver.py) and a stand-in dispatcher (check-fixtures/manager-screen.tools.stub.sh) that prints rows in the forms `block <block> <label> <figures>` and
-## `figure <block> <figure> <label> <value> <unit> <level> <share>`. Held: the dashboard is the first row of the root and is read on the period while its root is selected or opened; each block is a box
-## with its label in its border and a line a figure; values show short, in the palette entry of their level or by a mark and bold; shares have a bar; blocks stand side by side or one under another; Enter opens
-## the blocks as rows; a submenu holds panels; panels have no cut mode; an operation that gives no block or fails says so. Offline: no operation of the real tooling is called.
+## Check on the root `Dashboard (Monitor)` of the manager screen (LocalManagerScreen.py), run through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py) and a stand-in dispatcher (check-fixtures/manager-screen.tools.stub.sh) that prints rows `block <block> <label> <figures>` and `figure <block> <figure> <label> <value> <unit> <level> <share>`.
+## Held: the dashboard is the first row of the root and is read on the period while its root is selected or opened; each block is a box with its label in its border and a line a figure; values show short, in the palette entry of their level or by a mark and bold; shares have a bar; blocks stand side by side or one under another; Enter opens the blocks as rows; a submenu holds panels; panels have no cut mode; an operation that gives no block or fails says so.
+## Offline: no operation of the real tooling is called.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
-rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
-rigDriver="$rigFixtures/manager-screen.driver.py"
-rigTools="$rigFixtures/manager-screen.tools.stub.sh"
+for rigScreen in "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib"/*/LocalManagerScreen.py ; do break ; done
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
-[ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
-[ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
+[ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py" ] || rigRefuse "the driver of the screen tests is missing: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh" ] || rigRefuse "the stand-in for the dispatcher is missing: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "$rigFixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenDashboardCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -60,8 +55,8 @@ rigCase(){ ## name
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
-rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size; what it printed is kept in rigOut
-	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot dashboard\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
+rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size -- what the driver printed
+	{ printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot dashboard\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py" "$rigScreen" script 2>&1 || printf 'DRIVER-FAILED rc=%s\n' "$?"
 }
 rigLookAt(){ ## tag of the screen as text, tag of the same screen as looks, text -- how the cells that text stands in are drawn, on the first line that holds it
 	RIG_OUT="$rigOut" "$rigPython" -I -B -c '
@@ -80,7 +75,7 @@ for lineNo, screenLine in enumerate(shownLines):
 
 echo "-- the screen starts on the dashboard: the first row of the root, read at once, drawn as blocks"
 rigCase start
-rigScript <<'EOF'
+rigOut="$( rigScript <<'EOF'
 workspace /rig/ws-rig
 turn
 get first
@@ -93,6 +88,7 @@ border title 1 0 84
 border leftFoot 38 0 84
 border listFoot 38 84 120
 EOF
+)"
 rigAssert "the screen starts on the first row of the root, which is the dashboard" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^first.index=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^first.selected=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^first.selectedLabel=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^first.path=//p" | LC_ALL=C sed -n 1p )]" "0 dashboard [Dashboard (Monitor)] []"
 rigAssert "its operation is called at once, with no argument, though the root is not opened" "$( LC_ALL=C grep -c -x -F -- --manager-dashboard-read "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -- '^--manager-dashboard-read' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -v -x -- '--manager-dashboard-read' || : )" "1 0"
 rigAssert "the left window is titled by it, and nothing failed" "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^title=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.failed=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.dialog=//p" | LC_ALL=C sed -n 1p )] $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.spills=//p" | LC_ALL=C sed -n 1p )" "[Dashboard (Monitor) [wrap]] [] [] 0"
@@ -112,7 +108,7 @@ rigAssert "the borders of the two windows are plain: no counters, no load, thoug
 
 echo "-- with no colours a mark and bold tell the level"
 rigCase bw
-rigScript <<'EOF'
+rigOut="$( rigScript <<'EOF'
 style bw
 turn
 wait list 5
@@ -120,21 +116,23 @@ show b
 looks bl
 get b
 EOF
+)"
 rigAssert "the mark of its level stands ahead of a value" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^b|" | LC_ALL=C grep -F -- 'Good One' | LC_ALL=C grep -c -F -- ' + yes │' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^b|" | LC_ALL=C grep -F -- 'Warned Size' | LC_ALL=C grep -c -F -- ' ! 123.0M │' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^b|" | LC_ALL=C grep -F -- 'Bad Age' | LC_ALL=C grep -c -F -- ' !! 2h 27m │' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^b|" | LC_ALL=C grep -F -- 'Plain Count' | LC_ALL=C grep -c -F -- '  1.2M │' || : )" "1 1 1 1"
 rigAssert "and bold tells it: one to look at is bold, a bad one bold in reverse, one that is well plain" "$( rigLookAt b bl '! 123.0M' ) $( rigLookAt b bl '!! 2h 27m' ) $( rigLookAt b bl '+ yes' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^b.spills=//p" | LC_ALL=C sed -n 1p )" "BBBBBBBB HHHHHHHHH ..... 0"
 
 echo "-- a grid that fills the window: side by side where it is wide, one under another where it is narrow"
 rigCase wide
-rigSize="160 40" rigScript <<'EOF'
+rigOut="$( rigSize="160 40" rigScript <<'EOF'
 turn
 wait list 5
 show w
 get w
 EOF
+)"
 rigAssert "in a wide window the three blocks stand side by side" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^w|" | LC_ALL=C grep -F -- '┌─ Alpha Block ─' | LC_ALL=C grep -c -F -- '┌─ Beta Block ─' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^w|" | LC_ALL=C grep -F -- '┌─ Beta Block ─' | LC_ALL=C grep -c -F -- '┌─ Gamma Block ─' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^w.spills=//p" | LC_ALL=C sed -n 1p )" "1 1 0"
 rigAssert "and the last box ends where the window ends, less one cell" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^w|' | LC_ALL=C grep -c -F -- '─┐ │║' )" "1"
 rigCase narrow
-rigSize="80 24" rigScript <<'EOF'
+rigOut="$( rigSize="80 24" rigScript <<'EOF'
 turn
 wait list 5
 show n
@@ -144,12 +142,13 @@ turn
 show c
 get c
 EOF
+)"
 rigAssert "in a narrow one they stand one under another, and nothing is drawn past the window" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^n|" | LC_ALL=C grep -F -- '┌─ Alpha Block ─' | LC_ALL=C grep -c -F -- '┌─ Beta Block ─' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^n|" | LC_ALL=C grep -c -F -- '┌─ Alpha Block ─' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^n.spills=//p" | LC_ALL=C sed -n 1p )" "0 1 0"
 rigAssert "Magic draws the same blocks, a level in its colours" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^c|" | LC_ALL=C grep -c -F -- '┌─ Alpha Block ─' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^c|" | LC_ALL=C grep -F -- 'Warned Size' | LC_ALL=C grep -c -F -- ' 123.0M │' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^c.spills=//p" | LC_ALL=C sed -n 1p )" "1 1 0"
 
 echo "-- Enter opens it: the blocks are its rows; the row that goes up shows it whole, a block's row that block"
 rigCase opened
-rigScript <<'EOF'
+rigOut="$( rigScript <<'EOF'
 turn
 wait list 5
 keys ENTER
@@ -170,6 +169,7 @@ keys BACKSPACE
 turn
 get out
 EOF
+)"
 rigAssert "Enter opens the root: the row that goes up, then a row a block, in the order of the operation" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^in.path=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^in.rows=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^in.selected=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^in|' | LC_ALL=C sed -n -e 's/^.*║.\(Alpha Block\).*$/\1/p' -e 's/^.*║.\(Beta Block\).*$/\1/p' -e 's/^.*║.\(Gamma Block\).*$/\1/p' | LC_ALL=C tr '\n' ',' )" "dashboard 4 .. Alpha Block,Beta Block,Gamma Block,"
 rigAssert "a block's row ends with the worst level of its figures, where one is worse than well" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^in|' | LC_ALL=C grep -c 'Alpha Block  *bad║' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^in|' | LC_ALL=C grep -c 'Beta Block  *║' )" "1 1"
 rigAssert "on the row that goes up the left window shows the dashboard itself, whole" "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^inTitle=//p" | LC_ALL=C sed -n 1p )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^in|" | LC_ALL=C grep -c -F -- '┌─ Alpha Block ─' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^in|" | LC_ALL=C grep -c -F -- '┌─ Beta Block ─' || : )" "[Dashboard (Monitor) [wrap]] 1 1"
@@ -190,7 +190,7 @@ rigCase submenu
 	printf '%s\t%s\t%s\t%s\n' block epsilon Epsilon_Block 1
 	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' figure epsilon e-one Epsilon_Figure 9 count - -
 } > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read --group tokens"
-rigScript <<'EOF'
+rigOut="$( rigScript <<'EOF'
 turn
 wait list 5
 keys ENTER
@@ -218,6 +218,7 @@ keys BACKSPACE
 turn
 get out
 EOF
+)"
 rigAssert "the rows of the Dashboard: the row that goes up, the blocks in the order of the operation, then the submenu, whose line says how many panels it holds; the line of a submenu with no panels is none" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^in.path=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^in.rows=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^in|' | LC_ALL=C sed -n -e 's/^.*║.\(Alpha Block\).*$/\1/p' -e 's/^.*║.\(Beta Block\).*$/\1/p' -e 's/^.*║.\(Gamma Block\).*$/\1/p' -e 's/^.*║.\(Agents: Tokens\)  *\(2 panels\).*$/\1 \2/p' | LC_ALL=C tr '\n' ',' )" "dashboard 5 Alpha Block,Beta Block,Gamma Block,Agents: Tokens 2 panels,"
 rigAssert "selected, the submenu shows its panels in the left window, read for it with its key; the blocks of the Dashboard are not among them" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^sub.selected=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^subTitle=//p" | LC_ALL=C sed -n 1p )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^sub|" | LC_ALL=C grep -c -F -- '┌─ Delta Block ─' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^sub|" | LC_ALL=C grep -c -F -- '┌─ Epsilon Block ─' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^sub|" | LC_ALL=C grep -c -F -- '┌─ Alpha Block ─' || : ) $( LC_ALL=C grep -c -x -F -- '--manager-dashboard-read --group tokens' "$MANAGER_SCREEN_RIG/calls" || : )" "tokens [Agents: Tokens [wrap]] 1 1 0 1"
 rigAssert "Enter opens it: the row that goes up, the six views of the tokens that stand in this submenu alone, then a row a block of the submenu" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^dive.path=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^dive.rows=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^dive|' | LC_ALL=C sed -n -e 's/^.*║.\(Delta Block\).*$/\1/p' -e 's/^.*║.\(Epsilon Block\).*$/\1/p' | LC_ALL=C tr '\n' ',' )" "dashboard/tokens 12 Delta Block,Epsilon Block,"
@@ -227,7 +228,7 @@ rigAssert "the Dashboard was read with no argument, whatever else was asked" "$(
 
 echo "-- it is read on the period only while its root is selected or opened"
 rigCase period
-rigScript <<'EOF'
+rigOut="$( rigScript <<'EOF'
 turn
 wait list 5
 advance 11
@@ -252,12 +253,13 @@ turn
 wait list 5
 get inside
 EOF
+)"
 rigAssert "while its row is selected at the root it is read again when the period has passed" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^again.selected=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^DRIVER-FAILED' )" "dashboard 0"
 rigAssert "while another root is selected it is not read, however long; 8 goes into it, and it is read again, and on the period while it is open" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^away.selected=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^back.path=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^inside.path=//p" | LC_ALL=C sed -n 1p )] $( LC_ALL=C grep -c -x -F -- --manager-dashboard-read "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -- '^--manager-dashboard-read' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -v -x -- '--manager-dashboard-read' || : )" "pending [dashboard] [dashboard] 4 0"
 
 echo "-- the borders stay plain in another view"
 rigCase borders
-rigScript <<'EOF'
+rigOut="$( rigScript <<'EOF'
 turn
 wait list 5
 wait sessions 5
@@ -273,11 +275,12 @@ turn
 border leftFootBw 38 0 84
 border listFootBw 38 84 120
 EOF
+)"
 rigAssert "in the list of the sessions too, with the counters read, in both styles that have frames" "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^s.path=//p" | LC_ALL=C sed -n 1p )] $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^s.counters=//p" | LC_ALL=C sed -n 1p | LC_ALL=C grep -c 'running=3' ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^leftFoot=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^listFoot=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^leftFootBw=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^listFootBw=//p" | LC_ALL=C sed -n 1p )]" "[magic-team/activity/active-sessions] 1 [] [] [] []"
 
 echo "-- panels have no cut mode: with the lines cut elsewhere, a view of panels is drawn as wrapped, and w is refused there"
 rigCase panels
-rigSize="176 49" rigScript <<'EOF'
+rigOut="$( rigSize="176 49" rigScript <<'EOF'
 style tv-blue
 turn
 wait list 5
@@ -324,6 +327,7 @@ turn
 show sm
 roles smr
 EOF
+)"
 rigAssert "cut set on another view, the dashboard is drawn exactly as wrapped, titled so, and the setting stays cut" "$( [ "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pw|//p" )" = "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pc|//p" )" ] && echo same || echo differs ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^pc|" | LC_ALL=C grep -c -F -- 'Dashboard (Monitor) [wrap]' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^pc|" | LC_ALL=C grep -c -F -- '…' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pc.wrap=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pc.spills=//p" | LC_ALL=C sed -n 1p )" "same 1 0 no 0"
 rigAssert "there w is not named in the status line, and does nothing but say why" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pvStatus=//p" | LC_ALL=C sed -n 1p | LC_ALL=C grep -c ' w ' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pw2.wrap=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pw2.notice=//p" | LC_ALL=C sed -n 1p )]" "0 no [Wrap or cut long lines: not for what is selected]"
 rigAssert "Left and Right are refused as where lines are wrapped" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pr.viewLeft=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pr.notice=//p" | LC_ALL=C sed -n 1p )]" "0 [Scroll: the lines are wrapped, none is cut]"
@@ -339,7 +343,7 @@ rigCase teamdataPanels
 	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' figure team-data root Data_Root /rig/data - - -
 } > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
 cp "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read" "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read team-data team-data-git loop"
-rigSize="176 49" rigScript <<'EOF'
+rigOut="$( rigSize="176 49" rigScript <<'EOF'
 style tv-blue
 turn
 wait list 5
@@ -355,25 +359,28 @@ turn
 get tb
 show tb
 EOF
+)"
 rigAssert "Team Data's own summary stays cut; its block's row is drawn as wrapped, as wide as the window" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^td.path=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^td|" | LC_ALL=C grep -c -F -- 'Team Data [cut]' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^tb.selected=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^tb|" | LC_ALL=C grep -c -F -- 'Store Of Data [wrap]' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^tb|" | LC_ALL=C grep -c -F -- '─┐ │║' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^tb|" | LC_ALL=C grep -F -- 'Data Present' | LC_ALL=C grep -c -F -- ' yes │ │║' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^tb|" | LC_ALL=C grep -c -F -- '…' || : )" "magic-team/teamdata 1 team-data 1 1 1 0"
 
 echo "-- an operation that gives no block, and one that fails"
 rigCase none
 : > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
-rigScript <<'EOF'
+rigOut="$( rigScript <<'EOF'
 turn
 wait list 5
 show e
 get e
 EOF
+)"
 rigAssert "no block: the left window says so" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^e|" | LC_ALL=C grep -c -F -- 'Nothing to show here: the operation gave no block.' || : ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^e.dialog=//p" | LC_ALL=C sed -n 1p )]" "1 []"
 rigCase failing
 echo fail > "$MANAGER_SCREEN_RIG/mode.--manager-dashboard-read"
-rigScript <<'EOF'
+rigOut="$( rigScript <<'EOF'
 turn
 wait list 5
 get f
 EOF
+)"
 rigAssert "a read that fails says so in a box, whole" "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^f.dialogTitle=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^f.failed=//p" | LC_ALL=C sed -n 1p )] $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^f.dialogHolds=//p" | LC_ALL=C sed -n 1p | LC_ALL=C grep -c -F -- 'operation: --manager-dashboard-read' )" "[A read failed] [list:dashboard] 1"
 
 if [ "$rigFailCount" -ne 0 ] ; then

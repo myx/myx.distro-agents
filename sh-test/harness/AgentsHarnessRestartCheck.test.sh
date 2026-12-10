@@ -1,22 +1,16 @@
 #!/usr/bin/env bash
-## Behavioural check on summarise-and-restart -- the one thing the three coherence
-## checks beside it cannot see, because they read the sources and this one runs them.
-## A fake `curl` first on PATH records each request body and replays a canned stream
-## per round, so the real core and the real wire drive four scenarios: the threshold
-## fires and the leg restarts, the threshold is disabled and every one of those
-## assertions answers the other way, the summarise step produces nothing and the run
-## fails loud, and the restart bound is spent. Offline by construction -- no socket is
-## opened, no credential is read, and nothing outlives the EXIT trap.
+## Behavioural check on summarise-and-restart, the one thing the three coherence checks beside it cannot see, because they read the sources and this one runs them: a fake `curl` first on PATH records each request body and replays a canned stream per round, so the real core and the real wire drive the scenarios (the threshold fires and the leg restarts, the threshold is disabled and every one of those assertions answers the other way, the summarise step produces nothing and the run fails loud, and the restart bound is spent).
+## Offline by construction: no socket is opened, no credential is read, and nothing outlives the EXIT trap.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
+for rigScalewayHarness in "$rigHere"/*/AgentsScalewayHarness.sh ; do break ; done
 [ -f "$rigHarness" ] || { echo "⛔ ERROR: harness not found at the origin this workspace resolves: $rigHarness" >&2 ; exit 1 ; }
 
-## Refusing to report is this function's whole job: a rig that could not reach its
-## subject must never reach its PASS lines, which read exactly like a result.
+## Refusing to report is this function's whole job: a rig that could not reach its subject must never reach its PASS lines, which read exactly like a result.
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -27,10 +21,7 @@ rigTmp="$( rigTempDir AgentsHarnessRestartCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 mkdir -p "$rigTmp/bin"
-## The fake binaries this rig puts on PATH are real files under sh-test/check-fixtures
-## and are copied, never carried here in a heredoc: a delimiter lost inside a body
-## that is itself shell takes the rest of this check with it, and a check that stops
-## checking still prints its PASS lines. A missing fixture refuses instead.
+## The fake binaries this rig puts on PATH are real files under sh-test/check-fixtures and are copied, never carried here in a heredoc: a delimiter lost inside a body that is itself shell takes the rest of this check with it, and a check that stops checking still prints its PASS lines; a missing fixture refuses instead.
 rigFixtures="$rigTest/check-fixtures"
 cp "$rigFixtures/harness-restart-check.curl.stub.sh" "$rigTmp/bin/curl" \
 	|| rigRefuse "the fake curl fixture is missing from the package: $rigFixtures/harness-restart-check.curl.stub.sh"
@@ -38,9 +29,7 @@ chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
 
-## A provider stub's job, done here instead: the core refuses to start without these.
-## The host is a reserved .invalid name that can never resolve and the token is a
-## literal, so nothing in this rig can reach a service or spend a credential.
+## A provider stub's job, done here instead: the core refuses to start without these; the host is a reserved .invalid name that can never resolve and the token is a literal, so nothing in this rig can reach a service or spend a credential.
 export HARNESS_PROVIDER_NAME="restart-check rig"
 export HARNESS_SELF_NAME="AgentsHarnessRestartCheck.test.sh"
 export HARNESS_ENDPOINT="https://harness-restart-check.invalid/v1/chat/completions"
@@ -60,9 +49,7 @@ rigStart(){ ## scenario directory name
 	printf 'RIG-TOOLRESULT-MARKER\n' > "$rigScenarioDir/read.txt"
 }
 
-## A round answering with one Read tool call, then the usage chunk the threshold reads.
-## The trigger reads the round's prompt and the growth since the last one, so a canned round
-## states its prompt tokens: the number each scenario names is that prompt.
+## A round answering with one Read tool call, then the usage chunk the threshold reads; the trigger reads the round's prompt and the growth since the last one, so a canned round states its prompt tokens, and the number each scenario names is that prompt.
 rigToolStream(){ ## canned-stream file, this round's prompt tokens
 	printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"rig-call","type":"function","function":{"name":"Read","arguments":"{\\"path\\":\\"%s\\"}"}}]}}]}\n' "$rigScenarioDir/read.txt" > "$1"
 	printf 'data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":%s,"completion_tokens":1,"total_tokens":%s}}\n' "$2" "$(( $2 + 1 ))" >> "$1"
@@ -75,17 +62,13 @@ rigTextStream(){ ## canned-stream file, content, finish_reason, this round's pro
 	printf 'data: [DONE]\n' >> "$1"
 }
 
-## Publishes $rigRunStatus and $rigRoundCount for its caller, the way the core's own
-## AgentsHarnessPathAllowed publishes $harnessResolvedPath.
+## Publishes $rigRunStatus and $rigRoundCount for its caller, the way the core's own AgentsHarnessPathAllowed publishes $harnessResolvedPath.
 rigRunStatus=0
 rigRoundCount=0
 rigSpawnRoot="" rigSpawnId=""
 rigRun(){ ## MDAT_HARNESS_CONTEXT_TOKENS, MDAT_HARNESS_MAX_RESTARTS
 	rigRunStatus=0
-	## MMDAPP points at the scenario so the core's own PreToolUse hooks read no
-	## settings file and every tool call runs, which is what this rig is measuring.
-	## A scenario that sets rigSpawnRoot/rigSpawnId gives the run a sandbox and an id, so
-	## the restart marker it keeps beside the run record is written where this rig can read it.
+	## MMDAPP points at the scenario so the core's own PreToolUse hooks read no settings file and every tool call runs, which is what this rig is measuring; a scenario that sets rigSpawnRoot/rigSpawnId gives the run a sandbox and an id, so the restart marker it keeps beside the run record is written where this rig can read it.
 	rigEnv=( RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir" \
 		MDAT_HARNESS_CONTEXT_TOKENS="$1" MDAT_HARNESS_MAX_RESTARTS="$2" )
 	[ -z "$rigSpawnRoot" ] || rigEnv+=( MDAT_SPAWN_SANDBOX_ROOT="$rigSpawnRoot" MDAT_SPAWN_SESSION_ID="$rigSpawnId" )
@@ -111,9 +94,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## yes/no rather than a status, so both directions are values a failure can print.
-## A request that was never made gets its own third value: it is not the same finding
-## as one made without the text, and a bare `no` would read as though it were.
+## yes/no rather than a status, so both directions are values a failure can print; a request that was never made gets its own third value, since it is not the same finding as one made without the text and a bare `no` would read as though it were.
 rigHolds(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-request' ; return 0 ; }
 	case "$( cat "$1" )" in
@@ -154,10 +135,7 @@ rigAssert "the fresh leg dropped the old history"      "$( rigHolds "$rigScenari
 rigAssert "the fresh leg has its tools back"           "$( rigHolds "$rigScenarioDir/req.3" '"tool_choice":"auto"' )" yes
 rigVerdict "the threshold fires and the leg restarts"
 
-## The run record's own record of it: one line per restart, kept beside the record where
-## the closer reads it into `restarts:` (AgentsHarnessRestartKeep, and
-## AgentsToolsSpawnProxyCloseSandboxOnce). The marker is the harness's share of that; the
-## record header itself is the close's, tested beside the other record headers.
+## The run record's own record of it: one line per restart, kept beside the record where the closer reads it into `restarts:` (AgentsHarnessRestartKeep, and AgentsToolsSpawnProxyCloseSandboxOnce); the marker is the harness's share of that, and the record header itself is the close's, tested beside the other record headers.
 rigStart restart-recorded
 rigSpawnRoot="$rigScenarioDir" rigSpawnId="rig-restart-run"
 rigToolStream "$rigScenarioDir/res.1" 5000
@@ -169,9 +147,7 @@ rigAssert "the restart was recorded beside the run record" "$( LC_ALL=C awk 'END
 rigAssert "with its number and the threshold it restarted at" "$( LC_ALL=C awk '{ print $1, $2 ; }' "$rigScenarioDir/rig-restart-run.restarts" 2> /dev/null )" "1 1000"
 rigVerdict "each restart is kept beside the run record"
 
-## The state the run keeps on disk comes back with the handover: the fresh leg's first messages carry the run's CheckList file
-## and the Decisions of its dispatch item, both kept by the tooling, so what was written down survives what the handover left out. The control beside it:
-## a run with neither file gets the handover alone.
+## The state the run keeps on disk comes back with the handover: the fresh leg's first messages carry the run's CheckList file and the Decisions of its dispatch item, both kept by the tooling, so what was written down survives what the handover left out; the control beside it is a run with neither file, which gets the handover alone.
 rigStart state-comes-back
 rigSpawnRoot="$rigScenarioDir" rigSpawnId="rig-state-run" rigDataRoot="$rigScenarioDir/data" rigAgent=magic-coordinator
 mkdir -p "$rigScenarioDir/.local/agents/sessions/rig-state-run"
@@ -201,8 +177,7 @@ rigAssert "a run with no dispatch item gets no Decisions paragraph" "$( rigHolds
 rigAssert "the handover alone is carried" "$( rigHolds "$rigScenarioDir/req.3" 'RIG-SUMMARY-MARKER' )" yes
 rigVerdict "no state on disk, the handover alone"
 
-## The negative control, and the reason a green run here cannot be a vacuous one:
-## the same probes against the same canned rounds, with the threshold off.
+## The negative control, and the reason a green run here cannot be a vacuous one: the same probes against the same canned rounds, with the threshold off.
 rigStart threshold-disabled
 rigToolStream "$rigScenarioDir/res.1" 5000
 rigTextStream "$rigScenarioDir/res.2" RIG-SUMMARY-MARKER stop 20
@@ -257,9 +232,7 @@ rigAssert "no budget was announced as spent"         "$( rigHolds "$rigScenarioD
 rigAssert "the fresh leg's own answer is the result" "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "no restart bound unless one is set"
 
-## The Scaleway leaf's own declared window, 256000, reached through the real leaf: the fake
-## curl first on PATH is what keeps its real endpoint unreached, and both credential names
-## are literals so a real key in this environment never enters the process.
+## The Scaleway leaf's own declared window, 256000, reached through the real leaf: the fake curl first on PATH is what keeps its real endpoint unreached, and both credential names are literals so a real key in this environment never enters the process.
 rigScalewayRun(){ ## this round's total_tokens, a preset threshold in PRESET_CONTEXT_MAX_SIZE (optional)
 	rigToolStream "$rigScenarioDir/res.1" "$1"
 	rigTextStream "$rigScenarioDir/res.2" RIG-SUMMARY-MARKER stop 20
@@ -268,15 +241,13 @@ rigScalewayRun(){ ## this round's total_tokens, a preset threshold in PRESET_CON
 	env RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir" MDAT_HARNESS_CONTEXT_TOKENS="" \
 		HARNESS_MODEL_LIGHT="" HARNESS_MODEL_MAIN="" \
 		SCALEWAY_API_KEY="rig-not-a-credential" ${2:+PRESET_CONTEXT_MAX_SIZE="$2"} \
-		"$rigHere/harness/AgentsScalewayHarness.sh" --access-root "$rigScenarioDir" RIG-TASK-MARKER \
+		"$rigScalewayHarness" --access-root "$rigScenarioDir" RIG-TASK-MARKER \
 		> "$rigScenarioDir/out" 2> "$rigScenarioDir/err" || rigRunStatus=$?
 	rigRoundCount="$( cat "$rigScenarioDir/round" )"
 	[ "$rigRoundCount" != 0 ] || rigRefuse "the Scaleway leaf issued no request at all, so this scenario exercised nothing"
 }
 rigStart scaleway-under-window
-## The boundary moves with the growth reserve. The trigger fires at the prompt plus the
-## growth one round adds, so on this 256000 window with a 32768 reserve the prompt that
-## trips it is 256000 less 32768 less 8192 (HARNESS_SUMMARY_TOKENS) = 215040, not 223232.
+## The boundary moves with the growth reserve: the trigger fires at the prompt plus the growth one round adds, so on this 256000 window with a 32768 reserve the prompt that trips it is 256000 less 32768 less 8192 (HARNESS_SUMMARY_TOKENS) = 215040, not 223232.
 rigScalewayRun 215039
 rigAssert "a round just under the growth reserve does not trip"  "$( rigHolds "$rigScenarioDir/err" 'context threshold reached' )" no
 rigAssert "the Scaleway leaf is the one that ran"    "$( rigHolds "$rigScenarioDir/err" 'Scaleway' )" yes
@@ -286,9 +257,7 @@ rigAssert "a round at the reserve plus one round's growth trips"  "$( rigHolds "
 rigAssert "and the leg restarted onto its summary"   "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "the Scaleway leaf's own 256000 window governs, not a chosen 900000"
 
-## The preset's own number is the threshold: PRESET_CONTEXT_MAX_SIZE set here to 1000 on a
-## leaf whose window is 256000, a round at 1000 must trip, and the start must say both
-## numbers because the run will restart early.
+## The preset's own number is the threshold: PRESET_CONTEXT_MAX_SIZE set here to 1000 on a leaf whose window is 256000, a round at 1000 must trip, and the start must say both numbers because the run will restart early.
 rigStart scaleway-preset-threshold
 rigScalewayRun 1000 1000
 rigAssert "the preset's 1000, not the leaf's 256000, is the threshold" "$( rigHolds "$rigScenarioDir/err" 'at or over 1000' )" yes

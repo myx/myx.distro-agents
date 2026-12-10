@@ -38,7 +38,8 @@
 # reply's first word, or by a click on its number emoji (one to keycap_ten). A number keeps
 # its own rule: it is the first word, a `#` before it and a mark after it aside, whatever
 # follows it ("2 please"). An option's own first word wins over a number. An option is named
-# by its first word, so that word is its answering word. Two numbers clicked by one account on a one-option form name
+# by its first word with the marks that close it removed (optionWordOf), so `Branch-scoped,`
+# and `Branch-scoped` name the same option, as `Build:` and `Build` do. Two numbers clicked by one account on a one-option form name
 # none. A permission is also answered by click: x is deny, one is allow-once, repeat is
 # allow-session, deny first and then the narrower grant when several are held. Where the
 # request offers the folder of the refused file (MDAT_VERDICT_FOLDER), file_folder is
@@ -71,7 +72,7 @@
 # his words on that line as "<word> -- <the rest of the line>"; or by click,
 # +1 (or thumbsup) for accept, leftwards_arrow_with_hook for return, x for reject. Two of them
 # held by one account name none. No plain affirmation in words is taken for one.
-# A PLAIN QUESTION takes a verdict only by its answer form (MDAT_VERDICT_SELECT): yes-no reads
+# A PLAIN QUESTION takes a verdict by its answer form (MDAT_VERDICT_SELECT): yes-no reads
 # as a readback does, without correct; one reads as a decision does, without the recommended
 # option; many is every option named, in option order, space-separated -- by reply when every
 # word of its first line is a number or an option's first word, and by click only once the
@@ -79,6 +80,8 @@
 # send mark with no number is no answer. white_check_mark, the send mark before ok, is still
 # taken as one, so a question posted with it can be answered as its own text says; it is no
 # longer placed or named, being the mark the tooling puts on an answered question.
+# A plain question with NO answer form and no options is free text: its answer is the whole first
+# line, whatever words it holds, since no word of it can name anything else.
 # A reaction by an asking account never counts (MDAT_VERDICT_ASKING): the tooling places the
 # answer emoji under the question as the account that posted it.
 # A CLICK IS READ ONLY WHERE THE RENDERING PUTS IT: ahead of the first reply. A line under a
@@ -134,6 +137,17 @@ function lowered( text,    upperSet, lowerSet, outText, charIndex, oneChar, char
 ## names): before the arrow nothing but an optional mark, the sender, and its alias where
 ## that is not the sender's own name, which the header says once. With no alias beside the
 ## name the mark is held to what a mark is, a `:shortcode:` or a sign that is no plain letter.
+## An option's answering word: its line's first word, a leading `- ` off and the marks that close
+## it -- `. , ! ; :` -- off, lowered. Every place that derives the word asks here, so the word a
+## post shows, the word that answers it and the word a click maps to cannot differ.
+function optionWordOf( optionLine,    word ) {
+	word = optionLine ;
+	sub( /^- /, "", word ) ;
+	sub( /[ \t].*$/, "", word ) ;
+	while ( word ~ /[.,!;:]$/ ) { sub( /[.,!;:]$/, "", word ) ; }
+	return lowered( word ) ;
+}
+
 function sendHeaderLength( text,    arrowAt, fromPart, toPart, endAt ) {
 	arrowAt = index( text, " → " ) ;
 	if ( arrowAt == 0 ) { return 0 ; }
@@ -150,15 +164,23 @@ BEGIN {
 	kind = ENVIRON["MDAT_VERDICT_KIND"] ;
 	wordsWanted = ( ENVIRON["MDAT_VERDICT_WORDS"] != "" ) ;
 	recommendedWord = "" ;
+	numberTotal = 0 ;
 	optionTotal = split( ENVIRON["MDAT_VERDICT_OPTIONS"], optionLines, "\n" ) ;
 	for ( optionIndex = 1 ; optionIndex <= optionTotal ; optionIndex++ ) {
-		optionWord = optionLines[optionIndex] ;
-		sub( /^- /, "", optionWord ) ;
-		sub( /[ \t].*$/, "", optionWord ) ;
-		sub( /:$/, "", optionWord ) ;
-		optionWord = lowered( optionWord ) ;
-		if ( optionWord != "" ) { optionSet[optionWord] = 1 ; }
-		if ( optionWord != "" && recommendedWord == "" && index( lowered( optionLines[optionIndex] ), "(recommended)" ) ) { recommendedWord = optionWord ; }
+		optionWord = optionWordOf( optionLines[optionIndex] ) ;
+		if ( optionWord != "" ) {
+			optionSet[optionWord] = 1 ;
+			if ( recommendedWord == "" && index( lowered( optionLines[optionIndex] ), "(recommended)" ) ) { recommendedWord = optionWord ; }
+		}
+		## The options by number, as the post numbers them: an empty line is none.
+		if ( optionLines[optionIndex] == "" ) { continue ; }
+		numberWord[++numberTotal] = optionWord ;
+		## The option's whole line, as the post shows it: a reply that is that line names it.
+		optionLine = lowered( optionLines[optionIndex] ) ;
+		sub( /^- /, "", optionLine ) ;
+		sub( /^[ \t]+/, "", optionLine ) ;
+		sub( /[ \t]+$/, "", optionLine ) ;
+		numberLine[numberTotal] = optionLine ;
 	}
 	split( "ok okay yes agree agreed confirm confirmed correct", affirmWords, " " ) ;
 	for ( affirmIndex in affirmWords ) { affirmSet[affirmWords[affirmIndex]] = 1 ; }
@@ -193,22 +215,6 @@ BEGIN {
 	for ( askingIndex = 1 ; askingIndex <= askingTotal ; askingIndex++ ) { askingSet[askingList[askingIndex]] = 1 ; }
 	## A plain question takes a verdict only by its answer form.
 	form = ( kind == "question" ) ? ENVIRON["MDAT_VERDICT_SELECT"] : "" ;
-	## The options by number, as the post numbers them: an empty line is none.
-	numberTotal = 0 ;
-	for ( optionIndex = 1 ; optionIndex <= optionTotal ; optionIndex++ ) {
-		if ( optionLines[optionIndex] == "" ) { continue ; }
-		optionWord = optionLines[optionIndex] ;
-		sub( /^- /, "", optionWord ) ;
-		sub( /[ \t].*$/, "", optionWord ) ;
-		sub( /:$/, "", optionWord ) ;
-		numberWord[++numberTotal] = lowered( optionWord ) ;
-		## The option's whole line, as the post shows it: a reply that is that line names it.
-		optionWord = lowered( optionLines[optionIndex] ) ;
-		sub( /^- /, "", optionWord ) ;
-		sub( /^[ \t]+/, "", optionWord ) ;
-		sub( /[ \t]+$/, "", optionWord ) ;
-		numberLine[numberTotal] = optionWord ;
-	}
 	split( "one two three four five six seven eight nine keycap_ten", numberNames, " " ) ;
 	## The rows of this kind: a question of the yes-no form takes the readback's.
 	clickKind = ( kind == "readback" || form == "yes-no" ) ? "readback" : kind ;
@@ -505,7 +511,12 @@ function judgeMessage(    replyText, replyWord, replyRest, shape, answer, other,
 	messageCount_ = messageCount ; messageCount = 0 ;
 	if ( verdict != "" || firstUnquoted( messageLine, messageCount_ ) == 0 ) { return ; }
 	replyText = firstText ;
-	if ( form == "many" ) {
+	if ( ( kind == "question" || kind == "" ) && form == "" && optionTotal == 0 ) {
+		## A plain question that offers no answer form takes the whole line: it is its answer,
+		## whatever words it holds.
+		verdict = replyText ;
+		gsub( /\t/, " ", verdict ) ;
+	} else if ( form == "many" ) {
 		## A selection of several keeps its own rule: its whole line is the answer.
 		verdict = manyOf( replyText ) ;
 	} else {

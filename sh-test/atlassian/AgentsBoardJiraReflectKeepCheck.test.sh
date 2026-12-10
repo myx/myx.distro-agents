@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on the board's Jira mirror keeping the key it resolved (sh-lib/atlassian/AgentsTools.BoardJiraReflect.include):
 ## the first write of an item searches the site and keeps the key, and every later write of the same item asks for the issue
-## directly, so a board move no longer pays the label search. Held, against the real include with a recording site:
+## directly, so a board move no longer pays the label search. Held, against the real include with a recording site. Each case
+## writes the item into the queue and drains it, which is what a board move plus one schedule pass does:
 ##   1. FIRST WRITE: one label search, a create, and the key kept in the index.
 ##   2. SECOND WRITE: no search at all, the issue read by the kept key, and the index unchanged.
 ##   3. CONTROL: another item's first write still searches, so row 2 is about the kept key and not about the recorder.
@@ -52,7 +53,9 @@ rigReflect(){ ## item filename, board state, create (may be empty)
 		. "$1/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.BoardJiraReflect.include" || exit 9
 		AgentsToolsReflectModelsParse(){ printf "jira none\n" ; }
 		AgentsToolsReflectKeyValue(){ case "$1" in REFLECT_JIRA_PROJECT) printf "RIGPROJ\n" ;; *) printf "" ;; esac ; }
-		AgentsToolsBoardJiraReflect rig-member "$2" "$3" "${4:-}"
+		## A board write only queues, so the one write a case measures is the entry put there plus the drain that sends it.
+		AgentsToolsBoardJiraReflect rig-member "$2" "$3" "${4:-}" || exit 9
+		AgentsToolsBoardJiraReflectDrain || exit 9
 	' rig-reflect "$rigRoot" "$1" "$2" "${3:-}" 2> /dev/null
 }
 rigCalls(){ ## what the site was asked, one a line

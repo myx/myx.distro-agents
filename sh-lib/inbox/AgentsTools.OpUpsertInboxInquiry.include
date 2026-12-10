@@ -7,7 +7,7 @@
 		shift
 		local inquiryFrom="" inquiryArg inquiryNext="" inquiryFile inquiryAuthor
 		## --from-reflection <reflection-file>: the inquiry is filed from a reflection of the filing member's own inbox, which is marked processed in the same call, after the inquiry is written.
-		local inquiryReflection="" inquiryReflectionNext="" inquiryArgs=()
+		local inquiryReflection="" inquiryReflectionNext="" inquiryArgs=() inquiryReply=""
 		## --from-comment <service>:<page-or-file>:<comment-id>: the page comment this inquiry files from, recorded in the filing member's watermark note so a repeat pass does not file it twice.
 		local inquiryComment="" inquiryCommentNext=""
 		for inquiryArg in "$@" ; do
@@ -22,7 +22,7 @@
 				--from-member) inquiryNext=1 ; inquiryArgs+=( "$inquiryArg" ) ;;
 				--from-reflection) inquiryReflectionNext=1 ;;
 				--from-comment) inquiryCommentNext=1 ;;
-				--reply) inquiryArgs+=( "--reply-requested" ) ;;
+				--reply) inquiryArgs+=( "--reply-requested" ) ; inquiryReply=yes ;;
 				*) inquiryArgs+=( "$inquiryArg" ) ;;
 			esac
 		done
@@ -215,17 +215,24 @@
 				headerCount >= 2 && /^# / { if ( fromSeen == fromMember && typeSeen == "inquiry" && targetSeen == "" && updateTarget == "" && fileName != selfName ) { delete oldWords ; wordSet( substr( $0, 3 ), oldWords ) ; if ( jaccard() >= 0.7 ) { print fileName ; exit ; } ; } nextfile ; }
 			' "$MDAT_DATA_ROOT/inboxes/${1:-}/incoming/"inquiry-*.md 2> /dev/null )" || inquirySame=""
 			if [ -n "$inquirySame" ] ; then
-				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-				inquiryMerged="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-append.XXXXXX" 2> /dev/null )" || :
+				inquiryFiledName="${2:-}"
+				## A `--reply` is appended by the write itself, from the caller's own file, so here it is only pointed at the open inquiry.
+				## Any other filing on that subject is merged here, whole, onto the open inquiry, and the write stores the one document.
+				local inquiryMergedSource="" inquiryRebuilt=() inquiryNextIsSource=""
+				if [ -z "$inquiryReply" ] ; then
+					mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
+					inquiryMerged="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-append.XXXXXX" 2> /dev/null )" || :
+				fi
 				if [ -n "$inquiryMerged" ] ; then
-					inquiryFiledName="${2:-}"
 					## The open inquiry stays whole, its frontmatter with it, because the write replaces the item: the new filing adds its body only, with no frontmatter and not its title line.
 					{ LC_ALL=C cat "$MDAT_DATA_ROOT/inboxes/${1:-}/incoming/$inquirySame"
 					  printf '\n## Added %s\n\n' "$( date '+%Y-%m-%d %H:%M %z' )"
 					  LC_ALL=C awk 'NR == 1 && $0 == "---" { inFront = 1 ; next ; } inFront { if ( $0 == "---" ) inFront = 0 ; next ; } titleDone || !/^# / { print ; next ; } { titleDone = 1 ; }' "$inquirySource" ; } > "$inquiryMerged"
-					local inquiryRebuilt=() inquiryNextIsSource=""
+					inquiryMergedSource="$inquiryMerged"
+				fi
+				if [ -n "$inquiryReply" ] || [ -n "$inquiryMergedSource" ] ; then
 					for inquiryWord in "$@" ; do
-						if [ -n "$inquiryNextIsSource" ] ; then inquiryRebuilt+=( "$inquiryMerged" ) ; inquiryNextIsSource="" ; continue ; fi
+						if [ -n "$inquiryNextIsSource" ] ; then inquiryRebuilt+=( "${inquiryMergedSource:-$inquiryWord}" ) ; inquiryNextIsSource="" ; continue ; fi
 						[ "$inquiryWord" = "--from-file" ] && inquiryNextIsSource=1
 						inquiryRebuilt+=( "$inquiryWord" )
 					done

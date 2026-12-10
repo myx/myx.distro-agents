@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.DutyBatch.include -- a member's duty batch, kept outside the agent so any duty of that member resumes it.
+## An index a member, `duty-batch/<member>.list`, names the sessions its duty has left; a record a session,
+## `duty-batch/<member>/<session>`, holds the epoch it was left at, and that time is the mark its chat is compared with.
+## The pick reads the index and those records with builtin reads, and takes the clock from the process, so it walks no folder.
+##
+
+## The duty leaves the session it is in: its record written with the epoch in it, the index naming it once. rc 1 for a name that is none.
+AgentsToolsDutyBatchPark(){ ## member, session
+	local parkAt=""
+	case "${1:-}" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "${2:-}" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	[ -d "$MMDAPP/.local/agents/schedule/duty-batch/$1" ] || mkdir -p "$MMDAPP/.local/agents/schedule/duty-batch/$1" || return 1
+	## An index line a session once, so a later park of it only moves its epoch.
+	[ -f "$MMDAPP/.local/agents/schedule/duty-batch/$1/$2" ] || printf '%s\n' "$2" >> "$MMDAPP/.local/agents/schedule/duty-batch/$1.list" || return 1
+	type AgentsTranscriptNowInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include" || return 1
+	AgentsTranscriptNowInto parkAt
+	printf '%s\n' "$parkAt" > "$MMDAPP/.local/agents/schedule/duty-batch/$1/$2" || return 1
+	return 0
+}
+
+## Whether the duty has left that session: `parked` into the named variable, empty where it has not.
+AgentsToolsDutyBatchStateInto(){ ## variable, member, session
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "${3:-}" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	[ -f "$MMDAPP/.local/agents/schedule/duty-batch/$2/$3" ] || return 0
+	printf -v "$1" '%s' "parked"
+	return 0
+}
+
+## The oldest ready session other than the one given, into the named variable: rc 1, empty, where none is ready.
+AgentsToolsDutyBatchReadyPickInto(){ ## variable, member, the session to leave out
+	local pickOne pickBest="" pickBestAt="" pickAt="" pickNow="" pickTtl="${MDAT_DUTY_READY_TTL_SECONDS:-900}"
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "$pickTtl" in ''|*[!0123456789]*) pickTtl=900 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	[ -f "$MMDAPP/.local/agents/schedule/duty-batch/$2.list" ] || return 1
+	type AgentsTranscriptNowInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include" || return 1
+	AgentsTranscriptNowInto pickNow
+	## The index is a kept list read as it stands, a line a session: no folder of the batch is globbed here.
+	while IFS= read -r pickOne ; do
+		[ -n "$pickOne" ] || continue
+		[ "$pickOne" != "${3:-}" ] || continue
+		[ -f "$MMDAPP/.local/agents/schedule/duty-batch/$2/$pickOne" ] || continue
+		IFS= read -r pickAt < "$MMDAPP/.local/agents/schedule/duty-batch/$2/$pickOne" || :
+		case "$pickAt" in ''|*[!0123456789]*) continue ;; esac
+		## Inside the TTL a session is ready only once its chat moved under the mark, and only here is that reader reached. The mark
+		## handed over is this batch's own record, so no path of the session store leaves its own concern.
+		if [ $(( pickNow - pickAt )) -lt "$pickTtl" ] ; then
+			type AgentsToolsSessionChatUnchangedSince > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 1
+			AgentsToolsSessionChatUnchangedSince "$pickOne" "$MMDAPP/.local/agents/schedule/duty-batch/$2/$pickOne" && continue
+		fi
+		if [ -n "$pickBest" ] && [ "$pickAt" -ge "$pickBestAt" ] ; then continue ; fi
+		pickBest="$pickOne" ; pickBestAt="$pickAt"
+	done < "$MMDAPP/.local/agents/schedule/duty-batch/$2.list"
+	[ -n "$pickBest" ] || return 1
+	printf -v "$1" '%s' "$pickBest"
+	return 0
+}

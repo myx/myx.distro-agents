@@ -5,13 +5,13 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigFn="$rigPackage/sh-scripts/AgentDispatcherTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigFn" ] || rigRefuse "the supervising tool is not at $rigFn"
+[ -f "$rigPackage/sh-scripts/AgentDispatcherTools.fn.sh" ] || rigRefuse "the supervising tool is not at $rigPackage/sh-scripts/AgentDispatcherTools.fn.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSuperviseCloseOrphansCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+wX -- "$rigTmp" 2> /dev/null ; rigProcSignal TERM "${rigPidA:-0}" || : ; rigProcSignal TERM "${rigPidB:-0}" || : ; rigProcSignal KILL "${rigPidC:-0}" || : ; rigProcSignal TERM "${rigPidD:-0}" || : ; rigProcSignal KILL "${rigPidE:-0}" || : ; rigProcSignal KILL "${rigPidF:-0}" || : ; for rigEach in ${rigPidsK:-} ; do rigProcSignal TERM "$rigEach" || : ; done ; for rigEach in ${rigPidsS:-} ; do rigProcSignal KILL "$rigEach" || : ; done ; rm -rf -- "$rigTmp"' EXIT
@@ -21,11 +21,9 @@ case "$rigPackage" in
 	*) rigRefuse "the package under test is not at <origin>/myx/myx.distro-agents: $rigPackage" ;;
 esac
 rigWs="$rigTmp/ws"
-rigEmpty="$rigTmp/empty"
-rigAgents="$rigWs/.local/agents"
 rigSkills="$rigTmp/skills"
 rigData="$rigTmp/data"
-mkdir -p "$rigAgents/spawned" "$rigAgents/sessions" "$rigEmpty/.local/agents/spawned" "$rigSkills/magic-coordinator" "$rigData" || exit 1
+mkdir -p "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/sessions" "$rigTmp/empty/.local/agents/spawned" "$rigSkills/magic-coordinator" "$rigData" || exit 1
 printf 'rig\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 rigPassCount=0
 rigFailCount=0
@@ -39,33 +37,35 @@ rigAssert(){ ## what is asserted, got, want
 	return 0
 }
 for rigInclude in Registries RunProcesses RunProcessesBegan RunState RunLeft RunRecords SessionStore SpawnSandbox ; do
-	. "$rigPackage"/sh-lib/*/AgentsTools.$rigInclude.include > /dev/null 2>&1 || rigRefuse "the registries' functions could not be sourced: $rigInclude"
+	. "$rigPackage"/sh-lib/*/AgentsTools.$rigInclude.include || rigRefuse "the registries' functions could not be sourced: $rigInclude"
 done
 type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || rigRefuse "AgentsToolsRunProcessesBegan is not defined"
 type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || rigRefuse "AgentsSessionRigTermNoteInto is not defined"
 ## One sleeper and its pid file: `<pid> <began>` as the tooling writes it, or the rest the caller gives.
-rigControlThread(){ ## the pid-file path, the rest of the line or `began` for the real one
-	local controlRest="$2"
+rigControlThread(){ ## the pid-file path, the rest of the line or `began` for the real one, the variable that takes the pid
+	local controlRest="$2" controlPid
 	python3 -I -B -c 'import time; time.sleep(300)' > /dev/null 2>&1 &
-	rigLastPid="$!" ; rigProcNote "$rigLastPid"
+	controlPid="$!" ; rigProcNote "$controlPid"
 	sleep 0.2
-	[ "$controlRest" != began ] || { controlRest="$( printf '%s\n' "$rigLastPid" | AgentsToolsRunProcessesBegan )" ; controlRest="${controlRest#"$rigLastPid" }" ; }
+	[ "$controlRest" != began ] || { controlRest="$( printf '%s\n' "$controlPid" | AgentsToolsRunProcessesBegan )" ; controlRest="${controlRest#"$controlPid" }" ; }
 	mkdir -p "${1%/*}" || exit 1
-	printf '%s %s\n' "$rigLastPid" "$controlRest" > "$1"
+	printf '%s %s\n' "$controlPid" "$controlRest" > "$1"
+	printf -v "$3" '%s' "$controlPid"
 }
 ## One control thread that answers no TERM, the same pid file: the polite signal is one it was started to ignore.
-rigDeafThread(){ ## the pid-file path
+rigDeafThread(){ ## the pid-file path, the variable that takes the pid
+	local deafRest deafPid
 	sh -c 'trap "" TERM ; exec sleep 300' > /dev/null 2>&1 &
-	rigLastPid="$!" ; rigProcNote "$rigLastPid"
+	deafPid="$!" ; rigProcNote "$deafPid"
 	sleep 0.3
-	local deafRest
-	deafRest="$( printf '%s\n' "$rigLastPid" | AgentsToolsRunProcessesBegan )" ; deafRest="${deafRest#"$rigLastPid" }"
+	deafRest="$( printf '%s\n' "$deafPid" | AgentsToolsRunProcessesBegan )" ; deafRest="${deafRest#"$deafPid" }"
 	mkdir -p "${1%/*}" || exit 1
-	printf '%s %s\n' "$rigLastPid" "$deafRest" > "$1"
+	printf '%s %s\n' "$deafPid" "$deafRest" > "$1"
+	printf -v "$2" '%s' "$deafPid"
 }
 rigClosedRun(){ ## the spawn id -- its output folder, its closed record and its control pid file, no thread yet
-	mkdir -p "$rigAgents/spawned/$1/sessions/run-a/output/control" || exit 1
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-keeper\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 10:00 +0000\nresolved-at: 2026-11-06 10:30 +0000\n---\n' "$1" "$1" > "$rigAgents/spawned/$1/$1.spawn.md"
+	mkdir -p "$rigWs/.local/agents/spawned/$1/sessions/run-a/output/control" || exit 1
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-keeper\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 10:00 +0000\nresolved-at: 2026-11-06 10:30 +0000\n---\n' "$1" "$1" | rigOwnerSpawnPut "$1" || rigRefuse "the spawn record of $1 could not be written by its owner"
 }
 rigClose(){ ## the workspace, the options...
 	local closeWs="$1" ; shift
@@ -74,11 +74,11 @@ rigClose(){ ## the workspace, the options...
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDSC_CMD=AgentDispatcherTools \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off MDAT_SPAWN_AGENT=magic-coordinator ${rigOwnSession:+"MDAT_SPAWN_SESSION_ID=$rigOwnSession"} \
 		MDAT_SUPERVISE_RIG_WALK_SECONDS=0 \
-		bash "$rigFn" --supervise-close-orphans --workspace "$closeWs" "$@" 2>&1
+		bash "$rigPackage/sh-scripts/AgentDispatcherTools.fn.sh" --supervise-close-orphans --workspace "$closeWs" "$@" 2>&1
 }
 rigRow(){ ## the output, the spawn id -- that row's verdict, or `absent`
 	local rowVerdict
-	rowVerdict="$( printf '%s\n' "$1" | LC_ALL=C awk -v spawnId="$2" '$1 == "rig-orphan" && $3 == spawnId { print $NF ; exit ; }' )"
+	rowVerdict="$( printf '%s\n' "$1" | LC_ALL=C awk -v spawnId="$2" '$1 == "rig-orphan" && $3 == spawnId && ! foundRow { print $NF ; foundRow = 1 ; }' )"
 	printf '%s' "${rowVerdict:-absent}"
 }
 
@@ -86,8 +86,8 @@ echo "-- the rig: two closed runs, each with a control thread in its output fold
 for rigSpid in rig-amat rig-bmis ; do
 	rigClosedRun "$rigSpid"
 done
-rigControlThread "$rigAgents/spawned/rig-amat/sessions/run-a/output/control/pid" began ; rigPidA="$rigLastPid"
-rigControlThread "$rigAgents/spawned/rig-bmis/sessions/run-a/output/control/pid" 'Mon_Jan_1_00:00:00_2001' ; rigPidB="$rigLastPid"
+rigControlThread "$rigWs/.local/agents/spawned/rig-amat/sessions/run-a/output/control/pid" began rigPidA
+rigControlThread "$rigWs/.local/agents/spawned/rig-bmis/sessions/run-a/output/control/pid" 'Mon_Jan_1_00:00:00_2001' rigPidB
 
 echo "-- the readout names what it would close and signals nothing --"
 rigOut="$( rigClose "$rigWs" )"
@@ -109,13 +109,13 @@ rigAssert "the closed one has no row" "$( rigRow "$rigOut" rig-amat )" "absent"
 rigAssert "the mismatched one is still kept" "$( rigRow "$rigOut" rig-bmis )" "kept-mismatch"
 
 echo "-- a workspace with nothing to close says none --"
-rigOut="$( rigClose "$rigEmpty" --execute )"
+rigOut="$( rigClose "$rigTmp/empty" --execute )"
 rigAssert "none is said" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^none - - no rig-orphan' )" "1"
 
 echo "-- a control thread that answers no TERM is left alive, and the pass notes the process it left --"
 rigClosedRun rig-cdef
-rigDeafThread "$rigAgents/spawned/rig-cdef/sessions/run-a/output/control/pid" ; rigPidC="$rigLastPid"
-rigNoteC="$rigAgents/spawned/rig-cdef/sessions/run-a/output/control/pid.term"
+rigDeafThread "$rigWs/.local/agents/spawned/rig-cdef/sessions/run-a/output/control/pid" rigPidC
+rigNoteC="$rigWs/.local/agents/spawned/rig-cdef/sessions/run-a/output/control/pid.term"
 rigOut="$( rigClose "$rigWs" --execute )"
 rigAssert "it reads still-alive" "$( rigRow "$rigOut" rig-cdef )" "still-alive"
 rigAssert "and it is not ended: its process lives" "$( kill -0 "$rigPidC" 2> /dev/null && echo alive || echo gone )" "alive"
@@ -136,8 +136,8 @@ rigAssert "and its note is gone" "$( [ -f "$rigNoteC" ] && echo kept || echo non
 
 echo "-- a note naming another process is removed and is not obeyed --"
 rigClosedRun rig-efgh
-rigControlThread "$rigAgents/spawned/rig-efgh/sessions/run-a/output/control/pid" began ; rigPidD="$rigLastPid"
-rigNoteE="$rigAgents/spawned/rig-efgh/sessions/run-a/output/control/pid.term"
+rigControlThread "$rigWs/.local/agents/spawned/rig-efgh/sessions/run-a/output/control/pid" began rigPidD
+rigNoteE="$rigWs/.local/agents/spawned/rig-efgh/sessions/run-a/output/control/pid.term"
 MMDAPP="$rigWs" AgentsSessionRigTermNoteSet rig-efgh sessions/run-a/output/control/pid "$$" 'Mon_Jan_1_00:00:00_2001' || rigRefuse "the note could not be written for the rig"
 rigAssert "a note naming another process stood beside its pid file" "$( [ -f "$rigNoteE" ] && echo kept || echo none )" "kept"
 rigOut="$( rigClose "$rigWs" )"
@@ -147,8 +147,8 @@ rigAssert "and that one is not signalled either" "$( kill -0 "$rigPidD" 2> /dev/
 
 echo "-- a note whose process has gone is cleared by the next pass --"
 rigClosedRun rig-gijk
-rigDeafThread "$rigAgents/spawned/rig-gijk/sessions/run-a/output/control/pid" ; rigPidE="$rigLastPid"
-rigNoteG="$rigAgents/spawned/rig-gijk/sessions/run-a/output/control/pid.term"
+rigDeafThread "$rigWs/.local/agents/spawned/rig-gijk/sessions/run-a/output/control/pid" rigPidE
+rigNoteG="$rigWs/.local/agents/spawned/rig-gijk/sessions/run-a/output/control/pid.term"
 rigClose "$rigWs" --execute > /dev/null
 rigAssert "the noted one is left alive for this case" "$( [ -f "$rigNoteG" ] && echo kept || echo none )" "kept"
 rigProcSignal KILL "$rigPidE" || :
@@ -161,8 +161,8 @@ rigAssert "and its note is cleared" "$( [ -f "$rigNoteG" ] && echo kept || echo 
 
 echo "-- a process that outlives KILL reads survived-kill, and its note stays --"
 rigClosedRun rig-lmno
-rigDeafThread "$rigAgents/spawned/rig-lmno/sessions/run-a/output/control/pid" ; rigPidF="$rigLastPid"
-rigNoteF="$rigAgents/spawned/rig-lmno/sessions/run-a/output/control/pid.term"
+rigDeafThread "$rigWs/.local/agents/spawned/rig-lmno/sessions/run-a/output/control/pid" rigPidF
+rigNoteF="$rigWs/.local/agents/spawned/rig-lmno/sessions/run-a/output/control/pid.term"
 rigOut="$( rigClose "$rigWs" --execute )"
 rigAssert "the deaf one reads still-alive first" "$( rigRow "$rigOut" rig-lmno )" "still-alive"
 rigAssert "and a note stands for it" "$( [ -f "$rigNoteF" ] && echo kept || echo none )" "kept"
@@ -180,12 +180,12 @@ rigAssert "the KILL was real: the host's own ps finds the process gone" "$( ps -
 echo "-- a rig under no record the writer names closed is kept: no row, no signal --"
 rigPidsK=""
 for rigSpid in rig-nost rig-word rig-none rig-open ; do
-	mkdir -p "$rigAgents/spawned/$rigSpid/sessions/run-a/output/control" || exit 1
-	rigControlThread "$rigAgents/spawned/$rigSpid/sessions/run-a/output/control/pid" began ; rigPidsK="$rigPidsK $rigLastPid"
+	mkdir -p "$rigWs/.local/agents/spawned/$rigSpid/sessions/run-a/output/control" || exit 1
+	rigControlThread "$rigWs/.local/agents/spawned/$rigSpid/sessions/run-a/output/control/pid" began rigPidNext ; rigPidsK="$rigPidsK $rigPidNext"
 done
-printf -- '---\nsession-id: rig-nost\nspawn-id: rig-nost\nowner: rig-keeper\nstarted-at: 2026-11-06 10:00 +0000\n---\n' > "$rigAgents/spawned/rig-nost/rig-nost.spawn.md"
-printf -- '---\nsession-id: rig-word\nspawn-id: rig-word\nowner: rig-keeper\nstatus: spawn-awaiting-review\nstarted-at: 2026-11-06 10:00 +0000\n---\n' > "$rigAgents/spawned/rig-word/rig-word.spawn.md"
-printf -- '---\nsession-id: rig-open\nspawn-id: rig-open\nowner: rig-keeper\nstatus: spawn-started\nstarted-at: 2026-11-06 10:00 +0000\n---\n' > "$rigAgents/spawned/rig-open/rig-open.spawn.md"
+printf -- '---\nsession-id: rig-nost\nspawn-id: rig-nost\nowner: rig-keeper\nstarted-at: 2026-11-06 10:00 +0000\n---\n' | rigOwnerSpawnPut rig-nost || rigRefuse "the spawn record of rig-nost could not be written by its owner"
+printf -- '---\nsession-id: rig-word\nspawn-id: rig-word\nowner: rig-keeper\nstatus: spawn-awaiting-review\nstarted-at: 2026-11-06 10:00 +0000\n---\n' | rigOwnerSpawnPut rig-word || rigRefuse "the spawn record of rig-word could not be written by its owner"
+printf -- '---\nsession-id: rig-open\nspawn-id: rig-open\nowner: rig-keeper\nstatus: spawn-started\nstarted-at: 2026-11-06 10:00 +0000\n---\n' | rigOwnerSpawnPut rig-open || rigRefuse "the spawn record of rig-open could not be written by its owner"
 rigOut="$( rigClose "$rigWs" )"
 rigAssert "the readout still sees the rigs: the mismatched one reads kept-mismatch" "$( rigRow "$rigOut" rig-bmis )" "kept-mismatch"
 for rigSpid in rig-nost rig-word rig-none rig-open ; do
@@ -201,29 +201,31 @@ done
 
 echo "-- a session's control thread that outlived its session is closed with TERM only --"
 rigPidsS=""
-rigSessionThread(){ ## session id, deaf (yes|no), log age in minutes, its record's status or none
-	mkdir -p "$rigAgents/sessions/$1/control" || exit 1
+rigSessionThread(){ ## session id, deaf (yes|no), log age in minutes, its record's status or none, the variable that takes the pid (may be empty)
+	local threadPid
+	mkdir -p "$rigWs/.local/agents/sessions/$1/control" || exit 1
 	if [ "$2" = yes ] ; then sh -c 'trap "" TERM ; exec sleep 300' > /dev/null 2>&1 & else python3 -I -B -c 'import time; time.sleep(300)' > /dev/null 2>&1 & fi
-	rigLastPid="$!" ; rigProcNote "$rigLastPid" ; rigPidsS="$rigPidsS $rigLastPid"
+	threadPid="$!" ; rigProcNote "$threadPid" ; rigPidsS="$rigPidsS $threadPid"
 	sleep 0.3
-	rigProcBegan "$rigLastPid" > "$rigAgents/sessions/$1/control/pid"
-	: > "$rigAgents/sessions/$1/control/log"
-	touch -t "$( date -r $(( $( date +%s ) - 60 * $3 )) '+%Y%m%d%H%M' 2> /dev/null || date -d "$3 minutes ago" '+%Y%m%d%H%M' )" "$rigAgents/sessions/$1/control/log" || exit 1
-	[ "$4" = none ] || { mkdir -p "$rigAgents/spawned/$1" && printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-keeper\nstatus: %s\nstarted-at: 2026-11-06 10:00 +0000\n---\n' "$1" "$1" "$4" > "$rigAgents/spawned/$1/$1.spawn.md" ; } || exit 1
+	rigProcBegan "$threadPid" > "$rigWs/.local/agents/sessions/$1/control/pid"
+	: > "$rigWs/.local/agents/sessions/$1/control/log"
+	touch -t "$( date -r $(( $( date +%s ) - 60 * $3 )) '+%Y%m%d%H%M' 2> /dev/null || date -d "$3 minutes ago" '+%Y%m%d%H%M' )" "$rigWs/.local/agents/sessions/$1/control/log" || exit 1
+	[ "$4" = none ] || printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-keeper\nstatus: %s\nstarted-at: 2026-11-06 10:00 +0000\n---\n' "$1" "$1" "$4" | rigOwnerSpawnPut "$1" || exit 1
+	[ -z "${5:-}" ] || printf -v "$5" '%s' "$threadPid"
 }
 rigCtlRow(){ ## the output, the session id -- that row's verdict, or `absent`
 	local ctlVerdict
-	ctlVerdict="$( printf '%s\n' "$1" | LC_ALL=C awk -v sessionId="$2" '$1 == "control-stuck" && $3 == sessionId { print $NF ; exit ; }' )"
+	ctlVerdict="$( printf '%s\n' "$1" | LC_ALL=C awk -v sessionId="$2" '$1 == "control-stuck" && $3 == sessionId && ! foundRow { print $NF ; foundRow = 1 ; }' )"
 	printf '%s' "${ctlVerdict:-absent}"
 }
-rigSessionThread rig-sq01 no 120 spawn-succeeded ; rigPidSq="$rigLastPid"
-rigSessionThread rig-sd01 yes 120 spawn-failed ; rigPidSd="$rigLastPid"
+rigSessionThread rig-sq01 no 120 spawn-succeeded rigPidSq
+rigSessionThread rig-sd01 yes 120 spawn-failed rigPidSd
 rigSessionThread rig-so01 no 120 spawn-started
 rigSessionThread rig-sn01 no 120 none
 rigSessionThread rig-sf01 no 1 spawn-succeeded
 rigSessionThread rig-sm01 no 120 spawn-succeeded
 rigSessionThread rig-sw01 no 120 spawn-ended-without-close
-printf '%s Mon_Jan__1_00:00:00_2001\n' "$( LC_ALL=C awk '{ print $1 ; }' "$rigAgents/sessions/rig-sm01/control/pid" )" > "$rigAgents/sessions/rig-sm01/control/pid"
+printf '%s Mon_Jan__1_00:00:00_2001\n' "$( LC_ALL=C awk '{ print $1 ; }' "$rigWs/.local/agents/sessions/rig-sm01/control/pid" )" > "$rigWs/.local/agents/sessions/rig-sm01/control/pid"
 rigOut="$( rigOwnSession=rig-sw01 rigClose "$rigWs" )"
 rigAssert "the readout names the quiet thread of a closed session would-close" "$( rigCtlRow "$rigOut" rig-sq01 )" "would-close"
 rigAssert "and the one that will ignore TERM the same" "$( rigCtlRow "$rigOut" rig-sd01 )" "would-close"
@@ -249,7 +251,7 @@ for rigEach in $rigPidsS ; do
 done
 
 echo "-- a stuck thread whose pid names no such process by the time its session's records are read is sent no TERM --"
-rigSessionThread rig-sg01 no 120 spawn-succeeded ; rigPidSg="$rigLastPid"
+rigSessionThread rig-sg01 no 120 spawn-succeeded rigPidSg
 mkdir -p "$rigTmp/gone" || exit 1
 cat > "$rigTmp/gone/ps" <<'RIGPS'
 #!/bin/sh

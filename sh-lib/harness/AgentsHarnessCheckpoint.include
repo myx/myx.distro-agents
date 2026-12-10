@@ -5,6 +5,8 @@
 ## served call; functions and state only. Snapshots, idle wait, keepalive and restarts: MAGIC.md, the section of this file.
 
 harnessSnapshots="" harnessCheckpointDir="" harnessCheckpointArmedTaken="" harnessCheckpointTask="" harnessSeenReturns=0 harnessOpenLast=""
+## Whether this run has already read its own record for the session it parks: one read in a run's life.
+harnessParkRead=""
 
 ## The store and the start task, set only for a spawned run: any other has no executor to ask and takes no snapshot.
 AgentsHarnessCheckpointInit(){
@@ -338,6 +340,7 @@ AgentsHarnessIdleOpenRewind(){ ## note variable, the Wait result, the checkpoint
 
 AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading `signal` asking for no return
 	local idleTimeout="${1:--}" idleSources idleOut idleHead idleTarget="" idleArrival idleText idleWaitSources idleKey idleKeepalive=0 idleSignal="" idleSeenBefore idleDeclared="" idleNote="" idleViewKey idleSource idleHeld
+	local idleParkSession="" idleParkNext="" idleParkRoutine="" idleParkHere="" idleParkSpawn=""
 	## MDAT_HARNESS_MAX_QUIET_ROUNDS quiet rounds in a row end the idling here, where every idling path passes.
 	if [ "${harnessMaxQuiet:-20}" != 0 ] && [ "${harnessQuietRounds:-0}" -ge "${harnessMaxQuiet:-20}" ] && [ "${1:--}" != signal ] ; then
 		printf '%s\n' "${harnessDim}💤 idle-wait -- $harnessQuietRounds quiet rounds in a row with nothing arriving: this run stops idling, and its next reply ends it${harnessOff}" >&2
@@ -428,6 +431,23 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 			fi
 		;;
 		"WAIT-RESULT: TIMEOUT"*)
+			## A QUIET WAIT OF A DUTY IN A SESSION NOT ITS OWN PARKS THAT SESSION in its member's batch (AgentsTools.DutyBatch.include).
+			if [ -z "$harnessParkRead" ] ; then
+				harnessParkRead=yes
+				if [ -n "${MMDAPP:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${harnessAgent:-}" ] \
+					&& { type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" ; } \
+					&& { type AgentsToolsDutyRoutineIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.include" ; } \
+					&& AgentsSessionRunHeadersInto "$MDAT_SPAWN_SESSION_ID" idleParkRoutine=routine idleParkHere=session-id idleParkSpawn=spawn-id \
+					&& AgentsToolsDutyRoutineIs "$idleParkRoutine" ; then
+					[ -z "$idleParkHere" ] || [ "$idleParkHere" = "$idleParkSpawn" ] || idleParkSession="$idleParkHere"
+				fi
+			fi
+			## The park names the next ready session to the model. Nothing moves here: the switch is S15.6's relink.
+			if [ -n "$idleParkSession" ] ; then
+				type AgentsToolsDutyBatchPark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DutyBatch.include"
+				AgentsToolsDutyBatchPark "$harnessAgent" "$idleParkSession"
+				AgentsToolsDutyBatchReadyPickInto idleParkNext "$harnessAgent" "$idleParkSession" || :
+			fi
 			if [ "$idleKeepalive" = 1 ] ; then
 				harnessQuietRounds=$(( ${harnessQuietRounds:-0} + 1 ))
 				## The keepalive returns to the checkpoint with a text saying the task was worked: a cheap request over the cached prefix.
@@ -441,7 +461,8 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 				harnessLegRound=0
 				printf -v idleText '%s' "Your --idle-wait made its keepalive round before the input cache expired: nothing arrived. The task above is the one you already worked; no snapshot is held, so your conversation was not returned. Do not redo that work: call --idle-wait again to keep waiting."
 			else
-				printf -v idleText '%s\n\n%s' "Your --idle-wait ended with no arrival, and your conversation was not returned. Call --idle-wait again to keep waiting." "$( AgentsHarnessIdleDropNext "$idleOut" )"
+				printf -v idleText '%s\n\n%s%s' "Your --idle-wait ended with no arrival, and your conversation was not returned. Call --idle-wait again to keep waiting." "$( AgentsHarnessIdleDropNext "$idleOut" )" \
+				"${idleParkNext:+ The duty batch has session $idleParkNext ready for you.}"
 			fi
 		;;
 		"WAIT-RESULT: DISMISSED")

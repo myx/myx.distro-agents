@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the review flow (AgentsTools.ReviewFlow.include): the ways into review, its limit, the verdicts, a routine as
 ## reviewer and the endings the tooling orders. Offline: a fake curl, a ps of the rig's own runs and a fake console in a temp tree.
+## Guards: sh-lib/board/AgentsTools.ReviewFlow.include
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 export RIG_HOLD="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-hold.py"
@@ -380,13 +381,14 @@ rigRecord rig-par-nth spawn-succeeded "" dispatch-20261008T1200Z-nth trk-rig-nth
 '
 ( rigOwnerSessionThreadSet rig-par-nth CTHR00001:1700000000.000580 ) || rigRefuse "the session's thread could not be recorded"
 rigItem review dispatch-20261008T1200Z-nth rig-par-nth
+rigNthBefore="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigWs/.local/agents/spawned/trk-rig-nth/rig-par-nth.spawn.md" )"
 rigOp "$rigTmp/v3nth" --return-review --team-member magic-coordinator dispatch-20261008T1200Z-nth --message "redo the rig step"
-for rigNewNthRecord in "$rigWs/.local/agents/spawned/trk-rig-nth"/*.spawn.md ; do [ "${rigNewNthRecord##*/}" = rig-par-nth.spawn.md ] || break ; rigNewNthRecord="" ; done
 rigAssert "the op succeeds"                                "$( < "$rigTmp/v3nth.rc" )" 0
-rigAssert "the restarted run joins the session the run it replaces founded" \
-	"$( [ -n "$rigNewNthRecord" ] && LC_ALL=C grep -c -x 'session-id: rig-par-nth' "$rigNewNthRecord" )" 1
+## A restart keeps the session, so it writes the session's own record: the spawn id inside names the new run.
+rigAssert "the restart writes the session's own record, a new run id on the same session" \
+	"$( LC_ALL=C sed -n 's/^session-id: //p' "$rigWs/.local/agents/spawned/trk-rig-nth/rig-par-nth.spawn.md" ):$( [ "$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigWs/.local/agents/spawned/trk-rig-nth/rig-par-nth.spawn.md" )" != "$rigNthBefore" ] && printf new-run || printf same-run )" "rig-par-nth:new-run"
 rigAssert "and carries the thread the session records, not one of its own" \
-	"$( [ -n "$rigNewNthRecord" ] && LC_ALL=C grep -c -x 'session-thread: CTHR00001:1700000000.000580' "$rigNewNthRecord" )" 1
+	"$( LC_ALL=C grep -c -x 'session-thread: CTHR00001:1700000000.000580' "$rigWs/.local/agents/spawned/trk-rig-nth/rig-par-nth.spawn.md" )" 1
 rigAssert "so no thread is opened for it in the team channel" "$( LC_ALL=C grep -c '"channel": *"CRIG00001"' "$rigTmp/bodies" )" 0
 
 ## The field a run's route is kept under is declared by the module that reads it, AgentsTools.RunRoute.include.

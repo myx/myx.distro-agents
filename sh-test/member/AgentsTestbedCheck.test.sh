@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
-## Behavioural check on the testbed of the testing system: DistroAgentsTesting.fn.sh over the test metadata of sh-lib/member/AgentsTools.Testbed.include, kept in .local/agents/testing/tests/.
-## Run on the machine of check-fixtures/rig-retest-machine.include.sh (a HOME with the one retest queue, a workspace whose tree is a copy of the tooling with three tiny tests). Held: register, register
-## from a folder, update, unregister, list with stats, the runs (--run-oldest-untested, --test-invalidate, --run-all-nightly-regressions, --wait), eligible folders by a project.inf testing directive,
-## the canonical names, the asker of a request, and a member placed by the common options. Offline, rig tree only: nothing here reaches Slack or any endpoint.
+## Check on the testbed of the testing system: DistroAgentsTesting.fn.sh over the test metadata of AgentsTools.Testbed.include, kept in .local/agents/testing/tests/, run on the machine of check-fixtures/rig-retest-machine.include.sh (a HOME with the one retest queue, a workspace whose tree is a copy of the tooling with three tiny tests).
+## Held: register, register from a folder, update, unregister, list with stats, the runs (--run-oldest-untested, --test-invalidate, --run-all-nightly-regressions, --wait), eligible folders by a project.inf testing directive, the canonical names, the asker of a request, and a member placed by the common options.
+## Offline, rig tree only: nothing here reaches Slack or any endpoint.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-[ -f "$rigPackage/sh-test/AgentsRunTests.sh" ] || rigRefuse "the test runner is not at the origin this workspace resolves: $rigPackage/sh-test/AgentsRunTests.sh"
-. "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package"
-. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || rigRefuse "the tool is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" ] || rigRefuse "the test runner is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTestbedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigStarted=""
@@ -25,13 +23,13 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
-. "$rigPackage/sh-test/check-fixtures/rig-retest-machine.include.sh" || rigRefuse "the rig of the testing system is missing from the package: sh-test/check-fixtures/rig-retest-machine.include.sh"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-retest-machine.include.sh" || rigRefuse "the rig of the testing system is missing from the package: sh-test/check-fixtures/rig-retest-machine.include.sh"
 rigMachineSetup
 rigProject=myx/myx.distro-agents
 rigDir="$rigWs/.local/agents/testing/tests"
 rigBegin=$( date +%s )
 
-echo "-- 1. register --"
+echo "-- register --"
 rigFresh
 rigScript=DistroAgentsTesting rigOp "$rigTmp/r1" --test-register RigOne --project "$rigProject" --script sh-test/RigOne.test.sh --functionality queueing --keyword retest --keyword rig --nightly yes
 rigAssert "a test is registered: rc 0, and it says so" "$rigRc $( cat "$rigTmp/r1.out" )" "0 registered: RigOne"
@@ -52,7 +50,7 @@ rigScript=DistroAgentsTesting rigOp "$rigTmp/r1g" --test-register RigTwo --proje
 rigAssert "an option it does not know is refused" "$rigRc $( LC_ALL=C grep -c -F -- 'unknown option: --bogus' "$rigTmp/r1g.err" || : )" "1 1"
 rigAssert "the refused left nothing behind: one test is in the testbed" "$( find "$rigDir" -maxdepth 1 -name '*.md' 2> /dev/null | LC_ALL=C grep -c . || : )" "1"
 
-echo "-- 2. from a folder --"
+echo "-- from a folder --"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/f2" --test-register --from-folder source/myx/myx.distro-agents/sh-test --project "$rigProject"
 rigAssert "every test of the folder is registered by its file name, the one registered already is left and said" "$rigRc $( LC_ALL=C grep -c -F -- 'skipped: RigOne is registered already' "$rigTmp/f2.out" || : ) $( LC_ALL=C grep -c -F -- ': 2 test(s) of ' "$rigTmp/f2.out" || : ) $( find "$rigDir" -maxdepth 1 -name '*.md' 2> /dev/null | LC_ALL=C grep -c . || : )" "0 1 1 3"
 rigAssert "a test of the folder has the project, its file as the script (from the workspace) and the defaults" "$( rigField "$rigDir/RigThree.md" project ) $( rigField "$rigDir/RigThree.md" script ) $( rigField "$rigDir/RigThree.md" nightly ) $( rigField "$rigDir/RigThree.md" keywords )" "$rigProject source/myx/myx.distro-agents/sh-test/RigThree.test.sh no -"
@@ -61,7 +59,7 @@ rigAssert "a folder takes no test id" "$rigRc $( LC_ALL=C grep -c -F -- 'takes n
 rigScript=DistroAgentsTesting rigOp "$rigTmp/f2c" --test-register --from-folder source/myx/myx.distro-agents/sh-none --project "$rigProject"
 rigAssert "a folder that is not there is refused" "$rigRc $( LC_ALL=C grep -c -F -- 'no such folder' "$rigTmp/f2c.err" || : )" "1 1"
 
-echo "-- 3. update --"
+echo "-- update --"
 rigWas="$( rigField "$rigDir/RigTwo.md" registered-at )"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/u3" --test-update RigTwo --keyword a --keyword b --nightly yes
 rigAssert "only what is named changes: keywords and flag, and it says so" "$rigRc $( cat "$rigTmp/u3.out" ) $( rigField "$rigDir/RigTwo.md" keywords ) $( rigField "$rigDir/RigTwo.md" nightly ) $( rigField "$rigDir/RigTwo.md" project ) $( rigField "$rigDir/RigTwo.md" functionality )" "0 updated: RigTwo a,b yes $rigProject -"
@@ -75,29 +73,29 @@ rigAssert "nothing to change is refused" "$rigRc $( LC_ALL=C grep -c -F -- 'noth
 rigScript=DistroAgentsTesting rigOp "$rigTmp/u3e" --test-update RigTwo --script sh-test/RigMissing.test.sh
 rigAssert "a script that is not there is refused, and the test is left as stored" "$rigRc $( LC_ALL=C grep -c -F -- 'no such script' "$rigTmp/u3e.err" || : ) $( rigField "$rigDir/RigTwo.md" script )" "1 1 source/myx/myx.distro-agents/sh-test/RigTwo.test.sh"
 
-echo "-- 4. unregister --"
+echo "-- unregister --"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/n4" --test-unregister RigThree
 rigAssert "the metadata goes, and the test and its script stay" "$rigRc $( cat "$rigTmp/n4.out" ) $( [ -f "$rigDir/RigThree.md" ] && printf metadata || printf gone ) $( [ ! -f "$rigLive/myx/myx.distro-agents/sh-test/RigThree.test.sh" ] || printf script-stays )" "0 unregistered: RigThree gone script-stays"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/n4b" --test-unregister RigThree
 rigAssert "a second time is refused" "$rigRc $( LC_ALL=C grep -c -F -- 'RigThree is not registered' "$rigTmp/n4b.err" || : )" "1 1"
 
-echo "-- 5. list --"
+echo "-- list --"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/l5" --test-list
 rigAssert "the registered tests, none passed, no run yet, and the count" "$rigRc [$( LC_ALL=C tr '\t' '|' < "$rigTmp/l5.out" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )]" "0 [test|RigOne|$rigProject|queueing|retest,rig|yes|-|-|0|0|0 test|RigTwo|$rigProject|-|c|yes|-|-|0|0|0 tests|2|0|2]"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/l5b" --test-list --project "$rigProject"
-rigAssert "by project: both" "$( LC_ALL=C grep -c '^test	' "$rigTmp/l5b.out" )" "2"
+rigAssert "by project: both" "$( LC_ALL=C grep -c $'^test\t' "$rigTmp/l5b.out" )" "2"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/l5c" --test-list --project other/project
-rigAssert "by a project nothing is registered for: no test, and the count" "$( LC_ALL=C grep -c '^test	' "$rigTmp/l5c.out" ) $( LC_ALL=C tail -n 1 "$rigTmp/l5c.out" | LC_ALL=C tr '\t' '|' )" "0 tests|0|0|0"
+rigAssert "by a project nothing is registered for: no test, and the count" "$( LC_ALL=C grep -c $'^test\t' "$rigTmp/l5c.out" ) $( LC_ALL=C tail -n 1 "$rigTmp/l5c.out" | LC_ALL=C tr '\t' '|' )" "0 tests|0|0|0"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/l5d" --test-list --namespace myx
 rigScript=DistroAgentsTesting rigOp "$rigTmp/l5e" --test-list --namespace other
-rigAssert "by namespace, the first word of the project" "$( LC_ALL=C grep -c '^test	' "$rigTmp/l5d.out" ) $( LC_ALL=C grep -c '^test	' "$rigTmp/l5e.out" )" "2 0"
+rigAssert "by namespace, the first word of the project" "$( LC_ALL=C grep -c $'^test\t' "$rigTmp/l5d.out" ) $( LC_ALL=C grep -c $'^test\t' "$rigTmp/l5e.out" )" "2 0"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/l5f" --test-list --keyword retest
-rigAssert "by keyword, the one that has it" "$( LC_ALL=C sed -n 's/^test	\([^	]*\)	.*/\1/p' "$rigTmp/l5f.out" | LC_ALL=C tr '\n' ' ' )" "RigOne "
+rigAssert "by keyword, the one that has it" "$( LC_ALL=C sed -n $'s/^test\t\\([^\t]*\\)\t.*/\\1/p' "$rigTmp/l5f.out" | LC_ALL=C tr '\n' ' ' )" "RigOne "
 rigScript=DistroAgentsTesting rigOp "$rigTmp/l5g" --test-list --bogus x
 rigAssert "an option it does not know is refused" "$rigRc" "1"
 
-echo "-- 6. running --"
-## A request from the console is the person's, named by the account id gives, as AgentsToolsConsoleAccount reads it.
+echo "-- running --"
+## A request from the console is the person's, named by the account `id` gives, as AgentsToolsConsoleAccount reads it.
 rigConsoleAccount="$( id -un 2> /dev/null )"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/o6" --run-oldest-untested
 rigIdA="$( LC_ALL=C sed -n 1p "$rigTmp/o6.out" )"
@@ -143,7 +141,7 @@ rigScript=DistroAgentsTools rigOp "$rigTmp/d6f" --retest-drain
 rigEnd "$rigWaitPid"
 rigAssert "once the batch has run the test the call ends, rc 0, and says how it came out" "$rigRc $( LC_ALL=C grep -c -F -- 'RETEST retest-' "$rigTmp/w6.out" || : ) $( LC_ALL=C grep -c -F -- " PASS -- asked by user-$rigConsoleAccount about live: 1 passed" "$rigTmp/w6.out" || : )" "0 1 1"
 
-echo "-- 6b. eligible folders: the testing directive of the package's project.inf --"
+echo "-- eligible folders: the testing directive of the package's project.inf --"
 rigDirective off
 rigScript=DistroAgentsTesting rigOp "$rigTmp/e1" --run-all-nightly-regressions
 rigScript=DistroAgentsTesting rigOp "$rigTmp/e1b" --run-oldest-untested
@@ -165,7 +163,7 @@ rigScript=DistroAgentsTesting rigOp "$rigTmp/v6d" --test-invalidate RigTwo
 rigScript=DistroAgentsTesting rigOp "$rigTmp/e5" --run-oldest-untested
 rigAssert "and the oldest untested is again one of it: RigTwo" "$rigRc $( rigField "$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/e5.out" ).request" test )" "0 RigTwo"
 rigScript=DistroAgentsTools rigOp "$rigTmp/d6h" --retest-drain
-rigAssert "one reader of the verb: only the grants' include cuts magic-team:testing out of the declares, and the testbed calls it" "$( LC_ALL=C grep -rl -F "filter-and-cut 'magic-team:testing'" "$rigPackage/sh-lib" | LC_ALL=C sed 's#.*/##' | LC_ALL=C tr '\n' ' ' )$( LC_ALL=C grep -c 'AgentsToolsTestingFolders' "$rigPackage/sh-lib/member/AgentsTools.Testbed.include" | LC_ALL=C awk '$1 > 0 { print "called" ; }' )" "AgentsTools.Grants.include called"
+rigAssert "one reader of the verb: only one include cuts magic-team:testing out of the declares, and the testbed calls it" "$( LC_ALL=C grep -rl -F "filter-and-cut 'magic-team:testing'" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c 'AgentsToolsTestingFolders' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Testbed.include | LC_ALL=C awk '$1 > 0 { print "called" ; }' )" "1 called"
 
 echo "-- nothing registered --"
 rigFresh
@@ -174,7 +172,7 @@ rigScript=DistroAgentsTesting rigOp "$rigTmp/z2" --run-all-nightly-regressions
 rigScript=DistroAgentsTesting rigOp "$rigTmp/z3" --test-list
 rigAssert "with nothing registered neither run is possible, and the list is only its count" "$rigRc $( LC_ALL=C grep -c -F -- 'no test is registered in the testbed' "$rigTmp/z1.err" || : ) $( LC_ALL=C grep -c -F -- 'no test is registered in the testbed' "$rigTmp/z2.err" || : ) $( LC_ALL=C tr '\t' '|' < "$rigTmp/z3.out" )" "0 1 1 tests|0|0|0"
 
-echo "-- 7. the canonical names --"
+echo "-- the canonical names --"
 rigFresh
 rigScript=DistroAgentsTesting rigOp "$rigTmp/s1" --test-register RigOne --project "$rigProject" --script sh-test/RigOne.test.sh --keyword canonical
 rigAssert "--test-register registers, its keyword kept" "$rigRc $( cat "$rigTmp/s1.out" ) $( rigField "$rigDir/RigOne.md" keywords )" "0 registered: RigOne canonical"
@@ -191,7 +189,7 @@ rigAssert "--test-invalidate and --test-unregister do as theirs" "$rigRc $( cat 
 rigScript=DistroAgentsTesting rigOp "$rigTmp/s8" --test-bogus
 rigAssert "a --test- word of an operation that does not exist is refused as an invalid option" "$rigRc $( LC_ALL=C grep -c -F -- 'invalid option' "$rigTmp/s8.err" || : )" "1 1"
 
-echo "-- 8. the asker --"
+echo "-- the asker --"
 ## A root session names its member as every operation reads it (AgentsToolsTeamMember), so its request is that member's, not the account's.
 rigFresh
 rigScript=DistroAgentsTesting rigOp "$rigTmp/t1" --test-register RigOne --project "$rigProject" --script sh-test/RigOne.test.sh
@@ -199,7 +197,7 @@ rigTeamMember=magic-tester
 rigScript=DistroAgentsTesting rigOp "$rigTmp/t2" --run-oldest-untested
 rigAssert "a root session's request is its member's" "$rigRc $( rigField "$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/t2.out" ).request" by )" "0 magic-tester"
 
-echo "-- 9. a member the common options placed --"
+echo "-- a member the common options placed --"
 ## A --team-member is placed before the operation's words (agentsCommonPlaced): that word alone is shifted, and the id after it is read.
 rigScript=DistroAgentsTesting rigOp "$rigTmp/p1" --test-list --team-member magic-tester
 rigAssert "a list with the member given lists the test" "$rigRc $( LC_ALL=C awk -F'\t' -v wantId=RigOne -v wantColumn=2 '$1 == "test" && $2 == wantId { print $wantColumn ; exit ; }' "$rigTmp/p1.out" )" "0 RigOne"

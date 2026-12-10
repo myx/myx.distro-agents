@@ -1,30 +1,8 @@
 #!/usr/bin/env awk
 
-# The one formatter for a session transcript's tool line, shared by every writer:
-# the harness model loop, the served (--intern-tool) path, the MCP execute arm and
-# the stream-json formatter of a native spawn. The same line goes to the MCP daemon
-# log. Run under LC_ALL=C: every cap here counts bytes.
-#
-# A LIBRARY FIRST. Every function is prefixed stl, so it loads beside another program
-# (awk -f AgentsSessionTranscriptFormat.awk -f AgentsClaudeStreamJsonFormat.awk) without
-# a name clash, and its own rules run only in standalone mode:
-#   stlStandalone=tool  stdin is the call's raw argument JSON; ENVIRON gives
-#                       STL_TS STL_TOOL STL_OUTCOME STL_FIRST STL_BYTES STL_LINES
-#                       STL_DUR_MS STL_COMMENT. Prints the one tool line.
-#   stlStandalone=body  stdin is a text; ENVIRON STL_CAP caps it in bytes (0: none).
-#                       Prints it as `> ` lines.
-#   stlStandalone=event stdin is `key<TAB>value` lines; ENVIRON STL_TS STL_KIND. Prints
-#                       `<ts> <KIND> key=val ...`, an empty value dropping its key.
-#   stlStandalone=field stdin is a JSON object; prints its STL_KEY string field.
-# Values come through ENVIRON or stdin, never -v, which decodes backslashes.
-#
-# The line:  <ISO UTC> TOOL <name> key=val ... -> <ok|error|refused> ["first line"]
-#            <bytes>B/<lines>L <duration> | "<comment>"
-# A value holding anything but a plain token character is double-quoted, with \ and "
-# escaped and every control byte folded to a space. No file content and no file list
-# is ever put on it: only the key request arguments each tool names below. A token-like
-# value in an argument, a command's first line, a result's first line, a comment or a
-# body given to stlRedactedBody is replaced by [redacted] (stlRedact) before any cut.
+# The one formatter for a session transcript's tool line, shared by every writer (the harness model loop, the served --intern-tool path, the MCP execute arm, the stream-json formatter of a native spawn) and the MCP daemon log. Run under LC_ALL=C: every cap here counts bytes.
+# A library first: every function is prefixed stl, so it loads beside another program (awk -f AgentsSessionTranscriptFormat.awk -f AgentsClaudeStreamJsonFormat.awk) without a name clash, and its own rules run only in standalone mode: stlStandalone=tool (stdin is the call's raw argument JSON; ENVIRON STL_TS STL_TOOL STL_OUTCOME STL_FIRST STL_BYTES STL_LINES STL_DUR_MS STL_COMMENT; prints the one tool line), body (stdin is a text; ENVIRON STL_CAP caps it in bytes, 0 none; prints it as `> ` lines), event (stdin is `key<TAB>value` lines; ENVIRON STL_TS STL_KIND; prints `<ts> <KIND> key=val ...`, an empty value dropping its key) or field (stdin is a JSON object; prints its STL_KEY string field). Values come through ENVIRON or stdin, never -v, which decodes backslashes.
+# The line: `<ISO UTC> TOOL <name> key=val ... -> <ok|error|refused> ["first line"] <bytes>B/<lines>L <duration> | "<comment>"`. A value holding anything but a plain token character is double-quoted, with \ and " escaped and every control byte folded to a space; no file content and no file list is ever put on it, only the key request arguments each tool names below; a token-like value in an argument, a command's first line, a result's first line, a comment or a body given to stlRedactedBody is replaced by [redacted] (stlRedact) before any cut.
 
 function stlJsonStringEnd(afterQuote,   byteIndex, byteCount, currentChar, isEscaped) {
 	byteCount = length(afterQuote)
@@ -56,7 +34,7 @@ function stlJsonUnescape(rawValue,   outValue, byteIndex, byteCount, currentChar
 }
 
 # The first string value of a key, unescaped; "" when absent or not a string.
-function stlJsonStr(jsonText, keyName,   keyAt, restText, valueEnd) {
+function stlJsonStr(jsonText, keyName,   restText, valueEnd) {
 	if (!match(jsonText, "\"" keyName "\"[ \t\r\n]*:[ \t\r\n]*\"")) return ""
 	restText = substr(jsonText, RSTART + RLENGTH)
 	valueEnd = stlJsonStringEnd(restText)
@@ -79,8 +57,7 @@ function stlJsonScalar(jsonText, keyName,   restText) {
 	return stlJsonStr(jsonText, keyName)
 }
 
-# How many items the array value of a key holds, as text; "" when absent or not an array.
-# Read token by token, a string whole, so a bracket or a comma inside one never counts.
+# How many items the array value of a key holds, as text, read token by token with a string whole so a bracket or a comma inside one never counts; "" when absent or not an array.
 function stlJsonListCount(jsonText, keyName,   restText, tokenChar, nestDepth, itemCount) {
 	if (!match(jsonText, "\"" keyName "\"[ \t\r\n]*:[ \t\r\n]*\\[")) return ""
 	restText = substr(jsonText, RSTART + RLENGTH)
@@ -110,11 +87,7 @@ function stlFirstText(textValue,   lineCount, lineList, lineIndex) {
 	return ""
 }
 
-# A command as a reader wants it, for the event-track post and the console: the shared
-# boilerplate that opens most workspace commands left out -- each leading DistroSystemContext,
-# DistroAgentsContext or Require step ended by ; or &&, then the Distro dispatcher's own word
-# before a tool name. The command as given when nothing else would be left. The transcript
-# keeps the command whole.
+# A command as a reader wants it, for the event-track post and the console: each leading DistroSystemContext, DistroAgentsContext or Require step ended by ; or && left out, then the Distro dispatcher's own word before a tool name; the command as given when nothing else would be left (the transcript keeps it whole).
 function stlCompactCmd(cmdText,   restText) {
 	restText = cmdText
 	while (1) {
@@ -128,8 +101,7 @@ function stlCompactCmd(cmdText,   restText) {
 	return restText
 }
 
-# Every match of findPattern, the head keepPattern matches at its start left in place and
-# the rest replaced by [redacted] when it is at least minBytes long.
+# Every match of findPattern, the head keepPattern matches at its start left in place and the rest replaced by [redacted] when it is at least minBytes long.
 function stlRedactEach(textValue, findPattern, keepPattern, minBytes,   outText, foundText, keepText, secretText) {
 	outText = ""
 	while (match(textValue, findPattern)) {
@@ -145,10 +117,7 @@ function stlRedactEach(textValue, findPattern, keepPattern, minBytes,   outText,
 	return outText textValue
 }
 
-# Token-like values, each replaced by [redacted]: Slack xox[abpr]- and xapp- tokens, a
-# Bearer credential, sk- keys, GitHub ghp_, gho_ and github_pat_ tokens, AWS AKIA key ids,
-# and the value of a *_TOKEN=, *_KEY=, *_SECRET= or PASSWORD= assignment. The scheme or
-# the name before the value stays. A token must start a word, so task- or desk- is no sk-.
+# Token-like values, each replaced by [redacted]: Slack xox[abpr]- and xapp- tokens, a Bearer credential, sk- keys, GitHub ghp_, gho_ and github_pat_ tokens, AWS AKIA key ids, and the value of a *_TOKEN=, *_KEY=, *_SECRET= or PASSWORD= assignment; the scheme or name before the value stays, and a token must start a word, so task- or desk- is no sk-.
 function stlRedact(textValue) {
 	if (textValue == "") return textValue
 	textValue = stlRedactEach(textValue, "(^|[^A-Za-z0-9_])xox[abpr]-[A-Za-z0-9-]+", "^[^A-Za-z0-9_]", 6)
@@ -163,8 +132,7 @@ function stlRedact(textValue) {
 	return textValue
 }
 
-# One line, every control byte a space, token-like values redacted, cut to cap bytes
-# (0: no cut) with a `...`.
+# One line, every control byte a space, token-like values redacted, cut to cap bytes (0: no cut) with a `...`.
 function stlOneLine(textValue, capBytes) {
 	gsub(/[\001-\037\177]/, " ", textValue)
 	textValue = stlRedact(textValue)
@@ -201,9 +169,7 @@ function stlBaseTool(toolName,   restName, cutAt) {
 	return substr(restName, cutAt + 2)
 }
 
-## The tool a name asks with, "" for a name that asks nothing: one of the four tools that
-## ask, or ProposeApprove, as it is; their second name AskUserQuestion, which older lines
-## carry, as the tool of its kind, AskQuestion when the kind is not known.
+# The tool a name asks with, "" for a name that asks nothing: one of the five asking tools as it is, or their second name AskUserQuestion as the tool of its kind, AskQuestion when the kind is not known.
 function stlAskTool(baseName, kindText) {
 	if (baseName == "AskQuestion" || baseName == "ConfirmReadback" || baseName == "EscalateDecision" || baseName == "RequestPermission" || baseName == "ProposeApprove") return baseName
 	if (baseName != "AskUserQuestion") return ""
@@ -276,11 +242,7 @@ function stlToolArgs(toolName, jsonText,   baseName, outText, listCount) {
 	return outText
 }
 
-# The call's own comment, where its arguments carry one: a task tool's subject, a
-# description (any tool's: every harness and served tool declares one as the call's
-# intent, and native Bash and Agent have their own), an action_summary or a comment; a
-# TodoWrite's item in progress, its activeForm else its content -- and a CheckList's, the
-# harness counterpart of TodoWrite, which takes the same input.
+# The call's own comment, where its arguments carry one: a task tool's subject, a description, an action_summary or a comment; a TodoWrite's or CheckList's item in progress, its activeForm else its content.
 function stlArgComment(jsonText, toolName,   commentText, baseName, objectText, objectStart, closeAt) {
 	commentText = ""
 	baseName = stlBaseTool(toolName)
@@ -310,8 +272,7 @@ function stlDurMs(durMs) {
 	return sprintf("%dm%02ds", int(durMs / 60000), int((durMs % 60000) / 1000))
 }
 
-# The comment is the call's own (its description, an action_summary) where it
-# carries one, else the one passed: the model's visible text just before the call.
+# The comment is the call's own where it carries one, else the one passed: the model's visible text just before the call.
 function stlToolLine(tsText, toolName, jsonText, outcomeText, firstText, sizeBytes, sizeLines, durText, commentText,   lineText, argComment) {
 	argComment = stlArgComment(jsonText, toolName)
 	if (argComment != "") commentText = argComment
@@ -343,8 +304,7 @@ function stlBody(textValue, capBytes,   fullBytes, lineCount, lineList, lineInde
 	return outText
 }
 
-# A model's or a provider's own text as stlBody shows it, each line redacted (stlRedact)
-# before the cut.
+# A model's or a provider's own text as stlBody shows it, each line redacted (stlRedact) before the cut.
 function stlRedactedBody(textValue, capBytes,   lineCount, lineList, lineIndex, outText) {
 	outText = ""
 	lineCount = split(textValue, lineList, "\n")
@@ -370,8 +330,7 @@ function stlIsoUtc(epochSeconds,   dayCount, secOfDay, eraValue, dayOfEra, yearO
 	return sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", yearValue, monthValue, dayValue, int(secOfDay / 3600), int((secOfDay % 3600) / 60), secOfDay % 60)
 }
 
-# Now, in epoch seconds: srand() returns the seed it replaces, and srand() with no
-# argument seeds from the clock.
+# Now, in epoch seconds: srand() with no argument seeds from the clock, and a second srand() returns that seed.
 function stlNow(   seedWas) {
 	srand()
 	seedWas = srand()

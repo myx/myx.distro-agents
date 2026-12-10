@@ -1,26 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on THE WAKE LATENCY of a wait: how long after an arrival does a waiting session wake?
-##
-## A duty session's routine promises it "wakes within seconds of an item arriving in its inbox", and the owner
-## reported two failures of that promise: an idle-wait that "reacts in 5 minutes or so", and a coordinator's
-## Slack DM that was not read "in like 20 minutes". The cause was the cadence: one poll interval for every
-## source, five seconds growing to five minutes, so a local arrival waited for it. The fix is a one-second tick
-## over the kinds read out of files, the growing gap kept for the kinds read over the network, and a wake marker
-## the send operation writes (AgentsTools.WakeMarker.include, AgentsTools.MemberWait.include).
-##
-## So this check MEASURES, and never assumes:
-##   - an item dropped in the inbox is woken on in about a second, early in the wait and forty seconds into it;
-##   - an item dropped in a watched board state is woken on the same way;
-##   - a message our own member sends wakes the wait in about a second, through the real send operation, which
-##     writes the recipient's marker, and the message itself -- a new Slack message -- is what the return carries;
-##   - the marker is no arrival of its own, and it brings a costly source's next look forward at once;
-##   - a scan-only watcher is woken by the marker too, not by the scan's 300 s TTL nor by the end of the
-##     session's wait round: the report the scan would carry is returned within seconds of the message;
-##   - and the tick is no Slack spin: a quiet wait still reads a Slack thread no more often than the gap it used
-##     to poll at (the whole reason that interval existed).
-## Offline: a Slack-shaped fake curl is first on PATH and every scenario runs in its own workspace under this
-## check's temp tree, in $MMDAPP/.local/temp. The settle of a burst is 0 here, so the number measured is the wake
-## and not the settle (a Slack burst in production adds $MDAT_WAIT_SETTLE_SECONDS, three seconds by default).
+## Behavioural check on THE WAKE LATENCY of a wait: how long after an arrival a waiting session wakes. A duty session's routine promises it wakes within seconds of an item arriving in its inbox; the cadence is a one-second tick over the kinds read out of files, the growing gap kept for the kinds read over the network, and a wake marker the send operation writes (AgentsTools.WakeMarker.include, AgentsTools.MemberWait.include). This check measures and never assumes: an item dropped in the inbox, or in a watched board state, is woken on in about a second, early in the wait and forty seconds into it; a message our own member sends wakes the wait in about a second through the real send operation, which writes the recipient's marker, and the message itself (a new Slack message) is what the return carries; the marker is no arrival of its own and brings a costly source's next look forward at once; a scan-only watcher is woken by the marker too, not by the scan's 300 s TTL nor by the end of the session's wait round; and the tick is no Slack spin, a quiet wait still reading a Slack thread no more often than the gap it used to poll at.
+## Offline: a Slack-shaped fake curl is first on PATH and every scenario runs in its own workspace under this check's temp tree, in $MMDAPP/.local/temp; the settle of a burst is 0 here, so the number measured is the wake and not the settle (a Slack burst in production adds $MDAT_WAIT_SETTLE_SECONDS, three seconds by default).
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -76,20 +56,14 @@ rigAtLeast(){ ## value, limit
 	case "$1" in ''|*[!0-9]*) printf 'not-a-number:%s' "$1" ; return 0 ;; esac
 	[ "$1" -ge "$2" ] && printf 'at-least-%s' "$2" || printf '%s-under-%s' "$1" "$2"
 }
-rigNow(){ date +%s ; }
-rigFieldN(){ ## the string, the field number, of a measurement line separated by |
-	printf '%s' "$1" | LC_ALL=C cut -d'|' -f"$2"
-}
-## The seconds of the tick the waited line names, taken from the line itself: the code's own
-## default is the subject here, so no check of this file holds a tick of its own.
+## The seconds of the tick the waited line names, taken from the line itself: the code's own default is the subject here, so no check of this file holds a tick of its own.
 rigTickSeconds(){ ## waited output file
 	local tickText=""
 	tickText="$( LC_ALL=C sed -n 's/.*poll round(s) at \([0-9][0-9]*\)s tick for local sources.*/\1/p' "$1" 2> /dev/null | LC_ALL=C head -1 )"
 	case "$tickText" in ''|*[!0-9]*) printf 'no-tick-named' ; return 0 ;; esac
 	printf '%s' "$tickText"
 }
-## How many rounds a wait of N seconds must show at that tick: one a tick, one short for the round
-## already under way when it started.
+## How many rounds a wait of N seconds must show at that tick: one a tick, one short for the round already under way when it started.
 rigRoundsAtLeast(){ ## elapsed seconds, tick seconds
 	case "$1:$2" in *[!0-9:]*|:|*:) printf 'no-number' ; return 0 ;; esac
 	[ "$2" -gt 0 ] || { printf 'no-tick' ; return 0 ; }
@@ -107,12 +81,8 @@ rigThread="1700000001.000101"
 rigFloor="1700000001.000200"
 rigMessageBefore="1700000001.000101"
 rigMessageArrives="1700000001.000301"
-rigCurlReads(){ ## the fake Slack's own count of thread reads, or of one method named
-	LC_ALL=C awk -v want="${1:-conversations.replies}" '$0 == want { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/curl.log" 2>/dev/null || printf 'no-such-log'
-}
 
-## One scenario's workspace: the team's env, the member's, the mention cache the send resolves the recipient's
-## account from (so no Slack call has to decide who it is), and the data root.
+## One scenario's workspace: the team's env, the member's, the mention cache the send resolves the recipient's account from (so no Slack call has to decide who it is), and the data root.
 rigScenarioDir=""
 rigStart(){ ## scenario directory name
 	rigScenarioDir="$rigTmp/$1"
@@ -133,20 +103,19 @@ rigStart(){ ## scenario directory name
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGCOORD1","text":"RIG before the floor","thread_ts":"%s"}],"has_more":false}\n' \
 		"$rigMessageBefore" "$rigThread" > "$RIG_SCENARIO/replies.$rigThread.json"
 }
-## The message that lands while the wait runs: it is a new message in the thread the wait reads, so a wait that
-## reads that thread again finds it -- and one that does not, does not.
+## The message that lands while the wait runs: a new message in the thread the wait reads, so a wait that reads that thread again finds it and one that does not, does not.
 rigMessageLands(){
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGCOORD1","text":"RIG before the floor","thread_ts":"%s"},{"ts":"%s","user":"URIGCOORD1","text":"RIG landed while the wait was idle","thread_ts":"%s"}],"has_more":false}\n' \
 		"$rigMessageBefore" "$rigThread" "$rigMessageArrives" "$rigThread" > "$RIG_SCENARIO/replies.$rigThread.json"
 }
 ## The wake marker of the member, as the send operation leaves it (AgentsTools.WakeMarker.include).
-rigMarker(){ printf '%s' "$rigScenarioDir/ws/.local/agents/wake/$rigMember" ; }
 rigWakeTest(){ ## who wrote it (the include's own touch, as the send calls it)
-	type AgentsToolsWakeTouch > /dev/null 2>&1 || . "$rigHere/wait/AgentsTools.WakeMarker.include" || return 1
+	local wakeInclude
+	for wakeInclude in "$rigHere"/*/AgentsTools.WakeMarker.include ; do break ; done
+	type AgentsToolsWakeTouch > /dev/null 2>&1 || . "$wakeInclude" || return 1
 	MMDAPP="$rigScenarioDir/ws" AgentsToolsWakeTouch "$rigMember" "${1:-$rigSender}"
 }
-## Eight touches, a second apart: a touch lands inside every round of a one-second tick, so each one brings the
-## costly source's next look forward and the count of those looks says whether the marker did it.
+## Eight touches, a second apart: a touch lands inside every round of a one-second tick, so each one brings the costly source's next look forward and the count of those looks says whether the marker did it.
 rigTouchMany(){
 	local touchTick
 	for touchTick in 1 2 3 4 5 6 7 8 ; do
@@ -155,37 +124,35 @@ rigTouchMany(){
 	done
 }
 
-## One measured wait: <name> <bound seconds> <arrival after seconds> <arrival function or empty> <sources...>.
-## It runs in the scenario's own workspace with no session, so no round of a service bounds it and the cadence
-## under test is the whole cadence. Prints "<latency>|<rounds>|<slack reads>|<first line>|<marker?>".
+## One measured wait: <name> <bound seconds> <arrival after seconds> <arrival function or empty> <sources...>, run in the scenario's own workspace with no session, so no round of a service bounds it and the cadence under test is the whole cadence; prints "<latency>|<rounds>|<slack reads>|<first line>|<marker?>".
 rigMeasure(){
-	local name="$1" bound="$2" after="$3" arrivalFn="$4" out started arrived ended latency rounds reads marker=""
+	local measureName="$1" measureBound="$2" measureAfter="$3" arrivalFn="$4" measureOut measureStarted measureArrived measureEnded measureLatency measureRounds measureReads measureMarker=""
 	shift 4
-	out="$rigScenarioDir/$name.out"
+	measureOut="$rigScenarioDir/$measureName.out"
 	( cd "$rigScenarioDir/ws" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID \
 		MMDAPP="$rigScenarioDir/ws" MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_WAIT_SETTLE_SECONDS=0 MDAT_WAIT_REMIND=off MDAT_COMMS_READER=off \
-		bash "$rigTool" --wait-for-input --team-member "$rigMember" "$@" --wait-timeout "$bound" ) > "$out" 2> "$out.err" &
+		bash "$rigTool" --wait-for-input --team-member "$rigMember" "$@" --wait-timeout "$measureBound" ) > "$measureOut" 2> "$measureOut.err" &
 	local waitPid=$!
-	started="$( rigNow )"
-	[ "$after" -le 0 ] || sleep "$after"
-	arrived="$( rigNow )"
+	measureStarted="$( date +%s )"
+	[ "$measureAfter" -le 0 ] || sleep "$measureAfter"
+	measureArrived="$( date +%s )"
 	rigArrivedAt=""
 	[ -z "$arrivalFn" ] || "$arrivalFn"
-	## An arrival that is itself a call (a send operation) says when it had made it: the moment the message is
-	## posted and its marker written, not the moment that call began.
-	[ -z "$rigArrivedAt" ] || arrived="$rigArrivedAt"
+	## An arrival that is itself a call (a send operation) says when it had made it: the moment the message is posted and its marker written, not the moment that call began.
+	[ -z "$rigArrivedAt" ] || measureArrived="$rigArrivedAt"
 	while kill -0 "$waitPid" 2>/dev/null ; do
-		[ $(( $( rigNow ) - started )) -lt $(( bound + 90 )) ] || { kill -TERM "$waitPid" 2>/dev/null ; break ; }
+		[ $(( $( date +%s ) - measureStarted )) -lt $(( measureBound + 90 )) ] || { kill -TERM "$waitPid" 2>/dev/null ; break ; }
 		sleep 1
 	done
 	wait "$waitPid" 2>/dev/null || :
-	ended="$( rigNow )"
-	latency=$(( ended - arrived ))
-	[ "$latency" -ge 0 ] || latency=0
-	rounds="$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of .*, \([0-9]*\) poll round(s).*/\1/p' "$out" | head -1 )"
-	reads="$( rigCurlReads )"
-	[ ! -f "$( rigMarker )" ] || marker="marker-written"
-	printf '%s|%s|%s|%s|%s\n' "$latency" "${rounds:-no-rounds}" "$reads" "$( rigFirstLine "$out" )" "${marker:-no-marker}"
+	measureEnded="$( date +%s )"
+	measureLatency=$(( measureEnded - measureArrived ))
+	[ "$measureLatency" -ge 0 ] || measureLatency=0
+	measureRounds="$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of .*, \([0-9]*\) poll round(s).*/\1/p' "$measureOut" | LC_ALL=C head -1 )"
+	## the fake Slack's own count of thread reads
+	measureReads="$( LC_ALL=C awk -v wantMethod=conversations.replies '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/curl.log" 2>/dev/null || printf 'no-such-log' )"
+	[ ! -f "$rigScenarioDir/ws/.local/agents/wake/$rigMember" ] || measureMarker="marker-written"
+	printf '%s|%s|%s|%s|%s\n' "$measureLatency" "${measureRounds:-no-rounds}" "$measureReads" "$( rigFirstLine "$measureOut" )" "${measureMarker:-no-marker}"
 }
 
 echo "-- a duty session wakes on an item arriving in its inbox --"
@@ -194,55 +161,51 @@ rigDropEarly(){ printf -- '---\ntype: inquiry\nfrom: %s\n---\n\nRIG-INBOX-EARLY\
 rigDropLate(){ printf -- '---\ntype: inquiry\nfrom: %s\n---\n\nRIG-INBOX-LATE\n' "$rigSender" | rigOwnerInboxPut "$rigMember" inquiry-rig-late.md ; }
 rigEarly="$( rigMeasure inbox-early 30 8 rigDropEarly --wait-source "inbox:$rigMember" )"
 rigTick="$( rigTickSeconds "$rigScenarioDir/inbox-early.out" )"
-printf '  measured: an inbox item dropped 8s into the wait, woken on in %ss (%s poll rounds), the waited line naming a %s tick\n' "$( rigFieldN "$rigEarly" 1 )" "$( rigFieldN "$rigEarly" 2 )" "$rigTick"
+printf '  measured: an inbox item dropped 8s into the wait, woken on in %ss (%s poll rounds), the waited line naming a %s tick\n' "$( printf '%s' "$rigEarly" | LC_ALL=C cut -d'|' -f1 )" "$( printf '%s' "$rigEarly" | LC_ALL=C cut -d'|' -f2 )" "$rigTick"
 rigAssert "the waited line names a tick, so the cadence below is read from the code and not from this check" "$( [ "$rigTick" = no-tick-named ] && printf unnamed || printf named )" "named"
-rigAssert "an inbox item dropped 8s in is woken on within one tick"  "$( rigAtMost "$( rigFieldN "$rigEarly" 1 )" "$( rigDeadline "$rigTick" )" )" "at-most-$( rigDeadline "$rigTick" )"
-rigAssert "and the call it wakes on is the arrival"              "$( rigFieldN "$rigEarly" 4 )" "WAIT-RESULT: RECEIVED"
+rigAssert "an inbox item dropped 8s in is woken on within one tick"  "$( rigAtMost "$( printf '%s' "$rigEarly" | LC_ALL=C cut -d'|' -f1 )" "$( rigDeadline "$rigTick" )" )" "at-most-$( rigDeadline "$rigTick" )"
+rigAssert "and the call it wakes on is the arrival"              "$( printf '%s' "$rigEarly" | LC_ALL=C cut -d'|' -f4 )" "WAIT-RESULT: RECEIVED"
 rigAssert "the waited line names the tick that woke it"          "$( rigHolds "$rigScenarioDir/inbox-early.out" "poll round(s) at ${rigTick}s tick for local sources" )" "yes"
 rigLate="$( rigMeasure inbox-late 60 40 rigDropLate --wait-source "inbox:$rigMember" )"
-printf '  measured: an inbox item dropped 40s into the wait, woken on in %ss (%s poll rounds)\n' "$( rigFieldN "$rigLate" 1 )" "$( rigFieldN "$rigLate" 2 )"
-rigAssert "an inbox item dropped 40s in is woken on within one tick"   "$( rigAtMost "$( rigFieldN "$rigLate" 1 )" "$( rigDeadline "$rigTick" )" )" "at-most-$( rigDeadline "$rigTick" )"
-rigAssert "and the wait ticks right through it, at the tick the code names, not a poll a minute" "$( rigAtLeast "$( rigFieldN "$rigLate" 2 )" "$( rigRoundsAtLeast 40 "$rigTick" )" )" "at-least-$( rigRoundsAtLeast 40 "$rigTick" )"
+printf '  measured: an inbox item dropped 40s into the wait, woken on in %ss (%s poll rounds)\n' "$( printf '%s' "$rigLate" | LC_ALL=C cut -d'|' -f1 )" "$( printf '%s' "$rigLate" | LC_ALL=C cut -d'|' -f2 )"
+rigAssert "an inbox item dropped 40s in is woken on within one tick"   "$( rigAtMost "$( printf '%s' "$rigLate" | LC_ALL=C cut -d'|' -f1 )" "$( rigDeadline "$rigTick" )" )" "at-most-$( rigDeadline "$rigTick" )"
+rigAssert "and the wait ticks right through it, at the tick the code names, not a poll a minute" "$( rigAtLeast "$( printf '%s' "$rigLate" | LC_ALL=C cut -d'|' -f2 )" "$( rigRoundsAtLeast 40 "$rigTick" )" )" "at-least-$( rigRoundsAtLeast 40 "$rigTick" )"
 
 echo "-- and on an item arriving in a board state it watches --"
 rigStart board
 rigBoardDrops(){ printf -- '---\ntype: task\nowner: %s\n---\n\nRIG-BOARD-ARRIVAL\n' "$rigMember" | rigOwnerBoardPut backlog task-rig-arrival.md ; }
 rigBoard="$( rigMeasure board-late 30 8 rigBoardDrops --wait-source "board:backlog" )"
-printf '  measured: a board item dropped 8s into the wait, woken on in %ss\n' "$( rigFieldN "$rigBoard" 1 )"
-rigAssert "a board item dropped 8s in is woken on within one tick"     "$( rigAtMost "$( rigFieldN "$rigBoard" 1 )" "$( rigDeadline "$rigTick" )" )" "at-most-$( rigDeadline "$rigTick" )"
-rigAssert "and the call it wakes on is the arrival"              "$( rigFieldN "$rigBoard" 4 )" "WAIT-RESULT: RECEIVED"
+printf '  measured: a board item dropped 8s into the wait, woken on in %ss\n' "$( printf '%s' "$rigBoard" | LC_ALL=C cut -d'|' -f1 )"
+rigAssert "a board item dropped 8s in is woken on within one tick"     "$( rigAtMost "$( printf '%s' "$rigBoard" | LC_ALL=C cut -d'|' -f1 )" "$( rigDeadline "$rigTick" )" )" "at-most-$( rigDeadline "$rigTick" )"
+rigAssert "and the call it wakes on is the arrival"              "$( printf '%s' "$rigBoard" | LC_ALL=C cut -d'|' -f4 )" "WAIT-RESULT: RECEIVED"
 
 echo "-- a message a member sends wakes the wait on the send, not on a Slack poll --"
 rigStart send
-## The arrival is the send itself: the coordinator's own operation posts the message (the fake Slack keeps it) and
-## writes the recipient's marker, which is the only thing that can wake the wait before its next look at the
-## thread. The message is then in the thread the wait reads, so the return carries it.
+## The arrival is the send itself: the coordinator's own operation posts the message (the fake Slack keeps it) and writes the recipient's marker, the only thing that can wake the wait before its next look at the thread; the message is then in the thread the wait reads, so the return carries it.
 rigSendArrives(){
-	## The message is on Slack before the member's own send writes the marker -- that order is the whole point:
-	## the marker says "something for you is there", so what it announces must already be there.
+	## The message is on Slack before the member's own send writes the marker, that order being the whole point: the marker says "something for you is there", so what it announces must already be there.
 	rigMessageLands
 	( cd "$rigScenarioDir/ws" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID \
 		MMDAPP="$rigScenarioDir/ws" MDAT_DATA_ROOT="$rigScenarioDir/data" \
 		bash "$rigTool" --slack-send-message --team-member "$rigSender" "$rigMember" "RIG sent while the wait was idle" ) \
 		> "$rigScenarioDir/send.out" 2> "$rigScenarioDir/send.err"
-	rigArrivedAt="$( rigNow )"
+	rigArrivedAt="$( date +%s )"
 }
 rigSend="$( rigMeasure send-arrival 60 20 rigSendArrives \
 	--wait-source "slack:$rigChannel:$rigThread:conversation" --wait-source "wake:$rigMember" --wait-since-utime "$rigFloor" )"
 printf '  measured: a message sent 20s into the wait, woken on in %ss (%s rounds, %s Slack reads)\n' \
-	"$( rigFieldN "$rigSend" 1 )" "$( rigFieldN "$rigSend" 2 )" "$( rigFieldN "$rigSend" 3 )"
+	"$( printf '%s' "$rigSend" | LC_ALL=C cut -d'|' -f1 )" "$( printf '%s' "$rigSend" | LC_ALL=C cut -d'|' -f2 )" "$( printf '%s' "$rigSend" | LC_ALL=C cut -d'|' -f3 )"
 rigAssert "the send operation posted the message"                "$( rigHolds "$rigScenarioDir/send.err" 'SENT_MESSAGE_TS=' )" "yes"
-rigAssert "the send wrote the recipient's wake marker"           "$( rigFieldN "$rigSend" 5 )" "marker-written"
-rigAssert "the marker woke the wait within 2s, not at a Slack poll" "$( rigAtMost "$( rigFieldN "$rigSend" 1 )" 2 )" "at-most-2"
+rigAssert "the send wrote the recipient's wake marker"           "$( printf '%s' "$rigSend" | LC_ALL=C cut -d'|' -f5 )" "marker-written"
+rigAssert "the marker woke the wait within 2s, not at a Slack poll" "$( rigAtMost "$( printf '%s' "$rigSend" | LC_ALL=C cut -d'|' -f1 )" 2 )" "at-most-2"
 rigAssert "and the return carries the message that landed"       "$( rigHolds "$rigScenarioDir/send-arrival.out" 'RIG landed while the wait was idle' )" "yes"
 
 echo "-- the marker is a wake-up and never an arrival of its own --"
 rigStart marker-only
-rigTouchOnce(){ rigWakeTest ; }
-rigOnly="$( rigMeasure marker-alone 6 2 rigTouchOnce --wait-source "wake:$rigMember" )"
-rigAssert "a marker alone is no arrival: the wait times out"     "$( rigFieldN "$rigOnly" 4 )" "WAIT-RESULT: TIMEOUT"
+rigOnly="$( rigMeasure marker-alone 6 2 rigWakeTest --wait-source "wake:$rigMember" )"
+rigAssert "a marker alone is no arrival: the wait times out"     "$( printf '%s' "$rigOnly" | LC_ALL=C cut -d'|' -f4 )" "WAIT-RESULT: TIMEOUT"
 rigAssert "and what it returns holds nothing of the marker"      "$( rigHolds "$rigScenarioDir/marker-alone.out" 'URIGCOORD1' )" "no"
-rigAssert "the marker was written all the same"                  "$( rigFieldN "$rigOnly" 5 )" "marker-written"
+rigAssert "the marker was written all the same"                  "$( printf '%s' "$rigOnly" | LC_ALL=C cut -d'|' -f5 )" "marker-written"
 
 echo "-- the tick is no Slack spin, and the marker brings a costly look forward --"
 rigStart costly
@@ -251,22 +214,17 @@ rigQuiet="$( rigMeasure costly-quiet 12 0 "" "${rigCostlySources[@]}" )"
 : > "$RIG_CURL_LOG"
 rigTouched="$( rigMeasure costly-touched 12 2 rigTouchMany "${rigCostlySources[@]}" )"
 printf '  measured: 12 quiet seconds = %s poll rounds, %s Slack reads; the same with 8 marker touches = %s rounds, %s reads\n' \
-	"$( rigFieldN "$rigQuiet" 2 )" "$( rigFieldN "$rigQuiet" 3 )" "$( rigFieldN "$rigTouched" 2 )" "$( rigFieldN "$rigTouched" 3 )"
-rigAssert "a quiet 12s wait reads Slack no more often than the old gap" "$( rigAtMost "$( rigFieldN "$rigQuiet" 3 )" 4 )" "at-most-4"
-rigAssert "and it ticks many times more often than it reads Slack" "$( rigAtLeast "$( rigFieldN "$rigQuiet" 2 )" "$( rigRoundsAtLeast 12 "$rigTick" )" )" "at-least-$( rigRoundsAtLeast 12 "$rigTick" )"
-## One look per round a marker came in, ahead of the gap: the extra rounds the touches made carry the
-## extra looks, so a marker that woke nothing shows as no extra look at all.
+	"$( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f2 )" "$( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f3 )" "$( printf '%s' "$rigTouched" | LC_ALL=C cut -d'|' -f2 )" "$( printf '%s' "$rigTouched" | LC_ALL=C cut -d'|' -f3 )"
+rigAssert "a quiet 12s wait reads Slack no more often than the old gap" "$( rigAtMost "$( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f3 )" 4 )" "at-most-4"
+rigAssert "and it ticks many times more often than it reads Slack" "$( rigAtLeast "$( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f2 )" "$( rigRoundsAtLeast 12 "$rigTick" )" )" "at-least-$( rigRoundsAtLeast 12 "$rigTick" )"
+## One look per round a marker came in, ahead of the gap: the extra rounds the touches made carry the extra looks, so a marker that woke nothing shows as no extra look at all.
 rigAssert "a marker in a round brings the costly look forward, ahead of the gap" \
-	"$( rigAtLeast "$(( $( rigFieldN "$rigTouched" 3 ) - $( rigFieldN "$rigQuiet" 3 ) ))" "$(( $( rigFieldN "$rigTouched" 2 ) - $( rigFieldN "$rigQuiet" 2 ) ))" )" "at-least-$(( $( rigFieldN "$rigTouched" 2 ) - $( rigFieldN "$rigQuiet" 2 ) ))"
+	"$( rigAtLeast "$(( $( printf '%s' "$rigTouched" | LC_ALL=C cut -d'|' -f3 ) - $( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f3 ) ))" "$(( $( printf '%s' "$rigTouched" | LC_ALL=C cut -d'|' -f2 ) - $( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f2 ) ))" )" "at-least-$(( $( printf '%s' "$rigTouched" | LC_ALL=C cut -d'|' -f2 ) - $( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f2 ) ))"
 rigAssert "and no more than once each: the marker is no permission to spin" \
-	"$( rigAtMost "$( rigFieldN "$rigTouched" 3 )" $(( $( rigFieldN "$rigQuiet" 3 ) + 8 )) )" "at-most-$(( $( rigFieldN "$rigQuiet" 3 ) + 8 ))"
+	"$( rigAtMost "$( printf '%s' "$rigTouched" | LC_ALL=C cut -d'|' -f3 )" $(( $( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f3 ) + 8 )) )" "at-most-$(( $( printf '%s' "$rigQuiet" | LC_ALL=C cut -d'|' -f3 ) + 8 ))"
 
 echo "-- a scan-only watcher is woken on the message, not on the scan's 300 s TTL --"
-## The duty's own wait: the scan the routine declares, and the marker --idle-wait adds, called again and again as
-## the harness calls it. The first call hands over the report and stores its baseline; the message lands 8s into the
-## second call, and what is measured is the time that call takes to return it. Before the scan was woken by the
-## marker the report could only be re-read at the scan's TTL of the table (300s) or at the next call's first round,
-## so this wait ended TIMEOUT and the message was returned five minutes later, on the call after it.
+## The duty's own wait: the scan the routine declares and the marker --idle-wait adds, called again and again as the harness calls it; the first call hands over the report and stores its baseline, the message lands 8s into the second call, and what is measured is the time that call takes to return it.
 rigStart scanwake
 printf 'WAIT_COLLECT_SECONDS=1\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 rigScanSession="rig-scan-wake"
@@ -288,15 +246,15 @@ rigScanWait scan-first
 rigScanWait scan-measured &
 rigScanPid=$!
 sleep 8
-rigScanArrived="$( rigNow )"
+rigScanArrived="$( date +%s )"
 rigScanDrop
 rigWakeTest
 while kill -0 "$rigScanPid" 2>/dev/null ; do
-	[ $(( $( rigNow ) - rigScanArrived )) -lt 300 ] || { kill -TERM "$rigScanPid" 2>/dev/null ; break ; }
+	[ $(( $( date +%s ) - rigScanArrived )) -lt 300 ] || { kill -TERM "$rigScanPid" 2>/dev/null ; break ; }
 	sleep 1
 done
 wait "$rigScanPid" 2>/dev/null || :
-rigScanLatency=$(( $( rigNow ) - rigScanArrived ))
+rigScanLatency=$(( $( date +%s ) - rigScanArrived ))
 printf '  measured: a message sent 8s into a scan-only wait, woken on in %ss\n' "$rigScanLatency"
 rigAssert "the first call reads the scan"                        "$( rigFirstLine "$rigScenarioDir/scan-first.out" )" "WAIT-RESULT: RECEIVED"
 rigAssert "a message wakes a scan-only watcher within 10s, not at the scan's 300s TTL" "$( rigAtMost "$rigScanLatency" 10 )" "at-most-10"
@@ -305,7 +263,7 @@ rigAssert "and the report it wakes on carries the item"          "$( rigHolds "$
 echo
 if [ "$rigFailCount" = "0" ] ; then
 	printf 'OK: %s assertion(s); wake latency measured: inbox at 8s %ss, inbox at 40s %ss, board %ss, send %ss, scan %ss\n' \
-		"$rigPassCount" "$( rigFieldN "$rigEarly" 1 )" "$( rigFieldN "$rigLate" 1 )" "$( rigFieldN "$rigBoard" 1 )" "$( rigFieldN "$rigSend" 1 )" "$rigScanLatency"
+		"$rigPassCount" "$( printf '%s' "$rigEarly" | LC_ALL=C cut -d'|' -f1 )" "$( printf '%s' "$rigLate" | LC_ALL=C cut -d'|' -f1 )" "$( printf '%s' "$rigBoard" | LC_ALL=C cut -d'|' -f1 )" "$( printf '%s' "$rigSend" | LC_ALL=C cut -d'|' -f1 )" "$rigScanLatency"
 	exit 0
 fi
 printf '⛔ WAIT WAKE LATENCY CHECK FAILED: %s of %s assertion(s)\n' "$rigFailCount" "$(( rigPassCount + rigFailCount ))"

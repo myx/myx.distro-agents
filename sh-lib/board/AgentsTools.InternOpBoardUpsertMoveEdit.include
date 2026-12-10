@@ -586,8 +586,8 @@ case "$1" in
 		AgentsHookFire store-changed wake
 
 		## THE JIRA MIRROR IS THIS STEP (AgentsTools.BoardJiraReflect.include): a real move or a create, never a same-state
-		## edit, reflects the item's new state on its issue, and creates the issue where the site holds none. It runs after
-		## the board write and the commit, and it never fails them.
+		## edit, leaves the item and its new state in the kept queue. No site call is made here, so no site fault can slow
+		## this move or fail it. The drain sends the queue, and it runs in the schedule pass.
 		if [ "$isCreate" = "true" ] || [ "$sourcePath" != "$targetPath" ] ; then
 			type AgentsToolsBoardJiraReflect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.BoardJiraReflect.include"
 			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"

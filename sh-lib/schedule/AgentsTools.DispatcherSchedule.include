@@ -1714,6 +1714,32 @@ AgentsToolsScheduleRetestDrain(){
 	return 0
 }
 
+## Starts one detached drain of the board's Jira queue where an entry waits, so the site calls a queue's entries
+## make never hold the pass. The drain takes its own lock, so two of them never send one entry twice.
+AgentsToolsScheduleBoardJiraDrain(){
+	local drainLog="$MMDAPP/.local/agents/schedule/board-jira-reflect.log" drainPid="" drainMonitor
+	[ -z "${agentsScheduleBoardJiraStarted:-}" ] || return 0
+	set -- "$MMDAPP/.local/agents/board-jira-reflect"/*
+	[ -f "${1:-}" ] || return 0
+	mkdir -p "${drainLog%/*}" 2> /dev/null && { printf '' >> "$drainLog" ; } 2> /dev/null || return 0
+	## Own process group and HUP ignored, so the drain outlives the pass.
+	drainMonitor="$BASH_SUBSHELL:$-"
+	set -m
+	(
+		trap '' HUP
+		set +e
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.BoardJiraReflect.include"
+		AgentsToolsBoardJiraReflectDrain
+	) < /dev/null >> "$drainLog" 2>&1 &
+	drainPid="$!"
+	case "$drainMonitor" in 0:*m*) ;; *) set +m ;; esac
+	case "$drainPid" in ''|*[!0123456789]*) printf 'board-jira-drain: the drain could not be started\n' ; return 0 ;; esac
+	disown "$drainPid" 2> /dev/null || :
+	agentsScheduleBoardJiraStarted=yes
+	printf 'board-jira-drain: started the drain of the queue, pid %s\n' "$drainPid"
+	return 0
+}
+
 AgentsToolsScheduleLoop(){ ## [variable name: filled with each step's seconds]
 	agentsSchedulePassNow="$( date +%s )"
 	agentsScheduleStartsRefused=""
@@ -1738,6 +1764,7 @@ AgentsToolsScheduleLoop(){ ## [variable name: filled with each step's seconds]
 	loopAt="$SECONDS" ; AgentsToolsScheduleStartPending ; loopTimes="$loopTimes, start-pending $(( SECONDS - loopAt ))s"
 	loopAt="$SECONDS" ; AgentsToolsScheduleIdleRunsEnd ; loopTimes="$loopTimes, idle-runs $(( SECONDS - loopAt ))s"
 	loopAt="$SECONDS" ; AgentsToolsScheduleRetestDrain ; loopTimes="$loopTimes, retest-drain $(( SECONDS - loopAt ))s"
+	loopAt="$SECONDS" ; AgentsToolsScheduleBoardJiraDrain ; loopTimes="$loopTimes, board-jira-drain $(( SECONDS - loopAt ))s"
 	loopAt="$SECONDS" ; AgentsToolsScheduleSupervision ; loopTimes="$loopTimes, supervision $(( SECONDS - loopAt ))s"
 	loopAt="$SECONDS" ; AgentsToolsScheduleImportantEmergency ; loopTimes="$loopTimes, important-emergency $(( SECONDS - loopAt ))s"
 	loopAt="$SECONDS" ; AgentsToolsScheduleLearningStep ; loopTimes="$loopTimes, learning $(( SECONDS - loopAt ))s"

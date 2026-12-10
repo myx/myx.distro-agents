@@ -55,6 +55,8 @@ printf '# rig armed\n' > "$rigTmp/skills/client-rig/client-rig.armed.md"
 printf -- '---\nname: client-rig\n---\n\n# client-rig, set up in the rig workspace\n' > "$rigTmp/skills/client-rig/SKILL.md"
 printf 'CLIENT_SLACK_USER_TOKEN=rig-user-token-RIGADMIN\nCLIENT_SLACK_WORKSPACE_DOMAIN=rig.slack.invalid\n' > "$rigTmp/ws/.local/.agents/client-rig.agent.env"
 printf -- '---\ntype: contact\ncontact-id: rig-admin\ndisplay-name: Rig Admin\norganisation: rig-org\ntier: tier-admin\nreached-by: client-rig\nslack-id: client-rig:URIGADMIN1\n---\n\n# Contact: rig admin\n\n## Log\n' > "$rigTmp/data/contacts/persons/rig-admin.md"
+printf -- '---\ntype: contact\ncontact-id: rig-projadmin\ndisplay-name: Rig Project Admin\norganisation: rig-org\nscope-tiers: rig-proj=tier-admin\nreached-by: client-rig\nslack-id: client-rig:URIGPROJA\n---\n\n# Contact: rig project admin\n\n## Log\n' > "$rigTmp/data/contacts/persons/rig-projadmin.md"
+printf -- '---\ntype: contact\ncontact-id: rig-prodadmin\ndisplay-name: Rig Product Admin\norganisation: rig-org\nscope-tiers: rig-widget=tier-owner\nreached-by: client-rig\nslack-id: client-rig:URIGPRODO\n---\n\n# Contact: rig product admin\n\n## Log\n' > "$rigTmp/data/contacts/persons/rig-prodadmin.md"
 
 rigPassCount=0
 rigFailCount=0
@@ -96,11 +98,11 @@ rigRecords(){ ## how many readback records the store holds
 ## A row gets its own item, so the readback a row opens belongs to it and to no other row. A refused party is the
 ## party guard's own refusal: its message is counted, and nothing else changed -- no readback, no post, no mark.
 ## A party let through leaves the line unmarked too, since a strike asks before it marks.
-rigRow(){ ## row name, want (refused|taken), the party, the confirming account (- for none), the reason
-	local rowName="$1" rowWant="$2" rowParty="$3" rowBy="$4" rowWhy="$5"
+rigRow(){ ## row name, want (refused|taken), the party, the confirming account (- for none), the reason, [the item's own scope header]
+	local rowName="$1" rowWant="$2" rowParty="$3" rowBy="$4" rowWhy="$5" rowScope="${6:-}"
 	local rowItem="task-20261008T1300Z-rig-party-$rowName" rowText="The rig clause of $rowName stays."
 	local rowLine rowRecords rowGot rowWantGot
-	printf -- '---\ntype: task\nowner: %s\n---\n\n# Rig party %s\n' "$rigMember" "$rowName" | rigOwnerBoardPut running "$rowItem.md"
+	{ printf -- '---\ntype: task\nowner: %s\n' "$rigMember" ; [ -z "$rowScope" ] || printf '%s\n' "$rowScope" ; printf -- '---\n\n# Rig party %s\n' "$rowName" ; } | rigOwnerBoardPut running "$rowItem.md"
 	if [ "$rowBy" = - ] ; then
 		rigToolsOp "write-$rowName" --intern-op-decisions-append "$rigMember" "$rowItem" --kind resolved --text "$rowText"
 	else
@@ -131,8 +133,14 @@ rigAssert "the refusal names the confirmer, the one who may be asked" "$( LC_ALL
 echo "-- rows 3 to 6: the human-owner, a line the human-owner confirmed, a line with no confirmer, a tier-admin contact --"
 rigRow owner taken human-owner URIGOTHER "row3 the clause was withdrawn"
 rigRow ownerline taken human-owner URIGOWNER "row4 the clause was withdrawn"
-rigRow fake taken magic-coordinator - "row5 no one confirmed it"
-rigRow contact taken contact:rig-admin URIGOTHER "row6 the clause was withdrawn by the admin"
+rigRow fake taken human-owner - "row5 no one confirmed it, so it is put to the human-owner"
+rigRow fakeother refused magic-coordinator - "row6 no one confirmed it, and magic-coordinator may not ask it"
+rigRow contact taken contact:rig-admin URIGOTHER "row7 the clause was withdrawn by the admin"
+
+echo "-- rows 8 to 10: a contact's rights are read per project and per product the item names --"
+rigRow projecttaken taken contact:rig-projadmin URIGOTHER "row8 the clause was withdrawn by the project admin" "projects: rig-other, rig-proj"
+rigRow projectelsewhere refused contact:rig-projadmin URIGOTHER "row9 the clause was withdrawn elsewhere" "projects: rig-other"
+rigRow producttaken taken contact:rig-prodadmin URIGOTHER "row10 the clause was withdrawn by the product admin" "products: rig-widget"
 
 echo
 printf 'DECISION_STRIKE_PARTY: %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"

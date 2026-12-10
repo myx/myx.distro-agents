@@ -2,14 +2,15 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.BoardJiraReflect.include -- one board item's state, reflected on its Jira issue in the
-## same step that moved it. Sourced, never run. Functions only. Each function loads what it calls.
+## AgentsTools.BoardJiraReflect.include -- one board item's state, reflected on its Jira issue by a drain that
+## runs outside the board write. Sourced, never run. Functions only. Each function loads what it calls.
 ##
-## THE MIRROR IS A SETTING: the step runs only where REFLECT_MODELS names the jira board half, read at
-## every write, so turning that half off stops it with no other change.
+## THE BOARD WRITE ONLY QUEUES: a real move or a create writes one entry under $MMDAPP/.local/agents/board-jira-reflect,
+## and that path makes no site call, so a site fault can neither slow a move nor fail it. The drain sends the entries
+## in arrival order, and an entry it could not send stays for the next pass.
 ##
-## THE BOARD IS THE RECORD, and a Jira fault never fails the move that already landed. Keeping the two
-## in step is the mirror's own next write, which asks the site first and sends only what differs.
+## THE MIRROR IS A SETTING: the enqueue runs only where REFLECT_MODELS names the jira board half, read at every
+## write, so turning that half off stops it with no other change.
 ##
 ## ONE LABEL IS THE KEY: `magic-item-<item filename>`, lower case and without `.md`, because a Jira
 ## label query folds case (vault record adr-20261120T1520Z-jira-board-issue-to-team-board-item-mapping).
@@ -19,11 +20,12 @@
 ##
 ## EVERY WRITE GOES THROUGH THE GATED FRONT, DistroAgentsAtlassian.fn.sh: an Atlassian write runs
 ## behind that front and nowhere else, so the coordinator-only gate decides it and a refusal is recorded.
+## The member reaches that front in MDAT_SPAWN_AGENT, never as `--team-member`: inside a call whose option
+## front has already run, that flag is taken as the member itself and the bare-name gate refuses it.
 ##
 
 ## The whole label list the issue must end with: every label it holds except any state label, then the
 ## one this state names. Comma separated, in the order the site answered.
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 AgentsToolsBoardJiraLabelsNext(){ ## <current labels> <state label>
 	local nextOut="" nextOne
 	local nextNewline='
@@ -55,110 +57,150 @@ AgentsToolsBoardJiraKeyKeep(){ ## item filename, key
 	return 0
 }
 
+## THE BOARD WRITE'S OWN STEP: one entry for this item, and no site call at all. The entry is named by the
+## item, so a later move of the same item before the next drain replaces it and the drain sends the last state.
 AgentsToolsBoardJiraReflect(){ ## <team-member> <item filename> <board state> [create]
-	local reflectMember="$1" reflectItem="$2" reflectState="$3" reflectIsNew="${4:-}"
+	local reflectMember="$1" reflectItem="$2" reflectState="$3" reflectIsNew="${4:-}" reflectFolder="$MMDAPP/.local/agents/board-jira-reflect" reflectTemp=""
 	case "$reflectState" in ''|*/*|.|..) return 0 ;; esac
-	if [ -z "$reflectItem" ] ; then
-		printf '🙋 WARNING: board-jira-reflect: no item was named, so nothing was mirrored on Jira\n' >&2
-		return 0
-	fi
+	case "$reflectItem" in ''|.|..|*/*) return 0 ;; esac
 	## A console write names no member, and magic-coordinator is the board's only writer, so it is the
 	## identity the site is asked under when the caller's own context names nobody.
-	[ -n "$reflectMember" ] || reflectMember="magic-coordinator"
+	case "$reflectMember" in ''|-*|*/*) reflectMember="magic-coordinator" ;; esac
 	type AgentsToolsReflectModelsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.include"
 	local reflectHalves=""
 	reflectHalves="$( AgentsToolsReflectModelsParse "$( AgentsToolsReflectKeyValue REFLECT_MODELS )" 2> /dev/null )" || return 0
 	[ "${reflectHalves%% *}" = "jira" ] || return 0
-	local reflectProject="$( AgentsToolsReflectKeyValue REFLECT_JIRA_PROJECT )"
-	if [ -z "$reflectProject" ] ; then
-		printf '🙋 WARNING: board-jira-reflect: REFLECT_JIRA_PROJECT is empty, so %s was moved on the board and not on Jira\n' "$reflectItem" >&2
-		return 0
+	mkdir -p "$reflectFolder" 2> /dev/null || return 0
+	## Written beside its place and renamed onto it, so a drain reading the folder never sees half a line.
+	reflectTemp="$( mktemp "$reflectFolder/.entry.XXXXXX" 2> /dev/null )" || return 0
+	printf '%s\t%s\t%s\t%s\n' "$reflectItem" "$reflectState" "$reflectMember" "$reflectIsNew" > "$reflectTemp" 2> /dev/null \
+		&& mv -f "$reflectTemp" "$reflectFolder/$reflectItem" 2> /dev/null || { rm -f "$reflectTemp" 2> /dev/null ; return 0 ; }
+	return 0
+}
+
+## ONE PASS OF THE QUEUE, in arrival order. An entry the site would not take stays where it is, so the next
+## pass sends it again; an entry sent is removed, so a second drain of the same queue sends nothing.
+## The lock is a plain mkdir, so two drains that meet never create one issue twice. Its path is baked into the
+## trap, because a subshell drops its caller's locals before the trap runs.
+AgentsToolsBoardJiraReflectDrain(){ ## --
+	local drainFolder="$MMDAPP/.local/agents/board-jira-reflect" drainEntry
+	(
+		mkdir "$drainFolder/.drain.lock" 2> /dev/null || exit 0
+		trap "rmdir $( printf '%q' "$drainFolder" )/.drain.lock 2> /dev/null || :" EXIT
+		for drainEntry in "$drainFolder"/* ; do
+			[ -f "$drainEntry" ] || continue
+			case "${drainEntry##*/}" in .*) continue ;; esac
+			AgentsToolsBoardJiraReflectSend "$drainEntry" || continue
+			rm -f -- "$drainEntry" 2> /dev/null || :
+		done
+	)
+	return 0
+}
+
+AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now carries this state, else the entry stays
+	local sendItem="" sendState="" sendMember="" sendIsNew=""
+	IFS=$'\t' read -r sendItem sendState sendMember sendIsNew < "$1" || :
+	## The entry's own name is the item, so a line that lost a field still names its subject.
+	[ -n "$sendItem" ] || sendItem="${1##*/}"
+	case "$sendState" in ''|*/*|.|..) return 0 ;; esac
+	case "$sendMember" in ''|-*|*/*) sendMember="magic-coordinator" ;; esac
+	type AgentsToolsReflectModelsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.include"
+	local sendHalves=""
+	sendHalves="$( AgentsToolsReflectModelsParse "$( AgentsToolsReflectKeyValue REFLECT_MODELS )" 2> /dev/null )" || return 0
+	[ "${sendHalves%% *}" = "jira" ] || return 0
+	local sendProject="$( AgentsToolsReflectKeyValue REFLECT_JIRA_PROJECT )"
+	if [ -z "$sendProject" ] ; then
+		printf '🙋 WARNING: board-jira-reflect: REFLECT_JIRA_PROJECT is empty, so %s was moved on the board and not on Jira\n' "$sendItem" >&2
+		return 1
 	fi
-	local reflectFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsAtlassian.fn.sh"
-	local reflectLabel="magic-item-$( printf '%s' "${reflectItem%.md}" | LC_ALL=C awk '{ print tolower($0) ; }' )"
-	local reflectPrefix="${reflectItem%%-*}"
-	local reflectType="Task" reflectStatus="Backlog"
-	case "$reflectPrefix" in
-		project) reflectType="Epic" ;;
-		warning) reflectType="Bug" ;;
-	esac
+	## The state lists are read only here, so the board write's own path never parses them.
+	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+	local sendFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsAtlassian.fn.sh"
+	local sendLabel="magic-item-$( printf '%s' "${sendItem%.md}" | LC_ALL=C awk '{ print tolower($0) ; }' )"
+	local sendPrefix="${sendItem%%-*}"
+	local sendStatus="Backlog"
 	## running and review sit In Progress, and backlog, pending, blocked and parked sit Backlog.
-	case " $agentsBoardWorkStates " in *" $reflectState "*) reflectStatus="In Progress" ;; esac
-	case " $agentsBoardConcludedStates " in *" $reflectState "*) reflectStatus="Done" ;; esac
+	case " $agentsBoardWorkStates " in *" $sendState "*) sendStatus="In Progress" ;; esac
+	case " $agentsBoardConcludedStates " in *" $sendState "*) sendStatus="Done" ;; esac
 	## A KEY THIS INDEX HOLDS IS ASKED FOR DIRECTLY: the issue read happens either way, and the search
 	## runs only for an item whose key is not kept yet.
-	local reflectIndex="$MDAT_DATA_ROOT/atlassian/jira-mirror.index" reflectKeyKept=""
-	[ ! -s "$reflectIndex" ] || reflectKeyKept="$( LC_ALL=C awk -F'\t' -v want="$reflectItem" '$1 == want { print $2 ; exit }' "$reflectIndex" 2> /dev/null )" || :
+	local sendIndex="$MDAT_DATA_ROOT/atlassian/jira-mirror.index" sendKeyKept=""
+	[ ! -s "$sendIndex" ] || sendKeyKept="$( LC_ALL=C awk -F'\t' -v want="$sendItem" '$1 == want { print $2 ; exit }' "$sendIndex" 2> /dev/null )" || :
 	## A NEW ITEM HAS NO ISSUE YET, so its first write goes straight to the create: a search there can
-	## only answer nothing, and it costs a site round-trip on every dispatch the board writes.
-	local reflectFound="" reflectSearchRc=0
-	if [ -z "$reflectKeyKept" ] && [ "$reflectIsNew" != "create" ] ; then
-	reflectFound="$( "$BASH" "$reflectFn" --jira-issue-search --team-member "$reflectMember" \
-		"project = $reflectProject AND labels = \"$reflectLabel\"" --limit 1 2> /dev/null )" || reflectSearchRc=$?
-	if [ "$reflectSearchRc" -ne 0 ] ; then
-		printf '🙋 WARNING: board-jira-reflect: the Jira search for %s failed (rc=%s), so %s was moved on the board and not on Jira\n' "$reflectLabel" "$reflectSearchRc" "$reflectItem" >&2
-		return 0
-	fi
+	## only answer nothing, and it costs a site round-trip.
+	local sendFound="" sendSearchRc=0
+	if [ -z "$sendKeyKept" ] && [ "$sendIsNew" != "create" ] ; then
+		sendFound="$( MDAT_SPAWN_AGENT="$sendMember" "$BASH" "$sendFn" --jira-issue-search \
+			"project = $sendProject AND labels = \"$sendLabel\"" --limit 1 2> /dev/null )" || sendSearchRc=$?
+		if [ "$sendSearchRc" -ne 0 ] ; then
+			printf '🙋 WARNING: board-jira-reflect: the Jira search for %s failed (rc=%s), so %s waits in the queue and is not on Jira yet\n' "$sendLabel" "$sendSearchRc" "$sendItem" >&2
+			return 1
+		fi
 	fi
 	## The table's first real row, of this project: its diagnostic lines all start with `#`.
-	local reflectRow="$( printf '%s\n' "$reflectFound" | LC_ALL=C awk -F'\t' -v proj="$reflectProject" '$1 ~ /^[A-Za-z]/ && index($1, proj "-") == 1 { print $1 "\t" $3 ; exit ; }' )"
-	local reflectKey="$reflectKeyKept" reflectStatusNow="" reflectSaid="" reflectRc=0
-	if [ -n "$reflectKeyKept" ] ; then
-		:
-	elif [ -n "$reflectRow" ] ; then
-		reflectKey="${reflectRow%%$'\t'*}"
-		reflectStatusNow="${reflectRow#*$'\t'}"
+	local sendRow="$( printf '%s\n' "$sendFound" | LC_ALL=C awk -F'\t' -v proj="$sendProject" '$1 ~ /^[A-Za-z]/ && index($1, proj "-") == 1 { print $1 "\t" $3 ; exit ; }' )"
+	local sendKey="$sendKeyKept" sendStatusNow="" sendHave="" sendWant="" sendFields="" sendRaw="" sendStatusHave="" sendSaid="" sendRc=0
+	if [ -z "$sendKeyKept" ] && [ -n "$sendRow" ] ; then
+		sendKey="${sendRow%%$'\t'*}"
+		sendStatusNow="${sendRow#*$'\t'}"
 	fi
-	if [ -n "$reflectKey" ] && [ -z "$reflectKeyKept" ] ; then
-		AgentsToolsBoardJiraKeyKeep "$reflectItem" "$reflectKey" || :
+	if [ -n "$sendKey" ] && [ -z "$sendKeyKept" ] ; then
+		AgentsToolsBoardJiraKeyKeep "$sendItem" "$sendKey" || :
 	fi
-	if [ -z "$reflectKey" ] ; then
-		local reflectFields="$( AgentsToolsBoardJiraLabelsJson "magic-type-$reflectPrefix,$reflectLabel,magic-state-$reflectState" )"
+	if [ -z "$sendKey" ] ; then
+		local sendType="Task"
+		case "$sendPrefix" in
+			project) sendType="Epic" ;;
+			warning) sendType="Bug" ;;
+		esac
+		sendFields="$( AgentsToolsBoardJiraLabelsJson "magic-type-$sendPrefix,$sendLabel,magic-state-$sendState" )"
 		## The key is on stdout and the site's own words are on stderr, so each is read where it lands.
-		reflectSaid="$( "$BASH" "$reflectFn" --jira-issue-create --team-member "$reflectMember" --project "$reflectProject" --issuetype "$reflectType" \
-			--summary "${reflectItem%.md}" --fields-json "$reflectFields" 2> /dev/null )" || reflectRc=$?
-		reflectKey="$( printf '%s\n' "$reflectSaid" | LC_ALL=C awk -v path=key -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
-		if [ "$reflectRc" -ne 0 ] || [ -z "$reflectKey" ] ; then
-			printf '🙋 WARNING: board-jira-reflect: creating the issue for %s failed (rc=%s), so it was moved on the board and not on Jira\n' "$reflectItem" "$reflectRc" >&2
-			return 0
+		sendSaid="$( MDAT_SPAWN_AGENT="$sendMember" "$BASH" "$sendFn" --jira-issue-create --project "$sendProject" --issuetype "$sendType" \
+			--summary "${sendItem%.md}" --fields-json "$sendFields" 2> /dev/null )" || sendRc=$?
+		sendKey="$( printf '%s\n' "$sendSaid" | LC_ALL=C awk -v path=key -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+		if [ "$sendRc" -ne 0 ] || [ -z "$sendKey" ] ; then
+			printf '🙋 WARNING: board-jira-reflect: creating the issue for %s failed (rc=%s), so it waits in the queue and is not on Jira yet\n' "$sendItem" "$sendRc" >&2
+			return 1
 		fi
-		printf '# board-jira-reflect: %s created for %s in state %s\n' "$reflectKey" "$reflectItem" "$reflectState" >&2
-		AgentsToolsBoardJiraKeyKeep "$reflectItem" "$reflectKey" || :
+		printf '# board-jira-reflect: %s created for %s in state %s\n' "$sendKey" "$sendItem" "$sendState" >&2
+		AgentsToolsBoardJiraKeyKeep "$sendItem" "$sendKey" || :
 		## A new issue starts in Backlog, so any other status follows at once by a transition of the status alone.
-		[ "$reflectStatus" != "Backlog" ] || return 0
-		reflectSaid="$( "$BASH" "$reflectFn" --jira-issue-transition --team-member "$reflectMember" "$reflectKey" --to-status "$reflectStatus" 2>&1 )" || reflectRc=$?
-		[ "$reflectRc" -eq 0 ] || printf '🙋 WARNING: board-jira-reflect: %s was created as %s and not moved to %s: %s\n' "$reflectItem" "$reflectKey" "$reflectStatus" "$reflectSaid" >&2
+		[ "$sendStatus" != "Backlog" ] || return 0
+		sendSaid="$( MDAT_SPAWN_AGENT="$sendMember" "$BASH" "$sendFn" --jira-issue-transition "$sendKey" --to-status "$sendStatus" 2>&1 )" || sendRc=$?
+		if [ "$sendRc" -ne 0 ] ; then
+			printf '🙋 WARNING: board-jira-reflect: %s was created as %s and not moved to %s: %s\n' "$sendItem" "$sendKey" "$sendStatus" "$sendSaid" >&2
+			return 1
+		fi
 		return 0
 	fi
-	local reflectHave="" reflectWant="" reflectFields="" reflectRaw="" reflectStatusHave=""
 	## `--format raw` puts the whole issue body on stdout; the other formats put a human line on stderr. One read
 	## answers the labels and the status, so a move that leaves the status as it is sends no transition.
-	reflectRaw="$( "$BASH" "$reflectFn" --jira-issue-read --team-member "$reflectMember" "$reflectKey" --format raw 2> /dev/null )" || :
-	reflectHave="$( printf '%s' "$reflectRaw" \
+	sendRaw="$( MDAT_SPAWN_AGENT="$sendMember" "$BASH" "$sendFn" --jira-issue-read "$sendKey" --format raw 2> /dev/null )" || :
+	sendHave="$( printf '%s' "$sendRaw" \
 		| LC_ALL=C awk -v path=fields.labels -v raw=1 -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null \
-		| LC_ALL=C sed -e 's/^\[//' -e 's/\]$//' -e 's/"//g' -e 's/, */,/g' )" || reflectHave=""
-	reflectStatusHave="$( printf '%s' "$reflectRaw" \
-		| LC_ALL=C awk -v path=fields.status.name -v raw=1 -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || reflectStatusHave=""
-	reflectWant="$( AgentsToolsBoardJiraLabelsNext "$reflectHave" "magic-state-$reflectState" )"
-	if [ "$reflectHave" = "$reflectWant" ] && [ "${reflectStatusHave:-$reflectStatusNow}" = "$reflectStatus" ] ; then
+		| LC_ALL=C sed -e 's/^\[//' -e 's/\]$//' -e 's/"//g' -e 's/, */,/g' )" || sendHave=""
+	sendStatusHave="$( printf '%s' "$sendRaw" \
+		| LC_ALL=C awk -v path=fields.status.name -v raw=1 -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || sendStatusHave=""
+	sendWant="$( AgentsToolsBoardJiraLabelsNext "$sendHave" "magic-state-$sendState" )"
+	if [ "$sendHave" = "$sendWant" ] && [ "${sendStatusHave:-$sendStatusNow}" = "$sendStatus" ] ; then
 		return 0
 	fi
-	reflectFields="$( AgentsToolsBoardJiraLabelsJson "$reflectWant" )"
+	sendFields="$( AgentsToolsBoardJiraLabelsJson "$sendWant" )"
 	## The status moves alone, since Jira refuses a field the transition's screen does not carry. The labels follow in an update.
 	## The status the issue read shows decides it: a move inside one status bucket (pending, blocked and parked all
 	## sit Backlog; running and review sit In Progress) would otherwise pay a transition that changes nothing.
-	if [ -z "$reflectStatusHave" ] && [ -z "$reflectStatusNow" ] ; then
+	if [ -z "$sendStatusHave" ] && [ -z "$sendStatusNow" ] ; then
 		:
-	elif [ "${reflectStatusHave:-$reflectStatusNow}" != "$reflectStatus" ] ; then
-		reflectSaid="$( "$BASH" "$reflectFn" --jira-issue-transition --team-member "$reflectMember" "$reflectKey" --to-status "$reflectStatus" 2>&1 )" || reflectRc=$?
+	elif [ "${sendStatusHave:-$sendStatusNow}" != "$sendStatus" ] ; then
+		sendSaid="$( MDAT_SPAWN_AGENT="$sendMember" "$BASH" "$sendFn" --jira-issue-transition "$sendKey" --to-status "$sendStatus" 2>&1 )" || sendRc=$?
 	fi
-	if [ "$reflectRc" -eq 0 ] && [ "$reflectHave" != "$reflectWant" ] ; then
-		reflectSaid="$( "$BASH" "$reflectFn" --jira-issue-update --team-member "$reflectMember" "$reflectKey" --fields-json "$reflectFields" 2>&1 )" || reflectRc=$?
+	if [ "$sendRc" -eq 0 ] && [ "$sendHave" != "$sendWant" ] ; then
+		sendSaid="$( MDAT_SPAWN_AGENT="$sendMember" "$BASH" "$sendFn" --jira-issue-update "$sendKey" --fields-json "$sendFields" 2>&1 )" || sendRc=$?
 	fi
-	if [ "$reflectRc" -ne 0 ] ; then
-		printf '🙋 WARNING: board-jira-reflect: %s was moved to %s on the board and its issue %s was not: %s\n' "$reflectItem" "$reflectState" "$reflectKey" "$reflectSaid" >&2
-		return 0
+	if [ "$sendRc" -ne 0 ] ; then
+		printf '🙋 WARNING: board-jira-reflect: %s was moved to %s on the board and its issue %s was not: %s\n' "$sendItem" "$sendState" "$sendKey" "$sendSaid" >&2
+		return 1
 	fi
-	printf '# board-jira-reflect: %s %s -> %s (%s)\n' "$reflectKey" "${reflectStatusHave:-${reflectStatusNow:--}}" "$reflectStatus" "$reflectState" >&2
+	printf '# board-jira-reflect: %s %s -> %s (%s)\n' "$sendKey" "${sendStatusHave:-${sendStatusNow:--}}" "$sendStatus" "$sendState" >&2
 	return 0
 }

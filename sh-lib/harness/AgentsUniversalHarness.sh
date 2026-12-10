@@ -1605,14 +1605,16 @@ while : ; do
 
 	## An answer the provider gave clears the rig's refusal-for-money mark (AgentsHarnessRefusalKeep): the provider answers again, so the schedule may start.
 	AgentsHarnessRefusalClear
-	## The closing round's text is the answer; its tool calls never run, and a failure reaching it exits as any round does.
+	## The closing round's text is the answer; its tool calls never run, and an empty one falls through below as any round does.
 	if [ "$harnessClosingRound" = "1" ] ; then
 		harnessFinal="$( AgentsWireFinalContent )"
-		[ -z "$harnessFinal" ] || AgentsHarnessEmitAnswer "$harnessFinal"
-		AgentsHarnessContextReply
-		type AgentsTranscriptHarnessFinal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
-		AgentsTranscriptHarnessFinal "$harnessFinal" || :
-		exit 3
+		if [ -n "$harnessFinal" ] ; then
+			AgentsHarnessEmitAnswer "$harnessFinal"
+			AgentsHarnessContextReply
+			type AgentsTranscriptHarnessFinal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
+			AgentsTranscriptHarnessFinal "$harnessFinal" || :
+			exit 3
+		fi
 	fi
 
 	if [ "$harnessSummariseRound" = "1" ] ; then
@@ -1648,7 +1650,9 @@ while : ; do
 		continue
 	fi
 
-	harnessToolCount="$( AgentsWireToolCallCount )"
+	## A closing round's calls never run, so its count is settled here rather than read from the answer.
+	harnessToolCount=0
+	[ "$harnessClosingRound" = "1" ] || harnessToolCount="$( AgentsWireToolCallCount )"
 
 	if [ "$harnessToolCount" -eq 0 ] 2>/dev/null ; then
 		harnessFinal="$( AgentsWireFinalContent )"

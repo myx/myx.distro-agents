@@ -285,6 +285,32 @@ rigWire="$rigWireWas" ; rigEndpoint="$rigEndpointWas" ; rigExtraHeaders="$rigHea
 rigModelLight="$rigLightWas" ; rigModelMain="$rigMainWas"
 rigOutLight="" ; rigOutMain=""
 
+echo "-- 6. a closing round the provider ends empty at the limit is continued, never kept empty --"
+rigStart limit-closing-round
+rigTool 1
+rigEmptyAtLimit 2
+rigText 3 RIG-CLOSING-MARKER
+rigRun "$rigMember" MDAT_SPAWN_SANDBOX_ROOT="$rigDir/sandbox" MDAT_HARNESS_MAX_ROUNDS=1
+rigAssert "the closing answer is the result"                           "$( cat "$rigDir/out" )" RIG-CLOSING-MARKER
+rigAssert "three requests: a tool round, the cut, the closing answer"  "$rigRoundCount" 3
+rigAssert "the cut is said once"                                       "$( rigCount "$rigDir/err" 'CUT:' )" 1
+rigAssert "the closing empty answer is not ended refused"              "$( rigPresent "$rigDir/sandbox/$rigSession.refused" )" no
+rigVerdict "an empty answer at the limit in the closing round is continued"
+
+echo "-- 7. the control: two of them in a row at the closing round stop the run with the cause --"
+rigStart limit-closing-round-twice
+rigTool 1
+rigEmptyAtLimit 2
+rigEmptyAtLimit 3
+rigText 4 RIG-SHOULD-NEVER-BE-ASKED
+rigRun "$rigMember" MDAT_SPAWN_SANDBOX_ROOT="$rigDir/sandbox" MDAT_HARNESS_MAX_ROUNDS=1
+rigAssert "the run ends"                                               "$rigRunStatus" 1
+rigAssert "three requests, and no fourth"                              "$rigRoundCount" 3
+rigAssert "nothing is printed as an answer"                            "$( cat "$rigDir/out" )" ""
+rigAssert "the cause is kept beside the run record"                    "$( rigPresent "$rigDir/sandbox/$rigSession.refused" )" yes
+rigAssert "and names the output limit"                                 "$( rigHolds "$rigDir/sandbox/$rigSession.refused" 'length' )" yes
+rigVerdict "two empty answers at the limit in the closing round stop the run"
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ LENGTH LIMIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s) in $rigScenarioCount scenario(s)" >&2 ; exit 1
 fi

@@ -1,33 +1,17 @@
 #!/usr/bin/env bash
-## Behavioural check on the list of the manager screen and on what a key does (sh-lib/manager/LocalManagerScreen.py), run
-## rather than read, through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py): each
-## case feeds keys and reads the screen and the state back as text. Held: the root holds its sections in the order the first case names,
-## a spacer between their groups, the last one selected; Enter
-## dives into a row, the first row below the root goes up, and so does Backspace from any row, back onto the row that was
-## dived into; in the list Right pages down as PageDown does, and Left pages up, on the first row it stays in the level and never climbs, and at the root does nothing more,
-## and neither dives; inside `Magic-Team (Agents)` the first item is `Activity` and `Launchpad` stands after it, a level of its own; Up and Down stop at the
-## first and at the last row and never wrap; PageDown and PageUp move the selection by the height of the pane, and
-## the rows in view with it; Tab moves the focus, and the same keys then scroll the left pane while the selection of
-## the list stays; `a` switches all and active only while the list has the focus; rows that come again in another
-## order keep the selection on the same item, and where that item is gone the selection takes the row at its place;
-## `q` quits; each key of an
-## action goes to the handler of that action, with the row that is selected, or says that it is not built; and the
-## status line names the keys that act on the selected row, once their handlers are built, the left pane none of its own.
+## Behavioural check on the list of the manager screen and on what a key does (sh-lib/manager/LocalManagerScreen.py), run through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py): each case feeds keys and reads the screen and the state back as text.
+## Held: the root, Enter, the row that goes up and Backspace, Left and Right paging, Launchpad as a level, Up and Down stopping at the ends, PageDown and PageUp, Tab and the left pane scrolling, `a` all or active, rows that come again keeping the selection, `q`, the keys of the actions and the status line naming them.
 ## Offline: nothing of the tooling is called.
-## A spacer stands between the groups of the roots, and the left pane has no `keys:` line (the status line names those keys), so its content takes its last line too.
-## `Magic-Team (Agents)` holds `.. activity launch team teamdata routines`, so Activity stands first and Launchpad after it; Pending Questions is a root alone.
-## The key `a` (all or only the active) is not offered in the lists of Activity, as it has nothing to take: not in the status line, and not in the menu View.
-## The status line of a session names the send-message key too, `M Message`, between `k Kill` and `u Read`.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+for rigScreen in "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py ; do break ; done
 rigDriver="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
-rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
+command -v python3 > /dev/null || rigRefuse "no python3 on PATH"
 
 rigPassCount=0
 rigFailCount=0
@@ -39,10 +23,10 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigScript(){ ## the commands of the driver on standard input; what it printed is kept in rigOut
-	rigOut="$( "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
+	rigOut="$( python3 -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
 }
 
 echo "-- the root --"
@@ -130,8 +114,8 @@ keys DOWN DOWN
 get still
 RIGSCRIPT
 rigAssert "Up on the first row stays there"                          "$( rigVal top.index )" 0
-rigAssert "Down, pressed more times than the root has rows, reaches the last row" "$( [ "$( rigVal last.index )" = "$(( $( rigVal last.rows ) - 1 ))" ] && echo last ) $( rigVal last.selected )" "last manuals"
-rigAssert "Down on the last row stays there, and does not wrap"      "$( [ "$( rigVal still.index )" = "$( rigVal last.index )" ] && echo there ) $( rigVal still.selected )" "there manuals"
+rigAssert "Down, pressed more times than the root has rows, reaches the last row" "$( [ "$( rigVal last.index )" != "$(( $( rigVal last.rows ) - 1 ))" ] || echo last ) $( rigVal last.selected )" "last manuals"
+rigAssert "Down on the last row stays there, and does not wrap"      "$( [ "$( rigVal still.index )" != "$( rigVal last.index )" ] || echo there ) $( rigVal still.selected )" "there manuals"
 
 echo "-- PageDown and PageUp, a hundred rows in a pane of twenty lines --"
 rigScript <<'RIGSCRIPT'
@@ -186,9 +170,9 @@ get h
 keys LEFT
 get i
 RIGSCRIPT
-lrSteps="[$( rigVal b.index ) $( rigVal b.top )][$( rigVal c.index ) $( rigVal c.top )][$( rigVal d.index ) $( rigVal d.top )][$( rigVal e.index ) $( rigVal e.top )][$( rigVal f.index ) $( rigVal f.top )]"
-lrPaths="[$( rigVal b.path )][$( rigVal c.path )][$( rigVal d.path )][$( rigVal e.path )][$( rigVal f.path )]"
-lrGone="[$( rigVal g.path )] $( rigVal g.selected ) [$( rigVal h.path )] $( rigVal h.selected ) [$( rigVal i.path )] $( rigVal i.selected ) $( rigVal i.focus ) [$( rigVal i.notice )]"
+rigRightLeftSteps="[$( rigVal b.index ) $( rigVal b.top )][$( rigVal c.index ) $( rigVal c.top )][$( rigVal d.index ) $( rigVal d.top )][$( rigVal e.index ) $( rigVal e.top )][$( rigVal f.index ) $( rigVal f.top )]"
+rigRightLeftPaths="[$( rigVal b.path )][$( rigVal c.path )][$( rigVal d.path )][$( rigVal e.path )][$( rigVal f.path )]"
+rigRightLeftGone="[$( rigVal g.path )] $( rigVal g.selected ) [$( rigVal h.path )] $( rigVal h.selected ) [$( rigVal i.path )] $( rigVal i.selected ) $( rigVal i.focus ) [$( rigVal i.notice )]"
 rigScript <<'RIGSCRIPT'
 size 120 23
 root dashboard
@@ -205,9 +189,9 @@ get e
 keys PGUP
 get f
 RIGSCRIPT
-rigAssert "Right pages down, Left in the middle pages up, and Left short of the first row ends on it, all in the level" "$lrSteps $lrPaths" "[19 19][38 38][21 19][2 0][0 0] [pending][pending][pending][pending][pending]"
-rigAssert "each exactly as PageDown and PageUp do"                   "$lrSteps" "[$( rigVal b.index ) $( rigVal b.top )][$( rigVal c.index ) $( rigVal c.top )][$( rigVal d.index ) $( rigVal d.top )][$( rigVal e.index ) $( rigVal e.top )][$( rigVal f.index ) $( rigVal f.top )]"
-rigAssert "Left never climbs: on the first row it stays in the level, the keys stay in the list, and no notice is given" "$lrGone" "[pending] .. [pending] .. [pending] .. list []"
+rigAssert "Right pages down, Left in the middle pages up, and Left short of the first row ends on it, all in the level" "$rigRightLeftSteps $rigRightLeftPaths" "[19 19][38 38][21 19][2 0][0 0] [pending][pending][pending][pending][pending]"
+rigAssert "each exactly as PageDown and PageUp do"                   "$rigRightLeftSteps" "[$( rigVal b.index ) $( rigVal b.top )][$( rigVal c.index ) $( rigVal c.top )][$( rigVal d.index ) $( rigVal d.top )][$( rigVal e.index ) $( rigVal e.top )][$( rigVal f.index ) $( rigVal f.top )]"
+rigAssert "Left never climbs: on the first row it stays in the level, the keys stay in the list, and no notice is given" "$rigRightLeftGone" "[pending] .. [pending] .. [pending] .. list []"
 
 echo "-- Right opens nothing, Backspace goes up from any row, Enter goes down --"
 rigScript <<'RIGSCRIPT'

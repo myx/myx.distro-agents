@@ -1,23 +1,6 @@
 #!/usr/bin/env bash
-## The guard over how the package names bash. A script whose first line names bash by a fixed path cannot be
-## started where bash is kept elsewhere (FreeBSD: /usr/local/bin/bash): the client or the harness that starts
-## such a hook gets status 126, "bad interpreter", and reads that as a refusal. Held here:
-##   1. First lines. No file of the package starts with a line that names bash by a path. A bash script starts
-##      `#!/usr/bin/env bash`, which finds bash on the PATH on every system the tooling runs on (macOS, Linux,
-##      FreeBSD). `#!/bin/sh` is right as it is.
-##   2. Literals. No line of the code (sh-lib, sh-scripts, sh-test, builders, vscode; the *.md texts and comment
-##      lines are not read) holds a fixed path to bash, /bin/bash or any other. The few that stand are on the one
-##      list below, each with its reason. A new one fails this check, and so does a line of the list that the
-##      code no longer holds as often as it says.
-##   3. Starts by path. The tooling's own bash code (sh-lib, sh-scripts, builders) starts the tool script with
-##      the bash it runs in, `"$BASH" <script> ...`, never by the script's path alone, which leans on the
-##      script's first line and on a bash on the PATH of whoever started the tooling. Read here: the tool script
-##      as a command word, with an option or "$@" after it, named by its path or by a variable that an
-##      assignment of the tooling gives that path ("$grantTools" --...). A start of another script, the console
-##      or the harness, cannot be told from an argument by its text and is not read by this section;
-##      AgentsBashPathProofCheck runs the hooks and the console that way.
-## Red: a hook of sh-lib/client-hooks that starts with a fixed path to bash fails section 1; a fixed path to bash
-## in a line of sh-lib fails section 2; the tool script started by its path alone in sh-lib fails section 3.
+## The guard over how the package names bash: a script whose first line names bash by a fixed path cannot be started where bash is kept elsewhere (FreeBSD: /usr/local/bin/bash), since the client or harness that starts such a hook gets status 126, "bad interpreter", and reads that as a refusal.
+## Held: no file of the package starts with a line that names bash by a path (a bash script starts `#!/usr/bin/env bash`, `#!/bin/sh` is right as it is); no line of the code (sh-lib, sh-scripts, sh-test, builders, vscode; not the *.md texts or comment lines) holds a fixed path to bash except the few on the one list below, each with its reason, and a new one fails, as does a list line the code no longer holds as often as it says; the tooling's own bash code (sh-lib, sh-scripts, builders) starts the tool script with the bash it runs in, `"$BASH" <script> ...`, never by the script's path alone (read here: the tool script as a command word with an option or "$@" after it, named by its path or by a variable that an assignment of the tooling gives that path; a start of another script, the console or the harness cannot be told from an argument by its text, and AgentsBashPathProofCheck runs the hooks and the console that way).
 ## Offline: reads the files of the package and nothing else.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -55,8 +38,7 @@ rigFirstLines(){ ## the files on stdin, one a line, read from the current direct
 	done
 }
 
-## The list of literals. One line a place: file, under the package|how many times it stands there|the text that
-## holds the fixed path|the reason it is left.
+## The list of literals, one line a place: file, under the package|how many times it stands there|the text that holds the fixed path|the reason it is left.
 rigLiteralList(){
 	printf '%s\n' \
 		'sh-test/session/AgentsAdvanceInputScanStatesCheck.test.sh|1|rigDlBash=/bin/bash|the old bash a system keeps at that one path (macOS: 3.2), which is what that row of the check is about; where no bash is there, the bash the check runs in stands in for it on the same line' \
@@ -70,11 +52,7 @@ rigStartList(){
 		'sh-lib/manager/AgentsConsoleShellScript.template.sh|1|DistroAgentsTools(){ "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }|the name by which a command of the member reaches the tooling: its body runs in whatever shell that command runs in, where BASH may name a shell in sh mode or nothing at all, so it starts the script by its path and its first line finds bash' \
 		'sh-lib/harness/AgentsUniversalHarness.sh|1|DistroAgentsTools(){ "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }|the name by which a command of the member reaches the tooling, exported to the shells its commands run in: its body runs in whatever shell that is, where BASH may name a shell in sh mode or nothing at all, so it starts the script by its path and its first line finds bash'
 }
-## The reader of the code. mode literal: a fixed path to bash, a word that starts with / and ends in /bash and is
-## not the tail of a longer word or of an expansion ("$rigBin/bash" is no fixed path). mode start: the tool script
-## as a command word, an option or "$@" after it, with no "$BASH" before the word: named by its path, or by one
-## of the variables that hold that path (rigGuardNames, which rigToolNames reads out of the files). What the
-## list holds for the file is taken out of the line first; what is left and is still one is not on the list.
+## The reader of the code. mode literal: a fixed path to bash, a word that starts with / and ends in /bash and is not the tail of a longer word or of an expansion ("$rigBin/bash" is no fixed path); mode start: the tool script as a command word, an option or "$@" after it, with no "$BASH" before the word, named by its path or by one of the variables that hold that path (rigGuardNames, read out of the files by rigToolNames); what the list holds for the file is taken out of the line first, and what is left and is still one is not on the list.
 rigToolNames(){ ## the files -- the variables an assignment gives the path of the tool script, a space between them
 	cat "$@" | LC_ALL=C grep -o -E '[A-Za-z_][A-Za-z0-9_]*="[^"]*/sh-scripts/DistroAgentsTools\.fn\.sh"' | LC_ALL=C sed 's/=.*//' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' '
 }
@@ -82,37 +60,37 @@ rigGuardNames=""
 rigGuard(){ ## mode, list file, then the files -- a reader that could not read says so, and never reads as nothing found
 	local guardMode="$1" ; shift
 	LC_ALL=C awk -F'|' -v guardMode="$guardMode" -v guardNames="$rigGuardNames" '
-		function guardLiteral( text ) {
-			return ( text ~ "(^|[^A-Za-z0-9_.$}/-])(/[A-Za-z0-9_.-]+)+/bash([^A-Za-z0-9_.-]|$)" ) ;
+		function guardLiteral( literalText ) {
+			return ( literalText ~ "(^|[^A-Za-z0-9_.$}/-])(/[A-Za-z0-9_.-]+)+/bash([^A-Za-z0-9_.-]|$)" ) ;
 		}
-		function guardStart( text,    wordEnd, at, rest, pre, quoteAt ) {
+		function guardStart( startText,    wordEnd, hitAt, hitRest, hitPre, quoteAt ) {
 			wordEnd = "/sh-scripts/DistroAgentsTools.fn.sh\" " ;
-			while ( ( at = index( text, wordEnd ) ) > 0 ) {
-				pre = substr( text, 1, at - 1 ) ;
-				rest = substr( text, at + length( wordEnd ) ) ;
-				text = rest ;
-				if ( index( rest, "--" ) != 1 && index( rest, "\"$@\"" ) != 1 ) { continue ; }
-				quoteAt = length( pre ) ;
-				while ( quoteAt > 0 && substr( pre, quoteAt, 1 ) != "\"" ) { quoteAt-- ; }
-				if ( quoteAt < 9 || substr( pre, quoteAt - 8, 8 ) != "\"$BASH\" " ) { return 1 ; }
+			while ( ( hitAt = index( startText, wordEnd ) ) > 0 ) {
+				hitPre = substr( startText, 1, hitAt - 1 ) ;
+				hitRest = substr( startText, hitAt + length( wordEnd ) ) ;
+				startText = hitRest ;
+				if ( index( hitRest, "--" ) != 1 && index( hitRest, "\"$@\"" ) != 1 ) { continue ; }
+				quoteAt = length( hitPre ) ;
+				while ( quoteAt > 0 && substr( hitPre, quoteAt, 1 ) != "\"" ) { quoteAt-- ; }
+				if ( quoteAt < 9 || substr( hitPre, quoteAt - 8, 8 ) != "\"$BASH\" " ) { return 1 ; }
 			}
 			return 0 ;
 		}
-		function guardNamedStart( text,    nameAt, word, at, rest, pre ) {
+		function guardNamedStart( namedText,    nameAt, nameWord, hitAt, hitRest, hitPre ) {
 			for ( nameAt = 1 ; nameAt <= guardNameTotal ; nameAt++ ) {
-				word = "\"$" guardName[nameAt] "\" " ;
-				rest = text ;
-				while ( ( at = index( rest, word ) ) > 0 ) {
-					pre = substr( rest, 1, at - 1 ) ;
-					rest = substr( rest, at + length( word ) ) ;
-					if ( index( rest, "--" ) != 1 && index( rest, "\"$@\"" ) != 1 ) { continue ; }
-					if ( length( pre ) < 8 || substr( pre, length( pre ) - 7 ) != "\"$BASH\" " ) { return 1 ; }
+				nameWord = "\"$" guardName[nameAt] "\" " ;
+				hitRest = namedText ;
+				while ( ( hitAt = index( hitRest, nameWord ) ) > 0 ) {
+					hitPre = substr( hitRest, 1, hitAt - 1 ) ;
+					hitRest = substr( hitRest, hitAt + length( nameWord ) ) ;
+					if ( index( hitRest, "--" ) != 1 && index( hitRest, "\"$@\"" ) != 1 ) { continue ; }
+					if ( length( hitPre ) < 8 || substr( hitPre, length( hitPre ) - 7 ) != "\"$BASH\" " ) { return 1 ; }
 				}
 			}
 			return 0 ;
 		}
-		function guardNamed( text,    nameAt ) {
-			for ( nameAt = 1 ; nameAt <= guardNameTotal ; nameAt++ ) { if ( index( text, "\"$" guardName[nameAt] "\"" ) ) { return 1 ; } ; }
+		function guardNamed( namedLine,    nameAt ) {
+			for ( nameAt = 1 ; nameAt <= guardNameTotal ; nameAt++ ) { if ( index( namedLine, "\"$" guardName[nameAt] "\"" ) ) { return 1 ; } ; }
 			return 0 ;
 		}
 		BEGIN { guardNameTotal = split( guardNames, guardName, " " ) ; }
@@ -150,39 +128,39 @@ rigGuard(){ ## mode, list file, then the files -- a reader that could not read s
 case "$0" in */*) rigSelf="$( cd "${0%/*}" && pwd -P )/${0##*/}" ;; *) rigSelf="$( pwd -P )/$0" ;; esac
 rigSelf="${rigSelf#"$( cd "$rigPackage" && pwd -P )"/}"
 
-echo "-- 1. first lines: no file of the package names bash by a path --"
+echo "-- first lines: no file of the package names bash by a path --"
 ( cd "$rigPackage" && find . -type f ! -path './.git/*' | LC_ALL=C sed 's|^\./||' | LC_ALL=C sort ) > "$rigTmp/all.files"
 rigAssert "control: the files of the package are read, the hooks, the tool script, the console template, the builders and the checks among them" \
-	"$( [ "$( wc -l < "$rigTmp/all.files" | LC_ALL=C tr -d ' ' )" -ge 600 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'sh-lib/client-hooks/deny-memory-md-read.sh' -e 'sh-scripts/DistroAgentsTools.fn.sh' -e 'sh-lib/manager/AgentsConsoleShellScript.template.sh' -e 'builders/source-prepare/1201-agents-indices.sh' -e 'sh-test/AgentsRunTests.sh' -e 'sh-test/check-fixtures/AgentsHarnessHooks.legacy.sh' "$rigTmp/all.files" || : )" "many 6"
+	"$( [ "$( LC_ALL=C wc -l < "$rigTmp/all.files" | LC_ALL=C tr -d ' ' )" -ge 600 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'sh-lib/client-hooks/deny-memory-md-read.sh' -e 'sh-scripts/DistroAgentsTools.fn.sh' -e 'sh-lib/manager/AgentsConsoleShellScript.template.sh' -e 'builders/source-prepare/1201-agents-indices.sh' -e 'sh-test/AgentsRunTests.sh' -e 'sh-test/check-fixtures/AgentsHarnessHooks.legacy.sh' "$rigTmp/all.files" || : )" "many 6"
 rigAssert "control: every hook a client is given is a file that starts with a first line" "$( cd "$rigPackage" && for rigHook in sh-lib/client-hooks/* ; do IFS= read -r rigHookLine < "$rigHook" ; case "$rigHookLine" in ('#!'*) ;; (*) printf '%s ' "$rigHook" ;; esac ; done )" ""
 rigFirstOut="$( cd "$rigPackage" && rigFirstLines < "$rigTmp/all.files" )"
 rigAssert "no file of the package starts with a line that names bash by a path: a bash script starts #!/usr/bin/env bash" "${rigFirstOut:-none}" "none"
 
-echo "-- 2. literals: no line of the code holds a fixed path to bash that is not on the list --"
+echo "-- literals: no line of the code holds a fixed path to bash that is not on the list --"
 ## A kept copy (`*.keep`) beside a file is no code of the package: left out, as the preset store check leaves it out.
 ( cd "$rigPackage" && find sh-lib sh-scripts sh-test builders vscode -type f ! -name '*.md' ! -name '*.keep' ! -name '.DS_Store' | LC_ALL=C grep -v -x -F -e "$rigSelf" | LC_ALL=C sort ) > "$rigTmp/code.files"
 rigAssert "control: the code is read, the harness, the awk files, the checks and their fixtures among it, and no name has a space in it" \
-	"$( [ "$( wc -l < "$rigTmp/code.files" | LC_ALL=C tr -d ' ' )" -ge 500 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'sh-lib/harness/AgentsUniversalHarness.sh' -e 'sh-lib/harness/AgentsClaudeStreamJsonTranscript.awk' -e 'sh-lib/config/workspace-commands.list' -e 'sh-test/session/AgentsAdvanceInputScanStatesCheck.test.sh' -e 'sh-test/check-fixtures/AgentsHarnessHooks.legacy.sh' "$rigTmp/code.files" || : ) $( LC_ALL=C grep -c ' ' "$rigTmp/code.files" || : )" "many 5 0"
+	"$( [ "$( LC_ALL=C wc -l < "$rigTmp/code.files" | LC_ALL=C tr -d ' ' )" -ge 500 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'sh-lib/harness/AgentsUniversalHarness.sh' -e 'sh-lib/harness/AgentsClaudeStreamJsonTranscript.awk' -e 'sh-lib/config/workspace-commands.list' -e 'sh-test/session/AgentsAdvanceInputScanStatesCheck.test.sh' -e 'sh-test/check-fixtures/AgentsHarnessHooks.legacy.sh' "$rigTmp/code.files" || : ) $( LC_ALL=C grep -c ' ' "$rigTmp/code.files" || : )" "many 5 0"
 rigLiteralList > "$rigTmp/literal.list"
 rigLiteralOut="$( cd "$rigPackage" && rigGuard literal "$rigTmp/literal.list" $( cat "$rigTmp/code.files" ) )"
 rigAssert "every fixed path to bash in the code is on the list, and every line of the list stands in the code as often as it says (the running bash is \"\$BASH\", bash from the PATH is \`bash\`)" "${rigLiteralOut:-none}" "none"
-rigAssert "every line of the list gives its reason" "$( LC_ALL=C awk -F'|' 'length( $4 ) < 40 { bad++ ; } END { print NR + 0 " lines, " bad + 0 " without a reason" ; }' "$rigTmp/literal.list" )" "4 lines, 0 without a reason"
+rigAssert "every line of the list gives its reason" "$( LC_ALL=C awk -F'|' 'length( $4 ) < 40 { badCount++ ; } END { print NR + 0 " lines, " badCount + 0 " without a reason" ; }' "$rigTmp/literal.list" )" "4 lines, 0 without a reason"
 
-echo "-- 3. starts by path: the tooling starts the tool script with the bash it runs in --"
+echo "-- starts by path: the tooling starts the tool script with the bash it runs in --"
 ( cd "$rigPackage" && find sh-lib sh-scripts builders -type f ! -name '*.md' ! -name '*.keep' ! -name '.DS_Store' | LC_ALL=C sort ) > "$rigTmp/tooling.files"
 rigAssert "control: the files of the tooling are read, the harness, the spawn proxy, the hooks and the console template among them" \
-	"$( [ "$( wc -l < "$rigTmp/tooling.files" | LC_ALL=C tr -d ' ' )" -ge 150 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'sh-lib/harness/AgentsUniversalHarness.sh' -e 'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include' -e 'sh-lib/client-hooks/allow-granted-native-tool.sh' -e 'sh-lib/manager/AgentsConsoleShellScript.template.sh' "$rigTmp/tooling.files" || : )" "many 4"
+	"$( [ "$( LC_ALL=C wc -l < "$rigTmp/tooling.files" | LC_ALL=C tr -d ' ' )" -ge 150 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'sh-lib/harness/AgentsUniversalHarness.sh' -e 'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include' -e 'sh-lib/client-hooks/allow-granted-native-tool.sh' -e 'sh-lib/manager/AgentsConsoleShellScript.template.sh' "$rigTmp/tooling.files" || : )" "many 4"
 rigStartList > "$rigTmp/start.list"
 rigGuardNames="$( cd "$rigPackage" && rigToolNames $( cat "$rigTmp/tooling.files" ) )"
 rigAssert "control: the variables that hold the path of the tool script are read out of the tooling, those of the harness, of the hooks and of the console among them" \
 	"$( [ "$( printf '%s\n' $rigGuardNames | LC_ALL=C grep -c . )" -ge 15 ] && echo many ) $( printf '%s\n' $rigGuardNames | LC_ALL=C grep -c -x -e grantTools -e hookTools -e DAGC_MANAGER_TOOLS -e startTool )" "many 4"
 rigStartOut="$( cd "$rigPackage" && rigGuard start "$rigTmp/start.list" $( cat "$rigTmp/tooling.files" ) )"
 rigAssert "every start of the tool script, by its path or through a variable that holds it, is \"\$BASH\" <script>, or is on the list, and every line of the list stands in the code as often as it says" "${rigStartOut:-none}" "none"
-rigAssert "every line of that list gives its reason" "$( LC_ALL=C awk -F'|' 'length( $4 ) < 40 { bad++ ; } END { print NR + 0 " lines, " bad + 0 " without a reason" ; }' "$rigTmp/start.list" )" "2 lines, 0 without a reason"
+rigAssert "every line of that list gives its reason" "$( LC_ALL=C awk -F'|' 'length( $4 ) < 40 { badCount++ ; } END { print NR + 0 " lines, " badCount + 0 " without a reason" ; }' "$rigTmp/start.list" )" "2 lines, 0 without a reason"
 rigAssert "control: the tooling does start the tool script that way, many times, the harness among the files that do" \
 	"$( cd "$rigPackage" && cat $( cat "$rigTmp/tooling.files" ) | LC_ALL=C grep -c -F '"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --' | LC_ALL=C awk '{ print ( $1 >= 30 ) ? "many" : $1 ; }' ) $( rigHarnessCat | LC_ALL=C grep -c -F '"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --' | LC_ALL=C awk '{ print ( $1 >= 10 ) ? "many" : $1 ; }' )" "many many"
 
-echo "-- 4. the readers find what they must, and nothing else --"
+echo "-- the readers find what they must, and nothing else --"
 ## CONTROL LINES: each reader finds a new fault, in each shape, takes a listed one, and reads no comment and no other text
 mkdir -p "$rigTmp/probe"
 printf '%s\n' '#!/bin/bash' 'exit 0' > "$rigTmp/probe/a.sh"
@@ -233,8 +211,7 @@ printf '%s\n' 'Start.sh|1|"$1/.local/myx/myx.distro-agents/sh-scripts/DistroAgen
 rigAssert "control: each start of the tool script by its path alone or through a variable that holds it is found, a listed one is taken, and one with \"\$BASH\" before it, a test of the file, a message, an assignment, a comment and a variable that holds something else are not" \
 	"$rigGuardNames: $( cd "$rigTmp/probe" && rigGuard start "$rigTmp/probe/list" Start.sh | LC_ALL=C sed 's/^\(NOT ON THE LIST: [^:]*:[0-9]*\):.*/\1/' | LC_ALL=C tr '\n' ' ' )" "probeTools : NOT ON THE LIST: Start.sh:2 NOT ON THE LIST: Start.sh:4 NOT ON THE LIST: Start.sh:11 NOT ON THE LIST: Start.sh:12 NOT ON THE LIST: Start.sh:15 "
 ## END OF CONTROL LINES
-## This check itself: its lists and its control lines are the texts of what it forbids and are taken out before it
-## is read; nothing else of it names bash by a path or starts the tool script.
+## This check itself: its lists and its control lines are the texts of what it forbids and are taken out before it is read; nothing else of it names bash by a path or starts the tool script.
 LC_ALL=C sed -e '/^rigLiteralList(){$/,/^}$/d' -e '/^rigStartList(){$/,/^}$/d' -e '/^## CONTROL LINES/,/^## END OF CONTROL LINES/d' "$0" > "$rigTmp/Self.test.sh"
 printf '%s\n' 'Self.test.sh|0|nothing of this check is listed|whatever it reads it reads as text, and it starts nothing' > "$rigTmp/self.list"
 rigGuardNames="$( cd "$rigTmp" && rigToolNames Self.test.sh )"

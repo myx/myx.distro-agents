@@ -321,7 +321,9 @@ AgentsToolsSpawnedRetentionRun(){
 	retainOut="$( AgentsToolsSessionStorePrune "$( AgentsToolsStoreRetentionDays session )" 20 2> /dev/null )" || :
 	[ -z "$retainOut" ] || printf 'spawned-retention: removed %s dead session folder(s)\n' "$retainOut"
 	type AgentsToolsRegistryRenderSpawnedSessionsKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
-	retainOut="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" live 2> /dev/null | AgentsSpawnedRetentionPrune "$( AgentsToolsStoreRetentionDays run )" 20 2> /dev/null )" || :
+	## THE WHOLE REGISTRY, never the live form: the live form names the runs of the sessions living now, and a folder the retention is for is one no
+	## session of this moment names. Both forms print the same thirteen columns, so the prune reads either.
+	retainOut="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" 2> /dev/null | AgentsSpawnedRetentionPrune "$( AgentsToolsStoreRetentionDays run )" 20 2> /dev/null )" || :
 	[ -z "$retainOut" ] || printf 'spawned-retention: removed %s dead run folder(s)\n' "$retainOut"
 	return 0
 }

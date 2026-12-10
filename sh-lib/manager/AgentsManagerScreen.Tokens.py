@@ -63,41 +63,16 @@ def tokensChart(plotState, plotTokens, plotLabel, plotView=None):
         plotCount = max(1, len(plotNames))
         plotGap = 1 if plotCount > 1 else 0
         ## A column is a band that never grows past a readable width and shrinks to fit many keys; with wrap off it is drawn wide and the pane pans over it (LEFT/RIGHT).
-        if plotWrapOn:
+        if bool(getattr(plotState, "wrap", True)):
             plotWidth = min(6, max(2, (plotRoom - plotGap * (plotCount - 1)) // plotCount))
         else:
             plotWidth = 10
         plotTop = max(plotNumbers + [0])
         ## Eighths: a bar is measured in eighths of a cell, so its top stands on a partial block (▁▂▃▄▅▆▇█).
-        PLOT_EIGHTHS = " ▁▂▃▄▅▆▇█"
-        plotEighths = [max(0, (value * plotHeight * 8 + plotTop // 2) // plotTop) if value and plotTop else 0 for value in plotNumbers]
-        def plotCut(plotText):
-            plotText = str(plotText)
-            if len(plotText) <= plotWidth:
-                return plotText
-            return (plotText[:plotWidth - 1] + "~") if plotWidth > 1 else plotText[:plotWidth]
+        plotEighths = [max(0, (plotValue * plotHeight * 8 + plotTop // 2) // plotTop) if plotValue and plotTop else 0 for plotValue in plotNumbers]
         ## A bar is narrow and centred in its column's band, so a chart reads as bars with air around them.
-        PLOT_GLYPHS = tuple(plotGlyph for plotName, plotGlyph, plotLook in TOKEN_KINDS)
-        def plotStacked(plotAmounts, plotTop):
-            plotTotal = sum(plotAmounts)
-            plotGlyphs = [" "] * plotHeight
-            if plotTotal and plotTop:
-                plotSpans = [max(1, (amount * plotHeight + plotTotal // 2) // plotTotal) if amount else 0 for amount in plotAmounts]
-                plotExcess = sum(plotSpans) - plotHeight
-                while plotExcess > 0:
-                    plotSpans[plotSpans.index(max(plotSpans))] -= 1
-                    plotExcess -= 1
-                plotPosition = plotHeight - 1
-                for plotIndex, plotSpan in enumerate(plotSpans):
-                    for _ in range(plotSpan):
-                        if plotPosition < 0:
-                            break
-                        plotGlyphs[plotPosition] = PLOT_GLYPHS[plotIndex]
-                        plotPosition -= 1
-            return plotGlyphs
         plotBar = "\u2588" * min(2, plotWidth)
         plotPad = " " * ((plotWidth - len(plotBar)) // 2)
-        plotCell = plotPad + plotBar + " " * (plotWidth - len(plotBar) - len(plotPad))
         ## The axis is never a full name: the interval is said on top, and the legend below maps a number to its key.
         plotInterval = ""
         if len(plotNames) > 1:
@@ -107,46 +82,61 @@ def tokensChart(plotState, plotTokens, plotLabel, plotView=None):
         plotKindCells = []
         for plotIndex in range(len(plotNumbers)):
             plotAmounts = plotKinds[plotIndex] if plotKinds and plotIndex < len(plotKinds) else [plotNumbers[plotIndex], 0, 0, 0]
-            plotKindCells.append(plotStacked(plotAmounts, plotTop))
+            plotTotal = sum(plotAmounts)
+            plotGlyphs = [" "] * plotHeight
+            if plotTotal and plotTop:
+                plotSpans = [max(1, (plotAmount * plotHeight + plotTotal // 2) // plotTotal) if plotAmount else 0 for plotAmount in plotAmounts]
+                plotExcess = sum(plotSpans) - plotHeight
+                while plotExcess > 0:
+                    plotSpans[plotSpans.index(max(plotSpans))] -= 1
+                    plotExcess -= 1
+                plotPosition = plotHeight - 1
+                for plotKind, plotSpan in enumerate(plotSpans):
+                    for _ in range(plotSpan):
+                        if plotPosition < 0:
+                            break
+                        plotGlyphs[plotPosition] = TOKEN_KINDS[plotKind][1]
+                        plotPosition -= 1
+            plotKindCells.append(plotGlyphs)
+        plotLooks = dict((plotGlyph, plotLook) for plotName, plotGlyph, plotLook in TOKEN_KINDS)
         for plotLevel in range(plotHeight, 0, -1):
             if TOKENS_STACK[0]:
                 ## A segment of a stack carries its own colour: the shade glyph of a kind maps to a look, so a reader who cannot tell the shades still sees four colours.
-                PLOT_LOOKS = dict((plotGlyph, plotLook) for plotName, plotGlyph, plotLook in TOKEN_KINDS)
                 plotPieces, plotSpans, plotAt = [], [], 0
                 for plotIndex in range(len(plotNumbers)):
                     plotGlyphs = plotKindCells[plotIndex][plotLevel - 1]
                     plotText = plotPad + "".join(plotGlyph * len(plotBar) for plotGlyph in plotGlyphs) + " " * (plotWidth - len(plotBar) * len(plotGlyphs) - len(plotPad))
                     plotHeld = plotAt + len(plotPad)
                     for plotGlyph in plotGlyphs:
-                        plotSpans.append((plotHeld, len(plotBar), PLOT_LOOKS.get(plotGlyph, BOLD)))
+                        plotSpans.append((plotHeld, len(plotBar), plotLooks.get(plotGlyph, BOLD)))
                         plotHeld += len(plotBar)
                     plotPieces.append(plotText)
                     plotAt += plotWidth + len(plotFiller)
                 plotOut.append(lookedAt("".join(plotPieces).rstrip(), plotSpans))
             else:
-                def plotPlain(plotIndex, plotLevel):
-                    plotHeld = plotEighths[plotIndex]
-                    plotFull = plotHeld // 8
-                    plotRest = plotHeld % 8
+                plotCells = []
+                for plotIndex in range(len(plotNumbers)):
+                    plotFull = plotEighths[plotIndex] // 8
+                    plotRest = plotEighths[plotIndex] % 8
                     if plotLevel <= plotFull:
-                        return plotCell
-                    if plotLevel == plotFull + 1 and plotRest:
-                        plotGlyph = PLOT_EIGHTHS[plotRest]
-                        return (plotPad + plotGlyph * len(plotBar) + " " * (plotWidth - len(plotBar) - len(plotPad)))
-                    return " " * plotWidth
-                plotOut.append(looked(plotFiller.join(plotPlain(plotIndex, plotLevel) for plotIndex in range(len(plotNumbers))).rstrip(), BOLD))
+                        plotCells.append(plotPad + plotBar + " " * (plotWidth - len(plotBar) - len(plotPad)))
+                    elif plotLevel == plotFull + 1 and plotRest:
+                        plotCells.append(plotPad + " ▁▂▃▄▅▆▇█"[plotRest] * len(plotBar) + " " * (plotWidth - len(plotBar) - len(plotPad)))
+                    else:
+                        plotCells.append(" " * plotWidth)
+                plotOut.append(looked(plotFiller.join(plotCells).rstrip(), BOLD))
         plotOut.append(looked(plotFiller.join("-" * plotWidth for plotName in plotNames).rstrip(), DIM))
         ## The axis carries the short of a key: a date is its day, an hour its hour, a name itself while it fits its column; only what does not fit is numbered, with a legend below.
-        def plotAxis(plotName):
+        plotShort = []
+        for plotName in plotNames:
             plotText = str(plotName)
             if len(plotText) == 10 and plotText[4] == "-" and plotText[7] == "-":
-                return plotText[8:10]
-            if len(plotText) >= 16 and plotText[10] == " " and plotText[13] == ":":
-                return plotText[11:16]
-            if len(plotText) >= 13 and plotText[10] == "T" and plotText[13] == ":":
-                return plotText[11:13] + "h"
-            return plotText
-        plotShort = [plotAxis(plotName) for plotName in plotNames]
+                plotText = plotText[8:10]
+            elif len(plotText) >= 16 and plotText[10] == " " and plotText[13] == ":":
+                plotText = plotText[11:16]
+            elif len(plotText) >= 13 and plotText[10] == "T" and plotText[13] == ":":
+                plotText = plotText[11:13] + "h"
+            plotShort.append(plotText)
         plotFitting = all(len(plotName) <= plotWidth for plotName in plotShort)
         ## Every field of a column is centred in its band, as the bar is.
         def plotCentred(plotText):
@@ -157,11 +147,17 @@ def tokensChart(plotState, plotTokens, plotLabel, plotView=None):
         else:
             plotOut.append(looked(plotFiller.join(plotCentred(plotIndex + 1) for plotIndex in range(len(plotNames))).rstrip(), DIM))
         for plotField in ([plotLabels] + ([plotPercents] if plotPercents else [])):
-            plotOut.append(looked(plotFiller.join(plotCentred(plotCut(plotItem)) for plotItem in plotField).rstrip(), DIM))
+            plotCells = []
+            for plotItem in plotField:
+                plotText = str(plotItem)
+                if len(plotText) > plotWidth:
+                    plotText = (plotText[:plotWidth - 1] + "~") if plotWidth > 1 else plotText[:plotWidth]
+                plotCells.append(plotCentred(plotText))
+            plotOut.append(looked(plotFiller.join(plotCells).rstrip(), DIM))
         if not plotFitting:
             plotLine = "  "
-            for plotIndex, plotName in enumerate(plotShort):
-                plotEntry = "%d=%s" % (plotIndex + 1, plotCut(plotName))
+            for plotIndex, plotName in enumerate(plotNames):
+                plotEntry = "%d=%s" % (plotIndex + 1, plotName)
                 if len(plotLine) + len(plotEntry) + 2 > plotRoom and plotLine.strip():
                     plotOut.append(looked(plotLine.rstrip(), None))
                     plotLine = "  "
@@ -170,25 +166,17 @@ def tokensChart(plotState, plotTokens, plotLabel, plotView=None):
                 plotOut.append(looked(plotLine.rstrip(), None))
         return plotOut
     plotRoom = max(12, plotState.viewWidth - 2)
-    plotWrapOn = bool(getattr(plotState, "wrap", True))
     ## The key, the number and the label of every token come before anything decides what to draw.
     plotNumbers = [int(plotToken["in"]) if plotToken["in"].isdigit() else 0 for plotToken in plotTokens]
     plotLabels = [plotToken["in"] for plotToken in plotTokens]
     plotNames = [plotToken.get("key") or plotToken.get("member") or "" for plotToken in plotTokens]
-    ## A pane too short for a plot gets a sparkline: one line of eighths, the labels beneath.
-    if (getattr(plotState, "viewHeight", 0) or 0) < 14:
-        return sparkLines(plotNames, plotNumbers, plotLabels, plotRoom)
     ## a taller pane, a taller chart: six cells is a strip, not a plot
     chartHeight = max(6, min(TOKEN_CHART_MAX, (getattr(plotState, "viewHeight", 0) or 0) - 9))
     plotChart = [looked("%s, %s" % (plotLabel, "the average of a run" if TOKENS_AVERAGE[0] else "summed over its runs"), BOLD)]
     plotKinds = [[int(plotHeld) if str(plotHeld).isdigit() else 0 for plotHeld in (
         plotToken.get("in", "0"), plotToken.get("cacheRead", "0"), plotToken.get("cacheWrite", "0"), plotToken.get("out", "0"))] for plotToken in plotTokens]
-    ## A panel view shows its own panel alone; a data view shows both.
-    plotDedicated = plotView in TOKEN_PANELS
-    ## One chart a view: the Distribution view the distribution, the Trend view the trend, and a data view the one chart of what it groups.
-    wantDistribution = (not plotDedicated) or plotView == "distribution"
-    wantTrend = plotView == "trendview"
-    if wantDistribution:
+    ## One chart a view: a panel view shows its own panel alone (the Distribution view the distribution, the Trend view the trend), and a data view the one chart of what it groups.
+    if plotView not in TOKEN_PANELS or plotView == "distribution":
         plotChart += plotColumns("Distribution of the tokens (in)", plotNames, plotNumbers, plotLabels, ["%s%%" % plotToken.get("share", "0") for plotToken in plotTokens], plotRoom, plotKinds=plotKinds)
         if TOKENS_STACK[0]:
             legendText, legendSpans = "", []
@@ -196,12 +184,10 @@ def tokensChart(plotState, plotTokens, plotLabel, plotView=None):
                 legendSpans.append((len(legendText), 1, kindLook))
                 legendText += "%s %s  " % (kindGlyph, kindName)
             plotChart.append(lookedAt(legendText.rstrip(), legendSpans))
-    ## The trend is over its day buckets, not over the view's keys: the `trend` read of every view is the same `--by day` rows.
-    trendRows = plotState.rows.get(pluginLevel("tokens") + "/*/trend") or []
-    ## A chart of buckets holds the rows that are a bucket: the total a view may carry beside them is no key of the chart.
-    trendTokens = [plotHeld for plotHeld in trendRows if plotHeld.get("tokens") and plotHeld.get("key")]
-    if not wantTrend:
+    if plotView != "trendview":
         return plotChart
+    ## The trend is over its day buckets, not over the view's keys: the `trend` read of every view is the same `--by day` rows; a chart of buckets holds the rows that are a bucket, and the total a view may carry beside them is no key of the chart.
+    trendTokens = [plotHeld for plotHeld in (plotState.rows.get(pluginLevel("tokens") + "/*/trend") or []) if plotHeld.get("tokens") and plotHeld.get("key")]
     if trendTokens:
         ## A row of the trend that carries no key is named by its member, and by nothing where it has neither.
         trendNames = [plotHeld.get("key") or plotHeld.get("member") or "" for plotHeld in trendTokens]

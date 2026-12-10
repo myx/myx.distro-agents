@@ -243,6 +243,22 @@ case "$1" in
 			END { if (inHdr && !done) print "---" ; }
 		' )" || { set +e ; return 1 ; }
 
+		## A REPLY APPENDS: a `--reply` filing onto the inquiry it answers adds its body under a dated heading, never over the item.
+		## The item stays whole, its front matter with it, and the reply contributes its body alone -- no front matter and not its title line.
+		## One pass reads the earlier item and the reply together, so this path forks once, as the write's other passes do.
+		local writeNote=""
+		if [ -n "$existingPath" ] && [ -n "$replyValue$replyRequested" ] ; then
+			content="$( printf '%s\n' "$content" | LC_ALL=C awk -v addedAt="$( date '+%Y-%m-%d %H:%M %z' )" '
+				NR == FNR { if ( heldSet ) print held ; held = $0 ; heldSet = 1 ; next }
+				!headingDone { headingDone = 1 ; if ( held != "" ) print held ; print "" ; print "## Added " addedAt ; print "" }
+				inFront { if ( $0 == "---" ) inFront = 0 ; next }
+				FNR == 1 && $0 == "---" { inFront = 1 ; next }
+				titleDone { if ( !replyStarted && $0 == "" ) next ; replyStarted = 1 ; print ; next }
+				/^# / { titleDone = 1 ; next }
+				{ if ( !replyStarted && $0 == "" ) next ; replyStarted = 1 ; print }
+			' "$existingPath" - )" || { set +e ; return 1 ; }
+			writeNote=", its body appended under a dated heading"
+		fi
 		## A new item's required headers -- type, from, date, owner, document-contract -- stamped only where the
 		## content names none of them: type from the name's prefix, from the writing member
 		## when known, date now, owner the member whose inbox this is, and the contract the type names. Never on an update:
@@ -309,6 +325,26 @@ case "$1" in
 				printf '%s\n' "$content" | LC_ALL=C awk -v opsFile="$headerOpsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk"
 			)" || { set +e ; return 1 ; }
 		fi
+		## A WRITE THAT DROPS AN EARLIER BODY NAMES IT: every `## ` section the earlier body held that does not stand in what was written.
+		## A patch names its own change and is left out. The appended reply above keeps every earlier section, so nothing is said of it.
+		## A pass over the earlier item and the new text together, forked only where a whole item is already stored.
+		local droppedSections=""
+		if [ -n "$existingPath" ] && [ -z "$writeNote" ] && [ "$bodyMode" != "patch" ] ; then
+			droppedSections="$( printf '%s\n' "$content" | LC_ALL=C awk '
+				NR == FNR { if ( $0 == "---" ) { fences++ ; next } ; if ( fences >= 2 ) { body = body $0 "\n" ; if ( $0 ~ /^## / ) earlier[++earlierCount] = $0 ; } ; next }
+				{ written = written $0 "\n" ; if ( $0 ~ /^## / ) stands[$0] = 1 }
+				END {
+					if ( earlierCount == 0 ) { if ( body == "" || index( written, body ) > 0 ) exit ; print "none" ; exit }
+					for ( sectionAt = 1 ; sectionAt <= earlierCount ; sectionAt++ ) if ( !( earlier[sectionAt] in stands ) ) gone = gone ( gone == "" ? "" : ", " ) earlier[sectionAt]
+					if ( gone != "" ) print gone
+				}
+			' "$existingPath" - )" || droppedSections=""
+			case "$droppedSections" in
+				"") ;;
+				none) writeNote=", replacing the earlier body, which held no ## section" ;;
+				*) writeNote=", replacing the earlier body and dropping the sections: $droppedSections" ;;
+			esac
+		fi
 		## The folder the item's stamp picks, as written: an item whose stamp changes its
 		## folder moves there, nothing of it left where it was.
 		local movedFrom="" stampedNow="no"
@@ -332,7 +368,7 @@ case "$1" in
 		## The waits of the member are poked, so one that naps long still reads the new item at once (AgentsToolsWakePoke).
 		type AgentsHookFire > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.include"
 		AgentsHookFire store-changed wake "$memberName"
-		echo "# $MDSC_CMD: member-inbox-upsert: wrote $itemName ($( printf '%s\n' "$content" | awk 'END { print NR + 0 }' ) lines)" >&2
+		echo "# $MDSC_CMD: member-inbox-upsert: wrote $itemName ($( printf '%s\n' "$content" | awk 'END { print NR + 0 }' ) lines)$writeNote" >&2
 
 		## The commit and the push are the team-data thread's (AgentsToolsTeamDataCommitPaths): this op writes files.
 		if [ "$noCommit" = "no" ] ; then

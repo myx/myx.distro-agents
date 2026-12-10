@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 ## Behavioural check on the Jira mirror of the team board: the one board write every move lands through
-## reflects the item's own state on its Jira issue, in the same step.
+## leaves the item and its state in a kept queue, and a drain sends it to the item's Jira issue.
 ## Held, run and read:
 ##   1. With the board half of REFLECT_MODELS off, a move reaches the site not at all.
-##   2. An item the site holds no issue for gets one, carrying its identity label, its type label and
-##      its state label, and the board write stands.
-##   3. An item the site already holds has its status moved and its state label replaced, and every
-##      label a person put on the issue survives the write.
-##   4. A same-state edit is no move, so it reaches the site not at all.
-##   5. A Jira write that cannot be made never fails the board move that already landed, and says so.
+##   2. An item the site holds no issue for is queued, and its drain creates the issue, carrying its
+##      identity label, its type label and its state label.
+##   3. An item the site already holds is queued, and its drain moves its status and replaces its state
+##      label, and every label a person put on the issue survives the write.
+##   4. A same-state edit is no move, so it reaches the site not at all and queues nothing.
+##   5. A Jira write that cannot be made never fails the board move, and its entry waits for the next pass.
 ##   6. A move reaches the site not at all, and leaves the item and its state in the kept queue
 ##      under $MMDAPP/.local/agents/board-jira-reflect/.
 ##   7. One drain sends the queued entry, and a second drain sends nothing more.
 ##   8. A create queued for a running item ends with its issue In Progress after the drain.
+##   9. A drain whose caller has already run the option front still reaches the site, so the member is
+##      passed in the environment and never as `--team-member`.
+##  10. Five moves make no site call and leave one entry for the item.
 ## Offline: a fake `curl` first on PATH answers every call and records it, so no socket opens and no
 ## real site is reached. Temp stores only, in a temp workspace.
 set -u
@@ -138,6 +141,9 @@ rigQueueHits(){ ## text -- how many queue entries hold it, case folded
 
 rigScenario(){ ## name
 	rigDir="$rigTmp/$1" ; rigStore="$rigDir/store"
+	## The owner-writes fixture reads its store through rigWs and rigData, so a case that seeds the board
+	## through the owner needs both: without them the fixture writes outside the rig and the seed is lost.
+	rigWs="$rigDir/ws" ; rigData="$rigStore"
 	mkdir -p "$rigDir/ws/.local/.agents" "$rigDir/ws/.local/temp"
 	rigSiteReset
 }
@@ -155,20 +161,23 @@ rigOp(){ ## result file, then the operation and its arguments; stdin is the call
 		' rig "$@" > "$rigResult" 2> "$rigResult.err"
 	printf '%s' "$?" > "$rigResult.rc"
 }
-## The drain: one pass of the kept queue, sending what the board write left there. This line is the
-## entry point the implementation names, and the one call the cases below make.
-rigDrainCmd="${rigDrainCmd:-bash \"\$RIG_FN\" --intern-op-board-jira-reflect-drain}"
-rigDrain(){ ## result file; stdin is the caller's
-	local rigResult="$1"
+## The drain: one pass of the kept queue, sending what a board write left there. It is the step the schedule
+## pass runs, and the one call the cases below make. With `fronted`, the caller's own option front has already
+## run, the state in which the flag form of the member was refused.
+rigDrain(){ ## result file, [fronted]
+	local rigResult="$1" rigFronted="${2:-}" rigDrainEnv=()
+	[ -z "$rigFronted" ] || rigDrainEnv=( agentsCommonFronted=1 )
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigDir/ws" MDAT_DATA_ROOT="$rigStore" \
 		MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT=magic-coordinator \
 		JIRA_SITE=rig.invalid JIRA_USER=us@rig.invalid JIRA_API_TOKEN=rig-token \
 		REFLECT_MODELS="$rigModels" REFLECT_JIRA_PROJECT=RIGP \
-		RIG_LOG="$rigLog" RIG_BODIES="$rigBodies" RIG_SITE="$rigSite" RIG_TMP="$rigTmp" RIG_FN="$rigFn" RIG_DRAIN="$rigDrainCmd" \
+		RIG_LOG="$rigLog" RIG_BODIES="$rigBodies" RIG_SITE="$rigSite" RIG_TMP="$rigTmp" ${rigDrainEnv[@]+${rigDrainEnv[@]}} \
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac
 			case "$MDAT_DATA_ROOT" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MDAT_DATA_ROOT outside the rig tree" >&2 ; exit 99 ;; esac
-			cd "$MMDAPP" && eval "exec $RIG_DRAIN"
+			cd "$MMDAPP" || exit 99
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.BoardJiraReflect.include" || exit 98
+			AgentsToolsBoardJiraReflectDrain
 		' rig > "$rigResult" 2> "$rigResult.err"
 	printf '%s' "$?" > "$rigResult.rc"
 }
@@ -186,25 +195,31 @@ rigOp "$rigDir/a" --intern-op-board-upsert-move-edit running "$rigItem" --from-s
 rigAssert "the board move lands"                             "$( cat "$rigDir/a.rc" )" 0
 rigAssert "and the site was never called"                    "$( rigCalls )" "none"
 
-echo "-- 2. an item the site holds no issue for gets one, with its three labels, and its status --"
+echo "-- 2. an item the site holds no issue for is queued, and its drain creates the issue with its three labels --"
 rigScenario create
 rigModels="jira+none"
 rigAnswer GET /rest/api/3/issue/RIGP-900/transitions '{"transitions":[{"id":"31","name":"To Do","to":{"name":"Backlog"}},{"id":"41","name":"Start","to":{"name":"In Progress"}}]}'
 printf -- '---\ntype: task\n---\nrig body\n' | rigOp "$rigDir/b" --intern-op-board-upsert-move-edit running "$rigItem" --create --upsert-from-stdin --context rig
 rigAssert "the create lands on the board"                    "$( cat "$rigDir/b.rc" ):$( [ -f "$rigStore/board/running/$rigItem" ] && printf yes || printf no )" "0:yes"
-rigAssert "the site saw the search, the create, then the transition of the new issue" "$( rigCalls )" "GET /rest/api/3/search/jql | GET /rest/api/3/myself | POST /rest/api/3/issue | GET /rest/api/3/issue/RIGP-900/transitions | POST /rest/api/3/issue/RIGP-900/transitions"
-rigAssert "the new issue's transition is the one leading to In Progress" "$( LC_ALL=C grep -c -F '"id":"41"' "$rigBodies/5" || : )" 1
-rigAssert "the create carries the identity label, lower case and no .md" "$( LC_ALL=C grep -c -F '"magic-item-task-20261014t0201z-rig-mirror"' "$rigBodies/3" || : )" 1
-rigAssert "the create carries the type label"                "$( LC_ALL=C grep -c -F '"magic-type-task"' "$rigBodies/3" || : )" 1
-rigAssert "the create carries this state's label"            "$( LC_ALL=C grep -c -F '"magic-state-running"' "$rigBodies/3" || : )" 1
+rigAssert "and the create itself reaches the site not at all"  "$( rigCalls )" "none"
+rigCallsReset
+rigDrain "$rigDir/b.drain"
+rigAssert "one drain runs"                                   "$( cat "$rigDir/b.drain.rc" )" 0
+rigAssert "and the site saw the create, then the transition of the new issue" "$( rigCalls )" "GET /rest/api/3/myself | POST /rest/api/3/issue | GET /rest/api/3/issue/RIGP-900/transitions | POST /rest/api/3/issue/RIGP-900/transitions"
+rigAssert "the new issue's transition is the one leading to In Progress" "$( rigBodiesHold '"id":"41"' )" 1
+rigAssert "the create carries the identity label, lower case and no .md" "$( rigBodiesHold '"magic-item-task-20261014t0201z-rig-mirror"' )" 1
+rigAssert "the create carries the type label"                "$( rigBodiesHold '"magic-type-task"' )" 1
+rigAssert "the create carries this state's label"            "$( rigBodiesHold '"magic-state-running"' )" 1
 
-echo "-- 2b. an item created in a Backlog state is left in Backlog --"
+echo "-- 2b. a create queued in a Backlog state is left in Backlog --"
 rigScenario createbacklog
 rigModels="jira+none"
 printf -- '---\ntype: task\n---\nrig body\n' | rigOp "$rigDir/b2" --intern-op-board-upsert-move-edit pending "$rigItem" --create --upsert-from-stdin --context rig
-rigAssert "the site saw the search and the create, and no transition" "$( rigCalls )" "GET /rest/api/3/search/jql | GET /rest/api/3/myself | POST /rest/api/3/issue"
+rigCallsReset
+rigDrain "$rigDir/b2.drain"
+rigAssert "the drain saw the create, and no transition"       "$( rigCalls )" "GET /rest/api/3/myself | POST /rest/api/3/issue"
 
-echo "-- 3. a move to another state transitions the issue and replaces its state label --"
+echo "-- 3. a queued move transitions the issue and replaces its state label --"
 rigScenario transition
 rigModels="jira+none"
 rigSeed parked
@@ -213,15 +228,19 @@ rigAnswer GET /rest/api/3/issue/RIGP-900/transitions '{"transitions":[{"id":"31"
 rigCallsReset
 rigOp "$rigDir/c" --intern-op-board-upsert-move-edit running "$rigItem" --from-state:parked --context rig
 rigAssert "the board move lands"                             "$( cat "$rigDir/c.rc" )" 0
-rigAssert "the site saw the search, the issue's labels, the transition, then the label update" "$( rigCalls )" \
+rigAssert "and the move itself reaches the site not at all"   "$( rigCalls )" "none"
+rigCallsReset
+rigDrain "$rigDir/c.drain"
+rigAssert "the drain saw the search, the issue's labels, the transition, then the label update" "$( rigCalls )" \
 	"GET /rest/api/3/search/jql | GET /rest/api/3/issue/RIGP-900 | GET /rest/api/3/issue/RIGP-900/transitions | POST /rest/api/3/issue/RIGP-900/transitions | PUT /rest/api/3/issue/RIGP-900"
-rigAssert "the transition is the one leading to In Progress" "$( LC_ALL=C grep -c -F '"id":"41"' "$rigBodies/4" || : )" 1
-rigAssert "and the transition carries no labels"             "$( LC_ALL=C grep -c -F '"labels"' "$rigBodies/4" || : )" 0
-rigAssert "the update keeps the label a person put there"    "$( LC_ALL=C grep -c -F '"security"' "$rigBodies/5" || : )" 1
-rigAssert "and carries this state's label"                   "$( LC_ALL=C grep -c -F '"magic-state-running"' "$rigBodies/5" || : )" 1
-rigAssert "and not the state label it replaced"              "$( LC_ALL=C grep -c -F '"magic-state-blocked"' "$rigBodies/5" || : )" 0
+rigAssert "the transition is the one leading to In Progress" "$( rigBodiesHold '"id":"41"' )" 1
+## The site refuses a field on a transition, so exactly one body carries labels: the update that follows it.
+rigAssert "and one body carries labels, the update and not the transition" "$( rigBodiesHold '"labels"' )" 1
+rigAssert "the update keeps the label a person put there"    "$( rigBodiesHold '"security"' )" 1
+rigAssert "and carries this state's label"                   "$( rigBodiesHold '"magic-state-running"' )" 1
+rigAssert "and not the state label it replaced"              "$( rigBodiesHold '"magic-state-blocked"' )" 0
 
-echo "-- 4. a same-state edit is no move, so the site is left alone --"
+echo "-- 4. a same-state edit is no move, so the site is left alone and nothing is queued --"
 rigScenario edit
 rigModels="jira+none"
 rigSeed running
@@ -229,8 +248,9 @@ rigCallsReset
 rigOp "$rigDir/d" --intern-op-board-upsert-move-edit running "$rigItem" --from-state:running --header:upsert:rig-mark:yes --context rig
 rigAssert "the edit lands"                                   "$( cat "$rigDir/d.rc" ):$( LC_ALL=C grep -c '^rig-mark: yes$' "$rigStore/board/running/$rigItem" || : )" "0:1"
 rigAssert "and the site was never called"                    "$( rigCalls )" "none"
+rigAssert "and nothing is queued"                            "$( rigQueueFiles | LC_ALL=C awk 'END { print NR + 0 ; }' )" "0"
 
-echo "-- 5. a site fault on the Jira write never fails the board move --"
+echo "-- 5. a site fault on the Jira write never fails the board move, and its entry waits --"
 rigScenario refused
 rigModels="jira+none"
 rigSeed parked
@@ -240,7 +260,9 @@ rigCallsReset
 rigOp "$rigDir/e" --intern-op-board-upsert-move-edit blocked "$rigItem" --from-state:parked --context rig
 rigAssert "the board move stands"                            "$( cat "$rigDir/e.rc" ):$( [ -f "$rigStore/board/blocked/$rigItem" ] && printf yes || printf no )" "0:yes"
 rigAssert "the item left the state it was in"                 "$( [ -e "$rigStore/board/parked/$rigItem" ] && printf left || printf gone )" gone
-rigAssert "and the warning names the item and its issue"     "$( LC_ALL=C grep -c -F "its issue RIGP-900 was not" "$rigDir/e.err" || : )" 1
+rigDrain "$rigDir/e.drain"
+rigAssert "the drain says the issue was not moved"           "$( LC_ALL=C grep -c -F "its issue RIGP-900 was not" "$rigDir/e.drain.err" || : )" 1
+rigAssert "and its entry stays for the next pass"             "$( rigQueueFiles | LC_ALL=C awk 'END { print NR + 0 ; }' )" "1"
 
 echo "-- 6. a move reaches the site not at all, and hands the item to the kept queue --"
 rigScenario queued
@@ -267,8 +289,8 @@ rigCallsReset
 rigDrain "$rigDir/g.drain1"
 rigAssert "one drain runs"                                   "$( cat "$rigDir/g.drain1.rc" )" 0
 rigAssert "and it transitions the issue"                     "$( rigDid 'POST /rest/api/3/issue/RIGP-900/transitions' )" 1
-rigAssert "by the transition leading to In Progress"         "$( rigBodiesHold '\"id\":\"41\"' )" 1
-rigAssert "and the update carries this state's label"        "$( rigBodiesHold '\"magic-state-running\"' )" 1
+rigAssert "by the transition leading to In Progress"         "$( rigBodiesHold '"id":"41"' )" 1
+rigAssert "and the update carries this state's label"        "$( rigBodiesHold '"magic-state-running"' )" 1
 rigDrainSaw="$( rigCalls )"
 rigDrain "$rigDir/g.drain2"
 rigAssert "a second drain runs"                               "$( cat "$rigDir/g.drain2.rc" )" 0
@@ -288,7 +310,39 @@ rigDrain "$rigDir/h.drain1"
 rigAssert "one drain runs"                                    "$( cat "$rigDir/h.drain1.rc" )" 0
 rigAssert "and it creates the issue"                          "$( rigDid 'POST /rest/api/3/issue' )" 1
 rigAssert "and moves it to In Progress"                       "$( rigDid 'POST /rest/api/3/issue/RIGP-900/transitions' )" 1
-rigAssert "by the transition leading there"                   "$( rigBodiesHold '\"id\":\"41\"' )" 1
+rigAssert "by the transition leading there"                   "$( rigBodiesHold '"id":"41"' )" 1
+
+echo "-- 9. a drain whose caller has already run the option front still reaches the site --"
+## The option front takes a `--team-member` pair as if it stood first. Where it has already run in the
+## calling shell, that flag is read as the member itself and the bare-name gate refuses it. The member
+## travels in the environment instead, so the same call runs in both states.
+rigScenario fronted
+rigModels="jira+none"
+rigSeed parked
+rigAnswer GET /rest/api/3/search/jql '{"startAt":0,"maxResults":1,"total":1,"isLast":true,"issues":[{"key":"RIGP-900","fields":{"status":{"name":"Backlog"},"summary":"rig","issuetype":{"name":"Task"}}}]}'
+rigAnswer GET /rest/api/3/issue/RIGP-900/transitions '{"transitions":[{"id":"31","name":"To Do","to":{"name":"Backlog"}},{"id":"41","name":"Start","to":{"name":"In Progress"}}]}'
+rigCallsReset
+rigOp "$rigDir/i" --intern-op-board-upsert-move-edit running "$rigItem" --from-state:parked --context rig
+rigCallsReset
+rigDrain "$rigDir/i.drain" fronted
+rigAssert "the drain runs"                                    "$( cat "$rigDir/i.drain.rc" )" 0
+rigAssert "and no call is refused as a bare name"             "$( LC_ALL=C grep -c -F 'must be a bare name' "$rigDir/i.drain.err" || : )" 0
+rigAssert "and the issue is transitioned"                     "$( rigDid 'POST /rest/api/3/issue/RIGP-900/transitions' )" 1
+rigAssert "and the state label follows"                       "$( rigBodiesHold '"magic-state-running"' )" 1
+
+echo "-- 10. five moves make no site call and leave one entry for the item --"
+rigScenario five
+rigModels="jira+none"
+rigSeed parked
+rigCallsReset
+for rigRound in 1 2 3 4 5 ; do
+	rigOp "$rigDir/j$rigRound" --intern-op-board-upsert-move-edit running "$rigItem" --from-state:parked --context rig
+	rigOp "$rigDir/j$rigRound.back" --intern-op-board-upsert-move-edit parked "$rigItem" --from-state:running --context rig
+done
+rigAssert "every move landed"                                 "$( cat "$rigDir"/j*.rc | LC_ALL=C tr -d '\n' )" "0000000000"
+rigAssert "and no move reached the site"                      "$( rigCalls )" "none"
+rigAssert "and the queue holds one entry for the item"         "$( rigQueueFiles | LC_ALL=C awk 'END { print NR + 0 ; }' )" "1"
+rigAssert "and it names the last state the item stood in"      "$( rigQueueHits 'parked' )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ BOARD JIRA REFLECT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

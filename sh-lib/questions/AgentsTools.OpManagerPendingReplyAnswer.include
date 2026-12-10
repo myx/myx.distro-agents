@@ -19,7 +19,7 @@
 			AgentsToolsAuthorityFlags "$@" || { set +e ; return 1 ; }
 			set -- ${agentsAuthorityRest[@]+"${agentsAuthorityRest[@]}"}
 		fi
-		local answerMember="$1" answerId="$2" answerVerdict="$3" answerText="${4:-}" answerFile answerKind answerOwner answerTo answerOptionLine answerFound=""
+		local answerMember="$1" answerId="$2" answerVerdict="$3" answerText="${4:-}" answerFile answerKind answerOwner answerTo answerFound=""
 		## From the console: the fifth word is the account at the console, the sixth `reject`
 		## where the answer is the kind's own negative one.
 		local answerConsole="" answerBlock="console-answered"
@@ -93,55 +93,22 @@
 			echo "$MDSC_CMD: ⛔ ERROR: $answerId is not open, so it takes no answer" >&2
 			set +e ; return 1
 		fi
-		## One form on the record whichever way the answer came: a Slack reply is read lowercased.
-		if [ -n "$answerConsole" ] ; then
-			## Typed at a console: read as the first line of a reply is, by the same reader, so a
-			## kind's own word, the number of an option and the words after a word all stand. A
-			## plain question with no answer form takes words alone: they are its answer, kept
-			## as the first line of a reply is kept.
-			local answerTyped="$answerVerdict"
-			type AgentsToolsPendingReplyAnswerForm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.include"
-			if { [ -z "$answerKind" ] || [ "$answerKind" = "question" ] ; } && [ -z "$( AgentsToolsPendingReplyAnswerForm "$answerFile" )" ] ; then
-				answerVerdict="$( printf '%s' "$answerTyped${answerText:+ $answerText}" | LC_ALL=C tr -s '\r\n\t' '   ' )" ; answerText=""
-				case "$answerVerdict" in *[!\ ]*) answerFound=1 ;; esac
-			else
-				answerVerdict="$( AgentsToolsEscalationTypedVerdict "$answerFile" "$answerTyped" )"
-				case "$answerVerdict" in
-					*' -- '*) [ -n "$answerText" ] || answerText="${answerVerdict#* -- }" ; answerVerdict="${answerVerdict%% -- *}" ;;
-				esac
-				[ -z "$answerVerdict" ] || answerFound=1
-			fi
-			if [ -z "$answerFound" ] ; then
-				echo "$MDSC_CMD: ⛔ ERROR: \"$answerTyped\" is not an answer of this ${answerKind:-question}, so nothing is applied and $answerId stays open" >&2
-				set +e ; return 1
-			fi
-		else
-			answerVerdict="$( printf '%s' "$answerVerdict" | LC_ALL=C tr 'A-Z' 'a-z' )"
-		fi
-		case "$answerKind:$answerVerdict" in
-			readback:yes|readback:no|readback:correct|permission:deny|permission:allow-once|permission:allow-session|permission:allow-task) answerFound=1 ;;
-			permission-set:allow-set|permission-set:deny|permission-set:edit) answerFound=1 ;;
-			## The folder answer, only of a request whose post offered the folder; the project
-			## answer, only of one whose post offered the project.
-			permission:allow-folder|permission:allow-project|permission:allow-contact) [ -z "$( AgentsToolsEscalationFolderOffered "$answerFile" "${answerVerdict#allow-}" )" ] || answerFound=1 ;;
-			## An option's first word answers: a decision's options, and a plain question's own where it
-			## has them. A list that is not there is read as none, never as a read fault.
-			decision:*|question:*)
-				while IFS= read -r answerOptionLine ; do
-					answerOptionLine="${answerOptionLine#- }"
-					answerOptionLine="${answerOptionLine%%[ $'\t']*}"
-					answerOptionLine="${answerOptionLine%:}"
-					answerOptionLine="$( printf '%s' "$answerOptionLine" | LC_ALL=C tr 'A-Z' 'a-z' )"
-					[ "$answerOptionLine" != "$answerVerdict" ] || answerFound=1
-				done < <( cat "${answerFile%.md}.options" 2> /dev/null )
-				## A plain question that offers no options is posted with `yes` and `no` as its answers, so those two answer it.
-				if [ -z "$answerFound" ] && [ "$answerKind" = question ] && [ ! -s "${answerFile%.md}.options" ] ; then
-					case "$answerVerdict" in yes|no) answerFound=1 ;; esac
-				fi
-			;;
+		## One reading for every answer path: the word is read by the reader of a reply, so a kind's
+		## own word, an option's number, an option's first word with its closing punctuation off,
+		## and a free-text question's whole line all stand, and what the post offers is the whole of
+		## what is taken.
+		local answerTyped="$answerVerdict"
+		answerVerdict="$( AgentsToolsEscalationTypedVerdict "$answerFile" "$answerTyped" )"
+		case "$answerVerdict" in
+			*' -- '*) [ -n "$answerText" ] || answerText="${answerVerdict#* -- }" ; answerVerdict="${answerVerdict%% -- *}" ;;
 		esac
+		[ -z "$answerVerdict" ] || answerFound=1
 		if [ -z "$answerFound" ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: $answerVerdict is not a verdict of this ${answerKind:-question}, so nothing is applied" >&2
+			if [ -n "$answerConsole" ] ; then
+				echo "$MDSC_CMD: ⛔ ERROR: \"$answerTyped\" is not an answer of this ${answerKind:-question}, so nothing is applied and $answerId stays open" >&2
+			else
+				echo "$MDSC_CMD: ⛔ ERROR: $( printf '%s' "$answerTyped" | LC_ALL=C tr 'A-Z' 'a-z' ) is not a verdict of this ${answerKind:-question}, so nothing is applied" >&2
+			fi
 			set +e ; return 1
 		fi
 		## Answered on another's behalf from a member's run (magic-coordinator, not the addressee): only by one

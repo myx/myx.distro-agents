@@ -106,7 +106,7 @@ AgentsHarnessRootsIndexText(){ ## workspace
 		writeRows="" writeTests="" writeReady=yes writeSep=$'\037'
 		writeList_read="" writeReals_read="" writeAt_read=0 writeList_wref="" writeReals_wref="" writeAt_wref=0 writeList_grant="" writeReals_grant="" writeAt_grant=0
 		for writeKind in read wref grant ; do
-			## Each pattern opened by its own `(`: bash 3.2 misparses a bare `x)` inside `$( )`.
+			## Each pattern is opened by its own paren: bash 3.2 misparses a bare arm inside a substitution.
 			case "$writeKind" in
 				(read) writeLines="$writeRead" ;;
 				(wref) writeLines="$writeWref" ;;
@@ -114,7 +114,7 @@ AgentsHarnessRootsIndexText(){ ## workspace
 			esac
 			[ -n "$writeLines" ] || continue
 			while IFS= read -r writeRoot ; do
-				## `cd && pwd -P` as the harness resolves, by builtins: PWD after `cd -P .` is what pwd -P prints.
+				## cd then pwd -P as the harness resolves, by builtins: PWD after cd -P . is what pwd -P prints.
 				cd "$writeStart" 2> /dev/null
 				cd "$writeRoot" 2> /dev/null && cd -P . 2> /dev/null && writeReal="$PWD" || writeReal=""
 				AgentsHarnessRootsEnc "$writeRoot" ; writeRows="$writeRows$writeKind"$'\t'"$agentsRootsEnc"

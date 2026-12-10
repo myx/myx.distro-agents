@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
-## Behavioural check on AgentsAnthropicMessagesWire.sh, run through the real core against
-## a fake `curl` replaying canned Messages API streams. What it proves is the replay
-## contract the prompt cache and the thinking blocks both depend on: the second request
-## begins with the first one byte for byte, and the assistant turn in it carries the
-## thinking block exactly as streamed -- text, trailing newline and signature -- before
-## the tool call. Offline by construction: no socket, no credential.
+## Behavioural check on AgentsAnthropicMessagesWire.sh, run through the real core against a fake `curl` replaying canned Messages API streams.
+## It proves the replay contract the prompt cache and the thinking blocks depend on: request 2 begins with request 1 byte for byte, and its assistant turn carries the thinking block exactly as streamed before the tool call.
+## Offline: no socket, no credential.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
 [ -f "$rigHarness" ] || { echo "⛔ ERROR: harness not found at the origin this workspace resolves: $rigHarness" >&2 ; exit 1 ; }
 
 rigRefuse(){
@@ -23,8 +19,8 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 
 mkdir -p "$rigTmp/bin"
 ## The same generic replaying curl AgentsHarnessMcpCheck.test.sh installs.
-cp "$rigTest/check-fixtures/harness-mcp-check.curl.stub.sh" "$rigTmp/bin/curl" \
-	|| rigRefuse "the fake curl fixture is missing from the package: $rigTest/check-fixtures/harness-mcp-check.curl.stub.sh"
+cp "${rigHere%/sh-lib}/sh-test/check-fixtures/harness-mcp-check.curl.stub.sh" "$rigTmp/bin/curl" \
+	|| rigRefuse "the fake curl fixture is missing from the package: ${rigHere%/sh-lib}/sh-test/check-fixtures/harness-mcp-check.curl.stub.sh"
 chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
@@ -52,9 +48,7 @@ rigStart(){ ## scenario directory name
 	printf '0' > "$rigScenarioDir/round"
 }
 
-## A round answering with thinking, a line of text and one Glob call, the input split
-## across two fragments the way the stream sends it. The round's total is input_tokens
-## plus 5040.
+## A round answering with thinking, a line of text and one Glob call split across two fragments; the round's total is input_tokens plus 5040.
 rigToolStream(){ ## canned-stream file, input_tokens (default 100)
 	{
 		printf 'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_rig1","type":"message","role":"assistant","content":[],"usage":{"input_tokens":%s,"cache_creation_input_tokens":5000,"cache_read_input_tokens":0,"output_tokens":1}}}\n\n' "${2:-100}"
@@ -93,8 +87,8 @@ rigRun(){
 	RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir" \
 		"$rigHarness" --access-root "$rigScenarioDir" RIG-TASK-MARKER \
 		> "$rigScenarioDir/out" 2> "$rigScenarioDir/err" || rigRunStatus=$?
-	rigRoundCount="$( cat "$rigScenarioDir/round" )"
-	[ "$rigRoundCount" != 0 ] || rigRefuse "the harness issued no request at all, so this scenario exercised nothing -- its stderr: $( head -5 "$rigScenarioDir/err" )"
+	IFS= read -r rigRoundCount < "$rigScenarioDir/round" || :
+	[ "$rigRoundCount" != 0 ] || rigRefuse "the harness issued no request at all, so this scenario exercised nothing -- its stderr: $( LC_ALL=C head -5 "$rigScenarioDir/err" )"
 }
 
 rigPassCount=0
@@ -146,11 +140,7 @@ rigAssert "max_tokens is the tier's declared maximum"         "$( rigHolds "$rig
 ## The prefix: request 2 is request 1 with its closing `]}` removed, then more.
 rigPrefix="$( cat "$rigScenarioDir/req.1" )"
 rigPrefix="${rigPrefix%]\}}"
-case "$( cat "$rigScenarioDir/req.2" )" in
-	"$rigPrefix",*) rigPrefixHeld=yes ;;
-	*)              rigPrefixHeld=no ;;
-esac
-rigAssert "request 2 begins with request 1, byte for byte"    "$rigPrefixHeld" yes
+rigAssert "request 2 begins with request 1, byte for byte"    "$( case "$( cat "$rigScenarioDir/req.2" )" in ("$rigPrefix",*) printf yes ;; (*) printf no ;; esac )" yes
 rigAssert "the thinking block is replayed exactly"            "$( rigHolds "$rigScenarioDir/req.2" '{"type":"thinking","thinking":"RIG-THINK-MARKER, then \"quoted\"\n","signature":"RIG-SIGNATURE-MARKER"}' )" yes
 rigAssert "thinking, text and call keep their stream order"   "$( rigHolds "$rigScenarioDir/req.2" '"signature":"RIG-SIGNATURE-MARKER"},{"type":"text","text":"RIG-TEXT-MARKER"},{"type":"tool_use","id":"toolu_RIG","name":"Glob","input":{"pattern": "*", "path": ' )" yes
 rigAssert "the result answers that exact call"                "$( rigHolds "$rigScenarioDir/req.2" '{"type":"tool_result","tool_use_id":"toolu_RIG","content":[{"type":"text","text":"' )" yes
@@ -161,26 +151,19 @@ rigAssert "round 1 reports what it wrote to the cache"        "$( rigHolds "$rig
 rigAssert "round 2 reports the cache it read"                 "$( rigHolds "$rigScenarioDir/err" '5360 prompt tokens this round, cached: 5100' )" yes
 rigVerdict "thinking plus a tool call, then an answer -- prefix held, block replayed, cache reported"
 
-## The case S6.16 rigs on the chat-completions wire, reached through this one: a tool_use block whose
-## name the provider wrapped in its own markup. The call keeps its id, gets a refusal as its result,
-## and the run goes on to its answer. The assistant turn goes back as streamed, but for that name: the
-## API matches a tool_use name against the tools it declares, so the block is built again under the
-## name the core repaired it to, and no other block of the turn is touched.
-rigBadNameStream(){ ## canned-stream file
-	{
-		printf 'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_rig4","type":"message","role":"assistant","content":[],"usage":{"input_tokens":80,"cache_creation_input_tokens":0,"cache_read_input_tokens":5000,"output_tokens":1}}}\n\n'
-		printf 'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}\n\n'
-		printf 'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"RIG-BAD-THINK-MARKER"}}\n\n'
-		printf 'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"RIG-BAD-SIGNATURE"}}\n\n'
-		printf 'event: content_block_stop\ndata: {"type":"content_block_stop","index":0}\n\n'
-		printf 'event: content_block_start\ndata: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_RIGBAD","name":"Read</|DSML| parameter>\\n<|DSML| parameter name=","input":{}}}\n\n'
-		printf 'event: content_block_stop\ndata: {"type":"content_block_stop","index":1}\n\n'
-		printf 'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":9}}\n\n'
-		printf 'event: message_stop\ndata: {"type":"message_stop"}\n\n'
-	} > "$1"
-}
+## A tool_use block whose name the provider wrapped in its own markup keeps its id and gets a refusal as its result; the turn goes back with the repaired name and no other block touched.
 rigStart broken-tool-name
-rigBadNameStream "$rigScenarioDir/res.1"
+{
+	printf 'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_rig4","type":"message","role":"assistant","content":[],"usage":{"input_tokens":80,"cache_creation_input_tokens":0,"cache_read_input_tokens":5000,"output_tokens":1}}}\n\n'
+	printf 'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}\n\n'
+	printf 'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"RIG-BAD-THINK-MARKER"}}\n\n'
+	printf 'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"RIG-BAD-SIGNATURE"}}\n\n'
+	printf 'event: content_block_stop\ndata: {"type":"content_block_stop","index":0}\n\n'
+	printf 'event: content_block_start\ndata: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_RIGBAD","name":"Read</|DSML| parameter>\\n<|DSML| parameter name=","input":{}}}\n\n'
+	printf 'event: content_block_stop\ndata: {"type":"content_block_stop","index":1}\n\n'
+	printf 'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":9}}\n\n'
+	printf 'event: message_stop\ndata: {"type":"message_stop"}\n\n'
+} > "$rigScenarioDir/res.1"
 rigTextStream "$rigScenarioDir/res.2" RIG-FINAL-MARKER
 rigRun
 rigAssert "the run ends normally"                              "$rigRunStatus" 0
@@ -194,8 +177,7 @@ rigAssert "no awk fault on the name"                           "$( rigHolds "$ri
 rigAssert "the answer is the second round's text"              "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "a tool name the provider broke -- the call keeps its id, gets a refusal, the turn goes back with the repaired name, and the run goes on"
 
-## The negative control: a refusal body is reported as a refusal, never read as a round.
-## It ends with no newline, the way the API sends it.
+## The negative control: a refusal body is reported as a refusal, never read as a round; it ends with no newline, as the API sends it.
 rigStart refusal-is-reported
 printf '%s' '{"type":"error","error":{"type":"invalid_request_error","message":"RIG-REFUSAL-MARKER"},"request_id":"req_rig"}' > "$rigScenarioDir/res.1"
 rigRun
@@ -205,8 +187,7 @@ rigAssert "the refusal is named, type and message"            "$( rigHolds "$rig
 rigAssert "nothing was printed as an answer"                  "$( cat "$rigScenarioDir/out" )" ""
 rigVerdict "a refusal body -- reported loudly, never read as an empty round"
 
-## A refusal arriving inside the stream: an `event: error` frame after text has started,
-## with no message_stop behind it. The fixture is the whole of what the fake curl emits.
+## A refusal inside the stream: an `event: error` frame after text has started, with no message_stop behind it.
 rigPartialStream(){ ## canned-stream file
 	{
 		printf 'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_rig3","type":"message","role":"assistant","content":[],"usage":{"input_tokens":60,"output_tokens":1}}}\n\n'
@@ -249,11 +230,7 @@ rigAssert "nothing was sent"                                  "$( cat "$rigScena
 rigAssert "the refusal names the missing declaration"         "$( rigHolds "$rigScenarioDir/err" 'declares no HARNESS_OUTPUT_TOKENS_* for the normal tier' )" yes
 rigVerdict "no declared output maximum -- refused, never a number nobody chose"
 
-## The claude leaf's own normal tier: a 1000000 window, 128000 max_tokens, and the hard margin of the compaction
-## ritual -- the restart comes at the window less the output and less 5% of the window, so 822000. The trigger reads
-## the prompt plus the growth floor of one summary allowance (8192), so a first round trips at a prompt of
-## 822000 less 8192, 813808, and the stream's input_tokens carries 5000 of that as its cache creation. The fake curl
-## first on PATH keeps its real endpoint unreached, and the credential is a literal so a real key here never enters.
+## The claude leaf's normal tier restarts at its window less the output less 5%, 822000; the first round trips at that less the 8192 summary allowance, 813808.
 rigClaudeRun(){ ## round 1 input_tokens
 	rigToolStream "$rigScenarioDir/res.1" "$1"
 	rigTextStream "$rigScenarioDir/res.2" RIG-SUMMARY-MARKER
@@ -262,9 +239,10 @@ rigClaudeRun(){ ## round 1 input_tokens
 	RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir" MDAT_HARNESS_CONTEXT_TOKENS="" \
 		HARNESS_MODEL_LIGHT="" HARNESS_MODEL_MAIN="" HARNESS_OUTPUT_TOKENS_LIGHT="" HARNESS_OUTPUT_TOKENS_MAIN="" \
 		ANTHROPIC_API_KEY="rig-not-a-credential" \
-		"$rigHere/harness/AgentsClaudeHarness.sh" --access-root "$rigScenarioDir" RIG-TASK-MARKER \
+		"$rigHere"/*/AgentsClaudeHarness.sh --access-root "$rigScenarioDir" RIG-TASK-MARKER \
 		> "$rigScenarioDir/out" 2> "$rigScenarioDir/err" || rigRunStatus=$?
-	[ "$( cat "$rigScenarioDir/round" )" != 0 ] || rigRefuse "the claude leaf issued no request at all, so this scenario exercised nothing -- its stderr: $( head -5 "$rigScenarioDir/err" )"
+	IFS= read -r rigRoundCount < "$rigScenarioDir/round" || :
+	[ "$rigRoundCount" != 0 ] || rigRefuse "the claude leaf issued no request at all, so this scenario exercised nothing -- its stderr: $( LC_ALL=C head -5 "$rigScenarioDir/err" )"
 }
 rigStart claude-under-margin
 rigClaudeRun 808807

@@ -54,21 +54,16 @@
 			echo "$MDSC_CMD: ⛔ ERROR: $rbId is not open, so there is nothing to read back" >&2
 			set +e ; return 1
 		fi
-		rbOption="$( printf '%s' "$rbOption" | LC_ALL=C tr 'A-Z' 'a-z' )"
-		while IFS= read -r rbOptionLine ; do
-			rbOptionLine="${rbOptionLine#- }"
-			rbOptionLine="${rbOptionLine%%[ $'\t']*}"
-			rbOptionLine="${rbOptionLine%:}"
-			rbOptionLine="$( printf '%s' "$rbOptionLine" | LC_ALL=C tr 'A-Z' 'a-z' )"
-			[ "$rbOptionLine" != "$rbOption" ] || rbFound=1
-		done < <( [ -n "$rbSelect" ] || cat "${rbFile%.md}.options" 2>/dev/null )
-		## An answer form takes what its own reader takes (AgentsEscalationVerdict.awk), written as a reply would be.
-		if [ -n "$rbSelect" ] ; then
-			rbOptionLine="$( printf '1.000001 | readback | %s\n' "$rbOption" | MDAT_VERDICT_KIND=question MDAT_VERDICT_SELECT="$rbSelect" MDAT_VERDICT_AUTHORS=readback \
-				MDAT_VERDICT_OPTIONS="$( cat "${rbFile%.md}.options" 2>/dev/null )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || rbOptionLine=""
-			rbOptionLine="${rbOptionLine%%$'\t'*}"
-			case "$rbOptionLine" in ''|RETURNED) ;; *) rbOption="$rbOptionLine" ; rbFound=1 ;; esac
-		fi
+		## What the asker takes its reply to mean is read by the one reader of a reply
+		## (AgentsEscalationVerdict.awk, optionWordOf), so the number of an option and its first
+		## word with the marks that close it off are both taken here, as they are in a reply.
+		rbOptionLine="$( printf '1.000001 | readback | %s\n' "$rbOption" | MDAT_VERDICT_KIND=question MDAT_VERDICT_SELECT="${rbSelect:-one}" MDAT_VERDICT_AUTHORS=readback \
+			MDAT_VERDICT_OPTIONS="$( cat "${rbFile%.md}.options" 2>/dev/null )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || rbOptionLine=""
+		rbOptionLine="${rbOptionLine%%$'\t'*}"
+		case "$rbOptionLine" in
+			''|RETURNED) ;;
+			*) rbOption="$rbOptionLine" ; rbFound=1 ;;
+		esac
 		if [ -z "$rbFound" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $rbOption is not an option of $rbId, so nothing is read back" >&2
 			set +e ; return 1
