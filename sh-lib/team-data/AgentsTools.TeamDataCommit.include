@@ -137,6 +137,7 @@ AgentsToolsTeamDataSyncWithRemoteLocked(){ ## where, repository root, origin url
 	local syncWhere="$1" syncRoot="$2" syncOrigin="$3" syncBranch="$4" syncRc=0
 	shift 4
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	type AgentsToolsTeamDataBoundRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.include"
 	AgentsToolsTeamDataPrepareSync "$syncWhere" "$syncBranch" || return 1
 	## Resolved here: a caller with no myx.common on PATH has set neither, and an empty root would run /bin/git.
 	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"
@@ -481,6 +482,7 @@ AgentsToolsTeamDataPushAheadState(){
 
 AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 	local pushWhere="$1"
+	type AgentsToolsTeamDataBoundRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.include"
 	local repoRoot="" gitDir="" originUrl="" repoOrigin="" storeRoot="" pushBranch="" aheadCount="" pushOut="" pushRc=0 headFull="" remoteHead=""
 	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || return 0
 	[ -n "$repoRoot" ] || return 0
@@ -642,6 +644,7 @@ AgentsToolsTeamDataEnsureCloneLocked(){ ## where, remote
 
 AgentsToolsTeamDataPrepareStore(){
 	local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}" prepareRemote="" prepareName="" prepareEmail=""
+	type AgentsToolsTeamDataBoundRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.include"
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --owner-setup-storage: the team-data store could not be resolved" >&2 ; return 1 ; }
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	prepareRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :

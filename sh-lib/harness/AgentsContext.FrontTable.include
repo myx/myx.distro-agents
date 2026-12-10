@@ -228,12 +228,13 @@ AgentsToolsFrontAny(){ ## arguments...
 
 ## The tool file that owns a name, and who may call the name.
 AgentsToolsFrontFile(){ ## name
-	local fileFile fileOp fileWho
-	while IFS=$'\t' read -r fileFile fileOp fileWho ; do
-		[ "$fileOp" = "$1" ] || continue
-		printf '%s\n' "$fileFile" ; return 0
-	done <<< "$agentsFrontTable"
-	return 0
+	local fileRow
+	case $'\t'"$agentsFrontTable"$'\t' in
+		*$'\t'"$1"$'\t'*) ;;
+		*) return 0 ;;
+	esac
+	fileRow="${agentsFrontTable%$'\t'"$1"$'\t'*}"
+	printf '%s\n' "${fileRow##*$'\n'}"
 }
 AgentsToolsFrontAudienceInto(){ ## variable, name
 	local audFile audOp audWho

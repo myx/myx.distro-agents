@@ -96,12 +96,13 @@ case "$1" in
 				opArgs+=( --identity bot )
 			fi
 			opArgs+=( --context "--slack-react" )
-			echo "# $MDSC_CMD --slack-react: POST $reactApi channel=$channel timestamp=$threadTs name=$emoji (acting member $memberName)" >&2
+			echo "# $( date -u +%Y%m%dT%H%M%SZ ) $MDSC_CMD --slack-react: POST $reactApi channel=$channel timestamp=$threadTs name=$emoji (acting member $memberName)" >&2
 			## The response goes straight out on stdout and the DIAGNOSTIC is what is
 			## captured -- a substitution yields one capture, and only the diagnostic
 			## is read back here. The op writes nothing to stdout when it fails.
 			local diag="" callRc=0 reactedAsBot="$identityAsBot"
 			{ diag="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${opArgs[@]+"${opArgs[@]}"} 2>&1 1>&3 3>&- )" || callRc=$? ; } 3>&1
+			echo "# $( date -u +%Y%m%dT%H%M%SZ ) $MDSC_CMD --slack-react: ACK $reactApi channel=$channel rc=$callRc" >&2
 			[ -z "$diag" ] || printf '%s\n' "$diag" >&2
 			## As --slack-read does: a conversation the user identity cannot reach (the bot's own DM) is reacted to once by the bot.
 			if [ "$callRc" != "0" ] && [ "$identityAsBot" != "true" ] && ! AgentsToolsCommsClientSide "$memberName" && printf '%s\n' "$diag" | grep -q -E 'channel_not_found|not_in_channel' ; then
