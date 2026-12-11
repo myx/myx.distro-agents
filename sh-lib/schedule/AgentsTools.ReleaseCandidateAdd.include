@@ -34,7 +34,7 @@
 	done
 	if DistroAgentsTestingApplyListsRefused "$applyScratch" "${applyAddLists[@]:1}" ; then applyAddBad=1 ; fi
 	## The candidate's changed-files list is read once; membership is a case against that fixed set, never re-read per file.
-	applyAddSeen=$'\n'"$( < "$applyAddStage/changed-files.txt" 2>/dev/null )"$'\n'
+	applyAddSeen=$'\n'"$( < "$applyAddStage/changed-files.txt" )"$'\n'
 	while IFS= read -r applyAddFile || [ -n "$applyAddFile" ] ; do
 		[ -n "$applyAddFile" ] || continue
 		if DistroAgentsTestingApplyPathRefused "$applyRepo" "$applyScratch" "$applyAddFile" ; then applyAddBad=1 ; continue ; fi

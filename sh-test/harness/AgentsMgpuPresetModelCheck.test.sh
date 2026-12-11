@@ -63,7 +63,7 @@ rigAssert(){ ## label, got, want
 
 ## An `image-install:context-variable:<name>:define:<value>` row's value.
 rigPin(){ ## file, variable name
-	LC_ALL=C awk -v rigWant="$2" '
+	awk -v rigWant="$2" '
 		index($0, "context-variable:" rigWant ":define:") {
 			rigLine = $0
 			sub(/^.*:define:/, "", rigLine)
@@ -79,21 +79,21 @@ rigHaving(){ ## file, fixed string
 ## The data rows of a checkpoint manifest: comments out, three fields. A missing manifest has none.
 rigManifestRows(){ ## file
 	[ -f "$1" ] || { printf '0\n' ; return 0 ; }
-	LC_ALL=C awk '/^[[:space:]]*#/ { next ; } NF == 3 { rigN++ ; } END { print rigN + 0 }' "$1"
+	awk '/^[[:space:]]*#/ { next ; } NF == 3 { rigN++ ; } END { print rigN + 0 }' "$1"
 }
 ## The data rows of a manifest whose path sits under a directory.
 rigManifestNested(){ ## file
 	[ -f "$1" ] || { printf '0\n' ; return 0 ; }
-	LC_ALL=C awk '/^[[:space:]]*#/ { next ; } NF == 3 && $3 ~ /\// { rigN++ ; } END { print rigN + 0 }' "$1"
+	awk '/^[[:space:]]*#/ { next ; } NF == 3 && $3 ~ /\// { rigN++ ; } END { print rigN + 0 }' "$1"
 }
 ## The total byte count a manifest declares.
 rigManifestBytes(){ ## file
 	[ -f "$1" ] || { printf '0\n' ; return 0 ; }
-	LC_ALL=C awk '/^[[:space:]]*#/ { next ; } NF == 3 { rigBytes += $2 ; } END { printf "%.0f\n", rigBytes }' "$1"
+	awk '/^[[:space:]]*#/ { next ; } NF == 3 { rigBytes += $2 ; } END { printf "%.0f\n", rigBytes }' "$1"
 }
 ## The globs of the step's own `case "${SERVED_NAME}" in` window gate.
 rigArmList(){ ## file
-	LC_ALL=C awk '
+	awk '
 		/^[[:space:]]*case "\$\{SERVED_NAME\}" in/ { rigArm = 1 ; next ; }
 		rigArm && /\)/ { rigLine = $0 ; sub(/^[[:space:]]*/, "", rigLine) ; sub(/\).*/, "", rigLine) ; print rigLine ; exit ; }
 	' "$1"
@@ -148,7 +148,7 @@ rigAssert "control: and its three bytes" "$( rigManifestBytes "$rigTmp/two-rows.
 
 ## The build and the transformers the step installs are named once, in its own assignments.
 rigHint(){ ## file, a line's own start, indentation allowed
-	LC_ALL=C awk -v rigWant="$2" '{ rigLine = $0 ; sub(/^[[:space:]]+/, "", rigLine) ; if (index(rigLine, rigWant) == 1) { rigN++ ; } } END { print rigN + 0 }' "$1"
+	awk -v rigWant="$2" '{ rigLine = $0 ; sub(/^[[:space:]]+/, "", rigLine) ; if (index(rigLine, rigWant) == 1) { rigN++ ; } } END { print rigN + 0 }' "$1"
 }
 
 ## The parent directory a nested manifest row needs, made with a builtin and only where it is absent.
@@ -157,7 +157,7 @@ rigMakesParent(){ ## file
 }
 ## The value an assignment gives, read from its own line.
 rigHintValue(){ ## file, assignment start
-	LC_ALL=C awk -v rigWant="$2" '{ rigLine = $0 ; sub(/^[[:space:]]+/, "", rigLine) ; if (index(rigLine, rigWant) == 1) { print substr(rigLine, length(rigWant) + 1) ; exit ; } }' "$1"
+	awk -v rigWant="$2" '{ rigLine = $0 ; sub(/^[[:space:]]+/, "", rigLine) ; if (index(rigLine, rigWant) == 1) { print substr(rigLine, length(rigWant) + 1) ; exit ; } }' "$1"
 }
 ## The order of two lines inside the step's vllm arm: `before` or `after`, or `missing`.
 rigArmOrder(){ ## file, string that comes first, string that comes second

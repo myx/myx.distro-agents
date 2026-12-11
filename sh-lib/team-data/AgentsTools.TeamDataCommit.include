@@ -259,11 +259,11 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 		rm -f "${MMDAPP%/}/.local/agents/team-data-commit.owed" 2> /dev/null || :
 	fi
 	## Git is asked once per folder and one awk pass classes every path: a path git never knew would fail the add.
-	local knownPaths=() addPaths=() commitKind="" commitDir="" commitDirs=$'\n' commitDirList=()
+	local knownPaths=() addPaths=() commitKind="" commitDir="" commitDirList=()
 	for commitPath in ${commitPaths[@]+"${commitPaths[@]}"} ; do
 		commitDir="${commitPath#"${MDAT_DATA_ROOT%/}/"}" ; commitDir="${commitDir#"$repoRoot/"}"
 		case "$commitDir" in */*) commitDir="${commitDir%/*}" ;; *) commitDir="." ;; esac
-		case "$commitDirs" in *$'\n'"$commitDir"$'\n'*) ;; *) commitDirs="$commitDirs$commitDir"$'\n' ; commitDirList+=( "$commitDir" ) ;; esac
+		case " ${commitDirList[*]} " in *" $commitDir "*) ;; *) commitDirList+=( "$commitDir" ) ;; esac
 	done
 	while IFS=$'\t' read -r commitKind commitPath ; do
 		case "$commitKind" in

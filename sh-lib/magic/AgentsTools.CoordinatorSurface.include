@@ -242,16 +242,18 @@ AgentsToolsSurfaceRewrite(){ ## the note path
 ## The whole write: the lock, then the orders read again under it (another session may have held the note and the section may have changed while this waited), the
 ## change made on that, the section written by the state note's own writer (the stored stamps carried), the lock given back.
 AgentsToolsSurfaceStateWrite(){ ## the operation, wait seconds, set|end, id, the order line (set only)
-	local writeOp="$1" writeWait="$2" writeMode="$3" writeId="$4" writeLine="${5:-}" writeNote writeRc=0 writeContent writeHad writeKept
+	local writeOp="$1" writeWait="$2" writeMode="$3" writeId="$4" writeLine="${5:-}" writeNote writeRc=0 writeContent writeHad writeKept writeOrders=""
 	AgentsToolsSurfaceLockTake "$writeOp" "directive-$writeMode" "$writeWait" || return 1
 	writeNote="$( AgentsToolsSurfaceNotePath )"
-	writeHad="$( AgentsToolsSurfaceOrders | awk -F'\t' -v want="$writeId" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' )"
+	## The orders are read once; the membership and the keep-list are two passes over that one read, never a re-read of the note.
+	writeOrders="$( AgentsToolsSurfaceOrders )"
+	writeHad="$( printf '%s\n' "$writeOrders" | awk -F'\t' -v want="$writeId" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' )"
 	if [ "$writeMode" = end ] && [ "$writeHad" = 0 ] ; then
 		AgentsToolsSurfaceLockGive "$writeOp"
 		echo "$MDSC_CMD: ⛔ ERROR: $writeOp: no directive $writeId stands in the state-note" >&2
 		return 1
 	fi
-	writeKept="$( AgentsToolsSurfaceOrders | awk -F'\t' -v skip="$writeId" '$1 != skip { printf "- %s | set %s | expires-at: %s | %s\n", $1, $2, $3, $4 ; }' )"
+	writeKept="$( printf '%s\n' "$writeOrders" | awk -F'\t' -v skip="$writeId" '$1 != skip { printf "- %s | set %s | expires-at: %s | %s\n", $1, $2, $3, $4 ; }' )"
 	[ "$writeMode" != set ] || writeKept="${writeKept:+$writeKept$'\n'}$writeLine"
 	export SURFACE_LINES="$writeKept"
 	writeContent="$( AgentsToolsSurfaceRewrite "$writeNote" )" || writeRc=1

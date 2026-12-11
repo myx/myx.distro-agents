@@ -214,6 +214,7 @@ rigSession="$rigSessionWas"
 
 echo "-- 11. a Wait shows where the run stands, from the session's own stack --"
 printf -- '- [x] Read the plan\n- [x] Fix the index\n- [x] Run the suite\n' > "$rigList"
+mkdir -p "$rigWs/.local/agents/spawned/$rigSession"
 printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: %s\nroutine-stack: rig-a.routine.md:open\nroutine-stack: rig-b.routine.md:current\n---\n' \
 	"$rigSession" "$rigSession" "$rigMember" > "$rigWs/.local/agents/spawned/$rigSession/$rigSession.spawn.md"
 rigCall '{"mode":"continue","timeout":2}'

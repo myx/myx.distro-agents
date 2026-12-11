@@ -12,7 +12,7 @@
 ##
 
 shift
-local stopId stopHolder stopRc=0 stopList="" stopSoft stopWait stopKill stopLeft stopWaited stopActing stopKillOut stopKillRc=0
+local stopId stopHolder stopRc=0 stopList="" stopSoft stopWait stopKill stopLeft stopWaited stopActing stopKillOut stopKillRc=0 stopRunning=""
 [ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --stop-sessions: takes no argument, got: $1" >&2 ; return 1 ; }
 ## WHO MAY STOP A RIG: the console, or a session of magic-coordinator. Every other member's session is refused here, with what the refusal is,
 ## rather than through the list read and the console stop below, which refuse it in their own words two layers down.
@@ -39,6 +39,8 @@ while [ "$stopPass" -lt 3 ] ; do
 	stopList="$( DistroAgentsDispatcher --active-sessions --scope all 2>&1 )" || {
 		echo "⛔ ERROR: $MDSC_CMD --stop-sessions: no session was ended, since the live sessions could not be listed: $( LC_ALL=C awk '( index($0, "ERROR") || index($0, "REFUS") ) && !found { print substr($0, 1, 300) ; found = 1; }' <<< "$stopList" )" >&2 ; return 1
 	}
+	## The running run ids are read once; membership is a case, never a re-scan of the whole list per id.
+	stopRunning=" $( printf '%s\n' "$stopList" | awk -F'\t' '$1 == "run" && $6 == "running" { printf "%s ", $2 ; }' )"
 	for stopId in $( printf '%s\n' "$stopList" | awk -F'\t' '$1 == "session" && $4 != "failed" && $4 != "finished" { print $2 ; }' ) ; do
 		## THE SOFT STOP FIRST, THE CONSOLE KILL ONLY FOR WHAT DID NOT GO (S12.15's still-needed line): a dismissed run ends itself at its
 		## next Wait with its handback given, so no handback is skipped where a dismissal would have done.
@@ -51,7 +53,7 @@ while [ "$stopPass" -lt 3 ] ; do
 	## A SESSION WITH NO RUN ALIVE ON THIS HOST CANNOT END ITSELF: only one that has is owed the bounded wait, and the rest go straight to the
 	## console kill. A run's liveness is its own row's process column: `running` is a process of this host, and the record's status is no reading of it.
 	for stopId in $stopSoft ; do
-		if printf '%s\n' "$stopList" | awk -F'\t' -v wantId="$stopId" '$1 == "run" && $2 == wantId && $6 == "running" { alive = 1 ; } END { exit ( alive ? 0 : 1 ) ; }' ; then
+		if case " $stopRunning " in *" $stopId "*) true ;; *) false ;; esac ; then
 			stopWait="$stopWait $stopId"
 		else
 			stopKill="$stopKill $stopId"
@@ -61,9 +63,9 @@ while [ "$stopPass" -lt 3 ] ; do
 	while [ -n "$stopWait" ] && [ "$stopWaited" -lt 60 ] ; do
 		sleep 5 ; stopWaited=$(( stopWaited + 5 )) ; stopLeft=""
 		stopList="$( DistroAgentsDispatcher --active-sessions --scope all 2>&1 )" || break
+		stopRunning=" $( printf '%s\n' "$stopList" | awk -F'\t' '$1 == "run" && $6 == "running" { printf "%s ", $2 ; }' )"
 		for stopId in $stopWait ; do
-			printf '%s\n' "$stopList" | awk -F'\t' -v wantId="$stopId" '$1 == "run" && $2 == wantId && $6 == "running" { live = 1 ; } END { exit ( live ? 1 : 0 ) ; }' \
-				|| stopLeft="$stopLeft $stopId"
+			case " $stopRunning " in *" $stopId "*) ;; *) stopLeft="$stopLeft $stopId" ;; esac
 		done
 		stopWait="$stopLeft"
 	done

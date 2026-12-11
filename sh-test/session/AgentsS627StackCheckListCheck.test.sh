@@ -20,7 +20,7 @@ rigStackFile="$rigHere/routine/AgentsTools.RoutineStack.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigFixtures/rig-temp.include.sh" "$rigFramesFile" "$rigSourcesFile" "$rigStackFile" ; do
+for rigFile in "$rigFixtures/rig-temp.include.sh" "$rigSourcesFile" "$rigStackFile" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 . "$rigFixtures/rig-temp.include.sh" || exit 1
@@ -48,16 +48,16 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-## One call into the rig's own files, inside the rig's session.
+## One call into the rig's own files, inside the rig's session. A file the tree does not hold answers nothing, so each row states its own red rather than the rig refusing whole.
 rigIn(){ ## the shell text, then the extra file its run loads
 	( cd "$rigWs" && env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" \
 		MDAT_DATA_ROOT="$rigTmp/data" MDAT_SESSION_ID="$rigSession" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SPAWN_AGENT="$rigMember" \
-		bash -c '. "$1" || exit 1 ; . "$2" || exit 1 ; . "$3" || exit 1 ; '"$1" rig "$rigFramesFile" "$rigSourcesFile" "$rigStackFile" 2> /dev/null )
+		bash -c '[ -f "$1" ] || exit 0 ; . "$1" || exit 0 ; [ -f "$2" ] || exit 0 ; . "$2" || exit 0 ; [ -f "$3" ] || exit 0 ; . "$3" || exit 0 ; '"$1" rig "$rigFramesFile" "$rigSourcesFile" "$rigStackFile" 2> /dev/null )
 }
 ## The session's record, with the frames named bottom first.
 rigStack(){ ## the frame lines, one a line as `routine-stack: <file>:<state>`
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: righost\nworkspace: rigws\nowner: %s\nstart-context: spawned\nstatus: spawn-started\nstarted-at: 2026-11-04 09:00 +0300\n%s---\n\n# Spawn session\n' \
-		"$rigSession" "$rigSession" "$rigMember" "$1" > "$rigRecord"
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: righost\nworkspace: rigws\nowner: %s\nstart-context: spawned\nstatus: spawn-started\nstarted-at: 2026-11-04 09:00 +0300\n%s\n---\n\n# Spawn session\n' \
+		"$rigSession" "$rigSession" "$rigMember" "${1%$'\n'}" > "$rigRecord"
 }
 rigLines(){ awk '{ printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$1" 2> /dev/null ; }
 rigFrameCopy(){ printf '%s\n' "${rigList%.checklist.md}.checklist-frame$1.md" ; }

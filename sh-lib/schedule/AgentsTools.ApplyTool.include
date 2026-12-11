@@ -19,9 +19,9 @@ DistroAgentsTestingApplyFloor(){ ## repository, scratch, the refusal's own next 
 					"$applyFloorShell" -n "$floorScratch/source/$applyFloorFile" 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
 				;; esac
 				## A staged shell file adds no path written by hand under the system temp folder and no in-place sed with no backup suffix, comments left out.
-				case "$applyFloorFile" in *.sh|*.bash|*.include) [ -z "$( LC_ALL=C awk '{ fileAt = ( FILENAME == ARGV[1] ) ? 1 : 2 ; lineText = $0 ; sub( /(^|[[:space:]])#.*/, "", lineText ) ; if ( lineText ~ /\/tm[p]\// ) tmpCount[fileAt]++ ; if ( lineText ~ /sed[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-i([[:space:]]|$)/ ) sedCount[fileAt]++ ; } END { if ( tmpCount[1] > tmpCount[2] || sedCount[1] > sedCount[2] ) print "added" ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )" ] || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
+				case "$applyFloorFile" in *.sh|*.bash|*.include) [ -z "$( awk '{ fileAt = ( FILENAME == ARGV[1] ) ? 1 : 2 ; lineText = $0 ; sub( /(^|[[:space:]])#.*/, "", lineText ) ; if ( lineText ~ /\/tm[p]\// ) tmpCount[fileAt]++ ; if ( lineText ~ /sed[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-i([[:space:]]|$)/ ) sedCount[fileAt]++ ; } END { if ( tmpCount[1] > tmpCount[2] || sedCount[1] > sedCount[2] ) print "added" ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )" ] || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
 				case "$applyFloorFile" in *.awk)
-					applyFloorAwk="$( LC_ALL=C awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )"
+					applyFloorAwk="$( awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )"
 					[ "${applyFloorAwk% *}" -le "${applyFloorAwk#* }" ] 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
 				;; esac
 			done < "$floorScratch/changed-files.txt"
@@ -122,9 +122,10 @@ DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
 
 ## level: brings unmarked scratch files level with live, never over an edit of this work or of anybody else. See MAGIC.md.
 DistroAgentsTestingApplyLevel(){ ## repository, scratch
-	local levelRepo="$1" levelScratch="$2" levelPkg levelPkgName levelFile levelLive levelCopy levelConflict=0 levelKept levelSum levelList levelLine levelItem levelSeen=""
+	local levelRepo="$1" levelScratch="$2" levelPkg levelPkgName levelFile levelLive levelCopy levelConflict=0 levelKept levelSum levelList levelLine levelItem levelSeen="" levelSums=""
 	[ -f "$levelScratch/packages.txt" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: $levelScratch/packages.txt is not there" >&2 ; return 1 ; }
 	touch "$levelScratch/changed-files.txt" "$levelScratch/levelled.sums" 2> /dev/null
+	levelSums="$( < "$levelScratch/levelled.sums" )"
 	while IFS= read -r levelPkg ; do
 		[ -n "$levelPkg" ] || continue
 		levelPkgName="${levelPkg#*/}"
@@ -140,7 +141,7 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: the dry run of $levelPkg failed, so nothing is levelled: $levelList" >&2 ; return 1
 		}
 		## The changed-files list is read once and membership tested by a case, never a grep per file.
-		levelSeen=$'\n'"$( < "$levelScratch/changed-files.txt" 2>/dev/null )"$'\n'
+		levelSeen=$'\n'"$( < "$levelScratch/changed-files.txt" )"$'\n'
 		while IFS= read -r levelLine ; do
 			[ -n "$levelLine" ] || continue
 			levelItem="${levelLine%% *}" ; levelFile="${levelLine#* }"
@@ -151,7 +152,7 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 					if case "$levelSeen" in *$'\n'"$levelPkg/$levelFile"$'\n'*) true ;; *) false ;; esac ; then
 						[ -f "$levelScratch/base/$levelPkg/$levelFile" ] || echo "mine, new in the scratch: $levelPkg/$levelFile"
 					## Removed only where a level put it there and it is still what that level left: else it is a builder's new file, and is kept.
-					elif [ "$( awk -v sumKey="$levelPkg/$levelFile" '$1 == sumKey { print $2 ; }' "$levelScratch/levelled.sums" | tail -1 )" = "$( cksum < "$levelCopy/$levelFile" 2> /dev/null | awk '{ print $1 "-" $2 ; }' )" ] ; then
+					elif [ "$( awk -v sumKey="$levelPkg/$levelFile" '$1 == sumKey { lastSum = $2 ; } END { print lastSum ; }' <<< "$levelSums" )" = "$( cksum < "$levelCopy/$levelFile" 2> /dev/null | awk '{ print $1 "-" $2 ; }' )" ] ; then
 						rm -f -- "$levelCopy/$levelFile" 2> /dev/null && echo "gone from live, removed from the scratch (not mine): $levelPkg/$levelFile"
 					else
 						echo "new, unmarked: $levelPkg/$levelFile -- kept; mark it before it is applied"
@@ -171,7 +172,7 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 				continue
 			fi
 			if [ -f "$levelCopy/$levelFile" ] ; then
-				levelKept="$( awk -v sumKey="$levelPkg/$levelFile" '$1 == sumKey { print $2 ; }' "$levelScratch/levelled.sums" | tail -1 )"
+				levelKept="$( awk -v sumKey="$levelPkg/$levelFile" '$1 == sumKey { lastSum = $2 ; } END { print lastSum ; }' <<< "$levelSums" )"
 				if [ -n "$levelKept" ] && [ "$levelKept" != "$( cksum < "$levelCopy/$levelFile" 2> /dev/null | awk '{ print $1 "-" $2 ; }' )" ] ; then
 					echo "🙋 WARNING: EDITED UNMARKED: $levelPkg/$levelFile -- not overwritten from live" ; levelConflict=1 ; continue
 				fi
@@ -179,7 +180,8 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 			mkdir -p "$levelCopy/${levelFile%/*}" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not make the scratch folder of $levelPkg/$levelFile" >&2 ; return 1 ; }
 			cp -p "$levelLive/$levelFile" "$levelCopy/$levelFile" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not copy $levelPkg/$levelFile" >&2 ; return 1 ; }
 			levelSum="$( cksum < "$levelCopy/$levelFile" 2> /dev/null | awk '{ print $1 "-" $2 ; }' )"
-			{ awk -v sumKey="$levelPkg/$levelFile" '$1 != sumKey' "$levelScratch/levelled.sums" ; printf '%s %s\n' "$levelPkg/$levelFile" "$levelSum" ; } > "$levelScratch/levelled.sums.new" 2> /dev/null && mv -f "$levelScratch/levelled.sums.new" "$levelScratch/levelled.sums" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not keep the checksum of $levelPkg/$levelFile" >&2 ; return 1 ; }
+			levelSums="$( awk -v sumKey="$levelPkg/$levelFile" '$1 != sumKey' <<< "$levelSums" )"
+			levelSums="${levelSums:+$levelSums$'\n'}$levelPkg/$levelFile $levelSum"
 			echo "levelled from live: $levelPkg/$levelFile"
 		done <<< "$levelList"
 		## A file this work marked with its base and live no longer holds: another builder removed or renamed it.
@@ -189,6 +191,7 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 			echo "🙋 WARNING: CONFLICT: GONE on live: $levelFile" ; levelConflict=1
 		done < "$levelScratch/changed-files.txt"
 	done < "$levelScratch/packages.txt"
+	printf '%s\n' "$levelSums" > "$levelScratch/levelled.sums" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: could not keep the checksums" >&2 ; return 1 ; }
 	if [ "$levelConflict" != 0 ] ; then echo "LEVEL: CONFLICT" ; return 1 ; fi
 	echo "LEVEL: OK"
 	return 0

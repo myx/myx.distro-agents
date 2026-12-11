@@ -234,8 +234,9 @@
 		[ -n "$originRoot" ] || originRoot="$compositeRoot"
 
 		local dcMember dcSources dcLinkTarget dcSrc
-		for dcMember in $( printf '%s' "$memberSources" | awk 'NF { print $1 ; }' | sort -u ) ; do
-			dcSources="$( printf '%s\n' "$memberSources" | awk -v rowMember="$dcMember" '$1 == rowMember { sub(/^[^ ]+ /, "") ; print ; }' )"
+		## One pass groups the declared sources by member, so each member's sources come out of that one list, never a re-scan per member.
+		while IFS=$'\t' read -r dcMember dcSources ; do
+			[ -n "$dcMember" ] || continue
 
 			if [[ " $ownedNames " == *" $dcMember "* ]] ; then
 				## Every declared source resolving to the slot's own folder is one member declared twice, not a collision.
@@ -353,7 +354,12 @@
 			fi
 			ownedMembers="${ownedMembers}${dcMember} ${dcLinkTarget}"$'\n' ; ownedNames="$ownedNames $dcMember"
 			newLinks="${newLinks}${dcMember} "
-		done
+		done <<< "$( printf '%s\n' "$memberSources" | LC_ALL=C sort | awk '
+			NF { member = $1 ; sub( /^[^ ]+ /, "" ) ; src = $0
+				if ( member != heldMember ) { if ( heldMember != "" ) printf "%s\t%s\n", heldMember, heldSrc ; heldMember = member ; heldSrc = src }
+				else heldSrc = heldSrc "\n" src }
+			END { if ( heldMember != "" ) printf "%s\t%s\n", heldMember, heldSrc }
+		' )"
 
 		if [ "$removeMode" != "true" ] ; then
 			local unclaimedDir unclaimedName

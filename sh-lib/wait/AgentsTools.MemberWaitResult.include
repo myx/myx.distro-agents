@@ -22,7 +22,7 @@
 		fi
 
 		## BURST SETTLE: Slack sources are re-read after a short settle, up to a cap; a re-read that fails keeps what was read.
-		local settleSeconds="${MDAT_WAIT_SETTLE_SECONDS:-3}" settleRounds="${MDAT_WAIT_SETTLE_ROUNDS:-3}" settleRound=0 settleChanged settleSlackHit="false" settleIndex settleSource settleRc settleRead=""
+		local settleSeconds="${MDAT_WAIT_SETTLE_SECONDS:-3}" settleRounds="${MDAT_WAIT_SETTLE_ROUNDS:-3}" settleRound=0 settleChanged settleSlackHit="false" settleIndex settleSource settleRc settleReadAt=()
 		case "$settleSeconds" in ''|*[!0-9]*) settleSeconds=3 ;; esac
 		case "$settleRounds" in ''|*[!0-9]*) settleRounds=3 ;; esac
 		case " $waitHits" in *"=slack:"*) settleSlackHit="true" ;; esac
@@ -47,7 +47,7 @@
 				fi
 				AgentsWaitOwnFile "$waitDir/settle.$settleIndex" || { waitOutcome="LOST" ; break ; }
 				AgentsWaitSeenDrop slack "$waitDir/settle.$settleIndex"
-				case " $settleRead " in *" $settleIndex "*) ;; *) settleRead="$settleRead $settleIndex" ;; esac
+				settleReadAt[$settleIndex]=1
 				if AgentsWaitSameFile "$waitDir/now.$settleIndex" "$waitDir/settle.$settleIndex" && [ -f "$waitDir/now.$settleIndex" ] ; then
 					continue
 				fi
@@ -66,7 +66,7 @@
 				case " $waitHits" in
 					*" $settleIndex=$settleSource "*) settleHits="$settleHits$settleIndex=$settleSource " ; continue ;;
 				esac
-				case " $settleRead " in *" $settleIndex "*) ;; *) continue ;; esac
+				[ -n "${settleReadAt[$settleIndex]:-}" ] || continue
 				## One that now renders empty is no arrival: nothing stands there to return.
 				AgentsWaitSameFile "$waitDir/base.$settleIndex" "$waitDir/now.$settleIndex" || ! grep -q '[^[:space:]]' "$waitDir/now.$settleIndex" 2> /dev/null || settleHits="$settleHits$settleIndex=$settleSource "
 			done
@@ -282,13 +282,13 @@
 					[ "${#owedFiles[@]}" -eq 0 ] || [ ! -s "$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatchAnswered.include"
 				fi
 				## A person outside the team is marked with who they are, asked of the contact store once per account.
-				local waitSenderMark="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderMark.awk" waitSenderOwner="" waitSenderMap="$waitDir/senders.map" waitSenderId waitSenderRow waitSenderTab=$'\t' waitSenderIndex=""
+				local waitSenderMark="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderMark.awk" waitSenderOwner="" waitSenderMap="$waitDir/senders.map" waitSenderId waitSenderRow waitSenderTab=$'\t' waitSenderIndex="" waitSenderKept=" "
 				if [ -f "$waitSenderMark" ] ; then
 					## The owner's account is the rig's own, as the send reads it: magic-team's SLACK_CHANNEL_HUMAN_OWNER where that is an account id, else the mention cache.
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 					waitSenderOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
 					case "$waitSenderOwner" in [UW][[:upper:][:digit:]]*) ;; *) type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" ; waitSenderOwner="$( AgentsSlackIdentityId human-owner )" ;; esac
-					: > "$waitSenderMap"
+					: > "$waitSenderMap" ; waitSenderKept=" "
 					type AgentsToolsContactsSlackIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 1
 					type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.include" || return 1
 					waitSenderIndex="$( AgentsToolsContactsSlackIndex 2>/dev/null )" || :
@@ -298,7 +298,7 @@
 						case "$waitHitKind" in slack|channel|thread|dms|mentions|replies) ;; *) continue ;; esac
 						for waitSenderId in $( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|/ && ! ( $3 in senderSeen ) { senderSeen[$3] ; if ( ++senderCount <= 8 ) { print $3 ; } ; }' "$waitDir/addr.$waitHitIndex" 2> /dev/null ) ; do
 							[ "$waitSenderId" != "$waitSenderOwner" ] || continue
-							! LC_ALL=C grep -q "^$waitSenderId$waitSenderTab" "$waitSenderMap" || continue
+							case "$waitSenderKept" in *" $waitSenderId "*) ;; *) continue ;; esac
 							## The mark record and scope, looked up in the kept index read once above, never a per-sender walk of the contacts.
 							waitSenderRow="$( LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '$1 == senderId { print $2 ( $4 != "-" ? " (" $4 ")" : "" ) ; exit ; }' <<< "$waitSenderIndex" )"
 							## A person with no record is recorded on contact, from the Slack profile (--contacted-by), and read again.
@@ -310,7 +310,7 @@
 									[ -z "$waitSenderRow" ] || waitSenderRow="$waitSenderRow, first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by $waitSenderId gives the rules and the next step"
 								fi
 							fi
-							[ -z "$waitSenderRow" ] || printf '%s\t%s\n' "$waitSenderId" "$waitSenderRow" >> "$waitSenderMap"
+							[ -z "$waitSenderRow" ] || { printf '%s\t%s\n' "$waitSenderId" "$waitSenderRow" >> "$waitSenderMap" ; waitSenderKept="$waitSenderKept$waitSenderId " ; }
 						done
 						LC_ALL=C awk -v map="$waitSenderMap" -v owner="$waitSenderOwner" -f "$waitSenderMark" < "$waitDir/addr.$waitHitIndex" > "$waitDir/addr.$waitHitIndex.sender" 2> /dev/null && mv -f "$waitDir/addr.$waitHitIndex.sender" "$waitDir/addr.$waitHitIndex" 2> /dev/null || rm -f "$waitDir/addr.$waitHitIndex.sender"
 					done

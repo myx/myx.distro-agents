@@ -7,8 +7,11 @@
 ##   1. the first quiet wait moves the duty from the session it holds into the batch's ready one, whose records alone arrive;
 ##   2. the second quiet wait moves it again, so a switch never closes the arm for the rest of the process;
 ##   3. the third moves it back, and the array is always the target's own count: nothing grows;
-##   4. the gate and the sandbox follow the session: the new session's folders are allowed, the one left is refused;
+##   4. the gate and the sandbox follow the session: the new session's folders and its child's are allowed, the ones left
+##      are refused;
 ##   5. the control: a session that keeps no context is refused, and the run stays where it was.
+## The ready pick's own readiness rule is out of scope: the batch is seeded ready, so no clock and no message is read, and
+## what this check proves is the switch it leads to.
 ## THE ROUND TRIP IS DRIVEN IN ONE PROCESS, which is the whole point of the item. Kept contexts are made by the harness's
 ## own writer (AgentsHarnessContextBegin), never by hand. Offline: a temp workspace, no provider and no network.
 ## Before the relink lands, both its files are absent and every field reads `absent`.
@@ -53,7 +56,7 @@ rigField(){ ## the drive's output, the field wanted
 rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lines
 	if [ -z "$rigRelink" ] || [ -z "$rigDutySwitch" ] ; then
 		printf 'W1_SESSION=absent\nW1_MARKS=absent\nW1_COUNT=absent\nW1_POINTER=absent\nW1_DUTY=absent\nW1_KEPT=absent\n'
-		printf 'W1_SANDBOX=absent\nW1_GATE_NEW=absent\nW1_GATE_OLD=absent\nW1_RESULTS_NEW=absent\nW1_RESULTS_OLD=absent\n'
+		printf 'W1_SANDBOX=absent\nW1_GATE_NEW=absent\nW1_GATE_OLD=absent\nW1_RESULTS_NEW=absent\nW1_RESULTS_OLD=absent\nW1_CHILD_OLD=absent\nW1_CHILD_NEW=absent\n'
 		printf 'W2_SESSION=absent\nW2_MARKS=absent\nW2_POINTER=absent\nW2_SANDBOX=absent\nW2_GATE_NEW=absent\nW2_GATE_OLD=absent\n'
 		printf 'W3_SESSION=absent\nW3_MARKS=absent\nW3_COUNT=absent\nW3_POINTER=absent\n'
 		printf 'BLANK_SESSION=absent\nBLANK_MARKS=absent\nBLANK_POINTER=absent\n'
@@ -101,6 +104,15 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 			## A record is read under the name of the run it holds, so the same frontmatter goes under that name too, in the session folder.
 			cp "$MMDAPP/.local/agents/spawned/$driveSession/joined-$driveSession.spawn.md" "$MMDAPP/.local/agents/spawned/$driveSession/$driveSession.spawn.md" || exit 1
 		done
+		## A child each session started, as the start makes one: its folder, its record naming the parent session, and the
+		## parent list the start keeps. A duty that moves must stop writing the child it left, and reach the child of the new one.
+		for driveSession in "$RIG_HELD" "$RIG_MOVED" ; do
+			mkdir -p "$MMDAPP/.local/agents/spawned/$driveSession-child/input" "$MMDAPP/.local/agents/spawned/$driveSession-child/output" "$MMDAPP/.local/agents/children" || exit 1
+			printf -- "---\nsession-id: %s-child\nspawn-id: %s-child\nparent-spawn-id: %s\nhost: rig\nowner: %s\nroutine: magic-team.coworking.routine.md\nstatus: spawn-started\n---\n" \
+				"$driveSession" "$driveSession" "$driveSession" "$RIG_MEMBER" \
+				> "$MMDAPP/.local/agents/spawned/$driveSession-child/$driveSession-child.spawn.md" || exit 1
+			printf '%s-child/%s-child.spawn.md\n' "$driveSession" "$driveSession" >> "$MMDAPP/.local/agents/children/$driveSession" || exit 1
+		done
 		## This run starts in the first session, on its own record, and the batch already holds the other one as ready:
 		## a ready TTL of zero makes a parked session ready at once, so no clock is read and no message is written.
 		export MDAT_DUTY_READY_TTL_SECONDS=0
@@ -137,6 +149,9 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 		driveAllowed(){ ## a path -- allowed by the gate the switch moved, `yes` or `no`
 			if AgentsHarnessPathAllowed "$1" "$harnessRoots" > /dev/null 2>&1 ; then printf yes ; else printf no ; fi
 		}
+		driveWritable(){ ## a path -- allowed to be written by the gate the switch moved, `yes` or `no`
+			if AgentsHarnessPathAllowed "$1" "$harnessWriteRoots" > /dev/null 2>&1 ; then printf yes ; else printf no ; fi
+		}
 		driveInRoots(){ ## a session -- whether its results folder is in the gate, `yes` or `no`
 			case "$harnessRoots" in *"/$1/results"*) printf yes ;; *) printf no ;; esac
 		}
@@ -156,6 +171,8 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 		printf "W1_GATE_OLD=%s\n" "$( driveAllowed "$MMDAPP/.local/agents/spawned/$RIG_HELD/output/note.md" )"
 		printf "W1_RESULTS_NEW=%s\n" "$( driveInRoots "$RIG_MOVED" )"
 		printf "W1_RESULTS_OLD=%s\n" "$( driveInRoots "$RIG_HELD" )"
+		printf "W1_CHILD_OLD=%s\n" "$( driveWritable "$MMDAPP/.local/agents/spawned/$RIG_HELD-child/input/note.md" )"
+		printf "W1_CHILD_NEW=%s\n" "$( driveWritable "$MMDAPP/.local/agents/spawned/$RIG_MOVED-child/input/note.md" )"
 
 		## The second quiet wait, in the same process: the duty parks this session and moves again.
 		AgentsHarnessIdleWait - > /dev/null 2>&1
@@ -200,6 +217,8 @@ rigAssert "a write in the new session's output is allowed" "$( rigField "$rigOut
 rigAssert "a write in the session it left is refused" "$( rigField "$rigOut" W1_GATE_OLD )" "no"
 rigAssert "the new session's results folder is in the gate" "$( rigField "$rigOut" W1_RESULTS_NEW )" "yes"
 rigAssert "and the one it left is not" "$( rigField "$rigOut" W1_RESULTS_OLD )" "no"
+rigAssert "the new session's child input may be written" "$( rigField "$rigOut" W1_CHILD_NEW )" "yes"
+rigAssert "and the child of the session it left may not" "$( rigField "$rigOut" W1_CHILD_OLD )" "no"
 
 echo "-- 4. the next quiet wait moves it again: a switch never closes the arm --"
 rigAssert "the second quiet wait switches too" "$( rigField "$rigOut" W2_SESSION )" "$rigHeld"

@@ -217,15 +217,8 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 		{ if ( $0 != "" ) splitFrame( $0 ) ; }
 		END {
 			if ( verbName == "push" || verbName == "replace" ) {
-				targetAt = 0
-				if ( verbName == "push" ) { for ( frameAt = frameCount ; frameAt >= 1 ; frameAt-- ) { if ( frameName[frameAt] == wantName && ( frameState[frameAt] == "open" || frameState[frameAt] == "current" ) ) { targetAt = frameAt ; break ; } ; } ; }
-				if ( targetAt > 0 ) {
-					for ( frameAt = targetAt + 1 ; frameAt <= frameCount ; frameAt++ ) { if ( frameState[frameAt] != "skipped" ) { frameState[frameAt] = "done" ; } ; }
-					frameState[targetAt] = "current"
-				} else {
-					if ( frameCount > 0 ) { frameState[frameCount] = ( verbName == "push" ? "open" : "skipped" ) ; }
-					frameName[++frameCount] = wantName ; frameState[frameCount] = "current"
-				}
+				if ( frameCount > 0 ) { frameState[frameCount] = ( verbName == "push" ? "open" : "skipped" ) ; }
+				frameName[++frameCount] = wantName ; frameState[frameCount] = "current"
 			} else if ( verbName == "return" || verbName == "return-to" ) {
 				targetAt = 0
 				for ( frameAt = frameCount - 1 ; frameAt >= 1 ; frameAt-- ) { if ( verbName == "return" || frameName[frameAt] == wantName ) { targetAt = frameAt ; break ; } ; }

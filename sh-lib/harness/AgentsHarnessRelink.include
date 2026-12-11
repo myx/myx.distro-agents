@@ -18,6 +18,7 @@ AgentsHarnessSessionRootsInto(){ ## read variable, write variable, session
 	printf -v "$setVarRead" '%s' "" ; printf -v "$setVarWrite" '%s' ""
 	case "$setSid" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	type AgentsHarnessResolveDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include" || return 0
+	type AgentsSpawnedRunDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 0
 	AgentsHarnessResolveDir "$( AgentsSpawnedRunDir "$setSid" )" setReal
 	if [ -d "$setReal/input" ] ; then
 		AgentsHarnessResolveDir "$setReal/input" setDir
@@ -34,16 +35,50 @@ AgentsHarnessSessionRootsInto(){ ## read variable, write variable, session
 	return 0
 }
 
+## The children one session started, as its start adds them: each child's output is read and its input is written. Read
+## through the same owner function the start uses, so a moved duty reaches no child of the session it left.
+AgentsHarnessSessionChildrenInto(){ ## read variable, write variable, session
+	local kidsVarRead="$1" kidsVarWrite="$2" kidsSid="$3" kidsRecords kidsReal kidsName kidsRoot kidsRecord
+	printf -v "$kidsVarRead" '%s' "" ; printf -v "$kidsVarWrite" '%s' ""
+	case "$kidsSid" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 0
+	type AgentsToolsSpawnedChildRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 0
+	type AgentsHarnessResolveDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include" || return 0
+	AgentsToolsSpawnedChildRecordsInto kidsRecords "$kidsSid"
+	while IFS= read -r kidsRecord ; do
+		[ -n "$kidsRecord" ] || continue
+		kidsRoot="${kidsRecord%/*}"
+		type AgentsSpawnedFolderNameInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		if AgentsSpawnedFolderNameInto kidsName "$kidsRoot" \
+			&& [ ! -L "$kidsRoot" ] && [ -d "$kidsRoot/output" ] && [ ! -L "$kidsRoot/output" ] && [ -d "$kidsRoot/input" ] && [ ! -L "$kidsRoot/input" ] ; then
+			[ -n "$kidsReal" ] || AgentsHarnessResolveDir "$MMDAPP/.local/agents/spawned" kidsReal
+			printf -v "$kidsVarRead" '%s%s\n' "${!kidsVarRead}" "$kidsReal/$kidsName/output"
+			printf -v "$kidsVarWrite" '%s%s\n' "${!kidsVarWrite}" "$kidsReal/$kidsName/input"
+		else
+			AgentsHarnessResolveDir "$kidsRoot/output" kidsReal
+			printf -v "$kidsVarRead" '%s%s\n' "${!kidsVarRead}" "$kidsReal"
+			AgentsHarnessResolveDir "$kidsRoot/input" kidsReal
+			printf -v "$kidsVarWrite" '%s%s\n' "${!kidsVarWrite}" "$kidsReal"
+		fi
+	done <<< "$kidsRecords"
+	return 0
+}
+
 ## The gate moves with the run: the roots the session it left added drop out of every set, and the new session's go in.
-## The run's notes and its run-roots text are not rebuilt: the notes were sent once, and neither is a gate.
+## The run's notes are not rebuilt: they were sent once, and a root named there is no gate.
 AgentsHarnessSessionRoots(){ ## the session this run is now in, the session it left
-	local rootsTo="$1" rootsLeft="$2" rootsReadLeft rootsWriteLeft rootsReadNew rootsWriteNew rootsLine
+	local rootsTo="$1" rootsLeft="$2" rootsReadLeft rootsWriteLeft rootsReadNew rootsWriteNew rootsLine rootsKidsLeft rootsKidsWriteLeft rootsKidsNew rootsKidsWriteNew
 	local rootsDrop=() rootsDropWrite=()
 	## A rig of its own that never took the harness's root sets has no gate to move: no set, no work.
 	type AgentsHarnessRootsWithoutInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include" || return 0
 	[ -n "${harnessRoots+set}" ] || return 0
+	## Each session's own folders, and the children it started: the start adds both, so a switch drops both.
 	AgentsHarnessSessionRootsInto rootsReadLeft rootsWriteLeft "$rootsLeft"
 	AgentsHarnessSessionRootsInto rootsReadNew rootsWriteNew "$rootsTo"
+	AgentsHarnessSessionChildrenInto rootsKidsLeft rootsKidsWriteLeft "$rootsLeft"
+	AgentsHarnessSessionChildrenInto rootsKidsNew rootsKidsWriteNew "$rootsTo"
+	rootsReadLeft="$rootsReadLeft$rootsKidsLeft" ; rootsWriteLeft="$rootsWriteLeft$rootsKidsWriteLeft"
+	rootsReadNew="$rootsReadNew$rootsKidsNew" ; rootsWriteNew="$rootsWriteNew$rootsKidsWriteNew"
 	while IFS= read -r rootsLine ; do [ -z "$rootsLine" ] || rootsDrop[${#rootsDrop[@]}]="$rootsLine" ; done <<< "$rootsReadLeft"
 	while IFS= read -r rootsLine ; do [ -z "$rootsLine" ] || rootsDropWrite[${#rootsDropWrite[@]}]="$rootsLine" ; done <<< "$rootsWriteLeft"
 	AgentsHarnessRootsWithoutInto harnessRoots "${harnessRoots:-}" ${rootsDrop[@]+"${rootsDrop[@]}"}

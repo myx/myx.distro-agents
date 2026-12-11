@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## AgentsHotPathWalksCheck -- the reads of every run record, of every item of a board state, of every
-## session store, of every inbox and of every pending question, in the tooling, each on a list with its reason. A working workspace
+## session store, of every inbox, of every pending question and of every vault reached through the place roots, in the tooling,
+## each on a list with its reason. A working workspace
 ## holds thousands of run folders under .local/agents/spawned, as many session stores under sessions/,
 ## a thousand and more question records under .local/agents/pending,
 ## and hundreds of items in a board state, so a `grep`, an `awk`, a `find` or a `for` over
@@ -13,7 +14,8 @@
 ## reason is a named one; a named reason the tooling uses is one the list defines; the control lines find
 ## a walk in each store-path shape and no glob that names one file. A store path is recognised however
 ## it is written: the literal, a place function in a command substitution, a variable set by a place
-## function's ...Into form, or a variable assigned from the place function.
+## function's ...Into form, a variable assigned from the place function, or a vault path built from the
+## loop variable of a place-roots walk.
 ## Offline: reads the source tree alone; nothing is requested.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -91,6 +93,7 @@ rigList(){
 		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include|AgentsToolsRegistryPendingRepliesRows|1|@kept' \
 		'sh-lib/schedule/AgentsTools.DispatcherSchedule.include|AgentsToolsScheduleLearning|1|@one-off' \
 		'sh-lib/undo/AgentsTools.UndoRecord.include||1|@one-off' \
+		'sh-lib/magic/AgentsTools.MagicPlanning.include||1|@one-off' \
 		'sh-lib/vault/AgentsTools.InternOpVaultAudit.include||1|@one-off'
 }
 
@@ -100,8 +103,8 @@ rigList(){
 rigWalks(){ ## file (relative to the package)
 	LC_ALL=C awk -v file="$1" '
 ## A walk is matched by function; a top-level walk keeps an empty function.
-/^[A-Za-z_][A-Za-z0-9_]*\(\)[ \t]*\{/ { fn = $0 ; sub( /\(\).*/, "", fn ) ; split( "", pendingVar ) ; next ; }
-/^\}/ { fn = "" ; split( "", pendingVar ) ; next ; }
+/^[A-Za-z_][A-Za-z0-9_]*\(\)[ \t]*\{/ { fn = $0 ; sub( /\(\).*/, "", fn ) ; split( "", pendingVar ) ; split( "", vaultReadVar ) ; split( "", vaultRootVar ) ; next ; }
+/^\}/ { fn = "" ; split( "", pendingVar ) ; split( "", vaultReadVar ) ; split( "", vaultRootVar ) ; next ; }
 /^[ \t]*(#|type )/ { next ; }
 
 {
@@ -125,6 +128,21 @@ rigWalks(){ ## file (relative to the package)
 		if ( lineText ~ ( pendingRef "/(closed\"?/)?\\*" ) || lineText ~ ( "(grep -[A-Za-z]*r[A-Za-z]* |find )[^|;]*" pendingRef ) ) { pendingHit = 1 ; break ; }
 	}
 	if ( pendingHit ) { print file "|" fn ; next ; }
+
+	## vault walks through the place roots: a store path built from the loop variable of a roots walk, then
+	## tested as a file. The vault the data root names is no walk of other vaults.
+	vaultLine = lineText
+	while ( match( vaultLine, /read -r[ \t]+[A-Za-z_][A-Za-z0-9_]*/ ) ) {
+		vaultRead = substr( vaultLine, RSTART, RLENGTH ) ; sub( /.*[ \t]/, "", vaultRead ) ; vaultReadVar[vaultRead] = 1
+		vaultLine = substr( vaultLine, RSTART + RLENGTH )
+	}
+	if ( lineText ~ /^[ \t]*[A-Za-z_][A-Za-z0-9_]*=/ ) {
+		vaultName = lineText ; sub( /^[ \t]*/, "", vaultName ) ; sub( /=.*/, "", vaultName )
+		for ( vaultRead in vaultReadVar ) { if ( lineText ~ ("[$][{]?" vaultRead "[%]") ) { vaultRootVar[vaultName] = 1 ; break ; } }
+	}
+	if ( lineText ~ /\[[^]]*-(f|d)[ \t]/ ) {
+		for ( vaultName in vaultRootVar ) { if ( lineText ~ ("[$][{]?" vaultName "[}]?/vault/") ) { print file "|" fn ; next ; } }
+	}
 
 	## spawned store walks.
 	if ( lineText ~ /spawned"?\/\*\/\*\.spawn\.md|spawned"?\/\*\/"?\*\.spawn|[Ss]pawned"\*\/\*\.spawn\.md|find "?\$[{A-Za-z_}:-]*\/?\.local\/agents\/spawned|find "\$[A-Za-z]+Agents"\/spawned/ ) { print file "|" fn ; next ; }
@@ -263,6 +281,26 @@ ProbePendingScope(){
 PROBE
 rigProbe="$( rigPackage="$rigTmp/probe" rigWalks sh-lib/ProbePending.include | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the pending store: a glob of it or of closed/, a recursive grep, a find, a variable of the function and a workspace's pending/ are walks; one record, an id prefix, a case pattern, a stat of the store and a variable of another function are none" "$rigProbe" "sh-lib/ProbePending.include|ProbePendingClosed sh-lib/ProbePending.include|ProbePendingFind sh-lib/ProbePending.include|ProbePendingLiteral sh-lib/ProbePending.include|ProbePendingRecursive sh-lib/ProbePending.include|ProbePendingVariable sh-lib/ProbePending.include|ProbePendingWorkspace "
+
+cat > "$rigTmp/probe/sh-lib/ProbeVault.include" <<'PROBE'
+ProbeVaultPerRoot(){
+	while IFS= read -r probeRoot ; do
+		probeStore="${probeRoot%/}/.local/agents/team-data-root"
+		[ -f "$probeStore/vault/$1.md" ] || continue
+	done <<< "$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig )"
+}
+ProbeVaultOneStore(){
+	[ -f "$MDAT_DATA_ROOT/vault/$1.md" ] || return 1
+}
+ProbeVaultPlainPath(){
+	while IFS= read -r probeRoot ; do
+		probePath="somewhere/else"
+		[ -f "$probePath/$1.md" ] || continue
+	done <<< "$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig )"
+}
+PROBE
+rigProbe="$( rigPackage="$rigTmp/probe" rigWalks sh-lib/ProbeVault.include | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
+rigAssert "a vault reached through the place roots is a walk; one workspace's own vault path, and a path built from no root, are none" "$rigProbe" "sh-lib/ProbeVault.include|ProbeVaultPerRoot "
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ HOT PATH WALKS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
