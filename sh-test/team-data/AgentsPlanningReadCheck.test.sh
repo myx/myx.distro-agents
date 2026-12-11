@@ -15,8 +15,10 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/AgentDispatcherTools.fn.sh"
+rigOwnerTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] || rigRefuse "the dispatcher is not at the origin this workspace resolves: $rigTool"
+[ -f "$rigOwnerTool" ] || rigRefuse "the tools entry point is not at the origin this workspace resolves: $rigOwnerTool"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPlanningReadCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -32,8 +34,12 @@ rigAssert(){ ## what is asserted, got, want
 rigRc=0
 rigRun(){ ## result prefix, words... -- rc in rigRc
 	local runOut="$1" ; shift
+	rigRunOf "$rigTool" "$runOut" "$@"
+}
+rigRunOf(){ ## tool, result prefix, words... -- rc in rigRc
+	local runTool="$1" runOut="$2" ; shift 2
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" \
-		bash -c 'case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac ; exec bash "$@"' rig "$rigTool" "$@" ) > "$runOut.out" 2> "$runOut.err" < /dev/null
+		bash -c 'case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac ; exec bash "$@"' rig "$runTool" "$@" ) > "$runOut.out" 2> "$runOut.err" < /dev/null
 	rigRc=$?
 }
 rigPlan="$rigWs/todo-sketchpad/backlog/20990101-rig.sprint.md"
@@ -64,6 +70,32 @@ rigRun "$rigTmp/r5" --planning-read "$rigWs/elsewhere/plan.md"
 rigAssert "a path outside a todo-sketchpad folder" "$rigRc $( grep -c 'is not under a todo-sketchpad folder' "$rigTmp/r5.err" )" "1 1"
 rigRun "$rigTmp/r6" --planning-read "$rigPlan" --task T999
 rigAssert "a task that is not there" "$rigRc $( grep -c 'no task T999 under ## The order' "$rigTmp/r6.err" )" "1 1"
+rigRun "$rigTmp/r7" --planning-read "$rigPlan" --wave 9
+rigAssert "a wave that is not there" "$rigRc $( grep -c 'no wave 9 under ## The order' "$rigTmp/r7.err" )" "1 1"
+echo "-- 6. a record holding no wave and no task --"
+rigPlain="$rigWs/todo-sketchpad/backlog/20990102-plain.sprint.md"
+printf '%s\n' '---' 'type: planning' '---' '' '# Rig plain sprint' '' '## The order' '' '1. First, the floor.' '2. Then the read.' '' '## After' '' 'Not a task.' > "$rigPlain"
+rigRun "$rigTmp/r8" --planning-read "$rigPlain"
+rigAssert "its text is printed, with the reason said once" "$rigRc $( grep -c 'First, the floor.' "$rigTmp/r8.out" ) $( grep -c 'holds no wave and no task' "$rigTmp/r8.err" )" "0 1 1"
+rigBare="$rigWs/todo-sketchpad/backlog/20990103-bare.sprint.md"
+printf '%s\n' '---' 'type: planning' '---' '' '# Rig bare sprint' '' '## The aim' '' 'Rig text.' > "$rigBare"
+rigRun "$rigTmp/r9" --planning-read "$rigBare"
+rigAssert "a record with no order section is refused, never printed empty" "$rigRc $( grep -c 'has no ## The order section' "$rigTmp/r9.err" )" "1 1"
+echo "-- 7. an item read by its name --"
+mkdir -p "$rigData/vault" || rigRefuse "could not make this workspace's vault"
+cp "$rigPlan" "$rigData/vault/planning-20261201T0000Z-rig.md" || rigRefuse "could not copy the rig plan into the vault"
+rigRun "$rigTmp/r10" --planning-read planning-20261201T0000Z-rig
+rigAssert "an item this vault holds: the same rows as its file" "$rigRc $( grep -c '^WAVE	' "$rigTmp/r10.out" )" "1 2"
+echo "-- 8. an item another workspace's vault holds --"
+rigWsTwo="$rigTmp/ws-two" rigDataTwo="$rigTmp/ws-two/.local/agents/team-data-root"
+mkdir -p "$rigDataTwo/vault" || rigRefuse "could not make the other workspace's vault"
+printf '%s\n' '---' 'type: planning' '---' '' '# Rig far sprint' '' '## The order' '' '### Wave 1: The far floor' '' '#### T901 - A far task' '' '- route: session' '- owner: magic-developer' '' 'RIG-DISPATCH-FAR' > "$rigDataTwo/vault/planning-20261202T0000Z-far.md"
+rigRunOf "$rigOwnerTool" "$rigTmp/r11" --owner-workspace-upsert "$rigWsTwo" --kind workspace --ceiling read-write
+rigAssert "control: the other workspace is a registered place" "$rigRc $( grep -c 'ws-two' "$rigWs/.local/agents/directories.registry" )" "0 1"
+rigRun "$rigTmp/r12" --planning-read planning-20261202T0000Z-far
+rigAssert "its text is read from the vault holding it" "$rigRc $( grep -c '^T901	' "$rigTmp/r12.out" )" "0 1"
+rigRun "$rigTmp/r13" --planning-read planning-20990104T0000Z-nowhere
+rigAssert "a name no vault holds is refused, the search named" "$rigRc $( grep -c 'vault on this machine holds one of that name' "$rigTmp/r13.err" )" "1 1"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PLANNING READ CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

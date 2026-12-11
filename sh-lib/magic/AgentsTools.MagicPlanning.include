@@ -4,12 +4,14 @@
 ##
 ## AgentsTools.MagicPlanning.include -- the --planning-read operation. A planning document is the group whose forms are the epic, the
 ## backlog, the sprint and the plan. Its tasks stand under `## The order`: a `### Wave <n>: <title>` heading over `#### T<id> - <title>`
-## blocks, each opening with its `- <field>: <value>` lines, then its dispatch. Any member reads it, with no ask. The body of the
-## operation, sourced from its own arm of AgentDispatcherTools.fn.sh.
+## blocks, each opening with its `- <field>: <value>` lines, then its dispatch. A record holding neither heading has its `## The order`
+## section printed as it stands, and a record holding nothing there, or no such section, is refused. A name this workspace's vault does
+## not hold is looked for in the vaults of the workspaces the places name, and refused with them named where none or several hold it.
+## Any member reads it, with no ask. The body of the operation, sourced from its own arm of AgentDispatcherTools.fn.sh.
 ##
 shift
 local planFile="${1:-}" planWave="" planTask="" planNameFault="" planRc=0
-local planName="" planHolders="" planHolder="" planRoot planRootStore planRootPath
+local planName="" planHolders="" planRoot planRootStore planRootPath planRootStores=""
 if [ -z "$planFile" ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --planning-read: syntax is <planning-item|planning-file> [--wave <n>] [--task <id>]" >&2
 	set +e ; return 1
@@ -32,14 +34,38 @@ case "$planFile" in
 		case "$planFile" in *.md) ;; *.*) echo "⛔ ERROR: $MDSC_CMD --planning-read: $planFile is no vault item name" >&2 ; set +e ; return 1 ;; *) planFile="$planFile.md" ;; esac
 		type AgentsToolsDocValidateVaultItemName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include" || { set +e ; return 1 ; }
 		planNameFault="$( AgentsToolsDocValidateVaultItemName "$planFile" )" || { echo "⛔ ERROR: $MDSC_CMD --planning-read: $planNameFault" >&2 ; set +e ; return 1 ; }
-		[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --planning-read: this workspace holds no team data, so no vault item is read here" >&2 ; set +e ; return 1 ; }
+		planName="$planFile"
 		type AgentsToolsVaultItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include" || { set +e ; return 1 ; }
-		planFile="$( AgentsToolsVaultItemPath "$planFile" )" || { set +e ; return 1 ; }
+		planFile="$( AgentsToolsVaultItemPath "$planName" )" || planFile=""
 	;;
 esac
-[ -f "$planFile" ] || { echo "⛔ ERROR: $MDSC_CMD --planning-read: no such planning item or file: ${planFile##*/}" >&2 ; set +e ; return 1 ; }
+## An item this workspace's vault does not hold is looked for in the vaults of the workspaces the places name: it is read from the one
+## vault holding it, and a name none of them holds, or one that several hold, is refused with them named.
+if [ ! -f "$planFile" ] ; then
+	if [ -z "$planName" ] ; then
+		echo "⛔ ERROR: $MDSC_CMD --planning-read: no such planning item or file: ${planFile##*/}" >&2 ; set +e ; return 1
+	fi
+	type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" || { set +e ; return 1 ; }
+	type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include" || { set +e ; return 1 ; }
+	while IFS= read -r planRoot ; do
+		[ -n "$planRoot" ] && [ "${planRoot%/}" != "${MMDAPP%/}" ] || continue
+		planRootStore="$( AgentsToolsTeamDataRootOf "${planRoot%/}" 2> /dev/null )" || continue
+		[ -n "$planRootStore" ] || continue
+		case " $planRootStores " in *" ${planRootStore%/} "*) continue ;; esac
+		planRootStores="$planRootStores ${planRootStore%/}"
+		planRootPath="$( export MDAT_DATA_ROOT="$planRootStore" ; AgentsToolsVaultItemPath "$planName" )" || continue
+		[ -f "$planRootPath" ] || continue
+		planHolders="${planHolders}${planHolders:+ }${planRoot##*/}" ; planFile="$planRootPath"
+	done <<< "$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig 2> /dev/null || : )"
+	case "$planHolders" in
+		'') echo "⛔ ERROR: $MDSC_CMD --planning-read: no such planning item or file: $planName -- no workspace's vault on this machine holds one of that name" >&2 ; set +e ; return 1 ;;
+		*' '*) echo "⛔ ERROR: $MDSC_CMD --planning-read: $planName is held by more than one vault: $planHolders -- name a file path instead" >&2 ; set +e ; return 1 ;;
+	esac
+fi
 ## One pass: a WAVE row per wave, a TAB row per task, a FAULT row on stderr per bad route or missing owner. With --task, that block whole.
-LC_ALL=C awk -v wantWave="$planWave" -v wantTask="$planTask" -v opName="$MDSC_CMD --planning-read" '
+## A record holding neither heading exits 3, and the whole record is printed in its place, so a record that exists is never answered with
+## silence. A record with no `## The order` section, and a wave or a task that is not there, are each refused with the reason named.
+LC_ALL=C awk -v wantWave="$planWave" -v wantTask="$planTask" -v opName="$MDSC_CMD --planning-read" -v planShown="${planFile##*/}" '
 	function fieldOr( fieldName ) { return ( ( fieldName in taskField ) && taskField[fieldName] != "" ) ? taskField[fieldName] : "-" ; }
 	function taskFlush() {
 		if ( taskId == "" ) { return ; }
@@ -47,12 +73,13 @@ LC_ALL=C awk -v wantWave="$planWave" -v wantTask="$planTask" -v opName="$MDSC_CM
 			if ( taskField["route"] != "duty" && taskField["route"] != "session" && taskField["route"] != "plain-agent" ) { printf "FAULT\t%s\troute\t%s\n", taskId, fieldOr( "route" ) > "/dev/stderr" ; faultSeen = 1 ; }
 			if ( fieldOr( "owner" ) == "-" ) { printf "FAULT\t%s\towner\t-\n", taskId > "/dev/stderr" ; faultSeen = 1 ; }
 			printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", taskId, taskTitle, fieldOr( "route" ), fieldOr( "cli-preset" ), fieldOr( "effort" ), fieldOr( "model-tier" ), fieldOr( "thinking" ), fieldOr( "owner" ), fieldOr( "review-by" ), fieldOr( "blocked-by" )
+			rowsSeen = 1
 		}
 		taskId = "" ; split( "", taskField ) ;
 	}
-	/^## / { taskFlush() ; taskShown = 0 ; inOrder = ( $0 == "## The order" ) ; next ; }
+	/^## / { taskFlush() ; taskShown = 0 ; inOrder = ( $0 == "## The order" ) ; if ( inOrder ) orderSeen = 1 ; next ; }
 	!inOrder { next ; }
-	/^### Wave [0-9]+:/ { taskFlush() ; taskShown = 0 ; waveNo = $3 ; sub( /:$/, "", waveNo ) ; waveTitle = $0 ; sub( /^### Wave [0-9]+: */, "", waveTitle ) ; if ( wantTask == "" && ( wantWave == "" || waveNo == wantWave ) ) { printf "WAVE\t%s\t%s\n", waveNo, waveTitle ; } ; next ; }
+	/^### Wave [0-9]+:/ { taskFlush() ; taskShown = 0 ; waveNo = $3 ; sub( /:$/, "", waveNo ) ; waveTitle = $0 ; sub( /^### Wave [0-9]+: */, "", waveTitle ) ; if ( wantWave == waveNo ) waveFound = 1 ; if ( wantTask == "" && ( wantWave == "" || waveNo == wantWave ) ) { printf "WAVE\t%s\t%s\n", waveNo, waveTitle ; rowsSeen = 1 ; } ; next ; }
 	/^#### T[0-9]+ - / { taskFlush() ; taskId = $2 ; taskTitle = $0 ; sub( /^#### T[0-9]+ - /, "", taskTitle ) ; inFields = 1 ; taskShown = ( taskId == wantTask ) ; if ( taskShown ) { taskFound = 1 ; } ; }
 	/^#/ && !/^#### T[0-9]+ - / { taskFlush() ; taskShown = 0 ; next ; }
 	taskId != "" && inFields && /^- [a-z-]+: / { fieldName = $2 ; sub( /:$/, "", fieldName ) ; fieldValue = $0 ; sub( /^- [a-z-]+: */, "", fieldValue ) ; taskField[fieldName] = fieldValue ; }
@@ -61,7 +88,14 @@ LC_ALL=C awk -v wantWave="$planWave" -v wantTask="$planTask" -v opName="$MDSC_CM
 	END {
 		taskFlush()
 		if ( wantTask != "" && !taskFound ) { printf "⛔ ERROR: %s: no task %s under ## The order\n", opName, wantTask > "/dev/stderr" ; exit 1 ; }
+		if ( wantWave != "" && !waveFound ) { printf "⛔ ERROR: %s: no wave %s under ## The order\n", opName, wantWave > "/dev/stderr" ; exit 1 ; }
+		if ( !orderSeen ) { printf "⛔ ERROR: %s: %s has no ## The order section, so it holds no task to read\n", opName, planShown > "/dev/stderr" ; exit 1 ; }
+		if ( !rowsSeen && wantTask == "" && wantWave == "" ) { exit 3 ; }
 		exit ( faultSeen ? 1 : 0 )
 	}
 ' "$planFile" || planRc=$?
+## The record holds no wave and no task: the whole record is printed, and the reason said once, so a reader is never left with silence.
+case "$planRc" in
+	3) echo "# $MDSC_CMD --planning-read: ${planFile##*/} holds no wave and no task under ## The order, so the record is printed whole" >&2 ; cat -- "$planFile" || { set +e ; return 1 ; } ; planRc=0 ;;
+esac
 set +e ; return "$planRc"

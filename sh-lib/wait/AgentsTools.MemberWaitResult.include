@@ -35,7 +35,7 @@
 				settleIndex=$(( settleIndex + 1 ))
 				case "$settleSource" in slack:*) ;; *) continue ;; esac
 				## A settle re-reads only what this round read, never a source after the hit, which would cost a slow read.
-				case " $waitReadSources " in *"[$settleSource]"*) ;; *) continue ;; esac
+				[ -n "${waitReadAt[$settleIndex]:-}" ] || continue
 				settleRc=0
 				## THE SETTLE READS WHAT ARRIVED, NOT THE WHOLE THREAD AGAIN: the same cache look the round takes.
 				type AgentsWaitProbeSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
@@ -95,12 +95,10 @@
 		waitEnd=$(( waitStart + SECONDS - waitSecs0 ))
 		waitElapsed=$(( waitEnd - waitStart ))
 
-		local waitNeverRead="" waitOneSource
+		local waitNeverRead="" waitOneSource waitOneIndex=0
 		for waitOneSource in $waitSources ; do
-			case "$waitReadSources" in
-				*"[$waitOneSource]"*) ;;
-				*) waitNeverRead="$waitNeverRead[$waitOneSource] " ;;
-			esac
+			waitOneIndex=$(( waitOneIndex + 1 ))
+			[ -n "${waitReadAt[$waitOneIndex]:-}" ] || waitNeverRead="$waitNeverRead[$waitOneSource] "
 		done
 
 		## Committed before it is said: floors are stored before the first result line. A failed seen reaction never stops the wait.

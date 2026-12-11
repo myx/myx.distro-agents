@@ -148,7 +148,12 @@
 			with `-` where a field is absent. A task whose route is none of duty,
 			session and plain-agent, or that names no owner, is a FAULT row on
 			stderr, and the read ends 1. --task prints that task's block whole,
-			its dispatch included. Any member may read it, with no ask.
+			its dispatch included. Any member may read it, with no ask. A record
+			holding no wave and no task under `## The order` is printed whole, with
+			one line on stderr saying so. A name this workspace's vault does not
+			hold is read from the vault of the one workspace holding it, and a name
+			no vault holds, one several hold, a record with no `## The order`, and a
+			wave or a task that is not there are each refused with the reason named.
 
 		--list-presets [--team-member <team-member>]
 			The presets this workspace knows, one TAB row each under a header row:

@@ -234,7 +234,7 @@
 		local waitRound=0 waitOutcome="TIMEOUT" waitHits=""
 		## This wait's own: a process that runs several waits never carries one wait's answer into the next.
 		local waitCacheOnly="" waitProbedDirty="" waitProbedFlushedAt=""
-		local waitProbeFailures="" waitReadSources="" waitRemindNext=0 waitProbedAt=() waitDeferred="" waitReturned="" waitPermissionErrors="" waitDetachedTask=""
+		local waitProbeFailures="" waitReadAt=() waitRemindNext=0 waitProbedAt=() waitDeferred="" waitReturned="" waitPermissionErrors="" waitDetachedTask=""
 		## The TTL holds across Waits. A source is checked only once its TTL has passed since any Wait of the session last checked it.
 		local waitProbedFile="" probedSource probedAt probedIndex=0 probedLines="" probedName probedWhen
 		if [ -n "$waitStateDir" ] ; then
@@ -313,7 +313,7 @@
 						## The TTL the caller gave the source when it added it, where it gave one.
 						case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
 						if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
-							case "$waitReadSources" in *"[$roundSource]"*) ;; *) waitReadSources="$waitReadSources[$roundSource] " ;; esac
+							[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
 							continue
 						fi
 					;;
@@ -337,7 +337,7 @@
 								[ "$roundQuiet" -le $(( roundTtl * 200 )) ] || roundQuiet=$(( roundTtl * 200 ))
 								roundTtl=$(( roundTtl + 19 * roundQuiet / 200 ))
 								if [ "$roundTtl" != "0" ] && [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundTtl" ] ; then
-									case "$waitReadSources" in *"[$roundSource]"*) ;; *) waitReadSources="$waitReadSources[$roundSource] " ;; esac
+									[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
 									continue
 								fi
 							fi
@@ -345,7 +345,7 @@
 							## A source skipped here was read within its own slow gap, so it is not one never read. A duty's immediate source is never left to it.
 							if [ $(( roundNow - ${waitProbedAt[$roundIndex]:-0} )) -lt "$roundSlowGap" ] \
 								&& { [ -z "${waitDutyRun:-}" ] || case " $agentsWaitImmediateKinds " in *" $roundKind "*) false ;; esac ; } ; then
-								case "$waitReadSources" in *"[$roundSource]"*) ;; *) waitReadSources="$waitReadSources[$roundSource] " ;; esac
+								[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
 								continue
 							fi
 						;;
@@ -380,15 +380,13 @@
 				roundProbeTimeout=""
 				## A source not yet read in this call gets its whole read bound; one read already gets what is left.
 				roundReadBound="$waitReadBoundBase"
-				case "$waitReadSources" in
-					*"[$roundSource]"*)
+				if [ -n "${waitReadAt[$roundIndex]:-}" ] ; then
 						if [ -n "$waitDeadline" ] && [ "${waitTimeout:-0}" != "0" ] ; then
 							roundSecondsLeft=$(( waitDeadline - sourceNow ))
 							[ "$roundSecondsLeft" -ge 1 ] || roundSecondsLeft=1
 							[ "$roundReadBound" -le "$roundSecondsLeft" ] || roundReadBound="$roundSecondsLeft"
 						fi
-					;;
-				esac
+				fi
 				## Chat and replies are excluded here, because each makes a real Slack call and must not be exempt from the bound wrapper.
 				case " $agentsWaitKindUnbounded " in
 					*" $roundKind "*) ;;
@@ -429,7 +427,7 @@
 						[ $(( waitDeadline - sourceNow )) -le 0 ] || roundCacheWait=$(( waitDeadline - sourceNow < 30 ? waitDeadline - sourceNow : 30 ))
 					else
 						## With no running bound a source not yet read in this call still gets its read bound for its one read.
-						case "$waitReadSources" in *"[$roundSource]"*) ;; *) roundCacheWait=$(( roundReadBound < 30 ? roundReadBound : 30 )) ;; esac
+						[ -n "${waitReadAt[$roundIndex]:-}" ] || roundCacheWait=$(( roundReadBound < 30 ? roundReadBound : 30 ))
 					fi
 					[ "$roundCacheWait" = 0 ] || roundCacheUntil=$(( sourceNow + roundCacheWait ))
 					## The wait budget is one moment for the whole probe, shared by all its folders.
@@ -446,7 +444,7 @@
 							waitPermissionErrors="$waitPermissionErrors[$roundSource] $roundDenial"$'\n'
 						;;
 					esac
-					case "$waitReadSources" in *"[$roundSource]"*) ;; *) waitReadSources="$waitReadSources[$roundSource] " ;; esac
+					[ -n "${waitReadAt[$roundIndex]:-}" ] || waitReadAt[$roundIndex]=1
 					: > "$waitDir/now.$roundIndex"
 					continue
 				fi
@@ -463,10 +461,7 @@
 					continue
 				fi
 				## Which sources were read at least once, so the TIMEOUT text claims a read only for those.
-				case "$waitReadSources" in
-					*"[$roundSource]"*) ;;
-					*) waitReadSources="$waitReadSources[$roundSource] " ;;
-				esac
+				waitReadAt[$roundIndex]=1
 
 				## A rendering that is not there differs from every baseline, and is no arrival.
 				AgentsWaitOwnFile "$waitDir/now.$roundIndex" || { waitOutcome="LOST" ; break ; }
@@ -511,7 +506,7 @@
 					&& { [ "$roundKind" != "replies" ] || LC_ALL=C grep -q -E -e '^[0-9]+\.[0-9]+ \| ' -e '^reactions on your post ' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then
 					if [ -n "$waitCollect" ] && [ "$roundKind" != "tagged" ] && [ "$roundKind" != "mentions" ] && [ "$roundKind" != "dms" ] ; then
 						## In a collect only the tags are immediate: every other source accumulates until the window ends.
-						case " $waitDeferred" in *" $roundIndex=$roundSource "*) ;; *) waitDeferred="$waitDeferred$roundIndex=$roundSource " ;; esac
+						waitDeferred="$waitDeferred$roundIndex=$roundSource"$'\n'
 					else
 						waitOutcome="RECEIVED"
 						waitHits="$waitHits$roundIndex=$roundSource "
@@ -519,6 +514,8 @@
 					fi
 				fi
 			done
+			waitDeferred="$( printf '%s\n' $waitDeferred | LC_ALL=C awk 'NF && ! seen[$0]++ { printf "%s ", $0 ; }' 2> /dev/null )"
+			waitDeferred="${waitDeferred% }"
 			[ "$waitOutcome" != "LOST" ] || break
 			[ "$waitOutcome" != "RECEIVED" ] || break
 			## THE ROUND'S END READS THE CLOCK AS IT STANDS, never roundNow.
@@ -527,7 +524,7 @@
 			## A wait whose bound is spent returns now, its detached probe named in the header. The next call reads on.
 			[ -z "$waitDetachedTask" ] || { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || break ; }
 			## Unbounded, a first round that read no source at all returns TIMEOUT with WAIT-NEVER-READ at once.
-			[ -n "$waitDeadline" ] || [ -n "$waitReadSources" ] || break
+			[ -n "$waitDeadline" ] || [ ${#waitReadAt[@]} -gt 0 ] || break
 
 			## The wake marker was written, so every source is read again now; past the bound that is granted once.
 			if [ -n "$waitWakeSeen" ] && { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || [ -z "${waitWakeGraced:-}" ] ; } ; then
