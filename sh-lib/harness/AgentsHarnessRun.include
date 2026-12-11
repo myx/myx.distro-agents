@@ -625,7 +625,9 @@ AgentsHarnessTaskBody(){ ## tool name, arguments JSON -- the result on stdout
 	harnessTaskScratch="$( mktemp -d "${harnessScratch%/*}/AgentsUniversalHarness.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$harnessTaskScratch" ] ; then
 		harnessScratch="$harnessTaskScratch"
-		trap 'rm -rf -- "$harnessTaskScratch"' EXIT
+		## A claim made in a capture of this task chains this trap only by the name below (AgentsTools.TempFiles.include).
+		agentsTempProcessExit='rm -rf -- "$harnessTaskScratch"'
+		trap "$agentsTempProcessExit" EXIT
 	fi
 	[ -z "$harnessTaskStripTimeout" ] || harnessArgV_timeout=""
 	AgentsHarnessRunToolNow "$1" "$2"

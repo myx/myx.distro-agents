@@ -141,6 +141,11 @@ registryRows == "spawned" && entryKind == "S" {
 		else printf " - -" ;
 	}
 	if ( registryColumns >= 17 ) printf " %s", registryHeader("refused") ;
+	if ( registryColumns >= 18 ) {
+		itemName = registryHeader("spawned-by") ;
+		sub( /[ ,].*$/, "", itemName ) ; sub( /\.md$/, "", itemName ) ;
+		printf " %s", itemName ;
+	}
 	printf "\n" ;
 	next ;
 }

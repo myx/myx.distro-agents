@@ -782,9 +782,7 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 		fi
 	else
 		listStores="$( AgentsSessionFoldersFind "$listWs" grants )"
-		type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-		AgentsToolsSpawnedAllRecordsInto listRecords "$listWs"
-		if [ "${#listRecords[@]}" -gt 0 ] ; then
+		if [ -s "$listWs/.local/agents/spawned-sessions.registry" ] ; then
 			while IFS=$'\t' read -r listKind listRun listItem listCow ; do
 				[ "$listKind" = run ] || continue
 				AgentsSessionFolderInto listStore "$listWs" "$listRun" || continue
@@ -792,7 +790,19 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 				if [ "$listCow" = "-" ] ; then listCow="" ; else AgentsSessionFolderInto listCow "$listWs" "$listCow" || continue ; fi
 				AgentsToolsGrantsItemRunsLive "$listItem" "$listCow" || continue
 				agentsGrantsItemRuns="$agentsGrantsItemRuns$listStore"$'\t'"$listItem"$'\t'"${listCow:--}"$'\t\n'
-			done < <( agentsGrantsItemRunsMember="$2" agentsGrantsItemRunsOwn="" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsItemRuns.awk" ${listRecords[@]+"${listRecords[@]}"} 2> /dev/null )
+			done < <( LC_ALL=C awk -v member="$2" '
+				$5 == member && $18 != "-" {
+					spawn = $8 ; item = $18 ; session = $2
+					runList[++runCount] = spawn ; runItem[spawn] = item ; runSession[spawn] = session
+				}
+				END {
+					for ( runIndex = 1 ; runIndex <= runCount ; runIndex++ ) {
+						spawn = runList[runIndex] ; session = runSession[spawn]
+						cow = ( ( session in runItem ) && runItem[session] == runItem[spawn] ) ? "-" : session
+						print "run\t" spawn "\t" runItem[spawn] "\t" cow
+					}
+				}
+			' "$listWs/.local/agents/spawned-sessions.registry" 2> /dev/null )
 		fi
 	fi
 	while IFS= read -r listStore ; do

@@ -544,14 +544,13 @@ case "$1" in
 			board)
 				trackedMode="true"
 				trackedItemName="$fromBoardName"
-				## A blocked-by entry in an open state, or no bare item name, refuses the start; a missing name only warns.
+				## Any blocked-by row refuses the start, whichever kind it is: an open state, a name in no state folder, or no bare item name.
 				type AgentsToolsBoardBlockedByBlocker > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"
-				## The status is no part of this answer, since a missing name alone answers rc 1 and is still to be said: the rows are.
+				## The status is no part of this answer: the rows are, and one row refuses.
 				spawnBlockerHeld=""
 				while IFS=$'\t' read -r spawnBlockerKind spawnBlockerName ; do
 					case "$spawnBlockerKind" in
 						'') ;;
-						missing) echo "$MDSC_CMD: agent-spawn-proxy: 🙋 WARNING: ${fromBoardName%.md} names $spawnBlockerName in its blocked-by, and that name stands on no board state -- the start goes on" >&2 ;;
 						*) echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: ${fromBoardName%.md} is held by $spawnBlockerName, a $spawnBlockerKind entry of its blocked-by -- nothing was started" >&2
 							spawnBlockerHeld=1 ;;
 					esac

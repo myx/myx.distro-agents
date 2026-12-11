@@ -741,15 +741,9 @@ harnessGrantOpen=""
 harnessGrantOpenFor=""
 harnessGrantLayer=""
 
-[ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include"
-
 ## A held change: APPLY is an approved one made again, HOLD_ONLY a native client's call to hold.
 harnessChangeApply="${MDAT_CHANGE_APPLY:-}"
 harnessChangeHoldOnly="${MDAT_CHANGE_HOLD_ONLY:-}"
-
-[ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
-
-[ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include"
 
 ## The only place a session's address is spelled here; the address resolver says what each names.
 harnessParentName="session-parent"
@@ -777,8 +771,6 @@ AgentsHarnessAskWaitNext(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness
 AgentsHarnessWaitAskResolve(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include" ; AgentsHarnessWaitAskResolve "$@" ; }
 
 harnessAskName="AskQuestion"
-
-[ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include"
 
 ## The rendered tool floor is kept in a file: the call runs in a substitution, which drops variables.
 harnessToolSearchFloorFile="$harnessScratch/toolsearch.floor"

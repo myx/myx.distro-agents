@@ -58,9 +58,9 @@ if ! appendAdded="$( printf '%s' "$appendItems" | AgentsHarnessCheckListAppendLi
 fi
 ## A parent chooses quiet or urgent: quiet is and-also-do-this, met in the run's own time, and urgent also posts a tagged notice into the child's session thread, so the run knows at once.
 if [ -z "$appendOwn" ] && AgentsHarnessArgFind urgent && [ -n "${harnessArgV_urgent:-}" ] && [ "${harnessArgV_urgent}" != false ] && [ "${harnessArgV_urgent}" != 0 ] ; then
-	type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || :
+	type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	printf 'The parent added %s urgent item(s) to your checklist:\n%s\n' "$appendAdded" "${appendItems%$'\n'}" \
-		| AgentsToolsSessionChatAppend "${appendSession:-$harnessCheckListSession}" "$harnessCheckListMember" "$appendMember" - - own 2> /dev/null > /dev/null || :
+		| AgentsToolsSessionChatAppend "${appendSession:-$harnessCheckListSession}" "$harnessCheckListMember" "$appendMember" - - own 2> /dev/null > /dev/null || printf 'WARNING: the urgent item(s) are on the checklist of %s, and the notice of them could not be posted into its session thread.\n' "$appendMember"
 fi
 printf 'OK: %s item(s) added, as pending, to the checklist of %s in session %s.\n' "$appendAdded" "$appendMember" "${appendSession:-$harnessCheckListSession}"
 return 0

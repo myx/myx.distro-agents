@@ -29,12 +29,15 @@ AgentsToolsScheduleThreadWantedInto(){
 	case "$wantedFlags" in
 		*"worktime: yes"*|*"overtime: yes"*|*"emergency: yes"*) agentsScheduleThreadKeep=yes ; return 0 ;;
 	esac
-	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	type AgentsToolsScheduleMemberFlag > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
-	while IFS=$'\t' read -r wantedMember wantedDir ; do
-		[ -n "$wantedMember" ] || continue
-		[ -z "$( AgentsToolsScheduleMemberFlag overtime "$wantedMember" "${agentsSchedulePassNow:-$( date +%s )}" 2> /dev/null )" ] || { agentsScheduleThreadKeep=yes ; return 0 ; }
-	done <<< "$( AgentsToolsTeamMemberDirectoryText 2> /dev/null )"
+	type AgentsSettingsScopeValues > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+	## The overtime overrides are read in one pass -- one setting read for the whole roster, never one fork a member.
+	if [ -n "$( AgentsSettingsScopeValues "$MMDAPP" magic-team MDAT_SCHEDULE_OVERTIME_ 2> /dev/null | LC_ALL=C awk -v epochNow="${agentsSchedulePassNow:-$( date +%s )}" '
+		{ leftValue = $0 ; sub( /^[^=]*=/, "", leftValue )
+		  if ( leftValue == "on" ) { overActive = 1 ; exit ; }
+		  if ( leftValue ~ /^until [0-9]+$/ ) { leftEnd = leftValue ; sub( /^until /, "", leftEnd ) ; if ( leftEnd > epochNow ) { overActive = 1 ; exit ; } } }
+		END { exit ( overActive ? 0 : 1 ) ; }' )" ] ; then
+		agentsScheduleThreadKeep=yes ; return 0
+	fi
 	type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 	read -r wantedEpoch wantedOffset wantedDay wantedSecs <<< "$( AgentsToolsScheduleClock 2> /dev/null )"
 	case "$wantedEpoch$wantedOffset" in ''|*[!0-9-]*) return 0 ;; esac

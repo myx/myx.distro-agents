@@ -754,7 +754,7 @@ AgentsHarnessAsk(){
 	local askNeverRead="" askAnsweredElsewhere="" askClosedText=""
 	## A call returns a little sooner than the prompt cache of its CLI service expires (AgentsTools.CliService.include).
 	local askStarted="" askRound=""
-	askStarted="$( date +%s )"
+	askStarted="$SECONDS"
 	if [ -n "$askSessionWait" ] ; then
 		type AgentsToolsCliServiceWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include"
 		askRound="$( AgentsToolsCliServiceWaitRound "$( AgentsToolsCliServiceOfSession "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" )" )"
@@ -802,8 +802,8 @@ AgentsHarnessAsk(){
 				fi
 				askNeverRead=""
 				## A quiet round ends with the call that goes on waiting; the ask stays open.
-				if [ -n "$askRound" ] && [ $(( $( date +%s ) - askStarted )) -ge "$askRound" ] ; then
-					printf 'ASK-RESULT: TIMEOUT (%ss) NEXT: %s pending_id=%s\n' "$(( $( date +%s ) - askStarted ))" "$harnessAskName" "$askPendingId"
+				if [ -n "$askRound" ] && [ $(( SECONDS - askStarted )) -ge "$askRound" ] ; then
+					printf 'ASK-RESULT: TIMEOUT (%ss) NEXT: %s pending_id=%s\n' "$(( SECONDS - askStarted ))" "$harnessAskName" "$askPendingId"
 					return 0
 				fi
 			;;

@@ -96,7 +96,7 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 					rowsTtl=300
 					rowsFresh="$( find "${MMDAPP%/}/.local/agents/pending" -type f -newer "$rowsKept" -print -quit 2> /dev/null )"
 				else
-					rowsFresh="$( { find "${MMDAPP%/}/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f -newer "$rowsKept" 2> /dev/null ; find "${MMDAPP%/}/.local/agents/sessions" -mindepth 3 -maxdepth 3 -name state -path '*/control/*' -newer "$rowsKept" 2> /dev/null ; find "${MMDAPP%/}/.local/agents/pending" -type f -newer "$rowsKept" 2> /dev/null ; } | sed -n 1p )"
+					rowsFresh="$( { find "${MMDAPP%/}/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f -newer "$rowsKept" -print -quit 2> /dev/null ; find "${MMDAPP%/}/.local/agents/sessions" -mindepth 3 -maxdepth 3 -name state -path '*/control/*' -newer "$rowsKept" -print -quit 2> /dev/null ; find "${MMDAPP%/}/.local/agents/pending" -type f -newer "$rowsKept" -print -quit 2> /dev/null ; } | sed -n 1p )"
 				fi
 				if [ "$(( rowsKeptNow - rowsKeptAt ))" -lt "$rowsTtl" ] \
 					&& [ -z "$rowsFresh" ] ; then

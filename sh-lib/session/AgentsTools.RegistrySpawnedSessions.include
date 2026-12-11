@@ -32,7 +32,7 @@ AgentsToolsRegistrySpawnedSessionsRows(){
 			## An empty sandbox is a listed session, not a missing one. It has no session id to be reached by, and saying so is the point.
 			[ "$sawRecord" = "true" ] || printf 'E\n'
 		done
-	} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=17 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk"
+	} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=18 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk"
 	return 0
 }
 
@@ -175,7 +175,7 @@ AgentsToolsRegistryRenderSpawnedSessionsGrouped(){ ## extended rows text, state 
 AgentsToolsRegistryMeasureRows(){ ## spawned-sessions registry file, this host (asked of the host where not given), session-id filter, the stored columns the caller counts (14 where not given, 16 for the state of the session too, 17 for the refused count as well), "fresh" where the caller signals and so must read the process list now
 	type AgentsToolsRegistryPendingSessionOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryPendingReplies.include"
 	type AgentsToolsRunProcessArgs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
-	local measuredFile="$1" thisHost="${2:-}" filterSession="${3:-}" measuredColumns="${4:-14}" measuredFresh="${5:-}" psText openSet="" runningSet="" backslashOpen=""
+	local measuredFile="$1" thisHost="${2:-}" filterSession="${3:-}" measuredColumns="${4:-14}" measuredFresh="${5:-}" statusFilter="${6:-}" psText openSet="" runningSet="" backslashOpen=""
 	local startingKeys=" " startingRecords="" startingMark backslashId measuredAll
 	measuredRows="" ; measuredDated="" ; measuredAny="false"
 	[ -f "$measuredFile" ] || return 0
@@ -211,7 +211,7 @@ $( awk '$2 ~ /\\/ { print $2 ; }' "$measuredFile" 2> /dev/null | LC_ALL=C sort -
 	measuredAll="$( MDAT_REGISTRY_RUNNING="$runningSet" MDAT_REGISTRY_OPEN="$openSet" \
 		MDAT_REGISTRY_BACKSLASH_OPEN="$backslashOpen" MDAT_REGISTRY_STARTING="$startingKeys" \
 		MDAT_REGISTRY_RECORDS="$startingRecords" MDAT_REGISTRY_HOST="$thisHost" \
-		MDAT_REGISTRY_FILTER="$filterSession" MDAT_REGISTRY_COLUMNS="$measuredColumns" \
+		MDAT_REGISTRY_FILTER="$filterSession" MDAT_REGISTRY_STATUS="$statusFilter" MDAT_REGISTRY_COLUMNS="$measuredColumns" \
 		MDAT_REGISTRY_AGENTS="${MMDAPP:-/nonexistent}/.local/agents" \
 		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsRegistryMeasureRows.awk" \
 		"$measuredFile" 2> /dev/null )" || measuredAll="Afalse"

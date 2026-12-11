@@ -295,21 +295,22 @@ AgentsToolsSessionControlCheckWorkspace(){
 	local measuredRows="" measuredDated="" measuredAny="false"
 	[ -d "$MMDAPP/.local/agents/spawned" ] || return 0
 	AgentsToolsRegistrySpawnedSessionsRebuild || return 1
-	AgentsToolsRegistryMeasureRows "$MMDAPP/.local/agents/spawned-sessions.registry"
+	AgentsToolsRegistryMeasureRows "$MMDAPP/.local/agents/spawned-sessions.registry" "" "" "" "" spawn-started
 	printf '%s' "$measuredRows" | AgentsToolsSessionControlCheck
 }
 
 ## Every session's control thread as its control/pid names it, `<session><TAB><pid>` a line; a file whose first word is no number names none.
 AgentsSessionControlPidRows(){
 	local pidFile pidValue pidRest pidSession
-	for pidFile in "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/control/pid ; do
+	while IFS= read -r pidSession ; do
+		[ -n "$pidSession" ] || continue
+		pidFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$pidSession/control/pid"
 		[ -f "$pidFile" ] || continue
 		pidValue=""
 		{ read -r pidValue pidRest < "$pidFile" ; } 2> /dev/null || continue
 		case "${pidValue:-}" in ''|*[!0-9]*) continue ;; esac
-		pidSession="${pidFile%/control/pid}"
-		printf '%s\t%s\n' "${pidSession##*/}" "$pidValue"
-	done
+		printf '%s\t%s\n' "$pidSession" "$pidValue"
+	done < <( LC_ALL=C awk '$6 == "spawn-started" { print $2 ; }' "${MMDAPP:-/nonexistent}/.local/agents/spawned-sessions.registry" 2> /dev/null )
 	return 0
 }
 
@@ -335,17 +336,19 @@ AgentsSessionControlRowsInto(){ ## array variable, workspace (default MMDAPP)
 	case "${controlWs%/}" in ''|/) return 1 ;; esac
 	eval "$controlVar=()"
 	type AgentsToolsThreadLockHolderLives > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include"
-	for controlFile in "${controlWs%/}/.local/agents/sessions"/*/control/pid ; do
+	## The live sessions come from the registry, so the control/pid read touches only their folders, never every session ever.
+	while IFS= read -r controlSession ; do
+		[ -n "$controlSession" ] || continue
+		controlFile="${controlWs%/}/.local/agents/sessions/$controlSession/control/pid"
 		[ -f "$controlFile" ] || continue
 		controlPid="" ; controlStart=""
 		{ read -r controlPid controlStart < "$controlFile" ; } 2> /dev/null || continue
 		case "${controlPid:-}" in ''|*[!0-9]*) continue ;; esac
-		controlSession="${controlFile%/control/pid}" ; controlSession="${controlSession##*/}"
 		controlState="unknown"
 		controlRc=0 ; AgentsToolsThreadLockHolderLives "$controlPid $controlStart" || controlRc=$?
 		case "$controlRc" in 0) controlState="alive" ;; 1) controlState="gone" ;; esac
 		controlLine="$controlSession"$'\t'"$controlPid"$'\t'"$controlStart"$'\t'"$controlState"
 		eval "$controlVar+=( \"\$controlLine\" )"
-	done
+	done < <( LC_ALL=C awk '$6 == "spawn-started" { print $2 ; }' "${controlWs%/}/.local/agents/spawned-sessions.registry" 2> /dev/null )
 	return 0
 }

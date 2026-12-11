@@ -9,7 +9,8 @@
 ##   3. the third moves it back, and the array is always the target's own count: nothing grows;
 ##   4. the gate and the sandbox follow the session: the new session's folders and its child's are allowed, the ones left
 ##      are refused;
-##   5. the control: a session that keeps no context is refused, and the run stays where it was.
+##   5. the control: a session that keeps no context is refused, and the run stays where it was;
+##   6. the helper that builds a session's roots loads the file its own call needs, so it holds under any caller.
 ## The ready pick's own readiness rule is out of scope: the batch is seeded ready, so no clock and no message is read, and
 ## what this check proves is the switch it leads to.
 ## THE ROUND TRIP IS DRIVEN IN ONE PROCESS, which is the whole point of the item. Kept contexts are made by the harness's
@@ -201,6 +202,28 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 
 rigOut="$( rigDrive )"
 
+## THE HELPER AND THE FILE ITS CALL NEEDS: the helper calls `AgentsSpawnedRunDir`, so it loads that file itself and never
+## trusts a caller to have loaded it. Driven in a shell of its own, where nothing else has loaded it first.
+rigGuardDrive(){ ## nothing -- the owner the helper loaded and the roots it built, as `<field>=<value>` lines
+	if [ -z "$rigRelink" ] ; then
+		printf 'G_HELPER=absent\nG_INPUT=absent\nG_OUTPUT=absent\n'
+		return 0
+	fi
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_HELD="$rigHeld" \
+	bash -c '
+		set -u
+		guardHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+		. "$guardHere/harness/AgentsHarnessAccess.include" || exit 1
+		. "$guardHere/harness/AgentsHarnessRelink.include" || exit 1
+		AgentsHarnessSessionRootsInto guardRead guardWrite "$RIG_HELD"
+		printf "G_HELPER=" ; if type AgentsSpawnedRunDir > /dev/null 2>&1 ; then printf "loaded" ; else printf "absent" ; fi ; printf "\n"
+		printf "G_INPUT=%s\n" "$( printf "%s\n" "$guardRead" | LC_ALL=C grep -c -x -F -- "$MMDAPP/.local/agents/spawned/$RIG_HELD/input" )"
+		printf "G_OUTPUT=%s\n" "$( printf "%s\n" "$guardWrite" | LC_ALL=C grep -c -x -F -- "$MMDAPP/.local/agents/spawned/$RIG_HELD/output" )"
+	' rigguard 2> /dev/null
+}
+
+rigGuardOut="$( rigGuardDrive )"
+
 echo "-- 1. the first quiet wait moves the duty, on the target's own context --"
 rigAssert "a quiet wait moves the run into the batch's ready session" "$( rigField "$rigOut" W1_SESSION )" "$rigMoved"
 rigAssert "and it sends that session's own record alone" "$( rigField "$rigOut" W1_MARKS )" "RIG-MOVED-MARK "
@@ -238,6 +261,11 @@ echo "-- 6. the control: a session that keeps no context refuses, and the run st
 rigAssert "the run stays in the session it held" "$( rigField "$rigOut" BLANK_SESSION )" "$rigMoved"
 rigAssert "with that session's own record, unchanged" "$( rigField "$rigOut" BLANK_MARKS )" "RIG-MOVED-MARK "
 rigAssert "and the kept duty session is left exactly as it was" "$( rigField "$rigOut" BLANK_POINTER )" "$rigMoved"
+
+echo "-- 7. the helper loads the file its own call needs, never trusting a caller to have loaded it --"
+rigAssert "the helper's call finds its owner loaded by the helper itself" "$( rigField "$rigGuardOut" G_HELPER )" "loaded"
+rigAssert "so the session's input root is built on that owner's path" "$( rigField "$rigGuardOut" G_INPUT )" "1"
+rigAssert "and its output root too" "$( rigField "$rigGuardOut" G_OUTPUT )" "1"
 
 printf 'DUTY_RELINK: %s (%d passed, %d failed)\n' "$([ "$rigFailCount" = 0 ] && echo OK || echo FAIL)" "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ] || exit 1

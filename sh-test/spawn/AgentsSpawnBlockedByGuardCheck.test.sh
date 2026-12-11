@@ -6,7 +6,7 @@
 ##   1. a --from-board spawn whose item names a blocker standing in board-running refuses, names the item and the blocker, and starts nothing
 ##   2. its control: the same item, its blocker in board-archived (a concluded state), starts, and the console receives its brief
 ##   3. an item whose blocker stands in board-blocked refuses the same way, as it did before the change
-##   4. an item whose blocked-by names a well-formed item in no state folder starts, and one line names that name: a missing name does not refuse
+##   4. an item whose blocked-by names a well-formed item in no state folder refuses, and one line names both: a name in no state folder holds the start
 ##   5. an item whose blocked-by entry is no bare item name refuses, naming the entry: a name nobody can resolve holds the start
 ## Red on the tree as it stood: only board-blocked refused, so case 1 started and case 5 started.
 ## Offline: a fake console that runs no model, a fake curl that answers Slack, and every run an `env -i` child of this rig.
@@ -122,11 +122,11 @@ rigItem pending task-rig-held-3 task-rig-stopped
 rigGuardSpawn task-rig-held-3.md
 rigAssert "it refuses, names the blocker, and starts nothing" "$rigRan:$rigRc:$( rigSays task-rig-stopped )" "no:1:1"
 
-echo "-- 4. a name in no state folder: the start goes, and the name is said once --"
+echo "-- 4. a name in no state folder: the start refuses, and the name is said once --"
 rigItem pending task-rig-held-4 task-rig-absent
 rigGuardSpawn task-rig-held-4.md
-rigAssert "it starts, and the console received the brief" "$rigRan:$rigRc:$( [ -s "$rigTmp/brief" ] && echo brief || echo none )" "yes:0:brief"
-rigAssert "one line names the absent name" "$( rigSays task-rig-absent )" 1
+rigAssert "it refuses, and nothing started" "$rigRan:$rigRc" "no:1"
+rigAssert "the refusal names the item and the absent name, once each" "$( rigSays task-rig-held-4 ):$( rigSays task-rig-absent )" "1:1"
 
 echo "-- 5. an entry that is no bare item name: the start refuses --"
 rigItem pending task-rig-held-5 'sub/task-rig-blocker'

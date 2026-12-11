@@ -1588,11 +1588,12 @@ AgentsToolsScheduleStartPending(){
 				case "$pendVerdict" in
 					stale|fresh) ;;
 					*)
-						local pendRecords=()
-						type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-						AgentsToolsSpawnedAllRecordsInto pendRecords
 						pendVerdict=fresh
-						case "$( grep -l -F "Board item $pendName" ${pendRecords[@]+"${pendRecords[@]}"} /dev/null 2> /dev/null \
+						case "$( LC_ALL=C awk -v itemMark="Board_item_$pendName" -v storeRoot="$MMDAPP/.local/agents/spawned" '
+							{ comment = $14 ; if ( index( comment, itemMark ) == 0 ) next
+							  tracking = $1 ; spawn = $8 ; if ( spawn == "-" || spawn == "" ) spawn = $2
+							  if ( tracking ~ /^[A-Za-z0-9._-]+$/ && spawn ~ /^[A-Za-z0-9._-]+$/ ) print storeRoot "/" tracking "/" spawn ".spawn.md" ; }
+						' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null \
 							| LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleRunStarts.awk" 2> /dev/null | LC_ALL=C awk 'NR == 1 || $0 > maxStart { maxStart = $0; } END { print maxStart; }' )" in
 							*$'\t'*.verify.routine.md*) pendVerdict=stale ;;
 						esac

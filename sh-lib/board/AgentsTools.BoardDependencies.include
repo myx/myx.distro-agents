@@ -215,9 +215,9 @@ AgentsToolsBoardDependenciesSection(){
 
 ## What holds a board item of that name, read from its own `blocked-by:` header: the guard a start reads, so a dispatch does not start on an
 ## item its blocker holds. One row a finding, TAB-separated, in the list's order, as `<kind><TAB><name>`: `blocker` (an open state),
-## `missing` (a bare name in no state folder), `malformed` (no bare item name). rc 0 where a blocker or a malformed row printed, else 1.
+## `missing` (a bare name in no state folder), `malformed` (no bare item name). rc 0 where any row printed, else 1.
 AgentsToolsBoardBlockedByBlocker(){ ## the item's name, with or without .md
-	local blockerItemState="" blockerList="" blockerEntry="" blockerKind="" blockerHeld=""
+	local blockerItemState="" blockerList="" blockerEntry="" blockerKind="" blockerRows=""
 	## The state the item itself stands in is no part of this question, and the header reader takes it beside the field.
 	AgentsToolsBoardItemHeadersInto "$1" blockerItemState blockerList=blocked-by || return 1
 	while [ -n "$blockerList" ] ; do
@@ -245,8 +245,8 @@ AgentsToolsBoardBlockedByBlocker(){ ## the item's name, with or without .md
 		esac
 		[ -n "$blockerKind" ] || continue
 		printf '%s\t%s\n' "$blockerKind" "$blockerEntry"
-		[ "$blockerKind" = missing ] || blockerHeld=1
+		blockerRows=1
 	done
-	[ -n "$blockerHeld" ] || return 1
+	[ -n "$blockerRows" ] || return 1
 	return 0
 }

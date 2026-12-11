@@ -157,11 +157,13 @@ BEGIN {
 	}
 	thisHost = ENVIRON["MDAT_REGISTRY_HOST"] ;
 	filterSession = ENVIRON["MDAT_REGISTRY_FILTER"] ;
+	statusFilter = ENVIRON["MDAT_REGISTRY_STATUS"] ;
 	storedColumns = ENVIRON["MDAT_REGISTRY_COLUMNS"] ;
 	agentsDir = ENVIRON["MDAT_REGISTRY_AGENTS"] ;
 }
 {
 	if ( NF == 0 ) next ;
+	if ( statusFilter != "" && $6 != statusFilter ) next ;
 	anyRow = 1 ;
 	trackingName = $1 ; sessionId = $2 ; parentRun = $3 ; rowHost = $4 ; ownerName = $5 ;
 	rowStatus = $6 ; exitCode = $7 ; rowSpawn = $8 ; agentLog = $9 ; sessionThread = $10 ;

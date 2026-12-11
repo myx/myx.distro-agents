@@ -754,10 +754,12 @@ AgentsReviewReworkHandlerOps(){ ## item path, item name
 	type AgentsToolsDecisionsField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	[ -n "$reworkRoutine" ] || reworkRoutine="$( AgentsToolsDecisionsField "$reworkPath" handler-routine )"
 	case "$reworkRoutine" in *verify.routine.md) ;; *) return 0 ;; esac
-	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	AgentsToolsSpawnedAllRecordsInto reworkPaths
-	## one awk reads the front matter of every record that names the item: the newest producer wins
-	reworkProducer="$( grep -l -F "Board item $reworkItem" ${reworkPaths[@]+"${reworkPaths[@]}"} /dev/null 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsReviewProducer.awk" )"
+	## The records naming the item are read from the registry's own session-comment column (its spaces written `_`), never a full-text grep over every record.
+	reworkProducer="$( LC_ALL=C awk -v itemMark="Board_item_$reworkItem" -v storeRoot="$MMDAPP/.local/agents/spawned" '
+		{ comment = $14 ; if ( index( comment, itemMark ) == 0 ) next
+		  tracking = $1 ; spawn = $8 ; if ( spawn == "-" || spawn == "" ) spawn = $2
+		  if ( tracking ~ /^[A-Za-z0-9._-]+$/ && spawn ~ /^[A-Za-z0-9._-]+$/ ) print storeRoot "/" tracking "/" spawn ".spawn.md" ; }
+	' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsReviewProducer.awk" )"
 	if [ -n "$reworkProducer" ] ; then
 		printf -- '--header:upsert:handler-routine:%s\n' "$reworkProducer"
 	else

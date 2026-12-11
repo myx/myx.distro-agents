@@ -251,11 +251,8 @@ AgentsToolsItemIsParty(){ ## item path, member
 	## Placed past the sources above, so a call they answer pays nothing for it.
 	AgentsToolsMemberListHas "$( AgentsToolsDecisionsField "$1" participants )" "$2" && return 0
 	[ -n "${MMDAPP:-}" ] && [ -n "$2" ] || return 1
-	## Every spawn record in one pass: one of <member>'s whose spawns/spawned-by names the item.
-	local ipRecords=()
-	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	AgentsToolsSpawnedAllRecordsInto ipRecords
-	LC_ALL=C awk -v wantOwner="$2" -v wantItem="$ipName" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsSpawnLinks.awk" ${ipRecords[@]+"${ipRecords[@]}"} /dev/null 2> /dev/null && return 0
+	## One registry read: a run owned by the member whose spawn item is this item.
+	LC_ALL=C awk -v wantOwner="$2" -v wantItem="$ipName" '$5 == wantOwner && $18 == wantItem { found = 1 ; exit ; } END { exit ( found ? 0 : 1 ) ; }' "$MMDAPP/.local/agents/spawned-sessions.registry" 2> /dev/null && return 0
 	return 1
 }
 

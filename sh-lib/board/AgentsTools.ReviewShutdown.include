@@ -6,8 +6,8 @@
 
 local sdBy="$1" sdRecord sdSpawn sdItem sdWhy sdSent=0 sdSeen=0 sdRecords=()
 type AgentsReviewChildLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-AgentsToolsSpawnedAllRecordsInto sdRecords
+type AgentsToolsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+sdRecords=( $( AgentsToolsSpawnedStartedRecords 2> /dev/null ) )
 if [ -z "${agentsReviewExecute:-}" ] ; then
 	for sdRecord in ${sdRecords[@]+"${sdRecords[@]}"} ; do
 		[ -f "$sdRecord" ] || continue

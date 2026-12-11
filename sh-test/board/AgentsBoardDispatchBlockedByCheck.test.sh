@@ -4,9 +4,9 @@
 ## Behavioural check on the start guard's predicate (AgentsToolsBoardBlockedByBlocker, sh-lib/board/AgentsTools.BoardDependencies.include):
 ## given a board item's name it reads that item's `blocked-by` and prints one row a finding, TAB-separated, `<kind><TAB><name>`:
 ## `blocker` for a name in an open state, `missing` for a well-formed name in no state folder, `malformed` for an entry that is no bare
-## item name. It returns 0 when it printed a blocker or a malformed row, and 1 otherwise. Held against a rig board of its own:
+## item name. It returns 0 when it printed a row, whichever kind, and 1 when it printed none. Held against a rig board of its own:
 ##   1. a blocked-by naming an item in board-blocked prints a blocker row, and returns 0
-##   2. a blocked-by naming a well-formed name in no state folder prints a missing row, and returns 1: the start is not refused on it
+##   2. a blocked-by naming a well-formed name in no state folder prints a missing row, and returns 0: the start is held on it
 ##   3. an item with no blocked-by prints nothing, and returns 1
 ##   4. of two names, the second of which holds, each entry has its own row in the list's own order, and the answer is 0
 ##   5. each of the board's nine states: the six open ones print a blocker row and answer 0, the three concluded ones print nothing and answer 1
@@ -46,8 +46,8 @@ blkAssert "a blocked-by naming a blocked item prints a blocker row, and answers 
 
 blkHold task-holder-2 'task-beta'
 blkAnswer task-holder-2
-blkAssert "a blocked-by naming a name in no state folder prints a missing row, and answers 1" \
-	"$blkOut:$blkRc" "missing"$'\t'"task-beta:1"
+blkAssert "a blocked-by naming a name in no state folder prints a missing row, and answers 0" \
+	"$blkOut:$blkRc" "missing"$'\t'"task-beta:0"
 
 printf -- '---\ntype: task\nowner: magic-test\n---\n\n# no edge\n' | rigOwnerBoardPut pending task-holder-3.md || exit 1
 blkAnswer task-holder-3

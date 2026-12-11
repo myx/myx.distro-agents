@@ -194,9 +194,9 @@ AgentsHarnessWaitCheckListLine(){
 	## WHERE THE RUN STANDS: the run's own record, read with builtins alone, since a Wait round starts no process for this line. Its session is the one its place names, else the spawn's own id.
 	standSession="$harnessCheckListSession"
 	[ -n "$standSession" ] || standSession="$standSpawn"
-	standPath="$MMDAPP/.local/agents/spawned/$standSession/$standSession.spawn.md"
-	if [ -f "$standPath" ] ; then
-		while IFS= read -r standRow || [ -n "$standRow" ] ; do
+	type AgentsSessionRunOwnRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+	AgentsSessionRunOwnRecordInto standPath "$standSession" || standPath=""
+	if [ -n "$standPath" ] && [ -f "$standPath" ] ; then		while IFS= read -r standRow || [ -n "$standRow" ] ; do
 			case "$standRow" in
 				'---') standOpen=$(( standOpen + 1 )) ; [ "$standOpen" -lt 2 ] || break ; continue ;;
 				'routine-stack: '*) ;;
@@ -544,6 +544,8 @@ AgentsHarnessToolWait(){
 		waitSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 		set -- "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member "$harnessAgent" --unwait "$toolSources"
 		[ -z "$waitSession" ] || set -- "$@" --wait-session-id "$waitSession"
+		## The folder is made here: a temp claim made in a capture removes the folder that made it (AgentsTools.TempFiles.include).
+		[ -d "$harnessScratch" ] || mkdir -p "$harnessScratch" || :
 		waitDiag="$( "$@" 2>&1 1>"$harnessScratch/wait.out" )" || waitRc=$?
 		if [ "$waitRc" != "0" ] ; then
 			printf 'ERROR: the unwait could not be performed (rc=%s). What the operation reported follows:\n' "$waitRc"
@@ -587,6 +589,8 @@ AgentsHarnessToolWait(){
 	local waitSeenOwnSource="${MDAT_WAIT_SEEN_OWN_SOURCE:-}"
 	[ -z "$toolAsking" ] || waitSeenOwnSource="${waitSeenOwnSource:-$toolSources}"
 	## Only the result goes to a file; the operation's stderr is held and printed where read.
+	## The folder is made here: a temp claim made in a capture removes the folder that made it (AgentsTools.TempFiles.include).
+	[ -d "$harnessScratch" ] || mkdir -p "$harnessScratch" || :
 	waitDiag="$( MDAT_WAIT_SEEN_OWN="${toolAsking:+1}${MDAT_WAIT_SEEN_OWN:-}" MDAT_WAIT_SEEN_OWN_SOURCE="$waitSeenOwnSource" "$@" 2>&1 1>"$harnessScratch/wait.out" )" || waitRc=$?
 	if [ "$waitRc" != "0" ] ; then
 		printf 'ERROR: the wait could not be performed (rc=%s), so NOTHING is known about those sources -- this is not a wait that found nothing, and their silence must not be read as quiet. What the operation reported follows:\n' "$waitRc"
