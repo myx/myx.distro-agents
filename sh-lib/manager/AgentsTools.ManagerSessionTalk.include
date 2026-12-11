@@ -87,11 +87,13 @@ case "$1" in
 		esac
 		## The session, by the registries as the list reads them; the participants are the members of its runs.
 		AgentsToolsManagerSessionScope "$messageOp" "$messageId" "" "nothing was left" || { set +e ; return 1 ; }
-		messageKnown=" "
+		messageKnown=""
 		while IFS="$messageTab" read -r messageKind messageRest messageRest messageMember messageRest ; do
 			[ "$messageKind" = "run" ] && [ -n "$messageMember" ] && [ "$messageMember" != "-" ] || continue
-			case "$messageKnown" in *" $messageMember "*) ;; *) messageKnown="$messageKnown$messageMember " ;; esac
+			messageKnown="$messageKnown$messageMember"$'\n'
 		done <<< "$scopeListed"
+		messageKnown="$( printf '%s\n' "$messageKnown" | LC_ALL=C awk 'NF && ! seen[$0]++ { printf "%s ", $0 ; }' 2> /dev/null )"
+		messageKnown=" ${messageKnown:-}"
 		## A session with no run of a member has no reader: its lead runs under its own session id and never reads this session's chat file, so a message left here
 		## would be reported as delivered and read by nobody. It is refused, and the console is told what to do instead.
 		if [ "$messageKnown" = " " ] ; then

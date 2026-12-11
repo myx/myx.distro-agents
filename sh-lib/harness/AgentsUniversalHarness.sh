@@ -1580,16 +1580,21 @@ while : ; do
 	## An answer clears the rig's refusal-for-money mark, so the schedule may start again.
 	type AgentsHarnessRefusalClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	AgentsHarnessRefusalClear
-	## The closing round's text is the answer; its tool calls never run, and an empty one falls through below as any round does.
+	## The closing round's text is the answer and its calls never run; an empty answer continues only at the output limit.
 	if [ "$harnessClosingRound" = "1" ] ; then
 		harnessFinal="$( AgentsWireFinalContent )"
-		if [ -n "$harnessFinal" ] ; then
-			AgentsHarnessEmitAnswer "$harnessFinal"
-			AgentsHarnessContextReply
-			type AgentsTranscriptHarnessFinal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
-			AgentsTranscriptHarnessFinal "$harnessFinal" || :
-			exit 3
-		fi
+		harnessFinishReason=""
+		[ -n "$harnessFinal" ] || harnessFinishReason="$( AgentsWireFinishReason )"
+		case "$harnessFinishReason" in
+			length|max_tokens) ;;
+			*)
+				[ -z "$harnessFinal" ] || AgentsHarnessEmitAnswer "$harnessFinal"
+				AgentsHarnessContextReply
+				type AgentsTranscriptHarnessFinal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
+				AgentsTranscriptHarnessFinal "$harnessFinal" || :
+				exit 3
+			;;
+		esac
 	fi
 
 	if [ "$harnessSummariseRound" = "1" ] ; then

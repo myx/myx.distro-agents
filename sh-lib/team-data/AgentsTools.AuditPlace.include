@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.AuditPlace.include -- where an audit item lives and the audit root, for every audit reader and writer (sibling: sh-lib/vault/AgentsTools.VaultPlace.include).
+## Functions only: type AgentsToolsAuditItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.include"
+
+## An item is any file under $MDAT_DATA_ROOT/audit; one item is named by a bare file name in that folder or in its month folder (audit/<YYYY-MM>).
+
+if ! type AgentsToolsAuditItemPath > /dev/null 2>&1 ; then
+
+	## The audit root folder into the named variable: rc 1, the variable empty, where the store root is not set.
+	AgentsToolsAuditFolderInto(){ ## variable
+		printf -v "$1" '%s' ""
+		[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
+		printf -v "$1" '%s' "$MDAT_DATA_ROOT/audit"
+		return 0
+	}
+
+	## The path of the named audit item in the audit root, existing or not; rc 1 when the store root is unset or the name is not a bare file name.
+	AgentsToolsAuditItemPath(){ ## item name
+		local itemFolder=""
+		case "$1" in ''|./*|../*|*/*|.|..) return 1 ;; esac
+		AgentsToolsAuditFolderInto itemFolder || return 1
+		printf '%s/%s\n' "$itemFolder" "$1"
+	}
+
+fi

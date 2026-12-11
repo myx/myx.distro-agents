@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the changeable settings of the console, run rather than read: the lines of --manager-config-digest --full that say a setting can be changed, and --manager-config-set <key> <value>, the one operation that saves a declared setting. Every call runs against a rig workspace with its own user and workspace settings, so what the real user and workspace have saved is never read or written (asserted last).
-## Held: only the declared settings say `yes`, each with its kind, scope, source, accepted values and file; a user setting is saved in the user's file, a workspace setting in the settings of the team with every other line and the mode kept, and each reads back as saved; a value outside its kind, an undeclared key, a wrong count of words, a call from inside a member's session and the earlier operation name are refused with nothing saved and nothing given repeated; the help pair. Offline; only the rig's own tree is written.
+## Held: only the declared settings say `yes`, each with its kind, scope, source, accepted values and file; a user setting is saved in the user's file, a workspace setting in the settings of the team with every other line and the mode kept, and each reads back as saved; a value outside its kind, an undeclared key, a wrong count of words, a call from inside any member's session -- magic-coordinator's included, whose --manager-* exemption is run management alone, the closed list of --manager-session-* names in sh-lib/member/AgentsTools.CallerCheck.include -- and the earlier operation name are refused with nothing saved and nothing given repeated; the help pair. Offline; only the rig's own tree is written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -97,9 +97,9 @@ rigAssert "the origin of the tooling: a choice made at the call, the workspace's
 rigAssert "the verbosity: a choice of three, the user's own, now the default" "$( rigLine MDLT_CONSOLE_DETAIL )" "line console detail MDLT_CONSOLE_DETAIL set - Console_Verbosity yes choice user default =<default>_(none),true=true_(track),full=full_(debug) $rigOwn settings"
 rigAssert "the two bounds of a control request: whole numbers with their smallest and largest, the workspace's, now their defaults, to be saved in the settings of the team" "$( rigLine SESSION_CONTROL_REQUEST_SECONDS ) / $( rigLine SESSION_CONTROL_KILL_SECONDS )" "line control request SESSION_CONTROL_REQUEST_SECONDS set 5 Control_Request_Seconds yes number workspace default 1..60 $rigTeam settings / line control kill SESSION_CONTROL_KILL_SECONDS set 30 Control_Kill_Seconds yes number workspace default 5..600 $rigTeam settings"
 rigAssert "the style of the interface is one of them, in the same fields" "$( rigLine MDLT_MANAGER_STYLE )" "line interface style MDLT_MANAGER_STYLE set tv-system Interface_Style yes choice user default nu-system=Magic_-_System,nu-blue=Magic_-_Dark/Blue,nu-gray=Magic_-_Light/Gray,tv-system=Turbo_Vision_-_System,tv-blue=Turbo_Vision_-_Dark/Blue,tv-gray=Turbo_Vision_-_Light/Gray,bw-system=Basic_B/W_-_System,bw-dark=Basic_B/W_-_Dark/Blue,bw-light=Basic_B/W_-_Light/Gray $rigOwn settings"
-rigAssert "these nine and no other line of the digest say yes" "$( awk -F'\t' '$1 == "line" && $9 == "yes" { printf "%s ", $4 ; }' "$rigTmp/out" )" "MDLT_MANAGER_STYLE MDLT_MANAGER_MOUSE MDLT_MANAGER_SPACERS MDLT_CONSOLE_HISTORY MDLT_CONSOLE_ORIGIN MDLT_CONSOLE_DETAIL SESSION_CONTROL_REQUEST_SECONDS SESSION_CONTROL_KILL_SECONDS ROOT_HARNESS_VERBOSITY "
+rigAssert "these ten and no other line of the digest say yes" "$( awk -F'\t' '$1 == "line" && $9 == "yes" { printf "%s ", $4 ; }' "$rigTmp/out" )" "MDLT_MANAGER_STYLE MDLT_MANAGER_MOUSE MDLT_MANAGER_SPACERS MDLT_CONSOLE_HISTORY MDLT_CONSOLE_ORIGIN MDLT_CONSOLE_DETAIL SESSION_CONTROL_REQUEST_SECONDS SESSION_CONTROL_KILL_SECONDS ROOT_HARNESS_VERBOSITY SECURITY_TIER_DEFAULT "
 rigRun "$rigRead" console control
-rigAssert "without --full the two subjects print their lines in the seven fields every line has, under their labels" "$rigRc $( LC_ALL=C tr '\t' ' ' < "$rigTmp/out" | LC_ALL=C tr '\n' '/' )" "0 subject console 3 Console_Behaviour/line console history MDLT_CONSOLE_HISTORY set workspace-shared Console_History_Type/line console origin MDLT_CONSOLE_ORIGIN set - Console_Tooling_Origin/line console detail MDLT_CONSOLE_DETAIL set - Console_Verbosity/subject control 3 Session_Control/line control request SESSION_CONTROL_REQUEST_SECONDS set 5 Control_Request_Seconds/line control kill SESSION_CONTROL_KILL_SECONDS set 30 Control_Kill_Seconds/line control channel ROOT_HARNESS_VERBOSITY set none Root_Harness_Verbosity/"
+rigAssert "without --full the two subjects print their lines in the seven fields every line has, under their labels" "$rigRc $( LC_ALL=C tr '\t' ' ' < "$rigTmp/out" | LC_ALL=C tr '\n' '/' )" "0 subject console 3 Console_Behaviour/line console history MDLT_CONSOLE_HISTORY set workspace-shared Console_History_Type/line console origin MDLT_CONSOLE_ORIGIN set - Console_Tooling_Origin/line console detail MDLT_CONSOLE_DETAIL set - Console_Verbosity/subject control 4 Session_Control/line control request SESSION_CONTROL_REQUEST_SECONDS set 5 Control_Request_Seconds/line control kill SESSION_CONTROL_KILL_SECONDS set 30 Control_Kill_Seconds/line control channel ROOT_HARNESS_VERBOSITY set none Root_Harness_Verbosity/line control channel SECURITY_TIER_DEFAULT set system Security_Tier_Default/"
 
 echo "-- 2. a setting of the user: the history type of a console --"
 rigBad=""
@@ -186,7 +186,7 @@ rigOwnBefore="$( rigSum "$rigOwn" )" ; rigTeamBefore="$( rigSum "$rigTeam" )"
 rigBad=""
 for rigOne in SPAWN_CLI_SERVICE SPAWN_HARNESS_TIER WAIT_ROUND_SECONDS MDSC_DETAIL MDLT_CONSOLE_SCRIPT SESSION_CONTROL_TICK_SECONDS SLACK_BOT_TOKEN history "" ; do
 	rigRun "$rigWrite" "$rigOne" "$rigSecret"
-	[ "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigWrite: the key given is none of the changeable settings -- nothing was saved. Its keys: MDLT_MANAGER_STYLE, MDLT_MANAGER_MOUSE, MDLT_MANAGER_SPACERS, MDLT_CONSOLE_HISTORY, MDLT_CONSOLE_ORIGIN, MDLT_CONSOLE_DETAIL, SESSION_CONTROL_REQUEST_SECONDS, SESSION_CONTROL_KILL_SECONDS, ROOT_HARNESS_VERBOSITY" )" = "1 0 1 1" ] || rigBad="$rigBad [$rigOne]"
+	[ "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigWrite: the key given is none of the changeable settings -- nothing was saved. Its keys: MDLT_MANAGER_STYLE, MDLT_MANAGER_MOUSE, MDLT_MANAGER_SPACERS, MDLT_CONSOLE_HISTORY, MDLT_CONSOLE_ORIGIN, MDLT_CONSOLE_DETAIL, SESSION_CONTROL_REQUEST_SECONDS, SESSION_CONTROL_KILL_SECONDS, ROOT_HARNESS_VERBOSITY, SECURITY_TIER_DEFAULT" )" = "1 0 1 1" ] || rigBad="$rigBad [$rigOne]"
 done
 rigAssert "a key that is none of the changeable settings is refused, rc 1, in one line that lists them: every key of the configuration, the CLI service, the tier, the wait round, the origin of the consoles, the debug output, the key of a secret; a tick no line shows; a short name; none" "${rigBad:- each refused}" " each refused"
 rigBad=""
@@ -195,20 +195,14 @@ rigRun "$rigWrite" MDLT_CONSOLE_HISTORY ; [ "$( rigRefused "⛔ ERROR: DistroAge
 rigRun "$rigWrite" MDLT_CONSOLE_HISTORY bash-default more ; [ "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigWrite: syntax is $rigWrite <key> <value>, got 3 argument(s) -- nothing was saved" )" = "1 0 1 1" ] || rigBad="$rigBad three"
 rigAssert "no word, a key alone and a third word are refused with the syntax" "${rigBad:- each refused}" " each refused"
 rigCallerBad=""
-## magic-coordinator is not in this loop: the --manager-* gate (AgentsToolsManagerCallerCheck) exempts it, this writer included; its acceptance is asserted below.
-for rigOne in keeper-rig ; do
+## magic-coordinator is in this loop: its --manager-* exemption is run management alone, the closed list of --manager-session-* names in sh-lib/member/AgentsTools.CallerCheck.include, so a settings write is refused to it as to any member. The list's own acceptance is sh-test/common/AgentsCallerCheckSharedCheck.test.sh.
+for rigOne in keeper-rig magic-coordinator ; do
 	rigPre=( "MDAT_SPAWN_AGENT=$rigOne" )
 	rigRun "$rigWrite" SESSION_CONTROL_REQUEST_SECONDS 7
 	rigPre=()
 	[ "$rigRc" = 1 ] && [ ! -s "$rigTmp/out" ] && [ "$( grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" = 1 ] || rigCallerBad="$rigCallerBad [$rigOne]"
 done
-rigAssert "a change of the workspace's is the console's alone to make: from inside any other member's session it is refused by the one rule of the family" "${rigCallerBad:-each refused}" "each refused"
-rigPre=( "MDAT_SPAWN_AGENT=magic-coordinator" )
-rigRun "$rigWrite" SESSION_CONTROL_REQUEST_SECONDS 7
-rigCoordinatorSet="$rigRc [$( LC_ALL=C tr '\t' ' ' < "$rigTmp/out" )]"
-rigRun "$rigWrite" SESSION_CONTROL_REQUEST_SECONDS ""
-rigPre=()
-rigAssert "a session acting as magic-coordinator is let through the gate: its change is saved, and taking it out again leaves the settings of the team as they were" "$rigCoordinatorSet / $rigRc $( rigSum "$rigTeam" )" "0 [saved SESSION_CONTROL_REQUEST_SECONDS 7 workspace $rigTeam] / 0 $rigTeamBefore"
+rigAssert "a change of the workspace's is the console's alone to make: from inside any member's session, magic-coordinator's included, it is refused by the one rule of the family" "${rigCallerBad:-each refused}" "each refused"
 rigRun --manager-config-interface-set MDLT_MANAGER_STYLE magic
 rigAssert "the earlier name of the operation is gone: it is no option, and saves nothing" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-config-interface-set" )" "1 1"
 rigAssert "after every refusal the user's file and the settings of the team are as they were, and nothing that was given stands in what any call printed" "$( rigSum "$rigOwn" ) $( rigSum "$rigTeam" ) $( grep -c -F -e 'RIGSECRET' "$rigTmp/all" || : )" "$rigOwnBefore $rigTeamBefore 0"

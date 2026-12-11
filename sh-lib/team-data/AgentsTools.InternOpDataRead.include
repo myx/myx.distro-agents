@@ -30,24 +30,9 @@ AgentsToolsAuditMonth(){ ## item name
 	esac
 }
 
-## The audit root folder into the named variable: rc 1, the variable empty, where the store root is not set.
-AgentsToolsAuditFolderInto(){ ## variable
-	printf -v "$1" '%s' ""
-	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
-	printf -v "$1" '%s' "$MDAT_DATA_ROOT/audit"
-	return 0
-}
-
-## The path of the named audit item in the audit root, existing or not; rc 1 when the store root is unset or the name is not a bare file name.
-AgentsToolsAuditItemPath(){ ## item name
-	local itemFolder=""
-	case "$1" in ''|./*|../*|*/*|.|..) return 1 ;; esac
-	AgentsToolsAuditFolderInto itemFolder || return 1
-	printf '%s/%s\n' "$itemFolder" "$1"
-}
-
 ## The folders an audit item is looked for in, one a line, in that order: its month folder, where
 ## its name has one, then the audit root.
+type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.include"
 AgentsToolsAuditFolders(){ ## item name
 	local foldersMonth foldersRoot=""
 	AgentsToolsAuditFolderInto foldersRoot || return 0

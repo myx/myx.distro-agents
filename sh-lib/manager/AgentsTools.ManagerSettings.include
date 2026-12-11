@@ -157,8 +157,9 @@ AgentsToolsManagerConfigCli(){
 		cliName="${cliFile##*/Agents}"
 		cliName="$( printf '%s' "${cliName%Harness.sh}" | LC_ALL=C tr 'A-Z' 'a-z' )"
 		cliLegs="$cliLegs$cliName"$'\n'"$cliFile"$'\n'
-		case " $cliKnown " in *" $cliName "*) ;; *) cliKnown="$cliKnown${cliKnown:+ }$cliName" ;; esac
+		cliKnown="$cliKnown$cliName"$'\n'
 	done
+	cliKnown="$( printf '%s\n' "$cliKnown" | LC_ALL=C awk 'NF && ! seen[$0]++ { print ; }' 2> /dev/null )"
 	for cliName in $cliKnown ; do
 		cliKeys="" ; cliUsable="no" ; cliFile="" ; cliLeg=""
 		## A vendor name is never a leg's: it means the vendor's own binary, named without -native.

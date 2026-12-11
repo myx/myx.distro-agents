@@ -104,6 +104,8 @@ AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now car
 	[ -n "$sendItem" ] || sendItem="${1##*/}"
 	case "$sendState" in ''|*/*|.|..) return 0 ;; esac
 	case "$sendMember" in ''|-*|*/*) sendMember="magic-coordinator" ;; esac
+	## A caller's own option front marks its environment, and each site call below starts a front again.
+	unset agentsCommonFronted
 	type AgentsToolsReflectModelsParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.include"
 	local sendHalves=""
 	sendHalves="$( AgentsToolsReflectModelsParse "$( AgentsToolsReflectKeyValue REFLECT_MODELS )" 2> /dev/null )" || return 0

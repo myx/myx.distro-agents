@@ -84,7 +84,7 @@ AgentsToolsArtifactClaim(){
 AgentsToolsArtifactClaimLocked(){
 	local claimTry=0 claimSubject="" claimOut="" claimRc=0 claimSync="" claimSeen="" lastFiles lastNumber auditRoot=""
 	AgentsToolsArtifactStore
-	type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
+	type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.include"
 	while [ "$claimTry" -lt 5 ] ; do
 		claimTry=$(( claimTry + 1 ))
 		## The next number is one above the highest `number:` of the type over every record.
@@ -540,7 +540,7 @@ case "$1" in
 			esac
 			artNames="$artNames$artName "
 		done <<< "$artDocument"$'\n'"$artFiles"
-		type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
+		type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.include"
 		AgentsToolsAuditFolderInto artAuditRoot || :
 		if [ -z "$artAuditRoot" ] || ! mkdir -p "$artAuditRoot" 2>/dev/null ; then
 			echo "⛔ ERROR: $artCmd: the team-data store is not resolved, so no number can be given and no record kept. Nothing was published" >&2

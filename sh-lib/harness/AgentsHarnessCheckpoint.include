@@ -340,7 +340,7 @@ AgentsHarnessIdleOpenRewind(){ ## note variable, the Wait result, the checkpoint
 
 AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading `signal` asking for no return
 	local idleTimeout="${1:--}" idleSources idleOut idleHead idleTarget="" idleArrival idleText idleWaitSources idleKey idleKeepalive=0 idleSignal="" idleSeenBefore idleDeclared="" idleNote="" idleViewKey idleSource idleHeld
-	local idleParkSession="" idleParkNext="" idleParkRoutine="" idleParkHere="" idleParkSpawn=""
+	local idleParkSession="" idleParkNext="" idleParkRoutine="" idleParkHere="" idleParkSpawn="" idleSwitched=""
 	## MDAT_HARNESS_MAX_QUIET_ROUNDS quiet rounds in a row end the idling here, where every idling path passes.
 	if [ "${harnessMaxQuiet:-20}" != 0 ] && [ "${harnessQuietRounds:-0}" -ge "${harnessMaxQuiet:-20}" ] && [ "${1:--}" != signal ] ; then
 		printf '%s\n' "${harnessDim}💤 idle-wait -- $harnessQuietRounds quiet rounds in a row with nothing arriving: this run stops idling, and its next reply ends it${harnessOff}" >&2
@@ -442,13 +442,24 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 					[ -z "$idleParkHere" ] || [ "$idleParkHere" = "$idleParkSpawn" ] || idleParkSession="$idleParkHere"
 				fi
 			fi
-			## The park names the next ready session to the model. Nothing moves here: the switch is S15.6's relink.
+			## The park names the next ready session to the model. A ready pick moves this run into it, in this process (S15.6).
 			if [ -n "$idleParkSession" ] ; then
 				type AgentsToolsDutyBatchPark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DutyBatch.include"
 				AgentsToolsDutyBatchPark "$harnessAgent" "$idleParkSession"
 				AgentsToolsDutyBatchReadyPickInto idleParkNext "$harnessAgent" "$idleParkSession" || :
+				## A switch replaces the whole conversation, so no rewind into the session just left may follow: idleTarget is dropped
+				## and the quiet rounds reset, since the run is at work on a session it has not waited in yet.
+				if [ -n "$idleParkNext" ] ; then
+					type AgentsHarnessSessionSwitch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRelink.include"
+					if AgentsHarnessSessionSwitch "$idleParkNext" ; then
+						idleSwitched="$idleParkNext" ; idleParkNext="" ; idleTarget=""
+						harnessQuietRounds=0
+					fi
+				fi
 			fi
-			if [ "$idleKeepalive" = 1 ] ; then
+			if [ -n "$idleSwitched" ] ; then
+				printf -v idleText '%s' "Your --idle-wait made its quiet round before the input cache expired, and your duty moved you into session $idleSwitched. The conversation in front of you is that session's own kept context, and nothing of the session you left is in it. Read its task, carry on with its work, and call --idle-wait again when you are ready to wait."
+			elif [ "$idleKeepalive" = 1 ] ; then
 				harnessQuietRounds=$(( ${harnessQuietRounds:-0} + 1 ))
 				## The keepalive returns to the checkpoint with a text saying the task was worked: a cheap request over the cached prefix.
 				if [ -n "$idleTarget" ] ; then

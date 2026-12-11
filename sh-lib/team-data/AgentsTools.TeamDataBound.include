@@ -32,7 +32,8 @@ AgentsToolsTeamDataBoundRun(){ ## the call's own name, then the command and its 
 		echo "⛔ ERROR: ${MDSC_CMD:-the tooling}: $boundName is not run: no scratch file could be made in ${MMDAPP%/}/.local/temp, and an unbounded network call is never made" >&2
 		return 1
 	}
-	"$@" > "$boundFile" 2>&1 < /dev/null &
+	## `>|` writes over the file this call just made: a plain `>` is refused under the caller's own `set -C`.
+	"$@" >| "$boundFile" 2>&1 < /dev/null &
 	boundPid=$!
 	boundStart="$SECONDS"
 	(

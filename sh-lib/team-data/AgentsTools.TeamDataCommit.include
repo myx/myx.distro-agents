@@ -109,7 +109,7 @@ AgentsToolsTeamDataPrepareSyncLocked(){ ## where, branch
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	AgentsToolsTeamDataSettle 60 || :
 	type AgentsToolsTeamDataBoundRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.include"
-	AgentsToolsTeamDataBoundRun "the store's fetch before a pull" git -C "$MDAT_DATA_ROOT" fetch -q origin "refs/heads/$prepareBranch" > /dev/null 2>&1 || :
+	AgentsToolsTeamDataBoundRun "the store's fetch before a pull" git -C "$MDAT_DATA_ROOT" fetch -q origin "refs/heads/$prepareBranch" > /dev/null || :
 	while IFS= read -r preparePath ; do
 		[ -n "$preparePath" ] || continue
 		[ -n "$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- "$preparePath" 2> /dev/null )" ] || continue
@@ -341,7 +341,7 @@ AgentsToolsTeamDataMergeAgainLocked(){ ## where, repository root, branch
 	local againWhere="$1" againRoot="$2" againBranch="$3" againGit=""
 	againGit="$( git -C "$againRoot" rev-parse --absolute-git-dir 2>/dev/null )" || return 1
 	type AgentsToolsTeamDataBoundRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.include"
-	AgentsToolsTeamDataBoundRun "the fetch of origin's branch for the merge" git -C "$againRoot" fetch -q origin "+refs/heads/$againBranch:refs/remotes/origin/$againBranch" > /dev/null 2>&1 || :
+	AgentsToolsTeamDataBoundRun "the fetch of origin's branch for the merge" git -C "$againRoot" fetch -q origin "+refs/heads/$againBranch:refs/remotes/origin/$againBranch" > /dev/null || :
 	git -C "$againRoot" merge --no-commit --no-ff "refs/remotes/origin/$againBranch" > /dev/null 2>&1 || :
 	AgentsToolsTeamDataMergeSettle "$againWhere" || :
 	if [ -e "$againGit/MERGE_HEAD" ] && [ -z "$( git -C "$againRoot" diff --name-only --diff-filter=U 2>/dev/null )" ] ; then
@@ -505,7 +505,7 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 	fi
 	pushOut="$( LC_ALL=C AgentsToolsTeamDataBoundRun "the push of the store" git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
 	## Whether origin moved is read from state, never from the message.
-	if [ "$pushRc" -ne 0 ] && LC_ALL=C AgentsToolsTeamDataBoundRun "the fetch that reads what origin moved to" git -C "$repoRoot" fetch -q origin "$pushBranch" > /dev/null 2>&1 \
+	if [ "$pushRc" -ne 0 ] && LC_ALL=C AgentsToolsTeamDataBoundRun "the fetch that reads what origin moved to" git -C "$repoRoot" fetch -q origin "$pushBranch" > /dev/null \
 		&& git -C "$repoRoot" rev-parse --verify --quiet "refs/remotes/origin/$pushBranch" > /dev/null 2>&1 \
 		&& ! git -C "$repoRoot" merge-base --is-ancestor "refs/remotes/origin/$pushBranch" HEAD 2>/dev/null ; then
 		## An operation already in progress is not ours to touch, and never integrated over.
@@ -542,7 +542,7 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 		return 0
 	fi
 	headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || :
-	remoteHead="$( AgentsToolsTeamDataBoundRun "the read-back of origin's branch" git -C "$repoRoot" ls-remote origin "refs/heads/$pushBranch" 2>/dev/null )" || :
+	remoteHead="$( AgentsToolsTeamDataBoundRun "the read-back of origin's branch" git -C "$repoRoot" ls-remote origin "refs/heads/$pushBranch" )" || :
 	remoteHead="${remoteHead%%$'\t'*}"
 	if [ -z "$headFull" ] || [ "$remoteHead" != "$headFull" ] ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push reported success but origin/$pushBranch reads back '${remoteHead:-<nothing>}', not ${headFull:-<unknown>}; the next close retries" >&2

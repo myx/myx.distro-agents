@@ -255,6 +255,8 @@ rigScenario refused
 rigModels="jira+none"
 rigSeed parked
 rigAnswer GET /rest/api/3/search/jql '{"startAt":0,"maxResults":1,"total":1,"isLast":true,"issues":[{"key":"RIGP-900","fields":{"status":{"name":"In Progress"},"summary":"rig","issuetype":{"name":"Task"}}}]}'
+## The issue sits In Progress while the item moves to a Backlog state, so a transition is sent and refused.
+rigAnswer GET /rest/api/3/issue/RIGP-900 '{"key":"RIGP-900","fields":{"status":{"name":"In Progress"},"labels":["magic-item-rig-item","magic-state-parked","magic-type-task","security"]}}'
 rigAnswer POST /rest/api/3/issue/RIGP-900/transitions '{"errorMessages":["the site is unwell"]}' 500
 rigCallsReset
 rigOp "$rigDir/e" --intern-op-board-upsert-move-edit blocked "$rigItem" --from-state:parked --context rig

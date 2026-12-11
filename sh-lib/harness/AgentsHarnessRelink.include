@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsHarnessRelink.include -- a duty run moves into the batch's next session, in the same process (S15.6): that session's
+## own kept context replaces this run's array, and the tooling's kept duty session points at it. Sourced by the idle wait.
+##
+## WHY. A switch swaps the whole context, so nothing grows, is lost or leaks: the array is emptied before the target's records
+## load, so no record of the session the duty left survives into the next one, and the count is the target's own.
+## THE TOOLING SIDE IS WRITTEN FIRST, so a start of this member joins the session this run is about to act in.
+## COST. Nothing on a quiet round of a run that is in its own session: the file loads only where a session is switched.
+##
+
+## Moves this run to the session given, on that session's kept context: rc 1, this run where it was, where that session keeps
+## no context this run can take over or its member's kept duty session cannot be repointed.
+AgentsHarnessSessionSwitch(){ ## the session to move to
+	local switchTo="${1:-}" switchFile switchScratch switchDir switchCount switchIndex switchRecord switchPid switchKey switchTask
+	case "$switchTo" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ "$switchTo" != "${MDAT_SPAWN_SESSION_ID:-}" ] || return 1
+	type AgentsSpawnedRunDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
+	type AgentsHarnessContextFileOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include" || return 1
+	type AgentsToolsRunProcessStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" || return 1
+	switchFile="$( AgentsHarnessContextFileOf "$( AgentsSpawnedRunDir "$switchTo" )" "$switchTo" )"
+	if [ ! -s "$switchFile" ] ; then
+		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: session $switchTo keeps no context to send, so this run stays in $MDAT_SPAWN_SESSION_ID" >&2
+		return 1
+	elif ! switchCount="$( LC_ALL=C awk -v mode=validate ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$switchFile" 2>&1 )" ; then
+		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the kept context of session $switchTo does not read back ($switchCount), so this run stays in $MDAT_SPAWN_SESSION_ID" >&2
+		return 1
+	fi
+	## A kept file another process still writes numbers its records twice over and loads nowhere, so that session stays.
+	switchPid="$( AgentsHarnessContextHeader "$switchFile" writer_pid )"
+	if [ -n "$switchPid" ] && [ "$switchPid" != "$$" ] && kill -0 "$switchPid" 2> /dev/null \
+		&& [ "$( AgentsToolsRunProcessStart "$switchPid" )" = "$( AgentsHarnessContextHeader "$switchFile" writer_start )" ] ; then
+		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: session $switchTo is still being written by process $switchPid, so this run stays in $MDAT_SPAWN_SESSION_ID" >&2
+		return 1
+	fi
+	switchScratch="$harnessScratch/switch"
+	rm -rf -- "$switchScratch" 2> /dev/null || :
+	if ! mkdir -p "$switchScratch" || ! LC_ALL=C awk -v mode=extract -v dir="$switchScratch" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} "$switchFile" > /dev/null 2>&1 ; then
+		rm -rf -- "$switchScratch" 2> /dev/null || :
+		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the records of session $switchTo could not be read back, so this run stays in $MDAT_SPAWN_SESSION_ID" >&2
+		return 1
+	fi
+	type AgentsToolsDutySwitchTo > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DutySwitch.include" || return 1
+	if ! AgentsToolsDutySwitchTo "$harnessAgent" "$switchTo" ; then
+		rm -rf -- "$switchScratch" 2> /dev/null || :
+		echo "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: the duty of $harnessAgent could not be relinked to session $switchTo, so this run stays in $MDAT_SPAWN_SESSION_ID" >&2
+		return 1
+	fi
+	## The whole conversation is replaced here: every record of the session left is dropped before the target's own load.
+	harnessMessages=()
+	switchIndex=1
+	while [ "$switchIndex" -le "$switchCount" ] ; do
+		switchRecord=""
+		IFS= read -r -d '' switchRecord < "$switchScratch/rec.$switchIndex" || :
+		harnessMessages+=( "$switchRecord" )
+		switchIndex=$(( switchIndex + 1 ))
+	done
+	rm -rf -- "$switchScratch" 2> /dev/null || :
+	## This run is that session's from here on: its id, its task, its checkpoint, its snapshots, and the file it continues.
+	switchKey="$( AgentsHarnessContextHeader "$switchFile" cache_key )"
+	if [ -n "$switchKey" ] && [ -n "${agentsWirePromptCacheKey:-}" ] && [ "$switchKey" != "$agentsWirePromptCacheKey" ] ; then
+		harnessExtraHeaders="${harnessExtraHeaders//$agentsWirePromptCacheKey/$switchKey}"
+		agentsWirePromptCacheKey="$switchKey"
+	fi
+	switchTask="$( AgentsHarnessContextHeader "$switchFile" task )"
+	[ -z "$switchTask" ] || harnessPrompt="$switchTask"
+	export MDAT_SPAWN_SESSION_ID="$switchTo"
+	harnessSessionId="$switchTo"
+	harnessSnapshots="" harnessCheckpointArmedTaken="" harnessSeenReturns=0 harnessOpenLast=""
+	harnessContextLeg=0 harnessContextFrom=0 harnessContextLastAssistant=0 harnessContextResumed="$switchCount"
+	AgentsHarnessCheckpointInit
+	## The file it continues is the session's own, taken over whole as a resume takes its file: the init above resolves
+	## from the run's own sandbox, which belongs to the session this run started in.
+	harnessContextFile="$switchFile"
+	agentsTranscriptFromLog=1
+	if AgentsTranscriptSessionDirInto switchDir "$switchTo" 2> /dev/null && mkdir -p "$switchDir" 2> /dev/null ; then
+		printf '%s\n' "$switchFile" > "$switchDir/context" 2> /dev/null || :
+	fi
+	type AgentsEventTrackFeedPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
+	AgentsEventTrackFeedPathInto harnessContextFeed "$switchTo"
+	AgentsHarnessContextBegin "$switchCount"
+	printf '%s\n' "${harnessValue}🔗 switched${harnessOff} ${harnessDim}-- to session $switchTo, on the $switchCount messages it keeps${harnessOff}" >&2
+	return 0
+}

@@ -207,6 +207,33 @@ RIGSCRIPT
 rigAssert "a broken part draws the update and the uninstall the tooling gave it" "$( rigVal ids )" ".. $rigLance $rigLance:install $rigAi $rigAi/qwen3-4b-q4_k_m $rigAi/qwen3-4b-q4_k_m:update $rigAi/qwen3-4b-q4_k_m:uninstall"
 rigAssert "its update is reached, and Enter reads the plan of the operation, without --yes, and shows it" "$( rigVal on.selected ) $( rigCalled "--manager-feature-part update $rigAi qwen3-4b-q4_k_m" ) $( rigVal asked.dialogTitle )" "$rigAi/qwen3-4b-q4_k_m:update 1 Update qwen3-4b-q4_k_m"
 rigAssert "Esc closes that plan and nothing was run" "[$( rigVal esc.dialog )] $( grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
+rigCase brokenfeature
+{
+	rigRow feature "$rigLance" - broken 12582912 - - - "$rigCmd update $rigLance lancedb" "$rigCmd uninstall $rigLance lancedb" "why=the_file_size_differs_from_the_manifest"
+	rigRow feature "$rigAi" - installed 2687365743 2790000000 yes - - - host.os=Darwin
+	rigRow part "$rigAi" qwen3-4b-q4_k_m installed 2497280256 2913493632 yes - "$rigCmd update $rigAi qwen3-4b-q4_k_m" "$rigCmd uninstall $rigAi qwen3-4b-q4_k_m" part=chat
+} > "$MANAGER_SCREEN_RIG/rows.--manager-feature-list"
+rigRow plan update "$rigLance" lancedb - - 234767114240 - 17179869184 no - > "$MANAGER_SCREEN_RIG/rows.--manager-feature-part update $rigLance lancedb"
+rigScript <<'RIGSCRIPT'
+at @features
+turn
+wait list 30
+rowids ids
+keys DOWN DOWN
+turn
+get on
+keys ENTER
+wait plan 30
+turn
+get asked
+box d
+keys ESC
+turn
+get esc
+RIGSCRIPT
+rigAssert "a broken feature draws the update and the uninstall the tooling gave it" "$( rigVal ids )" ".. $rigLance $rigLance:update $rigLance:uninstall $rigAi $rigAi/qwen3-4b-q4_k_m $rigAi/qwen3-4b-q4_k_m:update $rigAi/qwen3-4b-q4_k_m:uninstall"
+rigAssert "the update of a broken feature is reached, and Enter reads the plan of the operation, without --yes, and shows it" "$( rigVal on.selected ) $( rigCalled "--manager-feature-part update $rigLance lancedb" ) $( rigVal asked.dialogTitle )" "$rigLance:update 1 Update lancedb"
+rigAssert "Esc closes that plan and nothing was run" "[$( rigVal esc.dialog )] $( grep -c -F -e '--yes' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
 
 echo "-- 3. Local AI in This Machine: the parts, and their uses --"
 rigCase ai

@@ -38,22 +38,25 @@ AgentsToolsReviewUnseenEscalate(){ ## the member the scan acts as
 
 ## An open ask whose asking run is gone is withdrawn, with no verdict, once nothing touched it for 15 minutes; an ask whose asker cannot be measured, or names none, goes after the stale hours. Only asks of this host are measured (AgentsToolsPendingReplyAskers), and a permission set that names a board item outlives its run and is left open. One line per ask withdrawn.
 AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
-	local askHours="$1" askBy askFile askId askSession askHost askIds="" askLive askThisHost askQuiet
+	local askHours="$1" askBy askFile askId askSession askHost askIds="" askLive askThisHost askQuiet askFields="" askStatus=""
 	askThisHost="$( hostname -s 2> /dev/null )"
 	for askFile in "$MMDAPP/.local/agents/pending"/*.md ; do
-		[ -f "$askFile" ] && grep -q -x 'status: reply-pending' "$askFile" || continue
-		askSession="$( sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$askFile" )"
+		[ -f "$askFile" ] || continue
+		askFields="$( LC_ALL=C awk -v keys='status session-id' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$askFile" 2> /dev/null )"
+		{ IFS= read -r askStatus ; IFS= read -r askSession ; } <<< "$askFields"
+		[ "$askStatus" = "reply-pending" ] || continue
 		[ -z "$askSession" ] || [ "$askSession" = "-" ] || askIds="${askIds}${askSession}"$'\n'
 	done
 	## The records library is definitions-only: it runs nothing at load, only the asker measure is wanted.
 	type AgentsToolsPendingReplyAskers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 	askLive="$( printf '%s' "$askIds" | LC_ALL=C sort -u | AgentsToolsPendingReplyAskers )"
 	for askFile in "$MMDAPP/.local/agents/pending"/*.md ; do
-		[ -f "$askFile" ] && grep -q -x 'status: reply-pending' "$askFile" || continue
-		askHost="$( sed -n '/^host: /{ s/^host: //p; q; }' "$askFile" )"
+		[ -f "$askFile" ] || continue
+		askFields="$( LC_ALL=C awk -v keys='status host session-id owner' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsFrontmatterHeaderValues.awk" "$askFile" 2> /dev/null )"
+		{ IFS= read -r askStatus ; IFS= read -r askHost ; IFS= read -r askSession ; IFS= read -r askBy ; } <<< "$askFields"
+		[ "$askStatus" = "reply-pending" ] || continue
 		[ -z "$askHost" ] || [ "$askHost" = "$askThisHost" ] || continue
 		! AgentsToolsPendingReplyOutlivesRun "$askFile" || continue
-		askSession="$( sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$askFile" )"
 		case "$askSession" in
 			''|-) askQuiet=$(( askHours * 60 )) ;;
 			*)
@@ -67,7 +70,6 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 		[ -z "$( find "$askFile" -mmin -"$askQuiet" 2> /dev/null )" ] || continue
 		askId="${askFile##*/}" ; askId="${askId%.md}"
 		## The asker withdraws its own: the tooling acts for the ended run, as it closes that run's record.
-		askBy="$( sed -n '/^owner: /{ s/^owner: //p; q; }' "$askFile" )"
 		[ -n "$askBy" ] || continue
 		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh" --settle-pending-reply --team-member "$askBy" "$askId" \
 			--reason "the run that asked it has ended, so nobody is there to take the answer" --withdraw > /dev/null 2>&1 || :

@@ -838,7 +838,6 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 			if [ "$opVerb" = accept ] ; then
 				type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 				if ! AgentsToolsPermissionIsHumanOwner "$opWho" ; then
-					opPath="$( AgentsToolsDecisionsItemPath "$opItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${opItem%.md} in any board state" >&2 ; return 1 ; }
 					opSince="$( AgentsToolsDecisionsField "$opPath" review-since-epoch )"
 					case "$opSince" in
 						''|*[!0-9]*) opSinceKey="" ;;

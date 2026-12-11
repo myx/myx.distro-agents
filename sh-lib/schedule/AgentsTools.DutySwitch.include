@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.DutySwitch.include -- a duty moves its member from one session to another (S15.6): the session the schedule
+## keeps for that member is the session its duty works in, so writing that pointer is the relink. Every reader of the pointer
+## -- a start, a revive, the scan that finds the member's live duty -- then names the session the duty went to.
+## Sourced, never run. Functions only.
+##
+
+## The duty of a member moves to the session given: rc 1 for a name that is none, or a pointer that cannot be written.
+AgentsToolsDutySwitchTo(){ ## member, the session it moves to
+	case "${1:-}" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	case "${2:-}" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	local switchTemp
+	## Written beside then moved in, as the spawn proxy writes this pointer: a reader never sees a half line.
+	{ { [ -d "$MMDAPP/.local/agents/schedule/duty-session" ] || mkdir -p "$MMDAPP/.local/agents/schedule/duty-session" ; } \
+		&& switchTemp="$( mktemp "$MMDAPP/.local/agents/schedule/duty-session/$1.XXXXXX" )" \
+		&& printf '%s\n' "$2" > "$switchTemp" && mv -f "$switchTemp" "$MMDAPP/.local/agents/schedule/duty-session/$1" ; } 2> /dev/null && return 0
+	rm -f -- "${switchTemp:-}" 2> /dev/null || :
+	return 1
+}

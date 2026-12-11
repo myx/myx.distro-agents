@@ -17,6 +17,9 @@
 ##   4. the control for the two other paths: an empty `stop` answer still
 ##      pauses and re-asks the same request, and an empty answer of any other reason still ends the run
 ##   5. on the Messages wire the limit is spelled `max_tokens`: one empty `max_tokens` answer is continued
+##   6. a closing round the provider ends empty at the limit is continued, never kept empty
+##   7. the control: two of them in a row at the closing round stop the run with the cause
+##   8. the control for the closing round: an empty `stop` answer there ends the run at once, at exit status 3
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -308,8 +311,21 @@ rigAssert "the run ends"                                               "$rigRunS
 rigAssert "three requests, and no fourth"                              "$rigRoundCount" 3
 rigAssert "nothing is printed as an answer"                            "$( cat "$rigDir/out" )" ""
 rigAssert "the cause is kept beside the run record"                    "$( rigPresent "$rigDir/sandbox/$rigSession.refused" )" yes
-rigAssert "and names the output limit"                                 "$( rigHolds "$rigDir/sandbox/$rigSession.refused" 'length' )" yes
+rigAssert "and names the finish reason and the limit"                  "$( rigHolds "$rigDir/sandbox/$rigSession.refused" 'finish_reason length' )" yes
 rigVerdict "two empty answers at the limit in the closing round stop the run"
+
+echo "-- 8. the control for the closing round: an empty stop there ends the run at once, at exit status 3 --"
+rigStart limit-closing-round-empty-stop
+rigTool 1
+rigEmptyReason 2 stop
+rigText 3 RIG-SHOULD-NEVER-BE-ASKED
+rigRun "$rigMember" MDAT_SPAWN_SANDBOX_ROOT="$rigDir/sandbox" MDAT_HARNESS_MAX_ROUNDS=1
+rigAssert "the run ends at once with its ending status"                "$rigRunStatus" 3
+rigAssert "two requests, and no third"                                "$rigRoundCount" 2
+rigAssert "nothing is printed as an answer"                           "$( cat "$rigDir/out" )" ""
+rigAssert "no pause is taken on a closing round"                       "$( rigCount "$rigDir/err" 'EMPTY:' )" 0
+rigAssert "and it is not called a cut"                                "$( rigCutSaid "$rigDir/err" )" no
+rigVerdict "an empty stop at the closing round ends the run at once"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ LENGTH LIMIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s) in $rigScenarioCount scenario(s)" >&2 ; exit 1

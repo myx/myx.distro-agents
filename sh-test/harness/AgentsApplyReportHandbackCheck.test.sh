@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 ## Behavioural check on the apply-report gate at the handback (task-20261117T2241Z): a handback whose own words say a
-## file was applied is refused unless it gives that file's path and its read-back, and nothing is posted.
-## Through the real SubagentHandback tool, with a Slack-shaped fake curl that opens no socket. Held:
+## file was applied is refused unless it gives that file's path, its workspace and its read-back, and nothing is
+## posted. Through the real SubagentHandback tool, with a Slack-shaped fake curl that opens no socket. Held:
 ##   1. control: a handback claiming no apply is posted
-##   2. a handback naming a bare file and a line number is refused, names both faults, and posts nothing
+##   2. a handback naming a bare file and a line number is refused, names all three faults, and posts nothing
 ##   3. a handback naming the place path with no read-back is refused, and names only that fault
 ##   4. a handback naming the path and its read-back is posted
-##   5. a handback naming an absolute path and its read-back is posted, which is the item's own form
+##   5. a handback naming an absolute path, its workspace and its read-back is posted, which is the item's own form
+##   6. an absolute path and its read-back with no workspace is refused, and names only the workspace fault
+## MDAT_DISMISSED_END_GRACE=0 is in the rig call on purpose: a posted handback otherwise parks its run with a
+## 60-second sleeper behind it, and the slot keeper fails the check for leaked processes although every assertion
+## passed. This rig's run reports to nobody, so it ends on its report and the grace has nobody to wait for.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -63,7 +67,7 @@ rigCall(){ ## the outcome, as the caller's own words
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		-u MDAT_SKILLSET_ROOT RIG_SCENARIO="$rigScenarioDir/scenario" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_SESSION_THREAD="$rigCurrent" MDAT_SPAWN_SESSION_ID=rig-child-id \
-		MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_CALLER_WAITS=true \
+		MDAT_SPAWN_AGENT="$rigMember" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_CALLER_WAITS=true MDAT_DISMISSED_END_GRACE=0 \
 		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
 rigPosts(){ ls "$rigScenarioDir"/scenario/post.* 2>/dev/null | wc -l | tr -d ' ' ; }
@@ -77,8 +81,8 @@ echo "-- 2. a handback naming a bare file and a line number is refused --"
 rigScene bare-name
 rigCall "Applied the Show Detail fix in style.css.tpl:1314 and the checks pass."
 rigAssert "refused and nothing posted" "$( sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" ):$( rigPosts )" "REFUSED:0"
-rigAssert "and it names both faults" \
-	"$( grep -c -e '^applied-without-file-path: ' -e '^applied-without-read-back: ' "$rigScenarioDir/tool.out" )" "2"
+rigAssert "and it names all three faults" \
+	"$( grep -c -e '^applied-without-file-path: ' -e '^applied-without-workspace: ' -e '^applied-without-read-back: ' "$rigScenarioDir/tool.out" )" "3"
 
 echo "-- 3. the place path with no read-back is refused, and only that fault is named --"
 rigScene no-readback
@@ -93,8 +97,14 @@ rigAssert "not refused, and posted" "$( grep -c '^REFUSED: ' "$rigScenarioDir/to
 
 echo "-- 5. an absolute path and its read-back are posted --"
 rigScene absolute
-rigCall "Applied /Users/myx/Workspaces/ws-sample/source/myx/style.css.tpl in ws-sample, read-back: cmp clean against the staged file."
+rigCall "Applied /Users/myx/Workspaces/ws-sample/source/myx/style.css.tpl, workspace: ws-sample, read-back: cmp clean against the staged file."
 rigAssert "not refused, and posted" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "0:1"
+
+echo "-- 6. an absolute path and its read-back with no workspace is refused --"
+rigScene no-workspace
+rigCall "Applied /Users/myx/Workspaces/ws-sample/source/myx/style.css.tpl, read-back: cmp clean against the staged file."
+rigAssert "refused, one workspace fault, nothing posted" \
+	"$( sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" ):$( grep -c '^applied-without-workspace: ' "$rigScenarioDir/tool.out" ):$( grep -c -e '^applied-without-file-path: ' -e '^applied-without-read-back: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "REFUSED:1:0:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ APPLY REPORT HANDBACK CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

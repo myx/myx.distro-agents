@@ -25,7 +25,7 @@ AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 		return 0
 	done
 	## The items the handle's runs name first; every dispatch item only where no record names one.
-	local dispatchRecord dispatchNamed dispatchNames=" "
+	local dispatchRecord dispatchNamed dispatchNames=""
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto dispatchRecord "$handleText" || :
@@ -36,8 +36,9 @@ AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 		dispatchNamed="${dispatchNamed%%,*}" ; dispatchNamed="${dispatchNamed%% *}" ; dispatchNamed="${dispatchNamed%.md}"
 		case "$dispatchNamed" in dispatch-*) ;; *) continue ;; esac
 		case "$dispatchNamed" in */*|.|..) continue ;; esac
-		case "$dispatchNames" in *" $dispatchNamed "*) ;; *) dispatchNames="$dispatchNames$dispatchNamed " ;; esac
+		dispatchNames="$dispatchNames$dispatchNamed"$'\n'
 	done <<< "$dispatchRecord"$'\n'"$( AgentsToolsSpawnedSessionRecords "$handleText" own 2> /dev/null )"
+	dispatchNames="$( printf '%s\n' "$dispatchNames" | LC_ALL=C awk 'NF && ! seen[$0]++ { print ; }' 2> /dev/null )"
 	for dispatchState in $agentsBoardStates ; do
 		for dispatchNamed in $dispatchNames ; do
 			AgentsToolsBoardStatePathInto dispatchPath "$dispatchState" "$dispatchNamed.md" || continue
@@ -405,7 +406,7 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 				if [ -z "$receiptId" ] ; then
 					printf 'ERROR: dispatch item %s records no output-file and its name does not carry a spawn receipt, so its output log could not be located. Status recorded on the item: %s\n' "$itemName" "${itemStatus:-<none>}" ; return 0
 				fi
-				type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
+				type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.include"
 				AgentsToolsAuditFolderInto auditRoot || :
 				for logCandidate in "$auditRoot"/*/"$receiptId".output.log ; do
 					[ -f "$logCandidate" ] || continue

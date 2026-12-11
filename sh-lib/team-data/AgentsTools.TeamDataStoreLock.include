@@ -112,6 +112,7 @@ AgentsToolsTeamDataStoreLockTake(){ ## tries, label
 		if [ "$takeHolder" = "$$" ] ; then
 			teamStoreLockPath="$takeLock"
 			teamStoreLockDepth=1
+			[ -n "$takeNoClobber" ] || set +C
 			[ -z "$takeWant" ] || rm -f "$teamStoreLockDir/store.want.$$" 2> /dev/null
 			return 0
 		fi

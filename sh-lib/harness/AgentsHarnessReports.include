@@ -242,7 +242,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	local toolApplyFaults="" toolApplyRc=0
 	toolApplyFaults="$( printf '%s\n%s\n%s\n' "$toolOutcome" "$toolFindings" "$toolUnfinished" | AgentsToolsApplyReportFaults )" || toolApplyRc=$?
 	if [ "$toolApplyRc" != 0 ] ; then
-		printf 'REFUSED: this handback says a file was applied, and it does not give that file its path and its read-back. Nothing was sent. A line names the file by its absolute path, or as <place>:<path>, a registered place name, a colon and a path relative to that place, and gives a read-back (cmp against the staged file, or its hash). What is missing:\n%s\n' "$toolApplyFaults"
+		printf 'REFUSED: this handback says a file was applied, and it does not give that file its path, its workspace and its read-back. Nothing was sent. A line names the file by its absolute path, or as <place>:<path>, a registered place name, a colon and a path relative to that place, and names the workspace it belongs to as `workspace: <name>`. A place path names its own tree. The line gives a read-back (cmp against the staged file, or its hash). What is missing:\n%s\n' "$toolApplyFaults"
 		return 0
 	fi
 	## `handback-recheck: yes` in the routine refuses the handback until recheck_confirmed carries the sentinel named.

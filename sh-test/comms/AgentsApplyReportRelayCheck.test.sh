@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 ## Behavioural check on the relay carrier of the apply-report gate (task-20261117T2241Z): a Slack send that declares
-## --text-group relay and says a file was applied is refused unless it gives that file's path and its
+## --text-group relay and says a file was applied is refused unless it gives that file's path, its workspace and its
 ## read-back, and nothing reaches Slack for it. A send that claims no apply goes through, and so does a declared relay
-## that names the path and the read-back. Temp workspace only, a fake curl first on PATH, under one `env -i` guard.
+## that names them. Temp workspace only, a fake curl first on PATH, under one `env -i` guard.
 ## Nothing leaves the machine. Held:
 ##   1. control: one post reaches the fake curl for an ordinary send
-##   2. a relay naming a bare file and a line number is refused, names both faults, and posts nothing
+##   2. a relay naming a bare file and a line number is refused, names all three faults, and posts nothing
 ##   3. a relay naming the place path with no read-back is refused, and names only that fault
-##   4. a relay naming the path and cksum as its read-back goes through
-##   5. a relay naming an absolute path and its read-back goes through, which is the item's own form
+##   4. a relay naming the path and the read-back, and naming no workspace of its own, goes through: the place names the tree
+##   5. a relay naming an absolute path, its workspace and its read-back goes through, which is the item's own form
 ##   6. a plain send that says fixed is not measured: it goes through
+##   7. a relay naming an absolute path and its read-back with no workspace is refused, and names only that fault
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -70,9 +71,9 @@ rigAssert "rc 0 and one post reached Slack" "$( cat "$rigTmp/a.rc" ) $( rigPosts
 echo "-- 2. a relay naming a bare file and a line number is refused --"
 rigSend "$rigTmp/b" relay "Applied the Show Detail fix in style.css.tpl:1314"
 rigAssert "refused with its reason, and no new post" \
-	"$( [ "$( cat "$rigTmp/b.rc" )" != 0 ] && printf refused || printf sent ):$( grep -c 'does not give that file its path and its read-back' "$rigTmp/b" ):$( rigPosts )" "refused:1:1"
-rigAssert "and it names both faults" \
-	"$( grep -c -e '^applied-without-file-path: ' -e '^applied-without-read-back: ' "$rigTmp/b" )" "2"
+	"$( [ "$( cat "$rigTmp/b.rc" )" != 0 ] && printf refused || printf sent ):$( grep -c 'does not give that file its path, its workspace and its read-back' "$rigTmp/b" ):$( rigPosts )" "refused:1:1"
+rigAssert "and it names all three faults" \
+	"$( grep -c -e '^applied-without-file-path: ' -e '^applied-without-workspace: ' -e '^applied-without-read-back: ' "$rigTmp/b" )" "3"
 
 echo "-- 3. a relay naming the place path with no read-back is refused --"
 rigSend "$rigTmp/c" relay "Applied at ws-sample:source/myx/style.css.tpl"
@@ -84,12 +85,17 @@ rigSend "$rigTmp/d" relay "Applied ws-sample:source/myx/style.css.tpl, cksum 123
 rigAssert "sent, and a post reached Slack" "$( cat "$rigTmp/d.rc" ):$( rigPosts )" "0:2"
 
 echo "-- 5. a relay naming an absolute path and its read-back goes through --"
-rigSend "$rigTmp/f" relay "Applied /Users/myx/Workspaces/ws-sample/source/myx/style.css.tpl in ws-sample, read-back: cmp clean against the staged file"
+rigSend "$rigTmp/f" relay "Applied /Users/myx/Workspaces/ws-sample/source/myx/style.css.tpl, workspace: ws-sample, read-back: cmp clean against the staged file"
 rigAssert "sent, and a post reached Slack" "$( cat "$rigTmp/f.rc" ):$( rigPosts )" "0:3"
 
 echo "-- 6. a plain send that says fixed is not measured --"
 rigSend "$rigTmp/e" "" "Fixed the Show Detail rule at style.css.tpl:1314 and the checks pass"
 rigAssert "sent, and a post reached Slack" "$( cat "$rigTmp/e.rc" ):$( rigPosts )" "0:4"
+
+echo "-- 7. a relay naming an absolute path and its read-back with no workspace is refused --"
+rigSend "$rigTmp/g" relay "Applied /Users/myx/Workspaces/ws-sample/source/myx/style.css.tpl, read-back: cmp clean against the staged file"
+rigAssert "refused, one workspace fault, no other, and no new post" \
+	"$( [ "$( cat "$rigTmp/g.rc" )" != 0 ] && printf refused || printf sent ):$( grep -c '^applied-without-workspace: ' "$rigTmp/g" ):$( grep -c -e '^applied-without-file-path: ' -e '^applied-without-read-back: ' "$rigTmp/g" ):$( rigPosts )" "refused:1:0:4"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ APPLY REPORT RELAY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

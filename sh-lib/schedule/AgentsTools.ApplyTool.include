@@ -341,7 +341,7 @@ DistroAgentsTestingApplyPlan(){ ## repository, scratch
 DistroAgentsTestingApplyDo(){ ## repository, scratch
 	local applyRepo="$1" applyScratch="$2" applyOrder="$2/apply-order.txt"
 	local applyLock="$MMDAPP/.local/temp/live-apply.lock" applyStageDir="$2/stage.apply" applyTries=0 applyLists=( "$2/changed-files.txt" )
-	local applyFile applyPkg applyRel applyLive applyBase applyMine applyStep applyBad applyRole applyPass applyRecord="$2/applied-steps.txt"
+	local applyFile applyPkg applyRel applyLive applyBase applyMine applyStep applyBad applyRole applyPass applyRecord="$2/applied-steps.txt" applyDone=""
 	local applyCand applyKind applyStopped applyDoneList applyStill applySyntax="" applyAbs applyRoot
 	## Split from its assignment: a declaring keyword reports its own status, so the guard below would never fire.
 	applyRoot="$( cd "$applyRepo" 2> /dev/null && pwd -P )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool apply: cannot resolve the repository $applyRepo" >&2 ; return 1 ; }
@@ -369,6 +369,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 	rm -rf "$applyStageDir" 2> /dev/null ; mkdir -p "$applyStageDir" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool apply: could not make the stage folder" >&2 ; exit 1 ; }
 	## 1. stage every file beside its live place, a snapshot of live as staged against kept: the writes in the order, then the removals.
 	applyBad=0 ; applyStep=0 ; : > "$applyStageDir/order"
+	applyDone=" $( tr '\n' ' ' < "$applyRecord" 2> /dev/null ) "
 	for applyPass in write remove ; do
 	while IFS= read -r applyFile ; do
 		[ -n "$applyFile" ] || continue
@@ -382,8 +383,8 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 		: > "$applyStageDir/cand.$applyStep"
 		if DistroAgentsTestingApplyPathRefused "$applyRepo" "$applyScratch" "$applyFile" ; then applyBad=1 ; break 2 ; fi
 		## A step is recorded before it is made: recorded, and live already as it would leave it, it is done.
-		if { [ "$applyPass" = remove ] && [ ! -e "$applyLive" ] && grep -Fxq -- "removed"$'\t'"$applyFile"$'\t'"$applyRun" "$applyRecord" 2> /dev/null ; } \
-			|| { [ "$applyPass" = write ] && cmp -s "$applyLive" "$applyMine" && grep -Fxq -- "put"$'\t'"$applyFile"$'\t'"$applyRun" "$applyRecord" 2> /dev/null ; } ; then
+		if { [ "$applyPass" = remove ] && [ ! -e "$applyLive" ] && [[ "$applyDone" == *" removed"$'\t'"$applyFile"$'\t'"$applyRun "* ]] ; } \
+			|| { [ "$applyPass" = write ] && cmp -s "$applyLive" "$applyMine" && [[ "$applyDone" == *" put"$'\t'"$applyFile"$'\t'"$applyRun "* ]] ; } ; then
 			printf 'done\n' > "$applyStageDir/kind.$applyStep" ; echo "done already (record): $applyFile" ; continue
 		fi
 		if [ "$applyPass" = remove ] ; then

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ApplyReport.include -- the gate that holds an apply report to its file's path and its read-back.
+## AgentsTools.ApplyReport.include -- the gate that holds an apply report to its file's path, its workspace and its read-back.
 ## One concern, two carriers: a handback of an apply, and a send that declares --text-group relay. Each
 ## prints its own refusal and this prints the faults, so the two wordings stay with their own readers.
 ## The predicate is AgentsApplyReportCheck.awk beside this file.

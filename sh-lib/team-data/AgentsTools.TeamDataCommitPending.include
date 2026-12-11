@@ -163,7 +163,7 @@ AgentsToolsTeamDataCommitPendingRun(){
 		if [ "$syncRc" -ne 0 ] ; then
 			type AgentsToolsTeamDataMergeSettle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			type AgentsToolsTeamDataBoundRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.include"
-			AgentsToolsTeamDataBoundRun "the fetch of origin's branch after a failed sync" git -C "$repoRoot" fetch -q origin "+refs/heads/$headBranch:refs/remotes/origin/$headBranch" > /dev/null 2>&1 || :
+			AgentsToolsTeamDataBoundRun "the fetch of origin's branch after a failed sync" git -C "$repoRoot" fetch -q origin "+refs/heads/$headBranch:refs/remotes/origin/$headBranch" > /dev/null || :
 			git -C "$repoRoot" merge --no-commit --no-ff "refs/remotes/origin/$headBranch" > /dev/null 2>&1 || :
 			AgentsToolsTeamDataMergeSettle "--commit-pending" || :
 			if [ -e "$gitDir/MERGE_HEAD" ] && [ -z "$( git -C "$repoRoot" diff --name-only --diff-filter=U 2>/dev/null )" ] ; then
@@ -183,7 +183,7 @@ AgentsToolsTeamDataCommitPendingRun(){
 		fi
 		## Read back: the remote branch must now name this very commit.
 		headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || :
-		remoteHead="$( AgentsToolsTeamDataBoundRun "the read-back of origin's branch" git -C "$repoRoot" ls-remote origin "refs/heads/$headBranch" 2>/dev/null | awk 'NR == 1 { print $1 ; }' )" || :
+		remoteHead="$( AgentsToolsTeamDataBoundRun "the read-back of origin's branch" git -C "$repoRoot" ls-remote origin "refs/heads/$headBranch" | awk 'NR == 1 { print $1 ; }' )" || :
 		if [ -z "$headFull" ] || [ "$remoteHead" != "$headFull" ] ; then
 			echo "TEAM-DATA-NOT-PUSHED: the push reported success but origin's $headBranch reads back '${remoteHead:-<nothing>}', not $headFull"
 			echo "⛔ ERROR: $MDSC_CMD --commit-pending: committed $commitId, push not confirmed by read-back" >&2
