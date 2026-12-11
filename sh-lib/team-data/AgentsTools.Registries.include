@@ -96,19 +96,44 @@ pending-replies"
 ## the operation was called by, which a warning of a rebuild carries too; fails only
 ## when a file cannot be written.
 AgentsToolsRegistryAgentsIndicesBuild(){ ## the operation as it was called, registry name...
-	local registryBuildOp="${1:---make-harness-indices}" indicesFailed="false" indicesName indicesFile indicesRows
+	local registryBuildOp="${1:---make-harness-indices}" indicesFailed="false" indicesName indicesFile indicesRows indicesTemp indicesVerdict
 	[ $# -eq 0 ] || shift
-	while read -r indicesName ; do
-		[ $# -eq 0 ] || case " $* " in *" $indicesName "*) ;; *) continue ;; esac
-		indicesFile="$MMDAPP/.local/agents/$indicesName.registry"
-		if AgentsToolsRegistryRebuild "$indicesName" ; then
-			indicesRows="$( awk 'END { print NR + 0 ; }' "$indicesFile" )"
-			echo "# $MDSC_CMD $registryBuildOp: wrote $indicesFile ($indicesRows rows)" >&2
-		else
-			echo "⛔ ERROR: $MDSC_CMD $registryBuildOp: could not write $indicesFile" >&2
-			indicesFailed="true"
-		fi
-	done <<< "$( AgentsToolsRegistryList )"
+	## Each registry rebuilds its own store into its own file, so the rebuilds run together; each keeps its verdict in its own
+	## file, and the joined verdict and the row count are read after the wait, in the list's order. A machine with no temp
+	## folder to give falls back to the one-at-a-time build.
+	indicesTemp="$( mktemp -d "$MMDAPP/.local/agents/.registry-build.XXXXXX" 2>/dev/null )" || indicesTemp=""
+	if [ -n "$indicesTemp" ] ; then
+		while read -r indicesName ; do
+			[ $# -eq 0 ] || case " $* " in *" $indicesName "*) ;; *) continue ;; esac
+			( if AgentsToolsRegistryRebuild "$indicesName" ; then printf 'ok\n' ; else printf 'bad\n' ; fi ) > "$indicesTemp/$indicesName.rc" &
+		done <<< "$( AgentsToolsRegistryList )"
+		wait || :
+		while read -r indicesName ; do
+			[ $# -eq 0 ] || case " $* " in *" $indicesName "*) ;; *) continue ;; esac
+			indicesFile="$MMDAPP/.local/agents/$indicesName.registry"
+			indicesVerdict="$( sed -n '$p' "$indicesTemp/$indicesName.rc" 2>/dev/null )" || :
+			if [ "$indicesVerdict" = "ok" ] ; then
+				indicesRows="$( awk 'END { print NR + 0 ; }' "$indicesFile" )"
+				echo "# $MDSC_CMD $registryBuildOp: wrote $indicesFile ($indicesRows rows)" >&2
+			else
+				echo "⛔ ERROR: $MDSC_CMD $registryBuildOp: could not write $indicesFile" >&2
+				indicesFailed="true"
+			fi
+		done <<< "$( AgentsToolsRegistryList )"
+		rm -rf "$indicesTemp" 2>/dev/null
+	else
+		while read -r indicesName ; do
+			[ $# -eq 0 ] || case " $* " in *" $indicesName "*) ;; *) continue ;; esac
+			indicesFile="$MMDAPP/.local/agents/$indicesName.registry"
+			if AgentsToolsRegistryRebuild "$indicesName" ; then
+				indicesRows="$( awk 'END { print NR + 0 ; }' "$indicesFile" )"
+				echo "# $MDSC_CMD $registryBuildOp: wrote $indicesFile ($indicesRows rows)" >&2
+			else
+				echo "⛔ ERROR: $MDSC_CMD $registryBuildOp: could not write $indicesFile" >&2
+				indicesFailed="true"
+			fi
+		done <<< "$( AgentsToolsRegistryList )"
+	fi
 	[ "$indicesFailed" = "false" ]
 }
 
