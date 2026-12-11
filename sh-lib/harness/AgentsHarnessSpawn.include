@@ -316,7 +316,7 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 	local toolHandle="$1" toolOffset="$2" toolLimit="$3" toolOutputFile="$4"
 	## A task a long call returned (TASK-ID=process-N, AgentsTools.ToolTask.include) is a session process: its output is the Bash read of its handle.
 	case "$toolHandle" in process-*) AgentsHarnessToolBash "" "" "" "" "$toolHandle" "" "$toolOffset" "$toolLimit" "" ; return 0 ;; esac
-	local itemPath itemName itemStatus sessionId receiptId logPath="" logHow="" logCandidate
+	local itemPath itemName itemStatus sessionId receiptId logPath="" logHow="" logCandidate auditRoot=""
 	local liveNow="unknown" logTotal registryRun registryState registryLine
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		printf 'ERROR: MDAT_DATA_ROOT is not set in this process, so the dispatch records naming a helper session cannot be located. Nothing was read, and no output is implied to be absent.\n' ; return 0
@@ -405,7 +405,9 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 				if [ -z "$receiptId" ] ; then
 					printf 'ERROR: dispatch item %s records no output-file and its name does not carry a spawn receipt, so its output log could not be located. Status recorded on the item: %s\n' "$itemName" "${itemStatus:-<none>}" ; return 0
 				fi
-				for logCandidate in "$MDAT_DATA_ROOT"/audit/*/"$receiptId".output.log ; do
+				type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
+				AgentsToolsAuditFolderInto auditRoot || :
+				for logCandidate in "$auditRoot"/*/"$receiptId".output.log ; do
 					[ -f "$logCandidate" ] || continue
 					## Says only how the path was found: whether it is still open is read live, on its own line.
 					logPath="$logCandidate" ; logHow="derived from the spawn receipt $receiptId"

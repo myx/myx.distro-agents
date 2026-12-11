@@ -9,7 +9,7 @@
 			## The team data directory is created on first use, and the move primitive refuses a missing state directory.
 			type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 			AgentsToolsBoardReady || {
-				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: can't create the board's state directories under $MDAT_DATA_ROOT/board" >&2
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: can't create the board's state directories" >&2
 				type AgentsToolsRoutineLockUnlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 				[ "$routineLockTaken" != "yes" ] || AgentsToolsRoutineLockUnlock "$routineLockDoc" "$sessionId" "the start of $routineRecorded failed" || :
 				set +e ; spawnProxyDispatchCreateEnded=1 ; return 1

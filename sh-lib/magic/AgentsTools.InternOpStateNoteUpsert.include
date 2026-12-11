@@ -13,16 +13,11 @@
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-state-note-upsert: syntax is <team-member> -- content via stdin, --from-file <path>, or --edit-patch-from-stdin" >&2
 			set +e ; return 1
 		fi
-		## This document is always magic-coordinator's own -- the target path
-		## below is a fixed literal, never derived from $callingMember. A
-		## caller passing any other name would otherwise silently write into
-		## magic-coordinator's own state note under a different member's
-		## belief that it wrote its own; fail loud instead of ignoring the
-		## argument silently.
-		if [ "$callingMember" != "magic-coordinator" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --intern-op-state-note-upsert: <team-member> must be magic-coordinator -- this document has no other owner (got: $callingMember)" >&2
-			set +e ; return 1
-		fi
+		## The note written here is magic-coordinator's own, whatever member the call names -- the target path below is a
+		## fixed literal, never derived from $callingMember. Any caller writes it, and a spawned session acting as another
+		## member is refused (AgentsToolsActingMemberCheck).
+		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+		AgentsToolsActingMemberCheck "$callingMember" intern-op-state-note-upsert || { set +e ; return 1 ; }
 		[ -n "${MDAT_DATA_ROOT:-}" ] || {
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-state-note-upsert: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1

@@ -3,8 +3,8 @@
 
 ## AgentsTools.OpAmendPendingReply.include -- the operation `--amend-pending-reply`, sourced by AgentsTools.MemberPendingReply.include with the operation's arguments.
 ## Corrects a closed record's verdict, when it was closed with a wrong or missing answer.
-## The coordinator's only: a close can't be undone, so the correction is recorded beside
-## it, with who amended it and why, and the record stays closed.
+## Any caller amends: a close can't be undone, so the correction is recorded beside it,
+## with who amended it and why, and the record stays closed.
 		shift
 		MDSC_CMD="$MDSC_CMD --amend-pending-reply"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
@@ -28,13 +28,12 @@
 			esac
 		done
 		if [ -z "$amendMember" ] || [ -z "$amendId" ] || [ -z "$amendVerdict" ] || [ -z "$amendReason" ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: syntax is <magic-coordinator> <pending-id> --verdict <text> --reason <text>" >&2
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> <pending-id> --verdict <text> --reason <text>" >&2
 			set +e ; return 1
 		fi
-		if [ "$amendMember" != "magic-coordinator" ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: only magic-coordinator amends a closed record, not $amendMember" >&2
-			set +e ; return 1
-		fi
+		## Any caller amends: a spawned session acting as another member is refused, and the record keeps who amended it.
+		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+		AgentsToolsActingMemberCheck "$amendMember" amend-pending-reply || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$amendId" "<pending-id>" pending-reply-amend || { set +e ; return 1 ; }
 		## It amends a closed record, which lives in pending/closed/ (retention, T9).
 		local amendFile="$MMDAPP/.local/agents/pending/$amendId.md" amendKind

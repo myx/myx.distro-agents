@@ -32,7 +32,7 @@ case "$1" in
 		type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 		local spawnSkillsetRoot=""
 		AgentsToolsSkillsetRootInto spawnSkillsetRoot "$MMDAPP"
-		local contextFromFile="false" waitMode="false" spawnContext="" spawnBlockerKind="" spawnBlockerName="" spawnBlockerHeld=""
+		local contextFromFile="false" waitMode="false" spawnContext="" spawnBlockerKind="" spawnBlockerName="" spawnBlockerHeld="" spawnVaultFolder=""
 		local spawnCliService=""
 		local spawnSettingsWorkspace=""
 		local fromBoardName="" fromVaultName="" fromAuditName="" fromFilePath=""
@@ -564,7 +564,9 @@ case "$1" in
 				type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 				AgentsToolsAssertBareName "$fromVaultName" "<vault-item-name>" agent-spawn-proxy || { set +e ; return 1 ; }
 				case "$fromVaultName" in *.*) ;; *) fromVaultName="$fromVaultName.md" ; trackedItemName="$fromVaultName" ;; esac
-				spawnContext="$( AgentsToolsDataRead "$fromVaultName" --lookup-folder "$MDAT_DATA_ROOT/vault" --context "$opContext" )" || { set +e ; return 1 ; }
+				type AgentsToolsVaultFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
+				AgentsToolsVaultFolderInto spawnVaultFolder || :
+				spawnContext="$( AgentsToolsDataRead "$fromVaultName" --lookup-folder "$spawnVaultFolder" --context "$opContext" )" || { set +e ; return 1 ; }
 			;;
 			audit)
 				trackedMode="true"

@@ -82,12 +82,14 @@ AgentsToolsArtifactClaim(){
 }
 
 AgentsToolsArtifactClaimLocked(){
-	local claimTry=0 claimSubject="" claimOut="" claimRc=0 claimSync="" claimSeen="" lastFiles lastNumber
+	local claimTry=0 claimSubject="" claimOut="" claimRc=0 claimSync="" claimSeen="" lastFiles lastNumber auditRoot=""
 	AgentsToolsArtifactStore
+	type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
 	while [ "$claimTry" -lt 5 ] ; do
 		claimTry=$(( claimTry + 1 ))
 		## The next number is one above the highest `number:` of the type over every record.
-		lastFiles=( "$MDAT_DATA_ROOT/audit"/artifact-*.md )
+		AgentsToolsAuditFolderInto auditRoot || :
+		lastFiles=( "$auditRoot"/artifact-*.md )
 		lastNumber=0
 		[ ! -f "${lastFiles[0]}" ] || lastNumber="$( LC_ALL=C awk -v wantCode="$artCode" '
 			FNR == 1 { frontCount = 0 ; }
@@ -97,7 +99,7 @@ AgentsToolsArtifactClaimLocked(){
 		' "${lastFiles[@]}" )"
 		printf -v artNumber '%s-%03d' "$artCode" $(( lastNumber + 1 ))
 		artFullTitle="$artNumber: $artTitle"
-		artRecord="$MDAT_DATA_ROOT/audit/artifact-$( date -u +%Y%m%dT%H%MZ )-$( printf '%s' "$artNumber" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' ).md"
+		artRecord="$( AgentsToolsAuditItemPath "artifact-$( date -u +%Y%m%dT%H%MZ )-$( printf '%s' "$artNumber" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' ).md" )"
 		AgentsToolsArtifactRecordWrite reserved - || break
 		if [ -n "$artRepo" ] ; then
 			claimSubject="intern-artifact-publish: $artNumber claimed by $artMember, ${artSession:-no session} $$"
@@ -433,7 +435,7 @@ AgentsToolsArtifactPublish(){
 	## The record completed: an untyped document gets its own, named by its title.
 	if [ -z "$artNumber" ] ; then
 		recordSlug="$( printf '%s' "$artTitle" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' | LC_ALL=C tr -c 'abcdefghijklmnopqrstuvwxyz0123456789' '-' | LC_ALL=C tr -s '-' | cut -c1-40 | sed 's/^-//;s/-$//' )"
-		artRecord="$MDAT_DATA_ROOT/audit/artifact-$( date -u +%Y%m%dT%H%MZ )-${recordSlug:-document}"
+		artRecord="$( AgentsToolsAuditItemPath "artifact-$( date -u +%Y%m%dT%H%MZ )-${recordSlug:-document}" )"
 		[ ! -e "$artRecord.md" ] || artRecord="$artRecord-$$"
 		artRecord="$artRecord.md"
 	fi
@@ -449,7 +451,7 @@ case "$1" in
 	## <team-member> --title <text> --document <path> [--kind <kind>] [--file <path>]... [--session-id <id>]
 	--intern-artifact-publish)
 		shift
-		local artCmd="$MDSC_CMD --intern-artifact-publish" artMember="${1:-}" artTitle="" artDocument="" artKind="" artSession="" artFiles="" artFile artName artNames=" " artType artCode="" artTypeName=""
+		local artCmd="$MDSC_CMD --intern-artifact-publish" artMember="${1:-}" artTitle="" artDocument="" artKind="" artSession="" artFiles="" artFile artName artNames=" " artType artCode="" artTypeName="" artAuditRoot=""
 		shift || :
 		## A client-* member's document goes to the place its own settings name, on the client side.
 		case "$artMember" in
@@ -538,7 +540,9 @@ case "$1" in
 			esac
 			artNames="$artNames$artName "
 		done <<< "$artDocument"$'\n'"$artFiles"
-		if [ -z "${MDAT_DATA_ROOT:-}" ] || ! mkdir -p "$MDAT_DATA_ROOT/audit" 2>/dev/null ; then
+		type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
+		AgentsToolsAuditFolderInto artAuditRoot || :
+		if [ -z "$artAuditRoot" ] || ! mkdir -p "$artAuditRoot" 2>/dev/null ; then
 			echo "⛔ ERROR: $artCmd: the team-data store is not resolved, so no number can be given and no record kept. Nothing was published" >&2
 			set +e ; return 1
 		fi

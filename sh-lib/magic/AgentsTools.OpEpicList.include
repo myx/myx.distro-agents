@@ -9,11 +9,12 @@
 		if [ $# -eq 0 ] ; then
 			[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --epic-list: MDAT_DATA_ROOT is not set" >&2 ; set +e ; return 1 ; }
 			type AgentsToolsVaultFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
-			local listFiles=()
+			local listFiles=() listVaultFolder=""
 			AgentsToolsVaultFilesInto listFiles epic-blueprint-
+			AgentsToolsVaultFolderInto listVaultFolder || :
 			for listFile in ${listFiles[@]+"${listFiles[@]}"} ; do
 				## An epic is read by its bare name from the vault folder, so an item in a folder of it is no epic to list.
-				[ "${listFile%/*}" = "$MDAT_DATA_ROOT/vault" ] || continue
+				[ "${listFile%/*}" = "$listVaultFolder" ] || continue
 				case "${listFile##*/}" in epic-blueprint-*.md) ;; *) continue ;; esac
 				listFound=yes
 				## An item under an invalid name is listed as refused, never as an epic to use.

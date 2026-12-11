@@ -26,7 +26,8 @@ AgentsToolsItemResolvePaths(){
 			itemLockable="true"
 		;;
 		vault)
-			itemWriteDir="$MDAT_DATA_ROOT/vault"
+			type AgentsToolsVaultFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
+			AgentsToolsVaultFolderInto itemWriteDir || :
 			itemLookupFolders=( "$itemWriteDir" )
 			itemLockable="false"
 		;;
@@ -35,8 +36,9 @@ AgentsToolsItemResolvePaths(){
 			type AgentsToolsAuditMonth > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
 			local auditYearMonth=""
 			auditYearMonth="$( AgentsToolsAuditMonth "$resolveName" )" || auditYearMonth="$( date -u +%Y-%m )"
-			itemWriteDir="$MDAT_DATA_ROOT/audit/$auditYearMonth"
-			itemLookupFolders=( "$itemWriteDir" "$MDAT_DATA_ROOT/audit" )
+			AgentsToolsAuditFolderInto itemWriteDir || :
+			itemWriteDir="$itemWriteDir/$auditYearMonth"
+			itemLookupFolders=( "$itemWriteDir" "${itemWriteDir%/*}" )
 			itemLockable="false"
 		;;
 		inbox)

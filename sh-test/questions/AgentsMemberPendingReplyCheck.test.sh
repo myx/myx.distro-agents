@@ -161,8 +161,9 @@ rigAssert "and no Slack mark is posted for it"        "$( grep -c -x -F '1700000
 rigOp amendOpen --amend-pending-reply --team-member magic-coordinator 11111111-0000-0000-0000-000000000003 --verdict "x" --reason "y"
 rigAssert "an open record is refused"                 "$( [ "$rigRc" -ne 0 ] && echo non-zero || echo 0 )" non-zero
 rigAssert "and stays open"                            "$( rigField 11111111-0000-0000-0000-000000000003 status )" reply-pending
-rigOp amendOther --amend-pending-reply --team-member magic-tester 11111111-0000-0000-0000-000000000006 --verdict "x" --reason "y"
-rigAssert "another member may not amend"              "$( rigHolds "$rigTmp/amendOther.err" 'only magic-coordinator amends' )" yes
+## Any caller amends; a spawned session that names another member is refused (AgentsToolsActingMemberCheck).
+RIG_AGENT=magic-coordinator rigOp amendOther --amend-pending-reply --team-member magic-tester 11111111-0000-0000-0000-000000000006 --verdict "x" --reason "y"
+rigAssert "a session naming another member may not amend" "$( rigHolds "$rigTmp/amendOther.err" 'this session acts as magic-coordinator, so it cannot act as magic-tester' )" yes
 rigAssert "and the verdict stands"                    "$( rigField 11111111-0000-0000-0000-000000000006 verdict )" "No - keep it elsewhere"
 
 echo "-- settle: a session settles as itself; the coordinator, on another's behalf, with --settle-pending-reply --"

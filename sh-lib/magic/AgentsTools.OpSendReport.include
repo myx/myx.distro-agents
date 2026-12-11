@@ -19,10 +19,10 @@
 			echo "⛔ ERROR: $MDSC_CMD --send-report: invalid option: $1 -- takes <team-member> only" >&2
 			set +e ; return 1
 		fi
-		if [ "$callingMember" != "magic-coordinator" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --send-report: <team-member> must be magic-coordinator -- the state note it stamps has no other owner (got: $callingMember)" >&2
-			set +e ; return 1
-		fi
+		## Any caller sends the report: the console, and every operation that calls it mechanically. A spawned session acting
+		## as another member is refused (AgentsToolsActingMemberCheck).
+		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+		AgentsToolsActingMemberCheck "$callingMember" send-report || { set +e ; return 1 ; }
 		[ -n "${MDAT_DATA_ROOT:-}" ] || {
 			echo "⛔ ERROR: $MDSC_CMD --send-report: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1

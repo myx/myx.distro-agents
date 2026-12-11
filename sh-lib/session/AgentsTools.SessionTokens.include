@@ -97,12 +97,14 @@ AgentsSessionTokensHeaderUpdate(){ ## session id
 ## what made `--spawns` cost ten seconds on a quiet machine.
 AgentsSessionTokensRollupRows(){ ## item name...
 	[ $# -gt 0 ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 0
-	local rollupItems=() rollupRecords=() rollupCache rollupWant rollupRows=""
+	local rollupItems=() rollupRecords=() rollupCache rollupWant rollupRows="" rollupBoardRoot=""
 	rollupCache="${MMDAPP%/}/.local/agents/tokens-rollup.rows"
 	## THE KEPT INDEX, ANSWERED WHILE NO INPUT IS NEWER THAN IT: a board item or a run record written since the rows were
 	## summed makes them stale, and the walk is paid then, not on every read.
+	type AgentsToolsBoardRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+	AgentsToolsBoardRootInto rollupBoardRoot || return 0
 	if [ -f "$rollupCache" ] \
-		&& [ -z "$( find "$MDAT_DATA_ROOT/board" -type f -name '*.md' -newer "$rollupCache" -print -quit 2> /dev/null )" ] \
+		&& [ -z "$( find "$rollupBoardRoot" -type f -name '*.md' -newer "$rollupCache" -print -quit 2> /dev/null )" ] \
 		&& [ -z "$( find "${MMDAPP%/}/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -newer "$rollupCache" -print -quit 2> /dev/null )" ] ; then
 		for rollupWant in "$@" ; do
 			rollupWant="${rollupWant##*/}" ; rollupWant="${rollupWant%.md}"

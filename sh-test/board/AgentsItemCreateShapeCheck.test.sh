@@ -151,13 +151,15 @@ rigAssert "its own session is not"                          "$( cat "$rigTmp/p3.
 rigOp "$rigTmp/p4" --librarian-inbox-to-processed --team-member rig-member 2026-07-22-note-legacy.md
 rigAssert "the librarian op still works"                    "$( cat "$rigTmp/p4.rc" ):$( rigFieldCount "$rigData/inboxes/rig-member/processed/2026-07-22-note-legacy.md" processed-at )" "0:1"
 
-echo "-- a --magic-* op is magic-coordinator's, or the console's --"
+echo "-- a state-note operation is any caller's, and a session naming another member is refused --"
 RIG_AGENT=rig-other rigOp "$rigTmp/m1" --state-note-read --team-member magic-coordinator
-rigAssert "another member's session is refused"            "$( cat "$rigTmp/m1.rc" ):$( grep -q -F -- "this session acts as rig-other, and state-note-read is magic-coordinator's only" "$rigTmp/m1" && printf yes || printf no )" "1:yes"
+rigAssert "another member's session is refused"            "$( cat "$rigTmp/m1.rc" ):$( grep -q -F -- "this session acts as rig-other, so it cannot act as magic-coordinator" "$rigTmp/m1" && printf yes || printf no )" "1:yes"
 RIG_AGENT=magic-coordinator rigOp "$rigTmp/m2" --state-note-read --team-member magic-coordinator
 rigAssert "the coordinator's own session is not"           "$( grep -q -F -- "is magic-coordinator's only" "$rigTmp/m2" && printf yes || printf no )" no
 rigOp "$rigTmp/m3" --state-note-read --team-member magic-coordinator
-rigAssert "nor the console"                                "$( grep -q -F -- "is magic-coordinator's only" "$rigTmp/m3" && printf yes || printf no )" no
+rigAssert "nor the console, naming the coordinator"         "$( grep -q -F -- "is magic-coordinator's only" "$rigTmp/m3" && printf yes || printf no )" no
+rigOp "$rigTmp/m4" --state-note-read --team-member rig-member
+rigAssert "nor the console, naming any member: the note read is the coordinator's own" "$( cat "$rigTmp/m4.rc" ):$( grep -c -e "no other owner" -e "is magic-coordinator's only" "$rigTmp/m4" || : )" "0:0"
 RIG_AGENT=rig-other rigOp "$rigTmp/m5" --send-contact-digest --team-member rig-member --resolved rig digest
 rigAssert "--send-contact-digest is refused to another member's session too: it cannot send as the member it names" "$( cat "$rigTmp/m5.rc" ):$( grep -q -F -- "this session acts as rig-other, so it cannot act as rig-member" "$rigTmp/m5" && printf yes || printf no )" "1:yes"
 

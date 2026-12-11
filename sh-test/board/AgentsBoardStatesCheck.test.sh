@@ -91,10 +91,12 @@ rigAssert "the stray is on the board under its name with no .md" "$( [ -f "$rigS
 RIG_AS=magic-coordinator RIG_SCRIPT="$rigItemsFn" rigOp "$rigDir/s1" --trash-board-item --team-member magic-coordinator task-20261014T0105Z-stray --from-state:pending
 rigAssert "the coordinator's call removes it: rc 0, off the board, held in trash/ where the store is no git store" "$( cat "$rigDir/s1.rc" ):$( [ -e "$rigStore/board/pending/task-20261014T0105Z-stray" ] && printf left || printf gone ):$( [ -f "$rigStore/trash/task-20261014T0105Z-stray" ] && printf trash || printf none )" "0:gone:trash"
 printf -- '---\ntype: task\n---\nstray\n' | rigOp "$rigDir/s2" --intern-op-board-upsert-move-edit pending task-20261014T0106Z-other.md --create --upsert-from-stdin --context rig
-RIG_AS=magic-tester RIG_SCRIPT="$rigItemsFn" rigOp "$rigDir/s3" --trash-board-item --team-member magic-tester task-20261014T0106Z-other.md --from-state:pending
-rigAssert "another member's call is refused and removes nothing" "$( cat "$rigDir/s3.rc" ):$( grep -c 'only magic-coordinator writes the board' "$rigDir/s3.err" ):$( [ -f "$rigStore/board/pending/task-20261014T0106Z-other.md" ] && printf kept || printf lost )" "1:1:kept"
 RIG_AS=magic-coordinator RIG_SCRIPT="$rigItemsFn" rigOp "$rigDir/s4" --trash-board-item --team-member magic-coordinator task-20261014T0106Z-other.md
 rigAssert "a call with no state is refused with the syntax" "$( cat "$rigDir/s4.rc" ):$( grep -c 'syntax is' "$rigDir/s4.err" )" "1:1"
+RIG_AS=magic-tester RIG_SCRIPT="$rigItemsFn" rigOp "$rigDir/s3" --trash-board-item --team-member magic-tester task-20261014T0106Z-other.md --from-state:pending
+rigAssert "any member's call removes its item: rc 0, off the board, in trash/" "$( cat "$rigDir/s3.rc" ):$( [ -e "$rigStore/board/pending/task-20261014T0106Z-other.md" ] && printf left || printf gone ):$( [ -f "$rigStore/trash/task-20261014T0106Z-other.md" ] && printf trash || printf none )" "0:gone:trash"
+RIG_AS=magic-tester RIG_SCRIPT="$rigItemsFn" rigOp "$rigDir/s5" --trash-board-item --team-member magic-coordinator task-20261014T0105Z-stray-not-there.md --from-state:pending
+rigAssert "and a session naming another member is refused" "$( cat "$rigDir/s5.rc" ):$( grep -c 'this session acts as magic-tester, so it cannot act as magic-coordinator' "$rigDir/s5.err" )" "1:1"
 
 echo "-- every state of the one list is taken, as a target and as a source --"
 rigTaken=""

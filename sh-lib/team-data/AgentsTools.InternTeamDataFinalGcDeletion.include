@@ -409,13 +409,14 @@ case "$1" in
 		fi
 
 		## Board source: the processed population and the folder its git clock reads are the board's own answer; an empty population is no fault.
-		local boardItems=() boardFolders=()
+		local boardItems=() boardFolders=() boardRoot=""
 		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		AgentsToolsBoardItemsInto boardItems "" processed
 		if [ "${#boardItems[@]}" -gt 0 ] ; then
 			AgentsToolsBoardStateFoldersInto boardFolders processed
 			## Built once, before the scan: this op only moves items out of board/processed/.
-			AgentsToolsFinalGcDependedNames "$MDAT_DATA_ROOT/board"
+			AgentsToolsBoardRootInto boardRoot || :
+			AgentsToolsFinalGcDependedNames "$boardRoot"
 			gcDeletedCount=0 ; gcSeenCount=0
 			if ! AgentsToolsFinalGcScanDir "${boardFolders[0]}" "$nowEpoch" "" board ; then
 				echo "$MDSC_CMD: team-data-final-gc-deletion: ⛔ ERROR: could not $gcScanFailedWhat $gcScanFailedPath" >&2

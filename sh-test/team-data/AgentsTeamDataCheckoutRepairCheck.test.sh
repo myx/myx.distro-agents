@@ -212,10 +212,6 @@ rigRemote refuse
 rigCheckout refuse rig
 rigRemoteSetting "$rigTmp/refuse.git"
 rigBranch="$( rigBranchOf "$rigTmp/rig" )"
-rigCountBefore="$( git -C "$rigTmp/rig" rev-list --count HEAD )"
-rigOp "$rigTmp/rig" "$rigTmp/r1" magic-tester --take-remote
-rigAssert "a member other than the coordinator is refused" "$( cat "$rigTmp/r1.rc" )" 1
-rigAssert "and nothing is changed"                     "$( git -C "$rigTmp/rig" rev-list --count HEAD )" "$rigCountBefore"
 rigOp "$rigTmp/rig" "$rigTmp/r2" magic-coordinator --keep-merged --take-remote
 rigAssert "the two modes together are refused"          "$( cat "$rigTmp/r2.rc" ):$( rigHolds "$rigTmp/r2.err" 'mutually exclusive' )" "1:yes"
 rigRemoteSetting ""
@@ -225,6 +221,9 @@ rigRemoteSetting "$rigTmp/refuse.git"
 printf 'dirty\n' > "$rigTmp/rig/dirty.md"
 rigOp "$rigTmp/rig" "$rigTmp/r4" magic-coordinator --take-remote
 rigAssert "uncommitted paths are refused"               "$( cat "$rigTmp/r4.rc" ):$( rigHolds "$rigTmp/r4" 'TEAM-DATA-REFUSED: the checkout holds uncommitted paths' )" "1:yes"
+rm -f "$rigTmp/rig/dirty.md"
+rigOp "$rigTmp/rig" "$rigTmp/r1" magic-tester --take-remote
+rigAssert "any member repairs it: a member other than the coordinator is not refused" "$( cat "$rigTmp/r1.rc" ):$( [ "$( git -C "$rigTmp/rig" rev-parse HEAD )" = "$( git -C "$rigTmp/rig" rev-parse "origin/$rigBranch" )" ] && printf took-remote || printf unchanged )" "0:took-remote"
 
 echo "-- one implementation --"
 rigAssert "the older function is gone from TeamDataCommit.include, and the one arm of the tool file sources the one include" \

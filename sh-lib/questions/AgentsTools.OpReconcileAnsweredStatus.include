@@ -15,9 +15,11 @@
 				*) echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2 ; set +e ; return 1 ;;
 			esac
 		done
-		if [ -z "$recDry" ] && [ "$recMember" != "magic-coordinator" ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: only magic-coordinator applies it, not ${recMember:-nobody}; without --apply it only reads" >&2
-			set +e ; return 1
+		## Any caller applies it, and a call naming another member from a spawned session is refused
+		## (AgentsToolsActingMemberCheck).
+		if [ -z "$recDry" ] ; then
+			type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+			AgentsToolsActingMemberCheck "$recMember" reconcile-answered-status || { set +e ; return 1 ; }
 		fi
 		type AgentsToolsDecisionsStatusNamers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		while IFS=$'\t' read -r recPath recHead ; do
@@ -35,6 +37,6 @@
 			[ -z "$recOut" ] || { printf '%s\n' "$recOut" ; recFound=1 ; }
 		done < <( AgentsToolsDecisionsStatusNamers "" )
 		[ -n "$recFound" ] || [ "$recRc" != 0 ] || echo "STATUS-NONE"
-		[ -z "$recFound" ] || [ -z "$recDry" ] || echo "NEXT: --apply appends each answer to its item's status, magic-coordinator's only"
+		[ -z "$recFound" ] || [ -z "$recDry" ] || echo "NEXT: --apply appends each answer to its item's status"
 		[ "$recRc" = 0 ] || set +e
 		return "$recRc"

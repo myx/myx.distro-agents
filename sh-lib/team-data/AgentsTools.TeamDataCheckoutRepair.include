@@ -74,11 +74,10 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: syntax is <team-member> [--keep-merged|--take-remote]" >&2
 			set +e ; return 1
 		fi
-		## A team-wide write: one owner, and a caller passing any other name fails loud.
-		if [ "$callingMember" != "magic-coordinator" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: <team-member> must be magic-coordinator -- this repairs the whole team-data checkout and has no other owner (got: $callingMember)" >&2
-			set +e ; return 1
-		fi
+		## Any caller repairs it: the console, and every operation that calls it mechanically. A spawned session acting
+		## as another member is refused (AgentsToolsActingMemberCheck).
+		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+		AgentsToolsActingMemberCheck "$callingMember" repair-team-data-checkout || { set +e ; return 1 ; }
 		local repairMode=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in

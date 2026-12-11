@@ -33,7 +33,7 @@ DistroAgentsDispatcher	--spawn-session	coordinator
 DistroAgentsTesting	--retest-drain	member
 DistroAgentsTesting	--retest-queue	member
 DistroAgentsTesting	--retest-result	member
-DistroAgentsTesting	--send-report	coordinator
+DistroAgentsTesting	--send-report	member
 DistroAgentsContacts	--send-contact-digest	member
 DistroAgentsItems	--accept-review	member
 DistroAgentsItems	--advance-batch-outcome	coordinator
@@ -70,7 +70,7 @@ DistroAgentsItems	--move-to-pending	coordinator
 DistroAgentsItems	--move-to-processed	coordinator
 DistroAgentsItems	--record-review-read	member
 DistroAgentsItems	--reject-review	member
-DistroAgentsItems	--repair-team-data-checkout	coordinator
+DistroAgentsItems	--repair-team-data-checkout	member
 DistroAgentsItems	--request-review	member
 DistroAgentsItems	--return-review	member
 DistroAgentsItems	--trash-inbox-item	member
@@ -85,13 +85,13 @@ DistroAgentsItems	--upsert-vault-tracking	member
 DistroAgentsItems	--upsert-vault-investigation-report	member
 DistroAgentsItems	--upsert-vault-item	member
 DistroAgentsItems	--upsert-vault-verbatim-record	member
-DistroAgentsQuestions	--amend-pending-reply	coordinator
+DistroAgentsQuestions	--amend-pending-reply	member
 DistroAgentsQuestions	--answer-escalation	member
 DistroAgentsQuestions	--forward-escalation	coordinator
 DistroAgentsQuestions	--read-escalation	member
 DistroAgentsQuestions	--read-pending-reply	member
 DistroAgentsQuestions	--readback-escalation	member
-DistroAgentsQuestions	--reconcile-answered-status	coordinator
+DistroAgentsQuestions	--reconcile-answered-status	member
 DistroAgentsQuestions	--record-decision	member
 DistroAgentsGrants	--list-permissions	member
 DistroAgentsGrants	--pass-permission	member
@@ -179,7 +179,7 @@ AgentDispatcherTools	--request-permission-set	coordinator
 AgentDispatcherTools	--retro-lock-refresh	coordinator
 AgentDispatcherTools	--roster-upsert	coordinator
 AgentDispatcherTools	--state-note-lock-acquire	coordinator
-AgentDispatcherTools	--state-note-read	coordinator
+AgentDispatcherTools	--state-note-read	member
 AgentDispatcherTools	--sweep-state-advance	coordinator
 AgentDispatcherTools	--sweep-state-read	coordinator
 AgentDispatcherTools	--spawn-run	member

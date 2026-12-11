@@ -53,7 +53,7 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 
 	## Held rather than piped straight through: a declaration has to carry the
 	## text its reader judges, so the same bytes are measured and recorded.
-	local styleText styleFaults styleRc=0
+	local styleText styleFaults styleRc=0 auditRoot=""
 	styleText="$( cat )"
 	styleFaults="$( printf '%s' "$styleText" | LC_ALL=C awk -v textGroup="${styleGroup:-message}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsOutputStyleCheck.awk" )" || styleRc=$?
 
@@ -92,10 +92,11 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 		## ONE RIG'S TEAM DATA ONLY: the record is an audit item, team data, so a workspace that keeps none (a Just Agents
 		## workspace, by its mode) records nothing here and says so; the measurement itself still reaches the caller above.
 		type AgentsToolsTeamDataGateOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
+		type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
 		if ! AgentsToolsTeamDataGateOpen 2> /dev/null ; then
 			echo "# $MDSC_CMD: this workspace keeps no team data, so the measurement is not recorded in an audit store here." >&2
-		elif [ -d "$MDAT_DATA_ROOT/audit" ] ; then
-			local refusalLog="$MDAT_DATA_ROOT/audit/refusal-$( date -u +%Y%m%dT0000Z )-$( AgentsToolsOutputStyleHost )-output-style.md"
+		elif AgentsToolsAuditFolderInto auditRoot && [ -d "$auditRoot" ] ; then
+			local refusalLog="$( AgentsToolsAuditItemPath "refusal-$( date -u +%Y%m%dT0000Z )-$( AgentsToolsOutputStyleHost )-output-style.md" )"
 			[ -f "$refusalLog" ] || { type AgentsToolsToolingTemplateFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include" ; AgentsToolsToolingTemplateFill "audit-item.refusal.document.format.md" vault/AgentsVaultAuditDocumentFill.awk >> "$refusalLog" ; }
 			## The kind separates what was stopped from what was only reported.
 			## Promotion asks whether a predicate has produced a false REFUSAL, so
@@ -129,16 +130,17 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 			echo "⛔ ERROR: $MDSC_CMD: --text-group $styleGroup declares this text as not message group, and every such declaration is recorded in the team's audit store. This workspace keeps no team data (its mode is not team-rig), so the declaration cannot be recorded and NOTHING WAS SENT: send it from a team rig, or as the message group." >&2
 			return 1
 		fi
-		if [ ! -d "$MDAT_DATA_ROOT/audit" ] ; then
+		AgentsToolsAuditFolderInto auditRoot || :
+		if [ ! -d "$auditRoot" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD: --text-group $styleGroup declares this text as not message group, and every such declaration is recorded. The audit store is not present at the resolved location, so the record could not be written and NOTHING WAS SENT. A declaration that leaves no trace is the silent off switch this design refuses. Report this rather than dropping the flag." >&2
 			return 1
 		fi
-		local declarationLog="$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )-$( AgentsToolsOutputStyleHost )-output-style.md"
+		local declarationLog="$( AgentsToolsAuditItemPath "declaration-$( date -u +%Y%m%dT0000Z )-$( AgentsToolsOutputStyleHost )-output-style.md" )"
 		## Not derived from anything already decided, and not ratified. It bounds
 		## the declaration queue alone, so a full queue stops a declared send and
 		## never an ordinary one.
 		## The queue is the day's declarations of every machine: the union of the day's files, those of the days before this change included.
-		if [ "$( awk 'END { print NR ; }' "$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )"-output-style.md "$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )"-*-output-style.md 2>/dev/null )" -ge 1000 ] ; then
+		if [ "$( awk 'END { print NR ; }' "$( AgentsToolsAuditItemPath "declaration-$( date -u +%Y%m%dT0000Z )-output-style.md" )" "$( AgentsToolsAuditItemPath "declaration-$( date -u +%Y%m%dT0000Z )-*-output-style.md" )" 2>/dev/null )" -ge 1000 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD: THE DECLARATION QUEUE IS FULL at 1000 entries, so this declared send was refused and NOTHING WAS SENT. This is NOT a style refusal and the text passed the floor. magic-librarian drains the queue; until it does, a --text-group send cannot be recorded, and recording it is what makes the declaration real. An ordinary message-group send is unaffected." >&2
 			return 1
 		fi

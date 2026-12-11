@@ -142,7 +142,9 @@
 			echo "⛔ ERROR: $MDSC_CMD --append-transcript: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
-		local transcriptDir="$MDAT_DATA_ROOT/audit/$yearMonth"
+		local transcriptDir=""
+		AgentsToolsAuditFolderInto transcriptDir || :
+		transcriptDir="$transcriptDir/$yearMonth"
 		mkdir -p "$transcriptDir" || {
 			echo "⛔ ERROR: $MDSC_CMD --append-transcript: can't create transcript directory: $transcriptDir" >&2
 			set +e ; return 1
@@ -176,7 +178,7 @@
 			set +e ; return 1
 		}
 
-		echo "# $MDSC_CMD --append-transcript: appended ${target#"$MDAT_DATA_ROOT/audit"/} (+${addedLines} lines, +${addedBytes} bytes)" >&2
+		echo "# $MDSC_CMD --append-transcript: appended $yearMonth/$transcriptName (+${addedLines} lines, +${addedBytes} bytes)" >&2
 		type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 		AgentsToolsTeamDataCommitPaths "append-transcript, $transcriptName" "$target"
 		echo "$target"
