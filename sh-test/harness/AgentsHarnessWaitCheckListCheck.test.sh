@@ -212,6 +212,21 @@ rigSessionWas="$rigSession" ; rigSession="$rigDuty"
 rigWaitCases "$rigWs/.local/agents/spawned/$rigDuty/$rigMember.checklist.md" "duty Wait" "{\"sources\":\"file:$rigFile\",\"timeout\":2}"
 rigSession="$rigSessionWas"
 
+echo "-- 11. a Wait shows where the run stands, from the session's own stack --"
+printf -- '- [x] Read the plan\n- [x] Fix the index\n- [x] Run the suite\n' > "$rigList"
+printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: %s\nroutine-stack: rig-a.routine.md:open\nroutine-stack: rig-b.routine.md:current\n---\n' \
+	"$rigSession" "$rigSession" "$rigMember" > "$rigWs/.local/agents/spawned/$rigSession/$rigSession.spawn.md"
+rigCall '{"mode":"continue","timeout":2}'
+rigAssert "the Wait names the routine in force"                "$( rigLines '^STACK: rig-b.routine.md in force' )" 1
+rigAssert "and the frame a return reaches"                     "$( rigLines '^STACK: rig-b.routine.md in force, and the frame below it still asks for work -- NEXT: return to rig-a.routine.md$' )" 1
+printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: %s\nroutine-stack: rig-a.routine.md:done\nroutine-stack: rig-b.routine.md:current\n---\n' \
+	"$rigSession" "$rigSession" "$rigMember" > "$rigWs/.local/agents/spawned/$rigSession/$rigSession.spawn.md"
+rigCall '{"mode":"continue","timeout":2}'
+rigAssert "with no frame below asking for work, it names the handback" "$( rigLines '^STACK: rig-b.routine.md in force, and no frame below it asks for work -- NEXT: hand back$' )" 1
+rm -f "$rigWs/.local/agents/spawned/$rigSession/$rigSession.spawn.md"
+rigCall '{"mode":"continue","timeout":2}'
+rigAssert "control: a session with no record gets no standing line" "$( rigLines '^STACK: ' )" 0
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS WAIT CHECKLIST CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

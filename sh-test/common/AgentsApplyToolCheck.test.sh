@@ -307,6 +307,13 @@ rigOp "$rigTmp/markbad.out" mark --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused: the scratch copy is not live's text now" "$( grep -c 'REFUSED: myx/p/d/a.sh' "$rigTmp/markbad.out" ):$( grep -c 'not live.s text now' "$rigTmp/markbad.out" )" 1:1
 rigAssert "and not listed"                                    "$( grep -c '^myx/p/d/a.sh$' "$rigScratch/changed-files.txt" || : )" 0
 
+echo "-- mark: a fresh lane, no base and an empty changed list, is started by mark alone --"
+rigFresh ; : > "$rigScratch/changed-files.txt" ; rm -rf "$rigScratch/base"
+cp -p "$rigLiveD/a.sh" "$rigMineD/a.sh" ; cp -p "$rigLiveD/b.txt" "$rigMineD/b.txt"
+rigOp "$rigTmp/markfresh.out" mark --repository "$rigRepo" --scratch "$rigScratch" myx/p/d/a.sh myx/p/d/b.txt myx/p/d/a.sh
+rigAssert "each marked once and listed once, the repeat dropped" "$( grep -c 'marked: ' "$rigTmp/markfresh.out" ):$( grep -c '^myx/p/d/a.sh$' "$rigScratch/changed-files.txt" ):$( grep -c '^myx/p/d/b.txt$' "$rigScratch/changed-files.txt" )" 2:1:1
+rigAssert "the base of each is live's text now" "$( cmp -s "$rigLiveD/a.sh" "$rigBaseD/a.sh" && printf a )$( cmp -s "$rigLiveD/b.txt" "$rigBaseD/b.txt" && printf b )" ab
+
 echo "-- mark: a file that is still live's text is marked, with its base --"
 rigFresh ; : > "$rigScratch/changed-files.txt" ; cp -p "$rigLiveD/a.sh" "$rigMineD/a.sh"
 rigOp "$rigTmp/mark.out" mark --repository "$rigRepo" --scratch "$rigScratch" myx/p/d/a.sh

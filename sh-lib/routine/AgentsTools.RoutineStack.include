@@ -176,7 +176,8 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	local moveVerb="$1" moveRoutine="${2:-}" moveReason="${3:-}" moveBy="${4:-chair}"
 	local moveSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-}}" moveMember="${MDAT_SPAWN_AGENT:-}"
 	local moveRecord="" moveRoutineName="" moveFrames="" moveNew="" moveLine="" moveTopName="" moveTopFile=""
-	local moveSteps="" moveStepList="" moveStep="" moveStart="" moveStore="" moveText="" moveLock="" moveDropped="" moveListFile=""
+	local moveSteps="" moveStepList="" moveStep="" moveStart="" moveText="" moveLock="" moveDropped="" moveListFile=""
+	local moveBefore="" moveLeftName="" moveDepthBefore=0 moveDepthNow=0 moveListNote=""
 	case "$moveVerb" in
 		push|replace|return-to)
 			[ -n "$moveRoutine" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack $moveVerb: it names the routine to move to. Nothing was done." >&2 ; return 1 ; }
@@ -202,6 +203,10 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	esac
 	moveRecord="$( AgentsToolsSessionRoutineStackRecord "$moveSession" )" || :
 	[ -n "$moveRecord" ] || { echo "$MDSC_CMD: ⛔ ERROR: --routine-stack: session ${moveSession:-<none>} has no record here to hold its stack. Nothing was done." >&2 ; return 1 ; }
+	## The frame in force as the move finds it: a push leaves it, so its routine and its depth decide what the new list returns to.
+	moveBefore="$( AgentsToolsSessionRoutineStackLines "$moveSession" )" || :
+	moveLeftName="${moveBefore##*$'\n'}" ; moveLeftName="${moveLeftName#routine-stack: }" ; moveLeftName="${moveLeftName%:*}"
+	moveDepthBefore="$( printf '%s\n' "$moveBefore" | awk 'NF { frameCount++ ; } END { print frameCount + 0 ; }' )"
 	## The frames after the move: push and replace put a routine on top (a push of a frame already open or current returns to it), return and return-to make the named frame current and end every frame above it, rewind leaves every frame. Nothing where the verb is no move or a return names no frame below the top.
 	moveNew="$( AgentsToolsSessionRoutineStackLines "$moveSession" | sed -n 's/^routine-stack: //p' | awk -v verbName="$moveVerb" -v wantName="$moveRoutineName" '
 		function splitFrame( frameLine,   nameText, stateText ) {
@@ -270,7 +275,7 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 		type AgentsToolsCheckListReplace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
 		moveDropped="$( AgentsToolsCheckListReplace "$moveListFile" "$moveStepList" 2> /dev/null )" || :
 	fi
-	## The steps of the frame as its run reads them, and the step a moved run starts at: a rewind starts at the first step, any other move at the first step its own list has not closed with `- [x]`.
+	## The steps of the frame as its run reads them, and the step a moved run starts at: a rewind starts at the first step, any other move at the first step its own list has not closed with `- [x]`. It is read before the list effects below, since a push writes a new list.
 	if [ -n "$moveStepList" ] ; then
 		moveSteps="$( printf '%s\n' "$moveStepList" | awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? ", " : "" ), $0 ; }' )"
 		if [ "$moveVerb" = "rewind" ] ; then
@@ -282,20 +287,35 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 			done <<< "$moveStepList"
 		fi
 	fi
-	## The move goes into the event-track thread of the session too; a post that fails leaves the move recorded.
-	type AgentsToolsEventTrackThreadPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
-	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	AgentsSessionFolderInto moveStore "$MMDAPP" "$moveSession" || moveStore=""
-	[ -n "$moveStore" ] || echo "$MDSC_CMD: ⚠️ WARNING: --routine-stack $moveVerb: the move is recorded, and it could not be posted into the session's event-track thread" >&2
-	if [ -n "$moveStore" ] ; then
-		AgentsToolsEventTrackThreadPost "$moveMember" "$moveStore" --kind activity \
-			--session-id "$moveSession" --field what="the routine stack moved" --from-stdin > /dev/null 2>&1 <<< "$moveLine" \
-			|| echo "$MDSC_CMD: ⚠️ WARNING: --routine-stack $moveVerb: the move is recorded, and it could not be posted into the session's event-track thread" >&2
+	## A push saves the list the frame it leaves was left with, starts the pushed routine's own list, and adds one pending instruction to return; a rewind reopens its items so its steps run again. A return puts the frame's saved list back.
+	if [ -n "$moveListFile" ] ; then
+		case "$moveVerb" in
+			push)
+				type AgentsToolsCheckListPush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.include"
+				moveListNote="$( AgentsToolsCheckListPush "$moveListFile" "$moveStepList" "$moveLeftName" "$moveDepthBefore" 2> /dev/null )" || moveListNote=""
+			;;
+			rewind)
+				type AgentsToolsCheckListRewind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.include"
+				moveListNote="$( AgentsToolsCheckListRewind "$moveListFile" 2> /dev/null )" || moveListNote=""
+			;;
+			return|return-to)
+				type AgentsToolsCheckListFrameRestore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.include"
+				moveDepthNow="$( printf '%s\n' "$moveNew" | awk '/:current$/ { frameDepth = frameCount + 1 ; } { frameCount++ ; } END { print frameDepth + 0 ; }' )"
+				AgentsToolsCheckListFrameRestore "$moveListFile" "$moveDepthNow" 2> /dev/null || :
+			;;
+		esac
 	fi
+	## The move goes into the event-track thread of the session too; a post that fails leaves the move recorded.
+	## The post takes the session's id, never its folder: a folder matches no session and the post is lost.
+	type AgentsToolsEventTrackThreadPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
+	AgentsToolsEventTrackThreadPost "$moveMember" "$moveSession" --kind activity \
+		--session-id "$moveSession" --field what="the routine stack moved" --from-stdin > /dev/null 2>&1 <<< "$moveLine" \
+		|| echo "$MDSC_CMD: ⚠️ WARNING: --routine-stack $moveVerb: the move is recorded, and it could not be posted into the session's event-track thread" >&2
 	printf 'OK: --routine-stack %s: %s is in force in session %s (%s frame(s)).\n' \
 		"$moveVerb" "$moveTopName" "$moveSession" "$( printf '%s\n' "$moveNew" | awk 'END { print NR + 0 ; }' )"
 	[ -z "$moveSteps" ] || printf '  steps: %s\n' "$moveSteps"
 	[ -z "$moveDropped" ] || printf '  checklist: %s\n' "$moveDropped"
+	[ -z "$moveListNote" ] || printf '  checklist: %s\n' "$moveListNote"
 	[ -z "$moveStart" ] || printf '  start at: %s\n' "$moveStart"
 	printf '  moved: %s\n' "$moveLine"
 	return 0

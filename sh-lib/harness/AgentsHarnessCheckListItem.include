@@ -13,13 +13,15 @@ if AgentsHarnessArgFind todos.__count || [ -n "${harnessArgV_member:-}" ] ; then
 	printf 'ERROR: item changes one item of your own list, so it takes no todos and no member: give item with status, or todos, not both. Nothing was written.\n' ; return 0
 fi
 case "$todoItemStatus" in
-	pending|in_progress|completed) ;;
-	'') printf 'ERROR: item needs status, one of pending, in_progress or completed. Nothing was written.\n' ; return 0 ;;
-	*) printf 'ERROR: status must be pending, in_progress or completed, got: %s. Nothing was written.\n' "$( AgentsHarnessTruncateArg "$todoItemStatus" )" ; return 0 ;;
+	pending|in_progress|completed|skipped) ;;
+	'') printf 'ERROR: item needs status, one of pending, in_progress, completed or skipped. Nothing was written.\n' ; return 0 ;;
+	*) printf 'ERROR: status must be pending, in_progress, completed or skipped, got: %s. Nothing was written.\n' "$( AgentsHarnessTruncateArg "$todoItemStatus" )" ; return 0 ;;
 esac
 ## A text echoed from a read carries the read's own suffix, which is never the item's text.
 todoItemWant="${todoItemWant% \[step\]}"
 todoItemWant="${todoItemWant% \[parent\]}"
+todoItemWant="${todoItemWant% \[return\]}"
+todoItemWant="${todoItemWant% \[handback\]}"
 if [ -z "$todoItemWant" ] ; then
 	printf 'ERROR: item must name an item: its number in the list, counting from 1, or its text. Nothing was written.\n' ; return 0
 fi
@@ -34,10 +36,10 @@ if [ -z "$todoTmp" ] ; then
 	printf 'ERROR: the checklist of %s in session %s could not be written. Nothing was written.\n' "$harnessCheckListMember" "$harnessCheckListSession" ; return 0
 fi
 ## One awk reads the list, finds the item, writes the changed list to the temporary file and says the outcome as one line.
-todoItemOut="$( CHECKLIST_WANT="$todoItemWant" CHECKLIST_STATUS="$todoItemStatus" CHECKLIST_FORM="${harnessArgV_activeForm:-}" CHECKLIST_OUT="$todoTmp" \
+todoItemOut="$( CHECKLIST_WANT="$todoItemWant" CHECKLIST_STATUS="$todoItemStatus" CHECKLIST_FORM="${harnessArgV_activeForm:-}" CHECKLIST_REASON="${harnessArgV_reason:-}" CHECKLIST_OUT="$todoTmp" \
 	CHECKLIST_WHOSE="$harnessCheckListMember in session $harnessCheckListSession" LC_ALL=C awk '
-	function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
-	{ line[++lineNo] = $0 ; if ( $0 ~ /^- \[[ x~]\] / ) { itemAt[++itemNo] = lineNo ; itemSay[itemNo] = itemText( $0 ) ; } ; }
+	function itemText( line ) { sub( /^- \[[ x~-]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(skipped: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
+	{ line[++lineNo] = $0 ; if ( $0 ~ /^- \[[ x~-]\] / ) { itemAt[++itemNo] = lineNo ; itemSay[itemNo] = itemText( $0 ) ; } ; }
 	END {
 		want = ENVIRON["CHECKLIST_WANT"] ; whose = ENVIRON["CHECKLIST_WHOSE"] ; pick = 0
 		if ( want ~ /^[0-9]+$/ ) {
@@ -52,21 +54,23 @@ todoItemOut="$( CHECKLIST_WANT="$todoItemWant" CHECKLIST_STATUS="$todoItemStatus
 			}
 		}
 		old = line[itemAt[pick]] ; text = itemSay[pick] ; status = ENVIRON["CHECKLIST_STATUS"] ; form = ENVIRON["CHECKLIST_FORM"]
-		rest = old ; sub( / \(in progress: .*$/, "", rest ) ; sub( / \[step\]$/, "", rest ) ; sub( / \[parent\]$/, "", rest )
+		rest = old ; sub( / \(in progress: .*$/, "", rest ) ; sub( / \(skipped: .*$/, "", rest ) ; sub( / \[step\]$/, "", rest ) ; sub( / \[parent\]$/, "", rest )
 		due = "" ; if ( match( rest, / \(due: [^)]*\)$/ ) ) { due = substr( rest, RSTART ) ; }
 		if ( form == "" && match( old, / \(in progress: .*\)$/ ) ) { form = substr( old, RSTART + 15, RLENGTH - 16 ) ; }
 		if ( status == "in_progress" && form == "" ) { printf "ERROR: item %d is not in progress, so status in_progress needs activeForm, the task in the present continuous form. Nothing was written.\n", pick ; exit ; }
+		if ( status == "skipped" && ENVIRON["CHECKLIST_REASON"] == "" ) { printf "ERROR: item %d: status skipped records why the step was not done, so it needs reason. Nothing was written.\n", pick ; exit ; }
 		gsub( /[\t\r\n]/, " ", form )
 		if ( status == "pending" ) { new = "- [ ] " text due ; }
 		else if ( status == "in_progress" ) { new = "- [~] " text due " (in progress: " form ")" ; }
+		else if ( status == "skipped" ) { new = "- [-] " text " (skipped: " ENVIRON["CHECKLIST_REASON"] ")" ; }
 		else { new = "- [x] " text ; }
 		line[itemAt[pick]] = new
 		for ( at = 1 ; at <= lineNo ; at++ ) { printf "%s\n", line[at] > ENVIRON["CHECKLIST_OUT"] ; }
 		for ( at = 1 ; at <= itemNo ; at++ ) {
 			l = line[itemAt[at]]
-			if ( l ~ /^- \[x\] / ) { done++ ; } else if ( l ~ /^- \[~\] / || l ~ / \(in progress: .*\)$/ ) { active++ ; } else { open++ ; }
+			if ( l ~ /^- \[x\] / ) { done++ ; } else if ( l ~ /^- \[-\] / ) { skipped++ ; } else if ( l ~ /^- \[~\] / || l ~ / \(in progress: .*\)$/ ) { active++ ; } else { open++ ; }
 		}
-		printf "OK: item %d of the checklist of %s is now: %s. The list holds %d item(s): %d pending, %d in progress, %d completed.\n", pick, whose, new, itemNo, open, active, done
+		printf "OK: item %d of the checklist of %s is now: %s. The list holds %d item(s): %d pending, %d in progress, %d completed, %d skipped.\n", pick, whose, new, itemNo, open, active, done, skipped + 0
 	}
 ' "$todoFile" 2> /dev/null )" || todoItemOut=""
 case "$todoItemOut" in

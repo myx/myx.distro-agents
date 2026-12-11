@@ -3,6 +3,21 @@
 
 ## The CheckList read, sourced by AgentsHarnessToolCheckList: the caller's own list, one participant's by member, or with `*` every participant's. Writes nothing.
 local readWant="${harnessArgV_member:-$harnessCheckListMember}" readMembers readName readCount=0 readOut="" readFile readShown
+## The one trailing line a reader of the list gets, computed from the stack, and the ask for every undone item through every depth.
+type AgentsToolsCheckListTrailingLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.include"
+type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
+local readTrail="" readUndone="" readUndoneFile=""
+readTrail="$( AgentsToolsCheckListTrailingLine "$harnessCheckListSession" )" || :
+if AgentsHarnessArgFind undone ; then
+	AgentsSessionChecklistFileInto readUndoneFile "$harnessCheckListSession" "$readWant" || readUndoneFile=""
+	if [ -z "$readUndoneFile" ] ; then
+		printf 'ERROR: the checklist of %s in session %s has no place to be kept. Nothing was written.\n' "$readWant" "$harnessCheckListSession" ; return 0
+	fi
+	readUndone="$( AgentsToolsCheckListUndoneAll "$readUndoneFile" "$harnessCheckListSession" )" || :
+	printf 'CHECKLIST of %s in session %s, undone through every depth:\n%s\n' "$readWant" "$harnessCheckListSession" "${readUndone:-(empty)}"
+	[ -z "$readTrail" ] || printf '%s\n' "$readTrail"
+	return 0
+fi
 ## The participants with a known member name, sorted: the caller, the owners of the spawn records of this session, and the members whose list is kept here.
 readMembers="$(
 	{
@@ -32,6 +47,7 @@ if [ "$readWant" = "*" ] ; then
 		readCount=$(( readCount + 1 ))
 	done <<< "$readMembers"
 	printf 'CHECKLISTS of session %s: %s participant(s), each under its member name.%s\n' "$harnessCheckListSession" "$readCount" "$readOut"
+	[ -z "$readTrail" ] || printf '%s\n' "$readTrail"
 	return 0
 fi
 case $'\n'"$readMembers"$'\n' in
@@ -48,4 +64,5 @@ if [ -s "$harnessCheckListFolder/$readWant.checklist.md" ] ; then
 	readShown="$( AgentsToolsCheckListSourcesTagged "$harnessCheckListFolder/$readWant.checklist.md" )"
 fi
 printf 'CHECKLIST of %s in session %s:\n%s\n' "$readWant" "$harnessCheckListSession" "$readShown"
+[ -z "$readTrail" ] || printf '%s\n' "$readTrail"
 return 0

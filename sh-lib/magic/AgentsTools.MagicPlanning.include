@@ -4,9 +4,9 @@
 ##
 ## AgentsTools.MagicPlanning.include -- the --planning-read operation. A planning document is the group whose forms are the epic, the
 ## backlog, the sprint and the plan. Its tasks stand under `## The order`: a `### Wave <n>: <title>` heading over `#### T<id> - <title>`
-## blocks, each opening with its `- <field>: <value>` lines, then its dispatch. A record holding neither heading has its `## The order`
-## section printed as it stands, and a record holding nothing there, or no such section, is refused. A name this workspace's vault does
-## not hold is looked for in the vaults of the workspaces the places name, and refused with them named where none or several hold it.
+## blocks, each opening with its `- <field>: <value>` lines, then its dispatch. A record holding neither heading is printed whole, and a record
+## holding no `## The order` section is refused. A name this workspace's vault does not hold is looked for in the vaults of the workspaces the
+## places name, and refused with them named where none or several hold it.
 ## Any member reads it, with no ask. The body of the operation, sourced from its own arm of AgentDispatcherTools.fn.sh.
 ##
 shift
@@ -49,11 +49,15 @@ if [ ! -f "$planFile" ] ; then
 	type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include" || { set +e ; return 1 ; }
 	while IFS= read -r planRoot ; do
 		[ -n "$planRoot" ] && [ "${planRoot%/}" != "${MMDAPP%/}" ] || continue
-		planRootStore="$( AgentsToolsTeamDataRootOf "${planRoot%/}" 2> /dev/null )" || continue
-		[ -n "$planRootStore" ] || continue
+		## The default store is tried as a literal path first, so the resolver runs only for a workspace keeping its store elsewhere.
+		planRootStore="${planRoot%/}/.local/agents/team-data-root"
+		if [ ! -f "$planRootStore/vault/$planName" ] ; then
+			planRootStore="$( AgentsToolsTeamDataRootOf "${planRoot%/}" 2> /dev/null )" || continue
+			[ -n "$planRootStore" ] || continue
+		fi
 		case " $planRootStores " in *" ${planRootStore%/} "*) continue ;; esac
 		planRootStores="$planRootStores ${planRootStore%/}"
-		planRootPath="$( export MDAT_DATA_ROOT="$planRootStore" ; AgentsToolsVaultItemPath "$planName" )" || continue
+		planRootPath="$planRootStore/vault/$planName"
 		[ -f "$planRootPath" ] || continue
 		planHolders="${planHolders}${planHolders:+ }${planRoot##*/}" ; planFile="$planRootPath"
 	done <<< "$( LocalToolsPlacesWorkspaceRoots "${MMDAPP%/}" with-rig 2> /dev/null || : )"

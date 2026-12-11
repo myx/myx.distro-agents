@@ -8,6 +8,8 @@
 ##   5. ...BUT NOT WHAT IT SAW: after a read of its own list the same write drops them, since the owner chose a list that was whole to it
 ##   6. TWO APPENDS AT ONCE lose none: the lock holds
 ##   7. append and todos together are refused
+##   8. a parent's add is quiet by default and posts nothing, and an urgent one also posts a tagged notice into the session thread (5b)
+##   9. control: a member's own add carries neither word and never posts
 ## Offline: every tree is this rig's own; no network is reached (the tool reads nothing of Slack).
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -60,7 +62,7 @@ printf -- '- [x] done already\n' > "$rigChildList"
 rigOut="$( rigCall rig-parent magic-coordinator '{"append":["write the test","run it"],"member":"keeper-exec","session":"rig-child"}' )"
 rigAssert "the parent's call is answered OK, naming the member and the session" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c 'keeper-exec in session rig-child' )" "OK:1"
 rigAssert "the items stand after what the list held, pending" "$( rigLines "$rigChildList" )" "- [x] done already | - [ ] write the test | - [ ] run it"
-rigAssert "and are noted for the owner" "$( rigLines "$rigChildList.added" )" "- [ ] write the test | - [ ] run it"
+rigAssert "and are marked as the parent's, in the list's own marks" "$( LC_ALL=C grep -c -x -F -e 'parent	write the test' -e 'parent	run it' "${rigChildList%.checklist.md}.checklist-sources.md" 2> /dev/null )" 2
 
 echo "-- 2. not the parent, not the executor, no session --"
 rigOut="$( rigCall rig-stranger keeper-other '{"append":["sneaky"],"member":"keeper-exec","session":"rig-child"}' )"
@@ -79,16 +81,16 @@ rigAssert "another member's list, in the caller's own session, is refused" "$( r
 
 echo "-- 4. the owner's whole-list write keeps what it was not shown --"
 rigOut="$( rigCall rig-child keeper-exec '{"todos":[{"content":"write the test","status":"completed","activeForm":"Writing the test"}]}' )"
-rigAssert "the write is OK and says another session's items were kept" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c '1 item(s) another session had added to it were kept, as pending' )" "OK:1"
-rigAssert "the list has the owner's item, closed, and the one it was not shown, pending" "$( rigLines "$rigChildList" )" "- [x] write the test | - [ ] run it"
-rigAssert "nothing is left to be kept" "$( [ -e "$rigChildList.added" ] && printf left || printf none )" "none"
+rigAssert "the write is OK and says an item a parent had set was kept" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c '1 item(s) a parent had set were kept, as the list held them' )" "OK:1"
+rigAssert "the list has the owner's item, closed, and the parent's, pending" "$( rigLines "$rigChildList" )" "- [x] write the test | - [ ] run it"
+rigAssert "and the kept item is still marked as the parent's" "$( grep -c -x -F -e 'parent	run it' "${rigChildList%.checklist.md}.checklist-sources.md" 2> /dev/null )" 1
 
-echo "-- 5. but not what it saw --"
+echo "-- 5. a parent's item stays even after the owner reads it --"
 rigCall rig-parent magic-coordinator '{"append":["a third item"],"member":"keeper-exec","session":"rig-child"}' > /dev/null
 rigOut="$( rigCall rig-child keeper-exec '' )"
 rigAssert "the owner's read shows the list whole, the new item in it" "$( printf '%s' "$rigOut" | grep -c 'a third item' )" "1"
 rigOut="$( rigCall rig-child keeper-exec '{"todos":[{"content":"write the test","status":"completed","activeForm":"Writing the test"}]}' )"
-rigAssert "the write after the read drops what the owner left out" "$( rigHead "$rigOut" ):$( rigLines "$rigChildList" )" "OK:- [x] write the test"
+rigAssert "the parent's items stay, whatever the owner leaves out" "$( rigHead "$rigOut" ):$( rigLines "$rigChildList" )" "OK:- [x] write the test | - [ ] run it | - [ ] a third item"
 
 echo "-- 6. two appends at once --"
 rm -f "$rigChildList" "$rigChildList.added"
@@ -100,6 +102,25 @@ rigAssert "all eight items are there, once each" "$( LC_ALL=C grep -c '^- \[ \] 
 echo "-- 7. append and todos together --"
 rigOut="$( rigCall rig-parent magic-coordinator '{"append":["x"],"member":"keeper-exec","session":"rig-child","todos":[{"content":"y","status":"pending","activeForm":"Y"}]}' )"
 rigAssert "refused" "$( rigHead "$rigOut" ):$( printf '%s' "$rigOut" | grep -c 'append adds to a list and takes no todos' )" "ERROR:1"
+
+## A parent chooses quiet or urgent: quiet is and-also-do-this, met in the run's own time, and urgent also tells the run at once.
+echo "-- 8. a parent's add is quiet or urgent --"
+rm -f "$rigChildList"
+rigChat="$rigWs/.local/agents/sessions/rig-child/session.chat"
+rm -f "$rigChat"
+rigOut="$( rigCall rig-parent magic-coordinator '{"append":["quiet item"],"member":"keeper-exec","session":"rig-child","quiet":true}' )"
+rigAssert "a quiet add is made, and it posts nothing"          "$( rigHead "$rigOut" ):$( [ -f "$rigChat" ] && printf posted || printf quiet )" "OK:quiet"
+rigOut="$( rigCall rig-parent magic-coordinator '{"append":["urgent item"],"member":"keeper-exec","session":"rig-child","urgent":true}' )"
+rigAssert "an urgent add is made"                              "$( case "$rigOut" in (OK:*) printf OK ;; (*) printf '%s' "${rigOut%%$'\n'*}" ;; esac )" "OK"
+rigAssert "and it posts a tagged notice into the session thread" "$( grep -c -F 'The parent added 1 urgent item(s) to your checklist:' "$rigChat" 2> /dev/null )" 1
+rigAssert "the notice names the member it is for"              "$( grep -c -F 'keeper-exec' "$rigChat" 2> /dev/null )" 1
+rigAssert "and both items are on the list, pending"            "$( LC_ALL=C grep -c -e '^- \[ \] quiet item$' -e '^- \[ \] urgent item$' "$rigChildList" )" 2
+
+echo "-- 9. control: the member's own add carries neither word --"
+rm -f "$rigChat"
+rigOut="$( rigCall rig-child keeper-exec '{"append":["own item"],"member":"keeper-exec"}' )"
+rigAssert "the member's own add is made"                       "$( case "$rigOut" in (OK:*) printf OK ;; (*) printf '%s' "${rigOut%%$'\n'*}" ;; esac )" "OK"
+rigAssert "and nothing is posted for it"                       "$( [ -f "$rigChat" ] && printf posted || printf quiet )" "quiet"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CHECKLIST APPEND CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

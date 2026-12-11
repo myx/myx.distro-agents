@@ -15,7 +15,7 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 		fi
 		return 0
 	fi
-	local todoCount todoIndex=0 todoField todoWhere todoPending=0 todoActive=0 todoDone=0 todoFile todoText="" todoLine todoContent todoPathNo=0 todoTmp="" todoAdded=0
+	local todoCount todoIndex=0 todoField todoWhere todoPending=0 todoActive=0 todoDone=0 todoSkipped=0 todoFile todoText="" todoLine todoContent todoPathNo=0 todoTmp="" todoAdded=0
 	local todoDue="" todoDueEpoch="" todoDueRead="" todoFresh="" todoKept="" todoState=0 todoCarried
 	AgentsHarnessArgParse "$1"
 	## No pre-requisites, no tool: a session whose member or place the harness does not know has none.
@@ -63,6 +63,8 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 		## A content that echoes a read is the item it read: the read's ` [step]` or ` [parent]` suffix is never the item's text.
 		todoContent="${harnessArgFound% \[step\]}"
 		todoContent="${todoContent% \[parent\]}"
+		todoContent="${todoContent% \[return\]}"
+		todoContent="${todoContent% \[handback\]}"
 		## One text a line for the keep below, which compares whole texts.
 		todoFresh="$todoFresh${todoContent//[$'\n\r\t']/ }"$'\n'
 		## A due time is optional, and one nothing can read is refused here, so a list never carries a due mark nothing can compare.
@@ -86,7 +88,13 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 				todoLine="- [~] $todoContent$todoDue (in progress: $harnessArgFound)"
 			;;
 			completed) todoDone=$(( todoDone + 1 )) ; todoLine="- [x] $todoContent" ;;
-			*) printf 'ERROR: %s: status must be pending, in_progress or completed, got: %s. Nothing was written.\n' "$todoWhere" "$( AgentsHarnessTruncateArg "$harnessArgFound" )" ; return 0 ;;
+			skipped)
+				todoSkipped=$(( todoSkipped + 1 ))
+				AgentsHarnessArgFind "todos.$todoIndex.reason" || :
+				[ -n "$harnessArgFound" ] || { printf 'ERROR: %s: status skipped records why the step was not done, so it needs reason. Nothing was written.\n' "$todoWhere" ; return 0 ; }
+				todoLine="- [-] $todoContent (skipped: ${harnessArgFound//[$'\n\r\t']/ })"
+			;;
+			*) printf 'ERROR: %s: status must be pending, in_progress, completed or skipped, got: %s. Nothing was written.\n' "$todoWhere" "$( AgentsHarnessTruncateArg "$harnessArgFound" )" ; return 0 ;;
 		esac
 		## One line an item: a line break or a tab inside a text is a space.
 		todoText="$todoText${todoLine//[$'\n\r\t']/ }"$'\n'
@@ -154,6 +162,6 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 	AgentsToolsCheckListSourcesMark "$todoFile" "" "" 2>/dev/null || :
 	AgentsHarnessCheckListUnlock "$todoFile"
 	## The result names the member and the session and gives no path: the checklist is the tool's, never edited by a member.
-	printf 'OK: the checklist of %s in session %s now holds %s item(s): %s pending, %s in progress, %s completed.%s\n' \
-		"$harnessCheckListMember" "$harnessCheckListSession" "$todoCount" "$todoPending" "$todoActive" "$todoDone" "$( [ "$todoAdded" -eq 0 ] || printf ' %s item(s) a parent had set were kept, as the list held them.' "$todoAdded" )"
+	printf 'OK: the checklist of %s in session %s now holds %s item(s): %s pending, %s in progress, %s completed, %s skipped.%s\n' \
+		"$harnessCheckListMember" "$harnessCheckListSession" "$todoCount" "$todoPending" "$todoActive" "$todoDone" "$todoSkipped" "$( [ "$todoAdded" -eq 0 ] || printf ' %s item(s) a parent had set were kept, as the list held them.' "$todoAdded" )"
 }

@@ -116,7 +116,7 @@ DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
 		fi
 		printf '%s\n' "$markFile" >> "$markScratch/changed-files.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not list $markFile" >&2 ; return 1 ; }
 		echo "marked: $markFile"
-	done < <( printf '%s\n' "$@" | awk 'NR == FNR { stageLine[$0] = 1 ; next ; } NF && ! ( $0 in stageLine ) && ! scratchDup[$0]++ { print $0 ; }' "$markScratch/changed-files.txt" - )
+	done < <( printf '%s\n' "$@" | APPLY_CHANGED="$markScratch/changed-files.txt" awk 'BEGIN { stageFile = ENVIRON["APPLY_CHANGED"] ; while ( ( getline stageRow < stageFile ) > 0 ) stageLine[stageRow] = 1 ; } NF && ! ( $0 in stageLine ) && ! scratchDup[$0]++ { print $0 ; }' )
 	return 0
 }
 

@@ -40,7 +40,8 @@
 
 ## Whether a subcommand destroys what stands in a tree. The read forms and the ones that add or move work forward are named,
 ## so a subcommand this list has never seen counts as destructive: a word nobody has judged yet is not a safe word. Its
-## own flags are read here, since `branch -D` deletes and `branch` lists.
+## own flags are read here, since `branch -D` deletes and `branch` lists, and `branch -C` overwrites a branch while `-c`
+## and `--copy` only create one.
 AgentsToolsGitDestructive(){ ## subcommand, then the words from the subcommand onward
 	local writeSub="$1"
 	shift
@@ -51,7 +52,7 @@ AgentsToolsGitDestructive(){ ## subcommand, then the words from the subcommand o
 	esac
 	case "$writeSub" in
 		stash) case "${1:-}" in list|show) return 1 ;; esac ; return 0 ;;
-		branch) case " $* " in *' -d '*|*' -D '*|*' -m '*|*' -M '*|*' -f '*|*' --delete '*|*' --move '*|*' --force '*) return 0 ;; esac ; return 1 ;;
+		branch) case " $* " in *' -d '*|*' -D '*|*' -m '*|*' -M '*|*' -f '*|*' -C '*|*' --delete '*|*' --move '*|*' --force '*) return 0 ;; esac ; return 1 ;;
 		tag) case " $* " in *' -d '*|*' -a '*|*' -s '*|*' -f '*|*' --delete '*) return 0 ;; esac ; return 1 ;;
 		remote) case "${1:-}" in add|remove|rename|set-url|prune|update) return 0 ;; esac ; return 1 ;;
 		config) case "${1:-}" in --get|--get-all|--list|-l|--get-regexp|-h|--help) return 1 ;; esac ; [ "$#" -ge 2 ] && return 0 ; return 1 ;;
@@ -141,16 +142,43 @@ AgentsToolsGitArgs(){ ## the words after git, its own flags included
 	return 0
 }
 
-## Whether a command text runs a refused write over a source tree. A comment and a single-quoted string are not read, since
-## the words there run nothing. One command a line: the separators, a brace and a backtick become line ends, so the body of a
-## shell function is read as the commands it holds, and the wrapper words before a command are skipped -- `sudo git`,
-## `GIT_DIR=x git`, `env git` and `echo a | git` are each read as the git command they are.
+## Whether a command text runs a refused write over a source tree. A comment and a quoted string are not read, since
+## the words there run nothing, unless a shell runs that string: the argument of `bash -c`, `sh -lc` or `eval` is the text
+## that shell runs, so it is read as the commands it holds. One command a line: the separators, a brace and a backtick become
+## line ends, so the body of a shell function is read as the commands it holds, and the wrapper words before a command are
+## skipped -- `sudo git`, `GIT_DIR=x git`, `env git` and `echo a | git` are each read as the git command they are.
 AgentsToolsGitWriteSeek(){ ## command text, cwd
-	local seekText seekLine seekTree
+	local seekText seekLine seekTree seekWrapped seekPass seekFound seekLead seekInner
+	local seekShellSq seekShellDq seekEvalSq seekEvalDq
 	agentsGitWriteCommand="" ; agentsGitWriteTree="" ; agentsGitWriteOperand="" ; agentsGitWriteAfterArgs=()
 	case "$1" in *git*) ;; *) return 1 ;; esac
 	agentsGitWriteBase="${2:-$PWD}"
-	seekText="$( printf '%s\n' "$1" | sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
+	## A shell started from the text runs the words of its own `-c` argument, so those words are read in its place. The
+	## unwrapping is builtin tests alone, so a call starts no process of its own here; a nesting whose quotes alternate is
+	## unwrapped again, up to three levels. The quoted data is stripped after it, so a nesting is read to its bottom. A text
+	## that starts no shell pays the `case` and nothing more.
+	seekText="$1"
+	case "$seekText" in *sh\ -*c*|*eval[[:space:]]*)
+		seekShellSq="(^|[[:space:];&|(])(([^[:space:];&|(]*/)?(ba|da|k|z)?sh)([[:space:]]+-[^[:space:]]+)*[[:space:]]+-[[:alnum:]]*c[[:alnum:]]*[[:space:]]+'([^']*)'"
+		seekShellDq='(^|[[:space:];&|(])(([^[:space:];&|(]*/)?(ba|da|k|z)?sh)([[:space:]]+-[^[:space:]]+)*[[:space:]]+-[[:alnum:]]*c[[:alnum:]]*[[:space:]]+"([^"]*)"'
+		seekEvalSq="(^|[[:space:];&|(])eval[[:space:]]+'([^']*)'"
+		seekEvalDq='(^|[[:space:];&|(])eval[[:space:]]+"([^"]*)"'
+		seekPass=0
+		while [ "$seekPass" -lt 3 ] ; do
+			seekPass=$(( seekPass + 1 ))
+			seekWrapped="$seekText"
+			if [[ $seekText =~ $seekShellSq ]] || [[ $seekText =~ $seekShellDq ]] ; then
+				seekFound="${BASH_REMATCH[0]}" ; seekLead="${BASH_REMATCH[1]}" ; seekInner="${BASH_REMATCH[6]}"
+			elif [[ $seekText =~ $seekEvalSq ]] || [[ $seekText =~ $seekEvalDq ]] ; then
+				seekFound="${BASH_REMATCH[0]}" ; seekLead="${BASH_REMATCH[1]}" ; seekInner="${BASH_REMATCH[2]}"
+			else
+				break
+			fi
+			seekText="${seekText%%"$seekFound"*}$seekLead$seekInner ;${seekText#*"$seekFound"}"
+			[ "$seekText" = "$seekWrapped" ] && break
+		done
+	esac
+	seekText="$( printf '%s\n' "$seekText" | sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
 	seekText="${seekText//[;&|({]/$'\n'}" ; seekText="${seekText//\`/$'\n'}"
 	set -f
 	while IFS= read -r seekLine ; do
@@ -278,22 +306,27 @@ AgentsToolsGitGuardPath(){ ## [<workspace>]
 	return 0
 }
 
-## The BASH_ENV file of the guard folder: a non-interactive bash reads it before its first command, whatever that bash does
-## to PATH afterwards, so the git it runs is found in the guard folder first. A BASH_ENV already set is chained, never
-## replaced, since another tool may keep its own startup there. Kept while its text is the same, written again where it differs,
-## and named in the environment by every process that calls this, a kept file or a new one.
+## The BASH_ENV file of the guard folder: a non-interactive bash reads it before its first command, and a login bash
+## reads it after /etc/profile has rebuilt PATH, whatever that shell does to PATH afterwards, so the git it runs is found
+## in the guard folder first. A BASH_ENV already set is chained, never replaced, since another tool may keep its own
+## startup there. Kept while its text is the same, written again where it differs, and named in the environment by every
+## process that calls this, a kept file or a new one.
 AgentsToolsGitGuardEnvFile(){ ## folder
 	local envFolder="$1" envTemp envText envHad="" envChain="${MDAT_GIT_GUARD_CHAIN:-}"
 	printf -v envText '%s' '## The git guard of a run (AgentsTools.GitWrite.include, AgentsToolsGitGuardEnvFile). A non-interactive bash reads this
-## before its first command, so the git it runs is the guard’s whatever that shell does to PATH afterwards.
+## before its first command, and a login bash after /etc/profile has rebuilt PATH, so the git it runs is the guard’s
+## whatever that shell does to PATH afterwards.
 ## The chain is loaded once a shell: a chain that names a guard file of its own would load this file again without end.
 if [ -z "${MDAT_GIT_GUARD_CHAINED:-}" ] && [ -n "${MDAT_GIT_GUARD_CHAIN:-}" ] && [ "$MDAT_GIT_GUARD_CHAIN" != "$BASH_ENV" ] && [ -f "$MDAT_GIT_GUARD_CHAIN" ] ; then
 	MDAT_GIT_GUARD_CHAINED=1
 	. "$MDAT_GIT_GUARD_CHAIN"
 	unset MDAT_GIT_GUARD_CHAINED
 fi
-case ":$PATH:" in
-	*":$MDAT_GIT_GUARD_FOLDER:"*) ;;
+## The folder goes to the FRONT unless it is already there, even where a parent left it further along: a login shell
+## rebuilds PATH through /etc/profile, which keeps a folder the parent added at whatever position it held, after the
+## real git. Builtins only, since this file runs in every child shell of the run.
+case "$PATH" in
+	"$MDAT_GIT_GUARD_FOLDER"|"$MDAT_GIT_GUARD_FOLDER":*) ;;
 	*) PATH="$MDAT_GIT_GUARD_FOLDER:$PATH" ; export PATH ;;
 esac
 '

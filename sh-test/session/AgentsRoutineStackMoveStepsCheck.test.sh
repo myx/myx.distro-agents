@@ -6,7 +6,8 @@
 ##   2. and names its first step as the step the run starts at
 ##   3. a rewind starts at that routine's first step, whether or not the list closed it
 ##   4. a push starts past a step its own list has already closed
-##   5. the CheckList is not written by a move: the file is byte for byte what it was
+##   5. a push saves the list the frame it leaves was left with, starts the pushed routine's own list, and adds a pending instruction to return
+##   6. a rewind reopens the item in progress and leaves a closed one closed
 ##   6. the list a move reads is the one the CheckList tool writes, wherever the record is filed: a session
 ##      whose record is filed under its spawn id, and whose list stands in sessions/<session-id>/, is still read
 ## Offline: a fake curl answers Slack; every workspace is a folder of the rig's own.
@@ -109,6 +110,7 @@ rigFrames(){
 		| sed -n 's/^routine-stack: //p' | awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? " → " : "" ), $0 ; }'
 }
 rigListSum(){ cksum < "$rigList" 2> /dev/null ; }
+rigListNow(){ awk '{ printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$rigList" 2> /dev/null ; }
 rigOutHolds(){ grep -c -F -- "$1" "$rigOut" 2> /dev/null || : ; }
 
 echo "-- 1. a push names the frame's steps, and the step the run starts at --"
@@ -139,14 +141,29 @@ rigCall s-4 --routine-stack --push rig-b.routine.md --reason "back to the plan"
 rigAssert "the move is made"                              "$rigRc:$( rigOutHolds 'OK: --routine-stack push' )" "0:1"
 rigAssert "and it starts at the frame's first step the list has not closed" "$( rigResult 'start at' )" "rig-b-two"
 
-echo "-- 5. a move does not write the executor's CheckList --"
-rigSumBefore="$( rigListSum )"
-rigCall s-5 --routine-stack --rewind --reason "run these steps again"
-rigAssert "the second rewind is made too"                  "$rigRc:$( rigOutHolds 'OK: --routine-stack rewind' )" "0:1"
-rigAssert "the list is byte for byte what it was"           "$( rigListSum )" "$rigSumBefore"
-rigAssert "and it still holds the items the spawner seeded" "$( grep -c -x -F -e '- [ ] rig-a-two' "$rigList" )" 1
+echo "-- 5. a push saves the list, starts the pushed routine's, and adds the instruction to return --"
+rigScene saves
+rigSaved="${rigList%.checklist.md}.checklist-frame1.md"
+rigCall s-5 --routine-stack --push rig-b.routine.md --reason "the plan comes next"
+rigAssert "the push is made"                               "$rigRc:$( rigOutHolds 'OK: --routine-stack push' )" "0:1"
+rigAssert "the pushed routine's steps are the list, pending, then the instruction to return" \
+	"$( rigListNow )" "- [ ] rig-b-one | - [ ] rig-b-two | - [ ] return to rig-a.routine.md"
+rigAssert "and the frame it left keeps its list, saved under the frame's own depth" \
+	"$( awk '{ printf "%s%s", ( n++ ? " | " : "" ), $0 ; }' "$rigSaved" 2> /dev/null )" "- [ ] rig-a-one | - [ ] rig-a-two"
+rigAssert "the steps carry the routine's mark, and the return line the move's" \
+	"$( grep -c -x -F -e 'step	rig-b-one' -e 'return	return to rig-a.routine.md' "${rigList%.checklist.md}.checklist-sources.md" 2> /dev/null )" 2
 
-echo "-- 6. the list a move reads is the one the CheckList tool writes, wherever the record is filed --"
+## A rewind runs the frame's steps again, so the item in progress is open work once more, and what is closed stays closed.
+echo "-- 6. a rewind reopens the item in progress and leaves the closed one closed --"
+rigScene reopen
+printf -- '- [~] rig-a-one (in progress: Doing the first thing)\n- [x] rig-a-two\n' > "$rigList"
+rigCall s-6 --routine-stack --rewind --reason "the second step was wrong"
+rigAssert "the rewind is made"                              "$rigRc:$( rigOutHolds 'OK: --routine-stack rewind' )" "0:1"
+rigAssert "the item in progress goes back to pending, the closed one stays closed" \
+	"$( rigListNow )" "- [ ] rig-a-one | - [x] rig-a-two"
+rigAssert "and the result says how many it reopened"        "$( rigOutHolds '  checklist: 1 item(s) reopened' )" 1
+
+echo "-- 7. the list a move reads is the one the CheckList tool writes, wherever the record is filed --"
 rigScene apart
 ## The shape of a record filed apart: the record is filed under the spawn id, and its session id is another name, so the CheckList
 ## tool's place is sessions/<session-id>/ and never the record's own folder. A run that

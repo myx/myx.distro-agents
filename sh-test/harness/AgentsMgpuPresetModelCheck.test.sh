@@ -12,6 +12,8 @@
 ##   7. the step's own window gate covers the served name
 ##   8. the rig's family table resolves the served name at 262144, the 27B row is unchanged, and the same
 ##      table with the new row taken out falls to the catch-all
+##   9. the unit runs while the engine and the weights go in, the stop comes after both, and the
+##      known-answer call is the serve's only gate
 ## Each predicate carries a failing control beside a passing one, in this run.
 ## Red before the change: the instance names qwen3.8-27b-nvfp4 at 0.33.0, the step fetches the nvidia 27B
 ## repository, the runner names no tokenizer mode, and no family row gives a qwen4 name more than the catch-all.
@@ -194,6 +196,7 @@ rigRestores(){ ## file
 	awk 'index($0, "trap restoreServing EXIT") { rigA++ ; } index($0, "trap - EXIT") { rigB++ ; } END { print (rigA == 1 && rigB == 1) ? "yes" : "no" }' "$1"
 }
 rigAssert "a failure after the engine went in puts the serving one back" "$( rigRestores "$rigFrag" )" yes
+rigAssert "an abort puts the environment file back" "$( rigHaving "$rigFrag" 'cp -p "${MODEL_HOME}/mdci-llm-runtime.env.previous" /etc/mdci-llm-runtime.env' )" 1
 rigAssert "control: the runner carries no such path" "$( rigRestores "$rigRunner" )" no
 rigAssert "the engine is installed before its own registry is read" "$( rigArmOrder "$rigFrag" 'vllm[b12x]==${VLLM_BUILD}' 'r._VLLM_MODELS' )" before
 
@@ -211,6 +214,22 @@ rigAssert "the 27B row is unchanged" "$( rigLimitsOf "$rigOpenTable" qwen3.8-27b
 rigAssert "the same table without that row falls to the catch-all" "$( rigLimitsOf "$( printf '%s\n' "$rigOpenTable" | awk 'index($0, "qwen4-35b-a3b-nvfp4|") != 1' )" qwen4-35b-a3b-nvfp4 )" "32768 8192"
 rigAssert "control: a table of one matching row answers it" "$( rigLimitsOf 'qwen4-35b-a3b-nvfp4|262144|32768|thinking:template|control' qwen4-35b-a3b-nvfp4 )" "262144 32768"
 rigAssert "control: and a catch-all table answers its default" "$( rigLimitsOf '*|4096|512|omit|control' qwen4-35b-a3b-nvfp4 )" "4096 512"
+
+echo "-- 9. the install order, and the log gate --"
+rigAssert "the checkpoint download runs before the unit stops" "$( rigArmOrder "$rigFrag" 'qwen4-nvfp4-checkpoint.manifest' 'systemctl stop mdci-llm.service' )" before
+rigAssert "the engine install runs before the unit stops" "$( rigArmOrder "$rigFrag" 'vllm[b12x]==${VLLM_BUILD}' 'systemctl stop mdci-llm.service' )" before
+rigAssert "the engine's registry check runs before the unit stops" "$( rigArmOrder "$rigFrag" 'r._VLLM_MODELS' 'systemctl stop mdci-llm.service' )" before
+rigAssert "the environment file is written after the unit stops" "$( rigArmOrder "$rigFrag" 'systemctl stop mdci-llm.service' 'MDCI_VLLM_VENV=${ENGINE_VENV}' )" before
+rigAssert "the engine is built in a venv named for the build" "$( rigHint "$rigFrag" 'ENGINE_VENV="${MODEL_HOME}/vllm/venv-${VLLM_BUILD}"' )" 1
+rigAssert "the runtime file names that venv" "$( rigHaving "$rigFrag" '"MDCI_VLLM_VENV=${ENGINE_VENV}"' )" 1
+rigAssert "no venv is moved after it is installed" "$( rigHaving "$rigFrag" 'mv "${ENGINE_VENV}"' )" 0
+rigAssert "control: the fixed venv path is no longer named" "$( rigHaving "$rigFrag" 'vllm/venv"' )" 0
+rigAssert "the /v1/models wait allows the 521s this serve took" "$( rigHint "$rigFrag" 'for i in $(seq 1 480); do' )" 1
+rigAssert "the kernel log gate is gone" "$( rigHaving "$rigFrag" 'B12xNvFp4LinearKernel' )" 0
+rigAssert "a marlin or cutlass fallback is still refused" "$( rigHaving "$rigFrag" 'the serve log names a marlin or cutlass kernel' )" 1
+rigAssert "the log gate reads a line this checkpoint's serve writes" "$( rigHaving "$rigFrag" "grep -aqF 'FlashInferExperts [w=nvfp4, a=nvfp4]'" )" 1
+rigAssert "the known-answer call is made before the log read" "$( rigArmOrder "$rigFrag" 'the known answer 133' 'FlashInferExperts [w=nvfp4, a=nvfp4]' )" before
+rigAssert "control: a backend line the fragment does not carry reads zero" "$( rigHaving "$rigFrag" 'FlashInferExperts [w=mxfp4' )" 0
 
 printf 'MGPU_PRESET_MODEL: %d assertions, %d failed\n' "$(( rigPassCount + rigFailCount ))" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

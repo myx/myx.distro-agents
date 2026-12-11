@@ -37,7 +37,7 @@ AgentsHarnessCheckListPlace(){
 	return 0
 }
 
-## The state one list line carries: rc 0 pending, 1 in progress, 2 done, 3 no item. A `- [ ]` line ending with its activeForm is the in-progress shape before the `[~]` mark.
+## The state one list line carries: rc 0 pending, 1 in progress, 2 done, 3 no item, 4 skipped. A `- [ ]` line ending with its activeForm is the in-progress shape before the `[~]` mark.
 AgentsHarnessCheckListLineState(){ ## one line of a list
 	case "$1" in
 		'- [ ] '*)
@@ -46,6 +46,7 @@ AgentsHarnessCheckListLineState(){ ## one line of a list
 		;;
 		'- [~] '*) return 1 ;;
 		'- [x] '*) return 2 ;;
+		'- [-] '*) return 4 ;;
 	esac
 	return 3
 }
@@ -112,6 +113,7 @@ AgentsHarnessCheckListCounts(){
 			;;
 			1) countAll=$(( countAll + 1 )) ; countActive=$(( countActive + 1 )) ;;
 			2) countAll=$(( countAll + 1 )) ;;
+			4) countAll=$(( countAll + 1 )) ;;
 		esac
 	done <<< "$countShown"
 	printf '%s %s %s\n' "$countAll" "$countOpen" "$countActive"

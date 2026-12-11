@@ -9,6 +9,8 @@
 ##   3. Its front matter matches its text: one block, the inquiry's own type, sender and owner, and `reply-requested: yes`.
 ##   4. THE REPLACE: a filing with no `--reply` rewrites the body whole, and its own result line names the section it dropped.
 ##   5. The replaced item still parses as one item: one front matter block and one title line, so the notice is the line's.
+##   6. A reply file carrying only the block, on an inquiry of five sections: every earlier section survives once,
+##      exactly one `## Added` heading is added, and the block alone is taken with no item front matter.
 ## Every call goes through one `env -i` whose child refuses to run outside this rig's mktemp tree; no Slack, no mail.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -115,6 +117,32 @@ rigAssert "and the write is still reported, so the notice is no replacement for 
 echo "-- 5. the replaced item still reads as one item --"
 rigAssert "one front matter block after the replace" "$( rigFences "$rigTarget" )" 2
 rigAssert "and its title line stands once" "$( rigCount "$rigTarget" '# Inquiry: rig reply append subject' )" 1
+
+## 6. A reply file of the block alone, onto an inquiry of many sections.
+echo "-- 6. a block-only reply keeps every section of an item of many sections --"
+rigManyItem="inquiry-20261116T1100Z-many-section-survival.md"
+rigManyTarget="$rigData/inboxes/magic-coordinator/incoming/$rigManyItem"
+rigManyHeads='What is asked
+Why it matters
+Wanted
+Not established
+Boundary'
+rigManyBody="" rigManyWant=""
+while IFS= read -r rigManyHead ; do
+	printf -v rigManyBody '%s## %s\n\nText of %s.\n\n' "$rigManyBody" "$rigManyHead" "$rigManyHead"
+	printf -v rigManyWant '%s## %s\n' "$rigManyWant" "$rigManyHead"
+done <<< "$rigManyHeads"
+rigManyWant="${rigManyWant%$'\n'}"
+rigFile "many section survival subject" "$rigManyBody" > "$rigTmp/many.md"
+rigOp --upsert-inbox-inquiry magic-coordinator "$rigManyItem" --from-file "$rigTmp/many.md"
+rigAssert "the inquiry of the whole list is filed and the call succeeds" "$rigRc:$( [ -f "$rigManyTarget" ] && printf yes || printf no )" "0:yes"
+printf '## Correction\n\nThe reply block carries no front matter and no title.\n' > "$rigTmp/many-reply.md"
+rigOp --upsert-inbox-inquiry magic-coordinator "$rigManyItem" --reply --from-file "$rigTmp/many-reply.md"
+rigAssert "a reply file carrying only the block is taken, and the call succeeds" "$rigRc" 0
+rigAssert "EVERY SECTION OF THE LIST SURVIVES: the headings before the block are the filed list, in order" "$( awk '/^## Added / { exit } /^## / { print }' "$rigManyTarget" )" "$rigManyWant"
+rigAssert "EXACTLY ONE dated block is added" "$( rigCount "$rigManyTarget" '## Added ' )" 1
+rigAssert "the reply's text is in it and the earliest text is untouched" "$( rigHolds "$rigManyTarget" 'The reply block carries no front matter and no title.' ):$( rigHolds "$rigManyTarget" 'Text of What is asked.' )" "yes:yes"
+rigAssert "the block is no second front matter block, and the title stands once" "$( rigFences "$rigManyTarget" ):$( rigCount "$rigManyTarget" '# Inquiry: many section survival subject' )" "2:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INQUIRY REPLY APPEND CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

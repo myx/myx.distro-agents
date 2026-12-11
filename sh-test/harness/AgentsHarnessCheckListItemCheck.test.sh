@@ -10,7 +10,11 @@
 ##   6. refused, the list and its marks unchanged: in progress with no activeForm, a number past the list or below 1, a text start of
 ##      several items or of none, item with todos, a status that is none of the three
 ##   7. several items in one BatchTools call, one CheckList entry each, all applied
-##   8. the served declaration names item, and says several items go in one BatchTools call
+##   8. the served declaration names item, says several items go in one BatchTools call, and declares skipped with its reason, undone, and quiet and urgent
+##   9. `skipped` is a state with a reason: the item is written skipped, its reason kept, and the read counts it apart from open and closed
+##  10. control: `skipped` with no reason is refused, and the list is unchanged
+##  11. a read with undone answers every undone item of the list and of each frame below it (4)
+##  12. every read ends with the one trailing line the stack computes (8)
 ## Red before the change: an `item` call is read as a read of the list, so 1 to 5 and 7 change nothing, 6 answers no ERROR, and 8 finds
 ## no item in the declaration.
 ## Offline: every tree is this rig's own; no network is reached.
@@ -71,7 +75,7 @@ rigSeedList(){ ## the item text
 		bash -c '. "$1" || exit 1 ; AgentsToolsCheckListSeed rig-child "$2" ""' rig "$rigSeed" "$rigMember" > /dev/null 2>&1 )
 }
 ## Line n of the list as stored.
-rigLine(){ awk -v want="$1" '/^- \[[ x~]\] / { if ( ++n == want ) { print ; exit ; } ; }' "$rigList" 2> /dev/null ; }
+rigLine(){ awk -v want="$1" '/^- \[[ x~-]\] / { if ( ++n == want ) { print ; exit ; } ; }' "$rigList" 2> /dev/null ; }
 ## The list and its marks as they stand, for a comparison byte for byte.
 rigSnap(){ cat "$rigList" 2> /dev/null ; printf '%s\n' '--marks--' ; cat "$rigMarks" 2> /dev/null ; }
 ## The list and its marks with line n of the list left out.
@@ -126,6 +130,44 @@ echo "-- 8. the served declaration --"
 rigDecl="$( LC_ALL=C grep -F '"name":"CheckList"' "$rigWire" )"
 rigAssert "CheckList declares item"                          "$( printf '%s' "$rigDecl" | grep -c -F '"item":{' )" 1
 rigAssert "and says several items go in one BatchTools call" "$( printf '%s' "$rigDecl" | grep -c -F 'one CheckList call each, in one BatchTools call' )" 1
+rigAssert "and declares the skipped state"                    "$( printf '%s' "$rigDecl" | grep -c -F '"skipped"' )" 1
+rigAssert "and declares the reason a skip needs"              "$( printf '%s' "$rigDecl" | grep -c -F '"reason":{' )" 1
+rigAssert "and declares undone, the read of every depth"       "$( printf '%s' "$rigDecl" | grep -c -F '"undone":{' )" 1
+rigAssert "and declares the parent's quiet and urgent add"     "$( printf '%s' "$rigDecl" | grep -o -e '"quiet":{' -e '"urgent":{' | grep -c . )" 2
+
+echo "-- 9. skipped is a state, with its reason --"
+printf -- '- [ ] RIG-TO-SKIP\n- [x] RIG-ALREADY-CLOSED\n' > "$rigList"
+rigOut="$( rigCall '{"item":"RIG-TO-SKIP","status":"skipped","reason":"the parser is already replaced"}' )"
+rigAssert "the item is skipped, and its reason is the line"     "$( rigLine 1 )" "- [-] RIG-TO-SKIP (skipped: the parser is already replaced)"
+rigAssert "the result counts it apart from pending, in progress and completed" \
+	"$( printf '%s\n' "$rigOut" | grep -c -F '0 pending, 0 in progress, 1 completed, 1 skipped' )" 1
+rigAssert "and the read carries it, not as open work"           "$( rigCall '' | grep -c -F -- '- [-] RIG-TO-SKIP (skipped: the parser is already replaced)' )" 1
+
+## Control: a skip with no reason is refused, since a skip a reader cannot account for is the silent skip the epic forbids.
+echo "-- 10. control: a skip with no reason is refused --"
+printf -- '- [ ] RIG-TO-SKIP\n' > "$rigList"
+rigBefore="$( rigSnap )"
+rigOut="$( rigCall '{"item":"RIG-TO-SKIP","status":"skipped"}' )"
+rigAssert "refused, naming the reason it needs"                "$( case "$rigOut" in (ERROR:*'it needs reason.'*) printf refused ;; (*) printf '%s' "${rigOut%%$'\n'*}" ;; esac )" "refused"
+rigAssert "and the list is as it was"                          "$( [ "$( rigSnap )" = "$rigBefore" ] && printf same || printf changed )" same
+
+echo "-- 11. a read with undone answers every undone item of every depth --"
+printf -- '---\nspawn-id: rig-child\nsession-id: rig-child\nowner: %s\nparent-session-id: none\nroutine-stack: rig-a.routine.md:open\nroutine-stack: rig-b.routine.md:current\n---\n' "$rigMember" \
+	> "$rigSp/child-folder/rig-child.spawn.md"
+printf -- '- [ ] TOP-ONE\n- [~] TOP-TWO (in progress: Doing it)\n- [x] TOP-CLOSED\n' > "$rigList"
+printf -- '- [ ] BELOW-ONE\n- [x] BELOW-CLOSED\n' > "${rigList%.checklist.md}.checklist-frame1.md"
+rigOut="$( rigCall '{"undone":true}' )"
+rigAssert "the frame in force's undone items come first, under its routine" "$( printf '%s\n' "$rigOut" | grep -c -e 'rig-b.routine.md: - \[ \] TOP-ONE' -e 'rig-b.routine.md: - \[~\] TOP-TWO' )" 2
+rigAssert "and the frame below it is read from its own saved copy"          "$( printf '%s\n' "$rigOut" | grep -c -F 'rig-a.routine.md: - [ ] BELOW-ONE' )" 1
+rigAssert "a closed item of either depth is no undone item"                 "$( printf '%s\n' "$rigOut" | grep -c 'CLOSED' )" 0
+
+echo "-- 12. a read ends with the one trailing line the stack computes --"
+rigAssert "with a frame below the top open, it names the return"            "$( printf '%s\n' "$rigOut" | grep -c -x -F 'NEXT: return to rig-a.routine.md' )" 1
+printf -- '---\nspawn-id: rig-child\nsession-id: rig-child\nowner: %s\nparent-session-id: none\nroutine-stack: rig-a.routine.md:done\nroutine-stack: rig-b.routine.md:current\n---\n' "$rigMember" \
+	> "$rigSp/child-folder/rig-child.spawn.md"
+rigOut="$( rigCall '' )"
+rigAssert "with no frame below asking for work, it names the handback"      "$( printf '%s\n' "$rigOut" | tail -1 )" "NEXT: hand back"
+rigAssert "and it is one line, carrying no item number"                     "$( printf '%s\n' "$rigOut" | grep -c -x -E 'NEXT: (return to|hand back)' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS CHECKLIST ITEM CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

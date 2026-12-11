@@ -185,9 +185,10 @@ AgentsHarnessSeatRefuse(){ ## what was refused (read, sent), the holder's spawn 
 	return 0
 }
 
-## The Wait's one line about the caller's CheckList: counts only, never the items.
+## The Wait's one line about the caller's CheckList: counts only, never the items. It carries where the run stands too, read from the run's own record: the routine in force and the frame a return reaches.
 AgentsHarnessWaitCheckListLine(){
 	local lineCounts="" lineRc=0 lineOpen=0 lineActive=0
+	local standPath="" standRow="" standTop="" standBelow="" standOpen=0
 	type AgentsHarnessCheckListCounts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 	lineCounts="$( AgentsHarnessCheckListCounts )" || lineRc=$?
 	case "$lineRc" in
@@ -202,6 +203,28 @@ AgentsHarnessWaitCheckListLine(){
 		printf 'CHECKLIST: %s pending -- mark done what finished, add what you took on\n' "$lineOpen"
 	else
 		printf 'CHECKLIST: all %s closed\n' "${lineCounts%% *}"
+	fi
+	## WHERE THE RUN STANDS: the record's own stack, read with builtins alone, since a Wait round starts no process and loads no file for this line.
+	standPath="$MMDAPP/.local/agents/spawned/$harnessCheckListSession/$harnessCheckListSession.spawn.md"
+	[ -f "$standPath" ] || return 0
+	while IFS= read -r standRow || [ -n "$standRow" ] ; do
+		case "$standRow" in
+			'---') standOpen=$(( standOpen + 1 )) ; [ "$standOpen" -lt 2 ] || break ; continue ;;
+			'routine-stack: '*) ;;
+			*) continue ;;
+		esac
+		[ "$standOpen" -eq 1 ] || continue
+		standRow="${standRow#routine-stack: }"
+		case "$standRow" in
+			*:current) standTop="${standRow%:*}" ;;
+			*:open) [ -n "$standBelow" ] || standBelow="${standRow%:*}" ;;
+		esac
+	done < "$standPath"
+	[ -n "$standTop" ] || return 0
+	if [ -n "$standBelow" ] ; then
+		printf 'STACK: %s in force, and the frame below it still asks for work -- NEXT: return to %s\n' "$standTop" "$standBelow"
+	else
+		printf 'STACK: %s in force, and no frame below it asks for work -- NEXT: hand back\n' "$standTop"
 	fi
 }
 
@@ -259,11 +282,12 @@ AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
 	done <<< "$idleOpen"
 	idleOpen="${idleKept%$'\n'}"
 	## Pending items are returned and counted; items in progress hold the Wait and are counted apart.
-	local idlePending="" idleWorked=0
+	local idlePending="" idleWorked=0 idleSkipped=0
 	while IFS= read -r idleItem ; do
 		case "$idleItem" in
 			'- [ ] '*) idlePending="$idlePending$idleItem"$'\n' ; idleCount=$(( idleCount + 1 )) ;;
 			'- [~] '*) idleWorked=$(( idleWorked + 1 )) ;;
+			'- [-] '*) idleSkipped=$(( idleSkipped + 1 )) ;;
 		esac
 	done <<< "$idleOpen"
 	idleOpen="$idlePending"

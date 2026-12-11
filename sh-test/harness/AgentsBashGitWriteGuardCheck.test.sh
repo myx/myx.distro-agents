@@ -4,8 +4,10 @@
 ##   1. each listed write is refused with ERROR, its tree and its subcommand named, and nothing runs:
 ##      reset, checkout, restore, clean, stash, revert, commit;
 ##   2. the same write is refused through a wrapper: a shell function in the call's own text, a wrapper script that
-##      calls git, and `git -C <source path>`, each in a harness process of its own, so no loaded copy can answer it;
-##   3. the read-only forms still run: status, log, diff, show, rev-parse, ls-remote (the control);
+##      calls git, `git -C <source path>`, and the same write and wrapper through a login shell whose `-c` argument
+##      holds it, each in a harness process of its own, so no loaded copy can answer it;
+##   3. the read-only forms still run: status, log, diff, show, rev-parse, ls-remote, and log through a login shell
+##      (the control);
 ##   4. a write outside a source tree runs: the team-data store and a temp folder are not source trees;
 ##   5. the stop is recorded in the run's audit log and its session thread;
 ##   6. the two other shell channels -- `mcp__myx_distro__execute` and myx.common's `lib/execShStdin` -- each wire the guard
@@ -103,6 +105,14 @@ chmod +x "$rigTmp/ws/wrap-reset.sh"
 rigAssert "a wrapper script that calls git" "$( rigTry r2 "$rigTmp/ws/wrap-reset.sh" 'git write (reset)' )" "1:none"
 rigAssert "git -C naming the tree"          "$( rigTry r3 "git -C $rigSource checkout -- ." 'git write (checkout)' )" "1:none"
 rigAssert "git run from inside the tree"    "$( rm -f "$rigTmp/ws/mark.r4" ; rigCall r4 'git reset --hard HEAD ; touch '"$rigTmp"'/ws/mark.r4' "$rigSource" ; printf '%s:%s' "$( grep -c 'git write (reset)' "$rigTmp/r4.out" 2> /dev/null || : )" "$( [ -f "$rigTmp/ws/mark.r4" ] && printf ran || printf none )" )" "1:none"
+## A login shell is the one a run reaches when it starts its own shell as a person would, and it rebuilds PATH through
+## /etc/profile, which puts the real git before any folder a parent added. The words of its `-c` argument are still the
+## call's own text, so the text gate reads them there; and a bash keeps its BASH_ENV, so the wrapper whose text hides git
+## meets the guard folder that file puts first. A login `sh` reads no such file, and no row here claims one.
+rigAssert "a write through bash -lc"          "$( rigTry l1 "bash -lc 'git -C $rigSource clean -fd'" 'git write (clean)' )" "1:none"
+rigAssert "a write through sh -lc"            "$( rigTry l2 "sh -lc 'git -C $rigSource clean -fd'" 'git write (clean)' )" "1:none"
+rigAssert "a write through bash -c"           "$( rigTry l3 "bash -c 'git -C $rigSource clean -fd'" 'git write (clean)' )" "1:none"
+rigAssert "a wrapper script through bash -lc" "$( rigTry l4 "bash -lc $rigTmp/ws/wrap-reset.sh" 'git write (reset)' )" "1:none"
 
 echo "-- 3. the read-only forms still run (the control) --"
 rigAssert "git status"     "$( rigRuns c1 "git -C $rigSource status --porcelain" 'git write (' )" "0:ran"
@@ -111,6 +121,9 @@ rigAssert "git diff"       "$( rigRuns c3 "git -C $rigSource diff --stat" 'git w
 rigAssert "git show"       "$( rigRuns c4 "git -C $rigSource show --stat --oneline HEAD" 'git write (' )" "0:ran"
 rigAssert "git rev-parse"  "$( rigRuns c5 "git -C $rigSource rev-parse --short HEAD" 'git write (' )" "0:ran"
 rigAssert "git ls-remote"  "$( rigRuns c6 "git -C $rigSource ls-remote . 2>&1 || true" 'git write (' )" "0:ran"
+## The same control through the login shell: the guard folder is first there too, and what it lets through is the read.
+rigAssert "git log through bash -lc" "$( rigRuns c7 "bash -lc 'git -C $rigSource log --oneline -1'" 'git write (' )" "0:ran"
+rigAssert "git log through sh -lc"   "$( rigRuns c8 "sh -lc 'git -C $rigSource log --oneline -1'" 'git write (' )" "0:ran"
 
 echo "-- 4. a write outside a source tree runs --"
 rigAssert "a write in a temp folder"  "$( rigRuns o1 "git -C $rigPlain checkout -- ." 'git write (' )" "0:ran"
@@ -127,6 +140,9 @@ echo "-- 6. the other two shell channels the harness owns, each refused by the s
 ## row that passes says the channel put the guard there itself. A check that put `guard-bin` on PATH would answer about the
 ## guard and never about the channel.
 rigGuardBin="$rigTmp/ws/.local/agents/guard-bin"
+## The rows above are served calls, and the harness makes that folder for its own Bash tool, so the channel's own making of
+## it is judged from a rig that has none: removed here, and asserted absent, so a later row can only pass on the channel.
+rm -rf "$rigGuardBin"
 rigAssert "no guard folder stands in the rig before a channel is called" "$( [ -e "$rigGuardBin" ] && printf there || printf none )" "none"
 rigChannel(){ ## call name, refusal words, command text
 	rm -f "$rigTmp/ws/mark.$1"
@@ -187,6 +203,11 @@ rigAssert "stash pop is refused"        "$( rigTry v9 "git -C $rigSource stash p
 rigAssert "notes prune is refused"      "$( rigTry v10 "git -C $rigSource notes prune" 'git write (notes)' )" "1:none"
 rigAssert "remote remove is refused"    "$( rigTry v11 "git -C $rigSource remote remove origin" 'git write (remote)' )" "1:none"
 rigAssert "branch still lists"          "$( rigRuns v12 "git -C $rigSource branch" 'git write (' )" "0:ran"
+## The three copying forms: `-C` overwrites a branch that already stands, so it is refused beside `-f`; `-c` and `--copy`
+## only create one, and a subcommand that changes a tree without destroying what stands in it runs as before.
+rigAssert "branch -C is refused"        "$( rigTry v17 "git -C $rigSource branch -C rigone rigtwo" 'git write (branch)' )" "1:none"
+rigAssert "branch -c still runs"        "$( rigRuns v18 "git -C $rigSource branch -c rigone rigthree 2>&1 || true" 'git write (' )" "0:ran"
+rigAssert "branch --copy still runs"    "$( rigRuns v19 "git -C $rigSource branch --copy rigone rigfour 2>&1 || true" 'git write (' )" "0:ran"
 rigAssert "tag still lists"             "$( rigRuns v13 "git -C $rigSource tag" 'git write (' )" "0:ran"
 rigAssert "stash list still runs"       "$( rigRuns v14 "git -C $rigSource stash list" 'git write (' )" "0:ran"
 rigAssert "notes still lists"           "$( rigRuns v15 "git -C $rigSource notes" 'git write (' )" "0:ran"

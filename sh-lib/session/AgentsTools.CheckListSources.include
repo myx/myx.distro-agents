@@ -23,22 +23,22 @@ AgentsToolsCheckListSourcesList(){ ## the list file
 	sourcesStore="$( AgentsToolsCheckListSourcesPath "$1" )"
 	[ -n "$sourcesStore" ] && [ -f "$sourcesStore" ] || sourcesStore="/dev/null"
 	CHECKLIST_STORE="$sourcesStore" LC_ALL=C awk '
-		function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
+		function itemText( line ) { sub( /^- \[[ x~-]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(skipped: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; sub( / \[return\]$/, "", line ) ; sub( / \[handback\]$/, "", line ) ; return line ; }
 		FILENAME == ENVIRON["CHECKLIST_STORE"] { at = index( $0, "\t" ) ; if ( at > 1 ) { mark[substr( $0, at + 1 )] = substr( $0, 1, at - 1 ) ; } ; next ; }
-		/^- \[[ x~]\] / { text = itemText( $0 ) ; print ( text in mark ? mark[text] : "own" ) ; }
+		/^- \[[ x~-]\] / { text = itemText( $0 ) ; print ( text in mark ? mark[text] : "own" ) ; }
 	' "$sourcesStore" "$1" 2> /dev/null
 }
 
 ## A list as a reader of it sees it: its own text, with the source of each item that is not the member's own shown beside
-## it, ` [step]` or ` [parent]`, and nothing for `own`, so an item no mark names reads exactly as it always did.
+## it, ` [step]`, ` [parent]`, ` [return]` or ` [handback]`, and nothing for `own`, so an item no mark names reads exactly as it always did.
 AgentsToolsCheckListSourcesTagged(){ ## the list file
 	local taggedStore
 	taggedStore="$( AgentsToolsCheckListSourcesPath "$1" )"
 	[ -n "$taggedStore" ] && [ -f "$taggedStore" ] || taggedStore="/dev/null"
 	CHECKLIST_STORE="$taggedStore" LC_ALL=C awk '
-		function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
+		function itemText( line ) { sub( /^- \[[ x~-]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(skipped: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; sub( / \[return\]$/, "", line ) ; sub( / \[handback\]$/, "", line ) ; return line ; }
 		FILENAME == ENVIRON["CHECKLIST_STORE"] { at = index( $0, "\t" ) ; if ( at > 1 ) { mark[substr( $0, at + 1 )] = substr( $0, 1, at - 1 ) ; } ; next ; }
-		{ if ( $0 ~ /^- \[[ x~]\] / ) { text = itemText( $0 ) ; if ( ( text in mark ) && mark[text] != "own" ) { print $0 " [" mark[text] "]" ; next ; } ; } ; print ; }
+		{ if ( $0 ~ /^- \[[ x~-]\] / ) { text = itemText( $0 ) ; if ( ( text in mark ) && mark[text] != "own" ) { print $0 " [" mark[text] "]" ; next ; } ; } ; print ; }
 	' "$taggedStore" "$1" 2> /dev/null
 }
 
@@ -49,7 +49,7 @@ AgentsToolsCheckListSourcesOpenParents(){ ## the list file
 	parentsStore="$( AgentsToolsCheckListSourcesPath "$1" )"
 	[ -n "$parentsStore" ] && [ -f "$parentsStore" ] || parentsStore="/dev/null"
 	CHECKLIST_STORE="$parentsStore" LC_ALL=C awk '
-		function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
+		function itemText( line ) { sub( /^- \[[ x~-]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(skipped: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; sub( / \[return\]$/, "", line ) ; sub( / \[handback\]$/, "", line ) ; return line ; }
 		FILENAME == ENVIRON["CHECKLIST_STORE"] { at = index( $0, "\t" ) ; if ( at > 1 ) { mark[substr( $0, at + 1 )] = substr( $0, 1, at - 1 ) ; } ; next ; }
 		/^- \[[ ~]\] / { text = itemText( $0 ) ; if ( ( text in mark ) && mark[text] == "parent" ) { print $0 ; } ; }
 	' "$parentsStore" "$1" 2> /dev/null
@@ -57,24 +57,27 @@ AgentsToolsCheckListSourcesOpenParents(){ ## the list file
 
 ## Writes the marks of a list as it now stands, and drops a mark whose item has left the list: a member that deletes
 ## an item, and a replace that drops a step, both take the mark with them. An item the marks do not name is `step`
-## when it is among the routine's steps, `parent` when it is among the lines a parent just added, and `own`
-## otherwise. The read's own suffix is stripped from an item's text here too, so a member that writes its read
-## back keeps its items' marks. rc 1 where the path is no list, or the marks could not be written.
-AgentsToolsCheckListSourcesMark(){ ## the list file, the step names (a line each, may be empty), the lines just added (may be empty)
+## when it is among the routine's steps, `return` when it is the instruction to return a move added, `handback` when it
+## names the handback, `parent` when it is among the lines a parent just added, and `own` otherwise. The read's own
+## suffixes are stripped from an item's text here too, so a member that writes its read back keeps its items' marks.
+## rc 1 where the path is no list, or the marks could not be written.
+AgentsToolsCheckListSourcesMark(){ ## the list file, the step names (a line each, may be empty), the lines just added (may be empty), the return instruction a move added (may be empty)
 	local sourcesStore sourcesTemp
 	sourcesStore="$( AgentsToolsCheckListSourcesPath "$1" )"
 	[ -n "$sourcesStore" ] && [ -f "$1" ] || return 1
 	: >> "$sourcesStore" 2> /dev/null || return 1
 	sourcesTemp="$( mktemp "$sourcesStore.XXXXXX" 2> /dev/null )" || return 1
-	CHECKLIST_STORE="$sourcesStore" CHECKLIST_STEPS="${2:-}" CHECKLIST_ADDED="${3:-}" LC_ALL=C awk '
-		function itemText( line ) { sub( /^- \[[ x~]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; return line ; }
+	CHECKLIST_STORE="$sourcesStore" CHECKLIST_STEPS="${2:-}" CHECKLIST_ADDED="${3:-}" CHECKLIST_RETURN="${4:-}" LC_ALL=C awk '
+		function itemText( line ) { sub( /^- \[[ x~-]\] /, "", line ) ; sub( / \(in progress: .*$/, "", line ) ; sub( / \(skipped: .*$/, "", line ) ; sub( / \(due: [^)]*\)$/, "", line ) ; sub( / \[step\]$/, "", line ) ; sub( / \[parent\]$/, "", line ) ; sub( / \[return\]$/, "", line ) ; sub( / \[handback\]$/, "", line ) ; return line ; }
 		FILENAME == ENVIRON["CHECKLIST_STORE"] { at = index( $0, "\t" ) ; if ( at > 1 ) { heldLine[++heldCount] = $0 ; heldText[heldCount] = substr( $0, at + 1 ) ; } ; next ; }
-		/^- \[[ x~]\] / { itemNo++ ; itemLine[itemNo] = itemText( $0 ) ; }
+		/^- \[[ x~-]\] / { itemNo++ ; itemLine[itemNo] = itemText( $0 ) ; }
 		END {
 			for ( at = 1 ; at <= itemNo ; at++ ) { present[itemLine[at]] = 1 ; }
 			for ( at = 1 ; at <= heldCount ; at++ ) { if ( heldText[at] in present ) { print heldLine[at] ; marked[heldText[at]] = 1 ; } ; }
 			for ( at = 1 ; at <= itemNo ; at++ ) {
 				if ( itemLine[at] in marked ) { continue ; }
+				if ( ENVIRON["CHECKLIST_RETURN"] != "" && itemLine[at] == ENVIRON["CHECKLIST_RETURN"] ) { print "return\t" itemLine[at] ; continue ; }
+				if ( tolower( itemLine[at] ) ~ /hand ?back/ ) { print "handback\t" itemLine[at] ; continue ; }
 				if ( index( "\n" ENVIRON["CHECKLIST_STEPS"] "\n", "\n" itemLine[at] "\n" ) ) { print "step\t" itemLine[at] ; continue ; }
 				if ( index( "\n" ENVIRON["CHECKLIST_ADDED"] "\n", "\n" itemLine[at] "\n" ) ) { print "parent\t" itemLine[at] ; continue ; }
 				print "own\t" itemLine[at]

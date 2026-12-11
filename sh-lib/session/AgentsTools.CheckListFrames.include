@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.CheckListFrames.include -- a session's CheckList across its routine stack: the copy a move saves for the frame it stays in, the list a `push` starts, the list a `rewind` reopens, every undone item through every depth, and the one trailing line a reader of the list gets from the stack. A frame's copy is `<list>.checklist-frame<depth>.md`, no `*.checklist.md` to any reader of lists. Function-only.
+##
+
+## The file a frame's copy is kept in, into the named variable: the bottom frame's depth is 1. rc 1 where the path is no list.
+AgentsToolsCheckListFramePathInto(){ ## variable, the list file, the depth
+	case "$2" in
+		*.checklist.md) printf -v "$1" '%s' "${2%.checklist.md}.checklist-frame$3.md" ; return 0 ;;
+	esac
+	printf -v "$1" '%s' ""
+	return 1
+}
+
+## Saves the list as the copy of the frame it stays in, byte for byte: a push leaves a frame and a rewind runs its steps again, so each keeps the list as it stood. rc 1 where the path is no list, the list is not there, or the copy could not be written.
+AgentsToolsCheckListFrameSave(){ ## the list file, the depth
+	local saveCopy=""
+	[ -f "$1" ] || return 1
+	AgentsToolsCheckListFramePathInto saveCopy "$1" "$2" || return 1
+	cp -- "$1" "$saveCopy" 2> /dev/null || return 1
+	return 0
+}
+
+## Drops every frame copy deeper than the named depth, so no return reaches a frame the move passed. Prints how many went.
+AgentsToolsCheckListFrameDropDeeper(){ ## the list file, the depth
+	local dropCopy="" dropAt="$2" dropCount=0
+	while [ "$dropAt" -lt 99 ] ; do
+		dropAt=$(( dropAt + 1 ))
+		AgentsToolsCheckListFramePathInto dropCopy "$1" "$dropAt" || break
+		[ ! -f "$dropCopy" ] || { rm -f -- "$dropCopy" 2> /dev/null && dropCount=$(( dropCount + 1 )) ; }
+	done
+	printf '%s\n' "$dropCount"
+}
+
+## The list a `push` starts: the pushed routine's steps, each pending, and one pending instruction to return to the routine it left. The leaving frame's list is saved first, and the copies of the frames the push passed go. Prints `<steps> step(s) added`; rc 1 where the list is not there or could not be written.
+AgentsToolsCheckListPush(){ ## the list file, the new steps (a line each), the routine a return goes to, the depth of the frame it leaves
+	local pushFile="$1" pushSteps="${2:-}" pushBack="$3" pushLine="" pushOut="" pushTemp="" pushCount=0
+	[ -f "$pushFile" ] || return 1
+	AgentsToolsCheckListFrameSave "$pushFile" "$4" || return 1
+	AgentsToolsCheckListFrameDropDeeper "$pushFile" "$4" > /dev/null
+	type AgentsHarnessCheckListLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" || return 1
+	AgentsHarnessCheckListLock "$pushFile" || return 1
+	while IFS= read -r pushLine ; do
+		[ -n "$pushLine" ] || continue
+		pushOut="$pushOut- [ ] $pushLine"$'\n'
+		pushCount=$(( pushCount + 1 ))
+	done <<< "$pushSteps"
+	pushOut="$pushOut- [ ] return to $pushBack"$'\n'
+	pushTemp="$( mktemp "$pushFile.XXXXXX" 2> /dev/null )" || pushTemp=""
+	if [ -z "$pushTemp" ] || ! { printf '%s' "$pushOut" > "$pushTemp" && mv -f "$pushTemp" "$pushFile" ; } 2> /dev/null ; then
+		[ -z "$pushTemp" ] || rm -f "$pushTemp" 2> /dev/null
+		AgentsHarnessCheckListUnlock "$pushFile"
+		return 1
+	fi
+	## The marks are written from the list as it now stands: the steps are the routine's, the return line is the move's own.
+	type AgentsToolsCheckListSourcesMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include" || return 1
+	AgentsToolsCheckListSourcesMark "$pushFile" "$pushSteps" "" "return to $pushBack" 2> /dev/null || :
+	AgentsHarnessCheckListUnlock "$pushFile"
+	printf '%s step(s) added\n' "$pushCount"
+	return 0
+}
+
+## The list a `rewind` reopens: every item in progress goes back to pending, so the frame's steps run again from the first, and a closed item stays closed. Prints `<reopened> item(s) reopened`; rc 1 where the list is not there or could not be written.
+AgentsToolsCheckListRewind(){ ## the list file
+	local rewindFile="$1" rewindLine="" rewindOut="" rewindTemp="" rewindText="" rewindCount=0
+	[ -f "$rewindFile" ] || return 1
+	type AgentsHarnessCheckListLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" || return 1
+	AgentsHarnessCheckListLock "$rewindFile" || return 1
+	while IFS= read -r rewindLine || [ -n "$rewindLine" ] ; do
+		case "$rewindLine" in
+			'- [~] '*) rewindText="${rewindLine#- \[~\] }" ; rewindText="${rewindText%% (in progress: *}" ; rewindOut="$rewindOut- [ ] $rewindText"$'\n' ; rewindCount=$(( rewindCount + 1 )) ; continue ;;
+			'- [ ] '*' (in progress: '*) rewindText="${rewindLine#- \[ \] }" ; rewindText="${rewindText%% (in progress: *}" ; rewindOut="$rewindOut- [ ] $rewindText"$'\n' ; rewindCount=$(( rewindCount + 1 )) ; continue ;;
+		esac
+		rewindOut="$rewindOut$rewindLine"$'\n'
+	done < "$rewindFile"
+	rewindTemp="$( mktemp "$rewindFile.XXXXXX" 2> /dev/null )" || rewindTemp=""
+	if [ -z "$rewindTemp" ] || ! { printf '%s' "$rewindOut" > "$rewindTemp" && mv -f "$rewindTemp" "$rewindFile" ; } 2> /dev/null ; then
+		[ -z "$rewindTemp" ] || rm -f "$rewindTemp" 2> /dev/null
+		AgentsHarnessCheckListUnlock "$rewindFile"
+		return 1
+	fi
+	AgentsHarnessCheckListUnlock "$rewindFile"
+	printf '%s item(s) reopened\n' "$rewindCount"
+	return 0
+}
+
+## Puts a frame's saved copy back as the list, so a return resumes the list the frame was left with. rc 0 where a copy was put back, rc 1 where the frame saved none.
+AgentsToolsCheckListFrameRestore(){ ## the list file, the depth of the frame returned to
+	local restoreCopy=""
+	AgentsToolsCheckListFramePathInto restoreCopy "$1" "$2" || return 1
+	[ -f "$restoreCopy" ] || return 1
+	cp -- "$restoreCopy" "$1" 2> /dev/null || return 1
+	return 0
+}
+
+## Every undone item of the session's list and of every frame's saved copy below it: the frame in force's items first, then each frame down the stack, `<routine file>: <item line>`, one a line. One awk reads them all. rc 1 where the list is not there.
+AgentsToolsCheckListUndoneAll(){ ## the list file, the session id
+	local undoneStore="" undoneRow="" undoneCopy="" undoneMap="" undoneAt=0 undoneTotal=0
+	local undoneStack=() undoneFiles=()
+	[ -f "$1" ] || return 1
+	type AgentsToolsSessionRoutineStackLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
+	undoneStore="$( AgentsToolsSessionRoutineStackLines "$2" | sed -n 's/^routine-stack: //p' )" || :
+	while IFS= read -r undoneRow ; do
+		[ -n "$undoneRow" ] || continue
+		undoneTotal=$(( undoneTotal + 1 ))
+		undoneStack[${undoneTotal}]="${undoneRow%:*}"
+	done <<< "$undoneStore"
+	## The lines are bottom first, so the walk starts at the top: the frame in force reads its live list, and each frame below it reads the copy it was left with.
+	undoneAt="$undoneTotal"
+	while [ "$undoneAt" -ge 1 ] ; do
+		if [ "$undoneAt" -eq "$undoneTotal" ] ; then
+			undoneCopy="$1"
+		else
+			AgentsToolsCheckListFramePathInto undoneCopy "$1" "$undoneAt" || break
+			[ -f "$undoneCopy" ] || { undoneAt=$(( undoneAt - 1 )) ; continue ; }
+		fi
+		undoneFiles[${#undoneFiles[@]}]="$undoneCopy"
+		undoneMap="$undoneMap${undoneStack[$undoneAt]}"$'\t'"$undoneCopy"$'\n'
+		undoneAt=$(( undoneAt - 1 ))
+	done
+	if [ "${#undoneFiles[@]}" -eq 0 ] ; then
+		LC_ALL=C awk '$0 ~ /^- \[[ ~]\] / { print $0 ; }' "$1" 2> /dev/null
+		return 0
+	fi
+	## The map is read once, then the files: a frame's name is found by its own path.
+	CHECKLIST_FRAME_MAP="$undoneMap" LC_ALL=C awk '
+		BEGIN {
+			mapCount = split( ENVIRON["CHECKLIST_FRAME_MAP"], mapPart, "\n" )
+			for ( mapAt = 1 ; mapAt <= mapCount ; mapAt++ ) {
+				tabAt = index( mapPart[mapAt], "\t" )
+				if ( tabAt ) { frameOf[substr( mapPart[mapAt], tabAt + 1 )] = substr( mapPart[mapAt], 1, tabAt - 1 ) ; }
+			}
+		}
+		FNR == 1 { frameName = ( FILENAME in frameOf ) ? frameOf[FILENAME] : "" ; }
+		/^- \[[ ~]\] / { print frameName ": " $0 ; }
+	' "${undoneFiles[@]}" 2> /dev/null
+	return 0
+}
+
+## The one trailing line a reader of the list gets, computed from the stack: `NEXT: return to <routine file>` where a frame below the one in force is still open, else `NEXT: hand back`. Nothing where the session records no frame.
+AgentsToolsCheckListTrailingLine(){ ## the session id
+	local trailLines="" trailLine="" trailBelow=""
+	type AgentsToolsSessionRoutineStackLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
+	trailLines="$( AgentsToolsSessionRoutineStackLines "$1" )" || :
+	[ -n "$trailLines" ] || return 0
+	## The lines are bottom first: the last open frame read before the frame in force is the nearest one a return reaches.
+	while IFS= read -r trailLine ; do
+		case "$trailLine" in
+			*:current) break ;;
+			*:open) trailBelow="${trailLine#routine-stack: }" ;;
+		esac
+	done <<< "$trailLines"
+	if [ -n "$trailBelow" ] ; then
+		printf 'NEXT: return to %s\n' "${trailBelow%:*}"
+	else
+		printf 'NEXT: hand back\n'
+	fi
+	return 0
+}
