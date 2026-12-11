@@ -92,6 +92,8 @@ rigCase standard-v1 "$rigStandard" qwen3.5-9b-q8_0   "262144 32768 229376 thinki
 ## Every Qwen row switches its thinking off by the chat template: the 27B server does not obey the thinking field,
 ## and the Qwen3 template is the one switch every Qwen server takes.
 rigCase standard-v1 "$rigStandard" qwen3.8-27b-q8_0  "262144 32768 229376 thinking:template"
+## The model the mgpu preset serves carries its own 262144 window: the catch-all row would size it at 32768.
+rigCase standard-v1 "$rigStandard" qwen4-35b-a3b-nvfp4 "262144 32768 229376 thinking:template"
 rigLocal="$( rigTable AgentsLocalHarness.sh )"
 rigCase local "$rigLocal" qwen3.5-9b-q8_0             "262144 32768 229376 thinking:template"
 rigCase local "$rigLocal" qwen3.8-27b-q8_0            "262144 32768 229376 thinking:template"

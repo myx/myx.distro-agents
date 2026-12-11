@@ -120,7 +120,7 @@ rigLimitsOf(){ ## table, model
 echo "-- 1. the instance pins --"
 rigAssert "the served name" "$( rigPin "$rigInf" MDCI_MODEL_SERVED_NAME )" qwen4-35b-a3b-nvfp4
 rigAssert "the checkpoint revision" "$( rigPin "$rigInf" MDCI_MODEL_REVISION )" b5e5f103d0413640b83981af5b9cb932fd0e6d53
-rigAssert "the engine build" "$( rigPin "$rigInf" MDCI_VLLM_VERSION )" '0.35.0rc1.dev834+g6f7845a96'
+rigAssert "the engine build" "$( rigPin "$rigInf" MDCI_VLLM_VERSION )" '0.35.0rc1.dev836+gc9f30c6eb'
 rigAssert "the window" "$( rigPin "$rigInf" MDCI_MODEL_MAX_LEN )" 262144
 rigAssert "control: a variable the instance does not name reads empty" "$( rigPin "$rigInf" MDCI_NO_SUCH_PIN )" ""
 
@@ -169,11 +169,11 @@ rigArmOrder(){ ## file, string that comes first, string that comes second
 
 echo "-- 4. the engine install line --"
 rigAssert "the nightly wheel index" "$( rigHaving "$rigFrag" '--extra-index-url https://wheels.vllm.ai/nightly' )" 1
-rigAssert "the build, pinned once" "$( rigHint "$rigFrag" 'VLLM_BUILD=0.35.0rc1.dev834+g6f7845a96' )" 1
+rigAssert "the build, pinned once" "$( rigHint "$rigFrag" 'VLLM_BUILD=0.35.0rc1.dev836+gc9f30c6eb' )" 1
 rigAssert "transformers, pinned once" "$( rigHint "$rigFrag" 'VLLM_TRANSFORMERS=5.27.0' )" 1
 rigAssert "control: a build the step does not pin reads zero" "$( rigHint "$rigFrag" 'VLLM_BUILD=9.9.9' )" 0
 rigAssert "the instance pins the build the step installs" "$( rigPin "$rigInf" MDCI_VLLM_VERSION )" "$( rigHintValue "$rigFrag" 'VLLM_BUILD=' )"
-rigAssert "control: a pin the step does not carry differs" "$( rigPin "$rigInf" MDCI_VLLM_VERSION )" "0.35.0rc1.dev834+g6f7845a96"
+rigAssert "control: the pin and the build are two values that can disagree" "$( [ "$( rigPin "$rigInf" MDCI_VLLM_VERSION )" != "0.35.0rc1.dev834+g6f7845a96" ] && printf differs )" differs
 rigAssert "the engine install runs before the runner goes in" "$( rigArmOrder "$rigFrag" 'vllm[b12x]==${VLLM_BUILD}' 'install -m 755 "${RUNTIME_FILES}/mdci-llm-run"' )" before
 rigAssert "control: and the unit starts after the runner is in place" "$( rigArmOrder "$rigFrag" '/usr/local/bin/mdci-llm-run' 'systemctl enable --now mdci-llm.service' )" before
 

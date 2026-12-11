@@ -9,6 +9,7 @@
 ##
 shift
 local planFile="${1:-}" planWave="" planTask="" planNameFault="" planRc=0
+local planName="" planHolders="" planHolder="" planRoot planRootStore planRootPath
 if [ -z "$planFile" ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --planning-read: syntax is <planning-item|planning-file> [--wave <n>] [--task <id>]" >&2
 	set +e ; return 1

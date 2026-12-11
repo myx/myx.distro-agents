@@ -701,7 +701,9 @@ case "$1" in
 						done
 						## Each word once, in order: one pass, since the swaps repeat the party.
 						addressToList=""
-						for imWho in $imKept ; do case " $addressToList " in *" $imWho "*) ;; *) addressToList="${addressToList:+$addressToList }$imWho" ;; esac ; done
+						for imWho in $imKept ; do addressToList="${addressToList:+$addressToList }$imWho" ; done
+						addressToList="$( printf '%s\n' $addressToList | LC_ALL=C awk 'NF && ! seen[$0]++ { printf "%s ", $0 ; }' 2> /dev/null )"
+						addressToList="${addressToList% }"
 						[ -z "$imSwapped" ] || echo "# $MDSC_CMD --slack-send-message: the direct message $sendChannel is with $imParty, so the message is addressed to that party in place of${imSwapped}." >&2
 					fi
 				;;

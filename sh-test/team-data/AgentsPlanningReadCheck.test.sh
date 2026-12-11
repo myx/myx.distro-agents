@@ -6,6 +6,9 @@
 ##   3. --task prints that task's block whole, its dispatch included, and nothing of another task
 ##   4. a task whose route is none of the three, or that names no owner, is a FAULT row, and the read ends 1
 ##   5. refused: a path outside a todo-sketchpad folder, and a task that is not there
+##   6. a record with no wave and no task under `## The order` is printed whole, never left empty
+##   7. refused, not silent: an item no vault holds, and a wave that is not there
+##   8. an item another workspace's vault holds is refused with that place named
 ## Red before the change: the operation does not exist.
 ## Offline: a rig workspace; no network.
 set -u
