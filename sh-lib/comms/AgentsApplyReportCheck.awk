@@ -9,16 +9,16 @@
 BEGIN {
 	applyWords = "applied|landed|put in place|fixed|wrote back|written back|written to|wrote to"
 	readWords = "cmp|cksum|sha1|sha2|sha256|sha512|md5|hash|read back|read-back|reads back|readback"
-	bad = 0
+	faultCount = 0
 }
 
 {
 	lowerLine = tolower( $0 )
 	if ( lowerLine !~ applyWords ) next
 	if ( $0 !~ /[A-Za-z0-9_.-]+\.[A-Za-z]/ && $0 !~ /:[0-9]+/ && $0 !~ /(^|[ \t(\[`'"<>])\/[^ \t]*\// ) next
-	if ( $0 !~ /(^|[ \t(\[`'"<>])(\/[^ \t]*\/|[A-Za-z0-9][A-Za-z0-9._-]*:[^ \t\/:][^ \t:]*\/)/ ) { printf "applied-without-file-path: %s\n", $0 ; bad = 1 ; }
-	if ( lowerLine !~ /(^|[ \t(\[`'"<>])workspace:[ \t]*[A-Za-z0-9][A-Za-z0-9._+-]*/ && $0 !~ /(^|[ \t(\[`'"<>])[A-Za-z0-9][A-Za-z0-9._-]*:[^ \t\/:][^ \t:]*\// ) { printf "applied-without-workspace: %s\n", $0 ; bad = 1 ; }
-	if ( lowerLine !~ readWords ) { printf "applied-without-read-back: %s\n", $0 ; bad = 1 ; }
+	if ( $0 !~ /(^|[ \t(\[`'"<>])(\/[^ \t]*\/|[A-Za-z0-9][A-Za-z0-9._-]*:[^ \t\/:][^ \t:]*\/)/ ) { printf "applied-without-file-path: %s\n", $0 ; faultCount = 1 ; }
+	if ( lowerLine !~ /(^|[ \t(\[`'"<>])workspace:[ \t]*[A-Za-z0-9][A-Za-z0-9._+-]*/ && $0 !~ /(^|[ \t(\[`'"<>])[A-Za-z0-9][A-Za-z0-9._-]*:[^ \t\/:][^ \t:]*\// ) { printf "applied-without-workspace: %s\n", $0 ; faultCount = 1 ; }
+	if ( lowerLine !~ readWords ) { printf "applied-without-read-back: %s\n", $0 ; faultCount = 1 ; }
 }
 
-END { exit ( bad ? 1 : 0 ) ; }
+END { exit ( faultCount ? 1 : 0 ) ; }

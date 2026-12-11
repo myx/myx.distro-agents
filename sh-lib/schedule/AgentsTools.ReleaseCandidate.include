@@ -48,8 +48,9 @@ AgentsToolsReleaseDutiesStopInto(){ ## variable name
 			[ "$( AgentsToolsLivenessOf "$stopSpawn" "$stopRecord" )" = alive ] || continue
 			stopLeft=yes
 			AgentsToolsScheduleDismiss "$stopRecord" "a release candidate is applied" now
-			case $'\n'"$stopList" in *$'\n'"$stopSpawn"$'\n'*) ;; *) stopList="$stopList$stopSpawn"$'\n' ;; esac
+			stopList="$stopList$stopSpawn"$'\n'
 		done <<< "$( AgentsToolsScheduleStartedDutyRecords )"
+		stopList="$( printf '%s\n' "$stopList" | LC_ALL=C awk 'NF && ! seen[$0]++ { print ; }' 2> /dev/null )"
 		[ -n "$stopLeft" ] || break
 		if [ "$stopWaited" -ge "$stopBound" ] ; then printf -v "$1" '%s' "$stopList" ; return 1 ; fi
 		sleep 20 ; stopWaited=$(( stopWaited + 20 ))
@@ -78,9 +79,10 @@ AgentsToolsReleaseCandidateRun(){
 	while IFS= read -r runLine || [ -n "$runLine" ] ; do
 		[ -n "$runLine" ] || continue
 		runKey="${runLine#*/}" ; runKey="${runLine%%/*}/${runKey%%/*}"
-		case $'\n'"$runPkgs" in *$'\n'"$runKey"$'\n'*) ;; *) runPkgs="$runPkgs$runKey"$'\n' ;; esac
+		runPkgs="$runPkgs$runKey"$'\n'
 		runFiles="${runFiles:+$runFiles, }${runLine#*/}"
 	done < "$runDir/changed-files.txt"
+	runPkgs="$( printf '%s\n' "$runPkgs" | LC_ALL=C awk 'NF && ! seen[$0]++ { print ; }' 2> /dev/null )"
 	printf '%s' "$runPkgs" > "$runDir/packages.txt"
 	cp -p "$runDir/changed-files.txt" "$runDir/apply-order.txt"
 	for runStage in level plan ; do

@@ -54,7 +54,7 @@ session-kind: {{kind}}, defined by {{kind-routine}}.
 - Its rules and tooling apply as well.
 - `DistroAgentsSession.fn.sh --get-routine-text {{routine}}` prints the routine mixed in that order.
 
-code-requirements: before you write or change code, read reference/code-craft.md and reference/shell.md of magic-developer through the skillset reader, in full.
+code-requirements: before you write or change code, read reference/code-craft.md and reference/shell.md of magic-developer through the skillset reader, in full, and obey every rule in them: hold every changed file against them rule by rule, and a changed line that breaks any rule is a defect to fix, never to keep.
 - A fix removes or simplifies code, and never adds a cache, a fallback or a wrapper.
 - Inline each trivial function at every call site, in whatever file the call stands.
 - Put each operation in its own file, and load a file only where its call is reached.

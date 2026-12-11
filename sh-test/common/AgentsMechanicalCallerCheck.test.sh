@@ -5,7 +5,7 @@
 ## and only a spawned session acting as another member is refused. Held, offline, against a temp store and workspace:
 ##   1. the console reaches each of the seven, through each operation's own checks
 ##   2. a spawned member's session reaches each, naming itself
-##   3. a spawned session acting as another member is still refused at each of the six that read a member
+##   3. a spawned session acting as another member is still refused at all seven, one arm each
 ##   4. the front table: the five names with a row read member, the other two have no row at all
 ##   5. control: a name that is still the coordinator's is refused through the same door, so a green here is no
 ##      refusal of nothing
@@ -31,18 +31,24 @@ printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/keeper-rig/
 : > "$rigWs/.local/.agents/magic-team.agent.env"
 mkdir -p "$rigWs/.local/agents/pending/closed"
 
+. "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+
 ## The state note --send-report stamps and --state-note-read prints, with a stamp inside the hour so the report is not due.
-rigNote="$rigData/inboxes/magic-coordinator/incoming/note-20260809T155000Z-heartbeat-state-and-lock.md"
-printf -- '---\ntype: note\nstate: heartbeat-running\nrecheck-date: 2001-01-01 00:00 +0000\nsession-id: rig\nlast-test-email-sent: %s\n---\n\nrig state\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$rigNote"
+rigNote="note-20260809T155000Z-heartbeat-state-and-lock.md"
+printf -- '---\ntype: note\nstate: heartbeat-running\nrecheck-date: 2001-01-01 00:00 +0000\nsession-id: rig\nlast-test-email-sent: %s\n---\n\nrig state\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$rigTmp/note-body" || rigRefuse "the state note's body could not be written"
+rigStoreItem "$rigTmp" "$rigData" "$rigWs" magic-coordinator "inbox magic-coordinator $rigNote" "$rigTmp/note-body" \
+	|| rigRefuse "the state note could not be written through the inbox writer"
 ## A closed plain-question record, the one --amend-pending-reply corrects.
 rigRecord="11111111-0000-0000-0000-000000000001"
 printf -- '---\ntype: pending-reply\nstatus: reply-received\nowner: magic-tester\n---\n\n# Question\n\nbody\n' > "$rigWs/.local/agents/pending/closed/$rigRecord.md"
 rigItem="task-20261211T000000Z-rig.md"
 rigMove="task-20261211T000001Z-rig-move.md"
 rigHold="task-20261211T000002Z-rig-hold.md"
-printf -- '---\ntype: task\nfrom: rig\n---\nbody\n' > "$rigData/board/pending/$rigItem"
-printf -- '---\ntype: task\nfrom: rig\n---\nbody\n' > "$rigData/board/pending/$rigMove"
-printf -- '---\ntype: task\nfrom: rig\n---\nbody\n' > "$rigData/board/pending/$rigHold"
+printf -- '---\ntype: task\nfrom: rig\n---\nbody\n' > "$rigTmp/item-body" || rigRefuse "the item body could not be written"
+for rigOne in "$rigItem" "$rigMove" "$rigHold" ; do
+	rigStoreItem "$rigTmp" "$rigData" "$rigWs" magic-coordinator "board pending $rigOne" "$rigTmp/item-body" \
+		|| rigRefuse "the board item $rigOne could not be written through the board writer"
+done
 
 rigPass=0 ; rigFail=0
 rigAssert(){ ## what, got, want
@@ -125,12 +131,18 @@ rigOp "$rigTmp/s-rec" keeper-rig "" DistroAgentsQuestions --reconcile-answered-s
 rigAssert "--reconcile-answered-status: refused"                     "$( cat "$rigTmp/s-rec.rc" ):$( rigHolds "$rigTmp/s-rec" 'this session acts as keeper-rig, so it cannot act as magic-coordinator' )" "1:yes"
 rigOp "$rigTmp/s-trash" keeper-rig "" DistroAgentsItems --trash-board-item --team-member magic-coordinator "$rigMove" --from-state:pending
 rigAssert "--trash-board-item: refused"                              "$( cat "$rigTmp/s-trash.rc" ):$( rigHolds "$rigTmp/s-trash" 'this session acts as keeper-rig, so it cannot act as magic-coordinator' )" "1:yes"
+rigOp "$rigTmp/s-upsert" keeper-rig "new state" DistroAgentsTools --intern-op-state-note-upsert magic-coordinator
+rigAssert "--intern-op-state-note-upsert: refused"                   "$( cat "$rigTmp/s-upsert.rc" ):$( rigHolds "$rigTmp/s-upsert" 'this session acts as keeper-rig, so it cannot act as magic-coordinator' )" "1:yes"
 
 echo "-- 4. the front table --"
-rigTable="$rigPkg/sh-lib/harness/AgentsContext.FrontTable.include"
+## Found by a glob over the code tree and loaded as its own include, so a move of the file breaks nothing here.
+rigTable=""
+for rigFound in "$rigPkg"/sh-lib/*/AgentsContext.FrontTable.include ; do rigTable="$rigFound" ; break ; done
+[ -f "$rigTable" ] || rigRefuse "the front table is nowhere under $rigPkg/sh-lib"
+. "$rigTable" || rigRefuse "the front table include did not load"
 rigRowWho(){ ## name -- the audience of its row, or none
 	local rowWho
-	rowWho="$( LC_ALL=C awk -F'\t' -v op="$1" '$2 == op { print $3 ; exit ; }' "$rigTable" )"
+	rowWho="$( LC_ALL=C awk -F'\t' -v op="$1" '$2 == op { print $3 ; exit ; }' <<< "$agentsFrontTable" )"
 	printf '%s' "${rowWho:-none}"
 }
 rigAssert "the five names that have a row read member" \

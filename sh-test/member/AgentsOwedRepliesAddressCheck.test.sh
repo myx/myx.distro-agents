@@ -150,8 +150,9 @@ printf '%s\n' "$( printf '1794216000\tslack:C0RIGTEAM1:1794216250.000000\tUPERSO
 printf '' > "$rigStore.dismissed"
 : > "$rigScenario/calls"
 printf '' | AgentsToolsOwedRepliesNote "$rigMember" 1794217150
-rigAssert "control: the reply read answered thread_not_found for that ts" \
-	"$( grep -c '^conversations.history 1794216250.000000$' "$rigScenario/calls" )" "0"
+## The pass reads no thread for this row: it asks about the message itself, and that one call is what keeps the row.
+rigAssert "control: the pass asked the permalink read about that ts, and no thread read" \
+	"$( grep -c '^chat.getPermalink 1794216250.000000$' "$rigScenario/calls" ):$( grep -c '^conversations.replies 1794216250.000000$' "$rigScenario/calls" )" "1:0"
 rigAssert "and the row stays, because the permalink read found the message" \
 	"$( grep -c '1794216250.000000' "$rigStore" )" "1"
 rigAssert "with no dismissal recorded for it" \
@@ -192,6 +193,10 @@ rigQuiet="# in C0RIGTEAM1
 1794216520.000001 | U0RIGBOT01 | [reply-to: slack:C0RIGTEAM1:1794216520.000001] nothing here asks the member anything"
 printf '%s\n' "$rigQuiet" | AgentsToolsOwedRepliesNote keeper-quiet 1794216600
 rigAssert "nothing is owed, so none is listed" "$( AgentsToolsOwedRepliesPrint keeper-quiet 1794219000 '*' | wc -l | LC_ALL=C tr -d ' ' )" "0"
+## The control beside that empty list: the same member, one thread that does address it, so the pass is shown to fill a list.
+printf '%s\n' "$rigQuiet
+1794216530.000001 | UPERSON04 | [reply-to: slack:C0RIGTEAM1:1794216530.000001] @keeper-quiet one thread does ask" | AgentsToolsOwedRepliesNote keeper-quiet 1794216600
+rigAssert "and one thread that addresses it is listed" "$( AgentsToolsOwedRepliesPrint keeper-quiet 1794219000 '*' | LC_ALL=C grep -c '1794216530.000001' )" "1"
 
 printf '\n%d passed, %d failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

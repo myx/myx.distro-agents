@@ -45,7 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 	return 0
 }
 rigField(){ ## the drive's output, the field wanted
-	printf '%s\n' "$1" | LC_ALL=C awk -F= -v want="$2" '$1 == want { print substr($0, length(want) + 2) ; exit }'
+	printf '%s\n' "$1" | LC_ALL=C awk -F= -v want="$2" '$1 == want { print substr($0, length(want) + 2) ; exit ; }'
 }
 
 ## THE SUBJECT ABSENT PRINTS `absent` IN EVERY FIELD, so each statement below reports the absence instead of passing on it.
@@ -92,7 +92,7 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 			"$RIG_HELD" "$RIG_HELD.spawn.md" "$( date +%s )" "$RIG_HELD" "$RIG_HELD" "$RIG_MEMBER" spawn-started "" "" "" "magic-rig.work-duty.routine.md" )"
 		driveKept(){ ## -- the kept duty session, at the eight characters the supervisor scan prints
 			AgentsToolsSuperviseDutyDown "$MMDAPP" "$( date +%s )" "$driveRow" 2> /dev/null \
-				| LC_ALL=C awk "{ for ( driveAt = 1 ; driveAt <= NF ; driveAt++ ) if ( index( \$( driveAt ), \"kept=\" ) == 1 ) { print substr( \$( driveAt ), 6, 8 ) ; exit } }"
+				| LC_ALL=C awk "{ for ( driveAt = 1 ; driveAt <= NF ; driveAt++ ) if ( index( \$( driveAt ), \"kept=\" ) == 1 ) { print substr( \$( driveAt ), 6, 8 ) ; exit ; } }"
 		}
 		drivePointer(){ ## -- the kept duty session as the tooling stored it, its own line
 			local driveLine=""

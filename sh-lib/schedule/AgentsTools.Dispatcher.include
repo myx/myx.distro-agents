@@ -36,7 +36,7 @@ AgentsToolsDispatcherKinds(){ ## the list's rows, as text
 	local kindsKind kindsSession kindsSpawn kindsRest kindsRecord kindsRoutine kindsFile kindsKnown="" kindsOf kindsDone=$'\n' kindsAll=$'\n'
 	while IFS=$'\t' read -r kindsKind kindsSession kindsSpawn kindsRest ; do
 		[ "$kindsKind" = "run" ] || continue
-		case "$kindsAll" in *$'\n'"$kindsSession"$'\n'*) ;; *) kindsAll="$kindsAll$kindsSession"$'\n' ;; esac
+		kindsAll="$kindsAll$kindsSession"$'\n'
 		case "$kindsDone" in *$'\n'"$kindsSession"$'\n'*) continue ;; esac
 		kindsRecord="$( AgentsToolsSpawnRecord "$kindsSpawn" < /dev/null )"
 		[ -n "$kindsRecord" ] || continue
@@ -56,6 +56,7 @@ AgentsToolsDispatcherKinds(){ ## the list's rows, as text
 		kindsDone="$kindsDone$kindsSession"$'\n'
 		printf '%s\t%s\n' "$kindsSession" "$kindsOf"
 	done <<< "$1"
+	kindsAll="$( printf '%s\n' "$kindsAll" | LC_ALL=C awk 'NF && ! seen[$0]++ { print ; }' 2> /dev/null )"
 	## A session none of whose runs records a routine is an ad-hoc start.
 	while IFS= read -r kindsSession ; do
 		[ -n "$kindsSession" ] || continue

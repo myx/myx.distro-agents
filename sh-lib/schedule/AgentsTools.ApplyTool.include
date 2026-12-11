@@ -19,9 +19,9 @@ DistroAgentsTestingApplyFloor(){ ## repository, scratch, the refusal's own next 
 					"$applyFloorShell" -n "$floorScratch/source/$applyFloorFile" 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
 				;; esac
 				## A staged shell file adds no path written by hand under the system temp folder and no in-place sed with no backup suffix, comments left out.
-				case "$applyFloorFile" in *.sh|*.bash|*.include) [ -z "$( awk '{ fileAt = ( FILENAME == ARGV[1] ) ? 1 : 2 ; lineText = $0 ; sub( /(^|[[:space:]])#.*/, "", lineText ) ; if ( lineText ~ /\/tm[p]\// ) tmpCount[fileAt]++ ; if ( lineText ~ /sed[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-i([[:space:]]|$)/ ) sedCount[fileAt]++ ; } END { if ( tmpCount[1] > tmpCount[2] || sedCount[1] > sedCount[2] ) print "added" ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )" ] || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
+				case "$applyFloorFile" in *.sh|*.bash|*.include) [ -z "$( LC_ALL=C awk '{ fileAt = ( FILENAME == ARGV[1] ) ? 1 : 2 ; lineText = $0 ; sub( /(^|[[:space:]])#.*/, "", lineText ) ; if ( lineText ~ /\/tm[p]\// ) tmpCount[fileAt]++ ; if ( lineText ~ /sed[[:space:]]+(-[^[:space:]]+[[:space:]]+)*-i([[:space:]]|$)/ ) sedCount[fileAt]++ ; } END { if ( tmpCount[1] > tmpCount[2] || sedCount[1] > sedCount[2] ) print "added" ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )" ] || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n' ;; esac
 				case "$applyFloorFile" in *.awk)
-					applyFloorAwk="$( awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )"
+					applyFloorAwk="$( LC_ALL=C awk 'FNR == 1 { fileAt++ ; } { lineText = $0 ; gsub( /"([^"\\]|\\.)*"/, "", lineText ) ; sub( /#.*/, "", lineText ) ; if ( lineText ~ /[^;{}[:space:]][[:space:]]*}/ ) hitCount[fileAt]++ ; } END { print hitCount[1] + 0, hitCount[2] + 0 ; }' "$floorScratch/source/$applyFloorFile" "$applyFloorBase" )"
 					[ "${applyFloorAwk% *}" -le "${applyFloorAwk#* }" ] 2> /dev/null || applyFloorBroken="$applyFloorBroken$applyFloorFile"$'\n'
 				;; esac
 			done < "$floorScratch/changed-files.txt"
@@ -255,7 +255,7 @@ DistroAgentsTestingApplyPathRefused(){ ## repository, scratch, <namespace>/<pack
 ## The faults of renames.txt (`<old><TAB><new>`) and removals.txt, each printed; rc 0 where there is one.
 DistroAgentsTestingApplyListsRefused(){ ## scratch, the list files there are
 	[ $# -gt 1 ] || return 1
-	APPLY_CHANGED="$1/changed-files.txt" awk -F'\t' -v isDarwin="$( [ "$( uname -s )" = Darwin ] && printf 1 )" '
+	APPLY_CHANGED="$1/changed-files.txt" LC_ALL=C awk -F'\t' -v isDarwin="$( [ "$( uname -s )" = Darwin ] && printf 1 )" '
 		BEGIN { changedFile = ENVIRON["APPLY_CHANGED"] ; while ( ( getline listedLine < changedFile ) > 0 ) isListed[listedLine] = 1 ; }
 		FILENAME ~ /renames\.txt$/ && $0 != "" {
 			if ( NF != 2 || $1 == "" || $2 == "" ) { print "REFUSED: renames.txt: not <old><TAB><new>: " $0 ; hasBad = 1 ; next ; }

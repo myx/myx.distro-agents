@@ -51,7 +51,7 @@ printf '%s\n' \
 	'slack:C0RIGTEAM1:1794217008.000001	<@UOTHERRIG> a mention of somebody else	' \
 	'slack:C0RIGTEAM1:1794217009.000001	@another-member names another member	' \
 	> "$rigCorpus" || rigRefuse "the corpus could not be written"
-## What the rule answers for that corpus, one answer a row: every clause keeps its own row, and the last three rows are turned away.
+## What the rule answers for that corpus, one answer a row: every clause keeps its own row, and row 1 with the last two are turned away.
 rigWant="0 1 1 1 1 1 1 1 0 0"
 ## The verdict program is a file, because `awk -f` takes no inline program beside it: a program given as an operand would be read
 ## as one more input file, and awk would print nothing at all.
@@ -63,9 +63,27 @@ rigAwk="$( awk -F'\t' -v member="$rigMember" -v memberId="$rigMemberId" \
 rigAssert "owedAddressed, row by row" "${rigAwk% }" "$rigWant"
 
 echo "-- 2. the pick answers the same corpus the same way --"
-## One row in the store at a time, so the pick's answer is about that row alone. Every row carries the same old epoch, so no filter but
+## The pick's rule is a shell restatement of the awk rule, so its own red is the restatement broken by one clause: the same copy of
+## the include with only the `*_<member>_*` clause dropped. A second package carries that copy, and the pick loads it here.
+rigChangePackage="$rigTmp/package"
+mkdir -p "$rigChangePackage/sh-lib/member" || rigRefuse "the changed package could not be stood up"
+LC_ALL=C awk '
+	BEGIN { drop = "|*\"*_${2:-}_*\"*" ; }
+	{ line = $0 ; }
+	index( line, drop ) > 0 { at = index( line, drop ) ; print substr( line, 1, at - 1 ) substr( line, at + length( drop ) ) ; next ; }
+	{ print line ; }
+' "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" > "$rigChangePackage/sh-lib/member/AgentsTools.OwedReplies.include" \
+	|| rigRefuse "the changed copy could not be written"
+## Where the tree still holds the clause, the copy must differ from it, or the red case was never built. A tree that already lacks
+## the clause gives a copy of the same text, and the assertion below is then red on the tree itself.
+if LC_ALL=C grep -q -F -- '*_${2:-}_*' "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" ; then
+	cmp -s "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" "$rigChangePackage/sh-lib/member/AgentsTools.OwedReplies.include" \
+		&& rigRefuse "the changed copy is the same text, so the red case was never built"
+fi
+## One row in the store at a time, so each pick's answer is about that row alone. Every row carries the same old epoch, so no filter but
 ## the rule decides, and the store is written whole each turn.
 rigPick=""
+rigPickChanged=""
 while IFS=$'\t' read -r rigAddress rigText rigOwn ; do
 	if [ -z "$rigOwn" ] ; then
 		printf '%s\t%s\t%s\t%s\n' 1794216000 "$rigAddress" UPERSON01 "$rigText" > "$rigStore" || rigRefuse "the store could not be written"
@@ -78,12 +96,21 @@ while IFS=$'\t' read -r rigAddress rigText rigOwn ; do
 	else
 		rigPick="$rigPick 0"
 	fi
+	if ( . "$rigChangePackage/sh-lib/member/AgentsTools.OwedReplies.include" || exit 1 ; AgentsToolsOwedRepliesNewest rigPicked "$rigMember" 2> /dev/null ) ; then
+		rigPickChanged="$rigPickChanged 1"
+	else
+		rigPickChanged="$rigPickChanged 0"
+	fi
 done < "$rigCorpus"
 rigAssert "the pick of a place to answer, row by row" "${rigPick# }" "$rigWant"
 
 echo "-- 3. control: the corpus spans both answers, so a constant either side cannot pass --"
 rigAssert "the rule keeps a row and turns a row away" \
 	"$( printf '%s\n' $rigWant | LC_ALL=C sort -u | tr '\n' ' ' )" "0 1 "
+
+echo "-- 4. red: the pick with the header clause dropped answers one row the other way --"
+rigRowDiff="$( set -- $rigPick ; rigAt=0 ; for rigGot in $rigPickChanged ; do rigAt=$(( rigAt + 1 )) ; [ "$1" = "$rigGot" ] || printf '%s ' "$rigAt" ; shift ; done )"
+rigAssert "the header clause is load-bearing: its row answers otherwise without it" "${rigRowDiff% }" "3"
 
 printf '%s: %s passed, %s failed\n' "${0##*/}" "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]
