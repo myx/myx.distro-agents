@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 
 ## AgentsTools.OpManagerSessionTranscriptRead.include -- the operation `--manager-session-transcript-read`, sourced by AgentsTools.ManagerSession.include with the operation's arguments.
 ## What one run, or every run of one session, did: the lines the tracking thread of the
@@ -46,6 +45,7 @@ type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 			echo "⛔ ERROR: $MDSC_CMD $transcriptOp: syntax is $transcriptSyntax, got no --session-id" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 		AgentsToolsManagerSessionScope "$transcriptOp" "$transcriptId" "$transcriptOwn" || { set +e ; return 1 ; }
 		type AgentsTranscriptBase > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 		type AgentsSessionLogInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"

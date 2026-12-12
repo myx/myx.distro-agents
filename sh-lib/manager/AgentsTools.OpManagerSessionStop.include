@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-type AgentsToolsManagerConsoleMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include"
 
 ## AgentsTools.OpManagerSessionStop.include -- the operation `--manager-session-stop`, sourced by AgentsTools.ManagerSession.include with the operation's arguments.
 ## The paused state of a session or of one run of it. `--manager-session-pause` writes
@@ -37,6 +36,7 @@ type AgentsToolsManagerConsoleMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx
 			echo "⛔ ERROR: $MDSC_CMD $stopOp: syntax is $stopSyntax, got no --session-id" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$stopId" "the session id" "$stopOp" || { set +e ; return 1 ; }
 		stopBy="$( AgentsToolsManagerConsoleMember 2> /dev/null )" || stopBy="console"
 		type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"

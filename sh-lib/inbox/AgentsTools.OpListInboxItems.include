@@ -27,6 +27,7 @@
 		esac
 		listMember="${listOf:-$listMember}"
 		[ -n "$listMember" ] || { echo "⛔ ERROR: $MDSC_CMD --list-inbox-items: whose inbox is not known: give --team-member or --of" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$listMember" "<member>" list-inbox-items || { set +e ; return 1 ; }
 		[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --list-inbox-items: MDAT_DATA_ROOT is not set" >&2 ; set +e ; return 1 ; }
 		type AgentsToolsInboxFolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"

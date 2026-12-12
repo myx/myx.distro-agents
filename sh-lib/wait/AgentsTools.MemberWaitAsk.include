@@ -6,8 +6,6 @@
 ## Sourced by --wait-for-input for a source of its kind, and by a caller that needs one probe of it.
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.include.
 ##
-type AgentsWaitOwnFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
-type AgentsWaitProbeSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
 ## The conversation of an ask that is one top-level post of a direct conversation, read for what its person typed there after the floor, appended to the ask's rendering
 ## in the form of a thread's answers. The escalation reader does the same (AgentsToolsEscalationAskDirect): a reply typed in the conversation is no reply to the post, so no
@@ -44,6 +42,7 @@ AgentsWaitAskDirectRead(){ ## member, record file, channel, floor, addressees, a
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	[ "$7" != bot ] || directBotFlag=--identity-bot
 	AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$1" "$3" --oldest "${9:-$4}" $directBotFlag > "$8.direct" 2> /dev/null || return 1
+	type AgentsWaitOwnFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	AgentsWaitOwnFile "$8.direct" || return 1
 	awk 'NR == 1 && /^## target=/ { next ; } { print ; }' "$8.direct" \
 		| LC_ALL=C awk -v rootTs="${9:-$4}" -v askingUsers="$6" -v fromUsers="$5" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" \
@@ -81,6 +80,7 @@ AgentsWaitProbeAsk(){
 	local probeStatus="" probeChannel="" probeTs="" probeThreadTs="" probeAddressees="" probeFollow=""
 	local probeAsking="" probeRevision="" probeKind="" probeSelect="" probeIdentity=""
 	local probeBySession="" probeByOperation="" probeUnread="" probeContactMember="" probeReadMember="" probeUnseen="" probeWant="" probeSkipped="" probeMarkIdentity="" probeMarkReader="" probeMarkThread="" probeMarkAt="" probeWho="" probeAsBot=false probeFieldName probeFieldValue
+	type AgentsWaitAskRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	AgentsWaitAskRecordInto probeRecord "$probeTarget"
 	[ -f "$probeRecord" ] || return 2
 	while IFS= read -r probeLine ; do
@@ -145,15 +145,18 @@ AgentsWaitProbeAsk(){
 		if [ -n "$probeSkipped" ] ; then
 			probeUnread=1
 		elif [ "$probeKind" = "proposal" ] && [ -n "$probeRevision" ] && [ -z "$probeFollow" ] ; then
+			type AgentsWaitProbeSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeTs" "$probeOut.root" "$probeAddressees" "false" "$probeAsking" "" "$probeAsBot" || probeUnread=$?
 			[ -n "$probeUnread" ] || LC_ALL=C awk -v sinceTs="$probeRevision" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswersSince.awk" \
 				< "$probeOut.root" > "$probeOut" 2> /dev/null || probeUnread=1
 		elif [ -n "$probeFollow" ] ; then
 			## An answered ask is read from its question, whose poster never answers it, and only what came after its follow floor is kept: the floor is no question.
+			type AgentsWaitProbeSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeTs" "$probeOut.root" "$probeAddressees" "false" "$probeAsking" "$probeAlso" "$probeAsBot" || probeUnread=$?
 			[ -n "$probeUnread" ] || LC_ALL=C awk -v sinceTs="$probeFollow" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswersSince.awk" \
 				< "$probeOut.root" > "$probeOut" 2> /dev/null || probeUnread=1
 		else
+			type AgentsWaitProbeSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "${probeFollow:-${probeRevision:-$probeTs}}" "$probeOut" "$probeAddressees" "false" "$probeAsking" "$probeAlso" "$probeAsBot" || probeUnread=$?
 		fi
 		## The first refusal is said once in the wait's result and kept beside the record. A refusal again, of an open ask after the hour, only moves the mark; a read that now succeeds takes it away.

@@ -2,9 +2,6 @@
 # ^^^ for syntax checking in the editor only
 
 ## The CheckList append, sourced by AgentsHarnessToolCheckList: the items of append go, pending, to the list of the member named in the session named, a session the caller is the parent of, or to the caller's own list. Nothing on a list is changed.
-type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
-type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 local appendMember="${harnessArgV_member:-}" appendSession="${harnessArgV_session:-}" appendCount appendIndex=0 appendItems="" appendRecord appendList appendFolder appendOwn="" appendAdded appendDueText appendDueAt
 if AgentsHarnessArgFind todos.__count ; then
 	printf 'ERROR: append adds to a list and takes no todos, which replace your own: give one or the other. Nothing was written.\n' ; return 0
@@ -39,7 +36,9 @@ if [ -z "$appendSession" ] || [ "$appendSession" = "$harnessCheckListSession" ] 
 	fi
 	appendFolder="$harnessCheckListFolder" appendOwn=own
 else
+	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	AgentsHarnessBareName "$appendSession" || { printf 'ERROR: session is no bare session id. Nothing was written.\n' ; return 0 ; }
+	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto appendRecord "$appendSession" || :
 	if [ -z "$appendRecord" ] ; then
 		printf 'ERROR: no session %s is known here. Nothing was written.\n' "$( AgentsHarnessTruncateArg "$appendSession" )" ; return 0
@@ -50,6 +49,7 @@ else
 	if [ "$( AgentsHarnessDispatchField "$appendRecord" owner )" != "$appendMember" ] ; then
 		printf 'ERROR: %s is not the executor of session %s, whose list takes the parent’s items. Nothing was written.\n' "$( AgentsHarnessTruncateArg "$appendMember" )" "$appendSession" ; return 0
 	fi
+	type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
 	AgentsSessionChecklistFileInto appendList "$appendSession" "$appendMember" || { printf 'ERROR: the checklist of %s in session %s has no place to be kept. Nothing was written.\n' "$( AgentsHarnessTruncateArg "$appendMember" )" "$appendSession" ; return 0 ; }
 	appendFolder="${appendList%/*}"
 fi

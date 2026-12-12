@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 
 ## AgentsTools.OpManagerSessionList.include -- the operation `--manager-session-list`, sourced by AgentsTools.ManagerSession.include with the operation's arguments.
 ## The sessions of this workspace, each with its runs, then one row of counters: TAB-separated
@@ -17,6 +16,7 @@ type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.d
 				;;
 			esac
 		done
+		type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 		AgentsToolsManagerSessionRows "$listOp" "$listActive" || { set +e ; return 1 ; }
 		local viewLock=""
 		## THE LIST OF THE SESSIONS ASKS FOR THE SCHEDULE: the screen reads it on every refresh, so a live thread costs one read of its lock and one kill -0, no fork and no load.

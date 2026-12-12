@@ -105,6 +105,7 @@ case "$1" in
 			fi
 		fi
 		if [ "$fwdRestKind" = stub ] ; then
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$actingMember" "<team-member>" "$fwdOp" || { set +e ; return 1 ; }
 			case "$actingMember" in
 				client-*) ;;

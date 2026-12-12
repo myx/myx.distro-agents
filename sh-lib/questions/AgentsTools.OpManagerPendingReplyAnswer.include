@@ -31,17 +31,21 @@
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> <request-id> <verdict> [text]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$answerMember" "<team-member>" escalation-answer || { set +e ; return 1 ; }
 		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 		AgentsToolsActingMemberCheck "$answerMember" "${answerOp#--}" || { set +e ; return 1 ; }
 		answerFile="$( AgentsToolsEscalationRecord "$answerId" )" || { set +e ; return 1 ; }
 		## A request for the authority is answered by whom it asks, and its answer acts on what it asked for.
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		if [ -n "$( AgentsToolsEscalationField "$answerFile" request-of )" ] ; then
 			AgentsToolsAuthorityRequestAnswer "$answerFile" "$answerVerdict" || { set +e ; return 1 ; }
 			return 0
 		fi
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		answerKind="$( AgentsToolsEscalationField "$answerFile" kind )"
 		answerOwner="$( AgentsToolsEscalationField "$answerFile" owner )"
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		answerTo="$( AgentsToolsEscalationField "$answerFile" address-to )"
 		## Only the member the question was addressed to answers it, an executor of the routine it
 		## was addressed to, or the coordinator on its behalf, and never the one who asked.
@@ -79,16 +83,19 @@
 				set +e ; return 1
 			fi
 		fi
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		answerPinned="$( AgentsToolsEscalationField "$answerFile" answerer-session )"
 		if [ -z "$answerConsole" ] && [ -n "$answerPinned" ] && [ "$answerPinned" != "$answerSession" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $answerId may be answered only from session $answerPinned, and this caller is session $answerSession; it stays open" >&2
 			set +e ; return 1
 		fi
 		## Its own session, if it is also the asking session, is the asker answering itself.
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		if [ "$answerSession" = "$( AgentsToolsEscalationField "$answerFile" session-id )" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $answerId was asked from this same session $answerSession, so it cannot be answered from it; it stays open" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		if [ "$( AgentsToolsEscalationField "$answerFile" status )" != "reply-pending" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $answerId is not open, so it takes no answer" >&2
 			set +e ; return 1
@@ -116,6 +123,7 @@
 		## The verdict is checked first, so a wrong one is refused as one; then the authority.
 		if [ -z "$answerConsole" ] && [ "$answerMember" != "$answerAddressee" ] ; then
 			local answerAsker="" answerAskerRecord=""
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			answerAsker="$( AgentsToolsEscalationField "$answerFile" session-id )"
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			AgentsSessionRunRecordInto answerAskerRecord "$answerAsker" || :

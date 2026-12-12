@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 
 ## AgentsTools.OpManagerSessionControlStart.include -- the operation `--manager-session-control-start`, sourced by AgentsTools.ManagerSession.include with the operation's arguments.
 ## The control thread of one session started where it does not live, or, with --all, of
@@ -53,6 +52,7 @@ type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 				echo "⛔ ERROR: $MDSC_CMD $controlOp: the sessions registry could not be rebuilt in $MMDAPP/.local/agents -- nothing was started" >&2
 				set +e ; return 1
 			fi
+			type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 			AgentsToolsManagerSessionScope "$controlOp" "$controlId" "" "nothing was started" || { set +e ; return 1 ; }
 			controlSession="$scopeSession"
 			controlAnswer="$( printf '%s\n' "$controlSession" | AgentsToolsSessionControlLive )" || :

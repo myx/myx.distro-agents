@@ -2,12 +2,11 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ManagerPlaceMembers.include -- THE MEMBERS THAT BELONG TO A WORKSPACE, as the console shows them (F11.10 of the refactorings epic): moved whole from
+## AgentsTools.ManagerPlaceMembers.include -- THE MEMBERS THAT BELONG TO A WORKSPACE, as the console shows them: moved whole from
 ## LocalTools.ManagerPlace.include (myx.distro-.local), which sources it for the read of a place, and sourced by the reader of the agents block of `Workspace (System)`
 ## (AgentsTools.ManagerWorkspace.include), so the two read the members of a workspace by one function.
 ##
 
-type LocalToolsManagerField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerField.include"
 
 ## THE MEMBERS THAT BELONG TO A WORKSPACE, a `member` row each, by the one fact the tooling
 ## has of where a member belongs: the machine's registry of members
@@ -53,6 +52,7 @@ AgentsToolsManagerPlaceMembers(){ ## the path of the place, its state
 	' "${HOME:-}/.agents/magic-team/members.registry" "${HOME:-}/.agents/magic-team/members.registry" 2> /dev/null )" || membersRows=""
 	[ -z "$membersRows" ] || printf '%s\n' "$membersRows"
 	[ "$2" = "present" ] || return 0
+	type LocalToolsManagerField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerField.include"
 	for membersFolder in "${1%/}/.local/agents/members"/*/ ; do
 		[ -d "$membersFolder" ] || continue
 		membersFolder="${membersFolder%/}" ; membersName="${membersFolder##*/}"

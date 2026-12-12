@@ -42,6 +42,7 @@ case "$1" in
 			;;
 		esac
 
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$newName" "<new-bare-name>" item-rename || { set +e ; return 1 ; }
 
 		[ -n "${MDAT_DATA_ROOT:-}" ] || {

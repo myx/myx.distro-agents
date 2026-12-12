@@ -82,6 +82,7 @@ case "$1" in
 				;;
 			esac
 		done
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$callingMember" "<team-member>" team-data-reflection-sweep || { set +e ; return 1 ; }
 		[ -n "${MDAT_DATA_ROOT:-}" ] || {
 			echo "$MDSC_CMD: team-data-reflection-sweep: ⛔ ERROR: MDAT_DATA_ROOT is not set" >&2

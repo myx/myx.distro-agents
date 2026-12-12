@@ -7,7 +7,7 @@
 ## The apply sources it, and so does any other operation that takes a lane in: an edit after the review changes the diff, so it needs a new review.
 ##
 local applyDiff applyReview
-type DistroAgentsTestingApplyDiff > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyDiff.include" || return 1
+type DistroAgentsTestingApplyDiff > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyDiff.include"
 applyDiff="$( DistroAgentsTestingApplyDiff "$applyScratch" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool: the diff of $applyScratch could not be made" >&2 ; return 1 ; }
 [ -f "$applyScratch/review.txt" ] || { echo "⛔ APPLY REFUSED: no review of this diff: run --apply-tool review --scratch $applyScratch first" >&2 ; return 4 ; }
 applyReview="$( < "$applyScratch/review.txt" )"

@@ -5,7 +5,6 @@
 
 
 ## A member's own mailbox is read by the side of the call (AgentsToolsCommsOwnSideCheck).
-type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 
 AgentsToolsCommsEmailMarkSeen(){ ## <team-member> <uid>
 	local MDSC_CMD='DistroAgentsTools'
@@ -25,6 +24,7 @@ AgentsToolsCommsEmailMarkSeen(){ ## <team-member> <uid>
 			AgentsToolsSlackMemberPresent "$memberName" --email-mark-seen || { set +e ; return 1 ; }
 		;;
 	esac
+	type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	AgentsToolsCommsOwnSideCheck "$memberName" mail email-mark-seen || { set +e ; return 1 ; }
 	local mailUid="$1"
 	shift || :
@@ -105,6 +105,7 @@ case "$1" in
 					AgentsToolsSlackMemberPresent "$memberName" --email-check || { set +e ; return 1 ; }
 				;;
 			esac
+			type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-check || { set +e ; return 1 ; }
 			local imapHost imapUser imapPass
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
@@ -152,6 +153,7 @@ case "$1" in
 					AgentsToolsSlackMemberPresent "$memberName" --email-read || { set +e ; return 1 ; }
 				;;
 			esac
+			type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-read || { set +e ; return 1 ; }
 			local mailUid="$1"
 			shift || :
@@ -251,6 +253,7 @@ case "$1" in
 					AgentsToolsSlackMemberPresent "$memberName" --email-send || { set +e ; return 1 ; }
 				;;
 			esac
+			type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-send || { set +e ; return 1 ; }
 			local mailRecipients mailSubject bodyLines argState="recipients" ccRecipients="" bodyFromStdin="false" bodyFromFile="false" inReplyTo="" textGroup="" mailFormat="markdown"
 			local textPartBody="" htmlPartBody="" markdownAwk="" htmlRenderer=""

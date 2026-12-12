@@ -45,6 +45,7 @@
 		echo "⛔ ERROR: $MDSC_CMD --intern-op-doc-comments-input-scan: syntax is <team-member> [--page-id <page-id>]... -- <team-member> required" >&2
 		set +e ; return 1
 	fi
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$docBy" "<team-member>" doc-comments-input-scan || { set +e ; return 1 ; }
 
 	## NO PAGE IS A REFUSAL, never an empty result: a scan with no page to read would look exactly like an estate

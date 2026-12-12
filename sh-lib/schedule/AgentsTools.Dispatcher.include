@@ -14,7 +14,6 @@
 ## The predecessor question is decided from the spawn records, which are the run history.
 ##
 
-type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 
 ## The manager's functions of the runs, loaded for their definitions only, as the dashboard and the pending replies
 ## load them: the include's own case answers the word given with an error, which is not wanted here. rc 1 where
@@ -46,6 +45,7 @@ AgentsToolsDispatcherKinds(){ ## the list's rows, as text
 			*$'\n'"$kindsRoutine"$'\t'*) kindsOf="${kindsKnown#*$'\n'"$kindsRoutine"$'\t'}" ; kindsOf="${kindsOf%%$'\n'*}" ;;
 			*)
 				kindsOf="-"
+				type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 				if kindsFile="$( AgentsToolsSpawnRoutineResolve "$kindsRoutine" 2> /dev/null )" ; then
 					kindsOf="$( AgentsToolsSpawnRoutineKindOwn "$kindsFile" )"
 					[ -n "$kindsOf" ] || kindsOf="-"

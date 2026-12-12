@@ -7,7 +7,6 @@
 ## dot-sourced for $1/$@/$MDSC_CMD. Rationale and mechanism: myx.distro-agents/MAGIC.md.
 ##
 
-type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 
 case "$1" in
 
@@ -30,6 +29,7 @@ case "$1" in
 					## Same routine-* carve-out as the sibling arms.
 				;;
 				*)
+					type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 					AgentsToolsSlackMemberPresent "$memberName" --slack-delete-message || { set +e ; return 1 ; }
 				;;
 			esac
@@ -76,29 +76,29 @@ case "$1" in
 			## needs a real sink. One for the whole run, not one per target.
 			## Its own, by mktemp and never by $$, which every subshell of one shell shares.
 			local diagFile
-			mkdir -p "$MMDAPP/.local/temp" && diagFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-delete-diag.XXXXXX" )" || { set +e ; return 1 ; }
+			mkdir -p "$MMDAPP/.local/temp" && diagFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-delete-diagText.XXXXXX" )" || { set +e ; return 1 ; }
 			chmod 600 "$diagFile"
 			local deleteTotal="${#deleteTargets[@]}" deleteDone=0 deleteFailed=0
 			local oneTarget
 			for oneTarget in ${deleteTargets[@]+"${deleteTargets[@]}"} ; do
-				local resolved rc channel threadTs
-				rc=0
+				local resolvedLine resolveRc slackChannel threadTs
+				resolveRc=0
 				type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-				resolved="$( DistroAgentsToolsResolveTarget "$oneTarget" "$memberName" )" || rc=$?
-				if [ "$rc" != "0" ] ; then
+				resolvedLine="$( DistroAgentsToolsResolveTarget "$oneTarget" "$memberName" )" || resolveRc=$?
+				if [ "$resolveRc" != "0" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
 					printf '%s\n' DELETE_STATE=unresolvable-target
 					## A session address that names nowhere: the resolver's own line, why and what to pass instead.
-					[ "$rc" != "3" ] || echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: $resolved Nothing was deleted for this target; the remaining targets are still attempted." >&2
-					[ "$rc" = "3" ] || echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: could not resolve target '$oneTarget' -- pass <channel>:<ts>. Nothing was deleted for this target; the remaining targets are still attempted." >&2
+					[ "$resolveRc" != "3" ] || echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: $resolvedLine Nothing was deleted for this target; the remaining targets are still attempted." >&2
+					[ "$resolveRc" = "3" ] || echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: could not resolve target '$oneTarget' -- pass <channel>:<ts>. Nothing was deleted for this target; the remaining targets are still attempted." >&2
 					deleteFailed=$(( deleteFailed + 1 ))
 					continue
 				fi
 				type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
-				DistroAgentsToolsResolvedField channel "$resolved" CHANNEL
+				DistroAgentsToolsResolvedField slackChannel "$resolvedLine" CHANNEL
 				local targetUserId=""
-				DistroAgentsToolsResolvedField targetUserId "$resolved" USER_ID
-				DistroAgentsToolsResolvedField threadTs "$resolved" THREAD_TS
+				DistroAgentsToolsResolvedField targetUserId "$resolvedLine" USER_ID
+				DistroAgentsToolsResolvedField threadTs "$resolvedLine" THREAD_TS
 				if [ -z "$threadTs" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
 					printf '%s\n' DELETE_STATE=no-message-ts
@@ -112,18 +112,18 @@ case "$1" in
 				## The store answers the first, through its own reader, and no second reader of it is made.
 				type AgentsToolsPendingReplyOpenAt > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 				local openAsk=""
-				openAsk="$( AgentsToolsPendingReplyOpenAt "$channel" "$threadTs" )" || :
+				openAsk="$( AgentsToolsPendingReplyOpenAt "$slackChannel" "$threadTs" )" || :
 				if [ -n "$openAsk" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
 					printf '%s\n' DELETE_STATE=refused-open-ask
-					echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: REFUSED FOR $channel:$threadTs -- it is the question of open ask $openAsk, which is still waiting for its answer. Close the ask first with --settle-pending-reply $openAsk --reason <text> --withdraw, or leave the message. Nothing was deleted for this target; the remaining targets are still attempted." >&2
+					echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: REFUSED FOR $slackChannel:$threadTs -- it is the question of open ask $openAsk, which is still waiting for its answer. Close the ask first with --settle-pending-reply $openAsk --reason <text> --withdraw, or leave the message. Nothing was deleted for this target; the remaining targets are still attempted." >&2
 					deleteFailed=$(( deleteFailed + 1 ))
 					continue
 				fi
 				## The message's own reply count, read from Slack by the one call this family reads a
 				## single message with: conversations.replies anchored at the message's own ts. The
 				## JSON engine prints one row per message, its ts and its reply count.
-				local threadArgs=( "$memberName" --api conversations.replies --resolve-target "$channel" --form "ts=$threadTs" --form "oldest=$threadTs" --form "inclusive=true" --form "limit=1" --form "include_all_metadata=true" )
+				local threadArgs=( "$memberName" --api conversations.replies --resolve-target "$slackChannel" --form "ts=$threadTs" --form "oldest=$threadTs" --form "inclusive=true" --form "limit=1" --form "include_all_metadata=true" )
 				if [ "$identityAsBot" = "true" ] ; then
 					threadArgs+=( --identity bot )
 				fi
@@ -141,33 +141,33 @@ case "$1" in
 				if [ "$threadCallRc" != "0" ] || [ "$replyRc" != "0" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
 					printf '%s\n' DELETE_STATE=unverified-thread
-					echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: COULD NOT CHECK $channel:$threadTs -- the read of the message's own thread did not answer (call rc=$threadCallRc, read rc=$replyRc; the op's own diagnostic above says why). Nothing is known from this call about whether that message is an ask or has replies, and it was NOT deleted. This refusal stands so that no check which cannot reach its subject ever passes." >&2
+					echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: COULD NOT CHECK $slackChannel:$threadTs -- the read of the message's own thread did not answer (call rc=$threadCallRc, read rc=$replyRc; the op's own diagnostic above says why). Nothing is known from this call about whether that message is an ask or has replies, and it was NOT deleted. This refusal stands so that no check which cannot reach its subject ever passes." >&2
 					deleteFailed=$(( deleteFailed + 1 ))
 					continue
 				fi
 				if [ -n "$replyCount" ] && [ "$replyCount" != "0" ] ; then
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
 					printf '%s\n' DELETE_STATE=refused-has-replies
-					echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: REFUSED FOR $channel:$threadTs -- $replyCount replies stand in its thread, so it is a message somebody answered and its thread is part of the conversation. Nothing was deleted for this target; the remaining targets are still attempted." >&2
+					echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: REFUSED FOR $slackChannel:$threadTs -- $replyCount replies stand in its thread, so it is a message somebody answered and its thread is part of the conversation. Nothing was deleted for this target; the remaining targets are still attempted." >&2
 					deleteFailed=$(( deleteFailed + 1 ))
 					continue
 				fi
-				local opArgs=( "$memberName" --api chat.delete --resolve-target "$channel" --form "ts=$threadTs" )
+				local opArgs=( "$memberName" --api chat.delete --resolve-target "$slackChannel" --form "ts=$threadTs" )
 				if [ "$identityAsBot" = "true" ] ; then
 					opArgs+=( --identity bot )
 				fi
 				opArgs+=( --context "--slack-delete-message" )
-				echo "# $MDSC_CMD --slack-delete-message: chat.delete channel=$channel ts=$threadTs (acting member $memberName, target $(( deleteDone + deleteFailed + 1 )) of $deleteTotal)" >&2
-				local response callRc=0
-				response="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${opArgs[@]+"${opArgs[@]}"} 2> "$diagFile" )" || callRc=$?
-				local diag
+				echo "# $MDSC_CMD --slack-delete-message: chat.delete channel=$slackChannel ts=$threadTs (acting member $memberName, target $(( deleteDone + deleteFailed + 1 )) of $deleteTotal)" >&2
+				local slackResponse callRc=0
+				slackResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${opArgs[@]+"${opArgs[@]}"} 2> "$diagFile" )" || callRc=$?
+				local diagText
 				## Tested, so nothing between the file's creation and its removal can
 				## abort under `set -e` and leave it behind.
-				diag="$( < "$diagFile" )" || :
-				[ -z "$diag" ] || printf '%s\n' "$diag" >&2
+				diagText="$( < "$diagFile" )" || :
+				[ -z "$diagText" ] || printf '%s\n' "$diagText" >&2
 				if [ "$callRc" != "0" ] ; then
 					local actingIdentity=""
-					actingIdentity="$( sed -n '/^ACTING_IDENTITY=/{ s/^ACTING_IDENTITY=//p; q; }' <<< "$diag" )"
+					actingIdentity="$( sed -n '/^ACTING_IDENTITY=/{ s/^ACTING_IDENTITY=//p; q; }' <<< "$diagText" )"
 					local actingIdentityText="the identity this call ran under (named in the op's own diagnostic above)"
 					case "$actingIdentity" in
 						bot|user)
@@ -178,14 +178,14 @@ case "$1" in
 						;;
 					esac
 					printf 'DELETE_TARGET=%s\n' "$oneTarget"
-					case "$diag" in
+					case "$diagText" in
 						*cant_delete_message*|*message_not_found*)
 							printf '%s\n' DELETE_STATE=refused-on-authorship
-							echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: REFUSED FOR $channel:$threadTs -- Slack permits deleting only a message the acting identity itself authored, and this call acted as $memberName under $actingIdentityText. The message was NOT deleted and nothing about it changed. Slack's own code is in the diagnostic above: cant_delete_message means the message exists and belongs to a different identity; message_not_found means this identity cannot see a message with that ts at all (already deleted, wrong ts, or once again another identity's message). Retrying under the other identity is deliberately NOT attempted -- substituting an identity to make a destructive call succeed is the silent degrade this op family forbids. Decide which identity should own this deletion and ask for it explicitly with --identity-bot." >&2
+							echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: REFUSED FOR $slackChannel:$threadTs -- Slack permits deleting only a message the acting identity itself authored, and this call acted as $memberName under $actingIdentityText. The message was NOT deleted and nothing about it changed. Slack's own code is in the diagnostic above: cant_delete_message means the message exists and belongs to a different identity; message_not_found means this identity cannot see a message with that ts at all (already deleted, wrong ts, or once again another identity's message). Retrying under the other identity is deliberately NOT attempted -- substituting an identity to make a destructive call succeed is the silent degrade this op family forbids. Decide which identity should own this deletion and ask for it explicitly with --identity-bot." >&2
 						;;
 						*)
 							printf '%s\n' DELETE_STATE=could-not-call
-							echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: COULD NOT DELETE $channel:$threadTs -- the call did not complete (see the op's own diagnostic above). This is NOT an authorship refusal: nothing is known from this result about who authored that message, and the message was not deleted." >&2
+							echo "⛔ ERROR: $MDSC_CMD --slack-delete-message: COULD NOT DELETE $slackChannel:$threadTs -- the call did not complete (see the op's own diagnostic above). This is NOT an authorship refusal: nothing is known from this result about who authored that message, and the message was not deleted." >&2
 						;;
 					esac
 					deleteFailed=$(( deleteFailed + 1 ))
@@ -193,11 +193,11 @@ case "$1" in
 				fi
 				printf 'DELETE_TARGET=%s\n' "$oneTarget"
 				printf '%s\n' DELETE_STATE=deleted
-				printf '%s\n' "$response"
+				printf '%s\n' "$slackResponse"
 				deleteDone=$(( deleteDone + 1 ))
 				## One line to the acting run's transcript, and the event-track feed carries the same one.
 				type AgentsTranscriptEvent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
-				AgentsTranscriptEvent "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" NOTE "deleted message $channel:$threadTs" 4096 by "$memberName" 2> /dev/null || :
+				AgentsTranscriptEvent "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" NOTE "deleted message $slackChannel:$threadTs" 4096 by "$memberName" 2> /dev/null || :
 			done
 			rm -f "$diagFile"
 			echo "# $MDSC_CMD --slack-delete-message: $deleteDone of $deleteTotal target(s) deleted, $deleteFailed not deleted (acting member $memberName)" >&2

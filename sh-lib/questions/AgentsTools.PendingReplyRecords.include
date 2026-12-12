@@ -132,6 +132,7 @@ AgentsToolsPendingReplyOutlivesRun(){ ## record file
 ## The open ask a message stands on, if any: its pending id, empty where there is none. A message
 ## stands on an ask when it is that ask's question as first posted (`question-ts`), the version it
 ## was asked again as (`revision-ts`), or the parent of the thread it was posted in (`thread-ts`).
+type AgentsToolsPendingReplyFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 ## One pass over the open records the kept keys of the store name, their header fields taken as AgentsToolsPendingReplyFieldInto takes them.
 AgentsToolsPendingReplyOpenAt(){ ## channel, the message's ts
 	local atChannel="$1" atTs="$2" atStore="$MMDAPP/.local/agents/pending" atFile
@@ -252,6 +253,7 @@ AgentsToolsPendingReplyWholeFind(){ ## record file, pending id
 		[ "$wholeName" = "md" ] || replyWholeBeside="$replyWholeBeside$wholeName "
 	done
 	replyWholeBeside="${replyWholeBeside% }"
+	type AgentsToolsPendingReplyFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 	AgentsToolsPendingReplyFieldInto wholeSession "$1" session-id
 	AgentsToolsPendingReplyFieldInto wholeRefusal "$1" refusal-id
 	case "$wholeRefusal" in
@@ -264,6 +266,7 @@ AgentsToolsPendingReplyWholeFind(){ ## record file, pending id
 	case "$wholeSession" in
 		''|.|..|*/*) ;;
 		*)
+			type AgentsToolsPendingReplyFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 			AgentsToolsPendingReplyFieldInto wholeKind "$1" kind
 			[ "$wholeKind" != "change" ] || {
 				type AgentsChangeDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpChange.include"

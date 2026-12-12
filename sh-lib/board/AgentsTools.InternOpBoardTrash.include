@@ -29,6 +29,7 @@ case "$1" in
 			echo "$MDSC_CMD: board-trash: ⛔ ERROR: syntax is <team-member> <board-state> <item-name> [--context <caller-op>], or <team-member> --from-inbox:<member> <item-name> [--exclude-incoming] [--context <caller-op>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$callingMember" "<team-member>" board-trash || { set +e ; return 1 ; }
 
 		if [ "${1#--from-inbox:}" != "$1" ] ; then

@@ -7,7 +7,6 @@
 ## dot-sourced for $1/$@/$MDSC_CMD. Rationale and mechanism: myx.distro-agents/MAGIC.md.
 ##
 
-type AgentsToolsCommsSlackFileInfo > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpCommsSlackFileInfo.include"
 
 case "$1" in
 
@@ -116,6 +115,7 @@ case "$1" in
 			echo "# $MDSC_CMD --slack-file-fetch: reading metadata for $fetchFileId before fetching (expected size and type come from there)" >&2
 			## The metadata op's own diagnostic goes straight to stderr rather than
 			## through a capture.
+			type AgentsToolsCommsSlackFileInfo > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.InternOpCommsSlackFileInfo.include"
 			infoOut="$( AgentsToolsCommsSlackFileInfo "$memberName" "$fetchFileId" ${infoIdentityArgs[@]+"${infoIdentityArgs[@]}"} )" || infoRc=$?
 			case "$infoRc" in
 				0) ;;

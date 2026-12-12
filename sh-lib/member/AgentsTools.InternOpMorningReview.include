@@ -63,6 +63,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD $mrContext: syntax is <team-member>, no other arguments -- an input-scan reads all baseline-relevant items itself. SEE Skill magic-librarian/magic-librarian.morning-review.routine.md" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$mrMember" "<team-member>" morning-review-input-scan || { set +e ; return 1 ; }
 		## Run for one of the routine's executors alone: the stub that said so is gone, the spawner runs the scan.
 		case "$mrMember" in

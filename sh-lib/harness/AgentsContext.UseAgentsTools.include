@@ -47,7 +47,6 @@ if [ "$1" != "--agents-config-option" ] ; then
 	## Where it has none, the given root is kept: a workspace with no team data of its own refuses team-data writes by its mode, a
 	## supervisor's read of another rig is made under that rig's root, and a check's rig names its store this way. The resolution is two
 	## settings files read, no walk.
-type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 
 	case "${MDAT_DATA_ROOT:-}" in
 		*/.local/agents/team-data-root)

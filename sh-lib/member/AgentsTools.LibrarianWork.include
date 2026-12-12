@@ -143,7 +143,7 @@ AgentsToolsLibrarianSkillsetCore(){ ## op, team-member, pathname, producer, prod
 	upReason="$( AgentsToolsLibrarianPathCheck "$upPath" )" || { echo "$MDSC_CMD: ⛔ ERROR: $upOp: $upReason" >&2 ; return 1 ; }
 	AgentsToolsLibrarianCaller "$upOp" librarian > /dev/null || return 1
 	## learning: the librarian changes the skillset when learning is on, and offers proposals when it is not
-	case $'\n'"$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --current-flags 2> /dev/null )" in
+	case $'\n'"$( type DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --current-flags 2> /dev/null )" in
 		*$'\nlearning: yes'*) ;;
 		*)
 			echo "$MDSC_CMD: ⛔ ERROR: $upOp: learning is off, so the librarian offers proposals and changes no skillset file: file this change as an inquiry-* to magic-coordinator, its text labelled (draft), for the quorum of the file's maintainers (magic-team.armed.md); nothing was saved" >&2

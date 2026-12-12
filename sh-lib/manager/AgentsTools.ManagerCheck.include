@@ -32,7 +32,6 @@
 ## left the check's tree before the bound is not found.
 ##
 
-type AgentsToolsRunGroupLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 
 ## The domains the owner setup has, in the order their rows are printed.
 agentsManagerCheckDomains="claude copilot grok scaleway slack storage"
@@ -121,7 +120,8 @@ case "$1" in
 		for runName in $agentsManagerCheckDomains ; do
 			case " $runWanted " in *" $runName "*) ;; *) continue ;; esac
 			if [ -n "$runLocal" ] ; then case " $agentsManagerCheckReaching " in *" $runName "*) continue ;; esac ; fi
-			"$BASH" "$runTool" "--owner-setup-$runName" --check > "$runFolder/$runName.out" 2> /dev/null < /dev/null &
+			type DistroAgentsTools > /dev/null 2>&1 || . "$runTool"
+			DistroAgentsTools "--owner-setup-$runName" --check > "$runFolder/$runName.out" 2> /dev/null < /dev/null &
 			type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 			runKept="$( printf '%s\n' "$!" | AgentsToolsRunProcessesBegan 2> /dev/null )" || :
 			[ -z "$runKept" ] || runPids="$runPids $runName|${runKept%% *}|${runKept#* }"
@@ -140,6 +140,7 @@ case "$1" in
 				for runPid in $runAlive ; do
 					endName="${runPid%%|*}" ; endPid="${runPid#*|}" ; endBegan="${endPid%%|*} ${endPid#*|}" ; endPid="${endPid%%|*}"
 					: > "$runFolder/$endName.late"
+					type AgentsToolsRunGroupLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 					endFound="$( AgentsToolsRunGroupLeft "$endPid" "$endBegan" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 					[ -n "${endFound// /}" ] || continue
 					## Each with when it began, under the pid of its check, so that what is still there

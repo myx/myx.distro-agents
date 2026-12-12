@@ -34,6 +34,7 @@ case "$1" in
 						set +e ; return 1
 					fi
 					emitLabel="$2"
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 					AgentsToolsAssertBareName "$emitLabel" "<label>" remote-bootstrap-emit || { set +e ; return 1 ; }
 					shift 2
 				;;

@@ -9,7 +9,6 @@
 ## dot-sourced for $1/$@/$MDSC_CMD.
 ##
 
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 case "$1" in
 
 	--intern-op-routine-coworking-session-input-scan)
@@ -27,6 +26,7 @@ case "$1" in
 					set +e ; return 1
 				;;
 				*)
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 					AgentsToolsAssertBareName "$1" "<tracking-document>" routine-coworking-session-input-scan || { set +e ; return 1 ; }
 					local trackingDoc="$1"
 					case "$trackingDoc" in *.md) ;; *) trackingDoc="$trackingDoc.md" ;; esac
@@ -61,6 +61,7 @@ case "$1" in
 			scanNote="## no tracking document was named: this scan covers the session's own inbox only"
 		fi
 
+		type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		local allStates=( $agentsBoardStates )
 		local phaseAArgs=() s nameOne
 

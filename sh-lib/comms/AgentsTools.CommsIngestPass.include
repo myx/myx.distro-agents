@@ -114,7 +114,7 @@ AgentsCommsIngestPass(){ ## most (0 for no bound), the caller's epoch (optional)
 		## caller is the comms reader, whose own command line is that script, so a pass that could not read a source ended the
 		## reader it ran in, once every pass, and the reader's lifetime fell to the gap between starts.
 		passRc=0
-		{ passErrLines="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-comms-ingest --run "$passMember" "$passTarget" ${passBot:+--as-bot} --folder "$passPath" 2>&1 1>&3 3>&- )" || passRc=$? ; } 3>&1
+		{ passErrLines="$( type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-comms-ingest --run "$passMember" "$passTarget" ${passBot:+--as-bot} --folder "$passPath" 2>&1 1>&3 3>&- )" || passRc=$? ; } 3>&1
 		[ "$passRc" = 0 ] || passFailed=$(( passFailed + 1 ))
 		## The Slack client's per-call protocol lines reach the reader's log, this pass's stderr, only when the ingest failed; every other line always does.
 		[ -z "$passErrLines" ] || while IFS= read -r passErr ; do

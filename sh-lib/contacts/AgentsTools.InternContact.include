@@ -68,6 +68,7 @@ AgentsToolsContactAssertKnown(){ ## <team-member> --tool <bare-op-name, no leadi
 		echo "⛔ ERROR: $MDSC_CMD contact-assert-known: syntax is <team-member> --tool <bare-op-name, no leading --> --target <recipient> [--team <slack-team>] [--named-member <team-member>] [--message <text>]" >&2
 		set +e ; return 1
 	fi
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$assertMember" "<team-member>" contact-assert-known || { set +e ; return 1 ; }
 	AgentsToolsAssertBareName "$assertTool" "--tool" contact-assert-known || { set +e ; return 1 ; }
 

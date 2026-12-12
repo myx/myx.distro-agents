@@ -48,6 +48,7 @@
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <asking-member> --session-id <id> --refusal-id <id> [--reason <text>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$addMember" "<asking-member>" escalation-permission-add || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$addSession" "--session-id" escalation-permission-add || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$addRefusal" "--refusal-id" escalation-permission-add || { set +e ; return 1 ; }
@@ -78,14 +79,18 @@
 		type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 		while IFS= read -r addFile ; do
 			[ -n "$addFile" ] && [ -f "$addFile" ] || continue
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			[ "$( AgentsToolsEscalationField "$addFile" owner )" = "$addMember" ] && [ "$( AgentsToolsEscalationField "$addFile" session-id )" = "$addSession" ] || continue
 			[ "$( AgentsToolsEscalationField "$addFile" address-to )" = "human-owner" ] && [ "$( AgentsToolsEscalationField "$addFile" ask-identity )" = "bot" ] || continue
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			addTs="$( AgentsToolsEscalationField "$addFile" question-ts )"
 			[ -n "$addTs" ] || continue
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			[ -z "$( AgentsToolsEscalationField "$addFile" revision-ts )$( AgentsToolsEscalationField "$addFile" rerouted-from )$( AgentsToolsEscalationField "$addFile" forward-ts )" ] || continue
 			addKind="$( AgentsToolsEscalationField "$addFile" kind )"
 			case "$addKind" in
 				permission)
+					type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 					addLine="$( AgentsToolsEscalationField "$addFile" refusal-id )"
 					case "$addLine" in ''|*/*|.|..) continue ;; esac
 					AgentsSessionRefusalHeadersInto "$addSession" "$addLine" || continue
@@ -105,6 +110,7 @@
 				*) continue ;;
 			esac
 			[ -z "$addOpen" ] || [ "$addTs" \< "$addOpenTs" ] || continue
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			addOpen="$addFile" ; addOpenTs="$addTs" ; addOpenThread="$( AgentsToolsEscalationField "$addFile" thread-ts )" ; addOpenKind="$addKind"
 		done <<< "$( AgentsToolsPendingKeys files 'status: reply-pending' )"
 		if [ -z "$addOpen" ] ; then
@@ -114,13 +120,16 @@
 		fi
 		local addId="${addOpen##*/}" addChannel addAddressees addItem
 		addId="${addId%.md}"
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		addChannel="$( AgentsToolsEscalationField "$addOpen" channel )"
 		addAddressees="$( AgentsToolsEscalationField "$addOpen" addressees )"
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		addItem="$( AgentsToolsEscalationField "$addOpen" item )"
 		## What that prompt asks for now: its entries, the place and the purpose of each, and the
 		## refusal each came from. A single permission question holds one call, its own.
 		local addHave="" addPlaces="" addPurposes="" addRefusals="" addHeld="" addText addWhole=""
 		if [ "$addOpenKind" = "permission" ] ; then
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			addLine="$( AgentsToolsEscalationField "$addOpen" refusal-id )"
 			addHave="$( AgentsToolsEscalationSetEntry "$addSession" "$addLine" )" || :
 			if [ -z "$addHave" ] ; then
@@ -132,6 +141,7 @@
 			type AgentsToolsPermissionPlaceHint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 			addText="$( AgentsToolsPermissionPlaceHint "${addHave#*:}" )"
 			[ -z "$addText" ] || addPlaces="${addHave#*:}"$'\t'"$addText"$'\n'
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			addText="$( AgentsToolsTaskTextKept "$( AgentsToolsEscalationField "$addOpen" reason )" )"
 			[ -z "$addText" ] || addPurposes="${addHave#*:}"$'\t'"$addText"$'\n'
 			addHave="$addHave"$'\n'
@@ -202,6 +212,7 @@
 		fi
 		if [ -n "$addWhy" ] ; then
 			## Withdrawn by its asker meanwhile, it is put back as a post that takes no answer.
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			[ "$( AgentsToolsEscalationField "$addOpen" status )" != "withdrawn" ] || addText="$( AgentsToolsAskPostRecordFill closed "$addOpen" 2> /dev/null )" || :
 			[ "$( AgentsToolsEscalationField "$addOpen" status )" != "withdrawn" ] || [ -z "$addText" ] || addWas="$addText"
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
@@ -223,6 +234,7 @@
 			[ -z "$addOps" ] || addHead="$( LC_ALL=C awk -v opsFile="$addOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$addOpen" \
 				| awk '{ print ; } $0 == "---" && ++dashCount == 2 { exit ; }' )" || addHead=""
 			[ -z "$addOps" ] || rm -f "$addOps"
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			if [ -n "$addHead" ] && [ "$( AgentsToolsEscalationField "$addOpen" status )" = "reply-pending" ] && {
 				printf 'scope: session\n'
 				printf 'item: %s\n' "$addItem"
@@ -255,6 +267,7 @@
 		fi
 		AgentsToolsEscalationClaimGive
 		if [ -z "$addWritten" ] ; then
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			[ "$( AgentsToolsEscalationField "$addOpen" status )" != "withdrawn" ] || addText="$( AgentsToolsAskPostRecordFill closed "$addOpen" 2> /dev/null )" || :
 			[ "$( AgentsToolsEscalationField "$addOpen" status )" != "withdrawn" ] || [ -z "$addText" ] || addWas="$addText"
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"

@@ -200,10 +200,10 @@ if ! type AgentsToolsUndoKinds >/dev/null 2>&1 ; then
 					| "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool Write
 			;;
 			*:--agents-config-option)
-				"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$undoStepOp" $undoStepArg
+				{ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools "$undoStepOp" $undoStepArg ; }
 			;;
 			*)
-				"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$undoStepTool.fn.sh" "$undoStepOp" "$undoStepArg"
+				{ type "$undoStepTool" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$undoStepTool.fn.sh" ; "$undoStepTool" "$undoStepOp" "$undoStepArg" ; }
 			;;
 		esac
 	}

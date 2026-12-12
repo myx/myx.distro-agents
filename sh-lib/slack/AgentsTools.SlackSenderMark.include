@@ -6,7 +6,6 @@
 ## Applied by the one Slack call every read goes through (AgentsTools.CommsSlack.include, --intern-op-slack-call), and kept for a
 ## line-format input (`<ts> | <user> | ...`, the [sender: ...] mark of AgentsWaitSenderMark.awk).
 
-type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
 ## Every message a person wrote carries who that person is, from the contact store, in every Slack response as in the Wait
 ## (AgentsWaitSenderMark.awk, AgentsTools.MemberWaitResult.include). Without it a read hands over bare account ids, and a run names the author by

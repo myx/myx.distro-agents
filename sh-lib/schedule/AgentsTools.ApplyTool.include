@@ -218,7 +218,7 @@ DistroAgentsTestingApplyGrantRefused(){ ## absolute live path
 	AgentsToolsPermissionHolds "$grantMember" Write "$1" "$grantSession" > /dev/null && return 1
 	printf 'GRANT REFUSED: %s -- %s holds no grant for it\n' "$1" "$grantMember"
 	if [ -z "${testingApplyRefusalId:-}" ] ; then
-		grantOut="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-refusal-log "$grantMember" --session-id "$( AgentsToolsActingSession )" \
+		grantOut="$( type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-permission-refusal-log "$grantMember" --session-id "$( AgentsToolsActingSession )" \
 			--tool Write --target "$1" --reason "an apply of live paths this work holds no grant for" 2> /dev/null )" || grantOut=""
 		grantLine="${grantOut%%$'\n'*}"
 		case "$grantLine" in refusal-*) testingApplyRefusalId="$grantLine" ;; *) testingApplyRefusalId=none ;; esac

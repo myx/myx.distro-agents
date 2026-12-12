@@ -29,6 +29,7 @@
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraIUContext: syntax is --member <team-member> --issue-key <issue-key> [--fields-json <json>] [--update-json <json>] [--notify-users] [--assignee <contact|me> --project <key>] [--context <caller>] -- at least one of --fields-json/--update-json/--assignee is required. --fields-json is the WHOLE fields object, plain set-semantics per field it names; --update-json is Jira's own {\"field\":[{\"add\"/\"remove\"/\"set\"}]} shape. fields.status is refused in either shape -- change status with the issue-transition operation of the same family instead. There is no read-before-write here: this is ordinary last-write-wins" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$jiraIUKey" "<issue-key>" "$jiraIUContext" || { set +e ; return 1 ; }
 		if [ -z "$jiraIUFieldsJson" ] && [ -z "$jiraIUUpdateJson" ] && [ -z "$jiraICAgnee" ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraIUContext: --fields-json|--update-json|--assignee missing" >&2

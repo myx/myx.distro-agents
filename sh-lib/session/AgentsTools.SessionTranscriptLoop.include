@@ -5,12 +5,12 @@
 ## AgentsTools.SessionTranscriptLoop.include -- the harness model loop's own events in the session transcript: its start, each round, a restart, a rewind and its final answer, read from its globals and scratch files. Sourced, never run; functions only.
 ## Its functions read and write through the transcript's own (AgentsTools.SessionTranscript.include), which every one of them calls.
 ##
-type AgentsTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 
 ## The harness model loop's own events, read from its globals and scratch files.
 AgentsTranscriptHarnessStart(){
 	local hsSession hsDir
 	printf -v hsSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	type AgentsTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptSessionDirInto hsDir "$hsSession" || return 0
 	## Only the spawn proxy opens a transcript: a run it did not start writes none, so a
 	## harness run by hand, or by a check, never reaches the team data.

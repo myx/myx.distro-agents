@@ -8,7 +8,6 @@
 ## myx.distro-agents/MAGIC.md.
 ##
 
-type AgentsToolsEmitRequestDetailHeader > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 
 case "$1" in
 
@@ -35,6 +34,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 
+		type AgentsToolsEmitRequestDetailHeader > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		AgentsToolsEmitRequestDetailHeader "$memberName" "<none>"
 
 		## The scope holding the app-level token IS the app, one to one, so it is

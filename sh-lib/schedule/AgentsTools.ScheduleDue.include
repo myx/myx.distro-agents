@@ -3,9 +3,6 @@
 
 ## AgentsTools.ScheduleDue.include -- --routine-due and the chain check that precedes it. Sourced by the dispatcher.
 
-type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
-type AgentsToolsDispatcherHistory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 
 ## The line of a chain that stopped, posted once: the last day the routine was to run has passed, the predecessor did not complete on it
 ## and the routine did not run on it. Posted to the event-alert channel from the tooling-note template (Schedule/chain-broken), recorded
@@ -14,6 +11,7 @@ type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro
 ## Prints the ESCALATE line, and only for the call that posts.
 AgentsToolsScheduleChainCheck(){ ## routine name, predecessor selector, days value, epoch now, offset seconds
 	local chainName="$1" chainDays="$3" chainEpoch="$4" chainOffset="$5" chainPredFile chainPredName chainStore chainSeen chainDayNo chainBack=1 chainFound="" chainIn chainStart chainEnd chainDate chainMark chainText
+	type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 	chainPredFile="$( AgentsToolsSpawnRoutineResolve "$2" 2> /dev/null )" || return 0
 	chainPredName="${chainPredFile##*/}"
 	chainStore="$MMDAPP/.local/agents/schedule"

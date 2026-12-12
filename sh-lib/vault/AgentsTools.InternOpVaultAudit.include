@@ -5,7 +5,6 @@
 ## The stubs check who is asking; reads go through AgentsToolsDataRead and the write through AgentsToolsItemUpsert, so a new back end touches this file and that writer, never a stub or a caller.
 ## Dot-sourced lazily from DistroAgentsTools.fn.sh's `--intern-op-vault-*|--intern-op-audit-*` arm, for $1/$@/$MDSC_CMD.
 
-type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
 
 ## A vault item name with no extension names its `.md` document, inline at each reader: `case "$name" in *.*) ;; *) name="$name.md" ;; esac`.
 
@@ -52,6 +51,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-read: syntax is <item-name> [--start-line <N> --end-line <N>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$itemName" "<item-name>" intern-op-vault-item-read || { set +e ; return 1 ; }
 		case "$itemName" in *.*) ;; *) itemName="$itemName.md" ;; esac
 		## A name a vault contract's type word claims is read only in that contract's form (AgentsToolsDocValidateVaultItemName).
@@ -59,7 +59,8 @@ case "$1" in
 		local itemNameFault=""
 		itemNameFault="$( AgentsToolsDocValidateVaultItemName "$itemName" )" || { echo "⛔ ERROR: $MDSC_CMD --get-vault-item: $itemNameFault -- nothing was read" >&2 ; set +e ; return 1 ; }
 		AgentsToolsVaultAuditRange --intern-op-vault-item-read "$@" || { set +e ; return 1 ; }
-		AgentsToolsDataRead "$itemName" --context --intern-op-vault-item-read --lookup-folder "$MDAT_DATA_ROOT/vault" ${rangeArgs[@]+"${rangeArgs[@]}"}
+		type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
+		AgentsToolsDataRead "$itemName" --context --intern-op-vault-item-read --lookup-storeFolder "$MDAT_DATA_ROOT/vault" ${rangeArgs[@]+"${rangeArgs[@]}"}
 		return $?
 	;;
 
@@ -93,7 +94,7 @@ case "$1" in
 		fi
 		local writeNameFault=""
 		writeNameFault="$( AgentsToolsDocValidateVaultItemName "$writeItem" )" || { echo "⛔ ERROR: $MDSC_CMD --upsert-vault-${writeTyped#vault-item.}: $writeNameFault -- nothing was written" >&2 ; set +e ; return 1 ; }
-		mkdir -p "$MDAT_DATA_ROOT/vault" || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-write: the vault folder could not be made" >&2 ; set +e ; return 1 ; }
+		mkdir -p "$MDAT_DATA_ROOT/vault" || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-write: the vault storeFolder could not be made" >&2 ; set +e ; return 1 ; }
 		type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 		if [ -z "$writeTyped" ] ; then
 			AgentsToolsItemUpsert "$writeMember" --from-vault "$writeItem" "$@" --context --intern-op-vault-item-write
@@ -136,10 +137,10 @@ case "$1" in
 		return $typedRc
 	;;
 
-	## One transcript-* audit document by bare filename and optional line range: its month folder first, then the audit root.
+	## One transcript-* audit document by bare filename and optional line range: its month storeFolder first, then the audit root.
 	--intern-op-audit-item-read)
 		shift
-		local documentName="${1:-}" rangeArgs=() readArgs folder
+		local documentName="${1:-}" rangeArgs=() readArgs storeFolder
 		shift || :
 		if [ -z "$documentName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-audit-item-read: syntax is <document-name> [--start-line <N> --end-line <N>]" >&2
@@ -157,8 +158,8 @@ case "$1" in
 		AgentsToolsVaultAuditRange --intern-op-audit-item-read "$@" || { set +e ; return 1 ; }
 		## Where it is filed, by the one audit lookup (AgentsToolsAuditFolders).
 		readArgs=( "$documentName" --context --intern-op-audit-item-read )
-		while IFS= read -r folder ; do
-			readArgs+=( --lookup-folder "$folder" )
+		while IFS= read -r storeFolder ; do
+			readArgs+=( --lookup-storeFolder "$storeFolder" )
 		done < <( AgentsToolsAuditFolders "$documentName" )
 		AgentsToolsDataRead ${readArgs[@]+"${readArgs[@]}"} ${rangeArgs[@]+"${rangeArgs[@]}"}
 		return $?

@@ -36,6 +36,7 @@
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraCAContext: syntax is --member <team-member> --issue-key <issue-key> (--body-adf <json>|--body-adf-from-stdin|--body-adf-from-file <path>) [--context <caller>] -- there is no visibility (role/group) restriction here: every comment this posts is visible to everyone the issue is already shared with" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$jiraCAKey" "<issue-key>" "$jiraCAContext" || { set +e ; return 1 ; }
 		if [ "$jiraCABodyGiven" != "true" ] ; then
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraCAContext: --body-adf|--body-adf-from-stdin|--body-adf-from-file missing" >&2

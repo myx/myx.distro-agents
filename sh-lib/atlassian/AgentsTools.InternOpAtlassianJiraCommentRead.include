@@ -31,6 +31,7 @@
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraCRContext: syntax is --member <team-member> --issue-key <issue-key> [--format adf|rendered] [--start-at <n>] [--context <caller>] -- the acting member is required, since comments are visible only to identities the issue is shared with" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$jiraCRKey" "<issue-key>" "$jiraCRContext" || { set +e ; return 1 ; }
 		[ -n "$jiraCRFormat" ] || jiraCRFormat=adf
 		case "$jiraCRFormat" in

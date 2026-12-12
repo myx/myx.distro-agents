@@ -16,6 +16,7 @@
 			echo "⛔ ERROR: $MDSC_CMD --sweep-state-read: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$callingMember" "<team-member>" sweep-state-read || { set +e ; return 1 ; }
 		## Same path as every other writer and reader of this record
 		## (AgentsToolsMagicSweepStatePath) -- a member reading another member's

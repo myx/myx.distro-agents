@@ -9,7 +9,6 @@
 
 ## One frontmatter field's value from a note, bounded to the block between the
 ## first two `---` lines; empty when the note or the field is absent.
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 AgentsToolsStateNoteField(){ ## <path> <field>
 	[ -f "$1" ] || return 0
 	LC_ALL=C awk -v fieldName="$2" '
@@ -23,6 +22,7 @@ AgentsToolsStateNoteField(){ ## <path> <field>
 ## board state, counting the *.md files directly in that state's folder.
 AgentsToolsBoardCounts(){
 	local countState countFile countN
+	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	for countState in $agentsBoardStates ; do
 		countN=0
 		local countFileItems ; AgentsToolsBoardItemsInto countFileItems "" "$countState"
@@ -42,6 +42,7 @@ AgentsToolsBoardActiveItems(){
 	## The items by `<state>/<name>`, as the roll-up keys them, from the board's one walk, in state order. Only the
 	## items shown get their token text: the rest are counted.
 	local activeItems activeKeys=() activeOne activeKey
+	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto activeItems "" $agentsBoardUnderwayStates
 	for activeOne in ${activeItems[@]+"${activeItems[@]}"} ; do activeKey="${activeOne%/*}" ; activeKeys+=( "${activeKey##*/}/${activeOne##*/}" ) ; done
 	activeRows="$( AgentsSessionTokensRollupRows ${activeKeys[@]+"${activeKeys[@]}"} 2>/dev/null )"

@@ -29,6 +29,7 @@
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraPDelContext: syntax is --member <team-member> --project-key <project-key> [--context <caller>] -- a project is deleted only by an identity its site allows to delete one" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$jiraPDelKey" "<project-key>" "$jiraPDelContext" || { set +e ; return 1 ; }
 		local jiraPDelBody jiraPDelRc=0
 		jiraPDelBody="$( AgentsToolsAtlassianCall "$jiraPDelMember" jira GET "/rest/api/3/project/$( AgentsToolsAtlassianUrlEncode "$jiraPDelKey" )" "$jiraPDelContext" "" )" || jiraPDelRc=$?

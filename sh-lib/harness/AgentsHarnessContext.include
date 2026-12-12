@@ -14,7 +14,6 @@ harnessContextLastAssistant=0
 harnessContextResumed=0
 harnessContextAwk=( -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContextTranscript.awk" )
 
-type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 
 ## The tools array exactly as AgentsWireRequestBody places it.
 AgentsHarnessContextToolsJson(){
@@ -70,6 +69,7 @@ AgentsHarnessContextLine(){ ## n, kind, meta fragment (starting with a comma, or
 	AgentsTranscriptUtcInto lineStamp "$lineNow" 2> /dev/null || lineStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	case "$lineRecord" in
 		*$'\n'*)
+			type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 			AgentsHarnessContextEscapeInto lineEscaped "$lineRecord"
 			printf '{"type":"message","n":%s,"leg":%s,"kind":"%s","round":%s,"ts":"%s","ms":%s%s,"record_text":"%s"}\n' \
 				"$1" "$harnessContextLeg" "$2" "${harnessRound:-0}" "$lineStamp" "${lineMs:-0}" "$3" "$lineEscaped"
@@ -90,9 +90,12 @@ AgentsHarnessContextBegin(){ ## from (default 0)
 	harnessContextFrom="${1:-0}"
 	harnessContextLastAssistant=0
 	beginTools="$( AgentsHarnessContextToolsJson )"
-	beginTemp="$harnessContextFile.$$"
+	beginTemp="$( mktemp "$harnessContextFile.XXXXXX" 2>/dev/null )" && rm -f "$beginTemp" || beginTemp=""
+	type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 	AgentsHarnessContextEscapeInto beginAgent "${harnessAgent:-}" ; AgentsHarnessContextEscapeInto beginService "${HARNESS_PROVIDER_NAME:-}"
+	type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 	AgentsHarnessContextEscapeInto beginModel "${harnessModel:-}" ; AgentsHarnessContextEscapeInto beginHost "${harnessHost:-}"
+	type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 	AgentsHarnessContextEscapeInto beginMachine "$( hostname -s 2>/dev/null || echo unknown )" ; AgentsHarnessContextEscapeInto beginPrompt "${harnessPrompt:-}"
 	local beginSystem="${agentsWireSystemJson:-}"
 	[ "$harnessWire" = AnthropicMessages ] || AgentsHarnessContextEscapeInto beginSystem "$harnessSystemText"
@@ -151,6 +154,7 @@ AgentsHarnessContextSync(){ ## kind (user|assistant|tool), meta fragment
 	AgentsHarnessContextFeed "$syncFirst"
 	## The milestone is committed after its lines are fed, else it carries nothing new.
 	if [ -n "${agentsTranscriptMilestoneAfterFeed:-}" ] ; then
+		type AgentsTranscriptAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 		AgentsTranscriptMilestone "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "$agentsTranscriptMilestoneAfterFeed" || :
 		agentsTranscriptMilestoneAfterFeed=""
 	fi
@@ -208,6 +212,7 @@ AgentsHarnessContextToolMeta(){ ## tool name, call id, result, preset outcome
 	case "${harnessToolRunMs:-}" in ''|*[!0-9]*) metaMach="$metaDur" ;; *) metaMach=$(( metaDur - harnessToolRunMs )) ; [ "$metaMach" -ge 0 ] || metaMach=0 ;; esac
 	harnessToolRunMs=""
 	AgentsTranscriptOutcomeOfInto metaOutcome "$3" "$4"
+	type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 	AgentsHarnessContextEscapeInto metaTool "$1" ; AgentsHarnessContextEscapeInto metaId "$2"
 	printf ',"tool":"%s","id":"%s","dur_ms":%s,"mach_ms":%s,"outcome":"%s"' "$metaTool" "$metaId" "$metaDur" "$metaMach" "$metaOutcome"
 }
@@ -218,6 +223,7 @@ AgentsHarnessContextAssistantRecord(){
 		AnthropicMessages) AgentsWireAssistantToolCallsRecord "" ;;
 		*)
 			local recordEscaped=""
+			type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 			AgentsHarnessContextEscapeInto recordEscaped "$( AgentsWireFinalContent )"
 			printf '{"role":"assistant","content":"%s"%s}' "$recordEscaped" "$( AgentsWireReasoningField )"
 		;;
@@ -245,11 +251,13 @@ AgentsHarnessContextResumeRoots(){ ## the kept system text and first records, as
 	local rootsKept="$1" rootsLine rootsNew="" rootsNewWrite="" rootsEscaped=""
 	while IFS= read -r rootsLine ; do
 		[ -n "$rootsLine" ] || continue
+		type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 		AgentsHarnessContextEscapeInto rootsEscaped "$rootsLine"
 		case "$rootsKept" in *'\n'"$rootsEscaped"'\n'*) ;; *) rootsNew="${rootsNew}${rootsLine}"$'\n' ;; esac
 	done <<< "$harnessRunRoots"
 	while IFS= read -r rootsLine ; do
 		[ -n "$rootsLine" ] || continue
+		type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 		AgentsHarnessContextEscapeInto rootsEscaped "$rootsLine"
 		case "$rootsKept" in *'\n'"$rootsEscaped"'\n'*) ;; *) rootsNewWrite="${rootsNewWrite}${rootsLine}"$'\n' ;; esac
 	done <<< "$harnessRunWriteRoots"

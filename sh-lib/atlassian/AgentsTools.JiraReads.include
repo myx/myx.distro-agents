@@ -103,6 +103,7 @@ AgentsToolsAtlassianJiraIssueRead() { ## --member <team-member> --issue-key <iss
 		printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraReadContext: syntax is --member <team-member> --issue-key <issue-key> [--format adf|rendered|raw] [--context <caller>] -- the acting member is required, since an issue is readable only by identities its project is shared with" >&2
 		set +e ; return 1
 	fi
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$jiraReadKeyArg" "<issue-key>" "$jiraReadContext" || { set +e ; return 1 ; }
 	[ -n "$jiraReadFormat" ] || jiraReadFormat=adf
 	case "$jiraReadFormat" in

@@ -13,6 +13,7 @@
 			set +e ; return 1
 		fi
 		effortId="$1" ; effortValue="$2"
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$effortId" "the session id" "$effortOp" || { set +e ; return 1 ; }
 		case "$effortValue" in
 			unset|none|low|normal|high) ;;

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-type AgentsToolsManagerSessionReadRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 
 ## AgentsTools.OpManagerSessionRead.include -- the operation `--manager-session-read`, sourced by AgentsTools.ManagerSession.include with the operation's arguments.
 ## One session, or one run of it, in full: its rows as the list prints them, what it was
@@ -29,6 +28,7 @@ type AgentsToolsManagerSessionReadRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/m
 			echo "⛔ ERROR: $MDSC_CMD $readOp: syntax is --session-id <id> [--run], got no --session-id" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsManagerSessionReadRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 		AgentsToolsManagerSessionReadRows "$readOp" "$readId" "$readOwn" || { set +e ; return 1 ; }
 		AgentsToolsManagerSessionChecklistRows "$readId"
 		return 0

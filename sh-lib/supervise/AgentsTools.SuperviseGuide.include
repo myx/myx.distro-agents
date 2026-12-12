@@ -16,7 +16,6 @@
 ##
 
 ## --supervise-guide <run-id> [--text <text> | --from-file <path> | standard input]
-type AgentsToolsSuperviseInWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseWorkspace.include"
 AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--workspace <path>]
 	## `--workspace <path>`: the run is of that workspace, and this runs again there without it (AgentsTools.SuperviseWorkspace.include).
 	! AgentsToolsSuperviseWorkspaceGiven "$@" || { AgentsToolsSuperviseInWorkspace AgentsToolsSuperviseGuide "$@" ; return $? ; }
@@ -69,7 +68,8 @@ AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--w
 	;; esac
 	guideDir="$( MMDAPP="$guideWs" AgentsToolsSessionChatDir "${guideSession:-$guideRun}" 2> /dev/null )" || :
 	if [ -n "$guideThread" ] ; then
-		guideOut="$( printf '%s' "$guideBody" | MMDAPP="$guideWs" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" \
+		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		guideOut="$( printf '%s' "$guideBody" | MMDAPP="$guideWs" DistroAgentsTools \
 			--intern-op-comms-slack-send-message magic-coordinator "$guideThread" --address-to "$guideMember" --from-stdin 2>&1 )" \
 			|| { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the send to $guideThread failed: $( LC_ALL=C awk 'index($0, "ERROR") && !found { print ; found = 1; }' <<< "$guideOut" )" >&2 ; return 1 ; }
 		printf 'guide\t%s\t%s\t%s\tthread\n' "$guideRun" "$guideMember" "$guideThread"

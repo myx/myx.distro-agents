@@ -5,7 +5,6 @@
 ## AgentsTools.OpListPlaces.include -- the --list-places operation. Its body, sourced from its own arm of AgentsTools.InternDirectory.include.
 ##
 
-type LocalToolsPlacesResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 shift
 if [ $# -gt 0 ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --list-places: takes no arguments" >&2
@@ -14,6 +13,7 @@ fi
 ## A workspace's own namespaces follow its ceiling as a fourth column, by the mdci convention: the namespaces whose
 ## util.repository-<namespace> project its source holds, else, marked ~, those of its util.workspace-* projects. A place that holds neither prints its three columns, as before.
 local placeName placeKind placeCeil placeBase placeRepo placeOwn
+type LocalToolsPlacesResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 while IFS=$'\t' read -r placeName placeKind placeCeil ; do
 	placeOwn=""
 	if [ "$placeKind" = workspace ] ; then

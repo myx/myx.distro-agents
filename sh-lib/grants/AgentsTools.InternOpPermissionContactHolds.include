@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 
 ## AgentsTools.InternOpPermissionContactHolds.include -- the operation `--intern-op-permission-contact-holds`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 ## What a contact holds standing: a row `ALLOW <tool> <target> <granted by> <time>` for each entry of the `allows:` of its record.
@@ -14,6 +13,7 @@ type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is contact:<id>" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 		AgentsToolsPermissionGranteeAssert "$holdsContact" "<contact>" permission-contact-holds || { set +e ; return 1 ; }
 		case "$holdsContact" in contact:*) ;; *) echo "$MDSC_CMD: ⛔ ERROR: <contact> is contact:<id>: $holdsContact" >&2 ; set +e ; return 1 ;; esac
 		holdsRows="$( AgentsToolsPermissionContactAllowsList "$holdsContact" )"

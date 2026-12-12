@@ -96,6 +96,7 @@ AgentsToolsEscalationAsked(){ ## record file
 
 ## The folder, or `project`, a single permission's post offered beside its plain answers, or nothing.
 AgentsToolsEscalationFolderOffered(){ ## record file, optional: project (default: folder)
+	type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	[ -f "${1%.md}.fields" ] && [ "$( AgentsToolsEscalationField "$1" kind )" = "permission" ] || return 0
 	awk -F'\t' -v slotName="${2:-folder}" '$1 == slotName && $2 != "" { print $2 ; exit ; }' "${1%.md}.fields" 2> /dev/null || :
 }
@@ -218,6 +219,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 	[ -z "$cfBot" ] || cfArgs=( ${cfArgs[@]+"${cfArgs[@]}"} --identity-bot )
 	## Addressed as the ask was; in a forward's thread, to the human-owner.
 	local cfTo
+	type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	cfTo="$( AgentsToolsEscalationField "$cfFile" address-to )"
 	[ -z "$cfForward" ] || cfTo="human-owner"
 	## The read confirmation names nobody: it closes the exchange.
@@ -265,6 +267,7 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 	type AgentsToolsAskPostReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	fpEmoji="$( AgentsToolsAskPostRecordFill reactions "$fpFile" 2> /dev/null )" || :
 	## A record that keeps no slots of its post still has a kind, and a kind with one answer form has its emoji.
+	type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	[ -n "$fpEmoji" ] || fpEmoji="$( AgentsToolsAskKindRow "$( AgentsToolsEscalationField "$fpFile" kind )" 2> /dev/null && [ -n "$agentsAskRowForm" ] \
 		&& AgentsToolsAskPostFill reactions "$agentsAskRowTemplate" "$agentsAskRowForm" 2> /dev/null )" || fpEmoji=""
 	[ -z "$fpEmoji" ] || AgentsToolsAskPostReact "$fpBy" "$fpChannel:$fpTs" bot add $fpEmoji
@@ -379,6 +382,7 @@ AgentsToolsEscalationClaimOpen(){ ## record file, finish (non-empty|empty)
 	if [ -n "${2:-}" ] ; then
 		[ -f "$( AgentsToolsEscalationClaimDir "$1" )/verdict" ]
 	else
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		[ "$( AgentsToolsEscalationField "$1" status )" = "reply-pending" ]
 	fi
 }
@@ -561,11 +565,13 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	esac
 	if ! AgentsToolsEscalationClaim "$applyFile" ; then
 		## A lost claim is rc 3; the caller decides what that means.
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		if [ "$( AgentsToolsEscalationField "$applyFile" status )" = "reply-pending" ] ; then
 			echo "⚠️ WARNING: $MDSC_CMD: $applyId is being answered by another answer right now, so this one is not applied" >&2
 			printf 'ESCALATION: %s being-answered\n' "$applyId"
 			return 3
 		fi
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		echo "⚠️ WARNING: $MDSC_CMD: $applyId was answered first by $( AgentsToolsEscalationField "$applyFile" answered-by ), with $( AgentsToolsEscalationField "$applyFile" verdict ), so this answer is not applied" >&2
 		printf 'ESCALATION: %s not-applied\n' "$applyId"
 		return 3
@@ -673,8 +679,10 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		else
 			rm -f "$applyNote" 2>/dev/null
 			AgentsToolsEscalationClaimGive
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			case "$( AgentsToolsEscalationField "$applyFile" status )" in
 				reply-pending) printf 'ESCALATION: %s open\n' "$applyId" ;;
+				type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 				*) printf 'ESCALATION: %s closed %s\n' "$applyId" "$( AgentsToolsEscalationField "$applyFile" status )" ;;
 			esac
 			## Said in the thread too, once, so who answered is not left thinking it worked.
@@ -1027,6 +1035,7 @@ AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply t
 		( set -C ; : > "$whichMark" ) 2> /dev/null || continue
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		printf 'Which ask does this answer: %s? Reply naming one, or click on that ask’s own post.\n' "$whichTags" \
+			type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			| AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$( AgentsToolsEscalationField "$1" owner )" "$2:$3" --identity-bot --address-to "$whichWho" --from-stdin > /dev/null 2>&1 || rm -f "$whichMark"
 	done <<< "$4"
 	return 0
@@ -1062,6 +1071,7 @@ AgentsToolsEscalationTypedVerdict(){ ## record file, the line as typed
 	[ ! -f "${1%.md}.options" ] || typedOptions="$( < "${1%.md}.options" )"
 	type AgentsToolsPendingReplyAnswerForm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.include"
 	typedOut="$( printf '1.000001 | CONSOLE | %s\n' "${2//$'\n'/ }" \
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		| MDAT_VERDICT_WORDS=1 MDAT_VERDICT_KIND="$( AgentsToolsEscalationField "$1" kind )" MDAT_VERDICT_OPTIONS="$typedOptions" MDAT_VERDICT_AUTHORS="CONSOLE" \
 			MDAT_VERDICT_FOLDER="$( AgentsToolsEscalationFolderOffered "$1" )" MDAT_VERDICT_PROJECT="$( AgentsToolsEscalationFolderOffered "$1" project )" \
 			MDAT_VERDICT_CONTACT="$( AgentsToolsEscalationFolderOffered "$1" contact )" \

@@ -18,6 +18,7 @@ AgentsToolsScheduleSetting(){ ## key
 ## What an override says now: "on" for one with no end, the seconds left for one that has not ended, nothing for none or an ended one.
 AgentsToolsScheduleOverrideLeft(){ ## setting key, epoch now
 	local leftValue leftEnd
+	type AgentsToolsScheduleSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 	leftValue="$( AgentsToolsScheduleSetting "$1" )"
 	case "$leftValue" in
 		on) printf 'on\n' ;;
@@ -75,6 +76,7 @@ AgentsToolsScheduleMemberFlag(){ ## flag, member, epoch now
 ## How a tooling request leaves this workspace: the sentence naming the address of MDAT_TOOLING_REQUESTS_EMAIL, or nothing where it is not set.
 AgentsToolsScheduleToolingRequests(){
 	local requestAddress
+	type AgentsToolsScheduleSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 	requestAddress="$( AgentsToolsScheduleSetting MDAT_TOOLING_REQUESTS_EMAIL )"
 	[ -z "$requestAddress" ] || printf 'send by email to %s (DistroAgentsMail --email-send), once, with the evidence\n' "$requestAddress"
 	return 0

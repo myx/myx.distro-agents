@@ -39,6 +39,7 @@
 			set +e ; return 1
 		fi
 		[ -n "$jiraITToStatus" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraITContext: --to-status missing" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$jiraITKey" "<issue-key>" "$jiraITContext" || { set +e ; return 1 ; }
 		if [ "$jiraITCommentGiven" = "true" ] ; then
 			AgentsToolsJiraAdfValidate "$jiraITCommentAdf" "--comment-adf" "$jiraITContext" || { set +e ; return 1 ; }

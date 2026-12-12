@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 
 ## AgentsTools.ManagerSessionRows.include -- the rows of the --manager-session-* family: the console's view of this workspace's
 ## coworking sessions, grouped at read time from the spawned-sessions registry. A library.
@@ -10,6 +9,7 @@ type AgentsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 AgentsToolsManagerSessionControls(){ ## session id (every session of the workspace where not given)
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local controlsRoot="" controlsFile controlsId controlsLine controlsNamed="" controlsFound="" controlsTab=$'\t' controlsNl=$'\n'
+	type AgentsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSessionStoreDirInto controlsRoot "${MMDAPP:-}" || return 0
 	case "${1:-}" in
 		'')
@@ -298,6 +298,7 @@ AgentsToolsManagerSessionScope(){ ## the operation as it was called, the id, "ru
 AgentsToolsManagerSessionChecklistRows(){ ## session id
 	local listSpawn listRecord listSpawned="" listSessions=""
 	AgentsSpawnedStoreDirInto listSpawned "${MMDAPP:-}" || return 0
+	type AgentsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSessionStoreDirInto listSessions "${MMDAPP:-}" || return 0
 	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 	{

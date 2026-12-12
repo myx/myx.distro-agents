@@ -3,7 +3,7 @@
 
 ##
 ## AgentsContext.FrontDoor.include -- what every tool file asks of a call before its operation runs, for the operations that came out of DistroAgentsTools.fn.sh
-## (F1.4 of the refactorings epic): the JSON wrapper, the common option set, the member's own workspace, the data root and the bare-name gate, the coordinator's-only
+##: the JSON wrapper, the common option set, the member's own workspace, the data root and the bare-name gate, the coordinator's-only
 ## check and the team-data gate. Sourced from inside the entry function of a tool file, as AgentsContext.UseAgentsTools.include is, so that it shifts and reads
 ## the function's own "$@". The function declares `frontDone` and `frontRc` first; a call this include has ended sets them, and the function returns frontRc.
 ##
@@ -67,8 +67,8 @@ fi
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 
 ## A name that was a --magic-* operation is magic-coordinator's, or the console's (AgentsToolsMagicCallerCheck).
-local frontAudience
 type AgentsToolsFrontAudienceInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
+local frontAudience
 AgentsToolsFrontAudienceInto frontAudience "$1"
 if [ "$frontAudience" = coordinator ] ; then
 	type AgentsToolsMagicCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"

@@ -39,6 +39,7 @@ case "$1" in
 				;;
 			esac
 		done
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$workMember" "<team-member>" work-duty-input-scan || { set +e ; return 1 ; }
 		type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		AgentsToolsSlackMemberPresent "$workMember" --intern-op-work-duty-input-scan || { set +e ; return 1 ; }

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 
 ##
 ## AgentsTools.InternOpOwnerSetup.include -- --intern-op-owner-setup.
@@ -16,7 +15,6 @@ type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 
 ## The catalogue lives in its own include, so a caller that needs one option
 ## loads it without this op.
-type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
 
 case "$1" in
 
@@ -129,6 +127,8 @@ case "$1" in
 
 		local setupCommand="  DistroAgentsTools.fn.sh --owner-setup-$setupDomain"
 		local setupHelp="" setupSecretPart="" setupAnyMissing="" setupMissingRequired="" setupMissingAll=""
+		type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
+		type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 		for setupKey in $setupAllowed ; do
 			setupSpec="$( AgentsToolsOwnerSetupOptionSpec "$setupKey" )"
 			if [ -z "$setupSpec" ] ; then

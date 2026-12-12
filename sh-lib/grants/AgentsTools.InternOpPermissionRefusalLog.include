@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionEscapeRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
-type AgentsToolsPermissionRefusalWhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
-type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 
 ## AgentsTools.InternOpPermissionRefusalLog.include -- the operation `--intern-op-permission-refusal-log`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-permission-refusal-log"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		type AgentsToolsSlackReadPagedConversation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		local refusalOwner="$1"
 		shift || :
 		local refusalSession="" refusalTool="" refusalTarget="" refusalReason="" refusalLimitOwner=""
@@ -32,7 +28,9 @@ type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> --session-id <id> --tool <tool> --target <target> [--reason <text>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 		AgentsToolsPermissionGranteeAssert "$refusalOwner" "<team-member>" permission-refusal-log || { set +e ; return 1 ; }
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$refusalSession" "--session-id" permission-refusal-log || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$refusalTool" "--tool" permission-refusal-log || { set +e ; return 1 ; }
 		## A refusal outside any session (no-session-<pid>) is kept in the one shared store `no-session`.
@@ -44,6 +42,8 @@ type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 			set +e ; return 1
 		fi
 		refusalId="refusal-$refusalId"
+		type AgentsToolsPermissionSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
+		type AgentsToolsPermissionRefusalWhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 		refusalDir="$( AgentsToolsPermissionSessionDir "$refusalSession" )" || {
 			echo "$MDSC_CMD: ⛔ ERROR: can't create the session store for $refusalSession, so no refusal was recorded" >&2
 			set +e ; return 1
@@ -55,6 +55,7 @@ type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 			AgentsToolsPermissionRefusalWhere
 			printf 'session-id: %s\n' "$refusalSession"
 			printf 'tool: %s\n' "$refusalTool"
+			type AgentsToolsPermissionEscapeRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 			printf 'target: %s\n' "$( AgentsToolsPermissionEscapeRecord "$refusalTarget" )"
 			printf 'refused-at: %s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
 			[ -z "$refusalLimitOwner" ] || printf 'limit-owner: %s\n' "$refusalLimitOwner"

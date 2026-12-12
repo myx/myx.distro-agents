@@ -14,6 +14,7 @@ AgentsToolsSpawnProxySessionNotice(){ ## thread or conversation, the member it i
 	noticeArgs=( "$noticeMember" "$noticeThread" --identity-bot )
 	## Addressed to whom it is told, where the send can address it, and to nobody where there is none: never to the member it is about, whose run has ended.
 	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	if [ -n "${3:-}" ] && [ "$3" != "$noticeMember" ] && AgentsToolsAssertBareName "$3" "the spawning member" agent-spawn-proxy 2> /dev/null \
 		&& AgentsToolsTeamMemberDirectory "$3" > /dev/null 2>&1 ; then
 		noticeTell="$3"

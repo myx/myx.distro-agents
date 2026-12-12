@@ -6,7 +6,6 @@
 ## Sourced by --wait-for-input for a source of its kind, and by a caller that needs one probe of it.
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.include.
 ##
-type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 
 ## A target naming a person: every direct conversation with them, the member's and the bot's. rc 1 not a person, 2 unread, 3 nothing new.
 AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
@@ -80,6 +79,7 @@ AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		personBotFlag="" ; [ "$personIdentity" != bot ] || personBotFlag=--identity-bot
 		AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$personMember" "$personDm" --oldest "$personSince" $personBotFlag > "$personOut.part" 2> "$personOut.err" || { personFailed=$(( personFailed + 1 )) ; awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$personOut.err" >&2 ; continue ; }
+		type AgentsWaitOwnFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 		AgentsWaitOwnFile "$personOut.part" || return 2
 		LC_ALL=C awk -v askedPerson="$personId" -v dmIdentity="$personIdentity" '
 			NR == 1 && /^## target=/ { next ; }
@@ -89,6 +89,7 @@ AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
 		personRendered="$personRendered# in $personDm"$'\n'
 		while IFS= read -r personLine ; do personRendered="$personRendered$personLine"$'\n' ; done < "$personOut.part.kept"
 	done
+	type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	AgentsWaitPut "$personOut.rendered" "$personRendered" || return 2
 	[ "$personFailed" -lt "$personParts" ] || return 2
 	[ -z "$personKey" ] || agentsWaitConvSeen="${agentsWaitConvSeen:-} $personKey"
@@ -130,6 +131,7 @@ AgentsWaitProbeSlack(){
 		[ ! -s "$probeOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$probeOut.err" >&2
 		return 2
 	fi
+	type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	if [ "$probePersonRc" = "0" ] ; then
 		## Strictly after the floor, a `# in` line only before a kept message; written only where it differs.
 		probeNext="$( LC_ALL=C awk -v floorTs="${probeSince:-0}" '
@@ -364,6 +366,7 @@ AgentsWaitThreadCached(){ ## member, <channel>:<thread ts>, the rendering file, 
 AgentsWaitReadRendered(){ ## member, read target, thread|conversation, oldest (a conversation only; may be empty), the rendering file
 	local readMember="$1" readTarget="$2" readKind="$3" readOldest="$4" readOut="$5" readArgs readRc=0
 	if [ "$readKind" = "thread" ] ; then
+		type AgentsWaitTrackingDropFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 		AgentsWaitThreadCached "$readMember" "$readTarget" "$readOut" "${MDAT_WAIT_READ_AS_BOT:-false}" || readRc=$?
 		case "$readRc" in
 			0) [ -n "${agentsWaitThreadUnchanged:-}" ] || AgentsWaitTrackingDropFile "$readMember" "$readOut" ; return 0 ;;
@@ -432,6 +435,7 @@ AgentsWaitTaggedPart(){ ## member, where, what, floor, the rendering, the tags r
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSessionReceivedDrop.awk" <<< "$partText" )" || return 1
 	fi
 	## Written only where it differs, so the watch on the file stays quiet.
+	type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	AgentsWaitPut "$partOut" "$partText" || return 1
 	AgentsWaitOwnFile "$partOut" || return 1
 	if [ -s "$partOut" ] && [ -n "${8:-}" ] ; then

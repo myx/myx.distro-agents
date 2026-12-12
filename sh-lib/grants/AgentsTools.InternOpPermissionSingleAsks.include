@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 
 ## AgentsTools.InternOpPermissionSingleAsks.include -- the operation `--intern-op-permission-single-asks`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 ## THE STREAM OF CALLS ASKED ALONE, counted for the harness before one more is posted to the
@@ -36,12 +35,14 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <asking-member> --session-id <id> [--task-ref <text>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$singleMember" "<asking-member>" permission-single-asks || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$singleSession" "--session-id" permission-single-asks || { set +e ; return 1 ; }
 		local singleItem singleWords singleFile singleHas singleFound=""
 		singleItem="$( AgentsToolsDecisionsItemFromRef "$singleTaskRef" "$singleSession" 2> /dev/null )" || :
 		singleWords="$( AgentsToolsDecisionsNorm "$singleTaskRef" )"
 		type AgentsToolsPendingStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+		type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 		while IFS= read -r singleFile ; do
 			[ -n "$singleFile" ] && [ -f "$singleFile" ] || continue
 			[ "$( AgentsToolsPermissionField "$singleFile" owner )" = "$singleMember" ] && [ "$( AgentsToolsPermissionField "$singleFile" status )" = "reply-received" ] || continue

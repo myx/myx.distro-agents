@@ -4,11 +4,11 @@
 ## The CheckList read, sourced by AgentsHarnessToolCheckList: the caller's own list, one participant's by member, or with `*` every participant's. Writes nothing.
 local readWant="${harnessArgV_member:-$harnessCheckListMember}" readMembers readName readCount=0 readOut="" readFile readShown
 ## The one trailing line a reader of the list gets, computed from the stack, and the ask for every undone item through every depth.
-type AgentsToolsCheckListTrailingLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.include"
-type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
 local readTrail="" readUndone="" readUndoneFile=""
+type AgentsToolsCheckListTrailingLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.include"
 readTrail="$( AgentsToolsCheckListTrailingLine "$harnessCheckListSession" )" || :
 if AgentsHarnessArgFind undone ; then
+	type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
 	AgentsSessionChecklistFileInto readUndoneFile "$harnessCheckListSession" "$readWant" || readUndoneFile=""
 	if [ -z "$readUndoneFile" ] ; then
 		printf 'ERROR: the checklist of %s in session %s has no place to be kept. Nothing was written.\n' "$readWant" "$harnessCheckListSession" ; return 0

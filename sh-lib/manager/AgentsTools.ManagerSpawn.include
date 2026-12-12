@@ -7,7 +7,6 @@
 ## --goal) is in MAGIC.md section 10 (`--manager-spawn-member`). Sourced from the `--manager-spawn-*)` arm of
 ## AgentsTools.Manager.include.
 ##
-type AgentsToolsTeamMemberStartCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 
 ## One member asked before anything is started: a bare name, a member of this machine (its folder, where it has one here, is left in spawnFolder of the caller), and no
 ## identity record. The refusal is one line carrying the name of the operation, and nothing was started.
@@ -15,6 +14,7 @@ AgentsToolsManagerSpawnMemberCheck(){ ## operation, member
 	local checkOp="$1" checkMember="$2"
 	spawnFolder=""
 	## Names a folder, so the shared bare-name gate decides it before any path is made of it.
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$checkMember" "<team-member>" "${checkOp#--}" || return 1
 	## The member: one this workspace holds, else one the machine's directory of members names, with its folder where that is on this machine. A name the directory does not hold
 	## is no member. One it names with no folder here is left to the spawn proxy, which brings a member of another workspace and says what cannot be brought.
@@ -27,6 +27,7 @@ AgentsToolsManagerSpawnMemberCheck(){ ## operation, member
 	fi
 	## Nothing runs as an identity record: the check every start makes, which the spawn proxy asks again (AgentsToolsTeamMemberStartCheck). Asked here first, so the refusal
 	## carries this operation's name and the prompt is not read for it.
+	type AgentsToolsTeamMemberStartCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	AgentsToolsTeamMemberStartCheck "$checkMember" "$spawnFolder" "$checkOp" || return 1
 	return 0
 }

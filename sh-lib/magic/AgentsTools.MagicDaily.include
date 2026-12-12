@@ -9,9 +9,7 @@
 
 ## Where an inbox item lives.
 
-type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 
-type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 
 case "$1" in
 
@@ -27,7 +25,9 @@ case "$1" in
 			set +e ; return 1
 		fi
 		local recheckDate
+		type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 		recheckDate="$( AgentsToolsRecheckDate 30 )"
+		type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 		AgentsToolsItemUpsert "$callingMember" \
 			note-20260811T120000Z-daily-state-and-lock.md \
 			--update-lock \

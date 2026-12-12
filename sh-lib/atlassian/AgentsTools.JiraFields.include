@@ -87,6 +87,7 @@ AgentsToolsJiraAssigneeAccountId() { ## <team-member>, <assignee>, <project>, <c
 		printf '%s\n' "$assigneeId"
 		return 0
 	fi
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$assigneeWant" "<contact-id>" "$assigneeContext" || return 1
 	type AgentsToolsContactsStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.include" || return 1
 	AgentsToolsContactsStore "$assigneeContext" || return 1

@@ -6,7 +6,6 @@
 ##
 
 shift
-type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
 type AgentsToolsScheduleOverride > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.include"
 AgentsToolsScheduleOverride "--override-flag" "$@" || return $?
 ## A flag set by hand asks the schedule thread once, so a flag that keeps duties starts them with no session live to ask.

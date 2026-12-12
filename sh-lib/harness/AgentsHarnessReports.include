@@ -286,7 +286,7 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 		return 0
 	fi
 	## No route and no parent thread: the run's own thread, else the coordinator, since a handback takes no `to`.
-	type AgentsHarnessSendProse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
+	type AgentsHarnessSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
 	if [ "$toolTo" = "$harnessParentName" ] && ! AgentsHarnessSessionThread "$toolTo" > /dev/null 2>&1 ; then
 		if AgentsHarnessSessionThread "$harnessCurrentName" > /dev/null 2>&1 ; then
 			toolTo="$harnessCurrentName"

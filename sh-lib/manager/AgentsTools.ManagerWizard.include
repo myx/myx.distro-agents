@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ManagerWizard.include -- the --manager-wizard-* operations (F11.7 of the refactorings epic): what the console's
+## AgentsTools.ManagerWizard.include -- the --manager-wizard-* operations: what the console's
 ## `Configuration` needs to ask a person a few questions and then apply a state change. A WIZARD is a form of one step or of several
 ## that the console draws; this file gives it what the tooling knows and the form cannot (the choices, what stands now) and takes
 ## its answers. Sourced from the `--manager-wizard-*)` arm of AgentsTools.Manager.include; who may call was asked where the family is
@@ -18,8 +18,6 @@
 ## was given: a field may hold a secret pasted by mistake.
 ##
 
-type AgentsToolsPresetCredentialKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
-type AgentsToolsManagerKeysDeclared > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.include"
 
 ## One field of a row: its whitespace reads `_`, an empty one `-`.
 AgentsToolsManagerWizardField(){ ## text
@@ -69,6 +67,7 @@ AgentsToolsManagerWizardRow(){ ## row name, scope, key, secret (yes or empty)
 AgentsToolsManagerWizardCredentials(){
 	local credService credKey
 	for credService in $agentsPresetCliServices ; do
+		type AgentsToolsPresetCredentialKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
 		for credKey in $( AgentsToolsPresetCredentialKeys "$credService" ) ; do
 			printf 'credential\t%s\t%s\n' "$credService" "$credKey"
 		done

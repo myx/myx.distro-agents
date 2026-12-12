@@ -17,8 +17,8 @@ AgentsHarnessSessionRootsInto(){ ## read variable, write variable, session
 	local setVarRead="$1" setVarWrite="$2" setSid="$3" setReal setDir
 	printf -v "$setVarRead" '%s' "" ; printf -v "$setVarWrite" '%s' ""
 	case "$setSid" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	type AgentsHarnessResolveDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include" || return 0
-	type AgentsSpawnedRunDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 0
+	type AgentsHarnessResolveDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessResolveDir.include" || return 1
+	type AgentsSpawnedRunDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	AgentsHarnessResolveDir "$( AgentsSpawnedRunDir "$setSid" )" setReal
 	if [ -d "$setReal/input" ] ; then
 		AgentsHarnessResolveDir "$setReal/input" setDir
@@ -42,8 +42,8 @@ AgentsHarnessSessionChildrenInto(){ ## read variable, write variable, session
 	printf -v "$kidsVarRead" '%s' "" ; printf -v "$kidsVarWrite" '%s' ""
 	case "$kidsSid" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 0
-	type AgentsToolsSpawnedChildRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 0
-	type AgentsHarnessResolveDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include" || return 0
+	type AgentsToolsSpawnedChildRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
+	type AgentsHarnessResolveDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessResolveDir.include" || return 1
 	AgentsToolsSpawnedChildRecordsInto kidsRecords "$kidsSid"
 	while IFS= read -r kidsRecord ; do
 		[ -n "$kidsRecord" ] || continue
@@ -70,7 +70,7 @@ AgentsHarnessSessionRoots(){ ## the session this run is now in, the session it l
 	local rootsTo="$1" rootsLeft="$2" rootsReadLeft rootsWriteLeft rootsReadNew rootsWriteNew rootsLine rootsKidsLeft rootsKidsWriteLeft rootsKidsNew rootsKidsWriteNew
 	local rootsDrop=() rootsDropWrite=()
 	## A rig of its own that never took the harness's root sets has no gate to move: no set, no work.
-	type AgentsHarnessRootsWithoutInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include" || return 0
+	type AgentsHarnessRootsWithoutInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include" || return 1
 	[ -n "${harnessRoots+set}" ] || return 0
 	## Each session's own folders, and the children it started: the start adds both, so a switch drops both.
 	AgentsHarnessSessionRootsInto rootsReadLeft rootsWriteLeft "$rootsLeft"

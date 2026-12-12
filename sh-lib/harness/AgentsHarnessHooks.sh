@@ -43,7 +43,6 @@ if [ -z "$harnessFromContext" ] ; then
 ## Absent, the policy refuses this start: a class that cannot be resolved is not a
 ## class, and guessing it either way is the fault this split exists to remove.
 harnessHooksPolicyFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
-type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 if [ ! -f "$harnessHooksPolicyFile" ] ; then
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the client tool policy is missing from this package, so no hook class can be resolved: $harnessHooksPolicyFile" >&2
 	exit 1
@@ -86,8 +85,10 @@ harnessHooksCwdEsc=""
 harnessHooksEscaped=""
 if [ -z "$harnessHooksFault" ] && [ -n "$harnessHooksList" ] ; then
 	harnessHooksSessionRaw="$harnessSessionId"
+	type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 	AgentsHarnessContextEscapeInto harnessHooksSessionEsc "$harnessHooksSessionRaw"
 	harnessHooksCwdRaw="$PWD"
+	type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 	AgentsHarnessContextEscapeInto harnessHooksCwdEsc "$harnessHooksCwdRaw"
 	harnessHooksEscaped=1
 fi
@@ -149,11 +150,13 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 			[ -n "$hookReadPath" ] || hookReadPath="${harnessArgV_path-}"
 			case "$hookReadOffset" in ''|*[!0-9]*) hookReadOffset="" ;; esac
 			case "$hookReadLimit" in ''|*[!0-9]*) hookReadLimit="" ;; esac
+			type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 			AgentsHarnessContextEscapeInto hookFirstEsc "$hookReadPath" ; hookInputJson='{"file_path":"'"$hookFirstEsc"'"'"${hookReadOffset:+,\"offset\":$hookReadOffset}${hookReadLimit:+,\"limit\":$hookReadLimit}"'}'
 		;;
 		Write|Edit)
 			hookReadPath="${harnessArgV_file_path-}"
 			[ -n "$hookReadPath" ] || hookReadPath="${harnessArgV_path-}"
+			type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 			AgentsHarnessContextEscapeInto hookFirstEsc "$hookReadPath" ; hookInputJson='{"file_path":"'"$hookFirstEsc"'"}'
 		;;
 		## Glob's pattern rides along in claude's own order: an absolute one names where it reads by itself.
@@ -192,11 +195,13 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 	if [ -n "$harnessHooksEscaped" ] && [ "$harnessSessionId" = "$harnessHooksSessionRaw" ] ; then
 		hookSessionEsc="$harnessHooksSessionEsc"
 	else
+		type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 		AgentsHarnessContextEscapeInto hookSessionEsc "$harnessSessionId"
 	fi
 	if [ -n "$harnessHooksEscaped" ] && [ "$PWD" = "$harnessHooksCwdRaw" ] ; then
 		hookCwdEsc="$harnessHooksCwdEsc"
 	else
+		type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
 		AgentsHarnessContextEscapeInto hookCwdEsc "$PWD"
 	fi
 	hookPayload='{"session_id":"'"$hookSessionEsc"'","cwd":"'"$hookCwdEsc"'","hook_event_name":"PreToolUse","tool_name":"'"$hookToolName"'","tool_input":'"$hookInputJson"'}'

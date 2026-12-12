@@ -459,6 +459,7 @@ AgentsHarnessToolWait(){
 	fi
 	## A RELOAD THE SUPERVISOR MARKED IS ANSWERED FIRST, every round, until a whole read of the run's own Skill clears it (--supervise-reload-due).
 	local waitReload="" waitReloadFile="" waitReloadAt=""
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	if [ "$waitTool" = "true" ] && AgentsSessionMarkerFileInto waitReload "${MDAT_SPAWN_SESSION_ID:-}" reload.due && [ -f "$waitReload" ] ; then
 		{ IFS=$'\t' read -r waitReloadFile waitReloadAt < "$waitReload" ; } 2> /dev/null || :
 		printf 'WAIT-RESULT: RELOAD\nRELOAD: the skillset changed since this run loaded it (%s, marked %s): reload your Skill now, whole, at this step. Every Wait answers this first until you do.\n' "${waitReloadFile:-a file}" "${waitReloadAt:-earlier}"

@@ -7,7 +7,6 @@
 ## dot-sourced for $1/$@/$MDSC_CMD. Rationale and mechanism: myx.distro-agents/MAGIC.md.
 ##
 
-type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 
 case "$1" in
 
@@ -30,6 +29,7 @@ case "$1" in
 					## Same routine-* carve-out as the sibling arms.
 				;;
 				*)
+					type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 					AgentsToolsSlackMemberPresent "$memberName" --slack-file-share || { set +e ; return 1 ; }
 				;;
 			esac
@@ -250,6 +250,7 @@ case "$1" in
 				[ "$shareAsBot" = "false" ] || shareCommentArgs+=( --identity-bot )
 				local shareCommentRc=0
 				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+				type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 				printf '%s\n' "$shareComment" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${shareCommentArgs[@]+"${shareCommentArgs[@]}"} --from-stdin >/dev/null || shareCommentRc=$?
 				if [ "$shareCommentRc" != "0" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-file-share: the file was shared as $shareFileId but its accompanying message could not be posted (see the send op's own diagnostic above). A shared file with no message beside it is a FAILED operation, not a partial success: the material is there and nothing says what it is for. Post the message yourself with --slack-send-message against $shareCommentTarget, or delete the file." >&2

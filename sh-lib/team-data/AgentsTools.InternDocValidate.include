@@ -19,8 +19,6 @@
 ##
 
 ## The rule sets of the kinds whose rules are code, and the functions every kind shares: the type rule sets, the kinds.
-type AgentsToolsDocValidateRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateRuleSets.include"
-type AgentsToolsDocValidateKinds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include"
 
 ## THE BOARD'S DOOR FOR THE DOCUMENT RULE SET: this front holds it, documents asks it, and no store path crosses.
 ## rc 0 the board holds the item, rc 1 the board does not, rc 2 there is no board to ask. No process: the board's own lookup is
@@ -49,6 +47,7 @@ case "$1" in
 			while IFS= read -r validateOne ; do
 				[ -n "$validateOne" ] || continue
 				[ -f "$validateOne" ] || continue
+				type AgentsToolsDocValidateRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateRuleSets.include"
 				validateSaid="$( AgentsToolsDocValidateRoutine "$validateOne" "$validateOne" )" || validateSaid="$validateOne:1: validator: the rule set itself failed"
 				[ -z "$validateSaid" ] || printf '%s\n' "$validateSaid"
 			done
@@ -60,6 +59,7 @@ case "$1" in
 			validateAs="$4" ; set -- "$1" "$2"
 		fi
 		if [ -z "$validateKind" ] || [ -z "$validateInput" ] || [ $# -gt 2 ] ; then
+			type AgentsToolsDocValidateKinds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include"
 			echo "$MDSC_CMD: doc-validate: ⛔ ERROR: syntax is <kind> <file|--from-stdin [--as <path>]> -- the kinds built: $( AgentsToolsDocValidateKinds | LC_ALL=C tr '\n' ' ' )" >&2
 			set +e ; return 1
 		fi

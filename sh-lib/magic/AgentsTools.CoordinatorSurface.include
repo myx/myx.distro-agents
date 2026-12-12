@@ -18,7 +18,6 @@
 ## which is in force while its expires-at is none or has not passed. A spawn is given the ones in force (--standing-directives, in the spawn brief).
 ##
 
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 agentsSurfaceNote="note-20260809T155000Z-heartbeat-state-and-lock.md"
 agentsSurfaceHeading="# Standing directives"
 
@@ -29,7 +28,8 @@ AgentsToolsSurfaceNotePath(){
 
 AgentsToolsSurfaceTool(){ ## the script, its arguments...
 	local surfaceScript="$1" ; shift
-	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$surfaceScript.fn.sh" "$@"
+	type "$surfaceScript" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$surfaceScript.fn.sh"
+	"$surfaceScript" "$@"
 }
 
 ## The tool runs as magic-coordinator, or from no member's session (the console, automation) for what only reads.
@@ -166,6 +166,7 @@ AgentsToolsSurfaceStanding(){ ## the operation, its arguments...
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $standingOp: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
 	local standingItems=()
 	for standingState in $agentsBoardOpenStates ; do
+		type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		AgentsToolsBoardItemsInto standingItems warning- "$standingState"
 		for standingFile in ${standingItems[@]+"${standingItems[@]}"} ; do
 			printf 'warning\t%s\t%s\n' "${standingFile##*/}" "$standingState"

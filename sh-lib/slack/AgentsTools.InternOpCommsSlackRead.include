@@ -7,8 +7,6 @@
 ## dot-sourced for $1/$@/$MDSC_CMD. Rationale and mechanism: myx.distro-agents/MAGIC.md.
 ##
 
-type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
-type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 
 case "$1" in
 
@@ -25,6 +23,7 @@ case "$1" in
 				routine-*)
 				;;
 				*)
+					type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 					AgentsToolsSlackMemberPresent "$memberName" --slack-read || { set +e ; return 1 ; }
 				;;
 			esac
@@ -97,6 +96,7 @@ case "$1" in
 			type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include" || return 1
 			local readErrFile="" readRc=0
 			mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && readErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read.XXXXXX" 2> /dev/null )" || :
+			type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 			AgentsToolsTempClaim "$readErrFile"
 			## No <ts>: the target names a conversation, read through the paged reader AgentsToolsSlackCheck, the case a caller is in when it wants the ts of something just posted.
 			if [ -z "$threadTs" ] ; then

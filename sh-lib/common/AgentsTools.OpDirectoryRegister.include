@@ -5,7 +5,6 @@
 ## AgentsTools.OpDirectoryRegister.include -- the --intern-directory-register operation. Its body, sourced from its own arm of AgentsTools.InternDirectory.include.
 ##
 
-type LocalToolsPlacesResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 shift
 if [ $# -gt 0 ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --intern-directory-register: takes no arguments" >&2
@@ -38,5 +37,5 @@ else
 	echo "🙋 WARNING: $MDSC_CMD --intern-directory-register: the place directives of $registerWs were not read this run, its declared places are kept as they stood" >&2
 	LocalToolsPlacesLocalUpdate "$registerWs" "owner:" < /dev/null || { set +e ; return 1 ; }
 fi
-echo "🧭 places registered: $( LC_ALL=C grep -c . "$( LocalToolsPlacesLocalFile "$registerWs" )" ) in .local/agents/directories.registry" >&2
+echo "🧭 places registered: $( LC_ALL=C awk '/./ { n++ } END { print n+0 }' "$( LocalToolsPlacesLocalFile "$registerWs" )" ) in .local/agents/directories.registry" >&2
 return 0

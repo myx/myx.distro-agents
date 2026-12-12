@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSettingsScopeHas > /dev/null 2>&1 || { [ -z "${MDLT_ORIGIN:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include" ; }
 
 ## The prose that stood here is in the package's MAGIC.md, under "AgentsTools.MemberWorkspace.include".
 
 ## The member set root a workspace is served by lives in its own include: an entry point resolves it on every call,
 ## and nothing else of this file is read until an operation names a member.
-type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || { [ -z "${MDLT_ORIGIN:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include" ; }
 
 ## Moves this process to another workspace root. The tooling origin stays, and everything
 ## derived from the previous root is dropped so it is derived again from the new one.
 AgentsToolsWorkspaceSwitch(){ ## workspace path
 	local switchStale switchOrigin="${MDLT_ORIGIN:-}" switchOption="${MDLT_OPTION:-}" switchInmode="${MDLC_INMODE:-}"
 	## the member set root, worked out against the previous root before MMDAPP moves
+	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto MDAT_SKILLSET_ROOT "$1"
 	## the caller's own workspace, kept once, so a spawn made after the switch can name the session that made it
 	[ -n "${MDAT_CALLER_WORKSPACE:-}" ] || export MDAT_CALLER_WORKSPACE="${MMDAPP:-}"
@@ -183,6 +182,7 @@ agentsMemberSettingSystems="SLACK EMAIL JIRA CONFLUENCE TRELLO GOOGLE"
 AgentsToolsMemberSettingsBorrowedSay(){ ## member, operation, the workspace the member is set up in
 	local saySystem sayList=""
 	for saySystem in $agentsMemberSettingSystems ; do
+		type AgentsSettingsHoldsKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 		! AgentsSettingsHoldsKeys "${MMDAPP%/}" "$1" "${saySystem}_" || continue
 		AgentsSettingsHoldsKeys "$3" "$1" "${saySystem}_" || continue
 		sayList="$sayList${sayList:+, }${saySystem}_*"

@@ -8,7 +8,8 @@
 
 ## The apply tool as a command, a function so that the check stubs it and never reaches the real tool.
 AgentsToolsReleaseApplyTool(){ ## the apply tool's own words
-	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh" --apply-tool "$@"
+	type DistroAgentsTesting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh"
+	DistroAgentsTesting --apply-tool "$@"
 }
 
 ## One line into the event-track, queued and never waited for, as the schedule's own post is (AgentsToolsScheduleOverride).

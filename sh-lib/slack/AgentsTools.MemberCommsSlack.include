@@ -39,11 +39,13 @@ case "$1" in
 			case "$1" in
 				--slack-send-message)
 					local MDSC_CMD='DistroAgentsTools'
+					type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 					MDAT_SEND_FLOOR=hold AgentsToolsMemberCommsSlackRun "--intern-op-comms-${1#--}" "${@:2}"
 					return $?
 				;;
 			esac
 			local MDSC_CMD='DistroAgentsTools'
+			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			AgentsToolsMemberCommsSlackRun "--intern-op-comms-${1#--}" "${@:2}"
 			return $?
 		;;
@@ -68,11 +70,13 @@ case "$1" in
 			case "$1" in
 				--client-comms-slack-send-message)
 					local MDSC_CMD='DistroAgentsTools'
+					type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 					MDAT_SEND_FLOOR=hold AgentsToolsMemberCommsSlackRun "--intern-op-${1#--client-}" "${@:2}"
 					return $?
 				;;
 			esac
 			local MDSC_CMD='DistroAgentsTools'
+			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			AgentsToolsMemberCommsSlackRun "--intern-op-${1#--client-}" "${@:2}"
 			return $?
 		;;

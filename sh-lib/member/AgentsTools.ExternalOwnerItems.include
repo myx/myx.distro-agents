@@ -13,7 +13,6 @@
 ## and again: the duty that looked at it is the last start.
 ##
 
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 
 ## The rows of the external owners' items, one a line: `<folder>/<item file> TAB <owner> TAB <recheck-date> TAB <why>`, `why` being `recheck-passed`,
 ## `changed` or, for `all`, `-`. `due` (the default) keeps the items that are due; `all` every one.
@@ -27,6 +26,7 @@ AgentsToolsExternalOwnerRows(){ ## due|all
 	AgentsToolsInboxFilesInto extInbox magic-coordinator no
 	for extOne in ${extInbox[@]+"${extInbox[@]}"} ; do extFiles+=( "$extOne" ) ; done
 	for extState in $agentsBoardOpenStates ; do
+		type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		local extFileItems ; AgentsToolsBoardItemsInto extFileItems "" "$extState"
 		for extFile in ${extFileItems[@]+"${extFileItems[@]}"} ; do [ -f "$extFile" ] && extFiles+=( "$extFile" ) ; done
 	done

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 
 ## AgentsTools.InternOpPermissionHolds.include -- the operation `--intern-op-permission-holds`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 ## Whether a member holds one permission, and through which layer. Always rc 0 once
@@ -23,9 +22,11 @@ type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <member> <tool> <target> [--session-id <id>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$holdsMember" "<member>" permission-holds || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$holdsTool" "<tool>" permission-holds || { set +e ; return 1 ; }
 		[ -z "$holdsSession" ] || AgentsToolsAssertBareName "$holdsSession" "--session-id" permission-holds || { set +e ; return 1 ; }
+		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 		if holdsLayer="$( AgentsToolsPermissionHolds "$holdsMember" "$holdsTool" "$holdsTarget" "$holdsSession" )" ; then
 			printf 'HOLDS %s\n' "$holdsLayer"
 		else

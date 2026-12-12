@@ -4,10 +4,9 @@
 ## AgentsTools.ReviewWaitExpire.include -- Records the ending once per review entry and prints the Wait result the session ends on.
 ## Sourced by the review limit of a wait (AgentsHarnessWait.include), inside a function, with: who, spawn id
 
-type AgentsReviewItemOfSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 local exItem exPath exSince exFile exMark="" exLimit
 exItem="$( AgentsReviewItemOfSession "$2" )" || return 1
+type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 exPath="$( AgentsToolsDecisionsItemPath "$exItem" )" || return 1
 exSince="$( AgentsToolsDecisionsField "$exPath" review-since-epoch )"
 type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"

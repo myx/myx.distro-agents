@@ -3,14 +3,7 @@
 
 ## AgentsHarnessModelTable.include: the open-model table and the machine profile a model size suits. Sourced by the harness variants, definitions only.
 
-## GPU machine (about 14b). A name carries its size after a `-`, `:` or `_`, as qwen3-8b, qwen3:8b or Qwen3_8B-Instruct. The
-## first row that matches wins, so a size stands ahead of its family's own row. The figures are the families' published ones
-## as the vendors' own cards give them, each row read on 2026-10-28 (the source and date are in its row): qwen (the Qwen3 line: 32768 of native context, hybrid
-## thinking, so the effort none switches it off), gemma (Gemma 3: 131072 of context from 4b up, does not reason), deepseek
-## (the R1 distills and the open V3 line: 131072, thinking switched off for none), llama (Llama 3.1, 3.2 and 3.3: 131072, does
-## not reason; Llama 3, 2 and 4 get the default row, not those). The output is a budget per size, not the maximum: it comes off the window for the restart threshold. A small
-## machine cannot hold a large window in RAM, so a preset for profile 1 sets PRESET_CONTEXT_MAX_SIZE to the size it can carry,
-## which stands ahead.
+## GPU machine (about 14b). A name carries its size after `-`, `:` or `_`. First match wins, so a size stands ahead of its family. The figures are the families' published ones, each row read 2026-10-28 with its source. The output is a budget per size, not the maximum.
 AgentsHarnessOpenModelTable(){
 	printf '%s\n' \
 		"qwen*[-:_]9b*|262144|32768|thinking:template|Qwen/Qwen3.5-9B config.json max_position_embeddings and card output length, read 2026-10-26; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \

@@ -4,11 +4,11 @@
 ## AgentsTools.CommsEmail.include -- email driver of the channel-id abstraction: functions only, sourced behind the registry, not the surface of a member.
 ## A channel-id of the email service is email:<address>, and the send is --intern-op-comms-email-send with the address it names.
 
-type AgentsToolsCommsChannelParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
 
 ## The address an `email:` channel-id names: its <address>, or nothing (rc 1) for a channel-id of another service.
 AgentsToolsCommsEmailAddress(){ ## channel-id
 	local emailParts emailService emailAddress
+	type AgentsToolsCommsChannelParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
 	emailParts="$( AgentsToolsCommsChannelParse "$1" )" || return 1
 	emailService="$( sed -n 's/^SERVICE=//p' <<< "$emailParts" )" ; emailAddress="$( sed -n 's/^ADDRESS=//p' <<< "$emailParts" )"
 	[ "$emailService" = email ] || return 1
@@ -23,6 +23,7 @@ AgentsToolsCommsEmailResolveAddress(){ ## channel-id, bare address or declared n
 		*:*) AgentsToolsCommsEmailAddress "$resolveValue" ; return $? ;;
 		*@*) printf '%s\n' "$resolveValue" ; return 0 ;;
 	esac
+	type AgentsToolsCommsChannelResolveDeclared > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
 	resolveAddress="$( AgentsToolsCommsChannelResolveDeclared "$resolveValue" | LC_ALL=C awk 'index( $0, "email:" ) == 1 { print substr( $0, 7 ) ; exit ; }' )"
 	[ -n "$resolveAddress" ] || return 1
 	printf '%s\n' "$resolveAddress"

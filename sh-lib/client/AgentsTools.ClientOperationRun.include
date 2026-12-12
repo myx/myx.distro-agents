@@ -28,6 +28,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --client-operation-run: syntax is <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$callingMember" "<magic-coordinator>" client-operation-run || { set +e ; return 1 ; }
 		## The member named first is the caller, and this operation has one: a call that
 		## names any other member fails loud.
@@ -75,6 +76,7 @@ case "$1" in
 		clientBroughtFrom="${clientBrought#*$'\t'}"
 		case "$clientOperation" in
 			## The Slack include is a library: sourcing it runs nothing, and its operations run through its runner, as the dispatcher's own arm runs them.
+			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			--client-comms-slack-*) clientOpInclude=slack/AgentsTools.MemberCommsSlack.include clientOpRunner=AgentsToolsMemberCommsSlackRun ;;
 			--client-comms-email-*) clientOpInclude=email/AgentsTools.MemberCommsEmail.include ;;
 			--client-comms-trello-*) clientOpInclude=trello/AgentsTools.MemberCommsTrello.include ;;

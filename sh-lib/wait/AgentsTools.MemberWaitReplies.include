@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
-type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
 ## AgentsTools.MemberWaitReplies.include -- the probe of the replies to the run's own posts, for --wait-for-input.
-type AgentsWaitClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
-type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
 ## `replies:<session id>`, a plain Wait's floor: every post the run made, from sessions/<id>/last-own-post.
 ## A thread post is watched in its thread; a top post also its conversation until ten siblings. A look is stored only once returned.
@@ -17,6 +12,7 @@ AgentsToolsWaitOursReactIds(){
 	if [ -z "${agentsWaitOursReactIds+set}" ] ; then
 		agentsWaitOursReactIds=""
 		if [ -n "${MMDAPP:-}" ] ; then
+			type AgentsSlackIdentityOwnIdsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 			AgentsSlackIdentityOwnIdsInto agentsWaitOursReactIds
 			agentsWaitOursReactIds="${agentsWaitOursReactIds# }"
 		fi
@@ -85,6 +81,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	lookTtlQuiet="$lookQuiet" ; [ "$lookTtlQuiet" -le 1900 ] || lookTtlQuiet=1900
 	[ $(( lookNow - lookChecked )) -ge $(( 5 + lookTtlQuiet / 20 )) ] || return 1
 	## What the other sources of this wait read, found once for the call and the first post that needs it.
+	type AgentsWaitCoveredSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	[ "$agentsWaitCovered" != "?" ] || agentsWaitCovered="$( AgentsWaitCoveredSet "$lookMember" $agentsWaitCoverSources )"
 	## A post in a thread another source reads is not read from Slack again.
 	case " $agentsWaitCovered " in *" $lookChannel:$lookThread "*) return 1 ;; esac
@@ -116,6 +113,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	lookFrom="$lookTs"
 	[ "$lookNewThreadFloor" = "-" ] || ! AgentsWaitTsNewer "$lookNewThreadFloor" "$lookFrom" || lookFrom="$lookNewThreadFloor"
 	## A thread refused as not visible is said once in the wait's result and marked on the post's line (rc 6, AgentsWaitRepliesLook).
+	type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 	MDAT_WAIT_READ_AS_BOT="$lookAsBot" AgentsWaitReadRendered "$lookMember" "$lookChannel:$lookThread" thread "" "$lookFile.thread" || {
 		lookWho="the team bot" ; [ "$lookId" = "bot" ] || lookWho="$lookMember's own account and the team bot"
 		AgentsWaitRefusedSay "$lookOut" "$lookMember" "$lookChannel:$lookThread" "$lookWho" "your post $lookTs" "it is not read again" "$lookFile.thread.err" && return 6
@@ -127,6 +125,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	AgentsToolsWaitOursReactIds > /dev/null
 	## The sibling cap is off for a thread read: the awk reads nothing at a cap of 0, and a thread never holds a million.
 	LC_ALL=C awk -v threadTs="$lookThread" -v addressees="${lookAddr//,/ }" -v siblingsMax=1000000 -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v deliver="$lookDeliver" -v side="$lookFile.thread.side" \
+		type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 		-v oursReactIds="${agentsWaitOursReactIds% }" -v callerId="$( AgentsSlackIdentityId "$lookMember" )" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
 		< "$lookFile.thread" > "$lookFile.thread.out" 2>> "$lookFile.thread.err" || lookRc=$?
@@ -153,6 +152,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 			: > "$lookFile.chan"
 		fi
 		## A top-level message belongs to the latest post of the run above it.
+		type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
 		if [ -n "${waitSessionId:-}" ] && AgentsOwnPostsHas "$waitSessionId" ; then
 			local lookUntil
 			lookUntil="$( LC_ALL=C awk -v channel="$lookChannel" -v after="$lookTs" '
@@ -217,10 +217,12 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 AgentsWaitProbeReplies(){
 	local probeMember="$1" probeSession="$2" probeOut="$4" probeNow probeLine probeCount=0 probeStart probeAttempted=0 probeFailed=0 probeRc probeTake probeWatched
 	local probeLines=()
+	type AgentsWaitClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	AgentsWaitClear "$probeOut" || return 2
 	AgentsWaitClear "$probeOut.advance" || return 2
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$probeSession" "<session-id>" replies > /dev/null 2>&1 || return 2
+	type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
 	AgentsOwnPostsHas "$probeSession" || return 0
 	## The round's own moment where there is one: no date process per tick.
 	probeNow="${roundNow:-}"

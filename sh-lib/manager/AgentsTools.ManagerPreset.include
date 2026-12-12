@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSettingsScopes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 
 ##
 ## AgentsTools.ManagerPreset.include -- the --manager-preset-* operations: the console's `Presets` and `Tiers`.
@@ -11,7 +10,6 @@ type AgentsSettingsScopes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-age
 ## A secret is never printed: a credential is not a column here.
 ##
 
-type AgentsToolsPresetNameCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
 
 ## One field: its whitespace reads `_`, and an empty one `-`, as in a registry.
 AgentsToolsManagerPresetField(){ ## text
@@ -22,6 +20,8 @@ AgentsToolsManagerPresetField(){ ## text
 ## The names of the presets of this workspace, one a line, by name.
 AgentsToolsManagerPresetNames(){
 	local namesFile namesOne
+	type AgentsSettingsScopes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+	type AgentsToolsPresetNameCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
 	for namesOne in $( AgentsSettingsScopes "${MMDAPP%/}" preset- ) ; do
 		namesOne="${namesOne#preset-}"
 		AgentsToolsPresetNameCheck "$namesOne" || continue

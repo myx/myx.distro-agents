@@ -9,13 +9,13 @@
 ## Contract: MAGIC.md.
 ##
 
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 
 	## Prints the board state holding <name>.md, or nothing; returns 2 when more than
 	## one state holds it (never guessed between).
 	AgentsToolsApprovalCascadeLocate(){ ## <board-root> <bare-name>
 		local found="" count=0 state
+		type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		for state in $agentsBoardStates ; do
 			if [ -e "$1/$state/$2.md" ] ; then found="$state" ; count=$(( count + 1 )) ; fi
 		done
@@ -57,6 +57,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 
 		local target targetState targetPath probeState opsFile newBody
 		while IFS= read -r target ; do
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			if ! AgentsToolsAssertBareName "$target" "blocks entry" board-upsert-move-edit 2>/dev/null \
 				|| [ "${target%.md}" != "$target" ] ; then
 				echo "$logPrefix: approval cascade: ⚠️ blocks entry malformed, skipped: $target" >&2
@@ -116,6 +117,7 @@ if ! type AgentsToolsApprovalCascade > /dev/null 2>&1 ; then
 				continue
 			fi
 			while IFS= read -r blocker ; do
+				type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 				if ! AgentsToolsAssertBareName "$blocker" "blocked-by entry" board-upsert-move-edit 2>/dev/null \
 					|| [ "${blocker%.md}" != "$blocker" ] ; then
 					openBlocker="$blocker (malformed)" ; break

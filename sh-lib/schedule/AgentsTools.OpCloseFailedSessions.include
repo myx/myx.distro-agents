@@ -12,7 +12,6 @@
 shift
 local closeId closeDone=0 closeAll=0 closeRc=0 closeList=""
 [ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --close-failed-sessions: takes no argument, got: $1" >&2 ; return 1 ; }
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## THE SAME ONE READING, AND THE SAME REFUSAL: a list that could not be read closes nothing, and `closed 0 of 0` there reads as a
 ## rig with no failed session rather than a call that never looked.
 closeList="$( DistroAgentsDispatcher --all-sessions --scope all 2>&1 )" || {

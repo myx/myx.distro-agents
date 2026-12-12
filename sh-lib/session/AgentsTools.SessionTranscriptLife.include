@@ -5,7 +5,6 @@
 ## AgentsTools.SessionTranscriptLife.include -- a session transcript opened, noted and closed: its name and START line, its dispatch item, a NOTE, the spawn's END, and an event a run that ended can no longer commit. Sourced, never run; functions only.
 ## Its functions read and write through the transcript's own (AgentsTools.SessionTranscript.include), which every one of them calls.
 ##
-type AgentsTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 
 ## A new transcript's path under the team data root: its name, and its month folder by the one
 ## audit lookup (AgentsToolsAuditMonth, AgentsTools.InternOpDataRead.include) every reader finds it by.
@@ -23,6 +22,7 @@ AgentsTranscriptNewRel(){ ## member, session id
 AgentsTranscriptStart(){ ## session id, data root, path relative to it, member, then key value pairs
 	local startSession="$1" startRoot="$2" startRel="$3" startMember="$4" startDir startPath startLine
 	shift 4
+	type AgentsTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptSessionDirInto startDir "$startSession" || return 0
 	[ -n "$startRoot" ] && [ -n "$startRel" ] || return 0
 	startPath="$startRoot/$startRel"
@@ -37,6 +37,7 @@ AgentsTranscriptStart(){ ## session id, data root, path relative to it, member, 
 ## The dispatch item a session's tokens header lives on, recorded at its start.
 AgentsTranscriptSetItem(){ ## session id, item file name
 	local itemDir
+	type AgentsTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptSessionDirInto itemDir "$1" || return 0
 	[ -n "$2" ] || return 0
 	mkdir -p "$itemDir" 2>/dev/null && printf '%s\n' "${2##*/}" > "$itemDir/dispatch-item" 2>/dev/null || :
@@ -82,6 +83,7 @@ AgentsTranscriptEventAfterEnd(){ ## session id, kind, body cap, then key value p
 	shift 3
 	AgentsTranscriptPathInto afterPart "$afterSession" || return 0
 	AgentsTranscriptEvent "$afterSession" "$afterKind" "" "$afterCap" "$@"
+	type AgentsTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptSessionDirInto afterDir "$afterSession" || return 0
 	[ ! -s "$afterDir/data-root" ] || IFS= read -r afterRoot < "$afterDir/data-root" || :
 	[ -n "$afterRoot" ] || afterRoot="${MDAT_DATA_ROOT:-}"

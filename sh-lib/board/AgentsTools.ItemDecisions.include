@@ -433,17 +433,16 @@ AgentsToolsDecisionPartyDecides(){ ## party, written contact:<id> for a contact,
 
 ## The same for the account that answered a readback: the contact whose `slack-id` it is, by its tier. rc 0 where it decides.
 AgentsToolsDecisionAccountDecides(){ ## account, item path (its projects and products are the scopes read)
-	local adFile
+	local adAccount="${1##*:}" adId
 	[ -n "$1" ] || return 1
 	type AgentsToolsContactsStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.include"
+	type AgentsToolsContactsSlackIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
 	AgentsToolsContactsStore decision-readback 2> /dev/null || return 1
-	for adFile in "$contactsPersons"/*.md ; do
-		[ -f "$adFile" ] || continue
-		## A coordinate is bare or `<team>:<id>`, and a record may hold several.
-		LC_ALL=C awk -v wantAccount="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsAccountHeld.awk" "$adFile" 2> /dev/null || continue
-		adFile="${adFile##*/}"
-		! AgentsToolsDecisionPartyDecides "contact:${adFile%.md}" "${2:-}" || return 0
-	done
+	## The account's contact, from the kept slack index (contacts-keys.kept), one lookup a call, never a walk of the person files.
+	while IFS= read -r adId ; do
+		[ -n "$adId" ] || continue
+		! AgentsToolsDecisionPartyDecides "contact:$adId" "${2:-}" || return 0
+	done < <( AgentsToolsContactsSlackIndex 2> /dev/null | LC_ALL=C awk -F'\t' -v wantAccount="$adAccount" '$1 == wantAccount { print $7 }' )
 	return 1
 }
 

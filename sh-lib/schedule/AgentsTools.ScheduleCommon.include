@@ -6,10 +6,8 @@
 
 agentsScheduleWeekdays="sun mon tue wed thu fri sat"
 agentsScheduleDayList='(mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun))*'
-type AgentsToolsScheduleSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 
 AgentsToolsScheduleTools(){
-	type DistroAgentsTools > /dev/null 2>&1 && return 0
 	type DistroAgentsSessionTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"
 	DistroAgentsSessionTools
 }
@@ -21,6 +19,7 @@ agentsScheduleDefaultWorktime="09:00 18:00 mon,tue,wed,thu,fri"
 ## A setting of the magic-team scope, or its default where none is stored: rc 0 for a stored one, rc 1 where the default stands.
 AgentsToolsScheduleValue(){ ## key
 	local valueStored
+	type AgentsToolsScheduleSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 	valueStored="$( AgentsToolsScheduleSetting "$1" )"
 	[ -z "$valueStored" ] || { printf '%s\n' "$valueStored" ; return 0 ; }
 	case "$1" in
@@ -100,14 +99,6 @@ AgentsToolsScheduleWorktime(){ ## weekday name, seconds into the day, epoch now 
 		0) if [ "$2" -ge "$workStartSec" ] && [ "$2" -lt "$workUntilSec" ] ; then printf 'yes\n' ; else printf 'no\n' ; fi ;;
 		*) printf 'no\n' ;;
 	esac
-}
-
-## Worktime now as one word: yes, or no with the reason in brackets. The collection reads this for the mail TTL stretch T2 asks
-## (AgentsTools.Collect.include, AgentsToolsSourceTtlOf), without the whole flags table.
-AgentsToolsScheduleWorktimeNow(){
-	local nowEpoch nowOffset nowDay nowSeconds
-	read -r nowEpoch nowOffset nowDay nowSeconds <<< "$( AgentsToolsScheduleClock )"
-	AgentsToolsScheduleWorktime "$( AgentsToolsScheduleDayName "$nowDay" )" "$nowSeconds" "$nowEpoch"
 }
 
 ## The next start of worktime after an instant, as an epoch; nothing where worktime is not set or cannot be decided.

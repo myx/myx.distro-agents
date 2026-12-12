@@ -6,9 +6,9 @@
 ##
 
 shift
-type AgentsToolsClientCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
 ## What the `--client-` prefix said at the dispatcher while this scan was one: the side it reads, and who may call it, the client's own session or the console.
 local -x MDAT_COMMS_SIDE=client MDAT_COMMS_OP="--intern-op-client-sweep-input-scan"
+type AgentsToolsClientCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
 AgentsToolsClientCallerCheck "${1:-}" "intern-op-client-sweep-input-scan" || { set +e ; return 1 ; }
 local clientMember="$1"
 shift || :
@@ -16,6 +16,7 @@ if [ -z "$clientMember" ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --intern-op-client-sweep-input-scan: syntax is <team-member> [--comms-since-date-time <value>|--comms-since-utime <value>]" >&2
 	set +e ; return 1
 fi
+type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 AgentsToolsAssertBareName "$clientMember" "<team-member>" client-sweep-input-scan || { set +e ; return 1 ; }
 
 local clientKind=""

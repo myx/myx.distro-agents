@@ -16,7 +16,6 @@
 ## the one place that says it); and the rows each operation prints.
 ##
 
-type AgentsToolsEscalationReroute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 
 ## Whose word an answer given at the console is: the member it stands as. The one place that
 ## says it. The person at the console, `user-<account>` (a console answers as
@@ -59,6 +58,7 @@ AgentsToolsManagerPendingOutcome(){ ## record file, standing member, answer word
 	local outcomeAsked outcomeSession outcomeWide="" outcomeHolder
 	outcomeHolder="magic-coordinator"
 	[ "$2" != "human-owner" ] || { printf 'settles\n' ; return 0 ; }
+	type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	case "$( AgentsToolsEscalationField "$1" kind ):$3" in
 		## The human-owner's own verdict: his where the person at the console is him (the account
 		## mapped to him), so it is taken; any other standing is refused it, and it stays open for
@@ -90,6 +90,7 @@ AgentsToolsManagerPendingOutcome(){ ## record file, standing member, answer word
 ## The one negative answer of a kind, where it has one: what `--reject` gives. Nothing for a
 ## kind with none: a decision, and a question that asks for a choice or for words.
 AgentsToolsManagerPendingReject(){ ## record file
+	type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	case "$( AgentsToolsEscalationField "$1" kind ):$( AgentsToolsEscalationField "$1" select )" in
 		readback:*|question:yes-no|:yes-no) printf 'no\n' ;;
 		permission:*|permission-set:*) printf 'deny\n' ;;
@@ -100,6 +101,7 @@ AgentsToolsManagerPendingReject(){ ## record file
 
 ## Whether a question takes words alone as its answer: a plain question with no answer form, its options not standing either.
 AgentsToolsManagerPendingPlain(){ ## record file
+	type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	case "$( AgentsToolsEscalationField "$1" kind )" in ''|question) ;; *) return 1 ;; esac
 	type AgentsToolsPendingReplyAnswerForm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.include"
 	[ -z "$( AgentsToolsPendingReplyAnswerForm "$1" )" ]
@@ -112,6 +114,7 @@ AgentsToolsManagerPendingPlain(){ ## record file
 ## post numbers them. A plain question has no row: it takes words alone.
 AgentsToolsManagerPendingAnswers(){ ## record file, standing member
 	local answersKind answersForm answersWords="" answersWord answersLine answersNo=0 answersLabel
+	type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	answersKind="$( AgentsToolsEscalationField "$1" kind )"
 	type AgentsToolsPendingReplyAnswerForm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.include"
 	answersForm="$( AgentsToolsPendingReplyAnswerForm "$1" )"
@@ -153,6 +156,7 @@ AgentsToolsManagerPendingAnswers(){ ## record file, standing member
 ## or the record names no message.
 AgentsToolsManagerPendingLink(){ ## record file
 	local linkChannel linkTs linkOwner
+	type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	linkChannel="$( AgentsToolsEscalationField "$1" channel )" ; linkTs="$( AgentsToolsEscalationField "$1" question-ts )"
 	linkOwner="$( AgentsToolsEscalationField "$1" owner )"
 	[ -n "$linkChannel" ] && [ -n "$linkTs" ] && [ -n "$linkOwner" ] || return 0
@@ -192,6 +196,7 @@ AgentsToolsManagerPendingRecord(){ ## the operation as it was called, its syntax
 		echo "⛔ ERROR: $MDSC_CMD $recordOp: syntax is $recordSyntax, got no --id" >&2
 		return 1
 	fi
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$managerPendingId" "<pending-id>" "${recordOp#--}" || return 1
 	## In either store: the asks, and the requests for the authority (AgentsToolsPendingRecordPath).
 	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
@@ -204,6 +209,7 @@ AgentsToolsManagerPendingRecord(){ ## the operation as it was called, its syntax
 ## Refuses a record that is not open, with the one line that says how it was closed.
 AgentsToolsManagerPendingOpen(){ ## the operation as it was called
 	local openStatus
+	type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	openStatus="$( AgentsToolsEscalationField "$managerPendingFile" status )"
 	case "$openStatus" in
 		reply-pending) return 0 ;;

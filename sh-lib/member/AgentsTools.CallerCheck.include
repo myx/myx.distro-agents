@@ -10,7 +10,6 @@
 ## tool. Sourced, never run. Functions only.
 ##
 
-type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 
 
 if ! type AgentsToolsMagicCallerCheck >/dev/null 2>&1 ; then
@@ -18,6 +17,7 @@ if ! type AgentsToolsMagicCallerCheck >/dev/null 2>&1 ; then
 	## another member, with who owns it and how to ask, as the --client-* refusal below does. A call from no such session is the console's, and accepted.
 	AgentsToolsMagicCallerCheck(){ ## operation
 		local checkActing
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 		checkActing="$( AgentsToolsActingMember )"
 		[ -n "$checkActing" ] && [ "$checkActing" != magic-coordinator ] || return 0
 		## THE DOCUMENTS ARE THE LIBRARIAN'S, AND THE TICKETS ARE EVERY MEMBER'S (the owner's ruling): the librarian writes the pages and the
@@ -43,6 +43,7 @@ if ! type AgentsToolsClientCallerCheck >/dev/null 2>&1 ; then
 	AgentsToolsClientCallerCheck(){ ## named member, operation
 		local checkActing checkWay
 		case "$1" in client-*) ;; *) return 0 ;; esac
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 		checkActing="$( AgentsToolsActingMember )"
 		case "$checkActing" in ''|"$1") return 0 ;; esac
 		checkWay="ask the session's magic-coordinator, which can run it as $1"
@@ -65,6 +66,7 @@ if ! type AgentsToolsManagerCallerCheck >/dev/null 2>&1 ; then
 	## per-operation checks of the manager include (the kill gate among them) still run.
 	AgentsToolsManagerCallerCheck(){ ## operation
 		local checkActing
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 		checkActing="$( AgentsToolsActingMember )"
 		[ -n "$checkActing" ] || return 0
 		if [ "$checkActing" = magic-coordinator ] ; then

@@ -29,6 +29,7 @@
 		## THE AUTHORITY over the run that asked it -- except a run already ended by a kill, which
 		## an authorised kill of it finishes by dismissing its questions (AgentsToolsManagerSessionFinish).
 		local dismissAsker="" dismissAskerRecord=""
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		dismissAsker="$( AgentsToolsEscalationField "$managerPendingFile" session-id )"
 		type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		AgentsSessionRunRecordInto dismissAskerRecord "$dismissAsker" || :

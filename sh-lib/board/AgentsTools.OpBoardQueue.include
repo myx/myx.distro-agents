@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.OpBoardQueue.include -- the --board-queue operation (epic S16, stage 4): the board's waiting documents, one TAB row each,
+## AgentsTools.OpBoardQueue.include -- the --board-queue operation: the board's waiting documents, one TAB row each,
 ## in priority order. The level in front is the item's tier, its `mark:` (emergency, urgent, important, then none); within a tier the
 ## oldest first, by the date in its name. Each row names its state, tier, whether this sweep visits it (the round's own due
 ## predicate), the reason that answer came from
@@ -11,11 +11,11 @@
 shift
 local queueFiles=() queueState queueFile queueDue
 [ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --board-queue: this workspace holds no team data, so it has no board" >&2 ; set +e ; return 1 ; }
-type AgentsToolsBoardItemDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || { set +e ; return 1 ; }
 for queueState in pending blocked parked review running ; do
 	for queueFile in "$MDAT_DATA_ROOT/board/$queueState"/*.md ; do [ -f "$queueFile" ] && queueFiles+=( "$queueFile" ) ; done
 done
 [ ${#queueFiles[@]} -gt 0 ] || { printf 'item\tstate\ttier\tin-this-sweep\treason\tsession\n' ; set +e ; return 0 ; }
+type AgentsToolsBoardItemDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 queueDue="$( AgentsToolsBoardItemDue ${queueFiles[@]+"${queueFiles[@]}"} )" || :
 printf 'item\tstate\ttier\tin-this-sweep\treason\tsession\n'
 ## One awk pass: the due rows first, then the frontmatter of every file, then one sorted row a file.

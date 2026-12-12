@@ -29,6 +29,7 @@
 			esac
 		done
 		[ -n "$clarId" ] || { echo "$MDSC_CMD: ⛔ ERROR: syntax is <pending-reply-id> --from-stdin" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$clarId" "<pending-reply-id>" pending-reply-clarify || { set +e ; return 1 ; }
 		## Open or closed records alike, so a closed one is found in pending/closed/ (retention, T9).
 		clarFile="$MMDAPP/.local/agents/pending/$clarId.md"

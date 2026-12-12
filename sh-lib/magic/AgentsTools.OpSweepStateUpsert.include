@@ -12,6 +12,7 @@
 			echo "⛔ ERROR: $MDSC_CMD --sweep-state-upsert: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$callingMember" "<team-member>" sweep-state-upsert || { set +e ; return 1 ; }
 		## PER-MEMBER STORAGE. The member argument names WHOSE sweep position this
 		## is, and always did in the signature -- it was simply not read, so every

@@ -25,7 +25,6 @@ agentsWaitKindArrivalsOnly="inbox inquiries"
 ## How far a floor may lead this host's clock, in seconds. A floor further ahead is refused before anything is waited on.
 agentsWaitFloorAhead=300
 
-type AgentsWaitAskRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 
 ## Writes the check times of the wait's costly sources to the session's probed file, one line a source, where any changed. Run in the wait's own scope.
 AgentsWaitProbedFlush(){
@@ -83,6 +82,7 @@ AgentsWaitStateStore(){
 				storeIndex=$(( storeIndex + 1 ))
 				case "$storeSource" in
 					ask:*)
+						type AgentsWaitAskRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 						AgentsWaitAskRecordInto storeAsk "${storeSource#ask:}"
 						## An answered ask whose thread is still watched from its follow floor stays in the wait, as an open one does.
 						storeAsk="$( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index($0, "status: ") == 1 { askStatus = substr($0, 9) ; } index($0, "follow-floor: ") == 1 && length($0) > 14 { askFollow = "+follow" ; } END { print askStatus askFollow ; }' \
@@ -171,6 +171,7 @@ AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Sla
 		;;
 		ask:*)
 			local seenRecord
+			type AgentsWaitAskRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 			AgentsWaitAskRecordInto seenRecord "${2#ask:}"
 			seenChannel="$( LC_ALL=C awk '/^# / { exit ; } index( $0, "channel: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$seenRecord" 2> /dev/null )"
 		;;
@@ -232,7 +233,6 @@ AgentsWaitRemind(){ ## session id (may be empty), sources, the wait's working di
 	[ -n "$1" ] || case " $2" in *" ask:"*) ;; *) return 0 ;; esac
 	remindOut="$(
 	(
-		type AgentsToolsPendingReplyCollectFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
 		type AgentsToolsPendingReplyRemindWaitRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.include"
 		AgentsToolsPendingReplyRemindWaitRun "$1" "$2"
 	) 2> /dev/null )" || {
@@ -346,6 +346,7 @@ case "$1" in
 				set +e ; return 1
 			;;
 		esac
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$memberName" "<team-member>" wait-for-input || {
 			echo "WAIT-RESULT: ERROR"
 			set +e ; return 1

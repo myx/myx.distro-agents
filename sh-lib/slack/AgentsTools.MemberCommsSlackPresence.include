@@ -7,7 +7,6 @@
 ## for $1/$@/$MDSC_CMD. Rationale and mechanism: myx.distro-agents/MAGIC.md.
 ##
 
-type AgentsToolsEmitRequestDetailHeader > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 
 case "$1" in
 
@@ -44,6 +43,7 @@ case "$1" in
 			esac
 		done
 
+		type AgentsToolsEmitRequestDetailHeader > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 		AgentsToolsEmitRequestDetailHeader "$memberName" "<none>"
 
 		local presenceToken

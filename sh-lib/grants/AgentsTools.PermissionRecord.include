@@ -107,6 +107,7 @@ AgentsToolsPermissionEntrySplit(){ ## entry, context
 	case "$1" in
 		*:*) permEntryTarget="${1#*:}" ;;
 	esac
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$permEntryTool" "entry tool" "$2" || return 1
 	return 0
 }

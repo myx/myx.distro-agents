@@ -56,6 +56,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 	while IFS=$'\t' read -r groomingClientName groomingClientDir ; do
 		case "$groomingClientName" in client-*) ;; *) continue ;; esac
 		if [ -d "$groomingClientDir" ] ; then
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$groomingClientName" "<team-member>" magic-grooming-input-scan || { set +e ; return 1 ; }
 			## The acting member's own inbox is already the scan's first section.
 			if [ "$groomingClientName" != "$callingMember" ] ; then

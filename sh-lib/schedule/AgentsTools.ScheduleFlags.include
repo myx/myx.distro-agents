@@ -4,11 +4,11 @@
 ## AgentsTools.ScheduleFlags.include -- --current-flags, the members' own flag lines, and the pace text the flags and the
 ## duty start both read. Sourced by DispatcherSchedule and by the dispatcher for --current-flags.
 
-type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 
 ## The same printed, for a one-off reader.
 AgentsToolsScheduleMemberKey(){ ## flag, member
 	local memberKey
+	type AgentsToolsScheduleMemberKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 	AgentsToolsScheduleMemberKeyInto memberKey "$1" "$2"
 	printf '%s\n' "$memberKey"
 }
@@ -81,6 +81,7 @@ AgentsToolsScheduleMemberFlagLines(){ ## epoch
 		[ -n "$memberDir" ] || continue
 		case "$memberName" in human-owner|magic-team) continue ;; esac
 		for memberFlag in vacation overtime ; do
+			type AgentsToolsScheduleMemberKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 			AgentsToolsScheduleMemberKeyInto memberKey "$memberFlag" "$memberName"
 			case "$memberSettings" in
 				*$'\n'"$memberKey=on"$'\n'*) printf '%s: %s\n' "$memberFlag" "$memberName" ; memberShown=yes ; continue ;;

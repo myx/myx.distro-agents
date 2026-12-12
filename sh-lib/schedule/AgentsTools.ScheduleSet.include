@@ -4,7 +4,6 @@
 ## AgentsTools.ScheduleSet.include -- the setters --set-country, --set-timezone, --set-worktime and --set-weekend, each
 ## one setting of the magic-team scope. Sourced by the dispatcher for those operations.
 
-type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 
 ## The setters: --set-country, --set-timezone, --set-worktime and --set-weekend, each one setting of the magic-team scope, printed back
 ## as `<setting>: <value>`. A value of another form is refused, rc 1, and nothing is stored.
@@ -52,6 +51,7 @@ AgentsToolsScheduleSet(){ ## the operation as it was called, its arguments...
 			setValue="$1"
 		;;
 	esac
+	type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 	AgentsToolsScheduleTools || return 1
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	AgentsToolsConfigOption magic-team --upsert "$setKey" "$setValue" > /dev/null || {

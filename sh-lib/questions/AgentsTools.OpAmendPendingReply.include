@@ -34,6 +34,7 @@
 		## Any caller amends: a spawned session acting as another member is refused, and the record keeps who amended it.
 		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 		AgentsToolsActingMemberCheck "$amendMember" amend-pending-reply || { set +e ; return 1 ; }
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$amendId" "<pending-id>" pending-reply-amend || { set +e ; return 1 ; }
 		## It amends a closed record, which lives in pending/closed/ (retention, T9).
 		local amendFile="$MMDAPP/.local/agents/pending/$amendId.md" amendKind

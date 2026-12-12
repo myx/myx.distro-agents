@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSessionMarkerFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 
 ##
 ## AgentsTools.SessionPause.include -- the paused state of a session or of one run: the flag, the one question
@@ -16,7 +15,9 @@ AgentsToolsSessionPauseHeld(){ ## run id, session id (may be empty)
 	case "$pauseRun" in ''|-|.|..|*/*) pauseRun="" ;; esac
 	case "$pauseSession" in ''|-|.|..|*/*) pauseSession="" ;; esac
 	[ -n "$pauseRun$pauseSession" ] || return 1
+	type AgentsSessionMarkerFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	[ -z "$pauseRun" ] || [ ! -f "$( AgentsSessionMarkerFile "$pauseRun" paused )" ] || return 0
+	type AgentsSessionMarkerFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	[ -z "$pauseSession" ] || [ "$pauseSession" = "$pauseRun" ] || [ ! -f "$( AgentsSessionMarkerFile "$pauseSession" paused )" ] || return 0
 	return 1
 }
@@ -39,6 +40,7 @@ AgentsToolsSessionPauseSet(){ ## id, by
 	local setPauseId="${1:-}" setPauseBy="${2:-unknown}" setPauseAside
 	case "$setPauseId" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -d "${MMDAPP:-/nonexistent}/.local/agents/sessions/$setPauseId" ] || return 1
+	type AgentsSessionMarkerFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	setPauseAside="$( mktemp "$( AgentsSessionMarkerFile "$setPauseId" paused ).XXXXXX" 2> /dev/null )" || return 1
 	{ printf '%s %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$setPauseBy" > "$setPauseAside" \
 		&& mv -f "$setPauseAside" "$( AgentsSessionMarkerFile "$setPauseId" paused )" ; } 2> /dev/null \
@@ -49,6 +51,7 @@ AgentsToolsSessionPauseSet(){ ## id, by
 ## Removes the flag of one id. rc 0 whether or not one stood: resuming a session that is not paused is no fault.
 AgentsToolsSessionPauseClear(){ ## id
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	type AgentsSessionMarkerFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	rm -f "$( AgentsSessionMarkerFile "$1" paused )" 2> /dev/null
 	return 0
 }

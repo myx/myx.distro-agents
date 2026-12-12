@@ -5,7 +5,6 @@
 ## AgentsTools.OpGetPlacePath.include -- the --get-place-path operation. Its body, sourced from its own arm of AgentsTools.InternDirectory.include.
 ##
 
-type LocalToolsPlacesResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 shift
 if [ $# -ne 1 ] || [ -z "$1" ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --get-place-path: syntax is <name>[/<relative>]" >&2
@@ -25,6 +24,7 @@ case "$pathRel" in
 		set +e ; return 1
 	;;
 esac
+type LocalToolsPlacesResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 if ! LocalToolsPlacesNameValid "${pathName%%@*}" || { [ "$pathName" != "${pathName%%@*}" ] && ! LocalToolsPlacesNameValid "${pathName#*@}" ; } ; then
 	echo "⛔ ERROR: $MDSC_CMD --get-place-path: not a place name: $pathName" >&2
 	set +e ; return 1

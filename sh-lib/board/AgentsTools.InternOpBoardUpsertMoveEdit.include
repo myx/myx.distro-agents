@@ -318,7 +318,7 @@ case "$1" in
 						set +e ; return 1
 					fi
 					local closeCondition=""
-					type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
+					type AgentsToolsRecheckConditionOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 					closeCondition="$( printf '%s\n' "$itemBody" | AgentsToolsRecheckConditionOf )"
 					if AgentsToolsRecheckConditionUnmet "$closeCondition" ; then
 						## An item with resolved-at is filed with its stale condition named; one without it stays unclosed.
@@ -401,8 +401,8 @@ case "$1" in
 
 		## A RECHECK-DATE ON A PENDING ITEM RE-CHECKS AN UNMET CONDITION (AgentsToolsRecheckPendingBody): a date this call sets beside none is refused, one carried over dropped.
 		if [ "$toState" = pending ] ; then
-			type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
-		itemBody="$( printf '%s\n' "$itemBody" | AgentsToolsRecheckPendingBody "$MDSC_CMD: board-upsert-move-edit" "${itemName%.md}" "$headerOps" )" || { set +e ; return 1 ; }
+			type AgentsToolsRecheckPendingBody > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
+			itemBody="$( printf '%s\n' "$itemBody" | AgentsToolsRecheckPendingBody "$MDSC_CMD: board-upsert-move-edit" "${itemName%.md}" "$headerOps" )" || { set +e ; return 1 ; }
 		fi
 
 		## An approval is not given twice for an unchanged item: refused where a run started since and added nothing.

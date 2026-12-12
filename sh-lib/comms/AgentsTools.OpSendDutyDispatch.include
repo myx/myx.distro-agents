@@ -43,7 +43,7 @@ case "$dutyMember" in ''|*[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD --send-duty-di
 [ -n "${dutyReply//[[:space:]]/}" ] || dutyMissing="${dutyMissing:+$dutyMissing, }reply"
 [ -z "$dutyMissing" ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the dispatch lacks a part, missing: $dutyMissing. Nothing was written or posted. -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ; }
 ## A dispatch that names code waits for the rules of a run whose context was cut (AgentsTools.SessionRules.include).
-type AgentsToolsSessionRulesSayInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+type AgentsToolsSessionRulesNamesCode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
 if AgentsToolsSessionRulesNamesCode "$dutyGoal $dutyActOn" && AgentsToolsSessionRulesSayInto dutyRules "a dispatch that names code" ; then
 	printf '%s\n' "$dutyRules" >&2 ; set +e ; return 1
 fi
@@ -63,14 +63,15 @@ printf -v dutyText 'Goal: %s\nAct on: %s\nReply: %s\n' "$dutyGoal" "$dutyActOn" 
 dutyBodyFile="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/duty-dispatch.XXXXXX" )" || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: no temporary file for the inquiry. Nothing was written or posted." >&2 ; set +e ; return 1 ; }
 ## Only the keys of the inquiry contract: the write itself adds the owner, the date and the contract.
 printf -- '---\ntype: inquiry\nfrom: %s\n---\n\n# Duty dispatch from %s\n\n%s' "$dutyCaller" "$dutyCaller" "$dutyText" > "$dutyBodyFile" \
-	&& "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --upsert-inbox-inquiry "$dutyMember" "$dutyName" --from-member "$dutyCaller" --from-file "$dutyBodyFile" > /dev/null \
+	&& { type DistroAgentsItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" ; } \
+	&& DistroAgentsItems --upsert-inbox-inquiry "$dutyMember" "$dutyName" --from-member "$dutyCaller" --from-file "$dutyBodyFile" > /dev/null \
 	|| dutyRc=$?
 rm -f "$dutyBodyFile"
 [ "$dutyRc" = 0 ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the inquiry $dutyName of $dutyMember could not be written. Nothing was posted." >&2 ; set +e ; return 1 ; }
 
 ## THE POST: one message tagging the member, in the thread named. Its address comes from the send's own report.
-type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 dutySendErr="$( printf 'Duty dispatch from %s, inbox item %s:\n%s' "$dutyCaller" "$dutyName" "$dutyText" \
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	| AgentsToolsMemberCommsSlackRun --slack-send-message "$dutyCaller" "$dutyWhere" --address-to "$dutyMember" --from-stdin 2>&1 > /dev/null )" || dutyRc=$?
 dutyChannel="$( sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$dutySendErr" )"
 dutyThread="$( sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$dutySendErr" )"
@@ -79,7 +80,6 @@ if [ "$dutyRc" != 0 ] || [ -z "$dutyChannel" ] || [ -z "$dutyThread" ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the message to $dutyMember was not confirmed in a thread, so the dispatch is not recorded. The inquiry $dutyName stands in its inbox." >&2
 	set +e ; return 1
 fi
-type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 ## The store's one lock, shared with the Wait steps that rewrite it, so a row appended during a rewrite is not lost.
 { mkdir -p "${dutyStore%/*}" && AgentsToolsLocalLockTakeInto dutyLock "duty-dispatch-$dutyCaller" 30 "the duty dispatches of $dutyCaller" ; } \
 	&& { printf '%s\tslack:%s:%s\t%s\t%s\topen\t%s\n' "$dutyNow" "$dutyChannel" "$dutyThread" "$dutyMember" "$dutyName" "$( date +%Y-%m-%d )" >> "$dutyStore" || dutyRc=$? ; AgentsToolsLocalLockGive "$dutyLock" ; } \

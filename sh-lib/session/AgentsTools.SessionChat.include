@@ -284,6 +284,7 @@ AgentsToolsSessionChatSend(){ ## member, addressees (spaced; may be empty), body
 	sendKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	[ -n "$sendKey" ] || return 0
 	## The origin is `own`, the run's; the writer of the console sends with MDAT_CHAT_ORIGIN=console.
+	type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	sendNo="$( printf '%s' "$3" | AgentsToolsSessionChatAppend "$sendKey" "$1" "$( AgentsToolsSessionChatTo $2 )" - - "${MDAT_CHAT_ORIGIN:-own}" 2> /dev/null )" || return 0
 	[ -z "$sendNo" ] || printf '%s %s\n' "$sendKey" "$sendNo"
 	return 0

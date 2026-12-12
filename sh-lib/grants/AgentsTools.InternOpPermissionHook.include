@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionHookDecision > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.include"
-type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 
 ## AgentsTools.InternOpPermissionHook.include -- the operation `--intern-op-permission-hook`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 		shift
@@ -18,6 +16,7 @@ type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/my
 		hookTarget="$( LC_ALL=C awk -v path=tool_input.file_path -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" ; printf 'x' )"
 		hookTarget="${hookTarget%x}" ; hookTarget="${hookTarget%$'\n'}"
 		if [ -n "$hookTarget" ] ; then
+			type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 			hookTarget="$( AgentsToolsPermissionResolvePath "$hookTarget" )"
 		else
 			hookTarget="$( LC_ALL=C awk -v path=tool_input.command -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" ; printf 'x' )"
@@ -25,16 +24,19 @@ type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/my
 		fi
 		[ -n "$hookTarget" ] || hookTarget="$( LC_ALL=C awk -v path=tool_input -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" )" || :
 		if [ -z "$hookMember" ] || [ -z "$hookSession" ] || [ -z "$hookTool" ] || [ -z "$hookTarget" ] ; then
+			type AgentsToolsPermissionHookDecision > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.include"
 			AgentsToolsPermissionHookDecision deny "Refused, and not recorded: the member, session, tool or target of this call could not be read, so it cannot be escalated by id."
 			return 0
 		fi
 		## A change an approve grant covers goes first to the team's tool of that name with MDAT_CHANGE_HOLD_ONLY, which holds it; a MultiEdit is an Edit.
 		case "$hookTool" in
 			Edit|MultiEdit|Write)
-				local hookHeld="" hookHeldTool="Edit" hookHeldMark="$MMDAPP/.local/temp/mdat-permission-hook-held.$$.$RANDOM"
+				local hookHeld="" hookHeldTool="Edit" hookHeldMark=""
 				[ "$hookTool" != "Write" ] || hookHeldTool="Write"
 				[ -d "$MMDAPP/.local/temp" ] || mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
-				[ ! -e "$hookHeldMark" ] || rm -f "$hookHeldMark"
+				hookHeldMark="$( mktemp "$MMDAPP/.local/temp/mdat-permission-hook-held.XXXXXX" 2>/dev/null )" || hookHeldMark=""
+				[ -z "$hookHeldMark" ] || rm -f "$hookHeldMark"
+				if [ -z "$hookHeldMark" ] ; then AgentsToolsPermissionHookDecision deny "Refused: the hold mark for this change could not be made, so the change is refused rather than applied unheld. Make the call again." ; return 0 ; fi
 				hookHeld="$( LC_ALL=C awk -v path=tool_input -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" \
 					| MDAT_CHANGE_HOLD_ONLY="$hookHeldMark" MDAT_SPAWN_AGENT="$hookMember" MDAT_SPAWN_SESSION_ID="$hookSession" \
 						"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool "$hookHeldTool" 2>/dev/null )" || :

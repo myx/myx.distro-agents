@@ -3,31 +3,6 @@
 
 ## AgentsHarnessAccess.include: roots, children, path gates, grants and the refusal. Definitions only.
 
-## Each distinct path is resolved once a process; a miss is retried once the path exists.
-AgentsHarnessResolveDir(){ ## path, name of the variable the resolved path goes in
-	local resolveIn="$1" resolveOut resolveKey="harnessResolved_${1//[!A-Za-z0-9]/_}"
-	resolveOut="${!resolveKey-}"
-	if [ -n "$resolveOut" ] && [ "${resolveOut%%$'\t'*}" = "$resolveIn" ] ; then
-		resolveOut="${resolveOut#*$'\t'}"
-		if [ -n "$resolveOut" ] ; then
-			printf -v "$2" '%s' "$resolveOut"
-			return 0
-		fi
-		if [ ! -d "$resolveIn" ] ; then
-			printf -v "$2" '%s' "$resolveIn"
-			return 0
-		fi
-	fi
-	resolveOut=""
-	## An absolute path that is no directory cannot be entered, so it is a miss with no process to find out.
-	if [ -d "$resolveIn" ] || [ "${resolveIn#/}" = "$resolveIn" ] ; then
-		resolveOut="$( cd "$resolveIn" 2>/dev/null && pwd -P )" || :
-	fi
-	printf -v "$resolveKey" '%s\t%s' "$resolveIn" "$resolveOut"
-	[ -n "$resolveOut" ] || resolveOut="$resolveIn"
-	printf -v "$2" '%s' "$resolveOut"
-}
-
 ## A run's own paths leave the system text, else they end the cached prefix; the gate gets them back.
 AgentsHarnessRootsWithoutInto(){ ## variable, roots text (one root a line), paths to leave out...
 	local withoutVar="$1" withoutText="$2" withoutLine withoutKept="" withoutDrop withoutPath
@@ -197,7 +172,8 @@ AgentsHarnessGranted(){ ## tool, resolved target
 	harnessGrantOpen="" ; harnessGrantOpenFor="" ; harnessGrantLayer=""
 	grantSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	[ -n "$2" ] && [ -n "$grantSession" ] && [ -n "$harnessAgent" ] && [ -x "$grantTools" ] || return 1
-	if ! "$BASH" "$grantTools" --intern-op-permission-grant-read "$harnessAgent" --session-id "$grantSession" --tool "$1" --target "$2" \
+	type DistroAgentsTools > /dev/null 2>&1 || . "$grantTools"
+	if ! DistroAgentsTools --intern-op-permission-grant-read "$harnessAgent" --session-id "$grantSession" --tool "$1" --target "$2" \
 		> "$harnessScratch/grant.out" 2> /dev/null ; then
 		harnessGrantOpen="$( awk '$1 == "OPEN-ASK:" && $2 != "" { print $2, $3, $4 ; }' "$harnessScratch/grant.out" 2> /dev/null )" || :
 		[ -z "$harnessGrantOpen" ] || harnessGrantOpenFor="$1"$'\t'"$2"
@@ -211,7 +187,7 @@ AgentsHarnessGranted(){ ## tool, resolved target
 	case "$grantLine" in
 		'session '*|'task '*|'planned '*|'standing '*) return 0 ;;
 		'once '*)
-			"$BASH" "$grantTools" --intern-op-permission-grant-consume --session-id "$grantSession" --refusal-id "${grantLine#once }" \
+			DistroAgentsTools --intern-op-permission-grant-consume --session-id "$grantSession" --refusal-id "${grantLine#once }" \
 				> /dev/null 2>&1 || return 1
 			return 0
 		;;
@@ -314,8 +290,8 @@ AgentsHarnessFileGate(){ ## tool, path, read|write
 					0)
 						## An Allow once is used up here, by the one lock its store keeps.
 						[ -n "$agentsGrantsCheckOnce" ] || return 0
-						"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-permission-grant-consume \
-							--session-id "$gateSession" --refusal-id "$agentsGrantsCheckOnce" > /dev/null 2>&1 && return 0
+						{ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-permission-grant-consume \
+							--session-id "$gateSession" --refusal-id "$agentsGrantsCheckOnce" > /dev/null 2>&1 ; } && return 0
 					;;
 					3)
 						if [ -n "$harnessSandboxOutReal" ] ; then

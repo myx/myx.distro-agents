@@ -11,7 +11,6 @@
 ## The session is MDAT_CLIENT_SESSION_ID (the client's own id, which is the id of a hook payload) before the harness's own key.
 ##
 
-type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 
 ## The fallback set of rule files besides the member's own armed file, `<skill folder>/<file>`, and the kinds of file that are code.
 agentsRulesKeys="magic-team/magic-team.armed.md magic-developer/reference/code-craft.md magic-developer/reference/shell.md magic-tester/reference/code-review.md"
@@ -30,6 +29,7 @@ AgentsToolsSessionRulesKeyInto(){ ## variable
 AgentsToolsSessionRulesCut(){ ## reason, member (harness runs), prefetch reads, checkpoint name (a rewind)
 	local cutKey cutFile cutServed cutCount=0 cutRest cutText="" cutSum cutSkill cutRead cutSections cutFailed=0 cutEpoch cutStamp cutName cutReach cutTotal cutRoutine cutWanted="" cutWantedFile
 	AgentsToolsSessionRulesKeyInto cutKey
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSessionMarkerFileInto cutFile "$cutKey" rules.cut && AgentsSessionMarkerFileInto cutServed "$cutKey" rules.served || return 1
 	cutWantedFile="${cutFile%/*}/rules.wanted"
 	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
@@ -81,6 +81,7 @@ AgentsToolsSessionRulesServe(){ ## file, the text the read returned, also
 	case "$serveShown$serveFirst$serveTotal" in ''|*[!0-9]*) return 0 ;; esac
 	[ "$serveShown" -gt 0 ] || return 0
 	AgentsToolsSessionRulesKeyInto serveKey
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSessionMarkerFileInto serveCutFile "$serveKey" rules.cut && AgentsSessionMarkerFileInto serveFile "$serveKey" rules.served || return 0
 	{ IFS=' ' read -r serveCount serveRest < "$serveCutFile" ; } 2> /dev/null || return 0
 	case "$serveCount" in ''|*[!0-9]*) return 0 ;; esac
@@ -111,6 +112,7 @@ AgentsToolsSessionRulesServe(){ ## file, the text the read returned, also
 AgentsToolsSessionRulesKeep(){ ## snapshot name
 	local keepKey keepFile
 	AgentsToolsSessionRulesKeyInto keepKey
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSessionMarkerFileInto keepFile "$keepKey" rules.served || return 0
 	[ -f "$keepFile" ] || return 0
 	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
@@ -125,6 +127,7 @@ AgentsToolsSessionRulesKeep(){ ## snapshot name
 AgentsToolsSessionRulesKeepOnly(){ ## the stack of snapshots, as the harness holds it
 	local onlyKey onlyFile onlyPath
 	AgentsToolsSessionRulesKeyInto onlyKey
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSessionMarkerFileInto onlyFile "$onlyKey" rules.served || return 0
 	for onlyPath in "$onlyFile"-at-* ; do
 		[ -f "$onlyPath" ] || continue
@@ -153,6 +156,7 @@ AgentsToolsSessionRulesSayInto(){ ## variable, act
 	local sayRow sayName sayReach sayTotal sayServed=" " sayReaches=" " sayMissing="" sayCalls="" sayOffset sayList="" sayLine sayState sayOpen=0 sayActive="" sayNext="" sayWanted=""
 	case "$sayMember" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
 	AgentsToolsSessionRulesKeyInto sayKey
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSessionMarkerFileInto sayCutFile "$sayKey" rules.cut && AgentsSessionMarkerFileInto sayServedFile "$sayKey" rules.served || return 1
 	{ while IFS= read -r sayName ; do sayWanted="$sayWanted $sayName" ; done ; } 2> /dev/null < "${sayCutFile%/*}/rules.wanted" || :
 	## A RULE FILE WRITTEN SINCE THE MARK IS A CUT: the run works on the rules it loaded. A mark still older after the cut (a file dated ahead) takes that file's time, so one write cuts once.

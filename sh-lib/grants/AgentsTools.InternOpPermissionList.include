@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsGrantsMemberList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 
 ## AgentsTools.InternOpPermissionList.include -- the operation `--list-permissions|--intern-op-permission-list`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 ## One member's effective grants, one TAB-separated row each: kind (floor, standing,
@@ -34,6 +33,7 @@ type AgentsToolsGrantsMemberList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			set +e ; return 1
 		fi
 		[ -n "$listMember" ] || listMember="$listActing"
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$listMember" "<member>" permission-list || { set +e ; return 1 ; }
 		[ -z "$listSession" ] || AgentsToolsAssertBareName "$listSession" "--session-id" permission-list || { set +e ; return 1 ; }
 		if [ "$listOp" = "--list-permissions" ] ; then
@@ -46,6 +46,7 @@ type AgentsToolsGrantsMemberList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				set +e ; return 1
 			fi
 		fi
+		type AgentsToolsGrantsMemberList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 		AgentsToolsGrantsMemberList "${MMDAPP%/}" "$listMember" "$listSession" || {
 			echo "$MDSC_CMD: ⛔ ERROR: the grants of $listMember could not be listed: no grants index could be read or built" >&2
 			set +e ; return 1

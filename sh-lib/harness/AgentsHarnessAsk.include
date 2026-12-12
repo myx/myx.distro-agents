@@ -4,15 +4,12 @@
 ## AgentsHarnessAsk.include: the ask tools, pending replies and escalations. Sourced by AgentsUniversalHarness.sh, definitions only.
 
 ## The parts of the ask tools, one file per concern; the harness stubs only the tool functions of this file, never one of a part.
-type AgentsHarnessPendingReplyOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.include"
-type AgentsHarnessAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include"
-type AgentsHarnessAskAct > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskRevise.include"
-type AgentsHarnessAskSessionArrivals > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
 
 ## One tool call that asks: the called name picks its row (AgentsTools.AskPost.include), which presets the kind.
 AgentsHarnessAskCall(){ ## the tool name as called
 	type AgentsToolsAskToolRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	local callKind="${harnessArgV_kind}"
+	type AgentsHarnessAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include"
 	if ! AgentsHarnessAskPost || ! AgentsToolsAskToolRow "$1" ; then
 		printf 'ERROR: %s names no tool that asks, so nothing was sent.\n' "$1" ; return 0
 	fi
@@ -61,6 +58,7 @@ AgentsHarnessAsk(){
 	AgentsHarnessAskPost || :
 	## On a question already asked: withdraw it, or close it by the readback of the asker; nothing is waited on.
 	if [ -n "$toolReadback$toolWithdraw" ] ; then
+		type AgentsHarnessAskAct > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskRevise.include"
 		AgentsHarnessAskAct "$toolPendingId" "$toolReadback" "$toolWithdraw" "$toolUnderstood"
 		return 0
 	fi
@@ -561,6 +559,7 @@ AgentsHarnessAsk(){
 			fi
 			printf 'ASK-RESULT: ALREADY-OPEN\nThe same question to %s, or another ask about the same item, is already open as pending reply %s, asked by %s%s, so it was not posted again. Wait for its answer and go on with other work meanwhile.\n' "$toolAddressTo" "$askDupId" "${askDupOwner:-an unknown member}" "${askDupSession:+ in session $askDupSession}"
 			if [ -n "$askDupSession" ] && [ "$askDupSession" = "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" ] ; then
+				type AgentsHarnessAskWaitNext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
 				AgentsHarnessAskWaitNext "$askDupId"
 				printf '%s pending_id=%s\n' "$harnessAskName" "$askDupId"
 			fi
@@ -677,6 +676,7 @@ AgentsHarnessAsk(){
 		[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 		return 0
 	fi
+	type AgentsHarnessPendingReplyOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.include"
 	[ -n "$askJoined" ] && askPendingId="$askJoined" || askPendingId="$( AgentsHarnessPendingReplyOpen "$toolTo" "${askRootBody:+$askRootBody$'\n\n'}$askBody" "$toolKind" "$toolAddressTo" "$askChannel" "$askTs" "$askThreadTs" "$askAddressees" "$askSelfIds" "$toolRefusalId" "$toolOptions" "$askTag" "$askKey" "$toolAsBot" "$toolTaskRef" "$toolReason" "$toolSelect" "$( AgentsHarnessAskFields )" "$askLiveTs" "$toolLevel" )"
 	[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 	## Answer emoji are for a click by an addressee account other than the poster.
@@ -709,6 +709,7 @@ AgentsHarnessAsk(){
 	case "$toolWait" in
 		false|0|no)
 			printf 'ASK-RESULT: POSTED\nThe question is posted to %s and no wait was asked for, so no answer was collected here. It stands and stays answerable, and can be picked up later%s. What the send reported follows:\n%s\n' "$toolTo" "${askPendingId:+ -- recorded as pending reply $askPendingId}" "$askSent"
+			type AgentsHarnessAskWaitNext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
 			AgentsHarnessAskWaitNext "$askPendingId"
 			return 0
 		;;
@@ -839,12 +840,14 @@ AgentsHarnessAsk(){
 	if [ -n "$askSessionWait" ] ; then
 		case "${askWaitOut%%$'\n'*}" in
 			'WAIT-RESULT: RECEIVED'*)
+				type AgentsHarnessAskSessionArrivals > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
 				askOthers="$( AgentsHarnessAskSessionArrivals "$askPendingId" "$askWaitOut" )"
 				if [ ! -s "$harnessScratch/ask-own.out" ] && [ -z "$askAnsweredElsewhere" ] ; then
 					printf 'ASK-RESULT: ARRIVED-OTHER\nThis call returned because something else this session waits on arrived, and not the answer to what it asked. Pending reply %s (%s) is NOT answered yet: it stays open and in your Wait set, and nothing about it is lost. What arrived follows, each part saying what it is. Read it, then go on waiting for this answer with the call on the last line, which posts nothing -- or cancel the task with TaskStop, and the question stays open for a later call.\n' "$askPendingId" "$toolKind"
 					[ -z "$askRouteNote" ] || printf '%s\n' "$askRouteNote"
 					[ -z "$askWaitNote" ] || printf '%s\n' "$askWaitNote"
 					printf '%s\n' "$askOthers"
+					type AgentsHarnessAskWaitNext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
 					AgentsHarnessAskWaitNext "$askPendingId"
 					printf '%s pending_id=%s\n' "$harnessAskName" "$askPendingId"
 					return 0

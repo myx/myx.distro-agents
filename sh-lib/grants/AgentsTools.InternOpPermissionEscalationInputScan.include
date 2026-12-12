@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionEscalationAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.include"
 
 ## AgentsTools.InternOpPermissionEscalationInputScan.include -- the operation `--intern-op-permission-escalation-input-scan`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 ## magic-coordinator.permission-escalation.routine's input scan: the implementation the spawner runs for the routine's
@@ -16,6 +15,7 @@ type AgentsToolsPermissionEscalationAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member>" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$escBy" "<team-member>" permission-escalation-input-scan || { set +e ; return 1 ; }
 		type LocalToolsPlacesWorkspaceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
 		## This workspace first, wherever it sits: the known roots drop one inside a rig, and `rig` keeps only a rig's others.
@@ -38,6 +38,7 @@ type AgentsToolsPermissionEscalationAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/
 			return 0
 		fi
 		printf 'shown: %s of %s, oldest first\n' "$(( escTotal < escCap ? escTotal : escCap ))" "$escTotal"
+		type AgentsToolsPermissionEscalationAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.include"
 		while IFS=$'\t' read -r escEpoch escRoot escId escAt ; do
 			[ "$escCap" -gt 0 ] || break
 			escCap=$(( escCap - 1 ))

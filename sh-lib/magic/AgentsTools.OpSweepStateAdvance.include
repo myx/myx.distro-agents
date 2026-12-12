@@ -49,6 +49,7 @@
 			echo "⛔ ERROR: $MDSC_CMD --sweep-state-advance: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$callingMember" "<team-member>" sweep-state-advance || { set +e ; return 1 ; }
 		case "$advanceTs" in
 			*[!0-9.]*|.*|*.|*.*.*)

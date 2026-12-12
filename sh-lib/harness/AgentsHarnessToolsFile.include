@@ -160,6 +160,7 @@ AgentsHarnessChangeMode(){ ## tool, the gate's answer
 	if [ -n "$harnessChangeApply" ] ; then
 		modeAsk="$( AgentsHarnessChangeKept ask )"
 		type AgentsSessionKeptChangeIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 		if ! AgentsSessionKeptChangeIs "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "$harnessChangeApply" \
 			|| [ "$( AgentsHarnessChangeKept tool )" != "$1" ] || ! AgentsHarnessBareName "$modeAsk" \
 			|| ! grep -q -x -F 'verdict: approve' "$MMDAPP/.local/agents/pending/$modeAsk.answered/verdict" 2>/dev/null ; then
@@ -199,7 +200,8 @@ AgentsHarnessChangeHold(){ ## tool, resolved target, the file as it stands (empt
 		printf 'ERROR: %s: the change to %s could not be kept to hold it, so nothing is held and nothing was written\n' "$1" "$2"
 		return 0
 	fi
-	holdOut="$( "$BASH" "$holdTools" --intern-op-change-hold "$harnessAgent" --session-id "$holdSession" --tool "$1" --file "$2" ${3:+--base "$3"} --result "$4" \
+	type DistroAgentsTools > /dev/null 2>&1 || . "$holdTools"
+	holdOut="$( DistroAgentsTools --intern-op-change-hold "$harnessAgent" --session-id "$holdSession" --tool "$1" --file "$2" ${3:+--base "$3"} --result "$4" \
 		--call "$harnessScratch/change.call" ${6:+--matched "$6"} 2> "$harnessScratch/change.err" )" || holdRc=$?
 	if [ "$holdRc" = "0" ] && [ "$holdOut" = "NOCHANGE" ] ; then
 		printf 'OK: nothing is held or written: this call leaves %s exactly as it is\n' "$2"
@@ -299,7 +301,7 @@ AgentsHarnessToolWriteRun(){
 		printf 'STALE: %s has changed since this change was shown, and a Write replaces the whole file, so nothing was written\n' "$toolPath" ; return 0
 	fi
 	## Replaced by rename, so a reader sees the old file or the new one; `cp -p` gives the temp the target's mode.
-	toolTemp="${toolPath%/*}/.${toolPath##*/}.mdat-write.$$"
+	toolTemp="$( mktemp "${toolPath%/*}/.${toolPath##*/}.mdat-write.XXXXXX" 2>/dev/null )" && rm -f "$toolTemp" || toolTemp=""
 	if [ -e "$toolPath" ] && ! cp -p "$toolPath" "$toolTemp" 2>/dev/null ; then
 		type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		rm -f "$toolTemp" ; AgentsToolsLocalLockGive "$toolLock"
@@ -465,7 +467,7 @@ AgentsHarnessToolEditRun(){
 		return 0
 	fi
 	## Replaced by rename, as Write does, so no reader ever sees a half-written file.
-	toolTemp="${toolPath%/*}/.${toolPath##*/}.mdat-edit.$$"
+	toolTemp="$( mktemp "${toolPath%/*}/.${toolPath##*/}.mdat-edit.XXXXXX" 2>/dev/null )" && rm -f "$toolTemp" || toolTemp=""
 	if ! cp -p "$toolPath" "$toolTemp" 2>/dev/null || ! cat "$editsSource" > "$toolTemp" || ! mv -f "$toolTemp" "$toolPath" ; then
 		type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		rm -f "$toolTemp" ; AgentsToolsLocalLockGive "$toolLock"

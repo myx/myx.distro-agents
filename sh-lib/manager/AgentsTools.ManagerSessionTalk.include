@@ -28,8 +28,6 @@
 ## it says on standard error where the join was recorded instead of refusing it.
 ##
 
-type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
-type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 
 case "$1" in
 
@@ -76,6 +74,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD $messageOp: syntax is $messageSyntax, got no --session-id" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$messageId" "--session-id" "${messageOp#--}" || { set +e ; return 1 ; }
 		messageBody="$( cat )" || :
 		case "$messageBody" in
@@ -86,6 +85,7 @@ case "$1" in
 			;;
 		esac
 		## The session, by the registries as the list reads them; the participants are the members of its runs.
+		type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 		AgentsToolsManagerSessionScope "$messageOp" "$messageId" "" "nothing was left" || { set +e ; return 1 ; }
 		messageKnown=""
 		while IFS="$messageTab" read -r messageKind messageRest messageRest messageMember messageRest ; do
@@ -133,6 +133,7 @@ case "$1" in
 			set +e ; return 1
 		}
 		messageAll="${messageTo:-all}"
+		type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 		messageThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$scopeSession" )" || :
 		type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 		messageDir="$( AgentsToolsSessionChatDir "$scopeSession" )" || :

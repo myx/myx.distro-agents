@@ -4,20 +4,17 @@
 ## AgentsTools.ReviewPromptPost.include -- Asks a person reviewer once, for a handback; never fails the handback.
 ## Sourced by the handback branch of AgentsReviewOp, inside a function, with: who handed back, item file name, its spawn id, outcome line (may be empty)
 
-type AgentsReviewTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 local rpWho="$1" rpItem="${2%.md}" rpSpawn="${3:-}" rpOutcome="${4:-}" rpPath rpRecord="" rpLine rpTask rpName rpNames="" rpTaskText rpCow="" rpThread="" rpSessionText="" rpDescription="" rpFieldLine rpFirst
 local rpBody rpOut rpChannel="" rpTs="" rpAddressees="" rpAsking rpId rpDeliverablesText="" rpDeliverable
 type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 rpPath="$( AgentsToolsDecisionsItemPath "$rpItem" )" || return 0
-type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include"
 ## A console `user-<account>` is asked as the human-owner is.
+type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include"
 case "$( AgentsToolsItemReviewer "$rpPath" )" in
 	human-owner|user-?*) ;;
 	*) return 0 ;;
 esac
-type AgentsToolsAskPostReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
-type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 rpTask="$( AgentsToolsTaskText "$rpPath" )"
 for rpName in "$( AgentsToolsTaskTextValue "$rpTask" item )" "$( AgentsToolsTaskTextValue "$rpTask" dispatch )" ; do
 	[ -z "$rpName" ] || rpNames="$rpNames${rpNames:+ · }\`$rpName\`"
@@ -51,6 +48,7 @@ if [ -n "$rpCow" ] ; then
 fi
 rpOutcome="$( AgentsToolsTaskTextKept "$rpOutcome" )"
 ## A verdict asked without the declared deliverables is asked blind.
+type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 while IFS= read -r rpDeliverable ; do
 	rpDeliverable="${rpDeliverable#"${rpDeliverable%%[![:space:]]*}"}"
 	rpDeliverable="${rpDeliverable%"${rpDeliverable##*[![:space:]]}"}"
@@ -89,6 +87,7 @@ if [ -z "$rpId" ] ; then
 	return 0
 fi
 ## Its template's click answers; only his own click answers.
+type AgentsToolsAskPostReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 AgentsToolsAskPostReact "$rpWho" "$rpChannel:$rpTs" bot add $( AgentsReviewPromptFill reactions 2> /dev/null )
 ## The prompt joins the Wait of the session that handed back, where its answer arrives.
 [ -z "$rpSpawn" ] || AgentsReviewTools --intern-op-wait-for-input "$rpWho" --wait-add --wait-session-id "$rpSpawn" --wait-source "ask:$rpId" > /dev/null 2>&1 \

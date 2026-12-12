@@ -11,7 +11,6 @@
 ## A member's own Trello account is read by the side of the call (AgentsToolsCommsOwnSideCheck).
 ##
 
-type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 
 AgentsToolsCommsTrelloCheck(){ ## <team-member>
 	local MDSC_CMD='DistroAgentsTools'
@@ -21,6 +20,7 @@ AgentsToolsCommsTrelloCheck(){ ## <team-member>
 		echo "⛔ ERROR: $MDSC_CMD --trello-check: <team-member> missing" >&2
 		set +e ; return 1
 	fi
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$memberName" "<team-member>" trello-check || { set +e ; return 1 ; }
 	case "$memberName" in
 		routine-*)
@@ -30,6 +30,7 @@ AgentsToolsCommsTrelloCheck(){ ## <team-member>
 			AgentsToolsSlackMemberPresent "$memberName" --trello-check || { set +e ; return 1 ; }
 		;;
 	esac
+	type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 	AgentsToolsCommsOwnSideCheck "$memberName" Trello trello-check || { set +e ; return 1 ; }
 	local trelloKey trelloToken
 	## THE CREDENTIAL FROM THE ENVIRONMENT (D4): the platform tool stands alone, with

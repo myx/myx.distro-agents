@@ -43,6 +43,7 @@
 			echo "⛔ ERROR: $MDSC_CMD --answer-inbox-inquiry: syntax is [--team-member <member>] <item-filename> (--text <words>|--from-file <path>) -- nothing was written" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$memberName" "<member>" answer-inbox-inquiry || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$itemName" "<item-filename>" answer-inbox-inquiry || { set +e ; return 1 ; }
 		if [ -n "${MDAT_SPAWN_AGENT:-}" ] && [ "$MDAT_SPAWN_AGENT" != "$memberName" ] ; then

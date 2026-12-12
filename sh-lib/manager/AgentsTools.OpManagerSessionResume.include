@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-type AgentsToolsManagerConsoleMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include"
 
 ## AgentsTools.OpManagerSessionResume.include -- the operation `--manager-session-pause|--manager-session-resume`, sourced by AgentsTools.ManagerSession.include with the operation's arguments.
 		local pauseOp="$1" pauseId="" pauseBy pauseFile pauseHeld="" pauseSyntax="--session-id <id>"
@@ -25,6 +24,7 @@ type AgentsToolsManagerConsoleMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx
 			echo "⛔ ERROR: $MDSC_CMD $pauseOp: syntax is $pauseSyntax, got no --session-id" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$pauseId" "the session id" "$pauseOp" || { set +e ; return 1 ; }
 		pauseBy="$( AgentsToolsManagerConsoleMember 2> /dev/null )" || pauseBy="console"
 		type AgentsToolsSessionPauseSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"

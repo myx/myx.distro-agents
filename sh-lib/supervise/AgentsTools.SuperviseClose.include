@@ -18,7 +18,6 @@
 ## writes it, and the began moment of the live process must be the same, or the number names a stranger. The note is read the same
 ## way: a note naming another pid or another began is a rig gone by, it is removed, and nothing is signalled on it.
 ## A workspace with nothing to close says so: `none - - no rig-orphan`. The rigs' control threads are the spawn sandbox's rows (S10.37 names the walk).
-type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 
 AgentsToolsSuperviseCloseOrphans(){ ## [--execute] [--workspace <path>]...
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
@@ -34,6 +33,8 @@ AgentsToolsSuperviseCloseOrphans(){ ## [--execute] [--workspace <path>]...
 	for closeWs in ${closeWorkspaces[@]+"${closeWorkspaces[@]}"} ; do
 		closeAgents="$closeWs/.local/agents"
 		[ -d "$closeAgents/spawned" ] || { printf 'error %s - no .local/agents/spawned here\n' "${closeWs##*/}" ; continue ; }
+		type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+		type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		while IFS= read -r closeRow ; do
 			[ -n "$closeRow" ] || continue
 			closeSpid="${closeRow%%"$closeTab"*}" ; closeRow="${closeRow#*"$closeTab"}"

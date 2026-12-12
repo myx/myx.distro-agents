@@ -133,6 +133,7 @@ case "$1" in
 				echo "⛔ ERROR: $MDSC_CMD --librarian-inbox-item-trash: --from-inbox:<member> is required" >&2
 				set +e ; return 1
 			fi
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "${fromInboxArg#--from-inbox:}" "--from-inbox: member name" librarian-inbox-item-trash || { set +e ; return 1 ; }
 			AgentsToolsAssertBareName "$itemName" "<item-filename>" librarian-inbox-item-trash || { set +e ; return 1 ; }
 			case "$itemName" in

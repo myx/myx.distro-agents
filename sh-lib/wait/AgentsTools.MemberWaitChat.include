@@ -7,7 +7,6 @@
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.include.
 ##
 ## loaded here, in the wait's own process: a probe runs in a subshell each round, which would parse it again every time
-type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
 ## THE SESSION CHAT FILE AS A SOURCE: `chat:<session>`, the floor of a run beside the replies to its own posts. It reads
 ## the file (AgentsTools.SessionChat.include) from the pointer of the member forward, in full, the executor of the session every
@@ -52,8 +51,10 @@ AgentsWaitChatTopUp(){ ## member, session, thread (channel:ts), a name for the r
 
 AgentsWaitProbeChat(){
 	local probeMember="$1" probeSession="$2" probeOut="$4" probeThread="" probeSeen probeNewestText
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$probeSession" "<session-id>" chat > /dev/null 2>&1 || return 2
 	type AgentsToolsSessionChatFloor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 2
+	type AgentsWaitCoveredSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	[ "$agentsWaitCovered" != "?" ] || agentsWaitCovered="$( AgentsWaitCoveredSet "$probeMember" $agentsWaitCoverSources )"
 	## The member's pointer first: what the file holds before this wait reads anything into it is not new to the member. Once a wait.
 	case " ${agentsWaitChatInit:-} " in
@@ -169,6 +170,7 @@ AgentsWaitProbeScan(){
 		[ ! -s "$probeOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$probeOut.err" >&2
 		return 2
 	fi
+	type AgentsWaitOwnFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	AgentsWaitOwnFile "$probeOut.reply" || return 2
 	## MDAT_SCAN_TRACE=1 on the wait: the seconds each section of the scan took, which the scan wrote to its stderr, are said on this one.
 	[ -z "${MDAT_SCAN_TRACE:-}" ] || LC_ALL=C grep '^scan-trace: ' "$probeOut.err" >&2 || :

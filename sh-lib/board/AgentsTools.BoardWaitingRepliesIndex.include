@@ -12,7 +12,6 @@
 ## number of asks waiting on an item, never the size of a board state.
 ##
 
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 AgentsToolsBoardWaitingRepliesIndexInto(){ ## variable, workspace
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|/) return 1 ;; esac
@@ -37,6 +36,7 @@ AgentsToolsBoardWaitingRepliesChangedSince(){ ## file
 
 AgentsToolsBoardWaitingRepliesIndexSet(){ ## state, item filename, "yes" where the item carries blocked-on
 	local setState="${1:-}" setItem="${2:-}" setHeld="${3:-}" setFile setLine setWanted="" setTemp
+	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	case " $agentsBoardWaitingReplyStates " in *" $setState "*) ;; *) setHeld="" ;; esac
 	case "$setItem" in ''|-|.|..|*/*) return 1 ;; esac
 	case "$setHeld" in yes) setWanted="$setState/$setItem" ;; esac

@@ -22,7 +22,6 @@
 ## An inbox item asks its frontmatter block on a create. Asked `whole`, the inbox writer's gate asks it and the required keys at every write.
 ##
 
-type AgentsToolsItemNameType > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.include"
 
 ## One fault row: the rows a rule set prints are its faults, one line each.
 AgentsToolsDocValidateRow(){ ## file as shown, line, rule, text
@@ -196,6 +195,7 @@ AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules
 	local gateOp="$1" gateLabel="$2" gateStore="$3" gateName="$4" gateBefore="${5:-}" gateMode="${6:-change}" gateRules="${7:-}"
 	local gateAfter gateKind gateContract gateAfterRows gateBeforeIds gateNew gateRule gateText gateDetail gateShown gateRefused=0 gateFault gateBreaches=""
 	gateAfter="$( cat )"
+	type AgentsToolsItemNameType > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.include"
 	gateKind="$gateStore-item.$( AgentsToolsItemNameType "$gateName" )"
 	## A vault type word is not its contract's name (`investigation` is `vault-item.investigation-report`): the contracts say which is which.
 	[ "$gateStore" != vault ] || gateKind="$( AgentsToolsDocValidateVaultKind "$( AgentsToolsDocValidateVaultItemWord "$gateName" )" )" || :

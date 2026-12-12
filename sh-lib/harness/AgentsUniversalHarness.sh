@@ -399,7 +399,7 @@ if [ -z "$harnessToolOnly" ] ; then
 	printf '%s\n' "🤖 ${harnessDim}$HARNESS_PROVIDER_NAME${harnessOff} ${harnessTool}$harnessModel${harnessOff} ${harnessDim}· $harnessTier tier, $harnessModelHow · context window ${harnessWindowTokens:-unknown}, output ${harnessOutputTokens:-unset}, restart at $harnessContextTokens tokens from $harnessThresholdSource; limits from $harnessLimitsSource · stops at ${harnessMaxRounds:-no} rounds, ${harnessMaxRestarts:-no} restarts · $harnessEffortNote${harnessOff}" >&2
 fi
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessResolveDir.include"
 [ -z "$harnessAgent" ] || AgentsHarnessResolveDir "$harnessServedSkillset/$harnessAgent" harnessAgentRealDir
 
 ## The console's name for the tooling, exported so a `bash -c` child has it too.
@@ -502,7 +502,7 @@ if [ -z "$harnessFromContext" ] && [ "${#harnessAccessRoots[@]}" -eq 0 ] ; then
 			harnessIndexMarker="$MMDAPP/.local/agents/harness.indices.rebuilding"
 			if [ ! -f "$harnessIndexMarker" ] || [ -n "$( find "$harnessIndexMarker" -mmin +5 2> /dev/null )" ] ; then
 				: > "$harnessIndexMarker" 2> /dev/null || :
-				( MMDAPP="$MMDAPP" "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --make-harness-indices harness.roots harness.hooks > /dev/null 2>&1 || : ; rm -f "$harnessIndexMarker" 2> /dev/null ) > /dev/null 2>&1 &
+				( type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; MMDAPP="$MMDAPP" DistroAgentsTools --make-harness-indices harness.roots harness.hooks > /dev/null 2>&1 || : ; rm -f "$harnessIndexMarker" 2> /dev/null ) > /dev/null 2>&1 &
 				printf '%s\n' "${harnessDim}🔁 the access-root index did not vouch for this run, so it computed the slow way and the index is rewritten behind it${harnessOff}" >&2
 			fi
 		fi
@@ -604,6 +604,7 @@ if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
 		AgentsHarnessResolveDir "$MDAT_SPAWN_SANDBOX_ROOT/input" harnessSandboxInReal
 		AgentsHarnessResolveDir "$MDAT_SPAWN_SANDBOX_ROOT/output" harnessSandboxOutReal
 	fi
+	type AgentsHarnessRootsWithoutInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 	AgentsHarnessRootsWithoutInto harnessRoots "$harnessRoots" "$harnessSandboxInReal" "$harnessSandboxOutReal"
 	AgentsHarnessRootsWithoutInto harnessWriteRoots "$harnessWriteRoots" "$harnessSandboxInReal" "$harnessSandboxOutReal"
 fi
@@ -753,16 +754,6 @@ harnessDismissedEnd=""
 
 harnessCheckListMember="" harnessCheckListSession="" harnessCheckListFolder="" harnessCheckListWhy=""
 
-## Stubs the ask includes replace on first call, so no caller guards on these names.
-AgentsHarnessToolAskQuestion(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolAskQuestion "$@" ; }
-AgentsHarnessToolConfirmReadback(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolConfirmReadback "$@" ; }
-AgentsHarnessToolEscalateDecision(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolEscalateDecision "$@" ; }
-AgentsHarnessToolRequestPermission(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolRequestPermission "$@" ; }
-AgentsHarnessToolProposeApprove(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolProposeApprove "$@" ; }
-AgentsHarnessAskAnnounce(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessAskAnnounce "$@" ; }
-AgentsHarnessAskWaitNext(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include" ; AgentsHarnessAskWaitNext "$@" ; }
-AgentsHarnessWaitAskResolve(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include" ; AgentsHarnessWaitAskResolve "$@" ; }
-
 harnessAskName="AskQuestion"
 
 ## The rendered tool floor is kept in a file: the call runs in a substitution, which drops variables.
@@ -794,73 +785,6 @@ harnessReadImageFile="$harnessScratch/read.image"
 
 ## One file's content as `$( cat file )` gives it, read with builtins only.
 harnessFileText=""
-
-## A served call loads its own tool only: each function here is a stub loading its include.
-AgentsHarnessCheckListCloseHandback(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListCloseHandback "$@" ; }
-	AgentsHarnessCheckListCounts(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListCounts "$@" ; }
-	AgentsHarnessCheckListDue(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListDue "$@" ; }
-	AgentsHarnessCheckListNamesHandback(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListNamesHandback "$@" ; }
-	AgentsHarnessCheckListOpenItems(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListOpenItems "$@" ; }
-	AgentsHarnessCheckListPlace(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListPlace "$@" ; }
-	AgentsHarnessAuthorityAsk(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; AgentsHarnessAuthorityAsk "$@" ; }
-	AgentsHarnessSendProse(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; AgentsHarnessSendProse "$@" ; }
-	AgentsHarnessSessionThread(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; AgentsHarnessSessionThread "$@" ; }
-	AgentsHarnessParkClear(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessParkClear "$@" ; }
-	AgentsHarnessRefusedTargetDecode(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessRefusedTargetDecode "$@" ; }
-	AgentsHarnessReportsNone(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessReportsNone "$@" ; }
-	AgentsHarnessPrefetchRecordKey(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" ; AgentsHarnessPrefetchRecordKey "$@" ; }
-	AgentsHarnessBareName(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessBareName "$@" ; }
-	AgentsHarnessCallerMember(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessCallerMember "$@" ; }
-	AgentsHarnessDispatchField(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessDispatchField "$@" ; }
-	AgentsHarnessDispatchItemPath(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessDispatchItemPath "$@" ; }
-	AgentsHarnessSessionPids(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessSessionPids "$@" ; }
-	AgentsHarnessSessionWordPids(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessSessionWordPids "$@" ; }
-	AgentsHarnessWindowedRead(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessWindowedRead "$@" ; }
-	AgentsHarnessWorkDuty(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessWorkDuty "$@" ; }
-	AgentsHarnessActivityWrite(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessActivityWrite "$@" ; }
-	AgentsHarnessDismissWaits(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessDismissWaits "$@" ; }
-	AgentsHarnessDismissedAfter(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessDismissedAfter "$@" ; }
-	AgentsHarnessDismissedBy(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessDismissedBy "$@" ; }
-	AgentsHarnessDismissedFile(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessDismissedFile "$@" ; }
-	AgentsHarnessDismissedKeep(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessDismissedKeep "$@" ; }
-	AgentsHarnessParkedFile(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessParkedFile "$@" ; }
-	AgentsHarnessRefusalKeep(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessRefusalKeep "$@" ; }
-	AgentsHarnessSeatRefuse(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessSeatRefuse "$@" ; }
-	AgentsHarnessSeatTake(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessSeatTake "$@" ; }
-	AgentsHarnessToolRead(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolRead "$@" ; }
-	AgentsHarnessToolWriteRun(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolWriteRun "$@" ; }
-	AgentsHarnessToolWrite(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolWrite "$@" ; }
-	AgentsHarnessToolEditRun(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolEditRun "$@" ; }
-	AgentsHarnessToolEdit(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolEdit "$@" ; }
-	AgentsHarnessToolGlob(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolGlob "$@" ; }
-	AgentsHarnessToolGrep(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolGrep "$@" ; }
-	AgentsHarnessToolBashRun(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" ; AgentsHarnessToolBashRun "$@" ; }
-	AgentsHarnessToolBash(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" ; AgentsHarnessToolBash "$@" ; }
-	AgentsHarnessToolWorkspaceContextExecuteRun(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" ; AgentsHarnessToolWorkspaceContextExecuteRun "$@" ; }
-	AgentsHarnessToolWorkspaceContextExecute(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" ; AgentsHarnessToolWorkspaceContextExecute "$@" ; }
-	AgentsHarnessToolWebSearch(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include" ; AgentsHarnessToolWebSearch "$@" ; }
-	AgentsHarnessToolWebFetch(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include" ; AgentsHarnessToolWebFetch "$@" ; }
-	AgentsHarnessToolSendMessageRun(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; AgentsHarnessToolSendMessageRun "$@" ; }
-	AgentsHarnessToolSendMessage(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; AgentsHarnessToolSendMessage "$@" ; }
-	AgentsHarnessToolListAgents(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; AgentsHarnessToolListAgents "$@" ; }
-	AgentsHarnessToolSessionTranscriptAppend(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; AgentsHarnessToolSessionTranscriptAppend "$@" ; }
-	AgentsHarnessToolThisSession(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include" ; AgentsHarnessToolThisSession "$@" ; }
-	AgentsHarnessToolWait(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessToolWait "$@" ; }
-	AgentsHarnessToolBatchTools(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatchTools.include" ; AgentsHarnessToolBatchTools "$@" ; }
-	AgentsHarnessToolCheckList(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckList.include" ; AgentsHarnessToolCheckList "$@" ; }
-	AgentsHarnessToolAgent(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessToolAgent "$@" ; }
-	AgentsHarnessToolTaskOutput(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessToolTaskOutput "$@" ; }
-	AgentsHarnessToolTaskStop(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessToolTaskStop "$@" ; }
-	AgentsHarnessToolSubagentHandbackRun(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessToolSubagentHandbackRun "$@" ; }
-	AgentsHarnessToolSubagentHandback(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessToolSubagentHandback "$@" ; }
-	AgentsHarnessToolReportFindings(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessToolReportFindings "$@" ; }
-	AgentsHarnessToolPushNotification(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessToolPushNotification "$@" ; }
-	AgentsHarnessToolArtifact(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessToolArtifact "$@" ; }
-	AgentsHarnessToolListMcpResourcesTool(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include" ; AgentsHarnessToolListMcpResourcesTool "$@" ; }
-	AgentsHarnessToolReadMcpResourceTool(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include" ; AgentsHarnessToolReadMcpResourceTool "$@" ; }
-	AgentsHarnessToolReadMcpResourceDirTool(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include" ; AgentsHarnessToolReadMcpResourceDirTool "$@" ; }
-	AgentsHarnessToolToolSearch(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" ; AgentsHarnessToolToolSearch "$@" ; }
-	AgentsHarnessToolSkill(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" ; AgentsHarnessToolSkill "$@" ; }
 
 ## A served call needs the wire and MCP client only for MCP tools; the hooks load for every path.
 harnessNeedsMcp=1
@@ -952,8 +876,8 @@ type AgentsTranscriptToolStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 
 ## --intern-tool ends here: below is the model path, never parsed on a served call. stdout is the result.
 if [ -n "$harnessToolOnly" ] ; then
+	type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 	if [ -n "$harnessPlaceOnly" ] ; then
-		type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 		if AgentsHarnessCheckListPlace ; then
 			printf 'CHECKLIST-PLACE: %s\n' "$harnessCheckListFolder"
 		else
@@ -1008,6 +932,7 @@ fi
 
 [ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || : > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.harness" 2>/dev/null || :
 ## A resume clears the park mark, which would otherwise end the loop on its first turn.
+type AgentsHarnessReportsNone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
 [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || AgentsHarnessParkClear || :
 
 ## Said only when the two sets differ; this run's own roots are told with its task, not here.
@@ -1075,6 +1000,7 @@ if [ -n "$harnessAgent" ] ; then
 	printf -v harnessMemberText '%s\n\n%s\n\n%s' "$harnessMemberText" "Your own $harnessAgent.armed.md is what arms you. Where the tooling has already put what that read would give you into your first message, ahead of your task, you are armed and do not read it again. Otherwise read it with the Skill tool, name $harnessAgent and file $harnessAgent.armed.md, before your first acting call. In a spawned session, Write, Edit, Bash, execute, SendMessage, AskQuestion, ConfirmReadback, EscalateDecision, RequestPermission, ProposeApprove and Agent are redirected until you are armed. Every skillset file is read with Skill, which works even where Read is denied." \
 		"You are running through a bespoke $HARNESS_PROVIDER_NAME harness$harnessSystemTail"
 	## Team+, a work-duty's alone: ahead of the member text so every duty shares it, never in the system message.
+	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	if [ -r "$harnessServedSkillset/magic-team/magic-team.armed-extended.md" ] && AgentsHarnessWorkDuty ; then
 		printf -v harnessMemberText '%s\n\n%s\n\n%s' "## Team+ -- more of the team's own text, the same for every work-duty session of this team" \
 			"$( < "$harnessServedSkillset/magic-team/magic-team.armed-extended.md" )" "$harnessMemberText"
@@ -1238,6 +1164,8 @@ harnessQuietRounds=0
 harnessClosingRound=0
 type AgentsTranscriptHarnessStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
 AgentsTranscriptHarnessStart || :
+
+type AgentsHarnessActivityWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 
 while : ; do
 	harnessRound=$(( harnessRound + 1 ))

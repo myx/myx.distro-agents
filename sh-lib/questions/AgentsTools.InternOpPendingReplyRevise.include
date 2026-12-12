@@ -36,6 +36,7 @@
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <pending-reply-id> --revision-ts <ts> [--select <form>] [--options <lines>] [--fields <lines>] [--revised-by <member>] -- the revised body is read from stdin" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$revId" "<pending-reply-id>" pending-reply-revise || { set +e ; return 1 ; }
 		revFile="$MMDAPP/.local/agents/pending/$revId.md"
 		## A closed record is in pending/closed/ (retention, T9): found there, and the revise then refuses it as closed.

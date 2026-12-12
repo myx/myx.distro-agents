@@ -23,7 +23,6 @@
 ## again. Never where MDAT_COLLECT_THREAD is `off` (the runner of the checks sets it).
 ##
 
-type AgentsToolsCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 
 ## One line of the log, with its moment. A call of `--one` says it to its caller too, on standard error.
 AgentsToolsCollectThreadSay(){ ## text
@@ -224,6 +223,7 @@ AgentsToolsCollectThreadCheck(){ ## who, except member (for a scan: the member w
 		return 0
 	fi
 	{ { [ -d "$chkDir" ] || mkdir -p "$chkDir" ; } && printf '%s\n' "$chkNow" > "$chkDir/thread.checked" ; } 2> /dev/null || :
+	type AgentsToolsCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 	case "$chkWho" in
 		main-loop) chkFound="$( AgentsToolsCollectSources | sed -n 1p )" ;;
 		*) chkFound="$( AgentsToolsCollectStaleReport "$chkExcept" | sed -n 1p )" ;;
@@ -244,6 +244,7 @@ AgentsToolsCollectThreadPass(){ ## force (yes|no)
 	local passSource passKind passMember passSince
 	## What the pass writes is committed once at its end, and pushed once.
 	agentsCollectDefer="yes"
+	type AgentsToolsCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.include"
 	while IFS= read -r passSource ; do
 		[ -n "$passSource" ] || continue
 		passKind="${passSource%%:*}" ; passMember="${passSource#*:}"

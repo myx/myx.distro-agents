@@ -10,10 +10,12 @@
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <coordinator> <request-id>" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$forwardBy" "<coordinator>" escalation-forward || { set +e ; return 1 ; }
 		forwardFile="$( AgentsToolsEscalationRecord "$forwardId" )" || { set +e ; return 1 ; }
 		## The addressee forwards, or an executor of the routine it is addressed to.
 		local forwardTo
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		forwardTo="$( AgentsToolsEscalationField "$forwardFile" address-to )"
 		case "$forwardTo" in
 			*.routine)
@@ -23,11 +25,13 @@
 		esac
 		## The one it went up from may still send it to the human-owner: its own answer was not
 		## applied, and who it is addressed to now may never answer.
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		[ "$forwardBy" != "$( AgentsToolsEscalationField "$forwardFile" rerouted-from )" ] || forwardTo="$forwardBy"
 		if [ "$forwardBy" != "$forwardTo" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $forwardId is not addressed to $forwardBy, so $forwardBy cannot forward it" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		if [ "$( AgentsToolsEscalationField "$forwardFile" status )" != "reply-pending" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $forwardId is not open, so there is nothing to forward" >&2
 			set +e ; return 1
@@ -36,10 +40,13 @@
 		local forwardEarlier=""
 				forwardEarlier="$( awk 'seenBody { print ; next ; } /^# Question asked$/ { seenBody = 1 ; }' "$forwardFile" \
 			| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$forwardBy" \
+				type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 				--kind "$( AgentsToolsEscalationField "$forwardFile" kind )" \
 				--session-id "$( AgentsToolsEscalationField "$forwardFile" session-id )" \
+				type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 				--question-key "$( AgentsToolsEscalationField "$forwardFile" question-key )" \
 				--address-to "$( AgentsToolsEscalationField "$forwardFile" address-to )" \
+				type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 				--refusal-id "$( AgentsToolsEscalationField "$forwardFile" refusal-id )" \
 				--item "$( AgentsToolsEscalationField "$forwardFile" item )" \
 			| LC_ALL=C grep -m1 -E '^EARLIER-(RECORD|DECISION) ' )" || forwardEarlier=""
@@ -52,6 +59,7 @@
 		## Posted by the team bot, its answer emoji under it, its thread kept on the record.
 		forwardOut="$( AgentsToolsEscalationForwardPost "$forwardFile" "$forwardId" "$forwardBy" "" )" || { set +e ; return 1 ; }
 		## One that went up to a member who never answered is the human-owner's from here on.
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		[ "$forwardBy" != "$( AgentsToolsEscalationField "$forwardFile" rerouted-from )" ] \
 			|| AgentsToolsEscalationUpsert "$forwardFile" address-to human-owner blocked-on "reply from human-owner" \
 			|| echo "⚠️ WARNING: $MDSC_CMD: $forwardId is forwarded to the human-owner, but its record still names who it went up to" >&2

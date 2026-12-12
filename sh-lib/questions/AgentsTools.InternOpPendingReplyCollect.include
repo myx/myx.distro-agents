@@ -34,6 +34,7 @@
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is --session-id <id> [--mark-ended] | --ended | --id <pending-id>" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		[ -z "$collectId" ] || AgentsToolsAssertBareName "$collectId" "<pending-id>" pending-reply-collect || { set +e ; return 1 ; }
 		mkdir -p "$MMDAPP/.local/temp" || { set +e ; return 1 ; }
 		local collectStore="$MMDAPP/.local/agents/pending" collectFile collectFiles=() collectAnswered=0 collectUnmatched=0 collectOpen=0 collectUnreadable=0

@@ -32,9 +32,9 @@ AgentsToolsAuditMonth(){ ## item name
 
 ## The folders an audit item is looked for in, one a line, in that order: its month folder, where
 ## its name has one, then the audit root.
-type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.include"
 AgentsToolsAuditFolders(){ ## item name
 	local foldersMonth foldersRoot=""
+	type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.include"
 	AgentsToolsAuditFolderInto foldersRoot || return 0
 	! foldersMonth="$( AgentsToolsAuditMonth "$1" )" || printf '%s\n' "$foldersRoot/$foldersMonth"
 	printf '%s\n' "$foldersRoot"
@@ -56,6 +56,7 @@ AgentsToolsDataRead(){ ## <document-name> --lookup-folder <absolute-folder>... [
 		echo "$MDSC_CMD: data-read: ⛔ ERROR: syntax is <document-name> --lookup-folder <absolute-folder> [--lookup-folder <absolute-folder>]... [--start-line <N> --end-line <N>]" >&2
 		set +e ; return 1
 	fi
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$documentName" "<document-name>" data-read || { set +e ; return 1 ; }
 
 	local lookupFolders=()

@@ -3,7 +3,6 @@
 
 ## AgentsTools.ScheduleOverride.include -- --override-flag. Sourced by the dispatcher.
 
-type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 
 
 ## --override-flag [--no] <flag> [<ttl>] [--days <n>]: holidays, holding, emergency, overtime, learning, supervised, idle-tasks and planned-maintenance are
@@ -77,6 +76,7 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 	fi
 	## A flag written with a hyphen (planned-maintenance) keeps a setting key of letters and underscores.
 	overKey="MDAT_SCHEDULE_$( printf '%s' "$overFlag" | LC_ALL=C tr 'a-z-' 'A-Z_' )"
+	type AgentsToolsScheduleMemberKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 	[ -z "$overMember" ] || AgentsToolsScheduleMemberKeyInto overKey "$overFlag" "$overMember"
 	AgentsToolsScheduleTools || return 1
 	read -r overEpoch overOffset overDay overSeconds <<< "$( AgentsToolsScheduleClock )"

@@ -14,6 +14,7 @@ if [ -z "$boardMember" ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --trello-board-read: <team-member> missing" >&2
 	set +e ; return 1
 fi
+type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 AgentsToolsAssertBareName "$boardMember" "<team-member>" trello-board-read || { set +e ; return 1 ; }
 case "$boardMember" in
 	routine-*)

@@ -25,6 +25,7 @@ AgentsToolsAtlassianCall() {
 		return 1
 	fi
 
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$actingMember" "<team-member>" "$callContext" || return 1
 
 	## Checked before the config resolver runs: reaching the resolver with an

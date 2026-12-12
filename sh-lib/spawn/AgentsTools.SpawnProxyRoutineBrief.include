@@ -21,6 +21,7 @@
 				AgentsToolsSpawnRoutineResolve "$routineRecordSelector"
 			)" 2>/dev/null || routineRecorded=""
 			## A routine whose runs report to no one says so in its own frontmatter (`reports-to: none`).
+			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 			[ ! -f "$routineRecorded" ] || [ "$( AgentsToolsFrontmatterKey "$routineRecorded" "$agentsRunRouteField" )" != none ] || routineReportsTo="none"
 			routineFilePath="$routineRecorded"
 			routineRecorded="${routineRecorded##*/}"

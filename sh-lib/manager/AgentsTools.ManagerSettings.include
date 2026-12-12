@@ -336,7 +336,7 @@ AgentsToolsManagerConfigTeamSave(){ ## key, value
 
 ## Removes one team setting; where there is no file, none is made.
 AgentsToolsManagerConfigTeamDrop(){ ## key
-	type AgentsSettingsKeyNamesJoined > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+	type AgentsSettingsScopeFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 	[ -f "$( AgentsSettingsScopeFile "${MMDAPP%/}" magic-team )" ] || return 0
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	AgentsToolsConfigOption magic-team --delete "$1" > /dev/null 2>&1 < /dev/null
@@ -377,7 +377,7 @@ AgentsToolsManagerConfigSettingFormer(){ ## key, value
 
 ## `<scope>\t<file>` a changeable setting is saved in.
 AgentsToolsManagerConfigSettingPlace(){ ## places, where its row says it is saved (may be empty)
-	type AgentsSettingsKeyNamesJoined > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+	type AgentsSettingsScopeFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 	if [ "${2:-}" = "system" ] ; then
 		printf 'workspace\t%s\n' "${MMDAPP%/}/.local/MDLT.settings.env"
 		return 0

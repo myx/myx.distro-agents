@@ -40,6 +40,7 @@
 				;;
 			esac
 		done
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$memberName" "<team-member>" mark-inbox-processed || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$itemName" "<item-filename>" mark-inbox-processed || { set +e ; return 1 ; }
 		type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"

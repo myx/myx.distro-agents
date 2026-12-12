@@ -8,7 +8,6 @@
 ##
 
 ## loaded here, in the wait's own process: a probe runs in a subshell each round, which would parse it again every time
-type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
 ## The member's other live sessions' threads, one a line: a mention there is that session's own chat to deliver.
 AgentsWaitOtherLiveThreads(){ ## member, session to exclude
@@ -329,7 +328,7 @@ AgentsWaitAddressedAsks(){ ## member, floor (a ts or epoch seconds; empty for no
 AgentsWaitProbeTagged(){
 	local probeMember="$1" probeTarget="$2" probeFloor="$3" probeOut="$4" probeParts=0 probeFailed=0 probeThread probeSession probeRoster probeLine probeConv probeKind probeIdentity probeParty probeIdentArg probeSeenConvs="" probeFyi="" probeText="" probeAsBot=""
 	[ "$probeTarget" = "$probeMember" ] || return 2
-	type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
+	type AgentsWaitCoveredSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 	type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 	type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || return 2
 	## The team channel: where another source of this wait shows it, only the tag is said here.

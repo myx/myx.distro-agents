@@ -13,6 +13,7 @@
 			set +e ; return 1
 		fi
 		readAs="$( AgentsToolsManagerPendingStanding "$managerPendingFile" )" || { AgentsToolsManagerPendingNobody "$readOp" ; set +e ; return 1 ; }
+		type AgentsToolsEscalationField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 		readStatus="$( AgentsToolsEscalationField "$managerPendingFile" status )"
 		if [ "$readStatus" = "reply-pending" ] ; then
 			readDismiss="yes" ; readText="words"

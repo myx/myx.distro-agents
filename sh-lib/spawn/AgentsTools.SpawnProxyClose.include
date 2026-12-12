@@ -193,8 +193,8 @@ AgentsToolsSpawnProxyRunRecord(){ ## pid of the console process just started
 	runStart="$( AgentsToolsRunProcessStart "$1" )" || :
 	AgentsToolsSpawnProxyShellNote
 	[ -n "$runStart${agentsSpawnProxyShellIs:-}" ] || return 0
-	runOps="$MMDAPP/.local/temp/mdat-session-run-ops.$$.$1"
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || return 0
+	runOps="$( mktemp "$MMDAPP/.local/temp/mdat-session-run-ops.XXXXXX" 2> /dev/null )" || return 0
 	{
 		[ -z "$runStart" ] || printf 'upsert\trun-process\t%s %s\n' "$1" "$runStart"
 		[ -z "${agentsSpawnProxyShellIs:-}" ] || printf 'upsert\tsupervisor-process\t%s\n' "$agentsSpawnProxyShellIs"
@@ -361,7 +361,7 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 		if type DistroAgentsTools > /dev/null 2>&1 ; then
 			( export MDAT_SPAWN_AGENT="$askOwner" ; DistroAgentsTools --settle-pending-reply --team-member "$askOwner" "$askId" --reason "$askReason" --withdraw ) > /dev/null 2>&1 || askRc=$?
 		else
-			( export MDAT_SPAWN_AGENT="$askOwner" ; "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --settle-pending-reply --team-member "$askOwner" "$askId" --reason "$askReason" --withdraw ) > /dev/null 2>&1 || askRc=$?
+			( export MDAT_SPAWN_AGENT="$askOwner" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --settle-pending-reply --team-member "$askOwner" "$askId" --reason "$askReason" --withdraw ) > /dev/null 2>&1 || askRc=$?
 		fi
 		[ "$askRc" = 0 ] || [ -n "$askWarned" ] || { askWarned="yes" ; echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the question $askId that run $askRun asked was not withdrawn (rc $askRc), so it stays as it was" >&2 ; }
 	done <<< "$askList"

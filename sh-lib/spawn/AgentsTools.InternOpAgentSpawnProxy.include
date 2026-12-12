@@ -8,7 +8,6 @@ case "$1" in
 
 	--intern-op-agent-spawn-proxy)
 		shift
-		type AgentsSessionRunSandboxInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 		type AgentsToolsStartStepBegin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnStartSteps.include"
 		AgentsToolsStartStepBegin
 		local opContext="<no --context given>"
@@ -97,7 +96,7 @@ case "$1" in
 					shift 2
 				;;
 				--board-state)
-					type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+					type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 					case " $agentsBoardStates " in
 						*" $2 "*)
 							boardStates+=( "$2" )
@@ -1515,7 +1514,6 @@ case "$1" in
 		fi
 
 		## Both closes below, waited and detached, call into these.
-		type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.include"
 		type AgentsToolsSpawnProxyHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHelpers.include"
 		type AgentsToolsSpawnProxyWorkDutyContinue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.include"
 		if [ "$waitMode" = "true" ] ; then

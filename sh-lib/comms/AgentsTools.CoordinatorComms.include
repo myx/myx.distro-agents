@@ -80,6 +80,7 @@ case "$1" in
 			fi
 		fi
 		if [ "$fwdRestKind" = stub ] ; then
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$actingMember" "<team-member>" "$fwdOp" || { set +e ; return 1 ; }
 			## THE DOCUMENTS ARE THE LIBRARIAN'S (the owner's ruling): the four page writes run as magic-coordinator or
 			## magic-librarian. EVERY member actualises the Jira state of its own item (the epic's floor, 2026-11-25), held

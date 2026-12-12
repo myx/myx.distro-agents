@@ -11,6 +11,7 @@ if [ -z "$checkMember" ] || [ $# -gt 0 ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --client-sweep-config-check: syntax is <team-member>" >&2
 	set +e ; return 1
 fi
+type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 AgentsToolsAssertBareName "$checkMember" "<team-member>" client-sweep-config-check || { set +e ; return 1 ; }
 
 local conversationsMode="--required"

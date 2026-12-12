@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionFolderEntry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
-type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 
 ## AgentsTools.InternOpPermissionFolder.include -- the operation `--intern-op-permission-folder`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 ## What the folder answer of one refused call would grant, for the harness that asks the
@@ -30,10 +28,13 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <member> --session-id <id> --refusal-id <id>" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$folderMember" "<member>" permission-folder || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$folderSession" "--session-id" permission-folder || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$folderRefusal" "--refusal-id" permission-folder || { set +e ; return 1 ; }
 		folderRecord="$MMDAPP/.local/agents/sessions/$folderSession/$folderRefusal.md"
+		type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+		type AgentsToolsPermissionFolderEntry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 		[ -f "$folderRecord" ] && [ "$( AgentsToolsPermissionField "$folderRecord" owner )" = "$folderMember" ] || return 0
 		folderEntry="$( AgentsToolsPermissionFolderEntry "$( AgentsToolsPermissionField "$folderRecord" tool )" \
 			"$( AgentsToolsPermissionRecordDecode "$( AgentsToolsPermissionField "$folderRecord" target )" )" "$folderSession" )" || return 0

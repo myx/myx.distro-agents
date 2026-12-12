@@ -6,8 +6,6 @@
 ## Sourced by --wait-for-input for a source of its kind, and by a caller that needs one probe of it.
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.include.
 ##
-type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
-type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
 ## THE DMS: `dms:<member>`, every message of every direct conversation of the member, under its user identity and the
 ## team bot's, from the session's pointer of the source (`dms:<member>`, the newest DM returned) -- a part of the floor of a wait whose
@@ -50,6 +48,7 @@ AgentsWaitProbeDms(){
 			probeClientConvs="$( AgentsToolsConfigOption "$probeMember" --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
 			for probeClientConv in ${probeClientConvs//,/ } ; do
 				probeParts=$(( probeParts + 1 ))
+				type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 				if AgentsWaitReadRendered "$probeMember" "client:$probeClientConv" conversation "$probePointer" "$probeOut.client" ; then
 					probeText="$probeText$( AgentsWaitTaggedPart "$probeMember" "client:$probeClientConv" "" "$probePointer" "$probeOut.client" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
 				else
@@ -100,6 +99,7 @@ AgentsWaitProbeDms(){
 					probeQuickOut="${#probeQuickOut}:${probeQuickOut: -120}"
 					probeQuickKey="$probeQuickKey/$probeConv=${probeQuickOut//[[:space:]]/_}"
 				done < <( printf '%s\n' "$probeRoster" | awk '/^CONV\|/ { if ( match($0, /id=[^|]*/) ) { convId = substr($0, RSTART+3, RLENGTH-3) ; if ( convId != "" && ! seenDup[convId]++ ) { print $0 ; } } }' )
+				type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 				[ -z "$probeQuickKey" ] || case " ${agentsWaitConvSeen:-} " in *" $probeQuickKey "*) AgentsWaitPut "$probeOut" "$probeText" || return 2 ; return 0 ;; esac
 			fi
 			probeText=""
@@ -136,6 +136,7 @@ AgentsWaitProbeDms(){
 						AgentsWaitRosterListsUser "$probeRoster" "$probeConv" || probeWhat="dm-mentions"
 					fi
 					probeAsBot="" ; [ "$probeIdentity" != "bot" ] || probeAsBot=true
+					type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 					if MDAT_WAIT_READ_AS_BOT="$probeAsBot" AgentsWaitReadRendered "$probeMember" "$probeConv" conversation "$probePointer" "$probeOut.dm" ; then
 						probeText="$probeText$( AgentsWaitTaggedPart "$probeMember" "$probeConv" "$probeWhat" "$probePointer" "$probeOut.dm" "$probeOut" )" || probeFailed=$(( probeFailed + 1 ))
 						AgentsWaitDmEnterChat "$probeMember" "$probeConv" "$probeOut.dm"

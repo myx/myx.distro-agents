@@ -8,7 +8,6 @@
 
 ## The store's folders, set in contactsRoot, contactsPersons, contactsOrgs. rc 1, said, where the data root is not settled.
 contactsRoot="" contactsPersons="" contactsOrgs=""
-type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 
 AgentsToolsContactsStore(){ ## the operation
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then

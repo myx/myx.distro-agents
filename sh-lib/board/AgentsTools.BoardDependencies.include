@@ -15,7 +15,6 @@
 ## low-RICE one means. The report is .local/agents/board-dependencies.last, and the work-duty scan prints it (AgentsToolsBoardDependenciesSection).
 ##
 
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 
 ## The edges and their findings, from the board's items. One row a finding, TAB-separated, sorted:
 ##   FIX<TAB>state<TAB>item<TAB>field<TAB>new value    the item's field is missing the other end of an edge (item names, comma-separated)
@@ -219,6 +218,7 @@ AgentsToolsBoardDependenciesSection(){
 AgentsToolsBoardBlockedByBlocker(){ ## the item's name, with or without .md
 	local blockerItemState="" blockerList="" blockerEntry="" blockerKind="" blockerRows=""
 	## The state the item itself stands in is no part of this question, and the header reader takes it beside the field.
+	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemHeadersInto "$1" blockerItemState blockerList=blocked-by || return 1
 	while [ -n "$blockerList" ] ; do
 		case "$blockerList" in

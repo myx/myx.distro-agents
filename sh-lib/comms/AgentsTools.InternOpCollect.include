@@ -80,6 +80,7 @@ case "$1" in
 			return 0
 		fi
 		if [ -n "$collectMember" ] ; then
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$collectMember" "--member" collect-sources || { set +e ; return 1 ; }
 			type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 			AgentsToolsSlackMemberPresent "$collectMember" collect-sources || { set +e ; return 1 ; }

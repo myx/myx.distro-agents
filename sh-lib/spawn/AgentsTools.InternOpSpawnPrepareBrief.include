@@ -25,6 +25,7 @@ case "$1" in
 			echo "$MDSC_CMD: spawn-prepare-brief: ⛔ ERROR: syntax is <target-member> (--routine <selector>|--routine-default) [--context <ctx>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$targetMember" "<target-member>" spawn-prepare-brief || { set +e ; return 1 ; }
 
 		## Exactly one of --routine/--routine-default is required; --context is the

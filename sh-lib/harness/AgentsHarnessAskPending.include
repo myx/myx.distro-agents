@@ -36,7 +36,8 @@ AgentsHarnessPendingReplyOpen(){ ## conversation id, question body, then the typ
 	## not read (WAIT-NEVER-READ). Where no addressee list was given, the address is that list.
 	local openAddressees="${8:-}"
 	[ -n "$openAddressees" ] || openAddressees="${4:-}"
-	openId="$( printf '%s' "$2" | "$BASH" "$openTools" --intern-op-pending-reply-open "$harnessAgent" \
+	type DistroAgentsTools > /dev/null 2>&1 || . "$openTools"
+	openId="$( printf '%s' "$2" | DistroAgentsTools --intern-op-pending-reply-open "$harnessAgent" \
 		--to "$1" \
 		${openSession:+--session-id "$openSession"} \
 		${3:+--kind "$3"} ${4:+--address-to "$4"} ${5:+--channel "$5"} ${6:+--question-ts "$6"} ${7:+--thread-ts "$7"} \
@@ -58,7 +59,8 @@ AgentsHarnessPendingReplyClose(){ ## pending reply id, status, optional verdict,
 	[ -x "$closeTools" ] || return 0
 	## Only while still open: a record another closer (a collect, a settle) closed first is left as it is.
 	local closeRc=0
-	"$BASH" "$closeTools" --intern-op-pending-reply-close "$1" --if-open --status "$2" ${3:+--verdict "$3"} ${4:+--answer-ts "$4"} ${5:+--answered-by "$5"} --context "$harnessAskName" >/dev/null 2>&1 || closeRc=$?
+	type DistroAgentsTools > /dev/null 2>&1 || . "$closeTools"
+	DistroAgentsTools --intern-op-pending-reply-close "$1" --if-open --status "$2" ${3:+--verdict "$3"} ${4:+--answer-ts "$4"} ${5:+--answered-by "$5"} --context "$harnessAskName" >/dev/null 2>&1 || closeRc=$?
 	case "$closeRc" in
 		0|3) ;;
 		*) printf 'WARNING: %s: pending reply %s could not be closed as %s, so it still reads as waiting.\n' "$harnessAskName" "$1" "$2" >&2 ;;
@@ -74,7 +76,8 @@ AgentsHarnessAskEarlier(){ ## kind, question, question key, address_to, refusal 
 	[ -x "$earlyTools" ] && [ -n "$harnessAgent" ] || return 1
 	## A readback's question is the same for every understanding read back under it, so only its key, which carries what it reads back, finds its earlier answer.
 	[ "$1" != "readback" ] || earlyKeyOnly="--key-only"
-	earlyFound="$( printf '%s' "$2" | "$BASH" "$earlyTools" --intern-op-pending-reply-earlier "$harnessAgent" --session-id "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" \
+	type DistroAgentsTools > /dev/null 2>&1 || . "$earlyTools"
+	earlyFound="$( printf '%s' "$2" | DistroAgentsTools --intern-op-pending-reply-earlier "$harnessAgent" --session-id "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" \
 		--kind "$1" ${3:+--question-key "$3"} ${4:+--address-to "$4"} ${5:+--refusal-id "$5"} ${6:+--task-ref "$6"} $earlyKeyOnly 2>/dev/null \
 		| LC_ALL=C grep -m1 -E '^EARLIER-(RECORD|DECISION) ' )" || earlyFound=""
 	[ -n "$earlyFound" ] || return 1
@@ -115,8 +118,8 @@ AgentsHarnessAskLaterSaid(){
 ## Prints its result lines; nothing at all when there is no record to read.
 AgentsHarnessEscalationRead(){ ## pending reply id
 	[ -n "$1" ] && [ -n "$harnessAgent" ] || return 0
-	"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-escalation-read "$harnessAgent" "$1" \
-		> "$harnessScratch/escalation-read.out" 2> /dev/null || :
+	{ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-escalation-read "$harnessAgent" "$1" \
+		> "$harnessScratch/escalation-read.out" 2> /dev/null ; } || :
 	LC_ALL=C grep -E '^(ESCALATION|VERDICT|VERDICT-TEXT|VERDICT-REASON|ANSWERED-BY|ANSWER-TS|GRANT|CHANGE|WAITING-ON|UNREADABLE-REASON): ' "$harnessScratch/escalation-read.out" 2>/dev/null || :
 }
 
@@ -159,7 +162,7 @@ AgentsHarnessAskKeepClarifications(){ ## pending id, clarification lines, newest
 		[ -n "$keepFloor" ] || keepFloor="$( AgentsHarnessAskRecordField "$1" question-ts )"
 	fi
 	[ -n "$2" ] || [ -n "$keepFloor" ] || { printf '0\n' ; return 0 ; }
-	keepOut="$( printf '%s\n' "$2" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-clarify "$1" --from-stdin \
+	keepOut="$( type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; printf '%s\n' "$2" | DistroAgentsTools --intern-op-pending-reply-clarify "$1" --from-stdin \
 		${keepFloor:+--follow-floor "$keepFloor"} 2>/dev/null )" \
 		|| printf 'WARNING: %s: the clarifications on pending reply %s were not kept on its record.\n' "$harnessAskName" "$1" >&2
 	keepOut="$( LC_ALL=C sed -n '/^CLARIFIED [^ ]* \([0-9][0-9]*\)$/{ s/^CLARIFIED [^ ]* \([0-9][0-9]*\)$/\1/p; q; }' <<< "$keepOut" )"

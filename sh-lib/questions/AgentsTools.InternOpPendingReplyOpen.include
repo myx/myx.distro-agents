@@ -86,6 +86,7 @@
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> --to <conversation-id> [--session-id <id>] [--blocked-on <what>] -- the question text is read from stdin" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$pendingOwner" "<team-member>" pending-reply-open || { set +e ; return 1 ; }
 		local pendingId
 		pendingId="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"

@@ -7,7 +7,6 @@
 ## comms writer, and the runs that took a copy woken. A send loads it; a served call never does. Sourced, never run. Functions only.
 ## Its functions write through the session chat file's own (AgentsTools.SessionChat.include), which they call.
 ##
-type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 
 ## THE CHAT FILE IS THE SESSION'S PRIMARY CHANNEL, ITS SLACK THREAD THE COPY. A message one session sends into the thread
 ## of ANOTHER session is recorded in that session's chat file as well as in the sender's own, before Slack is called, so it reaches
@@ -127,6 +126,7 @@ AgentsToolsSessionChatDeliverCopy(){ ## sending session (may be empty), member, 
 				fi
 			;;
 		esac
+		type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 		copyNo="$( printf '%s' "$5" | MMDAPP="$copyRoot" AgentsToolsSessionChatAppend "$copySession" "$copyFrom" "$copyTo" - "$4" delivered 2> /dev/null )" || continue
 		[ -z "$copyNo" ] || printf '%s\t%s\t%s\t%s\n' "$copyRoot" "$copySession" "$copyNo" "$4"
 	done <<< "$copyRows"

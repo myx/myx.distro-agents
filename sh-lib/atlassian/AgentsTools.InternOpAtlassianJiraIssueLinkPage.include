@@ -22,6 +22,7 @@
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$jiraLPContext: syntax is --member <team-member> --issue-key <issue-key> --url <page-url> --title <text> [--context <caller>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$jiraLPKey" "<issue-key>" "$jiraLPContext" || { set +e ; return 1 ; }
 		case "$jiraLPUrl" in
 			https://*) ;;

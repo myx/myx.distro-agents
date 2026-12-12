@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-type AgentsToolsManagerSessionActiveRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 
 ## AgentsTools.OpManagerSessionActiveList.include -- the operation `--manager-session-active-list`, sourced by
 ## AgentsTools.ManagerSession.include with the operation's arguments. The sessions whose thread runs now, each with its runs,
@@ -13,6 +12,7 @@ type AgentsToolsManagerSessionActiveRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx
 			echo "⛔ ERROR: $MDSC_CMD $listOp: syntax is [], got: $1" >&2
 			set +e ; return 1
 		done
+		type AgentsToolsManagerSessionActiveRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 		AgentsToolsManagerSessionActiveRows "$listOp" || { set +e ; return 1 ; }
 		local viewLock=""
 		## THE LIST OF THE SESSIONS ASKS FOR THE SCHEDULE, as `--manager-session-list` does: a live thread costs one read of its lock and one kill -0.

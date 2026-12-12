@@ -12,7 +12,6 @@
 ## write path that sets or clears an item's `blocked-on`, so a rebuild of this registry opens its size in items that wait on
 ## a reply, never the size of a board state. An item the list names that has since lost its header is dropped by the rows awk,
 ## as it always was. No data root: none.
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 AgentsToolsBoardPendingRepliesEntries(){
 	type AgentsToolsRegistryRowsEntry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	type AgentsToolsBoardWaitingRepliesIndexInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardWaitingRepliesIndex.include"

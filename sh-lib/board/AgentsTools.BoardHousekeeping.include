@@ -71,7 +71,8 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 		askId="${askFile##*/}" ; askId="${askId%.md}"
 		## The asker withdraws its own: the tooling acts for the ended run, as it closes that run's record.
 		[ -n "$askBy" ] || continue
-		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh" --settle-pending-reply --team-member "$askBy" "$askId" \
+		type DistroAgentsSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh"
+		DistroAgentsSession --settle-pending-reply --team-member "$askBy" "$askId" \
 			--reason "the run that asked it has ended, so nobody is there to take the answer" --withdraw > /dev/null 2>&1 || :
 		## A post that could not be edited fails the call after the close: the record's own state says what happened.
 		if ! grep -q -x 'status: reply-pending' "$MMDAPP/.local/agents/pending/$askId.md" 2> /dev/null ; then
@@ -100,7 +101,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	esac
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsHousekeepingReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
-	type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
+	type AgentsToolsSpawnProxyStaleParkClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 	## A stale park mark goes first: a mark an accept left beside its run's settled record holds that session in `awaiting-review` for good.
 	AgentsToolsSpawnProxyStaleParkClear
 	while read -r rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowSessionThread rowWorkspace rowLive rowState ; do

@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
-type AgentsToolsRunRecorded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 
-type AgentsToolsManagerConsoleMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include"
 
 ## AgentsTools.OpManagerSessionRestart.include -- the operation `--manager-session-restart`, sourced by AgentsTools.ManagerSession.include with the operation's arguments.
 ## THE RESTART (S7.19, the human-owner's ruling: a restart is a start again of what has stopped or finished, never of what runs).
@@ -36,11 +33,13 @@ type AgentsToolsManagerConsoleMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx
 			echo "⛔ ERROR: $MDSC_CMD $restartOp: syntax is $restartSyntax, got no --session-id" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$restartId" "the session id" "$restartOp" || { set +e ; return 1 ; }
 		restartBy="$( AgentsToolsManagerConsoleMember 2> /dev/null )" || restartBy="console"
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 		## The record: the run's own, which for a session's id is its founding run's, whose spawn id is the session's; else the older
 		## record that names the session alone (AgentsToolsRunOwnRecord). With --run only a run's own record is taken.
+		type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 		restartRecord="$( AgentsToolsSpawnRecord "$restartId" < /dev/null )" || :
 		[ -n "$restartRecord" ] || [ -n "$restartOwn" ] || restartRecord="$( AgentsToolsRunOwnRecord "$restartId" < /dev/null )" || :
 		if [ -z "$restartRecord" ] ; then
@@ -52,6 +51,7 @@ type AgentsToolsManagerConsoleMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx
 		case "$restartSpawn" in ''|-) restartSpawn="$restartSession" ;; esac
 		restartMember="$( AgentsToolsFrontmatterKey "$restartRecord" owner )"
 		restartStatus="$( AgentsToolsFrontmatterKey "$restartRecord" status )"
+		type AgentsToolsRunRecorded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 		if [ "$restartStatus" = "spawn-started" ] && AgentsToolsRunRecorded "$restartRecord" > /dev/null 2>&1 ; then
 			printf 'restart\t%s\t%s\t%s\tlive\t%s\n' "$restartSession" "$restartSpawn" "${restartMember:--}" "the run still lives: stop or kill it first"
 			return 0

@@ -22,7 +22,6 @@
 ## Sourced from its op's own dispatcher arm, or for its functions only.
 ##
 
-type AgentsToolsClientCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
 
 agentsToolIndexFormat="format: myx.distro tool-index 1"
 agentsToolIndexFile=""
@@ -39,6 +38,7 @@ AgentsToolsToolIndexMay(){ ## family, member
 		case "$1" in
 			coordinator) AgentsToolsMagicCallerCheck coordinator-tool-index-probe ;;
 			--client-)
+				type AgentsToolsClientCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
 				case "$2" in
 					client-*) AgentsToolsClientCallerCheck "$2" client-tool-index-probe ;;
 					*) AgentsToolsClientCallerCheck client- client-tool-index-probe ;;

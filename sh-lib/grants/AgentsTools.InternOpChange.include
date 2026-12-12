@@ -195,6 +195,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$holdMember" "<team-member>" change-hold || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$holdSession" "--session-id" change-hold || { set +e ; return 1 ; }
 		case "$holdFile" in

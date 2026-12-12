@@ -7,7 +7,6 @@
 ## this nor the declarations it reads.
 ##
 
-type AgentsToolsGrantsHoldsDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 
 AgentsToolsTestingDirectiveRows(){ ## selected project ids, op name for messages
 	local testOp="$2" testShort testFull testLines testLine testRest testGlob testPath testHost testId
@@ -64,6 +63,7 @@ AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messag
 	## The permissions directives of the packages installed under .local/myx, `<package folder> <rest>`: read through the distro door
 	## (AgentsDistroDeclaresCut), never from the distro tooling's index or project.inf, which are the tooling's own. A read that
 	## fails is a fault, said, and no row may be dropped on its strength. Only the tooling package's rows are kept below.
+	type AgentsToolsGrantsHoldsDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 	if AgentsToolsGrantsHoldsDir "$declWs/.local/myx" ; then
 		type AgentsDistroDeclaresCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.include"
 		declLocal="$( AgentsDistroDeclaresCut "$declWs" 'magic-team:permissions:workspace' )" \

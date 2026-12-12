@@ -125,6 +125,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 		while IFS=$'\t' read -r clientMember clientMemberDir ; do
 			case "$clientMember" in client-*) ;; *) continue ;; esac
 			if [ -d "$clientMemberDir" ] ; then
+				type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 				AgentsToolsAssertBareName "$clientMember" "<team-member>" magic-sweep-input-scan || { clientNameRefused="true" ; clientMembers="" ; break ; }
 				clientMembers="$clientMembers $clientMember"
 			fi

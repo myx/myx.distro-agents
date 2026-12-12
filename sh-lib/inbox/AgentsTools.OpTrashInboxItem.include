@@ -61,6 +61,7 @@
 			echo "⛔ ERROR: $MDSC_CMD --trash-inbox-item: invalid option: $1" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$memberName" "<member>" trash-inbox-item || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$itemName" "<item-filename>" trash-inbox-item || { set +e ; return 1 ; }
 		type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"

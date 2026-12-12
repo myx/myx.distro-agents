@@ -37,6 +37,7 @@
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> [<pending-id>] [--all] [--any-owner]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$readMember" "<team-member>" pending-reply-read || { set +e ; return 1 ; }
 		## Every read checks the caller's own open asks for an answer already on Slack (AgentsToolsPendingReplyPollOwn), not only the console's periodic count.
 		AgentsToolsPendingReplyPollOwn "$readMember"

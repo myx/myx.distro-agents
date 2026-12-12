@@ -22,13 +22,10 @@ if [ -n "$stopActing" ] && [ "$stopActing" != magic-coordinator ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --stop-sessions: this session acts as $stopActing, and stopping a rig is the console's own: the session list (--scope all) and the console stop are both refused to a member's session -- nothing was ended. Run it at the console, or from magic-coordinator." >&2
 	return 1
 fi
-type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
 case "$( AgentsToolsScheduleCurrentFlags --current-flags )" in
 	*"holding: yes"*) ;;
 	*) echo "⛔ ERROR: $MDSC_CMD --stop-sessions: holding is not set -- set it first with --override-flag holding, so the schedule starts nothing again" >&2 ; return 1 ;;
 esac
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## A START STILL IN FLIGHT JOINS AFTER THE PASS: the pass is repeated while one was in flight, each start waited for up to 120s.
 local stopPass=0 stopFlight
 while [ "$stopPass" -lt 3 ] ; do
@@ -88,8 +85,8 @@ while [ "$stopPass" -lt 3 ] ; do
 		[ ! -d "$MMDAPP/.local/agents/schedule/starting" ] || stopFlight="$( find "$MMDAPP/.local/agents/schedule/starting" -type f ! -name '*.hold' ! -name '*.out' ! -name '*.rc' 2> /dev/null )"
 	done
 done
-type AgentsToolsThreadLockHolderLives > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include"
 stopHolder="$( < "$MMDAPP/.local/agents/schedule-thread/thread.lock" 2> /dev/null )" || :
+type AgentsToolsThreadLockHolderLives > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include"
 if [ -n "$stopHolder" ] && AgentsToolsThreadLockHolderLives "$stopHolder" 2> /dev/null ; then
 	kill -TERM "${stopHolder%% *}" 2> /dev/null && printf 'thread\t%s\tended\n' "${stopHolder%% *}"
 fi

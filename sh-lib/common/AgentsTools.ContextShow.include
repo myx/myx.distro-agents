@@ -7,7 +7,6 @@
 ## call parses and which the context show is no part of.
 ##
 
-type AgentsToolsTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
 
 ## --intern-context-show: the context this call resolves, a line each in one form, `<name>: <value>`: the five resolved values first (team-member, session-id,
 ## spawn-id, select-workspace, tooling-origin), then every MDAT_* and MDLT_* variable the tooling reads, by name. A variable that holds a secret (its name has
@@ -17,6 +16,7 @@ AgentsToolsContextShow(){ ## operation, arguments...
 	local showOp="$1" showMember showName showValue
 	shift
 	[ $# -eq 0 ] || { echo "$MDSC_CMD: ${showOp#--}: ⛔ ERROR: takes only the common options, got: $1 -- nothing was done" >&2 ; return 1 ; }
+	type AgentsToolsTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
 	showMember="$( AgentsToolsTeamMember )"
 	if [ -z "$showMember" ] ; then
 		echo "$MDSC_CMD: ${showOp#--}: ⛔ ERROR: needs --team-member: no MDAT_SPAWN_AGENT in this context and no account (USER) -- nothing was done" >&2

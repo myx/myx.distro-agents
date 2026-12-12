@@ -55,6 +55,7 @@ AgentsToolsContactsCoordinateCheck(){ ## kind (slack-id|slack-handle|slack-conve
 				?*:?*) coordTeam="${2%%:*}" ; coordRest="${2#*:}" ;;
 				*) contactsWhy="a Slack coordinate is <team>:<value>, the Slack team being the identity scope of its workspace: $2" ; return 1 ;;
 			esac
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$coordTeam" "the Slack team" contacts-coordinate 2> /dev/null || { contactsWhy="the Slack team of $2 is a bare name (letters, digits, '.', '_', '-')" ; return 1 ; }
 			if [ "$1" = slack-handle ] ; then
 				case "$coordRest" in

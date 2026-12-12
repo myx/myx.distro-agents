@@ -11,6 +11,7 @@
 				echo "$MDSC_CMD: member-incoming-sync: ⛔ ERROR: syntax is <team-member>" >&2
 				set +e ; return 1
 			fi
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$incomingMember" "<team-member>" member-incoming-sync || { set +e ; return 1 ; }
 			type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 			AgentsToolsSlackMemberPresent "$incomingMember" member-incoming-sync || { set +e ; return 1 ; }

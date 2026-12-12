@@ -15,9 +15,7 @@
 ## is older than the type retention. Contract: MAGIC.md.
 ##
 
-type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 
-type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 
 ## The reply an inquiry with `reply-requested: yes` is owed when it is marked processed: one note into the requester's inbox,
 ## from the template block Inbox/inquiry-reply, by the inbox operation that writes any member's inbox. A librarian update
@@ -63,6 +61,7 @@ case "$1" in
 			echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: syntax is <member> <item-filename> [--include-processed] [--header:<upsert|append|remove>:name[:value]]... [--edit-patch-from-stdin|--upsert-from-stdin|--edit-script-from-stdin:<py|awk>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$inboxMember" "<member>" inbox-to-processed || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$itemName" "<item-filename>" inbox-to-processed || { set +e ; return 1 ; }
 		case "$itemName" in
@@ -199,6 +198,7 @@ case "$1" in
 		esac
 		## The item where a read finds it, and the stamped one goes to processed/.
 		local sourcePath="" targetPath=""
+		type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 		sourcePath="$( AgentsToolsInboxItemFind "$inboxMember" "$itemName" "$includeProcessed" )" || :
 		if [ -z "$sourcePath" ] ; then
 			## Processed already: a plain mark has nothing to do; an edit sees only
@@ -246,7 +246,7 @@ case "$1" in
 			return 0
 		fi
 
-		local body
+		local itemBody
 		if [ "$bodyMode" = "script" ] ; then
 			## Both interpreters take the program as an argument, so the script
 			## read from stdin never becomes a file.
@@ -254,35 +254,35 @@ case "$1" in
 			scriptContent="$( cat )"
 			existingContent="$( < "$sourcePath" )"
 			case "$scriptLang" in
-				py)  body="$( printf '%s\n' "$existingContent" | python3 -c "$scriptContent" )" ;;
-				awk) body="$( printf '%s\n' "$existingContent" | LC_ALL=C awk "$scriptContent" )" ;;
+				py)  itemBody="$( printf '%s\n' "$existingContent" | python3 -c "$scriptContent" )" ;;
+				awk) itemBody="$( printf '%s\n' "$existingContent" | LC_ALL=C awk "$scriptContent" )" ;;
 			esac
 		elif [ "$bodyMode" = "stdin" ] ; then
-			body="$( cat )"
+			itemBody="$( cat )"
 			## Measured, never refused. Only this branch carries the caller's own
-			## new text: script and patch derive a body from content somebody else
+			## new text: script and patch derive a itemBody from content somebody else
 			## wrote, and a plain mark only adds the stamp.
 			type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
-			printf '%s' "$body" | AgentsToolsOutputStyleRefusal "$inboxMember" "" "$itemName" "" none || :
+			printf '%s' "$itemBody" | AgentsToolsOutputStyleRefusal "$inboxMember" "" "$itemName" "" none || :
 		elif [ "$bodyMode" = "patch" ] ; then
 			local patchJson existingContent
 			patchJson="$( cat )"
 			existingContent="$( < "$sourcePath" )"
-			body="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )"
+			itemBody="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )"
 		else
-			body="$( < "$sourcePath" )"
+			itemBody="$( < "$sourcePath" )"
 		fi
 
-		## A body write keeps what another run recorded: a whole body puts the stored section back, and a
-		## body derived from the item refuses rather than drop a recorded line. Contract: ItemDecisions.
+		## A itemBody write keeps what another run recorded: a whole itemBody puts the stored section back, and a
+		## itemBody derived from the item refuses rather than drop a recorded line. Contract: ItemDecisions.
 		if [ -n "$bodyMode" ] ; then
 			type AgentsToolsDecisionsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			case "$bodyMode" in
 				patch|script)
-					body="$( printf '%s\n' "$body" | AgentsToolsDecisionsKeep "$sourcePath" edit "$itemName" )" || { set +e ; return 1 ; }
+					itemBody="$( printf '%s\n' "$itemBody" | AgentsToolsDecisionsKeep "$sourcePath" edit "$itemName" )" || { set +e ; return 1 ; }
 				;;
 				*)
-					body="$( printf '%s\n' "$body" | AgentsToolsDecisionsKeep "$sourcePath" keep "$itemName" )" || { set +e ; return 1 ; }
+					itemBody="$( printf '%s\n' "$itemBody" | AgentsToolsDecisionsKeep "$sourcePath" keep "$itemName" )" || { set +e ; return 1 ; }
 					echo "$MDSC_CMD: inbox-to-processed: $itemName existed, so the decisions recorded on it were kept. To change part of it, use --edit-patch-from-stdin with [{\"old\":\"<exact old text>\",\"new\":\"<new text>\"}]" >&2
 				;;
 			esac
@@ -290,9 +290,9 @@ case "$1" in
 
 		## The processed marker: this op's whole effect is fixed in its own name.
 		## Contract: MAGIC.md. A `default` op, so it never overrides a processed-at
-		## the resulting body already carries, and the header awk creates the
+		## the resulting itemBody already carries, and the header awk creates the
 		## frontmatter block when the item has none. An item already marked keeps
-		## its original time even when an edit body dropped the field.
+		## its original time even when an edit itemBody dropped the field.
 		if [ "$callerSetProcessedAt" = "false" ] ; then
 			local stampValue="$existingProcessedAt"
 			[ -n "$stampValue" ] || stampValue="$( date +"%Y-%m-%d %H:%M %z" )"
@@ -307,22 +307,22 @@ case "$1" in
 		## this call's own, by mktemp and never by $$: two calls from subshells of
 		## one shell have one $$, so they met on one name and one read the other's.
 		if [ -n "$headerOps" ] ; then
-			body="$(
+			itemBody="$(
 				mkdir -p "$MMDAPP/.local/temp" && headerOpsFile="$( mktemp "$MMDAPP/.local/temp/mdat-inbox-to-processed-headers.XXXXXX" )" || exit 1
 				trap 'rm -f "$headerOpsFile"' EXIT
 				printf '%s' "$headerOps" > "$headerOpsFile" || exit 1
-				printf '%s\n' "$body" | LC_ALL=C awk -v opsFile="$headerOpsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk"
+				printf '%s\n' "$itemBody" | LC_ALL=C awk -v opsFile="$headerOpsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk"
 			)" || { set +e ; return 1 ; }
 		fi
 
-		if [ -z "$body" ] ; then
+		if [ -z "$itemBody" ] ; then
 			echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: empty result -- refusing to write an empty inbox item" >&2
 			set +e ; return 1
 		fi
 
 		## An edit of an already-marked item can leave the bytes as they were.
 		local bytesSame="false"
-		[ "$sourcePath" != "$targetPath" ] || [ "$( < "$sourcePath" )" != "$body" ] || bytesSame="true"
+		[ "$sourcePath" != "$targetPath" ] || [ "$( < "$sourcePath" )" != "$itemBody" ] || bytesSame="true"
 
 		## Through a temp file beside the target and a rename, so a failed write
 		## never leaves a half-written item. The temp name is a dotfile not ending
@@ -333,7 +333,7 @@ case "$1" in
 		AgentsToolsInboxReady "$inboxMember" || { set +e ; return 1 ; }
 		local tempPath=""
 		tempPath="$( mktemp "${targetPath%/*}/.$itemName.inbox-to-processed.XXXXXX" )" || :
-		if [ -z "$tempPath" ] || ! printf '%s\n' "$body" > "$tempPath" || ! mv -f -- "$tempPath" "$targetPath" ; then
+		if [ -z "$tempPath" ] || ! printf '%s\n' "$itemBody" > "$tempPath" || ! mv -f -- "$tempPath" "$targetPath" ; then
 			[ -z "$tempPath" ] || rm -f -- "$tempPath"
 			echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: could not write the marked item: $targetPath" >&2
 			set +e ; return 1
