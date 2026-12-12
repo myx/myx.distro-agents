@@ -61,8 +61,8 @@ type AgentsToolsBoardItemKey > /dev/null 2>&1 || rigRefuse "the board item key r
 export MDLT_ORIGIN="$rigOrigin"
 
 ## The stubs: what the function asks of the rest of the tooling.
-rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes
-AgentsToolsScheduleCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: %s\n' "$rigWorktime" "$rigEmergency" ; }
+rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes rigHolding=no
+AgentsToolsScheduleCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: %s\nholding: %s\n' "$rigWorktime" "$rigEmergency" "$rigHolding" ; }
 AgentsToolsBoardItemHandler(){ printf 'routine\t%s\tstub\n' "$( sed -n 's/^handler-routine: //p' "$1" | sed -n 1p | LC_ALL=C grep . || printf 'magic-team.verify.routine.md' )" ; }
 rigLimitLine=""
 AgentsToolsSpawnLimitReached(){ [ -n "$rigLimitLine" ] || return 1 ; printf '%s\n' "$rigLimitLine" ; }
@@ -81,7 +81,7 @@ rigItem(){ ## file name, then header lines -- one board item, written by the boa
 	shift
 	{ printf '%s\n' '---' ; printf '%s\n' "$@" ; printf '%s\n' '---' '' '# an item' ; } | rigOwnerBoardPut pending "$itemName"
 }
-rigReset(){ rm -rf "$rigPending"/*.md "$rigData/vault"/*.md "$rigSpawnLog" "$rigItemsLog" "$rigWs/.local/agents/wake" "$rigWs/.local/agents/schedule/seen/skips-said" ; rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes rigLimitLine="" ; unset RIG_ITEMS_FAIL ; }
+rigReset(){ rm -rf "$rigPending"/*.md "$rigData/vault"/*.md "$rigSpawnLog" "$rigItemsLog" "$rigWs/.local/agents/wake" "$rigWs/.local/agents/schedule/seen/skips-said" ; rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes rigHolding=no rigLimitLine="" ; unset RIG_ITEMS_FAIL ; }
 rigWoken(){ [ -s "$rigWs/.local/agents/wake/$1" ] && printf 'woken' || printf 'quiet' ; }
 rigMoved(){ [ -f "$rigItemsLog" ] && printf 'moved' || printf 'untouched' ; }
 rigSpawned(){ [ -f "$rigSpawnLog" ] && wc -l < "$rigSpawnLog" | tr -d ' ' || printf '0' ; }
@@ -418,6 +418,130 @@ rigItem task-b.md 'approved-by: human-owner' 'owner: magic-tester' 'handler-rout
 rigRunPass
 rigAssert "a refused item is no hold on the next: the build of another member behind it is started" "$( rigSpawned ):$( awk '{ print $NF ; }' "$rigSpawnLog" )" "1:magic-tester"
 rigReset
+
+## A RUNNING ITEM WHOSE SESSION IS DEAD GOES BACK TO PENDING BEFORE THE QUEUE IS READ, and one that is still worked stays. The live sessions
+## are this stub's, so the check decides which run is dead and nothing of the store's own control threads is read.
+rigLiveSessions="" rigLiveCalls="$rigTmp/live.calls"
+AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each, as the real reader takes them
+	local liveId
+	printf 'x\n' >> "$rigLiveCalls"
+	while IFS= read -r liveId ; do
+		case " $rigLiveSessions " in *" $liveId "*) printf '%s 1\n' "$liveId" ;; esac
+	done
+}
+rigRunning(){ ## item, then header lines -- one board item in running, written by the board's own writer
+	local runName="$1"
+	shift
+	{ printf '%s\n' '---' ; printf '%s\n' "$@" ; printf '%s\n' '---' '' '# an item' ; } | rigOwnerBoardPut running "$runName"
+}
+## The revive's move is the board's own write, so it is read where it landed: the item's state folder. Only the advance include is
+## stubbed, so a start after a revive leaves the item where the revive put it and the pass's start is read from the spawn log.
+rigIn(){ [ -f "$rigData/board/$1/$2" ] && printf 'present' || printf 'gone' ; }
+rigHeader(){ sed -n 's/^'"$2"': //p' "$rigData/board/$1/$3" 2> /dev/null | sed -n 1p ; }
+## WHETHER A RUN IS LIVE IS THIS CHECK'S ANSWER, as the live sessions are: a rig has no process to see, so the rule the tooling applies is
+## stubbed, and a record the check names is live and every other one is not.
+rigLiveRuns=""
+AgentsToolsSessionRecordLive(){ case " $rigLiveRuns " in *" ${1##*/} "*) return 0 ;; esac ; return 1 ; }
+rigRunReset(){ rigReset ; rm -rf "$rigData/board/running"/*.md "$rigData/board/blocked"/*.md "$rigLiveCalls" "$rigWs/.local/agents/schedule/started.records" ; rigLiveRuns="" ; }
+rigAged(){ ## path, minutes ago -- ages that path, BSD or GNU date
+	local agedEpoch=$(( $( date +%s ) - $2 * 60 ))
+	touch -t "$( date -r "$agedEpoch" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$agedEpoch" +%Y%m%d%H%M.%S )" "$1"
+}
+
+rigRunReset
+rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer'
+rigRunPass
+rigAssert "CONTROL: a pass with no running item starts its item and reads no live session at all" "$( rigSpawned ):$( [ -f "$rigLiveCalls" ] && echo read || echo unread )" "1:unread"
+
+rigRunReset
+rigRunning task-dead.md 'approved-by: human-owner' 'owner: magic-developer' 'execution-receipt: spawn:rig-dead-session:2026-12-01T10:00:00Z'
+rigAged "$rigData/board/running/task-dead.md" 30
+rigRunPass
+rigAssert "REVIVE: a running item whose session is dead and which stood thirty minutes goes back to pending, and its start then picks it up" \
+	"$( rigIn pending task-dead.md ):$( rigSpawned )" "present:1"
+rigAssert "its approval and its owner are kept, and its receipt names the dead session it restored" \
+	"$( rigHeader pending approved-by task-dead.md ):$( rigHeader pending owner task-dead.md ):$( rigHeader pending execution-receipt task-dead.md | cut -c1-26 )" \
+	"human-owner:magic-developer:restored:rig-dead-session:"
+
+rigRunReset
+rigRunning task-live.md 'approved-by: human-owner' 'owner: magic-developer' 'execution-receipt: spawn:rig-live-session:2026-12-01T10:00:00Z'
+rigAged "$rigData/board/running/task-live.md" 30
+rigLiveSessions="rig-live-session"
+rigRunPass
+rigAssert "a running item whose session lives stays running" "$( rigIn running task-live.md ):$( rigIn pending task-live.md )" "present:gone"
+
+rigRunReset
+rigRunning task-fresh.md 'approved-by: human-owner' 'owner: magic-developer' 'execution-receipt: spawn:rig-fresh-session:2026-12-01T10:00:00Z'
+rigAged "$rigData/board/running/task-fresh.md" 2
+rigRunPass
+rigAssert "a start still coming up, two minutes in, is no death" "$( rigIn running task-fresh.md )" "present"
+
+rigRunReset
+rigRunning task-own.md 'approved-by: human-owner' 'owner: magic-developer'
+rigAged "$rigData/board/running/task-own.md" 30
+rigRunPass
+rigAssert "an item that names no session is its owner's own work and stays" "$( rigIn running task-own.md ):$( rigIn pending task-own.md )" "present:gone"
+
+rigRunReset
+rigRunning dispatch-rig-d.md 'tracks: task-d-target' 'session-id: rig-dispatch-live' 'owner: magic-coordinator'
+rigRunning task-d-target.md 'approved-by: human-owner' 'owner: magic-developer'
+rigAged "$rigData/board/running/task-d-target.md" 30
+rigLiveSessions="rig-dispatch-live"
+rigRunPass
+rigAssert "a running dispatch names the item it tracks, so the item whose dispatch lives stays" "$( rigIn running task-d-target.md )" "present"
+rigRunReset
+rigRunning task-a-dies.md 'approved-by: human-owner' 'owner: magic-developer' 'execution-receipt: spawn:rig-a-dead:2026-12-01T10:00:00Z'
+rigRunning task-z-own.md 'approved-by: human-owner' 'owner: magic-developer'
+rigAged "$rigData/board/running/task-a-dies.md" 30
+rigAged "$rigData/board/running/task-z-own.md" 30
+rigRunPass
+rigAssert "CONTROL: a later item naming no session is left alone, and takes nothing from a dead item read before it" "$( rigIn pending task-a-dies.md ):$( rigIn running task-z-own.md ):$( rigIn pending task-z-own.md )" "present:present:gone"
+rigRunReset
+rigRunning dispatch-rig-d.md 'tracks: task-d-target' 'session-id: rig-dispatch-dead' 'owner: magic-coordinator'
+rigRunning task-d-target.md 'approved-by: human-owner' 'owner: magic-developer'
+rigAged "$rigData/board/running/task-d-target.md" 30
+rigRunPass
+rigAssert "CONTROL: the same item, its dispatch dead, goes back to the queue and is then started, and the dispatch item itself is never moved" \
+	"$( rigIn running task-d-target.md ):$( rigIn running dispatch-rig-d.md ):$( rigSpawned )" "gone:present:1"
+
+rigRunReset
+rigRunning dispatch-rig-record.md 'approved-by: human-owner' 'owner: magic-developer' 'session-id: rig-record-dead'
+rigAged "$rigData/board/running/dispatch-rig-record.md" 30
+rigRunPass
+rigAssert "a dispatch- item is one run's own record and is never moved" "$( rigIn running dispatch-rig-record.md ):$( rigIn pending dispatch-rig-record.md )" "present:gone"
+
+rigRunReset
+rigRunning task-named.md 'approved-by: human-owner' 'owner: magic-developer' 'execution-receipt: spawn:rig-named-session:2026-12-01T10:00:00Z'
+rigAged "$rigData/board/running/task-named.md" 30
+printf -- '---\nspawn-id: rig-named-run\nstatus: spawn-started\nsession-id: rig-named-session\nhost: %s\nstarted-at: 2026-12-01 10:00 +0000\ndescription: Board item task-named.md, approved\n---\n\n# rig\n' "$( hostname -s 2> /dev/null )" \
+	| rigOwnerSpawnPut rig-named-run || rigRefuse "the record of the live run could not be written"
+rigLiveRuns="rig-named-run.spawn.md"
+rigRunPass
+rigAssert "a live run whose description names the item works it, so the item stays" "$( rigIn running task-named.md )" "present"
+
+rigRunReset
+rigRunning task-unreadable.md 'approved-by: human-owner' 'owner: magic-developer' 'execution-receipt: spawn:rig-unread-session:2026-12-01T10:00:00Z'
+rigAged "$rigData/board/running/task-unreadable.md" 30
+AgentsToolsFileMtimeInto(){ printf -v "$1" '%s' "" ; return 1 ; }
+rigRunPass
+unset -f AgentsToolsFileMtimeInto
+rigAssert "an item whose age cannot be read is left running, and said once" "$( rigIn running task-unreadable.md ):$( printf '%s\n' "$rigOut" | grep -c 'its own age cannot be read' )" "present:1"
+
+## WHILE THE SCHEDULE HOLDS, A DEAD RUN'S ITEM GOES TO BLOCKED AND IS NEVER RESPAWNED.
+rigRunReset
+rigHolding=yes
+rigRunning task-held.md 'approved-by: human-owner' 'owner: magic-developer' 'execution-receipt: spawn:rig-held-session:2026-12-01T10:00:00Z'
+rigAged "$rigData/board/running/task-held.md" 30
+rigRunPass
+rigAssert "HOLDING: a dead running item goes to blocked with a condition naming the hold and a recheck date, and is not started" \
+	"$( rigIn blocked task-held.md ):$( rigHeader blocked condition task-held.md | cut -c1-25 ):$( rigHeader blocked recheck-date task-held.md | grep -c . ):$( rigIn running task-held.md ):$( rigSpawned )" \
+	"present:the schedule holds, so th:1:gone:0"
+rigRunReset
+rigHolding=no
+rigRunning task-held.md 'approved-by: human-owner' 'owner: magic-developer' 'execution-receipt: spawn:rig-held-session:2026-12-01T10:00:00Z'
+rigAged "$rigData/board/running/task-held.md" 30
+rigRunPass
+rigAssert "CONTROL: the same item with the hold off goes back to pending instead" "$( rigIn pending task-held.md ):$( rigIn blocked task-held.md )" "present:gone"
 
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ START PENDING CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "START_PENDING: OK ($rigPasses assertions, offline)"

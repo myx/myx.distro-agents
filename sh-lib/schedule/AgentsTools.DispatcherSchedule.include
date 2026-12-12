@@ -1493,11 +1493,138 @@ AgentsToolsScheduleSkipSay(){ ## item file name, reason, the line, epoch now
 	return 0
 }
 
+## A RUNNING ITEM WHOSE SPAWNED SESSION IS DEAD GOES BACK TO PENDING, so the start below takes it up again. Dead means no session it names has a live control
+## thread and no live run names it. An item naming no session is its owner's own work, one under ten minutes is a start still coming up, and one whose age
+## cannot be read stays, said once. Under the schedule's hold it goes to blocked for the board round. A `dispatch-` item is one run's own record and is never
+## moved; the item it tracks takes that dispatch's sessions and stays while one of them lives. It keeps its approval and its owner, one line says each move.
+AgentsToolsScheduleRunningRevive(){
+	local reviveItems=() reviveFile reviveName reviveStem reviveLine reviveOne reviveReceipt reviveSession reviveTracks reviveId
+	local reviveRows="" reviveDispatch="" reviveIds="" reviveLive="" reviveLiveTracks="" reviveLiveHit="" reviveRunStems="" reviveRead="" reviveHeld=""
+	local reviveOut reviveScan reviveFlags reviveNow="" reviveAt reviveRecord reviveDesc
+	type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+	AgentsToolsBoardItemsInto reviveItems "" running
+	[ ${#reviveItems[@]} -gt 0 ] || return 0
+	## Each running item's own fields, read through the frontmatter owner: the sessions a receipt or a session-id names, and a dispatch's tracks.
+	for reviveFile in "${reviveItems[@]}" ; do
+		reviveName="${reviveFile##*/}" ; reviveStem="${reviveName%.md}"
+		reviveReceipt="" reviveSession="" reviveTracks=""
+		AgentsToolsFrontmatterKeyInto reviveReceipt "$reviveFile" execution-receipt
+		AgentsToolsFrontmatterKeyInto reviveSession "$reviveFile" session-id
+		AgentsToolsFrontmatterKeyInto reviveTracks "$reviveFile" tracks
+		[ -z "$reviveTracks" ] || { reviveTracks="${reviveTracks%%[ ,]*}" ; reviveTracks="${reviveTracks%.md}" ; }
+		## A receipt names its session in the same shape, `spawn:<session>:<utc>` or `restored:<session>:<utc>`.
+		reviveId=""
+		case "$reviveReceipt" in
+			spawn:*|restored:*) reviveOne="${reviveReceipt#*:}" ; reviveId="${reviveOne%%:*}" ;;
+		esac
+		case "$reviveSession" in ''|-|unknown|*:*) ;; *) reviveId="$reviveId${reviveId:+ }$reviveSession" ;; esac
+		case "$reviveName" in
+			dispatch-*) [ -n "$reviveTracks" ] && [ -n "$reviveId" ] && reviveDispatch="$reviveDispatch$reviveTracks=$reviveId"$'\n' ;;
+			*) reviveRows="$reviveRows$reviveFile"$'\t'"$reviveStem"$'\t'"$reviveId"$'\n' ;;
+		esac
+		[ -z "$reviveId" ] || reviveIds="$reviveIds $reviveId"
+	done
+	[ -n "$reviveRows" ] || return 0
+	## The live control threads, once a pass, for every session a running item names: a reader that fails moves nothing.
+	type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
+	reviveOut="$( printf '%s\n' ${reviveIds} | AgentsToolsSessionControlLive )" || {
+		printf '%s\n' 'start-pending: the live sessions of the running items cannot be read, so no item is moved this pass'
+		return 0
+	}
+	while IFS= read -r reviveLine ; do
+		[ -n "$reviveLine" ] || continue
+		reviveLive="$reviveLive ${reviveLine%% *}"
+	done <<< "$reviveOut"
+	## A live dispatch holds the item it tracks.
+	while IFS='=' read -r reviveStem reviveId ; do
+		[ -n "$reviveStem" ] || continue
+		for reviveOne in $reviveId ; do
+			case " $reviveLive " in *" $reviveOne "*) reviveLiveTracks="$reviveLiveTracks $reviveStem" ; break ;; esac
+		done
+	done <<< "$reviveDispatch"
+	## A row is `<path><TAB><stem><TAB><sessions>`, and the third field can be empty: a trailing empty field leaves the LAST field of a read
+	## untouched, so the row is read whole and split here, never by `read`'s own field split.
+	while IFS= read -r reviveLine ; do
+		[ -n "$reviveLine" ] || continue
+		reviveStem="${reviveLine#*$'\t'}" ; reviveId="${reviveStem#*$'\t'}" ; reviveStem="${reviveStem%%$'\t'*}" ; reviveFile="${reviveLine%%$'\t'*}"
+		[ -f "$reviveFile" ] || continue
+		reviveName="${reviveFile##*/}"
+		case " $reviveLiveTracks " in *" $reviveStem "*) continue ;; esac
+		## A dead dispatch's sessions are the item's own: the item is exactly as alive as the run that works it. The map holds one
+		## row a running dispatch, so this one test answers, and no list is read again here.
+		case $'\n'"$reviveDispatch" in
+			*$'\n'"$reviveStem="*) reviveOut="${reviveDispatch#*$'\n'"$reviveStem="}" ; reviveOut="${reviveOut%%$'\n'*}" ; reviveId="$reviveId${reviveId:+ }${reviveOut#*=}" ;;
+		esac
+		case "${reviveId// /}" in '') continue ;; esac
+		reviveLiveHit=""
+		for reviveOne in $reviveId ; do
+			case " $reviveLive " in *" $reviveOne "*) reviveLiveHit=yes ; break ;; esac
+		done
+		[ -z "$reviveLiveHit" ] || continue
+		reviveSession="${reviveId%% *}"
+		## A live run whose description names the item works it: the started records are read once, at the first item that needs them.
+		if [ -z "$reviveRead" ] ; then
+			reviveRead=yes
+			type AgentsToolsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"
+			type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
+			reviveScan="$( AgentsToolsSpawnedStartedRecords )" || reviveScan=""
+			while IFS= read -r reviveRecord ; do
+				[ -n "$reviveRecord" ] && [ -f "$reviveRecord" ] || continue
+				reviveDesc=""
+				AgentsToolsFrontmatterKeyInto reviveDesc "$reviveRecord" description
+				case "$reviveDesc" in
+					*"Board item "*) reviveDesc="${reviveDesc#*Board item }" ; reviveDesc="${reviveDesc%%[ ,]*}" ; reviveDesc="${reviveDesc%.md}" ;;
+				esac
+				[ -n "$reviveDesc" ] || continue
+				AgentsToolsSessionRecordLive "$reviveRecord" && reviveRunStems="$reviveRunStems $reviveDesc"
+			done <<< "$reviveScan"
+		fi
+		case " $reviveRunStems " in *" $reviveStem "*) continue ;; esac
+		## An age that cannot be read leaves the item running: a move on a guess puts a second run on live work.
+		type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
+		[ -n "$reviveNow" ] || reviveNow="${agentsSchedulePassNow:-$( date +%s )}"
+		if ! AgentsToolsFileMtimeInto reviveAt "$reviveFile" ; then
+			AgentsToolsScheduleSkipSay "$reviveName" age-unreadable "start-pending: $reviveName is left running: its session $reviveSession is dead, and its own age cannot be read" "$reviveNow"
+			continue
+		fi
+		## A start of the key held or in flight is not moved: the item stays for that answer.
+		AgentsToolsScheduleStartBlocked "pending.$reviveStem" && continue
+		[ $(( reviveNow - reviveAt )) -ge 600 ] || continue
+		## Under the hold it goes to blocked, so no start reads it; the board round brings it back once the hold lifts.
+		if [ -z "$reviveHeld" ] ; then
+			type AgentsToolsSchedulePassFlagsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
+			AgentsToolsSchedulePassFlagsInto reviveFlags
+			case "$reviveFlags" in *"holding: yes"*) reviveHeld=yes ;; *) reviveHeld=no ;; esac
+		fi
+		type AgentsReviewTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+		if [ "$reviveHeld" = yes ] ; then
+			if AgentsReviewTools --intern-op-board-upsert-move-edit blocked "$reviveName" --from-state:running --recheck-in 60±10 \
+				--header:upsert:condition:"the schedule holds, so the dead run of this item is not started again until the hold lifts" --context start-pending --log-verb:updated > /dev/null 2>&1 < /dev/null ; then
+				printf 'start-pending: %s goes to blocked: the schedule holds, and its session %s is dead\n' "$reviveName" "$reviveSession"
+			else
+				printf 'start-pending: %s could not be moved to blocked, and its session %s is dead\n' "$reviveName" "$reviveSession"
+			fi
+			continue
+		fi
+		if AgentsReviewTools --intern-op-board-upsert-move-edit pending "$reviveName" --from-state:running \
+			--header:upsert:execution-receipt:"restored:${reviveSession}:$( date -u +%Y-%m-%dT%H:%M:%SZ )" --context start-pending --log-verb:updated > /dev/null 2>&1 < /dev/null ; then
+			printf 'start-pending: %s returned to pending: its session %s is dead, so the start picks it up again\n' "$reviveName" "$reviveSession"
+		else
+			printf 'start-pending: %s could not be returned to pending, and its session %s is dead\n' "$reviveName" "$reviveSession"
+		fi
+	done <<< "$reviveRows"
+	return 0
+}
+
 ## Starts at most one approved pending item a pass (MAGIC.md, "The schedule include: starting pending work").
 AgentsToolsScheduleStartPending(){
 	local pendFile pendName pendNow pendRecheck pendEpoch pendRoutine pendMembers pendOut pendMark pendOne pendFast="" pendFlags pendOpen=no pendHold="" pendHeld="" pendGo="" pendLimit pendLimitRest="" pendLimitRuns="" pendVerdict
 	local pendLine pendFence pendSeen pendRestart pendOwner pendCondition pendAddress pendSlack pendRequest pendInline pendBuilders pendBlocked pendHoldRow pendHoldKind pendHoldName
 	AgentsToolsScheduleStartsAllowed || return 0
+	## THE QUEUE IS MENDED BEFORE IT IS READ: an item whose run died stands in running with nothing to start it again, so it goes back to
+	## pending here, and this pass's own read of the queue already holds it.
+	AgentsToolsScheduleRunningRevive
 	type AgentsToolsBoardTypeTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
 	AGENTS_BOARD_TYPE_TABLE_CACHE="$( AgentsToolsBoardTypeTable 2> /dev/null )" ; export AGENTS_BOARD_TYPE_TABLE_CACHE
 	type AgentsToolsSchedulePaceText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
