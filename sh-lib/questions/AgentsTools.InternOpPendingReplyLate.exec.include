@@ -85,7 +85,7 @@
 				fi
 				lateReadCount=$(( lateReadCount + 1 ))
 				lateOut="$( MDAT_WAIT_READ_AS_BOT="$( [ "$lateIdentity" = "bot" ] && printf 'true' || printf 'false' )" \
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$lateOwner" --wait-source "slack:$lateChannel:$lateThread" \
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include" --intern-op-wait-for-input "$lateOwner" --wait-source "slack:$lateChannel:$lateThread" \
 						--wait-timeout 0 --wait-since-utime "${lateRevision:-$lateQuestionTs}" --wait-addressee "$lateAddressees" )" || lateOut=""
 				case "$lateOut" in
 					*'WAIT-NEVER-READ: '*) lateOut="" ;;

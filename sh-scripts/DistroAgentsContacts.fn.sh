@@ -158,7 +158,7 @@ DistroAgentsContacts(){
 		## <value> [--team <scope>]: being contacted. The sender looked up: its record, what it holds, the tier and the next step.
 		--contacted-by)
 			type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.decl.include"
-			AgentsToolsContactsContactedByContactedBy "$@"
+			AgentsToolsContactsContactedByNotAddedFresh "$@"
 			return $?
 		;;
 

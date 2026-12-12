@@ -275,7 +275,7 @@
 				set +e ; return 1
 			;;
 		esac
-		type AgentsToolsMemberWaitActivityIdle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include"
+		type AgentsToolsMemberWaitActivityIdle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 		[ -z "$waitSessionId" ] || AgentsToolsMemberWaitActivityIdle "$waitSources"
 		## A wait of a session comes back a little sooner than the prompt cache of its CLI service expires, at most that service's round.
 		if [ -n "$waitSessionId" ] ; then

@@ -173,7 +173,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 	## Read with the identity the question was asked with: one the bot posted may stand where
 	## the member's own account is not (AgentsToolsMemberWaitSlack, MDAT_WAIT_READ_AS_BOT).
 		MDAT_WAIT_READ_AS_BOT="$( [ "$oneIdentity" = "bot" ] && printf 'true' || printf 'false' )" \
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$oneOwner" --wait-source "slack:$oneChannel:$oneTts" \
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include" --intern-op-wait-for-input "$oneOwner" --wait-source "slack:$oneChannel:$oneTts" \
 		--wait-timeout 0 --wait-since-utime "$oneQts" --wait-addressee "$oneAddr" > "$oneWork" 2> "$oneWork.err" || oneRc=$?
 	if [ "$oneRc" != "0" ] || grep -q '^WAIT-NEVER-READ: ' "$oneWork" || ! grep -q -E '^WAIT-RESULT: (RECEIVED|TIMEOUT)$' "$oneWork" ; then
 		collectOutcome="UNREADABLE"

@@ -109,7 +109,7 @@ AgentsHarnessCheckpointScanFill(){ ## the input a return carries, `quiet` where 
 					fillState="Your scan file, $fillFile, is unchanged since the time in its first line, so no new scan was taken. It, not your start task, is your current picture. "
 				else
 					## Read by the Wait as the idle wait reads it, forced to count as news and with no Slack collect; both streams, so a failure says why.
-					fillOut="$( MDAT_SCAN_SEED_QUIET=1 MDAT_SCAN_FORCE=1 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --wait-for-input "$harnessAgent" --wait-source "scan:$fillScan" --wait-timeout 0 2>&1 < /dev/null )"
+					fillOut="$( MDAT_SCAN_SEED_QUIET=1 MDAT_SCAN_FORCE=1 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include" --wait-for-input "$harnessAgent" --wait-source "scan:$fillScan" --wait-timeout 0 2>&1 < /dev/null )"
 					case $'\n'"$fillOut"$'\n' in
 						*$'\n'"WAIT-RESULT: RECEIVED"$'\n'*$'\n'"# arrived on: scan:$fillScan"$'\n'*)
 							type AgentsToolsWorkDutyDispatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.decl.include"

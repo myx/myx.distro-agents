@@ -361,7 +361,7 @@
 					case "$roundKind" in
 						tagged|scan|mentions|dms|slack)
 							waitProbedDirty="yes"
-							type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include"
+							type AgentsToolsMemberWaitProbedFlush > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 							[ $(( SECONDS - ${waitProbedFlushedAt:--100} )) -lt 30 ] || AgentsToolsMemberWaitProbedFlush
 						;;
 					esac

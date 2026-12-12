@@ -246,7 +246,7 @@
 			dropOwner="$( AgentsToolsFrontmatterKey "$pendingFile" owner )" || :
 			dropSession="$( AgentsToolsFrontmatterKey "$pendingFile" session-id )" || :
 			if [ -n "$dropOwner" ] && [ -n "$dropSession" ] ; then
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$dropOwner" --wait-drop --wait-session-id "$dropSession" --wait-source "ask:$pendingId" > /dev/null
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include" --intern-op-wait-for-input "$dropOwner" --wait-drop --wait-session-id "$dropSession" --wait-source "ask:$pendingId" > /dev/null
 			fi
 		fi
 		## A resolved question shows it where people look: :eyes: on the reply taken as its

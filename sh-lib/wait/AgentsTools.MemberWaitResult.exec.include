@@ -124,7 +124,7 @@
 				esac
 			done
 		fi
-		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include"
+		type AgentsToolsMemberWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 		AgentsToolsMemberWait || echo "# NOTE: the state of this wait could not be stored under $waitStateDir, so --wait-continue will not find it." >&2
 
 		local seenIds="" seenOk=0 seenFailed="" seenOne seenFile seenKind seenSource seenOwnId=""
@@ -304,7 +304,7 @@
 							## A person with no record is recorded on contact, from the Slack profile (--contacted-by), and read again.
 							if [ -z "$waitSenderRow" ] ; then
 								## In a subshell: the recorder keeps the contact store's state in globals, which stay out of the wait.
-								if ( AgentsToolsContactsContactedByContactedBy --contacted-by "$waitSenderId" ) > /dev/null 2>&1 < /dev/null ; then
+								if ( AgentsToolsContactsContactedByNotAddedFresh --contacted-by "$waitSenderId" ) > /dev/null 2>&1 < /dev/null ; then
 									waitSenderIndex="$( AgentsToolsContactsQuerySlackIndex 2>/dev/null )" || :
 									waitSenderRow="$( LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '$1 == senderId { print $2 ( $4 != "-" ? " (" $4 ")" : "" ) ; exit ; }' <<< "$waitSenderIndex" )"
 									[ -z "$waitSenderRow" ] || waitSenderRow="$waitSenderRow, first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by $waitSenderId gives the rules and the next step"

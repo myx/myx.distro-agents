@@ -7,7 +7,7 @@
 ##
 
 
-AgentsToolsContactsContactedByContactedBy(){ ## prints the floor epoch: entries newer than it hold
+AgentsToolsContactsContactedBy(){ ## prints the floor epoch: entries newer than it hold
 	local freshNow freshOrg=""
 	freshNow="$( date +%s )"
 	freshOrg="$( LC_ALL=C ls -t "${MDAT_DATA_ROOT:-${MMDAPP%/}/.local/agents/team-data-root}/contacts/organisations/"*.md 2> /dev/null | sed -n 1p )"
@@ -19,7 +19,7 @@ AgentsToolsContactsContactedByContactedBy(){ ## prints the floor epoch: entries 
 AgentsToolsContactsContactedByNotAddedGet(){ ## id -- prints the held profile (may be empty), rc 1 where none holds
 	local getFile getFloor
 	getFile="${MMDAPP:-/nonexistent}/.local/agents/contacts-not-added.tsv" ; [ -f "$getFile" ] || return 1
-	getFloor="$( AgentsToolsContactsContactedByContactedBy )"
+	getFloor="$( AgentsToolsContactsContactedBy )"
 	awk -F '\t' -v id="$1" -v floor="$getFloor" '$1 == id && $2 > floor { print $3 ; found = 1 ; exit ; } END { exit found ? 0 : 1 ; }' "$getFile" 2> /dev/null
 }
 
@@ -27,12 +27,12 @@ AgentsToolsContactsContactedByNotAddedPut(){ ## id, profile
 	local putFile putFloor putTmp
 	putFile="${MMDAPP:-/nonexistent}/.local/agents/contacts-not-added.tsv"
 	mkdir -p "${putFile%/*}" 2> /dev/null || return 0
-	putFloor="$( AgentsToolsContactsContactedByContactedBy )"
+	putFloor="$( AgentsToolsContactsContactedBy )"
 	putTmp="$( mktemp "$putFile.XXXXXX" 2> /dev/null )" || return 0
 	{ [ ! -f "$putFile" ] || awk -F '\t' -v id="$1" -v floor="$putFloor" '$1 != id && $2 > floor' "$putFile" ; printf '%s\t%s\t%s\n' "$1" "$( date +%s )" "$( printf '%s' "${2:-}" | LC_ALL=C tr '\t\n' '  ' )" ; } > "$putTmp" 2> /dev/null && mv -f "$putTmp" "$putFile" 2> /dev/null || rm -f "$putTmp"
 }
 
-AgentsToolsContactsContactedByContactedBy(){ ## the operation, its arguments...
+AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments...
 	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
 	type AgentsToolsContactsCoordinates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCoordinates.decl.include"

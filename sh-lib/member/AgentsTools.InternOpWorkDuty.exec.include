@@ -258,7 +258,7 @@ case "$1" in
 				: > "$workWork/collect.out" ; : > "$workWork/collect.err"
 			else
 								## Bounded by the window: a quiet Slack returns when the window ends, never at the Wait's own long bound.
-				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err"
+				( [ -z "$workSession" ] || export MDAT_SESSION_ID="$workSession" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include" --intern-op-wait-for-input "$workMember" --wait-collect "$workWindow" --wait-source "tagged:$workMember" --wait-source "mentions:$workMember" --wait-source slack:magic-team ) > "$workWork/collect.out" 2> "$workWork/collect.err"
 			fi
 			if grep -q '^# arrived on: ' "$workWork/collect.out" ; then
 				## A team-channel message that names someone else is kept for the member to know of, and labelled as another's to answer.

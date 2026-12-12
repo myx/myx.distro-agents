@@ -45,7 +45,7 @@ AgentsToolsSlackSenderMark(){
 		case "$markKnown" in "$markId"$'\t'*|*$'\n'"$markId"$'\t'*) continue ;; esac
 		type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.decl.include"
 		AgentsToolsContactsContactedByNotAddedGet "$markId" > /dev/null 2>&1 && continue
-		( AgentsToolsContactsContactedByContactedBy --contacted-by "$markId" ) > /dev/null 2>&1 < /dev/null && markNew="$markNew $markId"
+		( AgentsToolsContactsContactedByNotAddedFresh --contacted-by "$markId" ) > /dev/null 2>&1 < /dev/null && markNew="$markNew $markId"
 	done
 	[ -z "$markNew" ] || markKnown="$( markLoad )"
 	for markId in $markIds ; do
