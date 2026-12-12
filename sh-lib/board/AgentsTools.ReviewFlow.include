@@ -127,7 +127,7 @@ AgentsReviewChildLive(){ ## record path
 	return 1
 }
 
-## running -> review only; a handback is recorded whatever the state, and another spawn's id moves nothing.
+## running -> review, and a blocked item's handback too; a handback is recorded whatever the state, and another spawn's id moves nothing.
 AgentsReviewToReview(){ ## who, item file name, kind (handback|review), reason word, spawn id (may be empty), detail text (may be empty)
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	local toWho="$1" toItem="${2%.md}.md" toKind="$3" toReason="$4" toSpawn="${5:-}" toDetail="${6:-}" toPath toState toItemSpawn toDeliverables toDeliverableOps=()
@@ -139,9 +139,12 @@ AgentsReviewToReview(){ ## who, item file name, kind (handback|review), reason w
 		return 0
 	fi
 	if [ "$toState" != running ] ; then
-		[ "$toKind" != handback ] || AgentsReviewRecord "$toWho" "$toItem" handback "$toReason${toDetail:+: $toDetail} (item in $toState, not moved)" REVIEW "$toSpawn"
-		printf 'REVIEW: not moved: %s is in %s; only a running item enters review\n' "${toItem%.md}" "$toState"
-		return 0
+		## A blocked item's handback still enters review, so its summary judgement dismisses the children; the block holds the land, not the review.
+		if [ "$toState" != blocked ] || [ "$toKind" != handback ] ; then
+			[ "$toKind" != handback ] || AgentsReviewRecord "$toWho" "$toItem" handback "$toReason${toDetail:+: $toDetail} (item in $toState, not moved)" REVIEW "$toSpawn"
+			printf 'REVIEW: not moved: %s is in %s; only a running item, or the handback of a blocked item, enters review\n' "${toItem%.md}" "$toState"
+			return 0
+		fi
 	fi
 	mkdir -p "$MDAT_DATA_ROOT/board/review" 2> /dev/null || :
 	## The reviewer judges the routine's own `deliverables:`, never the handback's account; none declared leaves the field.
@@ -152,7 +155,7 @@ AgentsReviewToReview(){ ## who, item file name, kind (handback|review), reason w
 			toDeliverableOps=( --header:upsert:deliverables:"${toDeliverables//$'\n'/; }" )
 		fi
 	fi
-	if ! AgentsReviewTools --intern-op-board-upsert-move-edit review "$toItem" --from-state:running \
+	if ! AgentsReviewTools --intern-op-board-upsert-move-edit review "$toItem" --from-state:"$toState" \
 		--header:upsert:review-since-epoch:"$( date +%s )" --header:upsert:review-reason:"$toReason" ${toDeliverableOps[@]+"${toDeliverableOps[@]}"} \
 		--context "${MDSC_CMD:-review}" --log-verb:updated > /dev/null 2>&1 ; then
 		printf 'REVIEW: not moved: the move of %s to review failed\n' "${toItem%.md}"
