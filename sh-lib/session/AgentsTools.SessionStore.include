@@ -478,14 +478,15 @@ AgentsSessionStoreTreeIs(){ ## absolute path
 
 ## every session folder, or those holding the leaf: the one walk for a part with no id to ask with
 AgentsSessionFoldersFind(){ ## workspace, leaf name inside each folder (optional)
-	local findWs="${1%/}" findOne
+	local findWs="${1%/}" findOne findId
 	case "$findWs" in ''|/) return 0 ;; esac
-	for findOne in "$findWs/.local/agents/sessions"/*/ ; do
-		findOne="${findOne%/}"
-		[ -d "$findOne" ] || continue
+	[ -f "$findWs/.local/agents/spawned-sessions.registry" ] || return 0
+	while IFS= read -r findId ; do
+		[ -n "$findId" ] || continue
+		findOne="$findWs/.local/agents/sessions/$findId"
 		[ -z "${2:-}" ] || [ -e "$findOne/$2" ] || continue
 		printf '%s\n' "$findOne"
-	done
+	done < <( LC_ALL=C awk '$6 == "spawn-started" { print $2 ; }' "$findWs/.local/agents/spawned-sessions.registry" 2> /dev/null )
 }
 
 ## the workspace and session of a session store folder; rc 1 where the path is none

@@ -796,8 +796,7 @@ harnessReadImageFile="$harnessScratch/read.image"
 harnessFileText=""
 
 ## A served call loads its own tool only: each function here is a stub loading its include.
-if [ -n "$harnessToolOnly" ] ; then
-	AgentsHarnessCheckListCloseHandback(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListCloseHandback "$@" ; }
+AgentsHarnessCheckListCloseHandback(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListCloseHandback "$@" ; }
 	AgentsHarnessCheckListCounts(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListCounts "$@" ; }
 	AgentsHarnessCheckListDue(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListDue "$@" ; }
 	AgentsHarnessCheckListNamesHandback(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" ; AgentsHarnessCheckListNamesHandback "$@" ; }
@@ -863,7 +862,6 @@ if [ -n "$harnessToolOnly" ] ; then
 	AgentsHarnessToolReadMcpResourceDirTool(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include" ; AgentsHarnessToolReadMcpResourceDirTool "$@" ; }
 	AgentsHarnessToolToolSearch(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" ; AgentsHarnessToolToolSearch "$@" ; }
 	AgentsHarnessToolSkill(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" ; AgentsHarnessToolSkill "$@" ; }
-fi
 
 ## A served call needs the wire and MCP client only for MCP tools; the hooks load for every path.
 harnessNeedsMcp=1
