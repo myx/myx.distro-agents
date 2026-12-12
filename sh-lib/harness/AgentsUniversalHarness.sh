@@ -774,7 +774,6 @@ harnessAskName="AskQuestion"
 
 ## The rendered tool floor is kept in a file: the call runs in a substitution, which drops variables.
 harnessToolSearchFloorFile="$harnessScratch/toolsearch.floor"
-[ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include"
 
 harnessPrefetch="" harnessPrefetchReads="" harnessPrefetchRoutineSum="" harnessPrefetchRoutineFiles=""
 harnessPrefetchOneLine="Already in this run's first message, unchanged since then"
