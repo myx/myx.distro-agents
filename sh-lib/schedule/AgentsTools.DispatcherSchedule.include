@@ -603,7 +603,14 @@ AgentsToolsScheduleTagPointer(){ ## member, the duty's session id (may be empty)
 		case "$pointerKept" in ''|*/*|.|..) ;; *) set -- "$1" "$pointerKept" ;; esac
 	fi
 	[ ! -f "$MMDAPP/.local/agents/schedule/handed/$1" ] || read -r pointerOwn < "$MMDAPP/.local/agents/schedule/handed/$1" || :
-	case "${pointerOwn%%.*}" in ''|*[!0-9]*) pointerOwn=0 ;; esac
+	case "${pointerOwn%%.*}" in
+		''|*[!0-9]*)
+			## A duty that never read a tag yet has no handed pointer: its floor is its last start's mark, so only a message since that start is new.
+			pointerOwn=""
+			[ ! -f "$MMDAPP/.local/agents/schedule/duty/$1" ] || read -r pointerOwn < "$MMDAPP/.local/agents/schedule/duty/$1" || :
+			case "${pointerOwn%%.*}" in ''|*[!0-9]*) pointerOwn=0 ;; esac
+		;;
+	esac
 	pointerOwn="${pointerOwn%%.*}"
 	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	pointerSession="$( AgentsToolsSessionChatPointer "${2:-}" "collect:$1:tagged:$1" 2> /dev/null )" || :
@@ -1044,7 +1051,7 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 	done <<< "$( AgentsToolsScheduleStartedDutyRecords )"
 	dutyTimes="$dutyTimes, stale $(( SECONDS - dutyAt ))s" ; dutyAt="$SECONDS"
 	AgentsToolsSchedulePassFlagsInto dutyFlags
-	## While holding, only the human-owner's direct message starts the coordinator, and no team tag is read.
+	## While holding, no duty starts, and no team tag is read.
 	case "$dutyFlags" in *"holding: yes"*) dutyHold=yes ;; esac
 	## Overtime allows magic-* out of hours; emergency the coordinator, and a member only for its urgent task.
 	case "$dutyFlags" in *"worktime: yes"*) dutyWork=yes ; dutyCoordinator=yes ;; esac
@@ -1104,8 +1111,7 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 		AgentsToolsSchedulePaceAllows || continue
 		if [ "$dutyAllowed" = yes ] || [ "$dutyMember" = magic-coordinator ] ; then
 			if [ -n "$dutyHold" ] ; then
-				AgentsToolsScheduleTagNews magic-coordinator || continue
-				dutyWhy=" (held: a message from the human-owner in his direct conversation)"
+				continue
 			elif AgentsToolsScheduleDutyRestartDue "$dutyMember" > /dev/null ; then
 				dutyWhy=" (restarted after its last run ended)"
 			else

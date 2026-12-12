@@ -24,7 +24,9 @@
 			## carries nothing of this forward into its own next, unrelated call.
 			## Which shell supervises this run is read now, before the launch, so that the launch is
 			## kept on the record as soon after it as can be (AgentsToolsSpawnProxyShellNote).
+			type AgentsToolsSpawnProxyShellNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 			AgentsToolsSpawnProxyShellNote
+			type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.include"
 			if [ -n "$parentSessionId" ] ; then
 				set -m
 				if [ -n "$outputFile" ] ; then
@@ -171,6 +173,7 @@
 			## neither open.
 			[ "${agentsSpawnProxyHandbackMissing:-}" != "yes" ] || spawnHandback="missing"
 			AgentsToolsSpawnProxyHandbackNotice "" "$callerName" "$eventTrackThread" "" || :
+			type AgentsToolsSpawnProxyEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.include"
 			AgentsToolsSpawnProxyEndNotice "$sandboxTracking" "$spawnHandback" "$( [ "$timedOut" = "0" ] || printf '%s' "$waitTimeoutSeconds" )" caller-waits || :
 			AgentsToolsSpawnProxyEventTrackClose "$eventTrackThread" "$callerName" "$spawnOutcome" "$exitCode" "$MDAT_SPAWN_LAUNCH_MARKER" "$timedOut" "$waitTimeoutSeconds" "$eventTrackStart" || :
 			## Its close is done: the hold is taken off, and the broken pipe is as its caller had
