@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## A board, inbox-note, vault or audit write commits and returns: its push is owed to the one team-data thread, so one push carries several
-## commits and no writer waits on another's push under the store lock (AgentsToolsItemUpsertLocked, AgentsToolsTeamDataThreadPassLocked).
+## commits and no writer waits on another's push under the store lock (AgentsToolsInternOpItemUpsertLocked, AgentsToolsTeamDataThreadPassLocked).
 ## A lock op keeps its push and read-back inline, and so does a write with the thread turned off. Held:
 ##   1. a plain board write runs no `git push` of its own and leaves the owed marker;
 ##   2. the thread's next pass pushes once for two writes made under one hold of the store lock, then clears the marker;
@@ -55,9 +55,9 @@ rigRun(){ ## result name, thread setting (on|off), shell text run with the item 
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" \
 		MDAT_SPAWN_AGENT=rig-member MDAT_SESSION_ID=rig-session MDSC_CMD=DistroAgentsTools RIG_GIT_LOG="$rigBin/git.log" RIG_REAL_GIT="$rigRealGit" \
 		$( [ "$2" = off ] && printf 'MDAT_TEAM_DATA_COMMIT_THREAD=off' ) \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include" 2> /dev/null
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
-			rigWrite(){ printf -- "---\ntype: task\nfrom: rig-member\nowner: rig-member\n---\n\n# %s\n" "$1" | AgentsToolsItemUpsert rig-member --from-board backlog "$1" --upsert-from-stdin --context rigwrite ; }
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" 2> /dev/null
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include"
+			rigWrite(){ printf -- "---\ntype: task\nfrom: rig-member\nowner: rig-member\n---\n\n# %s\n" "$1" | AgentsToolsInternOpItemUpsert rig-member --from-board backlog "$1" --upsert-from-stdin --context rigwrite ; }
 			'"$3" rigdefer ) > "$rigTmp/$1.out" 2>&1 < /dev/null
 	printf '%s' "$?" > "$rigTmp/$1.rc"
 }
@@ -76,7 +76,7 @@ rigAssert "rc 0, no push by the writer, the marker left, and said" \
 echo "-- 2. the thread pushes once for two writes, then the marker goes --"
 rigAssert "the first owed push is made by the thread" "$( rigUntilGone "$rigOwed" 30 )" gone
 rigThreadBefore="$( rigPushes 'intern-team-data-commit' )"
-rigRun w2 on 'type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
+rigRun w2 on 'type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
 	AgentsToolsTeamDataStoreLockTake 30 rig && rigWrite task-20990101T0001Z-rig-defer-two.md && rigWrite task-20990101T0002Z-rig-defer-three.md ; AgentsToolsTeamDataStoreLockGive'
 rigAssert "the two writes: rc 0, no push by the writer" "$( cat "$rigTmp/w2.rc" ):$( rigPushes 'bash -c' )" "0:0"
 rigAssert "the marker goes once the thread has pushed" "$( rigUntilGone "$rigOwed" 30 )" gone
@@ -95,7 +95,7 @@ rigAssert "the close pushed itself and said RELEASED" "$( [ "$( rigPushes routin
 echo "-- 4. with the thread off, a plain write pushes inline --"
 rigBefore="$( rigPushes 'bash -c' )"
 ## With the thread off a write keeps its read-back inline, and a board note is read back by its session-id: the note carries the rig's.
-rigRun w4 off 'printf -- "---\ntype: task\nfrom: rig-member\nowner: rig-member\nsession-id: rig-session\n---\n\n# rig\n" | AgentsToolsItemUpsert rig-member --from-board backlog task-20990101T0003Z-rig-defer-four.md --upsert-from-stdin --context rigwrite'
+rigRun w4 off 'printf -- "---\ntype: task\nfrom: rig-member\nowner: rig-member\nsession-id: rig-session\n---\n\n# rig\n" | AgentsToolsInternOpItemUpsert rig-member --from-board backlog task-20990101T0003Z-rig-defer-four.md --upsert-from-stdin --context rigwrite'
 rigAssert "rc 0, and the writer pushed" "$( cat "$rigTmp/w4.rc" ):$(( $( rigPushes 'bash -c' ) - rigBefore ))" "0:1"
 
 echo "-- 5. a lock refresh, --update-lock alone, pushes from its own process --"
@@ -104,7 +104,7 @@ rigOp --intern-op-routine-lock-take grooming magic-coordinator rig
 ## The take's own plain write owes its push to the thread: it is let go first, so what the row reads is the refresh's alone.
 rigUntilGone "$rigOwed" 30 > /dev/null
 rigBefore="$( rigPushes 'bash -c' )"
-rigRun w5 on 'AgentsToolsItemUpsert magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md --update-lock --header:upsert:recheck-date:2099-01-01 --context rig-refresh'
+rigRun w5 on 'AgentsToolsInternOpItemUpsert magic-coordinator note-20260809T154332Z-grooming-state-and-lock.md --update-lock --header:upsert:recheck-date:2099-01-01 --context rig-refresh'
 rigAssert "rc 0, REFRESHED, the writer pushed once, and no push owed" \
 	"$( cat "$rigTmp/w5.rc" ):$( LC_ALL=C grep -c -x REFRESHED "$rigTmp/w5.out" ):$(( $( rigPushes 'bash -c' ) - rigBefore )):$( [ -e "$rigOwed" ] && echo owed || echo none )" "0:1:1:none"
 

@@ -6,8 +6,8 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 rigTest="$rigPkg/sh-test"
-for rigClose in "$rigPkg"/sh-lib/*/AgentsTools.SpawnProxyClose.include ; do break ; done
-for rigStatesFile in "$rigPkg"/sh-lib/*/AgentsTools.BoardStates.include ; do break ; done
+for rigClose in "$rigPkg"/sh-lib/*/AgentsTools.SpawnProxyClose.decl.include ; do break ; done
+for rigStatesFile in "$rigPkg"/sh-lib/*/AgentsTools.BoardStates.decl.include ; do break ; done
 rigFixture="$rigTest/check-fixtures/rig-owner-writes.include.sh"
 
 rigRefuse(){
@@ -222,8 +222,8 @@ rigDue(){ ## item path -- `due` where the start pass would take it, else the rea
 	dueOut="$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDLT_ORIGIN="$MDLT_ORIGIN" "MDLT_OPTION=--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT=rig-member \
 		bash -c '. "$1" || exit 90
-			type AgentsToolsBoardItemDue > /dev/null 2>&1 || { echo NO-DUE >&2 ; exit 91 ; }
-			AgentsToolsBoardItemDue "$2"' rig "$rigStatesFile" "$1" 2> /dev/null )"
+			type AgentsToolsBoardStatesItemDue > /dev/null 2>&1 || { echo NO-DUE >&2 ; exit 91 ; }
+			AgentsToolsBoardStatesItemDue "$2"' rig "$rigStatesFile" "$1" 2> /dev/null )"
 	printf '%s' "$dueOut" | LC_ALL=C awk -F '\034' 'NF >= 3 { print $3 ; exit }'
 }
 rigAssert "the startable item is held before the run's end" "$( rigDue "$rigData/board/pending/task-rig-startable.md" )" recheck-date-ahead

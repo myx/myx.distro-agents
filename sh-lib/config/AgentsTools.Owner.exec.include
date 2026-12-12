@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.Owner.exec.include -- the --owner-* operations. Each operation's body is its own file,
+## sourced by its arm below.
+
+case "$1" in
+
+	--owner-workspace-upsert)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerWorkspaceUpsert.exec.include"
+	;;
+
+	--owner-workspace-forget)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerWorkspaceForget.exec.include"
+	;;
+
+	--owner-workspace-list)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerWorkspaceList.exec.include"
+	;;
+
+	--owner-credential-store-verify)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerCredentialStoreVerify.exec.include"
+	;;
+
+	--owner-credential-store-harden)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerCredentialStoreHarden.exec.include"
+	;;
+
+	--owner-credential-store-self-test)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerCredentialStoreSelfTest.exec.include"
+	;;
+
+	--owner-cleanup-purge)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerCleanupPurge.exec.include"
+	;;
+
+	--owner-clear-just-agents)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerClearJustAgents.exec.include"
+	;;
+
+	--owner-setup-cli-auto)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerSetupCliAuto.exec.include"
+	;;
+
+	--owner-setup-*)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpOwnerSetup.exec.include"
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

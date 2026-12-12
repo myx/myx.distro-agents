@@ -3,7 +3,7 @@
 ##
 ## Behavioural check on a sub-spawn's tier (S16 stage 4 item 2, the urgent tier): the dispatch item the spawn proxy writes takes the
 ## `mark:` of the board item the spawn `tracks:`, and carries no `mark:` where that item carries none. The create is
-## sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.include, reached from sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include. The
+## sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.exec.include, reached from sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include. The
 ## real proxy runs over a rig of its own: a fake console that runs no model, a fake curl that opens no socket, and every run an `env -i`
 ## child of this rig's own trees.
 ## HELD, each row beside the control that must come out the other way:
@@ -24,7 +24,7 @@ rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 trackRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] || trackRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-[ -f "$rigHere/spawn/AgentsTools.SpawnProxyDispatchCreate.include" ] || trackRefuse "the dispatch create is not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/spawn/AgentsTools.SpawnProxyDispatchCreate.exec.include" ] || trackRefuse "the dispatch create is not at the origin this workspace resolves: $rigHere"
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || trackRefuse "the rig's fixture that ends control threads is missing from the package"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || trackRefuse "the rig's temp fixture is missing from the package"
 . "$rigTest/check-fixtures/rig-owner-writes.include.sh" || trackRefuse "the rig's owner-write fixture is missing from the package"

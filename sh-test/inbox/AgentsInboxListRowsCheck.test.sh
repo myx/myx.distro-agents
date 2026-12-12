@@ -96,7 +96,7 @@ rigAssert "and --type note leaves the inquiry out"              "$( rigRows "$ri
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ INBOX LIST ROWS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a per-folder glob that matches nothing ends the listing, and a drained incoming/ blinds a populated inbox" >&2
-	echo "  fix:  the per-folder awk call in --list-inbox-items, sh-lib/member/AgentsTools.Member.include" >&2
+	echo "  fix:  the per-folder awk call in --list-inbox-items, sh-lib/member/AgentsTools.Member.exec.include" >&2
 	exit 1
 fi
 printf 'INBOX_LIST_ROWS: OK (%d assertions, offline)\n' "$rigPassCount"

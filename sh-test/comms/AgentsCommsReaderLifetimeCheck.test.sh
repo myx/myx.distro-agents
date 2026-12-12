@@ -12,7 +12,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigPass="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.include"
+rigPass="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.decl.include"
 [ -f "$rigPass" ] || { echo "⛔ ERROR: the ingest pass is not at the origin this workspace resolves: $rigPass" >&2 ; exit 1 ; }
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 [ -f "$rigTool" ] || { echo "⛔ ERROR: the entry script is not at the origin this workspace resolves: $rigTool" >&2 ; exit 1 ; }
@@ -54,7 +54,7 @@ rigPass1(){ ## workspace, entry-script as $0 (yes|no)
 		MMDAPP="$childName" "$BASH" -c '
 			set +e +u
 			. "$1"
-			AgentsCommsIngestPass 1 > /dev/null 2>&1
+			AgentsToolsCommsIngestPass 1 > /dev/null 2>&1
 			printf "ALIVE errexit=%s\n" "$( set -o | awk '"'"'$1=="errexit"{print $2}'"'"' )"
 			false
 			printf "SURVIVED\n"
@@ -63,7 +63,7 @@ rigPass1(){ ## workspace, entry-script as $0 (yes|no)
 		MMDAPP="$childName" "$BASH" -c '
 			set +e +u
 			. "$2"
-			AgentsCommsIngestPass 1 > /dev/null 2>&1
+			AgentsToolsCommsIngestPass 1 > /dev/null 2>&1
 			printf "ALIVE errexit=%s\n" "$( set -o | awk '"'"'$1=="errexit"{print $2}'"'"' )"
 			false
 			printf "SURVIVED\n"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the artifact claim's commit: a number is secured where it is verified
-## (AgentsTools.InternArtifact.include, AgentsToolsArtifactClaim). The claim writes its record,
+## (AgentsTools.InternArtifact.decl.include, AgentsToolsArtifactClaim). The claim writes its record,
 ## commits it, and reads the last commit back to compare the subject. A commit queued to the
 ## team-data thread answers before its commit exists, so a read-back made at once sees the commit
 ## before the claim's, the subject differs, and every claim refuses: no number is ever secured and
@@ -27,8 +27,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigFn" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigFn"
-[ -f "$rigPkg/sh-lib/common/AgentsTools.InternArtifact.include" ] || rigRefuse "the artifact include is missing from the package"
-[ -f "$rigPkg/sh-lib/team-data/AgentsTools.TeamDataCommit.include" ] || rigRefuse "the team-data commit include is missing from the package"
+[ -f "$rigPkg/sh-lib/common/AgentsTools.InternArtifact.decl.include" ] || rigRefuse "the artifact include is missing from the package"
+[ -f "$rigPkg/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include" ] || rigRefuse "the team-data commit include is missing from the package"
 command -v git > /dev/null || rigRefuse "git is not installed"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPkg/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
@@ -120,9 +120,9 @@ rigClaim(){ ## result name -- stdin: the shell body
 	printf '%s' "$?" > "$rigTmp/$claimName.rc"
 }
 rigClaimBody(){
-	printf '%s\n' '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include" > /dev/null 2>&1'
-	printf '%s\n' '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include" > /dev/null 2>&1'
-	printf '%s\n' '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternArtifact.include" > /dev/null 2>&1'
+	printf '%s\n' '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include" > /dev/null 2>&1'
+	printf '%s\n' '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include" > /dev/null 2>&1'
+	printf '%s\n' '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternArtifact.decl.include" > /dev/null 2>&1'
 	printf '%s\n' 'artCmd=rig-claim ; artMember=magic-tester ; artCode=ADR ; artTitle="Rig decision" ; artSession=rig-session'
 	printf '%s\n' 'AgentsToolsArtifactClaim ; printf "CLAIM_RC=%s\nCLAIM_NUMBER=%s\n" "$?" "$artNumber"'
 	printf '%s\n' 'printf "LAST_COMMIT=%s\n" "$( git -C "$MDAT_DATA_ROOT" log -1 --format=%s 2> /dev/null )"'

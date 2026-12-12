@@ -487,9 +487,9 @@ rigAssert "and no field of another kind"               "$( printf '%s' "$rigDecl
 rigAssert "the served list is rendered from it"        "$( bash "$rigHere"/*/AgentsHarnessMcpMirror.sh 2>/dev/null | grep -c -F '{"name":"ProposeApprove","description":"Put one proposal to the human-owner' )" 1
 rigAssert "declared, announced, dispatched and defined: the four sites agree" \
 	"$( LC_ALL=C awk -f "$rigTest"/*/AgentsHarnessSelfCheck.test.awk "$rigWire" <( rigHarnessCat ) > /dev/null 2>&1 ; printf '%s' "$?" )" 0
-. "$rigHere"/*/AgentsTools.AskPost.include
+. "$rigHere"/*/AgentsTools.AskPost.decl.include
 rigAssert "the table names it, with its kind, template and own parameters" \
-	"$( AgentsToolsAskToolRow mcp__myx_distro__ProposeApprove && printf '%s|%s|%s|%s|%s' "$agentsAskRowName" "$agentsAskRowKind" "$agentsAskRowTemplate" "$agentsAskRowForm" "$agentsAskRowArgs" )" \
+	"$( AgentsToolsAskPost mcp__myx_distro__ProposeApprove && printf '%s|%s|%s|%s|%s' "$agentsAskRowName" "$agentsAskRowKind" "$agentsAskRowTemplate" "$agentsAskRowForm" "$agentsAskRowArgs" )" \
 	"ProposeApprove|proposal|propose-approve.post.format.md|approve|question proposal document task_ref"
 rigAssert "it is a tool of the team floor"             "$( grep -c -E '^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:ProposeApprove \\$' "$rigHere/../project.inf" )" 1
 

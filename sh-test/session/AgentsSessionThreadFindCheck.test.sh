@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-## AgentsSessionThreadFindCheck.test.sh -- exercises AgentsToolsSessionThreadFind
+## AgentsSessionThreadFindCheck.test.sh -- exercises AgentsToolsSessionThreads
 ## directly, offline, no Slack calls. Coverage for the Q93 fix: a joining
 ## coworking participant's own MDAT_SPAWN_SESSION_ID differs from the shared
 ## session folder, so MDAT_SESSION_THREAD must be read first, with the old
 ## file lookup kept only as a fallback.
 set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigInclude="$rigHere/spawn/AgentsTools.SpawnSandbox.include"
+rigInclude="$rigHere/spawn/AgentsTools.SpawnSandbox.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1" >&2
@@ -37,7 +37,7 @@ echo "-- MDAT_SESSION_THREAD set takes priority, even with a mismatched spawn-id
 	MDAT_SESSION_THREAD="CJOINING:1700000000.000001"
 	MDAT_SPAWN_SESSION_ID="not-the-session-folder"
 	. "$rigInclude"
-	AgentsToolsSessionThreadFind
+	AgentsToolsSessionThreads
 ) > "$rigTmp/out-a" 2>&1
 rigAssert "priority case returns the env var" "$( cat "$rigTmp/out-a" )" "CJOINING:1700000000.000001"
 
@@ -49,7 +49,7 @@ printf 'CFOUND:1700000000.000002\n' > "$rigTmp/ws/.local/agents/spawned/founding
 	MMDAPP="$rigTmp/ws"
 	MDAT_SPAWN_SESSION_ID="founding-id"
 	. "$rigInclude"
-	AgentsToolsSessionThreadFind
+	AgentsToolsSessionThreads
 ) > "$rigTmp/out-b" 2>&1
 rigAssert "fallback case returns the file's line" "$( cat "$rigTmp/out-b" )" "CFOUND:1700000000.000002"
 
@@ -60,7 +60,7 @@ rigRc=0
 	MMDAPP="$rigTmp/ws"
 	MDAT_SPAWN_SESSION_ID="no-such-id"
 	. "$rigInclude"
-	AgentsToolsSessionThreadFind
+	AgentsToolsSessionThreads
 ) > "$rigTmp/out-c" 2>&1 || rigRc=$?
 rigAssert "absent case returns empty" "$( cat "$rigTmp/out-c" )" ""
 rigAssert "absent case fails" "$rigRc" "1"

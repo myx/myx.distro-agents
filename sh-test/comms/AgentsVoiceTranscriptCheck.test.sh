@@ -111,7 +111,7 @@ rigRead(){ ## origin, install path -- one read of the conversation, as the membe
 rigCacheThread(){ ## origin, install path, channel:ts, rendering file
 	( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID \
 		MDAT_TEAM_MEMBER=keeper-myx MMDAPP="$rigWs" MDLT_ORIGIN="$1" MDCI_FILES_PATH="$2" \
-		bash -c '. "$1/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" ; AgentsToolsCommsCacheSlackThread keeper-myx "$3" "$4" false "$( date +%s )"' _ "$1" "$2" "$3" "$4" 2> "$rigTmp/stderr" )
+		bash -c '. "$1/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include" ; AgentsToolsCommsCacheSlackThread keeper-myx "$3" "$4" false "$( date +%s )"' _ "$1" "$2" "$3" "$4" 2> "$rigTmp/stderr" )
 }
 rigCount(){ ## file, literal substring
 	grep -c -F -- "$2" "$1" 2> /dev/null || :

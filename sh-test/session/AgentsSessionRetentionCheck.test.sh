@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the stores that hold what a session leaves behind: the live list names threads that are still there, and a dead
 ## session's folder goes once nothing has written it for the days the runs keep. Held:
-##   1. `AgentsToolsSessionLiveIds` prints an id only while its own pid file names a process that is still there, and drops one that is not
+##   1. `AgentsToolsSessionStorePathsToolsSessionLiveIds` prints an id only while its own pid file names a process that is still there, and drops one that is not
 ##   2. the reader spends one builtin a line: no process is started for a look
 ##   3. `AgentsToolsSessionStorePrune` removes an old folder whose thread is gone, and keeps one whose thread is live and one too new
 ##   4. `AgentsToolsSessionLivePrune` removes the line of a dead thread, keeps the line of a live one, and prints the count it removed
@@ -49,24 +49,24 @@ touch -t 202001010000 "$rigStore/.local/agents/sessions/old-dead" "$rigStore/.lo
 printf 'live-thread\ndead-thread\nold-dead\n' > "$rigStore/.local/agents/live-sessions"
 
 echo "-- 1. the live list names threads that are still there --"
-rigLive="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsSessionLiveIds' rig "$rigHere/session/AgentsTools.SessionStore.Paths.include" 2> /dev/null )" || :
+rigLive="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsSessionStorePathsToolsSessionLiveIds' rig "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )" || :
 rigAssert "only the id whose pid is this shell comes back" "$( printf '%s\n' "$rigLive" | LC_ALL=C sort | tr '\n' ' ' )" "live-thread "
 
 echo "-- 3. the sessions store: old and gone goes, live and new stay --"
-rigGone="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; . "$2" ; AgentsToolsSessionStorePrune 14 20' rig "$rigHere/session/AgentsTools.SessionStore.Write.include" "$rigHere/session/AgentsTools.SessionStore.Paths.include" 2> /dev/null )" || :
+rigGone="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; . "$2" ; AgentsToolsSessionStorePrune 14 20' rig "$rigHere/session/AgentsTools.SessionStore.Write.decl.include" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )" || :
 rigAssert "one folder removed, and it says so"  "$rigGone" "1"
 rigAssert "the folder of the dead and old thread is gone" "$( [ -e "$rigStore/.local/agents/sessions/old-dead" ] && printf here || printf gone )" "gone"
 rigAssert "the live thread's folder stays"         "$( [ -e "$rigStore/.local/agents/sessions/live-thread" ] && printf here || printf gone )" "here"
 rigAssert "the dead thread's folder, written now, stays" "$( [ -e "$rigStore/.local/agents/sessions/dead-thread" ] && printf here || printf gone )" "here"
 
 echo "-- 4. the live list is pruned of a line that names no thread --"
-rigPruned="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; . "$2" ; AgentsToolsSessionLivePrune' rig "$rigHere/session/AgentsTools.SessionStore.Write.include" "$rigHere/session/AgentsTools.SessionStore.Paths.include" 2> /dev/null )" || :
+rigPruned="$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; . "$2" ; AgentsToolsSessionLivePrune' rig "$rigHere/session/AgentsTools.SessionStore.Write.decl.include" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )" || :
 rigAssert "the two dead lines are removed, and it says how many" "$rigPruned" "2"
 rigAssert "the list holds the live thread alone"  "$( LC_ALL=C sort "$rigStore/.local/agents/live-sessions" | tr '\n' ' ' )" "live-thread "
 
 echo "-- control: a store with no live list answers nothing --"
 : > "$rigStore/.local/agents/live-sessions"
-rigAssert "no line, no ids"  "$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsSessionLiveIds' rig "$rigHere/session/AgentsTools.SessionStore.Paths.include" 2> /dev/null )" ""
+rigAssert "no line, no ids"  "$( MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsSessionStorePathsToolsSessionLiveIds' rig "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" 2> /dev/null )" ""
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SESSION RETENTION CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2

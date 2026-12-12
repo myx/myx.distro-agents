@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.BoardGrooming.exec.include -- routine-grooming's own --grooming-*
+## operation group of DistroAgentsItems.fn.sh. Sourced lazily from the arm of the tool file that owns its names (sh-lib/harness/AgentsContext.FrontTable.decl.include).
+## Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
+##
+
+## magic-coordinator is the board's only writer (ban #2): an agent-facing stub refuses any other resolved
+## member here; the internal operations the tooling calls decide no grant.
+case "$1" in
+	--grooming-to-*|--grooming-create-*)
+		type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+		local groomingActingMember ; groomingActingMember="$( AgentsToolsCommonOptions 2> /dev/null )"
+		case "$groomingActingMember" in
+			''|magic-coordinator|user-*) ;;
+			*)
+				echo "$MDSC_CMD: $1: ⛔ ERROR: magic-coordinator is the board's only writer, and this call is made as $groomingActingMember. Ask magic-coordinator for the change, with post-inquiry." >&2
+				set +e ; return 1
+			;;
+		esac
+	;;
+esac
+
+case "$1" in
+
+	## routine-grooming does NOT move items into board-retained, and this op
+	## is not evidence that it does.
+	## groomed-from is deliberately NOT stamped by any create arm.
+	--grooming-to-backlog|--grooming-to-pending|--grooming-to-processed|--grooming-to-parked|--grooming-to-blocked|--grooming-to-running|--grooming-to-archived|--grooming-to-retained)
+		local familyState="${1#--grooming-to-}"
+		local familyMember familyItemName familyFromArg familyOwner familyFromVal familyGroomedAt familyProcessedAt familyBlockedAt familyHasReceipt familyLoopWord
+		local familyPassthrough=() familyItemArgs=() familyScanArgs=()
+		shift
+		## <team-member> captured for future logging/validation, unused today
+		familyMember="$1" ; shift || :
+		familyItemName="$1" ; shift || :
+		if [ -z "$familyMember" ] || [ -z "$familyItemName" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --grooming-to-$familyState: syntax is <team-member> <item-filename> --from-state:<state> --owner-header-value <value> [--header:<upsert|append|remove>:name[:value]]... [--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin]" >&2
+			set +e ; return 1
+		fi
+		familyFromArg="" familyOwner=""
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--from-state:*) familyFromArg="$1" ; shift ;;
+				--owner-header-value)
+					if [ -z "$2" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --grooming-to-$familyState: --owner-header-value: value required" >&2
+						set +e ; return 1
+					fi
+					familyOwner="$2" ; shift 2
+				;;
+				--recheck-in) familyPassthrough+=( "$1" "${2:-}" ) ; shift ; shift || : ;;
+				## The reason an approval that repeats the last one is given (AgentsTools.ApprovalRecord.decl.include).
+				--reason)
+					if [ "$familyState" != pending ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --grooming-to-$familyState: invalid option: $1" >&2
+						set +e ; return 1
+					fi
+					if [ -z "${2:-}" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --grooming-to-$familyState: --reason: value required" >&2
+						set +e ; return 1
+					fi
+					familyPassthrough+=( "$1" "$2" ) ; shift 2
+				;;
+				--header:*|--upsert-from-stdin|--upsert-body:*|--edit-script-from-stdin:*|--edit-patch-from-stdin)
+					familyPassthrough+=( "$1" ) ; shift
+				;;
+				*)
+					echo "⛔ ERROR: $MDSC_CMD --grooming-to-$familyState: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		if [ -z "$familyFromArg" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --grooming-to-$familyState: --from-state:<state> is required" >&2
+			set +e ; return 1
+		fi
+		if [ -z "$familyOwner" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --grooming-to-$familyState: --owner-header-value <value> is required" >&2
+			set +e ; return 1
+		fi
+		familyFromVal="${familyFromArg#--from-state:}"
+		familyGroomedAt="$( date +"%Y-%m-%d %H:%M %z" )"
+		familyItemArgs=( --header:upsert:owner:"$familyOwner" --header:upsert:groomed-at:"$familyGroomedAt" --header:upsert:groomed-from:"$familyFromVal" --header:upsert:track:true )
+		case "$familyState" in
+			backlog)
+				## Back in backlog an item is unassessed, so its approval is cleared here and
+				## check-backlog-promote re-earns it. A caller's own approved-by/approved-at
+				## header in this call stands untouched.
+				familyScanArgs=( --header:remove:approved-by --header:remove:approved-at )
+				for familyLoopWord in ${familyPassthrough[@]+"${familyPassthrough[@]}"} ; do
+					case "$familyLoopWord" in
+						--header:*:approved-by|--header:*:approved-by:*|--header:*:approved-at|--header:*:approved-at:*) familyScanArgs=() ; break ;;
+					esac
+				done
+			;;
+			processed)
+				familyProcessedAt="$( date +"%Y-%m-%d %H:%M %z" )"
+				familyItemArgs+=( --header:upsert:processed-at:"$familyProcessedAt" )
+			;;
+			blocked)
+				familyHasReceipt="false"
+				for familyLoopWord in ${familyPassthrough[@]+"${familyPassthrough[@]}"} ; do
+					case "$familyLoopWord" in
+						--header:upsert:execution-receipt:*|--header:append:execution-receipt:*)
+							familyHasReceipt="true"
+						;;
+					esac
+				done
+				if [ "$familyHasReceipt" = "false" ] ; then
+					familyBlockedAt="$( date +"%Y-%m-%d %H:%M %z" )"
+					familyPassthrough+=( "--header:upsert:execution-receipt:blocked:$familyBlockedAt" )
+				fi
+			;;
+		esac
+		mkdir -p "$MDAT_DATA_ROOT/board/$familyState" || {
+			echo "⛔ ERROR: $MDSC_CMD --grooming-to-$familyState: can't create board state directory: $MDAT_DATA_ROOT/board/$familyState" >&2
+			set +e ; return 1
+		}
+		case "$familyState" in
+			backlog)
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit backlog "$familyItemName" \
+					"$familyFromArg" \
+					"${familyItemArgs[@]}" \
+					--context --grooming-to-backlog \
+					"${familyScanArgs[@]+"${familyScanArgs[@]}"}" \
+					"${familyPassthrough[@]+"${familyPassthrough[@]}"}"
+				return $?
+			;;
+			archived)
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit archived "$familyItemName" \
+					"$familyFromArg" \
+					"${familyItemArgs[@]}" \
+					--context --grooming-to-archived \
+					${familyPassthrough[@]+"${familyPassthrough[@]}"} || return $?
+				## An archive ends the item's child, ordered and recorded (AgentsTools.ReviewFlow.decl.include):
+				## only on a real move into archived, and never failing the move.
+				if [ "$familyFromVal" != archived ] && [ -f "$MDAT_DATA_ROOT/board/archived/$familyItemName" ] ; then
+					type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+					AgentsToolsReviewFlowReviewEndChild "$familyMember" "$MDAT_DATA_ROOT/board/archived/$familyItemName" archived || :
+				fi
+				return 0
+			;;
+			*)
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$familyState" "$familyItemName" \
+					"$familyFromArg" \
+					"${familyItemArgs[@]}" \
+					--context --grooming-to-"$familyState" \
+					${familyPassthrough[@]+"${familyPassthrough[@]}"}
+				return $?
+			;;
+		esac
+	;;
+	--grooming-create-backlog|--grooming-create-processed|--grooming-create-pending|--grooming-create-blocked|--grooming-create-running)
+		local familyState="${1#--grooming-create-}"
+		local familyMember familyItemName familyOwner familyBodyMode familyGroomedAt familyProcessedAt
+		local familyPassthrough=() familyItemArgs=()
+		shift
+		## <team-member> captured for future logging/validation, unused today
+		familyMember="$1" ; shift || :
+		familyItemName="$1" ; shift || :
+		if [ -z "$familyMember" ] || [ -z "$familyItemName" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --grooming-create-$familyState: syntax is <team-member> <item-filename> --owner-header-value <value> (--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin) [--header:<upsert|append|remove>:name[:value]]..." >&2
+			set +e ; return 1
+		fi
+		familyOwner="" familyBodyMode=""
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--from-state:*)
+					echo "⛔ ERROR: $MDSC_CMD --grooming-create-$familyState: --from-state: is not valid here -- this op creates a board-item, and a created item has no source state. Use --grooming-to-$familyState to move an item that already exists." >&2
+					set +e ; return 1
+				;;
+				--owner-header-value)
+					if [ -z "$2" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --grooming-create-$familyState: --owner-header-value: value required" >&2
+						set +e ; return 1
+					fi
+					familyOwner="$2" ; shift 2
+				;;
+				--upsert-from-stdin|--upsert-body:*|--edit-script-from-stdin:*|--edit-patch-from-stdin)
+					familyBodyMode="$1"
+					familyPassthrough+=( "$1" ) ; shift
+				;;
+				--recheck-in) familyPassthrough+=( "$1" "${2:-}" ) ; shift ; shift || : ;;
+				--header:*) familyPassthrough+=( "$1" ) ; shift ;;
+				*)
+					echo "⛔ ERROR: $MDSC_CMD --grooming-create-$familyState: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		if [ -z "$familyOwner" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --grooming-create-$familyState: --owner-header-value <value> is required" >&2
+			set +e ; return 1
+		fi
+		if [ -z "$familyBodyMode" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --grooming-create-$familyState: one body-input mode is required on create (--upsert-from-stdin|--upsert-body:<text>|--edit-script-from-stdin:<py|awk>|--edit-patch-from-stdin) -- a created board-item has no existing body to carry forward, and filing an empty one is never intended" >&2
+			set +e ; return 1
+		fi
+		familyGroomedAt="$( date +"%Y-%m-%d %H:%M %z" )"
+		familyItemArgs=( --header:upsert:owner:"$familyOwner" --header:upsert:groomed-at:"$familyGroomedAt" --header:upsert:track:true )
+		if [ "$familyState" = processed ] ; then
+			familyProcessedAt="$( date +"%Y-%m-%d %H:%M %z" )"
+			familyItemArgs+=( --header:upsert:processed-at:"$familyProcessedAt" )
+		fi
+		mkdir -p "$MDAT_DATA_ROOT/board/$familyState" || {
+			echo "⛔ ERROR: $MDSC_CMD --grooming-create-$familyState: can't create board state directory: $MDAT_DATA_ROOT/board/$familyState" >&2
+			set +e ; return 1
+		}
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$familyState" "$familyItemName" \
+			--create \
+			--acting-member:"$familyMember" \
+			"${familyItemArgs[@]}" \
+			--context --grooming-create-"$familyState" \
+			${familyPassthrough[@]+"${familyPassthrough[@]}"}
+		return $?
+	;;
+	--intern-op-grooming-input-scan)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpGroomingInputScan.exec.include"
+		return $?
+	;;
+
+
+	--grooming-lock-refresh)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpGroomingLockRefresh.exec.include"
+		return $?
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

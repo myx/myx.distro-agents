@@ -28,8 +28,8 @@ rigReader="keeper-rig" rigReaderId="URIGME01" rigOther="unread-rig" rigOtherId="
 rigPersonId="URIGPERSON1" rigContactId="URIGCONTACT1" rigBotId="URIGBOT0001" rigForeignBotId="URIGFOREIGN1"
 
 ## The subject has to be there: a check whose include is absent would report rows about nothing, an empty store, a pointer never written and a pass that never ran all looking alike from here.
-for rigInclude in "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsTransfer.include ; do break ; done
-for rigIngestInclude in "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsIngestPass.include ; do break ; done
+for rigInclude in "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsTransfer.decl.include ; do break ; done
+for rigIngestInclude in "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsIngestPass.decl.include ; do break ; done
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the transfer is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
 rigPassCount=0
@@ -84,7 +84,7 @@ rigPass(){ ## member -- the pass's rc
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_DATA_ROOT=$rigData" "MDAT_SPAWN_AGENT=$1" "MDAT_WORKSPACE_MODE=${rigMode:-team-rig}" \
-		bash -c '. "$1" ; AgentsCommsTransferSlack "$2"' _ "$rigInclude" "$1" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
+		bash -c '. "$1" ; AgentsToolsCommsTransferSlack "$2"' _ "$rigInclude" "$1" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
 }
 
 ## One sweep, the transfer's one caller in the tooling: its ingest and its commit are stand-ins, and each ask of the team-data gate is a line of gates before the gate's own answer.
@@ -93,13 +93,13 @@ rigSweep(){ ## -- the sweep's rc
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_DATA_ROOT=$rigData" "MDAT_WORKSPACE_MODE=${rigMode:-team-rig}" "RIG_GATES=$rigScn/gates" \
 		bash -c '. "$1" || exit 90
-			for gateFile in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.TeamDataGate.include ; do break ; done
+			for gateFile in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.TeamDataGate.decl.include ; do break ; done
 			. "$gateFile" || exit 90
 			eval "rigGateReal()$( declare -f AgentsToolsTeamDataGateOpen | sed 1d )"
 			AgentsToolsTeamDataGateOpen(){ printf "gate\n" >> "$RIG_GATES" ; rigGateReal ; }
-			AgentsCommsIngestPass(){ return 0 ; }
+			AgentsToolsCommsIngestPass(){ return 0 ; }
 			AgentsToolsCollectCommit(){ return 0 ; }
-			AgentsCommsSweepPass 0' _ "$rigIngestInclude" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
+			AgentsToolsCommsIngestPassSweepPass 0' _ "$rigIngestInclude" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
 }
 
 echo "-- the control: the rig's store holds the events this check wrote --"

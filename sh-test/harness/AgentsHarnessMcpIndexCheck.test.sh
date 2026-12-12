@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Check on the installer-written MCP server index, .local/agents/mcp.servers.index, and
-## the harness reading it (AgentsHarnessMcpConfig.include). Our harness reads only our own
+## the harness reading it (AgentsHarnessMcpConfig.decl.include). Our harness reads only our own
 ## registration -- the index, or the same composed from our primary sources -- and never
 ## mcp.servers.json, .mcp.json or .vscode/mcp.json, which are outputs for external tools:
 ##   1. the primary composition: a workspace with myx.common and myx.distro installed
@@ -24,7 +24,7 @@ rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigHarness" "$rigHere/harness/AgentsHarnessMcpConfig.include" ; do
+for rigFile in "$rigHarness" "$rigHere/harness/AgentsHarnessMcpConfig.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
@@ -44,7 +44,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-. "$rigHere/harness/AgentsHarnessMcpConfig.include"
+. "$rigHere/harness/AgentsHarnessMcpConfig.decl.include"
 
 ## Everything one resolution published, as one string a comparison can print.
 rigResolved(){
@@ -65,14 +65,14 @@ rigResolved(){
 ## Every registered server of $MMDAPP, resolved, plus a name nobody registers.
 rigAll(){
 	local allName allOut=""
-	AgentsHarnessMcpKeys
+	AgentsHarnessMcpConfigKeys
 	allOut="keys[$harnessMcpResKeysRc]=<$harnessMcpResKeys>"
 	while IFS= read -r allName ; do
 		[ -n "$allName" ] || continue
-		AgentsHarnessMcpResolve "$allName"
+		AgentsHarnessMcpConfigResolve "$allName"
 		allOut="$allOut|$allName:$( rigResolved )"
 	done <<< "$harnessMcpResKeys"
-	AgentsHarnessMcpResolve "not-registered"
+	AgentsHarnessMcpConfigResolve "not-registered"
 	printf '%s|not-registered:%s' "$allOut" "$( rigResolved )"
 }
 rigInstall(){ ## workspace, executable for both server scripts (or empty for none)
@@ -84,7 +84,7 @@ rigInstall(){ ## workspace, executable for both server scripts (or empty for non
 	chmod +x "$installCommon/agentMcpServer.Common" "$installDistro/DistroAgentsTools.fn.sh"
 }
 
-## The servers run from $MDLT_ORIGIN (AgentsHarnessMcpConfig.include, AgentsHarnessMcpServersPrimary), and carry both MMDAPP and
+## The servers run from $MDLT_ORIGIN (AgentsHarnessMcpConfig.decl.include, AgentsHarnessMcpConfigServersPrimary), and carry both MMDAPP and
 ## MDLT_ORIGIN: each scene below points the origin at its own workspace's .local, where rigInstall puts the stand-ins.
 rigOrigin="$MDLT_ORIGIN"
 echo "-- the primary composition, and the index the installer writes from it --"
@@ -93,27 +93,27 @@ printf '#!/bin/sh\nexit 0\n' > "$rigTmp/stand-in"
 rigInstall "$rigWs" "$rigTmp/stand-in"
 MMDAPP="$rigWs" ; MDLT_ORIGIN="$rigWs/.local" ; harnessMcpLoadedFor=""
 rigComputed="$( rigAll )"
-AgentsHarnessMcpKeys
+AgentsHarnessMcpConfigKeys
 rigAssert "with nothing indexed, the servers are computed" "$harnessMcpFrom" "the servers this workspace's installer registers, computed"
 rigAssert "both servers, as the installer registers them" "$rigComputed" \
 	"keys[0]=<myx.distro
 myx.common>|myx.distro:cmd[0]=<$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh> args[0] <--intern-mcp-server> <--run> env[0] <MMDAPP>=<$rigWs> <MDLT_ORIGIN>=<$rigWs/.local>X|myx.common:cmd[0]=<$rigWs/.local/myx/myx.common/os-myx.common/host/tarball/share/myx.common/bin/lib/agentMcpServer.Common> args[0] <--run> env[0] <MMDAPP>=<$rigWs> <MDLT_ORIGIN>=<$rigWs/.local>X|not-registered:cmd[3]=<> args[0] env[0]X"
-AgentsHarnessMcpIndexWrite "$rigWs" || rigRefuse "the index writer failed outright"
+AgentsHarnessMcpConfigIndexWrite "$rigWs" || rigRefuse "the index writer failed outright"
 rigAssert "an index is written" "$( [ -f "$rigWs/.local/agents/mcp.servers.index" ] && printf yes || printf no )" yes
 rigAssert "it carries mode 0644" "$( LC_ALL=C ls -l "$rigWs/.local/agents/mcp.servers.index" | LC_ALL=C cut -c1-10 )" "-rw-r--r--"
 rigAssert "no temp is left beside it" "$( find "$rigWs/.local/agents" -mindepth 1 -maxdepth 1 -name '*tmp*' | grep -c . )" 0
 ## The composition made unreachable: an answer now can only have come from the index.
-AgentsHarnessMcpServersPrimary(){ AgentsHarnessMcpSpecReset ; AgentsHarnessMcpSpecAdd poisoned /bin/false 0 ; }
+AgentsHarnessMcpConfigServersPrimary(){ AgentsHarnessMcpConfigSpecReset ; AgentsHarnessMcpConfigSpecAdd poisoned /bin/false 0 ; }
 harnessMcpLoadedFor=""
 rigAssert "the index answers exactly as the composition did" "$( rigAll )" "$rigComputed"
-AgentsHarnessMcpKeys
+AgentsHarnessMcpConfigKeys
 rigAssert "and says it is the index" "$harnessMcpFrom" "$rigWs/.local/agents/mcp.servers.index"
 ## A mcp.servers.json beside it, naming another server, is never read.
 printf '{"mcpServers":{"foreign":{"command":"/bin/foreign"}}}\n' > "$rigWs/.local/agents/mcp.servers.json"
 harnessMcpLoadedFor=""
 rigAssert "a mcp.servers.json is never read" "$( rigAll )" "$rigComputed"
-unset -f AgentsHarnessMcpServersPrimary
-. "$rigHere/harness/AgentsHarnessMcpConfig.include"
+unset -f AgentsHarnessMcpConfigServersPrimary
+. "$rigHere/harness/AgentsHarnessMcpConfig.decl.include"
 
 rigEmpty="$rigTmp/empty"
 rigInstall "$rigEmpty" ""
@@ -130,27 +130,27 @@ echo "-- two packages, one nested differently: both found from the resolved root
 rigSpelled="$rigTmp/spelled ws"
 rigInstall "$rigSpelled" "$rigTmp/stand-in"
 ( cd "$rigTmp" && MMDAPP="spelled ws" ; MDLT_ORIGIN="$rigSpelled/.local" ; harnessMcpLoadedFor=""
-	AgentsHarnessMcpKeys ; printf '%s\n' "$harnessMcpResKeys" > "$rigTmp/spelled.keys"
-	AgentsHarnessMcpResolve myx.distro ; printf '%s\n' "$harnessMcpResCmd" > "$rigTmp/spelled.distro"
-	AgentsHarnessMcpResolve myx.common ; printf '%s\n' "$harnessMcpResCmd" > "$rigTmp/spelled.common"
+	AgentsHarnessMcpConfigKeys ; printf '%s\n' "$harnessMcpResKeys" > "$rigTmp/spelled.keys"
+	AgentsHarnessMcpConfigResolve myx.distro ; printf '%s\n' "$harnessMcpResCmd" > "$rigTmp/spelled.distro"
+	AgentsHarnessMcpConfigResolve myx.common ; printf '%s\n' "$harnessMcpResCmd" > "$rigTmp/spelled.common"
 ) || rigRefuse "the composition failed outright on a relative workspace"
 rigAssert "both packages are found for a workspace named relatively" "$( cat "$rigTmp/spelled.keys" )" "myx.distro
 myx.common"
 rigAssert "myx.distro launches by an absolute path, at its own package depth" "$( cat "$rigTmp/spelled.distro" )" "$rigSpelled/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigAssert "myx.common launches by an absolute path, at the depth its release nests it" "$( cat "$rigTmp/spelled.common" )" "$rigSpelled/.local/myx/myx.common/os-myx.common/host/tarball/share/myx.common/bin/lib/agentMcpServer.Common"
 MMDAPP="$rigSpelled" ; MDLT_ORIGIN="$rigSpelled/.local" ; harnessMcpLoadedFor=""
-AgentsHarnessMcpIndexWrite "$rigSpelled" || rigRefuse "the index writer failed outright"
+AgentsHarnessMcpConfigIndexWrite "$rigSpelled" || rigRefuse "the index writer failed outright"
 rigAssert "a trailing slash takes that index and answers exactly as the plain path does" \
 	"$( MMDAPP="$rigSpelled/" ; harnessMcpLoadedFor="" ; rigAll )" "$( MMDAPP="$rigSpelled" ; harnessMcpLoadedFor="" ; rigAll )"
 
 echo "-- awkward values survive the index whole --"
 MMDAPP="$rigWs" ; MDLT_ORIGIN="$rigWs/.local" ; harnessMcpLoadedFor=""
-AgentsHarnessMcpSpecReset
-AgentsHarnessMcpSpecAdd "tricky" "/opt/x y/srv\"q" 4 K1 "v = 1" K2 $'trail\n\n' "BAD-NAME" x K3 "" \
+AgentsHarnessMcpConfigSpecReset
+AgentsHarnessMcpConfigSpecAdd "tricky" "/opt/x y/srv\"q" 4 K1 "v = 1" K2 $'trail\n\n' "BAD-NAME" x K3 "" \
 	"--a b" "it's \"quoted\"" $'tab\there' $'line\nbreak\n' 'back\slash \n' "é😀" "" 5
-AgentsHarnessMcpSpecAdd "x.y" "/bin/dotted" 0
-AgentsHarnessMcpIndexWrite "$rigWs" use-spec || rigRefuse "the index writer failed on the awkward set"
-AgentsHarnessMcpResolve tricky
+AgentsHarnessMcpConfigSpecAdd "x.y" "/bin/dotted" 0
+AgentsHarnessMcpConfigIndexWrite "$rigWs" use-spec || rigRefuse "the index writer failed on the awkward set"
+AgentsHarnessMcpConfigResolve tricky
 rigAssert "the tricky command" "$harnessMcpResCmd" "/opt/x y/srv\"q"
 rigAssert "the tricky args, whole" "$( printf '%s|' "${harnessMcpResArgs[@]}" )" "--a b|it's \"quoted\"|tab	here|line
 break
@@ -159,22 +159,22 @@ rigTricky="$( rigResolved )"
 rigAssert "the tricky env, whole" "env${rigTricky##*env}" "env[0] <K1>=<v = 1> <K2>=<trail
 
 > <BAD-NAME>=<x> <K3>=<>X"
-AgentsHarnessMcpKeys
+AgentsHarnessMcpConfigKeys
 rigAssert "both names, in order" "$harnessMcpResKeys" "tricky
 x.y"
 
 echo "-- an index that does not vouch for this workspace and writer is never used --"
-AgentsHarnessMcpIndexWrite "$rigWs" || rigRefuse "the index writer failed outright"
+AgentsHarnessMcpConfigIndexWrite "$rigWs" || rigRefuse "the index writer failed outright"
 rigIndexed="$( harnessMcpLoadedFor="" ; rigAll )"
 rigIndexCase(){ ## what, transform (sed program)
 	LC_ALL=C sed "$2" "$rigWs/.local/agents/mcp.servers.index" > "$rigTmp/idx" && cp "$rigTmp/idx" "$rigWs/.local/agents/mcp.servers.index"
 	harnessMcpLoadedFor=""
-	AgentsHarnessMcpServersPrimary(){ AgentsHarnessMcpSpecReset ; AgentsHarnessMcpSpecAdd computed-instead /bin/true 0 ; }
-	AgentsHarnessMcpKeys
+	AgentsHarnessMcpConfigServersPrimary(){ AgentsHarnessMcpConfigSpecReset ; AgentsHarnessMcpConfigSpecAdd computed-instead /bin/true 0 ; }
+	AgentsHarnessMcpConfigKeys
 	rigAssert "$1: computed instead" "$harnessMcpResKeys" "computed-instead"
-	unset -f AgentsHarnessMcpServersPrimary
-	. "$rigHere/harness/AgentsHarnessMcpConfig.include"
-	AgentsHarnessMcpIndexWrite "$rigWs"
+	unset -f AgentsHarnessMcpConfigServersPrimary
+	. "$rigHere/harness/AgentsHarnessMcpConfig.decl.include"
+	AgentsHarnessMcpConfigIndexWrite "$rigWs"
 }
 rigIndexCase "another workspace's index" 's/workspace=/workspace=\/elsewhere/'
 rigIndexCase "another writer's index" 's/code=[0-9]*/code=1/'
@@ -208,7 +208,7 @@ chmod +x "$rigLaunchCommon/agentMcpServer.Common" "$rigLaunchCommon/rigmcp"
 rigLaunch(){ ## label, with-index|without-index
 	rm -f "$rigLaunchWs/launch.log" "$rigLaunchWs/.local/agents/mcp.servers.index"
 	printf '0' > "$rigLaunchWs/round"
-	[ "$2" = without-index ] || ( MMDAPP="$rigLaunchWs" ; AgentsHarnessMcpIndexWrite "$rigLaunchWs" ) || rigRefuse "the launch index could not be written"
+	[ "$2" = without-index ] || ( MMDAPP="$rigLaunchWs" ; AgentsHarnessMcpConfigIndexWrite "$rigLaunchWs" ) || rigRefuse "the launch index could not be written"
 	printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"rig-call","type":"function","function":{"name":"mcp__myx_common__ping","arguments":"{\\"word\\":\\"RIG-ARG-MARKER\\"}"}}]}}]}\n' > "$rigLaunchWs/res.1"
 	printf 'data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":20}}\ndata: [DONE]\n' >> "$rigLaunchWs/res.1"
 	printf 'data: {"choices":[{"index":0,"delta":{"content":"RIG-FINAL-MARKER"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":20}}\ndata: [DONE]\n' > "$rigLaunchWs/res.2"
@@ -228,7 +228,7 @@ rigAssert "the tool did answer"                         "$( grep -c 'RIG-MCPRESU
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MCP INDEX CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
-	echo "  fix:  AgentsHarnessMcpConfig.include or its callers -- never the assertion" >&2
+	echo "  fix:  AgentsHarnessMcpConfig.decl.include or its callers -- never the assertion" >&2
 	exit 1
 fi
 printf 'HARNESS_MCP_INDEX: OK (%d assertions: index == primary composition for every server, a foreign or stale index never used, mcp.servers.json never read, same launch through the harness, offline)\n' "$rigPass"

@@ -70,7 +70,7 @@ rigBoardFn(){ ## function name -- one of the board readers of the state-note inc
 		RIG_TMP="$rigTmp" RIG_FN="$1" \
 		bash -c '
 			case "$MDAT_DATA_ROOT" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
-			MDSC_CMD=rig ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorReads.include"
+			MDSC_CMD=rig ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorReads.decl.include"
 			"$RIG_FN"
 		'
 }

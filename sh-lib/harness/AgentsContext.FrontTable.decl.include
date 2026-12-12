@@ -1,0 +1,282 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## What the table is, and how a name of it is routed, is in the package's MAGIC.md, under
+## "sh-lib/harness/AgentsContext.FrontTable.decl.include".
+
+agentsFrontTable='DistroAgentsSession	--append-transcript	member
+DistroAgentsSession	--settle-pending-reply	member
+DistroAgentsSession	--dismiss-owed-reply	member
+DistroAgentsSession	--wait-for-input	member
+AgentExecutorTools	--get-uninvited-participants	member
+AgentExecutorTools	--list-session-runs	member
+AgentExecutorTools	--set-session-chapter	member
+AgentExecutorTools	--set-session-topic	member
+AgentExecutorTools	--executor-queue	member
+AgentExecutorTools	--executor-checklist-append	member
+AgentExecutorTools	--executor-resume	member
+DistroAgentsKnowledge	--get-path-history	member
+DistroAgentsKnowledge	--get-place-path	member
+DistroAgentsKnowledge	--get-roster	coordinator
+DistroAgentsKnowledge	--list-namespaces	member
+DistroAgentsKnowledge	--list-places	member
+DistroAgentsKnowledge	--local-models-list	member
+DistroAgentsKnowledge	--magic-section-upsert	member
+DistroAgentsKnowledge	--member-help	member
+DistroAgentsMonitoring	--health	member
+DistroAgentsDispatcher	--duty-dispatch-count	member
+DistroAgentsDispatcher	--send-duty-dispatch	member
+DistroAgentsDispatcher	--shutdown-runs	coordinator
+DistroAgentsDispatcher	--spawn-plain-agent	member
+DistroAgentsDispatcher	--spawn-prompt	coordinator
+DistroAgentsDispatcher	--spawn-session	coordinator
+DistroAgentsTesting	--retest-drain	member
+DistroAgentsTesting	--retest-queue	member
+DistroAgentsTesting	--retest-result	member
+DistroAgentsTesting	--send-report	member
+DistroAgentsContacts	--send-contact-digest	member
+DistroAgentsItems	--accept-review	member
+DistroAgentsItems	--advance-batch-outcome	coordinator
+DistroAgentsItems	--advance-to-parked	coordinator
+DistroAgentsItems	--advance-to-running	coordinator
+DistroAgentsItems	--close-review	member
+DistroAgentsItems	--commit-pending	member
+DistroAgentsItems	--create-running	coordinator
+DistroAgentsItems	--follow-up-review	member
+DistroAgentsItems	--get-audit-item	member
+DistroAgentsItems	--get-board-item	member
+DistroAgentsItems	--get-inbox-item	member
+DistroAgentsItems	--list-inbox-items	member
+DistroAgentsItems	--get-my-board-items	member
+DistroAgentsItems	--get-vault-item	member
+DistroAgentsItems	--grooming-create-backlog	coordinator
+DistroAgentsItems	--grooming-create-blocked	coordinator
+DistroAgentsItems	--grooming-create-pending	coordinator
+DistroAgentsItems	--grooming-create-processed	coordinator
+DistroAgentsItems	--grooming-create-running	coordinator
+DistroAgentsItems	--grooming-to-archived	coordinator
+DistroAgentsItems	--grooming-to-backlog	coordinator
+DistroAgentsItems	--grooming-to-blocked	coordinator
+DistroAgentsItems	--grooming-to-parked	coordinator
+DistroAgentsItems	--grooming-to-pending	coordinator
+DistroAgentsItems	--grooming-to-processed	coordinator
+DistroAgentsItems	--grooming-to-retained	coordinator
+DistroAgentsItems	--grooming-to-running	coordinator
+DistroAgentsItems	--mark-inbox-processed	member
+DistroAgentsItems	--move-to-backlog	coordinator
+DistroAgentsItems	--move-to-blocked	coordinator
+DistroAgentsItems	--move-to-parked	coordinator
+DistroAgentsItems	--move-to-pending	coordinator
+DistroAgentsItems	--move-to-processed	coordinator
+DistroAgentsItems	--record-review-read	member
+DistroAgentsItems	--reject-review	member
+DistroAgentsItems	--repair-team-data-checkout	member
+DistroAgentsItems	--request-review	member
+DistroAgentsItems	--return-review	member
+DistroAgentsItems	--trash-inbox-item	member
+DistroAgentsItems	--answer-inbox-inquiry	member
+DistroAgentsItems	--upsert-inbox-inquiry	member
+DistroAgentsItems	--upsert-inbox-note	member
+DistroAgentsItems	--upsert-inbox-reflection	member
+DistroAgentsItems	--upsert-vault-decision-record	member
+DistroAgentsItems	--upsert-vault-epic-blueprint	member
+DistroAgentsItems	--upsert-vault-planning	member
+DistroAgentsItems	--upsert-vault-tracking	member
+DistroAgentsItems	--upsert-vault-investigation-report	member
+DistroAgentsItems	--upsert-vault-item	member
+DistroAgentsItems	--upsert-vault-verbatim-record	member
+DistroAgentsQuestions	--amend-pending-reply	member
+DistroAgentsQuestions	--answer-escalation	member
+DistroAgentsQuestions	--forward-escalation	coordinator
+DistroAgentsQuestions	--read-escalation	member
+DistroAgentsQuestions	--read-pending-reply	member
+DistroAgentsQuestions	--readback-escalation	member
+DistroAgentsQuestions	--reconcile-answered-status	member
+DistroAgentsQuestions	--record-decision	member
+DistroAgentsGrants	--list-permissions	member
+DistroAgentsGrants	--pass-permission	member
+DistroAgentsGrants	--revoke-permission	coordinator
+DistroAgentsSlack	--slack-conversations-roster	coordinator
+DistroAgentsSlack	--slack-delete-message	member
+DistroAgentsSlack	--slack-edit-message	member
+DistroAgentsSlack	--slack-file-fetch	member
+DistroAgentsSlack	--slack-file-info	member
+DistroAgentsSlack	--slack-file-share	member
+DistroAgentsSlack	--slack-presence-keep	member
+DistroAgentsSlack	--slack-presence-status	member
+DistroAgentsSlack	--slack-presence-stop	member
+DistroAgentsSlack	--slack-profile-get	member
+DistroAgentsSlack	--slack-profile-set	member
+DistroAgentsSlack	--slack-react	member
+DistroAgentsSlack	--slack-read	member
+DistroAgentsSlack	--slack-resolve-ids	coordinator
+DistroAgentsSlack	--slack-search-messages	member
+DistroAgentsSlack	--slack-send-message	member
+DistroAgentsSlack	--slack-socket-start	member
+DistroAgentsSlack	--slack-socket-status	member
+DistroAgentsSlack	--slack-socket-stop	member
+DistroAgentsAtlassian	--confluence-comment-add	coordinator
+DistroAgentsAtlassian	--confluence-comment-read	member
+DistroAgentsAtlassian	--confluence-comment-resolve	coordinator
+DistroAgentsAtlassian	--confluence-page-check	member
+DistroAgentsAtlassian	--confluence-page-create	coordinator
+DistroAgentsAtlassian	--confluence-page-delete	coordinator
+DistroAgentsAtlassian	--confluence-page-move	coordinator
+DistroAgentsAtlassian	--confluence-page-read	member
+DistroAgentsAtlassian	--confluence-page-render	member
+DistroAgentsAtlassian	--confluence-page-search	member
+DistroAgentsAtlassian	--confluence-page-update	coordinator
+DistroAgentsAtlassian	--confluence-space-create	coordinator
+DistroAgentsAtlassian	--confluence-space-list	member
+DistroAgentsAtlassian	--jira-board-issue-search	member
+DistroAgentsAtlassian	--jira-board-list	member
+DistroAgentsAtlassian	--jira-board-read	member
+DistroAgentsAtlassian	--jira-comment-add	coordinator
+DistroAgentsAtlassian	--jira-comment-read	member
+DistroAgentsAtlassian	--jira-issue-create	coordinator
+DistroAgentsAtlassian	--jira-issue-delete	coordinator
+DistroAgentsAtlassian	--jira-issue-link-list	member
+DistroAgentsAtlassian	--jira-issue-link-page	coordinator
+DistroAgentsAtlassian	--jira-issue-read	member
+DistroAgentsAtlassian	--jira-issue-search	member
+DistroAgentsAtlassian	--jira-issue-transition	coordinator
+DistroAgentsAtlassian	--jira-issue-update	coordinator
+DistroAgentsAtlassian	--jira-project-delete	coordinator
+DistroAgentsAtlassian	--jira-sprint-issue-search	member
+DistroAgentsAtlassian	--jira-sprint-list	member
+DistroAgentsGoogle	--google-comment-post	member
+DistroAgentsGoogle	--google-comment-read	member
+DistroAgentsGoogle	--google-doc-read	member
+DistroAgentsGoogle	--google-doc-write	member
+DistroAgentsGoogle	--google-doc-replace	member
+DistroAgentsGoogle	--google-file-find	member
+DistroAgentsGoogle	--google-sheet-clear	member
+DistroAgentsGoogle	--google-sheet-info	member
+DistroAgentsGoogle	--google-sheet-read	member
+DistroAgentsGoogle	--google-sheet-write	member
+DistroAgentsGoogle	--google-whoami	member
+DistroAgentsMail	--email-check	member
+DistroAgentsMail	--email-mark-seen	member
+DistroAgentsMail	--email-read	member
+DistroAgentsMail	--email-send	member
+DistroAgentsTrello	--trello-board-read	member
+DistroAgentsTrello	--trello-check	member
+DistroAgentsTrello	--trello-post-comment	coordinator
+DistroAgentsTrello	--trello-read	member
+DistroAgentsTrello	--trello-whoami	member
+AgentDispatcherTools	--advance-sleep-run	coordinator
+AgentDispatcherTools	--client-operation-run	coordinator
+AgentDispatcherTools	--config-check	coordinator
+AgentDispatcherTools	--daily-lock-refresh	coordinator
+AgentDispatcherTools	--epic-build-brief	member
+AgentDispatcherTools	--epic-list	member
+AgentDispatcherTools	--board-queue	member
+AgentDispatcherTools	--epic-read	member
+AgentDispatcherTools	--planning-read	member
+AgentDispatcherTools	--list-presets	member
+AgentDispatcherTools	--grooming-lock-refresh	coordinator
+AgentDispatcherTools	--request-permission-set	coordinator
+AgentDispatcherTools	--retro-lock-refresh	coordinator
+AgentDispatcherTools	--roster-upsert	coordinator
+AgentDispatcherTools	--state-note-lock-acquire	coordinator
+AgentDispatcherTools	--state-note-read	member
+AgentDispatcherTools	--sweep-state-advance	coordinator
+AgentDispatcherTools	--sweep-state-read	coordinator
+AgentDispatcherTools	--spawn-run	member
+AgentDispatcherTools	--sweep-state-upsert	coordinator'
+
+## agentsFrontStubs: <tool file>, <name>, the file that owns the name now. The old file still knows the name (AgentsContextFrontTable), the call goes on in the owner,
+## and a direct call of the old file says where the name lives.
+agentsFrontStubs='DistroAgentsQuestions	--request-permission-set	AgentDispatcherTools
+DistroAgentsQuestions	--settle-pending-reply	DistroAgentsSession
+DistroAgentsSession	--get-uninvited-participants	AgentExecutorTools
+DistroAgentsSession	--set-session-chapter	AgentExecutorTools
+DistroAgentsSession	--set-session-topic	AgentExecutorTools
+DistroAgentsDispatcher	--list-session-runs	AgentExecutorTools'
+
+agentsFrontJsonOps="--slack-delete-message --slack-send-message --upsert-inbox-inquiry --wait-for-input"
+
+## Whether the call is a name of this tool file: the name is the first word, or the one after `--mdat-output-format json`. Says nothing.
+AgentsContextFrontTable(){ ## entry function name, arguments...
+	local knowsOp="${2:-}"
+	[ "${2:-}" != --mdat-output-format ] || [ "${3:-}" != json ] || knowsOp="${4:-}"
+	[ -n "$knowsOp" ] || return 1
+	## THE TABLE IS MATCHED, NEVER WALKED: one pattern over its text, the file the first column and the name the second, tab-bounded. A
+	## walk of its rows, here and in AgentsContextFrontTableAny, read every row on every start of a tool file.
+	local knowsAll=$'\n'"${agentsFrontTable}"$'\n'"${agentsFrontStubs}"$'\n'
+	if [ "$knowsOp" = "--help-syntax" ] ; then
+		case "$knowsAll" in *$'\n'"$1"$'\t'*) return 0 ;; esac
+		return 1
+	fi
+	case "$knowsAll" in *$'\n'"$1"$'\t'"$knowsOp"$'\t'*|*$'\n'"$1"$'\t'"$knowsOp"$'\n'*) return 0 ;; esac
+	return 1
+}
+
+## The tool file a name was moved to from the file given, or rc 1: the stub row of that file.
+AgentsContextFrontTableStubOwner(){ ## tool file, name
+	printf '%s\n' "$agentsFrontStubs" | awk -F'\t' -v key="$1" -v op="$2" '$1 == key && $2 == op { print $3 ; found = 1 ; exit ; } END { exit ( found ? 0 : 1 ) ; }'
+}
+
+## Whether the call is a name of any tool file of the table (the first word, or the one after `--mdat-output-format json`).
+AgentsContextFrontTableAny(){ ## arguments...
+	local anyOp="${1:-}"
+	[ "${1:-}" != --mdat-output-format ] || [ "${2:-}" != json ] || anyOp="${3:-}"
+	[ -n "$anyOp" ] || return 1
+	case $'\n'"$agentsFrontTable"$'\n' in *$'\t'"$anyOp"$'\t'*|*$'\t'"$anyOp"$'\n'*) return 0 ;; esac
+	return 1
+}
+
+## The tool file that owns a name, and who may call the name.
+AgentsContextFrontTableFile(){ ## name
+	local fileRow
+	case $'\t'"$agentsFrontTable"$'\t' in
+		*$'\t'"$1"$'\t'*) ;;
+		*) return 0 ;;
+	esac
+	fileRow="${agentsFrontTable%$'\t'"$1"$'\t'*}"
+	printf '%s\n' "${fileRow##*$'\n'}"
+}
+AgentsContextFrontTableAudienceInto(){ ## variable, name
+	local audFile audOp audWho
+	printf -v "$1" '%s' ""
+	while IFS=$'\t' read -r audFile audOp audWho ; do
+		[ "$audOp" = "$2" ] || continue
+		printf -v "$1" '%s' "$audWho" ; return 0
+	done <<< "$agentsFrontTable"
+	return 0
+}
+
+## Who may call every name that begins with a prefix (a name is its own prefix): `coordinator` where there is at least one and all are the coordinator's only,
+## else `member`.
+AgentsContextFrontTablePrefixAudience(){ ## prefix
+	local preFile preOp preWho preCount=0 preOther=0
+	while IFS=$'\t' read -r preFile preOp preWho ; do
+		case "$preOp" in "$1"*) preCount=$(( preCount + 1 )) ; [ "$preWho" = coordinator ] || preOther=1 ;; esac
+	done <<< "$agentsFrontTable"
+	if [ "$preCount" -gt 0 ] && [ "$preOther" = 0 ] ; then printf 'coordinator\n' ; else printf 'member\n' ; fi
+}
+
+## Every name whose audience is the one given (`member`, `coordinator`), one a line.
+AgentsContextFrontTableNamesOf(){ ## audience
+	local namesFile namesOp namesWho
+	while IFS=$'\t' read -r namesFile namesOp namesWho ; do
+		[ "$namesWho" = "$1" ] && printf '%s\n' "$namesOp"
+	done <<< "$agentsFrontTable"
+	return 0
+}
+
+## The names of a tool file, one a line; and what a bare call of a tool file prints: the syntax line of each of its
+## operations, one a line, its first form where an operation has several -- the entry points a reader starts from.
+## Every form of every operation is what --help-syntax is asked for by name.
+AgentsContextFrontTableOps(){ ## entry function name
+	printf '%s\n' "$agentsFrontTable" | awk -F'\t' -v key="$1" '$1 == key { print $2 ; }'
+}
+## DistroAgentsTools.fn.sh's one rule for them: the call goes on in the tool file that owns the name.
+AgentsContextFrontTableRoute(){ ## arguments...
+	local routeOp="${1:-}" routeFile
+	[ "${1:-}" != --mdat-output-format ] || [ "${2:-}" != json ] || routeOp="${3:-}"
+	routeFile="$( AgentsContextFrontTableFile "$routeOp" )"
+	type "$routeFile" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$routeFile.fn.sh"
+	"$routeFile" "$@"
+}
+

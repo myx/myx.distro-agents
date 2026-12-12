@@ -4,7 +4,7 @@
 ## DistroAgentsItems.fn.sh -- the items of the team's stores: board, inbox, audit and vault (F1.4 of the refactorings epic).
 ## A subsystem interface: results are read from it by agent tools, the shell console and shell automation alike.
 ## Its operations: the board items and their states, the review of a dispatched item, the inbox notes, reflections and inquiries, and the audit and vault items.
-## They are the names of the front table, sh-lib/harness/AgentsContext.FrontTable.include, that name this file; a bare call or --help lists them.
+## They are the names of the front table, sh-lib/harness/AgentsContext.FrontTable.decl.include, that name this file; a bare call or --help lists them.
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -32,16 +32,16 @@ esac
 DistroAgentsItems(){
 	local MDSC_CMD='DistroAgentsItems' frontDone="" frontRc=0
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 	fi
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
 	case "${1:-}" in
 		'')
-			type AgentsToolsFrontHelp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.include"
-			AgentsToolsFrontHelp DistroAgentsItems "the items of the team's stores: board, inbox, audit and vault" >&2
+			type AgentsContextFrontTableHelp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.decl.include"
+			AgentsContextFrontTableHelpToolsFrontHelp DistroAgentsItems "the items of the team's stores: board, inbox, audit and vault" >&2
 			set +e ; return 1
 		;;
 		--help)
@@ -49,22 +49,22 @@ DistroAgentsItems(){
 			return 0
 		;;
 	esac
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
 		--accept-review|--close-review|--follow-up-review|--record-review-read|--reject-review|--request-review|--return-review)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.exec.include"
 			return $?
 		;;
 
 		--advance-batch-outcome|--advance-to-parked|--advance-to-running)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.exec.include"
 			return $?
 		;;
 
 		--commit-pending)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommitPending.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommitPending.decl.include"
 			return $?
 		;;
 
@@ -73,28 +73,28 @@ DistroAgentsItems(){
 		## the mode, moves the flat inbox items by their processed stamp and pushes. Sourced,
 		## it runs on this arm's own words.
 		--repair-team-data-checkout)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCheckoutRepair.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCheckoutRepair.decl.include"
 			return $?
 		;;
 
 		--create-running|--move-to-backlog|--move-to-blocked|--move-to-parked|--move-to-pending|--move-to-processed)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardMoves.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardMoves.decl.include"
 			return $?
 		;;
 
 		## The board items a member can act on now, as its duty's scan lists them: read only.
 		--get-my-board-items)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include"
 			return $?
 		;;
 
 		--answer-inbox-inquiry|--get-audit-item|--get-board-item|--get-inbox-item|--list-inbox-items|--get-vault-item|--mark-inbox-processed|--trash-inbox-item|--trash-board-item|--upsert-inbox-inquiry|--upsert-inbox-note|--upsert-inbox-reflection|--upsert-vault-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include"
 			return $?
 		;;
 
 		--grooming-create-backlog|--grooming-create-blocked|--grooming-create-pending|--grooming-create-processed|--grooming-create-running|--grooming-to-archived|--grooming-to-backlog|--grooming-to-blocked|--grooming-to-parked|--grooming-to-pending|--grooming-to-processed|--grooming-to-retained|--grooming-to-running)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardGrooming.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardGrooming.exec.include"
 			return $?
 		;;
 
@@ -117,11 +117,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 
 		DistroAgentsItems "$@"

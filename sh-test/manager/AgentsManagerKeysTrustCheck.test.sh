@@ -123,7 +123,7 @@ rigPre=()
 rigBad=""
 for rigOp in --manager-keys-trust-add --manager-keys-trust-delete ; do
 	case "$rigOp" in --manager-keys-trust-add) rigWant='--manager-keys-trust-add' ;; *) rigWant='--manager-keys-trust-delete <trusted-<n>>' ;; esac
-	grep -q -F -- "DistroAgentsTools.fn.sh $rigWant" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOp]"
+	grep -q -F -- "DistroAgentsTools.fn.sh $rigWant" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include" || rigBad="$rigBad [include $rigOp]"
 	LC_ALL=C grep -q -E -- "^[[:space:]]+$rigWant\$" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOp]"
 done
 rigAssert "each of the two has its syntax line and its help entry" "${rigBad:- all paired}" " all paired"

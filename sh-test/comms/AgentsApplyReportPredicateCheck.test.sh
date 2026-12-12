@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the one predicate both apply-report refusals stand on (AgentsApplyReportCheck.awk, and
-## AgentsTools.ApplyReport.include over it): a line that says a file was applied and gives no file path, no
+## AgentsTools.ApplyReport.decl.include over it): a line that says a file was applied and gives no file path, no
 ## workspace, or no read-back, is a fault; a line that claims no apply is not measured at all. A file is named by
 ## its absolute path or by a place path. The workspace is named by a `workspace: <name>` field, or by the place path
 ## itself, which is a tree. Offline, no rig tree, no network. Held:
@@ -84,11 +84,11 @@ rigAssert "rc 1, one read-back fault, no other" \
 	"$rigRc:$( printf '%s\n' "$rigFaults" | grep -c -e '^applied-without-file-path: ' -e '^applied-without-workspace: ' ):$( printf '%s\n' "$rigFaults" | grep -c '^applied-without-read-back: ' )" "1:0:1"
 
 echo "-- 9. the include prints what the awk found, and returns 1 --"
-type AgentsToolsApplyReportFaults > /dev/null 2>&1 || . "$rigComms/AgentsTools.ApplyReport.include" || rigRefuse "the include did not load"
-rigIncludeFaults="$( printf 'applied: style.css.tpl:1314\n' | AgentsToolsApplyReportFaults )" ; rigIncludeRc=$?
+type AgentsToolsApplyReport > /dev/null 2>&1 || . "$rigComms/AgentsTools.ApplyReport.decl.include" || rigRefuse "the include did not load"
+rigIncludeFaults="$( printf 'applied: style.css.tpl:1314\n' | AgentsToolsApplyReport )" ; rigIncludeRc=$?
 rigAssert "the include answers 1 with the same three faults" \
 	"$rigIncludeRc:$( printf '%s\n' "$rigIncludeFaults" | grep -c '^applied-without-' )" "1:3"
-rigIncludeFaults="$( printf 'nothing was applied, the checks pass\n' | AgentsToolsApplyReportFaults )" ; rigIncludeRc=$?
+rigIncludeFaults="$( printf 'nothing was applied, the checks pass\n' | AgentsToolsApplyReport )" ; rigIncludeRc=$?
 rigAssert "and 0 for a report that claims no apply" "$rigIncludeRc:[$rigIncludeFaults]" "0:[]"
 
 echo "-- 10. only the three fault kinds are named --"

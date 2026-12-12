@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the window a long tool call returns within (epic S22.7; sh-lib/harness/AgentsHarnessToolWindow.include,
-## sh-lib/session/AgentsTools.ToolTask.include, sh-lib/harness/AgentsHarnessRun.include). Every call is a real one through the
+## Behavioural check on the window a long tool call returns within (epic S22.7; sh-lib/harness/AgentsHarnessToolWindow.decl.include,
+## sh-lib/session/AgentsTools.ToolTask.decl.include, sh-lib/harness/AgentsHarnessRun.decl.include). Every call is a real one through the
 ## harness's own served entry point (`--intern-tool <tool>`) against this check's own rig workspace. Held:
 ##   1. the table: one number a tool, between 10 and 300 seconds, and no tool that blocks by design carries one
 ##   2. a call that runs long returns a handle at its own window, naming it
@@ -11,7 +11,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigOrigin="${MDLT_ORIGIN:=$MMDAPP/.local}"
 rigHarness="$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh"
-rigWindow="$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolWindow.include"
+rigWindow="$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolWindow.decl.include"
 rigMember="rig-a" rigSession="rig-tool-window"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -65,16 +65,16 @@ echo "-- 1. the table --"
 . "$rigWindow"
 ## The answer goes into rigSeconds; it is set empty first, so a copy that prints instead fails on the row.
 rigSeconds=""
-AgentsHarnessToolWindowSeconds rigSeconds Read
+AgentsHarnessToolWindow rigSeconds Read
 rigAssert "a tool in the table answers its own number" "$rigSeconds" "30"
-AgentsHarnessToolWindowSeconds rigSeconds rigNoSuchTool
+AgentsHarnessToolWindow rigSeconds rigNoSuchTool
 rigAssert "a name the table does not hold answers nothing" "[$rigSeconds]" "[]"
 rigAssert "every row sits inside the window the owner set, 10 to 300 seconds" "$( printf '%s\n' "$agentsHarnessToolWindow" | LC_ALL=C awk -F'\t' 'NF { if ( $2 < 10 || $2 > 300 || $2 !~ /^[0-9]+$/ ) { bad++ ; } ; } END { print bad + 0 ; }' )" "0"
 rigCarried=0
-for rigSkip in Wait ThisSession TaskOutput TaskStop SubagentHandback BatchTools ; do AgentsHarnessToolWindowSeconds rigSeconds "$rigSkip" ; [ -z "$rigSeconds" ] || rigCarried=$(( rigCarried + 1 )) ; done
+for rigSkip in Wait ThisSession TaskOutput TaskStop SubagentHandback BatchTools ; do AgentsHarnessToolWindow rigSeconds "$rigSkip" ; [ -z "$rigSeconds" ] || rigCarried=$(( rigCarried + 1 )) ; done
 rigAssert "and no tool that blocks by design on its own bound carries one" "$rigCarried" "0"
 rigCarried=0
-for rigAsk in AskQuestion ConfirmReadback EscalateDecision RequestPermission ProposeApprove ; do AgentsHarnessToolWindowSeconds rigSeconds "$rigAsk" ; [ -z "$rigSeconds" ] || rigCarried=$(( rigCarried + 1 )) ; done
+for rigAsk in AskQuestion ConfirmReadback EscalateDecision RequestPermission ProposeApprove ; do AgentsHarnessToolWindow rigSeconds "$rigAsk" ; [ -z "$rigSeconds" ] || rigCarried=$(( rigCarried + 1 )) ; done
 rigAssert "and neither does an ask tool: its window is the bound, and its own timeout is its round" "$rigCarried" "0"
 
 echo "-- 2. a call that runs long, at its own window --"

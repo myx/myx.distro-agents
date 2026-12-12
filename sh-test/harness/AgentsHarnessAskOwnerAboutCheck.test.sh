@@ -163,7 +163,7 @@ rigCall(){ ## guard seconds, tool, argument object
 
 rigDecisionOptions='"options":"alpha -- the unit checks\nbeta -- the lint"'
 
-. "$rigHere"/*/AgentsTools.AskAbout.include || rigRefuse "the ask checks of the tree under test did not load"
+. "$rigHere"/*/AgentsTools.AskAbout.decl.include || rigRefuse "the ask checks of the tree under test did not load"
 
 echo "-- a decision to the human-owner from a run working a task: its post says what it is about --"
 rigStart decision-about about-run

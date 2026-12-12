@@ -7,7 +7,7 @@ rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
 ## the address field name, read from the module that declares it; another module would answer nothing
-rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere"/*/AgentsTools.RunRoute.include )"
+rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere"/*/AgentsTools.RunRoute.decl.include )"
 
 ## a rig that cannot reach its subject never reaches its PASS lines
 rigRefuse(){
@@ -15,7 +15,7 @@ rigRefuse(){
 }
 
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-[ -n "$rigReportsTo" ] || rigRefuse "the route field is not declared in AgentsTools.RunRoute.include, so every row about it would compare an empty value"
+[ -n "$rigReportsTo" ] || rigRefuse "the route field is not declared in AgentsTools.RunRoute.decl.include, so every row about it would compare an empty value"
 
 ## a spawn not waited for starts a detached control thread, which the rig ends before its tree is removed
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
@@ -313,15 +313,15 @@ rigAssert "a start a spawned run made names that run's member and its routine, o
 ## a root-harness session's starter is read off its own record, written here by the mint's own functions
 rigRootHarnessSession=rig-root-harness
 ( export MMDAPP="$rigWs" ; recordDir=""
-	. "$rigHere"/*/AgentsTools.SessionStore.Paths.include || exit 1
-	. "$rigHere"/*/AgentsTools.RootSession.include || exit 1
-	. "$rigHere"/*/AgentsTools.RootHarnessKind.include || exit 1
-	. "$rigHere"/*/AgentsTools.RoutineRootHarness.include || exit 1
-	recordDir="$( AgentsToolsSessionChatDir "$rigRootHarnessSession" )" || exit 1
+	. "$rigHere"/*/AgentsTools.SessionStore.Paths.decl.include || exit 1
+	. "$rigHere"/*/AgentsTools.RootSession.decl.include || exit 1
+	. "$rigHere"/*/AgentsTools.RootHarnessKind.decl.include || exit 1
+	. "$rigHere"/*/AgentsTools.RoutineRootHarness.decl.include || exit 1
+	recordDir="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$rigRootHarnessSession" )" || exit 1
 	mkdir -p "$recordDir" || exit 1
 	AgentsToolsRootSessionRecord "$rigRootHarnessSession" "$$" || exit 1
 	AgentsToolsRootHarnessKindWrite "$recordDir" none || exit 1
-	AgentsToolsRootHarnessRoutineWrite "$recordDir" || exit 1
+	AgentsToolsRoutineRootHarness "$recordDir" || exit 1
 ) || rigRefuse "the root harness's own record could not be written, so the root-harness rows would measure nothing"
 rigCaller=( CLAUDE_CODE_SESSION_ID="$rigRootHarnessSession" )
 rigOut="$( rigSpawn keeper-myx --session-name-or-comment "a root harness start" )"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check: the store lock is fair to a waiter (AgentsToolsTeamDataStoreLockTake in AgentsTools.TeamDataStoreLock.include).
+## Behavioural check: the store lock is fair to a waiter (AgentsToolsTeamDataStoreLockTake in AgentsTools.TeamDataStoreLock.decl.include).
 ## A writer that polls once a second was starved for 30 s by a process that took the lock again at once (the commit thread's cycle).
 ## Held:
 ##   1. A FREE LOCK WITH NO WAITER is taken, and its time is the base the other rows are read against.
@@ -12,7 +12,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
+rigInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsBashGitIndexGuardCheck -- the Bash tool refuses a command that names an index or cache folder
-## (the owner's standing rules; the guard in AgentsHarnessToolsBash.include before the stale-tree rewrite). An index is
+## (the owner's standing rules; the guard in AgentsHarnessToolsBash.decl.include before the stale-tree rewrite). An index is
 ## brought current by the ingest task, never by a member.
 ## Held, through the served Bash tool, each with a marker file the command would also write, so the marker says whether it ran:
 ##   1. a command that names .local/system-index, .local/output-cache or .local/source-cache is refused, nothing runs;
@@ -62,7 +62,7 @@ rigAssert "the agents folder runs"          "$( rigTry o1 'index or cache folder
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BASH GIT INDEX GUARD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a member's Bash can read the index and cache folders the tools own" >&2
-	echo "  fix:  the index and cache guard in sh-lib/harness/AgentsHarnessToolsBash.include" >&2
+	echo "  fix:  the index and cache guard in sh-lib/harness/AgentsHarnessToolsBash.decl.include" >&2
 	exit 1
 fi
 echo "BASH_GIT_INDEX_GUARD: OK ($rigPassCount assertions, offline)"

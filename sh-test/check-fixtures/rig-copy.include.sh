@@ -56,7 +56,7 @@ rigCopyTree(){ ## source, destination
 	)
 }
 
-## THE REAL TOOL'S PATH: the first on PATH outside the runner's guard folder. A guard (AgentsTools.SandboxLinks.include) finds its own
+## THE REAL TOOL'S PATH: the first on PATH outside the runner's guard folder. A guard (AgentsTools.SandboxLinks.decl.include) finds its own
 ## real tool on PATH again, so a shim that handed on to the guard would run twice for one call. rc 1 where none is found.
 rigRealToolPath(){ ## command name
 	local realDir realPath="${PATH:-}"

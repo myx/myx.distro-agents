@@ -14,7 +14,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigCli="$rigPackage/sh-lib/harness/AgentsTools.CliService.include"
+rigCli="$rigPackage/sh-lib/harness/AgentsTools.CliService.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -72,7 +72,7 @@ rigTable(){ ## cli service -- its three numbers, or nothing where the table has 
 		MDLT_ORIGIN="$MDLT_ORIGIN" RIG_SERVICE="$1" bash -c '
 			set +e
 			. "$1" || exit 9
-			AgentsToolsCliServiceDutyCache "$RIG_SERVICE"
+			AgentsToolsCliService "$RIG_SERVICE"
 		' rig "$rigCli" 2> /dev/null
 }
 ## The wait round the same file answers for a service, which is a row's first number.

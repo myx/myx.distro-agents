@@ -27,7 +27,7 @@ mkdir -p "$rigFolder" && mkfifo "$rigFolder/request.fifo" || exit 1
 ## The thread of this rig: each request served is one line of the served file, and the handler takes a second, a slow thread.
 rigServe(){ ## idle seconds
 	bash -c '
-		. "$1/sh-lib/common/AgentsTools.OnDemandThread.include" || exit 1
+		. "$1/sh-lib/common/AgentsTools.OnDemandThread.decl.include" || exit 1
 		rigServed="$3/served"
 		rigHandler(){ printf "%s\n" "$*" >> "$rigServed" ; sleep 1 ; }
 		AgentsToolsOnDemandThreadServe "$2" "$4" rigHandler - no
@@ -44,7 +44,7 @@ rigStop(){
 rigAsks(){ ## count, the request fields...
 	local asksCount="$1" ; shift
 	bash -c '
-		. "$1/sh-lib/common/AgentsTools.OnDemandThread.include" || exit 1
+		. "$1/sh-lib/common/AgentsTools.OnDemandThread.decl.include" || exit 1
 		asksFolder="$2" ; asksCount="$3" ; shift 3
 		asksAt=0 ; while [ "$asksAt" -lt "$asksCount" ] ; do AgentsToolsOnDemandThreadAsk "$asksFolder" - "$@" ; asksAt=$(( asksAt + 1 )) ; done
 		printf "returned\n"

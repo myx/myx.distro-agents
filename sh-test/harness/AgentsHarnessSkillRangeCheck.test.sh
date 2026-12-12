@@ -12,7 +12,7 @@
 ## HOME and MMDAPP are this rig's own fixtures, so no file of the real machine is read.
 ##
 ## Red recipe, run: drop offset and limit from the Skill dispatch arm, or the `cd` from
-## the listing in AgentsHarnessToolSkill.
+## the listing in AgentsHarnessSkillsSkill.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
@@ -39,8 +39,8 @@ printf 'rig-reference\n' > "$rigTmp/owners/rig-keeper/reference/shell.md"
 ln -s "$rigTmp/owners/rig-keeper" "$rigTmp/home/.claude/skills/rig-keeper"
 
 ## The cap this reader applies, read from its own source, so the fixture follows a change of it.
-rigCap="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadCap.include" 2> /dev/null && printf '%s' "$agentsReadCapMcp" )"
-[ -n "$rigCap" ] || rigRefuse "the read cap is not readable from AgentsHarnessReadCap.include"
+rigCap="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadCap.exec.include" 2> /dev/null && printf '%s' "$agentsReadCapMcp" )"
+[ -n "$rigCap" ] || rigRefuse "the read cap is not readable from AgentsHarnessReadCap.exec.include"
 export HARNESS_PROVIDER_NAME="skill-range check rig"
 export HARNESS_SELF_NAME="AgentsHarnessSkillRangeCheck.test.sh"
 export HARNESS_ENDPOINT="https://harness-skill-range-check.invalid/v1/chat/completions"
@@ -135,7 +135,7 @@ if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SKILL RANGE CHECK FAILED: $rigFails assertion(s)" >&2
 	echo "  warn: the Skill tool cannot reach all of a skillset file, or lists names" >&2
 	echo "        its own file argument refuses" >&2
-	echo "  fix:  repair AgentsHarnessToolSkill or its dispatch arm in" >&2
+	echo "  fix:  repair AgentsHarnessSkillsSkill or its dispatch arm in" >&2
 	echo "        sh-lib/harness/AgentsUniversalHarness.sh -- never the assertion" >&2
 	exit 1
 fi

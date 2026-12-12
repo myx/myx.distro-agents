@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 ## Behavioural check on this team's Grep over a folder holding a fifo (S10.26, board task 20261106T1012Z;
-## `AgentsHarnessToolGrep` in AgentsHarnessToolsFile.include). A thread's `request.fifo` sits in a `.local` tree, and a recursive grep
+## `AgentsHarnessToolGrep` in AgentsHarnessToolsFile.decl.include). A thread's `request.fifo` sits in a `.local` tree, and a recursive grep
 ## that opens one blocks for good: 47 such processes sat orphaned at 0% CPU for up to 38 hours before this was fixed. The tool passes
 ## `-D skip`, which BSD and GNU grep both take. Held, run rather than read:
 ##   1. A GREP OVER A FOLDER HOLDING A FIFO RETURNS, and finds the match in the file beside it.
 ##   2. IT FINDS ONE IN `files_with_matches` AND IN `count` TOO, the two other modes.
 ##   3. A FIFO IS NOT SEARCHED AND NOT REPORTED: it is skipped in the walk, never opened and never named as a match.
 ##   4. AND A FOLDER WITH NO MATCH ANSWERS `No matches found`, so the check separates an empty answer from a blocked one.
-##   5. A SHELL `grep -r` THROUGH THE GUARD GREP RETURNS TOO (`AgentsToolsGrepGuardMake`, AgentsTools.SandboxLinks.include, the
+##   5. A SHELL `grep -r` THROUGH THE GUARD GREP RETURNS TOO (`AgentsToolsGrepGuardMake`, AgentsTools.SandboxLinks.decl.include, the
 ##      `grep` the served Bash tool puts first on PATH): it finds the file beside the fifo, never names the fifo, and a grep of
 ##      stdin through it reads stdin as before.
 ##   6. THE GUARD ADDS `-D skip` TO A RECURSIVE GREP ONLY: a process substitution reads its payload through it, and the guard
@@ -22,7 +22,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/harness/AgentsHarnessToolsFile.include"
+rigInclude="$rigPackage/sh-lib/harness/AgentsHarnessToolsFile.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -115,7 +115,7 @@ echo "-- 5. a shell grep -r through the guard grep returns --"
 rigGuardBin="$rigTmp/ws/.local/agents/guard-bin"
 ## The rig workspace holds its .local/agents, as every workspace does: a guard maker makes its folder only there.
 mkdir -p "$rigTmp/ws/.local/agents" || rigRefuse "the rig workspace could not be made"
-( . "$rigPackage/sh-lib/spawn/AgentsTools.SandboxLinks.include" && AgentsToolsGrepGuardMake "$rigGuardBin" ) || rigRefuse "the guard grep could not be made in the rig"
+( . "$rigPackage/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" && AgentsToolsGrepGuardMake "$rigGuardBin" ) || rigRefuse "the guard grep could not be made in the rig"
 rigAssert "the guard grep is first on the rig's PATH" "$( PATH="$rigGuardBin:$PATH" command -v grep )" "$rigGuardBin/grep"
 PATH="$rigGuardBin:$PATH" grep -r 'rig-alpha' "$rigFolder" > "$rigTmp/out" 2>&1 &
 rigGrepPid="$!"

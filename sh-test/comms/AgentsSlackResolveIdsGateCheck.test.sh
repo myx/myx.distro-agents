@@ -66,7 +66,7 @@ rigRun(){ ## resolve-ids args... -- leaves $rigOut and $rigRc, resets $rigTmp/ca
 	: > "$rigTmp/calls"
 	rigRc=0
 	## -u MDAT_SPAWN_AGENT/_SESSION_ID: this very check is run from a spawned
-	## session, and AgentsToolsMagicCallerCheck reads exactly those to learn
+	## session, and AgentsToolsCallerCheck reads exactly those to learn
 	## who it is acting as. Unset, the call reads as the console's own, which
 	## --slack-resolve-ids accepts -- the same rule a live
 	## magic-coordinator session meets.

@@ -3,7 +3,7 @@
 ##
 ## DistroAgentsAtlassian.fn.sh -- the team's Jira and Confluence operations (F1.4 of the refactorings epic). A subsystem interface: results are read from it, by agent tools,
 ## the shell console and shell automation alike. Its operations: boards, sprints, issues, spaces and pages. They are the lines of
-## sh-lib/harness/AgentsContext.FrontTable.include that name this file, and a bare call or --help lists them.
+## sh-lib/harness/AgentsContext.FrontTable.decl.include that name this file, and a bare call or --help lists them.
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -31,16 +31,16 @@ esac
 DistroAgentsAtlassian(){
 	local MDSC_CMD='DistroAgentsAtlassian' frontDone="" frontRc=0
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 	fi
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
 	case "${1:-}" in
 		'')
-			type AgentsToolsFrontHelp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.include"
-			AgentsToolsFrontHelp DistroAgentsAtlassian "the team's Jira and Confluence operations" >&2
+			type AgentsContextFrontTableHelp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.decl.include"
+			AgentsContextFrontTableHelpToolsFrontHelp DistroAgentsAtlassian "the team's Jira and Confluence operations" >&2
 			set +e ; return 1
 		;;
 		--help)
@@ -48,22 +48,22 @@ DistroAgentsAtlassian(){
 			return 0
 		;;
 	esac
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
 		--confluence-comment-add|--confluence-comment-read|--confluence-comment-resolve|--confluence-page-create|--confluence-page-delete|--confluence-page-move|--confluence-page-search|--confluence-page-update|--confluence-space-create|--jira-comment-add|--jira-comment-read|--jira-issue-create|--jira-issue-delete|--jira-issue-link-page|--jira-issue-search|--jira-issue-transition|--jira-issue-update|--jira-project-delete)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorComms.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorComms.exec.include"
 			return $?
 		;;
 
 		--confluence-page-check|--confluence-page-read|--confluence-page-render|--confluence-space-list)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.MemberCommsConfluence.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.MemberCommsConfluence.exec.include"
 			return $?
 		;;
 
 		--jira-board-issue-search|--jira-board-list|--jira-board-read|--jira-issue-link-list|--jira-issue-read|--jira-sprint-issue-search|--jira-sprint-list)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.MemberCommsJira.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.MemberCommsJira.exec.include"
 			return $?
 		;;
 
@@ -86,11 +86,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 
 		DistroAgentsAtlassian "$@"

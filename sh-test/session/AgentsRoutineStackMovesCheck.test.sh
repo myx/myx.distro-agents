@@ -110,7 +110,7 @@ rigCall(){ ## name, then the operation and its arguments
 ## The frames the record holds, one a line, as the one reader reads them.
 rigFrames(){
 	env -i HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigScn/data" \
-		bash -c '. "$1" ; AgentsToolsSessionRoutineStackLines "$2"' rig "$rigHere/routine/AgentsTools.RoutineStack.include" "$rigSession" 2> /dev/null \
+		bash -c '. "$1" ; AgentsToolsSessionRoutineStackLines "$2"' rig "$rigHere/routine/AgentsTools.RoutineStack.decl.include" "$rigSession" 2> /dev/null \
 		| sed -n 's/^routine-stack: //p' | awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? " → " : "" ), $0 ; }'
 }
 ## The move lines the record holds, one a line in the order the record keeps them.
@@ -229,10 +229,10 @@ rigAssert "every move line of the record carries an at: in the record's own date
 	"$( rigMoveLines | LC_ALL=C grep -c -E '^routine-stack-[a-z-]+: [^ ]+ at: [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9] [+-][0-9][0-9][0-9][0-9] by: ' )" 3
 rigAssert "the frame reader names the routine in force, its open frames and its pushes" \
 	"$( env -i HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigScn/data" \
-		bash -c '. "$1" ; AgentsToolsRoutineStackFrameRow "$2"' rig "$rigHere/routine/AgentsTools.RoutineStack.include" "$rigRecord" 2> /dev/null | LC_ALL=C cut -f1,3,4 )" "rig-a.routine.md	0	1"
+		bash -c '. "$1" ; AgentsToolsRoutineStackFrameRow "$2"' rig "$rigHere/routine/AgentsTools.RoutineStack.decl.include" "$rigRecord" 2> /dev/null | LC_ALL=C cut -f1,3,4 )" "rig-a.routine.md	0	1"
 rigAssert "and it reads that frame's instant as an epoch, never a date to parse again" \
 	"$( env -i HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigScn/data" \
-		bash -c '. "$1" ; AgentsToolsRoutineStackFrameRow "$2"' rig "$rigHere/routine/AgentsTools.RoutineStack.include" "$rigRecord" 2> /dev/null | LC_ALL=C cut -f2 | LC_ALL=C grep -c -E '^[0-9]{9,}$' )" 1
+		bash -c '. "$1" ; AgentsToolsRoutineStackFrameRow "$2"' rig "$rigHere/routine/AgentsTools.RoutineStack.decl.include" "$rigRecord" 2> /dev/null | LC_ALL=C cut -f2 | LC_ALL=C grep -c -E '^[0-9]{9,}$' )" 1
 
 ## The rig's own processes are back before this check ends. A move posts into the session's event-track
 ## thread, and that post is queued and drained by a process started apart, at most one message every seven

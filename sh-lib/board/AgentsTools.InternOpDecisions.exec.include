@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.InternOpDecisions.exec.include -- the ops over a board item's `## Decisions` section (AgentsTools.ItemDecisions.decl.include): the tooling's own append, and the member stub a member records a clarification, resolution or dismissal with (--record-decision of DistroAgentsQuestions.fn.sh).
+## Sourced from the dispatcher's `--intern-op-decisions-*` arm and the tool file's; relies on being dot-sourced for $1/$@/$MDSC_CMD.
+##
+
+case "$1" in
+
+	## The tooling's own: any kind, any <who>, and blockers cleared on request.
+	--intern-op-decisions-append|--record-decision)
+		local decOp="$1"
+		shift
+		MDSC_CMD="$MDSC_CMD $decOp"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+		type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+		local decWho="${1:-}" decItem="${2:-}" decKind="" decText="" decSource="" decClear="" decMentions="" decReadback="" decStrike="" decReason="" decWith="" decRewriteFrom="" decRewriteTo="" decRewrite="" decWait=false decReview=
+		shift 2 2> /dev/null || shift $#
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--kind|--text|--source|--clear-if-mentions|--context|--readback|--strike|--reason|--with|--rewrite-from|--rewrite-to)
+					[ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1 requires a value" >&2 ; set +e ; return 1 ; }
+					case "$1" in
+						--kind) decKind="$2" ;;
+						--text) decText="$2" ;;
+						--source) decSource="$2" ;;
+						--readback) decReadback="$2" ;;
+						--with) decWith="$2" ;;
+						--rewrite-from) decRewriteFrom="$2" ; decRewrite="${decRewrite}f" ;;
+						--rewrite-to) decRewriteTo="$2" ; decRewrite="${decRewrite}t" ;;
+						--strike) decStrike="$2" ;;
+						--reason) decReason="$2" ;;
+						--clear-if-mentions) decMentions="$decMentions $2" ;;
+					esac
+					shift 2
+				;;
+				--clears-blocker|--clear-blockers) decClear="all" ; shift ;;
+				--wait) decWait=true ; shift ;;
+				--review) decReview=1 ; shift ;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		if [ -z "$decWho" ] || [ -z "$decItem" ] || { [ -z "$decStrike" ] && [ -z "$decReview" ] && { [ -z "$decKind" ] || [ -z "$decText" ] ; } ; } ; then
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> <item-filename> --kind <kind> --text <one line> --rewrite-from <exact text it binds> --rewrite-to <corrected text> (--with <party> [--wait]|--readback <pending-id>) [--source <ts-or-id>] [--clears-blocker], or --strike <exact line> --reason <text>, or --review --with <party> [--wait]" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "${decItem##*/}" "<item-filename>" decisions || { set +e ; return 1 ; }
+		if [ "$decOp" = "--record-decision" ] ; then
+			AgentsToolsBareName "$decWho" "<team-member>" decision-record || { set +e ; return 1 ; }
+			## An answer or a verdict is the tooling's to record, from the ask it closes.
+			case "$decKind" in
+				clarification|resolved|dismissed|'') ;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: a member records clarification, resolved or dismissed; $decKind is recorded by the tooling when an ask closes" >&2
+					set +e ; return 1
+				;;
+			esac
+			[ -z "$decMentions" ] || { echo "$MDSC_CMD: ⛔ ERROR: invalid option: --clear-if-mentions" >&2 ; set +e ; return 1 ; }
+			## A decision rewrites the item's text: a member's decision that lands now carries the text it binds and its correction; a confirmed readback lands as asked.
+			case "$decRewrite" in
+				''|ft|tf) ;;
+				*) echo "$MDSC_CMD: ⛔ ERROR: --rewrite-from and --rewrite-to go together, once each: the exact text the decision binds, and its corrected text. Nothing was recorded." >&2 ; set +e ; return 1 ;;
+			esac
+			## Who records, with or without --clears-blocker: the item's own parties only; magic-coordinator also strikes and reviews.
+			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+			AgentsToolsActingMemberCheck "$decWho" record-decision || { set +e ; return 1 ; }
+			local decPath=""
+			if decPath="$( AgentsToolsItemDecisions "$decItem" )" && ! AgentsToolsItemDecisionsIsParty "$decPath" "$decWho" \
+				&& { [ "$decWho" != magic-coordinator ] || [ -z "$decStrike$decReview" ] ; } ; then
+				echo "$MDSC_CMD: ⛔ ERROR: $decWho is not the owner, executor or reviewer of ${decPath##*/}, nor the member of its spawned session, so it records nothing on it" >&2
+				set +e ; return 1
+			fi
+			## A recorded line is struck through, never deleted: by the member it names, the item's owner, or magic-coordinator, and only through the readback that confirmed the strike.
+			if [ -n "$decStrike" ] ; then
+				[ -n "$decReason" ] || { echo "$MDSC_CMD: ⛔ ERROR: --reason <why the line is struck> is required with --strike" >&2 ; set +e ; return 1 ; }
+				[ -z "$decKind" ] && [ -z "$decText" ] || { echo "$MDSC_CMD: ⛔ ERROR: --strike takes no --kind and no --text: it marks the line it names" >&2 ; set +e ; return 1 ; }
+				local decStrPath="" decStrWriter="$( AgentsToolsItemDecisionsOneLine "$decStrike" 300 | awk '{ print $3 ; }' )" decStrBy=""
+				decStrPath="$( AgentsToolsItemDecisions "$decItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${decItem%.md} in any board state, so nothing was struck" >&2 ; set +e ; return 1 ; }
+				if [ "$decWho" != "$decStrWriter" ] && [ "$decWho" != magic-coordinator ] && ! AgentsToolsItemDecisionsMemberListHas "$( AgentsToolsItemDecisionsField "$decStrPath" owner )" "$decWho" ; then
+					echo "$MDSC_CMD: ⛔ ERROR: $decWho neither wrote that line (${decStrWriter:-an unnamed member}), owns ${decItem%.md}, nor is magic-coordinator above them, so it strikes nothing" >&2
+					set +e ; return 1
+				fi
+				## A drop is put to the line's own confirmer or to a party with rights over it (the human-owner, a tier-admin or tier-owner contact); any other party is refused here, so no readback is opened for nothing.
+				case "$decStrike" in
+					*"(readback "*", confirmed by "*) decStrBy="${decStrike##*', confirmed by '}" ; decStrBy="${decStrBy%% *}" ;;
+					*"(his message slack:"*", by "*) decStrBy="${decStrike##*', by '}" ; decStrBy="${decStrBy%% *}" ;;
+				esac
+				if [ -n "$decWith" ] && [ "$decWith" != "$decStrBy" ] ; then
+					type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+					if ! AgentsToolsPermissionIsHumanOwner "$decWith" && ! AgentsToolsItemDecisionsDecisionPartyDecides "$decWith" "$decStrPath" ; then
+						## A line with no confirmer behind it is struck on the human-owner's confirmation alone, so no other party is asked it.
+						[ -n "$decStrBy" ] || {
+							echo "$MDSC_CMD: ⛔ ERROR: no one confirmed that line, so $decWith neither confirmed it nor holds tier-admin or tier-owner over ${decItem%.md}, and it is asked nothing: such a line is struck on the human-owner's confirmation alone, so put the strike to the human-owner or a contact with those rights" >&2
+							set +e ; return 1 ; }
+						type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+						if [ "$( AgentsToolsSlackIdentitiesSlackIdentityId "$decWith" )" != "$decStrBy" ] ; then
+							echo "$MDSC_CMD: ⛔ ERROR: the line was confirmed by $decStrBy, and $decWith neither confirmed it nor holds tier-admin or tier-owner over ${decItem%.md}, so it is asked nothing: put the strike to $decStrBy, the human-owner, or a contact with those rights" >&2
+							set +e ; return 1
+						fi
+					fi
+				fi
+			fi
+			## A review reads back every unconfirmed line of the item as one list, each with its proposed action, and its answer applies them.
+			if [ -n "$decReview" ] ; then
+				[ -z "$decKind" ] && [ -z "$decText" ] && [ -z "$decStrike" ] && [ -z "$decReadback" ] && [ -n "$decWith" ] \
+					|| { echo "$MDSC_CMD: ⛔ ERROR: --review takes --with <party>, and no --kind, --text, --strike or --readback: it reads back the unconfirmed lines of the item as one list" >&2 ; set +e ; return 1 ; }
+				[ -n "$decPath" ] || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${decItem%.md} in any board state, so nothing was reviewed" >&2 ; set +e ; return 1 ; }
+				if [ "$decWho" != magic-coordinator ] && ! AgentsToolsItemDecisionsMemberListHas "$( AgentsToolsItemDecisionsField "$decPath" owner )" "$decWho" ; then
+					echo "$MDSC_CMD: ⛔ ERROR: $decWho neither owns ${decItem%.md} nor is magic-coordinator, so it reviews nothing on it" >&2
+					set +e ; return 1
+				fi
+				local decRevPlan="${MDAT_DECISIONS_REVIEW_PLAN:-}"
+				## An unconfirmed line: a member kind with no confirmed readback behind it, neither struck nor confirmed.
+				[ -n "$decRevPlan" ] || decRevPlan="$( MDAT_DECISIONS_MARKER="<!-- decisions-of: ${decItem%.md} -->" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsOwn.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsReviewPlan.awk" "$decPath" )"
+				[ -n "$decRevPlan" ] || { printf 'DECISION-REVIEW-NONE %s: no unconfirmed line on its Decisions, so nothing was asked\n' "${decItem%.md}" ; return 0 ; }
+				## The person reads each line as who, what kind, the day and its words; the exact line stays in the plan the answer applies.
+				AgentsToolsItemDecisionsDecisionReadbackOpen "$decWho" "$decItem" review "$( printf '%s\n' "$decRevPlan" | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsReviewList.awk" )" "$decSource" "$decWith" "$decWait" "$decRevPlan" || { set +e ; return 1 ; }
+				return 0
+			fi
+			## A line recorded with a party that decides the item lands at once, that party and the time its provenance; any other party is read back first, and a strike always is.
+			if [ -n "$decWith" ] && [ -n "$decReadback" ] ; then
+				echo "$MDSC_CMD: ⛔ ERROR: --with names the party a decision was made with, and --readback names one already answered, so give one of them; nothing was asked or recorded" >&2
+				set +e ; return 1
+			fi
+			## The line holds 300 bytes. Over that it would be cut inside its own words, so it is refused before either path writes it.
+			local decCapName="--text" decCapText="$decText" decCapBytes
+			[ -z "$decStrike" ] || { decCapName="--reason" ; decCapText="$decReason" ; }
+			decCapBytes="$( AgentsToolsItemDecisionsOneLine "$decCapText" 1000000 | wc -c )" ; decCapBytes="${decCapBytes// /}"
+			if [ "${decCapBytes:-0}" -gt 301 ] ; then
+				echo "$MDSC_CMD: ⛔ ERROR: $decCapName holds $(( decCapBytes - 1 )) bytes and a decision line holds 300, so the line would be cut inside its words. Shorten it to one decision. Nothing was recorded." >&2
+				set +e ; return 1
+			fi
+			## A source that is the human-owner's own Slack message (its author read from the comms cache) records the decision at once with that provenance, and asks him nothing; a strike still goes through its readback.
+			if [ -z "$decReadback" ] && [ -z "$decStrike" ] && [ -n "$decSource" ] ; then
+				local decOwnProvenance=""
+				## The human-owner's own message, or the verdict of the ask named in --source, is his decision: it lands from that, and nothing is read back to him.
+				if decOwnProvenance="$( AgentsToolsItemDecisionsDecisionSourceOwnerMessage "$decSource" )" || decOwnProvenance="$( AgentsToolsItemDecisionsDecisionSourceOwnerVerdict "$decSource" )" ; then
+					AgentsToolsItemDecisionsRewrite "$decItem" "$decRewrite" "$decRewriteFrom" "$decRewriteTo" || { set +e ; return 1 ; }
+					AgentsToolsItemDecisionsAppendTracked "$decWho" "$decItem" "$decKind" "$decText" "$decOwnProvenance" "$decClear" "$decMentions" || { set +e ; return 1 ; }
+					return 0
+				fi
+			fi
+			## A --with line of a deciding party is written here, so it enters the owner-ruling guard below like any other line.
+			if [ -z "$decReadback" ] && [ -z "$decStrike" ] ; then
+				[ -n "$decWith" ] || {
+					echo "$MDSC_CMD: ⛔ ERROR: a decision is recorded with the party it was made with, by --with <party>, or through a readback they already confirmed, by --readback <pending id>" >&2
+					set +e ; return 1 ; }
+				[ -z "$decClear" ] || { echo "$MDSC_CMD: ⛔ ERROR: --clears-blocker is not carried on a line recorded by --with; record the decision, then clear the blocker" >&2 ; set +e ; return 1 ; }
+				## A party that may not decide the item, and an ask the tooling sends again, are read back first, and the readback sends the first up to the human-owner.
+				type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+				if [ -n "${MDAT_DECISIONS_ASK_FIRST:-}" ] || ! { AgentsToolsPermissionIsHumanOwner "$decWith" || { [ -n "$decPath" ] && AgentsToolsItemDecisionsIsParty "$decPath" "$decWith" ; } || AgentsToolsItemDecisionsDecisionPartyDecides "$decWith" "$decPath" ; } ; then
+					AgentsToolsItemDecisionsDecisionReadbackOpen "$decWho" "$decItem" "$decKind" "$( AgentsToolsItemDecisionsOneLine "$decText" 300 )" "$decSource" "$decWith" "$decWait" || { set +e ; return 1 ; }
+					return 0
+				fi
+				decSource="${decSource:+$decSource, }with $decWith at $( date -u +%Y-%m-%dT%H:%MZ )"
+			fi
+			## A strike still asks its readback: the party named by --with confirms the reason before the line is marked.
+			if [ -z "$decReadback" ] && [ -n "$decStrike" ] ; then
+				[ -n "$decWith" ] || {
+					echo "$MDSC_CMD: ⛔ ERROR: a strike is recorded with the party it is put to, by --with <party>, or through a readback they already confirmed, by --readback <pending id>" >&2
+					set +e ; return 1 ; }
+				AgentsToolsItemDecisionsDecisionReadbackOpen "$decWho" "$decItem" strike "$( AgentsToolsItemDecisionsOneLine "$decReason" 300 )" "$decSource" "$decWith" "$decWait" "$decStrike" || { set +e ; return 1 ; }
+				return 0
+			fi
+			## A readback already confirmed is read here, and the line takes its text, its confirmer and its time from it.
+			if [ -n "$decReadback" ] ; then
+				type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include" || { set +e ; return 1 ; }
+				local decRbFile decRbKind="" decRbStatus="" decRbItem="" decRbVerdict="" decRbEdit="" decRbBy="" decRbAt="" decRbUnderstood=""
+				AgentsToolsPendingPathsRecordPathInto decRbFile "$decReadback" || { echo "$MDSC_CMD: ⛔ ERROR: no readback $decReadback in the ask store, so nothing was recorded" >&2 ; set +e ; return 1 ; }
+				IFS=$'\037' read -r decRbKind decRbStatus decRbItem decRbVerdict decRbEdit decRbBy decRbAt decRbUnderstood < <( LC_ALL=C awk '
+					$0 == "---" { dashCount++ ; next ; }
+					dashCount == 1 { colonAt = index( $0, ": " ) ; if ( colonAt > 1 ) { headerField[ substr( $0, 1, colonAt - 1 ) ] = substr( $0, colonAt + 2 ) ; } next ; }
+					## A record asked again keeps one understanding per version under `## Revision <n>`: the latest block is the answered one, so each heading starts the value afresh.
+					dashCount >= 2 && index( $0, "**📥 What I understood**" ) == 1 { understoodOn = 1 ; understoodText = "" ; next ; }
+					understoodOn && $0 ~ /^[ \t]*$/ { if ( understoodText != "" ) { understoodOn = 0 ; } next ; }
+					understoodOn { understoodText = ( understoodText == "" ? $0 : understoodText " " $0 ) ; }
+					END { printf "%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\n", headerField["kind"], headerField["status"], headerField["item"], headerField["verdict"], headerField["verdict-text"], headerField["answered-by"], headerField["resolved-at"], understoodText ; }
+				' "$decRbFile" 2> /dev/null )
+				if [ "$decRbKind" != readback ] || [ "$decRbStatus" != reply-received ] ; then
+					echo "$MDSC_CMD: ⛔ ERROR: $decReadback is no answered readback (kind ${decRbKind:-none}, status ${decRbStatus:-none}), so nothing was recorded" >&2
+					set +e ; return 1
+				fi
+				if [ "${decRbItem%.md}" != "${decItem%.md}" ] ; then
+					echo "$MDSC_CMD: ⛔ ERROR: readback $decReadback is on ${decRbItem:-no item}, not on ${decItem%.md}, so nothing was recorded" >&2
+					set +e ; return 1
+				fi
+				case "$decRbVerdict" in
+					yes)
+						## A strike's readback is about the line, so it confirms the reason given for it.
+						if [ -n "$decStrike" ] ; then
+							[ "$( AgentsToolsItemDecisionsOneLine "$decReason" 300 )" = "$( AgentsToolsItemDecisionsOneLine "$decRbUnderstood" 300 )" ] || {
+								echo "$MDSC_CMD: ⛔ ERROR: the reason differs from what readback $decReadback confirmed, so nothing was struck: confirmed was: $decRbUnderstood" >&2
+								set +e ; return 1 ; }
+						else
+							[ "$( AgentsToolsItemDecisionsOneLine "$decText" 300 )" = "$( AgentsToolsItemDecisionsOneLine "$decRbUnderstood" 300 )" ] || {
+								echo "$MDSC_CMD: ⛔ ERROR: the text differs from what readback $decReadback confirmed, so nothing was recorded: confirmed was: $decRbUnderstood" >&2
+								set +e ; return 1 ; }
+						fi
+					;;
+					edit|correct)
+						[ -n "$decRbEdit" ] || { echo "$MDSC_CMD: ⛔ ERROR: readback $decReadback was edited with no words of the edit, so nothing was recorded" >&2 ; set +e ; return 1 ; }
+						if [ -n "$decStrike" ] ; then decReason="$decRbEdit" ; else decText="$decRbEdit" ; fi
+					;;
+					*)
+						echo "$MDSC_CMD: ⛔ ERROR: readback $decReadback was not confirmed (verdict ${decRbVerdict:-none}), so nothing was recorded" >&2
+						set +e ; return 1
+					;;
+				esac
+				## A strike is confirmed by the line's own confirmer, the human-owner, or a contact at tier-admin or tier-owner.
+				if [ -n "$decStrike" ] ; then
+					type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+					if { [ -z "$decStrBy" ] || [ "${decRbBy:-}" != "$decStrBy" ] ; } && ! AgentsToolsPermissionIsHumanOwner "${decRbBy:-}" && ! AgentsToolsItemDecisionsDecisionAccountDecides "${decRbBy:-}" "${decStrPath:-}" ; then
+						echo "$MDSC_CMD: ⛔ ERROR: readback $decReadback was answered by ${decRbBy:-nobody}, who did not confirm that line${decStrBy:+ ($decStrBy did)}, is not the human-owner, and holds no tier-admin or tier-owner, so nothing was struck: put the strike to ${decStrBy:+$decStrBy, }the human-owner or a contact with those rights" >&2
+						set +e ; return 1
+					fi
+				fi
+				if [ -n "$decPath" ] && grep -q -F -- "(readback $decReadback," "$decPath" 2> /dev/null ; then
+					echo "$MDSC_CMD: ⛔ ERROR: readback $decReadback is already recorded on ${decPath##*/}, so it records nothing twice" >&2
+					set +e ; return 1
+				fi
+				decSource="readback $decReadback, confirmed by ${decRbBy:-unknown} at ${decRbAt:-unknown}${decSource:+, $decSource}"
+			fi
+			## A ruling the human-owner never gave is not a member's to record: text telling a decision by him is recorded only with the message or the ask's verdict it came from.
+			if printf '%s\n' "$decText" | LC_ALL=C awk '{ if ( $0 ~ /(^|[^A-Za-z])([Hh]is|[Hh]er|[Hh]e|[Ss]he|human-owner|the owner)(\047s)?[ \t]+(ruling|rulings|verdict|verdicts|decision|decisions|decided|ruled|said|says|words|answer|answered|order|ordered|wants|wanted|asked|approval|approved)([^A-Za-z]|$)/ ) { ownerHit = 1 ; } ; } END { exit ( ownerHit ? 0 : 1 ) ; }' ; then
+				type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+				local decOwnSourced="" decOwnFirst decOwnChannel="" decOwnRecord
+				! AgentsToolsPermissionIsHumanOwner "${decRbBy:-}" || decOwnSourced="his readback"
+				if [ -z "$decOwnSourced" ] ; then
+					decOwnFirst="${decSource#readback "$decReadback", confirmed by ${decRbBy:-unknown} at ${decRbAt:-unknown}}" ; decOwnFirst="${decOwnFirst#, }"
+					decOwnFirst="${decOwnFirst%%,*}"
+					case "$decOwnFirst" in
+						slack:*:*)
+							decOwnChannel="${decOwnFirst#slack:}" ; decOwnChannel="${decOwnChannel%%:*}"
+							type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+							[ "$decOwnChannel" != "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" ] || decOwnSourced="his message $decOwnFirst"
+						;;
+						'') ;;
+						*)
+							type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include" || { set +e ; return 1 ; }
+							if AgentsToolsPendingPathsRecordPathInto decOwnRecord "$decOwnFirst" \
+								&& [ "$( AgentsToolsItemDecisionsField "$decOwnRecord" status )" = "reply-received" ] ; then
+								! AgentsToolsPermissionIsHumanOwner "$( AgentsToolsItemDecisionsField "$decOwnRecord" answered-by )" || decOwnSourced="his verdict $decOwnFirst"
+							fi
+						;;
+					esac
+				fi
+				[ -n "$decOwnSourced" ] || {
+					echo "$MDSC_CMD: ⛔ ERROR: this text tells a decision by the human-owner, so it is recorded only with the message or the ask's verdict it came from: name that in --source, as <his conversation>:<ts>, with or without a slack: prefix, or the pending id he answered, or record a readback he confirmed. His ruling is not yours to state." >&2
+					set +e ; return 1 ; }
+			fi
+		fi
+		## A strike marks a stored line, so it goes to its own appender and appends no new line.
+		if [ -n "$decStrike" ] ; then
+			AgentsToolsItemDecisionsStrike "$decWho" "$decItem" "$decStrike" "$decReason" "$decSource" || { set +e ; return 1 ; }
+			return 0
+		fi
+		## A dispatch item's line goes on the task it `tracks:` too, one level only.
+		if [ -n "$decRewrite" ] || { [ "$decOp" = "--record-decision" ] && [ -z "$decReadback" ] ; } ; then
+			AgentsToolsItemDecisionsRewrite "$decItem" "$decRewrite" "$decRewriteFrom" "$decRewriteTo" || { set +e ; return 1 ; }
+		fi
+		AgentsToolsItemDecisionsAppendTracked "$decWho" "$decItem" "$decKind" "$decText" "$decSource" "$decClear" "$decMentions" || { set +e ; return 1 ; }
+		return 0
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid operation: $1" >&2
+		set +e ; return 1
+	;;
+
+esac

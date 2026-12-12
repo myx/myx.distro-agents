@@ -14,7 +14,7 @@ set -u
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTemplate="$rigPackage/sh-lib/templates/spawn-brief.document.format.md"
 rigChecker="$rigPackage/sh-lib/comms/AgentsOutputStyleCheck.awk"
-rigHolds="$rigPackage/sh-lib/grants/AgentsTools.PermissionHolds.include"
+rigHolds="$rigPackage/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

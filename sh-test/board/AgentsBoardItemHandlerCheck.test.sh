@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-## Behavioural check on which routine runs a board item's next iteration (sh-lib/board/AgentsTools.BoardItemHandler.include): the table "Next iteration by document type" of magic-team.advance.routine is the one source, and `handler-routine:` chooses only where a type's default would run the wrong iteration, never overriding a gate.
+## Behavioural check on which routine runs a board item's next iteration (sh-lib/board/AgentsTools.BoardItemHandler.decl.include): the table "Next iteration by document type" of magic-team.advance.routine is the one source, and `handler-routine:` chooses only where a type's default would run the wrong iteration, never overriding a gate.
 ## Held: the table read, the default, a handler that handles the type, flagged items that name no routine, a gate never overridden, no row and no type, the board digest, who may set the key and who may run a round, the package's own table, and the board writer taking an investigation.
 ## Offline: a skillset root of this rig, items of this rig; every call through `env -i`.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-for rigInclude in "$rigPackage"/sh-lib/*/AgentsTools.BoardItemHandler.include ; do break ; done
+for rigInclude in "$rigPackage"/sh-lib/*/AgentsTools.BoardItemHandler.decl.include ; do break ; done
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -55,8 +55,8 @@ rigAsk(){ ## fn and arguments -- the output and rc, one line: rc and the output 
 }
 
 echo "-- the table --"
-rigAssert "nine rows, the routine as a file name, - for an action, the gate" "$( rigAsk AgentsToolsBoardTypeTable | sed 's/ /\n/g' | sed -n '1p;2p;4p;7p' | LC_ALL=C tr '\n' ' ' )" "0:approval|-|yes proposal-root|magic-team.proposal.routine.md|yes task|magic-team.verify.routine.md|yes dispatch|-|no "
-rigAssert "the rows count" "$( env -i RIG_INCLUDE="$rigInclude" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash -c '. "$RIG_INCLUDE" ; AgentsToolsBoardTypeTable | LC_ALL=C wc -l' | LC_ALL=C tr -d ' ' )" "9"
+rigAssert "nine rows, the routine as a file name, - for an action, the gate" "$( rigAsk AgentsToolsBoardItemHandlerTypeTable | sed 's/ /\n/g' | sed -n '1p;2p;4p;7p' | LC_ALL=C tr '\n' ' ' )" "0:approval|-|yes proposal-root|magic-team.proposal.routine.md|yes task|magic-team.verify.routine.md|yes dispatch|-|no "
+rigAssert "the rows count" "$( env -i RIG_INCLUDE="$rigInclude" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash -c '. "$RIG_INCLUDE" ; AgentsToolsBoardItemHandlerTypeTable | LC_ALL=C wc -l' | LC_ALL=C tr -d ' ' )" "9"
 
 echo "-- the default --"
 rigItem t1.md task
@@ -159,10 +159,10 @@ rigReal(){ ## fn and arguments -- the function against the package skillset alon
 	env -i RIG_INCLUDE="$rigInclude" HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash -c '. "$RIG_INCLUDE" ; "$@"' rig "$@" 2> /dev/null | LC_ALL=C tr '\t\n' '| '
 }
-rigAssert "the real table lists every running board type, each with a gate column" "$( rigReal AgentsToolsBoardTypeTable | LC_ALL=C tr ' ' '\n' | awk -F'|' 'NF == 3 && ($3 == "yes" || $3 == "no") { hitCount++ ; } END { print (hitCount >= 9) ? "ok" : "short:" hitCount + 0 ; }' )" "ok"
+rigAssert "the real table lists every running board type, each with a gate column" "$( rigReal AgentsToolsBoardItemHandlerTypeTable | LC_ALL=C tr ' ' '\n' | awk -F'|' 'NF == 3 && ($3 == "yes" || $3 == "no") { hitCount++ ; } END { print (hitCount >= 9) ? "ok" : "short:" hitCount + 0 ; }' )" "ok"
 printf '%s\n' '---' 'type: task' 'owner: keeper-rig' '---' '# a task' | rigOwnerBoardPut pending task-20261028T0130Z-rig-real.md
 rigAssert "a task of the real package runs the verify routine at its default" "$( rigReal AgentsToolsBoardItemHandler "$rigStore/board/pending/task-20261028T0130Z-rig-real.md" )" "routine|magic-team.verify.routine.md|default "
-rigAssert "the real skillset knows the routines of the table" "$( for rigName in magic-team.verify.routine magic-team.discuss.routine magic-team.proposal.routine magic-team.interview.routine ; do rigReal AgentsToolsRoutineFileOf "$rigName" ; done | LC_ALL=C tr ' ' '\n' | grep -c 'skillset/magic-team/magic-team/magic-team\.' )" "4"
+rigAssert "the real skillset knows the routines of the table" "$( for rigName in magic-team.verify.routine magic-team.discuss.routine magic-team.proposal.routine magic-team.interview.routine ; do rigReal AgentsToolsBoardItemHandlerRoutineFileOf "$rigName" ; done | LC_ALL=C tr ' ' '\n' | grep -c 'skillset/magic-team/magic-team/magic-team\.' )" "4"
 
 echo "-- the digest shows who holds an item, beside its handler line --"
 rigRecord rig-sess-owner keeper-rig - live

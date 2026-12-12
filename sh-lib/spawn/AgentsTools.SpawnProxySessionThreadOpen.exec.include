@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+			## The session thread root: the session's own post from its template, never a member's message; MAGIC.md has the rest.
+			local rootTitle="$sessionCommentKept"
+			if [ -z "$rootTitle" ] ; then
+				type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+				rootTitle="$( AgentsToolsSpawnedSessionRecords "$sessionId" own 2> /dev/null | sed -n '1p' )" || :
+				type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+				[ -z "$rootTitle" ] || rootTitle="$( AgentsToolsFrontmatterKey "$rootTitle" session-comment )"
+			fi
+			[ -n "$rootTitle" ] || rootTitle="$callerName"
+			local rootTarget="magic-team"
+			[ -z "$workDutyDispatchFile" ] || rootTarget="human-owner"
+			## The frames the session starts on, read from the session where it has them.
+			local rootStack="$routineStackLines"
+			if [ -n "$routineStackLines" ] && [ "$sessionId" != "$MDAT_SPAWN_SESSION_ID" ] ; then
+				type AgentsToolsRoutineStack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.decl.include"
+				rootStack="$( AgentsToolsSessionRoutineStackLines "$sessionId" )" || :
+				rootStack="${rootStack:-$routineStackLines}"
+			fi
+			## A request thread opens the root as a reply in it. Where that fails the cause is said and the thread opens in the old place, never nowhere.
+			local openRequest="$requestThread" openRequestUsed="" openHeaderOp=""
+			## A THREAD ANOTHER OWNS TAKES NO NEW ROOT: an open ask's own thread, or another session's. The root opens in its usual place, and a start alone opens none.
+			local openRequestOwner="" openRequestNone=""
+			if [ -n "$openRequest" ] ; then
+				type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+				type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+				if AgentsToolsPendingPathsThreadOwn "${openRequest%%:*}" "${openRequest#*:}" ; then
+					openRequestOwner="an open question"
+				elif AgentsToolsSpawnedThreadSessionInto openRequestOwner "$openRequest" && [ "$openRequestOwner" != "$sessionId" ] ; then
+					openRequestOwner="session $openRequestOwner"
+				else
+					openRequestOwner=""
+				fi
+				if [ -n "$openRequestOwner" ] && [ "$sessionThreadMode" = "event-track" ] && [ -z "$sessionJoined" ] && [ -z "$workDutyDispatchFile" ] ; then
+					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $openRequest is the thread of $openRequestOwner, so this start, which starts alone, opens no session thread" >&2
+					openRequest="" openRequestNone="true"
+				elif [ -n "$openRequestOwner" ] ; then
+					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $openRequest is the thread of $openRequestOwner, so the session thread opens in $rootTarget" >&2
+					openRequest=""
+				fi
+			fi
+			type AgentsToolsSpawnProxyEventTrack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyEventTrack.decl.include"
+			sessionThread=""
+			if [ -n "$openRequest" ] ; then
+				sessionThread="$(
+					AgentsToolsSpawnProxyEventTrack "$callerName" "$rootTitle" "$spawnStartedBy" "$rootTarget" "$rootStack" "$openRequest"
+				)" || sessionThread=""
+				if [ -z "$sessionThread" ] ; then
+					requestMissed="$openRequest -- the opening post in it failed, and the warning above says why"
+					requestThread=""
+					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: request thread $openRequest not used, so the session thread opens in $rootTarget" >&2
+				else
+					openRequestUsed="true"
+					## One carrier: Slack names the root, so a reply ts is replaced by it in the record and the item.
+					if [ "$sessionThread" != "$openRequest" ] ; then
+						conversationThreads="${conversationThreads/$openRequest/$sessionThread}"
+						requestThread="$sessionThread"
+						echo "$MDSC_CMD: agent-spawn-proxy: request thread $openRequest is a reply, so its root $sessionThread is the thread used" >&2
+					fi
+				fi
+				if [ "$dispatchDocMode" = "create" ] && [ -n "$dispatchItemName" ] && [ "$requestThread" != "$openRequest" ] ; then
+					openHeaderOp="--header:remove:request-thread"
+					[ -z "$requestThread" ] || openHeaderOp="--header:upsert:request-thread:slack:$requestThread"
+										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit running "$dispatchItemName" --from-state:running --context "$opContext" "$openHeaderOp" --log-verb:updated > /dev/null \
+						|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the dispatch item $dispatchItemName still names the request thread $openRequest" >&2
+				fi
+			fi
+			[ -n "$sessionThread" ] || [ -n "$openRequestNone" ] || sessionThread="$(
+				AgentsToolsSpawnProxyEventTrack "$callerName" "$rootTitle" "$spawnStartedBy" "$rootTarget" "$rootStack"
+			)" || sessionThread=""
+			## Recorded at once as the session's, so a member brought in next finds this thread.
+			if [ -n "$sessionThread" ] && { [ -n "$sessionJoined" ] || [ -n "$workDutyDispatchFile" ] || [ -n "$openRequestUsed" ] ; } ; then
+				type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+				AgentsToolsSessionStoreWrite "$sessionId" "$sessionThread" 2> /dev/null \
+					|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the session thread $sessionThread of $sessionId could not be recorded, so a member brought in before this spawn is recorded may open another" >&2
+			fi

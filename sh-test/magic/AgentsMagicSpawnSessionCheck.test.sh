@@ -92,8 +92,8 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigThreadOf(){ ## session -- the thread the store's own reader answers for it, never a path this check predicts
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionStore.include || exit 1
-AgentsSessionThread "$1"' rig "$1"
+		bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionStore.decl.include || exit 1
+AgentsToolsSessionStore "$1"' rig "$1"
 }
 
 ## Posting succeeds, so a spawn is never also blocked on Slack config.
@@ -135,8 +135,8 @@ rigWaitFor "$rigTmp/brief.rig-member-b" || rigRefuse "rig-member-b's own console
 rigAssert "each child reports to the agent-less parent" \
 	"$( grep -l -x -F "reports-to: $rigSessionId" $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) 2>/dev/null | grep -c . )" 2
 rigAssert "and each child's route goes one hop on, to the caller's session and member" \
-	"$( for rigKid in $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) ; do env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include || exit 1 ; AgentsToolsRunRoute "$1"' rig "$rigKid" ; done | LC_ALL=C sort -u )" "rig-caller-session:magic-coordinator"
-## Read by AgentsSessionThread: the store's file first, else the record's session-thread header.
+	"$( for rigKid in $( grep -l -x -F "parent-session-id: $rigSessionId" "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ) ; do env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include || exit 1 ; AgentsToolsRunRoute "$1"' rig "$rigKid" ; done | LC_ALL=C sort -u )" "rig-caller-session:magic-coordinator"
+## Read by AgentsToolsSessionStore: the store's file first, else the record's session-thread header.
 rigAssert "the parent's thread is the caller's, so a child's session-parent is that thread" \
 	"$( rigThreadOf "$rigSessionId" ):$( grep -l -x -F 'parent-thread: CRIG00001:1700000000.000500' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c . )" "CRIG00001:1700000000.000500:2"
 rigParentRecord="$rigWs/.local/agents/spawned/$rigSessionId/$rigSessionId.spawn.md"
@@ -173,7 +173,7 @@ chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.loc
 echo "-- an orphaned parent, a caller gone, and the coordinator's thread: read by the functions themselves --"
 rigFn(){ ## function and its arguments -- run against the rig workspace, the session includes loaded
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include || exit 1 ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.include || exit 1 ; "$@"' rig "$@"
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include || exit 1 ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.decl.include || exit 1 ; "$@"' rig "$@"
 }
 rigRecordAt(){ ## spawn id, lines... -- a spawn record of the rig, by the session store's writer
 	{ printf -- '---\nspawn-id: %s\n' "$1" ; shift ; printf '%s\n' "$@" ; printf -- '---\n\n# rig record\n' ; } | ( rigOwnerSpawnPut "$1" ) || rigRefuse "the spawn record $1 was not written"
@@ -181,11 +181,11 @@ rigRecordAt(){ ## spawn id, lines... -- a spawn record of the rig, by the sessio
 rigRecordAt rig-orphan 'session-id: rig-orphan' 'owner: magic-coordinator' 'agent-less: true' 'children: rig-kid-a rig-kid-b' 'session-thread: CRIG00001:1700000000.000700' 'status: spawn-started'
 rigRecordAt rig-kid-a 'session-id: rig-kid-a' 'owner: rig-member-a' 'status: spawn-succeeded'
 rigRecordAt rig-kid-b 'session-id: rig-kid-b' 'owner: rig-member-b' 'status: spawn-started'
-rigAssert "the agent-less coordinator-owned record is no coordinator thread" "$( rigFn AgentsToolsSpawnParentThread rig-none rig-x ; echo " rc=$?" )" " rc=1"
-rigFn AgentsToolsSpawnSessionParentClose "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ; rigRc=$?
+rigAssert "the agent-less coordinator-owned record is no coordinator thread" "$( rigFn AgentsToolsReviewFlowToolsSpawnParentThread rig-none rig-x ; echo " rc=$?" )" " rc=1"
+rigFn AgentsToolsSpawnSessionParent "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ; rigRc=$?
 rigAssert "an orphaned parent is not closed while a child is open" "$rigRc $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" )" "1 spawn-started"
 rigRecordAt rig-kid-b 'session-id: rig-kid-b' 'owner: rig-member-b' 'status: spawn-failed'
-rigFn AgentsToolsSpawnSessionParentClose "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ; rigRc=$?
+rigFn AgentsToolsSpawnSessionParent "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ; rigRc=$?
 rigAssert "and is closed from its children's outcomes once they have closed, resolved-at stamped" "$rigRc $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" ) $( grep -c '^resolved-at: ' "$rigWs/.local/agents/spawned/rig-orphan/rig-orphan.spawn.md" )" "0 spawn-failed 1"
 rigRecordAt rig-gone-caller 'session-id: rig-gone-caller' 'owner: magic-coordinator' 'status: spawn-succeeded'
 rigRecordAt rig-kid-c 'session-id: rig-kid-c' 'owner: rig-member-a' 'reports-to: rig-gone-caller:magic-coordinator' 'status: spawn-started'
@@ -256,7 +256,7 @@ rigFn AgentsToolsSpawnSessionParentTick "$rigWs/.local/agents/spawned/rig-held/r
 rigAssert "the caller gone: the queue holds, no child is started, and that is said once" \
 	"$rigRc $( sed -n 's/^pending: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ) $( grep -l -x -F 'parent-session-id: rig-held' "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null | grep -c . ) $( sed -n 's/^posted: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" )" \
 	"1 rig-member-a rig-member-b 0 start caller-gone"
-rigAssert "and the parent is not closed while its queue holds" "$( rigFn AgentsToolsSpawnSessionParentClose "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ; echo "rc=$? $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" )" )" "rc=1 spawn-started"
+rigAssert "and the parent is not closed while its queue holds" "$( rigFn AgentsToolsSpawnSessionParent "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" ; echo "rc=$? $( sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/rig-held/rig-held.spawn.md" )" )" "rc=1 spawn-started"
 true & rigDeadPid=$! ; wait "$rigDeadPid" 2>/dev/null
 rigRecordAt rig-dead 'session-id: rig-dead' 'owner: magic-coordinator' 'agent-less: true' 'reports-to: human-owner' 'children: rig-kid-x' 'status: spawn-started'
 rigRecordAt rig-kid-x 'session-id: rig-kid-x' 'owner: rig-member-a' 'reports-to: rig-dead' 'parent-session-id: rig-dead' "host: $( hostname -s 2>/dev/null || echo unknown )" "run-process: $rigDeadPid Thu_Jan__1_00:00:00_2026" 'status: spawn-started'

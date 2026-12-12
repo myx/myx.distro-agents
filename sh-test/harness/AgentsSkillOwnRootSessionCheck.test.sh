@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check that a member's skill loaded in a session recorded as another member says how it gets its own root session
-## (AgentsHarnessToolSkill, sh-lib/harness/AgentsHarnessSkills.include). Held:
+## (AgentsHarnessSkillsSkill, sh-lib/harness/AgentsHarnessSkills.decl.include). Held:
 ##   1. A `skill` LOAD OF rig-member IN A SESSION RECORDED AS magic-coordinator opens with one line naming RootSession and rig-member.
 ##   2. control: the same load in a session recorded as rig-member opens with no such line, so row 1 is the difference of the two names.
 ## Red before the change: the load said nothing, and the member worked on under the recorded name.

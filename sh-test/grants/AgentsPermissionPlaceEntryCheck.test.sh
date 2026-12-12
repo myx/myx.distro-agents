@@ -47,12 +47,12 @@ rigTeaches(){ ## what the declaration must carry, and what it must not
 }
 rigPractice(){ ## the practice every refusal repeats, one line
 	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" ; AgentsToolsPermissionAskPractice' rig 2> /dev/null \
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" ; AgentsToolsPermissionAskPractice' rig 2> /dev/null \
 		| grep -c -F -- '<place>:<relative>/**' || :
 }
 rigEntry(){ ## entry -- "<target>|<place>|<rc>"
 	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDSC_CMD=rig \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" ; permEntryTarget="" ; permEntryPlace="" ; AgentsToolsPermissionEntryPlace "$1" rig-session > /dev/null 2>&1 || { printf "%s|%s|1" "${permEntryTarget:-}" "${permEntryPlace:-}" ; exit 0 ; } ; printf "%s|%s|0" "$permEntryTarget" "$permEntryPlace"' rig "$1" 2> /dev/null
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" ; permEntryTarget="" ; permEntryPlace="" ; AgentsToolsPermissionEntryPlace "$1" rig-session > /dev/null 2>&1 || { printf "%s|%s|1" "${permEntryTarget:-}" "${permEntryPlace:-}" ; exit 0 ; } ; printf "%s|%s|0" "$permEntryTarget" "$permEntryPlace"' rig "$1" 2> /dev/null
 }
 
 echo "-- 1. the declaration teaches the place form --"
@@ -76,7 +76,7 @@ rigAssert "an absolute entry is taken as it is, naming no place" \
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION PLACE ENTRY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
-	echo "  fix:  AgentsHarnessTools.json and sh-lib/grants/AgentsTools.InternOpPermission.include -- never the assertion" >&2
+	echo "  fix:  AgentsHarnessTools.json and sh-lib/grants/AgentsTools.InternOpPermission.exec.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'PERMISSION_PLACE_ENTRY: OK (%d assertions, offline)\n' "$rigPassCount"

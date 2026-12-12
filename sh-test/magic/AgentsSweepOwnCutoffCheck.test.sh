@@ -133,9 +133,9 @@ rm -f "$rigDir/data/inboxes/client-fix2/incoming/$rigNote"
 
 echo "-- --sweep-state-advance --"
 rigState(){ cat "$rigDir/data/inboxes/$1/incoming/$rigNote" 2>/dev/null ; }
-rigWm(){ LC_ALL=C awk -f "$rigPackage/sh-lib/magic/AgentsMagicSweepStateWatermark.awk" < "$rigDir/data/inboxes/$1/incoming/$rigNote" 2>/dev/null ; }
+rigWm(){ LC_ALL=C awk -f "$rigPackage/sh-lib/magic/AgentsToolsMagicSweep.awk" < "$rigDir/data/inboxes/$1/incoming/$rigNote" 2>/dev/null ; }
 ## The member is the operation's own --team-member option: a bare first argument is its own, never the
-## member, since the old positional was retired (AgentsContext.FrontDoor.include, S21.3).
+## member, since the old positional was retired (AgentsContext.FrontDoor.exec.include, S21.3).
 rigNewTeam="$(( rigNow - 500 )).000001"
 rigOwnerData="$rigDir/data" rigOwnerWs="$rigDir/ws" rigOwnerHome="$rigDir/home" rigOwnerMember=magic-coordinator rigOwnerInboxWrite magic-coordinator "$rigNote" -- '---\nlast_swept_ts: %s\nsource-UA-DB-last-swept-ts: 1.0\n---\n\n# sweep-state-note\n\nteam body line\n' "$rigTeamTs"
 rigRun adv1 --sweep-state-advance --team-member magic-coordinator "$rigNewTeam"

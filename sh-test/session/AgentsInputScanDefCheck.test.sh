@@ -148,8 +148,8 @@ rigAssert "7. a scan that failed has no pointer"                                
 echo "-- 7. the pointer of a definition with options is of the view by name, and of the report a scan kept (the function alone) --"
 ## AgentsToolsInputScanDefSeed over a stand-in for the scan: the options' run printed OPTIONS-VIEW, the scan by its name prints NAMES-ONLY-VIEW.
 cat > "$rigTmp/seed-unit.sh" << 'RIG_SEED_UNIT'
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 DistroAgentsTools(){ [ "${RIG_NAMES_RC:-0}" = 0 ] || return 1 ; printf 'NAMES-ONLY-VIEW\n' ; }
 printf '%s\n' "$RIG_RUN_TEXT" > "$RIG_RUN_FILE"
 AgentsToolsInputScanDefSeed "$RIG_LINE" "${RIG_LINE%% *}" keeper-rig "${RIG_SESSION-seed-unit-session}" "$RIG_RUN_FILE"
@@ -168,7 +168,7 @@ rigAssert "and where the scan cannot be read by its name, no pointer is kept"   
 printf 'THE-KEPT-REPORT-OF-A-SESSION\n' > "$rigTmp/seed-kept.txt"
 rigAssert "a scan that printed the reference to its kept report: the sum of that report"             "$( rigSeedUnit 'permission-escalation' "a preview line
 ... KEPT: the whole result, 29 bytes in 1 lines, is in $rigTmp/seed-kept.txt -- all of it is shown above ..." )" "$( rigSumOf "$rigTmp/seed-kept.txt" )"
-## A report that carries the board token counters: the seed's sum leaves them out, as the wait's does (AgentsWaitProbeScan),
+## A report that carries the board token counters: the seed's sum leaves them out, as the wait's does (AgentsToolsMemberWaitChatProbeScan),
 ## so the first --idle-wait compares content, not the counters the harness rewrites at every round.
 {
 	printf 'tokens: in=100 cache-read=10 cache-write=5 out=80\n'

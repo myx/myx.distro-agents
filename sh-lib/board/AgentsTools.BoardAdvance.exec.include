@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.BoardAdvance.exec.include -- routine-advance's own --advance-*
+## operation group (DistroAgentsItems.fn.sh, and --advance-sleep-run of AgentDispatcherTools.fn.sh).
+## Sourced lazily from the arm of the tool file that owns its names (sh-lib/harness/AgentsContext.FrontTable.decl.include).
+## Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
+##
+## The two lock paths resync the board through myx.common git/cloneSync
+## whenever TEAM_DATA_GIT_REMOTE is set, and the acquire path refuses a lock
+## it cannot prove is the actual head's. See MAGIC.md, "The advance lock
+## paths: resync, conflict check, and the unlock order".
+##
+
+## Where an inbox item lives.
+
+## The resync, the conflict check and the head check the lock paths run, shared by every routine lock
+## (AgentsTools.RoutineLock.decl.include): the advance lock's own protocol, made general.
+
+
+case "$1" in
+
+	--advance-to-running|--advance-to-parked)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpAdvanceToState.exec.include"
+		return $?
+	;;
+
+	--advance-batch-outcome)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpAdvanceBatchOutcome.exec.include"
+		return $?
+	;;
+
+	## Fixed 5-loop countdown-then-continue signal. No options.
+	--advance-sleep-run)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpAdvanceSleepRun.exec.include"
+		return $?
+	;;
+
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

@@ -7,10 +7,10 @@ export MDAT_TOOL_TASK_OFF=yes
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigSource="${MDLT_ORIGIN:=$MMDAPP/.local}"
 rigPackage="$rigSource/myx/myx.distro-agents"
-rigInclude="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.InternMcpRequest.include )"
-rigExecute="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.InternMcpRequestExecute.include )"
-rigSecondary="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.InternMcpRequestSecondary.include )"
-rigRegistries="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.RunProcesses.include )"
+rigInclude="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.InternMcpRequest.decl.include )"
+rigExecute="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.InternMcpRequestExecute.decl.include )"
+rigSecondary="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.InternMcpRequestSecondary.decl.include )"
+rigRegistries="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.RunProcesses.decl.include )"
 rigHelper="$rigPackage/sh-test/check-fixtures/rig-processes.include.sh"
 
 rigRefuse(){
@@ -323,7 +323,7 @@ rigAssert "a pid file with no start, as jobs were kept before: nothing is signal
 
 echo "-- the request keeps each process it ends by the one reading the tooling keeps a process by --"
 rigAssert "the include probes no call by its number before it ends a group, both watchdogs are the one function, each handler ends its watchdog only where that has not fired, and a job is kept and read with when it began through AgentsToolsRunProcessesBegan" \
-	"$( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | grep -c -e 'kill -0 "\$mcpCmdPid"' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | LC_ALL=C grep -c -e '^[[:space:]]*AgentsMcpCallWatch "\$mcp[A-Za-z]*" "\$mcpCmdPid" "\$mcpKillFile" 3>&- &$' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | grep -c -x -e '[[:space:]]*if \[ ! -f "\$mcpKillFile" \] ; then' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | grep -c -F '"$mcpJobPid" | AgentsToolsRunProcessesBegan' )" "0 2 3 2"
+	"$( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | grep -c -e 'kill -0 "\$mcpCmdPid"' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | LC_ALL=C grep -c -e '^[[:space:]]*AgentsToolsInternMcpRequestCallWatch "\$mcp[A-Za-z]*" "\$mcpCmdPid" "\$mcpKillFile" 3>&- &$' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | grep -c -x -e '[[:space:]]*if \[ ! -f "\$mcpKillFile" \] ; then' ) $( rigCode "$rigInclude" "$rigExecute" "$rigSecondary" | grep -c -F '"$mcpJobPid" | AgentsToolsRunProcessesBegan' )" "0 2 3 2"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MCP CALL WATCHDOG CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

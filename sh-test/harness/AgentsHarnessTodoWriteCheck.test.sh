@@ -74,11 +74,11 @@ rigCall(){ ## caller, arguments JSON -- one served CheckList call, its result on
 	printf '%s' "$2" | rigEnv "$1" "$BASH" "$rigHarness" --intern-tool CheckList 2>> "$rigTmp/stderr" | rigReplyBare
 }
 
-## One reader of sh-lib/harness/AgentsHarnessBatch.include, run in one of the rig's callers with the two includes it reads: no harness process, its whole output the assertion's.
+## One reader of sh-lib/harness/AgentsHarnessBatch.decl.include, run in one of the rig's callers with the two includes it reads: no harness process, its whole output the assertion's.
 rigReader(){ ## caller, function
 	rigEnv "$1" "$BASH" -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" || exit 1
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include" || exit 1
 		harnessAgent="${MDAT_SPAWN_AGENT:-}"
 		"$1"' rigReader "$2"
 }
@@ -313,8 +313,8 @@ if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CHECKLIST CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2
 	echo "  warn: CheckList does not keep, replace, refuse, read or offer the checklists of a session" >&2
 	echo "        as it is meant to, or one session's list reaches another" >&2
-	echo "  fix:  repair AgentsHarnessToolCheckList in sh-lib/harness/AgentsUniversalHarness.sh, or the floor in" >&2
-	echo "        sh-lib/mcp/AgentsTools.InternMcpRequest.include -- never the assertion" >&2
+	echo "  fix:  repair AgentsHarnessCheckList in sh-lib/harness/AgentsUniversalHarness.sh, or the floor in" >&2
+	echo "        sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'HARNESS_CHECKLIST: OK (%d assertions, offline)\n' "$rigPasses"

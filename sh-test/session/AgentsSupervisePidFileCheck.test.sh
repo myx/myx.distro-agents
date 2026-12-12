@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the two supervisor readings that name a process of a rig (`AgentsToolsSuperviseScan` in AgentsTools.SuperviseScan.include). Both decide from a `control/pid` file, and the file's real shape
+## Behavioural check on the two supervisor readings that name a process of a rig (`AgentsToolsSuperviseScan` in AgentsTools.SuperviseScan.decl.include). Both decide from a `control/pid` file, and the file's real shape
 ## is `<pid> <rest of the line>`: a reader that took the whole line for the number, or that read a file of another shape, would report
 ## nobody. Held, run rather than read, each row with the control that the same rig reports nothing while its process is gone:
 ##   1. `rig-orphan` names a control thread still alive inside a run's own output folder after that run's record closed.
@@ -7,7 +7,7 @@
 ##   3. `control-stuck` names a session's control thread alive past the no-run limit with its log silent and no record of it open.
 ##   4. It is quiet while a record of that session is still open, so a thread with something to watch is not called stuck.
 ##   5. It is quiet for a pid file whose number a later process reused: alive is the pid begun when the file says
-##      (AgentsToolsSessionControlLive), as a session's control pid file is written, `<pid> <start>`.
+##      (AgentsToolsSessionControlStartLive), as a session's control pid file is written, `<pid> <start>`.
 ##   6. It is quiet under a record the writer does not name closed: a record with no status line, and a sandbox with no record.
 ##   7. `rig-orphan` is quiet for a pid file whose number a later process reused, as `control-stuck` already is: with the began word
 ##      replaced by another moment, the same live process names no thread, so the scan reads no row and the close sends no signal.

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check of a call's machinery time in its record (AgentsHarnessContextToolMeta, AgentsHarnessToolRunMsKeep): mach_ms is
+## Behavioural check of a call's machinery time in its record (AgentsHarnessContextToolMeta, AgentsHarnessContextToolRunMsKeep): mach_ms is
 ## the call's whole time less what the call itself ran (a Wait's waiting, a Bash child's run), the measure the pace gate reads. Every
-## tool runs in the subshell of harnessResult="$( ... )" (AgentsHarnessRun.include), so the span a tool keeps must reach the record
+## tool runs in the subshell of harnessResult="$( ... )" (AgentsHarnessRun.decl.include), so the span a tool keeps must reach the record
 ## from that subshell: kept there, the record subtracts it, and reads it once only. A variable alone set in the subshell is lost, and
 ## the call is all machinery (shown here as the control). A tool that keeps nothing is all machinery. Offline: a temp scratch only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
-rigTranscript="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
+rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.decl.include"
+rigTranscript="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 [ -f "$rigLib" ] && [ -f "$rigTranscript" ] || { echo "⛔ ERROR: a library is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessToolMachCheck )" || exit 1
@@ -39,17 +39,17 @@ rigBand(){ ## `<dur> <mach>`, the run kept (ms) -- "subtracted" where mach is du
 }
 
 echo "-- the span a tool keeps from inside its subshell reaches its record --"
-rigAssert "kept by AgentsHarnessToolRunMsKeep in the subshell: the 15 s it ran are not machinery" \
-	"$( rigBand "$( rigMeta 'rigOut="$( AgentsHarnessToolRunMsKeep 15000 ; printf ok )"' )" 15000 )" subtracted
+rigAssert "kept by AgentsHarnessContextToolRunMsKeep in the subshell: the 15 s it ran are not machinery" \
+	"$( rigBand "$( rigMeta 'rigOut="$( AgentsHarnessContextToolRunMsKeep 15000 ; printf ok )"' )" 15000 )" subtracted
 rigAssert "and it is read once: the next call, keeping nothing, is all machinery" \
-	"$( rigMeta 'rigOut="$( AgentsHarnessToolRunMsKeep 15000 ; printf ok )" ; AgentsHarnessContextToolMeta Wait call-0 x "" > /dev/null' | awk '{ print ( $1 == $2 ) ? "all" : "subtracted" ; }' )" all
+	"$( rigMeta 'rigOut="$( AgentsHarnessContextToolRunMsKeep 15000 ; printf ok )" ; AgentsHarnessContextToolMeta Wait call-0 x "" > /dev/null' | awk '{ print ( $1 == $2 ) ? "all" : "subtracted" ; }' )" all
 echo "-- the controls --"
 rigAssert "control: a variable alone set in the subshell is lost, and the call is all machinery" \
 	"$( rigBand "$( rigMeta 'rigOut="$( harnessToolRunMs=15000 ; printf ok )"' )" 15000 )" all
 rigAssert "control: a tool that keeps nothing is all machinery" \
 	"$( rigBand "$( rigMeta ':' )" 15000 )" all
 rigAssert "the Wait and both Bash paths keep their span by it" \
-	"$( grep -c 'AgentsHarnessToolRunMsKeep "\$(( waitWaitedSec \* 1000 ))"' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ):$( grep -c 'AgentsHarnessToolRunMsKeep "\$harnessToolRunMs"' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include" )" "1:2"
+	"$( grep -c 'AgentsHarnessContextToolRunMsKeep "\$(( waitWaitedSec \* 1000 ))"' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include" ):$( grep -c 'AgentsHarnessContextToolRunMsKeep "\$harnessToolRunMs"' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include" )" "1:2"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS TOOL MACH CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

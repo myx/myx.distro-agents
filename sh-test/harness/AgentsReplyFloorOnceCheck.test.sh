@@ -36,7 +36,7 @@ echo "-- 1. a served Read takes the reply floor once --"
 rigWire="$( rigCall 900501 "$rigRead" )"
 rigCall 900502 "$rigRead" "$rigTmp/trace" > /dev/null
 rigAssert "times the reply floor is taken" \
-	"$( LC_ALL=C grep -cE "^\\++[^ ]+ AgentsTranscriptReplyBeside( |$)" "$rigTmp/trace" )" 1
+	"$( LC_ALL=C grep -cE "^\\++[^ ]+ AgentsToolsSessionTranscriptReplyBeside( |$)" "$rigTmp/trace" )" 1
 
 echo "-- 2. the Read answers --"
 rigAssert "the file's text comes back" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:300}" ;; esac )" carried

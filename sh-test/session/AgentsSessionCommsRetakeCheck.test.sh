@@ -29,8 +29,8 @@ rigFixtures="$rigPackage/sh-test/check-fixtures"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] || rigRefuse "the team tooling is not at the origin: $rigTool"
-[ -f "$rigPackage/sh-lib/session/AgentsTools.SessionComms.include" ] || rigRefuse "the comms session include is not at the origin: $rigPackage"
-[ -f "$rigPackage/sh-lib/session/AgentsTools.InternSessionComms.include" ] || rigRefuse "the comms reader is not at the origin: $rigPackage"
+[ -f "$rigPackage/sh-lib/session/AgentsTools.SessionComms.decl.include" ] || rigRefuse "the comms session include is not at the origin: $rigPackage"
+[ -f "$rigPackage/sh-lib/session/AgentsTools.InternSessionComms.exec.include" ] || rigRefuse "the comms reader is not at the origin: $rigPackage"
 . "$rigFixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 ## And the comms threads this check starts, by their logs and their locks, ended before the rig goes.
@@ -48,8 +48,8 @@ rigPath="$rigTmp/bin:$PATH"
 
 ## The bound read from the tree this check runs against, never typed here: a check that carries the value it tests
 ## passes on the day the value changes.
-rigBound="$( MDLT_ORIGIN="$rigOrigin" bash -c '. "$1" || exit 9 ; printf "%s\n" "$agentsSessionCommsLockRetries"' _ "$rigPackage/sh-lib/session/AgentsTools.SessionComms.include" 2> /dev/null )"
-case "$rigBound" in ''|*[!0-9]*) rigRefuse "the retake bound was not read from $rigPackage/sh-lib/session/AgentsTools.SessionComms.include, so this check would test a number it made up" ;; esac
+rigBound="$( MDLT_ORIGIN="$rigOrigin" bash -c '. "$1" || exit 9 ; printf "%s\n" "$agentsSessionCommsLockRetries"' _ "$rigPackage/sh-lib/session/AgentsTools.SessionComms.decl.include" 2> /dev/null )"
+case "$rigBound" in ''|*[!0-9]*) rigRefuse "the retake bound was not read from $rigPackage/sh-lib/session/AgentsTools.SessionComms.decl.include, so this check would test a number it made up" ;; esac
 
 rigPassCount=0
 rigFailCount=0

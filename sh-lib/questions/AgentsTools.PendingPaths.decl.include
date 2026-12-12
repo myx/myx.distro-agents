@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.PendingPaths.decl.include -- where a pending record stands, in every store one lives in, and nothing else: the one reader a
+## thread of a session needs, split from AgentsTools.Authority.decl.include, which carries the authority of an ask and 78 KB of it. A control
+## thread starts by the dozen and restarted lazily, so it reads this file, and the authority only where it asks one. The kept keys
+## of the open records (AgentsToolsPendingPathsKeys) stand here too, for the Wait round that asks them of every post it looks at.
+##
+
+AgentsToolsPendingPaths(){ ## pending id
+	local pathStore
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$1" "<pending-id>" pending-record 2> /dev/null || return 1
+	## A closed record lives in pending/closed/ (retention, T9): the live store first, then the closed one, then the questions store.
+	for pathStore in "${MMDAPP:-/nonexistent}/.local/agents/pending" "${MMDAPP:-/nonexistent}/.local/agents/pending/closed" "${MMDAPP:-/nonexistent}/.local/questions" ; do
+		[ ! -f "$pathStore/$1.md" ] || { printf '%s' "$pathStore/$1.md" ; return 0 ; }
+	done
+	return 1
+}
+
+## The same path, into the named variable: empty, rc 1, where no store holds the id or it is no bare name.
+AgentsToolsPendingPathsRecordPathInto(){ ## variable, pending id
+	local pathStore
+	printf -v "$1" '%s' ""
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include" || return 1
+	AgentsToolsBareName "$2" "<pending-id>" pending-record 2> /dev/null || return 1
+	for pathStore in "${MMDAPP:-/nonexistent}/.local/agents/pending" "${MMDAPP:-/nonexistent}/.local/agents/pending/closed" "${MMDAPP:-/nonexistent}/.local/questions" ; do
+		[ ! -f "$pathStore/$2.md" ] || { printf -v "$1" '%s' "$pathStore/$2.md" ; return 0 ; }
+	done
+	return 1
+}
+
+## THE KEYS OF THE OPEN RECORDS: each `question-ts: ` and `thread-ts: ` line of a record in pending/ itself, and its header's `status: `,
+## `session-id: `, `item: `, `address-to: ` and `collect: ` lines, as `<id><TAB><line>`, kept in pending-keys.kept under a head naming those
+## fields, and read while it is newer than pending/. `has <line>...`: rc 0 where a record holds one, rc 1 where none does. `ids <line>...`:
+## the id of each record holding one, once each, in the order a grep of the store names them. `files <line>...`: the path of each.
+## `values <field>: ...`: each value the records hold for those fields, once each, in the same order.
+AgentsToolsPendingPathsKeys(){ ## has|ids|files|values, line, ...
+	local keysMode="${1:-}" keysList="" keysMark="" keysRc=0 keysHead="stamp:- fields:status,session-id,item,address-to,collect"
+	shift
+	case "$keysMode" in has|ids|files|values) ;; *) return 2 ;; esac
+	[ $# -gt 0 ] && [ -n "${MMDAPP:-}" ] && [ -d "$MMDAPP/.local/agents/pending" ] || { [ "$keysMode" != has ] ; return $? ; }
+	## The kept list: rc 3 where its first line is another, rc 2 where it cannot be read.
+	if [ "$MMDAPP/.local/agents/pending-keys.kept" -nt "$MMDAPP/.local/agents/pending" ] ; then
+		AgentsToolsPendingPathsKeysMatch "$keysMode" "$keysHead" "$MMDAPP/.local/agents/pending-keys.kept" "$@" || keysRc=$?
+		[ "$keysRc" = "3" ] || [ "$keysRc" = "2" ] || return "$keysRc"
+	fi
+	keysMark="$( mktemp "$MMDAPP/.local/agents/pending-keys.kept.XXXXXX" 2> /dev/null )" || :
+	## A header field counts only between a record's first two `---` lines; a ts line counts anywhere in it.
+	keysList="$( LC_ALL=C grep -a -H -E '^(---$|(question|thread)-ts: |(status|session-id|item|address-to|collect): )' "$MMDAPP/.local/agents/pending"/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$MMDAPP/.local/agents/pending/" '
+		index( $0, keysPrefix ) != 1 { next ; }
+		{ keysRest = substr( $0, length( keysPrefix ) + 1 ) ; keysCut = index( keysRest, ".md:" ) ; if ( keysCut < 2 ) next ; keysId = substr( keysRest, 1, keysCut - 1 ) ; keysLine = substr( keysRest, keysCut + 4 ) ; }
+		keysId != keysLast { keysLast = keysId ; keysDashes = 0 ; }
+		keysLine == "---" { keysDashes++ ; next ; }
+		keysDashes == 1 || keysLine ~ /^(question|thread)-ts: / { print keysId "\t" keysLine ; }
+	' )"
+	## Kept only where pending/ is still older than a mark made before the walk, once the list is written: its change is older than the clock's second, and the walk saw it.
+	if [ -n "$keysMark" ] ; then
+		{ printf '%s\n' "$keysHead" ; [ -z "$keysList" ] || printf '%s\n' "$keysList" ; } > "$keysMark.list" 2> /dev/null \
+			&& [ "$keysMark" -nt "$MMDAPP/.local/agents/pending" ] && mv -f "$keysMark.list" "$MMDAPP/.local/agents/pending-keys.kept" 2> /dev/null || :
+		rm -f "$keysMark" "$keysMark.list" 2> /dev/null || :
+	fi
+	{ printf '%s\n' "$keysHead" ; [ -z "$keysList" ] || printf '%s\n' "$keysList" ; } | AgentsToolsPendingPathsKeysMatch "$keysMode" "$keysHead" - "$@"
+}
+
+## THE KEYS OF EVERY RECORD, open or closed: each `question-key: `, `question-ts: `, `revision-ts: `, `thread-ts: `, `address-to: ` and `session-id: ` line of a
+## record in pending/ or pending/closed/, as `<id or closed/id><TAB><line>`, kept in pending-store-keys.kept and read while it is newer than both
+## folders, as AgentsToolsPendingPathsKeys keeps its list. A record enters or leaves either folder only by a rename or a removal there, so their times
+## move with every change of the list. The path of each record holding one of the lines, pending/ first.
+AgentsToolsPendingPathsStoreKeyFiles(){ ## line, ...
+	local qkStore="${MMDAPP:-}/.local/agents/pending" qkList="" qkMark="" qkRc=0 qkHead="stamp:- keys:question-key,question-ts,revision-ts,thread-ts,address-to,session-id"
+	[ -n "${1:-}" ] && [ -n "${MMDAPP:-}" ] && [ -d "$qkStore" ] || return 0
+	if [ "$MMDAPP/.local/agents/pending-store-keys.kept" -nt "$qkStore" ] && [ "$MMDAPP/.local/agents/pending-store-keys.kept" -nt "$qkStore/closed" ] ; then
+		AgentsToolsPendingPathsKeysMatch files "$qkHead" "$MMDAPP/.local/agents/pending-store-keys.kept" "$@" || qkRc=$?
+		[ "$qkRc" = "3" ] || [ "$qkRc" = "2" ] || return "$qkRc"
+	fi
+	qkMark="$( mktemp "$MMDAPP/.local/agents/pending-store-keys.kept.XXXXXX" 2> /dev/null )" || :
+	qkList="$( LC_ALL=C grep -a -H -E '^(question-key|question-ts|revision-ts|thread-ts|address-to|session-id): ' "$qkStore"/*.md "$qkStore"/closed/*.md 2> /dev/null | LC_ALL=C awk -v keysPrefix="$qkStore/" '
+		index( $0, keysPrefix ) == 1 { keysRest = substr( $0, length( keysPrefix ) + 1 ) ; keysCut = index( keysRest, ".md:" ) ; if ( keysCut > 1 ) print substr( keysRest, 1, keysCut - 1 ) "\t" substr( keysRest, keysCut + 4 ) ; }
+	' )"
+	## Kept only where both folders are still older than the mark made before the walk, so the walk saw every change.
+	if [ -n "$qkMark" ] ; then
+		{ printf '%s\n' "$qkHead" ; [ -z "$qkList" ] || printf '%s\n' "$qkList" ; } > "$qkMark.list" 2> /dev/null \
+			&& [ "$qkMark" -nt "$qkStore" ] && [ "$qkMark" -nt "$qkStore/closed" ] && mv -f "$qkMark.list" "$MMDAPP/.local/agents/pending-store-keys.kept" 2> /dev/null || :
+		rm -f "$qkMark" "$qkMark.list" 2> /dev/null || :
+	fi
+	{ printf '%s\n' "$qkHead" ; [ -z "$qkList" ] || printf '%s\n' "$qkList" ; } | AgentsToolsPendingPathsKeysMatch files "$qkHead" - "$@"
+}
+
+## The match over a list of the kept form, its head line then `<id><TAB><line>` a line each, read from the file named, or
+## from stdin for `-`. A first line other than the head given: rc 3, nothing printed. `has`: rc 0 where a line wanted stands,
+## rc 1 where none does. `ids`: the id of each record holding a line wanted, once each, in list order, rc 0; `files`: its path.
+## `values`: each line wanted is a field and its `: `, and each value after it, once each, in list order, rc 0.
+## The lines wanted are compared whole, and go to awk by its environment, so no character of theirs is read as an escape.
+AgentsToolsPendingPathsKeysMatch(){ ## has|ids|files|values, head, file or -, line, ...
+	local -x agentsPendingKeysWant agentsPendingKeysStore="${MMDAPP:-}/.local/agents/pending/"
+	printf -v agentsPendingKeysWant '%s\n' "${@:4}"
+	LC_ALL=C awk -v keysMode="$1" -v keysHead="$2" '
+		BEGIN {
+			keysCount = split( ENVIRON["agentsPendingKeysWant"], keysWantList, "\n" )
+			for ( keysAt = 1 ; keysAt <= keysCount ; keysAt++ ) if ( keysWantList[keysAt] != "" ) keysWanted[keysWantList[keysAt]] = 1
+		}
+		NR == 1 { if ( $0 != keysHead ) { keysStale = 1 ; exit 3 ; } ; next ; }
+		{
+			keysTab = index( $0, "\t" ) ; if ( keysTab < 2 ) next
+			keysId = substr( $0, 1, keysTab - 1 ) ; keysLine = substr( $0, keysTab + 1 )
+			if ( keysMode == "values" ) {
+				keysColon = index( keysLine, ": " ) ; if ( keysColon < 2 ) next
+				keysField = substr( keysLine, 1, keysColon + 1 )
+				if ( ( keysField in keysWanted ) && ! ( keysLine in keysShown ) ) { keysShown[keysLine] = 1 ; print substr( keysLine, length( keysField ) + 1 ) ; }
+				next
+			}
+			if ( ! ( keysLine in keysWanted ) ) next
+			keysFound = 1
+			if ( keysMode != "has" && ! ( keysId in keysShown ) ) { keysShown[keysId] = 1 ; print ( keysMode == "files" ? ENVIRON["agentsPendingKeysStore"] keysId ".md" : keysId ) ; }
+		}
+		END {
+			if ( keysStale || NR == 0 ) exit 3
+			if ( keysMode == "has" ) exit ( keysFound ? 0 : 1 )
+			exit 0
+		}
+	' "$3" 2> /dev/null
+}
+
+## WHETHER <channel>:<ts> IS THE OWN THREAD OF AN OPEN ASK: a record in pending/ posted in that channel that opened the thread, its <to>
+## naming no thread, since one asked into a person's thread leaves it the person's. By the kept keys, then the records they name.
+AgentsToolsPendingPathsThreadOwn(){ ## channel, thread ts -- rc 0 where an open ask owns the thread, rc 1 where none does
+	local ownId ownLine ownChannel ownTo
+	[ -n "$1" ] && [ -n "$2" ] || return 1
+	while IFS= read -r ownId ; do
+		[ -n "$ownId" ] && [ -f "$MMDAPP/.local/agents/pending/$ownId.md" ] || continue
+		ownChannel="" ownTo=""
+		while IFS= read -r ownLine ; do
+			case "$ownLine" in
+				'channel: '*) ownChannel="${ownLine#channel: }" ;;
+				'communication-channel-id: slack:'*) ownTo="${ownLine#communication-channel-id: slack:}" ;;
+				'# '*) break ;;
+			esac
+		done < "$MMDAPP/.local/agents/pending/$ownId.md"
+		[ "$ownChannel" = "$1" ] || continue
+		case "${ownTo#client:}" in *:*|'') continue ;; esac
+		return 0
+	done <<< "$( AgentsToolsPendingPathsKeys ids "thread-ts: $2" "question-ts: $2" )"
+	return 1
+}

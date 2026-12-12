@@ -135,7 +135,7 @@ printf '%s\n' \
 	'myx.distro-agents/sh-test/session/AgentsStopSessionsCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsTranscriptLastToolCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/spawn/AgentsSpawnJoinSessionIdCheck.test.sh|@rework' \
-	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/sessions/recovered-files/myx.distro-agents/sh-lib/session/AgentsTools.ScheduleThread.include|@archive' \
+	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/sessions/recovered-files/myx.distro-agents/sh-lib/session/AgentsTools.ScheduleThread.decl.include|@archive' \
 	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/sessions/recovered-files/myx.distro-agents/sh-test/session/AgentsSpawnBriefFloorCheck.test.sh|@archive' \
 	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/sessions/recovered-files/myx.distro-agents/sh-test/session/AgentsSpawnDataRootCheck.test.sh|@archive' \
 	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/tests-comms/recovered-files/myx.distro-agents/sh-test/comms/AgentsCommsCacheCleanupCheck.test.sh|@archive' \

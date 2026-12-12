@@ -15,8 +15,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigOp="$rigPkg/sh-lib/atlassian/AgentsTools.InternOpAtlassianConfluenceCommentRead.include"
-rigHelper="$rigPkg/sh-lib/atlassian/AgentsTools.AtlassianRequest.include"
+rigOp="$rigPkg/sh-lib/atlassian/AgentsTools.InternOpAtlassianConfluenceCommentRead.exec.include"
+rigHelper="$rigPkg/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 rigJson="$rigPkg/sh-lib/harness/AgentsHarnessJsonField.awk"
 for rigNeed in "$rigOp" "$rigHelper" "$rigJson" ; do
 	[ -f "$rigNeed" ] || { echo "⛔ ERROR: no $rigNeed" >&2 ; exit 1 ; }
@@ -30,7 +30,7 @@ MDSC_CMD='DistroAgentsTools'
 ## The helper is the live one, so its argument checks and its URL encoder are the code under test. The
 ## request itself is faked below it, per path: one fixture per leg, shaped as the v2 API answers.
 . "$rigHelper"
-AgentsToolsAtlassianCall(){ ## member, product, method, path, context, body
+AgentsToolsAtlassianRequest(){ ## member, product, method, path, context, body
 	case "$4" in
 		*/pages/7000000001/footer-comments*) printf '%s' '{"results":[{"id":"8000000001","pageId":"7000000001","status":"current","version":{"authorId":"author-1","createdAt":"2026-11-19T10:00:00.000Z"},"body":{"storage":{"value":"<p>the footer one</p>"}}}]}' ; ;;
 		*/pages/7000000001/inline-comments*) printf '%s' '{"results":[{"id":"8000000011","pageId":"7000000001","status":"current","resolutionStatus":"open","version":{"authorId":"author-1","createdAt":"2026-11-21T09:00:00.000Z"},"body":{"storage":{"value":"<p>the first inline one</p>"}}},{"id":"8000000013","pageId":"7000000001","status":"current","resolutionStatus":"open","version":{"authorId":"author-1","createdAt":"2026-11-21T08:00:00.000Z"},"body":{"storage":{"value":"<p>the second inline one</p>"}}},{"id":"8000000014","pageId":"7000000001","status":"current","resolutionStatus":"resolved","version":{"authorId":"author-1","createdAt":"2026-11-18T08:00:00.000Z"},"body":{"storage":{"value":"<p>one resolved, before the bound</p>"}}}]}' ; ;;

@@ -133,7 +133,7 @@ rigSchedule(){ ## name
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		RIG_SCENARIO="$rigTmp" RIG_TMP="$rigTmp" RIG_FN="$rigTool" \
-		bash -c 'cd "$MMDAPP" && . "$RIG_FN" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" && AgentsToolsScheduleWorkDuty' \
+		bash -c 'cd "$MMDAPP" && . "$RIG_FN" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" && AgentsToolsDispatcherScheduleWorkDuty' \
 	) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" < /dev/null
 	rigQuiet
 	rigConsolesSettle
@@ -232,7 +232,7 @@ rigAssert "the greeting is gated on the day-first mark" "$( printf '%s' "$rigGre
 rigAssert "the greeting is one message of one line" "$( printf '%s' "$rigGreetLine" | grep -c -F 'one message' )" "1"
 
 echo "-- 6. the day the greeting is owed on is the schedule's own zone --"
-## The schedule reads its clock through date(1) with MDAT_SCHEDULE_TIMEZONE, and AgentsToolsScheduleDayFirst
+## The schedule reads its clock through date(1) with MDAT_SCHEDULE_TIMEZONE, and AgentsToolsDispatcherScheduleDayFirst
 ## is the one place that turns that clock into the day a greeting is owed on: `ask` says yes until a
 ## start has opened the day, `record` opens it. Zoned to UTC+3, local 23:00 and local 00:00 are two
 ## days an hour apart, which a host-local or UTC reading would call one.
@@ -248,7 +248,7 @@ rigDayFirst(){ ## verb -- the real function's answer, on the rig's own clock and
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/binclock:$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		RIG_SCENARIO="$rigTmp" RIG_TMP="$rigTmp" RIG_FN="$rigTool" \
-		bash -c 'cd "$MMDAPP" && . "$RIG_FN" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" && AgentsToolsScheduleDayFirst "$1"' rig-day-first "$1" \
+		bash -c 'cd "$MMDAPP" && . "$RIG_FN" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" && AgentsToolsDispatcherScheduleDayFirst "$1"' rig-day-first "$1" \
 	) 2> /dev/null
 }
 rm -f "$rigWs/.local/agents/schedule/day-first"

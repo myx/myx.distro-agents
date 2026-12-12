@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the control thread of a session whose id is the own id of its first run. That is the shape of every session a start
 ## founds: a record that carries `session-id: X` and `spawn-id: X`. The thread reads the runs of its session from the session's kept list of
-## records (AgentsToolsSessionControlRows, sh-lib/session/AgentsTools.InternSessionControl.include). A read that yields no run leaves the id
+## records (AgentsToolsInternSessionControlRows, sh-lib/session/AgentsTools.InternSessionControl.decl.include). A read that yields no run leaves the id
 ## to be taken for the own id of a run, and the thread refuses.
 ## Run rather than read, against a rig workspace built here. The store's owner writes the records. A ps first on PATH lists the rig's own runs.
 ## Stand-in processes have their own pids. A curl beside it only logs, and nothing may call it.

@@ -2,7 +2,7 @@
 ## Behavioural check on three watchdogs of the tooling, each run rather than read: the Bash tool's
 ## (sh-lib/harness/AgentsUniversalHarness.sh, AgentsHarnessToolBash), the MCP client's (sh-lib/harness/AgentsHarnessMcpClient.sh,
 ## AgentsHarnessMcpRun), both where the host has no `timeout` command, and the one of the handback retry
-## (sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include, AgentsToolsSpawnProxyHandbackWarn). Each starts a process,
+## (sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include, AgentsToolsSpawnProxyHandbackMissingHandbackWarn). Each starts a process,
 ## and beside it a watchdog that ends that process at its bound, so a command, a call or a retry that hangs does
 ## not hold its caller. Each watchdog knows its process by its pid, and a pid is a number the system gives again:
 ## at the bound it may name another process. The hook's watchdog is AgentsHarnessHookWatchdogCheck's.
@@ -29,12 +29,12 @@ rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" || exit 1
 rigMcpClient="$rigHere/harness/AgentsHarnessMcpClient.sh"
-rigSpawnInclude="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
+rigSpawnInclude="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigHarness" "$rigMcpClient" "$rigSpawnInclude" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" ; do
+for rigFile in "$rigHarness" "$rigMcpClient" "$rigSpawnInclude" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 rigRealSleep="$( command -v sleep )" || rigRefuse "no sleep on PATH to hand the other waits to"
@@ -178,7 +178,7 @@ rigMcp(){ ## scenario, bound in seconds, seconds the server stays, what the rig'
 		eval "$rigLiftMcpRun"
 		## the stand-ins: the name is a server's, its registration is the rig's one server, and no answer ever comes
 		AgentsHarnessMcpNameOk(){ return 0 ; }
-		AgentsHarnessMcpResolve(){ harnessMcpResCmd="$rigTmp/bin/rigserver" ; harnessMcpResCmdRc=0 ; harnessMcpResArgs=() ; harnessMcpResArgsRc=3 ; harnessMcpResEnvKeys=() ; harnessMcpResEnvVals=() ; harnessMcpResEnvRc=3 ; }
+		AgentsHarnessMcpConfigResolve(){ harnessMcpResCmd="$rigTmp/bin/rigserver" ; harnessMcpResCmdRc=0 ; harnessMcpResArgs=() ; harnessMcpResArgsRc=3 ; harnessMcpResEnvKeys=() ; harnessMcpResEnvVals=() ; harnessMcpResEnvRc=3 ; }
 		AgentsHarnessMcpReply(){ return 1 ; }
 		printf '%s\n' '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"rig","arguments":{}}}' > "$rigDir/mcp.req"
 		mcpRc=0 ; AgentsHarnessMcpRun rigmcp "$2" 3 > "$rigDir/out" 2> "$rigDir/err" || mcpRc=$?
@@ -210,12 +210,12 @@ rigRetry(){ ## scenario, seconds the retry stays, what the rig's process list sa
 		set -- --rig-none
 		. "$rigSpawnInclude" 2> "$rigDir/source.err"
 		## the stand-ins: the session is open, its record and its posts are not this check's
-		AgentsToolsSpawnProxyRetryClosed(){ : ; }
-		AgentsToolsSkillsetRootInto(){ printf -v "$1" '%s/.local/agents/members' "$2" ; }
+		AgentsToolsSpawnProxyHandbackMissing(){ : ; }
+		AgentsToolsMemberWorkspaceRoot(){ printf -v "$1" '%s/.local/agents/members' "$2" ; }
 		AgentsToolsSpawnProxyRunRecord(){ : ; }
-		AgentsToolsSpawnProxySessionNotice(){ printf '%s\n' "$4" >> "$RIG_DIR/notices" ; }
+		AgentsToolsSpawnProxyNotices(){ printf '%s\n' "$4" >> "$RIG_DIR/notices" ; }
 		DistroAgentsTools(){ : ; }
-		AgentsToolsSpawnProxyHandbackWarn "CRIG:1.1" rig-member "$rigDir/run.log" rig-session "" "" --cli rig-cli > "$rigDir/out" 2> "$rigDir/err"
+		AgentsToolsSpawnProxyHandbackMissingHandbackWarn "CRIG:1.1" rig-member "$rigDir/run.log" rig-session "" "" --cli rig-cli > "$rigDir/out" 2> "$rigDir/err"
 	)
 }
 echo "-- 3. the handback retry: a retry that hangs is ended at its bound, the number another process has taken is not --"

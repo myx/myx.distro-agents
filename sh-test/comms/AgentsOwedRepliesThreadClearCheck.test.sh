@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on a reply clearing the owed line of the message it answers, when that message
-## sits INSIDE a thread: sh-lib/slack/AgentsTools.InternOpCommsSlackSend.include hands the clear the ts
+## sits INSIDE a thread: sh-lib/slack/AgentsTools.InternOpCommsSlackSend.exec.include hands the clear the ts
 ## the reply was posted under, never the thread root Slack flattens it to.
 ## Holds:
 ##   1. A REPLY UNDER A MESSAGE INSIDE A THREAD removes that message's own line. Slack answers such a

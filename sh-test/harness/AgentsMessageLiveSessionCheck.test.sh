@@ -10,7 +10,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigMessages="$rigHere/harness/AgentsHarnessMessages.include"
+rigMessages="$rigHere/harness/AgentsHarnessMessages.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -59,8 +59,8 @@ rigLookup(){ ## team member
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 		set -u
 		. "'"$rigMessages"'" 2> /dev/null
-		type AgentsHarnessMessageLiveSessionThread > /dev/null 2>&1 || { printf "%s" "no-such-function" ; exit 0 ; }
-		AgentsHarnessMessageLiveSessionThread "'"$1"'"
+		type AgentsHarnessMessages > /dev/null 2>&1 || { printf "%s" "no-such-function" ; exit 0 ; }
+		AgentsHarnessMessages "'"$1"'"
 	'
 }
 

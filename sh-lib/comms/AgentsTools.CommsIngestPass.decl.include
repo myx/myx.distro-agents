@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.CommsIngestPass.decl.include -- the cadence of the comms source ingest, and the sweep item 12 puts around it.
+##
+## THE SWEEP, in item 12's own order: each due channel source is ingested, then the cache-to-inbox transfer hands over what the ingest
+## wrote, then one commit covers the items the transfer made. It runs on the comms reader, which standing ruling 14 makes the only thing
+## that fetches a source: its call site is AgentsToolsCommsCachePullWatched.
+##
+##   The kept list  $MMDAPP/.local/cache/comms/.ingest-pass/sources.txt, `<member><TAB><target><TAB><folder><TAB><as bot>` a channel source, sorted.
+##                  Rebuilt when the store folder is newer than it, and once an hour whatever the folder says.
+##   A source       a channel folder whose recipe line reads `slack-conversation <target> <member> <as bot>`. Both kinds are sources: one
+##                  read as the member's own account, and one read as the bot, which the pass hands on as `--as-bot`. A folder left out
+##                  would be read once and never again. A thread folder is not a source: the ingest's history read carries its threads.
+##   A source is due its `.state.txt` is newer than its `.ingest.txt`, so a pull brought what the ingest has not read, and its own TTL
+##                  has passed since that ingest (AgentsToolsSourceTtlOf, the one table). A source with no `.ingest.txt` is due at once.
+##   The turn       $MMDAPP/.local/cache/comms/.ingest-pass/turn holds the folder served last, and the next pass starts after it, so a pass
+##                  bounded below the list still reaches every source in turn.
+##
+## Sourced, never run: functions only.
+##
+
+## THE KEPT LIST, REBUILT ONLY WHEN THE STORE'S SHAPE MAY HAVE MOVED: no list at all, the store folder newer than it, or the list over an
+## hour old. A folder whose recipe names no member is left out, and one read as the bot carries that flag in its own column.
+AgentsToolsCommsIngestPassSources(){ ## the list path, the store folder
+	local srcPath="$1" srcStore="$2" srcState srcLine srcTarget srcMember srcBot srcRows="" srcTemp
+	if [ -f "$srcPath" ] && [ ! "$srcStore" -nt "$srcPath" ] ; then
+		[ -z "$( find "$srcPath" -mmin -60 2> /dev/null )" ] || return 0
+	fi
+	for srcState in "$srcStore"/*/.state.txt ; do
+		[ -f "$srcState" ] || continue
+		srcTarget="" srcMember="" srcBot=""
+		while IFS= read -r srcLine ; do
+			case "$srcLine" in
+				slack-conversation\ *)
+					srcLine="${srcLine#slack-conversation }"
+					srcTarget="${srcLine%% *}"
+					srcLine="${srcLine#* }"
+					srcMember="${srcLine%% *}"
+					srcBot="${srcLine##* }"
+				;;
+			esac
+		done < "$srcState"
+		[ -n "$srcMember" ] || continue
+		case "$srcMember" in -*|*[!A-Za-z0-9._-]*) continue ;; esac
+		case "$srcTarget" in ''|*[!A-Za-z0-9._-]*) continue ;; esac
+		srcRows="$srcRows$srcMember"$'\t'"$srcTarget"$'\t'"${srcState%/.state.txt}"$'\t'"$srcBot"$'\n'
+	done
+	srcRows="$( printf '%s' "$srcRows" | LC_ALL=C sort )" || return 1
+	mkdir -p "${srcPath%/*}" 2> /dev/null || return 1
+	srcTemp="$( mktemp "$srcPath.XXXXXX" 2> /dev/null )" || return 1
+	printf '%s\n' "$srcRows" > "$srcTemp" && mv -f "$srcTemp" "$srcPath" 2> /dev/null || { rm -f "$srcTemp" ; return 1 ; }
+	return 0
+}
+
+## ONE INGEST, at most <most> sources served, each one due, starting after the source the last pass served. rc 0 whether or not it served
+## anything; rc 1 a source could not be read, and the pass went on with the rest of its turn.
+## THE PASS TAKES ITS CALLER'S CLOCK, and keeps the moment it ingested each folder (agentsCommsIngestAt_<folder>): the reader's pass came
+## every thirty seconds with a date of its own, and asked stat of every due folder on every pass. A folder this process has not ingested
+## yet is asked of stat once; the moment of an ingest it ran is its own.
+AgentsToolsCommsIngestPass(){ ## most (0 for no bound), the caller's epoch (optional)
+	local passMost="${1:-0}" passKey passDir passList passTurn="" passNow passAt=0 passStep=0 passServed=0 passFailed=0 passStart=0
+	local passLine passMember passTarget passPath passBot passIngest passIngestAt passTtl passRows=() passTab passErr passErrLines passRc
+	case "$passMost" in ''|*[!0-9]*) passMost=0 ;; esac
+	[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: the comms ingest pass needs a workspace" >&2 ; set +e ; return 1 ; }
+	passDir="$MMDAPP/.local/cache/comms/.ingest-pass"
+	passList="$passDir/sources.txt"
+	AgentsToolsCommsIngestPassSources "$passList" "$MMDAPP/.local/cache/comms/slack" || { echo "⛔ ERROR: the ingest pass could not keep its list in $passDir" >&2 ; set +e ; return 1 ; }
+	passTab=$'\t'
+	while IFS= read -r passLine ; do
+		[ -n "$passLine" ] || continue
+		passRows[${#passRows[@]}]="$passLine"
+	done < "$passList"
+	[ "${#passRows[@]}" -gt 0 ] || return 0
+	[ ! -f "$passDir/turn" ] || { IFS= read -r passTurn 2> /dev/null < "$passDir/turn" || passTurn="" ; }
+	passNow="${2:-}"
+	case "$passNow" in ''|*[!0-9]*) passNow="$( date +%s )" ;; esac
+	while [ "$passAt" -lt "${#passRows[@]}" ] ; do
+		passLine="${passRows[$passAt]}"
+		passLine="${passLine#*$passTab}"
+		passLine="${passLine#*$passTab}"
+		passLine="${passLine%%$passTab*}"
+		[ "${passLine##*/}" != "$passTurn" ] || { passStart=$(( passAt + 1 )) ; break ; }
+		passAt=$(( passAt + 1 ))
+	done
+	type AgentsToolsSourceTtl > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include"
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+	while [ "$passStep" -lt "${#passRows[@]}" ] ; do
+		[ "$passMost" -eq 0 ] || [ "$passServed" -lt "$passMost" ] || break
+		passLine="${passRows[$(( ( passStart + passStep ) % ${#passRows[@]} ))]}"
+		passStep=$(( passStep + 1 ))
+		passMember="${passLine%%$passTab*}"
+		passLine="${passLine#*$passTab}"
+		passTarget="${passLine%%$passTab*}"
+		passLine="${passLine#*$passTab}"
+		passPath="${passLine%%$passTab*}"
+		passBot="${passLine#*$passTab}"
+		[ "$passBot" = "true" ] || passBot=""
+		passIngest="$passPath/.ingest.txt"
+		passKey="agentsCommsIngestAt_${passPath##*/}" ; passKey="${passKey//[!A-Za-z0-9_]/_}"
+		if [ -f "$passIngest" ] ; then
+			[ "$passPath/.state.txt" -nt "$passIngest" ] || continue
+			passIngestAt="${!passKey:-}"
+			if [ -z "$passIngestAt" ] ; then
+				AgentsToolsFileMtime passIngestAt "$passIngest" || passIngestAt=""
+			fi
+			case "$passIngestAt" in ''|*[!0-9]*) passIngestAt=0 ;; esac
+			AgentsToolsSourceTtl passTtl "slack:$passTarget"
+			case "$passTtl" in ''|*[!0-9]*) passTtl=15 ;; esac
+			[ $(( passNow - passIngestAt )) -ge "$passTtl" ] || continue
+		fi
+		## THE INGEST RUNS AS A PROCESS OF ITS OWN: sourcing the entry script into this one ends this one where the
+		## caller is the comms reader, whose own command line is that script, so a pass that could not read a source ended the
+		## reader it ran in, once every pass, and the reader's lifetime fell to the gap between starts.
+		passRc=0
+		{ passErrLines="$( type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-comms-ingest --run "$passMember" "$passTarget" ${passBot:+--as-bot} --folder "$passPath" 2>&1 1>&3 3>&- )" || passRc=$? ; } 3>&1
+		[ "$passRc" = 0 ] || passFailed=$(( passFailed + 1 ))
+		## The Slack client's per-call protocol lines reach the reader's log, this pass's stderr, only when the ingest failed; every other line always does.
+		[ -z "$passErrLines" ] || while IFS= read -r passErr ; do
+			case "$passRc:$passErr" in "0:X-Request-Detail: "*|0:ACTING_IDENTITY=*|0:RESPONSE_BODY_STATE=*|0:RESPONSE_BODY=*) ;; *) printf '%s\n' "$passErr" >&2 ;; esac
+		done <<< "$passErrLines"
+		printf -v "$passKey" '%s' "$passNow"
+		printf '%s\n' "${passPath##*/}" > "$passDir/turn" 2> /dev/null || :
+		passServed=$(( passServed + 1 ))
+	done
+	[ "$passFailed" -eq 0 ] || { set +e ; return 1 ; }
+	return 0
+}
+
+## THE SWEEP: the due sources ingested, then the cache-to-inbox transfer for each reader the store names, then one commit.
+AgentsToolsCommsIngestPassSweepPass(){ ## most (0 for no bound), the caller's epoch (optional)
+	local sweepList sweepMember
+	AgentsToolsCommsIngestPass "${1:-0}" "${2:-}" || :
+	type AgentsToolsCommsTransfer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.decl.include"
+	sweepList="$MMDAPP/.local/cache/comms/.transfer/sources.txt"
+	AgentsToolsCommsTransfer "$sweepList" "$MMDAPP/.local/cache/comms/slack" || return 1
+	## A WORKSPACE THAT KEEPS NO TEAM DATA HAS NO INBOX TO HAND INTO: no reader's pass runs, and no write is refused at every sweep. Asked once a sweep.
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	if AgentsToolsTeamDataGateOpen ; then
+		while IFS= read -r sweepMember ; do
+			[ -n "$sweepMember" ] || continue
+			AgentsToolsCommsTransferSlack "$sweepMember" || :
+		done < <( awk -F'\t' 'NF { if (!( $1 in seen )) { seen[$1] = 1 ; print $1 ; } ; }' "$sweepList" 2> /dev/null )
+	fi
+	type AgentsToolsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.Collect.decl.include"
+	AgentsToolsCollectCommit "comms sweep" yes
+	return 0
+}

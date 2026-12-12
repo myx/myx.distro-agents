@@ -8,7 +8,7 @@
 ## Held (epic 20261102-refactorings, S7.26; audit S7.16 item 8): selecting a routine shows its text in the left pane and
 ## then its verdicts, and no failure box opens. Today AgentsManagerScreen.Routines.py:265 calls
 ## `--manager-routine-text <selector> --with-verdict`, and the operation wants `--with-verdict` first
-## (AgentsTools.ManagerRoutine.include:414-421), so the read fails and the screen opens "A read failed".
+## (AgentsTools.ManagerRoutine.exec.include:414-421), so the read fails and the screen opens "A read failed".
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigRefuse(){

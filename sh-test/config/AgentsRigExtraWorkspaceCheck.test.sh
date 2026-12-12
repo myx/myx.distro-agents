@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the two decisions the rig's install warning hangs on (S14.2 of the refactorings epic), run rather
 ## than read: AgentsToolsInstallRigWorkspacePlace and AgentsToolsInstallRigOwnSkillset, both in
-## sh-lib/config/AgentsTools.Install.include.
+## sh-lib/config/AgentsTools.Install.decl.include.
 ##   1. OFF A RIG NOTHING IS THE RIG'S OWN: a registered workspace place and a skillset-shaped target are both refused,
 ##      so the warning stands exactly as it always did.
 ##   2. ON A RIG, A REGISTERED WORKSPACE PLACE IS THE RIG'S OWN: the extra workspace is accepted, and the warning is not reached.
@@ -16,7 +16,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPackage="$rigOrigin/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/config/AgentsTools.Install.include"
+rigInclude="$rigPackage/sh-lib/config/AgentsTools.Install.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

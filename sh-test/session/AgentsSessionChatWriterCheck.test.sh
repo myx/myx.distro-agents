@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## AgentsSessionChatWriterCheck -- an append to a session chat file goes through the workspace's one chat writer thread where
-## it is on, and falls back to the locked direct append where no thread answers (AgentsTools.SessionChatWriter.include,
-## AgentsToolsSessionChatAppend in AgentsTools.SessionChat.include; epic S5.8).
+## it is on, and falls back to the locked direct append where no thread answers (AgentsTools.SessionChatWriter.decl.include,
+## AgentsToolsSessionChatAppend in AgentsTools.SessionChat.decl.include; epic S5.8).
 ## Guards: with the thread serving, an append answers the block's number and the block stands in the file and its index, with
 ## no request file left; two appends from two processes at once both land, with the numbers 2 and 3 between them; a body of
 ## several lines arrives whole; with the switch off the thread is not asked; with the thread gone and its operation absent
@@ -35,9 +35,9 @@ rigServe(){
 	(
 		cd "$rigTmp" || exit 1
 		MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" ; export MMDAPP MDLT_ORIGIN
-		. "$rigLib/session/AgentsTools.SessionChat.include" || exit 1
-		. "$rigLib/session/AgentsTools.SessionChatWriter.include" || exit 1
-		AgentsToolsInternSessionChatWriter --run
+		. "$rigLib/session/AgentsTools.SessionChat.decl.include" || exit 1
+		. "$rigLib/session/AgentsTools.SessionChatWriter.decl.include" || exit 1
+		AgentsToolsSessionChatWriter --run
 	) > /dev/null 2>&1 &
 	rigPids="$rigPids $!"
 	rigProcNote $!
@@ -49,7 +49,7 @@ rigServe(){
 rigAppend(){ ## switch (on|off), from, body
 	(
 		MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_CHAT_WRITER="$1" ; export MMDAPP MDLT_ORIGIN MDAT_SESSION_CHAT_WRITER
-		. "$rigLib/session/AgentsTools.SessionChat.include" || exit 1
+		. "$rigLib/session/AgentsTools.SessionChat.decl.include" || exit 1
 		printf '%s' "$3" | AgentsToolsSessionChatAppend rig-s "$2" rig-b - - own
 	) 2> /dev/null
 }
@@ -92,7 +92,7 @@ rigAssert "nothing landed twice: six blocks"                   "$( wc -l < "$rig
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SESSION CHAT WRITER CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  warn: appends to a session chat file contend on its lock, a second lost a try, or an append through the thread is lost or doubled" >&2
-	echo "  fix:  AgentsToolsSessionChatWriterAppend and its handler in sh-lib/session/AgentsTools.SessionChatWriter.include, the front in AgentsTools.SessionChat.include" >&2
+	echo "  fix:  AgentsToolsSessionChatWriterAppend and its handler in sh-lib/session/AgentsTools.SessionChatWriter.decl.include, the front in AgentsTools.SessionChat.decl.include" >&2
 	exit 1
 fi
 echo "SESSION_CHAT_WRITER: OK ($rigPass assertions, offline)"

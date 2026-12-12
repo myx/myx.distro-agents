@@ -18,7 +18,7 @@ for rigArg in "$@" ; do
 		https://*) rigUrl="$rigArg" ;;
 		ts=*) rigAskTs="${rigArg#ts=}" ;;
 		limit=*) rigAskLimit="${rigArg#limit=}" ;;
-		## a form value travels in its own file, never argv (AgentsTools.InternOpSlackCall.include)
+		## a form value travels in its own file, never argv (AgentsTools.InternOpSlackCall.exec.include)
 		ts@*) rigAskTs="$( cat "${rigArg#ts@}" 2> /dev/null )" ;;
 		limit@*) rigAskLimit="$( cat "${rigArg#limit@}" 2> /dev/null )" ;;
 		channel@*) rigChannel="$( cat "${rigArg#channel@}" 2> /dev/null )" ;;

@@ -7,7 +7,7 @@ set -u
 ## The include's own dispatcher references $1 at the top level; the function under test
 ## is a plain function, so the unbound-reference guard is off while it is sourced.
 set +u
-rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include"
+rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include"
 [ -f "$rigInc" ] || { echo "⛔ ERROR: no $rigInc" >&2 ; exit 1 ; }
 
 scratch="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsTrelloEnvTokenCheck.XXXXXX" )" || { echo "⛔ ERROR: mktemp failed under the workspace's own temp folder" >&2 ; exit 1 ; }
@@ -23,7 +23,7 @@ check(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; pass=$((pass+1))
 ## THE SCOPE'S SEAM IS THE SETTINGS WRAPPER (same move as the email and Telegram checks): the credential resolver asks
 ## `AgentsToolsConfigOption`, which no longer calls the dispatcher, so a stub on the dispatcher never sees the read.
 AgentsToolsConfigOption(){ echo "scope-read should not run" >&2 ; return 1 ; }
-AgentsToolsAssertBareName(){ return 0 ; }
+AgentsToolsBareName(){ return 0 ; }
 AgentsToolsCommsOwnSideCheck(){ return 0 ; }
 ## curl is stubbed to record the header it is handed and succeed, so the credential
 ## branch is the only thing under test -- never the network.
@@ -38,7 +38,7 @@ unset TRELLO_KEY TRELLO_TOKEN
 TRELLO_KEY="env-key-ENV"
 TRELLO_TOKEN="env-token-ENV"
 capturedHeader=""
-AgentsToolsCommsTrelloCheck routine-test 2>"$errFile"
+AgentsToolsMemberCommsTrello routine-test 2>"$errFile"
 rc=$?
 check "the environment's key and token are used, before any scope read" "$rc" "0"
 case "$capturedHeader" in
@@ -53,7 +53,7 @@ check "the request header carries the environment's token" "$htok" "0"
 unset TRELLO_KEY TRELLO_TOKEN
 capturedHeader=""
 : > "$errFile"
-AgentsToolsCommsTrelloCheck routine-test 2>"$errFile"
+AgentsToolsMemberCommsTrello routine-test 2>"$errFile"
 rc=$?
 check "with no environment credential it falls back to the scope" "$rc" "1"
 if grep -q 'scope-read should not run' "$errFile" ; then reached=0 ; else reached=1 ; fi

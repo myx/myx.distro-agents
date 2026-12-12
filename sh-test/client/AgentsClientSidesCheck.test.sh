@@ -6,7 +6,7 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
-rigSlackInclude="$( grep -l '^AgentsToolsSlackSideNote()' "$rigHere"/*/*.include )"
+rigSlackInclude="$( grep -l '^AgentsToolsCommsSlackSideNote()' "$rigHere"/*/*.include )"
 rigTargetInclude="$( grep -l '^DistroAgentsToolsResolveTarget()' "$rigHere"/*/*.include )"
 ## The one-way hint: a --client- operation names its --member- twin, a client: marker says it goes.
 rigHint="this addressee alias is only usable in"
@@ -262,10 +262,10 @@ rigAssert "and not by the client's operation itself: its session is refused in o
 rigRun --slack-read --team-member client-acme CACME00001 --oldest 1
 rigAssert "a --magic-comms-* operation given a client is our own side, as for any other member: the conversation is looked for in our own Slack, by our team's bot, and nothing the client holds is used" "$( rigTokens conversations.history )$( rigTheirs )" "rig-bot-token-HERE 0"
 rigPre=( MDAT_COMMS_OP=--slack-resolve-ids )
-rigFnOut="$( rigFn AgentsToolsSlackSideNote client-acme )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsSlackSideNote client-acme )" ; rigFnRc=$?
 rigAssert "and where it is not found there, what the error says of the side names magic-coordinator's own way to the other organisation" "$rigFnOut" " -- this call is on our own organisation's side, where client-acme has no Slack settings of its own: what it holds is the other organisation's, read in a --client-* operation, which magic-coordinator runs with --client-operation-run, or for a client:<addressee> address"
 rigPre=()
-rigFnOut="$( rigFn AgentsToolsSlackSideNote client-acme )" ; rigFnRc=$?
+rigFnOut="$( rigFn AgentsToolsCommsSlackSideNote client-acme )" ; rigFnRc=$?
 rigAssert "control: in every other operation it says the side as it did" "$rigFnOut" " -- this call is on our own organisation's side, where client-acme has no Slack settings of its own: what it holds is the other organisation's, read in a --client-* operation or for a client:<addressee> address"
 rigRun --slack-read --team-member keeper-here magic-team --oldest 1 ; rigRc=$?
 rigAssert "control: the coordinator acting as a member that is no client stays in our own Slack" "$rigRc $( rigTokens conversations.history )" "0 rig-user-token-KHERE "
@@ -464,12 +464,12 @@ rigAssert "its record is kept here and says the three workspaces of the run as a
 
 echo "-- 9. static: the side is said in one place, and the settings are read by it --"
 rigAssert "the side is set where a --client-* operation is dispatched, once" "$( grep -c -F -e '--client-*) local -x MDAT_COMMS_SIDE=client MDAT_COMMS_OP="$1" ;;' "$rigTool" || : )" 1
-rigAssert "a --member- Slack operation says our own side itself, once, whatever it was called under" "$( grep -c -F -e 'local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""' "$rigHere"/*/AgentsTools.MemberCommsSlack.include || : )" 1
-rigAssert "the two questions every reader of a member's own settings asks are defined once, in the include of the side" "$( grep -l -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' "$rigHere"/*/*.include | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' ) $( awk '/^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/*.include "$rigHere"/*/*.sh )" "AgentsTools.CommsSide.include  2"
+rigAssert "a --member- Slack operation says our own side itself, once, whatever it was called under" "$( grep -c -F -e 'local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""' "$rigHere"/*/AgentsTools.MemberCommsSlack.decl.include || : )" 1
+rigAssert "the two questions every reader of a member's own settings asks are defined once, in the include of the side" "$( grep -l -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' "$rigHere"/*/*.include | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' ) $( awk '/^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/*.include "$rigHere"/*/*.sh )" "AgentsTools.CommsSide.decl.include  2"
 rigAssert "every file of the package that reads a member's own Slack user token by the member's name asks the first of them" "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/client/AgentsClientSidesTokenReaders.awk" "$rigHere"/*/*.include )" ""
 rigAssert "control: the same search does find files that read it" "$( LC_ALL=C grep -l -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN' "$rigHere"/*/*.include | awk 'END { print ( NR >= 5 ) ? "found" : "blind" ; }' )" found
-[ -f "$( printf '%s' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include )" ] || rigRefuse "no one spawn proxy include to read"
-rigAssert "the spawn proxy has no arm of its own for a client-* member" "$( awk '! /^[[:space:]]*#/ && index( $0, "client-*)" ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include )" 0
+[ -f "$( printf '%s' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.exec.include )" ] || rigRefuse "no one spawn proxy include to read"
+rigAssert "the spawn proxy has no arm of its own for a client-* member" "$( awk '! /^[[:space:]]*#/ && index( $0, "client-*)" ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.exec.include )" 0
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CLIENT SIDES CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

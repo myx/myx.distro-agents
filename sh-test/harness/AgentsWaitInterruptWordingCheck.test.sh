@@ -15,8 +15,8 @@ set -u
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigTest="$rigOrigin/myx/myx.distro-agents/sh-test"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-rigWait="$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
-rigAsk="$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include"
+rigWait="$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
+rigAsk="$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.decl.include"
 [ -f "$rigWait" ] && [ -f "$rigAsk" ] || rigRefuse "the harness includes are not at the origin"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitInterruptWordingCheck )" || exit 1

@@ -3,7 +3,7 @@
 ## session has not, and one with no receipt, are untouched. Informational only: no state move. Offline, its own fixture.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-hsInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.HandbackStamp.include"
+hsInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.HandbackStamp.decl.include"
 [ -f "$hsInclude" ] || { echo "⛔ ERROR: the stamp include is not at the origin" >&2 ; exit 1 ; }
 hsRoot="$( mktemp -d "$MMDAPP/.local/temp/AgentsHandbackStampCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$hsRoot" 2> /dev/null || :' EXIT
@@ -22,7 +22,7 @@ hsItem(){ ## item name, session-or-empty -- a running item, written by the board
 hsItem task-20261127T0200Z-handed-back.md 11111111-1111-4111-8111-111111111111
 hsItem task-20261127T0200Z-still-running.md 22222222-2222-4222-8222-222222222222
 hsItem task-20261127T0201Z-no-receipt.md
-hsOut="$( MMDAPP="$hsRoot" MDAT_DATA_ROOT="$hsData" MDAT_WORKSPACE_MODE=team-rig MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$hsInclude"'" ; AgentsToolsHandbackStampRun' 2> /dev/null )"
+hsOut="$( MMDAPP="$hsRoot" MDAT_DATA_ROOT="$hsData" MDAT_WORKSPACE_MODE=team-rig MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$hsInclude"'" ; AgentsToolsHandbackStamp' 2> /dev/null )"
 hsPasses=0 hsFails=0
 hsAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; hsPasses=$(( hsPasses + 1 ))

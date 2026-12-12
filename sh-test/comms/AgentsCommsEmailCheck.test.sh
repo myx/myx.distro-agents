@@ -11,7 +11,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/email/AgentsTools.CommsEmail.include" ] || rigRefuse "the email driver is not at the origin this workspace resolves"
+[ -f "$rigHere/email/AgentsTools.CommsEmail.decl.include" ] || rigRefuse "the email driver is not at the origin this workspace resolves"
 
 rigPassCount=0
 rigFailCount=0
@@ -26,7 +26,7 @@ rigAssert(){ ## what is asserted, got, want
 ## The abstraction first, then its declared-name resolver is overridden to the rows the pure
 ## ordering core orders, so no distro index and no network are needed. The driver sources the
 ## abstraction itself, so it is loaded once here and the driver's own guard is then a no-op.
-. "$rigHere/comms/AgentsTools.CommsChannel.include"
+. "$rigHere/comms/AgentsTools.CommsChannel.decl.include"
 
 rigDeclaredRows='orders	slack	CORDERS01
 orders	email	orders@rig.invalid
@@ -41,7 +41,7 @@ rigMailArgs=""
 rigMailStdin=""
 DistroAgentsTools(){ rigMailArgs="$*" ; rigMailStdin="$( cat )" ; return 0 ; }
 
-. "$rigHere/email/AgentsTools.CommsEmail.include"
+. "$rigHere/email/AgentsTools.CommsEmail.decl.include"
 
 echo "-- an email channel resolves to its bare address --"
 rigAssert "an email id" "$( AgentsToolsCommsEmailResolveAddress 'email:rig@rig.invalid' )" "rig@rig.invalid"

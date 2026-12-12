@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on `AgentsToolsWorkspaceByName` (sh-lib/member/AgentsTools.MemberWorkspace.include): a workspace
+## Behavioural check on `AgentsToolsMemberWorkspaceByName` (sh-lib/member/AgentsTools.MemberWorkspace.decl.include): a workspace
 ## name resolves to one path, and the machine's two lists naming that path are no ambiguity.
 ##
 ## Measured on the live rig at 04:31 +0200 (W2, item task-20261125T1823Z): `--spawn-settings-workspace ws-myx-devops`
@@ -13,7 +13,7 @@
 ## Offline: a HOME and workspaces of this check's own under its temp tree, no socket opened.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigInclude="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
+rigInclude="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -45,7 +45,7 @@ rigWhere(){ ## the text -- whether the refusal names where it looked
 }
 rigResolve(){ ## name -- rc in rigRc, the resolver's own answer in rigOut (stdout and stderr together)
 	rigOut="$( HOME="$rigHome" MMDAPP="$rigTmp/ws-here" MDLT_ORIGIN="${MDLT_ORIGIN:-}" \
-		bash -c '. "$1" 2> /dev/null ; AgentsToolsWorkspaceByName "$2" 2>&1' _ "$rigInclude" "$1" )"
+		bash -c '. "$1" 2> /dev/null ; AgentsToolsMemberWorkspaceByName "$2" 2>&1' _ "$rigInclude" "$1" )"
 	rigRc=$?
 }
 

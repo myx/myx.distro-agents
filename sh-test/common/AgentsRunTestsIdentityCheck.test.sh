@@ -53,7 +53,7 @@ cat > "$rigTests/RigEnv.test.sh" <<'RIGTINY'
 env | LC_ALL=C grep -E '^(MDAT_[A-Z_]*|harness[A-Za-z]*|CLAUDE_CODE_SESSION_ID)=' > "$RIG_SHARED/found.$RIG_HOW"
 echo "RIG_TINY: OK"
 RIGTINY
-## What a spawn hands the session it starts (AgentsTools.InternOpAgentSpawnProxy.include, and the console it runs),
+## What a spawn hands the session it starts (AgentsTools.InternOpAgentSpawnProxy.exec.include, and the console it runs),
 ## as the calling session holds it, every value this rig's own; and one variable of each family no tooling knows.
 rigHanded=( MDAT_SPAWN_SESSION_ID=rig-live-spawn MDAT_SPAWN_AGENT=rig-live-member MDAT_SPAWN_CALLER_WAITS=false
 	MDAT_SPAWN_LAUNCH_MARKER="$rigLive/sessions/rig-live-spawn/launch" MDAT_SPAWN_SANDBOX_ROOT="$rigLive/spawned/rig-live-session"

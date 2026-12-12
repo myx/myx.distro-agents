@@ -21,9 +21,9 @@ mkdir -p "$rigTmp/skills" "$rigTmp/real/linked-member" "$rigTmp/skills/member-a"
 ( cd "$rigTmp/skills" && ln -s ../real/linked-member member-c ) || exit 1
 rigReal="$( cd "$rigTmp" && pwd -P )"
 rigSet(){ ## trace file or empty
-	env MDAT_SKILLSET_ROOT="$rigTmp/skills" bash -c '. "$1/sh-lib/client/AgentsTools.ClientAccessRoots.include" || exit 9
+	env MDAT_SKILLSET_ROOT="$rigTmp/skills" bash -c '. "$1/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include" || exit 9
 		[ -z "$2" ] || { PS4="+ " ; set -x ; }
-		AgentsToolsClientAccessRootsMembers readable' rig "$rigPkg" "${1:-}" 2> "${1:-/dev/null}"
+		AgentsToolsClientAccessRoots readable' rig "$rigPkg" "${1:-}" 2> "${1:-/dev/null}"
 }
 
 echo "-- 1. the readable set --"

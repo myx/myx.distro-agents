@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the variables block of a work-duty dispatch (AgentsToolsWorkDutyDispatchVariables, AgentsTools.WorkDutyDispatch.include).
+## Behavioural check on the variables block of a work-duty dispatch (AgentsToolsWorkDutyDispatchVariables, AgentsTools.WorkDutyDispatch.decl.include).
 ## The dispatch is the task of the run, and a rewind of a duty rebuilds from it, so it holds no scan text: a scan taken at the start would stay
 ## in every later cycle, ahead of the current one. It names the one file that holds the current scan: the tooling brings it current at the start of
 ## every cycle, and its first line says when it was taken. Held:
@@ -16,7 +16,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigTest="$rigOrigin/myx/myx.distro-agents/sh-test"
-rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.include"
+rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -88,7 +88,7 @@ rigAssert "a run with a sandbox: the line names input-scan.md in the run's own f
 rigAssert "and not the file the spawner handed in"                                      "$( rigHolds "$rigTmp/at.out" "$rigTmp/big.md" )" 0
 rigAssert "and not input/ itself, where the spawner puts no scan of the run"            "$( rigHolds "$rigTmp/at.out" "$rigTmp/sandbox/input/input-scan.md" )" 0
 ## The place is the spawner's to choose, so the two lines of it this block follows are held as they stand: the folder it fills, and the id it hands in.
-rigSpawner="$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
+rigSpawner="$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
 rigAssert "the spawner fills that folder, and hands this block the id that names it"  "$( grep -c -F -- 'local sandboxInput="$sandboxRoot/input/$MDAT_SPAWN_SESSION_ID"' "$rigSpawner" || : ):$( grep -c -F -- 'AgentsToolsWorkDutyDispatchVariables "$sessionId" "$MDAT_SPAWN_SESSION_ID" ' "$rigSpawner" || : )" 1:1
 
 echo "-- 7. the scan as the end of a cycle's input, and the first input of a started duty --"
@@ -96,7 +96,7 @@ rigBlock(){ ## scan file, the byte bound ('' for the include's own)
 	( export MMDAPP="$rigTmp" MDLT_ORIGIN="$rigOrigin"
 		. "$rigInclude"
 		[ -z "${2:-}" ] || agentsDutyScanInlineBytes="$2"
-		AgentsToolsWorkDutyScanBlock "$1" )
+		AgentsToolsWorkDutyDispatch "$1" )
 }
 { printf '# Work duty input scan: magic-coordinator, taken 2026-12-01 04:05 +0200\n' ; rigAt=1 ; while [ "$rigAt" -le 19 ] ; do printf 'RIG-BLOCK-LINE-%02d 123456789\n' "$rigAt" ; rigAt=$(( rigAt + 1 )) ; done ; } > "$rigTmp/block.md"
 rigBlock "$rigTmp/block.md" > "$rigTmp/block.whole"

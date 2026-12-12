@@ -19,7 +19,7 @@ rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPackage="$rigOrigin/myx/myx.distro-agents"
 rigTrello="$rigPackage/sh-scripts/DistroAgentsTrello.fn.sh"
 rigSession="$rigPackage/sh-scripts/DistroAgentsSession.fn.sh"
-rigInclude="$rigPackage/sh-lib/member/AgentsTools.ActingMember.include"
+rigInclude="$rigPackage/sh-lib/member/AgentsTools.ActingMember.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

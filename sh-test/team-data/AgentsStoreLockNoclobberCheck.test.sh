@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check that the store lock's take gives the caller its own noclobber setting back, on every path it can
-## return by. The subject is AgentsToolsTeamDataStoreLockTake (AgentsTools.TeamDataStoreLock.include).
+## return by. The subject is AgentsToolsTeamDataStoreLockTake (AgentsTools.TeamDataStoreLock.decl.include).
 ## Held: a free lock taken by a caller with no -C leaves -C off; a free lock taken by a caller that set -C leaves it on;
 ## a lock that already names the caller's own process leaves -C off for a caller with no -C, and leaves that caller's
 ## lock in place; and the same re-entrant take by a caller that set -C leaves it on.
@@ -15,7 +15,7 @@ rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
+rigInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
 [ -f "$rigInclude" ] || rigRefuse "the store lock include is not at $rigInclude"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsStoreLockNoclobberCheck )" || exit 1

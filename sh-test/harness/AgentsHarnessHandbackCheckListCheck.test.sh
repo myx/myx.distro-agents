@@ -52,7 +52,7 @@ rigScene(){ ## scenario directory name
 	RIG_CURL_LOG="$rigScenarioDir/curl.log"
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
-	## The session's own record: its checklist is kept in the folder that holds it (AgentsHarnessCheckListPlace).
+	## The session's own record: its checklist is kept in the folder that holds it (AgentsHarnessBatch).
 	printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: none\nsession-thread: %s\nowner: %s\nreports-to: none\n---\n' "$rigCurrent" "$rigMember" \
 		> "$rigScenarioDir/ws/.local/agents/spawned/child-folder/rig-child-id.spawn.md"
 	rigList="$rigScenarioDir/ws/.local/agents/spawned/child-folder/$rigMember.checklist.md"

@@ -146,7 +146,7 @@ rigAsk(){ ## record file
 		. "$1" 2> /dev/null
 		askWord="$( AgentsToolsRunRecordedSupervisor "$2" )"
 		printf "%s rc=%s" "$askWord" "$?"
-	' rig-ask "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" "$1" 2>> "$rigTmp/ask.err" )
+	' rig-ask "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" "$1" 2>> "$rigTmp/ask.err" )
 }
 rigRunKept(){ [ -n "$( rigHeader "$rigRecord" run-process )" ] ; }
 rigRunNames(){ [ "$( rigHeader "$rigRecord" run-process )" = "$1" ] ; } ## `<pid> <start>`
@@ -326,7 +326,7 @@ rigUnit raced "host: $rigHost" > /dev/null
 		return "$awkRc"
 	}
 	MDAT_SPAWN_SANDBOX_ROOT="$RIG_TMP/unit" MDAT_SPAWN_SESSION_ID=raced AgentsToolsSpawnProxyRunRecord "$$"
-' rig-raced "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include" 2>> "$rigTmp/ask.err" )
+' rig-raced "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include" "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" 2>> "$rigTmp/ask.err" )
 rigAssert "control: the close was put in place while the launch wrote, once" "$( [ -e "$rigTmp/unit/raced.once" ] && printf once || printf never )" "once"
 rigAssert "the record keeps that close, and names the process the launch kept" "$( rigHeader "$rigTmp/unit/raced.spawn.md" status ) $( rigNames "$rigTmp/unit/raced.spawn.md" run-process )" "spawn-ended-without-close 1"
 

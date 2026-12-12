@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on Slack's date format wherever the tooling itself writes a date or a
 ## time into text it sends to Slack, and where it reads such text back: the one helper
-## (sh-lib/slack/AgentsSlackDate.awk, AgentsToolsSlackDateToken in AgentsTools.SlackDate.include)
+## (sh-lib/slack/AgentsSlackDate.awk, AgentsToolsSlackDate in AgentsTools.SlackDate.decl.include)
 ## gives `<!date^<epoch>^<token string>|<the same moment as UTC text>>` for every moment form
 ## this tree carries, in each style, and nothing for what it cannot read; a range is two
 ## tokens; a renderer that escapes its values sends the helper's own token unescaped and no
@@ -112,9 +112,9 @@ rigAssert "a token string of the caller's own, with a style's fallback" \
 
 echo "-- the shell wrapper is the same helper --"
 set -- --rig-none
-. "$rigLib/slack/AgentsTools.SlackDate.include"
-rigAssert "AgentsToolsSlackDateToken prints the helper's token" "$( AgentsToolsSlackDateToken '2026-10-09 09:02 +0300' date-time )" "$( rigToken '2026-10-09 09:02 +0300' date-time )"
-rigKept="$( AgentsToolsSlackDateToken 'not a moment' date-time )" || rigKept="kept as it was"
+. "$rigLib/slack/AgentsTools.SlackDate.decl.include"
+rigAssert "AgentsToolsSlackDate prints the helper's token" "$( AgentsToolsSlackDate '2026-10-09 09:02 +0300' date-time )" "$( rigToken '2026-10-09 09:02 +0300' date-time )"
+rigKept="$( AgentsToolsSlackDate 'not a moment' date-time )" || rigKept="kept as it was"
 rigAssert "it returns 1 and prints nothing for what it cannot read, so a caller keeps its text" "$rigKept" "kept as it was"
 
 ## ---------------------------------------------------------------------------
@@ -219,14 +219,14 @@ mkdir -p "$rigTmp/skills/magic-tester"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/skills/magic-tester/magic-tester.basic.md"
 MDSC_CMD=rig
 unset MDAT_SKILLSET_ROOT
-. "$rigLib"/*/AgentsTools.EventTrackPost.include
+. "$rigLib"/*/AgentsTools.EventTrackPost.decl.include
 rigRenderWs="$rigTmp/render-ws"
 mkdir -p "$rigRenderWs/.local/.agents"
 rigRender(){ ## kind, out dir, lines file, name=value...
 	local renderKind="$1" renderDir="$2" renderFrom="$3"
 	shift 3
 	rm -rf "$renderDir" ; mkdir -p "$renderDir"
-	MMDAPP="$rigRenderWs" AgentsEventTrackPostRender "$renderKind" magic-tester abcdef01-2345-4000-8000-000000000001 "$renderDir" "$renderFrom" "$@"
+	MMDAPP="$rigRenderWs" AgentsToolsEventTrackPost "$renderKind" magic-tester abcdef01-2345-4000-8000-000000000001 "$renderDir" "$renderFrom" "$@"
 }
 ## Every `<!date` a post holds, and how many of them are whole tokens of the helper's shape.
 rigTokens(){ ## files...

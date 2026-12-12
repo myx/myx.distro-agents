@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on --commit-pending against temp git stores and temp bare remotes only, never the real team data.
 ## Any caller commits, the console and a spawned member alike: the operation carries no owner, and the commit names the caller it ran as.
-## Guards: sh-lib/team-data/AgentsTools.TeamDataCommitPending.include, sh-lib/harness/AgentsContext.FrontTable.include, sh-lib/team-data/AgentsTools.TeamDataBound.include
+## Guards: sh-lib/team-data/AgentsTools.TeamDataCommitPending.decl.include, sh-lib/harness/AgentsContext.FrontTable.decl.include, sh-lib/team-data/AgentsTools.TeamDataBound.decl.include
 ## The gating case is shaped like the real store: its own repository root, nested in plain folders, origin equal to TEAM_DATA_GIT_REMOTE, added, changed and deleted paths pending, two commits ahead of origin. The sync case is two clones of one bare remote, as two workspaces.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -350,7 +350,7 @@ printf 'local added\n' > "$rigTmp/sync-here/added.md"
 git -C "$rigTmp/sync-here" add -A && git -C "$rigTmp/sync-here" commit -q -m "local added edit"
 ( cd "$rigTmp/ws" && MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/sync-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=rig-push MDAT_WORKSPACE_MODE=team-rig bash -c '
 	DistroAgentsTools(){ bash "'"$rigFn"'" "$@" ; }
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	AgentsToolsTeamDataPushIfAhead rig-close' ) > "$rigTmp/p1.out" 2> "$rigTmp/p1.err"
 rigAssert "the close push settles the conflict and origin's branch is the local head" "$( git --git-dir="$rigSyncBare" rev-parse "refs/heads/$rigSyncBranch" ):$( rigHolds "$rigTmp/p1.err" 'team-data pushed' )" "$( git -C "$rigTmp/sync-here" rev-parse HEAD ):yes"
 rigAssert "no marker is committed, no merge is open, both versions stand in the one file, and no side file exists" \

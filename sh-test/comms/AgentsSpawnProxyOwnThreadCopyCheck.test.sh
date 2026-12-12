@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural and structural check on the delivered-copy guard for the spawn proxy (S12.15,
-## AgentsToolsSessionChatDeliverCopy): a send into the thread of the session it serves is that session's own,
+## AgentsToolsSessionChatCopiesDeliverCopy): a send into the thread of the session it serves is that session's own,
 ## never copied back as `delivered`. The proxy makes such sends from its own shell, so the proxy carries the
-## session's id and thread in its environment (AgentsTools.InternOpAgentSpawnProxy.include), and a send into the
+## session's id and thread in its environment (AgentsTools.InternOpAgentSpawnProxy.exec.include), and a send into the
 ## session's own thread is seen as that session's own. Held:
 ##   1. a session notice with no session word leaves a `delivered` copy (red before);
 ##   2. the proxy's own session word stops that copy;
@@ -14,7 +14,7 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigFixtures="$rigTest/check-fixtures"
-rigProxy="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
+rigProxy="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
 
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigProxy" ] || rigRefuse "the spawn proxy include is not at the origin this workspace resolves: $rigProxy"
@@ -43,7 +43,7 @@ rigNotice(){ ## extra NAME=value words (empty for before)
 	( cd "$rigWs" && env -i PATH="$rigTmp/bin:/usr/bin:/bin" HOME="$rigTmp" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MYXROOT="${MYXROOT:-/usr/local/share/myx.common}" \
 		MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_SPAWN_SESSION_ID=proxy-run-id MDAT_SPAWN_AGENT=keeper-rig \
 		${1:+MDAT_SESSION_ID="$rigSession" MDAT_SESSION_THREAD="$rigThread"} \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" ; AgentsToolsSpawnProxySessionNotice "$1" keeper-rig "" handback-missing' rig "$rigThread" ) > /dev/null 2>&1
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" ; AgentsToolsSpawnProxyNotices "$1" keeper-rig "" handback-missing' rig "$rigThread" ) > /dev/null 2>&1
 }
 
 echo "-- the own thread is never a delivered copy --"

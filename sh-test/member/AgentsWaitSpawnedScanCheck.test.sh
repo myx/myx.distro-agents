@@ -95,7 +95,7 @@ for rigN in $( seq 1 50 ) ; do
 	printf -- '---\nrun-process: 1 x\nroutine: keeper-rig.plain.routine.md\n---\n' > "$rigSpawned/rig-other-$( printf '%02d' "$rigN" )/$rigSession.spawn.md"
 done
 ## The children index a workspace keeps, rebuilt and marked complete by its owner: without the mark every caller greps every record.
-( . "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.ChildrenIndex.include" && AgentsToolsChildrenIndexRepair "$rigWs" ) || rigRefuse "the children index of the rig could not be rebuilt"
+( . "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.ChildrenIndex.decl.include" && AgentsToolsChildrenIndex "$rigWs" ) || rigRefuse "the children index of the rig could not be rebuilt"
 ## An ask record whose session is another: the one thing the ask branch's folder read is guarded by. The guard reads it under
 ## the wait's own workspace.
 printf -- '---\ntype: ask\nsession-id: %s\n---\n\n# Rig ask of another session\n' "$rigOther" > "$rigWs/.local/agents/pending/ask-rig-Q1.md"

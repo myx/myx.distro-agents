@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the plain agent's start and its batch (team-design items 14 and 15, AgentsTools.OpSpawnPlainAgent.include):
+## Behavioural check on the plain agent's start and its batch (team-design items 14 and 15, AgentsTools.OpSpawnPlainAgent.exec.include):
 ## one dispatch goes to a model with no member, and its answer alone comes back as the call's output. Held:
 ##   1. a call prints the model's answer, its thinking cut, and the record of plain-agent calls gains one line
 ##   1a. the run is a session of its own: it leaves one run record, of the plain-agent kind, ended well, which the console lists

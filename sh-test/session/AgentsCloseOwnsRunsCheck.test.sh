@@ -12,8 +12,8 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
-rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
-rigHarnessWait="$rigPkg/sh-lib/harness/AgentsHarnessWait.include"
+rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+rigHarnessWait="$rigPkg/sh-lib/harness/AgentsHarnessWait.decl.include"
 rigMatch="$rigPkg/sh-lib/questions/AgentsDismissalMatch.awk"
 rigMatcher="$rigPkg/sh-lib/harness/AgentsHarnessWaitDismissed.awk"
 rigFixture="$rigPkg/sh-test/check-fixtures/harness-ask-check.curl.stub.sh"
@@ -104,7 +104,7 @@ rigHarnessDismissedBy(){ ## spawn id
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/data" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SPAWN_SESSION_ID="$1" RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" \
-		bash -c '. "$1" ; . "$2" ; AgentsHarnessDismissedBy' rig "$rigPkg/sh-lib/harness/AgentsHarnessSpawn.include" "$rigHarnessWait" 2> /dev/null || printf 'none'
+		bash -c '. "$1" ; . "$2" ; AgentsHarnessDismissedBy' rig "$rigPkg/sh-lib/harness/AgentsHarnessSpawn.decl.include" "$rigHarnessWait" 2> /dev/null || printf 'none'
 }
 ## What a waiting run's own floor gives it: the chat file read from the pointer that run already holds, as its
 ## Wait renders it, through the one matcher a harness reads a DISMISSED with.
@@ -116,7 +116,7 @@ rigWaitSays(){ ## session id, spawn id, member -- DISMISSED where that run's flo
 			. "$1"
 			{ printf "WAIT-RESULT: RECEIVED\n" ; AgentsToolsSessionChatFloor "$2" "$3" ; } > "$4"
 			dismissalMember="$3" LC_ALL=C awk -f "$5" -f "$6" "$4" > /dev/null && printf "DISMISSED" || printf "no"
-		' rig "$rigPkg/sh-lib/session/AgentsTools.SessionChat.include" "$1" "$3" "$rigTmp/floor.$$" "$rigMatch" "$rigMatcher" 2> /dev/null || printf 'error'
+		' rig "$rigPkg/sh-lib/session/AgentsTools.SessionChat.decl.include" "$1" "$3" "$rigTmp/floor.$$" "$rigMatch" "$rigMatcher" 2> /dev/null || printf 'error'
 }
 
 ## The participant's own Wait, started as its CLI starts it: default mode, and its session thread named as a source of

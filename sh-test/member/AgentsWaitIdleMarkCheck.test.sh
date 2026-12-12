@@ -10,7 +10,7 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWait.include" ] || rigRefuse "the Wait include is not at the origin"
+[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWait.decl.include" ] || rigRefuse "the Wait include is not at the origin"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitIdleMarkCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -33,7 +33,7 @@ rigWait(){ ## mark line (empty: no mark), the sources of the wait, the run's own
 	[ -z "${3:-}" ] || printf '%s\n' "$3" > "${rigMark%/*}/keeper-x.checklist.md"
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID=rig-run MDAT_SPAWN_AGENT=keeper-x \
-		bash -c '. "$1" ; . "$2" ; AgentsWaitActivityIdle "$3"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.include" "$rigPkg/sh-lib/wait/AgentsTools.MemberWait.include" "$2" > /dev/null 2>&1
+		bash -c '. "$1" ; . "$2" ; AgentsToolsMemberWaitActivityIdle "$3"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" "$rigPkg/sh-lib/wait/AgentsTools.MemberWait.decl.include" "$2" > /dev/null 2>&1
 	[ -f "$rigMark" ] || { echo "no mark" ; return 0 ; }
 	awk '{ w = $0 ; sub(/^[^ ]* [^ ]* /, "", w) ; print $1 " " w ; }' "$rigMark"
 }

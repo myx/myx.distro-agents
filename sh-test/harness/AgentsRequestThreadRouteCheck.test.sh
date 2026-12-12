@@ -15,7 +15,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigPackage/sh-lib/harness/AgentsHarnessReports.include" ] && [ -f "$rigPackage/sh-lib/harness/AgentsHarnessMessages.include" ] && [ -f "$rigPackage/sh-lib/harness/AgentsHarnessAsk.include" ] || rigRefuse "the harness includes are not at the origin this run resolves"
+[ -f "$rigPackage/sh-lib/harness/AgentsHarnessReports.decl.include" ] && [ -f "$rigPackage/sh-lib/harness/AgentsHarnessMessages.decl.include" ] && [ -f "$rigPackage/sh-lib/harness/AgentsHarnessAsk.decl.include" ] || rigRefuse "the harness includes are not at the origin this run resolves"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRequestThreadRouteCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -63,22 +63,22 @@ harnessCurrentName=session-current ; harnessParentName=session-parent
 DRIVER
 cat > "$rigTmp/drive-route.sh" <<'DRIVER'
 . "$RIG_PREFIX"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.decl.include"
 routeTo="" ; routeAddress=""
 AgentsHarnessReportRoute session-parent "" ; printf 'rc=%s to=[%s] address=[%s]\n' "$?" "$routeTo" "$routeAddress"
 DRIVER
 cat > "$rigTmp/drive-report.sh" <<'DRIVER'
 . "$RIG_PREFIX"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.decl.include"
 AgentsHarnessToolSendMessage(){ printf '%s|%s\n' "$1" "$4" >> "$RIG_SCENARIO/sends" ; printf 'Sent to %s.\n' "$1" ; }
 AgentsHarnessToolReportFindings "" "a subject of the rig" "the findings of the rig" "the evidence of the rig" "high" "" ""
 DRIVER
 cat > "$rigTmp/drive-ask.sh" <<'DRIVER'
 . "$RIG_PREFIX"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
 AgentsHarnessToolSendMessage(){ printf '%s|%s\n' "$1" "$4" >> "$RIG_SCENARIO/sends" ; printf 'CORRECTION: the rig stops the question here.\n' ; }
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.decl.include"
 ## The level is argument 26 (AgentsToolsAskLevelCheck), which a question of his must carry; `ruling` is a rule question's.
 AgentsHarnessAsk "" "a question of the rig" "" "" "false" "" "" magic-coordinator "" question "" "" "" "" "" "" "" "" "" "" "" "" "" "" "" ruling
 DRIVER
@@ -97,7 +97,7 @@ cat > /dev/null
 exit 0
 STUB
 chmod +x "$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-for rigCopy in session/AgentsTools.SessionPause.include member/AgentsTools.OwedReplies.include comms/AgentsTools.SessionThreads.include ; do
+for rigCopy in session/AgentsTools.SessionPause.decl.include member/AgentsTools.OwedReplies.decl.include comms/AgentsTools.SessionThreads.decl.include ; do
 	cp "$rigPackage/sh-lib/$rigCopy" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/$rigCopy" || rigRefuse "the include $rigCopy is not at the origin this run resolves"
 done
 
@@ -232,7 +232,7 @@ rigCalls="$rigTmp/calls"
 rigOwedFile="$rigTmp/send/.local/agents/schedule/owed/keeper-rig"
 rigSend(){ ## request threads (may be empty)
 	: > "$rigCalls"
-	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/send" MDLT_ORIGIN="$rigTmp/origin" RIG_CALLS="$rigCalls" RIG_SRC="$rigPackage/sh-lib/harness/AgentsHarnessMessages.include" RIG_SCRATCH="$rigTmp/scratch" ${1:+"MDAT_CONVERSATION_THREADS=$1" "MDAT_SESSION_THREAD=$1"} \
+	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/send" MDLT_ORIGIN="$rigTmp/origin" RIG_CALLS="$rigCalls" RIG_SRC="$rigPackage/sh-lib/harness/AgentsHarnessMessages.decl.include" RIG_SCRATCH="$rigTmp/scratch" ${1:+"MDAT_CONVERSATION_THREADS=$1" "MDAT_SESSION_THREAD=$1"} \
 		bash "$rigTmp/drive-send.sh" > "$rigTmp/send.out" 2>&1
 }
 rigSendTarget(){ sed -n 's/.*--slack-send-message --team-member keeper-rig \([^ ]*\).*/\1/p' "$rigCalls" | sed -n 1p ; }

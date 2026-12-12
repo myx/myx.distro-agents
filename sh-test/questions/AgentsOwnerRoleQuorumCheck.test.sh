@@ -24,32 +24,32 @@ mkdir -p "$rigWs/.local/.agents"
 
 ## Each call runs in a shell of its own, as the tool resolves its origin in one.
 rigMembers(){ ## -- the role's members, one a line
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.include" ; AgentsToolsOwnerRoleMembers' _ "$rigHere" 2> /dev/null
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.decl.include" ; AgentsToolsOwnerRoleMembers' _ "$rigHere" 2> /dev/null
 }
 rigRule(){ ## kind -- the quorum rule of that kind
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.include" ; AgentsToolsOwnerQuorumRule "$2"' _ "$rigHere" "$1" 2> /dev/null
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.decl.include" ; AgentsToolsOwnerQuorumRule "$2"' _ "$rigHere" "$1" 2> /dev/null
 }
 rigDecide(){ ## rule, members (one a line), votes (one a line) -- APPROVED/DENIED/OPEN
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.include" ; AgentsToolsOwnerQuorumDecide "$2" "$3" "$4"' _ "$rigHere" "$1" "$2" "$3" 2> /dev/null
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.decl.include" ; AgentsToolsOwnerQuorumDecide "$2" "$3" "$4"' _ "$rigHere" "$1" "$2" "$3" 2> /dev/null
 }
 ## The same two calls again, keeping the status each returned and what each said on stderr, so a
 ## refusal is told from a quiet fallback to `first`.
 rigRuleRc(){ ## kind -- the status the rule reader returned
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.include" ; AgentsToolsOwnerQuorumRule "$2"' _ "$rigHere" "$1" > /dev/null 2>&1
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.decl.include" ; AgentsToolsOwnerQuorumRule "$2"' _ "$rigHere" "$1" > /dev/null 2>&1
 	printf '%s' "$?"
 }
 rigRuleErr(){ ## kind -- what the rule reader said on stderr
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.include" ; AgentsToolsOwnerQuorumRule "$2"' _ "$rigHere" "$1" 2>&1 > /dev/null
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.decl.include" ; AgentsToolsOwnerQuorumRule "$2"' _ "$rigHere" "$1" 2>&1 > /dev/null
 }
 rigDecideRc(){ ## rule, members, votes -- the status the decider returned
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.include" ; AgentsToolsOwnerQuorumDecide "$2" "$3" "$4"' _ "$rigHere" "$1" "$2" "$3" > /dev/null 2>&1
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.decl.include" ; AgentsToolsOwnerQuorumDecide "$2" "$3" "$4"' _ "$rigHere" "$1" "$2" "$3" > /dev/null 2>&1
 	printf '%s' "$?"
 }
 rigDecideErr(){ ## rule, members, votes -- what the decider said on stderr
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.include" ; AgentsToolsOwnerQuorumDecide "$2" "$3" "$4"' _ "$rigHere" "$1" "$2" "$3" 2>&1 > /dev/null
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.decl.include" ; AgentsToolsOwnerQuorumDecide "$2" "$3" "$4"' _ "$rigHere" "$1" "$2" "$3" 2>&1 > /dev/null
 }
 rigSpec(){ ## config key -- the owner setup's own text for it
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/config/AgentsTools.OwnerSetupOptionSpec.include" ; AgentsToolsOwnerSetupOptionSpec "$2"' _ "$rigHere" "$1" 2> /dev/null
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/config/AgentsTools.OwnerSetupOptionSpec.decl.include" ; AgentsToolsOwnerSetupOptionSpec "$2"' _ "$rigHere" "$1" 2> /dev/null
 }
 rigSet(){ ## key=value lines -- rewritten whole into the magic-team scope
 	printf '%s\n' "$@" > "$rigWs/.local/.agents/magic-team.agent.env"

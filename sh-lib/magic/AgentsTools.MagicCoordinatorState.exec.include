@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.MagicCoordinatorState.exec.include -- the operations of the
+## coordinator's state note (the note whose file name keeps "heartbeat-state-and-lock": the
+## document of its standing directives and its lock), and two operations that are about the whole
+## team: the configuration check and the test report. Sourced lazily from the
+## dispatcher's arm for these names via the standard $MDLT_ORIGIN-based path. Not
+## standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
+##
+
+case "$1" in
+
+	--spawn-prompt)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpSpawnPrompt.exec.include"
+	;;
+
+	--config-check)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpConfigCheck.exec.include"
+	;;
+
+	--state-note-lock-acquire)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpStateNoteLockAcquire.exec.include"
+	;;
+
+
+	--intern-op-state-note-upsert)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpStateNoteUpsert.exec.include"
+	;;
+
+	--state-note-read)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpStateNoteRead.exec.include"
+	;;
+
+	--send-report)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpSendReport.exec.include"
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

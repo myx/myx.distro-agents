@@ -130,7 +130,7 @@ rigCommitPaths(){ ## result name, context, path...
 			MDSC_CMD=DistroAgentsTools MDAT_TEAM_DATA_COMMIT_THREAD=off \
 			RIG_GIT_LOG="$rigBin/git.log" RIG_REAL_GIT="$rigRealGit" RIG_GIT_STORE="$rigData" \
 			RIG_GIT_REFUSE="${rigGitRefuse:-0}" RIG_GIT_FAIL_FIRST="${rigGitFailFirst:-0}" RIG_GIT_COUNT="$rigBin/gitfail.count" \
-			bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include" ; AgentsToolsTeamDataCommitPaths "$@"' rigcp "$cpContext" "$@"
+			bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataCommitPaths "$@"' rigcp "$cpContext" "$@"
 	) > "$rigTmp/$cpName.out" 2>&1 < /dev/null
 	printf '%s' "$?" > "$rigTmp/$cpName.rc"
 }
@@ -145,9 +145,9 @@ rigItemUpsert(){ ## result name, item name, body file
 			RIG_GIT_LOG="$rigBin/git.log" RIG_REAL_GIT="$rigRealGit" RIG_GIT_STORE="$rigData" \
 			RIG_GIT_REFUSE="${rigGitRefuse:-0}" RIG_GIT_FAIL_FIRST="${rigGitFailFirst:-0}" RIG_GIT_COUNT="$rigBin/gitfail.count" \
 			bash -c 'rigUp(){
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
-					AgentsToolsItemUpsert rig-member --from-board backlog "$1" --from-file "$2" --context rig
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include"
+					AgentsToolsInternOpItemUpsert rig-member --from-board backlog "$1" --from-file "$2" --context rig
 				}
 				rigUp "$@"' rigup "$upItem" "$upBody"
 	) > "$rigTmp/$upName.out" 2>&1 < /dev/null
@@ -301,7 +301,7 @@ rigLogBound(){ ## log path -- missing, or rc= with the bound function's own stat
 		env -i HOME="$rigTmp/home" PATH="$rigBin:/usr/bin:/bin:/usr/sbin:/sbin" \
 			MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" \
 			bash -c '
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include" 2> /dev/null || { echo missing ; exit 0 ; }
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include" 2> /dev/null || { echo missing ; exit 0 ; }
 				type AgentsToolsThreadLogBound > /dev/null 2>&1 || { echo missing ; exit 0 ; }
 				AgentsToolsThreadLogBound "$1" ; echo "rc=$?"
 			' rigbound "$1"

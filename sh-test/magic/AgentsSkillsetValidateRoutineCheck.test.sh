@@ -182,7 +182,7 @@ rigAssert "a routine that leaves it out passes (armed)"         "$( rigRun "$( r
 
 echo "-- 2f. runs-at: beside an executors the autorun skips --"
 ## The autorun starts no routine whose executors are magic-team, * or empty: it cannot choose which member starts a
-## multi-member routine (AgentsToolsScheduleAutorun). The pairing is refused by the validator, so the author is told.
+## multi-member routine (AgentsToolsDispatcherScheduleAutorun). The pairing is refused by the validator, so the author is told.
 ## One named executor beside the same runs-at is the control: the same routine shape, and the rule turns the rest away.
 rigAutorun(){ ## name, executors (empty leaves the key out), runs-at, [no-kind] -- the complete routine, those keys
 	awk -v ex="$2" -v at="$3" -v noKind="${4:-}" '

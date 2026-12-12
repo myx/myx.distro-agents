@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## RED CHECK for the one gap in S13.9's own promise: a due time that reaches the list by `append`
 ## is never validated, and the due reader then skips an unreadable one in silence.
-## The code claims otherwise at AgentsHarnessBatch.include:289-292: "The mark is read by the one
+## The code claims otherwise at AgentsHarnessBatch.decl.include:289-292: "The mark is read by the one
 ## reader of a moment (LocalIsoToEpoch.awk), so a due time nothing can read is never silently
 ## skipped: it is refused by the CheckList tool when it is written." That holds for the tool's own
 ## whole-list write (:107-115). The append arm (:389-402) writes the item text verbatim, and the

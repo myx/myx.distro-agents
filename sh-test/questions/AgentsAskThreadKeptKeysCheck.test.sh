@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check of the ask-thread readers on the kept keys of the pending store (AgentsTools.AskThread.include): a question's own
+## Behavioural check of the ask-thread readers on the kept keys of the pending store (AgentsTools.AskThread.decl.include): a question's own
 ## number and the count of its thread (Standing), the other questions of its thread (Others), whether a thread is a question's own
 ## (RootTag), the earlier ask to the same addressee (Find) and the first number to an addressee (NextTag) are answered from
 ## pending-store-keys.kept, open and closed records alike, and no reader walks the store while that list stands. The asks are opened
@@ -12,8 +12,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subject by its functions' name, wherever their include stands.
-rigLib="$( grep -l '^AgentsToolsAskThreadStanding()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
-[ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsAskThreadStanding"
+rigLib="$( grep -l '^AgentsToolsAskThread()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsAskThread"
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin: $rigTool"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsAskThreadKeptKeysCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -60,7 +60,7 @@ touch -t 202001010000 "$rigStore" "$rigStore/closed" || rigRefuse "the stamps of
 rigRun(){ ## function and its arguments -- run as the tooling runs it, the shim first on PATH where rigShim is set
 	( PATH="${rigShim:+$rigTmp/shim:}$PATH" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; shift ; "$@"' rig "$rigLib" "$@" )
 }
-rigRun AgentsToolsAskThreadStanding CRIG00001 1700000001.000100 > /dev/null
+rigRun AgentsToolsAskThread CRIG00001 1700000001.000100 > /dev/null
 ## A walk: a line naming pending/ or pending/closed/ itself, or every record of either folder; the kept list beside the store is neither.
 rigStoreWalks(){
 	LC_ALL=C awk -v storePath="$rigStore" \
@@ -89,7 +89,7 @@ rigShim=yes
 
 echo "-- the readers answer from the kept keys, open and closed records alike --"
 rigAssert "a question's own number, and the two questions its thread holds, the closed one among them" \
-	"$( rigRun AgentsToolsAskThreadStanding CRIG00001 1700000001.000100 )" "Q1"$'\t'"2"
+	"$( rigRun AgentsToolsAskThread CRIG00001 1700000001.000100 )" "Q1"$'\t'"2"
 rigClosedEpoch="$( awk -F': ' '$1 == "resolved-epoch" { print $2 ; exit ; }' "$rigStore/closed/$( head -1 "$rigTmp/ask-b.out" ).md" )"
 rigAssert "the other question of that thread, closed at its second" "$( rigRun AgentsToolsAskThreadOthers CRIG00001 1700000001.000100 )" "1700000002.000200/$rigClosedEpoch"
 rigAssert "the thread is a question's own, and its number" "$( rigRun AgentsToolsAskThreadRootTag CRIG00001 1700000001.000100 )" "Q1"
@@ -111,7 +111,7 @@ chmod 644 "$rigAskEFile" || rigRefuse "the record of ask-e could not be made rea
 ## The control: with the stamp moved, as a write to the store moves it, the keys are read again from the store, and the shim sees that walk.
 touch "$rigStore"
 : > "$rigTmp/shim.log"
-rigRun AgentsToolsAskThreadStanding CRIG00001 1700000001.000100 > /dev/null
+rigRun AgentsToolsAskThread CRIG00001 1700000001.000100 > /dev/null
 rigAssert "control: a walk of the store is seen by the shim" "$( [ "$( rigStoreWalks )" -gt 0 ] && printf 'seen' )" "seen"
 
 if [ "$rigFailCount" -ne 0 ] ; then

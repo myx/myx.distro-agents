@@ -34,7 +34,7 @@ trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 rigData="$rigTmp/data"
 rigSkills="$rigTmp/skills"
-## The inbox's folder is the write's own to make (AgentsToolsInboxReady): the control below makes it through the operation.
+## The inbox's folder is the write's own to make (AgentsToolsInboxPlaceReady): the control below makes it through the operation.
 mkdir -p "$rigTmp/ws/.local" "$rigTmp/home" "$rigSkills/rig-member" "$rigSkills/magic-coordinator" "$rigData"
 
 rigPassCount=0
@@ -175,7 +175,7 @@ rigAssert "a standing member with no flag gets no such line: nothing about a dut
 ## A member's directory is found when the write is gated, and not found when the notice looks again: the lookup is stood in for by one that fails for the caller of the notice only.
 mkdir -p "$rigSkills/keeper-lookup"
 printf 'rig\n' > "$rigSkills/keeper-lookup/keeper-lookup.armed.md"
-printf '%s\n' 'AgentsToolsTeamMemberDirectory(){ case "${BASH_SOURCE[1]:-}" in *AgentsTools.OpUpsertInboxInquiry.include) return 1 ;; esac ; [ -d "$MDAT_SKILLSET_ROOT/$1" ] || return 1 ; printf "%s\n" "$MDAT_SKILLSET_ROOT/$1" ; }' > "$rigTmp/lookup-stub.sh"
+printf '%s\n' 'AgentsToolsTeamRegistryDirectory(){ case "${BASH_SOURCE[1]:-}" in *AgentsTools.OpUpsertInboxInquiry.exec.include) return 1 ;; esac ; [ -d "$MDAT_SKILLSET_ROOT/$1" ] || return 1 ; printf "%s\n" "$MDAT_SKILLSET_ROOT/$1" ; }' > "$rigTmp/lookup-stub.sh"
 rigFile "rig addressee whose directory is not found" "A finding for a member whose directory the lookup does not return." > "$rigTmp/lookup.md"
 rigEnvFile="$rigTmp/lookup-stub.sh"
 rigOp --upsert-inbox-inquiry keeper-lookup inquiry-20261116T1206Z-rig-lookup.md --from-file "$rigTmp/lookup.md"

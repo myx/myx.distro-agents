@@ -7,7 +7,7 @@
 ## created unnamed -- a probe page left in a space, with nothing said at the moment it was made.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.include"
+rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include"
 [ -f "$rigInc" ] || { echo "⛔ ERROR: no $rigInc" >&2 ; exit 1 ; }
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -26,9 +26,9 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 DistroAgentsTools(){ echo "scope-read reached" >&2 ; return 1 ; }
-AgentsToolsAssertBareName(){ return 0 ; }
+AgentsToolsBareName(){ return 0 ; }
 AgentsToolsCommsOwnSideCheck(){ return 0 ; }
-AgentsToolsCommsOwnSettingsApply(){ return 0 ; }
+AgentsToolsCommsSide(){ return 0 ; }
 ## The fake curl records the request on stderr as well as in the file, so a merged run shows where
 ## the warning stands against the request that made the page.
 curl(){

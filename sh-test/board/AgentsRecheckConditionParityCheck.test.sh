@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Parity check of the one recheck test (AgentsToolsRecheckConditionUnmet, AgentsTools.RecheckDate.include): one table of `condition:` values, each on
+## Parity check of the one recheck test (AgentsToolsRecheckConditionUnmet, AgentsTools.RecheckDate.decl.include): one table of `condition:` values, each on
 ## an approved pending task with a recheck-date not yet due, put through the test itself and through every reader and writer of it. The start pass, the
 ## supervise scan and the due scan hold the item exactly where the test calls the condition unmet; both writers into board-pending, the board move
 ## and the item upsert, keep a date the call sets exactly there, and refuse it everywhere else. One verdict a column: `holds` or `free`. The rows are
@@ -8,7 +8,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
 rigFn="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -52,22 +52,22 @@ done <<< "$rigTable"
 rigLog="$rigTmp/start.log"
 : > "$rigLog"
 env MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check RIG_LOG="$rigLog" RIG_HERE="$rigHere" bash -c '
-	. "$RIG_HERE/board/AgentsTools.BoardStates.include"
-	. "$RIG_HERE/schedule/AgentsTools.ScheduleFlags.include"
-	. "$RIG_HERE/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
-	. "$RIG_HERE/board/AgentsTools.BoardItemHandler.include" > /dev/null 2>&1
-	type AgentsToolsScheduleStartPending > /dev/null 2>&1 || exit 3
-	AgentsToolsScheduleCurrentFlags(){ printf "worktime: yes\novertime: no\nemergency: no\n" ; }
-	AgentsToolsSchedulePaceText(){ printf "pace: a duty start is allowed\n" ; }
+	. "$RIG_HERE/board/AgentsTools.BoardStates.decl.include"
+	. "$RIG_HERE/schedule/AgentsTools.ScheduleFlags.decl.include"
+	. "$RIG_HERE/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+	. "$RIG_HERE/board/AgentsTools.BoardItemHandler.decl.include" > /dev/null 2>&1
+	type AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1 || exit 3
+	AgentsToolsScheduleFlagsCurrentFlags(){ printf "worktime: yes\novertime: no\nemergency: no\n" ; }
+	AgentsToolsScheduleFlagsPaceText(){ printf "pace: a duty start is allowed\n" ; }
 	AgentsToolsBoardItemHandler(){ printf "%s\n" "${1##*/}" >> "$RIG_LOG" ; return 1 ; }
-	AgentsToolsScheduleSpawn(){ return 1 ; }
-	AgentsToolsScheduleStartPending > /dev/null 2>&1
+	AgentsToolsDispatcherScheduleSpawn(){ return 1 ; }
+	AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1
 ' || rigRefuse "the start pass could not be run"
 ## The supervise scan, its store root and vault answered from the rig.
 rigSupervised="$(
 	set +u
-	. "$rigHere/supervise/AgentsTools.SuperviseBoard.include" || exit 3
-	AgentsToolsTeamDataRootOf(){ printf '%s\n' "$rigData" ; }
+	. "$rigHere/supervise/AgentsTools.SuperviseBoard.decl.include" || exit 3
+	AgentsToolsTeamDataRoot(){ printf '%s\n' "$rigData" ; }
 	AgentsToolsVaultFolderInto(){ printf -v "$1" '%s' "$rigTmp/no-vault" ; }
 	AgentsToolsVaultFilesInto(){ eval "$1=()" ; }
 	MMDAPP="$rigWs" AgentsToolsSuperviseBoard "$rigWs" 2> /dev/null
@@ -75,13 +75,13 @@ rigSupervised="$(
 ## The due scan, over every row at once.
 rigDue="$(
 	set +u
-	. "$rigHere/board/AgentsTools.BoardStates.include" > /dev/null 2>&1 || exit 3
-	MDAT_DATA_ROOT="$rigData" AgentsToolsBoardItemDue "$rigData/board/pending"/task-*-parity.md
+	. "$rigHere/board/AgentsTools.BoardStates.decl.include" > /dev/null 2>&1 || exit 3
+	MDAT_DATA_ROOT="$rigData" AgentsToolsBoardStatesItemDue "$rigData/board/pending"/task-*-parity.md
 	[ $? -ne 2 ] || exit 2
 )" || rigRefuse "the due scan could not be run"
 ## The test itself.
 set +u
-. "$rigHere/board/AgentsTools.RecheckDate.include"
+. "$rigHere/board/AgentsTools.RecheckDate.decl.include"
 set -u
 
 rigRow=0
@@ -103,7 +103,7 @@ while IFS='|' read -r rigWant rigCondition ; do
 		--move-to-pending --team-member magic-coordinator "$rigName.md" --from-state:pending --recheck-in 600 > "$rigTmp/$rigName.write" 2>&1
 	case "$?" in 0) rigWrite=holds ;; 1) rigWrite=free ;; *) rigWrite=failed ;; esac
 	## The item upsert last, through the fixture's own call of it: the same verdict, rc 0 or rc 1.
-	if rigOwnerItemsCall "AgentsToolsItemUpsert \"\$MDAT_SPAWN_AGENT\" --from-board pending '$rigName.md' '--header:upsert:recheck-date:2099-01-02 00:00 +0000' --context rig" "upsert $rigName" 2> /dev/null ; then rigUpsert=holds ; else rigUpsert=free ; fi
+	if rigOwnerItemsCall "AgentsToolsInternOpItemUpsert \"\$MDAT_SPAWN_AGENT\" --from-board pending '$rigName.md' '--header:upsert:recheck-date:2099-01-02 00:00 +0000' --context rig" "upsert $rigName" 2> /dev/null ; then rigUpsert=holds ; else rigUpsert=free ; fi
 	rigAssert "row $rigRow '$rigCondition': test start supervise due move upsert" \
 		"$rigTest $rigStart $rigSupervise $rigDueWord $rigWrite $rigUpsert" "$rigWant $rigWant $rigWant $rigWant $rigWant $rigWant"
 done <<< "$rigTable"

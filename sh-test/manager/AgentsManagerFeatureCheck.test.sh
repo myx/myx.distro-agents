@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the --manager-feature-* operations (sh-lib/manager/AgentsTools.ManagerFeature.include): the optional features of mdci-packages-myx as the console's
+## Behavioural check on the --manager-feature-* operations (sh-lib/manager/AgentsTools.ManagerFeature.decl.include): the optional features of mdci-packages-myx as the console's
 ## `Optional Features` works them, run rather than read. The rig is an origin of links to the real one with mdci-packages-myx replaced by two stand-in features
 ## (setup.feature-local-ai and setup.feature-lancedb: their check, install and uninstall fragments and the command of local AI), which answer from canned files and log what
 ## they were called with. A rig workspace, HOME and env -i for every call. Nothing is installed, downloaded or served. Held:
@@ -298,10 +298,10 @@ rigPre=()
 rigRun "" --manager-feature-nothing
 rigAssert "an operation the subject does not have is refused by name" "$rigRc $( rigErr 'invalid option: --manager-feature-nothing' )" "1 1"
 rigAssert "the family has one arm for the features, which sources their include, and that include asks nobody who calls" \
-	"$( grep -c -x -e '	--manager-feature-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.include"' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.include" | grep -c -e 'AgentsToolsManagerCallerCheck' -e 'AgentsToolsActingMember' || : )" "1 1 0"
+	"$( grep -c -x -e '	--manager-feature-\*)' "$rigHere/manager/AgentsTools.Manager.exec.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"' "$rigHere/manager/AgentsTools.Manager.exec.include" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.decl.include" | grep -c -e 'AgentsToolsCallerCheckManager' -e 'AgentsToolsActingMember' || : )" "1 1 0"
 rigAssert "the include does no work of a feature: no package, no service, no download, no removal of a folder; it runs the fragments and the command of the feature, by sh" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.include" | LC_ALL=C grep -c -E '(^|[^a-zA-Z_-])(pkg|brew|sysrc|service|pip|rm -rf) ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.include" | grep -c -E 'curl|wget' || : )" "0 0"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include" rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.decl.include" | LC_ALL=C grep -c -E '(^|[^a-zA-Z_-])(pkg|brew|sysrc|service|pip|rm -rf) ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerFeature.decl.include" | grep -c -E 'curl|wget' || : )" "0 0"
+rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.exec.include" rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 for rigOp in --manager-feature-list --manager-feature-part --manager-feature-models --manager-feature-ask --manager-feature-stt-test --manager-feature-preset ; do
 	rigAssert "$rigOp has its syntax echo once, its syntax line once and its entry once" "$( LC_ALL=C grep -c -E "^echo \"📘 syntax: DistroAgentsTools.fn.sh $rigOp( |\")" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -E "^📘 syntax: DistroAgentsTools.fn.sh $rigOp( |\$)" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -E "^		$rigOp( |\$)" "$rigHelpMd" || : )" "1 1 1"
 done

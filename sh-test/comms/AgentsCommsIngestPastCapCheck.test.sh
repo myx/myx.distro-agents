@@ -67,8 +67,8 @@ FAKE
 chmod +x "$rigTmp/bin/curl"
 [ "$( PATH="$rigTmp/bin:$PATH" command -v curl )" = "$rigTmp/bin/curl" ] || { echo "⛔ ERROR: the fake curl is not first on its PATH, so this check would issue real requests" >&2 ; exit 1 ; }
 ## THE SUBJECT IS FOUND BY ITS FUNCTION, never by a fixed folder: a moved or renamed include fails here instead of testing nothing.
-rigInclude="$( grep -l '^AgentsCommsIngestSlack()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
-[ -n "$rigInclude" ] && [ "$( printf '%s\n' "$rigInclude" | grep -c . )" = 1 ] || { echo "⛔ ERROR: exactly one include should define AgentsCommsIngestSlack, found: ${rigInclude:-none}" >&2 ; exit 1 ; }
+rigInclude="$( grep -l '^AgentsToolsCommsIngestCommsIngestSlack()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+[ -n "$rigInclude" ] && [ "$( printf '%s\n' "$rigInclude" | grep -c . )" = 1 ] || { echo "⛔ ERROR: exactly one include should define AgentsToolsCommsIngestCommsIngestSlack, found: ${rigInclude:-none}" >&2 ; exit 1 ; }
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ ## what is asserted, got, want
@@ -84,7 +84,7 @@ rigIngest(){
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_DATA_ROOT=$rigScn/data" "RIG_SCN=$rigScn" "MDAT_SPAWN_AGENT=keeper-rig" "MDAT_COMMS_EVENT_ID_IDLE_SECONDS=3" \
-		bash -c '. "$1" ; AgentsCommsIngestSlack keeper-rig CRIG00001' _ "$rigInclude" ) > "$rigScn/ingest.out" 2> "$rigScn/ingest.err"
+		bash -c '. "$1" ; AgentsToolsCommsIngestCommsIngestSlack keeper-rig CRIG00001' _ "$rigInclude" ) > "$rigScn/ingest.out" 2> "$rigScn/ingest.err"
 }
 rigHistoryCalls(){
 	awk '$1 == "conversations.history" { n++ ; } END { print n + 0 ; }' "$rigScn/floors" 2> /dev/null

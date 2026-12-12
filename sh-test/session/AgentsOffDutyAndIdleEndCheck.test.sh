@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 ## Behavioural check on the two rules by which the schedule ends a run that should no longer stand,
-## in AgentsTools.DispatcherSchedule.include, run rather than read. Both rules are driven here with the dismissal stubbed, so what
+## in AgentsTools.DispatcherSchedule.decl.include, run rather than read. Both rules are driven here with the dismissal stubbed, so what
 ## is measured is the decision and never a post:
-##   1. AN OFF-DUTY RUN ENDS once the flags allow a work-duty (AgentsToolsScheduleOffDutyEnd): a record naming
+##   1. AN OFF-DUTY RUN ENDS once the flags allow a work-duty (AgentsToolsDispatcherScheduleOffDutyEnd): a record naming
 ##      `<member>.off-duty.routine.md` is told to go. THE CONTROL is the same record while the flags allow no work-duty: it stays,
 ##      and a rule that ended every duty would pass row 1 and fail that one.
 ##   2. THE OTHER CONTROL: a record naming `<member>.work-duty.routine.md` is left alone with the flags allowing a work-duty, so a
 ##      rule that read the flags alone and not the routine would pass row 1 and fail this.
-##   3. A RUN THAT IS NO DUTY, idle with nothing pending on its own CheckList, is told to go (AgentsToolsScheduleIdleNoWorkEnd).
+##   3. A RUN THAT IS NO DUTY, idle with nothing pending on its own CheckList, is told to go (AgentsToolsDispatcherScheduleIdleNoWorkEnd).
 ##      This is the reported session: it sat with its list reading done and nothing ended it.
 ##   4. AND THE CONTROL FOR IT: the same run with one item still pending stays, and a duty with the same empty list is left to its
 ##      own lifetime rules. A rule that read only the list would pass row 3 and fail both.
@@ -17,11 +17,11 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigInclude" ] || rigRefuse "the schedule include is not in this tree: sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+[ -f "$rigInclude" ] || rigRefuse "the schedule include is not in this tree: sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsOffDutyAndIdleEndCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -52,11 +52,11 @@ rigAsk(){ ## rule, record, [allowed] -- the rule's own rc, and the reason the di
 			set +e
 			. "$1" > /dev/null 2>&1
 			## The dismissal is the rig’s own: it records the reason and ends the ask.
-			AgentsToolsScheduleDismiss(){ printf "DISMISSED %s\n" "$2" >> "$RIG_SAID" ; return 0 ; }
+			AgentsToolsDispatcherScheduleDismiss(){ printf "DISMISSED %s\n" "$2" >> "$RIG_SAID" ; return 0 ; }
 			: > "$RIG_SAID"
 			case "$2" in
-				off-duty) AgentsToolsScheduleOffDutyEnd "$3" "${4:-}" ; printf "%s %s\n" "$?" "$( cat "$RIG_SAID" 2> /dev/null )" ;;
-				idle) AgentsToolsScheduleIdleNoWorkEnd "$3" ; printf "%s %s\n" "$?" "$( cat "$RIG_SAID" 2> /dev/null )" ;;
+				off-duty) AgentsToolsDispatcherScheduleOffDutyEnd "$3" "${4:-}" ; printf "%s %s\n" "$?" "$( cat "$RIG_SAID" 2> /dev/null )" ;;
+				idle) AgentsToolsDispatcherScheduleIdleNoWorkEnd "$3" ; printf "%s %s\n" "$?" "$( cat "$RIG_SAID" 2> /dev/null )" ;;
 			esac
 		' rig "$rigInclude" "$1" "$2" "${3:-}" 2> /dev/null
 }
@@ -74,7 +74,7 @@ rigList(){ ## run, item lines... -- the run's own CheckList, placed by the sessi
 			set +e
 			. "$1" > /dev/null 2>&1
 			AgentsSessionChecklistFileInto listFile "$2" member-rig-idle && printf "%s\n" "$listFile"
-		' rig "$rigPackage/sh-lib/session/AgentsTools.CheckListSeed.include" "$1" 2> /dev/null
+		' rig "$rigPackage/sh-lib/session/AgentsTools.CheckListSeed.decl.include" "$1" 2> /dev/null
 }
 export RIG_SAID="$rigTmp/said"
 

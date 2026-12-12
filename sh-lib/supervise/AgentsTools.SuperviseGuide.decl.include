@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SuperviseGuide.decl.include -- the supervisor speaks to a run: guidance into its session thread, and
+## items added to its CheckList. Sourced, never run; functions only.
+##
+## Why it is not a --manager-* operation: those post as the account at the console and are refused from inside a member's
+## session (AgentsToolsCallerCheckManager). The supervisor is magic-coordinator's own run, so this operation posts as
+## magic-coordinator, through the one path a message of a session takes: the thread where the session has one, the chat file
+## otherwise (AgentsTools.SessionComms.decl.include).
+##
+## The checklist is the run's own: `CheckList append` adds items to the list of a child's executor only, from that session's
+## parent (AgentsHarnessBatch.decl.include). A supervisor founds no such session, so it adds here through that file's one appender
+## (AgentsHarnessCheckListAppendLines), which takes the list's lock, marks the item `parent` and wakes its owner.
+##
+
+## --supervise-guide <run-id> [--text <text> | --from-file <path> | standard input]
+AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--workspace <path>]
+	## `--workspace <path>`: the run is of that workspace, and this runs again there without it (AgentsTools.SuperviseWorkspace.decl.include).
+	! AgentsToolsSuperviseWorkspace "$@" || { AgentsToolsSuperviseInWorkspace AgentsToolsSuperviseGuide "$@" ; return $? ; }
+	local guideWs="${MMDAPP%/}" guideRun="" guideText="" guideFrom="" guideRecord guideMember guideSession guideFolder
+	local guideThread guideBody guideDir guideOut guideKept
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--text) [ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --text requires text" >&2 ; return 1 ; } ; guideText="$2" ; shift 2 ;;
+			--from-file) [ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --from-file requires a path" >&2 ; return 1 ; } ; guideFrom="$2" ; shift 2 ;;
+			-*) echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: invalid option: $1" >&2 ; return 1 ;;
+			*)
+				[ -z "$guideRun" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: takes one run id, got a second: $1" >&2 ; return 1 ; }
+				guideRun="$1" ; shift
+			;;
+		esac
+	done
+	case "$guideRun" in ''|*/*|.|..) echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: syntax is <run-id> [--text <text>|--from-file <path>]" >&2 ; return 1 ;; esac
+	if [ -n "$guideFrom" ] ; then
+		[ -f "$guideFrom" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: no such file: $guideFrom" >&2 ; return 1 ; }
+		guideBody="$( < "$guideFrom" )" || :
+	elif [ -n "$guideText" ] ; then
+		guideBody="$guideText"
+	else
+		guideBody="$( cat )" || :
+	fi
+	case "$guideBody" in *[![:space:]]*) ;; *) echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the guidance is empty -- nothing was posted" >&2 ; return 1 ;; esac
+	## His words are never guidance: what the human-owner typed to the coordinator is the coordinator's to act on, in the
+	## tooling and the rules. A guide is a direct message in the coordinator's own words, as requirements. A quote of him, and the verbatim
+	## marker that carries a relay of his answer, are refused here, whatever the thread: a session thread is a channel others read.
+	case "$guideBody" in
+		*"Human-owner verbatim"*|*"human-owner verbatim"*|*"Human-owner's words"*|*"human-owner said"*|*"Human-owner said"*)
+			echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the guidance quotes the human-owner. His words to the coordinator are the coordinator's to act on, never a run's to read, and a quote of him never goes to a channel: say what the run is to do in your own words, as requirements. Nothing was posted" >&2
+			return 1
+		;;
+	esac
+	type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	AgentsToolsSuperviseRunIdInto guideRun "$guideRun" || return 1
+	guideRecord="$( MMDAPP="$guideWs" AgentsToolsRunRecords "$guideRun" )"
+	[ -n "$guideRecord" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: no record of this workspace carries the run $guideRun" >&2 ; return 1 ; }
+	guideFolder="${guideRecord%/*}"
+	guideMember="$( AgentsToolsFrontmatterKey "$guideRecord" owner )"
+	guideSession="$( AgentsToolsFrontmatterKey "$guideRecord" session-id )"
+	case "$guideMember" in ''|-) echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the record of $guideRun names no member to address" >&2 ; return 1 ;; esac
+	guideThread="$( AgentsToolsFrontmatterKey "$guideRecord" session-thread )"
+	case "$guideThread" in ''|-)
+		guideThread=""
+		[ ! -f "$guideFolder/session.thread" ] || IFS= read -r guideThread < "$guideFolder/session.thread" || :
+	;; esac
+	guideDir="$( MMDAPP="$guideWs" AgentsToolsSessionStorePathsToolsSessionChatDir "${guideSession:-$guideRun}" 2> /dev/null )" || :
+	if [ -n "$guideThread" ] ; then
+		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		guideOut="$( printf '%s' "$guideBody" | MMDAPP="$guideWs" DistroAgentsTools \
+			--intern-op-comms-slack-send-message magic-coordinator "$guideThread" --address-to "$guideMember" --from-stdin 2>&1 )" \
+			|| { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the send to $guideThread failed: $( LC_ALL=C awk 'index($0, "ERROR") && !found { print ; found = 1; }' <<< "$guideOut" )" >&2 ; return 1 ; }
+		printf 'guide\t%s\t%s\t%s\tthread\n' "$guideRun" "$guideMember" "$guideThread"
+		return 0
+	fi
+	[ -n "$guideDir" ] && [ -d "$guideDir" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the run $guideRun has no thread and no session folder to keep a message in" >&2 ; return 1 ; }
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	guideKept="$( printf '%s\n' "$guideBody" | AgentsToolsSessionChatAppend "${guideSession:-$guideRun}" magic-coordinator "$guideMember" - - local )" || :
+	[ -n "$guideKept" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the chat file of the session of $guideRun could not be written -- nothing was left" >&2 ; return 1 ; }
+	printf 'guide\t%s\t%s\t%s\tchat-file\t%s\n' "$guideRun" "$guideMember" "${guideSession:-$guideRun}" "$guideKept"
+	return 0
+}
+
+## --supervise-reload-due <run-id> --file <changed file>: the run's reload.due mark, naming the file that changed and when it was marked. The run's
+## next Wait answers it first, every round, until a whole read of its own Skill clears it (AgentsHarnessWait.decl.include, AgentsHarnessSkills.decl.include).
+AgentsToolsSuperviseReloadDue(){ ## <run-id> --file <path> [--workspace <path>]
+	! AgentsToolsSuperviseWorkspace "$@" || { AgentsToolsSuperviseInWorkspace AgentsToolsSuperviseReloadDue "$@" ; return $? ; }
+	local dueRun="" dueFile="" dueMark=""
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--file) [ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --file requires a path" >&2 ; return 1 ; } ; dueFile="$2" ; shift 2 ;;
+			-*) echo "$MDSC_CMD: ⛔ ERROR: --supervise-reload-due: invalid option: $1" >&2 ; return 1 ;;
+			*) [ -z "$dueRun" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-reload-due: takes one run id, got a second: $1" >&2 ; return 1 ; } ; dueRun="$1" ; shift ;;
+		esac
+	done
+	[ -n "$dueRun" ] && [ -n "$dueFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-reload-due: syntax is <run-id> --file <changed file>" >&2 ; return 1 ; }
+	AgentsToolsSuperviseRunIdInto dueRun "$dueRun" || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	AgentsToolsSessionStorePaths dueMark "$dueRun" reload.due || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-reload-due: no session folder can be named for the run $dueRun" >&2 ; return 1 ; }
+	mkdir -p "${dueMark%/*}" && printf '%s\t%s\n' "$dueFile" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$dueMark" \
+		|| { echo "$MDSC_CMD: ⛔ ERROR: --supervise-reload-due: the mark of $dueRun could not be written -- nothing was marked" >&2 ; return 1 ; }
+	printf 'reload-due\t%s\t%s\n' "$dueRun" "$dueFile"
+	return 0
+}
+
+## --supervise-checklist-add <run-id> (--item <text>)...: pending items at the end of that run's own list.
+AgentsToolsSuperviseChecklistAdd(){ ## <run-id> (--item <text>)... [--workspace <path>]
+	! AgentsToolsSuperviseWorkspace "$@" || { AgentsToolsSuperviseInWorkspace AgentsToolsSuperviseChecklistAdd "$@" ; return $? ; }
+	local addWs="${MMDAPP%/}" addRun="" addRecord addMember addFolder addCount=0 addKept
+	local addItems=()
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--item) [ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --item requires text" >&2 ; return 1 ; } ; addItems+=( "${2//[$'\n\r\t']/ }" ) ; shift 2 ;;
+			-*) echo "$MDSC_CMD: ⛔ ERROR: --supervise-checklist-add: invalid option: $1" >&2 ; return 1 ;;
+			*)
+				[ -z "$addRun" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-checklist-add: takes one run id, got a second: $1" >&2 ; return 1 ; }
+				addRun="$1" ; shift
+			;;
+		esac
+	done
+	case "$addRun" in ''|*/*|.|..) echo "$MDSC_CMD: ⛔ ERROR: --supervise-checklist-add: syntax is <run-id> (--item <text>)..." >&2 ; return 1 ;; esac
+	[ "${#addItems[@]}" -gt 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-checklist-add: give at least one --item" >&2 ; return 1 ; }
+	type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	AgentsToolsSuperviseRunIdInto addRun "$addRun" || return 1
+	addRecord="$( MMDAPP="$addWs" AgentsToolsRunRecords "$addRun" )"
+	[ -n "$addRecord" ] || { echo "$MDSC_CMD: ⛔ ERROR: --supervise-checklist-add: no record of this workspace carries the run $addRun" >&2 ; return 1 ; }
+	addFolder="${addRecord%/*}"
+	addMember="$( AgentsToolsFrontmatterKey "$addRecord" owner )"
+	case "$addMember" in ''|-) echo "$MDSC_CMD: ⛔ ERROR: --supervise-checklist-add: the record of $addRun names no member, so it keeps no list" >&2 ; return 1 ;; esac
+	## One appender writes a list: the lock, the wake and the item's mark are the list writer's own, so a supervisor's
+	## item is `parent` and wakes its owner exactly as a parent session's does.
+	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
+	if ! addCount="$( printf '%s\n' "${addItems[@]}" | AgentsHarnessCheckListAppendLines "$addFolder" "$addMember" )" ; then
+		echo "$MDSC_CMD: ⛔ ERROR: --supervise-checklist-add: the list of $addMember is being written by another call, or could not be written -- nothing was written" >&2 ; return 1
+	fi
+	printf 'checklist\t%s\t%s\t%s\n' "$addRun" "$addMember" "$addCount"
+	## A stopped executor is started again: an item added to a session whose agents stopped resumes
+	## it. The resume is the one the supervisor already owns -- its sleep gate, its item-in-review check and its
+	## kept-context start -- asked for this workspace, so the add grows no second, weaker restart path.
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	if ! AgentsToolsSpawnRuns "$addRun" "" 2> /dev/null ; then
+		type AgentsToolsSuperviseResume > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseResume.decl.include"
+		AgentsToolsSuperviseResume --workspace "$addWs" 2>&1 || :
+	fi
+	return 0
+}

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-## Check on the scan file of a work duty at each return of its conversation to its checkpoint (AgentsHarnessScanFill, called by AgentsHarnessRewindTo and AgentsHarnessCodeRestart): a return takes the scan its routine declares again, keeps it as the wait does, and gives the whole of it as the end of the return's own input.
-## Held with the real work-duty scan, the real wait and the return made through AgentsHarnessIdleWait over a Wait that answers what the row says: an arrival that is no scan report, the pointer and kept view, a carried report, a keepalive, a failing scan, a long scan.
+## Check on the scan file of a work duty at each return of its conversation to its checkpoint (AgentsHarnessCheckpointScanFill, called by AgentsHarnessCheckpointRewindTo and AgentsHarnessCheckpointCodeRestart): a return takes the scan its routine declares again, keeps it as the wait does, and gives the whole of it as the end of the return's own input.
+## Held with the real work-duty scan, the real wait and the return made through AgentsHarnessCheckpointIdleWait over a Wait that answers what the row says: an arrival that is no scan report, the pointer and kept view, a carried report, a keepalive, a failing scan, a long scan.
 ## Offline: a Slack-shaped fake curl logs and answers any call; every tree is this rig's own; the collect window of the scan is one second.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: the tool is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsHarnessCheckpoint.include ] || { echo "⛔ ERROR: the checkpoint include is not in the package: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/AgentsHarnessCheckpoint.include -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsHarnessCheckpoint.decl.include ] || { echo "⛔ ERROR: the checkpoint include is not in the package: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/AgentsHarnessCheckpoint.decl.include -- refusing to report a result" >&2 ; exit 1 ; }
 ## A scan may start the control thread of a session of its rig that is not finished: the rig ends it.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || { echo "⛔ ERROR: the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -63,17 +63,17 @@ rigWait(){ ## result name, the mode words (optional) -- one read of the scan as 
 cat > "$rigTmp/return.sh" << 'RIG_RETURN'
 harnessWarn="" harnessOff="" harnessDim="" harnessValue="" HARNESS_SELF_NAME=rig harnessMcpToolsJson="" harnessSystemText="s" harnessAgent=magic-coordinator harnessSessionId="" harnessScratch="$RIG_SCRATCH"
 harnessMessages=( "first" ) harnessPrompt=T harnessCheckpointTask=T
-AgentsHarnessBareName(){ case "$1" in ""|*[!A-Za-z0-9._-]*) return 1 ;; esac ; return 0 ; }
-AgentsHarnessContextBegin(){ : ; } ; AgentsTranscriptHarnessRewind(){ : ; } ; AgentsWireUserRecord(){ printf '%s' "$1" ; } ; AgentsWireInitMessages(){ harnessMessages=( "init" ) ; }
+AgentsHarnessSpawn(){ case "$1" in ""|*[!A-Za-z0-9._-]*) return 1 ;; esac ; return 0 ; }
+AgentsHarnessContextBegin(){ : ; } ; AgentsToolsSessionTranscriptLoopHarnessRewind(){ : ; } ; AgentsWireUserRecord(){ printf '%s' "$1" ; } ; AgentsWireInitMessages(){ harnessMessages=( "init" ) ; }
 AgentsHarnessActivityWrite(){ : ; } ; AgentsHarnessReply(){ harnessReply="$2" ; } ; AgentsHarnessSessionKey(){ printf k ; }
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsHarnessCheckpoint.include
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsHarnessCheckpoint.decl.include
 harnessCheckpointDir="$RIG_STORE"
 eval "$RIG_CALLS"
 RIG_RETURN
 rigQuietResult='WAIT-RESULT: TIMEOUT (270s) NEXT: run --idle-wait, if you are waiting for new work or a dismissal'
 rigReturn(){ ## result name, the Wait's answer (| for a newline), the arguments of the idle wait -- the idle wait of a duty over a Wait that answers so; the text it gave the model is in out/<name>.text; its status is returned
 	rm -f "$rigTmp/store"/snapshots
-	( cd "$rigWorkspace" && rigEnv RIG_CALLS='AgentsHarnessToolWait(){ printf "%s\n" "'"$2"'" | LC_ALL=C tr "|" "\n" ; } ; AgentsHarnessSnapshotTake armed count ; harnessMessages+=( "work" ) ; AgentsHarnessIdleWait '"$3"' ; printf "%s" "${harnessMessages[1]}" > "$RIG_OUT/'"$1"'.text" ; printf "%s" "${#harnessMessages[@]}" > "$RIG_OUT/'"$1"'.count"' python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 240 -- bash -e "$rigTmp/return.sh" ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" < /dev/null 4> /dev/null
+	( cd "$rigWorkspace" && rigEnv RIG_CALLS='AgentsHarnessToolWait(){ printf "%s\n" "'"$2"'" | LC_ALL=C tr "|" "\n" ; } ; AgentsHarnessCheckpointSnapshotTake armed count ; harnessMessages+=( "work" ) ; AgentsHarnessCheckpointIdleWait '"$3"' ; printf "%s" "${harnessMessages[1]}" > "$RIG_OUT/'"$1"'.text" ; printf "%s" "${#harnessMessages[@]}" > "$RIG_OUT/'"$1"'.count"' python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 240 -- bash -e "$rigTmp/return.sh" ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" < /dev/null 4> /dev/null
 }
 
 ## A scan keeps state on its first runs, so its report differs between them: the rig waits, with no sandbox, until a wait finds nothing new.
@@ -113,11 +113,11 @@ rigAssert "the board's line is in the lines given"                              
 printf '  measured: the report is %s bytes in %s lines, and the input of this return is %s bytes\n' "$(( $( wc -c < "$rigFile" ) ))" "$(( $( wc -l < "$rigFile" ) ))" "$(( $( wc -c 2> /dev/null < "$rigTmp/out/floor.text" ) ))"
 printf '  measured: the scan of the return took %ss\n' "$( LC_ALL=C sed -n '/scan work-duty taken for this return in [0-9]* s/{s/.*scan work-duty taken for this return in \([0-9]*\) s.*/\1/p;q;}' "$rigTmp/floor.err" )"
 echo "-- the pointer and the kept view are the fresh report's --"
-rigPointerNow="$( export MMDAPP="$rigWorkspace" MDLT_ORIGIN="$rigWorkspace/source" ; . "$rigWorkspace/source/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionChat.include || exit 99 ; AgentsToolsSessionChatPointer "$rigRun" scan:work-duty:magic-coordinator 2> /dev/null )"
-rigAssert "the pointer of the scan is the sum of the report the file holds"                 "$( [ -n "$rigPointerNow" ] && [ "$rigPointerNow" = "$( export MMDAPP="$rigWorkspace" MDLT_ORIGIN="$rigWorkspace/source" ; . "$rigWorkspace/source/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InputScanDef.include || exit 99 ; AgentsToolsInputScanReportSum "$rigFile" "$rigRun" 2> /dev/null )" ] && printf same || printf differs )" same
+rigPointerNow="$( export MMDAPP="$rigWorkspace" MDLT_ORIGIN="$rigWorkspace/source" ; . "$rigWorkspace/source/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionChat.decl.include || exit 99 ; AgentsToolsSessionChatPointer "$rigRun" scan:work-duty:magic-coordinator 2> /dev/null )"
+rigAssert "the pointer of the scan is the sum of the report the file holds"                 "$( [ -n "$rigPointerNow" ] && [ "$rigPointerNow" = "$( export MMDAPP="$rigWorkspace" MDLT_ORIGIN="$rigWorkspace/source" ; . "$rigWorkspace/source/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InputScanDef.decl.include || exit 99 ; AgentsToolsInputScanReportSum "$rigFile" "$rigRun" 2> /dev/null )" ] && printf same || printf differs )" same
 rigKept="$rigWorkspace/.local/agents/sessions/$rigRun/scan-view.work-duty.magic-coordinator"
 ( export MMDAPP="$rigWorkspace" MDLT_ORIGIN="$rigWorkspace/source"
-	. "$rigWorkspace/source/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InputScanDef.include || exit 99
+	. "$rigWorkspace/source/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InputScanDef.decl.include || exit 99
 	AgentsToolsInputScanReportView "$rigFile" "$rigRun" 2> /dev/null ) > "$rigTmp/view.txt"
 rigAssert "the kept view is the view of the report the file holds"                          "$( [ -f "$rigKept" ] || { printf none ; exit 0 ; } ; cmp -s "$rigTmp/view.txt" "$rigKept" && printf same || printf differs )" same
 rigWait next "$rigWaitMode"

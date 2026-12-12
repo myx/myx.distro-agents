@@ -110,9 +110,9 @@ rigAssert "and carries no due block" "$( rigHolds "$rigOut" 'CheckList pending:'
 
 echo "-- 6. the ask gate: a wait for an ask carries none of it, since that result is the ask's --"
 ## The gate is the one argument the Wait tool gives the block: `true` for its own wait, `false` for a call that waits on an
-## ask (AgentsHarnessWait.include, `AgentsHarnessWaitCheckListDue`). Driven here through the function itself, because the
+## ask (AgentsHarnessWait.decl.include, `AgentsHarnessWaitCheckListDue`). Driven here through the function itself, because the
 ## ask's own path needs a live question and this rig posts nothing.
-## NO SESSION OF THE RUNNER'S OWN CROSSES HERE EITHER: `AgentsHarnessCheckListPlace` reads MDAT_SESSION_ID before
+## NO SESSION OF THE RUNNER'S OWN CROSSES HERE EITHER: `AgentsHarnessBatch` reads MDAT_SESSION_ID before
 ## MDAT_SPAWN_SESSION_ID, so a rig that inherits the runner's id reads the live session's list and finds nothing
 ## (`reflection-20261104T0427Z-rig-inherits-the-runners-session`).
 rigAskGate(){ ## the gate's argument -- the function's own output for it
@@ -122,10 +122,10 @@ rigAskGate(){ ## the gate's argument -- the function's own output for it
 		export MMDAPP MDLT_ORIGIN MDAT_SPAWN_SESSION_ID MDAT_SPAWN_AGENT MDAT_SKILLSET_ROOT
 		harnessAgent="$rigMember"
 		harnessSessionId="$rigSession"
-		. "$rigPkg/sh-lib/harness/AgentsHarnessAccess.include"
-		. "$rigPkg/sh-lib/harness/AgentsHarnessSpawn.include"
-		. "$rigPkg/sh-lib/harness/AgentsHarnessBatch.include"
-		. "$rigPkg/sh-lib/harness/AgentsHarnessWait.include"
+		. "$rigPkg/sh-lib/harness/AgentsHarnessAccess.decl.include"
+		. "$rigPkg/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+		. "$rigPkg/sh-lib/harness/AgentsHarnessBatch.decl.include"
+		. "$rigPkg/sh-lib/harness/AgentsHarnessWait.decl.include"
 		AgentsHarnessWaitCheckListDue "$1"
 	)
 }

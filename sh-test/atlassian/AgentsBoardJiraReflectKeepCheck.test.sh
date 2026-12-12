@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the board's Jira mirror keeping the key it resolved (sh-lib/atlassian/AgentsTools.BoardJiraReflect.include):
+## Behavioural check on the board's Jira mirror keeping the key it resolved (sh-lib/atlassian/AgentsTools.BoardJiraReflect.decl.include):
 ## the first write of an item searches the site and keeps the key, and every later write of the same item asks for the issue
 ## directly, so a board move no longer pays the label search. Held, against the real include with a recording site. Each case
 ## writes the item into the queue and drains it, which is what a board move plus one schedule pass does:
@@ -50,9 +50,9 @@ rigAssert(){
 rigReflect(){ ## item filename, board state, create (may be empty)
 	: > "$rigLog"
 	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigRoot" MDAT_DATA_ROOT="$rigData" RIG_JIRA_LOG="$rigLog" bash -c '
-		. "$1/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.BoardJiraReflect.include" || exit 9
-		AgentsToolsReflectModelsParse(){ printf "jira none\n" ; }
-		AgentsToolsReflectKeyValue(){ case "$1" in REFLECT_JIRA_PROJECT) printf "RIGPROJ\n" ;; *) printf "" ;; esac ; }
+		. "$1/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.BoardJiraReflect.decl.include" || exit 9
+		AgentsToolsReflectSetting(){ printf "jira none\n" ; }
+		AgentsToolsReflectSettingKeyValue(){ case "$1" in REFLECT_JIRA_PROJECT) printf "RIGPROJ\n" ;; *) printf "" ;; esac ; }
 		## A board write only queues, so the one write a case measures is the entry put there plus the drain that sends it.
 		AgentsToolsBoardJiraReflect rig-member "$2" "$3" "${4:-}" || exit 9
 		AgentsToolsBoardJiraReflectDrain || exit 9

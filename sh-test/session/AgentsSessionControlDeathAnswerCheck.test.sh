@@ -253,7 +253,7 @@ rigInside(){ ## lines of a script, run inside the tooling's own context in the r
 	printf '%s\n' "$@" | rigCall --intern-mcp-execute 2> "$rigTmp/inside.err"
 }
 ## The states of the board are read from the tooling, so a new state is covered with no edit here.
-rigBoardOrder="$( rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BoardStates.include' 'echo "rig-states=$agentsBoardStates"' | sed -n 's/^rig-states=//p' )"
+rigBoardOrder="$( rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BoardStates.decl.include' 'echo "rig-states=$agentsBoardStates"' | sed -n 's/^rig-states=//p' )"
 [ -n "$rigBoardOrder" ] || rigRefuse "the board's own list of states could not be read from the tooling, so no state row below would measure anything"
 
 echo "-- 1. the review limit is held while a question about a death stands open --"
@@ -270,7 +270,7 @@ rigQuestion(){ ## session id, run id of the death, pending id, status, resolved 
 }" > "$rigPending/$3.md"
 }
 rigLeft(){ ## run id -- what the review limit gives its Wait: `<rc>:<what it printed>`
-	rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.include' "rigOut=\"\$( AgentsReviewWaitLeft $1 )\" ; echo \"rig-left=\$?:\$rigOut\"" | sed -n 's/^rig-left=//p'
+	rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.decl.include' "rigOut=\"\$( AgentsToolsReviewFlowReviewWaitLeft $1 )\" ; echo \"rig-left=\$?:\$rigOut\"" | sed -n 's/^rig-left=//p'
 }
 rigWaiter w-open h-open 7200 ; rigQuestion h-open x-open rig-q-open reply-pending
 rigAssert "a participant two hours in review, while a question about the death of another run of its session stands open: no limit is given, so its Wait is not bounded and nobody is dismissed" "$( rigLeft w-open )" "1:"
@@ -485,7 +485,7 @@ echo ""
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SESSION CONTROL DEATH ANSWER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2
 	echo "  warn: the review limit runs while a question about a death is open, or its answer is not read, or not carried out once" >&2
-	echo "  fix:  sh-lib/session/AgentsTools.SessionControlDeath.include, AgentsReviewWaitLeft of sh-lib/board/AgentsTools.ReviewFlow.include, and the step of a death in sh-lib/session/AgentsTools.InternSessionControl.include -- never the assertion" >&2
+	echo "  fix:  sh-lib/session/AgentsTools.SessionControlDeath.decl.include, AgentsToolsReviewFlowReviewWaitLeft of sh-lib/board/AgentsTools.ReviewFlow.decl.include, and the step of a death in sh-lib/session/AgentsTools.InternSessionControl.decl.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'SESSION_CONTROL_DEATH_ANSWER: OK (%d assertions, offline, rig tree only)\n' "$rigPasses"

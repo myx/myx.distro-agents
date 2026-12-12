@@ -14,7 +14,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
-rigChat="$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+rigChat="$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 [ -f "$rigChat" ] || { echo "⛔ ERROR: the session chat is not at the origin this workspace resolves: $rigChat" >&2 ; exit 1 ; }
 
 rigPasses=0
@@ -45,12 +45,12 @@ rigStampsLines(){ if [ -f "$rigDir/session.chat.stamps" ] ; then wc -l < "$rigDi
 
 echo "-- 1 and 2. a stamp adds a line, and neither the index's bytes nor its mtime move --"
 rigBefore="$( rigIndexBytes )"
-type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-AgentsToolsFileMtimeInto rigIndexMtime "$rigDir/session.chat.index" || { echo "⛔ ERROR: the time of $rigDir/session.chat.index could not be read -- refusing to report a result" >&2 ; exit 1 ; }
+type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+AgentsToolsFileMtime rigIndexMtime "$rigDir/session.chat.index" || { echo "⛔ ERROR: the time of $rigDir/session.chat.index could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 sleep 1
 AgentsToolsSessionChatStamp "$rigSess" 2 1794900000.000200 "C0RIG:1794900000.000200"
 rigAssert "the index is byte for byte as it was after a stamp" "$( rigIndexBytes )" "$rigBefore"
-AgentsToolsFileMtimeInto rigIndexNow "$rigDir/session.chat.index" || { echo "⛔ ERROR: the time of $rigDir/session.chat.index could not be read -- refusing to report a result" >&2 ; exit 1 ; }
+AgentsToolsFileMtime rigIndexNow "$rigDir/session.chat.index" || { echo "⛔ ERROR: the time of $rigDir/session.chat.index could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "and its mtime is unmoved, so the write this stage removes is really gone" "$rigIndexNow" "$rigIndexMtime"
 rigAssert "and the stamps file holds one line" "$( rigStampsLines )" 1
 rigAssert "the line names that block and its ts" "$( awk -F'\t' '$1 == 2 && $2 == "1794900000.000200" { print "yes" ; }' "$rigDir/session.chat.stamps" 2> /dev/null )" yes
@@ -65,7 +65,7 @@ rigAssert "the index is byte for byte as it was after a seen mark" "$( rigIndexB
 rigAssert "and the stamps file holds three lines: two stamps and this seen mark" "$( rigStampsLines )" 3
 
 echo "-- 4. the newest ts of a thread reads the stamped ts --"
-AgentsToolsSessionChatNewestInto rigNewest "$rigSess" "C0RIG:1794900000.000200"
+AgentsToolsSessionChat rigNewest "$rigSess" "C0RIG:1794900000.000200"
 rigAssert "the newest message of the stamped thread is its own block's stamp" "$rigNewest" 1794900000
 
 echo "-- 5. the floor gives a block once it is stamped --"

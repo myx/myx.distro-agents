@@ -49,7 +49,7 @@ PATH="$rigTmp/bin:$PATH"
 ## The console the proxy launches: it records the brief and signals a launch, and runs no model.
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: it writes MDAT_SPAWN_LAUNCH_MARKER, records the brief, and hands back.' \
-	'## It hands back so the proxy never starts the handback retry (AgentsToolsSpawnProxyHandbackWarn),' \
+	'## It hands back so the proxy never starts the handback retry (AgentsToolsSpawnProxyHandbackMissingHandbackWarn),' \
 	'## a process that would outlive this check.' \
 	'cat > "$RIG_SCENARIO/brief"' \
 	'printf "📦 SubagentHandback\n"' \
@@ -180,7 +180,7 @@ printf -- '---\nsession-id: %s\nspawn-id: rig-joining-run\nstatus: spawn-started
 	"$rigStackSession" > "$rigWs/.local/agents/spawned/rig-joining-run/rig-joining-run.spawn.md"
 rigAssert "the frames of a session are read from the record that names it, not only from one named by its id" \
 	"$( env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash -c '. "$1" ; AgentsToolsSessionRoutineStackLines "$2"' rig "$rigPackage/sh-lib/routine/AgentsTools.RoutineStack.include" "$rigStackSession" 2> /dev/null \
+		bash -c '. "$1" ; AgentsToolsSessionRoutineStackLines "$2"' rig "$rigPackage/sh-lib/routine/AgentsTools.RoutineStack.decl.include" "$rigStackSession" 2> /dev/null \
 		| LC_ALL=C tr '\n' '|' )" \
 	"routine-stack: rig-a.routine.md:current|routine-stack: rig-b.routine.md:pending|"
 

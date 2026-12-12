@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.VaultTypedUpsert.decl.include -- the one write of the `--upsert-vault-*` family: a typed sibling writes only a name of its contract's type word, checked against that contract; `--upsert-vault-item` refuses a name carrying a contract's type word, naming the typed op instead.
+## A function so each exact family name has its own dispatch arm beside the glob's.
+
+AgentsToolsVaultTypedUpsert(){ ## the operation as it was called, its arguments...
+		## `--upsert-vault-<word>` writes contract `vault-item.<word>`; the contracts folder is the roster, and an unknown word is refused below.
+		local vaultOp="${1#--}" vaultTyped=()
+		if [ "$vaultOp" != "upsert-vault-item" ] ; then
+			local vaultWord="${vaultOp#upsert-vault-}" vaultContract=""
+			type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
+			vaultContract="$( AgentsToolsDocValidateContractFile "vault-item.$vaultWord" )" || :
+			if [ -z "$vaultContract" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD --$vaultOp: no vault contract names vault-item.${vaultWord} -- nothing was written" >&2
+				set +e ; return 1
+			fi
+			vaultTyped=( --typed "vault-item.$vaultWord" )
+		fi
+		shift
+		local vaultMember="${1:-}"
+		shift || :
+		local vaultItem="${1:-}"
+		shift || :
+		if [ -z "$vaultMember" ] || [ -z "$vaultItem" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --$vaultOp: syntax is <team-member> <item-name> $( [ "$vaultOp" = "upsert-vault-item" ] && printf '%s' '[--header:<upsert|append|remove>:name[:value]]... ' )[--from-file <path>|--upsert-from-stdin|--edit-patch-from-stdin]" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$vaultMember" "<team-member>" "$vaultOp" || { set +e ; return 1 ; }
+		AgentsToolsBareName "$vaultItem" "<item-name>" "$vaultOp" || { set +e ; return 1 ; }
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.exec.include" --intern-op-vault-item-write "$vaultMember" "$vaultItem" ${vaultTyped[@]+"${vaultTyped[@]}"} "$@" || return 1
+		return 0
+}

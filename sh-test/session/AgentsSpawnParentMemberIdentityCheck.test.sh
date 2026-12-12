@@ -2,7 +2,7 @@
 ## Behavioural check on a spawn record's own `parent-member:` header -- who a handback of the run
 ## it starts is for when it names nobody itself (AgentsToolsSessionParentMember, AgentsToolsRunRoute).
 ## agent-spawn-proxy reads the caller's identity BEFORE minting the child (InternOpAgentSpawnProxy.include),
-## and must use the same resolver every other caller uses (AgentsToolsTeamMember: a spawned session's own
+## and must use the same resolver every other caller uses (AgentsToolsCommonOptions: a spawned session's own
 ## identity first, else its MDAT_TEAM_MEMBER), never the narrower AgentsToolsActingMember alone, which never
 ## reads MDAT_TEAM_MEMBER at all.
 ## Held, against the proxy with a console stand-in:
@@ -11,7 +11,7 @@
 ##      parent-member names it (S18.1 load incident: a root console session's spawn carried none, so its
 ##      handback fell through to the human-owner instead of the session's own thread).
 ##   3. an already-spawned caller, identity from its own spawn-chain, MDAT_TEAM_MEMBER also set to someone
-##      else: the spawn-chain identity wins, as AgentsToolsTeamMember's own order says.
+##      else: the spawn-chain identity wins, as AgentsToolsCommonOptions's own order says.
 ## Offline: a fake console, a fake curl that answers Slack; every run an `env -i` child.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"

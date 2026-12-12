@@ -7,9 +7,9 @@
 ##      which is the member's work: the schedule reads a non-empty incoming/ as demand, the scans list it and Wait wakes on it.
 ##   3. a second start for the same member while the first lives is refused at once, with the routine-is-already-running line, before the
 ##      scan, the brief or any console; another member's start is not; and after the first ends the lock is given back and a start goes through.
-##   4. the main loop says that refusal as a wait, naming the lock that refused it (AgentsToolsScheduleSpawnReport), never as a failure: the assertion
+##   4. the main loop says that refusal as a wait, naming the lock that refused it (AgentsToolsDispatcherScheduleSpawnReport), never as a failure: the assertion
 ##      counts that start's `failed:` line alone, and still says the first error of any other failed start.
-##   5. a Just Agents workspace keeps no board for the duty to work: a start of work-duty (or of any routine that locks a document) is refused at once
+##   5. a Just AgentsContext workspace keeps no board for the duty to work: a start of work-duty (or of any routine that locks a document) is refused at once
 ##      with the gate's own line, and makes nothing; a standalone routine that locks nothing starts there.
 ## Offline: a fake curl first on PATH; every tree is this rig's own.
 set -u
@@ -117,7 +117,7 @@ rigLockNote="$rigKeeperProcessed/$rigNoteName"
 rigBeforeSum="$( cksum < "$rigLockNote" )"
 rigWaitOnce
 rigAssert "a wait while the lock is young changes nothing" "$( cksum < "$rigLockNote" )" "$rigBeforeSum"
-rigAhead="$( env -i MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include" ; AgentsToolsRecheckDate 10' 2> /dev/null )"
+rigAhead="$( env -i MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.decl.include" ; AgentsToolsRecheckDate 10' 2> /dev/null )"
 sed -i.bak "s/^recheck-date: .*/recheck-date: $rigAhead/" "$rigLockNote" && rm -f "$rigLockNote.bak"
 rigWaitOnce
 rigAfterLeft=$(( $( rigEpochOf "$( rigField "$rigLockNote" recheck-date )" ) - $( date +%s ) ))
@@ -146,14 +146,14 @@ cp "$rigTmp/second.out" "$rigStore/work-duty.rig-keeper.out" ; printf '1\n' > "$
 printf '%s\n' "⛔ ERROR: DistroAgentsTools: rig failure of another kind" > "$rigStore/work-duty.rig-other.out" ; printf '1\n' > "$rigStore/work-duty.rig-other.rc"
 printf 'ok\n' > "$rigStore/work-duty.rig-fine.out" ; printf '0\n' > "$rigStore/work-duty.rig-fine.rc"
 rigReport="$( env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ; AgentsToolsScheduleSpawnReport' 2>&1 )"
+	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ; AgentsToolsDispatcherScheduleSpawnReport' 2>&1 )"
 rigAssert "a start the lock refused is not reported as a failure" "$( printf '%s\n' "$rigReport" | grep -c -F 'schedule: the start of work-duty.rig-keeper failed:' || : )" 0
 rigAssert "a start that failed otherwise still is, with its first error" "$( printf '%s\n' "$rigReport" | grep -c -F 'schedule: the start of work-duty.rig-other failed: ⛔ ERROR: DistroAgentsTools: rig failure of another kind' || : )" 1
 rigAssert "a start that went well is not" "$( printf '%s\n' "$rigReport" | grep -c 'rig-fine' || : )" 0
 rigAssert "the starts' status and output files are gone, the failed start's kept output alone stays" "$( find "$rigStore" -mindepth 1 -maxdepth 1 | sed 's#.*/##' | grep -v -c -x -F 'work-duty.rig-other.failed.out' || : )" 0
 rigAssert "and the failed start's whole output is kept" "$( [ -f "$rigStore/work-duty.rig-other.failed.out" ] && printf kept || printf gone )" kept
 
-echo "-- 5. a Just Agents workspace has no board for the duty to work: the start is refused --"
+echo "-- 5. a Just AgentsContext workspace has no board for the duty to work: the start is refused --"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\nMDAT_WORKSPACE_MODE=just-agents\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 rm -rf "$rigData" ; mkdir -p "$rigData" ; rm -f "$rigTmp"/live.* "$rigTmp"/brief.*
 chmod -R u+w -- "$rigWs/.local/agents" 2> /dev/null ; rm -rf "$rigWs/.local/agents/spawned"

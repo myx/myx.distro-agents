@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on a work-duty that starts again, run rather than read: A WORK-DUTY IS ONE SESSION WITH ONE THREAD.
-## The schedule starts a member's duty (AgentsToolsScheduleSpawn, key `work-duty.<member>`) whenever the member has none running: on
+## The schedule starts a member's duty (AgentsToolsDispatcherScheduleSpawn, key `work-duty.<member>`) whenever the member has none running: on
 ## demand, on a tag, and to keep its cache warm. Each of those starts was a session of its own, and each session opened its own
 ## header in the team channel (":thread: Session Work duty · <member>") -- a new one every few minutes.
 ## S23.4: A WORK-DUTY NAMES ITS TOOLING THREAD AND ITS SESSION THREAD, and its session root is posted in the owner's
@@ -27,7 +27,7 @@ rigRefuse(){
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWorkDutySingleThreadCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-## A filled sandbox input/ loses its write bits (AgentsToolsSpawnSandboxFillInput's own
+## A filled sandbox input/ loses its write bits (AgentsToolsSpawnSandboxInputSandboxFillInput's own
 ## read-only-by-mode contract), reached now that --intern-root-harness spawns for real.
 trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
@@ -94,8 +94,8 @@ rigDuty(){ ## member
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_TMP="$rigTmp" RIG_FN="$rigTool" \
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
-			cd "$MMDAPP" && . "$RIG_FN" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" \
-				&& AgentsToolsScheduleSpawn "work-duty.$1" --session-thread:event-track --routine "$1.work-duty.routine.md" "$1"
+			cd "$MMDAPP" && . "$RIG_FN" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" \
+				&& AgentsToolsDispatcherScheduleSpawn "work-duty.$1" --session-thread:event-track --routine "$1.work-duty.routine.md" "$1"
 		' rig-duty-wrapper "$1" > "$rigTmp/duty.$1.out" 2>&1 < /dev/null
 	local waited=0
 	while [ ! -f "$rigWs/.local/agents/schedule/starting/work-duty.$1.rc" ] && [ "$waited" -lt 120 ] ; do sleep 1 ; waited=$(( waited + 1 )) ; done

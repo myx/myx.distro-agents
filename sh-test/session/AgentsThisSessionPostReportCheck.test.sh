@@ -3,7 +3,7 @@
 ##
 ## Behavioural check on what a ThisSession post REPORTS (S26 item 5): a post either lands, with
 ## its channel and its ts in the result, or fails. A post is never reported as posted while
-## lost. (AgentsHarnessMessages.include, AgentsHarnessToolThisSession)
+## lost. (AgentsHarnessMessages.decl.include, AgentsHarnessToolThisSession)
 ##   1. THE CONTROL: a landed post reports `POSTED`, with the session thread and the ts.
 ##   2. A post Slack refuses (a message over its size limit, `msg_too_long`) is an ERROR,
 ##      and never a `POSTED` claim.

@@ -3,10 +3,10 @@
 ##
 ## DistroAgentsMonitoring.fn.sh -- the monitoring of a workspace (epic S14, monitoring for magic-devops): the health reading over the
 ## assets S14 names, as pure tooling a human operator or a supervisor reads without a member in the loop. A subsystem interface: results
-## are read from it, by agent tools, the shell console and shell automation alike. The functions are in sh-lib/monitoring/AgentsTools.Monitoring.include.
+## are read from it, by agent tools, the shell console and shell automation alike. The functions are in sh-lib/monitoring/AgentsTools.Monitoring.decl.include.
 ## A member's own tool for the same reading is AgentMonitoringTools.fn.sh.
 ##
-## From DistroAgentsTools.fn.sh: the names in sh-lib/harness/AgentsContext.FrontTable.include that name this file.
+## From DistroAgentsTools.fn.sh: the names in sh-lib/harness/AgentsContext.FrontTable.decl.include that name this file.
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -31,11 +31,11 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.exec.include.
 DistroAgentsMonitoringMoved(){
 	local MDSC_CMD='DistroAgentsMonitoring' frontDone="" frontRc=0
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
@@ -53,7 +53,7 @@ DistroAgentsMonitoringMoved(){
 					*) echo "$MDSC_CMD: ⛔ ERROR: --health: unknown option: $1 -- syntax is --health [--workspace <path>]" >&2 ; set +e ; return 1 ;;
 				esac
 			done
-			type AgentsToolsMonitoringHealth > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/monitoring/AgentsTools.Monitoring.include"
+			type AgentsToolsMonitoring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/monitoring/AgentsTools.Monitoring.decl.include"
 			AgentsToolsMonitoringHealth "$healthWs"
 			return $?
 		;;
@@ -68,14 +68,14 @@ DistroAgentsMonitoringMoved(){
 DistroAgentsMonitoring(){
 	local MDSC_CMD='DistroAgentsMonitoring'
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 	fi
 	## F1.4: a name that came here from DistroAgentsTools.fn.sh runs its operation in the function above.
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	if AgentsToolsFrontKnows DistroAgentsMonitoring "$@" ; then
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	if AgentsContextFrontTable DistroAgentsMonitoring "$@" ; then
 		DistroAgentsMonitoringMoved "$@"
 		return $?
 	fi
@@ -83,17 +83,17 @@ DistroAgentsMonitoring(){
 	## operation of this file, --help the manual.
 	case "${1:-}" in
 		''|--help|--help-syntax)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsMonitoring.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsMonitoring.exec.include"
 			return $?
 		;;
 	esac
 	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the first word is taken here,
-	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
+	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)
 			local commonRc=0
-			type AgentsToolsCommonRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-			AgentsToolsCommonRun DistroAgentsMonitoring DistroAgentsMonitoring.fn.sh "$@" || commonRc=$?
+			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+			AgentsToolsCommonOptionsCommonRun DistroAgentsMonitoring DistroAgentsMonitoring.fn.sh "$@" || commonRc=$?
 			return "$commonRc"
 		;;
 	esac
@@ -113,11 +113,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 		DistroAgentsMonitoring "$@"
 	;;

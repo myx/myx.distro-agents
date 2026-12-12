@@ -9,7 +9,7 @@
 set -u
 : "${MMDAPP:?MMDAPP is not set}"
 checkHere="${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-[ -f "$checkHere/schedule/AgentsTools.DispatcherSchedule.include" ] || { echo "⛔ ERROR: the scheduler include is not at the origin this workspace resolves" >&2 ; exit 1 ; }
+[ -f "$checkHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || { echo "⛔ ERROR: the scheduler include is not at the origin this workspace resolves" >&2 ; exit 1 ; }
 
 checkPass=0
 checkFail=0
@@ -48,7 +48,7 @@ checkRoot="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/duty-tag-check.XX
 trap 'rm -rf -- "$checkRoot"' EXIT
 mkdir -p "$checkRoot/.local/agents/schedule/tags"
 export MMDAPP="$checkRoot"
-. "$checkHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1 || { echo "⛔ ERROR: the dispatcher include would not load" >&2 ; exit 1 ; }
+. "$checkHere/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1 || { echo "⛔ ERROR: the dispatcher include would not load" >&2 ; exit 1 ; }
 
 ## The read the scheduler makes, answered from $CHECK_CANNED. Declared before the call, so the
 ## scheduler's own `type DistroAgentsTools` guard leaves it alone.
@@ -63,7 +63,7 @@ checkTag(){ ## canned lines, what the check calls it
 	checkTick=$(( checkTick + 1 ))
 	CHECK_CANNED="$( printf '%s' "$1" | LC_ALL=C sed "s/^CHECKSTAMP/$(( checkBase + checkTick ))/" )"
 	: > "$checkRoot/.local/agents/schedule/tags/magic-coordinator"
-	AgentsToolsScheduleTeamTags magic-coordinator yes > /dev/null 2>&1
+	AgentsToolsDispatcherScheduleTeamTags magic-coordinator yes > /dev/null 2>&1
 	checkHit="$( sed -n '1p' "$checkRoot/.local/agents/schedule/tags/magic-coordinator" 2> /dev/null )"
 	printf '  %s -> tag %s\n' "$2" "${checkHit:-<none>}"
 }

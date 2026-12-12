@@ -93,7 +93,7 @@ rigPre=( "MDAT_SPAWN_AGENT=magic-coordinator" )
 rigRun "$rigOp" deploy
 rigPre=()
 rigAssert "a member's session is refused, magic-coordinator's too, rc 1, nothing printed" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
-rigAssert "the operation has its syntax echo, its syntax line and its entry, once each" "$( grep -c -x -F -- "echo \"📘 syntax: DistroAgentsTools.fn.sh $rigOp <subsystem>\" >&2" "$rigHere/help/Help.DistroAgentsTools.include" || : ) $( grep -c -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigOp <subsystem>" "$rigHere/help/Help.DistroAgentsTools.help.md" || : ) $( grep -c -x -F -- "$( printf '\t\t%s <subsystem>' "$rigOp" )" "$rigHere/help/Help.DistroAgentsTools.help.md" || : )" "1 1 1"
+rigAssert "the operation has its syntax echo, its syntax line and its entry, once each" "$( grep -c -x -F -- "echo \"📘 syntax: DistroAgentsTools.fn.sh $rigOp <subsystem>\" >&2" "$rigHere/help/Help.DistroAgentsTools.exec.include" || : ) $( grep -c -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigOp <subsystem>" "$rigHere/help/Help.DistroAgentsTools.help.md" || : ) $( grep -c -x -F -- "$( printf '\t\t%s <subsystem>' "$rigOp" )" "$rigHere/help/Help.DistroAgentsTools.help.md" || : )" "1 1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SUBSYSTEM READ CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

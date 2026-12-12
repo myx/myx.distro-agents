@@ -102,7 +102,7 @@ let returnedExecutions = [];
 let startListeners = [];
 let endListeners = [];
 const RIG_TASKS = [
-  { name: '🤖 Start Agents Console...', source: 'Workspace' },
+  { name: '🤖 Start AgentsContext Console...', source: 'Workspace' },
   { name: '📦 Update Local Tools', source: 'Workspace' },
   { name: 'rig-other-provider-task', source: 'npm' },
 ];
@@ -229,7 +229,7 @@ const rigHolds = async (rigSeen) => {
   const rigRun = rigClick(rigName);
   await rigSettle();
   rigSeen.push(`click=${typeof rigRun === 'string' ? rigRun : rigState(rigName)}`);
-  rigSeen.push(`other=${rigState('🤖 Start Agents Console...')}`);
+  rigSeen.push(`other=${rigState('🤖 Start AgentsContext Console...')}`);
   rigSeen.push(`ran=${rigRan()}`);
   rigSeen.push(`ran-fetched=${vscode.rigExecutedTasks()[0] === vscode.rigTasks[1] ? 'yes' : 'no'}`);
   rigSeen.push(`timers=${rigTimers.length}`);
@@ -351,8 +351,8 @@ EOF
 	echo "-- buttons: one per workspace-sourced palette task, not a second list (JavaScript part) --"
 	rigAssert "each workspace-sourced task becomes a command-link button" \
 		"$( grep -c '<a class="task" href="command:magic-team.conclave.click?' "$rigTmp/full.html" )" 2
-	rigAssert "a button names the Agents Console task" \
-		"$( grep -c '<a class="task" href="command:magic-team.conclave.click?[^"]*">🤖 Start Agents Console...</a>' "$rigTmp/full.html" )" 1
+	rigAssert "a button names the AgentsContext Console task" \
+		"$( grep -c '<a class="task" href="command:magic-team.conclave.click?[^"]*">🤖 Start AgentsContext Console...</a>' "$rigTmp/full.html" )" 1
 	rigAssert "a button names the Update Local Tools task" \
 		"$( grep -c '<a class="task" href="command:magic-team.conclave.click?[^"]*">📦 Update Local Tools</a>' "$rigTmp/full.html" )" 1
 	rigAssert "a task from another source (not the workspace's own tasks array) is not a button" \

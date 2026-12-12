@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-## Check on the sum a scan report is compared by (AgentsToolsInputScanReportSum, AgentsTools.InputScanDef.include): a wait on a scan wakes where the sum differs from the one the session was last given, so the sum leaves out what changes without news.
+## Check on the sum a scan report is compared by (AgentsToolsInputScanReportSum, AgentsTools.InputScanDef.decl.include): a wait on a scan wakes where the sum differs from the one the session was last given, so the sum leaves out what changes without news.
 ## Held: the minute of the heading and the token counters are left out; a body line, another member's heading or a board line is summed; of a duty's inbox only its inquiries are summed; blank lines are no change; with the session named, its own row of the spawned-sessions table and its own board block are left out; the time of the dependencies heading is left out; the view of a report is the text the sum is the checksum of.
 ## Offline: the function is called alone, with no tool and no network.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
-for rigInclude in "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InputScanDef.include ; do break ; done
+for rigInclude in "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InputScanDef.decl.include ; do break ; done
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the scan include is not at the origin this workspace resolves: $rigInclude -- refusing to report a result" >&2 ; exit 1 ; }
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScanReportSumCheck )" || exit 1
@@ -144,7 +144,7 @@ rigAssert "the row of another session changed: another sum"                     
 rigAssert "a row that names the session in another table is summed"                  "$( [ "$( rigSumOf "$rigTmp/rows.md" rig-duty-run )" = "$( rigSumOf "$rigTmp/rows-table.md" rig-duty-run )" ] && printf same || printf differs )" differs
 rigAssert "with no session named every row is summed"                     "$( [ "$( rigSumOf "$rigTmp/rows.md" )" = "$( rigSumOf "$rigTmp/rows-own.md" )" ] && printf same || printf differs )" differs
 ## Both readers of the sum name the waiting session by one expression, so the seed of a start and the wait after it sum alike.
-rigAssert "the wait's probe and the spawner's seed both name the waiting session"     "$( grep -c -F 'AgentsToolsInputScanReportSum "$probeOut.report" "${MDAT_SPAWN_SESSION_ID:-' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/AgentsTools.MemberWaitChat.include || : ):$( grep -c -F 'AgentsToolsInputScanReportSum "$seedFile" "${MDAT_SPAWN_SESSION_ID:-' "$rigInclude" || : )" 1:1
+rigAssert "the wait's probe and the spawner's seed both name the waiting session"     "$( grep -c -F 'AgentsToolsInputScanReportSum "$probeOut.report" "${MDAT_SPAWN_SESSION_ID:-' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/AgentsTools.MemberWaitChat.decl.include || : ):$( grep -c -F 'AgentsToolsInputScanReportSum "$seedFile" "${MDAT_SPAWN_SESSION_ID:-' "$rigInclude" || : )" 1:1
 
 echo "-- the board item of the waiting session's own run --"
 rigOwnRun="rig-duty-run"

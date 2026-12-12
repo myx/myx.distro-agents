@@ -5,7 +5,7 @@
 ## scratch workspace of this rig with its own team data (check-fixtures/manager-screen.live-rig.include.sh), holding two epic
 ## items of the rig's own vault, so `--epic-list` and `--epic-read` are the tooling's own.
 ## Held:
-##   1. Epics stands under Magic-Team (Agents), after Routines
+##   1. Epics stands under Magic-Team (AgentsContext), after Routines
 ##   2. entering it reads `--epic-list`, and the rig's two epics are its rows
 ##   3. selecting one reads `--epic-read` of that item, and its text shows
 ## Red: with the part out of `sh-lib/config/screen-parts.list` there is no Epics root, so the drive cannot reach it and every
@@ -79,7 +79,7 @@ rigLiveWhere where
 	printf 'select epic-blueprint-20261002T0000Z-rig-two.md\nwait view 120\nturn\nget VIEW\nshow PANE\n'
 } | rigLiveDrive
 
-rigAssert "Epics stands under Magic-Team (Agents), at a level of its own" \
+rigAssert "Epics stands under Magic-Team (AgentsContext), at a level of its own" \
 	"$( rigLiveVal LIST path where )" "magic-team/epics"
 rigAssert "entering it read --epic-list, the tooling's own" \
 	"$( [ "$( rigLiveCalls '^--epic-list$' where )" -ge 1 ] && printf yes || printf no )" "yes"

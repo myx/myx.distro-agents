@@ -13,7 +13,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-reply.include.sh" || { echo "⛔ ERROR: the rig's reply fixture is missing from the package: sh-test/check-fixtures/rig-reply.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
 rigField="$rigHere/harness/AgentsHarnessJsonField.awk"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigPolicy="$rigHere/client/AgentsTools.ClientToolPolicy.include"
+rigPolicy="$rigHere/client/AgentsTools.ClientToolPolicy.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -93,8 +93,8 @@ mkdir -p "$rigTmp/.claude" "$rigTmp/.local/agents"
 printf '#!/bin/sh\ncat >> %s/hook.log ; echo >> %s/hook.log\n' "$rigTmp" "$rigTmp" > "$rigTmp/rig-hook.sh"
 chmod +x "$rigTmp/rig-hook.sh"
 (
-	. "$rigHere/harness/AgentsHarnessHooksLoad.include" && AgentsHarnessHooksRecordsComputed \
-		&& AgentsHarnessHooksIndexText "$agentsHooksRecords"$'PreToolUse\tall\trig-record\tWrite|Edit\t'"$rigTmp/rig-hook.sh"$'\t\n'
+	. "$rigHere/harness/AgentsHarnessHooksLoad.decl.include" && AgentsHarnessHooksLoadRecordsComputed \
+		&& AgentsHarnessHooksLoadIndexText "$agentsHooksRecords"$'PreToolUse\tall\trig-record\tWrite|Edit\t'"$rigTmp/rig-hook.sh"$'\t\n'
 ) > "$rigTmp/.local/agents/harness.hooks.index" || rigRefuse "the rig's harness hook index could not be written"
 printf '{"hooks":{"PreToolUse":[{"matcher":"Write|Edit","hooks":[{"type":"command","command":"cat >> %s/settings-hook.log"}]}]}}\n' "$rigTmp" > "$rigTmp/.claude/settings.json"
 

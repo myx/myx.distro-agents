@@ -1,0 +1,326 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.CommsPrintback.decl.include -- the root-native printback channel kind of the root-harness epic, the driver of the `printback` service of the channel-id abstraction. The full contract -- the
+## channel-id form, the kind decision, the unaddressed-send target, the background notices
+## -- is in MAGIC.md section 18 (`printback`). Sourced by the one send path every session's message
+## takes, never run; functions only.
+##
+## The channel-id of a session's printback channel: `printback:<session>`. rc 1, nothing printed, for a name
+## the session store chooses no folder by, so a channel-id always names one session.
+AgentsToolsCommsPrintback(){ ## session
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	AgentsToolsSessionStorePathsToolsSessionChatDir "$1" > /dev/null 2>&1 || return 1
+	printf 'printback:%s' "$1"
+}
+
+## The session a `printback:<session>` channel-id names: its address. rc 1, nothing printed, for a value
+## that is no printback channel-id, or names no session.
+AgentsToolsCommsPrintbackSession(){ ## channel-id
+	local printbackSession=""
+	case "${1:-}" in
+		printback:*) printbackSession="${1#*:}" ;;
+		*) return 1 ;;
+	esac
+	AgentsToolsCommsPrintback "$printbackSession" > /dev/null 2>&1 || return 1
+	printf '%s' "$printbackSession"
+}
+
+## Whether a session's external side is its own printback channel: rc 0 it is, and nothing printed otherwise.
+## AN EXPLICIT KIND DECIDES FIRST: the session's folder holding a kind record (AgentsTools.RootHarnessKind.decl.include)
+## is the session's channel, `none` this one and `track`/`full` another, and no inference decides against it.
+## Where no kind was recorded, the mark F2.3 gave the root-harness session decides: its folder holds the token
+## the mint kept while no session thread is on record for it. Where a thread is, that Slack thread is the
+## kind in use, and the printback channel is the session's own beside it. A session with neither names no
+## channel.
+AgentsToolsCommsPrintbackSessionInUse(){ ## session
+	local inUseDir="" inUseKind=""
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	inUseDir="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$1" )" || return 1
+	[ -d "$inUseDir" ] || return 1
+	type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include"
+		inUseKind="$( AgentsToolsRootHarnessKindRead "$1" 2> /dev/null )" || :
+		case "$inUseKind" in
+			none) return 0 ;;
+			track|full) return 1 ;;
+		esac
+	[ -f "$inUseDir/root-session.token" ] || return 1
+	[ ! -s "$inUseDir/session.thread" ] || return 1
+	return 0
+}
+
+## The tooling thread of a session whose external side is the tooling thread -- the `track` kind of a
+## root-harness session: `<channel>:<ts>`, the one event-track thread every participant's tracking posts
+## already go to (AgentsTools.EventTrackThread.decl.include), which receives the copies of the session's messages.
+## rc 1, nothing printed, for a session on another kind, or a `track` session that has no tooling thread
+## recorded yet. A tracking thread is never a session thread; here it is the session's external channel, and the
+## session still keeps no session thread of its own.
+AgentsToolsCommsPrintbackTrackThread(){ ## session
+	local trackName="${1:-}" trackThread=""
+	type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include" || return 1
+	[ "$( AgentsToolsRootHarnessKindRead "$trackName" 2> /dev/null )" = "track" ] || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	AgentsToolsSessionStorePathsToolsSessionChatDir "$trackName" > /dev/null 2>&1 || return 1
+	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include" || return 1
+	AgentsToolsEventTrackThreadOfInto trackThread "$trackName" 2> /dev/null || trackThread=""
+	[ -n "$trackThread" ] || return 1
+	printf '%s' "$trackThread"
+}
+
+## The target an unaddressed send of a session goes to: THE TIER THE SESSION RECORDED, and where it records
+## none, the session's own channel decided by the kind it recorded, the same order the wait's default
+## sources decide it in:
+##   a tier  `AgentsToolsCommsTier` names it (comms/AgentsTools.CommsTier.decl.include): private the owner's
+##           direct conversation, system the tooling thread, shared a team channel, public nothing at all;
+##   none   `printback:<session>`, the root-native printback channel;
+##   track  the tooling thread (`AgentsToolsCommsPrintbackTrackThread`);
+##   full   the session thread (`AgentsToolsSessionCurrentThreadFind`).
+## A session with no kind recorded -- one minted before F3.1 -- keeps the rule it had: its session thread
+## where one is on record, else F2.3's printback mark (`AgentsToolsCommsPrintbackSessionInUse`). Prints the
+## target a send takes, rc 1 and nothing printed where the session has no channel of its own: a session with
+## no thread and no kind names nowhere, as it always did. `session` may be left out, and this call's own
+## session is used, as every session reader finds it (AgentsToolsSessionCurrentId).
+AgentsToolsCommsPrintbackSessionOwnTarget(){ ## session (optional: this call's own)
+	local ownSession="${1:-}" ownKind="" ownTarget="" ownTier=""
+	if [ -z "$ownSession" ] ; then
+		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include" || return 1
+		ownSession="$( AgentsToolsSessionCurrentId 2> /dev/null )" || :
+	fi
+	[ -n "$ownSession" ] || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	AgentsToolsSessionStorePathsToolsSessionChatDir "$ownSession" > /dev/null 2>&1 || return 1
+	## THE TIER FIRST: a session that recorded one has said where its messages go, and the kind is the fall-through
+	## for every session that recorded none.
+	type AgentsToolsSessionTier > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTier.decl.include" || return 1
+	ownTier="$( AgentsToolsSessionTierRead "$ownSession" 2> /dev/null )" || :
+	if [ -n "$ownTier" ] ; then
+		type AgentsToolsCommsTier > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTier.decl.include" || return 1
+		## Its own refusal reaches the caller: a tier whose channel is absent, and the public tier, must say why,
+		## or the send's own `<target> missing` would be the only word the member gets.
+		ownTarget="$( AgentsToolsCommsTier "$ownTier" "$ownSession" )" || :
+		[ -n "$ownTarget" ] || return 1
+		printf '%s\n' "$ownTarget"
+		return 0
+	fi
+	type AgentsToolsRootHarnessKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include"
+	ownKind="$( AgentsToolsRootHarnessKindRead "$ownSession" 2> /dev/null )" || :
+	case "$ownKind" in
+		none) ownTarget="$( AgentsToolsCommsPrintback "$ownSession" 2> /dev/null )" || : ;;
+		track) ownTarget="$( AgentsToolsCommsPrintbackTrackThread "$ownSession" 2> /dev/null )" || : ;;
+		full)
+			type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+			ownTarget="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
+		;;
+	esac
+	if [ -z "$ownTarget" ] && [ -z "$ownKind" ] ; then
+		## No kind recorded: today's rule -- the session thread where one is on record, else F2.3's mark.
+		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+		ownTarget="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
+		if [ -z "$ownTarget" ] ; then
+			AgentsToolsCommsPrintbackSessionInUse "$ownSession" || return 1
+			ownTarget="$( AgentsToolsCommsPrintback "$ownSession" 2> /dev/null )" || :
+		fi
+	fi
+	[ -n "$ownTarget" ] || return 1
+	printf '%s\n' "$ownTarget"
+}
+
+## One message on a printback channel: recorded in the named session's chat file, then printed. <from> is
+## the member, the addressees are its arguments, and the body is read from the standard input. Prints the
+## channel, the block and the message -- the external copy; rc 1, nothing written, where the channel names
+## no session or the message is empty.
+AgentsToolsCommsPrintbackSend(){ ## channel-id, from, addressee... -- the body on stdin
+	local printbackChannel="$1" printbackFrom="$2" printbackSession="" printbackDir="" printbackTo="" printbackBody="" printbackNo="" printbackCmd="${MDSC_CMD:-DistroAgentsTools}"
+	shift 2
+	printbackSession="$( AgentsToolsCommsPrintbackSession "$printbackChannel" )" || {
+		echo "⛔ ERROR: $printbackCmd: $printbackChannel is no printback:<session> channel-id -- the printback driver reaches printback:<session> alone. Nothing was sent." >&2
+		return 1
+	}
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	printbackDir="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$printbackSession" )" || :
+	[ -n "$printbackDir" ] && [ -d "$printbackDir" ] || {
+		echo "⛔ ERROR: $printbackCmd: session $printbackSession has no chat file to keep a message in -- the printback channel writes into a session that exists, and a message makes none. Nothing was sent." >&2
+		return 1
+	}
+	printbackTo="$( AgentsToolsSessionChatTo "$@" )"
+	printbackBody="$( cat )"
+	case "$printbackBody" in
+		*[![:space:]]*) ;;
+		*)
+			echo "⛔ ERROR: $printbackCmd: the message on $printbackChannel is empty -- nothing was sent" >&2
+			return 1
+		;;
+	esac
+	printbackNo="$( printf '%s' "$printbackBody" | AgentsToolsSessionChatAppend "$printbackSession" "$printbackFrom" "$printbackTo" - "$printbackChannel" printback )" || :
+	case "$printbackNo" in
+		''|*[!0-9]*)
+			echo "⛔ ERROR: $printbackCmd: the chat file of session $printbackSession could not be written -- nothing was sent" >&2
+			return 1
+		;;
+	esac
+	printf '# printback: %s -- block %s of the session chat file; nothing is posted, and this output is its external copy\n' "$printbackChannel" "$printbackNo"
+	printf '%s -> %s:\n' "$printbackFrom" "$printbackTo"
+	printf '%s\n' "$printbackBody"
+	return 0
+}
+
+## A --slack-send-message call whose target is a printback channel-id: the arguments the send operation
+## accepts for this kind -- --from-stdin, --from-file <path>, --address-to <who> and trailing text -- are
+## read here, and the body is one of them and only one. rc 1, nothing sent, for any other argument: the
+## kind has no bot identity, no format, no metadata and no thread to edit.
+AgentsToolsCommsPrintbackSendMessage(){ ## channel-id, member, the send operation's arguments
+	local printbackChannel="$1" printbackMember="$2" printbackBodyFrom="argv" printbackFile="" printbackBody="" printbackText="" printbackTo=""
+	local printbackCmd="${MDSC_CMD:-DistroAgentsTools}"
+	shift 2
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--from-stdin|--message-from-stdin)
+				[ "$printbackBodyFrom" = "argv" ] || {
+					echo "⛔ ERROR: $printbackCmd: $printbackChannel takes one body, and this call names two -- nothing was sent on $printbackChannel" >&2
+					return 1
+				}
+				printbackBodyFrom="stdin" ; shift
+			;;
+			--from-file)
+				if [ $# -lt 2 ] || [ -z "$2" ] || [ ! -f "$2" ] ; then
+					echo "⛔ ERROR: $printbackCmd: --from-file needs a readable file -- nothing was sent on $printbackChannel" >&2
+					return 1
+				fi
+				[ "$printbackBodyFrom" = "argv" ] || {
+					echo "⛔ ERROR: $printbackCmd: $printbackChannel takes one body, and this call names two -- nothing was sent on $printbackChannel" >&2
+					return 1
+				}
+				printbackFile="$2" ; printbackBodyFrom="file" ; shift 2
+			;;
+			--address-to)
+				if [ $# -lt 2 ] || [ -z "$2" ] ; then
+					echo "⛔ ERROR: $printbackCmd: --address-to needs a participant -- nothing was sent on $printbackChannel" >&2
+					return 1
+				fi
+				printbackTo="$printbackTo $2" ; shift 2
+			;;
+			--)
+				shift
+				while [ $# -gt 0 ] ; do printbackText="$printbackText $1" ; shift ; done
+			;;
+			-*)
+				echo "⛔ ERROR: $printbackCmd: the printback channel takes --from-stdin, --from-file <path>, --address-to <who> and text; it has no Slack identity, format, metadata or thread to edit, so '$1' names nothing it can do. Nothing was sent on $printbackChannel." >&2
+				return 1
+			;;
+			*)
+				printbackText="$printbackText $1" ; shift
+			;;
+		esac
+	done
+	case "$printbackBodyFrom" in
+		stdin)
+			[ -z "${printbackText# }" ] || {
+				echo "⛔ ERROR: $printbackCmd: --from-stdin given alongside trailing body text -- use one or the other. Nothing was sent on $printbackChannel." >&2
+				return 1
+			}
+			printbackBody="$( cat )"
+		;;
+		file)
+			[ -z "${printbackText# }" ] || {
+				echo "⛔ ERROR: $printbackCmd: --from-file given alongside trailing body text -- use one or the other. Nothing was sent on $printbackChannel." >&2
+				return 1
+			}
+			printbackBody="$( < "$printbackFile" )"
+		;;
+		*)
+			printbackBody="${printbackText# }"
+		;;
+	esac
+	printf '%s' "$printbackBody" | AgentsToolsCommsPrintbackSend "$printbackChannel" "$printbackMember" $printbackTo
+}
+
+## A notice the spawn proxy emits about a run, recorded on the session's printback channel and NOT printed: the next foreground call surfaces it as one line of the digest below, so recording prints nothing.
+## <channel-id> is `printback:<session>`, <from> the member the notice is about, and the third word whom it is
+## told, where the notice names one. The body is read from the standard input: the notice's one filled line.
+## The block's origin is `notice`, its conversation the channel-id, its ts `-`; it is written by the session's
+## one chat writer (AgentsToolsSessionChatAppend), so the one chat file stays the record. rc 1, nothing
+## written, for a value that is no channel-id of a session this workspace keeps, or an empty body.
+AgentsToolsCommsPrintbackNoticeRecord(){ ## channel-id, from, whom it is told (may be empty) -- the body on stdin
+	local recordChannel="$1" recordFrom="$2" recordSession="" recordBody=""
+	recordSession="$( AgentsToolsCommsPrintbackSession "$recordChannel" )" || return 1
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 1
+	recordBody="$( cat )"
+	case "$recordBody" in
+		*[![:space:]]*) ;;
+		*) return 1 ;;
+	esac
+	shift 2
+	printf '%s' "$recordBody" | AgentsToolsSessionChatAppend "$recordSession" "$recordFrom" "$( AgentsToolsSessionChatTo "$@" )" - "$recordChannel" notice > /dev/null
+}
+
+## THE NOTICES THE NEXT FOREGROUND CALL SURFACES: one line per notice recorded on the printback channel
+## of a session and not yet surfaced to the member reading it. Each block of the session's chat index whose
+## origin is `notice` and whose conversation is the session's printback channel is taken in order, its body
+## joined to one line, printed, and marked in the index as delivered to the member (its last field, the same
+## field a Wait marks) -- so a notice is never surfaced twice, by this digest or by any other reader. The mark
+## is written before the line is printed: a mark that cannot be written prints nothing and leaves the notice
+## for the next call. Silent for a session that is not on this channel (`track` and `full` are unchanged), one
+## with no chat file, and one with no new notice. Nothing here is a message: no Slack call, no printback print,
+## and no second record.
+AgentsToolsCommsPrintbackNoticeDigest(){ ## session, member
+	local digestSession="${1:-}" digestMember="${2:-}" digestDir="" digestIndex="" digestChat="" digestNew="" digestText="" digestRc=0 chatLock="" digestMarks=""
+	[ -n "$digestSession" ] && [ -n "$digestMember" ] || return 0
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	AgentsToolsCommsPrintbackSessionInUse "$digestSession" || return 0
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	digestDir="$( AgentsToolsSessionStorePathsToolsSessionChatDir "$digestSession" )" || return 0
+	digestIndex="$digestDir/$agentsSessionChatName.index"
+	digestChat="$digestDir/$agentsSessionChatName"
+	[ -s "$digestIndex" ] || return 0
+	AgentsToolsSessionChatLockTake "$digestSession"
+	## WITHOUT THE LOCK NOTHING IS TAKEN: two calls that read the same notice before either marks it would
+	## both print it. The notice stays for the next call, which is what "never twice" asks over "just now".
+	[ -n "$chatLock" ] || return 0
+	## THE MARK IS AN APPENDED LINE, so the index is read as a reader sees it and never rewritten: the awk prints what
+	## this member has not seen, and the blocks it marked, which are appended to the stamps file below.
+	digestNew="$( mktemp "$digestIndex.digest.XXXXXX" 2> /dev/null )" || :
+	if [ -n "$digestNew" ] ; then
+		digestText="$( awk -F'\t' -v OFS='\t' -v where="printback:$digestSession" -v member="$digestMember" -v newIndex="$digestNew" '
+			function hasSeen(list,   at, parts, count) {
+				count = split(list, parts, ",") ;
+				for (at = 1 ; at <= count ; at++) { if (parts[at] == member) { return 1 ; } ; }
+				return 0 ;
+			}
+			FILENAME == ARGV[1] {
+				count++ ;
+				no[count] = $1 ; ts[count] = $2 ; wh[count] = $3 ; org[count] = $4 ; line[count] = $5 ; sn[count] = $6 ;
+				next ;
+			}
+			{ body[FNR] = $0 ; if (FNR > last) { last = FNR ; } ; }
+			END {
+				for (at = 1 ; at <= count ; at++) {
+					if (wh[at] != where || org[at] != "notice" || hasSeen(sn[at])) {
+						continue ;
+					}
+					end = (at < count) ? line[at + 1] - 1 : last ;
+					text = "" ;
+					for (row = line[at] + 1 ; row <= end ; row++) {
+						v = body[row] ;
+						sub(/^[ \t\r]+/, "", v) ; sub(/[ \t\r]+$/, "", v) ;
+						if (v == "") { continue ; }
+						text = (text == "") ? v : text " " v ;
+					}
+					if (text == "") { continue ; }
+					print text ;
+					print no[at] "\t" ts[at] "\t" wh[at] "\t" member > newIndex ;
+				}
+			}
+		' <<< "$( AgentsToolsSessionChatResolvedStream "$digestSession" 2> /dev/null )" "$digestChat" 2> /dev/null )" || digestRc=$?
+	fi
+	if [ "$digestRc" = "0" ] && [ -n "$digestNew" ] && [ -s "$digestNew" ] ; then
+		digestMarks="$( cat "$digestNew" 2> /dev/null )"
+		[ -z "$digestMarks" ] || printf '%s\n' "$digestMarks" >> "$digestDir/$agentsSessionChatName.stamps" 2> /dev/null
+		[ -n "$digestText" ] || : > "$digestNew"
+		[ -z "$digestText" ] || printf '%s\n' "$digestText"
+	fi
+	[ -z "$digestNew" ] || rm -f "$digestNew"
+	AgentsToolsSessionChatLockGive
+	return 0
+}

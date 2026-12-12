@@ -6,7 +6,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigClose=""
-for rigFound in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyClose.include ; do
+for rigFound in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyClose.decl.include ; do
 	[ -f "$rigFound" ] && rigClose="$rigFound"
 done
 rigFixture="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh"
@@ -59,7 +59,7 @@ rigCloseOnce(){ ## run id, exit code, reason (may be empty), extra frontmatter l
 		printf -- '---\n\nrig run %s\n' "$rigOne"
 	} | rigOwnerSpawnPut "$rigOne" || rigRefuse "the record of $rigOne could not be written"
 	rigFile=""
-	rigOwnerStore AgentsSpawnRecordFindInto rigFile "$rigWs" "$rigOne" || rigRefuse "the record of $rigOne was not written where the store keeps it"
+	rigOwnerStore AgentsToolsSessionStoreSpawnRecordFindInto rigFile "$rigWs" "$rigOne" || rigRefuse "the record of $rigOne was not written where the store keeps it"
 	[ -f "$rigFile" ] || rigRefuse "the store names no record for $rigOne"
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT=rig-member \

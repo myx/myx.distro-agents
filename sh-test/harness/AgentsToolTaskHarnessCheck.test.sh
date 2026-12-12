@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the harness dispatcher making every tool call a task underneath (epic S20; sh-lib/harness/AgentsHarnessRun.include,
-## sh-lib/session/AgentsTools.ToolTask.include). Every call is a real one through the harness's own served entry point (`--intern-tool <tool>`)
+## Behavioural check on the harness dispatcher making every tool call a task underneath (epic S20; sh-lib/harness/AgentsHarnessRun.decl.include,
+## sh-lib/session/AgentsTools.ToolTask.decl.include). Every call is a real one through the harness's own served entry point (`--intern-tool <tool>`)
 ## against this check's own rig workspace. Held:
 ##   1. a quick tool (Read) returns its own result, and the processes folder keeps nothing of it
 ##   2. `background: true` returns at once with TASK-ID=process-N and the hint; the task goes on
@@ -22,7 +22,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at the origin this workspace resolves: $rigHarness"
-[ -f "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" ] || rigRefuse "the tool task include is not in the package"
+[ -f "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" ] || rigRefuse "the tool task include is not in the package"
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsToolTaskHarnessCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1

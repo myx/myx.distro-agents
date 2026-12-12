@@ -3,7 +3,7 @@
 ## so 66 items do not re-parse the table; this proves the answers are identical to the unprimed path, item by item. Offline.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-parInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
+parInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.decl.include"
 [ -f "$parInclude" ] || { echo "⛔ ERROR: the handler include is not at the origin: $parInclude" >&2 ; exit 1 ; }
 parTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsBoardHandlerCacheParityCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$parTmp" 2> /dev/null || :' EXIT
@@ -14,7 +14,7 @@ parOut="$( MMDAPP="$parTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 	unset AGENTS_BOARD_TYPE_TABLE_CACHE
 	for f in "'"$parTmp"'"/task-fixture.md "'"$parTmp"'"/dispatch-fixture.md ; do
 		plain="$( AgentsToolsBoardItemHandler "$f" 2> /dev/null )"
-		AGENTS_BOARD_TYPE_TABLE_CACHE="$( unset AGENTS_BOARD_TYPE_TABLE_CACHE ; AgentsToolsBoardTypeTable 2> /dev/null )"
+		AGENTS_BOARD_TYPE_TABLE_CACHE="$( unset AGENTS_BOARD_TYPE_TABLE_CACHE ; AgentsToolsBoardItemHandlerTypeTable 2> /dev/null )"
 		export AGENTS_BOARD_TYPE_TABLE_CACHE
 		primed="$( AgentsToolsBoardItemHandler "$f" 2> /dev/null )"
 		[ "$plain" = "$primed" ] && printf "same %s\n" "${f##*/}" || printf "DIFF %s\n" "${f##*/}"

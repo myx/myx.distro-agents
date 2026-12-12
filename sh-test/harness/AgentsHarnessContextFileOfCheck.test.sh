@@ -3,11 +3,11 @@
 ## shared by every run that joined the session, so two runs never keep one file. A run takes context.jsonl where it is free
 ## or its header names the run; where another run's header holds it, the run keeps context.<spawn id>.jsonl, and goes on
 ## keeping that one. The folder's own name decides nothing (a folder is named for its session, or for a tracking name). The
-## resume reads the run's own file by the same rule (AgentsTools.HarnessResume.include). Offline: a temp folder only.
+## resume reads the run's own file by the same rule (AgentsTools.HarnessResume.decl.include). Offline: a temp folder only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
-rigResume="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.HarnessResume.include"
+rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.decl.include"
+rigResume="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.HarnessResume.decl.include"
 [ -f "$rigLib" ] && [ -f "$rigResume" ] || { echo "⛔ ERROR: a library is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessContextFileOfCheck )" || exit 1

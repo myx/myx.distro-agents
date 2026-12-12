@@ -15,8 +15,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigOp="$rigPkg/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include"
-rigPlace="$rigPkg/sh-lib/inbox/AgentsTools.InboxPlace.include"
+rigOp="$rigPkg/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include"
+rigPlace="$rigPkg/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 for rigNeed in "$rigOp" "$rigPlace" ; do
 	[ -f "$rigNeed" ] || { echo "⛔ ERROR: no $rigNeed" >&2 ; exit 1 ; }
 done
@@ -50,16 +50,16 @@ DistroAgentsAtlassian(){ ## the read's own arguments
 	esac
 	return 0
 }
-## The operation's write reaches the store through AgentsTools.InternOpMemberInboxUpsert.include, never through a
+## The operation's write reaches the store through AgentsTools.InternOpMemberInboxUpsert.exec.include, never through a
 ## DistroAgentsTools call: this check reads the items that landed in the target's inbox, so a change to the store's own
 ## write contract reddens it. The routing of a member target is held by AgentsInquiryFromReflectionCheck.
 AgentsToolsActingMemberCheck(){ return 0 ; }
 AgentsToolsActingMember(){ printf 'rig-member\n' ; }
-AgentsToolsEmergencyHolds(){ return 1 ; }
-AgentsToolsAssertBareName(){ return 0 ; }
+AgentsToolsEmergency(){ return 1 ; }
+AgentsToolsBareName(){ return 0 ; }
 ## The member directory is not what this check measures: the routing of a name to a place is held by
 ## AgentsInquiryFromReflectionCheck, through the real dispatcher and a rig skillset root.
-AgentsToolsTeamMemberDirectory(){ return 0 ; }
+AgentsToolsTeamRegistryDirectory(){ return 0 ; }
 . "$rigPlace"
 
 ## One run of the operation, its own arguments, the inquiry's body on stdin.
@@ -87,7 +87,7 @@ rigAssert(){ ## what is asserted, got, want
 rigFiledCount(){ ## -- how many items the two inboxes hold
 	local rigMember rigEach rigCount=0 rigFiles=()
 	for rigMember in $rigInboxOwners ; do
-		AgentsToolsInboxFilesInto rigFiles "$rigMember" no
+		AgentsToolsInboxPlaceFilesInto rigFiles "$rigMember" no
 		for rigEach in ${rigFiles[@]+"${rigFiles[@]}"} ; do
 			rigCount=$(( rigCount + 1 ))
 		done
@@ -99,12 +99,12 @@ rigFiledCount(){ ## -- how many items the two inboxes hold
 rigFiledPath(){ ## item name
 	local rigMember rigPath
 	for rigMember in $rigInboxOwners ; do
-		AgentsToolsInboxItemInto rigPath "$rigMember" "$1" || continue
+		AgentsToolsInboxPlaceItemInto rigPath "$rigMember" "$1" || continue
 		[ ! -f "$rigPath" ] || { printf '%s\n' "$rigPath" ; return 0 ; }
 	done
 	return 1
 }
-rigNotePath(){ AgentsToolsInboxNotePath rig-member "$rigNote" ; }
+rigNotePath(){ AgentsToolsInboxPlaceNotePath rig-member "$rigNote" ; }
 ## The inquiry as the caller writes it: a title carrying the comment id, then its body.
 rigBody(){ printf '# Fix date format %s\n\nThe body.\n' "$1" ; }
 

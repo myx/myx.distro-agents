@@ -19,11 +19,11 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" ] || rigRefuse "the reader this check holds is not in the package"
+[ -f "$rigPackage/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" ] || rigRefuse "the reader this check holds is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's store owner is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/spawn-limit.rig.include.sh" || rigRefuse "the rig's spawn-limit fixture is missing from the package"
-. "$rigPackage/sh-lib/run/AgentsTools.RunProcesses.include" || rigRefuse "the run-process reader this check holds is not in the package"
+. "$rigPackage/sh-lib/run/AgentsTools.RunProcesses.decl.include" || rigRefuse "the run-process reader this check holds is not in the package"
 rigTmp="$( rigTempDir AgentsSpawnLimitLiveRunsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -59,7 +59,7 @@ rigCount(){
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash -c '
 			case "$MMDAPP" in "$0"/*) ;; *) exit 99 ;; esac
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" > /dev/null 2>&1 || exit 1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" > /dev/null 2>&1 || exit 1
 			AgentsToolsRegistryRunningRows
 		' "$rigTmp" 2> /dev/null | awk 'NF { print $1 ; exit ; }'
 }
@@ -71,7 +71,7 @@ rigCap(){
 		bash -c '
 			case "$MMDAPP" in "$0"/*) ;; *) exit 99 ;; esac
 			set +e
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" > /dev/null 2>&1
 			AgentsToolsSpawnLimitReached "$@"
 		' "$rigTmp" "$@" 2> /dev/null )"
 	capRc=$?

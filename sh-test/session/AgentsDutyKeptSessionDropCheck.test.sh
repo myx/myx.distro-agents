@@ -4,7 +4,7 @@
 ## Offline: the rig's own workspace, records and board; curl, the console and the schedule's own start are stand-ins.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ] || { echo "⛔ ERROR: the schedule's include is not at the origin this workspace resolves -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || { echo "⛔ ERROR: the schedule's include is not at the origin this workspace resolves -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: the tooling's entry point is not at the origin this workspace resolves -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
@@ -68,7 +68,7 @@ rigState(){ ## killed, finished, kept
 		## The finished mark is `handback.given`, an epoch, in the folder the checklist locator names.
 		local stateMarkFolder="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_MEMBER="$rigMember" RIG_SESSION="$rigKeptSession" bash -c '
 			set +e +u
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include" || exit 1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include" || exit 1
 			locatedFile=""
 			AgentsSessionChecklistFileInto locatedFile "$RIG_SESSION" "$RIG_MEMBER" || exit 1
 			printf "%s" "${locatedFile%/*}"
@@ -92,12 +92,12 @@ rigRun(){ ## result file, command... -- one guarded command in the rig's own tre
 rigScheduleStart(){
 	rigRun "$rigTmp/start.out" bash -c '
 		set +e +u
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" || exit 1
 		DistroAgentsTools(){ printf "%s\n" "$*" >> "$RIG_CALLS" ; return 0 ; }
-		AgentsToolsScheduleDayFirst(){ printf "\n" ; return 0 ; }
+		AgentsToolsDispatcherScheduleDayFirst(){ printf "\n" ; return 0 ; }
 		## The thread-ending guard and the team-data gate belong to other concerns, and they vary with the machine.
-		AgentsToolsScheduleStartingAllowed(){ return 0 ; }
-		AgentsToolsScheduleSpawn "work-duty.$RIG_MEMBER" --session-thread:event-track --routine "$RIG_ROUTINE" "$RIG_MEMBER"
+		AgentsToolsDispatcherScheduleStartingAllowed(){ return 0 ; }
+		AgentsToolsDispatcherScheduleSpawn "work-duty.$RIG_MEMBER" --session-thread:event-track --routine "$RIG_ROUTINE" "$RIG_MEMBER"
 	' || :
 	## The start runs its spawner in a subshell of its own, so the call is waited for.
 	local startLeft=100
@@ -153,8 +153,8 @@ echo "-- 5. the kill mark is written on the record and survives a read --"
 rigState no no no
 MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" bash -c '
 	set +e +u
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.include" || exit 1
-	AgentsToolsManagerKillMark "$1" human-owner "2026-11-23 17:56 +0200"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.decl.include" || exit 1
+	AgentsToolsManagerSessionKillMark "$1" human-owner "2026-11-23 17:56 +0200"
 ' rig "$rigWs/.local/agents/spawned/$rigKeptSession/$rigKeptSession.spawn.md" || :
 rigMarkOnce="$( awk 'NR == 1 { next ; } $0 == "---" { exit ; } sub( /^killed-at: /, "" ) { print ; exit ; }' "$rigWs/.local/agents/spawned/$rigKeptSession/$rigKeptSession.spawn.md" )"
 rigAssert "the mark names a stamp, not an empty field" "$( [ -n "$rigMarkOnce" ] && printf stamped || printf empty )" "stamped"

@@ -168,7 +168,7 @@ rigAssert "a watchdog in a subshell signals what was noted before it was started
 echo "-- 1f. when a process began is read by the tooling's own reading, and by no second one --"
 rigAssert "the helper reads it through AgentsToolsRunProcessesBegan of the tooling, and names no start column of ps itself" \
 	"$( awk '/^[[:space:]]*#/ { next ; } /AgentsToolsRunProcessesBegan/ { readCount++ ; } /lstart|etime|start_time/ { columnCount++ ; } END { printf "%d %d", readCount, columnCount ; }' "$rigHelper" )" "2 0"
-rigAssert "that reading stands in the tooling" "$( grep -c '^AgentsToolsRunProcessesBegan(){' "$rigPackage"/sh-lib/*/AgentsTools.RunProcessesBegan.include )" 1
+rigAssert "that reading stands in the tooling" "$( grep -c '^AgentsToolsRunProcessesBegan(){' "$rigPackage"/sh-lib/*/AgentsTools.RunProcessesBegan.decl.include )" 1
 rigAssert "and nothing of the tooling is defined in the check that sourced the helper" "$( type AgentsToolsRunProcessesBegan > /dev/null 2>&1 && echo defined || echo not-defined )" "not-defined"
 
 echo "-- 1g. a process is signalled with what its own child started too, not only its direct child --"

@@ -131,7 +131,7 @@ rigAssert "no record, none made by the acts above" "$( [ -e "$rigWs/.local/agent
 
 echo "-- 7. a harness run's cut (a start, a restart leg, a rewind): the team's armed file is sent again, and so is each whole read of its prefetch --"
 rigLegNote="$( env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="rig-leg-1" harnessAgent=rig-member RIG_READS=$'123 45\tmagic-developer\treference/code-craft.md\t\n12 3\tmagic-developer\treference/shell.md\tsection one' \
-	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.include && AgentsToolsSessionRulesCut restart rig-member "$RIG_READS" && AgentsToolsSessionRulesSayInto legNote note && printf "%s" "$legNote"' )"
+	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.decl.include && AgentsToolsSessionRulesCut restart rig-member "$RIG_READS" && AgentsToolsSessionRulesSayInto legNote note && printf "%s" "$legNote"' )"
 rigAssert "after a restart the file the prefetch carried whole and the team's armed file are served, a read of sections is not" \
 	"$( case "$rigLegNote" in (*"magic-team.armed.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigLegNote" in (*"code-craft.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigLegNote" in (*"shell.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigLegNote" in (*"code-review.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigLegNote" in (*"rig-member.armed.md"*) printf y ;; (*) printf n ;; esac )" "nnyyy"
 
@@ -139,7 +139,7 @@ echo "-- 8. a rewind to a checkpoint puts back the rules it held, and one with n
 rigRw(){ ## shell words -- run in a session of its own with the include loaded, the footers of a read of four lines and of two in the environment
 	env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="rig-rw-1" harnessAgent=rig-member \
 		RIG_STACK=$'checkpoint1\tcount' RIG_FOOT4=$'x\n... read 4 line(s) from line 1; the file has 4 lines ...' RIG_FOOT2=$'x\n... read 2 line(s) from line 1; the file has 2 lines ...' \
-		bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.include && '"$1"
+		bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.decl.include && '"$1"
 }
 rigRwFolder="$rigWs/.local/agents/sessions/rig-rw-1"
 rigRw 'AgentsToolsSessionRulesCut compact rig-member ""'
@@ -160,7 +160,7 @@ for rigName in date mv awk cp rm mktemp cat tr cut sed head mkdir ; do
 done
 : > "$rigStubLog"
 env -i HOME="$rigHome" PATH="$rigStubs:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="rig-rw-1" harnessAgent=rig-member RIG_LOG="$rigStubLog" RIG_EPOCH="$( date +%s )" RIG_STACK=$'checkpoint1\tcount' \
-	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.include && . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionTranscript.include && agentsTranscriptClockEpoch="$RIG_EPOCH" && agentsTranscriptClockSeconds="$SECONDS" && : > "$RIG_LOG" && AgentsToolsSessionRulesCut rewind rig-member "" checkpoint1 && AgentsToolsSessionRulesSayInto rwNote note && AgentsToolsSessionRulesKeepOnly "$RIG_STACK"' > /dev/null 2>&1
+	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.decl.include && . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionTranscript.decl.include && agentsTranscriptClockEpoch="$RIG_EPOCH" && agentsTranscriptClockSeconds="$SECONDS" && : > "$RIG_LOG" && AgentsToolsSessionRulesCut rewind rig-member "" checkpoint1 && AgentsToolsSessionRulesSayInto rwNote note && AgentsToolsSessionRulesKeepOnly "$RIG_STACK"' > /dev/null 2>&1
 rigAssert "the rewind path starts one process, the release of its lock (rm), and no date, mv, awk, cp or mktemp" "$( LC_ALL=C tr '\n' ' ' < "$rigStubLog" )" "rm "
 rigRw 'AgentsToolsSessionRulesKeepOnly "$RIG_STACK"'
 rigAssert "a kept set stays with its checkpoint on the stack" "$( [ -f "$rigRwFolder/rules.served-at-checkpoint1" ] && printf kept || printf gone )" "kept"
@@ -185,7 +185,7 @@ rigServed rig-refs-1 Skill "{\"name\":\"magic-tester\",\"file\":\"reference/rig-
 rigOut="$( rigServed rig-refs-1 Edit "{\"file_path\":\"$rigWs/.local/temp/team/code4.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
 rigAssert "serving the two references and the armed files lifts the refusal" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code4.sh" )" "passed:x=2"
 env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_CLIENT_SESSION_ID="rig-refs-1" MDAT_SPAWN_SESSION_ID="rig-refs-run" MDAT_SKILLSET_ROOT="$rigSkills" harnessAgent=rig-member \
-	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.include && AgentsToolsSessionRulesCut rewind rig-member "" never-kept' > /dev/null 2>&1
+	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.decl.include && AgentsToolsSessionRulesCut rewind rig-member "" never-kept' > /dev/null 2>&1
 rigAssert "a rewind cut keeps the set it has" "$( LC_ALL=C tr '\n' ' ' 2> /dev/null < "$rigWs/.local/agents/sessions/rig-refs-1/rules.wanted" )" "magic-team/magic-team.armed.md magic-tester/reference/rig-plan.md magic-developer/reference/shell.md "
 rigOwnerSessionFolder rig-refs-2 || { echo "⛔ ERROR: the session folder could not be made by the store's owner -- refusing to report a result" >&2 ; exit 1 ; }
 rigCompact rig-refs-2 > /dev/null

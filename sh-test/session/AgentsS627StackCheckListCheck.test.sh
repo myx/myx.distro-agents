@@ -14,9 +14,9 @@ rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPkg="$rigOrigin/myx/myx.distro-agents"
 rigHere="$rigPkg/sh-lib"
 rigFixtures="$rigPkg/sh-test/check-fixtures"
-rigFramesFile="$rigHere/session/AgentsTools.CheckListFrames.include"
-rigSourcesFile="$rigHere/session/AgentsTools.CheckListSources.include"
-rigStackFile="$rigHere/routine/AgentsTools.RoutineStack.include"
+rigFramesFile="$rigHere/session/AgentsTools.CheckListFrames.decl.include"
+rigSourcesFile="$rigHere/session/AgentsTools.CheckListSources.decl.include"
+rigStackFile="$rigHere/routine/AgentsTools.RoutineStack.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

@@ -16,7 +16,7 @@ rigTest="${rigHere%/sh-lib}/sh-test"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigHere/run/AgentsTools.RunProcesses.include" "$rigHere/run/AgentsTools.RunRecords.include" "$rigTest/check-fixtures/rig-temp.include.sh" ; do
+for rigFile in "$rigHere/run/AgentsTools.RunProcesses.decl.include" "$rigHere/run/AgentsTools.RunRecords.decl.include" "$rigTest/check-fixtures/rig-temp.include.sh" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
@@ -58,8 +58,8 @@ rigKeptRecord="$rigWs/.local/agents/spawned/$rigKept/$rigKept.spawn.md"
 [ -f "$rigLegRecord" ] && [ -f "$rigFreshRecord" ] && [ -f "$rigKeptRecord" ] || rigRefuse "the records are not where the store keeps a run's record"
 
 export MMDAPP="$rigWs" MDLT_ORIGIN
-. "$rigHere/run/AgentsTools.RunRecords.include" || rigRefuse "the run records include did not load"
-. "$rigHere/run/AgentsTools.RunProcesses.include" || rigRefuse "the run processes include did not load"
+. "$rigHere/run/AgentsTools.RunRecords.decl.include" || rigRefuse "the run records include did not load"
+. "$rigHere/run/AgentsTools.RunProcesses.decl.include" || rigRefuse "the run processes include did not load"
 
 rigPassCount=0
 rigFailCount=0

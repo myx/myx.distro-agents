@@ -2,7 +2,7 @@
 ##
 ## floor-after-compact.sh -- records the cut of a native session whose client compacted the conversation, and says so. A compaction replaces the history with
 ## a summary, so the rules the member loaded (the team's armed file, its own armed file, the rule files of code work) are gone from its context. The cut is
-## kept in the session's rules record (AgentsTools.SessionRules.include, the id of the payload): an edit of code, an apply, an accept of a review and a dispatch
+## kept in the session's rules record (AgentsTools.SessionRules.decl.include, the id of the payload): an edit of code, an apply, an accept of a review and a dispatch
 ## that names code are refused until the files are served again. The note below names them and the one call that reads them. A member that is no bare name gets
 ## the cut and no note. Nothing is ever refused here: always exit 0.
 ##
@@ -35,13 +35,13 @@ floorSetup(){ ## the payload on hookInput
 	MMDAPP="${setupWs%/}"
 	[ -d "$MMDAPP/.local/agents" ] || return 1
 	MDLT_ORIGIN="${MDLT_ORIGIN:-$MMDAPP/.local}"
-	type hookString > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client-hooks/AgentsHookPayload.include" || return 1
+	type AgentsHookPayload > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client-hooks/AgentsHookPayload.decl.include" || return 1
 	MDAT_CLIENT_SESSION_ID="$floorSession"
-	! hookString session_id || ! hookBare "$hookValue" || MDAT_CLIENT_SESSION_ID="$hookValue"
+	! AgentsHookPayload session_id || ! hookBare "$hookValue" || MDAT_CLIENT_SESSION_ID="$hookValue"
 	[ -n "$MDAT_CLIENT_SESSION_ID" ] || return 1
 	floorSession="$MDAT_CLIENT_SESSION_ID"
 	export MMDAPP MDLT_ORIGIN MDAT_CLIENT_SESSION_ID
-	type AgentsToolsSessionRulesCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+	type AgentsToolsSessionRules > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.decl.include"
 }
 ## The session's folder, into floorHere: the value the spawn proxy hands the launch, else the session concern's own small
 ## generated file, which sh-scripts/AgentsSessionPartsMake.sh writes from its store include. This file never spells that store.
@@ -53,8 +53,8 @@ floorFolder(){ ## rc 1 where there is no folder to write in
 		return 0
 	fi
 	[ -n "${MMDAPP:-}" ] || return 1
-	[ -f "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.include" ] || return 1
-	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.include" || return 1
+	[ -f "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.decl.include" ] || return 1
+	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.decl.include" || return 1
 	AgentsSessionPartsFolderInto floorHere "${MMDAPP:-}" "$floorSession"
 }
 ## The marker file, or nothing. No folder is a refusal: one line on stderr, nothing written, and the client's exit 0 stands.

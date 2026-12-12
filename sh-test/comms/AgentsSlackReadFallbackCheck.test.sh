@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the identity of a Slack READ: a read takes the fallback a send takes. A send of a member holding its own user token to a conversation that
-## identity cannot reach is posted under the bot (AgentsTools.MemberCommsSlack.include, --slack-send-message); what it posted is read back by
+## identity cannot reach is posted under the bot (AgentsTools.MemberCommsSlack.decl.include, --slack-send-message); what it posted is read back by
 ## --slack-read (and so by Wait and by the readback of an escalation, which read through it) under the user token first and, when Slack says
 ## channel_not_found or not_in_channel, once more under the bot. Held:
 ##   1. the send falls back to the bot, and the read of the thread it posted is then answered: the replies of the owner come back, the calls are the user's and then the bot's

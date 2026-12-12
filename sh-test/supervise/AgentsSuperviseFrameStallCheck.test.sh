@@ -13,7 +13,7 @@
 ## Red before the base-frame ruling: 2 fails, since the scan printed `frame-stall` for every old base frame.
 ## Red on a scan whose frame reading takes `MDAT_SUPERVISE_STALL_SECONDS` for its bound: section 6's two rows at 900 s fail, 2 of 14.
 ## Measured 2026-12-02, run 20261202T174523Z, against the scan before the frame bound was its own constant.
-## Guards: sh-lib/supervise/AgentsTools.SuperviseScan.include
+## Guards: sh-lib/supervise/AgentsTools.SuperviseScan.decl.include
 ## Offline: a rig workspace, its spawn records and its team data are this rig's own temp tree; a run's process is a
 ## stand-in of this check, and every one of them is ended on the way out.
 set -u

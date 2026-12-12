@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on which review items the advance round is given: the section
 ## `## review items addressed to advance.routine` of the coordinator's board scan
-## (AgentsToolsBoardRoundSections, sh-lib/board/AgentsTools.BoardRoundScan.include), printed by
-## AgentsReviewItemsForRoutine advance (sh-lib/board/AgentsTools.ReviewFlow.include). The duty's own
+## (AgentsToolsBoardRoundScan, sh-lib/board/AgentsTools.BoardRoundScan.decl.include), printed by
+## AgentsToolsReviewFlowReviewItemsForRoutine advance (sh-lib/board/AgentsTools.ReviewFlow.decl.include). The duty's own
 ## step 3 says which review items are its work, and each of those must reach it:
 ##   - an item whose reviewer is magic-coordinator;
 ##   - an item with no `review-by:` whose parent run is gone -- nobody else will ever settle it;
@@ -35,8 +35,8 @@ rigRefuse(){
 }
 [ -f "$rigFn" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigFn"
 [ -f "$rigRig" ] || rigRefuse "the board round scan rig is missing from the package: $rigRig"
-[ -f "$rigPkg/sh-lib/board/AgentsTools.BoardRoundScan.include" ] || rigRefuse "the board round scan include is missing from the package"
-[ -f "$rigPkg/sh-lib/board/AgentsTools.ReviewFlow.include" ] || rigRefuse "the review flow include is missing from the package"
+[ -f "$rigPkg/sh-lib/board/AgentsTools.BoardRoundScan.decl.include" ] || rigRefuse "the board round scan include is missing from the package"
+[ -f "$rigPkg/sh-lib/board/AgentsTools.ReviewFlow.decl.include" ] || rigRefuse "the review flow include is missing from the package"
 command -v ps > /dev/null || rigRefuse "ps is not on PATH"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPkg/sh-test/check-fixtures/rig-processes.include.sh" || exit 1

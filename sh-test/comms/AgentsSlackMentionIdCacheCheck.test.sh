@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the Slack mention-id cache ($MMDAPP/.local/agents/cache/slack-identities.cache, AgentsTools.SlackIdentities.include), run rather than
+## Behavioural check on the Slack mention-id cache ($MMDAPP/.local/agents/cache/slack-identities.cache, AgentsTools.SlackIdentities.decl.include), run rather than
 ## read, against a scenario workspace built here. A row is member=id and, once completed, member=id=handle=real name=
 ## display name=workspace domain, the account columns coming from one read-only users.info call. Holds: a fresh
 ## resolution writes the full row after exactly auth.test and users.info, with "=" and a backslash stripped from a value;
@@ -70,7 +70,7 @@ rigCall(){ ## function and arguments... -- one cache function in a fresh shell o
 			. "$RIG_TOOL"
 			MDSC_CMD=rig
 			rigArgs=( "$@" )
-			. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.include
+			. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.decl.include
 			"${rigArgs[@]}"
 		' rig "$@" ) > "$rigTmp/fn.out" 2> "$rigTmp/fn.err" < /dev/null
 }
@@ -88,36 +88,36 @@ rigOldReader(){ ## member -- the id-only reader of the cache
 }
 
 rigWorld
-rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId keeper-myx
 [ "$( cat "$rigTmp/fn.out" )" = "URIGMVANE" ] || rigRefuse "the cache function did not answer through this rig: $( LC_ALL=C grep -v '^SystemContext\|^AgentsContext' "$rigTmp/fn.err" | head -2 | LC_ALL=C tr '\n' ' ' )"
 
 echo "-- 1. a fresh resolution writes the full row --"
 rigWorld
-rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId keeper-myx
 rigAssert "the id is answered"                                           "$( cat "$rigTmp/fn.out" )" URIGMVANE
 rigAssert "exactly auth.test, then users.info, both under the member's token" "$( rigCalls )" "auth.test rig-user-token-MVANE|users.info rig-user-token-MVANE|"
 rigAssert "the row has the id, handle, real name, display name and domain; = and a backslash are stripped" "$( rigRows )" "keeper-myx=URIGMVANE=mvane=Magic \"Vane\" ab=Magic V=$rigDomain|"
 rigAssert "the cache stays mode 600"                                     "$( rigMode "$rigCache" )" "-rw-------"
-rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId keeper-myx
 rigAssert "control: a second read answers from the cache, no further call" "$( cat "$rigTmp/fn.out" ) $( rigCalls )" "URIGMVANE auth.test rig-user-token-MVANE|users.info rig-user-token-MVANE|"
 
 echo "-- 2. an old member=id row is read unchanged and completed once --"
 rigWorld
 rigCacheWrite "keeper-myx=URIGKEEPER" "client-x=URIGOTHERX" "nobody=-"
-rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId keeper-myx
 rigAssert "the id comes out unchanged"                                   "$( cat "$rigTmp/fn.out" )" URIGKEEPER
 rigAssert "the row is completed by exactly one users.info call, under that member's token and no auth.test" "$( rigCalls )" "users.info rig-user-token-MVANE|"
 rigAssert "the completed row keeps its id and gains the columns"         "$( LC_ALL=C grep '^keeper-myx=' "$rigCache" )" "keeper-myx=URIGKEEPER=mvane=Magic \"Vane\" ab=Magic V=$rigDomain"
 rigAssert "the other rows are untouched"                                 "$( LC_ALL=C grep -v '^keeper-myx=' "$rigCache" | tail -n +2 | LC_ALL=C tr '\n' '|' )" "client-x=URIGOTHERX|nobody=-|"
 : > "$rigTmp/calls"
-rigCall AgentsToolsCommsSlackMentionUserId nobody
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId nobody
 rigAssert "a member=- row gets no call and no id"                        "id=[$( cat "$rigTmp/fn.out" )] calls=[$( rigCalls )]" "id=[] calls=[]"
-rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId keeper-myx
 rigAssert "a second read of the completed row makes no call"             "$( cat "$rigTmp/fn.out" ) $( rigCalls )" "URIGKEEPER "
-rigCall AgentsToolsCommsSlackMentionUserId client-x
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId client-x
 rigAssert "a client's row is the other organisation's account: on our own side it has no id, makes no call, and its row is left as it was" "id=[$( cat "$rigTmp/fn.out" )] calls=[$( rigCalls )] $( LC_ALL=C grep '^client-x=' "$rigCache" )" "id=[] calls=[] client-x=URIGOTHERX"
 rigSide=( MDAT_COMMS_SIDE=client )
-rigCall AgentsToolsCommsSlackMentionUserId client-x
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId client-x
 rigSide=()
 rigAssert "on the client side that old row is completed by one call of its own" "$( cat "$rigTmp/fn.out" ) $( rigCalls )" "URIGOTHERX users.info rig-user-token-OTHER|"
 
@@ -127,42 +127,42 @@ rigAssert "and on a row that was never completed, an old row beside it"   "$( ri
 rigAssert "and on a new row"                                             "$( rigOldReader b )" UB
 rigAssert "and on a - row"                                               "$( rigOldReader c )" "-"
 rigWorld ; rigCacheWrite "keeper-myx=URIGKEEPER" ; chmod 644 "$rigCache"
-rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId keeper-myx
 rigAssert "the cache file ends mode 600 after a backfill, whatever it was"  "$( rigMode "$rigCache" )" "-rw-------"
 
 echo "-- 4. a users.info that answers ok:false --"
 rigWorld ; : > "$rigTmp/users-info-fail" ; rigCacheWrite "keeper-myx=URIGKEEPER"
-rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId keeper-myx
 rigAssert "the id still comes out"                                       "$( cat "$rigTmp/fn.out" )" URIGKEEPER
 rigAssert "the row ends with a complete set of -"                        "$( LC_ALL=C grep '^keeper-myx=' "$rigCache" )" "keeper-myx=URIGKEEPER=-=-=-=$rigDomain"
-rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId keeper-myx
 rigAssert "it is not asked again: one users.info call in all"            "$( grep -c '^users.info' "$rigTmp/calls" || : )" 1
 rigWorld ; rigCacheWrite "keeper-myx=URIGKEEPER"
-rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId keeper-myx
 rigAssert "sibling: the same old row with users.info answering is completed with the real columns" "$( LC_ALL=C grep '^keeper-myx=' "$rigCache" )" "keeper-myx=URIGKEEPER=mvane=Magic \"Vane\" ab=Magic V=$rigDomain"
 
 echo "-- 5. the human-owner row --"
 rigWorld
-rigCall AgentsToolsCommsSlackMentionUserId human-owner
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId human-owner
 rigAssert "the owner's id is answered, from the configured target"       "$( cat "$rigTmp/fn.out" )" URIGOWNER
 rigAssert "the users.info call is made under the persona member's token, never as the owner" "$( rigCalls )" "users.info rig-user-token-COORD|"
 rigAssert "the row carries the columns"                                  "$( LC_ALL=C grep '^human-owner=' "$rigCache" )" "human-owner=URIGOWNER=mvane=Magic \"Vane\" ab=Magic V=$rigDomain"
 rigWorld ; rigCacheWrite "human-owner=URIGOWNER"
-rigCall AgentsToolsCommsSlackMentionUserId human-owner
+rigCall AgentsToolsSlackIdentitiesCommsSlackMentionUserId human-owner
 rigAssert "an old human-owner row is completed under the persona member's token too" "$( cat "$rigTmp/fn.out" ) $( rigCalls )" "URIGOWNER users.info rig-user-token-COORD|"
 
 echo "-- 6. finding a person by name --"
 rigWorld
 rigCacheWrite "a=UA=mvane=Magic Vane=Magic V=d" "b=UB=-=-=-=d" "c=UC" "d=-" "e=UE=other=Other One=O=d" "f=UF=shortrow"
-rigAssert "the handle, any case: member TAB id"                          "$( rigCall AgentsToolsCommsSlackMentionFindByName MVANE ; LC_ALL=C tr '\t' '>' < "$rigTmp/fn.out" )" "a>UA"
-rigAssert "the display name, any case"                                   "$( rigCall AgentsToolsCommsSlackMentionFindByName 'magic v' ; LC_ALL=C tr '\t' '>' < "$rigTmp/fn.out" )" "a>UA"
-rigAssert "the real name, any case"                                      "$( rigCall AgentsToolsCommsSlackMentionFindByName 'MAGIC VANE' ; LC_ALL=C tr '\t' '>' < "$rigTmp/fn.out" )" "a>UA"
-rigAssert "a name nobody has finds nothing"                              "$( rigCall AgentsToolsCommsSlackMentionFindByName nobody-here ; cat "$rigTmp/fn.out" )" ""
-rigAssert "a row without columns never matches, nor does a - row, by the member's own name" "$( rigCall AgentsToolsCommsSlackMentionFindByName c ; cat "$rigTmp/fn.out" ) $( rigCall AgentsToolsCommsSlackMentionFindByName d ; cat "$rigTmp/fn.out" )" " "
-rigAssert "a row with too few columns never matches, even where a column holds the name"   "$( rigCall AgentsToolsCommsSlackMentionFindByName shortrow ; cat "$rigTmp/fn.out" )" ""
-rigAssert "a partial name does not match"                                "$( rigCall AgentsToolsCommsSlackMentionFindByName magic ; cat "$rigTmp/fn.out" )" ""
+rigAssert "the handle, any case: member TAB id"                          "$( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName MVANE ; LC_ALL=C tr '\t' '>' < "$rigTmp/fn.out" )" "a>UA"
+rigAssert "the display name, any case"                                   "$( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName 'magic v' ; LC_ALL=C tr '\t' '>' < "$rigTmp/fn.out" )" "a>UA"
+rigAssert "the real name, any case"                                      "$( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName 'MAGIC VANE' ; LC_ALL=C tr '\t' '>' < "$rigTmp/fn.out" )" "a>UA"
+rigAssert "a name nobody has finds nothing"                              "$( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName nobody-here ; cat "$rigTmp/fn.out" )" ""
+rigAssert "a row without columns never matches, nor does a - row, by the member's own name" "$( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName c ; cat "$rigTmp/fn.out" ) $( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName d ; cat "$rigTmp/fn.out" )" " "
+rigAssert "a row with too few columns never matches, even where a column holds the name"   "$( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName shortrow ; cat "$rigTmp/fn.out" )" ""
+rigAssert "a partial name does not match"                                "$( rigCall AgentsToolsSlackIdentitiesCommsSlackMentionFindByName magic ; cat "$rigTmp/fn.out" )" ""
 rigAssert "it reads the cache and nothing else: no Slack call was made"  "$( rigCalls )" ""
-rigAssert "the include holds the function in a few lines on the cache alone: lines between its heading and its closing brace" "$( awk '/^AgentsToolsCommsSlackMentionFindByName\(\)/ { inFn = 1 ; } inFn { lineCount++ ; } inFn && /^}/ { print lineCount ; exit ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.include )" 3
+rigAssert "the include holds the function in a few lines on the cache alone: lines between its heading and its closing brace" "$( awk '/^AgentsToolsSlackIdentitiesCommsSlackMentionFindByName\(\)/ { inFn = 1 ; } inFn { lineCount++ ; } inFn && /^}/ { print lineCount ; exit ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.decl.include )" 3
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SLACK MENTION ID CACHE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

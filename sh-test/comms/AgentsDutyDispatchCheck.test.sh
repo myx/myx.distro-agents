@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the duty dispatch:
 ## DistroAgentsDispatcher.fn.sh --send-duty-dispatch and --duty-dispatch-count, and the Wait result's two steps that read the store,
-## sh-lib/wait/AgentsWaitDutyDispatchAnswered.include and sh-lib/wait/AgentsWaitDutyDispatchPrint.include.
+## sh-lib/wait/AgentsWaitDutyDispatchAnswered.exec.include and sh-lib/wait/AgentsWaitDutyDispatchPrint.exec.include.
 ## Holds:
 ##   1. a dispatch with a part missing is refused, the part named, with nothing written and nothing posted.
 ##   2. a whole dispatch writes one inbox inquiry of the member, posts one message tagging the member in the

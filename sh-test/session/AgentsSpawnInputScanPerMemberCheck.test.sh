@@ -3,7 +3,7 @@
 ##
 ## Behavioural check on a spawn's input scan being its own: two members brought into one session share
 ## that session's sandbox, and each one's scan goes to its own input folder, never the other's.
-## (AgentsTools.SpawnSandbox.include, AgentsToolsSpawnSandboxFillInput)
+## (AgentsTools.SpawnSandbox.decl.include, AgentsToolsSpawnSandboxInputSandboxFillInput)
 ##   1. THE CONTROL: the first member's fill writes its scan to its own folder, and it is that member's text.
 ##   2. The second member's fill writes to a different folder, and the first folder is untouched.
 ##   3. Neither folder holds the other member's scan.
@@ -13,7 +13,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
-rigSandbox="$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+rigSandbox="$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -46,8 +46,8 @@ rigFill(){ ## the spawn's own input folder, member, scan text
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin" MMDAPP="$rigWs" \
 		MDAT_DATA_ROOT="$rigTmp/data" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDLT_ORIGIN="$rigOrigin" \
 		MDLT_OPTION="--run-from-path $rigOrigin" bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
-			AgentsToolsSpawnSandboxFillInput "$1" "$( cat "$2" )" "" "$3" "" "$4"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+			AgentsToolsSpawnSandboxInputSandboxFillInput "$1" "$( cat "$2" )" "" "$3" "" "$4"
 		' rig "$1" "$rigTmp/brief.$2" "$2" "$rigTmp/scan.$2" ) > "$rigTmp/fill.$2.out" 2>&1 \
 		|| rigRefuse "the fill of $2 failed: $( tail -3 "$rigTmp/fill.$2.out" )"
 	chmod -R u+w "$1" 2> /dev/null || :

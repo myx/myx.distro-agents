@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the mechanical dependency recompute (sh-lib/board/AgentsTools.BoardDependencies.include), which the main loop runs by script.
+## Behavioural check on the mechanical dependency recompute (sh-lib/board/AgentsTools.BoardDependencies.decl.include), which the main loop runs by script.
 ## Held, against a rig board with its own git repository:
 ##   1. a gate recorded at one end gets its other end: `blocks` on one item gives the other `blocked-by`, and the reverse; a name already there is not
 ##      added twice; the list is kept, the new name after it
@@ -15,7 +15,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

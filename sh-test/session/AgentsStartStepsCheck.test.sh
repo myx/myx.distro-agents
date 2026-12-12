@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the clock of a start (S4.5 of the refactorings epic), run rather than read: the whole seconds
-## each step of a start took, kept as `<step>=<n>s` words by AgentsToolsStartStepsSay (its one line is the session's
-## start milestone), and appended to the session's `launch.steps`, one a line, by AgentsToolsStartStepMark.
+## each step of a start took, kept as `<step>=<n>s` words by AgentsToolsSpawnStartStepssSay (its one line is the session's
+## start milestone), and appended to the session's `launch.steps`, one a line, by AgentsToolsSpawnStartStepsMark.
 ##   1. EVERY STEP THAT RAN IS NAMED, once, in the order it ran, and the line ends with the whole start's total.
 ##   2. THE SESSION KEEPS THE SAME STEPS: `launch.steps` beside its launcher holds one `<step>=<n>s` a line, in that order.
 ##   3. A MARK OUTSIDE A START writes nothing and says nothing: no step invented, no file touched.
@@ -13,7 +13,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPackage="$rigOrigin/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+rigInclude="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -49,9 +49,9 @@ rigClock(){ ## what to do: begin-and-mark, mark-only, say-only
 	MMDAPP="$rigWs" MDAT_SPAWN_SESSION_ID="$rigSession" MDLT_ORIGIN="$rigOrigin" "${BASH:-bash}" -c '
 		. "$1" || exit 1
 		case "$2" in
-			begin-and-mark) AgentsToolsStartStepBegin ; AgentsToolsStartStepMark prepare ; AgentsToolsStartStepMark input-scan ; AgentsToolsStartStepsSay "$3" ;;
-			mark-only) AgentsToolsStartStepMark prepare ;;
-			say-only) AgentsToolsStartStepsSay "" ;;
+			begin-and-mark) AgentsToolsSpawnStartSteps ; AgentsToolsSpawnStartStepsMark prepare ; AgentsToolsSpawnStartStepsMark input-scan ; AgentsToolsSpawnStartStepssSay "$3" ;;
+			mark-only) AgentsToolsSpawnStartStepsMark prepare ;;
+			say-only) AgentsToolsSpawnStartStepssSay "" ;;
 		esac
 	' rig "$rigInclude" "$1" "${2:-}"
 }

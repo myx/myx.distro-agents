@@ -44,7 +44,7 @@ rigAssert "a record with none: a dash" "$( rigRow rig-plain | awk -F'\t' '{ prin
 echo "-- 2. the mark --"
 rigMark(){ ## line -- the line as the sender mark returns it
 	printf '%s\n' "$1" | ( cd "$rigTmp/ws" && env -i PATH=/usr/bin:/bin:/opt/homebrew/bin HOME="$rigTmp" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" RIG_PACKAGE_DIR="$rigPackage" \
-		bash -c '. "$RIG_PACKAGE_DIR/sh-lib/slack/AgentsTools.SlackSenderMark.include" && AgentsToolsMemberSlackSenderMark' 2> /dev/null )
+		bash -c '. "$RIG_PACKAGE_DIR/sh-lib/slack/AgentsTools.SlackSenderMark.decl.include" && AgentsToolsSlackSenderMark' 2> /dev/null )
 }
 rigAssert "a contact with a tier: the mark names it after the contact id" "$( rigMark '1700000000.000100 | URIGADMIN01 | a request' | LC_ALL=C grep -c '\[sender: Rig Admin, rigorg, contact rig-admin, tier-admin\]' )" "1"
 rigAssert "a contact with none: the mark ends at the contact id" "$( rigMark '1700000000.000200 | URIGPLAIN01 | a request' | LC_ALL=C grep -c '\[sender: Rig Plain, rigorg, contact rig-plain\]' )" "1"

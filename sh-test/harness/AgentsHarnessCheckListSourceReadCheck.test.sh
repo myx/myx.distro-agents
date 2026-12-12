@@ -7,7 +7,7 @@
 ##   4. the run's own item reads with no source at all, and every other item keeps the one it had
 ##   5. control: the read changes nothing, and a second read says the same
 ## Red before the fix: 3 fails. The supervisor's add appends its item and calls no marking function
-## (`sh-lib/supervise/AgentsTools.SuperviseGuide.include`, the add), so no mark names the item and the read shows it
+## (`sh-lib/supervise/AgentsTools.SuperviseGuide.decl.include`, the add), so no mark names the item and the read shows it
 ## as the run's own -- a mandatory item reading as one the run may close at will.
 ## Offline: a rig workspace and a skillset of this rig's own; no network is reached.
 set -u
@@ -16,7 +16,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigPkg="${rigHere%/sh-lib}"
 rigFn="$rigPkg/sh-scripts/AgentDispatcherTools.fn.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigSeed="$rigHere/session/AgentsTools.CheckListSeed.include"
+rigSeed="$rigHere/session/AgentsTools.CheckListSeed.decl.include"
 rigTest="$rigPkg/sh-test"
 rigMember="rig-reader"
 rigRun="rig-read-run"

@@ -11,7 +11,7 @@
 ##     MDAT_MCP_WAIT_BOUND_PROGRESS instead;
 ##   - the client gone mid-wait: the next frame fails, and the call is ended.
 ## Red recipe, run: drop AskQuestion from the Wait test in the tools/call harness path
-## of AgentsTools.InternMcpRequest.include.
+## of AgentsTools.InternMcpRequest.decl.include.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigTool="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"

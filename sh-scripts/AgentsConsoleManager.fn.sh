@@ -65,7 +65,7 @@ AgentsConsoleManager(){
 			;;
 			--help|--help-syntax)
 				set +e
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.AgentsConsoleManager.include"
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.AgentsConsoleManager.exec.include"
 				return $?
 			;;
 			*)
@@ -143,7 +143,7 @@ case "$selfPath" in
 		## THE OWNER RE-ENTRY: where the caller is someone else, this launcher runs again as the account that owns
 		## the workspace, entered as by sudo, so the screen and every operation it runs execute as the owner, while
 		## SUDO_USER keeps the person who entered known (AgentsToolsConsoleAccount reads it).
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ConsoleOwner.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ConsoleOwner.decl.include"
 		AgentsToolsConsoleOwnerReentry "$0" "$@"
 		AgentsConsoleManager "$@"
 	;;

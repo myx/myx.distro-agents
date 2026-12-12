@@ -24,7 +24,7 @@ rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigTmp="$( rigTempDir AgentsSessionCommsRestartProbeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
-rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
+rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the comms session include is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 rigPassCount=0
 rigFailCount=0

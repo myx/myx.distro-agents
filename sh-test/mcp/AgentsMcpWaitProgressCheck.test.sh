@@ -64,7 +64,7 @@ rigFrames(){ ## scenario name -- how many progress frames
 ## The rig has no Slack, so the two default sources (the team channel, the owner DM) stand in WAIT-NEVER-READ beside the one line,
 ## and the CheckList's own line may stand after them (a Wait adds it on every return).
 rigTimeoutLine(){ ## scenario name -- the result text, with its seconds masked
-	## The NEXT words depend on the member's CheckList (AgentsHarnessWait.include: `finish your CheckList, then run --idle-wait`
+	## The NEXT words depend on the member's CheckList (AgentsHarnessWait.decl.include: `finish your CheckList, then run --idle-wait`
 	## while it has open items, `run --idle-wait` otherwise), which is the CheckList's business, not this check's: both forms
 	## are the one line, and read here as the plain one. The lines the Wait may add under it -- a source never read, a source
 	## in error (the member's default mentions source has no token in this rig), the CheckList's and the background tasks'

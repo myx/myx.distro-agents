@@ -13,7 +13,7 @@
 ##      closed, its item moves to review, the review-by becomes magic-coordinator, the control thread is started
 ##   4. its housekeeping lines go to the tooling log, and none to its standard output
 ##   5. the main loop does the housekeeping at every iteration, by script and with no agent, and makes the other end of a `blocks`/`blocked-by`
-##      edge whole (AgentsTools.BoardDependencies.include)
+##      edge whole (AgentsTools.BoardDependencies.decl.include)
 ## Offline: a ps first on PATH lists the rig's own runs only; a Slack-shaped fake curl logs any post; every tree is
 ## this rig's own.
 set -u

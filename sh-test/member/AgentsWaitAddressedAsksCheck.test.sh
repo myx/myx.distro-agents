@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-## Behavioural check of the asks a member's tagged probe returns from the ask records themselves (AgentsWaitAddressedAsks):
+## Behavioural check of the asks a member's tagged probe returns from the ask records themselves (AgentsToolsMemberWaitMentionsAddressedAsks):
 ## every open ask of another member that names the member in address-to, asked after the floor, behind a `# in <channel>:<thread
 ## ts>` line -- an ask posted inside another session's thread, which no history read and no search reaches, is the member's all
 ## the same. An open ask from before the floor that it was never shown is returned once, and never again. Its own ask, an answered
 ## ask and an ask of someone else are not. Offline: a temp workspace holding pending records only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.include"
+rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -37,7 +37,7 @@ rigAsk ask-done      reply-received keeper-rig          magic-coordinator       
 rigAsk ask-other     reply-pending  keeper-rig          magic-tester                    1700000008.000800 "For someone else"
 rigAsk ask-two       reply-pending  keeper-rig          "magic-tester magic-coordinator" 1700000009.000900 "For two members"
 rigRun(){ ## member, floor
-	( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" 2> /dev/null ; AgentsWaitAddressedAsks "$2" "$3"' rig "$rigLib" "$1" "$2" )
+	( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" 2> /dev/null ; AgentsToolsMemberWaitMentionsAddressedAsks "$2" "$3"' rig "$rigLib" "$1" "$2" )
 }
 rigOut="$( rigRun magic-coordinator 1700000002 )"
 
@@ -65,7 +65,7 @@ for rigTool in grep awk sed cat find ; do
 	chmod +x "$rigTmp/shim/$rigTool" || rigRefuse "the $rigTool shim could not be made runnable"
 done
 rigRunShimmed(){ ## member, floor
-	( PATH="$rigTmp/shim:$PATH" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" 2> /dev/null ; AgentsWaitAddressedAsks "$2" "$3"' rig "$rigLib" "$1" "$2" )
+	( PATH="$rigTmp/shim:$PATH" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" 2> /dev/null ; AgentsToolsMemberWaitMentionsAddressedAsks "$2" "$3"' rig "$rigLib" "$1" "$2" )
 }
 touch -t 202001010000 "$rigTmp/ws/.local/agents/pending" || rigRefuse "the stamp of the store could not be set back"
 rigRun magic-coordinator 1700000002 > /dev/null

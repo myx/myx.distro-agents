@@ -270,10 +270,10 @@ rigLineOf(){ ## tag, text -- the number of the line of the left pane that holds 
 
 echo "-- Sessions, Launchpad, a session --"
 rigAssert "Sessions: the Activity root is the table every root draws, its subsections and what each holds, and no session row" \
-	"$( rigHas sessions 'FOLDER' ) $( rigFirstHas sessions 'FOLDER' ) $( rigHas sessions 'Active Sessions' ) $( rigHas sessions 'Closed Agents' ) $( rigHas sessions 'alpha work' ) $( rigHas sessions '43 sessions' )" \
+	"$( rigHas sessions 'FOLDER' ) $( rigFirstHas sessions 'FOLDER' ) $( rigHas sessions 'Active Sessions' ) $( rigHas sessions 'Closed AgentsContext' ) $( rigHas sessions 'alpha work' ) $( rigHas sessions '43 sessions' )" \
 	"1 1 1 1 1 0"
 rigAssert "Sessions: what is alive stands in the same table under STATE: the open sessions, the agents running and waiting, and the newest" \
-	"$( rigHas sessions 'STATE' ) $( rigHas sessions 'Open sessions' ) $( rigHas sessions 'Agents' ) $( rigHas sessions 'running' ) $( rigHas sessions 'Newest session' )" \
+	"$( rigHas sessions 'STATE' ) $( rigHas sessions 'Open sessions' ) $( rigHas sessions 'AgentsContext' ) $( rigHas sessions 'running' ) $( rigHas sessions 'Newest session' )" \
 	"1 1 1 1 1"
 rigAssert "Sessions: the table is all the root shows -- no count of rows above it, and no title claiming rows" \
 	"$( rigHas sessions 'more' ) $( rigTitle sessions | grep -c -E 'rows\]' )" \
@@ -281,7 +281,7 @@ rigAssert "Sessions: the table is all the root shows -- no count of rows above i
 rigAssert "Launchpad: every routine as a table, its start in its colour" \
 	"$( rigHas launch 'ROUTINE' ) $( rigHas launch 'alpha-gap' ) $( rigHas launch 'beta-gap' ) $( rigRole launch 'alpha-gap' k ) $( rigRole launch 'beta-gap' X )" "1 1 1 1 1"
 rigAssert "a session: its agents as a table under a heading, its state in its colour; no thread ids; its id last" \
-	"$( rigHeading session 'Agents' ) $( rigRole session 'MEMBER' u ) $( rigRole session 'state ' k ) $( rigHas session '1790000000' ) $( rigHas session 'threads' ) $( [ "$( rigLineOf session 'S-alpha' )" -gt "$( rigLineOf session 'Work on alpha' )" ] && echo last )" \
+	"$( rigHeading session 'AgentsContext' ) $( rigRole session 'MEMBER' u ) $( rigRole session 'state ' k ) $( rigHas session '1790000000' ) $( rigHas session 'threads' ) $( [ "$( rigLineOf session 'S-alpha' )" -gt "$( rigLineOf session 'Work on alpha' )" ] && echo last )" \
 	"1 1 1 0 0 last"
 
 echo "-- Pending Questions and an ask --"

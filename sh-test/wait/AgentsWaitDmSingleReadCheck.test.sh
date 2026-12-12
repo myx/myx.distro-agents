@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 ## RED SCENE for item 2 of the session-delivery epic: a duty's floor carries `dms:<member>` and `tagged:<member>`
 ## together (skillset/magic-team/magic-team/magic-team.work-duty.routine.md:9, and the coordinator's own line 9), and
-## both probes read every direct conversation. The DM part of AgentsWaitProbeTagged
-## (sh-lib/wait/AgentsTools.MemberWaitMentions.include, the part beginning `Every DM: nobody mentions anyone in a
+## both probes read every direct conversation. The DM part of AgentsToolsMemberWaitMentionsProbeTagged
+## (sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include, the part beginning `Every DM: nobody mentions anyone in a
 ## direct conversation`) opens each roster conversation on the argument that nobody mentions anyone in a DM.
-## AgentsWaitCoveredSet (sh-lib/wait/AgentsTools.MemberWaitCore.include) answers for a `slack:`, a `slack:*:*:conversation`
+## AgentsToolsMemberWaitCoreCoveredSet (sh-lib/wait/AgentsTools.MemberWaitCore.decl.include) answers for a `slack:`, a `slack:*:*:conversation`
 ## and an `ask:` source, and for a `dms:<member>` source it answers nothing, so nothing defers and the round reads
 ## every DM twice.
 ## Held, one probe round per case over a stand-in roster and a counting read, offline:
@@ -22,8 +22,8 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitMentions.include" ] || rigRefuse "the mentions probe is not at the origin"
-[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitDms.include" ] || rigRefuse "the dms probe is not at the origin"
+[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include" ] || rigRefuse "the mentions probe is not at the origin"
+[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitDms.decl.include" ] || rigRefuse "the dms probe is not at the origin"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitDmSingleReadCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -47,22 +47,22 @@ rigRound(){ ## the sources, in the wait's own words
 	rm -f "$rigTmp/render"/*
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		RIG_READS="$rigTmp/reads" RIG_RENDER="$rigTmp/render" RIG_SOURCES="$1" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.include" || exit 3
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.include" || exit 3
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.decl.include" || exit 3
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.decl.include" || exit 3
 		AgentsToolsCommsSlackConversationsRoster(){ printf "CONV|identity=user|auth=URIGUSER1|id=DRIGA0001|kind=im|counterparty=URIGPERSON|handle=p|counterparty-deleted=false|latest=-\n" ; }
-		AgentsToolsMemberCommsSlackRun(){ printf "run %s\n" "$3" >> "$RIG_READS" ; }
-		AgentsWaitReadRendered(){ printf "%s %s\n" "$rigTag" "$2" >> "$RIG_READS" ; : > "$5" ; return 0 ; }
-		AgentsWaitTaggedPart(){ return 0 ; }
-		AgentsWaitDmEnterChat(){ return 0 ; }
-		AgentsWaitAddressedAsks(){ return 0 ; }
+		AgentsToolsMemberCommsSlack(){ printf "run %s\n" "$3" >> "$RIG_READS" ; }
+		AgentsToolsMemberWaitSlackReadRendered(){ printf "%s %s\n" "$rigTag" "$2" >> "$RIG_READS" ; : > "$5" ; return 0 ; }
+		AgentsToolsMemberWaitSlackTaggedPart(){ return 0 ; }
+		AgentsToolsMemberWaitDmsEnterChat(){ return 0 ; }
+		AgentsToolsMemberWaitMentionsAddressedAsks(){ return 0 ; }
 		## The team channel is resolved once per process; the stand-in skips the resolve a rig cannot make.
 		agentsWaitTeamChannelFor=rig-member agentsWaitTeamChannel=CTEAMRIG
 		agentsWaitCovered="?" ; agentsWaitCoverSources="$RIG_SOURCES"
 		rigTag=tagged
-		AgentsWaitProbeTagged rig-member rig-member "" "$RIG_RENDER/tagged" 2> "$RIG_RENDER/tagged.err" || :
+		AgentsToolsMemberWaitMentionsProbeTagged rig-member rig-member "" "$RIG_RENDER/tagged" 2> "$RIG_RENDER/tagged.err" || :
 		agentsWaitCovered="?" ; agentsWaitCoverSources="$RIG_SOURCES"
 		rigTag=dms
-		AgentsWaitProbeDms rig-member rig-member "" "$RIG_RENDER/dms" 2> "$RIG_RENDER/dms.err" || :
+		AgentsToolsMemberWaitDms rig-member rig-member "" "$RIG_RENDER/dms" 2> "$RIG_RENDER/dms.err" || :
 	' < /dev/null > /dev/null 2> "$rigTmp/round.err"
 }
 rigReads(){ ## probe, target -- the number of that read in the last round

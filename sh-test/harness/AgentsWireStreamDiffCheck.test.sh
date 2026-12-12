@@ -54,7 +54,7 @@ rigConsume(){ ## OpenAiChat|AnthropicMessages, legacy|current, stream file, out 
 				*) . "$rigTest/check-fixtures/anthropic-messages-stream-consume.legacy.sh" ;;
 			esac
 		else
-			. "$rigHere/harness/Agents${1}Wire.sh"
+			. "$rigHere/harness/AgentsContext${1}Wire.sh"
 		fi
 		set +e
 		AgentsWireStreamConsume < "$3" 2> "$4/err"

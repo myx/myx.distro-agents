@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on an answer reaching the status of the items that name its ask (AgentsToolsDecisionsStatusFromPending,
-## sh-lib/board/AgentsTools.ItemDecisions.include, and --reconcile-answered-status): an item whose status says it waits on an ask
+## Behavioural check on an answer reaching the status of the items that name its ask (AgentsToolsItemDecisionsStatusFromPending,
+## sh-lib/board/AgentsTools.ItemDecisions.decl.include, and --reconcile-answered-status): an item whose status says it waits on an ask
 ## must not keep saying so once the ask is answered.
 ## Held:
 ##   1. a close with a verdict appends `<id> answered <verdict> by <who> at <time>` to the `status:` of each open item that names
@@ -174,7 +174,7 @@ rigAssert "an argument it does not take is refused before it acts" \
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ ANSWERED STATUS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  warn: an item whose status names an answered ask keeps saying it is unanswered" >&2
-	echo "  fix:  sh-lib/board/AgentsTools.ItemDecisions.include, AgentsToolsDecisionsStatusFromPending, and --reconcile-answered-status -- never the assertion" >&2
+	echo "  fix:  sh-lib/board/AgentsTools.ItemDecisions.decl.include, AgentsToolsItemDecisionsStatusFromPending, and --reconcile-answered-status -- never the assertion" >&2
 	exit 1
 fi
 printf 'ANSWERED_STATUS: OK (%d assertions, offline, rig tree only)\n' "$rigPass"

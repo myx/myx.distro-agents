@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the universal harness's kept model context (AgentsHarnessContext.include):
+## Behavioural check on the universal harness's kept model context (AgentsHarnessContext.decl.include):
 ## context.jsonl is the exact array the harness sent; a resume from it appends the corrections
 ## and keeps the request prefix byte for byte; an ineligible resume refuses before any request
 ## and the proxy falls back to a new process; the transcript rendered from it matches the lines
@@ -28,7 +28,7 @@ command -v git > /dev/null || rigRefuse "git is not installed"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-rigTmp="$( rigTempDir AgentsHarnessContextCheck )" || exit 1
+rigTmp="$( rigTempDir AgentsToolsHarnessResume )" || exit 1
 trap '[ -n "${RIG_KEEP:-}" ] || rm -rf -- "$rigTmp"' EXIT
 rigTmp="$( cd "$rigTmp" && pwd -P )"
 export GIT_AUTHOR_NAME=rig GIT_AUTHOR_EMAIL=rig@example.invalid GIT_COMMITTER_NAME=rig GIT_COMMITTER_EMAIL=rig@example.invalid
@@ -47,7 +47,7 @@ chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH"
 
-export HARNESS_PROVIDER_NAME="context-check rig" HARNESS_SELF_NAME="AgentsHarnessContextCheck.test.sh"
+export HARNESS_PROVIDER_NAME="context-check rig" HARNESS_SELF_NAME="AgentsToolsHarnessResume.test.sh"
 export HARNESS_ENDPOINT="https://harness-context-check.invalid/v1/messages" HARNESS_HOST="harness-context-check.invalid"
 export HARNESS_WIRE="AnthropicMessages" HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01" HARNESS_CREDENTIAL_NAMES="none"
 export HARNESS_MODEL_LIGHT="rig-light" HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential"
@@ -70,8 +70,8 @@ rigNorm(){ ## file
 	LC_ALL=C sed -e "s|$rigS1|DIR|g" -e "s|$rigHook|DIR|g" -e 's| [0-9]*B/| NB/|' -e 's/^[0-9-]*T[0-9:]*Z //' -e '/^START /d' "$1" | LC_ALL=C sed -E -e 's/ ([0-9.]+m?s|[0-9]+m[0-9]{2}s)( \||$)/ DUR\2/'
 }
 
-. "$rigHere/session/AgentsTools.SessionTranscript.include"
-. "$rigHere/session/AgentsTools.SessionTranscriptLife.include"
+. "$rigHere/session/AgentsTools.SessionTranscript.decl.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptLife.decl.include"
 
 rigToolStream(){ ## file, scenario dir
 	{
@@ -124,7 +124,7 @@ mkdir -p "$rigS1"
 printf 'rig\n' > "$rigS1/a.txt"
 rigToolStream "$rigS1/res.1" "$rigS1"
 rigTextStream "$rigS1/res.2" RIG-FINAL-MARKER
-AgentsTranscriptStart "$rigSid1" "$rigStore" "audit/2026-10/session-ctx.log" magic-tester
+AgentsToolsSessionTranscriptLifeStart "$rigSid1" "$rigStore" "audit/2026-10/session-ctx.log" magic-tester
 rigT1="$rigStore/audit/2026-10/session-ctx.log"
 mkdir -p "$rigWs/.local/agents/sessions/$rigSid1"
 printf 'CRIG:1.2\n' > "$rigWs/.local/agents/sessions/$rigSid1/event-track"
@@ -164,7 +164,7 @@ cp "$rigS1"/res.* "$rigHook/"
 printf 'rig\n' > "$rigHook/a.txt"
 rigToolStream "$rigHook/res.1" "$rigHook"
 rigSidH="eeee5555-0000-4000-8000-00000000000b"
-AgentsTranscriptStart "$rigSidH" "$rigStore" "audit/2026-10/session-hook.log" magic-tester
+AgentsToolsSessionTranscriptLifeStart "$rigSidH" "$rigStore" "audit/2026-10/session-hook.log" magic-tester
 ( rigSandbox="$rigTmp/sbh" ; rigRun "$rigHook" "$rigSidH" MDAT_HARNESS_CONTEXT=off -- RIG-TASK-MARKER )
 rigTH="$rigStore/audit/2026-10/session-hook.log"
 rigAssert "the per-call hooks wrote the control transcript" "$( rigHas "$rigTH" ' TOOL Glob ' )" 1
@@ -366,7 +366,7 @@ printf '{"type":"context"\n' > "$rigTmp/broken.jsonl"
 rigRun "$rigS3" "dddd4444-0000-4000-8000-000000000004" MDAT_HARNESS_RESUME_CONTEXT="$rigTmp/broken.jsonl" -- RIG-CORRECTIONS
 rigAssert "a file that does not parse: rc 7, no request" "$rigRunStatus:$rigRounds" 7:0
 ## Two writers in one file number its records twice over, and the file then loads nowhere: a context whose writer still runs is not resumed.
-. "$rigHere/run/AgentsTools.RunProcesses.include"
+. "$rigHere/run/AgentsTools.RunProcesses.decl.include"
 sleep 60 &
 rigHolder=$!
 rigProcNote "$rigHolder"
@@ -379,10 +379,10 @@ rigProcSignal TERM "$rigHolder" ; wait "$rigHolder" 2>/dev/null
 rigRun "$rigS3" "dddd4444-0000-4000-8000-000000000006" MDAT_HARNESS_RESUME_CONTEXT="$rigTmp/held.jsonl" -- RIG-CORRECTIONS
 rigAssert "the same file once that writer has ended: resumed, in one request" "$rigRunStatus:$rigRounds" 0:1
 
-. "$rigHere/board/AgentsTools.ReviewFlow.include"
-. "$rigHere/harness/AgentsTools.HarnessResume.include"
+. "$rigHere/board/AgentsTools.ReviewFlow.decl.include"
+. "$rigHere/harness/AgentsTools.HarnessResume.decl.include"
 rigRecords="$rigTmp/records"
-AgentsReviewRecord(){ printf '%s\n' "$3: $4 [$5 $6]" >> "$rigRecords" ; }
+AgentsToolsReviewFlowReviewRecord(){ printf '%s\n' "$3: $4 [$5 $6]" >> "$rigRecords" ; }
 rigFakeWs="$rigTmp/fakews"
 mkdir -p "$rigFakeWs/.local/temp"
 cat > "$rigFakeWs/DistroAgentsConsole.sh" << 'RIGEOF'
@@ -411,35 +411,35 @@ rigAssert "and records restart: resumed-context" "$( cat "$rigRecords" )" "revie
 ## Eligibility, from the old session's spawn record.
 rigRec="$rigSandbox/$rigSid2.spawn.md"
 printf -- '---\ncli: rig-leg\ncli-setting: rig+-\nhost: %s\nstatus: spawn-ended\n---\n' "$( hostname -s )" > "$rigRec"
-AgentsReviewCliResolved(){ printf 'rig-leg' ; }
-AgentsReviewCliSetting(){ printf 'rig+-' ; }
+AgentsToolsReviewFlowReviewCliResolved(){ printf 'rig-leg' ; }
+AgentsToolsReviewFlowReviewCliSetting(){ printf 'rig+-' ; }
 rigAssert "a harness session with its kept context is eligible" "$( AgentsReviewContextResumeEligible "$rigRec" ; echo " rc=$?" )" "$rigCtx rc=0"
 printf -- '---\ncli: claude-native\ncli-setting: rig+-\nhost: %s\n---\n' "$( hostname -s )" > "$rigTmp/native.md"
 rigAssert "a native session is not" "$( AgentsReviewContextResumeEligible "$rigTmp/native.md" ; echo " rc=$?" )" "the old session ran on claude-native, a native CLI, not the universal harness rc=1"
 cp "$rigRec" "$rigSandbox/$rigSid1.spawn.md"
 rigAssert "nor a session whose context another session kept since" "$( AgentsReviewContextResumeEligible "$rigSandbox/$rigSid1.spawn.md" ; echo " rc=$?" )" "the kept context belongs to session $rigSid2, not $rigSid1 rc=1"
-AgentsReviewCliResolved(){ printf 'other-leg' ; }
+AgentsToolsReviewFlowReviewCliResolved(){ printf 'other-leg' ; }
 rigAssert "nor one whose cli changed" "$( AgentsReviewContextResumeEligible "$rigRec" ; echo " rc=$?" )" "the cli is now other-leg, the old session ran on rig-leg rc=1"
 
 echo "-- 5. event-track: one open post, sent 7 s after its first line and by no line early, against a fake Slack --"
-. "$rigHere/event-track/AgentsTools.EventTrackFeed.include"
+. "$rigHere/event-track/AgentsTools.EventTrackFeed.decl.include"
 rigSlack="$rigTmp/slack"
 : > "$rigSlack"
 ## The post op's own rendering and cutting are AgentsEventTrackPostCheck's: this fake keeps what the feed hands it,
 ## each send's end marked, so the order and one-at-a-time show.
-AgentsEventTrackFeedSend(){ { printf 'POST %s %s %s\n' "$1" "$2" "$3" ; cat ; printf 'SENT\n' ; } >> "$rigSlack" ; }
+AgentsToolsEventTrackFeedEventTrackFeedSend(){ { printf 'POST %s %s %s\n' "$1" "$2" "$3" ; cat ; printf 'SENT\n' ; } >> "$rigSlack" ; }
 rigSidF="ffff6666-0000-4000-8000-000000000002"
-AgentsTranscriptStart "$rigSidF" "$rigStore" "audit/2026-10/session-feed.log" magic-tester
-AgentsTranscriptEvent "$rigSidF" NOTE "" 0 by rig
+AgentsToolsSessionTranscriptLifeStart "$rigSidF" "$rigStore" "audit/2026-10/session-feed.log" magic-tester
+AgentsToolsSessionTranscriptEvent "$rigSidF" NOTE "" 0 by rig
 rigAssert "no feed before the thread is open" "$( [ -e "$rigWs/.local/agents/sessions/$rigSidF/feed" ] && echo yes || echo no )" no
-AgentsEventTrackFeedOpen "$rigSidF" "CRIG:9.9"
-AgentsTranscriptEvent "$rigSidF" VERDICT "" 0 item rig-item
+AgentsToolsEventTrackFeedEventTrackFeedOpen "$rigSidF" "CRIG:9.9"
+AgentsToolsSessionTranscriptEvent "$rigSidF" VERDICT "" 0 item rig-item
 rigAssert "a transcript event goes to the open feed too" "$( grep -c ' VERDICT item=rig-item' "$rigWs/.local/agents/sessions/$rigSidF/feed" )" 1
 rigPosts(){ grep -c '^POST ' "$rigSlack" ; }
 ## The removed knobs set, to show they change nothing: the window is fixed in code, and no kind of line sends a post.
 ## The comms service thread posts a live run's feed; a run's own poster, the one this section measures, runs where its
 ## caller keeps its own feed (MDAT_SPAWN_PROXY_OWN_FEED), as a rig with no comms thread does.
-( MDAT_SPAWN_PROXY_OWN_FEED=1 MDAT_EVENT_TRACK_BATCH_SECONDS=1 MDAT_EVENT_TRACK_IMMEDIATE_KINDS=VERDICT AgentsEventTrackFeedRun "$rigSidF" magic-tester "CRIG:9.9" ) &
+( MDAT_SPAWN_PROXY_OWN_FEED=1 MDAT_EVENT_TRACK_BATCH_SECONDS=1 MDAT_EVENT_TRACK_IMMEDIATE_KINDS=VERDICT AgentsToolsEventTrackFeedEventTrackFeedRun "$rigSidF" magic-tester "CRIG:9.9" ) &
 rigFeedPid=$!
 rigProcNote "$rigFeedPid"
 sleep 3
@@ -472,13 +472,13 @@ sleep 5
 rigProcSignal TERM "$rigFeedPid" ; wait "$rigFeedPid" 2>/dev/null
 rigAssert "what is still open is posted when the poster is stopped" "$( rigPosts ):$( tail -2 "$rigSlack" | grep -c 'TOOL Glob' )" 4:1
 ## The buffer is `feed`, and `feed.posting` while a post of it is out. `feed.open` is the
-## feed's switch (AgentsTools.EventTrackThread.include), which stays, and holds no line.
+## feed's switch (AgentsTools.EventTrackThread.decl.include), which stays, and holds no line.
 rigAssert "and no feed buffer is left behind once all of it is posted" "$( ls "$rigWs/.local/agents/sessions/$rigSidF" | grep -c -x -e 'feed' -e 'feed\.posting' ):$( [ -s "$rigWs/.local/agents/sessions/$rigSidF/feed.open" ] && printf lines || printf empty )" "0:empty"
 rigAssert "strict order: every line the feed got was posted once, in the order it came" \
 	"$( LC_ALL=C awk '/^2030|^20[0-9][0-9]-/ { printf "%s ", $2 ; }' "$rigSlack" )" "VERDICT TOOL TOOL ROUND RESTART TOOL "
 rigAssert "one at a time: each send ended before the next began" "$( LC_ALL=C grep -e '^POST ' -e '^SENT$' "$rigSlack" | awk '{ printf "%s ", $1 ; }' )" "POST SENT POST SENT POST SENT POST SENT "
 : > "$rigSlack"
-rigOpenLeft="$( AgentsEventTrackFeedPost magic-tester "CRIG:9.9" "$( for rigI in 1 2 3 4 5 ; do printf '2030-01-01T00:02:0%sZ TOOL Read path=/a/long/enough/path%s -> ok\n' "$rigI" "$rigI" ; done ; printf '2030-01-01T00:02:06Z ERROR boom\n' )" "$rigSidF" 1 )"
+rigOpenLeft="$( AgentsToolsEventTrackFeedEventTrackFeedPost magic-tester "CRIG:9.9" "$( for rigI in 1 2 3 4 5 ; do printf '2030-01-01T00:02:0%sZ TOOL Read path=/a/long/enough/path%s -> ok\n' "$rigI" "$rigI" ; done ; printf '2030-01-01T00:02:06Z ERROR boom\n' )" "$rigSidF" 1 )"
 rigAssert "the lines, an error among them, go to the post op whole at the window's end, as one post (the op cuts it to size), nothing left open" \
 	"$( rigPosts ):$( sed -n 1p "$rigSlack" ):$( grep -c -e 'TOOL Read path=/a/long/enough/path' -e 'ERROR boom' "$rigSlack" ):$rigOpenLeft" "1:POST magic-tester CRIG:9.9 $rigSidF:6:"
 

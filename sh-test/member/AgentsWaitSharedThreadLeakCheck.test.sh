@@ -4,7 +4,7 @@
 ##
 ## The cause: the replies source reads the thread of every own post in mode `thread`, which returns every
 ## message after the floor, whoever wrote it (`AgentsWaitOwnPostReplies.awk`, its mode `thread`, called at
-## `AgentsTools.MemberWaitReplies.include`). Every handback into the team thread is a reply in that one
+## `AgentsTools.MemberWaitReplies.decl.include`). Every handback into the team thread is a reply in that one
 ## thread, so a member's Wait showed it as a reply to its own post, and the member took another session's
 ## handback for its own.
 ##

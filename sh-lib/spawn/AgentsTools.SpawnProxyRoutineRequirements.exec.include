@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+			local requirementVerdict requirementItem="attached"
+			type AgentsToolsRoutineRequirements > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
+			[ "$dispatchDocMode" != "none" ] || requirementItem="none"
+			requirementVerdict="$( AgentsToolsRoutineRequirementsRequirement tracking-item spawn "$routineFilePath" "item=$requirementItem context=$startContext" )" || {
+				if requirementHeld="$( AgentsToolsRoutineRequirementsOverride "$spawnCallMember" "$parentSessionId" tracking-item "$routineRecorded" )" ; then
+					routineOverrides="${routineOverrides}tracking-item $routineRecorded, held through $requirementHeld"$'\n'
+					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: $routineRecorded: ${requirementVerdict#*$'\t'} -- overridden by a permission held through $requirementHeld" >&2
+				else
+					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $routineRecorded: ${requirementVerdict#*$'\t'} -- nothing was started$( AgentsToolsRoutineRequirementsOverrideAsk tracking-item "$routineRecorded" )" >&2
+					set +e ; spawnProxyRoutineRequirementsEnded=1 ; return 1
+				fi
+			}
+			[ "${requirementVerdict%%$'\t'*}" != "automate" ] || [ "$teamDataKept" = "no" ] || dispatchDocMode="create"
+			## HELP: the start goes on with a counted warning, kept on the run record as `start-warning:`, and magic-coordinator is asked to supply what is missing.
+			if [ "${requirementVerdict%%$'\t'*}" = "help" ] ; then
+				startWarnings="${startWarnings}start-warning: ${requirementVerdict#*$'\t'}"$'\n'
+				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: $routineRecorded: ${requirementVerdict#*$'\t'}" >&2
+				## The ask is an inquiry in magic-coordinator's inbox and never fails the start; its warnings are counted, one line `<requirement>:<routine> <count>`, rewritten whole.
+				if mkdir -p "$MMDAPP/.local/temp" "$MMDAPP/.local/cache/agents" ; then
+					local startAskCount startAskFile
+					: >> "$MMDAPP/.local/cache/agents/routine-start-warnings.txt"
+					startAskCount="$( awk -v wantKey="tracking-item:${routineRecorded%.routine.md}" -v newFile="$MMDAPP/.local/cache/agents/routine-start-warnings.txt.new" '$1 == wantKey { wantCount = $2 + 0 ; next ; } { print > newFile ; } END { print wantKey, wantCount + 1 > newFile ; print wantCount + 1 ; }' "$MMDAPP/.local/cache/agents/routine-start-warnings.txt" 2> /dev/null )" \
+						&& mv "$MMDAPP/.local/cache/agents/routine-start-warnings.txt.new" "$MMDAPP/.local/cache/agents/routine-start-warnings.txt" 2> /dev/null \
+						|| { rm -f "$MMDAPP/.local/cache/agents/routine-start-warnings.txt.new" ; startAskCount=1 ; }
+					echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the start of $routineRecorded lacks tracking-item (${requirementVerdict#*$'\t'}) and goes on -- warning $startAskCount for tracking-item:${routineRecorded%.routine.md}" >&2
+					if startAskFile="$( mktemp "$MMDAPP/.local/temp/mdat-start-ask.XXXXXX" )" ; then
+						printf '# Inquiry: %s needs a tracking-item for its start\n\nThe start of `%s` as %s (session %s, run %s) lacks something only you can supply, and went on with a warning (%s so far):\n\n%s\n\nPlease supply it for that session.\n' "$routineRecorded" "$routineRecorded" "$callerName" "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$startAskCount" "${requirementVerdict#*$'\t'}" > "$startAskFile"
+						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include" --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%MZ )-start-tracking-item-${routineRecorded%.routine.md}.md" --from-file "$startAskFile" > /dev/null \
+							|| echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the inquiry to magic-coordinator for $routineRecorded could not be filed" >&2
+						rm -f "$startAskFile"
+					fi
+				fi
+			fi
+			requirementVerdict="$( AgentsToolsRoutineRequirementsRequirement start-context spawn "$routineFilePath" "context=$startContext" )" || {
+				if requirementHeld="$( AgentsToolsRoutineRequirementsOverride "$spawnCallMember" "$parentSessionId" start-context "$routineRecorded" )" ; then
+					routineOverrides="${routineOverrides}start-context $routineRecorded, held through $requirementHeld"$'\n'
+					echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: $routineRecorded: ${requirementVerdict#*$'\t'} -- overridden by a permission held through $requirementHeld" >&2
+				else
+					echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $routineRecorded: ${requirementVerdict#*$'\t'} -- nothing was started$( AgentsToolsRoutineRequirementsOverrideAsk start-context "$routineRecorded" )" >&2
+					set +e ; spawnProxyRoutineRequirementsEnded=1 ; return 1
+				fi
+			}
+			## What the routine's `operations:` finds against its executors is said and refuses nothing: the row predicts another system's refusal.
+			requirementVerdict="$( AgentsToolsRoutineRequirementsRequirement operations spawn "$routineFilePath" )" || :
+			printf '%s\n' "$requirementVerdict" | awk -F'\t' -v routine="$routineRecorded" '$1 == "reject" || $1 == "help" { print "⚠️ REPORT: " routine ": " $2 ; }' >&2 || :
+			## `review-by:` names the reviewer, `none` disables review, `inherit` leaves it to the report target; a caller `--review-by` wins.
+			local routineReviewBy
+			requirementVerdict="$( AgentsToolsRoutineRequirementsRequirement review-by spawn "$routineFilePath" )" || {
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $routineRecorded: ${requirementVerdict#*$'\t'} -- nothing was started" >&2
+				set +e ; spawnProxyRoutineRequirementsEnded=1 ; return 1
+			}
+			routineReviewBy="$( AgentsToolsRoutineRequirementsKey "$routineFilePath" review-by )"
+			case "$routineReviewBy" in
+				''|inherit) ;;
+				*) [ -n "$reviewBySaid" ] || reviewBySaid="$routineReviewBy" ;;
+			esac
+			## A routine tier outside the four is refused here; none named passes with the default of its start.
+			requirementVerdict="$( AgentsToolsRoutineRequirementsRequirement security-tier spawn "$routineFilePath" )" || {
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $routineRecorded: ${requirementVerdict#*$'\t'} -- nothing was started" >&2
+				set +e ; spawnProxyRoutineRequirementsEnded=1 ; return 1
+			}
+			## THE SEPARATOR ITS ITEMS ARE JOINED BY IS CHECKED AT THE START, never only where the review reads it back.
+			requirementVerdict="$( AgentsToolsRoutineRequirementsRequirement deliverables spawn "$routineFilePath" )" || {
+				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $routineRecorded: ${requirementVerdict#*$'\t'} -- nothing was started" >&2
+				set +e ; spawnProxyRoutineRequirementsEnded=1 ; return 1
+			}

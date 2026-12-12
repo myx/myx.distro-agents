@@ -78,7 +78,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## The person at the console, `user-<account>`: the runs below report to it, so its kills hold the
-## authority to end them (AgentsTools.Authority.include).
+## authority to end them (AgentsTools.Authority.decl.include).
 rigConsoleUser="user-$( printf '%s' "$( id -un 2> /dev/null )" | LC_ALL=C tr -s ' \t\r\n' '_' )"
 rigRec(){ ## run id, which is its sandbox too; session id; member
 	mkdir -p "$rigSp/$1"
@@ -175,7 +175,7 @@ echo ""
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SESSION CONTROL STOP KILL CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2
 	echo "  warn: a stop or a kill of a run reaches the control thread of its session, which is what reports the end of that run" >&2
-	echo "  fix:  the one rule a run is told by (AgentsToolsRunWords, myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include): the thread is no run -- never the assertion" >&2
+	echo "  fix:  the one rule a run is told by (AgentsToolsRunProcesses, myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include): the thread is no run -- never the assertion" >&2
 	exit 1
 fi
 printf 'SESSION_CONTROL_STOP_KILL: OK (%d assertions, offline, rig tree only)\n' "$rigPasses"

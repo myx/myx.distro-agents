@@ -180,7 +180,7 @@ rigAssert "read in the thread of a forward: confirmed there, to the human-owner 
 echo "-- the note that a review is settled another way carries the addressee of its prompt --"
 rigStart reviewSettled
 rigId="$( rigAsk review human-owner 1700000004.000101 --addressees URIGOWNER )"
-rigHelper AgentsTools.ReviewFlow.include AgentsReviewPromptClose "$rigStore/$rigId.md" "$rigId" "$rigAsker" "the item was accepted by $rigAsker"
+rigHelper AgentsTools.ReviewFlow.decl.include AgentsToolsReviewFlowReviewPromptClose "$rigStore/$rigId.md" "$rigId" "$rigAsker" "the item was accepted by $rigAsker"
 rigAssert "one note, in the thread of the prompt, addressed to the human-owner by name" \
 	"$( rigCount 'This review is settled another way: the item was accepted by' ):$( rigThreadOf 'This review is settled another way' ):$( rigHeader 'This review is settled another way' )" "1:1700000004.000101:$( rigTo "$rigAsker" "$rigOwner" )"
 
@@ -194,24 +194,24 @@ rigSet(){ ## request id, participants -- a set request on record, as the request
 }
 rigStart toldAllowed
 rigSet rig-set-allowed "rig-part-a rig-part-b"
-rigHelper AgentsTools.InternOpPermission.include AgentsToolsPermissionSetTold rig-set-allowed allowed human-owner
+rigHelper AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSetTold rig-set-allowed allowed human-owner
 rigAssert "allowed: one line in the session's thread, addressed to each participant" \
 	"$( rigCount 'Permission set `rig-set-` is allowed by human-owner' ):$( rigThreadOf 'Permission set `rig-set-` is allowed' ):$( rigHeader 'Permission set `rig-set-` is allowed' )" \
 	"1:${rigSetThread#*:}:$( rigTo "$rigAsker" "$( rigNamed rig-part-a ); $( rigNamed rig-part-b )" )"
 rigStart toldDenied
 rigSet rig-set-denied "rig-part-a rig-part-b"
-rigHelper AgentsTools.InternOpPermission.include AgentsToolsPermissionSetTold rig-set-denied denied human-owner
+rigHelper AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSetTold rig-set-denied denied human-owner
 rigAssert "denied: the same addressees"                             "$( rigCount 'Permission set `rig-set-` is denied by human-owner' ):$( rigHeader 'Permission set `rig-set-` is denied' )" \
 	"1:$( rigTo "$rigAsker" "$( rigNamed rig-part-a ); $( rigNamed rig-part-b )" )"
 rigStart toldGhost
 rigSet rig-set-ghost "rig-part-a $rigGhost rig-part-b"
-rigHelper AgentsTools.InternOpPermission.include AgentsToolsPermissionSetTold rig-set-ghost allowed human-owner
+rigHelper AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSetTold rig-set-ghost allowed human-owner
 rigAssert "a participant the send cannot address is left out of the header, and the line is posted" \
 	"$( rigCount "are granted to rig-part-a, $rigGhost, rig-part-b. A call refused before can be made again." ):$( rigHeader 'Permission set `rig-set-` is allowed' )" \
 	"1:$( rigTo "$rigAsker" "$( rigNamed rig-part-a ); $( rigNamed rig-part-b )" )"
 rigStart toldNone
 rigSet rig-set-none "$rigGhost"
-rigHelper AgentsTools.InternOpPermission.include AgentsToolsPermissionSetTold rig-set-none allowed human-owner
+rigHelper AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSetTold rig-set-none allowed human-owner
 rigAssert "none of them can be addressed: the line is posted as it always was" \
 	"$( rigCount 'Permission set `rig-set-` is allowed by human-owner' ):$( rigHeader 'Permission set `rig-set-` is allowed' )" "1:$( rigTo "$rigAsker" '@here' )"
 

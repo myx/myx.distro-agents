@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsBashKillGuardCheck -- the Bash tool refuses a kill by pattern (epic S10.20; AgentsHarnessBashKillByPattern,
-## AgentsHarnessToolsBash.include). A run owns its own processes alone, and a `pkill`, a `killall`, a `kill` fed by
+## AgentsHarnessToolsBash.decl.include). A run owns its own processes alone, and a `pkill`, a `killall`, a `kill` fed by
 ## `pgrep`, `ps` or `xargs`, or a `kill -1` ends whatever matches on the whole workstation.
 ## Held, through the served Bash tool:
 ##   1. `pkill -f rig`, `killall rig`, `kill $(pgrep rig)`, `ps | grep rig | awk | xargs kill`, `kill -9 -1` and a `pkill`
@@ -127,7 +127,7 @@ rigAssert "the words quoted as data run"                  "$( rigTryScan s10 "ec
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BASH KILL GUARD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a member's Bash can end processes it does not own, by a pattern, on the whole machine" >&2
-	echo "  fix:  AgentsHarnessBashKillByPattern and AgentsHarnessBashKillForeign in sh-lib/harness/AgentsHarnessToolsBash.include" >&2
+	echo "  fix:  AgentsHarnessBashKillByPattern and AgentsHarnessBashKillForeign in sh-lib/harness/AgentsHarnessToolsBash.decl.include" >&2
 	exit 1
 fi
 echo "BASH_KILL_GUARD: OK ($rigPassCount assertions, offline)"

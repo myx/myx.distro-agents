@@ -6,7 +6,7 @@ rigHarnessCat(){ ## origin (default: MDLT_ORIGIN)
 	local catDir="${1:-${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}}/myx/myx.distro-agents/sh-lib/harness" catPart catQueue catSeen=" "
 	cat "$catDir/AgentsUniversalHarness.sh" || return 1
 	## A part sourced at the top (`. "..."` alone on its line), lazily (a stub function, or a load guard on the same line), or by
-	## another part (the Ask parts, by AgentsHarnessAsk.include): each part is taken once, in the order its sourcing is met.
+	## another part (the Ask parts, by AgentsHarnessAsk.decl.include): each part is taken once, in the order its sourcing is met.
 	catQueue="$( rigHarnessParts "$catDir/AgentsUniversalHarness.sh" )"
 	while [ -n "$catQueue" ] ; do
 		catPart="${catQueue%%$'\n'*}"

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpManagerPendingReplyRead.exec.include -- the operation `--manager-pending-reply-read`, sourced by AgentsTools.ManagerPendingReply.decl.include with the operation's arguments.
+## What can be done with one question: one `question` row, then an `answer` row for each
+## answer it takes while it is open. TAB-separated, their form the help entry's. Changes
+## nothing, and reads no thread.
+		local readOp="$1" readAs readStatus readText="-" readReject="-" readDismiss="no" readField readRow=""
+		shift
+		AgentsToolsManagerPendingReplyRecord "$readOp" "--id <pending-id>" "$@" || { set +e ; return 1 ; }
+		if [ "${#managerPendingRest[@]}" -gt 0 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $readOp: syntax is --id <pending-id>, got: ${managerPendingRest[0]}" >&2
+			set +e ; return 1
+		fi
+		readAs="$( AgentsToolsManagerPendingReply "$managerPendingFile" )" || { AgentsToolsManagerPendingReplyNobody "$readOp" ; set +e ; return 1 ; }
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		readStatus="$( AgentsToolsEscalation "$managerPendingFile" status )"
+		if [ "$readStatus" = "reply-pending" ] ; then
+			readDismiss="yes" ; readText="words"
+			! AgentsToolsManagerPendingReplyPlain "$managerPendingFile" || readText="answer"
+			readReject="$( AgentsToolsManagerPendingReplyReject "$managerPendingFile" )"
+		fi
+		for readField in kind select owner address-to ; do
+			readField="$( AgentsToolsEscalation "$managerPendingFile" "$readField" )"
+			readRow="$readRow"$'\t'"${readField:--}"
+		done
+		readField="$( AgentsToolsManagerPendingReplyLink "$managerPendingFile" )"
+		printf 'question\t%s\t%s%s\t%s\t%s\t%s\t%s\t%s\n' "$managerPendingId" "${readStatus:--}" "$readRow" "$readAs" "$readText" "${readReject:--}" "$readDismiss" "${readField:--}"
+		[ "$readStatus" != "reply-pending" ] || AgentsToolsManagerPendingReplyAnswers "$managerPendingFile" "$readAs"
+		return 0

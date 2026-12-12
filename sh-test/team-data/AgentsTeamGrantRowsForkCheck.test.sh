@@ -4,7 +4,7 @@
 ##   1. the rows are this workspace's file first, then each pointed workspace's in pointer order, short rows left out, and a
 ##      workspace with no file adds nothing; a file whose last row has no newline still gives that row whole
 ##   2. one awk reads them all
-##   3. a member's reference-only mark (AgentsToolsTeamMemberReferenceOnly), read by the shell itself: the same verdicts, and no grep
+##   3. a member's reference-only mark (AgentsToolsTeamRegistryReferenceOnly), read by the shell itself: the same verdicts, and no grep
 ## Red before the change: an awk was started for each workspace; a grep for each member that has a SKILL.md.
 ## Offline: a HOME and workspaces of this check alone, under its own temp folder; nothing is requested.
 set -u
@@ -26,7 +26,7 @@ printf 'm1:self:allow:Edit(/a/**)\nshort:row\n' > "$rigTmp/self/.local/agents/pe
 printf 'm2:one:allow:Read(/b/**)\n' > "$rigTmp/one/.local/agents/permissions.registry"
 printf 'm3:two:allow:Edit(/c:d/**)' > "$rigTmp/two/.local/agents/permissions.registry"
 rigRows(){ ## trace file or empty
-	env HOME="$rigTmp/home" bash -c '. "$1/sh-lib/team-data/AgentsTools.TeamRegistry.include" || exit 9
+	env HOME="$rigTmp/home" bash -c '. "$1/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || exit 9
 		[ -z "$3" ] || { PS4="+ " ; set -x ; }
 		AgentsToolsTeamGrantRows "$2" permissions.registry' rig "$rigPkg" "$rigTmp/self" "${1:-}" 2> "${1:-/dev/null}"
 }
@@ -46,9 +46,9 @@ printf -- '---\nname: acting\ndescription: never status: reference-only at the s
 printf -- '---\nname: tail\nstatus: reference-only' > "$rigTmp/skills/tail/SKILL.md"
 printf -- '---\nstatus: reference-only\n---\n' > "$rigTmp/skills/unread/SKILL.md" && chmod 000 "$rigTmp/skills/unread/SKILL.md"
 rigRefOnly(){ ## trace file or empty
-	bash -c '. "$1/sh-lib/team-data/AgentsTools.TeamRegistry.include" || exit 9
+	bash -c '. "$1/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || exit 9
 		[ -z "$3" ] || { PS4="+ " ; set -x ; }
-		for rigRefDir in "$2"/ref "$2"/acting "$2"/tail "$2"/unread "$2"/absent ; do AgentsToolsTeamMemberReferenceOnly "$rigRefDir" && printf y || printf n ; done' rig "$rigPkg" "$rigTmp/skills" "${1:-}" 2> "${1:-/dev/null}"
+		for rigRefDir in "$2"/ref "$2"/acting "$2"/tail "$2"/unread "$2"/absent ; do AgentsToolsTeamRegistryReferenceOnly "$rigRefDir" && printf y || printf n ; done' rig "$rigPkg" "$rigTmp/skills" "${1:-}" 2> "${1:-/dev/null}"
 }
 rigAssert "marked, a mark mid-line, a last line with no newline, unreadable, no folder" "$( rigRefOnly )" "ynynn"
 rigRefOnly "$rigTmp/trace-ref" > /dev/null

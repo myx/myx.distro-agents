@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsCommandsListCheck -- the tooling commands of a workspace, listed with the path the shell runs each by
-## (DistroAgentsTools.fn.sh --commands-list, AgentsTools.CommandsList.include; epic S12.26).
+## (DistroAgentsTools.fn.sh --commands-list, AgentsTools.CommandsList.decl.include; epic S12.26).
 ## Guards: the list names the family's own commands with their paths, a `.fn.sh` and a command that is no `.fn.sh` alike; a
 ## project command the prepared index names is in it, with the folder the index gives; a file there the shell does not run is not
 ## in it; a name met in two folders keeps its first, in the command path's order; `--names` prints the names alone, sorted; another
@@ -34,7 +34,7 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 rigList(){ ## words...
-	( MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" ; export MMDAPP MDLT_ORIGIN ; . "$rigLib/common/AgentsTools.CommandsList.include" ; AgentsToolsCommandsList "$@" ) 2> "$rigTmp/err"
+	( MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" ; export MMDAPP MDLT_ORIGIN ; . "$rigLib/common/AgentsTools.CommandsList.decl.include" ; AgentsToolsCommandsList "$@" ) 2> "$rigTmp/err"
 }
 
 echo "-- 1. the family's commands, with their paths --"
@@ -61,7 +61,7 @@ rigAssert "the command answers the same first row"          "$( cd "$rigWs" && M
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ COMMANDS LIST CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  warn: a member learns the tooling commands by reading code, and takes a .fn.sh command for a function" >&2
-	echo "  fix:  AgentsToolsCommandsList in sh-lib/common/AgentsTools.CommandsList.include" >&2
+	echo "  fix:  AgentsToolsCommandsList in sh-lib/common/AgentsTools.CommandsList.decl.include" >&2
 	exit 1
 fi
 echo "COMMANDS_LIST: OK ($rigPass assertions, offline)"

@@ -7,7 +7,7 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 . "$rigTest/check-fixtures/rig-reply.include.sh" || { echo "⛔ ERROR: the rig's reply fixture is missing from the package: sh-test/check-fixtures/rig-reply.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
-set -- "$rigHere"/*/AgentsUniversalHarness.sh "$rigHere"/*/AgentsTools.MemberWait.include
+set -- "$rigHere"/*/AgentsUniversalHarness.sh "$rigHere"/*/AgentsTools.MemberWait.decl.include
 rigHarness="$1" rigInclude="$2"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigMember="magic-tester"
@@ -839,12 +839,12 @@ rigActFresh="$( rigActAsk "$(( rigActNow - 2 ))" )" && rigActOld="$( rigActAsk "
 ## The two functions are the core library's, sourced as one.
 rigActNap(){ ## sources, floors -- prints "<what> <nap>"
 	( set +u ; MMDAPP="$rigNewDir/ws" ; . "${rigInclude%.include}Core.include"
-	  AgentsWaitNewestActivityInto rigActLine "$rigActStart" rig-act "$1" "$2"
-	  AgentsWaitBackoffNapInto rigActNapSeconds "$rigActNow" "${rigActLine%%$'\t'*}"
+	  AgentsToolsMemberWaitCoreNewestActivityInto rigActLine "$rigActStart" rig-act "$1" "$2"
+	  AgentsToolsMemberWaitCoreBackoffNapInto rigActNapSeconds "$rigActNow" "${rigActLine%%$'\t'*}"
 	  printf '%s %s\n' "${rigActLine#*$'\t'}" "$rigActNapSeconds" )
 }
 rigActBare(){ ## seconds since the activity -- prints the nap
-	( set +u ; MMDAPP="$rigNewDir/ws" ; . "${rigInclude%.include}Core.include" ; AgentsWaitBackoffNapInto rigActNapSeconds "$rigActNow" "$(( rigActNow - $1 ))" ; printf '%s\n' "$rigActNapSeconds" )
+	( set +u ; MMDAPP="$rigNewDir/ws" ; . "${rigInclude%.include}Core.include" ; AgentsToolsMemberWaitCoreBackoffNapInto rigActNapSeconds "$rigActNow" "$(( rigActNow - $1 ))" ; printf '%s\n' "$rigActNapSeconds" )
 }
 rigAssert "an hour into a quiet call: 5 + 3600/20"              "$( rigActNap "slack:human-owner" "slack:human-owner=$rigActStart" )" "start 185"
 rigAssert "the 300s cap is unchanged"                           "$( rigActBare 7200 )" 300

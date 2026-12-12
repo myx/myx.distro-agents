@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the registry's detached housekeeping (AgentsToolsRegistryHousekeepingDue, sh-lib/session/AgentsTools.RegistrySpawnedSessions.include)
+## Behavioural check on the registry's detached housekeeping (AgentsToolsRegistryHousekeepingDue, sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include)
 ## in a check's rig. A rig made by rigTempDir lives under .local/agents/scratch/sh-test/ and is removed as its check ends, and a collect the housekeeping
 ## starts detached writes .local/agents/pending-collect.last after the call returned: into a rig being removed or read. Held: a call whose workspace is
 ## such a rig starts no detached collect, whatever its environment (the call here runs under env -i, as the rigs of the checks do), while the same call

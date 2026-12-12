@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the one reader of the session chat file: the pointer-and-watch primitive
-## the tool returns, the Wait and the work-duty scan share. Run on the functions of sh-lib/session/AgentsTools.SessionChat.include
+## the tool returns, the Wait and the work-duty scan share. Run on the functions of sh-lib/session/AgentsTools.SessionChat.decl.include
 ## over a session folder of the rig's own, with no Slack. Held:
 ##   1. A pointer. A member's pointer is made at the end of the file at its first read, and what was there is not new to it;
 ##      what is appended after is, once; delivered, the pointer moves and the next read finds nothing; it never goes back.
@@ -22,14 +22,14 @@ rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/session/AgentsTools.SessionChat.include" ] || rigRefuse "the chat include is not at the origin this workspace resolves: $rigHere/session/AgentsTools.SessionChat.include"
+[ -f "$rigHere/session/AgentsTools.SessionChat.decl.include" ] || rigRefuse "the chat include is not at the origin this workspace resolves: $rigHere/session/AgentsTools.SessionChat.decl.include"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionChatReadCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 export MMDAPP="$rigTmp/ws"
 mkdir -p "$MMDAPP/.local/.agents" "$MMDAPP/.local/agents/sessions" "$MMDAPP/.local/temp"
 unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SESSION_THREAD CLAUDE_CODE_SESSION_ID harnessSessionId MDAT_SPAWN_LAUNCH_MARKER
-. "$rigHere/session/AgentsTools.SessionChat.include"
+. "$rigHere/session/AgentsTools.SessionChat.decl.include"
 
 rigPassCount=0
 rigFailCount=0

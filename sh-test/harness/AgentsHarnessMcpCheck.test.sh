@@ -79,31 +79,31 @@ rigStart(){ ## scenario directory name
 ## writer; given an extra env value, the same server with a changed registration.
 rigRegister(){ ## workspace [extra env value]
 	(
-		. "$rigHere/harness/AgentsHarnessMcpConfig.include" || exit 1
-		AgentsHarnessMcpSpecReset
+		. "$rigHere/harness/AgentsHarnessMcpConfig.decl.include" || exit 1
+		AgentsHarnessMcpConfigSpecReset
 		if [ -n "${2:-}" ] ; then
-			AgentsHarnessMcpSpecAdd rigmcp "$rigTmp/bin/rigmcp" 2 RIG_MCP_PROBE rig-not-a-credential RIG_MCP_EXTRA "$2"
+			AgentsHarnessMcpConfigSpecAdd rigmcp "$rigTmp/bin/rigmcp" 2 RIG_MCP_PROBE rig-not-a-credential RIG_MCP_EXTRA "$2"
 		else
-			AgentsHarnessMcpSpecAdd rigmcp "$rigTmp/bin/rigmcp" 1 RIG_MCP_PROBE rig-not-a-credential
+			AgentsHarnessMcpConfigSpecAdd rigmcp "$rigTmp/bin/rigmcp" 1 RIG_MCP_PROBE rig-not-a-credential
 		fi
-		AgentsHarnessMcpIndexText "$1" use-spec
+		AgentsHarnessMcpConfigIndexText "$1" use-spec
 	)
 }
 ## An index that registers no server at all. A REMOVED index is not that: the harness then composes the set from the origin
 ## workspace's own primary sources, and on a machine that registers myx.common there the rig enumerated a real server.
 rigRegisterNone(){ ## workspace
 	(
-		. "$rigHere/harness/AgentsHarnessMcpConfig.include" || exit 1
-		AgentsHarnessMcpSpecReset
-		AgentsHarnessMcpIndexText "$1" use-spec
+		. "$rigHere/harness/AgentsHarnessMcpConfig.decl.include" || exit 1
+		AgentsHarnessMcpConfigSpecReset
+		AgentsHarnessMcpConfigIndexText "$1" use-spec
 	)
 }
 ## A hook in a workspace's harness hook index: our policy's records plus one rig record.
 rigHookIndex(){ ## workspace, matcher, absolute script
 	mkdir -p "$1/.local/agents"
 	(
-		. "$rigHere/harness/AgentsHarnessHooksLoad.include" && AgentsHarnessHooksRecordsComputed \
-			&& AgentsHarnessHooksIndexText "$agentsHooksRecords"$'PreToolUse\tall\trig-record\t'"$2"$'\t'"$3"$'\t\n'
+		. "$rigHere/harness/AgentsHarnessHooksLoad.decl.include" && AgentsHarnessHooksLoadRecordsComputed \
+			&& AgentsHarnessHooksLoadIndexText "$agentsHooksRecords"$'PreToolUse\tall\trig-record\t'"$2"$'\t'"$3"$'\t\n'
 	) > "$1/.local/agents/harness.hooks.index" || rigRefuse "the rig's hook index could not be written"
 }
 

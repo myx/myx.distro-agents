@@ -9,7 +9,7 @@ set -u
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
-rigHouse="$rigPkg/sh-lib/board/AgentsTools.BoardHousekeeping.include"
+rigHouse="$rigPkg/sh-lib/board/AgentsTools.BoardHousekeeping.decl.include"
 rigFixture="$rigPkg/sh-test/check-fixtures/harness-ask-check.curl.stub.sh"
 
 rigRefuse(){
@@ -56,7 +56,7 @@ rigScan(){ ## the scan the advance pass runs, as one call
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" MDAT_SPAWN_AGENT=magic-coordinator \
-		bash -c '. "$1" ; AgentsToolsReviewUnseenEscalate magic-coordinator' rig "$rigHouse" 2>&1
+		bash -c '. "$1" ; AgentsToolsBoardHousekeeping magic-coordinator' rig "$rigHouse" 2>&1
 }
 
 echo "-- 1. a handback past the limit is raised to the reviewer that should have read it (S27.3) --"

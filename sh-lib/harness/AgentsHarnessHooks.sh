@@ -19,7 +19,7 @@
 ## answer in a shape this cannot read -- refuses the call and states why.
 
 ## The descriptor is flattened once, at source time, into `matcher<TAB>command` lines
-## -- the same tab-separated spelling AgentsTools.Install.include already writes for
+## -- the same tab-separated spelling AgentsTools.Install.decl.include already writes for
 ## the settings merge. Every later decision is then builtins alone over this value:
 ## no parser sits in the per-call decision path, where a missing binary's empty
 ## output and exit 0 would read as permission.
@@ -34,7 +34,7 @@ harnessHooksSkipped=0
 ## the fault word and the escaped session and cwd already in hand reads them and loads nothing here.
 if [ -z "$harnessFromContext" ] ; then
 
-## The rule set is our own: AgentsTools.ClientToolPolicy.include names every hook this
+## The rule set is our own: AgentsTools.ClientToolPolicy.decl.include names every hook this
 ## estate installs and its class, and that is all this harness applies. A deny-reroute
 ## hook routes a *-native client at this estate's own MCP tooling, which is already
 ## what is running here, so it is left out; a memory-deny hook applies everywhere and
@@ -42,7 +42,7 @@ if [ -z "$harnessFromContext" ] ; then
 ## for the *-native clients, and anything else written there is theirs, not ours.
 ## Absent, the policy refuses this start: a class that cannot be resolved is not a
 ## class, and guessing it either way is the fault this split exists to remove.
-harnessHooksPolicyFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.include"
+harnessHooksPolicyFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.decl.include"
 if [ ! -f "$harnessHooksPolicyFile" ] ; then
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the client tool policy is missing from this package, so no hook class can be resolved: $harnessHooksPolicyFile" >&2
 	exit 1
@@ -50,11 +50,11 @@ fi
 
 ## From the installer's .local/agents/harness.hooks.index while it vouches for this
 ## policy (one cksum, no parse), else computed from the policy itself -- the same
-## records either way (AgentsHarnessHooksLoad.include).
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.include"
-if AgentsHarnessHooksRecords "${MMDAPP:-}" ; then
+## records either way (AgentsHarnessHooksLoad.decl.include).
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.decl.include"
+if AgentsHarnessHooksLoadRecords "${MMDAPP:-}" ; then
 	harnessHooksSource="$agentsHooksFrom"
-	AgentsHarnessHooksFromRecords "$agentsHooksRecords"
+	AgentsHarnessHooksLoadFromRecords "$agentsHooksRecords"
 else
 	harnessHooksFault="the client tool policy could not state the hooks this estate installs"
 fi
@@ -85,11 +85,11 @@ harnessHooksCwdEsc=""
 harnessHooksEscaped=""
 if [ -z "$harnessHooksFault" ] && [ -n "$harnessHooksList" ] ; then
 	harnessHooksSessionRaw="$harnessSessionId"
-	type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
-	AgentsHarnessContextEscapeInto harnessHooksSessionEsc "$harnessHooksSessionRaw"
+	type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
+	AgentsHarnessJsonEscape harnessHooksSessionEsc "$harnessHooksSessionRaw"
 	harnessHooksCwdRaw="$PWD"
-	type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
-	AgentsHarnessContextEscapeInto harnessHooksCwdEsc "$harnessHooksCwdRaw"
+	type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
+	AgentsHarnessJsonEscape harnessHooksCwdEsc "$harnessHooksCwdRaw"
 	harnessHooksEscaped=1
 fi
 fi
@@ -108,7 +108,7 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 	## The payload speaks claude's own vocabulary, because the hooks it must satisfy are
 	## written against `tool_input.file_path` and the rest of claude's argument spelling.
 	## Each field below is exactly "$( AgentsHarnessArgValue "$hookArgsRaw" <key> )". Every
-	## caller has already parsed these same arguments (AgentsHarnessAnnounceTool), and then
+	## caller has already parsed these same arguments (AgentsHarnessAnnounce), and then
 	## the table's harnessArgV_<key> holds that value -- trailing newlines dropped, unset
 	## where empty -- so reading it costs no subshell. Where the table is some other
 	## document's, the fields are read here, into locals of the same names.
@@ -117,7 +117,7 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 		case "$hookToolName" in
 			Read|Write|Edit)
 				if [ "$hookToolName" = Read ] ; then
-					type AgentsHarnessArgValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
+					type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 					harnessArgV_offset="$( AgentsHarnessArgValue "$hookArgsRaw" offset )"
 					harnessArgV_limit="$( AgentsHarnessArgValue "$hookArgsRaw" limit )"
 				fi
@@ -150,29 +150,29 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 			[ -n "$hookReadPath" ] || hookReadPath="${harnessArgV_path-}"
 			case "$hookReadOffset" in ''|*[!0-9]*) hookReadOffset="" ;; esac
 			case "$hookReadLimit" in ''|*[!0-9]*) hookReadLimit="" ;; esac
-			type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
-			AgentsHarnessContextEscapeInto hookFirstEsc "$hookReadPath" ; hookInputJson='{"file_path":"'"$hookFirstEsc"'"'"${hookReadOffset:+,\"offset\":$hookReadOffset}${hookReadLimit:+,\"limit\":$hookReadLimit}"'}'
+			type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
+			AgentsHarnessJsonEscape hookFirstEsc "$hookReadPath" ; hookInputJson='{"file_path":"'"$hookFirstEsc"'"'"${hookReadOffset:+,\"offset\":$hookReadOffset}${hookReadLimit:+,\"limit\":$hookReadLimit}"'}'
 		;;
 		Write|Edit)
 			hookReadPath="${harnessArgV_file_path-}"
 			[ -n "$hookReadPath" ] || hookReadPath="${harnessArgV_path-}"
-			type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
-			AgentsHarnessContextEscapeInto hookFirstEsc "$hookReadPath" ; hookInputJson='{"file_path":"'"$hookFirstEsc"'"}'
+			type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
+			AgentsHarnessJsonEscape hookFirstEsc "$hookReadPath" ; hookInputJson='{"file_path":"'"$hookFirstEsc"'"}'
 		;;
 		## Glob's pattern rides along in claude's own order: an absolute one names where it reads by itself.
-		Glob)      AgentsHarnessContextEscapeInto hookFirstEsc "${harnessArgV_pattern-}" ; AgentsHarnessContextEscapeInto hookSecondEsc "${harnessArgV_path-}" ; hookInputJson='{"pattern":"'"$hookFirstEsc"'","path":"'"$hookSecondEsc"'"}' ;;
-		Grep)      AgentsHarnessContextEscapeInto hookFirstEsc "${harnessArgV_path-}" ; hookInputJson='{"path":"'"$hookFirstEsc"'"}' ;;
-		Bash)      AgentsHarnessContextEscapeInto hookFirstEsc "${harnessArgV_command-}" ; hookInputJson='{"command":"'"$hookFirstEsc"'"}' ;;
-		WebSearch) AgentsHarnessContextEscapeInto hookFirstEsc "${harnessArgV_query-}" ; hookInputJson='{"query":"'"$hookFirstEsc"'"}' ;;
-		WebFetch)  AgentsHarnessContextEscapeInto hookFirstEsc "${harnessArgV_url-}" ; hookInputJson='{"url":"'"$hookFirstEsc"'"}' ;;
-		SendMessage) AgentsHarnessContextEscapeInto hookFirstEsc "${harnessArgV_to-}" ; AgentsHarnessContextEscapeInto hookSecondEsc "${harnessArgV_message-}" ; hookInputJson='{"to":"'"$hookFirstEsc"'","message":"'"$hookSecondEsc"'"}' ;;
+		Glob)      AgentsHarnessJsonEscape hookFirstEsc "${harnessArgV_pattern-}" ; AgentsHarnessJsonEscape hookSecondEsc "${harnessArgV_path-}" ; hookInputJson='{"pattern":"'"$hookFirstEsc"'","path":"'"$hookSecondEsc"'"}' ;;
+		Grep)      AgentsHarnessJsonEscape hookFirstEsc "${harnessArgV_path-}" ; hookInputJson='{"path":"'"$hookFirstEsc"'"}' ;;
+		Bash)      AgentsHarnessJsonEscape hookFirstEsc "${harnessArgV_command-}" ; hookInputJson='{"command":"'"$hookFirstEsc"'"}' ;;
+		WebSearch) AgentsHarnessJsonEscape hookFirstEsc "${harnessArgV_query-}" ; hookInputJson='{"query":"'"$hookFirstEsc"'"}' ;;
+		WebFetch)  AgentsHarnessJsonEscape hookFirstEsc "${harnessArgV_url-}" ; hookInputJson='{"url":"'"$hookFirstEsc"'"}' ;;
+		SendMessage) AgentsHarnessJsonEscape hookFirstEsc "${harnessArgV_to-}" ; AgentsHarnessJsonEscape hookSecondEsc "${harnessArgV_message-}" ; hookInputJson='{"to":"'"$hookFirstEsc"'","message":"'"$hookSecondEsc"'"}' ;;
 		## ListAgents takes no arguments, so what a hook decides on is the store it reads.
-		ListAgents) AgentsHarnessContextEscapeInto hookFirstEsc "${MDAT_DATA_ROOT:-}" ; hookInputJson='{"data_root":"'"$hookFirstEsc"'"}' ;;
+		ListAgents) AgentsHarnessJsonEscape hookFirstEsc "${MDAT_DATA_ROOT:-}" ; hookInputJson='{"data_root":"'"$hookFirstEsc"'"}' ;;
 		## What a hook decides on for Wait is where this agent is about to listen, so the
 		## sources go in. The bound is not a permission question and is left out. An empty
 		## sources value is the tooling's own default set, not an absence of targets, so a
 		## hook reading this field sees the empty string and can refuse on exactly that.
-		Wait) AgentsHarnessContextEscapeInto hookFirstEsc "${harnessArgV_sources-}" ; hookInputJson='{"sources":"'"$hookFirstEsc"'"}' ;;
+		Wait) AgentsHarnessJsonEscape hookFirstEsc "${harnessArgV_sources-}" ; hookInputJson='{"sources":"'"$hookFirstEsc"'"}' ;;
 		## A tool whose arguments are not shaped here still faces every matcher-less hook,
 		## and an MCP tool's arguments already are the object a hook reads fields out of --
 		## so they are passed through verbatim rather than emptied. An empty object here
@@ -195,14 +195,14 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 	if [ -n "$harnessHooksEscaped" ] && [ "$harnessSessionId" = "$harnessHooksSessionRaw" ] ; then
 		hookSessionEsc="$harnessHooksSessionEsc"
 	else
-		type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
-		AgentsHarnessContextEscapeInto hookSessionEsc "$harnessSessionId"
+		type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
+		AgentsHarnessJsonEscape hookSessionEsc "$harnessSessionId"
 	fi
 	if [ -n "$harnessHooksEscaped" ] && [ "$PWD" = "$harnessHooksCwdRaw" ] ; then
 		hookCwdEsc="$harnessHooksCwdEsc"
 	else
-		type AgentsHarnessContextEscapeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.include"
-		AgentsHarnessContextEscapeInto hookCwdEsc "$PWD"
+		type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
+		AgentsHarnessJsonEscape hookCwdEsc "$PWD"
 	fi
 	hookPayload='{"session_id":"'"$hookSessionEsc"'","cwd":"'"$hookCwdEsc"'","hook_event_name":"PreToolUse","tool_name":"'"$hookToolName"'","tool_input":'"$hookInputJson"'}'
 
@@ -246,7 +246,7 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 				printf '%s' "$hookPayload" | CLAUDE_PROJECT_DIR="$MMDAPP" "$BASH" -c "$hookCommand" > "$harnessScratch/hook.out" 2>"$harnessScratch/hook.err" &
 				hookRunPid=$!
 				(
-					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
+					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 					hookRunBegan="$( printf '%s\n' "$hookRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 					## The sleep is a child of this watchdog: the TERM that ends the watchdog once the hook returned must end the
 					## sleep too, else one `sleep 60` outlives every hook under launchd.

@@ -4,8 +4,8 @@
 case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac
 case "$( command -v curl )" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: curl is not the rig fake" >&2 ; exit 99 ;; esac
 cd "$MMDAPP" || exit 99
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionComms.include || exit 99
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.CommsCache.include || exit 99
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionComms.decl.include || exit 99
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.CommsCache.decl.include || exit 99
 ## A post the writer holds back goes in a later pass, so passes repeat until no outbox holds one.
 pushRound=0
 while [ "$pushRound" -lt 60 ] ; do

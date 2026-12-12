@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on THE WAKE LATENCY of a wait: how long after an arrival a waiting session wakes. A duty session's routine promises it wakes within seconds of an item arriving in its inbox; the cadence is a one-second tick over the kinds read out of files, the growing gap kept for the kinds read over the network, and a wake marker the send operation writes (AgentsTools.WakeMarker.include, AgentsTools.MemberWait.include). This check measures and never assumes: an item dropped in the inbox, or in a watched board state, is woken on in about a second, early in the wait and forty seconds into it; a message our own member sends wakes the wait in about a second through the real send operation, which writes the recipient's marker, and the message itself (a new Slack message) is what the return carries; the marker is no arrival of its own and brings a costly source's next look forward at once; a scan-only watcher is woken by the marker too, not by the scan's 300 s TTL nor by the end of the session's wait round; and the tick is no Slack spin, a quiet wait still reading a Slack thread no more often than the gap it used to poll at.
+## Behavioural check on THE WAKE LATENCY of a wait: how long after an arrival a waiting session wakes. A duty session's routine promises it wakes within seconds of an item arriving in its inbox; the cadence is a one-second tick over the kinds read out of files, the growing gap kept for the kinds read over the network, and a wake marker the send operation writes (AgentsTools.WakeMarker.decl.include, AgentsTools.MemberWait.decl.include). This check measures and never assumes: an item dropped in the inbox, or in a watched board state, is woken on in about a second, early in the wait and forty seconds into it; a message our own member sends wakes the wait in about a second through the real send operation, which writes the recipient's marker, and the message itself (a new Slack message) is what the return carries; the marker is no arrival of its own and brings a costly source's next look forward at once; a scan-only watcher is woken by the marker too, not by the scan's 300 s TTL nor by the end of the session's wait round; and the tick is no Slack spin, a quiet wait still reading a Slack thread no more often than the gap it used to poll at.
 ## Offline: a Slack-shaped fake curl is first on PATH and every scenario runs in its own workspace under this check's temp tree, in $MMDAPP/.local/temp; the settle of a burst is 0 here, so the number measured is the wake and not the settle (a Slack burst in production adds $MDAT_WAIT_SETTLE_SECONDS, three seconds by default).
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -108,12 +108,12 @@ rigMessageLands(){
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGCOORD1","text":"RIG before the floor","thread_ts":"%s"},{"ts":"%s","user":"URIGCOORD1","text":"RIG landed while the wait was idle","thread_ts":"%s"}],"has_more":false}\n' \
 		"$rigMessageBefore" "$rigThread" "$rigMessageArrives" "$rigThread" > "$RIG_SCENARIO/replies.$rigThread.json"
 }
-## The wake marker of the member, as the send operation leaves it (AgentsTools.WakeMarker.include).
+## The wake marker of the member, as the send operation leaves it (AgentsTools.WakeMarker.decl.include).
 rigWakeTest(){ ## who wrote it (the include's own touch, as the send calls it)
 	local wakeInclude
-	for wakeInclude in "$rigHere"/*/AgentsTools.WakeMarker.include ; do break ; done
-	type AgentsToolsWakeTouch > /dev/null 2>&1 || . "$wakeInclude" || return 1
-	MMDAPP="$rigScenarioDir/ws" AgentsToolsWakeTouch "$rigMember" "${1:-$rigSender}"
+	for wakeInclude in "$rigHere"/*/AgentsTools.WakeMarker.decl.include ; do break ; done
+	type AgentsToolsWakeMarkerTouch > /dev/null 2>&1 || . "$wakeInclude" || return 1
+	MMDAPP="$rigScenarioDir/ws" AgentsToolsWakeMarkerTouch "$rigMember" "${1:-$rigSender}"
 }
 ## Eight touches, a second apart: a touch lands inside every round of a one-second tick, so each one brings the costly source's next look forward and the count of those looks says whether the marker did it.
 rigTouchMany(){

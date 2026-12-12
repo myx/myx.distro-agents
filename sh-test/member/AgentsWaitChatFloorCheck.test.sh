@@ -6,7 +6,7 @@
 ## naming its source. Held, run and not read:
 ##   1. THE FLOOR IS IN. No TTL is said in the return. A plain Wait of a session that has a chat file carries `chat:<session>` and no replies
 ##      source; a session with no folder carries the replies and no chat. The sources are listed as the Wait reads them, shortest TTL first
-##      (S5.7, AgentsTools.MemberWaitRun.include): the file named and the wake marker (0), then the chat file or the replies, then the
+##      (S5.7, AgentsTools.MemberWaitRun.exec.include): the file named and the wake marker (0), then the chat file or the replies, then the
 ##      DMs and the mentions (15); the floor still leads what the return carries (section 5).
 ##   2. THE FILE IS BROUGHT UP TO DATE. The session thread is read into the file by the floor where the call names its own set (sketch 3.2); the
 ##      messages from before the run's launch are history and are not returned, a later one is, behind the source it is of; its
@@ -33,7 +33,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigTool" ] || rigRefuse "the team tooling is not at the origin this workspace resolves: $rigTool"
-[ -f "$rigHere/session/AgentsTools.SessionChat.include" ] || rigRefuse "the chat include is missing"
+[ -f "$rigHere/session/AgentsTools.SessionChat.decl.include" ] || rigRefuse "the chat include is missing"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitChatFloorCheck )" || exit 1
 trap 'rigCommsThreadEnd ; rm -rf -- "$rigTmp"' EXIT
@@ -200,7 +200,7 @@ rigAssert "a default wait reads the session thread itself, and returns the messa
 rigAssert "once"                                                       "$( rigCount RIG-NEW-ONE )" 1
 rigAssert "under the source the wait read it by"                       "$( rigArrived )" "slack:${rigThread}:conversation "
 rigAssert "and the file holds it, delivered by the wait itself"        "$( rigIndexOf "$(( rigNow - 100 )).000001" )" "slack $rigMember"
-rigAssert "a tool return does not carry it again: the floor of the member is empty" "$( MMDAPP="$rigDir/ws" MDAT_SESSION_ID="$rigSession" bash -c ". '$rigHere/session/AgentsTools.SessionChat.include' ; AgentsToolsSessionChatFloor '$rigSession' '$rigMember' | wc -c | tr -d ' '" )" 0
+rigAssert "a tool return does not carry it again: the floor of the member is empty" "$( MMDAPP="$rigDir/ws" MDAT_SESSION_ID="$rigSession" bash -c ". '$rigHere/session/AgentsTools.SessionChat.decl.include' ; AgentsToolsSessionChatFloor '$rigSession' '$rigMember' | wc -c | tr -d ' '" )" 0
 
 echo "-- 4. the replies come into the file --"
 rigScene replies

@@ -25,10 +25,10 @@ set -u
 
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigWire="$rigHere/harness/AgentsHarnessTools.json"
-rigRun="$rigHere/harness/AgentsHarnessRun.include"
+rigRun="$rigHere/harness/AgentsHarnessRun.decl.include"
 rigSlice="$rigHere/harness/AgentsHarnessJsonField.awk"
 rigMirror="$rigHere/mcp/AgentsMcpSecondaryMirror.sh"
-rigFront="$rigHere/harness/AgentsContext.FrontTable.Help.include"
+rigFront="$rigHere/harness/AgentsContext.FrontTable.Help.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -133,7 +133,7 @@ echo "-- 4. one list, both sides: the same twelve are served over MCP --"
 rigAssert "every tool of the twelve the harness serves is served over MCP too" "[${rigMissingOnMcp# }]" "[]"
 
 echo "-- 5. and none of them is still listed as unserved in the harness --"
-rigUnserved="$( ( . "$rigHere/harness/AgentsHarnessUnserved.include" ; AgentsToolsUnservedInHarness ) 2>/dev/null )"
+rigUnserved="$( ( . "$rigHere/harness/AgentsHarnessUnserved.decl.include" ; AgentsHarnessUnserved ) 2>/dev/null )"
 rigStillUnserved=""
 for rigWant in $rigNames ; do
 	case " $( printf '%s' "$rigUnserved" | LC_ALL=C tr '\n' ' ' ) " in *" $rigWant "*) rigStillUnserved="$rigStillUnserved $rigWant" ;; esac

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the schedule's answer to a start that fails again and again (S12.12; AgentsToolsScheduleStartFailed,
-## AgentsToolsScheduleStartHeld in AgentsTools.DispatcherSchedule.include), run rather than read, over a rig workspace. Held:
+## Behavioural check on the schedule's answer to a start that fails again and again (S12.12; AgentsToolsDispatcherScheduleStartFailed,
+## AgentsToolsDispatcherScheduleStartHeld in AgentsTools.DispatcherSchedule.decl.include), run rather than read, over a rig workspace. Held:
 ##   1. TWO FAILURES IN A ROW escalate nothing and hold nothing: the count stands at 2.
 ##   2. THE THIRD FAILURE escalates once, with the key, the count and the last failure's words, and the key is held.
 ##   3. A FOURTH FAILURE escalates no second time.
@@ -44,43 +44,43 @@ rigAssert(){ ## what is asserted, got, want
 export MMDAPP="$rigWs"
 ## The include's own sourcing reads a positional parameter, so -u is lifted around it, as AgentsSchedulePaceAndStandingCheck does.
 set +u
-. "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1 || :
+. "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1 || :
 set -u
-type AgentsToolsScheduleStartFailed > /dev/null 2>&1 || rigRefuse "AgentsToolsScheduleStartFailed is not defined by sourcing the schedule's functions"
-type AgentsToolsScheduleStartHeld > /dev/null 2>&1 || rigRefuse "AgentsToolsScheduleStartHeld is not defined by sourcing the schedule's functions"
+type AgentsToolsDispatcherScheduleStartFailed > /dev/null 2>&1 || rigRefuse "AgentsToolsDispatcherScheduleStartFailed is not defined by sourcing the schedule's functions"
+type AgentsToolsDispatcherScheduleStartHeld > /dev/null 2>&1 || rigRefuse "AgentsToolsDispatcherScheduleStartHeld is not defined by sourcing the schedule's functions"
 ## THE FILING, replaced: what the escalation hands over is kept in files of this rig, one more line a call.
 rigEscalations=0
-AgentsToolsScheduleStartEscalate(){ ## key, failures in a row, the last failure's words
+AgentsToolsDispatcherScheduleStartEscalate(){ ## key, failures in a row, the last failure's words
 	rigEscalations=$(( rigEscalations + 1 ))
 	printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> "$rigTmp/escalated"
 	return 0
 }
 rigKey="work-duty.rig-keeper"
 rigFailure=$'something first\n⛔ ERROR: DistroAgentsTools --spawn-session: the brief file is missing\nmore'
-rigHeld(){ AgentsToolsScheduleStartHeld "$rigKey" && printf held || printf free ; }
+rigHeld(){ AgentsToolsDispatcherScheduleStartHeld "$rigKey" && printf held || printf free ; }
 rigCount(){ cat "$rigStore/$rigKey.fails" 2> /dev/null || printf none ; }
 
 echo "-- 1. two failures in a row escalate nothing --"
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure"
 rigAssert "the count stands at 2" "$( rigCount )" "2"
 rigAssert "nothing was escalated" "$rigEscalations" "0"
 rigAssert "the key is not held" "$( rigHeld )" "free"
 
 echo "-- 2. the third failure escalates once and holds the key --"
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure"
 rigAssert "one escalation" "$rigEscalations" "1"
 rigAssert "with the key, the count and the failure's error line" "$( awk -F'\t' '{ print $1 "/" $2 "/" ( index( $3, "the brief file is missing" ) > 0 ? "why" : "nowhy" ) ; }' "$rigTmp/escalated" 2> /dev/null )" "$rigKey/3/why"
 rigAssert "the key is held" "$( rigHeld )" "held"
 
 echo "-- 3. a fourth failure escalates no second time --"
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure"
 rigAssert "still one escalation" "$rigEscalations" "1"
 rigAssert "the count goes on" "$( rigCount )" "4"
 
 echo "-- 4. a start the routine's own lock refused counts for nothing --"
 rm -f "$rigStore/$rigKey.fails" "$rigStore/$rigKey.escalated"
-AgentsToolsScheduleStartFailed "$rigKey" "⛔ ERROR: the routine is already running: its locking document is held by another session"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "⛔ ERROR: the routine is already running: its locking document is held by another session"
 rigAssert "no count" "$( rigCount )" "none"
 rigAssert "not held" "$( rigHeld )" "free"
 
@@ -94,24 +94,24 @@ AgentsToolsRoutineLockReleaseConsole(){ ## the routine-lock-document value, the 
 rigLocked="⛔ ERROR: DistroAgentsTools: the routine is already running: its locking document note-x-state-and-lock.md (magic-coordinator) is held by session s1 of magic-coordinator (state work-duty-running)"
 : > "$rigStore/$rigKey.hold" ; rm -f "$rigTmp/released"
 rigReleaseRc=1
-AgentsToolsScheduleStartFailed "$rigKey" "$rigLocked"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigLocked"
 rigAssert "a holder with a record: the hold stands" "$( [ -e "$rigStore/$rigKey.hold" ] && printf held || printf free )" "held"
 rigAssert "and the release was asked for the lock the refusal names" "$( cat "$rigTmp/released" 2> /dev/null )" "inbox:magic-coordinator:note-x-state-and-lock.md"
 rigReleaseRc=0
-AgentsToolsScheduleStartFailed "$rigKey" "$rigLocked"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigLocked"
 rigAssert "a holder with no record: the hold is lifted, so the next pass starts it" "$( [ -e "$rigStore/$rigKey.hold" ] && printf held || printf free )" "free"
 rigAssert "and the count is still none" "$( rigCount )" "none"
 
 echo "-- 6. a hold past its minutes is lifted with the count --"
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure"
 touch -t 202001010000 "$rigStore/$rigKey.escalated"
 rigAssert "the key is free again" "$( rigHeld )" "free"
 rigAssert "the count is gone with the hold" "$( rigCount )" "none"
-rigAssert "a hold within its minutes stands" "$( MDAT_SCHEDULE_START_FAILS_HOLD_MINUTES=1 ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; rigHeld )" "held"
+rigAssert "a hold within its minutes stands" "$( MDAT_SCHEDULE_START_FAILS_HOLD_MINUTES=1 ; AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure" ; rigHeld )" "held"
 
 echo "-- 7. the hold is aged on the pass clock --"
 rm -f "$rigStore/$rigKey.fails" "$rigStore/$rigKey.escalated"
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure"
 rigPassAt=1792404000
 python3 -I -B -c 'import os, sys; e = int(sys.argv[1]); os.utime(sys.argv[2], (e, e))' "$rigPassAt" "$rigStore/$rigKey.escalated" || rigRefuse "the hold could not be dated at the pass instant"
 rigAssert "dated at the pass instant, the key is held a minute of pass time later" "$( agentsSchedulePassNow=$(( rigPassAt + 60 )) ; rigHeld )" "held"
@@ -123,19 +123,19 @@ rm -f "$rigStore/$rigKey.fails" "$rigStore/$rigKey.escalated"
 ## THE FILING, answered by this rig: the status its caller has to read, and how many times it was attempted.
 rigFilingRc=1
 rigAttempts=0
-AgentsToolsScheduleStartEscalate(){ ## key, failures in a row, the last failure's words
+AgentsToolsDispatcherScheduleStartEscalate(){ ## key, failures in a row, the last failure's words
 	rigAttempts=$(( rigAttempts + 1 ))
 	return "$rigFilingRc"
 }
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure" ; AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure"
 rigAssert "a refused filing leaves the key unheld" "$( rigHeld )" "free"
 rigAssert "and it was tried once" "$rigAttempts" "1"
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure"
 rigAssert "the next failure files it again" "$rigAttempts" "2"
 rigAssert "and the key is still unheld" "$( rigHeld )" "free"
 rigFilingRc=0
-AgentsToolsScheduleStartFailed "$rigKey" "$rigFailure"
+AgentsToolsDispatcherScheduleStartFailed "$rigKey" "$rigFailure"
 rigAssert "control: a filing that lands holds the key" "$( rigHeld )" "held"
 
 export MMDAPP="$rigReal"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the end of a control thread whose session is gone from the disk: --intern-session-control
-## --run --session-id <id> (sh-lib/session/AgentsTools.InternSessionControl.include), run rather than read, against a rig
+## --run --session-id <id> (sh-lib/session/AgentsTools.InternSessionControl.decl.include), run rather than read, against a rig
 ## workspace built here, with spawn records, session stores and a process list of the rig's own, as
 ## AgentsSessionControlThreadCheck keeps them. A ps first on PATH lists nothing of the host, and a curl beside it
 ## only logs, and nothing may call it. Every session of the rig has one record of this host that is still open
@@ -88,7 +88,7 @@ rigRec(){ ## session id -- one record of a run of this host that is still open, 
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: rigws\nowner: keeper-rig\nstatus: spawn-started\nstarted-at: 2026-10-13 09:00 +0300\n---\n\n# Spawn session: %s\n' \
 		"$1" "$1" "$rigHost" "$1" > "$rigSp/t-$1/rec-$1.md.rig" && mv -f "$rigSp/t-$1/rec-$1.md.rig" "$rigSp/t-$1/rec-$1.spawn.md"
 }
-## The lock of a control thread is a plain file holding `<pid> <start>` (AgentsTools.InternSessionControl.include,
+## The lock of a control thread is a plain file holding `<pid> <start>` (AgentsTools.InternSessionControl.decl.include,
 ## "WHAT IT KEEPS"; MAGIC.md says symlink and is to be corrected), so it is read with cat, never with readlink.
 ## A thread: a process of its own, started with its signals at their defaults, whatever this check itself was
 ## started with. Its pid in rigThreadPid. It is noted nowhere here: its own pid file is its note.
@@ -151,8 +151,8 @@ rigNames(){ ## dir -- every name under it, sorted, as one sum; none where it is 
 	[ -e "$1" ] || { printf 'none\n' ; return 0 ; }
 	( cd "$1" && find . | LC_ALL=C sort ) | cksum
 }
-## What a control lock holds, by the reader the product keeps for it (AgentsTools.InternSessionControl.include,
-## AgentsToolsSessionControlLockHolder): the text of the file it writes, or the target of a link an older
+## What a control lock holds, by the reader the product keeps for it (AgentsTools.InternSessionControl.decl.include,
+## AgentsToolsInternSessionControlLockHolder): the text of the file it writes, or the target of a link an older
 ## release made.
 rigLockHolder(){ ## session id
 	local lockPath="$rigStores/$1/control/lock" lockText=""

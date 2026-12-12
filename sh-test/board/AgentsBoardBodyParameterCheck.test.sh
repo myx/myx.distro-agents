@@ -16,7 +16,7 @@ rigRefuse(){
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
 [ -f "$rigItemsFn" ] || rigRefuse "items dispatcher not found: $rigItemsFn"
-[ -f "$rigHere/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" ] || rigRefuse "the board writer is not there"
+[ -f "$rigHere/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" ] || rigRefuse "the board writer is not there"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBoardBodyParameterCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1

@@ -83,7 +83,7 @@ rigScope "$HALF_BASE"
 rigExpect "an absent line reads as none, never as nothing at all" \
 	"$( rigRun --agents-config-option magic-team --select REFLECT_MODELS )" "none"
 rigEqual "and the catalogue defines it once, in the team scope" \
-	"$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include" ; AgentsToolsOwnerSetupOptionSpec REFLECT_MODELS | LC_ALL=C cut -d'|' -f1,2,3 )" \
+	"$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include" ; AgentsToolsOwnerSetupOptionSpec REFLECT_MODELS | LC_ALL=C cut -d'|' -f1,2,3 )" \
 	"magic-team|<board>+<documents>|plain"
 rigExpect "a value of the two closed lists stores" \
 	"$( rigRun --agents-config-option magic-team --upsert REFLECT_MODELS 'jira+confluence' ; printf 'rc=%s lines=%s' "$?" "$( rigHolds REFLECT_MODELS )" )" "rc=0 lines=1"
@@ -174,7 +174,7 @@ echo "-- 4. the shape: one write path, no global out-parameter, and no stray arg
 ## A global used as an out-parameter is banned outright, and a second write path beside the
 ## operation's own is the same fault. The value on stdin is kept in a local of the arm that
 ## writes it, so nothing of it stands at file scope.
-rigReflectInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.include"
+rigReflectInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ReflectSetting.decl.include"
 rigEqual "the include names no variable outside a function: no global carries a value out" \
 	"$( grep -c 'agentsReflectStdin' "$rigReflectInclude" )" "0"
 rigEqual "a good value on stdin still stores, through the one write path" \
@@ -182,7 +182,7 @@ rigEqual "a good value on stdin still stores, through the one write path" \
 rigEqual "and a bad one still leaves the stored value alone" \
 	"$( printf 'trello+pager' | rigRun --agents-config-option magic-team --upsert-from-stdin REFLECT_MODELS > /dev/null ; rigRun --agents-config-option magic-team --select REFLECT_MODELS )" "trello+google-docs"
 rigEqual "the half table is called with the arguments it takes, and no other" \
-	"$( grep -c 'AgentsToolsReflectKeyValue "\$setupReflectKey" ""' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Owner.include" )" "0"
+	"$( grep -c 'AgentsToolsReflectSettingKeyValue "\$setupReflectKey" ""' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Owner.exec.include" )" "0"
 
 if [ "$rigFail" = 0 ] ; then printf 'AGENTS_REFLECT_SETTING: OK (%s assertions, offline)\n' "$rigPass" ; exit 0 ; fi
 printf '⛔ AGENTS REFLECT SETTING CHECK FAILED: %s of %s assertion(s)\n' "$rigFail" "$(( rigPass + rigFail ))" ; exit 1

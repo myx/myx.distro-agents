@@ -25,8 +25,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigDispatchInclude="$rigPkg/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.include"
-rigHelper="$rigPkg/sh-lib/atlassian/AgentsTools.AtlassianRequest.include"
+rigDispatchInclude="$rigPkg/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include"
+rigHelper="$rigPkg/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
 rigField="$rigPkg/sh-lib/harness/AgentsHarnessJsonField.awk"
 rigManual="$rigPkg/sh-lib/help/Help.DistroAgentsTools.help.md"
 for rigNeed in "$rigDispatchInclude" "$rigHelper" "$rigField" "$rigManual" ; do
@@ -46,7 +46,7 @@ rigLeg="/wiki/api/v2/inline-comments/$rigCommentId"
 ## The request itself is faked below it: a read answers the fixture, a write is recorded and the
 ## comment then reads back as the rig says it was left.
 . "$rigHelper"
-AgentsToolsAtlassianCall(){ ## member, product, method, path, context, body
+AgentsToolsAtlassianRequest(){ ## member, product, method, path, context, body
 	printf '%s %s\n' "$3" "$4" >> "$rigTmp/calls"
 	case "$3" in
 		GET)

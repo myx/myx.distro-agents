@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the held source `slack:holding-calls` (AgentsWaitProbeHoldingCalls, sh-lib/wait/AgentsTools.MemberWaitHolding.include, reached by the
+## Behavioural check on the held source `slack:holding-calls` (AgentsToolsMemberWaitHolding, sh-lib/wait/AgentsTools.MemberWaitHolding.decl.include, reached by the
 ## Slack probe). While the schedule holds, the coordinator's duty may be woken by two writers alone: the human-owner and a contact of the tier-admin tier or above.
 ## The source reads the team channel (the rows that name the member) and every direct conversation of the member, the owner's and the bot's, through the comms cache.
 ## Held, one probe round over stand-in conversations, offline; the hold's marker and the seen claim are written by their owners:
@@ -17,7 +17,7 @@ rigPkg="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitSlack.include" ] || rigRefuse "the slack probe is not at the origin"
+[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include" ] || rigRefuse "the slack probe is not at the origin"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHoldingCallsProbeCheck )" || exit 1
@@ -48,9 +48,9 @@ rigTree(){ ## the files under the rig workspace's .local, one a line, but the ma
 rigRound(){ ## the admin ids the contacts hold, space separated
 	rm -f "$rigTmp/out"/*
 	env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ADMINS="$1" RIG_OUT="$rigTmp/out" RIG_NOW="$rigNow" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include" || exit 3
-		AgentsSlackIdentityId(){ case "$1" in human-owner) printf "URIGOWNER\n" ;; magic-coordinator) printf "URIGCOORD\n" ;; esac ; }
-		AgentsToolsContactsAdminIds(){ local rigId ; for rigId in $RIG_ADMINS ; do printf "%s\n" "$rigId" ; done ; }
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include" || exit 3
+		AgentsToolsSlackIdentitiesSlackIdentityId(){ case "$1" in human-owner) printf "URIGOWNER\n" ;; magic-coordinator) printf "URIGCOORD\n" ;; esac ; }
+		AgentsToolsContactsQueryAdminIds(){ local rigId ; for rigId in $RIG_ADMINS ; do printf "%s\n" "$rigId" ; done ; }
 		DistroAgentsToolsResolveTarget(){ printf "CHANNEL=CTEAMRIG\nTHREAD_TS=\n" ; }
 		AgentsToolsCommsSlackConversationsRoster(){
 			printf "CONV|identity=user|auth=URIGCOORD|id=DRIGOWN01|kind=im|counterparty=URIGOWNER|handle=o|counterparty-deleted=false|latest=-\n"
@@ -58,7 +58,7 @@ rigRound(){ ## the admin ids the contacts hold, space separated
 			printf "CONV|identity=bot|auth=UBOTRIG|id=DRIGBOT01|kind=im|counterparty=URIGOWNER|handle=o|counterparty-deleted=false|latest=-\n"
 		}
 		## The comms cache, as it stands: each conversation by its id.
-		AgentsWaitReadRendered(){
+		AgentsToolsMemberWaitSlackReadRendered(){
 			local rigT="$RIG_NOW"
 			case "$2" in
 				magic-team) printf "%s\n" "$(( rigT + 1 )).000100 | URIGOWNER | <@URIGCOORD> owner asks" "$(( rigT + 2 )).000100 | URIGADMIN | <@URIGCOORD> admin asks" "$(( rigT + 3 )).000100 | URIGCLIENT | <@URIGCOORD> client asks" "$(( rigT + 4 )).000100 | URIGMEMBER | <@URIGCOORD> member asks" "$(( rigT + 5 )).000100 | URIGOWNER | owner names nobody" > "$5" ;;
@@ -69,7 +69,7 @@ rigRound(){ ## the admin ids the contacts hold, space separated
 			esac
 			return 0
 		}
-		AgentsWaitProbeSlack magic-coordinator holding-calls "$RIG_NOW" "$RIG_OUT/now" "" "" 2> "$RIG_OUT/err" || printf "rc=%s\n" "$?" > "$RIG_OUT/rc"
+		AgentsToolsMemberWaitSlack magic-coordinator holding-calls "$RIG_NOW" "$RIG_OUT/now" "" "" 2> "$RIG_OUT/err" || printf "rc=%s\n" "$?" > "$RIG_OUT/rc"
 	' < /dev/null > /dev/null 2> "$rigTmp/round.err"
 }
 rigTs(){ ## the offsets from the round's start of the rows handed over, in order, space separated

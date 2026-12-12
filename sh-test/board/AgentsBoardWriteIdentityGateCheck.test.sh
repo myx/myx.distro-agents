@@ -2,7 +2,7 @@
 ## Behavioural check on the board-write identity gate (ban #2 of the librarian's ban sweep, sketch 3.1):
 ## magic-coordinator is the board's only writer, and the three board-write ops refuse any other resolved
 ## team member, before any board read or write. Held, run and not read:
-##   1. A resolved OTHER team member (AgentsToolsTeamMember) is refused by each of the three ops, with a
+##   1. A resolved OTHER team member (AgentsToolsCommonOptions) is refused by each of the three ops, with a
 ##      refusal that names the owner and how to ask, and nothing is written.
 ##   2. magic-coordinator itself is not refused.
 ##   3. No identity at all, and a human console account (user-<account>), are not refused either: today's

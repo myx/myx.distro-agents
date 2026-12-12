@@ -33,8 +33,8 @@ rigCall(){ ## roots, member, keep: a third word keeps the index as it is instead
 		AgentsToolsClientAccessRoots(){ { local at=0 ; while [ "$at" -lt "$rigCount" ] ; do printf "%s\n" "$rigTop/roots/r$at" ; at=$(( at + 1 )) ; done ; printf "%s\n" "$rigTop/absent" ; } | LC_ALL=C sort -u ; }
 		AgentsToolsClientAccessReferenceRoots(){ printf "%s\n" "$rigTop/roots/r0" ; }
 		AgentsToolsClientAccessGrantRoots(){ printf "%s\n%s\n" "$rigTop/roots/r1" "$rigTop/absent" ; }
-		. "$1/sh-lib/harness/AgentsHarnessAccess.include" || exit 1
-		. "$1/sh-lib/harness/AgentsHarnessRootsIndex.include" || exit 1
+		. "$1/sh-lib/harness/AgentsHarnessAccess.decl.include" || exit 1
+		. "$1/sh-lib/harness/AgentsHarnessRootsIndex.decl.include" || exit 1
 		[ -n "$rigKeep" ] || AgentsHarnessRootsIndexText "$2" > "$2/.local/agents/harness.roots.index" || { echo "INDEX-NOT-WRITTEN" ; exit 0 ; }
 		MDLT_ORIGIN="$3/origin"
 		harnessAccessRoots=() ; harnessWriteAccessRoots=()

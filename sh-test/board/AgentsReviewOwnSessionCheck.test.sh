@@ -2,8 +2,8 @@
 ## Behavioural check on a run settling the review records of its own session: the session a run
 ## belongs to is the one it joined, whatever its own spawn id is.
 ## Held at the two places that read a session id against the running process:
-##   sh-lib/board/AgentsTools.ItemReviewer.include, the rung below the duty;
-##   sh-lib/board/AgentsTools.ItemDecisions.include, whether the caller is the reviewer.
+##   sh-lib/board/AgentsTools.ItemReviewer.decl.include, the rung below the duty;
+##   sh-lib/board/AgentsTools.ItemDecisions.decl.include, whether the caller is the reviewer.
 ## The case: a joined run carries its own spawn id as its session id, so the session it joined reads
 ## as another session's. Its own live run then counts as a rung below it, and its own reviewer as
 ## another member's.
@@ -29,9 +29,9 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigFn" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigFn"
-[ -f "$rigPkg/sh-lib/board/AgentsTools.ItemReviewer.include" ] || rigRefuse "the reviewer include is missing from the package"
-[ -f "$rigPkg/sh-lib/board/AgentsTools.ItemDecisions.include" ] || rigRefuse "the item decisions include is missing from the package"
-[ -f "$rigPkg/sh-lib/board/AgentsTools.InternOpReview.include" ] || rigRefuse "the review op include is missing from the package"
+[ -f "$rigPkg/sh-lib/board/AgentsTools.ItemReviewer.decl.include" ] || rigRefuse "the reviewer include is missing from the package"
+[ -f "$rigPkg/sh-lib/board/AgentsTools.ItemDecisions.decl.include" ] || rigRefuse "the item decisions include is missing from the package"
+[ -f "$rigPkg/sh-lib/board/AgentsTools.InternOpReview.exec.include" ] || rigRefuse "the review op include is missing from the package"
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing: $rigFixture"
 command -v ps > /dev/null || rigRefuse "ps is not on PATH"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1

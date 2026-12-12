@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the tokens rollup's kept index (`AgentsSessionTokensRollupRows`,
-## sh-lib/session/AgentsTools.SessionTokens.include): the rows are summed once into an index and answered from it
+## Behavioural check on the tokens rollup's kept index (`AgentsToolsSessionTokensSessionTokensRollupRows`,
+## sh-lib/session/AgentsTools.SessionTokens.decl.include): the rows are summed once into an index and answered from it
 ## while no board item and no run record is newer, so the coordinator's team read stops paying the walk every call
 ## (`--spawns` measured 9 to 10 s for five to eighteen lines on 2026-11-26 07:15). Held:
 ##   1. the first call answers the sum: an item's own `tokens:` plus the item that tracks it
@@ -12,7 +12,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the rollup is not at the origin: $rigInclude" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 
@@ -35,7 +35,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigTokens(){ ## item -- its in and out fields from the rollup's row
 	HOME="$rigTmp/home" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash -c '. "$1" 2> /dev/null ; AgentsSessionTokensRollupRows "$2"' _ "$rigInclude" "$1" 2> /dev/null \
+		bash -c '. "$1" 2> /dev/null ; AgentsToolsSessionTokensSessionTokensRollupRows "$2"' _ "$rigInclude" "$1" 2> /dev/null \
 		| awk -F'\t' 'NF >= 5 { print $2 "/" $5 ; exit ; }'
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## The end of a duty, learning and the failing configuration check of the schedule's main loop, split off AgentsScheduleLoopCheck so each half fits the runner's own 900-second limit. Behavioural check on the schedule's three steps of the main loop (sh-lib/session/AgentsTools.DispatcherSchedule.include, taken at each iteration of --intern-main-loop after its configuration check): the real loop (--one) and the real spawner run, as in AgentsSessionControlMainLoopCheck; the console, curl, date and every setting are this rig's own, and every tooling call goes through one `env -i` whose child refuses to start unless MMDAPP and MDAT_DATA_ROOT sit under this rig's tree and PATH holds no agent CLI.
+## The end of a duty, learning and the failing configuration check of the schedule's main loop, split off AgentsScheduleLoopCheck so each half fits the runner's own 900-second limit. Behavioural check on the schedule's three steps of the main loop (sh-lib/session/AgentsTools.DispatcherSchedule.decl.include, taken at each iteration of --intern-main-loop after its configuration check): the real loop (--one) and the real spawner run, as in AgentsSessionControlMainLoopCheck; the console, curl, date and every setting are this rig's own, and every tooling call goes through one `env -i` whose child refuses to start unless MMDAPP and MDAT_DATA_ROOT sit under this rig's tree and PATH holds no agent CLI.
 ## Held: the autorun (a due runs-at routine is started once a day and says so in one line, a successor waits until its predecessor completed that day, a routine of any member is asked, one whose executors are any member is not started); work duty by the flags (one work-duty session for a member with something to work on during worktime, none for a member with nothing, for human-owner or for an oncall member; magic-coordinator also during emergency and overtime); the end of a duty (a run out of its flags, with no input and idle for more than an hour, is told DISMISSED in its session thread at its next idle point, once; a demand that comes later starts nothing until the flag allows again); a member that is not eligible costs no Slack read;
 ## learning (a session that ended since the last look gets one inquiry into magic-librarian's inbox, once; none with learning off, for a session of the first look or for a session whose only member is magic-librarian; a session finishing by its verdict alone is learned on the next pass, and a sync that changes no review item runs no look). Offline, rig tree only.
 set -u
@@ -142,13 +142,13 @@ rigOneRun learnE
 rigAssert "a session closed in place while no other starts is learned by the next pass: one inquiry" "$( find "$rigData/inboxes/magic-librarian/incoming" -name "*-learning-rig-end-${rigTag}end.md" 2> /dev/null | grep -c . || : )" "1"
 ## A session that finishes by a verdict alone is learned on the next pass: its run ended and handed back, so it awaits review at one look; the verdict takes the park mark away (placed where the session store names it) and moves the handback item out of the board's review state, and nothing else changes.
 rigFinished rig-park-${rigTag}park keeper-rig-09 spawn-succeeded ; rigLearnMark rig-park-${rigTag}park
-rigOwnerStore AgentsSessionMarkerFileInto rigParkMark "rig-park-${rigTag}park" parked && : > "$rigParkMark" || { echo "⛔ ERROR: could not place the park mark -- refusing to report a result" >&2 ; exit 1 ; }
+rigOwnerStore AgentsToolsSessionStorePaths rigParkMark "rig-park-${rigTag}park" parked && : > "$rigParkMark" || { echo "⛔ ERROR: could not place the park mark -- refusing to report a result" >&2 ; exit 1 ; }
 printf -- '---\ntype: task\nowner: keeper-rig-09\n---\n\n# rig handback\n' | rigOwnerBoardPut review task-20261019T0900Z-rig-park-handback.md || { echo "⛔ ERROR: could not put the handback item in review -- refusing to report a result" >&2 ; exit 1 ; }
 rigAt $(( rigMon13 + 86400 + 120 ))
 rigOneRun learnF
 rigAssert "a session parked for its verdict is not learned while it waits" "$( find "$rigData/inboxes/magic-librarian/incoming" -name "*-learning-rig-park-${rigTag}park.md" 2> /dev/null | grep -c . || : )" "0"
 sleep 1
-( rigOwnerStoreFns && . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyClose.include > /dev/null 2>&1 && AgentsToolsSpawnProxyParkClear "$rigSp/rig-park-${rigTag}park/rig-park-${rigTag}park.spawn.md" ) || { echo "⛔ ERROR: could not clear the park mark -- refusing to report a result" >&2 ; exit 1 ; }
+( rigOwnerStoreFns && . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyClose.decl.include > /dev/null 2>&1 && AgentsToolsSpawnProxyParkClear "$rigSp/rig-park-${rigTag}park/rig-park-${rigTag}park.spawn.md" ) || { echo "⛔ ERROR: could not clear the park mark -- refusing to report a result" >&2 ; exit 1 ; }
 rigOwnerBoardMove review processed task-20261019T0900Z-rig-park-handback.md || { echo "⛔ ERROR: could not move the handback item out of review -- refusing to report a result" >&2 ; exit 1 ; }
 rigAt $(( rigMon13 + 86400 + 180 ))
 rigOneRun learnG
@@ -157,13 +157,13 @@ rigAssert "a session that finishes by its verdict alone is learned on the next p
 rigOwnerBoardWrite review task-20261019T0901Z-rig-standing-review.md -- '---\ntype: task\nowner: keeper-rig-09\n---\n\n# rig review\n' || { echo "⛔ ERROR: could not put a standing review item -- refusing to report a result" >&2 ; exit 1 ; }
 rigAt $(( rigMon13 + 86400 + 240 ))
 rigOneRun learnH
-type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.FileMtime.include
-AgentsToolsFileMtimeInto rigSeenBefore "$rigWs/.local/agents/schedule/learned/.started" || { echo "⛔ ERROR: the time of $rigWs/.local/agents/schedule/learned/.started could not be read -- refusing to report a result" >&2 ; exit 1 ; }
+type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.FileMtime.decl.include
+AgentsToolsFileMtime rigSeenBefore "$rigWs/.local/agents/schedule/learned/.started" || { echo "⛔ ERROR: the time of $rigWs/.local/agents/schedule/learned/.started could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 sleep 1
 : > "$rigData/board/review/.rig-sync" && rm -f "$rigData/board/review/.rig-sync"
 rigAt $(( rigMon13 + 86400 + 300 ))
 rigOneRun learnI
-AgentsToolsFileMtimeInto rigSeenAfter "$rigWs/.local/agents/schedule/learned/.started" || { echo "⛔ ERROR: the time of $rigWs/.local/agents/schedule/learned/.started could not be read -- refusing to report a result" >&2 ; exit 1 ; }
+AgentsToolsFileMtime rigSeenAfter "$rigWs/.local/agents/schedule/learned/.started" || { echo "⛔ ERROR: the time of $rigWs/.local/agents/schedule/learned/.started could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "a sync-style touch of the review folder, with no review changed, runs no look" "$rigSeenAfter" "$rigSeenBefore"
 
 echo "-- a failing configuration check starts nothing --"

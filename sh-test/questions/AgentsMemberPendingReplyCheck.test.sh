@@ -228,7 +228,7 @@ rigWs2="$rigTmp/ws2"
 rigAgents2="$rigWs2/.local/agents"
 rigStore2="$rigAgents2/pending"
 rigReg2="$rigAgents2/pending-replies.registry"
-rigReadInclude="$( printf '%s' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.OpReadPendingReply.include )"
+rigReadInclude="$( printf '%s' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.OpReadPendingReply.exec.include )"
 [ -f "$rigReadInclude" ] || rigRefuse "no one include is the pending-reply read operation"
 mkdir -p "$rigStore2" "$rigAgents2/spawned" "$rigAgents2/sessions" "$rigWs2/.local"
 cp -R "$rigTmp/ws/.local/.agents" "$rigWs2/.local/.agents" || rigRefuse "the second workspace got no settings"
@@ -279,7 +279,7 @@ rigAssert "the file is, byte for byte, what the one rebuild writes: every row of
 rigRowsInclude="$( grep -l '^AgentsToolsRegistryPendingRepliesCurrent()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigRowsInclude" ] || rigRefuse "no include of the package defines AgentsToolsRegistryPendingRepliesCurrent"
 rigAssert "the read rebuilds through the one rebuild function and writes no registry itself" \
-	"$( grep -q 'AgentsToolsRegistryPendingRepliesCurrent' "$rigReadInclude" && awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/questions/AgentsMemberPendingReplyCallsRebuild.awk" "$rigRowsInclude" && echo calls-it || echo never ):$( grep -c 'AgentsToolsRegistryWrite' "$rigReadInclude" )" "calls-it:0"
+	"$( grep -q 'AgentsToolsRegistryPendingRepliesCurrent' "$rigReadInclude" && awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/questions/AgentsMemberPendingReplyCallsRebuild.awk" "$rigRowsInclude" && echo calls-it || echo never ):$( grep -c 'AgentsToolsRegistries' "$rigReadInclude" )" "calls-it:0"
 rigAssert "no temp file of the rebuild is left"       "$( ls "$rigAgents2" | grep -c '^pending-replies\.registry\.' )" 0
 ## The two open ones, each field in its place, and their count.
 {

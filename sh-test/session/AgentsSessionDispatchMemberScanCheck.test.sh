@@ -74,7 +74,7 @@ rigAssert "and the brief is still printed" "$( grep -c 'RIG-BRIEF' <<< "$rigOut"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DISPATCH MEMBER SCAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a run reads another member's input scan, or none, where its sandbox holds its own" >&2
-	echo "  fix:  AgentsToolsThisSessionDispatchText in sh-lib/session/AgentsTools.ThisSession.include -- never the assertion" >&2
+	echo "  fix:  AgentsToolsThisSessionDispatchText in sh-lib/session/AgentsTools.ThisSession.decl.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'DISPATCH_MEMBER_SCAN: OK (%d assertions, offline)\n' "$rigPassCount"

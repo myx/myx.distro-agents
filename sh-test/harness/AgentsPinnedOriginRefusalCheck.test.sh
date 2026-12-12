@@ -3,7 +3,7 @@
 ## tree carries no tooling (the guard at the head of sh-scripts/DistroAgentsTools.fn.sh, MAGIC.md "MDLT_OPTION").
 ## Without the guard the same launch dies on a bare file-not-found, which no MCP host can explain.
 ## Guards: the served launch ends 1; exactly one stderr line names MDLT_OPTION as the reason, and one names the two
-## includes the launch loads, AgentsContext.include and AgentsContext.FrontTable.include; the pin is named, and the
+## includes the launch loads, AgentsContext.decl.include and AgentsContext.FrontTable.decl.include; the pin is named, and the
 ## option's own value with it; both ways out are named; no stderr line reads `No such file or directory`; nothing
 ## reaches the protocol wire. A pin carrying one of the two includes and not the other is refused the same way, so
 ## each half of the guard's two-part test is exercised on its own.
@@ -62,7 +62,7 @@ echo "-- 1. a pin that carries no tooling is refused, with a message a reader ca
 rigLaunch "$rigTmp/bare" pinned-bare
 rigAssert "the launch refuses"                              "$( cat "$rigTmp/pinned-bare.rc" )" 1
 rigAssert "one line names MDLT_OPTION as the reason"        "$( rigLines "$rigTmp/pinned-bare.err" 'MDLT_OPTION is set, so no origin resolution runs' )" 1
-rigAssert "one line names the two includes the launch loads" "$( rigLines "$rigTmp/pinned-bare.err" 'AgentsContext.include and AgentsContext.FrontTable.include' )" 1
+rigAssert "one line names the two includes the launch loads" "$( rigLines "$rigTmp/pinned-bare.err" 'AgentsContext.decl.include and AgentsContext.FrontTable.decl.include' )" 1
 rigAssert "the refusal names the pin"                       "$( rigLines "$rigTmp/pinned-bare.err" "origin: $rigTmp/bare" )" 1
 rigAssert "the refusal names the option's own value"        "$( rigLines "$rigTmp/pinned-bare.err" "option: --run-from-path $rigTmp/bare" )" 1
 rigAssert "the refusal names both ways out"                 "$( rigLines "$rigTmp/pinned-bare.err" 'Unset MDLT_OPTION and MDLT_ORIGIN to let this workspace resolve its own origin, or point MDLT_ORIGIN at a tree carrying the tooling.' )" 1
@@ -78,7 +78,7 @@ rigAssert "the control refuses nothing"                     "$( rigLines "$rigTm
 
 ## A pin carrying one of the two includes and not the other is refused as a tree carrying no tooling.
 echo "-- 3. a pin carrying one of the two includes, and not the other, is refused the same way --"
-for rigHalf in AgentsContext.include AgentsContext.FrontTable.include ; do
+for rigHalf in AgentsContext.decl.include AgentsContext.FrontTable.decl.include ; do
 	mkdir -p "$rigTmp/$rigHalf/myx/myx.distro-agents/sh-lib/harness" || exit 1
 	cp "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/$rigHalf" "$rigTmp/$rigHalf/myx/myx.distro-agents/sh-lib/harness/" || exit 1
 	rigLaunch "$rigTmp/$rigHalf" "pinned-$rigHalf"

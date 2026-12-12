@@ -8,7 +8,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInc="$rigPackage/sh-lib/questions/AgentsTools.Authority.include"
+rigInc="$rigPackage/sh-lib/questions/AgentsTools.Authority.decl.include"
 [ -f "$rigInc" ] || { echo "⛔ ERROR: no $rigInc" >&2 ; exit 1 ; }
 . "$rigInc"
 rigFails=0 rigPasses=0

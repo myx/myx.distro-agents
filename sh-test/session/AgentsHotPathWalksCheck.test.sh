@@ -43,58 +43,58 @@ rigReasons(){
 ## The list. One line a function: file under the package|function (empty for top-level code)|how many walks it holds|reason.
 rigList(){
 	printf '%s\n' \
-		'sh-lib/board/AgentsTools.BoardHousekeeping.include|AgentsToolsAdvanceSpawnHousekeeping|5|@housekeeping' \
-		'sh-lib/board/AgentsTools.BoardHousekeeping.include|AgentsToolsReviewUnseenEscalate|1|@housekeeping' \
-		'sh-lib/items/AgentsTools.ProcessedRetention.include|AgentsToolsProcessedRetentionRun|2|@housekeeping' \
-		'sh-lib/board/AgentsTools.BoardActiveItems.include|AgentsToolsBoardActiveRowsInto|1|@kept' \
-		'sh-lib/board/AgentsTools.BoardStates.include|AgentsToolsBoardStateCounts|2|@one-off' \
-		'sh-lib/board/AgentsTools.OpBoardQueue.include||1|@one-off' \
-		'sh-lib/run/AgentsTools.ManagerSessionKill.include|AgentsToolsManagerSessionKill|1|@one-off' \
-		'sh-lib/manager/AgentsTools.ManagerSessionRows.include|AgentsToolsManagerSessionScope|3|@one-off' \
-		'sh-lib/manager/AgentsTools.ManagerSessionRows.include|AgentsToolsManagerSessionRows|2|@kept' \
-		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionRowsInto|1|@rebuild' \
-		'sh-lib/manager/AgentsTools.OpManagerSessionControlStart.include||1|@rebuild' \
-		'sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include||1|@call-path' \
-		'sh-lib/session/AgentsTools.SessionComms.include|AgentsToolsSessionCommsSessions|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionControlStart.include|AgentsToolsSessionControlCheckWorkspace|1|@rebuild' \
-		'sh-lib/session/AgentsTools.ChildrenIndex.include|AgentsToolsChildrenIndexRepair|1|@housekeeping' \
-		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include||3|@rebuild' \
-		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedAllRecordsInto|1|@fallback' \
-		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedChildRecordsInto|1|@fallback' \
-		'sh-lib/session/AgentsTools.StartedRecords.include|AgentsToolsSpawnedRegistryFileInto|1|@kept' \
-		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionFoldersFind|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionControlStart.include|AgentsSessionControlPidRows|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionControlStart.include|AgentsSessionControlRowsInto|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionTokens.include|AgentsSessionTokensRowsInto|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionTokens.include|AgentsSessionTokensRollupRows|1|@kept' \
-		'sh-lib/spawn/AgentsTools.CleanupSweep.include|AgentsToolsCleanupSweep|1|@housekeeping' \
-		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSpawnedRecords|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionDeathSessions|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionFeedLinesSince|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionRunRecordInto|1|@fallback' \
-		'sh-lib/session/AgentsTools.SessionStore.include|AgentsSessionsMarked|1|@housekeeping' \
-		'sh-lib/supervise/AgentsTools.SuperviseWorkspace.include|AgentsToolsSuperviseRunIdInto|1|@one-off' \
-		'sh-lib/spawn/AgentsTools.SpawnSandbox.include|AgentsSessionRigControlRows|1|@kept' \
-		'sh-lib/board/AgentsTools.BoardDependencies.include|AgentsToolsBoardDependencies|1|@housekeeping' \
-		'sh-lib/session/AgentsTools.SessionChat.include|AgentsToolsSessionChatMessagesToSince|1|@one-off' \
-		'sh-lib/inbox/AgentsTools.InternTeamDataReflectionSweep.include||1|@one-off' \
-		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.include|AgentsToolsRegistryRenderSpawnedSessions|1|@rebuild' \
-		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.include|AgentsToolsRegistryRenderSpawnedSessionsKept|5|@rebuild' \
-		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.include|AgentsToolsRegistrySpawnedSessionsRebuild|2|@rebuild' \
-		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.include|AgentsToolsRegistrySpawnedSessionsRows|2|@rebuild' \
-		'sh-lib/team-data/AgentsTools.StrayStore.include|AgentsToolsStrayStoreList|1|@one-off' \
-		'sh-lib/board/AgentsTools.BoardDispatchRuns.include|AgentsToolsBoardDispatchRunsTableInto|1|@one-off' \
-		'sh-lib/questions/AgentsTools.PendingPaths.include|AgentsToolsPendingKeys|1|@kept' \
-		'sh-lib/questions/AgentsTools.PendingPaths.include|AgentsToolsPendingStoreKeyFiles|1|@kept' \
-		'sh-lib/board/AgentsTools.BoardHousekeeping.include|AgentsToolsPendingAskHousekeeping|2|@housekeeping' \
-		'sh-lib/questions/AgentsTools.PendingReplyRemind.include|AgentsToolsPendingReplyRemindRun|1|@housekeeping' \
-		'sh-lib/questions/AgentsTools.OpReadPendingReply.include||1|@one-off' \
-		'sh-lib/questions/AgentsTools.PendingReplyRecords.include|AgentsToolsPendingReplyAnswersSeed|1|@one-off' \
-		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.include|AgentsToolsRegistryPendingRepliesRows|1|@kept' \
-		'sh-lib/schedule/AgentsTools.DispatcherSchedule.include|AgentsToolsScheduleLearning|1|@one-off' \
-		'sh-lib/undo/AgentsTools.UndoRecord.include||1|@one-off' \
-		'sh-lib/magic/AgentsTools.MagicPlanning.include||1|@one-off' \
-		'sh-lib/vault/AgentsTools.InternOpVaultAudit.include||1|@one-off'
+		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsAdvanceSpawnHousekeeping|5|@housekeeping' \
+		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsBoardHousekeeping|1|@housekeeping' \
+		'sh-lib/items/AgentsTools.ProcessedRetention.decl.include|AgentsToolsProcessedRetention|2|@housekeeping' \
+		'sh-lib/board/AgentsTools.BoardActiveItems.decl.include|AgentsToolsBoardActiveItems|1|@kept' \
+		'sh-lib/board/AgentsTools.BoardStates.decl.include|AgentsToolsBoardStatesStateCounts|2|@one-off' \
+		'sh-lib/board/AgentsTools.OpBoardQueue.exec.include||1|@one-off' \
+		'sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|AgentsToolsManagerSessionKill|1|@one-off' \
+		'sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include|AgentsToolsManagerSessionRowsScope|3|@one-off' \
+		'sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include|AgentsToolsManagerSessionRows|2|@kept' \
+		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionRowsInto|1|@rebuild' \
+		'sh-lib/manager/AgentsTools.OpManagerSessionControlStart.exec.include||1|@rebuild' \
+		'sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include||1|@call-path' \
+		'sh-lib/session/AgentsTools.SessionComms.decl.include|AgentsToolsSessionCommsSessions|1|@one-off' \
+		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartCheckWorkspace|1|@rebuild' \
+		'sh-lib/session/AgentsTools.ChildrenIndex.decl.include|AgentsToolsChildrenIndex|1|@housekeeping' \
+		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include||3|@rebuild' \
+		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedAllRecordsInto|1|@fallback' \
+		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedChildRecordsInto|1|@fallback' \
+		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedRegistryFileInto|1|@kept' \
+		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionFoldersFind|1|@one-off' \
+		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartSessionControlPidRows|1|@one-off' \
+		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartSessionControlRowsInto|1|@one-off' \
+		'sh-lib/session/AgentsTools.SessionTokens.decl.include|AgentsToolsSessionTokens|1|@one-off' \
+		'sh-lib/session/AgentsTools.SessionTokens.decl.include|AgentsToolsSessionTokensSessionTokensRollupRows|1|@kept' \
+		'sh-lib/spawn/AgentsTools.CleanupSweep.decl.include|AgentsToolsCleanupSweep|1|@housekeeping' \
+		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSpawnedRecords|1|@one-off' \
+		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionDeathSessions|1|@one-off' \
+		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionFeedLinesSince|1|@one-off' \
+		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionRunRecordInto|1|@fallback' \
+		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionsMarked|1|@housekeeping' \
+		'sh-lib/supervise/AgentsTools.SuperviseWorkspace.decl.include|AgentsToolsSuperviseRunIdInto|1|@one-off' \
+		'sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include|AgentsToolsSpawnSandboxSessionRigControlRows|1|@kept' \
+		'sh-lib/board/AgentsTools.BoardDependencies.decl.include|AgentsToolsBoardDependencies|1|@housekeeping' \
+		'sh-lib/session/AgentsTools.SessionChat.decl.include|AgentsToolsSessionChatMessagesToSince|1|@one-off' \
+		'sh-lib/inbox/AgentsTools.InternTeamDataReflectionSweep.decl.include||1|@one-off' \
+		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistryRenderSpawnedSessions|1|@rebuild' \
+		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistryRenderSpawnedSessionsKept|5|@rebuild' \
+		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistrySpawnedSessionsRebuild|2|@rebuild' \
+		'sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include|AgentsToolsRegistrySpawnedSessions|2|@rebuild' \
+		'sh-lib/team-data/AgentsTools.StrayStore.decl.include|AgentsToolsStrayStoreList|1|@one-off' \
+		'sh-lib/board/AgentsTools.BoardDispatchRuns.decl.include|AgentsToolsBoardDispatchRuns|1|@one-off' \
+		'sh-lib/questions/AgentsTools.PendingPaths.decl.include|AgentsToolsPendingPathsKeys|1|@kept' \
+		'sh-lib/questions/AgentsTools.PendingPaths.decl.include|AgentsToolsPendingPathsStoreKeyFiles|1|@kept' \
+		'sh-lib/board/AgentsTools.BoardHousekeeping.decl.include|AgentsToolsPendingAskHousekeeping|2|@housekeeping' \
+		'sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include|AgentsToolsPendingReplyRemindRun|1|@housekeeping' \
+		'sh-lib/questions/AgentsTools.OpReadPendingReply.exec.include||1|@one-off' \
+		'sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include|AgentsToolsPendingReplyRecordsAnswersSeed|1|@one-off' \
+		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.decl.include|AgentsToolsRegistryPendingRepliesRows|1|@kept' \
+		'sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include|AgentsToolsDispatcherScheduleLearning|1|@one-off' \
+		'sh-lib/undo/AgentsTools.UndoRecord.decl.include||1|@one-off' \
+		'sh-lib/magic/AgentsTools.MagicPlanning.decl.include||1|@one-off' \
+		'sh-lib/vault/AgentsTools.InternOpVaultAudit.exec.include||1|@one-off'
 }
 
 ## The reader: a store walk however its path is written, each under the function it stands in.
@@ -145,7 +145,7 @@ rigWalks(){ ## file (relative to the package)
 	}
 
 	## spawned store walks.
-	if ( lineText ~ /spawned"?\/\*\/\*\.spawn\.md|spawned"?\/\*\/"?\*\.spawn|[Ss]pawned"\*\/\*\.spawn\.md|find "?\$[{A-Za-z_}:-]*\/?\.local\/agents\/spawned|find "\$[A-Za-z]+Agents"\/spawned/ ) { print file "|" fn ; next ; }
+	if ( lineText ~ /spawned"?\/\*\/\*\.spawn\.md|spawned"?\/\*\/"?\*\.spawn|[Ss]pawned"\*\/\*\.spawn\.md|find "?\$[{A-Za-z_}:-]*\/?\.local\/agents\/spawned|find "\$[A-Za-z]+AgentsContext"\/spawned/ ) { print file "|" fn ; next ; }
 	if ( lineText ~ /spawned"?\/\*\/"? *(;|do)/ ) { print file "|" fn ; next ; }
 	## A stat, ls or test that takes a glob over every folder of a store: one syscall per folder, on each call.
 	if ( lineText ~ /(^|[^A-Za-z0-9_.-])(stat|ls|test|\[)[ \t][^|;]*(spawned|agents\/sessions|inboxes|board)"?\/\*\/"?([ )\x27]|$)/ ) { print file "|" fn ; next ; }
@@ -160,7 +160,7 @@ rigWalks(){ ## file (relative to the package)
 	if ( lineText ~ /inboxes"?\/\*\/[^ ]*\)|inboxes"?\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?"?\/\*[^ ]*\)/ ) { next ; }
 	if ( lineText ~ /agents\/sessions"?\/\*\/|inboxes"?\/\*\/|inboxes"?\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)?"?\/\*|find "?\$\{?MMDAPP[^ ]*\/(sessions|inboxes)|find "?\$\{?MDAT_DATA_ROOT[^ ]*inboxes\/|grep -[A-Za-z]*r[A-Za-z]* [^|;]*inboxes/ ) { print file "|" fn ; next ; }
 	## registry rebuilds over the spawned store, read whole by design.
-	if ( lineText ~ /AgentsToolsRegistrySpawnedSessionsRebuild|AgentsToolsRegistrySpawnedSessionsRows([^A-Za-z]|$)|AgentsToolsRegistryRenderSpawnedSessions([^A-Za-z]|$)/ ) { print file "|" fn ; }
+	if ( lineText ~ /AgentsToolsRegistrySpawnedSessionsRebuild|AgentsToolsRegistrySpawnedSessions([^A-Za-z]|$)|AgentsToolsRegistryRenderSpawnedSessions([^A-Za-z]|$)/ ) { print file "|" fn ; }
 }
 	' "$rigPackage/$1"
 }
@@ -305,7 +305,7 @@ rigAssert "a vault reached through the place roots is a walk; one workspace's ow
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ HOT PATH WALKS CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  warn: a read of every run record stands in the tooling with no row saying why: a call path pays the record count each call" >&2
-	echo "  fix:  take a kept list or an index (AgentsTools.StartedRecords.include, the spawned-sessions registry, the children lists, AgentsToolsPendingKeys), or add the row with its reason" >&2
+	echo "  fix:  take a kept list or an index (AgentsTools.StartedRecords.decl.include, the spawned-sessions registry, the children lists, AgentsToolsPendingPathsKeys), or add the row with its reason" >&2
 	exit 1
 fi
 echo "HOT_PATH_WALKS: OK ($rigPass assertions, offline)"

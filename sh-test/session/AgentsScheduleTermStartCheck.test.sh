@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the schedule's stop signal reaching the start (S12.15's applied item, board task 20261106T0840Z;
-## `AgentsToolsScheduleSpawn` in AgentsTools.DispatcherSchedule.include). A schedule thread told to end sets `serveEnd` in its TERM trap
-## (AgentsTools.OnDemandThread.include:200) and finishes the pass it is in. That pass still listed every duty as due, and started them:
+## `AgentsToolsDispatcherScheduleSpawn` in AgentsTools.DispatcherSchedule.decl.include). A schedule thread told to end sets `serveEnd` in its TERM trap
+## (AgentsTools.OnDemandThread.decl.include:200) and finishes the pass it is in. That pass still listed every duty as due, and started them:
 ## six starts were made after the signal on 2026-11-06. Held, run rather than read:
 ##   1. WITH NO END SIGNAL a start is made, so the rig is shown to reach the spawner at all.
 ##   2. WITH serveEnd SET no start is made, and the start answers 1.
@@ -15,7 +15,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -49,12 +49,12 @@ DistroAgentsTools(){
 	printf 'SESSION_ID=rig-session\n'
 	return 0
 }
-AgentsToolsScheduleSpawnReport(){ printf 'report\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleLearning(){ printf 'learn\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleAutorun(){ : ; }
-AgentsToolsScheduleWorkDuty(){ : ; }
-AgentsToolsScheduleSupervision(){ : ; }
-AgentsToolsScheduleImportantEmergency(){ : ; }
+AgentsToolsDispatcherScheduleSpawnReport(){ printf 'report\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleLearning(){ printf 'learn\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleAutorun(){ : ; }
+AgentsToolsDispatcherScheduleWorkDuty(){ : ; }
+AgentsToolsDispatcherScheduleSupervision(){ : ; }
+AgentsToolsDispatcherScheduleImportantEmergency(){ : ; }
 PRELUDE
 ## A start is made apart by the function itself, so the check waits for the status file it writes, as the next pass would meet it.
 rigStart(){ ## the end word to stand (empty for none), then the key and the arguments
@@ -64,7 +64,7 @@ rigStart(){ ## the end word to stand (empty for none), then the key and the argu
 		. "$1" ; shift
 		[ -z "$1" ] || eval "serveEnd=$1"
 		shift
-		AgentsToolsScheduleSpawn "$@"
+		AgentsToolsDispatcherScheduleSpawn "$@"
 	' rig-start "$rigTmp/prelude.sh" "${startEnd:+"$startEnd"}" "$startKey" "$@" > "$rigTmp/start.out" 2>&1
 	rigStartRc=$?
 	while [ ! -e "$rigStore/$startKey.rc" ] && [ "$startLeft" -gt 0 ] ; do sleep 0.1 ; startLeft=$(( startLeft - 1 )) ; done
@@ -94,7 +94,7 @@ rigAssert "and no hold stands to quiet a later pass" "$( [ -e "$rigStore/autorun
 echo "-- 4. the pass in hand is not abandoned --"
 : > "$rigTmp/calls"
 RIG_CALLS="$rigTmp/calls" RIG_INCLUDE="$rigInclude" MMDAPP="$rigWs" bash -c \
-	'. "$1" ; serveEnd=TERM ; AgentsToolsScheduleLoop' rig-loop "$rigTmp/prelude.sh" > /dev/null 2>&1
+	'. "$1" ; serveEnd=TERM ; AgentsToolsDispatcherScheduleLoop' rig-loop "$rigTmp/prelude.sh" > /dev/null 2>&1
 rigAssert "what ended was still reported in that pass" "$( rigLog '^report$' )" 1
 rigAssert "and no start was made in it" "$( rigLog '^start ' )" 0
 

@@ -25,7 +25,7 @@ mkdir -p "$rigTmp/ws/.local/temp" "$rigTmp/ws/.local/agents" "$rigTmp/ws/.local/
 printf 'TEAM_DATA_GIT_REMOTE=%s\n' "$rigRemote" > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
 export MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigStore" MDSC_CMD=rig
 ## The refresh function, read from the main loop's own source and run alone.
-rigFn="$( awk '/^\t\tAgentsToolsMainLoopSyncTeamData\(\) \{/{on=1} on{print} on&&/^\t\t\}$/{exit}' "$rigPackage/sh-lib/magic/AgentsTools.InternMainLoop.include" )"
+rigFn="$( awk '/^\t\tAgentsToolsMainLoopSyncTeamData\(\) \{/{on=1} on{print} on&&/^\t\t\}$/{exit}' "$rigPackage/sh-lib/magic/AgentsTools.InternMainLoop.decl.include" )"
 [ -n "$rigFn" ] || { echo "⛔ ERROR: the refresh function was not found -- refusing to report a result" >&2 ; exit 1 ; }
 eval "$rigFn"
 mainLoopDataRemote="$rigRemote" mainLoopDataBranch="main" mainLoopTeamData="" mainLoopTeamDataFailures=0

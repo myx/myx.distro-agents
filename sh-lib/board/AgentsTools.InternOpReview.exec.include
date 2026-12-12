@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.InternOpReview.exec.include -- the review ops over a dispatched board item
+## (AgentsTools.ReviewFlow.decl.include): into review, the verdicts, and the endings the tooling
+## orders. `--intern-op-review-*` holds each implementation; the review names of DistroAgentsItems.fn.sh (--request-review and the five verdicts) and
+## `--shutdown-runs` of DistroAgentsDispatcher.fn.sh are stubs over the same arm. A stub checks who acts: a verdict is the item's `review-by` reviewer's,
+## a request its owner's or its spawner's; magic-coordinator, reviewer of last resort, gives a verdict on any item. Sourced from the tool files' arms and the
+## dispatcher's `--intern-op-review-*` arm; relies on being dot-sourced for $1/$@/$MDSC_CMD.
+##
+
+
+case "$1" in
+
+	--intern-op-review-handback|--intern-op-review-request|--intern-op-review-accept|--intern-op-review-close|--intern-op-review-return|--intern-op-review-reject|--intern-op-review-follow-up|--intern-op-review-end|--intern-op-review-shutdown|--intern-op-review-next|--intern-op-review-record-read|\
+	--request-review|--accept-review|--close-review|--return-review|--reject-review|--follow-up-review|--record-review-read|--shutdown-runs)
+		local reviewOp="$1" reviewVerb
+		case "$reviewOp" in
+			--intern-op-review-record-read) reviewVerb=record-review-read ;;
+			--intern-op-review-*) reviewVerb="${reviewOp#--intern-op-review-}" ;;
+			--shutdown-runs) reviewVerb=shutdown ;;
+			*) reviewVerb="${reviewOp#--}" ; reviewVerb="${reviewVerb%-review}" ;;
+		esac
+		shift
+		MDSC_CMD="$MDSC_CMD $reviewOp"
+		agentsReviewExecute=""
+		local reviewWho="${1:-}" reviewItem="" reviewNew="" reviewText="" reviewReason="" reviewSession="" reviewDismiss=yes reviewStdin="" reviewRung="" reviewChecked="" reviewRead="" reviewRules
+		[ $# -eq 0 ] || shift
+		case "$reviewVerb" in
+			handback|shutdown|next) ;;
+			follow-up) reviewItem="${1:-}" ; reviewNew="${2:-}" ; shift 2 2> /dev/null || shift $# ;;
+			*) reviewItem="${1:-}" ; [ $# -eq 0 ] || shift ;;
+		esac
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--summary|--message|--reason|--session-id|--context|--claim-checked|--read)
+					[ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1 requires a value" >&2 ; set +e ; return 1 ; }
+					case "$1" in
+						--claim-checked)
+							[ "$reviewVerb" = accept ] || { echo "$MDSC_CMD: ⛔ ERROR: --claim-checked belongs to --accept-review alone" >&2 ; set +e ; return 1 ; }
+							reviewChecked="$reviewChecked$2"$'\n'
+						;;
+						--read)
+							[ "$reviewVerb" = record-review-read ] || { echo "$MDSC_CMD: ⛔ ERROR: --read belongs to --record-review-read alone" >&2 ; set +e ; return 1 ; }
+							reviewRead="$2"
+						;;
+						--summary|--message) reviewText="$2" ;;
+						--reason) reviewReason="$2" ;;
+						--session-id) reviewSession="$2" ;;
+					esac
+					shift 2
+				;;
+				--from-stdin) reviewStdin=1 ; shift ;;
+				--no-dismiss) reviewDismiss=no ; shift ;;
+				--execute)
+					[ "$reviewVerb" = shutdown ] || { echo "$MDSC_CMD: ⛔ ERROR: --execute belongs to --shutdown-runs alone" >&2 ; set +e ; return 1 ; }
+					agentsReviewExecute=yes ; shift
+				;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		if [ -z "$reviewWho" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: <team-member> is required -- read --member-help for this operation's syntax" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$reviewWho" "<team-member>" review || { set +e ; return 1 ; }
+		case "$reviewVerb" in
+			handback|shutdown|next) ;;
+			*)
+				[ -n "$reviewItem" ] || { echo "$MDSC_CMD: ⛔ ERROR: <item-filename> is required" >&2 ; set +e ; return 1 ; }
+				AgentsToolsBareName "$reviewItem" "<item-filename>" review || { set +e ; return 1 ; }
+			;;
+		esac
+		[ -z "$reviewNew" ] || AgentsToolsBareName "$reviewNew" "<new-item-name>" review || { set +e ; return 1 ; }
+		[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: MDAT_DATA_ROOT is not set" >&2 ; set +e ; return 1 ; }
+		## Who acts. An item not on the board is left to the op, which refuses it as before.
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+		type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.decl.include"
+		local reviewPath=""
+		case "$reviewOp" in
+			--intern-op-review-*) ;;
+			*) AgentsToolsActingMemberCheck "$reviewWho" "${reviewOp#--}" || { set +e ; return 1 ; } ;;
+		esac
+		case "$reviewOp" in
+			--shutdown-runs)
+				[ "$reviewWho" = magic-coordinator ] || { echo "$MDSC_CMD: ⛔ ERROR: runs only as magic-coordinator, and $reviewWho is not it" >&2 ; set +e ; return 1 ; }
+			;;
+			--request-review)
+				type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+				if reviewPath="$( AgentsToolsItemDecisions "$reviewItem" )" && ! AgentsToolsItemDecisionsIsOwnerOrParent "$reviewPath" "$reviewWho" ; then
+					echo "$MDSC_CMD: ⛔ ERROR: $reviewWho is neither the owner of ${reviewItem%.md} nor the session that spawned it, so it cannot ask for its review" >&2
+					set +e ; return 1
+				fi
+			;;
+			--accept-review|--close-review|--return-review|--reject-review|--follow-up-review)
+				type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+				type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.decl.include"
+				if [ "$reviewWho" != magic-coordinator ] && reviewPath="$( AgentsToolsItemDecisions "$reviewItem" )" && ! AgentsToolsItemDecisionsIsReviewer "$reviewPath" "$reviewWho" ; then
+					reviewPath="$( AgentsToolsItemReviewer "$reviewPath" )"
+					echo "$MDSC_CMD: ⛔ ERROR: ${reviewItem%.md} is reviewed by ${reviewPath:-magic-coordinator}, and $reviewWho is not that reviewer here, so it gives no verdict on it (magic-coordinator, reviewer of last resort, gives it on any item with $reviewOp)" >&2
+					set +e ; return 1
+				fi
+				## NO RUNG IS SKIPPED: a review climbs the reviewer and the parent, then the duty, then
+				## the human-owner. The duty's verdict waits while a rung below it can still take the review.
+				if [ "$reviewWho" = magic-coordinator ] && reviewPath="$( AgentsToolsItemDecisions "$reviewItem" )" ; then
+					reviewRung="$( AgentsToolsItemReviewerParentRung "$reviewPath" )" || :
+					if [ -n "$reviewRung" ] ; then
+						echo "$MDSC_CMD: ⛔ ERROR: ${reviewItem%.md} is reviewed by $reviewRung, whose rung comes first, so no verdict of magic-coordinator on it: the review climbs the reviewer and the parent, then the duty, then the human-owner. The item stays in review." >&2
+						set +e ; return 1
+					fi
+				fi
+			;;
+			--record-review-read)
+				## A read is given by the item's reviewer, or by a member party to the item.
+				if reviewPath="$( AgentsToolsItemDecisions "$reviewItem" )" && ! AgentsToolsItemDecisionsIsReviewer "$reviewPath" "$reviewWho" && ! AgentsToolsItemDecisionsIsParty "$reviewPath" "$reviewWho" ; then
+					echo "$MDSC_CMD: ⛔ ERROR: $reviewWho is neither the reviewer of ${reviewItem%.md} nor a party to it, so it records no read on it" >&2
+					set +e ; return 1
+				fi
+			;;
+		esac
+		## An accept waits for the rules of a run whose context was cut (AgentsTools.SessionRules.decl.include); the other verdicts stay free.
+		if [ "$reviewVerb" = accept ] ; then
+			type AgentsToolsSessionRules > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.decl.include"
+			if AgentsToolsSessionRulesSayInto reviewRules "an accept of a review" ; then printf '%s\n' "$reviewRules" >&2 ; set +e ; return 1 ; fi
+		fi
+		[ -z "$reviewStdin" ] || reviewText="$( cat )"
+		type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+		AgentsToolsReviewFlowReviewOp "$reviewVerb" "$reviewWho" "$reviewItem" "$reviewNew" "$reviewText" "$reviewReason" "$reviewSession" "$reviewDismiss" "$reviewChecked" "$reviewRead" || { set +e ; return 1 ; }
+		return 0
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid operation: $1" >&2
+		set +e ; return 1
+	;;
+
+esac

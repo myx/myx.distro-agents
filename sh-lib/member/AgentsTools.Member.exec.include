@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.Member.exec.include -- the inbox-writing, transcript, item-reading and help operations
+## of the tool files (DistroAgentsItems, DistroAgentsSession, DistroAgentsKnowledge), sourced lazily
+## from the arm of the tool file that owns the name, via the absolute $MDLT_ORIGIN-based path.
+##
+
+## Where an inbox item lives.
+
+case "$1" in
+
+	## A note and a reflection go into the writer's own inbox only: a spawned session names itself.
+	--upsert-inbox-note)
+		shift
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		[ -z "${1:-}" ] || AgentsToolsActingMemberCheck "$1" upsert-inbox-note || return 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$@" --context --upsert-inbox-note || return 1
+		return 0
+	;;
+
+	--upsert-inbox-inquiry)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include"
+	;;
+
+	--answer-inbox-inquiry)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpAnswerInboxInquiry.exec.include"
+	;;
+
+	--upsert-inbox-reflection)
+		shift
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		[ -z "${1:-}" ] || AgentsToolsActingMemberCheck "$1" upsert-inbox-reflection || return 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" --intern-op-member-inbox-upsert "$@" --context --upsert-inbox-reflection || return 1
+		return 0
+	;;
+
+	--append-transcript)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OpAppendTranscript.exec.include"
+	;;
+
+	--intern-op-append-session-transcript)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpAppendSessionTranscript.exec.include"
+	;;
+
+	--get-audit-item)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpGetAuditItem.exec.include"
+	;;
+
+	--get-vault-item)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.OpGetVaultItem.exec.include"
+	;;
+
+	## The vault write, the sibling of the read above. A stub: it checks the two names, and
+	## --intern-op-vault-item-write does the writing (AgentsTools.InternOpVaultAudit.exec.include).
+	## The typed siblings, one for each vault contract, write only a name of that contract's type word, and check the item against it:
+	## the wildcard is the arm, so a new typed name needs no line here.
+	--upsert-vault-*)
+		type AgentsToolsVaultTypedUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultTypedUpsert.decl.include"
+		AgentsToolsVaultTypedUpsert "$@"
+		return $?
+	;;
+
+	--get-my-board-items)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpGetMyBoardItems.exec.include"
+	;;
+
+	--get-board-item)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpGetBoardItem.exec.include"
+	;;
+
+	--list-inbox-items)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpListInboxItems.exec.include"
+	;;
+
+	--get-inbox-item)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpGetInboxItem.exec.include"
+	;;
+
+	--trash-inbox-item)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpTrashInboxItem.exec.include"
+	;;
+
+	--trash-board-item)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpTrashBoardItem.exec.include"
+	;;
+
+	--mark-inbox-processed)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpMarkInboxProcessed.exec.include"
+	;;
+
+	--intern-op-member-work-session-input-scan)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpMemberWorkSessionInputScan.exec.include"
+	;;
+
+	--member-help)
+		type ExtractOpNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberHelp.decl.include"
+		return $?
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

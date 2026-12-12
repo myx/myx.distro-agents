@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the kept resolutions of the comms concern (DistroAgentsToolsResolveTarget, AgentsTools.CommsResolveTarget.include).
+## Behavioural check on the kept resolutions of the comms concern (DistroAgentsToolsResolveTarget, AgentsTools.CommsResolveTarget.decl.include).
 ## An answer is kept a day and read on every send and read, so the file holds only the rows a read can still serve.
 ## Held:
 ##   1. a row kept within the day is served, and no fresh resolution runs
@@ -10,7 +10,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the resolver is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
 rigPasses=0

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Text check on the session rows cache (sh-lib/manager/AgentsTools.ManagerSessionRows.include): the whole history, the
+## Text check on the session rows cache (sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include): the whole history, the
 ## manager's list, and the active and waiting lists each keep their own copy for thirty seconds. The active and waiting
 ## lists were the two that did not, so the supervisor's and the root's every tick re-derived the whole store: measured on
 ## MDV, `--spawns --active` cost 13.7 s a call, and 15 s a call twice in a row.
@@ -9,7 +9,7 @@
 ## assertion 3 (the control: the two lists kept all along) passes.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rows="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
+rows="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
 [ -f "$rows" ] || { echo "⛔ ERROR: no $rows" >&2 ; exit 1 ; }
 keptCase="$( sed -n '/case "$rowsOp" in/,/esac/p' "$rows" )"
 [ -n "$keptCase" ] || { echo "⛔ ERROR: the kept-list case is not found in $rows" >&2 ; exit 1 ; }

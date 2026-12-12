@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the limits and the effort a harness run judges for the model it runs (AgentsHarnessLimits.include),
-## from the family table each thin wrapper supplies (Agents{Claude,Copilot,Grok,Scaleway,Deepseek,StandardV1}Harness.sh).
+## Behavioural check on the limits and the effort a harness run judges for the model it runs (AgentsHarnessLimits.decl.include),
+## from the family table each thin wrapper supplies (AgentsContext{Claude,Copilot,Grok,Scaleway,Deepseek,StandardV1}Harness.sh).
 ## Each wrapper is sourced with exec stubbed, so its table is read as the core would get it. Held, per wrapper:
 ##   1. a model of each family gets the window, the output maximum and the restart threshold (window less output) of that family
 ##   2. the preset's PRESET_CONTEXT_MAX_SIZE sets the threshold ahead of the family's, and the operator's override ahead of that;
@@ -14,7 +14,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigLimits="$rigHere/harness/AgentsHarnessLimits.include"
+rigLimits="$rigHere/harness/AgentsHarnessLimits.decl.include"
 [ -f "$rigLimits" ] || { echo "⛔ ERROR: not found at the origin this workspace resolves: $rigLimits -- refusing to report a result" >&2 ; exit 1 ; }
 rigPassCount=0 rigFailCount=0
 rigAssert(){ ## label, got, want
@@ -39,10 +39,10 @@ rigJudge(){ ## table, model [env assignments...]
 	  unset PRESET_CONTEXT_MAX_SIZE MDAT_HARNESS_CONTEXT_TOKENS
 	  while [ $# -gt 0 ] ; do export "$1" ; shift ; done
 	  . "$rigLimits"
-	  if AgentsHarnessLimitsResolve "$judgeModel" "" "" 2> /dev/null ; then
+	  if AgentsHarnessLimits "$judgeModel" "" "" 2> /dev/null ; then
 		printf '%s %s %s %s' "$harnessWindowTokens" "$harnessOutputTokens" "$harnessContextTokens" "$harnessNoneForm"
 	  else
-		printf 'REFUSED %s' "$( AgentsHarnessLimitsResolve "$judgeModel" "" "" 2>&1 > /dev/null )"
+		printf 'REFUSED %s' "$( AgentsHarnessLimits "$judgeModel" "" "" 2>&1 > /dev/null )"
 	  fi )
 }
 rigEffort(){ ## none form, effort -- what the wire is given: reasoning effort, thinking off, the note
@@ -50,7 +50,7 @@ rigEffort(){ ## none form, effort -- what the wire is given: reasoning effort, t
 	  printf '[%s] [%s] [%s]' "$harnessReasoningEffort" "$harnessThinkingOff" "$harnessEffortNote" )
 }
 
-## The hard margin (AgentsHarnessLimits.include): the restart comes no later than the window less the
+## The hard margin (AgentsHarnessLimits.decl.include): the restart comes no later than the window less the
 ## output and less 5% of the window, whatever set the threshold. An expected "window output threshold ..." takes that cap.
 rigCap(){ ## "window output threshold rest..."
 	printf '%s\n' "$1" | awk '{ cap = $1 - $2 - int( $1 * 5 / 100 ) ; if ( $3 + 0 > cap ) { $3 = cap ; } print ; }'
@@ -114,8 +114,8 @@ rigCase standard-v1 "$rigStandard" llama-3.2-3b      "131072 8192 122880 omit"
 for rigOther in gemma-3n-e4b gemma2:9b gemma-4-31b-it llama-3-8b-instruct llama3:8b llama-4-scout llama2:13b deepseek-v3.2 deepseek-v4-flash mistral-7b-instruct ; do
 	rigAssert "standard-v1: $rigOther is of no row this table was read for, so it gets the default limits, not a refusal" "$( rigJudge "$rigStandard" "$rigOther" )" "$( rigCap "32768 8192 24576 omit" )"
 done
-rigAssert "and the default says so, once, on standard error, naming the model and the way to set its own threshold" "$( ( export HARNESS_MODEL_TABLE="$rigStandard" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff="" ; unset PRESET_CONTEXT_MAX_SIZE MDAT_HARNESS_CONTEXT_TOKENS ; . "$rigLimits" ; AgentsHarnessLimitsResolve mistral-7b-instruct "" "" 2>&1 > /dev/null ) )" "rig-leg: the model 'mistral-7b-instruct' is of no family this table was read for, so the default limits apply (window 32768, output 8192); a preset that knows its server's window sets PRESET_CONTEXT_MAX_SIZE"
-rigAssert "a model that has a row says nothing" "$(( $( ( export HARNESS_MODEL_TABLE="$rigStandard" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff="" ; . "$rigLimits" ; AgentsHarnessLimitsResolve qwen3-8b "" "" 2>&1 > /dev/null ) | wc -c ) ))" 0
+rigAssert "and the default says so, once, on standard error, naming the model and the way to set its own threshold" "$( ( export HARNESS_MODEL_TABLE="$rigStandard" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff="" ; unset PRESET_CONTEXT_MAX_SIZE MDAT_HARNESS_CONTEXT_TOKENS ; . "$rigLimits" ; AgentsHarnessLimits mistral-7b-instruct "" "" 2>&1 > /dev/null ) )" "rig-leg: the model 'mistral-7b-instruct' is of no family this table was read for, so the default limits apply (window 32768, output 8192); a preset that knows its server's window sets PRESET_CONTEXT_MAX_SIZE"
+rigAssert "a model that has a row says nothing" "$(( $( ( export HARNESS_MODEL_TABLE="$rigStandard" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff="" ; . "$rigLimits" ; AgentsHarnessLimits qwen3-8b "" "" 2>&1 > /dev/null ) | wc -c ) ))" 0
 rigAssert "the DeepSeek-R1 distills keep their rows (131072)" "$( rigJudge "$rigStandard" deepseek-r1-distill-llama-8b | LC_ALL=C cut -d' ' -f1,2 ) $( rigJudge "$rigStandard" DeepSeek-R1-Distill-Qwen-14B | LC_ALL=C cut -d' ' -f1,2 )" "131072 16384 131072 16384"
 rigCase standard-v1 "$rigStandard" Llama-3.3-70B     "131072 8192 122880 omit"
 rigAssert "every wrapper states a table" "$( for rigOne in "$rigClaude" "$rigCopilot" "$rigDeepseek" "$rigGrok" "$rigScaleway" "$rigStandard" ; do [ -n "$rigOne" ] && printf y || printf n ; done )" yyyyyy
@@ -153,7 +153,7 @@ rigAssert "scaleway: one credential name, SCALEWAY_API_KEY, and both tokens are 
 rigAssert "scaleway: a per-model name alone gives no token, and the leg says it reads SCALEWAY_API_KEY" "$( rigScalewayCred SCALEWAY_DEEPSEEK=k2 SCALEWAY_GEMMA=k3 | LC_ALL=C tr '\n' ' ' )" "1 SCALEWAY_API_KEY|| "
 
 echo "-- 4. a leg with no table --"
-rigAssert "it keeps the pair it declares, and its threshold is the window less the output and less 5% of the window" "$( ( unset HARNESS_MODEL_TABLE PRESET_CONTEXT_MAX_SIZE MDAT_HARNESS_CONTEXT_TOKENS ; . "$rigLimits" ; AgentsHarnessLimitsResolve anything-1 128000 16384 && printf '%s %s %s' "$harnessWindowTokens" "$harnessOutputTokens" "$harnessContextTokens" ) )" "$( rigCap "128000 16384 111616" )"
+rigAssert "it keeps the pair it declares, and its threshold is the window less the output and less 5% of the window" "$( ( unset HARNESS_MODEL_TABLE PRESET_CONTEXT_MAX_SIZE MDAT_HARNESS_CONTEXT_TOKENS ; . "$rigLimits" ; AgentsHarnessLimits anything-1 128000 16384 && printf '%s %s %s' "$harnessWindowTokens" "$harnessOutputTokens" "$harnessContextTokens" ) )" "$( rigCap "128000 16384 111616" )"
 
 echo "-- 5. the effort --"
 rigAssert "unset sends nothing"                       "$( rigEffort effort:none unset )"        "[] [] [effort unset, the model's default]"

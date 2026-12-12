@@ -128,7 +128,7 @@ printf '#!/bin/sh\nexec bash "%s" "$@"\n' "$rigTools" > "$rigTmp/tools"
 chmod +x "$rigTmp/tools"
 rigCase vt with
 for rigEmulation in narrow wide ; do
-	printf '%s\n' 'await Magic-Team (Agents)' 'keys 2' 'await Pending Questions' 'keys \eOB' 'await as posted' 'idle 1' 'check post' 'show post' 'keys \x18' 'end end' > "$rigTmp/steps"
+	printf '%s\n' 'await Magic-Team (AgentsContext)' 'keys 2' 'await Pending Questions' 'keys \eOB' 'await as posted' 'idle 1' 'check post' 'show post' 'keys \x18' 'end end' > "$rigTmp/steps"
 	rm -f "$MANAGER_SCREEN_RIG/calls" "$rigTmp/dump.json"
 	rigOut="$( env MANAGER_SCREEN_VT_EMOJI="$rigEmulation" "$rigPython" -I -B "$rigVt" "$rigScreen" run 120 40 "$rigTmp/dump.json" -- \
 		"$rigPython" -I -B "$rigVt" "$rigScreen" inner "$rigTmp/dump.json" -- --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools" < "$rigTmp/steps" 2>&1 )"

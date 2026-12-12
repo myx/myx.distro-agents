@@ -4,7 +4,7 @@
 ## a pipeline started as the drain starts its own, `runner | tee &` under job control, whose `$!` is the tee.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigInclude="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.include"
+rigInclude="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -54,7 +54,7 @@ rigStart(){
 }
 ## The end path as a second process runs it: the library loaded afresh, on the rig's queue.
 rigEndFromAnother(){
-	MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; retestStore="$2" ; AgentsToolsRetestDrainEnd' rig "$rigInclude" "$retestStore"
+	MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; retestStore="$2" ; AgentsToolsRetestQueueDrainEnd' rig "$rigInclude" "$retestStore"
 }
 
 echo "-- the rig's own premise: \$! of the pipeline is not its group --"
@@ -64,11 +64,11 @@ rigAssert "the pipeline's last member is not the group's leader" "$( [ "$rigRunP
 rigAssert "the group holds both members before the end" "$( rigMembers "$rigRunGroup" )" 2
 
 echo "-- the record names the run's group --"
-if type AgentsToolsRetestRunRecord > /dev/null 2>&1 ; then
-	AgentsToolsRetestRunRecord "$rigRunPid" > "$retestStore/drain.lock/run"
+if type AgentsToolsRetestQueueRunRecord > /dev/null 2>&1 ; then
+	AgentsToolsRetestQueueRunRecord "$rigRunPid" > "$retestStore/drain.lock/run"
 else
 	## the record as the drain wrote it before it had a record writer
-	printf 'pid: %s\nstarted: %s\n' "$rigRunPid" "$( AgentsToolsRetestProcess "$rigRunPid" )" > "$retestStore/drain.lock/run"
+	printf 'pid: %s\nstarted: %s\n' "$rigRunPid" "$( AgentsToolsRetestQueueProcess "$rigRunPid" )" > "$retestStore/drain.lock/run"
 fi
 rigAssert "the recorded number is the group's id" "$( sed -n 's/^pid: //p' "$retestStore/drain.lock/run" )" "$rigRunGroup"
 

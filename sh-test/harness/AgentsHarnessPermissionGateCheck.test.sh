@@ -231,8 +231,8 @@ rigGateCall(){ ## recipient; prints the exit status
 	local gateRc=0
 	## The gate is an in-context helper with no operation: it runs inside the tool's own set-up context.
 	export RIG_GATE_TARGET="$1"
-	printf '%s\n' 'type AgentsToolsContactAssertKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"' \
-		'AgentsToolsContactAssertKnown magic-coordinator --tool email-send --target "$RIG_GATE_TARGET" --message "rig message"' \
+	printf '%s\n' 'type AgentsToolsInternContact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.decl.include"' \
+		'AgentsToolsInternContact magic-coordinator --tool email-send --target "$RIG_GATE_TARGET" --message "rig message"' \
 		| ( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT MDAT_SPAWN_SESSION_ID=rig-session \
 			MMDAPP="$rigScenarioDir/ws" RIG_SCENARIO="$rigScenarioDir" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-execute ) \
 		> "$rigScenarioDir/op.out" 2> "$rigScenarioDir/op.err" || gateRc=$?

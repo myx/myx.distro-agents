@@ -703,8 +703,8 @@ AgentsRunQueueTurn $( AgentsRunNames "$@" )
 ## The run's folder, made at its turn, or already made where the run was queued and went on detached.
 [ -n "$runDir" ] || AgentsRunFolderMake
 ## No test links a rig into source: each finds a guard `ln` first on its PATH. A runner copied alone into a rig cannot reach sh-lib and runs with none.
-if [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include" ] ; then
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include" && AgentsToolsLnGuardMake "$runDir/guard-bin" || {
+if [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" ] ; then
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" && AgentsToolsLnGuardMake "$runDir/guard-bin" || {
 		echo "⛔ ERROR: AgentsRunTests.sh: the guard against a test linking into source could not be made in $runDir/guard-bin, so no test is run without it" >&2 ; exit 1
 	}
 	PATH="$runDir/guard-bin:$PATH"

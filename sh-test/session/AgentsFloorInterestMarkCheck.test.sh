@@ -8,7 +8,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/session/AgentsTools.SessionTranscript.include" ] || rigRefuse "the transcript reply include is not in the package: $rigHere/session/AgentsTools.SessionTranscript.include"
+[ -f "$rigHere/session/AgentsTools.SessionTranscript.decl.include" ] || rigRefuse "the transcript reply include is not in the package: $rigHere/session/AgentsTools.SessionTranscript.decl.include"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsFloorInterestMarkCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -29,9 +29,9 @@ rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/agents/sessions/rig-sess"
 printf 'CRIGCHAN:1700000000.000100\n' > "$rigWs/.local/agents/sessions/rig-sess/session.thread"
 env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID=rig-sess bash -c '
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
-	AgentsTranscriptReplyFloor > /dev/null
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	AgentsToolsSessionTranscriptReplyFloor > /dev/null
 '
 rigAssert "the interest mark for the session's own thread now exists" \
 	"$( [ -f "$rigWs/.local/cache/comms/.interest/slack-CRIGCHAN-1700000000.000100" ] && printf yes || printf no )" "yes"

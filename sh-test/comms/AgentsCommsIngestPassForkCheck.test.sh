@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of the ingest pass's cost on the comms reader (code-craft: no process per pass where the caller's clock or a kept
-## moment answers). AgentsCommsIngestPass in a rig store of fifty channel sources, the ingest itself a stub that records its call and
+## moment answers). AgentsToolsCommsIngestPass in a rig store of fifty channel sources, the ingest itself a stub that records its call and
 ## writes the folder's .ingest.txt, as the real one does; date and stat counted:
 ##   1. a first pass given the caller's epoch ingests the fifty due sources and starts no date
 ##   2. a second pass five seconds on, every source pulled again, ingests none (their TTL has not passed) and asks stat of none
@@ -37,16 +37,16 @@ EOF
 chmod +x "$rigTmp/ingest-stub"
 rigNow="$( date +%s )"
 rigOut="$( MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigForks="$rigForks" rigStore="$rigStore" rigNow="$rigNow" rigStub="$rigTmp/ingest-stub" bash -c '
-	. "$rigPkg/sh-lib/comms/AgentsTools.CommsIngestPass.include" || exit 1
+	. "$rigPkg/sh-lib/comms/AgentsTools.CommsIngestPass.decl.include" || exit 1
 	BASH="$rigStub"
 	date(){ printf "date\n" >> "$rigForks" ; command date "$@" ; }
 	stat(){ printf "stat\n" >> "$rigForks" ; command stat "$@" ; }
 	count(){ printf "%s=%s " "$1" "$( grep -cx "$1" "$rigForks" )" ; }
-	: > "$rigForks" ; AgentsCommsIngestPass 0 "$rigNow" > /dev/null 2>&1 ; count date ; count ingest ; echo
+	: > "$rigForks" ; AgentsToolsCommsIngestPass 0 "$rigNow" > /dev/null 2>&1 ; count date ; count ingest ; echo
 	sleep 1 ; for s in "$rigStore"/*/.state.txt ; do : >> "$s" ; touch "$s" ; done
-	: > "$rigForks" ; AgentsCommsIngestPass 0 "$(( rigNow + 5 ))" > /dev/null 2>&1 ; count date ; count ingest ; count stat ; echo
-	: > "$rigForks" ; AgentsCommsIngestPass 0 "$(( rigNow + 20 ))" > /dev/null 2>&1 ; count date ; count ingest ; count stat ; echo
-	. "$rigPkg/sh-lib/member/AgentsTools.SourceTtl.include" ; printf "ttl=%s/%s\n" "$( AgentsToolsSourceTtlOf slack:C0X )" "$( AgentsToolsSourceTtlOf mentions:x )"
+	: > "$rigForks" ; AgentsToolsCommsIngestPass 0 "$(( rigNow + 5 ))" > /dev/null 2>&1 ; count date ; count ingest ; count stat ; echo
+	: > "$rigForks" ; AgentsToolsCommsIngestPass 0 "$(( rigNow + 20 ))" > /dev/null 2>&1 ; count date ; count ingest ; count stat ; echo
+	. "$rigPkg/sh-lib/member/AgentsTools.SourceTtl.decl.include" ; printf "ttl=%s/%s\n" "$( AgentsToolsSourceTtlOf slack:C0X )" "$( AgentsToolsSourceTtlOf mentions:x )"
 ' 2> /dev/null )"
 rigLine(){ printf '%s\n' "$rigOut" | sed -n "${1}p" ; }
 

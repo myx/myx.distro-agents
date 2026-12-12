@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## RED SCENE for item 9 of the session-delivery epic: the thread lookup reads the spawned-sessions registry, and a
 ## thread no row of it carries still has to find the session that keeps it.
-## AgentsToolsSessionChatThreadSessions (sh-lib/session/AgentsTools.SessionChatCopies.include:39) answers from the
+## AgentsToolsSessionChatCopiesThreadSessions (sh-lib/session/AgentsTools.SessionChatCopies.decl.include:39) answers from the
 ## registry's tenth column alone. A session whose record carries no `session-thread:` header leaves that column `-`,
 ## and the send into its thread then finds no session at all: magic-coordinator measured 622 of 1551 store threads in
 ## that state on 2026-12-03 11:44 +0200.
@@ -20,8 +20,8 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPkg/sh-lib/session/AgentsTools.SessionChatCopies.include" ] || rigRefuse "the session chat copies include is not at the origin"
-[ -f "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" ] || rigRefuse "the registry include is not at the origin"
+[ -f "$rigPkg/sh-lib/session/AgentsTools.SessionChatCopies.decl.include" ] || rigRefuse "the session chat copies include is not at the origin"
+[ -f "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" ] || rigRefuse "the registry include is not at the origin"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionChatThreadStoreFallbackCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -60,13 +60,13 @@ mkdir -p "$rigWs/.local/agents/spawned/rig-store-run"
 rigRun(){ ## the words of a call in a clean shell of the rig
 	env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c "$1" 2>&1
 }
-rigRun '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" || exit 3
+rigRun '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" || exit 3
 AgentsToolsRegistrySpawnedSessionsRebuild' > "$rigTmp/rebuild.out" || rigRefuse "the registry could not be rebuilt: $( cat "$rigTmp/rebuild.out" )"
 [ -s "$rigWs/.local/agents/spawned-sessions.registry" ] || rigRefuse "the rebuilt registry is empty, so no row could carry a thread"
 rigLookup(){ ## conversation:thread, the sending session (may be empty) -- the answer, and its status
 	env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c \
-		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.include" || exit 3
-AgentsToolsSessionChatThreadSessions "$1" "$2" ; printf "rc=%s\n" "$?"' _ "$1" "${2:-}" 2>&1
+		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.decl.include" || exit 3
+AgentsToolsSessionChatCopiesThreadSessions "$1" "$2" ; printf "rc=%s\n" "$?"' _ "$1" "${2:-}" 2>&1
 }
 
 rigFails=0 rigPasses=0

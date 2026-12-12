@@ -5,7 +5,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-for rigSpawn in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.SpawnSandbox.include ; do break ; done
+for rigSpawn in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.SpawnSandbox.decl.include ; do break ; done
 rigMember="rig-member"
 [ -f "$rigSpawn" ] || { echo "⛔ ERROR: the spawn include is not at the origin this workspace resolves: $rigSpawn -- refusing to report a result" >&2 ; exit 1 ; }
 [ -x "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: the team tooling is not at the origin this workspace resolves: DistroAgentsTools.fn.sh -- refusing to report a result" >&2 ; exit 1 ; }
@@ -60,8 +60,8 @@ rigDefaults(){ ## the default sources of a plain Wait in the children workspace
 		MDLT_ORIGIN="$MDLT_ORIGIN" RIG_TMP="$rigTmp" MDAT_SESSION_THREAD="$rigParentThread" MDAT_SPAWN_SESSION_ID="$rigParent" \
 		"${BASH:-bash}" -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
-			. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include
-			AgentsToolsWaitDefaultSources
+			. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include
+			AgentsToolsMemberWaitSourcesDefault
 		' 2> /dev/null
 }
 
@@ -74,7 +74,7 @@ rigChildRecord rigchild0004 rig-kid-session-4 CRIGKID04:200.000004 spawn-started
 rigChildRun rigchild0001
 rigChildRun rigchild0001b
 rigChildRun rigchild0002
-( . "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.ChildrenIndex.include ; . "$rigSpawn" ; AgentsToolsChildrenIndexRepair "$rigTmp/kids/ws" ) > /dev/null 2>&1 \
+( . "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.ChildrenIndex.decl.include ; . "$rigSpawn" ; AgentsToolsChildrenIndex "$rigTmp/kids/ws" ) > /dev/null 2>&1 \
 	|| { echo "⛔ ERROR: the rig could not list the children it made -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "the parent's index lists one record a line"  "$( wc -l < "$rigTmp/kids/ws/.local/agents/children/$rigParent" | LC_ALL=C tr -d ' ' )" 5
 rigAssert "a plain Wait watches the session and each running child once" "$( rigDefaults )" \

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on a member's own send into the event-track channel (S11.1 remainder, sketch 12.2): it goes
-## through the channel's outbox rules (AgentsTools.EventTrackSend.include) without being rewritten as a tracking post.
+## through the channel's outbox rules (AgentsTools.EventTrackSend.decl.include) without being rewritten as a tracking post.
 ## Held: what is queued for the channel is posted first, in its order, and the member's message after it; the two
 ## messages are no closer than the 7 s window; the moment of the member's post is noted, so the next post of the channel
 ## waits its window from it; a send into any other channel notes nothing. A Slack-shaped fake curl
@@ -58,8 +58,8 @@ rigPosts(){ ## -> the chat.postMessage lines of the log, "<second>\t<text>"
 rigQueue="$rigWs/.local/agents/event-track-send/CRIGTRACK"
 mkdir -p "$rigTmp/src" && : > "$rigTmp/src/lines" && printf 'what=rig-queued-notice\0' > "$rigTmp/src/fields"
 MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.include"
-	queue="$( AgentsToolsEventTrackSendDir CRIGTRACK )" && AgentsToolsEventTrackSendAppend "$queue" keeper-myx notice "" event-track CRIGTRACK "" "$1/fields" "$1/lines"' rig "$rigTmp/src" > /dev/null \
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.decl.include"
+	queue="$( AgentsToolsEventTrackSend CRIGTRACK )" && AgentsToolsEventTrackSendAppend "$queue" keeper-myx notice "" event-track CRIGTRACK "" "$1/fields" "$1/lines"' rig "$rigTmp/src" > /dev/null \
 	|| rigRefuse "the rig could not queue a post"
 rigAssert "control: one post waits in the outbox, nothing was sent" "$( find "$rigQueue" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | awk 'END { print NR + 0 ; }' ):$( rigPosts | awk 'END { print NR + 0 ; }' )" "1:0"
 

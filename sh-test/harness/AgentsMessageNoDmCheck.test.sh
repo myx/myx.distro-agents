@@ -6,7 +6,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
-rigMessages="$rigPackage/sh-lib/harness/AgentsHarnessMessages.include"
+rigMessages="$rigPackage/sh-lib/harness/AgentsHarnessMessages.decl.include"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigMessages" ] || rigRefuse "the harness messages file is not in the package: $rigMessages"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -28,7 +28,7 @@ STUB
 chmod +x "$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## The messages include sources the session-pause include from the origin at load, so the stub origin carries a copy of it.
 mkdir -p "$rigTmp/origin/myx/myx.distro-agents/sh-lib/session" || exit 1
-cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/session/" || exit 1
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/session/" || exit 1
 rigSend(){ ## no-inbox (true or empty), result name
 	: > "$rigTmp/calls"
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigTmp/origin" RIG_CALLS="$rigTmp/calls" RIG_SRC="$rigMessages" RIG_NOINBOX="$1" RIG_SCRATCH="$rigTmp/scratch" \

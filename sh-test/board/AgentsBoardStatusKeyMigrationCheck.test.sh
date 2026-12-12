@@ -76,9 +76,9 @@ rigAssert "the second run carries nothing and removes nothing" \
 	"$( printf '%s' "$rigSecond" | LC_ALL=C tr '\n' ' ' )" "read 3 carrying 0 removed 0 left 0"
 
 echo "-- 3. no code reads a board item's status as a run's state --"
-rigBoardHousekeeping="$rigPackage/sh-lib/board/AgentsTools.BoardHousekeeping.include"
-rigControlDeath="$rigPackage/sh-lib/session/AgentsTools.SessionControlDeath.include"
-rigClose="$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
+rigBoardHousekeeping="$rigPackage/sh-lib/board/AgentsTools.BoardHousekeeping.decl.include"
+rigControlDeath="$rigPackage/sh-lib/session/AgentsTools.SessionControlDeath.decl.include"
+rigClose="$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 rigAssert "the housekeeping no longer tests a board item's status" \
 	"$( grep -c 'itemPath" status )" = dispatch-started' "$rigBoardHousekeeping" )" 0
 rigAssert "the death close no longer tests a board item's status" \

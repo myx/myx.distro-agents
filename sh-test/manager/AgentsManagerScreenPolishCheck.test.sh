@@ -106,7 +106,7 @@ wait list 30
 turn
 show sessionsShown
 RIGSCRIPT
-[ "$( rigScreenHolds rootShown 'Magic-Team (Agents)' )" -ge 1 ] 2> /dev/null || rigRefuse "the root list was never drawn, so nothing below would be measured: $( printf '%s\n' "$rigOut" | LC_ALL=C grep -m2 -e DRIVER-FAILED -e Traceback -e Error )"
+[ "$( rigScreenHolds rootShown 'Magic-Team (AgentsContext)' )" -ge 1 ] 2> /dev/null || rigRefuse "the root list was never drawn, so nothing below would be measured: $( printf '%s\n' "$rigOut" | LC_ALL=C grep -m2 -e DRIVER-FAILED -e Traceback -e Error )"
 rigAssert "Launchpad is named, and not Launch / Spawn" "$( rigScreenHolds sessionsShown 'Launchpad' | awk '{ print ( $1 >= 1 ) ? "named" : "unnamed" ; }' ):$( rigScreenHolds sessionsShown 'Launch / Spawn' )" "named:0"
 rigAssert "the root list names Consoles, and not Consoles (Tools)" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^rootShown|' | grep -c -E ' Consoles  ' ):$( rigScreenHolds rootShown 'Consoles (Tools)' )" "1:0"
 rigAssert "the menu names neither old name"                   "$( rigScreenHolds menu 'Launch / Spawn' ):$( rigScreenHolds menu 'Consoles (Tools)' )" "0:0"
@@ -223,10 +223,10 @@ below = [ i for i, row in enumerate(rows) if row.startswith(sys.argv[2]) ]
 if not above or not below : print("no-such-rows")
 else : print("spaced" if below[0] == above[0] + 2 and rows[ above[0] + 1 ] == "-" else "|".join( rows[ above[0] : below[0] + 1 ] ))' "$1" "$2"
 }
-## No team data is configured in this rig, so Team Data is not shown. The roots fall in five groups: Dashboard and Pending Questions, Magic-Team (Agents), Locations and Consoles, Settings, Configuration and Optional Features, Manuals.
+## No team data is configured in this rig, so Team Data is not shown. The roots fall in five groups: Dashboard and Pending Questions, Magic-Team (AgentsContext), Locations and Consoles, Settings, Configuration and Optional Features, Manuals.
 rigAssert "control: Team Data is not shown, no team data being configured" "$( printf '%s\n' "$rigRootRows" | LC_ALL=C tr '|' '\n' | grep -c '^Team Data' )" 0
-rigAssert "a spacer between Pending Questions and Magic-Team (Agents)" "$( rigSpaceAfter 'Pending' 'Magic-Team' )" spaced
-rigAssert "a spacer between Magic-Team (Agents) and Locations"  "$( rigSpaceAfter 'Magic-Team' 'Locations' )" spaced
+rigAssert "a spacer between Pending Questions and Magic-Team (AgentsContext)" "$( rigSpaceAfter 'Pending' 'Magic-Team' )" spaced
+rigAssert "a spacer between Magic-Team (AgentsContext) and Locations"  "$( rigSpaceAfter 'Magic-Team' 'Locations' )" spaced
 rigAssert "a spacer between This Machine and Settings"            "$( rigSpaceAfter 'This Machine' 'Settings' )" spaced
 rigAssert "a spacer between Optional Features and Manuals, and none between Configuration and Optional Features" "$( rigSpaceAfter 'Optional Features' 'Manuals' ) $( printf '%s\n' "$rigRootRows" | LC_ALL=C tr '|' '\n' | LC_ALL=C grep -A 1 -x 'Configuration' | tail -1 )" "spaced Optional Features"
 rigAssert "and no other spacer at the root"                    "$( printf '%s\n' "$rigRootRows" | LC_ALL=C tr '|' '\n' | grep -c -x -- '-' )" 4

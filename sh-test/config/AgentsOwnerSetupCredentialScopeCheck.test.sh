@@ -67,7 +67,7 @@ SH
 printf '# a rig source scan: no project\nreturn 0\n' > "$rigSourceStub/sh-lib/source-prepare/ScanSourceProjects.include"
 
 ## myx.common's own stub: the workspace-integrations step resolves its MCP server, its home
-## setup and its JSON escaper under this exact tarball shape (AgentsTools.Install.include),
+## setup and its JSON escaper under this exact tarball shape (AgentsTools.Install.decl.include),
 ## and refuses the whole step with any of the three missing -- documented as stubbed above,
 ## but built where MDLT_ORIGIN (rigToolOrigin here, never a per-workspace .local/myx) actually
 ## resolves it, not where a workspace's own symlinked myx.common would have to sit instead.
@@ -166,7 +166,7 @@ rigSelect(){ ## scope, key -- what the tooling's reader answers
 }
 rigHolder(){ ## workspace, preset spec -- what the spawn path records as the credential's holder
 	( cd "$1" && env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$1" MDLT_ORIGIN="$rigToolOrigin" MDSC_CMD=rig-check \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" && AgentsToolsPresetCredentialHolder "$MMDAPP" "$1"' rig "$2" ) 2> /dev/null
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" && AgentsToolsPresetCredentialHolder "$MMDAPP" "$1"' rig "$2" ) 2> /dev/null
 }
 
 ## The rig's own secrets: made here, never read from anywhere, and never printed by

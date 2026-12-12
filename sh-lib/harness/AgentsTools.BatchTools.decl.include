@@ -1,0 +1,332 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.BatchTools.decl.include -- BatchTools (F7.8 of the refactorings epic): one tool call that calls several
+## tools and returns their results in call order. Sourced, never run; functions only.
+##
+## Two servers serve it, each handing in its own way to make one call, by the name of a function that takes the
+## tool, the file holding its arguments and the call's number, prints the call's result and returns non-zero where
+## the result marks an error: the harness (AgentsUniversalHarness.sh) makes each a served call of its own, and the
+## MCP server (AgentsTools.InternMcpRequest.decl.include) a request of its own. So a call is any tool that server serves,
+## and runs exactly as it would on its own, through the same code of that server. A batch adds nothing to a call.
+##
+## A call is a process of its own, the leader of a group of its own, and keeps its own timeout: the batch has none.
+## Its entry is its reply as the one reply layer finishes it in a batch (MDAT_REPLY_IN_BATCH,
+## AgentsTools.SessionTranscript.decl.include): kept in a file over the F2.4 threshold, with no date of its own, since
+## the batch's reply carries the one date.
+##
+
+agentsBatchModes="sequence-stop-on-error sequence-all-through parallel-concurrent parallel-all-any-match parallel-all-through"
+
+## One argument of the batch: decoded, or as its own source bytes with raw, or its child key names with keys; empty where it is absent.
+AgentsToolsBatchTools(){ ## raw arguments, dot path, raw or keys (optional)
+	printf '%s\n' "$1" | LC_ALL=C awk -v path="$2" -v optional=1 ${3:+-v mode=$3} -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null
+}
+
+## The calls as one document {"calls":[{"tool":..,"arguments":..}, ..]} (a string-held list, one call object, `name` for `tool`, flat arguments read), nothing printed where unreadable.
+## With a call number as the second word: the key names of that call as it was sent, one a line, and nothing else.
+AgentsToolsBatchToolsCalls(){ ## raw arguments, call number (optional)
+	local callsRaw callsText callsDoc callsCount callsKeys callsAt=0 callsKey callsTool callsArgs callsHas callsFlat callsStray callsOut="" callsValue
+	callsRaw="$( AgentsToolsBatchTools "$1" calls raw )"
+	case "$callsRaw" in
+		'"'*) callsText="$( AgentsToolsBatchTools "$1" calls )" ; callsText="${callsText#"${callsText%%[![:space:]]*}"}" ;;
+		*) callsText="$callsRaw" ;;
+	esac
+	case "$callsText" in
+		'{'*) callsText="[$callsText]" ;;
+		'['*) ;;
+		*) return 0 ;;
+	esac
+	callsDoc="{\"calls\":$callsText}"
+	[ -z "${2:-}" ] || { AgentsToolsBatchTools "$callsDoc" "calls.$(( $2 - 1 ))" keys ; return 0 ; }
+	## A list whose calls hold only tool, arguments and description is the document already.
+	case "$callsRaw" in
+		'['*) callsKeys="$( printf '%s\n' "$callsDoc" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsBatchCallKeys.awk" 2> /dev/null )" || { printf '%s' "$1" ; return 0 ; }
+			[ -n "$callsKeys" ] || { printf '%s' "$1" ; return 0 ; }
+		;;
+	esac
+	callsCount="$( AgentsToolsBatchTools "$callsDoc" calls.__count )"
+	case "$callsCount" in ''|*[!0-9]*|0) return 0 ;; esac
+	while [ "$callsAt" -lt "$callsCount" ] ; do
+		callsTool="$( AgentsToolsBatchTools "$callsDoc" "calls.$callsAt.tool" )"
+		[ -n "$callsTool" ] || callsTool="$( AgentsToolsBatchTools "$callsDoc" "calls.$callsAt.name" )"
+		callsHas=no ; callsFlat="" ; callsStray=""
+		while IFS= read -r callsKey ; do
+			case "$callsKey" in
+				'') ;;
+				tool|name|description) ;;
+				arguments) callsHas=yes ;;
+				*)
+					callsValue="$( AgentsToolsBatchTools "$callsDoc" "calls.$callsAt.$callsKey" raw )"
+					if [ -n "$callsValue" ] ; then callsFlat="$callsFlat${callsFlat:+,}\"$callsKey\":$callsValue" ; else callsStray="$callsStray,\"$callsKey\":0" ; fi
+				;;
+			esac
+		done <<EOF
+$( AgentsToolsBatchTools "$callsDoc" "calls.$callsAt" keys )
+EOF
+		if [ "$callsHas" = yes ] ; then
+			callsArgs="$( AgentsToolsBatchTools "$callsDoc" "calls.$callsAt.arguments" raw )"
+			[ -n "$callsArgs" ] || callsArgs="{}"
+			## Two readings: the other keys are named, and the batch is refused by the first of them.
+			[ -z "$callsFlat" ] || callsStray="$callsStray,${callsFlat%%\":*}\":0"
+		else
+			callsArgs="{$callsFlat}"
+		fi
+		callsOut="$callsOut${callsOut:+,}{\"tool\":\"$( printf '%s' "$callsTool" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )\",\"arguments\":$callsArgs$callsStray}"
+		callsAt=$(( callsAt + 1 ))
+	done
+	printf '{"calls":[%s]}' "$callsOut"
+}
+
+## Starts one call, in a group of its own; its result in <n>.out, its status in <n>.rc once it has ended, and the second it
+## started in <n>.started, so the call is timed whole by the engine and never by the call's own report.
+AgentsToolsBatchToolsStart(){ ## runner, folder, call number
+	local startMonitor="$-" startTool=""
+	IFS= read -r startTool < "$2/$3.tool" || :
+	set -m
+	( "$1" "$startTool" "$2/$3.args" "$3" > "$2/$3.out" 2> /dev/null < /dev/null ; printf '%s\n' "$?" > "$2/$3.rc.part" && mv -f "$2/$3.rc.part" "$2/$3.rc" ) &
+	printf '%s\n' "$!" > "$2/$3.pid"
+	case "$startMonitor" in *m*) ;; *) set +m ;; esac
+	printf '%s\n' "$( date +%s )" > "$2/$3.started" 2> /dev/null || :
+}
+
+## The span one ended call took, in <n>.whole (ms): its start, read once when it ended.
+AgentsToolsBatchToolsWhole(){ ## folder, call number
+	local wholeStart=""
+	{ IFS= read -r wholeStart < "$1/$2.started" ; } 2> /dev/null || wholeStart=""
+	case "$wholeStart" in ''|*[!0-9]*) return 0 ;; esac
+	[ -f "$1/$2.whole" ] || printf '%s\n' "$(( ( $( date +%s ) - wholeStart ) * 1000 ))" > "$1/$2.whole" 2> /dev/null || :
+}
+
+## A call that has ended: ok, or error where its status is non-zero, a line of its result starts with ERROR, or it
+## starts with NOT-HELD.
+AgentsToolsBatchToolsStatus(){ ## folder, call number
+	local statusRc=1
+	IFS= read -r statusRc < "$1/$2.rc" 2> /dev/null || statusRc=1
+	[ "$statusRc" = 0 ] || { printf error ; return 0 ; }
+	awk 'NR == 1 && /^NOT-HELD:/ { bad = 1 ; } /^ERROR[: ]/ { bad = 1 ; } END { printf "%s", ( bad ? "error" : "ok" ) ; }' "$1/$2.out" 2> /dev/null
+}
+
+## Ends a call still running, as TaskStop ends a job: TERM at once to it and to every process it started, as the
+## process list stands at this moment, each kept with when it began; KILL two seconds later only to those that are
+## still the processes they were, by the one reading a process is kept by (AgentsToolsRunProcessesBegan). Its
+## leader is this shell's own child, not yet waited for, so that number is still that process.
+AgentsToolsBatchToolsCancel(){ ## folder, call number
+	local cancelPid="" cancelLeft=20 cancelTree cancelKept cancelStill
+	IFS= read -r cancelPid < "$1/$2.pid" 2> /dev/null || return 0
+	[ ! -f "$1/$2.rc" ] || return 0
+	: > "$1/$2.cancelled"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+	cancelTree="$( ps -A -o pid= -o ppid= 2> /dev/null | awk -v root="$cancelPid" '
+		{ under[$2] = under[$2] " " $1 ; }
+		END { queue = root ; while ( queue != "" ) { count = split( queue, now, " " ) ; queue = "" ; for ( at = 1 ; at <= count ; at++ ) { print now[at] ; queue = queue under[now[at]] ; } ; } ; }' )"
+	cancelKept="$( printf '%s\n' $cancelTree | AgentsToolsRunProcessesBegan 2> /dev/null )"
+	kill -TERM $cancelTree 2> /dev/null
+	while [ "$cancelLeft" -gt 0 ] && [ ! -f "$1/$2.rc" ] ; do sleep 0.1 ; cancelLeft=$(( cancelLeft - 1 )) ; done
+	[ -n "$cancelKept" ] || return 0
+	cancelStill="$( { printf '%s\n' "$cancelKept" ; printf '%s\n' "$cancelKept" | awk '{ print $1 ; }' | AgentsToolsRunProcessesBegan 2> /dev/null ; } | LC_ALL=C sort | LC_ALL=C uniq -d | awk '{ print $1 ; }' )"
+	[ -z "$cancelStill" ] || kill -KILL $cancelStill 2> /dev/null
+	return 0
+}
+
+## The batch: refused, with nothing run, for a mode none of the five, no call, a call with no tool, or a tool the server
+## does not serve (the served test, by name, as the second function given: rc 0 serves it); else every call by its
+## mode, and the result as text or, with format json, as one JSON object. The calls are read as AgentsToolsBatchToolsCalls reads them.
+AgentsToolsBatchToolsRun(){ ## runner, served test, raw arguments, the function that lists the served tools one a line (optional)
+	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
+	type AgentsHarnessContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.decl.include"
+	local batchRunner="$1" batchServes="$2" batchArgs="$3" batchLister="${4:-}" batchMode batchWorkers batchFormat batchCount batchAt batchTool batchGot
+	local batchDir batchRunning batchStarted batchNext batchStatus batchOk=0 batchFound="" batchLine batchPid="" batchRunAt batchKeys batchMachList batchWhole batchRan batchMach
+	batchMode="$( AgentsToolsBatchTools "$batchArgs" mode )"
+	## No mode is auto: every call that only reads (Read, Grep, Glob, a Bash command that is a pure read) runs at once, and any batch
+	## holding one call that may write runs one call after another, every one. A Bash call is a write unless it matches a known read.
+	case "${batchMode:-auto}" in auto) batchMode="" ;; esac
+	[ -z "$batchMode" ] || case " $agentsBatchModes " in
+		*" ${batchMode} "*) ;;
+		*) printf 'ERROR: BatchTools: mode %s is none of: %s -- nothing was run.\n' "${batchMode:-<none>}" "${agentsBatchModes// /, }" ; return 0 ;;
+	esac
+	batchWorkers="$( AgentsToolsBatchTools "$batchArgs" workers )"
+	case "$batchWorkers" in
+		'') batchWorkers=4 ;;
+		*[!0-9]*|0) printf 'ERROR: BatchTools: workers takes a whole number above nought, got: %s -- nothing was run.\n' "$batchWorkers" ; return 0 ;;
+	esac
+	batchFormat="$( AgentsToolsBatchTools "$batchArgs" format )"
+	case "$batchFormat" in
+		''|text|json) ;;
+		*) printf 'ERROR: BatchTools: format takes text or json, got: %s -- nothing was run.\n' "$batchFormat" ; return 0 ;;
+	esac
+	batchArgs="$( AgentsToolsBatchToolsCalls "$batchArgs" )"
+	batchCount="$( AgentsToolsBatchTools "$batchArgs" calls.__count )"
+	case "$batchCount" in
+		''|*[!0-9]*|0)
+			## What came in place of the list, read from the arguments as they were sent.
+			batchGot="$( AgentsToolsBatchTools "$3" calls raw )"
+			case "$batchGot" in
+				'')
+					## What was sent is shown, both ends of it: with no word of it a broken argument cannot be told from a broken read.
+					batchGot="${3//$'\n'/ }"
+					[ "${#batchGot}" -le 240 ] || batchGot="${batchGot:0:120} ... ${batchGot:${#batchGot}-120}"
+					batchGot="no \"calls\" key, or arguments that are not one JSON object (${#3} characters: $batchGot)"
+				;;
+				null) batchGot='calls as null' ;;
+				true|false) batchGot="calls as the boolean $batchGot" ;;
+				'"'*)
+					batchGot="$( AgentsToolsBatchTools "$3" calls )" ; batchGot="${batchGot//$'\n'/ }"
+					[ "${#batchGot}" -le 80 ] || batchGot="${batchGot:0:80}..."
+					batchGot="calls as a string that holds no list of calls: \"$batchGot\""
+				;;
+				'['*) case "${batchGot//[[:space:]]/}" in '[]') batchGot='calls as an empty list' ;; *) batchGot='calls as a list that cannot be read as calls' ;; esac ;;
+				'{'*) batchGot='calls as an object that cannot be read as a call' ;;
+				*) batchGot="calls as a value that is no list: ${batchGot:0:40}" ;;
+			esac
+			printf 'ERROR: BatchTools: calls takes a list of one call or more. It received %s. A working batch is {"calls": [{"tool": "Read", "arguments": {"file_path": "/x"}}]} -- nothing was run.\n' "$batchGot" ; return 0
+		;;
+	esac
+	## Every call is checked before any runs.
+	batchAt=0
+	while [ "$batchAt" -lt "$batchCount" ] ; do
+		batchTool="$( AgentsToolsBatchTools "$batchArgs" "calls.$batchAt.tool" )"
+		if [ -z "$batchTool" ] ; then
+			batchKeys="$( AgentsToolsBatchToolsCalls "$3" "$(( batchAt + 1 ))" )" ; batchKeys="${batchKeys//$'\n'/, }"
+			printf 'ERROR: BatchTools: call %s names no tool. It holds %s. The tool goes in "tool", as in {"tool": "Read", "arguments": {"file_path": "/x"}} -- nothing was run.\n' "$(( batchAt + 1 ))" "${batchKeys:+the keys }${batchKeys:-no keys}" ; return 0
+		fi
+		if ! "$batchServes" "$batchTool" ; then
+			type AgentsContextFrontTableHelp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.decl.include" || { printf 'ERROR: BatchTools: call %s names %s, which is no tool this server serves -- nothing was run.\n' "$(( batchAt + 1 ))" "$batchTool" ; return 0 ; }
+			printf 'ERROR: BatchTools: call %s names %s, which is no tool this server serves. %s -- nothing was run.\n' "$(( batchAt + 1 ))" "$batchTool" "$( AgentsContextFrontTableHelp "$batchTool" "$( ${batchLister:-:} )" )" ; return 0
+		fi
+		batchAt=$(( batchAt + 1 ))
+	done
+	## A key beside `arguments` other than `tool` and `description` is refused, named, in one pass over the batch: it has two readings, and a dropped key would hide its cause.
+	batchKeys="$( printf '%s\n' "$batchArgs" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsBatchCallKeys.awk" 2> /dev/null )" || :
+	if [ -n "$batchKeys" ] ; then
+		batchKeys="${batchKeys%%$'\n'*}"
+		printf 'ERROR: BatchTools: call %s has the key %s. A call that has "arguments" takes no other key but "tool" and "description": the tool’s own arguments go inside "arguments" -- nothing was run.\n' "${batchKeys%%$'\t'*}" "${batchKeys#*$'\t'}" ; return 0
+	fi
+	if [ -z "$batchMode" ] ; then
+		local batchAllReads=yes batchCommand=""
+		batchAt=0
+		while [ "$batchAt" -lt "$batchCount" ] ; do
+			case "$( AgentsToolsBatchTools "$batchArgs" "calls.$batchAt.tool" )" in
+				Read|Grep|Glob) ;;
+				Bash)
+					batchCommand="$( AgentsToolsBatchTools "$batchArgs" "calls.$batchAt.arguments.command" )"
+					if ! type AgentsHarnessBashReadOnly > /dev/null 2>&1 || ! AgentsHarnessBashReadOnly "$batchCommand" ; then batchAllReads=no ; fi
+				;;
+				*) batchAllReads=no ;;
+			esac
+			[ "$batchAllReads" = yes ] || break
+			batchAt=$(( batchAt + 1 ))
+		done
+		if [ "$batchAllReads" = yes ] ; then batchMode="parallel-all-through" ; else batchMode="sequence-all-through" ; fi
+	fi
+	mkdir -p "$MMDAPP/.local/agents/scratch" 2> /dev/null && batchDir="$( mktemp -d "$MMDAPP/.local/agents/scratch/AgentsBatchTools.XXXXXX" )" || {
+		printf 'ERROR: BatchTools: no folder in the workspace scratch to run the calls in -- nothing was run.\n' ; return 0
+	}
+	batchAt=1
+	while [ "$batchAt" -le "$batchCount" ] ; do
+		AgentsToolsBatchTools "$batchArgs" "calls.$(( batchAt - 1 )).tool" > "$batchDir/$batchAt.tool"
+		AgentsToolsBatchTools "$batchArgs" "calls.$(( batchAt - 1 )).arguments" raw > "$batchDir/$batchAt.args"
+		[ -s "$batchDir/$batchAt.args" ] || printf '{}\n' > "$batchDir/$batchAt.args"
+		batchAt=$(( batchAt + 1 ))
+	done
+	## The calls are what the batch ran: each call counts once, at its own tooling time, and the batch
+	## itself counts nothing. The engine times each call whole (AgentsToolsBatchToolsStart, AgentsToolsBatchToolsWhole) and the call keeps
+	## what it itself ran (<n>.ran, AgentsHarnessBatchCall), so the two are taken apart here, one reading a call. The list goes
+	## to the record (AgentsHarnessContextToolMeta) through the run's scratch, and a call that left no span leaves no value.
+	export MDAT_REPLY_IN_BATCH=1
+	case "$batchMode" in
+		sequence-*)
+			batchAt=1
+			while [ "$batchAt" -le "$batchCount" ] ; do
+				AgentsToolsBatchToolsStart "$batchRunner" "$batchDir" "$batchAt"
+				wait "$( < "$batchDir/$batchAt.pid" )" 2> /dev/null
+				AgentsToolsBatchToolsWhole "$batchDir" "$batchAt"
+				[ "$batchMode" = sequence-all-through ] || [ "$( AgentsToolsBatchToolsStatus "$batchDir" "$batchAt" )" = ok ] || break
+				batchAt=$(( batchAt + 1 ))
+			done
+		;;
+		*)
+			## A pool: parallel-concurrent keeps at most `workers` calls running, the other two start every call at once.
+			[ "$batchMode" = parallel-concurrent ] || batchWorkers="$batchCount"
+			batchNext=1 batchStarted=""
+			while : ; do
+				batchRunning=0
+				for batchAt in $batchStarted ; do
+					[ ! -f "$batchDir/$batchAt.rc" ] || { AgentsToolsBatchToolsWhole "$batchDir" "$batchAt" ; continue ; }
+					## A call with no process and no status never ends on its own: its fork failed (the process limit), or it was killed
+					## before it wrote its status, which it writes before it exits. It ends here as an error, so the pool does not wait for ever.
+					batchPid="" ; IFS= read -r batchPid < "$batchDir/$batchAt.pid" 2> /dev/null || batchPid=""
+					if [ -z "$batchPid" ] || ! kill -0 "$batchPid" 2> /dev/null ; then
+						if [ ! -f "$batchDir/$batchAt.rc" ] ; then
+							printf 'ERROR: BatchTools: call %s has no process and no status: it could not be started (fork failed) or it was ended before it finished -- nothing is known of its result.\n' "$batchAt" >> "$batchDir/$batchAt.out"
+							printf '1\n' > "$batchDir/$batchAt.rc"
+						fi
+						continue
+					fi
+					batchRunning=$(( batchRunning + 1 ))
+				done
+				if [ "$batchMode" = parallel-all-any-match ] ; then
+					for batchAt in $batchStarted ; do
+						[ -f "$batchDir/$batchAt.rc" ] && [ "$( AgentsToolsBatchToolsStatus "$batchDir" "$batchAt" )" = ok ] && { batchFound="$batchAt" ; break ; }
+					done
+					[ -z "$batchFound" ] || break
+				fi
+				while [ "$batchNext" -le "$batchCount" ] && [ "$batchRunning" -lt "$batchWorkers" ] ; do
+					AgentsToolsBatchToolsStart "$batchRunner" "$batchDir" "$batchNext"
+					batchStarted="$batchStarted $batchNext" ; batchNext=$(( batchNext + 1 )) ; batchRunning=$(( batchRunning + 1 ))
+				done
+				[ "$batchRunning" -gt 0 ] || break
+				sleep 0.1
+			done
+			[ -z "$batchFound" ] || for batchAt in $batchStarted ; do AgentsToolsBatchToolsCancel "$batchDir" "$batchAt" ; done
+		;;
+	esac
+	wait 2> /dev/null
+	batchMachList="" batchWhole="" batchRan=""
+	batchAt=1
+	while [ "$batchAt" -le "$batchCount" ] ; do
+		batchWhole="" ; { IFS= read -r batchWhole < "$batchDir/$batchAt.whole" ; } 2> /dev/null || batchWhole=""
+		batchRan=0 ; { IFS= read -r batchRan < "$batchDir/$batchAt.ran" ; } 2> /dev/null || batchRan=0
+		case "$batchWhole" in
+			''|*[!0-9]*) ;;
+			*)
+				case "$batchRan" in ''|*[!0-9]*) batchRan=0 ;; esac
+				batchMach=$(( batchWhole - batchRan )) ; [ "$batchMach" -ge 0 ] || batchMach=0
+				batchMachList="$batchMachList${batchMachList:+,}$batchMach"
+			;;
+		esac
+		batchAt=$(( batchAt + 1 ))
+	done
+	[ -z "${harnessScratch:-}" ] || printf '%s\n' "$batchMachList" > "$harnessScratch/tool.calls.ms" 2> /dev/null || :
+	unset MDAT_REPLY_IN_BATCH
+	## The entries, in call order, whatever order the calls ended in.
+	[ "$batchFormat" != json ] || printf '{"mode":"%s","entries":[' "$batchMode"
+	batchAt=1
+	while [ "$batchAt" -le "$batchCount" ] ; do
+		IFS= read -r batchTool < "$batchDir/$batchAt.tool" || :
+		if [ -e "$batchDir/$batchAt.cancelled" ] ; then batchStatus=cancelled
+		elif [ ! -f "$batchDir/$batchAt.rc" ] ; then batchStatus=skipped
+		else batchStatus="$( AgentsToolsBatchToolsStatus "$batchDir" "$batchAt" )"
+		fi
+		[ "$batchStatus" != ok ] || batchOk=$(( batchOk + 1 ))
+		if [ "$batchFormat" = json ] ; then
+			[ "$batchAt" -eq 1 ] || printf ','
+			batchLine=""
+			[ "$batchStatus" != ok ] && [ "$batchStatus" != error ] || batchLine="$( < "$batchDir/$batchAt.out" )"
+			printf '{"tool":"%s","status":"%s","result":"%s"}' "$( printf '%s' "$batchTool" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" "$batchStatus" \
+				"$( printf '%s' "$batchLine" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
+		else
+			printf 'BATCH-ENTRY: %s %s %s\n' "$batchAt" "$batchTool" "$batchStatus"
+			case "$batchStatus" in ok|error) batchLine="$( < "$batchDir/$batchAt.out" )" ; [ -z "$batchLine" ] || printf '%s\n' "$batchLine" ;; esac
+		fi
+		batchAt=$(( batchAt + 1 ))
+	done
+	if [ "$batchFormat" = json ] ; then
+		printf ']}\n'
+	else
+		printf 'BATCH-RESULT: %s %s/%s\n' "$batchMode" "$batchOk" "$batchCount"
+	fi
+	rm -rf -- "$batchDir"
+	return 0
+}

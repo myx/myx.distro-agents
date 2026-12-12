@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## ^^^ for syntax checking in the editor only
 ##
-## Behavioural check on the spawn store's retention (AgentsSpawnedRetentionPrune, sh-lib/session/AgentsTools.SessionStore.Write.include).
+## Behavioural check on the spawn store's retention (AgentsSpawnedRetentionPrune, sh-lib/session/AgentsTools.SessionStore.Write.decl.include).
 ## The rows it reads are the spawned-sessions registry's agents view, one row a spawn: the folder in its first column, the status in its sixth,
 ## the live word in its twelfth. Held here, on a rig store of its own:
 ##   1. a folder whose every row is settled and whose last write is past the cut-off goes
@@ -82,8 +82,8 @@ rigAged(){ ## folder, when
 rigPrune(){ ## days, rows
 	( cd "$rigTmp" && MMDAPP="$rigStore" MDAT_DATA_ROOT="$rigBoard" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash -c '. "$1" ; . "$2" ; AgentsSpawnedRetentionPrune "$3" 20' rig \
-			"$rigHere/session/AgentsTools.SessionStore.Write.include" \
-			"$rigHere/session/AgentsTools.SessionStore.Paths.include" "$1" <<< "$2" 2> /dev/null )
+			"$rigHere/session/AgentsTools.SessionStore.Write.decl.include" \
+			"$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" "$1" <<< "$2" 2> /dev/null )
 }
 rigHere2(){ ## folder
 	[ -e "$rigStore/.local/agents/spawned/$1" ] && printf here || printf gone
@@ -91,8 +91,8 @@ rigHere2(){ ## folder
 ## What a folder's marker reads: `absent`, `held` or `missing`, from the reader the prune itself calls.
 rigHoldWord(){ ## folder
 	( cd "$rigTmp" && MMDAPP="$rigStore" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash -c '. "$1" ; AgentsToolsUndoHoldState "$2/undo.hold"' rig \
-			"$rigHere/undo/AgentsTools.UndoHold.include" "$rigStore/.local/agents/spawned/$1" 2> /dev/null )
+		bash -c '. "$1" ; AgentsToolsUndoHold "$2/undo.hold"' rig \
+			"$rigHere/undo/AgentsTools.UndoHold.decl.include" "$rigStore/.local/agents/spawned/$1" 2> /dev/null )
 }
 
 ## The store: seven folders, each a record of its own.
@@ -108,7 +108,7 @@ rigRecord open-item spawn-succeeded ; rigAged open-item 202001010000
 rigRecord closed-item spawn-succeeded ; rigAged closed-item 202001010000
 ## The last write of one is now, though everything in it says 2020.
 printf 'work still being written\n' > "$rigStore/.local/agents/spawned/written-inside/output/late.txt"
-## A record is written as AgentsTools.OpUndoRecord.include writes it: `<key>: <value>` lines and no fence.
+## A record is written as AgentsTools.OpUndoRecord.exec.include writes it: `<key>: <value>` lines and no fence.
 ## The reader stops at the first line equal to `---`, so a fenced record reads as no state at all.
 rigUndoRecord(){ ## record id, state
 	mkdir -p "$rigStore/.local/agents/sessions/undo-session/undo/$1" || rigRefuse "a record of the probe store could not be made"
@@ -175,17 +175,17 @@ rigAssert "the folder of a run naming an open board item stays" "$( rigHere2 ope
 rigAssert "the folder of a run naming a closed board item goes" "$( rigHere2 closed-item )" "gone"
 
 echo "-- 6. the pass feeds the prune the registry rows, not a filtered view --"
-rigCaller="$( for rigFile in "$rigPackage"/sh-lib/*/AgentsTools.BoardHousekeeping.include ; do [ -f "$rigFile" ] || continue ; printf '%s\n' "$rigFile" ; done )"
+rigCaller="$( for rigFile in "$rigPackage"/sh-lib/*/AgentsTools.BoardHousekeeping.decl.include ; do [ -f "$rigFile" ] || continue ; printf '%s\n' "$rigFile" ; done )"
 rigAssert "the housekeeping include is found, and one of it" "$( printf '%s\n' "$rigCaller" | grep -c . )" "1"
 rigFed="$( awk '/AgentsToolsRegistryRenderSpawnedSessionsKept agents/ { sub( /^[ \t]*/, "" ) ; print ; exit ; }' ${rigCaller:+"$rigCaller"} 2> /dev/null )"
 rigAssert "its render call names the live view in the fifth argument, leaving the state filter empty" "$rigFed" 'measureText="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" live )"'
 rigAssert "the prune is fed that measured text, and its class's days from the one resolver" "$( grep -c 'AgentsSpawnedRetentionPrune "$( AgentsToolsStoreRetentionDays run )" 20' ${rigCaller:+"$rigCaller"} 2> /dev/null )" "1"
 
 echo "-- 7. the schedule declares a daily caller, and it invokes both prunes --"
-rigSchedule="$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.include"
+rigSchedule="$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
 rigAssert "the schedule thread's pass is found" "$( [ -f "$rigSchedule" ] && printf found )" "found"
 rigAssert "the pass calls the daily caller" "$( grep -c '^[[:space:]]*AgentsToolsSpawnedRetentionRunDetached$' "$rigSchedule" 2> /dev/null )" "1"
-rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { inside = 1 } inside { print } inside && /^\}/ { exit }' "$rigPackage/sh-lib/session/AgentsTools.SessionStore.Write.include" 2> /dev/null )"
+rigCallerBody="$( awk '/^AgentsToolsSpawnedRetentionRun\(\)[[:space:]]*\{/ { inside = 1 } inside { print } inside && /^\}/ { exit }' "$rigPackage/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" 2> /dev/null )"
 rigAssert "the caller runs the session folders' prune" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsSessionStorePrune' )" "1"
 rigAssert "the caller runs the spawn folders' prune, over the registry rows" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsSpawnedRetentionPrune' )" "1"
 rigAssert "the caller reads the unfiltered agents view" "$( printf '%s\n' "$rigCallerBody" | grep -c 'AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" live' )" "1"

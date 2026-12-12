@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on which messages a member owes a reply to (sh-lib/member/AgentsTools.OwedReplies.include).
+## Behavioural check on which messages a member owes a reply to (sh-lib/member/AgentsTools.OwedReplies.decl.include).
 ## The list is read by every duty before every round, so a row that names no work of the member's is paid for on every
 ## cycle. Held:
 ##   1. a message that addresses the member is owed: by mention id, by the team's own `*_member_*` header, in one of the
@@ -22,7 +22,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" ] || rigRefuse "the owed-replies include is not in the package"
+[ -f "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" ] || rigRefuse "the owed-replies include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsOwedRepliesAddressCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -59,7 +59,7 @@ export MMDAPP="$rigTmp"
 ## The member's own account, so a mention id resolves to it, and a post of it is the member's own.
 rigMember="keeper-rig"
 printf 'generation 1\n%s=USELFRIG1=self=-=-=-\nhuman-owner=UOWNERRIG=owner=-=-=-\n' "$rigMember" > "$rigTmp/.local/agents/cache/slack-identities.cache"
-. "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" || exit 1
+. "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" || exit 1
 rigStore="$rigTmp/.local/agents/schedule/owed/$rigMember"
 rigRows(){ wc -l < "$rigStore" 2> /dev/null | LC_ALL=C tr -d ' ' || printf 0 ; }
 

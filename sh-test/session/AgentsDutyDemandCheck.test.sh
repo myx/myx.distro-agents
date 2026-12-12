@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on what starts the work duty of a member (F7.12; AgentsToolsScheduleDemand and its helpers in AgentsTools.DispatcherSchedule.include), by script:
+## Behavioural check on what starts the work duty of a member (F7.12; AgentsToolsDispatcherScheduleDemand and its helpers in AgentsTools.DispatcherSchedule.decl.include), by script:
 ##   1. THE INBOX: an item in a member's incoming/ is work; the standing state-and-lock notes of the routines that lock, which stand in the coordinator's
 ##      incoming/, are not, so an idle coordinator is not started for them.
 ##   2. THE BOARD, for the coordinator alone: an item of an active state (pending, running, review, blocked, parked) written since its duty last ended is news;
@@ -14,7 +14,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the loop's include is not in the package"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the loop's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDutyDemandCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -41,7 +41,7 @@ rigFn(){ ## the function and its arguments... -- run in the loop's include; prin
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			set +e
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 			"$@"
 		' rig "$@" 2> /dev/null )"
 	fnRc=$?
@@ -51,7 +51,7 @@ rigItem(){ ## state, name, extra frontmatter lines, age: old|new
 	printf -- '---\ntype: task\nowner: rig\n%s---\n\nrig item\n' "$3" | rigStoreItem "$rigData" board $1 $2.md
 	[ "${4:-new}" != old ] || touch -t 202610010000 "$rigData/board/$1/$2.md"
 }
-rigDemand(){ rigFn AgentsToolsScheduleDemand "$1" ; }
+rigDemand(){ rigFn AgentsToolsDispatcherScheduleDemand "$1" ; }
 
 echo "-- 1. the inbox --"
 printf -- '---\ntype: note\nstate: work-duty-finished\n---\n' > "$rigNote"
@@ -91,8 +91,8 @@ rigAssert "a keeper has no demand of the board" "$( rm -f "$rigData/inboxes/keep
 
 echo "-- 3. the routine of a duty --"
 printf -- '---\ntype: routine\n---\n' > "$rigTmp/skills/keeper-rig/keeper-rig.work-duty.routine.md"
-rigAssert "a member whose skill folder holds its own: that one" "$( rigFn AgentsToolsScheduleDutyRoutine keeper-rig "$rigTmp/skills/keeper-rig" )" "yes:keeper-rig.work-duty.routine.md"
-rigAssert "a member whose folder holds none: the team's" "$( rigFn AgentsToolsScheduleDutyRoutine keeper-other "$rigTmp/skills/keeper-other" )" "yes:magic-team.work-duty.routine.md"
+rigAssert "a member whose skill folder holds its own: that one" "$( rigFn AgentsToolsDispatcherSchedule keeper-rig "$rigTmp/skills/keeper-rig" )" "yes:keeper-rig.work-duty.routine.md"
+rigAssert "a member whose folder holds none: the team's" "$( rigFn AgentsToolsDispatcherSchedule keeper-other "$rigTmp/skills/keeper-other" )" "yes:magic-team.work-duty.routine.md"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DUTY DEMAND CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

@@ -2,7 +2,7 @@
 ## Behavioural check on the security tier's default per routine (stage 2 of the security context tier
 ## set), run rather than read, against a rig workspace and a rig skillset built here.
 ## Held, one case per statement:
-##   1. control: a routine's `security-tier:` is read as its own value (`AgentsToolsRoutineSecurityTier`)
+##   1. control: a routine's `security-tier:` is read as its own value (`AgentsToolsRoutineRequirementsSecurityTier`)
 ##   2. a routine that names none inherits its kind routine's value, as `requires-session-kind:` is inherited
 ##   3. a routine of a kind, and its kind routine, both silent: nothing is printed and rc 1, so the caller
 ##      states which default it used rather than reading a silence as a tier
@@ -17,7 +17,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigRoutineInclude="$rigPackage/sh-lib/routine/AgentsTools.RoutineRequirements.include"
+rigRoutineInclude="$rigPackage/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -56,7 +56,7 @@ rigAssert(){ ## what is asserted, got, want
 ## the package does not define reads as `missing`, which no case accepts as a value.
 rigOut="" ; rigRc=0
 rigTier(){ ## routine file path
-	rigOut="$( ( export MDAT_SKILLSET_ROOT="$rigSkills" ; . "$rigRoutineInclude" 2> /dev/null ; AgentsToolsRoutineSecurityTier "$1" ) 2> /dev/null )" ; rigRc=$?
+	rigOut="$( ( export MDAT_SKILLSET_ROOT="$rigSkills" ; . "$rigRoutineInclude" 2> /dev/null ; AgentsToolsRoutineRequirementsSecurityTier "$1" ) 2> /dev/null )" ; rigRc=$?
 	case "$rigRc" in 127) rigOut="missing" ;; esac
 }
 rigRoutine(){ ## file name, `security-tier:` value or - for none

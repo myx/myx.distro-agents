@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Check on the testbed of the testing system: DistroAgentsTesting.fn.sh over the test metadata of AgentsTools.Testbed.include, kept in .local/agents/testing/tests/, run on the machine of check-fixtures/rig-retest-machine.include.sh (a HOME with the one retest queue, a workspace whose tree is a copy of the tooling with three tiny tests).
+## Check on the testbed of the testing system: DistroAgentsTesting.fn.sh over the test metadata of AgentsTools.Testbed.decl.include, kept in .local/agents/testing/tests/, run on the machine of check-fixtures/rig-retest-machine.include.sh (a HOME with the one retest queue, a workspace whose tree is a copy of the tooling with three tiny tests).
 ## Held: register, register from a folder, update, unregister, list with stats, the runs (--run-oldest-untested, --test-invalidate, --run-all-nightly-regressions, --wait), eligible folders by a project.inf testing directive, the canonical names, the asker of a request, and a member placed by the common options.
 ## Offline, rig tree only: nothing here reaches Slack or any endpoint.
 set -u
@@ -160,7 +160,7 @@ rigScript=DistroAgentsTesting rigOp "$rigTmp/v6d" --test-invalidate RigTwo
 rigScript=DistroAgentsTesting rigOp "$rigTmp/e5" --run-oldest-untested
 rigAssert "and the oldest untested is again one of it: RigTwo" "$rigRc $( rigField "$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/e5.out" ).request" test )" "0 RigTwo"
 rigScript=DistroAgentsTools rigOp "$rigTmp/d6h" --retest-drain
-rigAssert "one reader of the verb: only one include cuts magic-team:testing out of the declares, and the testbed calls it" "$( grep -rl -F "filter-and-cut 'magic-team:testing'" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" | wc -l | LC_ALL=C tr -d ' ' ) $( ! grep -q 'AgentsToolsTestingFolders' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Testbed.include || printf called )" "1 called"
+rigAssert "one reader of the verb: only one include cuts magic-team:testing out of the declares, and the testbed calls it" "$( grep -rl -F "filter-and-cut 'magic-team:testing'" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" | wc -l | LC_ALL=C tr -d ' ' ) $( ! grep -q 'AgentsToolsTestingFolders' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Testbed.decl.include || printf called )" "1 called"
 
 echo "-- nothing registered --"
 rigFresh
@@ -187,7 +187,7 @@ rigScript=DistroAgentsTesting rigOp "$rigTmp/s8" --test-bogus
 rigAssert "a --test- word of an operation that does not exist is refused as an invalid option" "$rigRc $( grep -c -F -- 'invalid option' "$rigTmp/s8.err" || : )" "1 1"
 
 echo "-- the asker --"
-## A root session names its member as every operation reads it (AgentsToolsTeamMember), so its request is that member's, not the account's.
+## A root session names its member as every operation reads it (AgentsToolsCommonOptions), so its request is that member's, not the account's.
 rigFresh
 rigScript=DistroAgentsTesting rigOp "$rigTmp/t1" --test-register RigOne --project "$rigProject" --script sh-test/RigOne.test.sh
 rigTeamMember=magic-tester

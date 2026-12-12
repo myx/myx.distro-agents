@@ -1,0 +1,718 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## Where the entries and the lock of the one thread of a store are: team-data-commit/ inside the store's own git directory, so that every
+## workspace that writes the store meets the one thread. rc 1, nothing printed, for a store that is no repository.
+AgentsToolsTeamDataCommit(){
+	local dirGit
+	dirGit="$( git -C "$MDAT_DATA_ROOT" rev-parse --absolute-git-dir 2> /dev/null )" || return 1
+	printf '%s' "$dirGit/team-data-commit"
+}
+
+AgentsToolsTeamDataSettleDirty(){ ## -- the store's uncommitted tracked paths, one a line, absolute
+	## `-z` quotes nothing, so a path holding a blank or a quote stays one word. Each entry is `<XY> <path>`.
+	git -C "$MDAT_DATA_ROOT" status --porcelain -z 2> /dev/null \
+		| while IFS= read -r -d '' settleEntry ; do
+			settleEntry="${settleEntry#???}"
+			## Untracked paths are not listed: PrepareSync carries one a pull would collide with.
+			case "$settleEntry" in ''|'??'*) continue ;; esac
+			printf '%s/%s\n' "${MDAT_DATA_ROOT%/}" "$settleEntry"
+		done
+}
+
+AgentsToolsTeamDataSettle(){ ## bound seconds
+	local settleDir settleBound="${1:-60}" settlePath
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] || return 0
+	settleDir="$( AgentsToolsTeamDataCommit )" || return 0
+	for settlePath in "$settleDir"/*.entry ; do
+		[ -f "$settlePath" ] && break
+		settlePath=""
+	done
+	[ -n "$settlePath" ] || [ -n "$( AgentsToolsTeamDataSettleDirty )" ] || return 0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if [ "${MDAT_TEAM_DATA_COMMIT_THREAD:-}" != "off" ] && [ -z "${serveFolder:-}" ] && ! AgentsToolsTeamDataStoreLockHeld ; then
+		type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
+		mkdir -p "$settleDir" 2> /dev/null || :
+		AgentsToolsOnDemandThread "$settleDir" --intern-team-data-commit --run > /dev/null 2>&1 || :
+		AgentsToolsOnDemandThreadAsk "$settleDir" "$settleBound" "commit" > /dev/null || :
+	elif [ -n "${serveFolder:-}" ] || AgentsToolsTeamDataStoreLockHeld ; then
+		type AgentsToolsTeamDataThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.decl.include"
+		{ AgentsToolsTeamDataThreadPass commit ; } 3> /dev/null || :
+	fi
+	## A write that landed while that pass ran, and one whose entry never came: committed here, as the thread would have committed it.
+	local settlePaths=()
+	while IFS= read -r settlePath ; do
+		[ -z "$settlePath" ] || settlePaths+=( "$settlePath" )
+	done <<< "$( AgentsToolsTeamDataSettleDirty )"
+	[ "${#settlePaths[@]}" -eq 0 ] || AgentsToolsTeamDataCommitPathsNow "the store's writers, settled before the resync" "${settlePaths[@]}"
+	[ -z "$( AgentsToolsTeamDataSettleDirty )" ]
+}
+
+AgentsToolsTeamDataAuditUntrack(){ ## where
+	local untrackLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the audit untrack" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the audit log family was not untracked and a pull is still refused over it" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataAuditUntrackLocked "$@" || untrackLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$untrackLockRc"
+}
+
+AgentsToolsTeamDataAuditUntrackLocked(){ ## where
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	local untrackRoot untrackPaths=() untrackPending=() untrackEntry untrackOut
+	untrackRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || return 0
+	[ -n "$untrackRoot" ] || return 0
+	while IFS= read -r untrackEntry ; do
+		[ -z "$untrackEntry" ] || untrackPaths+=( "$untrackEntry" )
+	done <<< "$( git -C "$untrackRoot" ls-files -- 'audit/*.log' 2> /dev/null )"
+	[ "${#untrackPaths[@]}" -gt 0 ] || return 0
+	if [ ! -f "$untrackRoot/.gitignore" ] ; then
+		printf 'audit/**/*.log\n' > "$untrackRoot/.gitignore"
+	elif ! grep -qxF 'audit/**/*.log' "$untrackRoot/.gitignore" 2> /dev/null ; then
+		printf 'audit/**/*.log\n' >> "$untrackRoot/.gitignore"
+	fi
+	## A path list goes to git on stdin, never as its arguments: a store's whole audit family outgrows the system's argument limit.
+	while IFS= read -r untrackEntry ; do
+		[ -z "$untrackEntry" ] || untrackPending+=( "${MDAT_DATA_ROOT%/}/$untrackEntry" )
+	done <<< "$( git -C "$untrackRoot" status --porcelain -- audit 2> /dev/null | awk '$NF ~ /\.log$/ { print $NF ; }' || : )"
+	[ "${#untrackPending[@]}" -eq 0 ] || AgentsToolsTeamDataCommitPathsNow "the audit log lines a live session appended, kept in the branch before the family leaves the index" ${untrackPending[@]+"${untrackPending[@]}"}
+	untrackOut="$( printf '%s\0' ${untrackPaths[@]+"${untrackPaths[@]}"} | git -C "$untrackRoot" rm -q --cached --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || {
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the audit log family could not leave the store's index, so a pull is still refused over it: $untrackOut" >&2
+		return 1
+	}
+	git -C "$untrackRoot" add -- .gitignore > /dev/null 2>&1 || return 1
+	untrackOut="$( git -C "$untrackRoot" commit -q -m "* audit: ${#untrackPaths[@]} live log(s) leave the tracked set, kept on disk, so no pull is refused by a session's own append" 2>&1 )" || {
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the audit log family left the store's index and could not be committed, so the removal waits: $untrackOut" >&2
+		return 1
+	}
+	echo "# $MDSC_CMD: $1: ${#untrackPaths[@]} live log(s) left the team-data index and stay on disk; a session's own append refuses no pull" >&2
+	return 0
+}
+
+AgentsToolsTeamDataPrepareSync(){ ## where, branch
+	local prepareLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the store's prepare for a pull" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the pull was not prepared and the tree was not moved" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataPrepareSyncLocked "$@" || prepareLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$prepareLockRc"
+}
+
+AgentsToolsTeamDataPrepareSyncLocked(){ ## where, branch
+	local prepareWhere="$1" prepareBranch="$2" preparePath prepareLeft=""
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	AgentsToolsTeamDataSettle 60 || :
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
+	AgentsToolsTeamDataBound "the store's fetch before a pull" git -C "$MDAT_DATA_ROOT" fetch -q origin "refs/heads/$prepareBranch" > /dev/null || :
+	while IFS= read -r preparePath ; do
+		[ -n "$preparePath" ] || continue
+		[ -n "$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- "$preparePath" 2> /dev/null )" ] || continue
+		AgentsToolsTeamDataCommitPathsNow "the store's uncommitted change to a path origin also moved, carried so the pull need not refuse" "${MDAT_DATA_ROOT%/}/$preparePath"
+		[ -z "$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- "$preparePath" 2> /dev/null )" ] || prepareLeft="$prepareLeft $preparePath"
+	done < <( git -C "$MDAT_DATA_ROOT" diff --name-only HEAD FETCH_HEAD 2> /dev/null )
+	[ -n "$prepareLeft" ] || return 0
+	echo "⚠️ WARNING: $MDSC_CMD: $prepareWhere: the team-data pull was not run: origin also moves these paths, and this store holds them uncommitted in a way this store will not commit, so git would refuse to merge over them; nothing of them is lost and the next pass retries:$prepareLeft" >&2
+	return 1
+}
+
+AgentsToolsTeamDataSyncWithRemote(){ ## where, repository root, origin url, branch, then the cloneSync flags
+	local syncLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the store's sync" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the store was not synced with origin" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataSyncWithRemoteLocked "$@" || syncLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$syncLockRc"
+}
+
+AgentsToolsTeamDataSyncWithRemoteLocked(){ ## where, repository root, origin url, branch, then the cloneSync flags
+	local syncWhere="$1" syncRoot="$2" syncOrigin="$3" syncBranch="$4" syncRc=0
+	shift 4
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
+	AgentsToolsTeamDataPrepareSync "$syncWhere" "$syncBranch" || return 1
+	## Resolved here: a caller with no myx.common on PATH has set neither, and an empty root would run /bin/git.
+	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
+	if [ -z "${MYXROOT:-}" ] || [ ! -f "$MYXROOT/bin/git/cloneSync.Common" ] ; then
+		echo "⛔ ERROR: $MDSC_CMD: $syncWhere: myx.common git/cloneSync is not reachable on this machine, so the team-data store was not synced" >&2
+		return 1
+	fi
+	LC_ALL=C AgentsToolsTeamDataBound "the store's sync with origin" "$MYXROOT/bin/git/cloneSync.Common" "$@" "$syncRoot" "$syncOrigin" "$syncBranch" || syncRc=$?
+	if [ "$syncRc" -ne 0 ] && AgentsToolsTeamDataMergeAgain "$syncWhere" "$syncRoot" "$syncBranch" ; then
+		syncRc=0
+		LC_ALL=C AgentsToolsTeamDataBound "the store's sync with origin, taken again" "$MYXROOT/bin/git/cloneSync.Common" "$@" "$syncRoot" "$syncOrigin" "$syncBranch" || syncRc=$?
+	fi
+	[ "$syncRc" -ne 0 ] || AgentsToolsTeamDataAuditUntrack "$syncWhere" || :
+	return "$syncRc"
+}
+
+AgentsToolsTeamDataCommitPaths(){ ## context, path...
+	local queueContext="$1" queueDir queueEntry queueStart
+	shift
+	[ "$#" -gt 0 ] && [ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] || return 0
+	## A caller that holds the store lock commits here: the thread would wait on that same lock.
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if AgentsToolsTeamDataStoreLockHeld ; then
+		AgentsToolsTeamDataCommitPathsNow "$queueContext" "$@"
+		return 0
+	fi
+	queueDir="$( AgentsToolsTeamDataCommit )" || return 0
+	if [ "${MDAT_TEAM_DATA_COMMIT_THREAD:-}" = "off" ] || ! mkdir -p "$queueDir" 2> /dev/null ; then
+		AgentsToolsTeamDataCommitPathsNow "$queueContext" "$@"
+		return 0
+	fi
+	queueEntry="$( mktemp "$queueDir/write.XXXXXX" 2> /dev/null )" || :
+	if [ -z "$queueEntry" ] || ! { printf '\n%s\n' "$queueContext" ; printf '%s\n' "$@" ; } > "$queueEntry" 2> /dev/null || ! mv -f "$queueEntry" "$queueEntry.entry" 2> /dev/null ; then
+		[ -z "$queueEntry" ] || rm -f "$queueEntry" 2> /dev/null
+		AgentsToolsTeamDataCommitPathsNow "$queueContext" "$@"
+		return 0
+	fi
+	type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
+	queueStart="$( AgentsToolsOnDemandThread "$queueDir" --intern-team-data-commit --run )" || queueStart="failed - the start ended with an error"
+	case "$queueStart" in
+		failed*)
+			## No thread to take the entry: it is taken back and committed here, never left unseen.
+			rm -f "$queueEntry.entry" 2> /dev/null
+			echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: the team-data thread could not be started ($queueStart), so the commit is made here" >&2
+			AgentsToolsTeamDataCommitPathsNow "$queueContext" "$@"
+			return 0
+		;;
+	esac
+	## A writer that deletes what it wrote waits for its commit, half a minute at most, else commits here.
+	if [ "${MDAT_TEAM_DATA_COMMIT_WAIT:-}" = "yes" ] ; then
+		if AgentsToolsOnDemandThreadAsk "$queueDir" 30 "commit" > /dev/null ; then
+			return 0
+		fi
+		rm -f "$queueEntry.entry" 2> /dev/null
+		AgentsToolsTeamDataCommitPathsNow "$queueContext" "$@"
+		return 0
+	fi
+	AgentsToolsOnDemandThreadAsk "$queueDir" - "commit" || :
+	return 0
+}
+
+AgentsToolsTeamDataCommitOwedAdd(){ ## the paths that could not be committed
+	[ "$#" -gt 0 ] && [ -n "${MMDAPP:-}" ] || return 0
+	mkdir -p "${MMDAPP%/}/.local/agents" 2> /dev/null && { : >> "${MMDAPP%/}/.local/agents/team-data-commit.owed" ; } 2> /dev/null || return 0
+	## One pass over what is owed and what is added, so a large list costs one read.
+	printf '%s\n' "$@" | awk 'FILENAME != "-" { owedHeld[$0] = 1 ; next ; } ! ( $0 in owedHeld ) { owedHeld[$0] = 1 ; print ; }' "${MMDAPP%/}/.local/agents/team-data-commit.owed" - >> "${MMDAPP%/}/.local/agents/team-data-commit.owed" 2> /dev/null || :
+	return 0
+}
+
+## What the thread does with one entry: commits exactly the given paths, which must lie under $MDAT_DATA_ROOT.
+## The store's one lock held for the whole commit, and a lock that cannot be had leaves the paths OWED, never a write that silently dropped.
+AgentsToolsTeamDataCommitPathsNow(){ ## context, path...
+	local nowContext="${1:-}" nowRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the team-data commit" ; then
+		AgentsToolsTeamDataCommitOwedAdd "${@:2}"
+		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: the store lock stayed held, so the commit is OWED and the next run carries it: $nowContext" >&2
+		return 0
+	fi
+	AgentsToolsTeamDataCommitPathsNowLocked "$@" || nowRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$nowRc"
+}
+
+AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
+	local commitContext="$1" ; shift
+	[ "$#" -gt 0 ] || return 0
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	local repoRoot="" gitOut="" gitRc=0 gitDir="" commitPath commitPaths=() commitSubject=""
+	case "$commitContext" in '+ '*|'- '*|'* '*) commitSubject="$commitContext" ;; *) commitSubject="* $commitContext" ;; esac
+	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
+	[ -n "$repoRoot" ] || return 0
+	## A store that is no repository root commits nothing: its files would become the outer repository's history.
+	if [ "$( cd "$MDAT_DATA_ROOT" 2> /dev/null && pwd -P )" != "$( cd "$repoRoot" 2> /dev/null && pwd -P )" ] ; then
+		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: the store $MDAT_DATA_ROOT is no repository of its own, inside $repoRoot, so nothing is committed into that one: $commitContext" >&2
+		return 0
+	fi
+	for commitPath in "$@" ; do
+		case "$commitPath" in
+			*/../*|*/..) echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: a path with .. is never committed: $commitPath" >&2 ;;
+			## The store's .local is local state: let through only where already tracked, so its removal commits.
+			"$MDAT_DATA_ROOT"/.local/*)
+				if git -C "$repoRoot" ls-files --error-unmatch -- "$commitPath" > /dev/null 2>&1 ; then
+					commitPaths+=( "$commitPath" )
+				else
+					echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: local state is never committed into the store: $commitPath" >&2
+				fi
+			;;
+			"$MDAT_DATA_ROOT"/*) commitPaths+=( "$commitPath" ) ;;
+			*) echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: not under the team-data store, not committed: $commitPath" >&2 ;;
+		esac
+	done
+	## What an earlier run could not commit is carried first; a path named twice is classed once below.
+	local owedPath=""
+	if [ -n "${MMDAPP:-}" ] && [ -f "${MMDAPP%/}/.local/agents/team-data-commit.owed" ] ; then
+		while IFS= read -r owedPath ; do
+			[ -z "$owedPath" ] || commitPaths+=( "$owedPath" )
+		done < "${MMDAPP%/}/.local/agents/team-data-commit.owed"
+		rm -f "${MMDAPP%/}/.local/agents/team-data-commit.owed" 2> /dev/null || :
+	fi
+	## Git is asked once per folder and one awk pass classes every path: a path git never knew would fail the add.
+	local knownPaths=() addPaths=() commitKind="" commitDir="" commitDirList=()
+	for commitPath in ${commitPaths[@]+"${commitPaths[@]}"} ; do
+		commitDir="${commitPath#"${MDAT_DATA_ROOT%/}/"}" ; commitDir="${commitDir#"$repoRoot/"}"
+		case "$commitDir" in */*) commitDir="${commitDir%/*}" ;; *) commitDir="." ;; esac
+		case " ${commitDirList[*]} " in *" $commitDir "*) ;; *) commitDirList+=( "$commitDir" ) ;; esac
+	done
+	while IFS=$'\t' read -r commitKind commitPath ; do
+		case "$commitKind" in
+			add) addPaths+=( "$commitPath" ) ; knownPaths+=( "$commitPath" ) ;;
+			known) knownPaths+=( "$commitPath" ) ;;
+			ignored) echo "# $MDSC_CMD: team-data commit: the store ignores this path, so nothing of it is committed and it stays on disk: $commitPath" >&2 ;;
+		esac
+	done <<< "$( {
+		git -C "$repoRoot" -c core.quotePath=false ls-files -- ${commitDirList[@]+"${commitDirList[@]}"} 2> /dev/null
+		printf '=\n'
+		git -C "$repoRoot" -c core.quotePath=false ls-tree -r --name-only HEAD -- ${commitDirList[@]+"${commitDirList[@]}"} 2> /dev/null
+		printf '=\n'
+		for commitPath in ${commitPaths[@]+"${commitPaths[@]}"} ; do [ ! -e "$commitPath" ] || printf '%s\n' "$commitPath" ; done \
+			| { git -C "$repoRoot" check-ignore --stdin 2> /dev/null || : ; }
+		printf '=\n'
+		for commitPath in ${commitPaths[@]+"${commitPaths[@]}"} ; do
+			if [ -e "$commitPath" ] ; then printf 'present\t%s\n' "$commitPath" ; else printf 'gone\t%s\n' "$commitPath" ; fi
+		done
+	} | commitStoreRoot="${MDAT_DATA_ROOT%/}/" commitRepoRoot="$repoRoot/" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataCommitClass.awk" )"
+	commitPaths=( ${knownPaths[@]+"${knownPaths[@]}"} )
+	[ "${#commitPaths[@]}" -gt 0 ] || return 0
+	## Every path list goes to git on stdin, never as its arguments: a GC's deletions outgrow the system's argument limit.
+	[ "${#addPaths[@]}" -eq 0 ] || gitOut="$( printf '%s\0' ${addPaths[@]+"${addPaths[@]}"} | git -C "$repoRoot" add -A --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || gitRc=$?
+	if [ "$gitRc" -ne 0 ] ; then
+		gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2> /dev/null )" || :
+		## A store's index.lock that no git process of that repository holds is stale: removed, said, and the add is made again.
+		if [ -n "$gitDir" ] && [ -e "$gitDir/index.lock" ] && [ -z "$( pgrep -f "git.*$( printf '%s' "$repoRoot" | sed 's/[][\.*^$/]/\\&/g' )" 2> /dev/null )" ] \
+			&& echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: a stale index.lock was found with no git holding it, removed: $gitDir/index.lock" >&2 \
+			&& rm -f "$gitDir/index.lock" 2> /dev/null ; then
+			gitRc=0
+			gitOut="$( printf '%s\0' ${addPaths[@]+"${addPaths[@]}"} | git -C "$repoRoot" add -A --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || gitRc=$?
+		fi
+	fi
+	if [ "$gitRc" -ne 0 ] ; then
+		AgentsToolsTeamDataCommitOwedAdd ${commitPaths[@]+"${commitPaths[@]}"}
+		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: git add failed, so the commit is OWED and the next run carries it (${commitPaths[*]}): $gitOut" >&2
+		return 0
+	fi
+	## Only staged paths are committed: a pathspec git knows no path for fails the whole commit.
+	local commitChanged=()
+	while IFS= read -r commitPath ; do
+		[ -z "$commitPath" ] || commitChanged+=( "$commitPath" )
+	done <<< "$( { git -C "$repoRoot" diff --cached --no-renames --name-only 2>/dev/null ; printf '=\n' ; printf '%s\n' ${commitPaths[@]+"${commitPaths[@]}"} ; } \
+		| commitStoreRoot="${MDAT_DATA_ROOT%/}/" commitRepoRoot="$repoRoot/" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataCommitStaged.awk" )"
+	[ "${#commitChanged[@]}" -gt 0 ] || return 0
+	gitOut="$( printf '%s\0' ${commitChanged[@]+"${commitChanged[@]}"} | git -C "$repoRoot" commit -m "$commitSubject" --pathspec-from-file=- --pathspec-file-nul 2>&1 )" || gitRc=$?
+	if [ "$gitRc" -ne 0 ] ; then
+		AgentsToolsTeamDataCommitOwedAdd ${commitPaths[@]+"${commitPaths[@]}"}
+		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: git commit failed, so the commit is OWED and the next run carries it (${commitPaths[*]}): $gitOut" >&2
+		return 0
+	fi
+	echo "# $MDSC_CMD: team-data commit: committed ${#commitPaths[@]} path(s), $commitContext" >&2
+	return 0
+}
+
+## The last-change stamp a document carries in its header: the greatest value of its updated, updated-at, last-updated, last-change, changed-at and
+## resolved-at keys, empty where it has none. The stamps are ISO forms, which compare as text.
+AgentsToolsTeamDataChangeStamp(){ ## file
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataChangeStamp.awk" "$1"
+}
+
+AgentsToolsTeamDataMergeAgain(){ ## where, repository root, branch
+	local againLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the merge taken again" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so origin's branch was not merged in" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataMergeAgainLocked "$@" || againLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$againLockRc"
+}
+
+AgentsToolsTeamDataMergeAgainLocked(){ ## where, repository root, branch
+	local againWhere="$1" againRoot="$2" againBranch="$3" againGit=""
+	againGit="$( git -C "$againRoot" rev-parse --absolute-git-dir 2>/dev/null )" || return 1
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
+	AgentsToolsTeamDataBound "the fetch of origin's branch for the merge" git -C "$againRoot" fetch -q origin "+refs/heads/$againBranch:refs/remotes/origin/$againBranch" > /dev/null || :
+	git -C "$againRoot" merge --no-commit --no-ff "refs/remotes/origin/$againBranch" > /dev/null 2>&1 || :
+	AgentsToolsTeamDataMergeSettle "$againWhere" || :
+	if [ -e "$againGit/MERGE_HEAD" ] && [ -z "$( git -C "$againRoot" diff --name-only --diff-filter=U 2>/dev/null )" ] ; then
+		git -C "$againRoot" commit -q -m "* team-data merge committed by the tooling, no conflict in it" > /dev/null 2>&1 || :
+	fi
+	if [ -e "$againGit/MERGE_HEAD" ] ; then
+		git -C "$againRoot" merge --abort > /dev/null 2>&1
+		return 1
+	fi
+	return 0
+}
+
+## The store's one lock held for the whole settle, which stages each settled file and commits the merge.
+AgentsToolsTeamDataMergeSettle(){ ## where
+	local settleLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "the merge settle" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the merge was left as it was" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataMergeSettleLocked "$@" || settleLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$settleLockRc"
+}
+
+AgentsToolsTeamDataMergeSettleLocked(){ ## where
+	local settleRoot="" settleGit="" settlePath="" settleCount=0 settleOut="" settleWork="" settleOurs="" settleBase="" settleTheirs=""
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	settleRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || return 0
+	settleGit="$( git -C "$settleRoot" rev-parse --absolute-git-dir 2>/dev/null )" || return 0
+	[ -e "$settleGit/MERGE_HEAD" ] || return 0
+	mkdir -p "${MMDAPP:-$settleGit}/.local/temp" 2>/dev/null || :
+	settleWork="$( mktemp -d "${MMDAPP:-$settleGit}/.local/temp/mdat-merge-settle.XXXXXX" 2>/dev/null )" || settleWork="$( mktemp -d "$settleGit/mdat-merge-settle.XXXXXX" )" || {
+		echo "⚠️ WARNING: $MDSC_CMD: $1: no work folder for the merge settle could be made, so the merge is left as it was" >&2
+		return 1
+	}
+	settleOurs="$settleWork/ours" settleBase="$settleWork/base" settleTheirs="$settleWork/theirs"
+	while IFS= read -r -d '' settlePath ; do
+		[ -n "$settlePath" ] || continue
+		if git -C "$settleRoot" cat-file -e ":3:$settlePath" 2>/dev/null && git -C "$settleRoot" cat-file -e ":2:$settlePath" 2>/dev/null ; then
+			: > "$settleBase"
+			git -C "$settleRoot" cat-file -e ":1:$settlePath" 2>/dev/null && git -C "$settleRoot" show ":1:$settlePath" > "$settleBase" 2>/dev/null
+			git -C "$settleRoot" show ":2:$settlePath" > "$settleOurs" 2>/dev/null && git -C "$settleRoot" show ":3:$settlePath" > "$settleTheirs" 2>/dev/null || {
+				echo "⚠️ WARNING: $MDSC_CMD: $1: the versions of $settlePath could not be read, so the merge is left as it was" >&2
+				rm -rf "$settleWork" ; return 1
+			}
+			## The 3-way merge with its markers, and each conflicting block resolved in place.
+			git merge-file -p -L ours -L base -L theirs "$settleOurs" "$settleBase" "$settleTheirs" 2>/dev/null \
+				| LC_ALL=C awk -v oursStamp="$( AgentsToolsTeamDataChangeStamp "$settleOurs" )" -v theirsStamp="$( AgentsToolsTeamDataChangeStamp "$settleTheirs" )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTeamDataMergeSettle.awk" > "$settleWork/merged" 2>/dev/null
+			if [ "${PIPESTATUS[1]}" != 0 ] ; then
+				echo "⚠️ WARNING: $MDSC_CMD: $1: $settlePath could not be settled in place, so the merge is left as it was" >&2
+				rm -rf "$settleWork" ; return 1
+			fi
+			cp "$settleWork/merged" "$settleRoot/$settlePath" && git -C "$settleRoot" add -- "$settlePath" > /dev/null 2>&1 || {
+				echo "⚠️ WARNING: $MDSC_CMD: $1: $settlePath could not be written settled, so the merge is left as it was" >&2
+				rm -rf "$settleWork" ; return 1
+			}
+		elif git -C "$settleRoot" cat-file -e ":3:$settlePath" 2>/dev/null ; then
+			## Deleted here and changed by origin: origin's file.
+			git -C "$settleRoot" checkout --theirs -- "$settlePath" > /dev/null 2>&1 && git -C "$settleRoot" add -- "$settlePath" > /dev/null 2>&1 || {
+				echo "⚠️ WARNING: $MDSC_CMD: $1: origin's version of $settlePath could not be taken, so the merge is left as it was" >&2
+				rm -rf "$settleWork" ; return 1
+			}
+		else
+			## Deleted by origin and changed here: the changed file stays.
+			git -C "$settleRoot" add -- "$settlePath" > /dev/null 2>&1 || {
+				echo "⚠️ WARNING: $MDSC_CMD: $1: $settlePath could not be settled, so the merge is left as it was" >&2
+				rm -rf "$settleWork" ; return 1
+			}
+		fi
+		settleCount=$(( settleCount + 1 ))
+	done < <( git -C "$settleRoot" diff --name-only -z --diff-filter=U 2>/dev/null )
+	rm -rf "$settleWork"
+	if [ -n "$( git -C "$settleRoot" diff --name-only --diff-filter=U 2>/dev/null )" ] ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the merge still holds conflicted paths after the settle, so it is left as it was" >&2
+		return 1
+	fi
+	settleOut="$( git -C "$settleRoot" commit -q -m "* team-data merge settled by the tooling, $settleCount conflicted file(s) settled inside the file, no line of either side lost" 2>&1 )" || {
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the settled merge could not be committed, so it is left as it was: $settleOut" >&2
+		return 1
+	}
+	echo "# $MDSC_CMD: $1: a merge left unfinished was settled, $settleCount conflicted file(s) settled inside the file with no line lost, and committed" >&2
+	return 0
+}
+
+AgentsToolsTeamDataPushIfAhead(){ ## where
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	local pushOwed="${MMDAPP:+${MMDAPP%/}/.local/agents/team-data-push.owed}" pushTries=30
+	## A store already owed a push waits the lock out instead of skipping.
+	[ -z "$pushOwed" ] || [ ! -e "$pushOwed" ] || pushTries=330
+	if ! AgentsToolsTeamDataStoreLockTake "$pushTries" "the team-data push" ; then
+		AgentsToolsTeamDataPushOwedMark
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the store's commits stay local and the push is OWED, marked ${pushOwed:-<no workspace>}, so the next one waits the lock out instead of skipping" >&2
+		return 0
+	fi
+	AgentsToolsTeamDataPushIfAheadLocked "$1"
+	AgentsToolsTeamDataStoreLockGive
+	## The debt is the store being ahead, so it goes only where it is verified not ahead, or cannot be told.
+	case "$( AgentsToolsTeamDataPushAheadState )" in
+		ahead) AgentsToolsTeamDataPushOwedMark ;;
+		*) [ -z "$pushOwed" ] || rm -f "$pushOwed" 2>/dev/null || : ;;
+	esac
+	return 0
+}
+
+## Records that the store holds a commit no push has published, so that the next push waits
+## the lock out rather than skipping. Idempotent, silent, and it never fails its caller.
+AgentsToolsTeamDataPushOwedMark(){
+	local owedFile="${MMDAPP:+${MMDAPP%/}/.local/agents/team-data-push.owed}"
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "$owedFile" ] && [ ! -e "$owedFile" ] || return 0
+	mkdir -p "${owedFile%/*}" 2>/dev/null || return 0
+	: > "$owedFile" 2>/dev/null || :
+	return 0
+}
+
+## Whether the store's branch is still ahead of its origin ref: prints `ahead`, `in-step` or
+## `unknown`, reading only and never failing. A branch whose origin ref is absent counts as
+## ahead, because nothing yet proves it published.
+AgentsToolsTeamDataPushAheadState(){
+	local stateRoot="" stateBranch="" stateAhead=""
+	[ -n "${MDAT_DATA_ROOT:-}" ] || { printf 'unknown\n' ; return 0 ; }
+	stateRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
+	[ -n "$stateRoot" ] || { printf 'unknown\n' ; return 0 ; }
+	stateBranch="$( git -C "$stateRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
+	case "$stateBranch" in ''|HEAD) printf 'unknown\n' ; return 0 ;; esac
+	if ! git -C "$stateRoot" rev-parse --verify --quiet "refs/remotes/origin/$stateBranch" > /dev/null 2>&1 ; then
+		printf 'ahead\n' ; return 0
+	fi
+	stateAhead="$( git -C "$stateRoot" rev-list --count "refs/remotes/origin/$stateBranch..HEAD" 2>/dev/null )" || :
+	case "$stateAhead" in
+		''|*[!0-9]*) printf 'unknown\n' ;;
+		0) printf 'in-step\n' ;;
+		*) printf 'ahead\n' ;;
+	esac
+	return 0
+}
+
+AgentsToolsTeamDataPushIfAheadLocked(){ ## where
+	local pushWhere="$1"
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
+	local repoRoot="" gitDir="" originUrl="" repoOrigin="" storeRoot="" pushBranch="" aheadCount="" pushOut="" pushRc=0 headFull="" remoteHead=""
+	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || return 0
+	[ -n "$repoRoot" ] || return 0
+	gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2>/dev/null )" || return 0
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
+	[ -n "$originUrl" ] || return 0
+	storeRoot="$( cd "$MDAT_DATA_ROOT" && pwd -P )" || :
+	[ -n "$storeRoot" ] && [ "$storeRoot" = "$( cd "$repoRoot" && pwd -P )" ] || return 0
+	repoOrigin="$( git -C "$repoRoot" remote get-url origin 2>/dev/null )" || :
+	[ "$repoOrigin" = "$originUrl" ] || AgentsToolsTeamDataRemoteAlign "$pushWhere" "$originUrl" || return 0
+	pushBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
+	[ -n "$pushBranch" ] && [ "$pushBranch" != "HEAD" ] || return 0
+	## A merge an earlier sync left unfinished is settled first, so its commits go out with the rest and no conflict stands committed or open.
+	[ ! -e "$gitDir/MERGE_HEAD" ] || AgentsToolsTeamDataMergeSettle "$pushWhere" || :
+	## Nothing ahead of the last fetch: no push is attempted.
+	if git -C "$repoRoot" rev-parse --verify --quiet "refs/remotes/origin/$pushBranch" > /dev/null 2>&1 ; then
+		aheadCount="$( git -C "$repoRoot" rev-list --count "refs/remotes/origin/$pushBranch..HEAD" 2>/dev/null )" || :
+		[ "$aheadCount" != "0" ] || return 0
+	fi
+	pushOut="$( LC_ALL=C AgentsToolsTeamDataBound "the push of the store" git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
+	## Whether origin moved is read from state, never from the message.
+	if [ "$pushRc" -ne 0 ] && LC_ALL=C AgentsToolsTeamDataBound "the fetch that reads what origin moved to" git -C "$repoRoot" fetch -q origin "$pushBranch" > /dev/null \
+		&& git -C "$repoRoot" rev-parse --verify --quiet "refs/remotes/origin/$pushBranch" > /dev/null 2>&1 \
+		&& ! git -C "$repoRoot" merge-base --is-ancestor "refs/remotes/origin/$pushBranch" HEAD 2>/dev/null ; then
+		## An operation already in progress is not ours to touch, and never integrated over.
+		local pushInterrupted=""
+		[ ! -e "$gitDir/index.lock" ] || pushInterrupted="$pushInterrupted index.lock"
+		[ ! -e "$gitDir/MERGE_HEAD" ] || pushInterrupted="$pushInterrupted merge"
+		[ ! -e "$gitDir/CHERRY_PICK_HEAD" ] || pushInterrupted="$pushInterrupted cherry-pick"
+		[ ! -e "$gitDir/REVERT_HEAD" ] || pushInterrupted="$pushInterrupted revert"
+		[ ! -d "$gitDir/rebase-merge" ] && [ ! -d "$gitDir/rebase-apply" ] || pushInterrupted="$pushInterrupted rebase"
+		if [ -n "$pushInterrupted" ] ; then
+			echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected (origin moved) and the store shows an operation in progress:$pushInterrupted -- not integrated, not touched; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries" >&2
+			return 0
+		fi
+		if [ -n "$( git -C "$repoRoot" status --porcelain --untracked-files=all 2>/dev/null )" ] ; then
+			echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected (origin moved) and the store holds uncommitted paths, so it was not integrated; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries" >&2
+			return 0
+		fi
+		type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
+		if [ -z "${MYXROOT:-}" ] || [ ! -f "$MYXROOT/bin/git/cloneSync.Common" ] ; then
+			echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected (origin moved) and myx.common git/cloneSync is unreachable to integrate; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries" >&2
+			return 0
+		fi
+		pushOut="$( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=pull.rebase GIT_CONFIG_VALUE_0=false LC_ALL=C \
+			AgentsToolsTeamDataBound "the merge of origin's branch before the push" "$MYXROOT/bin/git/cloneSync.Common" --no-push "$repoRoot" "$originUrl" "$pushBranch" 2>&1 )" \
+			|| AgentsToolsTeamDataMergeAgain "$pushWhere" "$repoRoot" "$pushBranch" || {
+				echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected and integrating origin failed; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries: $pushOut" >&2
+				return 0
+			}
+		pushRc=0
+		pushOut="$( LC_ALL=C AgentsToolsTeamDataBound "the push of the store, taken again" git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
+	fi
+	if [ "$pushRc" -ne 0 ] ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push failed; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries: $pushOut" >&2
+		return 0
+	fi
+	headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || :
+	remoteHead="$( AgentsToolsTeamDataBound "the read-back of origin's branch" git -C "$repoRoot" ls-remote origin "refs/heads/$pushBranch" )" || :
+	remoteHead="${remoteHead%%$'\t'*}"
+	if [ -z "$headFull" ] || [ "$remoteHead" != "$headFull" ] ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push reported success but origin/$pushBranch reads back '${remoteHead:-<nothing>}', not ${headFull:-<unknown>}; the next close retries" >&2
+		return 0
+	fi
+	echo "# $MDSC_CMD: $pushWhere: team-data pushed, origin/$pushBranch = $headFull" >&2
+	return 0
+}
+
+AgentsToolsTeamDataRemoteAlign(){ ## where, remote
+	local alignLockRc=0
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if ! AgentsToolsTeamDataStoreLockTake 300 "$1: the store's remote" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the store lock stayed held, so the origin of the team-data store was not set" >&2
+		return 1
+	fi
+	AgentsToolsTeamDataRemoteAlignLocked "$@" || alignLockRc=$?
+	AgentsToolsTeamDataStoreLockGive
+	return "$alignLockRc"
+}
+
+AgentsToolsTeamDataRemoteAlignLocked(){ ## where, remote
+	local alignWas="" alignBranch=""
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -e "$MDAT_DATA_ROOT/.git" ] && [ -n "${2:-}" ] || return 1
+	alignWas="$( git -C "$MDAT_DATA_ROOT" remote get-url origin 2> /dev/null )" || :
+	[ "$alignWas" != "$2" ] || return 0
+	if [ -n "$alignWas" ] ; then
+		git -C "$MDAT_DATA_ROOT" remote set-url origin "$2" > /dev/null 2>&1
+	else
+		git -C "$MDAT_DATA_ROOT" remote add origin "$2" > /dev/null 2>&1
+	fi || {
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the origin of the team-data store $MDAT_DATA_ROOT could not be set to TEAM_DATA_GIT_REMOTE $2, so nothing is pushed from it" >&2
+		return 1
+	}
+	echo "# $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT had ${alignWas:+the origin $alignWas}${alignWas:-no origin}: its origin is now TEAM_DATA_GIT_REMOTE $2" >&2
+	alignBranch="$( git -C "$MDAT_DATA_ROOT" symbolic-ref --short -q HEAD 2> /dev/null )" || :
+	if [ -n "$alignBranch" ] && [ -z "$( git -C "$MDAT_DATA_ROOT" config --get "branch.$alignBranch.remote" 2> /dev/null )" ] ; then
+		git -C "$MDAT_DATA_ROOT" config "branch.$alignBranch.remote" origin > /dev/null 2>&1 || :
+		git -C "$MDAT_DATA_ROOT" config "branch.$alignBranch.merge" "refs/heads/$alignBranch" > /dev/null 2>&1 || :
+	fi
+	return 0
+}
+
+AgentsToolsTeamDataEnsureClone(){ ## where
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	[ ! -e "$MDAT_DATA_ROOT/.git" ] || return 0
+	## Called for every op: a store holding content costs one test and no config read.
+	if [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2>/dev/null )" ] ; then
+		return 0
+	fi
+	## A workspace that keeps no team data (AgentsTools.TeamDataGate.decl.include) clones none: the remote it may have set is not read.
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	AgentsToolsTeamDataGateOpen || return 0
+	## Once per process tree: an op dispatching nested ops never tries, or warns, twice.
+	[ -z "${MDAT_TEAM_DATA_CLONE_TRIED:-}" ] || return 0
+	local cloneRemote="" cloneLock=""
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	cloneRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
+	[ -n "$cloneRemote" ] || return 0
+	export MDAT_TEAM_DATA_CLONE_TRIED=1
+	## Two first writers never both clone: the loser, once it holds the lock, finds the clone done.
+	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+	if ! AgentsToolsLocalLockTakeInto cloneLock "team-data-clone" 30 "the team-data clone" ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: another writer holds the team-data clone lock, so this one did not clone" >&2
+		return 0
+	fi
+	AgentsToolsTeamDataEnsureCloneLocked "$1" "$cloneRemote"
+	AgentsToolsLocalLockGive "$cloneLock"
+	return 0
+}
+
+AgentsToolsTeamDataEnsureCloneLocked(){ ## where, remote
+	local cloneRemote="$2" cloneBranch=""
+	[ ! -e "$MDAT_DATA_ROOT/.git" ] || return 0
+	## A store inside a larger repository is already in one, and is never given a nested clone.
+	if [ -d "$MDAT_DATA_ROOT" ] && git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel > /dev/null 2>&1 ; then
+		return 0
+	fi
+	if [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2>/dev/null )" ] ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: TEAM_DATA_GIT_REMOTE is set but $MDAT_DATA_ROOT holds local content and is not a clone, so nothing is committed or pushed from it; the main loop adopts such a store, a writer never does" >&2
+		return 0
+	fi
+	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
+	if [ -z "${MYXROOT:-}" ] || [ ! -f "$MYXROOT/bin/git/clonePull.Common" ] ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: TEAM_DATA_GIT_REMOTE is set and no local board exists, but myx.common git/clonePull is unreachable, so it was not cloned" >&2
+		return 0
+	fi
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	cloneBranch="$( AgentsToolsConfigOption magic-team --select-default TEAM_DATA_BRANCH main 2>/dev/null )" || :
+	[ -n "$cloneBranch" ] || cloneBranch="main"
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
+	if GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$cloneBranch" \
+		AgentsToolsTeamDataBound "the clone of the store" "$MYXROOT/bin/git/clonePull.Common" "$MDAT_DATA_ROOT" "$cloneRemote" "$cloneBranch" >&2 ; then
+		echo "# $MDSC_CMD: $1: no local board existed, cloned $cloneRemote ($cloneBranch) into $MDAT_DATA_ROOT" >&2
+	else
+		echo "⚠️ WARNING: $MDSC_CMD: $1: no local board existed and cloning $cloneRemote failed, so this write stays local and uncommitted" >&2
+	fi
+	return 0
+}
+
+AgentsToolsTeamDataPrepareStore(){
+	local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}" prepareRemote="" prepareName="" prepareEmail=""
+	type AgentsToolsTeamDataBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
+	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --owner-setup-storage: the team-data store could not be resolved" >&2 ; return 1 ; }
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+	prepareRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
+	## A store inside a larger repository is never given a nested one, nor an identity of the outer one's.
+	local prepareProbe="$MDAT_DATA_ROOT"
+	while [ -n "$prepareProbe" ] && [ ! -d "$prepareProbe" ] ; do
+		[ "${prepareProbe%/*}" != "$prepareProbe" ] || { prepareProbe="" ; break ; }
+		prepareProbe="${prepareProbe%/*}"
+	done
+	if [ ! -e "$MDAT_DATA_ROOT/.git" ] && [ -n "$prepareProbe" ] && prepareProbe="$( git -C "$prepareProbe" rev-parse --show-toplevel 2> /dev/null )" ; then
+		echo "⚠️ WARNING: $MDSC_CMD --owner-setup-storage: $MDAT_DATA_ROOT sits inside the larger repository $prepareProbe, so no repository is made for it and no identity is written" >&2
+		return 0
+	fi
+	if [ ! -e "$MDAT_DATA_ROOT/.git" ] ; then
+		if [ -n "$prepareRemote" ] ; then
+			type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.decl.include"
+			if [ -n "${MYXROOT:-}" ] && [ -f "$MYXROOT/bin/git/cloneSync.Common" ] && [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2>/dev/null )" ] ; then
+				local prepareBranch=""
+				prepareBranch="$( AgentsToolsConfigOption magic-team --select-default TEAM_DATA_BRANCH main 2>/dev/null )" || :
+				[ -n "$prepareBranch" ] || prepareBranch="main"
+				( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$prepareBranch" \
+					AgentsToolsTeamDataBound "the sync of a store with content" "$MYXROOT/bin/git/cloneSync.Common" "$MDAT_DATA_ROOT" "$prepareRemote" "$prepareBranch" >&2 ) || :
+			fi
+			if [ ! -e "$MDAT_DATA_ROOT/.git" ] ; then
+				echo "⚠️ WARNING: $MDSC_CMD --owner-setup-storage: $MDAT_DATA_ROOT is not a clone of TEAM_DATA_GIT_REMOTE yet, for the reason above; the main loop's pass makes it one once the remote answers" >&2
+				return 0
+			fi
+			echo "# $MDSC_CMD --owner-setup-storage: git/cloneSync made $MDAT_DATA_ROOT a clone of TEAM_DATA_GIT_REMOTE" >&2
+		else
+			mkdir -p "$MDAT_DATA_ROOT" && git -C "$MDAT_DATA_ROOT" init -q || { echo "⛔ ERROR: $MDSC_CMD --owner-setup-storage: could not initialise $MDAT_DATA_ROOT as a repository" >&2 ; return 1 ; }
+			echo "# $MDSC_CMD --owner-setup-storage: no remote is set, so $MDAT_DATA_ROOT was initialised as a repository" >&2
+		fi
+	fi
+	[ -z "$prepareRemote" ] || AgentsToolsTeamDataRemoteAlign "--owner-setup-storage" "$prepareRemote" || :
+	prepareName="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_NAME 2>/dev/null )" || :
+	prepareEmail="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_EMAIL 2>/dev/null )" || :
+	## Written under the store lock, so a concurrent commit never sees a half-written identity.
+	type AgentsToolsTeamDataStoreLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
+	if AgentsToolsTeamDataStoreLockTake 300 "--owner-setup-storage" ; then
+		[ -z "$prepareName" ] || git -C "$MDAT_DATA_ROOT" config user.name "$prepareName" || { AgentsToolsTeamDataStoreLockGive ; return 1 ; }
+		[ -z "$prepareEmail" ] || git -C "$MDAT_DATA_ROOT" config user.email "$prepareEmail" || { AgentsToolsTeamDataStoreLockGive ; return 1 ; }
+		AgentsToolsTeamDataStoreLockGive
+	fi
+	[ -z "$prepareName$prepareEmail" ] || echo "# $MDSC_CMD --owner-setup-storage: the configured author identity is written into $MDAT_DATA_ROOT's own config" >&2
+	[ -z "$prepareRemote" ] || AgentsToolsTeamDataPushIfAhead "--owner-setup-storage"
+	return 0
+}
+
+## Says so on stderr when the store holds uncommitted changes, and when its branch
+## is ahead of origin. Never fails and never changes anything: a silent dirty or
+## unpushed store is what this exists to prevent.
+AgentsToolsTeamDataDirtyWarning(){ ## where
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel > /dev/null 2>&1 || return 0
+	local dirtyList="" dirtyBranch="" aheadCount=""
+	dirtyList="$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- . 2>/dev/null )" || :
+	if [ -n "$dirtyList" ] ; then
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT holds $( awk 'END { print NR + 0 ; }' <<< "$dirtyList" ) uncommitted path(s) after the team's own ops -- a tooling writer did not commit. First ones:" >&2
+		printf '%s\n' "$dirtyList" | sed -n 1,10p >&2
+	fi
+	## Measured against the last fetched origin/<branch>: `git rev-list --count origin/<branch>..HEAD`.
+	dirtyBranch="$( git -C "$MDAT_DATA_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
+	if [ -n "$dirtyBranch" ] && [ "$dirtyBranch" != "HEAD" ] && git -C "$MDAT_DATA_ROOT" rev-parse --verify --quiet "refs/remotes/origin/$dirtyBranch" > /dev/null 2>&1 ; then
+		aheadCount="$( git -C "$MDAT_DATA_ROOT" rev-list --count "refs/remotes/origin/$dirtyBranch..HEAD" 2>/dev/null )" || :
+		if [ -n "$aheadCount" ] && [ "$aheadCount" != "0" ] ; then
+			echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data branch $dirtyBranch is $aheadCount commit(s) ahead of origin/$dirtyBranch (rev-list --count against the last fetch) -- not pushed yet" >&2
+		fi
+	fi
+	return 0
+}

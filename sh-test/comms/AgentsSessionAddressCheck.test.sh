@@ -123,7 +123,7 @@ rigResolve(){ ## session thread (empty for none), target, who calls (default: th
 			joined) export MDAT_SPAWN_SESSION_ID=rig-child-id MDAT_SESSION_ID=rig-native-id ;;
 			*) export MDAT_SPAWN_SESSION_ID=rig-child-id ;;
 		esac
-		. "$rigHere"/*/AgentsTools.CommsSlack.include || exit 1 ; . "$rigHere"/*/AgentsTools.CommsResolveTarget.include || exit 1
+		. "$rigHere"/*/AgentsTools.CommsSlack.decl.include || exit 1 ; . "$rigHere"/*/AgentsTools.CommsResolveTarget.decl.include || exit 1
 		resolveRc=0
 		resolveOut="$( DistroAgentsToolsResolveTarget "$2" )" || resolveRc=$?
 		printf 'rc=%s %s' "$resolveRc" "$( printf '%s' "$resolveOut" | tr '\n' '|' )"
@@ -476,7 +476,7 @@ rigAssert "session-parent:<ts>: that message, in the parent thread's conversatio
 rigAssert "with no session thread it names nowhere, by the same line" "$( rigResolve "" "session-current:$rigMessage" )" "rc=3 $rigNoCurrent"
 rigSessionRecord rig-native-id "$rigNativeThread"
 rigAssert "in a session that is itself the coworking session: its recorded conversation" "$( rigResolve "" "session-current:$rigMessage" native )" "rc=0 CHANNEL=CNATIVE1|THREAD_TS=$rigMessage"
-rigAssert "on the client side an alias of our own side stays refused, with its message too" "$( set +u ; export MDAT_COMMS_SIDE=client MDAT_SESSION_THREAD="$rigCurrent" MMDAPP="$rigScenarioDir/ws" ; . "$rigHere"/*/AgentsTools.CommsSlack.include && . "$rigHere"/*/AgentsTools.CommsResolveTarget.include && DistroAgentsToolsResolveTarget "session-current:$rigMessage" client-rig > "$rigScenarioDir/client.out" ; printf 'rc=%s:%s' "$?" "$( grep -c "is refused: for 'session-current', this addressee alias is only usable in" "$rigScenarioDir/client.out" )" )" "rc=3:1"
+rigAssert "on the client side an alias of our own side stays refused, with its message too" "$( set +u ; export MDAT_COMMS_SIDE=client MDAT_SESSION_THREAD="$rigCurrent" MMDAPP="$rigScenarioDir/ws" ; . "$rigHere"/*/AgentsTools.CommsSlack.decl.include && . "$rigHere"/*/AgentsTools.CommsResolveTarget.decl.include && DistroAgentsToolsResolveTarget "session-current:$rigMessage" client-rig > "$rigScenarioDir/client.out" ; printf 'rc=%s:%s' "$?" "$( grep -c "is refused: for 'session-current', this addressee alias is only usable in" "$rigScenarioDir/client.out" )" )" "rc=3:1"
 
 echo "-- every operation that acts on one message takes <alias>:<ts>, for all six aliases --"
 rigAliasScene opMessageRead
@@ -600,7 +600,7 @@ for rigHelpTool in SendMessage ReportFindings PushNotification Artifact AskQuest
 	rigAssert "the tool $rigHelpTool" "$( LC_ALL=C grep -F -- "{\"type\":\"function\",\"function\":{\"name\":\"$rigHelpTool\"," "$rigWire" | awk '{ print ( index( $0, "session-current" ) > 0 ) ( index( $0, "session-parent" ) > 0 ) ; }' )" 11
 done
 rigManual="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.help.md )"
-rigSyntax="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.include )"
+rigSyntax="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.exec.include )"
 [ -f "$rigWire" ] && [ -f "$rigManual" ] && [ -f "$rigSyntax" ] || rigRefuse "the wire or the help pair is not one file of the package"
 for rigHelpOp in send-message read react ; do
 	rigAssert "the syntax line of --slack-$rigHelpOp" "$( LC_ALL=C grep -- "^echo \"📘 syntax: DistroAgentsSlack.fn.sh --slack-$rigHelpOp \\[--team-member <team-member>\\] " "$rigSyntax" | grep -c -e 'session-current|session-parent' )" 1

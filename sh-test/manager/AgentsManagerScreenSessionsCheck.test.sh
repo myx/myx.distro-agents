@@ -217,7 +217,7 @@ rigAssert "one read gave all of it"                                  "$( rigList
 rigAssert "its name, its state, the line of its control thread, of which these rows say nothing, and when it started" "[$( rigPane s 2 )][$( rigPane s 3 )][$( rigPane s 4 )][$( rigPane s 5 )][$( rigPane s 6 )]" "[ daily of Monday [wrap]][ daily of Monday][  state    running][  control  -][  started  2026-10-12 16:57 +0300 (9h ago)]"
 rigAssert "its id last, under its agents"                            "[$( rigPane s 13 )][$( rigPane s 14 )]" "[][  session  $rigS1]"
 rigAssert "each agent with its state, in a table under a heading, a column no agent has a word for left out" "[$( rigPane s 8 )][$( rigPane s 9 )][$( rigPane s 10 )][$( rigPane s 11 )][$( rigPane s 12 )]" \
-	"[ Agents][  MEMBER             STATE     SINCE][  magic-coordinator  waiting   2026-10-12 16:57 +0300][  magic-tester       thinking  2026-10-12 17:05 +0300][  keeper-myx         finished  until 2026-10-12 18:00 +0300]"
+	"[ AgentsContext][  MEMBER             STATE     SINCE][  magic-coordinator  waiting   2026-10-12 16:57 +0300][  magic-tester       thinking  2026-10-12 17:05 +0300][  keeper-myx         finished  until 2026-10-12 18:00 +0300]"
 rigAssert "a lone run says that it is one, and when it ended"        "[$( rigPane t 3 )][$( rigPane t 4 )][$( rigPane t 7 )]" \
 	"[ one lone run with no name][  state    finished][  ended    2026-10-11 14:51 +0300 (35h ago)]"
 rigAssert "on the row that goes up the pane is every session of the list as a table, nothing above it, how many in the frame" "[$( rigPane u 3 )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^u|' | grep -c -F ' 1 row ' )" "[  SESSION                STATE     AGE  AGENTS  TOKENS  MEMBERS] 1"

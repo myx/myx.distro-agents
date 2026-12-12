@@ -7,7 +7,7 @@
 ##   2. AgentsHarnessResolveDir on a path that is no directory enters no directory, and answers the path as it was given. A
 ##      directory reached through a link still resolves to its physical path.
 ##      Red before the cut: a `cd` is traced for the missing path.
-##   3. AgentsHarnessRootsDec on text with no backslash does no `%b` conversion and answers the text. Escaped text decodes as
+##   3. AgentsHarnessRootsIndexDec on text with no backslash does no `%b` conversion and answers the text. Escaped text decodes as
 ##      before, and an empty text stays empty.
 ##      Red before the cut: a `%b` conversion is traced for plain text.
 ##   4. The memory-read hook resolves every directory in its own shell: each `cd -P` of its trace starts with one plus sign.
@@ -19,7 +19,7 @@ rigPackage="${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsServedCallForkCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigFail(){ echo "⛔ FAIL: $1" >&2 ; exit 1 ; }
-for rigNeed in sh-lib/harness/AgentsHarnessAccess.include sh-lib/harness/AgentsHarnessRootsIndex.include sh-lib/client-hooks/deny-memory-md-read.sh ; do
+for rigNeed in sh-lib/harness/AgentsHarnessAccess.decl.include sh-lib/harness/AgentsHarnessRootsIndex.decl.include sh-lib/client-hooks/deny-memory-md-read.sh ; do
 	[ -f "$rigPackage/$rigNeed" ] || rigFail "the subject is not at $rigPackage/$rigNeed"
 done
 
@@ -34,16 +34,16 @@ rigCtlOwn="$( grep -c '^+:cd -P' "$rigTmp/ctl.trace" || : )"
 mkdir -p "$rigTmp/real" || rigFail "no folder"
 ln -s "$rigTmp/real" "$rigTmp/linked" || rigFail "no link inside the rig"
 rigReal="$( cd -P "$rigTmp/real" && pwd -P )"
-rigResolve="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessAccess.include" || exit 1 ; PS4="$3" ; set -x ; AgentsHarnessResolveDir "$2/absent-dir" rigMiss ; set +x ; AgentsHarnessResolveDir "$2/linked" rigHit ; printf "MISS=%s\nHIT=%s\n" "$rigMiss" "$rigHit" >&2' _ "$rigPackage" "$rigTmp" "$rigPs4" 2>&1 > /dev/null )" || rigFail "the resolve rig did not run: $rigResolve"
+rigResolve="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessAccess.decl.include" || exit 1 ; PS4="$3" ; set -x ; AgentsHarnessResolveDir "$2/absent-dir" rigMiss ; set +x ; AgentsHarnessResolveDir "$2/linked" rigHit ; printf "MISS=%s\nHIT=%s\n" "$rigMiss" "$rigHit" >&2' _ "$rigPackage" "$rigTmp" "$rigPs4" 2>&1 > /dev/null )" || rigFail "the resolve rig did not run: $rigResolve"
 rigMissCds="$( printf '%s\n' "$rigResolve" | grep -c ':cd ' || : )"
 [ "$rigMissCds" = 0 ] || rigFail "AgentsHarnessResolveDir entered a directory $rigMissCds time(s) for a path that is no directory: the fork it saved is back"
 case "$( printf '%s\n' "$rigResolve" | LC_ALL=C grep '^MISS=' )" in "MISS=$rigTmp/absent-dir") ;; *) rigFail "a missing path no longer answers as it was given: $( printf '%s\n' "$rigResolve" | LC_ALL=C grep '^MISS=' )" ;; esac
 case "$( printf '%s\n' "$rigResolve" | LC_ALL=C grep '^HIT=' )" in "HIT=$rigReal") ;; *) rigFail "a directory reached through a link no longer resolves to its physical path: $( printf '%s\n' "$rigResolve" | LC_ALL=C grep '^HIT=' )" ;; esac
 
-## 3. AgentsHarnessRootsDec.
-rigDec="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessRootsIndex.include" || exit 1 ; PS4="$2" ; set -x ; AgentsHarnessRootsDec "/plain/root" rigPlain ; set +x ; AgentsHarnessRootsDec "a\\nb" rigEscaped ; rigEmpty=kept ; AgentsHarnessRootsDec "" rigEmpty ; printf "PLAIN=%s\nESCAPED=%s\nEMPTY=%s\n" "$rigPlain" "$rigEscaped" "$rigEmpty" >&2' _ "$rigPackage" "$rigPs4" 2>&1 > /dev/null )" || rigFail "the decode rig did not run: $rigDec"
+## 3. AgentsHarnessRootsIndexDec.
+rigDec="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessRootsIndex.decl.include" || exit 1 ; PS4="$2" ; set -x ; AgentsHarnessRootsIndexDec "/plain/root" rigPlain ; set +x ; AgentsHarnessRootsIndexDec "a\\nb" rigEscaped ; rigEmpty=kept ; AgentsHarnessRootsIndexDec "" rigEmpty ; printf "PLAIN=%s\nESCAPED=%s\nEMPTY=%s\n" "$rigPlain" "$rigEscaped" "$rigEmpty" >&2' _ "$rigPackage" "$rigPs4" 2>&1 > /dev/null )" || rigFail "the decode rig did not run: $rigDec"
 rigConversions="$( printf '%s\n' "$rigDec" | grep -c "printf -v rigPlain %b" || : )"
-[ "$rigConversions" = 0 ] || rigFail "AgentsHarnessRootsDec converted plain text $rigConversions time(s): the cut is gone"
+[ "$rigConversions" = 0 ] || rigFail "AgentsHarnessRootsIndexDec converted plain text $rigConversions time(s): the cut is gone"
 [ "$( printf '%s\n' "$rigDec" | LC_ALL=C grep '^PLAIN=' )" = "PLAIN=/plain/root" ] || rigFail "plain text no longer decodes to itself"
 [ "$( printf '%s\n' "$rigDec" | sed -n '/^ESCAPED=a$/{n;p;}' )" = "b" ] || rigFail "escaped text no longer decodes: its newline is gone"
 [ "$( printf '%s\n' "$rigDec" | LC_ALL=C grep '^EMPTY=' )" = "EMPTY=" ] || rigFail "an empty text no longer decodes to empty"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the clock bound of the work-duty DM look (`AgentsToolsScheduleDmTags`, sh-lib/schedule/AgentsTools.DispatcherSchedule.include).
+## Behavioural check on the clock bound of the work-duty DM look (`AgentsToolsDispatcherScheduleDmTags`, sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include).
 ## Every roster and every read is a Slack call, so a pass under load could spend minutes in the look before it reached its start. Held:
 ##   1. under the bound every member is looked at, stamped, and given a floor; no line is printed.
 ##   2. over the bound no read starts: the members whose reads did not start wait, unstamped, no floor, and one `dms:` line names them.
@@ -19,7 +19,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's include is not in the package"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleDmBudgetCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -52,10 +52,10 @@ rigLook(){ ## budget, force, members within flags...
 		RIG_CONVS="${RIG_CONVS:-2}" RIG_SLEEP="${RIG_SLEEP:-1}" bash -c '
 		MMDAPP="$RIG_TMP" ; export MMDAPP
 		set +e +u
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 		## The include defines every helper the look calls, so the stand-ins go in after it is sourced, never before.
 		AgentsToolsTrackingDrop(){ cat ; }
-		AgentsToolsScheduleTagNote(){ printf "note:%s=%s\n" "$1" "$2" >> "$RIG_TMP/notes" ; }
+		AgentsToolsDispatcherScheduleTagNote(){ printf "note:%s=%s\n" "$1" "$2" >> "$RIG_TMP/notes" ; }
 		AgentsToolsSessionChatMemberId(){ printf "URIG%s\n" "$1" ; }
 		DistroAgentsTools(){
 			if [ "$RIG_BOT" = yes ] ; then
@@ -76,7 +76,7 @@ rigLook(){ ## budget, force, members within flags...
 			return 0
 		}
 		agentsSchedulePassNow=1794236000
-		AgentsToolsScheduleDmTags "$RIG_MEMBERS" "" "$RIG_FORCE"
+		AgentsToolsDispatcherScheduleDmTags "$RIG_MEMBERS" "" "$RIG_FORCE"
 		printf "reads=%s\n" "$( wc -l < "$RIG_TMP/reads" 2> /dev/null | LC_ALL=C tr -d " " )"
 		printf "rosters=%s most=%s\n" "$( wc -l < "$RIG_TMP/rosters" 2> /dev/null | LC_ALL=C tr -d " " )" "$( cat "$RIG_TMP/most" 2> /dev/null )"
 		for m in $RIG_MEMBERS ; do

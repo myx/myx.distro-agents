@@ -3,7 +3,7 @@
 ## Each refusal has an accepted sibling. Offline, a rig tree only: every call goes through one `env -i` whose child refuses to start unless MMDAPP sits under this rig's mktemp tree; the operation's name is spelled once, in rigOpName.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-for rigHelpInclude in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/Help.DistroAgentsTools.include ; do break ; done
+for rigHelpInclude in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/Help.DistroAgentsTools.exec.include ; do break ; done
 for rigHelpManual in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/Help.DistroAgentsTools.help.md ; do break ; done
 rigOpName="--get-path-history"
 

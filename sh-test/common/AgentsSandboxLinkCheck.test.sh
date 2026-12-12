@@ -20,8 +20,8 @@ rigHere="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/sh-lib/spawn/AgentsTools.SandboxLinks.include" ] || rigRefuse "the scan is not at the origin this workspace resolves: $rigHere/sh-lib/spawn/AgentsTools.SandboxLinks.include"
-. "$rigHere/sh-lib/spawn/AgentsTools.SandboxLinks.include" || exit 1
+[ -f "$rigHere/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" ] || rigRefuse "the scan is not at the origin this workspace resolves: $rigHere/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include"
+. "$rigHere/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" || exit 1
 . "$rigHere/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSandboxLinkCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -50,7 +50,7 @@ ln -s ../../../source/pkg "$rigTmp/sandbox/sub/deep/rel-deep"
 ln -s "$rigTmp/installed/pkg/file" "$rigTmp/sandbox/second-root"
 ln -s "$rigTmp/source/pkg/file" "$rigTmp/sandbox/hop-one"
 ln -s "$rigTmp/sandbox/hop-one" "$rigTmp/sandbox/hop-two"
-rigFound="$( AgentsToolsSandboxLinkScan "$rigRoots" "$rigTmp/sandbox" )" ; rigRc=$?
+rigFound="$( AgentsToolsSandboxLinksLinkScan "$rigRoots" "$rigTmp/sandbox" )" ; rigRc=$?
 rigAssert "the scan finds the eight links that reach a root, by name" "$( printf '%s\n' "$rigFound" | rigNames )" "abs-file abs-folder abs-gone hop-one hop-two rel-deep rel-dotdot second-root"
 rigAssert "and says rc 1" "$rigRc" 1
 rigAssert "a finding holds the link, the target as written and the resolved target" "$( printf '%s\n' "$rigFound" | awk -F'\t' -v want="$rigTmp/source/pkg/file" '$1 ~ /\/abs-file$/ { print NF " " ( $2 == want ) " " ( $3 == want ) ; }' )" "3 1 1"
@@ -62,24 +62,24 @@ ln -s .run.abc/out "$rigTmp/clean/handle.out"
 ln -s "$rigTmp/elsewhere/file" "$rigTmp/clean/abs-elsewhere"
 ln -s ../elsewhere/file "$rigTmp/clean/rel-elsewhere"
 ln -s "$rigTmp/clean/not-there" "$rigTmp/clean/dangling-inside"
-rigClean="$( AgentsToolsSandboxLinkScan "$rigRoots" "$rigTmp/clean" )" ; rigRc=$?
+rigClean="$( AgentsToolsSandboxLinksLinkScan "$rigRoots" "$rigTmp/clean" )" ; rigRc=$?
 rigAssert "the five links of the clean folder give no finding" "[$rigClean]" "[]"
 rigAssert "and say rc 0" "$rigRc" 0
 
 echo "-- 3. a folder that is not there holds none --"
-rigAbsent="$( AgentsToolsSandboxLinkScan "$rigRoots" "$rigTmp/absent" )" ; rigRc=$?
+rigAbsent="$( AgentsToolsSandboxLinksLinkScan "$rigRoots" "$rigTmp/absent" )" ; rigRc=$?
 rigAssert "no finding and rc 0" "[$rigAbsent] $rigRc" "[] 0"
 
 echo "-- 4. what is a sandbox tree, and what is a source root --"
-rigAssert "this rig, a session folder and a sandbox are sandbox trees" "$( AgentsToolsSandboxTree "$rigTmp" && printf yes || printf no ) $( AgentsToolsSandboxTree "$MMDAPP/.local/agents/sessions" && printf yes || printf no ) $( AgentsToolsSandboxTree "$MMDAPP/.local/agents/spawned/x/output" && printf yes || printf no ) $( AgentsToolsSandboxTree "$MMDAPP/.local/temp" && printf yes || printf no )" "yes yes yes yes"
+rigAssert "this rig, a session folder and a sandbox are sandbox trees" "$( AgentsToolsSandboxLinks "$rigTmp" && printf yes || printf no ) $( AgentsToolsSandboxLinks "$MMDAPP/.local/agents/sessions" && printf yes || printf no ) $( AgentsToolsSandboxLinks "$MMDAPP/.local/agents/spawned/x/output" && printf yes || printf no ) $( AgentsToolsSandboxLinks "$MMDAPP/.local/temp" && printf yes || printf no )" "yes yes yes yes"
 rigBuildDir="$( mktemp -d "$MMDAPP/.local/temp/rebuild-actions-rig.XXXXXX" )" ; rigOtherDir="$( mktemp -d "$MMDAPP/.local/temp/rebuild-other-rig.XXXXXX" )"
-rigAssert "the distro's own actions build folder is not a sandbox tree, and another folder of temp still is" "$( AgentsToolsSandboxTree "$rigBuildDir" && printf yes || printf no ) $( AgentsToolsSandboxTree "$rigOtherDir" && printf yes || printf no )" "no yes"
+rigAssert "the distro's own actions build folder is not a sandbox tree, and another folder of temp still is" "$( AgentsToolsSandboxLinks "$rigBuildDir" && printf yes || printf no ) $( AgentsToolsSandboxLinks "$rigOtherDir" && printf yes || printf no )" "no yes"
 rm -r -- "$rigBuildDir" "$rigOtherDir"
-rigAssert "the workspace's source and its vendor folder are not" "$( AgentsToolsSandboxTree "$MMDAPP/source" && printf yes || printf no ) $( AgentsToolsSandboxTree "$MMDAPP/.claude" && printf yes || printf no )" "no no"
+rigAssert "the workspace's source and its vendor folder are not" "$( AgentsToolsSandboxLinks "$MMDAPP/source" && printf yes || printf no ) $( AgentsToolsSandboxLinks "$MMDAPP/.claude" && printf yes || printf no )" "no no"
 mkdir -p "$rigTmp/ws/source" "$rigTmp/ws/.local/myx" "$rigTmp/origin/myx" "$rigTmp/console/myx" "$rigTmp/beside/source"
 rigAssert "a rig's own source, packages and origin are no source root, since the rig lies in a sandbox tree" "[$( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigTmp/origin" MDLT_CONSOLE_ORIGIN="$rigTmp/console" AgentsToolsSourceRoots )]" "[]"
 rigRealPackages="$( cd -P "$MDLT_ORIGIN/myx" && pwd -P )"
-rigAssert "the tooling origin's packages are a root unless the origin itself lies in a sandbox tree" "$( AgentsToolsSourceRoots | grep -c -x -F "$rigRealPackages" || : )" "$( AgentsToolsSandboxTree "$rigRealPackages" && printf 0 || printf 1 )"
+rigAssert "the tooling origin's packages are a root unless the origin itself lies in a sandbox tree" "$( AgentsToolsSourceRoots | grep -c -x -F "$rigRealPackages" || : )" "$( AgentsToolsSandboxLinks "$rigRealPackages" && printf 0 || printf 1 )"
 rigAssert "the workspace's own source is a root" "$( AgentsToolsSourceRoots | grep -c -x -F "$( cd -P "$MMDAPP/source" 2> /dev/null && pwd -P )" || : )" "$( [ -d "$MMDAPP/source" ] && printf 1 || printf 0 )"
 rigAssert "a workspace that holds the origin in .local gives its packages and never .local itself" "$( MMDAPP="$MMDAPP" MDLT_ORIGIN="$MMDAPP/.local" AgentsToolsSourceRoots | grep -c -x -F "$( cd -P "$MMDAPP/.local" && pwd -P )" || : )" 0
 
@@ -158,9 +158,9 @@ mkdir -p "$rigRunPkg/sh-test/check-fixtures" "$rigRunPkg/sh-test/runner" "$rigRu
 cp "$rigHere/sh-test/AgentsRunTests.sh" "$rigRunPkg/sh-test/AgentsRunTests.sh"
 cp "$rigHere/sh-test/runner"/* "$rigRunPkg/sh-test/runner/"
 cp "$rigHere/sh-test/check-fixtures"/runner-*.py "$rigRunPkg/sh-test/check-fixtures/"
-cp "$rigHere/sh-lib/spawn/AgentsTools.SandboxLinks.include" "$rigRunPkg/sh-lib/spawn/"
-cp "$rigHere/sh-lib/session/AgentsTools.SessionStore.include" "$rigHere/sh-lib/session/AgentsTools.SessionStore.Paths.include" "$rigRunPkg/sh-lib/session/"
-cp "$rigHere/sh-lib/common/AgentsTools.TempFiles.include" "$rigRunPkg/sh-lib/common/"
+cp "$rigHere/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" "$rigRunPkg/sh-lib/spawn/"
+cp "$rigHere/sh-lib/session/AgentsTools.SessionStore.decl.include" "$rigHere/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" "$rigRunPkg/sh-lib/session/"
+cp "$rigHere/sh-lib/common/AgentsTools.TempFiles.decl.include" "$rigRunPkg/sh-lib/common/"
 cat > "$rigRunPkg/sh-test/RigLn.test.sh" <<'RIGLN'
 #!/usr/bin/env bash
 { printf 'LN=%s\n' "$( command -v ln )" ; ln -s "$RIG_AIM" "$RIG_SHARED/rig-slot" 2> /dev/null ; printf 'RC=%s\n' "$?" ; ln -s "$RIG_SHARED/elsewhere" "$RIG_SHARED/rig-ok" ; printf 'OKRC=%s\n' "$?" ; } > "$RIG_SHARED/ln.found"
@@ -188,7 +188,7 @@ rigAssert "it says nothing and makes the link that stays in the rig" "[$rigForei
 echo "-- 6. live: this workspace's sandboxes, session folders and test trees --"
 rigLiveRoots="$( AgentsToolsSourceRoots )"
 rigAssert "control: the live roots are not empty, so the scan below has something to find" "$( [ -n "$rigLiveRoots" ] && printf some || printf none )" some
-rigLive="$( AgentsToolsSandboxLinkScan "$rigLiveRoots" "$MMDAPP/.local/agents/spawned" "$MMDAPP/.local/agents/sessions" "$MMDAPP/.local/agents/scratch" "$MMDAPP/.local/temp" "$MMDAPP/output" )" || :
+rigLive="$( AgentsToolsSandboxLinksLinkScan "$rigLiveRoots" "$MMDAPP/.local/agents/spawned" "$MMDAPP/.local/agents/sessions" "$MMDAPP/.local/agents/scratch" "$MMDAPP/.local/temp" "$MMDAPP/output" )" || :
 rigAssert "no link of a sandbox, a session folder or a test tree reaches a source tree" "$( printf '%s' "$rigLive" | awk -F'\t' 'NF { linkCount++ ; if ( linkCount <= 5 ) linkText = linkText $1 " -> " $3 " ; " ; } END { print linkCount + 0 " link(s) " linkText ; }' )" "0 link(s) "
 
 if [ "$rigFails" -ne 0 ] ; then

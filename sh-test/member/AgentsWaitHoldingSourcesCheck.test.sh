@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the one decision point of the hold (AgentsTools.MemberWaitSources.include, "HOLDING"): where a Wait sets its sources, a duty's wait
+## Behavioural check on the one decision point of the hold (AgentsTools.MemberWaitSources.exec.include, "HOLDING"): where a Wait sets its sources, a duty's wait
 ## (a wait that names the member's tagged source) under the hold takes its floor and the held source `slack:holding-calls` and nothing else, so its input
 ## scan and every source of its own are left out; the schedule keeps the flag's marker beside the flag. Held:
 ##   1. UNDER THE HOLD a duty's wait names `slack:holding-calls` alone beside the session's floor: no scan, no tags, no DM, no wake marker, no inquiry, no file.

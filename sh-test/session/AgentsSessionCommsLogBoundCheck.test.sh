@@ -25,7 +25,7 @@ rigFill(){ ## kibibytes: appended to the log as whole lines, as a client's error
 }
 rigShell(){ ## script: run with the comms include loaded, wc counted, in the rig workspace
 	MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigTmp="$rigTmp" bash -c '
-		. "$rigPkg/sh-lib/session/AgentsTools.SessionComms.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionComms.decl.include" || exit 1
 		wc(){ printf "wc\n" >> "$rigTmp/forks" ; command wc "$@" ; }
 		'"$1" 2> /dev/null
 }

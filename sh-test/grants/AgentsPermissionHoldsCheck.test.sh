@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the team permission model (AgentsTools.PermissionHolds.include): layers, approval routing, passing on,
+## Behavioural check on the team permission model (AgentsTools.PermissionHolds.decl.include): layers, approval routing, passing on,
 ## sets, task expiry, write roots, read-only rows and tracking posts. Offline: a fake curl and a ps of the rig's own runs are first on PATH.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -185,7 +185,7 @@ rigAssert "a bare tool row holds any target"               "$( rigHolds magic-ar
 rigAssert "another member holds it, and nothing wider"     "$( rigHolds magic-developer WebFetch https://docs.rig.example/a ):$( rigHolds magic-developer WebSearch 'any query' )" "HOLDS floor:NOT-HOLDS"
 rigAssert "cred starts with no member"                     "$( rigHolds magic-architect cred prod-db ):$( rigHolds magic-coordinator spend 100usd )" "NOT-HOLDS:NOT-HOLDS"
 rigAssert "the human-owner holds everything"               "$( rigHolds human-owner cred prod-db ):$( rigHolds URIGOWNER Write /anywhere )" "HOLDS human-owner:HOLDS human-owner"
-rigHelperScript AgentsTools.InternOpPermission.include AgentsToolsPermissionHoldersPrint Write "$rigWs/DEV/a" --session-id rig-tester | rigOp --intern-mcp-execute
+rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionHoldersPrint Write "$rigWs/DEV/a" --session-id rig-tester | rigOp --intern-mcp-execute
 rigAssert "holders: participants that hold it, then the human-owner" "$( LC_ALL=C tr '\n' '|' < "$rigTmp/op.out" )" "HOLDER: magic-developer standing|HOLDER: human-owner human-owner|"
 
 echo "-- rule 1: the coordinator approving what it does not hold --"
@@ -267,7 +267,7 @@ rigAssert "a request that cannot be posted to the human-owner is not re-addresse
 rigLive rig-dev
 
 echo "-- a cred or spend request goes to the human-owner --"
-rigHelperScript AgentsTools.InternOpPermission.include AgentsToolsPermissionHoldersPrint cred prod-db-password --session-id rig-tester | rigOp --intern-mcp-execute
+rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionHoldersPrint cred prod-db-password --session-id rig-tester | rigOp --intern-mcp-execute
 rigAssert "nobody in the session holds a cred"            "$( LC_ALL=C tr '\n' '|' < "$rigTmp/op.out" )" "HOLDER: human-owner human-owner|"
 rigPend="$( rigPermissionAsk magic-tester rig-tester "$( rigRefusal magic-tester rig-tester cred prod-db-password )" )"
 RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-coord rigOp --answer-escalation --team-member magic-coordinator "$rigPend" allow-session
@@ -401,7 +401,7 @@ rigHarnessWrite(){ ## acting member (empty: none), path
 		MDAT_SPAWN_SESSION_ID=rig-harness RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" ${1:+MDAT_SPAWN_AGENT="$1"} \
 		bash "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh --intern-tool Write 2>/dev/null ) | awk 'NR == 1 { print $1 ; }'
 }
-. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ClientAccessRoots.include || rigRefuse "the access-root library does not load"
+. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ClientAccessRoots.decl.include || rigRefuse "the access-root library does not load"
 rigAssert "the developer's own row is its write root"      "$( MMDAPP="$rigWs" AgentsToolsClientAccessGrantRoots magic-developer | grep -c -x -F "$rigWs/DEV" )" 1
 rigAssert "and not the tester's"                           "$( MMDAPP="$rigWs" AgentsToolsClientAccessGrantRoots magic-tester | grep -c -x -F "$rigWs/DEV" )" 0
 rigAssert "the developer's harness writes its domain"     "$( rigHarnessWrite magic-developer "$rigWs/DEV/h.txt" )" "OK:"
@@ -452,7 +452,7 @@ rigAssert "the whole workspace is denied to the orchestrator, though a standing 
 rigAssert "the shell tools are denied by name" "$( rigHolds keeper-orch execute "" rig-orch ):$( rigHolds keeper-orch Bash "" rig-orch )" "NOT-HOLDS:NOT-HOLDS"
 rigAssert "its own sandbox, input and output, is the floor the session adds: no deny row takes it away" "$( rigHolds keeper-orch Read "$rigWs/.local/agents/spawned/rig-orch/input/a.txt" rig-orch ):$( rigHolds keeper-orch Edit "$rigWs/.local/agents/spawned/rig-orch/output/b.txt" rig-orch )" "HOLDS floor:HOLDS floor"
 rigAssert "and no sandbox of another session is" "$( rigHolds keeper-orch Read "$rigWs/.local/agents/spawned/rig-other/input/a.txt" rig-orch )" "NOT-HOLDS"
-rigAssert "the hint names the deny row, the owner and the way to ask" "$( ( cd "$rigWs" && env MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PermissionHolds.include ; AgentsToolsPermissionDenyRefusal keeper-orch Read "$1" rig-orch' rig-hint "$rigWs/ORCH/f.txt" ) | grep -c -e 'deny row declared for keeper-orch by the declares of this workspace' )" "1"
+rigAssert "the hint names the deny row, the owner and the way to ask" "$( ( cd "$rigWs" && env MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PermissionHolds.decl.include ; AgentsToolsPermissionDenyRefusal keeper-orch Read "$1" rig-orch' rig-hint "$rigWs/ORCH/f.txt" ) | grep -c -e 'deny row declared for keeper-orch by the declares of this workspace' )" "1"
 rigHarnessReadOut(){ ## acting member, path -- what the harness's Read answers, its first lines
 	( cd "$rigWs" && printf '{"path":"%s"}' "$2" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_AGENT \
 		MDAT_SPAWN_SESSION_ID=rig-harness RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" ${1:+MDAT_SPAWN_AGENT="$1"} \
@@ -463,7 +463,7 @@ rigAssert "and the same file is read by a member with no deny row" "$( rigHarnes
 export MDAT_SKILLSET_ROOT="$rigSkillsReal"
 echo "-- the access block of a dispatch: the same layers, said short --"
 rigBlock(){ ## member, routine file -- the block, lines joined by |
-	( cd "$rigWs" && env MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PermissionHolds.include ; AgentsToolsPermissionAccessBlock "$@"' rig-block "$@" ) | LC_ALL=C tr '\n' '|'
+	( cd "$rigWs" && env MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PermissionHolds.decl.include ; AgentsToolsPermissionAccessBlock "$@"' rig-block "$@" ) | LC_ALL=C tr '\n' '|'
 }
 printf -- '---\nexecutors: keeper-orch\nmaintainers: human-owner\nrequires-session-kind: standalone\naccess-control: participants:deny-tool:RigBlockTool, executors:allow-write:RigBlockDir/**, keeper-other:allow-tool:RigNotMine, participants:allow-tool:RigBlockAdd\n---\n# rig routine for the block\n' > "$rigTmp/block.routine.md"
 rigBlockOut="$( rigBlock keeper-orch "$rigTmp/block.routine.md" )"
@@ -610,7 +610,7 @@ rigAssert "the grant post shows the place too, and no absolute path" \
 	"$( rigTrackPosts '✅ permission granted' 'target: `rig-ws:ELSE/place.txt`' ):$( rigTrackPosts "$rigWs/ELSE" )" "1:0"
 rigAssert "and the grant admits the exact path"            "$( rigGrantRead magic-tester rig-tester Write "$rigWs/ELSE/place.txt" )" session
 rigTrackMark
-rigHelperScript AgentsTools.InternOpPermission.include AgentsToolsPermissionAnswerPost denial magic-tester "$rigWs/.local/agents/sessions/rig-tester" rig-tester refusal-rig Write "$rigWs/ELSE/other.txt" magic-coordinator | rigOp --intern-mcp-execute
+rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionAnswerPost denial magic-tester "$rigWs/.local/agents/sessions/rig-tester" rig-tester refusal-rig Write "$rigWs/ELSE/other.txt" magic-coordinator | rigOp --intern-mcp-execute
 rigAssert "a denial post shows the place too, and no absolute path" \
 	"$( rigTrackPosts '❌ permission denied' 'target: `rig-ws:ELSE/other.txt`' ):$( rigTrackPosts "$rigWs/ELSE" )" "1:0"
 rigTrackMark
@@ -917,7 +917,7 @@ rigAssert "the coordinator named, the only holder not running: the human-owner, 
 	"$( rigRoute magic-tester rig-tester "$rigIdRt" magic-coordinator )" "human-owner"
 ## A run is its own --session-id or --resume word alone: the id inside a path or brief of another's line is no run of it.
 printf '900777 claude --add-dir %s/.local/agents/spawned/rig-dev/input --session-id rig-tester --agent magic-tester Readable %s/.local/agents/spawned/rig-dev/input, as said by --session-id rig-dev\n' "$rigWs" "$rigWs" >> "$RIG_PS_LIST"
-rigHelperScript AgentsTools.InternOpPermission.include AgentsToolsPermissionSessionRunning rig-tester | rigOp --intern-mcp-execute
+rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSessionRunning rig-tester | rigOp --intern-mcp-execute
 rigAssert "a spawn id standing inside a path, or quoted in a brief, of another participant's command line is no run of its spawn: that participant runs, the holder does not" \
 	"$( LC_ALL=C sort "$rigTmp/op.out" | LC_ALL=C tr '\n' '|' )" "magic-tester|"
 rigAssert "so the holder whose run is gone is not chosen: the question goes on to the human-owner" \
@@ -927,9 +927,9 @@ rigDead rig-dev
 printf -- '---\nsession-id: rig-other\nspawn-id: rig-other-dev\nhost: %s\nowner: magic-developer\nstatus: spawn-started\n---\n\n# Spawn session\n' \
 	"$rigHost" | rigOwnerStore AgentsSpawnRecordWrite rig-other-dev rig-other
 rigLive rig-other-dev
-rigHelperScript AgentsTools.InternOpPermission.include AgentsToolsPermissionSessionRunning rig-other-dev | rigOp --intern-mcp-execute
+rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSessionRunning rig-other-dev | rigOp --intern-mcp-execute
 rigAssert "control: the holder's run in another coworking session is live, and is counted there" "$( LC_ALL=C tr '\n' '|' < "$rigTmp/op.out" )" "magic-developer|"
-rigHelperScript AgentsTools.InternOpPermission.include AgentsToolsPermissionSessionRunning rig-tester | rigOp --intern-mcp-execute
+rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSessionRunning rig-tester | rigOp --intern-mcp-execute
 rigAssert "a run in another coworking session is no run in this one" "$( grep -c -x -F 'magic-developer' "$rigTmp/op.out" )" 0
 rigAssert "the holder running in another coworking session only is not chosen: the question goes on to the human-owner, and why is said" \
 	"$( rigRoute magic-tester rig-tester "$rigIdRt" magic-coordinator ):$( rigHas "$rigTmp/op.out" "ROUTE-REASON: magic-coordinator does not hold Write $rigWs/DEV/route.txt, and nobody running in this session holds it" )" "human-owner:yes"
@@ -1002,10 +1002,10 @@ rigSpawnRecord rig-al-parent magic-architect ""
 printf -- '---\nsession-id: rig-cow\nspawn-id: rig-al-parent\nhost: %s\nowner: magic-architect\nstatus: spawn-started\nagent-less: true\n---\n\n# Spawn session\n' \
 	"$rigHost" | rigOwnerStore AgentsSpawnRecordWrite rig-al-parent rig-cow
 rigLive rig-al-parent
-rigHelperScript AgentsTools.InternOpPermission.include AgentsToolsPermissionSessionRunning rig-cow | rigOp --intern-mcp-execute
+rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSessionRunning rig-cow | rigOp --intern-mcp-execute
 rigAssert "the session's running members leave out the owner of an agent-less parent" "$( LC_ALL=C grep -c -x magic-architect "$rigTmp/op.out" ) $( LC_ALL=C grep -c -x magic-developer "$rigTmp/op.out" )" "0 1"
 rigSpawnRecord rig-al-parent magic-architect ""
-rigHelperScript AgentsTools.InternOpPermission.include AgentsToolsPermissionSessionRunning rig-cow | rigOp --intern-mcp-execute
+rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSessionRunning rig-cow | rigOp --intern-mcp-execute
 rigAssert "control: the same record with no agent-less mark is a running member" "$( LC_ALL=C grep -c -x magic-architect "$rigTmp/op.out" )" "1"
 
 rigAssert "no request left this box"                       "$( awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" )" 0

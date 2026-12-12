@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the thread root a transfer item carries (sh-lib/comms/AgentsTools.CommsTransfer.include and AgentsCommsTransferEvents.awk).
+## Behavioural check on the thread root a transfer item carries (sh-lib/comms/AgentsTools.CommsTransfer.decl.include and AgentsCommsTransferEvents.awk).
 ## A pass runs against a small events store, as AgentsCommsTransferCheck does, and the written items are read back. Held:
 ##   1. A REPLY INSIDE A THREAD: the item's `communication-channel-id` names the thread root, `slack:<channel>:<root ts>`, and the item keeps the reply's own ts in its name.
 ##   2. A TOP-LEVEL MESSAGE and the root of a thread (its own thread_ts equal to its ts) carry their own ts.
@@ -28,7 +28,7 @@ mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills/keeper-rig" "$rigScn" "$ri
 rigInboxReady "$rigData" keeper-rig
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 rigReader="keeper-rig" rigReaderId="URIGME01" rigOtherId="URIGOTHER1"
-rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.include"
+rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the transfer is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
 rigPassCount=0
@@ -64,7 +64,7 @@ rigPass(){ ## member -- the pass's rc
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_DATA_ROOT=$rigData" "MDAT_SPAWN_AGENT=$1" "MDAT_WORKSPACE_MODE=team-rig" \
-		bash -c '. "$1" ; AgentsCommsTransferSlack "$2"' _ "$rigInclude" "$1" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
+		bash -c '. "$1" ; AgentsToolsCommsTransferSlack "$2"' _ "$rigInclude" "$1" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
 }
 
 ## The reader's own direct conversation. The first row sorts before the pointer, so the pass hands over only the rows after it.

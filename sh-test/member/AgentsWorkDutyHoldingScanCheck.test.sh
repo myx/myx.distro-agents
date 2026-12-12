@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the hold line of the work-duty scan (epic S22, the hold floor): while the schedule holds new work, the scan of
 ## magic-coordinator's duty opens with a line that says so, and the duty works its board group alone, starting nothing.
-## (--intern-op-work-duty-input-scan, AgentsTools.InternOpWorkDuty.include)
+## (--intern-op-work-duty-input-scan, AgentsTools.InternOpWorkDuty.exec.include)
 ##   1. WITH HOLDING SET the scan exits 0 and carries the line `**HOLDING:**` once, ahead of the inbox section.
 ##   2. THE CONTROL: with no holding set the same scan exits 0 and does not carry it.
 ##   3. THE LEARNING FLAG decides the reflections: with it on a reflection of the inbox is in the scan, under `## Current Inbox Reflections`; with it off

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on whose inbox a collect reads (AgentsToolsCollectKnown and AgentsToolsCollectBlocks, sh-lib/comms/AgentsTools.Collect.include).
+## Behavioural check on whose inbox a collect reads (AgentsToolsCollectKnown and AgentsToolsCollectBlocks, sh-lib/comms/AgentsTools.Collect.decl.include).
 ## Held: a collect is one member's, so an empty member reads no inbox and never every member's; a named member reads its own notes only.
 ## Offline: two rig inboxes, each with one collected mail note written by the inbox's owner.
 set -u

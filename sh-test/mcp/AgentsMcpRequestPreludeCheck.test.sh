@@ -42,7 +42,7 @@ rigAssert "gate lines read from a here-string" \
 
 echo "-- 2. the gate names what it names --"
 rigAssert "a listed family, a listed name, an operation it does not list" \
-	"$( bash -c '. "$1/sh-lib/team-data/AgentsTools.TeamDataGate.include" || exit 9 ; for w in --grooming-open --intern-op-item-rename --session-floor-remove ; do AgentsToolsTeamDataGateWrites "$w" ; printf "%s " "$?" ; done' rig "$rigPkg" )" "0 0 1 "
+	"$( bash -c '. "$1/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include" || exit 9 ; for w in --grooming-open --intern-op-item-rename --session-floor-remove ; do AgentsToolsTeamDataGateWrites "$w" ; printf "%s " "$?" ; done' rig "$rigPkg" )" "0 0 1 "
 
 echo "-- 3. the Read answers --"
 rigAssert "the file's text comes back" "$( case "$rigWire" in (*'for syntax checking in the editor only'*) echo carried ;; (*) echo "other: ${rigWire:0:300}" ;; esac )" carried

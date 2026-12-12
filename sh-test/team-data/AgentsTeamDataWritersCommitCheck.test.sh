@@ -49,7 +49,7 @@ rigAssert(){ ## what, got, want
 		rigFailCount=$(( rigFailCount + 1 )) ; printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3"
 	fi
 }
-## A writer leaves an entry and the store's one commit thread commits it (AgentsTools.TeamDataCommit.include), so the count is read once no
+## A writer leaves an entry and the store's one commit thread commits it (AgentsTools.TeamDataCommit.decl.include), so the count is read once no
 ## entry waits in the thread's folder, within 30 seconds; a commit that never lands still counts short.
 rigWaitThread(){
 	local rigWait=0 rigEntry
@@ -106,7 +106,7 @@ rigAfter "session-transcript"
 
 echo "-- writer: output-style refusal log --"
 rigStep
-( MDSC_CMD=rig ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include" ; printf 'One clause; another clause.\n' | AgentsToolsOutputStyleRefusal magic-tester "" rig-destination "" semicolon ) > "$rigTmp/out" 2>&1
+( MDSC_CMD=rig ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.decl.include" ; printf 'One clause; another clause.\n' | AgentsToolsOutputStyleRefusal magic-tester "" rig-destination "" semicolon ) > "$rigTmp/out" 2>&1
 rigAssert "output-style: a refusal row was written" "$( ls "$rigStore"/audit/refusal-*-output-style.md > /dev/null 2>&1 && printf yes || printf no )" yes
 rigAfter "output-style refusal"
 
@@ -114,21 +114,21 @@ echo "-- writer: spawn-proxy output log, at the helper its close calls --"
 rigStep
 mkdir -p "$rigStore/audit/2026-09"
 printf 'console output\n' > "$rigStore/audit/2026-09/spawn-proxy-rig.output.log"
-( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.include" ; AgentsToolsTeamDataCommitPaths "agent-spawn-proxy output, rig" "$rigStore/audit/2026-09/spawn-proxy-rig.output.log" ) > "$rigTmp/out" 2>&1
+( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataCommitPaths "agent-spawn-proxy output, rig" "$rigStore/audit/2026-09/spawn-proxy-rig.output.log" ) > "$rigTmp/out" 2>&1
 rigAfter "spawn-proxy output log"
 
 echo "-- the helper refuses a path outside the store --"
 rigStep
 printf 'outside\n' > "$rigTmp/outside.txt"
-( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.include" ; AgentsToolsTeamDataCommitPaths "rig" "$rigTmp/outside.txt" ) > "$rigTmp/out" 2>&1
+( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataCommitPaths "rig" "$rigTmp/outside.txt" ) > "$rigTmp/out" 2>&1
 rigAssert "outside path: no commit"                  "$(( $( rigCommits ) - rigBefore ))" 0
 rigAssert "outside path: a warning names it"          "$( rigSaid | grep -q 'not under the team-data store' && printf yes || printf no )" yes
 
 echo "-- the dirty-store warning --"
-( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.include" ; AgentsToolsTeamDataDirtyWarning "rig clean" ) > "$rigTmp/out" 2>&1
+( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataDirtyWarning "rig clean" ) > "$rigTmp/out" 2>&1
 rigAssert "clean store: the warning stays silent"     "$( [ -s "$rigTmp/out" ] && printf spoke || printf silent )" silent
 printf 'stray\n' > "$rigStore/audit/stray.md"
-( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.include" ; AgentsToolsTeamDataDirtyWarning "rig dirty" ) > "$rigTmp/out" 2>&1
+( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataDirtyWarning "rig dirty" ) > "$rigTmp/out" 2>&1
 rigAssert "dirty store: the warning names the count"  "$( grep -q 'holds 1 uncommitted path' "$rigTmp/out" && printf yes || printf no )" yes
 rigAssert "dirty store: the warning names the path"   "$( grep -q 'audit/stray.md' "$rigTmp/out" && printf yes || printf no )" yes
 
@@ -183,11 +183,11 @@ rigManyPaths=()
 for rigManyPath in "$rigManyDir"/*.md ; do rigManyPaths+=( "$rigManyPath" ) ; done
 rm -rf -- "$rigManyDir"
 rigStep
-( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.include" ; AgentsToolsTeamDataCommitPathsNow "- rig many deletions" "${rigManyPaths[@]}" ) > "$rigTmp/out" 2>&1
+( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataCommitPathsNow "- rig many deletions" "${rigManyPaths[@]}" ) > "$rigTmp/out" 2>&1
 rigAssert "many deletions: none is still in the index, and nothing says the argument list was too long" \
 	"$( git -C "$rigStore" ls-files -- inboxes/rig-many | awk 'END { print NR ; }' ):$( rigSaid | grep -q 'Argument list too long' && printf too-long || printf fits )" "0:fits"
 rigAfter "many deletions"
-( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.include" ; AgentsToolsTeamDataAuditUntrackLocked "rig untrack" ) > "$rigTmp/out" 2>&1
+( MDSC_CMD=rig ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataAuditUntrackLocked "rig untrack" ) > "$rigTmp/out" 2>&1
 rigAssert "many tracked logs: every one left the index and stays on disk" \
 	"$( git -C "$rigStore" ls-files -- audit/2026-01 | awk 'END { print NR ; }' ):$( ls "$rigStore/audit/2026-01" | awk 'END { print NR ; }' )" "0:$rigManyCount"
 
@@ -200,7 +200,7 @@ git -C "$rigStore" remote add origin "$rigBare"
 rigBranch="$( git -C "$rigStore" rev-parse --abbrev-ref HEAD )"
 git -C "$rigStore" push -q -u origin "$rigBranch" 2>/dev/null || rigRefuse "could not seed the temp bare origin"
 ## The tooling is not written for `set -u` (SystemContext.include reads "$1" of its sourcing), so the close runs without it, as a close does.
-rigPush(){ ( set +u ; MDSC_CMD=rig ; . "$rigFn" ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.include" ; AgentsToolsTeamDataPushIfAhead "rig close" ) > "$rigTmp/out" 2>&1 ; }
+rigPush(){ ( set +u ; MDSC_CMD=rig ; . "$rigFn" ; . "$rigHere/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataPushIfAhead "rig close" ) > "$rigTmp/out" 2>&1 ; }
 rigOriginHead(){ git --git-dir="$rigBare" rev-parse "refs/heads/$rigBranch" 2>/dev/null ; }
 
 rigPush

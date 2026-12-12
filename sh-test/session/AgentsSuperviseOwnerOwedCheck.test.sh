@@ -22,7 +22,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigFn="$rigPkg/sh-scripts/AgentDispatcherTools.fn.sh"
-rigInclude="$rigPkg/sh-lib/supervise/AgentsTools.SuperviseOwnerOwed.include"
+rigInclude="$rigPkg/sh-lib/supervise/AgentsTools.SuperviseOwnerOwed.decl.include"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigFn" ] || rigRefuse "the dispatcher is not at the origin: $rigFn"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -106,7 +106,7 @@ rigConv "slack-bot-D0RIGLOCL1" "D0RIGLOCL1" magic-coordinator
 rigLocalAt="$(( rigNow - 6100 )).000100" rigBareAt="$(( rigNow - 6050 )).000100"
 rigMsg "slack-bot-D0RIGLOCL1" 202611 "$rigLocalAt" "$rigOwner" 'RIG-OWED-LOCAL answered by a local copy alone'
 rigMsg "slack-bot-D0RIGLOCL1" 202611 "$rigBareAt" "$rigOwner" 'RIG-OWED-BARE answered in a folder with no line'
-( MMDAPP="$rigWs" ; . "$rigPkg/sh-lib/comms/AgentsTools.CommsCache.include" \
+( MMDAPP="$rigWs" ; . "$rigPkg/sh-lib/comms/AgentsTools.CommsCache.decl.include" \
 	&& AgentsToolsCommsCachePostStore "$rigStore/slack-bot-D0RIGLOCL1-$rigLocalAt" magic-coordinator 'RIG-LOCAL-REPLY' "D0RIGLOCL1:$rigLocalAt" true \
 	&& AgentsToolsCommsCachePostStore "$rigStore/slack-bot-D0RIGLOCL1-$rigBareAt" magic-coordinator 'RIG-LOCAL-BARE' ) > /dev/null 2>&1 || rigRefuse "the store's post writer could not write the local copies"
 ## 9. A direct conversation kept as one thread folder a post, as the cache keeps it: his message in the thread of our earlier post, our
@@ -193,7 +193,7 @@ rigAssert "control: in the team channel a later post in another thread answers n
 
 echo "-- 6. the kind is the scanner's own, and no service is reached --"
 rigAssert "the scan's header lists the kind" \
-	"$( grep -c -- 'owner-owed' "$rigPkg/sh-lib/supervise/AgentsTools.SuperviseScan.include" )" 1
+	"$( grep -c -- 'owner-owed' "$rigPkg/sh-lib/supervise/AgentsTools.SuperviseScan.decl.include" )" 1
 rigAssert "the scan made no service call: no Slack request in its output" "$( printf '%s\n' "$rigOut" | grep -c -E 'slack-workspace|X-Request-Detail|auth.test' )" 0
 [ -f "$rigInclude" ] && rigAssert "the reading is a file of its own beside the scan" yes yes || rigRefuse "the reading's include is not at the origin: $rigInclude"
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the start's routine lock taking no gate (board item
 ## task-20261204T1652Z-routine-lock-gate-deadlocks-the-start-that-needs-it; `AgentsToolsRoutineLockAcquire` in
-## AgentsTools.RoutineLock.include). The start takes the routine's own lock, and no workspace-wide gate around it.
+## AgentsTools.RoutineLock.decl.include). The start takes the routine's own lock, and no workspace-wide gate around it.
 ##
 ## THE FAULT IT GUARDS: a gate file, locks/routine-lock-acquire, named `$$`. A subshell of one bash shares its parent's
 ## `$$` (measured, bash 3.2.57), so a gate taken inside a subshell of the schedule thread named the thread itself.
@@ -14,11 +14,11 @@
 ## RED RECIPE: run this check with RIG_PACKAGE pointing at the tree at HEAD, where its subject is absent. rows 1 and 2 fail, the acquire
 ## standing still behind the planted gate until the bounded wait ends it.
 ## Offline: the include this check loads, and a rig of its own; no spawner, git or network is reached.
-## Guards: sh-lib/routine/AgentsTools.RoutineLock.include, no gate around the acquire.
+## Guards: sh-lib/routine/AgentsTools.RoutineLock.decl.include, no gate around the acquire.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/routine/AgentsTools.RoutineLock.include"
+rigInclude="$rigPackage/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -47,7 +47,7 @@ rigAssert(){ ## what is asserted, got, want
 ## this is the gate's own question, and AgentsRoutineLockCheck holds what the inner step does with a document.
 ## THE RIG'S OWN STORE, AND NO TEAM-DATA THREAD: the acquire now spans the store's lock too, and an inherited
 ## `MDAT_DATA_ROOT` would point that at the live store of whoever runs this check. A data root that is no git
-## makes the store lock free at once (AgentsToolsTeamDataStoreLockDir answers no git), so the row measures the gate
+## makes the store lock free at once (AgentsToolsTeamDataStoreLock answers no git), so the row measures the gate
 ## and nothing else.
 rigAcquire(){ ## the tag this call is logged under
 	local acqTag="$1"

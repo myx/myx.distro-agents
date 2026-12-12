@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the pid a local lock names (board item
 ## task-20261204T1652Z-routine-lock-gate-deadlocks-the-start-that-needs-it; `AgentsToolsLocalLockTakeInto` and
-## `AgentsToolsLocalLockGive` in AgentsTools.LocalLock.include).
+## `AgentsToolsLocalLockGive` in AgentsTools.LocalLock.decl.include).
 ##
 ## THE FAULT IT GUARDS: a lock was written with `$$`, and every subshell of one bash shares `$$` (measured on
 ## bash 3.2.57, where `BASHPID` is unset). A lock taken inside `( )` therefore named its parent. When the taker
@@ -17,11 +17,11 @@
 ## RED RECIPE: run this check with RIG_PACKAGE pointing at the tree at HEAD, where its subject is absent. rows 1 and 2 fail, the lock
 ## naming the parent shell and the next taker refused.
 ## Offline: the include this check loads, and a rig of its own; no spawner, git or network is reached.
-## Guards: sh-lib/common/AgentsTools.LocalLock.include, the pid a take writes and a give matches.
+## Guards: sh-lib/common/AgentsTools.LocalLock.decl.include, the pid a take writes and a give matches.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/common/AgentsTools.LocalLock.include"
+rigInclude="$rigPackage/sh-lib/common/AgentsTools.LocalLock.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

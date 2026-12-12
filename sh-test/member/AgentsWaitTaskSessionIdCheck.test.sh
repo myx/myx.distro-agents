@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-## AgentsWaitTaskSessionIdCheck -- epic S21.11, root cause #1: `AgentsToolsTaskCall` (AgentsTools.ToolTask.include)
+## AgentsWaitTaskSessionIdCheck -- epic S21.11, root cause #1: `AgentsToolsToolTaskCall` (AgentsTools.ToolTask.decl.include)
 ## keeps its detached tasks under a SESSION it reads from harnessSessionId/MDAT_SPAWN_SESSION_ID/CLAUDE_CODE_SESSION_ID,
 ## none of which a plain `--wait-for-input` call sets -- so it silently skips detaching the probe at the wait's own
-## bound (AgentsTools.MemberWait.include's round loop) and runs it straight through, however long it takes. This
+## bound (AgentsTools.MemberWait.decl.include's round loop) and runs it straight through, however long it takes. This
 ## check asserts the plain, narrow signal: a costly probe taking longer than the wait's bound shows a detached task
 ## in WAIT-RESULT ("detached at the bound"). A wait whose probe detached at its bound returns in the round that
 ## detached it: the round's end reads the clock as it stands, never the clock of the round's start, so a round that ran

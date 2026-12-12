@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.LocalLock.decl.include -- the one local lock primitive, local to this host. Sourced, never run:
+## functions only. The lock's form and how a dead one is broken: MAGIC.md, the section of this file.
+
+## The pid this shell writes into a lock: its own at its level, else one `sh` fork deeper; never kept, since a child inherits it.
+AgentsToolsLocalLock(){ ## variable
+	local selfPid=""
+	if [ "${BASH_SUBSHELL:-0}" = 0 ] ; then selfPid="$$" ; else selfPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || : ; fi
+	[ -n "$selfPid" ] || selfPid="$$"
+	printf -v "$1" '%s' "$selfPid"
+}
+
+## The pid the lock names, into the variable: its text, or the target of an older release's link; empty for nobody.
+AgentsToolsLocalLockHolderInto(){ ## variable, lock path
+	local holderText=""
+	if [ -L "$2" ] ; then
+		holderText="$( readlink "$2" 2> /dev/null )" || :
+	else
+		{ IFS= read -r holderText ; } 2> /dev/null < "$2" || :
+	fi
+	printf -v "$1" '%s' "$holderText"
+}
+
+## Polls <tries> times a second apart; the path into the variable for Give, rc 1 and empty where a live holder or the area bars it.
+AgentsToolsLocalLockTakeInto(){ ## variable, key, tries (default 30), label for warnings
+	local lockKey="$2" lockTries="${3:-30}" lockLabel="${4:-$2}" lockTry=0 lockPid lockStale lockMoved lockClobber lockHolderNow lockSelf lockPath
+	printf -v "$1" '%s' ""
+	[ -n "${MMDAPP:-}" ] && [ -n "$lockKey" ] || return 1
+	case "$lockKey" in
+		*/*|.|..) return 1 ;;
+	esac
+	[ -d "$MMDAPP/.local/agents/locks" ] || mkdir -p "$MMDAPP/.local/agents/locks" 2>/dev/null || return 1
+	lockPath="$MMDAPP/.local/agents/locks/$lockKey"
+	AgentsToolsLocalLock lockSelf
+	while [ "$lockTry" -lt "$lockTries" ] ; do
+		## Checked first: a lock of an older release is a directory, which `set -C` cannot make over.
+		if [ -d "$lockPath" ] && [ ! -L "$lockPath" ] ; then
+			rm -rf "$lockPath" 2>/dev/null || return 1
+			printf 'WARNING: removed an old-form lock on %s\n' "$lockLabel" >&2
+			continue
+		fi
+		## `set -C` writes over nothing, in this shell with no subshell, and the caller's own -C is put back; a link is never written through.
+		lockClobber="" ; case "$-" in *C*) ;; *) lockClobber="yes" ; set -C ;; esac
+		if [ ! -L "$lockPath" ] && { printf '%s' "$lockSelf" > "$lockPath" ; } 2> /dev/null ; then
+			[ -z "$lockClobber" ] || set +C
+			printf -v "$1" '%s' "$lockPath"
+			return 0
+		fi
+		[ -z "$lockClobber" ] || set +C
+		AgentsToolsLocalLockHolderInto lockPid "$lockPath"
+		if [ -n "$lockPid" ] && ! kill -0 "$lockPid" 2>/dev/null ; then
+			## Claimed by rename to this breaker's own mktemp name, never $$: of two breakers only one moves it.
+			lockStale="$( mktemp "$lockPath.stale.XXXXXX" 2>/dev/null )" || { lockTry=$(( lockTry + 1 )) ; continue ; }
+			if mv "$lockPath" "$lockStale" 2>/dev/null ; then
+				AgentsToolsLocalLockHolderInto lockMoved "$lockStale"
+				rm -f "$lockStale"
+				if [ "$lockMoved" = "$lockPid" ] ; then
+					printf 'WARNING: broke a stale lock on %s, held by pid %s which is gone\n' "$lockLabel" "$lockPid" >&2
+					continue
+				fi
+				## A fresh lock moved by mistake is recreated for its holder: `set -C` never overwrites.
+				if [ -n "$lockMoved" ] && ! ( set -C ; printf '%s' "$lockMoved" > "$lockPath" ) 2> /dev/null ; then
+					AgentsToolsLocalLockHolderInto lockHolderNow "$lockPath"
+					printf 'WARNING: LOCK_CONFLICT on %s: the lock of pid %s was moved while being broken and could not be restored, because pid %s holds it now -- both believe they hold it\n' \
+						"$lockLabel" "$lockMoved" "$lockHolderNow" >&2
+				fi
+			else
+				## not moved: the name made for it goes
+				rm -f "$lockStale"
+			fi
+			lockTry=$(( lockTry + 1 ))
+			continue
+		fi
+		lockTry=$(( lockTry + 1 ))
+		[ "$lockTry" -lt "$lockTries" ] || break
+		sleep 1
+	done
+	return 1
+}
+
+## Gives back the lock at <path>; one another process holds is left, and an empty path gives back nothing.
+AgentsToolsLocalLockGive(){ ## lock path
+	local giveHolder="" giveSelf=""
+	## Read by the builtin: this shell never makes a link, so a link is another's and is left.
+	[ -n "$1" ] && [ ! -L "$1" ] || return 0
+	{ IFS= read -r giveHolder ; } 2> /dev/null < "$1" || :
+	AgentsToolsLocalLock giveSelf
+	[ "$giveHolder" != "$giveSelf" ] || rm -f "$1"
+}

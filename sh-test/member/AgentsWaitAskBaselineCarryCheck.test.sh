@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Regression check: a pending reply closed with no thread (answered by the team operation)
 ## must leave the stored Wait set quiet once its one closing line has already been returned.
-## AgentsWaitProbeAsk (AgentsTools.MemberWaitAsk.include) writes that same line on every poll of
+## AgentsToolsMemberWaitAsk (AgentsTools.MemberWaitAsk.decl.include) writes that same line on every poll of
 ## such a record. Staying quiet after the first RECEIVED depends on the stored per-source
 ## baseline carrying forward between calls. That carry-forward, for a non-Slack source such as
 ## ask:, used to require --wait-since-utime to be empty -- so a caller resuming a default-mode
@@ -57,7 +57,7 @@ export RIG_CURL_LOG
 : > "$RIG_CURL_LOG"
 
 ## A question closed by the team operation, with no thread at all -- the shape a member with
-## no Slack account is answered under, and the shape AgentsWaitProbeAsk's own header comment
+## no Slack account is answered under, and the shape AgentsToolsMemberWaitAsk's own header comment
 ## names as reaching its asker from the record alone, never from a thread read.
 rigPendingId="rig-closed-001"
 cat > "$rigScenarioDir/ws/.local/agents/pending/$rigPendingId.md" <<'RIGRECORD'

@@ -13,7 +13,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigCheckInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.ConfluencePageCheck.include"
+rigCheckInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.ConfluencePageCheck.decl.include"
 rigEngine="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsConfluencePageCheck.py"
 rigHelp="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsAtlassian.help.md"
 for rigNeed in "$rigCheckInc" "$rigEngine" "$rigHelp" ; do
@@ -41,7 +41,7 @@ rigRules(){ ## page id, the run's rows
 
 ## The fake read: fixture header on stderr, fixture body on stdout, the way the real read answers,
 ## and a page with no fixture answers 8, the transport's own code for a 404.
-AgentsToolsAtlassianConfluencePageRead(){
+AgentsToolsConfluenceReads(){
 	local fakeId=""
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -55,7 +55,7 @@ AgentsToolsAtlassianConfluencePageRead(){
 	return 0
 }
 ## The fake space listing: every title R9 may compare a pin against, at its current version.
-AgentsToolsAtlassianCall(){
+AgentsToolsAtlassianRequest(){
 	printf '{"results":['
 	printf '{"title":"RMM 2","version":{"number":6}},'
 	printf '{"title":"RMM2 rebuild","version":{"number":6}},'
@@ -76,7 +76,7 @@ rigRun(){
 	rigErr="$( (
 		set -- "$@" ;
 		. "$rigCheckInc" ;
-		AgentsToolsAtlassianConfluencePageCheck "$@"
+		AgentsToolsConfluencePageCheck "$@"
 	) 2>&1 > "$rigTmp/out" )" || rigRc=$?
 	rigOut="$( cat "$rigTmp/out" )"
 }

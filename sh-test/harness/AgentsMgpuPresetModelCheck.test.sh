@@ -26,7 +26,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 
-rigLimits="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLimits.include"
+rigLimits="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLimits.decl.include"
 [ -f "$rigLimits" ] || rigRefuse "no harness limits include at the origin this run resolves: $rigLimits"
 
 ## One package and one instance project, found by name under the workspace, never by a fixed folder.
@@ -115,7 +115,7 @@ rigLimitsOf(){ ## table, model
 	( export HARNESS_MODEL_TABLE="$1" HARNESS_SELF_NAME=rig-leg harnessBad="" harnessOff=""
 	  unset PRESET_CONTEXT_MAX_SIZE MDAT_HARNESS_CONTEXT_TOKENS
 	  . "$rigLimits"
-	  AgentsHarnessLimitsResolve "$2" "" "" 2> /dev/null || exit 0
+	  AgentsHarnessLimits "$2" "" "" 2> /dev/null || exit 0
 	  printf '%s %s' "$harnessWindowTokens" "$harnessOutputTokens" )
 }
 
@@ -208,7 +208,7 @@ rigAssert "the served name matches the gate" "$( rigArmMatches "$rigArms" qwen4-
 rigAssert "control: another name does not" "$( rigArmMatches "$rigArms" gemma-3-12b )" 0
 
 echo "-- 8. the rig's family row --"
-rigOpenTable="$( . "$rigLimits" && AgentsHarnessOpenModelTable )"
+rigOpenTable="$( . "$rigLimits" && AgentsHarnessModelTable )"
 rigAssert "the served name is sized at its own window" "$( rigLimitsOf "$rigOpenTable" qwen4-35b-a3b-nvfp4 )" "262144 32768"
 rigAssert "the 27B row is unchanged" "$( rigLimitsOf "$rigOpenTable" qwen3.8-27b-nvfp4 )" "262144 32768"
 rigAssert "the same table without that row falls to the catch-all" "$( rigLimitsOf "$( printf '%s\n' "$rigOpenTable" | awk 'index($0, "qwen4-35b-a3b-nvfp4|") != 1' )" qwen4-35b-a3b-nvfp4 )" "32768 8192"

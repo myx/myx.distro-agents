@@ -15,7 +15,7 @@ rigField="$rigHere/harness/AgentsHarnessJsonField.awk"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigTool" "$rigField" "$rigHere/harness/AgentsUniversalHarness.sh" "$rigHere/mcp/AgentsTools.InternMcpRequest.include" "$rigHere/mcp/AgentsTools.RootSession.include" ; do
+for rigFile in "$rigTool" "$rigField" "$rigHere/harness/AgentsUniversalHarness.sh" "$rigHere/mcp/AgentsTools.InternMcpRequest.decl.include" "$rigHere/mcp/AgentsTools.RootSession.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
@@ -414,8 +414,8 @@ rigAssertNoSlack "no-session control"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROOT SESSION RESTORE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  fix:  make a new server's adopt write the session where its served calls read it" >&2
-	echo "        (RootSession adopt in sh-lib/mcp/AgentsTools.RootSession.include, the" >&2
-	echo "        root-session store read in sh-lib/mcp/AgentsTools.InternMcpRequest.include)," >&2
+	echo "        (RootSession adopt in sh-lib/mcp/AgentsTools.RootSession.decl.include, the" >&2
+	echo "        root-session store read in sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include)," >&2
 	echo "        never the assertion" >&2
 	exit 1
 fi

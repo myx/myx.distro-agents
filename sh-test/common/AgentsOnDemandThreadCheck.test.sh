@@ -6,10 +6,10 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
-for rigInc in "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/AgentsTools.OnDemandThread.include ; do break ; done
+for rigInc in "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/AgentsTools.OnDemandThread.decl.include ; do break ; done
 
 [ -f "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: the tooling is not at the origin this workspace resolves: $rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigInc" ] || { echo "⛔ ERROR: the on-demand thread include is not at the origin this workspace resolves: $rigOrigin/myx/myx.distro-agents/sh-lib/*/AgentsTools.OnDemandThread.include -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigInc" ] || { echo "⛔ ERROR: the on-demand thread include is not at the origin this workspace resolves: $rigOrigin/myx/myx.distro-agents/sh-lib/*/AgentsTools.OnDemandThread.decl.include -- refusing to report a result" >&2 ; exit 1 ; }
 command -v git > /dev/null || { echo "⛔ ERROR: git is not installed -- refusing to report a result" >&2 ; exit 1 ; }
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
@@ -183,7 +183,7 @@ echo "-- a start says alive for a living thread, and starts one where none lives
 rigDir8="$rigTmp/thread8"
 mkdir -p "$rigDir8"
 export RIG_TICK_FILE="$rigTmp/ticks8"
-rigSaid8="$( . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir8" --intern-team-data-commit --one )"
+rigSaid8="$( . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThread "$rigDir8" --intern-team-data-commit --one )"
 rigAssert "a start with no thread there starts one" "$( printf '%s\n' "$rigSaid8" | awk 'NR == 1 { print $1 ; }' )" started
 rigWaitForFifo "$rigDir8"
 ## The started process holds the start's claim until it ends. Its operation serves another folder, so it ends, and the thread below takes the lock it left.
@@ -194,7 +194,7 @@ rigServe "$rigDir8" 30 rigAnswerHandler rigTickCount
 rigWaited=0
 while [ "$rigWaited" -lt 20 ] && [ ! -e "$rigDir8/thread.lock" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "a start over a living thread says alive" \
-	"$( . "$rigInc" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir8" --intern-team-data-commit --one | awk '{ print $1 ; }' )" alive
+	"$( . "$rigInc" || exit 1 ; AgentsToolsOnDemandThread "$rigDir8" --intern-team-data-commit --one | awk '{ print $1 ; }' )" alive
 rigThreadsStop
 
 echo "-- the team data's first use: a request fifo and the commit reaching the store --"
@@ -256,9 +256,9 @@ while [ "$rigRound" -le 3 ] ; do
 		cd "$rigTmp" || exit 1
 		MDAT_DATA_ROOT="$rigData10" MMDAPP="$rigTmp/ws10" MDLT_ORIGIN="$rigOrigin" MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS=20 \
 			bash -c '
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.OnDemandThread.include || exit 1
-				threadFolder="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.TeamDataCommit.include || exit 1 ; AgentsToolsTeamDataThreadDir )" || exit 1
-				AgentsToolsOnDemandThreadStart "$threadFolder" --intern-team-data-commit --run > /dev/null
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.OnDemandThread.decl.include || exit 1
+				threadFolder="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.TeamDataCommit.decl.include || exit 1 ; AgentsToolsTeamDataCommit )" || exit 1
+				AgentsToolsOnDemandThread "$threadFolder" --intern-team-data-commit --run > /dev/null
 				AgentsToolsOnDemandThreadAsk "$threadFolder" 40 commit
 			' rigten > "$rigTmp/ask10.out" 2>&1 || exit 1
 		printf 'answered\n' > "$rigTmp/ask10.ok"
@@ -290,7 +290,7 @@ printf '#!/bin/sh\nexit 1\n' > "$rigTmp/bin11/ps"
 chmod +x "$rigTmp/bin11/ps"
 printf '%s %s\n' "$$" "Sun_Nov__1_00:00:00_2026" > "$rigDir11/thread.lock"
 rigAssert "a lock that cannot be told reads as a failed start, not an alive one" \
-	"$( PATH="$rigTmp/bin11:$PATH" ; . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir11" --intern-team-data-commit --one | awk '{ print $1 ; }' )" "failed"
+	"$( PATH="$rigTmp/bin11:$PATH" ; . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThread "$rigDir11" --intern-team-data-commit --one | awk '{ print $1 ; }' )" "failed"
 rigAssert "and nothing was started there" "$( [ -p "$rigDir11/request.fifo" ] && printf fifo || printf none )" none
 
 echo "-- a lock whose holder is gone is taken over, and the start says so --"
@@ -298,7 +298,7 @@ rigDir12="$rigTmp/t12" ; mkdir -p "$rigDir12"
 ## The holder: a process that ended, its pid and start kept as the lock names them.
 rigGone12="$( sleep 0 & echo $! )"
 printf '%s %s\n' "$rigGone12" "Sun_Nov__1_00:00:00_2026" > "$rigDir12/thread.lock"
-rigSaid12="$( . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir12" --intern-team-data-commit --one )"
+rigSaid12="$( . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThread "$rigDir12" --intern-team-data-commit --one )"
 rigAssert "the first line is the start, as its readers match it" "$( printf '%s\n' "$rigSaid12" | LC_ALL=C sed -n '1s/^started [0-9][0-9]*$/started/p' )" started
 rigAssert "the second line names the lock that outlived its process" "$( printf '%s\n' "$rigSaid12" | sed -n '2p' )" "the lock of $rigGone12 outlived its process: taken over"
 rigAssert "and the thread's log records the take-over" "$( grep -c -F "the lock of $rigGone12 Sun_Nov__1_00:00:00_2026 outlived its process: taken over by this start" "$rigDir12/thread.log" 2> /dev/null )" 1
@@ -326,9 +326,9 @@ rigFolder14="$rigData14/.git/team-data-commit"
 	cd "$rigTmp" || exit 1
 	MDAT_DATA_ROOT="$rigData14" MMDAPP="$rigTmp/ws14" MDLT_ORIGIN="$rigOrigin" MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS=30 \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.OnDemandThread.include || exit 1
-			AgentsToolsOnDemandThreadStart "$1" --intern-team-data-commit --run > "$2.a" 2>&1 &
-			AgentsToolsOnDemandThreadStart "$1" --intern-team-data-commit --run > "$2.b" 2>&1 &
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.OnDemandThread.decl.include || exit 1
+			AgentsToolsOnDemandThread "$1" --intern-team-data-commit --run > "$2.a" 2>&1 &
+			AgentsToolsOnDemandThread "$1" --intern-team-data-commit --run > "$2.b" 2>&1 &
 			wait
 		' rigfourteen "$rigFolder14" "$rigTmp/start14"
 ) > /dev/null 2>&1 < /dev/null
@@ -351,7 +351,7 @@ fi
 echo "-- a thread that cannot take the lock ends at once, and runs no pass --"
 rigDir15="$rigTmp/t15" ; mkdir -p "$rigDir15"
 ## The lock names this rig's own shell, which lives, so a thread served over it is the second one; the lock goes at the end of the case.
-rigMe15="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcessesBegan.include || exit 1 ; printf '%s\n' "$$" | AgentsToolsRunProcessesBegan )"
+rigMe15="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcessesBegan.decl.include || exit 1 ; printf '%s\n' "$$" | AgentsToolsRunProcessesBegan )"
 printf '%s' "$rigMe15" > "$rigDir15/thread.lock"
 export RIG_TICK_FILE="$rigTmp/ticks15"
 rigBegan15="$SECONDS"

@@ -179,7 +179,7 @@ env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT
 rigAssert "socket-status names the monthly Slack log" "$( grep -c -F "log=$rigLog" "$rigTmp/status.out" )" 1
 rigAssert "and reads the receiver's last row from it" "$( tail -n 1 "$rigTmp/status.out" )" "$( rigSocketRows | tail -n 1 )"
 rigAssert "no slack-socket.<scope>.log is named or made any more" \
-	"$( { find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 ; cat "$rigHere/slack/AgentsTools.MemberCommsSlackSocket.include" "$rigTmp/status.out" ; } | grep -c 'slack-socket\.[^.]*\.log' )" 0
+	"$( { find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 ; cat "$rigHere/slack/AgentsTools.MemberCommsSlackSocket.decl.include" "$rigTmp/status.out" ; } | grep -c 'slack-socket\.[^.]*\.log' )" 0
 
 echo "-- the log cannot be appended --"
 rm -f "$rigLog"

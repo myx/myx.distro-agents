@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the request-thread read (AgentsHarnessRequestThreadTakes, sh-lib/harness/AgentsHarnessReports.include): where a
+## Behavioural check on the request-thread read (AgentsHarnessRequestThreadTakes, sh-lib/harness/AgentsHarnessReports.decl.include): where a
 ## comms thread is live, the thread's author is read from the cache alone, so the harness never fetches from Slack (epic S1, item 14).
 ## Holds:
 ##   1. a comms thread is live: the cache read is cache-only.
@@ -8,7 +8,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigReports="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
+rigReports="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.decl.include"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigReports" ] || rigRefuse "the harness reports are not at the origin: $rigReports"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1

@@ -3,19 +3,19 @@
 ## one include load and one `return $?` does nothing itself: the call is that include's. So the include must answer
 ## the arm's own word as a case arm of its own, must write the method the operation posts by, and must be loaded
 ## every call. Held, run and not read:
-##   1. THE SEND ARM. The arm --intern-op-comms-slack-send-message of AgentsTools.MemberCommsSlack.include names an
+##   1. THE SEND ARM. The arm --intern-op-comms-slack-send-message of AgentsTools.MemberCommsSlack.decl.include names an
 ##      include that is there, that holds that case arm, and that writes chat.postMessage. Its load is unguarded, so
 ##      a second send of the same process sources it again rather than passing a `type` test and returning 0.
 ##   2. THE INSTRUMENT. The readers on subjects made by hand: an include that answers the arm and one that does not,
 ##      a guarded load, a body of two loads, a method written in code and the same word in a comment.
-## Red recipe: on the router whose send arm names AgentsTools.CommsSlackPresentation.include, section 1 fails on the
+## Red recipe: on the router whose send arm names AgentsTools.CommsSlackPresentation.decl.include, section 1 fails on the
 ## case arm and on the method, and the guarded-load assertion passes, since that arm loads unguarded too.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
 
 rigPackageRel="myx/myx.distro-agents"
-rigRouterName="AgentsTools.MemberCommsSlack.include"
+rigRouterName="AgentsTools.MemberCommsSlack.decl.include"
 rigSendArm="--intern-op-comms-slack-send-message"
 rigSendMethod="chat.postMessage"
 

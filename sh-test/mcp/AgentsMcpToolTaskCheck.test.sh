@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the MCP server making `execute` a task underneath (epic S20; sh-lib/mcp/AgentsTools.InternMcpRequest.include,
-## sh-lib/session/AgentsTools.ToolTask.include). Drives a real `--intern-mcp-server --run` over stdio with a session in its environment. Held:
+## Behavioural check on the MCP server making `execute` a task underneath (epic S20; sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include,
+## sh-lib/session/AgentsTools.ToolTask.decl.include). Drives a real `--intern-mcp-server --run` over stdio with a session in its environment. Held:
 ##   1. a quick execute returns its own output, as ever, with no task left behind
 ##   2. an execute whose own `timeout` passes returns early with TASK-ID=process-N, the script going on
 ##   3. `background: true` returns at once with TASK-ID=process-N
@@ -13,7 +13,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigOrigin="${MDLT_ORIGIN:=$MMDAPP/.local}"
 [ -d "$rigOrigin/myx/myx.distro-agents/sh-lib" ] || { echo "⛔ ERROR: no myx.distro-agents at $rigOrigin -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" ] || { echo "⛔ ERROR: the tool task include is not in the package -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" ] || { echo "⛔ ERROR: the tool task include is not in the package -- refusing to report a result" >&2 ; exit 1 ; }
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsMcpToolTaskCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )"

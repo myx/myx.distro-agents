@@ -22,7 +22,7 @@ rigAssert(){ ## what, got, want
 mkdir -p "$rigTmp/tree/sh-test" "$rigTmp/ws/.local/agents" || exit 1
 rigMake(){ ## workspace, folder the process stands in
 	( cd "$2" && env -u BASH_ENV -u MDAT_GIT_GUARD_FOLDER -u MDAT_GIT_GUARD_CHAIN bash -c '
-		. "$1/sh-lib/common/AgentsTools.GitWrite.include" && . "$1/sh-lib/spawn/AgentsTools.SandboxLinks.include" || exit 9
+		. "$1/sh-lib/common/AgentsTools.GitWrite.decl.include" && . "$1/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" || exit 9
 		AgentsToolsGitGuardPath "$2"
 		AgentsToolsGitGuardMake "$2/.local/agents/guard-bin" ; AgentsToolsLnGuardMake "$2/.local/agents/guard-bin" ; AgentsToolsGrepGuardMake "$2/.local/agents/guard-bin"
 		exit 0' rig "$rigPkg" "$1" ) > /dev/null 2>&1

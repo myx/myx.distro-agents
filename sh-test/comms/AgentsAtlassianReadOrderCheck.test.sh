@@ -9,8 +9,8 @@
 ## opens a socket, and no check prints any value of a key: a case reads the host and the status.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.include"
-rigBare="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
+rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include"
+rigBare="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 [ -f "$rigInc" ] || { echo "⛔ ERROR: no $rigInc" >&2 ; exit 1 ; }
 [ -f "$rigBare" ] || { echo "⛔ ERROR: no $rigBare" >&2 ; exit 1 ; }
 
@@ -76,7 +76,7 @@ rigCall(){ ## member, product, side
 	rigRc=0
 	( cd "$rigHere" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigHere" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_COMMS_SIDE="$3" MDSC_CMD=DistroAgentsTools RIG_HOSTS="$rigHosts" \
-		bash -c 'set +u ; . "$1" ; . "$2" ; AgentsToolsAtlassianCall "$3" "$4" GET /rest/api/3/issue/TEST-1 atlassian-read-order ""' \
+		bash -c 'set +u ; . "$1" ; . "$2" ; AgentsToolsAtlassianRequest "$3" "$4" GET /rest/api/3/issue/TEST-1 atlassian-read-order ""' \
 			_ "$rigBare" "$rigInc" "$1" "$2" ) > /dev/null 2> "$rigErr" || rigRc=$?
 	rigHostSeen="$( cat "$rigHosts" )"
 	rigHostSeen="${rigHostSeen:-none}"
@@ -87,7 +87,7 @@ rigEnvCall(){ ## member, product, side, then KEY=value... -- the same, with keys
 	rigRc=0
 	( cd "$rigHere" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigHere" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_COMMS_SIDE="$envSide" MDSC_CMD=DistroAgentsTools RIG_HOSTS="$rigHosts" "$@" \
-		bash -c 'set +u ; . "$1" ; . "$2" ; AgentsToolsAtlassianCall "$3" "$4" GET /rest/api/3/issue/TEST-1 atlassian-read-order ""' \
+		bash -c 'set +u ; . "$1" ; . "$2" ; AgentsToolsAtlassianRequest "$3" "$4" GET /rest/api/3/issue/TEST-1 atlassian-read-order ""' \
 			_ "$rigBare" "$rigInc" "$envMember" "$envProduct" ) > /dev/null 2> "$rigErr" || rigRc=$?
 	rigHostSeen="$( cat "$rigHosts" )"
 	rigHostSeen="${rigHostSeen:-none}"

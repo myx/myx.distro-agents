@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on a list of the sessions starting the schedule thread (AgentsToolsScheduleThreadAskDue with the word `view` in
-## sh-lib/schedule/AgentsTools.ScheduleThread.include, asked by --manager-session-list and --manager-session-active-list). The screen reads
+## sh-lib/schedule/AgentsTools.ScheduleThread.decl.include, asked by --manager-session-list and --manager-session-active-list). The screen reads
 ## the sessions on every refresh, so it starts a schedule thread that is dead and nobody starts it by hand.
 ## The ask's throttle and its two stamps are held on stand-ins by AgentsScheduleAskDueViewCheck. This check runs the lists as the console runs
 ## them and holds the thread they start, which is the tooling's own.
@@ -21,7 +21,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-[ -f "$rigHere/schedule/AgentsTools.ScheduleThread.include" ] || rigRefuse "the schedule thread's include is not in the package"
+[ -f "$rigHere/schedule/AgentsTools.ScheduleThread.decl.include" ] || rigRefuse "the schedule thread's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the Decisions of the active epics, the section every work-duty scan prints and --supervise-epics prints for a rig
-## (AgentsTools.EpicDecisions.include). Held, run and not read, in a rig of this check's own:
+## (AgentsTools.EpicDecisions.decl.include). Held, run and not read, in a rig of this check's own:
 ##   1. WHO READS AN EPIC: the coordinator every epic an item of the running, pending, blocked or review state names, in `epic:`,
 ##      `spawned-by:` or `references:`; a member those of the items it owns or takes part in; a member of none no section, not even a heading.
 ##      An epic named only by an item of another state is no one's.

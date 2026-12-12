@@ -48,17 +48,17 @@ rigKeyRow(){ ## key -- the fields of that key's row in the last output after its
 }
 rigChosen(){ ## member, the tier asked -- the spawner's own choice of the preset, from the rig workspace
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=rig \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" ; AgentsToolsPresetPayRoot() { printf "%s\n" "$MMDAPP" ; } ; AgentsToolsPresetChosen "$1"' rig "$1" 2> /dev/null )
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" ; AgentsToolsPresetPayRoot() { printf "%s\n" "$MMDAPP" ; } ; AgentsToolsPresetChosen "$1"' rig "$1" 2> /dev/null )
 }
 rigEffective(){ ## preset, key
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDSC_CMD=rig \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" ; AgentsToolsPresetEffective "$MMDAPP" "$1" "$2"' rig "$1" "$2" 2> /dev/null )
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" ; AgentsToolsPresetEffective "$MMDAPP" "$1" "$2"' rig "$1" "$2" 2> /dev/null )
 }
 
 echo "-- 1. the list --"
 rigRun --manager-preset-list
 rigAssert "each preset with what it extends and comes to, and by whom it is used" "$( awk -F'\t' '{ printf "%s ext=%s svc=%s model=%s eff=%s used=%s / ", $3, $8, $9, $10, $11, $12 ; }' "$rigTmp/out" )" \
-	"Agents:_preset-rig-base ext=- svc=claude model=- eff=- used=preset-rig-ext_preset-rig-opus / Agents:_preset-rig-ext ext=rig-base svc=claude model=low eff=- used=magic-team / Agents:_preset-rig-opus ext=rig-base svc=claude model=high eff=high used=- / "
+	"AgentsContext:_preset-rig-base ext=- svc=claude model=- eff=- used=preset-rig-ext_preset-rig-opus / AgentsContext:_preset-rig-ext ext=rig-base svc=claude model=low eff=- used=magic-team / AgentsContext:_preset-rig-opus ext=rig-base svc=claude model=high eff=high used=- / "
 
 echo "-- 2. the variables of a preset by their kinds --"
 rigRun --manager-scope-read agents:preset-rig-ext

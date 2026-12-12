@@ -62,7 +62,7 @@ printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGOWNER","text":"RIG-ROOT","
 
 ## A backlog of queued posts to the channel, as the event-track feed and the async sends leave them: each one a record of the cache
 ## outbox, two shares of a pass and four more, the share read from the reader's own setting, so the push has work for three passes.
-rigShare="$( LC_ALL=C awk -F= '/^agentsSessionCommsPostsPerPass=[0-9]+$/ { print $2 ; exit }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include" )"
+rigShare="$( LC_ALL=C awk -F= '/^agentsSessionCommsPostsPerPass=[0-9]+$/ { print $2 ; exit }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include" )"
 case "$rigShare" in ''|*[!0-9]*) rigRefuse "the reader's share of a pass is not in its include" ;; esac
 rigBacklog=$(( rigShare * 2 + 4 ))
 rigRecord=0

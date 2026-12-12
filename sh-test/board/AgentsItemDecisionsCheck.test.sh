@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a board item’s `## Decisions` (AgentsTools.ItemDecisions.include): recording, asks and readbacks, who decides,
+## Behavioural check on a board item’s `## Decisions` (AgentsTools.ItemDecisions.decl.include): recording, asks and readbacks, who decides,
 ## blockers cleared, and where the section is shown first. Offline: a temp workspace and data root, no Slack.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -73,7 +73,7 @@ rigField(){ ## file, field
 rigSection(){ ## item file -> its Decisions lines, in file order
 	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/board/AgentsItemDecisionsSection.awk" "$1"
 }
-. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ItemDecisions.include
+. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ItemDecisions.decl.include
 ## A closed readback, as the questions store keeps one: the one a decision was made with answered it.
 rigConfirmed(){ ## pending id, item, understood text, verdict (default yes), the correction's words
 	mkdir -p "$rigTmp/ws/.local/questions"
@@ -94,7 +94,7 @@ rigOp rec2 --record-decision --team-member "$rigMember" "$rigTask" --kind resolv
 rigAssert "a second line is appended"             "$( rigSection "$rigBoard/blocked/$rigTask.md" | awk 'END { print NR + 0 ; }' )" 2
 rigAssert "after the first"                       "$( rigSection "$rigBoard/blocked/$rigTask.md" | tail -1 | sed -E 's/.* resolved: //; s/ \(readback .*$//' )" "Second line."
 rigAssert "one section only"                      "$( grep -c '^## Decisions' "$rigBoard/blocked/$rigTask.md" )" 1
-rigAssert "the read shows newest first"           "$( AgentsToolsDecisionsLines "$rigBoard/blocked/$rigTask.md" 30 | sed -n 1p | sed -E 's/.* resolved: //; s/ \(readback .*$//' )" "Second line."
+rigAssert "the read shows newest first"           "$( AgentsToolsItemDecisionsLines "$rigBoard/blocked/$rigTask.md" 30 | sed -n 1p | sed -E 's/.* resolved: //; s/ \(readback .*$//' )" "Second line."
 rigOp rec3 --record-decision --team-member "$rigMember" "$rigTask" --kind answer --text "not a member kind"
 rigAssert "a member may not record an answer"     "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken )" refused
 rigOp rec4 --record-decision --team-member "$rigMember" task-20261008T1300Z-missing --kind clarification --text "x"
@@ -159,8 +159,8 @@ echo "-- shown first: conversation.md and a named-item scan --"
 ( cd "$rigTmp/ws" && env MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" bash -c '
 	DistroAgentsTools(){ return 1 ; }
 	MDSC_CMD=rig
-	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include
-	AgentsToolsSpawnConversationHistory "$MMDAPP/.local/agents/spawned/rig-spawn-1/input/conversation.md" magic-tester "CRIG00001:1700000002.000101" "$1"
+	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include
+	AgentsToolsSpawnSandboxInputConversationHistory "$MMDAPP/.local/agents/spawned/rig-spawn-1/input/conversation.md" magic-tester "CRIG00001:1700000002.000101" "$1"
 ' rig "$rigBoard/blocked/$rigTask.md" ) 2> /dev/null
 rigConv="$rigTmp/ws/.local/agents/spawned/rig-spawn-1/input/conversation.md"
 rigAssert "conversation.md shows the Decisions"   "$( rigHolds "$rigConv" "### Decisions (from $rigTask)" )" yes
@@ -208,8 +208,8 @@ printf 'Which rig port should the tracked task use?\n' | rigOp open5 --intern-op
 	--session-id rig-session-c --kind question --address-to human-owner --item "$rigDispA"
 rigId5="$( head -1 "$rigTmp/open5" )"
 rigOp close5 --intern-op-pending-reply-close "$rigId5" --if-open --status reply-received --verdict "port 8443" --answered-by URIGOWNER
-rigAssert "the answer is on the dispatch"         "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | grep -c 'port 8443' )" 1
-rigAssert "and on the task it tracks"             "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigTracked.md" 30 | LC_ALL=C grep -c "port 8443 ($rigId5, via $rigDispA)" )" 1
+rigAssert "the answer is on the dispatch"         "$( AgentsToolsItemDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | grep -c 'port 8443' )" 1
+rigAssert "and on the task it tracks"             "$( AgentsToolsItemDecisionsLines "$rigBoard/running/$rigTracked.md" 30 | LC_ALL=C grep -c "port 8443 ($rigId5, via $rigDispA)" )" 1
 rigAssert "never on the item the task tracks"     "$( grep -c 'port 8443' "$rigBoard/running/$rigBeyond.md" )" 0
 rigAssert "the task's section is marked as its own" "$( grep -c -x -F "<!-- decisions-of: $rigTracked -->" "$rigBoard/running/$rigTracked.md" )" 1
 printf 'Which rig port should the tracked task use?\n' | rigOp early5 --intern-op-pending-reply-earlier "$rigMember" --session-id rig-session-d --kind question --item "$rigDispB"
@@ -218,13 +218,13 @@ printf 'Which rig port should the tracked task use?\n' | rigOp early6 --intern-o
 rigAssert "tracks: is followed one level only"    "$( cat "$rigTmp/early6" )" ""
 rigConfirmed rb-rec5 "$rigDispA" "The rig port is fixed for this task."
 rigOp rec5 --record-decision --team-member "$rigMember" "$rigDispA" --kind clarification --text "The rig port is fixed for this task." --readback rb-rec5
-rigAssert "a member record on a dispatch: both"   "$( grep -c '^DECISION-RECORDED ' "$rigTmp/rec5" )/$( AgentsToolsDecisionsLines "$rigBoard/running/$rigTracked.md" 30 | grep -c 'port is fixed' )" 2/1
+rigAssert "a member record on a dispatch: both"   "$( grep -c '^DECISION-RECORDED ' "$rigTmp/rec5" )/$( AgentsToolsItemDecisionsLines "$rigBoard/running/$rigTracked.md" 30 | grep -c 'port is fixed' )" 2/1
 
 echo "-- only the item's own section: never a quoted copy --"
 rigAssert "the brief's quotes are untouched"      "$( diff <( sed -n '/^## Brief/,/^## Result/p' "$rigTmp/dispA.before" ) <( sed -n '/^## Brief/,/^## Result/p' "$rigBoard/running/$rigDispA.md" ) > /dev/null && echo same || echo changed )" same
 rigAssert "its own section is new, at the end"    "$( awk -v markLine="<!-- decisions-of: $rigDispA -->" '$0 == markLine { markAt = NR ; } END { print ( markAt > 0 ) ? "marked" : "none" ; }' "$rigBoard/running/$rigDispA.md" )" marked
-rigAssert "the read takes no quoted line"         "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | grep -c QUOTED )" 0
-rigAssert "and both own lines"                    "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | awk 'END { print NR + 0 ; }' )" 2
+rigAssert "the read takes no quoted line"         "$( AgentsToolsItemDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | grep -c QUOTED )" 0
+rigAssert "and both own lines"                    "$( AgentsToolsItemDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | awk 'END { print NR + 0 ; }' )" 2
 rigLegacy="task-20261008T1404Z-rig-legacy"
 printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig legacy\n\n## Decisions\n\n- 2026-10-01T00:00Z someone answer: LEGACY-LINE\n\n## Notes\n\nlater\n' | rigStoreItem "$rigTmp/data" board running "$rigLegacy.md"
 rigConfirmed rb-rec6 "$rigLegacy" "Appended to the legacy section."
@@ -452,7 +452,7 @@ rigAssert "a strike's will_do names neither the asker nor the time" "$( cat "$RI
 rigPostsBefore="$( cat "$RIG_SCENARIO/posts" 2> /dev/null )"
 ( cd "$rigTmp/ws" && env -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" \
 	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/members" MDAT_DATA_ROOT="$rigTmp/data" MDAT_HARNESS_WAIT_TIMEOUT=1 \
-	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ItemDecisions.include ; AgentsToolsDecisionReadbackOpen "$@"' _ "$rigMember" "$rigAsked" resolved "The rig records it as a resolved decision." "" human-owner false ) > "$rigTmp/dopen1" 2> "$rigTmp/dopen1.err" || :
+	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ItemDecisions.decl.include ; AgentsToolsItemDecisionsDecisionReadbackOpen "$@"' _ "$rigMember" "$rigAsked" resolved "The rig records it as a resolved decision." "" human-owner false ) > "$rigTmp/dopen1" 2> "$rigTmp/dopen1.err" || :
 rigAssert "a record readback's will_do names neither the asker nor the time" "$( [ "$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" != "$rigPostsBefore" ] && printf posted || printf none ):$( grep -c -F 'naming you' "$RIG_SCENARIO/post.$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" 2> /dev/null || : ):$( grep -c -F 'Record it on that task as a resolved. An edit records your words instead. A no records nothing.' "$RIG_SCENARIO/post.$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" 2> /dev/null || : )" posted:0:1
 
 echo "-- the rig's contacts reach their organisation through a client member --"
@@ -467,7 +467,7 @@ printf 'CLIENT_SLACK_USER_TOKEN=rig-user-token-RIGADMIN\nCLIENT_SLACK_WORKSPACE_
 echo "-- who decides it himself: a contact by its tier --"
 printf -- '---\ntype: contact\ncontact-id: rig-admin\ndisplay-name: Rig Admin\norganisation: rig-org\ntier: tier-admin\nreached-by: client-rig\nslack-id: client-rig:URIGADMIN1\n---\n' > "$rigTmp/data/contacts/persons/rig-admin.md"
 printf -- '---\ncontact-id: rig-guest\ndisplay-name: Rig Guest\norganisation: rig-org\n---\n' > "$rigTmp/data/contacts/persons/rig-guest.md"
-rigDecides(){ ( MDAT_DATA_ROOT="$rigTmp/data" AgentsToolsDecisionPartyDecides "$1" "${2:-}" ) && echo decides || echo goes-up ; }
+rigDecides(){ ( MDAT_DATA_ROOT="$rigTmp/data" AgentsToolsItemDecisionsDecisionPartyDecides "$1" "${2:-}" ) && echo decides || echo goes-up ; }
 rigAssert "a tier-admin contact decides, a plain contact and a member outside it go up" "$( rigDecides contact:rig-admin ):$( rigDecides contact:rig-guest ):$( rigDecides contact:rig-nobody ):$( rigDecides keeper-myx )" "decides:goes-up:goes-up:goes-up"
 printf -- '---\ntype: contact\ncontact-id: rig-projadmin\ndisplay-name: Rig Project Admin\norganisation: rig-org\nscope-tiers: rig-proj=tier-admin\nreached-by: client-rig\nslack-id: client-rig:URIGPROJA\n---\n' > "$rigTmp/data/contacts/persons/rig-projadmin.md"
 printf -- '---\ntype: task\nowner: magic-tester\nprojects: rig-other, rig-proj\n---\n\n# Rig project item\n' > "$rigTmp/rig-proj-item.md"

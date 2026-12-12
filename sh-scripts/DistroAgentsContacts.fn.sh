@@ -4,14 +4,14 @@
 ## DistroAgentsContacts.fn.sh -- Contacts: the people subsystem. A subsystem interface: results are read from it, by agent tools,
 ## the shell console and shell automation alike. Every member uses it, the coordinator and the client-* members most: they collect a
 ## contact, check one, escalate about one and record what that contact may ask for. The store is the team data root's `contacts/`, one record
-## a person and one an organisation (sh-lib/contacts/AgentsTools.Contacts.include); the records are written by this file and kept by no one by hand.
+## a person and one an organisation (sh-lib/contacts/AgentsTools.Contacts.exec.include); the records are written by this file and kept by no one by hand.
 ##   --collect-contact, --collect-organisation   record or fill a contact, or an organisation
 ##   --find-contact, --all-contacts, --all-organisations, --contact-record   read them
 ##   --contacted-by, --reach-contact   the two scenarios: being contacted by a contact, and reaching one
 ##   --contact-access, --escalate-contact, --allow-contact   what a contact may ask for, asked of the permission model
 ## A contact's access is not stored here: it is read from the permission model, the grants given to `contact:<id>`.
 ##
-## From DistroAgentsTools.fn.sh: --send-contact-digest (sh-lib/harness/AgentsContext.FrontTable.include).
+## From DistroAgentsTools.fn.sh: --send-contact-digest (sh-lib/harness/AgentsContext.FrontTable.decl.include).
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -36,16 +36,16 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.exec.include.
 DistroAgentsContactsMoved(){
 	local MDSC_CMD='DistroAgentsContacts' frontDone="" frontRc=0
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
 		--send-contact-digest)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.MemberContact.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.MemberContact.exec.include"
 			return $?
 		;;
 
@@ -59,14 +59,14 @@ DistroAgentsContactsMoved(){
 DistroAgentsContacts(){
 	local MDSC_CMD='DistroAgentsContacts'
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 	fi
 	## F1.4: a name that came here from DistroAgentsTools.fn.sh runs its operation in the function below.
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	if AgentsToolsFrontKnows DistroAgentsContacts "$@" ; then
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	if AgentsContextFrontTable DistroAgentsContacts "$@" ; then
 		DistroAgentsContactsMoved "$@"
 		return $?
 	fi
@@ -74,13 +74,13 @@ DistroAgentsContacts(){
 	## starts from), --help-syntax the syntax line of every operation of this file, --help the manual.
 	case "${1:-}" in
 		''|--help|--help-syntax)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsContacts.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsContacts.exec.include"
 			return $?
 		;;
 	esac
 	## THE TEAM MEMBER OPTION STANDS ANYWHERE AFTER THE NAME: put after the operation's own words, it is taken as if it stood first. Words after `--` stay as given.
-	## A re-call from AgentsToolsCommonRun has taken the option already, and only a word that is the option itself counts, never one inside a value.
-	## Every pair moves, in its order, so AgentsToolsCommonRun judges a repeat: two different values are refused there.
+	## A re-call from AgentsToolsCommonOptionsCommonRun has taken the option already, and only a word that is the option itself counts, never one inside a value.
+	## Every pair moves, in its order, so AgentsToolsCommonOptionsCommonRun judges a repeat: two different values are refused there.
 	## A forwarding operation (--client-operation-run) keeps its words as given: a --team-member among them is its own.
 	case "${agentsCommonFronted:-}:$1: ${*:3} " in
 		:--client-operation-run:*) ;;
@@ -98,18 +98,18 @@ DistroAgentsContacts(){
 		;;
 	esac
 	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
-	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
+	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)
 			local commonRc=0
-			type AgentsToolsCommonRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-			AgentsToolsCommonRun DistroAgentsContacts DistroAgentsContacts.fn.sh "$@" || commonRc=$?
+			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+			AgentsToolsCommonOptionsCommonRun DistroAgentsContacts DistroAgentsContacts.fn.sh "$@" || commonRc=$?
 			return "$commonRc"
 		;;
 	esac
 	## The data root, the skillset root and the bare-name gate, as every operation of the tooling settles them.
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-	type AgentsToolsContactsCollectContact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCollect.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+	type AgentsToolsContactsCollect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCollect.decl.include"
 	case "$1" in
 
 		## --id <slug> [--name <text>] [--organisation <slug>] [--role <text>] [--relationship <text>] [--how-to-meet <text>] [--owner yes|no]
@@ -123,55 +123,55 @@ DistroAgentsContacts(){
 
 		## --id <slug> [--name <text>] [--domain <text>] [--note <text>] [--correct]: an organisation recorded or filled.
 		--collect-organisation)
-			AgentsToolsContactsCollectOrganisation "$@"
+			AgentsToolsContactsCollect "$@"
 			return $?
 		;;
 
 		## <value> [--team <scope>] [--reached-by <member>] [--scope <scope>[=<tier>]]: the contacts a value names; rows, rc 1 with none.
 		--find-contact)
-			type AgentsToolsContactsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
-			AgentsToolsContactsFind "$@"
+			type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+			AgentsToolsContactsQueryFind "$@"
 			return $?
 		;;
 
 		## [--organisation <slug>] [--reached-by <member>] [--scope <scope>[=<tier>]]: every contact, a row each.
 		--all-contacts)
-			type AgentsToolsContactsAll > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
-			AgentsToolsContactsAll "$@"
+			type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+			AgentsToolsContactsQuery "$@"
 			return $?
 		;;
 
 		## Every organisation, a row each.
 		--all-organisations)
-			type AgentsToolsContactsAllOrganisations > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
-			AgentsToolsContactsAllOrganisations "$@"
+			type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+			AgentsToolsContactsQueryAllOrganisations "$@"
 			return $?
 		;;
 
 		## <id>: the record, whole.
 		--contact-record)
-			type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
-			AgentsToolsContactsRecord "$@"
+			type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+			AgentsToolsContactsQueryRecord "$@"
 			return $?
 		;;
 
 		## <value> [--team <scope>]: being contacted. The sender looked up: its record, what it holds, the tier and the next step.
 		--contacted-by)
-			type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.include"
-			AgentsToolsContactsContactedBy "$@"
+			type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.decl.include"
+			AgentsToolsContactsContactedByContactedBy "$@"
 			return $?
 		;;
 
 		## <id>: reaching one. Its coordinates by channel, how to meet it, the send lines.
 		--reach-contact)
-			type AgentsToolsContactsReach > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
-			AgentsToolsContactsReach "$@"
+			type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+			AgentsToolsContactsQueryReach "$@"
 			return $?
 		;;
 
 		## <id> [--tool <tool> --target <target>] [--session-id <id>]: the permission model's answer for a call, or what the contact holds standing.
 		--contact-access)
-			type AgentsToolsContactsAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.include"
+			type AgentsToolsContactsAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
 			AgentsToolsContactsAccess "$@"
 			return $?
 		;;
@@ -179,15 +179,15 @@ DistroAgentsContacts(){
 		## <id> --tool <tool> --target <target> --asked <text> [--session-id <id>]: what the contact asks for and holds no access to: the refusal recorded for
 		## the contact, and the call that asks the human-owner (RequestPermission) printed.
 		--escalate-contact)
-			type AgentsToolsContactsEscalate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.include"
-			AgentsToolsContactsEscalate "$@"
+			type AgentsToolsContactsAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
+			AgentsToolsContactsAccessEscalate "$@"
 			return $?
 		;;
 
 		## <id> --session-id <id> --refusal-id <id> --kind session|contact: a member gives the contact what the member holds (a stub over grant-open, signed by the member).
 		--allow-contact)
-			type AgentsToolsContactsAllow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.include"
-			AgentsToolsContactsAllow "$@"
+			type AgentsToolsContactsAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.decl.include"
+			AgentsToolsContactsAccessllow "$@"
 			return $?
 		;;
 
@@ -210,11 +210,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 
 		DistroAgentsContacts "$@"

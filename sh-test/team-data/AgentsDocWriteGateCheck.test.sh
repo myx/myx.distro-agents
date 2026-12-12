@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the write gate of the one validator (AgentsToolsDocValidateGate, sh-lib/team-data/AgentsTools.DocValidate.include) and the writers that enforce the contracts: the board primitive (--intern-op-board-upsert-move-edit), the inbox primitive (--intern-op-member-inbox-upsert), the transcript appender, and every writer that files an audit item.
+## Behavioural check on the write gate of the one validator (AgentsToolsDocValidateGate, sh-lib/team-data/AgentsTools.DocValidate.decl.include) and the writers that enforce the contracts: the board primitive (--intern-op-board-upsert-move-edit), the inbox primitive (--intern-op-member-inbox-upsert), the transcript appender, and every writer that files an audit item.
 ## Held: a board create fills type, from, date, owner and document-contract and the item meets its contract, the acting member being the one named or the spawned session's own, and a create with neither is refused; an approval is refused without `blocks`; the gate compares the item before and after, so a fault the item already had is no fault of the write, a refusing fault the write introduces refuses it, and a reporting fault is said and the write goes on.
 ## Also held: a refusal and a warning are said the same way, and the name rule and the misfiled type are rules of the gate; the inbox fills owner and document-contract, requires from and refuses an update that drops the required keys; the transcript appender opens a new transcript with document-contract and type, once; every writer of an audit item names its contract and meets it; and the spawn proxy names the acting member of the dispatch it creates.
 ## Offline: rig files only; every call goes through one `env -i` whose child refuses to run outside this rig's tree.
@@ -21,7 +21,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/idbin" && printf '#!/bin/sh\n[ "$*" = "-un" ] || exec /usr/bin/id "$@"\n[ -n "${USER:-}" ] || exit 1\necho "$USER"\n' > "$rigTmp/idbin/id" && chmod +x "$rigTmp/idbin/id"
 rigData="$rigTmp/data" rigSkills="$rigTmp/skills" rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local" "$rigTmp/home" "$rigSkills/rig-member" "$rigSkills/rig-other" "$rigSkills/magic-coordinator"
-## The store's own folders are made by its own writes, and every item below is written by AgentsToolsItemUpsert (rig-owner-writes.include.sh): a hand-made folder or a hand-written item stays green when the writer's own path changes.
+## The store's own folders are made by its own writes, and every item below is written by AgentsToolsInternOpItemUpsert (rig-owner-writes.include.sh): a hand-made folder or a hand-written item stays green when the writer's own path changes.
 rigBodyCount=0
 rigStoreBody(){ ## text -- the path of a body file holding it
 	rigBodyCount=$(( rigBodyCount + 1 ))
@@ -136,7 +136,7 @@ printf 'misfiled\n' | RIG_AGENT=rig-member rigOp "$rigTmp/u2" --intern-op-member
 rigAssert "a type in the wrong store is a rule of the gate: a WARNING line of the same form, the item written" \
 	"$(< "$rigTmp/u2.rc"):$( rigHolds "$rigTmp/u2" 'member-inbox-upsert: ⚠️ WARNING: new item: warning-20261001T1030Z-misfiled.md is not an inbox type' )" "0:yes"
 rigAssert "there is no second mechanism: the naming check function is gone, and the two primitives ask the one gate" \
-	"$( grep -r -l 'AgentsToolsItemNameShapeCheck' "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( grep -c 'AgentsToolsDocValidateGate ' "$rigPackage/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" ):$( grep -c 'AgentsToolsDocValidateGate ' "$rigPackage/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" )" "0:2:2"
+	"$( grep -r -l 'AgentsToolsItemNameShapeCheck' "$rigPackage/sh-lib" "$rigPackage/sh-scripts" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' ):$( grep -c 'AgentsToolsDocValidateGate ' "$rigPackage/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" ):$( grep -c 'AgentsToolsDocValidateGate ' "$rigPackage/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" )" "0:2:2"
 
 echo "-- 5. the inbox --"
 printf 'a note\n' | RIG_AGENT=rig-member rigOp "$rigTmp/i1" --upsert-inbox-note --team-member rig-member note-20261001T1040Z-own.md
@@ -168,23 +168,23 @@ rigAssert "a later entry adds no frontmatter, and the transcript meets its contr
 echo "-- 7. every writer of an audit item names its contract, and what it writes meets it --"
 rigArtFile="$rigData/audit/artifact-20261001T1060Z-rig.md"
 ( export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" ; artCmd=rig artRecord="$rigArtFile" artNumber=D-1 artCode=D artTitle=Rig artMember=rig-member artSession=rig-session artFullTitle="D-1 Rig" artKind=D
-	eval "$( sed -n '/^AgentsToolsArtifactRecordWrite(){/,/^}/p' "$rigPackage/sh-lib/common/AgentsTools.InternArtifact.include" )"
+	eval "$( sed -n '/^AgentsToolsArtifactRecordWrite(){/,/^}/p' "$rigPackage/sh-lib/common/AgentsTools.InternArtifact.decl.include" )"
 	AgentsToolsArtifactRecordWrite published https://rig.example/doc ) > /dev/null 2>&1
 rigAssert "the artifact record: its contract named, and it meets it" "$( rigField "$rigArtFile" document-contract ):$( rigMeets audit-item.artifact "$rigArtFile" )" "audit-item.artifact:0:0"
 rigSnapOut="$rigTmp/snap.out"
 ( export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=rig RIG_SNAP="$rigSnapOut"
 	AgentsToolsAtlassianJiraIssueRead(){ printf 'the issue as read\n' ; }
-	AgentsToolsItemUpsert(){ ## member, --from-audit, name, --from-file, file, ...
+	AgentsToolsInternOpItemUpsert(){ ## member, --from-audit, name, --from-file, file, ...
 		cp -- "$5" "$RIG_SNAP" ; printf '%s' "$3" > "$RIG_SNAP.name"
 	}
-	eval "$( sed -n '/^AgentsToolsClientCommsSnapshotBeforeWrite(){/,/^}/p' "$rigPackage/sh-lib/client/AgentsTools.ClientComms.include" )"
-	AgentsToolsClientCommsSnapshotBeforeWrite rig-member jira-issue-transition jira issue ABC-1 AgentsToolsAtlassianJiraIssueRead ABC-1 ) > /dev/null 2>&1
+	eval "$( sed -n '/^AgentsToolsClientComms(){/,/^}/p' "$rigPackage/sh-lib/client/AgentsTools.ClientComms.decl.include" )"
+	AgentsToolsClientComms rig-member jira-issue-transition jira issue ABC-1 AgentsToolsAtlassianJiraIssueRead ABC-1 ) > /dev/null 2>&1
 rigSnapFile="$rigTmp/$(< "$rigSnapOut.name")"
 cp -- "$rigSnapOut" "$rigSnapFile" 2> /dev/null
 rigAssert "the snapshot: its contract named, and it meets it (its file name carries what it says)" "$( rigField "$rigSnapFile" document-contract ):$( rigMeets audit-item.snapshot "$rigSnapFile" )" "audit-item.snapshot:0:0"
 
 rigStyleLog(){ ## declaration|refusal -- the file the output-style writer made
-	( export MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=rig ; . "$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
+	( export MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=rig ; . "$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.decl.include"
 		case "$1" in
 			declaration) printf 'A declared text.\n' | AgentsToolsOutputStyleRefusal rig-member report rig-destination "" none ;;
 			refusal) printf 'One clause; another clause.\n' | AgentsToolsOutputStyleRefusal rig-member "" rig-destination "" semicolon ;;
@@ -197,7 +197,7 @@ rigRefLog="$( rigStyleLog refusal )"
 rigAssert "the output-style refusal log: its contract named, and it meets it" "$( rigField "$rigRefLog" document-contract ):$( rigMeets audit-item.refusal "$rigRefLog" )" "audit-item.refusal:0:0"
 
 echo "-- 8. the dispatch the spawn proxy creates names its acting member --"
-rigAssert "the create of the dispatch item carries --acting-member:<the caller>" "$( grep -c -e '--acting-member:"$callerName"' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.include" )" "1"
+rigAssert "the create of the dispatch item carries --acting-member:<the caller>" "$( grep -c -e '--acting-member:"$callerName"' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyDispatchCreate.exec.include" )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DOC WRITE GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

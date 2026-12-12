@@ -13,8 +13,8 @@
 ##   4. another rig's configured directory is not reached through a mark that does not name this workspace.
 ## A member of any rig works its own rig's items, so the rows are held for the start point itself and not for one member: the
 ## resolution takes no member as input, and one member's name stands in the rig's roster for that reason.
-## Two layers hold sections 1 to 3: the data-root block of AgentsContext.UseAgentsTools.include and the spawn proxy's own block
-## (AgentsTools.InternOpAgentSpawnProxy.include). Section 4 rests on the context block alone. The proxy's own sentence is not
+## Two layers hold sections 1 to 3: the data-root block of AgentsContext.UseAgentsTools.exec.include and the spawn proxy's own block
+## (AgentsTools.InternOpAgentSpawnProxy.exec.include). Section 4 rests on the context block alone. The proxy's own sentence is not
 ## printed while the context load re-resolves the inherited store first, and that block is what holds sections 1 to 3 where the
 ## context block is gone.
 ## The check takes over 300 s on a loaded machine, so the runner's own timeout has to be raised for it: a run at the default
@@ -145,8 +145,8 @@ echo "-- 4. another rig's configured directory, reached with a mark that does no
 ## context load's configured-directory arm runs on that mark and re-resolves for this rig, so the other rig's directory is
 ## never reached.
 ## Not a row: the same start with the mark naming this rig itself keeps the other rig's configured directory, and its dispatch
-## item lands there. No caller of the tooling produces that pair: every layer that sets the mark (AgentsContext.UseAgentsTools.include,
-## AgentsTools.InternOpAgentSpawnProxy.include, AgentsTools.InternSchedule.include) sets it beside a root it resolved for that
+## item lands there. No caller of the tooling produces that pair: every layer that sets the mark (AgentsContext.UseAgentsTools.exec.include,
+## AgentsTools.InternOpAgentSpawnProxy.exec.include, AgentsTools.InternSchedule.exec.include) sets it beside a root it resolved for that
 ## same workspace. A row built on a pair nothing produces is a false alarm.
 mkdir -p "$rigOther/.local/.agents" || rigRefuse "the other rig's configured directory could not be made"
 rigBoardStates "$rigOtherCfg" running || rigRefuse "the other rig's configured directory could not be made"
@@ -160,7 +160,7 @@ rigAssert "and its dispatch item is in this rig's configured directory" "$( [ -n
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN DATA ROOT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a start made under another workspace's data root writes that workspace's team data" >&2
-	echo "  fix:  the data-root resolution in sh-lib/harness/AgentsContext.UseAgentsTools.include, for the pair row 4 feeds" >&2
+	echo "  fix:  the data-root resolution in sh-lib/harness/AgentsContext.UseAgentsTools.exec.include, for the pair row 4 feeds" >&2
 	exit 1
 fi
 printf 'SPAWN_DATA_ROOT: OK (%d assertions, offline, rig tree only)\n' "$rigPassCount"

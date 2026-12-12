@@ -13,7 +13,7 @@ rigRefuse(){
 ## 10 of 10 failed, each naming what it wanted. The rig itself starts either way, so no failure here is a rig fault.
 ## Its own file, found by the function it defines over the subsystem folders, never by one fixed folder: a move of the
 ## file leaves this check running, and every load below names this one found file.
-rigSubject="$( grep -l -F 'AgentsToolsDutyBatchPark(){' "$rigPackage"/sh-lib/*/"AgentsTools.DutyBatch.include" 2> /dev/null | sed -n 1p )"
+rigSubject="$( grep -l -F 'AgentsToolsDutyBatch(){' "$rigPackage"/sh-lib/*/"AgentsTools.DutyBatch.decl.include" 2> /dev/null | sed -n 1p )"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDutyBatchCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -37,22 +37,22 @@ rigBatch(){ ## workspace, operation and its words
 	MMDAPP="$1" MDAT_DUTY_BATCH_FILE="$rigSubject" bash -c '
 		. "$MDAT_DUTY_BATCH_FILE" || exit 1
 		case "$1" in
-			park) AgentsToolsDutyBatchPark "$2" "$3" ;;
+			park) AgentsToolsDutyBatch "$2" "$3" ;;
 			state) AgentsToolsDutyBatchStateInto rigState "$2" "$3" ; printf "%s" "$rigState" ;;
 			pick) AgentsToolsDutyBatchReadyPickInto rigPicked "$2" "${3:-}" || { printf "none" ; exit 0 ; } ; printf "%s" "$rigPicked" ;;
 		esac
 	' rigbatch "${@:2}" 2> /dev/null
 }
 ## Whether the duty has left the session, read off the marker the writer made.
-## A session and its chat, made by the stores' own writers: the session by the session store's own `AgentsSessionThreadSet`,
+## A session and its chat, made by the stores' own writers: the session by the session store's own `AgentsToolsSessionStoreWrite`,
 ## its chat by the chat's own append, so the readiness rule is read against what the tooling really makes. No store path is
 ## built here: both functions build it from the workspace.
 rigChatLog="$rigTmp/chat.log"
 rigChat(){ ## session
 	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include" || exit 1
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || exit 1
-		AgentsSessionThreadSet "$1" "RIG00000:1700000000.000000" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || exit 1
+		AgentsToolsSessionStoreWrite "$1" "RIG00000:1700000000.000000" || exit 1
 		printf "rig message\n" | AgentsToolsSessionChatAppend "$1" rig-bot all - - own > /dev/null 2>&1
 	' rigchat "$1" > "$rigChatLog" 2>&1 || rigRefuse "the session $1 and its chat could not be written by the stores' own writers: $( tail -2 "$rigChatLog" 2> /dev/null | tr '\n' ' ' )"
 }

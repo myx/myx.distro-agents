@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## AgentsMonitoringHealthCheck -- the health reading of a workspace (AgentsToolsMonitoringHealth, AgentsTools.Monitoring.include;
+## AgentsMonitoringHealthCheck -- the health reading of a workspace (AgentsToolsMonitoringHealth, AgentsTools.Monitoring.decl.include;
 ## epic S14): one line per asset, an alarm for a dead daemon or an outbox backlog, muted while planned maintenance holds.
 ## Guards: a workspace with no daemons reads none for both locks and no alarm; a lock whose holder is gone reads dead and raises an
 ## alarm; an outbox over the bound raises an alarm with its count; with the planned-maintenance flag set the same alarms print as
@@ -23,7 +23,7 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 rigRead(){ ## -- the reading of the rig workspace
-	( MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" MDAT_MONITORING_OUTBOX_ALARM=2 ; export MDLT_ORIGIN MMDAPP MDAT_MONITORING_OUTBOX_ALARM ; . "$rigLib/monitoring/AgentsTools.Monitoring.include" ; AgentsToolsMonitoringHealth "$rigWs" ) 2> /dev/null
+	( MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" MDAT_MONITORING_OUTBOX_ALARM=2 ; export MDLT_ORIGIN MMDAPP MDAT_MONITORING_OUTBOX_ALARM ; . "$rigLib/monitoring/AgentsTools.Monitoring.decl.include" ; AgentsToolsMonitoringHealth "$rigWs" ) 2> /dev/null
 }
 rigField(){ ## reading, asset -- the state column of its health line
 	printf '%s\n' "$1" | awk -F'\t' -v a="$2" '$1 == "health" && $3 == a { print $4 ; exit ; }'
@@ -49,7 +49,7 @@ rigAssert "two alarms, naming both"                    "$( printf '%s\n' "$rigOu
 echo "-- 2b. a live daemon, its lock in the lock writer's own form (no newline), reads alive and raises no alarm --"
 sleep 60 &
 rigLivePid=$!
-printf '%s %s' "$rigLivePid" "$( . "$rigLib/run/AgentsTools.RunProcesses.include" ; AgentsToolsRunProcessStart "$rigLivePid" )" > "$rigWs/.local/agents/schedule-thread/thread.lock"
+printf '%s %s' "$rigLivePid" "$( . "$rigLib/run/AgentsTools.RunProcesses.decl.include" ; AgentsToolsRunProcessStart "$rigLivePid" )" > "$rigWs/.local/agents/schedule-thread/thread.lock"
 rigOut="$( rigRead )"
 rigAssert "the schedule thread reads alive"            "$( rigField "$rigOut" schedule-thread )" alive
 rigAssert "and no alarm names it"                      "$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "alarm" && $3 == "schedule-thread" { n++ ; } END { print n + 0 ; }' )" 0
@@ -64,12 +64,12 @@ rigAssert "muted, not dropped"                         "$( printf '%s\n' "$rigOu
 rigAssert "a muted line names the maintenance"         "$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "muted" { print $4 ; exit ; }' | LC_ALL=C cut -d' ' -f1 )" planned-maintenance
 
 echo "-- 4. no workspace, no reading --"
-rigAssert "a path with no .local is refused"           "$( ( MDLT_ORIGIN="$MDLT_ORIGIN" ; export MDLT_ORIGIN ; . "$rigLib/monitoring/AgentsTools.Monitoring.include" ; AgentsToolsMonitoringHealth "$rigTmp/nowhere" 2> /dev/null && printf read || printf refused ) )" refused
+rigAssert "a path with no .local is refused"           "$( ( MDLT_ORIGIN="$MDLT_ORIGIN" ; export MDLT_ORIGIN ; . "$rigLib/monitoring/AgentsTools.Monitoring.decl.include" ; AgentsToolsMonitoringHealth "$rigTmp/nowhere" 2> /dev/null && printf read || printf refused ) )" refused
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MONITORING HEALTH CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  warn: the health reading hides a dead daemon or a backlog, or drops an alarm under maintenance" >&2
-	echo "  fix:  AgentsToolsMonitoringHealth in sh-lib/monitoring/AgentsTools.Monitoring.include" >&2
+	echo "  fix:  AgentsToolsMonitoringHealth in sh-lib/monitoring/AgentsTools.Monitoring.decl.include" >&2
 	exit 1
 fi
 echo "MONITORING_HEALTH: OK ($rigPass assertions, offline)"

@@ -103,7 +103,7 @@ rigPre=()
 rigAssert "a member's session is refused each, magic-coordinator's too" "${rigBad:- all refused}" " all refused"
 rigBad=""
 for rigOp in "state [<key>]" "add <key>" "approve <key>" "revoke <key>" "remove <key>" ; do
-	grep -q -F -- "DistroAgentsTools.fn.sh --manager-keys-$rigOp" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOp]"
+	grep -q -F -- "DistroAgentsTools.fn.sh --manager-keys-$rigOp" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include" || rigBad="$rigBad [include $rigOp]"
 	grep -q -x -F -- "		--manager-keys-$rigOp" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOp]"
 done
 rigAssert "each of the five has its syntax line and its help entry" "${rigBad:- all paired}" " all paired"

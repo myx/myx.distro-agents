@@ -1,0 +1,232 @@
+case "$1" in
+
+	## The member stub and its implementation, one arm: a wait runs under the named member's own credentials.
+	--wait-for-input|--intern-op-wait-for-input)
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		if [ "$1" = --wait-for-input ] && [ -n "${2:-}" ] && ! AgentsToolsActingMemberCheck "$2" wait-for-input ; then
+			echo "WAIT-RESULT: ERROR"
+			set +e ; return 1
+		fi
+		shift
+		## A wait is held at its START, so a paused run reads nothing of its sources while it holds.
+		type AgentsToolsSessionPause > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include"
+		AgentsToolsSessionPauseWait
+		local memberName="$1"
+		shift || :
+		if [ -z "$memberName" ] ; then
+			echo "WAIT-RESULT: ERROR"
+			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: <team-member> missing" >&2
+			set +e ; return 1
+		fi
+		case "$memberName" in
+			--*)
+				echo "WAIT-RESULT: ERROR"
+				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: <team-member> comes first, ahead of every flag, and '$memberName' is a flag. Nothing was waited on." >&2
+				set +e ; return 1
+			;;
+		esac
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$memberName" "<team-member>" wait-for-input || {
+			echo "WAIT-RESULT: ERROR"
+			set +e ; return 1
+		}
+
+		## A run holding its routine's lock keeps it while it waits: its own record, at its exact path, says so.
+		local waitLockRecord=""
+		case "${MDAT_SPAWN_SESSION_ID:-}" in ''|*/*|.|..) ;; *)
+			waitLockRecord="${MDAT_SPAWN_SANDBOX_ROOT:-}/$MDAT_SPAWN_SESSION_ID.spawn.md"
+			[ -f "$waitLockRecord" ] || { type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" ; AgentsToolsSessionStoreSessionRunRecordInto waitLockRecord "$MDAT_SPAWN_SESSION_ID" ; } || :
+		esac
+		if [ -n "$waitLockRecord" ] && grep -q -s '^routine-lock: ' "$waitLockRecord" 2> /dev/null ; then
+			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
+			AgentsToolsRoutineLockRefreshOwn "$MDAT_SPAWN_SESSION_ID" || :
+		fi
+		local waitSources="" waitTimeout="" waitPoll="" waitSince="" waitListOnly="false" waitAddressee="" waitIncludeOwn="false" waitCollect="" waitModes=" " waitTtls=" " waitTtlNext=""
+		local waitMode="" waitSessionId="" waitReactions="" waitFloors="" reactWord
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--wait-default|--wait-continue|--wait-close|--wait-add|--wait-drop)
+					if [ -n "$waitMode" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: modes are mutually exclusive, and this call names --wait-$waitMode and $1. Nothing was waited on." >&2
+						set +e ; return 1
+					fi
+					waitMode="${1#--wait-}"
+					shift
+				;;
+				## --unwait is the shorthand for --wait-drop --wait-source, and dropping a source does not block it.
+				--unwait)
+					if [ -n "$waitMode" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: modes are mutually exclusive, and this call names --wait-$waitMode and --unwait. Nothing was waited on." >&2
+						set +e ; return 1
+					fi
+					if [ -z "${2:-}" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --unwait: value required (<kind>:<target> to drop from the stored wait)" >&2
+						set +e ; return 1
+					fi
+					waitMode="drop"
+					waitSources="$waitSources${2%%#*} "
+					shift 2
+				;;
+				--wait-session-id)
+					if [ -z "${2:-}" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-session-id: value required" >&2
+						set +e ; return 1
+					fi
+					waitSessionId="$2"
+					shift 2
+				;;
+				## Each id is kept as <set>=<id>, and gated byte-wise here before it can reach a command line.
+				--wait-react-seen|--wait-react-note|--wait-react-done|--wait-react-wait)
+					if [ -z "${2:-}" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $1: value required (message ids, space-separated)" >&2
+						set +e ; return 1
+					fi
+					case "$2" in
+						*[!0-9A-Za-z._:\ -]*)
+							echo "WAIT-RESULT: ERROR"
+							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $1: a message id holds only letters, digits, '.', ':', '-' and '_'. Nothing was reacted to or waited on." >&2
+							set +e ; return 1
+						;;
+					esac
+					for reactWord in $2 ; do
+						waitReactions="$waitReactions${1#--wait-react-}=$reactWord "
+					done
+					shift 2
+				;;
+				--wait-source)
+					if [ -z "${2:-}" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source: value required (<kind>:<target>)" >&2
+						set +e ; return 1
+					fi
+					## A source may end in #short or #full, and in #ttl=<seconds>. --wait-source-ttl before it gives the same.
+					local sourceSpec="$2" sourceTail sourceTtl="$waitTtlNext" sourceMode=""
+					waitTtlNext=""
+					while : ; do
+						case "$sourceSpec" in *'#'*) ;; *) break ;; esac
+						sourceTail="${sourceSpec##*#}" ; sourceSpec="${sourceSpec%'#'*}"
+						case "$sourceTail" in
+							short|full) sourceMode="$sourceTail" ;;
+							ttl=[123456789]*) case "${sourceTail#ttl=}" in *[!0-9]*) sourceTail="" ;; *) sourceTtl="${sourceTail#ttl=}" ;; esac ;;
+							*) sourceTail="" ;;
+						esac
+						if [ -z "$sourceTail" ] ; then
+							echo "WAIT-RESULT: ERROR"
+							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$2': what follows # is short, full or ttl=<seconds>, and nothing else. Nothing was waited on." >&2
+							set +e ; return 1
+						fi
+					done
+					[ -z "$sourceMode" ] || waitModes="$waitModes$sourceSpec=$sourceMode "
+					[ -z "$sourceTtl" ] || waitTtls="$waitTtls$sourceSpec=$sourceTtl "
+					waitSources="$waitSources$sourceSpec "
+					shift 2
+				;;
+				--wait-source-ttl)
+					case "${2:-}" in
+						''|*[!0-9]*|0)
+							echo "WAIT-RESULT: ERROR"
+							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source-ttl: whole seconds above zero, the TTL of the --wait-source after it" >&2
+							set +e ; return 1
+						;;
+					esac
+					waitTtlNext="$2"
+					shift 2
+				;;
+				--wait-timeout)
+					if [ -z "${2:-}" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-timeout: value required (whole seconds)" >&2
+						set +e ; return 1
+					fi
+					waitTimeout="$2"
+					shift 2
+				;;
+				--wait-poll-interval)
+					if [ -z "${2:-}" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-poll-interval: value required (whole seconds)" >&2
+						set +e ; return 1
+					fi
+					waitPoll="$2"
+					shift 2
+				;;
+				--wait-since-utime)
+					if [ -z "${2:-}" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-since-utime: value required (epoch seconds)" >&2
+						set +e ; return 1
+					fi
+					waitSince="$2"
+					shift 2
+				;;
+				--wait-addressee)
+					if [ -z "${2:-}" ] ; then
+						echo "WAIT-RESULT: ERROR"
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-addressee: value required (the Slack account id the question was addressed to)" >&2
+						set +e ; return 1
+					fi
+					## Resolved ids only, never a name, because a second resolution here could disagree with the send.
+					waitAddressee="$waitAddressee$2 "
+					shift 2
+				;;
+				--wait-list-sources)
+					waitListOnly="true"
+					shift
+				;;
+				--wait-include-own)
+					waitIncludeOwn="true"
+					shift
+				;;
+				## A collect is a wait of a window of seconds that returns early on an immediate arrival. The tags are immediate and every other source collects until the window ends.
+				--wait-collect)
+					case "${2:-}" in
+						''|*[!0-9]*|0)
+							echo "WAIT-RESULT: ERROR"
+							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-collect: value required (the window, in whole seconds, one or more)" >&2
+							set +e ; return 1
+						;;
+					esac
+					waitCollect="$2"
+					shift 2
+				;;
+				*)
+					echo "WAIT-RESULT: ERROR"
+					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		## A --wait-timeout that names the window itself says nothing new and is taken (the work-duty scan passes both); another bound is refused.
+		if [ -n "$waitCollect" ] && { [ -n "$waitMode" ] || { [ -n "$waitTimeout" ] && [ "$waitTimeout" != "$waitCollect" ] ; } ; } ; then
+			echo "WAIT-RESULT: ERROR"
+			echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-collect is a call of its own: the window is its bound, and the floors it resumes from are the pointers of the session (session.chat.pointers), not a stored wait. It takes no mode, and no --wait-timeout other than its own window. Nothing was waited on." >&2
+			set +e ; return 1
+		fi
+		[ -z "$waitCollect" ] || waitTimeout="$waitCollect"
+		## Only a Slack source has a short and a full form in this build: the one kind whose messages are text a person wrote.
+		local modeOne
+		for modeOne in $waitModes ; do
+			case "${modeOne%=*}" in
+				slack:*) ;;
+				*)
+					echo "WAIT-RESULT: ERROR"
+					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '${modeOne%=*}#${modeOne##*=}': only a Slack source takes a short or a full form. Nothing was waited on." >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSources.exec.include"
+		return $?
+	;;
+
+		*)
+			echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+			set +e ; return 1
+		;;
+esac

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the working directory of a wait ($MMDAPP/.local/temp/mdat-member-wait.<member>.XXXXXX, sh-lib/wait/AgentsTools.MemberWait.include) and on the sweep of the ones a killed wait left behind. A wait keeps its baselines and renderings there, so a wait whose directory is taken from under it must end at once on one error line that names it, and never read missing files round after round.
+## Behavioural check on the working directory of a wait ($MMDAPP/.local/temp/mdat-member-wait.<member>.XXXXXX, sh-lib/wait/AgentsTools.MemberWait.decl.include) and on the sweep of the ones a killed wait left behind. A wait keeps its baselines and renderings there, so a wait whose directory is taken from under it must end at once on one error line that names it, and never read missing files round after round.
 ## Held: several waits of one member at once (two, then four, each on its own thread, with the find of this host and with a find that rounds an age up to whole days), each ending on its own arrival and removing its own directory; a live wait whose directory looks old is left alone; the sweep goes by whose a directory is, never by how old it looks; a failing mktemp and one naming no directory end the wait on one error line; a file a step wrote that is gone when the next step reads it ends the wait on one error line and keeps the directory (`kept`, which the sweep leaves for its day). When a process began is read by AgentsToolsRunProcessStart alone.
 ## Offline: a Slack-shaped fake curl is first on PATH, a ps that lists the rig's own runs only is beside it, every scenario runs in its own workspace under this check's temp tree, and no process is signalled: every wait here is bounded and ends by itself.
 set -u
@@ -12,7 +12,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTools" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigTools"
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" ] || rigRefuse "the include that reads when a process began is missing from the package"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" ] || rigRefuse "the include that reads when a process began is missing from the package"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the wait would have no identity to read under"
 
 mkdir -p "$MMDAPP/.local/temp" || exit 1
@@ -234,7 +234,7 @@ rigGonePid=$!
 wait "$rigGonePid" 2>/dev/null
 ## A process that lives through the scenario: this check's own shell, and when it began by the tooling's own reading.
 rigLivePid="$$"
-rigLiveStart="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" ; AgentsToolsRunProcessStart "$rigLivePid" )"
+rigLiveStart="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" ; AgentsToolsRunProcessStart "$rigLivePid" )"
 [ -n "$rigLiveStart" ] || rigRefuse "the tooling's own reading does not say when this check's shell began, so no live owner can be recorded"
 rigMade(){ ## directory name, host (empty: no record), process (may be empty), "old" to set it years back
 	mkdir -p "$rigScenarioDir/ws/.local/temp/$1" && : > "$rigScenarioDir/ws/.local/temp/$1/now.1"
@@ -325,11 +325,11 @@ for rigShimmed in hostname sh date ; do
 	printf '#!/bin/sh\nprintf "%%s\\n" %s >> "%s"\nexec "%s" "$@"\n' "$rigShimmed" "$rigTmp/sweep.starts" "$rigShimReal" > "$rigTmp/sweepshim/$rigShimmed" && chmod +x "$rigTmp/sweepshim/$rigShimmed" || rigRefuse "the $rigShimmed shim could not be written"
 done
 ## The include is a dispatcher, so the sweep is cut out of it by its own name and run alone.
-rigSweepFn="$( awk '/^AgentsWaitFolderSweep\(\)[{]/ { inSweep = 1 ; } inSweep { print ; } inSweep && /^}/ { exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" )"
-[ -n "$rigSweepFn" ] || rigRefuse "AgentsWaitFolderSweep is not in the wait include"
+rigSweepFn="$( awk '/^AgentsToolsMemberWaitFolderSweep\(\)[{]/ { inSweep = 1 ; } inSweep { print ; } inSweep && /^}/ { exit ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.decl.include" )"
+[ -n "$rigSweepFn" ] || rigRefuse "AgentsToolsMemberWaitFolderSweep is not in the wait include"
 : > "$rigTmp/sweep.starts"
 rigSweepSaid="$( env -i HOME="$rigTmp" PATH="$rigTmp/sweepshim:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/sweepws" MDLT_ORIGIN="$MDLT_ORIGIN" \
-	bash -c 'eval "$1" || exit 9 ; AgentsWaitFolderSweep rig-sweeper ; printf "%s|%s\n" "$$" "$agentsWaitFolderShell"' rig "$rigSweepFn" 2> /dev/null )"
+	bash -c 'eval "$1" || exit 9 ; AgentsToolsMemberWaitFolderSweep rig-sweeper ; printf "%s|%s\n" "$$" "$agentsWaitFolderShell"' rig "$rigSweepFn" 2> /dev/null )"
 rigSweepShell="${rigSweepSaid#*|}"
 rigAssert "control: the sweep keeps the shell's own process, by its pid and its start" "$( [ -n "${rigSweepSaid%%|*}" ] && [ "${rigSweepShell%% *}" = "${rigSweepSaid%%|*}" ] && [ "${rigSweepShell#* }" != "$rigSweepShell" ] && echo kept || echo "none: $rigSweepSaid" )" "kept"
 rigAssert "with no other folder of the member, it starts no hostname, sh or date" "$( LC_ALL=C sort "$rigTmp/sweep.starts" | LC_ALL=C uniq -c | awk '{ printf "%s%s=%s", sepText, $2, $1 ; sepText = " " ; }' )" ""

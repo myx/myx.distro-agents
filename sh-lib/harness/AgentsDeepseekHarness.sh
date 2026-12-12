@@ -48,7 +48,7 @@ HARNESS_TOKEN_MAIN="${DEEPSEEK_API_KEY:-}"
 ## threshold is context minus output, so reserving the full maximum would restart a run at
 ## 655,360 tokens and re-send its prompt four times sooner than needed. 32,768 light and
 ## 65,536 main keep long answers possible and the first restart near 983,040 tokens.
-## The family table (AgentsHarnessLimits.include): flash and pro, as above, source GET /models on 2026-10-26.
+## The family table (AgentsHarnessLimits.decl.include): flash and pro, as above, source GET /models on 2026-10-26.
 ## The macros low and normal or high resolve to the two models above; a model of neither family is refused at start.
 ## The effort none is this service's non-thinking mode: the thinking switched off.
 HARNESS_MODEL_TABLE="*flash*|1048576|32768|thinking:disabled|https://api-docs.deepseek.com/quick_start/pricing deepseek-flash: context 1M, max output 384K, the third column is this leg's reply reserve and never the model's maximum, read 2026-10-28

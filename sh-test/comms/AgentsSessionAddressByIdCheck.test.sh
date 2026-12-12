@@ -27,7 +27,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at the origin this workspace resolves: $rigHarness"
-[ -f "$rigHere/comms/AgentsTools.CommsResolveTarget.include" ] || rigRefuse "the resolver is not at the origin this workspace resolves"
+[ -f "$rigHere/comms/AgentsTools.CommsResolveTarget.decl.include" ] || rigRefuse "the resolver is not at the origin this workspace resolves"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionAddressByIdCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -66,7 +66,7 @@ rigSession(){ ## session, thread ts
 ## A run of a member that has been reading its session: its pointer at the start of the file.
 rigReading(){ ## session, member
 	( cd "$rigWs" && env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID "MMDAPP=$rigWs" "MDLT_ORIGIN=$MDLT_ORIGIN" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0' _ "$1" "$2" ) 2> /dev/null || :
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0' _ "$1" "$2" ) 2> /dev/null || :
 }
 ## One served call of a harness tool, as a run of a member in a session of the rig's workspace.
 rigTool(){ ## output basename, tool, member, run id, session, thread ts, arguments json
@@ -87,7 +87,7 @@ rigHeaders(){ ## session
 rigResolve(){ ## address
 	( cd "$rigWs" && env -u MDAT_SESSION_THREAD -u MDAT_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID \
 		"HOME=$rigHome" "MDLT_ORIGIN=$MDLT_ORIGIN" "MMDAPP=$rigWs" MDAT_SPAWN_SESSION_ID=rig-lead-run \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || exit 9 ;
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || exit 9 ;
 			rc=0 ; out="$( DistroAgentsToolsResolveTarget "$1" rig-lead )" || rc=$? ;
 			printf "rc=%s %s" "$rc" "$( printf "%s" "$out" | LC_ALL=C tr "\n" "|" )"' _ "$1" ) 2> /dev/null
 }

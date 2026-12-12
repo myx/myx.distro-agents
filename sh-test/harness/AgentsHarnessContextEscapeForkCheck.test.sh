@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of the kept context's escape and clock on the call path (code-craft: no process per call where none is needed).
-## AgentsHarnessContext.include in a rig, with awk and date counted wherever they are called:
+## AgentsHarnessContext.decl.include in a rig, with awk and date counted wherever they are called:
 ##   1. a hundred tool records (AgentsHarnessContextToolMeta) of a plain tool name and call id start no awk
 ##   2. fifty one-line message lines (AgentsHarnessContextLine) start date once at most, and carry a UTC stamp and a millisecond time
 ##   3. the escape writes every value as the escape's awk does: plain, a quote, a backslash, a tab, a newline, a valid UTF-8 letter,
@@ -23,8 +23,8 @@ rigForks="$rigTmp/forks"
 rigShell(){ ## script: run with the transcript and context includes loaded, awk and date counted
 	: > "$rigForks"
 	env -u harnessScratch -u agentsTranscriptT0 MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigForks="$rigForks" bash -c '
-		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.include" || exit 1
-		. "$rigPkg/sh-lib/harness/AgentsHarnessContext.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1
+		. "$rigPkg/sh-lib/harness/AgentsHarnessContext.decl.include" || exit 1
 		awk(){ printf "awk\n" >> "$rigForks" ; command awk "$@" ; }
 		date(){ printf "date\n" >> "$rigForks" ; command date "$@" ; }
 		harnessContextLeg=1 ; harnessRound=3
@@ -48,7 +48,7 @@ echo "-- 3. the escape writes what the escape's awk writes --"
 rigBad=""
 for rigValue in 'plain value 1.2-3_x' 'a"b' 'a\b' "$( printf 'a\tb' )" "$( printf 'a\nb' )" "$( printf 'caf\303\251' )" "$( printf 'x\377y' )" "$( printf 'x\001y' )" '' ; do
 	rigWant="$( printf '%s' "$rigValue" | LC_ALL=C command awk -f "$rigPkg/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
-	rigGot="$( env MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" bash -c '. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.include" ; . "$rigPkg/sh-lib/harness/AgentsHarnessContext.include" ; AgentsHarnessContextEscapeInto v "$1" ; printf "%s" "$v"' rig "$rigValue" 2> /dev/null )"
+	rigGot="$( env MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" bash -c '. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" ; . "$rigPkg/sh-lib/harness/AgentsHarnessContext.decl.include" ; AgentsHarnessJsonEscape v "$1" ; printf "%s" "$v"' rig "$rigValue" 2> /dev/null )"
 	[ "$rigGot" = "$rigWant" ] || rigBad="$rigBad [$( printf '%s' "$rigValue" | od -An -c | tr -s ' ' )]"
 done
 rigAssert "nine values, each as the awk writes it" "${rigBad:-equal}" equal

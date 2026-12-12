@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check that a caller with no member reads a vault item (--get-vault-item, sh-lib/vault/AgentsTools.OpGetVaultItem.include). Held:
+## Behavioural check that a caller with no member reads a vault item (--get-vault-item, sh-lib/vault/AgentsTools.OpGetVaultItem.exec.include). Held:
 ##   1. WITH NO MEMBER SET, no session and no member variable, the read of an item that exists prints its first line.
 ##   2. control: the read of an item that does not exist is still refused, so row 1 is the item read and no blanket pass.
 ## Red before the change: the read resolved its caller as the console user, user-<account>, tested it as a member, and refused.

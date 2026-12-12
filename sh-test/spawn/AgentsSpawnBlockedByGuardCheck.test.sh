@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## ^^^ for syntax checking in the editor only
 ##
-## Behavioural check on the spawn proxy's blocked-by guard (sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include, its `board)` branch),
+## Behavioural check on the spawn proxy's blocked-by guard (sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include, its `board)` branch),
 ## held against the real proxy with a console stand-in that only records that it ran:
 ##   1. a --from-board spawn whose item names a blocker standing in board-running refuses, names the item and the blocker, and starts nothing
 ##   2. its control: the same item, its blocker in board-archived (a concluded state), starts, and the console receives its brief
@@ -19,7 +19,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-[ -f "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include" ] || rigRefuse "the spawn proxy is not at the origin this workspace resolves"
+[ -f "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" ] || rigRefuse "the spawn proxy is not at the origin this workspace resolves"
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || rigRefuse "the rig's temp fixture is missing from the package"
 . "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1

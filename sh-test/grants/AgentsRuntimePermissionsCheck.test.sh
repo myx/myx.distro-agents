@@ -32,7 +32,7 @@ rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigFn" "$rigHarness" "$rigHere/grants/AgentsTools.Grants.include" "$rigHere/grants/AgentsGrantsSessionIndex.awk" "$rigHere/common/AgentsTools.InternDirectory.include" ; do
+for rigFile in "$rigFn" "$rigHarness" "$rigHere/grants/AgentsTools.Grants.decl.include" "$rigHere/grants/AgentsGrantsSessionIndex.awk" "$rigHere/common/AgentsTools.InternDirectory.exec.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 rigMyxCommon="$( command -v myx.common 2>/dev/null )"
@@ -106,7 +106,7 @@ rigRun --intern-directory-register
 rigRun --make-agents-indices
 [ "$rigRc" = 0 ] || rigRefuse "--make-agents-indices failed in the rig: $( LC_ALL=C grep -m3 -e ERROR -e WARNING "$rigTmp/err" )"
 ## The index's name comes from the code that writes and reads it, never a rule restated here.
-. "$rigHere/grants/AgentsTools.Grants.include"
+. "$rigHere/grants/AgentsTools.Grants.decl.include"
 MDAT_SKILLSET_ROOT="$rigSkills" AgentsToolsGrantsSessionLocate "$rigMain" keeper-d ""
 [ -f "$agentsGrantsIndexFile" ] || rigRefuse "the rig build wrote no grants index at $agentsGrantsIndexFile"
 [ "$( rigN "$agentsGrantsIndexFile" "$rigTmp/rw-dir/*.md" )" = 1 ] || rigRefuse "keeper-d's standing row is not in the grants index"
@@ -284,7 +284,7 @@ printf -- '---\nstatus: task\nowner: keeper-d\n---\n\n# Task\n' > "$rigSetItem"
 rigSpawn sb-s s-set keeper-d
 mkdir -p "$rigMain/.local/agents/pending"
 printf 'scope: task\nitem: task-set\nsession-id: s-set\nparticipants: keeper-d\nentry: Write:%s\n' "$rigTmp/rw-dir/sub/s.txt" > "$rigMain/.local/agents/pending/set-ask-rig.set"
-rigHelperScript AgentsTools.InternOpPermission.include AgentsToolsPermissionSetApply set-ask-rig human-owner > "$rigTmp/helper.in"
+rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionSetApply set-ask-rig human-owner > "$rigTmp/helper.in"
 RIG_STDIN="$rigTmp/helper.in" rigRun --intern-mcp-execute
 rigSetRef="$( LC_ALL=C sed -n 's/^task:Write:[^:]*:human-owner:[^:]*:\(set-[0-9a-f-]*\)$/\1/p' "$rigMain/.local/agents/sessions/s-set/grants" 2>/dev/null | head -1 )"
 rigAssert "control: the set is granted and is the item's access-control row" "$rigRc:$( [ -n "$rigSetRef" ] && printf ref || printf none ):$( rigN "$rigSetItem" "access-control: participants:allow-write:$rigTmp/rw-dir/sub/s.txt:human-owner:" )" "0:ref:1"

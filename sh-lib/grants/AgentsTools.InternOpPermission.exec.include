@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.InternOpPermission.exec.include -- refusal records and grants, per session.
+##
+## ONE OPERATION, ONE FILE: each operation below is one function in its own file,
+## AgentsTools.InternOpPermission<Op>.include, loaded only when that operation is called. The
+## helpers are in the parts, AgentsTools.Permission*.include, one concern each; each function
+## loads what it calls itself. A caller that needs one helper sources the part that holds it:
+##   type AgentsToolsPermissionSetApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetApply.decl.include"
+
+## Sourced with no operation, this file loads every part (DEFINITIONS-ONLY SOURCE, below).
+##
+## A permission refusal is a logged fact with an id, never a verdict. It is recorded
+## in the session's own store before anything is posted, so an escalation can name
+## it and a grant can take its tool and target from it rather than from the text of
+## a request. The store is local runtime state and never a git tree:
+## .local/agents/sessions/<session-id>/, beside the pending-reply store.
+
+##
+
+case "$1" in
+
+	--intern-op-permission-hook)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionHook.exec.include"
+	;;
+
+	--intern-op-permission-refusal-log)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionRefusalLog.exec.include"
+	;;
+
+	--intern-op-permission-grant-open)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionGrantOpen.exec.include"
+	;;
+
+	--intern-op-permission-route)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionRoute.exec.include"
+	;;
+
+	--intern-op-permission-grant-read)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionGrantRead.exec.include"
+	;;
+
+	--intern-op-permission-contact-holds)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionContactHolds.exec.include"
+	;;
+
+	--intern-op-permission-grant-consume)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionGrantConsume.exec.include"
+	;;
+
+	--intern-op-permission-place)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionPlace.exec.include"
+	;;
+
+	--intern-op-permission-folder)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionFolder.exec.include"
+	;;
+
+	--intern-op-permission-holds)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionHolds.exec.include"
+	;;
+
+	--pass-permission|--intern-op-permission-pass)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionPass.exec.include"
+	;;
+
+	--request-permission-set|--intern-op-permission-set-ask)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionSetAsk.exec.include"
+	;;
+
+	--intern-op-permission-single-asks)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionSingleAsks.exec.include"
+	;;
+
+	--intern-op-permission-escalation-input-scan)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionEscalationInputScan.exec.include"
+	;;
+
+	--revoke-permission|--intern-op-permission-revoke)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionRevoke.exec.include"
+	;;
+
+	--list-permissions|--intern-op-permission-list)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionList.exec.include"
+	;;
+
+	## A permission operation this file does not implement -- the retired
+	## --intern-op-permission-holders and -set-apply among them -- is reported, never swallowed.
+	--intern-op-permission-*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+
+	## DEFINITIONS-ONLY SOURCE: a caller sourcing this file for its helpers. Nothing to dispatch: every part is loaded.
+	*)
+		type AgentsToolsPermissionRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
+		type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
+		type AgentsToolsPermissionHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.decl.include"
+		type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
+		type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include"
+		type AgentsToolsPermissionSetPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.decl.include"
+		type AgentsToolsPermissionSetApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetApply.decl.include"
+		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+		type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
+	;;
+
+esac

@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.MemberEscalation.exec.include -- the dispatcher of the escalation operations.
+##
+## Sourced with one operation word: --read-escalation, --intern-op-escalation-read,
+## --readback-escalation, --answer-escalation|--manager-pending-reply-answer,
+## --intern-op-escalation-permission-add, or --forward-escalation. An arm that runs an
+## operation loads the escalation library (AgentsTools.Escalation.decl.include) for the functions
+## it calls, then sources the operation file that runs it; --read-escalation re-dispatches
+## through DistroAgentsTools. Nothing runs here at load: a caller that wants the functions
+## alone sources the library directly.
+##
+
+case "$1" in
+
+	## The member stub. It reads threads under the named member's own credentials, so a
+	## spawned session names only itself (AgentsToolsActingMemberCheck); tooling calls the
+	## --intern-op-escalation-read implementation below directly.
+	--read-escalation)
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		[ -z "${2:-}" ] || AgentsToolsActingMemberCheck "$2" "${1#--}" || { set +e ; return 1 ; }
+		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		DistroAgentsTools --intern-op-escalation-read "${@:2}"
+		return $?
+	;;
+
+	--intern-op-escalation-read)
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpEscalationRead.exec.include"
+	;;
+
+	--readback-escalation)
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpReadbackEscalation.exec.include"
+	;;
+
+	--answer-escalation|--manager-pending-reply-answer)
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpManagerPendingReplyAnswer.exec.include"
+	;;
+
+	--intern-op-escalation-permission-add)
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpEscalationPermissionAdd.exec.include"
+	;;
+
+	--forward-escalation)
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OpForwardEscalation.exec.include"
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid operation: $1" >&2
+		set +e ; return 1
+	;;
+
+esac

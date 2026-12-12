@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the start gate of the schedule's pending autostart (epic S22): the autostart reads the same limit the coordinator's
-## dispatches meet, starts no more than it allows and picks by priority and age. `AgentsToolsScheduleStartPending` in
-## AgentsTools.DispatcherSchedule.include, with the spawner, the pace, the items tool and the limit as stand-ins. Held, each against its control:
+## dispatches meet, starts no more than it allows and picks by priority and age. `AgentsToolsDispatcherScheduleStartPending` in
+## AgentsTools.DispatcherSchedule.decl.include, with the spawner, the pace, the items tool and the limit as stand-ins. Held, each against its control:
 ##   1. AT THE LIMIT NOTHING STARTS: an approved item is not moved to running, not spawned and stays in pending, and the line says why.
 ##      THE CONTROL is the same item under the limit: it is moved and spawned.
 ##   2. THE LIMIT IS READ ONLY WHEN AN ITEM CAN START: a pass with nothing to start does not ask for it.
@@ -13,7 +13,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsStartPendingLimitCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -39,31 +39,31 @@ rigOrigin="$rigTmp/origin"
 mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-scripts"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-.local" "$rigOrigin/myx/myx.distro-.local" || rigRefuse "the origin's local package is not there"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-agents/sh-lib" "$rigOrigin/myx/myx.distro-agents/sh-lib" || rigRefuse "the origin's sh-lib is not there"
-cat > "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" <<'RIGITEMS'
+cat > "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.exec.include" <<'RIGITEMS'
 printf '%s\n' "$*" >> "${RIG_ITEMS_LOG:?}"
 return 0
 RIGITEMS
 export RIG_ITEMS_LOG="$rigItemsLog"
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check
 set +u
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.include"
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.include"
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/board/AgentsTools.BoardItemHandler.include" > /dev/null 2>&1
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.decl.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/board/AgentsTools.BoardItemHandler.decl.include" > /dev/null 2>&1
 set -u
-type AgentsToolsScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsScheduleStartPending is not defined by sourcing the schedule's functions"
+type AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsDispatcherScheduleStartPending is not defined by sourcing the schedule's functions"
 export MDLT_ORIGIN="$rigOrigin"
 
 ## The stubs: what the function asks of the rest of the tooling. The limit is the one the spawner's own start reads (AgentsToolsSpawnLimitReached):
 ## the line `<running> <limit>` and rc 0 where it is reached, rc 1 where it is not.
 rigLimitLine=""
-AgentsToolsScheduleCurrentFlags(){ printf 'worktime: yes\novertime: no\nemergency: no\n' ; }
+AgentsToolsScheduleFlagsCurrentFlags(){ printf 'worktime: yes\novertime: no\nemergency: no\n' ; }
 AgentsToolsBoardItemHandler(){ printf 'routine\tmagic-team.verify.routine.md\tstub\n' ; }
-AgentsToolsScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
-AgentsToolsSchedulePaceText(){ printf 'pace: 1000 of 300 calls in 30 minutes -- under 7000, a duty start is allowed\n' ; }
-AgentsToolsScheduleWorkDutyRecord(){ return 1 ; }
-AgentsToolsScheduleMemberRuns(){ return 1 ; }
-AgentsToolsScheduleOverrideLeft(){ return 0 ; }
+AgentsToolsDispatcherScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
+AgentsToolsScheduleFlagsPaceText(){ printf 'pace: 1000 of 300 calls in 30 minutes -- under 7000, a duty start is allowed\n' ; }
+AgentsToolsDispatcherScheduleWorkDutyRecord(){ return 1 ; }
+AgentsToolsDispatcherScheduleMemberRuns(){ return 1 ; }
+AgentsToolsScheduleMemberFlagsOverrideLeft(){ return 0 ; }
 AgentsToolsSpawnLimitReached(){ printf 'called\n' >> "$rigLimitLog" ; [ -n "$rigLimitLine" ] || return 1 ; printf '%s\n' "$rigLimitLine" ; }
 
 rigItem(){ ## file name, then header lines -- one board item, written by the board's own writer
@@ -75,7 +75,7 @@ rigReset(){ rm -f "$rigPending"/*.md "$rigSpawnLog" "$rigItemsLog" "$rigLimitLog
 rigSpawned(){ [ -f "$rigSpawnLog" ] && wc -l < "$rigSpawnLog" | tr -d ' ' || printf '0' ; }
 rigLimitReads(){ [ -f "$rigLimitLog" ] && wc -l < "$rigLimitLog" | tr -d ' ' || printf '0' ; }
 rigFirst(){ [ -f "$rigSpawnLog" ] && awk 'NR == 1 { print $1 ; }' "$rigSpawnLog" || printf 'none' ; }
-rigRunPass(){ rigOut="$( AgentsToolsScheduleStartPending 2>&1 )" ; }
+rigRunPass(){ rigOut="$( AgentsToolsDispatcherScheduleStartPending 2>&1 )" ; }
 
 echo "-- 1. at the limit nothing starts --"
 rigReset

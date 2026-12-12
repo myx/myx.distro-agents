@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the tool files that own the operations of the team: every operation that was a `--member-*` or `--magic-*`
 ## one of DistroAgentsTools.fn.sh has its name in the file of its subsystem, and nothing else of that old family is left. The table is
-## `sh-lib/harness/AgentsContext.FrontTable.include`, one line each: the tool file, the name, and who may call it.
+## `sh-lib/harness/AgentsContext.FrontTable.decl.include`, one line each: the tool file, the name, and who may call it.
 ## Held:
 ##   1. the table is read: each of its tool files exists in sh-scripts, a bare `--help` lists its names, and each name has a syntax line naming that file
 ##   2. control: a name no table line gives to a tool file is refused as that file's invalid option
@@ -17,18 +17,18 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/harness/AgentsContext.FrontTable.include"
+rigInclude="$rigPackage/sh-lib/harness/AgentsContext.FrontTable.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigInclude" ] || rigRefuse "the table of the tool files is not at the origin this workspace resolves: $rigInclude"
-rigRetired="$rigPackage/sh-lib/harness/AgentsContext.FrontTable.Retired.include"
+rigRetired="$rigPackage/sh-lib/harness/AgentsContext.FrontTable.Retired.decl.include"
 [ -f "$rigRetired" ] || rigRefuse "the retired names of the operations are not at the origin this workspace resolves: $rigRetired"
-## The file a tool file's syntax lines are read from, the file AgentsToolsFrontSyntaxLines reads: its own manual, else the
+## The file a tool file's syntax lines are read from, the file AgentsContextFrontTableHelpToolsFrontSyntaxLines reads: its own manual, else the
 ## shared include. A check of those lines reads this same choice, never the include alone.
 rigSyntaxSource(){ ## tool file
 	local rigManual="$rigPackage/sh-lib/help/Help.$1.help.md"
-	[ -f "$rigManual" ] || rigManual="$rigPackage/sh-lib/help/Help.DistroAgentsTools.include"
+	[ -f "$rigManual" ] || rigManual="$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include"
 	printf '%s\n' "$rigManual"
 }
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package"
@@ -167,9 +167,9 @@ rigAssert "every tool file of the table is a command of an execute script" "$rig
 
 ## 10. a name that moved to another tool file: the old file keeps it as a stub
 rigAssert "the table gives --settle-pending-reply to DistroAgentsSession and --request-permission-set to AgentDispatcherTools, and DistroAgentsQuestions neither" "$( awk -F'\t' '$2 == "--settle-pending-reply" || $2 == "--request-permission-set" { printf "%s:%s ", $1, $2 ; }' "$rigTmp/table" )" "DistroAgentsSession:--settle-pending-reply AgentDispatcherTools:--request-permission-set "
-rigStubs="$( . "$rigInclude" && AgentsToolsFrontKnows DistroAgentsQuestions --settle-pending-reply && AgentsToolsFrontKnows DistroAgentsQuestions --request-permission-set && printf 'known:' ; . "$rigInclude" && AgentsToolsFrontStubOwner DistroAgentsQuestions --settle-pending-reply )"
+rigStubs="$( . "$rigInclude" && AgentsContextFrontTable DistroAgentsQuestions --settle-pending-reply && AgentsContextFrontTable DistroAgentsQuestions --request-permission-set && printf 'known:' ; . "$rigInclude" && AgentsContextFrontTableStubOwner DistroAgentsQuestions --settle-pending-reply )"
 rigAssert "the old file still knows both names, and the stub row names the new owner" "$rigStubs" "known:DistroAgentsSession"
-rigAssert "a name the old file never had is not a stub" "$( . "$rigInclude" && AgentsToolsFrontKnows DistroAgentsQuestions --rig-no-such-operation && printf yes || printf no )" no
+rigAssert "a name the old file never had is not a stub" "$( . "$rigInclude" && AgentsContextFrontTable DistroAgentsQuestions --rig-no-such-operation && printf yes || printf no )" no
 rigCall DistroAgentsQuestions --settle-pending-reply --rig-argument-no-operation-takes
 rigAssert "a direct call of the old name says where it moved, and goes on there" "$( grep -c -F 'DistroAgentsQuestions: --settle-pending-reply moved to DistroAgentsSession.fn.sh --settle-pending-reply' "$rigTmp/call.out" )" 1
 rigCall DistroAgentsQuestions --request-permission-set --rig-argument-no-operation-takes

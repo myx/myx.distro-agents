@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the lines of a scan report that the view a session was given does not hold (AgentsToolsInputScanReportNew, and the view
-## it reads, AgentsToolsInputScanReportView, in AgentsTools.InputScanDef.include). A duty is given the scan as its own cycle left it, so the
+## it reads, AgentsToolsInputScanReportView, in AgentsTools.InputScanDef.decl.include). A duty is given the scan as its own cycle left it, so the
 ## model can tell its own work from news: the lines the view it was given lacks are what it looks at. Held:
 ##   1. with no kept view, nothing is printed and the exit status says so (1)
 ##   2. a line added is printed, and only that line
@@ -17,7 +17,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigTest="$rigOrigin/myx/myx.distro-agents/sh-test"
-rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
+rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

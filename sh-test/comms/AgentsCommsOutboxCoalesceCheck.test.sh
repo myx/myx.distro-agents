@@ -83,7 +83,7 @@ rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local" "$rigWs/cache"
 export MMDAPP="$rigWs" MDSC_CMD=check
 set +u
-. "$rigHere"/*/AgentsTools.CommsCache.include > /dev/null 2>&1
+. "$rigHere"/*/AgentsTools.CommsCache.decl.include > /dev/null 2>&1
 set -u
 type AgentsToolsCommsCachePush > /dev/null 2>&1 || rigRefuse "the pusher is not defined by sourcing the comms cache"
 rigPostLog="$rigTmp/posts.log" rigFailAt=0 rigCalls=0

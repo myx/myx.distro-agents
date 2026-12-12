@@ -45,7 +45,7 @@ rigKeep(){ ## member, session
 }
 rigOut=""
 rigScan(){ ## the table
-	rigOut="$( ( . "$rigPackage/sh-lib/supervise/AgentsTools.SuperviseDutyDown.include" ; AgentsToolsSuperviseDutyDown "$rigWs" "$rigNow" "$1" ) 2> /dev/null )"
+	rigOut="$( ( . "$rigPackage/sh-lib/supervise/AgentsTools.SuperviseDutyDown.decl.include" ; AgentsToolsSuperviseDutyDown "$rigWs" "$rigNow" "$1" ) 2> /dev/null )"
 	rigOut="${rigOut//$'\n'/;}"
 }
 rigDuty="magic-coordinator.work-duty.routine.md"

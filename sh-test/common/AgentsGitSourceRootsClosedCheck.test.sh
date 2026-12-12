@@ -20,12 +20,12 @@ rigAssert(){ ## what, got, want
 }
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 rigAsk(){ ## origin, path -- prints 0 where the guard answers a source tree, 1 where it does not
-	( MDLT_ORIGIN="$1" ; . "$1/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include" ; AgentsToolsGitTreeIsSource "$2" ) > /dev/null 2>&1
+	( MDLT_ORIGIN="$1" ; . "$1/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" ; AgentsToolsGitTreeIsSource "$2" ) > /dev/null 2>&1
 	echo "$?"
 }
 [ -d "$MMDAPP/source" ] || rigRefuse "the workspace has no source tree at $MMDAPP/source, so no path can be in one"
 mkdir -p "$rigTmp/origin/myx/myx.distro-agents/sh-lib/common" \
-	&& cp "$rigPkg/sh-lib/common/AgentsTools.GitWrite.include" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/common/" \
+	&& cp "$rigPkg/sh-lib/common/AgentsTools.GitWrite.decl.include" "$rigTmp/origin/myx/myx.distro-agents/sh-lib/common/" \
 	|| rigRefuse "could not make the origin that lacks the producer"
 
 echo "-- 1. control: the whole package tells the two paths apart --"

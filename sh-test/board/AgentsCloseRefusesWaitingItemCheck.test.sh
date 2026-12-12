@@ -19,7 +19,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardMoves.include" ] || rigRefuse "the board moves include is not there"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardMoves.decl.include" ] || rigRefuse "the board moves include is not there"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 . "${MDLT_ORIGIN}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsCloseRefusesWaitingItemCheck )" || exit 1

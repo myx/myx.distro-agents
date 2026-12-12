@@ -261,7 +261,7 @@ rigRun "$rigOp" --session-id sess-t
 rigPre=()
 rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
 rigAssert "the operation is one arm of the include of the sessions; a line of the feed is made by the tracking post's own renderer and its template, and the feed file its poster empties is never read" \
-	"$( LC_ALL=C grep -c -x -e "	$rigOp)" "$rigHere/manager/AgentsTools.ManagerSession.include" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.OpManagerSessionTranscriptRead.include" | grep -c -e 'AgentsEventTrackPostRender feed ' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include "$rigHere/manager/AgentsManagerSessionTranscript.awk" "$rigHere/manager/AgentsManagerSessionRead.awk" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e '/feed' -e 'feed\.posting' || : )" "1 1 0"
+	"$( LC_ALL=C grep -c -x -e "	$rigOp)" "$rigHere/manager/AgentsTools.ManagerSession.exec.include" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.OpManagerSessionTranscriptRead.exec.include" | grep -c -e 'AgentsToolsEventTrackPost feed ' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include "$rigHere/manager/AgentsManagerSessionTranscript.awk" "$rigHere/manager/AgentsManagerSessionRead.awk" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e '/feed' -e 'feed\.posting' || : )" "1 1 0"
 
 ## A member joins a running session after the registry was built: its record is added to the sandbox folder the session already has, and every time is made older than the registry, so no comparison of times could tell.
 printf -- '---\nsession-id: sess-t\nspawn-id: run-j\nhost: %s\nworkspace: rigws\nowner: magic-librarian\nstatus: spawn-succeeded\nstarted-at: 2026-10-13 09:03 +0300\nresolved-at: 2026-10-13 12:00 +0300\n---\n\n# Spawn session\n' "$rigHost" > "$rigSp/sess-t/run-j.spawn.md"
@@ -282,7 +282,7 @@ rigRun "$rigOp" --session-id sess-t
 rigAssert "and the read after it rewrites no registry" "$rigRc $( awk -F'\t' '$1 == "source" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigTmp/out" ) $( rigPrint "$rigAgents/spawned-sessions.registry" ) $( rigPrint "$rigAgents/pending-replies.registry" )" "0 4 $rigRegBefore"
 
 echo "-- 7. the help pair --"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
+rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.exec.include"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntaxTail"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's

@@ -78,7 +78,7 @@ rigAssert "and nothing of the credential stands in what the call printed" \
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS BASH ENV CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a command of a member's shell inherits the leg's model table, models and credential" >&2
-	echo "  fix:  repair sh-lib/harness/AgentsHarnessToolsBash.include -- never the assertion" >&2
+	echo "  fix:  repair sh-lib/harness/AgentsHarnessToolsBash.decl.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'HARNESS_BASH_ENV: OK (%d assertions, offline)\n' "$rigPassCount"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## AgentsSessionClosedAppendCheck -- the closed index's line as the one close writes it (AgentsToolsSessionClosedAppend,
-## sh-lib/session/AgentsTools.SessionStores.include), and the row the screen's page renders from it
-## (AgentsToolsManagerSessionClosedRows). The line's columns are: sequence, session id, member, routine, host, end moment,
+## sh-lib/session/AgentsTools.SessionStores.decl.include), and the row the screen's page renders from it
+## (AgentsToolsManagerSessionRowsClosedRows). The line's columns are: sequence, session id, member, routine, host, end moment,
 ## end word, start moment, token sum, runs folders.
 ## Held:
 ##   1. the line holds ten TAB-separated fields, and no field carries a space
@@ -28,8 +28,8 @@ rigStart="2026-11-20 10:00 +0200"
 mkdir -p "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/sessions" "$rigWs/.local/temp" "$rigTmp/home" || exit 1
 
 ## THE STORE'S OWN FUNCTIONS, in an environment of the rig's own: one shell call, as every writer of the store runs.
-rigStoreFns='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include" || exit 1
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include" || exit 1'
+rigStoreFns='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1'
 rigStoreCall(){ ## the call's words, its own stdin passed on -- the store's own status
 	local callRc=0
 	( cd "$rigWs" && env -i MDAT_SCHEDULE_THREAD=off MDAT_TEAM_DATA_COMMIT_THREAD=off HOME="$rigTmp/home" \
@@ -44,9 +44,9 @@ printf -- '---\nsession-id: s-rig\nspawn-id: run-rig\nhost: %s\nworkspace: ws-ri
 	"$rigHost" "$rigStart" | rigStoreCall 'AgentsSpawnRecordWrite run-rig run-rig' \
 	|| { echo "⛔ the rig's record could not be written" >&2 ; exit 1 ; }
 MMDAPP="$rigWs"
-. "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.include" || exit 1
-. "$rigPackage/sh-lib/session/AgentsTools.SessionStores.include" || exit 1
-. "$rigPackage/sh-lib/manager/AgentsTools.ManagerSessionRows.include" || exit 1
+. "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" || exit 1
+. "$rigPackage/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1
+. "$rigPackage/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include" || exit 1
 sleep 1
 rigAssert "control: the session's kept list names its own record" \
 	"$( AgentsToolsSpawnedSessionRecords s-rig own | sed 's#.*/##' )" "run-rig.spawn.md"
@@ -73,7 +73,7 @@ echo "-- 3. and 4. the runs field names the run's folder, and the page renders t
 rigAssert "the runs field names the folder of the session's run" "$( rigField 10 )" "run-rig"
 rigAssert "the closed window returns the line whole, ten fields of it, with no space in the start moment" \
 	"$( AgentsToolsSessionClosedWindow 0 40 | awk -F'\t' '{ print NF, ( $8 ~ / / ? "spaced" : "flat" ) ; }' )" "10 flat"
-rigPage="$( AgentsToolsManagerSessionClosedRows --manager-session-closed-list 0 2>&1 )"
+rigPage="$( AgentsToolsManagerSessionRowsClosedRows --manager-session-closed-list 0 2>&1 )"
 rigAssert "the page renders the line as a session row of that session" \
 	"$( printf '%s\n' "$rigPage" | awk -F'\t' '$1 == "session" && $2 == "s-rig" { n++ ; } END { print n + 0 ; }' )" "1"
 rigAssert "the page's run row names the run's folder and its member, so the runs field reached that folder's block" \
@@ -83,7 +83,7 @@ rigAssert "the page's run row names the run's folder and its member, so the runs
 echo "-- 5. the control: a start moment carrying a space is no row at all --"
 printf '2\ts-gap\trig-member\tmagic-team.coworking.routine.md\t%s\t2026-11-20_11:00_+0200\tfinished\t2026-11-20 10:00 +0200\t-\t-\n' \
 	"$rigHost" >> "$rigIndex"
-rigControl="$( AgentsToolsManagerSessionClosedRows --manager-session-closed-list 0 2>&1 )"
+rigControl="$( AgentsToolsManagerSessionRowsClosedRows --manager-session-closed-list 0 2>&1 )"
 rigAssert "control: a start moment carrying a space makes no row of its line" \
 	"$( printf '%s\n' "$rigControl" | awk -F'\t' '$1 == "session" && $2 == "s-gap" { n++ ; } END { print n + 0 ; }' )" "0"
 rigAssert "control: the line written without a space is still a row beside it" \

@@ -7,7 +7,7 @@
 ## 3 November: on MDV 373 of 373 were for messages over 6 hours old, on SOU 684 of 813.
 ##
 ## The rule held here: A POST THAT WAS NEVER LOOKED AT STARTS AT THE RUN'S OWN BEGINNING, never at its own ts. That is
-## the same floor a spawn's thread source already takes (AgentsTools.MemberWaitSources.include: the launch marker's
+## the same floor a spawn's thread source already takes (AgentsTools.MemberWaitSources.exec.include: the launch marker's
 ## mtime, else the wait's own start), so the family keeps one rule and not two. What follows from it, and is held here:
 ##   a. A message already in the thread when the run began is not returned as new, and takes no `eyes`.
 ##   b. A message that truly arrived after the run began is returned, and is marked: the fix drops history, not work.
@@ -31,8 +31,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigTool" ] || rigRefuse "the team tooling is not at the origin this workspace resolves: $rigTool"
-[ -f "$rigHere/wait/AgentsTools.MemberWaitReplies.include" ] || rigRefuse "the replies include is missing from the package"
-[ -f "$rigHere/comms/AgentsTools.SeenReaction.include" ] || rigRefuse "the seen-reaction include is missing from the package"
+[ -f "$rigHere/wait/AgentsTools.MemberWaitReplies.decl.include" ] || rigRefuse "the replies include is missing from the package"
+[ -f "$rigHere/comms/AgentsTools.SeenReaction.decl.include" ] || rigRefuse "the seen-reaction include is missing from the package"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitRepliesFirstLookCheck )" || exit 1
 trap 'rigCommsThreadEnd ; rm -rf -- "$rigTmp"' EXIT

@@ -9,7 +9,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/session/AgentsTools.SessionTranscript.include" ] || rigRefuse "the transcript reply include is not in the package: $rigHere/session/AgentsTools.SessionTranscript.include"
+[ -f "$rigHere/session/AgentsTools.SessionTranscript.decl.include" ] || rigRefuse "the transcript reply include is not in the package: $rigHere/session/AgentsTools.SessionTranscript.decl.include"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsFloorBetweenWaitsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -31,9 +31,9 @@ rigSession="rig-b"
 rigThread="CRIGCHAN:1700000000.000100"
 rigCache="$rigWs/.local/cache/comms/slack/slack-CRIGCHAN-1700000000.000100"
 rigRead='
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
-	AgentsTranscriptReplyFloor
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+	AgentsToolsSessionTranscriptReplyFloor
 '
 ## The session's own folder: its thread, and an import that happened before the handback was posted.
 mkdir -p "$rigWs/.local/agents/sessions/$rigSession"

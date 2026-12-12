@@ -11,7 +11,7 @@
 ## PATH; nothing is posted and the real store is never reached.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
-## These rigs keep a tracking item and a transcript, which only a team rig keeps (AgentsTools.TeamDataGate.include); the runner gives every
+## These rigs keep a tracking item and a transcript, which only a team rig keeps (AgentsTools.TeamDataGate.decl.include); the runner gives every
 ## test that mode, and a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -27,7 +27,7 @@ rigRefuse(){
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
 [ -f "$rigFormat" ] || rigRefuse "the formatter is missing: $rigFormat"
-[ -f "$rigHere/session/AgentsTools.SessionTranscript.include" ] || rigRefuse "the transcript include is missing"
+[ -f "$rigHere/session/AgentsTools.SessionTranscript.decl.include" ] || rigRefuse "the transcript include is missing"
 command -v git > /dev/null || rigRefuse "git is not installed"
 
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -60,8 +60,8 @@ rigHas(){ ## file, fixed text -- 1 when some line holds it
 }
 rigCommits(){ git -C "$rigStore" rev-list --count HEAD ; }
 
-. "$rigHere/session/AgentsTools.SessionTranscript.include"
-. "$rigHere/session/AgentsTools.SessionTranscriptLife.include"
+. "$rigHere/session/AgentsTools.SessionTranscript.decl.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptLife.decl.include"
 
 echo "-- the one formatter --"
 rigLine="$( printf '%s' '{"file_path":"/a/b c.txt","offset":10,"limit":5,"content":"SECRET-BODY"}' \
@@ -114,38 +114,38 @@ rigAssert "a description is redacted like any comment" "$rigLine" 'T0 TOOL Grep 
 
 echo "-- a transcript's creation, pointers and roll-over --"
 rigSid="aaaa1111-0000-4000-8000-000000000001"
-rigRel="$( AgentsTranscriptNewRel magic-tester "$rigSid" )"
+rigRel="$( AgentsToolsSessionTranscriptLife magic-tester "$rigSid" )"
 case "$rigRel" in
 	audit/[0-9][0-9][0-9][0-9]-[0-9][0-9]/session-[0-9]*T[0-9]*Z-magic-tester-aaaa1111.log) rigAssert "the name is audit/YYYY-MM/session-<startUTC>-<member>-<sid8>.log" ok ok ;;
 	*) rigAssert "the name is audit/YYYY-MM/session-<startUTC>-<member>-<sid8>.log" "$rigRel" "audit/YYYY-MM/session-...-magic-tester-aaaa1111.log" ;;
 esac
-AgentsTranscriptStart "$rigSid" "$rigStore" "$rigRel" magic-tester service claude-native parent none item dispatch-rig.md
-AgentsTranscriptSetItem "$rigSid" dispatch-rig.md
+AgentsToolsSessionTranscriptLifeStart "$rigSid" "$rigStore" "$rigRel" magic-tester service claude-native parent none item dispatch-rig.md
+AgentsToolsSessionTranscriptLifeSetItem "$rigSid" dispatch-rig.md
 rigT="$rigStore/$rigRel"
 rigAssert "the file starts with its START line" "$( head -1 "$rigT" | sed 's/^[^ ]* //' )" "START session=$rigSid member=magic-tester service=claude-native parent=none item=dispatch-rig.md"
 rigAssert "sessions/<sid>/transcript points at it" "$( cat "$rigWs/.local/agents/sessions/$rigSid/transcript" )" "$rigT"
 rigAssert "the session's item is recorded" "$( cat "$rigWs/.local/agents/sessions/$rigSid/dispatch-item" )" dispatch-rig.md
-rigAssert "AgentsTranscriptPath resolves it from the session id alone" "$( AgentsTranscriptPath "$rigSid" )" "$rigT"
-rigAssert "a session with no pointer resolves nothing" "$( AgentsTranscriptPath no-such-session >/dev/null && echo yes || echo no )" no
+rigAssert "AgentsToolsSessionTranscriptPath resolves it from the session id alone" "$( AgentsToolsSessionTranscriptPath "$rigSid" )" "$rigT"
+rigAssert "a session with no pointer resolves nothing" "$( AgentsToolsSessionTranscriptPath no-such-session >/dev/null && echo yes || echo no )" no
 rigRollSid="aaaa1111-0000-4000-8000-0000000000ff"
-AgentsTranscriptStart "$rigRollSid" "$rigStore" "audit/2026-10/session-roll.log" magic-tester
+AgentsToolsSessionTranscriptLifeStart "$rigRollSid" "$rigStore" "audit/2026-10/session-roll.log" magic-tester
 printf '%0400d\n' 0 >> "$rigStore/audit/2026-10/session-roll.log"
-rigRollPart="$( MDAT_TRANSCRIPT_ROLL_BYTES=300 AgentsTranscriptPath "$rigRollSid" )"
+rigRollPart="$( MDAT_TRANSCRIPT_ROLL_BYTES=300 AgentsToolsSessionTranscriptPath "$rigRollSid" )"
 rigAssert "past the roll size the next part is -part2" "${rigRollPart##*/}" session-roll-part2.log
 rigAssert "the old part names where it went" "$( tail -1 "$rigStore/audit/2026-10/session-roll.log" | sed 's/^[^ ]* //' )" "ROLL -> session-roll-part2.log"
-rigAssert "every part is listed" "$( AgentsTranscriptParts "$rigRollSid" | sed 's|.*/||' | tr '\n' ' ' )" "session-roll.log session-roll-part2.log "
+rigAssert "every part is listed" "$( AgentsToolsSessionTranscriptParts "$rigRollSid" | sed 's|.*/||' | tr '\n' ' ' )" "session-roll.log session-roll-part2.log "
 
 echo "-- tool lines and message events, and the milestones they commit --"
 export MDAT_SPAWN_SESSION_ID="$rigSid"
 rigBefore="$( rigCommits )"
-AgentsTranscriptToolStart Read ; AgentsTranscriptToolDone Read '{"file_path":"/x/y","limit":3}' $'a\nb\nc' loop
-AgentsTranscriptToolStart Bash ; AgentsTranscriptToolDone Bash '{"command":"false"}' $'ERROR: exit 1\nthe detail' loop
-AgentsTranscriptToolStart Edit ; AgentsTranscriptToolDone Edit '{"file_path":"/x"}' 'ERROR: refused by a PreToolUse hook' loop refused
-AgentsTranscriptToolStart SendMessage ; AgentsTranscriptToolDone SendMessage '{"to":"C1:2.3","message":"hello\nworld"}' 'Sent to C1' loop
-AgentsTranscriptToolStart SubagentHandback ; AgentsTranscriptToolDone SubagentHandback '{"task":"T","outcome":"done","findings":"F"}' 'Sent' loop
-AgentsTranscriptToolStart Wait ; AgentsTranscriptToolDone Wait '{}' $'WAIT-RESULT: RECEIVED\nfrom human: go on' loop
-AgentsTranscriptToolStart Wait ; AgentsTranscriptToolDone Wait '{}' $'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: human' loop
-AgentsTranscriptToolStart AskUserQuestion ; AgentsTranscriptToolDone AskUserQuestion '{"to":"human-owner","question":"Which one?"}' 'ANSWER: the second' loop
+AgentsToolsSessionTranscriptToolStart Read ; AgentsToolsSessionTranscriptToolDone Read '{"file_path":"/x/y","limit":3}' $'a\nb\nc' loop
+AgentsToolsSessionTranscriptToolStart Bash ; AgentsToolsSessionTranscriptToolDone Bash '{"command":"false"}' $'ERROR: exit 1\nthe detail' loop
+AgentsToolsSessionTranscriptToolStart Edit ; AgentsToolsSessionTranscriptToolDone Edit '{"file_path":"/x"}' 'ERROR: refused by a PreToolUse hook' loop refused
+AgentsToolsSessionTranscriptToolStart SendMessage ; AgentsToolsSessionTranscriptToolDone SendMessage '{"to":"C1:2.3","message":"hello\nworld"}' 'Sent to C1' loop
+AgentsToolsSessionTranscriptToolStart SubagentHandback ; AgentsToolsSessionTranscriptToolDone SubagentHandback '{"task":"T","outcome":"done","findings":"F"}' 'Sent' loop
+AgentsToolsSessionTranscriptToolStart Wait ; AgentsToolsSessionTranscriptToolDone Wait '{}' $'WAIT-RESULT: RECEIVED\nfrom human: go on' loop
+AgentsToolsSessionTranscriptToolStart Wait ; AgentsToolsSessionTranscriptToolDone Wait '{}' $'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: human' loop
+AgentsToolsSessionTranscriptToolStart AskUserQuestion ; AgentsToolsSessionTranscriptToolDone AskUserQuestion '{"to":"human-owner","question":"Which one?"}' 'ANSWER: the second' loop
 rigAssert "a Read line" "$( rigHas "$rigT" 'TOOL Read path=/x/y limit=3 -> ok 5B/3L' )" 1
 rigAssert "an error keeps its first line on the line" "$( rigHas "$rigT" 'TOOL Bash cmd=false -> error "ERROR: exit 1" 24B/2L' )" 1
 rigAssert "and the error in full below it" "$( rigHas "$rigT" '> the detail' )" 1
@@ -162,17 +162,17 @@ rigAssert "milestones: message out, handback, wait going idle x2, dismissed, the
 rigSettle=0 ; while [ "$rigSettle" -lt 120 ] && [ "$(( $( rigCommits ) - rigBefore ))" -lt 5 ] ; do sleep 0.5 ; rigSettle=$(( rigSettle + 1 )) ; done
 rigAssert "each milestone with something new is one commit; a Wait with nothing new is none" "$(( $( rigCommits ) - rigBefore ))" 5
 rigAssert "and the transcript is committed clean" "$( git -C "$rigStore" status --porcelain -- "$rigRel" )" ""
-rigAssert "a session with no transcript writes nothing and fails nothing" "$( MDAT_SPAWN_SESSION_ID=nobody AgentsTranscriptToolDone Read '{}' x loop ; echo rc=$? )" rc=0
+rigAssert "a session with no transcript writes nothing and fails nothing" "$( MDAT_SPAWN_SESSION_ID=nobody AgentsToolsSessionTranscriptToolDone Read '{}' x loop ; echo rc=$? )" rc=0
 echo "-- an ask that got no answer ends its own block --"
-AgentsTranscriptToolStart AskQuestion ; AgentsTranscriptToolDone AskQuestion '{"to":"magic-team","question":"Which one?"}' 'ERROR: the question could not be posted' loop error
+AgentsToolsSessionTranscriptToolStart AskQuestion ; AgentsToolsSessionTranscriptToolDone AskQuestion '{"to":"magic-team","question":"Which one?"}' 'ERROR: the question could not be posted' loop error
 rigAssert "a refused ask writes ask going idle then ask ended, so no run is left waiting on a question that was never asked" "$( awk '{ $1 = "" ; print ; }' "$rigWs/.local/agents/sessions/$rigSid/milestones" | tail -2 | tr '\n' '|' )" ' ask going idle| ask ended|'
 
 echo "-- SessionTranscriptAppend, the function, the op with no --transcript-name, the tool --"
-rigAssert "a line goes to the current session's transcript" "$( AgentsTranscriptNote "$rigSid" magic-tester 'trying the second way' | cut -c1-15 )" "OK: appended to"
+rigAssert "a line goes to the current session's transcript" "$( AgentsToolsSessionTranscriptLifeNote "$rigSid" magic-tester 'trying the second way' | cut -c1-15 )" "OK: appended to"
 rigAssert "the NOTE line and its text" "$( LC_ALL=C grep -A1 'NOTE by=magic-tester' "$rigT" | tail -1 )" '> trying the second way'
-rigAssert "no session is refused" "$( AgentsTranscriptNote '' magic-tester x ; echo " rc=$?" )" "ERROR: no session resolves for this call (no session id in this process), so there is no transcript to note in. Nothing was written.
+rigAssert "no session is refused" "$( AgentsToolsSessionTranscriptLifeNote '' magic-tester x ; echo " rc=$?" )" "ERROR: no session resolves for this call (no session id in this process), so there is no transcript to note in. Nothing was written.
  rc=1"
-rigAssert "a session with no transcript is refused" "$( AgentsTranscriptNote no-such magic-tester x | cut -c1-36 )" "ERROR: session no-such has no transc"
+rigAssert "a session with no transcript is refused" "$( AgentsToolsSessionTranscriptLifeNote no-such magic-tester x | cut -c1-36 )" "ERROR: session no-such has no transc"
 rigOut="$( "$rigFn" --append-transcript --team-member magic-tester --message 'from the op' 2>/dev/null )"
 rigAssert "the op with no --transcript-name resolves the session itself" "$rigOut" "OK: appended to ${rigT##*/}"
 rigAssert "the op's line is there" "$( rigHas "$rigT" '> from the op' )" 1
@@ -245,7 +245,7 @@ rm -f "$rigWs/.local/agents/sessions/$rigSid/transcript.stream"
 
 echo "-- the call's own description is its comment: the loop, execute, a served tool, the daemon log --"
 agentsTranscriptRoundText="RIG model text before"
-AgentsTranscriptToolStart Grep ; AgentsTranscriptToolDone Grep '{"pattern":"rigneedle","description":"Find the rig needle"}' 'a' loop
+AgentsToolsSessionTranscriptToolStart Grep ; AgentsToolsSessionTranscriptToolDone Grep '{"pattern":"rigneedle","description":"Find the rig needle"}' 'a' loop
 agentsTranscriptRoundText=""
 rigAssert "a loop call's description wins over the model's text" "$( LC_ALL=C grep ' TOOL Grep pattern=rigneedle ' "$rigT" | grep -c ' | "Find the rig needle"$' )" 1
 rigServe "$rigTmp/wire3" "$rigTmp/err3" \
@@ -270,7 +270,7 @@ printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"c1"
 printf 'data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":100,"completion_tokens":7,"total_tokens":107,"prompt_tokens_details":{"cached_tokens":60}}}\ndata: [DONE]\n' >> "$rigLoop/res.1"
 printf 'data: {"choices":[{"index":0,"delta":{"content":"NOTES-FOR-RESTART"},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}\ndata: [DONE]\n' > "$rigLoop/res.2"
 printf 'data: {"choices":[{"index":0,"delta":{"content":"RIG-FINAL-ANSWER"},"finish_reason":"stop"}],"usage":{"prompt_tokens":20,"completion_tokens":3,"total_tokens":23}}\ndata: [DONE]\n' > "$rigLoop/res.3"
-AgentsTranscriptStart "$rigLoopSid" "$rigStore" "audit/2026-10/session-loop.log" magic-tester
+AgentsToolsSessionTranscriptLifeStart "$rigLoopSid" "$rigStore" "audit/2026-10/session-loop.log" magic-tester
 rigLoopT="$rigStore/audit/2026-10/session-loop.log"
 (
 	unset MDAT_SPAWN_SESSION_ID
@@ -293,7 +293,7 @@ rigAssert "restart and final answer were milestones" "$( awk '{ $1 = "" ; print 
 
 echo "-- a native spawn: the stream-json writer --"
 rigStreamSid="bbbb2222-0000-4000-8000-000000000002"
-AgentsTranscriptStart "$rigStreamSid" "$rigStore" "audit/2026-10/session-stream.log" magic-tester
+AgentsToolsSessionTranscriptLifeStart "$rigStreamSid" "$rigStore" "audit/2026-10/session-stream.log" magic-tester
 rigStreamT="$rigStore/audit/2026-10/session-stream.log"
 {
 	printf '%s\n' '{"type":"system","subtype":"init","cwd":"/x","session_id":"cli-1","tools":["Read"],"model":"claude-opus-5-5"}'
@@ -330,7 +330,7 @@ rigAssert "the console reads like the post: a served tool's argument shown, a ca
 
 echo "-- a call's own description leads, ahead of the model's text: a native spawn's served call, the harness model loop --"
 rigIntentSid="eeee5555-0000-4000-8000-000000000005"
-AgentsTranscriptStart "$rigIntentSid" "$rigStore" "audit/2026-10/session-intent.log" magic-tester
+AgentsToolsSessionTranscriptLifeStart "$rigIntentSid" "$rigStore" "audit/2026-10/session-intent.log" magic-tester
 rigIntentT="$rigStore/audit/2026-10/session-intent.log"
 {
 	printf '%s\n' '{"type":"system","subtype":"init","cwd":"/x","session_id":"cli-5","tools":["Read"],"model":"claude-opus-5-5"}'
@@ -351,7 +351,7 @@ printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"c1"
 printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":1,"id":"c2","type":"function","function":{"name":"Glob","arguments":"{\\"pattern\\":\\"read.txt\\",\\"path\\":\\"%s\\",\\"description\\":\\"Look for the rig file\\"}"}}]}}]}\n' "$rigLoop2" >> "$rigLoop2/res.1"
 printf 'data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":10,"completion_tokens":7,"total_tokens":17}}\ndata: [DONE]\n' >> "$rigLoop2/res.1"
 printf 'data: {"choices":[{"index":0,"delta":{"content":"RIG-FINAL-ANSWER"},"finish_reason":"stop"}],"usage":{"prompt_tokens":20,"completion_tokens":3,"total_tokens":23}}\ndata: [DONE]\n' > "$rigLoop2/res.2"
-AgentsTranscriptStart "$rigLoopSid2" "$rigStore" "audit/2026-10/session-loop-intent.log" magic-tester
+AgentsToolsSessionTranscriptLifeStart "$rigLoopSid2" "$rigStore" "audit/2026-10/session-loop-intent.log" magic-tester
 rigLoopT2="$rigStore/audit/2026-10/session-loop-intent.log"
 (
 	unset MDAT_SPAWN_SESSION_ID
@@ -378,7 +378,7 @@ rigAssert "control: the tools offered were counted" "$( [ "$rigToolsOffered" -gt
 
 echo "-- a native spawn: model text redacted, a provider or CLI error kept before the first tool --"
 rigErrSid="dddd4444-0000-4000-8000-000000000004"
-AgentsTranscriptStart "$rigErrSid" "$rigStore" "audit/2026-10/session-native-error.log" magic-tester
+AgentsToolsSessionTranscriptLifeStart "$rigErrSid" "$rigStore" "audit/2026-10/session-native-error.log" magic-tester
 rigErrT="$rigStore/audit/2026-10/session-native-error.log"
 {
 	printf '%s\n' 'Error: the CLI failed with Bearer rig-bearer-value'

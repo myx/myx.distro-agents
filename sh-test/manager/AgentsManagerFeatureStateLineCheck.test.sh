@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the state line of a feature's check, as both readers of sh-lib/manager/AgentsTools.ManagerFeature.include take it
+## Behavioural check on the state line of a feature's check, as both readers of sh-lib/manager/AgentsTools.ManagerFeature.decl.include take it
 ## (`AgentsToolsManagerFeatureRows` and `AgentsToolsManagerFeaturePartState`): a check text whose state line comes first, one whose state
 ## line comes after its platform, home and size, which is how setup.feature-lancedb prints, and one that names no state at all. Held, with
 ## each reader taken from the include as it is and nothing else of the include:
@@ -14,7 +14,7 @@
 ## Offline: no feature and no fragment is run; the two readers alone are, over texts of this check's own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigInclude" ] || rigRefuse "the readers' include is not at the origin: $rigInclude"
 rigPassCount=0

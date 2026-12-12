@@ -30,7 +30,7 @@ rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPackage="$rigOrigin/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigFixtures="$rigPackage/sh-test/check-fixtures"
-rigDropInclude="$rigPackage/sh-lib/wait/AgentsTools.TrackingDrop.include"
+rigDropInclude="$rigPackage/sh-lib/wait/AgentsTools.TrackingDrop.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -78,7 +78,7 @@ rigCount(){ ## file, fixed string -- how many of its lines hold the string
 	grep -c -F -- "$2" "$1" 2> /dev/null || :
 }
 
-## The return a review sends: the shape AgentsTools.ReviewSendToChild.include posts, several paragraphs long.
+## The return a review sends: the shape AgentsTools.ReviewSendToChild.exec.include posts, several paragraphs long.
 rigItem="dispatch-20261102T1200Z-rig"
 {
 	printf 'RETURNED for corrections on %s. Continue the same task, then hand back again.\n\n' "${rigItem%.md}"

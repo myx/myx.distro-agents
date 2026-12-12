@@ -38,8 +38,8 @@ printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigWs/.local/.agents/keeper-r
 
 ## The subject has to be there. A check whose include is absent would report rows about nothing: an empty store, a pointer never written
 ## and a pass that never ran all look alike from here.
-type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$rigOrigin/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.include"
+type AgentsToolsFileMtime > /dev/null 2>&1 || . "$rigOrigin/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the ingest pass is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
 ## A Slack-shaped fake of this check's own: one message a channel, and a channel whose read is refused. The method it answers is kept, so
@@ -101,7 +101,7 @@ rigList(){ cat "$rigState/sources.txt" 2> /dev/null ; }
 ## A source pulled since its ingest: its state file newer than its pointer, and its pointer long past its own TTL.
 rigPulled(){ touch -t 202601010000 "$rigStore/$1/.ingest.txt" ; sleep 1 ; touch "$rigStore/$1/.state.txt" ; }
 ## The moment the list was written, in whole seconds: a rebuild moves it, and a pass that keeps the list leaves it alone.
-rigListAge(){ local rigAgeValue="" ; AgentsToolsFileMtimeInto rigAgeValue "$rigState/sources.txt" || : ; printf '%s' "$rigAgeValue" ; }
+rigListAge(){ local rigAgeValue="" ; AgentsToolsFileMtime rigAgeValue "$rigState/sources.txt" || : ; printf '%s' "$rigAgeValue" ; }
 
 ## One pass of the ingest, through the include it lives in, in a subshell of this shell so nothing of it outlives the rig.
 rigIngestPass(){ ## the budget
@@ -109,7 +109,7 @@ rigIngestPass(){ ## the budget
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_DATA_ROOT=$rigScn/data" "RIG_SCN=$rigScn" "MDAT_SPAWN_AGENT=keeper-rig" "MDAT_WORKSPACE_MODE=team-rig" \
 		"MDAT_COMMS_EVENT_ID_IDLE_SECONDS=3" \
-		bash -c '. "$1" ; AgentsCommsIngestPass "$2"' _ "$rigInclude" "$1" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
+		bash -c '. "$1" ; AgentsToolsCommsIngestPass "$2"' _ "$rigInclude" "$1" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
 }
 
 echo "-- 0. the control: the rig's store holds the channel sources this check wrote, and the fake records every call --"
@@ -183,11 +183,11 @@ rigPulled slack-CRIGONE001
 	"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 	"MDAT_DATA_ROOT=$rigScn/data" "RIG_SCN=$rigScn" "MDAT_WORKSPACE_MODE=team-rig" "RIG_INGEST=$rigTmp/rig-ingest" \
 	bash -c '. "$1" || exit 90
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.include" || exit 90
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.decl.include" || exit 90
 		BASH="$RIG_INGEST"
-		AgentsCommsTransferSlack(){ return 0 ; }
+		AgentsToolsCommsTransferSlack(){ return 0 ; }
 		AgentsToolsCollectCommit(){ return 0 ; }
-		AgentsCommsSweepPass 1' _ "$rigInclude" ) > "$rigScn/sweep.out" 2> "$rigScn/sweep.log"
+		AgentsToolsCommsIngestPassSweepPass 1' _ "$rigInclude" ) > "$rigScn/sweep.out" 2> "$rigScn/sweep.log"
 rigAssert "the log holds the client's WARNING line" "$( awk '$0 == "WARNING: a rig line of the client" { warningCount++ ; } END { print warningCount + 0 ; }' "$rigScn/sweep.log" )" 1
 rigAssert "and none of its protocol lines" "$( awk '/^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=|RESPONSE_BODY=)/ { protocolCount++ ; } END { print protocolCount + 0 ; }' "$rigScn/sweep.log" )" 0
 

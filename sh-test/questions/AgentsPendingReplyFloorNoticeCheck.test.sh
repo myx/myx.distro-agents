@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on an answered ask reaching its asker on the session floor (sh-lib/questions/AgentsTools.InternOpPendingReply.include,
+## Behavioural check on an answered ask reaching its asker on the session floor (sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include,
 ## AgentsToolsPendingReplyFloorNotice). A run that rewound to its checkpoint since it asked holds neither the question nor the wait on it,
 ## so the close of an answered ask writes one message on the asking session's printback channel, in its chat file, addressed to the member that asked.
 ## Held:
@@ -44,7 +44,7 @@ rigClose(){ ## id, then the close's own options
 rigChat(){ cat "$rigWs/.local/agents/sessions/$rigSession/session.chat" 2> /dev/null ; }
 rigChatRun(){ ## code -- in a clean shell with the chat include, as the member's run
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_ID="$rigSession" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" ; '"$1" 2> /dev/null
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" ; '"$1" 2> /dev/null
 }
 rigHas(){ rigChat | grep -c -F -- "$1" ; }
 

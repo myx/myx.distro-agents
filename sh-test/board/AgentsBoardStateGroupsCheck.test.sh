@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the board's state groups: every group of board states names a subset of
-## sh-lib/board/AgentsTools.BoardStates.include, so a state added to the one list is handled
+## sh-lib/board/AgentsTools.BoardStates.decl.include, so a state added to the one list is handled
 ## everywhere it belongs and no reader outside the board holds a state's name of its own.
 ##   1. the one list names the nine states, and every named subset is made of those states alone.
 ##   2. every state has one home: it is open or concluded, and in neither twice. A state added to the
@@ -16,7 +16,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/board/AgentsTools.BoardStates.include"
+rigInclude="$rigPackage/sh-lib/board/AgentsTools.BoardStates.decl.include"
 rigScan="$rigPackage/sh-test/board/AgentsBoardStateGroupScan.awk"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the states include is not there: $rigInclude" >&2 ; exit 1 ; }
 [ -f "$rigScan" ] || { echo "⛔ ERROR: the group scan is not there: $rigScan" >&2 ; exit 1 ; }
@@ -53,11 +53,11 @@ rigScanRun(){ ## root, its states include, the file the scan skips (the include)
 ## so a second such pair in one file is still a new row.
 rigStanding(){
 	cat <<'STANDING' | LC_ALL=C sort
-sh-lib/board/AgentsTools.BoardHousekeeping.include 1 running review
-sh-lib/board/AgentsTools.ReviewFlow.include 3 review running
-sh-lib/manager/AgentsTools.OpManagerSessionRestart.include 1 review running
-sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include 1 running review
-sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.include 1 running review
+sh-lib/board/AgentsTools.BoardHousekeeping.decl.include 1 running review
+sh-lib/board/AgentsTools.ReviewFlow.decl.include 3 review running
+sh-lib/manager/AgentsTools.OpManagerSessionRestart.exec.include 1 review running
+sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include 1 running review
+sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.exec.include 1 running review
 STANDING
 }
 
@@ -104,10 +104,10 @@ echo "-- 3. no group of board states is named outside the states include --"
 rigNamePattern="$( rigSubsetNames "$rigInclude" | awk 'BEGIN { ORS = "" ; } { print ( NR > 1 ? "|" : "" ) "\\$" $1 ; }' )"
 rigReadBeforeLoad="" ; rigLoadFiles=0
 for rigFile in $( cd "$rigPackage" && LC_ALL=C grep -rlE "$rigNamePattern" sh-lib sh-scripts ) ; do
-	case "$rigFile" in sh-lib/board/AgentsTools.BoardStates.include) continue ;; esac
+	case "$rigFile" in sh-lib/board/AgentsTools.BoardStates.decl.include) continue ;; esac
 	rigLoadFiles=$(( rigLoadFiles + 1 ))
 	rigReadAt="$( LC_ALL=C grep -nE "$rigNamePattern" "$rigPackage/$rigFile" | head -1 | LC_ALL=C cut -d: -f1 )"
-	rigLoadAt="$( LC_ALL=C grep -n '\. "\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"' "$rigPackage/$rigFile" | head -1 | LC_ALL=C cut -d: -f1 )"
+	rigLoadAt="$( LC_ALL=C grep -n '\. "\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"' "$rigPackage/$rigFile" | head -1 | LC_ALL=C cut -d: -f1 )"
 	if [ -z "$rigLoadAt" ] || [ "$rigLoadAt" -ge "$rigReadAt" ] ; then rigReadBeforeLoad="$rigReadBeforeLoad$rigFile:$rigReadAt:$rigLoadAt " ; fi
 done
 rigAssert "every file that reads a subset sources the include above its first read" "$rigReadBeforeLoad" ""

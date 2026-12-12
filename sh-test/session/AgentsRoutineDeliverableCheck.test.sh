@@ -23,7 +23,7 @@ rigFixtures="$rigPackage/sh-test/check-fixtures"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigLib/routine/AgentsTools.RoutineRequirements.include" "$rigLib/team-data/AgentsTools.DocValidateRuleSets.include" "$rigFixtures/rig-temp.include.sh" ; do
+for rigFile in "$rigLib/routine/AgentsTools.RoutineRequirements.decl.include" "$rigLib/team-data/AgentsTools.DocValidateRuleSets.decl.include" "$rigFixtures/rig-temp.include.sh" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 . "$rigFixtures/rig-temp.include.sh" || exit 1
@@ -32,8 +32,8 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 export MDLT_ORIGIN MMDAPP="$rigTmp/ws"
 mkdir -p "$MMDAPP/.local/temp" || exit 1
-. "$rigLib/routine/AgentsTools.RoutineRequirements.include" || rigRefuse "the requirements include would not load"
-. "$rigLib/team-data/AgentsTools.DocValidateRuleSets.include" || rigRefuse "the rule sets include would not load"
+. "$rigLib/routine/AgentsTools.RoutineRequirements.decl.include" || rigRefuse "the requirements include would not load"
+. "$rigLib/team-data/AgentsTools.DocValidateRuleSets.decl.include" || rigRefuse "the rule sets include would not load"
 rigHead='---
 type: routine
 executors: magic-developer
@@ -59,7 +59,7 @@ rigAssert(){ ## what, got, want
 	fi
 }
 rigVerdict(){ ## routine file, site
-	AgentsToolsRoutineRequirement deliverables "$2" "$1" | awk -F'\t' '{ print $1 ; }'
+	AgentsToolsRoutineRequirementsRequirement deliverables "$2" "$1" | awk -F'\t' '{ print $1 ; }'
 }
 rigWrite "$rigTmp/plain.routine.md" 'deliverables: the decisions, in a named document
 '
@@ -70,10 +70,10 @@ rigAssert "1. a plain declaration validates at save" "$( rigVerdict "$rigTmp/pla
 rigAssert "1. a plain declaration validates at spawn" "$( rigVerdict "$rigTmp/plain.routine.md" spawn )" validate
 rigAssert "2. an item holding a separator is refused at save" "$( rigVerdict "$rigTmp/separated.routine.md" save )" reject
 rigAssert "2. the refusal names the item" \
-	"$( AgentsToolsRoutineRequirement deliverables save "$rigTmp/separated.routine.md" | grep -c -F 'the options weighed; each with its cost' )" 1
+	"$( AgentsToolsRoutineRequirementsRequirement deliverables save "$rigTmp/separated.routine.md" | grep -c -F 'the options weighed; each with its cost' )" 1
 rigAssert "3. the same declaration is refused at spawn" "$( rigVerdict "$rigTmp/separated.routine.md" spawn )" reject
-## The carry's own round trip, taken from the two sites that do it: the join (AgentsReviewToReview) and the split
-## (AgentsTools.ReviewPromptPost.include). A checker that only passed on its own fixture would report green on a broken carry.
+## The carry's own round trip, taken from the two sites that do it: the join (AgentsToolsReviewFlowReviewToReview) and the split
+## (AgentsTools.ReviewPromptPost.exec.include). A checker that only passed on its own fixture would report green on a broken carry.
 rigJoined="$( printf '%s\n' 'the decisions, in decisions-2026-11-17.md' 'the options weighed' | awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? "; " : "" ), $0 ; }' )"
 rigAssert "4. two plain items join onto one line" "$rigJoined" 'the decisions, in decisions-2026-11-17.md; the options weighed'
 rigAssert "4. and read back as the same two" "$( printf '%s\n' "$rigJoined" | LC_ALL=C tr ';' '\n' | grep -c . )" 2
@@ -82,7 +82,7 @@ rigAssert "5. control: one item holding a separator reads back as three" "$( pri
 rigAssert "6. control: a routine declaring none validates" "$( rigVerdict "$rigTmp/none.routine.md" save )" validate
 ## The validator asks the same evaluator at save, so the row of one is the row of the other.
 rigAssert "the validator reports the separated routine" \
-	"$( AgentsToolsDocValidateRoutine "$rigTmp/separated.routine.md" "$rigTmp/separated.routine.md" | grep -c 'deliverables:' )" 1
+	"$( AgentsToolsDocValidateRuleSetsRoutine "$rigTmp/separated.routine.md" "$rigTmp/separated.routine.md" | grep -c 'deliverables:' )" 1
 print_summary(){
 	printf '%s of %s assertions failed, %s asked\n' "$rigFail" "$rigAsked" "$rigAsked"
 	[ "$rigFail" -eq 0 ] || exit 1

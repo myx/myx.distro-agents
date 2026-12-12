@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpAmendPendingReply.exec.include -- the operation `--amend-pending-reply`, sourced by AgentsTools.MemberPendingReply.exec.include with the operation's arguments.
+## Corrects a closed record's verdict, when it was closed with a wrong or missing answer.
+## Any caller amends: a close can't be undone, so the correction is recorded beside it,
+## with who amended it and why, and the record stays closed.
+		shift
+		MDSC_CMD="$MDSC_CMD --amend-pending-reply"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+		type AgentsToolsPendingReplyRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include" || { set +e ; return 1 ; }
+		local amendMember="${1:-}" amendId="${2:-}" amendVerdict="" amendReason="" amendRc=0
+		shift 2 2>/dev/null || shift $#
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--verdict)
+					[ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --verdict requires a value (<text>)" >&2 ; set +e ; return 1 ; }
+					amendVerdict="$2" ; shift 2
+				;;
+				--reason)
+					[ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --reason requires a value (<text>)" >&2 ; set +e ; return 1 ; }
+					amendReason="$2" ; shift 2
+				;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		if [ -z "$amendMember" ] || [ -z "$amendId" ] || [ -z "$amendVerdict" ] || [ -z "$amendReason" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> <pending-id> --verdict <text> --reason <text>" >&2
+			set +e ; return 1
+		fi
+		## Any caller amends: a spawned session acting as another member is refused, and the record keeps who amended it.
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		AgentsToolsActingMemberCheck "$amendMember" amend-pending-reply || { set +e ; return 1 ; }
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$amendId" "<pending-id>" pending-reply-amend || { set +e ; return 1 ; }
+		## It amends a closed record, which lives in pending/closed/ (retention, T9).
+		local amendFile="$MMDAPP/.local/agents/pending/$amendId.md" amendKind
+		[ -f "$amendFile" ] || amendFile="$MMDAPP/.local/agents/pending/closed/$amendId.md"
+		[ -f "$amendFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: no pending-reply record $amendId" >&2 ; set +e ; return 1 ; }
+		## A readback, decision or permission verdict may have written a grant at its close;
+		## amending the record alone would leave the grant disagreeing with it.
+		AgentsToolsPendingReplyRecordsFieldInto amendKind "$amendFile" kind
+		case "$amendKind" in
+			''|question) ;;
+			*)
+				echo "$MDSC_CMD: ⛔ ERROR: $amendId is a $amendKind, whose verdict may have written a grant; it is not amended here -- a grant is corrected through the grant store" >&2
+				set +e ; return 1
+			;;
+		esac
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-close "$amendId" --amend --status reply-received \
+			--verdict "$amendVerdict" --amended-by "$amendMember" --amend-reason "$amendReason" --context "$MDSC_CMD" || amendRc=$?
+		case "$amendRc" in
+			0) printf 'AMENDED %s\n' "$amendId" ; return 0 ;;
+			*) set +e ; return 1 ;;
+		esac

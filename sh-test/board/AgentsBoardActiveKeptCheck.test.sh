@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 ## ^^^ for syntax checking in the editor only
 ##
-## Behavioural check on the kept list of the active items (sh-lib/board/AgentsTools.BoardActiveItems.include): the two
+## Behavioural check on the kept list of the active items (sh-lib/board/AgentsTools.BoardActiveItems.decl.include): the two
 ## board sections of the work-duty scan, the documents due a round (AgentsToolsBoardRecheckDueSection) and the review items
-## of a routine (AgentsReviewItemsForRoutine), read the list and no item while the board stands.
+## of a routine (AgentsToolsReviewFlowReviewItemsForRoutine), read the list and no item while the board stands.
 ##   1. Two scans with no write between them: the first reads every active item, the second reads none, and both answer alike.
 ##   2. A write through the board's owner between two scans is in the second's answer: the due line and the review line.
 ##   3. A write in the second the list was kept in is never served from that list.
@@ -21,8 +21,8 @@ rigRefuse(){
 }
 rigScanLib="$( grep -l '^AgentsToolsBoardRecheckDueSection()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigScanLib" ] || rigRefuse "no include of the package defines AgentsToolsBoardRecheckDueSection"
-rigReviewLib="$( grep -l '^AgentsReviewItemsForRoutine()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
-[ -f "$rigReviewLib" ] || rigRefuse "no include of the package defines AgentsReviewItemsForRoutine"
+rigReviewLib="$( grep -l '^AgentsToolsReviewFlowReviewItemsForRoutine()' "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigReviewLib" ] || rigRefuse "no include of the package defines AgentsToolsReviewFlowReviewItemsForRoutine"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBoardActiveKeptCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -89,7 +89,7 @@ rigScan(){ ## output file
 			. "$RIG_REVIEW_LIB" || exit 90
 			AgentsToolsBoardRecheckDueSection
 			printf "\n%s\n\n" "## review items addressed to advance.routine"
-			AgentsReviewItemsForRoutine advance
+			AgentsToolsReviewFlowReviewItemsForRoutine advance
 		' rig > "$1" 2>&1 < /dev/null
 	printf '%s' "$?" > "$1.rc"
 }

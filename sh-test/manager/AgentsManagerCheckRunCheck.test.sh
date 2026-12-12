@@ -90,12 +90,12 @@ rigAssert "while the checks ran, their run folder was in the workspace's .local/
 rigAssert "and it is gone after every call" "$( find "$rigWs/.local/agents/scratch" -maxdepth 1 -name 'AgentsManagerCheck.*' 2> /dev/null | grep -c . )" 0
 
 echo "-- 3. it decides nothing, and the help pair --"
-rigInclude="$rigHere/manager/AgentsTools.ManagerCheck.include"
+rigInclude="$rigHere/manager/AgentsTools.ManagerCheck.decl.include"
 rigAssert "the include makes no check of its own: it names the owner's operation with --check, and prints no state but skipped" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -F -e '"--owner-setup-$runName" --check' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -E -e '(ok|warn|fail)\\t' || : ) $( grep -c -E -e '(curl|ssh |slack-call)' "$rigInclude" || : )" "1 0 0"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp [--local] [--seconds <n>] [<domain>...]"
 rigEntry(){ awk -v head="$( printf '\t\t%s [--local] [--seconds <n>] [<domain>...]' "$rigOp" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd" ; }
-rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and the entry gives the two row forms, which the rows printed have" "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHere/help/Help.DistroAgentsTools.include" || : ) $( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( rigEntry | sed -n -e 's/^[[:space:]]*`\(check <.*>\)`$/\1/p' -e 's/^[[:space:]]*`\(summary <.*>\)`$/\1/p' | LC_ALL=C tr '\n' '|' )" "1 1 check <domain> <section> <key> <label> <state> <reason> <remedy>|summary <checks> <ok> <warn> <fail> <skipped> <seconds>|"
+rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and the entry gives the two row forms, which the rows printed have" "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHere/help/Help.DistroAgentsTools.exec.include" || : ) $( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( rigEntry | sed -n -e 's/^[[:space:]]*`\(check <.*>\)`$/\1/p' -e 's/^[[:space:]]*`\(summary <.*>\)`$/\1/p' | LC_ALL=C tr '\n' '|' )" "1 1 check <domain> <section> <key> <label> <state> <reason> <remedy>|summary <checks> <ok> <warn> <fail> <skipped> <seconds>|"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER CHECK RUN CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

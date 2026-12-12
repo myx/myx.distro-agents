@@ -4,7 +4,7 @@
 ## there, and its reviewer's rung; and, where the run that handed back still lives, the review-wait limit it is close to. Held:
 ##   1. an item in review reads `review-waiting <ws> <item> age=<n>m rung=<word>`
 ##   2. the rung words: `duty` for magic-coordinator and for an item with no reviewer of its own (magic-coordinator reviews it,
-##      AgentsToolsItemIsReviewer), `owner` for the human-owner, `none` for nobody, else the reviewing member's own name
+##      AgentsToolsItemDecisionsIsReviewer), `owner` for the human-owner, `none` for nobody, else the reviewing member's own name
 ##   2a. the reviewer is read in the scanned workspace, whose spawn records name it, never in the caller's
 ##   3. `review-limit-near` reads only where the handing run still lives and the limit is close
 ##   4. the control: an item in `running` reads neither kind
@@ -51,7 +51,7 @@ rigAssert "a reviewer its run's record names reads that member" "$( rigKindHas r
 rigAssert "the reading this stands on: rung is duty, owner, none, else the reviewer member" "$( rigKindHas review-waiting 'dispatch-rigduty age=10m rung=duty' ):$( rigKindHas review-waiting 'dispatch-rigown age=10m rung=owner' ):$( rigKindHas review-waiting 'dispatch-rigmemb age=10m rung=magic-tester' )" "1:1:1"
 
 ## The scan called from another workspace: the reviewer still comes from the scanned workspace's own records. A workspace
-## other than the caller's is a rig by its own settings alone (AgentsToolsSuperviseRigIs), so the rig's settings say it.
+## other than the caller's is a rig by its own settings alone (AgentsToolsSuperviseRigs), so the rig's settings say it.
 printf 'MDAT_WORKSPACE_MODE=team-rig\n' >> "$rigWs/.local/.agents/magic-team.agent.env" || rigRefuse "the rig's settings could not be written"
 rigForeign="$( rigScratch foreign-ws )"
 mkdir -p "$rigForeign/.local/agents/spawned" "$rigForeign/.local/.agents" || rigRefuse "the foreign workspace could not be made"

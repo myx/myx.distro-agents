@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the request thread of a duty start (`AgentsToolsScheduleWorkDuty` in AgentsTools.DispatcherSchedule.include), run rather than read: a duty
+## Behavioural check on the request thread of a duty start (`AgentsToolsDispatcherScheduleWorkDuty` in AgentsTools.DispatcherSchedule.decl.include), run rather than read: a duty
 ## started for a person's message opens its thread under that message. The request is the thread the header of the newest Slack message in the member's inbox
 ## names, so a message written in a thread of the team channel, a direct message and a mention all carry it. The roster, the flags, the pace and the spawner are
 ## stand-ins, and the spawner records its argument list, so what is measured is the start itself and never the roster. Every row is an assertion. Held:
@@ -19,7 +19,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's include is not in the package"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTagAddressCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -57,25 +57,25 @@ rigRun(){ ## -- the spawner's argument list of the one start the pass made, or `
 			MDAT_DATA_ROOT="$RIG_DATA" ; export MDAT_DATA_ROOT
 			MDAT_WORKSPACE_MODE=team-rig ; export MDAT_WORKSPACE_MODE
 			set +e +u
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
-			AgentsToolsScheduleCurrentFlags(){ printf "worktime: yes\nweekend: no\nholidays: no\nemergency: no\novertime: no\nlearning: no\nsupervised: no\n" ; return 0 ; }
-			AgentsToolsSchedulePaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- under 7000, a duty start is allowed\n" ; return 0 ; }
-			AgentsToolsSchedulePaceAllows(){ return 0 ; }
-			AgentsToolsScheduleDutyStaleClose(){ return 0 ; }
-			AgentsToolsScheduleTeamTags(){ return 0 ; }
-			AgentsToolsScheduleDmTags(){ return 0 ; }
-			AgentsToolsScheduleTagNews(){ return 1 ; }
-			AgentsToolsScheduleTagPointer(){ printf "%s\n" "$RIG_POINTER" ; }
-			AgentsToolsTeamMemberDirectoryText(){ printf "keeper-rig-one\t%s/keeper-rig-one\n" "$RIG_MEMBERS" ; }
-			AgentsToolsScheduleSpawn(){ printf "%s\n" "$*" >> "$RIG_CALLS" ; return 0 ; }
-			AgentsToolsScheduleTagCarry(){ return 0 ; }
-			AgentsToolsScheduleDemand(){ return 0 ; }
-			AgentsToolsScheduleDutyRestartDue(){ return 1 ; }
-			AgentsToolsScheduleWorkDutyRecord(){ return 1 ; }
-			AgentsToolsScheduleDutyLifetime(){ return 0 ; }
-			AgentsToolsScheduleWorkDuty
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+			AgentsToolsScheduleFlagsCurrentFlags(){ printf "worktime: yes\nweekend: no\nholidays: no\nemergency: no\novertime: no\nlearning: no\nsupervised: no\n" ; return 0 ; }
+			AgentsToolsScheduleFlagsPaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- under 7000, a duty start is allowed\n" ; return 0 ; }
+			AgentsToolsScheduleFlagsPaceAllows(){ return 0 ; }
+			AgentsToolsDispatcherScheduleDutyStaleClose(){ return 0 ; }
+			AgentsToolsDispatcherScheduleTeamTags(){ return 0 ; }
+			AgentsToolsDispatcherScheduleDmTags(){ return 0 ; }
+			AgentsToolsDispatcherScheduleTagNews(){ return 1 ; }
+			AgentsToolsDispatcherScheduleTagPointer(){ printf "%s\n" "$RIG_POINTER" ; }
+			AgentsToolsTeamRegistryDirectoryText(){ printf "keeper-rig-one\t%s/keeper-rig-one\n" "$RIG_MEMBERS" ; }
+			AgentsToolsDispatcherScheduleSpawn(){ printf "%s\n" "$*" >> "$RIG_CALLS" ; return 0 ; }
+			AgentsToolsDispatcherScheduleTagCarry(){ return 0 ; }
+			AgentsToolsDispatcherScheduleDemand(){ return 0 ; }
+			AgentsToolsDispatcherScheduleDutyRestartDue(){ return 1 ; }
+			AgentsToolsDispatcherScheduleWorkDutyRecord(){ return 1 ; }
+			AgentsToolsDispatcherScheduleDutyLifetime(){ return 0 ; }
+			AgentsToolsDispatcherScheduleWorkDuty
 		' > /dev/null 2>> "$rigTmp/stderr"
 	if [ -s "$rigTmp/calls" ] ; then head -1 "$rigTmp/calls" ; else printf 'none' ; fi
 }

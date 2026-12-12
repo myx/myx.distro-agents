@@ -1,0 +1,240 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.InternOpPermissionGrantRead.exec.include -- the operation `--intern-op-permission-grant-read`, sourced by AgentsTools.InternOpPermission.exec.include with the operation's arguments.
+		## With no grant, an open ask that would allow the call has its thread read once and the grants are read again; still none, each open ask prints as `OPEN-ASK: <id> <kind> <who>`, rc 1.
+		if [ -z "${MDAT_GRANT_READ_INNER:-}" ] ; then
+			local outerOut="" outerRc=0 outerMember="${2:-}" outerSession="" outerTool="" outerTarget="" outerAsks="" outerAsk outerRecord outerPrev="" outerArg
+			outerOut="$( export MDAT_GRANT_READ_INNER=1 ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionGrantRead.exec.include" "$@" )" || outerRc=$?
+			if [ "$outerRc" = "0" ] ; then
+				[ -z "$outerOut" ] || printf '%s\n' "$outerOut"
+				return 0
+			fi
+			for outerArg in "$@" ; do
+				case "$outerPrev" in
+					--session-id) outerSession="$outerArg" ;;
+					--tool) outerTool="$outerArg" ;;
+					--target) outerTarget="$outerArg" ;;
+				esac
+				outerPrev="$outerArg"
+			done
+			case "$outerSession" in ''|*/*|.|..) outerSession="" ;; esac
+			if [ -n "$outerMember" ] && [ -n "$outerSession" ] && [ -n "$outerTool" ] && [ -n "$outerTarget" ] ; then
+				type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.decl.include"
+				type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+				outerAsks="$( AgentsToolsPermissionOpenAsks "$outerMember" "$outerSession" "$outerTool" "$outerTarget" "$( AgentsToolsPermissionRunItem "$outerSession" 2> /dev/null )" 2> /dev/null )" || :
+			fi
+			if [ -n "$outerAsks" ] ; then
+				while IFS= read -r outerAsk ; do
+					[ -z "$outerAsk" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.exec.include" --intern-op-escalation-read "$outerMember" "$outerAsk" > /dev/null
+				done <<< "$outerAsks"
+				outerRc=0
+				outerOut="$( export MDAT_GRANT_READ_INNER=1 ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermissionGrantRead.exec.include" "$@" )" || outerRc=$?
+				if [ "$outerRc" = "0" ] ; then
+					[ -z "$outerOut" ] || printf '%s\n' "$outerOut"
+					return 0
+				fi
+				while IFS= read -r outerAsk ; do
+					type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+					type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+					[ -n "$outerAsk" ] && AgentsToolsPendingPathsRecordPathInto outerRecord "$outerAsk" && [ "$( AgentsToolsPermissionField "$outerRecord" status )" = "reply-pending" ] || continue
+					printf 'OPEN-ASK: %s %s %s\n' "$outerAsk" "$( AgentsToolsPermissionField "$outerRecord" kind )" "$( AgentsToolsPermissionField "$outerRecord" address-to )"
+				done <<< "$outerAsks"
+			fi
+			[ -z "$outerOut" ] || printf '%s\n' "$outerOut"
+			set +e ; return "$outerRc"
+		fi
+		shift
+		MDSC_CMD="$MDSC_CMD --intern-op-permission-grant-read"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+		local readMember="$1"
+		shift || :
+		local readSession="" readTool="" readTarget=""
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--session-id) readSession="${2:-}" ; shift 2 ;;
+				--tool) readTool="${2:-}" ; shift 2 ;;
+				--target) readTarget="${2:-}" ; shift 2 ;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		if [ -z "$readMember" ] || [ -z "$readSession" ] || [ -z "$readTool" ] || [ -z "$readTarget" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> --session-id <id> --tool <tool> --target <target>" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$readSession" "--session-id" permission-grant-read || { set +e ; return 1 ; }
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		local readDir="" readCowDir=""
+		AgentsToolsSessionStoreSessionFolderInto readDir "$MMDAPP" "$readSession" || { set +e ; return 1 ; }
+		local readWant readEntry readKind readRest readEntryTool readEntryTarget readBy readFound readCow
+		## A contact holds what the `allows:` of its record and a session grant in this session's stores name; no floor or standing row is its.
+		case "$readMember" in
+			contact:*)
+				type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+				AgentsToolsPermissionContactRecord "$readMember" > /dev/null || { set +e ; return 1 ; }
+				if readFound="$( AgentsToolsPermissionContactAllows "$readMember" "$readTool" "$readTarget" )" ; then
+					printf 'GRANT: %s\n' "$readFound"
+					return 0
+				fi
+				while IFS= read -r readCow ; do
+					[ -n "$readCow" ] || continue
+					AgentsToolsSessionStoreSessionFolderInto readCowDir "$MMDAPP" "$readCow" || continue
+					readFound="$( AgentsToolsPermissionGrantScan "$readCowDir" "$readMember" "$readTool" "$readTarget" use "$readDir" )" || continue
+					printf 'GRANT: %s\n' "$readFound"
+					return 0
+				done <<< "$( AgentsToolsPermissionRelatedStores "$readSession" )"
+				set +e ; return 1
+			;;
+		esac
+		## What the member holds by the floor or standing, or by the routine the session runs (`standing routine <name>`), admits with no grant.
+		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+		if readFound="$( AgentsToolsPermissionHolds "$readMember" "$readTool" "$readTarget" "$readSession" )" ; then
+			case "$readFound" in
+				floor|standing|'routine '*)
+					printf 'GRANT: standing %s\n' "$readFound"
+					return 0
+				;;
+			esac
+		fi
+		## Granted, passed and set grants: this session's store, then its coworking session's; a once is used up in this session's own store.
+		while IFS= read -r readCow ; do
+			[ -n "$readCow" ] || continue
+			AgentsToolsSessionStoreSessionFolderInto readCowDir "$MMDAPP" "$readCow" || continue
+			readFound="$( AgentsToolsPermissionGrantScan "$readCowDir" "$readMember" "$readTool" "$readTarget" use "$readDir" )" || continue
+			printf 'GRANT: %s\n' "$readFound"
+			return 0
+		done <<< "$( AgentsToolsPermissionRelatedStores "$readSession" )"
+		## A session or task grant to another run of this member on the same item and coworking session holds while its item or session is open.
+		if readFound="$( AgentsToolsPermissionItemRunsScan "$readMember" "$readTool" "$readTarget" "$readSession" )" ; then
+			printf 'GRANT: %s\n' "$readFound"
+			return 0
+		fi
+		## Planned allows: the access-control rows of the session's dispatch item and the item it tracks.
+		local readItem readTracksItem="" readDispatch="" readTracks="" readPlanned="" readLine readState readItemSession readItemSpawn readItemOwner readItemAllows readItemTracks readBoardRoot=""
+		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+		AgentsToolsBoardStatesRootInto readBoardRoot && [ -d "$readBoardRoot" ] || { set +e ; return 1 ; }
+		## The dispatch item is named by a run record's `spawns:` (else `spawned-by:`); with no record, every dispatch item is read.
+		local readRecord readNamed readCandidates=()
+		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		AgentsToolsSessionStoreSessionRunRecordInto readRecord "$readSession" || :
+		for readRecord in ${readRecord:+"$readRecord"} $( AgentsToolsSpawnedSessionRecords "$readSession" own 2> /dev/null ) ; do
+			[ -f "$readRecord" ] || continue
+			[ "$( AgentsToolsPermissionField "$readRecord" owner )" = "$readMember" ] || continue
+			readNamed="$( AgentsToolsPermissionField "$readRecord" spawns )"
+			[ -n "$readNamed" ] || readNamed="$( AgentsToolsPermissionField "$readRecord" spawned-by )"
+			readNamed="${readNamed%%,*}" ; readNamed="${readNamed%% *}" ; readNamed="${readNamed%.md}"
+			case "$readNamed" in dispatch-*) ;; *) continue ;; esac
+			case "$readNamed" in */*|.|..) continue ;; esac
+			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+			! AgentsToolsBoardStatesItemInto readItem "$readNamed" || readCandidates+=( "$readItem" )
+		done
+		if [ "${#readCandidates[@]}" -eq 0 ] ; then
+			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+			AgentsToolsBoardStatesItemsInto readCandidates dispatch-
+		fi
+		for readItem in ${readCandidates[@]+"${readCandidates[@]}"} ; do
+			[ -f "$readItem" ] || continue
+			readItemSession="" ; readItemSpawn="" ; readItemOwner="" ; readItemAllows="" ; readItemTracks="" ; readState=""
+			while IFS= read -r readLine ; do
+				case "$readState:$readLine" in
+					':---') readState=front ;;
+					front:---) break ;;
+					'front:session-id: '*) readItemSession="${readLine#session-id: }" ;;
+					'front:spawn-id: '*) readItemSpawn="${readLine#spawn-id: }" ;;
+					'front:owner: '*) readItemOwner="${readLine#owner: }" ;;
+					'front:access-control: '*)
+						type AgentsToolsPermissionSetApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetApply.decl.include"
+						readItemAllows="$( AgentsToolsPermissionItemEntries "${readLine#access-control: }" session )"
+					;;
+					'front:tracks: '*) readItemTracks="${readLine#tracks: }" ;;
+					:*) break ;;
+				esac
+			done < "$readItem"
+			## A spawn that joined a coworking session is found by its own spawn id.
+			[ "$readItemSession" = "$readSession" ] || [ "$readItemSpawn" = "$readSession" ] || continue
+			[ "$readItemOwner" = "$readMember" ] || continue
+			readDispatch="$readItem" ; readTracks="$readItemTracks"
+			[ -z "$readItemAllows" ] || readPlanned="${readItem##*/}"$'\t'"$readItemAllows"
+			break
+		done
+		[ -n "$readDispatch" ] || { set +e ; return 1 ; }
+		## The tracked item's task rows are for its `owner:` and `participants:` only.
+		if [ -n "$readTracks" ] && AgentsToolsBareName "$readTracks" "tracks" permission-grant-read 2>/dev/null ; then
+			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+			AgentsToolsBoardStatesItemInto readTracksItem "$readTracks" || :
+			for readItem in ${readTracksItem:+"$readTracksItem"} ; do
+				local readTracksTakes="$( AgentsToolsPermissionField "$readItem" participants )"
+				readTracksTakes=" $( AgentsToolsPermissionField "$readItem" owner ) ${readTracksTakes//,/ } "
+				readState=""
+				if [ "${readTracksTakes#*" $readMember "}" != "$readTracksTakes" ] ; then
+					while IFS= read -r readLine ; do
+						case "$readState:$readLine" in
+							':---') readState=front ;;
+							front:---) break ;;
+							'front:access-control: '*)
+								type AgentsToolsPermissionSetApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetApply.decl.include"
+								readPlanned="${readPlanned:+$readPlanned$'\n'}${readItem##*/}"$'\t'"$( AgentsToolsPermissionItemEntries "${readLine#access-control: }" task )"
+							;;
+							:*) break ;;
+						esac
+					done < "$readItem"
+				fi
+				break
+			done
+		fi
+		## Entries are comma-separated, targets escaped; an entry that can never admit, or is signed by a member who does not hold it, is ignored and posted once.
+		local readIgnored readShape readCarrier readList readNatural
+		type AgentsToolsPermissionRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.decl.include"
+		readWant="$( AgentsToolsPermissionEscape "$readTarget" )"
+		while IFS=$'\t' read -r readCarrier readList ; do
+			[ -n "$readCarrier" ] || continue
+			while [ -n "$readList" ] ; do
+				readEntry="${readList%%,*}"
+				if [ "$readEntry" != "$readList" ] ; then readList="${readList#*,}" ; else readList="" ; fi
+				readEntry="${readEntry# }"
+				[ -n "$readEntry" ] || continue
+				readKind="${readEntry%%:*}" ; readRest="${readEntry#*:}"
+				readEntryTool="${readRest%%:*}" ; readRest="${readRest#*:}"
+				readEntryTarget="${readRest%%:*}" ; readRest="${readRest#*:}"
+				readBy="${readRest%%:*}"
+				readShape="${readEntry//[!:]/}"
+				readIgnored=""
+				if [ "${#readShape}" -lt 4 ] || [ -z "$readEntryTool" ] || [ -z "$readEntryTarget" ] ; then
+					readIgnored="it is not a row participants:<verb>:<value>:<granted-by>:<stamp> of access-control"
+				elif [ "$readKind" != "session" ] && [ "$readKind" != "task" ] ; then
+					readIgnored="its kind is $readKind, and a planned allow is session-wide or task-wide"
+				elif [ -z "$readBy" ] ; then
+					readIgnored="it names nobody who granted it"
+				elif [ "$readBy" = "$readMember" ] ; then
+					readIgnored="it is signed by the session's own member"
+				fi
+				if [ -n "$readIgnored" ] ; then
+					type AgentsToolsPermissionHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.decl.include"
+					AgentsToolsPermissionHook "$readMember" "$readSession" "${readDispatch##*/}" "$readEntry" "$readIgnored"
+					continue
+				fi
+				type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
+				AgentsToolsGrantsToolCovers "$readEntryTool" "$readTool" || continue
+				AgentsToolsPermissionUnescapeInto readNatural "$readEntryTarget"
+				## `-` is a tool with no target (AgentsToolsPermissionSetApply): that tool on any target.
+				[ "$readEntryTarget" != "-" ] || readNatural=""
+				[ "$readEntryTarget" = "$readWant" ] || AgentsToolsPermissionCovers "$readNatural" "$readTarget" || continue
+				if [ "$readKind" = "task" ] ; then
+					type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+					AgentsToolsBoardStatesItemInStates "$readCarrier" $agentsBoardOpenStates || continue
+				fi
+				if ! AgentsToolsPermissionHolds "$readBy" "$readEntryTool" "$readNatural" > /dev/null ; then
+					type AgentsToolsPermissionHook > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.decl.include"
+					AgentsToolsPermissionHook "$readMember" "$readSession" "${readDispatch##*/}" "$readEntry" "it is signed by $readBy, who does not hold it"
+					continue
+				fi
+				printf 'GRANT: planned %s\n' "${readDispatch##*/}"
+				return 0
+			done
+		done <<< "$readPlanned"
+		set +e ; return 1

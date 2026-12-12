@@ -8,7 +8,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 rigModel="${rigHere%/sh-lib}/skillset/magic-team/magic-team/reference/board-model.md"
 rigGrooming="${rigHere%/sh-lib}/skillset/magic-team/magic-team/magic-team.grooming.routine.md"
-[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
 [ -f "$rigModel" ] || rigRefuse "the board model is not at the origin this workspace resolves: $rigModel"
 [ -f "$rigGrooming" ] || rigRefuse "the grooming routine is not at the origin this workspace resolves: $rigGrooming"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -49,15 +49,15 @@ done <<< "$rigForms"
 rigLog="$rigTmp/filter.log"
 : > "$rigLog"
 env MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check RIG_LOG="$rigLog" RIG_HERE="$rigHere" bash -c '
-	. "$RIG_HERE/schedule/AgentsTools.ScheduleFlags.include"
-	. "$RIG_HERE/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
-	. "$RIG_HERE/board/AgentsTools.BoardItemHandler.include" > /dev/null 2>&1
-	type AgentsToolsScheduleStartPending > /dev/null 2>&1 || exit 3
-	AgentsToolsScheduleCurrentFlags(){ printf "worktime: yes\novertime: no\nemergency: no\n" ; }
-	AgentsToolsSchedulePaceText(){ printf "pace: a duty start is allowed\n" ; }
+	. "$RIG_HERE/schedule/AgentsTools.ScheduleFlags.decl.include"
+	. "$RIG_HERE/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+	. "$RIG_HERE/board/AgentsTools.BoardItemHandler.decl.include" > /dev/null 2>&1
+	type AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1 || exit 3
+	AgentsToolsScheduleFlagsCurrentFlags(){ printf "worktime: yes\novertime: no\nemergency: no\n" ; }
+	AgentsToolsScheduleFlagsPaceText(){ printf "pace: a duty start is allowed\n" ; }
 	AgentsToolsBoardItemHandler(){ printf "%s\n" "${1##*/}" >> "$RIG_LOG" ; return 1 ; }
-	AgentsToolsScheduleSpawn(){ return 1 ; }
-	AgentsToolsScheduleStartPending > /dev/null 2>&1
+	AgentsToolsDispatcherScheduleSpawn(){ return 1 ; }
+	AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1
 ' || rigRefuse "the start pass could not be run"
 for rigWord in unmet met none ; do
 	rigWant=started ; [ "$rigWord" != unmet ] || rigWant=held

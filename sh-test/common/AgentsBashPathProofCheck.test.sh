@@ -44,7 +44,7 @@ rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigFn" "$rigHarness" "$rigHere/harness/AgentsHarnessHooks.sh" "$rigHere/client/AgentsTools.ClientToolPolicy.include" "$rigHere/manager/AgentsConsoleShellScript.template.sh" ; do
+for rigFile in "$rigFn" "$rigHarness" "$rigHere/harness/AgentsHarnessHooks.sh" "$rigHere/client/AgentsTools.ClientToolPolicy.decl.include" "$rigHere/manager/AgentsConsoleShellScript.template.sh" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 rigRealBash="$BASH"
@@ -77,7 +77,7 @@ rigNoSuch='#!/nonexistent-interpreter/bash'
 rigMemory="$rigHome/.claude/projects/rig/memory"
 
 echo "-- 1. every client hook, started as a client starts it, finds bash by the PATH and answers as before --"
-rigRecords="$( . "$rigHere/client/AgentsTools.ClientToolPolicy.include" && AgentsToolsClientToolPolicyHookRecords )" || rigRefuse "the client tool policy could not state its hook records"
+rigRecords="$( . "$rigHere/client/AgentsTools.ClientToolPolicy.decl.include" && AgentsToolsClientToolPolicyHookRecords )" || rigRefuse "the client tool policy could not state its hook records"
 for rigHook in "$rigHere/client-hooks"/* ; do
 	## installed as the installer installs it: a copy, mode 0755
 	cp -- "$rigHook" "$rigProj/.claude/hooks/${rigHook##*/}" && chmod 0755 "$rigProj/.claude/hooks/${rigHook##*/}" || rigRefuse "could not install ${rigHook##*/} into the rig"
@@ -151,7 +151,7 @@ rigAssert "control: started by its path, a hook whose first line names an interp
 	"$( case "$( cat "$rigTmp/nosuch.rc" )" in (126|127) echo not-startable ;; (*) cat "$rigTmp/nosuch.rc" ;; esac ) [$( cat "$rigTmp/nosuch.out" )]" "not-startable []"
 ## The argument-table functions the refusal reads through, lifted out of the harness.
 rigLift="$( awk '
-	/^(AgentsHarnessArgParse|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
+	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
 	END { if ( seen != 3 ) exit 1 ; }

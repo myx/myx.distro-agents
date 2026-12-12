@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsMagicSectionUpsertCheck -- the one write to a MAGIC.md, by section (DistroAgentsKnowledge.fn.sh
-## --magic-section-upsert, AgentsTools.InternOpMagicSection.include; epic S10.23).
+## --magic-section-upsert, AgentsTools.InternOpMagicSection.exec.include; epic S10.23).
 ## Guards: an existing section's body is replaced and every other line of the file stays; a section the file has
 ## not is added at its end; the file's mode is kept; a path that names no MAGIC.md, a link, a missing file, a body
 ## with a `## ` line, an empty body and a missing --section are each refused with nothing written.
@@ -42,7 +42,7 @@ rigOp --magic-section-upsert "$rigTmp/proj/README.md" --section Purpose --text x
 rigAssert "a path that names no MAGIC.md"        "$( cat "$rigTmp/rig.rc" ):$( grep -c 'names no MAGIC.md' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigTmp/none/MAGIC.md" --section Purpose --text x > /dev/null
 rigAssert "a missing file"                       "$( cat "$rigTmp/rig.rc" ):$( grep -c 'no such file' "$rigTmp/rig.err" )" "1:1"
-rigOp --magic-section-upsert "$rigMagic" --section 'sh-lib/wait/AgentsTools.MemberWait.include' --text x > /dev/null
+rigOp --magic-section-upsert "$rigMagic" --section 'sh-lib/wait/AgentsTools.MemberWait.decl.include' --text x > /dev/null
 rigAssert "a section named after a source file"  "$( cat "$rigTmp/rig.rc" ):$( grep -c 'no section for one source file' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigMagic" --section 'What AgentsSomeCheck holds' --text x > /dev/null
 rigAssert "a section named after a check"        "$( cat "$rigTmp/rig.rc" ):$( grep -c 'no section for one source file' "$rigTmp/rig.err" )" "1:1"
@@ -89,7 +89,7 @@ rigAssert "a file with a local change is edited, behind or not: it is the member
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ MAGIC SECTION UPSERT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  warn: a write to a MAGIC.md may touch more than its one section, or refuse nothing" >&2
-	echo "  fix:  AgentsToolsMagicSectionUpsert in sh-lib/knowledge/AgentsTools.InternOpMagicSection.include" >&2
+	echo "  fix:  AgentsToolsMagicSectionUpsert in sh-lib/knowledge/AgentsTools.InternOpMagicSection.exec.include" >&2
 	exit 1
 fi
 echo "MAGIC_SECTION_UPSERT: OK ($rigPass assertions, offline)"

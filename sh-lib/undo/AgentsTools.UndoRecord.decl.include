@@ -1,0 +1,417 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.UndoRecord.decl.include -- the undo protocol: record, plan, run and purge, one record per act under its session's `undo/`.
+## Needs $1/$@/$MDSC_CMD from dot-sourcing; the inverse list is closed (AgentsToolsUndoRecord below).
+
+if ! type AgentsToolsUndoRecord >/dev/null 2>&1 ; then
+
+	## Every kind of act this lane answers for: `<kind>` TAB `<runnable|refused>` TAB `<why>`.
+	AgentsToolsUndoRecord(){
+		printf '%s\n' \
+			$'file-write\trunnable\t' \
+			$'item-move\trunnable\t' \
+			$'grant\trunnable\t' \
+			$'config\trunnable\t' \
+			$'file-create\trefused\tthe inverse removes a file, and no operation of this tree removes one' \
+			$'item-trash\trefused\ta git store keeps a trashed item only in its history, and --untrash refuses it' \
+			$'inbox-mark\trefused\tnothing removes processed-at from an inbox item, so the item cannot move back' \
+			$'inbox-trash\trefused\tthe restore reaches board-trash, which a git store refuses' \
+			$'copy\trefused\tthe inverse removes a file, and no operation of this tree removes one'
+	}
+
+	## One value of a record's own `record` file, or empty.
+	AgentsToolsUndoField(){ ## record folder, key
+		local undoFieldLine
+		[ -f "$1/record" ] || return 0
+		while IFS= read -r undoFieldLine ; do
+			case "$undoFieldLine" in "$2: "*) printf '%s' "${undoFieldLine#"$2: "}" ; return 0 ;; esac
+		done < "$1/record"
+	}
+
+	## One value of a record's `record` file set, keeping every other line. Written beside and renamed on.
+	AgentsToolsUndoSet(){ ## record folder, key, value
+		local undoSetFile="$1/record" undoSetTmp
+		[ -f "$undoSetFile" ] || : > "$undoSetFile" || return 1
+		undoSetTmp="$( mktemp "$undoSetFile.XXXXXX" 2> /dev/null )" || return 1
+		UNDO_SET_KEY="$2" UNDO_SET_VALUE="$3" LC_ALL=C awk '
+			BEGIN { setKey = ENVIRON["UNDO_SET_KEY"] ; setLine = setKey ": " ENVIRON["UNDO_SET_VALUE"] ; }
+			{ if ( index( $0, setKey ": " ) == 1 ) { if ( ! lineWritten ) { print setLine ; lineWritten = 1 ; } ; next ; } print ; }
+			END { if ( ! lineWritten ) { print setLine ; } ; }
+		' "$undoSetFile" > "$undoSetTmp" || { rm -f "$undoSetTmp" ; return 1 ; }
+		mv -f "$undoSetTmp" "$undoSetFile"
+	}
+
+	## A record's parts in order, `<number> TAB <folder>`; with no parts folder the record is its one part.
+	AgentsToolsUndoPartDirs(){ ## record folder
+		local undoPartDir
+		[ -d "$1/parts" ] || { printf '1\t%s\n' "$1" ; return 0 ; }
+		for undoPartDir in "$1"/parts/* ; do
+			[ -d "$undoPartDir" ] || continue
+			case "${undoPartDir##*/}" in ''|*[!0-9]*) continue ;; esac
+			printf '%s\t%s\n' "${undoPartDir##*/}" "$undoPartDir"
+		done | LC_ALL=C sort -n
+	}
+
+	## A part's verdict word, or empty where the epic has judged nothing about it yet.
+	AgentsToolsUndoPartVerdict(){ ## part folder
+		[ -f "$1/verdict" ] || return 0
+		local verdictWord="" verdictRest
+		read -r verdictWord verdictRest 2> /dev/null < "$1/verdict" || :
+		printf '%s' "$verdictWord"
+	}
+
+	## How many parts carry no verdict, which is the count a change can still be asked about.
+	AgentsToolsUndoPartsUnsettled(){ ## record folder
+		local undoLeftPart undoLeftDir undoLeft=0
+		while IFS=$'\t' read -r undoLeftPart undoLeftDir ; do
+			[ -n "$undoLeftPart" ] || continue
+			[ -n "$( AgentsToolsUndoPartVerdict "$undoLeftDir" )" ] || undoLeft=$(( undoLeft + 1 ))
+		done <<< "$( AgentsToolsUndoPartDirs "$1" )"
+		printf '%s' "$undoLeft"
+	}
+
+	## An epic's judgement lands on the parts it names; all judged closes the change. The caller is the authority gate.
+	AgentsToolsUndoSettleCore(){ ## record folder, who gave it, parts (empty: all), words
+		local undoCoreDir="$1" undoCoreBy="$2" undoCoreParts="$3" undoCoreText="$4" undoCorePart undoCorePartDir undoCoreSettled=0 undoCoreHold undoCoreTemp
+		case "$( AgentsToolsUndoField "$undoCoreDir" state )" in
+			settled) printf 'nothing to do: the change is settled already\n' ; return 0 ;;
+			open) ;;
+			*) printf 'not settled: the change is %s, so an epic judgement does not land on it\n' "$( AgentsToolsUndoField "$undoCoreDir" state )" >&2 ; return 1 ;;
+		esac
+		[ -n "$undoCoreParts" ] || undoCoreParts="$( AgentsToolsUndoPartDirs "$undoCoreDir" | LC_ALL=C cut -f1 )"
+		for undoCorePart in ${undoCoreParts//,/ } ; do
+			case "$undoCorePart" in
+				''|*[!0-9]*) printf 'the parts are part numbers, comma separated, and this is: %s\n' "$undoCorePart" >&2 ; return 1 ;;
+			esac
+			undoCorePartDir="$undoCoreDir"
+			[ ! -d "$undoCoreDir/parts" ] || undoCorePartDir="$undoCoreDir/parts/$undoCorePart"
+			[ -d "$undoCorePartDir" ] || { printf 'the change holds no part %s\n' "$undoCorePart" >&2 ; return 1 ; }
+			## One TAB separated line: the word, who, when, and the words with their own spaces.
+			undoCoreTemp="$( mktemp "$undoCorePartDir/verdict.XXXXXX" 2> /dev/null )" \
+				&& printf '%s\t%s\t%s\t%s\n' settled "$undoCoreBy" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$undoCoreText" > "$undoCoreTemp" \
+				&& mv -f "$undoCoreTemp" "$undoCorePartDir/verdict" || {
+				[ -z "$undoCoreTemp" ] || rm -f "$undoCoreTemp"
+				printf 'part %s verdict could not be written\n' "$undoCorePart" >&2 ; return 1 ; }
+			undoCoreSettled=$(( undoCoreSettled + 1 ))
+		done
+		printf 'SETTLED %s %s\n' "${undoCoreDir##*/}" "$undoCoreSettled"
+		[ "$( AgentsToolsUndoPartsUnsettled "$undoCoreDir" )" != 0 ] && return 0
+		AgentsToolsUndoSet "$undoCoreDir" state settled || { printf 'the change is settled and could not be closed\n' >&2 ; return 1 ; }
+		undoCoreHold="$( AgentsToolsUndoField "$undoCoreDir" hold-dir )"
+		type AgentsToolsUndoHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.decl.include"
+		[ -z "$undoCoreHold" ] || AgentsToolsUndoHoldDrop "$undoCoreHold" "$( AgentsToolsUndoField "$undoCoreDir" session-id )" "${undoCoreDir##*/}"
+		printf 'CLOSED %s settled\n' "${undoCoreDir##*/}"
+	}
+
+	## The folder of a record this workspace holds; rc 1 with the reason where it holds none.
+	AgentsToolsUndoFind(){ ## record id, session id (may be empty)
+		local undoFindSession="$2" undoFindDir=""
+		case "$1" in ''|.|..|*/*) printf 'the record is a bare name, got: %s\n' "$1" >&2 ; return 1 ;; esac
+		if [ -n "$undoFindSession" ] ; then
+			undoFindDir="${MMDAPP%/}/.local/agents/sessions/$undoFindSession/undo/$1"
+			[ -f "$undoFindDir/record" ] || { printf 'no record of session %s is named %s\n' "$undoFindSession" "$1" >&2 ; return 1 ; }
+			printf '%s' "$undoFindDir"
+			return 0
+		fi
+		for undoFindDir in "${MMDAPP%/}/.local/agents/sessions"/*/undo/"$1" ; do
+			[ -f "$undoFindDir/record" ] || continue
+			printf '%s' "$undoFindDir"
+			return 0
+		done
+		printf 'no record of this workspace is named %s\n' "$1" >&2
+		return 1
+	}
+
+	## Why one part's inverse cannot be taken now, or empty: only over what its own act left.
+	AgentsToolsUndoPartBlockedBy(){ ## part folder
+		local undoBlockKind undoBlockTarget undoBlockShown
+		undoBlockKind="$( AgentsToolsUndoField "$1" kind )"
+		undoBlockTarget="$( AgentsToolsUndoField "$1" target )"
+		case "$undoBlockKind" in
+			file-write)
+				[ -f "$1/result" ] || { printf 'the record keeps no copy of the file as the act left it' ; return 0 ; }
+				[ -f "$undoBlockTarget" ] || { printf 'the file the act wrote is no longer there: %s' "$undoBlockTarget" ; return 0 ; }
+				cmp -s "$undoBlockTarget" "$1/result" \
+					|| printf 'the file has changed since the act, so putting its base back would undo more than the act: %s' "$undoBlockTarget"
+			;;
+			item-move)
+				type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+				## The state folder holding the item, or empty where none does.
+				AgentsToolsBoardStatesItemInto undoBlockShown "$undoBlockTarget" || undoBlockShown=""
+				undoBlockShown="${undoBlockShown%/*}" ; undoBlockShown="${undoBlockShown##*/}"
+				[ "$undoBlockShown" = "$( AgentsToolsUndoField "$1" to-state )" ] \
+					|| printf 'the item is in %s, and the act left it in %s' "${undoBlockShown:-no board state}" "$( AgentsToolsUndoField "$1" to-state )"
+			;;
+		esac
+	}
+
+	## One line per blocked part, prefixed with its number where the change has parts.
+	AgentsToolsUndoBlockedBy(){ ## record folder
+		local undoBlockPart undoBlockDir undoBlockSay undoBlockPrefix
+		while IFS=$'\t' read -r undoBlockPart undoBlockDir ; do
+			[ -n "$undoBlockPart" ] || continue
+			undoBlockSay="$( AgentsToolsUndoPartBlockedBy "$undoBlockDir" )"
+			[ -n "$undoBlockSay" ] || continue
+			undoBlockPrefix=""
+			[ ! -d "$1/parts" ] || undoBlockPrefix="part $undoBlockPart: "
+			printf '%s%s\n' "$undoBlockPrefix" "$undoBlockSay"
+		done <<< "$( AgentsToolsUndoPartDirs "$1" )"
+	}
+
+	## `<tool> TAB <operation> TAB <argument> TAB <step key>` a line; settled and blocked parts are left out.
+	AgentsToolsUndoSteps(){ ## record folder
+		local undoStepPart undoStepDir undoStepKey undoStepTarget undoStepN=0 undoStepHasParts=no
+		[ ! -d "$1/parts" ] || undoStepHasParts=yes
+		while IFS=$'\t' read -r undoStepPart undoStepDir ; do
+			[ -n "$undoStepPart" ] || continue
+			[ "$( AgentsToolsUndoPartVerdict "$undoStepDir" )" != settled ] || continue
+			[ -z "$( AgentsToolsUndoPartBlockedBy "$undoStepDir" )" ] || continue
+			undoStepN=$(( undoStepN + 1 ))
+			## One part carries one step, so with parts the key is `<part>.1`.
+			undoStepKey="$undoStepN"
+			[ "$undoStepHasParts" = no ] || undoStepKey="$undoStepPart.1"
+			undoStepTarget="$( AgentsToolsUndoField "$undoStepDir" target )"
+			case "$( AgentsToolsUndoField "$undoStepDir" kind )" in
+				file-write)
+					printf '%s\t%s\t%s\t%s\n' AgentsUniversalHarness --intern-tool "$undoStepTarget" "$undoStepKey"
+				;;
+				item-move)
+					printf '%s\t%s\t%s\t%s\n' DistroAgentsItems "--move-to-$( AgentsToolsUndoField "$undoStepDir" from-state )" "$undoStepTarget" "$undoStepKey"
+				;;
+				grant)
+					printf '%s\t%s\t%s\t%s\n' DistroAgentsGrants --revoke-permission "$undoStepTarget" "$undoStepKey"
+				;;
+				config)
+					printf '%s\t%s\t%s --delete %s\t%s\n' DistroAgentsTools --agents-config-option "$( AgentsToolsUndoField "$undoStepDir" entity )" "$undoStepTarget" "$undoStepKey"
+				;;
+			esac
+		done <<< "$( AgentsToolsUndoPartDirs "$1" )"
+	}
+
+	## One step: the step's own tool; a file inverse goes through the harness Write, with its own part's base.
+	AgentsToolsUndoStepRun(){ ## part folder, tool, operation, argument
+		local undoStepRecord="$1" undoStepTool="$2" undoStepOp="$3" undoStepArg="$4"
+		case "$undoStepTool:$undoStepOp" in
+			AgentsUniversalHarness:--intern-tool)
+				[ -f "$undoStepRecord/base" ] || { printf 'the record keeps no base to put back\n' >&2 ; return 1 ; }
+				printf '{"path":"%s","content":"%s"}' "$undoStepArg" \
+					"$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" < "$undoStepRecord/base" )" \
+					| "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool Write
+			;;
+			*:--agents-config-option)
+				{ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools "$undoStepOp" $undoStepArg ; }
+			;;
+			*)
+				{ type "$undoStepTool" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/$undoStepTool.fn.sh" ; "$undoStepTool" "$undoStepOp" "$undoStepArg" ; }
+			;;
+		esac
+	}
+
+	## One value of a pending reply's own record, or empty.
+	AgentsToolsUndoAskField(){ ## pending file, key
+		local undoAskLine
+		[ -f "$1" ] || return 0
+		while IFS= read -r undoAskLine ; do
+			case "$undoAskLine" in "$2: "*) printf '%s' "${undoAskLine#"$2": }" ; return 0 ;; esac
+		done < "$1"
+	}
+
+	## The pending reply a record's ask is, live first and then among the closed.
+	AgentsToolsUndoAskPath(){ ## pending id
+		local undoAskId="$1" undoAskRoot="${MMDAPP%/}/.local/agents/pending"
+		case "$undoAskId" in ''|.|..|*/*) return 1 ;; esac
+		[ ! -f "$undoAskRoot/$undoAskId.md" ] || { printf '%s' "$undoAskRoot/$undoAskId.md" ; return 0 ; }
+		[ ! -f "$undoAskRoot/closed/$undoAskId.md" ] || { printf '%s' "$undoAskRoot/closed/$undoAskId.md" ; return 0 ; }
+		return 1
+	}
+
+	## The record one ask names, or empty: the walk back from an answer to its act.
+	AgentsToolsUndoRecordOfAsk(){ ## pending id
+		local undoOfAskDir
+		case "${1:-}" in ''|.|..|*/*) return 0 ;; esac
+		undoOfAskDir="$( LC_ALL=C grep -l -x -F -- "ask: $1" "${MMDAPP%/}/.local/agents/sessions"/*/undo/*/record 2> /dev/null )" || :
+		undoOfAskDir="${undoOfAskDir%%$'\n'*}"
+		printf '%s' "${undoOfAskDir%/record}"
+		return 0
+	}
+
+	## The human-owner's answer only: this keeps `--undo-run` and `--undo-purge` out of a member's reach.
+	AgentsToolsUndoOwnerWord(){ ## record folder, the words that carry out, space-separated
+		local undoWordFile undoWordStatus undoWordVerdict undoWordBy undoWordAsk
+		undoWordAsk="$( AgentsToolsUndoField "$1" ask )"
+		undoWordFile="$( AgentsToolsUndoAskPath "$undoWordAsk" )" || {
+			printf 'the record names no ask of this workspace, so no answer of the human-owner reaches it\n' >&2 ; return 1 ; }
+		undoWordStatus="$( AgentsToolsUndoAskField "$undoWordFile" status )"
+		undoWordVerdict="$( AgentsToolsUndoAskField "$undoWordFile" verdict )"
+		undoWordBy="$( AgentsToolsUndoAskField "$undoWordFile" answered-by )"
+		[ "$undoWordStatus" = "reply-received" ] || {
+			printf '%s has no answer yet, so nothing is done on a member own word\n' "$( AgentsToolsUndoField "$1" ask )" >&2 ; return 1 ; }
+		case " $2 " in
+			*" ${undoWordVerdict%% *} "*) ;;
+			*) printf '%s was answered %s, and the words that carry this out are: %s\n' "$( AgentsToolsUndoField "$1" ask )" "${undoWordVerdict:-nothing}" "$2" >&2 ; return 1 ;;
+		esac
+		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+		AgentsToolsPermissionIsHumanOwner "$undoWordBy" || {
+			printf '%s was answered by %s, and only the answer of the human-owner is carried out\n' "$( AgentsToolsUndoField "$1" ask )" "${undoWordBy:-nobody}" >&2 ; return 1 ; }
+		printf '%s' "$undoWordVerdict"
+	}
+
+	## One part of the undo prompt from its template; slots come as ASKP_F_<slot>.
+	AgentsToolsUndoAskFill(){ ## want (post|closed|reactions|block), template, answer form
+		ASKP_WANT="$1" ASKP_FORM="$3" \
+			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsToolingTemplateFill.awk" \
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAskPostFill.awk" "$2" 2> /dev/null
+	}
+
+	## The prompt body: each unsettled part with its diff; rc 1 where it cannot be filled.
+	AgentsToolsUndoAskBody(){ ## record folder, acting member
+		local undoBodyDir="$1" undoBodyBy="$2" undoBodyParts="" undoBodyHasParts=no undoBodyChange="" undoBodyCut="" undoBodyTemplate undoBodyAct=""
+		local undoBodyPart undoBodyPartDir undoBodyPartKind undoBodyPartTarget undoBodyPartLabel undoBodyPartCounts undoBodyPartTotal undoBodyPartShown
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		AgentsToolsAskKindRow undo || { printf 'the prompt cannot be filled: undo is not a kind the table of asks names\n' >&2 ; return 1 ; }
+		type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
+		undoBodyTemplate="$( AgentsToolsToolingTemplate "$agentsAskRowTemplate" )" || undoBodyTemplate="$agentsAskRowTemplate"
+		## A part with no file change shows none.
+		[ ! -d "$undoBodyDir/parts" ] || undoBodyHasParts=yes
+		type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
+		while IFS=$'\t' read -r undoBodyPart undoBodyPartDir ; do
+			[ -n "$undoBodyPart" ] || continue
+			[ "$( AgentsToolsUndoPartVerdict "$undoBodyPartDir" )" != settled ] || continue
+			undoBodyPartKind="$( AgentsToolsUndoField "$undoBodyPartDir" kind )"
+			undoBodyPartTarget="$( AgentsToolsUndoField "$undoBodyPartDir" target )"
+			## The act line names the first part no epic has judged.
+			[ -n "$undoBodyAct" ] || printf -v undoBodyAct '`%s` on `%s`' "$undoBodyPartKind" "$undoBodyPartTarget"
+			undoBodyPartLabel=""
+			if [ "$undoBodyHasParts" = yes ] ; then
+				undoBodyParts="$undoBodyParts- part $undoBodyPart: \`$undoBodyPartKind\` on \`$undoBodyPartTarget\`"$'\n'
+				undoBodyPartLabel="part $undoBodyPart: \`$undoBodyPartKind\` on \`$undoBodyPartTarget\`"$'\n'
+			fi
+			[ -f "$undoBodyPartDir/base" ] && [ -f "$undoBodyPartDir/result" ] && ! cmp -s "$undoBodyPartDir/base" "$undoBodyPartDir/result" || continue
+			LC_ALL=C diff -U3 "$undoBodyPartDir/base" "$undoBodyPartDir/result" 2> /dev/null | awk 'NR > 2' > "$undoBodyPartDir/change.diff"
+			## The cut: lines, bytes, and the bytes of one line, as the change prompt keeps them.
+			undoBodyPartCounts="$( LC_ALL=C awk -v maxLines=60 -v maxBytes=6000 -v maxLine=2000 '
+				{
+					lineTotal++ ;
+					if ( ! cutHere && shownLines < maxLines && length( $0 ) <= maxLine && shownBytes + length( $0 ) + 1 <= maxBytes ) { shownLines++ ; shownBytes += length( $0 ) + 1 ; }
+					else { cutHere = 1 ; }
+				}
+				END { print lineTotal + 0, shownLines + 0 ; }
+			' "$undoBodyPartDir/change.diff" 2> /dev/null )" || undoBodyPartCounts=""
+			undoBodyPartTotal="${undoBodyPartCounts%% *}" ; undoBodyPartShown="${undoBodyPartCounts##* }"
+			[ "${undoBodyPartTotal:-0}" != "0" ] || { printf 'the act changed its file and no diff of the change could be read, so its prompt is not posted\n' >&2 ; return 1 ; }
+			[ "${undoBodyPartShown:-0}" = "0" ] || undoBodyChange="$undoBodyChange$undoBodyPartLabel$( LC_ALL=C sed -n "1,${undoBodyPartShown}p" "$undoBodyPartDir/change.diff" )"$'\n'
+			[ "$undoBodyPartShown" = "$undoBodyPartTotal" ] || undoBodyCut="$undoBodyCut$( ASKP_BLOCK="Lines/cut" ASKP_F_hidden="$(( undoBodyPartTotal - undoBodyPartShown ))" ASKP_F_total="$undoBodyPartTotal" \
+				ASKP_F_diff_file="$( AgentsToolsPermissionShownTarget "$undoBodyPartDir/change.diff" )" \
+				AgentsToolsUndoAskFill block "$undoBodyTemplate" "$agentsAskRowForm" )"$'\n'
+		done <<< "$( AgentsToolsUndoPartDirs "$undoBodyDir" )"
+		ASKP_F_member="$undoBodyBy" \
+			ASKP_F_act="$undoBodyAct" \
+			ASKP_F_parts="$undoBodyParts" \
+			ASKP_F_inverse="$( AgentsToolsUndoSteps "$undoBodyDir" | awk -F'\t' '{ printf "  step %s %s %s\n", $1, $2, $3 ; }' )" \
+			ASKP_F_hold="$( AgentsToolsUndoField "$undoBodyDir" hold-dir )" \
+			ASKP_F_fence='```' ASKP_F_change="$undoBodyChange" ASKP_F_cut="$undoBodyCut" \
+			AgentsToolsUndoAskFill post "$undoBodyTemplate" "$agentsAskRowForm"
+	}
+
+	## Posts the one prompt and records it as the ask; prints the pending id, rc 1 means no promise.
+	AgentsToolsUndoAskOpen(){ ## record folder, acting member, session id
+		local undoAskDir="$1" undoAskBy="$2" undoAskSession="$3" undoAskBody="" undoAskOut="" undoAskChannel="" undoAskTs="" undoAskAddressees="" undoAskAsking="" undoAskFields="" undoAskPending="" undoAskTemplate undoAskThread=""
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		AgentsToolsAskKindRow undo || { printf 'the prompt cannot be filled: undo is not a kind the table of asks names\n' >&2 ; return 1 ; }
+		type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
+		undoAskTemplate="$( AgentsToolsToolingTemplate "$agentsAskRowTemplate" )" || undoAskTemplate="$agentsAskRowTemplate"
+		undoAskBody="$( AgentsToolsUndoAskBody "$undoAskDir" "$undoAskBy" )" || :
+		[ -n "$undoAskBody" ] || { printf 'the prompt could not be filled from its template, so nothing is promised\n' >&2 ; return 1 ; }
+		type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+		undoAskOut="$( printf '%s\n' "$undoAskBody" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$undoAskBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
+			printf 'the prompt could not be posted, so nothing is promised: %s\n' "$( LC_ALL=C grep -m1 'ERROR' <<< "$undoAskOut" )" >&2 ; return 1 ; }
+		local undoAskLine
+		while IFS= read -r undoAskLine ; do
+			case "$undoAskLine" in
+				SENT_MESSAGE_CHANNEL=*) [ -n "$undoAskChannel" ] || undoAskChannel="${undoAskLine#*=}" ;;
+				SENT_MESSAGE_TS=*) [ -n "$undoAskTs" ] || undoAskTs="${undoAskLine#*=}" ;;
+				SENT_MESSAGE_THREAD_TS=*) [ -n "$undoAskThread" ] || undoAskThread="${undoAskLine#*=}" ;;
+				SENT_MESSAGE_ADDRESSEES=*) [ -n "$undoAskAddressees" ] || undoAskAddressees="${undoAskLine#*=}" ;;
+			esac
+		done <<< "$undoAskOut"
+		undoAskAsking="$( printf '%s\n' "$undoAskOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
+		[ -n "$undoAskChannel" ] && [ -n "$undoAskTs" ] && [ -n "$undoAskAddressees" ] || {
+			printf 'the prompt was posted but its thread could not be named, so its answer could not be read\n' >&2 ; return 1 ; }
+		undoAskFields="$( AgentsToolsAskPostFieldsPack member "$undoAskBy" act "$undoAskBody" )"
+		undoAskPending="$( printf '%s\n' "$undoAskBody" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-open "$undoAskBy" --to "$undoAskChannel" --session-id "$undoAskSession" \
+			--kind undo --address-to human-owner --blocked-on "reply from human-owner" --channel "$undoAskChannel" --question-ts "$undoAskTs" --thread-ts "${undoAskThread:-$undoAskTs}" \
+			--addressees "$undoAskAddressees" ${undoAskAsking:+--asking-accounts " $undoAskAsking"} --ask-identity bot --fields "$undoAskFields" --context undo-record )" || undoAskPending=""
+		[ -n "$undoAskPending" ] || { printf 'the prompt was posted, but its ask could not be recorded, so its answer could not be read\n' >&2 ; return 1 ; }
+		## Its click answers, the names its template gives, placed as the identity that posted it.
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		AgentsToolsAskPostReact "$undoAskBy" "$undoAskChannel:$undoAskTs" bot add $( AgentsToolsUndoAskFill reactions "$undoAskTemplate" "$agentsAskRowForm" )
+		printf '%s' "$undoAskPending"
+	}
+
+	## Posts the prompt again after an appended part; an answered one stands. rc 1 where not posted or recorded.
+	AgentsToolsUndoAskRevise(){ ## record folder, acting member
+		local undoRevDir="$1" undoRevBy="$2" undoRevAsk undoRevFile undoRevBody undoRevOut undoRevTs undoRevChannel undoRevThread undoRevFields undoRevRc=0
+		undoRevAsk="$( AgentsToolsUndoField "$undoRevDir" ask )"
+		undoRevFile="$( AgentsToolsUndoAskPath "$undoRevAsk" )" || { printf 'the record names no ask of this workspace, so no prompt of it can be changed\n' >&2 ; return 1 ; }
+		undoRevChannel="$( AgentsToolsUndoAskField "$undoRevFile" channel )"
+		undoRevThread="$( AgentsToolsUndoAskField "$undoRevFile" thread-ts )"
+		[ -n "$undoRevChannel" ] && [ -n "$undoRevThread" ] || { printf 'the ask names no thread, so no prompt of it can be changed\n' >&2 ; return 1 ; }
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		AgentsToolsAskKindRow undo || { printf 'the prompt cannot be filled: undo is not a kind the table of asks names\n' >&2 ; return 1 ; }
+		undoRevBody="$( AgentsToolsUndoAskBody "$undoRevDir" "$undoRevBy" )" || :
+		[ -n "$undoRevBody" ] || { printf 'the changed prompt could not be filled from its template\n' >&2 ; return 1 ; }
+		type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+		undoRevOut="$( printf '%s\n' "$undoRevBody" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$undoRevBy" "$undoRevChannel:$undoRevThread" --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
+			printf 'the changed prompt could not be posted: %s\n' "$( LC_ALL=C grep -m1 'ERROR' <<< "$undoRevOut" )" >&2 ; return 1 ; }
+		undoRevTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$undoRevOut" )"
+		[ -n "$undoRevTs" ] || { printf 'the changed prompt was posted but its message could not be named\n' >&2 ; return 1 ; }
+		undoRevFields="$( AgentsToolsAskPostFieldsPack member "$undoRevBy" act "$undoRevBody" )"
+		printf '%s\n' "$undoRevBody" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-revise "$undoRevAsk" --revision-ts "$undoRevTs" --fields "$undoRevFields" --revised-by "$undoRevBy" --context undo-record > /dev/null || undoRevRc=$?
+		case "$undoRevRc" in
+			0) ;;
+			3) printf 'the prompt of %s is answered already, so it is left as it was answered, and the part stands on the record\n' "$undoRevAsk" >&2 ;;
+			*) printf 'the changed prompt was posted but %s could not be revised, so his answer is read on the prompt before it\n' "$undoRevAsk" >&2 ; return 1 ;;
+		esac
+		printf '%s' "$undoRevAsk"
+	}
+
+fi
+
+case "$1" in
+
+	--undo-record)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.OpUndoRecord.exec.include"
+	;;
+
+	--undo-plan)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.OpUndoPlan.exec.include"
+	;;
+
+	--undo-run)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.OpUndoRun.exec.include"
+	;;
+
+	--undo-purge)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.OpUndoPurge.exec.include"
+	;;
+
+	--undo-rework)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.OpUndoRework.exec.include"
+	;;
+
+	--undo-settle)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.OpUndoSettle.exec.include"
+	;;
+
+	--undo-*)
+		echo "⛔ ERROR: $MDSC_CMD: invalid operation: $1" >&2
+		set +e ; return 1
+	;;
+
+	## DEFINITIONS-ONLY SOURCE: a caller sourcing this file for its functions. Nothing to dispatch.
+	*)
+		:
+	;;
+
+esac

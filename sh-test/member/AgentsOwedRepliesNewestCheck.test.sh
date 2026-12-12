@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on AgentsToolsOwedRepliesNewest (sh-lib/member/AgentsTools.OwedReplies.include), the one reader of the owed store for a place to answer. Held:
+## Behavioural check on AgentsToolsOwedRepliesNewest (sh-lib/member/AgentsTools.OwedReplies.decl.include), the one reader of the owed store for a place to answer. Held:
 ##   1. NO STORE: the call returns 1, sets nothing and makes no folder. The store is tested with [ -s ] before anything else runs.
 ##   2. THE NEWEST LINE wins. A tie goes to the later line. The channel filter and the user filter each narrow the pick.
 ##      Every seeded row names the member, because the pick applies the one addressing rule of the owed store: a row that names
@@ -18,7 +18,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" ] || rigRefuse "the owed-replies include is not in the package"
+[ -f "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" ] || rigRefuse "the owed-replies include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsOwedRepliesNewestCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -35,7 +35,7 @@ rigAssert(){ ## what is asserted, got, want
 	return 0
 }
 export MMDAPP="$rigTmp"
-. "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" || exit 1
+. "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" || exit 1
 rigFolder="$rigTmp/.local/agents/schedule/owed"
 rigFile="$rigFolder/keeper-rig"
 rigErr="$rigTmp/newest.err"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the ask for the schedule thread ending a thread that runs old code (AgentsToolsScheduleThreadAsk in
-## sh-lib/schedule/AgentsTools.ScheduleThread.include). A thread runs the code it loaded at its start, for hours. So the ask ends a live thread whose code
+## sh-lib/schedule/AgentsTools.ScheduleThread.decl.include). A thread runs the code it loaded at its start, for hours. So the ask ends a live thread whose code
 ## files are newer than its lock. It says which file changed. The next ask starts one on the current code.
 ## No hand is needed for a change of the schedule to reach a live rig.
 ## Run rather than read, in a rig workspace built here. The lock of the thread is the owner's own (AgentsToolsThreadLockTake) and names a
@@ -23,7 +23,7 @@ rigPackage="${rigHere%/sh-lib}"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/schedule/AgentsTools.ScheduleThread.include" ] || rigRefuse "the schedule thread's include is not in the package"
+[ -f "$rigHere/schedule/AgentsTools.ScheduleThread.decl.include" ] || rigRefuse "the schedule thread's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -80,7 +80,7 @@ rigEnded(){ ## pid -- it is no process any more, collected by its starter or not
 ## The three files the ask compares with the lock are empty, in a stand-in origin. Their times are fixed ones, with the lock's between them.
 rigFake="$rigTmp/stand-in-origin"
 mkdir -p "$rigFake/myx/myx.distro-agents/sh-lib/schedule" "$rigFake/myx/myx.distro-agents/sh-lib/session"
-rigFiles="schedule/AgentsTools.ScheduleThread.include schedule/AgentsTools.DispatcherSchedule.include session/AgentsTools.SessionControlStart.include"
+rigFiles="schedule/AgentsTools.ScheduleThread.decl.include schedule/AgentsTools.DispatcherSchedule.decl.include session/AgentsTools.SessionControlStart.decl.include"
 rigPid=""
 rigLeg(){ ## code file newer than the lock, as the ask names it (empty for none), `asked` for a last look now -- a stand-in holds the lock, the ask of the stand-in origin is made, its answer is in ask.out
 	local legNewer="$1" legFile
@@ -90,7 +90,7 @@ rigLeg(){ ## code file newer than the lock, as the ask names it (empty for none)
 	rigPid=$!
 	rigProcNote "$rigPid" ; rigStarted="$rigStarted $rigPid"
 	disown "$rigPid" 2> /dev/null || :
-	( . "$rigHere/common/AgentsTools.ThreadLock.include" && AgentsToolsThreadLockTake "$rigDir/thread.lock" "$( rigProcBegan "$rigPid" )" ) || rigRefuse "the lock of the stand-in could not be taken by the owner"
+	( . "$rigHere/common/AgentsTools.ThreadLock.decl.include" && AgentsToolsThreadLockTake "$rigDir/thread.lock" "$( rigProcBegan "$rigPid" )" ) || rigRefuse "the lock of the stand-in could not be taken by the owner"
 	touch -t 202101010000 "$rigDir/thread.lock"
 	for legFile in $rigFiles ; do
 		: > "$rigFake/myx/myx.distro-agents/sh-lib/$legFile"
@@ -98,7 +98,7 @@ rigLeg(){ ## code file newer than the lock, as the ask names it (empty for none)
 	done
 	( cd "$rigWs" && env -i PATH="$PATH" HOME="$rigHome" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FAKE="$rigFake" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
 			MDLT_ORIGIN="$RIG_FAKE"
 			AgentsToolsScheduleThreadAsk
 		' ) > "$rigTmp/ask.out" 2> "$rigTmp/ask.err" < /dev/null
@@ -109,11 +109,11 @@ rigLeg ''
 rigAssert "the ask says alive with the process, and the stand-in lives" "$( sed -n '1p' "$rigTmp/ask.out" ):$( rigEnded "$rigPid" && echo ended || echo lives )" "alive $rigPid:lives"
 
 echo "-- 1b. a code file newer, asked inside the gap --"
-rigLeg AgentsTools.ScheduleThread.include asked
+rigLeg AgentsTools.ScheduleThread.decl.include asked
 rigAssert "the ask inside the gap says waiting, and the stand-in lives" "$( sed -n '1p' "$rigTmp/ask.out" ):$( rigEnded "$rigPid" && echo ended || echo lives )" "waiting:lives"
 
 echo "-- 2. each of the three code files, newer alone --"
-for rigNewer in AgentsTools.ScheduleThread.include AgentsTools.DispatcherSchedule.include AgentsTools.SessionControlStart.include ; do
+for rigNewer in AgentsTools.ScheduleThread.decl.include AgentsTools.DispatcherSchedule.decl.include AgentsTools.SessionControlStart.decl.include ; do
 	rigLeg "$rigNewer"
 	rigWaitLeft=25
 	while ! rigEnded "$rigPid" && [ "$rigWaitLeft" -gt 0 ] ; do sleep 0.2 ; rigWaitLeft=$(( rigWaitLeft - 1 )) ; done
@@ -125,7 +125,7 @@ echo "-- 3. the next ask starts one on the current code --"
 rigAskReal(){ ## -- the ask of the real origin, in the rig workspace; its answer is in ask.out
 	( cd "$rigWs" && env -i PATH="$PATH" HOME="$rigHome" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_WORKSPACE_MODE=team-rig MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
 			AgentsToolsScheduleThreadAsk
 		' ) > "$rigTmp/ask.out" 2> "$rigTmp/ask.err" < /dev/null
 }

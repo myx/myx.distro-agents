@@ -28,9 +28,9 @@ rigForks="$rigTmp/forks"
 rigCall(){ ## roll size: one tool call in a process of its own, as a served call is, wc counted
 	env -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigTmp/ws" harnessSessionId="$rigSession" MDAT_TRANSCRIPT_COMMIT_SECONDS=999999 \
 		MDAT_TRANSCRIPT_ROLL_BYTES="$1" rigPkg="$rigPkg" rigForks="$rigForks" bash -c '
-		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1
 		wc(){ printf "wc\n" >> "$rigForks" ; command wc "$@" ; }
-		AgentsTranscriptToolStart Read ; AgentsTranscriptToolDone Read "{}" "ok" mcp' > /dev/null 2>&1
+		AgentsToolsSessionTranscriptToolStart Read ; AgentsToolsSessionTranscriptToolDone Read "{}" "ok" mcp' > /dev/null 2>&1
 }
 rigWcs(){ LC_ALL=C grep -cx wc "$rigForks" 2> /dev/null || echo 0 ; }
 

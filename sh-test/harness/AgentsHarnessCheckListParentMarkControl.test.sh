@@ -13,7 +13,7 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigPkg="${rigHere%/sh-lib}"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigSeed="$rigHere/session/AgentsTools.CheckListSeed.include"
+rigSeed="$rigHere/session/AgentsTools.CheckListSeed.decl.include"
 rigTest="$rigPkg/sh-test"
 rigMember="rig-control"
 

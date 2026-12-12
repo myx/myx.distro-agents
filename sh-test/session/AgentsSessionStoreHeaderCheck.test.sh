@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Check on the header of sh-lib/session/AgentsTools.SessionStore.include: every function it names is one the file defines,
+## Check on the header of sh-lib/session/AgentsTools.SessionStore.decl.include: every function it names is one the file defines,
 ## so a reader who calls what the header lists reaches code that exists.
 ## Held:
 ##   1. control: the predicate reads the header and finds the names it documents, so an empty answer is not an empty run
@@ -17,7 +17,7 @@ else
 	: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set, and no package root was given}"
 	scanPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 fi
-storeFile="sh-lib/session/AgentsTools.SessionStore.include"
+storeFile="sh-lib/session/AgentsTools.SessionStore.decl.include"
 scanRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -27,13 +27,13 @@ scanRig="$( rigTempDir AgentsSessionStoreHeaderCheck )" || exit 1
 scanRig="$( cd "$scanRig" && pwd -P )" || exit 1
 [ -n "${RIG_KEEP:-}" ] || trap 'chmod -R u+w "$scanRig" 2>/dev/null ; rm -rf -- "$scanRig"' EXIT
 
-## A documented name is a `##` header line whose first word starts `Agents` and whose remainder is empty or a usage tail
+## A documented name is a `##` header line whose first word starts `AgentsContext` and whose remainder is empty or a usage tail
 ## (`<...>` or `--...`), so a sentence naming a function is no claim. A defined name is a definition line at any indent,
 ## bare or after `function`. `scanNames <file> missing|documented` prints the names of that half, one a line.
 scanNames(){
 	LC_ALL=C awk -v want="$2" '
 		function docName(line,   rest, name, tail) {
-			if (line !~ /^## Agents[A-Za-z0-9]+/) return ""
+			if (line !~ /^## AgentsContext[A-Za-z0-9]+/) return ""
 			rest = line ; sub(/^## /, "", rest) ; sub(/^[A-Za-z0-9]+/, "", rest)
 			if (rest != "" && rest !~ /^ /) return ""
 			name = line ; sub(/^## /, "", name) ; sub(/[ ].*/, "", name)

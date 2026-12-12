@@ -1,0 +1,206 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpSettlePendingReply.exec.include -- the operation `--settle-pending-reply|--manager-pending-reply-dismiss`, sourced by AgentsTools.MemberPendingReply.exec.include with the operation's arguments.
+## Closes one of the member's own open questions as settled, with the reason, when it
+## no longer needs an answer. Only the member that asked it, and only a plain question:
+## a readback, decision or permission closes through its own escalation ops. The
+## coordinator may also settle another member's question on its behalf.
+## --withdraw instead discards the asker's own open question, of any kind: the record
+## closes as withdrawn, with the reason and no verdict, so it answers, grants and decides
+## nothing; reminders stop with it. A post nobody but its asking accounts replied to or reacted
+## on is deleted, with the replies those accounts made under it, and nothing is posted. Any other
+## keeps its place, marked cancelled, with a short note in its thread that tells the person it is
+## no longer needed. `POST-STATE:` says which. Only the member that asked it, on either stub.
+## The console's arm comes here too (--manager-pending-reply-dismiss, sourced by
+## AgentsTools.ManagerPendingReply.decl.include): the same withdraw, of any member's question,
+## by whoever is at the console.
+		local settleOp="$1"
+		shift
+		MDSC_CMD="$MDSC_CMD $settleOp"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+		type AgentsToolsPendingReplyRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include" || { set +e ; return 1 ; }
+		local settleMember="${1:-}" settleId="${2:-}" settleReason="" settleFile settleOwner settleKind settleRc=0 settleWithdraw=""
+		shift 2 2>/dev/null || shift $#
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--reason)
+					[ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --reason requires a value (<text>)" >&2 ; set +e ; return 1 ; }
+					settleReason="$2" ; shift 2
+				;;
+				--withdraw)
+					settleWithdraw=1 ; shift
+				;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		## From the console: the first word is the account at the console, and what is done is
+		## the withdraw. The record says who by `console:<account>`, a reason is not required,
+		## and the note in the thread is the team bot's, whatever identity asked.
+		local settleConsole="" settleBy="" settleSaid=""
+		if [ "$settleOp" = "--manager-pending-reply-dismiss" ] ; then
+			settleConsole="${settleMember:-unknown}" ; settleBy="console:$settleConsole" ; settleMember="magic-coordinator" ; settleWithdraw=1
+			settleSaid="$settleReason"
+			[ -n "$settleReason" ] || settleReason="dismissed from the console, no reason given"
+		fi
+		if [ -z "$settleMember" ] || [ -z "$settleId" ] || [ -z "$settleReason" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> <pending-id> --reason <text> [--withdraw]" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$settleMember" "<team-member>" pending-reply-settle || { set +e ; return 1 ; }
+		AgentsToolsBareName "$settleId" "<pending-id>" pending-reply-settle || { set +e ; return 1 ; }
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		AgentsToolsActingMemberCheck "$settleMember" "${settleOp#--}" || { set +e ; return 1 ; }
+		## A closed record lives in pending/closed/ (retention, T9): settling one says ALREADY-CLOSED, so it is found there.
+		settleFile="$MMDAPP/.local/agents/pending/$settleId.md"
+		[ -f "$settleFile" ] || settleFile="$MMDAPP/.local/agents/pending/closed/$settleId.md"
+		[ -f "$settleFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: no pending-reply record $settleId" >&2 ; set +e ; return 1 ; }
+		AgentsToolsPendingReplyRecordsFieldInto settleOwner "$settleFile" owner
+		if [ -z "$settleOwner" ] ; then
+			## Another run's close moved a closed record to closed/ meanwhile (retention, T9): read it again where it is.
+			settleFile="$MMDAPP/.local/agents/pending/$settleId.md"
+			[ -f "$settleFile" ] || settleFile="$MMDAPP/.local/agents/pending/closed/$settleId.md"
+			AgentsToolsPendingReplyRecordsFieldInto settleOwner "$settleFile" owner
+		fi
+		if [ -z "$settleConsole" ] && [ "$settleOwner" != "$settleMember" ] && { [ -n "$settleWithdraw" ] || [ "$settleMember" != "magic-coordinator" ] ; } ; then
+			echo "$MDSC_CMD: ⛔ ERROR: $settleId was asked by ${settleOwner:-nobody}, so $settleMember cannot $( [ -n "$settleWithdraw" ] && printf withdraw || printf settle ) it (the asker settles its own, and magic-coordinator another's); it stays as it is" >&2
+			set +e ; return 1
+		fi
+		## What is then done to the question's own post is done in its asker's name, as the
+		## asker's own withdraw does it.
+		[ -z "$settleConsole" ] || settleMember="$settleOwner"
+		[ -n "$settleConsole" ] || settleSaid="$settleReason"
+		if [ -n "$settleWithdraw" ] ; then
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-close "$settleId" --if-open --status withdrawn \
+				--withdrawn-by "${settleBy:-$settleMember}" --withdraw-reason "$settleReason" --context "$MDSC_CMD" || settleRc=$?
+			case "$settleRc" in
+				0) ;;
+				3) return 0 ;;
+				*) set +e ; return 1 ;;
+			esac
+			## One line to the acting run's transcript, and the event-track feed carries the same one.
+			type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+			AgentsToolsSessionTranscriptEvent "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" NOTE "withdrew ask ${settleId}" 4096 by "${settleBy:-$settleMember}" 2> /dev/null || :
+			## The close moved the now-withdrawn record to closed/ (retention, T9): read its post fields from there.
+			[ -f "$settleFile" ] || settleFile="$MMDAPP/.local/agents/pending/closed/$settleId.md"
+			local settleChannel settleThread settleNote settleSession settleChat settleIdentity="" settleQts settleLive settleReads settleState="" settlePosts settlePost settleGone=" " settlePostSaid="" settleAskIdentity settleAsker settleAsking
+			AgentsToolsPendingReplyRecordsFieldInto settleChannel "$settleFile" channel
+			AgentsToolsPendingReplyRecordsFieldInto settleThread "$settleFile" thread-ts
+			AgentsToolsPendingReplyRecordsFieldInto settleQts "$settleFile" question-ts
+			AgentsToolsPendingReplyRecordsFieldInto settleLive "$settleFile" revision-ts
+			AgentsToolsPendingReplyRecordsFieldInto settleAskIdentity "$settleFile" ask-identity
+			[ "$settleAskIdentity" != "bot" ] || settleIdentity="--identity-bot"
+			AgentsToolsPendingReplyRecordsFieldInto settleAsking "$settleFile" asking-accounts
+			## A post nobody but its asking accounts replied to or reacted on is deleted from the conversation, and nothing is posted. In a thread of its
+			## own that is the replies those accounts made under it (its updates, its reminders), then the root. Inside another thread it is the question's
+			## own versions alone, and never the root of somebody else. A reply it cannot delete, or a thread it cannot read, leaves the post as it is.
+			if [ -n "$settleChannel" ] && [ -n "$settleQts" ] && [ -n "$settleThread" ] ; then
+				type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+				settleReads="$( AgentsToolsAskPostUntouched "$settleMember" "$settleChannel" "$settleThread" "$settleQts" "$settleAskIdentity" "$settleAsking" )"
+				settleState="${settleReads%%$'\n'*}"
+				if [ "$settleState" = "UNTOUCHED" ] ; then
+					settlePosts="${settleReads#UNTOUCHED}"
+					[ "$settleThread" = "$settleQts" ] || { AgentsToolsPendingReplyRecordsFieldInto settlePosts "$settleFile" superseded ; settlePosts="${settlePosts//,/ } $settleLive" ; }
+					for settlePost in $settlePosts $settleQts ; do
+						case "$settleGone" in *" $settlePost "*) continue ;; esac
+						type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+					if AgentsToolsMemberCommsSlack --slack-delete-message "$settleMember" "$settleChannel:$settlePost" $settleIdentity > /dev/null 2>&1 ; then
+							settleGone="$settleGone$settlePost "
+						else
+							settleState="DELETE-FAILED" ; break
+						fi
+					done
+					[ "$settleState" != "UNTOUCHED" ] || settleState="DELETED"
+				fi
+			fi
+			## What became of the post, said to the asker in its own session chat and in the result.
+			case "$settleState" in
+				DELETED) settlePostSaid="Its post is deleted: nobody replied or reacted on it, so nothing stands in its place." ;;
+				ENGAGED) settlePostSaid="Its post stays, marked cancelled, with a note in its thread: somebody replied or reacted there." ;;
+				UNREAD) settlePostSaid="Its post stays, marked cancelled, with a note in its thread: its thread could not be read." ;;
+				DELETE-FAILED) settlePostSaid="Its post stays, marked cancelled, with a note in its thread: it could not be deleted." ;;
+			esac
+			## Its asker is told in its own session chat, whatever becomes of the post.
+			AgentsToolsPendingReplyRecordsFieldInto settleSession "$settleFile" session-id
+			case "$settleSession" in ''|none|-|.|..|*/*) ;; *)
+				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+				type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+				if AgentsToolsSessionStoreSessionKnown "$settleSession" ; then
+					settleChat="$( AgentsToolsSessionStore "$settleSession" )" ; case "$settleChat" in ''|-) settleChat="local" ;; esac
+					AgentsToolsPendingReplyRecordsFieldInto settleAsker "$settleFile" owner
+					printf 'Your question %s is withdrawn%s. %sIt takes no answer, and it has left your Wait set.\n' "$settleId" "${settleSaid:+: $settleSaid}" "${settlePostSaid:+$settlePostSaid }" \
+						| AgentsToolsSessionChatAppend "$settleSession" tooling "$settleAsker" - "$settleChat" own > /dev/null 2>&1 || :
+				fi
+			;; esac
+			if [ "$settleState" = "DELETED" ] ; then
+				printf 'WITHDRAWN %s\nPOST-STATE: %s\n' "$settleId" "$settlePostSaid"
+				return 0
+			fi
+			## Said in the question's own thread, under the identity it was asked with, so the
+			## person knows it needs no answer. Best effort: the record is already closed.
+			if [ -n "$settleChannel" ] && [ -n "$settleThread" ] ; then
+				## It carries the addressee of the question it withdraws, as the question named it.
+				local settleArgs=( "$settleMember" "$settleChannel:$settleThread" --from-stdin ) settleTo
+				AgentsToolsPendingReplyRecordsFieldInto settleAskIdentity "$settleFile" ask-identity
+				[ -z "$settleConsole" ] && [ "$settleAskIdentity" != "bot" ] || settleArgs=( ${settleArgs[@]+"${settleArgs[@]}"} --identity-bot )
+				AgentsToolsPendingReplyRecordsFieldInto settleTo "$settleFile" address-to
+				[ -z "$settleTo" ] || settleArgs=( ${settleArgs[@]+"${settleArgs[@]}"} --address-to "$settleTo" )
+				## Its text is the note template's (sh-lib/templates/tooling-note.post.format.md, `# Ask`, withdrawn).
+				type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+				## From the console it is the line of a dismissal (console-dismissed), which names the account.
+				settleNote="$( ASKP_BLOCK="Ask/$( [ -n "$settleConsole" ] && printf 'console-dismissed' || printf 'withdrawn' )" ASKP_F_by="$settleConsole" ASKP_F_member="$settleMember" ASKP_F_reason="$settleSaid" ASKP_F_address_to="$settleTo" \
+					AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || settleNote=""
+				[ -n "$settleNote" ] || echo "⚠️ WARNING: $MDSC_CMD: $settleId is withdrawn, but the note that says so could not be filled from its template (tooling-note.post.format.md, Ask/withdrawn)" >&2
+				type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+				printf '%s\n' "$settleNote" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message ${settleArgs[@]+"${settleArgs[@]}"} > /dev/null 2>&1 \
+					|| echo "⚠️ WARNING: $MDSC_CMD: $settleId is withdrawn, but the note was not posted in its thread" >&2
+			fi
+			## The question's post takes no answer any more: it gets the cancelled mark of its
+			## template, loses the tooling's own answer emoji, and its How to answer part is
+			## edited away. The post is the root of a question with its own thread, else the
+			## live version of one asked inside another thread. Best effort, each step.
+			if [ -n "$settleChannel" ] && [ -n "$settleQts" ] ; then
+				type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+				AgentsToolsPendingReplyRecordsFieldInto settleKind "$settleFile" kind
+				if [ "$settleThread" != "$settleQts" ] ; then
+					AgentsToolsAskPostClose "$settleFile" "${settleLive:-$settleQts}" cancelled edit
+				elif [ "$settleKind" = "proposal" ] ; then
+					## A proposal's own post is the reply under its root: it gets the cancelled mark and is edited. The root is
+					## never marked or edited, but the tooling's own two answer emoji are taken off it, as the identity that
+					## placed them; the click of anyone else stays.
+					AgentsToolsPendingReplyRecordsFieldInto settleAskIdentity "$settleFile" ask-identity
+					AgentsToolsAskPostReact "$settleMember" "$settleChannel:$settleQts" "$settleAskIdentity" remove \
+						$( AgentsToolsAskPostRecordFill reactions "$settleFile" 2>/dev/null )
+					[ -z "$settleLive" ] || AgentsToolsAskPostClose "$settleFile" "$settleLive" cancelled edit
+				else
+					## Asked again since: the update under the root invites no click either. The root
+					## itself is edited to its own text, as it was first asked.
+					AgentsToolsPendingReplyRecordsFieldInto settleAskIdentity "$settleFile" ask-identity
+					[ -z "$settleLive" ] || AgentsToolsAskPostReact "$settleMember" "$settleChannel:$settleLive" "$settleAskIdentity" remove \
+						$( AgentsToolsAskPostRecordFill reactions "$settleFile" 2>/dev/null )
+					AgentsToolsAskPostClose "$settleFile" "$settleQts" cancelled edit
+				fi
+			fi
+			printf 'WITHDRAWN %s\n' "$settleId"
+			[ -z "$settlePostSaid" ] || printf 'POST-STATE: %s\n' "$settlePostSaid"
+			return 0
+		fi
+		AgentsToolsPendingReplyRecordsFieldInto settleKind "$settleFile" kind
+		case "$settleKind" in
+			''|question) ;;
+			*)
+				echo "$MDSC_CMD: ⛔ ERROR: $settleId is a $settleKind, which closes through its own escalation ops, never by settling; it stays as it is" >&2
+				set +e ; return 1
+			;;
+		esac
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-close "$settleId" --if-open --status reply-received --resolved-as settled \
+			--verdict "settled: $settleReason" --answered-by "$settleMember (settled)" --context "$MDSC_CMD" || settleRc=$?
+		case "$settleRc" in
+			0) printf 'SETTLED %s\n' "$settleId" ; return 0 ;;
+			3) return 0 ;;
+			*) set +e ; return 1 ;;
+		esac

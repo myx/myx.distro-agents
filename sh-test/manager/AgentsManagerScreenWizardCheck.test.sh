@@ -51,7 +51,7 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 ## its model, its effort and by whom it is used), and what the wizard reads of it. Its effort is `default`, a word written
 ## before the list of the efforts was narrowed, which the tooling still takes and the choices of the form do not name.
 rigPresetRow(){ ## model -- the row of the list, as it stands after an edit
-	rigRow preset 'agents:preset-rig' 'Agents:_preset-rig' 4 yes yes '/rig/ws_rig/.local/.agents/preset-rig.agent.env' - claude-native "$1" default 'preset-rig'
+	rigRow preset 'agents:preset-rig' 'AgentsContext:_preset-rig' 4 yes yes '/rig/ws_rig/.local/.agents/preset-rig.agent.env' - claude-native "$1" default 'preset-rig'
 }
 rigPresetRow old-model > "$rigF/rows.--manager-preset-list"
 ## What the form of the wizard cannot know: the choices of a service, of an effort and of a cache lifetime, the credentials

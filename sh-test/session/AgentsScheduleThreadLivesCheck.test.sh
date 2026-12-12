@@ -15,7 +15,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.include" ] || rigRefuse "the schedule thread's include is not in the package"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" ] || rigRefuse "the schedule thread's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's control-thread fixture is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -60,7 +60,7 @@ rigAskSaid="$( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigDir/
 	MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigScn" RIG_TMP="$rigTmp" PKG="$rigPackage" bash -c '
 		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree: $MMDAPP" >&2 ; exit 99 ;; esac
 		! command -v claude > /dev/null 2>&1 || { echo "RIG-GUARD: an agent CLI is on PATH" >&2 ; exit 99 ; }
-		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 98
+		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
 		cd "$MMDAPP" && AgentsToolsScheduleThreadAsk
 	' rig < /dev/null 2>&1 )"
 case "$rigAskSaid" in

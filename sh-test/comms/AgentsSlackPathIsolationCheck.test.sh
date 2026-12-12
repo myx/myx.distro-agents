@@ -7,20 +7,20 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 
 ## The names of the family: a regex, and RIG_SLACK_PIECE_<OP>, RIG_SLACK_ROUTER, RIG_SLACK_FAMILY_REGEX or RIG_ROUTER_LIMIT overrides one with no edit of this file.
-rigRouter="${RIG_SLACK_ROUTER:-AgentsTools.MemberCommsSlack.include}"
+rigRouter="${RIG_SLACK_ROUTER:-AgentsTools.MemberCommsSlack.decl.include}"
 rigRouterLimit="${RIG_ROUTER_LIMIT:-150}"
 rigMember="magic-tester"
-rigPieceRead="${RIG_SLACK_PIECE_READ:-AgentsTools.InternOpCommsSlackRead.include}"
-rigPieceSearch="${RIG_SLACK_PIECE_SEARCH:-AgentsTools.InternOpCommsSlackSearch.include}"
-rigPieceReact="${RIG_SLACK_PIECE_REACT:-AgentsTools.InternOpCommsSlackReact.include}"
-rigPieceDelete="${RIG_SLACK_PIECE_DELETE:-AgentsTools.InternOpCommsSlackDelete.include}"
-rigPieceEdit="${RIG_SLACK_PIECE_EDIT:-AgentsTools.InternOpCommsSlackEdit.include}"
-rigPieceFileInfo="${RIG_SLACK_PIECE_FILEINFO:-AgentsTools.InternOpCommsSlackFileInfo.include}"
-rigPieceFileFetch="${RIG_SLACK_PIECE_FILEFETCH:-AgentsTools.InternOpCommsSlackFileFetch.include}"
-rigPieceFileShare="${RIG_SLACK_PIECE_FILESHARE:-AgentsTools.InternOpCommsSlackFileShare.include}"
-rigPieceSend="${RIG_SLACK_PIECE_SEND:-AgentsTools.InternOpCommsSlackSend.include}"
+rigPieceRead="${RIG_SLACK_PIECE_READ:-AgentsTools.InternOpCommsSlackRead.exec.include}"
+rigPieceSearch="${RIG_SLACK_PIECE_SEARCH:-AgentsTools.InternOpCommsSlackSearch.exec.include}"
+rigPieceReact="${RIG_SLACK_PIECE_REACT:-AgentsTools.InternOpCommsSlackReact.exec.include}"
+rigPieceDelete="${RIG_SLACK_PIECE_DELETE:-AgentsTools.InternOpCommsSlackDelete.exec.include}"
+rigPieceEdit="${RIG_SLACK_PIECE_EDIT:-AgentsTools.InternOpCommsSlackEdit.exec.include}"
+rigPieceFileInfo="${RIG_SLACK_PIECE_FILEINFO:-AgentsTools.InternOpCommsSlackFileInfo.exec.include}"
+rigPieceFileFetch="${RIG_SLACK_PIECE_FILEFETCH:-AgentsTools.InternOpCommsSlackFileFetch.exec.include}"
+rigPieceFileShare="${RIG_SLACK_PIECE_FILESHARE:-AgentsTools.InternOpCommsSlackFileShare.exec.include}"
+rigPieceSend="${RIG_SLACK_PIECE_SEND:-AgentsTools.InternOpCommsSlackSend.exec.include}"
 ## file-fetch also sources the file-info helper: RIG_SLACK_ALSO_FILEFETCH set empty refuses it.
-rigAlsoFileFetch="${RIG_SLACK_ALSO_FILEFETCH-AgentsTools.InternOpCommsSlackFileInfo.include}"
+rigAlsoFileFetch="${RIG_SLACK_ALSO_FILEFETCH-AgentsTools.InternOpCommsSlackFileInfo.exec.include}"
 
 [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: no dispatcher at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/"$rigRouter" ] || { echo "⛔ ERROR: no router at the origin: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/$rigRouter -- refusing to report a result" >&2 ; exit 1 ; }
@@ -182,7 +182,7 @@ rigAssert "the plain source parsed no more than the router's lines (limit $rigRo
 : > "$RIG_CURL_LOG" ; : > "$RIG_SOURCED_LOG"
 ( cd "$rigTmp/ws" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID \
 	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigTmp/origin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" \
-	bash -c '. "$1" ; AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read --print-required-scopes' rig "$rigRouterCopy" ) \
+	bash -c '. "$1" ; AgentsToolsMemberCommsSlack --intern-op-comms-slack-read --print-required-scopes' rig "$rigRouterCopy" ) \
 	> "$rigTmp/call.out" 2> "$rigTmp/call.err" < /dev/null
 rigAssert "the Run function answers the scopes, by the router alone" "$( LC_ALL=C tr '\n' ' ' < "$rigTmp/call.out" | sed 's/ $//' ):$( rigClassify "$RIG_SOURCED_LOG" "" own-optional )" \
 	"channels:read channels:history groups:read groups:history im:read im:history mpim:read mpim:history im:write:ok"
@@ -201,10 +201,10 @@ rigControl(){ ## operation, its include, the scopes it prints
 		"$( rigClassify "$RIG_SOURCED_LOG" "$2" own-required ):$controlRc:$( LC_ALL=C tr '\n' ' ' < "$rigTmp/call.out" | sed 's/ $//' )" "ok:0:$3"
 	rigStubs "$1" "$2" "$3"
 }
-rigControl presence-status AgentsTools.MemberCommsSlackPresence.include 'rtm:stream users:read'
-rigControl socket-status AgentsTools.MemberCommsSlackSocket.include 'app_mentions:read'
+rigControl presence-status AgentsTools.MemberCommsSlackPresence.exec.include 'rtm:stream users:read'
+rigControl socket-status AgentsTools.MemberCommsSlackSocket.decl.include 'app_mentions:read'
 ## The profile-get arm sources the shared profile file, then its own include: one operation per file.
-rigControl profile-get "AgentsTools.MemberCommsSlackProfile.include AgentsTools.InternOpCommsSlackProfileGet.include" 'users.profile:read users.profile:write users:read users:write dnd:read dnd:write'
+rigControl profile-get "AgentsTools.MemberCommsSlackProfile.decl.include AgentsTools.InternOpCommsSlackProfileGet.exec.include" 'users.profile:read users.profile:write users:read users:write dnd:read dnd:write'
 
 echo "-- the first search of a process --"
 rigCall --slack-search-messages CRIG00001 --comms-since-utime 1700000000 ; rigSearchRc=$?

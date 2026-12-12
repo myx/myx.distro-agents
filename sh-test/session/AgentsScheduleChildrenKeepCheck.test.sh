@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsScheduleChildrenKeepCheck -- the schedule pass keeps the children lists on a rig with no main loop
-## (AgentsToolsScheduleThreadChildrenKeep, AgentsTools.ScheduleThread.include; epic S12.12).
+## (AgentsToolsScheduleThreadChildrenKeep, AgentsTools.ScheduleThread.decl.include; epic S12.12).
 ## Guards: with no mark the pass repairs the lists and writes children/.indexed; a parent's list then names its
 ## children; a second call within the bound rewrites nothing; a mark older than the bound is repaired again and a
 ## child made since is listed; with the bound at 0 nothing is written.
@@ -24,7 +24,7 @@ rigRecord(){ ## folder, spawn id, parent spawn id
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: %s\nowner: magic-tester\nstatus: spawn-started\n---\n\n# Spawn session\n' "$2" "$2" "$3" > "$rigWs/.local/agents/spawned/$1/$2.spawn.md"
 }
 rigKeep(){ ## the bound in seconds
-	( MMDAPP="$rigWs" MDAT_SCHEDULE_CHILDREN_REPAIR_SECONDS="$1" ; export MMDAPP MDAT_SCHEDULE_CHILDREN_REPAIR_SECONDS ; . "$rigLib/schedule/AgentsTools.ScheduleThread.include" ; AgentsToolsScheduleThreadChildrenKeep ) 2> /dev/null
+	( MMDAPP="$rigWs" MDAT_SCHEDULE_CHILDREN_REPAIR_SECONDS="$1" ; export MMDAPP MDAT_SCHEDULE_CHILDREN_REPAIR_SECONDS ; . "$rigLib/schedule/AgentsTools.ScheduleThread.decl.include" ; AgentsToolsScheduleThreadChildrenKeep ) 2> /dev/null
 }
 rigMark="$rigWs/.local/agents/children/.indexed"
 rigRecord p-folder rig-parent none
@@ -55,7 +55,7 @@ echo "-- 5. the default bound stands at 300 s, not 3600 --"
 ## A mark 900 s old separates the two: past 300, well short of 3600. Both platforms' `date` are tried, and the arm skips where neither answers.
 rigAgo="$( date -r "$(( $( date +%s ) - 900 ))" '+%Y%m%d%H%M' 2> /dev/null || date -d "@$(( $( date +%s ) - 900 ))" '+%Y%m%d%H%M' 2> /dev/null )" || :
 if [ -n "$rigAgo" ] ; then
-	rigKeepDefault(){ ( MMDAPP="$rigWs" ; export MMDAPP ; unset MDAT_SCHEDULE_CHILDREN_REPAIR_SECONDS ; . "$rigLib/schedule/AgentsTools.ScheduleThread.include" ; AgentsToolsScheduleThreadChildrenKeep ) 2> /dev/null ; }
+	rigKeepDefault(){ ( MMDAPP="$rigWs" ; export MMDAPP ; unset MDAT_SCHEDULE_CHILDREN_REPAIR_SECONDS ; . "$rigLib/schedule/AgentsTools.ScheduleThread.decl.include" ; AgentsToolsScheduleThreadChildrenKeep ) 2> /dev/null ; }
 	rm -rf "$rigWs/.local/agents/children"
 	rigKeepDefault
 	rigAssert "with no mark the default repairs the lists"          "$( [ -f "$rigMark" ] && printf yes || printf no )" yes
@@ -71,7 +71,7 @@ fi
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SCHEDULE CHILDREN KEEP CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  warn: a rig with no main loop keeps no children lists, and every reader of a parent's children reads every record" >&2
-	echo "  fix:  AgentsToolsScheduleThreadChildrenKeep in sh-lib/schedule/AgentsTools.ScheduleThread.include" >&2
+	echo "  fix:  AgentsToolsScheduleThreadChildrenKeep in sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" >&2
 	exit 1
 fi
 echo "SCHEDULE_CHILDREN_KEEP: OK ($rigPass assertions, offline)"

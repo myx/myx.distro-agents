@@ -11,7 +11,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigIncoming="$rigPkg/sh-lib/member/AgentsTools.Incoming.include"
+rigIncoming="$rigPkg/sh-lib/member/AgentsTools.Incoming.decl.include"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigIncoming" ] || rigRefuse "the incoming include is not at the origin: $rigIncoming"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1

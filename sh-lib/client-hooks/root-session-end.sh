@@ -7,11 +7,11 @@
 ## A spawned session is closed by its spawn proxy, which writes the end into its spawn record,
 ## so nothing is done for one: MDAT_SPAWN_SESSION_ID set, or a spawn record of its id here.
 ## For a root session, named by the payload session_id:
-##   end     SessionEnd: the session's `ended` marker (AgentsSessionMarkerFile) written and its store touched
+##   end     SessionEnd: the session's `ended` marker (AgentsToolsSessionStorePathsSessionMarkerFile) written and its store touched
 ##           (AgentsToolsGrantsStoreTouch), so its session grants end and every index joining
 ##           its store rebuilds; then, detached, its open asks marked ended for the main loop
 ##           (--intern-op-pending-reply-collect --mark-ended) and its transcript, where it has
-##           one, given its END line (AgentsTranscriptSpawnEnd).
+##           one, given its END line (AgentsToolsSessionTranscriptLifeSpawnEnd).
 ##   resume  SessionStart, source resume: a resume keeps the id, so the marker goes and the
 ##           store is touched again.
 ## AgentsToolsGrantsSessionEnded reads the marker. Never blocks or fails the client: always
@@ -31,27 +31,27 @@ hookWs="${hookWs%/}"
 
 MDLT_ORIGIN="${MDLT_ORIGIN:-$hookWs/.local}"
 hookLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-## A failed load leaves hookString undefined, so the next hookString call exits 0: the hook never fails the client.
-type hookString > /dev/null 2>&1 || . "$hookLib/client-hooks/AgentsHookPayload.include" || exit 0
-type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$hookLib/session/AgentsTools.SessionStore.include" || exit 0
-type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$hookLib/session/AgentsTools.SessionStore.Paths.include" || exit 0
+## A failed load leaves AgentsHookPayload undefined, so the next AgentsHookPayload call exits 0: the hook never fails the client.
+type AgentsHookPayload > /dev/null 2>&1 || . "$hookLib/client-hooks/AgentsHookPayload.decl.include" || exit 0
+type AgentsToolsSessionStore > /dev/null 2>&1 || . "$hookLib/session/AgentsTools.SessionStore.decl.include" || exit 0
+type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$hookLib/session/AgentsTools.SessionStore.Paths.decl.include" || exit 0
 
-hookString session_id || exit 0
+AgentsHookPayload session_id || exit 0
 hookSession="$hookValue"
 hookBare "$hookSession" || exit 0
-MMDAPP="$hookWs" AgentsSessionRunRecordInto hookRecord "$hookSession" || :
+MMDAPP="$hookWs" AgentsToolsSessionStoreSessionRunRecordInto hookRecord "$hookSession" || :
 [ -z "$hookRecord" ] || exit 0
-MMDAPP="$hookWs" AgentsSessionMarkerFileInto hookEnded "$hookSession" ended || exit 0
+MMDAPP="$hookWs" AgentsToolsSessionStorePaths hookEnded "$hookSession" ended || exit 0
 hookStore="${hookEnded%/ended}"
 hookTouch(){
-	if . "$hookLib/grants/AgentsTools.Grants.include" 2> /dev/null ; then
+	if . "$hookLib/grants/AgentsTools.Grants.decl.include" 2> /dev/null ; then
 		AgentsToolsGrantsStoreTouch "$hookSession" "$hookWs"
 	fi
 }
 
 case "$hookMode" in
 	resume)
-		if hookString source ; then
+		if AgentsHookPayload source ; then
 			[ "$hookValue" = resume ] || exit 0
 		fi
 		[ -e "$hookStore/ended" ] || exit 0
@@ -64,7 +64,7 @@ case "$hookMode" in
 esac
 
 hookReason="other"
-! hookString reason || ! hookBare "$hookValue" || hookReason="$hookValue"
+! AgentsHookPayload reason || ! hookBare "$hookValue" || hookReason="$hookValue"
 mkdir -p "$hookStore" 2> /dev/null || exit 0
 printf 'ended-at: %s\nreason: %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$hookReason" > "$hookStore/ended" 2> /dev/null || exit 0
 hookTouch
@@ -77,9 +77,9 @@ set -m
 	trap '' HUP INT
 	export MMDAPP="$hookWs" MDLT_ORIGIN
 	[ ! -x "$hookTools" ] || { type DistroAgentsTools > /dev/null 2>&1 || . "$hookTools" ; DistroAgentsTools --intern-op-pending-reply-collect --session-id "$hookSession" --mark-ended --context SessionEnd ; }
-	if . "$hookLib/session/AgentsTools.SessionTranscript.include" && AgentsTranscriptBase "$hookSession" > /dev/null ; then
-		type AgentsTranscriptSpawnEnd > /dev/null 2>&1 || . "$hookLib/session/AgentsTools.SessionTranscriptLife.include"
-		AgentsTranscriptSpawnEnd "$hookSession" "session-end:$hookReason" -
+	if . "$hookLib/session/AgentsTools.SessionTranscript.decl.include" && AgentsToolsSessionTranscriptBase "$hookSession" > /dev/null ; then
+		type AgentsToolsSessionTranscriptLife > /dev/null 2>&1 || . "$hookLib/session/AgentsTools.SessionTranscriptLife.decl.include"
+		AgentsToolsSessionTranscriptLifeSpawnEnd "$hookSession" "session-end:$hookReason" -
 	fi
 ) < /dev/null > /dev/null 2>&1 &
 exit 0

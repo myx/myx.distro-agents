@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the arms of the member Slack router, AgentsTools.MemberCommsSlack.include: every arm whose
+## Behavioural check on the arms of the member Slack router, AgentsTools.MemberCommsSlack.decl.include: every arm whose
 ## word is an operation of the family (--intern-op-comms-slack-*) loads an include of the origin that is there, and
 ## that include answers the arm's own word as a case arm of its own. An arm whose load line is gone does nothing and
 ## returns the status of a command it no longer runs, and no other check reads that for every arm.
@@ -16,7 +16,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 
 rigPackageRel="myx/myx.distro-agents"
-rigRouterName="AgentsTools.MemberCommsSlack.include"
+rigRouterName="AgentsTools.MemberCommsSlack.decl.include"
 rigArmPrefix="--intern-op-comms-slack-"
 ## The known arms of the router: a control on the reader, never a list of what may exist.
 rigKnownArms='--intern-op-comms-slack-presence-*

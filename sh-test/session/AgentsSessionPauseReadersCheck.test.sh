@@ -24,7 +24,7 @@ rigScanFn="$rigPkg/sh-scripts/AgentDispatcherTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigTool" "$rigScanFn" "$rigPkg/sh-lib/session/AgentsTools.SessionPause.include" ; do
+for rigFile in "$rigTool" "$rigScanFn" "$rigPkg/sh-lib/session/AgentsTools.SessionPause.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "a file this check measures is not at the origin: $rigFile"
 done
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -137,14 +137,14 @@ rigDerived(){ ## run id -- the registry's own word for it
 	rigWantRun="$1"
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		bash -c '. "$1" ; AgentsToolsRegistryRenderSpawnedSessions agents' rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" ) 2>&1 \
+		bash -c '. "$1" ; AgentsToolsRegistryRenderSpawnedSessions agents' rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" ) 2>&1 \
 		| awk -v want="$rigWantRun" 'NF == 13 && $8 == want { print $13 ; }' | head -1
 }
 rigJudged(){ ## session id -- what the control thread's own judging says of it
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		bash -c '. "$1" ; . "$2" ; AgentsToolsRegistryRenderSpawnedSessions agents | LC_ALL=C awk "NF == 13 && \$2 != \"-\"" | AgentsToolsSessionControlJudged' \
-			rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" "$rigPkg/sh-lib/session/AgentsTools.SessionControlStart.include" ) 2>&1 \
+		bash -c '. "$1" ; . "$2" ; AgentsToolsRegistryRenderSpawnedSessions agents | LC_ALL=C awk "NF == 13 && \$2 != \"-\"" | AgentsToolsSessionControlStartJudged' \
+			rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" "$rigPkg/sh-lib/session/AgentsTools.SessionControlStart.decl.include" ) 2>&1 \
 		| awk -v want="$1" '$1 == want { print $2 ; }' | head -1
 }
 rigReacted(){ LC_ALL=C tr '\n' ' ' < "$rigSlack/react" 2> /dev/null || : ; }
@@ -182,13 +182,13 @@ rigInRig(){
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" SLACK_BOT_TOKEN=rig-bot-token-TEAM RIG_SCENARIO="$rigSlack" \
-		bash -c '. "$1" ; shift ; "$@"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.include" "$@" ) 2>&1
+		bash -c '. "$1" ; shift ; "$@"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" "$@" ) 2>&1
 }
 rigSection
-rigInRig AgentsToolsSpawnProxyRootPauseMarks pause-sess > /dev/null
+rigInRig AgentsToolsSpawnProxyRootMarksPauseMarks pause-sess > /dev/null
 rigAssert "the pause mark goes on the session's root message" "$( rigReacted )" "reactions.add CHAIR019:1700000000.000900 double_vertical_bar "
 rigSection
-rigInRig AgentsToolsSpawnProxyRootPauseMarks pause-sess > /dev/null
+rigInRig AgentsToolsSpawnProxyRootMarksPauseMarks pause-sess > /dev/null
 rigAssert "and is asked for once, not at every tick" "$( rigReacted )" ""
 
 echo "-- 5. the release step ends no run a pause holds --"
@@ -196,7 +196,7 @@ echo "-- 5. the release step ends no run a pause holds --"
 rigPauseHeld(){ ## run id, session id -- the question the release step asks, as the tooling asks it
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		bash -c '. "$1" ; AgentsToolsSessionPauseHeld "$2" "$3" && printf held || printf free' rig "$rigPkg/sh-lib/session/AgentsTools.SessionPause.include" "$1" "$2" ) 2>&1
+		bash -c '. "$1" ; AgentsToolsSessionPause "$2" "$3" && printf held || printf free' rig "$rigPkg/sh-lib/session/AgentsTools.SessionPause.decl.include" "$1" "$2" ) 2>&1
 }
 rigAssert "the release step's own guard says held while the flag stands" "$( rigPauseHeld pausrun pause-sess )" "held"
 ## A run whose dispatch item is processed, with the flag standing: the release step reaches it and turns away.
@@ -208,7 +208,7 @@ rigRelease(){ ## -- one pass of the release step over the paused run, as the con
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash -c '. "$1" ; . "$2" ; controlDir="$3" ; controlClosing=0 ; controlRows="$( printf "pausrun %s - %s magic-developer spawn-started - pausrun - - %s - running - -\n" pause-sess "$rigHost" "$rigWs" )" ; AgentsToolsSessionControlRelease' \
-			rig "$rigPkg/sh-lib/session/AgentsTools.SessionControlStart.include" "$rigPkg/sh-lib/session/AgentsTools.SessionControlRelease.include" "$rigStores/pause-sess/control" ) > /dev/null 2>&1
+			rig "$rigPkg/sh-lib/session/AgentsTools.SessionControlStart.decl.include" "$rigPkg/sh-lib/session/AgentsTools.SessionControlRelease.decl.include" "$rigStores/pause-sess/control" ) > /dev/null 2>&1
 }
 rigRelease
 rigAssert "a paused run whose item is processed is left alone: no release mark" "$( find "$rigStores/pause-sess/control" -maxdepth 1 -name 'release.*' 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "0"
@@ -232,7 +232,7 @@ rigAssert "the resume says a flag stood, and removed it" "$( printf '%s\n' "$rig
 rigAssert "the scan reads the run as it reads the control now: not paused, and its own old tool call again" "$( rigRunWord pausrun 8 ):$( rigRunWord pausrun 5 )" "paused=no:$( rigRunWord freerun 5 )"
 rigAssert "the registry derives its own activity word again" "$( rigDerived pausrun )" "tool"
 rigSection
-rigInRig AgentsToolsSpawnProxyRootPauseMarks pause-sess > /dev/null
+rigInRig AgentsToolsSpawnProxyRootMarksPauseMarks pause-sess > /dev/null
 rigAssert "the pause mark comes off the root message" "$( rigReacted )" "reactions.remove CHAIR019:1700000000.000900 double_vertical_bar "
 rigAssert "and the duty's scan says nothing of a pause" "$( rigDutyScan | grep -c 'is paused' )" "0"
 

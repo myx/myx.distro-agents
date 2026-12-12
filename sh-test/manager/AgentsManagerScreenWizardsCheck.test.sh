@@ -55,8 +55,8 @@ rigCli(){ ## the rows the CLI wizard's read prints, the tiers given as arguments
 rigCli > "$rigRows/rows.--manager-wizard-read cli-service"
 rigCli set base > "$rigTmp/cli-with-tier"
 {
-	rigRow preset agents:preset-base Agents:_preset-base 2 yes yes /rig/preset-base.agent.env - claude normal - preset-ext
-	rigRow preset agents:preset-ext Agents:_preset-ext 1 yes yes /rig/preset-ext.agent.env base claude - - -
+	rigRow preset agents:preset-base AgentsContext:_preset-base 2 yes yes /rig/preset-base.agent.env - claude normal - preset-ext
+	rigRow preset agents:preset-ext AgentsContext:_preset-ext 1 yes yes /rig/preset-ext.agent.env base claude - - -
 } > "$rigRows/rows.--manager-preset-list"
 {
 	rigRow current user.name Rig_Person

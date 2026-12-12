@@ -9,7 +9,7 @@
 ## while the footer control passed both before and after.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.include"
+rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include"
 rigField="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
 for rigNeed in "$rigInc" "$rigField" ; do
 	[ -f "$rigNeed" ] || { echo "⛔ ERROR: no $rigNeed" >&2 ; exit 1 ; }
@@ -35,9 +35,9 @@ rigAssert(){ ## what is asserted, got, want
 ## The gates around the transport are not what is under test: they pass without touching a scope,
 ## and the three CONFLUENCE_* keys in the environment answer the credential whole.
 DistroAgentsTools(){ echo "scope-read reached" >&2 ; return 1 ; }
-AgentsToolsAssertBareName(){ return 0 ; }
+AgentsToolsBareName(){ return 0 ; }
 AgentsToolsCommsOwnSideCheck(){ return 0 ; }
-AgentsToolsCommsOwnSettingsApply(){ return 0 ; }
+AgentsToolsCommsSide(){ return 0 ; }
 ## The fake curl records the method, the path and the body file of each call, then answers the
 ## status and body the rig set for that leg, the way the real one does under `-w '\n%{http_code}'`.
 curl(){

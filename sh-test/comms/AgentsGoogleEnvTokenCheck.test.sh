@@ -7,7 +7,7 @@ set -u
 ## The include's own dispatcher references $1 at the top level; the resolver under test is a
 ## plain function, so the unbound-reference guard is off while it is sourced.
 set +u
-rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include"
+rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.decl.include"
 [ -f "$rigInc" ] || { echo "⛔ ERROR: no $rigInc" >&2 ; exit 1 ; }
 
 pass=0 fail=0
@@ -32,7 +32,7 @@ DistroAgentsTools(){
 }
 ## The scope is read through the setting reader (AgentsToolsConfigOption), the same answers as above.
 AgentsToolsConfigOption(){ DistroAgentsTools --agents-config-option "$@" ; }
-AgentsToolsAssertBareName(){ return 0 ; }
+AgentsToolsBareName(){ return 0 ; }
 AgentsToolsCommsOwnSideCheck(){ return 0 ; }
 
 . "$rigInc"
@@ -42,7 +42,7 @@ GOOGLE_CLIENT_ID="env-client-id"
 GOOGLE_CLIENT_SECRET="env-client-secret"
 GOOGLE_REFRESH_TOKEN="env-refresh-token"
 googleClientId="" googleClientSecret="" googleRefreshToken=""
-AgentsToolsGoogleResolveMember google-whoami routine-envtest
+AgentsToolsMemberCommsGoogle google-whoami routine-envtest
 check "GOOGLE_CLIENT_ID comes from the environment, before any scope" "$googleClientId" "env-client-id"
 check "GOOGLE_CLIENT_SECRET comes from the environment, before any scope" "$googleClientSecret" "env-client-secret"
 check "GOOGLE_REFRESH_TOKEN comes from the environment, before any scope" "$googleRefreshToken" "env-refresh-token"
@@ -51,7 +51,7 @@ check "GOOGLE_REFRESH_TOKEN comes from the environment, before any scope" "$goog
 unset GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_REFRESH_TOKEN
 scopeMode="on"
 googleClientId="" googleClientSecret="" googleRefreshToken=""
-AgentsToolsGoogleResolveMember google-whoami routine-envtest
+AgentsToolsMemberCommsGoogle google-whoami routine-envtest
 check "with no environment key the scope is asked for GOOGLE_CLIENT_ID" "$googleClientId" "scope-client-id"
 check "with no environment key the scope is asked for GOOGLE_CLIENT_SECRET" "$googleClientSecret" "scope-client-secret"
 check "with no environment key the scope is asked for GOOGLE_REFRESH_TOKEN" "$googleRefreshToken" "scope-refresh-token"

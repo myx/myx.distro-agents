@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the `<type>-*`/`<type>-?`/`all-present-members` roster tokens of the routine spawner
-## (sh-lib/spawn/AgentsTools.SpawnRoutine.include), run rather than read: the members a type wildcard names, the
+## (sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include), run rather than read: the members a type wildcard names, the
 ## attendance a `.basic.md` states, the members present, the entries a value expands to, and the executors and invitees
 ## rosters built over them. Offline: a rig member directory stands for the team; nothing reaches Slack.
 set -u
@@ -42,7 +42,7 @@ rigMember keeper-myx
 rigMember keeper-far present
 rigMember partner-nrt
 
-. "$rigHere/spawn/AgentsTools.SpawnRoutine.include"
+. "$rigHere/spawn/AgentsTools.SpawnRoutine.decl.include"
 
 echo "-- the members a type wildcard names --"
 rigAssert "magic-* names the magic members, the team excepted" "$( AgentsToolsSpawnRoutineTypeMembers magic | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "magic-coordinator magic-developer"
@@ -50,10 +50,10 @@ rigAssert "keeper-* names the keepers" "$( AgentsToolsSpawnRoutineTypeMembers ke
 rigAssert "a type no member carries names nobody" "$( AgentsToolsSpawnRoutineTypeMembers client )" ""
 
 echo "-- attendance --"
-rigAssert "a magic-* member that says nothing is present" "$( AgentsToolsTeamMemberPresent magic-coordinator && echo present || echo invited )" present
-rigAssert "attendance: invited reads invited" "$( AgentsToolsTeamMemberPresent magic-developer && echo present || echo invited )" invited
-rigAssert "a non-magic member that says nothing is invited" "$( AgentsToolsTeamMemberPresent keeper-myx && echo present || echo invited )" invited
-rigAssert "attendance: present reads present" "$( AgentsToolsTeamMemberPresent keeper-far && echo present || echo invited )" present
+rigAssert "a magic-* member that says nothing is present" "$( AgentsToolsSpawnRoutineTeamMemberPresent magic-coordinator && echo present || echo invited )" present
+rigAssert "attendance: invited reads invited" "$( AgentsToolsSpawnRoutineTeamMemberPresent magic-developer && echo present || echo invited )" invited
+rigAssert "a non-magic member that says nothing is invited" "$( AgentsToolsSpawnRoutineTeamMemberPresent keeper-myx && echo present || echo invited )" invited
+rigAssert "attendance: present reads present" "$( AgentsToolsSpawnRoutineTeamMemberPresent keeper-far && echo present || echo invited )" present
 rigAssert "the members present are the present ones, the team excepted" "$( AgentsToolsSpawnRoutinePresentMembers | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//' )" "keeper-far magic-coordinator"
 
 echo "-- the entries a value expands to --"

@@ -9,7 +9,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigDef="$rigHere/session/AgentsTools.InputScanDef.include"
+rigDef="$rigHere/session/AgentsTools.InputScanDef.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -34,7 +34,7 @@ rigRun(){
 		set -u
 		: > "$COUNT_FILE"
 		DistroAgentsTools(){ printf x >> "$COUNT_FILE" ; printf "report for: %s\n" "$*" ; }
-		AgentsToolsRoutineKeyLines(){ :; }
+		AgentsToolsRoutineRequirementsKeyLines(){ :; }
 		. "'"$rigDef"'"
 		AgentsToolsInputScanDefRun "work-duty" "magic-developer" "sess-1" "" "'"$rigTmp"'/out.1" > /dev/null 2>&1
 		AgentsToolsInputScanDefRun "work-duty" "magic-developer" "sess-1" "" "'"$rigTmp"'/out.2" > /dev/null 2>&1

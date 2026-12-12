@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on MDAT_SCAN_TRACE, the seconds each section of the work-duty scan took (sh-lib/member/AgentsTools.InternOpWorkDuty.include,
-## AgentsWaitProbeScan). A slow scan names its slow part: the scan says one line per section on its stderr, and a Wait that runs it says them on its own.
+## Behavioural check on MDAT_SCAN_TRACE, the seconds each section of the work-duty scan took (sh-lib/member/AgentsTools.InternOpWorkDuty.exec.include,
+## AgentsToolsMemberWaitChatProbeScan). A slow scan names its slow part: the scan says one line per section on its stderr, and a Wait that runs it says them on its own.
 ## Held: with MDAT_SCAN_TRACE=1 the scan's stderr holds a `scan-trace: <section> <n>s` line for each section, in the order the report has them, the
 ## report is the same as without; with it unset nothing is said.
 ## Offline: a Slack-shaped fake curl logs and answers any call; every tree is this rig's own; the collect window of the scan is one second.

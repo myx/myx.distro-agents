@@ -6,7 +6,7 @@
 ## Held:
 ##   1. A RETURN THAT RESUMES A HARNESS SESSION FROM ITS KEPT CONTEXT. The resume is recorded on its item by the
 ##      tooling, which leaves `set -e` behind in the shell that calls it: each such record is made in a subshell of
-##      its own (AgentsToolsSpawnProxyHarnessResumeRun, AgentsTools.HarnessResume.include), so the supervising shell
+##      its own (AgentsToolsSpawnProxyHarnessResumeRun, AgentsTools.HarnessResume.decl.include), so the supervising shell
 ##      goes on. When the resumed run ends, with status 0 or with any other, its record is closed with that status,
 ##      its item enters review, and the finish flag is put on its start post.
 ##   2. A SIGNAL TO THE SHELL OF A RUN THAT DOES NOT WAIT. A hangup, an interrupt and a polite end sent to the shell
@@ -266,7 +266,7 @@ rigRunStarted(){ ## scenario, launch
 
 echo "-- 1. a return that resumes a harness session from its kept context: its supervising shell goes on to the close --"
 ## One item in running whose member is started again from a kept context, as the return of a review starts it
-## (AgentsReviewRestart): the proxy's own run that does not wait, on the item itself.
+## (AgentsToolsReviewFlowReviewRestart): the proxy's own run that does not wait, on the item itself.
 rigResume(){ ## scenario, the status the resumed run ends with
 	rigDir="$rigTmp/$1"
 	rigItem="dispatch-20261013T0900Z-rig$1"

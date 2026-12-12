@@ -118,7 +118,7 @@ rigAssert "the proxy launches a plain spawn: the console stand-in is accepted" \
 rigAssert "and the task text the check sends on stdin reached the console's brief" \
 	"$( grep -c -F 'RIG-TASK-TEXT' "$rigScenario/brief" 2> /dev/null )" 1
 rigAssert "the routine fixture's own frontmatter reads back through the package's key reader" \
-	"$( ( . "$rigPackage/sh-lib/routine/AgentsTools.RoutineRequirements.include" 2> /dev/null ; AgentsToolsRoutineKeyOwn "$rigSkills/magic-team/magic-team.rig-ctl.routine.md" requires-session-kind ) 2> /dev/null )" \
+	"$( ( . "$rigPackage/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include" 2> /dev/null ; AgentsToolsRoutineRequirements "$rigSkills/magic-team/magic-team.rig-ctl.routine.md" requires-session-kind ) 2> /dev/null )" \
 	coworking
 
 if [ "$rigFail" -ne 0 ] && [ "$rigPass" -lt 3 ] ; then

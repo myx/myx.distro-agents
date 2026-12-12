@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ReviewShutdown.exec.include -- Dismisses every live spawn; without --execute (agentsReviewExecute) it only prints the plan.
+## Sourced by the shutdown branch of AgentsToolsReviewFlowReviewOp, inside a function, with: sending member
+
+local sdBy="$1" sdRecord sdSpawn sdItem sdWhy sdSent=0 sdSeen=0 sdRecords=()
+type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+sdRecords=( $( AgentsToolsStartedRecords 2> /dev/null ) )
+if [ -z "${agentsReviewExecute:-}" ] ; then
+	for sdRecord in ${sdRecords[@]+"${sdRecords[@]}"} ; do
+		[ -f "$sdRecord" ] || continue
+		AgentsToolsReviewFlowReviewChildLive "$sdRecord" > /dev/null || continue
+		sdSpawn="${sdRecord##*/}" ; sdSpawn="${sdSpawn%.spawn.md}"
+		sdSeen=$(( sdSeen + 1 ))
+		printf 'SHUTDOWN-PLAN: spawn %s: would be ended\n' "$sdSpawn"
+	done
+	printf 'SHUTDOWN-PLAN: %s live spawn(s) would be ended, and none was. Pass --execute to end them all now.\n' "$sdSeen"
+	return 0
+fi
+for sdRecord in ${sdRecords[@]+"${sdRecords[@]}"} ; do
+	[ -f "$sdRecord" ] || continue
+	sdWhy="$( AgentsToolsReviewFlowReviewChildLive "$sdRecord" )" || continue
+	sdSpawn="${sdRecord##*/}" ; sdSpawn="${sdSpawn%.spawn.md}"
+	sdSeen=$(( sdSeen + 1 ))
+	type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+	if AgentsToolsRunDismiss "$sdSpawn" "$sdBy (the shutdown)" > /dev/null ; then
+		sdSent=$(( sdSent + 1 )) ; sdWhy="dismissed by the tooling"
+	else
+		sdWhy="not dismissed: its mark could not be kept"
+	fi
+	printf 'SHUTDOWN: spawn %s: %s\n' "$sdSpawn" "$sdWhy"
+	sdItem="$( AgentsToolsReviewFlowReviewItemOfSession "$sdSpawn" )" || continue
+	AgentsToolsReviewFlowReviewRecord "$sdBy" "$sdItem" dismissed "shutdown: $sdWhy" ENDING "$sdSpawn"
+done
+printf 'SHUTDOWN: %s of %s live spawn(s) dismissed\n' "$sdSent" "$sdSeen"
+return 0

@@ -24,15 +24,15 @@
 ## Its sibling, AgentsHarnessHandbackRecheckCheck, is the second witness of rows 1 and 2.
 ## Offline: a rig workspace, a Slack-shaped fake curl first on PATH, a skillset and a spawn
 ## record of this rig's own; nothing is posted and no socket is opened.
-## Guards: sh-lib/harness/AgentsUniversalHarness.sh sh-lib/harness/AgentsHarnessReports.include sh-lib/harness/AgentsHarnessAsk.include
+## Guards: sh-lib/harness/AgentsUniversalHarness.sh sh-lib/harness/AgentsHarnessReports.decl.include sh-lib/harness/AgentsHarnessAsk.decl.include
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigHarness="$rigPackage/sh-lib/harness/AgentsUniversalHarness.sh"
-rigReports="$rigPackage/sh-lib/harness/AgentsHarnessReports.include"
-rigAsk="$rigPackage/sh-lib/harness/AgentsHarnessAsk.include"
+rigReports="$rigPackage/sh-lib/harness/AgentsHarnessReports.decl.include"
+rigAsk="$rigPackage/sh-lib/harness/AgentsHarnessAsk.decl.include"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigTest="$rigPackage/sh-test"
 rigMember="rig-helper"
@@ -169,11 +169,11 @@ cat > "$rigFillScript" <<'RIGFILL'
 ## where the caller asks for it, and the composer first on PATH. Prints "<status> <bodybytes>".
 set -u
 harnessScratch="$RIG_FILL_DIR"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" || exit 9
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.decl.include" || exit 9
 [ -z "${RIG_FILL_STUB:-}" ] || eval "$RIG_FILL_STUB"
 [ -z "${RIG_FILL_AWK:-}" ] || PATH="$RIG_FILL_AWK:/usr/bin:/bin"
 rm -f "$RIG_FILL_DIR/report-post.err"
-ASKP_F_outcome='rig outcome' AgentsHarnessFormalBody "Skeleton/SubagentHandback" \
+ASKP_F_outcome='rig outcome' AgentsHarnessReports "Skeleton/SubagentHandback" \
 	> "$RIG_FILL_DIR/body.out" 2> "$RIG_FILL_DIR/fill.err"
 printf '%s %s' "$?" "$( wc -c < "$RIG_FILL_DIR/body.out" | tr -d ' ' )"
 RIGFILL

@@ -10,7 +10,7 @@
 ## and it reads the rows the console's list reads. Scheduling is a convention (a routine's runs-at and runs-after, a few settings) and this the
 ## interpreter of it, not a tool family.
 ##
-## From DistroAgentsTools.fn.sh: --shutdown-runs, --spawn-prompt, --spawn-session (sh-lib/harness/AgentsContext.FrontTable.include).
+## From DistroAgentsTools.fn.sh: --shutdown-runs, --spawn-prompt, --spawn-session (sh-lib/harness/AgentsContext.FrontTable.decl.include).
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -35,44 +35,44 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.exec.include.
 DistroAgentsDispatcherMoved(){
 	local MDSC_CMD='DistroAgentsDispatcher' frontDone="" frontRc=0
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
 		--shutdown-runs)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.exec.include"
 			return $?
 		;;
 
 		--spawn-prompt)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicCoordinatorState.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicCoordinatorState.exec.include"
 			return $?
 		;;
 
 		--spawn-session)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSession.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSession.exec.include"
 			return $?
 		;;
 
 		## The plain agent (team-design item 14): one dispatch to a model with no member loaded, its answer the result of the call.
 		--spawn-plain-agent)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.OpSpawnPlainAgent.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.OpSpawnPlainAgent.exec.include"
 			return $?
 		;;
 
 		## The duty dispatch (team-design S207): one call sends it and tracks its reply.
 		--send-duty-dispatch)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OpSendDutyDispatch.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OpSendDutyDispatch.exec.include"
 			return $?
 		;;
 
 		## The count of duty dispatches sent and answered, per day, dispatcher and member.
 		--duty-dispatch-count)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OpDutyDispatchCount.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OpDutyDispatchCount.exec.include"
 			return $?
 		;;
 
@@ -94,14 +94,14 @@ DistroAgentsDispatcherMoved(){
 DistroAgentsDispatcher(){
 	local MDSC_CMD='DistroAgentsDispatcher'
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 	fi
 	## F1.4: a name that came here from DistroAgentsTools.fn.sh runs its operation in the function below.
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	if AgentsToolsFrontKnows DistroAgentsDispatcher "$@" ; then
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	if AgentsContextFrontTable DistroAgentsDispatcher "$@" ; then
 		DistroAgentsDispatcherMoved "$@"
 		return $?
 	fi
@@ -109,24 +109,24 @@ DistroAgentsDispatcher(){
 	## starts from), --help-syntax the syntax line of every operation of this file, --help the manual.
 	case "${1:-}" in
 		''|--help|--help-syntax)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsDispatcher.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsDispatcher.exec.include"
 			return $?
 		;;
 	esac
 	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
-	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
+	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)
 			local commonRc=0
-			type AgentsToolsCommonRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-			AgentsToolsCommonRun DistroAgentsDispatcher DistroAgentsDispatcher.fn.sh "$@" || commonRc=$?
+			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+			AgentsToolsCommonOptionsCommonRun DistroAgentsDispatcher DistroAgentsDispatcher.fn.sh "$@" || commonRc=$?
 			return "$commonRc"
 		;;
 	esac
 	## The skillset root, resolved here for this call. NOT exported: a child resolves its own at its own entry,
 	## so no process carries another's member folder.
-	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
-	AgentsToolsSkillsetRootInto MDAT_SKILLSET_ROOT "${MMDAPP:-}"
+	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
+	AgentsToolsMemberWorkspaceRoot MDAT_SKILLSET_ROOT "${MMDAPP:-}"
 	case "$1" in
 
 		## The sessions of this workspace with their runs, the rows --manager-session-list prints; those not finished
@@ -135,7 +135,7 @@ DistroAgentsDispatcher(){
 		--all-sessions|--active-sessions|--waiting-sessions)
 			local sessionsOp="$1"
 			shift
-			type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
+			type AgentsToolsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.decl.include"
 			AgentsToolsDispatcherSessions "$sessionsOp" "$@"
 			return $?
 		;;
@@ -144,8 +144,8 @@ DistroAgentsDispatcher(){
 		--camunda-diagram-sync-stale)
 			local camundaOp="$1"
 			shift
-			type AgentsToolsCamundaDiagramSyncStale > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			AgentsToolsCamundaDiagramSyncStale "$camundaOp" "$@"
+			type AgentsToolsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.decl.include"
+			AgentsToolsDispatcherCamundaDiagramSyncStale "$camundaOp" "$@"
 			return $?
 		;;
 
@@ -153,7 +153,7 @@ DistroAgentsDispatcher(){
 		--session-record)
 			local recordOp="$1"
 			shift
-			type AgentsToolsDispatcherRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
+			type AgentsToolsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.decl.include"
 			AgentsToolsDispatcherRecord "$recordOp" "$@"
 			return $?
 		;;
@@ -163,7 +163,7 @@ DistroAgentsDispatcher(){
 		--routine-completed)
 			local completedOp="$1"
 			shift
-			type AgentsToolsDispatcherCompleted > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
+			type AgentsToolsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.decl.include"
 			AgentsToolsDispatcherCompleted "$completedOp" "$@"
 			return $?
 		;;
@@ -173,15 +173,15 @@ DistroAgentsDispatcher(){
 		--current-flags)
 			local flagsOp="$1"
 			shift
-			type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
-			AgentsToolsScheduleCurrentFlags "$flagsOp" "$@"
+			type AgentsToolsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.decl.include"
+			type AgentsToolsScheduleFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
+			AgentsToolsScheduleFlagsCurrentFlags "$flagsOp" "$@"
 			return $?
 		;;
 
 		## An override of a flag: [--no] <flag> [<ttl>], the flag emergency (with a TTL), overtime, holidays (with a TTL, or until cleared) or learning.
 		--override-flag)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.OpOverrideFlag.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.OpOverrideFlag.exec.include"
 			return $?
 		;;
 
@@ -189,14 +189,14 @@ DistroAgentsDispatcher(){
 		## given the chance to end itself, the console kill taking only what did not go, and the schedule thread last. One line for each session; a
 		## session that could not be ended is a WARNING, and the answer is 1. Run at the console, which is the only caller the list and the kill admit.
 		--stop-sessions)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.OpStopSessions.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.OpStopSessions.exec.include"
 			return $?
 		;;
 
 		## The cleanup of the failed sessions of this workspace: each closed with the console kill, which reads it as finished from then on.
 		## It reads every session, since a failed one is ended and the active list no longer carries it.
 		--close-failed-sessions)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.OpCloseFailedSessions.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.OpCloseFailedSessions.exec.include"
 			return $?
 		;;
 
@@ -205,8 +205,8 @@ DistroAgentsDispatcher(){
 		--set-country|--set-timezone|--set-worktime|--set-weekend)
 			local setOp="$1"
 			shift
-			type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			type AgentsToolsScheduleSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleSet.include"
+			type AgentsToolsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.decl.include"
+			type AgentsToolsScheduleSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleSet.decl.include"
 			AgentsToolsScheduleSet "$setOp" "$@"
 			return $?
 		;;
@@ -216,8 +216,8 @@ DistroAgentsDispatcher(){
 		--routine-due)
 			local dueOp="$1"
 			shift
-			type AgentsToolsDispatcherSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			type AgentsToolsScheduleDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleDue.include"
+			type AgentsToolsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.decl.include"
+			type AgentsToolsScheduleDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleDue.decl.include"
 			AgentsToolsScheduleDue "$dueOp" "$@"
 			return $?
 		;;
@@ -227,14 +227,14 @@ DistroAgentsDispatcher(){
 		--rebuild-stats|--stats-check|--run-stats|--run-history|--routine-stats|--token-stats)
 			local statsOp="$1"
 			shift
-			type AgentsToolsStatsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherStats.include"
+			type AgentsToolsDispatcherStats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherStats.decl.include"
 			case "$statsOp" in
-				--rebuild-stats) AgentsToolsStatsRebuild "$statsOp" "$@" ;;
-				--stats-check) AgentsToolsStatsCheck "$statsOp" "$@" ;;
-				--run-stats) AgentsToolsStatsRuns "$statsOp" "$@" ;;
-				--run-history) AgentsToolsStatsHistory "$statsOp" "$@" ;;
-				--routine-stats) AgentsToolsStatsRoutines "$statsOp" "$@" ;;
-				--token-stats) AgentsToolsStatsTokens "$statsOp" "$@" ;;
+				--rebuild-stats) AgentsToolsDispatcherStatsRebuild "$statsOp" "$@" ;;
+				--stats-check) AgentsToolsDispatcherStatsCheck "$statsOp" "$@" ;;
+				--run-stats) AgentsToolsDispatcherStatsRuns "$statsOp" "$@" ;;
+				--run-history) AgentsToolsDispatcherStatsHistory "$statsOp" "$@" ;;
+				--routine-stats) AgentsToolsDispatcherStatsRoutines "$statsOp" "$@" ;;
+				--token-stats) AgentsToolsDispatcherStatsTokens "$statsOp" "$@" ;;
 			esac
 			return $?
 		;;
@@ -258,11 +258,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 		DistroAgentsDispatcher "$@"
 	;;

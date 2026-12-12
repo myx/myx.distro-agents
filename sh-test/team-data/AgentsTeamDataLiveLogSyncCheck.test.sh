@@ -22,7 +22,7 @@ rigMyx="$MDLT_ORIGIN/myx/myx.common/os-myx.common/host/tarball/share/myx.common"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPkg/sh-lib/team-data/AgentsTools.TeamDataCommit.include" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigPkg"
+[ -f "$rigPkg/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigPkg"
 [ -f "$rigMyx/bin/git/cloneSync.Common" ] || rigRefuse "myx.common git/cloneSync is missing: $rigMyx"
 command -v git > /dev/null || rigRefuse "git is not installed"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -90,7 +90,7 @@ rigElsewhere(){ ## path, the text it writes there, append (yes to add a line to 
 	git -C "$rigTmp/away" push -q origin main 2> /dev/null || rigRefuse "could not push elsewhere"
 	git -C "$rigStore" fetch -q origin 2> /dev/null || :
 }
-## A live session appending to the store's own copy of a tracked log, as AgentsTranscriptAppend does.
+## A live session appending to the store's own copy of a tracked log, as AgentsToolsSessionTranscriptAppend does.
 rigLiveAppend(){ ## path, the line it appends
 	mkdir -p "$rigStore/$( dirname "$1" )"
 	printf '%s\n' "$2" >> "$rigStore/$1"
@@ -112,8 +112,8 @@ rigRun(){ ## result file, shell text
 ## The whole-store pull, asked of the store thread as its callers ask it. The call sits in a condition, as every
 ## caller's does, so the `set -e` the function restores is no abort of this rig.
 rigPull(){ ## result name
-	rigRun "$1" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include"
-		if rigSaid="$( AgentsToolsTeamDataRequestAsk sync "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n "s/^TEAM_DATA_GIT_REMOTE=//p" "$MMDAPP/.local/.agents/magic-team.agent.env" )" main )" ; then rigRc=0 ; else rigRc=$? ; fi
+	rigRun "$1" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.decl.include"
+		if rigSaid="$( AgentsToolsTeamDataThreadRequestAsk sync "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n "s/^TEAM_DATA_GIT_REMOTE=//p" "$MMDAPP/.local/.agents/magic-team.agent.env" )" main )" ; then rigRc=0 ; else rigRc=$? ; fi
 		printf "PULL-RC=%s\n" "$rigRc"
 		printf "PULL-OUT=%s\n" "$rigSaid"
 		exit 0'

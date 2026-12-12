@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check of the kept keys of the open records (AgentsToolsPendingKeys, sh-lib/questions/AgentsTools.PendingPaths.include), the
+## Behavioural check of the kept keys of the open records (AgentsToolsPendingPathsKeys, sh-lib/questions/AgentsTools.PendingPaths.decl.include), the
 ## lookup a Wait round makes of every post it reads. A shim first on PATH counts each stat, date, grep and awk it starts. Held:
 ##   1. CONTROL: `ids` names each record holding a wanted line, `has` answers 0 for a held line and 1 for none; the walk asks no stat or date.
 ##   2. A LOOK AT A STORE THAT DID NOT MOVE reads the kept list: one awk, and no stat, date or grep.
@@ -16,8 +16,8 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigLib="$( grep -l '^AgentsToolsPendingKeys()' "$rigPkg"/sh-lib/*/*.include 2> /dev/null )"
-[ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsPendingKeys"
+rigLib="$( grep -l '^AgentsToolsPendingPathsKeys()' "$rigPkg"/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsPendingPathsKeys"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPendingKeysWorkCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -47,7 +47,7 @@ rigLook(){ ## has|ids, line... -- its answer, then `rc=<rc>`; the calls it made 
 	: > "$rigTmp/calls"
 	( cd "$rigTmp/ws" && env PATH="$rigTmp/bin:$PATH" MMDAPP="$rigTmp/ws" bash -c 'trap "" PIPE
 		. "$1" || exit 9
-		shift ; AgentsToolsPendingKeys "$@" ; printf "rc=%s\n" "$?"' rig "$rigLib" "$@" ) 2> "$rigTmp/look.err" | LC_ALL=C tr '\n' ' '
+		shift ; AgentsToolsPendingPathsKeys "$@" ; printf "rc=%s\n" "$?"' rig "$rigLib" "$@" ) 2> "$rigTmp/look.err" | LC_ALL=C tr '\n' ' '
 }
 rigCalls(){ awk '{ callCount[$1]++ ; } END { printf "stat=%d date=%d grep=%d awk=%d", callCount["stat"], callCount["date"], callCount["grep"], callCount["awk"] ; }' "$rigTmp/calls" ; }
 

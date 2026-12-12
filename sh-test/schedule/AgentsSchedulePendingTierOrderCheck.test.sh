@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the queue's tier order (S16 stage 4 item 2, the urgent tier): `sh-lib/schedule/AgentsSchedulePendingOrder.awk`,
-## the program `AgentsToolsScheduleStartPending` ranks its board-pending queue with. It is an awk program with no side effect, so it runs
+## the program `AgentsToolsDispatcherScheduleStartPending` ranks its board-pending queue with. It is an awk program with no side effect, so it runs
 ## here over files of this rig and nothing else runs at all. A row is `<tier> TAB <stamp> TAB <path>`, which the caller sorts as C text.
 ## HELD, each row beside the control that must come out the other way:
 ##   1. THE TWO ENDS THE PROGRAM ALREADY HAS. `mark: emergency` ranks 0 and `mark: urgent` ranks 1, and they differ, so the instrument is

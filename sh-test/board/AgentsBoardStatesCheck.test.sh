@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the board's state folders: every operation that writes the board
-## makes it ready first, by the one function of AgentsTools.BoardStates.include, so no write
+## makes it ready first, by the one function of AgentsTools.BoardStates.decl.include, so no write
 ## fails because a state folder is not there; a read takes a missing folder as an empty
 ## state and makes nothing; a state added to the one list has its folder with no further
 ## code; the step that sets a workspace up makes them all. Temp stores only, in a temp
@@ -14,7 +14,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
-[ -f "$rigHere/board/AgentsTools.BoardStates.include" ] || rigRefuse "the one list is not there: $rigHere/board/AgentsTools.BoardStates.include"
+[ -f "$rigHere/board/AgentsTools.BoardStates.decl.include" ] || rigRefuse "the one list is not there: $rigHere/board/AgentsTools.BoardStates.decl.include"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBoardStatesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -49,9 +49,9 @@ rigOp(){ ## result file, op and its arguments...
 	printf '%s' "$?" > "$rigResult.rc"
 }
 rigStates(){ ## store: the state folders it has, in the order of the one list
-	( . "$rigHere/board/AgentsTools.BoardStates.include" ; for s in $agentsBoardStates ; do [ ! -d "$1/board/$s" ] || printf '%s ' "$s" ; done )
+	( . "$rigHere/board/AgentsTools.BoardStates.decl.include" ; for s in $agentsBoardStates ; do [ ! -d "$1/board/$s" ] || printf '%s ' "$s" ; done )
 }
-rigAll="$( . "$rigHere/board/AgentsTools.BoardStates.include" ; printf '%s ' $agentsBoardStates )"
+rigAll="$( . "$rigHere/board/AgentsTools.BoardStates.decl.include" ; printf '%s ' $agentsBoardStates )"
 rigItem="note-20261014T0101Z-rig.md"
 rigItemsFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh"
 
@@ -129,9 +129,9 @@ rigAssert "none of the reads made a board"                   "$( [ -e "$rigStore
 echo "-- a state added to the one list has its folder with no further code --"
 rigScenario added
 (
-	. "$rigHere/board/AgentsTools.BoardStates.include"
+	. "$rigHere/board/AgentsTools.BoardStates.decl.include"
 	agentsBoardStates="$agentsBoardStates rig-new-state"
-	MDAT_DATA_ROOT="$rigStore" AgentsToolsBoardReady
+	MDAT_DATA_ROOT="$rigStore" AgentsToolsBoardStates
 )
 rigAssert "the new state's folder is made beside the nine"   "$( [ -d "$rigStore/board/rig-new-state" ] && printf yes || printf no ) $( rigStates "$rigStore" )" "yes $rigAll"
 rigAssert "and the function makes folders only, no file"     "$( find "$rigStore" -type f | wc -l | LC_ALL=C tr -d ' ' )" 0

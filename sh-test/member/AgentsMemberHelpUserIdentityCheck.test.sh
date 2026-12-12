@@ -47,7 +47,7 @@ rigAssert "the real member's help is printed, not refused" "$( rigCall '' --memb
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MEMBER HELP USER IDENTITY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a root console with no team member resolved gets a confusing refusal from --member-help" >&2
-	echo "  fix:  repair sh-lib/member/AgentsTools.MemberHelp.include -- never the assertion" >&2
+	echo "  fix:  repair sh-lib/member/AgentsTools.MemberHelp.decl.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'MEMBER_HELP_USER_IDENTITY: OK (%d assertions, offline)\n' "$rigPassCount"

@@ -65,18 +65,18 @@ rigHookRun(){ ## mode, payload, extra env assignments... -- the hook as a client
 	rigHookRc=$?
 }
 rigEnded(){ ## session id -- ended or open, by AgentsToolsGrantsSessionEnded
-	env -i MDAT_WORKSPACE_MODE=team-rig PATH="$rigPath" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1/AgentsTools.Grants.include" && AgentsToolsGrantsSessionEnded "$2" "$3"' rig "$rigHere/grants" "$1" "$rigWs" \
+	env -i MDAT_WORKSPACE_MODE=team-rig PATH="$rigPath" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1/AgentsTools.Grants.decl.include" && AgentsToolsGrantsSessionEnded "$2" "$3"' rig "$rigHere/grants" "$1" "$rigWs" \
 		&& printf ended || printf open
 }
 rigScan(){ ## session id -- what a session grant scan of its store finds for keeper-rig, Read /rig/target
 	env -i MDAT_WORKSPACE_MODE=team-rig PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 		AgentsToolsPermissionEscape(){ printf "%s" "$1" ; }
-		. "$1/AgentsTools.PermissionHolds.include" && AgentsToolsPermissionGrantScan "$2" keeper-rig Read /rig/target hold || printf none' rig "$rigHere/grants" "$rigSessions/$1"
+		. "$1/AgentsTools.PermissionHolds.decl.include" && AgentsToolsPermissionGrantScan "$2" keeper-rig Read /rig/target hold || printf none' rig "$rigHere/grants" "$rigSessions/$1"
 }
 rigRunning(){ ## session id -- listed or absent among the sessions AgentsToolsPendingReplySessionsRunning lists
 	local runningList
 	runningList="$( env -i MDAT_WORKSPACE_MODE=team-rig PATH="$rigPath" HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" \
-		bash -c '. "$1/AgentsTools.PendingReplyCollect.include" && AgentsToolsPendingReplySessionsRunning' rig "$rigHere/questions" 2> /dev/null )"
+		bash -c '. "$1/AgentsTools.PendingReplyCollect.decl.include" && AgentsToolsPendingReplySessionsRunning' rig "$rigHere/questions" 2> /dev/null )"
 	case "$runningList" in
 		*" $1 "*) printf listed ;;
 		*) printf absent ;;

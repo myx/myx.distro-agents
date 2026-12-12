@@ -269,7 +269,7 @@ rigEmoji(){ ## which post
 }
 
 ## The one number a stream of single requests is held to, from the model's own home.
-rigLimit="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PermissionHolds.include ; printf "%s" "${agentsPermissionSingleAsks:-}"' 2>/dev/null )"
+rigLimit="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PermissionHolds.decl.include ; printf "%s" "${agentsPermissionSingleAsks:-}"' 2>/dev/null )"
 rigAssert "the number of single requests the human-owner answers for one session and one task is one number, held in one place" \
 	"$rigLimit:$( grep -c '^agentsPermissionSingleAsks=' "$rigHere"/*/*.include "$rigHere"/*/*.sh 2>/dev/null | awk -F: '{ countSum += $NF ; } END { print countSum + 0 ; }' )" "1:1"
 
@@ -392,7 +392,7 @@ rigRunRecord(){ ## run, optional item the run works
 }
 rigEndRun(){ ## run
 	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID MDAT_DATA_ROOT="$rigScenarioDir/data" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigMember" \
-		bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionStore.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyClose.include ; AgentsSessionRunRecordInto endRecord "$1" && AgentsToolsSpawnProxyWithdrawAsks "$endRecord"' _ "$1" ) > "$rigScenarioDir/end.out" 2> "$rigScenarioDir/end.err" || :
+		bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionStore.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyClose.decl.include ; AgentsToolsSessionStoreSessionRunRecordInto endRecord "$1" && AgentsToolsSpawnProxyWithdrawAsks "$endRecord"' _ "$1" ) > "$rigScenarioDir/end.out" 2> "$rigScenarioDir/end.err" || :
 }
 ## A refusal of the run's own, made by the refusal record's own operation, as a refused call of a later run would make it: prints its id.
 rigRefusedOp(){ ## path

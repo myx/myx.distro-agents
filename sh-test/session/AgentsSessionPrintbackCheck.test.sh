@@ -16,7 +16,7 @@ rigFixtures="$rigPackage/sh-test/check-fixtures"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" "$rigField" "$rigPackage/sh-lib/session/AgentsTools.SessionChat.include" "$rigPackage/sh-lib/comms/AgentsTools.CommsChannel.include" ; do
+for rigFile in "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" "$rigField" "$rigPackage/sh-lib/session/AgentsTools.SessionChat.decl.include" "$rigPackage/sh-lib/comms/AgentsTools.CommsChannel.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
@@ -38,8 +38,8 @@ for rigSibling in myx.distro-system myx.distro-.local ; do
 	rigCopyTree "$MDLT_ORIGIN/myx/$rigSibling" "$rigOrigin/myx/$rigSibling" || rigRefuse "cannot copy the real $rigSibling beside the rig's package"
 done
 rigRigTool="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigRigChannelsInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
-rigRigPrintbackInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
+rigRigChannelsInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
+rigRigPrintbackInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
 cp "$rigFixtures/session-chat.curl.stub.sh" "$rigBin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigBin/curl"
 ## The person at the console, fixed: the same account on every host this check runs on, so a message's `from` is asserted whole instead of the machine's own login name.
@@ -220,7 +220,7 @@ rigS1Chat="$( rigChatFile "$rigS1Ws" "$rigS1Id" )"
 rigAssert "the driver registry carries the root-native printback kind" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelServices | LC_ALL=C tr '\n' ' ' )" "slack email telegram printback "
 rigAssert "printback is a known service of the channel-id abstraction" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelServiceKnown printback && printf yes || printf no )" yes
 rigAssert "printback:<session> splits into the kind and the session it names" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelParse "printback:$rigS1Id" | LC_ALL=C tr '\n' '|' )" "SERVICE=printback|ADDRESS=$rigS1Id|"
-rigAssert "the canonical channel-id of a session's printback channel names the kind" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintbackChannelId "$rigS1Id" 2> /dev/null )" "printback:$rigS1Id"
+rigAssert "the canonical channel-id of a session's printback channel names the kind" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintback "$rigS1Id" 2> /dev/null )" "printback:$rigS1Id"
 rigAssert "and it names that session" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintbackSession "printback:$rigS1Id" 2> /dev/null )" "$rigS1Id"
 rigAssert "a channel declared on the kind resolves to the same channel-id" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; printf 'rig-printback\tprintback\t%s\n' "$rigS1Id" | AgentsToolsCommsChannelOrderDeclares rig-printback )" "printback:$rigS1Id"
 

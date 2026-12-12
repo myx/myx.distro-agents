@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the review wait limit counting from the answer a run was given
-## (AgentsReviewWaitLeft, sh-lib/board/AgentsTools.ReviewFlow.include): a run whose item waits in
+## (AgentsToolsReviewFlowReviewWaitLeft, sh-lib/board/AgentsTools.ReviewFlow.decl.include): a run whose item waits in
 ## review keeps running once an ask of its own session is answered, so it reaches its apply report.
 ## Held:
 ##   1. with no answer the limit counts from the item's entry into review: an item two hours in review is expired.
@@ -17,7 +17,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigFn="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigReview="$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.include"
+rigReview="$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -111,7 +111,7 @@ rigAskOpen(){ ## session id -- the pending id of a question nobody has answered
 	printf '%s\n' "$askId"
 }
 rigLeft(){ ## run id -- what the review limit gives its Wait: `<rc>:<what it printed>`
-	rigRun "$rigTmp/left.$$" bash -c '. "$1" ; . "$2" ; rigOut="$( AgentsReviewWaitLeft "$3" )" ; printf "%s:%s\n" "$?" "$rigOut"' rig "$rigFn" "$rigReview" "$1"
+	rigRun "$rigTmp/left.$$" bash -c '. "$1" ; . "$2" ; rigOut="$( AgentsToolsReviewFlowReviewWaitLeft "$3" )" ; printf "%s:%s\n" "$?" "$rigOut"' rig "$rigFn" "$rigReview" "$1"
 	## The tooling's context banner goes to the same stdout: the limit's own line is the one that starts with a status.
 	LC_ALL=C grep -E '^[0-9]+:' "$rigTmp/left.$$" | sed -n '1p'
 }
@@ -126,11 +126,11 @@ rigLeftIs(){ ## the limit's own line -- expired | left | nothing
 }
 ## The kept measure of a session, as the ask store's own reader gives it.
 rigKept(){ ## session id
-	rigRun "$rigTmp/kept.$$" bash -c '. "$1" ; . "$2" ; rigOut="" ; AgentsToolsPendingReplySessionAnswerInto rigOut "$3" ; printf "KEPT:%s\n" "$rigOut"' rig "$rigFn" "$rigPackage/sh-lib/questions/AgentsTools.PendingReplyRecords.include" "$1"
+	rigRun "$rigTmp/kept.$$" bash -c '. "$1" ; . "$2" ; rigOut="" ; AgentsToolsPendingReplyRecordsSessionAnswerInto rigOut "$3" ; printf "KEPT:%s\n" "$rigOut"' rig "$rigFn" "$rigPackage/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include" "$1"
 	sed -n 's/^KEPT://p' "$rigTmp/kept.$$" | sed -n '1p'
 }
 rigSeed(){ ## the seed's own count
-	rigRun "$rigTmp/seed.$$" bash -c '. "$1" ; . "$2" ; AgentsToolsPendingReplyAnswersSeed' rig "$rigFn" "$rigPackage/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
+	rigRun "$rigTmp/seed.$$" bash -c '. "$1" ; . "$2" ; AgentsToolsPendingReplyRecordsAnswersSeed' rig "$rigFn" "$rigPackage/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include"
 	LC_ALL=C grep -E '^[0-9]+$' "$rigTmp/seed.$$" | tail -1
 }
 
@@ -212,7 +212,7 @@ rigAssert "and the limit counts from it, so the run is not released" \
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ REVIEW WAIT ASK ANSWER CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  warn: a run whose ask was answered is still released by the review limit, so it ends mid-apply" >&2
-	echo "  fix:  sh-lib/board/AgentsTools.ReviewFlow.include, AgentsReviewWaitLeft -- never the assertion" >&2
+	echo "  fix:  sh-lib/board/AgentsTools.ReviewFlow.decl.include, AgentsToolsReviewFlowReviewWaitLeft -- never the assertion" >&2
 	exit 1
 fi
 printf 'REVIEW_WAIT_ASK_ANSWER: OK (%d assertions, offline, rig tree only)\n' "$rigPass"

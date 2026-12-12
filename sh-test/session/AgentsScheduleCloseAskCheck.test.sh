@@ -18,7 +18,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyClose.include" ] || rigRefuse "the spawn close's include is not in the package"
+[ -f "$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include" ] || rigRefuse "the spawn close's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleCloseAskCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -46,7 +46,7 @@ rigCall(){ ## -- how many asks the close made
 		MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig \
 		RIG_ASKS="$rigTmp/asks" RIG_RECORD="$rigRecord" ${rigThreadOff:+MDAT_SCHEDULE_THREAD=off} \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include" || exit 90
 			## Stand-ins for every step of the close but its ask.
 			AgentsToolsFrontmatterKey(){ case "$2" in status) printf "spawn-started\n" ;; esac ; }
 			AgentsToolsSpawnProxyParkClear(){ return 0 ; }
@@ -55,11 +55,11 @@ rigCall(){ ## -- how many asks the close made
 			AgentsToolsSpawnProxyChildrenDismiss(){ return 0 ; }
 			AgentsToolsSpawnProxyCloseSandboxOnce(){ return 0 ; }
 			AgentsToolsSpawnProxyRootMarks(){ return 0 ; }
-			AgentsToolsSpawnSandboxReleaseCopies(){ return 0 ; }
+			AgentsToolsSpawnSandboxSweepReleaseCopies(){ return 0 ; }
 			AgentsToolsSessionSeatRelease(){ return 0 ; }
 			## THE INCLUDE COMES FIRST, because the close sources it lazily inside its ask. A stand-in defined before
 			## that load is overwritten by the include own definition, and the row would read zero for that reason alone.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 92
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 92
 			AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$RIG_ASKS" ; return 0 ; }
 			AgentsToolsSpawnProxyCloseSandbox "$RIG_RECORD" ended 0 "rig end" > /dev/null 2>&1
 		' rig > /dev/null 2>&1

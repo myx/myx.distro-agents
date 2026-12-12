@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on every call into the CheckList store family standing in code that loaded its include. The family
-## is modelled in `sh-lib/harness/AgentsHarnessBatch.include`, and a model-path function that calls into it with no
+## is modelled in `sh-lib/harness/AgentsHarnessBatch.decl.include`, and a model-path function that calls into it with no
 ## guarded load of its own runs `command not found` on the runs that reach it with nothing loaded: a tools-off round
 ## skips the nudge gate, so the state-on-disk call a restart leg makes is that run's first touch, and the CheckList
 ## paragraph the fresh leg needs is lost. A rig where the include is reachable cannot see this, so the reading comes
@@ -11,7 +11,7 @@
 ##   3. the control for the other scope: a copy with the nudge gate's load taken out names that one call, alone
 ##   4. a family file defining no function stops the scan instead of reporting a clean tree
 ## Offline: it reads the source tree, and every copy it makes lives in a rig folder its EXIT trap removes.
-## Guards: sh-lib/harness/AgentsHarnessBatch.include sh-lib/harness/AgentsUniversalHarness.sh
+## Guards: sh-lib/harness/AgentsHarnessBatch.decl.include sh-lib/harness/AgentsUniversalHarness.sh
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -19,7 +19,7 @@ rigHere="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigShLib="$rigHere/sh-lib"
 rigScanFile="$rigHere/sh-test/harness/AgentsHarnessBatchIncludeGuardScan.awk"
 rigCutFile="$rigHere/sh-test/harness/AgentsHarnessBatchIncludeGuardCut.awk"
-rigFamily="$rigShLib/harness/AgentsHarnessBatch.include"
+rigFamily="$rigShLib/harness/AgentsHarnessBatch.decl.include"
 rigHarness="$rigShLib/harness/AgentsUniversalHarness.sh"
 rigRefuse(){ ## why -- a rig that could not reach its subject never reaches a PASS line, which reads like a result
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -70,7 +70,7 @@ rigRows(){ ## scan output, a row's first word -- its rows, each as `file scope c
 rigCutAbove(){ ## file, a substring of the line that load serves, a folder for the copy -- the copy's path
 	local cutFrom="$1" cutMarker="$2" cutDir="$3" cutTo="$3/$( basename "$1" )"
 	mkdir -p "$cutDir" || return 1
-	LC_ALL=C awk -v markerText="$cutMarker" -v loadName="AgentsHarnessBatch.include" -v reachLines=3 -f "$rigCutFile" "$cutFrom" > "$cutTo" || return 1
+	LC_ALL=C awk -v markerText="$cutMarker" -v loadName="AgentsHarnessBatch.decl.include" -v reachLines=3 -f "$rigCutFile" "$cutFrom" > "$cutTo" || return 1
 	bash -n "$cutTo" || return 1
 	printf '%s' "$cutTo"
 }
@@ -88,7 +88,7 @@ rigScanWith(){ ## a copy of one file -- the scan over the tree with that one fil
 		$( LC_ALL=C awk -v swap="$1" '$0 == swap { next ; } { print ; }' "$rigTmp/subject.list" ) "$1" 2>&1
 }
 rigLoadCount(){ ## file -- how many guarded loads of the family it holds
-	LC_ALL=C grep -c 'AgentsHarnessBatch.include' "$1" || :
+	LC_ALL=C grep -c 'AgentsHarnessBatch.decl.include' "$1" || :
 }
 
 echo "-- 1. every call into the family stands in code that loaded its include --"
@@ -100,21 +100,21 @@ rigAssert "so no call is named"                            "$( rigRows "$rigLive
 rigAssert "the scan itself exits clean"                    "$rigLiveRc" 0
 
 echo "-- 2. the control: with the state-on-disk load taken out, that one call is named --"
-rigStateCopy="$( rigCutControl "the state-on-disk load" "$rigHarness" 'if AgentsHarnessCheckListPlace 2> /dev/null && [ -s "$harnessCheckListFolder/' "$rigTmp/cut-state" )" || rigStateCopy=""
+rigStateCopy="$( rigCutControl "the state-on-disk load" "$rigHarness" 'if AgentsHarnessBatch 2> /dev/null && [ -s "$harnessCheckListFolder/' "$rigTmp/cut-state" )" || rigStateCopy=""
 if [ -n "$rigStateCopy" ] ; then
 	rigAssert "the copy lost exactly that one load"            "$( rigLoadCount "$rigStateCopy" )" "$(( $( rigLoadCount "$rigHarness" ) - 1 ))"
 	rigStateScan="$( rigScanWith "$rigStateCopy" )"
 	rigAssert "one call is named, and no other"                "$( rigField "$rigStateScan" violations )" 1
-	rigAssert "it is the state-on-disk call into the family"   "$( rigRows "$rigStateScan" violation )" "AgentsUniversalHarness.sh AgentsHarnessStateOnDiskText AgentsHarnessCheckListPlace"
+	rigAssert "it is the state-on-disk call into the family"   "$( rigRows "$rigStateScan" violation )" "AgentsUniversalHarness.sh AgentsHarnessStateOnDiskText AgentsHarnessBatch"
 fi
 
 echo "-- 3. the control for the other scope: with the nudge gate's load taken out, that one call is named --"
-rigNudgeCopy="$( rigCutControl "the nudge gate's load" "$rigHarness" 'if AgentsHarnessCheckListPlace && [ -f "$harnessCheckListFolder/' "$rigTmp/cut-nudge" )" || rigNudgeCopy=""
+rigNudgeCopy="$( rigCutControl "the nudge gate's load" "$rigHarness" 'if AgentsHarnessBatch && [ -f "$harnessCheckListFolder/' "$rigTmp/cut-nudge" )" || rigNudgeCopy=""
 if [ -n "$rigNudgeCopy" ] ; then
 	rigAssert "the copy lost exactly that one load"            "$( rigLoadCount "$rigNudgeCopy" )" "$(( $( rigLoadCount "$rigHarness" ) - 1 ))"
 	rigNudgeScan="$( rigScanWith "$rigNudgeCopy" )"
 	rigAssert "one call is named, and no other"                "$( rigField "$rigNudgeScan" violations )" 1
-	rigAssert "it is the nudge gate's call into the family"    "$( rigRows "$rigNudgeScan" violation )" "AgentsUniversalHarness.sh file AgentsHarnessCheckListPlace"
+	rigAssert "it is the nudge gate's call into the family"    "$( rigRows "$rigNudgeScan" violation )" "AgentsUniversalHarness.sh file AgentsHarnessBatch"
 fi
 
 echo "-- 4. a family defining no function stops the scan --"

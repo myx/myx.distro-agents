@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check that a pending handback addressed to the duty is a ready input. The work-duty scan lists the review items addressed to the member's duty
 ## (`review-by: <member>.work-duty.routine`) under `## Handbacks ready for the duty`, with `# ready: <N>`, and a Wait on `scan:work-duty` returns at once while a
-## ready one is left: the duty takes its ready inputs, and a Wait that finds the report as it last gave it still returns where one stands (AgentsWaitProbeScan).
+## ready one is left: the duty takes its ready inputs, and a Wait that finds the report as it last gave it still returns where one stands (AgentsToolsMemberWaitChatProbeScan).
 ## Held, in steps through the real Wait and the real scan:
 ##   1. the first wait reads the report: RECEIVED, with no ready handback in it (`# ready: 0`)
 ##   2. read again, nothing changed: TIMEOUT (the control: a wait on an unchanged report must be able to idle)
@@ -86,7 +86,7 @@ rigReportOf(){ ## result name -- the scan report a wait returned: the lines insi
 }
 rigViewOfReport(){ ## report file -- its view, with the run's spawn id named, as a wait compares it
 	( export MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source"
-		. "$rigW/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
+		. "$rigW/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
 		AgentsToolsInputScanReportView "$1" "$rigRun" ) 2> /dev/null
 }
 rigDiffReports(){ ## first result name, second result name -- the lines of the second report's view that the first lacks, and the lines gone, as a failure names them
@@ -158,7 +158,7 @@ echo "-- 8. the render of the spawned sessions that a scan prints is kept for ea
 ## report at the next look, and a wait on it would return on lines it had only lost. The order is fixed here, not left to the hour the housekeeping runs at: the copy of the
 ## agents view goes stale, the live form is asked, its refresh is waited for, and the agents view is asked again.
 rigRenderCall(){ ## function, arguments -- one call of the render, as a pass of the tooling makes it, in the rig's own workspace
-	( cd "$rigW" && env -i HOME="$rigH" PATH="$PATH" MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" ; "$@"' rig-render "$@" ) 2> /dev/null < /dev/null
+	( cd "$rigW" && env -i HOME="$rigH" PATH="$PATH" MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" ; "$@"' rig-render "$@" ) 2> /dev/null < /dev/null
 }
 rm -f "$rigW/.local/agents"/spawned-sessions.render.agents.* 2> /dev/null
 rigRenderCall AgentsToolsRegistryRenderSpawnedSessions agents > /dev/null

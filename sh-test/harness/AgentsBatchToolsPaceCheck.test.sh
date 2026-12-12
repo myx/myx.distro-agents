@@ -15,10 +15,10 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigBatchLib="$rigPkg/sh-lib/harness/AgentsTools.BatchTools.include"
-rigContextLib="$rigPkg/sh-lib/harness/AgentsHarnessContext.include"
+rigBatchLib="$rigPkg/sh-lib/harness/AgentsTools.BatchTools.decl.include"
+rigContextLib="$rigPkg/sh-lib/harness/AgentsHarnessContext.decl.include"
 [ -f "$rigBatchLib" ] && [ -f "$rigContextLib" ] || rigRefuse "the batch engine or the context include is not at MDLT_ORIGIN: $MDLT_ORIGIN"
-[ -f "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the pace reader is not at MDLT_ORIGIN"
+[ -f "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the pace reader is not at MDLT_ORIGIN"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBatchToolsPaceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -37,9 +37,9 @@ mkdir -p "$rigWs/.local/agents/spawned/rig-run" "$rigWs/.local/agents/schedule" 
 export MMDAPP="$rigWs" MDAT_TOOL_PACE_CACHE_SECONDS=0 MDAT_TOOL_PACE_WINDOW_SECONDS=300
 cd "$rigWs" || exit 1
 set -- check
-. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
-. "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1 || rigRefuse "the pace reader would not load"
-rigPace(){ AgentsToolsSchedulePaceText ; }
+. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
+. "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1 || rigRefuse "the pace reader would not load"
+rigPace(){ AgentsToolsScheduleFlagsPaceText ; }
 
 ## The live shape of a run: a spawn record saying it started, and the run's one context file.
 printf -- '---\nspawn-id: rig-run\nsession-id: rig-run\nowner: magic-developer\nstatus: spawn-started\n---\n' > "$rigWs/.local/agents/spawned/rig-run/rig-run.spawn.md"
@@ -66,7 +66,7 @@ rigBatchCalls(){ ## how many calls, the calls list -- the record meta the batch 
 		harnessAgent=magic-developer ; harnessOff='' ; harnessBad='' ; harnessWarn='' ; harnessTool='' ; harnessValue='' ; harnessDim='' harnessTitleActive=''
 		harnessPlaceOnly='' ; harnessToolOnly='' ; harnessToolRunMs=""
 		mkdir -p "$harnessScratch" || exit 1
-		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1
 		. "$rigContextLib" || exit 1
 		. "$rigBatchLib" || exit 1
 		rigSleepServes(){ return 0 ; }
@@ -81,7 +81,7 @@ rigBatchCalls(){ ## how many calls, the calls list -- the record meta the batch 
 			printf 'rig call %s\n' "$3"
 		}
 		agentsTranscriptT0=$(( $( date +%s )000 - 6000 ))
-		rigOut="$( AgentsToolsBatchRun rigSleepCall rigSleepServes "{\"mode\":\"sequence-all-through\",\"calls\":[$2]}" )"
+		rigOut="$( AgentsToolsBatchToolsRun rigSleepCall rigSleepServes "{\"mode\":\"sequence-all-through\",\"calls\":[$2]}" )"
 		case "$rigOut" in *"BATCH-RESULT: sequence-all-through $1/$1"*) ;; *) printf 'RIG-BATCH-FAILED: %s\n' "$rigOut" ; exit 1 ;; esac
 		AgentsHarnessContextToolMeta BatchTools call-1 "$rigOut" ""
 	) || exit 1
@@ -116,7 +116,7 @@ rigAssert "the call's tooling time is its 4 s span less the 3 s it ran, so under
 rigAssert "control: the same 4 s span with nothing kept reads its whole span or more: $( printf '%s' "$rigWholeValues" )" \
 	"$( printf '%s\n' "$rigWholeValues" | awk '{ print ( $1 >= 3000 ) ? "whole" : "off:" $1 ; }' )" whole
 rigAssert "the harness call body keeps what its call ran where the engine reads it" \
-	"$( grep -c -F '${2%.args}.ran' "$rigPkg/sh-lib/harness/AgentsHarnessBatchTools.include" 2> /dev/null || : )" 1
+	"$( grep -c -F '${2%.args}.ran' "$rigPkg/sh-lib/harness/AgentsHarnessBatchTools.decl.include" 2> /dev/null || : )" 1
 
 echo "-- 2. the same three values, made as calls on their own, read exactly as the batch does --"
 : > "$rigWs/.local/agents/spawned/rig-run/context.jsonl"

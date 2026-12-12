@@ -11,7 +11,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/comms/AgentsTools.CommsChannel.include" ] || rigRefuse "the channel abstraction is not at the origin this workspace resolves"
+[ -f "$rigHere/comms/AgentsTools.CommsChannel.decl.include" ] || rigRefuse "the channel abstraction is not at the origin this workspace resolves"
 
 rigPassCount=0
 rigFailCount=0
@@ -23,7 +23,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-. "$rigHere/comms/AgentsTools.CommsChannel.include"
+. "$rigHere/comms/AgentsTools.CommsChannel.decl.include"
 
 echo "-- the drivers, in preference order --"
 rigAssert "slack, email, telegram and printback are the drivers" "$( AgentsToolsCommsChannelServices | tr '\n' ' ' )" "slack email telegram printback "
@@ -38,11 +38,11 @@ rigAssert "printback is the fourth preference" "$( AgentsToolsCommsChannelServic
 rigAssert "a word that is no service has no rank" "$( AgentsToolsCommsChannelServiceRank sms )" ""
 
 echo "-- the Slack driver's name-to-setting map --"
-rigAssert "magic-team maps to its setting" "$( AgentsToolsCommsChannelSlackKey magic-team )" SLACK_CHANNEL_MAGIC_TEAM
-rigAssert "human-owner maps to its setting" "$( AgentsToolsCommsChannelSlackKey human-owner )" SLACK_CHANNEL_HUMAN_OWNER
-rigAssert "event-track maps to its setting" "$( AgentsToolsCommsChannelSlackKey event-track )" SLACK_CHANNEL_EVENT_TRACK
-rigAssert "event-alert maps to its setting" "$( AgentsToolsCommsChannelSlackKey event-alert )" SLACK_CHANNEL_EVENT_ALERT
-rigAssert "a name that is no alias has no key" "$( AgentsToolsCommsChannelSlackKey other-name )" ""
+rigAssert "magic-team maps to its setting" "$( AgentsToolsCommsChannel magic-team )" SLACK_CHANNEL_MAGIC_TEAM
+rigAssert "human-owner maps to its setting" "$( AgentsToolsCommsChannel human-owner )" SLACK_CHANNEL_HUMAN_OWNER
+rigAssert "event-track maps to its setting" "$( AgentsToolsCommsChannel event-track )" SLACK_CHANNEL_EVENT_TRACK
+rigAssert "event-alert maps to its setting" "$( AgentsToolsCommsChannel event-alert )" SLACK_CHANNEL_EVENT_ALERT
+rigAssert "a name that is no alias has no key" "$( AgentsToolsCommsChannel other-name )" ""
 
 echo "-- a channel id splits into service and address --"
 rigAssert "slack with a ts" "$( AgentsToolsCommsChannelParse 'slack:C123:1700000000.000100' | tr '\n' '|' )" "SERVICE=slack|ADDRESS=C123|THREAD_TS=1700000000.000100|"

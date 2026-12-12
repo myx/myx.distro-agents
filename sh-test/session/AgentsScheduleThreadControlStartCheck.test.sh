@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the step of the schedule pass that keeps the control threads (AgentsToolsScheduleThreadControlKeep in
-## sh-lib/schedule/AgentsTools.ScheduleThread.include). The pass starts the control thread of each session that is not finished and has none
-## alive. It uses the one check the main loop makes (AgentsToolsSessionControlCheckWorkspace). So a rig that runs the schedule thread alone
+## sh-lib/schedule/AgentsTools.ScheduleThread.decl.include). The pass starts the control thread of each session that is not finished and has none
+## alive. It uses the one check the main loop makes (AgentsToolsSessionControlStartCheckWorkspace). So a rig that runs the schedule thread alone
 ## never leaves a session unwatched.
 ## The step is called here directly, and its control threads are the real ones. The pass's own call of the step is held by AgentsScheduleControlKeepCheck.
 ## Run rather than read, against a rig workspace built here. The store's owner writes the records. A ps first on PATH lists the rig's own runs.
@@ -25,7 +25,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-[ -f "$rigHere/schedule/AgentsTools.ScheduleThread.include" ] || rigRefuse "the schedule thread's include is not in the package"
+[ -f "$rigHere/schedule/AgentsTools.ScheduleThread.decl.include" ] || rigRefuse "the schedule thread's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -88,7 +88,7 @@ rigKeep(){ ## -- the step, in a process of its own in the rig workspace; rc in r
 	rigRc=0
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
 			AgentsToolsScheduleThreadControlKeep
 		' ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }

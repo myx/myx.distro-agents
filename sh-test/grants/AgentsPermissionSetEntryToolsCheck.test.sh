@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on which tools an entry of a Permission set may name
-## (--request-permission-set, AgentsTools.InternOpPermission.include). Covers: an entry
+## (--request-permission-set, AgentsTools.InternOpPermission.exec.include). Covers: an entry
 ## names any tool the permission model can decide on, and those are listed in one place,
-## the model's own (agentsPermissionEntryTools, AgentsTools.PermissionHolds.include): the file
+## the model's own (agentsPermissionEntryTools, AgentsTools.PermissionHolds.decl.include): the file
 ## tools, and the others a gate asks about by name, Artifact, Agent, Bash, cred and spend among
 ## them; a tool of an MCP server is named by its own name; a team tool every member holds is
 ## known too; a name the model does not know at all is a CORRECTION, rc 6, that names the
@@ -174,7 +174,7 @@ rigLine(){ ## file, line -> how many lines of the file are that text
 	awk -v wantLine="$2" '$0 == wantLine { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null
 }
 ## The names the model's own list holds, as a correction says them.
-rigKnown="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" ; printf "%s" "$agentsPermissionEntryTools"' 2>/dev/null | sed 's/^ *//;s/ *$//;s/  */, /g' )"
+rigKnown="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" ; printf "%s" "$agentsPermissionEntryTools"' 2>/dev/null | sed 's/^ *//;s/ *$//;s/  */, /g' )"
 ## The names of those given that the model's own list lacks.
 rigLacking(){ ## names...
 	local lackName

@@ -429,8 +429,8 @@ rigSpawn="rig-spawn-one"
 
 echo "-- 10. magic-team.work-duty: extended, so the harness does not preload the routine --"
 rigWorkDuty="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team"
-rigWdPolicy="$( . "$( grep -l '^AgentsToolsRoutineKey()' "$rigHere"/*/*.include )" && AgentsToolsRoutineKey "$rigWorkDuty/magic-team.work-duty.routine.md" cache-prefix )"
-rigAssert "the routine declares cache-prefix: extended (AgentsToolsRoutineKey)"  "$rigWdPolicy" extended
+rigWdPolicy="$( . "$( grep -l '^AgentsToolsRoutineRequirementsKey()' "$rigHere"/*/*.include )" && AgentsToolsRoutineRequirementsKey "$rigWorkDuty/magic-team.work-duty.routine.md" cache-prefix )"
+rigAssert "the routine declares cache-prefix: extended (AgentsToolsRoutineRequirementsKey)"  "$rigWdPolicy" extended
 rigAssert "and the validator takes the file"                                              "$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-doc-validate routine "$rigWorkDuty/magic-team.work-duty.routine.md" > /dev/null 2>&1 ; printf 'rc=%s' "$?" )" rc=0
 rigScene wd wd ; rigRecord "$rigWdPolicy" magic-team.work-duty.routine.md
 cp "$rigWorkDuty/magic-team.work-duty.routine.md" "$rigWorkDuty/magic-team.standalone.routine.md" "$rigSkills/magic-team/"

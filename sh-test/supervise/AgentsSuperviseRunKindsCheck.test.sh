@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of the scan's two kinds read from the run-record table alone: `start-failing`
-## (sh-lib/supervise/AgentsTools.SuperviseStartFailing.include) and `stale-rules` (AgentsTools.SuperviseStaleRules.include).
+## (sh-lib/supervise/AgentsTools.SuperviseStartFailing.decl.include) and `stale-rules` (AgentsTools.SuperviseStaleRules.decl.include).
 ## Each kind is printed where its case holds and left out where it does not. Offline: the table and the skillset are fixtures
 ## in the rig, and nothing outside it is read or written.
 set -u
@@ -14,8 +14,8 @@ rigAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then rigPass=$(( rigPass + 1 )) ; printf '  PASS  %s\n' "$1"
 	else rigFail=$(( rigFail + 1 )) ; printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; fi
 }
-. "$rigHere/sh-lib/supervise/AgentsTools.SuperviseStartFailing.include"
-. "$rigHere/sh-lib/supervise/AgentsTools.SuperviseStaleRules.include"
+. "$rigHere/sh-lib/supervise/AgentsTools.SuperviseStartFailing.decl.include"
+. "$rigHere/sh-lib/supervise/AgentsTools.SuperviseStaleRules.decl.include"
 rigWs="$rigTmp/ws" ; mkdir -p "$rigWs/.local/agents/spawned"
 rigNow="$( date +%s )"
 rigRow(){ ## written, session id, owner, status -- one table row, TAB-separated

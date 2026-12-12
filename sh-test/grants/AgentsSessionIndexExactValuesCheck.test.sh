@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check: the session permission index takes its header, the session's sandbox
 ## folders and this origin's skillset byte for byte (AgentsToolsGrantsSessionText,
-## AgentsTools.Grants.include). They are text, and go to AgentsGrantsSessionIndex.awk in the
+## AgentsTools.Grants.decl.include). They are text, and go to AgentsGrantsSessionIndex.awk in the
 ## environment. Passed with -v, awk decoded every backslash in them: a path holding one gave a
 ## floor row for another path, and a header no check found current, so the index was rebuilt
 ## at every call.
@@ -23,7 +23,7 @@ rigHook="$rigLib/client-hooks/allow-granted-native-tool.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigHook" "$rigLib/grants/AgentsTools.Grants.include" "$rigLib/grants/AgentsGrantsPattern.awk" "$rigLib/grants/AgentsGrantsSessionIndex.awk" ; do
+for rigFile in "$rigHook" "$rigLib/grants/AgentsTools.Grants.decl.include" "$rigLib/grants/AgentsGrantsPattern.awk" "$rigLib/grants/AgentsGrantsSessionIndex.awk" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -95,7 +95,7 @@ rigFnIndex="$rigSessions/s-fn/permissions.rig-member.index"
 ## AgentsToolsGrantsSessionEnsure and the check, as the harness gate and the hook call them.
 rigFnSays(){ ## tool, path -- rc of the check and what admitted it
 	env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ORIGIN="$rigOrigin" RIG_TOOL="$1" RIG_PATH="$2" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" || exit 97
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include" || exit 97
 		AgentsToolsGrantsSessionEnsure "$MMDAPP" rig-member s-fn "" "" "$RIG_ORIGIN" || exit 96
 		checkRc=0
 		AgentsToolsGrantsSessionCheck "$RIG_TOOL" "$RIG_PATH" s-fn "$MMDAPP" || checkRc=$?

@@ -9,7 +9,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigInclude="$rigHere/grants/AgentsTools.InternOpPermission.include"
+rigInclude="$rigHere/grants/AgentsTools.InternOpPermission.exec.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -57,7 +57,7 @@ rigAssert "and the grant is on disk" "$( find "$rigWs/.local/agents/sessions/rig
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION SET SESSION GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a malformed session-id in a permission set is reported as a success with nothing stored" >&2
-	echo "  fix:  repair AgentsToolsPermissionSetApply in sh-lib/grants/AgentsTools.InternOpPermission.include -- never the assertion" >&2
+	echo "  fix:  repair AgentsToolsPermissionSetApply in sh-lib/grants/AgentsTools.InternOpPermission.exec.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'PERMISSION_SET_SESSION_GATE: OK (%d assertions, offline)\n' "$rigPassCount"

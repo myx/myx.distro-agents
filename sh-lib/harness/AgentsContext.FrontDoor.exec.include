@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsContext.FrontDoor.exec.include -- what every tool file asks of a call before its operation runs, for the operations that came out of DistroAgentsTools.fn.sh
+##: the JSON wrapper, the common option set, the member's own workspace, the data root and the bare-name gate, the coordinator's-only
+## check and the team-data gate. Sourced from inside the entry function of a tool file, as AgentsContext.UseAgentsTools.exec.include is, so that it shifts and reads
+## the function's own "$@". The function declares `frontDone` and `frontRc` first; a call this include has ended sets them, and the function returns frontRc.
+##
+
+## A caller of DistroAgentsTools sources it at its own site, guarded, as the siblings source the one file they call:
+## the dispatcher is not on this door's path, so an operation that never calls it never parses it.
+
+## `--help-syntax [<name>]`: the syntax lines of this tool file.
+if [ "${1:-}" = "--help-syntax" ] ; then
+	type AgentsContextFrontTableHelp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.decl.include"
+	AgentsContextFrontTableHelpToolsFrontSyntax "$MDSC_CMD" "${2:-}" || frontRc=$?
+	frontDone=yes ; return 0
+fi
+
+## The JSON wrapper: `--mdat-output-format json` before the name prints the result of an operation the harness runs as one JSON object; any other runs as without it.
+if [ "${1:-}" = "--mdat-output-format" ] ; then
+	case "${2:-}" in
+		json) shift 2 ;;
+		*) echo "⛔ ERROR: $MDSC_CMD: --mdat-output-format takes json, got: ${2:-<none>}" >&2 ; set +e ; frontDone=yes ; frontRc=1 ; return 0 ;;
+	esac
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	case " $agentsFrontJsonOps " in
+		*" ${1:-} "*)
+			local formatOut formatRc=0
+			formatOut="$( "$MDSC_CMD" "$@" )" || formatRc=$?
+			printf '{"operation":"%s","status":%s,"result":"%s"}\n' "$1" "$formatRc" "$( printf '%s' "$formatOut" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
+			frontDone=yes ; frontRc="$formatRc" ; return 0
+		;;
+	esac
+fi
+
+## THE TEAM MEMBER OPTION STANDS ANYWHERE AFTER THE NAME: put after the operation's own words, it is taken as if it stood first. Words after `--` stay as given.
+## A re-call from AgentsToolsCommonOptionsCommonRun has taken the option already, and only a word that is the option itself counts, never one inside a value.
+## Every pair moves, in its order, so AgentsToolsCommonOptionsCommonRun judges a repeat: two different values are refused there.
+## A forwarding operation (--client-operation-run) keeps its words as given: a --team-member among them is its own.
+case "${agentsCommonFronted:-}:$1: ${*:3} " in
+	:--client-operation-run:*) ;;
+	:*:*" --team-member "*)
+		local hoistOperation="$1" hoistPairs=() hoistRest=()
+		shift
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--team-member) hoistPairs+=( --team-member "${2:-}" ) ; shift ; [ $# -eq 0 ] || shift ;;
+				--) hoistRest+=( "$@" ) ; break ;;
+				*) hoistRest+=( "$1" ) ; shift ;;
+			esac
+		done
+		set -- "$hoistOperation" ${hoistPairs[@]+"${hoistPairs[@]}"} ${hoistRest[@]+"${hoistRest[@]}"}
+	;;
+esac
+
+## The common option set (F2.2): a run of options after the name is taken here, and the call is made again under what they resolve; where the name takes the member
+## first and none is given, the implied one is placed (sh-lib/common/AgentsTools.CommonOptions.decl.include). Rc 9 is "nothing to do": the call goes on as it is.
+if [ -z "${agentsCommonFronted:-}" ] ; then
+	type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+	AgentsToolsCommonOptionsCommonRun "$MDSC_CMD" "$MDSC_CMD.fn.sh" "$@" || frontRc=$?
+	if [ "$frontRc" != 9 ] ; then frontDone=yes ; return 0 ; fi
+	frontRc=0
+fi
+
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+
+## A name that was a --magic-* operation is magic-coordinator's, or the console's (AgentsToolsCallerCheck).
+type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+local frontAudience
+AgentsContextFrontTableAudienceInto frontAudience "$1"
+if [ "$frontAudience" = coordinator ] ; then
+	type AgentsToolsCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.decl.include"
+	AgentsToolsCallerCheck "${1#--}" || { set +e ; frontDone=yes ; frontRc=1 ; return 0 ; }
+fi
+
+## THE JUST-AGENTS GATE (F13.1): a workspace whose mode is no team rig keeps no team data, and refuses the operations that create or change it
+## (the list is in AgentsTools.TeamDataGate.decl.include).
+type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+AgentsToolsTeamDataGate "$1" || { set +e ; frontDone=yes ; frontRc=1 ; return 0 ; }

@@ -3,14 +3,14 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-for rigRender in "$rigPkg"/sh-lib/*/AgentsTools.ConfluencePageRender.include ; do break ; done
+for rigRender in "$rigPkg"/sh-lib/*/AgentsTools.ConfluencePageRender.decl.include ; do break ; done
 for rigEngine in "$rigPkg"/sh-lib/*/AgentsConfluencePageRender.py ; do break ; done
-for rigRequest in "$rigPkg"/sh-lib/*/AgentsTools.AtlassianRequest.include ; do break ; done
-for rigUpdate in "$rigPkg"/sh-lib/*/AgentsTools.InternOpAtlassianConfluencePageUpdate.include ; do break ; done
+for rigRequest in "$rigPkg"/sh-lib/*/AgentsTools.AtlassianRequest.decl.include ; do break ; done
+for rigUpdate in "$rigPkg"/sh-lib/*/AgentsTools.InternOpAtlassianConfluencePageUpdate.exec.include ; do break ; done
 for rigGoogle in "$rigPkg"/sh-lib/*/AgentsGoogleApiCall.py ; do break ; done
 for rigHelpAtlassian in "$rigPkg"/sh-lib/*/Help.DistroAgentsAtlassian.help.md ; do break ; done
 for rigHelpGoogle in "$rigPkg"/sh-lib/*/Help.DistroAgentsGoogle.help.md ; do break ; done
-for rigFront in "$rigPkg"/sh-lib/*/AgentsContext.FrontTable.include ; do break ; done
+for rigFront in "$rigPkg"/sh-lib/*/AgentsContext.FrontTable.decl.include ; do break ; done
 for rigNeed in "$rigRender" "$rigEngine" "$rigRequest" "$rigUpdate" "$rigGoogle" "$rigHelpAtlassian" "$rigHelpGoogle" "$rigFront" ; do
 	[ -f "$rigNeed" ] || { echo "⛔ ERROR: no $rigNeed" >&2 ; exit 1 ; }
 done
@@ -66,7 +66,7 @@ rigRenderRun(){ ## spec...
 	rigErr="$( (
 		set -- "$@" ;
 		. "$rigRender" ;
-		AgentsToolsAtlassianConfluencePageRender --member magic-developer "$@"
+		AgentsToolsConfluencePageRender --member magic-developer "$@"
 	) 2>&1 > "$rigTmp/out" )" || rigRc=$?
 	rigOut="$( cat "$rigTmp/out" )"
 }
@@ -108,7 +108,7 @@ cp "$rigTmp/source.orig" "$rigSource"
 
 ## The hand-edit report, both ways. The live body is faked, so the page is never read.
 rigLive=""
-AgentsToolsAtlassianConfluencePageRead(){ printf '%s' "$rigLive" ; return 0 ; }
+AgentsToolsConfluenceReads(){ printf '%s' "$rigLive" ; return 0 ; }
 rigLive="$( cat "$rigTmp/render-first" )
 <p>A paragraph a person added to the page by hand.</p>"
 rigRenderRun --source "$rigSource#The section that is rendered" --page-id 5000000001
@@ -151,10 +151,10 @@ rigAssert "an unresolved source prints no body" "$rigOut" ""
 rigBody="$rigTmp/update.body" rigCalls="$rigTmp/update.calls"
 ## The gates around the transport are not what is under test: the two writes are faked at the transport itself, so the bare-name check passes and no scope is read; the include is sourced before the stubs because it is where the transport function is defined.
 . "$rigRequest"
-AgentsToolsAssertBareName(){ return 0 ; }
+AgentsToolsBareName(){ return 0 ; }
 rigLiveVersion=""
-AgentsToolsAtlassianConfluencePageRead(){ printf '# page 5000000002: title=fake version=%s spaceId=1 format=storage\n' "$rigLiveVersion" >&2 ; return 0 ; }
-AgentsToolsAtlassianCall(){ printf '%s %s\n' "$3" "$4" >> "$rigCalls" ; printf '%s' "$6" > "$rigBody" ; return 0 ; }
+AgentsToolsConfluenceReads(){ printf '# page 5000000002: title=fake version=%s spaceId=1 format=storage\n' "$rigLiveVersion" >&2 ; return 0 ; }
+AgentsToolsAtlassianRequest(){ printf '%s %s\n' "$3" "$4" >> "$rigCalls" ; printf '%s' "$6" > "$rigBody" ; return 0 ; }
 rigUpdateRun(){ ## version args...
 	rigRc=0 rigOut="" rigErr=""
 	: > "$rigBody" ; : > "$rigCalls"
@@ -268,7 +268,7 @@ rigAssert "both body cells are in the render, each inside a paragraph" \
 
 ## The block unit and the entity form: the read page is the render's own blocks run together on one line, with its dash and its attribute quotes written as the entities a save stores; both sides are one body, so the comparison reports nothing, where a comparison on lines reports every block.
 rigLive="$( sed 's/—/\&mdash;/g; s/"/\&quot;/g' "$rigTmp/render-first" | LC_ALL=C tr -d '\n' )"
-AgentsToolsAtlassianConfluencePageRead(){ printf '%s' "$rigLive" ; return 0 ; }
+AgentsToolsConfluenceReads(){ printf '%s' "$rigLive" ; return 0 ; }
 rigRenderRun --source "$rigSource#The section that is rendered" --page-id 5000000001
 rigAssert "one line holding every block, in the saved entity form, is clean" "$rigRc" "0"
 rigAssert "and no block of it is reported as a hand edit" \
@@ -276,7 +276,7 @@ rigAssert "and no block of it is reported as a hand edit" \
 
 ## A block the live page lacks is still a difference: the bullet list is taken out of that same joined body, so the render carries a block the page does not and a write would add it.
 rigLive="$( printf '%s' "$rigLive" | sed 's|<ul><li><p>the first bullet[^<]*</p></li><li><p>the second bullet[^<]*</p></li></ul>||' )"
-AgentsToolsAtlassianConfluencePageRead(){ printf '%s' "$rigLive" ; return 0 ; }
+AgentsToolsConfluenceReads(){ printf '%s' "$rigLive" ; return 0 ; }
 rigRenderRun --source "$rigSource#The section that is rendered" --page-id 5000000001
 rigAssert "a render block the live page lacks exits 1, so no write follows it" "$rigRc" "1"
 rigAssert "and the report names the block a write would add" \

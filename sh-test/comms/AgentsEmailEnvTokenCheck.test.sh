@@ -8,7 +8,7 @@ set -u
 ## test is a plain function, so the unbound-reference guard is off while it is
 ## sourced.
 set +u
-rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.include"
+rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.decl.include"
 [ -f "$rigInc" ] || { echo "⛔ ERROR: no $rigInc" >&2 ; exit 1 ; }
 
 pass=0 fail=0
@@ -20,7 +20,7 @@ check(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; pass=$((pass+1))
 ## its no-environment cases read nothing and failed 2 of 5 (measured 2026-11-26 08:40); `$3` here is the KEY.
 scopeReads=0
 AgentsToolsConfigOption(){ scopeReads=$((scopeReads+1)) ; echo "scope-read should not run: $*" >&2 ; return 1 ; }
-AgentsToolsAssertBareName(){ return 0 ; }
+AgentsToolsBareName(){ return 0 ; }
 AgentsToolsCommsOwnSideCheck(){ return 0 ; }
 ## curl is the observation point: what the operation hands it, args and stdin.
 curlArgs=""
@@ -33,7 +33,7 @@ curl(){ curlArgs="$*" ; curlStdin="$( cat )" ; return 0 ; }
 EMAIL_IMAP_HOST="env-imap-host"
 EMAIL_USER="env-user"
 EMAIL_APP_PASSWORD="env-app-password"
-AgentsToolsCommsEmailMarkSeen routine-envtest 42
+AgentsToolsMemberCommsEmail routine-envtest 42
 check "the environment's EMAIL_IMAP_HOST is used" "$( printf '%s' "$curlArgs" | grep -c 'imaps://env-imap-host/INBOX' )" "1"
 check "the environment's EMAIL_USER/EMAIL_APP_PASSWORD are used" "$( printf '%s' "$curlStdin" | grep -c 'machine env-imap-host login env-user password env-app-password' )" "1"
 check "no scope read happens when the environment holds the keys" "$scopeReads" "0"
@@ -49,7 +49,7 @@ AgentsToolsConfigOption(){
 		*) echo "scope-read should not run: $*" >&2 ; return 1 ;;
 	esac
 }
-AgentsToolsCommsEmailMarkSeen routine-envtest 42
+AgentsToolsMemberCommsEmail routine-envtest 42
 check "with no environment the scope EMAIL_IMAP_HOST is used" "$( printf '%s' "$curlArgs" | grep -c 'imaps://scope-imap-host/INBOX' )" "1"
 check "with no environment the scope EMAIL_USER/EMAIL_APP_PASSWORD are used" "$( printf '%s' "$curlStdin" | grep -c 'machine scope-imap-host login scope-user password scope-app-password' )" "1"
 

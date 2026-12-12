@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## AgentsSpawnedResumedRunRecordsCheck -- the record list of the spawned/ store names each run's own record, so a run the session
 ## resumed is read as itself and not as the session's first record (AgentsToolsSpawnedAllRecordsInto and its readers,
-## sh-lib/session/AgentsTools.StartedRecords.include). The registry's second column is the session and its eighth the run's spawn id:
+## sh-lib/session/AgentsTools.StartedRecords.decl.include). The registry's second column is the session and its eighth the run's spawn id:
 ## the two differ for every run after the first, and the first record is the one the second column names.
 ##   1. the list holds the resumed run's own record, and the first record of its session once, not once for each run
 ##   2. a session with one run lists that run's record once: the control that the reading is still right for the plain case
@@ -14,7 +14,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-[ -f "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.include" ] || { echo "⛔ ERROR: the record list's include is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" ] || { echo "⛔ ERROR: the record list's include is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
 mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsSpawnedResumedRunRecordsCheck.XXXXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -51,8 +51,8 @@ rigRecord rigsess3 rigrun3b rigsess3 spawn-failed
 rigRow rigsess3 rigsess3 spawn-failed 143 rigsess3
 rigRow rigsess3 rigsess3 spawn-failed 143 rigrun3b
 
-rigList="$( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.include" && AgentsToolsSpawnedAllRecordsInto rigPaths "$rigWs" && printf '%s\n' ${rigPaths[@]+"${rigPaths[@]}"} )"
-rigRows="$( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.include" && AgentsToolsSpawnedRecordRows "$rigWs" spawn-id session-id owner status run-process parent-session-id agent-less )"
+rigList="$( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" && AgentsToolsSpawnedAllRecordsInto rigPaths "$rigWs" && printf '%s\n' ${rigPaths[@]+"${rigPaths[@]}"} )"
+rigRows="$( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.StartedRecords.decl.include" && AgentsToolsSpawnedRecordRows "$rigWs" spawn-id session-id owner status run-process parent-session-id agent-less )"
 
 echo "-- 1. the resumed run's own record is listed, and the first record once --"
 rigAssert "the list holds the resumed run's own record" "$( printf '%s\n' "$rigList" | grep -c -F -- '/rigsess1/rigrun2x.spawn.md' )" 1
@@ -62,7 +62,7 @@ rigAssert "control: its record stands once" "$( printf '%s\n' "$rigList" | grep 
 echo "-- 3. the rows --"
 rigAssert "the rows carry the resumed run as spawn-started" "$( printf '%s\n' "$rigRows" | awk -F'\t' '$5 == "rigsess1" && $7 == "spawn-started"' | grep -c . )" 1
 echo "-- 4. start-failing --"
-rigFailing="$( MMDAPP="$rigWs" ; MDLT_ORIGIN="$MDLT_ORIGIN" ; . "$rigPackage/sh-lib/supervise/AgentsTools.SuperviseStartFailing.include" && AgentsToolsSuperviseStartFailing "$rigWs" "$rigNow" "$rigRows" 2> /dev/null )"
+rigFailing="$( MMDAPP="$rigWs" ; MDLT_ORIGIN="$MDLT_ORIGIN" ; . "$rigPackage/sh-lib/supervise/AgentsTools.SuperviseStartFailing.decl.include" && AgentsToolsSuperviseStartFailing "$rigWs" "$rigNow" "$rigRows" 2> /dev/null )"
 rigAssert "control: the kind fires on this rig, for the session with two failed starts and no run open" "$( printf '%s\n' "$rigFailing" | grep -c -F -- 'start-failing ws rigsess3 ' )" 1
 rigAssert "a session whose resumed run is open is not named" "$( printf '%s\n' "$rigFailing" | grep -c -F -- 'start-failing ws rigsess1 ' )" 0
 

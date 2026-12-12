@@ -2,7 +2,7 @@
 ## Gate on the size of the split files (epic 20261026-refactorings, S28.1). A line count is a gate and never the measure of the split: the
 ## isolation checks (AgentsSlackPathIsolationCheck, AgentsWaitPathIsolationCheck) measure what a call parses, and this check only refuses a
 ## file that has grown back into the size the split removed. Held, run and not read:
-##   1. THE ROUTER. sh-lib/slack/AgentsTools.MemberCommsSlack.include is at most 150 lines (the brief said 120, Q126: see rigRouterLimit below), and holds the body of no operation: no Slack API
+##   1. THE ROUTER. sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include is at most 150 lines (the brief said 120, Q126: see rigRouterLimit below), and holds the body of no operation: no Slack API
 ##      method an operation asks (chat.postMessage, reactions.add, chat.delete, chat.update, files.getUploadURLExternal, search.messages,
 ##      conversations.history, files.info) is written in it.
 ##   2. THE FAMILY. Every sh-lib/comms/AgentsTools.MemberCommsSlack*.include is at most 1500 lines.
@@ -18,7 +18,7 @@ set -u
 
 ## THE NAMES AND THE LIMITS: one block.
 rigPackageRel="myx/myx.distro-agents"
-rigRouter="${RIG_SLACK_ROUTER:-AgentsTools.MemberCommsSlack.include}"
+rigRouter="${RIG_SLACK_ROUTER:-AgentsTools.MemberCommsSlack.decl.include}"
 ## The globs of the family (the router and the operation includes) and of the wait, in sh-lib/comms and sh-lib/member. RIG_SLACK_GLOBS and RIG_WAIT_GLOBS change them.
 ## The router limit of 150 is taken as ruled on the build owner's word, with magic-architect and keeper-myx accepting the built shape, and is open to the
 ## magic-coordinator's overrule (Q126, the brief said 120). RIG_ROUTER_LIMIT=120 holds the brief's.
@@ -107,7 +107,7 @@ for rigGlob in $rigWaitGlobs ; do
 		rigAssert "${rigFile##*/} is at most $rigFileLimit lines" "$( rigWithin "$rigFile" "$rigFileLimit" )" within
 	done
 done
-rigAssert "control: the wait glob found files, the arm among them" "$( [ "$rigSeen" -ge 1 ] && [ -f "$rigPackage/sh-lib/wait/AgentsTools.MemberWait.include" ] && printf found || printf none )" found
+rigAssert "control: the wait glob found files, the arm among them" "$( [ "$rigSeen" -ge 1 ] && [ -f "$rigPackage/sh-lib/wait/AgentsTools.MemberWait.decl.include" ] && printf found || printf none )" found
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPLIT SIZE GATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

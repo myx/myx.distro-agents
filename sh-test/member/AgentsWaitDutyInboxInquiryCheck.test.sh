@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the `inquiries` source of a duty's wait (AgentsWaitProbeInquiries, sh-lib/wait/AgentsTools.MemberWaitLocal.include, and the
-## floor of a session's wait, sh-lib/wait/AgentsTools.MemberWaitSources.include). A duty works inquiries. Its notes are read by its input scan,
+## Behavioural check on the `inquiries` source of a duty's wait (AgentsToolsMemberWaitLocalInquiries, sh-lib/wait/AgentsTools.MemberWaitLocal.decl.include, and the
+## floor of a session's wait, sh-lib/wait/AgentsTools.MemberWaitSources.exec.include). A duty works inquiries. Its notes are read by its input scan,
 ## and it touches no other document of its inbox. So its routine's `wait-sources:` names `inquiries:{{team-member}}`, which lists the `inquiry-*`
 ## items of the inbox alone. Held:
 ##   1. a duty session's default wait, with no source named: its sources hold `inquiries:magic-coordinator` from its routine and no `inbox:` source,

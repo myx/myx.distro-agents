@@ -20,9 +20,9 @@ case "${MMDAPP%/}/" in "${MDLT_ORIGIN:-/nonexistent}/"|"${MDLT_ORIGIN:-/nonexist
 export MDLT_ORIGIN
 
 ## sourced into a console, the context functions come from here; an origin with no tooling is refused below, by name
-type DistroAgentsContext > /dev/null 2>&1 || {
-	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include" ] || \
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+type AgentsContextDistroAgentsContext > /dev/null 2>&1 || {
+	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" ] || \
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 }
 
 ## a PATH with no bash gets the running one's folder at its end; a non-shell starter gets it as MDAT_BASH
@@ -38,15 +38,15 @@ DistroAgentsTools(){
 	## service threads and session lists start cheap: their own include alone, no front table, options or context
 	case "${1:-}" in
 		--intern-session-control)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.decl.include"
 			return $?
 		;;
 		--intern-session-comms)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionComms.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionComms.exec.include"
 			return $?
 		;;
 		--manager-session-list|--manager-session-active-list|--manager-session-closed-list)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include"
 			return $?
 		;;
 	esac
@@ -54,9 +54,9 @@ DistroAgentsTools(){
 	case "${1:-}" in
 		--intern-*) ;;
 		*)
-			type AgentsToolsFrontAny > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-			if AgentsToolsFrontAny "$@" ; then
-				AgentsToolsFrontRoute "$@"
+			type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+			if AgentsContextFrontTableAny "$@" ; then
+				AgentsContextFrontTableRoute "$@"
 				return $?
 			fi
 		;;
@@ -64,8 +64,8 @@ DistroAgentsTools(){
 	## A name an operation had before it moved into a tool file is refused with its new place.
 	case "${1:-}" in
 		--member-*|--magic-*)
-			type AgentsToolsFrontRetired > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Retired.include"
-			if AgentsToolsFrontRetired "$1" >&2 ; then set +e ; return 1 ; fi
+			type AgentsContextFrontTableRetired > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Retired.decl.include"
+			if AgentsContextFrontTableRetired "$1" >&2 ; then set +e ; return 1 ; fi
 		;;
 	esac
 	if [ "${1:-}" = "--mdat-output-format" ] ; then
@@ -90,16 +90,16 @@ DistroAgentsTools(){
 	case "${agentsCommonFronted:-}:${1:-}:${2:-}" in
 		:--intern-context-show:--team-member|:--intern-context-show:--session-id|:--intern-context-show:--spawn-id|:--intern-context-show:--select-workspace|:--intern-context-show:--tooling-origin)
 			local commonRc=0
-			type AgentsToolsCommonRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-			AgentsToolsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
+			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+			AgentsToolsCommonOptionsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
 			[ "$commonRc" = 9 ] || return "$commonRc"
 		;;
 		## The internal operations are the tooling's own plumbing, with options of their own (--intern-op-permission-grant-consume --session-id): not commands of the set.
 		:--intern-*) ;;
 		:*)
 			local commonRc=0
-			type AgentsToolsCommonRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-			AgentsToolsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
+			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+			AgentsToolsCommonOptionsCommonRun DistroAgentsTools DistroAgentsTools.fn.sh "$@" || commonRc=$?
 			[ "$commonRc" = 9 ] || return "$commonRc"
 		;;
 	esac
@@ -109,31 +109,31 @@ DistroAgentsTools(){
 		## The --intern-mcp-* operations take a process id second, never a member.
 		--intern-op-agent-spawn-proxy:*|--intern-op-routine-lock-*:*|--intern-merge-md-files:*|--intern-mcp-*:*|--intern-op-decisions-append:*|--intern-op-review-*:*|--intern-directory-*:*|--owner-workspace-*:*|--make-*:*|--manager-*:*|--session-floor-remove:*|--camunda-diagram-sync-stale:*|*:|*:-*) ;;
 		--*:*)
-			type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
+			type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
 			## nothing carries the member's folder: each reader resolves it from the member registries
 			local memberBrought
-			memberBrought="$( AgentsToolsMemberSkillsetBring "$2" "$1" )" || { set +e ; return 1 ; }
-			[ -z "$memberBrought" ] || AgentsToolsMemberSettingsBorrowedSay "$2" "$1" "${memberBrought#*$'\t'}"
+			memberBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$2" "$1" )" || { set +e ; return 1 ; }
+			[ -z "$memberBrought" ] || AgentsToolsMemberWorkspaceSettingsBorrowedSay "$2" "$1" "${memberBrought#*$'\t'}"
 		;;
 	esac
 	fi
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
 
 	## caller rules of whole families, asked here and in no arm: --client-* and --manager-*; bare --manager admits all
 	case "$1" in
 		--client-*)
-			type AgentsToolsClientCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
-			AgentsToolsClientCallerCheck "${2:-}" "${1#--}" || { set +e ; return 1 ; }
+			type AgentsToolsCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.decl.include"
+			AgentsToolsCallerCheckClient "${2:-}" "${1#--}" || { set +e ; return 1 ; }
 		;;
 		--manager) ;;
 		--manager-*)
-			type AgentsToolsManagerCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
-			AgentsToolsManagerCallerCheck "${1#--}" || { set +e ; return 1 ; }
+			type AgentsToolsCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.decl.include"
+			AgentsToolsCallerCheckManager "${1#--}" || { set +e ; return 1 ; }
 		;;
 	esac
 
 	## a workspace that is no team rig refuses team-data operations here, before an arm makes a folder or says a word
-	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
+	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 	AgentsToolsTeamDataGate "$1" || { set +e ; return 1 ; }
 
 	## a --client-* op names its side and operation once, for everything it calls
@@ -143,12 +143,12 @@ DistroAgentsTools(){
 
 	case "$1" in
 		--console-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ConsoleSession.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ConsoleSession.decl.include"
 			return $?
 		;;
 
 		--agents-config-option)
-			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 			AgentsToolsConfigOption "${@:2}"
 			return $?
 		;;
@@ -159,7 +159,7 @@ DistroAgentsTools(){
 			case "$1" in
 				--backend)
 					shift
-					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
 					AgentsToolsConfigOption "$@"
 					return $?
 				;;
@@ -172,62 +172,62 @@ DistroAgentsTools(){
 
 		## member stubs are in the tool files; here the --intern-op-comms-* implementations and the --client-* stubs
 		--client-comms-slack-*|--intern-op-comms-slack-*)
-			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
-			AgentsToolsMemberCommsSlackRun "$@"
+			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+			AgentsToolsMemberCommsSlack "$@"
 			return $?
 		;;
 
 		--intern-op-slack-*)
-			type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+			type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 			AgentsToolsCommsSlackRun "$@"
 			return $?
 		;;
 
 		--intern-op-session-context-scan)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include"
 			return $?
 		;;
 
 		## behind DistroAgentsSession.fn.sh --set-session-topic and --set-session-chapter
 		--intern-op-set-session-topic|--intern-op-set-session-chapter)
-			type AgentsToolsThisSessionSetTopic > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSetSessionTopic.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSetSessionTopic.exec.include"
 			return $?
 		;;
 
 		--client-comms-email-*|--intern-op-comms-email-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.decl.include"
 			return $?
 		;;
 
 		--client-comms-trello-*|--intern-op-comms-trello-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include"
 			return $?
 		;;
 
 		--client-comms-google-*|--intern-op-comms-google-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.decl.include"
 			return $?
 		;;
 
 		--intern-op-comms-confluence-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.MemberCommsConfluence.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.MemberCommsConfluence.exec.include"
 			return $?
 		;;
 
 		--intern-op-comms-jira-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.MemberCommsJira.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.MemberCommsJira.exec.include"
 			return $?
 		;;
 
 		## Grouped with the Atlassian arms above, as --intern-op-slack-* sits with the Slack routes.
 		--intern-op-atlassian-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include"
 			return $?
 		;;
 
 		--intern-validate-json)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OpValidateJson.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OpValidateJson.exec.include"
 			return $?
 		;;
 
@@ -265,64 +265,64 @@ DistroAgentsTools(){
 		;;
 
 		--librarian-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Librarian.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Librarian.exec.include"
 			return $?
 		;;
 
 		## The long-poll operation is its own file, not a Member.include arm.
 		--intern-op-wait-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include"
 			return $?
 		;;
 
 		--intern-op-escalation-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.exec.include"
 			return $?
 		;;
 
 		## A board item's `## Decisions`: the tooling's append and the member stub.
 		--intern-op-decisions-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.exec.include"
 			return $?
 		;;
 
 		## A dispatched item's review: into review, the verdicts, the ordered endings.
 		--intern-op-review-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.exec.include"
 			return $?
 		;;
 
 		--intern-op-member-work-session-input-scan)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include"
 			return $?
 		;;
 
 		--make-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Make.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Make.exec.include"
 			return $?
 		;;
 
 		## the console app (the manager screen) in this terminal
 		--manager)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.InternManager.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.InternManager.exec.include"
 			return $?
 		;;
 
 		## The console's own operations, which a manager screen reads and acts through: never a member's.
 		--manager-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include"
 			return $?
 		;;
 
 		## the installer of the knowledge store's Python environment
 		--install-knowledge-store)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InstallKnowledgeStore.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InstallKnowledgeStore.decl.include"
 			return $?
 		;;
 
 		## The librarian's spread and retire of the knowledge store, beside the installer, and the build of its index.
 		--knowledge-store-spread|--knowledge-store-retire|--knowledge-index-build)
-			type AgentsToolsKnowledgeIndexBuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.include" || return 1
+			type AgentsToolsKnowledgeStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeStore.decl.include" || return 1
 			local knowledgeStoreFn knowledgeStoreRc=0
 			case "$1" in --knowledge-store-spread) knowledgeStoreFn=AgentsToolsKnowledgeStoreSpread ;; --knowledge-store-retire) knowledgeStoreFn=AgentsToolsKnowledgeStoreRetire ;; *) knowledgeStoreFn=AgentsToolsKnowledgeIndexBuild ;; esac
 			shift
@@ -332,178 +332,178 @@ DistroAgentsTools(){
 		;;
 
 		--install-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include"
 			return $?
 		;;
 
 		## these two stand ahead of `--owner-*`, whose arm takes every owner name
 		--owner-stray-store-list)
 			shift
-			type AgentsToolsStrayStoreList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.StrayStore.include"
+			type AgentsToolsStrayStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.StrayStore.decl.include"
 			AgentsToolsStrayStoreList "$@"
 			return $?
 		;;
 		--owner-stray-store-return)
 			shift
-			type AgentsToolsStrayStoreReturn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.StrayStore.include"
+			type AgentsToolsStrayStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.StrayStore.decl.include"
 			AgentsToolsStrayStoreReturn "$@"
 			return $?
 		;;
 
 		--owner-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Owner.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Owner.exec.include"
 			return $?
 		;;
 
 		## the undo protocol; no name of it is in the front table
 		--undo-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.decl.include"
 			return $?
 		;;
 
 		--intern-op-board-upsert-move-edit)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include"
 			return $?
 		;;
 
 		--intern-op-item-rename)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItemRename.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItemRename.exec.include"
 			return $?
 		;;
 
 		--intern-op-board-rename)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardRename.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardRename.exec.include"
 			return $?
 		;;
 
 		--intern-op-board-trash)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardTrash.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardTrash.exec.include"
 			return $?
 		;;
 
 		--intern-team-data-final-gc-deletion)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternTeamDataFinalGcDeletion.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternTeamDataFinalGcDeletion.decl.include"
 			return $?
 		;;
 
 		--intern-team-data-reflection-sweep)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternTeamDataReflectionSweep.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternTeamDataReflectionSweep.decl.include"
 			return $?
 		;;
 
 		--intern-op-inbox-to-processed)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpInboxToProcessed.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpInboxToProcessed.exec.include"
 			return $?
 		;;
 
 		--intern-op-member-inbox-upsert)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include"
 			return $?
 		;;
 
 		--intern-op-contact-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.decl.include"
 			return $?
 		;;
 
 		--intern-op-check-configs)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.exec.include"
 			return $?
 		;;
 
 		--intern-op-owner-setup)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpOwnerSetup.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpOwnerSetup.exec.include"
 			return $?
 		;;
 
 		--intern-op-agent-spawn-proxy)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
 			return $?
 		;;
 
 		--intern-op-spawn-prepare-brief)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpSpawnPrepareBrief.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpSpawnPrepareBrief.exec.include"
 			return $?
 		;;
 
 		## The tooling's own tracking posts, from the event-track post template: never a member's message.
 		--intern-op-event-track-post)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.exec.include"
 			return $?
 		;;
 
 		--intern-op-vault-*|--intern-op-audit-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.InternOpVaultAudit.exec.include"
 			return $?
 		;;
 
 		--intern-op-pending-reply-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include"
 			return $?
 		;;
 
 		## A change held for the human-owner's approval: kept, shown to him, applied on his verdict.
 		--intern-op-change-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpChange.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpChange.exec.include"
 			return $?
 		;;
 
 		--intern-op-permission-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include"
 			return $?
 		;;
 
 		--intern-op-remote-bootstrap-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpRemoteBootstrap.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpRemoteBootstrap.exec.include"
 			return $?
 		;;
 
 		--intern-mcp-server)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpServer.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpServer.decl.include"
 			return $?
 		;;
 
 		## One request of that server, in a process of its own: started by the server only.
 		--intern-mcp-request)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequest.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include"
 			return $?
 		;;
 
 		--intern-main-loop)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternMainLoop.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternMainLoop.decl.include"
 			return $?
 		;;
 
 		## the one thread that keeps members' mail and Trello notes current in their inboxes; started by scans and the main loop
 		--intern-source-collect)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternSourceCollect.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternSourceCollect.exec.include"
 			return $?
 		;;
 
 		## The one thread that commits and pushes the team data: the writers write their files and leave an entry, and no agent calls it.
 		--intern-team-data-commit)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternTeamDataCommit.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternTeamDataCommit.exec.include"
 			return $?
 		;;
 
 		## one ingest pass for one source: the only way a source is read
 		--intern-comms-ingest)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternCommsIngest.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternCommsIngest.exec.include"
 			return $?
 		;;
 
 		## The event ids of the comms cache, minted by one thread holding last time and sequence.
 		--intern-comms-event-id)
 			shift
-			type AgentsToolsInternCommsEventId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngest.include"
-			AgentsToolsInternCommsEventId "$@"
+			type AgentsToolsCommsIngest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngest.decl.include"
+			AgentsToolsCommsIngestToolsInternCommsEventId "$@"
 			return $?
 		;;
 
 		## the tooling commands of this workspace, each with its path
 		--commands-list)
 			shift
-			type AgentsToolsCommandsList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommandsList.include"
+			type AgentsToolsCommandsList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommandsList.decl.include"
 			AgentsToolsCommandsList "$@"
 			return $?
 		;;
@@ -511,125 +511,125 @@ DistroAgentsTools(){
 		## The one hand that appends to the session chat files, on the shared on-demand thread.
 		--intern-session-chat-writer)
 			shift
-			type AgentsToolsInternSessionChatWriter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatWriter.include"
-			AgentsToolsInternSessionChatWriter "$@"
+			type AgentsToolsSessionChatWriter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatWriter.decl.include"
+			AgentsToolsSessionChatWriter "$@"
 			return $?
 		;;
 
 		## the schedule service thread; no agent calls it
 		--intern-schedule)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.InternSchedule.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.InternSchedule.exec.include"
 			return $?
 		;;
 
 		## Registered places: their registration and the tooling's resolvers.
 		--intern-directory-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.exec.include"
 			return $?
 		;;
 
 		## Member homes, and the members of workspaces without agents: beside the member scan it runs.
 		--intern-member-home-register)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include"
 			return $?
 		;;
 
 		## bootstraps a root-harness instance, with an optional payload routine
 		--intern-root-harness)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.exec.include"
 			return $?
 		;;
 
 		## Markdown files merged into one document, as the Skill tool serves a member
 		--intern-merge-md-files)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.decl.include"
 			return $?
 		;;
 
 		## the one document validator, read-only: one `<file>:<line>: <rule>: <text>` row per fault
 		--intern-doc-validate)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.decl.include"
 			return $?
 		;;
 
 		## the tool index: every tool, and who may use what
 		--intern-op-tool-index)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.exec.include"
 			return $?
 		;;
 
 		## A document published to the team own place, numbered per type: the harness Artifact tool calls it.
 		--intern-artifact-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternArtifact.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternArtifact.decl.include"
 			return $?
 		;;
 
 		--intern-mcp-execute)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpExecute.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpExecute.exec.include"
 			return $?
 		;;
 
 		--intern-config-board-location)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpConfigBoardLocation.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpConfigBoardLocation.exec.include"
 			return $?
 		;;
 
 		## The input scans are tooling-internal: the spawner runs the one a routine declares in `input-scan-def:`, and no agent calls one.
 		--intern-op-grooming-input-scan)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardGrooming.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardGrooming.exec.include"
 			return $?
 		;;
 
 		--intern-op-sweep-input-scan)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweep.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweep.decl.include"
 			return $?
 		;;
 
 		## the open page comments of the named pages, else of CONFLUENCE_PAGE_CHECK_PAGES
 		--intern-op-doc-comments-input-scan)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpDocCommentsInputScan.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpDocCommentsInputScan.exec.include"
 			return $?
 		;;
 
 		--intern-cleanup-sweep)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpInternCleanupSweep.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpInternCleanupSweep.exec.include"
 			return $?
 		;;
 
 		--intern-release-candidate-apply)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpInternReleaseCandidateApply.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpInternReleaseCandidateApply.exec.include"
 			return $?
 		;;
 
 		--client-sweep-*|--intern-op-client-sweep-input-scan)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientSweep.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientSweep.exec.include"
 			return $?
 		;;
 
 		--client-comms-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientComms.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientComms.decl.include"
 			return $?
 		;;
 
 		## The update of the locked document of a session's routine: ThisSession's --update-routine-state reaches it here.
 		--intern-op-update-routine-state)
 			shift
-			type AgentsToolsRoutineSessionStateUpdate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
-			AgentsToolsRoutineSessionStateUpdate "$@"
+			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
+			AgentsToolsRoutineLockRoutineSessionStateUpdate "$@"
 			return $?
 		;;
 
 		## removes the member's session chat floor for the given seconds
 		--session-floor-remove)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpSessionFloorRemove.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpSessionFloorRemove.exec.include"
 			return $?
 		;;
 
 		## <definitions-dir> <diagrams-dir>: prints the diagrams older than the newest team definition
 		--camunda-diagram-sync-stale)
 			shift
-			type AgentsToolsCamundaDiagramSyncStale > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
-			AgentsToolsCamundaDiagramSyncStale --camunda-diagram-sync-stale "$@"
+			type AgentsToolsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.decl.include"
+			AgentsToolsDispatcherCamundaDiagramSyncStale --camunda-diagram-sync-stale "$@"
 			return $?
 		;;
 
@@ -641,7 +641,7 @@ DistroAgentsTools(){
 				*) routineLockFn=AgentsToolsRoutineLockCloseOwn ;;
 			esac
 			shift
-			type AgentsToolsRoutineLockTakeOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
+			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
 			"$routineLockFn" "$@"
 			return $?
 		;;
@@ -649,61 +649,61 @@ DistroAgentsTools(){
 		## <value> [<reason>]: the console releases a lock whose holder no spawn record names
 		--intern-op-routine-lock-release)
 			shift
-			type AgentsToolsRoutineLockReleaseConsole > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
+			type AgentsToolsRoutineLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
 			AgentsToolsRoutineLockReleaseConsole "$@"
 			return $?
 		;;
 
 		--intern-op-routine-coworking-session-input-scan)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineCoworking.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineCoworking.exec.include"
 			return $?
 		;;
 
 		--intern-op-state-note-upsert)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicCoordinatorState.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicCoordinatorState.exec.include"
 			return $?
 		;;
 
 		## magic-librarian.morning-review.routine: its input scan. The cut-off is the routine's own state, updated with --update-routine-state.
 		--intern-op-morning-review-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpMorningReview.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpMorningReview.exec.include"
 			return $?
 		;;
 
 		## reads the member's incoming sources at once, whatever their TTLs
 		--intern-op-member-incoming-sync)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OpMemberIncomingSync.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OpMemberIncomingSync.exec.include"
 			return $?
 		;;
 
 		## a member's mailbox and Trello into its inbox, read-only; no agent calls it
 		--intern-op-collect-sources)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternOpCollect.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternOpCollect.exec.include"
 			return $?
 		;;
 
 		## The work-duty input scan: the spawner runs it from a routine's `input-scan-def: work-duty`; no member calls it.
 		--intern-op-work-duty-*)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpWorkDuty.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpWorkDuty.exec.include"
 			return $?
 		;;
 
 		## The coordinator's append to any session's transcript, and the implementation both stubs call.
 		--intern-op-append-session-transcript)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include"
 			return $?
 		;;
 
 		## prints the context this call resolves, `<name>: <value>` a line, read-only
 		--intern-context-show)
-			type AgentsToolsContextShow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ContextShow.include"
+			type AgentsToolsContextShow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ContextShow.decl.include"
 			AgentsToolsContextShow "$@"
 			return $?
 		;;
 
 		## --help-setup-<domain> is routed by glob, so a new setup document needs no arm
 		--help|--help-syntax|--help-setup-*|'')
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.exec.include"
 			return $?
 		;;
 
@@ -726,19 +726,19 @@ case "$agentsSelfPath" in
 		set -e
 
 		## an exported MDLT_OPTION skips origin resolution, so the tree is verified here (MAGIC.md, "MDLT_OPTION")
-		if [ -n "$MDLT_OPTION" ] && { [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include" ] || [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include" ] ; } ; then
+		if [ -n "$MDLT_OPTION" ] && { [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" ] || [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include" ] ; } ; then
 			printf '%s\n' "⛔ ERROR: DistroAgentsTools.fn.sh: MDLT_OPTION is set, so no origin resolution runs and MDLT_ORIGIN is taken as already resolved." >&2
 			printf '%s\n' "    origin: $MDLT_ORIGIN" >&2
 			printf '%s\n' "    option: $MDLT_OPTION" >&2
-			printf '%s\n' "    the launch loads AgentsContext.include and AgentsContext.FrontTable.include, and this tree lacks one." >&2
+			printf '%s\n' "    the launch loads AgentsContext.decl.include and AgentsContext.FrontTable.decl.include, and this tree lacks one." >&2
 			printf '%s\n' "    Unset MDLT_OPTION and MDLT_ORIGIN to let this workspace resolve its own origin, or point MDLT_ORIGIN at a tree carrying the tooling." >&2
 			exit 1
 		fi
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 		## a bare call prints the default syntax and ends 1; --help prints the manual and ends 0
 		if [ -z "$1" ] ; then
@@ -766,7 +766,7 @@ case "$agentsSelfPath" in
 			;;
 		esac
 		if [ -n "$agentsWriteOp" ] ; then
-			type AgentsToolsActingMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
+			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 			AgentsToolsActingMemberInto agentsWriteBy
 			if [ -z "$agentsWriteBy" ] ; then
 				agentsWriteNext=""

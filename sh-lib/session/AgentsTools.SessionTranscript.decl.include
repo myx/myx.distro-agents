@@ -1,0 +1,515 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SessionTranscript.decl.include -- the tooling-written session transcript, one per spawned session in the team data.
+## Sourced, never run; every function returns 0 on its own failure, so a hook never fails the call it observes. See MAGIC.md.
+##
+
+agentsTranscriptT0=""
+agentsTranscriptRoundText=""
+## Set by the harness (AgentsHarnessContext.decl.include) when its rounds are rendered from its kept context.
+agentsTranscriptFromLog=""
+
+## The process clock: `date` is read once a minute and SECONDS counts between; a caller inside $( ) takes it outside first.
+AgentsToolsSessionTranscript(){ ## variable: epoch seconds, now
+	local intoClock=""
+	case "${agentsTranscriptClockEpoch:-}${agentsTranscriptClockSeconds:-x}" in
+		*[!0-9]*) intoClock=read ;;
+		*) [ "$(( SECONDS - agentsTranscriptClockSeconds ))" -lt 60 ] || intoClock=read ;;
+	esac
+	if [ -n "$intoClock" ] ; then
+		intoClock="$( date '+%s %z' )"
+		agentsTranscriptClockEpoch="${intoClock%% *}" ; agentsTranscriptClockZone="${intoClock#* }" ; agentsTranscriptClockSeconds="$SECONDS"
+	fi
+	printf -v "$1" '%s' "$(( agentsTranscriptClockEpoch + SECONDS - agentsTranscriptClockSeconds ))"
+}
+
+## An epoch as UTC, `YYYY-MM-DDTHH:MM:SSZ` or compact, by civil-from-days arithmetic: no process.
+AgentsToolsSessionTranscriptUtcInto(){ ## variable, epoch seconds, compact (optional)
+	case "${2:-}" in ''|*[!0-9]*) return 1 ;; esac
+	local utcDay=$(( $2 / 86400 + 719468 )) utcSec=$(( $2 % 86400 )) utcEra utcDoe utcYoe utcDoy utcMp utcYear utcMonth utcDate
+	utcEra=$(( utcDay / 146097 )) ; utcDoe=$(( utcDay - utcEra * 146097 ))
+	utcYoe=$(( ( utcDoe - utcDoe / 1460 + utcDoe / 36524 - utcDoe / 146096 ) / 365 ))
+	utcYear=$(( utcYoe + utcEra * 400 )) ; utcDoy=$(( utcDoe - ( 365 * utcYoe + utcYoe / 4 - utcYoe / 100 ) ))
+	utcMp=$(( ( 5 * utcDoy + 2 ) / 153 )) ; utcDate=$(( utcDoy - ( 153 * utcMp + 2 ) / 5 + 1 ))
+	utcMonth=$(( utcMp < 10 ? utcMp + 3 : utcMp - 9 )) ; [ "$utcMonth" -gt 2 ] || utcYear=$(( utcYear + 1 ))
+	if [ -n "${3:-}" ] ; then
+		printf -v "$1" '%04d%02d%02dT%02d%02d%02dZ' "$utcYear" "$utcMonth" "$utcDate" "$(( utcSec / 3600 ))" "$(( utcSec % 3600 / 60 ))" "$(( utcSec % 60 ))"
+	else
+		printf -v "$1" '%04d-%02d-%02dT%02d:%02d:%02dZ' "$utcYear" "$utcMonth" "$utcDate" "$(( utcSec / 3600 ))" "$(( utcSec % 3600 / 60 ))" "$(( utcSec % 60 ))"
+	fi
+}
+
+## `...Into` forms set a variable by printf -v, never one of their own `into` locals; the printing forms serve callers off the call path.
+
+AgentsToolsSessionTranscriptSessionDirInto(){ ## variable, session id
+	case "${2:-}" in
+		''|*/*|.|..|*' '*) return 1 ;;
+	esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	printf -v "$1" '%s' "$MMDAPP/.local/agents/sessions/$2"
+}
+AgentsToolsSessionTranscriptSessionDir(){ ## session id
+	local intoDir ; AgentsToolsSessionTranscriptSessionDirInto intoDir "${1:-}" || return 1 ; printf '%s' "$intoDir"
+}
+
+AgentsToolsSessionTranscriptBaseToolInto(){ ## variable, tool name -- mcp__<server>__Read is Read
+	local intoRest="${2:-}"
+	case "$intoRest" in mcp__*__*) intoRest="${intoRest#mcp__}" ; intoRest="${intoRest#*__}" ;; esac
+	printf -v "$1" '%s' "$intoRest"
+}
+AgentsToolsSessionTranscriptBaseTool(){ ## tool name -- mcp__<server>__Read is Read
+	local intoTool ; AgentsToolsSessionTranscriptBaseToolInto intoTool "${1:-}" ; printf '%s' "$intoTool"
+}
+
+## The base file of a session's transcript, from its pointer; rc 1 when it has none.
+AgentsToolsSessionTranscriptBaseInto(){ ## variable, session id
+	local intoSessionDir intoBase=""
+	AgentsToolsSessionTranscriptSessionDirInto intoSessionDir "${2:-}" || return 1
+	[ -s "$intoSessionDir/transcript" ] || return 1
+	IFS= read -r intoBase < "$intoSessionDir/transcript" || :
+	[ -n "$intoBase" ] && [ -f "$intoBase" ] || return 1
+	printf -v "$1" '%s' "$intoBase"
+}
+AgentsToolsSessionTranscriptBase(){ ## session id
+	local intoBasePath ; AgentsToolsSessionTranscriptBaseInto intoBasePath "${1:-}" || return 1 ; printf '%s' "$intoBasePath"
+}
+
+## Every part, base first, one per line.
+AgentsToolsSessionTranscriptParts(){ ## session id
+	local basePath partNumber=2
+	AgentsToolsSessionTranscriptBaseInto basePath "$1" || return 1
+	printf '%s\n' "$basePath"
+	while [ -f "${basePath%.log}-part$partNumber.log" ] ; do
+		printf '%s\n' "${basePath%.log}-part$partNumber.log"
+		partNumber=$(( partNumber + 1 ))
+	done
+}
+
+## The part to append to now; a full part starts the next one, created exclusively so one writer heads it.
+AgentsToolsSessionTranscriptPathInto(){ ## variable, session id
+	local intoBasePath intoCurrent intoNext intoPart=1 intoBytes intoRoll intoStamp intoSizeDir intoNow intoKeptAt intoKeptBytes intoKept
+	AgentsToolsSessionTranscriptBaseInto intoBasePath "${2:-}" || return 1
+	intoCurrent="$intoBasePath"
+	while : ; do
+		intoNext="${intoBasePath%.log}-part$(( intoPart + 1 )).log"
+		[ -f "$intoNext" ] || break
+		intoCurrent="$intoNext"
+		intoPart=$(( intoPart + 1 ))
+	done
+	## the part's size is kept a minute, in the process and in `transcript.size`, so a part can overshoot the roll size
+	if [ "$intoCurrent" = "${agentsTranscriptSizedPath:-}" ] && [ "$(( SECONDS - ${agentsTranscriptSizedAt:--100} ))" -lt 60 ] ; then
+		intoBytes="${agentsTranscriptSizedBytes:-0}"
+	else
+		AgentsToolsSessionTranscript intoNow
+		intoKeptAt="" ; intoKeptBytes="" ; intoKept="" ; intoSizeDir=""
+		AgentsToolsSessionTranscriptSessionDirInto intoSizeDir "${2:-}" || intoSizeDir=""
+		[ -z "$intoSizeDir" ] || { read -r intoKeptAt intoKeptBytes intoKept < "$intoSizeDir/transcript.size" ; } 2> /dev/null || :
+		case "$intoKeptAt:$intoKeptBytes" in *[!0-9:]*|:*|*:) intoKept="" ;; esac
+		if [ -n "$intoKept" ] && [ "$intoKept" = "$intoCurrent" ] && [ "$(( intoNow - intoKeptAt ))" -ge 0 ] && [ "$(( intoNow - intoKeptAt ))" -lt 60 ] ; then
+			intoBytes="$intoKeptBytes"
+			agentsTranscriptSizedAt="$(( SECONDS - ( intoNow - intoKeptAt ) ))"
+		else
+			intoBytes="$(( $( wc -c < "$intoCurrent" 2>/dev/null ) ))"
+			case "$intoBytes" in ''|*[!0-9]*) intoBytes=0 ;; esac
+			agentsTranscriptSizedAt="$SECONDS"
+			[ -z "$intoSizeDir" ] || printf '%s %s %s\n' "$intoNow" "$intoBytes" "$intoCurrent" > "$intoSizeDir/transcript.size" 2> /dev/null || :
+		fi
+		agentsTranscriptSizedPath="$intoCurrent" ; agentsTranscriptSizedBytes="$intoBytes"
+	fi
+	intoRoll="${MDAT_TRANSCRIPT_ROLL_BYTES:-8388608}"
+	case "$intoRoll" in ''|*[!0-9]*) intoRoll=8388608 ;; esac
+	if [ "$intoBytes" -ge "$intoRoll" ] ; then
+		if ( set -C ; : > "$intoNext" ) 2>/dev/null ; then
+			AgentsToolsSessionTranscript intoStamp ; AgentsToolsSessionTranscriptUtcInto intoStamp "$intoStamp"
+			printf '%s ROLL -> %s\n' "$intoStamp" "${intoNext##*/}" >> "$intoCurrent" 2>/dev/null
+			printf '%s CONTINUED from %s\n' "$intoStamp" "${intoCurrent##*/}" >> "$intoNext" 2>/dev/null
+		fi
+		intoCurrent="$intoNext"
+	fi
+	printf -v "$1" '%s' "$intoCurrent"
+}
+AgentsToolsSessionTranscriptPath(){ ## session id
+	local intoPathOut ; AgentsToolsSessionTranscriptPathInto intoPathOut "${1:-}" || return 1 ; printf '%s' "$intoPathOut"
+}
+
+## Over 4 KB takes the local lock. A commit entry is left at most once a bound, so the call path gains no fork.
+AgentsToolsSessionTranscriptAppend(){ ## file, text
+	local LC_ALL=C appendLock=""
+	if [ "${#2}" -le 4096 ] ; then
+		printf '%s\n' "$2" >> "$1" 2>/dev/null || :
+	else
+		type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+		AgentsToolsLocalLockTakeInto appendLock "transcript.${1##*/}" 10 "transcript ${1##*/}" 2> /dev/null || :
+		printf '%s\n' "$2" >> "$1" 2>/dev/null || :
+		[ -z "$appendLock" ] || AgentsToolsLocalLockGive "$appendLock" 2>/dev/null || :
+	fi
+	agentsTranscriptBoundAt="${agentsTranscriptBoundAt:-$SECONDS}"
+	[ "$(( SECONDS - agentsTranscriptBoundAt ))" -ge "${MDAT_TRANSCRIPT_COMMIT_SECONDS:-120}" ] || return 0
+	agentsTranscriptBoundAt="$SECONDS"
+	## The store is the transcript's own, taken from its path: a run may write a store other than its workspace's.
+	case "$1" in */audit/*) : ;; *) return 0 ;; esac
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	MDAT_DATA_ROOT="${1%%/audit/*}" AgentsToolsTeamDataCommitPaths "transcript ${1##*/}: the lines the bound carried" "$1" > /dev/null 2>&1 || :
+	return 0
+}
+
+## `<ts> KIND key=val ...` through the formatter; an empty value drops its key; no fork per value.
+AgentsToolsSessionTranscriptEventLine(){ ## kind, then key value pairs
+	local eventKind="$1" eventValue eventStamp
+	shift
+	AgentsToolsSessionTranscript eventStamp ; AgentsToolsSessionTranscriptUtcInto eventStamp "$eventStamp"
+	{
+		while [ $# -ge 2 ] ; do
+			eventValue="$2"
+			eventValue="${eventValue//$'\n'/ }"
+			eventValue="${eventValue//$'\t'/ }"
+			eventValue="${eventValue//$'\r'/ }"
+			printf '%s\t%s\n' "$1" "$eventValue"
+			shift 2
+		done
+	} | STL_TS="$eventStamp" STL_KIND="$eventKind" LC_ALL=C awk -v stlStandalone=event -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk"
+}
+
+## One event, with an optional body, to the session's transcript; nothing when it has none.
+AgentsToolsSessionTranscriptEvent(){ ## session id, kind, body ('' for none), body cap, then key value pairs
+	local eventSession="$1" eventKind="$2" eventBody="$3" eventCap="$4" eventPath eventBlock eventNow
+	shift 4
+	## The clock is taken here, outside the substitution below, so the process keeps it.
+	AgentsToolsSessionTranscript eventNow
+	AgentsToolsSessionTranscriptPathInto eventPath "$eventSession" || return 0
+	eventBlock="$( AgentsToolsSessionTranscriptEventLine "$eventKind" "$@" )" || return 0
+	[ -n "$eventBlock" ] || return 0
+	[ -z "$eventBody" ] || eventBlock="$eventBlock"$'\n'"$( printf '%s' "$eventBody" | STL_CAP="${eventCap:-0}" LC_ALL=C awk -v stlStandalone=body -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+	AgentsToolsSessionTranscriptAppend "$eventPath" "$eventBlock"
+	AgentsToolsSessionTranscriptFeed "$eventSession" "$eventBlock"
+	return 0
+}
+
+## The same lines kept for the session's event-track poster while its feed is on; never team data.
+AgentsToolsSessionTranscriptFeed(){ ## session id, block
+	[ -n "${2:-}" ] || return 0
+	type AgentsToolsEventTrackFeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.decl.include"
+	printf '%s\n' "$2" | AgentsToolsEventTrackFeedEventTrackFeedAppend "$1"
+	return 0
+}
+
+## How a call came out: ok, error, held or refused; a preset outcome wins.
+AgentsToolsSessionTranscriptOutcomeOfInto(){ ## variable, result, preset outcome (optional), first line (optional)
+	[ -z "${3:-}" ] || { printf -v "$1" '%s' "$3" ; return 0 ; }
+	case "${2:-}" in
+		ERROR:*)
+			case "$2" in *REFUSAL-ID:*) printf -v "$1" 'refused' ; return 0 ;; esac
+			case "${4:-${2%%$'\n'*}}" in
+				*'read your duty file first'*|*REFUSAL-ID*|*'PreToolUse'*|*' hook '*|*'refused'*|*'denied'*|*'not allowed'*|*'access-root'*) printf -v "$1" 'refused' ;;
+				*) printf -v "$1" 'error' ;;
+			esac
+		;;
+		## A change held for approval: neither refused nor applied.
+		HELD:*) printf -v "$1" 'held' ;;
+		*) printf -v "$1" 'ok' ;;
+	esac
+}
+AgentsToolsSessionTranscriptOutcomeOf(){ ## result, preset outcome (optional), first line (optional)
+	local intoOutcome ; AgentsToolsSessionTranscriptOutcomeOfInto intoOutcome "${1:-}" "${2:-}" "${3:-}" ; printf '%s' "$intoOutcome"
+}
+
+## A milestone: the console line first, then the tokens header, then every part committed; a failure warns and goes on.
+AgentsToolsSessionTranscriptMilestone(){ ## session id, reason
+	local milestoneSession="$1" milestoneReason="$2" milestoneDir milestoneRoot="" milestonePart milestoneParts=() milestoneStamp
+	## The commit helper names its caller by this; a harness process has none of its own.
+	local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}"
+	AgentsToolsSessionTranscriptSessionDirInto milestoneDir "$milestoneSession" || return 0
+	## the line is written before any transcript is asked for: it is the only record that a run waits
+	mkdir -p "$milestoneDir" 2>/dev/null || :
+	AgentsToolsSessionTranscript milestoneStamp ; AgentsToolsSessionTranscriptUtcInto milestoneStamp "$milestoneStamp"
+	printf '%s %s\n' "$milestoneStamp" "$milestoneReason" >> "$milestoneDir/milestones" 2>/dev/null || return 0
+	[ -s "$milestoneDir/transcript" ] || return 0
+	[ ! -s "$milestoneDir/data-root" ] || IFS= read -r milestoneRoot < "$milestoneDir/data-root" || :
+	[ -n "$milestoneRoot" ] || milestoneRoot="${MDAT_DATA_ROOT:-}"
+	[ -n "$milestoneRoot" ] || return 0
+	type AgentsToolsSessionTokens > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.decl.include"
+	MDAT_DATA_ROOT="$milestoneRoot" AgentsToolsSessionTokensSessionTokensHeaderUpdate "$milestoneSession" || :
+	while IFS= read -r milestonePart ; do
+		[ -z "$milestonePart" ] || milestoneParts+=( "$milestonePart" )
+	done <<< "$( AgentsToolsSessionTranscriptParts "$milestoneSession" )"
+	[ "${#milestoneParts[@]}" -gt 0 ] || return 0
+	type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+	MDAT_DATA_ROOT="$milestoneRoot" AgentsToolsTeamDataCommitPaths "session transcript ${milestoneSession:0:8}: $milestoneReason" ${milestoneParts[@]+"${milestoneParts[@]}"} >&2 || :
+	return 0
+}
+
+## Called before a tool runs: starts its clock, and a tool about to block on a person is a milestone.
+AgentsToolsSessionTranscriptToolStart(){ ## tool name
+	local startBase startKey
+	## Milliseconds since the epoch, whole seconds: bash 3.2 has no EPOCHREALTIME, so the '000' is a literal.
+	AgentsToolsSessionTranscript agentsTranscriptT0 ; agentsTranscriptT0="${agentsTranscriptT0}000"
+	AgentsToolsSessionTranscriptBaseToolInto startBase "$1" ; printf -v startKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	case "$startBase" in
+		Wait) AgentsToolsSessionTranscriptMilestone "$startKey" "wait going idle" ;;
+		AskUserQuestion|AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove) AgentsToolsSessionTranscriptMilestone "$startKey" "ask going idle" ;;
+	esac
+	return 0
+}
+
+## After a tool: its line and any message it carried; a native spawn's served calls write the message lines only.
+AgentsToolsSessionTranscriptToolDone(){ ## tool name, arguments JSON, result, source, outcome (optional), comment (optional), first line (optional)
+	local LC_ALL=C
+	local doneTool="$1" doneArgs="${2:-}" doneResult="$3" doneSource="${4:-loop}" doneOutcome="${5:-}" doneComment="${6:-}"
+	local doneSession doneDur="" doneFirst doneLine doneBlock donePath doneBase doneDir doneCap=0 doneBody doneNow doneStamp
+	printf -v doneSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	AgentsToolsSessionTranscript doneNow
+	[ -z "$agentsTranscriptT0" ] || doneDur=$(( doneNow * 1000 - agentsTranscriptT0 ))
+	agentsTranscriptT0=""
+	AgentsToolsSessionTranscriptBaseToolInto doneBase "$doneTool"
+	doneFirst="${7:-${doneResult%%$'\n'*}}"
+	[ -n "$doneOutcome" ] || AgentsToolsSessionTranscriptOutcomeOfInto doneOutcome "$doneResult" "" "$doneFirst"
+	## a kept context writes these lines itself, so the milestone waits for its feed and commits after it
+	if [ "$doneSource" = "loop" ] && [ -n "${agentsTranscriptFromLog:-}" ] ; then
+		case "$doneBase:$doneOutcome" in
+			SendMessage:ok|ReportFindings:ok|PushNotification:ok|Artifact:ok|AskUserQuestion:ok|AskQuestion:ok|ConfirmReadback:ok|EscalateDecision:ok|RequestPermission:ok|ProposeApprove:ok) agentsTranscriptMilestoneAfterFeed="message out" ;;
+			AskUserQuestion:*|AskQuestion:*|ConfirmReadback:*|EscalateDecision:*|RequestPermission:*|ProposeApprove:*) agentsTranscriptMilestoneAfterFeed="ask ended" ;;
+			SubagentHandback:ok) agentsTranscriptMilestoneAfterFeed="handback" ;;
+			Wait:*) case "$doneFirst" in 'WAIT-RESULT: DISMISSED'*) agentsTranscriptMilestoneAfterFeed="dismissed" ;; esac ;;
+		esac
+		return 0
+	fi
+	## Counted by awk, not by a pattern substitution: bash 3.2 takes quadratic time on a big result.
+	[ -n "$doneComment" ] || doneComment="${agentsTranscriptRoundText:0:400}"
+	AgentsToolsSessionTranscriptUtcInto doneStamp "$doneNow"
+	doneLine="$( printf '%s' "$doneArgs" | STL_TS="$doneStamp" STL_TOOL="$doneTool" STL_OUTCOME="$doneOutcome" \
+		STL_FIRST="${doneFirst:0:400}" STL_BYTES="${#doneResult}" STL_LINES="$( printf '%s' "$doneResult" | awk 'END { print NR + 0 ; }' )" STL_DUR_MS="$doneDur" STL_COMMENT="$doneComment" \
+		LC_ALL=C awk -v stlStandalone=tool -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" 2>/dev/null )" || doneLine=""
+	[ -n "$doneLine" ] || return 0
+	if [ "$doneSource" = "mcp" ] ; then
+		printf '%s%s\n' "${doneSession:+${doneSession:0:8} }" "$doneLine" >&2
+	fi
+	AgentsToolsSessionTranscriptPathInto donePath "$doneSession" || return 0
+	AgentsToolsSessionTranscriptSessionDirInto doneDir "$doneSession" || return 0
+	if [ "$doneSource" != "mcp" ] || [ ! -e "$doneDir/transcript.stream" ] ; then
+		doneBlock="$doneLine"
+		## Errors and refusals in full; a failed command's own output is held to 16 KB.
+		[ "$doneBase" != "execute" ] || doneCap=16384
+		[ "$doneOutcome" = "ok" ] || [ -z "$doneResult" ] || doneBlock="$doneBlock"$'\n'"$( printf '%s' "$doneResult" | STL_CAP="${doneCap:-0}" LC_ALL=C awk -v stlStandalone=body -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+		AgentsToolsSessionTranscriptAppend "$donePath" "$doneBlock"
+		AgentsToolsSessionTranscriptFeed "$doneSession" "$doneBlock"
+	fi
+	## Messages in and out, each body capped at 4 KB.
+	case "$doneBase" in
+		SendMessage)
+			[ "$doneOutcome" = "ok" ] || return 0
+			AgentsToolsSessionTranscriptEvent "$doneSession" MSG-OUT "$( printf '%s' "$doneArgs" | STL_KEY="message" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" 4096 to "$( printf '%s' "$doneArgs" | STL_KEY="to" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+			AgentsToolsSessionTranscriptMilestone "$doneSession" "message out"
+		;;
+		SubagentHandback)
+			[ "$doneOutcome" = "ok" ] || return 0
+			doneBody="$( printf 'task: %s\noutcome: %s\nfindings: %s\nunfinished: %s' \
+				"$( printf '%s' "$doneArgs" | STL_KEY="task" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" "$( printf '%s' "$doneArgs" | STL_KEY="outcome" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" \
+				"$( printf '%s' "$doneArgs" | STL_KEY="findings" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" "$( printf '%s' "$doneArgs" | STL_KEY="unfinished" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" )"
+			AgentsToolsSessionTranscriptEvent "$doneSession" HANDBACK "$doneBody" 4096 to "$( printf '%s' "$doneArgs" | STL_KEY="to" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+			AgentsToolsSessionTranscriptMilestone "$doneSession" "handback"
+		;;
+		ReportFindings|PushNotification|Artifact)
+			[ "$doneOutcome" = "ok" ] || return 0
+			AgentsToolsSessionTranscriptEvent "$doneSession" MSG-OUT "$doneArgs" 4096 tool "$doneBase" to "$( printf '%s' "$doneArgs" | STL_KEY="to" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+			AgentsToolsSessionTranscriptMilestone "$doneSession" "message out"
+		;;
+		Wait)
+			case "$doneFirst" in
+				'WAIT-RESULT: DISMISSED'*)
+					AgentsToolsSessionTranscriptEvent "$doneSession" DISMISSED "$doneResult" 4096
+					AgentsToolsSessionTranscriptMilestone "$doneSession" "dismissed"
+				;;
+				*) AgentsToolsSessionTranscriptEvent "$doneSession" WAIT-RESULT "$doneResult" 4096 ;;
+			esac
+		;;
+		## the tools that ask; only the second name carries its kind as an argument
+		AskUserQuestion|AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove)
+			local doneKind=""
+			case "$doneBase" in
+				ConfirmReadback) doneKind="readback" ;;
+				EscalateDecision) doneKind="decision" ;;
+				RequestPermission) doneKind="permission" ;;
+				ProposeApprove) doneKind="proposal" ;;
+				*) doneKind="$( printf '%s' "$doneArgs" | STL_KEY="kind" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" ;;
+			esac
+			AgentsToolsSessionTranscriptEvent "$doneSession" ASK "$( printf '%s' "$doneArgs" | STL_KEY="question" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" 4096 \
+				to "$( printf '%s' "$doneArgs" | STL_KEY="to" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )" kind "$doneKind"
+			AgentsToolsSessionTranscriptEvent "$doneSession" ANSWER "$doneResult" 4096
+			## The end of the block, whatever came of it: nothing waits on an ask that is over.
+			if [ "$doneOutcome" != "ok" ] ; then AgentsToolsSessionTranscriptMilestone "$doneSession" "ask ended" ; else AgentsToolsSessionTranscriptMilestone "$doneSession" "message out" ; fi
+		;;
+		Agent)
+			AgentsToolsSessionTranscriptEvent "$doneSession" SPAWN "$doneResult" 1024 agent "$( printf '%s' "$doneArgs" | STL_KEY="agent" LC_ALL=C awk -v stlStandalone=field -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" )"
+		;;
+	esac
+	return 0
+}
+
+## The MCP handler's own tools: their line from the raw request.
+AgentsToolsSessionTranscriptMcpCallDone(){ ## tool name, raw request line, output, is error (true|false), error text
+	local mcpDoneArgs mcpDoneOutcome=""
+	mcpDoneArgs="$( printf '%s\n' "$2" | LC_ALL=C awk -v path="params.arguments" -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+	[ "$4" != "true" ] || mcpDoneOutcome=error
+	if [ -n "$5" ] ; then
+		AgentsToolsSessionTranscriptToolDone "$1" "$mcpDoneArgs" "ERROR: $5" mcp error
+	else
+		AgentsToolsSessionTranscriptToolDone "$1" "$mcpDoneArgs" "$3" mcp "$mcpDoneOutcome" "" "$( [ "$4" != "true" ] || printf '%s' "${3##*$'\n'}" )"
+	fi
+	return 0
+}
+
+## The reply layer: a result over this is kept in the session results/ and named; the date is a part beside, never inside. See MAGIC.md.
+agentsReplyLongBytes=4096
+
+## The preview and the pointer of a kept result; writes nothing. For a Read, the hint names the file read, not the copy.
+AgentsToolsSessionTranscriptReplyRef(){ ## file, the file a Read read (optional)
+	[ -f "$1" ] || return 1
+	refPath="$1" refOrigin="${2:-}" LC_ALL=C awk -v refBytes="$(( $( LC_ALL=C wc -c < "$1" ) ))" -v refMore="... max_bytes on that Read sets how much of the rest comes back, so read the rest only where the work needs it ..." '
+		{ byteTotal += length( $0 ) + 1 ; if ( NR > 10 && byteTotal > 3584 ) { next ; } ; if ( byteTotal <= 1024 ) { fitLines = NR ; } ; if ( byteTotal <= 3584 ) { capLines = NR ; } ; keptLine[ NR ] = $0 ; seenLines = NR ; }
+		END {
+			refPath = ENVIRON["refPath"] ; refOrigin = ENVIRON["refOrigin"] ; refLines = NR ;
+			shownLines = ( fitLines > 10 ) ? fitLines : 10 ; if ( shownLines > seenLines ) { shownLines = seenLines ; } ; if ( shownLines > capLines ) { shownLines = capLines ; } ;
+			for ( lineNo = 1 ; lineNo <= shownLines ; lineNo++ ) { print keptLine[ lineNo ] ; }
+			if ( shownLines == 0 && seenLines > 0 ) {
+				print substr( keptLine[ 1 ], 1, 1024 )
+				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- its line 1 is too long to show, and its first 1024 bytes are shown above ...\n", refBytes, refLines, refPath
+				if ( refOrigin != "" ) { printf "... read it by line range: Read file_path=%s offset=1 limit=1 ...\n", refOrigin ; }
+				else { printf "... read it by line range: Read file_path=%s offset=1 limit=%d ...\n", refPath, refLines ; }
+				print refMore ;
+			} else if ( shownLines >= refLines ) {
+				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- all of it is shown above ...\n", refBytes, refLines, refPath
+			} else {
+				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- lines 1 to %d are shown above ...\n", refBytes, refLines, refPath, shownLines
+				nextLine = shownLines + 1 ; if ( match( keptLine[ shownLines ], /^ *[0-9]+\t/ ) ) { nextLine = substr( keptLine[ shownLines ], 1, RLENGTH - 1 ) + 1 ; }
+				if ( refOrigin != "" ) { printf "... read the rest from the file itself, by line range: Read file_path=%s offset=%d ...\n", refOrigin, nextLine ; }
+				else { printf "... read the rest, lines %d to %d, by line range: Read file_path=%s offset=%d limit=%d ...\n", shownLines + 1, refLines, refPath, shownLines + 1, refLines - shownLines ; }
+				print refMore ;
+			}
+		}' "$1"
+}
+
+## The closing lines a reply keeps last: NEXT:, the `pending_id` call, the batch summary.
+agentsReplyClosing='^NEXT: |^[A-Za-z_]+ pending_id=[^ ]+$|^BATCH-RESULT: '
+
+## A long result is kept and its reference printed with its closing lines; where it cannot be kept it is printed whole.
+AgentsToolsSessionTranscriptReplyLong(){ ## tool name, result text, the file a Read read (optional)
+	local LC_ALL=C longDir longTool longFile="" longStamp longKey
+	[ "${#2}" -gt "$agentsReplyLongBytes" ] || { printf '%s\n' "$2" ; return 0 ; }
+	printf -v longKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	if ! AgentsToolsSessionTranscriptSessionDirInto longDir "$longKey" || ! mkdir -p "$longDir/results" 2>/dev/null ; then
+		## a run with no session keeps it in its sandbox, which its tools may read; without one the result stays inline
+		longDir=""
+		if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "${MDAT_SPAWN_SANDBOX_ROOT%/}" ] ; then
+			longDir="${MDAT_SPAWN_SANDBOX_ROOT%/}"
+		fi
+		if [ -z "$longDir" ] || ! mkdir -p "$longDir/results" 2>/dev/null ; then
+			printf '%s\n' "$2" ; return 0
+		fi
+	fi
+	AgentsToolsSessionTranscriptBaseToolInto longTool "$1" ; longTool="${longTool//[!A-Za-z0-9_.-]/_}"
+	AgentsToolsSessionTranscript longStamp ; AgentsToolsSessionTranscriptUtcInto longStamp "$longStamp" compact
+	longFile="$( mktemp "$longDir/results/$longStamp-${longTool:-tool}.XXXXXX" 2>/dev/null )" || :
+	if [ -z "$longFile" ] || ! printf '%s\n' "$2" > "$longFile" 2>/dev/null || ! AgentsToolsSessionTranscriptReplyRef "$longFile" "${3:-}" ; then
+		[ -z "$longFile" ] || rm -f "$longFile"
+		printf '%s\n' "$2" ; return 0
+	fi
+	case "$2" in
+		*$'\n'*)
+			tail -n 5 "$longFile" | LC_ALL=C awk -v closingShape="$agentsReplyClosing" '{ tailLine[ NR ] = $0 ; } END {
+				fromLine = NR + 1 ; while ( fromLine > 1 && tailLine[ fromLine - 1 ] ~ closingShape ) { fromLine-- ; }
+				if ( fromLine > NR && length( tailLine[ NR ] ) <= 512 ) { fromLine = NR ; }
+				for ( lineNo = fromLine ; lineNo <= NR ; lineNo++ ) { print tailLine[ lineNo ] ; }
+			}'
+		;;
+	esac
+	return 0
+}
+
+## `current-date: YYYY-MM-DD HH:MM +ZZZZ` from the process clock, no process; a zone not in that form is left to date.
+AgentsToolsSessionTranscriptReplyDate(){
+	local dateNow dateZone dateLocal=""
+	AgentsToolsSessionTranscript dateNow
+	dateZone="${agentsTranscriptClockZone:-}"
+	case "$dateZone" in
+		[+-][0-9][0-9][0-9][0-9]) ;;
+		*) printf 'current-date: %s' "$( date '+%Y-%m-%d %H:%M %z' )" ; return 0 ;;
+	esac
+	AgentsToolsSessionTranscriptUtcInto dateLocal "$(( dateNow + ( 10#${dateZone:1:2} * 3600 + 10#${dateZone:3:2} * 60 ) * ${dateZone:0:1}1 ))"
+	dateLocal="${dateLocal%:*}"
+	printf 'current-date: %s %s' "${dateLocal/T/ }" "$dateZone"
+}
+
+## Every tool return delivers the new floor messages of the session chat file, with no network call. See MAGIC.md.
+AgentsToolsSessionTranscriptReplyFloor(){
+	local floorKey floorMember floorText
+	## The member of the run, as the served harness takes it: a native root caller is magic-coordinator's.
+	floorMember="${harnessAgent:-${MDAT_SPAWN_AGENT:-magic-coordinator}}"
+	[ -n "${MMDAPP:-}" ] || return 0
+	floorKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+	[ -n "$floorKey" ] || return 0
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	## a selected workspace gets the session's folder made here, before the run is served from it
+	[ ! -d "$MMDAPP/.local/agents" ] || [ -d "$MMDAPP/.local/agents/sessions/$floorKey" ] || { type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1 ; AgentsToolsSessionStorePathsToolsSessionChatDir "$floorKey" > /dev/null && mkdir -p "$MMDAPP/.local/agents/sessions/$floorKey" 2> /dev/null ; } || :
+	## the thread is marked of interest, and a session no reader serves gets its cache's new messages; no pull starts here
+	if [ "${MDAT_COMMS_READER:-}" != "off" ] && AgentsToolsSessionChatThread "$floorKey" > /dev/null 2>&1 ; then
+		type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
+	fi
+	( local floorThread="" floorNow="" floorLooked="" floorSeen="" floorRender=""
+	  ## The communications reader's own rule: where it is off, no read of a thread is made and none is started.
+	  [ "${MDAT_COMMS_READER:-}" != "off" ] || exit 0
+	  floorThread="$( AgentsToolsSessionChatThread "$floorKey" 2> /dev/null )" || :
+	  case "$floorThread" in *:*:*|'') exit 0 ;; esac
+	  AgentsToolsSessionTranscript floorNow
+	  ## The member's pointer first, as the Wait's own chat source does: what the file holds before this fill is not new to it.
+	  AgentsToolsSessionChatReaderInit "$floorKey" "$floorMember"
+	  AgentsToolsCommsCacheSlackDirInto floorDir "$floorMember" false "${floorThread%%:*}" "${floorThread#*:}" 2> /dev/null || exit 0
+	  AgentsToolsCommsCacheInterest "$floorDir" "$floorNow"
+	  ## A reader that looked at this session lately fills its chat file itself: nothing is done here then.
+	  floorLooked="$( AgentsToolsSessionChatReaderLooked "$floorKey" )"
+	  case "$floorLooked" in ''|*[!0-9]*) floorLooked=0 ;; esac
+	  [ $(( floorNow - floorLooked )) -ge 15 ] || exit 0
+	  if AgentsToolsCommsCacheState "$floorDir" ; then
+		floorSeen="$( LC_ALL=C awk -F'\t' -v wantThread="$floorThread" '
+			function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
+			function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } ; sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
+			$3 == wantThread && ( secOf($2) > secOf(newestStamp) || ( secOf($2) == secOf(newestStamp) && fracOf($2) > fracOf(newestStamp) ) ) { newestStamp = $2 ; }
+			END { print newestStamp ; }' <<< "$( AgentsToolsSessionChatResolvedStream "$floorKey" 2> /dev/null )" 2> /dev/null )" || floorSeen=""
+		## served from its newest block, else from the moment of the first import; nothing older is brought in
+		if [ -z "$floorSeen" ] ; then floorSeen="$( AgentsToolsSessionChatPointer "$floorKey" "import:$floorThread" )" || floorSeen=0 ; fi
+		if [ "$floorSeen" != "$agentsCommsCacheNewest" ] ; then
+			floorRender="$( mktemp "$MMDAPP/.local/agents/sessions/$floorKey/fill.XXXXXX" 2> /dev/null )" || exit 0
+			AgentsToolsCommsCacheServe "$floorDir" "$floorSeen" nohead > "$floorRender" || { rm -f "$floorRender" ; exit 0 ; }
+			AgentsToolsSessionChatImport "$floorKey" "$floorThread" "$floorRender" slack -
+			rm -f "$floorRender"
+			exit 0
+		fi
+	  fi
+	  ## A STALE OR MISSING CACHE IS FILLED BY THE COMMS THREAD: its interest is registered above, and no pull starts here.
+	  exit 0
+	) > /dev/null 2>&1 || :
+	floorText="$( AgentsToolsSessionChatFloor "$floorKey" "$floorMember" "" deliver 2> /dev/null )" || :
+	[ -z "$floorText" ] || printf '\n# new for you in your session (its floor), from its chat file:\n%s' "$floorText"
+}
+
+## The date, then the floor, printed in this shell: a capture would parse the chat include in a fork and drop it.
+AgentsToolsSessionTranscriptReplyBeside(){
+	AgentsToolsSessionTranscriptReplyDate
+	AgentsToolsSessionTranscriptReplyFloor
+}
+
+## Kept when long, except Skill, ToolSearch, a ranged Read and a Read of a kept result. An empty result stays empty.
+AgentsToolsSessionTranscriptReplyFinish(){ ## tool name, result text, path a Read read (optional), `ranged` for a Read given offset, limit or max_bytes (optional)
+	local finishText="$2" finishBase
+	[ -n "$2" ] || return 0
+	AgentsToolsSessionTranscriptBaseToolInto finishBase "$1"
+	case "$finishBase:${3:-}:${4:-}" in
+		Skill:*|ToolSearch:*|Read:*/.local/agents/sessions/*/results/*) ;;
+		Read:*:ranged) ;;
+		## four bytes a character at most, so a shorter text is certainly under the bound
+		*) [ "$(( ${#2} * 4 ))" -le "$agentsReplyLongBytes" ] || finishText="$( AgentsToolsSessionTranscriptReplyLong "$1" "$2" "${3:-}" )" ;;
+	esac
+	printf '%s\n' "$finishText"
+}
+

@@ -135,14 +135,14 @@ rigSpawn(){ ## tag, member, policy, routine, dispatch, own routine (the record's
 ## A work-duty dispatch as its builder makes it: the static head, then this run's variables, so two runs compare before them.
 rigWorkDutyHead(){ ## member
 	( export MMDAPP="$rigWs" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN"
-		. "$( printf '%s' "$rigHere"/*/AgentsTools.WorkDutyDispatch.include )"
+		. "$( printf '%s' "$rigHere"/*/AgentsTools.WorkDutyDispatch.decl.include )"
 		AgentsToolsWorkDutyDispatchHead "$rigSkills/magic-team/magic-team.work-duty.routine.md" "$rigSkills" "$1" )
 }
 rigWorkDutyDispatch(){ ## tag, member
 	local rigWdTag="$1" rigWdMember="$2" rigWdHead="" rigWdVars=""
 	rigWdHead="$( rigWorkDutyHead "$rigWdMember" )" || rigRefuse "the work-duty dispatch head could not be built for $rigWdMember"
 	rigWdVars="$( ( export MMDAPP="$rigWs" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN"
-		. "$( printf '%s' "$rigHere"/*/AgentsTools.WorkDutyDispatch.include )"
+		. "$( printf '%s' "$rigHere"/*/AgentsTools.WorkDutyDispatch.decl.include )"
 		AgentsToolsWorkDutyDispatchVariables "$rigWdTag" "$rigWdTag" "2026-10-26 14:00 UTC" "" ) )" || rigRefuse "the work-duty dispatch variables could not be built"
 	printf '%s\n\n%s' "$rigWdHead" "$rigWdVars"
 }
@@ -355,7 +355,7 @@ echo "-- the Team+ and Member+ layers are real: the harness says so, and reads t
 ## the Team+ and Member+ files are optional: a skillset without them has no such layer
 rigAssert "the harness does not say there is no + layer" "$( grep -c -F 'There is no + layer' "$rigHarness" || : )" 0
 rigAssert "the Team+ file is read beside magic-team.armed.md, where the skillset keeps the team's files" "$( grep -c -F '/magic-team/magic-team.armed-extended.md' "$rigHarness" ):$( [ -f "${rigHere%/sh-lib}/skillset/magic-team/magic-team/magic-team.armed.md" ] && echo beside )" "2:beside"
-rigAssert "the Member+ layer is built from the member's reference files and reads no armed-extended file" "$( grep -c -F 'armed-extended' "$rigHere"/*/AgentsHarnessSkills.include || : ):$( grep -c -F 'AgentsHarnessMemberPlusText' "$rigHere"/*/AgentsHarnessSkills.include )" "0:2"
+rigAssert "the Member+ layer is built from the member's reference files and reads no armed-extended file" "$( grep -c -F 'armed-extended' "$rigHere"/*/AgentsHarnessSkills.decl.include || : ):$( grep -c -F 'AgentsHarnessMemberPlusText' "$rigHere"/*/AgentsHarnessSkills.decl.include )" "0:2"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PROMPT CACHE LAYERS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

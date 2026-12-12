@@ -11,8 +11,8 @@ rigRefuse(){
 }
 [ -d "$rigPackage/skillset" ] || rigRefuse "no skillset under $rigPackage"
 
-## Ops only: the names of the tool files (the table, sh-lib/harness/AgentsContext.FrontTable.include) and the other namespaces; prose also names options such as --from-file, which are not ops.
-rigTable="$( . "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.include" && printf '%s\n' "$agentsFrontTable" | LC_ALL=C cut -f2 | LC_ALL=C sort -u )"
+## Ops only: the names of the tool files (the table, sh-lib/harness/AgentsContext.FrontTable.decl.include) and the other namespaces; prose also names options such as --from-file, which are not ops.
+rigTable="$( . "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.decl.include" && printf '%s\n' "$agentsFrontTable" | LC_ALL=C cut -f2 | LC_ALL=C sort -u )"
 rigNamed="$( { find -L "$rigPackage/skillset" -type f -name '*.md' -exec grep -o -h -E -- '--(intern-op|librarian|client|agents)-[a-z0-9<>*-]*' {} + \
 	| LC_ALL=C grep -v -E -- '[*<>]|-$' ; find -L "$rigPackage/skillset" -type f -name '*.md' -exec grep -o -h -E -- '--[a-z][a-z0-9-]*[a-z0-9]' {} + \
 	| LC_ALL=C sort -u | LC_ALL=C comm -12 - <( printf '%s\n' "$rigTable" ) ; } | LC_ALL=C sort -u )"

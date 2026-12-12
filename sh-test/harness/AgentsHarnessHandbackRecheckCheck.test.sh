@@ -43,7 +43,7 @@ printf 'magic-coordinator\n' > "$rigSkills/magic-coordinator/magic-coordinator.b
 printf -- '---\ntype: routine\nhandback-recheck: yes\nreferences: %s/reference/rig-rules.md\n---\n# rig recheck routine\n' "$rigMember" > "$rigSkills/$rigMember/$rigMember.recheck.routine.md"
 mkdir -p "$rigSkills/$rigMember/reference" && printf '# rig rules\n' > "$rigSkills/$rigMember/reference/rig-rules.md" || exit 1
 printf -- '---\ntype: routine\n---\n# rig plain routine\n' > "$rigSkills/$rigMember/$rigMember.plain.routine.md"
-## The members registry the routine lookup reads (AgentsToolsTeamMemberDirectoryText): the rig member's folder.
+## The members registry the routine lookup reads (AgentsToolsTeamRegistryDirectoryText): the rig member's folder.
 printf '%s\t%s\n' "$rigMember" "$rigSkills/$rigMember" "magic-coordinator" "$rigSkills/magic-coordinator" > "$rigTmp/home/.agents/magic-team/members.registry"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' \
 	> "$rigWs/.local/.agents/magic-team.agent.env"

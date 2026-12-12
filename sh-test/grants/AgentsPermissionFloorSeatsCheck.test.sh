@@ -14,7 +14,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
-rigHoldsInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+rigHoldsInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 rigOriginInf="$rigOrigin/myx/myx.distro-agents/project.inf"
 
 rigRefuse(){
@@ -49,7 +49,7 @@ rigDeclaredSeat(){
 ## The origin seat as the code reads it, for a given workspace, one tool a line, sorted.
 rigOriginSeat(){ ## workspace holding the tooling origin
 	( export MMDAPP="$1"
-	  bash -c '. "$1/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" ; AgentsToolsPermissionOriginFloorTools "$2" ; printf "%s" "$agentsPermissionOriginFloorTools"' _ "$rigOrigin" "$1" 2>/dev/null ) \
+	  bash -c '. "$1/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" ; AgentsToolsPermissionOriginFloorTools "$2" ; printf "%s" "$agentsPermissionOriginFloorTools"' _ "$rigOrigin" "$1" 2>/dev/null ) \
 		| LC_ALL=C tr -s ' ' '\n' | LC_ALL=C grep . | LC_ALL=C sort -u
 }
 ## What the seat read from a workspace names that the origin's project.inf does not, then what the project.inf names that
@@ -103,7 +103,7 @@ echo "-- 5. a floor that reads empty fails the read, and a full one does not --"
 rigEmpty="$( rigWorkspace empty "$( rigDeclares "$rigOriginInf" | awk '!/allow-tool:[*]:/ { print ; }' )" )" || rigRefuse "the empty floor's workspace could not be made"
 rigRead(){ ## workspace -- "<the reader's rc>:<how many lines of stderr say the floor was not read>"
 	local readRc=0 readErr
-	readErr="$( export MMDAPP="$1" ; bash -c '. "$1/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" ; AgentsToolsPermissionOriginFloorTools "$2"' _ "$rigOrigin" "$1" 2>&1 > /dev/null )" || readRc=$?
+	readErr="$( export MMDAPP="$1" ; bash -c '. "$1/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" ; AgentsToolsPermissionOriginFloorTools "$2"' _ "$rigOrigin" "$1" 2>&1 > /dev/null )" || readRc=$?
 	printf '%s:%s' "$readRc" "$( printf '%s\n' "$readErr" | grep -c 'team floor tools were not read' )"
 }
 rigAssert "a workspace whose declares name no floor tool: rc 1 and it says so" "$( rigRead "$rigEmpty" )" "1:1"

@@ -34,7 +34,7 @@ rigAssert(){ if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$(( 
 ## The report, as the send path calls it: its standard output is the line.
 rigReport(){ ## addressees, sender
 	env -i MMDAPP="$rigWs" HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash -c '. "$1" ; AgentsToolsCommsSlackUnreachableReport "$2" "$3"' rig "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsSlackPresentation.include "$1" "$2" 2>&1
+		bash -c '. "$1" ; AgentsToolsCommsSlackPresentationUnreachableReport "$2" "$3"' rig "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsSlackPresentation.decl.include "$1" "$2" 2>&1
 }
 
 echo "-- 1. an addressee with no spawn record is named (S5.4) --"

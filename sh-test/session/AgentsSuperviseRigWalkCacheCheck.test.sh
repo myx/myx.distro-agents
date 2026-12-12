@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the kept list of a rig's control pid files (`AgentsSessionRigControlRows`, sh-lib/spawn/AgentsTools.SpawnSandbox.include).
+## Behavioural check on the kept list of a rig's control pid files (`AgentsToolsSpawnSandboxSessionRigControlRows`, sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include).
 ## The walk over spawned/ to depth 14 ran minutes under load, twice a supervision tick; it now runs once in MDAT_SUPERVISE_RIG_WALK_SECONDS. Held:
 ##   1. THE FIRST CALL ANSWERS FROM NO LIST and starts the walk in the background; the walk keeps a control pid file inside a run's output folder.
 ##   2. A SECOND CALL WITHIN THE TTL READS THE KEPT LIST: a pid file made in between is not listed yet, and the list file is not rewritten.
@@ -15,7 +15,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include" ] || rigRefuse "the spawn sandbox include is not in the package"
+[ -f "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" ] || rigRefuse "the spawn sandbox include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSuperviseRigWalkCacheCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -44,8 +44,8 @@ mkdir -p "$rigAgents/spawned/rig-spawn-one/control" && printf '%s own\n' "$$" > 
 rigWalk(){ ## ttl
 	MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SUPERVISE_RIG_WALK_SECONDS="$1" MMDAPP="$rigWs" bash -c '
 		set +e +u
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" > /dev/null 2>&1
-		AgentsSessionRigControlRows
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" > /dev/null 2>&1
+		AgentsToolsSpawnSandboxSessionRigControlRows
 	' 2> /dev/null | awk -F'\t' '{ print $1 "/" $4 ; }'
 }
 rigOut="$( rigWalk 900 )"
@@ -54,13 +54,13 @@ rigLeft=10 ; while { [ ! -f "$rigAgents/schedule/supervise.rig-pids" ] || [ -d "
 rigOut="$( rigWalk 900 )"
 rigAssert "the background walk kept the rig's control pid inside the output folder" "$rigOut" "rig-spawn-one/output/magic-tester/rig/.local/agents/sessions/rig-sess-one/control/pid"
 rigAssert "the walk's result is kept in schedule/supervise.rig-pids" "$( [ -f "$rigAgents/schedule/supervise.rig-pids" ] && echo kept )" "kept"
-type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-AgentsToolsFileMtimeInto rigKeptAt "$rigAgents/schedule/supervise.rig-pids" || rigRefuse "the time of $rigAgents/schedule/supervise.rig-pids could not be read"
+type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+AgentsToolsFileMtime rigKeptAt "$rigAgents/schedule/supervise.rig-pids" || rigRefuse "the time of $rigAgents/schedule/supervise.rig-pids could not be read"
 rigPidFile rig-spawn-two rig-sess-two
 sleep 1
 rigOut="$( rigWalk 900 )"
 rigAssert "a second call within the TTL reads the kept list: the new rig is not listed yet" "$( printf '%s\n' "$rigOut" | grep -c 'rig-sess' )" "1"
-AgentsToolsFileMtimeInto rigKeptNow "$rigAgents/schedule/supervise.rig-pids" || rigRefuse "the time of $rigAgents/schedule/supervise.rig-pids could not be read"
+AgentsToolsFileMtime rigKeptNow "$rigAgents/schedule/supervise.rig-pids" || rigRefuse "the time of $rigAgents/schedule/supervise.rig-pids could not be read"
 rigAssert "and the kept list was not rewritten" "$rigKeptNow" "$rigKeptAt"
 rigOut="$( rigWalk 0 )"
 rigAssert "TTL 0 walks every call: both rigs listed" "$( printf '%s\n' "$rigOut" | grep -c 'rig-sess' )" "2"

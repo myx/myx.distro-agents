@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the arms of the member Slack router, AgentsTools.MemberCommsSlack.include. An arm whose whole
+## Behavioural check on the arms of the member Slack router, AgentsTools.MemberCommsSlack.decl.include. An arm whose whole
 ## body is one include load and one `return $?` hands its call to that include, so that load must run on every call. A
 ## load that shares its command with a test, such as `type <F> > /dev/null 2>&1 || . <file>`, runs only while that test
 ## fails. The first call of a process defines <F>, so later calls skip the include, and the arm returns the test's
@@ -20,7 +20,7 @@ set -u
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
 
 rigPackageRel="myx/myx.distro-agents"
-rigRouterName="AgentsTools.MemberCommsSlack.include"
+rigRouterName="AgentsTools.MemberCommsSlack.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

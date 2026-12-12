@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on a service thread whose tick or handler leaves `set -e` on (board task 20261106T0900Z, S12.14;
-## `AgentsToolsOnDemandThreadServe` in AgentsTools.OnDemandThread.include). The thread runs with `set +e +u` and calls its tick and its
+## `AgentsToolsOnDemandThreadServe` in AgentsTools.OnDemandThread.decl.include). The thread runs with `set +e +u` and calls its tick and its
 ## handler unguarded in the first draft: a handler that ran `set -e` left it on, and the next non-zero status ended the thread with no end
 ## line, so nothing said it had died. Held, run rather than read:
 ##   1. A TICK THAT TURNS `set -e` ON AND FAILS LEAVES THE THREAD ALIVE: a later tick still runs.
@@ -16,7 +16,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.include"
+rigInclude="$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of the release candidate (AgentsToolsScheduleThreadReleaseKeep in the schedule pass, AgentsToolsReleaseCandidateRun in
-## AgentsTools.ReleaseCandidate.include, `--apply-tool release-now`): the apply tool, the duty stop and start, the report and the spawn are stubs.
+## AgentsTools.ReleaseCandidate.decl.include, `--apply-tool release-now`): the apply tool, the duty stop and start, the report and the spawn are stubs.
 ##   1. nothing listed: nothing due, with no process run and nothing said, even with a request standing
 ##   2. a candidate seen for the first time takes that moment as its last run, and is not due
 ##   3. due after a worktime start has passed since the last run, not due at the last run's own moment, and due on a request
@@ -28,17 +28,17 @@ rigAssert(){ ## what, got, want
 rigWs="$rigTmp/ws" ; rigDir="$rigWs/.local/agents/release-candidate" ; rigLog="$rigTmp/events" ; rigErr="$rigTmp/stderr"
 mkdir -p "$rigWs/.local/agents" || exit 1
 IFS= read -r -d '' rigStubs <<'EOF' || :
-. "$rigPkg/sh-lib/common/AgentsTools.FrontmatterKey.include"
-. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
-. "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
-. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 1
-. "$rigPkg/sh-lib/schedule/AgentsTools.ReleaseCandidate.include" || exit 1
-AgentsToolsScheduleSetting(){ return 0 ; }
+. "$rigPkg/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+. "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+. "$rigPkg/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 1
+. "$rigPkg/sh-lib/schedule/AgentsTools.ReleaseCandidate.decl.include" || exit 1
+AgentsToolsScheduleMemberFlags(){ return 0 ; }
 AgentsToolsScheduleThreadReleaseSpawn(){ printf 'spawn\n' >> "$rigLog" ; }
-AgentsToolsReleaseDutiesStopInto(){ printf 'stop\n' >> "$rigLog" ; printf -v "$1" '%s' "${rigStopList:-}" ; return "${rigStopRc:-0}" ; }
-AgentsToolsReleaseDutiesStart(){ printf 'start %s\n' "$1" >> "$rigLog" ; }
-AgentsToolsReleaseReport(){ printf 'report %s\n' "$1" >> "$rigLog" ; }
-AgentsToolsReleaseApplyTool(){
+AgentsToolsReleaseCandidateDutiesStopInto(){ printf 'stop\n' >> "$rigLog" ; printf -v "$1" '%s' "${rigStopList:-}" ; return "${rigStopRc:-0}" ; }
+AgentsToolsReleaseCandidateDutiesStart(){ printf 'start %s\n' "$1" >> "$rigLog" ; }
+AgentsToolsReleaseCandidateReport(){ printf 'report %s\n' "$1" >> "$rigLog" ; }
+AgentsToolsReleaseCandidate(){
 	printf 'tool %s\n' "$1" >> "$rigLog"
 	case "$1" in
 		level) printf '%s\n' "${rigLevelOut:-LEVEL: OK}" ; return "${rigLevelRc:-0}" ;;
@@ -83,7 +83,7 @@ rigStamp(){ ## the epoch a stamp holds, or bad
 }
 
 echo "-- 0. the subject loads --"
-rigShell 'for rigName in AgentsToolsScheduleThreadReleaseKeep AgentsToolsScheduleThreadReleaseSpawn AgentsToolsReleaseCandidateRun AgentsToolsReleaseDutiesStopInto AgentsToolsReleaseDutiesStart ; do type "$rigName" > /dev/null 2>&1 || printf "missing %s\n" "$rigName" >> "$rigLog" ; done'
+rigShell 'for rigName in AgentsToolsScheduleThreadReleaseKeep AgentsToolsScheduleThreadReleaseSpawn AgentsToolsReleaseCandidateRun AgentsToolsReleaseCandidateDutiesStopInto AgentsToolsReleaseCandidateDutiesStart ; do type "$rigName" > /dev/null 2>&1 || printf "missing %s\n" "$rigName" >> "$rigLog" ; done'
 rigAssert "the step, the run, the stop and the start are all defined" "$( rigEvents )" ""
 
 echo "-- 1. nothing listed: nothing due, no process, nothing said --"
@@ -127,7 +127,7 @@ rigAssert "a dead holder's lock is given up" "$( [ -d "$rigDir/release-run.lock"
 
 echo "-- 5. release-now --"
 rigRelease(){ ## words: the apply tool's release-now, called as the console calls it
-	env MMDAPP="$rigWs" bash -c '. "$1" ; shift ; DistroAgentsTestingApply release-now "$@"' _ "$rigPkg/sh-scripts/DistroAgentsTesting.fn.sh" "$@" 2>&1
+	env MMDAPP="$rigWs" bash -c '. "$1" ; shift ; AgentsToolsApplyTool release-now "$@"' _ "$rigPkg/sh-scripts/DistroAgentsTesting.fn.sh" "$@" 2>&1
 }
 rm -rf "$rigDir" ; mkdir -p "$rigDir" ; : > "$rigDir/changed-files.txt"
 rigGot="$( rigRelease )" ; rigRc=$?
@@ -210,19 +210,19 @@ unset rigStopRc rigStopList
 echo "-- 10. the stop and the start --"
 rigRecord="$rigTmp/dutyA.spawn.md" ; rigDown="$rigTmp/down" ; rm -f "$rigDown"
 IFS= read -r -d '' rigDutyStubs <<'EOF' || :
-. "$rigPkg/sh-lib/schedule/AgentsTools.ReleaseCandidate.include"
-AgentsToolsScheduleStartedDutyRecords(){ printf '%s\n' "$rigRecord" ; }
+. "$rigPkg/sh-lib/schedule/AgentsTools.ReleaseCandidate.decl.include"
+AgentsToolsDispatcherScheduleStartedDutyRecords(){ printf '%s\n' "$rigRecord" ; }
 AgentsToolsFrontmatterKey(){ printf 'spawn-started' ; }
 AgentsToolsLivenessOf(){ if [ -e "$rigDown" ] ; then printf 'gone' ; else printf 'alive' ; fi ; }
-AgentsToolsScheduleDismiss(){ printf 'dismiss %s %s\n' "${1##*/}" "$3" >> "$rigLog" ; : > "$rigDown" ; }
+AgentsToolsDispatcherScheduleDismiss(){ printf 'dismiss %s %s\n' "${1##*/}" "$3" >> "$rigLog" ; : > "$rigDown" ; }
 sleep(){ printf 'sleep %s\n' "$1" >> "$rigLog" ; }
 EOF
 rigShell "$rigDutyStubs"'
-AgentsToolsReleaseDutiesStopInto rigTold ; printf "rc %s told %s\n" "$?" "$( printf "%s" "$rigTold" | LC_ALL=C tr "\n" "," )" >> "$rigLog"'
+AgentsToolsReleaseCandidateDutiesStopInto rigTold ; printf "rc %s told %s\n" "$?" "$( printf "%s" "$rigTold" | LC_ALL=C tr "\n" "," )" >> "$rigLog"'
 rigAssert "a live duty is told to go at once, its spawn id kept, and waited for" "$( rigEvents )" "dismiss dutyA.spawn.md now | sleep 20 | rc 0 told dutyA,"
 mkdir -p "$rigWs/.local/agents/schedule/dismissed" ; : > "$rigWs/.local/agents/schedule/dismissed/dutyA" ; : > "$rigWs/.local/agents/schedule/dismissed/dutyB"
 rigShell "$rigDutyStubs"'
-AgentsToolsReleaseDutiesStart "dutyA"$'"'"'\n'"'"'"dutyC"'
+AgentsToolsReleaseCandidateDutiesStart "dutyA"$'"'"'\n'"'"'"dutyC"'
 rigAssert "the start takes the marker of a duty the stop told to go" "$( [ -e "$rigWs/.local/agents/schedule/dismissed/dutyA" ] && echo present || echo gone )" "gone"
 rigAssert "and leaves the marker of one it did not" "$( [ -e "$rigWs/.local/agents/schedule/dismissed/dutyB" ] && echo present || echo gone )" "present"
 

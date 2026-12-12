@@ -15,7 +15,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigGrants="$rigHere/sh-lib/grants/AgentsTools.Grants.include"
+rigGrants="$rigHere/sh-lib/grants/AgentsTools.Grants.decl.include"
 [ -f "$rigGrants" ] || { echo "⛔ ERROR: no grants include at $rigGrants" >&2 ; exit 1 ; }
 
 rigPasses=0

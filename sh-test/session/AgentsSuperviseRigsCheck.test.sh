@@ -82,7 +82,7 @@ rigOp(){ ## words...
 ## The rigs owner function, in this fixture's places list.
 rigRigs(){ ## none
 	env -i HOME="$rigHome" MMDAPP="$rigRigA" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_AGENT=magic-coordinator \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseRigs.include" ; AgentsToolsSuperviseRigs "$1"' \
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseRigs.decl.include" ; AgentsToolsSuperviseRigs "$1"' \
 		rig "$rigRigA" 2>&1
 }
 rigReached(){ ## a scan's whole output -- the workspaces whose `dead` finding it printed, in its order, each once, space-separated

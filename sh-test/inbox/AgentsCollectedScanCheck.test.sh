@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the scan that reads a collected source: the session-context scan's email and Trello sections read the
-## notes the collection (AgentsTools.Collect.include) brought into the member's inbox, and do not ask the source themselves.
+## notes the collection (AgentsTools.Collect.decl.include) brought into the member's inbox, and do not ask the source themselves.
 ## Held, against a fake imaplib and a fake curl, in a rig tree of this check's own:
 ##   1. the email section prints its blocks from the notes; the collection runs inside the scan when the TTL has
 ##      passed and not otherwise, so the next scan inside it connects to nothing; the scan holds no password

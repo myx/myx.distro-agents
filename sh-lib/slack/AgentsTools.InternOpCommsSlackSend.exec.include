@@ -1,0 +1,1461 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+## The prose of this operation is in the package's MAGIC.md, under "AgentsTools.InternOpCommsSlackSend.exec.include".
+case "$1" in
+
+	--intern-op-comms-slack-send-message)
+		shift
+		if [ "$1" = "--print-required-scopes" ] ; then
+			printf '%s\n' chat:write users:read channels:read 'channels:join|channels:write' im:write mpim:write
+			return 0
+		fi
+		local memberName="$1"
+		shift || :
+		if [ -z "$memberName" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: <team-member> missing" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$memberName" "<team-member>" slack-send-message || { set +e ; return 1 ; }
+		type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+		## A routine, and a person at a console (user-<account>), have no skill folder: neither is a member.
+		case "$memberName" in
+			routine-*|user-*)
+			;;
+			*)
+				AgentsToolsCommsSlackMemberPresent "$memberName" --slack-send-message || { set +e ; return 1 ; }
+			;;
+		esac
+		local sendTarget="$1"
+		shift || :
+		type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+		if [ -z "$sendTarget" ] && ! AgentsToolsCommsClientSide "$memberName" ; then
+			type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+			## Its own refusal is the member's: a tier whose channel is absent, and the public tier, say there why.
+			sendTarget="$( AgentsToolsCommsPrintbackSessionOwnTarget )" || :
+		fi
+		if [ -z "$sendTarget" ] ; then
+			if AgentsToolsCommsClientSide "$memberName" ; then
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: <target> missing${MDAT_COMMS_OP:+ in $MDAT_COMMS_OP} -- on the side of the other organisation a conversation or a person is named by its id. The session thread, the default of --slack-send-message, is our own organisation's. Nothing was sent." >&2
+				set +e ; return 1
+			fi
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: <target> missing" >&2
+			set +e ; return 1
+		fi
+		case "$sendTarget" in
+			printback:*)
+				type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+				local printbackRc=0
+				AgentsToolsCommsPrintbackSendMessage "$sendTarget" "$memberName" "$@" || printbackRc=$?
+				set +e ; return "$printbackRc"
+			;;
+		esac
+		type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+		## A client: address puts the send on the other organisation's side, for a client-* member only; said before any setting is read.
+		case "$memberName:$sendTarget" in
+			client-*:client:*) local -x MDAT_COMMS_SIDE=client ;;
+			*:client:*)
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: $( AgentsToolsCommsSlackOneWayLine "$sendTarget" "$memberName" ) Nothing was sent." >&2
+				set +e ; return 1
+			;;
+		esac
+		## A team-member name, with or without :<ts>, is that member's own DM; named aliases come first, and the client side refuses it.
+		local targetMember="${sendTarget#client:}" targetMemberId="" wakeMember=""
+		targetMember="${targetMember%%:*}"
+		case "$targetMember" in
+			event-track|event-alert|magic-team|human-owner|session-current|session-parent|''|*[!a-z0-9-]*) ;;
+			*)
+				type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+				if AgentsToolsTeamRegistryDirectory "$targetMember" > /dev/null ; then
+					if AgentsToolsCommsClientSide "$memberName" ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: $( AgentsToolsCommsSlackOneWayLine "$sendTarget" "$memberName" ) Nothing was sent." >&2
+						set +e ; return 1
+					fi
+					targetMemberId="$( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$targetMember" )"
+					if [ -z "$targetMemberId" ] ; then
+						## A member holding a token whose account could not be read is a fault, never a member without a DM.
+						type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+						if AgentsToolsCommsSide "$targetMember" && [ -n "$( AgentsToolsConfigOption "$targetMember" --select "$( AgentsToolsCommsClientKey "$targetMember" SLACK_USER_TOKEN )" 2>/dev/null )" ] ; then
+							echo "⛔ ERROR: $MDSC_CMD --slack-send-message: team member '$targetMember' holds a Slack user token but its account could not be read, so nothing was sent and its inbox was not used" >&2
+							set +e ; return 1
+						fi
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: NO-SLACK-DM: team member '$targetMember' has no Slack DM channel of its own" >&2
+						set +e ; return 1
+					fi
+					## The wake marker's member, touched once the post succeeded, so its waiting session hears of it within a tick.
+					wakeMember="$targetMember"
+					sendTarget="$targetMemberId${sendTarget#"$targetMember"}"
+				fi
+			;;
+		esac
+		if [ "$sendTarget" = "magic-team" ] ; then
+			local dutyTold=""
+			case " $* " in *" --told "*) dutyTold="argv" ;; esac
+			if [ -z "$dutyTold" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -f "${MDAT_SPAWN_SANDBOX_ROOT:-}/${MDAT_SPAWN_SESSION_ID:-}.spawn.md" ] \
+				&& grep -q -x 'day-first: yes' "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md" 2> /dev/null \
+				&& [ ! -f "$MMDAPP/.local/agents/sessions/${MDAT_SPAWN_SESSION_ID}/.magic-team-sent.$( date -u +%Y%m%d )" ] ; then
+				dutyTold="day-first"
+			fi
+			if [ -z "$dutyTold" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
+				## A console member posts to the channel; a run is rerouted to its session or the duty thread, never the channel root.
+				local runDuty="" runDutyThread=""
+				IFS= read -r runDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
+				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+				case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsToolsSessionStore "$runDuty" )" || : ;; esac
+				case "$runDutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) runDutyThread="" ;; esac
+				local runWhere=""
+				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
+				for runWhere in session-current session-parent $runDutyThread human-owner ; do
+					DistroAgentsToolsResolveTarget "$runWhere" "$memberName" > /dev/null 2>&1 && break
+					runWhere=""
+				done
+				if [ -n "$runWhere" ] ; then
+					sendTarget="$runWhere"
+					case " $* " in *" --address-to "*) ;; *) set -- "$@" --address-to magic-coordinator ;; esac
+					echo "# $MDSC_CMD --slack-send-message: a run posts in its session's thread, never at the root of the team channel: delivered to $runWhere, addressed to magic-coordinator. The channel takes a step told to post there (--told) or a work-duty's day-first greeting." >&2
+				fi
+			fi
+		fi
+		## An unresolved session address falls to the parent thread, the duty thread, then the human-owner, addressed to magic-coordinator.
+		type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
+		if { [ "$sendTarget" = "session-current" ] || [ "$sendTarget" = "session-parent" ] ; } && ! DistroAgentsToolsResolveTarget "$sendTarget" "$memberName" > /dev/null 2>&1 ; then
+			## The coordinator's duty-session thread comes before the human-owner's conversation: that is where it reads its runs.
+			local runDuty="" runDutyThread=""
+			IFS= read -r runDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
+			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsToolsSessionStore "$runDuty" )" || : ;; esac
+			case "$runDutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) runDutyThread="" ;; esac
+			local runFallback=""
+			[ "$sendTarget" != session-current ] || runFallback=session-parent
+			for runFallback in $runFallback $runDutyThread human-owner ; do
+				DistroAgentsToolsResolveTarget "$runFallback" "$memberName" > /dev/null 2>&1 && break
+				runFallback=""
+			done
+			if [ -n "$runFallback" ] ; then
+				sendTarget="$runFallback"
+				case " $* " in *" --address-to "*) ;; *) set -- "$@" --address-to magic-coordinator ;; esac
+				echo "# $MDSC_CMD --slack-send-message: this session has no thread of its own, so the post goes to $runFallback, addressed to magic-coordinator." >&2
+			fi
+		fi
+		## A post to the human-owner answers in the thread of his newest owed message; --told and --update-ts keep it as written.
+		local outsideOwner=""
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+		outsideOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
+		case "$outsideOwner" in [UW][A-Z0-9]*) ;; *) outsideOwner="$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner )" ;; esac
+		if [ "$sendTarget" = "human-owner" ] ; then
+			case " $* " in *" --update-ts "*|*" --told "*) ;; *)
+				local ownerOwed="" ownerAge="${MDAT_OWED_REPLY_SECONDS:-1800}"
+				case "$ownerAge" in ''|*[!0-9]*|0) ownerAge=1800 ;; esac
+				type AgentsToolsOwedReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.decl.include" || echo "⛔ ERROR: $MDSC_CMD --slack-send-message: AgentsTools.OwedReplies.decl.include did not load, so no owed reply is looked up" >&2
+				[ -z "$outsideOwner" ] || AgentsToolsOwedRepliesNewest ownerOwed "$memberName" "" "$outsideOwner" "$(( 10#$ownerAge * 3 ))" || ownerOwed=""
+				if [ -n "$ownerOwed" ] ; then
+					sendTarget="$ownerOwed"
+					echo "# $MDSC_CMD --slack-send-message: the human-owner asked in the thread $ownerOwed, so this message answers there." >&2
+				fi
+			;; esac
+		fi
+		AgentsToolsEmitRequestDetailHeader "$memberName" "$sendTarget"
+		local sendResolved resolveRc sendChannel="" threadTs="" addressSessionId=""
+		sendResolved="$( DistroAgentsToolsResolveTarget "$sendTarget" "$memberName" )" && resolveRc=0 || resolveRc=$?
+		case "$resolveRc" in
+			0)
+				type AgentsToolsCommsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" || return 1
+				DistroAgentsToolsResolvedField sendChannel "$sendResolved" CHANNEL
+				## A client: marker has said its side above; Slack is given the id alone.
+				sendChannel="${sendChannel#client:}"
+				local targetUserId=""
+				DistroAgentsToolsResolvedField targetUserId "$sendResolved" USER_ID
+				if [ -n "$targetUserId" ] ; then
+					sendChannel="$targetUserId"
+				fi
+				DistroAgentsToolsResolvedField threadTs "$sendResolved" THREAD_TS
+				## A session address's id is read from the session store, so the chat copy goes by id, never by matching thread files.
+				DistroAgentsToolsResolvedField addressSessionId "$sendResolved" SESSION_ID
+				case "$sendChannel" in
+					printback:*)
+						type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+						local resolvedPrintbackRc=0
+						AgentsToolsCommsPrintbackSendMessage "$sendChannel" "$memberName" "$@" || resolvedPrintbackRc=$?
+						set +e ; return "$resolvedPrintbackRc"
+					;;
+				esac
+			;;
+			2)
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: unrecognized target: $sendTarget" >&2
+				set +e ; return 1
+			;;
+			## A session address that names nowhere: the resolver's own line, why and what to pass instead.
+			3)
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: $sendResolved Nothing was sent." >&2
+				set +e ; return 1
+			;;
+			*)
+				local targetKey=""
+				type AgentsToolsCommsChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
+				targetKey="$( AgentsToolsCommsChannel "${sendTarget%%:*}" )" || :
+				if [ -n "$targetKey" ] ; then
+					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: could not resolve a channel for target '$sendTarget' -- check the $targetKey setting" >&2
+				else
+					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: could not resolve a channel for target '$sendTarget' -- it names a conversation directly, so no config key backs it; its channel part is empty" >&2
+				fi
+				set +e ; return 1
+			;;
+		esac
+		## A top-level post where a reply is owed goes into that thread, else into the thread this session was started for.
+		local answerWhere="" answerWhy="" answerAge="${MDAT_OWED_REPLY_SECONDS:-1800}"
+		if [ -z "$threadTs" ] ; then
+			case "$sendChannel" in [CDG][A-Z0-9]*)
+				case " $* " in *" --update-ts "*|*" --told "*) ;; *)
+					case "$answerAge" in ''|*[!0-9]*|0) answerAge=1800 ;; esac
+					type AgentsToolsOwedReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.decl.include" || echo "⛔ ERROR: $MDSC_CMD --slack-send-message: AgentsTools.OwedReplies.decl.include did not load, so no owed reply is looked up" >&2
+					type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include" || echo "⛔ ERROR: $MDSC_CMD --slack-send-message: AgentsTools.SessionThreads.decl.include did not load, so no request thread is looked up" >&2
+					if AgentsToolsOwedRepliesNewest answerWhere "$memberName" "$sendChannel" "" "$(( 10#$answerAge * 3 ))" ; then
+						answerWhy="the person asked in the thread slack:$answerWhere"
+					elif AgentsToolsRequestThreadInto answerWhere && [ "${answerWhere%%:*}" = "$sendChannel" ] ; then
+						answerWhy="this session was started for the message in the thread $answerWhere"
+					else
+						answerWhere=""
+					fi
+					if [ -n "$answerWhere" ] ; then
+						threadTs="${answerWhere#*:}"
+						echo "# $MDSC_CMD --slack-send-message: $answerWhy, so this message goes there. --told posts it at the top." >&2
+					fi
+				;; esac
+			;; esac
+		fi
+		local outsideParty="" outsideIdentityKnown=""
+		case "$sendChannel" in D[A-Z0-9]*)
+			case "$memberName" in client-*) ;; *)
+				## The party of a direct conversation is read from the session's kept roster before any call.
+				type AgentsToolsCoordinatorCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.decl.include" || return 1
+				AgentsToolsCommsSlackConversationPartyInto outsideIdentityKnown outsideParty "$memberName" "$sendChannel" || :
+				## A conversation no roster names is read under the member's own account, then the bot; the one that answers is the post's identity.
+				local outsideIdentity
+				[ -n "$outsideParty" ] || for outsideIdentity in "" bot ; do
+					outsideParty="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api conversations.info --resolve-target "$sendChannel" ${outsideIdentity:+--identity "$outsideIdentity"} --context "--slack-send-message" 2> /dev/null \
+						| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackConversationCounterparty.awk" 2> /dev/null )" || :
+					[ -z "$outsideParty" ] || { outsideIdentityKnown="${outsideIdentity:-user}" ; break ; }
+				done
+				if [ -z "$outsideParty" ] ; then
+					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: whose direct conversation $sendChannel is could not be read, so nothing is posted there: a message to a person goes under their own message, and the person must be known. Nothing was posted. NEXT: send it as the reply to their message, target <conversation>:<ts of their message>; where the person is not known, DistroAgentsContacts.fn.sh --contacted-by <their account> first; where the conversation still cannot be read, file this line to magic-coordinator with post-inquiry and do not retry." >&2
+					set +e ; return 1
+				fi
+				if [ "$outsideParty" != "$outsideOwner" ] && ! AgentsToolsSlackIdentitiesSlackIdentityOwn "$outsideParty" ; then
+					type AgentsToolsInternContact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.decl.include"
+					AgentsToolsInternContact "$memberName" --tool slack-send-message --target "$outsideParty" || { set +e ; return 1 ; }
+				fi
+			;; esac
+		;; esac
+		local sendFormat="markdown" fromStdin="false" identityAsBot="false" textGroup=""
+		local textArgs stdinContent
+		local bodySourceKind="argv"
+		## The text version of a caller-supplied blocks payload: what the message says, not a transcription.
+		local messageText="" messageTextGiven="false"
+		## Addressees, repeatable: who the message is for, not the conversation it goes to.
+		local addressToList="" wakeAddressed=""
+		## A thread reply also shown in the conversation (Slack reply_broadcast).
+		local replyBroadcast="false" updateTs=""
+		local sendTracking=""
+		[ "${MDAT_SEND_FLOOR:-}" = "hold" ] || sendTracking=",\"tracking\":\"tooling\""
+		local sendOrigin="" sendOriginRecord="" sendOriginLine="" sendOriginN=0 sendStackFrame="" sendForMember=""
+		if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
+			## The sandbox record, else a root harness mint's routine: one known file, never a walk, as a send is a call path.
+			sendOriginRecord="${MDAT_SPAWN_SANDBOX_ROOT:+$MDAT_SPAWN_SANDBOX_ROOT/}$MDAT_SPAWN_SESSION_ID.spawn.md"
+			[ -f "$sendOriginRecord" ] || sendOriginRecord=""
+			[ -z "$sendOriginRecord" ] || while IFS= read -r sendOriginLine && [ "$sendOriginN" -lt 60 ] ; do
+				sendOriginN=$(( sendOriginN + 1 ))
+				## The last `current` stack frame is the routine in force; `routine:` only names the one the run started on.
+				case "$sendOriginLine" in
+					'routine: '*) [ -n "$sendOrigin" ] || sendOrigin="${sendOriginLine#routine: }" ;;
+					'routine-stack: '*':current'*) sendStackFrame="${sendOriginLine#routine-stack: }" ; sendStackFrame="${sendStackFrame%:current}" ; break ;;
+					'for-member: '*) sendForMember="${sendOriginLine#for-member: }" ;;
+				esac
+			done < "$sendOriginRecord"
+			if [ -z "$sendOrigin" ] ; then
+				type AgentsToolsRoutineRootHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRootHarness.decl.include"
+				AgentsToolsRoutineRootHarnessInto sendOrigin "$MDAT_SPAWN_SESSION_ID" "${MMDAPP:-}" || sendOrigin=""
+			fi
+			[ -z "$sendStackFrame" ] || sendOrigin="$sendStackFrame"
+			sendOrigin="${sendOrigin%.routine.md}" ; sendOrigin="${sendOrigin#*.}"
+			case "$sendOrigin" in *[!A-Za-z0-9._-]*) sendOrigin="" ;; esac
+			sendForMember="${sendForMember#user-}"
+			case "$sendForMember" in ''|*[!A-Za-z0-9._-]*) sendForMember="" ;; esac
+			[ -z "$sendForMember" ] || sendForMember="user-$sendForMember"
+		else
+			sendOrigin="console"
+		fi
+		[ -z "$sendOrigin" ] || sendTracking="$sendTracking,\"origin\":\"$sendOrigin\""
+		local sendMetadata="{\"event_type\":\"magic_sender\",\"event_payload\":{\"sender\":\"$memberName\"$sendTracking}}"
+		local defaultMetadata="$sendMetadata" sendAgain=""
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--identity-bot)
+					identityAsBot="true" ; shift
+				;;
+				## The routine step told this work-duty to post to the team channel (the default above reads it from argv).
+				--told)
+					shift
+				;;
+				## A recent repeat of a message to the same place, meant as such.
+				--again)
+					sendAgain="true" ; shift
+				;;
+				--metadata)
+					if [ $# -lt 2 ] || [ -z "$2" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --metadata value missing (a JSON object: {\"event_type\":...,\"event_payload\":{...}})" >&2
+						set +e ; return 1
+					fi
+					type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+					if ! printf '%s' "$2" | DistroAgentsTools --intern-validate-json ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --metadata is not valid JSON" >&2
+						set +e ; return 1
+					fi
+					case "$2" in
+						*\\*)
+							echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --metadata holds a backslash escape, and none is taken there: a key or a value written with one cannot be checked. Nothing was sent." >&2
+							set +e ; return 1
+						;;
+					esac
+					local metadataFlat="${2//[$' \t\r\n']/}"
+					if [[ "${metadataFlat//\"sender\":\"$memberName\"/}" == *'"sender":'* ]] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --metadata names another sender than $memberName, the member this send acts as. A message carries its own member as its sender, and no other. Nothing was sent. NEXT: send it again with --metadata naming $memberName as its sender, or without --metadata." >&2
+						set +e ; return 1
+					fi
+					sendMetadata="$2" ; shift 2
+				;;
+				--reply-broadcast)
+					replyBroadcast="true" ; shift
+				;;
+				## --update-ts edits one message of the acting identity in place, with the same text, blocks, author line and floor.
+				--update-ts)
+					case "${2:-}" in
+						''|*[!0-9.]*)
+							echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --update-ts needs the ts of the message to edit, got: ${2:-<none>}" >&2
+							set +e ; return 1
+						;;
+					esac
+					updateTs="$2" ; shift 2
+				;;
+				--message-from-stdin|--from-stdin)
+					fromStdin="true" ; bodySourceKind="stdin" ; shift
+				;;
+				--address-to)
+					if [ $# -lt 2 ] || [ -z "$2" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to value missing" >&2
+						set +e ; return 1
+					fi
+					addressToList="$addressToList $2" ; shift 2
+				;;
+				--message-text)
+					if [ $# -lt 2 ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --message-text value missing" >&2
+						set +e ; return 1
+					fi
+					messageText="$2" ; messageTextGiven="true" ; shift 2
+				;;
+				--message-text-from-file)
+					if [ $# -lt 2 ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --message-text-from-file value missing" >&2
+						set +e ; return 1
+					fi
+					if [ -z "$2" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --message-text-from-file invalid: ${2:-<no value>}" >&2
+						set +e ; return 1
+					fi
+					if [ ! -f "$2" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --message-text-from-file: file not found: $2" >&2
+						set +e ; return 1
+					fi
+					messageText="$( < "$2" )" ; messageTextGiven="true" ; shift 2
+				;;
+				--from-file)
+					if [ $# -lt 2 ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --from-file value missing" >&2
+						set +e ; return 1
+					fi
+					if [ -z "$2" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --from-file invalid: ${2:-<no value>}" >&2
+						set +e ; return 1
+					fi
+					if [ ! -f "$2" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --from-file: file not found: $2" >&2
+						set +e ; return 1
+					fi
+					stdinContent="$( < "$2" )"
+					fromStdin="file"
+					bodySourceKind="file"
+					shift 2
+				;;
+				--format)
+					if [ $# -lt 2 ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --format value missing" >&2
+						set +e ; return 1
+					fi
+					sendFormat="$2" ; shift 2
+				;;
+				## The floor applies with no argument; this names the shape an explicit exception takes.
+				--text-group)
+					if [ $# -lt 2 ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --text-group value missing -- report, brief or relay, and message is what every send carries without it" >&2
+						set +e ; return 1
+					fi
+					textGroup="$2" ; shift 2
+				;;
+				--*)
+					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: unrecognized option: $1 (if you need literal text starting with '--', use --from-stdin/--from-file instead of trailing argv)" >&2
+					set +e ; return 1
+				;;
+				*)
+					textArgs="$textArgs $1" ; shift
+				;;
+			esac
+		done
+		local rawText blocksJson sourceText
+		if [ "$fromStdin" = "file" ] && [ -n "$textArgs" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --from-file given alongside trailing body argv -- use one or the other, not both" >&2
+			set +e ; return 1
+		fi
+		if [ "$fromStdin" = "true" ] && [ -n "$textArgs" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --from-stdin given alongside trailing body argv -- use one or the other, not both" >&2
+			set +e ; return 1
+		fi
+		if [ "$fromStdin" != "false" ] ; then
+			[ "$fromStdin" = "file" ] || [ -n "$stdinContent" ] || stdinContent="$( cat )"
+			sourceText="$stdinContent"
+		else
+			sourceText="${textArgs# }"
+		fi
+		local formatValidSet="" formatName formatBlocksGen formatTextGen formatBodySources
+		while IFS='|' read -r formatName formatBlocksGen formatTextGen formatBodySources ; do
+			formatValidSet="$formatValidSet${formatValidSet:+|}$formatName"
+			[ "$formatName" != "$sendFormat" ] || break
+		done <<< $'markdown|converter|body|argv stdin file\nblocks|verbatim|caller|stdin file'
+		if [ -z "$formatName" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: unrecognized --format '$sendFormat' -- accepted: $formatValidSet" >&2
+			set +e ; return 1
+		fi
+		case " $formatBodySources " in
+			*" $bodySourceKind "*) ;;
+			*)
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --format $sendFormat does not accept a body from '$bodySourceKind' -- accepted for this format: $formatBodySources (use --from-stdin or --from-file <path>)" >&2
+				set +e ; return 1
+			;;
+		esac
+		if [ -z "$sourceText" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: no text/blocks content given" >&2
+			set +e ; return 1
+		fi
+		## The member's own token is read by the side of this send (AgentsToolsCommsSide).
+		local sendIdentity="bot" memberUserToken=""
+		if AgentsToolsCommsClientSide "$memberName" ; then
+			memberUserToken="${CLIENT_SLACK_USER_TOKEN:-}"
+		else
+			memberUserToken="${SLACK_USER_TOKEN:-}"
+		fi
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+		[ -n "$memberUserToken" ] || memberUserToken="$( AgentsToolsCommsSide "$memberName" && AgentsToolsConfigOption "$memberName" --select "$( AgentsToolsCommsClientKey "$memberName" SLACK_USER_TOKEN )" 2>/dev/null || : )"
+		## A routine's send is the team bot's, and so is a person's at a console: neither holds an account of its own.
+		local routineAuthored="false"
+		case "$memberName" in
+			routine-*|user-*) routineAuthored="true" ;;
+		esac
+		[ "$identityAsBot" = "true" ] || [ "$routineAuthored" = "true" ] || [ -z "$memberUserToken" ] || sendIdentity="user"
+		## A channel only the bot is in is posted under the bot at once, by the party roster.
+		case "$sendChannel:$memberName" in
+			[CG][A-Z0-9]*:client-*) ;;
+			[CG][A-Z0-9]*:*)
+				type AgentsToolsCoordinatorCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.decl.include" || return 1
+				AgentsToolsCommsSlackConversationPartyInto outsideIdentityKnown "" "$memberName" "$sendChannel" || :
+			;;
+		esac
+		## A direct conversation whose party is the team bot is posted under the bot: the member's own account is no party there.
+		if [ "$sendIdentity" = "user" ] && [ "$outsideIdentityKnown" = "bot" ] ; then
+			sendIdentity="bot"
+			echo "# $MDSC_CMD --slack-send-message: the team bot is the party of the conversation $sendChannel, so it is posted under the bot." >&2
+		fi
+		if [ "$sendIdentity" = "user" ] && [ -z "$threadTs" ] && [ -n "$outsideOwner" ] && { [ "$sendChannel" = "$outsideOwner" ] || [ "$outsideParty" = "$outsideOwner" ] ; } ; then
+			sendIdentity="bot"
+			echo "# $MDSC_CMD --slack-send-message: a message to the human-owner goes under the team bot, into his conversation with the bot, never under a member's own account into the persona's direct message with him: sent as the bot." >&2
+		fi
+		local presentExternal="false" earlyBotResolved="false" earlyBotTokenLine=""
+		case "$memberName" in
+			client-*)
+				if [ "$sendIdentity" = "user" ] ; then
+					[ -z "$memberUserToken" ] || presentExternal="true"
+				else
+					earlyBotTokenLine="$( AgentsToolsResolveSlackBotToken "$memberName" )" || :
+					earlyBotResolved="true"
+					case "$earlyBotTokenLine" in
+						"member-bot-token "*) presentExternal="true" ;;
+					esac
+				fi
+			;;
+		esac
+		type AgentsToolsCommsSlackPresentation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlackPresentation.decl.include"
+		local externalMark="" externalName="" externalAlias="" externalFirst externalFamily externalPres externalMissing=""
+		if [ "$presentExternal" = "true" ] ; then
+			externalPres="$( AgentsToolsCommsSlackPresentationMemberPresentation "$memberName" )" || :
+			## The persona member's name is the registries include's, which its own reader sources only in a subshell.
+			type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
+			type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+			[ -n "$externalPres" ] || ! AgentsToolsMemberWorkspaceInvited "$memberName" || externalPres="$( AgentsToolsCommsSlackPresentationMemberPresentation "$registryPersonaMember" )" || :
+			externalMark="$( AgentsToolsCommsSlackPresentationField 1 "$externalPres" )"
+			externalFirst="$( AgentsToolsCommsSlackPresentationField 2 "$externalPres" )"
+			externalFamily="$( AgentsToolsCommsSlackPresentationField 3 "$externalPres" )"
+			externalAlias="$( AgentsToolsCommsSlackPresentationField 4 "$externalPres" )"
+			[ -n "$externalFirst" ] || externalMissing="first-name"
+			[ -n "$externalFamily" ] || externalMissing="$externalMissing${externalMissing:+, }family-name"
+			[ -n "$externalAlias" ] || externalMissing="$externalMissing${externalMissing:+, }alias"
+			if [ -n "$externalMissing" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the external presentation needs the persona row in the team-members-names registry (--make-agents-indices): missing $externalMissing; nothing was sent" >&2
+				set +e ; return 1
+			fi
+			externalName="$externalFirst $externalFamily"
+			## The default metadata names the member; an external payload carries no internal identifier.
+			[ "$sendMetadata" != "$defaultMetadata" ] || sendMetadata=""
+		fi
+		local slackMentionMap="" mentionName mentionId mentionText=""
+		[[ "$sourceText" != *@* ]] || mentionText="$( printf '%s\n' "$sourceText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMentionWords.awk" )"
+		for mentionName in $mentionText ; do
+			type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+			AgentsToolsTeamRegistryDirectory "$mentionName" > /dev/null || continue
+			## A client has its only Slack account in another workspace, so its id renders wrongly here: it is mapped only as the sender itself in an external send.
+			case "$mentionName" in
+				client-*) { [ "$presentExternal" = "true" ] && [ "$mentionName" = "$memberName" ] ; } || continue ;;
+			esac
+			mentionId="$( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$mentionName" )" || :
+			[ -n "$mentionId" ] || continue
+			slackMentionMap="$slackMentionMap${slackMentionMap:+;}$mentionName=$mentionId"
+		done
+		local headerOpen="[{\"type\":\"rich_text\",\"elements\":[{\"type\":\"rich_text_section\",\"elements\":["
+		## Who the message is from: built always for the identity swap, inserted only on a bot post.
+		local fromPres fromMark="" fromName="$memberName" fromAlias="$memberName" fromElems=""
+		if [ "$presentExternal" = "true" ] ; then
+			fromMark="$externalMark" ; fromName="$externalName" ; fromAlias="$externalAlias"
+		elif [ "$routineAuthored" != "true" ] ; then
+			## Inside our team a member shows its icon and in-team alias; a routine keeps its name alone.
+			fromPres="$( AgentsToolsCommsSlackPresentationMemberTeamPresentation "$memberName" sender )"
+			fromMark="${fromPres%%$'\t'*}" ; fromAlias="${fromPres#*$'\t'}"
+			[ -n "$fromAlias" ] || fromAlias="$memberName"
+		fi
+		## Its alias stands beside its name only where it is another word (AgentsToolsCommsSlackPresentation).
+		local fromShown
+		fromShown="$( AgentsToolsCommsSlackPresentation "$fromName" "$fromAlias" )"
+		## Who acted and for whom, outside the own session thread: one parenthesised tail, as both header parsers accept one only.
+		local fromTail="" fromPoster=""
+		if [ "$sendTarget" != "session-current" ] && [ "$presentExternal" != "true" ] ; then
+			fromTail="${sendOrigin:-}"
+			[ -z "${sendForMember:-}" ] || fromTail="${fromTail:+$fromTail, }for $sendForMember"
+			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+			AgentsToolsActingMemberInto fromPoster
+			[ -z "$fromPoster" ] || [ "$fromPoster" = "$memberName" ] || fromTail="${fromTail:+$fromTail, }by $fromPoster"
+		fi
+		[ -z "$fromTail" ] || fromShown="${fromShown:+$fromShown }($fromTail)"
+		case "$fromMark" in
+			"")	;;
+			:*:)	fromElems="{\"type\":\"emoji\",\"name\":\"${fromMark//:/}\"},{\"type\":\"text\",\"text\":\" \"}," ;;
+			*)	fromElems="{\"type\":\"text\",\"text\":\"$fromMark \"}," ;;
+		esac
+		fromElems="$fromElems{\"type\":\"text\",\"text\":\"$fromName\",\"style\":{\"bold\":true,\"italic\":true}},{\"type\":\"text\",\"text\":\" ${fromShown:+$fromShown }\"},"
+		local addressInferred=""
+		## A reply is addressed to the person who wrote the message at the target ts; a bot, a team account or the posting account leaves it to the caller.
+		local replyAuthor="" rpChannel="$sendChannel"
+		## A REPLY TO A PERSON BY ACCOUNT ID is checked in that DM's own conversation, which the session's kept roster names for the sending identity.
+		case "$sendChannel" in U*)
+			local rpRoster="" rpRosterFile="" rpKey="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+			rpChannel=""
+			type AgentsToolsMemberWaitDms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.decl.include"
+			[ -z "$rpKey" ] || { AgentsToolsMemberWaitDmsRosterInto rpRosterFile "$rpKey" "$memberName" && IFS= read -r -d '' rpRoster < "$rpRosterFile" ; } 2> /dev/null || :
+			[ -z "$rpRoster" ] || rpChannel="$( LC_ALL=C awk -F '|' -v wantIdentity="identity=$sendIdentity" -v wantParty="counterparty=$sendChannel" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackDmRosterConversation.awk" <<< "$rpRoster" )"
+		;; esac
+		case "$rpChannel" in ''|U*) ;; *)
+			if [ -n "$threadTs" ] ; then
+				local rpArgs rpInfo=""
+				rpArgs=( "$memberName" --api conversations.replies --resolve-target "$rpChannel" --form "ts=$threadTs" --form "oldest=$threadTs" --form inclusive=true --form limit=1 )
+				[ "$sendIdentity" != "bot" ] || rpArgs+=( --identity bot )
+				rpArgs+=( --context "--slack-send-message" )
+				local rpErr="" rpErrFile=""
+				rpErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-reply-parent.XXXXXX" 2> /dev/null )" || :
+				rpInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${rpArgs[@]+"${rpArgs[@]}"} 2> "${rpErrFile:-/dev/null}" )" || :
+				[ -z "$rpErrFile" ] || { rpErr="$( < "$rpErrFile" )" ; rm -f "$rpErrFile" ; }
+				local rpMessage="" rpSelectRc=0
+				rpMessage="$( printf '%s\n' "$rpInfo" | LC_ALL=C awk -v wantTs="$threadTs" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessageSelect.awk" 2> /dev/null )" || { rpSelectRc=$? ; rpMessage="" ; }
+				## A reply goes under a message of this conversation or nowhere; a failed read (rc 2) says nothing and stops nothing.
+				case "$rpErr" in *'"error":"thread_not_found"'*) rpSelectRc=1 ;; esac
+				if [ "$rpSelectRc" = 1 ] && [ -z "$updateTs" ] ; then
+					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the thread $sendChannel:$threadTs is no thread of this conversation: Slack holds no message of that ts here, and a reply under it would be posted at the top level of $sendChannel. Nothing was sent. NEXT: reply in the conversation the message was read from, with the <conversation>:<ts> it was read as (its Wait or read line names both); never move a ts to another conversation.${answerWhy:+ The thread was taken because $answerWhy. Pass --told to post at the top instead.}" >&2
+					set +e ; return 1
+				fi
+				replyAuthor="$( printf '%s\n' "$rpMessage" | LC_ALL=C awk -v path=messages.0.user -v optional=1 -v dialect=slack \
+					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || replyAuthor=""
+				case "$replyAuthor" in U[A-Z0-9][A-Z0-9]*) ;; *) replyAuthor="" ;; esac
+				## A message a bot posted (the team's own bot, an integration) answers to no person: the addressee stays the caller's.
+				! [[ "$rpMessage" == *'"bot_id":"'* || "$rpMessage" == *'"subtype":"bot_message"'* ]] || replyAuthor=""
+				## Nor does one Slack itself posted to: USLACKBOT is Slack's own account, in no member's row and no contact's.
+				case "$replyAuthor" in USLACKBOT) replyAuthor="" ;; esac
+				## A message the sending member posted itself answers to no person either: its own account is never a contact to check.
+				[ -z "$replyAuthor" ] || [ "$replyAuthor" != "$( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$memberName" 2> /dev/null )" ] || replyAuthor=""
+				## Nor does one the team bot's own account posted (a session root, a console's message): the bot is the team, never a contact.
+				if [ -n "$replyAuthor" ] ; then
+					local replyBotId=""
+					replyBotId="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api auth.test --identity bot --context "--slack-send-message" 2> /dev/null \
+						| LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || replyBotId=""
+					[ -z "$replyBotId" ] || [ "$replyAuthor" != "$replyBotId" ] || replyAuthor=""
+				fi
+				if [ -n "$replyAuthor" ] && AgentsToolsSlackIdentitiesSlackIdentityKnown "$replyAuthor" && [ "$replyAuthor" != "$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner )" ] ; then
+					replyAuthor=""
+				fi
+				## A POST OF THE TOOLING'S OWN NEVER INFERS THE HUMAN-OWNER: it names him only where its caller does, as an ask of his level does.
+				[ "${MDAT_SEND_FLOOR:-}" = "hold" ] || [ "$replyAuthor" != "$outsideOwner" ] || replyAuthor=""
+			fi
+		;; esac
+		[ -z "${addressToList// /}" ] || [ "$replyAuthor" != "$outsideOwner" ] || replyAuthor=""
+		if [ -n "$replyAuthor" ] ; then
+			[ -z "${addressToList// /}" ] || [ "${addressToList// /}" = "$replyAuthor" ] || echo "# $MDSC_CMD --slack-send-message: this reply answers $replyAuthor's message ($sendChannel:$threadTs), so it is addressed to $replyAuthor, not to${addressToList}." >&2
+			addressToList=" $replyAuthor"
+			if [ "$replyAuthor" != "$outsideOwner" ] ; then
+				type AgentsToolsInternContact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.decl.include"
+				AgentsToolsInternContact "$memberName" --tool slack-send-message --target "$replyAuthor" || { set +e ; return 1 ; }
+			fi
+		fi
+		## A session address names its member, so the chat copy is addressed to it; a caller's own --address-to wins.
+		if [ -n "$addressSessionId" ] && [ -z "${addressToList// /}" ] ; then
+			addressToList=" ${sendTarget#*:}" ; addressToList="${addressToList%%:*}"
+		fi
+		## A status post to session-current or session-parent names nobody.
+		if [ -z "$addressToList" ] && [ "$sendTarget" != "session-current" ] && [ "$sendTarget" != "session-parent" ] ; then
+			local dmParties="" dmInfo="" dmIsMpim="" dmSelfId="" dmParty="" dmKept=""
+			local dmArgs
+			case "$sendChannel" in
+				U[A-Z0-9][A-Z0-9]*)
+					dmParties=" $sendChannel"
+				;;
+				*)
+					dmArgs=( "$memberName" --api conversations.info --resolve-target "$sendChannel" )
+					[ "$sendIdentity" != "bot" ] || dmArgs+=( --identity bot )
+					dmArgs+=( --context "--slack-send-message" )
+					dmInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${dmArgs[@]+"${dmArgs[@]}"} )" || :
+					dmParty="$( printf '%s\n' "$dmInfo" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackConversationCounterparty.awk" )" || dmParty=""
+					if [ -n "$dmParty" ] ; then
+						dmParties=" $dmParty"
+					else
+						dmIsMpim="$( printf '%s\n' "$dmInfo" | LC_ALL=C awk -v path=channel.is_mpim -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+					fi
+					if [ "$dmIsMpim" = "true" ] ; then
+						dmArgs=( "$memberName" --api conversations.members --form "channel=$sendChannel" --form limit=100 )
+						[ "$sendIdentity" != "bot" ] || dmArgs+=( --identity bot )
+						dmArgs+=( --context "--slack-send-message" )
+						dmInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${dmArgs[@]+"${dmArgs[@]}"} )" || :
+						## The ids of the members array, all in one step: each is upper-case letters and digits.
+						if [[ "$dmInfo" =~ \"members\"[[:space:]]*:[[:space:]]*\[([^]]*)\] ]] ; then
+							dmParty="${BASH_REMATCH[1]//[\"$' \t\r\n']/}"
+							dmParties="$dmParties ${dmParty//,/ }"
+						fi
+					fi
+				;;
+			esac
+			if [ -n "$dmParties" ] ; then
+				dmArgs=( "$memberName" --api auth.test )
+				[ "$sendIdentity" != "bot" ] || dmArgs+=( --identity bot )
+				dmArgs+=( --context "--slack-send-message" )
+				dmInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${dmArgs[@]+"${dmArgs[@]}"} )" || :
+				dmSelfId="$( printf '%s\n' "$dmInfo" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+				if [ -z "$dmSelfId" ] ; then
+					echo "# $MDSC_CMD --slack-send-message: auth.test did not answer with the posting account's user id, so the addressee list for $sendChannel is NOT known to exclude the sender -- it is sent as inferred rather than failing the send over a header field." >&2
+				else
+					for dmParty in $dmParties ; do
+						[ "$dmParty" = "$dmSelfId" ] || dmKept="$dmKept $dmParty"
+					done
+					dmParties="$dmKept"
+				fi
+			fi
+			## Nor is he ever the other party of his conversation, for any post, whatever its target: an ask names him, and a readback answers his own message.
+			dmKept=""
+			for dmParty in $dmParties ; do [ "$dmParty" = "$outsideOwner" ] || dmKept="$dmKept $dmParty" ; done
+			dmParties="$dmKept"
+			addressToList="$dmParties"
+			addressInferred="true"
+		fi
+		if [ -n "$addressToList" ] && [ "$addressInferred" != "true" ] ; then
+			case "$sendChannel" in
+				D[A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]*)
+					local imArgs imParty imWho
+					imArgs=( "$memberName" --api conversations.info --resolve-target "$sendChannel" )
+					[ "$sendIdentity" != "bot" ] || imArgs+=( --identity bot )
+					imArgs+=( --context "--slack-send-message" )
+					imParty="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${imArgs[@]+"${imArgs[@]}"} | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+						-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackConversationCounterparty.awk" )" || imParty=""
+					if [ -n "$imParty" ] && [ "$imParty" != "$outsideOwner" ] ; then
+						local imKept="" imSwapped=""
+						for imWho in $addressToList ; do
+							case "$imWho" in
+								U[A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]*)
+									if [ "$imWho" != "$imParty" ] ; then
+										imSwapped="$imSwapped $imWho" ; imWho="$imParty"
+									fi
+								;;
+							esac
+							imKept="$imKept $imWho"
+						done
+						## Each word once, in order: one pass, since the swaps repeat the party.
+						addressToList=""
+						for imWho in $imKept ; do addressToList="${addressToList:+$addressToList }$imWho" ; done
+						addressToList="$( printf '%s\n' $addressToList | LC_ALL=C awk 'NF && ! seen[$0]++ { printf "%s ", $0 ; }' 2> /dev/null )"
+						addressToList="${addressToList% }"
+						[ -z "$imSwapped" ] || echo "# $MDSC_CMD --slack-send-message: the direct message $sendChannel is with $imParty, so the message is addressed to that party in place of${imSwapped}." >&2
+					fi
+				;;
+			esac
+		fi
+		local addressedText="" addressedElems=""
+		local addressedIds="" addressedMembers=""
+		local addrWho addrMarks addrMark addrName addrAlias addrUserId addrHandleText addrHandleElems
+		for addrWho in $addressToList ; do
+			## A client: addressee is of the other organisation, by id, in a send on that side only.
+			case "$addrWho" in
+				client:*)
+					if ! AgentsToolsCommsClientSide "$memberName" ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': a client: addressee is of the other organisation, and this send is on our own organisation's side. Address it in a send to a client: target, or in a --client-* operation. Nothing was sent." >&2
+						set +e ; return 1
+					fi
+					addrWho="${addrWho#client:}"
+				;;
+			esac
+			if [ -n "$addressedText" ] ; then
+				addressedText="$addressedText; "
+				addressedElems="$addressedElems{\"type\":\"text\",\"text\":\"; \"},"
+			fi
+			local addrKind=""
+			case "$addrWho" in
+				*[!A-Z0-9]*) ;;
+				U????????*) addrKind="account" ;;
+				C????????*|D????????*|G????????*) addrKind="place" ;;
+				U??*) [ "$addressInferred" != "true" ] || addrKind="account" ;;
+				C??*|D??*|G??*) [ "$addressInferred" != "true" ] || addrKind="place" ;;
+			esac
+			case "$addrKind" in
+				account|place)
+					if [ "$addressInferred" != "true" ] && [ "$addrWho" != "$sendChannel" ] && [ "$addrWho" != "$replyAuthor" ] ; then
+						type AgentsToolsInternContact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.decl.include"
+						AgentsToolsInternContact "$memberName" --tool slack-send-message --target "$addrWho" || { set +e ; return 1 ; }
+					fi
+				;;
+			esac
+			case "$addrKind:$addrWho" in
+				account:*)
+					## A Slack account: a structured element in blocks, the escape form in text.
+					addressedText="$addressedText<@$addrWho>"
+					addressedIds="$addressedIds$addrWho "
+					addressedElems="$addressedElems{\"type\":\"user\",\"user_id\":\"$addrWho\"},"
+				;;
+				place:*)
+					addressedText="$addressedText<#$addrWho>"
+					addressedElems="$addressedElems{\"type\":\"channel\",\"channel_id\":\"$addrWho\"},"
+				;;
+				*:@here|*:@channel)
+					## Said by the caller, never defaulted: the one way a send pings everyone in the place.
+					addressedText="$addressedText<!${addrWho#@}>"
+					addressedElems="$addressedElems{\"type\":\"broadcast\",\"range\":\"${addrWho#@}\"},"
+				;;
+				*@*)
+					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': an email addressee is a declared direction that is not built yet. Pass a team member name, a Slack user id, or a conversation id." >&2
+					set +e ; return 1
+				;;
+				*)
+					## A member by name, held to the bare-name shape since it reaches the payload as JSON.
+					type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+					## A contact id is that person's Slack account from its record; none or several is refused, never guessed.
+					if AgentsToolsBareName "$addrWho" "--address-to" slack-send-message 2> /dev/null && ! AgentsToolsTeamRegistryDirectory "$addrWho" > /dev/null 2>&1 ; then
+						local addrRecord="" addrIds=""
+						type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
+						addrRecord="$( AgentsToolsContactsQueryRecord --contact-record "$addrWho" 2> /dev/null )" || :
+						if [ -n "$addrRecord" ] ; then
+							addrIds="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackContactIds.awk" <<< "$addrRecord" )"
+							case "$addrIds" in
+								U*[!A-Z0-9]*|"")
+									echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': the contact record holds ${addrIds:+more than one Slack id}${addrIds:-no Slack id}, so the person cannot be addressed here. Nothing was sent. Send it again with --address-to set to their Slack account id, as the user field of their message in --slack-read shows it." >&2
+									set +e ; return 1
+								;;
+							esac
+							addressedText="$addressedText<@$addrIds>"
+							addressedIds="$addressedIds$addrIds "
+							addressedElems="$addressedElems{\"type\":\"user\",\"user_id\":\"$addrIds\"},"
+							continue
+						fi
+					fi
+					if ! AgentsToolsBareName "$addrWho" "--address-to" slack-send-message 2> /dev/null || ! AgentsToolsTeamRegistryDirectory "$addrWho" > /dev/null ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': no such team member and no contact of that id -- expected a team member the tooling holds, or a contact id the store holds. The word is no Slack id either: an account is U and a conversation C, D or G, then upper-case letters and digits only, nine characters or more in all. Nothing was sent. Send it again with --address-to set to a team member's name or to a Slack account id, as the user field of their message in --slack-read shows it." >&2
+						set +e ; return 1
+					fi
+					## Inside our team an addressee shows as a sender does; in an external presentation its row is read as it stands.
+					addrName="$addrWho"
+					if [ "$presentExternal" = "true" ] ; then
+						addrMarks="$( AgentsToolsCommsSlackPresentationMemberPresentation "$addrWho" )" || :
+						addrMark="$( AgentsToolsCommsSlackPresentationField 1 "$addrMarks" )" ; addrAlias="$( AgentsToolsCommsSlackPresentationField 4 "$addrMarks" )"
+					else
+						addrMarks="$( AgentsToolsCommsSlackPresentationMemberTeamPresentation "$addrWho" addressee )"
+						addrMark="${addrMarks%%$'\t'*}" ; addrAlias="${addrMarks#*$'\t'}"
+					fi
+					[ -n "$addrAlias" ] || addrAlias="$addrWho"
+					case "$addrWho" in
+						client-*)
+							addrUserId=""
+							if [ "$presentExternal" = "true" ] ; then
+								[ "$addrWho" != "$memberName" ] || addrUserId="$( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$addrWho" )" || :
+								if [ -n "$( AgentsToolsCommsSlackPresentationField 2 "$addrMarks" )" ] && [ -n "$( AgentsToolsCommsSlackPresentationField 3 "$addrMarks" )" ] && [ -n "$( AgentsToolsCommsSlackPresentationField 4 "$addrMarks" )" ] ; then
+									addrName="$( AgentsToolsCommsSlackPresentationField 2 "$addrMarks" ) $( AgentsToolsCommsSlackPresentationField 3 "$addrMarks" )"
+								else
+									addrMark="$externalMark" ; addrName="$externalName" ; addrAlias="$externalAlias"
+								fi
+							fi
+						;;
+						*)
+							addrUserId="$( AgentsToolsSlackIdentitiesCommsSlackMentionUserId "$addrWho" )" || :
+						;;
+					esac
+					if [ -n "$addrUserId" ] ; then
+						addrHandleText="<@$addrUserId>"
+						addressedIds="$addressedIds$addrUserId "
+						addrHandleElems="{\"type\":\"text\",\"text\":\" \"},{\"type\":\"user\",\"user_id\":\"$addrUserId\"},"
+					else
+						## A member with no account is named among those whose answer counts; never a client, whose account is elsewhere.
+						case "$addrWho" in client-*) ;; *) addressedMembers="$addressedMembers$addrWho " ;; esac
+						## Its alias, where that is another word than its name (AgentsToolsCommsSlackPresentation).
+						addrHandleText="$( AgentsToolsCommsSlackPresentation "$addrName" "$addrAlias" )"
+						addrHandleElems=""
+						[ -z "$addrHandleText" ] || addrHandleElems="{\"type\":\"text\",\"text\":\" $addrHandleText\"},"
+					fi
+					addressedText="$addressedText${addrMark:+$addrMark }*_${addrName}_*${addrHandleText:+ $addrHandleText}"
+					case "$addrMark" in
+						"")	;;
+						:*:)	addressedElems="$addressedElems{\"type\":\"emoji\",\"name\":\"${addrMark//:/}\"},{\"type\":\"text\",\"text\":\" \"}," ;;
+						*)	addressedElems="$addressedElems{\"type\":\"text\",\"text\":\"$addrMark \"}," ;;
+					esac
+					addressedElems="$addressedElems{\"type\":\"text\",\"text\":\"$addrName\",\"style\":{\"bold\":true,\"italic\":true}},$addrHandleElems"
+				;;
+			esac
+		done
+		if [ -z "$addressToList" ] ; then
+			addressedText="this conversation"
+			addressedElems="{\"type\":\"text\",\"text\":\"this conversation\"},"
+		fi
+		case "$formatBlocksGen" in
+			converter)
+				blocksJson="$( printf '%s\n' "$sourceText" | LC_ALL=C awk -v mentionMap="$slackMentionMap" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackBlocksBuild.awk" )"
+			;;
+			verbatim)
+				blocksJson="$sourceText"
+			;;
+		esac
+		case "$formatTextGen" in
+			body)
+				rawText="$sourceText"
+			;;
+			caller)
+				if [ "$messageTextGiven" = "true" ] ; then
+					rawText="$messageText"
+				else
+					rawText="$( printf '%s' "$sourceText" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackBlocksTextVersion.py" )"
+					if [ -z "$rawText" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --format $sendFormat: could not generate a text version from these blocks, and none was supplied. Pass --message-text <text> or --message-text-from-file <path> -- what the message SAYS, in plain text, not a transcription of the blocks." >&2
+						set +e ; return 1
+					fi
+				fi
+			;;
+		esac
+		if [ -n "$blocksJson" ] ; then
+			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			if ! printf '%s' "$blocksJson" | DistroAgentsTools --intern-validate-json ; then
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --format $sendFormat content failed validate-json (see above)" >&2
+				set +e ; return 1
+			fi
+			if ! [[ "$blocksJson" =~ ^[[:space:]]*\[.*][[:space:]]*$ ]] ; then
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --format $sendFormat content is valid JSON but not a bare array (must start with '[' and end with ']')" >&2
+				set +e ; return 1
+			fi
+		fi
+		## What the session chat file records of this message: the body as it is, before the header Slack shows is put on it.
+		local chatBody="$rawText"
+		## A superset of what the scan below takes, so a body with no such word starts no process.
+		if [[ "$rawText" =~ [UW][[:upper:][:digit:]]{8} ]] ; then
+			local bareId bareSaid
+			type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || return 1
+			for bareId in $( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackBodyIds.awk" <<< "$rawText" ) ; do
+				bareSaid="$( AgentsToolsContactsQueryFind --find-contact "$bareId" 2> /dev/null | awk -F '\t' '$1 == "contact" && ! rowSeen++ { printf "%s%s", $3, ( $4 != "" && $4 != "-" ? ", " $4 : "" ) ; }' )" || :
+				[ -n "$bareSaid" ] || bareSaid="an account with no record"
+				rawText="$( printf '%s\n' "$rawText" | bareSaid="$bareSaid" LC_ALL=C awk -v wantId="$bareId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackIdSaidAs.awk" )"
+				echo "# $MDSC_CMD --slack-send-message: the account id $bareId in the body is said as '$bareSaid'." >&2
+			done
+		fi
+		rawText="→ $addressedText.${rawText:+$'\n'$rawText}"
+		if [ -n "$blocksJson" ] ; then
+			local headerBlock="$headerOpen{\"type\":\"text\",\"text\":\"→ \"},$addressedElems{\"type\":\"text\",\"text\":\".\"}]}]}]"
+			if [ "$blocksJson" != "[]" ] ; then
+				blocksJson="${headerBlock%"]"},${blocksJson#"["}"
+			else
+				blocksJson="$headerBlock"
+			fi
+		fi
+		rawText="${fromMark:+$fromMark }*_${fromName}_* ${fromShown:+$fromShown }$rawText"
+		[ -z "$blocksJson" ] || blocksJson="$headerOpen$fromElems${blocksJson#"$headerOpen"}"
+		if [ -z "$rawText" ] && [ -z "$blocksJson" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: no text/blocks content given" >&2
+			set +e ; return 1
+		fi
+		if [ "$presentExternal" = "true" ] ; then
+			type AgentsToolsInternContact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.decl.include"
+			AgentsToolsInternContact "$memberName" \
+				--tool slack-send-message --target "$sendChannel" \
+				--message "$rawText" || { set +e ; return 1 ; }
+		fi
+		if [ -n "$blocksJson" ] ; then
+			local blocksProblems blocksProblemsRc=0
+			blocksProblems="$( printf '%s' "$blocksJson" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsBlockKitValidate.py" )" || blocksProblemsRc=$?
+			if [ "$blocksProblemsRc" != "0" ] || [ -n "$blocksProblems" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: these blocks are not a payload Slack accepts, so nothing was sent (validator rc=$blocksProblemsRc):" >&2
+				printf '%s\n' "$blocksProblems" >&2
+				set +e ; return 1
+			fi
+		fi
+		local sendPayload="{\"channel\":\"$sendChannel\",\"text\":\"$( printf '%s' "$rawText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )\""
+		## A new post goes to chat.postMessage; --update-ts edits by chat.update, with none of what only a new post takes.
+		local sendApi="chat.postMessage"
+		if [ -n "$updateTs" ] ; then
+			sendApi="chat.update"
+			sendPayload="$sendPayload,\"ts\":\"$updateTs\""
+		else
+			[ -z "$threadTs" ] || sendPayload="$sendPayload,\"thread_ts\":\"$threadTs\""
+			[ -z "$threadTs" ] || [ "$replyBroadcast" != "true" ] || sendPayload="$sendPayload,\"reply_broadcast\":true"
+		fi
+		[ -z "$blocksJson" ] || sendPayload="$sendPayload,\"blocks\":$blocksJson"
+		[ -z "$sendMetadata" ] || [ -n "$updateTs" ] || sendPayload="$sendPayload,\"metadata\":$sendMetadata"
+		sendPayload="$sendPayload}"
+		local sendTokenKey=SLACK_BOT_TOKEN
+		[ "$sendIdentity" != user ] || sendTokenKey=SLACK_USER_TOKEN
+		echo "# $MDSC_CMD --slack-send-message: POST https://slack.com/api/$sendApi using ${sendIdentity} token for $memberName -H 'Authorization: Bearer \$$( AgentsToolsCommsClientKey "$memberName" "$sendTokenKey" )' -H 'Content-type: application/json' -d '$sendPayload'" >&2
+		local sendToken botTokenSource=""
+		if [ "$sendIdentity" = "user" ] ; then
+			sendToken="$memberUserToken"
+		else
+			[ "$earlyBotResolved" = "true" ] || earlyBotTokenLine="$( AgentsToolsResolveSlackBotToken "$memberName" )" || :
+			read -r botTokenSource sendToken <<< "$earlyBotTokenLine"
+		fi
+		if [ -z "$sendToken" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: no usable Slack token configured for $memberName (member SLACK_USER_TOKEN, the member's own SLACK_BOT_TOKEN, or the team's own SLACK_BOT_TOKEN in magic-team scope)$( AgentsToolsCommsSlackSideNote "$memberName" ) NEXT: this is the setup, not the message -- do not retry; file this line to magic-coordinator with post-inquiry, and carry on with work that needs no Slack." >&2
+			set +e ; return 1
+		fi
+		## The human-owner's quoted words go to a direct conversation alone, with no override.
+		case "${messageText:-$sourceText}" in
+			*"Human-owner verbatim"*|*"human-owner verbatim"*)
+				case "$sendChannel" in
+					D*|U*|W*) ;;
+					*)
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the message quotes the human-owner (Human-owner verbatim) and $sendChannel is a channel, not a direct conversation: his words never go to a channel. A relay of his answer goes to the asker's DM; a ruling for a channel is said in your own words. Nothing was posted." >&2
+						set +e ; return 1
+					;;
+				esac
+			;;
+		esac
+		## A member's own message that talks of the human-owner never goes to a channel; the tooling's sends are not looked at.
+		if [ "${MDAT_SEND_FLOOR:-}" = "hold" ] ; then
+			case "$sendChannel" in
+				D*|U*|W*) ;;
+				*)
+					if LC_ALL=C grep -q -i -E 'human[- ]owner|\<he (wrote|said|asked|ruled|told|answered)\>|\<his (ruling|word|words|answer|order)\>' <<< "${messageText:-$sourceText}" ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the message talks of the human-owner (who said, wrote or asked what) and $sendChannel is a channel, not a direct conversation: a channel carries the work's state and the decision, never who said what. Say the state or the decision without him, and send it again. Nothing was posted." >&2
+						set +e ; return 1
+					fi
+				;;
+			esac
+		fi
+		## In his direct conversation only the member he addressed, or magic-coordinator, replies under his message.
+		if [ "${MDAT_SEND_FLOOR:-}" = "hold" ] && [ -n "$threadTs" ] && [ -n "${outsideOwner:-}" ] && [ "$memberName" != magic-coordinator ] && [ "${sendChannel#D}" != "$sendChannel" ] ; then
+			local hisRootLine="" hisRootDir hisMemberId=""
+			for hisRootDir in "${MMDAPP:-}"/.local/cache/comms/slack/slack-*"$sendChannel"* ; do
+				[ -d "$hisRootDir" ] || continue
+				hisRootLine="$( awk -v wantTs="$threadTs" 'index( $0, wantTs " | " ) == 1 { print ; exit ; }' "$hisRootDir"/*/messages.txt 2> /dev/null )" || :
+				[ -z "$hisRootLine" ] || break
+			done
+			if [[ "$hisRootLine" == "$threadTs | $outsideOwner |"* ]] ; then
+				hisMemberId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$memberName" 2> /dev/null )" || :
+				case "$hisMemberId" in ''|-) hisMemberId="$memberName" ;; esac
+				case "$hisRootLine" in
+					*"$memberName"*|*"$hisMemberId"*) ;;
+					*)
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: $sendChannel:$threadTs is the human-owner's message, and it does not address $memberName. Hand what you have to magic-coordinator with post-inquiry; its duty answers him. Nothing was posted." >&2
+						set +e ; return 1
+					;;
+				esac
+			fi
+		fi
+		## A post to the session thread never tags the human-owner: a tag subscribes him to every later post there.
+		if [ "${MDAT_SEND_FLOOR:-}" = "hold" ] ; then
+			## His account as this send read it above (outsideOwner): the setting first, then the cache, which a mention lookup may have reset since.
+			local ownerWhere ownerResolved ownerChannel ownerThread
+			case " $addressToList " in
+				*" human-owner "*|*" ${outsideOwner:-human-owner} "*)
+					for ownerWhere in session-current session-parent ; do
+						ownerResolved="$( DistroAgentsToolsResolveTarget "$ownerWhere" "$memberName" 2> /dev/null )" || continue
+						DistroAgentsToolsResolvedField ownerChannel "$ownerResolved" CHANNEL
+						DistroAgentsToolsResolvedField ownerThread "$ownerResolved" THREAD_TS
+						[ "$ownerChannel:$ownerThread" = "$sendChannel:$threadTs" ] || continue
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: a post to the session thread is addressed to the human-owner, and that tag subscribes him to every later post there. Address it to magic-coordinator; ask him with an ask tool, or read back his own message in reply to it. Nothing was posted." >&2
+						set +e ; return 1
+					done
+				;;
+			esac
+		fi
+		if [ "$sendFormat" != "blocks" ] ; then
+			local floorGating="none" floorText="$sourceText" floorRc=0
+			[ "${MDAT_SEND_FLOOR:-}" != "hold" ] || floorGating="word-cap semicolon paragraph-gate"
+			[ -z "${MDAT_SEND_PROSE_FILE:-}" ] || [ ! -f "$MDAT_SEND_PROSE_FILE" ] || floorText="$( < "$MDAT_SEND_PROSE_FILE" )"
+			type AgentsToolsOutputStyle > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.decl.include"
+			[ "${MDAT_SEND_FLOOR:-}" != "hold" ] || printf '%s' "$floorText" | AgentsToolsOutputStyleRetiredMarker || { floorRc=$? ; set +e ; return "$floorRc" ; }
+			printf '%s' "$floorText" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$sendTarget" "$botTokenSource" "$floorGating" || { floorRc=$? ; set +e ; return "$floorRc" ; }
+		fi
+		if [ "$textGroup" = "relay" ] ; then
+			type AgentsToolsApplyReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ApplyReport.decl.include"
+			local relayApplyFaults="" relayApplyRc=0
+			relayApplyFaults="$( printf '%s\n' "${messageText:-$sourceText}" | AgentsToolsApplyReport )" || relayApplyRc=$?
+			if [ "$relayApplyRc" != 0 ] ; then
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: this relay says a file was applied, and it does not give that file its path, its workspace and its read-back. Nothing was posted. A line names the file by its absolute path, or as <place>:<path>, a registered place name, a colon and a path relative to that place, and names the workspace it belongs to as \`workspace: <name>\`. A place path names its own tree. The line gives a read-back (cmp against the staged file, or its hash). What is missing:" >&2
+				printf '%s\n' "$relayApplyFaults" >&2
+				set +e ; return 1
+			fi
+		fi
+		local sentBody="${messageText:-$sourceText}"
+		if [ -z "$sendAgain" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "$sentBody" ] ; then
+			local sentRecent="" sentKey sentAt sentTo sentText sentSum sentNow
+			AgentsToolsCommsSlackPresentationSessionSentRecentInto sentRecent "$MDAT_SPAWN_SESSION_ID"
+			sentSum="$( printf '%s' "$sentBody" | cksum )" ; sentSum="${sentSum%% *}"
+			sentKey="${sendChannel}:${threadTs}"
+			sentNow="$( date +%s )"
+			if [ -n "$sentRecent" ] ; then
+				while IFS=$'\t' read -r sentAt sentTo sentText ; do
+					[ "$sentTo" = "$sentKey" ] && [ "$sentText" = "$sentSum" ] || continue
+					case "$sentAt" in ''|*[!0-9]*) continue ;; esac
+					if [ $(( sentNow - sentAt )) -lt 1800 ] ; then
+						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the same message was sent to $sentKey $(( ( sentNow - sentAt ) / 60 )) minutes ago: a repeat is a loop, not a correction. Say the new thing, or pass --again where the repeat is meant. Nothing was posted." >&2
+						set +e ; return 1
+					fi
+				done <<< "$sentRecent"
+			fi
+			AgentsToolsCommsSlackPresentationSessionSentRecentAdd "$MDAT_SPAWN_SESSION_ID" "$sentNow" "$sentKey" "$sentSum"
+		fi
+		## The token goes on curl's stdin, never argv, which keeps it out of ps.
+		local authHeader="Authorization: Bearer $sendToken"
+		local sendLogDir="$MMDAPP/.local/agents"
+		local sendLog=""
+		AgentsToolsSlackSendLogLine(){ ## ok|failed, reason
+			local logStamp logSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+			logStamp="$( date -u +%Y%m%dT%H%M%SZ )"
+			logSession="${logSession//[$'\t\n\r']/_}"
+			## Once: the pre-monthly log is split by month, only where no monthly file yet holds one of its months.
+			local migOld="$sendLogDir/comms-slack-send.log" migMonth
+			if [ -f "$migOld" ] && mkdir "$sendLogDir/comms-slack-send.migrate.lock" 2>/dev/null ; then
+				for migMonth in $( LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSendLogMonths.awk" "$migOld" ) ; do
+					[ ! -e "$sendLogDir/comms-slack-send.$migMonth.log" ] || { migOld="" ; break ; }
+				done
+				{ [ -n "$migOld" ] && LC_ALL=C awk -F'\t' -v logDir="$sendLogDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSendLogSplit.awk" "$migOld" && mv -f "$migOld" "$migOld.migrated" ; } || :
+				rmdir "$sendLogDir/comms-slack-send.migrate.lock" 2>/dev/null || :
+			fi
+			sendLog="$sendLogDir/comms-slack-send.${logStamp:0:4}-${logStamp:4:2}.log"
+			local logReason="${2//[!a-zA-Z0-9_.:=\/ -]/_}"
+			{ { [ -d "$sendLogDir" ] || mkdir -p "$sendLogDir" ; } && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$logStamp" "$memberName" "$sendTarget" "$sendChannel" "$sendIdentity" "$1" "$logReason" "${logSession:--}" >> "$sendLog" ; } 2>/dev/null \
+				|| echo "⚠️ WARNING: $MDSC_CMD --slack-send-message: could not append this send's outcome to $sendLog" >&2
+			[ "$sendTarget" != "magic-team" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || { mkdir -p "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID" 2>/dev/null && : > "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID/.magic-team-sent.${logStamp:0:8}" 2>/dev/null ; } || :
+		}
+		AgentsToolsSlackSendChatKeep(){ ## retry|unknown|refused, why
+			[ -n "$chatRecord" ] || return 0
+			## The writer reads no client-side settings, so it never reposts a client-side send.
+			if [ "$1" = "retry" ] && AgentsToolsCommsClientSide "$memberName" ; then
+				set -- refused "a send on the side of the other organisation is not posted again by the writer, which does not read that side's settings"
+			fi
+			if [ "$1" = "retry" ] ; then
+				type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
+				local keepDir="" keepAsBot=""
+				[ "$sendIdentity" != "bot" ] || keepAsBot=true
+				AgentsToolsCommsCacheSlackDirInto keepDir "$memberName" "$keepAsBot" "$sendChannel" "$threadTs" 2> /dev/null || :
+				if [ -n "$keepDir" ] && [ -n "${sendChannel:-}" ] \
+					&& AgentsToolsCommsCacheOutboxAppend "$keepDir" "$chatKey" "$chatNo" "$memberName" "$sendIdentity" "$sendApi" "$sendPayload" "" "$postLocalId" ; then
+					return 0
+				fi
+			fi
+			type AgentsToolsSessionComms > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+			AgentsToolsSessionCommsOutboxKeep "$chatKey" "$chatNo" "$1" "$memberName" "$sendIdentity" "$sendApi" "$sendPayload" "$2" 2> /dev/null || :
+			return 0
+		}
+		local authUserId=""
+		if [ "$sendIdentity" = "user" ] ; then
+			local authResp="" authUserIdRc=0 authTmp="" authCache="$MMDAPP/.local/cache/comms/slack/.user-id-$memberName.txt" authCacheAt="" authCacheId="" authNow
+			## The member's own user id is kept a day; a post whose message.user differs drops it.
+			authNow="$( date +%s )"
+			[ ! -f "$authCache" ] || { read -r authCacheAt authCacheId ; } 2> /dev/null < "$authCache" || authCacheAt=""
+			case "$authCacheAt:$authCacheId" in
+				[0-9]*:U[A-Z0-9]*) [ $(( authNow - authCacheAt )) -ge 86400 ] || authUserId="$authCacheId" ;;
+			esac
+			if [ -z "$authUserId" ] ; then
+				authResp="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "$authHeader" 2>&1 )" || :
+				authUserId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v path=user_id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || authUserIdRc=$?
+				case "$authUserIdRc:$authUserId" in
+					0:U[A-Z0-9]*) { mkdir -p "${authCache%/*}" && authTmp="$( mktemp "$authCache.XXXXXX" )" && printf '%s %s\n' "$authNow" "$authUserId" > "$authTmp" && mv -f "$authTmp" "$authCache" ; } 2> /dev/null || : ;;
+				esac
+			fi
+			if [ "$authUserIdRc" != "0" ] || [ -z "$authUserId" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: could not confirm auth.test user_id for $memberName SLACK_USER_TOKEN (user_id reader rc=$authUserIdRc)" >&2
+				echo "# Response: $authResp" >&2
+				AgentsToolsSlackSendLogLine failed "not posted: auth.test user_id not confirmed"
+				set +e ; return 1
+			fi
+		fi
+		## Recorded in the session chat before Slack is called, never failing the send; an edit or MDAT_CHAT_RECORD=none records nothing.
+		local chatRecord="" chatKey="" chatNo=""
+		if [ -z "$updateTs" ] && [ "${MDAT_CHAT_RECORD:-own}" != "none" ] ; then
+			type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+			chatRecord="$( AgentsToolsSessionChatSend "$memberName" "$addressToList" "$chatBody" 2> /dev/null )" || :
+			chatKey="${chatRecord%% *}" ; chatNo="${chatRecord##* }"
+		fi
+		## Stored once at post time under a local id; the store's folder is kept, as the link resolves another ts.
+		local postLocalId="" postStoreDir="" postAsBot=false
+		[ "$sendIdentity" != "bot" ] || postAsBot=true
+		if [ -z "$updateTs" ] && [ -n "${sendChannel:-}" ] ; then
+			type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
+			AgentsToolsCommsCacheSlackDirInto postStoreDir "$memberName" "$postAsBot" "$sendChannel" "${threadTs:-}" 2> /dev/null || postStoreDir=""
+			[ -z "$postStoreDir" ] || postLocalId="$( AgentsToolsCommsCachePostStore "$postStoreDir" "$memberName" "$chatBody" "${threadTs:+$sendChannel:$threadTs}" "$postAsBot" 2> /dev/null )" || :
+		fi
+		## A message into another session's thread is copied into its chat first: our organisation only, never an edit.
+		local chatCopies=""
+		if [ -z "$updateTs" ] && [ -n "${threadTs:-}" ] && [ -n "${sendChannel:-}" ] && ! AgentsToolsCommsClientSide "$memberName" ; then
+			type AgentsToolsSessionChatCopies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.decl.include"
+			chatCopies="$( AgentsToolsSessionChatCopiesDeliverCopy "${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}" "$memberName" "$addressToList" "$sendChannel:$threadTs" "$chatBody" "${addressSessionId:-}" 2> /dev/null )" || :
+		fi
+		## With MDAT_SEND_ASYNC=true a post to the session thread is queued for the comms reader and returns at once.
+		if [ "${MDAT_SEND_ASYNC:-}" = "true" ] && [ -n "$chatRecord" ] && [ -z "$updateTs" ] && [ -n "${threadTs:-}" ] ; then
+			local asyncPid="" asyncDir=""
+			type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.decl.include"
+			AgentsToolsSessionCommsLiveockHolderInto asyncPid "$MMDAPP/.local/agents/comms/lock" || :
+			asyncPid="${asyncPid%% *}"
+			case "$asyncPid" in ''|*[!0-9]*) asyncPid="" ;; esac
+			## Only a thread the chat files already carry is queued; any other is a person's and is posted before returning.
+			if { [ "$( AgentsToolsSessionChatThread "$chatKey" 2> /dev/null )" = "$sendChannel:$threadTs" ] || [ -n "$chatCopies" ] ; } && [ -n "$asyncPid" ] && kill -0 "$asyncPid" 2> /dev/null ; then
+				AgentsToolsSessionChatStamp "$chatKey" "$chatNo" - "$sendChannel:$threadTs" 2> /dev/null || :
+				type AgentsToolsSessionChatCopiesKeep > /dev/null 2>&1 || [ -z "$chatCopies" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.decl.include"
+				[ -z "$chatCopies" ] || AgentsToolsSessionChatCopiesKeep "$chatKey" "$chatNo" "$chatCopies" 2> /dev/null || :
+				## The comms cache outbox of the thread's channel, else the session's own outbox.
+				type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
+				if AgentsToolsCommsClientSide "$memberName" \
+					|| ! AgentsToolsCommsCacheSlackDirInto asyncDir "$memberName" "$postAsBot" "$sendChannel" "$threadTs" \
+					|| ! AgentsToolsCommsCacheOutboxAppend "$asyncDir" "$chatKey" "$chatNo" "$memberName" "$sendIdentity" "$sendApi" "$sendPayload" "" "$postLocalId" ; then
+					AgentsToolsSlackSendChatKeep retry "queued for the comms reader: an async post to the session thread"
+				fi
+				printf '{"ok":true,"queued":true,"channel":"%s","message":{"thread_ts":"%s"}}\n' "$sendChannel" "$threadTs"
+				echo "SENT_MESSAGE_CHANNEL=$sendChannel" >&2
+				echo "SENT_MESSAGE_TS=" >&2
+				echo "SENT_MESSAGE_THREAD_TS=$threadTs" >&2
+				## The reply the member owed here is answered (AgentsTools.OwedReplies.decl.include).
+				type AgentsToolsOwedReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.decl.include"
+				AgentsToolsOwedRepliesClear "$memberName" slack "$sendChannel" "$threadTs"
+				echo "SENT_MESSAGE_LOCAL=$chatKey:$chatNo" >&2
+				echo "SENT_MESSAGE_ADDRESSEES=${addressedIds% }" >&2
+				[ -z "$addressedMembers" ] || echo "SENT_MESSAGE_ADDRESSEE_MEMBERS=${addressedMembers% }" >&2
+				AgentsToolsCommsSlackPresentationUnreachableReport "$addressedMembers" "$memberName"
+				echo "# $MDSC_CMD --slack-send-message: queued as block $chatNo of session $chatKey; the comms reader posts it to $sendChannel:$threadTs" >&2
+				AgentsToolsSlackSendLogLine ok "queued block $chatNo for the comms reader"
+				if [ -n "$wakeMember$addressedMembers" ] ; then
+					type AgentsToolsWakeMarker > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.decl.include"
+					[ -z "$wakeMember" ] || AgentsToolsWakeMarkerTouch "$wakeMember" "$memberName" || :
+					## A post into a thread, addressed to a member there, wakes it within a tick, the same as its own DM does.
+					for wakeAddressed in $addressedMembers ; do [ "$wakeAddressed" = "$wakeMember" ] || AgentsToolsWakeMarkerTouch "$wakeAddressed" "$memberName" || : ; done
+				fi
+				## Every run that took a copy is woken, whether or not the text names a member.
+				if [ -n "$chatCopies" ] ; then
+					type AgentsToolsSessionChatCopies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.decl.include"
+					AgentsToolsSessionChatCopiesWakeCopies "$chatCopies" "$memberName" || :
+				fi
+				return 0
+			fi
+		fi
+		## An event-track post keeps the channel's outbox order and its pacing window.
+		local trackQueue=""
+		case "$sendTarget" in
+			event-track|event-track:*)
+				if [ -z "$updateTs" ] ; then
+					type AgentsToolsEventTrackPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackPost.decl.include"
+					type AgentsToolsEventTrackSend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.decl.include"
+					trackQueue="$( AgentsToolsEventTrackSend "$sendChannel" 2> /dev/null )" || :
+					if [ -n "$trackQueue" ] ; then
+						AgentsToolsEventTrackSendDrain "$trackQueue" AgentsToolsEventTrackPostSend > /dev/null 2>&1 || :
+						AgentsToolsEventTrackSendPace "$trackQueue"
+					fi
+				fi
+			;;
+		esac
+		local sendResponse sendAttempt=1 maxAttempts=5 sendBackoff=2 sendDone="false" joinAttempted="false" identitySwapped="false" permanentVerdict="" sendRc sendUnknown="" sendError=""
+		while [ "$sendAttempt" -le "$maxAttempts" ] ; do
+			## The body travels in a file, never argv, which a long message outgrows; stdin is the header's.
+			sendRc=0
+			## 200, above curl's own exit codes, is this machine failing before curl ran: nothing was sent, and it is said as such.
+			sendResponse="$( { [ -d "$MMDAPP/.local/temp" ] || mkdir -p "$MMDAPP/.local/temp" ; } && bodyFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-send.XXXXXX" )" || exit 200
+				trap 'rm -f "$bodyFile"' EXIT
+				printf '%s' "$sendPayload" > "$bodyFile" || exit 200
+				curl -sS --connect-timeout 10 --max-time 120 -X POST "https://slack.com/api/$sendApi" \
+				-H @- \
+				-H "Content-type: application/json" \
+				--data-binary "@$bodyFile" <<< "$authHeader" 2>&1 )" || sendRc=$?
+			if [[ "$sendResponse" == *'"ok":true'* ]] ; then
+				sendDone="true"
+				break
+			fi
+			## Only a failure to resolve or connect (6, 7) is retried: any other may have reached Slack and would post twice.
+			case "$sendRc" in
+				0|6|7) ;;
+				200)
+					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: nothing was posted -- the message body could not be staged under $MMDAPP/.local/temp, so curl never ran" >&2
+					AgentsToolsSlackSendLogLine failed "not posted: the body could not be staged locally"
+					AgentsToolsSlackSendChatKeep retry "the body could not be staged locally"
+					set +e ; return 1
+				;;
+				*)
+					sendUnknown="curl exited $sendRc after the request may have reached Slack"
+					echo "# $MDSC_CMD --slack-send-message: $sendUnknown -- not retried, a retry could post it twice -- $sendResponse" >&2
+					break
+				;;
+			esac
+			## Slack's own error word, for the lines below; empty where it gave none.
+			sendError=""
+			case "$sendResponse" in *'"error":"'*) sendError="${sendResponse#*'"error":"'}" ; sendError="${sendError%%'"'*}" ;; esac
+			## Slack's answer to an edit is a verdict: only a rate limit is retried.
+			if [ -n "$updateTs" ] ; then
+				case "$sendResponse" in
+					*'"error":"ratelimited"'*|*'"error":"rate_limited"'*) ;;
+					*'"ok":false'*)
+						permanentVerdict="Slack answered and did not edit it"
+						echo "# $MDSC_CMD --slack-send-message: $permanentVerdict -- not retried, its answer to an edit is a verdict -- $sendResponse" >&2
+						break
+					;;
+				esac
+			fi
+			if [ "$sendIdentity" = "bot" ] && [ "$joinAttempted" = "false" ] && [ -z "$threadTs" ] && [[ "$sendResponse" == *'"error":"not_in_channel"'* ]] ; then
+				joinAttempted="true"
+				local joinResponse
+				joinResponse="$( curl -sS --connect-timeout 10 --max-time 120 -X POST "https://slack.com/api/conversations.join" \
+					-H @- \
+					-H "Content-type: application/x-www-form-urlencoded" \
+					--data-urlencode "channel=$sendChannel" <<< "$authHeader" 2>&1 )" || :
+				echo "# $MDSC_CMD --slack-send-message: auto-join attempt for bot token on channel=$sendChannel -- $joinResponse" >&2
+				if [[ "$joinResponse" == *'"ok":true'* ]] ; then
+					continue
+				fi
+			fi
+			## not_in_channel is the same permanent unreachable-conversation verdict as channel_not_found -- no retry clears either.
+			if [ "$identitySwapped" = "false" ] && [ "$sendIdentity" = "user" ] && [[ "$sendResponse" == *'"error":"channel_not_found"'* || "$sendResponse" == *'"error":"not_in_channel"'* ]] ; then
+				identitySwapped="true"
+				local botToken="" swapTokenSource=""
+				read -r swapTokenSource botToken <<< "$( AgentsToolsResolveSlackBotToken "$memberName" )"
+				## The payload already presents the client under its external names, which only the member's own bot token may post: a swap to the shared bot would show it in our workspace.
+				if [ "$presentExternal" = "true" ] && [ "$swapTokenSource" != "member-bot-token" ] ; then
+					botToken=""
+				fi
+				## A thread reply is swapped to the bot only where the bot sees the parent in this same conversation.
+				if [ -n "$botToken" ] && [ -n "${threadTs:-}" ] ; then
+					local swapParent=""
+					swapParent="$( curl -sS --connect-timeout 10 --max-time 60 -X POST "https://slack.com/api/conversations.replies" \
+						-H @- --data-urlencode "channel=$sendChannel" --data-urlencode "ts=$threadTs" --data-urlencode "limit=1" <<< "Authorization: Bearer $botToken" 2>&1 )" || :
+					if ! [[ "$swapParent" == *'"ok":true'* ]] || ! [[ "$swapParent" == *"\"ts\":\"$threadTs\""* ]] ; then
+						permanentVerdict="the thread $sendChannel:$threadTs cannot be reached under bot identity either: its parent message is not in that conversation, so the reply would land at the top level of another conversation. Reply in the conversation the message was read from"
+						echo "# $MDSC_CMD --slack-send-message: $permanentVerdict -- not retried -- $swapParent" >&2
+						botToken=""
+						break
+					fi
+				fi
+				if [ -n "$botToken" ] ; then
+					botTokenSource="$swapTokenSource"
+					sendIdentity="bot"
+					sendToken="$botToken"
+					authHeader="Authorization: Bearer $sendToken"
+					## The payload names the sender under either identity, so only the token changes.
+					echo "# $MDSC_CMD --slack-send-message: the acting user identity cannot reach this conversation, retrying once under bot identity -- $sendResponse" >&2
+					continue
+				fi
+			fi
+			## The other way, once: the member's account may stand where the bot cannot; not for a client side or a top-level post to the owner.
+			if [ "$identitySwapped" = "false" ] && [ "$sendIdentity" = "bot" ] && [ -n "$memberUserToken" ] && [ "$presentExternal" = "false" ] && ! AgentsToolsCommsClientSide "$memberName" \
+				&& { [ -n "${threadTs:-}" ] || [ -z "$outsideOwner" ] || { [ "$sendChannel" != "$outsideOwner" ] && [ "$outsideParty" != "$outsideOwner" ] ; } ; } \
+				&& [[ "$sendResponse" == *'"error":"channel_not_found"'* || "$sendResponse" == *'"error":"not_in_channel"'* ]] ; then
+				identitySwapped="true"
+				local swapUserId="" swapUserParent=""
+				if [ -n "${threadTs:-}" ] ; then
+					swapUserParent="$( curl -sS --connect-timeout 10 --max-time 60 -X POST "https://slack.com/api/conversations.replies" \
+						-H @- --data-urlencode "channel=$sendChannel" --data-urlencode "ts=$threadTs" --data-urlencode "limit=1" <<< "Authorization: Bearer $memberUserToken" 2>&1 )" || :
+					if ! [[ "$swapUserParent" == *'"ok":true'* ]] || ! [[ "$swapUserParent" == *"\"ts\":\"$threadTs\""* ]] ; then
+						echo "# $MDSC_CMD --slack-send-message: the thread $sendChannel:$threadTs is not seen under user identity either, so it is not entered under it -- $swapUserParent" >&2
+						swapUserId="-"
+					fi
+				fi
+				if [ -z "$swapUserId" ] ; then
+					swapUserId="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "Authorization: Bearer $memberUserToken" 2>&1 \
+						| LC_ALL=C awk -v path=user_id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+				fi
+				case "$swapUserId" in
+					U[A-Z0-9]*)
+						botTokenSource=""
+						sendIdentity="user"
+						sendToken="$memberUserToken"
+						authHeader="Authorization: Bearer $sendToken"
+						authUserId="$swapUserId"
+						echo "# $MDSC_CMD --slack-send-message: the bot cannot reach this conversation, retrying once under the acting user identity -- $sendResponse" >&2
+						continue
+					;;
+				esac
+			fi
+			case "$sendResponse" in
+				*'"error":"invalid_blocks"'*)
+					permanentVerdict="Slack answered and rejected the blocks as invalid"
+					echo "# $MDSC_CMD --slack-send-message: $permanentVerdict -- not retried, no retry can change a payload -- $sendResponse" >&2
+					break
+				;;
+				*'"error":"not_in_channel"'*|*'"error":"channel_not_found"'*|*'"error":"is_archived"'*)
+					## A conversation of another Slack is not found here, which is no missing bot.
+					permanentVerdict="the conversation cannot be reached under $sendIdentity identity. This send used $( AgentsToolsCommsSlackWhere "$memberName" ), and a conversation of another Slack does not exist there"
+					echo "# $MDSC_CMD --slack-send-message: permanent verdict under $sendIdentity identity and no recovery applies -- not retried -- $sendResponse" >&2
+					break
+				;;
+				## A rate limit is the one answer of Slack that another try can change.
+				*'"error":"ratelimited"'*|*'"error":"rate_limited"'*) ;;
+				## Any other answer of Slack is its verdict, said once and not retried.
+				*'"ok":false'*)
+					permanentVerdict="Slack answered and refused it ($sendError)"
+					echo "# $MDSC_CMD --slack-send-message: $permanentVerdict -- not retried, only a rate limit is tried again -- $sendResponse" >&2
+					break
+				;;
+			esac
+			echo "# $MDSC_CMD --slack-send-message: attempt $sendAttempt/$maxAttempts did not confirm ok:true, retrying in ${sendBackoff}s -- $sendResponse" >&2
+			sleep "$sendBackoff"
+			sendAttempt=$(( sendAttempt + 1 ))
+			sendBackoff=$(( sendBackoff * 2 ))
+		done
+		if [ "$sendDone" = "true" ] ; then
+			[ -z "$trackQueue" ] || AgentsToolsEventTrackSendNote "$trackQueue"
+			if [ "$sendIdentity" = "user" ] ; then
+				local responseMessageUser="" responseMessageUserRc=0
+				responseMessageUser="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v path=message.user -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || responseMessageUserRc=$?
+				if [ "$responseMessageUserRc" != "0" ] ; then
+					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: THE MESSAGE WAS POSTED -- do not send it again. member SLACK_USER_TOKEN send for $memberName could not be confirmed as message.user=$authUserId -- the response carries no readable message.user (reader rc=$responseMessageUserRc), so the control reached no verdict, which is not a pass" >&2
+					echo "# Response: $sendResponse" >&2
+					AgentsToolsSlackSendLogLine failed "posted, but message.user not readable"
+					set +e ; return 1
+				fi
+				if [ "$responseMessageUser" != "$authUserId" ] ; then
+					rm -f "$MMDAPP/.local/cache/comms/slack/.user-id-$memberName.txt" 2> /dev/null || :
+					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: THE MESSAGE WAS POSTED -- do not send it again. member SLACK_USER_TOKEN send for $memberName did not confirm message.user=$authUserId (actual message.user=$responseMessageUser)" >&2
+					echo "# Response: $sendResponse" >&2
+					AgentsToolsSlackSendLogLine failed "posted, but not as message.user=$authUserId"
+					set +e ; return 1
+				fi
+			fi
+			local sentTs="" sentChannel="" sentThreadTs="" sentTsRc=0 sentChannelRc=0
+			sentChannel="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v path=channel -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || sentChannelRc=$?
+			sentTs="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || sentTsRc=$?
+			## A message that starts a thread carries no thread_ts, so an absent one is no failure.
+			sentThreadTs="$( printf '%s\n' "$sendResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
+			[ -n "$sentThreadTs" ] || sentThreadTs="$sentTs"
+			## A client-side post is reported under its client: address, so a later reply reaches the same side.
+			! AgentsToolsCommsClientSide "$memberName" || [ -z "$sentChannel" ] || sentChannel="client:$sentChannel"
+			if [ "$sentChannelRc" = "0" ] && [ "$sentTsRc" = "0" ] && [ -n "$sentChannel" ] && [ -n "$sentTs" ] ; then
+				echo "SENT_MESSAGE_CHANNEL=$sentChannel" >&2
+				echo "SENT_MESSAGE_TS=$sentTs" >&2
+				echo "SENT_MESSAGE_THREAD_TS=$sentThreadTs" >&2
+				## The identity that really posted it, which a swap between the bot and the member's own account may have changed from the one asked: every later read, reaction and edit of this post goes by it.
+				echo "SENT_MESSAGE_IDENTITY=$sendIdentity" >&2
+				## The reply cleared is the one the send aimed at: Slack flattens a nested reply to the thread root.
+				type AgentsToolsOwedReplies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.decl.include"
+				AgentsToolsOwedRepliesClear "$memberName" slack "$sendChannel" "${threadTs:-$sentThreadTs}"
+			else
+				echo "SENT_MESSAGE_CHANNEL=" >&2
+				echo "SENT_MESSAGE_TS=" >&2
+				echo "SENT_MESSAGE_THREAD_TS=" >&2
+				echo "# $MDSC_CMD --slack-send-message: THIS WAS POSTED, and the response carries no readable channel with message.ts beside it (channel reader rc=$sentChannelRc, ts reader rc=$sentTsRc), so THE THREAD OF THIS MESSAGE IS NOT KNOWN. A caller waiting on a reply to it must not fall back to the whole conversation: nothing there would be known to be a reply to this." >&2
+			fi
+			## An empty addressee list is a stated value: a wait cannot qualify an answer without it.
+			echo "SENT_MESSAGE_ADDRESSEES=${addressedIds% }" >&2
+			[ -z "$addressedMembers" ] || echo "SENT_MESSAGE_ADDRESSEE_MEMBERS=${addressedMembers% }" >&2
+			AgentsToolsCommsSlackPresentationUnreachableReport "$addressedMembers" "$memberName"
+			## The block recorded before the post takes the ts and the thread Slack gave it, so a later read of the thread knows it.
+			[ -z "$chatRecord" ] || [ -z "$sentTs" ] || AgentsToolsSessionChatStamp "$chatKey" "$chatNo" "$sentTs" "${sentChannel#client:}:$sentThreadTs" 2> /dev/null || :
+			## The ts is recorded against the post's local id.
+			if [ -n "$postLocalId" ] && [ -n "$sentTs" ] ; then
+				type AgentsToolsCommsCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
+				## Set again: a swap above may have changed the identity.
+				postAsBot=false
+				[ "$sendIdentity" != "bot" ] || postAsBot=true
+				[ -n "$postStoreDir" ] || AgentsToolsCommsCacheSlackDirInto postStoreDir "$memberName" "$postAsBot" "${sentChannel#client:}" "${sentThreadTs:-}" 2> /dev/null || :
+				[ -z "$postStoreDir" ] || AgentsToolsCommsCachePostLink "$postStoreDir" "$memberName" "$postLocalId" "" "$sentTs" "$chatBody" || :
+			fi
+			## Its copies in the receiving sessions' files take the same ts, and keep their thread (AgentsToolsSessionChatCopiesDeliverStamp).
+			type AgentsToolsSessionChatCopiesDeliverStamp > /dev/null 2>&1 || [ -z "$chatCopies" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.decl.include"
+			[ -z "$chatCopies" ] || [ -z "$sentTs" ] || AgentsToolsSessionChatCopiesDeliverStamp "$chatCopies" "$sentTs" 2> /dev/null || :
+			local sentVerb=posted
+			[ -z "$updateTs" ] || sentVerb=edited
+			AgentsToolsSlackSendLogLine ok "$sentVerb ts=$sentTs"
+			if [ -n "$wakeMember$addressedMembers" ] && [ -z "$updateTs" ] ; then
+				type AgentsToolsWakeMarker > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.decl.include"
+				[ -z "$wakeMember" ] || AgentsToolsWakeMarkerTouch "$wakeMember" "$memberName" || :
+				for wakeAddressed in $addressedMembers ; do [ "$wakeAddressed" = "$wakeMember" ] || AgentsToolsWakeMarkerTouch "$wakeAddressed" "$memberName" || : ; done
+			fi
+			## Every run that took a copy is woken, whether or not the text names a member.
+			if [ -n "$chatCopies" ] && [ -z "$updateTs" ] ; then
+				type AgentsToolsSessionChatCopies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.decl.include"
+				AgentsToolsSessionChatCopiesWakeCopies "$chatCopies" "$memberName" || :
+			fi
+			printf '%s\n' "$sendResponse"
+			return 0
+		fi
+		## A failed edit leaves the message as it was: nothing is queued and no email is sent.
+		if [ -n "$updateTs" ] ; then
+			if [ -n "$sendUnknown" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: WHETHER $sendChannel:$updateTs WAS EDITED IS UNKNOWN -- $sendUnknown. The same edit sent again changes nothing more." >&2
+				AgentsToolsSlackSendLogLine failed "unknown whether edited: $sendUnknown"
+			else
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the message $sendChannel:$updateTs was NOT edited -- ${permanentVerdict:-Slack did not confirm after $maxAttempts attempts}. It stands as it was: an edit is not queued, and no email is sent." >&2
+				AgentsToolsSlackSendLogLine failed "not edited: ${permanentVerdict:-no ok:true after $maxAttempts attempts} error=$sendError"
+			fi
+			set +e ; return 1
+		fi
+		if [ -n "$sendUnknown" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: WHETHER THIS WAS POSTED IS UNKNOWN -- $sendUnknown. Read the conversation before sending it again, or it may appear twice." >&2
+			AgentsToolsSlackSendLogLine failed "unknown whether posted: $sendUnknown"
+			AgentsToolsSlackSendChatKeep unknown "$sendUnknown"
+			set +e ; return 1
+		fi
+		if [ -n "$permanentVerdict" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: nothing was posted -- $permanentVerdict. Slack answered, so comms are not stuck and no email is sent." >&2
+			AgentsToolsSlackSendLogLine failed "not posted: $permanentVerdict error=$sendError"
+			AgentsToolsSlackSendChatKeep refused "$permanentVerdict"
+			set +e ; return 1
+		fi
+		AgentsToolsSlackSendLogLine failed "not posted: no ok:true after $maxAttempts attempts error=$sendError"
+		AgentsToolsSlackSendChatKeep retry "no ok:true after $maxAttempts attempts"
+		echo "⛔ $MDSC_CMD --slack-send-message: Slack did not confirm after $maxAttempts attempts -- notifying by email that Slack comms are stuck" >&2
+		local fallbackUser
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+		fallbackUser="$( AgentsToolsConfigOption magic-coordinator --select EMAIL_USER )" || :
+		if [ -z "$fallbackUser" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: no EMAIL_USER configured, cannot notify" >&2
+			set +e ; return 1
+		fi
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.MemberCommsEmail.decl.include" --intern-op-comms-email-send magic-coordinator "$fallbackUser" -- \
+			"Slack comms stuck -- message queued for target $sendTarget" -- \
+			"Slack did not confirm this send after $maxAttempts retries -- comms to Slack appear stuck." "" \
+			"Nothing was rerouted to email -- this is a notification only. The" \
+			"message below stays queued for Slack and should go out once it" \
+			"recovers; retry --slack-send-message manually if it doesn't." "" \
+			"Team-member: $memberName" "Target: $sendTarget" "" \
+			"Queued message:" "$rawText" "" \
+			"Last Slack error response:" "$sendResponse" \
+			|| echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the notification email failed too" >&2
+		echo "⛔ ERROR: $MDSC_CMD --slack-send-message: nothing was posted to Slack -- the email is a notification, not a delivery" >&2
+		set +e ; return 1
+	;;
+esac

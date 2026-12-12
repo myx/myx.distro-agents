@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a joined spawn's identity (sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include): a spawn that joins a
+## Behavioural check on a joined spawn's identity (sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include): a spawn that joins a
 ## session keeps that session as the session of the run it starts, and records the run's own new id beside it as the spawn id.
 ## Held, against the real proxy, in a rig tree whose console runs no model:
 ##   1. THE JOINED SPAWN KEEPS THE SESSION: its record's session-id is the session it joined.

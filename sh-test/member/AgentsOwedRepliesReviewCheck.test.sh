@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the review's own conditions for the owed-reply store (sh-lib/member/AgentsTools.OwedReplies.include,
+## Behavioural check on the review's own conditions for the owed-reply store (sh-lib/member/AgentsTools.OwedReplies.decl.include,
 ## AgentsOwedRepliesRule.awk, AgentsOwedRepliesNote.awk). Held:
 ##   1. the bound on proving: a pass proves at most MDAT_OWED_PROVE_MAX rows, and a verdict once reached is never asked again.
 ##      MDAT_OWED_PROVE_MAX=0 makes no call at all, and every row stays.
@@ -21,7 +21,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" ] || rigRefuse "the owed-replies include is not in the package"
+[ -f "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" ] || rigRefuse "the owed-replies include is not in the package"
 [ -f "$rigPackage/sh-test/check-fixtures/owed-replies.curl.stub.sh" ] || rigRefuse "the fake curl fixture is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsOwedRepliesReviewCheck )" || exit 1
@@ -46,7 +46,7 @@ rigCached(){ ## the member's id in the cache, or `-` for none
 	printf 'generation 1\n%s=%s=self=-=-=-\nhuman-owner=UOWNERRIG=owner=-=-=-\n' "$rigMember" "${1:-$rigMemberId}" > "$rigIdentities"
 }
 rigCached
-. "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" || exit 1
+. "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" || exit 1
 rigPassCount=0
 rigFailCount=0
 rigAssert(){ ## what is asserted, got, want

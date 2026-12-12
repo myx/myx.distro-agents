@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on the review flow (AgentsTools.ReviewFlow.include): the ways into review, its limit, the verdicts, a routine as
+## Behavioural check on the review flow (AgentsTools.ReviewFlow.decl.include): the ways into review, its limit, the verdicts, a routine as
 ## reviewer and the endings the tooling orders. Offline: a fake curl, a ps of the rig's own runs and a fake console in a temp tree.
-## Guards: sh-lib/board/AgentsTools.ReviewFlow.include
+## Guards: sh-lib/board/AgentsTools.ReviewFlow.decl.include
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -98,7 +98,7 @@ rigLive(){ ## spawn-id -- a stand-in process, in the rig's process list under it
 	disown "$!" 2> /dev/null || :
 }
 rigTranscript(){ ## spawn-id -- the transcript pointer every writer resolves
-	( rigOwnerStoreFns && . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionTranscriptLife.include && AgentsTranscriptStart "$1" "$rigData" "tr-$1.log" keeper-myx )
+	( rigOwnerStoreFns && . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionTranscriptLife.decl.include && AgentsToolsSessionTranscriptLifeStart "$1" "$rigData" "tr-$1.log" keeper-myx )
 	[ -s "$rigData/tr-$1.log" ] || rigRefuse "no transcript was opened for $1"
 }
 rigLoc(){ ## item stem -- the board state holding it, or not-found
@@ -207,15 +207,15 @@ rigAssert "a second request moves nothing out of review"   "$( grep -c 'only a r
 printf '%s ' "$( date +%s )" ; echo "-- 3. the close fix: only a running item moves; review, processed and pending stay --"
 for rigState in review processed pending ; do
 	rigItem "$rigState" "dispatch-20261008T1200Z-close-$rigState" ""
-	rigRun "$rigTmp/c-$rigState" bash -c '. "$1" ; . "$2" ; . "$3" ; AgentsToolsSpawnProxyCloseDispatch "$4" "" 0 rig.log succeeded running review' \
-		rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BareName.include "dispatch-20261008T1200Z-close-$rigState.md"
+	rigRun "$rigTmp/c-$rigState" bash -c '. "$1" ; . "$2" ; . "$3" ; AgentsToolsSpawnProxyClose "$4" "" 0 rig.log succeeded running review' \
+		rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BareName.decl.include "dispatch-20261008T1200Z-close-$rigState.md"
 	rigAssert "an item in $rigState stays in $rigState"    "$( rigLoc "dispatch-20261008T1200Z-close-$rigState" )" "$rigState"
 done
 rigAssert "the review item gets its Result in place"       "$( grep -c '^## Result' "$rigData/board/review/dispatch-20261008T1200Z-close-review.md" )" 1
 rigAssert "the processed item is left untouched"           "$( grep -c '^## Result' "$rigData/board/processed/dispatch-20261008T1200Z-close-processed.md" )" 0
 rigItem running dispatch-20261008T1200Z-close-running ""
-rigRun "$rigTmp/c-running" bash -c '. "$1" ; . "$2" ; . "$3" ; AgentsToolsSpawnProxyCloseDispatch "$4" "" 0 rig.log succeeded running review' \
-	rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BareName.include dispatch-20261008T1200Z-close-running.md
+rigRun "$rigTmp/c-running" bash -c '. "$1" ; . "$2" ; . "$3" ; AgentsToolsSpawnProxyClose "$4" "" 0 rig.log succeeded running review' \
+	rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.BareName.decl.include dispatch-20261008T1200Z-close-running.md
 rigAssert "a running one moves to review"                  "$( rigLoc dispatch-20261008T1200Z-close-running )" review
 rigAssert "as ended-without-handback, in Decisions"        "$( rigDecisions "$rigData/board/review/dispatch-20261008T1200Z-close-running.md" 'review: ended-without-handback' )" 1
 
@@ -291,7 +291,7 @@ rigAssert "the item stays in review"                       "$( rigLoc dispatch-2
 rigAssert "one Decisions line, for two Waits"              "$( rigDecisions "$rigData/board/review/dispatch-20261008T1200Z-hb.md" 'dismissed: review-wait-expired' )" 1
 rigAssert "a transcript ENDING line"                       "$( grep -c ' ENDING item=dispatch-20261008T1200Z-hb kind=dismissed ' "$rigData/tr-rig-child-1.log" )" 1
 LC_ALL=C sed -i.bak '/^REVIEW_WAIT_LIMIT=/d' "$rigWs/.local/.agents/magic-team.agent.env" && rm -f "$rigWs/.local/.agents/magic-team.agent.env.bak"
-rigRun "$rigTmp/w3" bash -c '. "$1" ; . "$2" ; AgentsReviewWaitLeft rig-child-fb' rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.include
+rigRun "$rigTmp/w3" bash -c '. "$1" ; . "$2" ; AgentsToolsReviewFlowReviewWaitLeft rig-child-fb' rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.decl.include
 rigAssert "under the default limit, time is left"       "$( LC_ALL=C grep -c -E '^3[56][0-9]{2}$' "$rigTmp/w3" )" 1
 
 printf '%s ' "$( date +%s )" ; echo "-- 7. accept: -> processed, the child dismissed by the tooling's mark and its session chat, Decisions and transcript --"
@@ -376,8 +376,8 @@ rigAssert "and carries the thread the session records, not one of its own" \
 	"$( grep -c -x 'session-thread: CTHR00001:1700000000.000580' "$rigWs/.local/agents/spawned/trk-rig-nth/rig-par-nth.spawn.md" )" 1
 rigAssert "so no thread is opened for it in the team channel" "$( grep -c '"channel": *"CRIG00001"' "$rigTmp/bodies" )" 0
 
-## The field a run's route is kept under is declared by the module that reads it, AgentsTools.RunRoute.include.
-rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunRoute.include )"
+## The field a run's route is kept under is declared by the module that reads it, AgentsTools.RunRoute.decl.include.
+rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunRoute.decl.include )"
 [ -n "$rigReportsTo" ] || rigRefuse "the package names no field for where a run reports to (agentsRunRouteField)"
 printf '%s ' "$( date +%s )" ; echo "-- 9d. return to an ended run that had no parent session, made from inside another session: it has none again --"
 rigRecord rig-ended-np spawn-succeeded CENP00001:1700000000.000570 dispatch-20261008T1200Z-np trk-rig-np 'start-context: spawned
@@ -871,7 +871,7 @@ rigAssert "with force the command gets the hard kill: it is gone with the run, a
 ## The same pid begun at another time is another process, never hard-killed for the one signalled.
 rigStandIn rigStandPid rigStandChild rigStandStart
 rigAssert "a kept pid that another process has taken since is none of what is left: the same pid with another start gives nothing, and with its own start gives the pid" \
-	"$( MMDAPP="$rigWs" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" bash -c '. "$1" ; AgentsToolsRunLeft rig-no-such-run "$2 Mon_Jan__1_00:00:00_2001" - | tr "\n" " " ; printf "/ " ; AgentsToolsRunLeft rig-no-such-run "$2 $3" - | tr "\n" " "' rig-left "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunLeft.include "$rigStandPid" "$rigStandStart" )" "/ $rigStandPid "
+	"$( MMDAPP="$rigWs" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" bash -c '. "$1" ; AgentsToolsRunLeft rig-no-such-run "$2 Mon_Jan__1_00:00:00_2001" - | tr "\n" " " ; printf "/ " ; AgentsToolsRunLeft rig-no-such-run "$2 $3" - | tr "\n" " "' rig-left "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunLeft.decl.include "$rigStandPid" "$rigStandStart" )" "/ $rigStandPid "
 rigProcSignal TERM "$rigStandChild" "$rigStandPid" || :
 
 ## From here the console is the real template on a stub claude that logs its argv and fails --fork-session while asked to.
@@ -937,7 +937,7 @@ rigRecordHost=rig-other-host rigRecord rig-old-oh spawn-succeeded "CRS00001:1700
 cli-setting: $rigCliSetting
 "
 mkdir -p "$rigTmp/.claude/projects/-rig-ws" && : > "$rigTmp/.claude/projects/-rig-ws/rig-old-oh.jsonl"
-rigRun "$rigTmp/rs-oh" bash -c '. "$1" ; . "$2" ; AgentsReviewResumeEligible "$3"' rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.include "$rigWs/.local/agents/spawned/trk-rs-oh/rig-old-oh.spawn.md"
+rigRun "$rigTmp/rs-oh" bash -c '. "$1" ; . "$2" ; AgentsToolsReviewFlowReviewResumeEligible "$3"' rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.decl.include "$rigWs/.local/agents/spawned/trk-rs-oh/rig-old-oh.spawn.md"
 rigAssert "another host is ineligible"                     "$( < "$rigTmp/rs-oh.rc" ):$( grep -c -F "the old session ran on host rig-other-host, not $rigHost" "$rigTmp/rs-oh" )" 1:1
 ## A live session is never restarted -- a return delivers to it -- so its reason is checked directly.
 rigLive rig-old-lv-$$
@@ -946,7 +946,7 @@ cli-setting: $rigCliSetting
 "
 : > "$rigTmp/.claude/projects/-rig-ws/rig-old-lv-$$.jsonl"
 sleep 1
-rigRun "$rigTmp/rs-lv" bash -c '. "$1" ; . "$2" ; AgentsReviewResumeEligible "$3"' rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.include "$rigWs/.local/agents/spawned/trk-rs-lv/rig-old-lv-$$.spawn.md"
+rigRun "$rigTmp/rs-lv" bash -c '. "$1" ; . "$2" ; AgentsToolsReviewFlowReviewResumeEligible "$3"' rig "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ReviewFlow.decl.include "$rigWs/.local/agents/spawned/trk-rs-lv/rig-old-lv-$$.spawn.md"
 rigAssert "a live session is ineligible"                   "$( < "$rigTmp/rs-lv.rc" ):$( grep -c -F 'the old session is still running' "$rigTmp/rs-lv" )" 1:1
 
 printf '%s ' "$( date +%s )" ; echo "-- 19. a resume failing before its first event falls back, once, to a new process --"

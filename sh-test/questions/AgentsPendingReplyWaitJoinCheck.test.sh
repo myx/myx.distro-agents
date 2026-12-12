@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check that a question joins its session's stored wait at once (--intern-op-pending-reply-open,
-## sh-lib/questions/AgentsTools.InternOpPendingReply.include): an asking call that the client cut off still has its
+## sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include): an asking call that the client cut off still has its
 ## answer collected by the session's next Wait, because the ask is already in the stored wait. Run through the real
 ## operation, in a rig workspace of its own, then read back through a separate path: the stored wait file itself.
 ## Held:

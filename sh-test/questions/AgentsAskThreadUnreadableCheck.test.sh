@@ -3,8 +3,8 @@
 ##
 ## Behavioural check on an ask whose thread cannot be read (S26 item 8): the collect reports it
 ## as a tooling fault, and its asker can still close the record.
-## (AgentsTools.PendingReplyCollect.include, --intern-op-pending-reply-collect;
-##  AgentsTools.MemberPendingReply.include, --settle-pending-reply --withdraw)
+## (AgentsTools.PendingReplyCollect.decl.include, --intern-op-pending-reply-collect;
+##  AgentsTools.MemberPendingReply.exec.include, --settle-pending-reply --withdraw)
 ##   1. THE CONTROL: a record whose thread reads back unchanged is reported OPEN, not UNREADABLE.
 ##   2. A thread Slack refuses to hand back is reported UNREADABLE, naming the conversation and
 ##      the reader's own error: a tooling fault, never an answer and never a quiet.

@@ -66,7 +66,7 @@ rigAssert "the rig's console has no DistroAgentsTools command on PATH" \
 rigAssert "and no file of the rig's bin stands in for it" "$( LC_ALL=C ls "$rigTmp/bin" )" "curl"
 
 echo "-- 4. the instrument: the mark reader on logs made by hand --"
-printf 'x\n/x/sh-lib/atlassian/AgentsTools.MemberCommsConfluence.include: line 14: DistroAgentsTools: command not found\n' > "$rigTmp/log.plagued"
+printf 'x\n/x/sh-lib/atlassian/AgentsTools.MemberCommsConfluence.exec.include: line 14: DistroAgentsTools: command not found\n' > "$rigTmp/log.plagued"
 printf 'x\n# page 1: nothing to read\n' > "$rigTmp/log.clean"
 rigAssert "the reader counts a planted mark" "$( grep -c -F 'command not found' "$rigTmp/log.plagued" )" 1
 rigAssert "and counts nothing on a clean log" "$( grep -c -F 'command not found' "$rigTmp/log.clean" || : )" 0
@@ -121,25 +121,25 @@ rigAssert "and it reaches the client stub's own line" \
 
 rigAssert "MemberWaitChat's scan probe leaves no command-not-found mark" \
 	"$( rigDrive 'probe(){ local MDSC_CMD=probe
-	. "$RIG_SH/wait/AgentsTools.MemberWaitChat.include" > /dev/null 2>&1
-	AgentsWaitProbeScan magic-coordinator grooming "$RIG_TMP/temp/p.out" "$RIG_TMP/temp/p.out" ; }
+	. "$RIG_SH/wait/AgentsTools.MemberWaitChat.decl.include" > /dev/null 2>&1
+	AgentsToolsMemberWaitChatProbeScan magic-coordinator grooming "$RIG_TMP/temp/p.out" "$RIG_TMP/temp/p.out" ; }
 	probe' > /dev/null ; grep -c -F 'command not found' "$rigTmp/call.out" || : )" "0"
 
 rigDrive 'probe(){ local MDSC_CMD=probe ; set -- --intern-op-slack-check-scopes magic-coordinator --scope-source --slack-read --context probe
-	. "$RIG_SH/slack/AgentsTools.CommsSlack.include" ; }
+	. "$RIG_SH/slack/AgentsTools.CommsSlack.decl.include" ; }
 	probe' > /dev/null
 rigAssert "CommsSlack reads a --scope-source's declaration, rather than finding none" \
 	"$( grep -c -F 'returned no scope declaration' "$rigTmp/call.out" || : )" 0
 
 rigDrive 'probe(){ local MDSC_CMD=probe ; set -- --intern-root-harness --non-interactive --routine magic-team.coworking.routine
-	. "$RIG_SH/harness/AgentsTools.InternRootHarness.include" ; }
+	. "$RIG_SH/harness/AgentsTools.InternRootHarness.exec.include" ; }
 	probe' > /dev/null
 rigAssert "InternRootHarness's root pass leaves no command-not-found mark" "$( rigMarkCount )" 0
 
 ## The row is `<mark> <first> <family> <alias>`. Read with no override stored, then with one: a
 ## site that cannot reach the setting's own include answers its default both times.
 rigRow(){ rigDrive 'probe(){ local MDSC_CMD=probe ; set -- --get-roster
-	. "$RIG_SH/team-data/AgentsTools.Registries.include" ; . "$RIG_SH/team-data/AgentsTools.RegistryTeamMembers.include" ; . "$RIG_SH/team-data/AgentsTools.RegistryMemberNames.include" ; . "$RIG_SH/session/AgentsTools.RegistrySpawnedSessions.include" ; . "$RIG_SH/team-data/AgentsTools.RegistryPendingReplies.include"; . "$RIG_SH/questions/AgentsTools.RegistryPendingRepliesRows.include" > /dev/null 2>&1
+	. "$RIG_SH/team-data/AgentsTools.Registries.decl.include" ; . "$RIG_SH/team-data/AgentsTools.RegistryTeamMembers.decl.include" ; . "$RIG_SH/team-data/AgentsTools.RegistryMemberNames.decl.include" ; . "$RIG_SH/session/AgentsTools.RegistrySpawnedSessions.decl.include" ; . "$RIG_SH/team-data/AgentsTools.RegistryPendingReplies.decl.include"; . "$RIG_SH/questions/AgentsTools.RegistryPendingRepliesRows.decl.include" > /dev/null 2>&1
 	AgentsToolsRegistryMemberNamesRead magic-coordinator ; }
 	probe' > /dev/null ; tail -1 "$rigTmp/call.out" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' ; }
 rigAssert "Registries answers the default alias when none is stored, and no mark" "$( rigRow ):$( rigMarkCount )" "- - - -:0"
@@ -162,10 +162,10 @@ rigReenter(){ ## the snippet -- how many calls reached the recorded function
 	LC_ALL=C grep -c . "$rigTmp/reentry.log" || :
 }
 rigProbeReenter='DistroAgentsTools(){ printf "%s\n" "$*" >> "$RIG_TMP/reentry.log" ; return 0 ; }
-	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$RIG_SH/member/AgentsTools.BareName.include"
-	type AgentsToolsMemberInvited > /dev/null 2>&1 || . "$RIG_SH/member/AgentsTools.MemberWorkspace.include"
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$RIG_SH/member/AgentsTools.BareName.decl.include"
+	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$RIG_SH/member/AgentsTools.MemberWorkspace.decl.include"
 	probe(){ local MDSC_CMD=probe ; set -- --client-operation-run magic-coordinator --client-comms-trello-check client-rig
-		. "$RIG_SH/client/AgentsTools.ClientOperationRun.include" ; }
+		. "$RIG_SH/client/AgentsTools.ClientOperationRun.exec.include" ; }
 	probe'
 rigProbeControl='DistroAgentsTools(){ printf "%s\n" "$*" >> "$RIG_TMP/reentry.log" ; return 0 ; }
 	probe(){ local MDSC_CMD=probe ; DistroAgentsTools --context control ; }
@@ -197,10 +197,10 @@ echo "-- 7. one guard an argument, in the two arms --"
 ## a planted guard would report zero for both and prove nothing.
 printf -- '\t\t--intern-op-comms-jira-issue-read)\n\t\t\tshift || { : ; }\n\t\t;;\n' > "$rigTmp/armed.sh"
 rigAssert "control: the reader counts a guard of that shape when one is there" "$( rigArmShiftGuards "$rigTmp/armed.sh" intern-op-comms-jira-issue-read )" 1
-rigAssert "--jira-issue-read carries no shift guard"  "$( rigArmShiftGuards "$rigPackage/sh-lib/atlassian/AgentsTools.MemberCommsJira.include" intern-op-comms-jira-issue-read )" 0
-rigAssert "--jira-sprint-issue-search carries none"   "$( rigArmShiftGuards "$rigPackage/sh-lib/atlassian/AgentsTools.MemberCommsJira.include" intern-op-comms-jira-sprint-issue-search )" 0
+rigAssert "--jira-issue-read carries no shift guard"  "$( rigArmShiftGuards "$rigPackage/sh-lib/atlassian/AgentsTools.MemberCommsJira.exec.include" intern-op-comms-jira-issue-read )" 0
+rigAssert "--jira-sprint-issue-search carries none"   "$( rigArmShiftGuards "$rigPackage/sh-lib/atlassian/AgentsTools.MemberCommsJira.exec.include" intern-op-comms-jira-sprint-issue-search )" 0
 rigAssert "and the arm already written that way, the control arm, carries none either" \
-	"$( rigArmShiftGuards "$rigPackage/sh-lib/atlassian/AgentsTools.MemberCommsJira.include" intern-op-comms-jira-issue-link-list )" 0
+	"$( rigArmShiftGuards "$rigPackage/sh-lib/atlassian/AgentsTools.MemberCommsJira.exec.include" intern-op-comms-jira-issue-link-list )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CONSOLE COMMS REENTRY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

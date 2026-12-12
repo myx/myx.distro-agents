@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsCommsPushAllRotationCheck -- the pass that pushes every channel's outbox serves every folder over the passes, whatever its
-## bound (AgentsToolsCommsCachePushAll, sh-lib/comms/AgentsTools.CommsCache.include). The bound of a pass is a count of posts: with
+## bound (AgentsToolsCommsCachePushAll, sh-lib/comms/AgentsTools.CommsCache.decl.include). The bound of a pass is a count of posts: with
 ## more folders than the bound, a walk that starts at the first folder on every pass spends the bound on the same few folders, and the
 ## others never post. The walk goes on from the folder after the last one served, kept beside the comms pause file.
 ##   1. fourteen folders and a bound of four: over four passes every folder is served
@@ -14,7 +14,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-[ -f "$rigPackage/sh-lib/comms/AgentsTools.CommsCache.include" ] || { echo "⛔ ERROR: the comms cache include is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigPackage/sh-lib/comms/AgentsTools.CommsCache.decl.include" ] || { echo "⛔ ERROR: the comms cache include is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
 mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsCommsPushAllRotationCheck.XXXXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -33,7 +33,7 @@ for rigAt in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 ; do
 done
 
 rigLog="$rigTmp/served.log"
-. "$rigPackage/sh-lib/comms/AgentsTools.CommsCache.include" || { echo "⛔ ERROR: the comms cache include did not load -- refusing to report a result" >&2 ; exit 1 ; }
+. "$rigPackage/sh-lib/comms/AgentsTools.CommsCache.decl.include" || { echo "⛔ ERROR: the comms cache include did not load -- refusing to report a result" >&2 ; exit 1 ; }
 ## THE PUSH OF ONE FOLDER is a stand-in: it notes the folder, and says it posted one message while the bound lasts.
 AgentsToolsCommsCachePush(){ ## folder, now, bound
 	printf '%s\n' "${1##*/}" >> "$rigLog"

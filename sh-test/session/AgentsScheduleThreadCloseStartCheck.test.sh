@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the close of a run starting the schedule thread (AgentsToolsSpawnProxyCloseSandbox in
-## sh-lib/spawn/AgentsTools.SpawnProxyClose.include). A close changes the registry of the running.
+## sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include). A close changes the registry of the running.
 ## So the tooling that closes it starts the schedule thread where that is dead. Nobody starts it by hand.
 ## The ask alone, on stand-ins, is held by AgentsScheduleCloseAskCheck. This check holds the thread the real close starts.
 ## Run rather than read: the real close of a real record, written by the store's owner, in a rig workspace built here. A ps first on PATH lists
@@ -20,7 +20,7 @@ rigPackage="${rigHere%/sh-lib}"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/spawn/AgentsTools.SpawnSandbox.include" ] || rigRefuse "the spawn sandbox include is not in the package"
+[ -f "$rigHere/spawn/AgentsTools.SpawnSandbox.decl.include" ] || rigRefuse "the spawn sandbox include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -80,7 +80,7 @@ rigClose(){ ## on|off, run -- the real close of that run's record, in a process 
 	[ "$1" != off ] || closeOff="MDAT_SCHEDULE_THREAD=off"
 	( cd "$rigWs" && env -i ${closeOff:+"$closeOff"} MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" || exit 90
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" || exit 90
 			AgentsToolsSpawnProxyCloseSandbox "$1" succeeded 0 "the rig ended it"
 		' rig "$rigSp/$2/$2.spawn.md" ) > "$rigTmp/close.out" 2> "$rigTmp/close.err" < /dev/null
 }

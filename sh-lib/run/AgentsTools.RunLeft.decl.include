@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.RunLeft.decl.include -- what a stop or a kill left of a run, kept in the run's own store.
+## Sourced, never run. Functions only. Each function loads what it calls itself.
+##
+
+## What is left of a run after it was signalled: the kept processes still the ones they were, plus what the walk gives now.
+AgentsToolsRunLeft(){ ## spawn id, the processes signalled as `<pid> <start>` lines (may be empty), the asking process (as AgentsToolsRunProcesses takes it)
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" || return 1
+	{
+		[ -z "${2:-}" ] || { printf '%s\n' "$2" | AgentsToolsRunProcessesBegan ; printf '=\n%s\n' "$2" ; } \
+			| awk '$0 == "=" { leftKept = 1 ; next ; } ! leftKept { leftNow[$0] = 1 ; next ; } ( $0 in leftNow ) { print $1 ; }'
+		AgentsToolsRunProcesses "${1:-}" "" "${3:-$$}"
+	} | LC_ALL=C sort -u
+	return 0
+}
+
+## The run store stop.left: a line a process, pid and start; an entry counts only while that pid still began at that start.
+AgentsToolsRunLeftFile(){ ## spawn id -- prints the path; rc 1 for an id that names no store
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	[ -n "${MMDAPP:-}" ] || return 1
+	AgentsToolsSessionStorePathsSessionMarkerFile "${1:-}" stop.left
+}
+
+## The kept entries still the processes they were, pid and start a line; a file holding none is removed.
+AgentsToolsRunLeftKept(){ ## spawn id
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+	local keptFile keptLines keptStill
+	keptFile="$( AgentsToolsRunLeftFile "${1:-}" )" || return 0
+	[ -f "$keptFile" ] || return 0
+	keptLines="$( cat "$keptFile" 2>/dev/null )" || :
+	keptStill=""
+	[ -z "$keptLines" ] || keptStill="$( { printf '%s\n' "$keptLines" | AgentsToolsRunProcessesBegan ; printf '=\n%s\n' "$keptLines" ; } \
+		| awk '$0 == "=" { keptRead = 1 ; next ; } ! keptRead { keptNow[$0] = 1 ; next ; } ( $0 in keptNow ) && ! keptSaid[$0]++ { print ; }' )" || keptStill=""
+	if [ -z "$keptStill" ] ; then
+		rm -f "$keptFile" 2>/dev/null
+		return 0
+	fi
+	printf '%s\n' "$keptStill"
+	return 0
+}
+
+## Keeps for a run the processes its caller signalled and found still there, each with its start; none left removes the file. Never fails its caller.
+AgentsToolsRunLeftKeep(){ ## spawn id, the process ids still there (a space or a line between them; may be empty)
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
+	local keepFile keepLines
+	keepFile="$( AgentsToolsRunLeftFile "${1:-}" )" || return 0
+	keepLines=""
+	[ -z "${2:-}" ] || keepLines="$( printf '%s\n' ${2} | AgentsToolsRunProcessesBegan )" || :
+	if [ -z "$keepLines" ] ; then
+		rm -f "$keepFile" 2>/dev/null
+		return 0
+	fi
+	mkdir -p "${keepFile%/*}" 2>/dev/null || return 0
+	{ printf '%s\n' "$keepLines" > "$keepFile.$$.aside" && mv -f "$keepFile.$$.aside" "$keepFile" ; } 2>/dev/null || rm -f "$keepFile.$$.aside" 2>/dev/null
+	return 0
+}

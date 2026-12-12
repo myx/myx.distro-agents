@@ -1,0 +1,298 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.MemberWaitReplies.decl.include -- the probe of the replies to the run's own posts, for --wait-for-input.
+
+## `replies:<session id>`, a plain Wait's floor: every post the run made, from sessions/<id>/last-own-post.
+## A thread post is watched in its thread; a top post also its conversation until ten siblings. A look is stored only once returned.
+agentsWaitRepliesSiblings=10
+
+## Accounts that react for the team: such a reaction alone is no input. Read once a process.
+AgentsToolsMemberWaitRepliesOursReactIds(){
+	if [ -z "${agentsWaitOursReactIds+set}" ] ; then
+		agentsWaitOursReactIds=""
+		if [ -n "${MMDAPP:-}" ] ; then
+			type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+			AgentsToolsSlackIdentitiesSlackIdentityOwnIdsInto agentsWaitOursReactIds
+			agentsWaitOursReactIds="${agentsWaitOursReactIds# }"
+		fi
+	fi
+	printf '%s' "${agentsWaitOursReactIds% }"
+}
+
+## A value of a side file the reading awk wrote, `<key> <value>` a line, into the variable, read by the shell: no process.
+AgentsToolsMemberWaitRepliesSide(){ ## variable, side file, key
+	local sideKey sideValue sideFound=""
+	while read -r sideKey sideValue || [ -n "$sideKey" ] ; do
+		[ "$sideKey" != "$3" ] || { sideFound="$sideValue" ; break ; }
+	done 2> /dev/null < "$2"
+	printf -v "$1" '%s' "$sideFound"
+}
+
+## One due post: rc 0 looked, 1 left alone, 2 unread, 3 not cached yet; an unread one keeps its words and moves its check time.
+AgentsToolsMemberWaitRepliesLook(){ ## member, now (epoch), the post's line, the rendering file, a number for its working files
+	local lookRc=0 lookFail
+	AgentsToolsMemberWaitRepliesLookRead "$@" || lookRc=$?
+	if [ "$lookRc" = "2" ] || [ "$lookRc" = "6" ] ; then
+		lookFail="$( awk -v now="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " now ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' <<< "$3" )"
+		[ "$lookRc" != "6" ] || lookFail="$lookFail unseen"
+		printf '%s\n' "$lookFail" >> "$4.advance"
+		[ "$lookRc" != "6" ] || lookRc=2
+	fi
+	return "$lookRc"
+}
+
+## The run's launch moment, read once, never printed: a capture would lose the variable.
+AgentsToolsMemberWaitRepliesStart(){
+	[ -z "${agentsWaitRepliesStartSeen:-}" ] || return 0
+	agentsWaitRepliesStartSeen="yes"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionLaunchEpochInto agentsWaitRepliesStart "${waitSessionId:-}" "${MDAT_SPAWN_LAUNCH_MARKER:-}"
+	return 0
+}
+
+AgentsToolsMemberWaitRepliesLookRead(){ ## the same arguments
+	local lookMember="$1" lookNow="$2" lookOut="$4" lookFile="$4.post.$5" lookRc=0
+	local lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked lookRest
+	local lookChannel lookThread lookActivity lookQuiet lookTtlQuiet lookFrom lookDeliver=1 lookChannelCovered="" lookFound="" lookSide lookNew
+	local lookNewThreadFloor lookNewChanFloor lookNewSibs lookNewReact lookReactions lookSignature lookMentionsOnly lookStart lookId="" lookAsBot="" lookWho
+	read -r lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked lookRest <<< "$3"
+	lookAddr="${lookAddr:--}" ; lookThreadFloor="${lookThreadFloor:--}" ; lookChanFloor="${lookChanFloor:--}"
+	lookSibs="${lookSibs:-0}" ; lookReact="${lookReact:--}" ; lookChecked="${lookChecked:-0}"
+	case "$lookTs" in ''|.*|*.|*.*.*|*[!0-9.]*) return 1 ;; esac
+	case "$lookSibs$lookChecked" in ''|*[!0-9]*) return 1 ;; esac
+	## The line may carry `bot`/`user`, the identity read as, and `unseen`, which is read no more.
+	case " $lookRest " in *" unseen "*) return 1 ;; *" bot "*) lookId="bot" ; lookAsBot="true" ;; *" user "*) lookId="user" ;; esac
+	case "$lookWhere" in
+		*:*) lookChannel="${lookWhere%:*}" ; lookThread="${lookWhere##*:}" ;;
+		*) return 1 ;;
+	esac
+	case "$lookThread" in ''|.*|*.|*.*.*|*[!0-9.]*) return 1 ;; esac
+	## Quiet since its newest message seen: the TTL grows with it.
+	lookActivity="${lookTs%%.*}"
+	for lookRest in "$lookThreadFloor" "$lookChanFloor" ; do
+		lookRest="${lookRest%%.*}"
+		case "$lookRest" in ''|*[!0-9]*) continue ;; esac
+		[ "$lookRest" -le "$lookActivity" ] || lookActivity="$lookRest"
+	done
+	lookQuiet=$(( lookNow - lookActivity ))
+	[ "$lookQuiet" -ge 0 ] || lookQuiet=0
+	## TTL backs off linearly to a ceiling of 100 at 1900 quiet.
+	lookTtlQuiet="$lookQuiet" ; [ "$lookTtlQuiet" -le 1900 ] || lookTtlQuiet=1900
+	[ $(( lookNow - lookChecked )) -ge $(( 5 + lookTtlQuiet / 20 )) ] || return 1
+	## What the other sources of this wait read, found once for the call and the first post that needs it.
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	[ "$agentsWaitCovered" != "?" ] || agentsWaitCovered="$( AgentsToolsMemberWaitCoreCoveredSet "$lookMember" $agentsWaitCoverSources )"
+	## A post in a thread another source reads is not read from Slack again.
+	case " $agentsWaitCovered " in *" $lookChannel:$lookThread "*) return 1 ;; esac
+	## Nor one in the session thread, while the chat source reads that thread from the session's file (sketch 12.1).
+	case " ${waitSources:-} " in
+		*" chat:"*)
+			if [ -z "${agentsWaitRepliesSessionThread+x}" ] ; then
+				agentsWaitRepliesSessionThread="${MDAT_SESSION_THREAD:-}"
+				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+				[ -n "$agentsWaitRepliesSessionThread" ] || agentsWaitRepliesSessionThread="$( AgentsToolsSessionStore "${waitSessionId:-.}" )" || :
+			fi
+			[ "$lookChannel:$lookThread" != "$agentsWaitRepliesSessionThread" ] || return 1
+		;;
+	esac
+	## A question the ask tools opened, and its thread, are answered through its pending record (an ask: source), read from the kept keys of the open records.
+	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	AgentsToolsPendingPathsKeys has "question-ts: $lookTs" "thread-ts: $lookThread" && return 1
+	case " $agentsWaitCovered " in *" $lookChannel "*) lookChannelCovered=1 ;; esac
+	lookNewThreadFloor="$lookThreadFloor" ; lookNewChanFloor="$lookChanFloor" ; lookNewSibs="$lookSibs" ; lookNewReact="$lookReact"
+	## A post never looked at starts at the run's own beginning; what stood before it is history.
+	AgentsToolsMemberWaitRepliesStart ; lookStart="${agentsWaitRepliesStart:-}"
+	if [ "$lookThreadFloor" = "-" ] && [ -n "$lookStart" ] && AgentsToolsMemberWaitCoreTsNewer "$lookStart" "$lookTs" ; then
+		lookNewThreadFloor="$lookStart"
+	fi
+	if [ "$lookChanFloor" = "-" ] && [ -n "$lookStart" ] && AgentsToolsMemberWaitCoreTsNewer "$lookStart" "$lookTs" ; then
+		lookNewChanFloor="$lookStart"
+	fi
+	## Its thread: every reply after the post, or after the last one returned. A post inside another's thread gets only its addressees and mentions.
+	lookFrom="$lookTs"
+	[ "$lookNewThreadFloor" = "-" ] || ! AgentsToolsMemberWaitCoreTsNewer "$lookNewThreadFloor" "$lookFrom" || lookFrom="$lookNewThreadFloor"
+	## A thread refused as not visible is said once in the wait's result and marked on the post's line (rc 6, AgentsToolsMemberWaitRepliesLook).
+	type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
+	MDAT_WAIT_READ_AS_BOT="$lookAsBot" AgentsToolsMemberWaitSlackReadRendered "$lookMember" "$lookChannel:$lookThread" thread "" "$lookFile.thread" || {
+		lookWho="the team bot" ; [ "$lookId" = "bot" ] || lookWho="$lookMember's own account and the team bot"
+		AgentsToolsMemberWaitSlackRefusedSay "$lookOut" "$lookMember" "$lookChannel:$lookThread" "$lookWho" "your post $lookTs" "it is not read again" "$lookFile.thread.err" && return 6
+		return 2
+	}
+	## A thread the cache does not hold yet has no rendering: unread, and looked at again next round.
+	[ -f "$lookFile.thread" ] || return 3
+	## Called in this shell, never captured: the accounts are then read once for the process.
+	AgentsToolsMemberWaitRepliesOursReactIds > /dev/null
+	## The sibling cap is off for a thread read: the awk reads nothing at a cap of 0, and a thread never holds a million.
+	LC_ALL=C awk -v threadTs="$lookThread" -v addressees="${lookAddr//,/ }" -v siblingsMax=1000000 -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v deliver="$lookDeliver" -v side="$lookFile.thread.side" \
+		type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+		-v oursReactIds="${agentsWaitOursReactIds% }" -v callerId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$lookMember" )" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
+		< "$lookFile.thread" > "$lookFile.thread.out" 2>> "$lookFile.thread.err" || lookRc=$?
+	AgentsToolsMemberWaitCoreOwnFile "$lookFile.thread.out" || return 2
+	AgentsToolsMemberWaitCoreOwnFile "$lookFile.thread.side" || return 2
+	if [ "$lookRc" != "0" ] ; then
+		[ ! -s "$lookFile.thread.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$lookFile.thread.err" >&2
+		return 2
+	fi
+	if [ "$lookDeliver" = "1" ] ; then
+		AgentsToolsMemberWaitRepliesSide lookSide "$lookFile.thread.side" newest
+		[ "$lookSide" = "-" ] || [ -z "$lookSide" ] || lookNewThreadFloor="$lookSide"
+	fi
+	AgentsToolsMemberWaitRepliesSide lookReactions "$lookFile.thread.side" reactions
+	: > "$lookFile.chan.out"
+	## A top post's conversation: after ten siblings only a mention of the run is read.
+	if [ "$lookThread" = "$lookTs" ] && [ -z "$lookChannelCovered" ] ; then
+		lookMentionsOnly=0
+		[ "$lookSibs" -lt "$agentsWaitRepliesSiblings" ] || lookMentionsOnly=1
+		lookFrom="$lookTs"
+		[ "$lookNewChanFloor" = "-" ] || ! AgentsToolsMemberWaitCoreTsNewer "$lookNewChanFloor" "$lookFrom" || lookFrom="$lookNewChanFloor"
+		## A conversation not read takes nothing from the thread: it reads as empty and its floor stays.
+		if ! MDAT_WAIT_READ_AS_BOT="$lookAsBot" AgentsToolsMemberWaitSlackReadRendered "$lookMember" "$lookChannel" conversation "$lookFrom" "$lookFile.chan" ; then
+			: > "$lookFile.chan"
+		fi
+		## A top-level message belongs to the latest post of the run above it.
+		type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
+		if [ -n "${waitSessionId:-}" ] && AgentsToolsOwnPosts "$waitSessionId" ; then
+			local lookUntil
+			lookUntil="$( LC_ALL=C awk -v channel="$lookChannel" -v after="$lookTs" '
+				function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
+				function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
+				function newerThan(firstTs, otherTs) { return ( secOf(firstTs) > secOf(otherTs) || ( secOf(firstTs) == secOf(otherTs) && fracOf(firstTs) > fracOf(otherTs) ) ) ; }
+				{ split($1, wherePart, ":") ; if ( wherePart[1] == channel && wherePart[2] == $2 && newerThan($2, after) && ( bestTs == "" || newerThan(bestTs, $2) ) ) { bestTs = $2 ; } ; }
+				END { print bestTs ; }' 2> /dev/null <<< "$( AgentsOwnPostsLines "$waitSessionId" )" )" || lookUntil=""
+			if [ -n "$lookUntil" ] ; then
+				LC_ALL=C awk -v untilTs="$lookUntil" '
+					function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
+					function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
+					/^[0-9]+\.[0-9]+ \| / { keepLine = ( secOf(untilTs) > secOf($1) || ( secOf(untilTs) == secOf($1) && fracOf(untilTs) > fracOf($1) ) ) ; }
+					NR == 1 && /^## target=/ { print ; next ; }
+					keepLine || NR == 1 { print ; }' < "$lookFile.chan" > "$lookFile.chan.cut" 2> /dev/null && mv -f "$lookFile.chan.cut" "$lookFile.chan" || rm -f "$lookFile.chan.cut"
+			fi
+		fi
+		## A message after another run's post answers that post; team ids are read once a wait.
+		if [ -z "${agentsWaitRepliesTeamIdsSeen:-}" ] ; then
+			agentsWaitRepliesTeamIdsSeen="yes"
+			type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include" || return 2
+			AgentsToolsSlackIdentitiesSlackIdentityOwnIdsInto agentsWaitRepliesTeamIds --not-owner
+		fi
+		LC_ALL=C awk -v mode=channel -v teamIds="$agentsWaitRepliesTeamIds" -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v addressees="${lookAddr//,/ }" \
+			-v siblings="$lookSibs" -v siblingsMax="$agentsWaitRepliesSiblings" -v mentionsOnly="$lookMentionsOnly" -v side="$lookFile.chan.side" \
+			-v oursReactIds="${agentsWaitOursReactIds% }" -v callerId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$lookMember" )" \
+			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
+			< "$lookFile.chan" > "$lookFile.chan.out" 2>> "$lookFile.chan.err" || lookRc=$?
+		AgentsToolsMemberWaitCoreOwnFile "$lookFile.chan.out" || return 2
+		AgentsToolsMemberWaitCoreOwnFile "$lookFile.chan.side" || return 2
+		if [ "$lookRc" != "0" ] ; then
+			[ ! -s "$lookFile.chan.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$lookFile.chan.err" >&2
+			return 2
+		fi
+		AgentsToolsMemberWaitRepliesSide lookSide "$lookFile.chan.side" newest
+		[ "$lookSide" = "-" ] || [ -z "$lookSide" ] || lookNewChanFloor="$lookSide"
+		AgentsToolsMemberWaitRepliesSide lookSide "$lookFile.chan.side" siblings
+		case "$lookSide" in ''|*[!0-9]*) ;; *) lookNewSibs="$lookSide" ;; esac
+	fi
+	## A reaction to the post: returned when the post has a set it did not have when it was last returned.
+	if [ -n "$lookReactions" ] && [ "$lookReactions" != "-" ] ; then
+		lookSignature="$( printf '%s' "$lookReactions" | cksum )" ; lookSignature="${lookSignature%% *}"
+		if [ "$lookSignature" != "$lookReact" ] ; then
+			lookNewReact="$lookSignature"
+			lookFound="reactions on your post $lookTs: $lookReactions"
+		fi
+	fi
+	## Brought into the session chat file, delivered by this wait.
+	[ ! -s "$lookFile.thread.out" ] || AgentsToolsMemberWaitRepliesChatImportReplies "$lookMember" "$lookChannel:$lookThread" "$lookFile.thread.out" || :
+	[ ! -s "$lookFile.chan.out" ] || AgentsToolsMemberWaitRepliesChatImportReplies "$lookMember" "$lookChannel:$lookThread" "$lookFile.chan.out" || :
+	if [ -s "$lookFile.thread.out" ] || [ -s "$lookFile.chan.out" ] || [ -n "$lookFound" ] ; then
+		printf '# replies to your post %s:%s\n' "$lookChannel" "$lookTs" >> "$lookOut"
+		cat "$lookFile.thread.out" "$lookFile.chan.out" >> "$lookOut"
+		[ -z "$lookFound" ] || printf '%s\n' "$lookFound" >> "$lookOut"
+	fi
+	lookNew="$lookWhere $lookTs $lookAddr $lookNewThreadFloor $lookNewChanFloor $lookNewSibs $lookNewReact $lookNow${lookId:+ $lookId}"
+	printf '%s\n' "$lookNew" >> "$lookOut.advance"
+	return 0
+}
+
+## Every due post, longest due first; unreadable only where every look failed.
+AgentsToolsMemberWaitReplies(){
+	local probeMember="$1" probeSession="$2" probeOut="$4" probeNow probeLine probeCount=0 probeStart probeAttempted=0 probeFailed=0 probeRc probeTake probeWatched
+	local probeLines=()
+	type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+	AgentsToolsMemberWaitCoreClear "$probeOut" || return 2
+	AgentsToolsMemberWaitCoreClear "$probeOut.advance" || return 2
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$probeSession" "<session-id>" replies > /dev/null 2>&1 || return 2
+	type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
+	AgentsToolsOwnPosts "$probeSession" || return 0
+	## The round's own moment where there is one: no date process per tick.
+	probeNow="${roundNow:-}"
+	case "$probeNow" in ''|*[!0-9]*) probeNow="$( date +%s )" ;; esac
+	while IFS= read -r probeLine ; do
+		[ -z "$probeLine" ] || { probeCount=$(( probeCount + 1 )) ; probeLines[$probeCount]="$probeLine" ; }
+	done <<< "$( AgentsOwnPostsLines "$probeSession" )"
+	## Every post is watched, three looks a round, ordered by due moment, never dropped for age or count.
+	probeTake="${agentsWaitRepliesWatched:-3}"
+	## Posts not due take no place of the three; a post another line of its thread covers is passed over, a top post never.
+	## One awk gives both: covered indexes, then the order.
+	local probeCovered=" " probeInfo probeOrder
+	probeInfo="$( printf '%s\n' "${probeLines[@]}" | LC_ALL=C awk -v now="$probeNow" '
+		function newerThan( firstTs, otherTs ) { return ( firstTs + 0 > otherTs + 0 ) ; }
+		NF >= 2 {
+			rowCount++ ; whereOf[rowCount] = $1 ; tsOf[rowCount] = $2 ; addrOf[rowCount] = ( $3 == "" ? "-" : $3 ) ; threadPart = $1 ; sub( /^.*:/, "", threadPart )
+			fromOf[rowCount] = $2 ; if ( $4 != "-" && $4 != "" && newerThan( $4, $2 ) ) fromOf[rowCount] = $4
+			isTop[rowCount] = ( threadPart == $2 )
+			quietFrom = int( $2 ) ; if ( $4 ~ /^[0-9]/ && int( $4 ) > quietFrom ) quietFrom = int( $4 ) ; if ( $5 ~ /^[0-9]/ && int( $5 ) > quietFrom ) quietFrom = int( $5 )
+			quietFor = now - quietFrom ; if ( quietFor < 0 ) quietFor = 0 ; if ( quietFor > 1900 ) quietFor = 1900
+			dueAt[rowCount] = ( $8 ~ /^[0-9]+$/ && $8 + 0 > 0 ? $8 + 5 + int( quietFor / 20 ) : 0 )
+		}
+		END {
+			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) {
+				if ( isTop[rowAt] ) continue
+				for ( otherAt = 1 ; otherAt <= rowCount ; otherAt++ ) {
+					if ( otherAt == rowAt || whereOf[otherAt] != whereOf[rowAt] ) continue
+					if ( ! isTop[otherAt] && addrOf[otherAt] != addrOf[rowAt] ) continue
+					if ( newerThan( fromOf[otherAt], fromOf[rowAt] ) ) continue
+					if ( fromOf[otherAt] == fromOf[rowAt] && otherAt > rowAt ) continue
+					printf "%d ", rowAt ; break
+				}
+			}
+			printf "\n"
+			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) {
+				for ( otherAt = rowAt - 1 ; otherAt >= 1 && dueAt[rowOrder[otherAt]] > dueAt[rowAt] ; otherAt-- ) rowOrder[otherAt + 1] = rowOrder[otherAt]
+				rowOrder[otherAt + 1] = rowAt
+			}
+			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) printf "%d ", rowOrder[rowAt]
+	}' 2> /dev/null )"
+	probeCovered=" ${probeInfo%%$'\n'*} " ; probeOrder="${probeInfo#*$'\n'}"
+	probeWatched=0
+	for probeStart in $probeOrder ; do
+		[ "$probeWatched" -lt "$probeTake" ] || break
+		probeRc=0
+		case "$probeCovered" in
+			*" $probeStart "*) probeRc=1 ;;
+			*) AgentsToolsMemberWaitRepliesLook "$probeMember" "$probeNow" "${probeLines[$probeStart]}" "$probeOut" "$probeStart" || probeRc=$? ;;
+		esac
+		case "$probeRc" in
+			0) probeAttempted=$(( probeAttempted + 1 )) ; probeWatched=$(( probeWatched + 1 )) ;;
+			2) probeAttempted=$(( probeAttempted + 1 )) ; probeFailed=$(( probeFailed + 1 )) ; probeWatched=$(( probeWatched + 1 )) ;;
+			3) probeWatched=$(( probeWatched + 1 )) ;;
+		esac
+	done
+	if [ "$probeAttempted" != "0" ] && [ "$probeFailed" -ge "$probeAttempted" ] ; then
+		## The round that returns this stops short of the commit of a source that ran: the pacing is stored here.
+		AgentsOwnPostsReplace "$probeSession" "$probeOut.advance"
+		return 2
+	fi
+	return 0
+}
+
+## The replies to a post of the member, read by its own wait: the member's, and delivered by that wait.
+AgentsToolsMemberWaitRepliesChatImportReplies(){ ## member, conversation:thread of the post, the rendering file
+	local repliesSession
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	repliesSession="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+	[ -n "$repliesSession" ] || return 0
+	AgentsToolsSessionChatImport "$repliesSession" "$2" "$3" "reply:$1" "$1"
+	return 0
+}
+

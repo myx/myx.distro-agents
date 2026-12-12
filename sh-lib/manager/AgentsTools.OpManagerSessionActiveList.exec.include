@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+
+## AgentsTools.OpManagerSessionActiveList.exec.include -- the operation `--manager-session-active-list`, sourced by
+## AgentsTools.ManagerSession.exec.include with the operation's arguments. The sessions whose thread runs now, each with its runs,
+## then one row of counters: the same rows `--manager-session-list` prints, and built from the live blocks alone. It opens no
+## closed session's folder, record or store, so its cost is what is live and never what the workspace holds.
+		local listOp="$1"
+		shift
+		while [ $# -gt 0 ] ; do
+			echo "⛔ ERROR: $MDSC_CMD $listOp: syntax is [], got: $1" >&2
+			set +e ; return 1
+		done
+		type AgentsToolsManagerSessionRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
+		AgentsToolsManagerSessionRowsActiveRows "$listOp" || { set +e ; return 1 ; }
+		local viewLock=""
+		## THE LIST OF THE SESSIONS ASKS FOR THE SCHEDULE, as `--manager-session-list` does: a live thread costs one read of its lock and one kill -0.
+		[ "${MDAT_SCHEDULE_THREAD:-}" = off ] || { IFS= read -r viewLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$viewLock" ] ; } 2> /dev/null || viewLock=""
+		if [ "${MDAT_SCHEDULE_THREAD:-}" != off ] && { [ -z "$viewLock" ] || ! kill -0 "${viewLock%% *}" 2> /dev/null ; } ; then
+			type AgentsToolsScheduleThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include"
+			AgentsToolsScheduleThreadAskDue view > /dev/null 2>&1 || :
+		fi
+		return 0

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of the front table's lookups on the call path (code-craft: a kept table is matched, never walked per call). Every
-## start of a tool file asks whether its first word is a name of the table (AgentsToolsFrontAny, AgentsToolsFrontKnows). Held:
+## start of a tool file asks whether its first word is a name of the table (AgentsContextFrontTableAny, AgentsContextFrontTable). Held:
 ##   1. a lookup reads no row: an unknown name costs what a known one does, a handful of lines, with no read loop
 ##   2. every name of the table and of its stubs is known to its own file and to none other, as the row walk answered
 ##   3. --help-syntax is known to every file of the table, and unknown names to none
@@ -14,10 +14,10 @@ rigAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$(( rigPass + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
-rigRun(){ bash -c '. "$1/sh-lib/harness/AgentsContext.FrontTable.include" || exit 1 ; shift ; '"$1" rig "$rigPkg" "${@:2}" ; }
+rigRun(){ bash -c '. "$1/sh-lib/harness/AgentsContext.FrontTable.decl.include" || exit 1 ; shift ; '"$1" rig "$rigPkg" "${@:2}" ; }
 
 echo "-- 1. a lookup reads no row --"
-rigLines="$( rigRun 'PS4="+\${FUNCNAME[0]}: " ; set -x ; AgentsToolsFrontAny --no-such-name-at-all ; AgentsToolsFrontKnows DistroAgentsSession --no-such-name-at-all ; set +x' 2>&1 | grep -c '^+AgentsToolsFront' )"
+rigLines="$( rigRun 'PS4="+\${FUNCNAME[0]}: " ; set -x ; AgentsContextFrontTableAny --no-such-name-at-all ; AgentsContextFrontTable DistroAgentsSession --no-such-name-at-all ; set +x' 2>&1 | grep -c '^+AgentsToolsFront' )"
 rigAssert "two lookups of an unknown name run under twenty lines" "$( [ "$rigLines" -lt 20 ] && echo few || echo "$rigLines lines" )" few
 
 echo "-- 2. and 3. every answer is the row walk's --"
@@ -27,10 +27,10 @@ rigBad="$( rigRun '
 	files="$( printf "%s\n%s\n" "$agentsFrontTable" "$agentsFrontStubs" | cut -f1 | sort -u ) DistroAgentsNoSuchFile"
 	ops="$( printf "%s\n%s\n" "$agentsFrontTable" "$agentsFrontStubs" | cut -f2 | sort -u ) --help-syntax --no-such-name --upsert"
 	for o in $ops ; do
-		a=0 ; AgentsToolsFrontAny "$o" || a=1 ; b=0 ; walkAny "$o" || b=1 ; [ "$a" = "$b" ] || echo "any:$o"
-		for f in $files ; do a=0 ; AgentsToolsFrontKnows "$f" "$o" || a=1 ; b=0 ; walkKnows "$f" "$o" || b=1 ; [ "$a" = "$b" ] || echo "knows:$f:$o" ; done
+		a=0 ; AgentsContextFrontTableAny "$o" || a=1 ; b=0 ; walkAny "$o" || b=1 ; [ "$a" = "$b" ] || echo "any:$o"
+		for f in $files ; do a=0 ; AgentsContextFrontTable "$f" "$o" || a=1 ; b=0 ; walkKnows "$f" "$o" || b=1 ; [ "$a" = "$b" ] || echo "knows:$f:$o" ; done
 	done
-	a=0 ; AgentsToolsFrontAny --mdat-output-format json --wait-for-input || a=1 ; [ "$a" = 0 ] || echo "any:json-form"' 2>&1 | head -5 )"
+	a=0 ; AgentsContextFrontTableAny --mdat-output-format json --wait-for-input || a=1 ; [ "$a" = 0 ] || echo "any:json-form"' 2>&1 | head -5 )"
 rigAssert "answers that differ from the row walk" "${rigBad:-none}" none
 
 if [ "$rigFail" -ne 0 ] ; then

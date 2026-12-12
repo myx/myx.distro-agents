@@ -11,7 +11,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -54,11 +54,11 @@ rigRecord(){ ## the name, the routine, the status, the started minute-of-day, an
 ## THE ROUND'S SHELL: the real history reader and the real due evaluator, with the routine's frontmatter, the clock and the day as the
 ## rig's own. The clock says a workday at the minute the check asks for, so the records it writes are the whole story.
 cat > "$rigTmp/prelude.sh" <<'PRELUDE'
-. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.include" || exit 1
-. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleDue.include" || exit 1
-. "${RIG_INCLUDE%/schedule/*}/spawn/AgentsTools.SpawnRoutine.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.decl.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleDue.decl.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/spawn/AgentsTools.SpawnRoutine.decl.include" || exit 1
 . "$RIG_INCLUDE" || exit 1
-AgentsToolsScheduleTools(){ return 0 ; }
+AgentsToolsScheduleCommon(){ return 0 ; }
 ## The resolver answers the routine file a selector names: a name already ending in the routine suffix is taken as it stands, and a bare
 ## name is the predecessor's own short form, as `runs-after:` writes one.
 AgentsToolsSpawnRoutineResolve(){
@@ -67,20 +67,20 @@ AgentsToolsSpawnRoutineResolve(){
 		*) [ -f "$RIG_SKILLS/magic-team/$1.routine.md" ] || return 1 ; printf '%s\n' "$RIG_SKILLS/magic-team/$1.routine.md" ;;
 	esac
 }
-AgentsToolsRoutineKeyOwn(){
+AgentsToolsRoutineRequirements(){
 	case "$2" in
 		runs-at) awk -F': ' '/^runs-at: / { print $2 ; exit ; }' "$1" ;;
 		runs-after) awk -F': ' '/^runs-after: / { print $2 ; exit ; }' "$1" ;;
 	esac
 }
-AgentsToolsScheduleTimeSeconds(){ printf '%s\n' "$(( ( 10#${1%%:*} * 60 + 10#${1#*:} ) * 60 ))" ; }
-AgentsToolsScheduleClock(){ printf '%s %s %s %s\n' "$RIG_EPOCH" 0 5 "$RIG_SECONDS" ; }
-AgentsToolsScheduleDayName(){ printf 'fri\n' ; }
+AgentsToolsScheduleCommonTimeSeconds(){ printf '%s\n' "$(( ( 10#${1%%:*} * 60 + 10#${1#*:} ) * 60 ))" ; }
+AgentsToolsScheduleCommonClock(){ printf '%s %s %s %s\n' "$RIG_EPOCH" 0 5 "$RIG_SECONDS" ; }
+AgentsToolsScheduleCommonDayName(){ printf 'fri\n' ; }
 ## The days value is a comma-separated list, so each day is compared as its own word.
-AgentsToolsScheduleDayIn(){ case " $( printf '%s' "$1" | LC_ALL=C tr ',' ' ' ) " in *" $2 "*) return 0 ;; esac ; return 1 ; }
+AgentsToolsScheduleCommonDayIn(){ case " $( printf '%s' "$1" | LC_ALL=C tr ',' ' ' ) " in *" $2 "*) return 0 ;; esac ; return 1 ; }
 ## A RIG THAT DID NOT REACH ITS SUBJECT FAILS LOUDLY, never passes: the include loads its own history reader through MDLT_ORIGIN, and a
 ## package copy reached by a wrong origin leaves that reader missing, which reads exactly like a routine that never ran.
-for rigNeed in AgentsToolsScheduleDue AgentsToolsDispatcherHistory AgentsToolsRoutineKeyOwn AgentsToolsSpawnRoutineResolve ; do
+for rigNeed in AgentsToolsScheduleDue AgentsToolsDispatcherHistory AgentsToolsRoutineRequirements AgentsToolsSpawnRoutineResolve ; do
 	type "$rigNeed" > /dev/null 2>&1 || { printf '⛔ ERROR: the rig could not load %s\n' "$rigNeed" >&2 ; exit 3 ; }
 done
 PRELUDE

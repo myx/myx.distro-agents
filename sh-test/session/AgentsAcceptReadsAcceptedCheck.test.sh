@@ -12,7 +12,7 @@ set -u
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
-rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 rigFixture="$rigPkg/sh-test/check-fixtures/harness-ask-check.curl.stub.sh"
 
 rigRefuse(){
@@ -62,7 +62,7 @@ rigClose(){ ## record path, outcome, exit code, end reason
 	rigInRig AgentsToolsSpawnProxyCloseSandbox "$@"
 }
 rigNotice(){ ## record path
-	rigInRig AgentsToolsSpawnProxyEndNotice "$1"
+	rigInRig AgentsToolsSpawnProxyNoticesEndNotice "$1"
 }
 rigState(){ ## record path, header, or `none`
 	LC_ALL=C sed -n "s/^$2: //p" "$1" 2> /dev/null | head -1

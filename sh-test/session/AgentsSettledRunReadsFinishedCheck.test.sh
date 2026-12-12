@@ -15,13 +15,13 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 . "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigRegistries="$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
-rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
-rigControl="$rigPkg/sh-lib/session/AgentsTools.InternSessionControl.include"
-rigHousekeeping="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+rigRegistries="$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
+rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
+rigControl="$rigPkg/sh-lib/session/AgentsTools.InternSessionControl.decl.include"
+rigHousekeeping="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 rigRowsAwk="$rigPkg/sh-lib/manager/AgentsManagerSessionRows.awk"
 rigTokensAwk="$rigPkg/sh-lib/manager/AgentsManagerSessionTokens.awk"
-rigStoreInclude="$rigPkg/sh-lib/session/AgentsTools.SessionStore.include"
+rigStoreInclude="$rigPkg/sh-lib/session/AgentsTools.SessionStore.decl.include"
 rigMinutesAwk="$rigPkg/sh-lib/manager/AgentsManagerDateMinutes.awk"
 rigTools="$rigPkg/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -67,14 +67,14 @@ cat > "$rigTmp/row.sh" <<'RIGROW'
 ## session id -- the state and the usage-limit flag of its session row, as the console's list prints them
 rigA1="$1" ; set --
 . "$RIG_INCLUDE" || exit 1
-AgentsToolsRegistrySpawnedSessionsRows > "$RIG_ROWS" || exit 1
+AgentsToolsRegistrySpawnedSessions > "$RIG_ROWS" || exit 1
 AgentsToolsRegistryMeasureRows "$RIG_ROWS" '' '' 17 '' > /dev/null || exit 1
 ## The store's facts, as its owner hands them: the store this rig wrote is read by the owner, never by the reader under test.
 . "$RIG_STORE" || exit 1
 printf '%s\n' "$measuredDated" \
 	| MDAT_MANAGER_CONTROL='' awk -v loadAverage=- \
 		-f "$RIG_TOKENS" -f "$RIG_MINUTES" -f "$RIG_ROWSAWK" \
-		<( printf '%s\n' "$measuredDated" | awk '{ print $8 ; print $2 ; }' | AgentsSessionRunFacts tokens usage-limit chapter ) \
+		<( printf '%s\n' "$measuredDated" | awk '{ print $8 ; print $2 ; }' | AgentsToolsSessionStoreSessionRunFacts tokens usage-limit chapter ) \
 		"$RIG_AGENTS/pending-replies.registry" - \
 	| LC_ALL=C cut -f6- \
 	| awk -F'\t' -v want="$rigA1" '$1 == "session" && $2 == want { print $4 "|" $13 ; }'
@@ -83,7 +83,7 @@ cat > "$rigTmp/notice.sh" <<'RIGNOTICE'
 ## record path -- the end notice of one run, as it was posted
 rigA1="$1" ; set --
 . "$RIG_INCLUDE" || exit 1
-AgentsToolsSpawnProxyEndNotice "$rigA1"
+AgentsToolsSpawnProxyNoticesEndNotice "$rigA1"
 printf '%s' "${agentsSpawnProxyEndNoticeSaid:-}"
 RIGNOTICE
 cat > "$rigTmp/sweep.sh" <<'RIGSWEEP'
@@ -132,7 +132,7 @@ rigMark(){ ## spawn id -- whether its park mark stands
 	[ -f "$rigStores/$1/parked" ] && printf present || printf gone
 }
 rigStateOf(){ ## spawn id, status, live
-	rigInRig "$rigPkg/sh-lib/run/AgentsTools.RunState.include" "$rigTmp/state.sh" "$1" "$2" "$3"
+	rigInRig "$rigPkg/sh-lib/run/AgentsTools.RunState.decl.include" "$rigTmp/state.sh" "$1" "$2" "$3"
 }
 rigSessionRow(){ ## session id
 	rigInRig "$rigRegistries" "$rigTmp/row.sh" "$1"

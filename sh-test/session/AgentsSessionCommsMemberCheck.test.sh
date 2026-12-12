@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the member a session is read as (AgentsToolsSessionCommsMember, sh-lib/session/AgentsTools.SessionComms.include),
+## Behavioural check on the member a session is read as (AgentsToolsSessionCommsMember, sh-lib/session/AgentsTools.SessionComms.decl.include),
 ## asked on every comms tick of every session. Held:
 ##   1. THE SESSION'S OWN RECORD (spawned/<session>/<session>.spawn.md) is the one read, though a record of the same id stands in another
 ##      folder that sorts before it (the shape a resumed run leaves): the owner is the session's own.

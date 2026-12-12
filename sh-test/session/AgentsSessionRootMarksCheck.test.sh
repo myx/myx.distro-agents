@@ -16,7 +16,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigSandboxInclude="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+rigSandboxInclude="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -169,17 +169,17 @@ rigInRig AgentsToolsSpawnProxyCloseSandbox "$rigSp/rig-four-a-$$/rig-four-a-$$.s
 rigAssert "a refused reaction leaves the set owed, whole" "$( rigWant )" "checkered_flag white_check_mark "
 rigAssert "and nothing is called it an end" "$( [ -f "$rigStores/$rigSess/root.end" ] && echo end || echo none )" "none"
 rigSection
-rigInRig AgentsToolsSpawnProxyRootMarkRetry > /dev/null
+rigInRig AgentsToolsSpawnProxyRootMarksMarkRetry > /dev/null
 rigAssert "the pass over dead records places it" "$( rigReacted )" "reactions.add CHAIR004:1700000000.000400 checkered_flag reactions.add CHAIR004:1700000000.000400 white_check_mark "
 rigAssert "and the want becomes the session's end" "$( [ -f "$rigStores/$rigSess/root.want" ] && echo want || echo none )" "none"
 
 echo "-- 6. a start clears the end --"
 rigSection
-rigInRig AgentsToolsSpawnProxyRootMarkClear "$rigSess" > /dev/null
+rigInRig AgentsToolsSpawnProxyRootMarksMarkClear "$rigSess" > /dev/null
 rigAssert "both marks are taken off the root message" "$( rigReacted )" "reactions.remove CHAIR004:1700000000.000400 checkered_flag reactions.remove CHAIR004:1700000000.000400 white_check_mark "
 rigAssert "and the session carries no end" "$( [ -f "$rigStores/$rigSess/root.end" ] && echo end || echo none )" "none"
 rigSection
-rigInRig AgentsToolsSpawnProxyRootMarkClear "$rigSess" > /dev/null
+rigInRig AgentsToolsSpawnProxyRootMarksMarkClear "$rigSess" > /dev/null
 rigAssert "a second clear reacts nowhere, its work being done" "$( rigReacted )" ""
 
 echo "-- 7. no session thread, no marks --"
@@ -198,17 +198,17 @@ echo "-- 8. a paused session says so, and a resumed one stops --"
 rigSession "rig-seven-$$" "CHAIR007:1700000000.000700"
 rigSection
 : > "$rigStores/$rigSess/paused"
-rigInRig AgentsToolsSpawnProxyRootPauseMarks "$rigSess" > /dev/null
+rigInRig AgentsToolsSpawnProxyRootMarksPauseMarks "$rigSess" > /dev/null
 rigAssert "a paused session shows the pause on its root message" "$( rigReacted )" "reactions.add CHAIR007:1700000000.000700 double_vertical_bar "
 rigSection
-rigInRig AgentsToolsSpawnProxyRootPauseMarks "$rigSess" > /dev/null
+rigInRig AgentsToolsSpawnProxyRootMarksPauseMarks "$rigSess" > /dev/null
 rigAssert "and asks for it once, not at every tick" "$( rigReacted )" ""
 rm -f "$rigStores/$rigSess/paused"
 rigSection
-rigInRig AgentsToolsSpawnProxyRootPauseMarks "$rigSess" > /dev/null
+rigInRig AgentsToolsSpawnProxyRootMarksPauseMarks "$rigSess" > /dev/null
 rigAssert "a resumed session takes the pause off" "$( rigReacted )" "reactions.remove CHAIR007:1700000000.000700 double_vertical_bar "
 rigSection
-rigInRig AgentsToolsSpawnProxyRootPauseMarks "$rigSess" > /dev/null
+rigInRig AgentsToolsSpawnProxyRootMarksPauseMarks "$rigSess" > /dev/null
 rigAssert "and asks for that once too" "$( rigReacted )" ""
 
 echo "-- 8b. the control thread is what asks for the pause mark --"

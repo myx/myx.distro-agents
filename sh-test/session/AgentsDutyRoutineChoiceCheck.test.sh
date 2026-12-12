@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on how the schedule picks the routine of a member's duty (S18.4): AgentsToolsScheduleDutyRoutine
+## Behavioural check on how the schedule picks the routine of a member's duty (S18.4): AgentsToolsDispatcherSchedule
 ## answers the off-duty routine to a duty no permission allows, and its work-duty routine to one the schedule allows. Held,
 ## over a skill folder standing the routines up as plain files:
 ##   1. ALLOWED NOTHING a member that holds `<member>.off-duty.routine.md` is given that one.
@@ -14,11 +14,11 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigInclude" ] || rigRefuse "the schedule include is not in this tree: sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+[ -f "$rigInclude" ] || rigRefuse "the schedule include is not in this tree: sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDutyRoutineChoiceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -47,7 +47,7 @@ rigChoice(){ ## member, folder, allowed word (may be empty) -- what the resolver
 		MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 			set +e
 			. "$1" > /dev/null 2>&1
-			if [ -n "${4:-}" ] ; then AgentsToolsScheduleDutyRoutine "$2" "${3:-}" "$4" ; else AgentsToolsScheduleDutyRoutine "$2" "${3:-}" ; fi
+			if [ -n "${4:-}" ] ; then AgentsToolsDispatcherSchedule "$2" "${3:-}" "$4" ; else AgentsToolsDispatcherSchedule "$2" "${3:-}" ; fi
 		' rig "$rigInclude" "$1" "${2:-}" "${3:-}" "${4:-}" 2> /dev/null
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the just-agents gate (F13.1, AgentsTools.TeamDataGate.include): a workspace whose mode is no team rig keeps no
+## Behavioural check on the just-agents gate (F13.1, AgentsTools.TeamDataGate.decl.include): a workspace whose mode is no team rig keeps no
 ## team data, and the writers refuse to create it. Held, run and not read:
 ##   1. THE MODE, and the one reader of it: the mode the settings of the team set stands ahead of MDAT_WORKSPACE_MODE (the default of a rig,
 ##      which the test runner exports), which stands ahead of `just-agents`; a value that is none of the three is no value, and `rig-client`
@@ -18,7 +18,7 @@ set -u
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigContacts="$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh"
-rigGate="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataGate.include"
+rigGate="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -92,7 +92,7 @@ done <<< "$rigRows"
 echo "-- 2. the list --"
 rigOps=""
 [ ! -f "$rigGate" ] || rigOps="$( bash -c '. "$1" ; printf "%s\n" "$agentsTeamDataGateOps"' rig-list "$rigGate" 2> /dev/null )"
-rigAssert "the list stands in AgentsTools.TeamDataGate.include, and holds the primitives every item passes" \
+rigAssert "the list stands in AgentsTools.TeamDataGate.decl.include, and holds the primitives every item passes" \
 	"$( printf '%s\n' "$rigOps" | grep -c -x -e '--intern-op-board-upsert-move-edit' -e '--intern-op-member-inbox-upsert' -e '--intern-op-board-rename' -e '--intern-op-board-trash' -e '--intern-op-item-rename' -e '--intern-op-inbox-to-processed' -e '--intern-team-data-final-gc-deletion' || : )" 7
 rigAssert "and the families of the board's own machinery" \
 	"$( printf '%s\n' "$rigOps" | grep -c -x -e '--move-to-\*' -e '--create-running' -e '--grooming-\*' -e '--sweep-state-\*' -e '--config-check' -e '--spawn-prompt' -e '--send-report' -e '--state-note-\*' -e '--intern-op-state-note-upsert' -e '--advance-\*' -e '--daily-\*' -e '--retro-\*' -e '--commit-pending' -e '--intern-main-loop' || : )" 14
@@ -112,7 +112,7 @@ while IFS= read -r rigPattern ; do
 			rigAssert "$rigOp: in a team rig the gate does not refuse it" "$( rigSaid )" 0
 		;;
 		*)
-			rigAssert "$rigOp: is a name some file of the tooling other than the list holds" "$( [ "$( grep -r -l -F -e "$rigOp" "$rigPackage/sh-scripts" "$rigPackage/sh-lib" --exclude='Help.*' --exclude='AgentsTools.TeamDataGate.include' 2> /dev/null | grep -c . )" -gt 0 ] && printf yes || printf no )" yes
+			rigAssert "$rigOp: is a name some file of the tooling other than the list holds" "$( [ "$( grep -r -l -F -e "$rigOp" "$rigPackage/sh-scripts" "$rigPackage/sh-lib" --exclude='Help.*' --exclude='AgentsTools.TeamDataGate.decl.include' 2> /dev/null | grep -c . )" -gt 0 ] && printf yes || printf no )" yes
 		;;
 	esac
 done <<< "$rigOps"

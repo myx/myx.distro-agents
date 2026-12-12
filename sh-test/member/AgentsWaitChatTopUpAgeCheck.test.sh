@@ -2,7 +2,7 @@
 ## ^^^ for syntax checking in the editor only
 ##
 ## Behavioural check on the session-thread top-up's back-off (epic `## Decisions` line 96: the base is 3 seconds and the ceiling
-## 60, twenty times the base). `AgentsWaitChatTopUp` weighs a read of the session thread against a TTL that grows with how quiet
+## 60, twenty times the base). `AgentsToolsMemberWaitChatTopUp` weighs a read of the session thread against a TTL that grows with how quiet
 ## the thread is: `3 + quiet / 20`, and never past 60. The two numbers this check holds are that base and that ceiling.
 ## Held:
 ##   1. a quiet session is weighed again after 3 seconds, and not after 2 -- the base is 3, not the 5 it was
@@ -14,7 +14,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the session-chat wait is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 rigPasses=0
 rigFails=0
@@ -43,12 +43,12 @@ rigTopUp(){ ## seconds since the last top-up, seconds since the thread's newest 
 			. "$1" 2> /dev/null || exit 9
 			roundNow="$2"
 			AgentsToolsSessionChatPointer(){ printf "%s\n" "$rigPointer" ; }
-			AgentsToolsSessionChatNewestInto(){ printf -v "$1" "%s" "$rigNewest" ; }
+			AgentsToolsSessionChat(){ printf -v "$1" "%s" "$rigNewest" ; }
 			AgentsToolsSessionChatReaderLooked(){ return 0 ; }
 			AgentsToolsSessionChatPointerSet(){ printf "pointer %s\n" "$3" >> "$rigRecord" ; return 0 ; }
 			AgentsToolsSessionChatImport(){ return 0 ; }
-			AgentsWaitReadRendered(){ printf "read\n" >> "$rigRecord" ; return 0 ; }
-			AgentsWaitChatTopUp rig-member rig-session "CRIG00001:$rigTs" "$rigRecord.out"
+			AgentsToolsMemberWaitSlackReadRendered(){ printf "read\n" >> "$rigRecord" ; return 0 ; }
+			AgentsToolsMemberWaitChatTopUp rig-member rig-session "CRIG00001:$rigTs" "$rigRecord.out"
 		' _ "$rigInclude" "$rigClock" > /dev/null 2>&1
 	)
 	grep -c '^read$' "$topRecord" 2> /dev/null | LC_ALL=C tr -d ' '

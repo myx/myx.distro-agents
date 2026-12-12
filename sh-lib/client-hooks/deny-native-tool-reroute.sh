@@ -24,7 +24,7 @@
 ## A reroute names the MCP method to use instead. A refusal naming none sends the caller
 ## nowhere and it retries the same call.
 ##
-## Which tools are rerouted is stated once, in AgentsTools.ClientToolPolicy.include, and
+## Which tools are rerouted is stated once, in AgentsTools.ClientToolPolicy.decl.include, and
 ## the installer writes one entry per name from there. A name that reaches here without a
 ## case below is the two disagreeing, and the last case DENIES rather than falling through
 ## silently: a hook that emits no decision reads as ALLOW.
@@ -70,7 +70,7 @@ esac
 
 ## CheckList is pointed to only where it is offered to this session, spawned or not: where the
 ## harness knows the member and the place of its list. The harness is asked that itself
-## (--intern-checklist-place, AgentsHarnessCheckListPlace; CheckList is listed on the MCP
+## (--intern-checklist-place, AgentsHarnessBatch; CheckList is listed on the MCP
 ## floor whether or not a place is known, and refuses at execution where there is none),
 ## with the session id this call's input names, this session's own environment, and the
 ## workspace and tooling the myx.distro server runs for, so the member is resolved from the

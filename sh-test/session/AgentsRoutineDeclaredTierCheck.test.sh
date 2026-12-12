@@ -96,7 +96,7 @@ rigLine(){ ## the preset and the effort the console recorded, or `refused`
 }
 rigDecl(){ ## executors value, member -- what the reader takes of it as `<tier>|<effort>`, then the words it said, in rigDeclOut
 	rigDeclOut="$( env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" || exit 1
 		declTier="" declEffort=""
 		AgentsToolsPresetDeclaredSpec declTier declEffort "$1" "$2" || exit 1
 		printf "%s|%s" "$declTier" "$declEffort"' rig "$1" "$2" 2>&1 )"

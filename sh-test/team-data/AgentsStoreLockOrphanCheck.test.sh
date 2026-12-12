@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check that a store lock naming a process that no longer exists is taken, and that the call taking it says so on
-## stderr in the words of its cause. The subject is AgentsToolsTeamDataStoreLockTake (AgentsTools.TeamDataStoreLock.include).
+## stderr in the words of its cause. The subject is AgentsToolsTeamDataStoreLockTake (AgentsTools.TeamDataStoreLock.decl.include).
 ## Held: a lock naming a pid that is gone is taken, and stderr names that pid and says the lock is reclaimed; a lock holding no
 ## process id at all is taken the same way and said the same way; and a lock naming a live process is still waited out, with
 ## nothing said, because that holder has not gone.
@@ -15,7 +15,7 @@ rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
+rigInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include"
 [ -f "$rigInclude" ] || rigRefuse "the store lock include is not at $rigInclude"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || exit 1

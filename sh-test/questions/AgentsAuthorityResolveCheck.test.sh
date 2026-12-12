@@ -457,7 +457,7 @@ rigAssert "and its session has the grant too" "$( LC_ALL=C grep -c "^session:aut
 rigAssert "the grant is signed by the answerer the reader names, never by the owners role instead" "$( sed -n 's/^session:authority:[^:]*:\([^:]*\):.*$/\1/p' "$rigWs/.local/agents/sessions/rig-alone/grants" | sed -n 1p )" "URIGOWNER"
 rigDismissAsk rig-asks-n keeper-myx
 rigNobodySaid="$( cd "$rigWs" && MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" \
-	bash -c '. "$1"/*/AgentsTools.Authority.include || exit 1 ; AgentsToolsAuthorityRequestSettle "$2" allow-session ""' rig-nobody "$rigHere" "$( rigRecordOf "$rigReq" )" 2>&1 )"
+	bash -c '. "$1"/*/AgentsTools.Authority.decl.include || exit 1 ; AgentsToolsAuthorityRequestSettle "$2" allow-session ""' rig-nobody "$rigHere" "$( rigRecordOf "$rigReq" )" 2>&1 )"
 rigAssert "an allow-session whose answer names nobody grants nothing, says so, and leaves the request open and the question untouched" \
 	"$( printf '%s\n' "$rigNobodySaid" | LC_ALL=C grep -c "^NOT-GRANTED $rigReq: the answer names nobody to sign the grant" ):$( rigOf "$rigReq" status ):$( rigStatus "$rigOrig" ):$( [ -s "$rigWs/.local/agents/sessions/rig-child-n/grants" ] && printf granted || printf none )" "1:reply-pending:reply-pending::none"
 
@@ -549,7 +549,7 @@ rigAssert "and a reply that names one ends it as ever" "$rigBgStatus:$( rigOf "$
 rigWaitAsk "$rigTmp/x5" rig-asks-p keeper-myx
 rigX5Pend="$rigPend" ; rigX5Req="$rigWReq" ; rigX5Pid="$rigBgPid"
 rigThreadOpen "$rigX5Req"
-rigEdited="$( rigRecordOf "$rigX5Req" )" && ( . "$rigHere"/*/AgentsTools.Authority.include && AgentsToolsAuthorityFieldSet "$rigEdited" channel DRIG00001 ) || rigRefuse "the channel of the request was not set"
+rigEdited="$( rigRecordOf "$rigX5Req" )" && ( . "$rigHere"/*/AgentsTools.Authority.decl.include && AgentsToolsAuthorityFieldSet "$rigEdited" channel DRIG00001 ) || rigRefuse "the channel of the request was not set"
 printf '{"ok":true,"messages":[{"ts":"1700000700.000200","user":"URIGOWNER","text":"allow-once"},{"ts":"%s","user":"URIGBOT01","text":"the ask"}],"has_more":false}\n' "$( rigOf "$rigX5Req" question-ts )" > "$rigTmp/history.json"
 rigWaitFor 40 rigToldOnce 'outside this thread'
 rigAssert "a message the owner wrote in the direct conversation outside the thread is not an answer: the wait goes on and the person is told once to reply in the thread" "$( rigAlive "$rigX5Pid" ):$( rigOf "$rigX5Req" status ):$( rigToldCount 'outside this thread' )" "alive:reply-pending:1"
@@ -611,7 +611,7 @@ echo "-- 17c. the console polls its own requests while it is open (its period re
 rigFresh(){ ## request id -- the ask made now, as it is in life (the pace of the poll goes by the age of the ask)
 	local freshFile freshTs
 	freshFile="$( rigRecordOf "$1" )" ; freshTs="$(date +%s).000100"
-	( . "$rigHere"/*/AgentsTools.Authority.include && AgentsToolsAuthorityFieldSet "$freshFile" question-ts "$freshTs" thread-ts "$freshTs" ) || rigRefuse "the times of the request were not set"
+	( . "$rigHere"/*/AgentsTools.Authority.decl.include && AgentsToolsAuthorityFieldSet "$freshFile" question-ts "$freshTs" thread-ts "$freshTs" ) || rigRefuse "the times of the request were not set"
 }
 rigAsk rig-asks-p keeper-myx question --select yes-no
 rigPollMine="$rigPend"
@@ -622,7 +622,7 @@ rigPollTeam="$rigPend"
 rigOp --manager-pending-reply-answer --id "$rigPollTeam" --answer yes --escalate-enqueue
 rigPollTeamReq="$( rigPendingId )"
 ## the second is the team's own: a request a member made, not the console
-rigEdited="$( rigRecordOf "$rigPollTeamReq" )" && ( . "$rigHere"/*/AgentsTools.Authority.include && AgentsToolsAuthorityFieldSet "$rigEdited" requester magic-tester ) || rigRefuse "the requester of the request was not set"
+rigEdited="$( rigRecordOf "$rigPollTeamReq" )" && ( . "$rigHere"/*/AgentsTools.Authority.decl.include && AgentsToolsAuthorityFieldSet "$rigEdited" requester magic-tester ) || rigRefuse "the requester of the request was not set"
 rigFresh "$rigPollMineReq" ; rigFresh "$rigPollTeamReq"
 rigLaterReply(){ ## request id, the reply -- written after the ask, as it is in life
 	local laterFile laterTs laterThread
@@ -635,7 +635,7 @@ rigOp --read-pending-reply --team-member magic-coordinator --any-owner --count
 rigAssert "the count read of the console, on its period, finds its own enqueued request answered in its thread and acts on it, with no main loop and no sweep; it still prints the count alone" "$( rigOf "$rigPollMineReq" verdict ):$( rigStatus "$rigPollMine" ):$( LC_ALL=C grep -c '^[0-9][0-9]*$' "$rigTmp/op.out" ):$( LC_ALL=C grep -c . "$rigTmp/op.out" )" "allow-once:reply-received:yes:1:1"
 rigAssert "a request of the team is not touched by it: its answer stands in its thread, and it stays open with its question" "$( rigOf "$rigPollTeamReq" status ):$( rigStatus "$rigPollTeam" )" "reply-pending:reply-pending:"
 ## a request whose requester is a member, and that member's own count read: it polls nothing either (only the person at the console polls)
-rigEdited="$( rigRecordOf "$rigPollTeamReq" )" && ( . "$rigHere"/*/AgentsTools.Authority.include && AgentsToolsAuthorityFieldSet "$rigEdited" requester magic-tester ) || rigRefuse "the requester of the request was not set"
+rigEdited="$( rigRecordOf "$rigPollTeamReq" )" && ( . "$rigHere"/*/AgentsTools.Authority.decl.include && AgentsToolsAuthorityFieldSet "$rigEdited" requester magic-tester ) || rigRefuse "the requester of the request was not set"
 RIG_OP_AGENT=magic-tester RIG_OP_SESSION=rig-tester rigOp --read-pending-reply --team-member magic-tester --any-owner --count
 rigAssert "a member's count read polls nothing: the answer in the thread of its own request is left to its Wait or the sweep" "$( rigOf "$rigPollTeamReq" status ):$( LC_ALL=C grep -c '^[0-9][0-9]*$' "$rigTmp/op.out" )" "reply-pending:1"
 rigCollect
@@ -662,7 +662,7 @@ rigOp --manager-pending-reply-answer --id "$rigOldReq" --reject ; rigOpRc=$?
 rigAssert "its reject from the console is taken all the same: status 0, denied, recorded as the person at the console, and the question it would have acted on untouched" "$rigOpRc:$( rigOf "$rigOldReq" status ):$( rigOf "$rigOldReq" verdict ):$( rigOf "$rigOldReq" answered-by ):$( rigStatus "$rigOldOrig" )" "0:reply-received:deny:user-$rigAcct:reply-pending:"
 ## every post of a request for the authority comes from the new template: no other place of the tooling holds the words of the old one
 rigAssert "the words of the old post (asks for the authority of ..., Answer allow-once to let it do that) stand in no file of the tooling's code, templates and skillset, and the function that opens a request fills the Authority blocks of the template" \
-	"$( grep -r -l -F -e 'asks for the authority of' -e 'to let it do that, or' "$rigHere" "$rigHere/../sh-scripts" "$rigHere/../skillset" 2> /dev/null | LC_ALL=C grep -v -e '/sh-test/' | grep -c . || : ) $( grep -c -F 'Authority/reason' "$rigHere"/*/AgentsTools.Authority.include || : )" "0 1"
+	"$( grep -r -l -F -e 'asks for the authority of' -e 'to let it do that, or' "$rigHere" "$rigHere/../sh-scripts" "$rigHere/../skillset" 2> /dev/null | LC_ALL=C grep -v -e '/sh-test/' | grep -c . || : ) $( grep -c -F 'Authority/reason' "$rigHere"/*/AgentsTools.Authority.decl.include || : )" "0 1"
 
 unset MDAT_AUTHORITY_WAIT_READ_SECONDS MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS
 

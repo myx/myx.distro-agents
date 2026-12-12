@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on which members the schedule starts a work duty for, and why (`AgentsToolsScheduleWorkDuty` in
-## AgentsTools.DispatcherSchedule.include). What is measured is the start and its stated reason, never the roster: the roster, the duty
+## Behavioural check on which members the schedule starts a work duty for, and why (`AgentsToolsDispatcherScheduleWorkDuty` in
+## AgentsTools.DispatcherSchedule.decl.include). What is measured is the start and its stated reason, never the roster: the roster, the duty
 ## records, the flags, the pace and the spawner are all stand-ins, so each rule is met on its own.
 ## Held:
 ##   1. worktime starts a standing member that has work, and says so with no reason clause.
@@ -24,7 +24,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's include is not in the package"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleWorkDutyCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -90,28 +90,28 @@ rigRun(){ ## -- the reasons the pass stated, from RIG_CALLS, and the line of eac
 				MDAT_DATA_ROOT="$RIG_DATA" ; export MDAT_DATA_ROOT
 				MDAT_WORKSPACE_MODE="$RIG_MODE" ; export MDAT_WORKSPACE_MODE
 				set +e +u
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 				## The include defines every helper this pass calls, so the stand-ins go in AFTER it is sourced, never before.
-				AgentsToolsScheduleCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
+				AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
 				## The pace gate reads the own measure of the live machine, so an offline check must stand it in: without this the rows
 				## follow the speed of the computer they run on.
-				AgentsToolsSchedulePaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- under 7000, a duty start is allowed\n" ; return 0 ; }
-				AgentsToolsSchedulePaceAllows(){ return 0 ; }
-				AgentsToolsScheduleDutyStaleClose(){ return 0 ; }
-				AgentsToolsScheduleTeamTags(){ return 0 ; }
-				AgentsToolsScheduleDmTags(){ return 0 ; }
-				AgentsToolsScheduleTagNews(){ return 1 ; }
-				AgentsToolsTeamMemberDirectoryText(){ for rigName in keeper-rig-one keeper-rig-two magic-coordinator ; do printf "%s\t%s/%s\n" "$rigName" "$RIG_MEMBERS" "$rigName" ; done ; }
+				AgentsToolsScheduleFlagsPaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- under 7000, a duty start is allowed\n" ; return 0 ; }
+				AgentsToolsScheduleFlagsPaceAllows(){ return 0 ; }
+				AgentsToolsDispatcherScheduleDutyStaleClose(){ return 0 ; }
+				AgentsToolsDispatcherScheduleTeamTags(){ return 0 ; }
+				AgentsToolsDispatcherScheduleDmTags(){ return 0 ; }
+				AgentsToolsDispatcherScheduleTagNews(){ return 1 ; }
+				AgentsToolsTeamRegistryDirectoryText(){ for rigName in keeper-rig-one keeper-rig-two magic-coordinator ; do printf "%s\t%s/%s\n" "$rigName" "$RIG_MEMBERS" "$rigName" ; done ; }
 				## The real resolver is measured, never stood in: the folder of the member decides which routine its duty runs.
-				AgentsToolsScheduleSpawn(){ printf "%s\t%s\n" "$1" "$4" >> "$RIG_CALLS" ; return 0 ; }
-				AgentsToolsScheduleTagCarry(){ return 0 ; }
-				AgentsToolsScheduleDemand(){ return 0 ; }
-				AgentsToolsScheduleDutyRestartDue(){ return 1 ; }
-				AgentsToolsScheduleWorkDutyRecord(){ { [ -s "$RIG_DUTY" ] && [ "$( cat "$RIG_DUTY" )" = "$1" ] ; } || LC_ALL=C cut -f1 "$RIG_CALLS" 2> /dev/null | grep -q -x -F "work-duty.$1" && { printf "%s/rig.spawn.md\n" "$RIG_SPAWNED" ; return 0 ; } ; return 1 ; }
-				AgentsToolsScheduleDutyLifetime(){ return 0 ; }
-				AgentsToolsScheduleWorkDuty 2>> "$RIG_REASONS"
+				AgentsToolsDispatcherScheduleSpawn(){ printf "%s\t%s\n" "$1" "$4" >> "$RIG_CALLS" ; return 0 ; }
+				AgentsToolsDispatcherScheduleTagCarry(){ return 0 ; }
+				AgentsToolsDispatcherScheduleDemand(){ return 0 ; }
+				AgentsToolsDispatcherScheduleDutyRestartDue(){ return 1 ; }
+				AgentsToolsDispatcherScheduleWorkDutyRecord(){ { [ -s "$RIG_DUTY" ] && [ "$( cat "$RIG_DUTY" )" = "$1" ] ; } || LC_ALL=C cut -f1 "$RIG_CALLS" 2> /dev/null | grep -q -x -F "work-duty.$1" && { printf "%s/rig.spawn.md\n" "$RIG_SPAWNED" ; return 0 ; } ; return 1 ; }
+				AgentsToolsDispatcherScheduleDutyLifetime(){ return 0 ; }
+				AgentsToolsDispatcherScheduleWorkDuty 2>> "$RIG_REASONS"
 			' > "$rigTmp/run.out" 2> /dev/null
 	done
 	## In the order the pass started them, never sorted: the order is part of what the rows read.
@@ -149,7 +149,7 @@ rigAssert "and the coordinator's duty runs its work-duty routine" "$( rigRoutine
 echo "-- 3. emergency alone, a marked pending task --"
 rigEmergency
 rigNoPending ; rigPending task-20261106T000000Z-rig keeper-rig-one important
-## The marks that pass out of hours are bound by time and not by importance: urgent and emergency pass, important does not (AgentsToolsScheduleWorkDuty, dutyOwners).
+## The marks that pass out of hours are bound by time and not by importance: urgent and emergency pass, important does not (AgentsToolsDispatcherScheduleWorkDuty, dutyOwners).
 rigAssert "out of hours a member does not start for a pending task it owns that carries an important mark" "$( rigRun )" "magic-coordinator "
 rigNoPending ; rigPending task-20261106T000001Z-rig keeper-rig-two emergency
 rigAssert "and for one that carries an emergency mark" "$( rigRun )" "magic-coordinator keeper-rig-two "
@@ -183,7 +183,7 @@ rm -f "$rigTmp/duty"
 echo "-- 9. a workspace that keeps no team data --"
 rigModeWord=just-agents ; rigInWorktime ; rigNoPending
 rigAssert "in worktime a workspace that keeps no team data starts nothing" "$( rigRun )" ""
-## The refusal is said once a pass (AgentsToolsScheduleStartsAllowed), and rigRun runs three passes, so the count is the three.
+## The refusal is said once a pass (AgentsToolsDispatcherScheduleStartsAllowed), and rigRun runs three passes, so the count is the three.
 rigAssert "and says why, once a pass" \
 	"$( grep -c -F 'schedule: nothing is started this pass' "$rigTmp/reasons" 2> /dev/null )" "3"
 rigAssert "and the reason names the cause, which is the missing team data" \

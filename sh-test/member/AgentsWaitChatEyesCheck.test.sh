@@ -15,7 +15,7 @@ set -u
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigTest="$rigOrigin/myx/myx.distro-agents/sh-test"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" ] || rigRefuse "the chat include is not at the origin"
+[ -f "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" ] || rigRefuse "the chat include is not at the origin"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitChatEyesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -56,7 +56,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigChat(){ ## from, ts, the body -- one block, written by the tooling's own append
 	printf '%s\n' "$3" | ( cd "$rigWs" && env MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_SPAWN_SESSION_ID="$rigSession" \
-		bash -c 'set -- __definitions__ ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" ; AgentsToolsSessionChatAppend "$MDAT_SPAWN_SESSION_ID" "$1" magic-developer "$2" '"$rigThread"' console' "$rigSession" "$3" "$2" ) > /dev/null 2>&1
+		bash -c 'set -- __definitions__ ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" ; AgentsToolsSessionChatAppend "$MDAT_SPAWN_SESSION_ID" "$1" magic-developer "$2" '"$rigThread"' console' "$rigSession" "$3" "$2" ) > /dev/null 2>&1
 }
 ## The tooling's own writer takes its words as arguments in a fixed order, so it is called through a small shim.
 rigAppend(){ ## from, ts, the body
@@ -66,7 +66,7 @@ rigAppend(){ ## from, ts, the body
 cat > "$rigTmp/append.sh" <<'EOF'
 #!/usr/bin/env bash
 set -u
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 AgentsToolsSessionChatAppend "$MDAT_SPAWN_SESSION_ID" "$1" magic-developer "$2" "$RIG_THREAD" console < "$RIG_BODY_FILE"
 EOF
 chmod +x "$rigTmp/append.sh"
@@ -74,7 +74,7 @@ export RIG_THREAD="$rigThread" RIG_BODY_FILE="$rigTmp/body"
 cat > "$rigTmp/floor.sh" <<'EOF'
 #!/usr/bin/env bash
 set -u
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 AgentsToolsSessionChatFloor "$1" magic-developer > /dev/null 2>&1
 printf 'blocks=[%s] eyes=[%s]\n' "${agentsSessionChatBlocks:-}" "${agentsSessionChatEyes:-}"
 EOF
@@ -107,13 +107,13 @@ rigAppend human-owner "1793819903.000901" "RIG-EYES-PROBE"
 cat > "$rigTmp/probe.sh" <<'EOF'
 #!/usr/bin/env bash
 set -u
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" > /dev/null 2>&1
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include" > /dev/null 2>&1
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.include" > /dev/null 2>&1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include" > /dev/null 2>&1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include" > /dev/null 2>&1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitChat.decl.include" > /dev/null 2>&1
 probeOut="$1" probeSession="$2"
 set --
 agentsWaitCovered=""
-AgentsWaitProbeChat magic-developer "$probeSession" "" "$probeOut" "" false ""
+AgentsToolsMemberWaitChat magic-developer "$probeSession" "" "$probeOut" "" false ""
 EOF
 ( cd "$rigWs" && env -u MDAT_SESSION_THREAD MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_THREAD="$rigThread" \
 	bash "$rigTmp/probe.sh" "$rigTmp/now.$rigSession" "$rigSession" ) > "$rigTmp/probe.log" 2>&1 ; echo "probe rc=$?" >> "$rigTmp/probe.log"

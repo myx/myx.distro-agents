@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on the two bounds of a schedule start that S12.12's first live pass showed were missing:
-##   1. A START THAT FAILED IS HELD, not retried at the next pass. `AgentsToolsScheduleSpawn` leaves `<key>.hold` when a start ends with a failure,
+##   1. A START THAT FAILED IS HELD, not retried at the next pass. `AgentsToolsDispatcherScheduleSpawn` leaves `<key>.hold` when a start ends with a failure,
 ##      and the guard reads it: a pass inside the ten minutes starts nothing, and one after them tries again. A start that succeeded leaves no hold,
-##      so a duty that ended is restarted on its own rule (AgentsToolsScheduleDutyRestartDue).
+##      so a duty that ended is restarted on its own rule (AgentsToolsDispatcherScheduleDutyRestartDue).
 ##   2. A KEPT SESSION ID WITH NO REGISTRY ROW STARTS A FRESH SESSION, in the same attempt. Where the spawner refuses the join, the duty's start is
 ##      made again with no `--join-session`, and the new id is kept for the next start.
 ##   3. A PENDING ITEM'S START NAMES THE ITEM TO THE SPAWNER (MDAT_SPAWN_START_ITEM), so the run it starts is given that item whole; no other start does.
@@ -15,7 +15,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the Dispatcher include is not in the package"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the Dispatcher include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleStartHoldCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -50,10 +50,10 @@ export PATH="$rigTmp/bin:$PATH"
 cd "$rigWs" || exit 1
 ## The include is sourced with one harmless positional word: the tooling's own context reader reads $1, and must not be handed the check's arguments.
 set -- check
-. "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" || rigRefuse "the Dispatcher include would not load"
+. "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" || rigRefuse "the Dispatcher include would not load"
 ## A start is made apart, and its markers say when it ended: the call waits for them here, as the next pass would meet them.
 rigStart(){ ## the key, then the arguments
-	AgentsToolsScheduleSpawn "$@" > /dev/null 2>&1 || return 1
+	AgentsToolsDispatcherScheduleSpawn "$@" > /dev/null 2>&1 || return 1
 	local waited=300
 	while [ -n "$( ls "$rigWs/.local/agents/schedule/starting" 2> /dev/null | LC_ALL=C grep -v -e '\.rc$' -e '\.out$' )" ] && [ "$waited" -gt 0 ] ; do
 		sleep 0.1 ; waited=$(( waited - 1 ))
@@ -72,14 +72,14 @@ rigAssert "a start that failed leaves a hold for its key" "$( [ -e "$rigWs/.loca
 : > "$rigTmp/calls"
 rigStart hold-key --routine magic-team.work-duty.routine.md hold-member
 rigAssert "and a pass minutes later starts that key no more" "$( rigCalls 'hold-member' )" "0"
-## A SWEEP THAT REMOVED THE HOLD LEFT THE COUNT, so the key's next start meets a count and no hold (AgentsToolsScheduleStaleHoldsSweep).
+## A SWEEP THAT REMOVED THE HOLD LEFT THE COUNT, so the key's next start meets a count and no hold (AgentsToolsDispatcherScheduleStaleHoldsSweep).
 rm -f "$rigWs/.local/agents/schedule/starting/"*
 printf '2\n' > "$rigWs/.local/agents/schedule/starting/swept-key.fails"
 : > "$rigTmp/calls"
 printf '%s\n' 'SESSION_ID=swept-one' > "$rigTmp/answer" ; printf '0\n' > "$rigTmp/rc"
 rigStart swept-key --routine magic-team.work-duty.routine.md swept-member
 rigAssert "a start that succeeded is made, and clears the count its sweep left behind" \
-	"$( rigCalls 'swept-member' ):$( [ -e "$rigWs/.local/agents/schedule/starting/swept-key.fails" ] && printf kept || printf gone ):$( AgentsToolsScheduleStartHeld swept-key && printf held || printf free )" "1:gone:free"
+	"$( rigCalls 'swept-member' ):$( [ -e "$rigWs/.local/agents/schedule/starting/swept-key.fails" ] && printf kept || printf gone ):$( AgentsToolsDispatcherScheduleStartHeld swept-key && printf held || printf free )" "1:gone:free"
 
 echo "-- 2. a refused join starts a fresh session, in the same attempt --"
 : > "$rigTmp/calls"
@@ -108,13 +108,13 @@ printf '3\n' > "$rigWs/.local/agents/schedule/starting/escalated-key.fails"
 sleep 1
 printf "1 Sat_Nov_21_00:00:00_2026\n" > "$rigWs/.local/agents/schedule-thread/thread.lock"
 rigAssert "a thread newer than the hold probes the key: not held, the count cleared" \
-	"$( AgentsToolsScheduleStartHeld escalated-key ; printf '%s' "$?" ):$( [ -e "$rigWs/.local/agents/schedule/starting/escalated-key.fails" ] && echo kept || echo gone )" "1:gone"
+	"$( AgentsToolsDispatcherScheduleStartHeld escalated-key ; printf '%s' "$?" ):$( [ -e "$rigWs/.local/agents/schedule/starting/escalated-key.fails" ] && echo kept || echo gone )" "1:gone"
 printf "1 Sat_Nov_21_00:00:00_2026\n" > "$rigWs/.local/agents/schedule-thread/thread.lock"
 sleep 1
 : > "$rigWs/.local/agents/schedule/starting/escalated-key.escalated"
 printf '3\n' > "$rigWs/.local/agents/schedule/starting/escalated-key.fails"
 rigAssert "CONTROL: a hold newer than the thread stands" \
-	"$( AgentsToolsScheduleStartHeld escalated-key ; printf '%s' "$?" ):$( [ -e "$rigWs/.local/agents/schedule/starting/escalated-key.escalated" ] && echo kept || echo gone )" "0:kept"
+	"$( AgentsToolsDispatcherScheduleStartHeld escalated-key ; printf '%s' "$?" ):$( [ -e "$rigWs/.local/agents/schedule/starting/escalated-key.escalated" ] && echo kept || echo gone )" "0:kept"
 
 echo "-- 4. a pending item's start names the item to the spawner, and no other start does --"
 : > "$rigTmp/startitems"

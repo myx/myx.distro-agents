@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on one member's rows of the grants index (AgentsToolsGrantsMemberRows, sh-lib/grants/AgentsTools.Grants.include),
+## Behavioural check on one member's rows of the grants index (AgentsToolsGrantsMemberRows, sh-lib/grants/AgentsTools.Grants.decl.include),
 ## read on every grant read of a call outside the roots. The index writer keeps a slice a member (`grants.index.by-member/<member>`), and
 ## the rows are read from it while the index has not moved since it was cut, as AgentsToolsGrantsSessionCheck reads it. Held:
 ##   1. THE INSTRUMENT. A reader shim records the file it is handed: the whole index is seen when the rows are read from it.
@@ -87,7 +87,7 @@ rigAssert "the rows are the member's rows of the index" "$rigGot" "$rigWantBeta"
 echo "-- 5. the writer cuts the rows for every member into their own slice --"
 rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/agents/members" || rigRefuse "the rig workspace could not be made"
-AgentsToolsSkillsetRootInto(){ printf -v "$1" '%s' "${2%/}/.local/agents/members" ; }
+AgentsToolsMemberWorkspaceRoot(){ printf -v "$1" '%s' "${2%/}/.local/agents/members" ; }
 AgentsToolsGrantsIndexText(){ printf '# rig grants index\n' ; cat "$rigIndex" ; printf 'end\n' ; }
 AgentsToolsGrantsIndexWrite "$rigWs" || rigRefuse "the index writer failed in the rig"
 rigAssert "the slice of every member holds the rows for every member, in the index's order" "$( cat "$rigWs/.local/agents/grants.index.by-member/.all" 2> /dev/null )" "$( awk -F'\t' '$1 == "*"' "$rigIndex" )"

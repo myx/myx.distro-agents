@@ -48,7 +48,7 @@ echo "-- 1. Claude Code: SessionStart, matcher compact --"
 rigRun serve -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "the pointer names the team's armed file and the member's own, and says it was compacted" \
 	"$( grep -c -F 'magic-team.armed.md' "$rigTmp/hook.out" ):$( grep -c -F 'rig-member.armed.md' "$rigTmp/hook.out" ):$( grep -c -F 'rules are gone' "$rigTmp/hook.out" ):$rigRc" "1:1:1:0"
-rigPolicy="$( . "$rigHere/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyHookRecords )"
+rigPolicy="$( . "$rigHere/client/AgentsTools.ClientToolPolicy.decl.include" ; AgentsToolsClientToolPolicyHookRecords )"
 rigAssert "the client tool policy wires it as a native SessionStart hook with the matcher compact" \
 	"$( printf '%s\n' "$rigPolicy" | awk -F '\t' '$1 == "SessionStart" && $2 == "native" && $4 == "compact" && $5 == "floor-after-compact.sh" && $6 == "serve"' | wc -l | tr -d ' ' )" "1"
 
@@ -71,8 +71,8 @@ rigAssert "with two open items: the note says to continue the CheckList, with th
 echo "-- 3. Grok Build: PostCompact marks, the next PreToolUse answers once --"
 ## A workspace the tooling installed into holds the session concern's parts file, which is where a launch that sets no folder value
 ## reads one: this check takes the package's own.
-rigParts="$rigWs/.local/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.include"
-mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.include" "$rigParts"
+rigParts="$rigWs/.local/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.decl.include"
+mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.decl.include" "$rigParts"
 rigRun grok -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
 rigAssert "without a mark the PreToolUse hook answers nothing" "$( wc -c < "$rigTmp/hook.out" | tr -d ' ' ):$rigRc" "0:0"
 rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDLT_ORIGIN="$MDLT_ORIGIN"
@@ -107,7 +107,7 @@ rm -f "$rigMarker"
 rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDAT_SESSION_FOLDER=""
 rigAssert "no folder value and no parts file installed: nothing is written, one line on stderr, and exit 0" \
 	"$( [ -f "$rigMarker" ] && printf written || printf none )|$( grep -c 'no session folder' "$rigTmp/hook.err" ):$rigRc" "none|1:0"
-mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.include" "$rigParts"
+mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.decl.include" "$rigParts"
 rigRun mark -- MDAT_SPAWN_AGENT=rig-member MDAT_SPAWN_SESSION_ID="$rigId" MDAT_SESSION_FOLDER=""
 rigAssert "no folder value, and the parts file is installed: the folder comes from the concern's own file" \
 	"$( [ -f "$rigMarker" ] && printf written || printf none ):$rigRc" "written:0"

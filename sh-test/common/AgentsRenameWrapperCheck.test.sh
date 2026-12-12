@@ -25,7 +25,7 @@ rigRenames="$( cd "$rigPkg" && find sh-lib sh-scripts -type f \( -name '*.includ
 rigAssert "functions whose body only passes \"\$@\" on" "$rigRenames" ""
 
 echo "-- 2. the chat writes are defined once --"
-rigChat="$rigPkg/sh-lib/session/AgentsTools.SessionChat.include"
+rigChat="$rigPkg/sh-lib/session/AgentsTools.SessionChat.decl.include"
 rigAssert "definitions of the stamp, pointer set and pointer unset, and of a Direct twin" \
 	"$( for rigName in AgentsToolsSessionChatStamp AgentsToolsSessionChatPointerSet AgentsToolsSessionChatPointerUnset ; do printf '%s:%s ' "$( LC_ALL=C grep -cE "^${rigName}\\(\\)" "$rigChat" )" "$( LC_ALL=C grep -rlE "${rigName}Direct" "$rigPkg/sh-lib" "$rigPkg/sh-scripts" | wc -l | tr -d ' ' )" ; done )" "1:0 1:0 1:0 "
 

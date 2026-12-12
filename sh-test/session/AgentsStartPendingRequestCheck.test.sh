@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the REQUEST THREAD of `AgentsToolsScheduleStartPending` (AgentsTools.DispatcherSchedule.include), run rather than read: the start of an
+## Behavioural check on the REQUEST THREAD of `AgentsToolsDispatcherScheduleStartPending` (AgentsTools.DispatcherSchedule.decl.include), run rather than read: the start of an
 ## approved item of board-pending passes the thread of the Slack message the item traces to, and says so where it cannot. The spawner, the pace and the items
 ## tool are stubs, so what is measured is the spawner's own argument list. Every row is an assertion. Held:
 ##   1. An item whose `communication-channel-id` is `slack:<channel>:<ts>` is started with `--conversation <channel>:<ts>` before its members.
@@ -12,7 +12,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsStartPendingRequestCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -36,7 +36,7 @@ rigOrigin="$rigTmp/origin"
 mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-scripts"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-.local" "$rigOrigin/myx/myx.distro-.local" || rigRefuse "the origin's local package is not there"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-agents/sh-lib" "$rigOrigin/myx/myx.distro-agents/sh-lib" || rigRefuse "the origin's sh-lib is not there"
-cat > "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" <<'RIGITEMS'
+cat > "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.exec.include" <<'RIGITEMS'
 printf '%s\n' "$*" >> "${RIG_ITEMS_LOG:?}"
 [ -z "${RIG_ITEMS_FAIL:-}" ] || { echo "⛔ ERROR: the move was refused" >&2 ; return 1 ; }
 return 0
@@ -44,26 +44,26 @@ RIGITEMS
 export RIG_ITEMS_LOG="$rigItemsLog"
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check
 set +u
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.include"
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.include"
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/board/AgentsTools.BoardItemHandler.include" > /dev/null 2>&1
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.decl.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/board/AgentsTools.BoardItemHandler.decl.include" > /dev/null 2>&1
 set -u
-type AgentsToolsScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsScheduleStartPending is not defined by sourcing the schedule's functions"
+type AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsDispatcherScheduleStartPending is not defined by sourcing the schedule's functions"
 export MDLT_ORIGIN="$rigOrigin"
 
 rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes
-AgentsToolsScheduleCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: %s\n' "$rigWorktime" "$rigEmergency" ; }
+AgentsToolsScheduleFlagsCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: %s\n' "$rigWorktime" "$rigEmergency" ; }
 AgentsToolsBoardItemHandler(){ printf 'routine\tmagic-team.verify.routine.md\tstub\n' ; }
-AgentsToolsScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
-AgentsToolsSchedulePaceText(){
+AgentsToolsDispatcherScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
+AgentsToolsScheduleFlagsPaceText(){
 	local paceLimit="${MDAT_TOOL_PACE_MS:-7000}"
 	if [ "$rigMedian" -lt "$paceLimit" ] ; then printf 'pace: %s of 300 calls in 30 minutes -- under %s, a duty start is allowed\n' "$rigMedian" "$paceLimit"
 	else printf 'pace: %s of 300 calls in 30 minutes -- over %s, a duty start is held\n' "$rigMedian" "$paceLimit" ; fi
 }
-AgentsToolsScheduleWorkDutyRecord(){ case " $rigDutyMembers " in *" $1 "*) printf 'record\n' ; return 0 ;; esac ; return 1 ; }
-AgentsToolsScheduleMemberRuns(){ case " $rigRunMembers " in *" $1 "*) return 0 ;; esac ; return 1 ; }
-AgentsToolsScheduleOverrideLeft(){ [ "$1" = MDAT_SCHEDULE_EMERGENCY ] && [ "$rigEmergency" = yes ] && printf 'on\n' ; return 0 ; }
+AgentsToolsDispatcherScheduleWorkDutyRecord(){ case " $rigDutyMembers " in *" $1 "*) printf 'record\n' ; return 0 ;; esac ; return 1 ; }
+AgentsToolsDispatcherScheduleMemberRuns(){ case " $rigRunMembers " in *" $1 "*) return 0 ;; esac ; return 1 ; }
+AgentsToolsScheduleMemberFlagsOverrideLeft(){ [ "$1" = MDAT_SCHEDULE_EMERGENCY ] && [ "$rigEmergency" = yes ] && printf 'on\n' ; return 0 ; }
 
 rigItem(){ ## file name, then header lines -- one board item, written by the board's own writer
 	local itemName="$1"
@@ -71,7 +71,7 @@ rigItem(){ ## file name, then header lines -- one board item, written by the boa
 	{ printf '%s\n' '---' ; printf '%s\n' "$@" ; printf '%s\n' '---' '' '# an item' ; } | rigOwnerBoardPut pending "$itemName"
 }
 rigReset(){ rm -f "$rigPending"/*.md "$rigSpawnLog" "$rigItemsLog" ; rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes ; unset RIG_ITEMS_FAIL ; }
-rigRunPass(){ rigOut="$( AgentsToolsScheduleStartPending 2>&1 )" ; }
+rigRunPass(){ rigOut="$( AgentsToolsDispatcherScheduleStartPending 2>&1 )" ; }
 rigSpawnLine(){ [ -f "$rigSpawnLog" ] && head -1 "$rigSpawnLog" || printf 'none' ; }
 rigSaid(){ ## text -- how many lines of the pass held it
 	printf '%s\n' "$rigOut" | grep -c -F -- "$1" || :

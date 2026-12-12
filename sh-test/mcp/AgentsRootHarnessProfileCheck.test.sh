@@ -72,7 +72,7 @@ echo "-- 3. the workspace rule of a spawn, with the places API stood in: the tea
 ## does not resolve is refused whoever calls. No session kind is special-cased.
 (
 	export MMDAPP="$rigTmp/root"
-	. "$rigHere/spawn/AgentsTools.CoordinatorSpawn.include" 2> /dev/null || { echo "no-include" ; exit 0 ; }
+	. "$rigHere/spawn/AgentsTools.CoordinatorSpawn.decl.include" 2> /dev/null || { echo "no-include" ; exit 0 ; }
 	LocalToolsPlacesResolve(){ case "$2" in rig-known) printf '%s' "$rigTmp/root" ;; *) return 1 ;; esac ; }
 	rigGate(){ ## implied (yes|no), arguments... -- taken or refused
 		if [ "$1" = yes ] ; then export MDAT_MMDAPP_IMPLIED=1 ; else unset MDAT_MMDAPP_IMPLIED ; fi
@@ -85,12 +85,12 @@ echo "-- 3. the workspace rule of a spawn, with the places API stood in: the tea
 		"$( rigGate no --select-workspace rig-unknown --routine-default )"
 ) > "$rigTmp/place" 2>&1
 rigAssert "no MMDAPP and no workspace is refused; a set MMDAPP needs none; a resolved name and a directory are taken; a missing directory and an unresolved name are refused" "$( cat "$rigTmp/place" )" "none-implied=refused|none-set=taken|known=taken|path=taken|nodir=refused|unknown-set=refused"
-rigAssert "the refusal names the way to list the places" "$( ( export MMDAPP="$rigTmp/root" MDAT_MMDAPP_IMPLIED=1 ; . "$rigHere/spawn/AgentsTools.CoordinatorSpawn.include" ; AgentsToolsCoordinatorSpawnGate --spawn-run --routine-default 2>&1 ) | grep -c -- '--manager-place-list' )" "1"
+rigAssert "the refusal names the way to list the places" "$( ( export MMDAPP="$rigTmp/root" MDAT_MMDAPP_IMPLIED=1 ; . "$rigHere/spawn/AgentsTools.CoordinatorSpawn.decl.include" ; AgentsToolsCoordinatorSpawnGate --spawn-run --routine-default 2>&1 ) | grep -c -- '--manager-place-list' )" "1"
 
 echo "-- 3b. the two forms of the one spawn, and who may use it --"
 (
 	export MMDAPP="$rigTmp/root"
-	. "$rigHere/spawn/AgentsTools.CoordinatorSpawn.include" 2> /dev/null || { echo "no-include" ; exit 0 ; }
+	. "$rigHere/spawn/AgentsTools.CoordinatorSpawn.decl.include" 2> /dev/null || { echo "no-include" ; exit 0 ; }
 	printf 'routine=%s|default=%s|member=%s|none=%s|option=%s\n' \
 		"$( AgentsToolsCoordinatorSpawnForm --spawn-run --routine magic-team.discuss )" "$( AgentsToolsCoordinatorSpawnForm --spawn-run --routine-default )" \
 		"$( AgentsToolsCoordinatorSpawnForm --spawn-run keeper-x --description d )" "$( AgentsToolsCoordinatorSpawnForm --spawn-run || printf none )" "$( AgentsToolsCoordinatorSpawnForm --spawn-run --foo || printf none )"
@@ -98,7 +98,7 @@ echo "-- 3b. the two forms of the one spawn, and who may use it --"
 rigAssert "a routine first starts a coworking session, a member name first starts that member with a prompt, anything else is neither" "$( cat "$rigTmp/forms" )" "routine=session|default=session|member=prompt|none=none|option=none"
 (
 	export MMDAPP="$rigTmp/root"
-	. "$rigHere/spawn/AgentsTools.CoordinatorSpawn.include" 2> /dev/null || { echo "no-include" ; exit 0 ; }
+	. "$rigHere/spawn/AgentsTools.CoordinatorSpawn.decl.include" 2> /dev/null || { echo "no-include" ; exit 0 ; }
 	AgentsToolsPermissionHolds(){ [ "$1" = magic-coordinator ] && printf 'standing' ; }
 	printf 'console=%s|coordinator=%s|developer=%s\n' \
 		"$( unset MDAT_SPAWN_AGENT ; AgentsToolsCoordinatorSpawnAllowed --spawn-run > /dev/null 2>&1 && printf allowed || printf refused )" \
@@ -107,7 +107,7 @@ rigAssert "a routine first starts a coworking session, a member name first start
 	MDAT_SPAWN_AGENT=magic-developer AgentsToolsCoordinatorSpawnAllowed --spawn-run 2>&1 | grep -c -F 'RequestPermission'
 ) > "$rigTmp/allowed" 2>&1
 rigAssert "the console and the coordinator (a standing row) may; a member with no allow-tool row is refused, with the way to ask" "$( LC_ALL=C tr '\n' ' ' < "$rigTmp/allowed" )" "console=allowed|coordinator=allowed|developer=refused 1 "
-rigAssert "the Agent tool is kept as a stub that makes the same spawn and says where it went" "$( grep -c -F 'MOVED: Agent is replaced by AgentDispatcherTools operation=--spawn-run' "$rigHere/harness/AgentsHarnessRun.include" )" "1"
+rigAssert "the Agent tool is kept as a stub that makes the same spawn and says where it went" "$( grep -c -F 'MOVED: Agent is replaced by AgentDispatcherTools operation=--spawn-run' "$rigHere/harness/AgentsHarnessRun.decl.include" )" "1"
 rigAssert "the coordinator's standing row is declared in the package" "$( grep -c -F 'allow-tool:magic-coordinator:AgentDispatcherTools' "$rigHere/../project.inf" )" "1"
 rigDeclared="$( LC_ALL=C grep -o -e 'magic-team:permissions:workspace:\*:deny-[a-z]*:magic-coordinator:[A-Za-z*]*' "$rigHere/../project.inf" | sed 's/.*workspace:\*://' | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the coordinator's deny rows are declared in the package: no shell, no disk but its sandbox" "$rigDeclared" "deny-read:magic-coordinator:** deny-write:magic-coordinator:** deny-tool:magic-coordinator:Bash deny-tool:magic-coordinator:execute deny-tool:magic-coordinator:WorkspaceContextExecute "
@@ -126,7 +126,7 @@ echo "-- 7. the profile is the routine's rows, and no served tool escapes it --"
 rigRoutineFile="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-coordinator/magic-coordinator.root-harness.routine.md"
 rigRows="$( sed -n 's/^access-control: //p' "$rigRoutineFile" | head -1 )"
 rigServed="$( LC_ALL=C grep -o '"function":{"name":"[A-Za-z]*"' "$rigHere/harness/AgentsHarnessTools.json" | sed 's/.*"name":"//; s/"//' ) execute"
-rigSecondary="$( ( . "$rigHere/harness/AgentsContext.FrontTable.include" ; printf '%s' "$agentsFrontSecondary" ) | LC_ALL=C tr '\n' ' ' )"
+rigSecondary="$( ( . "$rigHere/harness/AgentsContext.FrontTable.decl.include" ; printf '%s' "$agentsFrontSecondary" ) | LC_ALL=C tr '\n' ' ' )"
 rigFloor="$( sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' "$rigHere/../project.inf" | LC_ALL=C tr '\n' ' ' )"
 rigEscaped=""
 for rigTool7 in $rigServed $rigSecondary ; do

@@ -6,7 +6,7 @@
 ## session channel's: --get-session-channel-id, --post-session-channel, --get-session-thread, --wait-session-channel and --get-dispatch-text; and the standing directives, --standing-directives, --directive-set and --directive-end. A tool of its own: its session operations are
 ## locked to the session of the call, and none of them is a name that belongs to another tool.
 ##
-## From DistroAgentsTools.fn.sh: --append-transcript, --settle-pending-reply, --wait-for-input (sh-lib/harness/AgentsContext.FrontTable.include).
+## From DistroAgentsTools.fn.sh: --append-transcript, --settle-pending-reply, --wait-for-input (sh-lib/harness/AgentsContext.FrontTable.decl.include).
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -46,31 +46,31 @@ DistroAgentsSessionTools(){
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 }
 
-## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.exec.include.
 DistroAgentsSessionMoved(){
 	local MDSC_CMD='DistroAgentsSession' frontDone="" frontRc=0
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
 		--append-transcript)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include"
 			return $?
 		;;
 
 		--settle-pending-reply)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberPendingReply.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberPendingReply.exec.include"
 			return $?
 		;;
 
 		--dismiss-owed-reply)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OpDismissOwedReply.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OpDismissOwedReply.exec.include"
 			return $?
 		;;
 
 		--wait-for-input)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.exec.include"
 			return $?
 		;;
 
@@ -92,14 +92,14 @@ DistroAgentsSessionMoved(){
 DistroAgentsSession(){
 	local MDSC_CMD='DistroAgentsSession'
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 	fi
 	## F1.4: a name that came here from DistroAgentsTools.fn.sh runs its operation in the function below.
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	if AgentsToolsFrontKnows DistroAgentsSession "$@" ; then
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	if AgentsContextFrontTable DistroAgentsSession "$@" ; then
 		DistroAgentsSessionMoved "$@"
 		return $?
 	fi
@@ -107,23 +107,23 @@ DistroAgentsSession(){
 	## starts from), --help-syntax the syntax line of every operation of this file, --help the manual.
 	case "${1:-}" in
 		''|--help|--help-syntax)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsSession.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsSession.exec.include"
 			return $?
 		;;
 	esac
 	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
-	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
+	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)
 			local commonRc=0
-			type AgentsToolsCommonRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-			AgentsToolsCommonRun DistroAgentsSession DistroAgentsSession.fn.sh "$@" || commonRc=$?
+			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+			AgentsToolsCommonOptionsCommonRun DistroAgentsSession DistroAgentsSession.fn.sh "$@" || commonRc=$?
 			return "$commonRc"
 		;;
 	esac
-	## The skillset root, as every operation of the tooling settles it (AgentsContext.UseAgentsTools.include).
-	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
-	AgentsToolsSkillsetRootInto MDAT_SKILLSET_ROOT "${MMDAPP:-}"
+	## The skillset root, as every operation of the tooling settles it (AgentsContext.UseAgentsTools.exec.include).
+	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
+	AgentsToolsMemberWorkspaceRoot MDAT_SKILLSET_ROOT "${MMDAPP:-}"
 	export MDAT_SKILLSET_ROOT
 	case "$1" in
 
@@ -132,7 +132,7 @@ DistroAgentsSession(){
 		## Closure steps in the order the kind sets. The selector is a routine's file name or part
 		## of one, exactly one file, as --routine takes it.
 		--get-routine-text)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.OpGetRoutineText.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.OpGetRoutineText.exec.include"
 			return $?
 		;;
 
@@ -140,14 +140,14 @@ DistroAgentsSession(){
 		## Notes, the Opening and Closure steps of `magic-team.inline.routine` in place of its session kind's, and the result of the
 		## routine's own input scan, run now through the spawner's runner and presented as the spawner presents it.
 		--routine-run-inline)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.OpRoutineRunInline.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.OpRoutineRunInline.exec.include"
 			return $?
 		;;
 
 		## The thread of the session, <channel>:<ts>, the one the session-current alias names.
 		--get-session-channel-id)
 			shift
-			type AgentsToolsThisSessionChannelId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionChannelId "$@"
 			return $?
 		;;
@@ -156,7 +156,7 @@ DistroAgentsSession(){
 		--post-session-channel)
 			shift
 			DistroAgentsSessionTools
-			type AgentsToolsThisSessionPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionPost "$@"
 			return $?
 		;;
@@ -165,7 +165,7 @@ DistroAgentsSession(){
 		--post-tier-message)
 			shift
 			DistroAgentsSessionTools
-			type AgentsToolsThisSessionTierPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionTierPost "$@"
 			return $?
 		;;
@@ -173,7 +173,7 @@ DistroAgentsSession(){
 		## The session thread read from the session chat file, all of it or with --own the caller's own traffic. No network call.
 		--get-session-thread)
 			shift
-			type AgentsToolsThisSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionThread "$@"
 			return $?
 		;;
@@ -182,7 +182,7 @@ DistroAgentsSession(){
 		--wait-session-channel)
 			shift
 			DistroAgentsSessionTools
-			type AgentsToolsThisSessionWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionWait "$@"
 			return $?
 		;;
@@ -190,7 +190,7 @@ DistroAgentsSession(){
 		## The dispatch of the session from the sandbox's input/: dispatch.md, the board item's copy and input-scan.md, mixed.
 		--get-dispatch-text)
 			shift
-			type AgentsToolsThisSessionDispatchText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionDispatchText "$@"
 			return $?
 		;;
@@ -203,7 +203,7 @@ DistroAgentsSession(){
 		## changes the frames of this session's record and appends one line of its own; its result
 		## names the frame's steps and the step the run starts at.
 		--routine-stack)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.OpRoutineStack.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.OpRoutineStack.exec.include"
 			return $?
 		;;
 
@@ -224,7 +224,7 @@ DistroAgentsSession(){
 		--state-line)
 			shift
 			DistroAgentsSessionTools
-			type AgentsToolsThisSessionStateLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionStateLine "$@"
 			return $?
 		;;
@@ -235,7 +235,7 @@ DistroAgentsSession(){
 		--executor-checkpoint-push|--executor-checkpoint-rewind|--executor-checkpoint-exit)
 			local checkpointOp="${1#--executor-checkpoint-}"
 			shift
-			type AgentsToolsThisSessionCheckpoint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionCheckpoint "$checkpointOp" "$@"
 			return $?
 		;;
@@ -245,7 +245,7 @@ DistroAgentsSession(){
 		## participants, nothing is waited on and nothing returned: a notice says so, and Wait is the way to wait there.
 		--idle-wait)
 			shift
-			type AgentsToolsThisSessionIdleWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionIdleWait "$@"
 			return $?
 		;;
@@ -253,7 +253,7 @@ DistroAgentsSession(){
 		## The explicit timed removal of the run's delivery floor: <seconds>, after which the session channel is read from the start again.
 		--session-floor-remove)
 			shift
-			type AgentsToolsThisSessionFloorRemove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionFloorRemove "$@"
 			return $?
 		;;
@@ -262,15 +262,15 @@ DistroAgentsSession(){
 		## DistroAgentsSessionMoved keeps both names as its stubs.
 
 		## The standing directives in force, and an order of the human-owner entered or taken out, magic-coordinator's
-		## (AgentsTools.CoordinatorSurface.include). AgentDispatcherTools.fn.sh keeps the three names as stubs of these.
+		## (AgentsTools.CoordinatorSurface.decl.include). AgentDispatcherTools.fn.sh keeps the three names as stubs of these.
 		--standing-directives|--directive-set|--directive-end)
 			DistroAgentsSessionTools
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-			type AgentsToolsSurfaceStanding > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorSurface.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+			type AgentsToolsCoordinatorSurface > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorSurface.decl.include"
 			case "$1" in
-				--standing-directives) AgentsToolsSurfaceCaller "$1" read || { set +e ; return 1 ; } ; AgentsToolsSurfaceStanding "$@" ;;
-				--directive-set) AgentsToolsSurfaceDirectiveSet "$@" ;;
-				--directive-end) AgentsToolsSurfaceDirectiveEnd "$@" ;;
+				--standing-directives) AgentsToolsCoordinatorSurfaceCaller "$1" read || { set +e ; return 1 ; } ; AgentsToolsCoordinatorSurfaceStanding "$@" ;;
+				--directive-set) AgentsToolsCoordinatorSurfaceDirectiveSet "$@" ;;
+				--directive-end) AgentsToolsCoordinatorSurfaceDirectiveEnd "$@" ;;
 			esac
 			return $?
 		;;
@@ -294,11 +294,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 		DistroAgentsSession "$@"
 	;;

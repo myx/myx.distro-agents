@@ -104,10 +104,10 @@ rigTemplate="${rigHere}/manager/AgentsConsoleShellScript.template.sh"
 rigAssert "a bare start names no member in the template, and any other start without one is still the coordinator's" \
 	"$( grep -c -F 'if [ "${MDAT_SPAWN_BARE:-}" = "true" ] ; then' "$rigTemplate" ) $( grep -c -F ': "${MDAT_SPAWN_AGENT:=magic-coordinator}"' "$rigTemplate" )" "2 1"
 rigAssert "ONE function starts the console for every spawn: no other line of the package launches it non-interactively (a member's spawn, its retry, both resumes), the proxy calls the function eight times (and loads it once), the harness resume twice, and this operation once" \
-	"$( LC_ALL=C grep -r -h -v '^[[:space:]]*#' --include='*.include' "$rigHere" | grep -c 'DistroAgentsConsole.sh" .*--non-interactive' ) $( grep -c 'AgentsToolsSpawnConsoleLaunch ' "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include" ) $( grep -c 'AgentsToolsSpawnConsoleLaunch ' "$rigHere/harness/AgentsTools.HarnessResume.include" ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawnAgent.include" | grep -c 'AgentsToolsSpawnConsoleLaunch --\?' )" "1 9 3 1"
+	"$( LC_ALL=C grep -r -h -v '^[[:space:]]*#' --include='*.include' "$rigHere" | grep -c 'DistroAgentsConsole.sh" .*--non-interactive' ) $( grep -c 'AgentsToolsSpawnConsoleLaunch ' "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" ) $( grep -c 'AgentsToolsSpawnConsoleLaunch ' "$rigHere/harness/AgentsTools.HarnessResume.decl.include" ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawnAgent.exec.include" | grep -c 'AgentsToolsSpawnConsoleLaunch --\?' )" "1 9 3 1"
 rigSyntax="--manager-spawn-agent [--cli-service <cli-name>] [--goal <text>] [--from-stdin|--from-file <path>]"
 rigAssert "the help pair holds the form, in the include and in the markdown, once each as a line and once as an entry" \
-	"$( grep -c -F -- "$rigSyntax" "$rigHere/help/Help.DistroAgentsTools.include" ) $( grep -c -F -- "$rigSyntax" "$rigHere/help/Help.DistroAgentsTools.help.md" )" "1 2"
+	"$( grep -c -F -- "$rigSyntax" "$rigHere/help/Help.DistroAgentsTools.exec.include" ) $( grep -c -F -- "$rigSyntax" "$rigHere/help/Help.DistroAgentsTools.help.md" )" "1 2"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SPAWN AGENT CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

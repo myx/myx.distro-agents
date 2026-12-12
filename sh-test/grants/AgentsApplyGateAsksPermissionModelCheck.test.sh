@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the apply tool's grant gate (DistroAgentsTestingApplyGrantRefused,
-## sh-lib/schedule/AgentsTools.ApplyTool.include): the gate asks the permission model's own question,
+## Behavioural check on the apply tool's grant gate (AgentsToolsApplyToolGrantRefused,
+## sh-lib/schedule/AgentsTools.ApplyTool.decl.include): the gate asks the permission model's own question,
 ## AgentsToolsPermissionHolds, as every other gate does. A write the model holds is a write the apply
 ## accepts, and a write the model refuses is refused here, with one REFUSAL-ID and a route that answers.
 ## Proved through the real tool, `--apply-tool plan`, with the model's own operation beside it:
@@ -130,7 +130,7 @@ printf 'scope: task\nitem: %s\nsession-id: %s\nparticipants: %s\nentry: Write:%s
 	"$rigTask" "$rigRunId" "$rigMember" "$rigWs" > "$rigWs/.local/agents/pending/set-ask-rig.set"
 rigCall "$rigTmp/set.out" "$rigMember" "$rigRunId" \
 	bash -c 'MDSC_CMD=rig ; . "$1" ; AgentsToolsPermissionSetApply "$2" human-owner' rig \
-	"$rigPackage/sh-lib/grants/AgentsTools.InternOpPermission.include" set-ask-rig
+	"$rigPackage/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" set-ask-rig
 [ "$( grep -c -E '^GRANT: set ' "$rigTmp/set.out" 2> /dev/null || : )" = 1 ] || { cat "$rigTmp/set.out" >&2 ; rigRefuse "the rig's task grant was not applied" ; }
 ## The floor's folder sits in the workspace's own temp, so its path is read from there.
 rigHoldsFloor(){ rigCall "$rigTmp/holds-floor.out" "$rigMember" "$rigRunId" \

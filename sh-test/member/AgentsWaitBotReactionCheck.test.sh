@@ -4,7 +4,7 @@
 ## Holds:
 ##   1. A REACTION THE TOOLING PLACES UNDER THE BOT IDENTITY PUTS THE BOT'S OWN ACCOUNT where the wait reads our accounts:
 ##      the real reaction operation, on a fake Slack that answers auth.test, writes slack/.user-id-magic-team.txt.
-##   2. THE WAIT'S OWN READ CARRIES IT: AgentsToolsWaitOursReactIds answers the accounts of that file and the mention cache.
+##   2. THE WAIT'S OWN READ CARRIES IT: AgentsToolsMemberWaitRepliesOursReactIds answers the accounts of that file and the mention cache.
 ##   3. THE ARRIVAL IS DROPPED: a rendering whose post holds the bot's eyes reads `-` on the reactions side, and nothing is
 ##      returned for it.
 ##   4. CONTROL, BOTH WAYS: a person's eyes on the same post is returned, so the read is proved to work.
@@ -16,7 +16,7 @@ set -u
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPkg="$rigOrigin/myx/myx.distro-agents"
 rigTool="$rigPkg/sh-scripts/DistroAgentsTools.fn.sh"
-rigReplies="$rigPkg/sh-lib/wait/AgentsTools.MemberWaitReplies.include"
+rigReplies="$rigPkg/sh-lib/wait/AgentsTools.MemberWaitReplies.decl.include"
 rigAwk="$rigPkg/sh-lib/wait/AgentsWaitOwnPostReplies.awk"
 rigDismiss="$rigPkg/sh-lib/questions/AgentsDismissalMatch.awk"
 rigRefuse(){
@@ -78,7 +78,7 @@ rigRun(){ ## the tool's words...
 rigOurs(){
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" \
 		MDAT_SKILLSET_ROOT="$rigTmp/skills" \
-		bash -c '. "$1" > /dev/null 2>&1 || exit 9 ; AgentsToolsWaitOursReactIds' rig "$rigReplies" ) 2> /dev/null
+		bash -c '. "$1" > /dev/null 2>&1 || exit 9 ; AgentsToolsMemberWaitRepliesOursReactIds' rig "$rigReplies" ) 2> /dev/null
 }
 ## One rendering of a thread whose root is the run's own post, holding the reactions named; the reactions side is printed.
 rigReactions(){ ## reactions annotation

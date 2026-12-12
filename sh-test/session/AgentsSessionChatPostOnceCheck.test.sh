@@ -14,7 +14,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/session/AgentsTools.SessionChat.include" ] || rigRefuse "the chat include is not at the origin this workspace resolves: $rigHere/session/AgentsTools.SessionChat.include"
+[ -f "$rigHere/session/AgentsTools.SessionChat.decl.include" ] || rigRefuse "the chat include is not at the origin this workspace resolves: $rigHere/session/AgentsTools.SessionChat.decl.include"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionChatPostOnceCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -24,7 +24,7 @@ export MDAT_SESSION_CHAT_WRITER=off
 rigDir="$MMDAPP/.local/agents/sessions/rig-post-once"
 mkdir -p "$MMDAPP/.local/.agents" "$MMDAPP/.local/temp" "$rigDir"
 unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SESSION_THREAD CLAUDE_CODE_SESSION_ID harnessSessionId MDAT_SPAWN_LAUNCH_MARKER
-. "$rigHere/session/AgentsTools.SessionChat.include"
+. "$rigHere/session/AgentsTools.SessionChat.decl.include"
 
 rigPassCount=0
 rigFailCount=0

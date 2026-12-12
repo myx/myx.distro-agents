@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on which thread a spawn's posts go to, run rather than read, against a scenario workspace built here. Held: a tracking thread is never a session thread (a session that starts alone, --session-thread:event-track, the main loop's pass, has its tracking thread and no session thread; the first member it brings in opens the session thread in magic-team, recorded as the session's, and later ones join it; a session whose record hands its tracking thread down as its session thread has its members put in a session thread in magic-team too); a member's handback (session-parent) goes to that session thread, never to event-track; a tracking box goes to the tracking thread only, the box of a run that ended with no handback being a reply in the session's tracking thread, and the member that brought the run in is told in the session thread by the run's end notice (AgentsToolsSpawnProxyEndNotice), a post of the tooling addressed to it whose text is from sh-lib/templates/tooling-note.post.format.md (`# Session`); a question the run left open is withdrawn at its end, so no box or message says it is open.
+## Behavioural check on which thread a spawn's posts go to, run rather than read, against a scenario workspace built here. Held: a tracking thread is never a session thread (a session that starts alone, --session-thread:event-track, the main loop's pass, has its tracking thread and no session thread; the first member it brings in opens the session thread in magic-team, recorded as the session's, and later ones join it; a session whose record hands its tracking thread down as its session thread has its members put in a session thread in magic-team too); a member's handback (session-parent) goes to that session thread, never to event-track; a tracking box goes to the tracking thread only, the box of a run that ended with no handback being a reply in the session's tracking thread, and the member that brought the run in is told in the session thread by the run's end notice (AgentsToolsSpawnProxyNoticesEndNotice), a post of the tooling addressed to it whose text is from sh-lib/templates/tooling-note.post.format.md (`# Session`); a question the run left open is withdrawn at its end, so no box or message says it is open.
 ## A fake console records the brief and its environment, and the fake curl answers in the conversation a post names. Offline by construction.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -7,7 +7,7 @@ set -u
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-for rigSandbox in "$rigHere"/*/AgentsTools.SpawnSandbox.include ; do break ; done
+for rigSandbox in "$rigHere"/*/AgentsTools.SpawnSandbox.decl.include ; do break ; done
 
 ## Refusing to report is this function's whole job: a rig that could not reach its subject must never reach its PASS lines, which read exactly like a result.
 rigRefuse(){
@@ -155,7 +155,7 @@ rigAssert "its handback goes there too: the thread settled for session-parent is
 ## The session that brought it in, which was handed no thread at its own start, finds that thread as its own from now on: what a bare Wait of it watches and what session-current names.
 rigAssert "the session that brought it in now has that thread as its own: a bare Wait of it watches it, and nothing else" \
 	"$( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SESSION_THREAD -u MDAT_CONVERSATION_THREADS -u MDAT_SPAWN_SANDBOX_ROOT MDAT_SPAWN_SESSION_ID="$rigPass" MDAT_SESSION_ID="$rigPass" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_SANDBOX="$rigSandbox" \
-		bash -c '. "$RIG_SANDBOX" ; AgentsToolsWaitDefaultSources ; printf ":" ; AgentsToolsSessionCurrentThreadFind' 2> /dev/null | LC_ALL=C tr -d '\n' )" \
+		bash -c '. "$RIG_SANDBOX" ; AgentsToolsMemberWaitSourcesDefault ; printf ":" ; AgentsToolsSessionCurrentThreadFind' 2> /dev/null | LC_ALL=C tr -d '\n' )" \
 	"slack:$rigThread:conversation:$rigThread"
 rigAssert "it says in that thread that it joined, and its own start post is a reply in the session's tracking thread" \
 	"$( rigPostHolds "$( awk -v wantChannel="$rigTeam" -v wantWhat=message '$2 == wantChannel && $4 == wantWhat { print $1 ; exit ; }' "$rigTmp/posts.log" )" 'magic-tester joined: check it against the samples' ):$( rigPosts "$rigTrackChannel" "${rigPassTrack#*:}" start ):$( rigPosts "$rigTrackChannel" top any )" "yes:1:0"

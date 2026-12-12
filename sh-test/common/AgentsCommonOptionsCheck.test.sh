@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the common option set of the commands (F2.2 of the refactorings epic): --team-member, --session-id, --spawn-id, --select-workspace and
 ## --tooling-origin, and the operation that shows what they resolve, --intern-context-show, run rather than read, in a rig: two workspaces the machine knows, one it
-## does not, a home with the registries, and the real tooling (AgentsTools.CommonOptions.include and the entry of each tool). Every option and every default is
+## does not, a home with the registries, and the real tooling (AgentsTools.CommonOptions.decl.include and the entry of each tool). Every option and every default is
 ## tested through --intern-context-show. Held:
 ##   1. THE DEFAULTS at the console: team-member user-<account> (USER), session-id empty, spawn-id `shell-console`, the workspace and the origin as the call runs; the
 ##      five lines first, then every MDAT_* and MDLT_* variable by name, `<name>: <value>`.
@@ -18,7 +18,7 @@
 ##   9. REQUIRED WHERE THE CONTEXT DOES NOT HOLD IT: an operation whose syntax writes a common option unbracketed needs its value from the option or its variable;
 ##      with neither the call is refused naming the option ("needs --session-id: no MDAT_SESSION_ID in this context"), never run with an empty value.
 ##   8. EVERY TOOL takes the options (the entry of each of the eight), and a call under --select-workspace reads that workspace.
-##  10. THE HOIST of a --team-member after the operation's own words is one rule where it stands twice, in AgentsContext.FrontDoor.include and in DistroAgentsContacts.fn.sh: the
+##  10. THE HOIST of a --team-member after the operation's own words is one rule where it stands twice, in AgentsContext.FrontDoor.exec.include and in DistroAgentsContacts.fn.sh: the
 ##      words a forwarding operation (--client-operation-run) carries are never judged, and the two blocks are the same text.
 ## Offline, rig tree only.
 set -u
@@ -34,7 +34,7 @@ rigTmp="$( rigTempDir AgentsCommonOptionsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 ## The effective account of these rigs is the USER they give: a stand-in `id` first on PATH says it (none where USER is empty), as the person at the console is the effective account
-## (AgentsToolsConsoleAccount, sh-lib/member/AgentsTools.CallerCheck.include).
+## (AgentsToolsConsoleAccount, sh-lib/member/AgentsTools.CallerCheck.decl.include).
 mkdir -p "$rigTmp/idbin" && printf '#!/bin/sh\n[ "$*" = "-un" ] || exec /usr/bin/id "$@"\n[ -n "${USER:-}" ] || exit 1\necho "$USER"\n' > "$rigTmp/idbin/id" && chmod +x "$rigTmp/idbin/id"
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
@@ -217,10 +217,10 @@ echo "-- 12. the kept index follows its manual, whatever the manual's own time -
 ## A rig origin of the reader and its builder alone, and a manual of one line, so the manual can be put back with an older time.
 rigIdxOrg="$rigTmp/origin-index" rigIdxWs="$rigTmp/ws-index"
 mkdir -p "$rigIdxOrg/myx/myx.distro-agents/sh-lib/help" "$rigIdxOrg/myx/myx.distro-agents/sh-lib/common" "$rigIdxWs/.local/agents" || exit 1
-cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntaxIndex.awk" "$rigIdxOrg/myx/myx.distro-agents/sh-lib/common/" || exit 1
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.decl.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntaxIndex.awk" "$rigIdxOrg/myx/myx.distro-agents/sh-lib/common/" || exit 1
 rigIdxManual="$rigIdxOrg/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
 rigIdxFirst(){ ## -- whether the rig manual's one operation takes a member first, as a call of its own reads it
-	( cd "$rigIdxWs" && env -i PATH="$PATH" MMDAPP="$rigIdxWs" MDLT_ORIGIN="$rigIdxOrg" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.include" && AgentsCommonSyntaxOf DistroAgentsTools.fn.sh --rig-index-op && printf "%s\n" "$agentsCommonFirst"' )
+	( cd "$rigIdxWs" && env -i PATH="$PATH" MMDAPP="$rigIdxWs" MDLT_ORIGIN="$rigIdxOrg" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.decl.include" && AgentsCommonSyntax DistroAgentsTools.fn.sh --rig-index-op && printf "%s\n" "$agentsCommonFirst"' )
 }
 printf '📘 syntax: DistroAgentsTools.fn.sh --rig-index-op [--team-member <team-member>] <thing>\n' > "$rigIdxManual"
 rigIdxThen="$( rigIdxFirst )"
@@ -235,7 +235,7 @@ rigRun "$rigTmp/n2" MDAT_SPAWN_AGENT=magic-rig -- --settle-pending-reply --team-
 rigAssert "two different members, one of them later, are refused as given twice; the same member twice is one value and the operation runs on" "$( rigHas 'is given twice' "$rigTmp/n1.err" ) $( rigHas 'no pending-reply record' "$rigTmp/n1.err" ) $( rigHas 'is given twice' "$rigTmp/n2.err" ) $( rigHas 'no pending-reply record no-such-ask' "$rigTmp/n2.err" )" "1 0 0 1"
 
 echo "-- 14. the hoist of --team-member is one rule in both places it stands, forwarded words excepted --"
-## The hoist stands in AgentsContext.FrontDoor.include and DistroAgentsContacts.fn.sh; --client-operation-run keeps its forwarded --team-member words unjudged.
+## The hoist stands in AgentsContext.FrontDoor.exec.include and DistroAgentsContacts.fn.sh; --client-operation-run keeps its forwarded --team-member words unjudged.
 rigToolMain="$rigTool"
 rigTool="$rigPackage/sh-scripts/DistroAgentsContacts.fn.sh"
 rigRun "$rigTmp/o1" MDAT_SPAWN_AGENT=magic-rig -- --contact-record --team-member magic-rig no-such-id --team-member keeper-third
@@ -249,7 +249,7 @@ rigAssert "control: the dispatcher's FrontDoor does not judge the same forwarded
 rigDoor="$( grep -l 'THE TEAM MEMBER OPTION STANDS ANYWHERE' "$rigPackage"/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigDoor" ] || rigRefuse "no one include of the package holds the hoist of --team-member: ${rigDoor:-none}"
 ## Each hoist runs from its first comment line to the end of its case, read without its indentation.
-rigAssert "the hoist in DistroAgentsContacts.fn.sh is the hoist of AgentsContext.FrontDoor.include, line for line" "$( awk '
+rigAssert "the hoist in DistroAgentsContacts.fn.sh is the hoist of AgentsContext.FrontDoor.exec.include, line for line" "$( awk '
 	FNR == 1 { fileIndex++ ; blockOn = 0 ; linesLeft = 0 ; }
 	/THE TEAM MEMBER OPTION STANDS ANYWHERE/ { blockOn = 1 ; }
 	blockOn {

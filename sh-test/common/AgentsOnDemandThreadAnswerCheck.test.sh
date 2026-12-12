@@ -11,7 +11,7 @@ set -u
 : "${MDLT_ORIGIN:?MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPkg="$rigOrigin/myx/myx.distro-agents"
-rigInc="$rigPkg/sh-lib/common/AgentsTools.OnDemandThread.include"
+rigInc="$rigPkg/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
 rigFn="$rigPkg/sh-scripts/DistroAgentsTools.fn.sh"
 [ -f "$rigInc" ] || { echo "ERROR: no thread include at $rigInc" >&2 ; exit 1 ; }
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -86,7 +86,7 @@ mkdir -p "$rigTmp/bound"
 rigServe "$rigTmp/bound" 17 rigWordHandler
 rigAssert "3. the thread records the bound in force in its folder" \
 	"$( cat "$rigTmp/bound/thread.idle" 2> /dev/null )" 17
-rigStartOut="$( . "$rigInc" ; AgentsToolsOnDemandThreadStart "$rigTmp/bound" --intern-team-data-commit --run )"
+rigStartOut="$( . "$rigInc" ; AgentsToolsOnDemandThread "$rigTmp/bound" --intern-team-data-commit --run )"
 rigAssert "3. a start over a living thread answers alive" \
 	"$( printf '%s\n' "$rigStartOut" | head -1 | awk '{ print $1 ; }' )" alive
 rigAssert "3. and names the bound in force, saying it discarded its own" \

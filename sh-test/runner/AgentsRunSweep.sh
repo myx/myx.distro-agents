@@ -64,23 +64,23 @@ fi
 unset MDAT_SUITE_QUEUE_ADOPT
 ## Asked to sweep the rigs, it runs no test and stands in no line. A rig is swept when it is older than the hours, no
 ## process names its path (one ps for the whole sweep) and no link in it reaches a source tree (the no-symlinks rule: a
-## delete never runs over one; the scan is AgentsToolsSandboxLinkScan, the one the sandbox-link check holds). The list
+## delete never runs over one; the scan is AgentsToolsSandboxLinksLinkScan, the one the sandbox-link check holds). The list
 ## form removes nothing. The removing form clears the immutable flags and read-only modes a check may have set, then
 ## removes the rig, and says so a rig a line. A rig is a folder of .local/agents/scratch/sh-test (rigTempDir), or one a check made
-## under .local/temp by mktemp, named `Agents<Name>Check.<suffix>`: nothing else of .local/temp (a lock, a run folder) is a rig.
+## under .local/temp by mktemp, named `AgentsContext<Name>Check.<suffix>`: nothing else of .local/temp (a lock, a run folder) is a rig.
 if [ -n "$runSweep" ] ; then
 	runSweepRoot="$MMDAPP/.local/agents/scratch/sh-test"
 	runSweepTemp="$MMDAPP/.local/temp"
 	[ -d "$runSweepRoot" ] || [ -d "$runSweepTemp" ] || { echo "sweep: no rig folder at $runSweepRoot or $runSweepTemp" ; exit 0 ; }
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include" || exit 1
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.decl.include" || exit 1
 	runSweepRoots="$( AgentsToolsSourceRoots )"
 	runSweepLive="$( ps -A -ww -o args= 2> /dev/null | LC_ALL=C grep -F -e "$runSweepRoot/" -e "$runSweepTemp/" || : )"
 	runSweepYoung=0 runSweepHeld=0 runSweepDone=0 runSweepFailed=0
-	for runSweepRig in "$runSweepRoot"/* "$runSweepTemp"/Agents*Check.* ; do
+	for runSweepRig in "$runSweepRoot"/* "$runSweepTemp"/AgentsContext*Check.* ; do
 		[ -d "$runSweepRig" ] || { [ ! -e "$runSweepRig" ] || echo "sweep: kept, no rig folder: ${runSweepRig##*/}" ; continue ; }
 		[ -n "$( find "$runSweepRig" -maxdepth 0 -mmin "+$(( runSweepHours * 60 ))" 2> /dev/null )" ] || { runSweepYoung=$(( runSweepYoung + 1 )) ; continue ; }
 		case "$runSweepLive" in *"$runSweepRig"*) echo "sweep: kept, a process names it: ${runSweepRig##*/}" ; runSweepHeld=$(( runSweepHeld + 1 )) ; continue ;; esac
-		if ! AgentsToolsSandboxLinkScan "$runSweepRoots" "$runSweepRig" > /dev/null 2>&1 ; then
+		if ! AgentsToolsSandboxLinksLinkScan "$runSweepRoots" "$runSweepRig" > /dev/null 2>&1 ; then
 			echo "sweep: kept, a link in it reaches a source tree: ${runSweepRig##*/}" ; runSweepHeld=$(( runSweepHeld + 1 )) ; continue
 		fi
 		if [ "$runSweep" = "--sweep-rigs-list" ] ; then

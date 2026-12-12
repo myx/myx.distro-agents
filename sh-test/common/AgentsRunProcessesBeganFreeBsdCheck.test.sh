@@ -26,7 +26,7 @@ ps(){
 	done
 }
 rigFail=0
-. "$rigPackage/sh-lib/run/AgentsTools.RunProcessesBegan.include"
+. "$rigPackage/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 rigOut="$( echo 4242 | AgentsToolsRunProcessesBegan )"
 if [ "$rigOut" = "4242 Mon_Dec_7_00:00:00_2026" ] ; then
 	echo "✅ 1. the start is read on a FreeBSD-shaped ps: $rigOut"

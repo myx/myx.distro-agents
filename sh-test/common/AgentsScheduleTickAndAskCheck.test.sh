@@ -14,7 +14,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.include" ] || rigRefuse "the on-demand thread's include is not in the package"
+[ -f "$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.decl.include" ] || rigRefuse "the on-demand thread's include is not in the package"
 [ -f "$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" ] || rigRefuse "the dispatcher is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleTickAndAskCheck )" || exit 1
@@ -61,7 +61,7 @@ RIGTICK
 chmod +x "$rigTmp/tick.sh"
 rigServe(){ ## folder, idle seconds, tick-rc -- a serving thread in the background
 	RIG_TICK_FILE="$rigTmp/ticks.$2.$3" RIG_TICK_RC="$3" \
-	RIG_FOLDER="$1" RIG_IDLE="$2" RIG_TICK="$rigTmp/tick.sh" RIG_INC="$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.include" \
+	RIG_FOLDER="$1" RIG_IDLE="$2" RIG_TICK="$rigTmp/tick.sh" RIG_INC="$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.decl.include" \
 	bash -c '
 		set +u
 		. "$RIG_INC" || exit 1

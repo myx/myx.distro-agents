@@ -26,7 +26,7 @@ hookMode="${1:-keep}"
 [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "$MDAT_SPAWN_SANDBOX_ROOT" ] || exit 0
 
 ## The plain string value of the first "<key>" of the payload, into hookValue; rc 1 when absent.
-hookString(){ ## key
+AgentsHookPayload(){ ## key
 	local stringRest="${hookInput#*\"$1\"}"
 	hookValue=""
 	[ "$stringRest" != "$hookInput" ] || return 1
@@ -48,10 +48,10 @@ hookBare(){ ## text
 	return 0
 }
 
-hookString session_id || exit 0
+AgentsHookPayload session_id || exit 0
 hookId="$hookValue"
 hookBare "$hookId" && [ "$hookId" = "$MDAT_SPAWN_SESSION_ID" ] || exit 0
-hookString transcript_path || exit 0
+AgentsHookPayload transcript_path || exit 0
 hookLog="$hookValue"
 case "$hookLog" in /*.jsonl) ;; *) exit 0 ;; esac
 case "$hookLog" in *..*|*\\*) exit 0 ;; esac
@@ -76,8 +76,8 @@ hookStoreFolder(){ ## rc 1 where there is no folder
 		return 0
 	fi
 	[ -n "$hookWs" ] || return 1
-	[ -f "${MDLT_ORIGIN:-$hookWs/.local}/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.include" ] || return 1
-	. "${MDLT_ORIGIN:-$hookWs/.local}/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.include" || return 1
+	[ -f "${MDLT_ORIGIN:-$hookWs/.local}/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.decl.include" ] || return 1
+	. "${MDLT_ORIGIN:-$hookWs/.local}/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.decl.include" || return 1
 	AgentsSessionPartsFolderInto hookFolder "$hookWs" "$hookId"
 }
 ## The refusal of a write with no folder to write in: one line, and the client's own exit 0 stands.

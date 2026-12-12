@@ -7,9 +7,9 @@ set -u
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigFront="$rigOrigin/myx/myx.distro-agents/sh-scripts/AgentExecutorTools.fn.sh"
 for rigHarness in "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
-for rigTable in "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsContext.FrontTable.include ; do break ; done
+for rigTable in "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsContext.FrontTable.decl.include ; do break ; done
 unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SESSION_THREAD MDAT_SPAWN_AGENT MDAT_SPAWN_SANDBOX_ROOT CLAUDE_CODE_SESSION_ID harnessSessionId harnessAgent
-for rigFile in "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh" "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" "$rigHarness" "$rigTable" "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsTools.SessionStore.include "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/session-chat.curl.stub.sh" ; do
+for rigFile in "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh" "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" "$rigHarness" "$rigTable" "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsTools.SessionStore.decl.include "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/session-chat.curl.stub.sh" ; do
 	[ -f "$rigFile" ] || { echo "⛔ ERROR: not found at the origin this workspace resolves: $rigFile -- refusing to report a result" >&2 ; exit 1 ; }
 done
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -85,7 +85,7 @@ rigSaid(){ ## fixed text -- how many lines of stdout and stderr together hold it
 }
 rigQueueFile(){ ## member -- the file the CheckList tool keeps that member's list in
 	local queueOut=""
-	MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" . "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsTools.CheckListSeed.include
+	MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" . "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsTools.CheckListSeed.decl.include
 	MMDAPP="$rigWs" AgentsSessionChecklistFileInto queueOut "$rigSession" "$1" || return 1
 	printf '%s' "$queueOut"
 }
@@ -215,7 +215,7 @@ rigScene resume
 rigRecord "$rigSession" rig-chair spawn-succeeded "participants: rig-chair rig-part
 start-context: spawned"
 rigAssert "the executor's run has ended, so nothing of it runs" \
-	"$( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$0"/sh-lib/*/AgentsTools.SessionSeats.include ; AgentsToolsSessionMemberPresent "$1" rig-chair && printf present || printf absent' "$rigOrigin/myx/myx.distro-agents" "$rigSession" 2> /dev/null )" absent
+	"$( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$0"/sh-lib/*/AgentsTools.SessionSeats.decl.include ; AgentsToolsSessionMemberPresent "$1" rig-chair && printf present || printf absent' "$rigOrigin/myx/myx.distro-agents" "$rigSession" 2> /dev/null )" absent
 rigCall "$rigFront" rig-chair "$rigSession" --executor-checklist-append --member rig-chair --item 'work for a stopped session'
 rigAssert "the item lands, and the append resumes the executor it found stopped" \
 	"$rigRc:$( rigSaid '1 item(s) added, as pending' ):$( rigSaid 'OK: --executor-resume' )" "0:1:1"

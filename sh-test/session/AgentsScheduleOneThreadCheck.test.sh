@@ -19,7 +19,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found"
-[ -f "$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.include" ] || rigRefuse "the shared thread's include is not in the package"
+[ -f "$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.decl.include" ] || rigRefuse "the shared thread's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 ## And the schedule thread this check serves, by its lock, ended before the rig goes.
@@ -44,7 +44,7 @@ mkdir -p "$rigWs/.local/agents" "$rigTmp/store/board" || exit 1
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigTmp/store" MDLT_ORIGIN="$MDLT_ORIGIN"
 cd "$rigWs" || exit 1
 set -- check
-. "$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.include" || rigRefuse "the shared thread's include would not load"
+. "$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.decl.include" || rigRefuse "the shared thread's include would not load"
 
 echo "-- 1. a second serve of one folder ends at once --"
 rigFolder="$rigTmp/folder"
@@ -53,7 +53,7 @@ mkdir -p "$rigFolder" || exit 1
 rigHandler(){ : ; }
 ## The first serve, detached, in a process of its own.
 (
-	. "$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.include" 2> /dev/null || exit 9
+	. "$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.decl.include" 2> /dev/null || exit 9
 	rigHandler(){ : ; }
 	AgentsToolsOnDemandThreadServe "$rigFolder" 600 rigHandler - no
 ) > "$rigTmp/serve1.log" 2>&1 &
@@ -64,7 +64,7 @@ while [ "$rigLeft" -gt 0 ] && [ ! -f "$rigFolder/thread.lock" ] ; do sleep 0.1 ;
 rigAssert "the first serve holds the folder's lock" "$( [ -s "$rigFolder/thread.lock" ] && printf held )" "held"
 ## The second serve, in the foreground: it must say why and return 1.
 (
-	. "$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.include" 2> /dev/null || exit 9
+	. "$rigPackage/sh-lib/common/AgentsTools.OnDemandThread.decl.include" 2> /dev/null || exit 9
 	rigHandler(){ : ; }
 	AgentsToolsOnDemandThreadServe "$rigFolder" 600 rigHandler - no
 ) > "$rigTmp/serve2.out" 2> "$rigTmp/serve2.err"

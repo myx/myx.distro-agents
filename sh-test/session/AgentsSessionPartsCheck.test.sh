@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on sh-lib/session/AgentsSessionParts.include, the small file the client hooks read instead of the session
+## Behavioural check on sh-lib/session/AgentsSessionParts.decl.include, the small file the client hooks read instead of the session
 ## concern's whole store include: the sessions store's leaf and its builders, generated from
-## sh-lib/session/AgentsTools.SessionStore.include by sh-scripts/AgentsSessionPartsMake.sh. Held:
+## sh-lib/session/AgentsTools.SessionStore.decl.include by sh-scripts/AgentsSessionPartsMake.sh. Held:
 ##   1. the file is exactly what its generator prints from the store include and its Paths include, and the generator's --check says so
 ##   2. a store whose leaf moved, and nothing else, makes the check fail: the drift is caught rather than shipped
 ##   3. a store whose builder moved, and nothing else, makes the check fail: every block the parts file carries is watched
@@ -16,7 +16,7 @@ rigScripts="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-scripts"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/session/AgentsSessionParts.include" ] || rigRefuse "the parts file is missing from the package: $rigHere/session/AgentsSessionParts.include"
+[ -f "$rigHere/session/AgentsSessionParts.decl.include" ] || rigRefuse "the parts file is missing from the package: $rigHere/session/AgentsSessionParts.decl.include"
 [ -f "$rigScripts/AgentsSessionPartsMake.sh" ] || rigRefuse "the parts generator is missing from the package: $rigScripts/AgentsSessionPartsMake.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionPartsCheck )" || exit 1
@@ -36,7 +36,7 @@ rigAssert(){ ## what is asserted, got, want
 rigPackage(){ ## folder name
 	local copyRoot="$rigTmp/$1"
 	mkdir -p "$copyRoot/sh-lib/session" "$copyRoot/sh-scripts"
-	cp "$rigHere/session/AgentsTools.SessionStore.include" "$rigHere/session/AgentsTools.SessionStore.Paths.include" "$rigHere/session/AgentsSessionParts.include" "$copyRoot/sh-lib/session/"
+	cp "$rigHere/session/AgentsTools.SessionStore.decl.include" "$rigHere/session/AgentsTools.SessionStore.Paths.decl.include" "$rigHere/session/AgentsSessionParts.decl.include" "$copyRoot/sh-lib/session/"
 	cp "$rigScripts/AgentsSessionPartsMake.sh" "$copyRoot/sh-scripts/"
 	printf '%s' "$copyRoot"
 }
@@ -49,24 +49,24 @@ echo "-- 1. the file is what the generator prints --"
 rigCopy="$( rigPackage same )"
 bash "$rigCopy/sh-scripts/AgentsSessionPartsMake.sh" "$rigCopy" --print > "$rigTmp/printed" 2> /dev/null
 rigAssert "the generator prints the package's own parts file" \
-	"$( cmp -s "$rigTmp/printed" "$rigHere/session/AgentsSessionParts.include" && printf same || printf differs )" "same"
+	"$( cmp -s "$rigTmp/printed" "$rigHere/session/AgentsSessionParts.decl.include" && printf same || printf differs )" "same"
 rigCheck "$rigCopy"
 rigAssert "and --check passes on that pair" "$rigCheckRc" "0"
 
 echo "-- 2. the store's leaf moved alone --"
 rigCopy="$( rigPackage leaf )"
-LC_ALL=C sed 's|^agentsSessionStoreLeaf="\(.*\)"$|agentsSessionStoreLeaf="\1-moved"|' "$rigCopy/sh-lib/session/AgentsTools.SessionStore.Paths.include" > "$rigTmp/store.moved"
-cmp -s "$rigTmp/store.moved" "$rigCopy/sh-lib/session/AgentsTools.SessionStore.Paths.include" && rigRefuse "the leaf is not where this check moves it: the Paths include names no agentsSessionStoreLeaf"
-mv -f "$rigTmp/store.moved" "$rigCopy/sh-lib/session/AgentsTools.SessionStore.Paths.include"
+LC_ALL=C sed 's|^agentsSessionStoreLeaf="\(.*\)"$|agentsSessionStoreLeaf="\1-moved"|' "$rigCopy/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" > "$rigTmp/store.moved"
+cmp -s "$rigTmp/store.moved" "$rigCopy/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" && rigRefuse "the leaf is not where this check moves it: the Paths include names no agentsSessionStoreLeaf"
+mv -f "$rigTmp/store.moved" "$rigCopy/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 rigCheck "$rigCopy"
 rigAssert "the drift is caught: --check fails, and says the parts file is not what the store gives" \
 	"$rigCheckRc:$( grep -c 'is not what the store include gives' "$rigTmp/check.err" )" "1:1"
 
 echo "-- 3. a builder moved alone --"
 rigCopy="$( rigPackage builder )"
-LC_ALL=C sed 's|^AgentsSessionFolderInto(){|AgentsSessionFolderIntoRenamed(){|' "$rigCopy/sh-lib/session/AgentsTools.SessionStore.include" > "$rigTmp/store.renamed"
-cmp -s "$rigTmp/store.renamed" "$rigCopy/sh-lib/session/AgentsTools.SessionStore.include" && rigRefuse "the builder is not where this check renames it: the store include defines no AgentsSessionFolderInto"
-mv -f "$rigTmp/store.renamed" "$rigCopy/sh-lib/session/AgentsTools.SessionStore.include"
+LC_ALL=C sed 's|^AgentsToolsSessionStoreSessionFolderInto(){|AgentsSessionFolderIntoRenamed(){|' "$rigCopy/sh-lib/session/AgentsTools.SessionStore.decl.include" > "$rigTmp/store.renamed"
+cmp -s "$rigTmp/store.renamed" "$rigCopy/sh-lib/session/AgentsTools.SessionStore.decl.include" && rigRefuse "the builder is not where this check renames it: the store include defines no AgentsToolsSessionStoreSessionFolderInto"
+mv -f "$rigTmp/store.renamed" "$rigCopy/sh-lib/session/AgentsTools.SessionStore.decl.include"
 rigCheck "$rigCopy"
 rigAssert "every block is watched, not the leaf alone: --check fails" "$rigCheckRc" "1"
 
@@ -78,14 +78,14 @@ rigAssert "control: the same two files, untouched, pass -- so 2 and 3 fail on th
 echo "-- 5. the builders answer as the store's own do --"
 rigCopy="$( rigPackage answer )"
 rigAnswer="$( env -i PATH="/usr/bin:/bin" bash -c '
-	. "$1/sh-lib/session/AgentsSessionParts.include" || exit 98
-	. "$1/sh-lib/session/AgentsTools.SessionStore.Paths.include" || exit 96
-	. "$1/sh-lib/session/AgentsTools.SessionStore.include" || exit 97
+	. "$1/sh-lib/session/AgentsSessionParts.decl.include" || exit 98
+	. "$1/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || exit 96
+	. "$1/sh-lib/session/AgentsTools.SessionStore.decl.include" || exit 97
 	folder="" ; storeFolder="" ; part="" ; storePart=""
 	AgentsSessionPartsFolderInto folder /ws rig-session || exit 1
-	AgentsSessionFolderInto storeFolder /ws rig-session || exit 2
+	AgentsToolsSessionStoreSessionFolderInto storeFolder /ws rig-session || exit 2
 	AgentsSessionPartsPartInto part /ws rig-session tokens || exit 3
-	AgentsSessionPartInto storePart /ws rig-session tokens || exit 4
+	AgentsToolsSessionStoreSessionPartInto storePart /ws rig-session tokens || exit 4
 	badFolder=no ; AgentsSessionPartsFolderInto badOut /ws "bad/name" || badFolder=refused
 	printf "%s %s %s %s %s\n" "$folder" "$storeFolder" "$part" "$storePart" "$badFolder"
 ' rig "$rigCopy" 2> /dev/null )"
@@ -96,14 +96,14 @@ echo "-- 6. the id being started resolves in the store, never to the caller's ow
 rigCopy="$( rigPackage ownid )"
 ## The proxy's own state: this run is CALLERSESS01, it is starting NEXTRUN0099, and it hands its own folder down.
 rigOwn="$( env -i PATH="/usr/bin:/bin" MDAT_SESSION_ID=CALLERSESS01 MDAT_SPAWN_SESSION_ID=NEXTRUN0099 MDAT_SESSION_FOLDER=/elsewhere/sessions/CALLERSESS01 bash -c '
-	. "$1/sh-lib/session/AgentsSessionParts.include" || exit 98
-	. "$1/sh-lib/session/AgentsTools.SessionStore.Paths.include" || exit 96
-	. "$1/sh-lib/session/AgentsTools.SessionStore.include" || exit 97
+	. "$1/sh-lib/session/AgentsSessionParts.decl.include" || exit 98
+	. "$1/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || exit 96
+	. "$1/sh-lib/session/AgentsTools.SessionStore.decl.include" || exit 97
 	ownPart="" ; ownStore="" ; newPart="" ; newStore=""
 	AgentsSessionPartsFolderInto ownPart /ws CALLERSESS01 || exit 1
-	AgentsSessionFolderInto ownStore /ws CALLERSESS01 || exit 2
+	AgentsToolsSessionStoreSessionFolderInto ownStore /ws CALLERSESS01 || exit 2
 	AgentsSessionPartsFolderInto newPart /ws NEXTRUN0099 || exit 3
-	AgentsSessionFolderInto newStore /ws NEXTRUN0099 || exit 4
+	AgentsToolsSessionStoreSessionFolderInto newStore /ws NEXTRUN0099 || exit 4
 	printf "%s %s %s %s\n" "$ownPart" "$ownStore" "$newPart" "$newStore"
 ' rig "$rigCopy" 2> /dev/null )"
 rigAssert "THE ID BEING STARTED RESOLVES IN THE STORE: this run's own id takes the handed folder, the new id its own" \
@@ -111,12 +111,12 @@ rigAssert "THE ID BEING STARTED RESOLVES IN THE STORE: this run's own id takes t
 
 ## The started run's own state: its two ids are one, and the folder handed down is its own.
 rigSelf="$( env -i PATH="/usr/bin:/bin" MDAT_SESSION_ID=THISRUN0001 MDAT_SPAWN_SESSION_ID=THISRUN0001 MDAT_SESSION_FOLDER=/elsewhere/sessions/THISRUN0001 bash -c '
-	. "$1/sh-lib/session/AgentsSessionParts.include" || exit 98
-	. "$1/sh-lib/session/AgentsTools.SessionStore.Paths.include" || exit 96
-	. "$1/sh-lib/session/AgentsTools.SessionStore.include" || exit 97
+	. "$1/sh-lib/session/AgentsSessionParts.decl.include" || exit 98
+	. "$1/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || exit 96
+	. "$1/sh-lib/session/AgentsTools.SessionStore.decl.include" || exit 97
 	ownPart="" ; ownStore=""
 	AgentsSessionPartsFolderInto ownPart /ws THISRUN0001 || exit 1
-	AgentsSessionFolderInto ownStore /ws THISRUN0001 || exit 2
+	AgentsToolsSessionStoreSessionFolderInto ownStore /ws THISRUN0001 || exit 2
 	printf "%s %s\n" "$ownPart" "$ownStore"
 ' rig "$rigCopy" 2> /dev/null )"
 rigAssert "a run's own id keeps the handed folder, so MMDAPP pointing elsewhere does not move it" \

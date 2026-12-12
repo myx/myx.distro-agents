@@ -150,7 +150,7 @@ rigAs bare "$rigTrello"
 rigAssert "a bare call lists it with the family"                        "$( rigLines "$rigTmp/bare.err" 'syntax: DistroAgentsTrello.fn.sh --trello-board-read' )" 1
 rigAs syntax "$rigTrello" --help-syntax --trello-board-read
 rigAssert "its own syntax line is printed by --help-syntax"             "$( rigLines "$rigTmp/syntax.err" 'syntax: DistroAgentsTrello.fn.sh --trello-board-read [--team-member <team-member>] <board-id>' )" 1
-rigTable="$( rigLines "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.include" 'DistroAgentsTrello	--trello-board-read	member' )"
+rigTable="$( rigLines "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.decl.include" 'DistroAgentsTrello	--trello-board-read	member' )"
 rigAssert "the front table gives the name to the family's own file"     "$rigTable" 1
 
 echo

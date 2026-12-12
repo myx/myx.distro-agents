@@ -10,7 +10,7 @@
 ## Read, Edit, Write, MultiEdit, NotebookEdit, Grep and Glob, the tool read from the payload
 ## tool_name; MultiEdit and NotebookEdit are decided as Edit, Grep and Glob by their search
 ## root (the payload cwd when no path is given). The decision is the one the harness gate
-## makes: the session permission index of the member (AgentsTools.Grants.include), by
+## makes: the session permission index of the member (AgentsTools.Grants.decl.include), by
 ## builtins only, rebuilt only when stale -- one awk, and for a session with a spawn record
 ## one more over the spawn records -- the ceiling first:
 ##   granted                     allow
@@ -23,7 +23,7 @@
 ## when that succeeds. Every deny of another hook stands: a deny wins over this allow, and
 ## a path in the machine-local memory store is never answered here at all.
 ##
-## Class `native` in AgentsTools.ClientToolPolicy.include: our own universal harness makes
+## Class `native` in AgentsTools.ClientToolPolicy.decl.include: our own universal harness makes
 ## this same decision itself, so it never runs this hook.
 ##
 ## Payload strings are read by builtins; one carrying an escape other than \" \\ \/ is not
@@ -39,11 +39,11 @@ hookWs="${hookWs%/}"
 [ -n "$hookWs" ] && [ -d "$hookWs" ] || exit 0
 MDLT_ORIGIN="${MDLT_ORIGIN:-$hookWs/.local}"
 hookLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-[ -f "$hookLib/grants/AgentsTools.Grants.include" ] || exit 0
+[ -f "$hookLib/grants/AgentsTools.Grants.decl.include" ] || exit 0
 
 ## The string value of the first "<key>": in the text given, into hookValue; rc 1 when
 ## absent, not a string, or carrying an escape this does not decode.
-hookString(){ ## text, key
+AgentsHookPayload(){ ## text, key
 	local stringRest="${1#*\"$2\"}"
 	hookValue=""
 	[ "$stringRest" != "$1" ] || return 1
@@ -75,21 +75,21 @@ hookString(){ ## text, key
 	return 1
 }
 
-hookString "$hookInput" tool_name || exit 0
+AgentsHookPayload "$hookInput" tool_name || exit 0
 hookToolName="$hookValue"
 hookArgs="${hookInput#*\"tool_input\"}"
 [ "$hookArgs" != "$hookInput" ] || exit 0
 hookTarget=""
 case "$hookToolName" in
-	Read|Edit|Write|MultiEdit) hookTool="$hookToolName" ; [ "$hookTool" != MultiEdit ] || hookTool=Edit ; hookString "$hookArgs" file_path || exit 0 ; hookTarget="$hookValue" ;;
-	NotebookEdit) hookTool=Edit ; hookString "$hookArgs" notebook_path || exit 0 ; hookTarget="$hookValue" ;;
-	Grep|Glob) hookTool="$hookToolName" ; ! hookString "$hookArgs" path || hookTarget="$hookValue" ;;
+	Read|Edit|Write|MultiEdit) hookTool="$hookToolName" ; [ "$hookTool" != MultiEdit ] || hookTool=Edit ; AgentsHookPayload "$hookArgs" file_path || exit 0 ; hookTarget="$hookValue" ;;
+	NotebookEdit) hookTool=Edit ; AgentsHookPayload "$hookArgs" notebook_path || exit 0 ; hookTarget="$hookValue" ;;
+	Grep|Glob) hookTool="$hookToolName" ; ! AgentsHookPayload "$hookArgs" path || hookTarget="$hookValue" ;;
 	*) exit 0 ;;
 esac
 ## A relative path, or none for a search: the payload cwd, else this hook own.
 if [ "${hookTarget#/}" = "$hookTarget" ] ; then
 	hookCwd="$PWD"
-	! hookString "$hookInput" cwd || hookCwd="$hookValue"
+	! AgentsHookPayload "$hookInput" cwd || hookCwd="$hookValue"
 	if [ -z "$hookTarget" ] ; then hookTarget="$hookCwd" ; else hookTarget="${hookCwd%/}/$hookTarget" ; fi
 fi
 case "$hookTarget" in /*) ;; *) exit 0 ;; esac
@@ -142,7 +142,7 @@ hookAnswer(){ ## allow|deny, reason
 ## The session, its sandbox and this origin, as the harness gate hands them to the index,
 ## so the two share one session index rather than rebuilding it in turn.
 hookSession="${MDAT_SPAWN_SESSION_ID:-}"
-[ -n "$hookSession" ] || ! hookString "$hookInput" session_id || hookSession="$hookValue"
+[ -n "$hookSession" ] || ! AgentsHookPayload "$hookInput" session_id || hookSession="$hookValue"
 case "$hookSession" in */*|.|..) hookSession="" ;; esac
 hookIn="" hookOut=""
 if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
@@ -162,7 +162,7 @@ if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
 	esac
 fi
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" || exit 0
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include" || exit 0
 AgentsToolsGrantsSessionEnsure "$hookWs" "$hookMember" "$hookSession" "$hookIn" "$hookOut" "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" 2>/dev/null || exit 0
 hookRc=0
 ## The session id and this workspace: the check asks the session store for the folder itself.
@@ -178,8 +178,8 @@ if [ -n "$hookIn" ] ; then
 		"$hookIn"|"$hookIn"/*|"$hookOut"|"$hookOut"/*) hookSandboxPath=1 ;;
 	esac
 fi
-if [ -z "$hookSandboxPath" ] && [ -f "$hookLib/grants/AgentsTools.PermissionHolds.include" ] ; then
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" 2>/dev/null || true
+if [ -z "$hookSandboxPath" ] && [ -f "$hookLib/grants/AgentsTools.PermissionHolds.decl.include" ] ; then
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" 2>/dev/null || true
 	hookDenied="$( AgentsToolsPermissionDenyRefusal "$hookMember" "$hookTool" "$hookReal" "$hookSession" record 2>/dev/null )" || :
 fi
 [ -z "$hookDenied" ] || hookAnswer deny "$hookDenied"
@@ -188,7 +188,7 @@ case "$hookRc" in
 	0)
 		if [ -n "$agentsGrantsCheckOnce" ] ; then
 			[ -n "$hookSession" ] || exit 0
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-consume \
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-grant-consume \
 				--session-id "$hookSession" --refusal-id "$agentsGrantsCheckOnce" > /dev/null 2>&1 || exit 0
 		fi
 		hookAnswer allow "granted to $hookMember: $agentsGrantsCheckLayer"

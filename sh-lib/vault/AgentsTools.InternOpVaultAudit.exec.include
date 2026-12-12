@@ -1,0 +1,226 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.InternOpVaultAudit.exec.include -- the --intern-op-vault-* and --intern-op-audit-* families behind the stubs --get-vault-item and --get-audit-item (AgentsTools.Member.exec.include).
+## The stubs check who is asking; reads go through AgentsToolsDataRead and the write through AgentsToolsInternOpItemUpsert, so a new back end touches this file and that writer, never a stub or a caller.
+## Dot-sourced lazily from DistroAgentsTools.fn.sh's `--intern-op-vault-*|--intern-op-audit-*` arm, for $1/$@/$MDSC_CMD.
+
+
+## A vault item name with no extension names its `.md` document, inline at each reader: `case "$name" in *.*) ;; *) name="$name.md" ;; esac`.
+
+## The optional line range both reads take, as a complete pair. Sets rangeArgs.
+AgentsToolsVaultAuditRange(){ ## op name, arguments...
+	local rangeOp="$1" rangeStart="" rangeEnd=""
+	shift
+	rangeArgs=()
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--start-line)
+				[ $# -ge 2 ] || { echo "⛔ ERROR: $MDSC_CMD $rangeOp: --start-line requires a value (<N>)" >&2 ; return 1 ; }
+				rangeStart="$2" ; shift 2
+			;;
+			--end-line)
+				[ $# -ge 2 ] || { echo "⛔ ERROR: $MDSC_CMD $rangeOp: --end-line requires a value (<N>)" >&2 ; return 1 ; }
+				rangeEnd="$2" ; shift 2
+			;;
+			*)
+				echo "⛔ ERROR: $MDSC_CMD $rangeOp: invalid option: $1" >&2
+				return 1
+			;;
+		esac
+	done
+	if [ -n "$rangeStart" ] || [ -n "$rangeEnd" ] ; then
+		if [ -z "$rangeStart" ] || [ -z "$rangeEnd" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $rangeOp: --start-line and --end-line must be provided together" >&2
+			return 1
+		fi
+		rangeArgs=( --start-line "$rangeStart" --end-line "$rangeEnd" )
+	fi
+	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD $rangeOp: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
+	return 0
+}
+
+case "$1" in
+
+	## One vault item by any bare filename, with an optional line range.
+	--intern-op-vault-item-read)
+		shift
+		local itemName="${1:-}" rangeArgs=()
+		shift || :
+		if [ -z "$itemName" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-read: syntax is <item-name> [--start-line <N> --end-line <N>]" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$itemName" "<item-name>" intern-op-vault-item-read || { set +e ; return 1 ; }
+		case "$itemName" in *.*) ;; *) itemName="$itemName.md" ;; esac
+		## A name a vault contract's type word claims is read only in that contract's form (AgentsToolsDocValidateVaultItemName).
+		type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
+		local itemNameFault=""
+		itemNameFault="$( AgentsToolsDocValidateVaultItemName "$itemName" )" || { echo "⛔ ERROR: $MDSC_CMD --get-vault-item: $itemNameFault -- nothing was read" >&2 ; set +e ; return 1 ; }
+		AgentsToolsVaultAuditRange --intern-op-vault-item-read "$@" || { set +e ; return 1 ; }
+		type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.exec.include"
+		AgentsToolsDataRead "$itemName" --context --intern-op-vault-item-read --lookup-storeFolder "$MDAT_DATA_ROOT/vault" ${rangeArgs[@]+"${rangeArgs[@]}"}
+		return $?
+	;;
+
+	## The vault write via AgentsToolsInternOpItemUpsert; a contract-typed name is written only with `--typed <kind>` (from --upsert-vault-<kind>), checked by AgentsToolsDocValidateGate.
+	--intern-op-vault-item-write)
+		shift
+		local writeMember="${1:-}" writeItem="${2:-}" writeTyped="" writeWord="" writeKind=""
+		shift || :
+		shift || :
+		if [ -z "$writeMember" ] || [ -z "$writeItem" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-write: syntax is <team-member> <item-name> [--typed <kind>] [--header:<upsert|append|remove>:name[:value]]... [--from-file <path>|--upsert-from-stdin|--edit-patch-from-stdin]" >&2
+			set +e ; return 1
+		fi
+		if [ "${1:-}" = "--typed" ] ; then
+			writeTyped="${2:-}"
+			[ -n "$writeTyped" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-write: --typed takes a kind -- nothing was written" >&2 ; set +e ; return 1 ; }
+			shift 2
+		fi
+		[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-write: MDAT_DATA_ROOT is not set" >&2 ; set +e ; return 1 ; }
+		case "$writeItem" in *.*) ;; *) writeItem="$writeItem.md" ;; esac
+		type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
+		writeWord="$( AgentsToolsDocValidateVaultItemWord "$writeItem" )" || :
+		writeKind="$( AgentsToolsDocValidateVaultKind "$writeWord" )" || :
+		if [ -z "$writeTyped" ] && [ -n "$writeKind" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --upsert-vault-item: $writeItem carries the type word $writeWord of the contract $writeKind, so it is written by --upsert-vault-${writeKind#vault-item.} -- nothing was written" >&2
+			set +e ; return 1
+		fi
+		if [ -n "$writeTyped" ] && [ "$writeKind" != "$writeTyped" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --upsert-vault-${writeTyped#vault-item.}: $writeItem does not start with the type word of the contract $writeTyped -- nothing was written" >&2
+			set +e ; return 1
+		fi
+		local writeNameFault=""
+		writeNameFault="$( AgentsToolsDocValidateVaultItemName "$writeItem" )" || { echo "⛔ ERROR: $MDSC_CMD --upsert-vault-${writeTyped#vault-item.}: $writeNameFault -- nothing was written" >&2 ; set +e ; return 1 ; }
+		mkdir -p "$MDAT_DATA_ROOT/vault" || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-write: the vault storeFolder could not be made" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsInternOpItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include"
+		if [ -z "$writeTyped" ] ; then
+			AgentsToolsInternOpItemUpsert "$writeMember" --from-vault "$writeItem" "$@" --context --intern-op-vault-item-write
+			return $?
+		fi
+		local typedPath="$MDAT_DATA_ROOT/vault/$writeItem" typedMode="create" typedLabel="new item" typedBody="" typedOps="" typedTemp="" typedRc=0
+		[ ! -f "$typedPath" ] || { typedMode="change" ; typedLabel="$writeItem" ; }
+		case "${1:-}" in
+			--upsert-from-stdin) typedBody="$( cat )" ; shift ;;
+			--from-file)
+				[ -f "${2:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --upsert-vault-${writeTyped#vault-item.}: --from-file: file not found: ${2:-} -- nothing was written" >&2 ; set +e ; return 1 ; }
+				typedBody="$( < "$2" )" ; shift 2
+			;;
+			--edit-patch-from-stdin)
+				typedBody="$( printf '%s%s' "$( cat )" "$( [ ! -f "$typedPath" ] || cat "$typedPath" )" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )" || { set +e ; return 1 ; }
+				shift
+			;;
+			*)
+				echo "⛔ ERROR: $MDSC_CMD --upsert-vault-${writeTyped#vault-item.}: syntax is <team-member> <item-name> [--from-file <path>|--upsert-from-stdin|--edit-patch-from-stdin] -- nothing was written" >&2
+				set +e ; return 1
+			;;
+		esac
+		if [ $# -gt 0 ] || [ -z "$typedBody" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --upsert-vault-${writeTyped#vault-item.}: one body, given once, and not empty -- nothing was written" >&2
+			set +e ; return 1
+		fi
+		mkdir -p "$MMDAPP/.local/temp" || { set +e ; return 1 ; }
+		## The type word and the contract are the typed op's own, so they are stamped on every write; the author and the date are a new item's.
+		typedOps="$( mktemp "$MMDAPP/.local/temp/mdat-vault-typed-headers.XXXXXX" )" || { set +e ; return 1 ; }
+		printf 'default\ttype\t%s\ndefault\tdocument-contract\t%s\n' "$writeWord" "$writeTyped" > "$typedOps" || { rm -f "$typedOps" ; set +e ; return 1 ; }
+		[ "$typedMode" != "create" ] || printf 'default\tfrom\t%s\ndefault\tdate\t%s\n' "$writeMember" "$( date +"%Y-%m-%d %H:%M %z" )" >> "$typedOps" || { rm -f "$typedOps" ; set +e ; return 1 ; }
+		typedBody="$( printf '%s\n' "$typedBody" | LC_ALL=C awk -v opsFile="$typedOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" )" || typedRc=$?
+		rm -f "$typedOps"
+		[ "$typedRc" -eq 0 ] || { set +e ; return 1 ; }
+		printf '%s\n' "$typedBody" | AgentsToolsDocValidateGate "vault-${writeTyped#vault-item.}-write" "$typedLabel" vault "$writeItem" "$( [ ! -f "$typedPath" ] || printf '%s' "$typedPath" )" "$typedMode" || { set +e ; return 1 ; }
+		typedTemp="$( mktemp "$MMDAPP/.local/temp/mdat-vault-typed-body.XXXXXX" )" || { set +e ; return 1 ; }
+		printf '%s\n' "$typedBody" > "$typedTemp" || { rm -f "$typedTemp" ; set +e ; return 1 ; }
+		AgentsToolsInternOpItemUpsert "$writeMember" --from-vault "$writeItem" --from-file "$typedTemp" --context --intern-op-vault-item-write || typedRc=$?
+		rm -f "$typedTemp"
+		return $typedRc
+	;;
+
+	## One transcript-* audit document by bare filename and optional line range: its month storeFolder first, then the audit root.
+	--intern-op-audit-item-read)
+		shift
+		local documentName="${1:-}" rangeArgs=() readArgs storeFolder
+		shift || :
+		if [ -z "$documentName" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --intern-op-audit-item-read: syntax is <document-name> [--start-line <N> --end-line <N>]" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$documentName" "<document-name>" intern-op-audit-item-read || { set +e ; return 1 ; }
+		## A transcript, and a session's own transcript, the log a spawn record names.
+		case "$documentName" in
+			transcript-*|session-*.log) ;;
+			*)
+				echo "⛔ ERROR: $MDSC_CMD --intern-op-audit-item-read: only transcript-* documents and session-*.log transcripts are allowed: $documentName" >&2
+				set +e ; return 1
+			;;
+		esac
+		AgentsToolsVaultAuditRange --intern-op-audit-item-read "$@" || { set +e ; return 1 ; }
+		## Where it is filed, by the one audit lookup (AgentsToolsAuditFolders).
+		type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.exec.include"
+		readArgs=( "$documentName" --context --intern-op-audit-item-read )
+		while IFS= read -r storeFolder ; do
+			readArgs+=( --lookup-storeFolder "$storeFolder" )
+		done < <( AgentsToolsAuditFolders "$documentName" )
+		AgentsToolsDataRead ${readArgs[@]+"${readArgs[@]}"} ${rangeArgs[@]+"${rangeArgs[@]}"}
+		return $?
+	;;
+
+	## Renames a vault item (AgentsToolsDocValidateVaultItemName) and every whole-name reference in board, inbox and vault, in one commit; refuses a missing, invalid or taken name.
+	--intern-op-vault-item-rename)
+		shift
+		local renMember="${1:-}" renOld="${2:-}" renNew="${3:-}" renFile renChanged=() renCount=0
+		if [ -z "$renMember" ] || [ -z "$renOld" ] || [ -z "$renNew" ] || [ $# -ne 3 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-rename: syntax is <team-member> <old-item-name> <new-item-name>" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsBareName "$renOld" "<old-item-name>" intern-op-vault-item-rename || { set +e ; return 1 ; }
+		AgentsToolsBareName "$renNew" "<new-item-name>" intern-op-vault-item-rename || { set +e ; return 1 ; }
+		[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-rename: MDAT_DATA_ROOT is not set" >&2 ; set +e ; return 1 ; }
+		case "$renOld" in *.*) ;; *) renOld="$renOld.md" ;; esac
+		case "$renNew" in *.*) ;; *) renNew="$renNew.md" ;; esac
+		[ -f "$MDAT_DATA_ROOT/vault/$renOld" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-rename: no vault item $renOld -- nothing was changed" >&2 ; set +e ; return 1 ; }
+		[ ! -e "$MDAT_DATA_ROOT/vault/$renNew" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-rename: $renNew is taken already -- nothing was changed" >&2 ; set +e ; return 1 ; }
+		type AgentsToolsDocValidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
+		local renFault=""
+		renFault="$( AgentsToolsDocValidateVaultItemName "$renNew" )" || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-rename: $renFault -- nothing was changed" >&2 ; set +e ; return 1 ; }
+		mv -- "$MDAT_DATA_ROOT/vault/$renOld" "$MDAT_DATA_ROOT/vault/$renNew" || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-rename: the move failed -- nothing was changed" >&2 ; set +e ; return 1 ; }
+		## Every citation, matched whole: the old name with or without its extension, not followed by a character a name goes on with.
+		local renOldBase="${renOld%.md}" renNewBase="${renNew%.md}" renTmp renBoardRoot=""
+		while IFS= read -r renFile ; do
+			[ -f "$renFile" ] && [ ! -L "$renFile" ] || continue
+			renTmp="$( mktemp "$renFile.XXXXXX" )" || continue
+			if REN_OLD="$renOldBase" REN_NEW="$renNewBase" LC_ALL=C awk '
+				BEGIN { o = ENVIRON["REN_OLD"] ; n = ENVIRON["REN_NEW"] ; changed = 0 ; }
+				{
+					line = $0 ; out = ""
+					while ( ( at = index( line, o ) ) > 0 ) {
+						before = ( at > 1 ) ? substr( line, at - 1, 1 ) : ""
+						after = substr( line, at + length( o ), 1 )
+						if ( before !~ /[A-Za-z0-9_-]/ && after !~ /[A-Za-z0-9_-]/ ) { out = out substr( line, 1, at - 1 ) n ; changed = 1 ; }
+						else { out = out substr( line, 1, at - 1 + length( o ) ) ; }
+						line = substr( line, at + length( o ) )
+					}
+					print out line
+				}
+				END { exit changed ? 0 : 1 ; }' "$renFile" > "$renTmp" ; then
+				mv -f "$renTmp" "$renFile" && { renChanged=( ${renChanged[@]+"${renChanged[@]}"} "$renFile" ) ; renCount=$(( renCount + 1 )) ; }
+			else
+				rm -f "$renTmp"
+			fi
+		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+		AgentsToolsBoardStatesRootInto renBoardRoot || :
+		done <<< "$( grep -rl -F -- "$renOldBase" "$renBoardRoot" "$MDAT_DATA_ROOT/inboxes" "$MDAT_DATA_ROOT/vault" 2> /dev/null )"
+		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+		AgentsToolsTeamDataCommitPaths "* vault: $renOld renamed $renNew by $renMember, $renCount citing item(s) repointed" \
+			"$MDAT_DATA_ROOT/vault/$renOld" "$MDAT_DATA_ROOT/vault/$renNew" ${renChanged[@]+"${renChanged[@]}"}
+		printf 'RENAMED: %s -> %s\nREPOINTED: %s item(s)\n' "$renOld" "$renNew" "$renCount"
+		return 0
+	;;
+
+	*)
+		echo "⛔ ERROR: $MDSC_CMD: invalid operation: $1" >&2
+		set +e ; return 1
+	;;
+esac

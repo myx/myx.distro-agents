@@ -7,7 +7,7 @@
 ## one not-found sentence with no space and no right in it, and a restricted 403 read is never made.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.include"
+rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include"
 rigField="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
 for rigNeed in "$rigInc" "$rigField" ; do
 	[ -f "$rigNeed" ] || { echo "⛔ ERROR: no $rigNeed" >&2 ; exit 1 ; }
@@ -43,9 +43,9 @@ rigAssertLacks(){ ## what is asserted, haystack, needle
 ## The gates around the transport are not what is under test: they pass without touching a scope,
 ## and the three CONFLUENCE_* keys in the environment answer the credential whole.
 DistroAgentsTools(){ echo "scope-read reached" >&2 ; return 1 ; }
-AgentsToolsAssertBareName(){ return 0 ; }
+AgentsToolsBareName(){ return 0 ; }
 AgentsToolsCommsOwnSideCheck(){ return 0 ; }
-AgentsToolsCommsOwnSettingsApply(){ return 0 ; }
+AgentsToolsCommsSide(){ return 0 ; }
 ## The fake curl records the method and the exact path, then answers the canned body and status of
 ## that method and path, the way the real one does under `-w '\n%{http_code}'`. A call the rig did
 ## not lay out answers 500, so a wrong route reads as a failure rather than as a quiet pass.

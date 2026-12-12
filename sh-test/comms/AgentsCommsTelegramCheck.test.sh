@@ -12,7 +12,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/comms/AgentsTools.CommsTelegram.include" ] || rigRefuse "the telegram driver is not at the origin this workspace resolves"
+[ -f "$rigHere/comms/AgentsTools.CommsTelegram.decl.include" ] || rigRefuse "the telegram driver is not at the origin this workspace resolves"
 
 rigPassCount=0
 rigFailCount=0
@@ -24,8 +24,8 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-. "$rigHere/comms/AgentsTools.CommsChannel.include"
-. "$rigHere/comms/AgentsTools.CommsSide.include"
+. "$rigHere/comms/AgentsTools.CommsChannel.decl.include"
+. "$rigHere/comms/AgentsTools.CommsSide.decl.include"
 
 rigDeclaredRows='orders	slack	CORDERS01
 orders	email	orders@rig.invalid
@@ -47,7 +47,7 @@ AgentsToolsConfigOption(){
 	esac
 }
 
-. "$rigHere/comms/AgentsTools.CommsTelegram.include"
+. "$rigHere/comms/AgentsTools.CommsTelegram.decl.include"
 
 echo "-- the bot token resolves environment-before-scope, like Slack's --"
 TELEGRAM_BOT_TOKEN="env-bot-token-ENV"

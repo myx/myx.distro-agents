@@ -7,9 +7,9 @@
 ## a detached process. Red before the fix: cases 2, 3 and 4.
 ##   1. THE CONTROL, both directions: a path the one commit step is given reaches a commit, and a
 ##      path no entry names stays uncommitted. The instrument is shown able to see both.
-##   2. THE POST-END TRANSCRIPT LINE: AgentsReviewRecord writes a verdict into the transcript of a
+##   2. THE POST-END TRANSCRIPT LINE: AgentsToolsReviewFlowReviewRecord writes a verdict into the transcript of a
 ##      run that has already ended, so no milestone of that run will ever commit it.
-##   3. THE REVIEW-UNSEEN MARK: AgentsToolsReviewUnseenEscalate writes a mark beside the review
+##   3. THE REVIEW-UNSEEN MARK: AgentsToolsBoardHousekeeping writes a mark beside the review
 ##      item, and no commit follows.
 ##   4. A STALE index.lock IS NOT A FAILED WRITE: the add is refused by a lock no process holds, and
 ##      the commit is made once the repair has removed it. The repair's live-holder guard is
@@ -69,7 +69,7 @@ rigClean(){ [ -z "$( git -C "$rigData" status --porcelain --untracked-files=all 
 rigSettle(){ git -C "$rigData" add -A && git -C "$rigData" commit -q -m "rig: settle" ; }
 rigCommit(){ ## what it says, the path -- one commit through the one commit step, as the thread makes it
 	( cd "$rigWs" || exit 1
-	  . "$rigLib/team-data/AgentsTools.TeamDataCommit.include"
+	  . "$rigLib/team-data/AgentsTools.TeamDataCommit.decl.include"
 	  AgentsToolsTeamDataCommitPaths "$1" "$2" ) > "$rigTmp/commit.out" 2>&1
 }
 
@@ -83,8 +83,8 @@ rigSettle
 
 echo "-- 2. the verdict of an ended run reaches a commit --"
 ( cd "$rigWs" || exit 1
-  . "$rigLib/board/AgentsTools.ReviewFlow.include"
-  AgentsReviewRecord rig-member dispatch-rig-unseen.md verdict "accepted: rig" VERDICT rigspawn1 ) > "$rigTmp/record.out" 2>&1
+  . "$rigLib/board/AgentsTools.ReviewFlow.decl.include"
+  AgentsToolsReviewFlowReviewRecord rig-member dispatch-rig-unseen.md verdict "accepted: rig" VERDICT rigspawn1 ) > "$rigTmp/record.out" 2>&1
 rigAssert "2. the verdict is written into the run's transcript" \
 	"$( grep -c 'VERDICT item=dispatch-rig-unseen' "$rigData/audit/2026-11/session-rig-rigspawn1.log" )" 1
 rigAssert "2. the transcript reaches a commit"          "$( rigClean )" clean
@@ -92,8 +92,8 @@ rigSettle
 
 echo "-- 3. the review-unseen mark reaches a commit --"
 ( cd "$rigWs" || exit 1
-  . "$rigLib/board/AgentsTools.BoardHousekeeping.include" < /dev/null > /dev/null 2>&1
-  AgentsToolsReviewUnseenEscalate rig-member ) > "$rigTmp/unseen.out" 2>&1
+  . "$rigLib/board/AgentsTools.BoardHousekeeping.decl.include" < /dev/null > /dev/null 2>&1
+  AgentsToolsBoardHousekeeping rig-member ) > "$rigTmp/unseen.out" 2>&1
 rigAssert "3. the mark is written"                      "$( [ -f "$rigData/board/review/.unseen-dispatch-rig-unseen.md" ] && printf yes || printf no )" yes
 rigAssert "3. the mark reaches a commit"                "$( rigClean )" clean
 rigSettle
@@ -111,8 +111,8 @@ echo "-- 5. a live run's lines reach a commit on a bound, and not before it --"
 ## carries it. The session is a live one, whose own milestone is what would carry it in a real run.
 rigAppend(){ ## transcript commit bound in seconds
 	( MDAT_TRANSCRIPT_COMMIT_SECONDS="$1"
-	  . "$rigLib/session/AgentsTools.SessionTranscript.include"
-	  AgentsTranscriptEvent rigspawn1 ROUND "" 0 n 1 ) > "$rigTmp/append.out" 2>&1
+	  . "$rigLib/session/AgentsTools.SessionTranscript.decl.include"
+	  AgentsToolsSessionTranscriptEvent rigspawn1 ROUND "" 0 n 1 ) > "$rigTmp/append.out" 2>&1
 }
 rigAppend 100000
 rigAssert "5. a bound not yet reached leaves the line uncommitted" "$( rigClean )" dirty
@@ -125,7 +125,7 @@ echo "-- 6. a debt of several paths is carried whole by one retry --"
 printf 'owed one\n' > "$rigData/audit/owed-1.log"
 printf 'owed two\n' > "$rigData/audit/owed-2.log"
 ( cd "$rigWs" || exit 1
-  . "$rigLib/team-data/AgentsTools.TeamDataCommit.include"
+  . "$rigLib/team-data/AgentsTools.TeamDataCommit.decl.include"
   AgentsToolsTeamDataCommitOwedAdd "$rigData/audit/owed-1.log" "$rigData/audit/owed-2.log" ) > "$rigTmp/owed.out" 2>&1
 ( cd "$rigWs" || exit 1
   MDAT_TEAM_DATA_COMMIT_THREAD=off bash "$rigPkg/sh-scripts/DistroAgentsTools.fn.sh" --intern-team-data-commit --one ) >> "$rigTmp/owed.out" 2>&1
@@ -144,8 +144,8 @@ git -C "$rigAway" add -A && git -C "$rigAway" commit -q -m seed
 printf '%s\n' "$rigAway/audit/2026-11/session-rig-rigaway1.log" > "$rigWs/.local/agents/sessions/rigaway1/transcript"
 printf '%s\n' "$rigAway" > "$rigWs/.local/agents/sessions/rigaway1/data-root"
 ( MDAT_TRANSCRIPT_COMMIT_SECONDS=0
-  . "$rigLib/session/AgentsTools.SessionTranscript.include"
-  AgentsTranscriptEvent rigaway1 ROUND "" 0 n 1 ) > "$rigTmp/away.out" 2>&1
+  . "$rigLib/session/AgentsTools.SessionTranscript.decl.include"
+  AgentsToolsSessionTranscriptEvent rigaway1 ROUND "" 0 n 1 ) > "$rigTmp/away.out" 2>&1
 rigAssert "7. the line reaches a commit in the store its transcript is in" "$( [ -z "$( git -C "$rigAway" status --porcelain --untracked-files=all )" ] && printf clean || printf dirty )" clean
 
 if [ "$rigFailCount" -ne 0 ] ; then

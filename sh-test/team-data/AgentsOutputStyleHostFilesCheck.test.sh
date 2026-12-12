@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the output-style audit files (sh-lib/comms/AgentsTools.OutputStyle.include): team data is merged between machines, so
+## Behavioural check on the output-style audit files (sh-lib/comms/AgentsTools.OutputStyle.decl.include): team data is merged between machines, so
 ## a file that several of them append to conflicts on every merge. The refusal and declaration logs are one file for each machine and each
 ## UTC day, <type>-<day>T0000Z-<host>-output-style.md, and a reader takes the union. Held, in a rig of two clones of one bare remote:
 ##   1. two machines write two files, each holding the rows of its own machine alone
@@ -10,7 +10,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigOrigin="${MDLT_ORIGIN:=$MMDAPP/.local}"
-rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
+rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

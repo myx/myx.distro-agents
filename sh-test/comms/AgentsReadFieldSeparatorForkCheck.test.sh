@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check of a read loop's field separator on the comms reader's sweep (code-craft: no subshell per call). An assignment
 ## before a command is expanded each time the command runs, so `while IFS="$( printf '\t' )" read` started a subshell for every line it
-## read. AgentsCommsTransferSlack in a rig store of 285 sources, under xtrace, where a subshell shows one level deeper than its caller:
+## read. AgentsToolsCommsTransferSlack in a rig store of 285 sources, under xtrace, where a subshell shows one level deeper than its caller:
 ##   1. one reader's transfer pass over the list starts no subshell for its separator
 ##   2. and the pass still reads the list: a reader with no source of its own hands nothing over and writes no pointer
 ##   3. no read in the tooling takes its separator from a command substitution
@@ -24,10 +24,10 @@ bash -c 'i=0 ; while [ $i -lt 285 ] ; do d="$1/slack-bot-C0RIG$( printf %05d $i 
 
 echo "-- 1. a transfer pass starts no subshell for its separator --"
 MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" PS4='+:${FUNCNAME[0]:-main}: ' bash -c '
-	. "$rigPkg/sh-lib/comms/AgentsTools.CommsTransfer.include" || exit 1
-	AgentsCommsTransferSources "$MMDAPP/.local/cache/comms/.transfer/sources.txt" "$MMDAPP/.local/cache/comms/slack" || exit 1
-	set -x ; AgentsCommsTransferSlack magic-rig' > /dev/null 2> "$rigTmp/trace"
-rigAssert "subshells of the separator in one pass" "$( grep -cE "^\+\+[+]*:AgentsCommsTransferSlack: printf '\\\\t'" "$rigTmp/trace" )" 0
+	. "$rigPkg/sh-lib/comms/AgentsTools.CommsTransfer.decl.include" || exit 1
+	AgentsToolsCommsTransfer "$MMDAPP/.local/cache/comms/.transfer/sources.txt" "$MMDAPP/.local/cache/comms/slack" || exit 1
+	set -x ; AgentsToolsCommsTransferSlack magic-rig' > /dev/null 2> "$rigTmp/trace"
+rigAssert "subshells of the separator in one pass" "$( grep -cE "^\+\+[+]*:AgentsToolsCommsTransferSlack: printf '\\\\t'" "$rigTmp/trace" )" 0
 
 echo "-- 2. the pass reads the list and hands nothing over --"
 rigAssert "the list it read" "$( LC_ALL=C grep -c . "$rigTmp/ws/.local/cache/comms/.transfer/sources.txt" )" 285

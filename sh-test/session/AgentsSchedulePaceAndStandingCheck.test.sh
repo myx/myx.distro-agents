@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-## Behavioural check on three small rules of the schedule (AgentsTools.DispatcherSchedule.include), run rather than read, in a workspace built here.
-## The pace (`AgentsToolsSchedulePaceText`): the median tool call, in milliseconds, of the calls the live runs wrote into their `context.jsonl` in the last
+## Behavioural check on three small rules of the schedule (AgentsTools.DispatcherSchedule.decl.include), run rather than read, in a workspace built here.
+## The pace (`AgentsToolsScheduleFlagsPaceText`): the median tool call, in milliseconds, of the calls the live runs wrote into their `context.jsonl` in the last
 ## window, against a limit; under it a duty start is allowed and at or over it, held; fewer than three calls is too few to judge, and no calls at all is no
-## reason to hold. The limit is the caller's, as the 5 s throttle reads it. Who holds a duty (`AgentsToolsScheduleStanding`): a magic or keeper member, never the
-## team, a partner, a warden, a client or a record of a person. The member flag key (`AgentsToolsScheduleMemberKey`): the flag and the member, upper-cased,
+## reason to hold. The limit is the caller's, as the 5 s throttle reads it. Who holds a duty (`AgentsToolsScheduleMemberFlagsStanding`): a magic or keeper member, never the
+## team, a partner, a warden, a client or a record of a person. The member flag key (`AgentsToolsScheduleFlags`): the flag and the member, upper-cased,
 ## with the hyphens as underscores. Offline.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSchedulePaceAndStandingCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -25,12 +25,12 @@ rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/agents/spawned"
 export MMDAPP="$rigWs" MDSC_CMD=check
 set +u
-. "$rigHere/schedule/AgentsTools.ScheduleFlags.include"
-. "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.include"
-. "$rigHere/team-data/AgentsTools.TeamRegistry.include"
-. "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
+. "$rigHere/schedule/AgentsTools.ScheduleFlags.decl.include"
+. "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+. "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include"
+. "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 set -u
-type AgentsToolsSchedulePaceText > /dev/null 2>&1 || rigRefuse "the schedule's functions are not defined by sourcing them"
+type AgentsToolsScheduleFlagsPaceText > /dev/null 2>&1 || rigRefuse "the schedule's functions are not defined by sourcing them"
 
 ## The records are the harness's: each call line carries the record's own clock (`ms`), the call's whole time (`dur_ms`, written here as
 ## ten times the machinery so a reading of it would show) and the machinery time (`mach_ms`), which is what the pace reads. The run's
@@ -73,14 +73,14 @@ rigRegistry(){ ## -- one row a live run, the registry dated with the store's own
 		rigRun="${rigRow##*/}" ; rigRun="${rigRun%.spawn.md}"
 		printf '%s %s none rig magic-librarian spawn-started 0 %s - - rig 2026-11-25_00:00_+0000 - rig,_duty running - -\n' "$rigRun" "$rigRun" "$rigRun" >> "$rigFile"
 	done
-	type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	rigStamp="" ; AgentsSpawnedStoreStampInto rigStamp "$rigWs" || rigStamp=""
 	[ -z "$rigStamp" ] || touch -t "$( LC_ALL=C date -r "$rigStamp" +%Y%m%d%H%M.%S 2> /dev/null )" "$rigFile" 2> /dev/null
 	return 0
 }
 rigPace(){ ## [limit ms] -- the pace line
 	rigRegistry
-	if [ -n "${1:-}" ] ; then MDAT_TOOL_PACE_MS="$1" AgentsToolsSchedulePaceText ; else unset MDAT_TOOL_PACE_MS ; AgentsToolsSchedulePaceText ; fi
+	if [ -n "${1:-}" ] ; then MDAT_TOOL_PACE_MS="$1" AgentsToolsScheduleFlagsPaceText ; else unset MDAT_TOOL_PACE_MS ; AgentsToolsScheduleFlagsPaceText ; fi
 }
 
 ## The measure is kept for MDAT_TOOL_PACE_CACHE_SECONDS in the product, and these rows read it fresh each time; the cache has its own rows below.
@@ -102,24 +102,24 @@ rigCalls r1 7000 8000 9000
 rigAssert "a median of 8 s is over the 4 s gate: held" "$( rigPace | grep -c -- '-- over 4s, a duty start is held' )" "1"
 rigCalls r2 9000 9000 9000
 rigAssert "the calls of every live run count, two runs together: six calls" "$( rigPace | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "6"
-rigAssert "AgentsToolsSchedulePaceAllows is true under the limit and false over it" "$( rigCalls r1 1000 1000 1000 ; rm -rf "$rigWs/.local/agents/spawned/r2" ; AgentsToolsSchedulePaceAllows && echo yes || echo no ):$( rigCalls r1 9000 9000 9000 ; AgentsToolsSchedulePaceAllows && echo yes || echo no )" "yes:no"
+rigAssert "AgentsToolsScheduleFlagsPaceAllows is true under the limit and false over it" "$( rigCalls r1 1000 1000 1000 ; rm -rf "$rigWs/.local/agents/spawned/r2" ; AgentsToolsScheduleFlagsPaceAllows && echo yes || echo no ):$( rigCalls r1 9000 9000 9000 ; AgentsToolsScheduleFlagsPaceAllows && echo yes || echo no )" "yes:no"
 
 echo "-- the measure is kept, not walked for on every call --"
 rm -rf "$rigWs/.local/agents/spawned/r1" "$rigWs/.local/agents/spawned/r2" "$rigWs/.local/agents/schedule/pace.measure"
 rigCalls r1 1000 2000 3000 8000 9000
-rigKept1="$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsSchedulePaceText )"
+rigKept1="$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsScheduleFlagsPaceText )"
 rigCalls r1 9000 9000 9000 9000 9000 9000 9000 9000
-rigKept2="$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsSchedulePaceText )"
+rigKept2="$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsScheduleFlagsPaceText )"
 rigAssert "the first call takes the measure: five calls, a median of 3 s" "$rigKept1" "pace: 3.0s machinery a call, 5 calls in 5 minutes -- under 4s, a duty start is allowed"
 rigAssert "a call within the TTL reads the kept measure and not the new calls" "$rigKept2" "$rigKept1"
 rigAssert "the kept measure is a file of one line, the epoch, the window, the median and the count" "$( awk 'END { print NR ":" NF ; }' "$rigWs/.local/agents/schedule/pace.measure" )" "1:4"
-rigAssert "a TTL of 0 takes the measure again and sees the new calls" "$( MDAT_TOOL_PACE_CACHE_SECONDS=0 AgentsToolsSchedulePaceText | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "8"
+rigAssert "a TTL of 0 takes the measure again and sees the new calls" "$( MDAT_TOOL_PACE_CACHE_SECONDS=0 AgentsToolsScheduleFlagsPaceText | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "8"
 rm -f "$rigWs/.local/agents/schedule/pace.measure"
-rigAssert "with the kept file gone, the next call takes the measure at once" "$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsSchedulePaceText | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "8"
+rigAssert "with the kept file gone, the next call takes the measure at once" "$( MDAT_TOOL_PACE_CACHE_SECONDS=60 AgentsToolsScheduleFlagsPaceText | LC_ALL=C sed 's/.*, \([0-9]*\) calls.*/\1/' )" "8"
 rm -rf "$rigWs/.local/agents/spawned/r1" "$rigWs/.local/agents/schedule/pace.measure"
 
 echo "-- who holds a duty --"
-AgentsToolsTeamMemberReferenceOnly(){ return 1 ; }
+AgentsToolsTeamRegistryReferenceOnly(){ return 1 ; }
 ## A member's directory holds its armed skill, `<member>.armed.md`, once the member is set up. A directory without one is a member
 ## the grants made a directory for and nobody set up, and the spawn refuses it, so the schedule starts no duty for it.
 rigMembers="$rigTmp/members"
@@ -127,22 +127,22 @@ for rigMember in magic-developer magic-coordinator keeper-myx keeper-nrt partner
 	mkdir -p "$rigMembers/$rigMember" && : > "$rigMembers/$rigMember/$rigMember.armed.md"
 done
 for rigMember in magic-developer magic-coordinator keeper-myx keeper-nrt ; do
-	rigAssert "$rigMember holds a duty" "$( AgentsToolsScheduleStanding "$rigMember" "$rigMembers/$rigMember" && echo yes || echo no )" "yes"
+	rigAssert "$rigMember holds a duty" "$( AgentsToolsScheduleMemberFlagsStanding "$rigMember" "$rigMembers/$rigMember" && echo yes || echo no )" "yes"
 done
 for rigMember in partner-nrt-ndxs partner-nrt-camunda warden-x client-nrt magic-team human-owner ; do
-	rigAssert "$rigMember holds none" "$( AgentsToolsScheduleStanding "$rigMember" "$rigMembers/$rigMember" && echo yes || echo no )" "no"
+	rigAssert "$rigMember holds none" "$( AgentsToolsScheduleMemberFlagsStanding "$rigMember" "$rigMembers/$rigMember" && echo yes || echo no )" "no"
 done
 mkdir -p "$rigMembers/keeper-orch"
 printf '# keeper-orch\n\nAuto-created access-grant directory. Standing, not scratch.\n' > "$rigMembers/keeper-orch/MAGIC.md"
-rigAssert "a keeper directory with no armed skill, one the grants made, holds none" "$( AgentsToolsScheduleStanding keeper-orch "$rigMembers/keeper-orch" && echo yes || echo no )" "no"
-rigAssert "a keeper named in no directory at all holds none" "$( AgentsToolsScheduleStanding keeper-orch "$rigMembers/absent" && echo yes || echo no )" "no"
-AgentsToolsTeamMemberReferenceOnly(){ return 0 ; }
-rigAssert "a member whose skill says reference-only holds none either" "$( AgentsToolsScheduleStanding magic-developer "$rigMembers/magic-developer" && echo yes || echo no )" "no"
+rigAssert "a keeper directory with no armed skill, one the grants made, holds none" "$( AgentsToolsScheduleMemberFlagsStanding keeper-orch "$rigMembers/keeper-orch" && echo yes || echo no )" "no"
+rigAssert "a keeper named in no directory at all holds none" "$( AgentsToolsScheduleMemberFlagsStanding keeper-orch "$rigMembers/absent" && echo yes || echo no )" "no"
+AgentsToolsTeamRegistryReferenceOnly(){ return 0 ; }
+rigAssert "a member whose skill says reference-only holds none either" "$( AgentsToolsScheduleMemberFlagsStanding magic-developer "$rigMembers/magic-developer" && echo yes || echo no )" "no"
 
 echo "-- the member flag key --"
-rigAssert "vacation of client-nrt" "$( AgentsToolsScheduleMemberKey vacation client-nrt )" "MDAT_SCHEDULE_VACATION_CLIENT_NRT"
-rigAssert "overtime of magic-developer" "$( AgentsToolsScheduleMemberKey overtime magic-developer )" "MDAT_SCHEDULE_OVERTIME_MAGIC_DEVELOPER"
-rigAssert "a member's flag reads nothing where none is set" "$( AgentsToolsScheduleMemberFlag vacation client-nrt 1800000000 )" ""
+rigAssert "vacation of client-nrt" "$( AgentsToolsScheduleFlags vacation client-nrt )" "MDAT_SCHEDULE_VACATION_CLIENT_NRT"
+rigAssert "overtime of magic-developer" "$( AgentsToolsScheduleFlags overtime magic-developer )" "MDAT_SCHEDULE_OVERTIME_MAGIC_DEVELOPER"
+rigAssert "a member's flag reads nothing where none is set" "$( AgentsToolsScheduleMemberFlagsMemberFlag vacation client-nrt 1800000000 )" ""
 
 export MMDAPP="$rigReal"
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ SCHEDULE PACE AND STANDING CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi

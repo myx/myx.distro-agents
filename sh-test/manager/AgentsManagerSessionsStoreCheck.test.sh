@@ -98,8 +98,8 @@ chmod +x "$rigTmp/ps" || rigRefuse "the rig's ps could not be made executable"
 
 ## THE STORE'S OWN WRITERS, in a clean environment of their own, against the rig's workspace: one shell call, so a block is
 ## never built by hand where a writer exists.
-rigStoreFns='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include" || exit 1
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include" || exit 1'
+rigStoreFns='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.decl.include" || exit 1'
 rigStoreWrite(){ ## workspace, a call of the store's functions
 	local storeWs="$1" storeText="$2" storeRc=0
 	( cd "$storeWs" && env -i MDAT_SCHEDULE_THREAD=off HOME="$rigTmp/home" PATH="$rigTmp:$PATH" MMDAPP="$storeWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
@@ -247,7 +247,7 @@ rigDeclared(){ ## a word -- `declared` where it is not empty, else `not-declared
 	## pattern inside a command substitution is misread by the shell.
 	if [ -n "${1:-}" ] ; then printf declared ; else printf not-declared ; fi
 }
-rigActiveArm="$( grep -c -F -e "${rigOpActive:-none})" "$rigPkg/sh-lib/manager/AgentsTools.ManagerSession.include" 2> /dev/null || : )"
+rigActiveArm="$( grep -c -F -e "${rigOpActive:-none})" "$rigPkg/sh-lib/manager/AgentsTools.ManagerSession.exec.include" 2> /dev/null || : )"
 rigAssert "the screen declares an operation for its Active Sessions list, and the tooling dispatches that one" \
 	"$( rigDeclared "$rigOpActive" ) $rigActiveArm" "declared 1"
 rigAssert "the screen declares an operation for its Epics list, and it is --epic-list" "$rigOpEpic" "--epic-list"

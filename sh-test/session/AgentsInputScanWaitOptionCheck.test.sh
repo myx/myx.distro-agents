@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the `--wait <seconds>` option of an input-scan-def: line (AgentsToolsInputScanDefAwait,
-## sh-lib/session/AgentsTools.InputScanDef.include, called by the spawn proxy before the lock): `input-scan-def: <scan> --wait 300`. Run through the spawn proxy
+## sh-lib/session/AgentsTools.InputScanDef.decl.include, called by the spawn proxy before the lock): `input-scan-def: <scan> --wait 300`. Run through the spawn proxy
 ## with a stand-in console that records its brief and runs no model, as AgentsInputScanDefCheck does. Held:
 ##   1. a scan that is empty at the start and stays so for the whole time: the start ends with no spawn -- no brief reached a console, no sandbox, no record --
 ##      after the time, with one line that says nothing came
@@ -137,7 +137,7 @@ rigWaitOp(){ ## words... -- the first line of one --wait-for-input --team-member
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash -c 'cd "$MMDAPP" && exec bash "$1" --wait-for-input --team-member keeper-rig "${@:2}"' _ "$rigTool" "$@" 2> /dev/null < /dev/null | head -n 1
 }
 rigItem delta
-## The inbox has an empty baseline (AgentsTools.MemberWait.include, agentsWaitKindEmptyBaseline): an item standing in incoming/ when a wait begins
+## The inbox has an empty baseline (AgentsTools.MemberWait.decl.include, agentsWaitKindEmptyBaseline): an item standing in incoming/ when a wait begins
 ## is input not yet handled, so it arrives at once, with or without a floor.
 rigAssert "an item standing in the inbox when the Wait starts is unhandled input: it arrives at once" "$( rigWaitOp --wait-source inbox:keeper-rig --wait-timeout 2 | LC_ALL=C cut -c1-21 )" "WAIT-RESULT: RECEIVED"
 rigAssert "with the floor of the line (a little earlier than the item) the item is an arrival: RECEIVED at once" "$( rigWaitOp --wait-source inbox:keeper-rig --wait-since-utime "$(( $( date +%s ) - 30 ))" --wait-timeout 2 )" "WAIT-RESULT: RECEIVED"

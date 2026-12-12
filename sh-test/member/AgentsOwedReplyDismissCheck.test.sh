@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on --dismiss-owed-reply (sh-lib/member/AgentsTools.OpDismissOwedReply.include): an owed reply closed with a reason
+## Behavioural check on --dismiss-owed-reply (sh-lib/member/AgentsTools.OpDismissOwedReply.exec.include): an owed reply closed with a reason
 ## and no send. Held: 1. the line leaves the store and the reason is kept; 2. another owed line stays; 3. refused with no reason, and for
 ## an address the member does not owe. Red before the change: the operation does not exist.
 set -u

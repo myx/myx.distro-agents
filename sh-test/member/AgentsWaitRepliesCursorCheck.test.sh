@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsWaitRepliesCursorCheck -- the replies probe of a Wait looks at every own post of the run, across Wait calls, the post whose check
-## has been due longest first (AgentsWaitProbeReplies, sh-lib/wait/AgentsTools.MemberWaitReplies.include). A post is due at its last look
+## has been due longest first (AgentsToolsMemberWaitReplies, sh-lib/wait/AgentsTools.MemberWaitReplies.decl.include). A post is due at its last look
 ## plus its own TTL, and the record carries both. A Wait call starts its round count at 1, so an order keyed on that count restarts at the
 ## newest posts on every call, and a reply to an older post of a long-lived run is never read in the short Waits a run makes.
 ##   1. a post never looked at is due since the beginning: a fresh record is looked at newest first, three a round
@@ -16,7 +16,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-[ -f "$rigPackage/sh-lib/wait/AgentsTools.MemberWaitReplies.include" ] || { echo "⛔ ERROR: the replies probe is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigPackage/sh-lib/wait/AgentsTools.MemberWaitReplies.decl.include" ] || { echo "⛔ ERROR: the replies probe is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
 mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsWaitRepliesCursorCheck.XXXXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -43,10 +43,10 @@ done > "$MMDAPP/.local/agents/sessions/rigfresh-0001/last-own-post"
 printf 'CRIG:1700000099.000100 1700000099.000100 U0RIGONE - - 0 - -\n' > "$MMDAPP/.local/agents/sessions/rigsolo-0001/last-own-post"
 
 rigLog="$rigTmp/looks.log"
-. "$rigPackage/sh-lib/wait/AgentsTools.MemberWaitReplies.include" || { echo "⛔ ERROR: the replies probe did not load -- refusing to report a result" >&2 ; exit 1 ; }
+. "$rigPackage/sh-lib/wait/AgentsTools.MemberWaitReplies.decl.include" || { echo "⛔ ERROR: the replies probe did not load -- refusing to report a result" >&2 ; exit 1 ; }
 ## THE LOOK is a stand-in that notes the thread of the post it was given and moves its check time to the round's moment, as the real look
 ## does; the probe's own walk is what is measured.
-AgentsWaitRepliesLook(){ ## member, now, the post's line, the rendering file, a number
+AgentsToolsMemberWaitRepliesLook(){ ## member, now, the post's line, the rendering file, a number
 	local lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked
 	read -r lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked <<< "$3"
 	printf '%s\n' "${lookWhere##*:}" >> "$rigLog"
@@ -56,7 +56,7 @@ AgentsWaitRepliesLook(){ ## member, now, the post's line, the rendering file, a 
 ## ONE WAIT CALL: its round count starts at 1, as every call's does, and the Wait commits what its looks found when it returns.
 rigCall(){ ## session, the round's moment
 	local waitRound=1 roundNow="$2"
-	AgentsWaitProbeReplies rigmember "$1" "" "$rigTmp/out.$1" && AgentsOwnPostsReplace "$1" "$rigTmp/out.$1.advance"
+	AgentsToolsMemberWaitReplies rigmember "$1" "" "$rigTmp/out.$1" && AgentsOwnPostsReplace "$1" "$rigTmp/out.$1.advance"
 }
 
 echo "-- 1. a fresh record is looked at newest first, three a round --"

@@ -379,7 +379,7 @@ rigRun "$rigOp" --all --session-id "$( rigId n )" ; rigRc=$?
 rigAssert "with both: the syntax, status 1, nothing started" "$rigRc $( rigRows ) $( rigSaid "syntax is $rigSyntax: one session by its id, or --all, and not both" ) $( rigThreads n )" "1 0 1 0"
 rigRun "$rigOp" --session-id ; rigRc=$?
 rigAssert "an id that is missing, and a word that is no option: the syntax, status 1" "$rigRc $( rigSaid "--session-id needs an id -- syntax is $rigSyntax" ) $( rigRun "$rigOp" --every ; printf '%s %s' "$?" "$( rigSaid "syntax is $rigSyntax, got: --every" )" ) $( rigThreads n )" "1 1 1 1 0"
-rigHelpInclude="$( ls "$rigHere"/*/Help.DistroAgentsTools.include )"
+rigHelpInclude="$( ls "$rigHere"/*/Help.DistroAgentsTools.exec.include )"
 rigHelpMd="$( ls "$rigHere"/*/Help.DistroAgentsTools.help.md )"
 rigSyntaxLine="📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntax"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
@@ -396,7 +396,7 @@ rigCode(){ ## file -- its lines that are no comment
 	LC_ALL=C grep -v '^[[:space:]]*#' "$1"
 }
 rigAssert "one function starts a thread, and the console, the advance lock take (through the board's housekeeping) and the main loop reach it through the one check" \
-	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -E '^AgentsToolsSessionControlStart\(\)\{' || : ) $( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -F -e '--intern-session-control --run --session-id "$startSession"' || : ) $( rigCode "$rigHere"/*/AgentsTools.OpManagerSessionControlStart.include | grep -c -e 'AgentsToolsSessionControlCheckWorkspace' -e 'AgentsToolsSessionControlStart "' || : ) $( rigCode "$rigHere"/*/AgentsTools.BoardHousekeeping.include | grep -c -e '| AgentsToolsSessionControlCheck ' || : ) $( rigCode "$rigHere"/*/AgentsTools.InternMainLoop.include | grep -c -e 'AgentsToolsSessionControlCheckWorkspace' || : )" "1 1 2 1 1"
+	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -E '^AgentsToolsSessionControlStart\(\)\{' || : ) $( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -F -e '--intern-session-control --run --session-id "$startSession"' || : ) $( rigCode "$rigHere"/*/AgentsTools.OpManagerSessionControlStart.exec.include | grep -c -e 'AgentsToolsSessionControlStartCheckWorkspace' -e 'AgentsToolsSessionControlStart "' || : ) $( rigCode "$rigHere"/*/AgentsTools.BoardHousekeeping.decl.include | grep -c -e '| AgentsToolsSessionControlStartCheck ' || : ) $( rigCode "$rigHere"/*/AgentsTools.InternMainLoop.decl.include | grep -c -e 'AgentsToolsSessionControlStartCheckWorkspace' || : )" "1 1 2 1 1"
 
 echo "-- 10. the guard: every check of sh-test that names an operation which starts control threads ends them --"
 ## Every operation that starts a detached thread: a check naming one outside a comment ends its rig's threads in its EXIT trap.

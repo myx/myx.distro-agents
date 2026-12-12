@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Text check of the forwarder's stub-operation gate (sh-lib/comms/AgentsTools.CoordinatorComms.include, the `fwdRuns` case):
+## Text check of the forwarder's stub-operation gate (sh-lib/comms/AgentsTools.CoordinatorComms.exec.include, the `fwdRuns` case):
 ## the four Confluence page writes run as magic-coordinator or magic-librarian; every member actualises the Jira state of its
 ## own item, held by the acting-member check (the epic's floor, 2026-11-25, and the answer to Q495); a delete stays the
 ## coordinator's. The file is a dispatcher, not a library, so its gate is read as the text it is, as the flags check beside
@@ -9,7 +9,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 pkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-stub="$pkg/sh-lib/comms/AgentsTools.CoordinatorComms.include"
+stub="$pkg/sh-lib/comms/AgentsTools.CoordinatorComms.exec.include"
 [ -f "$stub" ] || { echo "⛔ ERROR: no $stub" >&2 ; exit 1 ; }
 gate="$( sed -n '/local fwdRuns=/,/local fwdStubArg/p' "$stub" )"
 [ -n "$gate" ] || { echo "⛔ ERROR: the fwdRuns gate is not found in $stub" >&2 ; exit 1 ; }

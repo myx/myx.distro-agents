@@ -9,8 +9,8 @@ prRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subject by its function's name, wherever its include stands.
-prInclude="$( grep -l '^AgentsToolsProcessedRetentionRun()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
-[ -f "$prInclude" ] || prRefuse "no include of the package defines AgentsToolsProcessedRetentionRun"
+prInclude="$( grep -l '^AgentsToolsProcessedRetention()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$prInclude" ] || prRefuse "no include of the package defines AgentsToolsProcessedRetention"
 prRoot="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsProcessedRetentionCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$prRoot" 2> /dev/null || :' EXIT
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || prRefuse "the owner-writes fixture is missing from the package"
@@ -41,7 +41,7 @@ touch -t 202610010000 "$prProcessed/verbatim-record-20261101T0000Z-said-old.md" 
 prReal="$( command -v rm )" || prRefuse "no rm on PATH"
 printf '#!/bin/sh\nprintf "%%s\\n" rm >> "%s"\nexec "%s" "$@"\n' "$prRoot/rm.log" "$prReal" > "$prRoot/shim/rm" && chmod +x "$prRoot/shim/rm" || prRefuse "the rm shim could not be written"
 : > "$prRoot/rm.log"
-prOut="$( PATH="$prRoot/shim:$PATH" MDAT_DATA_ROOT="$rigData" MDAT_PROCESSED_RETENTION_DAYS=30 MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" || exit 9 ; AgentsToolsProcessedRetentionRun' rig "$prInclude" )" || prRefuse "the retention could not be loaded or run"
+prOut="$( PATH="$prRoot/shim:$PATH" MDAT_DATA_ROOT="$rigData" MDAT_PROCESSED_RETENTION_DAYS=30 MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" || exit 9 ; AgentsToolsProcessedRetention' rig "$prInclude" )" || prRefuse "the retention could not be loaded or run"
 prPasses=0 prFails=0
 prAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; prPasses=$(( prPasses + 1 ))

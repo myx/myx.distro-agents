@@ -1,0 +1,405 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsHarnessAccess.decl.include: roots, children, path gates, grants and the refusal. Definitions only.
+
+## A run's own paths leave the system text, else they end the cached prefix; the gate gets them back.
+AgentsHarnessAccess(){ ## variable, roots text (one root a line), paths to leave out...
+	local withoutVar="$1" withoutText="$2" withoutLine withoutKept="" withoutDrop withoutPath
+	shift 2
+	while IFS= read -r withoutLine ; do
+		[ -n "$withoutLine" ] || continue
+		withoutDrop=0
+		for withoutPath in "$@" ; do
+			[ -z "$withoutPath" ] || [ "$withoutLine" != "$withoutPath" ] || withoutDrop=1
+		done
+		[ "$withoutDrop" = 0 ] || continue
+		withoutKept="$withoutKept$withoutLine"$'\n'
+	done <<< "$withoutText"
+	printf -v "$withoutVar" '%s' "$withoutKept"
+}
+
+## No INT/TERM handler, and both ignored before the removal, so a second Ctrl+C cannot leave the directory half gone.
+## An `&` child ignores INT and outlives the run, so each records its pid and is signalled here.
+AgentsHarnessReapChildren(){
+	local reapFile reapPid
+	for reapFile in "$harnessScratch"/*.pid ; do
+		[ -f "$reapFile" ] || continue
+		read -r reapPid < "$reapFile" || continue
+		case "$reapPid" in ''|*[!0-9]*) continue ;; esac
+		kill -TERM "$reapPid" 2>/dev/null || :
+	done
+}
+
+## Absolute, no `..`, resolved and prefix-matched; a final symlink is judged at its target, a dangling one as given.
+AgentsHarnessPathAllowed(){
+	local checkPath="$1" checkRoots="${2:-$harnessRoots}" checkAncestor checkReal checkLinkDir checkNl=$'\n'
+	harnessResolvedPath=""
+	case "$checkPath" in
+		/*) ;;
+		*) return 1 ;;
+	esac
+	case "/$checkPath/" in
+		*/../*|*/./*) return 1 ;;
+	esac
+	## `cd ... && pwd -P` is the portable resolver: neither macOS nor FreeBSD base carries `readlink -f` or `realpath`.
+	if [ -d "$checkPath" ] ; then
+		checkReal="$( cd "$checkPath" 2>/dev/null && pwd -P )" || :
+	else
+		checkLinkDir="${checkPath%/*}"
+		[ -n "$checkLinkDir" ] || checkLinkDir="/"
+		checkReal="$( cd "$checkLinkDir" 2>/dev/null && pwd -P )" || :
+		if [ -n "$checkReal" ] ; then
+			case "$checkReal" in
+				*/) checkReal="$checkReal${checkPath##*/}" ;;
+				*)  checkReal="$checkReal/${checkPath##*/}" ;;
+			esac
+		fi
+	fi
+	## An unresolvable path is compared as given rather than admitted by default.
+	[ -n "$checkReal" ] || checkReal="$checkPath"
+	local checkHops=0 checkLink
+	while [ -L "$checkReal" ] && [ -e "$checkReal" ] ; do
+		checkHops=$(( checkHops + 1 ))
+		[ "$checkHops" -le 40 ] || return 1
+		checkLink="$( readlink "$checkReal" 2>/dev/null )" || return 1
+		[ -n "$checkLink" ] || return 1
+		case "$checkLink" in
+			/*) ;;
+			*) checkLink="${checkReal%/*}/$checkLink" ;;
+		esac
+		checkLinkDir="${checkLink%/*}"
+		[ -n "$checkLinkDir" ] || checkLinkDir="/"
+		checkReal="$( cd "$checkLinkDir" 2>/dev/null && pwd -P )" || return 1
+		case "$checkReal" in
+			*/) checkReal="$checkReal${checkLink##*/}" ;;
+			*)  checkReal="$checkReal/${checkLink##*/}" ;;
+		esac
+	done
+	## Published so every tool operates on this rather than the spelling the model typed.
+	harnessResolvedPath="$checkReal"
+	## Each ancestor is looked up in the roots in place, with no loop over them.
+	checkAncestor="$checkReal"
+	while [ -n "$checkAncestor" ] ; do
+		case "$checkNl$checkRoots$checkNl" in *"$checkNl$checkAncestor$checkNl"*) return 0 ;; esac
+		case "$checkAncestor" in */*) checkAncestor="${checkAncestor%/*}" ;; *) break ;; esac
+	done
+	return 1
+}
+
+## A hint for one shape only: Claude Code's saved oversized tool result, which carries no grant.
+AgentsHarnessDeniedHint(){
+	case "$1" in
+		"$HOME"/.claude/projects/*/*/tool-results/*)
+			printf -- ' -- this looks like a saved oversized tool result; reread the original tool with a narrower offset/limit instead'
+		;;
+	esac
+}
+
+## Unattended unless a person is known to be there, so a new surface fails closed.
+AgentsHarnessUnattended(){
+	[ -n "$harnessToolOnly" ] || return 0
+	[ "${MDAT_SESSION_UNATTENDED:-}" != "true" ] || return 0
+	[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || return 0
+	case "${CLAUDE_CODE_ENTRYPOINT:-}" in
+		cli|claude-vscode) return 1 ;;
+	esac
+	return 0
+}
+
+## Team stores an unattended session never writes, save its own real output/ folder.
+AgentsHarnessWriteExcluded(){ ## resolved path
+	local excludeRoot excludeReal excludeOwn excludeBase
+	AgentsHarnessUnattended || return 1
+	excludeOwn="$( AgentsHarnessSessionKey )"
+	## A store folder that cannot be built leaves this gate closed: 0 is the refusal.
+	if ! type AgentsToolsSessionStorePathsSessionStoreDirInto > /dev/null 2>&1 ; then
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || { printf '⛔ ERROR: AgentsHarnessWriteExcluded: the session store paths are missing from this package, so the write is refused.\n' >&2 ; return 0 ; }
+	fi
+	case "$excludeOwn" in ''|*/*|.|..) excludeOwn="" ;; *) excludeBase="" ; AgentsToolsSessionStorePathsSessionStoreDirInto excludeBase "$MMDAPP" && excludeOwn="$excludeBase/$excludeOwn/output" ;; esac
+	if [ -n "$excludeOwn" ] && [ -d "$excludeOwn" ] && [ ! -L "$excludeOwn" ] && excludeOwn="$( cd "$excludeOwn" && pwd -P )" ; then
+		case "$1" in "$excludeOwn"/*) return 1 ;; esac
+	fi
+	for excludeRoot in "${MDAT_DATA_ROOT:-}" "${MMDAPP:+$MMDAPP/$agentsSessionStoreLeaf}" ; do
+		[ -n "$excludeRoot" ] || continue
+		excludeReal="$( cd "$excludeRoot" 2>/dev/null && pwd -P )" || excludeReal="$excludeRoot"
+		case "$1" in
+			"$excludeReal"|"$excludeReal"/*|"$excludeRoot"|"$excludeRoot"/*) return 0 ;;
+		esac
+	done
+	return 1
+}
+
+## The session of this call; a name, so a check can substitute it.
+AgentsHarnessSessionKey(){
+	printf '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+}
+
+## Records a send's own posts through their owner, so a plain Wait holds their replies.
+AgentsHarnessOwnPostRecord(){ ## send output file
+	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+	local ownSession ownChannel="" ownTs="" ownThread="" ownAddressees="" ownIdentity="" ownLine ownWord ownWords ownRecord
+	ownSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	[ -n "$ownSession" ] && [ -n "${MMDAPP:-}" ] && AgentsHarnessSpawn "$ownSession" || return 0
+	## One read of the send's report: the first value of each key, and every addressee of both addressee keys, comma-joined.
+	while IFS= read -r ownLine || [ -n "$ownLine" ] ; do
+		case "$ownLine" in
+			SENT_MESSAGE_CHANNEL=*) [ -n "$ownChannel" ] || ownChannel="${ownLine#*=}" ;;
+			SENT_MESSAGE_TS=*) [ -n "$ownTs" ] || ownTs="${ownLine#*=}" ;;
+			SENT_MESSAGE_THREAD_TS=*) [ -n "$ownThread" ] || ownThread="${ownLine#*=}" ;;
+			SENT_MESSAGE_IDENTITY=*) [ -n "$ownIdentity" ] || ownIdentity="${ownLine#*=}" ;;
+			SENT_MESSAGE_ADDRESSEES=*|SENT_MESSAGE_ADDRESSEE_MEMBERS=*)
+				read -r -a ownWords <<< "${ownLine#*=}"
+				for ownWord in ${ownWords[@]+"${ownWords[@]}"} ; do ownAddressees="${ownAddressees:+$ownAddressees,}$ownWord" ; done
+			;;
+		esac
+	done < "$1"
+	## A post on the client side is reported under its client: address, and kept so: its replies are read there.
+	AgentsHarnessSpawn "${ownChannel#client:}" && AgentsHarnessSpawn "$ownTs" || return 0
+	[ -z "$ownThread" ] || AgentsHarnessSpawn "$ownThread" || return 0
+	[ -n "$ownAddressees" ] || ownAddressees="-"
+	## The identity the send reports it posted under, kept after the check time: the wait reads the thread as that identity.
+	case "$ownIdentity" in bot|user) ;; *) ownIdentity="" ;; esac
+	## The wait that looks at these posts rewrites their words: the record takes its one lock for both.
+	type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include"
+	printf -v ownRecord '%s:%s %s %s - - 0 - 0%s' "$ownChannel" "${ownThread:-$ownTs}" "$ownTs" "$ownAddressees" "${ownIdentity:+ $ownIdentity}"
+	AgentsOwnPostsAdd "$ownSession" "$ownRecord"
+	return 0
+}
+
+AgentsHarnessGranted(){ ## tool, resolved target
+	local grantTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" grantSession grantLine grantRead
+	harnessGrantOpen="" ; harnessGrantOpenFor="" ; harnessGrantLayer=""
+	grantSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	[ -n "$2" ] && [ -n "$grantSession" ] && [ -n "$harnessAgent" ] && [ -x "$grantTools" ] || return 1
+	type DistroAgentsTools > /dev/null 2>&1 || . "$grantTools"
+	if ! DistroAgentsTools --intern-op-permission-grant-read "$harnessAgent" --session-id "$grantSession" --tool "$1" --target "$2" \
+		> "$harnessScratch/grant.out" 2> /dev/null ; then
+		harnessGrantOpen="$( awk '$1 == "OPEN-ASK:" && $2 != "" { print $2, $3, $4 ; }' "$harnessScratch/grant.out" 2> /dev/null )" || :
+		[ -z "$harnessGrantOpen" ] || harnessGrantOpenFor="$1"$'\t'"$2"
+		return 1
+	fi
+	grantLine=""
+	while IFS= read -r grantRead || [ -n "$grantRead" ] ; do
+		case "$grantRead" in 'GRANT: '*) grantLine="${grantRead#GRANT: }" ; break ;; esac
+	done < "$harnessScratch/grant.out"
+	harnessGrantLayer="$grantLine"
+	case "$grantLine" in
+		'session '*|'task '*|'planned '*|'standing '*) return 0 ;;
+		'once '*)
+			DistroAgentsTools --intern-op-permission-grant-consume --session-id "$grantSession" --refusal-id "${grantLine#once }" \
+				> /dev/null 2>&1 || return 1
+			return 0
+		;;
+	esac
+	return 1
+}
+
+## The ERROR line first and unchanged, then the refusal id and how to ask; recording never changes the outcome.
+AgentsHarnessRefusal(){ ## tool, target, error line
+	local refusalTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" refusalId="" refusalSession
+	## Open asks the grant read of this very call named, taken once.
+	local refusalOpen="" refusalAsk refusalKind refusalWho
+	[ "$harnessGrantOpenFor" != "$1"$'\t'"$2" ] || refusalOpen="$harnessGrantOpen"
+	harnessGrantOpen="" ; harnessGrantOpenFor=""
+	printf '%s\n' "$3"
+	refusalSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	if [ -z "$refusalSession" ] || [ -z "$harnessAgent" ] || [ ! -x "$refusalTools" ] ; then
+		printf 'REFUSAL-ID: none -- this session has no session id or team identity, so the refusal was not recorded and cannot be escalated by id.\n'
+		return 0
+	fi
+	## The refusal arm's include in a subshell; its post is queued, never waited for.
+	( export MDAT_EVENT_TRACK_POST_NOWAIT=1 MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}"
+	  type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	  . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-refusal-log "$harnessAgent" \
+		--session-id "$refusalSession" --tool "$1" --target "$2" --reason "$3" ) > "$harnessScratch/refusal.out" 2> "$harnessScratch/refusal.err" 
+	refusalId="$( LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/{ s/^\(refusal-[0-9a-f-]*\)$/\1/p; q; }' "$harnessScratch/refusal.out" )"
+	if [ -z "$refusalId" ] ; then
+		printf 'REFUSAL-ID: none -- recording the refusal failed, so it cannot be escalated by id. What the operation reported follows:\n'
+		cat "$harnessScratch/refusal.err" 2>/dev/null
+		return 0
+	fi
+	printf 'REFUSAL-ID: %s\n' "$refusalId"
+	## An ask already open is said first, so nothing is asked again.
+	if [ -n "$refusalOpen" ] ; then
+		while read -r refusalAsk refusalKind refusalWho ; do
+			[ -n "$refusalAsk" ] || continue
+			printf 'An ask that would allow this call is already open: %s (a %s, waiting on %s). Do not ask again: wait for its answer with Wait sources=ask:%s, then retry the call.\n' \
+				"$refusalAsk" "${refusalKind:-question}" "${refusalWho:-its addressee}" "$refusalAsk"
+		done <<< "$refusalOpen"
+	fi
+	## The record's own HINT lines, so this gate and a native client's hook say the same words.
+	sed -n 's/^HINT: //p' "$harnessScratch/refusal.out" 2> /dev/null || :
+	LC_ALL=C grep '⚠️' "$harnessScratch/refusal.err" 2>/dev/null || :
+}
+
+## `$MMDAPP/.local/myx` is stale where MDLT_ORIGIN points elsewhere: refused ahead of every root and grant. rc 0 refused.
+AgentsHarnessStaleTree(){ ## tool, path
+	local stalePath staleHome="${MMDAPP:-}"
+	[ -n "$staleHome" ] || return 1
+	staleHome="${staleHome%/}"
+	## Only an origin that is set and points elsewhere makes the tree stale: with no origin known, nothing is refused.
+	[ -n "${MDLT_ORIGIN:-}" ] || return 1
+	[ "${MDLT_ORIGIN%/}" != "$staleHome/.local" ] || return 1
+	AgentsHarnessPathAllowed "$2" "$harnessRoots" > /dev/null 2>&1 || :
+	stalePath="${harnessResolvedPath:-$2}"
+	case "$stalePath/" in "$staleHome/.local/myx/"*) ;; *) case "$2/" in "$staleHome/.local/myx/"*) ;; *) return 1 ;; esac ;; esac
+	printf 'ERROR: %s is under %s/.local/myx, a stale copy of the tooling this workspace does not run from (MDLT_ORIGIN is %s): nothing there is read, written, searched or run. Use the tree MDLT_ORIGIN names.\n' "$2" "$staleHome" "${MDLT_ORIGIN:-unset}"
+	return 0
+}
+
+## The member's deny rows, ahead of every root and grant; the session sandbox is exempt. rc 0 denied.
+AgentsHarnessDeniedPath(){ ## tool, path
+	local deniedPath deniedRoot deniedText deniedSession
+	[ -n "$harnessAgent" ] || return 1
+	## A served call with no MDAT_SPAWN_AGENT is the human-owner's own: no member's deny row is its.
+	[ -z "${harnessToolOnly:-}" ] || [ -n "${MDAT_SPAWN_AGENT:-}" ] || return 1
+	AgentsHarnessPathAllowed "$2" "$harnessRoots" > /dev/null 2>&1 || :
+	deniedPath="${harnessResolvedPath:-$2}"
+	for deniedRoot in "$harnessSandboxInReal" "$harnessSandboxOutReal" ; do
+		[ -z "$deniedRoot" ] || case "$deniedPath/" in "${deniedRoot%/}"/*) return 1 ;; esac
+	done
+	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" || return 1
+	deniedSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	deniedText="$( AgentsToolsPermissionDenyRefusal "$harnessAgent" "$1" "$deniedPath" "$deniedSession" 2> /dev/null )" || return 1
+	AgentsHarnessRefusal "$1" "$deniedPath" "$deniedText"
+	return 0
+}
+
+AgentsHarnessFileGate(){ ## tool, path, read|write
+	local gateRoots gateRootsOk=1 gateRc=0 gateSession
+	if AgentsHarnessStaleTree "$1" "$2" ; then
+		return 1
+	fi
+	if AgentsHarnessDeniedPath "$1" "$2" ; then
+		return 1
+	fi
+	if [ -z "$harnessGateIndexed" ] ; then
+		gateRoots="$harnessRoots" ; [ "$3" = read ] || gateRoots="$harnessWriteRoots"
+		AgentsHarnessPathAllowed "$2" "$gateRoots" && return 0
+	else
+		gateRoots="$harnessRuntimeRoots" ; [ "$3" = read ] || gateRoots="$harnessRuntimeWriteRoots"
+		## Never empty: the check reads an empty set as the whole read set.
+		AgentsHarnessPathAllowed "$2" "${gateRoots:-$'\n'}" && gateRootsOk=0
+		if [ -n "$harnessResolvedPath" ] && [ -n "${MMDAPP:-}" ] ; then
+			type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
+			gateSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+			if AgentsToolsGrantsSessionEnsure "$MMDAPP" "$harnessGrantMember" "$gateSession" "$harnessSandboxInReal" "$harnessSandboxOutReal" "${MDLT_ORIGIN:+$MDLT_ORIGIN/myx/myx.distro-agents/skillset}" ; then
+				AgentsToolsGrantsSessionCheck "$1" "$harnessResolvedPath" "$gateSession" "$MMDAPP" || gateRc=$?
+				case "$gateRc" in
+					0)
+						## An Allow once is used up here, by the one lock its store keeps.
+						[ -n "$agentsGrantsCheckOnce" ] || return 0
+						{ type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; DistroAgentsTools --intern-op-permission-grant-consume \
+							--session-id "$gateSession" --refusal-id "$agentsGrantsCheckOnce" > /dev/null 2>&1 ; } && return 0
+					;;
+					3)
+						if [ -n "$harnessSandboxOutReal" ] ; then
+							printf 'ERROR: %s is a read-only place, so nothing is written there: %s -- write to your session sandbox output/ instead, or a folder under it: %s/\n' "$agentsGrantsCheckPlace" "$2" "$harnessSandboxOutReal"
+						else
+							printf 'ERROR: %s is a read-only place, so nothing is written there: %s -- find another suitable location\n' "$agentsGrantsCheckPlace" "$2"
+						fi
+						return 1
+					;;
+				esac
+			fi
+		fi
+		[ "$gateRootsOk" != 0 ] || [ "$gateRc" = 4 ] || return 0
+	fi
+	if AgentsHarnessGranted "$1" "$harnessResolvedPath" ; then
+		[ "$gateRc" = 4 ] || return 0
+		case "$harnessGrantLayer" in 'standing floor'*|'standing standing'*) ;; *) return 0 ;; esac
+	fi
+	[ "$gateRc" != 4 ] || return 4
+	return 2
+}
+
+## The roots sharing the most folders with a refused path, two levels at least.
+AgentsHarnessRootsNear(){ ## roots text, one a line; path
+	agentsRefusalPath="$2" awk '
+		BEGIN { refCount = split( ENVIRON["agentsRefusalPath"], refPart, "/" ) ; bestDepth = 0 ; }
+		$0 != "" { rootCount = split( $0, rootPart, "/" ) ; shareDepth = 0
+			for ( partAt = 2 ; partAt <= rootCount && partAt <= refCount && rootPart[partAt] == refPart[partAt] ; partAt++ ) shareDepth++
+			rootText[NR] = $0 ; rootDepth[NR] = shareDepth ; if ( shareDepth > bestDepth ) bestDepth = shareDepth ; }
+		END { if ( bestDepth >= 2 ) for ( rootAt = 1 ; rootAt <= NR ; rootAt++ ) if ( ( rootAt in rootText ) && rootDepth[rootAt] == bestDepth ) { printf "%s%s", joinSep, rootText[rootAt] ; joinSep = ", " ; } ; }' <<< "$1"
+}
+
+## The gate of every tool reading by path: file gate, then grant; else a recorded refusal, rc 1.
+AgentsHarnessReadGate(){ ## tool, path
+	local readGateRc=0 readGateRoots
+	AgentsHarnessFileGate "$1" "$2" read || readGateRc=$?
+	case "$readGateRc" in
+		0) return 0 ;;
+		1) return 1 ;;
+	esac
+	## A run reads the output of a run its own member started, read only.
+	if [ -n "${MDAT_SPAWN_AGENT:-}" ] && [ -n "${MMDAPP:-}" ] ; then
+		local readGateRun="${harnessResolvedPath:-$2}" readGateRecord="" readGateStore="" readGateLine readGateFence=0
+		type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+		AgentsToolsSessionStorePathsSpawnedStoreDirInto readGateStore "$MMDAPP" || readGateStore=""
+		case "$readGateRun" in
+			"${readGateStore:-/nonexistent}/"*)
+				readGateRun="${readGateRun#"$readGateStore/"}"
+				case "${readGateRun#*/}" in
+					output|output/*)
+						type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+						if AgentsToolsSessionStoreSessionRunRecordInto readGateRecord "${readGateRun%%/*}" && [ -f "$readGateRecord" ] ; then
+							while IFS= read -r readGateLine ; do
+								case "$readGateLine" in
+									---) readGateFence=$(( readGateFence + 1 )) ; [ "$readGateFence" -lt 2 ] || break ;;
+									"parent-member: $MDAT_SPAWN_AGENT") [ "$readGateFence" != 1 ] || return 0 ;;
+								esac
+							done < "$readGateRecord"
+						fi
+					;;
+				esac
+			;;
+		esac
+	fi
+	## The roots beside the path, as the cwd refusal lists them (AgentsHarnessRootsNear), so the refusal says what works.
+	readGateRoots="$harnessRoots" ; [ -z "$harnessGateIndexed" ] || readGateRoots="$harnessRuntimeRoots"
+	readGateRoots="$( AgentsHarnessRootsNear "$readGateRoots" "$2" )"
+	AgentsHarnessRefusal "$1" "${harnessResolvedPath:-$2}" "ERROR: path not in the allowed access-root set: $2. The folders this run holds as roots: ${readGateRoots:-none beside this path}${readGateRoots:+ (the ones beside this path)}.$( AgentsHarnessDeniedHint "$2" )"
+	return 1
+}
+
+## A Bash cwd is decided as a read path is; the refusal names Bash.
+AgentsHarnessCwdAllowed(){ ## cwd
+	local cwdGateRc=0 cwdPath cwdRoots
+	## A relative cwd is made absolute against the run's folder first.
+	case "$1" in
+		''|.|./) set -- "$( pwd -P )" ;;
+		/*) ;;
+		*) set -- "$( pwd -P )/${1#./}" ;;
+	esac
+	AgentsHarnessFileGate Read "$1" read || cwdGateRc=$?
+	case "$cwdGateRc" in
+		0) return 0 ;;
+		1) return 1 ;;
+	esac
+	cwdPath="${harnessResolvedPath:-$1}"
+	if AgentsHarnessGranted Bash "$cwdPath" ; then return 0 ; fi
+	cwdRoots="$harnessRoots" ; [ -z "$harnessGateIndexed" ] || cwdRoots="$harnessRuntimeRoots"
+	cwdRoots="$( AgentsHarnessRootsNear "$cwdRoots" "$cwdPath" )"
+	AgentsHarnessRefusal Bash "$cwdPath" "ERROR: cwd not in the allowed access-root set: $cwdPath. Nothing was started. The folders this run holds as roots: ${cwdRoots:-none beside this path}${cwdRoots:+ (the ones beside this path)}. Pass one of them, or a folder under it, as the cwd argument, written as an absolute path.$( AgentsHarnessDeniedHint "$1" )"
+	return 1
+}
+
+## Prints the cwd refusal with rc 0, rc 1 where allowed: a background call is refused before it becomes a task.
+AgentsHarnessCwdRefusalText(){ ## cwd
+	local cwdTextCwd="$1" cwdText="" cwdTextRc=0
+	[ -n "$cwdTextCwd" ] || return 1
+	cwdText="$( AgentsHarnessCwdAllowed "$cwdTextCwd" )" || cwdTextRc=$?
+	[ "$cwdTextRc" -ne 0 ] || return 1
+	printf '%s' "$cwdText"
+}
+
+## One writer per target, locked by the cksum of the resolved path.
+AgentsHarnessLockTakeInto(){ ## variable, resolved target
+	local lockKey
+	lockKey="$( printf '%s' "$2" | cksum )" || return 1
+	lockKey="${lockKey// /-}"
+	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
+	## 20 tries stay inside the 30 s window of Edit and Write.
+	AgentsToolsLocalLockTakeInto "$1" "$lockKey" 20 "$2"
+}

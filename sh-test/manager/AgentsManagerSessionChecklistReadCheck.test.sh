@@ -113,8 +113,8 @@ rigAssert "no file of the rig workspace was changed, made or left behind by any 
 
 echo "-- the help pair --"
 rigAssert "$rigOp $rigSyntax has its syntax echo, its syntax line and its entry, once each" \
-	"$( rigWhole "$rigHere/help/Help.DistroAgentsTools.include" "echo \"📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntax\" >&2" ) $( rigWhole "$rigHere/help/Help.DistroAgentsTools.help.md" "📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntax" ) $( rigWhole "$rigHere/help/Help.DistroAgentsTools.help.md" "$( printf '\t\t%s' "$rigOp $rigSyntax" )" )" "1 1 1"
-rigAssert "the operation is one arm of the include of the sessions" "$( LC_ALL=C grep -c -x -e "	$rigOp)" "$rigHere/manager/AgentsTools.ManagerSession.include" || : )" "1"
+	"$( rigWhole "$rigHere/help/Help.DistroAgentsTools.exec.include" "echo \"📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntax\" >&2" ) $( rigWhole "$rigHere/help/Help.DistroAgentsTools.help.md" "📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntax" ) $( rigWhole "$rigHere/help/Help.DistroAgentsTools.help.md" "$( printf '\t\t%s' "$rigOp $rigSyntax" )" )" "1 1 1"
+rigAssert "the operation is one arm of the include of the sessions" "$( LC_ALL=C grep -c -x -e "	$rigOp)" "$rigHere/manager/AgentsTools.ManagerSession.exec.include" || : )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION CHECKLIST READ CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

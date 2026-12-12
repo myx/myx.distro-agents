@@ -1,0 +1,53 @@
+## AgentsTools.ProcessedRetention.decl.include -- deletes a processed board or inbox item older than MDAT_PROCESSED_RETENTION_DAYS (30) that no live board, incoming inbox or vault item names.
+## One grep of the live text builds the referenced names; a referenced item is never removed.
+
+AgentsToolsProcessedRetention(){
+	local retentionRoot="${MDAT_DATA_ROOT:-${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/team-data-root}" retentionDays="${MDAT_PROCESSED_RETENTION_DAYS:-30}"
+	local retentionRefs retentionRc retentionFile retentionRemoved=0 retentionStore retentionGone=() retentionAt retentionLive=()
+	case "$retentionDays" in ''|*[!0-9]*|0) retentionDays=30 ;; esac
+	[ -d "$retentionRoot" ] || return 0
+	## The keep list is read whole, or nothing is deleted: grep ends 2 on a folder it cannot read, and an empty list would delete every old item.
+	retentionRefs="" retentionRc=0
+	for retentionStore in "$retentionRoot"/board/backlog "$retentionRoot"/board/pending "$retentionRoot"/board/running "$retentionRoot"/board/review \
+		"$retentionRoot"/board/blocked "$retentionRoot"/board/parked "$retentionRoot"/inboxes/*/incoming "$retentionRoot"/vault ; do
+		[ ! -d "$retentionStore" ] || retentionLive+=( "$retentionStore" )
+	done
+	[ "${#retentionLive[@]}" -eq 0 ] || retentionRefs="$( LC_ALL=C grep -rhoE '[a-z]+(-[a-z]+)*-[0-9]{8}T[0-9]{4}Z-[A-Za-z0-9._-]+' "${retentionLive[@]}" 2> /dev/null )" || retentionRc=$?
+	[ "$retentionRc" -le 1 ] || return 0
+	## One find a store gives the items past the age, whole days as find counts them, one awk keeps the referenced ones out, and one rm takes 500.
+	for retentionStore in "$retentionRoot"/board/processed "$retentionRoot"/inboxes/*/processed ; do
+		[ -d "$retentionStore" ] || continue
+		retentionGone=()
+		while IFS= read -r retentionFile ; do
+			[ -z "$retentionFile" ] || retentionGone+=( "$retentionFile" )
+		done < <( find "$retentionStore" -maxdepth 1 -type f -name '*.md' -mtime +"$(( retentionDays - 1 ))" 2> /dev/null \
+			| retentionKeep="$retentionRefs" awk 'BEGIN { keepCount = split( ENVIRON["retentionKeep"], keepList, "\n" ) ; for ( keepAt = 1 ; keepAt <= keepCount ; keepAt++ ) { keepItem = keepList[keepAt] ; sub( /[.]+$/, "", keepItem ) ; keepName[keepItem] = 1 ; } ; } { fileName = $0 ; sub( /.*\//, "", fileName ) ; if ( ! ( fileName in keepName ) ) print ; }' )
+		retentionAt=0
+		while [ "$retentionAt" -lt "${#retentionGone[@]}" ] ; do
+			rm -f -- "${retentionGone[@]:$retentionAt:500}" 2> /dev/null || :
+			retentionAt=$(( retentionAt + 500 ))
+		done
+		for retentionFile in ${retentionGone[@]+"${retentionGone[@]}"} ; do
+			[ -e "$retentionFile" ] || retentionRemoved=$(( retentionRemoved + 1 ))
+		done
+	done
+	[ "$retentionRemoved" -eq 0 ] || printf 'processed retention: removed %s unreferenced item(s) past %s days\n' "$retentionRemoved" "$retentionDays"
+	return 0
+}
+
+## The pass asks once an hour, detached as the copy sweep is, so no call path pays for the walk.
+AgentsToolsProcessedRetentionRunDetached(){
+	local detachAsked="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/processed-retention.asked" detachNow detachWas=""
+	detachNow="$( date +%s )" || return 0
+	{ IFS= read -r detachWas < "$detachAsked" ; } 2> /dev/null || detachWas=""
+	case "$detachWas" in ''|*[!0-9]*) detachWas=0 ;; esac
+	[ $(( detachNow - detachWas )) -ge 3600 ] || return 0
+	mkdir -p "${detachAsked%/*}" 2> /dev/null && printf '%s\n' "$detachNow" > "$detachAsked" 2> /dev/null || return 0
+	(
+		trap '' HUP
+		set +e
+		AgentsToolsProcessedRetention
+	) < /dev/null > /dev/null 2>&1 &
+	disown "$!" 2> /dev/null || :
+	return 0
+}

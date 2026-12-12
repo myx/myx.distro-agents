@@ -132,7 +132,7 @@ rigAssert "a member's session is refused each, magic-coordinator's too" "${rigBa
 rigPre=()
 rigBad=""
 for rigOp in generate regenerate delete ; do
-	grep -q -F -- "DistroAgentsTools.fn.sh --manager-keys-$rigOp <key>" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOp]"
+	grep -q -F -- "DistroAgentsTools.fn.sh --manager-keys-$rigOp <key>" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include" || rigBad="$rigBad [include $rigOp]"
 	LC_ALL=C grep -q -E -- "^[[:space:]]+--manager-keys-$rigOp <key>\$" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOp]"
 done
 rigAssert "each of the three has its syntax line and its help entry" "${rigBad:- all paired}" " all paired"

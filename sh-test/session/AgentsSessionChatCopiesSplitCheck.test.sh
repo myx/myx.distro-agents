@@ -23,8 +23,8 @@ rigAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$(( rigPass + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
-rigChat="$rigPkg/sh-lib/session/AgentsTools.SessionChat.include"
-rigCopies="$rigPkg/sh-lib/session/AgentsTools.SessionChatCopies.include"
+rigChat="$rigPkg/sh-lib/session/AgentsTools.SessionChat.decl.include"
+rigCopies="$rigPkg/sh-lib/session/AgentsTools.SessionChatCopies.decl.include"
 rigNames='ThreadRoots|ThreadSessions|LiveRun|SessionMember|WakeCopies|DeliverCopy|DeliverStamp|CopiesKeep'
 
 echo "-- 1. the copies are a file of their own --"
@@ -36,7 +36,7 @@ rigAssert "copies functions the copies include holds" \
 echo "-- 2. the copies include loads on its own --"
 rigAssert "functions a fresh shell has after loading it" \
 	"$( env -i HOME="$HOME" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" > /dev/null 2>&1 || exit 1
-		n=0 ; for f in AgentsToolsSessionChatAppend AgentsToolsSessionChatDeliverCopy AgentsToolsSessionChatDeliverStamp AgentsToolsSessionChatWakeCopies AgentsToolsSessionChatCopiesKeep ; do
+		n=0 ; for f in AgentsToolsSessionChatAppend AgentsToolsSessionChatCopiesDeliverCopy AgentsToolsSessionChatCopiesDeliverStamp AgentsToolsSessionChatCopiesWakeCopies AgentsToolsSessionChatCopiesKeep ; do
 			type "$f" > /dev/null 2>&1 && n=$(( n + 1 )) ; done ; echo "$n"' rig "$rigCopies" )" 5
 
 echo "-- 3. each caller loads it --"

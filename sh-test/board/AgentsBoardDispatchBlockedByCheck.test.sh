@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## ^^^ for syntax checking in the editor only
 ##
-## Behavioural check on the start guard's predicate (AgentsToolsBoardBlockedByBlocker, sh-lib/board/AgentsTools.BoardDependencies.include):
+## Behavioural check on the start guard's predicate (AgentsToolsBoardBlockedByBlocker, sh-lib/board/AgentsTools.BoardDependencies.decl.include):
 ## given a board item's name it reads that item's `blocked-by` and prints one row a finding, TAB-separated, `<kind><TAB><name>`:
 ## `blocker` for a name in an open state, `missing` for a well-formed name in no state folder, `malformed` for an entry that is no bare
 ## item name. It returns 0 when it printed a row, whichever kind, and 1 when it printed none. Held against a rig board of its own:
@@ -15,7 +15,7 @@
 ## Offline: a board of this check's own, one item a state, and nothing of a real workspace is read.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-blkInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"
+blkInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.decl.include"
 [ -f "$blkInclude" ] || { echo "⛔ ERROR: the dependencies include is not at the origin: $blkInclude" >&2 ; exit 1 ; }
 blkTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsBoardDispatchBlockedByCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$blkTmp" 2> /dev/null || :' EXIT

@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## Sourced from inside an entry-point function: that is what puts `local` into
+## the caller's own scope and reads the caller's own "$@", the same shape as
+## SystemContext.UseStandardOptions.include. The caller sets its own MDSC_CMD first.
+
+## No Python run by this tooling leaves bytecode in the source tree (no sh-lib/__pycache__).
+export PYTHONDONTWRITEBYTECODE=1
+
+## The bare-name gate, in an include of its own that has no other effect.
+
+## The caller-check layer is read by the arms that ask it, and by the two operations that ask it themselves
+## (--client-*, --manager-*): a call that asks no caller check does not parse it.
+
+## Guarded like MDAT_SKILLSET_ROOT below: identical behaviour when set, and
+## no unbound-variable death for a caller that runs under `set -u`. No
+## shipped caller does today -- this is idiom, not a fix for a live fault.
+[ -z "${MDSC_DETAIL:-}" ] || echo "> $MDSC_CMD $@" >&2
+set -e
+
+## The skillset root, resolved once here for the same reason MDAT_DATA_ROOT
+## is: this workspace's own member index (AgentsTools.TeamRegistry.decl.include), whose
+## members/ view holds this workspace's own members only; a member of another workspace
+## is found through the shared registry. Never a vendor link folder ($HOME/.claude/skills and the rest are
+## generated from this data, and nothing of ours reads them back). An index not built
+## yet is built by --make-workspace-integrations; the rule of the root is the resolver's alone.
+type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
+AgentsToolsMemberWorkspaceRoot MDAT_SKILLSET_ROOT "${MMDAPP:-}"
+export MDAT_SKILLSET_ROOT
+
+if [ "$1" != "--agents-config-option" ] ; then
+	agentsContextRootOwn=""
+	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
+		## ONE IMPLEMENTATION of the rule, shared with the supervisor's reads of another rig (AgentsTools.TeamDataRoot.decl.include, S13.12).
+		type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
+		MDAT_DATA_ROOT="$( AgentsToolsTeamDataRoot "${MMDAPP%/}" )" || :
+		[ -n "$MDAT_DATA_ROOT" ] || MDAT_DATA_ROOT="${MMDAPP%/}/.local/agents/team-data-root"
+		MDAT_DATA_ROOT_OF="${MMDAPP%/}"
+		export MDAT_DATA_ROOT MDAT_DATA_ROOT_OF
+		agentsContextRootOwn=yes
+	fi
+	## ONE RIG'S TEAM DATA ONLY: an inherited data root that is another workspace's own default root (`<other>/.local/agents/team-data-root`)
+	## is never this workspace's, whatever asked: it is re-resolved for this MMDAPP here, as the spawn proxy re-resolves it for a spawn, and said once.
+	## A root of any other shape is a configured team data directory, this workspace's or another's. Where this workspace has a configured
+	## directory of its own (a rig), that one is this call's root, whatever was inherited, said once: a rig works on its own team data only.
+	## Where it has none, the given root is kept: a workspace with no team data of its own refuses team-data writes by its mode, a
+	## supervisor's read of another rig is made under that rig's root, and a check's rig names its store this way. The resolution is two
+	## settings files read, no walk.
+
+	case "${MDAT_DATA_ROOT:-}" in
+		*/.local/agents/team-data-root)
+			## A root resolved for this workspace -- by this call above, or by its parent and marked so -- is kept on the same compare as
+			## any other root. A root of another workspace's process is marked for that workspace, and is resolved again here.
+			if [ "${MDAT_DATA_ROOT%/.local/agents/team-data-root}" != "${MMDAPP%/}" ] && [ "${MDAT_DATA_ROOT_OF:-}" != "${MMDAPP%/}" ] ; then
+				type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
+				agentsContextOwnRoot="$( AgentsToolsTeamDataRoot "${MMDAPP%/}" )" || :
+				[ -n "$agentsContextOwnRoot" ] || agentsContextOwnRoot="${MMDAPP%/}/.local/agents/team-data-root"
+				## Said only where the root changes: this workspace may be configured with that very directory.
+				[ "$agentsContextOwnRoot" = "$MDAT_DATA_ROOT" ] || echo "# ${MDSC_CMD:-DistroAgentsTools}: the inherited data root $MDAT_DATA_ROOT is another workspace's, so this call uses ${MMDAPP%/}'s own: $agentsContextOwnRoot" >&2
+				MDAT_DATA_ROOT="$agentsContextOwnRoot"
+				unset agentsContextOwnRoot
+				MDAT_DATA_ROOT_OF="${MMDAPP%/}"
+				export MDAT_DATA_ROOT MDAT_DATA_ROOT_OF
+			fi
+		;;
+		?*)
+			## THE READ IS MADE ONCE PER WORKSPACE, NOT ONCE PER CALL: whoever resolved the root exported MDAT_DATA_ROOT_OF, the workspace it
+			## is for, beside it. A call under that same workspace keeps the root on one string compare and reads no settings file; a call
+			## under another workspace, the cross-rig case, resolves its own and marks it for its children. A root this call resolved
+			## itself is its own too.
+			if [ "${MDAT_DATA_ROOT_OF:-}" != "${MMDAPP%/}" ] ; then
+				[ -z "$agentsContextRootOwn" ] || agentsContextOwnRoot="$MDAT_DATA_ROOT"
+				type AgentsToolsTeamDataRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.decl.include"
+				[ -n "$agentsContextRootOwn" ] || agentsContextOwnRoot="$( AgentsToolsTeamDataRoot "${MMDAPP%/}" )" || :
+				case "$agentsContextOwnRoot" in
+					''|*/.local/agents/team-data-root) ;;
+					*)
+						if [ "${agentsContextOwnRoot%/}" != "${MDAT_DATA_ROOT%/}" ] ; then
+							echo "# ${MDSC_CMD:-DistroAgentsTools}: the inherited data root $MDAT_DATA_ROOT is not the team data ${MMDAPP%/} is configured with, so this call uses its own: $agentsContextOwnRoot" >&2
+							MDAT_DATA_ROOT="$agentsContextOwnRoot"
+							export MDAT_DATA_ROOT
+						fi
+					;;
+				esac
+				unset agentsContextOwnRoot
+				MDAT_DATA_ROOT_OF="${MMDAPP%/}"
+				export MDAT_DATA_ROOT_OF
+			fi
+		;;
+	esac
+	unset agentsContextRootOwn
+	## One site for every op: a remote set and no local board yet clones before any writer touches it. The clear of a Just AgentsContext workspace
+	## (--owner-clear-just-agents, F13.2) touches settings alone, never team data: it clones nothing, whatever it is about to clear.
+	## A store that already holds content is ensure-clone's own first early return: the include that carries it is not read for it.
+	## The emptiness of the store is read by a glob, never by an `ls` process: this line runs on every call of a store with no `.git`.
+	agentsContextStoreHeld=""
+	if [ -d "$MDAT_DATA_ROOT" ] ; then
+		for agentsContextStoreEntry in "$MDAT_DATA_ROOT"/* "$MDAT_DATA_ROOT"/.[!.]* "$MDAT_DATA_ROOT"/..?* ; do
+			[ ! -e "$agentsContextStoreEntry" ] || { agentsContextStoreHeld=yes ; break ; }
+		done
+		unset agentsContextStoreEntry
+	fi
+	if [ ! -e "$MDAT_DATA_ROOT/.git" ] && [ "$1" != "--owner-clear-just-agents" ] && [ -z "$agentsContextStoreHeld" ] ; then
+		type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
+		AgentsToolsTeamDataEnsureClone "${1:-DistroAgentsTools}"
+	fi
+fi

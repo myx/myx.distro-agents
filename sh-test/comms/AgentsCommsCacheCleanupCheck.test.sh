@@ -19,7 +19,7 @@ set -u
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
 [ -f "$rigInclude" ] || rigRefuse "not found at the origin this workspace resolves: $rigInclude"
 rigPasses=0
 rigFails=0
@@ -69,17 +69,17 @@ rigAssert "an entry with no mark is removed" "$( [ -d "$rigCache/slack/slack-C0R
 
 ## 3. A mark 200 hours old is past the 48-hour refresh stop: a read leaves its write time alone. It moves on the code before item 12.
 rigEntry 'slack-C0RIGCHAN-1793000000.000006' 12000 ''
-type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-AgentsToolsFileMtimeInto rigBefore "$rigMarks/slack-C0RIGCHAN-1793000000.000006" || rigRefuse "the time of $rigMarks/slack-C0RIGCHAN-1793000000.000006 could not be read"
+type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+AgentsToolsFileMtime rigBefore "$rigMarks/slack-C0RIGCHAN-1793000000.000006" || rigRefuse "the time of $rigMarks/slack-C0RIGCHAN-1793000000.000006 could not be read"
 ( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsCommsCacheInterest "$2" "$3" 15' _ "$rigInclude" "$rigCache/slack/slack-C0RIGCHAN-1793000000.000006" "$rigNow" ) > /dev/null 2>&1 || :
-AgentsToolsFileMtimeInto rigAfter "$rigMarks/slack-C0RIGCHAN-1793000000.000006" || rigRefuse "the time of $rigMarks/slack-C0RIGCHAN-1793000000.000006 could not be read"
+AgentsToolsFileMtime rigAfter "$rigMarks/slack-C0RIGCHAN-1793000000.000006" || rigRefuse "the time of $rigMarks/slack-C0RIGCHAN-1793000000.000006 could not be read"
 rigAssert "a read leaves a mark 200 hours old unrefreshed" "$( [ "$rigBefore" = "$rigAfter" ] && echo unchanged || printf 'moved' )" unchanged
 
 ## 3b. A mark 47 hours old is inside the refresh window, so the same read moves its write time. The control the row above needs.
 rigEntry 'slack-C0RIGCHAN-1793000000.000007' 2820 ''
-AgentsToolsFileMtimeInto rigBefore "$rigMarks/slack-C0RIGCHAN-1793000000.000007" || rigRefuse "the time of $rigMarks/slack-C0RIGCHAN-1793000000.000007 could not be read"
+AgentsToolsFileMtime rigBefore "$rigMarks/slack-C0RIGCHAN-1793000000.000007" || rigRefuse "the time of $rigMarks/slack-C0RIGCHAN-1793000000.000007 could not be read"
 ( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsCommsCacheInterest "$2" "$3" 15' _ "$rigInclude" "$rigCache/slack/slack-C0RIGCHAN-1793000000.000007" "$rigNow" ) > /dev/null 2>&1 || :
-AgentsToolsFileMtimeInto rigAfter "$rigMarks/slack-C0RIGCHAN-1793000000.000007" || rigRefuse "the time of $rigMarks/slack-C0RIGCHAN-1793000000.000007 could not be read"
+AgentsToolsFileMtime rigAfter "$rigMarks/slack-C0RIGCHAN-1793000000.000007" || rigRefuse "the time of $rigMarks/slack-C0RIGCHAN-1793000000.000007 could not be read"
 rigAssert "a read refreshes a mark 47 hours old" "$( [ "$rigBefore" = "$rigAfter" ] && echo unchanged || printf 'moved' )" moved
 
 ## 4. A mark 35 hours old: inside the 36-hour delete age, so the entry stays. The inside edge of the age.

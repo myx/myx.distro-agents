@@ -10,7 +10,7 @@
 ##   6. a pending item due later is no open work: the idle wait goes on to wait. Held as before: an item due now or past,
 ##      an item with no due mark, an item in progress, an item a parent set, and any such item beside one due later
 ## Red before the fix: 3 and 4 fail. The one reader both the idle wait and the wait use,
-## `AgentsSessionChecklistOpenInto` (`sh-lib/session/AgentsTools.CheckListSeed.include`), reads the list's lines and
+## `AgentsSessionChecklistOpenInto` (`sh-lib/session/AgentsTools.CheckListSeed.decl.include`), reads the list's lines and
 ## never its marks, so a `parent` item and the member's own are one class and answer alike.
 ## Offline: every path under one rig tree, no model, no network.
 set -u
@@ -18,7 +18,7 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigPkg="${rigHere%/sh-lib}"
 rigSession="$rigPkg/sh-scripts/DistroAgentsSession.fn.sh"
-rigSeed="$rigHere/session/AgentsTools.CheckListSeed.include"
+rigSeed="$rigHere/session/AgentsTools.CheckListSeed.decl.include"
 rigMember="rig-idler"
 
 rigRefuse(){

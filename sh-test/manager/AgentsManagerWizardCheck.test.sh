@@ -168,7 +168,7 @@ rigAssert "a member's session is refused both, magic-coordinator's too" "${rigBa
 rigPre=()
 rigBad=""
 for rigOne in "--manager-wizard-read <cli-service|git-settings>" "--manager-wizard-apply cli-service --preset <name>" "--manager-wizard-apply git-settings" ; do
-	grep -q -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOne]"
+	grep -q -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include" || rigBad="$rigBad [include $rigOne]"
 	grep -q -x -F -- "		$rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOne]"
 done
 rigAssert "each has its syntax line and its help entry" "${rigBad:- all paired}" " all paired"

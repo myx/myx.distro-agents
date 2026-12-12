@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the strict-JSON repair of a kept context before a resume (sh-lib/harness/AgentsHarnessContext.include,
+## Behavioural check on the strict-JSON repair of a kept context before a resume (sh-lib/harness/AgentsHarnessContext.decl.include,
 ## AgentsHarnessContextRepair): a line the provider's parser would refuse is replaced by a short note record, so the request
 ## body is always valid JSON. Held, run rather than read:
 ##   1. A BAD RECORD IS REPLACED: every line of the repaired file parses strictly, and the count is unchanged.
@@ -11,7 +11,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/harness/AgentsHarnessContext.include"
+rigInclude="$rigPackage/sh-lib/harness/AgentsHarnessContext.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessContextRepairCheck )" || exit 1

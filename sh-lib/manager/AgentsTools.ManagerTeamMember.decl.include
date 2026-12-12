@@ -1,0 +1,402 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.ManagerTeamMember.decl.include -- the --manager-team-member-* operations: the console's view of the team's members.
+## Read from registries and the tooling's own lists; a member's files only for what no registry holds. A credential is never read here.
+
+## This workspace's registry rows, rebuilt now, into ownRows; rc 1 rather than a stale file.
+AgentsToolsManagerTeamMember(){ ## the operation as it was called
+	type AgentsToolsRegistryTeamMembers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryTeamMembers.decl.include"
+	local ownFile
+	ownRows=""
+	ownFile="$MMDAPP/.local/agents/team-members.registry"
+	if ! AgentsToolsRegistryTeamMembersRebuild ; then
+		echo "⛔ ERROR: $MDSC_CMD $1: the registry team-members could not be rebuilt in ${ownFile%/*} -- nothing is shown" >&2
+		return 1
+	fi
+	{ ownRows="$( < "$ownFile" )" ; } 2> /dev/null || :
+	return 0
+}
+
+## The session list's rows into sessionRows, by that operation's own code.
+AgentsToolsManagerTeamMemberSessions(){ ## the operation as it was called
+	sessionRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include" --manager-session-list )" || {
+		echo "⛔ ERROR: $MDSC_CMD $1: the sessions of this workspace could not be read -- nothing is shown" >&2
+		return 1
+	}
+	return 0
+}
+
+## Where a member is set up (here, elsewhere, not-present, or unknown) into placedSetUp, Root, Workspace, Folder.
+AgentsToolsManagerTeamMemberPlace(){ ## member, the members of this workspace's registry between newlines, the machine's directory of members
+	local placeText placeWorkspace placeDir
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	placedSetUp="" ; placedRoot="" ; placedWorkspace="" ; placedFolder=""
+	case "$2" in *$'\n'"$1"$'\n'*) placedSetUp="here" ;; esac
+	placeDir="$( AgentsToolsTeamRegistryDirectory "$1" )" || :
+	case "$placeDir" in "${MMDAPP%/}/"*) placedSetUp="here" ;; esac
+	if [ "$placedSetUp" = "here" ] ; then
+		placedRoot="${placeDir%/*}" ; placedWorkspace="${MMDAPP%/}"
+		return 0
+	fi
+	placeText=$'\n'"$3"
+	case "$placeText" in *$'\n'"$1"$'\t'*) ;; *) return 0 ;; esac
+	placeText="${placeText#*$'\n'"$1"$'\t'}"
+	placedFolder="${placeText%%$'\n'*}"
+	placedSetUp="not-present"
+	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+	if placeWorkspace="$( AgentsToolsMemberWorkspaceInvitedWorkspace "$1" )" ; then
+		placedRoot="${placeWorkspace%/}/.local/agents/members"
+		if [ -d "$placedRoot/$1" ] ; then
+			placedSetUp="elsewhere" ; placedWorkspace="${placeWorkspace%/}"
+		else
+			placedRoot=""
+		fi
+	fi
+	return 0
+}
+
+## Mark and names from a names registry into namesRow, `-` where none.
+AgentsToolsManagerTeamMemberNames(){ ## member, registry file
+	local namesMember namesMark namesFirst namesFamily namesAlias namesRest
+	namesRow="-"$'\t'"-"$'\t'"-"$'\t'"-"
+	[ -f "$2" ] || return 0
+	while read -r namesMember namesMark namesFirst namesFamily namesAlias namesRest ; do
+		[ "$namesMember" = "$1" ] || continue
+		namesRow="${namesMark:--}"$'\t'"${namesFirst:--}"$'\t'"${namesFamily:--}"$'\t'"${namesAlias:--}"
+		break
+	done < "$2"
+	return 0
+}
+
+## `status` of SKILL.md into statusWord; the team's own entry reads `the-team`.
+AgentsToolsManagerTeamMemberStatus(){ ## member set root, member
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	local statusLine statusFront=""
+	statusWord="-"
+	if AgentsToolsTeamRegistryIsTeam "$2" ; then
+		statusWord="the-team"
+		return 0
+	fi
+	[ -f "$1/$2/SKILL.md" ] || return 0
+	while IFS= read -r statusLine || [ -n "$statusLine" ] ; do
+		case "$statusFront:$statusLine" in
+			':---') statusFront=1 ;;
+			'1:---') break ;;
+			'1:status:'*)
+				statusLine="${statusLine#status:}"
+				statusLine="${statusLine#"${statusLine%%[![:space:]]*}"}"
+				statusLine="${statusLine%"${statusLine##*[![:space:]]}"}"
+				[ -z "$statusLine" ] || statusWord="${statusLine//[[:space:]]/_}"
+				break
+			;;
+			':'*) break ;;
+		esac
+	done < "$1/$2/SKILL.md"
+	return 0
+}
+
+## One `member` row; an unreachable member's fields are `-`.
+AgentsToolsManagerTeamMemberRow(){ ## member, set-up, member set root, workspace root, the members with a live run between newlines
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	local rowKind="${1%%-*}" rowWorkspace="-" rowLive="no-process" namesRow="" statusWord="-" rowFolder="-"
+	[ "$rowKind" != "$1" ] || rowKind="-"
+	namesRow="-"$'\t'"-"$'\t'"-"$'\t'"-"
+	if [ "$2" != "not-present" ] ; then
+		rowWorkspace="${4%/}" ; rowWorkspace="${rowWorkspace##*/}"
+		rowWorkspace="${rowWorkspace//[[:space:]]/_}"
+		## Its names are those of the workspace it is set up in, as the author line of a message reads them.
+		AgentsToolsManagerTeamMemberNames "$1" "${4%/}/.local/agents/team-members-names.registry"
+		AgentsToolsManagerTeamMemberStatus "$3" "$1"
+		## Its own folder: its link in the member set followed, to where its skillset lies in a source.
+		rowFolder="$( cd -P -- "${3%/}/$1" 2>/dev/null && pwd -P )" || rowFolder="-"
+		rowFolder="${rowFolder//[[:space:]]/_}"
+	fi
+	case "$5" in *$'\n'"$1"$'\n'*) rowLive="running" ;; esac
+	printf 'member\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$namesRow" "$rowKind" "${rowWorkspace:--}" "$2" "$statusWord" "$rowLive" "$( AgentsToolsTeamRegistry "$1" )" "${rowFolder:--}"
+	return 0
+}
+
+## Members with a live run, between newlines.
+AgentsToolsManagerTeamMemberLive(){ ## the rows of the list of sessions
+	printf '\n%s\n' "$( printf '%s\n' "$1" | awk -F'\t' '$1 == "run" && $6 == "running" { print $4 ; }' )"
+}
+
+## The note of a workspace with no names registry, on stderr, once.
+AgentsToolsManagerTeamMemberNamesSay(){ ## the operation as it was called
+	local sayFile="$MMDAPP/.local/agents/team-members-names.registry"
+	[ -f "$sayFile" ] || echo "# $MDSC_CMD $1: no names registry is at $sayFile, so the mark and the names of each member of this workspace read - (--make-harness-indices builds it)" >&2
+	return 0
+}
+
+## Own members in registry order, then those set up only elsewhere.
+AgentsToolsManagerTeamMemberListRows(){ ## the operation as it was called
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	local listOp="$1" listOwn=$'\n' listSeen=$'\n' listLive listMember listRest listDirectory listDir
+	local ownRows="" sessionRows="" placedSetUp placedRoot placedWorkspace placedFolder
+	AgentsToolsManagerTeamMember "$listOp" || return 1
+	AgentsToolsManagerTeamMemberSessions "$listOp" || return 1
+	listLive="$( AgentsToolsManagerTeamMemberLive "$sessionRows" )"$'\n'
+	while read -r listMember listRest ; do
+		[ -z "$listMember" ] || listOwn="$listOwn$listMember"$'\n'
+	done <<< "$ownRows"
+	[ "$listOwn" = $'\n' ] || AgentsToolsManagerTeamMemberNamesSay "$listOp"
+	while read -r listMember listRest ; do
+		[ -n "$listMember" ] || continue
+		## A MEMBER IS A FOLDER HOLDING ITS SKILL.md: a stray file or a left-over folder of the members view is no row.
+		listDir="$( AgentsToolsTeamRegistryDirectory "$listMember" )" || :
+		[ -f "$listDir/SKILL.md" ] || continue
+		AgentsToolsManagerTeamMemberRow "$listMember" here "${listDir%/*}" "${MMDAPP%/}" "$listLive"
+	done <<< "$ownRows"
+	listDirectory="$( AgentsToolsTeamRegistryDirectoryText )" || :
+	while IFS=$'\t' read -r listMember listRest ; do
+		[ -n "$listMember" ] || continue
+		case "$listOwn$listSeen" in *$'\n'"$listMember"$'\n'*) continue ;; esac
+		listSeen="$listSeen$listMember"$'\n'
+		AgentsToolsManagerTeamMemberPlace "$listMember" "$listOwn" "$listDirectory"
+		[ -z "$placedRoot" ] || [ -f "$placedRoot/$listMember/SKILL.md" ] || continue
+		AgentsToolsManagerTeamMemberRow "$listMember" "${placedSetUp:-not-present}" "$placedRoot" "$placedWorkspace" "$listLive"
+	done <<< "$listDirectory"
+	return 0
+}
+
+## Settings as the digest prints them (credentials in printed form only); elsewhere, key names alone. Six fields read.
+AgentsToolsManagerTeamMemberSettingRows(){ ## member, set-up
+	local settingsMember="$1" settingsLines settingsName settingsSystem settingsThere settingsKeys settingsKey
+	settingsLines="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include" --manager-config-digest ${readFull:+--full} scopes )" || return 1
+	settingsName="${MMDAPP%/}" ; settingsName="${settingsName##*/}"
+	printf '%s\n' "$settingsLines" | awk -F'\t' -v OFS='\t' -v wantScope="$settingsMember" -v scopeWorkspace="${settingsName//[[:space:]]/_}" '
+		$1 == "line" && $2 == "scopes" && $3 == wantScope && NF >= 6 { print "setting", $4, $5, $6, scopeWorkspace ; }
+	'
+	[ "$2" = "elsewhere" ] || return 0
+	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+	for settingsSystem in $agentsMemberSettingSystems ; do
+		AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$settingsMember" "${settingsSystem}_" || return 1
+		settingsThere="$agentsConfigOptionElsewhere"
+		[ -n "$settingsThere" ] || continue
+		settingsName="${settingsThere%/}" ; settingsName="${settingsName##*/}" ; settingsName="${settingsName//[[:space:]]/_}"
+		type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+		settingsKeys="$( AgentsToolsSettingsKeyNamesJoined "$settingsThere" "$settingsMember" "${settingsSystem}_" "" )" || :
+		while [ -n "$settingsKeys" ] ; do
+			settingsKey="${settingsKeys%%, *}"
+			if [ "$settingsKey" = "$settingsKeys" ] ; then settingsKeys="" ; else settingsKeys="${settingsKeys#*, }" ; fi
+			## Only a key name is printed; text ahead of `=` on another line may be anything.
+			case "$settingsKey" in ''|[!A-Z]*|*[!A-Z0-9_]*) continue ;; esac
+			printf 'setting\t%s\telsewhere\t-\t%s\n' "$settingsKey" "$settingsName"
+		done
+	done
+	return 0
+}
+
+## Every part is gathered before the first row; nothing printed on failure.
+AgentsToolsManagerTeamMemberReadRows(){ ## the operation as it was called, member -- its name already known to be a bare one
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	local readOp="$1" readMember="$2" readOwn=$'\n' readName readWorkspace readKind readPath readRest readText readFile
+	local readLinkKind="-" readLinkPath="-" readHome="-" readDescription="-" readBullets="" readSessions readGrants readSettings readLive
+	local ownRows="" sessionRows="" placedSetUp placedRoot placedWorkspace placedFolder
+	AgentsToolsManagerTeamMember "$readOp" || return 1
+	while read -r readName readRest ; do
+		[ -z "$readName" ] || readOwn="$readOwn$readName"$'\n'
+	done <<< "$ownRows"
+	readText="$( AgentsToolsTeamRegistryDirectoryText )" || :
+	AgentsToolsManagerTeamMemberPlace "$readMember" "$readOwn" "$readText"
+	case "$placedSetUp" in
+		'')
+			echo "⛔ ERROR: $MDSC_CMD $readOp: no team member is named '$readMember': it is not set up in ${MMDAPP%/}, and the machine's members index (${HOME:-}/.agents/magic-team/members.registry) names no member of that name -- nothing is shown" >&2
+			return 1
+		;;
+		not-present)
+			echo "⛔ ERROR: $MDSC_CMD $readOp: member '$readMember' is set up in no workspace that can be reached from ${MMDAPP%/}: the machine's members index (${HOME:-}/.agents/magic-team/members.registry) names its folder as $placedFolder, and that workspace is not one this machine knows, is not on this machine now, or does not hold that folder in its member set -- nothing is shown" >&2
+			return 1
+		;;
+	esac
+	AgentsToolsManagerTeamMemberSessions "$readOp" || return 1
+	readLive="$( AgentsToolsManagerTeamMemberLive "$sessionRows" )"$'\n'
+
+	## Its registry row in the workspace it is set up in.
+	readText="$ownRows"
+	[ "$placedSetUp" = "here" ] || { readText="$( < "$placedWorkspace/.local/agents/team-members.registry" )" ; } 2> /dev/null || :
+	while read -r readName readWorkspace readKind readPath readRest ; do
+		[ "$readName" = "$readMember" ] || continue
+		readLinkKind="${readKind:--}" ; readLinkPath="${readPath:--}"
+		break
+	done <<< "$readText"
+	## Its home, where the machine keeps one: a member found in more than one workspace.
+	readFile="${HOME:-}/.agents/magic-team/member-homes.registry"
+	if [ -f "$readFile" ] ; then
+		while IFS=$'\t' read -r readName readPath readRest ; do
+			[ "$readName" = "$readMember" ] && [ -n "$readPath" ] || continue
+			readHome="${readPath//[[:space:]]/_}"
+			break
+		done < "$readFile"
+	fi
+	## The `description` header of SKILL.md, folded lines joined.
+	readFile="$placedRoot/$readMember/SKILL.md"
+	[ ! -f "$readFile" ] || readDescription="$( LC_ALL=C awk '
+		$0 == "---" { if ( ++fenceCount > 1 ) { exit ; } next ; }
+		fenceCount != 1 { exit ; }
+		inText && ( $0 ~ /^[ \t]/ || $0 == "" ) {
+			textLine = $0 ; gsub( /^[ \t]+|[ \t\r]+$/, "", textLine ) ;
+			if ( textLine != "" ) { textAll = textAll ( textAll == "" ? "" : " " ) textLine ; }
+			next ;
+		}
+		inText { exit ; }
+		index( $0, "description:" ) == 1 {
+			textAll = substr( $0, 13 ) ; gsub( /^[ \t]+|[ \t\r]+$/, "", textAll ) ;
+			if ( textAll ~ /^[>|][+-]?$/ ) { textAll = "" ; }
+			inText = 1 ;
+		}
+		END { gsub( /[ \t\r]+/, "_", textAll ) ; print ( textAll == "" ? "-" : textAll ) ; }
+	' "$readFile" 2> /dev/null )" || readDescription="-"
+	## The `- **Name**: text` bullets of basic.md with their continuations.
+	readFile="$placedRoot/$readMember/$readMember.basic.md"
+	[ ! -f "$readFile" ] || readBullets="$( awk '
+		function bulletOut() {
+			if ( bulletName != "" ) {
+				gsub( /[ \t\r]+/, "_", bulletName ) ;
+				gsub( /^[ \t\r]+|[ \t\r]+$/, "", bulletText ) ; gsub( /[ \t\r]+/, "_", bulletText ) ;
+				print "bullet\t" bulletName "\t" ( bulletText == "" ? "-" : bulletText ) ;
+			}
+			bulletName = "" ; bulletText = "" ;
+		}
+		/^- \*\*[^*]+\*\*:/ {
+			bulletOut() ;
+			bulletName = $0 ; sub( /^- \*\*/, "", bulletName ) ; sub( /\*\*:.*$/, "", bulletName ) ;
+			bulletText = $0 ; sub( /^- \*\*[^*]+\*\*:[ \t]*/, "", bulletText ) ;
+			next ;
+		}
+		bulletName != "" && /^[ \t]+[^ \t\r]/ { bulletLine = $0 ; sub( /^[ \t]+/, "", bulletLine ) ; bulletText = bulletText " " bulletLine ; next ; }
+		{ bulletOut() ; }
+		END { bulletOut() ; }
+	' "$readFile" 2> /dev/null )" || readBullets=""
+	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	readGrants="$( DistroAgentsTools --list-permissions --member "$readMember" )" || {
+		echo "⛔ ERROR: $MDSC_CMD $readOp: the grants of $readMember could not be listed -- nothing is shown" >&2
+		return 1
+	}
+	## Sessions are those it has a run in and those its grants name.
+	readGrantSessions="$( printf '%s\n' "$readGrants" | LC_ALL=C awk -F'\t' 'match( $0, /session [^ ]+ (ends|runs)/ ) { held = substr( $0, RSTART + 8 ) ; sub( / .*/, "", held ) ; print held ; }' )" || :
+	## Each session row then the member's runs, live sessions first.
+	readSessions="$( printf '%s\n' "$sessionRows" | awk -F'\t' -v wantMember="$readMember" -v wantGrants="$readGrantSessions" '
+		BEGIN { heldTotal = split( wantGrants, heldList, " " ) ; for ( heldAt = 1 ; heldAt <= heldTotal ; heldAt++ ) { wantSet[heldList[heldAt]] = 1 ; } ; }
+		$1 == "session" { sessionRow[$2] = $0 ; sessionOf[++sessionTotal] = $2 ; next ; }
+		$1 == "run" && $4 == wantMember { sessionRuns[$2] = sessionRuns[$2] $0 "\n" ; if ( $6 == "running" ) { sessionLive[$2] = 1 ; } ; }
+		END {
+			for ( livePass = 1 ; livePass >= 0 ; livePass-- ) {
+				for ( sessionAt = 1 ; sessionAt <= sessionTotal ; sessionAt++ ) {
+					sessionId = sessionOf[sessionAt] ;
+					if ( !( sessionId in wantSet ) && !( sessionId in sessionRuns ) ) { continue ; }
+					if ( ( ( sessionId in sessionLive ) ? 1 : 0 ) != livePass ) { continue ; }
+					print sessionRow[sessionId] ; printf "%s", sessionRuns[sessionId] ;
+				}
+			}
+		}
+	' )" || readSessions=""
+	readGrants="$( printf '%s\n' "$readGrants" | awk -F'\t' -v OFS='\t' 'NF { for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) { gsub( /[ ]+/, "_", $fieldAt ) ; if ( $fieldAt == "" ) { $fieldAt = "-" ; } ; } print "grant", $0 ; }' )" || :
+	readSettings="$( AgentsToolsManagerTeamMemberSettingRows "$readMember" "$placedSetUp" )" || {
+		echo "⛔ ERROR: $MDSC_CMD $readOp: the settings of $readMember could not be read -- nothing is shown" >&2
+		return 1
+	}
+
+	[ "$placedSetUp" != "here" ] || AgentsToolsManagerTeamMemberNamesSay "$readOp"
+	AgentsToolsManagerTeamMemberRow "$readMember" "$placedSetUp" "$placedRoot" "$placedWorkspace" "$readLive"
+	printf 'info\tdescription\t%s\n' "$readDescription"
+	printf 'info\tworkspace\t%s\n' "${placedWorkspace//[[:space:]]/_}"
+	printf 'info\thome\t%s\n' "$readHome"
+	printf 'info\tlink-kind\t%s\n' "$readLinkKind"
+	printf 'info\tskillset-path\t%s\n' "$readLinkPath"
+	## A client's row of the names registry holds its persona's names, never its own.
+	case "$readMember" in client-*) printf 'info\tpersona\t%s\n' "${registryPersonaMember:--}" ;; esac
+	[ -z "$readBullets" ] || printf '%s\n' "$readBullets"
+	[ -z "$readSessions" ] || printf '%s\n' "$readSessions"
+	[ -z "$readGrants" ] || printf '%s\n' "$readGrants"
+	[ -z "$readSettings" ] || printf '%s\n' "$readSettings"
+	return 0
+}
+
+## The skillset folder's files, or one of them; dot entries and links are none of its files.
+AgentsToolsManagerTeamMemberFiles(){ ## the operation as it was called, member -- its name already known to be a bare one, the file ("": the list)
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	local filesOp="$1" filesMember="$2" filesWant="$3" filesOwn=$'\n' filesName filesRest filesText filesDir filesList filesPath filesBytes filesPlain
+	local ownRows="" placedSetUp placedRoot placedWorkspace placedFolder
+	AgentsToolsManagerTeamMember "$filesOp" || return 1
+	while read -r filesName filesRest ; do
+		[ -z "$filesName" ] || filesOwn="$filesOwn$filesName"$'\n'
+	done <<< "$ownRows"
+	filesText="$( AgentsToolsTeamRegistryDirectoryText )" || :
+	AgentsToolsManagerTeamMemberPlace "$filesMember" "$filesOwn" "$filesText"
+	case "$placedSetUp" in
+		here|elsewhere) ;;
+		*)
+			echo "⛔ ERROR: $MDSC_CMD $filesOp: member '$filesMember' is set up in no workspace that can be reached from ${MMDAPP%/} -- nothing is shown" >&2
+			return 1
+		;;
+	esac
+	filesDir="${placedRoot%/}/$filesMember"
+	filesList="$( cd -P "$filesDir" 2> /dev/null && find . -mindepth 1 -name '.*' -prune -o -type f -print | sed 's|^\./||' | LC_ALL=C sort )" || {
+		echo "⛔ ERROR: $MDSC_CMD $filesOp: the skillset folder of $filesMember cannot be read: $filesDir -- nothing is shown" >&2
+		return 1
+	}
+	if [ -n "$filesWant" ] ; then
+		case $'\n'"$filesList"$'\n' in
+			*$'\n'"$filesWant"$'\n'*) ;;
+			*)
+				echo "⛔ ERROR: $MDSC_CMD $filesOp: '$filesWant' is no file of the skillset folder of $filesMember, as the list of its files gives them -- nothing is shown" >&2
+				return 1
+			;;
+		esac
+		filesBytes=$(( $( wc -c < "$filesDir/$filesWant" ) ))
+		filesPlain=$(( $( LC_ALL=C tr -d '\000' < "$filesDir/$filesWant" | wc -c ) ))
+		if [ "$filesBytes" != "$filesPlain" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $filesOp: '$filesWant' of $filesMember is no text: it is not shown" >&2
+			return 1
+		fi
+		cat "$filesDir/$filesWant"
+		return 0
+	fi
+	while IFS= read -r filesPath ; do
+		[ -n "$filesPath" ] || continue
+		filesBytes=$(( $( wc -c < "$filesDir/$filesPath" ) ))
+		filesPlain=$(( $( LC_ALL=C tr -d '\000' < "$filesDir/$filesPath" | wc -c ) ))
+		printf 'file\t%s\t%s\t%s\n' "${filesPath//[[:space:]]/_}" "${filesBytes:--}" "$( [ "$filesBytes" = "$filesPlain" ] && echo yes || echo no )"
+	done <<< "$filesList"
+	return 0
+}
+
+case "$1" in
+
+	## The files of one member's skillset folder, or one of them whole. Its form is the help entry's.
+	--manager-team-member-files)
+		local filesOp="$1"
+		shift
+		if [ $# -lt 1 ] || [ $# -gt 2 ] || [ -z "$1" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $filesOp: syntax is <target-member> [<file>], got $# argument(s) -- nothing is shown" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$1" "<target-member>" "${filesOp#--}" || { set +e ; return 1 ; }
+		AgentsToolsManagerTeamMemberFiles "$filesOp" "$1" "${2:-}" || { set +e ; return 1 ; }
+		return 0
+	;;
+
+	## TAB-separated rows a screen reads.
+	--manager-team-member-list)
+		local listOp="$1"
+		shift
+		if [ $# -gt 0 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $listOp: syntax takes no argument, got: $1" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsManagerTeamMemberListRows "$listOp" || { set +e ; return 1 ; }
+		return 0
+	;;
+
+	--manager-team-member-read)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerTeamMemberRead.exec.include"
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

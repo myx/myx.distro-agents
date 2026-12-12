@@ -9,7 +9,7 @@
 ## `--manager-schedule-override-flag learning` sets a flag and `-- --no` clears it; `--manager-schedule-set-worktime
 ## 07:00 23:00 workdays` stores, while a bad value such as `25:00` is refused and stores nothing; and
 ## `--manager-schedule-override-flag worktime` is refused, saying worktime is derived. Today the three operations do not
-## exist: each call is an invalid option with exit 1 (AgentsTools.ManagerSchedule.include:23 has only the read).
+## exist: each call is an invalid option with exit 1 (AgentsTools.ManagerSchedule.exec.include:23 has only the read).
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigRefuse(){

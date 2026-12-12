@@ -86,11 +86,11 @@ rigGuard(){ ## nothing of the rig is written outside the rig's own tree
 }
 rigBlock(){
 	rigGuard
-	printf '%s' "$6" | ( export MMDAPP="$rigWs" ; . "$rigHere/session/AgentsTools.SessionChat.include" && AgentsToolsSessionChatAppend "$rigSession" "$1" "$2" "$3" "$4" "$5" "" "${7:--}" > /dev/null )
+	printf '%s' "$6" | ( export MMDAPP="$rigWs" ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" && AgentsToolsSessionChatAppend "$rigSession" "$1" "$2" "$3" "$4" "$5" "" "${7:--}" > /dev/null )
 }
 rigPointerSet(){ ## reader, value
 	rigGuard
-	( export MMDAPP="$rigWs" ; . "$rigHere/session/AgentsTools.SessionChat.include" && AgentsToolsSessionChatPointerSet "$rigSession" "$1" "$2" )
+	( export MMDAPP="$rigWs" ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" && AgentsToolsSessionChatPointerSet "$rigSession" "$1" "$2" )
 }
 rigPointer(){ ## reader
 	awk -F'\t' -v want="$1" '$1 == want { print $2 ; found = 1 ; } END { if ( ! found ) { print "none" ; } ; }' "$rigChat/session.chat.pointers" 2> /dev/null || printf 'no-pointers'
@@ -129,7 +129,7 @@ rigMarks(){ ## the RIG- marks the last output holds, comma-joined, in order
 	awk '/^RIG-/ { printf "%s%s", ( n++ ? "," : "" ), $1 ; }' "$rigOut"
 }
 rigFloor(){ ## member, role (executor|participant) -- what the floor of the member delivers now, the pointer moved once it is
-	( export MMDAPP="$rigWs" ; unset MDAT_SPAWN_SESSION_ID ; [ "$2" != participant ] || export MDAT_SPAWN_SESSION_ID=rig-spawn-participant ; . "$rigHere/session/AgentsTools.SessionChat.include" \
+	( export MMDAPP="$rigWs" ; unset MDAT_SPAWN_SESSION_ID ; [ "$2" != participant ] || export MDAT_SPAWN_SESSION_ID=rig-spawn-participant ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" \
 		&& AgentsToolsSessionChatFloor "$rigSession" "$1" "" deliver ) | awk '/^RIG-/ { printf "%s%s", ( n++ ? "," : "" ), $1 ; }'
 }
 rigHolds(){ ## fixed string -- how many lines of the last output hold it

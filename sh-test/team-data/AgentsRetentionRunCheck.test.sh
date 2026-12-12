@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the hourly retention the main loop runs (T5, AgentsToolsRetentionRun in sh-lib/team-data/AgentsTools.Retention.include).
+## Behavioural check on the hourly retention the main loop runs (T5, AgentsToolsRetention in sh-lib/team-data/AgentsTools.Retention.decl.include).
 ## Held, with a stand-in DistroAgentsTools that logs what it is asked:
 ##   1. THE FIRST CALL runs the reflection sweep and then the final GC, each as magic-coordinator in the main loop's context, and stamps the time
 ##   2. A CALL INSIDE THE HOUR runs nothing and says nothing
@@ -13,7 +13,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/team-data/AgentsTools.Retention.include" ] || rigRefuse "the retention include is missing from the package"
+[ -f "$rigPackage/sh-lib/team-data/AgentsTools.Retention.decl.include" ] || rigRefuse "the retention include is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRetentionRunCheck )" || exit 1
@@ -32,7 +32,7 @@ DistroAgentsTools(){
 	esac
 	return 1
 }
-. "$rigPackage/sh-lib/team-data/AgentsTools.Retention.include" || exit 1
+. "$rigPackage/sh-lib/team-data/AgentsTools.Retention.decl.include" || exit 1
 
 rigPassCount=0
 rigFailCount=0
@@ -47,7 +47,7 @@ rigStamp="$MMDAPP/.local/agents/retention.stamp"
 rigRun(){ ## the output of one call, its status in rigRc
 	: > "$rigCalls" 2> /dev/null || :
 	rigRc=0
-	rigOut="$( AgentsToolsRetentionRun )" || rigRc=$?
+	rigOut="$( AgentsToolsRetention )" || rigRc=$?
 }
 
 echo "-- 1. the first call --"

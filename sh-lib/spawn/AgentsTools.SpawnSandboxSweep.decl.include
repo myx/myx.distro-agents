@@ -1,0 +1,217 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SpawnSandboxSweep.decl.include -- the sweep of the spawn sandboxes: the folders of an item, the state of a folder and
+## the removal of one. Split out of AgentsTools.SpawnSandbox.decl.include by concern. Sourced, never
+## run; it relies on what AgentsTools.SpawnSandbox.decl.include sources for it.
+##
+## Empties input/ of every sandbox on this host with no live session, and says which; and
+## clears the harness scratch a run left in its tmp/ when it ended before its own cleanup.
+## A sandbox recorded on another host, or with any session still running, is never touched.
+## Running is asked for each record of the one rule a run is recognised by, and of no match
+## of this sweep's own (AgentsToolsSpawnRuns, run/AgentsTools.RunProcesses.decl.include): a
+## process runs as the spawn by its own word, or the process its record names still lives. A
+## command line that only carries a spawn's id holds no sandbox: a process of the tooling
+## that waits on its session, or another run whose line holds this sandbox's path.
+type AgentsToolsBoardStates > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" ; }
+AgentsToolsSpawnSandboxSweep(){ ## where
+	local sweepRoot="" sweepDir sweepHold
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	AgentsToolsSessionStorePathsSpawnedStoreDirInto sweepRoot "$MMDAPP" || return 0
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+	[ -d "$sweepRoot" ] || return 0
+	type AgentsToolsUndoHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.decl.include"
+	## A process list that cannot be read says nothing of any run: nothing is touched then.
+	ps -A -ww -o args= > /dev/null 2>&1 || return 0
+	for sweepDir in "$sweepRoot"/*/ ; do
+		sweepDir="${sweepDir%/}"
+		[ -d "$sweepDir/input" ] || continue
+		[ -n "$( find "$sweepDir/input" "$sweepDir/tmp" -mindepth 1 -maxdepth 1 -print -quit 2> /dev/null )" ] || continue
+		[ "$( AgentsToolsSpawnSandboxSweepLive "$sweepDir" )" = settled ] || continue
+		## A sandbox a promise of undo holds is never swept, whatever the record
+		## says: the marker is the cleaner's own, read beside the liveness test, and
+		## what it protects is the record it names.
+		sweepHold="$( AgentsToolsUndoHold "$sweepDir/undo.hold" )"
+		case "$sweepHold" in
+			absent) ;;
+			missing)
+				echo "# $MDSC_CMD: $1: kept ${sweepDir##*/}, whose undo.hold names no open record: $( AgentsToolsUndoHoldUnresolved "$sweepDir/undo.hold" | LC_ALL=C tr '\n' ' ' )" >&2
+				continue
+			;;
+			*) continue ;;
+		esac
+		if [ -n "$( find "$sweepDir/input" -mindepth 1 -maxdepth 1 -print -quit 2> /dev/null )" ] ; then
+			AgentsToolsSpawnSandboxInputSandboxCleanInput "$sweepDir/input"
+			echo "# $MDSC_CMD: $1: emptied input/ of ${sweepDir##*/}, whose session is no longer running" >&2
+		fi
+		## Scratch stays scratch: what a harness run left in tmp/ (a run killed before its
+		## own cleanup) goes; whatever mattered was already written to its session log.
+		if [ -n "$( find "$sweepDir/tmp" -mindepth 1 -maxdepth 1 -print -quit 2> /dev/null )" ] ; then
+			find "$sweepDir/tmp" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + 2> /dev/null
+			echo "# $MDSC_CMD: $1: cleared the scratch left in tmp/ of ${sweepDir##*/}, whose session is no longer running" >&2
+		fi
+	done
+	return 0
+}
+
+## Sandbox folder names linked to one board item, one per line, sorted, empty when none. Two links, either one is enough:
+## the item's own spawn-id naming a record, and a record's spawns/spawned-by naming the item. An empty or `-` spawn-id matches nothing.
+AgentsToolsSpawnSandboxSweepFoldersOfItem(){ ## item path
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	local itemStem="${1##*/}" itemSpawn itemRecords=()
+	itemStem="${itemStem%.md}"
+	itemSpawn="$( AgentsToolsFrontmatterKey "$1" spawn-id )"
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	AgentsToolsSpawnedAllRecordsInto itemRecords "$MMDAPP"
+	[ ${#itemRecords[@]} -gt 0 ] || return 0
+	awk -v wantStem="$itemStem" -v wantSpawn="$itemSpawn" '
+		FNR == 1 {
+			fmCount = 0 ;
+			folderName = FILENAME ; sub( /\/[^\/]*$/, "", folderName ) ; sub( /^.*\//, "", folderName ) ;
+			recordName = FILENAME ; sub( /^.*\//, "", recordName ) ;
+			if ( wantSpawn != "" && wantSpawn != "-" && recordName == wantSpawn ".spawn.md" ) { print folderName ; }
+		}
+		$0 == "---" { fmCount++ ; next ; }
+		fmCount == 1 && ( index( $0, "spawns: " ) == 1 || index( $0, "spawned-by: " ) == 1 ) {
+			linkText = $0 ; sub( /^[^:]*: /, "", linkText ) ;
+			partCount = split( linkText, linkParts, / *, */ ) ;
+			for ( partIndex = 1 ; partIndex <= partCount ; partIndex++ ) {
+				linkStem = linkParts[partIndex] ; sub( /\.md$/, "", linkStem ) ;
+				if ( linkStem == wantStem ) { print folderName ; break ; }
+			}
+		}
+	' ${itemRecords[@]+"${itemRecords[@]}"} 2> /dev/null | LC_ALL=C sort -u || :
+}
+
+## Whether a sandbox folder may be removed for one item that is going: `open` (a record still started or without a status),
+## `shared` (another board item still links to it, or the folder is not a plain directory under the spawned root),
+## `held` (its root carries the marker a promise of undo writes, so no cleaner may remove it), else `removable`.
+AgentsToolsSpawnSandboxSweepFolderState(){ ## folder name, item stem going away
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	local folderName="$1" skipStem="$2" spawnFolder=""
+	local recordPath recordStatus recordSpawn linkField linkText linkStem boardPath boardFiles=() spawnIds="" sharedHold
+	type AgentsToolsUndoHold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.decl.include"
+	case "$folderName" in ''|.|..|*/*) echo shared ; return 0 ;; esac
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSpawnRecordInto recordPath "$MMDAPP" "$folderName" "$folderName" || { echo shared ; return 0 ; }
+	spawnFolder="${recordPath%/*}"
+	[ -d "$spawnFolder" ] && [ ! -L "$spawnFolder" ] || { echo shared ; return 0 ; }
+	## A marker naming no open record keeps the folder as a marker naming one does: the
+	## cleaner cannot tell a promise it cannot see from no promise, so it deletes nothing.
+	sharedHold="$( AgentsToolsUndoHold "$spawnFolder/undo.hold" )"
+	case "$sharedHold" in
+		absent) ;;
+		missing) echo "# $MDSC_CMD: kept sandbox $folderName, whose undo.hold names no open record: $( AgentsToolsUndoHoldUnresolved "$spawnFolder/undo.hold" | LC_ALL=C tr '\n' ' ' )" >&2 ; echo held ; return 0 ;;
+		*) echo held ; return 0 ;;
+	esac
+	for recordPath in "$spawnFolder"/*.spawn.md ; do
+		[ -f "$recordPath" ] || continue
+		recordStatus="$( AgentsToolsFrontmatterKey "$recordPath" status )"
+		case "$recordStatus" in ''|spawn-started) echo open ; return 0 ;; esac
+	done
+	for recordPath in "$spawnFolder"/*.spawn.md ; do
+		[ -f "$recordPath" ] || continue
+		recordSpawn="${recordPath##*/}"
+		spawnIds="$spawnIds ${recordSpawn%.spawn.md}"
+		for linkField in spawns spawned-by ; do
+			linkText="$( AgentsToolsFrontmatterKey "$recordPath" "$linkField" )"
+			for linkStem in ${linkText//,/ } ; do
+				linkStem="${linkStem%.md}"
+				[ "$linkStem" != "$skipStem" ] || continue
+				type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+				AgentsToolsBoardStatesItemInto boardPath "$linkStem" && { echo shared ; return 0 ; }
+			done
+		done
+	done
+	AgentsToolsBoardStatesItemsInto boardFiles
+	[ ${#boardFiles[@]} -gt 0 ] || { echo removable ; return 0 ; }
+	if LC_ALL=C awk -v wantIds="$spawnIds" -v skipStem="$skipStem" '
+		BEGIN { idCount = split( wantIds, idParts, " " ) ; for ( idIndex = 1 ; idIndex <= idCount ; idIndex++ ) { idSet[idParts[idIndex]] = 1 ; } ; }
+		FNR == 1 { fmCount = 0 ; fileBase = FILENAME ; sub( /^.*\//, "", fileBase ) ; skipFile = ( fileBase == skipStem ".md" ) ; }
+		skipFile { next ; }
+		$0 == "---" { fmCount++ ; next ; }
+		fmCount == 1 && index( $0, "spawn-id: " ) == 1 && ( substr( $0, 11 ) in idSet ) { found = 1 ; exit ; }
+		END { exit ( found ? 0 : 1 ) ; }
+	' ${boardFiles[@]+"${boardFiles[@]}"} 2> /dev/null ; then
+		echo shared ; return 0
+	fi
+	echo removable
+	return 0
+}
+
+## Removes one sandbox folder of this host, by the store's own removal (AgentsSpawnRecordRemove). The folder is named, never pathed:
+## the spawned store is this concern's own, and no caller builds a path into it.
+## Prints the folder that stayed and rc 1 where it did not go; prints nothing and rc 0 where it is gone, or was never there.
+AgentsToolsSpawnSandboxSweepRemove(){ ## folder name
+	local removeName="$1" removeFolder=""
+	case "$removeName" in ''|.|..|-*|*/*|*[[:space:]]*) printf '%s\n' "${removeName:--}" ; return 1 ;; esac
+	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+	AgentsSpawnRecordRemove "$removeName" && return 0
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	AgentsToolsSessionStorePathsSpawnedStoreDirInto removeFolder "$MMDAPP" || :
+	printf '%s\n' "${removeFolder:+$removeFolder/}$removeName"
+	return 1
+}
+
+## What one sandbox folder says of its own liveness, one word: `running` where a record of it names a process that still
+## lives, `launching` where a record is under 10 minutes old, `other-host` where a record was written on another host,
+## `no-record` where the folder holds none, else `settled`. Nothing of any record of it still runs once it reads `settled`.
+AgentsToolsSpawnSandboxSweepLive(){ ## sandbox folder
+	local liveDir="${1%/}" liveRecord liveSpawn liveHost liveWord="no-record" liveThisHost
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	liveThisHost="$( hostname -s 2> /dev/null )" || liveThisHost="unknown"
+	for liveRecord in "$liveDir"/*.spawn.md ; do
+		[ -f "$liveRecord" ] || continue
+		liveWord=""
+		if [ -n "$( find "$liveRecord" -mmin -10 2> /dev/null )" ] ; then liveWord="launching" ; break ; fi
+		## spawn-id, not session-id: session-id is the coworking session's own
+		## shared identifier, which a joined spawn's own process never carries in
+		## its argv, where spawn-id (this process's own identity) always does.
+		liveSpawn="$( LC_ALL=C awk '/^spawn-id: /{ print substr($0, 11) ; exit ; }' "$liveRecord" )"
+		liveHost="$( LC_ALL=C awk '/^host: /{ print substr($0, 7) ; exit ; }' "$liveRecord" )"
+		if [ "$liveHost" != "$liveThisHost" ] ; then liveWord="other-host" ; break ; fi
+		[ -n "$liveSpawn" ] || continue
+		if AgentsToolsSpawnRuns "$liveSpawn" "$liveRecord" ; then liveWord="running" ; break ; fi
+	done
+	printf '%s' "${liveWord:-settled}"
+}
+
+## Whether work of one sandbox folder still stands, one word: `active` where a board item linked to the folder by a
+## record's `spawns:` or `spawned-by:` stands in backlog, pending, running, review, blocked or parked, else `inactive`.
+AgentsToolsSpawnSandboxSweepWorkActive(){ ## sandbox folder
+	local workDir="${1%/}" workRecord workField workLinks="" workStem workItem workState workWord=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	for workRecord in "$workDir"/*.spawn.md ; do
+		[ -f "$workRecord" ] || continue
+		for workField in spawns spawned-by ; do
+			workLinks="$workLinks $( AgentsToolsFrontmatterKey "$workRecord" "$workField" )"
+		done
+	done
+	for workStem in ${workLinks//,/ } ; do
+		workStem="${workStem%.md}"
+		case "$workStem" in ''|-*) continue ;; esac
+		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+		AgentsToolsBoardStatesItemInto workItem "$workStem" || continue
+		workState="${workItem%/*}"
+		workState="${workState##*/}"
+		case " $agentsBoardOpenStates " in *" $workState "*) workWord="active" ; break ;; esac
+	done
+	printf '%s' "${workWord:-inactive}"
+}
+
+## The one entry point the sweep and the close path share for the copies a closed sandbox left in its output/. A folder
+## that still holds a started record keeps them: the release runs on the last close of a sandbox and never before it.
+AgentsToolsSpawnSandboxSweepReleaseCopies(){ ## sandbox folder
+	local releaseDir="${1%/}" releaseRecord releaseSettled=0
+	for releaseRecord in "$releaseDir"/*.spawn.md ; do
+		[ -f "$releaseRecord" ] || continue
+		case "$( LC_ALL=C awk '/^status: /{ print substr($0, 9) ; exit ; }' "$releaseRecord" )" in
+			''|spawn-started) return 0 ;;
+		esac
+		releaseSettled=1
+	done
+	[ "$releaseSettled" -eq 1 ] || return 0
+	type AgentsToolsSpawnSandboxOutput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxOutput.decl.include"
+	AgentsToolsSpawnSandboxOutput "${releaseDir##*/}"
+}

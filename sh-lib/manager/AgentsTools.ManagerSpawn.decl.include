@@ -1,0 +1,203 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ManagerSpawn.decl.include -- the --manager-spawn-* operations: what is started by hand from the
+## console. The contract (what is started, who runs as, members found in the registry, the --kind options and
+## --goal) is in MAGIC.md section 10 (`--manager-spawn-member`). Sourced from the `--manager-spawn-*)` arm of
+## AgentsTools.Manager.exec.include.
+##
+
+## One member asked before anything is started: a bare name, a member of this machine (its folder, where it has one here, is left in spawnFolder of the caller), and no
+## identity record. The refusal is one line carrying the name of the operation, and nothing was started.
+AgentsToolsManagerSpawn(){ ## operation, member
+	local checkOp="$1" checkMember="$2"
+	spawnFolder=""
+	## Names a folder, so the shared bare-name gate decides it before any path is made of it.
+	type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+	AgentsToolsBareName "$checkMember" "<team-member>" "${checkOp#--}" || return 1
+	## The member: one this workspace holds, else one the machine's directory of members names, with its folder where that is on this machine. A name the directory does not hold
+	## is no member. One it names with no folder here is left to the spawn proxy, which brings a member of another workspace and says what cannot be brought.
+	if ! spawnFolder="$( AgentsToolsTeamRegistryDirectory "$checkMember" )" ; then
+		spawnFolder=""
+		if ! AgentsToolsTeamRegistryDirectoryText | awk -F'\t' -v wantMember="$checkMember" '$1 == wantMember { known = 1 ; } END { exit ( known ? 0 : 1 ) ; }' ; then
+			echo "⛔ ERROR: $MDSC_CMD $checkOp: no such team member: $checkMember -- nothing was started" >&2
+			return 1
+		fi
+	fi
+	## Nothing runs as an identity record: the check every start makes, which the spawn proxy asks again (AgentsToolsTeamRegistryStartCheck). Asked here first, so the refusal
+	## carries this operation's name and the prompt is not read for it.
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	AgentsToolsTeamRegistryStartCheck "$checkMember" "$spawnFolder" "$checkOp" || return 1
+	return 0
+}
+
+case "$1" in
+
+	## One member started with a prompt, by default in a new coworking session of its own, and
+	## not waited for: one TAB-separated row of what was started for each member. Its form is
+	## the help entry's.
+	--manager-spawn-member)
+		local spawnOp="$1" spawnMember="${2:-}" spawnSource="" spawnFile="" spawnName="" spawnDescription="" spawnKind="coworking" spawnAlso="" spawnGoal="" spawnGoalSet="" spawnFolder=""
+		local spawnSyntax="<target-member> [--kind coworking|standalone|work-duty|free] [--also <team-member>[,<team-member>]...] [--goal <text>] [--from-stdin|--from-file <path>] [--session-name-or-comment <text>] [--description <text>]"
+		case "$spawnMember" in
+			''|-*)
+				echo "⛔ ERROR: $MDSC_CMD $spawnOp: syntax is $spawnSyntax, got: ${spawnMember:-no member}" >&2
+				set +e ; return 1
+			;;
+		esac
+		shift 2
+		## Names a folder, so the shared bare-name gate decides it before any path is made of it.
+		AgentsToolsBareName "$spawnMember" "<target-member>" "${spawnOp#--}" || { set +e ; return 1 ; }
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--from-stdin|--from-file)
+					if [ -n "$spawnSource" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD $spawnOp: use only one of --from-stdin | --from-file <path>" >&2
+						set +e ; return 1
+					fi
+					spawnSource="${1#--from-}"
+					shift
+					if [ "$spawnSource" = "file" ] ; then
+						if [ -z "${1:-}" ] || [ ! -f "$1" ] ; then
+							echo "⛔ ERROR: $MDSC_CMD $spawnOp: --from-file: file not found: ${1:-}" >&2
+							set +e ; return 1
+						fi
+						spawnFile="$1"
+						shift
+					fi
+				;;
+				--session-name-or-comment|--description|--goal|--also)
+					if [ -z "${2:-}" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD $spawnOp: $1 requires <text>" >&2
+						set +e ; return 1
+					fi
+					case "$1" in
+						--description) spawnDescription="$2" ;;
+						--goal) spawnGoal="$2" ; spawnGoalSet="yes" ;;
+						--also) spawnAlso="${spawnAlso:+$spawnAlso,}$2" ;;
+						*) spawnName="$2" ;;
+					esac
+					shift 2
+				;;
+				--kind)
+					case "${2:-}" in
+						coworking|standalone|work-duty|free) spawnKind="$2" ;;
+						*)
+							echo "⛔ ERROR: $MDSC_CMD $spawnOp: --kind is coworking, standalone, work-duty or free, got: ${2:-no kind}" >&2
+							set +e ; return 1
+						;;
+					esac
+					shift 2
+				;;
+				*)
+					echo "⛔ ERROR: $MDSC_CMD $spawnOp: syntax is $spawnSyntax, got: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+
+		## The kind decides what the options may be, said before any member is looked at.
+		if [ -n "$spawnAlso" ] && [ "$spawnKind" != "coworking" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $spawnOp: --also joins more members to a coworking session, and a $spawnKind start has one member -- nothing was started" >&2
+			set +e ; return 1
+		fi
+		if [ -n "$spawnGoalSet" ] && { [ -n "$spawnSource" ] || [ "$spawnKind" = "free" ] ; } ; then
+			echo "⛔ ERROR: $MDSC_CMD $spawnOp: --goal is the prompt given as an option, and a $spawnKind start takes its prompt from standard input or a file -- nothing was started" >&2
+			set +e ; return 1
+		fi
+
+		## Every member is asked before the first is started, so a name that is wrong starts nobody.
+		local spawnMembers=( "$spawnMember" ) spawnAlsoOne spawnAlsoList=()
+		[ -z "$spawnAlso" ] || IFS=, read -r -a spawnAlsoList <<< "$spawnAlso"
+		for spawnAlsoOne in ${spawnAlsoList[@]+"${spawnAlsoList[@]}"} ; do
+			case " ${spawnMembers[*]} " in
+				*" $spawnAlsoOne "*)
+					echo "⛔ ERROR: $MDSC_CMD $spawnOp: $spawnAlsoOne is named twice -- nothing was started" >&2
+					set +e ; return 1
+				;;
+			esac
+			spawnMembers+=( "$spawnAlsoOne" )
+		done
+		local spawnEach spawnDutyRoutine="" spawnDutyRecord=""
+		for spawnEach in ${spawnMembers[@]+"${spawnMembers[@]}"} ; do
+			AgentsToolsManagerSpawn "$spawnOp" "$spawnEach" || { set +e ; return 1 ; }
+			## A work-duty is one a member: where the member's duty runs already, no second is started.
+			if [ "$spawnKind" = "work-duty" ] ; then
+				type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
+				if spawnDutyRecord="$( AgentsToolsDispatcherScheduleWorkDutyRecord "$spawnEach" )" ; then
+					echo "⛔ ERROR: $MDSC_CMD $spawnOp: the work-duty of $spawnEach runs already (${spawnDutyRecord##*/}) -- nothing was started" >&2
+					set +e ; return 1
+				fi
+				spawnDutyRoutine="$( AgentsToolsDispatcherSchedule "$spawnEach" "$spawnFolder" )"
+			fi
+		done
+
+		## The prompt, read whole before anything is started. The brief block the spawn puts
+		## ahead of it is never empty, so an empty prompt is refused here and not there. A
+		## work-duty has none of its own (its input is what its scan finds): it reads standard
+		## input or a file only where asked to, and --goal is its comments or scope.
+		local spawnPrompt=""
+		if [ -n "$spawnGoalSet" ] ; then
+			spawnPrompt="$spawnGoal"
+		elif [ "$spawnSource" = "file" ] ; then
+			spawnPrompt="$( cat < "$spawnFile" )" || :
+		elif [ "$spawnKind" != "work-duty" ] || [ "$spawnSource" = "stdin" ] ; then
+			spawnPrompt="$( cat )" || :
+		fi
+		case "$spawnPrompt" in
+			*[![:space:]]*) ;;
+			*)
+				if [ "$spawnKind" != "work-duty" ] ; then
+					echo "⛔ ERROR: $MDSC_CMD $spawnOp: the prompt is empty -- nothing was started" >&2
+					set +e ; return 1
+				fi
+			;;
+		esac
+
+		## A session of its own (--session-new) for the first member, and the others join it by
+		## its id. The routine is the kind's: the standing default of a coworking session, whose
+		## spawn brief block goes ahead of the prompt as --spawn-session --routine-default gives
+		## it; the standalone routine; the member's duty routine; or none for a free prompt, which
+		## loads the floor of the member and no instruction of a session kind. A dispatch item is
+		## what lists, reads and stops the run; and no wait.
+		local spawnRoutineArgs=( --routine-default )
+		case "$spawnKind" in
+			standalone) spawnRoutineArgs=( --routine magic-team.standalone.routine.md ) ;;
+			work-duty) spawnRoutineArgs=( --routine "$spawnDutyRoutine" ) ;;
+			free) spawnRoutineArgs=() ;;
+		esac
+		local spawnArgs spawnOut spawnSession="" spawnItem spawnKept
+		for spawnEach in ${spawnMembers[@]+"${spawnMembers[@]}"} ; do
+			spawnArgs=( "$spawnEach" --from-stdin --dispatch-doc:create )
+			if [ -z "$spawnSession" ] ; then spawnArgs+=( --session-new ) ; else spawnArgs+=( --session-id "$spawnSession" ) ; fi
+			spawnArgs+=( ${spawnRoutineArgs[@]+"${spawnRoutineArgs[@]}"} )
+			[ -z "$spawnName" ] || spawnArgs+=( --session-name-or-comment "$spawnName" )
+			[ -z "$spawnDescription" ] || spawnArgs+=( --description "$spawnDescription" )
+			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			spawnOut="$( printf '%s\n' "$spawnPrompt" | DistroAgentsTools --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --context "$spawnOp" )" || { set +e ; return 1 ; }
+			## ONE read of the start's own output: both values were parsed again per member, and the
+			## session-id substitution ran even when a session was already named.
+			if [ -n "$spawnSession" ] ; then
+				spawnItem="$( printf '%s\n' "$spawnOut" | awk -F= '$1 == "DISPATCH_ITEM" { print $2 ; exit ; }' )"
+			else
+				{ IFS=$'\t' read -r spawnSession spawnItem < <( printf '%s\n' "$spawnOut" | awk -F= '$1 == "SESSION_ID" { s = $2 } $1 == "DISPATCH_ITEM" { i = $2 } END { printf "%s\t%s\n", s, i }' ) ; }
+			fi
+			if [ -z "$spawnSession" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD $spawnOp: the start of $spawnEach reported no SESSION_ID, so what was started cannot be named" >&2
+				set +e ; return 1
+			fi
+			## The session's name as its record keeps it, which is what a list of sessions shows.
+			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			spawnKept="" ; AgentsToolsSessionStoreSessionRunHeadersInto "$spawnSession" spawnKept=session-comment || spawnKept=""
+			spawnKept="$( printf '%s\n' "$spawnKept" | awk '{ gsub( /^[ \t]+|[ \t]+$/, "" ) ; gsub( /[ \t]+/, "_" ) ; print ; exit ; }' )"
+			printf 'spawn\t%s\t%s\t%s\t%s\n' "$spawnSession" "$spawnEach" "${spawnKept:--}" "${spawnItem:--}"
+		done
+		return 0
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

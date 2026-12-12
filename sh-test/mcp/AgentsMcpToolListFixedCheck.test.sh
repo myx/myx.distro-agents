@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on sketch 3.1, "one fixed tool list per run": the tool list of an MCP server run is rendered once, when the server starts
-## (AgentsTools.McpToolList.include), and every request reads that copy, so the list is the same for the whole run.
+## (AgentsTools.McpToolList.decl.include), and every request reads that copy, so the list is the same for the whole run.
 ## Held:
 ##   1. the list is there before any request is answered: the server's scratch holds tools.d with its three pieces, after `initialize` alone
 ##   2. two tools/list answers of one run are byte for byte the same, no tool is named twice in one, and every schema keeps to the subset DeepSeek Harness takes

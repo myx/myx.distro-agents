@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on the climb of a review: the reviewer and the parent first, then the duty,
 ## then the human-owner, and no rung is skipped. Held at the verdict gate every verdict passes
-## (sh-lib/board/AgentsTools.InternOpReview.include, its four verdict ops, and the rung read it asks,
-## sh-lib/board/AgentsTools.ItemReviewer.include).
+## (sh-lib/board/AgentsTools.InternOpReview.exec.include, its four verdict ops, and the rung read it asks,
+## sh-lib/board/AgentsTools.ItemReviewer.decl.include).
 ## The fault: the duty gives a verdict on an item whose own reviewer is a live parent run, so an item a
 ## session still needs is taken from it. Rows 1 and 2 are that fault; rows 3 to 7 are the controls, each a
 ## case the climb leaves exactly as it was: the parent gone, the duty's own item, the human-owner's own
@@ -26,8 +26,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigFn" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigFn"
-[ -f "$rigPkg/sh-lib/board/AgentsTools.ItemReviewer.include" ] || rigRefuse "the reviewer include is missing from the package"
-[ -f "$rigPkg/sh-lib/board/AgentsTools.InternOpReview.include" ] || rigRefuse "the review op include is missing from the package"
+[ -f "$rigPkg/sh-lib/board/AgentsTools.ItemReviewer.decl.include" ] || rigRefuse "the reviewer include is missing from the package"
+[ -f "$rigPkg/sh-lib/board/AgentsTools.InternOpReview.exec.include" ] || rigRefuse "the review op include is missing from the package"
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing: $rigFixture"
 command -v ps > /dev/null || rigRefuse "ps is not on PATH"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1

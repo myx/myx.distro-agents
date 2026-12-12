@@ -5,7 +5,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigHelpInclude="$( ls "$rigPackage"/sh-lib/*/Help.DistroAgentsTools.include )" && rigHelpManual="$( ls "$rigPackage"/sh-lib/*/Help.DistroAgentsTools.help.md )" || exit 1
+rigHelpInclude="$( ls "$rigPackage"/sh-lib/*/Help.DistroAgentsTools.exec.include )" && rigHelpManual="$( ls "$rigPackage"/sh-lib/*/Help.DistroAgentsTools.help.md )" || exit 1
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -44,7 +44,7 @@ rsync -t "$rigPackage/project.inf" "$rigLive/myx/myx.distro-agents/project.inf"
 for rigSibling in myx.distro-.local myx.distro-system ; do rigTake "myx/$rigSibling" "myx/$rigSibling" || rigRefuse "the tooling's $rigSibling could not be copied into the rig" ; done
 rigTake myx/myx.common/os-myx.common/host/tarball/share/myx.common myx/myx.common/os-myx.common/host/tarball/share/myx.common || rigRefuse "myx.common could not be copied into the rig"
 rigTool="$rigLive/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-[ -f "$rigTool" ] && [ -f "$( ls "$rigLive"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RetestQueue.include )" ] || rigRefuse "the rig's copy of the tooling holds no retest queue, so nothing below would be measured"
+[ -f "$rigTool" ] && [ -f "$( ls "$rigLive"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RetestQueue.decl.include )" ] || rigRefuse "the rig's copy of the tooling holds no retest queue, so nothing below would be measured"
 rigRoot(){ ## copy -- its source root: `live` is the workspace's own tree, any other name a scratch folder of that name
 	if [ "$1" = live ] ; then printf '%s\n' "$rigLive" ; else printf '%s\n' "$rigWs/.local/temp/$1/source" ; fi
 }
@@ -61,7 +61,7 @@ rigTests(){ ## copy, test... -- that copy's tests: the runner under test and the
 rigTests live RigOne RigTwo RigThree
 rigTests rig-scratch-a RigOne RigTwo
 ## What a test exercises, it names: a changed file is expanded to the tests that name it.
-printf '# it exercises %s\n' 'sh-lib/wait/AgentsTools.MemberWait.include' >> "$rigLive/myx/myx.distro-agents/sh-test/RigThree.test.sh"
+printf '# it exercises %s\n' 'sh-lib/wait/AgentsTools.MemberWait.decl.include' >> "$rigLive/myx/myx.distro-agents/sh-test/RigThree.test.sh"
 
 rigCall(){ ## result prefix, operation, its arguments... -- one call of the tooling from the workspace, in the background ($!); <prefix>.out .err
 	local callOut="$1" ; shift
@@ -109,7 +109,7 @@ rigRunFolder(){ ## result prefix -- the run folder the drain named for its batch
 	sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$1.err" 2> /dev/null | tail -n 1
 }
 rigState(){ ## -- the queue's one state line, asked as a reader asks it: this rig's HOME, and the copy of the include under test
-	( HOME="$rigHome" MMDAPP="$rigWs" MDLT_ORIGIN="$rigLive" ; . "$rigLive"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RetestQueue.include ; AgentsToolsRetestQueueState )
+	( HOME="$rigHome" MMDAPP="$rigWs" MDLT_ORIGIN="$rigLive" ; . "$rigLive"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RetestQueue.decl.include ; AgentsToolsRetestQueueState )
 }
 rigBatchOrder(){ ## result prefix -- the tests of that batch, in the order the batch will run them, on one line
 	awk '{ print $1 ; }' "$( rigRunFolder "$1" )/tests.list" 2> /dev/null | LC_ALL=C tr '\n' ' '
@@ -233,13 +233,13 @@ rigOp "$rigTmp/q6a" --retest-queue --by rig-first --why 'a changed test, by its 
 rigAssert "a changed file that is a test is the test itself, however its path was given, and no file is kept" "$rigRc [$( LC_ALL=C grep -e '^test: ' -e '^file: ' "$rigQueue/waiting/$rigIdA.request" | LC_ALL=C sort | LC_ALL=C tr '\n' '|' )]" "0 [test: RigOne|test: RigTwo|]"
 rigOp "$rigTmp/d6a" --retest-drain ; rigRc=$?
 rigAssert "the batch runs those two tests and no other" "$rigRc [$( rigBegun )] $( rigLine "$rigTmp/d6a" "$rigIdA" | LC_ALL=C cut -d' ' -f1-11 )" "0 [live:RigOne live:RigTwo] RETEST <id> PASS -- asked by rig-first about live: 2 passed"
-rigOp "$rigTmp/q6b" --retest-queue --by rig-second --why 'a library file was changed' --file sh-lib/wait/AgentsTools.MemberWait.include ; rigRc=$? ; rigIdB="$( LC_ALL=C sed -n 1p "$rigTmp/q6b.out" )"
-rigAssert "a changed file is asked for as the tests that name it, and kept as the file" "$rigRc [$( LC_ALL=C grep -e '^test: ' -e '^file: ' "$rigQueue/waiting/$rigIdB.request" | LC_ALL=C sort | LC_ALL=C tr '\n' '|' )] $( grep -c -F -- 'changed file(s) that no test of the copy names' "$rigTmp/q6b.err" )" "0 [file: sh-lib/wait/AgentsTools.MemberWait.include|test: RigThree|] 0"
+rigOp "$rigTmp/q6b" --retest-queue --by rig-second --why 'a library file was changed' --file sh-lib/wait/AgentsTools.MemberWait.decl.include ; rigRc=$? ; rigIdB="$( LC_ALL=C sed -n 1p "$rigTmp/q6b.out" )"
+rigAssert "a changed file is asked for as the tests that name it, and kept as the file" "$rigRc [$( LC_ALL=C grep -e '^test: ' -e '^file: ' "$rigQueue/waiting/$rigIdB.request" | LC_ALL=C sort | LC_ALL=C tr '\n' '|' )] $( grep -c -F -- 'changed file(s) that no test of the copy names' "$rigTmp/q6b.err" )" "0 [file: sh-lib/wait/AgentsTools.MemberWait.decl.include|test: RigThree|] 0"
 rigOp "$rigTmp/d6b" --retest-drain ; rigRc=$?
 rigAssert "the batch runs that one test alone, not every test of the copy" "$rigRc [$( rigBegun )]" "0 [live:RigOne live:RigThree live:RigTwo]"
 rigAssert "its line counts what it ran: the one test that names the file" "$( rigLine "$rigTmp/d6b" "$rigIdB" )" "RETEST <id> PASS -- asked by rig-second about live: 1 passed -- a library file was changed"
 rigOp "$rigTmp/r6" --retest-result "$rigIdB"
-rigAssert "and its outcome names the test and the file" "[$( LC_ALL=C grep -e '^  passed ' -e '^  file ' "$rigTmp/r6.out" | LC_ALL=C sed 's/ at [0-9TZ:-]*$/ at <when>/' | LC_ALL=C sort | LC_ALL=C tr '\n' '|' )]" "[  file sh-lib/wait/AgentsTools.MemberWait.include|  passed RigThree|]"
+rigAssert "and its outcome names the test and the file" "[$( LC_ALL=C grep -e '^  passed ' -e '^  file ' "$rigTmp/r6.out" | LC_ALL=C sed 's/ at [0-9TZ:-]*$/ at <when>/' | LC_ALL=C sort | LC_ALL=C tr '\n' '|' )]" "[  file sh-lib/wait/AgentsTools.MemberWait.decl.include|  passed RigThree|]"
 ## A fixture of the tests is no test: a changed file like any other that is none.
 rigFixtures="$( rigRoot live )/myx/myx.distro-agents/sh-test/check-fixtures"
 mkdir -p "$rigFixtures" && printf '#!/bin/sh\nexit 7\n' > "$rigFixtures/rig-tool.curl.stub.sh"
@@ -262,7 +262,7 @@ rigAssert "the queue is empty, and --rest runs the two tests that have not passe
 rigAssert "it says so in one line" "$( LC_ALL=C grep '^RETEST ' "$rigTmp/d7b.out" | LC_ALL=C tr '\n' '|' )" "RETEST rest PASS -- about live: 2 passed, 1 passed on this very state before and not run again|"
 rigOp "$rigTmp/d7c" --retest-drain --rest ; rigRc=$?
 rigAssert "asked again on the same state, it runs nothing: every test has passed on it" "$rigRc $( grep -c '^BEGIN ' "$rigTmp/log" ) $( LC_ALL=C grep '^RETEST ' "$rigTmp/d7c.out" | LC_ALL=C tr '\n' '|' )" "0 3 RETEST rest PASS -- about live: 0 passed, 3 passed on this very state before and not run again|"
-printf '## the rig changed a library file\n' >> "$( ls "$rigLive"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RetestQueue.include )"
+printf '## the rig changed a library file\n' >> "$( ls "$rigLive"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RetestQueue.decl.include )"
 : > "$rigTmp/fail.RigTwo"
 rigOp "$rigTmp/d7d" --retest-drain --rest ; rigRc=$?
 rigAssert "once a file of the copy has changed, nothing has passed on the new state: every test is run, as the copy's whole suite, in the machine's line for those" "$rigRc $( grep -c '^BEGIN ' "$rigTmp/log" ) $( [ -e "$rigHome/.agents/magic-team/suite-queue" ] && printf line || printf no-line )" "0 6 line"
@@ -274,7 +274,7 @@ rigOp "$rigTmp/d7f" --retest-drain --rest --about rig-scratch-a ; rigRc=$?
 rigAssert "--about names the copy the rest is for: the scratch copy's two tests, by its own runner" "$rigRc $( rigBegins RigOne rig-scratch-a ) $( rigBegins RigTwo rig-scratch-a ) $( LC_ALL=C grep '^RETEST ' "$rigTmp/d7f.out" | LC_ALL=C tr '\n' '|' )" "0 1 1 RETEST rest PASS -- about rig-scratch-a: 2 passed, 0 passed on this very state before and not run again|"
 ## what waits comes first: with a request in the queue, --rest runs its batch, and the rest only once nothing waits
 : > "$rigTmp/log" ; : > "$rigTmp/hold.RigOne"
-printf '## the rig changed it again\n' >> "$( ls "$rigLive"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RetestQueue.include )"
+printf '## the rig changed it again\n' >> "$( ls "$rigLive"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RetestQueue.decl.include )"
 rigOp "$rigTmp/q7g" --retest-queue --by rig-first --why 'waits when --rest is asked' RigOne ; rigIdA="$( LC_ALL=C sed -n 1p "$rigTmp/q7g.out" )"
 rigCall "$rigTmp/d7g" --retest-drain --rest ; rigPidD=$!
 rigUntil 'BEGIN live RigOne' "$rigTmp/log" || rigRefuse "the batch's test never began, so nothing below would be measured"
@@ -308,7 +308,7 @@ done
 rigAssert "control: the same three readers on --get-path-history give 1 1 1" "$( LC_ALL=C grep -c "^echo \"📘 syntax: DistroAgentsKnowledge.fn.sh --get-path-history" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c "^📘 syntax: DistroAgentsKnowledge.fn.sh --get-path-history" "$rigHelpManual" || : ) $( LC_ALL=C grep -c -E "^[[:space:]]+--get-path-history( |\$)" "$rigHelpManual" || : )" "1 1 1"
 rigOp "$rigTmp/h9" --retest-queue --no-such-option ; rigRc=$?
 rigAssert "an unknown option is refused with the syntax, which is the one the help gives" "$rigRc $( grep -c -F -- "syntax is $( sed -n 's/^📘 syntax: DistroAgentsTesting.fn.sh --retest-queue //p' "$rigHelpManual" )" "$rigTmp/h9.err" )" "1 1"
-rigAssert "the queue's code sends nothing anywhere: it names no Slack call, no curl and no post" "$( LC_ALL=C grep -c -i -E 'slack|curl|AgentsTools[A-Za-z]*(Post|Send)' "$rigPackage"/sh-lib/*/AgentsTools.RetestQueue.include )" "0"
+rigAssert "the queue's code sends nothing anywhere: it names no Slack call, no curl and no post" "$( LC_ALL=C grep -c -i -E 'slack|curl|AgentsTools[A-Za-z]*(Post|Send)' "$rigPackage"/sh-lib/*/AgentsTools.RetestQueue.decl.include )" "0"
 
 echo "-- 10. a copy's requests run shortest first, and each is answered as soon as its own tests have run --"
 rigFresh

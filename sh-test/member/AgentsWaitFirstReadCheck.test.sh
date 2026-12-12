@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a source's first read inside a short Wait (AgentsTools.MemberWaitRun.include, "THE SOURCE'S OWN BOUND").
+## Behavioural check on a source's first read inside a short Wait (AgentsTools.MemberWaitRun.exec.include, "THE SOURCE'S OWN BOUND").
 ## The bound decides when a wait returns, never which sources it reads: a source not yet read in the
 ## call gets its whole read bound (MDAT_SLACK_READ_BOUND_SECONDS), and only a source read once is cut to the deadline. Held:
 ##   1. a 1 s bound over one Slack thread whose replies call takes 3 s and holds news: RECEIVED with the news, nothing never-read

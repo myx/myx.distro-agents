@@ -8,7 +8,7 @@
 ##   3. A new item whose body opens a frontmatter block it never closes is refused, nothing written, the block named.
 ##   4. An update of an item that has no frontmatter, by a body with none, is refused, the item left as stored.
 ##   5. An update of an item that lacks required keys, by content that still lacks them, is refused, the keys named.
-##   6. The item upsert (AgentsToolsItemUpsert --from-inbox) stamps and gates an inbox item too: a create fills the contract's
+##   6. The item upsert (AgentsToolsInternOpItemUpsert --from-inbox) stamps and gates an inbox item too: a create fills the contract's
 ##      tooling-filled keys, a create whose block never closes or whose type is not the name's is refused, and a stored note
 ##      that lacks keys stays writable.
 ## A malformed stored item is planted by writing the file into this rig's own temp store: no owner writes one.

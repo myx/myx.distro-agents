@@ -12,10 +12,10 @@ rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-. "$rigPackage/sh-lib/questions/AgentsTools.AskPost.include" || rigRefuse "the ask post include is missing: $rigPackage/sh-lib/questions/AgentsTools.AskPost.include"
-. "$rigPackage/sh-lib/grants/AgentsTools.PermissionSetPost.include" || rigRefuse "the permission set post include is missing: $rigPackage/sh-lib/grants/AgentsTools.PermissionSetPost.include"
+. "$rigPackage/sh-lib/questions/AgentsTools.AskPost.decl.include" || rigRefuse "the ask post include is missing: $rigPackage/sh-lib/questions/AgentsTools.AskPost.decl.include"
+. "$rigPackage/sh-lib/grants/AgentsTools.PermissionSetPost.decl.include" || rigRefuse "the permission set post include is missing: $rigPackage/sh-lib/grants/AgentsTools.PermissionSetPost.decl.include"
 type AgentsToolsAskPostFill > /dev/null 2>&1 || rigRefuse "AgentsToolsAskPostFill is not defined after its include"
-type AgentsToolsPermissionSetFill > /dev/null 2>&1 || rigRefuse "AgentsToolsPermissionSetFill is not defined after its include"
+type AgentsToolsPermissionSetPost > /dev/null 2>&1 || rigRefuse "AgentsToolsPermissionSetPost is not defined after its include"
 for rigName in $( compgen -v ASKP_ ) ; do unset "$rigName" ; done
 
 rigPassCount=0
@@ -79,7 +79,7 @@ rigOut="$( ASKP_F_refused_target='' rigPost closed grant )"
 rigAssert "an authority post filled again from its kept slots, which hold no allowed-words, is filled" "$( rigHasLine "$rigOut" rc=0 )" yes
 
 echo "-- the permission set post --"
-rigOut="$( ASKP_F_scope_words='for this session' ASKP_F_asked='- Edit on `ws-rig:source/rig/**`' AgentsToolsPermissionSetFill post 2>&1 )"
+rigOut="$( ASKP_F_scope_words='for this session' ASKP_F_asked='- Edit on `ws-rig:source/rig/**`' AgentsToolsPermissionSetPost post 2>&1 )"
 rigAssert "the permission set post is filled" "$?" 0
 rigAssert "it asks for the set" "$( rigHasLine "$rigOut" 'May the participants have these, for this session?' )" yes
 
@@ -94,7 +94,7 @@ printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n
 rigOut="$( cd "$rigTmp/ws" && unset CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SPAWN_AGENT MDAT_SESSION_ID harnessAgent harnessSessionId \
 	&& export PATH="$rigTmp/bin:$PATH" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/ws/DATA" RIG_SCENARIO="$rigTmp" RIG_CURL_LOG="$rigTmp/curl.log" \
 	&& [ "$( command -v curl )" = "$rigTmp/bin/curl" ] && agentsAuthorityCallerId=user-rig agentsAuthorityCallerKind=person agentsAuthorityCallerRun=rig-run \
-	&& . "$rigPackage/sh-lib/questions/AgentsTools.Authority.include" && AgentsToolsAuthorityRequestOpen enqueue "" human-owner rig-session rig-original 'end session rig' "" end-session 2>&1 )" \
+	&& . "$rigPackage/sh-lib/questions/AgentsTools.Authority.decl.include" && AgentsToolsAuthorityRequestOpen enqueue "" human-owner rig-session rig-original 'end session rig' "" end-session 2>&1 )" \
 	|| rigRefuse "the rig could not make an authority request: $rigOut"
 rigRecord="$rigTmp/ws/.local/questions/$( printf '%s\n' "$rigOut" | sed -n 's/^PENDING \([^ ]*\).*/\1/p' ).md"
 [ -f "$rigRecord" ] && [ -f "${rigRecord%.md}.fields" ] || rigRefuse "the authority request kept no record and slots: $rigOut"

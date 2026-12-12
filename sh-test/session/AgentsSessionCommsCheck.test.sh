@@ -45,7 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 rigNow="$( date +%s )"
 rigDir="" rigSession="" rigSessDir="" rigThread="" rigRoot="" rigChat="" rigStandPid=""
 rigOwnMeta='"metadata":{"event_type":"rig","event_payload":{"sender":"keeper-old"}}'
-## The root of a session thread is the team bot's post: a reply under it answers no person (A REPLY ANSWERS A PERSON, AgentsTools.InternOpCommsSlackSend.include).
+## The root of a session thread is the team bot's post: a reply under it answers no person (A REPLY ANSWERS A PERSON, AgentsTools.InternOpCommsSlackSend.exec.include).
 rigBotMeta='"bot_id":"BRIGBOT01"'
 rigStamp(){ ## epoch -- a touch -t stamp of it, BSD or GNU date
 	date -r "$1" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$1" +%Y%m%d%H%M.%S
@@ -101,7 +101,7 @@ rigOp(){ ## output basename, then the arguments of --intern-session-comms
 rigPush(){ ## output basename
 	( cd "$rigDir/ws" && env -u MDAT_DATA_ROOT -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID \
 		"PATH=$rigPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" "MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
-		bash -c '. "$1"/*/AgentsTools.SessionComms.include || exit 9 ; . "$1"/*/AgentsTools.CommsCache.include || exit 9 ; AgentsToolsCommsCachePushAll "$( date +%s )"' rig "$rigHere" ) > "$rigDir/$1.out" 2> "$rigDir/$1.err"
+		bash -c '. "$1"/*/AgentsTools.SessionComms.decl.include || exit 9 ; . "$1"/*/AgentsTools.CommsCache.decl.include || exit 9 ; AgentsToolsCommsCachePushAll "$( date +%s )"' rig "$rigHere" ) > "$rigDir/$1.out" 2> "$rigDir/$1.err"
 }
 rigPass(){ ## output basename -- one pass over the scene's session
 	rigOp "$1" --one --session-id "$rigSession" < /dev/null
@@ -143,13 +143,13 @@ rigLastCall(){ ## method, field number -- that field of the last call of it
 	awk -v wantMethod="$1" -v wantField="$2" '$2 == wantMethod { lastValue = $wantField ; } END { print lastValue ; }' "$rigDir/api.log"
 }
 rigFloor(){ ## member -- the blocks of its floor from its pointer, then the number the pointer would move to
-	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID bash -c '. "$1"/*/AgentsTools.SessionChat.include ; AgentsToolsSessionChatFloor "$2" "$3" > "$4" ; LC_ALL=C grep -c -E "^[0-9T:Z-]+ .* -> .*:\$" "$4" ; printf "newest=%s\n" "${agentsSessionChatNewest:-}"' rig "$rigHere" "$rigSession" "$1" "$rigDir/floor.out"
+	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID bash -c '. "$1"/*/AgentsTools.SessionChat.decl.include ; AgentsToolsSessionChatFloor "$2" "$3" > "$4" ; LC_ALL=C grep -c -E "^[0-9T:Z-]+ .* -> .*:\$" "$4" ; printf "newest=%s\n" "${agentsSessionChatNewest:-}"' rig "$rigHere" "$rigSession" "$1" "$rigDir/floor.out"
 }
 rigFloorHolds(){ ## member, text -- whether the floor of the member holds the text
-	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID bash -c ". '$rigHere'/*/AgentsTools.SessionChat.include ; AgentsToolsSessionChatFloor '$rigSession' '$1' | grep -c -F -e '$2'"
+	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID bash -c ". '$rigHere'/*/AgentsTools.SessionChat.decl.include ; AgentsToolsSessionChatFloor '$rigSession' '$1' | grep -c -F -e '$2'"
 }
 rigPointerSet(){ ## reader, value
-	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere'/*/AgentsTools.SessionChat.include ; AgentsToolsSessionChatPointerSet '$rigSession' '$1' '$2'"
+	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere'/*/AgentsTools.SessionChat.decl.include ; AgentsToolsSessionChatPointerSet '$rigSession' '$1' '$2'"
 }
 ## A chat file written by hand: block N is `<time back> <from> <to> <ts> <where> <origin>` and a body word.
 rigChatBlock(){ ## number, seconds back, from, to, ts, where, origin, body word
@@ -295,7 +295,7 @@ rigDue(){ ## looked line (may be empty), then `wait` for a marker touched now, `
 	rm -f "$rigDir/ws/.local/agents/comms/looked/$rigSession" "$rigSessDir/session.chat.waiting" "$rigSessDir/session.chat"
 	[ -z "$1" ] || printf '%s\n' "$1" > "$rigDir/ws/.local/agents/comms/looked/$rigSession"
 	case "${2:-}" in wait) : > "$rigSessDir/session.chat.waiting" ;; chat) : > "$rigSessDir/session.chat" ;; esac
-	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID bash -c ". '$rigHere'/*/AgentsTools.SessionComms.include || exit 9 ; AgentsToolsSessionCommsDue '$rigSession' $( date +%s ) && printf due || printf wait"
+	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID bash -c ". '$rigHere'/*/AgentsTools.SessionComms.decl.include || exit 9 ; AgentsToolsSessionCommsDue '$rigSession' $( date +%s ) && printf due || printf wait"
 }
 rigAssert "a session never looked at is due"                           "$( rigDue "" )" due
 rigAssert "a quiet one looked at 6 seconds ago, a gap of 30, is not"   "$( rigDue "$(( $( date +%s ) - 6 )) 30" )" wait
@@ -303,7 +303,7 @@ rigAssert "one looked at 31 seconds ago is"                            "$( rigDu
 rigAssert "a wait is blocked on it: due after 3 seconds"               "$( rigDue "$(( $( date +%s ) - 6 )) 30" wait )" due
 rigAssert "not before"                                                 "$( rigDue "$(( $( date +%s ) - 1 )) 30" wait )" wait
 rigAssert "it spoke in the last minute: due after 3 seconds"           "$( rigDue "$(( $( date +%s ) - 6 )) 120" chat )" due
-rigAssert "the last look is what the wait stands down for"             "$( printf '%s\n' "$(( rigNowNow - 7 )) 30" > "$rigDir/ws/.local/agents/comms/looked/$rigSession" ; MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere'/*/AgentsTools.SessionChat.include ; AgentsToolsSessionChatReaderLooked '$rigSession'" )" "$(( rigNowNow - 7 ))"
+rigAssert "the last look is what the wait stands down for"             "$( printf '%s\n' "$(( rigNowNow - 7 )) 30" > "$rigDir/ws/.local/agents/comms/looked/$rigSession" ; MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere'/*/AgentsTools.SessionChat.decl.include ; AgentsToolsSessionChatReaderLooked '$rigSession'" )" "$(( rigNowNow - 7 ))"
 rigScene gaps
 rigLive
 rigGap(){ ## the gap kept for the scene's session
@@ -343,7 +343,7 @@ rigWaited=0
 while [ "$rigWaited" -lt 20 ] && [ ! -e "$rigDir/ws/.local/agents/comms/lock" ] ; do sleep 0.5 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "the lock names it: its pid, and when it began"              "$( awk '{ print $1 ; }' "$rigDir/ws/.local/agents/comms/lock" 2> /dev/null ):$( awk 'NF == 2 { print "two" ; }' "$rigDir/ws/.local/agents/comms/lock" 2> /dev/null )" "${rigDaemon:-none}:two"
 rigAssert "it shows in the process list as its operation, a process of its own" "$( LC_ALL=C ps -ww -o args= -p "${rigDaemon:-0}" 2> /dev/null | grep -c -F -e '--intern-session-comms --run' )" 1
-rigAssert "it is no run of any session, by the rule that tells a run"   "$( cd "$rigDir/ws" && MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere'/*/AgentsTools.Registries.include ; . '$rigHere'/*/AgentsTools.RunProcesses.include ; . '$rigHere'/*/AgentsTools.RunState.include ; . '$rigHere'/*/AgentsTools.RunLeft.include ; . '$rigHere'/*/AgentsTools.RunRecords.include ; ps -ww -o pid=,args= -p ${rigDaemon:-0} | AgentsToolsRunWords | wc -l | tr -d ' '" )" 0
+rigAssert "it is no run of any session, by the rule that tells a run"   "$( cd "$rigDir/ws" && MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere'/*/AgentsTools.Registries.decl.include ; . '$rigHere'/*/AgentsTools.RunProcesses.decl.include ; . '$rigHere'/*/AgentsTools.RunState.decl.include ; . '$rigHere'/*/AgentsTools.RunLeft.decl.include ; . '$rigHere'/*/AgentsTools.RunRecords.decl.include ; ps -ww -o pid=,args= -p ${rigDaemon:-0} | AgentsToolsRunProcesses | wc -l | tr -d ' '" )" 0
 rigOp proc-again --start < /dev/null
 rigAssert "a second start is told it lives, and starts nothing"        "$( head -1 "$rigDir/proc-again.out" )" "alive ${rigDaemon:-none}"
 rigWaited=0
@@ -447,7 +447,7 @@ printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: rig\nworkspace: rigws\nowner
 	| rigOwnerWs="$rigDir/ws" rigOwnerSpawnPut "$rigDir/ws/.local/agents/spawned/trk/$rigSession.spawn.md" || rigRefuse "the record of $rigSession could not be closed"
 sleep 1.1
 rigAssert "the activity pass with no run started: a pass after the one that listed starts nothing" \
-	"$( rigCounted "AgentsToolsCommsActivityPass $rigNow5 rigPosted ; : > \"\$RIG_FORKS\" ; AgentsToolsCommsActivityPass $(( rigNow5 + 20 )) rigPosted ; echo listed-once" )" "listed-once 0"
+	"$( rigCounted "AgentsToolsSessionComms $rigNow5 rigPosted ; : > \"\$RIG_FORKS\" ; AgentsToolsSessionComms $(( rigNow5 + 20 )) rigPosted ; echo listed-once" )" "listed-once 0"
 
 echo "-- 6. the wait stands down --"
 ## One pass, --wait-timeout 0: its probe runs in line and ends with the call, so the log holds every read the wait made.
@@ -479,7 +479,7 @@ rigChatBlock 2 100 keeper-old all - - own TWO
 rigChatBlock 3 50 keeper-old all 1760000000.000103 "CRIGSES01:$rigRoot" slack THREE
 rigPointerSet read:keeper-exec 0
 rigAssert "a pending block of another member stops the floor before it"  "$( rigFloor keeper-exec | LC_ALL=C tr '\n' ' ' )" "1 newest=1 "
-MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere'/*/AgentsTools.SessionChat.include ; AgentsToolsSessionChatStamp '$rigSession' 2 1760000000.000102 'CRIGSES01:$rigRoot'"
+MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere'/*/AgentsTools.SessionChat.decl.include ; AgentsToolsSessionChatStamp '$rigSession' 2 1760000000.000102 'CRIGSES01:$rigRoot'"
 rigPointerSet read:keeper-exec 1
 rigAssert "once it has a ts, the floor goes on through it"              "$( rigFloor keeper-exec | LC_ALL=C tr '\n' ' ' )" "2 newest=3 "
 rigScene floor-old
@@ -531,7 +531,7 @@ rigCommsLock
 rigOtherThread="CRIGSES01:$(( rigNow - 300 )).000009"
 rigOtherDir="$rigDir/ws/.local/agents/sessions/rig-other"
 ( rigOwnerWs="$rigDir/ws" ; rigOwnerSessionThreadSet rig-other "$rigOtherThread" ) || rigRefuse "the thread of rig-other could not be written"
-## A thread's session is found in the spawned-sessions registry (AgentsToolsSessionChatThreadSessions): its record through the store's writer, the registry by its own rebuild.
+## A thread's session is found in the spawned-sessions registry (AgentsToolsSessionChatCopiesThreadSessions): its record through the store's writer, the registry by its own rebuild.
 printf -- '---\nsession-id: rig-other\nspawn-id: rig-other\nhost: rig\nworkspace: rigws\nowner: keeper-addr\nstatus: spawn-started\nsession-thread: %s\nstarted-at: 2026-10-19 09:00 +0300\n---\n\n# Spawn session: rig-other\n' "$rigOtherThread" \
 	| rigOwnerWs="$rigDir/ws" rigOwnerSpawnPut rig-other || rigRefuse "the record of rig-other could not be written"
 rigRebuildLib="$( grep -l '^AgentsToolsRegistrySpawnedSessionsRebuild()' "$rigHere"/*/*.include 2> /dev/null )"
@@ -547,7 +547,7 @@ rigPush queued-x-ok
 rigAssert "after the writer's post the copy has the ts too, and the rows are gone" "$( rigResolved rig-other | awk -F'\t' '$1 == 1 { print ( $2 != "-" ) ? "has-ts" : "no-ts" ; }' ):$( ls "$rigSessDir/chat.copies" 2> /dev/null | awk '/./ { copyCount++ ; } END { print copyCount + 0 ; }' )" "has-ts:0"
 
 echo "-- 8. the places --"
-rigAssert "the spawner starts the reader once, beside the control thread" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include | grep -c '"\$( AgentsToolsSessionCommsStart' )" 1
+rigAssert "the spawner starts the reader once, beside the control thread" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.exec.include | grep -c '"\$( AgentsToolsSessionCommsStart' )" 1
 ## The runner's run is its part, runner/AgentsRunExecute.sh, which AgentsRunTests.sh execs.
 rigAssert "the runner keeps it out of the checks it runs"                "$( awk '/^[[:space:]]*export MDAT_COMMS_READER=off$/ { exportCount++ ; } END { print exportCount + 0 ; }' "$rigPackage/sh-test/runner/AgentsRunExecute.sh" )" 1
 rigAssert "a rig's fixture that ends threads ends this one too"          "$( grep -c -F -e "'*/comms/log'" "$rigFixtures/rig-control-threads.include.sh" )" 1

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on `AgentsToolsScheduleStartPending` (AgentsTools.DispatcherSchedule.include): a recheck-date re-checks an unmet `condition:`, so a date
+## Behavioural check on `AgentsToolsDispatcherScheduleStartPending` (AgentsTools.DispatcherSchedule.decl.include): a recheck-date re-checks an unmet `condition:`, so a date
 ## not yet due holds an approved pending item only while its condition stands. An item whose condition reads `met` or `none` (any case, past leading
 ## spaces, the documented `met: …` and `none: …` forms included), or carries none, is started. A date its reader cannot take holds nothing.
 ## The work-duty's conflict gate holds an item so, by an unmet condition beside its date, and its routine names the call that writes both.
@@ -8,7 +8,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
 rigDuty="${rigHere%/sh-lib}/skillset/magic-team/magic-coordinator/magic-coordinator.work-duty.routine.md"
 [ -f "$rigDuty" ] || rigRefuse "the work-duty routine is not at the origin this workspace resolves: $rigDuty"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -39,26 +39,26 @@ export RIG_ITEMS_LOG="$rigItemsLog"
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check
 ## Sourced as the schedule thread sources them, with no `set -u`: they read variables a caller may not have set.
 set +u
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.include"
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.include"
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.decl.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 set -u
-type AgentsToolsScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsScheduleStartPending is not defined by sourcing the schedule's functions"
+type AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsDispatcherScheduleStartPending is not defined by sourcing the schedule's functions"
 export MDLT_ORIGIN="$rigOrigin"
 
 ## The stubs: a fast machine in worktime, no duty and no run of any member, a routine that is no verify.
-AgentsToolsScheduleCurrentFlags(){ printf 'worktime: yes\novertime: no\nemergency: no\n' ; }
+AgentsToolsScheduleFlagsCurrentFlags(){ printf 'worktime: yes\novertime: no\nemergency: no\n' ; }
 AgentsToolsBoardItemHandler(){ printf 'routine\tmagic-team.coworking.routine.md\tstub\n' ; }
-AgentsToolsScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
-AgentsToolsSchedulePaceText(){ printf 'pace: 1000 of 300 calls in 30 minutes -- under 7000, a duty start is allowed\n' ; }
-AgentsToolsScheduleWorkDutyRecord(){ return 1 ; }
-AgentsToolsScheduleMemberRuns(){ return 1 ; }
-AgentsToolsScheduleOverrideLeft(){ return 0 ; }
+AgentsToolsDispatcherScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
+AgentsToolsScheduleFlagsPaceText(){ printf 'pace: 1000 of 300 calls in 30 minutes -- under 7000, a duty start is allowed\n' ; }
+AgentsToolsDispatcherScheduleWorkDutyRecord(){ return 1 ; }
+AgentsToolsDispatcherScheduleMemberRuns(){ return 1 ; }
+AgentsToolsScheduleMemberFlagsOverrideLeft(){ return 0 ; }
 
 rigPass(){ ## header lines of the one pending item -- what the pass did: started or held
 	rm -f "$rigData/board/pending"/*.md "$rigSpawnLog" "$rigItemsLog"
 	{ printf '%s\n' '---' 'approved-by: human-owner' 'owner: magic-developer' "$@" ; printf '%s\n' '---' '' '# an item' ; } | rigOwnerBoardLegacyPut task-a.md
-	AgentsToolsScheduleStartPending > /dev/null 2>&1
+	AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1
 	if [ -s "$rigSpawnLog" ] && [ -s "$rigItemsLog" ] ; then printf 'started' ; else printf 'held' ; fi
 }
 

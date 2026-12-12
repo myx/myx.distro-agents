@@ -61,7 +61,7 @@ rigAssert "with the mark the window is one second, and the collect is shorter" "
 rigAssert "the report has the same sections either way" "$( LC_ALL=C grep '^## ' "$rigTmp/started.out" | LC_ALL=C sed 's/ over [0-9]*s$//' | cksum )" "$( LC_ALL=C grep '^## ' "$rigTmp/waited.out" | LC_ALL=C sed 's/ over [0-9]*s$//' | cksum )"
 echo "-- the spawner's real run of a scan carries the mark, and its seed run does not --"
 ( export MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source" ; DistroAgentsTools(){ printf '%s start=%s seed=%s\n' "$*" "${MDAT_SCAN_AT_START:-none}" "${MDAT_SCAN_SEED_QUIET:-none}" >> "$rigTmp/wire.calls" ; return 0 ; }
-	. "$rigW/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include" > /dev/null 2>&1
+	. "$rigW/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include" > /dev/null 2>&1
 	AgentsToolsInputScanDefRun "work-duty --session-id {{session-id}}" magic-coordinator rig-wire-session rig-wire-run "$rigTmp/wire.out" ) > "$rigTmp/wire.log" 2>&1
 rigAssert "the real run carries the start mark" "$( grep -c -e '--intern-op-work-duty-input-scan magic-coordinator --session-id rig-wire-session start=1 seed=none' "$rigTmp/wire.calls" 2> /dev/null || : )" 1
 rigAssert "the seed run is bare-named and carries the seed mark, not the start mark" "$( grep -c -e '--intern-op-work-duty-input-scan magic-coordinator start=none seed=1' "$rigTmp/wire.calls" 2> /dev/null || : )" 1

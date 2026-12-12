@@ -355,9 +355,9 @@ rigGateRefusal(){ ## env assignment naming the session -- the contact gate refus
 	( cd "$rigScenarioDir/ws" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigScenarioDir" PATH="$PATH" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" "$1" MDAT_SPAWN_AGENT="$rigMember" \
 		bash -c '
 			DistroAgentsTools(){ "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"
-			AgentsToolsContactAssertKnown "$1" --tool email-send --target stranger@nowhere.example --message hello' rig "$rigMember" ) 2>&1 < /dev/null \
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.decl.include"
+			AgentsToolsInternContact "$1" --tool email-send --target stranger@nowhere.example --message hello' rig "$rigMember" ) 2>&1 < /dev/null \
 		| LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' | sed -n 1p
 }
 rigPermissionAsk(){ ## refusal id, env assignment naming the session

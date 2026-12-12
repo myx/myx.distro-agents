@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on `DistroAgentsTools.fn.sh --install-knowledge-store` (F8.1 of the refactorings epic; the include is
-## sh-lib/config/AgentsTools.InstallKnowledgeStore.include). The operation is a THIN CALL: the install is the feature
+## sh-lib/config/AgentsTools.InstallKnowledgeStore.decl.include). The operation is a THIN CALL: the install is the feature
 ## setup.feature-lancedb, its fragment host/install/feature-lancedb.install.txt, whose own steps are not run here. The rig is an
 ## origin of links to the real one with that one fragment replaced by a stand-in (sh-test/check-fixtures/knowledge-store-install.feature.stub.sh),
 ## a HOME, a workspace, env -i for every call. No request leaves the rig and nothing is installed. Held:
@@ -19,7 +19,7 @@ set -u
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigFixDir="$rigPackage/sh-test/check-fixtures"
-rigKnowledge="$rigPackage/sh-lib/knowledge/AgentsTools.Knowledge.include"
+rigKnowledge="$rigPackage/sh-lib/knowledge/AgentsTools.Knowledge.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check: the set the tracked item itself carries admits the run that tracks it
-## (AgentsToolsPermissionItemRunsScan, AgentsTools.PermissionHolds.include), whether that run is
+## (AgentsToolsPermissionItemRunsScan, AgentsTools.PermissionHolds.decl.include), whether that run is
 ## one of several in a coworking session or alone in its own session.
 ## AgentsToolsGrantsItemRuns reads only records sharing the run's own coworking session, so a lone
 ## run has no store of that kind.

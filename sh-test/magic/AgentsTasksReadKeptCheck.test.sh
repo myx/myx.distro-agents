@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the board status read (sh-lib/magic/AgentsTools.CoordinatorSurface.include, AgentsToolsSurfaceTasks):
+## Behavioural check on the board status read (sh-lib/magic/AgentsTools.CoordinatorSurface.decl.include, AgentsToolsCoordinatorSurfaceTasks):
 ## the counts and the active items are rendered once and kept the pace window, five minutes, because the token roll-up inside them
 ## walks every board item and every run record: a walk is 7 s here and a duty's round is longer than a half minute. Held, run rather
 ## than read:
@@ -15,7 +15,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/magic/AgentsTools.CoordinatorSurface.include"
+rigInclude="$rigPackage/sh-lib/magic/AgentsTools.CoordinatorSurface.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -46,7 +46,7 @@ AgentsToolsBoardActiveItems(){ printf 'active\n' >> "$RIG_CALLS" ; printf 'runni
 PRELUDE
 rigTasks(){ ## the environment word for the rebuild, empty for none
 	RIG_CALLS="$rigTmp/calls" RIG_INCLUDE="$rigInclude" MMDAPP="$rigWs" MDAT_TASKS_REBUILD="$1" \
-		bash -c '. "$1" ; AgentsToolsSurfaceTasks --tasks' rig-tasks "$rigTmp/prelude.sh" > "$rigTmp/tasks.out" 2>&1
+		bash -c '. "$1" ; AgentsToolsCoordinatorSurfaceTasks --tasks' rig-tasks "$rigTmp/prelude.sh" > "$rigTmp/tasks.out" 2>&1
 }
 rigLog(){ LC_ALL=C grep -c -- "$1" "$rigTmp/calls" 2> /dev/null || : ; }
 

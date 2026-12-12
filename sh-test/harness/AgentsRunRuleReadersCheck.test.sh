@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-## Behavioural check on the two readers that ask whether a run lives and act on the answer: TaskOutput (AgentsUniversalHarness.sh), whose result word says RUNNING or FINISHED, and the sweep of spawn sandboxes (AgentsToolsSpawnSandboxSweep, AgentsTools.SpawnSandbox.include), which empties input/ and tmp/ of a sandbox no run of which lives. Both tell a run by the one rule a run is recognised by (AgentsTools.Registries.include), none of their own: its own --session-id or --resume word on its own command line, matched whole, else the process its record names as the one its launch started, while that is still the same process; a command line that only carries the id (a process of the tooling that waits on the session, a participant whose line holds the session folder path, a brief that quotes it) is no run of it, so an ended founder reads FINISHED while such a process lives and its sandbox is emptied, and a live run reads RUNNING and keeps its sandbox, whichever way it is told.
+## Behavioural check on the two readers that ask whether a run lives and act on the answer: TaskOutput (AgentsUniversalHarness.sh), whose result word says RUNNING or FINISHED, and the sweep of spawn sandboxes (AgentsToolsSpawnSandboxSweep, AgentsTools.SpawnSandbox.decl.include), which empties input/ and tmp/ of a sandbox no run of which lives. Both tell a run by the one rule a run is recognised by (AgentsTools.Registries.decl.include), none of their own: its own --session-id or --resume word on its own command line, matched whole, else the process its record names as the one its launch started, while that is still the same process; a command line that only carries the id (a process of the tooling that waits on the session, a participant whose line holds the session folder path, a brief that quotes it) is no run of it, so an ended founder reads FINISHED while such a process lives and its sandbox is emptied, and a live run reads RUNNING and keeps its sandbox, whichever way it is told.
 ## Offline: a ps first on PATH lists the rig's own runs only, stand-in processes under their own pids, never a real CLI; a curl beside it only logs and nothing may call it; the board, the sandboxes and the workspace are this rig's own temp tree, guarded on every call.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 for rigHarness in "$rigLib"/*/AgentsUniversalHarness.sh ; do break ; done
-for rigSandboxLib in "$rigLib"/*/AgentsTools.SpawnSandbox.include ; do break ; done
+for rigSandboxLib in "$rigLib"/*/AgentsTools.SpawnSandbox.decl.include ; do break ; done
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

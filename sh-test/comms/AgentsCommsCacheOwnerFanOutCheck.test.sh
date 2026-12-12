@@ -3,7 +3,7 @@
 ##
 ## Behavioural check on the human-owner fan-out's cache use (sketch 20261102-refactorings lines 53 and 69: the cache is keyed by
 ## the real channel id, and the macros resolve above it). The fan-out reads both of the human-owner's DMs, one per identity
-## (AgentsTools.CommsSlack.include, the `human-owner` arm), and until this work it went whole to Slack and kept nothing.
+## (AgentsTools.CommsSlack.decl.include, the `human-owner` arm), and until this work it went whole to Slack and kept nothing.
 ## Held:
 ##   1. CONTROL: a plain DM-id read asks Slack once and its repeat asks nothing, and two DM ids are two entries -- so this check is
 ##      not passing because nothing drove the cache at all
@@ -105,7 +105,7 @@ rigFilled(){ ## entry name
 ## The cache entry a member's own read of a conversation resolves to, by the cache's own key function: the folder's own name.
 rigKey(){ ## conversation id
 	( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$1" ; AgentsToolsCommsCacheSlackDirInto rigDir keeper-rig false "$2" || exit 1 ; printf "%s\n" "${rigDir##*/}"' _ \
-		"$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" "$1" ) 2> /dev/null
+		"$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include" "$1" ) 2> /dev/null
 }
 
 echo "-- 1. CONTROL: a plain DM-id read asks Slack once, its repeat asks nothing, and two DM ids are two entries --"

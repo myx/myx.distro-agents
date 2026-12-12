@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check: withdrawing a Permission set closes its post, as it closes the post of
-## every other question (AgentsToolsAskPostClose, AgentsTools.AskPost.include). The set post is
+## every other question (AgentsToolsAskPostClose, AgentsTools.AskPost.decl.include). The set post is
 ## filled again from its own record, the `<id>.set` beside the pending-reply record
-## (AgentsToolsPermissionSetRecordFill, AgentsTools.InternOpPermission.include), by its own
+## (AgentsToolsPermissionSetRecordFill, AgentsTools.InternOpPermission.exec.include), by its own
 ## template (sh-lib/templates/permission-set.post.format.md) without the how-to-answer part;
 ## the tooling's own answer emoji come off it, and it gets the cancelled mark.
 ## Covers: the post as asked; the withdraw through `--settle-pending-reply --withdraw`;

@@ -1,0 +1,550 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SessionControlDeath.decl.include -- the death of a run of a coworking session: what the
+## control thread keeps of it, how it is told and asked about. Sourced, never run: functions
+## only. The records, the marks and the rules: MAGIC.md, the section of this file.
+##
+
+## The outcome word of a record closed here: the one of a run that no supervising shell closed.
+agentsSessionControlDeathOutcome="ended-without-close"
+
+## The line of one run in control/dead of its session; rc 1 where it has none.
+AgentsToolsSessionControlDeath(){ ## session id, run id
+	local lineFile lineOne
+	case "${1:-}" in ''|-|.|..|*/*) return 1 ;; esac
+	lineFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead"
+	[ -n "${2:-}" ] && [ -f "$lineFile" ] || return 1
+	{
+		while IFS= read -r lineOne || [ -n "$lineOne" ] ; do
+			case "$lineOne" in "$2 "*) printf '%s\n' "$lineOne" ; return 0 ;; esac
+		done < "$lineFile"
+	} 2> /dev/null
+	return 1
+}
+
+## One mark of such a line, what stands after `<name>=`, read as it stands last; rc 1 where none.
+AgentsToolsSessionControlDeathMark(){ ## line, name of the mark
+	local markWords markWord markFound="" markAny=""
+	read -r -a markWords <<< "${1:-}"
+	for markWord in ${markWords[@]+"${markWords[@]}"} ; do
+		case "$markWord" in "$2="*) markFound="${markWord#*=}" ; markAny="yes" ;; esac
+	done
+	[ -n "$markAny" ] || return 1
+	printf '%s\n' "$markFound"
+	return 0
+}
+
+## How many marks of one name a line keeps, `none` not counted: `asked`, `answer` and `not` say where a death stands.
+AgentsToolsSessionControlDeathCount(){ ## line, name of the mark
+	local countWords countWord countFound=0
+	read -r -a countWords <<< "${1:-}"
+	for countWord in ${countWords[@]+"${countWords[@]}"} ; do
+		case "$countWord" in "$2=none") ;; "$2="*) countFound=$(( countFound + 1 )) ;; esac
+	done
+	printf '%s\n' "$countFound"
+}
+
+## rc 0: the session's control thread lives and keeps that run as an unsettled death, its alone to tell and ask about.
+AgentsToolsSessionControlDeathHeld(){ ## session id, run id
+	local heldLine
+	heldLine="$( AgentsToolsSessionControlDeath "${1:-}" "${2:-}" )" || return 1
+	case " $heldLine " in *" settled="*) return 1 ;; esac
+	type AgentsToolsSessionControlStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.decl.include" || return 1
+	[ -n "$( printf '%s\n' "$1" | AgentsToolsSessionControlStartLive 2> /dev/null )" ]
+}
+
+## One header kept on the record of a dead run; rc 1 where it could not be kept.
+AgentsToolsSessionControlDeathRecordMark(){ ## spawn record file, header, value
+	local markFile="$1" markOps markBody
+	[ -f "$markFile" ] || return 1
+	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || return 1
+	markOps="$( mktemp "$MMDAPP/.local/temp/mdat-session-death-ops.XXXXXX" 2> /dev/null )" || return 1
+	printf 'upsert\t%s\t%s\n' "$2" "$3" > "$markOps" 2> /dev/null || { rm -f "$markOps" ; return 1 ; }
+	markBody="$( LC_ALL=C awk -v opsFile="$markOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$markFile" 2> /dev/null )" || :
+	rm -f "$markOps"
+	[ -n "$markBody" ] || return 1
+	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+	printf '%s\n' "$markBody" | AgentsSpawnRecordWrite "$markFile"
+}
+
+## A dead run's record closed as ended without close, with its dispatch item, as the advance pass does. rc 0 closed.
+AgentsToolsSessionControlDeathClose(){ ## record file
+	local closeRecord="$1" closeRun closeOutput closeField closeItem closeState closePath closeSpawn closeTarget
+	[ -f "$closeRecord" ] || return 1
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	closeRun="${closeRecord##*/}" ; closeRun="${closeRun%.spawn.md}"
+	[ "$( AgentsToolsFrontmatterKey "$closeRecord" status )" = "spawn-started" ] || return 1
+	## A record the kill marked and its live shell still owes is that shell's to close, with its own word.
+	[ -z "$( AgentsToolsFrontmatterKey "$closeRecord" killed-at )" ] \
+		|| { type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" ; [ "$( AgentsToolsRunRecordedSupervisor "$closeRecord" )" != "alive" ] ; } \
+		|| return 1
+type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
+	AgentsToolsSpawnProxyCloseSandbox "$closeRecord" "$agentsSessionControlDeathOutcome" unknown
+	[ "$( AgentsToolsFrontmatterKey "$closeRecord" status )" = "spawn-$agentsSessionControlDeathOutcome" ] || return 1
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	closeOutput="$( AgentsToolsFrontmatterKey "$closeRecord" output-file )"
+	[ -n "$closeOutput" ] || closeOutput="-"
+	for closeField in spawns spawned-by ; do
+		closeItem="$( AgentsToolsFrontmatterKey "$closeRecord" "$closeField" )"
+		[ -n "$closeItem" ] || continue
+		closeItem="${closeItem%.md}.md"
+		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+		AgentsToolsBoardStatesItemInto closePath "$closeItem" || continue
+		closeState="${closePath%/*}" ; closeState="${closeState##*/}"
+		## A closed dispatch carries the moment it closed, so the field is the open test.
+		[ -z "$( AgentsToolsFrontmatterKey "$closePath" resolved-at )" ] || continue
+		## An item that names a newer spawn belongs to that one, not to this dead record.
+		closeSpawn="$( AgentsToolsFrontmatterKey "$closePath" spawn-id )"
+		[ -z "$closeSpawn" ] || [ "$closeSpawn" = "-" ] || [ "$closeSpawn" = "$closeRun" ] || continue
+		closeTarget="$closeState"
+		[ "$closeField" != spawns ] || [ "$closeState" != running ] || closeTarget=review
+		AgentsToolsSpawnProxyClose "$closeItem" "" unknown "$closeOutput" "$agentsSessionControlDeathOutcome" "$closeState" "$closeTarget" > /dev/null 2>&1 || :
+	done
+	return 0
+}
+
+## One block of the `# Death` note template filled; its slots travel as ASKP_F_<slot>.
+AgentsToolsSessionControlDeathText(){ ## heading under `# Death`
+	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+	ASKP_BLOCK="Death/$1" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null
+}
+
+## For the review wait limit: `open` while a death question is open, else the epoch the last closed, else nothing.
+AgentsToolsSessionControlDeathQuestion(){ ## session id
+	local questionFile questionLine questionWords questionWord questionId questionRecord questionAt questionLast=""
+	case "${1:-}" in ''|-|.|..|*/*) return 0 ;; esac
+	questionFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead"
+	[ -f "$questionFile" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	while IFS= read -r questionLine || [ -n "$questionLine" ] ; do
+		## Every question the line names: one that was asked again stands beside the one before it.
+		read -r -a questionWords <<< "$questionLine"
+		for questionWord in ${questionWords[@]+"${questionWords[@]}"} ; do
+			case "$questionWord" in asked=*) questionId="${questionWord#asked=}" ;; *) continue ;; esac
+			case "$questionId" in ''|none|*/*|.|..) continue ;; esac
+			AgentsToolsPendingPathsRecordPathInto questionRecord "$questionId" || continue
+			if [ "$( AgentsToolsFrontmatterKey "$questionRecord" status )" = "reply-pending" ] ; then
+				printf 'open\n'
+				return 0
+			fi
+			questionAt="$( AgentsToolsFrontmatterKey "$questionRecord" resolved-epoch )"
+			case "$questionAt" in ''|*[!0-9]*|????????????*) continue ;; esac
+			[ -n "$questionLast" ] && [ "$questionLast" -ge "$questionAt" ] || questionLast="$questionAt"
+		done
+	done 2> /dev/null < "$questionFile"
+	[ -z "$questionLast" ] || printf '%s\n' "$questionLast"
+	return 0
+}
+
+## One post, record and emoji, each once. rc 0 `asked <id>`, else `failed <why>`; 6th-10th are for a question asked again.
+AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is asked (a thread `<channel>:<ts>`, or magic-team), whom it is asked, the item of the run (may be empty); then, for a question asked again: its number, the answer that was not carried out, why, how many times in a row where that is three or more (else empty), the item that was put back in review (may be empty)
+	local askSession="$1" askRecord="$2" askWhere="$3" askWhom="$4" askItem="${5:-}" askTry="${6:-1}" askFailed="${7:-}" askWhy="${8:-}" askRepeat="${9:-}" askBack="${10:-}" askKey
+	local askRun askMember askRole askName askShort="" askQuestion askOptions askContext askBody askOut askChannel askTs askThread askAddressees askMembers askLine askAsking askId askSent askFound
+	type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+	askRun="${askRecord##*/}" ; askRun="${askRun%.spawn.md}"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	askMember="$( AgentsToolsFrontmatterKey "$askRecord" owner )"
+	[ -n "$askMember" ] || { printf 'failed %s\n' "its record names no member" ; return 1 ; }
+	AgentsToolsAskKindRow decision || { printf 'failed %s\n' "the table of the asks names no decision" ; return 1 ; }
+	## A DEATH QUESTION IS THE TOOLING'S OWN: it goes to the session's event-track thread, else the event-track channel, never a thread people talk in.
+	type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include"
+	AgentsToolsEventTrackThreadOfInto askWhere "$askSession"
+	[ -n "$askWhere" ] || askWhere="event-track"
+	## The founder of a session is its executor: its own id is the id of the session.
+	askRole="participant" ; [ "$askRun" != "$askSession" ] || askRole="executor"
+	askRole="$( AgentsToolsSessionControlDeathText "$askRole" )" || :
+	## The session by the name its spawn gave it, else by its short id.
+	askName="$( AgentsToolsFrontmatterKey "$askRecord" session-comment )"
+	[ -n "$askName" ] || askShort="${askSession:0:8}"
+	askKey="death:$askRun"
+	case "$askTry" in
+		''|1|*[!0-9]*)
+			askQuestion="$( ASKP_F_member="$askMember" ASKP_F_role="$askRole" ASKP_F_session="$askName" ASKP_F_session_id="$askShort" ASKP_F_run="${askRun:0:8}" AgentsToolsSessionControlDeathText question )" || :
+		;;
+		*)
+			askKey="death:$askRun:$askTry"
+			askQuestion="$( ASKP_F_member="$askMember" ASKP_F_run="${askRun:0:8}" ASKP_F_option="$askFailed" ASKP_F_reason="$askWhy" ASKP_F_count="$askRepeat" ASKP_F_item="$askBack" AgentsToolsSessionControlDeathText question-again )" || :
+		;;
+	esac
+	askOptions="$( AgentsToolsSessionControlDeathText options )" || :
+	askContext="$( ASKP_F_item="$askItem" AgentsToolsSessionControlDeathText context )" || :
+	askSent="$MMDAPP/.local/agents/sessions/$askSession/control/post.$askRun.sent"
+	## The question of this death is recorded already: nothing is posted, its emoji are placed again.
+	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	askFound="$( AgentsToolsPendingPathsStoreKeyFiles "question-key: $askKey" )" || :
+	askFound="${askFound%%$'\n'*}"
+	if [ -n "$askFound" ] ; then
+		askId="${askFound##*/}" ; askId="${askId%.md}"
+		askChannel="$( AgentsToolsAskPostField "$askFound" channel )" ; askTs="$( AgentsToolsAskPostField "$askFound" question-ts )"
+		[ -z "$askChannel" ] || [ -z "$askTs" ] || [ -z "$askOptions" ] || [ "$( AgentsToolsAskPostField "$askFound" status )" != "reply-pending" ] \
+			|| AgentsToolsAskPostReact "$askMember" "$askChannel:$askTs" bot add $( ASKP_OPTIONS="$askOptions" AgentsToolsAskPostFill reactions "$agentsAskRowTemplate" "$agentsAskRowForm" 2> /dev/null )
+		rm -f "$askSent" 2> /dev/null
+		printf 'asked %s\n' "$askId"
+		return 0
+	fi
+	askBody=""
+	[ -z "$askQuestion" ] || [ -z "$askOptions" ] || askBody="$( ASKP_OPTIONS="$askOptions" ASKP_F_question="$askQuestion" ASKP_F_context="$askContext" AgentsToolsAskPostFill post "$agentsAskRowTemplate" "$agentsAskRowForm" 2> /dev/null )" || :
+	[ -n "$askBody" ] || { printf 'failed %s\n' "the question could not be filled from its templates" ; return 1 ; }
+	if [ -s "$askSent" ] ; then
+		## It was posted by an earlier try, which did not come to record it: what the send answered then.
+		askOut="$( cat "$askSent" 2> /dev/null )" || :
+	else
+		type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+		askOut="$( printf '%s\n' "$askBody" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$askMember" "$askWhere" --identity-bot --address-to "$askWhom" --from-stdin 2>&1 )" || {
+			printf 'failed %s\n' "the question could not be posted to $askWhere: $( LC_ALL=C awk '/ERROR/ && !hitOnce { gsub( /[\t ]+/, " " ) ; print substr( $0, 1, 300 ) ; hitOnce = 1 ; }' <<< "$askOut" )"
+			return 1
+		}
+		## Kept at once, before anything else is done with it.
+		{ printf '%s\n' "$askOut" > "$askSent" ; } 2> /dev/null || :
+	fi
+	askChannel="" ; askTs="" ; askThread="" ; askAddressees="" ; askMembers=""
+	while IFS= read -r askLine ; do
+		case "$askLine" in
+			SENT_MESSAGE_CHANNEL=*) askChannel="${askChannel:-${askLine#*=}}" ;;
+			SENT_MESSAGE_TS=*) askTs="${askTs:-${askLine#*=}}" ;;
+			SENT_MESSAGE_THREAD_TS=*) askThread="${askThread:-${askLine#*=}}" ;;
+			SENT_MESSAGE_ADDRESSEES=*) askAddressees="${askLine#*=}" ;;
+			SENT_MESSAGE_ADDRESSEE_MEMBERS=*) askMembers="${askLine#*=}" ;;
+		esac
+	done <<< "$askOut"
+	[ -n "$askThread" ] || askThread="$askTs"
+	## A member with no account of its own answers under the team's account, so its name is kept too.
+	askAddressees="$askAddressees $askMembers"
+	askAddressees="${askAddressees# }" ; askAddressees="${askAddressees% }"
+	askAsking="$( printf '%s\n' "$askOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
+	if [ -z "$askChannel" ] || [ -z "$askTs" ] || [ -z "$askAddressees" ] ; then
+		printf 'failed %s\n' "the question was posted, but its thread or its addressee could not be named, so its answer could not be read"
+		return 1
+	fi
+	## What the post was filled with is kept beside its record, so it is filled again once it takes no answer.
+		askId="$( printf '%s\n' "$askBody" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-open "$askMember" --to "$askWhere" --session-id "$askSession" \
+		--kind decision --address-to "$askWhom" --blocked-on "reply from $askWhom" --channel "$askChannel" --question-ts "$askTs" --thread-ts "$askThread" \
+		--addressees "$askAddressees" ${askAsking:+--asking-accounts " $askAsking"} ${askItem:+--item "$askItem"} --options "$askOptions" --ask-identity bot --question-key "$askKey" \
+		--fields "$( AgentsToolsAskPostFieldsPack asked-as "$agentsAskRowName" question "$askQuestion" context "$askContext" )" --context "${MDSC_CMD:-session-control}" )" || askId=""
+	[ -n "$askId" ] || { printf 'failed %s\n' "the question was posted at $askChannel:$askTs but could not be recorded, so its answer could not be read" ; return 1 ; }
+	## Its click answers, the names its template gives, placed as the identity that posted it.
+	AgentsToolsAskPostReact "$askMember" "$askChannel:$askTs" bot add $( ASKP_OPTIONS="$askOptions" AgentsToolsAskPostFill reactions "$agentsAskRowTemplate" "$agentsAskRowForm" 2> /dev/null )
+	rm -f "$askSent" 2> /dev/null
+	printf 'asked %s\n' "$askId"
+	return 0
+}
+
+## What is due about one death, each step once: tell, ask, read, carry out; a line a step into the result file.
+AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result goes to
+	local workSession="$1" workRun="$2" workResult="$3"
+	local workRecord workLine workTold workAsked workField workItem="" workState workParent workThread workWhere="" workWhom="" workLives="" workOwner workOut workStamp workAskRecord
+	## The team data and the members, as every operation of the tooling finds them.
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+	set +e +u
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsRunRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.decl.include"
+	workRecord="$( AgentsToolsRunRecords "$workRun" )"
+	## A joined run's record is found by its session id, not by its spawn id.
+	[ -n "$workRecord" ] || workRecord="$( AgentsToolsRunOwnRecord "$workRun" )"
+	if [ -z "$workRecord" ] ; then
+		printf 'error: %s\n' "no record of run $workRun is found" >> "$workResult"
+		return 0
+	fi
+	## A started record with no run-process never launched: it is closed here, and nothing is asked.
+	if [ "$( AgentsToolsFrontmatterKey "$workRecord" status )" = "spawn-started" ] && [ -z "$( AgentsToolsFrontmatterKey "$workRecord" run-process )" ] ; then
+		AgentsToolsSessionControlDeathClose "$workRecord"
+		printf 'closed: spawn-failed\n' >> "$workResult"
+		return 0
+	fi
+	workLine="$( AgentsToolsSessionControlDeath "$workSession" "$workRun" )" || :
+	workTold="$( AgentsToolsSessionControlDeathMark "$workLine" told )" || workTold="$( AgentsToolsFrontmatterKey "$workRecord" death-told )"
+	workAsked="$( AgentsToolsSessionControlDeathMark "$workLine" asked )" || workAsked="$( AgentsToolsFrontmatterKey "$workRecord" death-asked )"
+	## An answer beyond the failed ones is carried out; no question beyond them, it is asked again.
+	local workTries
+	workTries="$( AgentsToolsSessionControlDeathCount "$workLine" not )"
+	if [ "$( AgentsToolsSessionControlDeathCount "$workLine" answer )" -gt "$workTries" ] ; then
+		AgentsToolsSessionControlDeathAct "$workSession" "$workRecord" "$workLine" "$workResult"
+		return 0
+	fi
+	case "$workAsked" in
+		''|none|*/*|.|..) ;;
+		*)
+			type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+			AgentsToolsPendingPathsRecordPathInto workAskRecord "$workAsked" || :
+			if [ "$( AgentsToolsSessionControlDeathCount "$workLine" asked )" -le "$workTries" ] ; then
+				AgentsToolsSessionControlDeathAgain "$workSession" "$workRecord" "$workLine" "$workAskRecord" "$workResult"
+				return 0
+			fi
+			if [ "$( AgentsToolsFrontmatterKey "$workAskRecord" status )" = "reply-pending" ] ; then
+				## Read by the one reader of typed answers; what it leaves is seen in the record at the next tick.
+				workOwner="$( AgentsToolsFrontmatterKey "$workAskRecord" owner )"
+				[ -z "$workOwner" ] || ( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.exec.include" --intern-op-escalation-read "$workOwner" "$workAsked" ) > /dev/null
+				printf 'read: done\n' >> "$workResult"
+				return 0
+			fi
+		;;
+	esac
+	if [ "$( AgentsToolsFrontmatterKey "$workRecord" status )" != "spawn-started" ] ; then
+		printf 'closed: elsewhere\n' >> "$workResult"
+		return 0
+	fi
+	## The item of the run: a death question goes to a reviewer only where there is one.
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	for workField in spawns spawned-by ; do
+		workItem="$( AgentsToolsFrontmatterKey "$workRecord" "$workField" )"
+		workItem="${workItem%%,*}" ; workItem="${workItem%% *}" ; workItem="${workItem%.md}"
+		workState=""
+		[ -z "$workItem" ] || [ -z "${MDAT_DATA_ROOT:-}" ] || AgentsToolsBoardStatesItemHeadersInto "$workItem.md" workState || :
+		[ -n "$workState" ] || { workItem="" ; continue ; }
+		break
+	done
+	local workRoute
+	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.decl.include"
+	workRoute="$( AgentsToolsRunRoute "$workRecord" )"
+	## Whether the member that brought the run in still runs in the session that requested it.
+	workParent="$( AgentsToolsFrontmatterKey "$workRecord" parent-spawn-id )"
+	case "$workParent" in ''|none|*/*|.|..) workParent="" ;; esac
+	workThread=""
+	if [ "$( AgentsToolsRunRouteKind "$workRoute" )" = session ] ; then
+		type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+		workThread="$( MDAT_SPAWN_SESSION_ID="$workRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || :
+		workThread="${workThread%% *}"
+	fi
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+	AgentsToolsSpawnSandboxInputConversationThreadValid "$workThread" || workThread=""
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	[ -z "$workParent" ] || ! AgentsToolsSpawnRuns "$workParent" "" || workLives="yes"
+	## To the reviewer in the parent's thread where it still runs there; else to magic-coordinator.
+	if [ -n "$workItem" ] && [ -n "$workRoute" ] && [ -n "$workLives" ] && [ -n "$workThread" ] ; then
+		workWhom="$( AgentsToolsRunRouteMember "$workRoute" 2> /dev/null )" || :
+		[ -z "$workWhom" ] || workWhere="$workThread"
+	fi
+	if [ -z "$workWhere" ] ; then
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		workWhom="magic-coordinator"
+		workWhere="$( AgentsToolsSessionStore "$workSession" )"
+		AgentsToolsSpawnSandboxInputConversationThreadValid "$workWhere" || workWhere="magic-team"
+	fi
+	workStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
+	## 1. The message.
+	if [ -z "$workTold" ] ; then
+		if [ -n "$workThread" ] && [ "$workWhere" = "$workThread" ] ; then
+			## The question stands in that thread, and is the message too.
+			:
+		elif [ -n "$workItem" ] && [ -n "$workRoute" ] && [ -z "$workLives" ] ; then
+			workTold="none"
+		else
+			type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+			case "$( AgentsToolsSpawnProxyNoticesEndNotice "$workRecord" died > /dev/null ; printf '%s' "${agentsSpawnProxyEndNoticeSaid:-failed}" )" in
+				## Kept at once: a try that is ended after this posts no second note.
+				posted) workTold="$workStamp" ; printf 'told: %s\n' "$workTold" >> "$workResult" ;;
+				none) workTold="none" ;;
+				*)
+					printf 'told: failed\nerror: %s\n' "the note that the run died could not be posted" >> "$workResult"
+					return 0
+				;;
+			esac
+		fi
+		[ -z "$workTold" ] || AgentsToolsSessionControlDeathRecordMark "$workRecord" death-told "$workStamp" || :
+	fi
+	[ -z "$workTold" ] || printf 'told: %s\n' "$workTold" >> "$workResult"
+	## 2. The question.
+	if [ -z "$workAsked" ] ; then
+		workOut="$( AgentsToolsSessionControlDeathAsk "$workSession" "$workRecord" "$workWhere" "$workWhom" "$workItem" )" || {
+			workOut="$( awk '/^failed / && !hitOnce { print ; hitOnce = 1 ; }' <<< "$workOut" )"
+			printf 'asked: failed\nerror: %s\n' "${workOut#failed }" >> "$workResult"
+			return 0
+		}
+		workAsked="$( awk 'sub( /^asked /, "" ) { askedId = $0 ; } END { print askedId ; }' <<< "$workOut" )"
+		[ -n "$workAsked" ] || { printf 'asked: failed\nerror: %s\n' "the question left no id" >> "$workResult" ; return 0 ; }
+		AgentsToolsSessionControlDeathRecordMark "$workRecord" death-asked "$workAsked" || :
+		if [ -z "$workTold" ] ; then
+			AgentsToolsSessionControlDeathRecordMark "$workRecord" death-told "$workStamp" || :
+			printf 'told: %s\n' "$workStamp" >> "$workResult"
+		fi
+	fi
+	printf 'asked: %s\n' "$workAsked" >> "$workResult"
+	return 0
+}
+
+## An answer that could not be carried out: asked again, once a failure, where and whom the question before was.
+AgentsToolsSessionControlDeathAgain(){ ## session id, record file, the line of the death, the record of the question before, the file its result goes to
+	local againSession="$1" againRecord="$2" againLine="$3" againBefore="$4" againResult="$5"
+	local againWhere againWhom againItem againWords againWord againRest againTries=0 againSame=0 againLast="" againOption="" againBack="" againReason="" againOut againId
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	againWhere="$( AgentsToolsFrontmatterKey "$againBefore" communication-channel-id )" ; againWhere="${againWhere#slack:}"
+	againWhom="$( AgentsToolsFrontmatterKey "$againBefore" address-to )"
+	againItem="$( AgentsToolsFrontmatterKey "$againBefore" item )"
+	## A question before that names no place or no addressee goes to the next rung, never the human-owner.
+	if [ -z "$againWhere" ] || [ -z "$againWhom" ] ; then
+		againWhere="magic-team" ; againWhom="magic-coordinator"
+	fi
+	read -r -a againWords <<< "$againLine"
+	for againWord in ${againWords[@]+"${againWords[@]}"} ; do
+		case "$againWord" in not=*) againWord="${againWord#not=}" ;; *) continue ;; esac
+		againTries=$(( againTries + 1 ))
+		againOption="${againWord%%,*}" ; againRest="${againWord#*,}" ; againRest="${againRest#*,}"
+		againBack="${againRest%%,*}" ; againReason="${againRest#*,}"
+		if [ "$againOption|$againReason" = "$againLast" ] ; then againSame=$(( againSame + 1 )) ; else againSame=1 ; againLast="$againOption|$againReason" ; fi
+	done
+	[ "$againSame" -ge 3 ] || againSame=""
+	[ "$againBack" != "-" ] || againBack=""
+	againOut="$( AgentsToolsSessionControlDeathAsk "$againSession" "$againRecord" "$againWhere" "$againWhom" "$againItem" "$(( againTries + 1 ))" "$againOption" "${againReason//_/ }" "$againSame" "$againBack" )" || {
+		againOut="$( awk '/^failed / && !hitOnce { print ; hitOnce = 1 ; }' <<< "$againOut" )"
+		printf 'asked: failed\nerror: %s\n' "${againOut#failed }" >> "$againResult"
+		return 0
+	}
+	againId="$( awk 'sub( /^asked /, "" ) { askedId = $0 ; } END { print askedId ; }' <<< "$againOut" )"
+	[ -n "$againId" ] || { printf 'asked: failed\nerror: %s\n' "the question left no id" >> "$againResult" ; return 0 ; }
+	AgentsToolsSessionControlDeathRecordMark "$againRecord" death-asked "$againId" || :
+	printf 'asked: %s\n' "$againId" >> "$againResult"
+	return 0
+}
+
+## Carries out the answer and tells it: `done: <answer>`, or `back: <item>` and `failed: <why>`, then asked again.
+AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the death, the file its result goes to
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsPendingPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.decl.include"
+	local actSession="$1" actRecord="$2" actLine="$3" actResult="$4"
+	local actRun actAnswer actPending actBy actMember actField actItem="" actState="" actPath="" actNow actOut="" actWhy="" actSaid="" actReason="" actThread actParent actBack="" actShown
+	actRun="${actRecord##*/}" ; actRun="${actRun%.spawn.md}"
+	actAnswer="$( AgentsToolsSessionControlDeathMark "$actLine" answer )" || :
+	AgentsToolsPendingPathsRecordPathInto actPending "$( AgentsToolsSessionControlDeathMark "$actLine" asked )" || :
+	actBy="$( AgentsToolsFrontmatterKey "$actPending" address-to )"
+	[ -n "$actBy" ] || actBy="human-owner"
+	actMember="$( AgentsToolsFrontmatterKey "$actRecord" owner )"
+	for actField in spawns spawned-by ; do
+		actItem="$( AgentsToolsFrontmatterKey "$actRecord" "$actField" )"
+		actItem="${actItem%%,*}" ; actItem="${actItem%% *}" ; actItem="${actItem%.md}"
+		actState=""
+		[ -z "$actItem" ] || [ -z "${MDAT_DATA_ROOT:-}" ] || AgentsToolsBoardStatesItemHeadersInto "$actItem.md" actState || :
+		[ -z "$actState" ] || break
+		actItem=""
+	done
+	case "$actAnswer" in
+		resume|fresh)
+			type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+			actNow=""
+			if [ -n "$actItem" ] ; then
+				type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || return 1
+				AgentsToolsBoardStatesItemInto actPath "$actItem" && actNow="$( AgentsToolsFrontmatterKey "$actPath" spawn-id )" || :
+			fi
+			if AgentsToolsSpawnRuns "$actRun" "$actRecord" || [ -n "$( AgentsToolsRunProcesses "$actRun" "$actRecord" - 2> /dev/null )" ] ; then
+				actWhy="a process still runs as the run it would replace, so nothing was started"
+			elif [ -z "$actItem" ] ; then
+				actWhy="its record links no dispatch item of the board to start it again on"
+			elif [ -n "$actNow" ] && [ "$actNow" != "-" ] && [ "$actNow" != "$actRun" ] && AgentsToolsSpawnRuns "$actNow" "" ; then
+				actSaid="death-$actAnswer"
+			else
+				[ "$( AgentsToolsFrontmatterKey "$actRecord" status )" != "spawn-started" ] || AgentsToolsSessionControlDeathClose "$actRecord" \
+					|| actWhy="its record could not be closed as $agentsSessionControlDeathOutcome"
+				AgentsToolsBoardStatesItemHeadersInto "$actItem.md" actState || :
+				## An item is put into review from whatever state the close above left it in.
+				if [ -z "$actWhy" ] && [ -n "$actItem" ] && [ -n "$actState" ] && [ "$actState" != "review" ] ; then
+					type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+					actOut="$( AgentsToolsReviewFlowReviewPutIntoReview "$actItem" "$actState" "its run died, and the verdict on that run applies to it in review" 2>&1 )" \
+						|| actWhy="its item could not be put into review from $actState: ${actOut:-the move failed}"
+					AgentsToolsBoardStatesItemHeadersInto "$actItem.md" actState || :
+				fi
+				[ -n "$actWhy" ] || [ "$actState" = "review" ] || actWhy="its item is in ${actState:-no board state}, not in review, so it could not be returned"
+				if [ -z "$actWhy" ] ; then
+					actOut="$(
+						[ "$actAnswer" != "fresh" ] || export MDAT_REVIEW_RESTART_FRESH=yes
+						ASKP_F_by="$actBy" ASKP_F_option="$actAnswer" AgentsToolsSessionControlDeathText again \
+							| ( set -- --intern-op-review-return "$actBy" "$actItem" --from-stdin --context "${MDSC_CMD:-session-control}"
+								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.exec.include" ) 2>&1
+					)" || actWhy="the return of its item did not start it again"
+					actOut="$( awk '( /^RETURN: / || /ERROR/ ) && !hitOnce { print ; hitOnce = 1 ; }' <<< "$actOut" )"
+					case "$actOut" in
+						'RETURN: restarted '*', resuming '*) actSaid="death-resumed" ;;
+						'RETURN: restarted '*', new process ('*)
+							actSaid="death-fresh"
+							if [ "$actAnswer" != "fresh" ] ; then
+								actSaid="death-new-process" ; actReason="${actOut##*, new process (}" ; actReason="${actReason%)}"
+							fi
+						;;
+						*) actWhy="${actWhy:-the return of its item did not start it again}${actOut:+: ${actOut#RETURN: not restarted: }}" ;;
+					esac
+					if [ -n "$actWhy" ] && AgentsToolsBoardStatesItemHeadersInto "$actItem" actState && [ "$actState" = "running" ] ; then
+												( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.exec.include" --intern-op-review-request "$actBy" "$actItem" --reason "its run died and the start that was to replace it failed" --context "${MDSC_CMD:-session-control}" ) > /dev/null
+						AgentsToolsBoardStatesItemHeadersInto "$actItem" actState || : ; [ "$actState" != "review" ] || actBack="$actItem"
+					fi
+				fi
+			fi
+		;;
+		close)
+			[ "$( AgentsToolsFrontmatterKey "$actRecord" status )" != "spawn-started" ] || AgentsToolsSessionControlDeathClose "$actRecord" \
+				|| actWhy="its record could not be closed as $agentsSessionControlDeathOutcome"
+			[ -z "$actItem" ] || AgentsToolsBoardStatesItemHeadersInto "$actItem.md" actState || :
+			case "$actWhy:$actItem:$actState" in
+				:?*:review|:?*:running)
+										actOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.exec.include" --intern-op-review-close "$actBy" "$actItem" --reason "its run died, and $actBy answered close: the record ends and the work is not accepted" --context "${MDSC_CMD:-session-control}" 2>&1 )" \
+						|| actWhy="its item could not be closed: $( LC_ALL=C awk '/ERROR/ && !hitOnce { print substr( $0, 1, 200 ) ; hitOnce = 1 ; }' <<< "$actOut" )"
+				;;
+				:?*:processed) ;;
+				*) actItem="" ;;
+			esac
+			[ -n "$actWhy" ] || actSaid="death-closed"
+		;;
+		kill)
+						( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include" --manager-session-kill --session-id "$actSession" ) > /dev/null
+			[ "$( AgentsToolsFrontmatterKey "$actRecord" status )" != "spawn-started" ] || AgentsToolsSessionControlDeathClose "$actRecord" \
+				|| actWhy="its record could not be closed as $agentsSessionControlDeathOutcome"
+			[ -n "$actWhy" ] || actSaid="death-killed"
+		;;
+		*) actWhy="\`$actAnswer\` is none of the answers of the question" ;;
+	esac
+	actShown="$actItem"
+	if [ -n "$actWhy" ] ; then
+		actSaid="death-failed" ; actReason="$actWhy" ; actShown="$actBack"
+	fi
+	## Told where it was answered, and to the session that requested the run where that is another thread.
+	actThread="$( AgentsToolsFrontmatterKey "$actPending" channel ):$( AgentsToolsFrontmatterKey "$actPending" thread-ts )"
+	type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
+	AgentsToolsSpawnSandboxInputConversationThreadValid "$actThread" || actThread=""
+	type AgentsToolsSpawnProxyNotices > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.decl.include"
+	[ -z "$actThread" ] || ( AgentsToolsSpawnProxyNotices "$actThread" "$actMember" "$actBy" "$actSaid" "" "$actRun" by "$actBy" option "$actAnswer" reason "$actReason" item "$actShown" ) || :
+	## And in the thread of the session the run reports to (AgentsToolsRunRoute), to its member.
+	type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+	actParent="$( MDAT_SPAWN_SESSION_ID="$actRun" ; AgentsToolsSessionParentThreadFind 2> /dev/null )" || :
+	actParent="${actParent%% *}"
+	AgentsToolsSpawnSandboxInputConversationThreadValid "$actParent" || actParent=""
+	if [ -n "$actParent" ] && [ "${actParent#*:}" != "${actThread#*:}" ] ; then
+		( AgentsToolsSpawnProxyNotices "$actParent" "$actMember" "$( MDAT_SPAWN_SESSION_ID="$actRun" ; AgentsToolsSessionParentMember 2> /dev/null )" "$actSaid" "" "$actRun" by "$actBy" option "$actAnswer" reason "$actReason" item "$actShown" ) || :
+	fi
+	if [ -n "$actWhy" ] ; then
+		[ -z "$actBack" ] || printf 'back: %s\n' "$actBack" >> "$actResult"
+		printf 'failed: %s\n' "$actWhy" >> "$actResult"
+	else
+		printf 'done: %s\n' "$actAnswer" >> "$actResult"
+	fi
+	return 0
+}
+
+## The work on one death in its own process group, ended at its bound; never run inside the thread, which signals none.
+AgentsToolsSessionControlDeathPost(){ ## session id, run id, the bound in seconds
+	local postSession="$1" postRun="$2" postBound="$3" postResult postPid postFrom postGrace postMonitor
+	postResult="$MMDAPP/.local/agents/sessions/$postSession/control/post.$postRun.result"
+	{ : > "$postResult" ; } 2> /dev/null || return 1
+	## Its own process group, so the end at the bound reaches every process of the post.
+	postMonitor="$BASH_SUBSHELL:$-"
+	set -m
+	( AgentsToolsSessionControlDeathWork "$postSession" "$postRun" "$postResult" ) < /dev/null &
+	postPid=$!
+	case "$postMonitor" in 0:*m*) ;; *) set +m ;; esac
+	postFrom="$SECONDS"
+	while kill -0 "$postPid" 2> /dev/null ; do
+		if [ "$(( SECONDS - postFrom ))" -ge "$postBound" ] ; then
+			{
+				kill -TERM -- "-$postPid" || :
+				postGrace=5
+				while [ "$postGrace" -gt 0 ] && kill -0 "$postPid" ; do sleep 1 ; postGrace=$(( postGrace - 1 )) ; done
+				kill -KILL -- "-$postPid" || :
+			} 2> /dev/null
+			printf 'error: %s\n' "it did not end within its bound of $postBound seconds, and was ended" >> "$postResult"
+			break
+		fi
+		sleep 1
+	done
+	{ wait "$postPid" ; } 2> /dev/null
+	return 0
+}

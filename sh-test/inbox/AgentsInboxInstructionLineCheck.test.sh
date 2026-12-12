@@ -165,7 +165,7 @@ rigAssert "a wording carrying a backslash is printed as it was written" \
 	"$( INBOX_LINE="$rigLine6" LC_ALL=C awk -v manifest="$rigTmp/line6.manifest" -f "$rigPkg/sh-lib/wait/AgentsWaitArrivalsOrder.awk" < /dev/null | grep -c -x -F -- "$rigLine6" )" 1
 
 echo "-- 8. the line printed with an inquiry reads true for an inquiry --"
-## An inquiry leaves the inbox answered, placed on a board item that names it, or trashed (AgentsTools.InquiryClose.include), and is never kept.
+## An inquiry leaves the inbox answered, placed on a board item that names it, or trashed (AgentsTools.InquiryClose.decl.include), and is never kept.
 rigScene inquiryline
 rigItem rig-member inquiry-20261101T0100Z-rig-nine.md "Inquiry: nine"
 rigCall scan9 --intern-op-session-context-scan rig-member --all-types --no-slack --no-email --no-trello --no-board-related --do-inbox-inquiry-active --context rig

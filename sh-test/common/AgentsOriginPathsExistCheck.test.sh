@@ -63,9 +63,9 @@ cat > "$rigTmp/heredoc.sh" <<'RIGEOF'
 cat > /dev/null <<'RIGBODY'
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/AgentsRigNoSuchFile.include"
 RIGBODY
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include"
 RIGEOF
-rigAssert "control: a quoted here-doc's body is fixture text, and the load after its terminator is a path" "$( python3 -I -B "$rigPathsReader" "$rigTmp/heredoc.sh" | sed 's/^[^|]*|//' | LC_ALL=C tr '\n' '|' )" "myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include|"
+rigAssert "control: a quoted here-doc's body is fixture text, and the load after its terminator is a path" "$( python3 -I -B "$rigPathsReader" "$rigTmp/heredoc.sh" | sed 's/^[^|]*|//' | LC_ALL=C tr '\n' '|' )" "myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include|"
 
 ## THE ONE FORM of an include of a file of a myx.distro-* package's sh-lib: a statement `. <target>` or `source
 ## <target>` in a shell file of a package (its sh-lib, sh-scripts and builders: *.sh, *.include, *.rc), outside a
@@ -82,8 +82,8 @@ while IFS= read -r rigShell ; do rigShells+=( "$rigShell" ) ; done < "$rigTmp/sh
 ( cd "$MDLT_ORIGIN/myx" && python3 -I -B "$rigFormsReader" "${rigShells[@]}" ) > "$rigTmp/forms" || rigRefuse "the forms reader could not read every shell file of the packages"
 rigAssert "control: the shell files of the packages are read"  "$( LC_ALL=C grep -c . "$rigTmp/shells" | awk '{ print ( $1 >= 100 ) ? "read" : "only " $1 ; }' )" read
 rigAssert "every include of a package's sh-lib file spells myx/<package>/sh-lib/<file> after \$MDLT_ORIGIN: the sites in another form ($( LC_ALL=C grep -c . "$rigTmp/forms" ))" "[$( LC_ALL=C tr '\n' '|' < "$rigTmp/forms" | sed 's/|$//' )]" "[]"
-printf '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include"\n. "$rigLib/AgentsTools.Member.include"\n## . "$rigLib/AgentsTools.Member.include"\n. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include"\n. "$MYXROOT/bin/lib/parallel.Common"\n. "$( dirname $0 )/../sh-lib/member/AgentsTools.Member.include"\n' > "$rigTmp/forms-probe.sh"
-rigAssert "control: the reader passes the one form and its default, lists a variable-built and a script-relative include, and no comment and no other file" "$( python3 -I -B "$rigFormsReader" "$rigTmp/forms-probe.sh" | sed 's/^[^:]*://' | LC_ALL=C tr '\n' '|' )" '2: "$rigLib/AgentsTools.Member.include"|6: "$( dirname $0 )/../sh-lib/member/AgentsTools.Member.include"|'
+printf '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include"\n. "$rigLib/AgentsTools.Member.exec.include"\n## . "$rigLib/AgentsTools.Member.exec.include"\n. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include"\n. "$MYXROOT/bin/lib/parallel.Common"\n. "$( dirname $0 )/../sh-lib/member/AgentsTools.Member.exec.include"\n' > "$rigTmp/forms-probe.sh"
+rigAssert "control: the reader passes the one form and its default, lists a variable-built and a script-relative include, and no comment and no other file" "$( python3 -I -B "$rigFormsReader" "$rigTmp/forms-probe.sh" | sed 's/^[^:]*://' | LC_ALL=C tr '\n' '|' )" '2: "$rigLib/AgentsTools.Member.exec.include"|6: "$( dirname $0 )/../sh-lib/member/AgentsTools.Member.exec.include"|'
 
 ## The one broken path of before: LocalContext.include sources LocalConsole.CompletionFunction.include when bash asks
 ## `Local` for its completions, and F1.1 adds that file, modelled on the agents console's own. So tab completion of

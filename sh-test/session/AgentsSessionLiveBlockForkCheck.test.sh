@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check: the live block text of the session lists (AgentsToolsSessionLiveBlockText in AgentsTools.SessionStores.include)
+## Behavioural check: the live block text of the session lists (AgentsToolsSessionLiveBlockText in AgentsTools.SessionStores.decl.include)
 ## starts no process for a block. The list of the active sessions took ten seconds for thirty-five blocks, since each block cost six forks.
 ## Held:
 ##   1. THE TEXT IS RIGHT: the id line of each block with its word and pid, then its rows, for a block whose session state agrees.
@@ -10,7 +10,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/session/AgentsTools.SessionStores.include"
+rigInclude="$rigPackage/sh-lib/session/AgentsTools.SessionStores.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

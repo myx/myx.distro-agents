@@ -6,7 +6,7 @@
 ## real proxy, whose fake console streams canned stream-json through the real writer.
 ## Offline: a temp git store and workspace; nothing is posted and the real store is never reached.
 set -u
-## These rigs keep a tracking item and a transcript, which only a team rig keeps (AgentsTools.TeamDataGate.include); the runner gives every
+## These rigs keep a tracking item and a transcript, which only a team rig keeps (AgentsTools.TeamDataGate.decl.include); the runner gives every
 ## test that mode, and a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -62,25 +62,25 @@ rigSession(){ ## session id, tokens line, model, item
 	[ -z "$4" ] || printf '%s\n' "$4" > "$rigWs/.local/agents/sessions/$1/dispatch-item"
 }
 
-. "$rigHere/session/AgentsTools.SessionTranscript.include"
-. "$rigHere/session/AgentsTools.SessionTokens.include"
+. "$rigHere/session/AgentsTools.SessionTranscript.decl.include"
+. "$rigHere/session/AgentsTools.SessionTokens.decl.include"
 
 echo "-- the tokens header value --"
 rigSession s-plain "10 20 30 40" claude-opus-5-5 ""
-rigAssert "the header value is the four token counts" "$( AgentsSessionTokensHeaderValue s-plain )" 'in=10 cache-read=20 cache-write=30 out=40'
+rigAssert "the header value is the four token counts" "$( AgentsToolsSessionTokensSessionTokensHeaderValue s-plain )" 'in=10 cache-read=20 cache-write=30 out=40'
 rigSession s-extra "10 20 30 40 0.5" claude-opus-5-5 ""
-rigAssert "a stray fifth field in an older tokens file is ignored" "$( AgentsSessionTokensHeaderValue s-extra )" 'in=10 cache-read=20 cache-write=30 out=40'
-rigAssert "a session with no tokens file has no value" "$( AgentsSessionTokensHeaderValue s-none )" ''
+rigAssert "a stray fifth field in an older tokens file is ignored" "$( AgentsToolsSessionTokensSessionTokensHeaderValue s-extra )" 'in=10 cache-read=20 cache-write=30 out=40'
+rigAssert "a session with no tokens file has no value" "$( AgentsToolsSessionTokensSessionTokensHeaderValue s-none )" ''
 
 echo "-- the header on the session's dispatch item, written only when it changed --"
 rigItem running dispatch-20261008T1000Z-rig-a.md "owner: magic-tester" "spawn-id: s-a" "tracks: task-20261008T1000Z-rig"
 git -C "$rigStore" add -A && git -C "$rigStore" commit -q -m items
 rigSession s-a "100 200 300 400" claude-opus-5-5 dispatch-20261008T1000Z-rig-a.md
 rigBefore="$( rigCommits )"
-AgentsSessionTokensHeaderUpdate s-a
+AgentsToolsSessionTokensSessionTokensHeaderUpdate s-a
 rigAssert "the header is written" "$( rigHeader "$rigStore/board/running/dispatch-20261008T1000Z-rig-a.md" tokens )" 'in=100 cache-read=200 cache-write=300 out=400'
 rigAssert "in one commit" "$(( $( rigCommits ) - rigBefore ))" 1
-AgentsSessionTokensHeaderUpdate s-a
+AgentsToolsSessionTokensSessionTokensHeaderUpdate s-a
 rigAssert "the same value again is no commit" "$(( $( rigCommits ) - rigBefore ))" 1
 
 echo "-- totals summed when shown, over what sits under an item --"
@@ -91,14 +91,14 @@ mkdir -p "$rigWs/.local/agents/spawned/s-c"
 printf -- '---\nspawn-id: s-c\nparent-spawn-id: s-a\nspawns: dispatch-20261008T1002Z-rig-c\n---\n' > "$rigWs/.local/agents/spawned/s-c/s-c.spawn.md"
 rigItem backlog task-20261008T1003Z-other.md "type: task"
 git -C "$rigStore" add -A && git -C "$rigStore" commit -q -m "rollup items"
-rigRows="$( AgentsSessionTokensRollupRows task-20261008T1000Z-rig.md dispatch-20261008T1000Z-rig-a task-20261008T1003Z-other.md )"
+rigRows="$( AgentsToolsSessionTokensSessionTokensRollupRows task-20261008T1000Z-rig.md dispatch-20261008T1000Z-rig-a task-20261008T1003Z-other.md )"
 rigAssert "the task: itself, its tracking dispatch, its follow-up and that dispatch's child session" \
-	"$( AgentsSessionTokensRollupRowOf "$rigRows" task-20261008T1000Z-rig )" "$( printf 'task-20261008T1000Z-rig\t1111\t222\t333\t1444\t3' )"
+	"$( AgentsToolsSessionTokensSessionTokensRollupRowOf "$rigRows" task-20261008T1000Z-rig )" "$( printf 'task-20261008T1000Z-rig\t1111\t222\t333\t1444\t3' )"
 rigAssert "a dispatch: itself and its child session" \
-	"$( AgentsSessionTokensRollupRowOf "$rigRows" dispatch-20261008T1000Z-rig-a )" "$( printf 'dispatch-20261008T1000Z-rig-a\t1100\t200\t300\t1400\t1' )"
-rigAssert "an item with no tokens under it shows nothing" "$( AgentsSessionTokensRollupRowOf "$rigRows" task-20261008T1003Z-other )" ""
+	"$( AgentsToolsSessionTokensSessionTokensRollupRowOf "$rigRows" dispatch-20261008T1000Z-rig-a )" "$( printf 'dispatch-20261008T1000Z-rig-a\t1100\t200\t300\t1400\t1' )"
+rigAssert "an item with no tokens under it shows nothing" "$( AgentsToolsSessionTokensSessionTokensRollupRowOf "$rigRows" task-20261008T1003Z-other )" ""
 rigAssert "the display line: token totals, sub-sessions counted" \
-	"$( AgentsSessionTokensRollupText "$( AgentsSessionTokensRollupRowOf "$rigRows" task-20261008T1000Z-rig )" )" \
+	"$( AgentsToolsSessionTokensSessionTokensRollupText "$( AgentsToolsSessionTokensSessionTokensRollupRowOf "$rigRows" task-20261008T1000Z-rig )" )" \
 	'tokens: in=1111 cache-read=222 cache-write=333 out=1444 (incl. 3 sub-sessions)'
 rigAssert "nothing was written up the chain" "$( rigHeader "$rigStore/board/backlog/task-20261008T1000Z-rig.md" tokens )" 'in=1 cache-read=2 cache-write=3 out=4'
 
@@ -107,7 +107,7 @@ rigClose="$(
 	set +u
 	DistroAgentsTools(){ if [ "$1" = --intern-op-event-track-post ] ; then printf '%s\n' "$@" > "$rigTmp/close.args" ; cat > /dev/null ; fi ; return 0 ; }
 	set -- --rig-none
-	. "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include" 2>/dev/null
+	. "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" 2>/dev/null
 	MDAT_SPAWN_SESSION_ID=s-a AgentsToolsSpawnProxyEventTrackClose "C1:1.2" magic-tester succeeded 0 "" 0 0
 	cat "$rigTmp/close.args"
 )"
@@ -120,7 +120,7 @@ rigScan="$( "$rigFn" --intern-op-session-context-scan magic-tester --state backl
 rigAssert "a scanned item carries its totals" "$( printf '%s\n' "$rigScan" | awk '/^## backlog\/task-20261008T1000Z-rig.md$/ { on = 1 ; } on && /^tokens-total: / { print ; exit ; }' )" \
 	'tokens-total: in=1111 cache-read=222 cache-write=333 out=1444 (incl. 3 sub-sessions)'
 rigAssert "an item with none carries no line" "$( printf '%s\n' "$rigScan" | awk '/^## backlog\/task-20261008T1003Z-other.md$/ { on = 1 ; next ; } /^## / { on = 0 ; } on && /^tokens-total: / { print "line" ; }' )" ""
-rigBeat="$( set +u ; MDSC_CMD=rig ; . "$rigHere/magic/AgentsTools.CoordinatorReads.include" ; AgentsToolsBoardActiveItems )"
+rigBeat="$( set +u ; MDSC_CMD=rig ; . "$rigHere/magic/AgentsTools.CoordinatorReads.decl.include" ; AgentsToolsBoardActiveItems )"
 rigAssert "an active-item line carries its totals" "$( printf '%s\n' "$rigBeat" | LC_ALL=C grep '^running/dispatch-20261008T1000Z-rig-a.md' )" \
 	'running/dispatch-20261008T1000Z-rig-a.md -- tokens: in=1100 cache-read=200 cache-write=300 out=1400 (incl. 1 sub-session)'
 rigProc="$( "$rigFn" --move-to-processed --team-member magic-tester task-20261008T1000Z-rig.md --from-state:backlog 2>/dev/null )"

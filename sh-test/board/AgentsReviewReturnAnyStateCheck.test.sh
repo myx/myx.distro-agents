@@ -150,7 +150,7 @@ rigAssert "the review row still clears its review mark"        "$( grep -c '^rev
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REVIEW RETURN ANY STATE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
-	echo "  fix:  sh-lib/board/AgentsTools.ReviewFlow.include, the return arm -- never the assertion" >&2
+	echo "  fix:  sh-lib/board/AgentsTools.ReviewFlow.decl.include, the return arm -- never the assertion" >&2
 	exit 1
 fi
 printf 'REVIEW_RETURN_ANY_STATE: OK (%d assertions, offline, rig tree only)\n' "$rigPassCount"

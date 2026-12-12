@@ -105,7 +105,7 @@ rigScan(){ ## package root
 		if [ ! -s "$rigTmp/call.out" ] || [ "$rigRefusal" != 0 ] || { [ "$rigOwn" = 0 ] && [ "$rigOtherSyntax" != 0 ] ; } || { [ "$rigRc" != 0 ] && [ "$rigRc" != 1 ] ; } ; then
 			rigNoBare="$rigNoBare $scanName(rc$rigRc,$rigOwn own,$rigOtherSyntax other,$rigRefusal refusal)"
 		fi
-		## The small tools: the bare call is AgentsToolsFrontHelp, and prints the syntax line of each operation.
+		## The small tools: the bare call is AgentsContextFrontTableHelpToolsFrontHelp, and prints the syntax line of each operation.
 		case "$scanName" in
 			DistroAgentsItems|DistroAgentsSlack|DistroAgentsMail|DistroAgentsTrello|DistroAgentsGoogle|DistroAgentsAtlassian|DistroAgentsQuestions|DistroAgentsGrants)
 				[ "$rigOwn" -ge 1 ] || rigNoBareSyntax="$rigNoBareSyntax $scanName($rigOwn own, no syntax line)"
@@ -177,14 +177,14 @@ rigAssert "control, --help: the same file is named" "[${rigNoHelp# }]" "[Bad(rc1
 echo "-- 3. a syntax line printed by several surfaces names the same options on each --"
 ## The four help surfaces are hand-maintained siblings, so one could gain an option the others lack: every line naming
 ## `--spawn-session`, on every surface, is read here and must name `--routine-chain`.
-rigChainShown="$( cat "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.help.md "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.include \
-	"$rigPackage"/sh-lib/help/Help.DistroAgentsTools.include "$rigPackage"/sh-lib/help/Help.DistroAgentsTools.help.md 2> /dev/null \
+rigChainShown="$( cat "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.help.md "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.exec.include \
+	"$rigPackage"/sh-lib/help/Help.DistroAgentsTools.exec.include "$rigPackage"/sh-lib/help/Help.DistroAgentsTools.help.md 2> /dev/null \
 	| grep -c -e '--spawn-session (--routine' )"
 rigAssert "the surfaces were read: the spawn-session syntax stands on four or more lines of them" \
 	"$([ "${rigChainShown:-0}" -ge 4 ] && printf read || printf "read ${rigChainShown:-0}")" read
 rigAssert "and every one of those lines names --routine-chain" \
-	"[$( cat "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.help.md "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.include \
-		"$rigPackage"/sh-lib/help/Help.DistroAgentsTools.include "$rigPackage"/sh-lib/help/Help.DistroAgentsTools.help.md 2> /dev/null \
+	"[$( cat "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.help.md "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.exec.include \
+		"$rigPackage"/sh-lib/help/Help.DistroAgentsTools.exec.include "$rigPackage"/sh-lib/help/Help.DistroAgentsTools.help.md 2> /dev/null \
 		| LC_ALL=C grep -e '--spawn-session (--routine' | LC_ALL=C grep -v -e '--routine-chain' | LC_ALL=C cut -c1-60 )]" "[]"
 
 if [ "$rigFailCount" -ne 0 ] ; then

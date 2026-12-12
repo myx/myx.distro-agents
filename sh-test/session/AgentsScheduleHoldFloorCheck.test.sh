@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on what a hold stops and what it leaves running (epic S22, the hold floor): a hold stops the start of new work and
 ## never the review of handbacks, the release of finished sessions or the close of a dead run, and the coordinator's duty runs its board
-## group under a hold. `AgentsToolsScheduleLoop` and `AgentsToolsScheduleWorkDuty`, in AgentsTools.DispatcherSchedule.include, run
+## group under a hold. `AgentsToolsDispatcherScheduleLoop` and `AgentsToolsDispatcherScheduleWorkDuty`, in AgentsTools.DispatcherSchedule.decl.include, run
 ## for three passes over a rig, each row against its control with no hold:
 ##   1. HOLDING IS HOLDING (the human-owner's rule): no autorun, no supervision, no retest drain and no duty. The pending start
 ##      runs, and starts the items whose tier is `urgent` or `emergency` alone. The emergency step still runs on those two tiers.
@@ -15,7 +15,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -67,9 +67,9 @@ MDAT_DATA_ROOT="$RIG_DATA" ; export MDAT_DATA_ROOT
 MDAT_WORKSPACE_MODE=team-rig ; export MDAT_WORKSPACE_MODE
 MDAT_SCHEDULE_THREAD=off ; export MDAT_SCHEDULE_THREAD
 set +e +u
-. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.include" || exit 1
-. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.include" || exit 1
-. "${RIG_INCLUDE%/schedule/*}/team-data/AgentsTools.TeamRegistry.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.decl.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.decl.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/team-data/AgentsTools.TeamRegistry.decl.include" || exit 1
 . "$RIG_INCLUDE" > /dev/null 2>&1 || exit 1
 ## magic-team --select-default <key> <fallback> | --upsert <key> <value> | --delete <key>, over the rig's own key file.
 AgentsToolsConfigOption(){
@@ -95,41 +95,41 @@ AgentsToolsConfigOption(){
 	esac
 	return 0
 }
-AgentsToolsScheduleTools(){ return 0 ; }
+AgentsToolsScheduleCommon(){ return 0 ; }
 ## The flags: the hours are the rig's, and the holding line is the real flag line over the rig's own settings.
-AgentsToolsScheduleCurrentFlags(){
+AgentsToolsScheduleFlagsCurrentFlags(){
 	printf 'worktime: yes\nweekend: no\nholidays: no\n'
-	AgentsToolsScheduleFlagLine holding "" "" "$( date +%s )"
+	AgentsToolsScheduleCommonFlagLine holding "" "" "$( date +%s )"
 	printf 'emergency: no\novertime: no\nlearning: no\nsupervised: no\n'
 	return 0
 }
 ## The steps of the pass that start or release, each a counter.
-AgentsToolsScheduleSpawnReport(){ printf 'report\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleLearningStep(){ printf 'learn\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleAutorun(){ printf 'autorun\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleStartPending(){ printf 'start-pending\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleIdleRunsEnd(){ printf 'idle-runs\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleRetestDrain(){ printf 'retest\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleSupervision(){ printf 'supervision\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleImportantEmergency(){ printf 'emergency\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleSpawnReport(){ printf 'report\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleLearningStep(){ printf 'learn\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleAutorun(){ printf 'autorun\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleStartPending(){ printf 'start-pending\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleIdleRunsEnd(){ printf 'idle-runs\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleRetestDrain(){ printf 'retest\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleSupervision(){ printf 'supervision\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleImportantEmergency(){ printf 'emergency\n' >> "$RIG_CALLS" ; }
 ## What the duty step asks of the rest: the pace allows, the roster is the rig's three members, no tag is news, and the spawner counts.
-AgentsToolsSchedulePaceText(){ printf 'pace: 1 of 9 calls in 5 minutes -- under 4s, a duty start is allowed\n' ; return 0 ; }
-AgentsToolsSchedulePaceAllows(){ return 0 ; }
-AgentsToolsScheduleTeamTags(){ return 0 ; }
-AgentsToolsScheduleDmTags(){ return 0 ; }
-AgentsToolsScheduleTagNews(){ [ "${RIG_DM_NEWS:-}" = "$1" ] ; }
-AgentsToolsScheduleDismiss(){ printf 'dismiss\t%s\n' "${RIG_DISMISSING:-member}" >> "$RIG_CALLS" ; return 0 ; }
-AgentsToolsScheduleTagCarry(){ return 0 ; }
-AgentsToolsScheduleTagGive(){ return 0 ; }
-AgentsToolsScheduleDutyRestartDue(){ return 1 ; }
-AgentsToolsScheduleDutyBlockedDetach(){ return 1 ; }
-AgentsToolsTeamMemberDirectoryText(){ local rigM ; for rigM in keeper-rig-one keeper-rig-two magic-coordinator ; do printf '%s\t%s/%s\n' "$rigM" "$RIG_MEMBERS" "$rigM" ; done ; }
-AgentsToolsScheduleSpawn(){ printf 'start\t%s\n' "$1" >> "$RIG_CALLS" ; return 0 ; }
+AgentsToolsScheduleFlagsPaceText(){ printf 'pace: 1 of 9 calls in 5 minutes -- under 4s, a duty start is allowed\n' ; return 0 ; }
+AgentsToolsScheduleFlagsPaceAllows(){ return 0 ; }
+AgentsToolsDispatcherScheduleTeamTags(){ return 0 ; }
+AgentsToolsDispatcherScheduleDmTags(){ return 0 ; }
+AgentsToolsDispatcherScheduleTagNews(){ [ "${RIG_DM_NEWS:-}" = "$1" ] ; }
+AgentsToolsDispatcherScheduleDismiss(){ printf 'dismiss\t%s\n' "${RIG_DISMISSING:-member}" >> "$RIG_CALLS" ; return 0 ; }
+AgentsToolsDispatcherScheduleTagCarry(){ return 0 ; }
+AgentsToolsDispatcherScheduleTagGive(){ return 0 ; }
+AgentsToolsDispatcherScheduleDutyRestartDue(){ return 1 ; }
+AgentsToolsDispatcherScheduleDutyBlockedDetach(){ return 1 ; }
+AgentsToolsTeamRegistryDirectoryText(){ local rigM ; for rigM in keeper-rig-one keeper-rig-two magic-coordinator ; do printf '%s\t%s/%s\n' "$rigM" "$RIG_MEMBERS" "$rigM" ; done ; }
+AgentsToolsDispatcherScheduleSpawn(){ printf 'start\t%s\n' "$1" >> "$RIG_CALLS" ; return 0 ; }
 ## A dead duty record and a live duty's lifetime, each a counter. A member holds a live duty where RIG_DUTY names it, or where an earlier pass started it.
-AgentsToolsScheduleStartedDutyRecords(){ [ -z "${RIG_STALE:-}" ] || printf '%s\n' "$RIG_STALE" ; }
-AgentsToolsScheduleDutyStaleClose(){ printf 'close\t%s\n' "$1" >> "$RIG_CALLS" ; return 0 ; }
-AgentsToolsScheduleDutyLifetime(){ printf 'lifetime\t%s\n' "$2" >> "$RIG_CALLS" ; return 0 ; }
-AgentsToolsScheduleWorkDutyRecord(){
+AgentsToolsDispatcherScheduleStartedDutyRecords(){ [ -z "${RIG_STALE:-}" ] || printf '%s\n' "$RIG_STALE" ; }
+AgentsToolsDispatcherScheduleDutyStaleClose(){ printf 'close\t%s\n' "$1" >> "$RIG_CALLS" ; return 0 ; }
+AgentsToolsDispatcherScheduleDutyLifetime(){ printf 'lifetime\t%s\n' "$2" >> "$RIG_CALLS" ; return 0 ; }
+AgentsToolsDispatcherScheduleWorkDutyRecord(){
 	grep -q -x -F -e "$1" "$RIG_DUTY" 2> /dev/null && { printf '%s/rig.spawn.md\n' "$RIG_WS" ; return 0 ; }
 	grep -q -x -F -e "start"$'\t'"work-duty.$1" "$RIG_CALLS" 2> /dev/null && { printf '%s/rig.spawn.md\n' "$RIG_WS" ; return 0 ; }
 	return 1
@@ -158,7 +158,7 @@ rigRun(){ ## the shell words to run after the prelude
 	fi
 }
 ## Three passes, each in a subshell of its own, so a pass starts from no state of the one before. The schedule starts one duty a pass.
-rigPasses(){ rigRun 'for rigPass in 1 2 3 ; do ( AgentsToolsScheduleLoop ) ; done' ; }
+rigPasses(){ rigRun 'for rigPass in 1 2 3 ; do ( AgentsToolsDispatcherScheduleLoop ) ; done' ; }
 rigHold(){ ## on|off
 	if [ "$1" = on ] ; then rigRun 'AgentsToolsScheduleOverride --override-flag holding > /dev/null'
 	else rigRun 'AgentsToolsScheduleOverride --override-flag --no holding > /dev/null' ; fi
@@ -174,7 +174,7 @@ rigNoReview(){ rm -f "$rigData/board/review"/*.md ; }
 
 echo "-- 1. holding is holding: no duty starts, and only his direct message wakes the coordinator --"
 rigHold on
-rigAssert "the rig is holding: the flags line says so" "$( rigRun 'AgentsToolsScheduleCurrentFlags --current-flags' ; grep -c -x 'holding: yes' "$rigTmp/out" || : )" 1
+rigAssert "the rig is holding: the flags line says so" "$( rigRun 'AgentsToolsScheduleFlagsCurrentFlags --current-flags' ; grep -c -x 'holding: yes' "$rigTmp/out" || : )" 1
 rigReview
 rigPasses
 rigAssert "the board has a review item: no duty is started, the board's news wakes nothing under a hold" "$( rigStarts )" ""
@@ -206,7 +206,7 @@ rigAssert "every live duty is told to go in each pass, the coordinator's include
 
 echo "-- 3. the controls: the same rig with no hold --"
 rigHold off
-rigAssert "the flags line says no hold" "$( rigRun 'AgentsToolsScheduleCurrentFlags --current-flags' ; grep -c -x 'holding: no' "$rigTmp/out" || : )" 1
+rigAssert "the flags line says no hold" "$( rigRun 'AgentsToolsScheduleFlagsCurrentFlags --current-flags' ; grep -c -x 'holding: no' "$rigTmp/out" || : )" 1
 rigReview
 rigPasses
 rigAssert "with a review item the whole roster is started, the coordinator first" "$( rigStarts )" "magic-coordinator keeper-rig-one keeper-rig-two "

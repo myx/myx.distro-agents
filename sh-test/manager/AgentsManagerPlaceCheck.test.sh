@@ -121,7 +121,7 @@ mv "$rigWs/.local/agents/spawned-sessions.registry" "$rigTmp/sessions.kept"
 rigRun "$rigList"
 rigAssert "where the registry of sessions is not there no count is given, and it is not built: every workspace reads -" "$rigRc $( awk -F'\t' '$4 == "workspace" { printf "%s=%s ", $2, $9 ; }' "$rigTmp/out" ) $( [ -e "$rigWs/.local/agents/spawned-sessions.registry" ] && echo built || echo not-built )" "0 ws-far=- ws-here=- ws-lost=-  not-built"
 mv "$rigTmp/sessions.kept" "$rigWs/.local/agents/spawned-sessions.registry"
-rigAssert "control: the registry of sessions names the session second and the workspace eleventh of its columns, as the tooling's own render of it says" "$( sed -n 's/^.*columns: \(tracking-name session-id .* workspace\) live state.$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" | awk '{ print $2, $11, NF ; }' )" "session-id workspace 11"
+rigAssert "control: the registry of sessions names the session second and the workspace eleventh of its columns, as the tooling's own render of it says" "$( sed -n 's/^.*columns: \(tracking-name session-id .* workspace\) live state.$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include" | awk '{ print $2, $11, NF ; }' )" "session-id workspace 11"
 
 echo "-- 2. the read of one place --"
 rigRun "$rigRead" ws-here
@@ -195,7 +195,7 @@ for rigOne in "$rigList" "$rigRead docs" ; do
 	[ "$rigRc" = 1 ] && [ ! -s "$rigTmp/out" ] && [ "$( grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" = 1 ] || rigCallerBad="$rigCallerBad [${rigOne%% *}]"
 done
 rigAssert "from inside a member's session both are refused, rc 1, nothing on stdout, in the one line of the family" "${rigCallerBad:-each refused}" "each refused"
-rigAssert "the family's include has one arm for the places, which sources their include" "$( grep -c -x -e $'\t--manager-place-\\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
+rigAssert "the family's include has one arm for the places, which sources their include" "$( grep -c -x -e $'\t--manager-place-\\*)' "$rigHere/manager/AgentsTools.Manager.exec.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include"' "$rigHere/manager/AgentsTools.Manager.exec.include" || : )" "1 1"
 rigRun --manager-place-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-place-no-such" )" "1 1"
 
@@ -210,7 +210,7 @@ rigForm(){ ## heading, row kind -- the form line of that row in that entry, its 
 rigPairBad=""
 for rigOne in "$rigList" "$rigRead <place>" ; do
 	rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOne"
-	[ "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHere/help/Help.DistroAgentsTools.include" || : ) $( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s' "$rigOne" )" "$rigHelpMd" || : )" = "1 1 1" ] || rigPairBad="$rigPairBad [$rigOne]"
+	[ "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHere/help/Help.DistroAgentsTools.exec.include" || : ) $( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s' "$rigOne" )" "$rigHelpMd" || : )" = "1 1 1" ] || rigPairBad="$rigPairBad [$rigOne]"
 done
 rigAssert "each of the two has its syntax echo, its syntax line and its entry, once each" "${rigPairBad:-each once}" "each once"
 rigAssert "the entry of the list gives the form of its row, and the entry of the read those of its two own rows" "$( rigForm "$rigList" place ) | $( rigForm "$rigRead <place>" info ) | $( rigForm "$rigRead <place>" stands )" "place <place> <label> <kind> <ceiling> <path> <state> <here> <sessions> | info <name> <value> | stands <what> <name> <path>"

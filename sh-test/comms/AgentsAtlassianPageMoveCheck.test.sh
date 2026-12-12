@@ -8,7 +8,7 @@
 ## every assertion about the request fails and nothing is sent.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.include"
+rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include"
 rigField="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
 for rigNeed in "$rigInc" "$rigField" ; do
 	[ -f "$rigNeed" ] || { echo "⛔ ERROR: no $rigNeed" >&2 ; exit 1 ; }
@@ -32,9 +32,9 @@ rigAssert(){ ## what is asserted, got, want
 ## The gates around the transport are not what is under test: they pass without touching
 ## a scope, and the three CONFLUENCE_* keys in the environment answer the credential whole.
 DistroAgentsTools(){ echo "scope-read reached" >&2 ; return 1 ; }
-AgentsToolsAssertBareName(){ return 0 ; }
+AgentsToolsBareName(){ return 0 ; }
 AgentsToolsCommsOwnSideCheck(){ return 0 ; }
-AgentsToolsCommsOwnSettingsApply(){ return 0 ; }
+AgentsToolsCommsSide(){ return 0 ; }
 ## The fake curl records the method, the path and whether a body travelled, then answers
 ## the canned body and status of its own method, the way the real one does under `-w '\n%{http_code}'`.
 curl(){

@@ -153,8 +153,8 @@ rigAskHolds(){ ## served tool name, field -- yes when its served schema declares
 		*) printf 'no' ;;
 	esac
 }
-## The read cap the descriptions state is the one the served path applies, filled from the one constant (AgentsHarnessReadCap.include), never restated by hand.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadCap.include"
+## The read cap the descriptions state is the one the served path applies, filled from the one constant (AgentsHarnessReadCap.exec.include), never restated by hand.
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadCap.exec.include"
 rigAssert "the served Read and Skill state the MCP cap" \
 	"$( LC_ALL=C grep -o -F "Content over the ${agentsReadCapMcp}-byte cap is cut" "$rigTmp/list" | wc -l | tr -d ' ' )" "2"
 rigAssert "no unfilled cap placeholder is served" \
@@ -292,12 +292,12 @@ for rigUnserved in Bash WorkspaceContextExecute ; do
 	rigAssert "$rigUnserved is listed over MCP with a description saying it runs in the harness, and takes no command" \
 		"$rigUnservedSays $( rigSliceRead "result.tools.$rigUnservedAt.inputSchema.properties" keys | grep -c -x 'command' || : )" "said 0"
 done
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUnserved.include"
-rigHarnessUnserved="$( AgentsToolsUnservedInHarness )"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUnserved.decl.include"
+rigHarnessUnserved="$( AgentsHarnessUnserved )"
 rigAssert "every tool only the MCP server serves is listed over MCP: execute, RootSession and the secondary tools" \
 	"$( for rigName in execute $rigHarnessUnserved ; do LC_ALL=C grep -qx -- "$rigName" "$rigTmp/served" || printf '%s ' "$rigName" ; done )" ""
 rigAssert "the harness lists each of them, saying it runs over MCP" \
-	"$( grep -c -F -e 'AgentsToolsUnservedInHarness' -e 'AgentsToolsUnservedSays harness' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh" ) $( AgentsToolsUnservedSays harness RootSession | grep -c 'runs over MCP only' )" "2 1"
+	"$( grep -c -F -e 'AgentsHarnessUnserved' -e 'AgentsHarnessUnservedSays harness' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh" ) $( AgentsHarnessUnservedSays harness RootSession | grep -c 'runs over MCP only' )" "2 1"
 
 echo "-- the job store of execute, exercised through the real server --"
 rigAssert "Monitor is not served: Wait replaces the native Monitor" "$( grep -qx 'Monitor' "$rigTmp/served" && printf 'served' || printf 'unserved' )" "unserved"
@@ -370,7 +370,7 @@ if [ "$rigFails" -ne 0 ] ; then
 	echo "        server, around the deny hook that covers Bash on the *-native leg --" >&2
 	echo "        or a tool the served set needs was not served at all" >&2
 	echo "  fix:  add it to mcpUnservedToolNames in" >&2
-	echo "        sh-lib/mcp/AgentsTools.InternMcpRequest.include, and say there why --" >&2
+	echo "        sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include, and say there why --" >&2
 	echo "        never the assertion" >&2
 	exit 1
 fi

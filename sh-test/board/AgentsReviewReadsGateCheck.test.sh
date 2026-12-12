@@ -42,7 +42,7 @@ exec "${0%/*}/ps.real" "$@"
 RIGPS
 chmod +x "$rigTmp/bin/ps"
 ## A date that stamps the read lines with the moment a case sets, and hands every other call to the real
-## one: the line's stamp comes from `date -u +%Y-%m-%dT%H:%MZ` in AgentsToolsDecisionsAppend.
+## one: the line's stamp comes from `date -u +%Y-%m-%dT%H:%MZ` in AgentsToolsItemDecisionsAppend.
 rigRealTool date "$rigTmp/bin/date.real" || rigRefuse "no real date on PATH to hand the other calls to"
 cat > "$rigTmp/bin/date" <<'RIGDATE'
 #!/bin/sh
@@ -60,7 +60,7 @@ rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwner
 rigOwnerBoardReady
 
 ## The member every call acts as, unless a case unsets it: the human-owner's own accept is given from no
-## spawned session, and AgentsToolsItemIsReviewer asks exactly that of a `human-owner` reviewer.
+## spawned session, and AgentsToolsItemDecisionsIsReviewer asks exactly that of a `human-owner` reviewer.
 rigAgentEnv=( MDAT_SPAWN_AGENT=magic-coordinator )
 rigPassCount=0
 rigFailCount=0

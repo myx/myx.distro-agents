@@ -13,7 +13,7 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigHere/harness/AgentsHarnessMcpClient.sh" "$rigHere/harness/AgentsHarnessMcpConfig.include" "$rigHere/harness/AgentsHarnessArgTable.awk" "$rigHere/harness/AgentsHarnessJsonField.awk" ; do
+for rigFile in "$rigHere/harness/AgentsHarnessMcpClient.sh" "$rigHere/harness/AgentsHarnessMcpConfig.decl.include" "$rigHere/harness/AgentsHarnessArgTable.awk" "$rigHere/harness/AgentsHarnessJsonField.awk" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 ## The function from its own `Name(){` line to the first line that is a lone `}`.
@@ -23,7 +23,7 @@ rigLift="$( awk '
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
 	END { if ( seen != 1 ) exit 1 ; }
 ' "$rigHere/harness/AgentsHarnessMcpClient.sh" )" || rigRefuse "AgentsHarnessMcpReply was not found in AgentsHarnessMcpClient.sh"
-. "$rigHere/harness/AgentsHarnessMcpConfig.include" || rigRefuse "AgentsHarnessMcpConfig.include does not load"
+. "$rigHere/harness/AgentsHarnessMcpConfig.decl.include" || rigRefuse "AgentsHarnessMcpConfig.decl.include does not load"
 eval "$rigLift"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 harnessScratch="$( rigTempDir AgentsHarnessMcpReplyPollBoundCheck )" || exit 1

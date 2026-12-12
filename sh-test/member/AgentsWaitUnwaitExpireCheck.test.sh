@@ -72,7 +72,7 @@ rigOp(){ ## operation and its arguments
 }
 ## A question closed by the team operation, with no thread: the same minimal shape
 ## AgentsWaitAskBaselineCarryCheck.test.sh uses, here with a follow-floor set directly, which
-## is all the new expiry check reads -- it never depends on AgentsWaitProbeAsk's own thread-
+## is all the new expiry check reads -- it never depends on AgentsToolsMemberWaitAsk's own thread-
 ## reading, so no thread fixture is needed to exercise it.
 rigRecord(){ ## pending id, follow-floor value
 	cat > "$rigScenarioDir/ws/.local/agents/pending/$1.md" <<RIGRECORD

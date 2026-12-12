@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the records a resume loads from a kept context (AgentsHarnessContextResume, sh-lib/harness/AgentsHarnessContext.include):
+## Behavioural check on the records a resume loads from a kept context (AgentsHarnessContextResume, sh-lib/harness/AgentsHarnessContext.decl.include):
 ## every kept record reaches the message array whole, none of them empty, in the order the file holds them, then the corrections.
 ## The writer and the resume are two processes, as a real resume is, so the file's own writer-liveness gate is exercised rather than
 ## stepped over by one process's `$$`. The control runs both ways on the same record: the bare-redirect capture reads nothing, the
@@ -7,7 +7,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-for rigFile in "$rigPackage/sh-lib/harness/AgentsHarnessContext.include" "$rigPackage/sh-lib/harness/AgentsAnthropicMessagesWire.sh" "$rigPackage/sh-lib/harness/AgentsHarnessContextTranscript.awk" ; do
+for rigFile in "$rigPackage/sh-lib/harness/AgentsHarnessContext.decl.include" "$rigPackage/sh-lib/harness/AgentsAnthropicMessagesWire.sh" "$rigPackage/sh-lib/harness/AgentsHarnessContextTranscript.awk" ; do
 	[ -f "$rigFile" ] || { echo "⛔ ERROR: no $rigFile -- refusing to report a result" >&2 ; exit 1 ; }
 done
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -30,7 +30,7 @@ rigEnv=( MDAT_SPAWN_SESSION_ID="rig-resume-load" HARNESS_PROVIDER_NAME="rig-resu
 	harnessWire="AnthropicMessages" harnessModel="rig-main" harnessHost="rig-resume-load.invalid" harnessAgent="rig-member" \
 	harnessBad="" harnessOff="" harnessWarn="" harnessDim="" harnessValue="" )
 rigWire="$rigPackage/sh-lib/harness/AgentsAnthropicMessagesWire.sh"
-rigLib="$rigPackage/sh-lib/harness/AgentsHarnessContext.include"
+rigLib="$rigPackage/sh-lib/harness/AgentsHarnessContext.decl.include"
 rigKeep="$rigTmp/context.jsonl"
 mkdir -p "$rigTmp/scratch"
 

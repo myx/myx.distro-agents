@@ -23,7 +23,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents"
 rigTools="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigWaitInclude="$rigPackage/sh-lib/wait/AgentsTools.MemberWait.include"
+rigWaitInclude="$rigPackage/sh-lib/wait/AgentsTools.MemberWait.decl.include"
 [ -f "$rigTools" ] || { echo "⛔ ERROR: no tool script at $rigTools" >&2 ; exit 1 ; }
 [ -f "$rigWaitInclude" ] || { echo "⛔ ERROR: no Wait include at $rigWaitInclude" >&2 ; exit 1 ; }
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsIdleWaitForkCheck.XXXXXX" )" || exit 1

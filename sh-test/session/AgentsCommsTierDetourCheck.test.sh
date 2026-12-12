@@ -18,7 +18,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigTierInclude="$rigPackage/sh-lib/comms/AgentsTools.CommsTier.include"
+rigTierInclude="$rigPackage/sh-lib/comms/AgentsTools.CommsTier.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -94,9 +94,9 @@ rigPublish(){ ## session, tier, open target, addressees...
 echo "-- 0. control: the rig itself works on the untouched tree --"
 rigAssert "the detour's sender and its addressee both resolve as members of the rig" \
 	"$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c \
-		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" ;
-		printf "%s %s" "$( AgentsToolsTeamMemberDirectory magic-tester > /dev/null 2>&1 && printf present || printf absent )" \
-		"$( AgentsToolsTeamMemberDirectory magic-coordinator > /dev/null 2>&1 && printf present || printf absent )"' 2> /dev/null )" \
+		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" ;
+		printf "%s %s" "$( AgentsToolsTeamRegistryDirectory magic-tester > /dev/null 2>&1 && printf present || printf absent )" \
+		"$( AgentsToolsTeamRegistryDirectory magic-coordinator > /dev/null 2>&1 && printf present || printf absent )"' 2> /dev/null )" \
 	"present present"
 rigSession rig-control shared
 rigSend rig-control "" --from-stdin

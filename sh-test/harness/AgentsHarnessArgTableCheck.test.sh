@@ -23,7 +23,7 @@ done
 
 ## Each function from its own `Name(){` line to the first line that is a lone `}`.
 rigLift="$( awk '
-	/^(AgentsHarnessArgParse|AgentsHarnessArgFind|AgentsHarnessArgValue|AgentsHarnessArgExact)\(\)\{/ { inFn = 1 ; }
+	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue|AgentsHarnessArgExact)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
 	END { if ( seen != 4 ) exit 1 ; }
@@ -99,7 +99,7 @@ for rigDoc in "${rigCorpus[@]}" ; do
 	for rigPath in "${rigProbePaths[@]}" ; do
 		rigAssert "doc $rigDocIndex uncached [$rigPath]" "$( AgentsHarnessArgValue "$rigDoc" "$rigPath" ; printf x )" "$( rigRef "$rigDoc" "$rigPath" ; printf x )"
 	done
-	AgentsHarnessArgParse "$rigDoc"
+	AgentsHarnessRun "$rigDoc"
 	for rigPath in "${rigProbePaths[@]}" ; do
 		rigAssert "doc $rigDocIndex cached [$rigPath]" "$( AgentsHarnessArgValue "$rigDoc" "$rigPath" ; printf x )" "$( rigRef "$rigDoc" "$rigPath" ; printf x )"
 	done
@@ -119,21 +119,21 @@ for rigDoc in "${rigCorpus[@]}" ; do
 done
 
 ## A variable left from one call must not answer for the next.
-AgentsHarnessArgParse '{"pattern":"one","-n":true}'
-AgentsHarnessArgParse '{"path":"two"}'
+AgentsHarnessRun '{"pattern":"one","-n":true}'
+AgentsHarnessRun '{"path":"two"}'
 rigAssert "a later call clears an earlier call's variables" "${harnessArgV_pattern-unset}:${harnessArgD_n-unset}:${harnessArgV_path-unset}" "unset:unset:two"
 
 ## The table is built once per raw string: a second parse of the same string forks nothing.
-AgentsHarnessArgParse '{"pattern":"three"}'
+AgentsHarnessRun '{"pattern":"three"}'
 harnessArgPaths+=( sentinel ) harnessArgEncs+=( kept )
-AgentsHarnessArgParse '{"pattern":"three"}'
+AgentsHarnessRun '{"pattern":"three"}'
 rigAssert "the same string is not parsed twice" "$( AgentsHarnessArgFind sentinel && printf '%s' "$harnessArgFound" )" kept
 
 ## The optional description every tool declares is one more key: held like any other, and
 ## every argument the tool acts on reads exactly as it does without it.
-AgentsHarnessArgParse '{"pattern":"needle","path":"/x","-n":true,"head_limit":5}'
+AgentsHarnessRun '{"pattern":"needle","path":"/x","-n":true,"head_limit":5}'
 rigNoIntent="${harnessArgV_pattern-}|${harnessArgV_path-}|${harnessArgD_n-}|${harnessArgV_head_limit-}|${harnessArgV_description-unset}"
-AgentsHarnessArgParse '{"description":"Find the needle","pattern":"needle","path":"/x","-n":true,"head_limit":5}'
+AgentsHarnessRun '{"description":"Find the needle","pattern":"needle","path":"/x","-n":true,"head_limit":5}'
 rigAssert "a description leaves every other argument as it was" "${harnessArgV_pattern-}|${harnessArgV_path-}|${harnessArgD_n-}|${harnessArgV_head_limit-}" "${rigNoIntent%|*}"
 rigAssert "and is held as harnessArgV_description, absent without one" "${harnessArgV_description-unset}:${rigNoIntent##*|}" "Find the needle:unset"
 
@@ -146,7 +146,7 @@ rigReplyLift="$( awk '
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
 	END { if ( seen != 1 ) exit 1 ; }
 ' "$rigHere/harness/AgentsHarnessMcpClient.sh" )" || rigRefuse "AgentsHarnessMcpReply was not found in AgentsHarnessMcpClient.sh"
-. "$rigHere/harness/AgentsHarnessMcpConfig.include"
+. "$rigHere/harness/AgentsHarnessMcpConfig.decl.include"
 eval "$rigReplyLift"
 rigReplyRef(){ ## request id -- the loop as it was
 	local replyWant="$1" replyLine replyId replyFound=""
@@ -194,7 +194,7 @@ not json {"id":1}
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ ARG TABLE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
-	echo "  fix:  AgentsHarnessArgTable.awk or AgentsHarnessArgParse in sh-lib/harness/AgentsUniversalHarness.sh -- never the assertion" >&2
+	echo "  fix:  AgentsHarnessArgTable.awk or AgentsHarnessRun in sh-lib/harness/AgentsUniversalHarness.sh -- never the assertion" >&2
 	exit 1
 fi
 printf 'HARNESS_ARG_TABLE: OK (%d documents, %d assertions, every lookup byte-identical to the field reader, offline)\n' "${#rigCorpus[@]}" "$rigPass"

@@ -5,7 +5,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-for rigInclude in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.TeamDataCommit.include ; do break ; done
+for rigInclude in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.TeamDataCommit.decl.include ; do break ; done
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

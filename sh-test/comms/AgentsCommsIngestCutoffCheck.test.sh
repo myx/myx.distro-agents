@@ -68,7 +68,7 @@ FAKE
 chmod +x "$rigTmp/bin/curl"
 [ "$( PATH="$rigTmp/bin:$PATH" command -v curl )" = "$rigTmp/bin/curl" ] || { echo "⛔ ERROR: the fake curl is not first on its PATH, so this check would issue real requests" >&2 ; exit 1 ; }
 ## THE SUBJECT HAS TO BE THERE. A check whose include is absent would report rows about nothing.
-rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngest.include"
+rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngest.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the comms ingest is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 rigPassCount=0
 rigFailCount=0
@@ -86,7 +86,7 @@ rigIngest(){
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_DATA_ROOT=$rigScn/data" "RIG_SCN=$rigScn" "MDAT_SPAWN_AGENT=keeper-rig" "MDAT_COMMS_EVENT_ID_IDLE_SECONDS=3" \
-		bash -c '. "$1" ; AgentsCommsIngestSlack keeper-rig CRIG00001' _ "$rigInclude" ) > "$rigScn/ingest.out" 2> "$rigScn/ingest.err"
+		bash -c '. "$1" ; AgentsToolsCommsIngestCommsIngestSlack keeper-rig CRIG00001' _ "$rigInclude" ) > "$rigScn/ingest.out" 2> "$rigScn/ingest.err"
 }
 ## The floor the history read asked for, as the fake curl took it: the `oldest` value, or `none` where no floor was asked.
 rigFloor(){
@@ -112,9 +112,9 @@ echo "-- 2. a folder that holds a pointer is read from the pointer --"
 rigReset ; rigState
 printf '20261124T120000000Z-000000A01\n' > "$rigCacheDir/.ingest.txt"
 rigIngest
-## The pointer names an event id, and `AgentsCommsIngestSlackTs` steps it back by one read's bound so a message made while a pass
+## The pointer names an event id, and `AgentsToolsCommsIngestCommsIngestSlackTs` steps it back by one read's bound so a message made while a pass
 ## ran is read again rather than lost. That is the rule, and the expectation is taken from it rather than typed in.
-rigPointerFloor="$( MDLT_ORIGIN="$rigOrigin" bash -c '. "'"$rigInclude"'" ; AgentsCommsIngestSlackTs 20261124T120000000Z-000000A01' )"
+rigPointerFloor="$( MDLT_ORIGIN="$rigOrigin" bash -c '. "'"$rigInclude"'" ; AgentsToolsCommsIngestCommsIngestSlackTs 20261124T120000000Z-000000A01' )"
 rigAssert "the pointer's own moment is the floor, and it outranks the state" "$( rigFloor )" "$rigPointerFloor"
 
 echo "-- 3. control: a folder holding neither still reads from the beginning --"

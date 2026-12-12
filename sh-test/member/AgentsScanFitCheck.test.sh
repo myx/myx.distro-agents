@@ -353,7 +353,7 @@ rigFree="$( LC_ALL=C awk -v shownCap=10 -f "$rigRender" "$rigBlocks" )"
 rigAssert "past the bound the oldest messages that fit are shown, whole, and no newer one" "$( printf '%s\n' "$rigBound" | LC_ALL=C grep '^## msg' | LC_ALL=C tr '\n' ' ' )" "## msg1 ## msg2 "
 rigAssert "the last line says how many remain and that the next pass continues from the pointer" "$( printf '%s\n' "$rigBound" | tail -n 1 | grep -c -F '**NOTE:** bounded -- 3 of 5 messages remain, not shown' ):$( printf '%s\n' "$rigBound" | tail -n 1 | grep -c -F 'the next pass continues from the pointer' )" "1:1"
 rigAssert "control: with no bound every message is shown and no line says otherwise" "$( printf '%s\n' "$rigFree" | grep -c '^## msg' ):$( printf '%s\n' "$rigFree" | grep -c 'bounded --' )" "5:0"
-rigAssert "the sweep names its bound once, as one number, and passes it" "$( rigCount "$rigOrigin/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.include" 'local sweepImBytes=200000' ):$( rigCount "$rigOrigin/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.include" '--im-byte-bound "$sweepImBytes"' )" "1:1"
+rigAssert "the sweep names its bound once, as one number, and passes it" "$( rigCount "$rigOrigin/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.exec.include" 'local sweepImBytes=200000' ):$( rigCount "$rigOrigin/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpSweepInputScan.exec.include" '--im-byte-bound "$sweepImBytes"' )" "1:1"
 
 ## The size of each scan of this rig, section by section, as measured lines of the log: no assertion rests on them.
 rigMeasure(){ ## label, scan file

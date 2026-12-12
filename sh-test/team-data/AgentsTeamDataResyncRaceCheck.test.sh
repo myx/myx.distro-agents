@@ -110,8 +110,8 @@ rigWriterLeft(){ ## path, the text it wrote there
 }
 ## The whole-store resync a duty start falls back to, asked of the store thread.
 rigResync(){ ## result name
-	rigRun "$1" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include" ;
-		AgentsToolsTeamDataRequestAsk sync "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n "s/^TEAM_DATA_GIT_REMOTE=//p" "$MMDAPP/.local/.agents/magic-team.agent.env" )" main > /dev/null ;
+	rigRun "$1" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.decl.include" ;
+		AgentsToolsTeamDataThreadRequestAsk sync "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n "s/^TEAM_DATA_GIT_REMOTE=//p" "$MMDAPP/.local/.agents/magic-team.agent.env" )" main > /dev/null ;
 		printf "RESYNC-RC=%s\n" "$?"'
 }
 rigResyncRc(){ sed -n 's/^RESYNC-RC=//p' "$1" | sed -n 1p ; }
@@ -156,7 +156,7 @@ mv -f "$rigTmp/stray-store/inboxes/rig-member/incoming/note-rig.md" "$rigRigData
 printf 'a real item\n' > "$rigTmp/real-item-body"
 rigStoreItem "$rigTmp" "$rigStore" "$rigWs" magic-tester "board running note-20260101T0007Z-real.md" "$rigTmp/real-item-body" \
 	> /dev/null || rigRefuse "could not write the real item through the board's own write"
-rigRun "$rigTmp/stray" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include" ;
+rigRun "$rigTmp/stray" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include" ;
 	MDAT_TEAM_DATA_COMMIT_THREAD=off AgentsToolsTeamDataCommitPaths "rig stray" "$MDAT_DATA_ROOT/.local/agents/scratch/sh-test/rigcheck/data/inboxes/rig-member/incoming/note-rig.md" "$MDAT_DATA_ROOT/board/running/note-20260101T0007Z-real.md"'
 rigAssert "3. no rig file is tracked in the store" "$( git -C "$rigStore" ls-files -- .local | grep -c . )" "0"
 rigAssert "3. the refusal says what it was, and the call still succeeds" \
@@ -167,7 +167,7 @@ rigAssert "3. the real item beside it is committed, so the refusal is a reading 
 ## way it leaves, without a hand git on the live store.
 git -C "$rigStore" add -A && git -C "$rigStore" commit -q -m "the stray, as it stands in the store's history" > /dev/null 2>&1
 rm -f "$rigRigData/inboxes/rig-member/incoming/note-rig.md"
-rigRun "$rigTmp/gone" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include" ;
+rigRun "$rigTmp/gone" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include" ;
 	MDAT_TEAM_DATA_COMMIT_THREAD=off AgentsToolsTeamDataCommitPaths "rig stray, removed" "$MDAT_DATA_ROOT/.local/agents/scratch/sh-test/rigcheck/data/inboxes/rig-member/incoming/note-rig.md"'
 rigAssert "3. the tracked stray's removal is committed by the same step" \
 	"$( cat "$rigTmp/gone.rc" ):$( git -C "$rigStore" ls-files -- .local | grep -c . )" "0:0"

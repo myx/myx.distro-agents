@@ -15,7 +15,7 @@ rigRefuse(){
 [ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
 [ -f "$rigSession" ] || rigRefuse "ThisSession not found at the origin this workspace resolves: $rigSession"
 [ -f "$rigKind" ] || rigRefuse "the standalone routine is not in the package: $rigKind"
-set -- "$rigHere"/*/AgentsHarnessCheckpoint.include ; [ -f "$1" ] || rigRefuse "the checkpoint include is not in the package: sh-lib/*/AgentsHarnessCheckpoint.include"
+set -- "$rigHere"/*/AgentsHarnessCheckpoint.decl.include ; [ -f "$1" ] || rigRefuse "the checkpoint include is not in the package: sh-lib/*/AgentsHarnessCheckpoint.decl.include"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessIdleWaitCheck )" || exit 1
@@ -259,10 +259,10 @@ echo "-- 11. a watched message wakes the idle-wait at once --"
 rigScene message rigquiet
 ## Two seconds after the wait's reader is set up, a member posts to the run in its session thread and writes its wake marker, as the send operation does.
 ( rigTries=0 ; until [ -s "$rigStore/session.chat.pointers" ] || [ "$rigTries" -ge 120 ] ; do sleep 1 ; rigTries=$(( rigTries + 1 )) ; done ; sleep 2 ; cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
-	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionChat.include
-	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.WakeMarker.include
+	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionChat.decl.include
+	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.WakeMarker.decl.include
 	printf "RIG-WATCHED-MESSAGE for rig-a" | AgentsToolsSessionChatAppend "$1" magic-coordinator rig-a "$( date +%s ).000100" local slack > /dev/null
-	AgentsToolsWakeTouch rig-a magic-coordinator
+	AgentsToolsWakeMarkerTouch rig-a magic-coordinator
 	date +%s > "$2/posted"' rig-post "$rigSpawn" "$rigDir" ) &
 rigLater=$!
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --wait-timeout 30 )"
@@ -312,7 +312,7 @@ rigAssert "its own answer is the result" "$( < "$rigDir/out" )" RIG-DONE
 echo "-- 12. the dispatch of a duty holds no scan text, so no rewound request holds the scan of the start --"
 rigScanFile="$rigTmp/scan-of-start.md"
 printf '# Work duty input scan\n\nRIG-SCAN-OF-START-ONE the scan taken when the duty first started\nRIG-SCAN-OF-START-TWO and its second line\n' > "$rigScanFile"
-rigTaskExtra="$( ( export MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" ; unset MDAT_SPAWN_SANDBOX_ROOT ; . "$rigHere"/*/AgentsTools.WorkDutyDispatch.include ; AgentsToolsWorkDutyDispatchVariables rig-spawn rig-spawn '2026-10-26 14:00 UTC' "$rigScanFile" rig-a ) )"
+rigTaskExtra="$( ( export MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" ; unset MDAT_SPAWN_SANDBOX_ROOT ; . "$rigHere"/*/AgentsTools.WorkDutyDispatch.decl.include ; AgentsToolsWorkDutyDispatchVariables rig-spawn rig-spawn '2026-10-26 14:00 UTC' "$rigScanFile" rig-a ) )"
 rigFixedLine="scan-result: $rigScanFile -- the current scan of this duty. The tooling brings this file current at the start of every cycle, and says in the return text when it could not. The first line of the file says when it was taken. The input of a cycle carries the scan, whole up to 300000 bytes, or says why not. The file holds the same report, for reading on from the line the input names"
 rigScene scan-init rigduty
 rigToolStream "$rigDir/res.1" Bash "$( rigOpText 'DISPATCH-O$(printf N)E' --executor-checkpoint-rewind armed --from-stdin )"
@@ -353,7 +353,7 @@ rigAssert "no part of it is the return to a checkpoint, and no snapshot is dropp
 rigAssert "that return counts as the report given: the view kept holds the line again, and the pointer is not the rig's" "$( grep -c -F "$rigArrival" "$rigWs/.local/agents/sessions/$rigSpawn/scan-view.grooming.rig-a" 2> /dev/null ):$( cat "$rigWs/.local/agents/member-pointers/rig-a.pointers" 2> /dev/null | grep -c '^scan:grooming:rig-a.0-0$' )" 1:0
 rigAssert "nothing but the model was called"                                                  "$( rigOther )" 0
 
-## The decision alone, on the results of a wait as the Wait tool prints them (AgentsHarnessIdleSeen): which return is a scan seen before the wait starts.
+## The decision alone, on the results of a wait as the Wait tool prints them (AgentsHarnessCheckpointIdleSeen): which return is a scan seen before the wait starts.
 rigSeenUnit(){ ## poll round, sources arrived on (space-separated), returns in a row so far, `yes` where a view is held, then `ready` or `same` for a report with a ready line or one the view holds whole (optional) -- the exit status, then the first words of the text
 	local unitDir="$rigTmp/seen-unit" unitSource unitReady=""
 	[ "${5:-}" != ready ] || unitReady=$'# ready: 2\n'
@@ -368,11 +368,11 @@ rigSeenUnit(){ ## poll round, sources arrived on (space-separated), returns in a
 	} > "$unitDir/result.txt"
 	( export MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$rigSpawn"
 		harnessScratch="$unitDir" unitSeen=""
-		. "$rigHere"/*/AgentsTools.InputScanDef.include
-		. "$rigHere"/*/AgentsHarnessCheckpoint.include
+		. "$rigHere"/*/AgentsTools.InputScanDef.decl.include
+		. "$rigHere"/*/AgentsHarnessCheckpoint.decl.include
 		AgentsHarnessReply(){ harnessReply="$2" ; }
 		unitRc=0
-		AgentsHarnessIdleSeen unitSeen "$( < "$unitDir/result.txt" )" "$3" > /dev/null 2>&1 || unitRc=$?
+		AgentsHarnessCheckpointIdleSeen unitSeen "$( < "$unitDir/result.txt" )" "$3" > /dev/null 2>&1 || unitRc=$?
 		unitFirst="${unitSeen%%$'\n'*}"
 		printf '%s:%s' "$unitRc" "${unitFirst:0:30}" )
 }
@@ -393,9 +393,9 @@ rigSeedScene
 ## The scan differs only after the wait has begun: its arrival is in a later poll round, and the wake marker brings that pass forward.
 ( rigTries=0 ; until [ -s "$rigStore/session.chat.pointers" ] || [ "$rigTries" -ge 120 ] ; do sleep 1 ; rigTries=$(( rigTries + 1 )) ; done ; sleep 3 ; cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 	bash "$2/tamper.sh" "$1"
-	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionChat.include
-	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.WakeMarker.include
-	AgentsToolsWakeTouch rig-a magic-coordinator' rig-late "$rigSpawn" "$rigDir" "$rigTmp" ) &
+	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionChat.decl.include
+	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.WakeMarker.decl.include
+	AgentsToolsWakeMarkerTouch rig-a magic-coordinator' rig-late "$rigSpawn" "$rigDir" "$rigTmp" ) &
 rigLater=$!
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --wait-timeout 30 )"
 rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
@@ -482,7 +482,7 @@ rigLockRecords(){ ## the scene's spawn records get a routine lock, so the sessio
 		awk '{ print ; } /^status: / { print "routine-lock: inbox:rig-a:note-rig.md" ; }' "$lockFile" > "$lockFile.rig" && mv -f "$lockFile.rig" "$lockFile"
 	done
 }
-rigStateScript(){ ## a script of the scene's folder that leaves the mark a written state note leaves (AgentsToolsRoutineSessionStateUpdate)
+rigStateScript(){ ## a script of the scene's folder that leaves the mark a written state note leaves (AgentsToolsRoutineLockRoutineSessionStateUpdate)
 	printf 'mkdir -p "%s"\n: > "%s/routine-state.written"\n' "$rigStore" "$rigStore" > "$rigDir/state-written.sh"
 }
 rigSentence='write your state line, then call your idle wait with checklist_pending_count set to 1.'
@@ -704,10 +704,10 @@ mkdir -p "$rigSandbox/input/$rigSpawn"
 printf 'RIG-SCAN-OF-START-REFRESH the scan taken when the duty first started\n' > "$rigSandbox/input/$rigSpawn/input-scan.md"
 chmod -R a-w "$rigSandbox/input/$rigSpawn"
 ( rigTries=0 ; until [ -s "$rigStore/session.chat.pointers" ] || [ "$rigTries" -ge 120 ] ; do sleep 1 ; rigTries=$(( rigTries + 1 )) ; done ; sleep 2 ; cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
-	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionChat.include
-	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.WakeMarker.include
+	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionChat.decl.include
+	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.WakeMarker.decl.include
 	printf "RIG-WATCHED-REFRESH for rig-a" | AgentsToolsSessionChatAppend "$1" magic-coordinator rig-a "$( date +%s ).000100" local slack > /dev/null
-	AgentsToolsWakeTouch rig-a magic-coordinator' rig-post "$rigSpawn" ) &
+	AgentsToolsWakeMarkerTouch rig-a magic-coordinator' rig-post "$rigSpawn" ) &
 rigLater=$!
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --idle-wait --wait-timeout 30 )"
 rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"

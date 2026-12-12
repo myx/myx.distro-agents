@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the leftover-process ender (sh-lib/harness/AgentsHarnessToolsBash.include, AgentsHarnessProcessLeftoversEnd):
+## Behavioural check on the leftover-process ender (sh-lib/harness/AgentsHarnessToolsBash.decl.include, AgentsHarnessProcessLeftoversEnd):
 ## a leftover record whose process is gone is marked closed, so the pass that ends leftovers reads it once and never again. Held, run
 ## rather than read:
 ##   1. A DEAD PID'S RECORD IS MARKED CLOSED, with its out and err sizes.
@@ -9,7 +9,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/harness/AgentsHarnessToolsBash.include"
+rigInclude="$rigPackage/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessProcessLeftoverMarkCheck )" || exit 1
@@ -49,11 +49,11 @@ rigAssert "and the record carries its closed mark" "$( [ -f "$rigDir/left-dead.c
 rigAssert "the mark carries the sizes the record already had" "$( LC_ALL=C tr '\n' ' ' < "$rigDir/left-dead.closed" 2> /dev/null )" "out 4 err 4 "
 
 echo "-- 2. a second look does nothing --"
-type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-AgentsToolsFileMtimeInto rigMarkAt "$rigDir/left-dead.closed" || { echo "⛔ ERROR: the time of $rigDir/left-dead.closed could not be read -- refusing to report a result" >&2 ; exit 1 ; }
+type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+AgentsToolsFileMtime rigMarkAt "$rigDir/left-dead.closed" || { echo "⛔ ERROR: the time of $rigDir/left-dead.closed could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 sleep 1
 rigAssert "the second look answers no line either" "$( rigEndLeftovers | awk 'END { print NR + 0 ; }' )" "0"
-AgentsToolsFileMtimeInto rigMarkNow "$rigDir/left-dead.closed" || { echo "⛔ ERROR: the time of $rigDir/left-dead.closed could not be read -- refusing to report a result" >&2 ; exit 1 ; }
+AgentsToolsFileMtime rigMarkNow "$rigDir/left-dead.closed" || { echo "⛔ ERROR: the time of $rigDir/left-dead.closed could not be read -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "and does not rewrite the mark" "$rigMarkNow" "$rigMarkAt"
 
 echo "-- 3. the control: no begun stamp, no mark --"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on how long a wait of a session runs when nothing arrives, and on what it then returns: a session whose wait comes back later than the prompt cache of its CLI service lives pays for its whole history again, uncached, at every wake, so the round of such a wait is a number each CLI service has (AgentsTools.CliService.include), a little under its cache's lifetime where that is known and the safe short one where it is not, which one setting of the workspace overrides (WAIT_ROUND_SECONDS).
+## Behavioural check on how long a wait of a session runs when nothing arrives, and on what it then returns: a session whose wait comes back later than the prompt cache of its CLI service lives pays for its whole history again, uncached, at every wake, so the round of such a wait is a number each CLI service has (AgentsTools.CliService.decl.include), a little under its cache's lifetime where that is known and the safe short one where it is not, which one setting of the workspace overrides (WAIT_ROUND_SECONDS).
 ## Covers that number a service, the safe one, the override and how a session's service is known; the wait operation holding a session's wait to it and leaving a wait of no session alone; the Wait tool's empty round, one line with the call that goes on; a call that asks coming back the same way with its ask still open; and an arrival ending the round at once. A dismissal ending a wait is AgentsHarnessDismissedEndCheck's and AgentsHarnessAskSessionWaitCheck's.
 ## Offline: a Slack-shaped fake curl is first on PATH, a ps that lists the rig's own runs only is beside it, and every scenario runs in its own workspace under this check's temp tree, in $MMDAPP/.local/temp.
 set -u
@@ -128,7 +128,7 @@ rigOp(){ ## operation and its arguments
 }
 
 rigOptions='"options":"alpha -- the unit checks\nbeta -- the lint\ngamma -- the smoke run"'
-for rigInclude in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.CliService.include ; do break ; done
+for rigInclude in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.CliService.decl.include ; do break ; done
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the include that holds each CLI service's round is missing from the package: $rigInclude -- refusing to report a result" >&2 ; exit 1 ; }
 ## The service a scenario's launcher is said to have started its session on (none: no launch marker).
 rigLaunchedOn(){ ## cli service

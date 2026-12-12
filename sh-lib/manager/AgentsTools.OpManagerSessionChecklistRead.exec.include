@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpManagerSessionChecklistRead.exec.include -- the operation `--manager-session-checklist-read`, sourced by AgentsTools.ManagerSession.exec.include with the operation's arguments.
+## One member's checklist in one coworking session, as the session's owner returns it (AgentsSessionChecklistText): the
+## list the CheckList tool keeps in the place of the session. Its lines as they stand, one an item, `- [x]` done and
+## `- [ ]` not yet, the item in progress followed by its activeForm: Markdown, which a screen renders. Nothing is printed for a member that kept none.
+## It reads that one list, and writes nothing.
+		local checklistOp="$1" checklistId="" checklistMember=""
+		local checklistSyntax="--session-id <id> <member>"
+		shift
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--session-id)
+					if [ $# -lt 2 ] || [ -z "$2" ] || [ "$2" = "-" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD $checklistOp: --session-id needs an id -- syntax is $checklistSyntax" >&2
+						set +e ; return 1
+					fi
+					checklistId="$2" ; shift 2
+				;;
+				-*)
+					echo "⛔ ERROR: $MDSC_CMD $checklistOp: syntax is $checklistSyntax, got: $1" >&2
+					set +e ; return 1
+				;;
+				*)
+					if [ -n "$checklistMember" ] ; then
+						echo "⛔ ERROR: $MDSC_CMD $checklistOp: syntax is $checklistSyntax, got a second member: $1" >&2
+						set +e ; return 1
+					fi
+					checklistMember="$1" ; shift
+				;;
+			esac
+		done
+		if [ -z "$checklistId" ] || [ -z "$checklistMember" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $checklistOp: syntax is $checklistSyntax, got no $( [ -n "$checklistId" ] && echo member || echo --session-id )" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$checklistId" "the session id" "$checklistOp" || { set +e ; return 1 ; }
+		AgentsToolsBareName "$checklistMember" "the member" "$checklistOp" || { set +e ; return 1 ; }
+		type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+		AgentsSessionChecklistText "$checklistId" "$checklistMember"
+		return 0

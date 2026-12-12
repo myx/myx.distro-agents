@@ -138,7 +138,7 @@ rigOp(){
 		${RIG_OP_SESSION:+MDAT_SPAWN_SESSION_ID="$RIG_OP_SESSION"} ${RIG_OP_AGENT:+MDAT_SPAWN_AGENT="$RIG_OP_AGENT"} \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" bash "$rigTools" "$@" ) > "$rigTmp/op.out" 2> "$rigTmp/op.err"
 }
-## An answered record is retained under pending/closed/ (AgentsTools.InternOpPendingReply.include): the open place first, then that one.
+## An answered record is retained under pending/closed/ (AgentsTools.InternOpPendingReply.exec.include): the open place first, then that one.
 rigRecordPath(){ ## pending id
 	if [ -f "$rigWs/.local/agents/pending/$1.md" ] ; then printf '%s' "$rigWs/.local/agents/pending/$1.md" ; else printf '%s' "$rigWs/.local/agents/pending/closed/$1.md" ; fi
 }

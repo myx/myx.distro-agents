@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on `AgentsToolsScheduleStartPending` (AgentsTools.DispatcherSchedule.include), run rather than read: the schedule thread's start of an
+## Behavioural check on `AgentsToolsDispatcherScheduleStartPending` (AgentsTools.DispatcherSchedule.decl.include), run rather than read: the schedule thread's start of an
 ## approved item of board-pending, with no agent, one an pass. The spawner, the pace, the items tool and the lookups of live sessions are stubs, so the check
 ## decides what the function chooses and nothing is started. Held: a slow machine (the pace gate) starts nothing; an item with no `approved-by` is not started;
 ## a recheck date that is not due holds an item whose condition stands, and one that is due does not; an item is started with its routine and its members and moved to running first;
@@ -13,7 +13,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsStartPendingCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -41,7 +41,7 @@ rigOrigin="$rigTmp/origin"
 mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-scripts"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-.local" "$rigOrigin/myx/myx.distro-.local" || rigRefuse "the origin's local package is not there"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-agents/sh-lib" "$rigOrigin/myx/myx.distro-agents/sh-lib" || rigRefuse "the origin's sh-lib is not there"
-cat > "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" <<'RIGITEMS'
+cat > "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.exec.include" <<'RIGITEMS'
 printf '%s\n' "$*" >> "${RIG_ITEMS_LOG:?}"
 [ -z "${RIG_ITEMS_FAIL:-}" ] || { echo "⛔ ERROR: the move was refused" >&2 ; return 1 ; }
 return 0
@@ -51,30 +51,30 @@ export RIG_ITEMS_LOG="$rigItemsLog"
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check
 ## The two includes are sourced as the schedule thread sources them, with no `set -u`: they read variables a caller may not have set.
 set +u
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.include"
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.include"
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/board/AgentsTools.BoardItemHandler.include" > /dev/null 2>&1
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.decl.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/board/AgentsTools.BoardItemHandler.decl.include" > /dev/null 2>&1
 set -u
-type AgentsToolsScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsScheduleStartPending is not defined by sourcing the schedule's functions"
-type AgentsToolsBoardItemKey > /dev/null 2>&1 || rigRefuse "the board item key reader is not defined"
+type AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsDispatcherScheduleStartPending is not defined by sourcing the schedule's functions"
+type AgentsToolsBoardItemHandlerKey > /dev/null 2>&1 || rigRefuse "the board item key reader is not defined"
 export MDLT_ORIGIN="$rigOrigin"
 
 ## The stubs: what the function asks of the rest of the tooling.
 rigMedian=1000 rigDutyMembers="" rigRunMembers="" rigEmergency=no rigWorktime=yes rigHolding=no
-AgentsToolsScheduleCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: %s\nholding: %s\n' "$rigWorktime" "$rigEmergency" "$rigHolding" ; }
+AgentsToolsScheduleFlagsCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: %s\nholding: %s\n' "$rigWorktime" "$rigEmergency" "$rigHolding" ; }
 AgentsToolsBoardItemHandler(){ printf 'routine\t%s\tstub\n' "$( sed -n 's/^handler-routine: //p' "$1" | sed -n 1p | LC_ALL=C grep . || printf 'magic-team.verify.routine.md' )" ; }
 rigLimitLine=""
 AgentsToolsSpawnLimitReached(){ [ -n "$rigLimitLine" ] || return 1 ; printf '%s\n' "$rigLimitLine" ; }
-AgentsToolsScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
-AgentsToolsSchedulePaceText(){ ## the median the check sets, against the limit the caller sets
+AgentsToolsDispatcherScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
+AgentsToolsScheduleFlagsPaceText(){ ## the median the check sets, against the limit the caller sets
 	local paceLimit="${MDAT_TOOL_PACE_MS:-7000}"
 	if [ "$rigMedian" -lt "$paceLimit" ] ; then printf 'pace: %s of 300 calls in 30 minutes -- under %s, a duty start is allowed\n' "$rigMedian" "$paceLimit"
 	else printf 'pace: %s of 300 calls in 30 minutes -- over %s, a duty start is held\n' "$rigMedian" "$paceLimit" ; fi
 }
-AgentsToolsScheduleWorkDutyRecord(){ case " $rigDutyMembers " in *" $1 "*) printf 'record\n' ; return 0 ;; esac ; return 1 ; }
-AgentsToolsScheduleMemberRuns(){ case " $rigRunMembers " in *" $1 "*) return 0 ;; esac ; return 1 ; }
-AgentsToolsScheduleOverrideLeft(){ [ "$1" = MDAT_SCHEDULE_EMERGENCY ] && [ "$rigEmergency" = yes ] && printf 'on\n' ; return 0 ; }
+AgentsToolsDispatcherScheduleWorkDutyRecord(){ case " $rigDutyMembers " in *" $1 "*) printf 'record\n' ; return 0 ;; esac ; return 1 ; }
+AgentsToolsDispatcherScheduleMemberRuns(){ case " $rigRunMembers " in *" $1 "*) return 0 ;; esac ; return 1 ; }
+AgentsToolsScheduleMemberFlagsOverrideLeft(){ [ "$1" = MDAT_SCHEDULE_EMERGENCY ] && [ "$rigEmergency" = yes ] && printf 'on\n' ; return 0 ; }
 
 rigItem(){ ## file name, then header lines -- one board item, written by the board's own writer
 	local itemName="$1"
@@ -85,7 +85,7 @@ rigReset(){ rm -rf "$rigPending"/*.md "$rigData/vault"/*.md "$rigSpawnLog" "$rig
 rigWoken(){ [ -s "$rigWs/.local/agents/wake/$1" ] && printf 'woken' || printf 'quiet' ; }
 rigMoved(){ [ -f "$rigItemsLog" ] && printf 'moved' || printf 'untouched' ; }
 rigSpawned(){ [ -f "$rigSpawnLog" ] && wc -l < "$rigSpawnLog" | tr -d ' ' || printf '0' ; }
-rigRunPass(){ rigOut="$( AgentsToolsScheduleStartPending 2>&1 )" ; }
+rigRunPass(){ rigOut="$( AgentsToolsDispatcherScheduleStartPending 2>&1 )" ; }
 
 rigReset
 rigItem task-a.md 'approved-by: human-owner' 'owner: magic-developer'
@@ -422,7 +422,7 @@ rigReset
 ## A RUNNING ITEM WHOSE SESSION IS DEAD GOES BACK TO PENDING BEFORE THE QUEUE IS READ, and one that is still worked stays. The live sessions
 ## are this stub's, so the check decides which run is dead and nothing of the store's own control threads is read.
 rigLiveSessions="" rigLiveCalls="$rigTmp/live.calls"
-AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each, as the real reader takes them
+AgentsToolsSessionControlStartLive(){ ## -- stdin: session ids, a line each, as the real reader takes them
 	local liveId
 	printf 'x\n' >> "$rigLiveCalls"
 	while IFS= read -r liveId ; do
@@ -522,9 +522,9 @@ rigAssert "a live run whose description names the item works it, so the item sta
 rigRunReset
 rigRunning task-unreadable.md 'approved-by: human-owner' 'owner: magic-developer' 'execution-receipt: spawn:rig-unread-session:2026-12-01T10:00:00Z'
 rigAged "$rigData/board/running/task-unreadable.md" 30
-AgentsToolsFileMtimeInto(){ printf -v "$1" '%s' "" ; return 1 ; }
+AgentsToolsFileMtime(){ printf -v "$1" '%s' "" ; return 1 ; }
 rigRunPass
-unset -f AgentsToolsFileMtimeInto
+unset -f AgentsToolsFileMtime
 rigAssert "an item whose age cannot be read is left running, and said once" "$( rigIn running task-unreadable.md ):$( printf '%s\n' "$rigOut" | grep -c 'its own age cannot be read' )" "present:1"
 
 ## WHILE THE SCHEDULE HOLDS, A DEAD RUN'S ITEM GOES TO BLOCKED AND IS NEVER RESPAWNED.

@@ -1,0 +1,377 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+##
+## AgentsTools.InternOpChange.exec.include -- a change a grant says `approve` for: kept in its session, shown to the human-owner as a diff, applied on his approval.
+## Kept under sessions/<session>/changes/<change-id>/: change, call.json, base, result, change.diff. Sourced to dispatch --intern-op-change-* and for its functions.
+##
+
+if ! type AgentsChangeFill > /dev/null 2>&1 ; then
+
+	## How much of a diff a prompt shows before it is cut: lines, bytes, and the bytes of one line.
+	agentsChangeShowLines=60
+	agentsChangeShowBytes=6000
+	agentsChangeShowLineBytes=2000
+
+	## One part of the prompt filled from the template the ask table names for a change; slots come as ASKP_F_<slot>.
+	AgentsChangeFill(){ ## want (post|reactions|block), block `<Section>/<heading>` (with block)
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		AgentsToolsAskKindRow change || return 3
+		ASKP_BLOCK="${2:-}" AgentsToolsAskPostFill "$1" "$agentsAskRowTemplate" "$agentsAskRowForm"
+	}
+
+	## One slot the prompt of a record was filled with, as kept beside it (`<id>.fields`), or empty.
+	AgentsChangeSlot(){ ## record file, slot
+		local slotName slotValue
+		[ -f "${1%.md}.fields" ] || return 0
+		while IFS=$'\t' read -r slotName slotValue ; do
+			[ "$slotName" = "$2" ] || continue
+			## Never `printf -v` an empty result: bash 3.2 then leaves the buffer of the one before.
+			[ -z "$slotValue" ] || printf -v slotValue '%b' "$slotValue"
+			printf '%s' "$slotValue"
+			return 0
+		done < "${1%.md}.fields"
+	}
+
+	## The folder of the change whose `change` file names this record; rc 1 for none.
+	AgentsChangeDir(){ ## record file, pending id
+		local dirSession dirMeta
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		dirSession="$( AgentsToolsAskPostField "$1" session-id )"
+		case "$dirSession" in ''|*/*|.|..) return 1 ;; esac
+		dirMeta="$( grep -l -x -F -- "ask: $2" "$MMDAPP/.local/agents/sessions/$dirSession/changes"/*/change 2> /dev/null )" || :
+		[ -n "$dirMeta" ] || return 1
+		dirMeta="${dirMeta%%$'\n'*}"
+		printf '%s' "${dirMeta%/change}"
+		return 0
+	}
+
+	## Whether the session that made a held change is gone; a spawn of another host cannot be seen and is taken as running.
+	AgentsChangeSessionGone(){ ## record file
+		local goneSession goneStore goneRecord goneHost
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		goneSession="$( AgentsToolsAskPostField "$1" session-id )"
+		case "$goneSession" in ''|*/*|.|..) return 0 ;; esac
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		AgentsToolsSessionStoreSessionFolderInto goneStore "$MMDAPP" "$goneSession" || return 0
+		type AgentsToolsGrants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.decl.include"
+		! AgentsToolsGrantsSessionEnded "$goneSession" "$MMDAPP" || return 0
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		AgentsToolsSessionStoreSessionRunRecordInto goneRecord "$goneSession" || :
+		if [ -f "$goneRecord" ] ; then
+			goneHost="$( AgentsToolsAskPostField "$goneRecord" host )"
+			case "$goneHost" in
+				''|-|"$( hostname -s 2> /dev/null || echo unknown )") ;;
+				*) return 1 ;;
+			esac
+			type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+			! AgentsToolsSpawnRuns "$goneSession" "$goneRecord" || return 1
+			return 0
+		fi
+		[ ! -d "$goneStore" ] || return 1
+		return 0
+	}
+
+	## A prompt that takes no answer any more is closed; where it was answered, that answer's emoji stay.
+	AgentsChangePostClose(){ ## record file, verdict (empty: none was given)
+		local closeTs
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		closeTs="$( AgentsToolsAskPostField "$1" question-ts )"
+		[ -z "$closeTs" ] || AgentsToolsAskPostClose "$1" "$closeTs" cancelled edit "${2:-}"
+		return 0
+	}
+
+	## One held change dropped by the tooling: record withdrawn, thread told, prompt closed; nothing goes on an item's Decisions.
+	AgentsChangeDrop(){ ## record file, pending id, who drops it, why
+		local dropFile="$1" dropId="$2" dropWho="$3" dropWhy="$4" dropOwner dropChannel dropThread dropNote dropTo dropArgs
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-close "$dropId" --if-open --status withdrawn --withdrawn-by "$dropWho" --withdraw-reason "$dropWhy" \
+			--no-decision --context "${MDSC_CMD:-change}" > /dev/null 
+		## the close moved the record to closed/, so its fields are read there
+		[ -f "$dropFile" ] || dropFile="$MMDAPP/.local/agents/pending/closed/$dropId.md"
+		dropOwner="$( AgentsToolsAskPostField "$dropFile" owner )"
+		dropChannel="$( AgentsToolsAskPostField "$dropFile" channel )"
+		dropThread="$( AgentsToolsAskPostField "$dropFile" thread-ts )"
+		[ -n "$dropOwner" ] && [ -n "$dropChannel" ] && [ -n "$dropThread" ] || return 0
+		dropNote="$( ASKP_F_reason="$dropWhy" AgentsChangeFill block "Notes/dropped" 2> /dev/null )" || :
+		## It carries the addressee of the prompt it follows, as the prompt named it.
+		dropArgs=( "$dropOwner" "$dropChannel:$dropThread" --identity-bot --from-stdin )
+		dropTo="$( AgentsToolsAskPostField "$dropFile" address-to )"
+		[ -z "$dropTo" ] || dropArgs=( ${dropArgs[@]+"${dropArgs[@]}"} --address-to "$dropTo" )
+		type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+		[ -z "$dropNote" ] || printf '%s\n' "$dropNote" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message ${dropArgs[@]+"${dropArgs[@]}"} > /dev/null 2>&1 \
+			|| echo "⚠️ WARNING: ${MDSC_CMD:-change}: the held change $dropId is dropped, but its thread was not told" >&2
+		AgentsChangePostClose "$dropFile"
+		return 0
+	}
+
+	## The verdict carried out; only the human-owner's counts. rc 0 prints `applied`, `dropped` or `not-applied -- <words>`;
+	## rc 1: not carried out now, the change still held, and the line says why.
+	AgentsChangeVerdict(){ ## record file, pending id, verdict (approve|reject), its text (may be empty), answered by (his account, or his name)
+		local cvFile="$1" cvId="$2" cvVerdict="$3" cvBy="$5" cvDir="" cvShown cvOwner cvSession cvTool cvOut="" cvLine
+		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
+		if ! AgentsToolsPermissionIsHumanOwner "$cvBy" ; then
+			printf 'only the human-owner approves or rejects a held change, and this answer is not his\n'
+			return 1
+		fi
+		cvShown="$( AgentsChangeSlot "$cvFile" file )"
+		case "$cvVerdict" in
+			reject)
+				printf 'dropped -- rejected, so nothing is applied to %s\n' "${cvShown:-the file}"
+				return 0
+			;;
+			approve) ;;
+			*)
+				printf '%s is no verdict of a held change\n' "$cvVerdict"
+				return 1
+			;;
+		esac
+		cvDir="$( AgentsChangeDir "$cvFile" "$cvId" )" || :
+		cvTool=""
+		[ ! -f "$cvDir/change" ] || while IFS= read -r cvLine ; do
+			case "$cvLine" in "tool: "*) cvTool="${cvLine#tool: }" ; break ;; esac
+		done < "$cvDir/change"
+		if [ -z "$cvDir" ] || [ ! -f "$cvDir/call.json" ] || [ -z "$cvTool" ] ; then
+			printf 'not-applied -- the kept change is no longer in the store of its session. Make the change again: it is held and shown to him anew.\n'
+			return 0
+		fi
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		cvOwner="$( AgentsToolsAskPostField "$cvFile" owner )"
+		cvSession="$( AgentsToolsAskPostField "$cvFile" session-id )"
+		## the member's own tool in its own process, with nothing of this call's environment
+		cvOut="$(
+			unset MDAT_CHANGE_HOLD_ONLY MDAT_MCP_RESULT_HEAD_FILE MDAT_MCP_RESULT_IMAGE_FILE MDAT_MCP_WAIT_SERVED_BOUND CLAUDE_CODE_SESSION_ID harnessSessionId harnessAgent
+			[ "${MDAT_SPAWN_SESSION_ID:-}" = "$cvSession" ] || unset MDAT_SPAWN_SANDBOX_ROOT MDAT_SPAWN_SANDBOX_ROOT_REAL
+			export MDAT_CHANGE_APPLY="$cvDir" MDAT_SPAWN_AGENT="$cvOwner" MDAT_SPAWN_SESSION_ID="$cvSession"
+			cd "$MMDAPP" 2> /dev/null || exit 1
+			"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --intern-tool "$cvTool" < "$cvDir/call.json" 2> /dev/null
+		)" || :
+		cvLine="$( printf '%s\n' "$cvOut" | LC_ALL=C grep -m1 '^STALE: ' )" || :
+		if [ -n "$cvLine" ] ; then
+			printf 'not-applied -- %s. Make the change again: it is held and shown to him anew.\n' "${cvLine#STALE: }"
+			return 0
+		fi
+		case "$cvOut" in
+			'OK: '*)
+				printf 'applied -- %s\n' "${cvOut%%$'\n'*}"
+				return 0
+			;;
+		esac
+		cvLine="${cvOut%%$'\n'*}"
+		printf 'the approved change could not be applied this time: %s\n' "${cvLine:-the tool gave no result}"
+		return 1
+	}
+
+fi
+
+case "$1" in
+
+	## Holds one call: prints `HELD <pending-id>` and `SHOWN <lines> <total>`, or `NOCHANGE`.
+	## rc 1 leaves nothing held: both posts of the prompt are shown and recorded, or what was kept and posted is taken away.
+	--intern-op-change-hold)
+		shift
+		MDSC_CMD="$MDSC_CMD --intern-op-change-hold"
+		local holdMember="${1:-}" holdSession="" holdTool="" holdFile="" holdBase="" holdResult="" holdCall="" holdMatched=""
+		shift || :
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--session-id) holdSession="${2:-}" ; shift 2 ;;
+				--tool) holdTool="${2:-}" ; shift 2 ;;
+				--file) holdFile="${2:-}" ; shift 2 ;;
+				## The file as it stood; none where the call creates it.
+				--base) holdBase="${2:-}" ; shift 2 ;;
+				--result) holdResult="${2:-}" ; shift 2 ;;
+				--call) holdCall="${2:-}" ; shift 2 ;;
+				## What each edit of an Edit matched, in order, space-separated.
+				--matched) holdMatched="${2:-}" ; shift 2 ;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		case "$holdTool" in Edit|Write) ;; *) holdTool="" ;; esac
+		if [ -z "$holdMember" ] || [ -z "$holdSession" ] || [ -z "$holdTool" ] || [ ! -f "$holdResult" ] || [ ! -f "$holdCall" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> --session-id <id> --tool <Edit|Write> --file <path> [--base <file>] --result <file> --call <file> [--matched <counts>]" >&2
+			set +e ; return 1
+		fi
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$holdMember" "<team-member>" change-hold || { set +e ; return 1 ; }
+		AgentsToolsBareName "$holdSession" "--session-id" change-hold || { set +e ; return 1 ; }
+		case "$holdFile" in
+			/*) ;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: --file must be the resolved absolute path of the file: $holdFile" >&2 ; set +e ; return 1 ;;
+		esac
+		[ -z "$holdBase" ] || [ -f "$holdBase" ] || { echo "$MDSC_CMD: ⛔ ERROR: --base names no file: $holdBase" >&2 ; set +e ; return 1 ; }
+		## A call that leaves the file as it is has nothing to show, and nothing to approve.
+		if [ -n "$holdBase" ] && cmp -s "$holdBase" "$holdResult" ; then
+			printf 'NOCHANGE\n'
+			return 0
+		fi
+		local holdId holdDir holdTotal=0 holdShown=0 holdCounts holdAct="change" holdDiff="" holdCut="" holdPurpose="" holdItem="" holdItemPath="" holdTask="" holdName holdNames="" holdTaskText=""
+		local holdRecord="" holdLine holdCow="" holdThread="" holdSessionText="" holdWhere holdByText holdFileShown holdBody holdOut holdChannel holdTs holdAddressees holdAsking holdAskThread holdPending holdFields holdDescription="" holdFieldLine holdFirst
+		local holdDetail="" holdDetailOut="" holdDetailTs=""
+		holdId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
+		if [ -z "$holdId" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: no id could be generated, so the change is not held" >&2
+			set +e ; return 1
+		fi
+		holdId="change-$holdId"
+		holdDir="$MMDAPP/.local/agents/sessions/$holdSession/changes/$holdId"
+		mkdir -p "$holdDir" 2> /dev/null && cp "$holdResult" "$holdDir/result" && cp "$holdCall" "$holdDir/call.json" \
+			&& { [ -z "$holdBase" ] || cp "$holdBase" "$holdDir/base" ; } || {
+			rm -rf "$holdDir"
+			echo "$MDSC_CMD: ⛔ ERROR: the change could not be kept in the store of session $holdSession, so it is not held" >&2
+			set +e ; return 1
+		}
+		## The whole change as a unified diff, without its two file header lines: the file is named by the prompt.
+		LC_ALL=C diff -U3 "${holdBase:-/dev/null}" "$holdResult" 2> /dev/null | awk 'NR > 2' > "$holdDir/change.diff" || :
+		holdCounts="$( shownFile="$holdDir/shown.$$" LC_ALL=C awk -v maxLines="$agentsChangeShowLines" -v maxBytes="$agentsChangeShowBytes" -v maxLine="$agentsChangeShowLineBytes" '
+			{
+				lineTotal++ ;
+				if ( ! cutHere && shownLines < maxLines && length( $0 ) <= maxLine && shownBytes + length( $0 ) + 1 <= maxBytes ) { print > ENVIRON["shownFile"] ; shownLines++ ; shownBytes += length( $0 ) + 1 ; }
+				else { cutHere = 1 ; }
+			}
+			END { print lineTotal + 0, shownLines + 0 ; }
+		' "$holdDir/change.diff" 2> /dev/null )" || holdCounts=""
+		holdTotal="${holdCounts%% *}" ; holdShown="${holdCounts##* }"
+		[ ! -f "$holdDir/shown.$$" ] || { holdDiff="$( < "$holdDir/shown.$$" )" ; rm -f "$holdDir/shown.$$" ; }
+		if [ -z "$holdDiff" ] || [ "${holdTotal:-0}" = "0" ] ; then
+			rm -rf "$holdDir"
+			echo "$MDSC_CMD: ⛔ ERROR: the change to $holdFile could not be put as a diff a person can read, so it is not held" >&2
+			set +e ; return 1
+		fi
+		## What the prompt says beside the diff, each from records on disk.
+		[ "$holdTool" != "Write" ] || { holdAct="rewrite" ; [ -n "$holdBase" ] || holdAct="create" ; }
+		type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
+		holdFileShown="$( AgentsToolsPermissionShownTarget "$holdFile" )"
+		type AgentsToolsPermissionPlaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.decl.include"
+		[ "$holdShown" = "$holdTotal" ] || holdCut="$( ASKP_F_hidden="$(( holdTotal - holdShown ))" ASKP_F_total="$holdTotal" \
+			ASKP_F_diff_file="$( AgentsToolsPermissionShownTarget "$holdDir/change.diff" )" AgentsChangeFill block "Lines/cut" 2> /dev/null )" || holdCut=""
+		holdPurpose="$( LC_ALL=C awk -v path=description -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$holdCall" 2> /dev/null )" || :
+		type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.decl.include"
+		holdPurpose="$( AgentsToolsTaskTextKept "$holdPurpose" )"
+		type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+		holdItem="$( AgentsToolsItemDecisionsItemFromRef "" "$holdSession" 2> /dev/null )" || :
+		type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+		if [ -n "$holdItem" ] && holdItemPath="$( AgentsToolsItemDecisions "$holdItem" 2> /dev/null )" ; then
+			type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.decl.include"
+			holdTask="$( AgentsToolsTaskText "$holdItemPath" )"
+			type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.decl.include"
+			for holdName in "$( AgentsToolsTaskTextValue "$holdTask" item )" "$( AgentsToolsTaskTextValue "$holdTask" dispatch )" ; do
+				[ -z "$holdName" ] || holdNames="$holdNames${holdNames:+ · }\`$holdName\`"
+			done
+			type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.decl.include"
+			holdTaskText="$( ASKP_F_task_title="$( AgentsToolsTaskTextValue "$holdTask" title )" ASKP_F_task_names="$holdNames" \
+				ASKP_F_task_text="$( AgentsToolsTaskTextValue "$holdTask" text )" AgentsChangeFill block "Lines/task" 2> /dev/null )" || holdTaskText=""
+		fi
+		## The session that made the call: its short id, its thread, and what its spawn said it is for.
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		AgentsToolsSessionStoreSessionRunRecordInto holdRecord "$holdSession" || :
+		[ -f "$holdRecord" ] || holdRecord=""
+		## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+		holdCow="" ; holdThread="" ; holdDescription="" ; holdFirst=""
+		if [ -n "$holdRecord" ] ; then
+			while IFS= read -r holdFieldLine || [ -n "$holdFieldLine" ] ; do
+				if [ -z "$holdFirst" ] ; then [ "$holdFieldLine" = "---" ] || break ; holdFirst=1 ; continue ; fi
+				[ "$holdFieldLine" != "---" ] || break
+				case "$holdFieldLine" in
+					'session-id: '*) holdCow="${holdFieldLine#session-id: }" ;;
+					'session-thread: '*) holdThread="${holdFieldLine#session-thread: }" ;;
+					'description: '*) holdDescription="${holdFieldLine#description: }" ;;
+				esac
+			done < "$holdRecord"
+		fi
+		if [ -n "$holdCow" ] ; then
+			if [ -z "$holdThread" ] || [ "$holdThread" = "-" ] ; then
+				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+				holdThread="$( AgentsToolsSessionStoreSpawnedThreadOfRecord "$holdRecord" )"
+			fi
+			type AgentsToolsPermissionSetPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.decl.include"
+			type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.decl.include"
+			holdSessionText="$( ASKP_F_session_id="${holdCow:0:8}" ASKP_F_session_thread="$( AgentsToolsPermissionSetThreadShown "$holdMember" "$holdThread" )" \
+				ASKP_F_session_description="$( AgentsToolsTaskTextLine "$holdDescription" )" AgentsChangeFill block "Lines/session" 2> /dev/null )" || holdSessionText=""
+		fi
+		type AgentsToolsPermissionPosts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.decl.include"
+		holdWhere="$( AgentsToolsPermissionPosts )"
+		holdByText="$( ASKP_F_member="$holdMember" ASKP_F_host="$( sed -n 's/^host: //p' <<< "$holdWhere" )" \
+			ASKP_F_workspace="$( sed -n 's/^workspace: //p' <<< "$holdWhere" )" AgentsChangeFill block "Lines/asked-by" 2> /dev/null )" || holdByText=""
+		holdAct="$( AgentsChangeFill block "Acts/$holdAct" 2> /dev/null )" || :
+		## two posts, both filled before either is sent; the first is filled with an empty diff whatever the environment holds
+		holdBody="$( ASKP_F_member="$holdMember" ASKP_F_act="$holdAct" ASKP_F_file="$holdFileShown" ASKP_F_purpose="$holdPurpose" ASKP_F_diff="" AgentsChangeFill post 2> /dev/null )" || :
+		holdDetail="$( ASKP_F_task="$holdTaskText" ASKP_F_session="$holdSessionText" ASKP_F_asked_by="$holdByText" ASKP_F_fence='```' ASKP_F_diff="$holdDiff" ASKP_F_cut="$holdCut" \
+			AgentsChangeFill block "Skeleton/detail" 2> /dev/null )" || holdDetail=""
+		if [ -z "$holdBody" ] || [ -z "$holdDetail" ] ; then
+			rm -rf "$holdDir"
+			echo "$MDSC_CMD: ⛔ ERROR: the prompt for the change to $holdFile could not be filled from its template, so nothing was shown and the change is not held" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+		holdOut="$( printf '%s\n' "$holdBody" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$holdMember" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
+			rm -rf "$holdDir"
+			echo "$MDSC_CMD: ⛔ ERROR: the change to $holdFile could not be shown to the human-owner, so it is not held: $( printf '%s\n' "$holdOut" | LC_ALL=C grep -m1 'ERROR' )" >&2
+			set +e ; return 1
+		}
+		holdChannel="" holdTs="" holdAskThread="" holdAddressees=""
+		while IFS= read -r holdLine ; do
+			case "$holdLine" in
+				SENT_MESSAGE_CHANNEL=*) [ -n "$holdChannel" ] || holdChannel="${holdLine#*=}" ;;
+				SENT_MESSAGE_TS=*) [ -n "$holdTs" ] || holdTs="${holdLine#*=}" ;;
+				SENT_MESSAGE_THREAD_TS=*) [ -n "$holdAskThread" ] || holdAskThread="${holdLine#*=}" ;;
+				SENT_MESSAGE_ADDRESSEES=*) [ -n "$holdAddressees" ] || holdAddressees="${holdLine#*=}" ;;
+			esac
+		done <<< "$holdOut"
+		holdAsking="$( printf '%s\n' "$holdOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" || :
+		holdPending=""
+		if [ -n "$holdChannel" ] && [ -n "$holdTs" ] && [ -n "$holdAddressees" ] ; then
+			## the change goes under the prompt as its first reply; without it the prompt takes no answer
+			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+			holdDetailOut="$( printf '%s\n' "$holdDetail" | AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "$holdMember" "$holdChannel:$holdTs" --identity-bot --address-to human-owner --from-stdin 2>&1 )" \
+				&& holdDetailTs="$( sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$holdDetailOut" )" || :
+		fi
+		if [ -n "$holdDetailTs" ] ; then
+			## the first post's fields are kept to fill it again once it takes no answer
+			type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+			holdFields="$( AgentsToolsAskPostFieldsPack member "$holdMember" act "$holdAct" file "$holdFileShown" purpose "$holdPurpose" )"
+			holdPending="$( printf '%s\n\n%s\n' "$holdBody" "$holdDetail" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-open "$holdMember" --to "$holdChannel" --session-id "$holdSession" \
+				--kind change --address-to human-owner --blocked-on "reply from human-owner" --channel "$holdChannel" --question-ts "$holdTs" --thread-ts "${holdAskThread:-$holdTs}" \
+				--addressees "$holdAddressees" ${holdAsking:+--asking-accounts " $holdAsking"} ${holdItem:+--item "$holdItem"} --ask-identity bot \
+				--fields "$holdFields" --context "$MDSC_CMD" )" || holdPending=""
+		fi
+		[ -z "$holdPending" ] || printf 'owner: %s\nsession-id: %s\ntool: %s\nfile: %s\nmatched: %s\nask: %s\nheld-at: %s\n' "$holdMember" "$holdSession" "$holdTool" "$holdFile" \
+			"$holdMatched" "$holdPending" "$( date +"%Y-%m-%d %H:%M %z" )" > "$holdDir/change" || holdPending=""
+		if [ -z "$holdPending" ] ; then
+			## an unanswerable prompt is taken away, the reply under it first
+			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+			[ -z "$holdDetailTs" ] || AgentsToolsMemberCommsSlack --slack-delete-message "$holdMember" "$holdChannel:$holdDetailTs" --identity-bot > /dev/null 2>&1 \
+				|| echo "⚠️ WARNING: $MDSC_CMD: the reply $holdChannel:$holdDetailTs under the prompt $holdChannel:$holdTs could not be removed" >&2
+			type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+			[ -z "$holdChannel" ] || [ -z "$holdTs" ] || AgentsToolsMemberCommsSlack --slack-delete-message "$holdMember" "$holdChannel:$holdTs" --identity-bot > /dev/null 2>&1 \
+				|| echo "⚠️ WARNING: $MDSC_CMD: the prompt $holdChannel:$holdTs could not be removed, and stands with no change behind it" >&2
+			rm -rf "$holdDir"
+			if [ -n "$holdChannel" ] && [ -n "$holdTs" ] && [ -n "$holdAddressees" ] && [ -z "$holdDetailTs" ] ; then
+				echo "$MDSC_CMD: ⛔ ERROR: the prompt for the change to $holdFile was posted, but the change itself could not be shown under it, so the prompt is taken away again and the change is not held: $( printf '%s\n' "$holdDetailOut" | LC_ALL=C grep -m1 'ERROR' )" >&2
+				set +e ; return 1
+			fi
+			echo "$MDSC_CMD: ⛔ ERROR: the change to $holdFile was shown, but its prompt could not be recorded, so its answer could not be read: it is not held" >&2
+			set +e ; return 1
+		fi
+		## the template's reactions, never an answer themselves
+		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
+		AgentsToolsAskPostReact "$holdMember" "$holdChannel:$holdTs" bot add $( AgentsChangeFill reactions 2> /dev/null )
+		printf 'HELD %s\n' "$holdPending"
+		printf 'SHOWN %s %s\n' "$holdShown" "$holdTotal"
+		return 0
+	;;
+
+	--intern-op-change-*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid operation: $1" >&2
+		set +e ; return 1
+	;;
+
+	## DEFINITIONS-ONLY SOURCE: a caller sourcing this file for its functions. Nothing to dispatch.
+	*)
+		:
+	;;
+
+esac

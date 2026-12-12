@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on a change held for approval: an Edit or a Write that a grant covers by `approve` is kept, shown to the
-## human-owner and applied when he approves, exactly as shown. Subjects: AgentsTools.InternOpChange.include, the harness write
-## tools, the approve rows of AgentsTools.Grants.include. Offline: a fake curl and ps, a rig tree a scenario, never live data.
+## human-owner and applied when he approves, exactly as shown. Subjects: AgentsTools.InternOpChange.exec.include, the harness write
+## tools, the approve rows of AgentsTools.Grants.decl.include. Offline: a fake curl and ps, a rig tree a scenario, never live data.
 ## Red recipe: leave the `approve)` row out of AgentsToolsGrantsSessionCheckRows, and section 1 fails on its first call.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
@@ -176,9 +176,9 @@ rigReadLine(){ ## prefix -- the first line of the read with it
 rigReacted(){ ## reactions|reactions.removed, record n
 	awk -v wantedTs="$( rigField question-ts "${2:-}" )" '$1 == wantedTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigDir/$1" 2> /dev/null
 }
-## What a reminder of a prompt quotes of it (AgentsTools.PendingReplyRemind.include).
+## What a reminder of a prompt quotes of it (AgentsTools.PendingReplyRemind.decl.include).
 rigRemindQuote(){ ## record n (default: the newest)
-	rigRun "$rigDir/remind-quote" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PendingReplyRemind.include && AgentsToolsPendingReplyRemindQuestion "$1"' rig-remind "$( rigRecord "${1:-}" )"
+	rigRun "$rigDir/remind-quote" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PendingReplyRemind.decl.include && AgentsToolsPendingReplyRemind "$1"' rig-remind "$( rigRecord "${1:-}" )"
 	cat "$rigDir/remind-quote"
 }
 rigFill(){ ## want -- the template filled straight, the slots from the caller's environment
@@ -692,8 +692,8 @@ rigAssert "what he writes there after still arrives, kept with the answer" \
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ CHANGE APPROVAL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
-	echo "  fix:  the gate and the write tools of sh-lib/harness/AgentsUniversalHarness.sh, sh-lib/grants/AgentsTools.InternOpChange.include," >&2
-	echo "        the approve rows of sh-lib/grants/AgentsTools.Grants.include and its awk programs, or the template -- never the assertion" >&2
+	echo "  fix:  the gate and the write tools of sh-lib/harness/AgentsUniversalHarness.sh, sh-lib/grants/AgentsTools.InternOpChange.exec.include," >&2
+	echo "        the approve rows of sh-lib/grants/AgentsTools.Grants.decl.include and its awk programs, or the template -- never the assertion" >&2
 	exit 1
 fi
 printf 'CHANGE_APPROVAL: OK (%d assertions, offline, rig tree only)\n' "$rigPassCount"

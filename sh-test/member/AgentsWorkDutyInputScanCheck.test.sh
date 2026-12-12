@@ -8,7 +8,7 @@ set -u
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigTest="$rigOrigin/myx/myx.distro-agents/sh-test"
 rigTool="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-for rigScanDef in "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InputScanDef.include ; do break ; done
+for rigScanDef in "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InputScanDef.decl.include ; do break ; done
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -87,7 +87,7 @@ echo "-- the scan runs for the member, and is one of the tooling's scans --"
 rigScene run 3
 rigCall run --intern-op-work-duty-input-scan keeper-rig --session-id "$rigSession"
 rigAssert "exit 0, no invalid option"                                "$( cat "$rigDir/run.rc" ):$( grep -c -F 'invalid option' "$rigDir/run.err" )" "0:0"
-rigAssert "a scan name the runner and the validator know"            "$( bash -c ". '$rigScanDef' ; AgentsToolsInputScanNames | grep -c -x work-duty" )" 1
+rigAssert "a scan name the runner and the validator know"            "$( bash -c ". '$rigScanDef' ; AgentsToolsInputScanDef | grep -c -x work-duty" )" 1
 rigCall noarg --intern-op-work-duty-input-scan
 rigAssert "with no member it says its syntax"                        "$( cat "$rigDir/noarg.rc" ):$( grep -c 'syntax is <team-member>' "$rigDir/noarg.err" )" "1:1"
 

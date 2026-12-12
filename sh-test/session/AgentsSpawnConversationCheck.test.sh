@@ -2,7 +2,7 @@
 ## Behavioural check on a spawn that continues a conversation (--conversation, the Agent
 ## tool's `conversation`, or a brief relaying a thread): the brief names the thread, the
 ## spawn record carries `conversation-threads:`, the console gets MDAT_CONVERSATION_THREADS,
-## a bare Wait's default sources (AgentsToolsWaitDefaultSources) hold it beside the session
+## a bare Wait's default sources (AgentsToolsMemberWaitSourcesDefault) hold it beside the session
 ## thread, input/<spawn id>/conversation.md holds its capped history oldest first with own/team posts
 ## marked, and a thread that is a known session's own thread joins that session. Offline:
 ## a fake curl answers Slack, a fake console records what it gets; every run is an `env -i`
@@ -84,8 +84,8 @@ cat > "$rigWs/DistroAgentsConsole.sh" <<'RIGCONSOLE'
 cat > "$RIG_SCENARIO/brief.part"
 printf '%s\n' "${MDAT_CONVERSATION_THREADS:-}" > "$RIG_SCENARIO/env"
 cp "$MDAT_SPAWN_SANDBOX_ROOT/input/$MDAT_SPAWN_SESSION_ID/conversation.md" "$RIG_SCENARIO/conversation.md" 2>/dev/null || : > "$RIG_SCENARIO/conversation.md"
-( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" ; AgentsToolsWaitDefaultSources ) > "$RIG_SCENARIO/wait-default" 2>&1
-( unset MDAT_CONVERSATION_THREADS ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" ; AgentsToolsConversationThreadsFind ) > "$RIG_SCENARIO/record-threads" 2>&1
+( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" ; AgentsToolsMemberWaitSourcesDefault ) > "$RIG_SCENARIO/wait-default" 2>&1
+( unset MDAT_CONVERSATION_THREADS ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" ; AgentsToolsConversationThreadsFind ) > "$RIG_SCENARIO/record-threads" 2>&1
 printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"
 mv "$RIG_SCENARIO/brief.part" "$RIG_SCENARIO/brief"
 RIGCONSOLE
@@ -174,7 +174,7 @@ rigAssert "only the arrival line is the request"          "$( printf '%s\n' "$ri
 rigAssert "and both histories are there"                  "$( grep -c -E '^## Thread (DRIGREL:300.000001|DRIGLNK:400.000001)$' "$rigTmp/conversation.md" )" 2
 
 echo "-- a thread that is a known session's own joins that session --"
-## A session that exists has its folder: a join records its tier there (AgentsToolsSessionTierWrite) and refuses where none stands.
+## A session that exists has its folder: a join records its tier there (AgentsToolsSessionTier) and refuses where none stands.
 mkdir -p "$rigWs/.local/agents/spawned/rig-old-session" "$rigWs/.local/agents/sessions/rig-old-session"
 printf '%s\n' '---' 'session-id: rig-old-session' 'spawn-id: rig-old-session' 'parent-spawn-id: none' 'tracking-name: rig-old-session' \
 	"host: $( hostname -s )" 'workspace: ws' 'owner: keeper-myx' 'status: spawn-failed' 'session-thread: DRIGOLD:200.000001' '---' \

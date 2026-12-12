@@ -29,7 +29,7 @@ rigFixtures="$rigPackage/sh-test/check-fixtures"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 . "$rigFixtures/rig-processes.include.sh" || exit 1
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigInclude="$rigPackage/sh-lib/session/AgentsTools.SessionComms.include"
+rigInclude="$rigPackage/sh-lib/session/AgentsTools.SessionComms.decl.include"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 for rigNeed in "$rigTool" "$rigInclude" "$rigFixtures/session-comms.curl.stub.sh" ; do
 	[ -f "$rigNeed" ] || rigRefuse "the comms reader's own file is not at the origin this workspace resolves: $rigNeed"

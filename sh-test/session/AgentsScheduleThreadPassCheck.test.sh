@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on what the schedule's pass answers the shared thread (S12.12; `AgentsToolsScheduleThreadPass` in
-## AgentsTools.ScheduleThread.include): 2 while a flag that keeps duties is on, so the thread stays with no session live to ask,
+## AgentsTools.ScheduleThread.decl.include): 2 while a flag that keeps duties is on, so the thread stays with no session live to ask,
 ## and 0 otherwise, so the thread ends by idleness and the next ask starts it again.
 ## WHAT IS MEASURED IS THE ANSWER, NOT THE FLAG. The flag reader is a stand-in that prints the lines a real `--current-flags` prints, and the
 ## pass's two heavy steps are stand-ins too. Which flags the clock and the settings produce is AgentsSchedulerFlagsCheck's question.
@@ -18,7 +18,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.include" ] || rigRefuse "the schedule thread's include is not in the package"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" ] || rigRefuse "the schedule thread's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleThreadPassCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -43,13 +43,13 @@ rigRun(){ ## -- what the pass answers, and how many passes ran
 	local out=""
 	out="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" RIG_STEPS="$rigTmp/steps" \
 		bash -c '
-			AgentsToolsScheduleCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
-			AgentsToolsScheduleLoop(){ printf "loop\n" >> "$RIG_STEPS" ; return 0 ; }
+			AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
+			AgentsToolsDispatcherScheduleLoop(){ printf "loop\n" >> "$RIG_STEPS" ; return 0 ; }
 			AgentsToolsBoardDependencies(){ printf "board\n" >> "$RIG_STEPS" ; return 0 ; }
-			export -f AgentsToolsScheduleCurrentFlags AgentsToolsScheduleLoop AgentsToolsBoardDependencies
+			export -f AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsBoardDependencies
 			export RIG_FLAGS RIG_STEPS
 			set +e +u
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
 			AgentsToolsScheduleThreadPass
 			printf "%s" "$?"
 			AgentsToolsScheduleThreadPass
@@ -97,16 +97,16 @@ rigAskDue(){ ## the member with overtime (may be empty), seconds to the next wor
 	local asked=""
 	asked="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" RIG_ASKS="$rigTmp/asks" RIG_OVER="$1" RIG_TO="$2" \
 		bash -c '
-			AgentsToolsScheduleCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
-			export -f AgentsToolsScheduleCurrentFlags
+			AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
+			export -f AgentsToolsScheduleFlagsCurrentFlags
 			export RIG_FLAGS RIG_ASKS RIG_OVER RIG_TO
 			set +e +u
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
 			## The include, and the includes it sources, define these themselves, so the stand-ins go in after it.
-			AgentsToolsTeamMemberDirectoryText(){ printf "keeper-rig\t/x\nmagic-coordinator\t/y\n" ; }
-			AgentsToolsScheduleMemberFlag(){ [ "$2" = "$RIG_OVER" ] && [ "$1" = overtime ] && printf "on\n" ; return 0 ; }
-			AgentsToolsScheduleClock(){ printf "1000000 0 0 0\n" ; }
-			AgentsToolsScheduleNextWorkStart(){ [ -z "$RIG_TO" ] || printf "%s\n" "$(( $1 + RIG_TO ))" ; }
+			AgentsToolsTeamRegistryDirectoryText(){ printf "keeper-rig\t/x\nmagic-coordinator\t/y\n" ; }
+			AgentsToolsScheduleMemberFlagsMemberFlag(){ [ "$2" = "$RIG_OVER" ] && [ "$1" = overtime ] && printf "on\n" ; return 0 ; }
+			AgentsToolsScheduleCommonClock(){ printf "1000000 0 0 0\n" ; }
+			AgentsToolsScheduleCommonNextWorkStart(){ [ -z "$RIG_TO" ] || printf "%s\n" "$(( $1 + RIG_TO ))" ; }
 			AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$RIG_ASKS" ; printf "alive 1\n" ; }
 			AgentsToolsScheduleThreadAskDue
 			printf "%s" "$agentsScheduleThreadKeep"
@@ -134,13 +134,13 @@ echo "-- 6. a pass over its gap says where its time went --"
 rigFlags "worktime: no (default)" "weekend: no (default)" "holidays: no" "emergency: no" "overtime: no" "learning: no" "supervised: no"
 rigLine="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FLAGS="$rigTmp/flags" MDAT_SCHEDULE_PASS_SECONDS=1 \
 	bash -c '
-		AgentsToolsScheduleCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
-		AgentsToolsScheduleLoop(){ sleep 2 ; printf -v "$1" %s "rig-step 2s" ; return 0 ; }
+		AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
+		AgentsToolsDispatcherScheduleLoop(){ sleep 2 ; printf -v "$1" %s "rig-step 2s" ; return 0 ; }
 		AgentsToolsBoardDependencies(){ return 0 ; }
-		export -f AgentsToolsScheduleCurrentFlags AgentsToolsScheduleLoop AgentsToolsBoardDependencies
+		export -f AgentsToolsScheduleFlagsCurrentFlags AgentsToolsDispatcherScheduleLoop AgentsToolsBoardDependencies
 		export RIG_FLAGS
 		set +e +u
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include" > /dev/null 2>&1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" > /dev/null 2>&1
 		AgentsToolsScheduleThreadPass
 	' 2> /dev/null )"
 rigAssert "the line of a pass over its gap names the loop with its steps, then the thread's own steps, each with its seconds" \

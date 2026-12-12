@@ -4,7 +4,7 @@
 ##   1. the harness serves no call under the vendor's ask name: AskUserQuestion is an unknown tool to it, with nothing posted;
 ##   2. the code of the harness (comments aside) names no vendor tool: AskUserQuestion, TodoWrite;
 ##   3. the CheckList description in the wire declares no vendor tool;
-##   4. the table of the tools that ask (AgentsTools.AskPost.include) holds no row of the vendor's name.
+##   4. the table of the tools that ask (AgentsTools.AskPost.decl.include) holds no row of the vendor's name.
 ## Offline: one harness call with no session, a temp workspace, no Slack.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -33,7 +33,7 @@ rigAssert "the call is an unknown tool" "$( grep -c -F 'ERROR: unknown tool: Ask
 rigAssert "...and nothing was asked: no ask result, no pending record" "$( grep -c -E '^ASK-RESULT' "$rigTmp/out" || : ):$( ls "$rigTmp/ws/.local/agents/pending" 2> /dev/null | wc -l | tr -d ' ' )" "0:0"
 
 echo "-- 2. the code of the harness names no vendor tool --"
-for rigFile in sh-lib/harness/AgentsHarnessRun.include sh-lib/harness/AgentsHarnessBatch.include sh-lib/harness/AgentsHarnessBatchTools.include sh-lib/harness/AgentsHarnessCheckList.include sh-lib/harness/AgentsHarnessCheckListRead.include sh-lib/harness/AgentsHarnessCheckListAppend.include $( cd "$rigPack" && ls sh-lib/harness/AgentsHarnessAsk*.include ) sh-lib/harness/AgentsUniversalHarness.sh ; do
+for rigFile in sh-lib/harness/AgentsHarnessRun.decl.include sh-lib/harness/AgentsHarnessBatch.decl.include sh-lib/harness/AgentsHarnessBatchTools.decl.include sh-lib/harness/AgentsHarnessCheckList.decl.include sh-lib/harness/AgentsHarnessCheckListRead.exec.include sh-lib/harness/AgentsHarnessCheckListAppend.exec.include $( cd "$rigPack" && ls sh-lib/harness/AgentsHarnessAsk*.include ) sh-lib/harness/AgentsUniversalHarness.sh ; do
 	rigAssert "$rigFile: no AskUserQuestion, no TodoWrite" "$( rigCode "$rigPack/$rigFile" | grep -c -E 'AskUserQuestion|TodoWrite' || : )" "0"
 done
 
@@ -42,7 +42,7 @@ rigAssert "the CheckList description names no vendor tool and no vendor" "$( LC_
 rigAssert "no description of a served tool names AskUserQuestion" "$( grep -c 'AskUserQuestion' "$rigPack/sh-lib/harness/AgentsHarnessTools.json" || : )" "0"
 
 echo "-- 4. the tools that ask --"
-rigAssert "the table of them holds no row of the vendor's name" "$( rigCode "$rigPack/sh-lib/questions/AgentsTools.AskPost.include" | grep -c -E '^AskUserQuestion\|' || : )" "0"
+rigAssert "the table of them holds no row of the vendor's name" "$( rigCode "$rigPack/sh-lib/questions/AgentsTools.AskPost.decl.include" | grep -c -E '^AskUserQuestion\|' || : )" "0"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ HARNESS VENDOR NAMES CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

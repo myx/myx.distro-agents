@@ -3,8 +3,8 @@
 ## FINAL ANSWER. The harness's own runs catch this live, inside their one model-call loop
 ## (AgentsUniversalHarness.sh:1878-1897), and idle-wait there. A claude-native run has no such loop here to
 ## catch it in: the vendor CLI's own process has already ended by the time the spawn proxy is told. The proxy
-## must resume the duty instead, in its own kept session (AgentsToolsSpawnProxyWorkDutyContinue), the same
-## mechanical shape AgentsToolsSpawnProxyHandbackWarn's own retry already uses.
+## must resume the duty instead, in its own kept session (AgentsToolsSpawnProxyHandbackMissingWorkDutyContinue), the same
+## mechanical shape AgentsToolsSpawnProxyHandbackMissingHandbackWarn's own retry already uses.
 ## Held: a work-duty's own console is called a second time, with MDAT_SPAWN_RESUME=true, after its first call
 ## gave a handback and exited clean; it is called in the one session the first call ran in; and a round that
 ## finds the session dismissed stops there, with no third call.

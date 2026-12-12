@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 ## Behavioural check on the CheckList as the queue. A spawn that finds the limit of runs reached is not made: it is filed as an inquiry for the coordinator and added as an
-## item to the CheckList of the coordinator's running work-duty (AgentsToolsSpawnLimitReached, AgentsToolsSpawnQueue, AgentsTools.SpawnSessionParent.include). Held:
+## item to the CheckList of the coordinator's running work-duty (AgentsToolsSpawnLimitReached, AgentsToolsSpawnQueue, AgentsTools.SpawnSessionParent.decl.include). Held:
 ##   1. The cap: unset, 0 or no number is 12, the cap where no setting names one; below it is not reached; at it, reached, and prints `<running> <limit>`. The population is the
 ##      spawned-sessions registry's rows of this host reading running, and the process table is never read.
 ##   2. The queue, a duty running: the request is filed as an inquiry (its routine, members, description and task in the text) and the duty's list holds one pending item naming it.
 ##   3. The queue, no duty running: the inquiry is filed, and the answer says there is no list (none).
 ##   4. A refused filing says why: the writer's own reason reaches the caller's stderr, never swallowed.
 ## The end to end start (--spawn-session at the limit) is held by AgentsMagicSpawnSessionCheck.
-## Every call goes through the front door production loads (AgentsContext.UseAgentsTools.include), because the queue's own file
-## assumes a caller that loaded AgentsToolsAssertBareName and nothing else loads it for a direct caller. The store is a rig
+## Every call goes through the front door production loads (AgentsContext.UseAgentsTools.exec.include), because the queue's own file
+## assumes a caller that loaded AgentsToolsBareName and nothing else loads it for a direct caller. The store is a rig
 ## store under $MMDAPP/.local/, which is the only store the store writers accept. magic-coordinator is seated in the rig's
 ## skillset, because the writer refuses an unseated recipient. No stand-in stands in for the writer: the inquiry is read back
 ## from the rig's own inbox, and the refusal is the writer's own.
@@ -19,7 +19,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSessionParent.include" ] || rigRefuse "the include is not in the package"
+[ -f "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" ] || rigRefuse "the include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/spawn-limit.rig.include.sh" || rigRefuse "the rig's spawn-limit fixture is missing from the package"
 rigTmp="$( rigTempDir AgentsSpawnQueueCheck )" || exit 1
@@ -62,8 +62,8 @@ rigFn(){ ## the function and its arguments... -- `<rc>:<what it printed>`; MDAT_
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			rigCall(){
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include" || return 98
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" > /dev/null 2>&1 || return 97
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || return 98
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" > /dev/null 2>&1 || return 97
 				"$@"
 			}
 			rigCall "$@"

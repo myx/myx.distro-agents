@@ -23,7 +23,7 @@ case "$MDLC_INMODE" in
 		export MDLT_OPTION="--run-from-.local"
 	;;
 	source)
-		if [ -f "$MMDAPP/source/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include" ] ; then
+		if [ -f "$MMDAPP/source/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" ] ; then
 			export MDLT_ORIGIN="$MMDAPP/$MDLC_INMODE"
 			export MDLT_OPTION="--run-from-source"
 		else
@@ -32,7 +32,7 @@ case "$MDLC_INMODE" in
 		fi
 	;;
 	/*)
-		if [ -f "$MDLC_INMODE/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include" ] ; then
+		if [ -f "$MDLC_INMODE/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" ] ; then
 			export MDLT_ORIGIN="$MDLC_INMODE"
 			export MDLT_OPTION="--run-from-path $MDLT_ORIGIN"
 		else
@@ -45,7 +45,7 @@ case "$MDLC_INMODE" in
 		export MDLT_OPTION="--run-from-.local"
 	;;
 esac
-if [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include" ] ; then
+if [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include" ] ; then
 	echo "⛔ ERROR: AgentsContext.SetInputSpec: can't find/detect origin, spec: $MDLT_CONSOLE_ORIGIN, origin: $MDLT_ORIGIN" >&2
 	exit 1
 fi
@@ -67,11 +67,11 @@ DAGC_VENDOR_CLIS="copilot-native claude-native grok-native"
 DAGC_LEG_DIR="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness"
 ## Leg name then its file, a line each, resolved once: the file tested for is the file exec'd.
 DAGC_LEG_TABLE=""
-for DAGC_LEG_FILE in "$DAGC_LEG_DIR/"Agents*Harness.sh ; do
+for DAGC_LEG_FILE in "$DAGC_LEG_DIR/"AgentsContext*Harness.sh ; do
 	[ -f "$DAGC_LEG_FILE" ] || continue
 	grep -q '^HARNESS_PROVIDER_NAME=' "$DAGC_LEG_FILE" || continue
 	DAGC_LEG_NAME="${DAGC_LEG_FILE##*/}"
-	DAGC_LEG_NAME="${DAGC_LEG_NAME#Agents}"
+	DAGC_LEG_NAME="${DAGC_LEG_NAME#AgentsContext}"
 	DAGC_LEG_NAME="${DAGC_LEG_NAME%Harness.sh}"
 	[ -n "$DAGC_LEG_NAME" ] || continue
 	DAGC_LEG_NAME="$( printf '%s' "$DAGC_LEG_NAME" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
@@ -227,7 +227,7 @@ fi
 if { [ "$DAGC_CLI_AUTO" = "true" ] || [ "$DAGC_CLI_GIVEN" != "true" ] ; } && ! { [ "$DAGC_CLI_GIVEN" = "true" ] && [ "$1" != "--non-interactive" ] ; } ; then
 	DAGC_CLI_GIVEN="false"
 	## The spawn proxy's own reading of the CLI; in a subshell, and tested so set -e does not kill on an unreadable scope.
-	DAGC_CLI_SERVICE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include" && AgentsReviewCliResolved "" )" || :
+	DAGC_CLI_SERVICE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include" && AgentsToolsReviewFlowReviewCliResolved "" )" || :
 	[ "$DAGC_CLI_SERVICE" != "none" ] || DAGC_CLI_SERVICE=""
 	if [ -n "$DAGC_CLI_SERVICE" ] ; then
 		# Its name, its non-interactive capability and its presence in PATH are each checked below, at their own use site.
@@ -356,7 +356,7 @@ DAGC_ACCESS_GUARANTEED=0
 DAGC_ACCESS_WILDCARD_TOTAL=0
 DAGC_ACCESS_WILDCARD_ADDED=0
 if [ -n "$DAGC_ACCESS_FLAG" ] && [ "${MDAT_SPAWN_BARE:-}" != "true" ] ; then
-	DAGC_ACCESS_INCLUDE="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
+	DAGC_ACCESS_INCLUDE="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 	if [ ! -f "$DAGC_ACCESS_INCLUDE" ] ; then
 		echo "⛔ ERROR: DistroAgentsConsole: the access-root mechanism is missing: $DAGC_ACCESS_INCLUDE -- refusing rather than falling back to a rendered copy of it" >&2
 		exit 1
@@ -387,11 +387,11 @@ else
 fi
 ## Unresolved, the member's own roots drop out of both sets, and a narrower grant looks like a full one.
 if [ -n "$MDAT_SPAWN_AGENT" ] && [ -z "${MDAT_SKILLSET_ROOT:-}" ] ; then
-	type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
-	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
-	AgentsToolsSkillsetRootInto MDAT_SKILLSET_ROOT "$MMDAPP"
+	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+	type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
+	AgentsToolsMemberWorkspaceRoot MDAT_SKILLSET_ROOT "$MMDAPP"
 	if [ ! -d "$MDAT_SKILLSET_ROOT/$MDAT_SPAWN_AGENT" ] ; then
-		DAGC_BROUGHT="$( AgentsToolsMemberSkillsetBring "$MDAT_SPAWN_AGENT" --agent 2> /dev/null )" || :
+		DAGC_BROUGHT="$( AgentsToolsMemberWorkspaceSkillsetBring "$MDAT_SPAWN_AGENT" --agent 2> /dev/null )" || :
 		[ -z "$DAGC_BROUGHT" ] || MDAT_SKILLSET_ROOT="${DAGC_BROUGHT%%$'\t'*}"
 	fi
 	export MDAT_SKILLSET_ROOT
@@ -501,7 +501,7 @@ else
 	DAGC_CLI_CREDENTIALS=""
 fi
 for DAGC_CREDENTIAL_NAME in $DAGC_CLI_CREDENTIALS ; do
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || exit 1
 	## Tested, not bare: set -e would kill the console on an unreadable scope.
 	DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || :
 	[ -n "$DAGC_CREDENTIAL_VALUE" ] || continue
@@ -510,7 +510,7 @@ done
 
 ## A leg's models: the parent's are dropped and the preset's exported; none named leaves the leg its own.
 DagcHarnessModelExport(){
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
 	local DAGC_MODEL_NAME DAGC_MODEL_VALUE
 	for DAGC_MODEL_NAME in HARNESS_MODEL_LIGHT HARNESS_MODEL_MAIN ; do
 		unset "$DAGC_MODEL_NAME"
@@ -521,7 +521,7 @@ DagcHarnessModelExport(){
 }
 ## PRESET_INPUT_CACHE_TIME of the preset, 5m or 1h; none exported is the provider's 5m.
 DagcHarnessCacheTimeExport(){
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
 	local DAGC_CACHE_TIME DAGC_IMAGES
 	unset HARNESS_INPUT_CACHE_TIME HARNESS_MODEL_TAKES_IMAGES
 	DAGC_CACHE_TIME="$( AgentsToolsConfigOption magic-team --select HARNESS_INPUT_CACHE_TIME 2>/dev/null )" || :
@@ -532,7 +532,7 @@ DagcHarnessCacheTimeExport(){
 }
 ## PRESET_CONTEXT_MAX_SIZE of the preset: the token count at which a leg summarises and starts a fresh one.
 DagcHarnessContextExport(){
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
 	local DAGC_CONTEXT_SIZE
 	unset PRESET_CONTEXT_MAX_SIZE
 	DAGC_CONTEXT_SIZE="$( AgentsToolsConfigOption magic-team --select PRESET_CONTEXT_MAX_SIZE 2>/dev/null )" || :
@@ -541,7 +541,7 @@ DagcHarnessContextExport(){
 }
 ## PRESET_EFFORT of the preset, exported as HARNESS_EFFORT; none exported sends no effort.
 DagcHarnessEffortExport(){
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
 	local DAGC_EFFORT
 	unset HARNESS_EFFORT
 	## The effort the board item of this spawn names (MDAT_SPAWN_EFFORT) wins over the preset's.
@@ -552,7 +552,7 @@ DagcHarnessEffortExport(){
 }
 ## PRESET_ENDPOINT_URL of the preset; a parent's is dropped, since it would move a leg off its own.
 DagcHarnessEndpointExport(){
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
 	local DAGC_ENDPOINT_URL
 	unset HARNESS_ENDPOINT_URL
 	DAGC_ENDPOINT_URL="$( AgentsToolsConfigOption magic-team --select HARNESS_ENDPOINT_URL 2>/dev/null )" || :
@@ -570,7 +570,7 @@ fi
 ## The probe only adds a key or warns, never refuses: MAGIC.md, "Claude sign-in".
 if [ "$DAGC_CLI" = "claude-native" ] && case "$( claude auth status </dev/null 2>/dev/null | LC_ALL=C tr -d ' \t' )" in *'"loggedIn":false'*) true ;; *) false ;; esac ; then
 	if [ "$1" == "--non-interactive" ] ; then
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || exit 1
 		for DAGC_CREDENTIAL_NAME in ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN ; do
 			DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || :
 			[ -n "$DAGC_CREDENTIAL_VALUE" ] || continue
@@ -594,8 +594,8 @@ if [ -n "$MDAT_SPAWN_SESSION_ID" ] ; then
 			;;
 			*)
 				## A harness CLI resumes from the context its session kept (context.jsonl in the sandbox the proxy exported, else in the one the store names), the same transcript, not a new one.
-				type AgentsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-				AgentsSpawnedStoreDirInto DAGC_SPAWNED_STORE "${MMDAPP:-}"
+				type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+				AgentsToolsSessionStorePathsSpawnedStoreDirInto DAGC_SPAWNED_STORE "${MMDAPP:-}"
 				DAGC_RESUME_CONTEXT="${MDAT_SPAWN_SANDBOX_ROOT:-$DAGC_SPAWNED_STORE/$MDAT_SPAWN_SESSION_ID}/context.jsonl"
 				if [ -n "${MMDAPP:-}" ] && [ -s "$DAGC_RESUME_CONTEXT" ] ; then
 					export MDAT_HARNESS_RESUME_CONTEXT="$DAGC_RESUME_CONTEXT"
@@ -719,7 +719,7 @@ DagcResumeEventTee(){
 	cat
 }
 DagcRunClaudeStreaming(){
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
 	local progressAwkPath streamAwkPath claudePid awkPid claudeStatus
 	## Order matters: the formatter calls progressLineSafe() and does not define it.
 	progressAwkPath="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsProgressLineSafe.awk"
@@ -769,7 +769,7 @@ if [ "$1" == "--non-interactive" ] ; then
 	## A leg reads its prompt as trailing words, so it takes no -p; `--` closes claude's options.
 	if DagcCliIsLeg "$DAGC_CLI" ; then
 		DAGC_NONINTERACTIVE_PERM_FLAGS="" ; DAGC_PROMPT_ARGS=()
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || exit 1
 		## Unset leaves the harness its own default tier.
 		DAGC_HARNESS_TIER="$( AgentsToolsConfigOption magic-team --select SPAWN_HARNESS_TIER 2>/dev/null )" || :
 		[ -z "$DAGC_HARNESS_TIER" ] || DAGC_PROMPT_ARGS=( --tier "$DAGC_HARNESS_TIER" )

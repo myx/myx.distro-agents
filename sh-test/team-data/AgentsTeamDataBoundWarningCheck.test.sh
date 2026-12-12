@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check that a bound call of the team-data store leaves the bound's own warning on stderr, where its caller reads it.
-## The subject is the store's fetch before a pull (AgentsToolsTeamDataPrepareSyncLocked, AgentsTools.TeamDataCommit.include),
+## The subject is the store's fetch before a pull (AgentsToolsTeamDataPrepareSyncLocked, AgentsTools.TeamDataCommit.decl.include),
 ## run against a git that stands in for a remote which never answers.
 ## Held: the call returns within its bound, and stderr carries the bound's own line naming that fetch and its bound.
 ## Held too: that line is all stderr holds and stdout stays empty, so the warning is the one change.
@@ -25,7 +25,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigProcSignalWithChildren TERM ${rigCallPid:-} ${rigHungPid:-} ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 
-rigCommitInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+rigCommitInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 [ -f "$rigCommitInclude" ] || rigRefuse "the commit include is not at $rigCommitInclude"
 rigBound=3
 rigWait=15

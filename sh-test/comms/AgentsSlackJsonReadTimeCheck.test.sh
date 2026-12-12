@@ -240,8 +240,8 @@ cat > "$rigTmp/helperProbe.sh" <<'PROBE'
 ## The helper's own failure line goes to THIS shell's stderr, which the caller of this probe
 ## keeps, so the probe's own stderr file is that line's file.
 MDSC_CMD=probe MMDAPP="$RIG_WS"
-. "$1/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" || { echo "rc=missing" > "$3.rc" ; exit 1 ; }
-MDAT_SLACK_READ_BOUND_SECONDS="$5" AgentsToolsSlackReadBounded "$3" "$4" "$RIG_SLEEP"
+. "$1/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include" || { echo "rc=missing" > "$3.rc" ; exit 1 ; }
+MDAT_SLACK_READ_BOUND_SECONDS="$5" AgentsToolsCommsSlackReadBounded "$3" "$4" "$RIG_SLEEP"
 echo "rc=$?" > "$3.rc"
 PROBE
 chmod +x "$rigTmp/helperProbe.sh"
@@ -274,8 +274,8 @@ cat > "$rigTmp/sameProbe.sh" <<'PROBE'
 #!/usr/bin/env bash
 ## Its stderr IS the very file the read is collected into: the shape that grew without end.
 MDSC_CMD=probe
-. "$1/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" || exit 1
-AgentsToolsSlackReadBounded "$2" "$2" "$3"
+. "$1/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include" || exit 1
+AgentsToolsCommsSlackReadBounded "$2" "$2" "$3"
 PROBE
 chmod +x "$rigTmp/sameProbe.sh"
 bash "$rigTmp/sameProbe.sh" "$rigOrigin" "$rigTmp/same.out" "$rigTmp/say.sh" > /dev/null 2>> "$rigTmp/same.out" || :

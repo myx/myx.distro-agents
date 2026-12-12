@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the async spawn's one console run (AgentsToolsSpawnProxyConsoleRun,
-## AgentsTools.InternOpAgentSpawnProxy.include), run rather than read, against a stand-in console: no real CLI is
+## Behavioural check on the async spawn's one console run (AgentsToolsSpawnProxyLaunchConsoleRun,
+## AgentsTools.InternOpAgentSpawnProxy.exec.include), run rather than read, against a stand-in console: no real CLI is
 ## started. A NEW PROCESS gets the full brief. A NATIVE RESUME, a review return's restart, gets the old session to
 ## resume and the corrections alone, under this spawn's own session, thread, conversations and CLI arguments, and is
 ## recorded on the item as resumed, once, when its first event arrives. One that ends non-zero before its first event
@@ -13,7 +13,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigSpawnInclude="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
+rigSpawnInclude="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -66,8 +66,8 @@ rigConsoleRun(){ ## the console's mode, the session to resume (may be empty), "l
 		export MMDAPP="$rigWs" MDSC_CMD=rig RIG_CONSOLE_MODE="$runMode" RIG_CONSOLE_LOG="$rigTmp/console.log" MDAT_SPAWN_SESSION_ID=rig-new MDAT_SPAWN_LAUNCH_MARKER="$rigWs/.local/temp/rig.launch"
 		set -- --rig-none
 		. "$rigSpawnInclude" 2> /dev/null
-		AgentsReviewRecord(){ printf '%s %s %s: %s [%s %s]\n' "$1" "$2" "$3" "$4" "$5" "$6" >> "$rigTmp/records" ; }
-		AgentsToolsSkillsetRootInto(){ printf -v "$1" '%s/.local/agents/members' "$2" ; }
+		AgentsToolsReviewFlowReviewRecord(){ printf '%s %s %s: %s [%s %s]\n' "$1" "$2" "$3" "$4" "$5" "$6" >> "$rigTmp/records" ; }
+		AgentsToolsMemberWorkspaceRoot(){ printf -v "$1" '%s/.local/agents/members' "$2" ; }
 		## The process of a start is kept on the spawn's record, which this fixture has none of.
 		AgentsToolsSpawnProxyRunRecord(){ : ; }
 		## The watcher looks for the mark of the first event, then at the run. This stand-in for its
@@ -80,7 +80,7 @@ rigConsoleRun(){ ## the console's mode, the session to resume (may be empty), "l
 			fi
 			builtin kill "$@"
 		}
-		AgentsToolsSpawnProxyConsoleRun rig-session "C1:2.3" "C9:8.7" RIG-FULL-BRIEF "$runFrom" RIG-CORRECTIONS magic-tester rig-item.md --cli rig-cli --tier rig
+		AgentsToolsSpawnProxyLaunchConsoleRun rig-session "C1:2.3" "C9:8.7" RIG-FULL-BRIEF "$runFrom" RIG-CORRECTIONS magic-tester rig-item.md --cli rig-cli --tier rig
 	) > "$rigTmp/out" 2> "$rigTmp/err" || rigRc=$?
 }
 rigStarts(){ ## -- how many times the console was started in the last run

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.VaultPlace.decl.include -- where a vault item lives and which items the vault holds, for every vault reader and writer (sibling: sh-lib/inbox/AgentsTools.InboxPlace.decl.include).
+## Functions only: type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include"
+
+## An item is any file under $MDAT_DATA_ROOT/vault; one item is named by a bare file name directly in that folder, `.md` when it has no extension.
+
+if ! type AgentsToolsVaultPlace > /dev/null 2>&1 ; then
+
+	## The vault folder into the named variable: rc 1, the variable empty, where the store root is not set.
+	AgentsToolsVaultFolderInto(){ ## variable
+		case "$1" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+		eval "$1=''"
+		[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
+		printf -v "$1" '%s' "$MDAT_DATA_ROOT/vault"
+	}
+
+	## The path of the named vault item, existing or not; rc 1 when the store root is unset or the name is not a bare file name.
+	AgentsToolsVaultPlace(){ ## item name
+		local itemFolder=""
+		case "$1" in ''|./*|../*|*/*|.|..) return 1 ;; esac
+		AgentsToolsVaultFolderInto itemFolder || return 1
+		printf '%s/%s\n' "$itemFolder" "$1"
+	}
+
+	## One frontmatter key's value of the named item; rc 1 when the store root is unset, the name is not bare, or the item is absent.
+	AgentsToolsVaultItemKey(){ ## item name, key
+		local itemPath=""
+		itemPath="$( AgentsToolsVaultPlace "$1" )" || return 1
+		[ -f "$itemPath" ] || return 1
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+		AgentsToolsFrontmatterKey "$itemPath" "$2"
+	}
+
+	## The one vault walk: item paths matching the prefix into the array; the newest variable gets the newest mtime epoch, `-` if unstamped, empty if no store.
+	AgentsToolsVaultFilesInto(){ ## array variable, name prefix, newest variable (empty for none)
+		local filesVar="$1" filesPrefix="${2:-}" filesNewestVar="${3:-}"
+		local filesFolder="" filesOne filesStamp filesNewest="-"
+		case "$filesVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+		eval "$filesVar=()"
+		[ -z "$filesNewestVar" ] || printf -v "$filesNewestVar" '%s' ""
+		AgentsToolsVaultFolderInto filesFolder || return 0
+		[ -d "$filesFolder" ] || return 0
+		for filesOne in "$filesFolder"/"$filesPrefix"* "$filesFolder"/*/"$filesPrefix"* ; do
+			[ -f "$filesOne" ] || continue
+			eval "$filesVar+=( \"\$filesOne\" )"
+			[ -n "$filesNewestVar" ] || continue
+			filesStamp="$( date -r "$filesOne" +%s 2> /dev/null )" || continue
+			case "$filesStamp" in ''|*[!0-9]*) continue ;; esac
+			[ "$filesNewest" != "-" ] && [ "$filesNewest" -ge "$filesStamp" ] || filesNewest="$filesStamp"
+		done
+		[ -z "$filesNewestVar" ] || printf -v "$filesNewestVar" '%s' "$filesNewest"
+		return 0
+	}
+
+fi

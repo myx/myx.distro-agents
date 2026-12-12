@@ -21,8 +21,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigScan="$rigPkg/sh-lib/atlassian/AgentsTools.InternOpDocCommentsInputScan.include"
-rigWait="$rigPkg/sh-lib/wait/AgentsTools.MemberWaitChat.include"
+rigScan="$rigPkg/sh-lib/atlassian/AgentsTools.InternOpDocCommentsInputScan.exec.include"
+rigWait="$rigPkg/sh-lib/wait/AgentsTools.MemberWaitChat.decl.include"
 rigTool="$rigPkg/sh-scripts/DistroAgentsTools.fn.sh"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDocCommentsScanCheck )" || exit 1
@@ -75,7 +75,7 @@ DistroAgentsAtlassian(){ ## the read's own arguments
 ## The workspace's own page set, as its setting holds it: a comma-separated list of ids.
 rigSetting=""
 AgentsToolsConfigOption(){ printf '%s\n' "$rigSetting" ; return 0 ; }
-AgentsToolsAssertBareName(){ return 0 ; }
+AgentsToolsBareName(){ return 0 ; }
 
 ## One run of the scan, its own arguments, output on stdout and status in rigRc. A scan file that is not
 ## there is the red this check starts from, and it says so rather than passing on nothing.
@@ -90,7 +90,7 @@ rigRows(){ printf '%s\n' "$1" | awk -F '\t' 'NF >= 4 { n++ ; } END { print n + 0
 rigRowField(){ printf '%s\n' "$1" | awk -F '\t' -v row="$2" -v col="$3" 'NF >= 4 && ++n == row { print $col ; exit ; }' ; }
 
 echo '-- 1. the scan is a scan of the tooling --'
-rigNames="$( bash -c ". '$rigPkg/sh-lib/session/AgentsTools.InputScanDef.include' ; AgentsToolsInputScanNames" 2> /dev/null )" || :
+rigNames="$( bash -c ". '$rigPkg/sh-lib/session/AgentsTools.InputScanDef.decl.include' ; AgentsToolsInputScanDef" 2> /dev/null )" || :
 rigAssert 'doc-comments is a scan a routine may declare' "$( printf '%s\n' "$rigNames" | grep -c -x doc-comments )" 1
 rigAssert 'and it is listed among its siblings' "$( printf '%s\n' "$rigNames" | awk 'NF { n++ ; } END { print n + 0 ; }' )" 9
 rigRoute="$( "$rigTool" --intern-op-doc-comments-input-scan 2>&1 )" || :
@@ -117,7 +117,7 @@ rigScanRun rig-member --page-id 4920000001 --page-id 4920000002
 rigAssert 'the scan over two quiet pages succeeds' "$rigRc" 0
 rigAssert 'it prints its heading' "$( printf '%s\n' "$rigOut" | grep -c -F '## open page comments (doc-comments, rig-member): PAGE_ID COMMENT_ID AUTHOR CREATED' )" 1
 rigAssert 'and no row' "$( rigRows "$rigOut" )" 0
-bash -c ". '$rigPkg/sh-lib/session/AgentsTools.InputScanDef.include' ; printf '%s\n' \"\$1\" > '$rigTmp/quiet' ; AgentsToolsInputScanReportEmpty '$rigTmp/quiet'" _ "$rigOut" 2> /dev/null && rigQuiet=empty || rigQuiet=input
+bash -c ". '$rigPkg/sh-lib/session/AgentsTools.InputScanDef.decl.include' ; printf '%s\n' \"\$1\" > '$rigTmp/quiet' ; AgentsToolsInputScanReportEmpty '$rigTmp/quiet'" _ "$rigOut" 2> /dev/null && rigQuiet=empty || rigQuiet=input
 rigAssert 'and the spawner reads it as input of nothing' "$rigQuiet" empty
 
 echo '-- 5. the pages are --page-id, else the workspace setting --'

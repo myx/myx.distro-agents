@@ -41,7 +41,7 @@ rigAssert "the served list names the word a lookup call begins with" "$( rigSays
 rigAssert "and it names the terms a lookup answers by" "$( rigSays "$rigServed" '--query-keyword' )" yes
 
 echo "-- 2. that word is one a call may begin with, as the gate asks it --"
-rigOpWord="$( . "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.Help.include" && AgentsToolsFrontSyntaxLines DistroAgentsKnowledge --add-source-docs operation-word | grep -c . || : )"
+rigOpWord="$( . "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.Help.decl.include" && AgentsContextFrontTableHelpToolsFrontSyntaxLines DistroAgentsKnowledge --add-source-docs operation-word | grep -c . || : )"
 rigAssert "the gate takes --add-source-docs as a word a Knowledge call begins with" "$( [ "${rigOpWord:-0}" -ge 1 ] && printf yes || printf no )" yes
 
 echo "-- 3. the help page names the lookup and its call form, in its own Summary --"

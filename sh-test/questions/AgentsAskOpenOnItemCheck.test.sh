@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsAskOpenOnItemCheck -- an ask to a person about an item, while one to the same person about the same item is still open, is not posted
-## again (AgentsToolsAskThreadFind, sh-lib/questions/AgentsTools.AskThread.include). The duplicate test matched on the question's own key, the
+## again (AgentsToolsAskThreadFind, sh-lib/questions/AgentsTools.AskThread.decl.include). The duplicate test matched on the question's own key, the
 ## hash of its text, so the same matter asked again in other words, or as a readback after a question, posted a second ask to the same person
 ## and left two open for the one thing.
 ##   1. an open question about an item, then a readback about it in other words to the same person: a duplicate, naming the open one
@@ -11,7 +11,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-[ -f "$rigPackage/sh-lib/questions/AgentsTools.AskThread.include" ] || { echo "⛔ ERROR: the ask-thread include is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigPackage/sh-lib/questions/AgentsTools.AskThread.decl.include" ] || { echo "⛔ ERROR: the ask-thread include is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
 mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsAskOpenOnItemCheck.XXXXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -22,7 +22,7 @@ rigAssert(){ ## what, got, want
 }
 export MMDAPP="$rigTmp/ws"
 mkdir -p "$MMDAPP/.local/agents/pending" || exit 1
-. "$rigPackage/sh-lib/questions/AgentsTools.AskThread.include" || { echo "⛔ ERROR: the ask-thread include did not load -- refusing to report a result" >&2 ; exit 1 ; }
+. "$rigPackage/sh-lib/questions/AgentsTools.AskThread.decl.include" || { echo "⛔ ERROR: the ask-thread include did not load -- refusing to report a result" >&2 ; exit 1 ; }
 ## ONE PENDING RECORD, the store's own form: its header, then a title line, which ends the header.
 rigRecord(){ ## id, status, kind, address-to, key, item
 	printf -- '---\nstatus: %s\nkind: %s\naddress-to: %s\nquestion-key: %s\nowner: magic-coordinator\nsession-id: rigsession-0001\nitem: %s\n---\n\n# the ask\n' "$2" "$3" "$4" "$5" "$6" > "$MMDAPP/.local/agents/pending/$1.md"

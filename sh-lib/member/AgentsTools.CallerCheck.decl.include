@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.CallerCheck.decl.include -- the caller-check layer, and nothing else: the member a call acts as
+## (AgentsToolsActingMember, AgentsToolsActingSession, AgentsToolsActingMemberCheck), and the three checks
+## the tool files and the dispatcher ask of a coordinator's own, a --client-* and a --manager-* op (AgentsToolsCallerCheck,
+## AgentsToolsCallerCheckClient, AgentsToolsCallerCheckManager). Sourcing it has no other effect, so any
+## .fn.sh may load it alone -- an operation, through AgentsContext.UseAgentsTools.exec.include, and any other
+## tool. Sourced, never run. Functions only.
+##
+
+
+
+if ! type AgentsToolsCallerCheck >/dev/null 2>&1 ; then
+	## An operation of the coordinator's own is magic-coordinator's: refused from a spawned session acting as
+	## another member, with who owns it and how to ask, as the --client-* refusal below does. A call from no such session is the console's, and accepted.
+	AgentsToolsCallerCheck(){ ## operation
+		local checkActing
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		checkActing="$( AgentsToolsActingMember )"
+		[ -n "$checkActing" ] && [ "$checkActing" != magic-coordinator ] || return 0
+		## THE DOCUMENTS ARE THE LIBRARIAN'S, AND THE TICKETS ARE EVERY MEMBER'S (the owner's ruling): the librarian writes the pages and the
+		## page comments, and posts the Trello comment; every member actualises the Jira issue of an item it moves: it creates the issue, links it, updates it and moves its state. The rest stays the coordinator's.
+		case "$checkActing:$1" in
+			*:jira-issue-create|*:jira-issue-transition|*:jira-issue-update|*:jira-comment-add|*:jira-issue-link-page) return 0 ;;
+			magic-librarian:confluence-page-create|magic-librarian:confluence-page-update|magic-librarian:confluence-page-move|magic-librarian:confluence-comment-add|magic-librarian:confluence-comment-resolve|magic-librarian:trello-post-comment) return 0 ;;
+		esac
+		echo "$MDSC_CMD: $1: ⛔ ERROR: this session acts as $checkActing, and $1 is magic-coordinator's only -- nothing was done: ask the session's magic-coordinator, which owns it, to run it.$( AgentsToolsCallerRefusalId "$checkActing" "$1" "magic-coordinator's only" )" >&2
+		return 1
+	}
+fi
+
+if ! type AgentsToolsCallerCheckClient >/dev/null 2>&1 ; then
+	## A --client-* op naming a client-* member is that client's own session's, and nobody
+	## else's: refused, rc 1 with the reason, from a spawned session acting as any other
+	## member, another client among them. The one line also says the way there is:
+	## magic-coordinator's own names the op that is its own, --client-operation-run,
+	## which runs this one as that client (AgentsTools.MagicClient.include), and any other
+	## member's says to ask magic-coordinator for that. A call from no such session is the
+	## console's, and accepted. A name that is no client's is left to the op, which refuses
+	## it by name.
+	AgentsToolsCallerCheckClient(){ ## named member, operation
+		local checkActing checkWay
+		case "$1" in client-*) ;; *) return 0 ;; esac
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		checkActing="$( AgentsToolsActingMember )"
+		case "$checkActing" in ''|"$1") return 0 ;; esac
+		checkWay="ask the session's magic-coordinator, which can run it as $1"
+		[ "$checkActing" != magic-coordinator ] || checkWay="magic-coordinator runs it with --client-operation-run magic-coordinator --$2 $1"
+		echo "$MDSC_CMD: $2: ⛔ ERROR: this session acts as $checkActing, and a --client-* operation in the name of $1 is for $1's own session only -- nothing was done: $checkWay.$( AgentsToolsCallerRefusalId "$checkActing" "$2" "--client-* in the name of $1" )" >&2
+		return 1
+	}
+fi
+
+if ! type AgentsToolsCallerCheckManager >/dev/null 2>&1 ; then
+	## A --manager-* op is the console's own, and the tooling's: refused, rc 1 with the
+	## reason, from a spawned session, whichever member it acts as -- EXCEPT magic-coordinator, for
+	## run management only. THE COORDINATOR MANAGES ITS RUNS, AND NOTHING ELSE: its supervision
+	## sessions list, read and kill the runs they watch, and start their control (magic-coordinator.supervision-session.routine.md,
+	## `end-and-resume` and its Tooling operations), and a supervision session is a spawned session acting as
+	## magic-coordinator. The names are a closed list: the routine's own, and those of the five that S6.12's
+	## rule names which the routine did not (board task-20261114T1052Z, ruled 2026-11-14, extended
+	## 2026-11-16 by task-20261106T0226Z). Any other --manager-* operation, a settings write among them,
+	## is refused to it as to any member. A call from no such session, a person at a console or a script, is accepted; the
+	## per-operation checks of the manager include (the kill gate among them) still run.
+	AgentsToolsCallerCheckManager(){ ## operation
+		local checkActing
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+		checkActing="$( AgentsToolsActingMember )"
+		[ -n "$checkActing" ] || return 0
+		if [ "$checkActing" = magic-coordinator ] ; then
+			case " manager-session-list manager-session-transcript-read manager-session-checklist-read manager-session-kill manager-session-pause manager-session-resume manager-session-restart manager-session-join manager-session-control-start " in
+				*" ${1#--} "*) return 0 ;;
+			esac
+		fi
+		echo "$MDSC_CMD: $1: ⛔ ERROR: this session acts as $checkActing, and a --manager-* operation is the console's own, never run from inside a member's session -- nothing was done: run it at the console directly, outside any member's session.$( AgentsToolsCallerRefusalId "$checkActing" "$1" "--manager-* from a member's session" )" >&2
+		return 1
+	}
+fi

@@ -27,7 +27,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found"
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.include" ] || rigRefuse "the schedule thread's include is not in the package"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" ] || rigRefuse "the schedule thread's include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's control-thread fixture is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -106,7 +106,7 @@ rigAsk(){ ## name, [assignments...]
 	rigIn "$askName" "$@" bash -c '
 		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac
 		! command -v claude > /dev/null 2>&1 || { echo "RIG-GUARD: an agent CLI is on PATH" >&2 ; exit 99 ; }
-		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 98
+		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
 		cd "$MMDAPP" && AgentsToolsScheduleThreadAsk
 	' rig
 }
@@ -114,7 +114,7 @@ rigPass(){ ## name -- the thread's own pass, in a process of its own
 	rigIn "$1" bash -c '
 		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac
 		! command -v claude > /dev/null 2>&1 || { echo "RIG-GUARD: an agent CLI is on PATH" >&2 ; exit 99 ; }
-		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 98
+		. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
 		cd "$MMDAPP" && AgentsToolsScheduleThreadPass
 	' rig
 }
@@ -236,7 +236,7 @@ rm -rf "$rigWs/.local/agents/schedule-thread"
 rigAsk ask6 MDLT_ORIGIN="$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" PKG="$rigOrigin/myx/myx.distro-agents"
 rigThreadUp ; sleep 1 ; rigPid7="$( rigThreadPid )"
 [ -n "$rigPid7" ] || rigRefuse "the thread from the rig's copy of the tooling never took its lock, so nothing below would be measured"
-sleep 1 ; touch "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.include"
+sleep 1 ; touch "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDependencies.decl.include"
 rigWaited=0
 while [ "$rigWaited" -lt 240 ] ; do
 	[ "$( grep -c -F "the thread runs as pid $rigPid7:" "$rigWs/.local/agents/schedule-thread/thread.log" )" -lt 2 ] || break
@@ -245,14 +245,14 @@ while [ "$rigWaited" -lt 240 ] ; do
 done
 rigPid8="$( rigThreadPid )"
 rigAssert "the thread ended on the board's include changing, and runs again on the current code, the same process holding the lock" \
-	"$( grep -c -F 'ends: its code changed: AgentsTools.BoardDependencies.include' "$rigWs/.local/agents/schedule-thread/thread.log" ):$( grep -c -F "the thread runs as pid $rigPid7:" "$rigWs/.local/agents/schedule-thread/thread.log" ):$( [ "$rigPid8" = "$rigPid7" ] && printf same || printf "other:$rigPid8" )" "1:2:same"
+	"$( grep -c -F 'ends: its code changed: AgentsTools.BoardDependencies.decl.include' "$rigWs/.local/agents/schedule-thread/thread.log" ):$( grep -c -F "the thread runs as pid $rigPid7:" "$rigWs/.local/agents/schedule-thread/thread.log" ):$( [ "$rigPid8" = "$rigPid7" ] && printf same || printf "other:$rigPid8" )" "1:2:same"
 rigThreadEnd
 
 echo "-- 6. the passes are minutes apart --"
 rigRoutine ticks
 rigIn ticks bash -c '
 	case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD" >&2 ; exit 99 ;; esac
-	. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 98
+	. "$PKG/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 98
 	cd "$MMDAPP" && AgentsToolsScheduleThreadPass && AgentsToolsScheduleThreadPass
 ' rig
 rigAssert "two ticks a second apart make one pass between them: the routine made for this section is started once" "$( rigStartsSaid ticks ):$( rigSaidOut ticks 'autorun: started keeper-rig-02.ticks.routine.md' )" "1:1"

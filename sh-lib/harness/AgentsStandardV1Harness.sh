@@ -51,7 +51,7 @@ HARNESS_MODEL_MAIN="${HARNESS_MODEL_MAIN:-qwen3.5-9b-q8_0}"
 ## overspend class a table avoids: it assumed more than three times the window of the
 ## commonest server and let a run run there until the server refused it.
 ##
-## THE FAMILY TABLE (AgentsHarnessLimits.include): this leg serves a server it cannot ask, so it knows the popular open
+## THE FAMILY TABLE (AgentsHarnessLimits.decl.include): this leg serves a server it cannot ask, so it knows the popular open
 ## chat model families by name, in the sizes of the three machine profiles above (4b, 8b, 12b and 14b; a name carries its
 ## size after a `-`, `:` or `_`, as qwen3-8b, qwen3:8b or Qwen3_8B-Instruct) -- the ones the console is to install from a
 ## command later -- and a model of none of them gets the table's last row, a reasonable default, and one note at start. The first row that
@@ -61,9 +61,9 @@ HARNESS_MODEL_MAIN="${HARNESS_MODEL_MAIN:-qwen3.5-9b-q8_0}"
 ## line: 131072, thinking switched off for none), llama (Llama 3.1 and after: 131072, does not reason). The output is a
 ## budget per size, not the maximum: it comes off the window for the restart threshold. A small machine cannot hold a large
 ## window in RAM, so a preset for profile 1 sets PRESET_CONTEXT_MAX_SIZE to the size it can carry, which stands ahead.
-## The rows are stated once, in AgentsHarnessLimits.include (AgentsHarnessOpenModelTable), because the local leg serves the
+## The rows are stated once, in AgentsHarnessLimits.decl.include (AgentsHarnessModelTable), because the local leg serves the
 ## same open models and reads the same table.
-HARNESS_MODEL_TABLE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessModelTable.include" && AgentsHarnessOpenModelTable )"
+HARNESS_MODEL_TABLE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessModelTable.decl.include" && AgentsHarnessModelTable )"
 
 ## --- the credential: either of the two the wires read, and the preset's --
 ## The preset offers both names, so one of them is entered once, in the preset that holds

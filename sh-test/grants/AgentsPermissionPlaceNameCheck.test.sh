@@ -61,7 +61,7 @@ rigAssert "control: a target in no place keeps its absolute form" \
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION PLACE NAME CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
-	echo "  fix:  sh-lib/grants/AgentsTools.InternOpPermission.include -- never the assertion" >&2
+	echo "  fix:  sh-lib/grants/AgentsTools.InternOpPermission.exec.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'PERMISSION_PLACE_NAME: OK (%d assertions, offline)\n' "$rigPassCount"

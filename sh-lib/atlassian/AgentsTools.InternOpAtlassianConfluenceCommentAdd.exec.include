@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.InternOpAtlassianConfluenceCommentAdd.exec.include -- the operation `--intern-op-atlassian-confluence-comment-add`, sourced by AgentsTools.InternOpAtlassianCall.exec.include with the operation's arguments.
+	type AgentsToolsAtlassianRequest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.decl.include"
+		shift
+		local confCAMember="" confCAPageId="" confCABodyStorage="" confCABodyGiven="false" confCAParentCommentId="" confCAContext="intern-op-atlassian-confluence-comment-add"
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				--member)  shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --member value missing" >&2 ; set +e ; return 1 ; } ; confCAMember="$1" ; shift ;;
+				--page-id) shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --page-id value missing" >&2 ; set +e ; return 1 ; } ; confCAPageId="$1" ; shift ;;
+				--body-storage)
+					shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --body-storage value missing" >&2 ; set +e ; return 1 ; }
+					confCABodyStorage="$1" ; confCABodyGiven="true" ; shift
+				;;
+				--body-storage-from-stdin)
+					confCABodyStorage="$( cat )" ; confCABodyGiven="true" ; shift
+				;;
+				--body-storage-from-file)
+					shift
+					if [ -z "${1:-}" ] || [ ! -f "$1" ] ; then
+						printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --body-storage-from-file: file not found: ${1:-}" >&2
+						set +e ; return 1
+					fi
+					confCABodyStorage="$( < "$1" )" ; confCABodyGiven="true" ; shift
+				;;
+				--parent-comment-id) shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --parent-comment-id value missing" >&2 ; set +e ; return 1 ; } ; confCAParentCommentId="$1" ; shift ;;
+				--context) shift ; [ -n "${1:-}" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --context value missing" >&2 ; set +e ; return 1 ; } ; confCAContext="$1" ; shift ;;
+				*)
+					printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: invalid option: $1" >&2
+					set +e ; return 1
+				;;
+			esac
+		done
+		if [ -z "$confCAMember" ] || [ -z "$confCAPageId" ] ; then
+			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: syntax is --member <team-member> --page-id <page-id> (--body-storage <html>|--body-storage-from-stdin|--body-storage-from-file <path>) [--parent-comment-id <id>] [--context <caller>] -- there is no ADF path here, same as the read side: the body is always Confluence's own storage format" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsAtlassianAssertNumber "$confCAPageId" "<page-id>" "$confCAContext" || { set +e ; return 1 ; }
+		if [ "$confCABodyGiven" != "true" ] ; then
+			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --body-storage|--body-storage-from-stdin|--body-storage-from-file missing" >&2
+			set +e ; return 1
+		fi
+		## A REPLY TAKES ITS PARENT'S OWN LEG: an inline comment sits at its own endpoint and is no
+		## footer comment, so the footer leg is asked first and the inline leg only where the footer
+		## leg answers not-found. The POST then goes to the leg that answered, or nothing is posted.
+		local confCAParentLeg="footer-comments"
+		if [ -n "$confCAParentCommentId" ] ; then
+			case "$confCAParentCommentId" in
+				*[!0-9]*)
+					printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --parent-comment-id not a number: $confCAParentCommentId" >&2
+					set +e ; return 1
+				;;
+			esac
+			local confCAParentBody confCAParentRc=0
+			confCAParentBody="$( AgentsToolsAtlassianRequest "$confCAMember" confluence GET "/wiki/api/v2/$confCAParentLeg/$confCAParentCommentId" "$confCAContext" "" )" || confCAParentRc=$?
+			if [ "$confCAParentRc" -eq 8 ] ; then
+				## The second leg's status replaces the first leg's 404: a success here is not the footer leg's answer.
+				confCAParentLeg="inline-comments"
+				confCAParentRc=0
+				confCAParentBody="$( AgentsToolsAtlassianRequest "$confCAMember" confluence GET "/wiki/api/v2/$confCAParentLeg/$confCAParentCommentId" "$confCAContext" "" )" || confCAParentRc=$?
+			fi
+			if [ "$confCAParentRc" -eq 8 ] ; then
+				printf '%s\n' "🙋 WARNING: $MDSC_CMD --$confCAContext: no footer comment and no inline comment with id $confCAParentCommentId on page $confCAPageId -- a 404 also covers a comment this identity may not see, and the reply was NOT posted" >&2
+				set +e ; return 8
+			fi
+			if [ "$confCAParentRc" -ne 0 ] ; then
+				set +e ; return "$confCAParentRc"
+			fi
+			local confCAParentPageId="$( printf '%s\n' "$confCAParentBody" | LC_ALL=C awk -v path=pageId -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )"
+			if [ "$confCAParentPageId" != "$confCAPageId" ] ; then
+				printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: parent comment $confCAParentCommentId belongs to page ${confCAParentPageId:-<not stated in the response>}, not page $confCAPageId -- the reply was NOT posted" >&2
+				set +e ; return 1
+			fi
+		fi
+		local confCAPageIdEsc confCABodyEsc
+		confCAPageIdEsc="$( printf '%s' "$confCAPageId" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
+		confCABodyEsc="$( printf '%s' "$confCABodyStorage" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
+		local confCABody
+		if [ -n "$confCAParentCommentId" ] ; then
+			confCABody="{\"parentCommentId\":\"$confCAParentCommentId\",\"body\":{\"representation\":\"storage\",\"value\":\"$confCABodyEsc\"}}"
+		else
+			confCABody="{\"pageId\":\"$confCAPageIdEsc\",\"body\":{\"representation\":\"storage\",\"value\":\"$confCABodyEsc\"}}"
+		fi
+		local confCARc=0
+		AgentsToolsAtlassianRequest "$confCAMember" confluence POST "/wiki/api/v2/$confCAParentLeg" "$confCAContext" "$confCABody" || confCARc=$?
+		if [ "$confCARc" -ne 0 ] ; then
+			set +e ; return "$confCARc"
+		fi
+		return 0

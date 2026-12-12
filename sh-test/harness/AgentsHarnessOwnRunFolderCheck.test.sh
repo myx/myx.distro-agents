@@ -6,7 +6,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" ] || { echo "⛔ ERROR: harness not found at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.include" ] || { echo "⛔ ERROR: the dispatch include is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.include -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.decl.include" ] || { echo "⛔ ERROR: the dispatch include is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.decl.include -- refusing to report a result" >&2 ; exit 1 ; }
 
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessOwnRunFolderCheck )" || exit 1
@@ -48,7 +48,7 @@ ln -s "$rigWs" "$rigTmp/wslink"
 ## The scan path as the dispatch names it to the run: the variables block is made by the spawner with the run's sandbox in the environment, then the file moves there.
 rigScanNamed(){ ## the workspace path the spawner runs in
 	( export MMDAPP="$1" MDLT_ORIGIN MDAT_SPAWN_SANDBOX_ROOT="$1/.local/agents/spawned/$rigRunId"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.decl.include"
 		AgentsToolsWorkDutyDispatchVariables rig-session "$rigRunId" "2026-12-01 10:00 UTC" "$rigTmp/scan.md" magic-tester ) | awk '$1 == "scan-result:" { print $2 ; exit ; }'
 }
 cp "$rigTmp/scan.md" "$rigWs/.local/agents/spawned/$rigRunId/input/$rigRunId/input-scan.md"
@@ -92,9 +92,9 @@ rigAssert "Glob and Grep of its own input folder"                           "$( 
 rigAssert "Read, Glob and Grep of its own output folder"                    "$( rigRead "$rigWs" "$rigWs/.local/agents/spawned/$rigRunId/output/magic-tester/note.txt" ):$( rigGlob "$rigWs" "$rigWs/.local/agents/spawned/$rigRunId/output" ):$( rigGrep "$rigWs" "$rigWs/.local/agents/spawned/$rigRunId/output" )" passed:passed:passed
 rigAssert "Read of its own output through the link"                         "$( rigRead "$rigTmp/wslink" "$rigTmp/wslink/.local/agents/spawned/$rigRunId/output/magic-tester/note.txt" )" passed
 ## The Bash tool is the one writer of a session's processes/ folder: its own claim makes the file a reply names.
-rigProcessLib="$( grep -l '^AgentsHarnessProcessClaimHandle()' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
-[ -f "$rigProcessLib" ] || { echo "⛔ ERROR: no include of the package defines AgentsHarnessProcessClaimHandle -- refusing to report a result" >&2 ; exit 1 ; }
-rigProcessHandle="$( MMDAPP="$rigWs" bash -c '. "$1" || exit 9 ; AgentsHarnessProcessClaimHandle "$2"' rig "$rigProcessLib" "$rigRunId" )" || { echo "⛔ ERROR: the Bash tool's claim made no output file for the run -- refusing to report a result" >&2 ; exit 1 ; }
+rigProcessLib="$( grep -l '^AgentsHarnessToolsBash()' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+[ -f "$rigProcessLib" ] || { echo "⛔ ERROR: no include of the package defines AgentsHarnessToolsBash -- refusing to report a result" >&2 ; exit 1 ; }
+rigProcessHandle="$( MMDAPP="$rigWs" bash -c '. "$1" || exit 9 ; AgentsHarnessToolsBash "$2"' rig "$rigProcessLib" "$rigRunId" )" || { echo "⛔ ERROR: the Bash tool's claim made no output file for the run -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "Read of its own background output, where a tool's reply sends it"   "$( rigRead "$rigWs" "$rigWs/.local/agents/sessions/$rigRunId/processes/$rigProcessHandle.out" )" passed
 rigAssert "with no resolved name of the sandbox exported, scan and output pass" "$( rigRealUnset=- rigRead "$rigTmp/wslink" "$rigScanLink" ):$( rigRealUnset=- rigRead "$rigWs" "$rigWs/.local/agents/spawned/$rigRunId/output/magic-tester/note.txt" )" passed:passed
 

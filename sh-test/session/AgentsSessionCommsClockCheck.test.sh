@@ -27,8 +27,8 @@ mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/data" "$rigTmp/skills/keeper-rig"
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 rigCopyTree "$MDLT_ORIGIN" "$rigOrigin" || rigRefuse "the rig copy of the origin could not be made"
 ( rigOwnerSessionFolder rig-clock ) || rigRefuse "the session store could not make the folder of the rig session"
-rigCode="$( grep -l -E '^AgentsCommsTransferSlack\(\)[{]' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
-case "$rigCode" in ''|*$'\n'*) rigRefuse "the copy of the origin defines AgentsCommsTransferSlack in no one include of sh-lib/*/: ${rigCode:-none}" ;; esac
+rigCode="$( grep -l -E '^AgentsToolsCommsTransferSlack\(\)[{]' "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/*.include 2> /dev/null )"
+case "$rigCode" in ''|*$'\n'*) rigRefuse "the copy of the origin defines AgentsToolsCommsTransferSlack in no one include of sh-lib/*/: ${rigCode:-none}" ;; esac
 printf '#!/bin/sh\nexit 7\n' > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/curl"
 rigPath="$rigTmp/bin:$PATH"

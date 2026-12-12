@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 ## Behavioural check on --manager-session-restart --session-id <id> [--run] (S7.19, the restart, by the human-owner's ruling: a start
-## again of what has stopped or finished, never of what runs; AgentsTools.ManagerSession.include), run rather than read, against a rig
+## again of what has stopped or finished, never of what runs; AgentsTools.ManagerSession.exec.include), run rather than read, against a rig
 ## workspace built here with its own spawn records, its own board and a sleeper of its own as the one live run (its record names
 ## it as its launch, `run-process`, which is how a run is known to live). Held:
 ##   1. A run that still lives is not touched: one `restart` row, `live`, and no restart is tried.
 ##   2. A finished run no board item names cannot be started again: `no-item`.
-##   3. A finished run with a board item reaches the one restart path (AgentsReviewRestart): its row names the item and, on this rig
+##   3. A finished run with a board item reaches the one restart path (AgentsToolsReviewFlowReviewRestart): its row names the item and, on this rig
 ##      with no member to start, says `failed` with the restart's own RETURN line.
 ##   4. A session's id takes its founding run; --run takes the id as one run's own; an id no record names gives one `none` row; an id
 ##      that is no bare name is refused.
@@ -114,7 +114,7 @@ rigRun --manager-session-restart
 rigAssert "no --session-id is refused with the syntax" "$rigRc $( grep -c -F 'syntax is --session-id <id> [--run]' "$rigTmp/err" )" "1 1"
 rigRun --manager-session-restart --session-id
 rigAssert "--session-id with no value is refused" "$rigRc $( grep -c -F 'needs an id' "$rigTmp/err" )" "1 1"
-rigHelpInclude="$rigPackage/sh-lib/help/Help.DistroAgentsTools.include"
+rigHelpInclude="$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include"
 rigHelpMd="$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh --manager-session-restart --session-id <id> [--run]"
 rigAssert "the help pair holds the form: its echo in the include, its line and its entry in the markdown, once each" \

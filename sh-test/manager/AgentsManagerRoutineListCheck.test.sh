@@ -244,7 +244,7 @@ while [ "$( LC_ALL=C grep -c . "$rigTmp/started" 2> /dev/null || : )" -lt $(( ri
 rigAssert "and each of the two ran its console, and nobody else" \
 	"$( LC_ALL=C sort "$rigTmp/started" 2> /dev/null | LC_ALL=C uniq -c | awk '{ printf "%s=%s ", $2, $1 ; }' )" "keeper-far=3 keeper-rig=3 magic-coordinator=3 "
 rigAssert "the rule is one function, which the spawner starts by and the list prints: defined once, and called by both" \
-	"$( cat "$rigHere"/*/*.include | grep -c -E '^AgentsToolsSpawnRoutineExecutorsRoster\(\)\{' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.SpawnSession.include | grep -c -e 'AgentsToolsSpawnRoutineExecutorsRoster "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.include 2> /dev/null | grep -c -e 'AgentsToolsSpawnRoutineExecutorsRoster "' || : )" "1 1 1"
+	"$( cat "$rigHere"/*/*.include | grep -c -E '^AgentsToolsSpawnRoutineExecutorsRoster\(\)\{' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.SpawnSession.exec.include | grep -c -e 'AgentsToolsSpawnRoutineExecutorsRoster "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.exec.include 2> /dev/null | grep -c -e 'AgentsToolsSpawnRoutineExecutorsRoster "' || : )" "1 1 1"
 
 echo "-- 4. the caller rule, and the place in the family --"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
@@ -258,10 +258,10 @@ rigAssert "an argument is refused, rc 1, nothing on stdout, in one line with its
 rigRun --manager-routine-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-routine-no-such" )" "1 1"
 rigAssert "the family has one arm for the routines, which sources their include, and that include asks nobody who calls" \
-	"$( grep -c -x -e '	--manager-routine-\*)' "$rigHere"/*/AgentsTools.Manager.include || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRoutine.include"' "$rigHere"/*/AgentsTools.Manager.include || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.include 2> /dev/null | grep -c -e 'AgentsToolsManagerCallerCheck' -e 'AgentsToolsActingMember' || : )" "1 1 0"
+	"$( grep -c -x -e '	--manager-routine-\*)' "$rigHere"/*/AgentsTools.Manager.exec.include || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRoutine.exec.include"' "$rigHere"/*/AgentsTools.Manager.exec.include || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.exec.include 2> /dev/null | grep -c -e 'AgentsToolsCallerCheckManager' -e 'AgentsToolsActingMember' || : )" "1 1 0"
 
 echo "-- 5. the help pair --"
-rigHelpInclude="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.include )"
+rigHelpInclude="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.exec.include )"
 rigHelpMd="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.help.md )"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
@@ -293,7 +293,7 @@ rigAssert "state and last run: how the last run ended and when it started; a run
 	"$( rigRowOf keeper-rig.alpha.routine.md | awk '{ print $11, $12 ; }' ) | $( rigRowOf keeper-rig.far.routine.md | awk '{ print $11, $12 ; }' ) | $( rigRowOf magic-coordinator.daily.routine.md | awk '{ print $11, $12 ; }' ) | $( rigRowOf keeper-rig.ghost.routine.md | awk '{ print $11, $12 ; }' )" \
 	"failed 2027-01-02_09:00 | running 2027-01-03_11:00 | succeeded 2027-01-03_10:00 | never -"
 rigAssert "every row still has its seventeen fields, the first twelve as they were" "$( awk -F'\t' 'NF != 17 { badRows++ ; } END { printf "%s:%s", NR, badRows + 0 ; }' "$rigTmp/out" )" "16:0"
-rigAssert "the Dispatcher's own reader is what is called, once: this operation holds no copy of the rows of the runs" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.include | grep -c -e 'DistroAgentsDispatcher.fn.sh\" --routine-stats' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.include | grep -c -e 'routines.index' -e 'spawned/' || : )" "1 0"
+rigAssert "the Dispatcher's own reader is what is called, once: this operation holds no copy of the rows of the runs" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.exec.include | grep -c -e 'DistroAgentsDispatcher.fn.sh\" --routine-stats' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.exec.include | grep -c -e 'routines.index' -e 'spawned/' || : )" "1 0"
 
 ## The runs section 3 started close their records apart from this check: waited for, so none writes into a tree that is gone.
 rigLeft=90

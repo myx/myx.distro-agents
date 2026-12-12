@@ -7,8 +7,8 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigRegInclude="$( printf '%s' "$rigHere"/*/AgentsTools.Registries.include )"
-rigMakeInclude="$( printf '%s' "$rigHere"/*/AgentsTools.Make.include )"
+rigRegInclude="$( printf '%s' "$rigHere"/*/AgentsTools.Registries.decl.include )"
+rigMakeInclude="$( printf '%s' "$rigHere"/*/AgentsTools.Make.exec.include )"
 rigBuilders="$rigPackage/builders/source-prepare"
 rigOne="--make-harness-indices"
 rigEarlier="--make-agents-indices"
@@ -147,7 +147,7 @@ rigOutBytes(){ ## -- the bytes of the last run's stdout
 }
 rigRowsOf(){ ## rows function, output file -- what that function prints for the rig's stores now, called by this check itself
 	( MMDAPP="$rigWs" ; MDAT_DATA_ROOT="$rigData" ; MDAT_SKILLSET_ROOT="$rigSkills" ; export MMDAPP MDAT_DATA_ROOT MDAT_SKILLSET_ROOT
-		. "$rigHere"/*/AgentsTools.Registries.include ; . "$rigHere"/*/AgentsTools.RegistryTeamMembers.include ; . "$rigHere"/*/AgentsTools.RegistryMemberNames.include ; . "$rigHere"/*/AgentsTools.RegistrySpawnedSessions.include ; . "$rigHere"/*/AgentsTools.RegistryPendingReplies.include ; . "$rigHere"/*/AgentsTools.RegistryPendingRepliesRows.include ; "$1" ) > "$2" 2> /dev/null
+		. "$rigHere"/*/AgentsTools.Registries.decl.include ; . "$rigHere"/*/AgentsTools.RegistryTeamMembers.decl.include ; . "$rigHere"/*/AgentsTools.RegistryMemberNames.decl.include ; . "$rigHere"/*/AgentsTools.RegistrySpawnedSessions.decl.include ; . "$rigHere"/*/AgentsTools.RegistryPendingReplies.decl.include ; . "$rigHere"/*/AgentsTools.RegistryPendingRepliesRows.decl.include ; "$1" ) > "$2" 2> /dev/null
 }
 rigSame(){ ## rows function, registry name -- whether that registry's file is, byte for byte, what its rows function prints now
 	rigRowsOf "$1" "$rigTmp/want.rows"
@@ -184,8 +184,8 @@ rigAssert "the build ends 0, nothing on stdout, no error and no warning" "$rigRc
 rigAssert "each registry holds the record of its store, the board item among the pending replies: read through the dispatcher's own data root" "$( rigHolds one )" "1 1 1 1 1"
 rigAssert "each is noted with its file and the rows that file has" "$( rigSaid )" "$( rigNotes "$rigOne" $rigNames )"
 rigAssert "the names row is the member's basic.md, as the names registry writes it" "$( LC_ALL=C grep '^keeper-one ' "$( rigFile team-members-names )" )" "keeper-one 🔧 Rig onekeeper aliasone"
-rigAssert "three of the registries are, byte for byte, what the registry's own rows function prints" "$( rigSame AgentsToolsRegistryTeamMembersRows team-members ) $( rigSame AgentsToolsRegistrySpawnedSessionsRows spawned-sessions ) $( rigSame AgentsToolsRegistryPendingRepliesRows pending-replies )" "same same same"
-rigAssert "control: the rows this check asked for are rows, and those of another store differ" "$( rigRowsOf AgentsToolsRegistryPendingRepliesRows "$rigTmp/want.rows" ; rigLines "$rigTmp/want.rows" ) $( rigSame AgentsToolsRegistrySpawnedSessionsRows pending-replies )" "2 differs"
+rigAssert "three of the registries are, byte for byte, what the registry's own rows function prints" "$( rigSame AgentsToolsRegistryTeamMembers team-members ) $( rigSame AgentsToolsRegistrySpawnedSessions spawned-sessions ) $( rigSame AgentsToolsRegistryPendingRepliesRows pending-replies )" "same same same"
+rigAssert "control: the rows this check asked for are rows, and those of another store differ" "$( rigRowsOf AgentsToolsRegistryPendingRepliesRows "$rigTmp/want.rows" ; rigLines "$rigTmp/want.rows" ) $( rigSame AgentsToolsRegistrySpawnedSessions pending-replies )" "2 differs"
 rigRound two
 rigAssert "control: a second round of records, and the registries, now with rows, are behind again" "$( rigHolds two ) $( rigSizes )" "0 0 0 0 0 1 1 1 2"
 rigRun "$rigEarlier" ; rigRc=$?
@@ -266,7 +266,7 @@ rigAssert "in this order: the places, the console command, the install's first p
 ## The syntax lines the help include prints (sh-lib/help/, in this glob since the folder move) are no caller.
 rigAssert "no caller inside the package names a list where it means the build: no call of either name is followed by two names" \
 	"$( LC_ALL=C grep -h -v -e '^[[:space:]]*#' -e '^echo "📘 syntax: ' "$rigHere"/*/*.include "$rigHere"/*/*.sh "$rigPackage"/sh-scripts/*.sh "$rigBuilders"/*.sh | grep -c -E -- 'DistroAgentsTools(\.fn\.sh)? --make-(harness|agents)-indices[[:space:]]+[^|&;[:space:]]+[[:space:]]+[^|&;[:space:]]' || : )" "0"
-rigAssert "the install step that makes the roots asks for the one index that holds them, by its one name: in the copilot access step of the install include, once, after it has made a root" "$( awk '/^\t--install-copilot-access-fragment\)/ { inArm = 1 ; } inArm { print ; } inArm && /^\t;;/ { exit ; }' "$rigHere"/*/AgentsTools.Install.include | grep -c -F -- 'DistroAgentsTools --make-harness-indices harness.roots' || : ) $( grep -c -F -- 'DistroAgentsTools --make-harness-indices harness.roots' "$rigHere"/*/AgentsTools.Install.include || : ) $( grep -c -F -- 'if [ "$createdCount" -gt 0 ] && [ "$workspace" = "$( cd "$MMDAPP" && pwd )" ] ; then' "$rigHere"/*/AgentsTools.Install.include || : )" "1 1 1"
+rigAssert "the install step that makes the roots asks for the one index that holds them, by its one name: in the copilot access step of the install include, once, after it has made a root" "$( awk '/^\t--install-copilot-access-fragment\)/ { inArm = 1 ; } inArm { print ; } inArm && /^\t;;/ { exit ; }' "$rigHere"/*/AgentsTools.Install.decl.include | grep -c -F -- 'DistroAgentsTools --make-harness-indices harness.roots' || : ) $( grep -c -F -- 'DistroAgentsTools --make-harness-indices harness.roots' "$rigHere"/*/AgentsTools.Install.decl.include || : ) $( grep -c -F -- 'if [ "$createdCount" -gt 0 ] && [ "$workspace" = "$( cd "$MMDAPP" && pwd )" ] ; then' "$rigHere"/*/AgentsTools.Install.decl.include || : )" "1 1 1"
 rigAssert "control: the same reader does find a call that names a list, and takes one name for no list" "$( printf '\t\tDistroAgentsTools --make-harness-indices grants members || x\nDistroAgentsTools.fn.sh --make-agents-indices team-members\n\t\tDistroAgentsTools --make-harness-indices harness.roots || x\n\t\tDistroAgentsTools --make-harness-indices || x\n' | grep -c -E -- 'DistroAgentsTools(\.fn\.sh)? --make-(harness|agents)-indices[[:space:]]+[^|&;[:space:]]+[[:space:]]+[^|&;[:space:]]' || : )" "1"
 rigAssert "the source-prepare build has one builder that makes the indices: its call is the bare script name and the operation, with no name" \
 	"$( ls "$rigBuilders" | LC_ALL=C tr '\n' ' ' )$( grep -c -x -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigBuilders/1201-agents-indices.sh" || : ) $( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigBuilders"/*.sh | grep -c -F -- 'DistroAgentsTools' || : )" "1201-agents-indices.sh 1202-harness-indices.sh 1 1"
@@ -374,7 +374,7 @@ while [ "$rigNo" -lt 150 ] ; do
 	rigSpawn "s-many-$rigNo" "spawn-many-$rigNo"
 	rigAsk "ask-many-$rigNo"
 done
-rigRowsOf AgentsToolsRegistrySpawnedSessionsRows "$rigTmp/want.spawned" ; rigRowsOf AgentsToolsRegistryPendingRepliesRows "$rigTmp/want.pending"
+rigRowsOf AgentsToolsRegistrySpawnedSessions "$rigTmp/want.spawned" ; rigRowsOf AgentsToolsRegistryPendingRepliesRows "$rigTmp/want.pending"
 rigAtOnceFailed=0 ; rigAtOnceBroken=0 ; rigAtOnceRound=0
 while [ "$rigAtOnceRound" -lt 3 ] ; do
 	rigAtOnceRound=$(( rigAtOnceRound + 1 ))
@@ -384,7 +384,7 @@ while [ "$rigAtOnceRound" -lt 3 ] ; do
 	rigAtOncePids="$rigAtOncePids $!"
 	for rigAtOnceNo in 1 2 ; do
 		( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" \
-			bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RegistrySpawnedSessions.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RegistryTeamMembers.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RegistryMemberNames.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RegistryPendingReplies.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RegistryPendingRepliesRows.include && AgentsToolsRegistrySpawnedSessionsRebuild && AgentsToolsRegistryPendingRepliesRebuild && AgentsToolsRegistrySpawnedSessionsRebuild && AgentsToolsRegistryPendingRepliesRebuild' ) \
+			bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RegistrySpawnedSessions.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RegistryTeamMembers.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RegistryMemberNames.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RegistryPendingReplies.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RegistryPendingRepliesRows.decl.include && AgentsToolsRegistrySpawnedSessionsRebuild && AgentsToolsRegistryPendingRepliesRebuild && AgentsToolsRegistrySpawnedSessionsRebuild && AgentsToolsRegistryPendingRepliesRebuild' ) \
 			> "$rigTmp/at-once.$rigAtOnceRound.$rigAtOnceNo.out" 2> "$rigTmp/at-once.$rigAtOnceRound.$rigAtOnceNo.err" < /dev/null &
 		rigAtOncePids="$rigAtOncePids $!"
 	done
@@ -405,7 +405,7 @@ rigWriter="$rigTmp/writer" ; mkdir -p "$rigWriter/ws/.local/agents"
 rigWriterFile="$rigWriter/ws/.local/agents/probe.registry"
 (
 	MMDAPP="$rigWriter/ws" ; export MMDAPP
-	. "$rigHere"/*/AgentsTools.Registries.include ; . "$rigHere"/*/AgentsTools.RegistryTeamMembers.include ; . "$rigHere"/*/AgentsTools.RegistryMemberNames.include ; . "$rigHere"/*/AgentsTools.RegistrySpawnedSessions.include ; . "$rigHere"/*/AgentsTools.RegistryPendingReplies.include ; . "$rigHere"/*/AgentsTools.RegistryPendingRepliesRows.include
+	. "$rigHere"/*/AgentsTools.Registries.decl.include ; . "$rigHere"/*/AgentsTools.RegistryTeamMembers.decl.include ; . "$rigHere"/*/AgentsTools.RegistryMemberNames.decl.include ; . "$rigHere"/*/AgentsTools.RegistrySpawnedSessions.decl.include ; . "$rigHere"/*/AgentsTools.RegistryPendingReplies.decl.include ; . "$rigHere"/*/AgentsTools.RegistryPendingRepliesRows.decl.include
 	rigWait(){ ## file -- until it is there, for half a minute at most
 		local waitNo=0
 		while [ ! -e "$1" ] && [ "$waitNo" -lt 150 ] ; do waitNo=$(( waitNo + 1 )) ; sleep 0.2 ; done
@@ -413,9 +413,9 @@ rigWriterFile="$rigWriter/ws/.local/agents/probe.registry"
 	}
 	rigRowsSlowShort(){ : > "$rigWriter/slow.started" ; rigWait "$rigWriter/fast.done" ; awk 'BEGIN { for ( rowAt = 1 ; rowAt <= 3 ; rowAt++ ) { print "short-row-" rowAt " a b c d e f" ; } ; }' ; }
 	rigRowsFastLong(){ awk 'BEGIN { for ( rowAt = 1 ; rowAt <= 2000 ; rowAt++ ) { print "long-row-" rowAt " a b c d e f" ; } ; }' ; }
-	( printf '%s\n' "$$" > "$rigWriter/slow.shell" ; AgentsToolsRegistryWrite probe rigRowsSlowShort 2> "$rigWriter/slow.err" ; printf '%s\n' "$?" > "$rigWriter/slow.rc" ) &
+	( printf '%s\n' "$$" > "$rigWriter/slow.shell" ; AgentsToolsRegistries probe rigRowsSlowShort 2> "$rigWriter/slow.err" ; printf '%s\n' "$?" > "$rigWriter/slow.rc" ) &
 	rigWait "$rigWriter/slow.started"
-	( printf '%s\n' "$$" > "$rigWriter/fast.shell" ; AgentsToolsRegistryWrite probe rigRowsFastLong 2> "$rigWriter/fast.err" ; printf '%s\n' "$?" > "$rigWriter/fast.rc" ) &
+	( printf '%s\n' "$$" > "$rigWriter/fast.shell" ; AgentsToolsRegistries probe rigRowsFastLong 2> "$rigWriter/fast.err" ; printf '%s\n' "$?" > "$rigWriter/fast.rc" ) &
 	wait "$!"
 	cp "$rigWriterFile" "$rigWriter/after-fast.copy" 2> /dev/null
 	: > "$rigWriter/fast.done"
@@ -429,7 +429,7 @@ rigWriterBody(){ ## include file, function -- that function's lines
 	awk -v headText="$2(){" 'index( $0, headText ) == 1 { inBody = 1 ; } inBody { print ; } inBody && /^}/ { exit ; }' "$( ls -d "$rigHere"/*/"$1" "$rigHere"/../../myx.distro-.local/sh-lib/*/"$1" 2> /dev/null | sed -n 1p )"
 }
 rigWriterBad=""
-for rigWriterAt in "AgentsTools.Registries.include AgentsToolsRegistryWrite" "AgentsTools.TeamRegistry.include AgentsToolsTeamMemberIndexWrite" "AgentsTools.Grants.include AgentsToolsGrantsIndexWrite" "AgentsTools.Grants.include AgentsToolsGrantsSessionEnsure" "AgentsHarnessHooksLoad.include AgentsHarnessHooksIndexWrite" "AgentsHarnessMcpConfig.include AgentsHarnessMcpIndexWrite" ; do
+for rigWriterAt in "AgentsTools.Registries.decl.include AgentsToolsRegistries" "AgentsTools.TeamRegistry.decl.include AgentsToolsTeamRegistryIndexWrite" "AgentsTools.Grants.decl.include AgentsToolsGrantsIndexWrite" "AgentsTools.Grants.decl.include AgentsToolsGrantsSessionEnsure" "AgentsHarnessHooksLoad.decl.include AgentsHarnessHooksLoadIndexWrite" "AgentsHarnessMcpConfig.decl.include AgentsHarnessMcpConfigIndexWrite" ; do
 	rigWriterText="$( rigWriterBody ${rigWriterAt% *} ${rigWriterAt#* } )"
 	[ "$( printf '%s\n' "$rigWriterText" | grep -c -F -- 'mktemp "' || : ) $( printf '%s\n' "$rigWriterText" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -F -- '$$' || : )" = "1 0" ] || rigWriterBad="$rigWriterBad [$rigWriterAt]"
 done
@@ -440,18 +440,18 @@ rigAssert "control: a writer that does hold a lock is found by the same reader, 
 
 echo "-- 9. one list of what to build --"
 rigAssert "the registries are one list, a name a line, in the order they are built" \
-	"$( rigWriterBody AgentsTools.Registries.include AgentsToolsRegistryList | LC_ALL=C grep -E -- '^([[:space:]]*printf .* ")?[a-z-]+"?$' | sed -e 's/^.* "//' -e 's/"$//' | LC_ALL=C tr '\n' ' ' )" \
+	"$( rigWriterBody AgentsTools.Registries.decl.include AgentsToolsRegistriesList | LC_ALL=C grep -E -- '^([[:space:]]*printf .* ")?[a-z-]+"?$' | sed -e 's/^.* "//' -e 's/"$//' | LC_ALL=C tr '\n' ' ' )" \
 	"team-members team-members-names spawned-sessions pending-replies "
 rigAssert "each is rebuilt by its owner's hook, declared in the package's hook registry with the rebuild function of its name" \
 	"$( awk '$1 ~ /^registry-/ { sub( /^registry-/, "", $1 ) ; printf "%s %s ", $1, $2 ; }' "$rigHere/hooks.registry" )" \
 	"team-members AgentsToolsRegistryTeamMembersRebuild team-members-names AgentsToolsRegistryTeamMembersNamesRebuild spawned-sessions AgentsToolsRegistrySpawnedSessionsRebuild pending-replies AgentsToolsRegistryPendingRepliesRebuild "
 rigAssert "the include has one writer call a registry, four in all, each from the rebuild function of that registry" \
-	"$( LC_ALL=C grep -c -E -- '^[[:space:]]+AgentsToolsRegistryWrite [a-z-]+ AgentsToolsRegistry[A-Za-z]+Rows$' "$rigRegInclude" || : ) $( grep -c -F -- 'AgentsToolsRegistryWrite ' "$rigRegInclude" || : ) $( grep -c -E -- '^AgentsToolsRegistry(TeamMembers|TeamMembersNames|SpawnedSessions|PendingReplies)Rebuild\(\)\{$' "$rigRegInclude" || : )" "4 4 4"
+	"$( LC_ALL=C grep -c -E -- '^[[:space:]]+AgentsToolsRegistries [a-z-]+ AgentsToolsRegistry[A-Za-z]+Rows$' "$rigRegInclude" || : ) $( grep -c -F -- 'AgentsToolsRegistries ' "$rigRegInclude" || : ) $( grep -c -E -- '^AgentsToolsRegistry(TeamMembers|TeamMembersNames|SpawnedSessions|PendingReplies)Rebuild\(\)\{$' "$rigRegInclude" || : )" "4 4 4"
 rigAssert "both names of the operation are one arm of the make include, and no registry's name stands in that file outside the two calls of the integrations run" \
 	"$( grep -c -E -- '^[[:space:]]--make-agents-indices\|--make-harness-indices\)$' "$rigMakeInclude" || : ) $( grep -c -E -- '^[[:space:]]--make-(agents|harness)-indices\)$' "$rigMakeInclude" || : ) $( LC_ALL=C grep -v -F -- "DistroAgentsTools $rigOne " "$rigMakeInclude" | grep -c -E -- 'team-members|spawned-sessions|pending-replies' || : )" "1 0 0"
 
 echo "-- 10. the help pair --"
-rigHelpInclude="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.include )"
+rigHelpInclude="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.exec.include )"
 rigHelpMd="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.help.md )"
 rigEntry(){ ## operation -- its entry in the help.md, from under its heading to the next operation's
 	awk -v headText="$( printf '\t\t%s [<name>...]' "$1" )" '$0 == headText { inEntry = 1 ; next ; } inEntry && /^\t\t--/ { exit ; } inEntry { print ; }' "$rigHelpMd"

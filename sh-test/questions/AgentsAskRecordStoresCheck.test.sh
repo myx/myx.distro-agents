@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of where an ask's record is found, and of who is told when an authority ask is answered:
-## every Wait reader of an `ask:` source resolves its record in each store a record lives in (AgentsWaitAskRecordInto): the live
+## every Wait reader of an `ask:` source resolves its record in each store a record lives in (AgentsToolsMemberWaitCore): the live
 ## pending store, its closed one, and the questions store an authority ask is kept in (a contact's tier); an id in none
 ## resolves to a path that is no file. The ask probe reads a closed record of the questions store as closed, never as an
 ## unreadable source. The run that asked is told the answer in its own session chat (AgentsToolsAuthorityRequesterTell):
@@ -8,9 +8,9 @@
 ## nothing and fails nothing. Offline: a temp workspace holding records and one session folder only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigCore="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
-rigAskLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitAsk.include"
-rigAuthority="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
+rigCore="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
+rigAskLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitAsk.decl.include"
+rigAuthority="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -55,14 +55,14 @@ rigCall(){ ## shell text, run with the libraries loaded
 }
 
 echo "-- an ask's record is found in every store a record lives in --"
-rigAssert "the live pending store"        "$( rigCall 'AgentsWaitAskRecordInto rigPath ask-live ; printf %s "$rigPath"' )"      "$rigWs/.local/agents/pending/ask-live.md"
-rigAssert "its closed store"              "$( rigCall 'AgentsWaitAskRecordInto rigPath ask-closed ; printf %s "$rigPath"' )"    "$rigWs/.local/agents/pending/closed/ask-closed.md"
-rigAssert "the questions store"           "$( rigCall 'AgentsWaitAskRecordInto rigPath ask-authority ; printf %s "$rigPath"' )" "$rigWs/.local/questions/ask-authority.md"
-rigAssert "an id in none: a path that is no file" "$( rigCall 'AgentsWaitAskRecordInto rigPath ask-none ; [ -f "$rigPath" ] && printf file || printf no-file' )" "no-file"
+rigAssert "the live pending store"        "$( rigCall 'AgentsToolsMemberWaitCore rigPath ask-live ; printf %s "$rigPath"' )"      "$rigWs/.local/agents/pending/ask-live.md"
+rigAssert "its closed store"              "$( rigCall 'AgentsToolsMemberWaitCore rigPath ask-closed ; printf %s "$rigPath"' )"    "$rigWs/.local/agents/pending/closed/ask-closed.md"
+rigAssert "the questions store"           "$( rigCall 'AgentsToolsMemberWaitCore rigPath ask-authority ; printf %s "$rigPath"' )" "$rigWs/.local/questions/ask-authority.md"
+rigAssert "an id in none: a path that is no file" "$( rigCall 'AgentsToolsMemberWaitCore rigPath ask-none ; [ -f "$rigPath" ] && printf file || printf no-file' )" "no-file"
 
 echo "-- the ask probe reads a closed authority ask as closed, never as unreadable --"
 rigAssert "rc 0, and the closed line" \
-	"$( rigCall 'AgentsWaitProbeAsk magic-coordinator ask-authority "" "$MMDAPP/probe.out" ; printf "%s:" "$?" ; LC_ALL=C grep -c -x "# pending reply ask-authority is closed: reply-received" "$MMDAPP/probe.out"' )" "0:1"
+	"$( rigCall 'AgentsToolsMemberWaitAsk magic-coordinator ask-authority "" "$MMDAPP/probe.out" ; printf "%s:" "$?" ; LC_ALL=C grep -c -x "# pending reply ask-authority is closed: reply-received" "$MMDAPP/probe.out"' )" "0:1"
 
 echo "-- the run that asked is told, in its own session chat --"
 rigCall 'AgentsToolsAuthorityRequesterTell "$MMDAPP/.local/questions/ask-authority.md" tier-admin human-owner 0'

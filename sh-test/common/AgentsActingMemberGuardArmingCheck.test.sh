@@ -56,16 +56,16 @@ rigShape(){ ## name, the file's lines on stdin -> "<calls> <arms> <defs> <commen
 	rigClassify < "$rigTmp/shape-$1.include"
 }
 printf '%s\n' \
-	'type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "/x/sh-lib/member/AgentsTools.ActingMember.include"' \
+	'type AgentsToolsActingMember > /dev/null 2>&1 || . "/x/sh-lib/member/AgentsTools.ActingMember.decl.include"' \
 	'AgentsToolsActingMemberCheck "$who" op || return 1' | rigShape armed > "$rigTmp/self-armed"
 printf '%s\n' \
 	'## a session names only itself (AgentsToolsActingMemberCheck); tooling calls the' \
 	'doSomething' | rigShape comment > "$rigTmp/self-comment"
 printf '%s\n' \
-	'type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "/x/sh-lib/member/AgentsTools.ActingMember.include"' \
+	'type AgentsToolsActingMember > /dev/null 2>&1 || . "/x/sh-lib/member/AgentsTools.ActingMember.decl.include"' \
 	'doSomething' | rigShape arming > "$rigTmp/self-arming"
 printf '%s\n' \
-	'type AgentsToolsActingMemberCheck > /dev/null 2>&1 || . "/x/sh-lib/member/AgentsTools.ActingMember.include"' \
+	'type AgentsToolsActingMember > /dev/null 2>&1 || . "/x/sh-lib/member/AgentsTools.ActingMember.decl.include"' \
 	'AgentsToolsActingMemberCheck "$a" one || return 1' \
 	'AgentsToolsActingMemberCheck "$b" two || return 1' | rigShape twoone > "$rigTmp/self-twoone"
 printf '%s\n' \
@@ -153,10 +153,10 @@ echo "-- 3. the definition: one, in its own file, sourcing nothing --"
 rigDefiner="$( awk '$3 > 0 { print $6 ; }' "$rigTmp/per-file.txt" )"
 ## The item's own two targets, named, so a green says the fault's own arms are armed and not merely that
 ## every file happens to hold an arming line somewhere.
-for rigTarget in sh-lib/trello/AgentsTools.MemberCommsTrello.include sh-lib/wait/AgentsTools.MemberWait.include ; do
+for rigTarget in sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include sh-lib/wait/AgentsTools.MemberWait.decl.include ; do
 	rigAssert "the target ${rigTarget##*/} is armed now"   "$( awk -v f="$rigTarget" '$6 == f { print ( $1 <= $2 ? "armed" : "short" ) ; }' "$rigTmp/per-file.txt" )" armed
 done
-rigAssert "the file that defines the guard"            "$rigDefiner" "sh-lib/member/AgentsTools.ActingMember.include"
+rigAssert "the file that defines the guard"            "$rigDefiner" "sh-lib/member/AgentsTools.ActingMember.decl.include"
 rigAssert "it calls the guard itself nowhere"          "$( awk '$3 > 0 { print $1 ; }' "$rigTmp/per-file.txt" )" 0
 
 echo

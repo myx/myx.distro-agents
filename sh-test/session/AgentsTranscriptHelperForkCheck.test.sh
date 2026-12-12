@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check of the transcript's helpers on the call path (code-craft: no subshell per call; the `...Into` form with printf -v).
-## AgentsTools.SessionTranscript.include run in a rig session under xtrace, where a helper run inside a command substitution shows as a
+## AgentsTools.SessionTranscript.decl.include run in a rig session under xtrace, where a helper run inside a command substitution shows as a
 ## trace line one level deeper than its caller, naming the helper:
-##   1. a hundred tool calls (AgentsTranscriptToolStart, AgentsTranscriptToolDone) run no helper -- the session key, the base tool, the
+##   1. a hundred tool calls (AgentsToolsSessionTranscriptToolStart, AgentsToolsSessionTranscriptToolDone) run no helper -- the session key, the base tool, the
 ##      outcome, the session folder, the transcript and its part -- inside a subshell
 ##   2. and their hundred tool lines are still in the session's transcript, each with its outcome
 ##   3. control: the printing forms still print what the other callers read
@@ -28,12 +28,12 @@ mkdir -p "$rigDir" "${rigLog%/*}" || exit 1
 rigShell(){ ## script: run with the include loaded, as the rig session, its trace on the trace file
 	env -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigTmp/ws" harnessSessionId="$rigSession" MDAT_TRANSCRIPT_COMMIT_SECONDS=999999 \
 		rigPkg="$rigPkg" PS4='+:${FUNCNAME[0]:-main}: ' bash -c '
-		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.include" || exit 1
+		. "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" || exit 1
 		'"$1"
 }
 
 echo "-- 1. a hundred tool calls run no helper in a subshell --"
-rigShell 'set -x ; i=0 ; while [ $i -lt 100 ] ; do AgentsTranscriptToolStart Read ; AgentsTranscriptToolDone Read "{}" "ok $i" mcp ; i=$(( i + 1 )) ; done' 2> "$rigTmp/trace" > /dev/null
+rigShell 'set -x ; i=0 ; while [ $i -lt 100 ] ; do AgentsToolsSessionTranscriptToolStart Read ; AgentsToolsSessionTranscriptToolDone Read "{}" "ok $i" mcp ; i=$(( i + 1 )) ; done' 2> "$rigTmp/trace" > /dev/null
 rigAssert "helper calls inside a subshell, in a hundred calls" \
 	"$( grep -cE '^\+\+[+]*:[^:]*: AgentsTranscript(SessionKey|BaseTool|OutcomeOf|SessionDir|Base|Path)( |$)' "$rigTmp/trace" )" 0
 
@@ -43,11 +43,11 @@ rigAssert "each with its outcome" "$( grep -c ' TOOL Read.* -> ok' "$rigLog" )" 
 
 echo "-- 3. control: the printing forms --"
 rigAssert "the session key prints" "$( rigShell 'AgentsTranscriptSessionKey' 2> /dev/null )" "$rigSession"
-rigAssert "the base tool prints" "$( rigShell 'AgentsTranscriptBaseTool mcp__myx_distro__Read' 2> /dev/null )" Read
-rigAssert "the outcome prints" "$( rigShell 'AgentsTranscriptOutcomeOf "ERROR: REFUSAL-ID: x"' 2> /dev/null )" refused
-rigAssert "the session folder prints" "$( rigShell 'AgentsTranscriptSessionDir "$harnessSessionId"' 2> /dev/null )" "$rigDir"
-rigAssert "the transcript prints" "$( rigShell 'AgentsTranscriptPath "$harnessSessionId"' 2> /dev/null )" "$rigLog"
-rigAssert "a session id with a slash is refused" "$( rigShell 'AgentsTranscriptSessionDir "a/b" ; echo "rc=$?"' 2> /dev/null )" "rc=1"
+rigAssert "the base tool prints" "$( rigShell 'AgentsToolsSessionTranscriptBaseTool mcp__myx_distro__Read' 2> /dev/null )" Read
+rigAssert "the outcome prints" "$( rigShell 'AgentsToolsSessionTranscriptOutcomeOf "ERROR: REFUSAL-ID: x"' 2> /dev/null )" refused
+rigAssert "the session folder prints" "$( rigShell 'AgentsToolsSessionTranscriptSessionDir "$harnessSessionId"' 2> /dev/null )" "$rigDir"
+rigAssert "the transcript prints" "$( rigShell 'AgentsToolsSessionTranscriptPath "$harnessSessionId"' 2> /dev/null )" "$rigLog"
+rigAssert "a session id with a slash is refused" "$( rigShell 'AgentsToolsSessionTranscriptSessionDir "a/b" ; echo "rc=$?"' 2> /dev/null )" "rc=1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ TRANSCRIPT HELPER FORK CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

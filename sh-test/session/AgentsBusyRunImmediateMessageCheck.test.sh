@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on S13.11 of `20261102-refactorings.epic.md`: "A run busy in tool calls, such as a test poll, learns of an
 ## immediate message for it at its next tool result, not only at its next Wait." Run rather than read, through
-## `AgentsToolsTaskCall` (sh-lib/session/AgentsTools.ToolTask.include) on a rig session of its own. Held:
+## `AgentsToolsToolTaskCall` (sh-lib/session/AgentsTools.ToolTask.decl.include) on a rig session of its own. Held:
 ##   1. a run that founds its session learns of a message posted to that session's thread while it is inside one long call:
 ##      the call returns early and says why, the thread being the executor's own floor whatever the message is addressed to
 ##   2. the control a participant gives: the same message, in a session the run only takes part in, does not return its call
@@ -17,8 +17,8 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPkg/sh-lib/session/AgentsTools.ToolTask.include"
-rigChatInclude="$rigPkg/sh-lib/session/AgentsTools.SessionChat.include"
+rigInclude="$rigPkg/sh-lib/session/AgentsTools.ToolTask.decl.include"
+rigChatInclude="$rigPkg/sh-lib/session/AgentsTools.SessionChat.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -79,7 +79,7 @@ rigCall(){ ## label, background, timeout, action, session, run id, member, body
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SESSION_ID="$5" MDAT_SPAWN_SESSION_ID="$6" MDAT_SPAWN_AGENT="$7" MDAT_TOOL_TASK_POLL=1 MDAT_TOOL_TASK_SECONDS=60 \
 		MDAT_TOOL_TASK_CEILING=90 MDAT_COMMS_READER=off \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" ; rigBody(){ eval "$1" ; } ; AgentsToolsTaskCall "$1" "$2" "$3" "$4" rigBody "$5" ; printf "%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskHandle" "$agentsTaskOut"' \
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" ; rigBody(){ eval "$1" ; } ; AgentsToolsToolTaskCall "$1" "$2" "$3" "$4" rigBody "$5" ; printf "%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskHandle" "$agentsTaskOut"' \
 		rig "$1" "$2" "$3" "$4" "$8" 2>&1
 }
 rigHead(){ printf '%s\n' "$1" | sed -n 1p ; }

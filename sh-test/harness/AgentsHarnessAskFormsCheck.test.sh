@@ -71,7 +71,7 @@ rigRecordCount(){
 	printf '%s' "$recordCount"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v wantKey="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskResolvecordField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
 }
 rigRefusal(){ ## output file -> the refusal id it printed
 	LC_ALL=C sed -n '/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/{s//\1/p;q;}' "$1"
@@ -477,7 +477,7 @@ rigWaitId(){ ## -> the pending id the last call left to wait on
 	sed -n '/^WAIT-ID: ask:/{s///p;q;}' "$rigScenarioDir/out"
 }
 rigFieldOf(){ ## pending id, field
-	LC_ALL=C awk -v wantKey="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" \
+	LC_ALL=C awk -v wantKey="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskResolvecordField.awk" \
 		"$( [ -f "$rigScenarioDir/ws/.local/agents/pending/$1.md" ] && printf '%s' "$rigScenarioDir/ws/.local/agents/pending/$1.md" || printf '%s' "$rigScenarioDir/ws/.local/agents/pending/closed/$1.md" )" 2>/dev/null || printf 'no-record'
 }
 ## The shared thread with both questions and the update, then the person's replies, each "<ts suffix>|<text>".
@@ -942,7 +942,7 @@ rigTrackStart(){ ## scenario name
 }
 ## A session started under the rule: its start post recorded the thread, and switched its feed on.
 rigTrackStart track-after-start
-( . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.EventTrackThread.include ; AgentsToolsEventTrackThreadRecord rigRecorded "rig-forms-$rigScenarioName" "$rigScenarioDir/ws" CRIGTRACK:1700000001.000050 ; AgentsToolsEventTrackFeedSwitchOn "rig-forms-$rigScenarioName" "$rigScenarioDir/ws" )
+( . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.EventTrackThread.decl.include ; AgentsToolsEventTrackThreadRecord rigRecorded "rig-forms-$rigScenarioName" "$rigScenarioDir/ws" CRIGTRACK:1700000001.000050 ; AgentsToolsEventTrackFeedSwitchOn "rig-forms-$rigScenarioName" "$rigScenarioDir/ws" )
 rigCall 60 Write "{\"path\":\"/dev/null/rig-forms/track-after-start\",\"content\":\"x\"}"
 rigAssert "a refusal after a start post is a reply in the start post's thread" "$( rigHolds "$rigScenarioDir/post.1" '"thread_ts":"1700000001.000050"' )" yes
 rigThread 000201 "$( rigReactions "$rigBoth" one )" ""
@@ -950,7 +950,7 @@ rigCall 60 RequestPermission "{$rigAsk,\"question\":\"May the rig write this fil
 rigAssert "the grant lands in that same thread"        "$( rigHolds "$( rigPostWith '✅ permission granted' )" '"thread_ts":"1700000001.000050"' )" yes
 rigAssert "the record still names that one thread"     "$( < "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/event-track.thread" )" "CRIGTRACK:1700000001.000050"
 rigFeedSwitch(){ ## -> on|off, as every writer of the feed asks
-	( . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.EventTrackThread.include ; AgentsEventTrackFeedOn "rig-forms-$rigScenarioName" "$rigScenarioDir/ws" && printf on || printf off )
+	( . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.EventTrackThread.decl.include ; AgentsEventTrackFeedOn "rig-forms-$rigScenarioName" "$rigScenarioDir/ws" && printf on || printf off )
 }
 rigAssert "its feed is on by its own marker, and nothing writes the old file" "$( rigFeedSwitch ):$( [ -e "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/event-track" ] && printf old-file || printf none )" "on:none"
 ## A session running since before the rule: one file was both its thread and its feed switch.
@@ -963,13 +963,13 @@ rigAssert "nothing it holds is rewritten: its file stays, and no record is writt
 rigAssert "and its feed is still on, by the file that switched it then" "$( rigFeedSwitch )" on
 ## The same, where a refusal had already opened a second thread beside it: the start post's wins.
 rigTrackStart track-two-before
-( . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.EventTrackThread.include ; AgentsToolsEventTrackThreadRecord rigRecorded "rig-forms-$rigScenarioName" "$rigScenarioDir/ws" CRIGTRACK:1700000001.000070 )
+( . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.EventTrackThread.decl.include ; AgentsToolsEventTrackThreadRecord rigRecorded "rig-forms-$rigScenarioName" "$rigScenarioDir/ws" CRIGTRACK:1700000001.000070 )
 printf 'CRIGTRACK:1700000001.000060\n' > "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/event-track"
 rigCall 60 Write "{\"path\":\"/dev/null/rig-forms/track-two-before\",\"content\":\"x\"}"
 rigAssert "two threads from before the rule: the start post's is the session's, and neither file is rewritten" "$( rigHolds "$rigScenarioDir/post.1" '"thread_ts":"1700000001.000060"' ):$( < "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/event-track" ):$( < "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/event-track.thread" )" "yes:CRIGTRACK:1700000001.000060:CRIGTRACK:1700000001.000070"
 ## The first record stands, whoever asks to record a second one: no path opens a second thread.
 rigAssert "a thread recorded for a session that has one changes nothing, and the one it has is given back" \
-	"$( . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.EventTrackThread.include ; AgentsToolsEventTrackThreadRecord rigRecorded "rig-forms-$rigScenarioName" "$rigScenarioDir/ws" 'CRIGTRACK:1700000001.000999' ; printf '%s' "$rigRecorded" ):$( < "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/event-track.thread" )" \
+	"$( . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.EventTrackThread.decl.include ; AgentsToolsEventTrackThreadRecord rigRecorded "rig-forms-$rigScenarioName" "$rigScenarioDir/ws" 'CRIGTRACK:1700000001.000999' ; printf '%s' "$rigRecorded" ):$( < "$rigScenarioDir/ws/.local/agents/sessions/rig-forms-$rigScenarioName/event-track.thread" )" \
 	"CRIGTRACK:1700000001.000060:CRIGTRACK:1700000001.000070"
 ## A session spawned before the rule with no feed has its thread in its spawn record alone, and its refusal goes there.
 rigTrackStart track-from-spawn-record

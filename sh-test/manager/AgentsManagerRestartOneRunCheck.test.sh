@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the restart's one-live-run guard (sh-lib/manager/AgentsTools.OpManagerSessionRestart.include): a restart
+## Behavioural check on the restart's one-live-run guard (sh-lib/manager/AgentsTools.OpManagerSessionRestart.exec.include): a restart
 ## over a session that already has another live run refuses and names it, because a second worker on one session writes the same
 ## context. Held, run rather than read:
 ##   1. A LIVE PEER REFUSES THE RESTART: the row says live, names the peer, and no new record is written.

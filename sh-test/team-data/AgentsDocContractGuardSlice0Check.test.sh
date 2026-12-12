@@ -16,7 +16,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigRegistry="$rigHere/team-data/AgentsDocContract.registry"
-rigGuard="$rigHere/team-data/AgentsTools.DocGuard.include"
+rigGuard="$rigHere/team-data/AgentsTools.DocGuard.decl.include"
 rigHook="$rigHere/client-hooks/document-contract-guard.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -52,7 +52,7 @@ rigAssert "its header names the four columns" "$( grep -c '^#   kind' "$rigRegis
 echo "-- 2. the decision function allows an unregistered path, the validator never reached --"
 rigDecision="$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigTmp" bash -c '
 	. "'"$rigGuard"'"
-	AgentsToolsDocGuardMatch "$1" ; matchRc=$?
+	AgentsToolsDocGuard "$1" ; matchRc=$?
 	AgentsToolsDocGuardDecide "$1" "text" harness ; decideRc=$?
 	printf "%s:%s" "$matchRc" "$decideRc"
 ' _ "$rigDir/a.md" )"
@@ -78,12 +78,12 @@ rigAssert "hook answers nothing (allow)" "$rigOut" ""
 
 echo "-- 6. the hook is native-only, and the harness hook list leaves it out --"
 rigAssert "policy: class native, matcher Edit|Write|MultiEdit" \
-	"$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyHookRecords' | awk -F'\t' '$5 == "document-contract-guard.sh" { print $1 ":" $2 ":" $4 ; }' )" \
+	"$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.decl.include" ; AgentsToolsClientToolPolicyHookRecords' | awk -F'\t' '$5 == "document-contract-guard.sh" { print $1 ":" $2 ":" $4 ; }' )" \
 	"PreToolUse:native:Edit|Write|MultiEdit"
 rigAssert "harness list leaves it out, no fault" "$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
-	. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; . "'"$rigHere"'/harness/AgentsHarnessHooksLoad.include"
+	. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.decl.include" ; . "'"$rigHere"'/harness/AgentsHarnessHooksLoad.decl.include"
 	harnessHooksList="" harnessHooksFault="" harnessHooksSkipped=0
-	AgentsHarnessHooksFromRecords "$( AgentsToolsClientToolPolicyHookRecords )"
+	AgentsHarnessHooksLoadFromRecords "$( AgentsToolsClientToolPolicyHookRecords )"
 	printf "%s:%s" "[$harnessHooksFault]" "$( printf "%s" "$harnessHooksList" | grep -c document-contract-guard )"
 ' )" "[]:0"
 

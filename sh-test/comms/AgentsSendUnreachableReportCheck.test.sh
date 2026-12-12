@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on sketch 5.4: the fault a run nobody can reach is, is reported by the send itself, not only by
-## the report function. `AgentsToolsCommsSlackUnreachableReport` is called on every send, and the send's own output
+## the report function. `AgentsToolsCommsSlackPresentationUnreachableReport` is called on every send, and the send's own output
 ## carries its line `SENT_MESSAGE_UNREACHABLE_MEMBERS=<member>...` when an addressee has no live run, and no such line
 ## when the addressee's run is alive. Held through the real send, with a Slack-shaped fake curl that opens no socket:
 ##   1. a send to a member with no live run posts the message, and names that member as unreachable

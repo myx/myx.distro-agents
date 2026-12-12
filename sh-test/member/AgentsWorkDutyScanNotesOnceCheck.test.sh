@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the work-duty scan printing each inbox note once (sh-lib/board/AgentsTools.BoardRoundScan.include). The scan ran the
+## Behavioural check on the work-duty scan printing each inbox note once (sh-lib/board/AgentsTools.BoardRoundScan.decl.include). The scan ran the
 ## context scan twice, once for the inbox sections and once for the board digest, and both printed the member's notes: in the live scan 29 notes
 ## were printed twice, 56 KB of 190. Held: a note in the inbox has its `## inbox/<file>` block once in the report, and the board digest still lists the board.
 ## Red before the change: the note's block is there twice.

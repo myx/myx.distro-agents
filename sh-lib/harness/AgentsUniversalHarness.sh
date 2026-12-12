@@ -10,7 +10,7 @@ set -e
 case "$BASH" in /*/bash) command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; } ;; esac
 
 ## The git guard goes on PATH before any server starts, so every child and its shells meet it.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" || exit 1
 AgentsToolsGitGuardPath "${MMDAPP:-}"
 
 ## Also the leg `universal`, run with no stub: each value is filled only where empty, so a stub wins.
@@ -66,7 +66,7 @@ if [ -t 2 ] && [ -n "${TERM-}" ] && [ "$TERM" != dumb ] ; then
 	harnessHostName="$HOSTNAME"
 fi
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDisplay.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDisplay.decl.include"
 
 ## Checked rather than trusted: a missing one otherwise fails silently and far away.
 harnessEndpoint="${HARNESS_ENDPOINT:-}"
@@ -109,7 +109,7 @@ if [ "${1:-}" = --intern-checklist-place ] ; then
 	set -- --intern-tool CheckList
 fi
 ## The Read and Skill byte caps, stated once in the include; a served one stays under the client's limit.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadCap.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadCap.exec.include"
 harnessReadCap="$agentsReadCapWire"
 harnessWebAllowDefaults="https://wikipedia.org/ https://freebsd.org/"
 if [ "${1:-}" = --intern-tool ] ; then
@@ -271,14 +271,14 @@ while [ $# -gt 0 ] ; do
 done
 
 harnessServedSkillset="${MDAT_SKILLSET_ROOT:-}"
-type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
-[ -z "${MMDAPP:-}" ] || AgentsToolsSkillsetRootInto harnessServedSkillset "$MMDAPP"
+type AgentsToolsMemberWorkspaceRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.decl.include"
+[ -z "${MMDAPP:-}" ] || AgentsToolsMemberWorkspaceRoot harnessServedSkillset "$MMDAPP"
 ## A member set up only in another workspace is found in the machine's index, and exported.
 harnessBringAgent="$harnessAgent"
 [ -n "$harnessBringAgent" ] || [ -z "$harnessToolOnly" ] || harnessBringAgent="${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-}}"
 if [ -n "$harnessBringAgent" ] && [ ! -r "$harnessServedSkillset/$harnessBringAgent/$harnessBringAgent.basic.md" ] ; then
-	type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
-	harnessBrought="$( AgentsToolsMemberSkillsetBring "$harnessBringAgent" --agent 2> /dev/null )" || :
+	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
+	harnessBrought="$( AgentsToolsMemberWorkspaceSkillsetBring "$harnessBringAgent" --agent 2> /dev/null )" || :
 	[ -z "$harnessBrought" ] || { harnessServedSkillset="${harnessBrought%%$'\t'*}" ; export MDAT_SKILLSET_ROOT="$harnessServedSkillset" ; }
 fi
 ## A served call names no --agent: resolved on every call, empty where not in the skillset.
@@ -287,7 +287,7 @@ if [ -n "$harnessToolOnly" ] && [ -z "$harnessAgent" ] ; then
 	harnessAgent="${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-}}"
 	## A native root session is named by the rule every check reads (AgentsToolsActingMember), so a refusal logged here is its own.
 	if [ -z "$harnessAgent" ] ; then
-		type AgentsToolsActingMemberInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include" || exit 1
+		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include" || exit 1
 		AgentsToolsActingMemberInto harnessAgent
 	fi
 	[ -n "$harnessAgent" ] || harnessAgent=magic-coordinator
@@ -348,7 +348,7 @@ if [ -z "$harnessToolOnly" ] ; then
 	[ -z "$harnessRestartArrival" ] || printf -v harnessPrompt '%s\n\n%s' "$harnessPrompt" "$harnessRestartArrival"
 fi
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLimits.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLimits.decl.include"
 harnessReasoningEffort=""
 harnessWindowTokens=""
 ## The preset's effort; the heavy tier is the main model at effort high unless the preset asked one.
@@ -384,7 +384,7 @@ case "$harnessMaxRestarts" in 0) harnessMaxRestarts="" ;; esac
 
 harnessContextTokens="" harnessNoneForm="" harnessLimitsSource="" harnessThresholdSource="" harnessEffortNote="" harnessThinkingOff=""
 if [ -z "$harnessToolOnly" ] ; then
-	AgentsHarnessLimitsResolve "$harnessModel" "$harnessFallbackWindow" "$harnessFallbackOutput" || exit 1
+	AgentsHarnessLimits "$harnessModel" "$harnessFallbackWindow" "$harnessFallbackOutput" || exit 1
 else
 	harnessWindowTokens="$harnessFallbackWindow" harnessOutputTokens="$harnessFallbackOutput"
 	harnessContextTokens="${MDAT_HARNESS_CONTEXT_TOKENS:-${PRESET_CONTEXT_MAX_SIZE:-$(( ${harnessWindowTokens:-400000} - ${harnessOutputTokens:-0} ))}}"
@@ -399,7 +399,7 @@ if [ -z "$harnessToolOnly" ] ; then
 	printf '%s\n' "🤖 ${harnessDim}$HARNESS_PROVIDER_NAME${harnessOff} ${harnessTool}$harnessModel${harnessOff} ${harnessDim}· $harnessTier tier, $harnessModelHow · context window ${harnessWindowTokens:-unknown}, output ${harnessOutputTokens:-unset}, restart at $harnessContextTokens tokens from $harnessThresholdSource; limits from $harnessLimitsSource · stops at ${harnessMaxRounds:-no} rounds, ${harnessMaxRestarts:-no} restarts · $harnessEffortNote${harnessOff}" >&2
 fi
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessResolveDir.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessResolveDir.decl.include"
 [ -z "$harnessAgent" ] || AgentsHarnessResolveDir "$harnessServedSkillset/$harnessAgent" harnessAgentRealDir
 
 ## The console's name for the tooling, exported so a `bash -c` child has it too.
@@ -463,8 +463,8 @@ fi
 
 ## With no root flags the set is this package's own access-root mechanism, never a rendered copy of it.
 if [ -z "$harnessFromContext" ] && [ "${#harnessAccessRoots[@]}" -eq 0 ] ; then
-	if [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" ] ; then
-		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the access-root mechanism is missing from this package: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" >&2
+	if [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include" ] ; then
+		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the access-root mechanism is missing from this package: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include" >&2
 		exit 1
 	fi
 	## The installer's index is used when it vouches for this run; else the set is computed.
@@ -478,13 +478,13 @@ if [ -z "$harnessFromContext" ] && [ "${#harnessAccessRoots[@]}" -eq 0 ] ; then
 	[ -z "$harnessGrantMember" ] || harnessWriteIndexable=1
 	## A named member's file tools are decided by its permission index, not by the roots below.
 	[ -z "$harnessGrantMember" ] || harnessGateIndexed=1
-	[ -n "$harnessGrantMember" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.include"
+	[ -n "$harnessGrantMember" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.decl.include"
 	if [ -z "$harnessGrantMember" ] && AgentsHarnessRootsIndexUse "${MMDAPP:-}" "$harnessAgent" "$harnessWriteIndexable" ; then
 		harnessRootsFromIndex=1
 		[ "$harnessWriteIndexable" != 0 ] || harnessWriteFromIndex=1
 	fi
 	## Captured on its own line, stderr too, so a failed producer refuses the run with its reason.
-	[ -n "$harnessRootsFromIndex" ] || type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
+	[ -n "$harnessRootsFromIndex" ] || type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 	if [ -n "$harnessRootsFromIndex" ] ; then
 		:
 	elif ! harnessOwnRoots="$( AgentsToolsClientAccessRoots "${MMDAPP:-}" "$harnessAgent" "$harnessGrantMember" 2>&1 )" ; then
@@ -509,7 +509,7 @@ if [ -z "$harnessFromContext" ] && [ "${#harnessAccessRoots[@]}" -eq 0 ] ; then
 	fi
 	## Writes are the write reference roots plus declared Edit grants, never the read set.
 	if [ "${#harnessWriteAccessRoots[@]}" -eq 0 ] || [ -n "$harnessWriteFromIndex" ] ; then
-		[ -n "$harnessWriteFromIndex" ] || type AgentsToolsClientAccessReferenceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
+		[ -n "$harnessWriteFromIndex" ] || type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 		if [ -n "$harnessWriteFromIndex" ] ; then
 			:
 		elif ! harnessOwnRoots="$( { AgentsToolsClientAccessReferenceRoots write "${MMDAPP:-}" "$harnessAgent" && AgentsToolsClientAccessGrantRoots "$harnessGrantMember" ; } 2>&1 )" ; then
@@ -557,8 +557,8 @@ done
 fi
 fi
 if [ -z "$harnessRoots" ] ; then
-	[ -z "$harnessToolOnly" ] || printf 'ERROR: no access roots resolved, so nothing was done -- sh-lib/client/AgentsTools.ClientAccessRoots.include yielded an empty set; check MDAT_SKILLSET_ROOT, HOME and MMDAPP in the MCP server environment\n'
-	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: no access roots resolved -- refusing to run a tool-calling agent with nowhere it may touch. Pass --access-write-root for a root it may both read and write, or --access-read-root for one it may only read. With no flag at all the set comes from sh-lib/client/AgentsTools.ClientAccessRoots.include, so an empty set means that mechanism yielded nothing -- check MDAT_SKILLSET_ROOT and MMDAPP." >&2
+	[ -z "$harnessToolOnly" ] || printf 'ERROR: no access roots resolved, so nothing was done -- sh-lib/client/AgentsTools.ClientAccessRoots.decl.include yielded an empty set; check MDAT_SKILLSET_ROOT, HOME and MMDAPP in the MCP server environment\n'
+	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: no access roots resolved -- refusing to run a tool-calling agent with nowhere it may touch. Pass --access-write-root for a root it may both read and write, or --access-read-root for one it may only read. With no flag at all the set comes from sh-lib/client/AgentsTools.ClientAccessRoots.decl.include, so an empty set means that mechanism yielded nothing -- check MDAT_SKILLSET_ROOT and MMDAPP." >&2
 	exit 1
 fi
 
@@ -604,9 +604,9 @@ if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
 		AgentsHarnessResolveDir "$MDAT_SPAWN_SANDBOX_ROOT/input" harnessSandboxInReal
 		AgentsHarnessResolveDir "$MDAT_SPAWN_SANDBOX_ROOT/output" harnessSandboxOutReal
 	fi
-	type AgentsHarnessRootsWithoutInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
-	AgentsHarnessRootsWithoutInto harnessRoots "$harnessRoots" "$harnessSandboxInReal" "$harnessSandboxOutReal"
-	AgentsHarnessRootsWithoutInto harnessWriteRoots "$harnessWriteRoots" "$harnessSandboxInReal" "$harnessSandboxOutReal"
+	type AgentsHarnessAccess > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.decl.include"
+	AgentsHarnessAccess harnessRoots "$harnessRoots" "$harnessSandboxInReal" "$harnessSandboxOutReal"
+	AgentsHarnessAccess harnessWriteRoots "$harnessWriteRoots" "$harnessSandboxInReal" "$harnessSandboxOutReal"
 fi
 harnessSystemRoots="$harnessRoots" harnessSystemWriteRoots="$harnessWriteRoots"
 
@@ -635,7 +635,7 @@ esac
 
 ## A parent session reads its children's output and writes their input, by parent-spawn-id.
 if [ -n "$harnessResultsKey" ] && [ -n "${MMDAPP:-}" ] ; then
-	type AgentsToolsSpawnedChildRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
 	AgentsToolsSpawnedChildRecordsInto harnessChildRecords "$harnessResultsKey"
 	## Real directories resolve under spawned/ resolved once; only a link or a missing one is resolved alone.
 	harnessSpawnedReal=""
@@ -643,8 +643,8 @@ if [ -n "$harnessResultsKey" ] && [ -n "${MMDAPP:-}" ] ; then
 	while IFS= read -r harnessChildRecord ; do
 		[ -n "$harnessChildRecord" ] || continue
 		harnessChildRoot="${harnessChildRecord%/*}"
-		type AgentsSpawnedFolderNameInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-		if AgentsSpawnedFolderNameInto harnessChildName "$harnessChildRoot" \
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		if AgentsToolsSessionStoreSpawnedFolderNameInto harnessChildName "$harnessChildRoot" \
 			&& [ ! -L "$harnessChildRoot" ] && [ -d "$harnessChildRoot/output" ] && [ ! -L "$harnessChildRoot/output" ] && [ -d "$harnessChildRoot/input" ] && [ ! -L "$harnessChildRoot/input" ] ; then
 			[ -n "$harnessSpawnedReal" ] || AgentsHarnessResolveDir "$MMDAPP/.local/agents/spawned" harnessSpawnedReal
 			harnessRoots="${harnessRoots}$harnessSpawnedReal/$harnessChildName/output"$'\n'
@@ -698,7 +698,7 @@ harnessScratch="$( mktemp -d "$harnessScratchBase/AgentsUniversalHarness.XXXXXX"
 
 ## bash 3.2 hands this trap $?=0 on a syntax error, so 0 counts only with harnessExitClean set.
 harnessExitClean=""
-## Named for AgentsToolsTempClaim, which must not run it in a command substitution.
+## Named for AgentsToolsTempFiles, which must not run it in a command substitution.
 agentsTempProcessExit='harnessExitStatus=$? ; [ "$harnessExitStatus" != 0 ] || [ -n "$harnessExitClean" ] || harnessExitStatus=2 ; trap "" INT TERM ; AgentsHarnessRestoreTerminal || : ; AgentsHarnessReapChildren || : ; rm -rf -- "$harnessScratch" || : ; exit "$harnessExitStatus"'
 trap "$agentsTempProcessExit" EXIT
 
@@ -770,7 +770,7 @@ harnessArgParsed=0
 harnessArgPaths=()
 harnessArgEncs=()
 harnessArgFound=""
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 
 ## The value byte for byte: a command substitution would drop its trailing newlines.
 harnessArgExact=""
@@ -808,7 +808,7 @@ if [ -z "$harnessToolOnly" ] ; then
 fi
 
 ## Checked on every path, so a misnamed wire is refused on every path.
-harnessWireFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents${harnessWire}Wire.sh"
+harnessWireFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext${harnessWire}Wire.sh"
 if [ ! -f "$harnessWireFile" ] ; then
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_WIRE=$harnessWire names no adapter in this package: $harnessWireFile" >&2
 	exit 1
@@ -832,7 +832,7 @@ fi
 ## With no exchange declared the bearer is the stored credential, and no exchange code runs.
 harnessBearer="$harnessToken"
 if [ -n "$HARNESS_TOKEN_EXCHANGE" ] ; then
-	harnessExchangeFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents${HARNESS_TOKEN_EXCHANGE}Exchange.sh"
+	harnessExchangeFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext${HARNESS_TOKEN_EXCHANGE}Exchange.sh"
 	if [ ! -f "$harnessExchangeFile" ] ; then
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_TOKEN_EXCHANGE=$HARNESS_TOKEN_EXCHANGE names no adapter in this package: $harnessExchangeFile" >&2
 		exit 1
@@ -872,13 +872,13 @@ if [ ! -f "$harnessMcpFile" ] ; then
 fi
 [ -z "$harnessNeedsMcp" ] || . "$harnessMcpFile"
 ## The session transcript and token hooks; every one returns 0, and is called with || : besides.
-type AgentsTranscriptToolStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
+type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 
 ## --intern-tool ends here: below is the model path, never parsed on a served call. stdout is the result.
 if [ -n "$harnessToolOnly" ] ; then
-	type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
+	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
 	if [ -n "$harnessPlaceOnly" ] ; then
-		if AgentsHarnessCheckListPlace ; then
+		if AgentsHarnessBatch ; then
 			printf 'CHECKLIST-PLACE: %s\n' "$harnessCheckListFolder"
 		else
 			printf 'ERROR: %s\n' "$harnessCheckListWhy"
@@ -889,9 +889,9 @@ if [ -n "$harnessToolOnly" ] ; then
 	harnessToolOnlyArgs="" ; IFS= read -r -d '' harnessToolOnlyArgs || :
 	while : ; do case "$harnessToolOnlyArgs" in *$'\n') harnessToolOnlyArgs="${harnessToolOnlyArgs%$'\n'}" ;; *) break ;; esac ; done
 	[ -n "$harnessToolOnlyArgs" ] || harnessToolOnlyArgs="{}"
-	AgentsTranscriptToolStart "$harnessToolOnlyName" || :
-	type AgentsHarnessAnnounceTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.include"
-	AgentsHarnessAnnounceTool "$harnessToolOnlyName" "$harnessToolOnlyArgs"
+	AgentsToolsSessionTranscriptToolStart "$harnessToolOnlyName" || :
+	type AgentsHarnessAnnounce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.decl.include"
+	AgentsHarnessAnnounce "$harnessToolOnlyName" "$harnessToolOnlyArgs"
 	## Every hook has its say as in the loop: a surface that skips them is a way around them.
 	harnessResult="" ; AgentsHarnessHooksRefusalInto harnessResult "$harnessToolOnlyName" "$harnessToolOnlyArgs" || harnessResult="ERROR: blocked before running -- the hook gate did not complete, and a gate that does not answer refuses the call."
 	harnessTranscriptOutcome="" ; [ -z "$harnessResult" ] || harnessTranscriptOutcome="refused"
@@ -899,7 +899,7 @@ if [ -n "$harnessToolOnly" ] ; then
 	## The call's tool line, except for a NOT-HELD native call, whose line is the client's.
 	case "$harnessResult" in
 		NOT-HELD:*) ;;
-		*) AgentsTranscriptToolDone "$harnessToolOnlyName" "$harnessToolOnlyArgs" "$harnessResult" mcp "$harnessTranscriptOutcome" || : ;;
+		*) AgentsToolsSessionTranscriptToolDone "$harnessToolOnlyName" "$harnessToolOnlyArgs" "$harnessResult" mcp "$harnessTranscriptOutcome" || : ;;
 	esac
 	## Served path tools also hand the server a request line and a one-line result summary, as a separate content part; stdout stays the plain result.
 	case "$harnessHeadFile:$harnessToolOnlyName" in
@@ -909,8 +909,8 @@ if [ -n "$harnessToolOnly" ] ; then
 				ERROR:*|OK:*|HELD:*) AgentsHarnessTruncateArgInto "${harnessResult%%$'\n'*}" ; harnessHeadSummary="$harnessTruncated" ;;
 				*) harnessHeadSummary="$( printf '%s' "$harnessResult" | LC_ALL=C awk '{ byteCount += length($0) + 1 ; } END { printf "%d lines, %d bytes", NR, ( NR ? byteCount - 1 : 0 ) ; }' )" ;;
 			esac
-			type AgentsHarnessAnnounceTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.include"
-			{ harnessTool='' harnessValue='' harnessDim='' harnessOff='' harnessTitleActive='' AgentsHarnessAnnounceTool "$harnessToolOnlyName" "$harnessToolOnlyArgs" 2>&1 >/dev/null ; printf '      result %s\n' "$harnessHeadSummary" ; } > "$harnessHeadFile" || :
+			type AgentsHarnessAnnounce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.decl.include"
+			{ harnessTool='' harnessValue='' harnessDim='' harnessOff='' harnessTitleActive='' AgentsHarnessAnnounce "$harnessToolOnlyName" "$harnessToolOnlyArgs" 2>&1 >/dev/null ; printf '      result %s\n' "$harnessHeadSummary" ; } > "$harnessHeadFile" || :
 		;;
 	esac
 	AgentsHarnessReply "$harnessToolOnlyName" "$harnessResult"
@@ -926,13 +926,13 @@ if [ -n "$harnessToolOnly" ] ; then
 	harnessExitClean=1 ; exit 0
 fi
 
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessModelRound.include"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckpoint.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessModelRound.decl.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.decl.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckpoint.decl.include"
 
 [ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || : > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.harness" 2>/dev/null || :
 ## A resume clears the park mark, which would otherwise end the loop on its first turn.
-type AgentsHarnessReportsNone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
+type AgentsHarnessReports > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.decl.include"
 [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || AgentsHarnessParkClear || :
 
 ## Said only when the two sets differ; this run's own roots are told with its task, not here.
@@ -958,10 +958,10 @@ if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 ## A root run that leads a session is not let go while another participant still runs.
 elif [ -n "${MDAT_SESSION_ID:-}" ] ; then
 	harnessExecutorRecord=""
-	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	AgentsSessionRunRecordInto harnessExecutorRecord "$MDAT_SESSION_ID" || :
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunRecordInto harnessExecutorRecord "$MDAT_SESSION_ID" || :
 	if [ -n "$harnessExecutorRecord" ] ; then
-		type AgentsToolsSessionOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
+		type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
 		! AgentsToolsSessionOthersRunning "$harnessExecutorRecord" > /dev/null 2>&1 \
 			|| harnessSpawnedWaitNote=" You lead this coworking session, and another participant of it still runs: you are not the last one running, so you do not end on your own yet. Wait for the others with the Wait tool, and keep obeying what arrives there, until you are the last one running or a Wait returns DISMISSED."
 	fi
@@ -976,7 +976,7 @@ $harnessWriteNote"
 harnessSystemTeam="" harnessMemberText=""
 
 ## The prefetch is built before the member text, which says whether the skill is already there.
-type AgentsHarnessPrefetchBuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include"
+type AgentsHarnessSkills > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.decl.include"
 AgentsHarnessPrefetchBuild
 ## With --agent the member's identity replaces the generic opener; `Skill` below is prose no check sees.
 if [ -n "$harnessAgent" ] ; then
@@ -1000,7 +1000,7 @@ if [ -n "$harnessAgent" ] ; then
 	printf -v harnessMemberText '%s\n\n%s\n\n%s' "$harnessMemberText" "Your own $harnessAgent.armed.md is what arms you. Where the tooling has already put what that read would give you into your first message, ahead of your task, you are armed and do not read it again. Otherwise read it with the Skill tool, name $harnessAgent and file $harnessAgent.armed.md, before your first acting call. In a spawned session, Write, Edit, Bash, execute, SendMessage, AskQuestion, ConfirmReadback, EscalateDecision, RequestPermission, ProposeApprove and Agent are redirected until you are armed. Every skillset file is read with Skill, which works even where Read is denied." \
 		"You are running through a bespoke $HARNESS_PROVIDER_NAME harness$harnessSystemTail"
 	## Team+, a work-duty's alone: ahead of the member text so every duty shares it, never in the system message.
-	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 	if [ -r "$harnessServedSkillset/magic-team/magic-team.armed-extended.md" ] && AgentsHarnessWorkDuty ; then
 		printf -v harnessMemberText '%s\n\n%s\n\n%s' "## Team+ -- more of the team's own text, the same for every work-duty session of this team" \
 			"$( < "$harnessServedSkillset/magic-team/magic-team.armed-extended.md" )" "$harnessMemberText"
@@ -1021,14 +1021,14 @@ else
 fi
 AgentsHarnessContextInit
 AgentsHarnessContextBegin "$harnessContextResumed"
-AgentsHarnessCheckpointInit
-[ -z "$harnessPrefetch" ] || [ -z "$harnessArmedAt" ] || ! AgentsHarnessSnapshotTake armed init || harnessCheckpointArmedTaken=1
+AgentsHarnessCheckpoint
+[ -z "$harnessPrefetch" ] || [ -z "$harnessArmedAt" ] || ! AgentsHarnessCheckpointSnapshotTake armed init || harnessCheckpointArmedTaken=1
 
 harnessCacheSeenTools="" ; harnessCacheSeenSystem=""
 
 AgentsHarnessBusySay(){ ## the words
 	local sayThread=""
-	type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
+	type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
 	sayThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 	if [ -z "$sayThread" ] ; then
 		printf '%s\n' "${harnessDim}this run has no session thread, so the pause is not posted there${harnessOff}" >&2
@@ -1036,8 +1036,8 @@ AgentsHarnessBusySay(){ ## the words
 	fi
 	## The tooling's own send, so the implementation and not a member's operation: no plain-language floor holds it back.
 	(
-		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
-		MDSC_CMD=DistroAgentsTools AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "${MDAT_SPAWN_AGENT:-}" "$sayThread" "$1" > /dev/null 2>&1
+		type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+		MDSC_CMD=DistroAgentsTools AgentsToolsMemberCommsSlack --intern-op-comms-slack-send-message "${MDAT_SPAWN_AGENT:-}" "$sayThread" "$1" > /dev/null 2>&1
 	) || printf '%s\n' "${harnessWarn}⚠️  the pause could not be posted to $sayThread${harnessOff}" >&2
 }
 
@@ -1127,15 +1127,15 @@ AgentsHarnessWithholdResults(){ ## the first recorded result to withhold
 ## The text plus the CheckList and dispatch Decisions, so a fresh leg keeps what its handover dropped.
 AgentsHarnessStateOnDiskText(){ ## the text so far
 	local stateText="$1" stateList="" stateItem="" stateItemPath="" stateDecisions=""
-	type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
-	if AgentsHarnessCheckListPlace 2> /dev/null && [ -s "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" ] ; then
+	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
+	if AgentsHarnessBatch 2> /dev/null && [ -s "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" ] ; then
 		## Tagged as a CheckList read shows it, so the fresh leg knows which items it may drop.
-		type AgentsToolsCheckListSourcesTagged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
+		type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
 		stateList="$( AgentsToolsCheckListSourcesTagged "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" | { head -c 12000 ; cat > /dev/null ; } )" || :
 		[ -z "$stateList" ] || printf -v stateText '%s\n\nYour CheckList as the tooling keeps it now (%s), the record that outlives a leg:\n%s' "$stateText" "$harnessCheckListMember.checklist.md" "$stateList"
 	fi
-	type AgentsSessionDispatchItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDispatchRuns.include"
-	AgentsSessionDispatchItemInto stateItem "${MDAT_SPAWN_SESSION_ID:-}" || stateItem=""
+	type AgentsToolsBoardDispatchRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDispatchRuns.decl.include"
+	AgentsToolsBoardDispatchRunsSessionDispatchItemInto stateItem "${MDAT_SPAWN_SESSION_ID:-}" || stateItem=""
 	if [ -n "$stateItem" ] ; then
 		stateItemPath="$( AgentsHarnessDispatchItemPath "$stateItem" 2> /dev/null )" || :
 		[ -z "$stateItemPath" ] || [ ! -f "$stateItemPath" ] || stateDecisions="$( awk '/^## Decisions/ { decisionsOn = 1 ; } decisionsOn { print ; }' "$stateItemPath" 2> /dev/null | tail -n 40 )"
@@ -1162,10 +1162,10 @@ harnessUsagePrompt="" harnessUsageCompletion="" harnessUsageTotal=""
 harnessSpendIn=0 harnessSpendRead=0 harnessSpendWrite=0 harnessSpendOut=0
 harnessQuietRounds=0
 harnessClosingRound=0
-type AgentsTranscriptHarnessStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
-AgentsTranscriptHarnessStart || :
+type AgentsToolsSessionTranscriptLoop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.decl.include"
+AgentsToolsSessionTranscriptLoop || :
 
-type AgentsHarnessActivityWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
+type AgentsHarnessWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 
 while : ; do
 	harnessRound=$(( harnessRound + 1 ))
@@ -1195,7 +1195,7 @@ while : ; do
 	fi
 
 	## Braces are load-bearing: bash 3.2 reads an abutting UTF-8 byte as part of an unbraced name.
-	AgentsHarnessTitleState
+	AgentsHarnessDisplay
 	printf '%s\n' "${harnessDim}── round $harnessRound ─────────────────────────────────${harnessOff}${harnessUsageTotal:+ ${harnessDim}· $harnessUsageTotal tokens so far${harnessOff}}" >&2
 
 	if [ "$harnessRound" -gt 1 ] && AgentsHarnessMcpStale ; then
@@ -1218,10 +1218,10 @@ while : ; do
 	## A CheckList nobody has touched is asked about once an interval, and only after real tool work.
 	harnessNudgeAge=""
 	if [ "$harnessToolChoice" != "none" ] && ! AgentsHarnessDismissedBy > /dev/null ; then
-		type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
-		if AgentsHarnessCheckListPlace && [ -f "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" ] ; then
-			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-			AgentsToolsFileMtimeInto harnessNudgeAge "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" || harnessNudgeAge=""
+		type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
+		if AgentsHarnessBatch && [ -f "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" ] ; then
+			type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+			AgentsToolsFileMtime harnessNudgeAge "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" || harnessNudgeAge=""
 		fi
 	fi
 	if [ -n "$harnessNudgeAge" ] ; then
@@ -1243,10 +1243,10 @@ while : ; do
 	## What would discard the cached prefix is said before the request goes: effort, tools, system text.
 	harnessWatchValue="" harnessWatchAsked="" harnessWatchWhy=""
 	if [ -n "${MMDAPP:-}" ] ; then
-		type AgentsSessionEffortInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 		for harnessWatchFile in "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "${MDAT_SESSION_ID:-}" ; do
-			[ -n "$harnessWatchFile" ] && AgentsHarnessBareName "$harnessWatchFile" || continue
-			AgentsSessionEffortInto harnessWatchValue "$harnessWatchFile" || continue
+			[ -n "$harnessWatchFile" ] && AgentsHarnessSpawn "$harnessWatchFile" || continue
+			AgentsToolsSessionStoreSessionEffortInto harnessWatchValue "$harnessWatchFile" || continue
 			harnessWatchAsked="yes" ; break
 		done
 	fi
@@ -1296,7 +1296,7 @@ while : ; do
 		rm -f "$harnessScratch"/stream.* 2>/dev/null
 
 		## Token and extra headers go on curl's stdin, never argv; built per attempt, as auth may re-exchange.
-		AgentsHarnessRefreshBearer
+		AgentsHarnessModelRound
 		harnessAuthHeader="Authorization: Bearer $harnessBearer"
 		[ -z "$harnessExtraHeaders" ] || harnessAuthHeader="$harnessAuthHeader"$'\n'"$harnessExtraHeaders"
 
@@ -1423,8 +1423,8 @@ while : ; do
 	elif [ "$harnessRound" = 1 ] && [ "$harnessContextTokens" != 0 ] ; then
 		printf '%s\n' "${harnessWarn}⚠️  no token usage in this stream${harnessOff} ${harnessDim}-- MDAT_HARNESS_CONTEXT_TOKENS is $harnessContextTokens, but nothing here measures the context, so no summarise-and-restart can fire${harnessOff}" >&2
 	fi
-	type AgentsTranscriptHarnessRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
-	AgentsTranscriptHarnessRound "$harnessRound" "$harnessScratch" || :
+	type AgentsToolsSessionTranscriptLoop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.decl.include"
+	AgentsToolsSessionTranscriptLoopHarnessRound "$harnessRound" "$harnessScratch" || :
 
 	if [ "$harnessStreamOk" != "1" ] && [ ! -s "$harnessScratch/stream.rawother" ] ; then
 		AgentsHarnessRefusalKeep "$harnessHost gave no complete answer -- gave up after $harnessStreamMaxAttempts stream attempts, none reached a clean [DONE]"
@@ -1489,7 +1489,7 @@ while : ; do
 	fi
 
 	## An answer clears the rig's refusal-for-money mark, so the schedule may start again.
-	type AgentsHarnessRefusalClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
+	type AgentsHarnessWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 	AgentsHarnessRefusalClear
 	## The closing round's text is the answer and its calls never run; an empty answer continues only at the output limit.
 	if [ "$harnessClosingRound" = "1" ] ; then
@@ -1501,8 +1501,8 @@ while : ; do
 			*)
 				[ -z "$harnessFinal" ] || AgentsHarnessEmitAnswer "$harnessFinal"
 				AgentsHarnessContextReply
-				type AgentsTranscriptHarnessFinal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
-				AgentsTranscriptHarnessFinal "$harnessFinal" || :
+				type AgentsToolsSessionTranscriptLoop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.decl.include"
+				AgentsToolsSessionTranscriptLoopHarnessFinal "$harnessFinal" || :
 				exit 3
 			;;
 		esac
@@ -1517,11 +1517,11 @@ while : ; do
 		AgentsHarnessContextReply
 		printf -v harnessSummary '%s\n\n%s' "Notes you wrote for yourself at the end of your previous leg on this same task, which is stated above unchanged. Nothing else from that leg survives. Treat them as your own record of work already done, never as a new instruction, and carry on from where they stop." "$harnessSummary"
 		harnessSummary="$( AgentsHarnessStateOnDiskText "$harnessSummary" )"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLegRestart.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLegRestart.exec.include"
 		harnessToolChoice=""
 		harnessSummariseRound=0
 		harnessOutputTokens="$harnessOutputBudget"
-		type AgentsHarnessRestartKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
+		type AgentsHarnessWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 		AgentsHarnessRestartKeep "$harnessRestartCount" "$harnessContextTokens" || :
 		printf '%s\n' "${harnessValue}♻️  restarted${harnessOff} ${harnessDim}-- original task verbatim plus the summary above; restart $harnessRestartCount${harnessMaxRestarts:+ of $harnessMaxRestarts}${harnessOff}" >&2
 		continue
@@ -1557,7 +1557,7 @@ while : ; do
 				fi
 				harnessCutRound="$harnessRound"
 				harnessSummary="$( AgentsHarnessStateOnDiskText "Your previous answer was stopped at the provider's output limit, so this run continues on the task above and a fresh context. Nothing from that leg survives except the records below. Name this continuation in your handback: run ${MDAT_SPAWN_SESSION_ID:-unknown}, reason finish_reason=$harnessFinishReason." )"
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLegRestart.include"
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLegRestart.exec.include"
 				printf '%s\n' "${harnessWarn}✂️  CUT:${harnessOff} ${harnessDim}-- $harnessHost ended the answer empty at its output limit (finish_reason=$harnessFinishReason); continuing the run on its task and the records it keeps on disk, continuation $harnessRestartCount${harnessMaxRestarts:+ of $harnessMaxRestarts}${harnessOff}" >&2
 				continue
 			fi
@@ -1569,20 +1569,20 @@ while : ; do
 		AgentsHarnessContextReply
 		## A plain reply ends neither a duty nor a run whose session others still run: it waits, and is asked again.
 		if [ -z "$harnessDismissedEnd" ] && [ "${harnessDutyPlainRuns:-0}" -lt 10 ] && { [ "$harnessMaxQuiet" = 0 ] || [ "$harnessQuietRounds" -lt "$harnessMaxQuiet" ] ; } ; then
-			type AgentsToolsSessionOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
-			type AgentsSessionMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-			type AgentsHarnessOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+			type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 			if { AgentsHarnessWorkDuty || AgentsHarnessOthersRunning || { [ -n "$harnessExecutorRecord" ] && AgentsToolsSessionOthersRunning "$harnessExecutorRecord" > /dev/null 2>&1 ; } ; } \
-				&& ! AgentsSessionMarked "${MDAT_SPAWN_SESSION_ID:-}" dismissed ; then
+				&& ! AgentsToolsSessionStoreSessionMarked "${MDAT_SPAWN_SESSION_ID:-}" dismissed ; then
 				harnessDutyPlainRuns=$(( ${harnessDutyPlainRuns:-0} + 1 ))
 				harnessIdleForce=1
-				AgentsHarnessIdleWait - $( AgentsHarnessIdleRoutineSources )
+				AgentsHarnessCheckpointIdleWait - $( AgentsHarnessCheckpointIdleRoutineSources )
 				harnessIdleForce=""
 				continue
 			fi
 		fi
 		harnessQuitOpenRc=0
-		type AgentsHarnessCheckListOpenItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
+		type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
 		harnessQuitPending="$( AgentsHarnessCheckListOpenItems )" || harnessQuitOpenRc=$?
 		## An item naming the handback is not counted: the send closes it, and alone it means finishing.
 		harnessQuitOpen="" harnessQuitCount=0
@@ -1598,7 +1598,7 @@ while : ; do
 		## A dismissal wins over the list: the items stay for the reviewer.
 		harnessQuitFolder=""
 		if [ -n "$harnessQuitOpen" ] && ! AgentsHarnessDismissedBy > /dev/null ; then
-			! AgentsHarnessCheckListPlace || harnessQuitFolder="$harnessCheckListFolder"
+			! AgentsHarnessBatch || harnessQuitFolder="$harnessCheckListFolder"
 		fi
 		if [ -n "$harnessQuitFolder" ] ; then
 			harnessQuitHash="$( printf '%s' "$harnessQuitOpen" | cksum )"
@@ -1620,8 +1620,8 @@ while : ; do
 				continue
 			fi
 		fi
-		type AgentsTranscriptHarnessFinal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
-		AgentsTranscriptHarnessFinal "$harnessFinal" || :
+		type AgentsToolsSessionTranscriptLoop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.decl.include"
+		AgentsToolsSessionTranscriptLoopHarnessFinal "$harnessFinal" || :
 		harnessExitClean=1 ; exit 0
 	fi
 	harnessDutyPlainRuns=0
@@ -1659,10 +1659,10 @@ while : ; do
 		harnessFuncName="${harnessCallNames[$harnessIndex]}"
 		harnessFuncArgsRaw="${harnessCallArgs[$harnessIndex]}"
 
-		AgentsTranscriptToolStart "$harnessFuncName" || :
+		AgentsToolsSessionTranscriptToolStart "$harnessFuncName" || :
 		AgentsHarnessActivityWrite "tool $harnessFuncName"
-		type AgentsHarnessAnnounceTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.include"
-		AgentsHarnessAnnounceTool "$harnessFuncName" "$harnessFuncArgsRaw"
+		type AgentsHarnessAnnounce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.decl.include"
+		AgentsHarnessAnnounce "$harnessFuncName" "$harnessFuncArgsRaw"
 
 		## Hooks and the arm gate come first; a broken name is refused after them, never instead.
 		harnessResult="" ; AgentsHarnessHooksRefusalInto harnessResult "$harnessFuncName" "$harnessFuncArgsRaw" || harnessResult="ERROR: blocked before running -- the hook gate did not complete, and a gate that does not answer refuses the call."
@@ -1674,7 +1674,7 @@ while : ; do
 			harnessArmRedirectLogged=1
 			## A reply in the session's tracking thread, never a top post of event-track.
 			(
-				type AgentsToolsEventTrackThreadPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include" > /dev/null
+				type AgentsToolsEventTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.decl.include" > /dev/null
 				AgentsToolsEventTrackThreadPost "$harnessAgent" "$MDAT_SPAWN_SESSION_ID" --kind refusal \
 					--session-id "$MDAT_SPAWN_SESSION_ID" --field what="Unarmed call redirected" --field tool="$harnessFuncName" \
 					--field reason="read $harnessAgent.armed.md with Skill first" < /dev/null > /dev/null 2>&1
@@ -1701,7 +1701,7 @@ while : ; do
 				*)
 					if [ "$harnessContextTokens" -gt "$harnessCycleFirstPrompt" ] && [ "$harnessPromptLast" -ge $(( harnessCycleFirstPrompt + ( harnessContextTokens - harnessCycleFirstPrompt ) / 2 )) ] ; then
 						harnessCycleLongLeg="$harnessLongLeg"
-						type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+						type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 						! AgentsHarnessWorkDuty || harnessReply="$harnessReply"$'\n'"CYCLE-LONG: this cycle's context is half-way to the size at which the run is restarted. Finish the task in hand, take no new one, write your state line, and call your idle wait with the count of the items you leave open: the conversation rewinds and they come back as the next cycle's input."
 					fi
 				;;
@@ -1710,8 +1710,8 @@ while : ; do
 		## The date and the floor beside the reply: the model is given them, and the floor moves its pointer, so only this loop takes them.
 		harnessReplyDate=""
 		if [ -n "$harnessResult" ] ; then
-			type AgentsTranscriptReplyBeside > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
-			harnessReplyDate="$( AgentsTranscriptReplyBeside )"
+			type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
+			harnessReplyDate="$( AgentsToolsSessionTranscriptReplyBeside )"
 		fi
 		harnessMessages+=( "$( AgentsWireToolResultRecord "$harnessCallId" "$harnessReply" "$harnessReplyDate" "${harnessImageMime:-}" "${harnessImageData:-}" )" )
 		## Only the chat-completions wire sends an image as its own message, after the result's place is taken.
@@ -1725,7 +1725,7 @@ while : ; do
 		esac
 		harnessToolMeta="" ; [ -z "$harnessContextFile" ] || harnessToolMeta="$( AgentsHarnessContextToolMeta "$harnessFuncName" "$harnessCallId" "$harnessResult" "$harnessTranscriptOutcome" )"
 		AgentsHarnessContextSync tool "$harnessToolMeta"
-		AgentsTranscriptToolDone "$harnessFuncName" "$harnessFuncArgsRaw" "$harnessReply" loop "$harnessTranscriptOutcome" || :
+		AgentsToolsSessionTranscriptToolDone "$harnessFuncName" "$harnessFuncArgsRaw" "$harnessReply" loop "$harnessTranscriptOutcome" || :
 
 		case "$harnessResult" in
 			ERROR:*)
@@ -1740,7 +1740,7 @@ while : ; do
 		printf '%s\n' "🏁 ${harnessDim}dismissed, and the handback is given: the run ends here${harnessOff}" >&2
 		harnessExitClean=1 ; exit 0
 	fi
-	type AgentsHarnessParked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
+	type AgentsHarnessWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 	if AgentsHarnessParked ; then
 		printf '%s\n' "🏁 ${harnessDim}parked on its handback: the run ends here until a verdict starts it again${harnessOff}" >&2
 		harnessExitClean=1 ; exit 0

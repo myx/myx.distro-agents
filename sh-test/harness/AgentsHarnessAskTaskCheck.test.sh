@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on an ask tool running as a task like any other (epic S10.30; sh-lib/harness/AgentsHarnessRun.include,
-## sh-lib/harness/AgentsHarnessTaskArgsFill.awk, sh-lib/questions/AgentsTools.AskPost.include). Every call is a real one through the
+## Behavioural check on an ask tool running as a task like any other (epic S10.30; sh-lib/harness/AgentsHarnessRun.decl.include,
+## sh-lib/harness/AgentsHarnessTaskArgsFill.awk, sh-lib/questions/AgentsTools.AskPost.decl.include). Every call is a real one through the
 ## harness's own served entry point (`--intern-tool <tool>`) against this check's own rig workspace, with a fake curl first on PATH.
 ## Held:
 ##   1. each of the five tools that ask takes `background` as a parameter, and none refuses it as an unknown one

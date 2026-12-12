@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check of the floor on a tool return (AgentsTranscriptReplyFloor), against the standing ruling: a reader never starts
+## Behavioural check of the floor on a tool return (AgentsToolsSessionTranscriptReplyFloor), against the standing ruling: a reader never starts
 ## a refresh; a stale read registers interest and the comms thread fills the entry; the detached-pull branch is deleted. Held:
 ##   1. a tool return whose thread cache is missing or stale starts no pull of its own, now or detached
 ##   2. control: where the cache holds news the session has not got, the return still brings it into the chat file
@@ -28,15 +28,15 @@ printf '%s\n' 'CRIGFLOOR1:1795000000.000001' > "$rigWs/.local/agents/sessions/ri
 rigReturn(){ ## stale | news
 	rm -f "$rigTmp/pulled" "$rigTmp/imported" "$rigTmp/interest"
 	MMDAPP="$rigWs" MDAT_SESSION_ID=rig-session harnessAgent=rig-member MDAT_COMMS_READER= RIG_CASE="$1" RIG_TMP="$rigTmp" bash -c '
-		. "$1/sh-lib/session/AgentsTools.SessionChat.include" > /dev/null 2>&1 || exit 1
-		. "$1/sh-lib/session/AgentsTools.SessionTranscript.include" > /dev/null 2>&1 || exit 1
+		. "$1/sh-lib/session/AgentsTools.SessionChat.decl.include" > /dev/null 2>&1 || exit 1
+		. "$1/sh-lib/session/AgentsTools.SessionTranscript.decl.include" > /dev/null 2>&1 || exit 1
 		AgentsToolsCommsCacheInterest(){ : > "$RIG_TMP/interest" ; }
 		AgentsToolsCommsCacheSlackDirInto(){ printf -v "$1" %s "$RIG_TMP/cache" ; agentsCommsCacheAt=0 ; agentsCommsCacheNewest=5 ; [ "$RIG_CASE" != news ] || mkdir -p "$RIG_TMP/cache" ; return 0 ; }
 		AgentsToolsCommsCacheState(){ [ "$RIG_CASE" = news ] ; }
 		AgentsToolsCommsCacheServe(){ printf "rendered\n" ; }
 		AgentsToolsSessionChatImport(){ : > "$RIG_TMP/imported" ; }
 		AgentsToolsCommsCacheSlackThread(){ : > "$RIG_TMP/pulled" ; }
-		AgentsTranscriptReplyFloor > /dev/null 2>&1
+		AgentsToolsSessionTranscriptReplyFloor > /dev/null 2>&1
 	' rig "$rigPkg"
 	## A detached pull lands after the return: the folder is read once the time it would take has passed.
 	sleep 2

@@ -10,7 +10,7 @@
 rigOrigin="$1" rigScratch="$2" rigSource="$3" rigRemove="${4:-}"
 unset MDAT_SPAWN_AGENT MDAT_SPAWN_SESSION_ID MDAT_SESSION_ID CLAUDE_CODE_SESSION_ID CLAUDE_CODE_ENTRYPOINT MDAT_DATA_ROOT
 MDLT_ORIGIN="$rigOrigin" ; export MDLT_ORIGIN
-. "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
+. "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 harnessAgent="magic-tester"
 harnessScratch="$rigScratch"
 [ "$rigRemove" != gone ] || rm -rf "$rigScratch"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check: the librarian's skillset grant is a property of a workspace of the machine,
-## and never of the workspace the index is built for (AgentsTools.Grants.include, the second bullet
+## and never of the workspace the index is built for (AgentsTools.Grants.decl.include, the second bullet
 ## of the item's ruling; AgentsToolsGrantsMemberSkills).
 ## The emitter asks AgentsToolsGrantsMemberSkills once per root of LocalToolsPlacesWorkspaceRoots,
 ## the list that drops every root holding /.local/agents/spawned/ or /.local/agents/scratch/. A
@@ -93,7 +93,7 @@ printf 'machine-ws\t%s\n' "$rigMachineRoot" > "$rigHome/.agents/magic-team/direc
 
 ## The index is named after the member set root, so under a member set root of the rig's own it
 ## carries that root as its suffix, every other character as `_`
-## (AgentsToolsGrantsIndexWrite, sh-lib/grants/AgentsTools.Grants.include).
+## (AgentsToolsGrantsIndexWrite, sh-lib/grants/AgentsTools.Grants.decl.include).
 rigIndexOf(){ ## workspace
 	printf '%s/.local/agents/grants.index.%s' "${1%/}" "${rigSkills//[!A-Za-z0-9._-]/_}"
 }

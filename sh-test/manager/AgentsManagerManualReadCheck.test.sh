@@ -92,11 +92,11 @@ rigAssert "a second project" "$( rigRefused )" "1 0 1"
 rigAssert "it only reads: no file of the rig was written, made or removed, but the system index, the tooling's cache of the rig's own source tree that the first call builds" "$( rigTree )" "$rigTreeBefore"
 
 echo "-- the help pair --"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
+rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.exec.include"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp <user|maintainer> [<project>]"
 rigAssert "the operation has its syntax echo, its syntax line and its entry, once each" "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s <user|maintainer> [<project>]' "$rigOp" )" "$rigHelpMd" || : )" "1 1 1"
-rigAssert "the family's include has one arm for the manuals, which sources their include" "$( grep -c -x -e '	--manager-manual-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerManual.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
+rigAssert "the family's include has one arm for the manuals, which sources their include" "$( grep -c -x -e '	--manager-manual-\*)' "$rigHere/manager/AgentsTools.Manager.exec.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerManual.exec.include"' "$rigHere/manager/AgentsTools.Manager.exec.include" || : )" "1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER MANUAL READ CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

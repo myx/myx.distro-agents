@@ -17,7 +17,7 @@
 ##      where the whole one is kept, and no change at all for an act that changed no file;
 ##   7. THE PARTS a change holds: the post lists the parts an epic has not judged, one line each,
 ##      and a change of one part leaves that group out of the post whole -- the negative control.
-## Red recipe: take the `|undo|` row out of agentsAskTools (AgentsTools.AskPost.include), and
+## Red recipe: take the `|undo|` row out of agentsAskTools (AgentsTools.AskPost.decl.include), and
 ## cases 1 to 4 fail; take the `undo` arm out of AgentsEscalationVerdict.awk and case 5 fails;
 ## take the `Lines/cut` block out of the undo template and case 6 fails.
 ## Offline: the template is filled straight, and the reader is an awk program on stdin. No
@@ -30,7 +30,7 @@ rigLib="$rigPackage/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigLib/questions/AgentsTools.AskPost.include" ] || rigRefuse "the ask table is not at the origin this workspace resolves: $rigLib"
+[ -f "$rigLib/questions/AgentsTools.AskPost.decl.include" ] || rigRefuse "the ask table is not at the origin this workspace resolves: $rigLib"
 [ -f "$rigLib/templates/undo-approve.post.format.md" ] || rigRefuse "the undo template is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || rigRefuse "the rig's fixture that makes its folder is missing from the package"
 rigTmp="$( rigTempDir AgentsUndoAskCheck )" || rigRefuse "the rig's own folder could not be made"
@@ -48,8 +48,8 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## One row of the ask table, by the tool name or the kind: `<name>|<kind>|<template>|<form>|`.
 rigRow(){ ## name or kind
-	( MDSC_CMD=rig ; . "$rigLib/questions/AgentsTools.AskPost.include"
-		if AgentsToolsAskToolRow "$1" 2> /dev/null ; then printf '%s|%s|%s|%s|' "$agentsAskRowName" "$agentsAskRowKind" "$agentsAskRowTemplate" "$agentsAskRowForm"
+	( MDSC_CMD=rig ; . "$rigLib/questions/AgentsTools.AskPost.decl.include"
+		if AgentsToolsAskPost "$1" 2> /dev/null ; then printf '%s|%s|%s|%s|' "$agentsAskRowName" "$agentsAskRowKind" "$agentsAskRowTemplate" "$agentsAskRowForm"
 		elif AgentsToolsAskKindRow "$1" 2> /dev/null ; then printf '%s|%s|%s|%s|' "$agentsAskRowName" "$agentsAskRowKind" "$agentsAskRowTemplate" "$agentsAskRowForm"
 		else printf 'no-row' ; fi )
 }

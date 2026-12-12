@@ -6,7 +6,7 @@
 ## still moves the item and says why. An accept closes the frame it reviews, and a run
 ## whose session still holds a frame that asks for work stays live, while the same accept on a session's
 ## last frame dismisses it. The stub is the coordinator's; the review flow calls its
-## implementation, the in-context helper AgentsToolsBoardToProcessed, for a member reviewer. A fake `curl` first on PATH logs each Slack call and
+## implementation, the in-context helper AgentsToolsBoardMoves, for a member reviewer. A fake `curl` first on PATH logs each Slack call and
 ## opens no socket; a ps beside it lists the rig's own runs only; the board, sandboxes and workspace are this rig's own temp tree.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -90,8 +90,8 @@ rigAccept(){ ## result file, item filename, from state
 ## (--intern-mcp-execute), by <member> from a session acting as RIG_AGENT when set.
 rigAcceptHelper(){ ## result file, item filename, from state, member
 	: > "$rigTmp/calls" ; : > "$rigTmp/bodies"
-	printf '%s\n' 'type AgentsToolsBoardToProcessed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardMoves.include"' \
-		'AgentsToolsBoardToProcessed "$RIG_A_WHO" "$RIG_A_ITEM" --from-state:"$RIG_A_STATE"' \
+	printf '%s\n' 'type AgentsToolsBoardMoves > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardMoves.decl.include"' \
+		'AgentsToolsBoardMoves "$RIG_A_WHO" "$RIG_A_ITEM" --from-state:"$RIG_A_STATE"' \
 	| env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_TMP="$rigTmp" RIG_FN="$rigFn" RIG_SCENARIO="$rigTmp" ${RIG_AGENT:+MDAT_SPAWN_AGENT="$RIG_AGENT"} \
 		RIG_A_WHO="$4" RIG_A_ITEM="$2" RIG_A_STATE="$3" \
@@ -171,7 +171,7 @@ rigAssert "process gone: the op says it is not running"    "$( grep -c '^ACCEPT-
 
 ## The same, with its spawn id still standing on another process's command line: inside the
 ## path of its folder, and quoted in that process's brief. A run is its own --session-id or
-## --resume word alone (AgentsToolsRunWords), so that line is no run of this child.
+## --resume word alone (AgentsToolsRunProcesses), so that line is no run of this child.
 rigRecord rig-held-e1f2 spawn-started "$rigHost" CRIGSESS6:1700000000.000600
 rigItem review dispatch-rig-held.md rig-held-e1f2
 printf '900002 claude --add-dir %s/rig-held-e1f2/input --session-id rig-other-run-0a1b --agent keeper-myx Readable %s/rig-held-e1f2/input, as said by --session-id rig-held-e1f2\n' "$rigSpawned" "$rigSpawned" >> "$rigTmp/ps.list"

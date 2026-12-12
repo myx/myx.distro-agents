@@ -5,7 +5,7 @@
 ## runs exactly as it stands, nothing substituted into it.
 ##
 ## A CONDITIONAL GUARD, not a reroute: it reads the payload, matches one thing in it, and
-## allows everything else. Class `all` in AgentsTools.ClientToolPolicy.include, so our own
+## allows everything else. Class `all` in AgentsTools.ClientToolPolicy.decl.include, so our own
 ## universal harness applies it too: its roots never include that store, but a granted
 ## escalation can widen a call past them, and the subject is the same whichever client asks.
 ##

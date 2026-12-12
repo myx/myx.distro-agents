@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of the session transcript split per feature (code-craft: a file is split per feature; a call parses what its own
-## path needs; a caller loads the file that defines what it calls). AgentsTools.SessionTranscript.include is parsed on every tool call;
+## path needs; a caller loads the file that defines what it calls). AgentsTools.SessionTranscript.decl.include is parsed on every tool call;
 ## a transcript opened, noted and closed, the harness loop's own events, and a supervisor's reads of it are not on that path. Held:
 ##   1. each part defines its own functions, and the transcript include none of them
 ##   2. each part loads alone: the transcript's own functions are there after it
@@ -16,16 +16,16 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 rigSession="$rigPkg/sh-lib/session"
-rigParts='Life:AgentsTranscriptNewRel AgentsTranscriptStart AgentsTranscriptSetItem AgentsTranscriptNote AgentsTranscriptSpawnEnd AgentsTranscriptEventAfterEnd
-Loop:AgentsTranscriptHarnessStart AgentsTranscriptHarnessRound AgentsTranscriptHarnessRestart AgentsTranscriptHarnessRewind AgentsTranscriptHarnessFinal
-Read:AgentsTranscriptLastTool AgentsTranscriptRunTail'
+rigParts='Life:AgentsToolsSessionTranscriptLife AgentsToolsSessionTranscriptLifeStart AgentsToolsSessionTranscriptLifeSetItem AgentsToolsSessionTranscriptLifeNote AgentsToolsSessionTranscriptLifeSpawnEnd AgentsToolsSessionTranscriptLifeEventAfterEnd
+Loop:AgentsToolsSessionTranscriptLoop AgentsToolsSessionTranscriptLoopHarnessRound AgentsToolsSessionTranscriptLoopHarnessRestart AgentsToolsSessionTranscriptLoopHarnessRewind AgentsToolsSessionTranscriptLoopHarnessFinal
+Read:AgentsToolsSessionTranscriptRead AgentsToolsSessionTranscriptReadRunTail'
 
 echo "-- 1. each part defines its own functions --"
 while IFS=: read -r rigPart rigFns ; do
 	rigFile="$rigSession/AgentsTools.SessionTranscript$rigPart.include" ; rigIn="" ; rigOut=""
 	for rigFn in $rigFns ; do
 		LC_ALL=C grep -q "^$rigFn()" "$rigFile" 2> /dev/null || rigIn="$rigIn $rigFn"
-		! LC_ALL=C grep -q "^$rigFn()" "$rigSession/AgentsTools.SessionTranscript.include" || rigOut="$rigOut $rigFn"
+		! LC_ALL=C grep -q "^$rigFn()" "$rigSession/AgentsTools.SessionTranscript.decl.include" || rigOut="$rigOut $rigFn"
 	done
 	rigAssert "the $rigPart part defines its functions" "${rigIn:-all}" all
 	rigAssert "and the transcript include none of them" "${rigOut:-none}" none
@@ -34,7 +34,7 @@ done <<< "$rigParts"
 echo "-- 2. each part loads alone --"
 for rigPart in Life Loop Read ; do
 	rigAssert "the $rigPart part alone brings the transcript's own functions" \
-		"$( bash -c '. "$1" || exit 1 ; type AgentsTranscriptPathInto > /dev/null 2>&1 && echo there' rig "$rigSession/AgentsTools.SessionTranscript$rigPart.include" 2> /dev/null )" there
+		"$( bash -c '. "$1" || exit 1 ; type AgentsToolsSessionTranscriptPathInto > /dev/null 2>&1 && echo there' rig "$rigSession/AgentsTools.SessionTranscript$rigPart.include" 2> /dev/null )" there
 done
 
 echo "-- 3. every caller loads the part it calls --"

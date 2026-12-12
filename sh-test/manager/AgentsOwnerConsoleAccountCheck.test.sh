@@ -18,10 +18,10 @@ printf 'PRESET_CLI_SERVICE=claude\n' > "$rigWs/.local/.agents/preset-base.agent.
 ## Each call runs in a shell of its own: the scope include's chain ends its process when it
 ## dispatches, so a test that sourced it in place would end with it.
 rigKnown(){ ## scope
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/settings/AgentsTools.Preset.include" ; . "$1/manager/AgentsTools.ManagerScopeAgents.include" ; AgentsToolsManagerScopeAgentsKnown "$2"' _ "$rigHere" "$1" 2> /dev/null
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/settings/AgentsTools.Preset.decl.include" ; . "$1/manager/AgentsTools.ManagerScopeAgents.decl.include" ; AgentsToolsManagerScopeAgentsKnown "$2"' _ "$rigHere" "$1" 2> /dev/null
 }
 rigSpec(){ ## key
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/config/AgentsTools.OwnerSetupOptionSpec.include" ; AgentsToolsOwnerSetupOptionSpec "$2"' _ "$rigHere" "$1" 2> /dev/null
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/config/AgentsTools.OwnerSetupOptionSpec.decl.include" ; AgentsToolsOwnerSetupOptionSpec "$2"' _ "$rigHere" "$1" 2> /dev/null
 }
 
 echo "-- the team's form offers it, as a text setting --"
@@ -42,7 +42,7 @@ echo "-- the reader and the declaration name the same key --"
 : "${MDSC_INMODE:=extern}" "${MDLT_OPTION:=--run-from-path $MDLT_ORIGIN}" "${MDSC_OPTION:=--run-from-path $MDLT_ORIGIN}"
 export MDSC_INMODE MDLT_OPTION MDSC_OPTION
 rigNamed(){ ## member name -- the authority gate's own verdict, as rc
-	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.include" ; AgentsToolsAuthorityOwnerNamed "$2"' _ "$rigHere" "$1" > /dev/null 2>&1 ; echo $?
+	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '. "$1/questions/AgentsTools.Authority.decl.include" ; AgentsToolsAuthorityOwnerNamed "$2"' _ "$rigHere" "$1" > /dev/null 2>&1 ; echo $?
 }
 printf '%s\n' 'HUMAN_OWNER_CONSOLE_ACCOUNT=myx' > "$rigWs/.local/.agents/magic-team.agent.env"
 check "the gate takes the mapped console account as the owner" "$( rigNamed user-myx )" "0"

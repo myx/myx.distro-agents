@@ -11,7 +11,7 @@
 ##   F. a paying workspace named that this machine does not know: the write and the removal of the team's tier are
 ##      refused, the refusal names the payer, and neither file changes -- RED on live, where both exits 0 and write here
 ## Red before S23.10: E failed, the write staying in this workspace while the chooser read the one that pays. A to D held.
-## Red on the bad payer: F, both calls, where `AgentsToolsConfigOptionElsewhere` answers nothing for a payer that
+## Red on the bad payer: F, both calls, where `AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere` answers nothing for a payer that
 ## resolves to no workspace and the write falls back to this workspace.
 ## Offline: only the rig's tree is written, and no credential is printed.
 set -u
@@ -58,7 +58,7 @@ rigRun(){ ## the console's arguments -- one call from the rig workspace, its val
 }
 rigChosen(){ ## member (may be empty) -- the preset the spawner chooses, as the spawn proxy takes it
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDSC_CMD=rig \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" ; AgentsToolsPresetChosen "$1"' rig "$1" 2> /dev/null )
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" ; AgentsToolsPresetChosen "$1"' rig "$1" 2> /dev/null )
 }
 
 echo "-- A. a workspace that pays for itself --"

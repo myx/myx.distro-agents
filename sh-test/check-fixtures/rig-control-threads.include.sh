@@ -8,7 +8,7 @@
 
 ##
 ## WHY. The control thread of a session is a detached process of the tooling that outlives the call that
-## started it (sh-lib/session/AgentsTools.SessionControlStart.include), and the check with it. The advance input scan
+## started it (sh-lib/session/AgentsTools.SessionControlStart.decl.include), and the check with it. The advance input scan
 ## and each iteration of the main loop start the thread of every session of their workspace that is not finished
 ## and has none alive; the console's --manager-session-control-start starts one by name. In a rig that is any
 ## session with a run in the rig's process list, or with a record of this host still open. A thread whose rig
@@ -25,22 +25,22 @@
 ## the process that began then: a pid another process has taken since is never signalled.
 ##
 ## AND THE COMMUNICATIONS READER (F9.3), the one detached process of the workspace that the spawner starts beside a
-## session's control thread (sh-lib/session/AgentsTools.SessionComms.include): its start line is in comms/log of the
+## session's control thread (sh-lib/session/AgentsTools.SessionComms.decl.include): its start line is in comms/log of the
 ## workspace and its lock, comms/lock, names it, both read here the same way.
 ##
 ## AND THE THREAD OF THE SOURCES A SCAN READS (F4.2), the same: its start line is in collect/thread.log and its lock, collect/thread.lock,
-## names it (sh-lib/comms/AgentsTools.CollectThread.include).
+## names it (sh-lib/comms/AgentsTools.CollectThread.decl.include).
 ##
-## AND THE SCHEDULE'S SERVICE THREAD (S12.12), the same: its lock, schedule-thread/thread.lock, names it (sh-lib/schedule/AgentsTools.ScheduleThread.include).
+## AND THE SCHEDULE'S SERVICE THREAD (S12.12), the same: its lock, schedule-thread/thread.lock, names it (sh-lib/schedule/AgentsTools.ScheduleThread.decl.include).
 ##
 ## AND THE STORE'S ONE COMMIT THREAD (S12.4, T1905Z): any write of a scene into a rig's team-data store starts it, and it can still be
 ## writing when the rig is removed; its lock, team-data-commit/thread.lock in the store's git folder, names it the same way
-## (sh-lib/team-data/AgentsTools.TeamDataThread.include).
+## (sh-lib/team-data/AgentsTools.TeamDataThread.decl.include).
 ##
 ## AND EVERY OTHER THREAD ON THE SHARED ON-DEMAND PATTERN (S12.11) -- the chat writer of a workspace's session chat files
-## (sh-lib/session/AgentsTools.SessionChatWriter.include) and the event-id thread of the comms cache
-## (sh-lib/comms/AgentsTools.CommsIngest.include) -- takes thread.lock in its own folder, a file naming it `<pid> <start>`
-## (AgentsToolsThreadLockTake, sh-lib/common/AgentsTools.ThreadLock.include). So ONE read of thread.lock under the rig ends every
+## (sh-lib/session/AgentsTools.SessionChatWriter.decl.include) and the event-id thread of the comms cache
+## (sh-lib/comms/AgentsTools.CommsIngest.decl.include) -- takes thread.lock in its own folder, a file naming it `<pid> <start>`
+## (AgentsToolsThreadLockTake, sh-lib/common/AgentsTools.ThreadLock.decl.include). So ONE read of thread.lock under the rig ends every
 ## such thread, the schedule's and the store's included, and one a thread added later takes needs no line written here.
 ##
 ##   rigControlThreadNotes <dir>...   the notes found under those rig trees, `<pid> <start>` a line

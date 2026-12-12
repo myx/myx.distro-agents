@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the coordinator's forwarding stub, sh-lib/comms/AgentsTools.CoordinatorComms.include: every flag an
+## Behavioural check on the coordinator's forwarding stub, sh-lib/comms/AgentsTools.CoordinatorComms.exec.include: every flag an
 ## Atlassian operation itself parses is accepted at the stub, so the form its help approves is reachable through the entry
 ## point a coordinator uses. A flag the operation parses and the stub was not told of is refused as `unexpected: --flag`,
 ## which reads as the caller's mistake and is the stub's.
@@ -15,7 +15,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 pkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-stub="$pkg/sh-lib/comms/AgentsTools.CoordinatorComms.include"
+stub="$pkg/sh-lib/comms/AgentsTools.CoordinatorComms.exec.include"
 [ -f "$stub" ] || { echo "⛔ ERROR: no $stub" >&2 ; exit 1 ; }
 
 ## The flags one operand list holds that another does not, space separated, or `none`.

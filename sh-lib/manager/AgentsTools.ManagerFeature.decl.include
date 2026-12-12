@@ -1,0 +1,239 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ManagerFeature.decl.include -- the --manager-feature-* operations: the optional features of mdci-packages-myx
+## (setup.feature-*) as the console's `Optional Features` shows and works them. Sourced from the `--manager-feature-*)` arm of
+## AgentsTools.Manager.exec.include; who may call was asked where the family is dispatched.
+##
+## THE FEATURES DO THEIR OWN WORK. A feature is a folder $MDLT_ORIGIN/myx/mdci-packages-myx/setup.feature-<name>/ with its fragments in
+## host/install/ (*.install.txt, *.uninstall.txt, *.check.txt). What a feature is, is what its own check fragment says, run as it is with
+## the workspace, the origin and MDCI_FILES_PATH (its data/) handed over, and MDCI_CHECK_PARSE=1 for the key: value form of a check that
+## has a human report as well (setup.feature-local-ai).
+## THE STATE LINE. A check names a feature's state in a line whose value is `installed`, `not installed`, `broken` or `not supported
+## here`. The reader takes the first line carrying one of those four values, so every line before the state line carries none of them.
+## The rest of the check is detail read by its own key: the parts, the platform, the home, the size. A check that names no state is broken.
+## An install, an update or an uninstall is the feature's own install or uninstall fragment, never a copy of its work here. What is
+## the tooling's, and the console renders and computes nothing of it: the state of each part, the sizes, what an action needs and
+## whether the space and the memory allow it.
+##
+## A part of setup.feature-local-ai is a row of its models.tsv (a model, which a chat or speech engine serves); setup.feature-lancedb has
+## one part, itself, named lancedb. A free prompt, a speech test and a `local` preset ask what the feature installed and nothing else.
+##
+
+## AN INSTALLABLE DECLARES ITSELF: a package that is a feature of the console says so in its own project.inf,
+## `Declares: mdci-installable:feature:<name>`, and the console asks the distro tooling for those declares through the distro
+## door (AgentsToolsDistroDoor), never by reading the tooling's index or project.inf, never by walking a tree and never by a
+## list of its own. The feature's folder is its project's. A workspace whose distro declares none is served by the folders
+## setup.feature-* of mdci-packages-myx, as before. A declared name wins over the folder of the same name.
+AgentsToolsManagerFeature(){ ## -- `<name><TAB><folder>` a line, the features this workspace's distro declares
+	type AgentsToolsDistroDoor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.decl.include"
+	AgentsToolsDistroDoor "${MMDAPP%/}" 'mdci-installable:feature' 2> /dev/null | awk -v origin="$MDLT_ORIGIN" '
+		NF >= 2 && $2 != "" && !( $2 in seen ) { seen[$2] = 1 ; print $2 "\t" origin "/" $1 ; }' || :
+}
+AgentsToolsManagerFeatureDir(){ ## feature -- its folder: the project that declares it, else the folder of its name under the features' root
+	local dirName dirFolder
+	while IFS=$'\t' read -r dirName dirFolder ; do
+		[ "$dirName" = "$1" ] || continue
+		printf '%s\n' "$dirFolder"
+		return 0
+	done <<< "$( AgentsToolsManagerFeature )"
+	printf '%s\n' "$MDLT_ORIGIN/myx/mdci-packages-myx/$1"
+}
+AgentsToolsManagerFeatureNames(){ ## the features, one a line: those declared, then the folders setup.feature-* not declared, each with a check fragment
+	local namesDir namesName namesFolder namesSeen=" "
+	while IFS=$'\t' read -r namesName namesFolder ; do
+		[ -n "$namesName" ] && [ -d "$namesFolder/host/install" ] || continue
+		AgentsToolsManagerFeatureFragment "$namesName" check > /dev/null || continue
+		namesSeen="$namesSeen$namesName "
+		printf '%s\n' "$namesName"
+	done <<< "$( AgentsToolsManagerFeature )"
+	for namesDir in "$MDLT_ORIGIN/myx/mdci-packages-myx"/setup.feature-* ; do
+		[ -d "$namesDir/host/install" ] || continue
+		case "$namesSeen" in *" ${namesDir##*/} "*) continue ;; esac
+		AgentsToolsManagerFeatureFragment "${namesDir##*/}" check > /dev/null || continue
+		printf '%s\n' "${namesDir##*/}"
+	done
+}
+AgentsToolsManagerFeatureFragment(){ ## feature, install|uninstall|check -- the path of that fragment, rc 1 where the feature has none
+	local fragmentFile fragmentDir
+	fragmentDir="$( AgentsToolsManagerFeatureDir "$1" )"
+	for fragmentFile in "$fragmentDir"/host/install/*."$2".txt "$fragmentDir"/host/install/*."$2".sh ; do
+		[ -f "$fragmentFile" ] || continue
+		printf '%s\n' "$fragmentFile"
+		return 0
+	done
+	return 1
+}
+
+## A feature's check, as its fragment prints it; its status is the fragment's, and what it says on stderr is not the reader's.
+AgentsToolsManagerFeatureCheck(){ ## feature
+	local checkFile
+	checkFile="$( AgentsToolsManagerFeatureFragment "$1" check )" || return 2
+	env MMDAPP="$MMDAPP" MDLT_ORIGIN="$MDLT_ORIGIN" MDCI_FILES_PATH="$( AgentsToolsManagerFeatureDir "$1" )/data" MDCI_CHECK_PARSE=1 sh "$checkFile" 2> /dev/null < /dev/null
+}
+
+## The rows of one feature's check, on standard input: `feature` first, then a `part` for each part. The fields are the same in both:
+##   <feature|part> <feature> <part|-> <state> <disk-bytes> <memory-bytes> <running> <install> <update> <uninstall> <detail>
+## <state> is installed, not-installed, broken or unsupported; an absent value reads `-`, and the whitespace of a value reads `_`.
+AgentsToolsManagerFeatureRows(){ ## feature
+	LC_ALL=C awk -v feature="$1" -v command="DistroAgentsTools.fn.sh --manager-feature-part" '
+		function norm( text ) {
+			if ( text == "installed" ) { return "installed" ; }
+			if ( text == "not installed" ) { return "not-installed" ; }
+			if ( text == "broken" ) { return "broken" ; }
+			if ( text == "not supported here" ) { return "unsupported" ; }
+			return "broken"
+		}
+		function field( text ) { gsub( /[ \t]+/, "_", text ) ; return ( text == "" ) ? "-" : text ; }
+		## the three commands of a row by its state: an install of what is not there, an update of what is there or broken (its install again), an uninstall of what is there or broken
+		function commands( state, part,   target ) {
+			target = feature " " part
+			if ( state == "not-installed" ) { return command " install " target "\t-\t-" ; }
+			if ( state == "installed" || state == "broken" ) { return "-\t" command " update " target "\t" command " uninstall " target ; }
+			return "-\t-\t-"
+		}
+		{
+			at = index( $0, ": " )
+			if ( at == 0 ) { next ; }
+			key = substr( $0, 1, at - 1 ) ; value = substr( $0, at + 2 )
+			## The state is the first line whose value is a state word, wherever the check puts it (THE STATE LINE, above).
+			lines++
+			if ( first == "" && ( value == "installed" || value == "not installed" || value == "broken" || value == "not supported here" ) ) { first = value ; next ; }
+			values[key] = value
+			if ( key ~ /^part\..*\.part$/ ) { id = substr( key, 6, length( key ) - 10 ) ; ids[++count] = id ; }
+			if ( key ~ /^engine\.[a-z]+\.state$/ ) { detail = detail ( detail == "" ? "" : "; " ) substr( key, 1, length( key ) - 6 ) "=" value ; next ; }
+			if ( key ~ /^detail/ || key == "profile" || key == "platform" || key == "home" || key == "versions" || key == "model" || key == "why" || key == "query" || key == "host.profile" || key == "host.os" ) { detail = detail ( detail == "" ? "" : "; " ) key "=" value ; }
+		}
+		END {
+			if ( lines == 0 ) { first = "broken" ; detail = "the check printed nothing" ; }
+			else if ( first == "" ) { first = "broken" ; detail = detail ( detail == "" ? "" : "; " ) "the check named no state" ; }
+			state = norm( first )
+			disk = "-" ; memory = "-" ; running = "-"
+			if ( ( "disk_bytes" in values ) ) { disk = values["disk_bytes"] ; }
+			if ( ( "size" in values ) ) { size = values["size"] ; sub( / MB$/, "", size ) ; if ( size ~ /^[0-9]+$/ ) { disk = size * 1048576 ; } ; }
+			if ( count > 0 ) {
+				running = "no" ; memory = 0
+				for ( n = 1 ; n <= count ; n++ ) { if ( values["part." ids[n] ".running"] == "yes" ) { running = "yes" ; memory += values["part." ids[n] ".memory_bytes"] ; } ; }
+				if ( running == "no" ) { memory = "-" ; }
+				printf "feature\t%s\t-\t%s\t%s\t%s\t%s\t-\t-\t-\t%s\n", feature, state, disk, memory, running, field( detail )
+				for ( n = 1 ; n <= count ; n++ ) {
+					id = ids[n] ; pstate = norm( values["part." id ".state"] )
+					pdetail = "part=" values["part." id ".part"] ( ( "part." id ".why" ) in values ? "; why=" values["part." id ".why"] : "" ) ( values["engine." values["part." id ".part"] ".state"] == "" ? "" : "; engine=" values["engine." values["part." id ".part"] ".state"] )
+					printf "part\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", feature, id, pstate, values["part." id ".disk_bytes"], values["part." id ".memory_bytes"], values["part." id ".running"], commands( pstate, id ), field( pdetail )
+				}
+			} else {
+				## a feature of one part, itself: its commands are on its row, and its part is named for the feature
+				part = feature ; sub( /^setup\.feature-/, "", part )
+				printf "feature\t%s\t-\t%s\t%s\t%s\t%s\t%s\t%s\n", feature, state, disk, memory, running, ( lines == 0 ) ? "-\t-\t-" : commands( state, part ), field( detail )
+			}
+		}'
+}
+
+## The state of one part of a feature in a check's text, on standard input; rc 1 where the feature has no such part.
+AgentsToolsManagerFeaturePartState(){ ## feature, part
+	LC_ALL=C awk -v feature="$1" -v part="$2" '
+		function norm( text ) {
+			if ( text == "installed" ) { return "installed" ; }
+			if ( text == "not installed" ) { return "not-installed" ; }
+			if ( text == "not supported here" ) { return "unsupported" ; }
+			return "broken"
+		}
+		{
+			at = index( $0, ": " ) ; if ( at == 0 ) { next ; }
+			key = substr( $0, 1, at - 1 ) ; value = substr( $0, at + 2 )
+			lines++
+			if ( first == "" && ( value == "installed" || value == "not installed" || value == "broken" || value == "not supported here" ) ) { first = value ; next ; }
+			if ( key ~ /^part\..*\.part$/ ) { parts[substr( key, 6, length( key ) - 10 )] = value ; anyparts = 1 ; }
+			if ( key == "part." part ".state" ) { found = norm( value ) ; }
+		}
+		END {
+			if ( anyparts ) { if ( found == "" ) { exit 1 ; } print found ; exit 0 ; }
+			one = feature ; sub( /^setup\.feature-/, "", one )
+			if ( part != one || lines == 0 ) { exit 1 ; }
+			print norm( first )
+		}'
+}
+
+## The value of one key of a check or plan text, on standard input: the first line that has it.
+AgentsToolsManagerFeatureValue(){ ## key
+	LC_ALL=C awk -v wanted="$1" '{ at = index( $0, ": " ) ; if ( at > 0 && substr( $0, 1, at - 1 ) == wanted ) { print substr( $0, at + 2 ) ; found = 1 ; exit ; } ; } END { exit ( found ? 0 : 1 ) ; }'
+}
+
+## One refusal line, rc 1: nothing was done.
+AgentsToolsManagerFeatureRefuse(){ ## operation, text
+	echo "⛔ ERROR: $MDSC_CMD $1: $2 -- nothing was done" >&2
+	return 1
+}
+
+## The reply text of a chat answer (the server's JSON) and the text of a transcription: python3 where there is one; the JSON as it is where there is none.
+AgentsToolsManagerFeatureJsonText(){ ## chat|stt, the JSON on standard input
+	local jsonKind="$1" jsonRaw
+	jsonRaw="$( cat )"
+	if command -v python3 > /dev/null 2>&1 ; then
+		printf '%s' "$jsonRaw" | python3 -I -c '
+import sys, json
+try:
+    data = json.load(sys.stdin)
+    print(data["choices"][0]["message"]["content"] if sys.argv[1] == "chat" else data["text"])
+except Exception:
+    sys.exit(3)
+' "$jsonKind" && return 0
+		return 1
+	fi
+	printf '%s\n' "$jsonRaw"
+}
+
+case "$1" in
+
+	## The features and their parts, one row each: state, size on disk and in memory, whether it runs, and the three commands. Each feature is asked
+	## of its own check fragment. Nothing is changed.
+	--manager-feature-list)
+		local listOp="$1" listFeature listText
+		shift
+		[ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD $listOp: syntax is $listOp, got $# argument(s) -- nothing is shown" >&2 ; set +e ; return 1 ; }
+		while IFS= read -r listFeature ; do
+			[ -n "$listFeature" ] || continue
+			listText="$( AgentsToolsManagerFeatureCheck "$listFeature" )" || :
+			printf '%s\n' "$listText" | AgentsToolsManagerFeatureRows "$listFeature"
+		done <<< "$( AgentsToolsManagerFeatureNames )"
+		return 0
+	;;
+
+	--manager-feature-part)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerFeaturePart.exec.include"
+	;;
+
+	--manager-feature-models)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerFeatureModels.exec.include"
+	;;
+
+	--manager-feature-ask)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerFeatureAsk.exec.include"
+	;;
+
+	## A speech-to-text test: a file, or one second of silence, to the speech endpoint of the local AI feature; the text it gives, on standard output.
+	--manager-feature-stt-test)
+		local sttOp="$1" sttWav="" sttTool sttJson
+		shift
+		if [ $# -gt 1 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $sttOp: syntax is $sttOp [<wav-file>], got $# argument(s) -- nothing was done" >&2 ; set +e ; return 1
+		fi
+		sttWav="${1:-}"
+		[ -z "$sttWav" ] || [ -f "$sttWav" ] || { echo "⛔ ERROR: $MDSC_CMD $sttOp: not a file: $sttWav" >&2 ; set +e ; return 1 ; }
+		sttTool="$MDLT_ORIGIN/myx/mdci-packages-myx/setup.feature-local-ai/data/local-ai/mdci-local-ai"
+		[ -f "$sttTool" ] || { AgentsToolsManagerFeatureRefuse "$sttOp" "the command of the feature is not here ($sttTool)" ; set +e ; return 1 ; }
+		sttJson="$( sh "$sttTool" transcribe ${sttWav:+"$sttWav"} < /dev/null )" || { echo "⛔ ERROR: $MDSC_CMD $sttOp: the speech endpoint did not answer" >&2 ; set +e ; return 1 ; }
+		printf '%s\n' "$sttJson" | AgentsToolsManagerFeatureJsonText stt || { echo "⛔ ERROR: $MDSC_CMD $sttOp: the answer holds no text" >&2 ; set +e ; return 1 ; }
+		return 0
+	;;
+
+	--manager-feature-preset)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerFeaturePreset.exec.include"
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

@@ -11,7 +11,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the comms cache is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
 rigPasses=0
@@ -42,7 +42,7 @@ DistroAgentsTools(){ ## the read operation's stand-in
 	return 0
 }
 ## The rendering, stubbed the same way: one fresh message, in the form the merge reads.
-AgentsToolsSlackFormatPagedConversation(){ ## member, the read's text
+AgentsToolsCommsSlackFormatPagedConversation(){ ## member, the read's text
 	printf '%s | RIG-FRESH\n' "1793000900.000100"
 }
 

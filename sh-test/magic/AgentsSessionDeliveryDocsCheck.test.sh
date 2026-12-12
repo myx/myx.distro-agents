@@ -11,7 +11,7 @@
 ##   7. every `path:NN` citation of every page is in range for that file, the bare `:NN` continuation included
 ##   8. every `Function` citation of every page is found in sh-lib or sh-scripts
 ##   9. every bare `Name.include:NN` citation resolves to exactly one file, and its line is in range there
-##   10. a page line naming an `Agents*` symbol cites that symbol's own span first, so a citation cannot drift onto another
+##   10. a page line naming an `AgentsContext*` symbol cites that symbol's own span first, so a citation cannot drift onto another
 ##       function's code while staying in range
 ## Offline: the pages and the source tree under the origin. No network, no store, no tooling state.
 set -u
@@ -71,13 +71,13 @@ rigFirstCitations(){ ## page
 	rigCitations "$1" | awk '$2 == "C" && $1 != seen { seen = $1 ; print }'
 }
 
-## Every `Agents*` symbol one page names in backticks, as `<page line> S <symbol>`.
+## Every `AgentsContext*` symbol one page names in backticks, as `<page line> S <symbol>`.
 rigSymbols(){ ## page
 	LC_ALL=C awk '
 	{
 		n = split($0, part, "`")
 		for (i = 1 ; i <= n ; i++) {
-			if (part[i] ~ /^Agents[A-Za-z0-9]+$/) { printf "%d S %s\n", NR, part[i] }
+			if (part[i] ~ /^AgentsContext[A-Za-z0-9]+$/) { printf "%d S %s\n", NR, part[i] }
 		}
 	}' "$rigPackage/$1"
 }
@@ -127,9 +127,9 @@ rigNamed(){ ## bare name
 	printf '%s\n' "$rigTreeList" | awk -v want="$1" 'want != "" && $0 ~ ( "/" want "$" ) { print }'
 }
 
-## Every backticked function name of one page that begins Agents, sorted and unique.
+## Every backticked function name of one page that begins AgentsContext, sorted and unique.
 rigFunctions(){ ## page
-	LC_ALL=C grep -oE '`Agents[A-Za-z0-9]+`' "$rigPackage/$1" \
+	LC_ALL=C grep -oE '`AgentsContext[A-Za-z0-9]+`' "$rigPackage/$1" \
 		| tr -d '`' | LC_ALL=C sort -u
 }
 
@@ -149,25 +149,25 @@ rigInRange(){ ## relative path, line number
 ## --- 1 and 2: the path probe answers both ways ---
 printf '%s\n' '## the path probe, both directions'
 rigAssert "control: a path the tree holds reads present" \
-	"$( rigAnswerFor sh-lib/harness/AgentsHarnessRun.include )" "present"
+	"$( rigAnswerFor sh-lib/harness/AgentsHarnessRun.decl.include )" "present"
 rigAssert "a path the tree does not hold reads missing" \
 	"$( rigAnswerFor sh-lib/harness/NoSuchFileAtAll.include )" "missing"
 
 ## --- 3 and 4: the line-range probe answers both ways ---
 printf '%s\n' '## the line-range probe, both directions'
 rigAssert "control: a line inside its file reads in range" \
-	"$( rigInRange sh-lib/harness/AgentsHarnessRun.include 757 )" "in-range"
+	"$( rigInRange sh-lib/harness/AgentsHarnessRun.decl.include 757 )" "in-range"
 rigAssert "a line past its file's end reads out of range" \
-	"$( rigInRange sh-lib/harness/AgentsHarnessRun.include 999999 )" "out-of-range"
+	"$( rigInRange sh-lib/harness/AgentsHarnessRun.decl.include 999999 )" "out-of-range"
 
 ## --- 5 and 6: the symbol-span probe answers both ways, before any page is read through it ---
 printf '%s\n' '## the symbol-span probe, both directions'
 rigAssert "control: a line inside its symbol's span reads inside" \
-	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscript.include AgentsTranscriptReplyFloor 545 )" "inside"
+	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscript.decl.include AgentsToolsSessionTranscriptReplyFloor 545 )" "inside"
 rigAssert "a line outside its symbol's span reads outside" \
-	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscript.include AgentsTranscriptReplyFloor 789 )" "outside"
+	"$( rigInspan sh-lib/session/AgentsTools.SessionTranscript.decl.include AgentsToolsSessionTranscriptReplyFloor 789 )" "outside"
 rigAssert "a file defining no such symbol reads no-symbol" \
-	"$( rigInspan sh-lib/session/AgentsTools.SessionChat.include AgentsTranscriptReplyFloor 545 )" "no-symbol"
+	"$( rigInspan sh-lib/session/AgentsTools.SessionChat.decl.include AgentsToolsSessionTranscriptReplyFloor 545 )" "no-symbol"
 
 ## --- 5 to 11: every page, and every citation of it ---
 rigTreeFiles > /dev/null

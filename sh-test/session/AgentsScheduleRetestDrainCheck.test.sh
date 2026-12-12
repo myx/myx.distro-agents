@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check on the schedule starting the machine's retest drain by itself (task-20261117T2212Z-retest-queue-never-drains).
 ## A request that waits in <HOME>/.agents/magic-team/retest-queue/waiting is drained with no person and no agent: the schedule's pass starts
-## one detached `--retest-drain`. THE SUBJECT is the pass step `AgentsToolsScheduleRetestDrain` (AgentsTools.DispatcherSchedule.include),
-## called from AgentsToolsScheduleLoop. The testing tool is a stand-in on PATH that records its arguments, so "a drain was started" and "no
+## one detached `--retest-drain`. THE SUBJECT is the pass step `AgentsToolsDispatcherScheduleRetestDrain` (AgentsTools.DispatcherSchedule.decl.include),
+## called from AgentsToolsDispatcherScheduleLoop. The testing tool is a stand-in on PATH that records its arguments, so "a drain was started" and "no
 ## drain was started" are told apart. The queue, the lock and the pace line are the rig's own. Held:
 ##   1. A REQUEST WAITS, no drain holds the lock, the pace allows a start: the pass starts one drain, and names --retest-drain.
 ##   2. NOTHING WAITS: the pass starts none.
@@ -19,7 +19,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 [ -f "$rigInclude" ] || rigRefuse "the schedule's include is not in the package: $rigInclude"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleRetestDrainCheck )" || exit 1
@@ -54,36 +54,36 @@ rigPass(){ ## pace line
 	out="$( env -i PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$rigHome" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		RIG_DRAIN_LOG="$rigTmp/drained" RIG_PACE="$1" CHECK_STEP_STANDIN="${CHECK_STEP_STANDIN:-}" \
 		bash -c '
-			AgentsToolsScheduleSpawnReport(){ return 0 ; }
-			AgentsToolsScheduleOverrideLeft(){ return 0 ; }
-			AgentsToolsScheduleStartingAllowed(){ return 0 ; }
-			AgentsToolsScheduleAutorun(){ return 0 ; }
-			AgentsToolsScheduleWorkDuty(){ return 0 ; }
-			AgentsToolsScheduleStartPending(){ return 0 ; }
-			AgentsToolsScheduleSupervision(){ return 0 ; }
-			AgentsToolsScheduleImportantEmergency(){ return 0 ; }
-			AgentsToolsScheduleLearning(){ return 0 ; }
+			AgentsToolsDispatcherScheduleSpawnReport(){ return 0 ; }
+			AgentsToolsScheduleMemberFlagsOverrideLeft(){ return 0 ; }
+			AgentsToolsDispatcherScheduleStartingAllowed(){ return 0 ; }
+			AgentsToolsDispatcherScheduleAutorun(){ return 0 ; }
+			AgentsToolsDispatcherScheduleWorkDuty(){ return 0 ; }
+			AgentsToolsDispatcherScheduleStartPending(){ return 0 ; }
+			AgentsToolsDispatcherScheduleSupervision(){ return 0 ; }
+			AgentsToolsDispatcherScheduleImportantEmergency(){ return 0 ; }
+			AgentsToolsDispatcherScheduleLearning(){ return 0 ; }
 			AgentsToolsBoardDependencies(){ return 0 ; }
 			AgentsToolsScheduleThreadChildrenKeep(){ return 0 ; }
-			AgentsToolsScheduleThreadWantedInto(){ agentsScheduleThreadKeep=no ; return 0 ; }
-			export -f AgentsToolsScheduleSpawnReport AgentsToolsScheduleOverrideLeft AgentsToolsScheduleStartingAllowed \
-				AgentsToolsScheduleAutorun AgentsToolsScheduleWorkDuty AgentsToolsScheduleStartPending AgentsToolsScheduleSupervision \
-				AgentsToolsScheduleImportantEmergency AgentsToolsScheduleLearning AgentsToolsBoardDependencies \
-				AgentsToolsScheduleThreadChildrenKeep AgentsToolsScheduleThreadWantedInto
+			AgentsToolsScheduleThread(){ agentsScheduleThreadKeep=no ; return 0 ; }
+			export -f AgentsToolsDispatcherScheduleSpawnReport AgentsToolsScheduleMemberFlagsOverrideLeft AgentsToolsDispatcherScheduleStartingAllowed \
+				AgentsToolsDispatcherScheduleAutorun AgentsToolsDispatcherScheduleWorkDuty AgentsToolsDispatcherScheduleStartPending AgentsToolsDispatcherScheduleSupervision \
+				AgentsToolsDispatcherScheduleImportantEmergency AgentsToolsDispatcherScheduleLearning AgentsToolsBoardDependencies \
+				AgentsToolsScheduleThreadChildrenKeep AgentsToolsScheduleThread
 			export RIG_DRAIN_LOG RIG_PACE CHECK_STEP_STANDIN
 			set +e +u
 			mkdir -p "$MMDAPP" 2> /dev/null
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 			## The pace is the line this rig hands over: the step reads it through the pass reader, which stands in for the machine here.
-			AgentsToolsSchedulePaceText(){ printf "%s\n" "$RIG_PACE" ; return 0 ; }
+			AgentsToolsScheduleFlagsPaceText(){ printf "%s\n" "$RIG_PACE" ; return 0 ; }
 			[ -z "${CHECK_STEP_STANDIN:-}" ] || . "$CHECK_STEP_STANDIN"
-			if ! type AgentsToolsScheduleRetestDrain > /dev/null 2>&1 ; then
+			if ! type AgentsToolsDispatcherScheduleRetestDrain > /dev/null 2>&1 ; then
 				printf "MISSING"
 				exit 0
 			fi
-			AgentsToolsScheduleRetestDrain > /dev/null 2>&1
+			AgentsToolsDispatcherScheduleRetestDrain > /dev/null 2>&1
 			printf "%s" "$( { LC_ALL=C grep -c . "$RIG_DRAIN_LOG" 2> /dev/null || : ; } )"
 		' 2> /dev/null )"
 	printf '%s' "$out"

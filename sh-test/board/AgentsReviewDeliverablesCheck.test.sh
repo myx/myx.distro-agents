@@ -139,7 +139,7 @@ echo "-- 5. deliverables with review-by: none are refused at save and at spawn -
 printf -- '---\nreview-by: none\ndeliverables: the decision, in a named document\n---\n\n# rig unjudged\n' > "$rigTmp/unjudged.routine.md"
 printf -- '---\nreview-by: none\n---\n\n# rig unreviewed\n' > "$rigTmp/unreviewed.routine.md"
 rigVerdict(){ ## routine file, phase -- the verdict word of the review-by requirement
-	( MMDAPP="$rigWs" ; . "$rigLib/routine/AgentsTools.RoutineRequirements.include" && AgentsToolsRoutineRequirement review-by "$2" "$1" 2> /dev/null ) | awk -F'\t' 'NR == 1 { print $1 ; }'
+	( MMDAPP="$rigWs" ; . "$rigLib/routine/AgentsTools.RoutineRequirements.decl.include" && AgentsToolsRoutineRequirementsRequirement review-by "$2" "$1" 2> /dev/null ) | awk -F'\t' 'NR == 1 { print $1 ; }'
 }
 rigAssert "deliverables with review-by: none are refused at save" "$( rigVerdict "$rigTmp/unjudged.routine.md" save )" reject
 rigAssert "and at spawn" "$( rigVerdict "$rigTmp/unjudged.routine.md" spawn )" reject

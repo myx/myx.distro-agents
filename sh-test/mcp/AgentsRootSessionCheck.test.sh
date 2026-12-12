@@ -11,7 +11,7 @@ rigPackage="$rigSource/myx/myx.distro-agents"
 rigHere="$rigPackage/sh-lib"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 for rigField in "$rigHere"/*/AgentsHarnessJsonField.awk ; do break ; done
-for rigRequest in "$rigHere"/*/AgentsTools.InternMcpRequest.include ; do break ; done
+for rigRequest in "$rigHere"/*/AgentsTools.InternMcpRequest.decl.include ; do break ; done
 
 ## Refusing to report is this block's whole job: a run that exercised nothing must never print a pass, and an empty extraction is a fault here rather than a clean result.
 rigRefuse(){
@@ -307,7 +307,7 @@ rigAssert "no team data is written" "$( [ ! -e "$rustWs/.local/agents/team-data-
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ROOT SESSION CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  fix:  repair the RootSession tool in sh-lib/mcp/" >&2
-	echo "        (AgentsTools.RootSession.include and the arm in AgentsTools.InternMcpRequest.include)," >&2
+	echo "        (AgentsTools.RootSession.decl.include and the arm in AgentsTools.InternMcpRequest.decl.include)," >&2
 	echo "        never the assertion" >&2
 	exit 1
 fi

@@ -9,7 +9,7 @@ set -u
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 for rigField in "$rigHere"/*/AgentsHarnessJsonField.awk ; do break ; done
 for rigFormat in "$rigHere"/*/AgentsSessionTranscriptFormat.awk ; do break ; done
-rigPost="$( echo "$rigHere"/*/AgentsTools.EventTrackPost.include )"
+rigPost="$( echo "$rigHere"/*/AgentsTools.EventTrackPost.decl.include )"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
 rigRefuse(){
@@ -242,7 +242,7 @@ mkdir -p "$rigTmp/render-ws/.local/.agents" "$rigTmp/post"
 	MDSC_CMD=rig
 	unset MDAT_SKILLSET_ROOT
 	. "$rigPost"
-	MMDAPP="$rigTmp/render-ws" AgentsEventTrackPostRender feed magic-tester "abcdef01-2345-4000-8000-000000000001" "$rigTmp/post" "$rigTmp/lines"
+	MMDAPP="$rigTmp/render-ws" AgentsToolsEventTrackPost feed magic-tester "abcdef01-2345-4000-8000-000000000001" "$rigTmp/post" "$rigTmp/lines"
 ) > /dev/null 2> "$rigTmp/post.err" || rigRefuse "the tracking post did not render: $( head -n 3 "$rigTmp/post.err" | LC_ALL=C tr '\n' ' ' )"
 rigPlain="$rigTmp/post/000001.plain.001"
 [ -f "$rigPlain" ] || rigRefuse "the tracking post rendered no plain text to read: $rigPlain"

@@ -26,7 +26,7 @@ rigRefuse(){
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSpawnProxyRoutineCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-## A filled sandbox input/ loses its write bits (AgentsToolsSpawnSandboxFillInput's own
+## A filled sandbox input/ loses its write bits (AgentsToolsSpawnSandboxInputSandboxFillInput's own
 ## read-only-by-mode contract), reached now that --intern-root-harness spawns for real.
 trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
@@ -223,7 +223,7 @@ rigStubRun(){ ## skill root, arguments...
 		bash -c '
 			## The root harness makes other tooling calls around the spawn (the pending-reply collect among them): the stub keeps the spawn call alone, its arguments and its stdin, and swallows the rest.
 			DistroAgentsTools(){ case "${1:-}" in --spawn-prompt|--spawn-session) printf "%s\n" "$*" > "$RIG_ARGS" ; cat > "$RIG_STDIN" ;; *) cat > /dev/null ;; esac ; }
-			rigInclude(){ local MDSC_CMD=DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.include" ; }
+			rigInclude(){ local MDSC_CMD=DistroAgentsTools ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.exec.include" ; }
 			rigInclude "$@"
 		' rig "$@" > "$rigTmp/stub.out" 2>&1 < /dev/null
 	rigStubRc=$?
@@ -277,7 +277,7 @@ mkdir -p "$rigOld/myx"
 for rigEntry in "$MDLT_ORIGIN"/* ; do [ "${rigEntry##*/}" = myx ] || rigCopyTree "$rigEntry" "$rigOld/${rigEntry##*/}" ; done
 for rigEntry in "$MDLT_ORIGIN"/myx/* ; do [ "${rigEntry##*/}" = myx.distro-agents ] || rigCopyTree "$rigEntry" "$rigOld/myx/${rigEntry##*/}" ; done
 rigCopyTree "$MDLT_ORIGIN/myx/myx.distro-agents" "$rigOld/myx/myx.distro-agents" || rigRefuse "the rig origin could not copy myx.distro-agents"
-rigOldInc="$rigOld/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.include"
+rigOldInc="$rigOld/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.exec.include"
 LC_ALL=C grep -v -F "$rigRoutineLabel \${rootHarnessRoutineFile##*/}" "$rigOldInc" > "$rigOldInc.new" && mv "$rigOldInc.new" "$rigOldInc"
 rigAssert "control: the copy really lacks the edit"       "$( grep -c -F "$rigRoutineLabel \${rootHarnessRoutineFile##*/}" "$rigOldInc" || : )" 0
 rigRealOrigin="$MDLT_ORIGIN"

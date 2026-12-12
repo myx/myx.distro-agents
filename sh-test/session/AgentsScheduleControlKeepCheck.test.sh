@@ -17,8 +17,8 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.include" ] || rigRefuse "the schedule thread's include is not in the package"
-[ -f "$rigPackage/sh-lib/session/AgentsTools.SessionControlStart.include" ] || rigRefuse "the session control include is not in the package"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" ] || rigRefuse "the schedule thread's include is not in the package"
+[ -f "$rigPackage/sh-lib/session/AgentsTools.SessionControlStart.decl.include" ] || rigRefuse "the session control include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsScheduleControlKeepCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -57,13 +57,13 @@ rigCheck(){ ## start-mode -- the check's own output, with its starts kept
 		MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig \
 		RIG_STARTED="$rigTmp/started" RIG_ROWS="$rigRows" RIG_MODE="$1" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || exit 91
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.decl.include" || exit 91
 			if [ "$RIG_MODE" = failing ] ; then
 				AgentsToolsSessionControlStart(){ printf "failed - the rig refused this start\n" ; return 1 ; }
 			else
 				AgentsToolsSessionControlStart(){ printf "start %s\n" "$1" >> "$RIG_STARTED" ; printf "started %s\n" "$1" ; }
 			fi
-			cat "$RIG_ROWS" | AgentsToolsSessionControlCheck
+			cat "$RIG_ROWS" | AgentsToolsSessionControlStartCheck
 			printf "rc %s\n" "$?"
 		' rig 2>&1
 }
@@ -92,14 +92,14 @@ rigPassOut="$( env -i HOME="$rigHome" PATH="$rigTmpBin:/usr/bin:/bin" MMDAPP="$r
 	MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_WORKSPACE_MODE=team-rig \
 	MDAT_SCHEDULE_THREAD=off RIG_KEPT="$rigTmp/kept" \
 	bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include" || exit 90
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" || exit 90
 		## Every other step of the pass is a stand-in, so the one measured is the control keep.
-		AgentsToolsScheduleLoop(){ return 0 ; }
+		AgentsToolsDispatcherScheduleLoop(){ return 0 ; }
 		AgentsToolsBoardDependencies(){ return 0 ; }
 		AgentsToolsScheduleThreadChildrenKeep(){ return 0 ; }
 		AgentsToolsScheduleThreadKnowledgeKeep(){ return 0 ; }
 		AgentsToolsCleanupSweepDetached(){ return 0 ; }
-		AgentsToolsScheduleThreadWantedInto(){ agentsScheduleThreadKeep=no ; return 0 ; }
+		AgentsToolsScheduleThread(){ agentsScheduleThreadKeep=no ; return 0 ; }
 		AgentsToolsScheduleThreadControlKeep(){ printf "kept\n" >> "$RIG_KEPT" ; return 0 ; }
 		agentsScheduleThreadGap=0
 		AgentsToolsScheduleThreadPass

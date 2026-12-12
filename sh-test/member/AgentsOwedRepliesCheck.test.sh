@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the replies a member owes (sh-lib/member/AgentsTools.OwedReplies.include). Held:
+## Behavioural check on the replies a member owes (sh-lib/member/AgentsTools.OwedReplies.decl.include). Held:
 ##   1. a person's message with a reply address, handed over by a Wait, is noted once, by that address; a second note of the same text adds nothing.
 ##   2. the tooling's own lines are never owed: a line with [tracking:], [author-run:] or [sender:] is skipped.
 ##      a member's post (":emoji: member @handle →" header, sent under the shared account) is never owed either.
@@ -22,7 +22,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" ] || rigRefuse "the owed-replies include is not in the package"
+[ -f "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" ] || rigRefuse "the owed-replies include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsOwedRepliesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -40,7 +40,7 @@ rigAssert(){ ## what is asserted, got, want
 	return 0
 }
 export MMDAPP="$rigTmp"
-. "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" || exit 1
+. "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" || exit 1
 rigFile="$rigTmp/.local/agents/schedule/owed/keeper-rig"
 rigArrivals='# in C0RIG0001
 1794216240.000100 | UPERSON1 | [reply-to: slack:C0RIG0001:1794216240.000100] @keeper-rig where does the variable go?

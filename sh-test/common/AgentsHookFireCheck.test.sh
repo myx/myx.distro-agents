@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the event hook (AgentsTools.Hook.include) and the store-changed dispatcher
-## (AgentsTools.StoreChangedHook.include), run rather than read, in a workspace built here. Held:
+## Behavioural check on the event hook (AgentsTools.Hook.decl.include) and the store-changed dispatcher
+## (AgentsTools.StoreChangedHook.decl.include), run rather than read, in a workspace built here. Held:
 ## a registered handler runs in registration order and receives the fire's arguments; a handler whose
 ## file this process never loaded is loaded on demand at the fire; a failing handler prints the one
 ## ERROR line and the fire returns that non-zero status while the next handler still runs; a fire of a
@@ -12,7 +12,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigHere/common/AgentsTools.Hook.include" ] || rigRefuse "the hook's functions are not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/common/AgentsTools.Hook.decl.include" ] || rigRefuse "the hook's functions are not at the origin this workspace resolves: $rigHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHookFireCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -26,7 +26,7 @@ rigReal="$MMDAPP"
 rigWs="$rigTmp/ws"
 export MMDAPP="$rigWs"
 mkdir -p "$rigWs/.local/agents"
-. "$rigHere/common/AgentsTools.Hook.include"
+. "$rigHere/common/AgentsTools.Hook.decl.include"
 type AgentsHookFire > /dev/null 2>&1 || rigRefuse "AgentsHookFire is not defined by sourcing the hook's functions"
 
 ## A handler include of the rig's own, at a path relative to sh-lib/ so the fire's guarded load can find it.
@@ -52,15 +52,15 @@ rigAssert "and prints nothing" "$rigNoOut" ""
 rigAssert "and forks nothing" "$rigAfter" "$rigBefore"
 
 ## Registering is idempotent: the same row twice leaves one row.
-AgentsHookRegister store-changed AgentsHookProbeOne AgentsHookProbe.include
-AgentsHookRegister store-changed AgentsHookProbeOne AgentsHookProbe.include
+AgentsToolsHook store-changed AgentsHookProbeOne AgentsHookProbe.include
+AgentsToolsHook store-changed AgentsHookProbeOne AgentsHookProbe.include
 rigAssert "registering the same handler twice leaves one row" "$( grep -c '^store-changed AgentsHookProbeOne ' "$rigWs/.local/agents/hooks.registry" )" "1"
 
 ## Handlers run in registration order and receive the fire's arguments, in a fresh process that never
 ## loaded the handler file: the fire's guarded load brings it in on demand.
-AgentsHookRegister store-changed AgentsHookProbeTwo AgentsHookProbe.include
+AgentsToolsHook store-changed AgentsHookProbeTwo AgentsHookProbe.include
 rigOrder="$( MMDAPP="$rigWs" MDLT_ORIGIN="${MDLT_ORIGIN:-$rigReal/.local}" bash -c '
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
 	AgentsHookFire store-changed argA argB
 ' 2>&1 )"
 rigOrderRc=$?
@@ -69,10 +69,10 @@ rigAssert "handlers run in registration order, each with the fire's arguments" "
 two:argA:argB"
 
 ## A failing handler is loud and does not stop the next handler; the fire returns the first non-zero status.
-AgentsHookRegister store-changed AgentsHookProbeFail AgentsHookProbe.include
-AgentsHookRegister store-changed AgentsHookProbeThree AgentsHookProbe.include
+AgentsToolsHook store-changed AgentsHookProbeFail AgentsHookProbe.include
+AgentsToolsHook store-changed AgentsHookProbeThree AgentsHookProbe.include
 rigFail="$( MMDAPP="$rigWs" MDLT_ORIGIN="${MDLT_ORIGIN:-$rigReal/.local}" bash -c '
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.decl.include"
 	AgentsHookFire store-changed a b
 ' 2>&1 )"
 rigFailRc=$?
@@ -83,21 +83,21 @@ rigAssert "the next handler still runs after it" "$( printf '%s\n' "$rigFail" | 
 ## The store-changed dispatcher: an unknown kind is a no-op that returns 0 and does not fail the fire.
 ## A fresh registry, holding only the dispatcher, isolates the no-op from the failing handlers above.
 rm -f "$rigWs/.local/agents/hooks.registry"
-AgentsHookRegister store-changed AgentsHookStoreChanged wait/AgentsTools.StoreChangedHook.include
-. "$rigHere/wait/AgentsTools.StoreChangedHook.include"
+AgentsToolsHook store-changed AgentsToolsStoreChangedHook wait/AgentsTools.StoreChangedHook.decl.include
+. "$rigHere/wait/AgentsTools.StoreChangedHook.decl.include"
 rigKindRc=0
 AgentsHookFire store-changed no-such-kind x y z || rigKindRc=$?
 rigAssert "an unknown kind passed to the dispatcher is a no-op returning 0" "$rigKindRc" "0"
 
-## A registry rebuild goes through its owner's `registry-<name>` hook (AgentsTools.Registries.include). With no
+## A registry rebuild goes through its owner's `registry-<name>` hook (AgentsTools.Registries.decl.include). With no
 ## owner declaring it, the rebuild fails with one ERROR line, never an empty fire that leaves a stale file.
-rigAbsentOut="$( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.include" ; AgentsToolsRegistryRebuild no-such-registry 2>&1 )"
+rigAbsentOut="$( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.decl.include" ; AgentsToolsRegistriesRebuild no-such-registry 2>&1 )"
 rigAbsentRc=$?
 rigAssert "a rebuild of a registry no owner declares fails" "$rigAbsentRc" "1"
 rigAssert "with one ERROR line naming the missing hook" "$( printf '%s\n' "$rigAbsentOut" | grep -c 'no owner declares the registry-no-such-registry hook' )" "1"
 ## Control: a declared registry is rebuilt by its owner, in the rig workspace, whose stores are empty.
 rigDeclaredRc=0
-( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.include" ; AgentsToolsRegistryRebuild pending-replies ) 2> /dev/null || rigDeclaredRc=$?
+( unset MDAT_DATA_ROOT ; . "$rigHere/team-data/AgentsTools.Registries.decl.include" ; AgentsToolsRegistriesRebuild pending-replies ) 2> /dev/null || rigDeclaredRc=$?
 rigAssert "control: a declared registry is rebuilt by its owner's hook" "$rigDeclaredRc $( [ -f "$rigWs/.local/agents/pending-replies.registry" ] && echo written )" "0 written"
 
 export MMDAPP="$rigReal"

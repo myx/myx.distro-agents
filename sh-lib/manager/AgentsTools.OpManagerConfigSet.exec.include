@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.OpManagerConfigSet.exec.include -- `--manager-config-set`, sourced by AgentsTools.ManagerConfig.exec.include with its arguments.
+## Saves one declared changeable setting and prints one row; an empty value removes the key. Its form is the help entry's.
+		local setOp="$1" setSubject setGroup setKey setKind setPlaces setDefault setTakes setSave setKeys="" setFound="" setValues="" setHow="" setWhere="" setNone="" setScope="" setFile="" setSaved
+		shift
+		if [ $# -ne 2 ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $setOp: syntax is $setOp <key> <value>, got $# argument(s) -- nothing was saved" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsManagerSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.decl.include"
+		while IFS='|' read -r setSubject setGroup setKey setKind setPlaces setDefault setTakes setSave ; do
+			[ -n "$setKey" ] || continue
+			setKeys="$setKeys${setKeys:+, }$setKey"
+			[ "$setKey" != "$1" ] || { setFound="$setKind" ; setValues="$setTakes" ; setHow="$setPlaces" ; setWhere="${setSave:-}" ; setNone="$setDefault" ; }
+		done <<< "$agentsManagerConfigSettings"
+		## A refusal repeats nothing that was given: it may be a secret pasted by mistake.
+		if [ -z "$setFound" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $setOp: the key given is none of the changeable settings -- nothing was saved. Its keys: $setKeys" >&2
+			set +e ; return 1
+		fi
+		setValues="$( AgentsToolsManagerSettingsSettingOffers "$setValues" )" || :
+		## another name of a value is saved as the value it means
+		set -- "$1" "$( AgentsToolsManagerSettingsSettingFormer "$1" "$2" )"
+		if [ -n "$2" ] && ! AgentsToolsManagerSettingsSettingTakes "$setFound" "$setValues" "$2" "" ; then
+			if [ "$setFound" = "number" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD $setOp: the value given is no whole number from ${setValues%%..*} to ${setValues##*..}, which $1 takes -- nothing was saved" >&2
+			else
+				setValues="$( printf '%s\n' "$setValues" | sed -e 's/^=[^,]*,//' -e 's/=[^,]*//g' -e 's/,/, /g' )"
+				echo "⛔ ERROR: $MDSC_CMD $setOp: the value given is none of the values of $1 -- nothing was saved. Its values: $setValues" >&2
+			fi
+			set +e ; return 1
+		fi
+		IFS=$'\t' read -r setScope setFile <<< "$( AgentsToolsManagerSettingsSettingPlace "$setHow" "$setWhere" )"
+		if [ -z "$setFile" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $setOp: there is no file to save $1 in: the operating system gives the user who runs this call no name -- nothing was saved" >&2
+			set +e ; return 1
+		fi
+		## Only the console's operator reaches this arm. An empty value removes the key, and the file is read back.
+		if [ -z "$2" ] ; then
+			if [ "$setWhere" = "system" ] ; then
+				AgentsToolsManagerSettingsSystemDrop "$1" || :
+				setSaved="$( AgentsToolsManagerSettingsSystemValue "$1" )" || setSaved="?"
+			elif [ "$setScope" = "user" ] ; then
+				AgentsToolsManagerSettingsUserDrop "$1" || :
+				setSaved="$( AgentsToolsManagerSettingsUserValue "$1" )" || setSaved="?"
+			else
+				AgentsToolsManagerSettingsTeamDrop "$1" || :
+				setSaved="$( AgentsToolsManagerSettingsTeamValue "$1" )" || setSaved="?"
+			fi
+			if [ -n "$setSaved" ] ; then
+				echo "⛔ ERROR: $MDSC_CMD $setOp: $1 could not be removed: $setFile still holds it after the write" >&2
+				set +e ; return 1
+			fi
+			printf 'removed\t%s\t%s\t%s\t%s\n' "$1" "${setNone:--}" "$setScope" "${setFile//[[:space:]]/_}"
+			return 0
+		elif [ "$setWhere" = "system" ] ; then
+			AgentsToolsManagerSettingsSystemSave "$1" "$2" || :
+			setSaved="$( AgentsToolsManagerSettingsSystemValue "$1" )" || :
+		elif [ "$setScope" = "user" ] ; then
+			AgentsToolsManagerSettingsUserSave "$1" "$2" || :
+			setSaved="$( AgentsToolsManagerSettingsUserValue "$1" )" || :
+		else
+			AgentsToolsManagerSettingsTeamSave "$1" "$2" || :
+			setSaved="$( AgentsToolsManagerSettingsTeamValue "$1" )" || :
+		fi
+		if [ "$setSaved" != "$2" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $setOp: $1 could not be saved: $setFile does not hold the value after the write" >&2
+			set +e ; return 1
+		fi
+		printf 'saved\t%s\t%s\t%s\t%s\n' "$1" "$setSaved" "$setScope" "${setFile//[[:space:]]/_}"
+		return 0

@@ -4,8 +4,8 @@
 ## of its own, against the budget taken when each was measured. The entry's own body is read by bash as it goes, not sourced
 ## whole, so the budget counts the sourced files. Held, run and not read: the call is traced with bash -x, every
 ## `+ . <file>` line is a file the call parsed, and its bytes are the file's own.
-## Red recipe: the unsplit shape sources AgentsTools.MemberWorkspace.include, AgentsTools.Settings.include and
-## AgentsTools.CallerCheck.include on every call and reads 115,103 bytes against a budget of 80,000; a call that pipes a table
+## Red recipe: the unsplit shape sources AgentsTools.MemberWorkspace.decl.include, AgentsTools.Settings.decl.include and
+## AgentsTools.CallerCheck.decl.include on every call and reads 115,103 bytes against a budget of 80,000; a call that pipes a table
 ## through awk, greps a store or shells a `tr` reads as a process breach, which is what the fork rows hold; the control trace
 ## naming one large file must read as a breach, and the clean one as none.
 ## Offline: one traced call, one awk pass; no store is read or written.
@@ -18,8 +18,8 @@ rigEntry="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigBudget=80000
 rigFileCap=16000
 ## An error-only call never needs these: a member operation's workspace, the settings reader, the caller-check layer, the help text.
-rigAbsent="AgentsTools.MemberWorkspace.include AgentsTools.Settings.include AgentsTools.CallerCheck.include Help.DistroAgentsTools.include"
-rigPresent="AgentsContext.include AgentsContext.UseAgentsTools.include"
+rigAbsent="AgentsTools.MemberWorkspace.decl.include AgentsTools.Settings.decl.include AgentsTools.CallerCheck.decl.include Help.DistroAgentsTools.exec.include"
+rigPresent="AgentsContext.decl.include AgentsContext.UseAgentsTools.exec.include"
 
 [ -f "$rigEntry" ] || { echo "⛔ ERROR: AgentsCallPathIsolationCheck: no front door at $rigEntry -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -65,7 +65,7 @@ echo "  -- the call: $rigSaid"
 ## THE INSTRUMENT: the classifier's two directions, on traces made here: one naming a file past the cap, one naming none.
 head -c $(( rigBudget + 1024 )) /dev/zero | LC_ALL=C tr '\0' 'x' > "$rigTmp/big.include"
 printf '++ . %s\n++ . %s\n' "$rigTmp/big.include" "$rigTmp/missing.include" > "$rigTmp/trace.breach"
-printf '++ . %s\n' "$rigPackage/sh-lib/harness/AgentsContext.include" > "$rigTmp/trace.clean"
+printf '++ . %s\n' "$rigPackage/sh-lib/harness/AgentsContext.decl.include" > "$rigTmp/trace.clean"
 rigSaidBreach="$( rigClassify "$rigTmp/trace.breach" "$rigBudget" "$rigFileCap" "" "" )" || rigSaidBreach="the classifier did not run"
 rigSaidClean="$( rigClassify "$rigTmp/trace.clean" "$rigBudget" "$rigFileCap" "" "" )" || rigSaidClean="the classifier did not run"
 echo "  -- control, a file past the cap: $rigSaidBreach"
@@ -85,7 +85,7 @@ rigPathCall(){ ## tool script, store name, budget, arguments...
 	shift 3
 	mkdir -p "$callStore/.local/agents" "$callStore/home" || return 1
 	## A working workspace already keeps the common-options index, so it is built here, untraced, and the traced call measures the warm path.
-	( cd "$callStore" && env -i HOME="$callStore/home" PATH="$PATH" MMDAPP="$callStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.include" && AgentsCommonSyntaxOf DistroAgentsTools.fn.sh --help' ) > /dev/null 2>&1 || :
+	( cd "$callStore" && env -i HOME="$callStore/home" PATH="$PATH" MMDAPP="$callStore" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsCommonSyntax.decl.include" && AgentsCommonSyntax DistroAgentsTools.fn.sh --help' ) > /dev/null 2>&1 || :
 	( cd "$callStore" && env -i HOME="$callStore/home" PATH="$PATH" MMDAPP="$callStore" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="${MDLT_OPTION:-}" MYXROOT="${MYXROOT:-}" bash -x "$callTool" "$@" ) > /dev/null 2> "$callStore/trace" || :
 	rigClassify "$callStore/trace" "$callBudget" "$rigFileCap" "" ""
@@ -110,11 +110,11 @@ rigLoadsOf(){ ## store name, include file name -- how many times the traced call
 ## The work-duty Wait round, a call a duty makes constantly, parses neither the comms reader (SessionComms) nor the chat readers and writers (SessionChat).
 rigWorkTrace="$rigTmp/store.workwait/trace"
 rigSaidWork="$( rigPathCall DistroAgentsSession.fn.sh workwait "$rigWaitBudget" --wait-for-input --team-member magic-developer --wait-default --wait-session-id rig-session --wait-timeout 0 )" ; echo "  -- work-duty Wait round: $rigSaidWork forks=$( rigForksOf "workwait" )"
-rigWorkComms="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionComms.include" "AgentsTools.MemberWaitRun.include" )" || rigWorkComms="the classifier did not run"
-rigWorkChat="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionChat.include" "AgentsTools.MemberWaitRun.include" )" || rigWorkChat="the classifier did not run"
-printf '++ . %s\n++ . %s\n' "$rigPackage/sh-lib/session/AgentsTools.SessionComms.include" "$rigPackage/sh-lib/session/AgentsTools.SessionChat.include" > "$rigTmp/trace.heavy"
-rigHeavyComms="$( rigClassify "$rigTmp/trace.heavy" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionComms.include" "" )" || rigHeavyComms="the classifier did not run"
-rigHeavyChat="$( rigClassify "$rigTmp/trace.heavy" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionChat.include" "" )" || rigHeavyChat="the classifier did not run"
+rigWorkComms="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionComms.decl.include" "AgentsTools.MemberWaitRun.exec.include" )" || rigWorkComms="the classifier did not run"
+rigWorkChat="$( rigClassify "$rigWorkTrace" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionChat.decl.include" "AgentsTools.MemberWaitRun.exec.include" )" || rigWorkChat="the classifier did not run"
+printf '++ . %s\n++ . %s\n' "$rigPackage/sh-lib/session/AgentsTools.SessionComms.decl.include" "$rigPackage/sh-lib/session/AgentsTools.SessionChat.decl.include" > "$rigTmp/trace.heavy"
+rigHeavyComms="$( rigClassify "$rigTmp/trace.heavy" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionComms.decl.include" "" )" || rigHeavyComms="the classifier did not run"
+rigHeavyChat="$( rigClassify "$rigTmp/trace.heavy" "$rigWaitBudget" "$rigFileCap" "AgentsTools.SessionChat.decl.include" "" )" || rigHeavyChat="the classifier did not run"
 
 rigPasses=0 rigFails=0
 rigAssert(){ ## what, got, want
@@ -138,14 +138,14 @@ rigAssert "the permission gate and the ask start no process" "$( rigForksOf perm
 rigAssert "the start/spawn path starts at most the one date it stamps with" "$( rigForksOf spawn )" "1"
 rigAssert "the schedule operation sources no more than ${rigScheduleBudget} bytes in a rig (160,162 measured)" "$( rigField "$rigSaidSchedule" budget )" "kept"
 rigAssert "the Wait round and the schedule operation start at most two processes each" "$( [ "$( rigForksOf wait )" -le 2 ] && [ "$( rigForksOf schedule )" -le 2 ] && printf 'yes' || printf 'wait %s schedule %s' "$( rigForksOf wait )" "$( rigForksOf schedule )" )" "yes"
-rigAssert "a work-duty round loads the TTL table once, whatever its number of sources" "$( rigLoadsOf duty AgentsTools.SourceTtl.include )" "1"
-rigAssert "control: the same round loads the Wait's core once" "$( rigLoadsOf duty AgentsTools.MemberWaitCore.include )" "1"
-rigAssert "a work-duty round loads no decision-record code: its board folders come from the board's states" "$( rigLoadsOf duty AgentsTools.ItemDecisions.include )" "0"
+rigAssert "a work-duty round loads the TTL table once, whatever its number of sources" "$( rigLoadsOf duty AgentsTools.SourceTtl.decl.include )" "1"
+rigAssert "control: the same round loads the Wait's core once" "$( rigLoadsOf duty AgentsTools.MemberWaitCore.decl.include )" "1"
+rigAssert "a work-duty round loads no decision-record code: its board folders come from the board's states" "$( rigLoadsOf duty AgentsTools.ItemDecisions.decl.include )" "0"
 rigAssert "control: a trace within the cap reads as clean" "$( rigField "$rigSaidClean" over-cap )/$( rigField "$rigSaidClean" budget )" "0/kept"
 rigAssert "the work-duty Wait round reached the Wait's run file, so the rows below measure a round and not a refusal" "$( rigField "$rigWorkComms" parsed-what-it-must )" "1"
-rigAssert "the work-duty Wait round does not parse AgentsTools.SessionComms.include" "$( rigField "$rigWorkComms" parsed-what-it-should-not )" "0"
-rigAssert "the work-duty Wait round does not parse AgentsTools.SessionChat.include" "$( rigField "$rigWorkChat" parsed-what-it-should-not )" "0"
-rigAssert "control: a trace naming AgentsTools.SessionComms.include and AgentsTools.SessionChat.include reads each as parsed" "$( rigField "$rigHeavyComms" parsed-what-it-should-not )$( rigField "$rigHeavyChat" parsed-what-it-should-not )" "11"
+rigAssert "the work-duty Wait round does not parse AgentsTools.SessionComms.decl.include" "$( rigField "$rigWorkComms" parsed-what-it-should-not )" "0"
+rigAssert "the work-duty Wait round does not parse AgentsTools.SessionChat.decl.include" "$( rigField "$rigWorkChat" parsed-what-it-should-not )" "0"
+rigAssert "control: a trace naming AgentsTools.SessionComms.decl.include and AgentsTools.SessionChat.decl.include reads each as parsed" "$( rigField "$rigHeavyComms" parsed-what-it-should-not )$( rigField "$rigHeavyChat" parsed-what-it-should-not )" "11"
 
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ CALL-PATH ISOLATION CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "CALL_PATH_ISOLATION: OK ($rigPasses assertions, offline, one traced call)"

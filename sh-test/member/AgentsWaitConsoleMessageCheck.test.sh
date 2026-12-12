@@ -32,7 +32,7 @@ rigRefuse(){
 }
 [ -x "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at the origin this workspace resolves: $rigHarness"
-[ -f "$rigHere/session/AgentsTools.SessionChat.include" ] || rigRefuse "the chat include is not at the origin this workspace resolves"
+[ -f "$rigHere/session/AgentsTools.SessionChat.decl.include" ] || rigRefuse "the chat include is not at the origin this workspace resolves"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 ## And every thread a scene of this rig starts, by its log or its lock, ended before the rig goes.
 . "$rigFixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends threads is missing from the package"
@@ -109,7 +109,7 @@ rigFirstLine(){ ## output basename
 rigFresh(){ ## the member's pointer at the start of the file, and no wait state: a run that has not read anything yet
 	rm -rf "$rigSessDir/wait" 2> /dev/null
 	( cd "$rigWs" && env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT "MMDAPP=$rigWs" "MDLT_ORIGIN=$MDLT_ORIGIN" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0' _ "$rigSess" "$rigMember" ) 2> /dev/null || :
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0' _ "$rigSess" "$rigMember" ) 2> /dev/null || :
 }
 rigWait(){ ## output basename, sources... -- the operation's own wait, as the member, from the session's launch
 	rigOp "$1" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "$rigSess" --wait-timeout 8 --wait-poll-interval 1 --wait-since-utime "$rigRoot" "${@:2}"
@@ -131,7 +131,7 @@ rigWaitTool(){ ## tool arguments json, output basename -- the Wait tool through 
 rigFloorBlocks(){ ## covered ("" or channel:ts) -- how many blocks the chat floor delivers into $rigTmp/floor.out
 	[ -z "${RIG_DBG:-}" ] || cp "$rigSessDir/session.chat.pointers" "$rigTmp/pointers.$RIG_DBG"
 	( cd "$rigWs" && env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT \
-		"MMDAPP=$rigWs" "MDLT_ORIGIN=$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || exit 9 ; AgentsToolsSessionChatFloor "$1" "$2" "$3" > "$4"' \
+		"MMDAPP=$rigWs" "MDLT_ORIGIN=$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || exit 9 ; AgentsToolsSessionChatFloor "$1" "$2" "$3" > "$4"' \
 		_ "$rigSess" "$rigMember" "$1" "$rigTmp/floor.out" ) 2> "$rigTmp/floor.err" || return 1
 	[ -z "${RIG_DBG:-}" ] || { cp "$rigTmp/floor.out" "$rigTmp/floor.$RIG_DBG.out" ; cp "$rigSessDir/session.chat.index" "$rigTmp/index.$RIG_DBG" ; }
 	LC_ALL=C grep -c -E '^[0-9T:Z-]+ .* -> .*:$' "$rigTmp/floor.out" 2> /dev/null

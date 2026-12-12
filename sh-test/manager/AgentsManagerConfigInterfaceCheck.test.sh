@@ -5,7 +5,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
-rigSettings="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.include"
+rigSettings="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.decl.include"
 rigStyles="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerScreen.Styles.py"
 ## The interface settings are .local's own: their declaration, the label rows and the other names stand in its manager include, which the digest expands.
 rigInterfaceInclude="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerInterface.include"
@@ -216,7 +216,7 @@ rigAssert "a changeable setting cannot come without its label and its descriptio
 rigAssert "the default is the style the screen starts in, and the key is the variable of the environment the screen reads" "$( sed -n 's/^STYLE_FIRST = "\(.*\)"$/\1/p' "$rigStyles" ) $( sed -n 's/^STYLE_VARIABLE = "\(.*\)"$/\1/p' "$rigStyles" )" "tv-system $rigKey"
 
 echo "-- 10. the help pair --"
-rigHelpInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.include"
+rigHelpInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.exec.include"
 rigHelpMd="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigWrite <key> <value>"
 rigEntry(){ ## heading -- that operation's entry in the help.md, from under its heading to the next operation's

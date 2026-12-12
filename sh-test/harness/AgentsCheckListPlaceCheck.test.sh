@@ -69,8 +69,8 @@ rigPlace(){ ## session id, member -- the hook's answer, or the word none
 ## THE LOCATOR'S OWN ANSWER, asked here rather than the tool's: one shell, the owner's include, its answer.
 rigLocator(){ ## session id, member -- the file the session owner says holds the list
 	rigEnv "$1" "$2" "$BASH" -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || exit 1
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include" || exit 1
 		AgentsSessionChecklistFileInto locatorFile "$1" "$2" || exit 1
 		printf "%s\n" "${locatorFile%/*}"' rigLocator "$1" "$2"
 }

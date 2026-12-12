@@ -8,7 +8,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
-rigAuth="$rigPkg/sh-lib/questions/AgentsTools.Authority.include"
+rigAuth="$rigPkg/sh-lib/questions/AgentsTools.Authority.decl.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

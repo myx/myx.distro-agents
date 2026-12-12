@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the Wait's thread read under a cache-only read (AgentsWaitReadRendered, sh-lib/wait/AgentsTools.MemberWaitSlack.include):
+## Behavioural check on the Wait's thread read under a cache-only read (AgentsToolsMemberWaitSlackReadRendered, sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include):
 ## a thread the cache did not serve is unread, and the Wait never calls the service itself.
 ## Holds:
 ##   1. cache-only: a thread the cache did not serve is left as it was (rc 0, unchanged) for the comms thread to bring, with no read of the service.
@@ -9,8 +9,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-rigWaitSlack="$( grep -l '^AgentsWaitReadRendered()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
-[ -f "$rigWaitSlack" ] || rigRefuse "no include of the package defines AgentsWaitReadRendered"
+rigWaitSlack="$( grep -l '^AgentsToolsMemberWaitSlackReadRendered()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigWaitSlack" ] || rigRefuse "no include of the package defines AgentsToolsMemberWaitSlackReadRendered"
 MMDAPP="$MMDAPP" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" > /dev/null || exit 9' rig "$rigWaitSlack" || rigRefuse "the Wait's Slack reader did not load: $rigWaitSlack"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitThreadCacheOnlyCheck )" || exit 1
@@ -29,10 +29,10 @@ rigRead(){ ## cache-only (true or empty) -- the read's rc, then the number of se
 	: > "$rigTmp/service.calls"
 	env ${1:+MDAT_COMMS_CACHE_ONLY=true} RIG_CALLS="$rigTmp/service.calls" MMDAPP="$MMDAPP" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 		. "$1" > /dev/null || exit 9
-		AgentsWaitThreadCached(){ return 1 ; }
-		AgentsToolsMemberCommsSlackRun(){ printf "read\n" >> "$RIG_CALLS" ; printf "X-Request-Detail: rig\nACTING_IDENTITY=user\nRESPONSE_BODY_STATE=on-stdout\nERROR: rig read failed\n" >&2 ; return 1 ; }
+		AgentsToolsMemberWaitSlackThreadCached(){ return 1 ; }
+		AgentsToolsMemberCommsSlack(){ printf "read\n" >> "$RIG_CALLS" ; printf "X-Request-Detail: rig\nACTING_IDENTITY=user\nRESPONSE_BODY_STATE=on-stdout\nERROR: rig read failed\n" >&2 ; return 1 ; }
 		readRc=0
-		AgentsWaitReadRendered rig-member CRIGTHR01:1700000000.000100 thread "" "$2/render" || readRc=$?
+		AgentsToolsMemberWaitSlackReadRendered rig-member CRIGTHR01:1700000000.000100 thread "" "$2/render" || readRc=$?
 		printf "%s" "$readRc"
 	' rig-read "$rigWaitSlack" "$rigTmp" 2> "$rigTmp/read.err"
 	printf ':%s' "$( awk 'END { print NR ; }' "$rigTmp/service.calls" )"

@@ -2,7 +2,7 @@
 ## Behavioural check on what a sandbox's output/ keeps when its last run closes: a marked copy of a
 ## source tree goes, and the patch and the note of the work stay, because the review of that work is
 ## still open. The claim is the design's: a source-tree copy is a path under output/ listed in
-## output/copies.manifest, and AgentsToolsSpawnSandboxReleaseOutput removes it at the sandbox's last
+## output/copies.manifest, and AgentsToolsSpawnSandboxOutput removes it at the sandbox's last
 ## close, which AgentsToolsSpawnProxyCloseSandbox makes.
 ## Red before the build: nothing releases a copy, so the close leaves the copied tree's own paths in
 ## output/ beside the note and the patch, where the assertion asks for those two alone.
@@ -11,7 +11,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+rigInclude="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 rigCurl="$rigPackage/sh-test/check-fixtures/harness-ask-check.curl.stub.sh"
 
 rigRefuse(){

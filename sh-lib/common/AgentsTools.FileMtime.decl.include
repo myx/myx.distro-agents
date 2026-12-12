@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.FileMtime.decl.include -- a file's modification time in epoch seconds, read the same way on Darwin, FreeBSD and Linux.
+## Loaded where it is first called: type AgentsToolsFileMtime > /dev/null 2>&1 || . <this file>.
+##
+
+AgentsToolsFileMtime(){ ## variable, path: empty and 1 where the path is absent or the value is no number
+	local mtimeIntoRead=""
+	## date -r FILE reads the file's mtime on Darwin, FreeBSD and Linux alike (BSD -r filename, GNU -r FILE = --reference), so no stat -c/-f $OSTYPE split.
+	mtimeIntoRead="$( date -r "$2" +%s 2> /dev/null )" || :
+	case "$mtimeIntoRead" in ''|*[!0-9]*) printf -v "$1" '%s' "" ; return 1 ;; esac
+	printf -v "$1" '%s' "$mtimeIntoRead"
+}

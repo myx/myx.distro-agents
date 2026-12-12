@@ -19,7 +19,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSessionParent.include" ] || rigRefuse "the file the cap is in is not in the package"
+[ -f "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" ] || rigRefuse "the file the cap is in is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's store owner is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/spawn-limit.rig.include.sh" || rigRefuse "the rig's spawn-limit fixture is missing from the package"
@@ -62,7 +62,7 @@ rigCap(){ ## the board item the start is on (may be empty)
 		bash -c '
 			case "$MMDAPP" in "$0"/*) ;; *) exit 99 ;; esac
 			set +e
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include" > /dev/null 2>&1
 			## The team scope setting is read through the configuration, as every setting is: the rig answers it here.
 			AgentsToolsConfigOption(){
 				case "${RIG_SCOPE_LIMIT:-}" in "") return 1 ;; esac

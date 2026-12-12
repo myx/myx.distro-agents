@@ -267,7 +267,7 @@ rigAssert "the task it starts on is the template's block, filled: the account at
 rigAssert "and the line its joining says in the thread is the other block" "$( grep -c -F 'assess the session, unblock it interactively and report' "$rigSc/bodies" 2> /dev/null || : )" "1"
 for rigWords in "Assess it, unblock it interactively, and report." "has ended: every participant" "assess the session, unblock it interactively and report" ; do
 	rigAssert "no text of the task is written in the code: '$rigWords' stands in the template and not in the include or the screen" \
-		"$( grep -c -F -- "$rigWords" "$rigHere/templates/tooling-note.post.format.md" ) $( grep -c -F -- "$rigWords" "$rigHere/manager/AgentsTools.ManagerSessionTalk.include" "$rigHere/manager/AgentsManagerScreen.Talk.py" 2> /dev/null | awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" "1 0"
+		"$( grep -c -F -- "$rigWords" "$rigHere/templates/tooling-note.post.format.md" ) $( grep -c -F -- "$rigWords" "$rigHere/manager/AgentsTools.ManagerSessionTalk.exec.include" "$rigHere/manager/AgentsManagerScreen.Talk.py" 2> /dev/null | awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" "1 0"
 done
 rigRun /dev/null "$rigJoinOp" --session-id s-stuck
 rigAssert "a stuck session (an open record, nothing alive) is joined too" "$rigRc $( awk -F'\t' '{ print $1, $2, $3 ; }' "$rigTmp/out" )" "0 join s-stuck magic-coordinator"
@@ -327,9 +327,9 @@ rigRun "$rigTmp/message.one" "$rigMessageOp" --session-id s-thread
 rigAssert "a call from inside a member's session is refused as every operation of the family is, and leaves nothing" "$rigRc $( rigErrors ) $(( $( wc -c < "$rigTmp/out" ) ))" "1 1 0"
 rigPre=()
 rigAssert "the operations are one arm of the family's dispatch, ahead of its own arm for sessions, and one include" \
-	"$( grep -c -F -e '--manager-session-message|--manager-session-join)' "$rigHere/manager/AgentsTools.Manager.include" ) $( awk '/--manager-session-message\|--manager-session-join\)/ { a = NR ; } /^\t--manager-session-\*\)/ { b = NR ; } END { print ( a && b && a < b ) ? "ahead" : "wrong" ; }' "$rigHere/manager/AgentsTools.Manager.include" ) $( [ -f "$rigHere/manager/AgentsTools.ManagerSessionTalk.include" ] && echo include )" "1 ahead include"
+	"$( grep -c -F -e '--manager-session-message|--manager-session-join)' "$rigHere/manager/AgentsTools.Manager.exec.include" ) $( awk '/--manager-session-message\|--manager-session-join\)/ { a = NR ; } /^\t--manager-session-\*\)/ { b = NR ; } END { print ( a && b && a < b ) ? "ahead" : "wrong" ; }' "$rigHere/manager/AgentsTools.Manager.exec.include" ) $( [ -f "$rigHere/manager/AgentsTools.ManagerSessionTalk.exec.include" ] && echo include )" "1 ahead include"
 rigHelp="$rigHere/help/Help.DistroAgentsTools.help.md"
-rigAssert "each has its syntax line in both places of the help, and an entry" "$( for rigOne in message join ; do printf '%s%s%s ' "$( LC_ALL=C grep -c -e "^📘 syntax: DistroAgentsTools.fn.sh --manager-session-$rigOne" "$rigHelp" )" "$( LC_ALL=C grep -c -e "syntax: DistroAgentsTools.fn.sh --manager-session-$rigOne" "$rigHere/help/Help.DistroAgentsTools.include" )" "$( LC_ALL=C grep -c -e "^		--manager-session-$rigOne" "$rigHelp" )" ; done )" "111 111 "
+rigAssert "each has its syntax line in both places of the help, and an entry" "$( for rigOne in message join ; do printf '%s%s%s ' "$( LC_ALL=C grep -c -e "^📘 syntax: DistroAgentsTools.fn.sh --manager-session-$rigOne" "$rigHelp" )" "$( LC_ALL=C grep -c -e "syntax: DistroAgentsTools.fn.sh --manager-session-$rigOne" "$rigHere/help/Help.DistroAgentsTools.exec.include" )" "$( LC_ALL=C grep -c -e "^		--manager-session-$rigOne" "$rigHelp" )" ; done )" "111 111 "
 rigAssert "the entries give the row forms the output is checked against" \
 	"$( grep -c -F -e '`message <session-id> <from> <to> <how> <kept>`' -e '`join <session-id> <member> <dispatch-item>`' "$rigHelp" )" "2"
 

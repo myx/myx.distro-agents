@@ -3,7 +3,7 @@ set -e
 
 ## AgentsMcpSecondaryMirror.sh -- renders the secondary tools of the myx.distro MCP as one
 ## tools/list array: one tool per tool file the front table declares as secondary
-## (agentsFrontSecondary, sh-lib/harness/AgentsContext.FrontTable.Help.include), the operation passed
+## (agentsFrontSecondary, sh-lib/harness/AgentsContext.FrontTable.Help.decl.include), the operation passed
 ## as the argument, so the served catalogue stays short. Derived from the same table that routes
 ## the operations, so the mirror cannot drift from the files it serves.
 ##
@@ -16,8 +16,8 @@ set -e
 ## stdout that reads as a finished floor. Every failure is loud: an empty list must never read as a
 ## floor that declares no tools.
 
-mirrorFront="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-mirrorHelp="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.include"
+mirrorFront="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+mirrorHelp="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.decl.include"
 mirrorEscape="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
 
 if [ ! -f "$mirrorFront" ] ; then
@@ -39,8 +39,8 @@ fi
 
 mirrorOut=""
 for mirrorFile in $agentsFrontSecondary ; do
-	type AgentsToolsFrontSummary > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.include"
-	mirrorDesc="$( AgentsToolsFrontSummary "$mirrorFile" ) Run its operations here, not through execute. Pass description to give a short description of why."
+	type AgentsContextFrontTableHelp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.decl.include"
+	mirrorDesc="$( AgentsContextFrontTableHelpToolsFrontSummary "$mirrorFile" ) Run its operations here, not through execute. Pass description to give a short description of why."
 	mirrorDesc="$( printf '%s' "$mirrorDesc" | LC_ALL=C awk -f "$mirrorEscape" )"
 	[ -z "$mirrorOut" ] || mirrorOut="$mirrorOut,"
 	mirrorOut="$mirrorOut{\"name\":\"$mirrorFile\",\"description\":\"$mirrorDesc\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"operation\":{\"type\":\"string\",\"description\":\"The operation to run, with its leading --, such as --slack-read. List the operations of this file with $mirrorFile --help-syntax.\"},\"args\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"Optional. The positional arguments and flags of the operation, in order.\"},\"description\":{\"type\":\"string\",\"description\":\"Optional. One short sentence: why this call is made, what you expect from it. Recorded as your stated intent in the transcript and the tracking feed; it does not change what the tool does.\"},\"sync\":{\"type\":\"boolean\",\"description\":\"true overrides the window and waits with no window at all: the operation runs to its own end before this returns.\"},\"async\":{\"type\":\"boolean\",\"description\":\"true overrides the window and returns at once with TASK-ID=process-N, without waiting for the window of this tool.\"}},\"required\":[\"operation\"]}}"

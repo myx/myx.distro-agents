@@ -43,7 +43,7 @@ rigAssert "it counts every domain's rows, so at least six, one a domain" "$( pri
 rigAssert "and it is the last row, after every check row, naming the seconds it took" "$( printf '%s\n' "$rigOut" | awk -F'\t' '$1 == "summary" { print $1, NF, ( ($7 + 0) >= 0 ) ; }' | tail -1 ) $( printf '%s\n' "$rigOut" | awk -F'\t' '{ last = $1 ; } END { print last ; }' )" "summary 7 1 summary"
 
 echo "-- 3. read-only, and the run folder gone after --"
-rigAssert "the checker names the owner's read-only check alone, no apply and no set of its own" "$( grep -c -F -- '"--owner-setup-$runName" --check' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCheck.include" ) $( grep -c -F -e '"--owner-setup-$runName" --apply' -e '"--owner-setup-$runName" --set' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCheck.include" )" "1 0"
+rigAssert "the checker names the owner's read-only check alone, no apply and no set of its own" "$( grep -c -F -- '"--owner-setup-$runName" --check' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCheck.decl.include" ) $( grep -c -F -e '"--owner-setup-$runName" --apply' -e '"--owner-setup-$runName" --set' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCheck.decl.include" )" "1 0"
 rigAssert "the run folder it kept in the workspace's scratch is gone after the call" "$( ls -1 "$MMDAPP/.local/agents/scratch" | grep -c '^AgentsManagerCheck\.' )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then

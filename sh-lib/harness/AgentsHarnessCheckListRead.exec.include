@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## The CheckList read, sourced by AgentsHarnessCheckList: the caller's own list, one participant's by member, or with `*` every participant's. Writes nothing.
+local readWant="${harnessArgV_member:-$harnessCheckListMember}" readMembers readName readCount=0 readOut="" readFile readShown
+## The one trailing line a reader of the list gets, computed from the stack, and the ask for every undone item through every depth.
+local readTrail="" readUndone="" readUndoneFile=""
+type AgentsToolsCheckListFrames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListFrames.decl.include"
+readTrail="$( AgentsToolsCheckListTrailingLine "$harnessCheckListSession" )" || :
+if AgentsHarnessArgFind undone ; then
+	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+	AgentsSessionChecklistFileInto readUndoneFile "$harnessCheckListSession" "$readWant" || readUndoneFile=""
+	if [ -z "$readUndoneFile" ] ; then
+		printf 'ERROR: the checklist of %s in session %s has no place to be kept. Nothing was written.\n' "$readWant" "$harnessCheckListSession" ; return 0
+	fi
+	readUndone="$( AgentsToolsCheckListUndoneAll "$readUndoneFile" "$harnessCheckListSession" )" || :
+	printf 'CHECKLIST of %s in session %s, undone through every depth:\n%s\n' "$readWant" "$harnessCheckListSession" "${readUndone:-(empty)}"
+	[ -z "$readTrail" ] || printf '%s\n' "$readTrail"
+	return 0
+fi
+## The participants with a known member name, sorted: the caller, the owners of the spawn records of this session, and the members whose list is kept here.
+readMembers="$(
+	{
+		printf '%s\n' "$harnessCheckListMember"
+		( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" && AgentsToolsSpawnedSessionRecords "$harnessCheckListSession" own 2> /dev/null ) \
+			| while IFS= read -r readFile ; do [ -n "$readFile" ] && [ -f "$readFile" ] && printf '%s\n' "$readFile" ; done \
+			| LC_ALL=C xargs -n 200 awk 'FNR == 1 { fence = 0 ; } $0 == "---" { fence++ ; if ( fence > 1 ) nextfile ; next ; } fence == 1 && index( $0, "owner: " ) == 1 { owner = substr( $0, 8 ) ; if ( owner != "" && owner != "-" ) print owner ; nextfile ; }' 2> /dev/null
+		for readFile in "$harnessCheckListFolder"/*.checklist.md ; do
+			[ -f "$readFile" ] || continue
+			readFile="${readFile##*/}"
+			printf '%s\n' "${readFile%.checklist.md}"
+		done
+	} | while IFS= read -r readName ; do
+		type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+		! AgentsHarnessSpawn "$readName" || printf '%s\n' "$readName"
+	done | LC_ALL=C sort -u
+)"
+if [ "$readWant" = "*" ] ; then
+	while IFS= read -r readName ; do
+		[ -n "$readName" ] || continue
+		readShown='(empty)'
+		if [ -s "$harnessCheckListFolder/$readName.checklist.md" ] ; then
+			type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
+			readShown="$( AgentsToolsCheckListSourcesTagged "$harnessCheckListFolder/$readName.checklist.md" )"
+		fi
+		readOut="$readOut"$'\n\n'"## $readName"$'\n'"$readShown"
+		readCount=$(( readCount + 1 ))
+	done <<< "$readMembers"
+	printf 'CHECKLISTS of session %s: %s participant(s), each under its member name.%s\n' "$harnessCheckListSession" "$readCount" "$readOut"
+	[ -z "$readTrail" ] || printf '%s\n' "$readTrail"
+	return 0
+fi
+case $'\n'"$readMembers"$'\n' in
+	*$'\n'"$readWant"$'\n'*) ;;
+	*)
+		printf 'ERROR: %s is not a participant of session %s, so it has no checklist here. Its participants are: %s. Give one of them as member, or * for all. Nothing was written.\n' \
+			"$( AgentsHarnessTruncateArg "$readWant" )" "$harnessCheckListSession" "$( printf '%s\n' "$readMembers" | awk 'NF { printf "%s%s", ( n++ ? ", " : "" ), $0 ; }' )"
+		return 0
+	;;
+esac
+readShown='(empty)'
+if [ -s "$harnessCheckListFolder/$readWant.checklist.md" ] ; then
+	type AgentsToolsCheckListSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.decl.include"
+	readShown="$( AgentsToolsCheckListSourcesTagged "$harnessCheckListFolder/$readWant.checklist.md" )"
+fi
+printf 'CHECKLIST of %s in session %s:\n%s\n' "$readWant" "$harnessCheckListSession" "$readShown"
+[ -z "$readTrail" ] || printf '%s\n' "$readTrail"
+return 0

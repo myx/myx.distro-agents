@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the contacts store's answer to the holding duty (AgentsToolsContactsAdminIds, AgentsTools.ContactsQuery.include, its `admin-ids` mode in
+## Behavioural check on the contacts store's answer to the holding duty (AgentsToolsContactsQueryAdminIds, AgentsTools.ContactsQuery.decl.include, its `admin-ids` mode in
 ## AgentsContactsIndex.awk): the Slack accounts of the contacts of the tier-admin tier or above, and of no lower tier. The records are written by the store's own
 ## collect call, as the human-owner makes it. Held, over a rig store of four contacts:
 ##   1. A tier-admin contact's account and a tier-owner contact's account are answered, one a line.
@@ -38,7 +38,7 @@ rigEnv(){ ## the words to run, as a program of the rig, under the member given
 }
 rigAdminIds(){ ## -- the accounts the store answers, space separated, or `missing` where the function is not there; a failed read ends the check
 	local adminOut adminRc=0
-	adminOut="$( rigEnv bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || exit 3 ; type AgentsToolsContactsAdminIds > /dev/null 2>&1 || { echo missing ; exit 0 ; } ; AgentsToolsContactsAdminIds' < /dev/null 2> "$rigTmp/admin.err" )" || adminRc=$?
+	adminOut="$( rigEnv bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include" || exit 3 ; type AgentsToolsContactsQueryAdminIds > /dev/null 2>&1 || { echo missing ; exit 0 ; } ; AgentsToolsContactsQueryAdminIds' < /dev/null 2> "$rigTmp/admin.err" )" || adminRc=$?
 	[ "$adminRc" = 0 ] || rigRefuse "the read of the admin accounts ended $adminRc: $( cat "$rigTmp/admin.err" )"
 	rigAdminList="${adminOut//$'\n'/ }"
 }

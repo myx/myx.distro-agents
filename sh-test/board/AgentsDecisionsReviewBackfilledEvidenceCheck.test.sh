@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the review classifier of a board item's `## Decisions`
-## (sh-lib/board/AgentsTools.InternOpDecisions.include, the `--review` arm): the action each unconfirmed
+## (sh-lib/board/AgentsTools.InternOpDecisions.exec.include, the `--review` arm): the action each unconfirmed
 ## line is proposed, and whether a `[backfilled ...]` mark counts as evidence for `confirm`.
 ## A `[backfilled ...]` mark settles a line only when it names a message id, or an ask id whose record was found. A mark naming
 ## only its recorder settles nothing, because its own words say no confirmation was found.

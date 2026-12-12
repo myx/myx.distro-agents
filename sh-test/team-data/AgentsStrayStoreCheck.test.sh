@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsStrayStoreCheck -- the stray store of a workspace that keeps no team data is listed and returned by a tool, never a
-## hand (AgentsTools.StrayStore.include; epic S12.18, S12.19).
+## hand (AgentsTools.StrayStore.decl.include; epic S12.18, S12.19).
 ## Guards: the list names every file with its kind, state, owner and the rig a dispatch item was paid by; the plan moves
 ## nothing and names a move, an identical copy, a differing copy and the unplaced inbox and audit files; the apply moves the
 ## absent one to the rig's own store at the same path, removes the identical one, leaves the differing one and the unplaced
@@ -56,7 +56,7 @@ rigDispatch "$rigRoot" processed dispatch-c.md ws-rig "gamma, changed on the rig
 rigItem "$rigStore" "inbox magic-tester reflection-x.md" "$( printf -- '---\ntype: reflection\nowner: magic-tester\n---\n\n# Reflection' )"
 rigItem "$rigStore" "audit one.txt" "refusal"
 rigRun(){ ## mode (just-agents|team-rig), function, args...
-	( MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_WORKSPACE_MODE="$1" ; export MDLT_ORIGIN MDAT_WORKSPACE_MODE ; unset MMDAPP ; . "$rigLib/team-data/AgentsTools.StrayStore.include" ; shift ; "$@" ) 2> "$rigTmp/err"
+	( MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_WORKSPACE_MODE="$1" ; export MDLT_ORIGIN MDAT_WORKSPACE_MODE ; unset MMDAPP ; . "$rigLib/team-data/AgentsTools.StrayStore.decl.include" ; shift ; "$@" ) 2> "$rigTmp/err"
 }
 
 echo "-- 1. the list names every file --"
@@ -142,7 +142,7 @@ rigAssert "a rig named by a path is refused"                 "$( rigRun just-age
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ STRAY STORE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  warn: work written into a wrong data root is returned by hand or not at all, or a return overwrites a rig's own copy" >&2
-	echo "  fix:  AgentsToolsStrayStoreList and AgentsToolsStrayStoreReturn in sh-lib/team-data/AgentsTools.StrayStore.include" >&2
+	echo "  fix:  AgentsToolsStrayStoreList and AgentsToolsStrayStoreReturn in sh-lib/team-data/AgentsTools.StrayStore.decl.include" >&2
 	exit 1
 fi
 echo "STRAY_STORE: OK ($rigPass assertions, offline)"

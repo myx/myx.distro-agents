@@ -64,7 +64,7 @@ HARNESS_MODEL_FROM_LIGHT="${HARNESS_MODEL_LIGHT:+name}" ; HARNESS_MODEL_FROM_MAI
 HARNESS_MODEL_LIGHT="${HARNESS_MODEL_LIGHT:-claude-sonnet-5-5}"
 HARNESS_MODEL_MAIN="${HARNESS_MODEL_MAIN:-claude-opus-5-5}"
 
-## The family table (AgentsHarnessLimits.include): the limits and the effort none of every model family this leg serves.
+## The family table (AgentsHarnessLimits.decl.include): the limits and the effort none of every model family this leg serves.
 ## The two legacy rows (Haiku 4.5, Opus 4.5) come first and are each model's own page, 200K and 64K; Opus 4.6 and Sonnet 4.6 and later are 1M and 128K on their pages
 ## (opus-4-6 and sonnet-4-6 read 2026-10-28; the other legacy 4.x, 5 and 5.x pages not read one by one). Every other row is Anthropic's own models overview, https://platform.claude.com/docs/en/models/overview.md, read 2026-10-28: the context window row and the max output row of the
 ## current model of the family (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1: each 1M tokens of context and 128K of output, the synchronous Messages API limit).

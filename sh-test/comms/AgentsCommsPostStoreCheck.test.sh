@@ -17,7 +17,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
-rigCacheInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
+rigCacheInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
 [ -f "$rigCacheInclude" ] || { echo "⛔ ERROR: the comms cache is not at the origin this workspace resolves: $rigCacheInclude" >&2 ; exit 1 ; }
 rigIngestAwk="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsCommsIngestEvents.awk"
 [ -f "$rigIngestAwk" ] || { echo "⛔ ERROR: the ingest's events awk is not at the origin: $rigIngestAwk" >&2 ; exit 1 ; }
@@ -101,11 +101,11 @@ rigAssert "a post into a conversation, no thread, writes no state" "$( [ -e "$ri
 rigConvDir="$rigTmp/cache/slack/slack-D0RIGCONV1"
 mkdir -p "$rigConvDir/202611" || exit 1
 printf '%s %s %s\n%s\n%s\n' 1794918000 1794917000 1794918100 "## target=D0RIGCONV1 channel=D0RIGCONV1" "slack-conversation D0RIGCONV1 magic-developer false" > "$rigConvDir/.state.txt"
-. "$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.include"
-. "$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.include"
+. "$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.decl.include"
+. "$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.decl.include"
 rigLists(){ ## tag -- both lists, rebuilt from the store as it stands
 	rm -f "$rigTmp/ingest.$1" "$rigTmp/transfer.$1"
-	AgentsCommsIngestPassSources "$rigTmp/ingest.$1" "$rigTmp/cache/slack" ; AgentsCommsTransferSources "$rigTmp/transfer.$1" "$rigTmp/cache/slack"
+	AgentsToolsCommsIngestPassSources "$rigTmp/ingest.$1" "$rigTmp/cache/slack" ; AgentsToolsCommsTransfer "$rigTmp/transfer.$1" "$rigTmp/cache/slack"
 }
 rigLists with
 mv "$rigLocal" "$rigTmp/aside"

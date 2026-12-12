@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## Behavioural check of a wrapped tool's run span reaching its call's record (the owner's pace ruling): the pace counts machinery
 ## only, never what the call itself ran. A wrapped tool runs in a task with a scratch folder of its own (AgentsHarnessTaskBody,
-## AgentsHarnessRun.include), and the record is written from the caller's scratch (AgentsHarnessContextToolMeta,
-## AgentsHarnessContext.include). Held:
+## AgentsHarnessRun.decl.include), and the record is written from the caller's scratch (AgentsHarnessContextToolMeta,
+## AgentsHarnessContext.decl.include). Held:
 ##   1. a task whose tool kept a 3000 ms run leaves its record's mach_ms 3000 below its dur_ms.
 ##   2. a span left under another call's id marks no later call, and is taken away.
 ##   3. the task's own folder is gone once the task ends.
@@ -13,8 +13,8 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-rigRunLib="$rigPkg/sh-lib/harness/AgentsHarnessRun.include"
-rigContextLib="$rigPkg/sh-lib/harness/AgentsHarnessContext.include"
+rigRunLib="$rigPkg/sh-lib/harness/AgentsHarnessRun.decl.include"
+rigContextLib="$rigPkg/sh-lib/harness/AgentsHarnessContext.decl.include"
 [ -f "$rigRunLib" ] && [ -f "$rigContextLib" ] || rigRefuse "the run or the context include is not at MDLT_ORIGIN: $MDLT_ORIGIN"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessTaskSpanCheck )" || exit 1
@@ -31,11 +31,11 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## The harness sets these before it loads the include; a check that loads it alone sets them the same way.
 . "$rigContextLib" > /dev/null 2>&1 || rigRefuse "the context include would not load"
-type AgentsTranscriptOutcomeOf > /dev/null 2>&1 || . "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.include" > /dev/null 2>&1 || rigRefuse "the transcript include would not load"
+type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$rigPkg/sh-lib/session/AgentsTools.SessionTranscript.decl.include" > /dev/null 2>&1 || rigRefuse "the transcript include would not load"
 eval "$( awk '/^AgentsHarnessTaskBody\(\)/ { on = 1 ; } on { print ; } on && /^}/ { exit ; }' "$rigRunLib" )"
 type AgentsHarnessTaskBody > /dev/null 2>&1 || rigRefuse "the task body was not found in $rigRunLib"
 ## The stand-in tool: it ran 3000 ms, and keeps that span as every tool does.
-AgentsHarnessRunToolNow(){ AgentsHarnessToolRunMsKeep 3000 ; harnessResult="done" ; }
+AgentsHarnessRunToolNow(){ AgentsHarnessContextToolRunMsKeep 3000 ; harnessResult="done" ; }
 harnessTaskStripTimeout=""
 rigOwner="$rigTmp/runs/scratch" ; mkdir -p "$rigOwner" || exit 1
 rigMeta(){ ## call id -- prints `<dur_ms> <mach_ms>` of that call's record

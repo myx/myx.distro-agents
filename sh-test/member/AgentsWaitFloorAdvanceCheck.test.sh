@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 ## Behavioural check on double delivery: the same Slack message in a session's own thread must not reach a member twice -- once
 ## through the floor (AgentsToolsSessionChatFloor, a tool return's own local-cache read) and once more through a later, separate
-## Wait's own live slack:<channel>:<ts>:conversation probe (AgentsWaitProbeSlack). The floor's delivery moves the session chat
+## Wait's own live slack:<channel>:<ts>:conversation probe (AgentsToolsMemberWaitSlack). The floor's delivery moves the session chat
 ## file's own per-member pointer (AgentsToolsSessionChatPointer); a stored wait keeps a floor of its own for that same source in
-## the session's wait/state (AgentsWaitStateStore), on a different unit (a block number in the chat file's index, not a Slack ts),
+## the session's wait/state (AgentsToolsMemberWait), on a different unit (a block number in the chat file's index, not a Slack ts),
 ## so the floor's delivery advances that stored floor too, and the next Wait does not re-show what the floor already gave.
-## A stored wait's own `floor <source> <value>` line is read verbatim into probeSince (AgentsTools.MemberWait.include, the
-## --wait-continue/--wait-default floor-init block, `waitFloorOf[floorIndex]="$floorStored"`) and handed to AgentsWaitProbeSlack
+## A stored wait's own `floor <source> <value>` line is read verbatim into probeSince (AgentsTools.MemberWait.decl.include, the
+## --wait-continue/--wait-default floor-init block, `waitFloorOf[floorIndex]="$floorStored"`) and handed to AgentsToolsMemberWaitSlack
 ## as its third argument, which is exactly what this check calls directly: the real function Wait itself calls, skipping only
 ## the outer --wait-for-input CLI dispatch.
 ## Held, run and not read:
@@ -32,8 +32,8 @@ rigMember="rig-member"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/session/AgentsTools.SessionChat.include" ] || rigRefuse "the chat include is missing"
-[ -f "$rigHere/wait/AgentsTools.MemberWait.include" ] || rigRefuse "the wait include is missing"
+[ -f "$rigHere/session/AgentsTools.SessionChat.decl.include" ] || rigRefuse "the chat include is missing"
+[ -f "$rigHere/wait/AgentsTools.MemberWait.decl.include" ] || rigRefuse "the wait include is missing"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitFloorAdvanceCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -92,10 +92,10 @@ rigThreadData(){ ## channel, thread ts, then its messages (root first)
 ## Every rig env, unset: a leaked MDAT_SESSION_THREAD (this very check's own real coworking session) would make the
 ## floor read ITS thread instead of the rig's fake one, and the rest leak the same way the house's own rigs guard for.
 rigEnvClean="env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_CONVERSATION_THREADS -u MDAT_SPAWN_AGENT"
-## The floor of a tool return, called directly as the tooling's own code calls it (AgentsTranscriptReplyFloor), outside any Wait.
+## The floor of a tool return, called directly as the tooling's own code calls it (AgentsToolsSessionTranscriptReplyFloor), outside any Wait.
 rigFloor(){
 	$rigEnvClean MMDAPP="$rigDir/ws" MDAT_SPAWN_LAUNCH_MARKER="$rigDir/launch.marker" bash -c \
-		". '$rigHere/session/AgentsTools.SessionChat.include' ; AgentsToolsSessionChatFloor '$rigSession' '$rigMember' '' deliver"
+		". '$rigHere/session/AgentsTools.SessionChat.decl.include' ; AgentsToolsSessionChatFloor '$rigSession' '$rigMember' '' deliver"
 }
 ## What a background reader already brought into the session's local chat file, before any floor or Wait touches it: the
 ## raw Slack JSON of the thread (conversations.replies' own shape) rendered (AgentsSlackMessagesFormat.awk) and imported
@@ -106,11 +106,11 @@ rigImportThread(){
 	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 	-f "$rigHere/slack/AgentsSlackMessagesFormat.awk" < "$rigDir/replies.CRIGSES01.$(( rigNow - 400 )).000001.json" > "$importRender" 2> /dev/null
 	$rigEnvClean MMDAPP="$rigDir/ws" MDAT_SPAWN_LAUNCH_MARKER="$rigDir/launch.marker" bash -c \
-		". '$rigHere/session/AgentsTools.SessionChat.include' ; AgentsToolsSessionChatImport '$rigSession' '$rigThread' '$importRender' slack -"
+		". '$rigHere/session/AgentsTools.SessionChat.decl.include' ; AgentsToolsSessionChatImport '$rigSession' '$rigThread' '$importRender' slack -"
 	rm -f "$importRender"
 }
-## AgentsWaitProbeSlack itself, called the same way a live Wait round calls it for a slack:<channel>:<ts>:conversation
-## source (AgentsTools.MemberWait.include's own probe-round), with the floor (probeSince) the caller gives it. Prints
+## AgentsToolsMemberWaitSlack itself, called the same way a live Wait round calls it for a slack:<channel>:<ts>:conversation
+## source (AgentsTools.MemberWait.decl.include's own probe-round), with the floor (probeSince) the caller gives it. Prints
 ## what it wrote as new, empty for none.
 rigProbeNew(){ ## probeSince
 	local probeFile probeLog
@@ -118,11 +118,11 @@ rigProbeNew(){ ## probeSince
 	probeLog="$probeFile.log"
 	rm -f "$probeFile"
 	$rigEnvClean MMDAPP="$rigDir/ws" MDAT_SPAWN_LAUNCH_MARKER="$rigDir/launch.marker" MDAT_SESSION_ID="$rigSession" MDAT_SKILLSET_ROOT="$rigTmp/skills" PATH="$rigWaitPath" RIG_SCENARIO="$rigDir" MDAT_SLACK_THREAD_CACHE_SECONDS=0 \
-		bash -c ". '$rigHere/wait/AgentsTools.MemberWaitSlack.include' ; AgentsWaitProbeSlack '$rigMember' '${rigThread}:conversation' '$1' '$probeFile' '' false" > "$probeLog" 2>&1
+		bash -c ". '$rigHere/wait/AgentsTools.MemberWaitSlack.decl.include' ; AgentsToolsMemberWaitSlack '$rigMember' '${rigThread}:conversation' '$1' '$probeFile' '' false" > "$probeLog" 2>&1
 	[ -f "$probeFile" ] && cat "$probeFile"
 	rm -f "$probeFile" "$probeFile.rendered" "$probeFile.err" "$probeLog"
 }
-## A stored wait's own wait/state file, hand-written to the documented format (AgentsWaitStateStore, verified by
+## A stored wait's own wait/state file, hand-written to the documented format (AgentsToolsMemberWait, verified by
 ## reading it): this is what a real --wait-for-input call leaves behind, and the only part this fix reads or writes.
 rigStateWrite(){ ## sources line, then floor lines as "<source> <value>" pairs...
 	local stateFile="$rigDir/ws/.local/agents/sessions/$rigSession/wait/state" stateSources="$1" statePair

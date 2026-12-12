@@ -142,7 +142,7 @@ for rigId in $rigIds ; do
 	( cd "$rigWs" && env -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_DATA_ROOT \
 		HOME="$rigTmp/home" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
 		PATH="$rigTmp/bin:$PATH" RIG_SCENARIO="$rigScn" RIG_CURL_LOG="$RIG_CURL_LOG" bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
 			AgentsToolsCommsCacheSlackThread rig-member "CRIG00001:$1" "$2" true "$( date +%s )"
 		' _ "170000020$rigN.000101" "$rigTmp/warm.$rigN.out" ) > /dev/null 2>&1 || :
 done

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the kill's own-chain guard (sh-lib/run/AgentsTools.ManagerSessionKill.include,
-## AgentsToolsManagerKillOwnChain): a pid that is this process or one it descends from is the console that asked, and is
+## Behavioural check on the kill's own-chain guard (sh-lib/run/AgentsTools.ManagerSessionKill.decl.include,
+## AgentsToolsManagerSessionKillOwnChain): a pid that is this process or one it descends from is the console that asked, and is
 ## never signalled. Held, run rather than read:
 ##   1. THE CALLER ITSELF IS ITS OWN CHAIN.
 ##   2. AN ANCESTOR IS TOO: the parent of this shell is a pid the guard refuses.
@@ -10,7 +10,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/run/AgentsTools.ManagerSessionKill.include"
+rigInclude="$rigPackage/sh-lib/run/AgentsTools.ManagerSessionKill.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerKillOwnChainCheck )" || exit 1
@@ -28,7 +28,7 @@ rigAssert(){ ## what is asserted, got, want
 	return 0
 }
 rigGuard(){ ## pid
-	MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" || exit 9 ; AgentsToolsManagerKillOwnChain "$2" && printf own || printf signal' rig-guard "$rigInclude" "$1" 2> /dev/null
+	MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" || exit 9 ; AgentsToolsManagerSessionKillOwnChain "$2" && printf own || printf signal' rig-guard "$rigInclude" "$1" 2> /dev/null
 }
 echo "-- 1. the caller is its own chain --"
 rigAssert "this process is refused" "$( rigGuard $$ )" "own"

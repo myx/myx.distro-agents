@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## The scoped board sections emit no section unrelated to their routine: no comms, IM, Email, Trello or Other-Inbox heading,
 ## and no "not requested" line. They are the board digest, the review items and the registries that the rules of
-## magic-team.advance.routine read (AgentsToolsBoardRoundSections, AgentsTools.BoardRoundScan.include). The advance scan is
+## magic-team.advance.routine read (AgentsToolsBoardRoundScan, AgentsTools.BoardRoundScan.decl.include). The advance scan is
 ## retired, and the work-duty scan prints these sections beside the inbox and Slack it reads by design, so the sections are run alone.
 ## The same scan op run with nothing declined is the control that emits them.
 ## Offline: a temp board, data root and HOME; no comms source is configured.
@@ -46,9 +46,9 @@ rigNotRequested(){ ## output file
 echo "-- the board sections of the work-duty scan --"
 ( cd "$rigTmp/ws" && env -u MDAT_SKILLSET_ROOT HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" bash -c '
 	DistroAgentsTools(){ bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" || exit 1
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.include" || exit 1
-	AgentsToolsBoardRoundSections magic-coordinator --intern-op-work-duty-input-scan
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include" || exit 1
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.decl.include" || exit 1
+	AgentsToolsBoardRoundScan magic-coordinator --intern-op-work-duty-input-scan
 ' ) > "$rigTmp/board" 2> /dev/null
 rigReach='## board digest'
 grep -q -x -F -- "$rigReach" "$rigTmp/board" || rigRefuse "the board sections printed no '$rigReach', so their output was never reached"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## The grants (AgentsTools.Grants.include), run rather than read, against a rig HOME and rig
+## The grants (AgentsTools.Grants.decl.include), run rather than read, against a rig HOME and rig
 ## workspaces under one mktemp tree:
 ##   1. --make-agents-indices writes the permissions registry from the declares: every selector
 ##      kind unrolled -- namespace in every tooling workspace, workspace `.` (the declaring one,
@@ -41,7 +41,7 @@ rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigFn" "$rigHarness" "$rigHere/grants/AgentsTools.Grants.include" "$rigHere/grants/AgentsGrantsIndexBuild.awk" "$rigHere/grants/AgentsGrantsSessionIndex.awk" ; do
+for rigFile in "$rigFn" "$rigHarness" "$rigHere/grants/AgentsTools.Grants.decl.include" "$rigHere/grants/AgentsGrantsIndexBuild.awk" "$rigHere/grants/AgentsGrantsSessionIndex.awk" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 rigMyxCommon="$( command -v myx.common 2>/dev/null )"
@@ -67,7 +67,7 @@ printf '#!/bin/sh\necho "rig fake curl: no request leaves this box" >&2\nexit 7\
 chmod +x "$rigTmp/bin/curl"
 
 rigHome="$rigTmp/home" rigSkills="$rigTmp/skills" rigData="$rigTmp/data"
-## THE INDEX IS NAMED AFTER THE MEMBER SET ROOT (AgentsToolsGrantsSessionLocate, sh-lib/grants/AgentsTools.Grants.include):
+## THE INDEX IS NAMED AFTER THE MEMBER SET ROOT (AgentsToolsGrantsSessionLocate, sh-lib/grants/AgentsTools.Grants.decl.include):
 ## plain `grants.index` only where MDAT_SKILLSET_ROOT is the workspace's own .local/agents/members, else suffixed by that
 ## root with every other character as `_`. rigRun always passes the rig's own root, so the check reads the suffixed name.
 rigIndexOf(){ ## workspace -- the grants index the writer gives it under this rig's member set root
@@ -195,9 +195,9 @@ rigAssert "floor directive: magic-architect's tools, one row each" "$( rigRow "m
 rigAssert "magic-tester's reads in every workspace, writes in the testbeds" "$( rigRow "magic-tester:ws-main:workspace:Read(/$rigSide/source/**/sh-test/**)" ):$( rigRow "magic-tester:ws-main:workspace:Read(/$rigDecoy/.local/myx/**)" ):$( rigRow "magic-tester:ws-main:workspace:Edit(/$rigTestbedA/**)" ):$( rigRow "magic-tester:ws-main:workspace:Edit(/$rigDecoy/**)" )" "1:1:1:0"
 rigAssert "a floor directive of member * gives no row"         "$( rigRow ":tool:Skill" ):$( rigRow "*:ws-main:workspace:Edit(/$rigMain/.local/temp/**)" )" "0:0"
 rigAssert "tagged own here, wildcard elsewhere, as declared ones are" "$( rigTag "magic-tester:ws-main:own:$rigMain/.local/myx" ):$( rigTag "magic-tester:ws-main:wildcard:$rigSide/.local/myx" ):$( rigTag "magic-tester:ws-main:wildcard:$rigSide/source" ):$( rigTag "magic-tester:ws-main:wildcard:$rigTestbedA" )" "1:1:1:1"
-rigRegRoots(){ ## function, [member] -- the roots the registry readers give (AgentsTools.ClientAccessRoots.include)
+rigRegRoots(){ ## function, [member] -- the roots the registry readers give (AgentsTools.ClientAccessRoots.decl.include)
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
-		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.include" ; "$@"' rig "$@" 2>/dev/null
+		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; "$@"' rig "$@" 2>/dev/null
 }
 rigAssert "the registry readers find them: a testbed write root, a .local/myx read root" "$( rigRegRoots AgentsToolsClientAccessGrantRoots | grep -c -x -F -- "$rigTestbedA" ):$( rigRegRoots AgentsToolsClientAccessReadGrantRoots magic-tester | grep -c -x -F -- "$rigSide/.local/myx" )" "1:1"
 
@@ -237,7 +237,7 @@ rigAssert "magic-tester writes ** in the testbeds only"         "$( rigIdx magic
 echo "-- 2b. the roots a member is granted, off the index (AgentsToolsClientAccessMemberRoots) --"
 rigRoots(){ ## member, purpose, root -- 1 when the root is in that set, 0 when not
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
-		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessMemberRoots "$MMDAPP" "$@"' rig "$1" "$2" 2>/dev/null \
+		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; AgentsToolsClientAccessMemberRoots "$MMDAPP" "$@"' rig "$1" "$2" 2>/dev/null \
 		| grep -c -x -F -- "$3" || :
 }
 rigOrigin="$( cd "$rigPackage/skillset" && pwd -P )"
@@ -249,7 +249,7 @@ rigAssert "the floor: readable members, temp, this origin's skillset" "$( rigRoo
 rigAssert "write roots: temp and the testbeds, not a read row nor the origin" "$( rigRoots magic-tester write "$rigMain/.local/temp" ):$( rigRoots magic-tester write "$rigTestbedA" ):$( rigRoots magic-tester write "$rigMain/.local/myx" ):$( rigRoots magic-tester write "$rigOrigin" )" "1:1:0:0"
 rigAssert "a capped grant is a read root, never a write root"   "$( rigRoots keeper-d read "$rigTmp/ro-dir" ):$( rigRoots keeper-d write "$rigTmp/ro-dir" )" "1:0"
 rigAssert "a glob inside a directory (rw-dir/*.md) is no root"  "$( rigRoots keeper-d read "$rigTmp/rw-dir" ):$( rigRoots keeper-d write "$rigTmp/rw-dir" )" "0:0"
-rigAssert "an unknown purpose is refused"                        "$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessMemberRoots "$MMDAPP" keeper-d all' > /dev/null 2>&1 && printf taken || printf refused )" refused
+rigAssert "an unknown purpose is refused"                        "$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; AgentsToolsClientAccessMemberRoots "$MMDAPP" keeper-d all' > /dev/null 2>&1 && printf taken || printf refused )" refused
 
 echo "-- 3. the harness gate, read and write --"
 ## One served call, as the MCP server makes it; output in call.out.
@@ -339,7 +339,7 @@ rigOwnerWs="$rigTmp/ws-main" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rig
 	rigOwnerBoardReady || rigRefuse "the board could not be made ready to be written"
 mv "$rigData/board/running/task-rig.md" "$rigData/board/processed/task-rig.md"
 rigAssert "and not once the item is closed"                     "$( rigWrite magic-tester s-life "$rigTaskTarget" )" refused
-rigHelperScript AgentsTools.InternOpPermission.include AgentsToolsPermissionHoldersPrint Read "$rigProj/x.sh" > "$rigTmp/helper.in"
+rigHelperScript AgentsTools.InternOpPermission.exec.include AgentsToolsPermissionHoldersPrint Read "$rigProj/x.sh" > "$rigTmp/helper.in"
 rigAssert "the holders read the same index"                     "$( RIG_STDIN="$rigTmp/helper.in" rigRun ws-main --intern-mcp-execute ; LC_ALL=C tr '\n' '|' < "$rigTmp/out" )" "HOLDER: human-owner human-owner|"
 
 echo "-- 5. CLIENT_ACCESS_ROOTS_EXTRA is gone --"
@@ -347,7 +347,7 @@ rigAssert "no code, help or doc names it"                       "$( grep -r -l '
 mkdir -p "$rigMain/.local/.agents"
 printf 'CLIENT_ACCESS_ROOTS_EXTRA=%s\n' "$rigTmp/extra" > "$rigMain/.local/.agents/magic-team.agent.env"
 mkdir -p "$rigTmp/extra" ; printf 'rig-seed extra\n' > "$rigTmp/extra/a.txt"
-rigAssert "a stored value opens nothing"                        "$( rigRead magic-tester s-tester "$rigTmp/extra/a.txt" ):$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessReferenceRoots read "$MMDAPP"' | grep -c -F "$rigTmp/extra" )" "refused:0"
+rigAssert "a stored value opens nothing"                        "$( rigRead magic-tester s-tester "$rigTmp/extra/a.txt" ):$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; AgentsToolsClientAccessReferenceRoots read "$MMDAPP"' | grep -c -F "$rigTmp/extra" )" "refused:0"
 rigRun ws-main --owner-setup-claude --access-root "$rigTmp/extra" --apply
 rigAssert "its owner-setup option is refused as unknown"        "$( [ "$rigRc" != 0 ] && printf refused || printf taken )" refused
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of the session stores a session's grants are read from (AgentsToolsPermissionRelatedStores,
-## AgentsTools.PermissionHolds.include), on every permission read of a tool call: the session's own, then its coworking session's, then
+## AgentsTools.PermissionHolds.decl.include), on every permission read of a tool call: the session's own, then its coworking session's, then
 ## its parent's, each once, never a name with a slash, and no process started to drop a repeat. Offline: a temp workspace holding run
 ## records only.
 set -u

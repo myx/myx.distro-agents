@@ -5,10 +5,10 @@
 ## question-ts of the message, so his reply in that thread matches it. With no thread line the record holds the
 ## message ts for both. One row for each site that opens a record after a send:
 ##    1. the prompt of an undo (AgentsToolsUndoAskOpen);
-##    2. the prompt of a change held for approval (AgentsTools.InternOpChange.include);
-##    3. the review prompt of a handback (AgentsTools.ReviewPromptPost.include);
-##    4. a member's permission set (AgentsTools.InternOpPermissionSetAsk.include);
-##    5. a call added to that open permission set (AgentsTools.InternOpEscalationPermissionAdd.include).
+##    2. the prompt of a change held for approval (AgentsTools.InternOpChange.exec.include);
+##    3. the review prompt of a handback (AgentsTools.ReviewPromptPost.exec.include);
+##    4. a member's permission set (AgentsTools.InternOpPermissionSetAsk.exec.include);
+##    5. a call added to that open permission set (AgentsTools.InternOpEscalationPermissionAdd.exec.include).
 ## Each row runs twice: the send reports thread T1 for message T2, and the control reports no thread line.
 ## Offline: a Slack-shaped fake curl is first on PATH, and a ps beside it lists the rig's own runs only.
 set -u

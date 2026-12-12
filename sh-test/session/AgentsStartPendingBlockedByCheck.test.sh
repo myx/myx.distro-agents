@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the `blocked-by` guard of `AgentsToolsScheduleStartPending` (AgentsTools.DispatcherSchedule.include), run rather than
+## Behavioural check on the `blocked-by` guard of `AgentsToolsDispatcherScheduleStartPending` (AgentsTools.DispatcherSchedule.decl.include), run rather than
 ## read: an approved pending item whose `blocked-by` carries a `blocker`, a `malformed` or a `missing` row is held in `board-pending`, never
 ## moved, and says one line naming that entry; a name in a concluded state holds nothing and the item starts. Offline: the pace, the flags,
 ## the handler, the spawn and the move are stubs recording their own calls, so no board item is advanced and no session is made.
@@ -7,7 +7,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsStartPendingBlockedByCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -31,7 +31,7 @@ rigOrigin="$rigTmp/origin"
 mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-lib/board"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-.local" "$rigOrigin/myx/myx.distro-.local" || rigRefuse "the origin's local package is not there"
 rigCopyTree "$rigRealOrigin/myx/myx.distro-agents/sh-lib" "$rigOrigin/myx/myx.distro-agents/sh-lib" || rigRefuse "the origin's sh-lib is not there"
-cat > "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" <<'RIGMOVE'
+cat > "$rigOrigin/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.exec.include" <<'RIGMOVE'
 printf '%s\n' "$*" >> "${RIG_MOVE_LOG:?}"
 return 0
 RIGMOVE
@@ -39,24 +39,24 @@ export RIG_MOVE_LOG="$rigMoveLog"
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_WORKSPACE_MODE=team-rig MDSC_CMD=check
 ## Sourced as the schedule thread sources them, with no `set -u`: they read variables a caller may not have set.
 set +u
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.include"
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.include"
-MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleFlags.decl.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+MDLT_ORIGIN="$rigRealOrigin" . "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 set -u
-type AgentsToolsScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsScheduleStartPending is not defined by sourcing the schedule's functions"
+type AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1 || rigRefuse "AgentsToolsDispatcherScheduleStartPending is not defined by sourcing the schedule's functions"
 export MDLT_ORIGIN="$rigOrigin"
 
 ## The stubs: a fast machine in worktime, no duty and no run of any member, and a type table of this check's own, so the pass's guarded load
 ## of the handler's include is skipped and the handler beside it stays a stub. The move is the last step before the spawn, so a row that
 ## records no move was turned away above it.
-AgentsToolsScheduleCurrentFlags(){ printf 'worktime: yes\novertime: no\nemergency: no\n' ; }
-AgentsToolsBoardTypeTable(){ printf 'task\tmagic-team.verify.routine.md\tyes\n' ; }
+AgentsToolsScheduleFlagsCurrentFlags(){ printf 'worktime: yes\novertime: no\nemergency: no\n' ; }
+AgentsToolsBoardItemHandlerTypeTable(){ printf 'task\tmagic-team.verify.routine.md\tyes\n' ; }
 AgentsToolsBoardItemHandler(){ printf 'routine\tmagic-team.coworking.routine.md\tstub\n' ; }
-AgentsToolsScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
-AgentsToolsSchedulePaceText(){ printf 'pace: 1000 of 300 calls in 30 minutes -- under 7000, a duty start is allowed\n' ; }
-AgentsToolsScheduleWorkDutyRecord(){ return 1 ; }
-AgentsToolsScheduleMemberRuns(){ return 1 ; }
-AgentsToolsScheduleOverrideLeft(){ return 0 ; }
+AgentsToolsDispatcherScheduleSpawn(){ printf '%s\n' "$*" >> "$rigSpawnLog" ; }
+AgentsToolsScheduleFlagsPaceText(){ printf 'pace: 1000 of 300 calls in 30 minutes -- under 7000, a duty start is allowed\n' ; }
+AgentsToolsDispatcherScheduleWorkDutyRecord(){ return 1 ; }
+AgentsToolsDispatcherScheduleMemberRuns(){ return 1 ; }
+AgentsToolsScheduleMemberFlagsOverrideLeft(){ return 0 ; }
 
 rigItem(){ ## state, item -- one board item there, holding nothing but its type and owner
 	printf -- '---\ntype: task\nowner: magic-developer\n---\n\n# %s\n' "$2" | rigOwnerBoardPut "$1" "$2.md" || rigRefuse "board/$1/$2.md was not written"
@@ -65,7 +65,7 @@ rigSaid="" rigOut=""
 rigPass(){ ## item, the item's header lines -- rigOut as `moved|spawned|state folder`, and the pass's own output in rigSaid
 	rm -f "$rigData/board/pending"/*.md "$rigSpawnLog" "$rigMoveLog" 2> /dev/null || :
 	{ printf '%s\n' '---' 'approved-by: human-owner' 'owner: magic-developer' "$@" ; printf '%s\n' '---' '' '# an item' ; } | rigOwnerBoardLegacyPut "$1" || rigRefuse "the rig's board item $1 was not written"
-	rigSaid="$( AgentsToolsScheduleStartPending 2>&1 )"
+	rigSaid="$( AgentsToolsDispatcherScheduleStartPending 2>&1 )"
 	rigOne=""
 	for rigFolder in "$rigData"/board/* ; do [ ! -f "$rigFolder/$1" ] || rigOne="${rigFolder##*/}" ; done
 	rigOut="$( [ -s "$rigMoveLog" ] && printf moved || printf stayed )|$( [ -s "$rigSpawnLog" ] && printf spawned || printf silent )|$rigOne"

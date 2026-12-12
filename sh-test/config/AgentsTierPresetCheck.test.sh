@@ -44,7 +44,7 @@ rigRunStdin(){ ## value, arguments
 rigFn(){ ## a function of the include and its arguments -- output and ` rc=<rc>`
 	local rigFnOut rigFnRc
 	rigFnOut="$( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDSC_CMD=rig-check ${rigPreset:+MDAT_SPAWN_PRESET="$rigPreset"} bash -c '
-		. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Preset.include && "$@"
+		. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Preset.decl.include && "$@"
 	' rig "$@" 2>&1 )"
 	rigFnRc=$?
 	printf '%s rc=%s' "$rigFnOut" "$rigFnRc"
@@ -94,7 +94,7 @@ rigRun --agents-config-option keeper-rig --upsert SPAWN_TIER_NORMAL rig-scw
 rigRun --agents-config-option magic-team --upsert SPAWN_TIER_LOW rig-haiku
 
 echo "-- the catalogue --"
-rigAssert "the three tier settings are in the catalogue, in the scope of the team, plain" "$( for rigKey in SPAWN_TIER_LOW SPAWN_TIER_NORMAL SPAWN_TIER_HIGH ; do ( . "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsTools.OwnerSetupOptionSpec.include ; AgentsToolsOwnerSetupOptionSpec "$rigKey" ) | LC_ALL=C cut -d'|' -f1,3 ; done | LC_ALL=C sort | LC_ALL=C uniq -c | LC_ALL=C tr -s ' ' )" " 3 magic-team|plain"
+rigAssert "the three tier settings are in the catalogue, in the scope of the team, plain" "$( for rigKey in SPAWN_TIER_LOW SPAWN_TIER_NORMAL SPAWN_TIER_HIGH ; do ( . "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsTools.OwnerSetupOptionSpec.decl.include ; AgentsToolsOwnerSetupOptionSpec "$rigKey" ) | LC_ALL=C cut -d'|' -f1,3 ; done | LC_ALL=C sort | LC_ALL=C uniq -c | LC_ALL=C tr -s ' ' )" " 3 magic-team|plain"
 
 echo "-- the preset to a harness tier --"
 rigAssert "low and easy are the light tier"                                        "$( rigFn AgentsToolsPresetTier low '' normal )$( rigFn AgentsToolsPresetTier easy '' heavy )" "light rc=0light rc=0"

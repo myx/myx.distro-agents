@@ -31,7 +31,7 @@
 ##                   allowedFabricatedSites is a reasoned row and prints nothing.
 ## Usage: AgentsSolidBreachScan.sh [<package root>] [--summary] [--record <workspace>]   (default root: $MDLT_ORIGIN/myx/myx.distro-agents)
 ##   --record keeps this reading for the supervisor, in that workspace's `.local/agents/solid-gate.last`, through the store's own
-##   writer (AgentsTools.SuperviseSolidDelta.include). `--supervise-scan` prints it as kind `solid-delta`, and never runs this gate.
+##   writer (AgentsTools.SuperviseSolidDelta.decl.include). `--supervise-scan` prints it as kind `solid-delta`, and never runs this gate.
 set -u
 recordWs="" ; scanArgs=()
 while [ $# -gt 0 ] ; do
@@ -46,7 +46,7 @@ summary="" ; for a in "$@" ; do [ "$a" = --summary ] && summary=yes ; done
 scanHere="$( cd "${BASH_SOURCE%/*}" && pwd )"
 cd "$root" || { echo "⛔ ERROR: no package at $root" >&2 ; exit 1 ; }
 ## The stores and their owner folders; `-` is a store the distro tooling alone owns. The first owner is the one a row names.
-## A further owner is a layer the store is read and written through: items (AgentsToolsItemRead, AgentsToolsItemUpsert)
+## A further owner is a layer the store is read and written through: items (AgentsToolsInternOpItemRead, AgentsToolsInternOpItemUpsert)
 ## is that layer for every team-data store, so its reads and writes are no row.
 stores='sessions/ session
 spawned/ session
@@ -281,8 +281,8 @@ fi
 ## THE READING KEPT FOR THE SUPERVISOR, through that store's own writer. A marker not kept is a failed run, never a silent one.
 if [ -n "$recordWs" ] ; then
 	scanTotal="$( printf '%s\n' "$scanRows" | awk 'NF { t++ ; } END { print t + 0 ; }' )"
-	. "$scanHere/../../sh-lib/supervise/AgentsTools.SuperviseSolidDelta.include"
-	AgentsToolsSolidGateMarkerWrite "$recordWs" "$scanTotal" "$( pwd -P )" \
+	. "$scanHere/../../sh-lib/supervise/AgentsTools.SuperviseSolidDelta.decl.include"
+	AgentsToolsSuperviseSolidDeltaolidGateMarkerWrite "$recordWs" "$scanTotal" "$( pwd -P )" \
 		|| { echo "⛔ ERROR: AgentsSolidBreachScan.sh: the reading could not be kept at ${recordWs%/}/.local/agents/solid-gate.last" >&2 ; exit 1 ; }
 fi
 exit 0

@@ -2,7 +2,7 @@
 ## Behavioural check on an approved epic's go reaching every child the grooming reads (task-20261117T1347Z): a
 ## board-pending item that carries `epic:` and no go of its own is never recalled to board-backlog while its
 ## blueprint carries the go, and one whose blueprint carries none is recalled as before. Held, run and not read:
-##   1. THE READER: AgentsToolsBoardItemEpicGo prints its blueprint's `approved-by`, prints nothing where that
+##   1. THE READER: AgentsToolsBoardItemHandlerEpicGo prints its blueprint's `approved-by`, prints nothing where that
 ##      carries none, and refuses where the item names no epic or a blueprint the vault does not hold.
 ##   2. THE REFUSAL, at the one point both callers reach: --grooming-to-backlog and --move-to-backlog both refuse
 ##      the recall, the message naming the epic, and the item stands in board-pending, unmoved.
@@ -60,7 +60,7 @@ rigSaid(){ ## result file, fixed text -- how many lines hold it
 }
 rigEpicGo(){ ## item filename -- the reader's own answer, or rc=N
 	env -i MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c \
-		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include" && AgentsToolsBoardItemEpicGo "$1" || echo "rc=$?"' \
+		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.decl.include" && AgentsToolsBoardItemHandlerEpicGo "$1" || echo "rc=$?"' \
 		rig "$rigData/board/pending/$1"
 }
 

@@ -15,7 +15,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.CommsEmail.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.CommsEmail.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the email driver is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
 rigPasses=0
@@ -37,11 +37,11 @@ export MMDAPP="$rigTmp/ws"
 
 echo "-- the folder a mailbox keeps --"
 rigAssert "the two cache functions are there" "$( for rigFn in AgentsToolsCommsEmailCacheFile AgentsToolsCommsEmailCacheServe ; do type -t "$rigFn" > /dev/null 2>&1 && printf '%s ' "$rigFn" ; done )" "AgentsToolsCommsEmailCacheFile AgentsToolsCommsEmailCacheServe "
-. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsCache.include
+. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsCache.decl.include
 rigInbox="" rigMailbox="$rigTmp/folder"
-AgentsToolsCommsCacheDirInto rigInbox email rig@rig.invalid-INBOX
+AgentsToolsCommsCache rigInbox email rig@rig.invalid-INBOX
 rigAssert "the service, the account and the mailbox, one name each" "${rigInbox:-none}" "$MMDAPP/.local/cache/comms/email/email-rig_rig.invalid-INBOX"
-AgentsToolsCommsCacheDirInto rigMailbox email rig@rig.invalid-Sent
+AgentsToolsCommsCache rigMailbox email rig@rig.invalid-Sent
 
 echo "-- a mail files as one line, in the month of its own date --"
 printf 'a short body\n' > "$rigTmp/small.eml"

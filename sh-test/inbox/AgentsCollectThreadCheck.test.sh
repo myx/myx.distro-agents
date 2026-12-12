@@ -177,7 +177,7 @@ rigAssert "a start says it started a process" "$( rigWord proc-start )" started
 rigWaitFor 20 test -e "$rigDir/ws/.local/agents/collect/thread.lock"
 rigAssert "the lock names it: its pid, and when it began" "$( rigLockPid ):$( cat "$rigDir/ws/.local/agents/collect/thread.lock" 2> /dev/null | awk 'NF == 2 { print "two" ; }' )" "${rigDaemon:-none}:two"
 rigAssert "it shows in the process list as its operation, a process of its own" "$( LC_ALL=C ps -ww -o args= -p "${rigDaemon:-0}" 2> /dev/null | grep -c -F -e '--intern-source-collect --run' )" 1
-rigAssert "it is no run of any session, by the rule that tells a run" "$( cd "$rigDir/ws" && MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere/team-data/AgentsTools.Registries.include' ; . '$rigHere/run/AgentsTools.RunProcesses.include' ; . '$rigHere/run/AgentsTools.RunState.include' ; . '$rigHere/run/AgentsTools.RunLeft.include' ; . '$rigHere/run/AgentsTools.RunRecords.include' ; ps -ww -o pid=,args= -p ${rigDaemon:-0} | AgentsToolsRunWords | wc -l | tr -d ' '" )" 0
+rigAssert "it is no run of any session, by the rule that tells a run" "$( cd "$rigDir/ws" && MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere/team-data/AgentsTools.Registries.decl.include' ; . '$rigHere/run/AgentsTools.RunProcesses.decl.include' ; . '$rigHere/run/AgentsTools.RunState.decl.include' ; . '$rigHere/run/AgentsTools.RunLeft.decl.include' ; . '$rigHere/run/AgentsTools.RunRecords.decl.include' ; ps -ww -o pid=,args= -p ${rigDaemon:-0} | AgentsToolsRunProcesses | wc -l | tr -d ' '" )" 0
 rigWaitFor 40 rigHasNotes rig-member 2
 rigAssert "it collects by itself: the mail is in the inbox of the member" "$( rigNotes rig-member )" "2"
 rigAssert "bounded as the scan bounds it: since the day before the member's stored sweep position, not the backlog of years" "$( rigCount "$rigFix/imap.log" '^UID SEARCH UNSEEN SINCE 08-Oct-2026$' | awk '{ print ( $1 >= 1 ) ? "bounded" : "unbounded" ; }' )" bounded
@@ -244,7 +244,7 @@ rigOp one-git --one --force
 rigAssert "a pass of three mails is one commit, holding the three notes" "$rigRc:$(( $( git -C "$rigDir/ws/.local/agents/team-data-root" rev-list --count HEAD ) - 1 )):$( git -C "$rigDir/ws/.local/agents/team-data-root" show --name-only --format= HEAD | grep -c -- '-email-u80[123]\.md' )" "0:1:3"
 rigOp mode-none
 rigAssert "no mode: a usage, and a failure" "$( [ "$rigRc" != 0 ] && printf failed ):$( grep -c -F -e '--run' "$rigDir/mode-none.err" | awk '{ print ( $1 > 0 ) ? "usage" : "none" ; }' )" "failed:usage"
-rigAssert "the main loop checks it on every iteration, as it checks the control threads" "$( grep -c -F 'AgentsToolsCollectThreadCheck main-loop' "$rigHere/magic/AgentsTools.InternMainLoop.include" )" 1
+rigAssert "the main loop checks it on every iteration, as it checks the control threads" "$( grep -c -F 'AgentsToolsCollectThreadCheck main-loop' "$rigHere/magic/AgentsTools.InternMainLoop.decl.include" )" 1
 rigAssert "the runner of the checks keeps it from every test" "$( grep -c -F 'export MDAT_COLLECT_THREAD=off' "$rigPackage/sh-test/runner/AgentsRunExecute.sh" )" 1
 rigAssert "the rig fixture that ends threads knows its start line and its lock" "$( grep -c -F -e 'collect/thread.log' -e 'collect/thread.lock' "$rigFixtures/rig-control-threads.include.sh" | awk '{ print ( $1 >= 2 ) ? "yes" : "no" ; }' )" yes
 

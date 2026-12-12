@@ -10,7 +10,7 @@
 ## instrument for "genuinely general", and narrowing rule 4 to a stated list would make each new general include a deliberate
 ## edit. myx.distro-.local/sh-lib/ keeps, in subfolders there, only what
 ## has no agents concept: markdown/ for the nesting engine of F2.1 and the document mode, output/ for the date filters.
-## A file named Agents* or AgentsTools.* belongs to myx.distro-agents, so none stands in myx.distro-.local (the
+## A file named AgentsContext* or AgentsTools.* belongs to myx.distro-agents, so none stands in myx.distro-.local (the
 ## correction of 2026-10-20: registry/, dashboard/ and the agents-only files of the others went back to the agents).
 ## Held:
 ##   1. no file lies at the root of sh-lib: every one stands in a folder
@@ -20,7 +20,7 @@
 ##   4. every file of common/ is one of the general ones, by its name: the directory and the file beside it, url-post-bytes, a
 ##      contact, an artifact, the common options, where myx.common is, the three lock and thread patterns, the hooks and their
 ##      registry, and the syntax index and command list the help reads
-##   5. myx.distro-.local/sh-lib/ holds markdown/ and output/, each with a file in it, and no file named Agents*
+##   5. myx.distro-.local/sh-lib/ holds markdown/ and output/, each with a file in it, and no file named AgentsContext*
 ## Red before F1.3, and until its last batch: sh-lib is flat (1, 3 and 5 fail).
 ## Offline: it reads the packages and writes nothing.
 set -u
@@ -75,8 +75,8 @@ for rigFolder in markdown output ; do
 	[ -n "$( find "$rigLocalLib/$rigFolder" -type f 2> /dev/null | head -1 )" ] || rigAbsent="$rigAbsent $rigFolder"
 done
 rigAssert "markdown/ and output/ each hold a file" "[${rigAbsent# }]" "[]"
-rigAssert "no file of myx.distro-.local/sh-lib is named Agents*: those belong to myx.distro-agents" \
-	"[$( find "$rigLocalLib" -type f -name 'Agents*' -exec basename {} \; | LC_ALL=C sort | rigShort )]" "[]"
+rigAssert "no file of myx.distro-.local/sh-lib is named AgentsContext*: those belong to myx.distro-agents" \
+	"[$( find "$rigLocalLib" -type f -name 'AgentsContext*' -exec basename {} \; | LC_ALL=C sort | rigShort )]" "[]"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SH-LIB FOLDERS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

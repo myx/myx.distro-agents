@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the board reader's empty-root guard (sh-lib/board/AgentsTools.ItemDecisions.include,
-## AgentsToolsBoardItemsInto): a call that resolved no team data root, in a workspace that keeps a store, reads no item and
+## Behavioural check on the board reader's empty-root guard (sh-lib/board/AgentsTools.ItemDecisions.decl.include,
+## AgentsToolsBoardStatesItemsInto): a call that resolved no team data root, in a workspace that keeps a store, reads no item and
 ## must say so once. Held, run rather than read:
 ##   1. WITH NO DATA ROOT and a store on disk, the call warns and answers nothing.
 ##   2. WITH THE DATA ROOT resolved, the same call reads the item and says nothing.
@@ -9,7 +9,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/board/AgentsTools.ItemDecisions.include"
+rigInclude="$rigPackage/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
@@ -35,7 +35,7 @@ rigRead(){ ## the data root the call resolves, '' for none
 	RIG_ROOT="$1" MMDAPP="$rigWs" bash -c '
 		. "$1" || exit 1
 		items=()
-		AgentsToolsBoardItemsInto items "" backlog
+		AgentsToolsBoardStatesItemsInto items "" backlog
 		printf "items=%s\n" "${#items[@]}"
 	' rig-read "$rigInclude" 2> "$rigTmp/err" > "$rigTmp/out"
 	printf '%s' "$?"
@@ -52,7 +52,7 @@ echo "-- 2. the data root resolved: the item is read, nothing said --"
 MDAT_DATA_ROOT="$rigStore" bash -c '
 	. "$1" || exit 1
 	items=()
-	AgentsToolsBoardItemsInto items "" backlog
+	AgentsToolsBoardStatesItemsInto items "" backlog
 	printf "items=%s\n" "${#items[@]}"
 ' rig-read "$rigInclude" 2> "$rigTmp/err2" > "$rigTmp/out2"
 rigAssert "the item is read" "$( grep -c '^items=1$' "$rigTmp/out2" )" 1

@@ -68,7 +68,7 @@ rigRecord(){ ## spawn id, member, live|ended
 rigWindow(){
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; printf "%s" "${agentsBoardStaleWindowSeconds:-}"' rig 2> /dev/null
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" ; printf "%s" "${agentsBoardStaleWindowSeconds:-}"' rig 2> /dev/null
 }
 ## What the predicate says of one file: `due`, `not-due`, or the fault that stopped it.
 rigDue(){ ## item path
@@ -76,9 +76,9 @@ rigDue(){ ## item path
 	dueOut="$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || exit 90
-			type AgentsToolsBoardItemDue > /dev/null 2>&1 || { echo "NO-PREDICATE" >&2 ; exit 91 ; }
-			AgentsToolsBoardItemDue "$1" > /dev/null
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || exit 90
+			type AgentsToolsBoardStatesItemDue > /dev/null 2>&1 || { echo "NO-PREDICATE" >&2 ; exit 91 ; }
+			AgentsToolsBoardStatesItemDue "$1" > /dev/null
 		' rig "$1" 2>&1 )" || dueRc=$?
 	case "$dueRc" in
 		0) printf 'due' ;;
@@ -124,7 +124,7 @@ rigDueSection(){
 	# shellcheck disable=SC2086
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" $rigThreadsOff \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.include" || exit 90 ; AgentsToolsBoardRecheckDueSection' rig \
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.decl.include" || exit 90 ; AgentsToolsBoardRecheckDueSection' rig \
 		| awk '/^## recheck dates due/ { inSection = 1 ; next ; } /^## / { inSection = 0 ; } inSection && NF'
 }
 

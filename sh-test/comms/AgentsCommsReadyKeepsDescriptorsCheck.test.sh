@@ -24,7 +24,7 @@ rigFolder="$rigTmp/cache/slack/C0RIG"
 mkdir -p "$rigFolder" || exit 1
 rigShell(){ ## script: run with the cache include loaded, in a rig workspace
 	env -u MDAT_COMMS_CACHE_WAIT_UNTIL MMDAPP="$rigTmp/ws" rigPkg="$rigPkg" rigTmp="$rigTmp" rigFolder="$rigFolder" bash -c '
-		. "$rigPkg/sh-lib/comms/AgentsTools.CommsCache.include" || exit 1
+		. "$rigPkg/sh-lib/comms/AgentsTools.CommsCache.decl.include" || exit 1
 		'"$1" 2> /dev/null
 }
 

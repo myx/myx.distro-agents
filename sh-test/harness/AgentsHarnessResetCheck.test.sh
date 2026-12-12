@@ -26,7 +26,7 @@ rigRefuse(){
 [ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
 [ -f "$rigSession" ] || rigRefuse "ThisSession not found at the origin this workspace resolves: $rigSession"
 [ -f "$rigKind" ] || rigRefuse "the standalone routine is not in the package: $rigKind"
-[ -f "$rigHere/harness/AgentsHarnessCheckpoint.include" ] || rigRefuse "the checkpoint include is not in the package: $rigHere/harness/AgentsHarnessCheckpoint.include"
+[ -f "$rigHere/harness/AgentsHarnessCheckpoint.decl.include" ] || rigRefuse "the checkpoint include is not in the package: $rigHere/harness/AgentsHarnessCheckpoint.decl.include"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessResetCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -58,8 +58,8 @@ rigPresent(){ ## file -- there or gone
 }
 rigMtime(){ ## file -- its modification time in epoch seconds
 	local mtimeAt
-	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-	AgentsToolsFileMtimeInto mtimeAt "$1" || mtimeAt=none
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+	AgentsToolsFileMtime mtimeAt "$1" || mtimeAt=none
 	printf '%s' "$mtimeAt"
 }
 

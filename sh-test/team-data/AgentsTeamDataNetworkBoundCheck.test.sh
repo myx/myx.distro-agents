@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check that a network git call of the team-data store gives up at its bound, and its caller reads the failure
-## instead of hanging. The subject is the store's own head fetch (AgentsToolsTeamDataHeadRun, AgentsTools.TeamDataThread.include),
+## instead of hanging. The subject is the store's own head fetch (AgentsToolsTeamDataThreadHeadRun, AgentsTools.TeamDataThread.decl.include),
 ## run against a git that stands in for a remote which never answers.
 ## Held: the call returns within its bound, its answer's first line is `failed`, and the answer carries the reason the bound fired.
 ## Red before the change: the fetch has no bound, so the call never returns and the check's own wait runs out.
@@ -22,7 +22,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigProcSignalWithChildren TERM ${rigCallPid:-} ${rigHungPid:-} ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 
-rigHeadInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataThread.include"
+rigHeadInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataThread.decl.include"
 [ -f "$rigHeadInclude" ] || rigRefuse "the thread include is not at $rigHeadInclude"
 rigBound=3
 rigWait=15
@@ -54,7 +54,7 @@ rigHeadStart(){ ## result name -- sets rigCallPid
 			PATH="$rigBin:$PATH" RIG_REAL_GIT="$rigRealGit" RIG_HANG_PIDFILE="$rigTmp/hang.pid" \
 			MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
 			MDAT_TEAM_DATA_GIT_BOUND_SECONDS="$rigBound" MDAT_WORKSPACE_MODE=team-rig \
-			bash -c '. "$1" ; AgentsToolsTeamDataHeadRun README.md main blobs' rig "$rigHeadInclude" \
+			bash -c '. "$1" ; AgentsToolsTeamDataThreadHeadRun README.md main blobs' rig "$rigHeadInclude" \
 			> "$1.out" 2> "$1.err"
 		printf '%s' "$?" > "$1.rc"
 	) &
@@ -94,7 +94,7 @@ rigAssert "and the answer carries the reason the bound fired" "$( grep -c 'still
 ## The head fetch's own caller takes its answer with stderr merged, so the bound's line reaches that answer. A person reading the
 ## run sees it on stderr where the call site leaves stderr alone, which is measured here on the bound itself.
 rigHangOut="$( env MMDAPP="$rigTmp/ws" MDAT_TEAM_DATA_GIT_BOUND_SECONDS="$rigBound" \
-	bash -c '. "$1" ; AgentsToolsTeamDataBoundRun "the fetch of the head check" sleep 60' rig "$rigPackage/sh-lib/team-data/AgentsTools.TeamDataBound.include" 2> "$rigTmp/bound.err" )" || :
+	bash -c '. "$1" ; AgentsToolsTeamDataBound "the fetch of the head check" sleep 60' rig "$rigPackage/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include" 2> "$rigTmp/bound.err" )" || :
 rigAssert "the bound says on stderr which call it ended and at what bound" "$( grep -c 'the fetch of the head check was still running after 3s' "$rigTmp/bound.err" )" "1"
 
 echo "-- 3. control: a fetch that answers is not touched --"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the newest-part-first transcript read (sh-lib/session/AgentsTools.SessionTranscriptRead.include, AgentsTranscriptLastTool):
+## Behavioural check on the newest-part-first transcript read (sh-lib/session/AgentsTools.SessionTranscriptRead.decl.include, AgentsToolsSessionTranscriptRead):
 ## the scan asks every live run for its last tool line, and reading every part of every transcript is the scan's whole cost.
 ## Held, with the parts list stubbed so the files are the subject:
 ##   1. THE NEWEST PART ANSWERS, AND NO EARLIER PART IS OPENED: an unreadable older part still answers cleanly, with no
@@ -11,7 +11,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/session/AgentsTools.SessionTranscriptRead.include"
+rigInclude="$rigPackage/sh-lib/session/AgentsTools.SessionTranscriptRead.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTranscriptLastToolCheck )" || exit 1
@@ -37,8 +37,8 @@ chmod 000 "$rigOld"
 rigOut="$( MDLT_ORIGIN="$MDLT_ORIGIN" RIG_PARTS="$rigOld
 $rigNew" bash -c '
 	. "$1" || exit 9
-	AgentsTranscriptParts(){ printf "%s\n" "$RIG_PARTS" ; }
-	AgentsTranscriptLastTool rig-session
+	AgentsToolsSessionTranscriptParts(){ printf "%s\n" "$RIG_PARTS" ; }
+	AgentsToolsSessionTranscriptRead rig-session
 ' rig-last-tool "$rigInclude" 2> "$rigTmp/stderr" )" || rigOut=""
 rigErr="$( cat "$rigTmp/stderr" 2> /dev/null )"
 chmod 644 "$rigOld"
@@ -49,15 +49,15 @@ printf '5 NOTE something\n' > "$rigNew"
 rigOut="$( MDLT_ORIGIN="$MDLT_ORIGIN" RIG_PARTS="$rigOld
 $rigNew" bash -c '
 	. "$1" || exit 9
-	AgentsTranscriptParts(){ printf "%s\n" "$RIG_PARTS" ; }
-	AgentsTranscriptLastTool rig-session
+	AgentsToolsSessionTranscriptParts(){ printf "%s\n" "$RIG_PARTS" ; }
+	AgentsToolsSessionTranscriptRead rig-session
 ' rig-last-tool "$rigInclude" 2> /dev/null )" || rigOut=""
 rigAssert "the older part answers" "$rigOut" "2 Read"
 echo "-- 3. no parts answers nothing --"
 rigOut="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 	. "$1" || exit 9
-	AgentsTranscriptParts(){ : ; }
-	AgentsTranscriptLastTool rig-session
+	AgentsToolsSessionTranscriptParts(){ : ; }
+	AgentsToolsSessionTranscriptRead rig-session
 ' rig-last-tool "$rigInclude" 2> /dev/null )" || rigOut=""
 rigAssert "none is an empty answer" "$rigOut" ""
 if [ "$rigFailCount" -ne 0 ] ; then

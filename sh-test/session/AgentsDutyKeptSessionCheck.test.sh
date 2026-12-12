@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on S15's detach against a work-duty's own kept session. Every restart of a duty joins the session its member's duty
-## founded (AgentsToolsScheduleSpawn, --join-session), so its `session-id` differs from its `spawn-id`, and it is still no run inside a session.
+## founded (AgentsToolsDispatcherScheduleSpawn, --join-session), so its `session-id` differs from its `spawn-id`, and it is still no run inside a session.
 ## Held, with records in the store's own layout, the real started list, the real liveness reading and a stand-in run that is a live process:
 ##   1. A RESTART IN ITS KEPT SESSION, past the bound and alive, whose session was founded by a duty run of the same owner (a failed one), is
 ##      not detached, keeps the kept session, reads as the member's live duty, and the pass starts no second duty.
@@ -14,7 +14,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's include is not at the origin this workspace resolves"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's include is not at the origin this workspace resolves"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDutyKeptSessionCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -64,26 +64,26 @@ rigRun(){
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			set +e +u
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
-			AgentsToolsScheduleCurrentFlags(){ printf "%s\n" "worktime: yes" "weekend: no" "holidays: no" "emergency: no" "overtime: no" "learning: no" "supervised: no" ; return 0 ; }
-			AgentsToolsSchedulePaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- a duty start is allowed\n" ; return 0 ; }
-			AgentsToolsScheduleTeamTags(){ return 0 ; }
-			AgentsToolsScheduleDmTags(){ return 0 ; }
-			AgentsToolsScheduleTagNews(){ return 1 ; }
-			AgentsToolsScheduleTagCarry(){ return 0 ; }
-			AgentsToolsScheduleTagGive(){ return 0 ; }
-			AgentsToolsScheduleDemand(){ return 0 ; }
-			AgentsToolsTeamMemberDirectoryText(){ printf "%s\t%s/%s\n" "$RIG_MEMBER" "$RIG_MEMBERS" "$RIG_MEMBER" ; }
-			AgentsToolsScheduleDutyRoutine(){ printf "%s.work-duty.routine.md\n" "$RIG_MEMBER" ; }
-			AgentsToolsScheduleSpawn(){ printf "%s\n" "$1" >> "$RIG_CALLS" ; return 0 ; }
-			AgentsToolsScheduleDutyRestartDue(){ return 1 ; }
-			AgentsToolsScheduleDutyLifetime(){ return 0 ; }
-			AgentsToolsBoardItemsInto(){ printf -v "$1" "%s" "" ; return 1 ; }
-			AgentsToolsScheduleWorkDuty
-			rigLiveDuty="$( AgentsToolsScheduleWorkDutyRecord "$RIG_MEMBER" )"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+			AgentsToolsScheduleFlagsCurrentFlags(){ printf "%s\n" "worktime: yes" "weekend: no" "holidays: no" "emergency: no" "overtime: no" "learning: no" "supervised: no" ; return 0 ; }
+			AgentsToolsScheduleFlagsPaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- a duty start is allowed\n" ; return 0 ; }
+			AgentsToolsDispatcherScheduleTeamTags(){ return 0 ; }
+			AgentsToolsDispatcherScheduleDmTags(){ return 0 ; }
+			AgentsToolsDispatcherScheduleTagNews(){ return 1 ; }
+			AgentsToolsDispatcherScheduleTagCarry(){ return 0 ; }
+			AgentsToolsDispatcherScheduleTagGive(){ return 0 ; }
+			AgentsToolsDispatcherScheduleDemand(){ return 0 ; }
+			AgentsToolsTeamRegistryDirectoryText(){ printf "%s\t%s/%s\n" "$RIG_MEMBER" "$RIG_MEMBERS" "$RIG_MEMBER" ; }
+			AgentsToolsDispatcherSchedule(){ printf "%s.work-duty.routine.md\n" "$RIG_MEMBER" ; }
+			AgentsToolsDispatcherScheduleSpawn(){ printf "%s\n" "$1" >> "$RIG_CALLS" ; return 0 ; }
+			AgentsToolsDispatcherScheduleDutyRestartDue(){ return 1 ; }
+			AgentsToolsDispatcherScheduleDutyLifetime(){ return 0 ; }
+			AgentsToolsBoardStatesItemsInto(){ printf -v "$1" "%s" "" ; return 1 ; }
+			AgentsToolsDispatcherScheduleWorkDuty
+			rigLiveDuty="$( AgentsToolsDispatcherScheduleWorkDutyRecord "$RIG_MEMBER" )"
 			printf "live-duty: %s\n" "${rigLiveDuty##*/}"
 		' > "$rigTmp/run.out" 2>&1
 	printf '%s' "$( sed -n 's/^work-duty\.//p' "$rigTmp/calls" | LC_ALL=C tr '\n' ' ' )"

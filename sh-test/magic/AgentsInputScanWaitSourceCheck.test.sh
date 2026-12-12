@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on a scan as a Wait source (F3.3 of the refactorings epic, open-names 1 to 4): a scan's report is
-## a source of Wait, beside `slack:`, `file:`, `inbox:`, `board:` and `ask:`, spelt `scan:<scan>`, a scan of AgentsToolsInputScanNames. It wakes when the report differs from its stored baseline, as every source does. Inside the F3.2 cache
+## a source of Wait, beside `slack:`, `file:`, `inbox:`, `board:` and `ask:`, spelt `scan:<scan>`, a scan of AgentsToolsInputScanDef. It wakes when the report differs from its stored baseline, as every source does. Inside the F3.2 cache
 ## age the cached report is read; past it the scan runs again, so the source's TTL is the cache age, five minutes. `timeout: 0` reads every source once and returns.
 ## Run through Wait's shell operation, --wait-for-input, as a run of a team session.
 ## Held, for the member-work-session scan (the advance scan this was first held for is retired, F7.12), a scan of the tooling that no member calls (F6.4: the

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on `AgentsToolsScheduleWorkDuty` (AgentsTools.DispatcherSchedule.include), run rather than read: who the schedule starts a work-duty for, by the
+## Behavioural check on `AgentsToolsDispatcherScheduleWorkDuty` (AgentsTools.DispatcherSchedule.decl.include), run rather than read: who the schedule starts a work-duty for, by the
 ## flags. The roster, the flags, the pace, the demand, the mention news, the spawner and the dismissal are stubs, so the check decides what the loop chooses and
 ## nothing is started. Held: in worktime a magic or keeper member with something to work on is started, and a partner, a warden and a client never; out of
 ## worktime, with no flag, the coordinator alone, on its own demand; under team overtime the magic members are started and the keepers are not; a member's own overtime starts that member alone; a
@@ -12,7 +12,7 @@ export MDAT_STARTED_RECORDS_SECONDS=0 MDAT_DUTY_RECORDS_SECONDS=0
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
+[ -f "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's functions are not at the origin this workspace resolves: $rigHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWorkDutyFlagsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -29,45 +29,45 @@ mkdir -p "$rigWs/.local/agents/spawned" "$rigWs/.local/agents/schedule"
 rigBoardStates "$rigData" pending
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDSC_CMD=check
 set +u
-. "$rigHere/schedule/AgentsTools.ScheduleFlags.include"
-. "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.include"
-. "$rigHere/team-data/AgentsTools.TeamRegistry.include"
-. "$rigHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
+. "$rigHere/schedule/AgentsTools.ScheduleFlags.decl.include"
+. "$rigHere/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+. "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include"
+. "$rigHere/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 set -u
-type AgentsToolsScheduleWorkDuty > /dev/null 2>&1 || rigRefuse "the schedule's functions are not defined by sourcing them"
+type AgentsToolsDispatcherScheduleWorkDuty > /dev/null 2>&1 || rigRefuse "the schedule's functions are not defined by sourcing them"
 
 ## What the loop asks of the rest of the tooling, and what this check says.
 rigFlags="" rigMemberFlags="" rigLive="" rigDemand="" rigTagNews="" rigSlow="" rigRestart=""
 rigSpawnLog="$rigTmp/spawn.log" rigDismissLog="$rigTmp/dismiss.log" rigLifeLog="$rigTmp/life.log"
-## A member stands only where its folder holds its armed file (AgentsToolsScheduleStanding), so each roster folder is a real one of this rig with that file.
+## A member stands only where its folder holds its armed file (AgentsToolsScheduleMemberFlagsStanding), so each roster folder is a real one of this rig with that file.
 rigRoster=""
 for rigRow in magic-coordinator:c magic-developer:d magic-tester:t keeper-myx:k keeper-app:a partner-nrt-ndxs:p warden-x:w client-nrt:n magic-team:m human-owner:h ; do
 	mkdir -p "$rigTmp/r/${rigRow#*:}" && : > "$rigTmp/r/${rigRow#*:}/${rigRow%%:*}.armed.md"
 	rigRoster="${rigRoster:+$rigRoster
 }${rigRow%%:*}	$rigTmp/r/${rigRow#*:}"
 done
-AgentsToolsTeamMemberDirectoryText(){ printf '%s\n' "$rigRoster" ; }
-AgentsToolsTeamMemberReferenceOnly(){ return 1 ; }
-AgentsToolsScheduleCurrentFlags(){ printf '%s\n' "$rigFlags" ; }
-AgentsToolsSchedulePaceText(){ if [ -n "$rigSlow" ] ; then printf 'pace: 9000 of 300 calls in 30 minutes -- over 7000, a duty start is held\n' ; else printf 'pace: 1000 of 300 calls in 30 minutes -- under 7000, a duty start is allowed\n' ; fi ; }
-AgentsToolsSchedulePaceAllows(){ [ -z "$rigSlow" ] ; }
-AgentsToolsScheduleDutyStaleClose(){ return 0 ; }
-AgentsToolsScheduleMemberFlag(){ case " $rigMemberFlags " in *" $1:$2 "*) printf 'on\n' ;; esac ; return 0 ; }
+AgentsToolsTeamRegistryDirectoryText(){ printf '%s\n' "$rigRoster" ; }
+AgentsToolsTeamRegistryReferenceOnly(){ return 1 ; }
+AgentsToolsScheduleFlagsCurrentFlags(){ printf '%s\n' "$rigFlags" ; }
+AgentsToolsScheduleFlagsPaceText(){ if [ -n "$rigSlow" ] ; then printf 'pace: 9000 of 300 calls in 30 minutes -- over 7000, a duty start is held\n' ; else printf 'pace: 1000 of 300 calls in 30 minutes -- under 7000, a duty start is allowed\n' ; fi ; }
+AgentsToolsScheduleFlagsPaceAllows(){ [ -z "$rigSlow" ] ; }
+AgentsToolsDispatcherScheduleDutyStaleClose(){ return 0 ; }
+AgentsToolsScheduleMemberFlagsMemberFlag(){ case " $rigMemberFlags " in *" $1:$2 "*) printf 'on\n' ;; esac ; return 0 ; }
 ## A duty started in this scene is live from then on, as the record a real start leaves would say: the pass runs in a capture, so the started
 ## members are read from the spawn log's file and not from a variable the capture cannot change.
-AgentsToolsScheduleWorkDutyRecord(){ case " $rigLive $( [ -f "$rigSpawnLog.members" ] && LC_ALL=C tr '\n' ' ' < "$rigSpawnLog.members" ) " in *" $1 "*) printf '/rec/%s.spawn.md\n' "$1" ; return 0 ;; esac ; return 1 ; }
-AgentsToolsScheduleDutyLifetime(){ printf '%s allowed=%s\n' "$2" "$3" >> "$rigLifeLog" ; }
-AgentsToolsScheduleDutyRestartDue(){ case " $rigRestart " in *" $1 "*) return 0 ;; esac ; return 1 ; }
-AgentsToolsScheduleDemand(){ case " $rigDemand " in *" $1 "*) return 0 ;; esac ; return 1 ; }
-AgentsToolsScheduleTagNews(){ case " $rigTagNews " in *" $1 "*) return 0 ;; esac ; return 1 ; }
-AgentsToolsScheduleTeamTags(){ return 0 ; }
-AgentsToolsScheduleDmTags(){ return 0 ; }
-AgentsToolsScheduleTagCarry(){ return 0 ; }
-AgentsToolsScheduleTagGive(){ return 0 ; }
-AgentsToolsScheduleDutyRoutine(){ printf 'magic-team.work-duty.routine.md\n' ; }
+AgentsToolsDispatcherScheduleWorkDutyRecord(){ case " $rigLive $( [ -f "$rigSpawnLog.members" ] && LC_ALL=C tr '\n' ' ' < "$rigSpawnLog.members" ) " in *" $1 "*) printf '/rec/%s.spawn.md\n' "$1" ; return 0 ;; esac ; return 1 ; }
+AgentsToolsDispatcherScheduleDutyLifetime(){ printf '%s allowed=%s\n' "$2" "$3" >> "$rigLifeLog" ; }
+AgentsToolsDispatcherScheduleDutyRestartDue(){ case " $rigRestart " in *" $1 "*) return 0 ;; esac ; return 1 ; }
+AgentsToolsDispatcherScheduleDemand(){ case " $rigDemand " in *" $1 "*) return 0 ;; esac ; return 1 ; }
+AgentsToolsDispatcherScheduleTagNews(){ case " $rigTagNews " in *" $1 "*) return 0 ;; esac ; return 1 ; }
+AgentsToolsDispatcherScheduleTeamTags(){ return 0 ; }
+AgentsToolsDispatcherScheduleDmTags(){ return 0 ; }
+AgentsToolsDispatcherScheduleTagCarry(){ return 0 ; }
+AgentsToolsDispatcherScheduleTagGive(){ return 0 ; }
+AgentsToolsDispatcherSchedule(){ printf 'magic-team.work-duty.routine.md\n' ; }
 ## A duty started is a duty live from then on (the record a real start leaves), so the next pass starts the next member and not this one again.
-AgentsToolsScheduleSpawn(){ printf '%s\n' "${2:-$1}" >> "$rigSpawnLog" ; case "$1" in work-duty.*) printf '%s\n' "${1#work-duty.}" >> "$rigSpawnLog.members" ;; esac ; return 0 ; }
-AgentsToolsScheduleDismiss(){ printf '%s\n' "$1" >> "$rigDismissLog" ; }
+AgentsToolsDispatcherScheduleSpawn(){ printf '%s\n' "${2:-$1}" >> "$rigSpawnLog" ; case "$1" in work-duty.*) printf '%s\n' "${1#work-duty.}" >> "$rigSpawnLog.members" ;; esac ; return 0 ; }
+AgentsToolsDispatcherScheduleDismiss(){ printf '%s\n' "$1" >> "$rigDismissLog" ; }
 
 rigReset(){ rm -f "$rigSpawnLog" "$rigSpawnLog.members" "$rigDismissLog" "$rigLifeLog" "$rigData"/board/pending/*.md "$rigWs/.local/agents/spawned"/*/*.spawn.md 2>/dev/null ; rigFlags="" rigMemberFlags="" rigLive="" rigDemand="" rigTagNews="" rigSlow="" rigRestart="" ; }
 rigStarted(){ [ -f "$rigSpawnLog.members" ] && LC_ALL=C sort "$rigSpawnLog.members" | tr '\n' ' ' | sed 's/ $//' ; printf '' ; }
@@ -78,7 +78,7 @@ rigRunLoop(){
 	while [ "$loopPass" -lt 6 ] ; do
 		loopPass=$(( loopPass + 1 ))
 		loopBefore="$( wc -l 2> /dev/null < "$rigSpawnLog.members" || echo 0 )"
-		rigOut="$rigOut${rigOut:+$'\n'}$( AgentsToolsScheduleWorkDuty 2>&1 )"
+		rigOut="$rigOut${rigOut:+$'\n'}$( AgentsToolsDispatcherScheduleWorkDuty 2>&1 )"
 		[ "$( wc -l 2> /dev/null < "$rigSpawnLog.members" || echo 0 )" != "$loopBefore" ] || break
 	done
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the party test's `participants:` read
-## (AgentsToolsItemIsParty, AgentsTools.ItemDecisions.include): a member an item names in
+## (AgentsToolsItemDecisionsIsParty, AgentsTools.ItemDecisions.decl.include): a member an item names in
 ## `participants:` records its review read on it, and the item's Decisions carry that line;
 ## a member named nowhere on it is refused in the unchanged words and records nothing; and
 ## the reviewer's accept still needs both reads, the participant's counting as one. Offline:

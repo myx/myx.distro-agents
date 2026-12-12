@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on `--manager-workspace-read` (.local's own LocalTools.ManagerWorkspace.include, offered by the agents' dispatcher, its blocks registered in sh-lib/config/workspace-blocks.list), run against a rig workspace built here; offline, only the rig's own tree is written.
-## Held: the rows byte for byte (the workspace's facts, the installed subsystems, the agents block, the members of the workspace by the registry, an unregistered member folder marked); the tooling reads `source`, `.local` or `elsewhere` by its origin; the mode decides team data (a team rig keeps it, Just Agents and a rig client keep none); a block that wrote nothing is left out;
+## Held: the rows byte for byte (the workspace's facts, the installed subsystems, the agents block, the members of the workspace by the registry, an unregistered member folder marked); the tooling reads `source`, `.local` or `elsewhere` by its origin; the mode decides team data (a team rig keeps it, Just AgentsContext and a rig client keep none); a block that wrote nothing is left out;
 ## the read writes nothing, refuses a word after it and a member's session, and has its syntax line and help entry.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -46,7 +46,7 @@ echo "-- 1. the rows --"
 rigRun --manager-workspace-read ; rigRc=$?
 rigAssert "the call ends 0, with no error and no warning" "$rigRc $( LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | grep -c -v -F -- 'SystemContext.SetInputSpec' || : )" "0 0"
 rigAssert "the workspace's own facts, the installed subsystems, the agents block and the members that belong to the workspace, byte for byte (the commands block is held below)" "$( awk -F'\t' '!( $2 == "commands" )' "$rigTmp/out" | LC_ALL=C tr '\t' ' ' | LC_ALL=C tr '\n' '/' )" \
-	"fact - name ws-here/fact - path $rigWs/fact - tooling elsewhere/fact - tooling-path $MDLT_ORIGIN/fact - account $rigAccount/block packages Installed_Subsystems 4/item packages .local subsystem installed - -/item packages system subsystem installed - -/item packages remote subsystem installed - -/item packages agents subsystem installed - -/block agents Agents 3/fact agents mode team-rig/fact agents entered-by $rigAccount/fact agents team-data yes/item agents mode setting team-rig the_settings_of_the_team @scopes/agents:magic-team/item agents team-data store yes the_team_data @teamdata/item agents sessions sessions 0_recorded Activity @activity/block team Team_Members 3/item team keeper-rig keeper source-symlink $rigTmp/skill-source/keeper-rig @team/keeper-rig/item team keeper-two keeper local-copy $rigWs/.local/agents/members/keeper-two @team/keeper-two/item team odd-one odd not-in-registry $rigWs/.local/agents/members/odd-one @team/odd-one/"
+	"fact - name ws-here/fact - path $rigWs/fact - tooling elsewhere/fact - tooling-path $MDLT_ORIGIN/fact - account $rigAccount/block packages Installed_Subsystems 4/item packages .local subsystem installed - -/item packages system subsystem installed - -/item packages remote subsystem installed - -/item packages agents subsystem installed - -/block agents AgentsContext 3/fact agents mode team-rig/fact agents entered-by $rigAccount/fact agents team-data yes/item agents mode setting team-rig the_settings_of_the_team @scopes/agents:magic-team/item agents team-data store yes the_team_data @teamdata/item agents sessions sessions 0_recorded Activity @activity/block team Team_Members 3/item team keeper-rig keeper source-symlink $rigTmp/skill-source/keeper-rig @team/keeper-rig/item team keeper-two keeper local-copy $rigWs/.local/agents/members/keeper-two @team/keeper-two/item team odd-one odd not-in-registry $rigWs/.local/agents/members/odd-one @team/odd-one/"
 rigAssert "the installed subsystems are those --manager-subsystem-list reads installed: one list" "$( awk -F'\t' '$1 == "item" && $2 == "packages" { printf "%s ", $3 ; }' "$rigTmp/out" )" "$( rigRun --manager-subsystem-list ; awk -F'\t' '$3 == "installed" { printf "%s ", $2 ; }' "$rigTmp/out" )"
 rigAssert "the members are those the read of a place prints for this workspace: one function" "$( rigRun --manager-workspace-read ; awk -F'\t' '$1 == "item" && $2 == "team" { printf "%s/%s/%s/%s ", $3, $4, $5, $6 ; }' "$rigTmp/out" )" "$( rigRun --manager-place-read ws-here ; awk -F'\t' '$1 == "member" { printf "%s/%s/%s/%s ", $2, $3, $5, $6 ; }' "$rigTmp/out" )"
 
@@ -73,7 +73,7 @@ for rigOne in "team-rig team-rig yes" "just-agents just-agents no" "rig-client r
 	rigMode="$rigModeSet" rigRun --manager-workspace-read
 	[ "$( awk -F'\t' '$1 == "fact" && $2 == "agents" && ( $3 == "mode" || $3 == "team-data" ) { printf "%s=%s ", $3, $4 ; }' "$rigTmp/out" )" = "mode=$rigModeRead team-data=$rigModeData " ] || rigBad="$rigBad [$rigOne]"
 done
-rigAssert "a team rig keeps team data; Just Agents, a rig client and a value that is none of the three (which reads Just Agents) keep none" "${rigBad:- all as the mode reader says}" " all as the mode reader says"
+rigAssert "a team rig keeps team data; Just AgentsContext, a rig client and a value that is none of the three (which reads Just AgentsContext) keep none" "${rigBad:- all as the mode reader says}" " all as the mode reader says"
 
 rigAssert "every read so far wrote nothing: the tree of the rig is as it was before the first" "$( rigTree )" "$rigTreeBefore"
 
@@ -90,7 +90,7 @@ rigRun --manager-workspace-read ; rigRc=$?
 rigPre=()
 rigAssert "a member's session is refused, magic-coordinator's too, with nothing printed" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
 rigBad=""
-grep -q -F -- "DistroAgentsTools.fn.sh --manager-workspace-read" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include]"
+grep -q -F -- "DistroAgentsTools.fn.sh --manager-workspace-read" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.exec.include" || rigBad="$rigBad [include]"
 grep -q -x -F -- "		--manager-workspace-read" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md]"
 rigAssert "the operation has its syntax line and its help entry" "${rigBad:- paired}" " paired"
 

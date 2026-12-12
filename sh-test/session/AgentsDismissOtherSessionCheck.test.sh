@@ -26,8 +26,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at the origin this workspace resolves: $rigHarness"
-[ -f "$rigHere/session/AgentsTools.SessionChat.include" ] || rigRefuse "the chat include is not at the origin this workspace resolves"
-. "$rigHere/session/AgentsTools.SessionChat.include" || rigRefuse "the chat include at the origin this workspace resolves does not load"
+[ -f "$rigHere/session/AgentsTools.SessionChat.decl.include" ] || rigRefuse "the chat include is not at the origin this workspace resolves"
+. "$rigHere/session/AgentsTools.SessionChat.decl.include" || rigRefuse "the chat include at the origin this workspace resolves does not load"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDismissOtherSessionCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -61,7 +61,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigNow="$( date +%s )"
 ## A session of a workspace: its folder and its thread. Its spawned-sessions registry row goes with them, because that row is where a send
-## looks for the session keeping a thread (AgentsToolsSessionChatThreadSessions): a session with no row is one no copy reaches.
+## looks for the session keeping a thread (AgentsToolsSessionChatCopiesThreadSessions): a session with no row is one no copy reaches.
 rigSession(){ ## workspace, session, thread ts
 	mkdir -p "$1/.local/agents/sessions/$2"
 	printf '%s:%s\n' "$rigChannel" "$3" > "$1/.local/agents/sessions/$2/session.thread"
@@ -70,7 +70,7 @@ rigSession(){ ## workspace, session, thread ts
 ## A run of a member that has been reading its session: its pointer at the start of the file.
 rigReading(){ ## workspace, session, member
 	( cd "$1" && env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID "MMDAPP=$1" "MDLT_ORIGIN=$MDLT_ORIGIN" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0' _ "$2" "$3" ) 2> /dev/null || :
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0' _ "$2" "$3" ) 2> /dev/null || :
 }
 ## One served call of a harness tool, as a run of a member in a session of the rig's main workspace.
 rigTool(){ ## output basename, tool, member, run id, session, thread ts, arguments json
@@ -151,7 +151,7 @@ rigLeadChat="$rigWs/.local/agents/sessions/rig-lead-sess/session.chat"
 rigAssert "the copy names both runs" "$( rigBlocks "$rigLeadChat" "$rigLead [author-run=rig-root-run]" "$rigLead [addressee-run=rig-lead-run]" DISMISSED )" "1"
 rigAssert "the floor of that member's run there gives it" \
 	"$( ( cd "$rigWs" && env -u MDAT_SESSION_THREAD -u MDAT_SESSION_ID "MMDAPP=$rigWs" "MDLT_ORIGIN=$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID=rig-lead-run \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0 ; AgentsToolsSessionChatFloor "$1" "$2"' _ rig-lead-sess "$rigLead" ) 2> /dev/null | grep -c -x DISMISSED )" "1"
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0 ; AgentsToolsSessionChatFloor "$1" "$2"' _ rig-lead-sess "$rigLead" ) 2> /dev/null | grep -c -x DISMISSED )" "1"
 rigAssert "the dismissal reaches that run" "$( dismissalMember="$rigLead" dismissalRun=rig-lead-run LC_ALL=C awk -f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/harness/AgentsHarnessWaitDismissed.awk" "$rigLeadChat" > /dev/null 2>&1 && printf yes || printf no )" "yes"
 rigAssert "and no other run of the member" "$( dismissalMember="$rigLead" dismissalRun=rig-root-run LC_ALL=C awk -f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/harness/AgentsHarnessWaitDismissed.awk" "$rigLeadChat" > /dev/null 2>&1 && printf yes || printf no )" "no"
 

@@ -26,14 +26,14 @@ rmdir "$rigTmp/later" || exit 1
 rigPs4='+${FUNCNAME[0]}: '
 
 echo "-- 1. a lookup costs the same, however many came before it --"
-rigLines="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessAccess.include" || exit 1 ; PS4="$3" ; set -x
+rigLines="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessAccess.decl.include" || exit 1 ; PS4="$3" ; set -x
 	costAt=0 ; while [ "$costAt" -lt 200 ] ; do AgentsHarnessResolveDir "$2/absent-$costAt" costOut ; costAt=$(( costAt + 1 )) ; done
 	set +x' _ "$rigPkg" "$rigTmp" "$rigPs4" 2>&1 > /dev/null | awk '/^\++AgentsHarnessResolveDir: / { n++ } END { print n + 0 }' )"
 rigAssert "control: the trace reaches the function" "$( [ "$rigLines" -gt 0 ] && echo reached || echo none )" reached
 rigAssert "two hundred lookups stay within twelve lines each ($rigLines lines)" "$( [ "$rigLines" -le 2400 ] && echo bounded || echo grows )" bounded
 
 echo "-- 2 to 4. the answers --"
-rigAnswers="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessAccess.include" || exit 1 ; PS4="$3"
+rigAnswers="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessAccess.decl.include" || exit 1 ; PS4="$3"
 	AgentsHarnessResolveDir "$2/absent-x" ansMiss ; printf "MISS=%s\n" "$ansMiss"
 	AgentsHarnessResolveDir "$2/real-dir" ansHit ; printf "HIT=%s\n" "$ansHit"
 	set -x ; AgentsHarnessResolveDir "$2/real-dir" ansAgain ; set +x ; printf "AGAIN=%s\n" "$ansAgain"

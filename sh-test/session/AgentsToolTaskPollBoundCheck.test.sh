@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the polling bound of the message watcher of a tool call (AgentsToolsTaskCall, sh-lib/session/AgentsTools.ToolTask.include).
+## Behavioural check on the polling bound of the message watcher of a tool call (AgentsToolsToolTaskCall, sh-lib/session/AgentsTools.ToolTask.decl.include).
 ## The watcher wakes every poll, and a wake that finds the chat unwritten since its last read must cost no read of the floor: the floor read
 ## is a chain of processes, and a watcher per live call paid it every poll. Held:
 ##   1. a quiet chat: once the first reads are past, the watcher reads the floor no more in a call that outlasts eight polls
@@ -14,8 +14,8 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPkg/sh-lib/session/AgentsTools.ToolTask.include" ] || rigRefuse "the tool task include is not in the package: $rigPkg"
-[ -f "$rigPkg/sh-lib/session/AgentsTools.SessionChat.include" ] || rigRefuse "the session chat include is not in the package: $rigPkg"
+[ -f "$rigPkg/sh-lib/session/AgentsTools.ToolTask.decl.include" ] || rigRefuse "the tool task include is not in the package: $rigPkg"
+[ -f "$rigPkg/sh-lib/session/AgentsTools.SessionChat.decl.include" ] || rigRefuse "the session chat include is not in the package: $rigPkg"
 ## A process this rig signals later is known by when it began, and is signalled only while its pid is still that process.
 . "$rigPkg/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -51,7 +51,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## A block posted into the session's chat file, through the chat include's own writer, with the rig as the workspace.
 rigSay(){ ## ts, body
-	( unset MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_SPAWN_SESSION_ID MDAT_SPAWN_AGENT harnessAgent ; export MMDAPP="$rigWs" ; . "$rigPkg/sh-lib/session/AgentsTools.SessionChat.include" ; printf '%s' "$2" | AgentsToolsSessionChatAppend "$rigSession" keeper-rig all "$1" "CRIGPOLL01:1793750000.000100" slack > /dev/null ) \
+	( unset MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_SPAWN_SESSION_ID MDAT_SPAWN_AGENT harnessAgent ; export MMDAPP="$rigWs" ; . "$rigPkg/sh-lib/session/AgentsTools.SessionChat.decl.include" ; printf '%s' "$2" | AgentsToolsSessionChatAppend "$rigSession" keeper-rig all "$1" "CRIGPOLL01:1793750000.000100" slack > /dev/null ) \
 		|| rigRefuse "the rig could not post into the chat of $rigSession"
 }
 ## One call through the tool task as a tool call runs it, a second a poll, with the floor stood in for by a stamp in the file named: the
@@ -60,7 +60,7 @@ rigCall(){ ## stamps file, body
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SESSION_ID="$rigSession" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SPAWN_AGENT="magic-coordinator" MDAT_TOOL_TASK_POLL=1 MDAT_TOOL_TASK_SECONDS=60 \
 		MDAT_TOOL_TASK_CEILING=90 MDAT_COMMS_READER=off RIG_STAMPS="$1" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" ; AgentsToolsSessionChatFloor(){ printf "%s\n" "$SECONDS" >> "$RIG_STAMPS" ; } ; rigBody(){ eval "$1" ; } ; AgentsToolsTaskCall "rig poll" "" "" "" rigBody "$2" ; printf "%s|%s\n" "$agentsTaskDetached" "$agentsTaskOut"' \
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" ; AgentsToolsSessionChatFloor(){ printf "%s\n" "$SECONDS" >> "$RIG_STAMPS" ; } ; rigBody(){ eval "$1" ; } ; AgentsToolsToolTaskCall "rig poll" "" "" "" rigBody "$2" ; printf "%s|%s\n" "$agentsTaskDetached" "$agentsTaskOut"' \
 		rig "$1" "$2" 2>&1
 }
 ## How many stamps a file holds that are of the third second or later.

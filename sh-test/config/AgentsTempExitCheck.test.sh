@@ -2,8 +2,8 @@
 ## Behavioural check on the temp files a tool makes: every one of them goes, whatever ends the shell.
 ## Held, both ends of one observation: a shell that claims two files under the rig's own .local/temp and
 ## is then ended by SIGTERM leaves that folder empty, and the same shell ended by its own return leaves it
-## empty too. The claim is the one the design names: sh-lib/common/AgentsTools.TempFiles.include, with
-## AgentsToolsTempClaim, AgentsToolsTempRelease and AgentsToolsTempArm.
+## empty too. The claim is the one the design names: sh-lib/common/AgentsTools.TempFiles.decl.include, with
+## AgentsToolsTempFiles, AgentsToolsTempFilesRelease and AgentsToolsTempArm.
 ## Red before the build: no claim exists, so the two files made between the mktemp and the rm survive both
 ## ends, and the assertion reads 2:2 where it wants 0:0.
 ## A process that declares its signals owned (a daemon thread ignores some and ends on TERM by its own flag) keeps them across a claim, with the undeclared case as the control.
@@ -12,7 +12,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/common/AgentsTools.TempFiles.include"
+rigInclude="$rigPackage/sh-lib/common/AgentsTools.TempFiles.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -51,10 +51,10 @@ rigDir="$1" rigInclude="$2" rigEnd="$3" rigHoldDir="$4"
 if [ -f "$rigInclude" ] ; then
 	. "$rigInclude" || exit 1
 fi
-if type AgentsToolsTempClaim > /dev/null 2>&1 ; then
-	AgentsToolsTempClaim "$rigDir/mdat-rig-one.tmp" "$rigDir/mdat-rig-two.tmp" || exit 1
+if type AgentsToolsTempFiles > /dev/null 2>&1 ; then
+	AgentsToolsTempFiles "$rigDir/mdat-rig-one.tmp" "$rigDir/mdat-rig-two.tmp" || exit 1
 else
-	echo "RIG-NO-CLAIM: $rigInclude holds no AgentsToolsTempClaim" >&2
+	echo "RIG-NO-CLAIM: $rigInclude holds no AgentsToolsTempFiles" >&2
 fi
 echo "RIG-CLAIMED"
 [ "$rigEnd" != return ] || exit 0
@@ -97,18 +97,18 @@ rigAssert "the rig's .local/temp is empty after SIGTERM and after a return" "$ri
 
 echo "-- 3. a process that owns its signals keeps them across a claim --"
 rigFresh
-rigOwned="$( bash -c '. "$1" ; trap "echo handled" TERM ; agentsTempSignalsOwned=yes ; AgentsToolsTempClaim "$2" ; kill -s TERM $$ ; echo survived' rig "$rigInclude" "$rigTemp/mdat-rig-own.tmp" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
-rigControl="$( bash -c '. "$1" ; trap "echo handled" TERM ; AgentsToolsTempClaim "$2" ; kill -s TERM $$ ; echo survived' rig "$rigInclude" "$rigTemp/mdat-rig-ctl.tmp" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+rigOwned="$( bash -c '. "$1" ; trap "echo handled" TERM ; agentsTempSignalsOwned=yes ; AgentsToolsTempFiles "$2" ; kill -s TERM $$ ; echo survived' rig "$rigInclude" "$rigTemp/mdat-rig-own.tmp" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
+rigControl="$( bash -c '. "$1" ; trap "echo handled" TERM ; AgentsToolsTempFiles "$2" ; kill -s TERM $$ ; echo survived' rig "$rigInclude" "$rigTemp/mdat-rig-ctl.tmp" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 rigAssert "a daemon that declares its signals keeps its own TERM handler across a claim, and its control, which declares nothing, loses it and is ended" "$rigOwned:$rigControl" "handled survived :"
 
 echo "-- 4. a command substitution of a process that owns its EXIT trap never runs it --"
 ## The owner's trap says OWNER-EXIT on standard error. A line before AFTER is the trap run by the substitution, one after it is the owner's own end.
 rigFresh
-rigSubst="$( bash -c '. "$1" ; agentsTempSignalsOwned=yes ; trap "echo OWNER-EXIT >&2" EXIT ; v="$( : > "$2" ; AgentsToolsTempClaim "$2" ; echo val )" ; echo "AFTER $v $( [ -e "$2" ] && echo kept || echo gone )"' rig "$rigInclude" "$rigTemp/mdat-rig-sub.tmp" 2>&1 | LC_ALL=C tr '\n' ' ' )"
+rigSubst="$( bash -c '. "$1" ; agentsTempSignalsOwned=yes ; trap "echo OWNER-EXIT >&2" EXIT ; v="$( : > "$2" ; AgentsToolsTempFiles "$2" ; echo val )" ; echo "AFTER $v $( [ -e "$2" ] && echo kept || echo gone )"' rig "$rigInclude" "$rigTemp/mdat-rig-sub.tmp" 2>&1 | LC_ALL=C tr '\n' ' ' )"
 rigAssert "a claim made in a substitution of a daemon frees its file and leaves the daemon's EXIT trap for the daemon's own end" "$rigSubst" "AFTER val gone OWNER-EXIT "
-rigOwnEnd="$( bash -c '. "$1" ; agentsTempSignalsOwned=yes ; trap "echo OWNER-EXIT >&2" EXIT ; AgentsToolsTempClaim "$2" ; echo AFTER' rig "$rigInclude" "$rigTemp/mdat-rig-own-end.tmp" 2>&1 | LC_ALL=C tr '\n' ' ' )"
+rigOwnEnd="$( bash -c '. "$1" ; agentsTempSignalsOwned=yes ; trap "echo OWNER-EXIT >&2" EXIT ; AgentsToolsTempFiles "$2" ; echo AFTER' rig "$rigInclude" "$rigTemp/mdat-rig-own-end.tmp" 2>&1 | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the control, a claim in the daemon's own process: its EXIT trap is chained and runs once, at its own end" "$rigOwnEnd" "AFTER OWNER-EXIT "
-rigOwnSub="$( bash -c '. "$1" ; v="$( trap "echo SUB-OWN >&2" EXIT ; AgentsToolsTempClaim "$2" ; echo val )" ; echo "AFTER $v"' rig "$rigInclude" "$rigTemp/mdat-rig-own-sub.tmp" 2>&1 | LC_ALL=C tr '\n' ' ' )"
+rigOwnSub="$( bash -c '. "$1" ; v="$( trap "echo SUB-OWN >&2" EXIT ; AgentsToolsTempFiles "$2" ; echo val )" ; echo "AFTER $v"' rig "$rigInclude" "$rigTemp/mdat-rig-own-sub.tmp" 2>&1 | LC_ALL=C tr '\n' ' ' )"
 rigAssert "the control, a substitution that sets its own EXIT trap and then claims: its own trap is still chained and runs in it" "$rigOwnSub" "SUB-OWN AFTER val "
 
 if [ "$rigFailCount" -ne 0 ] ; then

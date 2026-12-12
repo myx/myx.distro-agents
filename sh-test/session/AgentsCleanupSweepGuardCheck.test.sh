@@ -50,7 +50,7 @@ printf -- '---\ntype: dispatch\nowner: rig-member\nspawn-id: rigcl-zombie\n---\n
 	| rigStoreItem "$rigData" board processed dispatch-rigcl-zombie.md || rigRefuse "the closed board item was not written"
 
 ## THE UNDO RECORD: one open record of the rig's own session store, named by the marker of its sandbox.
-## A record is written as AgentsTools.OpUndoRecord.include writes it: `<key>: <value>` lines and no fence.
+## A record is written as AgentsTools.OpUndoRecord.exec.include writes it: `<key>: <value>` lines and no fence.
 ## The reader stops at the first line equal to `---`, so a fenced record reads as no state at all.
 mkdir -p "$rigSess/rigcl-undo/undo/rigcl-record" || exit 1
 {
@@ -102,7 +102,7 @@ printf '%s' "$?" > "$rigTmp/sweep.rc"
 rigOutcome="running=$( rigSurvives rigcl-running ) undo=$( rigSurvives rigcl-undo ) review=$( rigSurvives rigcl-review ) zombie=$( rigSurvives rigcl-zombie )"
 rigAssert "the guards hold and the dead sandbox goes" "$rigOutcome" "running=kept undo=kept review=kept zombie=removed"
 ## The word, not only the folder: `missing` keeps a folder too, so the outcome above passes on a record no reader can parse.
-rigAssert "the marker of the rig's open record reads held" "$( MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsUndoHoldState "$2"' rig "$rigPackage/sh-lib/undo/AgentsTools.UndoHold.include" "$rigSp/rigcl-undo/undo.hold" 2> /dev/null )" "held"
+rigAssert "the marker of the rig's open record reads held" "$( MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsUndoHold "$2"' rig "$rigPackage/sh-lib/undo/AgentsTools.UndoHold.decl.include" "$rigSp/rigcl-undo/undo.hold" 2> /dev/null )" "held"
 printf '  # the pass returned %s%s\n' "$( cat "$rigTmp/sweep.rc" )" \
 	"$( [ ! -s "$rigTmp/sweep.err" ] || printf ', saying: %s' "$( LC_ALL=C grep -e 'ERROR' -e 'invalid option' "$rigTmp/sweep.err" 2> /dev/null | sed -n 1p )" )"
 

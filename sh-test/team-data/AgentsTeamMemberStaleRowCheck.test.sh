@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check that a member is found in the shared members registry by a row whose folder is on this machine
-## (AgentsToolsTeamMemberDirectory, sh-lib/team-data/AgentsTools.TeamRegistry.include). Held:
+## (AgentsToolsTeamRegistryDirectory, sh-lib/team-data/AgentsTools.TeamRegistry.decl.include). Held:
 ##   1. A MEMBER WHOSE FIRST ROW NAMES A FOLDER NOT HERE, and a later row a real one, is found at the real one, and the
 ##      skillset reader's folder is that one.
 ##   2. control: a member whose only row names a folder not here is not found, so row 1's answer is the later row's.
@@ -28,8 +28,8 @@ printf 'rig-keeper\t%s\tsource-symlink\tx/skillset/rig-keeper\t%s\n' "$rigTmp/ot
 printf 'rig-gone\t%s\tsource-symlink\tx/skillset/rig-gone\t%s\n' "$rigTmp/moved" "$rigTmp/moved/skillset/rig-gone" >> "$rigTmp/home/.agents/magic-team/members.registry"
 rigFind(){ ## member -- its folder, or NOT FOUND
 	env HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDAT_SKILLSET_ROOT="$rigTmp/ws/.local/agents/members" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || exit 1
-		AgentsToolsTeamMemberDirectory "$1" || echo "NOT FOUND"' _ "$1" 2> /dev/null
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include" || exit 1
+		AgentsToolsTeamRegistryDirectory "$1" || echo "NOT FOUND"' _ "$1" 2> /dev/null
 }
 
 echo "-- 1. a stale first row and a real later row: the real one --"

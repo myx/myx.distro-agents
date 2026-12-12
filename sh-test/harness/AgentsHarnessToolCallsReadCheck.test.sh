@@ -18,7 +18,7 @@ rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigHarness" "$rigHere/harness/AgentsHarnessModelRound.include" "$rigHere/harness/AgentsOpenAiChatWire.sh" "$rigHere/harness/AgentsAnthropicMessagesWire.sh" "$rigHere/harness/AgentsHarnessArgTable.awk" ; do
+for rigFile in "$rigHarness" "$rigHere/harness/AgentsHarnessModelRound.decl.include" "$rigHere/harness/AgentsOpenAiChatWire.sh" "$rigHere/harness/AgentsAnthropicMessagesWire.sh" "$rigHere/harness/AgentsHarnessArgTable.awk" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
@@ -28,11 +28,11 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 
 ## The functions under test, lifted out of the harness and its model-round include by their own names.
 rigLift="$( awk '
-	/^(AgentsHarnessArgParse|AgentsHarnessArgFind|AgentsHarnessFileText|AgentsHarnessToolCallsRead)\(\)\{/ { inFn = 1 ; }
+	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessFileText|AgentsHarnessToolCallsRead)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
 	END { if ( seen != 4 ) exit 1 ; }
-' <( rigHarnessCat ) )" || rigRefuse "the five tool-call reading functions were not all found in $rigHarness and AgentsHarnessModelRound.include"
+' <( rigHarnessCat ) )" || rigRefuse "the five tool-call reading functions were not all found in $rigHarness and AgentsHarnessModelRound.decl.include"
 
 rigPass=0
 rigFail=0
@@ -56,7 +56,7 @@ rigScenario(){ ## wire, stream file, expected call count
 		harnessResponseSynthesized=0 harnessCallIds=() harnessCallNames=() harnessCallArgs=() harnessFileText=""
 		rm -rf "$harnessScratch" ; mkdir -p "$harnessScratch"
 		eval "$rigLift"
-		. "$rigHere/harness/Agents${1}Wire.sh"
+		. "$rigHere/harness/AgentsContext${1}Wire.sh"
 		AgentsWireStreamConsume < "$2" 2>/dev/null
 		AgentsWireSynthesizeResponse
 		rigCount="$( AgentsWireToolCallCount )"

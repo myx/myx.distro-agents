@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the marks a preset carries and the choice made by them (team-design item 16, AgentsTools.Preset.include):
+## Behavioural check on the marks a preset carries and the choice made by them (team-design item 16, AgentsTools.Preset.decl.include):
 ## where a plain agent names no preset, the presets whose PRESET_ROUTES holds plain-agent, whose PRESET_MODEL_TIER is the task's
 ## tier or higher and whose context holds the dispatch are taken, the lowest tier first, then the lowest PRESET_ORDER. Held:
 ##   1. two plain-agent presets, tiers low and high: a low task takes the low one, a high task the high one
@@ -51,7 +51,7 @@ rigPreset(){ ## name, tier, routes, order (- for none), context
 	rigSet "$1" PRESET_CONTEXT_MAX_SIZE "$5"
 }
 rigChosen(){ ## tier, size -- the preset chosen and its rc, as `<name>:<rc>`
-	rigEnv bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" || exit 9 ; choice="$( AgentsToolsPresetPlainAgentChosen "$1" "$2" 2> "$3" )" ; rc=$? ; printf "%s:%s" "$choice" "$rc"' rig "$1" "$2" "$rigTmp/chosen.err"
+	rigEnv bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" || exit 9 ; choice="$( AgentsToolsPresetPlainAgentChosen "$1" "$2" 2> "$3" )" ; rc=$? ; printf "%s:%s" "$choice" "$rc"' rig "$1" "$2" "$rigTmp/chosen.err"
 }
 
 echo "-- 1. a plain agent of a tier takes the preset of that tier --"

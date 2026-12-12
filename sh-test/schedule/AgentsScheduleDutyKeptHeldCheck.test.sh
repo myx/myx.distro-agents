@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the kept-duty decision (AgentsToolsScheduleDutyKeptHeld): a duty session whose own record carries a kill mark
+## Behavioural check on the kept-duty decision (AgentsToolsDispatcherScheduleDutyKeptHeld): a duty session whose own record carries a kill mark
 ## is dropped; one whose run merely ended without a handback is kept, so the next start resumes it in place (the sketch's resume rule).
 ## Offline: a store of its own is built here, two records and their kept lists, and nothing of the real workspace is read.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-heldInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+heldInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 [ -f "$heldInclude" ] || { echo "⛔ ERROR: the schedule include is not at the origin: $heldInclude" >&2 ; exit 1 ; }
 heldTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsScheduleDutyKeptHeldCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$heldTmp"' EXIT
@@ -28,11 +28,11 @@ heldAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; heldFails=$(( heldFails + 1 )) ; fi
 }
 MMDAPP="$heldTmp" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
-	. "'"$MDLT_ORIGIN"'/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include" 2> /dev/null
-	. "'"$MDLT_ORIGIN"'/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" 2> /dev/null
+	. "'"$MDLT_ORIGIN"'/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include" 2> /dev/null
+	. "'"$MDLT_ORIGIN"'/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" 2> /dev/null
 	. "'"$heldInclude"'" 2> /dev/null
-	printf "kept=%s\n" "$( AgentsToolsScheduleDutyKeptHeld aaaaaaaa-0000-0000-0000-000000000001 && echo yes || echo no )"
-	printf "killed=%s\n" "$( AgentsToolsScheduleDutyKeptHeld bbbbbbbb-0000-0000-0000-000000000002 && echo yes || echo no )"
+	printf "kept=%s\n" "$( AgentsToolsDispatcherScheduleDutyKeptHeld aaaaaaaa-0000-0000-0000-000000000001 && echo yes || echo no )"
+	printf "killed=%s\n" "$( AgentsToolsDispatcherScheduleDutyKeptHeld bbbbbbbb-0000-0000-0000-000000000002 && echo yes || echo no )"
 ' > "$heldTmp/out" 2> "$heldTmp/err"
 heldAssert "a run that ended without a handback leaves the session kept" "$( sed -n 's/^kept=//p' "$heldTmp/out" )" "no"
 heldAssert "an owner's kill mark drops it" "$( sed -n 's/^killed=//p' "$heldTmp/out" )" "yes"

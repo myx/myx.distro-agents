@@ -9,8 +9,8 @@ rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigHere/sh-lib/harness/AgentsHarnessWait.include" ] || rigRefuse "the wait include is not at the origin this workspace resolves: $rigHere/sh-lib/harness/AgentsHarnessWait.include"
-[ -f "$rigHere/sh-lib/common/AgentsTools.TempFiles.include" ] || rigRefuse "the temp-claim include is not at the origin this workspace resolves: $rigHere/sh-lib/common/AgentsTools.TempFiles.include"
+[ -f "$rigHere/sh-lib/harness/AgentsHarnessWait.decl.include" ] || rigRefuse "the wait include is not at the origin this workspace resolves: $rigHere/sh-lib/harness/AgentsHarnessWait.decl.include"
+[ -f "$rigHere/sh-lib/common/AgentsTools.TempFiles.decl.include" ] || rigRefuse "the temp-claim include is not at the origin this workspace resolves: $rigHere/sh-lib/common/AgentsTools.TempFiles.decl.include"
 . "$rigHere/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitScratchFolderCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -42,15 +42,15 @@ bash "$rigStubs/wait-scratch-folder.stub.sh" "$MDLT_ORIGIN" "$rigTmp/scratch-the
 rigAssert "control: the same call writes its result when the folder stands" "$( [ -d "$rigTmp/scratch-there" ] && printf present || printf missing ) $( [ -s "$rigTmp/scratch-there/wait.out" ] && printf written || printf absent )" "present written"
 
 echo "-- 3. a claim in a command substitution, with the process's own trap named --"
-bash -c '. "$1" ; agentsTempProcessExit="echo RUN-NAMED-TRAP >&2" ; trap "$agentsTempProcessExit" EXIT ; captureOut="$( : > "$2" ; AgentsToolsTempClaim "$2" ; echo val )" ; echo "AFTER $captureOut"' rig "$rigHere/sh-lib/common/AgentsTools.TempFiles.include" "$rigTmp/named.tmp" > "$rigTmp/named.out" 2>&1 || :
+bash -c '. "$1" ; agentsTempProcessExit="echo RUN-NAMED-TRAP >&2" ; trap "$agentsTempProcessExit" EXIT ; captureOut="$( : > "$2" ; AgentsToolsTempFiles "$2" ; echo val )" ; echo "AFTER $captureOut"' rig "$rigHere/sh-lib/common/AgentsTools.TempFiles.decl.include" "$rigTmp/named.tmp" > "$rigTmp/named.out" 2>&1 || :
 rigAssert "the named process trap is not run by the substitution, and runs at the process end" "$( tr '\n' ' ' < "$rigTmp/named.out" 2> /dev/null || : )" "AFTER val RUN-NAMED-TRAP "
 
 echo "-- 4. a claim in a command substitution, with a trap the process did not name --"
-bash -c '. "$1" ; trap "echo RUN-OTHER-TRAP >&2" EXIT ; captureOut="$( : > "$2" ; AgentsToolsTempClaim "$2" ; echo val )" ; echo "AFTER $captureOut"' rig "$rigHere/sh-lib/common/AgentsTools.TempFiles.include" "$rigTmp/other.tmp" > "$rigTmp/other.out" 2>&1 || :
+bash -c '. "$1" ; trap "echo RUN-OTHER-TRAP >&2" EXIT ; captureOut="$( : > "$2" ; AgentsToolsTempFiles "$2" ; echo val )" ; echo "AFTER $captureOut"' rig "$rigHere/sh-lib/common/AgentsTools.TempFiles.decl.include" "$rigTmp/other.tmp" > "$rigTmp/other.out" 2>&1 || :
 rigAssert "control: a trap the process did not name is chained in the substitution and runs there" "$( tr '\n' ' ' < "$rigTmp/other.out" 2> /dev/null || : )" "RUN-OTHER-TRAP AFTER val RUN-OTHER-TRAP "
 
 echo "-- 5. a claim in the process itself, with the same named trap --"
-bash -c '. "$1" ; agentsTempProcessExit="echo RUN-NAMED-TRAP >&2" ; trap "$agentsTempProcessExit" EXIT ; AgentsToolsTempClaim "$2" ; echo AFTER' rig "$rigHere/sh-lib/common/AgentsTools.TempFiles.include" "$rigTmp/own.tmp" > "$rigTmp/own.out" 2>&1 || :
+bash -c '. "$1" ; agentsTempProcessExit="echo RUN-NAMED-TRAP >&2" ; trap "$agentsTempProcessExit" EXIT ; AgentsToolsTempFiles "$2" ; echo AFTER' rig "$rigHere/sh-lib/common/AgentsTools.TempFiles.decl.include" "$rigTmp/own.tmp" > "$rigTmp/own.out" 2>&1 || :
 rigAssert "control: in the process itself the named trap is chained and runs once, at its end" "$( tr '\n' ' ' < "$rigTmp/own.out" 2> /dev/null || : )" "AFTER RUN-NAMED-TRAP "
 
 echo "-- 6. a task's own folder, with a claim made in a capture of the call it runs --"

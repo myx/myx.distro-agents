@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on `Schedule` of Magic-Team (Agents) in the manager screen (sh-lib/manager/AgentsManagerScreen.Schedule.py), run rather than read. The screen's own code runs through the stand-in
+## Behavioural check on `Schedule` of Magic-Team (AgentsContext) in the manager screen (sh-lib/manager/AgentsManagerScreen.Schedule.py), run rather than read. The screen's own code runs through the stand-in
 ## terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh) that prints the
 ## fixture: the rows `--manager-schedule-read` and `--manager-routine-list --facts-only` print.
 ## Held (sketch 14.5, Schedule): the section stands in Magic-Team after Routines; it lists the flags of the schedule now, one row each, with the answer and what it is from at the end; its pane shows

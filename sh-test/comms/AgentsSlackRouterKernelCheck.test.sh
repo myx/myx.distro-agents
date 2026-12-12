@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the router of the Slack comms operations (epic 20261026-refactorings, S28.6): the scopes answer every Slack Wait asks for
-## parses the router alone, never AgentsTools.CommsSlack.include (the Slack kernel, 1746 lines). The router sources the kernel only in the arms
+## parses the router alone, never AgentsTools.CommsSlack.decl.include (the Slack kernel, 1746 lines). The router sources the kernel only in the arms
 ## that use it. Held, run and not read (every file a call sources is logged by a line put at the head of each .include of a copy of the package):
 ##   1. THE ANSWER. A process that sources the router (a plain source defines its functions, prints nothing, ends 0) and calls its Run function
 ##      with --intern-op-comms-slack-read --print-required-scopes: the Run prints the scopes the operation has always printed, ends 0, and the
@@ -18,8 +18,8 @@ set -u
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
 
 rigPackageRel="myx/myx.distro-agents"
-rigKernel="AgentsTools.CommsSlack.include"
-rigRouter="AgentsTools.MemberCommsSlack.include"
+rigKernel="AgentsTools.CommsSlack.decl.include"
+rigRouter="AgentsTools.MemberCommsSlack.decl.include"
 rigMember="magic-tester"
 rigScopesRead='channels:read channels:history groups:read groups:history im:read im:history mpim:read mpim:history im:write'
 
@@ -127,7 +127,7 @@ rigScopes(){ ## -- the scopes the last call printed, on one line
 
 echo "-- 1. the answer: a plain source defines the functions and runs nothing; the Run answers the pair --"
 : > "$RIG_SOURCED_LOG"
-rigEnv bash -c '. "$1" ; AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read --print-required-scopes' rig "$rigRouterCopy"
+rigEnv bash -c '. "$1" ; AgentsToolsMemberCommsSlack --intern-op-comms-slack-read --print-required-scopes' rig "$rigRouterCopy"
 rigAssert "the router's Run answers with the scopes it has always printed, and ends 0" "$rigRc:$( rigScopes )" "0:$rigScopesRead"
 rigAssert "the router was sourced (the log can see it)" "$( rigNamed "$RIG_SOURCED_LOG" "$rigRouter" )" named
 rigAssert "the kernel was not sourced" "$( rigNamed "$RIG_SOURCED_LOG" "$rigKernel" )" absent

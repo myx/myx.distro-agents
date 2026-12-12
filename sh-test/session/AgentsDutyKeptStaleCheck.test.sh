@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on a kept duty session ending with its day (AgentsToolsDutyKeptStale, sh-lib/schedule/AgentsTools.StartedRecords.include),
-## and its two readers: the schedule's start point (AgentsToolsScheduleSpawn) and the spawn proxy. Held:
+## Behavioural check on a kept duty session ending with its day (AgentsToolsStartedRecordsKeptStale, sh-lib/schedule/AgentsTools.StartedRecords.decl.include),
+## and its two readers: the schedule's start point (AgentsToolsDispatcherScheduleSpawn) and the spawn proxy. Held:
 ##   1. a kept session founded on an earlier day is stale; one founded today is not; one with no founding record is not judged stale
 ##   2. the date is the session's own started-at, never the kept file's time: a kept file rewritten today still names yesterday's session
 ##   3. both readers drop a stale kept id before the start (their own lines name the rule)
-## Red recipe: make AgentsToolsDutyKeptStale read the kept file's time instead, and row 2 fails.
+## Red recipe: make AgentsToolsStartedRecordsKeptStale read the kept file's time instead, and row 2 fails.
 ## Offline: a rig workspace under this check's temp tree.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -31,10 +31,10 @@ rigFound(){ ## session id, started-at
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: keeper-rig\nstatus: spawn-ended-without-close\nstarted-at: %s\n---\n' "$1" "$1" "$2" > "$rigWs/.local/agents/spawned/$1/$1.spawn.md"
 }
 rigStale(){ ## session id -> stale|today
-	## THE FUNCTION IS THE SESSION STORE'S: `AgentsToolsDutyKeptStale` lives in sh-lib/session/AgentsTools.StartedRecords.include,
+	## THE FUNCTION IS THE SESSION STORE'S: `AgentsToolsStartedRecordsKeptStale` lives in sh-lib/session/AgentsTools.StartedRecords.decl.include,
 	## and production's two readers source it there. This check's path named the schedule's older include, which loads and
 	## carries no such function, so every call was `command not found` and answered `today` (measured 2026-11-26 07:45).
-	MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsDutyKeptStale "$2" && echo stale || echo today' rig "$rigPkg/sh-lib/session/AgentsTools.StartedRecords.include" "$1"
+	MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsStartedRecordsKeptStale "$2" && echo stale || echo today' rig "$rigPkg/sh-lib/session/AgentsTools.StartedRecords.decl.include" "$1"
 }
 rigYesterday="$( date -v-1d '+%Y-%m-%d' 2> /dev/null || date -d yesterday '+%Y-%m-%d' )"
 rigToday="$( date '+%Y-%m-%d' )"
@@ -53,8 +53,8 @@ touch "$rigWs/.local/agents/schedule/duty-session/keeper-rig"
 rigAssert "a kept file rewritten today still names yesterday's session" "$( rigStale "$( head -1 "$rigWs/.local/agents/schedule/duty-session/keeper-rig" )" )" "stale"
 
 echo "-- 3. both readers drop a stale kept id --"
-rigAssert "the schedule's start point asks the rule" "$( grep -c 'AgentsToolsDutyKeptStale "$spawnDutySession"' "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" )" "1"
-rigAssert "the spawn proxy asks the rule"            "$( grep -c 'AgentsToolsDutyKeptStale "$dutyKeptId"' "$rigPkg/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" )" "1"
+rigAssert "the schedule's start point asks the rule" "$( grep -c 'AgentsToolsStartedRecordsKeptStale "$spawnDutySession"' "$rigPkg/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" )" "1"
+rigAssert "the spawn proxy asks the rule"            "$( grep -c 'AgentsToolsStartedRecordsKeptStale "$dutyKeptId"' "$rigPkg/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" )" "1"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ DUTY KEPT STALE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

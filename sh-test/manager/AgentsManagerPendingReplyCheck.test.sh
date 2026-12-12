@@ -112,7 +112,7 @@ rigOp(){
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" bash "$rigTools" "$@" ) > "$rigTmp/op.out" 2> "$rigTmp/op.err" || rigOpRc=$?
 }
 ## The person at the console holds the authority over the runs of rig-cow by a grant of the owners
-## role, a recorded permission (F6.10, AgentsTools.Authority.include): a refusal of it, granted.
+## role, a recorded permission (F6.10, AgentsTools.Authority.decl.include): a refusal of it, granted.
 rigOp --intern-op-permission-refusal-log "user-$rigAcct" --session-id rig-cow --tool authority --target magic-coordinator --reason "rig: the console answers the questions of rig-cow"
 rigGrantRefusal="$( LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' "$rigTmp/op.out" | sed -n 1p )"
 rigOp --intern-op-permission-grant-open human-owner --session-id rig-cow --refusal-id "${rigGrantRefusal:-none}" --kind session
@@ -410,7 +410,7 @@ rigAssert "the help entries say that the answer stands as the person at the cons
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MANAGER PENDING REPLY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a pending question cannot be read, answered, rejected or dismissed from the console as its help entries say" >&2
-	echo "  fix:  repair sh-lib/manager/AgentsTools.ManagerPendingReply.include, the console's part of the answer arm (AgentsTools.MemberEscalation.include) and of the withdraw (AgentsTools.MemberPendingReply.include), and what the asker's Wait says of a record closed that way (AgentsHarnessAskResolve, AgentsHarnessWaitAskResolve) -- never the assertion" >&2
+	echo "  fix:  repair sh-lib/manager/AgentsTools.ManagerPendingReply.decl.include, the console's part of the answer arm (AgentsTools.MemberEscalation.exec.include) and of the withdraw (AgentsTools.MemberPendingReply.exec.include), and what the asker's Wait says of a record closed that way (AgentsHarnessAskResolve, AgentsHarnessAskResolveWaitAskResolve) -- never the assertion" >&2
 	exit 1
 fi
 printf 'MANAGER_PENDING_REPLY: OK (%d assertions, offline)\n' "$rigPassCount"

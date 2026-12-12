@@ -125,7 +125,7 @@ printf '#!/bin/sh\nfor a in "$@" ; do printf "%%s\\n" "$a" ; done >> "%s/mktemp.
 chmod +x "$rigTmp/bin/mktemp"
 rm -f "$rigTmp/mktemp.argv"
 rigHarnessTool Read "{\"path\":\"$rigTmp/sandbox/input/x.txt\"}"
-## The harness asks mktemp for two dirs, its own scratch and the task's inside it (AgentsUniversalHarness.sh, AgentsHarnessRun.include): every one under the sandbox's own tmp.
+## The harness asks mktemp for two dirs, its own scratch and the task's inside it (AgentsUniversalHarness.sh, AgentsHarnessRun.decl.include): every one under the sandbox's own tmp.
 rigMktempDirs(){ ## where -- how many harness scratch dirs mktemp was asked for, and how many of them lie under that folder
 	printf '%s %s' "$( grep -c -F 'AgentsUniversalHarness.XXXXXX' "$rigTmp/mktemp.argv" || : )" "$( LC_ALL=C grep -F 'AgentsUniversalHarness.XXXXXX' "$rigTmp/mktemp.argv" | grep -c -F "$1/AgentsUniversalHarness" || : )"
 }

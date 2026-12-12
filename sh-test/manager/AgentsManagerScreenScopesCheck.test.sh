@@ -30,12 +30,12 @@ mkdir -p "$rigTmp/fixture"
 	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope common:workspace Common:_workspace 2 yes no /rig/ws/.local/MDLT.settings.env
 	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope common:user-rig Common:_user-rig 1 yes no /rig/ws/.local/home/rig/MDLT.settings.env
 	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope remote:mdci01.rig.example Remote:_mdci01.rig.example 2 yes yes /rig/ws/remote/static/mdci01.rig.example.remote.env
-	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:keeper-rig Agents:_keeper-rig 0 no yes /rig/ws/.local/.agents/keeper-rig.agent.env
-	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:magic-team Agents:_magic-team 3 yes yes /rig/ws/.local/.agents/magic-team.agent.env
-	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:preset-rig Agents:_preset-rig 2 yes yes /rig/ws/.local/.agents/preset-rig.agent.env
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:keeper-rig AgentsContext:_keeper-rig 0 no yes /rig/ws/.local/.agents/keeper-rig.agent.env
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:magic-team AgentsContext:_magic-team 3 yes yes /rig/ws/.local/.agents/magic-team.agent.env
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:preset-rig AgentsContext:_preset-rig 2 yes yes /rig/ws/.local/.agents/preset-rig.agent.env
 } > "$rigTmp/fixture/rows.--manager-scope-list"
 {
-	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:magic-team Agents:_magic-team 3 yes yes /rig/ws/.local/.agents/magic-team.agent.env
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:magic-team AgentsContext:_magic-team 3 yes yes /rig/ws/.local/.agents/magic-team.agent.env
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' key SPAWN_CLI_SERVICE set claude setting the_agent_CLI_this_workspace_starts
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' key SLACK_BOT_TOKEN secret-set "$rigShown" credential the_bot_token_of_Slack
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' key EMPTY_KEY missing - setting -
@@ -112,7 +112,7 @@ turn
 show j
 RIGSCRIPT
 rigAssert "the scopes in the order of the operation, each a folder by its label: the common ones, the remote profile, the agents' scopes, the preset among them" "$( printf '%s\n' "$rigOut" | sed -n "s/^ids=//p" )" ".. common:workspace common:user-rig remote:mdci01.rig.example agents:keeper-rig agents:magic-team agents:preset-rig"
-rigAssert "the folder selected: a table of the scopes, each by its label, its variables and its file" "[$( rigPane f 3 | LC_ALL=C tr -s ' ' )][$( rigPane f 5 | LC_ALL=C tr -s ' ' )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^f|' | LC_ALL=C tr -s ' ' | grep -c -F -e 'Agents: keeper-rig 0 /rig/ws/.local/.agents/keeper-rig.agent.env' )" "[ SCOPE KEYS FILE][ Common: workspace 2 /rig/ws/.local/MDLT.settings.env] 1"
+rigAssert "the folder selected: a table of the scopes, each by its label, its variables and its file" "[$( rigPane f 3 | LC_ALL=C tr -s ' ' )][$( rigPane f 5 | LC_ALL=C tr -s ' ' )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^f|' | LC_ALL=C tr -s ' ' | grep -c -F -e 'AgentsContext: keeper-rig 0 /rig/ws/.local/.agents/keeper-rig.agent.env' )" "[ SCOPE KEYS FILE][ Common: workspace 2 /rig/ws/.local/MDLT.settings.env] 1"
 rigAssert "a scope selected: its variables as a table of name and value, a credential in its one form, one that holds nothing as -" "[$( rigPane g 3 | LC_ALL=C tr -s ' ' )][$( rigPane g 5 | LC_ALL=C tr -s ' ' )][$( rigPane g 7 | LC_ALL=C tr -s ' ' )][$( rigPane g 9 | LC_ALL=C tr -s ' ' )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^g|" | grep -c -F -- "$rigSecret" || : )" "[ NAME VALUE][ SPAWN_CLI_SERVICE claude][ SLACK_BOT_TOKEN $rigShown][ EMPTY_KEY -] 0"
 rigAssert "entered, its variables are its rows, in the order of the file" "$( printf '%s\n' "$rigOut" | sed -n "s/^in.path=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^kids=//p" )" "settings/scopes/agents:magic-team / .. SPAWN_CLI_SERVICE SLACK_BOT_TOKEN EMPTY_KEY"
 rigAssert "a variable selected: its name, its value and its type as the one row of that table, and its description under it" "[$( rigPane h 3 | LC_ALL=C tr -s ' ' )][$( rigPane h 5 | LC_ALL=C tr -s ' ' )] $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^h|" | grep -c -F -- 'the agent CLI this workspace starts' || : )" "[ NAME VALUE TYPE][ SPAWN_CLI_SERVICE claude setting] 1"
@@ -151,7 +151,7 @@ wait list 30
 turn
 get saved
 RIGSCRIPT
-rigAssert "Enter opens the form of the variable, titled by it, with the scope named" "$( printf '%s\n' "$rigOut" | sed -n "s/^open.dialogTitle=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^open.dialogHolds=//p" | grep -c -F -e 'Agents: magic-team' ) $( printf '%s\n' "$rigOut" | sed -n "s/^open.dialogHolds=//p" | grep -c -F -e 'type: setting' -e 'the agent CLI this workspace starts' )" "Edit: SPAWN_CLI_SERVICE / 1 1"
+rigAssert "Enter opens the form of the variable, titled by it, with the scope named" "$( printf '%s\n' "$rigOut" | sed -n "s/^open.dialogTitle=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^open.dialogHolds=//p" | grep -c -F -e 'AgentsContext: magic-team' ) $( printf '%s\n' "$rigOut" | sed -n "s/^open.dialogHolds=//p" | grep -c -F -e 'type: setting' -e 'the agent CLI this workspace starts' )" "Edit: SPAWN_CLI_SERVICE / 1 1"
 rigAssert "its value is read whole for the field, by the operation that reads one value, and stands in the field" "$( printf '%s\n' "$rigOut" | sed -n "s/^loaded.dialog=//p" ) / $( grep -c -x -F -- '--manager-scope-reveal agents:magic-team SPAWN_CLI_SERVICE' "$MANAGER_SCREEN_RIG/calls" || : )" "scope-edit:words|claude / 1"
 rigAssert "the OK of the form saves what stands in the field, by the operation, with the scope and the name as its words and the value on the standard input alone" "$( printf '%s\n' "$rigOut" | sed -n "s/^typed.dialog=//p" ) / $( grep -c -x -F -- '--manager-scope-set agents:magic-team SPAWN_CLI_SERVICE' "$MANAGER_SCREEN_RIG/calls" || : ) / [$( LC_ALL=C tr -d '\n' < "$MANAGER_SCREEN_RIG/stdin.--manager-scope-set" 2> /dev/null || : )] / $( grep -c -F -- 'codex' "$MANAGER_SCREEN_RIG/calls" || : )" "scope-edit:words|codex / 1 / [codex] / 0"
 rigAssert "the form is closed, and the list is read again after the save" "[$( printf '%s\n' "$rigOut" | sed -n "s/^saved.dialog=//p" )] $( grep -c -x -F -- '--manager-scope-read agents:magic-team' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 2"
@@ -221,7 +221,7 @@ rigAssert "Esc saves nothing" "[$( printf '%s\n' "$rigOut" | sed -n "s/^esc.dial
 echo "-- 4b. every variable is editable with Enter: a plain, an enum and a path one --"
 rigCase kinds
 {
-	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:magic-team Agents:_magic-team 3 yes yes /rig/ws/.local/.agents/magic-team.agent.env
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' scope agents:magic-team AgentsContext:_magic-team 3 yes yes /rig/ws/.local/.agents/magic-team.agent.env
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' key SPAWN_CLI_SERVICE set claude setting the_agent_CLI_this_workspace_starts
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' key MDAT_KNOWLEDGE_STORE set off setting -
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' key TEAM_DATA_ROOT set /rig/ws/team-data setting the_folder_of_the_team_data
@@ -381,7 +381,7 @@ keys ENTER
 turn 3
 get done
 RIGSCRIPT
-rigAssert "d asks first, naming the scope and the variable" "$( printf '%s\n' "$rigOut" | sed -n "s/^asked.dialogTitle=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^asked.dialogHolds=//p" | grep -c -F -e 'Agents: magic-team' ) / $( printf '%s\n' "$rigOut" | sed -n "s/^asked.dialogHolds=//p" | grep -c -F -e 'SPAWN_CLI_SERVICE' )" "Delete: SPAWN_CLI_SERVICE / 1 / 1"
+rigAssert "d asks first, naming the scope and the variable" "$( printf '%s\n' "$rigOut" | sed -n "s/^asked.dialogTitle=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^asked.dialogHolds=//p" | grep -c -F -e 'AgentsContext: magic-team' ) / $( printf '%s\n' "$rigOut" | sed -n "s/^asked.dialogHolds=//p" | grep -c -F -e 'SPAWN_CLI_SERVICE' )" "Delete: SPAWN_CLI_SERVICE / 1 / 1"
 rigAssert "Esc calls nothing; the OK of the next call it with the scope and the name as its words, and no value" "[$( printf '%s\n' "$rigOut" | sed -n "s/^esc.dialog=//p" )] $( grep -c -x -F -- '--manager-scope-unset agents:magic-team SPAWN_CLI_SERVICE' "$MANAGER_SCREEN_RIG/calls" || : ) $( grep -c -E '^--manager-scope-(set|unset|clear|delete) ' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 1 1"
 
 echo "-- 7. a scope cleared, a scope deleted --"
@@ -400,7 +400,7 @@ keys TAB ENTER
 turn
 get refused
 RIGSCRIPT
-rigAssert "c on a scope that holds variables asks first for the word typed whole, naming the scope" "$( printf '%s\n' "$rigOut" | sed -n "s/^asked.dialogTitle=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^asked.dialogHolds=//p" | grep -c -F -e 'Agents: preset-rig' )" "Clear: Agents: preset-rig / 1"
+rigAssert "c on a scope that holds variables asks first for the word typed whole, naming the scope" "$( printf '%s\n' "$rigOut" | sed -n "s/^asked.dialogTitle=//p" ) / $( printf '%s\n' "$rigOut" | sed -n "s/^asked.dialogHolds=//p" | grep -c -F -e 'AgentsContext: preset-rig' )" "Clear: AgentsContext: preset-rig / 1"
 rigAssert "without the word nothing is called and the dialog says so" "$( printf '%s\n' "$rigOut" | sed -n "s/^refused.dialogSays=//p" ) / $( grep -c -E '^--manager-scope-(set|unset|clear|delete) ' "$MANAGER_SCREEN_RIG/calls" || : )" "nothing is cleared: the word typed is not yes / 0"
 rigCase clearyes
 rigScript <<'RIGSCRIPT'

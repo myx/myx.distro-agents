@@ -75,7 +75,7 @@ at @magic-team
 turn
 rowids rig
 RIGSCRIPT
-rigAssert "a team rig whose team data is there: the screen starts at Manuals, and Team Data stands in Magic-Team (Agents)" "$( rigVal start.selected ) $( rigVal rig )" "manuals .. activity launch team teamdata contacts routines epics schedule"
+rigAssert "a team rig whose team data is there: the screen starts at Manuals, and Team Data stands in Magic-Team (AgentsContext)" "$( rigVal start.selected ) $( rigVal rig )" "manuals .. activity launch team teamdata contacts routines epics schedule"
 rigAssert "it was read at the start, by the block of the team data alone" "$( rigReads )" "1"
 rigCase agents just-agents yes
 rigScript <<'RIGSCRIPT'

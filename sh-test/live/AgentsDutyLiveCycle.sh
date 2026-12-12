@@ -42,7 +42,7 @@ liveCall(){ ## member (empty for the console itself), tool script, words... -- o
 	( cd "$rigWs" && env -i "${liveEnv[@]}" ${1:+"MDAT_SPAWN_AGENT=$1"} bash "$2" "${@:3}" 2> /dev/null )
 }
 liveStore(){ ## function and its words -- one function of the session store, answered from the rig's workspace
-	( rigOwnerStoreFns && . "$liveOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" && . "$liveOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include" && "$@" )
+	( rigOwnerStoreFns && . "$liveOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" && . "$liveOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include" && "$@" )
 }
 liveClean(){ ## the trap: dismiss a run that still lives, end the threads the rig started, remove the rig
 	[ -n "$rigTmp" ] || return 0
@@ -106,8 +106,8 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	while [ "$(( SECONDS - liveStart ))" -lt "$liveBound" ] ; do
 		sleep 15
 		liveEnded="$( liveCall magic-coordinator "$liveDispatch" --all-sessions --scope all | awk -F'\t' -v wantId="$liveSession" '$1 == "session" && $2 == wantId && $4 == "finished" { print "yes" ; exit ; }' )"
-		liveIdle="$( liveStore AgentsSessionLogTail "$liveSession" 200000 | grep -c '💤 idle-wait' )"
-		liveRounds="$( liveStore AgentsTranscriptParts "$liveSession" | while IFS= read -r livePart ; do cat "$livePart" ; done | grep -c ' ROUND ' )"
+		liveIdle="$( liveStore AgentsToolsSessionStoreSessionLogTail "$liveSession" 200000 | grep -c '💤 idle-wait' )"
+		liveRounds="$( liveStore AgentsToolsSessionTranscriptParts "$liveSession" | while IFS= read -r livePart ; do cat "$livePart" ; done | grep -c ' ROUND ' )"
 		[ -n "$liveActRound" ] || [ "$( liveCall magic-coordinator "$liveItems" --list-inbox-items --type inquiry | awk -F'\t' -v wantName="$liveFirst" '$2 == wantName { found = 1 ; } END { print found + 0 ; }' )" != 0 ] || liveActRound="$liveRounds"
 		[ -z "$liveSecond" ] || [ -n "$liveSecondPut" ] || [ "$liveIdle" -lt 1 ] || {
 			printf -- '---\ntype: inquiry\nfrom: magic-architect\ndate: 2026-12-01 12:00 +0000\nowner: magic-coordinator\ndocument-contract: inbox-item.inquiry\n---\n\nWhich board item holds the report of the nightly export, and what state is it in now?\n' | rigOwnerInboxPut magic-coordinator "$liveSecondName" || exit 1
@@ -134,8 +134,8 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	liveWall=$(( SECONDS - liveStart ))
 
 	## The read: the rig's stored state, through the owners of its stores, and the run's own transcript and log.
-	liveTranscript="$( liveStore AgentsTranscriptParts "$liveSession" | while IFS= read -r livePart ; do cat "$livePart" ; done )"
-	liveLog="$( liveStore AgentsSessionLogTail "$liveSession" 200000 )"
+	liveTranscript="$( liveStore AgentsToolsSessionTranscriptParts "$liveSession" | while IFS= read -r livePart ; do cat "$livePart" ; done )"
+	liveLog="$( liveStore AgentsToolsSessionStoreSessionLogTail "$liveSession" 200000 )"
 	liveLoadEnd="$( LC_ALL=C uptime | sed 's/.*load averages*: //' )"
 	liveAsker="$( liveCall magic-architect "$liveItems" --list-inbox-items --type inquiry --include-processed )"
 	liveDrained="$( liveCall magic-coordinator "$liveItems" --list-inbox-items --type inquiry --include-processed )"

@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.BoardDependencies.decl.include -- the mechanical half of the board's dependency recompute, by the tooling and no agent. It keeps
+## both directions of `blocks`/`blocked-by` (a gate recorded at one end is recorded at the other), finds the cycles the edges make, and reports
+## what must happen first, what waits and on what, what is blocked outside the board, and how many items are independent. Sourced, never run;
+## functions only. The main loop calls AgentsToolsBoardDependencies at each iteration; it does nothing until the board has changed since the last
+## time (a file written, one that came, went or moved), so the recompute is made once for each change and never for none.
+##
+## What it writes. The missing end of an edge, as a header edit of the item in its own state (--intern-op-board-upsert-move-edit): only on an item of
+## an active state (backlog, pending, running, review, blocked, parked); an item of processed, archived or retained is history and is never touched.
+## What it leaves to judgement, which the work-duty session does with the report in front of it: recording an edge that only the text of an item
+## shows, describing an unclear edge in the item's body, flagging a real cycle to magic-architect, and saying what a high-RICE item blocked on a
+## low-RICE one means. The report is .local/agents/board-dependencies.last, and the work-duty scan prints it (AgentsToolsBoardDependenciesSection).
+##
+
+
+## The edges and their findings, from the board's items. One row a finding, TAB-separated, sorted:
+##   FIX<TAB>state<TAB>item<TAB>field<TAB>new value    the item's field is missing the other end of an edge (item names, comma-separated)
+##   CYCLE<TAB>a -> b -> a                             a cycle of `blocks`
+##   FIRST<TAB>item                                    gates others and has no blocker still on the board
+##   WAITING<TAB>item<TAB>blockers                     has a blocker still on the board (an item of an active state)
+##   OUTSIDE<TAB>item                                  is in blocked and names no blocker on the board
+##   UNLINKED<TAB>item                                 is in blocked and records no edge at all, neither `blocks` nor `blocked-by`
+##   INDEPENDENT<TAB>count                             active items with no edge at all
+AgentsToolsBoardDependencies(){
+	local depRoot="$MDAT_DATA_ROOT/board"
+	[ -d "$depRoot" ] || return 0
+	LC_ALL=C awk -v active="$agentsBoardOpenStates" '
+		function trimText(text) { sub(/^[ \t]+/, "", text) ; sub(/[ \t]+$/, "", text) ; return text ; }
+		function bare(text) { text = trimText(text) ; sub(/\.md$/, "", text) ; return text ; }
+		function has(list, one,   partCount, parts, partAt) { partCount = split(list, parts, ",") ; for (partAt = 1 ; partAt <= partCount ; partAt++) if (bare(parts[partAt]) == one) return 1 ; return 0 ; }
+		function addTo(list, one) { return (list == "" ? one : list "," one) ; }
+		function visit(node, path,   partCount, parts, partAt, next_, cyc, pathCount, arr, pathAt) {
+			color[node] = 1
+			partCount = split(blocks[node], parts, ",")
+			for (partAt = 1 ; partAt <= partCount ; partAt++) {
+				next_ = bare(parts[partAt])
+				if (next_ == "" || !(next_ in state)) continue
+				if (color[next_] == 1) {
+					pathCount = split(path, arr, " ")
+					cyc = ""
+					for (pathAt = 1 ; pathAt <= pathCount ; pathAt++) if (arr[pathAt] == next_ || cyc != "") cyc = (cyc == "" ? arr[pathAt] : cyc " -> " arr[pathAt])
+					cyc = cyc " -> " next_
+					if (!(cyc in seenCycle)) { seenCycle[cyc] = 1 ; print "CYCLE\t" cyc ; }
+				} else if (color[next_] == 0) visit(next_, path " " next_)
+			}
+			color[node] = 2
+		}
+		BEGIN { na = split(active, activeList, " ") ; for (partAt = 1 ; partAt <= na ; partAt++) isActive[activeList[partAt]] = 1 ; }
+		FNR == 1 {
+			infm = ($0 == "---")
+			partCount = split(FILENAME, fileParts, "/") ; name = fileParts[partCount] ; sub(/\.md$/, "", name) ; st = fileParts[partCount - 1]
+			state[name] = st ; blocks[name] = "" ; bby[name] = ""
+			next
+		}
+		infm && $0 == "---" { infm = 0 ; next ; }
+		infm && index($0, "blocks: ") == 1 { blocks[name] = trimText(substr($0, 9)) ; }
+		infm && index($0, "blocked-by: ") == 1 { bby[name] = trimText(substr($0, 13)) ; }
+		END {
+			for (itemA in state) {
+				if (!(state[itemA] in isActive)) continue
+				partCount = split(blocks[itemA], parts, ",")
+				for (partAt = 1 ; partAt <= partCount ; partAt++) {
+					itemB = bare(parts[partAt]) ; if (itemB == "" || !(itemB in state) || itemB == itemA) continue
+					if (!has(bby[itemB], itemA)) { bby[itemB] = addTo(bby[itemB], itemA) ; touched[itemB SUBSEP "blocked-by"] = 1 ; }
+				}
+			}
+			for (itemB in state) {
+				if (!(state[itemB] in isActive)) continue
+				partCount = split(bby[itemB], parts, ",")
+				for (partAt = 1 ; partAt <= partCount ; partAt++) {
+					itemA = bare(parts[partAt]) ; if (itemA == "" || !(itemA in state) || itemA == itemB) continue
+					if (!has(blocks[itemA], itemB)) { blocks[itemA] = addTo(blocks[itemA], itemB) ; touched[itemA SUBSEP "blocks"] = 1 ; }
+				}
+			}
+			for (key in touched) {
+				split(key, kp, SUBSEP) ; item = kp[1] ; field = kp[2]
+				if (!(state[item] in isActive)) continue
+				print "FIX\t" state[item] "\t" item "\t" field "\t" (field == "blocks" ? blocks[item] : bby[item])
+			}
+			for (itemA in state) if (color[itemA] == 0 && (state[itemA] in isActive)) visit(itemA, itemA)
+			indep = 0
+			for (itemA in state) {
+				if (!(state[itemA] in isActive)) continue
+				if (blocks[itemA] == "" && bby[itemA] == "") { if (state[itemA] == "blocked") print "UNLINKED\t" itemA ; else indep++ ; continue ; }
+				live = ""
+				partCount = split(bby[itemA], parts, ",")
+				for (partAt = 1 ; partAt <= partCount ; partAt++) { blockerName = bare(parts[partAt]) ; if (blockerName != "" && (blockerName in state) && (state[blockerName] in isActive)) live = addTo(live, blockerName) ; }
+				if (live != "") print "WAITING\t" itemA "\t" live
+				else {
+					if (blocks[itemA] != "") print "FIRST\t" itemA
+					if (state[itemA] == "blocked") print "OUTSIDE\t" itemA
+				}
+			}
+			print "INDEPENDENT\t" indep
+		}
+	' "$depRoot"/*/*.md 2> /dev/null | LC_ALL=C sort
+}
+
+## The signature of the board's shape (the names of its items and the states they lie in), and whether anything was written since the marker.
+AgentsToolsBoardDependenciesChanged(){ ## marker file, signature file
+	local changedRoot="$MDAT_DATA_ROOT/board" changedNow changedOld="" changedFile
+	## Both files are needed: an empty name would write `.next` into whatever folder the caller stands in.
+	[ -n "${1:-}" ] && [ -n "${2:-}" ] || { echo "⛔ ERROR: AgentsToolsBoardDependenciesChanged: the marker file and the signature file are needed -- nothing was written" >&2 ; return 2 ; }
+	[ -d "$changedRoot" ] || return 1
+	## The shell's own glob of board/<state>/*.md, in byte order, and one cksum: no find, no sort. A mark that starts with a dot is no item.
+	local LC_COLLATE=C
+	changedNow="$( for changedFile in "$changedRoot"/*/*.md ; do [ -f "$changedFile" ] && printf '%s\n' "$changedFile" ; done | cksum )"
+	[ ! -f "$2" ] || IFS= read -r changedOld < "$2" || :
+	[ "$changedNow" = "$changedOld" ] || { printf '%s\n' "$changedNow" > "$2.next" 2> /dev/null && mv -f "$2.next" "$2" 2> /dev/null ; return 0 ; }
+	[ -f "$1" ] || return 0
+	for changedFile in "$changedRoot"/*/*.md ; do
+		[ "$changedFile" -nt "$1" ] && return 0
+	done
+	return 1
+}
+
+## The recompute: nothing where the board has not changed since the last; else the missing ends of the edges written, the findings kept as the
+## report, and one line printed for each fix (what the tooling did). Never fatal.
+AgentsToolsBoardDependencies(){
+	local depState="$MMDAPP/.local/agents" depMarker depSig depFindings depRow depKind depRest depItemState depItem depField depValue depReport depFixed="" depStamp
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "$MDAT_DATA_ROOT/board" ] || return 0
+	mkdir -p "$depState" 2> /dev/null || return 0
+	depMarker="$depState/board-dependencies.marker" depSig="$depState/board-dependencies.sig" depReport="$depState/board-dependencies.last"
+	## A wave item whose feature is done goes to review: an item of pending or blocked whose body says `Tracking document: <epic>, feature <id>`,
+	## where that epic's `## Done` holds a line for the id, is put into review with a Decisions line naming that Done line, for its reviewer to
+	## accept. Whatever route wrote the Done, this pass finds it. It runs at every call, since a Done is written in the vault and not on the board.
+	## An item without the line, or one this pass already moved for that Done line, is left alone. Each epic is read once a pass.
+	local depWave depWaveState depWaveItem depWaveEpic depWaveId depWavePath depWaveDone="" depWaveRead=" " depWaveFrom depWaveLine
+	depWave="$( LC_ALL=C awk '
+		function flush() { if ( item != "" && epic != "" && !index( marks, "feature " id " reads done in " epic ) ) print stateName "\t" item "\t" epic "\t" id ; }
+		FNR == 1 { flush() ; partCount = split( FILENAME, pathParts, "/" ) ; item = pathParts[partCount] ; stateName = pathParts[partCount - 1] ; epic = "" ; id = "" ; marks = "" ; }
+		epic == "" && /^([-*] )?Tracking document: [^,]+, feature S[0-9]+(\.[0-9]+)?[ \t]*$/ {
+			line = $0 ; sub( /^([-*] )?Tracking document: /, "", line ) ; sub( /[ \t]+$/, "", line )
+			epic = line ; sub( /, feature .*$/, "", epic ) ; id = line ; sub( /^.*, feature /, "", id ) ; next
+		}
+		index( $0, " reads done in " ) { marks = marks "\n" $0 ; }
+		END { flush() ; }
+	' "$MDAT_DATA_ROOT"/board/pending/*.md "$MDAT_DATA_ROOT"/board/blocked/*.md 2> /dev/null )"
+	while IFS=$'\t' read -r depWaveState depWaveItem depWaveEpic depWaveId ; do
+		[ -n "$depWaveItem" ] || continue
+		case "$depWaveRead" in *" $depWaveEpic "*) ;; *)
+			depWaveRead="$depWaveRead$depWaveEpic "
+			## The epic as the epic tooling names one: a vault item by its name, or a file under a todo-sketchpad folder with no .. part
+			## (AgentsTools.MagicEpic.decl.include, which runs its operation when sourced, so its rule is held here).
+			depWavePath=""
+			case "/$depWaveEpic/" in
+				*/../*) ;;
+				*/todo-sketchpad/*) depWavePath="$depWaveEpic" ;;
+				/epic-blueprint-*/) case "$depWaveEpic" in */*) ;; *)
+					type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include"
+					depWavePath="$( AgentsToolsVaultPlace "${depWaveEpic%.md}.md" 2> /dev/null )" || :
+				;; esac ;;
+			esac
+			[ -z "$depWavePath" ] || [ ! -f "$depWavePath" ] || depWaveDone="$depWaveDone$( LC_ALL=C awk -v epic="$depWaveEpic" '/^## / { done = ( $0 ~ /^## Done[ \t]*$/ ) ; next ; } done && /^- S[0-9]/ { print epic "\t" $0 ; }' "$depWavePath" 2> /dev/null )"$'\n'
+		;; esac
+		depWaveLine=""
+		while IFS=$'\t' read -r depWaveFrom depWaveLine ; do
+			[ "$depWaveFrom" = "$depWaveEpic" ] || { depWaveLine="" ; continue ; }
+			case "$depWaveLine" in "- $depWaveId:"*) break ;; esac
+			depWaveLine=""
+		done <<< "$depWaveDone"
+		[ -n "$depWaveLine" ] || continue
+		type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+		if AgentsToolsReviewFlowReviewPutIntoReview "$depWaveItem" "$depWaveState" "feature $depWaveId is done in $depWaveEpic" 2> /dev/null ; then
+			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+			AgentsToolsItemDecisionsAppend "$( AgentsToolsActingMember )" "$depWaveItem" review "feature $depWaveId reads done in $depWaveEpic: ${depWaveLine:0:240} -- put into review from $depWaveState for its reviewer to accept" "the board's done pass" "" "" > /dev/null 2>&1 || :
+			printf 'done features: %s is in review, its feature %s done in %s\n' "${depWaveItem%.md}" "$depWaveId" "$depWaveEpic"
+		else
+			printf 'done features: %s could not be put into review, though its feature %s is done in %s\n' "${depWaveItem%.md}" "$depWaveId" "$depWaveEpic"
+		fi
+	done <<< "$depWave"
+	AgentsToolsBoardDependenciesChanged "$depMarker" "$depSig" || return 0
+	depFindings="$( AgentsToolsBoardDependencies )"
+	while IFS=$'\t' read -r depKind depItemState depItem depField depValue ; do
+		[ "$depKind" = FIX ] || continue
+		if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" --intern-op-board-upsert-move-edit "$depItemState" "$depItem.md" --from-state:"$depItemState" --header:upsert:"$depField":"$depValue" --context --intern-main-loop > /dev/null ; then
+			depFixed="${depFixed}$depItem $depField now $depValue"$'\n'
+			printf 'dependencies: %s has %s %s, the other end of an edge\n' "$depItem" "$depField" "$depValue"
+		else
+			printf 'dependencies: %s could not be given %s %s\n' "$depItem" "$depField" "$depValue"
+		fi
+	done <<< "$depFindings"
+	depStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
+	{
+		printf '## board dependencies (recomputed %s)\n\n' "$depStamp"
+		printf 'cycles: %s\n' "$( sed -n 's/^CYCLE\t//p' <<< "$depFindings" | awk 'NF { printf "%s%s", sep, $0 ; sep = "; " ; } END { if ( sep == "" ) printf "none" ; }' )"
+		printf 'must happen first: %s\n' "$( printf '%s\n' "$depFindings" | awk -F '\t' '$1 == "FIRST" { if (rowCount++) printf " " ; printf "%s", $2 ; } END { print ( rowCount ? "" : "none" ) ; }' )"
+		printf 'waiting (item <- blockers still on the board):\n'
+		printf '%s\n' "$depFindings" | awk -F'\t' '$1 == "WAITING" { printf "- %s <- %s\n", $2, $3 ; rowCount++ ; } END { if ( rowCount == 0 ) printf "- none\n" ; }'
+		printf 'blocked with no blocker on the board: %s\n' "$( printf '%s\n' "$depFindings" | awk -F '\t' '$1 == "OUTSIDE" { if (rowCount++) printf " " ; printf "%s", $2 ; } END { print ( rowCount ? "" : "none" ) ; }' )"
+		printf 'blocked with no recorded edge: %s\n' "$( printf '%s\n' "$depFindings" | awk -F '\t' '$1 == "UNLINKED" { if (rowCount++) printf " " ; printf "%s", $2 ; } END { print ( rowCount ? "" : "none" ) ; }' )"
+		printf 'independent: %s\n' "$( printf '%s\n' "$depFindings" | awk -F'\t' '$1 == "INDEPENDENT" { print $2 ; }' )"
+		if [ -n "$depFixed" ] ; then
+			printf 'written by the tooling this time:\n'
+			printf '%s' "$depFixed" | sed 's/^/- /'
+		fi
+	} > "$depReport.next" 2> /dev/null && mv -f "$depReport.next" "$depReport" 2> /dev/null
+	: > "$depMarker" 2> /dev/null
+	return 0
+}
+
+## The report as a section of a scan: the last recompute, or one line that there is none yet.
+AgentsToolsBoardDependenciesSection(){
+	if [ -s "$MMDAPP/.local/agents/board-dependencies.last" ] ; then
+		cat "$MMDAPP/.local/agents/board-dependencies.last"
+	else
+		printf '## board dependencies\n\n(none recomputed yet)\n'
+	fi
+}
+
+## What holds a board item of that name, read from its own `blocked-by:` header: the guard a start reads, so a dispatch does not start on an
+## item its blocker holds. One row a finding, TAB-separated, in the list's order, as `<kind><TAB><name>`: `blocker` (an open state),
+## `missing` (a bare name in no state folder), `malformed` (no bare item name). rc 0 where any row printed, else 1.
+AgentsToolsBoardBlockedByBlocker(){ ## the item's name, with or without .md
+	local blockerItemState="" blockerList="" blockerEntry="" blockerKind="" blockerRows=""
+	## The state the item itself stands in is no part of this question, and the header reader takes it beside the field.
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+	AgentsToolsBoardStatesItemHeadersInto "$1" blockerItemState blockerList=blocked-by || return 1
+	while [ -n "$blockerList" ] ; do
+		case "$blockerList" in
+			*,*) blockerEntry="${blockerList%%,*}" ; blockerList="${blockerList#*,}" ;;
+			*) blockerEntry="$blockerList" ; blockerList="" ;;
+		esac
+		blockerEntry="${blockerEntry#"${blockerEntry%%[! ]*}"}" ; blockerEntry="${blockerEntry%"${blockerEntry##*[! ]}"}"
+		[ -n "$blockerEntry" ] || continue
+		blockerKind=malformed
+		## The allowed characters are listed, never a range: a bracket range depends on collation. Any other character, a slash among
+		## them, falls to the second arm.
+		case "$blockerEntry" in
+			.|..|-*) ;;
+			*[!a-zA-Z0-9._-]*) ;;
+			*)
+				if AgentsToolsBoardStatesItemInStates "$blockerEntry" $agentsBoardOpenStates ; then
+					blockerKind=blocker
+				elif AgentsToolsBoardStatesItemInStates "$blockerEntry" $agentsBoardStates ; then
+					blockerKind=""
+				else
+					blockerKind=missing
+				fi
+			;;
+		esac
+		[ -n "$blockerKind" ] || continue
+		printf '%s\t%s\n' "$blockerKind" "$blockerEntry"
+		blockerRows=1
+	done
+	[ -n "$blockerRows" ] || return 1
+	return 0
+}

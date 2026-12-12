@@ -91,23 +91,23 @@ while IFS='~' read -r rigLabel rigFile rigFunction rigCall rigOld ; do
 	esac
 	rigAssert "$rigLabel answers from the parse ($rigFile, ${rigFunction:-whole file})" "$rigGot" "parse"
 done <<'RIG_READERS'
-permission holds of a routine~grants/AgentsTools.PermissionHolds.include~AgentsToolsPermissionRoutineHolds~AgentsToolsRoutineExecutorsMembersInto rhMemberList "\$rhExecutors"~
-permission denies of a routine~grants/AgentsTools.PermissionHolds.include~AgentsToolsPermissionRoutineDenies~AgentsToolsRoutineExecutorsMembersInto dnMemberList "\$dnExecutors"~
-access block of a spawn brief~grants/AgentsTools.PermissionHolds.include~AgentsToolsPermissionAccessBlock~AgentsToolsRoutineExecutorsMembersInto abMemberList "\$abExecutors"~
-operation allowed by a routine~session/AgentsTools.ThisSession.include~AgentsToolsThisSessionRoutineAllows~AgentsToolsRoutineExecutorsMembersInto allowsMemberList "\$allowsExecutors"~
-single-participant gate~session/AgentsTools.ThisSession.include~AgentsToolsThisSessionSingleParticipant~AgentsToolsRoutineExecutorsMembersInto singleMemberList "\$singleExecutors"~
-executor of a routine name~board/AgentsTools.ItemDecisions.include~AgentsToolsRoutineIsExecutor~AgentsToolsRoutineExecutorsMembersInto reMemberList "\$reExec"~
-operations requirement row~routine/AgentsTools.RoutineRequirements.include~AgentsToolsRoutineRequirement~AgentsToolsRoutineExecutorsMembersInto opsExecutorList~
-sweep scan members~comms/AgentsTools.Collect.include~AgentsToolsCollectScanMembers~AgentsToolsRoutineExecutorsMembersInto scanExecutorList~
-autorun skip of any-member routines~schedule/AgentsTools.DispatcherSchedule.include~AgentsToolsScheduleAutorun~case "\$\( AgentsToolsRoutineExecutorsParse member-list "\$autoExecutors"~case "$autoExecutors" in
-hand-over executor test~session/AgentsTools.HandbackNext.include~AgentsToolsHandbackNext~AgentsToolsRoutineExecutorsMembersInto nextMemberList "\$nextExecutors"~
-validator single-member gate~team-data/AgentsTools.DocValidateRuleSets.include~AgentsToolsDocValidateRoutine~AgentsToolsRoutineExecutorsMembersInto routineMemberGate "\$routineAllowsExecutors"~
-validator autorun pairing~team-data/AgentsTools.DocValidateRuleSets.include~AgentsToolsDocValidateRoutine~case "\$\( AgentsToolsRoutineExecutorsParse member-list "\$routineEffectiveExec"~case "$routineEffectiveExec" in
-validator member loop~team-data/AgentsTools.DocValidateRuleSets.include~AgentsToolsDocValidateRoutine~AgentsToolsRoutineExecutorsParse members "\$routineLine"~routineLine//,/ }
-console routine rows~manager/AgentsTools.ManagerRoutine.include~AgentsToolsManagerRoutineRows~AgentsToolsRoutineExecutorsParse member-list "\$rowsExecutors"~
-console member slots~manager/AgentsTools.OpManagerRoutineSlots.include~~AgentsToolsRoutineExecutorsParse entries "\$slotsLine"~
-start roster~spawn/AgentsTools.SpawnRoutine.include~AgentsToolsSpawnRoutineExecutorsRoster~AgentsToolsRoutineExecutorsParse entries "\$rosterValue"~IFS=','
-start partition~spawn/AgentsTools.SpawnSession.include~~AgentsToolsRoutineExecutorsParse member-list "\$routineExecutorsLine"~routineExecutorsLine//,/ }
+permission holds of a routine~grants/AgentsTools.PermissionHolds.decl.include~AgentsToolsPermissionRoutineHolds~AgentsToolsRoutineExecutorsMembersInto rhMemberList "\$rhExecutors"~
+permission denies of a routine~grants/AgentsTools.PermissionHolds.decl.include~AgentsToolsPermissionRoutineDenies~AgentsToolsRoutineExecutorsMembersInto dnMemberList "\$dnExecutors"~
+access block of a spawn brief~grants/AgentsTools.PermissionHolds.decl.include~AgentsToolsPermissionAccessBlock~AgentsToolsRoutineExecutorsMembersInto abMemberList "\$abExecutors"~
+operation allowed by a routine~session/AgentsTools.ThisSession.decl.include~AgentsToolsThisSessionRoutineAllows~AgentsToolsRoutineExecutorsMembersInto allowsMemberList "\$allowsExecutors"~
+single-participant gate~session/AgentsTools.ThisSession.decl.include~AgentsToolsThisSessionSingleParticipant~AgentsToolsRoutineExecutorsMembersInto singleMemberList "\$singleExecutors"~
+executor of a routine name~board/AgentsTools.ItemDecisions.decl.include~AgentsToolsItemDecisionsRoutineIsExecutor~AgentsToolsRoutineExecutorsMembersInto reMemberList "\$reExec"~
+operations requirement row~routine/AgentsTools.RoutineRequirements.decl.include~AgentsToolsRoutineRequirementsRequirement~AgentsToolsRoutineExecutorsMembersInto opsExecutorList~
+sweep scan members~comms/AgentsTools.Collect.decl.include~AgentsToolsCollectScanMembers~AgentsToolsRoutineExecutorsMembersInto scanExecutorList~
+autorun skip of any-member routines~schedule/AgentsTools.DispatcherSchedule.decl.include~AgentsToolsDispatcherScheduleAutorun~case "\$\( AgentsToolsRoutineExecutorsParse member-list "\$autoExecutors"~case "$autoExecutors" in
+hand-over executor test~session/AgentsTools.HandbackNext.decl.include~AgentsToolsHandbackNext~AgentsToolsRoutineExecutorsMembersInto nextMemberList "\$nextExecutors"~
+validator single-member gate~team-data/AgentsTools.DocValidateRuleSets.decl.include~AgentsToolsDocValidateRuleSetsRoutine~AgentsToolsRoutineExecutorsMembersInto routineMemberGate "\$routineAllowsExecutors"~
+validator autorun pairing~team-data/AgentsTools.DocValidateRuleSets.decl.include~AgentsToolsDocValidateRuleSetsRoutine~case "\$\( AgentsToolsRoutineExecutorsParse member-list "\$routineEffectiveExec"~case "$routineEffectiveExec" in
+validator member loop~team-data/AgentsTools.DocValidateRuleSets.decl.include~AgentsToolsDocValidateRuleSetsRoutine~AgentsToolsRoutineExecutorsParse members "\$routineLine"~routineLine//,/ }
+console routine rows~manager/AgentsTools.ManagerRoutine.exec.include~AgentsToolsManagerRoutineRows~AgentsToolsRoutineExecutorsParse member-list "\$rowsExecutors"~
+console member slots~manager/AgentsTools.OpManagerRoutineSlots.exec.include~~AgentsToolsRoutineExecutorsParse entries "\$slotsLine"~
+start roster~spawn/AgentsTools.SpawnRoutine.decl.include~AgentsToolsSpawnRoutineExecutorsRoster~AgentsToolsRoutineExecutorsParse entries "\$rosterValue"~IFS=','
+start partition~spawn/AgentsTools.SpawnSession.exec.include~~AgentsToolsRoutineExecutorsParse member-list "\$routineExecutorsLine"~routineExecutorsLine//,/ }
 RIG_READERS
 rigAssert "the census read its readers at all" "$( [ "$rigReaderCount" -gt 0 ] && echo read || echo none )" "read"
 
@@ -155,7 +155,7 @@ rigAssert "validator: a runs-at beside magic-team with a parenthetical raises th
 rigAssert "validator: a runs-at beside one member with a parenthetical raises no starts-nothing row (control)" \
 	"$( rigValidateRows "$( rigRoutine solo 'magic-tester (effort:none)' coworking "$rigAutorunRow" "$rigTmp" )" | grep -c 'starts nothing' || : )" "0"
 rigSingle(){ ## routine file
-	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 		AgentsToolsThisSessionSingleParticipant "$1" ; printf "%s" "$?"' "$1"
 }
 rigAssert "single-participant gate: one member with a parenthetical is single" \
@@ -163,8 +163,8 @@ rigAssert "single-participant gate: one member with a parenthetical is single" \
 rigAssert "single-participant gate: two members are not single (control)" \
 	"$( rigSingle "$( rigRoutine gatetwo 'magic-tester, magic-librarian' standalone '' "$rigTmp" )" )" "1"
 rigIsExecutor(){ ## routine name, member
-	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-		AgentsToolsRoutineIsExecutor "$1" "$2" ; printf "%s" "$?"' "$1" "$2"
+	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
+		AgentsToolsItemDecisionsRoutineIsExecutor "$1" "$2" ; printf "%s" "$?"' "$1" "$2"
 }
 rigRoutine seat 'magic-tester (effort:high), magic-librarian (light)' standalone '' "$rigMembers/magic-tester" > /dev/null
 rigAssert "executor test: a member named with a parenthetical is an executor"   "$( rigIsExecutor seat.routine magic-tester )" "0"

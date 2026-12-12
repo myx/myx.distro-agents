@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on AgentsToolsManagerRunActivity (sh-lib/manager/AgentsTools.ManagerRunActivity.include), run rather than
+## Behavioural check on AgentsToolsManagerRunActivity (sh-lib/manager/AgentsTools.ManagerRunActivity.decl.include), run rather than
 ## read: what the console calls a live run that sits inside a call waiting on a person. Held: a Wait writes `wait going idle`
 ## as it starts and its wait/state says whether it is over; an ask writes `ask going idle` as it starts and a later milestone
 ## of its own says it is over, so a member idle in Wait for its coordinator's verdict reads waiting, never running (owner
@@ -7,7 +7,7 @@
 ## working. Offline; the rig is a directory of stores in this check's own temp tree.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -74,7 +74,7 @@ rigAssert "a run with no store reads working" "$( MMDAPP="$rigWs" bash -c '. "$1
 rigAssert "and so does one given no bare id at all" "$( MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsManagerRunActivity "" "$2"' _ "$rigInclude" "$rigStat" )" working
 
 echo "-- 4. the harness writes the milestone that says a run is inside an ask --"
-rigTranscript="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
+rigTranscript="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 rigAskWs="$rigTmp/ask-ws" ; rigAskSid="ask-0000-4000-8000-000000000001"
 rigAskDir="$rigAskWs/.local/agents/sessions/$rigAskSid"
 mkdir -p "$rigAskDir" "$rigTmp/ask-store" "$rigTmp/ask-data"
@@ -83,7 +83,7 @@ printf '%s\n' "$rigTmp/ask-store/transcript.log" > "$rigAskDir/transcript"
 printf '%s\n' "$rigTmp/ask-data" > "$rigAskDir/data-root"
 rigAskTurn(){ ## tool name -- the last milestone of the run after that tool's start
 	MMDAPP="$rigAskWs" MDAT_SPAWN_SESSION_ID="$rigAskSid" MDAT_DATA_ROOT="$rigTmp/ask-data" \
-		bash -c '. "$1" ; AgentsTranscriptToolStart "$2"' _ "$rigTranscript" "$1" > /dev/null 2>&1
+		bash -c '. "$1" ; AgentsToolsSessionTranscriptToolStart "$2"' _ "$rigTranscript" "$1" > /dev/null 2>&1
 	awk '{ $1 = "" ; print ; }' "$rigAskDir/milestones" 2> /dev/null | tail -1
 }
 rigAssert "an ask about to block writes ask going idle, as a Wait writes wait going idle: that line is what the console reads" "$( rigAskTurn AskQuestion )" " ask going idle"
@@ -96,7 +96,7 @@ rigBareDir="$rigBareWs/.local/agents/sessions/$rigBareSid"
 mkdir -p "$rigBareDir" "$rigTmp/bare-data"
 rigBareTurn(){ ## tool name -- the last milestone after that tool's start, for a run with no transcript
 	MMDAPP="$rigBareWs" MDAT_SPAWN_SESSION_ID="$rigBareSid" MDAT_DATA_ROOT="$rigTmp/bare-data" \
-		bash -c '. "$1" ; AgentsTranscriptToolStart "$2"' _ "$rigTranscript" "$1" > /dev/null 2>&1
+		bash -c '. "$1" ; AgentsToolsSessionTranscriptToolStart "$2"' _ "$rigTranscript" "$1" > /dev/null 2>&1
 	awk '{ $1 = "" ; print ; }' "$rigBareDir/milestones" 2> /dev/null | tail -1
 }
 rigAssert "a run with no transcript of its own still records that it went into a Wait: that line is the console's only record" "$( rigBareTurn Wait )" " wait going idle"

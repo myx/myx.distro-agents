@@ -7,7 +7,7 @@
 ## declare the one of the first folder, the file the shell finds for it also where its executable bit is gone, and
 ## `-` for a name no folder holds; the names are
 ## what the console's completion gathers by its own two readers and nothing else: the `*.fn.sh` of the sh-scripts
-## folders of the family's packages (`Agents --completion-all`), and the project-declared commands of the index the
+## folders of the family's packages (`AgentsContext --completion-all`), and the project-declared commands of the index the
 ## workspace holds at .local/distro-commands.txt (`Distro --shell-path-append --completion`), a project's command
 ## that no family filter of `Distro <TAB>` keeps among them; a name two projects declare is listed once; with no
 ## index the family's alone; the call reads only. The caller rule of the family holds for it, its place in the
@@ -128,14 +128,14 @@ rigRun "$rigOp" --all
 rigAssert "an argument is refused, rc 1, nothing on stdout, in one line with its syntax: the list takes none" \
 	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is no argument, got: --all" )" "1 0 1"
 rigAssert "the family has one arm for the commands, which sources their include" \
-	"$( grep -c -x -e '	--manager-command-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCommand.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
+	"$( grep -c -x -e '	--manager-command-\*)' "$rigHere/manager/AgentsTools.Manager.exec.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCommand.exec.include"' "$rigHere/manager/AgentsTools.Manager.exec.include" || : )" "1 1"
 rigAssert "the include gathers by the completion's two readers, resolves on a PATH by the shell's own lookup, the index's folders by its one reader, and scans nothing of its own" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | grep -c -F -e 'Agents --completion-all' -e 'Distro --shell-path-append --completion' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | grep -c -F -e 'command -v' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | grep -c -E 'Distro --shell-path-append \)' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.include" | grep -c -e 'find ' -e 'ls ' -e 'distro-commands' || : )" "2 1 1 0"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -F -e 'AgentsContext --completion-all' -e 'Distro --shell-path-append --completion' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -F -e 'command -v' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -E 'Distro --shell-path-append \)' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerCommand.exec.include" | grep -c -e 'find ' -e 'ls ' -e 'distro-commands' || : )" "2 1 1 0"
 
 echo "-- 4. the help pair --"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp"
 rigAssert "the operation has its syntax echo, its syntax line and its entry, once each" \
-	"$( rigWhole "$rigHere/help/Help.DistroAgentsTools.include" "echo \"$rigSyntax\" >&2" ) $( rigWhole "$rigHere/help/Help.DistroAgentsTools.help.md" "$rigSyntax" ) $( rigWhole "$rigHere/help/Help.DistroAgentsTools.help.md" "$( printf '\t\t%s' "$rigOp" )" )" "1 1 1"
+	"$( rigWhole "$rigHere/help/Help.DistroAgentsTools.exec.include" "echo \"$rigSyntax\" >&2" ) $( rigWhole "$rigHere/help/Help.DistroAgentsTools.help.md" "$rigSyntax" ) $( rigWhole "$rigHere/help/Help.DistroAgentsTools.help.md" "$( printf '\t\t%s' "$rigOp" )" )" "1 1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER COMMAND LIST CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

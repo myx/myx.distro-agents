@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.CliService.decl.include -- what the tooling knows of a CLI service a session runs
+## on, where the fact is the service's own whatever the workspace. Sourced, never run.
+## Functions only.
+##
+## THE WAIT ROUND. A wait of a session that brings nothing comes back a little sooner than
+## the prompt cache of its CLI service expires, so the turn that goes on waiting reads the
+## session's whole history from that cache. Coming back later, it pays for that history
+## again, uncached, at every wake. The length of that round is one number a service, in
+## seconds, kept here and nowhere in the wait code.
+## SAFE IS SHORT: a service whose cache lifetime is not known for sure takes the round of a
+## five-minute cache, so a wake is never later than the cache lives.
+## One setting overrides it for a whole workspace, whatever the service: WAIT_ROUND_SECONDS
+## (AgentsTools.OwnerSetupOptionSpec.decl.include).
+## Not built: a round per model or per preset. It would be one more argument of
+## AgentsToolsCliServiceWaitRound, looked up ahead of the service's own number.
+##
+
+## The round of each service whose cache lifetime is known, `<service>:<seconds>`.
+##   claude-native   by the recorded rounds of its sessions in this estate (the audit
+##                   transcripts of 2026-10-10 to 12): after 5.5 to 50 minutes idle every
+##                   round read its history from the cache, 41 of 41, and the first that
+##                   did not came after 54 minutes. So three quarters of an hour.
+##   deepseek        its context cache is kept on disk and cleared only after hours to days
+##                   unused (the service's own documentation), so the same three quarters of an
+##                   hour: a round of 270 s re-sent the whole context every 4.5 minutes idle.
+agentsCliServiceWaitRounds="claude-native:2700 deepseek:2700"
+## The safe round, of every other service: four and a half minutes, under a five-minute cache.
+agentsCliServiceWaitRoundSafe=270
+
+## THE CACHE MULTIPLIERS, `<service>:<lifetime-seconds>:<wake-milli>:<rebuild-milli>`: what the service charges
+## for reading a region of the shared prefix against writing it again, in thousandths of the plain price. The prices are the
+## service's prompt-caching page, read 2026-11-17. The wire already asks the hour for the armed floor and keeps the growing
+## tail plain (AgentsAnthropicMessagesWire.sh:20-26), so the armed floor is the region an idle duty is decided on.
+## The row is the service's own fact: a service whose prices were not read has no row, and an idle duty on it never keeps.
+agentsCliServiceCacheRegions="claude-native:3600:100:2000"
+
+## The three numbers an idle duty's keep-or-stop decision is made on, from the wait round that is this file's other fact and
+## the cache row of the service: the round itself, the seconds that cache lives, and the wakes of that round which repay
+## writing it again, that is rebuild over wake (2000 over 100 is 20). A round past the lifetime makes every wake a miss, so
+## the lifetime caps what the round may be.
+## Prints `<round> <lifetime> <wakes-to-break-even>`, or nothing at all for a service with no row here.
+AgentsToolsCliService(){ ## cli service
+	local cacheOne cacheLife cacheWake cacheRebuild
+	[ -n "${1:-}" ] || return 1
+	for cacheOne in $agentsCliServiceCacheRegions ; do
+		[ "${cacheOne%%:*}" = "$1" ] || continue
+		cacheLife="${cacheOne#*:}" ; cacheLife="${cacheLife%%:*}"
+		cacheWake="${cacheOne#*:*:}" ; cacheWake="${cacheWake%%:*}"
+		cacheRebuild="${cacheOne##*:}"
+		case "$cacheWake" in ''|0|*[!0-9]*) return 1 ;; esac
+		case "$cacheRebuild" in ''|*[!0-9]*) return 1 ;; esac
+		printf '%s %s %s\n' "$( AgentsToolsCliServiceWaitRound "$1" )" "$cacheLife" "$(( cacheRebuild / cacheWake ))"
+		return 0
+	done
+	return 1
+}
+
+## THE CLI THAT WORKS. Of the vendor CLIs this machine may carry, claude-native and copilot-native, in that order, the first that is installed and
+## works is the one the setup selects (--owner-setup-cli-auto). It is asked here, of the CLI itself, when a person or the console asks the setup: a
+## spawn never asks, it resolves the CLI service of the preset its tier names and scans no PATH (AgentsToolsReviewFlowReviewCliResolved), so this is called from the setup alone.
+##   claude-native    `claude` is in PATH and `claude auth status --json` says someone is signed in: the test the setup's own check makes
+##                    of it (SPAWN_CLI_AUTHENTICATED).
+##   copilot-native   `copilot` is in PATH and `copilot --version` ends well: copilot carries no sign-in to ask of, so this is all there is to ask.
+agentsCliServiceAutoOrder="claude-native copilot-native"
+
+## Whether one of those works here: rc 0 and one line saying why, or rc 1 and one line saying what is wrong. Nothing else is printed.
+AgentsToolsCliServiceWorks(){ ## cli service
+	local worksAnswer=""
+	case "$1" in
+		claude-native)
+			command -v claude > /dev/null 2>&1 || { printf 'the claude binary is not in PATH' ; return 1 ; }
+			worksAnswer="$( claude auth status --json < /dev/null 2> /dev/null || : )"
+			case "$worksAnswer" in
+				*'"loggedIn": true'*) printf 'claude is installed and signed in' ; return 0 ;;
+				*'"loggedIn": false'*) printf 'claude is installed and nobody is signed in' ; return 1 ;;
+			esac
+			printf 'claude did not say whether anybody is signed in' ; return 1
+		;;
+		copilot-native)
+			command -v copilot > /dev/null 2>&1 || { printf 'the copilot binary is not in PATH' ; return 1 ; }
+			copilot --version < /dev/null > /dev/null 2>&1 || { printf 'copilot --version did not end well' ; return 1 ; }
+			printf 'copilot is installed and answers --version' ; return 0
+		;;
+	esac
+	printf '%s is not a CLI that this chooses between' "$1" ; return 1
+}
+
+## The CLI service a session runs on: the name its launcher wrote into the session's own
+## store (the launch marker, MDAT_SPAWN_LAUNCH_MARKER). A session the tooling did not launch
+## has none: the vendor claude CLI names its own session in its environment
+## (CLAUDE_CODE_SESSION_ID), which is that same service, and of any other root session the
+## service is not known, so nothing is printed.
+AgentsToolsCliServiceOfSession(){ ## session id
+	local serviceLine=""
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	case "$1" in ''|*/*|.|..) return 0 ;; esac
+	AgentsToolsSessionStoreSessionLaunchWordInto serviceLine "$1"
+	if [ -z "$serviceLine" ] ; then
+		[ "${CLAUDE_CODE_SESSION_ID:-}" != "$1" ] || printf 'claude-native'
+		return 0
+	fi
+	case "$serviceLine" in *[!a-z0-9-]*) return 0 ;; esac
+	printf '%s' "$serviceLine"
+}
+
+## The wait round of a service, in whole seconds: the workspace's own setting where it is a
+## whole number of one second or more, else the service's, else the safe one.
+AgentsToolsCliServiceWaitRound(){ ## cli service (empty: not known)
+	local roundSet="" roundOne
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include" || return 1
+	roundSet="$( AgentsToolsConfigOption magic-team --select WAIT_ROUND_SECONDS 2> /dev/null )" || :
+	case "$roundSet" in
+		''|0|*[!0-9]*) ;;
+		*) printf '%s' "$roundSet" ; return 0 ;;
+	esac
+	for roundOne in $agentsCliServiceWaitRounds ; do
+		[ -n "$1" ] && [ "${roundOne%%:*}" = "$1" ] || continue
+		printf '%s' "${roundOne#*:}"
+		return 0
+	done
+	printf '%s' "$agentsCliServiceWaitRoundSafe"
+}

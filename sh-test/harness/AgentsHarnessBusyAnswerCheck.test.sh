@@ -84,7 +84,7 @@ rigToolAccent(){ ## request number -- a name whose only fault is a letter a brac
 rigToolBad(){ ## request number -- an answer whose one tool call carries a name broken by the provider's own markup
 	printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"rig-bad","type":"function","function":{"name":"Read</|DSML| parameter>\\n<|DSML| parameter name=","arguments":"{}"}}]}}]}\ndata: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":20,"completion_tokens":2,"total_tokens":22}}\ndata: [DONE]\n' > "$rigDir/res.$1"
 }
-## The wire a section drives and the names its leg judges its limits by: the chat leg reads a model name as it stands, the Messages leg judges the family (`AgentsHarnessLimits.include`), so a section that drives it sets all four below and puts them back.
+## The wire a section drives and the names its leg judges its limits by: the chat leg reads a model name as it stands, the Messages leg judges the family (`AgentsHarnessLimits.decl.include`), so a section that drives it sets all four below and puts them back.
 rigWire="OpenAiChat"
 rigEndpoint="https://harness-busy-check.invalid/v1/chat/completions"
 rigExtraHeaders=""

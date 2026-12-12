@@ -74,8 +74,8 @@ rigFind(){ ## id
 	( cd "$rigRunWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_DATA_ROOT -u MDAT_DATA_ROOT_OF \
 		MMDAPP="$rigRunWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="$rigSession" \
 		MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \
-		"$BASH" -c '. "$1" ; shift ; if AgentsSessionRefusalHeadersInto "$1" "$2" ; then printf FOUND ; else printf NOT-FOUND ; fi' _ \
-		"$rigPkg/sh-lib/session/AgentsTools.SessionStore.include" "$rigSession" "$1" ) 2>&1
+		"$BASH" -c '. "$1" ; shift ; if AgentsToolsSessionStoreSessionRefusalHeadersInto "$1" "$2" ; then printf FOUND ; else printf NOT-FOUND ; fi' _ \
+		"$rigPkg/sh-lib/session/AgentsTools.SessionStore.decl.include" "$rigSession" "$1" ) 2>&1
 }
 ## One RequestPermission by refusal id, through the harness's served path.
 rigAsk(){ ## output file, refusal id, session
@@ -102,7 +102,7 @@ rigScanHolds(){
 		MMDAPP="$rigPinWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="$rigSession" \
 		MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \
 		"$BASH" -c '. "$1" ; shift ; if AgentsToolsPermissionGrantScan "$1" "$2" Write "$3" hold > /dev/null 2>&1 ; then printf HOLDS ; else printf NOT-HOLDS ; fi' _ \
-		"$rigPkg/sh-lib/grants/AgentsTools.PermissionHolds.include" "$rigRunWs/.local/agents/sessions/$rigSession" "$rigActor" "$rigLive" ) 2>&1
+		"$rigPkg/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" "$rigRunWs/.local/agents/sessions/$rigSession" "$rigActor" "$rigLive" ) 2>&1
 }
 
 echo "-- the apply tool refuses a live path, with MMDAPP pinned to a scratch tree --"
@@ -162,8 +162,8 @@ rigAssert "an unknown id is refused, so no green above came from a reader that f
 rigAssert "a session that is not this run's own still resolves from the workspace" \
 	"$( cd "$rigPinWs" && env -u CLAUDE_CODE_SESSION_ID MMDAPP="$rigPinWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SESSION_ID="$rigOther" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_SESSION_FOLDER="$rigRunWs/.local/agents/sessions/$rigSession" \
-		"$BASH" -c '. "$1" ; if AgentsSessionFolderInto d "$MMDAPP" "$2" ; then printf "%s" "$d" ; fi' _ \
-		"$rigPkg/sh-lib/session/AgentsTools.SessionStore.include" "$rigOther" 2>/dev/null )" \
+		"$BASH" -c '. "$1" ; if AgentsToolsSessionStoreSessionFolderInto d "$MMDAPP" "$2" ; then printf "%s" "$d" ; fi' _ \
+		"$rigPkg/sh-lib/session/AgentsTools.SessionStore.decl.include" "$rigOther" 2>/dev/null )" \
 	"$rigPinWs/.local/agents/sessions/$rigOther"
 
 if [ "$rigFail" -ne 0 ] ; then

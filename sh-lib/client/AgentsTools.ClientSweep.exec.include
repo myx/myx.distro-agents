@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ClientSweep.exec.include -- the --client-sweep-* operation group for
+## DistroAgentsTools.fn.sh's dispatcher. Sourced lazily from the
+## `--client-sweep-*)` wildcard arm via the standard $MDLT_ORIGIN-based path.
+## Not standalone: relies on being dot-sourced for $1/$@/$MDSC_CMD.
+##
+
+
+case "$1" in
+
+	--intern-op-client-sweep-input-scan)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.OpClientSweepInputScan.exec.include"
+		return $?
+	;;
+
+	## What an external member must hold for its own sweep to mean anything.
+	--client-sweep-config-check)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.OpClientSweepConfigCheck.exec.include"
+		return $?
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

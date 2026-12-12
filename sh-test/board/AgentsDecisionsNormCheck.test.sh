@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check of the question normaliser the earlier-answer lookup and the Decisions readers compare by (AgentsToolsDecisionsNorm):
+## Behavioural check of the question normaliser the earlier-answer lookup and the Decisions readers compare by (AgentsToolsItemDecisionsNorm):
 ## lower case, every run of other characters one space, no space at either end, lines joined as they stand, in one process. Offline.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -8,8 +8,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## The subject by its function's name, wherever its include stands.
-rigLib="$( grep -l '^AgentsToolsDecisionsNorm()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
-[ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsDecisionsNorm"
+rigLib="$( grep -l '^AgentsToolsItemDecisionsNorm()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigLib" ] || rigRefuse "no include of the package defines AgentsToolsItemDecisionsNorm"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/mdat-tests/AgentsDecisionsNormCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPass=0 ; rigFail=0
@@ -24,7 +24,7 @@ for rigTool in tr sed awk ; do
 	printf '#!/bin/sh\nprintf "%%s\\n" "%s" >> "%s"\nexec "%s" "$@"\n' "$rigTool" "$rigTmp/starts" "$rigReal" > "$rigTmp/shim/$rigTool" && chmod +x "$rigTmp/shim/$rigTool" || rigRefuse "the $rigTool shim could not be written"
 done
 rigNorm(){ ## text -- the normalised text, the shim first on PATH
-	( PATH="$rigTmp/shim:$PATH" bash -c '. "$1" || exit 9 ; AgentsToolsDecisionsNorm "$2"' rig "$rigLib" "$1" )
+	( PATH="$rigTmp/shim:$PATH" bash -c '. "$1" || exit 9 ; AgentsToolsItemDecisionsNorm "$2"' rig "$rigLib" "$1" )
 }
 
 rigAssert "case, punctuation and the ends" "$( rigNorm 'Should the rig KEEP the vendor-contract clause?' )" "should the rig keep the vendor contract clause"

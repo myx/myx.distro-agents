@@ -94,7 +94,7 @@ rigPush(){
 	while [ "$pushLeft" -gt 0 ] && [ -z "$( cat "$rigDir"/ws/.local/cache/comms/slack/*/outbox.messages.txt 2> /dev/null )" ] ; do sleep 0.25 ; pushLeft=$(( pushLeft - 1 )) ; done
 	( cd "$rigDir/ws" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/skills" \
 		RIG_SCENARIO="$rigDir" RIG_CURL_LOG="$rigDir/curl.log" RIG_TMP="$rigTmp" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include" || exit 9 ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || exit 9 ; AgentsToolsCommsCachePushAll "$( date +%s )"' ) > "$rigDir/push.out" 2>&1 || :
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include" || exit 9 ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include" || exit 9 ; AgentsToolsCommsCachePushAll "$( date +%s )"' ) > "$rigDir/push.out" 2>&1 || :
 }
 ## The newest tool result in the request for round N+1, which answers round N's call. The tool message has its
 ## result and, beside it, the date: rigReplyBare gives the result alone, as the message had it before the date part.

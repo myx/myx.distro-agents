@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the schedule's start of a duty into the session it kept (AgentsToolsScheduleSpawn in
-## AgentsTools.DispatcherSchedule.include), run rather than read, over a rig workspace. A start that joins a kept session
+## Behavioural check on the schedule's start of a duty into the session it kept (AgentsToolsDispatcherScheduleSpawn in
+## AgentsTools.DispatcherSchedule.decl.include), run rather than read, over a rig workspace. A start that joins a kept session
 ## resumes that session's context, and a context that does not load fails every such start at the harness for good.
 ## Held:
 ##   1. control: a kept session with no context file is joined, as it always was
@@ -41,17 +41,17 @@ rigAssert(){ ## what is asserted, got, want
 }
 export MMDAPP="$rigWs"
 set +u
-. "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1 || :
+. "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1 || :
 set -u
-type AgentsToolsScheduleSpawn > /dev/null 2>&1 || rigRefuse "AgentsToolsScheduleSpawn is not defined by sourcing the schedule's functions"
+type AgentsToolsDispatcherScheduleSpawn > /dev/null 2>&1 || rigRefuse "AgentsToolsDispatcherScheduleSpawn is not defined by sourcing the schedule's functions"
 ## THE REPLACED PARTS: the start records what it was asked, and the pass states every start may be made.
-AgentsToolsScheduleStartingAllowed(){ return 0 ; }
-AgentsToolsScheduleDayFirst(){ return 0 ; }
+AgentsToolsDispatcherScheduleStartingAllowed(){ return 0 ; }
+AgentsToolsDispatcherScheduleDayFirst(){ return 0 ; }
 DistroAgentsTools(){ printf '%s\n' "$*" >> "$rigCalls" ; printf 'SESSION_ID=rig-new\n' ; return 0 ; }
 ## One start of a key, and what the start was asked, once the background start has written it.
 rigStart(){ ## member -- the arguments the start passed, or none
 	: > "$rigCalls"
-	AgentsToolsScheduleSpawn "work-duty.$1" --routine rig.routine.md "$1" || :
+	AgentsToolsDispatcherScheduleSpawn "work-duty.$1" --routine rig.routine.md "$1" || :
 	local rigWait=0
 	while [ ! -s "$rigCalls" ] && [ "$rigWait" -lt 100 ] ; do sleep 0.1 ; rigWait=$(( rigWait + 1 )) ; done
 	cat "$rigCalls"
@@ -86,10 +86,10 @@ rigRecord rig-kept-d spawn-succeeded
 bash -c 'while : ; do sleep 1 ; done' rig-run --session-id rig-kept-d > /dev/null 2>&1 < /dev/null &
 rigPid=$!
 rigProcNote "$rigPid"
-rigAssert "the start is not made" "$( AgentsToolsScheduleSpawn "work-duty.rig-d" --routine rig.routine.md rig-d > /dev/null 2>&1 ; printf 'rc=%s' "$?" )" "rc=1"
+rigAssert "the start is not made" "$( AgentsToolsDispatcherScheduleSpawn "work-duty.rig-d" --routine rig.routine.md rig-d > /dev/null 2>&1 ; printf 'rc=%s' "$?" )" "rc=1"
 echo "-- 5. the same, with the session marked dismissed --"
 mkdir -p "$rigWs/.local/agents/sessions/rig-kept-d" && : > "$rigWs/.local/agents/sessions/rig-kept-d/dismissed"
-rigAssert "the start is not made" "$( AgentsToolsScheduleSpawn "work-duty.rig-d" --routine rig.routine.md rig-d > /dev/null 2>&1 ; printf 'rc=%s' "$?" )" "rc=1"
+rigAssert "the start is not made" "$( AgentsToolsDispatcherScheduleSpawn "work-duty.rig-d" --routine rig.routine.md rig-d > /dev/null 2>&1 ; printf 'rc=%s' "$?" )" "rc=1"
 echo "-- 6. the run is gone: the start joins the kept session as it did --"
 rigProcSignal TERM "$rigPid" || : ; wait "$rigPid" 2> /dev/null || : ; sleep 1
 rigAssert "the start joins the kept session" "$( rigJoined "$( rigStart rig-d )" )" joined
@@ -97,7 +97,7 @@ rigAssert "the start joins the kept session" "$( rigJoined "$( rigStart rig-d )"
 export MMDAPP="$rigReal"
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SCHEDULE KEPT CONTEXT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
-	echo "  fix:  AgentsToolsScheduleSpawn in sh-lib/schedule/ -- never the assertion" >&2
+	echo "  fix:  AgentsToolsDispatcherScheduleSpawn in sh-lib/schedule/ -- never the assertion" >&2
 	exit 1
 fi
 echo "SCHEDULE_KEPT_CONTEXT: OK ($rigPassCount assertions, offline)"

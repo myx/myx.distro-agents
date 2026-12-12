@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-## Behavioural check on AgentsToolsRequestThreadInto (sh-lib/comms/AgentsTools.SessionThreads.include), the one definition of the request thread of a run. Held:
+## Behavioural check on AgentsToolsRequestThreadInto (sh-lib/comms/AgentsTools.SessionThreads.decl.include), the one definition of the request thread of a run. Held:
 ##   1. THE ENV: the one word of MDAT_CONVERSATION_THREADS that is also MDAT_SESSION_THREAD sets the variable. Spaces around the word are ignored.
 ##   2. THE RECORD: with the env empty, the `conversation-threads:` and `session-thread:` lines of the run's spawn record are read, and only inside its frontmatter.
 ##   3. A THREAD JOINED FROM A BRIEF IS NO REQUEST: a word that is not the run's session thread answers 1, in the env, the sandbox record and the stored record.
 ##   4. NONE OR SEVERAL give 1 and set nothing. So does a word that is no `<CHANNEL>:<digits.digits>`.
 ##   5. THE MEMO: the record is read once for a run, and read again for another run.
 ##   6. NO FORK: the whole read works in a shell whose PATH holds no program, so it used no awk and no subshell.
-##   7. THE STORED RECORD: with no sandbox root, the record is found as production finds it (AgentsSpawnRecordFindInto).
+##   7. THE STORED RECORD: with no sandbox root, the record is found as production finds it (AgentsToolsSessionStoreSpawnRecordFindInto).
 ## Red before the change: a word of conversation-threads that is no session thread is answered as the request.
 ## Offline: temp spawn records, no Slack.
 set -u
@@ -15,7 +15,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/comms/AgentsTools.SessionThreads.include" ] || rigRefuse "the session-threads include is not in the package"
+[ -f "$rigPackage/sh-lib/comms/AgentsTools.SessionThreads.decl.include" ] || rigRefuse "the session-threads include is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRequestThreadIntoCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -35,7 +35,7 @@ rigAssert(){ ## what is asserted, got, want
 for rigDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERSATION_THREADS ; do unset "$rigDrop" 2> /dev/null || : ; done
 export MMDAPP="$rigTmp" MDAT_SPAWN_SANDBOX_ROOT="$rigTmp/sandbox"
 mkdir -p "$MDAT_SPAWN_SANDBOX_ROOT" || rigRefuse "the rig could not make its sandbox"
-. "$rigPackage/sh-lib/comms/AgentsTools.SessionThreads.include" || exit 1
+. "$rigPackage/sh-lib/comms/AgentsTools.SessionThreads.decl.include" || exit 1
 rigRecord(){ ## run, the frontmatter lines after the opening mark, one an argument
 	local recordRun="$1" recordLine
 	shift

@@ -20,7 +20,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" ] || rigRefuse "the render this check holds is not in the package"
+[ -f "$rigPackage/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" ] || rigRefuse "the render this check holds is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's store owner is missing from the package"
 rigTmp="$( rigTempDir AgentsRegistryLiveViewRowsCheck )" || exit 1
@@ -61,7 +61,7 @@ rigLiveList(){ ## session id...
 rigRender(){ ## the render's own arguments
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" || exit 3 ; AgentsToolsRegistryRenderSpawnedSessions "$@"' rig-render "$@" ) 2> /dev/null < /dev/null
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" || exit 3 ; AgentsToolsRegistryRenderSpawnedSessions "$@"' rig-render "$@" ) 2> /dev/null < /dev/null
 }
 ## The data rows of a render's text, the heading, the notes and the prose left out: what a consumer of the view reads.
 rigDataRows(){ ## render text

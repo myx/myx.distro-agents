@@ -18,8 +18,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigAsk="$rigPackage/sh-lib/harness/AgentsHarnessAsk.include"
-rigReports="$rigPackage/sh-lib/harness/AgentsHarnessReports.include"
+rigAsk="$rigPackage/sh-lib/harness/AgentsHarnessAsk.decl.include"
+rigReports="$rigPackage/sh-lib/harness/AgentsHarnessReports.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -79,7 +79,7 @@ rigAskTo(){ ## session
 	rigAskOut="$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_SCENARIO="$rigScenario" \
 		MDAT_SESSION_ID="$1" MDAT_SPAWN_SESSION_ID="run-$1" MDAT_SESSION_WORKSPACE="$rigWs" MDAT_SPAWN_AGENT=magic-tester \
 		bash -c 'harnessScratch="$RIG_SCENARIO/scratch" ; mkdir -p "$harnessScratch" ; harnessAgent=magic-tester ;
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ;
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.decl.include" ;
 			AgentsHarnessAsk "" "a question of the rig" "" "" "false" "" "" magic-coordinator' 2>&1 )" ; rigAskRc=$?
 }
 ## Where an unaddressed handback of one session resolves to: its one line of output.
@@ -90,7 +90,7 @@ rigRoute(){ ## session
 		MDAT_SESSION_ID="$1" MDAT_SPAWN_SESSION_ID="run-$1" MDAT_SESSION_WORKSPACE="$rigWs" MDAT_SPAWN_AGENT=magic-tester \
 		bash -c 'harnessScratch="$RIG_SCENARIO/scratch" ; mkdir -p "$harnessScratch" ; harnessAgent=magic-tester ;
 			harnessCurrentName=session-current ; harnessParentName=session-parent ;
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ;
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.decl.include" ;
 			routeTo="" ; routeAddress="" ;
 			AgentsHarnessReportRoute session-parent "" ; printf "rc=%s to=[%s] address=[%s]\n" "$?" "$routeTo" "$routeAddress"' 2>&1 )" ; rigRouteRc=$?
 }

@@ -88,7 +88,7 @@ rigAssert "it runs, not refused" "$( rigVerdict hold )" ran
 echo "-- 3. the same for a row written as a place pattern --"
 rigRoots(){ ## purpose, root -- 1 when that root is in the set, 0 when not
 	env -i HOME="$rigHome" PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" \
-		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.include" ; AgentsToolsClientAccessMemberRoots "$MMDAPP" "$@"' rig "$rigMember" "$1" 2>/dev/null \
+		bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; AgentsToolsClientAccessMemberRoots "$MMDAPP" "$@"' rig "$rigMember" "$1" 2>/dev/null \
 		| grep -c -x -F -- "$2" || :
 }
 rigAssert "control: the whole-folder row is one of the member's roots" "$( rigRoots read "$rigWs/HOLD" )" 1
@@ -110,7 +110,7 @@ rigAssert "refused, with a REFUSAL-ID" "$( rigVerdict other ):$( [ -n "$( rigRef
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BASH CWD LIVE GRANT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
-	echo "  fix:  sh-lib/harness/AgentsHarnessToolsBash.include and sh-lib/harness/AgentsHarnessAccess.include -- never the assertion" >&2
+	echo "  fix:  sh-lib/harness/AgentsHarnessToolsBash.decl.include and sh-lib/harness/AgentsHarnessAccess.decl.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'BASH_CWD_LIVE_GRANT: OK (%d assertions, offline)\n' "$rigPassCount"

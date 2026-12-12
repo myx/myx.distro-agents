@@ -82,11 +82,11 @@ echo "-- 3. what it names --"
 rigFresh
 rigAs=rig-member
 rigScript=DistroAgentsTesting ; rigOp "$rigTmp/g3" --test-register RigTwo --project "$rigProject" --script sh-test/RigTwo.test.sh ; rigScript=DistroAgentsTools
-rigRequest "$rigTmp/n3" --why 'a project, a test and a file' --project "$rigProject" --file myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include RigOne
+rigRequest "$rigTmp/n3" --why 'a project, a test and a file' --project "$rigProject" --file myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include RigOne
 rigFile="$rigQueue/waiting/$rigId.request"
 rigInquiryFile="$( rigInquiry )"
-rigAssert "the project's tests and the test named are in the request, with the changed file" "$rigRc $( sed -n 's/^test: //p' "$rigFile" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )$( rigField "$rigFile" file )" "0 RigOne RigTwo sh-lib/member/AgentsTools.Member.include"
-rigAssert "the inquiry names the project, the test and the changed file" "$( rigHas "the tests registered for the project $rigProject" "$rigInquiryFile" ) $( rigHas 'RigOne' "$rigInquiryFile" ) $( rigHas 'the changed files myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.include' "$rigInquiryFile" )" "1 1 1"
+rigAssert "the project's tests and the test named are in the request, with the changed file" "$rigRc $( sed -n 's/^test: //p' "$rigFile" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )$( rigField "$rigFile" file )" "0 RigOne RigTwo sh-lib/member/AgentsTools.Member.exec.include"
+rigAssert "the inquiry names the project, the test and the changed file" "$( rigHas "the tests registered for the project $rigProject" "$rigInquiryFile" ) $( rigHas 'RigOne' "$rigInquiryFile" ) $( rigHas 'the changed files myx/myx.distro-agents/sh-lib/member/AgentsTools.Member.exec.include' "$rigInquiryFile" )" "1 1 1"
 rigFresh
 rigAs=rig-member
 rigRequest "$rigTmp/n3b" --why 'a test that is not there' RigNone

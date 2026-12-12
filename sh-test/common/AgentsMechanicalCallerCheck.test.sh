@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check that a mechanical operation refuses no caller by its name: seven operations compared the caller's
 ## name to magic-coordinator, so the console and every operation that calls one mechanically met a refusal. Each now
-## meets the caller rule the tree already holds (AgentsToolsMagicCallerCheck): a call from no member session passes,
+## meets the caller rule the tree already holds (AgentsToolsCallerCheck): a call from no member session passes,
 ## and only a spawned session acting as another member is refused. Held, offline, against a temp store and workspace:
 ##   1. the console reaches each of the seven, through each operation's own checks
 ##   2. a spawned member's session reaches each, naming itself
@@ -137,7 +137,7 @@ rigAssert "--intern-op-state-note-upsert: refused"                   "$( cat "$r
 echo "-- 4. the front table --"
 ## Found by a glob over the code tree and loaded as its own include, so a move of the file breaks nothing here.
 rigTable=""
-for rigFound in "$rigPkg"/sh-lib/*/AgentsContext.FrontTable.include ; do rigTable="$rigFound" ; break ; done
+for rigFound in "$rigPkg"/sh-lib/*/AgentsContext.FrontTable.decl.include ; do rigTable="$rigFound" ; break ; done
 [ -f "$rigTable" ] || rigRefuse "the front table is nowhere under $rigPkg/sh-lib"
 . "$rigTable" || rigRefuse "the front table include did not load"
 rigRowWho(){ ## name -- the audience of its row, or none

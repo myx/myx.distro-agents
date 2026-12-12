@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 ## Behavioural check on the person at the console, the account every action of the console is recorded under (user-<account>): ONE PLACE says it, AgentsToolsConsoleAccount
-## (sh-lib/member/AgentsTools.CallerCheck.include), and every caller takes it from there. Held: where sudo was used and SUDO_USER is set, that is the person, root included
+## (sh-lib/member/AgentsTools.CallerCheck.decl.include), and every caller takes it from there. Held: where sudo was used and SUDO_USER is set, that is the person, root included
 ## (a root login acting as the account mdci is told from the native mdci); else the effective account of the process (`id -un`; the USER or the LOGNAME of the environment where
 ## the system gives none); with no account at all, nothing and a refusal, never a name made up. Run with a stand-in `id` first on PATH, so that the effective account is the
 ## rig's own. Each caller: the team member the common options default to (--intern-context-show), the name a console answer or a message is recorded under
-## (AgentsToolsManagerConsoleMember, AgentsToolsManagerConsoleUser), and the caller of the authority gate (agentsAuthorityCallerId); and no other file of these asks the system
+## (AgentsToolsManagerConsoleIdentityMember, AgentsToolsManagerConsoleIdentityUser), and the caller of the authority gate (agentsAuthorityCallerId); and no other file of these asks the system
 ## for the account itself. Offline.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -39,7 +39,7 @@ rigRun(){ ## effective account, USER, SUDO_USER, script -- the output of a scrip
 	( cd "$rigWs" && env -i HOME="$rigHome" PATH="$rigBin:$PATH" RIG_ID="$runId" ${runUser:+USER="$runUser"} ${runSudo:+SUDO_USER="$runSudo"} MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDSC_CMD=rig bash -c "$runScript" ) 2> /dev/null
 }
-rigAccount='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include" ; AgentsToolsConsoleAccount ; echo "rc=$?"'
+rigAccount='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.decl.include" ; AgentsToolsConsoleAccount ; echo "rc=$?"'
 rigLine(){ rigRun "$@" | LC_ALL=C tr '\n' ' ' ; }
 
 echo "-- the one place: sudo, root included, else the effective account, else nothing --"
@@ -60,9 +60,9 @@ rigContext(){ ## effective account, USER, SUDO_USER -- the team member the commo
 }
 rigAssert "the team member of the common options: user-myx under sudo from myx, user-root under sudo from root, user-mdci with no sudo" "$( rigContext mdci mdci myx ) $( rigContext mdci mdci root ) $( rigContext mdci mdci '' )" "user-myx user-root user-mdci"
 rigAssert "and none with no account: the call is refused for want of a member" "[$( rigContext '' '' '' )]" "[]"
-rigMember='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include" ; echo "$( AgentsToolsManagerConsoleMember ):$( AgentsToolsManagerConsoleUser ):$( AgentsToolsManagerConsoleAccount )"'
+rigMember='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.decl.include" ; echo "$( AgentsToolsManagerConsoleIdentityMember ):$( AgentsToolsManagerConsoleIdentityUser ):$( AgentsToolsManagerConsoleIdentity )"'
 rigAssert "what a console answer, a message and a kill are recorded under: the member, the user and the account, from the person" "$( rigLine mdci mdci myx "$rigMember" ) $( rigLine mdci mdci root "$rigMember" ) $( rigLine mdci mdci '' "$rigMember" ) $( rigLine '' '' '' "$rigMember" )" "user-myx:myx:myx  user-root:root:root  user-mdci:mdci:mdci  :unknown: "
-rigGate='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include" > /dev/null 2>&1 ; AgentsToolsAuthorityCaller ; echo "$agentsAuthorityCallerKind:$agentsAuthorityCallerId"'
+rigGate='. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.decl.include" > /dev/null 2>&1 ; AgentsToolsAuthorityCaller ; echo "$agentsAuthorityCallerKind:$agentsAuthorityCallerId"'
 rigAssert "the caller of the authority gate: the person, as user-<account>" "$( rigLine mdci mdci myx "$rigGate" ) $( rigLine mdci mdci root "$rigGate" ) $( rigLine mdci mdci '' "$rigGate" )" "person:user-myx  person:user-root  person:user-mdci "
 
 echo "-- and no other place asks the system for the account --"
@@ -70,7 +70,7 @@ rigCount(){ ## file... -- how many lines that are no comment ask `id -un` or SUD
 	cat "$@" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'id -un' -e 'SUDO_USER' || :
 }
 rigAssert "the callers' own layer holds the one reading of the account; the console's account, its member, the authority gate and the common options hold none of their own" \
-	"$( rigCount "$rigPackage/sh-lib/member/AgentsTools.ActingMember.include" ) $( rigCount "$rigPackage/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include" ) $( rigCount "$rigPackage/sh-lib/questions/AgentsTools.Authority.include" ) $( rigCount "$rigPackage/sh-lib/common/AgentsTools.CommonOptions.include" ) $( rigCount "$rigPackage/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" "$rigPackage/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" )" "2 0 0 0 0"
+	"$( rigCount "$rigPackage/sh-lib/member/AgentsTools.ActingMember.decl.include" ) $( rigCount "$rigPackage/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.decl.include" ) $( rigCount "$rigPackage/sh-lib/questions/AgentsTools.Authority.decl.include" ) $( rigCount "$rigPackage/sh-lib/common/AgentsTools.CommonOptions.decl.include" ) $( rigCount "$rigPackage/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.exec.include" "$rigPackage/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include" )" "2 0 0 0 0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CONSOLE PERSON CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

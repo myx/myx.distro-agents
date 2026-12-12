@@ -8,7 +8,7 @@
 ##   4. the parent's item closed, the same call is sent -- the open parent item is the whole of the refusal
 ##   5. control: an open item of the member's own, declared, is not refused: the gate is the parent's item alone
 ## Red before the fix: 2 and 3 fail. The hand back refuses today on a declared count that is not the list's
-## (`sh-lib/harness/AgentsHarnessReports.include`, the one count comparison), so a call that declares the parent
+## (`sh-lib/harness/AgentsHarnessReports.decl.include`, the one count comparison), so a call that declares the parent
 ## item's count is sent with that work listed as unfinished and the refusal never names a `parent` item.
 ## Offline: a rig workspace, a fake curl, and a skillset of this rig's own; no network is reached.
 set -u
@@ -16,7 +16,7 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigPkg="${rigHere%/sh-lib}"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigSeed="$rigHere/session/AgentsTools.CheckListSeed.include"
+rigSeed="$rigHere/session/AgentsTools.CheckListSeed.decl.include"
 rigTest="$rigPkg/sh-test"
 rigMember="rig-helper"
 
@@ -58,7 +58,7 @@ export PATH
 RIG_CURL_LOG="$rigScen/curl.log"
 export RIG_CURL_LOG
 : > "$RIG_CURL_LOG"
-## The session's own record: its list is kept in the folder that holds it (AgentsHarnessCheckListPlace).
+## The session's own record: its list is kept in the folder that holds it (AgentsHarnessBatch).
 printf -- '---\nspawn-id: rig-child-id\nparent-spawn-id: none\nsession-thread: %s\nowner: %s\nreports-to: none\n---\n' "$rigThread" "$rigMember" \
 	> "$rigWs/.local/agents/spawned/child-folder/rig-child-id.spawn.md"
 rigList="$rigWs/.local/agents/spawned/child-folder/$rigMember.checklist.md"

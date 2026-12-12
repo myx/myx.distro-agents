@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## AskQuestion and the threads its questions live in (AgentsTools.AskThread.include): a question to a person is a top-level message of its own and an identical open one is not posted again; questions sharing a named thread (to=<channel>:<ts>) are numbered per person and each reply or reaction answers one of them.
+## AskQuestion and the threads its questions live in (AgentsTools.AskThread.decl.include): a question to a person is a top-level message of its own and an identical open one is not posted again; questions sharing a named thread (to=<channel>:<ts>) are numbered per person and each reply or reaction answers one of them.
 ## Held: a reaction on Q2 answers Q2 only, "Q1: yes" answers Q1 only, a plain reply answers the latest question above it, a plain reply after Q2 was answered is RETURNED to Q1, a late reply tagged Q1 does not answer Q2, and only the tool numbers a question.
 ## Offline: the Slack-shaped ask fixture is first on PATH; each scenario has its own workspace under .local/temp.
 set -u

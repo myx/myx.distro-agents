@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.PendingReplyOptionAsk.decl.include -- the answer form of an ask: its `select`, else `one` where the record keeps options beside it,
+## else none. The options outlive a revise back to free text, so `select` is no witness of the form. Definitions only, and every path that
+## decides between a verdict and typed text asks here, so the rule cannot differ from one path to the next.
+
+## The answer form to read this ask's reply by: its `select` where it has one, else `one` where it
+## offers options of its own, else nothing -- a free-text ask, which takes the reply as typed.
+AgentsToolsPendingReplyOptionAsk(){ ## record file
+	local formValue=""
+	if [ -f "$1" ] ; then
+		formValue="$( LC_ALL=C awk '
+			$0 == "---" { dashes++ ; if ( dashes == 2 ) { exit } ; next }
+			dashes == 1 && index( $0, "select: " ) == 1 { print substr( $0, 9 ) ; exit }
+		' "$1" 2> /dev/null )"
+	fi
+	if [ -n "$formValue" ] ; then printf '%s\n' "$formValue" ; return 0 ; fi
+	[ -s "${1%.md}.options" ] || return 0
+	printf 'one\n'
+}

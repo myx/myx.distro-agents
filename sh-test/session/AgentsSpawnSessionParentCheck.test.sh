@@ -19,7 +19,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigHere/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+rigInclude="$rigHere/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no spawn sandbox include at $rigInclude" >&2 ; exit 1 ; }
 
 rigPasses=0
@@ -122,7 +122,7 @@ rigAssert "the route follows the parent's own address to its caller" \
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SPAWN SESSION PARENT CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2
-	echo "  fix:  the parent's watch and its close, in AgentsTools.SpawnSandbox.include" >&2
+	echo "  fix:  the parent's watch and its close, in AgentsTools.SpawnSandbox.decl.include" >&2
 	exit 1
 fi
 printf 'SPAWN_SESSION_PARENT: OK (%d assertions, offline)\n' "$rigPasses"

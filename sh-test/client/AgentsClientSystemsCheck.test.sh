@@ -6,8 +6,8 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigSideInclude="$rigHere/comms/AgentsTools.CommsSide.include"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
+rigSideInclude="$rigHere/comms/AgentsTools.CommsSide.decl.include"
+rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.exec.include"
 rigManual="$rigHere/help/Help.DistroAgentsTools.help.md"
 
 rigRefuse(){
@@ -103,7 +103,7 @@ rigWorld(){ ## -- a fresh machine
 	: | rigScopeOf ws-here keeper-none
 	rigSystems TEAMTHERE team.THERE.invalid | rigScopeOf ws-there magic-team
 	rigSystemsClient NRTTHERE nrt.THERE.invalid | rigScopeOf ws-there client-nrt
-	## the client's own contacts: a mail into the other organisation passes the outbound contact gate (AgentsToolsContactAssertKnown) only for a recipient that is a coordinate of a contact it holds
+	## the client's own contacts: a mail into the other organisation passes the outbound contact gate (AgentsToolsInternContact) only for a recipient that is a coordinate of a contact it holds
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 	rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" client-nrt rig-nrt-person UNRTPERSON person@nrt.invalid
 	rigClean
@@ -285,13 +285,13 @@ done
 
 echo "-- 9. static: the side is said in one place for every system, and the settings are read by it --"
 rigAssert "the questions every reader of a member's own settings asks are defined once, in the include of the side" "$( grep -c -E '^AgentsToolsComms(OwnSettingsApply|ClientSide|OwnSideLine|OwnSideCheck)\(\)\{' "$rigSideInclude" || : ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -E '^AgentsToolsComms(OwnSettingsApply|ClientSide|OwnSideLine|OwnSideCheck)\(\)\{' || : )" "4 4"
-rigAssert "the Slack include asks the same two questions directly: no name of its own hands on to them" "$( grep -c -E -e '^AgentsToolsSlack(OwnSettingsApply|ClientSide)[(][)]' "$rigHere/slack/AgentsTools.CommsSlack.include" || : )" "0"
+rigAssert "the Slack include asks the same two questions directly: no name of its own hands on to them" "$( grep -c -E -e '^AgentsToolsSlack(OwnSettingsApply|ClientSide)[(][)]' "$rigHere/slack/AgentsTools.CommsSlack.decl.include" || : )" "0"
 rigAssert "a --member- operation of each of the five systems says our own side itself, once, whatever it was called under" "$( for rigFamily in Email Trello Google Jira Confluence ; do grep -c -F -e 'local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""' "$rigHere"/*/AgentsTools.MemberComms$rigFamily.include || : ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 1 1 "
 rigAssert "every file of the package that reads a member's own mail, Trello or Google secret by the member's name asks the side, or says it itself for a client" "$( for rigFile in "$rigHere"/*/*.include ; do LC_ALL=C grep -q -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select (EMAIL_APP_PASSWORD|TRELLO_TOKEN|GOOGLE_REFRESH_TOKEN)' "$rigFile" || continue ; grep -q -E -e 'AgentsToolsComms(OwnSideCheck|OwnSettingsApply)|:client-\*\) local -x MDAT_COMMS_SIDE=client' "$rigFile" || printf '%s ' "${rigFile##*/}" ; done )" ""
 rigAssert "control: the same search does find files that read them" "$( for rigFile in "$rigHere"/*/*.include ; do LC_ALL=C grep -q -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select (EMAIL_APP_PASSWORD|TRELLO_TOKEN|GOOGLE_REFRESH_TOKEN)' "$rigFile" && printf 'x' ; done | LC_ALL=C awk '{ print ( length( $0 ) >= 4 ) ? "found" : "blind" ; }' )" found
-rigAssert "the one reader of a member's Jira and Confluence settings asks it before it reads them" "$( awk '/AgentsToolsCommsOwnSettingsApply "\$actingMember"/ && ! askedAt { askedAt = NR ; } /--select "\$\{keyPrefix\}_SITE"/ && ! readAt { readAt = NR ; } END { print ( askedAt && readAt && askedAt < readAt ) ? "asked-first" : "not" ; }' "$rigHere/atlassian/AgentsTools.AtlassianRequest.include" )" asked-first
-rigAssert "a client's own document stays where its own settings name it: the publish says the client side itself, once" "$( grep -c -F -e 'client-*) local -x MDAT_COMMS_SIDE=client ;;' "$rigHere/common/AgentsTools.InternArtifact.include" || : )" 1
-rigAssert "a coordinator comms operation says our own side itself, once, whoever the member it is given is, and none says the client side" "$( grep -c -F -e 'local -x MDAT_COMMS_SIDE=client' "$rigHere/comms/AgentsTools.CoordinatorComms.include" || : ) $( grep -c -F -e '--*) local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP="$1" ;;' "$rigHere/comms/AgentsTools.CoordinatorComms.include" || : )" "0 1"
+rigAssert "the one reader of a member's Jira and Confluence settings asks it before it reads them" "$( awk '/AgentsToolsCommsSide "\$actingMember"/ && ! askedAt { askedAt = NR ; } /--select "\$\{keyPrefix\}_SITE"/ && ! readAt { readAt = NR ; } END { print ( askedAt && readAt && askedAt < readAt ) ? "asked-first" : "not" ; }' "$rigHere/atlassian/AgentsTools.AtlassianRequest.decl.include" )" asked-first
+rigAssert "a client's own document stays where its own settings name it: the publish says the client side itself, once" "$( grep -c -F -e 'client-*) local -x MDAT_COMMS_SIDE=client ;;' "$rigHere/common/AgentsTools.InternArtifact.decl.include" || : )" 1
+rigAssert "a coordinator comms operation says our own side itself, once, whoever the member it is given is, and none says the client side" "$( grep -c -F -e 'local -x MDAT_COMMS_SIDE=client' "$rigHere/comms/AgentsTools.CoordinatorComms.exec.include" || : ) $( grep -c -F -e '--*) local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP="$1" ;;' "$rigHere/comms/AgentsTools.CoordinatorComms.exec.include" || : )" "0 1"
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CLIENT SYSTEMS CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

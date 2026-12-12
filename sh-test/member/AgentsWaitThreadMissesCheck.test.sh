@@ -133,7 +133,7 @@ echo "-- 4. a top-level message of the owner is the reply of the latest post abo
 : > "$rigScenario/is-im"
 rigSessionDir="$rigWs/.local/agents/sessions/rig-miss-posts"
 mkdir -p "$rigSessionDir"
-## THE POSTS ARE RECENT ON PURPOSE: a post quiet for long enough is looked at only every 100 seconds (AgentsWaitRepliesLook), so a fixed ts from years back is never looked at in time and the case would prove nothing.
+## THE POSTS ARE RECENT ON PURPOSE: a post quiet for long enough is looked at only every 100 seconds (AgentsToolsMemberWaitRepliesLook), so a fixed ts from years back is never looked at in time and the case would prove nothing.
 rigPostNow="$( date +%s )"
 rigPostOne="$(( rigPostNow - 60 )).000101" rigPostTwo="$(( rigPostNow - 40 )).000101" rigPostThree="$(( rigPostNow - 20 )).000101"
 rigMsgOne="$(( rigPostNow - 55 )).000101" rigMsgTwo="$(( rigPostNow - 35 )).000101" rigMsgThree="$(( rigPostNow - 15 )).000101"
@@ -283,7 +283,7 @@ rigOwnId="rig-own-id"
 mkdir -p "$rigWs/.local/agents/sessions/$rigOwnId"
 rigOwnLine(){ ## the send's report file -- the line the run's own post record gets from it
 	rm -f "$rigWs/.local/agents/sessions/$rigOwnId/last-own-post"
-	( cd "$rigWs" && env MMDAPP="$rigWs" harnessSessionId="$rigOwnId" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include" && AgentsHarnessOwnPostRecord "$1"' _ "$1" ) > /dev/null 2>&1
+	( cd "$rigWs" && env MMDAPP="$rigWs" harnessSessionId="$rigOwnId" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.decl.include" && AgentsHarnessOwnPostRecord "$1"' _ "$1" ) > /dev/null 2>&1
 	LC_ALL=C sed -n 1p "$rigWs/.local/agents/sessions/$rigOwnId/last-own-post" 2> /dev/null
 }
 printf 'SENT_MESSAGE_CHANNEL=DRIG00001\nSENT_MESSAGE_TS=1700000009.000101\nSENT_MESSAGE_THREAD_TS=1700000009.000101\nSENT_MESSAGE_ADDRESSEES=URIGOWNER\nSENT_MESSAGE_IDENTITY=user\n' > "$rigScenario/send.out"

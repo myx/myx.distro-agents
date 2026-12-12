@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the board tree a sweep scans being NAMED, and being the tree its
 ## rounds write (S16 stage 1, item 3). The scan is run in THE SWEEP'S OWN SHAPE -- the call
-## `AgentsToolsBoardRoundSections` makes (AgentsTools.BoardRoundScan.include), which engages
+## `AgentsToolsBoardRoundScan` makes (AgentsTools.BoardRoundScan.decl.include), which engages
 ## no comms or inbox section and declines the board section itself. A heading that a section's
 ## metadata is gated behind therefore has no heading at all, and this check is the one that
 ## says so: the item blocks print there whatever the guard, so the scope line must print too.

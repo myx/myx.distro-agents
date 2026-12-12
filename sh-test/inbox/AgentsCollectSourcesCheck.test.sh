@@ -73,8 +73,8 @@ rigKey(){ ## state name (<kind>.<member>), key -- the value of a key of a source
 }
 
 echo "-- the one TTL table --"
-rigAssert "mail 180, trello 120, tagged 15, scan 300, chat 15" "$( bash -c '. "$1"/sh-lib/*/AgentsTools.SourceTtl.include && for s in mail:rig-member trello:rig-member tagged:x scan:work-duty chat:s ; do printf "%s=%s " "${s%%:*}" "$( AgentsToolsSourceTtlOf "$s" )" ; done' rig "$MDLT_ORIGIN/myx/myx.distro-agents" )" "mail=180 trello=120 tagged=15 scan=300 chat=15 "
-rigAssert "Wait's table is that table" "$( grep -c -F "scan:*) printf '300" "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWaitCore.include ):$( grep -c -F 'AgentsToolsSourceTtlOf "$1"' "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWaitCore.include )" "0:1"
+rigAssert "mail 180, trello 120, tagged 15, scan 300, chat 15" "$( bash -c '. "$1"/sh-lib/*/AgentsTools.SourceTtl.decl.include && for s in mail:rig-member trello:rig-member tagged:x scan:work-duty chat:s ; do printf "%s=%s " "${s%%:*}" "$( AgentsToolsSourceTtlOf "$s" )" ; done' rig "$MDLT_ORIGIN/myx/myx.distro-agents" )" "mail=180 trello=120 tagged=15 scan=300 chat=15 "
+rigAssert "Wait's table is that table" "$( grep -c -F "scan:*) printf '300" "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWaitCore.decl.include ):$( grep -c -F 'AgentsToolsSourceTtlOf "$1"' "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.MemberWaitCore.decl.include )" "0:1"
 
 echo "-- a mailbox --"
 rigMailbox "201 unseen" "202 unseen" "203 seen"

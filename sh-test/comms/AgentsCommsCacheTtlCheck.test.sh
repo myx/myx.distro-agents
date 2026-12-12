@@ -3,20 +3,20 @@
 ##
 ## Behavioural check on the one source-TTL table the Wait and the collection both read (sketch "RE: comms cache",
 ## its TTL bullets, and "Comms/Cache/Wait summary": the back-off lives in the Wait, and each source is read at its
-## own default TTL). The table is `AgentsTools.SourceTtl.include`, read through `AgentsToolsSourceTtlInto`. Held:
+## own default TTL). The table is `AgentsTools.SourceTtl.decl.include`, read through `AgentsToolsSourceTtl`. Held:
 ##   1. every source kind the sketch times has a TTL, and it is a whole number of seconds above nought
 ##   2. the session thread's TTL is no larger than any other timed kind's -- it is the shortest of the defaults
 ##   3. the email account's TTL is at least the sketch's three minutes, and longer than the thread's
 ##   4. a kind the table does not time reads as nought, so the Wait never skips it
 ##   5. the age a source reads as long expired is twenty of its TTLs, and nought where it has no TTL
-##   6. the Wait reads the table through `AgentsToolsSourceTtlInto`, so one read of a source gives one answer on both paths
+##   6. the Wait reads the table through `AgentsToolsSourceTtl`, so one read of a source gives one answer on both paths
 ## Offline: no workspace, no network, nothing of the team's read.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigTtlInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.include"
+rigTtlInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.decl.include"
 [ -f "$rigTtlInclude" ] || { echo "⛔ ERROR: the source-TTL table is not at the origin this workspace resolves: $rigTtlInclude" >&2 ; exit 1 ; }
-rigWaitInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
+rigWaitInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 [ -f "$rigWaitInclude" ] || { echo "⛔ ERROR: the Wait's own include is not at the origin: $rigWaitInclude" >&2 ; exit 1 ; }
 
 rigPassCount=0
@@ -69,7 +69,7 @@ rigAssert "an untimed kind is never long expired" "$( rigTtl AgentsToolsSourceSt
 
 echo "-- 6. the Wait reads the table through one function, so both paths answer the same --"
 rigAssert "the Wait's own lookup answers with the table's value" \
-	"$( bash -c '. "$1" ; . "$2" ; AgentsToolsSourceTtlInto ttlGot "$3" ; printf "%s\n" "$ttlGot"' _ "$rigTtlInclude" "$rigWaitInclude" slack:rig-channel 2> /dev/null )" \
+	"$( bash -c '. "$1" ; . "$2" ; AgentsToolsSourceTtl ttlGot "$3" ; printf "%s\n" "$ttlGot"' _ "$rigTtlInclude" "$rigWaitInclude" slack:rig-channel 2> /dev/null )" \
 	"$( rigTtl AgentsToolsSourceTtlOf slack:rig-channel )"
 
 if [ "$rigFailCount" -ne 0 ] ; then

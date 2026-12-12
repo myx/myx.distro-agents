@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.CoordinatorComms.exec.include -- coordinator comms dispatcher.
+## Dispatches the coordinator's own comms operations into the include that
+## holds each arm, and reports an invalid option otherwise. The Slack helpers
+## this file once also defined now live in
+## AgentsTools.CoordinatorCommsSlack.decl.include, loaded by the two Slack arms
+## below. Runs nothing at load: the `case "$1"` only.
+##
+## The operations of this file are our own organisation's side, whoever the member it is given
+## is (MDAT_COMMS_SIDE, AgentsTools.CommsSide.decl.include): the coordinator acting for that member
+## inside our team. Its own name goes with the side (MDAT_COMMS_OP), so where our side holds
+## nothing of a system for a client-* member, the line that says so names the coordinator's own
+## way to the other organisation, --client-operation-run (AgentsToolsCommsOwnSideLine).
+case "$1" in
+	--intern-op-*) ;;
+	--*) local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP="$1" ;;
+esac
+
+case "$1" in
+
+	## The coordinator acting for another member inside our own team, on our own organisation's side. The operations it shares with the members
+	## (reading and sending Slack, mail, the Jira and Confluence reads) are the member form's, in the members' includes. A client-* member's sources in its
+	## other organisation are not reached here: they are its --client-* operations, which the coordinator runs with --client-operation-run. The Trello comment
+	## has no member form: its one implementation is --intern-op-comms-trello-post-comment (AgentsTools.MemberCommsTrello.decl.include).
+	--trello-post-comment)
+		## The arm reaches the implementation in the include that holds it, never through the
+		## dispatcher: DistroAgentsTools is a function of the tool file and no command.
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/trello/AgentsTools.MemberCommsTrello.decl.include" "--intern-op-comms-${1#--}" "${@:2}"
+		return $?
+	;;
+
+	## The coordinator's stubs over two Slack helpers the tooling also calls for other members.
+	--slack-resolve-ids)
+		type AgentsToolsCoordinatorCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.decl.include"
+		AgentsToolsCommsSlackResolveIds "${@:2}"
+		return $?
+	;;
+	--slack-conversations-roster)
+		type AgentsToolsCoordinatorCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.decl.include"
+		AgentsToolsCommsSlackConversationsRoster "${@:2}"
+		return $?
+	;;
+
+	--jira-issue-search|--jira-comment-read|--jira-issue-create|--jira-issue-update|--jira-issue-transition|--jira-comment-add|--jira-issue-link-page|--jira-issue-delete|--jira-project-delete|--confluence-page-search|--confluence-comment-read|--confluence-page-create|--confluence-space-create|--confluence-page-update|--confluence-page-move|--confluence-comment-add|--confluence-comment-resolve|--confluence-page-delete)
+		local fwdOp="${1#--}" fwdSecondFlag="" fwdSecondLabel="" fwdRestKind="" fwdStubValues="" fwdStubNoValues="" fwdMemberTail=""
+		shift
+		case "$fwdOp" in
+			jira-issue-search) fwdSecondFlag=--jql ; fwdSecondLabel='<jql>' ; fwdRestKind=limit ; fwdMemberTail=' -- the client-facing search is --client-comms-jira-issue-search' ;;
+			jira-comment-read) fwdSecondFlag=--issue-key ; fwdSecondLabel='<issue-key>' ; fwdRestKind=commentRead ; fwdMemberTail=' -- the client-facing read is --client-comms-jira-comment-read' ;;
+			jira-issue-create) fwdRestKind=stub ; fwdStubValues='--project --issuetype --summary --description-adf --description-adf-from-file --fields-json --assignee' ; fwdStubNoValues='--description-adf-from-stdin' ; fwdMemberTail=' -- the client-facing write is --client-comms-jira-issue-create' ;;
+			jira-issue-update) fwdSecondFlag=--issue-key ; fwdSecondLabel='<issue-key>' ; fwdRestKind=stub ; fwdStubValues='--fields-json --update-json --assignee --project' ; fwdStubNoValues='--notify-users' ; fwdMemberTail=' -- the client-facing write is --client-comms-jira-issue-update' ;;
+			jira-issue-transition) fwdSecondFlag=--issue-key ; fwdSecondLabel='<issue-key>' ; fwdRestKind=stub ; fwdStubValues='--to-status --fields-json --comment-adf --comment-adf-from-file' ; fwdStubNoValues='--comment-adf-from-stdin' ; fwdMemberTail=' -- the client-facing write is --client-comms-jira-issue-transition' ;;
+			jira-comment-add) fwdSecondFlag=--issue-key ; fwdSecondLabel='<issue-key>' ; fwdRestKind=stub ; fwdStubValues='--body-adf --body-adf-from-file' ; fwdStubNoValues='--body-adf-from-stdin' ; fwdMemberTail=' -- the client-facing write is --client-comms-jira-comment-add' ;;
+			jira-issue-link-page) fwdSecondFlag=--issue-key ; fwdSecondLabel='<issue-key>' ; fwdRestKind=stub ; fwdStubValues='--url --title' ;;
+			jira-issue-delete) fwdSecondFlag=--issue-key ; fwdSecondLabel='<issue-key>' ; fwdRestKind=none ; fwdMemberTail=' -- the client-facing write is --client-comms-jira-issue-delete' ;;
+			jira-project-delete) fwdSecondFlag=--project-key ; fwdSecondLabel='<project-key>' ; fwdRestKind=none ; fwdMemberTail=" -- a project is the site's own top-level container, so only the coordinator deletes one" ;;
+			confluence-page-search) fwdSecondFlag=--cql ; fwdSecondLabel='<cql>' ; fwdRestKind=limit ; fwdMemberTail=' -- the client-facing search is --client-comms-confluence-page-search' ;;
+			confluence-comment-read) fwdSecondFlag=--page-id ; fwdSecondLabel='<page-id>' ; fwdRestKind=commentReadConf ; fwdMemberTail=' -- the client-facing read is --client-comms-confluence-comment-read' ;;
+			confluence-page-create) fwdRestKind=stub ; fwdStubValues='--space --space-id --title --parent-id --body-storage --body-storage-from-file' ; fwdStubNoValues='--body-storage-from-stdin' ; fwdMemberTail=' -- the client-facing write is --client-comms-confluence-page-create' ;;
+			confluence-space-create) fwdRestKind=stub ; fwdStubValues='--key --name --description' ; fwdMemberTail=" -- a space is the site's own top-level container, so only the coordinator creates one" ;;
+			confluence-page-update) fwdSecondFlag=--page-id ; fwdSecondLabel='<page-id>' ; fwdRestKind=stub ; fwdStubValues='--version --if-version --title --status --space-id --body-storage --body-storage-from-file' ; fwdStubNoValues='--body-storage-from-stdin' ; fwdMemberTail=' -- the client-facing write is --client-comms-confluence-page-update' ;;
+			confluence-page-move) fwdSecondFlag=--page-id ; fwdSecondLabel='<page-id>' ; fwdRestKind=stub ; fwdStubValues='--parent-id' ; fwdMemberTail=' -- a page move has no client-facing twin' ;;
+			confluence-comment-add) fwdSecondFlag=--page-id ; fwdSecondLabel='<page-id>' ; fwdRestKind=stub ; fwdStubValues='--body-storage --body-storage-from-file --parent-comment-id' ; fwdStubNoValues='--body-storage-from-stdin' ; fwdMemberTail=' -- the client-facing write is --client-comms-confluence-comment-add' ;;
+			confluence-comment-resolve) fwdSecondFlag=--page-id ; fwdSecondLabel='<page-id>' ; fwdRestKind=pageComment ; fwdMemberTail=' -- a comment resolve has no client-facing twin' ;;
+			confluence-page-delete) fwdSecondFlag=--page-id ; fwdSecondLabel='<page-id>' ; fwdRestKind=none ; fwdMemberTail=' -- the client-facing write is --client-comms-confluence-page-delete' ;;
+		esac
+		local actingMember="${1:-}"
+		shift || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: <team-member> missing" >&2 ; set +e ; return 1 ; }
+		[ -n "$actingMember" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: <team-member> missing" >&2 ; set +e ; return 1 ; }
+		if [ -n "$fwdSecondFlag" ] ; then
+			local fwdSecondValue="${1:-}"
+			shift || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: $fwdSecondLabel missing" >&2 ; set +e ; return 1 ; }
+			if [ "$fwdRestKind" = stub ] ; then
+				case "$fwdSecondValue" in ''|-*) printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: $fwdSecondLabel missing" >&2 ; set +e ; return 1 ;; esac
+			else
+				[ -n "$fwdSecondValue" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: $fwdSecondLabel missing" >&2 ; set +e ; return 1 ; }
+			fi
+		fi
+		if [ "$fwdRestKind" = stub ] ; then
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			AgentsToolsBareName "$actingMember" "<team-member>" "$fwdOp" || { set +e ; return 1 ; }
+			## THE DOCUMENTS ARE THE LIBRARIAN'S (the owner's ruling): the four page writes run as magic-coordinator or
+			## magic-librarian. EVERY member actualises the Jira state of its own item (the epic's floor, 2026-11-25), held
+			## by the acting-member check. A delete stays the coordinator's alone.
+			local fwdRuns="magic-coordinator" fwdActingWrites=""
+			case "$fwdOp" in
+				confluence-page-create|confluence-page-update|confluence-page-move|confluence-comment-add) fwdRuns="$fwdRuns magic-librarian" ;;
+				jira-issue-create|jira-issue-update|jira-issue-transition|jira-comment-add|jira-issue-link-page) fwdActingWrites="yes" ;;
+			esac
+			if [ -n "$fwdActingWrites" ] ; then
+				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+				AgentsToolsActingMemberCheck "$actingMember" "$fwdOp" || { set +e ; return 1 ; }
+			else
+				case " $fwdRuns " in
+					*" $actingMember "*) ;;
+					*)
+						printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: runs only as ${fwdRuns// / or }, and this call acts as $actingMember${fwdMemberTail}" >&2
+						set +e ; return 1
+					;;
+				esac
+			fi
+			local fwdStubArg fwdStubTakesValue=""
+			for fwdStubArg in "$@" ; do
+				if [ -n "$fwdStubTakesValue" ] ; then
+					fwdStubTakesValue=""
+					continue
+				fi
+				case " $fwdStubValues " in
+					*" $fwdStubArg "*)
+						fwdStubTakesValue=yes
+						continue
+					;;
+				esac
+				case " $fwdStubNoValues " in
+					*" $fwdStubArg "*) continue ;;
+				esac
+				printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: unexpected: $fwdStubArg" >&2
+				set +e ; return 1
+			done
+		else
+			case "$fwdRestKind" in
+				limit)
+					case "$#:${1:-}" in
+						0:|2:--limit) ;;
+						*) printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: not accepted: $actingMember $fwdSecondValue $*" >&2 ; set +e ; return 1 ;;
+					esac
+				;;
+				commentRead)
+					case "$#:${1:-}:${3:-}" in
+						0::|2:--format:|2:--start-at:|4:--format:--start-at|4:--start-at:--format) ;;
+						*) printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: not accepted: $actingMember $fwdSecondValue $*" >&2 ; set +e ; return 1 ;;
+					esac
+				;;
+				commentReadConf)
+					## --inline takes no value and --since takes one; a value left over, or a word that is
+					## neither, is refused here rather than reaching the operation as a stray argument.
+					local fwdArg fwdTakesValue=""
+					for fwdArg in "$@" ; do
+						if [ -n "$fwdTakesValue" ] ; then
+							fwdTakesValue=""
+							[ -n "$fwdArg" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: --since value missing" >&2 ; set +e ; return 1 ; }
+							continue
+						fi
+						case "$fwdArg" in
+							--inline) ;;
+							--since) fwdTakesValue=yes ;;
+							*) printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: not accepted: $actingMember $fwdSecondValue $fwdArg -- it takes --inline and --since <iso-utc-date>" >&2 ; set +e ; return 1 ;;
+						esac
+					done
+					[ -z "$fwdTakesValue" ] || { printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: --since value missing" >&2 ; set +e ; return 1 ; }
+				;;
+				none)
+					case "$#:${1:-}" in
+						0:) ;;
+						*) printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: not accepted: $actingMember $fwdSecondValue $*" >&2 ; set +e ; return 1 ;;
+					esac
+				;;
+				pageComment)
+					## The second value is the comment's own id, a bare word, so this arm takes exactly one
+					## of them and no flag: a flag here would reach the operation as a stray argument.
+					case "$#:${1:-}" in
+						1:?*) ;;
+						1:) printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: <comment-id> missing" >&2 ; set +e ; return 1 ;;
+						*) printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: not accepted: $actingMember $fwdSecondValue $*" >&2 ; set +e ; return 1 ;;
+					esac
+				;;
+			esac
+			AgentsToolsBareName "$actingMember" "<team-member>" "$fwdOp" || { set +e ; return 1 ; }
+			## Every member reads as itself; a delete stays the coordinator's. The comment resolve is the
+			## librarian's beside the four page writes, because the routine closes a comment it filed.
+			case "$fwdOp:$actingMember" in
+				jira-issue-search:*|jira-comment-read:*|confluence-page-search:*|confluence-comment-read:*)
+					type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+					AgentsToolsActingMemberCheck "$actingMember" "$fwdOp" || { set +e ; return 1 ; }
+				;;
+				confluence-comment-resolve:magic-librarian) ;;
+				*:magic-coordinator) ;;
+				*)
+					printf '%s\n' "⛔ ERROR: $MDSC_CMD --$fwdOp: runs only as magic-coordinator, and $actingMember is not it${fwdMemberTail}" >&2
+					set +e ; return 1
+				;;
+			esac
+		fi
+		local fwdInternArgs=( "--intern-op-atlassian-$fwdOp" --member "$actingMember" --context "$fwdOp" )
+		if [ -n "$fwdSecondFlag" ] ; then fwdInternArgs+=( "$fwdSecondFlag" "$fwdSecondValue" ) ; fi
+		## The comment resolve names its second value bare, and the internal operation takes it as a
+		## flag of its own: the one place the public form and the internal form differ in shape.
+		if [ "$fwdRestKind" = pageComment ] ; then fwdInternArgs+=( --comment-id "$1" )
+		elif [ "$fwdRestKind" != none ] ; then fwdInternArgs+=( "$@" ) ; fi
+		local fwdOpRc=0
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpAtlassianCall.exec.include" "${fwdInternArgs[@]}" || fwdOpRc=$?
+		if [ "$fwdOpRc" -ne 0 ] ; then set +e ; return "$fwdOpRc" ; fi
+		return 0
+	;;
+
+	## The retired names of its two helpers are reported, never swallowed.
+	--intern-op-comms-slack-resolve-ids|--intern-op-comms-slack-conversations-roster)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

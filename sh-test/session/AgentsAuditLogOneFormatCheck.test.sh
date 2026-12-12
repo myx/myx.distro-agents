@@ -9,8 +9,8 @@ set -u
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPkg="$rigOrigin/myx/myx.distro-agents"
 rigHere="$rigPkg/sh-lib"
-rigInclude="$rigHere/session/AgentsTools.SessionTranscript.include"
-rigContextInclude="$rigHere/harness/AgentsHarnessContext.include"
+rigInclude="$rigHere/session/AgentsTools.SessionTranscript.decl.include"
+rigContextInclude="$rigHere/harness/AgentsHarnessContext.decl.include"
 rigFormatAwk="$rigHere/transcript/AgentsSessionTranscriptFormat.awk"
 rigStreamAwk="$rigHere/harness/AgentsClaudeStreamJsonTranscript.awk"
 rigStreamFormatAwk="$rigHere/harness/AgentsClaudeStreamJsonFormat.awk"
@@ -53,10 +53,10 @@ harnessAgent="rig-member" ; harnessToolsJson='[]' ; harnessMcpToolsJson=''
 harnessRound=1
 set +u
 . "$rigInclude"
-. "$rigHere/session/AgentsTools.SessionTranscriptLife.include" ; . "$rigHere/session/AgentsTools.SessionTranscriptLoop.include"
+. "$rigHere/session/AgentsTools.SessionTranscriptLife.decl.include" ; . "$rigHere/session/AgentsTools.SessionTranscriptLoop.decl.include"
 . "$rigContextInclude"
 ## The event-track helper's own chain reaches the tooling's dispatch file, which reads a positional parameter; loaded here, at the top level and once, so the context init finds it already there.
-. "$rigHere/event-track/AgentsTools.EventTrackThread.include"
+. "$rigHere/event-track/AgentsTools.EventTrackThread.decl.include"
 set -u
 rigHas(){ ## file, fixed text -- 1 when some line holds it
 	grep -c -F -- "$2" "$1" 2> /dev/null | awk '{ print ( $1 > 0 ) ? 1 : 0 ; }'
@@ -64,14 +64,14 @@ rigHas(){ ## file, fixed text -- 1 when some line holds it
 
 echo "-- 1. a round's ROUND line is in the audit file as soon as the round is synced --"
 rigKeptSid="dddd1111-0000-4000-8000-000000000001"
-AgentsTranscriptStart "$rigKeptSid" "$rigStore" "audit/2026-11/session-kept.log" rig-member
+AgentsToolsSessionTranscriptLifeStart "$rigKeptSid" "$rigStore" "audit/2026-11/session-kept.log" rig-member
 rigKeptLog="$rigStore/audit/2026-11/session-kept.log"
 export MDAT_SPAWN_SESSION_ID="$rigKeptSid"
 AgentsHarnessContextInit
 rigAssert "control: the run keeps its context, so its lines are the rendered ones" "${agentsTranscriptFromLog:-none}" 1
 harnessMessages=( '{"role":"system","content":"RIG-SYSTEM"}' '{"role":"user","content":"RIG-TASK"}' )
 AgentsHarnessContextBegin 0
-AgentsTranscriptHarnessStart
+AgentsToolsSessionTranscriptLoop
 rigAssert "control: the run's audit file exists and holds its START line" "$( rigHas "$rigKeptLog" ' START session=' )" 1
 printf '1234 300 0 7\n' > "$rigScratch/stream.usage.detail"
 printf 'Reading the rig file.\n' > "$rigScratch/stream.content"
@@ -80,7 +80,7 @@ AgentsHarnessContextSync assistant "$( AgentsHarnessContextAssistantMeta )"
 rigAssert "1. the ROUND line is in the audit file after the round's record is synced" "$( rigHas "$rigKeptLog" ' ROUND n=1 ' )" 1
 
 echo "-- 2. a tool result's TOOL line is in the audit file as soon as the tool record is synced --"
-AgentsTranscriptToolStart 'mcp__myx_distro__Grep'
+AgentsToolsSessionTranscriptToolStart 'mcp__myx_distro__Grep'
 harnessMessages+=( '{"role":"tool","tool_call_id":"rig-call-1","content":"a\nb"}' )
 AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'mcp__myx_distro__Grep' 'rig-call-1' $'a\nb' '' )"
 rigAssert "2. the TOOL line is in the audit file after the tool record is synced" "$( rigHas "$rigKeptLog" ' TOOL ' )" 1
@@ -92,7 +92,7 @@ rigAssert "3. the kept-context writer wrote its TOOL line (the line this case re
 rigAssert "3. and it names Grep, not mcp__myx_distro__Grep" "$( rigPrefixed "$rigKeptLog" )" 0
 ## The same call, written by the native stream writer, from the stream-json shape a claude run gives.
 rigNativeSid="nnnn2222-0000-4000-8000-000000000002"
-AgentsTranscriptStart "$rigNativeSid" "$rigStore" "audit/2026-11/session-native.log" rig-member
+AgentsToolsSessionTranscriptLifeStart "$rigNativeSid" "$rigStore" "audit/2026-11/session-native.log" rig-member
 rigNativeT="$rigStore/audit/2026-11/session-native.log"
 {
 	printf '%s\n' '{"type":"system","subtype":"init","cwd":"/x","session_id":"cli-1","tools":["Grep"],"model":"rig-native-model"}'
@@ -128,23 +128,23 @@ rigAssert "5. the two TOOL lines hold the same outcome, size and line count" \
 echo "-- 6. append order holds, and no line is written twice --"
 ## The review is recorded while the round is open, as the handback's own handling records it, and the call's tool record is synced after it: the audit file must then hold REVIEW before TOOL, each once, and a second sync and a second milestone add nothing.
 rigOrderSid="eeee5555-0000-4000-8000-000000000005"
-AgentsTranscriptStart "$rigOrderSid" "$rigStore" "audit/2026-11/session-order.log" rig-member
+AgentsToolsSessionTranscriptLifeStart "$rigOrderSid" "$rigStore" "audit/2026-11/session-order.log" rig-member
 rigOrderT="$rigStore/audit/2026-11/session-order.log"
 export MDAT_SPAWN_SESSION_ID="$rigOrderSid"
 AgentsHarnessContextInit
 harnessMessages=( '{"role":"system","content":"RIG-ORDER-SYSTEM"}' '{"role":"user","content":"RIG-ORDER-TASK"}' )
 AgentsHarnessContextBegin 0
-AgentsTranscriptHarnessStart
+AgentsToolsSessionTranscriptLoop
 printf '10 0 0 3\n' > "$rigScratch/stream.usage.detail"
 printf 'RIG-ORDER-TEXT\n' > "$rigScratch/stream.content"
 harnessMessages+=( '{"role":"assistant","content":"RIG-ORDER-TEXT"}' )
 AgentsHarnessContextSync assistant "$( AgentsHarnessContextAssistantMeta )"
-AgentsTranscriptEvent "$rigOrderSid" REVIEW "" 0 item note-rig-order.md kind review by rig-member text "the handback's own review"
-AgentsTranscriptToolStart 'SubagentHandback'
+AgentsToolsSessionTranscriptEvent "$rigOrderSid" REVIEW "" 0 item note-rig-order.md kind review by rig-member text "the handback's own review"
+AgentsToolsSessionTranscriptToolStart 'SubagentHandback'
 harnessMessages+=( '{"role":"tool","tool_call_id":"rig-order-call","content":"rig handed back"}' )
 AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'SubagentHandback' 'rig-order-call' 'rig handed back' '' )"
 AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'SubagentHandback' 'rig-order-call' 'rig handed back' '' )"
-AgentsTranscriptMilestone "$rigOrderSid" "rig order, nothing new"
+AgentsToolsSessionTranscriptMilestone "$rigOrderSid" "rig order, nothing new"
 rigOrderOf(){ ## file, kind word -- the line number of that kind's first line, 0 for none
 	awk -v kindWord="$2" 'index( $0, " " kindWord " " ) > 0 { print NR ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print 0 ; } ; }' "$1" 2> /dev/null || printf '0'
 }
@@ -181,7 +181,7 @@ echo "-- 7. a run spawned from inside another writes its own model; a harness ne
 ## The spawned run inherits its spawner's harness pid, live, under the spawner's session key.
 sleep 300 & rigLivePid=$!
 rigSpawnedSid="ffff6666-0000-4000-8000-000000000006"
-AgentsTranscriptStart "$rigSpawnedSid" "$rigStore" "audit/2026-11/session-spawned.log" rig-member
+AgentsToolsSessionTranscriptLifeStart "$rigSpawnedSid" "$rigStore" "audit/2026-11/session-spawned.log" rig-member
 rigModelOf(){ ## session
 	local modelName="none"
 	{ IFS= read -r modelName ; } 2> /dev/null < "$MMDAPP/.local/agents/sessions/$1/model" || :
@@ -189,12 +189,12 @@ rigModelOf(){ ## session
 }
 harnessSessionId="$rigSpawnedSid" ; harnessModel="rig-spawned-model"
 export MDAT_SPAWN_SESSION_ID="$rigSpawnedSid" MDAT_HARNESS_RUN_PID="$rigLivePid" MDAT_HARNESS_RUN_KEY="$rigOrderSid"
-AgentsTranscriptHarnessStart
+AgentsToolsSessionTranscriptLoop
 rigAssert "7. a run spawned from inside another writes its own model" "$( rigModelOf "$rigSpawnedSid" )" rig-spawned-model
 ## A harness started inside that run: the same session key, another live pid.
 harnessModel="rig-nested-model"
 export MDAT_HARNESS_RUN_PID="$rigLivePid" MDAT_HARNESS_RUN_KEY="$rigSpawnedSid"
-AgentsTranscriptHarnessStart
+AgentsToolsSessionTranscriptLoop
 rigAssert "7. a harness nested in the run leaves the run's model as it was" "$( rigModelOf "$rigSpawnedSid" )" rig-spawned-model
 kill "$rigLivePid" 2> /dev/null || :
 wait "$rigLivePid" 2> /dev/null || :
@@ -212,18 +212,18 @@ printf '2026-11-03T00:00:00Z START session=x\n2026-11-03T00:00:01Z MSG-OUTX to=C
 rigAssert "8. self-test: and finds none where the word carries a tail" "$( rigKindCount "$rigMsgSample" MSG-OUT )" 0
 ## A DeepSeek run writes all three kinds from its kept context, each rendered by the context reader as the record is synced.
 rigServedSid="iiii9999-0000-4000-8000-000000000009"
-AgentsTranscriptStart "$rigServedSid" "$rigStore" "audit/2026-11/session-served.log" rig-member
+AgentsToolsSessionTranscriptLifeStart "$rigServedSid" "$rigStore" "audit/2026-11/session-served.log" rig-member
 rigServedT="$rigStore/audit/2026-11/session-served.log"
 export MDAT_SPAWN_SESSION_ID="$rigServedSid"
 AgentsHarnessContextInit
 harnessMessages=( '{"role":"system","content":"RIG-SERVED-SYSTEM"}' '{"role":"user","content":"RIG-SERVED-TASK"}' )
 AgentsHarnessContextBegin 0
-AgentsTranscriptHarnessStart
+AgentsToolsSessionTranscriptLoop
 printf '21 0 0 6\n' > "$rigScratch/stream.usage.detail"
 printf 'RIG-SERVED-TEXT\n' > "$rigScratch/stream.content"
 harnessMessages+=( '{"role":"assistant","content":null,"tool_calls":[{"id":"rig-served-call","type":"function","function":{"name":"SendMessage","arguments":"{\"to\":\"session-current\",\"message\":\"rig served hello\"}"}}]}' )
 AgentsHarnessContextSync assistant "$( AgentsHarnessContextAssistantMeta )"
-AgentsTranscriptToolStart 'SendMessage'
+AgentsToolsSessionTranscriptToolStart 'SendMessage'
 harnessMessages+=( '{"role":"tool","tool_call_id":"rig-served-call","content":"SENT_MESSAGE_TS C1:1.2"}' )
 AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'SendMessage' 'rig-served-call' 'SENT_MESSAGE_TS C1:1.2' '' )"
 rigAssert "8. the kept-context run's log holds the TOOL line of the call it made" "$( rigKindCount "$rigServedT" TOOL )" 1
@@ -231,13 +231,13 @@ rigAssert "8. and its ROUND line, from the round it synced" "$( rigKindCount "$r
 rigAssert "8. and its MSG-OUT line, from the message the call carried" "$( rigKindCount "$rigServedT" MSG-OUT )" 1
 rigAssert "8. the MSG-OUT line carries the message itself, as quoted lines" "$( rigHas "$rigServedT" '> rig served hello' )" 1
 rigSessLog=""
-type AgentsSessionLogAppend > /dev/null 2>&1 || . "$rigHere/session/AgentsTools.SessionStore.include"
-AgentsSessionLogAppend "$rigServedSid" "rig debug line"
-AgentsSessionPartInto rigSessLog "$MMDAPP" "$rigServedSid" "session.log" || rigRefuse "the session store names no log for the rig session"
+type AgentsToolsSessionStore > /dev/null 2>&1 || . "$rigHere/session/AgentsTools.SessionStore.decl.include"
+AgentsToolsSessionStoreWriteLogAppend "$rigServedSid" "rig debug line"
+AgentsToolsSessionStoreSessionPartInto rigSessLog "$MMDAPP" "$rigServedSid" "session.log" || rigRefuse "the session store names no log for the rig session"
 rigAssert "8. the run's own session.log gains no audit line of its own, for either harness" "$( rigKindCount "$rigSessLog" TOOL )$( rigKindCount "$rigSessLog" ROUND )$( rigKindCount "$rigSessLog" MSG-OUT )" 000
 ## The same three kinds in a claude-native run's log: its stream writer writes the TOOL and ROUND lines and no MSG-OUT, and the served call of that same session writes the MSG-OUT line alone.
 rigServedNativeSid="jjjjaaaa-0000-4000-8000-00000000000a"
-AgentsTranscriptStart "$rigServedNativeSid" "$rigStore" "audit/2026-11/session-served-native.log" rig-member
+AgentsToolsSessionTranscriptLifeStart "$rigServedNativeSid" "$rigStore" "audit/2026-11/session-served-native.log" rig-member
 rigServedNativeT="$rigStore/audit/2026-11/session-served-native.log"
 {
 	printf '%s\n' '{"type":"system","subtype":"init","cwd":"/x","session_id":"cli-2","tools":["SendMessage"],"model":"rig-native-model"}'
@@ -250,8 +250,8 @@ MDAT_SPAWN_SESSION_ID="$rigServedNativeSid" LC_ALL=C awk -f "$rigProgressAwk" -f
 	< "$rigTmp/stream-served.jsonl" > /dev/null 2>&1 || rigRefuse "the native stream writer did not run for the served case"
 rigAssert "control: the native stream writer wrote its TOOL and ROUND lines" "$( rigKindCount "$rigServedNativeT" TOOL )$( rigKindCount "$rigServedNativeT" ROUND )" 11
 rigAssert "8. the native stream writer writes no MSG-OUT line of its own" "$( rigKindCount "$rigServedNativeT" MSG-OUT )" 0
-MDAT_SPAWN_SESSION_ID="$rigServedNativeSid" AgentsTranscriptToolStart 'SendMessage'
-MDAT_SPAWN_SESSION_ID="$rigServedNativeSid" AgentsTranscriptToolDone 'SendMessage' '{"to":"session-current","message":"rig native hello"}' 'SENT_MESSAGE_TS C1:1.2' mcp ok 2> /dev/null
+MDAT_SPAWN_SESSION_ID="$rigServedNativeSid" AgentsToolsSessionTranscriptToolStart 'SendMessage'
+MDAT_SPAWN_SESSION_ID="$rigServedNativeSid" AgentsToolsSessionTranscriptToolDone 'SendMessage' '{"to":"session-current","message":"rig native hello"}' 'SENT_MESSAGE_TS C1:1.2' mcp ok 2> /dev/null
 rigAssert "8. the native run's log holds its MSG-OUT line" "$( rigKindCount "$rigServedNativeT" MSG-OUT )" 1
 rigAssert "8. and its TOOL line lands once, the stream writer's own" "$( rigKindCount "$rigServedNativeT" TOOL )" 1
 rigAssert "8. the native MSG-OUT line carries the message itself, as quoted lines" "$( rigHas "$rigServedNativeT" '> rig native hello' )" 1

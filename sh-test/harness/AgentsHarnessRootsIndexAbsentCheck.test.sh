@@ -24,10 +24,10 @@ rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/agents" "$rigTmp/home" "$rigTmp/dir-root" || exit 1
 rigAbsent="$rigTmp/absent-root"
 rigRows="$( HOME="$rigTmp/home" MDAT_SKILLSET_ROOT= bash -c '
-	. "$1/sh-lib/harness/AgentsHarnessAccess.include" || exit 1
-	. "$1/sh-lib/harness/AgentsHarnessRootsIndex.include" || exit 1
-	AgentsHarnessRootsFingerprint "$2" rigPrint || exit 1
-	AgentsHarnessRootsEnc "$rigPrint" rigEnc
+	. "$1/sh-lib/harness/AgentsHarnessAccess.decl.include" || exit 1
+	. "$1/sh-lib/harness/AgentsHarnessRootsIndex.decl.include" || exit 1
+	AgentsHarnessRootsIndexFingerprint "$2" rigPrint || exit 1
+	AgentsHarnessRootsIndex "$rigPrint" rigEnc
 	printf "%s\nprint\t%s\nread\t%s\t\nread\t%s\t%s\nwref\t%s\t%s\nend\n" "$agentsRootsIndexHeader" "$rigEnc" "$3" "$4" "$4" "$4" "$4" > "$2/.local/agents/harness.roots.index" || exit 1
 	MDLT_ORIGIN=""
 	harnessAccessRoots=() ; harnessWriteAccessRoots=()

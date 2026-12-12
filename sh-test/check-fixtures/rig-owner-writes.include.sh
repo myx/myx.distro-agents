@@ -6,11 +6,11 @@
 ## hand keeps passing when the contract moves, and then proves nothing.
 ##   . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh"
 ##
-## WHAT IT DRIVES. The board, the inbox and the vault are written by AgentsToolsItemUpsert, the one call site every
-## writer of those stores uses (sh-lib/items/AgentsTools.InternOpItem.include); a board item changes state through
+## WHAT IT DRIVES. The board, the inbox and the vault are written by AgentsToolsInternOpItemUpsert, the one call site every
+## writer of those stores uses (sh-lib/items/AgentsTools.InternOpItem.exec.include); a board item changes state through
 ## --intern-op-board-upsert-move-edit. A folder is made by the concern that owns it: the board's by
-## AgentsToolsBoardReady, an inbox's by AgentsToolsInboxReady. The session and spawn stores are written by the session
-## store's own functions (sh-lib/session/AgentsTools.SessionStore.include). No store path is built here.
+## AgentsToolsBoardStates, an inbox's by AgentsToolsInboxPlaceReady. The session and spawn stores are written by the session
+## store's own functions (sh-lib/session/AgentsTools.SessionStore.decl.include). No store path is built here.
 ##
 ## WHERE IT WRITES, resolved at each call from the check's own rig variables, and overridable one by one:
 ##   rigOwnerWs        the rig workspace (MMDAPP),                 rigWs
@@ -83,24 +83,24 @@ rigOwnerWrap(){ ## snippet, what failed -- the write's status
 
 ## One call of the item writer of the board, the inbox and the vault, in the rig's own environment. The operations
 ## context is taken first, as every caller of the item writer takes it: the writer's own name checks come from there
-## (sh-lib/harness/AgentsContext.UseAgentsTools.include). It makes the folder of the item it writes and no other: a
+## (sh-lib/harness/AgentsContext.UseAgentsTools.exec.include). It makes the folder of the item it writes and no other: a
 ## check that needs every state folder of the board calls rigOwnerBoardReady, and a check that counts the board's
 ## states calls neither, so the states it does not fill stay unfilled.
 rigOwnerItemsCall(){ ## the call's words, what failed
-	rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include" || exit 1
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include" || exit 1
+	rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include" || exit 1
 '"$1" "$2"
 }
 
-## The board's folders, made ready to be written by the owner's own AgentsToolsBoardReady: a folder for each state of
+## The board's folders, made ready to be written by the owner's own AgentsToolsBoardStates: a folder for each state of
 ## the board's own list. A check that moves an item into a state it never wrote calls this first, so the move lands.
 rigOwnerBoardReady(){
-	rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || exit 1
-AgentsToolsBoardReady' "make the board ready to be written"
+	rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || exit 1
+AgentsToolsBoardStates' "make the board ready to be written"
 }
 
 rigOwnerBoardPut(){ ## state, item -- the item's content on stdin
-	rigOwnerItemsCall "AgentsToolsItemUpsert \"\$MDAT_SPAWN_AGENT\" --from-board '$1' '$2' --upsert-from-stdin --context rig" "write board/$1/$2"
+	rigOwnerItemsCall "AgentsToolsInternOpItemUpsert \"\$MDAT_SPAWN_AGENT\" --from-board '$1' '$2' --upsert-from-stdin --context rig" "write board/$1/$2"
 }
 
 rigOwnerBoardWrite(){ ## state, item, format, arguments...
@@ -131,12 +131,12 @@ rigOwnerBoardMove(){ ## from-state, to-state, item, header operation...
 }
 
 rigOwnerInboxReady(){ ## member -- that inbox's folder, made where the inbox's own place rule puts a new item
-	rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include" || exit 1
-mkdir -p "$( dirname "$( AgentsToolsInboxNotePath "'"$1"'" note-rig-placeholder.md )" )"' "make the inbox of $1 ready to be written"
+	rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include" || exit 1
+mkdir -p "$( dirname "$( AgentsToolsInboxPlaceNotePath "'"$1"'" note-rig-placeholder.md )" )"' "make the inbox of $1 ready to be written"
 }
 
 rigOwnerInboxPut(){ ## member, item -- the item's content on stdin
-	rigOwnerItemsCall "AgentsToolsItemUpsert \"\$MDAT_SPAWN_AGENT\" --from-inbox '$1' '$2' --upsert-from-stdin --context rig" "write inboxes/$1/$2"
+	rigOwnerItemsCall "AgentsToolsInternOpItemUpsert \"\$MDAT_SPAWN_AGENT\" --from-inbox '$1' '$2' --upsert-from-stdin --context rig" "write inboxes/$1/$2"
 }
 
 rigOwnerInboxWrite(){ ## member, item, format, arguments...
@@ -160,7 +160,7 @@ rigOwnerInboxPutHandled(){ ## member, item, stamp -- the item's content on stdin
 }
 
 rigOwnerVaultPut(){ ## item -- the item's content on stdin
-	rigOwnerItemsCall "AgentsToolsItemUpsert \"\$MDAT_SPAWN_AGENT\" --from-vault '$1' --upsert-from-stdin --context rig" "write vault/$1"
+	rigOwnerItemsCall "AgentsToolsInternOpItemUpsert \"\$MDAT_SPAWN_AGENT\" --from-vault '$1' --upsert-from-stdin --context rig" "write vault/$1"
 }
 
 rigOwnerVaultWrite(){ ## item, format, arguments...
@@ -171,13 +171,13 @@ rigOwnerVaultWrite(){ ## item, format, arguments...
 }
 
 ## A CACHE FOLDER'S OWN STATE LINE, by the cache's own writers: the folder from AgentsToolsCommsCacheSlackDirInto, the reader's own
-## resolution, since a direct conversation's folder carries the reading account and AgentsToolsCommsCacheDirInto names another there.
+## resolution, since a direct conversation's folder carries the reading account and AgentsToolsCommsCache names another there.
 ## The line comes from AgentsToolsCommsCacheMerge over a read holding no message. The store writes that line where it is absent
 ## only (AgentsToolsCommsCachePostStore), so a folder a check stood up itself is read as holding none, and every reader that keys
 ## on the recipe skips it. A check seeds it here before the write its reader reads. Slack only: another service resolves its own
-## folder through AgentsToolsCommsCacheDirInto, and takes a call of its own when a check needs one.
+## folder through AgentsToolsCommsCache, and takes a call of its own when a check needs one.
 rigOwnerCommsState(){ ## member, as bot (true|false), channel, thread ts (`-` for none), the recipe line
-	rigOwnerWrap ". \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include\" || exit 1
+	rigOwnerWrap ". \"\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include\" || exit 1
 seedThread='$4' ; [ \"\$seedThread\" != '-' ] || seedThread=''
 AgentsToolsCommsCacheSlackDirInto seedDir '$1' '$2' '$3' \"\$seedThread\" || exit 1
 mkdir -p \"\$seedDir\" || exit 1
@@ -191,9 +191,9 @@ AgentsToolsCommsCacheMerge \"\$seedDir\" \"\$seedRead\" \"\$seedAt\" \"\$seedAt\
 ## floor marker is the schedule's to keep; a rig that sets the flag here gets the flag, and the marker where the schedule writes one.
 rigOwnerHoldSet(){ ## on|off
 	case "$1" in
-		on) rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.include" || exit 1
+		on) rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.decl.include" || exit 1
 AgentsToolsScheduleOverride --override-flag holding > /dev/null' "set the schedule hold" ;;
-		off) rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.include" || exit 1
+		off) rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.decl.include" || exit 1
 AgentsToolsScheduleOverride --override-flag --no holding > /dev/null' "clear the schedule hold" ;;
 		*) echo "⛔ ERROR: rig-owner-writes: rigOwnerHoldSet takes on or off, got: ${1:-nothing}" >&2 ; return 1 ;;
 	esac
@@ -202,9 +202,9 @@ AgentsToolsScheduleOverride --override-flag --no holding > /dev/null' "clear the
 ## One message kept as already seen for a member, by the seen reaction's own claim. The reaction itself is stood in for, as a
 ## check's fake curl stands in for Slack: the claim is the owner's, and the network call is the one part a rig cannot make.
 rigOwnerSeenMark(){ ## member, <conversation>:<ts>
-	rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SeenReaction.include" || exit 1
-AgentsToolsMemberCommsSlackRun(){ return 0 ; }
-AgentsToolsSeenReact "'"$1"'" "'"$2"'" || exit 1' "mark $2 seen for $1"
+	rigOwnerWrap '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SeenReaction.decl.include" || exit 1
+AgentsToolsMemberCommsSlack(){ return 0 ; }
+AgentsToolsSeenReactionToolsSeenReact "'"$1"'" "'"$2"'" || exit 1' "mark $2 seen for $1"
 }
 
 ## The session store's own functions, sourced for this shell: its writers, never a hand-built file under a session's
@@ -212,10 +212,10 @@ AgentsToolsSeenReact "'"$1"'" "'"$2"'" || exit 1' "mark $2 seen for $1"
 rigOwnerStoreFns(){
 	local ownerOrigin
 	ownerOrigin="$( rigOwnerOf rigOwnerOrigin rigOrigin "${MDLT_ORIGIN:-}" )"
-	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
-	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include" || return 1
-	type AgentsSpawnRecordFindInto > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
-	type AgentsOwnPostsAdd > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include" || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include" || return 1
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include" || return 1
+	type AgentsToolsOwnPosts > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include" || return 1
 	MMDAPP="$( rigOwnerOf rigOwnerWs rigWs )"
 }
 
@@ -229,11 +229,11 @@ rigOwnerSpawnPut(){ ## run -- its frontmatter on stdin
 }
 
 rigOwnerSessionFolder(){ ## session -- its folder, made by the session store's own thread writer
-	rigOwnerStore AgentsSessionThreadSet "$1" "${rigOwnerThread:-RIG00000:1700000000.000000}"
+	rigOwnerStore AgentsToolsSessionStoreWrite "$1" "${rigOwnerThread:-RIG00000:1700000000.000000}"
 }
 
 rigOwnerSessionThreadSet(){ ## session, channel:ts
-	rigOwnerStore AgentsSessionThreadSet "$1" "$2"
+	rigOwnerStore AgentsToolsSessionStoreWrite "$1" "$2"
 }
 
 ## A member's pending CheckList items, by the list's own writer (AgentsHarnessCheckListAppendLines), in the folder the session
@@ -242,8 +242,8 @@ rigOwnerCheckListAppend(){ ## session, member -- the item texts on stdin, a line
 	local ownerList ownerOrigin
 	rigOwnerStoreFns || return 1
 	ownerOrigin="$( rigOwnerOf rigOwnerOrigin rigOrigin "${MDLT_ORIGIN:-}" )"
-	type AgentsSessionChecklistFileInto > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include" || return 1
-	type AgentsHarnessCheckListAppendLines > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include" || return 1
+	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include" || return 1
+	type AgentsHarnessBatch > /dev/null 2>&1 || . "$ownerOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include" || return 1
 	AgentsSessionChecklistFileInto ownerList "$1" "$2" || return 1
 	AgentsHarnessCheckListAppendLines "${ownerList%/*}" "$2" > /dev/null
 }
@@ -253,21 +253,21 @@ rigOwnerIdentityPut(){ ## the cache's lines on stdin
 	local ownerCache ownerOrigin
 	rigOwnerStoreFns || return 1
 	ownerOrigin="$( rigOwnerOf rigOwnerOrigin rigOrigin "${MDLT_ORIGIN:-}" )"
-	type AgentsSlackIdentitiesFileInto > /dev/null 2>&1 || . "$ownerOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.include || return 1
-	AgentsSlackIdentitiesFileInto ownerCache || return 1
+	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$ownerOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SlackIdentities.decl.include || return 1
+	AgentsToolsSlackIdentities ownerCache || return 1
 	cat > "$ownerCache"
 }
 
 rigOwnerSessionActivity(){ ## run, line
-	rigOwnerStore AgentsSessionActivityWrite "$1" "$2"
+	rigOwnerStore AgentsToolsSessionStoreWriteActivityWrite "$1" "$2"
 }
 
 rigOwnerLogAppend(){ ## session, line
-	rigOwnerStore AgentsSessionLogAppend "$1" "$2"
+	rigOwnerStore AgentsToolsSessionStoreWriteLogAppend "$1" "$2"
 }
 
 rigOwnerCloseRun(){ ## session, run (`-` for the session itself), who, when
-	rigOwnerStore AgentsSessionCloseRun "$1" "$2" "$3" "$4"
+	rigOwnerStore AgentsToolsSessionStoreWriteCloseRun "$1" "$2" "$3" "$4"
 }
 
 ## The checked guard of the narrower calls: a check's store lies in the check's own workspace, and never in the live store.
@@ -319,8 +319,8 @@ rigBoardStates(){ ## data-root, state...
 	rigStoreIsRig "$readyData" || return 1
 	for readyState in "$@" ; do readyAll="$readyAll $readyState" ; done
 	rigStoreRun "$readyData" '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || exit 1
-		AgentsToolsBoardReady "$@" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" || exit 1
+		AgentsToolsBoardStates "$@" || exit 1
 	' ${readyAll:+$readyAll} > /dev/null
 }
 
@@ -332,8 +332,8 @@ rigInboxReady(){ ## data-root, member...
 	for readyMember in "$@" ; do readyAll="$readyAll $readyMember" ; done
 	[ -n "$readyAll" ] || return 0
 	rigStoreRun "$readyData" '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include" || exit 1
-		for readyOne in "$@" ; do AgentsToolsInboxReady "$readyOne" || exit 1 ; done
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include" || exit 1
+		for readyOne in "$@" ; do AgentsToolsInboxPlaceReady "$readyOne" || exit 1 ; done
 	' $readyAll > /dev/null
 }
 
@@ -349,9 +349,9 @@ rigStoreItem(){ ## see the two forms in this file's header
 			case "$putWhere" in board|inbox) ;; *) echo "⛔ ERROR: rig-owner-writes: no such store: $putWhere -- it is board or inbox" >&2 ; return 1 ;; esac
 			rigStoreIsRig "$1" || return 1
 			rigStoreRun "$1" '
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include" || exit 1
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include" || exit 1
-				AgentsToolsItemUpsert rig-fixture --from-"$1" "$2" "$3" --upsert-from-stdin --context rig-owner-writes || exit 1
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" || exit 1
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include" || exit 1
+				AgentsToolsInternOpItemUpsert rig-fixture --from-"$1" "$2" "$3" --upsert-from-stdin --context rig-owner-writes || exit 1
 			' "$putWhere" "$putPlace" "$putName" > /dev/null
 			return $?
 		;;
@@ -377,7 +377,7 @@ rigStoreItem(){ ## see the two forms in this file's header
 		${rigStoreSkills:+MDAT_SKILLSET_ROOT="$rigStoreSkills"} \
 		MDAT_SPAWN_AGENT="$itemMember" MDAT_TEAM_DATA_COMMIT_THREAD=off \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-execute 2>&1 <<< \
-			". \"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include\" && AgentsToolsItemUpsert $itemMember $itemFlags --from-file \"$itemBody\" --no-push --context rig-fixture $itemExtra"
+			". \"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include\" && AgentsToolsInternOpItemUpsert $itemMember $itemFlags --from-file \"$itemBody\" --no-push --context rig-fixture $itemExtra"
 	)" || { echo "⛔ ERROR: rigStoreItem: the owner did not write $itemSelect: $itemOut" >&2 ; return 1 ; }
 	[ -n "$itemMark" ] || return 0
 	set -- $itemMark

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the usage-limit flag of a run (sh-lib/session/AgentsTools.UsageLimit.include): the real
+## Behavioural check on the usage-limit flag of a run (sh-lib/session/AgentsTools.UsageLimit.decl.include): the real
 ## functions, sourced from the origin, called on the provider's own refusal wording (the fixture
 ## check-fixtures/provider-usage-limit.refused.txt) and on wordings that are no usage limit. Held:
 ##   1. the text: the provider's date and time and zone come out as the provider wrote them; a message with a time
@@ -18,7 +18,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigOrigin="${MDLT_ORIGIN:-$MMDAPP/.local}"
 rigPkg="$rigOrigin/myx/myx.distro-agents"
-rigInc="$rigPkg/sh-lib/session/AgentsTools.UsageLimit.include"
+rigInc="$rigPkg/sh-lib/session/AgentsTools.UsageLimit.decl.include"
 rigFixture="$rigPkg/sh-test/check-fixtures/provider-usage-limit.refused.txt"
 [ -f "$rigInc" ] && [ -f "$rigFixture" ] || { echo "⛔ ERROR: include or fixture missing -- refusing to report a result" >&2 ; exit 1 ; }
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -39,15 +39,15 @@ rigFixtureDate="$( printf '%s' "$rigFixtureText" | sed -n 's/.*regain access on 
 rigAssert "control: the fixture carries a date to compare with" "${rigFixtureDate:+yes}" "yes"
 
 echo "-- 1. the text --"
-rigAssert "the provider's date, time and zone come out as written" "$( AgentsToolsUsageLimitText "$rigFixtureText" )" "stopped on the provider usage limit: reopens $rigFixtureDate"
-rigAssert "no zone given: the time is kept" "$( AgentsToolsUsageLimitText 'You have reached your specified API usage limits. You will regain access on 2026-12-03 at 07:30.' )" "stopped on the provider usage limit: reopens 2026-12-03 07:30"
-rigAssert "a usage limit with no date is flagged, saying the time is not known" "$( AgentsToolsUsageLimitText 'You have reached your specified API usage limits.' )" "stopped on the provider usage limit: reopens at a time the provider did not give"
+rigAssert "the provider's date, time and zone come out as written" "$( AgentsToolsUsageLimit "$rigFixtureText" )" "stopped on the provider usage limit: reopens $rigFixtureDate"
+rigAssert "no zone given: the time is kept" "$( AgentsToolsUsageLimit 'You have reached your specified API usage limits. You will regain access on 2026-12-03 at 07:30.' )" "stopped on the provider usage limit: reopens 2026-12-03 07:30"
+rigAssert "a usage limit with no date is flagged, saying the time is not known" "$( AgentsToolsUsageLimit 'You have reached your specified API usage limits.' )" "stopped on the provider usage limit: reopens at a time the provider did not give"
 ## EVERY refusal that ends a run is flagged with its reason (sketch 3.6), not only the usage limit
-rigAssert "a refusal that is no usage limit is flagged with its reason, as the provider wrote it" "$( AgentsToolsUsageLimitText 'rate_limit_error: slow down, too many requests' )" "stopped by a provider refusal: rate_limit_error: slow down, too many requests"
-rigAssert "the host's wrapper words are left off, the reason stays" "$( AgentsToolsUsageLimitText 'openai refused the request -- invalid_request_error: your account is suspended' )" "stopped by a provider refusal: invalid_request_error: your account is suspended"
-rigAssert "a refusal that gives the date access returns says it" "$( AgentsToolsUsageLimitText 'anthropic refused the request -- invalid_request_error: Credit exhausted. You will regain access on 2026-12-03 at 07:30 UTC.' )" "stopped by a provider refusal: invalid_request_error: Credit exhausted. You will regain access on 2026-12-03 at 07:30 UTC. -- access returns 2026-12-03 07:30 UTC"
-rigAssert "a long reason is cut at 200 characters, saying so" "$( AgentsToolsUsageLimitText "$( printf 'x%.0s' $(seq 1 300) )" | wc -c | tr -d ' ' )" "$(( 31 + 200 + 3 ))"
-AgentsToolsUsageLimitText '' > "$rigTmp/out" ; rigRc=$?
+rigAssert "a refusal that is no usage limit is flagged with its reason, as the provider wrote it" "$( AgentsToolsUsageLimit 'rate_limit_error: slow down, too many requests' )" "stopped by a provider refusal: rate_limit_error: slow down, too many requests"
+rigAssert "the host's wrapper words are left off, the reason stays" "$( AgentsToolsUsageLimit 'openai refused the request -- invalid_request_error: your account is suspended' )" "stopped by a provider refusal: invalid_request_error: your account is suspended"
+rigAssert "a refusal that gives the date access returns says it" "$( AgentsToolsUsageLimit 'anthropic refused the request -- invalid_request_error: Credit exhausted. You will regain access on 2026-12-03 at 07:30 UTC.' )" "stopped by a provider refusal: invalid_request_error: Credit exhausted. You will regain access on 2026-12-03 at 07:30 UTC. -- access returns 2026-12-03 07:30 UTC"
+rigAssert "a long reason is cut at 200 characters, saying so" "$( AgentsToolsUsageLimit "$( printf 'x%.0s' $(seq 1 300) )" | wc -c | tr -d ' ' )" "$(( 31 + 200 + 3 ))"
+AgentsToolsUsageLimit '' > "$rigTmp/out" ; rigRc=$?
 rigAssert "an empty reason gives rc 1 and nothing" "$rigRc $( wc -c < "$rigTmp/out" | tr -d ' ' )" "1 0"
 
 echo "-- 2. mark and read back --"

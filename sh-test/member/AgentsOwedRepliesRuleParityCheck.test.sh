@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the one addressing rule standing in two texts: owedAddressed in sh-lib/member/AgentsOwedRepliesRule.awk, and
-## the copy AgentsToolsOwedRepliesNewest carries in sh-lib/member/AgentsTools.OwedReplies.include, whose call path starts no process.
+## the copy AgentsToolsOwedRepliesNewest carries in sh-lib/member/AgentsTools.OwedReplies.decl.include, whose call path starts no process.
 ## Held: over one corpus of rows, the two answer the same for every row, and the corpus spans both answers, so a constant either side
 ## cannot pass.
 ## Red recipe: change one text and not the other. A copy of the include with the `*_<member>_*` clause deleted answers no for a row
@@ -12,7 +12,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" ] || rigRefuse "the owed-replies include is not in the package"
+[ -f "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" ] || rigRefuse "the owed-replies include is not in the package"
 [ -f "$rigPackage/sh-lib/member/AgentsOwedRepliesRule.awk" ] || rigRefuse "the addressing rule is not in the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsOwedRepliesRuleParityCheck )" || exit 1
@@ -23,7 +23,7 @@ mkdir -p "$rigTmp/.local/agents/schedule/owed" "$rigTmp/.local/agents/cache" "$r
 export MMDAPP="$rigTmp"
 rigMember="keeper-rig" rigMemberId="USELFRIG1"
 printf 'generation 1\n%s=%s=self=-=-=-\nhuman-owner=UOWNERRIG=owner=-=-=-\n' "$rigMember" "$rigMemberId" > "$rigTmp/.local/agents/cache/slack-identities.cache" || exit 1
-. "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" || exit 1
+. "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" || exit 1
 rigStore="$rigTmp/.local/agents/schedule/owed/$rigMember"
 rigPassCount=0
 rigFailCount=0
@@ -72,12 +72,12 @@ LC_ALL=C awk '
 	{ line = $0 ; }
 	index( line, drop ) > 0 { at = index( line, drop ) ; print substr( line, 1, at - 1 ) substr( line, at + length( drop ) ) ; next ; }
 	{ print line ; }
-' "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" > "$rigChangePackage/sh-lib/member/AgentsTools.OwedReplies.include" \
+' "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" > "$rigChangePackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" \
 	|| rigRefuse "the changed copy could not be written"
 ## Where the tree still holds the clause, the copy must differ from it, or the red case was never built. A tree that already lacks
 ## the clause gives a copy of the same text, and the assertion below is then red on the tree itself.
-if LC_ALL=C grep -q -F -- '*_${2:-}_*' "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" ; then
-	cmp -s "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" "$rigChangePackage/sh-lib/member/AgentsTools.OwedReplies.include" \
+if LC_ALL=C grep -q -F -- '*_${2:-}_*' "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" ; then
+	cmp -s "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" "$rigChangePackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" \
 		&& rigRefuse "the changed copy is the same text, so the red case was never built"
 fi
 ## One row in the store at a time, so each pick's answer is about that row alone. Every row carries the same old epoch, so no filter but
@@ -96,7 +96,7 @@ while IFS=$'\t' read -r rigAddress rigText rigOwn ; do
 	else
 		rigPick="$rigPick 0"
 	fi
-	if ( . "$rigChangePackage/sh-lib/member/AgentsTools.OwedReplies.include" || exit 1 ; AgentsToolsOwedRepliesNewest rigPicked "$rigMember" 2> /dev/null ) ; then
+	if ( . "$rigChangePackage/sh-lib/member/AgentsTools.OwedReplies.decl.include" || exit 1 ; AgentsToolsOwedRepliesNewest rigPicked "$rigMember" 2> /dev/null ) ; then
 		rigPickChanged="$rigPickChanged 1"
 	else
 		rigPickChanged="$rigPickChanged 0"

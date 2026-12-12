@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on S15.6's in-process session relink: a duty that leaves one session moves into its batch's next one
 ## inside ONE process, on that session's own kept context, and again on the next quiet wait.
-## The switch is driven through the arm of `AgentsHarnessIdleWait`, never by calling it by hand: the arm is where a quiet
+## The switch is driven through the arm of `AgentsHarnessCheckpointIdleWait`, never by calling it by hand: the arm is where a quiet
 ## wait decides to park and to move, and a check that calls the switch directly proves the function and not the duty.
 ## What is asserted, on the arm's own repeated quiet waits:
 ##   1. the first quiet wait moves the duty from the session it holds into the batch's ready one, whose records alone arrive;
@@ -25,8 +25,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 ## Each subject is found by the function it defines, over the subsystem folders, never by one fixed folder.
-rigRelink="$( grep -l -F 'AgentsHarnessSessionSwitch(){' "$rigPackage"/sh-lib/*/"AgentsHarnessRelink.include" 2> /dev/null | sed -n 1p )"
-rigDutySwitch="$( grep -l -F 'AgentsToolsDutySwitchTo(){' "$rigPackage"/sh-lib/*/"AgentsTools.DutySwitch.include" 2> /dev/null | sed -n 1p )"
+rigRelink="$( grep -l -F 'AgentsHarnessSessionSwitch(){' "$rigPackage"/sh-lib/*/"AgentsHarnessRelink.decl.include" 2> /dev/null | sed -n 1p )"
+rigDutySwitch="$( grep -l -F 'AgentsToolsDutySwitch(){' "$rigPackage"/sh-lib/*/"AgentsTools.DutySwitch.decl.include" 2> /dev/null | sed -n 1p )"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDutyRelinkCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -73,20 +73,20 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 		harnessValue="" harnessOff="" harnessDim="" harnessWarn="" harnessBad=""
 		harnessScratch="$MMDAPP/.local/temp/drive-$$"
 		mkdir -p "$harnessScratch" || exit 1
-		. "$harnessHere/harness/AgentsHarnessContext.include" || exit 1
-		. "$harnessHere/harness/AgentsHarnessCheckpoint.include" || exit 1
-		. "$harnessHere/harness/AgentsHarnessRelink.include" || exit 1
-		. "$harnessHere/harness/AgentsHarnessAccess.include" || exit 1
-		. "$harnessHere/supervise/AgentsTools.SuperviseDutyDown.include" || exit 1
-		. "$harnessHere/schedule/AgentsTools.DutyBatch.include" || exit 1
+		. "$harnessHere/harness/AgentsHarnessContext.decl.include" || exit 1
+		. "$harnessHere/harness/AgentsHarnessCheckpoint.decl.include" || exit 1
+		. "$harnessHere/harness/AgentsHarnessRelink.decl.include" || exit 1
+		. "$harnessHere/harness/AgentsHarnessAccess.decl.include" || exit 1
+		. "$harnessHere/supervise/AgentsTools.SuperviseDutyDown.decl.include" || exit 1
+		. "$harnessHere/schedule/AgentsTools.DutyBatch.decl.include" || exit 1
 		## The wait and the return are the harness’s own except for the wait itself, which no provider may be asked:
 		## it answers a quiet timeout every time, so the arm is reached without a network call.
 		AgentsHarnessToolWait(){ printf "WAIT-RESULT: TIMEOUT (60s)\nNEXT: keep waiting" ; }
 		AgentsHarnessActivityWrite(){ : ; }
-		AgentsHarnessIdleOpenRewind(){ return 1 ; }
-		AgentsHarnessCodeRestart(){ : ; }
-		AgentsHarnessRewindTo(){ return 1 ; }
-		AgentsHarnessIdleDropNext(){ printf "nothing" ; }
+		AgentsHarnessCheckpointIdleOpenRewind(){ return 1 ; }
+		AgentsHarnessCheckpointCodeRestart(){ : ; }
+		AgentsHarnessCheckpointRewindTo(){ return 1 ; }
+		AgentsHarnessCheckpointIdleDropNext(){ printf "nothing" ; }
 		AgentsWireUserRecord(){ printf "{\"role\":\"user\",\"content\":\"%s\"}" "$1" ; }
 		## Both sessions keep a context of their own, made by the harness writer, in this one process.
 		for driveSession in "$RIG_HELD" "$RIG_MOVED" ; do
@@ -133,7 +133,7 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 		printf -v harnessRoots "%s\n" "$rigBase" "$harnessSandboxInReal" "$harnessSandboxOutReal" "$MMDAPP/.local/agents/sessions/$RIG_HELD/results" "$MMDAPP/.local/agents/sessions/$RIG_HELD/processes"
 		printf -v harnessWriteRoots "%s\n" "$rigBase" "$harnessSandboxOutReal"
 		harnessRuntimeRoots="$harnessRoots" ; harnessRuntimeWriteRoots="$harnessWriteRoots"
-		AgentsToolsDutyBatchPark "$RIG_MEMBER" "$RIG_MOVED" || exit 1
+		AgentsToolsDutyBatch "$RIG_MEMBER" "$RIG_MOVED" || exit 1
 		## A member of the scan table names the duty session the schedule keeps: the row says that member is at work in the
 		## session this run holds, so the scan prints a line exactly when the kept session is another one.
 		driveRow="$( printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s" \
@@ -160,7 +160,7 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 		driveSandbox(){ printf "%s" "${MDAT_SPAWN_SANDBOX_ROOT##*/}" ; }
 
 		### The quiet waits follow, one after another, in this one process: each is a fresh arm of the idle wait.
-		AgentsHarnessIdleWait - > /dev/null 2>&1
+		AgentsHarnessCheckpointIdleWait - > /dev/null 2>&1
 		printf "W1_SESSION=%s\n" "$MDAT_SPAWN_SESSION_ID"
 		printf "W1_MARKS=" ; driveMarks ; printf "\n"
 		printf "W1_COUNT=%s\n" "${#harnessMessages[@]}"
@@ -176,7 +176,7 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 		printf "W1_CHILD_NEW=%s\n" "$( driveWritable "$MMDAPP/.local/agents/spawned/$RIG_MOVED-child/input/note.md" )"
 
 		## The second quiet wait, in the same process: the duty parks this session and moves again.
-		AgentsHarnessIdleWait - > /dev/null 2>&1
+		AgentsHarnessCheckpointIdleWait - > /dev/null 2>&1
 		printf "W2_SESSION=%s\n" "$MDAT_SPAWN_SESSION_ID"
 		printf "W2_MARKS=" ; driveMarks ; printf "\n"
 		printf "W2_POINTER=%s\n" "$( drivePointer )"
@@ -185,7 +185,7 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 		printf "W2_GATE_OLD=%s\n" "$( driveAllowed "$MMDAPP/.local/agents/spawned/$RIG_MOVED/output/note.md" )"
 
 		## The third, in the same process: once more, so no single switch is what carried it.
-		AgentsHarnessIdleWait - > /dev/null 2>&1
+		AgentsHarnessCheckpointIdleWait - > /dev/null 2>&1
 		printf "W3_SESSION=%s\n" "$MDAT_SPAWN_SESSION_ID"
 		printf "W3_MARKS=" ; driveMarks ; printf "\n"
 		printf "W3_COUNT=%s\n" "${#harnessMessages[@]}"
@@ -202,7 +202,7 @@ rigDrive(){ ## nothing -- the whole round trip, printed as `<field>=<value>` lin
 
 rigOut="$( rigDrive )"
 
-## THE HELPER AND THE FILE ITS CALL NEEDS: the helper calls `AgentsSpawnedRunDir`, so it loads that file itself and never
+## THE HELPER AND THE FILE ITS CALL NEEDS: the helper calls `AgentsToolsSessionStorePathsSpawnedRunDir`, so it loads that file itself and never
 ## trusts a caller to have loaded it. Driven in a shell of its own, where nothing else has loaded it first.
 rigGuardDrive(){ ## nothing -- the owner the helper loaded and the roots it built, as `<field>=<value>` lines
 	if [ -z "$rigRelink" ] ; then
@@ -213,10 +213,10 @@ rigGuardDrive(){ ## nothing -- the owner the helper loaded and the roots it buil
 	bash -c '
 		set -u
 		guardHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-		. "$guardHere/harness/AgentsHarnessAccess.include" || exit 1
-		. "$guardHere/harness/AgentsHarnessRelink.include" || exit 1
-		AgentsHarnessSessionRootsInto guardRead guardWrite "$RIG_HELD"
-		printf "G_HELPER=" ; if type AgentsSpawnedRunDir > /dev/null 2>&1 ; then printf "loaded" ; else printf "absent" ; fi ; printf "\n"
+		. "$guardHere/harness/AgentsHarnessAccess.decl.include" || exit 1
+		. "$guardHere/harness/AgentsHarnessRelink.decl.include" || exit 1
+		AgentsHarnessRelink guardRead guardWrite "$RIG_HELD"
+		printf "G_HELPER=" ; if type AgentsToolsSessionStorePathsSpawnedRunDir > /dev/null 2>&1 ; then printf "loaded" ; else printf "absent" ; fi ; printf "\n"
 		printf "G_INPUT=%s\n" "$( printf "%s\n" "$guardRead" | LC_ALL=C grep -c -x -F -- "$MMDAPP/.local/agents/spawned/$RIG_HELD/input" )"
 		printf "G_OUTPUT=%s\n" "$( printf "%s\n" "$guardWrite" | LC_ALL=C grep -c -x -F -- "$MMDAPP/.local/agents/spawned/$RIG_HELD/output" )"
 	' rigguard 2> /dev/null

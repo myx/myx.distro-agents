@@ -34,7 +34,7 @@ scanBuilt="$scanRig/built/pkg"
 mkdir -p "$scanBuilt/sh-lib/inbox" "$scanBuilt/sh-scripts" "$scanBuilt/sh-test/solid" || exit 1
 printf '## A store read past its owner: the known-positive this check is calibrated on.\nScanInboxBoardStoreRead(){ ## text\n\tlocal readFile="$MDAT_DATA_ROOT/board/pending/scan-item.md"\n\tprintf %%s "$readFile"\n}\n' \
 	> "$scanBuilt/sh-lib/inbox/ScanInboxBoardStoreRead.include" || exit 1
-printf '## A load of another concern the way the package spells it: an include under sh-lib.\nScanInboxBoardIncludeLoad(){ ## text\n\t. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"\n\tprintf %%s ok\n}\n' \
+printf '## A load of another concern the way the package spells it: an include under sh-lib.\nScanInboxBoardIncludeLoad(){ ## text\n\t. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"\n\tprintf %%s ok\n}\n' \
 	> "$scanBuilt/sh-lib/inbox/ScanInboxBoardIncludeLoad.include" || exit 1
 printf '## A load of another concern the way the package spells it: an awk program under sh-lib.\nScanInboxBoardAwkLoad(){ ## text\n\tLC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrint.awk" "$1"\n}\n' \
 	> "$scanBuilt/sh-lib/inbox/ScanInboxBoardAwkLoad.include" || exit 1

@@ -2,7 +2,7 @@
 ## Behavioural check on the audit lookup (F5.8 of the refactorings epic): one lookup maps every name form the writer
 ## uses, compact and dashed, to its month folder, and to the audit root where no month applies, and all three audit
 ## readers use it: the reader `--get-audit-item`, the spawn proxy's `--from-audit`, and the item operations'
-## audit lookup (AgentsToolsItemUpsert --from-audit). A session's own transcript, `session-*.log`, which a spawn record
+## audit lookup (AgentsToolsInternOpItemUpsert --from-audit). A session's own transcript, `session-*.log`, which a spawn record
 ## names in its `transcript:` field, is an audit item too. For a name with no item the reader answers `not found`,
 ## naming the name, and exits non-zero. Seen live on 2026-10-18: `not found` for transcript-20261010T1458Z-<topic>.md,
 ## which the writer had filed in audit/2026-10/, where only a dashed name was looked for.
@@ -16,7 +16,7 @@
 ##   6. three absent name forms answer `not found`, naming the name, with a non-zero exit, also through
 ##      --intern-mcp-execute, as a member's execute call runs it, and as an error through the MCP server's execute
 ##      tool and the served harness's Bash tool
-## The item operations' lookup is reached through AgentsToolsItemUpsert, the one of them that writes where it found:
+## The item operations' lookup is reached through AgentsToolsInternOpItemUpsert, the one of them that writes where it found:
 ## an item it found is updated in place, and an item it missed is written anew into the folder it looks in first.
 ## Offline: a temp data store, skillset root and workspace; the spawn proxy's console is a stand-in that only records
 ## the brief, its Slack calls go to a fake curl first on PATH, and no git remote is set.
@@ -89,7 +89,7 @@ rigSpawnFinds(){ ## name, line
 rigUpsertFinds(){ ## folder of the item below audit (empty: the root), name
 	local upsertAt="$rigAudit${1:+/$1}/$2" upsertNew="rig upsert of $2"
 	printf '%s\n' "$upsertNew" > "$rigTmp/upsert.in"
-	rigOp --intern-mcp-execute <<< ". \"$rigHere/items/AgentsTools.InternOpItem.include\" && AgentsToolsItemUpsert magic-tester --from-audit \"$2\" --from-file \"$rigTmp/upsert.in\" --no-push --context rig-audit-read"
+	rigOp --intern-mcp-execute <<< ". \"$rigHere/items/AgentsTools.InternOpItem.exec.include\" && AgentsToolsInternOpItemUpsert magic-tester --from-audit \"$2\" --from-file \"$rigTmp/upsert.in\" --no-push --context rig-audit-read"
 	if [ "$( rigHolds "$upsertAt" "$upsertNew" )" = yes ] ; then printf in-place
 	elif [ -n "$( grep -r -l -F -- "$upsertNew" "$rigAudit" 2> /dev/null )" ] ; then printf elsewhere
 	else printf nowhere

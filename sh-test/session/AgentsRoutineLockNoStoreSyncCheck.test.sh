@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the rule that a spawn does not wait on a full team-data sync, at the guard a
-## spawner's routine lock runs: `AgentsToolsAdvanceLockSync` in AgentsTools.RoutineLock.include brings the branch
+## spawner's routine lock runs: `AgentsToolsRoutineLockAdvanceLockSync` in AgentsTools.RoutineLock.decl.include brings the branch
 ## level with origin by a fetch and a fast-forward, and asks the store thread for its whole-store sync only where
 ## that fast-forward is refused.
 ## Run through the real acquire (`AgentsToolsRoutineLockAcquireOne`). Three things are the rig's own, each of them a
@@ -26,7 +26,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/routine/AgentsTools.RoutineLock.include"
+rigInclude="$rigPackage/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -96,7 +96,7 @@ rigAcquire(){ ## the store, a name for this run
 			. "$1" || exit 1
 			## The writer: the note, committed and pushed, which is what the real item write leaves behind. Its headers
 			## arrive as the acquire own words, so the state and session it reads are the ones it asked for.
-			AgentsToolsItemUpsert(){
+			AgentsToolsInternOpItemUpsert(){
 				local upWord upState="" upSession=""
 				for upWord in "$@" ; do
 					case "$upWord" in
@@ -110,18 +110,18 @@ rigAcquire(){ ## the store, a name for this run
 				git -C "$MDAT_DATA_ROOT" push -q origin HEAD:main > /dev/null 2>&1 || return 1
 				return 0
 			}
-			AgentsToolsItemStaleCheck(){ return 0 ; }
+			AgentsToolsInternOpItemStaleCheck(){ return 0 ; }
 			AgentsToolsRecheckDate(){ printf "2026-12-01 00:00 +0000" ; }
 			AgentsToolsConfigOption(){ printf "%s\n" "$RIG_REMOTE" ; }
 			AgentsToolsTeamDataGate(){ return 0 ; }
 			AgentsToolsTeamDataGateRefuse(){ return 0 ; }
-			AgentsToolsInboxNotePath(){ printf "%s\n" "$RIG_ITEM_NOTE" ; }
-			AgentsToolsInboxNoteProcessed(){ return 0 ; }
+			AgentsToolsInboxPlaceNotePath(){ printf "%s\n" "$RIG_ITEM_NOTE" ; }
+			AgentsToolsInboxPlaceNoteProcessed(){ return 0 ; }
 			AgentsToolsRoutineLockHolderHeaders(){ return 0 ; }
 			AgentsToolsRoutineLockDiscard(){ return 0 ; }
 			## The store thread, counted and never started. Its sync does the one thing this store needs of it, which is
 			## to integrate origin, and its head read answers origin as git shows it.
-			AgentsToolsTeamDataRequestAsk(){
+			AgentsToolsTeamDataThreadRequestAsk(){
 				printf "%s\n" "$1" >> "$RIG_REQUESTS"
 				case "$1" in
 					sync)

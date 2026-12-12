@@ -4,10 +4,10 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-for rigRender in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.ConfluencePageRender.include ; do break ; done
-for rigUpdate in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.InternOpAtlassianConfluencePageUpdate.include ; do break ; done
-for rigRequest in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.AtlassianRequest.include ; do break ; done
-for rigCheckInc in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.ConfluencePageCheck.include ; do break ; done
+for rigRender in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.ConfluencePageRender.decl.include ; do break ; done
+for rigUpdate in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.InternOpAtlassianConfluencePageUpdate.exec.include ; do break ; done
+for rigRequest in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.AtlassianRequest.decl.include ; do break ; done
+for rigCheckInc in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.ConfluencePageCheck.decl.include ; do break ; done
 for rigNeed in "$rigRender" "$rigUpdate" "$rigRequest" "$rigCheckInc" "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsConfluencePageRender.py "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsConfluencePageCheck.py ; do
 	[ -f "$rigNeed" ] || { echo "⛔ ERROR: no $rigNeed" >&2 ; exit 1 ; }
 done
@@ -62,7 +62,7 @@ EOF
 
 ## One render: the body goes to out and the diagnostics to err, both in the rig folder, and the render's status is returned.
 rigRenderRun(){ ## spec...
-	( . "$rigRender" ; AgentsToolsAtlassianConfluencePageRender --member magic-developer "$@" ) > "$rigTmp/out" 2> "$rigTmp/err"
+	( . "$rigRender" ; AgentsToolsConfluencePageRender --member magic-developer "$@" ) > "$rigTmp/out" 2> "$rigTmp/err"
 }
 
 ## The render of the whole source, which is the body a write of that source sends.
@@ -74,9 +74,9 @@ printf '%s\n' "$( < "$rigTmp/out" )" > "$rigTmp/update.stdin"
 
 ## The write path, driven through its own include against a faked transport: the JSON body the operation sends lands in write.body, each call is a row in write.calls, and the body it carries is decoded into sent.
 . "$rigRequest"
-AgentsToolsAssertBareName(){ return 0 ; }
-AgentsToolsAtlassianCall(){ printf '%s %s\n' "$3" "$4" >> "$rigTmp/write.calls" ; printf '%s' "$6" > "$rigTmp/write.body" ; return 0 ; }
-AgentsToolsAtlassianConfluencePageRead(){
+AgentsToolsBareName(){ return 0 ; }
+AgentsToolsAtlassianRequest(){ printf '%s %s\n' "$3" "$4" >> "$rigTmp/write.calls" ; printf '%s' "$6" > "$rigTmp/write.body" ; return 0 ; }
+AgentsToolsConfluenceReads(){
 	printf '# page 5000000009: title=RMM2 — the plan version=12 spaceId=1 format=storage\n' >&2
 	return 0
 }
@@ -112,7 +112,7 @@ rigAssert "the plain --version arm composes the same line" \
 ## The written body passes R5: the page check reads that body as the page at v13, so the rule is decided on the very text the write sends.
 cp "$rigTmp/written.text" "$rigTmp/pages/5000000009.body"
 printf '# page 5000000009: title=RMM2 — the plan version=13 spaceId=4690313249 format=storage\n' > "$rigTmp/pages/5000000009.head"
-AgentsToolsAtlassianConfluencePageRead(){
+AgentsToolsConfluenceReads(){
 	local rigFakeId="" rigFakeLast="" rigFakeArg
 	for rigFakeArg in "$@" ; do
 		[ "$rigFakeLast" != --page-id ] || { rigFakeId="$rigFakeArg" ; break ; }
@@ -124,9 +124,9 @@ AgentsToolsAtlassianConfluencePageRead(){
 	return 0
 }
 rigCheckRun(){ ## page ids...
-	( set -- --member magic-developer "$@" ; . "$rigCheckInc" ; AgentsToolsAtlassianConfluencePageCheck "$@" ) > "$rigTmp/out" 2> /dev/null
+	( set -- --member magic-developer "$@" ; . "$rigCheckInc" ; AgentsToolsConfluencePageCheck "$@" ) > "$rigTmp/out" 2> /dev/null
 }
-AgentsToolsAtlassianCall(){ printf '{"results":[]}' ; return 0 ; }
+AgentsToolsAtlassianRequest(){ printf '{"results":[]}' ; return 0 ; }
 rigCheckRun 5000000009
 rigAssert "the page check prints no R5 row for the written body" \
 	"$( awk -F'\t' '$1 == "5000000009" && $2 == "R5" { print "row" ; }' "$rigTmp/out" )" ""
@@ -141,7 +141,7 @@ rigAssert "and the row names the version the change log stops short of" \
 
 ## The comparison sets the line aside, and reports the version the change log names.
 rigLive=""
-AgentsToolsAtlassianConfluencePageRead(){
+AgentsToolsConfluenceReads(){
 	printf '# page 5000000009: title=RMM2 — the plan version=13 spaceId=4690313249 format=storage\n' >&2
 	printf '%s' "$rigLive"
 	return 0
@@ -168,7 +168,7 @@ rigRenderRun --source "$rigSource" --page-id 5000000009 ; rigRc=$?
 rigAssert "a composed line naming v12 on a page at v13 is reported as naming another version" \
 	"$( grep -c 'last line names v12, page at v13, current version named: no' "$rigTmp/err" || : )" "1"
 rigAssert "and that page is otherwise clean, so the version alone is the finding" "$rigRc" "0"
-AgentsToolsAtlassianCall(){ printf '%s %s\n' "$3" "$4" >> "$rigTmp/write.calls" ; printf '%s' "$6" > "$rigTmp/write.body" ; return 0 ; }
+AgentsToolsAtlassianRequest(){ printf '%s %s\n' "$3" "$4" >> "$rigTmp/write.calls" ; printf '%s' "$6" > "$rigTmp/write.body" ; return 0 ; }
 ## A body whose last section is no change log is sent as it was given: an index page has no change log for a version line to end.
 printf '<p>Source: rmm2/docs/plan.md</p>\n<p>The page ends on prose.</p>\n<ul><li><p>a child page</p></li></ul>\n' > "$rigTmp/update.stdin"
 rigUpdateRun --body-storage-from-stdin --version 12
@@ -275,7 +275,7 @@ rigAssert "a page matching its render prints no differ line" \
 ## The control for the comma-field fixture: R5 passes that same body, so the render's report agrees with the rule.
 cp "$rigTmp/out" "$rigTmp/pages/5000000009.body"
 printf '# page 5000000009: title=RMM2 — the plan version=13 spaceId=4690313249 format=storage\n' > "$rigTmp/pages/5000000009.head"
-AgentsToolsAtlassianCall(){ printf '{"results":[]}' ; return 0 ; }
+AgentsToolsAtlassianRequest(){ printf '{"results":[]}' ; return 0 ; }
 rigCheckRun 5000000009
 rigAssert "the page check passes that body's R5" \
 	"$( awk -F'\t' '$1 == "5000000009" && $2 == "R5" { print "row" ; }' "$rigTmp/out" )" ""

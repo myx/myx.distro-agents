@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-## Behavioural check: the librarian's standing write on the skills of the team this machine holds (AgentsToolsGrantsMemberSkills, AgentsTools.Grants.include). magic-librarian may edit every .md file of a team member's skill of the machine's skills folder in HOME, where that skill is machine-local (a real folder there) or a link there into the source tree of the workspace it runs from, and it is never asked for these files one by one: each Edit or Write there is held, shown to the human-owner and applied when he approves (AgentsTools.InternOpChange.include; AgentsChangeApprovalCheck.test.sh proves the holding itself), and a read is admitted as any read.
+## Behavioural check: the librarian's standing write on the skills of the team this machine holds (AgentsToolsGrantsMemberSkills, AgentsTools.Grants.decl.include). magic-librarian may edit every .md file of a team member's skill of the machine's skills folder in HOME, where that skill is machine-local (a real folder there) or a link there into the source tree of the workspace it runs from, and it is never asked for these files one by one: each Edit or Write there is held, shown to the human-owner and applied when he approves (AgentsTools.InternOpChange.exec.include; AgentsChangeApprovalCheck.test.sh proves the holding itself), and a read is admitted as any read.
 ## Which files it covers is what this check proves: a covered call is held, never refused and never applied here, decided on the real file (the same file reached through the HOME link, through .local/agents/members or by its path under source gets the same answer); only .md files, only a member's skill, never the reference-only identity record; a skill linked into another workspace's source, a link out of this one's and every other member are asked as today; the folders are resolved by the grants index builder once and a call is checked against its rows, so a skill added or relinked later is seen at the next call, and a machine whose HOME holds .agents/skills only works the same; a call decided by this standing access is told from every other (agentsGrantsCheckFrom ending `:skillset`, rc 4 for an Edit or Write held for approval ahead of every standing row, a read admitted).
 ## Proved through the real paths: served Edit, Write and Read calls decided by the harness gate, what the member holds (`--intern-op-permission-holds`), the grant read, and the session index (the native client's hook, which answers nothing for a call that is held). Offline: HOME, the workspaces and the team data are this rig's own; a Slack-shaped fake curl is first on PATH, which takes the prompt of a held change, and no request leaves the box.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
 for rigHook in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/allow-granted-native-tool.sh ; do break ; done
-for rigFile in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.include ; do break ; done
+for rigFile in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.decl.include ; do break ; done
 
 for rigFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$rigHarness" "$rigHook" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/change-approval.curl.stub.sh" "$rigFile" ; do
 	[ -f "$rigFile" ] || { echo "⛔ ERROR: not found at the origin this workspace resolves: $rigFile -- refusing to report a result" >&2 ; exit 1 ; }
@@ -76,7 +76,7 @@ printf 'rig-seed draft\n' > "$rigHere/draft/draft.md"
 printf 'rig-seed word\n' > "$rigMain/source/rig/rig-proj/not-a-skillset/keeper-here/x.md"
 
 rigRunHome="$rigHome"
-## One served call as one member's run, as the MCP server makes it; its output in call.out. Every call asks for its own answer with `sync`: past the tool's window (AgentsHarnessToolWindow.include) the harness returns a handle instead, and a held or refused call's decision is in the answer the tool itself gives.
+## One served call as one member's run, as the MCP server makes it; its output in call.out. Every call asks for its own answer with `sync`: past the tool's window (AgentsHarnessToolWindow.decl.include) the harness returns a handle instead, and a held or refused call's decision is in the answer the tool itself gives.
 rigCall(){ ## member, session, tool, argument object
 	( cd "$rigMain" && printf '%s' "$4" | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigRunHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" \
@@ -123,7 +123,7 @@ rigHookEdit(){ ## member, path
 ## The check itself, as the harness gate and the hook call it: its rc, what admitted the call, the origin of that row, and whether it is the librarian's standing write on a skill file.
 rigCheck(){ ## member, tool, path
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigRunHome" PATH=/usr/bin:/bin:/usr/sbin:/sbin MMDAPP="$rigMain" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_MEMBER="$1" RIG_TOOL="$2" RIG_PATH="$3" bash -c '
-		. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.include || exit 97
+		. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.decl.include || exit 97
 		AgentsToolsGrantsSessionEnsure "$MMDAPP" "$RIG_MEMBER" "s-$RIG_MEMBER" "" "" "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" || exit 96
 		checkRc=0 ; checkSkill=no
 		AgentsToolsGrantsSessionCheck "$RIG_TOOL" "$RIG_PATH" "s-$RIG_MEMBER" "$MMDAPP" || checkRc=$?

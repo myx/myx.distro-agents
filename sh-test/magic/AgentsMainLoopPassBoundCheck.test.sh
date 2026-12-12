@@ -25,7 +25,7 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsMainLoopPassBoundCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigLoopPid=""
-## A filled sandbox input/ loses its write bits (AgentsToolsSpawnSandboxFillInput's own
+## A filled sandbox input/ loses its write bits (AgentsToolsSpawnSandboxInputSandboxFillInput's own
 ## read-only-by-mode contract), reached now that a pass's own spawn-prepare-brief
 ## resolves -- restored before any removal, final cleanup included.
 trap '[ -z "$rigLoopPid" ] || rigProcGroupSignal KILL "$rigLoopPid" ; chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT

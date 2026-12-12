@@ -21,7 +21,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 rigPackage="$MDLT_ORIGIN/$rigPackageRel"
-rigRouter="$rigPackage/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+rigRouter="$rigPackage/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 rigTools="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 [ -f "$rigTools" ] || rigRefuse "no dispatcher at the origin this workspace resolves: $rigPackage"
 [ -f "$rigRouter" ] || rigRefuse "no router at the origin: $rigRouter"
@@ -86,7 +86,7 @@ rigSourced(){ ## the file to source, its arguments -- the status the sourcer rea
 	sed -n 's/^SOURCED-STATUS=//p' "$rigTmp/call.out" | tail -1
 }
 rigRun(){ ## the file to source, the Run function's arguments -- the status the Run function ends with
-	rigEnv bash -c '. "$1" ; AgentsToolsMemberCommsSlackRun "${@:2}" ; printf "SOURCED-STATUS=%s\n" "$?"' rig "$@"
+	rigEnv bash -c '. "$1" ; AgentsToolsMemberCommsSlack "${@:2}" ; printf "SOURCED-STATUS=%s\n" "$?"' rig "$@"
 	sed -n 's/^SOURCED-STATUS=//p' "$rigTmp/call.out" | tail -1
 }
 rigDispatched(){ ## the dispatcher's arguments -- the status the dispatcher ends with

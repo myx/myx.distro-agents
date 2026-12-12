@@ -8,11 +8,11 @@
 ## --test-unregister, --test-invalidate and --test-list over the metadata of the tests, and
 ## --run-oldest-untested and --run-all-nightly-regressions, which put tests into the retest queue.
 ## All testing machinery gathers here, the retest queue included, and there is no second queue: the
-## queue is the one of the --retest-* operations (AgentsTools.MemberRetest.include). A member raises a testing need through AgentTestingTools.fn.sh.
+## queue is the one of the --retest-* operations (AgentsTools.MemberRetest.exec.include). A member raises a testing need through AgentTestingTools.fn.sh.
 ## The apply tool (W2) lives here too: --apply-tool mark|level|plan|review|apply, the one operation that applies a lane's work to a repository under
 ## $MMDAPP/.local/temp/live-apply.lock.
 ##
-## From DistroAgentsTools.fn.sh: --retest-drain, --retest-queue, --retest-result, --send-report (sh-lib/harness/AgentsContext.FrontTable.include).
+## From DistroAgentsTools.fn.sh: --retest-drain, --retest-queue, --retest-result, --send-report (sh-lib/harness/AgentsContext.FrontTable.decl.include).
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -37,21 +37,21 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.exec.include.
 DistroAgentsTestingMoved(){
 	local MDSC_CMD='DistroAgentsTesting' frontDone="" frontRc=0
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
 		--retest-drain|--retest-queue|--retest-result)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberRetest.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberRetest.exec.include"
 			return $?
 		;;
 
 		--send-report)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicCoordinatorState.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicCoordinatorState.exec.include"
 			return $?
 		;;
 
@@ -65,14 +65,14 @@ DistroAgentsTestingMoved(){
 DistroAgentsTesting(){
 	local MDSC_CMD='DistroAgentsTesting'
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 	fi
 	## F1.4: a name that came here from DistroAgentsTools.fn.sh runs its operation in the function below.
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	if AgentsToolsFrontKnows DistroAgentsTesting "$@" ; then
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	if AgentsContextFrontTable DistroAgentsTesting "$@" ; then
 		DistroAgentsTestingMoved "$@"
 		return $?
 	fi
@@ -80,17 +80,17 @@ DistroAgentsTesting(){
 	## starts from), --help-syntax the syntax line of every operation of this file, --help the manual.
 	case "${1:-}" in
 		''|--help|--help-syntax)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTesting.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTesting.exec.include"
 			return $?
 		;;
 	esac
 	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
-	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
+	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
 	case "${agentsCommonFronted:-}:${2:-}" in
 		:--team-member|:--session-id|:--spawn-id|:--select-workspace|:--tooling-origin)
 			local commonRc=0
-			type AgentsToolsCommonRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
-			AgentsToolsCommonRun DistroAgentsTesting DistroAgentsTesting.fn.sh "$@" || commonRc=$?
+			type AgentsToolsCommonOptions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.decl.include"
+			AgentsToolsCommonOptionsCommonRun DistroAgentsTesting DistroAgentsTesting.fn.sh "$@" || commonRc=$?
 			return "$commonRc"
 		;;
 	esac
@@ -101,7 +101,7 @@ DistroAgentsTesting(){
 		--test-register)
 			local testOp="$1"
 			shift
-			type AgentsToolsTestbedRegister > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.include"
+			type AgentsToolsTestbed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.decl.include"
 			AgentsToolsTestbedRegister "$testOp" "$@"
 			return $?
 		;;
@@ -110,7 +110,7 @@ DistroAgentsTesting(){
 		--test-update)
 			local testOp="$1"
 			shift
-			type AgentsToolsTestbedUpdate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.include"
+			type AgentsToolsTestbed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.decl.include"
 			AgentsToolsTestbedUpdate "$testOp" "$@"
 			return $?
 		;;
@@ -119,7 +119,7 @@ DistroAgentsTesting(){
 		--test-unregister)
 			local testOp="$1"
 			shift
-			type AgentsToolsTestbedUnregister > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.include"
+			type AgentsToolsTestbed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.decl.include"
 			AgentsToolsTestbedUnregister "$testOp" "$@"
 			return $?
 		;;
@@ -128,7 +128,7 @@ DistroAgentsTesting(){
 		--test-invalidate)
 			local testOp="$1"
 			shift
-			type AgentsToolsTestbedInvalidate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.include"
+			type AgentsToolsTestbed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.decl.include"
 			AgentsToolsTestbedInvalidate "$testOp" "$@"
 			return $?
 		;;
@@ -137,7 +137,7 @@ DistroAgentsTesting(){
 		--test-list)
 			local testOp="$1"
 			shift
-			type AgentsToolsTestbedList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.include"
+			type AgentsToolsTestbed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.decl.include"
 			AgentsToolsTestbedList "$testOp" "$@"
 			return $?
 		;;
@@ -146,7 +146,7 @@ DistroAgentsTesting(){
 		--run-oldest-untested|--run-all-nightly-regressions)
 			local testOp="$1"
 			shift
-			type AgentsToolsTestbedRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.include"
+			type AgentsToolsTestbed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Testbed.decl.include"
 			AgentsToolsTestbedRun "$testOp" "$@"
 			return $?
 		;;
@@ -167,9 +167,9 @@ DistroAgentsTesting(){
 		## $MMDAPP/.local/temp/live-apply.lock. <mark|level|plan|review|apply> [--repository <repository-path>]
 		## [--scratch <scratch-path>] [mark: <package>/<relative-path>...]; release-now asks for the release candidate to be applied at the next pass.
 		--apply-tool)
-			type DistroAgentsTestingApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyTool.include"
+			type AgentsToolsApplyTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyTool.decl.include"
 			shift
-			DistroAgentsTestingApply "$@"
+			AgentsToolsApplyTool "$@"
 			return $?
 		;;
 
@@ -193,11 +193,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 
 		DistroAgentsTesting "$@"

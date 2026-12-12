@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the document self-check: the rule set `document` of the one validator,
-## `--intern-doc-validate document <file|--from-stdin>` (sh-lib/team-data/AgentsTools.InternDocValidate.include). It reads one
+## `--intern-doc-validate document <file|--from-stdin>` (sh-lib/team-data/AgentsTools.InternDocValidate.decl.include). It reads one
 ## document in one pass, needs no store, no model and no decision, and prints one row for each fault,
 ## `<file>:<line>: report-<rule>: <text>`. Its rules arrive reporting: a row is said and nothing is refused (exit 0).
 ## Held:
@@ -107,7 +107,7 @@ rigDoc cites \
 	'# Citations' \
 	'' \
 	"The file \`$rigD/real.txt\` is there, and \`$rigD/gone.md\` is not." \
-	'A relative `sh-lib/team-data/AgentsTools.InternDocValidate.include` is in the package; `sh-lib/nowhere/Gone.include` is not.' \
+	'A relative `sh-lib/team-data/AgentsTools.InternDocValidate.decl.include` is in the package; `sh-lib/nowhere/Gone.include` is not.' \
 	"A path from the document's own tree, \`docs/real.md\`, resolves; \`docs/gone.md\` does not." \
 	'Not citations: `input/input-scan.md`, `.local/agents/x.md`, `docs/<name>.md`, `docs/*.md`, `$MMDAPP/x.md`, `~/x.md`.' \
 	'A bare name is not checked: `gone.md`.' \

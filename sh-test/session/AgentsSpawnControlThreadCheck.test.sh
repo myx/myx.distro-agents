@@ -3,7 +3,7 @@
 ## rather than read: through the real spawn proxy and the real start of a session on a stand-in console, with the
 ## real thread. The supervising shell of a start that is not waited for starts the thread of its session, by the
 ## one function every starter of a thread calls (AgentsToolsSessionControlStart,
-## sh-lib/session/AgentsTools.SessionControlStart.include), once the folder of the session and the record of the run exist.
+## sh-lib/session/AgentsTools.SessionControlStart.decl.include), once the folder of the session and the record of the run exist.
 ## Held:
 ##   1. A LONE RUN, started from a bare console, opens a session and has a control thread: one process, shown by
 ##      the tooling script, its operation and its session, in a process group of its own, the pid file of the
@@ -408,12 +408,12 @@ rigAssert "and the list of sessions shows it finished, with no thread" "$( rigLi
 
 echo "-- 9. the spawn does not wait for the thread: where the start stands --"
 rigCode(){ LC_ALL=C grep -n -v '^[[:space:]]*#' "$1" ; } ## file -- its lines that are no comment, numbered
-rigProxy="$rigLib/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
+rigProxy="$rigLib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
 rigAt(){ rigCode "$rigProxy" | LC_ALL=C grep -F -- "$1" | LC_ALL=C sed -n "${2:-1}p" | LC_ALL=C cut -d: -f1 ; } ## fixed text, which of its lines -- the number of that line
 rigCallAt="$( rigAt 'AgentsToolsSessionControlStart "$sessionId"' )"
 rigAssert "the spawner calls the one function once, with the id of the session" "$( rigCode "$rigProxy" | grep -c -F 'AgentsToolsSessionControlStart "' )" "1"
 rigAssert "that call stands in the shell that supervises a run that is not waited for: after the caller's job control is set for the hand-off, before the console of the run is started, and so after the whole branch of a start its caller waits on" \
-	"$( [ -n "$rigCallAt" ] && [ "$rigCallAt" -gt "$( rigAt 'local spawnMonitor="$BASH_SUBSHELL:$-"' )" ] && echo after-the-hand-off ):$( [ -n "$rigCallAt" ] && [ "$rigCallAt" -lt "$( rigAt 'AgentsToolsSpawnProxyConsoleRun "$sessionId"' )" ] && echo before-the-console ):$( [ -n "$rigCallAt" ] && [ "$rigCallAt" -gt "$( rigAt 'if [ "$waitMode" = "true" ] ; then' 2 )" ] && echo not-in-the-waited-branch )" "after-the-hand-off:before-the-console:not-in-the-waited-branch"
+	"$( [ -n "$rigCallAt" ] && [ "$rigCallAt" -gt "$( rigAt 'local spawnMonitor="$BASH_SUBSHELL:$-"' )" ] && echo after-the-hand-off ):$( [ -n "$rigCallAt" ] && [ "$rigCallAt" -lt "$( rigAt 'AgentsToolsSpawnProxyLaunchConsoleRun "$sessionId"' )" ] && echo before-the-console ):$( [ -n "$rigCallAt" ] && [ "$rigCallAt" -gt "$( rigAt 'if [ "$waitMode" = "true" ] ; then' 2 )" ] && echo not-in-the-waited-branch )" "after-the-hand-off:before-the-console:not-in-the-waited-branch"
 
 echo "-- 10. nothing is left running, and nothing was asked of the network but the rig's own stand-in --"
 rigControlThreadNotes "$rigTmp" > "$rigTmp/threads.notes" 2> /dev/null

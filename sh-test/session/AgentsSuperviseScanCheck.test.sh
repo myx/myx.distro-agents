@@ -14,7 +14,7 @@
 ##   5b. a scan that found nothing reads one `none` line, and no `none` line where it found a live run
 ##   6. the cost does not grow with the owner's questions either: the same fork count with an ask to the owner standing
 ## What the paused case proves. The pause signal is the flag `sessions/<id>/paused`, which `--manager-session-pause` writes
-## and `--manager-session-resume` removes (AgentsTools.SessionPause.include). This case makes that file by hand, so it
+## and `--manager-session-resume` removes (AgentsTools.SessionPause.decl.include). This case makes that file by hand, so it
 ## proves the scan reads the very flag the harness and the tooling obey, and that a paused run reads `waiting` and never
 ## `stuck`. A real pause reaching it is held by sh-test/session/AgentsSessionPauseReadersCheck.test.sh, which writes the flag
 ## through the operation and reads this scan's own line.

@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.SessionControlRelease.decl.include -- ends the runs of a session that no one else ends, for the control thread of that session
+## (--intern-session-control). Sourced, never run. Functions only.
+##
+## A run that handed back waits for a DISMISSED its own Wait has to read, and one whose Wait does not lives on, and its thread with it.
+## The thread ends such a run by the kill of the console once its dispatch item asks nothing more of it: the item is in processed or
+## archived, or waits in review past REVIEW_WAIT_LIMIT (AgentsToolsReviewFlowReviewWaitLeft), and SESSION_CONTROL_CLOSING_SECONDS have passed since the
+## read that first saw it so. A run another run needs is never ended here. The mark is control/release.<run id>: that read's seconds,
+## then the seconds of the call last started (`--release`, apart from the tick).
+## A RUN A PAUSE HOLDS IS ENDED BY NOTHING: a paused run's handback and its item wait as they are, and no closing time runs.
+##
+type AgentsToolsBoardStates > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include" ; }
+
+AgentsToolsSessionControlRelease(){
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	local releaseTracking releaseSession releaseParent releaseHost releaseOwner releaseStatus releaseExit releaseSpawn releaseAgentLog releaseThread releaseWorkspace releaseLive releaseWord releaseRest
+	local releaseRecord releaseField releaseStem releaseItem releaseSpawnOf releaseBoard releaseState releaseWhy releaseNow releaseSeen releaseCalled
+	## THE RECORDS ARE THE STORE'S OWN, read once through the session's kept list into one index: a
+	## record's file is named by the session that founded it, or by its own run, so a path built from
+	## the tracking name and the run misses the other shape in silence and no release is ever made.
+	local releaseRecords releaseIndex releaseIndexSpawn releaseIndexPath
+	releaseRecords="" ; releaseIndex=""
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
+	releaseNow="$( date +%s )"
+	[ -n "$controlClosing" ] || controlClosing="$( AgentsToolsInternSessionControlSeconds SESSION_CONTROL_CLOSING_SECONDS 300 )"
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include"
+	releaseRecords="$( AgentsToolsSpawnedSessionRecords "$controlSession" own 2> /dev/null )" || :
+	[ -z "$releaseRecords" ] || releaseIndex="$( printf '%s\n' "$releaseRecords" | LC_ALL=C awk '
+		{
+			indexPath = $0 ;
+			if ( indexPath == "" ) next ;
+			indexSpawn = "" ; indexFence = 0 ;
+			while ( ( getline indexLine < indexPath ) > 0 ) {
+				if ( indexLine == "---" ) { indexFence++ ; if ( indexFence >= 2 ) break ; continue ; }
+				if ( indexFence == 1 && index( indexLine, "spawn-id: " ) == 1 ) { indexSpawn = substr( indexLine, 11 ) ; break ; }
+			}
+			close( indexPath ) ;
+			if ( indexSpawn != "" ) print indexSpawn "\t" indexPath ;
+		}' 2> /dev/null )" || :
+	while read -r releaseTracking releaseSession releaseParent releaseHost releaseOwner releaseStatus releaseExit releaseSpawn releaseAgentLog releaseThread releaseWorkspace releaseLive releaseWord releaseRest ; do
+		case "$releaseSpawn" in ''|-|.|..|*/*) continue ;; esac
+		if [ "$releaseLive" != "running" ] ; then
+			rm -f "$controlDir/release.$releaseSpawn" 2> /dev/null
+			continue
+		fi
+		## A RUN A PAUSE HOLDS IS ENDED BY NOTHING: its handback waits, its item waits, and this step leaves it
+		## alone until the pause ends. Its own release mark is dropped, so the closing time is counted again from the resume.
+		type AgentsToolsSessionPause > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include"
+		if AgentsToolsSessionPause "$releaseSpawn" "$releaseSession" ; then
+			rm -f "$controlDir/release.$releaseSpawn" 2> /dev/null
+			continue
+		fi
+		## THE RECORD IS THE ONE THAT NAMES THIS ROW'S RUN, found in that index rather than built as a path.
+		releaseRecord=""
+		while IFS=$'\t' read -r releaseIndexSpawn releaseIndexPath ; do
+			[ -n "$releaseIndexSpawn" ] || continue
+			[ "$releaseIndexSpawn" = "$releaseSpawn" ] || continue
+			releaseRecord="$releaseIndexPath"
+			break
+		done <<< "$releaseIndex"
+		[ -n "$releaseRecord" ] || continue
+		releaseWhy="" ; releaseBoard=""
+		for releaseField in spawns spawned-by ; do
+			releaseStem="$( AgentsToolsFrontmatterKey "$releaseRecord" "$releaseField" )"
+			[ -n "$releaseStem" ] || continue
+			releaseItem="${releaseStem%.md}.md"
+			type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+			AgentsToolsBoardStatesItemInto releaseBoard "$releaseItem" || :
+			[ -n "$releaseBoard" ] || continue
+			## An item that names a newer spawn belongs to that one, not to this run.
+			releaseSpawnOf="$( AgentsToolsFrontmatterKey "$releaseBoard" spawn-id )"
+			[ -n "$releaseSpawnOf" ] && [ "$releaseSpawnOf" != "-" ] && [ "$releaseSpawnOf" != "$releaseSpawn" ] || break
+			releaseBoard=""
+		done
+		releaseState="${releaseBoard%/*}" ; releaseState="${releaseState##*/}"
+		case " $agentsBoardSettledStates " in
+			*" $releaseState "*)
+				AgentsToolsSessionDismissHeld "$releaseRecord" > /dev/null || releaseWhy="its item ${releaseItem%.md} is in $releaseState"
+			;;
+			review)
+				type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+				[ "$( AgentsToolsReviewFlowReviewWaitLeft "$releaseSpawn" 2> /dev/null )" != "expired" ] || AgentsToolsSessionLimitHeld "$releaseRecord" > /dev/null \
+					|| releaseWhy="its handback on ${releaseItem%.md} waited past the review limit for a verdict"
+			;;
+		esac
+		if [ -z "$releaseWhy" ] ; then
+			rm -f "$controlDir/release.$releaseSpawn" 2> /dev/null
+			continue
+		fi
+		[ -f "$controlDir/release.$releaseSpawn" ] || printf '%s\n0\n' "$releaseNow" > "$controlDir/release.$releaseSpawn" 2> /dev/null
+		releaseSeen="" ; releaseCalled=""
+		{ read -r releaseSeen ; read -r releaseCalled ; } 2> /dev/null < "$controlDir/release.$releaseSpawn"
+		case "$releaseSeen" in ''|*[!0-9]*) releaseSeen="$releaseNow" ;; esac
+		case "$releaseCalled" in ''|*[!0-9]*) releaseCalled=0 ;; esac
+		## The accept's own dismissal is given its time first: the run ends by it in seconds, where its Wait reads it.
+		[ "$(( releaseNow - releaseSeen ))" -ge "$controlClosing" ] || continue
+		[ "$(( releaseNow - releaseCalled ))" -ge "$controlClosing" ] || continue
+		printf '%s\n%s\n' "$releaseSeen" "$releaseNow" > "$controlDir/release.$releaseSpawn" 2> /dev/null
+		(
+			## A shell cannot give back a signal it inherited ignored, so the call starts through a python helper that resets them, then execs.
+			if command -v python3 > /dev/null 2>&1 ; then
+				exec python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsSignalReset.py" \
+					"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-session-control --release --session-id "$controlSession" --spawn-id "$releaseSpawn"
+			fi
+			exec "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-session-control --release --session-id "$controlSession" --spawn-id "$releaseSpawn"
+		) < /dev/null >> "$controlDir/log" 2>&1 &
+		disown "$!" 2> /dev/null || :
+		AgentsToolsInternSessionControlSay event "session $controlSession: run $releaseSpawn of $releaseOwner is ended by the tooling, because $releaseWhy -- by pid $!, apart from the tick"
+	done <<< "$controlRows"
+	return 0
+}

@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ManagerRunActivity.decl.include -- what a live run is doing and what the host carries, as the console
+## shows it: a run waiting or working, how long it has been idle, the load average and the host name.
+## Sourced, never run: definitions and the values they share only.
+##
+
+## For how long the full name of this host is kept once it was read, and for how long what
+## stands in its place is kept where it could not be read, in seconds: a day, and an hour.
+agentsManagerHostFullSeconds=86400
+agentsManagerHostPlainSeconds=3600
+
+## Whether a live run sits inside a call waiting on a person, as the console calls it: `waiting` or `working`, answered by the session
+## store, which owns the run's store (AgentsToolsSessionStoreSessionRunActivityInto). The console prints the word its counters and its rows read.
+AgentsToolsManagerRunActivity(){ ## spawn id
+	local activityWord=""
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunActivityInto activityWord "${1:-}" || return 0
+	printf '%s\n' "$activityWord"
+	return 0
+}
+
+## Since when a waiting run has been idle, as an epoch: the stamp of the first `wait going idle` line of the stretch of them that ends its milestones
+## (a Wait that came back quiet and was called again adds a line to the stretch and does not end it; an arrival, a post, a rewind, a handback does).
+## rc 1, nothing printed, for a run that does not wait or whose stretch cannot be dated. The stat flavour it was asked with is no longer needed:
+## the store dates its own file.
+AgentsToolsManagerRunActivityRunIdleSince(){ ## spawn id, stat flavour (ignored, kept for its callers)
+	local sinceLine sinceFirst="" sinceDir="" sinceWord=""
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunActivityInto sinceWord "${1:-}" || return 1
+	[ "$sinceWord" = "waiting" ] || return 1
+	AgentsToolsSessionStoreSessionFolderInto sinceDir "${MMDAPP:-}" "${1:-}" || return 1
+	while IFS= read -r sinceLine || [ -n "$sinceLine" ] ; do
+		case "$sinceLine" in
+			'') ;;
+			*' wait going idle') [ -n "$sinceFirst" ] || sinceFirst="$sinceLine" ;;
+			*' ask going idle') [ -n "$sinceFirst" ] || sinceFirst="$sinceLine" ;;
+			*) sinceFirst="" ;;
+		esac
+	done < "$sinceDir/milestones"
+	[ -n "$sinceFirst" ] || return 1
+	sinceFirst="$( printf '%s\n' "${sinceFirst%% *}" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || return 1
+	case "$sinceFirst" in ''|*[!0-9]*) return 1 ;; esac
+	printf '%s\n' "$sinceFirst"
+}
+
+## The one-minute load average of this host, as one figure; `-` where it cannot be read.
+AgentsToolsManagerRunActivityLoadAverage(){
+	local loadText
+	loadText="$( LC_ALL=C uptime 2>/dev/null )" || :
+	case "$loadText" in
+		*'load averages: '*) loadText="${loadText##*load averages: }" ;;
+		*'load average: '*) loadText="${loadText##*load average: }" ;;
+		*) loadText="" ;;
+	esac
+	loadText="${loadText%%[ ,]*}"
+	case "$loadText" in ''|*[!0-9.]*) loadText="-" ;; esac
+	printf '%s\n' "$loadText"
+}
+
+## THE FULL NAME OF THIS HOST, for the eye of whoever reads the counters of the list, and for
+## nothing else: the `host` of a record, the folder of a wait and every question whether a
+## run is of this host go by the short name, `hostname -s`, as before. One word, never empty:
+## what `hostname -f` gives where that resolves, else the plain `hostname`, else the short
+## name, `unknown` where the host says none.
+## ASKED ONCE, AND KEPT. The list is called every ten seconds, each time as a process of its
+## own, and the full name is a question to the resolver, which on a host whose resolver is
+## broken does not answer for many seconds. So the answer is kept in the machine's own folder,
+## $HOME/.agents/magic-team/host-full-name, one line, `<short name> <name> <asked, seconds
+## since 1970> <kept for, seconds>`, put in place by one rename, and a call reads that file
+## and asks the host nothing while the line is of this short name and not older than it says.
+## AND BOUNDED. Where it is asked, the lookup is a process of its own, given one second: one
+## that has not answered by then is ended, and so is no lookup that every later call would
+## start again, since what stands in its place is kept too, for an hour. A name that reads
+## `localhost` is no name of this host. With no folder to keep the answer in, the host is not
+## asked at all, and the plain name stands.
+## What a call costs more than the short name it read before: one reading of the time and
+## one of a file of one line; the lookup itself once a day.
+AgentsToolsManagerRunActivityHostName(){
+	local hostShort="" hostDir="" hostKept="" hostFor="" hostFull="" hostAsked="" hostHeld="" hostNow="" hostAside="" hostPid="" hostTurns=0 hostPlain=""
+	hostShort="$( hostname -s 2> /dev/null )" || :
+	hostShort="${hostShort%%[[:space:]]*}"
+	[ -n "$hostShort" ] || hostShort="unknown"
+	hostNow="$( date +%s 2> /dev/null )" || :
+	case "$hostNow" in ''|*[!0-9]*) hostNow=0 ;; esac
+	if [ -n "${HOME:-}" ] ; then hostDir="$HOME/.agents/magic-team" ; hostKept="$hostDir/host-full-name" ; fi
+	if [ -n "$hostKept" ] && [ -f "$hostKept" ] ; then
+		{ read -r hostFor hostFull hostAsked hostHeld < "$hostKept" ; } 2> /dev/null || :
+		case "$hostAsked" in ''|*[!0-9]*|????????????*) hostFull="" ; hostAsked=0 ;; esac
+		case "$hostHeld" in ''|*[!0-9]*|????????*) hostFull="" ; hostHeld=0 ;; esac
+		if [ -z "$hostFull" ] || [ "$hostFor" != "$hostShort" ] || [ "$hostNow" -lt "$hostAsked" ] || [ "$(( hostNow - hostAsked ))" -ge "$hostHeld" ] ; then hostFull="" ; fi
+	fi
+	if [ -z "$hostFull" ] ; then
+		hostHeld="$agentsManagerHostPlainSeconds"
+		if [ -n "$hostDir" ] && mkdir -p "$hostDir" 2> /dev/null && hostAside="$( mktemp "$hostDir/host-full-name.XXXXXX" 2> /dev/null )" ; then
+			( exec hostname -f ) > "$hostAside" 2> /dev/null < /dev/null &
+			hostPid=$!
+			while kill -0 "$hostPid" 2> /dev/null && [ "$hostTurns" -lt 20 ] ; do sleep 0.05 ; hostTurns=$(( hostTurns + 1 )) ; done
+			if kill -0 "$hostPid" 2> /dev/null ; then
+				## Ended, and its file left to it: what is kept is written to another.
+				kill -TERM "$hostPid" 2> /dev/null || :
+				rm -f "$hostAside" 2> /dev/null
+				hostAside="$( mktemp "$hostDir/host-full-name.XXXXXX" 2> /dev/null )" || :
+			elif wait "$hostPid" 2> /dev/null ; then
+				{ IFS= read -r hostFull < "$hostAside" ; } 2> /dev/null || :
+				hostFull="${hostFull%%[[:space:]]*}" ; hostFull="${hostFull%.}"
+				case "$hostFull" in localhost|localhost.*) hostFull="" ;; esac
+				[ -z "$hostFull" ] || hostHeld="$agentsManagerHostFullSeconds"
+			fi
+		fi
+		if [ -z "$hostFull" ] ; then
+			hostPlain="$( hostname 2> /dev/null )" || :
+			hostFull="${hostPlain%%[[:space:]]*}"
+			[ -n "$hostFull" ] || hostFull="$hostShort"
+		fi
+		if [ -n "$hostAside" ] ; then
+			{ printf '%s %s %s %s\n' "$hostShort" "$hostFull" "$hostNow" "$hostHeld" > "$hostAside" && chmod 644 "$hostAside" && mv -f "$hostAside" "$hostKept" ; } 2> /dev/null || rm -f "$hostAside" 2> /dev/null || :
+		fi
+	fi
+	printf '%s\n' "$hostFull"
+	return 0
+}

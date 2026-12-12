@@ -190,7 +190,7 @@ rigResolve(){ ## helper session (empty: the root's), spawn id, target
 		export MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin"
 		[ -z "$1" ] || export MDAT_SESSION_ID="$1" MDAT_SPAWN_SESSION_ID="$2" MDAT_SPAWN_AGENT="$rigHelperMember"
 		[ -n "$1" ] || export MDAT_SPAWN_SESSION_ID="$rigRootSession"
-		. "$rigOrigin/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" ; . "$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
+		. "$rigOrigin/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include" ; . "$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include"
 		rigResolveOut="$( DistroAgentsToolsResolveTarget "$3" )" || rigResolveRc=$?
 		printf 'rc=%s %s' "$rigResolveRc" "$( printf '%s' "$rigResolveOut" | LC_ALL=C tr '\n' '|' )"
 	)
@@ -407,8 +407,8 @@ rigConvSources="$(
 	cd "$rigConvWs" && set +u
 	unset MDAT_SESSION_THREAD MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID CLAUDE_CODE_SESSION_ID MDAT_SPAWN_AGENT MDAT_CONVERSATION_THREADS
 	export MMDAPP="$rigConvWs" MDLT_ORIGIN="$rigOrigin" MDAT_SESSION_ID="$rigConvSession" MDAT_SPAWN_SESSION_ID="$rigConvSpawn" MDAT_SPAWN_AGENT="$rigHelperMember" MDAT_CONVERSATION_THREADS="$rigConvThread"
-	. "$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" 2> /dev/null || :
-	rigDefaultsOut="$( AgentsToolsWaitDefaultSources 2> /dev/null )" || :
+	. "$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" 2> /dev/null || :
+	rigDefaultsOut="$( AgentsToolsMemberWaitSourcesDefault 2> /dev/null )" || :
 	printf '%s' "${rigDefaultsOut:-<nothing>}"
 )"
 printf '  ....  default sources with a conversation present: %s\n' "$rigConvSources"

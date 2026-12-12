@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on the caller-check layer in a shared include: the three checks AgentsToolsMagicCallerCheck,
-## AgentsToolsClientCallerCheck and AgentsToolsManagerCallerCheck live in a side-effect-free `sh-lib/member/AgentsTools.CallerCheck.include`,
-## which `sh-lib/harness/AgentsContext.UseAgentsTools.include` (an entry-point include: it turns on `set -e`, runs `local`, and
+## Behavioural check on the caller-check layer in a shared include: the three checks AgentsToolsCallerCheck,
+## AgentsToolsCallerCheckClient and AgentsToolsCallerCheckManager live in a side-effect-free `sh-lib/member/AgentsTools.CallerCheck.decl.include`,
+## which `sh-lib/harness/AgentsContext.UseAgentsTools.exec.include` (an entry-point include: it turns on `set -e`, runs `local`, and
 ## may clone the team data) sources. A stand-in .fn.sh of this rig sources that include alone, and asks each check what the dispatcher asks
 ## for a --magic-*, a --client-* and a --manager-* operation.
 ## Held:
@@ -14,13 +14,13 @@
 ##      management its supervision routine names, and the five a member is sent to, and is refused
 ##      every other --manager-* operation (a closed list of run-management names)
 ##   5. each refusal is word for word the refusal the dispatcher gives for that call
-##   6. AgentsToolsActingMemberCheck's and AgentsToolsManagerCallerCheck's own refusals name who owns the operation
+##   6. AgentsToolsActingMemberCheck's and AgentsToolsCallerCheckManager's own refusals name who owns the operation
 ##      and how to ask, or where to run it instead.
 ## Offline: a rig workspace and member set of this check's own; no operation of the tooling acts.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/member/AgentsTools.CallerCheck.include"
+rigInclude="$rigPackage/sh-lib/member/AgentsTools.CallerCheck.decl.include"
 rigFn="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -91,12 +91,12 @@ rigProbe(){ LC_ALL=C sed -n "s/^$1: //p" "$rigTmp/probe.out" | head -1 ; }
 rigAssert "it sources cleanly, saying nothing"                ["$( [ -f "$rigInclude" ] && echo there || echo missing ):$( LC_ALL=C tr '\n' ' ' 2> /dev/null < "$rigTmp/probe.said" )]" "[there:]"
 rigAssert "no set -e"                                         "$( rigProbe options )" "as they were"
 rigAssert "no variable set"                                   "[$( rigProbe variables | sed -e 's/ $//' )]" "[]"
-rigAssert "the three checks are among the functions it defines" "$( for rigFn in AgentsToolsMagicCallerCheck AgentsToolsClientCallerCheck AgentsToolsManagerCallerCheck ; do rigProbe functions | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x "$rigFn" ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 "
+rigAssert "the three checks are among the functions it defines" "$( for rigFn in AgentsToolsCallerCheck AgentsToolsCallerCheckClient AgentsToolsCallerCheckManager ; do rigProbe functions | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x "$rigFn" ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 "
 rigAssert "no team-data access: the data root as it was, and no git started" "$( LC_ALL=C find "$rigTmp/probe-data" -mindepth 1 -maxdepth 1 | sed 's#.*/##' | LC_ALL=C tr '\n' ' ' ):$( [ -s "$rigTmp/git.calls" ] && echo git || echo none )" "rig-item.md :none"
 
 echo "-- 1. the include is there, and a stand-in .fn.sh calls the three checks through it --"
 rigAssert "the shared include exists"                         "$( [ -f "$rigInclude" ] && printf exists || printf missing )" exists
-rigAs probe console "$rigTmp/RigStandIn.fn.sh" type AgentsToolsMagicCallerCheck AgentsToolsClientCallerCheck AgentsToolsManagerCallerCheck
+rigAs probe console "$rigTmp/RigStandIn.fn.sh" type AgentsToolsCallerCheck AgentsToolsCallerCheckClient AgentsToolsCallerCheckManager
 rigAssert "the three checks are defined there, and nothing else is needed" "$( rigRc probe ):$( grep -c 'is a function' "$rigTmp/probe.out" )" "0:3"
 
 echo "-- 1b. AgentsToolsActingMemberCheck: its refusal names who owns it and how to ask --"
@@ -107,33 +107,33 @@ rigActingWay(){ ## refusal text -> whether it names the member and the coordinat
 rigAssert "it is refused, naming the member and the way to ask" "$( [ "$( rigRc a1 )" -ne 0 ] && printf refused || printf passed ):$( rigActingWay "$( rigRefusalOf a1 )" )" "refused:yes"
 
 echo "-- 2. --magic-* --"
-rigAs m1 console "$rigTmp/RigStandIn.fn.sh" AgentsToolsMagicCallerCheck advance-to-running
-rigAs m2 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsMagicCallerCheck advance-to-running
-rigAs m3 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsMagicCallerCheck advance-to-running
+rigAs m1 console "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheck advance-to-running
+rigAs m2 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheck advance-to-running
+rigAs m3 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheck advance-to-running
 rigAssert "the console and the coordinator pass, another member is refused" "$( rigRc m1 ):$( rigRc m2 ):$( [ "$( rigRc m3 )" -ne 0 ] && printf refused || printf passed )" "0:0:refused"
 
 echo "-- 3. --client-* --"
-rigAs c1 console "$rigTmp/RigStandIn.fn.sh" AgentsToolsClientCallerCheck client-nrt client-comms-slack-read
-rigAs c2 client-nrt "$rigTmp/RigStandIn.fn.sh" AgentsToolsClientCallerCheck client-nrt client-comms-slack-read
-rigAs c3 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsClientCallerCheck client-nrt client-comms-slack-read
+rigAs c1 console "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckClient client-nrt client-comms-slack-read
+rigAs c2 client-nrt "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckClient client-nrt client-comms-slack-read
+rigAs c3 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckClient client-nrt client-comms-slack-read
 rigAssert "the console and the client's own session pass, another member is refused" "$( rigRc c1 ):$( rigRc c2 ):$( [ "$( rigRc c3 )" -ne 0 ] && printf refused || printf passed )" "0:0:refused"
 
 echo "-- 4. --manager-* --"
-rigAs g1 console "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-list
-rigAs g2 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-list
-rigAs g3 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-list
-rigAs g4 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-config-set
+rigAs g1 console "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckManager manager-session-list
+rigAs g2 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckManager manager-session-list
+rigAs g3 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckManager manager-session-list
+rigAs g4 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckManager manager-config-set
 ## The five a member is sent to: each is run management.
-rigAs g5 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-pause
-rigAs g6 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-resume
-rigAs g7 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-restart
-rigAs g8 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-join
-rigAs g9 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-restart
+rigAs g5 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckManager manager-session-pause
+rigAs g6 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckManager manager-session-resume
+rigAs g7 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckManager manager-session-restart
+rigAs g8 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckManager manager-session-join
+rigAs g9 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsCallerCheckManager manager-session-restart
 rigRedirect(){ ## refusal text -> whether it says who owns the operation and how to ask: yes|no
 	case "$1" in *"ask the session's magic-coordinator, which owns it, to run it"*) printf yes ;; *) printf no ;; esac
 }
 rigAssert "the refusal of a coordinator's operation says who owns it and how to ask, as the --client-* refusal does" "$( rigRedirect "$( rigRefusalOf m3 )" ):$( rigRedirect "$( rigRefusalOf c3 )" )" "yes:no"
-rigAssert "control: a refusal with no redirect, as the line was before, does not pass for one" "$( rigRedirect "AgentsToolsMagicCallerCheck: x: ⛔ ERROR: this session acts as keeper-myx, and x is magic-coordinator's only -- nothing was done" )" "no"
+rigAssert "control: a refusal with no redirect, as the line was before, does not pass for one" "$( rigRedirect "AgentsToolsCallerCheck: x: ⛔ ERROR: this session acts as keeper-myx, and x is magic-coordinator's only -- nothing was done" )" "no"
 rigClientWay(){ ## refusal text -> whether it names the coordinator that can run the operation as the client: yes|no
 	case "$1" in *"ask the session's magic-coordinator, which can run it as "*) printf yes ;; *) printf no ;; esac
 }

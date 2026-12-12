@@ -36,9 +36,9 @@ rigCall(){ ## seq, message, trace file or empty: one request, its wire on stdout
 
 echo "-- 1. the request include is a dispatcher of these two --"
 rigAssert "operation code the request include holds" \
-	"$( grep -cE '^[[:space:]]*(AgentsMcpExecuteRun|AgentsMcpSecondaryRun|AgentsMcpMemberOptionSet)\(\)|^[[:space:]]*elif \[ -n "\$mcpJob" \]' "$rigMcp/AgentsTools.InternMcpRequest.include" )" 0
+	"$( grep -cE '^[[:space:]]*(AgentsToolsInternMcpRequestExecute|AgentsToolsInternMcpRequestSecondary|AgentsToolsInternMcpRequestSecondaryMemberOptionSet)\(\)|^[[:space:]]*elif \[ -n "\$mcpJob" \]' "$rigMcp/AgentsTools.InternMcpRequest.decl.include" )" 0
 rigAssert "and loads each operation's file" \
-	"$( grep -cE 'AgentsTools\.InternMcpRequest(Execute|Secondary)\.include' "$rigMcp/AgentsTools.InternMcpRequest.include" )" 2
+	"$( grep -cE 'AgentsTools\.InternMcpRequest(Execute|Secondary)\.include' "$rigMcp/AgentsTools.InternMcpRequest.decl.include" )" 2
 
 echo "-- 2. a served Read parses neither --"
 rigRead='{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"Read","arguments":{"file_path":"'"$MMDAPP"'/source/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh","limit":3}}}'

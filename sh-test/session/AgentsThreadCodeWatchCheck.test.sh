@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 ## Behavioural check: a long-lived thread of the tooling ends when any include of its package changes, or its dispatcher script,
-## not only a file of a hand-kept list (AgentsToolsThreadCodeChanged, sh-lib/common/AgentsTools.ThreadLock.include). Run on a copy
+## not only a file of a hand-kept list (AgentsToolsThreadCodeChanged, sh-lib/common/AgentsTools.ThreadLock.decl.include). Run on a copy
 ## of the origin, whose files this check touches; the live package is never touched.
 ## Held:
 ##   1. THE COMMS READER (--intern-session-comms --run, a code test every loop). CONTROL: nothing touched, it lives and logs no end.
-##      The include of the copy defining AgentsCommsTransferSlack touched: its log says it ends as its code changed, naming that file.
+##      The include of the copy defining AgentsToolsCommsTransferSlack touched: its log says it ends as its code changed, naming that file.
 ##   2. THE ASK FOR THE SCHEDULE THREAD (AgentsToolsScheduleThreadAsk), a stand-in holding the lock. CONTROL: `alive <pid>`. That
 ##      include newer than the lock, then the dispatcher script newer: `ending - its code changed: <that file>`, the stand-in ended.
 ##   3. AN ON-DEMAND THREAD (AgentsToolsOnDemandThreadServe) whose starter named no code file. CONTROL: it lives past its code test.
@@ -38,7 +38,7 @@ trap 'exit 1' INT TERM
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/data" "$rigTmp/skills/keeper-rig" "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions" "$rigOrigin"
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 rigCopyTree "$MDLT_ORIGIN" "$rigOrigin" || rigRefuse "the rig's copy of the origin could not be made"
-rigDefines rigCode "$rigOrigin/myx/myx.distro-agents" AgentsCommsTransferSlack
+rigDefines rigCode "$rigOrigin/myx/myx.distro-agents" AgentsToolsCommsTransferSlack
 rigDefines rigThreadLock "$rigPackage" AgentsToolsThreadLockTake
 rigDefines rigScheduleThread "$rigOrigin/myx/myx.distro-agents" AgentsToolsScheduleThreadAsk
 rigDefines rigOnDemand "$rigOrigin/myx/myx.distro-agents" AgentsToolsOnDemandThreadServe

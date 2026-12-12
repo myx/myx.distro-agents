@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 ## RED SCENE for item 3 of the session-delivery epic: a message appended to the session floor while a long tool call
 ## runs must appear inside that call's own result text, not only a notice that a message arrived.
-## AgentsToolsTaskMessagePending (sh-lib/session/AgentsTools.ToolTask.include:72) only detects, and its watcher at :148
-## raises the early return. The text a caller reads is `agentsTaskOut`, composed by AgentsToolsTaskCall at :176 for a
+## AgentsToolsToolTaskMessagePending (sh-lib/session/AgentsTools.ToolTask.decl.include:72) only detects, and its watcher at :148
+## raises the early return. The text a caller reads is `agentsTaskOut`, composed by AgentsToolsToolTaskCall at :176 for a
 ## call that ended in time and at :236 for a returned task. Nothing in either is ever the message itself.
 ## Held through the real call wrapper, offline, with no live harness turn. Each block reads the floor as a member of
 ## its own, so no block's message is owed to the next one:
@@ -20,7 +20,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/session/AgentsTools.ToolTask.include"
+rigInclude="$rigPackage/sh-lib/session/AgentsTools.ToolTask.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -59,9 +59,9 @@ rigCall(){ ## env words (NAME=value)..., then label, background, timeout, action
 	while [ $# -gt 5 ] ; do rigEnvWords+=( "$1" ) ; shift ; done
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_TOOL_TASK_CEILING=120 "${rigEnvWords[@]+"${rigEnvWords[@]}"}" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" || exit 3
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" || exit 3
 rigBody(){ eval "$1" ; }
-AgentsToolsTaskCall "$1" "$2" "$3" "$4" rigBody "$5"
+AgentsToolsToolTaskCall "$1" "$2" "$3" "$4" rigBody "$5"
 printf "%s|%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskRc" "$agentsTaskHandle" "$agentsTaskOut"' rig "$@" 2> "$rigTmp/err"
 }
 rigHead(){ printf '%s\n' "$1" | sed -n 1p ; }
@@ -69,14 +69,14 @@ rigText(){ printf '%s\n' "$1" | sed '1d' ; }
 ## One block on the floor as the tooling appends it: the body on stdin, from the coordinator to the member named.
 rigAppend(){ ## the member it is addressed to
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDAT_SESSION_ID="$rigSession" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" || exit 3
+		MDAT_SESSION_ID="$rigSession" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || exit 3
 AgentsToolsSessionChatAppend "'"$rigSession"'" magic-coordinator "'"$1"'" 1700000001.000002 CRIGCAL01:1700000000.000001 slack' > /dev/null 2>&1
 }
 ## The detector's own answer for a member: rc 0 where something is owed to it.
 rigOwed(){ ## the member, the mark's own name
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		MDAT_SPAWN_SESSION_ID="$rigSession" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" || exit 3
-AgentsToolsTaskMessagePending "'"$rigSession"'" "'"$1"'" "$MMDAPP/.local/temp/'"$2"'" 20 ; printf "rc=%s\n" "$?"' 2>&1
+		MDAT_SPAWN_SESSION_ID="$rigSession" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" || exit 3
+AgentsToolsToolTaskMessagePending "'"$rigSession"'" "'"$1"'" "$MMDAPP/.local/temp/'"$2"'" 20 ; printf "rc=%s\n" "$?"' 2>&1
 }
 
 echo "-- 1. control, two ways: the detector tells an empty floor from one owing a message --"

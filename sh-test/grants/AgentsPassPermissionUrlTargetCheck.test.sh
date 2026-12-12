@@ -3,7 +3,7 @@
 ##
 ## Behavioural check on --pass-permission with a full-URL target (S26 item 7): a target that
 ## is a whole URL is read as a URL, not as an absolute path that escaped its place, and the
-## call returns rather than hanging. (AgentsTools.InternOpPermission.include,
+## call returns rather than hanging. (AgentsTools.InternOpPermission.exec.include,
 ## AgentsToolsPermissionEntryPlace)
 ##   1. THE CONTROL: a path target is judged on its path, so the rig reads the same parser the
 ##      tool does. A path outside every place is accepted as the path it is.

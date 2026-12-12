@@ -3,7 +3,7 @@
 ##
 ## Behavioural check on the paths a spawn brief names: every sandbox path a brief names must hold a readable file.
 ## A brief is the only place a run is told which file is its input, so a brief naming a path nothing writes sends
-## the run looking where nothing is. (sh-lib/templates/spawn-brief.document.format.md, AgentsToolsSpawnSandboxFillInput)
+## the run looking where nothing is. (sh-lib/templates/spawn-brief.document.format.md, AgentsToolsSpawnSandboxInputSandboxFillInput)
 ## The population is every path a brief places in the run's sandbox: one written with a slash under `input/`, or a bare
 ## `*.md` name on a line saying where it sits ("your own input folder", "your sandbox"). A skillset file is read
 ## through the reader and a board item is no file at a path, so neither is in the population -- said here, since a

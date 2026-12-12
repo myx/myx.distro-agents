@@ -21,7 +21,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigHook" ] || rigRefuse "the hook is missing or not executable in the package: $rigHook"
-[ -f "$rigHere/client/AgentsTools.ClientToolPolicy.include" ] || rigRefuse "the client tool policy is missing: $rigHere/client/AgentsTools.ClientToolPolicy.include"
+[ -f "$rigHere/client/AgentsTools.ClientToolPolicy.decl.include" ] || rigRefuse "the client tool policy is missing: $rigHere/client/AgentsTools.ClientToolPolicy.decl.include"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsNativeTranscriptKeepCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -46,8 +46,8 @@ mkdir -p "$rigWs/.local/agents" "$rigSandbox" "$rigHome/.claude/projects/-rig"
 printf '{"type":"user","message":"one"}\n' > "$rigLog"
 ## The session concern's own parts file, as a workspace the tooling installed into holds it: the route a launch that sets no
 ## folder value takes. This check takes the package's own.
-rigParts="$rigWs/.local/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.include"
-mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.include" "$rigParts"
+rigParts="$rigWs/.local/myx/myx.distro-agents/sh-lib/session/AgentsSessionParts.decl.include"
+mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.decl.include" "$rigParts"
 
 rigPayload(){ ## session id, transcript path, event name
 	printf '{"session_id":"%s","transcript_path":"%s","cwd":"%s","hook_event_name":"%s"}' "$1" "$2" "$rigWs" "$3"
@@ -125,7 +125,7 @@ rigRun keep "$( rigPayload "$rigId" "$rigLog" Stop )"
 rigAssert "control: the same payload, as it should be, copies"                        "$( rigSame "$rigLog" "$rigCopy" ):$rigRc" same:0
 
 echo "-- 4. the client tool policy --"
-rigRecords="$( env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" bash -c '. "$1/client/AgentsTools.ClientToolPolicy.include" && AgentsToolsClientToolPolicyHookRecords' rig "$rigHere" 2> /dev/null )"
+rigRecords="$( env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" bash -c '. "$1/client/AgentsTools.ClientToolPolicy.decl.include" && AgentsToolsClientToolPolicyHookRecords' rig "$rigHere" 2> /dev/null )"
 rigRecordOf(){ ## arg -- the policy's record of the hook with that argument
 	printf '%s\n' "$rigRecords" | awk -F '\t' -v arg="$1" '$5 == "native-transcript-keep.sh" && $6 == arg { print ; exit ; }'
 }
@@ -134,7 +134,7 @@ rigAssert "Stop: the copy at the end of a turn"                                 
 rigAssert "SessionEnd: the last copy, with its own 5 s"                                "$( rigRecordOf end | LC_ALL=C tr '\t' '|' )" "SessionEnd|native|.claude/hooks/native-transcript-keep.sh end||native-transcript-keep.sh|end|5"
 rigAssert "the root session's own two hooks are as they were"                          "$( printf '%s\n' "$rigRecords" | grep -c 'root-session-end.sh' )" 2
 rigAssert "the harness has no counterpart for them: its hook list holds none of them" \
-	"$( env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" BASH="$BASH" bash -c 'harnessHooksList="" ; harnessHooksSkipped=0 ; harnessHooksFault="" ; . "$1/harness/AgentsHarnessHooksLoad.include" && . "$1/client/AgentsTools.ClientToolPolicy.include" && AgentsHarnessHooksFromRecords "$( AgentsToolsClientToolPolicyHookRecords )" && printf "%s" "$harnessHooksList"' rig "$rigHere" 2> /dev/null | grep -c 'native-transcript-keep' )" 0
+	"$( env -i PATH="/usr/bin:/bin" MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$MMDAPP" BASH="$BASH" bash -c 'harnessHooksList="" ; harnessHooksSkipped=0 ; harnessHooksFault="" ; . "$1/harness/AgentsHarnessHooksLoad.decl.include" && . "$1/client/AgentsTools.ClientToolPolicy.decl.include" && AgentsHarnessHooksLoadFromRecords "$( AgentsToolsClientToolPolicyHookRecords )" && printf "%s" "$harnessHooksList"' rig "$rigHere" 2> /dev/null | grep -c 'native-transcript-keep' )" 0
 
 echo "-- 5. installed under .claude/hooks, with no MMDAPP --"
 mkdir -p "$rigWs/.claude/hooks"
@@ -154,7 +154,7 @@ rm -rf "$rigWs/.local/myx"
 rigRun start "$( rigPayload "$rigId" "$rigLog" SessionStart )" MDAT_SESSION_FOLDER=""
 rigAssert "no folder value and no parts file installed: nothing is written, one line on stderr, exit 0" \
 	"$( [ -d "$rigStore" ] && printf made || printf none ):$( grep -c 'no session folder' "$rigTmp/hook.err" ):$rigRc" "none:1:0"
-mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.include" "$rigParts"
+mkdir -p "${rigParts%/*}" && cp "$rigHere/session/AgentsSessionParts.decl.include" "$rigParts"
 rigRun start "$( rigPayload "$rigId" "$rigLog" SessionStart )" MDAT_SESSION_FOLDER=""
 rigAssert "no folder value, and the parts file is installed: the folder comes from the concern's own file" \
 	"$( cat "$rigStore/native-log" 2> /dev/null ):$rigRc" "$rigCopy:0"

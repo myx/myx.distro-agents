@@ -2,7 +2,7 @@
 ## Behavioural check on where a session's unaddressed message goes once the session carries a tier
 ## (stage 4 of the security context tier set), run rather than read, against a rig workspace built here.
 ## Held, one case per statement, through the one function that already decides this --
-## `AgentsToolsCommsPrintbackSessionOwnTarget` -- and through `AgentsToolsCommsTierTarget`:
+## `AgentsToolsCommsPrintbackSessionOwnTarget` -- and through `AgentsToolsCommsTier`:
 ##   1. a session recording `private` resolves to the owner's direct conversation
 ##   2. a session recording `system` resolves to its own tooling thread, `<channel>:<ts>`
 ##   3. a session recording `shared` resolves to a team channel: `magic-team` or its own session thread
@@ -10,7 +10,7 @@
 ##      session thread, `none` gives its printback channel
 ##   5. the tier stands ahead of the kind: a `full`-kind session recording `private` resolves to the
 ##      owner's conversation, not to its session thread
-##   6. `AgentsToolsCommsTierTarget` names each of the four, and `public` prints nothing at rc 2
+##   6. `AgentsToolsCommsTier` names each of the four, and `public` prints nothing at rc 2
 ##   7. a `private` session whose direct conversation cannot be reached resolves to nothing at rc 1,
 ##      which the send refuses -- it falls through nowhere
 ## Red before stage 4: cases 1, 2, 5, 6 and 7 fail; 3 passes only where the fall-through gives the
@@ -21,8 +21,8 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigPrintback="$rigPackage/sh-lib/comms/AgentsTools.CommsPrintback.include"
-rigTier="$rigPackage/sh-lib/comms/AgentsTools.CommsTier.include"
+rigPrintback="$rigPackage/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+rigTier="$rigPackage/sh-lib/comms/AgentsTools.CommsTier.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -73,7 +73,7 @@ rigOwnTarget(){ ## session
 rigTierTarget(){ ## tier, session, member
 	rigOut="$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SESSION_ID="$2" MDAT_SPAWN_SESSION_ID="$2" MDAT_SESSION_WORKSPACE="$rigWs" \
-		bash -c '. "$1" 2> /dev/null || exit 127 ; . "$2" 2> /dev/null || exit 127 ; AgentsToolsCommsTierTarget "$3" "$4" "$5"' \
+		bash -c '. "$1" 2> /dev/null || exit 127 ; . "$2" 2> /dev/null || exit 127 ; AgentsToolsCommsTier "$3" "$4" "$5"' \
 		rig "$rigTier" "$rigPrintback" "$1" "$2" "${3:-magic-tester}" 2> /dev/null )" ; rigRc=$?
 }
 
@@ -84,15 +84,15 @@ rigSession rig-ctl full 'CRIG00001:1700000000.000007' -
 rigTrackThread rig-ctl 'CRIGTRACK:1700000000.000008'
 rigAssert "the session store resolves the rig's session folder" \
 	"$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c \
-		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" ; AgentsToolsSessionChatDir rig-ctl' 2> /dev/null )" \
+		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" ; AgentsToolsSessionStorePathsToolsSessionChatDir rig-ctl' 2> /dev/null )" \
 	"$rigSessions/rig-ctl"
 rigAssert "the kind record reads back as the kind it was written with" \
 	"$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c \
-		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include" ; AgentsToolsRootHarnessKindRead rig-ctl' 2> /dev/null )" \
+		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.decl.include" ; AgentsToolsRootHarnessKindRead rig-ctl' 2> /dev/null )" \
 	full
 rigAssert "the session thread record reads back through the package's own reader" \
 	"$( env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_ID=rig-ctl \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include" ; AgentsToolsSessionCurrentThreadFind' 2> /dev/null )" \
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include" ; AgentsToolsSessionCurrentThreadFind' 2> /dev/null )" \
 	"CRIG00001:1700000000.000007"
 
 if [ "$rigFail" -ne 0 ] && [ "$rigPass" -lt 3 ] ; then
@@ -133,7 +133,7 @@ rigTrackThread rig-sys-full 'CRIGTRACK:1700000000.000010'
 rigOwnTarget rig-sys-full
 rigAssert "a full-kind session recording system gives its tooling thread, not its session thread" "$rigOut" "CRIGTRACK:1700000000.000010"
 
-echo "-- 6. AgentsToolsCommsTierTarget names each tier, and public is no channel --"
+echo "-- 6. AgentsToolsCommsTier names each tier, and public is no channel --"
 rigTierTarget private rig-priv
 rigAssert "private names the owner's direct conversation" "$rigOut" human-owner
 rigTierTarget system rig-sys

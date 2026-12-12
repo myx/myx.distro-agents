@@ -7,7 +7,7 @@ set -u
 
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 for rigField in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsHarnessJsonField.awk ; do break ; done
-for rigChatInclude in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.SessionChat.include ; do break ; done
+for rigChatInclude in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.SessionChat.decl.include ; do break ; done
 
 ## Refusing to report is this block's whole job: a run that exercised nothing must never print a pass.
 for rigFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$rigField" "$rigChatInclude" ; do

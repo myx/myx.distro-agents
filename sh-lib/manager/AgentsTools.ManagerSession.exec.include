@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ManagerSession.exec.include -- the --manager-session-* operations of the console: the `case` that
+## sources each operation file with the operation's arguments. Sourced from the `--manager-session-*)` arm of
+## AgentsTools.Manager.exec.include; who may call was asked where the family is dispatched. The functions the
+## operations call live in AgentsTools.ManagerSessionRows.decl.include, ManagerSessionKill, ManagerRunActivity and ManagerConsoleIdentity, which an operation loads as it needs them.
+##
+
+case "$1" in
+
+	--manager-session-list)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionList.exec.include"
+	;;
+
+	--manager-session-active-list)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionActiveList.exec.include"
+	;;
+
+	--manager-session-closed-list)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionClosedList.exec.include"
+	;;
+
+	--manager-session-read)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionRead.exec.include"
+	;;
+
+	--manager-session-transcript-read)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionTranscriptRead.exec.include"
+	;;
+
+	--manager-session-checklist-read)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionChecklistRead.exec.include"
+	;;
+
+	--manager-session-kill)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionKill.exec.include"
+	;;
+
+	--manager-session-effort)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionEffort.exec.include"
+	;;
+
+	--manager-session-stop)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionStop.exec.include"
+	;;
+
+	--manager-session-restart)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionRestart.exec.include"
+	;;
+
+	--manager-session-pause|--manager-session-resume)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionResume.exec.include"
+	;;
+
+	--manager-session-control-start)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerSessionControlStart.exec.include"
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

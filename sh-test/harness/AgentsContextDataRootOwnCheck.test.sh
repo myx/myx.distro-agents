@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## AgentsContextDataRootOwnCheck -- the context load keeps one rig's team data to that rig (S12.19): an inherited
 ## MDAT_DATA_ROOT that is another workspace's own default root (`<other>/.local/agents/team-data-root`) is re-resolved for
-## this MMDAPP and said once (AgentsContext.UseAgentsTools.include, as the spawn proxy does for a spawn).
+## this MMDAPP and said once (AgentsContext.UseAgentsTools.exec.include, as the spawn proxy does for a spawn).
 ## Guards: an inherited root of another workspace's default shape becomes this workspace's own; this workspace's own
 ## default root is kept, and nothing is said; in a workspace with no configured directory a root of another shape (a rig's
 ## `<tmp>/data`, a configured directory) is kept as given; with no root set, the workspace's own is resolved as before; in a
@@ -14,7 +14,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
+rigInc="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
 mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsContextDataRootOwnCheck.XXXXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -67,7 +67,7 @@ rigAssert "the configured root is kept, and nothing is said" "$( rigLoad "$rigTm
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ CONTEXT DATA ROOT OWN CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
 	echo "  warn: a call made under another workspace's data root writes that workspace's team data" >&2
-	echo "  fix:  the data-root resolution in sh-lib/harness/AgentsContext.UseAgentsTools.include" >&2
+	echo "  fix:  the data-root resolution in sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" >&2
 	exit 1
 fi
 echo "CONTEXT_DATA_ROOT_OWN: OK ($rigPass assertions, offline)"

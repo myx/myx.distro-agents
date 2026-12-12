@@ -9,9 +9,9 @@ rigPackage="${rigHere%/sh-lib}"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigDriver="$rigPackage/sh-test/check-fixtures/manager-screen.driver.py"
 for rigScreenFile in "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py ; do break ; done
-for rigManagerInclude in "$rigHere"/*/AgentsTools.Manager.include ; do break ; done
-for rigConsoleInclude in "$rigHere"/*/AgentsTools.ManagerConsole.include ; do break ; done
-for rigHelpInclude in "$rigHere"/*/Help.DistroAgentsTools.include ; do break ; done
+for rigManagerInclude in "$rigHere"/*/AgentsTools.Manager.exec.include ; do break ; done
+for rigConsoleInclude in "$rigHere"/*/AgentsTools.ManagerConsole.decl.include ; do break ; done
+for rigHelpInclude in "$rigHere"/*/Help.DistroAgentsTools.exec.include ; do break ; done
 for rigHelpMd in "$rigHere"/*/Help.DistroAgentsTools.help.md ; do break ; done
 rigOp="--manager-console-list"
 
@@ -153,7 +153,7 @@ rigStart claude-native - -
 rigAssert "the claude-native row starts the vendor claude through the generated console command, once, on the terminal" \
 	"$( printf '%s\n' "$rigPty" | sed -n "s/^pty\.rc=//p" | sed -n 1p ) $( grep -c '^started claude tty=yes ' "$rigTmp/cli.log" || : ) $( grep -c '^started ' "$rigTmp/cli.log" || : )" "0 1 1"
 rigAssert "as a console and no spawn: no prompt option among its words"  "$( grep -c -F -- '[-p]' "$rigTmp/cli.log" || : )" 0
-rigStart bash "started by its own name from the list of consoles" 'echo "$MMDAPP|$PWD|$( type -t Agents )|$( type -t Help )|$( command -v DistroAgentsTools.fn.sh )" > "$MMDAPP/../shell.log" ; exit 0\r'
+rigStart bash "started by its own name from the list of consoles" 'echo "$MMDAPP|$PWD|$( type -t AgentsContext )|$( type -t Help )|$( command -v DistroAgentsTools.fn.sh )" > "$MMDAPP/../shell.log" ; exit 0\r'
 rigAssert "the bash shell comes up and says why it is one, and ends with the status it is told to end with" "$( printf '%s\n' "$rigPty" | sed -n "s/^pty\.frame=//p" | sed -n 1p ) $( printf '%s\n' "$rigPty" | sed -n "s/^pty\.rc=//p" | sed -n 1p )" "yes 0"
 rigAssert "it is this workspace's shell, in its root, with the tooling's functions and its tools on PATH" \
 	"$( cat "$rigTmp/shell.log" 2> /dev/null )" "$rigWs|$rigWs|function|function|$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
@@ -182,7 +182,7 @@ rigAssert "an argument is refused, rc 1, nothing on stdout, in one line with its
 rigRun --manager-console-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( grep -c -x -F -- "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-console-no-such" "$rigTmp/err" 2> /dev/null || : )" "1 1"
 rigAssert "the family has one arm for the consoles, which sources their include, and that include asks nobody who calls" \
-	"$( grep -c -x -e $'\t--manager-console-\\*)' "$rigManagerInclude" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsole.include"' "$rigManagerInclude" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigConsoleInclude" 2> /dev/null | grep -c -e 'AgentsToolsManagerCallerCheck' -e 'AgentsToolsActingMember' || : )" "1 1 0"
+	"$( grep -c -x -e $'\t--manager-console-\\*)' "$rigManagerInclude" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsole.decl.include"' "$rigManagerInclude" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigConsoleInclude" 2> /dev/null | grep -c -e 'AgentsToolsCallerCheckManager' -e 'AgentsToolsActingMember' || : )" "1 1 0"
 rigAssert "which CLI is usable is asked of the digest of the settings, and of no second test of its own" \
 	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigConsoleInclude" 2> /dev/null | grep -c -F -e '--manager-config-digest cli' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigConsoleInclude" 2> /dev/null | grep -c -e 'command -v claude' -e 'command -v copilot' -e 'command -v grok' -e '%-native' || : )" "1 0"
 

@@ -10,7 +10,7 @@
 ##      another session added, so what keeps them is their mark and not that file
 ##   6. control: the run's own item, left out of a write, is dropped, so the keeping is the parent item's alone
 ## Red before the fix: 1 to 5 fail. The supervisor appends its items and calls no marking function, so they read
-## `own` (`sh-lib/supervise/AgentsTools.SuperviseGuide.include`, the add), and every surface above answers them as the
+## `own` (`sh-lib/supervise/AgentsTools.SuperviseGuide.decl.include`, the add), and every surface above answers them as the
 ## run's own work: the hand back is sent, and the idle wait goes on to wait.
 ## Offline: a rig workspace, a fake curl, and a skillset of this rig's own; no network is reached.
 set -u
@@ -51,7 +51,7 @@ printf 'rig\n' > "$rigSkills/magic-team/magic-team.basic.md"
 ## The routine in force names no scan, so an idle wait's answer names the floor alone.
 printf -- '---\ntype: routine\nexecutors: %s\nmaintainers: rig\ninvitees: none\nrequires-session-kind: standalone\ninput-scan-def: none\n---\n# rig routine\n' "$rigMember" \
 	> "$rigSkills/magic-team/magic-team.rigstandalone.routine.md"
-## The run's own record: its list is kept in the folder that holds it (AgentsHarnessCheckListPlace).
+## The run's own record: its list is kept in the folder that holds it (AgentsHarnessBatch).
 printf -- '---\nspawn-id: %s\nsession-id: %s\nroutine: magic-team.rigstandalone.routine.md\nowner: %s\nparent-session-id: none\nsession-thread: %s\nreports-to: none\nstatus: spawn-started\n---\n' \
 	"$rigRun" "$rigRun" "$rigMember" "$rigThread" > "$rigWs/.local/agents/spawned/$rigRun/$rigRun.spawn.md"
 rigList="$rigWs/.local/agents/spawned/$rigRun/$rigMember.checklist.md"

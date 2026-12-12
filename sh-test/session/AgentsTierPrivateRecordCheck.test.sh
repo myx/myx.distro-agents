@@ -19,7 +19,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigTierInclude="$rigPackage/sh-lib/comms/AgentsTools.CommsTier.include"
+rigTierInclude="$rigPackage/sh-lib/comms/AgentsTools.CommsTier.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -57,7 +57,7 @@ export RIG_SCENARIO="$rigScenario"
 printf 'full\n' > "$rigSessions/$rigSession/root-session.kind"
 printf 'CRIG00001:1700000000.000001\n' > "$rigSessions/$rigSession/session.thread"
 printf 'system\n' > "$rigSessions/$rigSession/security.tier"
-## The `system` tier names the session's tooling thread, and refuses a send where the session has none (AgentsToolsCommsTierTarget).
+## The `system` tier names the session's tooling thread, and refuses a send where the session has none (AgentsToolsCommsTier).
 printf 'CRIGTRACK:1700000000.000002\n' > "$rigSessions/$rigSession/event-track.thread"
 rigTranscript="$rigData/audit/2026-11/session-rig-t7.log"
 printf 'START session=rig-t7 member=magic-tester\n' > "$rigTranscript"

@@ -13,7 +13,7 @@
 ##   --doc-drift [<path>...] [--queue]   detects, by dates and checksums, a package whose code changed after its MAGIC.md, README or
 ##                            help files; with --queue, files the update request itself into magic-librarian's inbox
 ##   --queue-ask <name>       the librarian poses a waiting concrete edit to a person in Pending Questions, as well as deciding it itself
-## The queue is the librarian's inbox itself; there is no store of its own. The functions are in sh-lib/member/AgentsTools.LibrarianWork.include.
+## The queue is the librarian's inbox itself; there is no store of its own. The functions are in sh-lib/member/AgentsTools.LibrarianWork.decl.include.
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -41,79 +41,79 @@ esac
 AgentLibrarianTools(){
 	local MDSC_CMD='AgentLibrarianTools' frontDone="" frontRc=0
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 	fi
 	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
-	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
+	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
 	## The front door every operation of this file passes, as the DistroAgents* tools pass it: the common options after the name taken, and the member
 	## from the environment placed first for a member-first operation where no --team-member is given.
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
-	type AgentsToolsLibrarianSkillsetUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.LibrarianWork.include"
+	type AgentsToolsLibrarianWork > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.LibrarianWork.decl.include"
 	case "$1" in
 
 		''|--help|--help-syntax)
 			set +e
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.AgentLibrarianTools.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.AgentLibrarianTools.exec.include"
 			return $?
 		;;
 
 		## <team-member> <pathname> (--from-stdin|--from-file <path>): the whole text of a .md file of a member's skill, below the skill's folder.
 		--skillset-upsert)
-			AgentsToolsLibrarianSkillsetUpsert "$@"
+			AgentsToolsLibrarianWorkSkillsetUpsert "$@"
 			return $?
 		;;
 
 		## --kind document|knowledge|skill --target <path|topic|member:pathname> --why <text>, and one of (--from-stdin|--from-file <path>), or
 		## --whole-text with it, or (--old|--old-from-file) and (--new|--new-from-file); --reply asks for the outcome as a note. Prints the name of the request.
 		--request-update)
-			AgentsToolsLibrarianRequestUpdate "$@"
+			AgentsToolsLibrarianWorkRequestUpdate "$@"
 			return $?
 		;;
 
 		## <name>: where one request stands.
 		--request-result)
-			AgentsToolsLibrarianRequestResult "$@"
+			AgentsToolsLibrarianWorkRequestResult "$@"
 			return $?
 		;;
 
 		## The requests that wait, a row each.
 		--queue-list)
-			AgentsToolsLibrarianQueueList "$@"
+			AgentsToolsLibrarianWorkQueueList "$@"
 			return $?
 		;;
 
 		## The requests that wait, whole, as one batch. Reads only.
 		--queue-take)
-			AgentsToolsLibrarianQueueTake "$@"
+			AgentsToolsLibrarianWorkQueueTake "$@"
 			return $?
 		;;
 
 		## <name> --apply | --refuse <reason> | --result <text>: one request decided and closed.
 		--queue-done)
-			AgentsToolsLibrarianQueueDone "$@"
+			AgentsToolsLibrarianWorkQueueDone "$@"
 			return $?
 		;;
 
 		## [<path>...] [--queue]: the tooling detects a package whose code changed after its MAGIC.md, README or help, and, with --queue, queues the update itself.
 		--doc-drift)
-			AgentsToolsLibrarianDocDrift "$@"
+			AgentsToolsLibrarianWorkDocDrift "$@"
 			return $?
 		;;
 
 		## [<team-member>...]: the size of the skillset, a row for each file, each member and the total (lines and bytes). Reads only.
 		--skillset-size)
-			type AgentsToolsLibrarianSkillsetSize > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.LibrarianSkillsetSize.include"
+			type AgentsToolsLibrarianSkillsetSize > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.LibrarianSkillsetSize.decl.include"
 			AgentsToolsLibrarianSkillsetSize "$@"
 			return $?
 		;;
 
 		## <name>: the librarian poses a waiting concrete edit to a person in Pending Questions, as well as deciding it itself.
 		--queue-ask)
-			AgentsToolsLibrarianQueueAsk "$@"
+			AgentsToolsLibrarianWorkQueueAsk "$@"
 			return $?
 		;;
 
@@ -136,11 +136,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 
 		AgentLibrarianTools "$@"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## AgentsCommandPathCheck -- a tooling command resolves by its name in every shell the team uses (epic S12.25): the one path
 ## include (`myx.distro-.local/sh-lib/console-.local-path.include`) is read by the console, by `execute`
-## (`--intern-mcp-execute`) and by the harness `Bash` tool (AgentsHarnessToolsBash.include).
+## (`--intern-mcp-execute`) and by the harness `Bash` tool (AgentsHarnessToolsBash.decl.include).
 ## Guards: a clean PATH does not resolve `DistroAgentsTools.fn.sh`; with the include it resolves to the agents package's
 ## sh-scripts, the `.local` package's scripts standing before the agents' on the path; a project command the prepared index
 ## (`.local/distro-commands.txt`) names resolves too, and a second sourcing appends nothing; `execute` resolves the tooling
@@ -87,7 +87,7 @@ rigAssert "the Bash tool runs the project command by name" "$( LC_ALL=C grep -c 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ COMMAND PATH CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a member's command call fails by name in one shell and works in another, so paths get rebuilt by hand" >&2
-	echo "  fix:  the path include myx.distro-.local/sh-lib/console-.local-path.include and its readers: --intern-mcp-execute in sh-scripts/DistroAgentsTools.fn.sh, AgentsHarnessToolBashRun in sh-lib/harness/AgentsHarnessToolsBash.include" >&2
+	echo "  fix:  the path include myx.distro-.local/sh-lib/console-.local-path.include and its readers: --intern-mcp-execute in sh-scripts/DistroAgentsTools.fn.sh, AgentsHarnessToolBashRun in sh-lib/harness/AgentsHarnessToolsBash.decl.include" >&2
 	exit 1
 fi
 echo "COMMAND_PATH: OK ($rigPassCount assertions, offline)"

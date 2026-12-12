@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the apply tool's staging refusal (DistroAgentsTesting.fn.sh, DistroAgentsTestingApplyDo): the tool is
+## Behavioural check on the apply tool's staging refusal (DistroAgentsTesting.fn.sh, AgentsToolsApplyToolDo): the tool is
 ## run as the world runs it, an executed script with set -e on. A live place the run may not stage beside must end the run at
 ## its own refusal, naming the file. Measured on the unguarded line 2026-11-25 17:2x +0200: the failed mktemp ended the script
 ## silently at rc 1, so the refusal its own guard prints was never reached. With the guard: rc 4 and the naming.

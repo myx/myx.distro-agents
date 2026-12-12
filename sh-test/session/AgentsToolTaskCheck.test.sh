@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a tool call that never blocks beyond the caller's control (sh-lib/session/AgentsTools.ToolTask.include).
+## Behavioural check on a tool call that never blocks beyond the caller's control (sh-lib/session/AgentsTools.ToolTask.decl.include).
 ## Every call runs as a task underneath. Held:
 ##   1. a call that ends in time returns its own stdout and exit code, replays its stderr, and leaves nothing in the session's processes folder
 ##      and starts no date, awk or mkdir of its own once its session's folder stands, since every tool call takes this path
@@ -18,7 +18,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/session/AgentsTools.ToolTask.include"
+rigInclude="$rigPackage/sh-lib/session/AgentsTools.ToolTask.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -48,12 +48,12 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-## One call of AgentsToolsTaskCall in a clean shell: the result, as `detached|rc|handle` then the text, and the stderr on a file.
+## One call of AgentsToolsToolTaskCall in a clean shell: the result, as `detached|rc|handle` then the text, and the stderr on a file.
 rigCall(){ ## env words (NAME=value)..., then label, background, timeout, action, body (a shell command line the task runs)
 	local rigEnvWords=() rigWord
 	while [ $# -gt 5 ] ; do rigEnvWords+=( "$1" ) ; shift ; done
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_TOOL_TASK_CEILING=60 "${rigEnvWords[@]+"${rigEnvWords[@]}"}" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" ; rigBody(){ eval "$1" ; } ; AgentsToolsTaskCall "$1" "$2" "$3" "$4" rigBody "$5" ; printf "%s|%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskRc" "$agentsTaskHandle" "$agentsTaskOut"' rig "$@" 2> "$rigTmp/err"
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" ; rigBody(){ eval "$1" ; } ; AgentsToolsToolTaskCall "$1" "$2" "$3" "$4" rigBody "$5" ; printf "%s|%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskRc" "$agentsTaskHandle" "$agentsTaskOut"' rig "$@" 2> "$rigTmp/err"
 }
 rigHead(){ printf '%s\n' "$1" | sed -n 1p ; }
 rigText(){ printf '%s\n' "$1" | sed '1d' ; }
@@ -112,7 +112,7 @@ rigChat="$rigWs/.local/agents/sessions/$rigSession"
 mkdir -p "$rigWs/.local/temp"
 printf 'CRIGSES01:1000.000001\n' > "$rigChat/session.thread"
 rigChatRun(){ ## code -- in a clean shell with the chat include
-	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_ID="$rigSession" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include" ; '"$1"
+	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SESSION_ID="$rigSession" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" ; '"$1"
 }
 rigChatRun "AgentsToolsSessionChatReaderInit $rigSession keeper-rig" > /dev/null 2>&1
 ( sleep 2 ; rigChatRun "printf '%s\n' 'hello @keeper-rig' | AgentsToolsSessionChatAppend $rigSession magic-coordinator keeper-rig 1001.000002 CRIGSES01:1000.000001 slack" > /dev/null 2>&1 ) &
@@ -136,7 +136,7 @@ rigAssert "a returned task is ended at the ceiling and records 137" "$( cat "$ri
 echo "-- 8. plain runs --"
 rigOut="$( rigCall MDAT_TOOL_TASK_INNER=1 "rig inner" true "" "" 'echo plain' )"
 rigAssert "inside a task the function runs as a capture" "$( rigHead "$rigOut" ):$( rigText "$rigOut" )" "no|0|:plain"
-rigOut="$( env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" ; rigBody(){ echo plain; } ; AgentsToolsTaskCall x true "" "" rigBody ; printf "%s|%s\n" "$agentsTaskDetached" "$agentsTaskOut"' )"
+rigOut="$( env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" ; rigBody(){ echo plain; } ; AgentsToolsToolTaskCall x true "" "" rigBody ; printf "%s|%s\n" "$agentsTaskDetached" "$agentsTaskOut"' )"
 rigAssert "with no session the function runs as a capture" "$rigOut" "no|plain"
 
 echo "-- 9. the output so far, in a file, in the reply layer's form --"
@@ -173,7 +173,7 @@ echo "-- 11. a call made inside a subshell of its shell --"
 ## There $$ names the outer shell, so the pid is read from a child, and the window's signal reaches the shell that waits, never the outer one.
 : > "$rigTmp/starts.log"
 rigOut="$( env -i HOME="$rigTmp/home" PATH="$rigTmp/shim:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_TOOL_TASK_CEILING=60 MDAT_TOOL_TASK_SECONDS=1 \
-	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" ; rigBody(){ eval "$1" ; } ; ( AgentsToolsTaskCall "rig nested" "" "" "" rigBody "sleep 20" ; printf "%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskRc" "$agentsTaskOut" ) ; printf "outer:%s\n" alive' 2> "$rigTmp/err" )"
+	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" ; rigBody(){ eval "$1" ; } ; ( AgentsToolsToolTaskCall "rig nested" "" "" "" rigBody "sleep 20" ; printf "%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskRc" "$agentsTaskOut" ) ; printf "outer:%s\n" alive' 2> "$rigTmp/err" )"
 rigAssert "its window returns it early, and the outer shell lives on" "$( rigHead "$rigOut" ):$( rigText "$rigOut" | grep -c -e 'the window of 1s passed' -e '^outer:alive$' )" "yes|0:2"
 rigAssert "its pid is read from one child" "$( awk '$0 == "sh" { shCount++ ; } END { print shCount + 0 ; }' "$rigTmp/starts.log" )" "1"
 

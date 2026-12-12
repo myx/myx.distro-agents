@@ -16,7 +16,7 @@ HARNESS_PROVIDER_NAME="Anthropic"
 HARNESS_SELF_NAME="AgentsAnthropicStub.sh"
 
 ## --- credential: NOT a gap. This name is already carried in this repository,
-## independently of vendor documentation -- AgentsTools.Owner.include's claude
+## independently of vendor documentation -- AgentsTools.Owner.exec.include's claude
 ## arm declares it and AgentsConsoleShellScript.template.sh exports it.
 HARNESS_CREDENTIAL_NAMES="ANTHROPIC_API_KEY"
 
@@ -25,7 +25,7 @@ HARNESS_CREDENTIAL_NAMES="ANTHROPIC_API_KEY"
 HARNESS_ENDPOINT=""
 HARNESS_HOST=""
 
-## --- GAP-2: the wire adapter. The core sources Agents${HARNESS_WIRE}Wire.sh;
+## --- GAP-2: the wire adapter. The core sources AgentsContext${HARNESS_WIRE}Wire.sh;
 ## the name below is chosen, the FILE is the gap. It cannot be written from the
 ## OpenAI adapter by analogy -- the schemas differ in shape, not spelling.
 HARNESS_WIRE="AnthropicMessages"
@@ -97,8 +97,8 @@ anthropicGaps=""
   GAP-1 HARNESS_ENDPOINT   -- the request URL, unobserved"
 [ -n "$HARNESS_HOST" ]        || anthropicGaps="$anthropicGaps
   GAP-1 HARNESS_HOST       -- the host named in refusal messages, unobserved"
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents${HARNESS_WIRE}Wire.sh" ] || anthropicGaps="$anthropicGaps
-  GAP-2 Agents${HARNESS_WIRE}Wire.sh -- the wire adapter, not written (see the constraints above)"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext${HARNESS_WIRE}Wire.sh" ] || anthropicGaps="$anthropicGaps
+  GAP-2 AgentsContext${HARNESS_WIRE}Wire.sh -- the wire adapter, not written (see the constraints above)"
 [ -n "$HARNESS_MODEL_LIGHT" ] || anthropicGaps="$anthropicGaps
   GAP-3 HARNESS_MODEL_LIGHT -- model id for the light tier, unobserved"
 [ -n "$HARNESS_MODEL_MAIN" ]  || anthropicGaps="$anthropicGaps

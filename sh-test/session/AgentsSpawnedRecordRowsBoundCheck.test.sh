@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the age bound of the store's record rows (sh-lib/session/AgentsTools.StartedRecords.include,
+## Behavioural check on the age bound of the store's record rows (sh-lib/session/AgentsTools.StartedRecords.decl.include,
 ## AgentsToolsSpawnedAllRecordsInto): where `MDAT_RECORD_ROWS_MAX_AGE_SECONDS` is set, a record that closed longer ago
 ## than that is not handed on, while one still `spawn-started` is, whatever its age. This is what keeps the supervisor's
 ## scan from opening every record ever written (1 204 on this rig, 21.8 s measured). Held:
@@ -35,7 +35,7 @@ printf '%s\n' \
 	> "$rigWs/.local/agents/spawned-sessions.registry"
 rigRows(){ ## bound (may be empty) -- the rows, one a line
 	MDLT_ORIGIN="$MDLT_ORIGIN" RIG_WS="$rigWs" MDAT_RECORD_ROWS_MAX_AGE_SECONDS="$1" bash -c '
-		. "$1/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || exit 9
+		. "$1/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" || exit 9
 		AgentsToolsSpawnedRecordRows "$RIG_WS" spawn-id status
 	' rig-rows "$MDLT_ORIGIN" 2> /dev/null
 }

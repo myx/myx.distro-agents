@@ -66,7 +66,7 @@ rigOldSpawnerSet(){ ## executors value
 }
 ## The executors roster, as `<rc>:<first line>:<lines printed>`.
 rigRoster(){ ## executors value
-	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
+	rigShell '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 		out="$( AgentsToolsSpawnRoutineExecutorsRoster "$1" )" ; rc=$?
 		printf "%s:%s:%s" "$rc" "$( printf "%s" "$out" | sed -n 1p | LC_ALL=C tr "\t" "|" )" "$( printf "%s\n" "$out" | grep -c . || : )"' "$1"
 }
@@ -121,17 +121,17 @@ rigAssert "one member, rc 0"                                    "$( rigRoster "$
 echo "-- 4. the partition reader takes its members from the parse --"
 rigAssert "the member list carries a wildcard whole"            "$( rigParseSet 'magic-* (effort:high)' )" "magic-*"
 rigAssert "--spawn-session takes its partition members from the parse" \
-	"$( grep -c 'AgentsToolsRoutineExecutorsParse member-list "$routineExecutorsLine"' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.include" || : )" "1"
+	"$( grep -c 'AgentsToolsRoutineExecutorsParse member-list "$routineExecutorsLine"' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.exec.include" || : )" "1"
 rigAssert "--spawn-session holds no split of that line of its own" \
-	"$( grep -c 'routineExecutorsLine//,/ }' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.include" || : )" "0"
+	"$( grep -c 'routineExecutorsLine//,/ }' "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSession.exec.include" || : )" "0"
 rigAssert "the executors roster splits nothing itself, and calls the parse" \
-	"$( rigFunctionProbe "$rigPackage/sh-lib/spawn/AgentsTools.SpawnRoutine.include" AgentsToolsSpawnRoutineExecutorsRoster "IFS=','" )" "0:1"
+	"$( rigFunctionProbe "$rigPackage/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include" AgentsToolsSpawnRoutineExecutorsRoster "IFS=','" )" "0:1"
 rigAssert "the validator's executors loop splits nothing itself, and calls the parse" \
 	"$( awk '
 		/for routineKeyName in executors invitees maintainers/ { inLoop = 1 }
 		inLoop { print }
 		inLoop && $0 == "\tdone" { inLoop = 0 }
-	' "$rigPackage/sh-lib/team-data/AgentsTools.DocValidateRuleSets.include" | LC_ALL=C awk '
+	' "$rigPackage/sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include" | LC_ALL=C awk '
 		{ if ( index( $0, "routineLine//,/ }" ) > 0 ) splits++ ; if ( index( $0, "AgentsToolsRoutineExecutorsParse members " ) > 0 ) calls++ ; }
 		END { printf "%d:%d", splits, calls }
 	' )" "0:1"
@@ -164,7 +164,7 @@ rigAssert "the two old readings do differ, so the table above can fail" \
 	"$( [ "$( rigOldValidatorSet 'magic-* (effort:high)' )" = "$( rigOldSpawnerSet 'magic-* (effort:high)' )" ] && echo same || echo differ )" "differ"
 rigParseEvery(){ ## -- one line a file that does not parse
 	local parseFile
-	for parseFile in sh-lib/spawn/AgentsRoutineExecutorsParse.awk sh-lib/spawn/AgentsTools.RoutineExecutors.include sh-lib/spawn/AgentsTools.SpawnRoutine.include sh-lib/spawn/AgentsTools.SpawnSession.include sh-lib/team-data/AgentsTools.DocValidateRuleSets.include ; do
+	for parseFile in sh-lib/spawn/AgentsRoutineExecutorsParse.awk sh-lib/spawn/AgentsTools.RoutineExecutors.include sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include sh-lib/spawn/AgentsTools.SpawnSession.exec.include sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include ; do
 		if [ "$parseFile" = sh-lib/spawn/AgentsRoutineExecutorsParse.awk ] ; then
 			LC_ALL=C awk -f "$rigPackage/$parseFile" < /dev/null > /dev/null 2>&1 || printf 'broken:%s\n' "$parseFile"
 		else

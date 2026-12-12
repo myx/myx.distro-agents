@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the open steps of the active epics, the section the coordinator's work-duty scan prints after the Decisions of the active
-## epics (AgentsToolsEpicStepsSection in AgentsTools.EpicDecisions.include, the STEP records of AgentsEpicCheck.awk). Held, run and not read, in a rig of this check's own:
+## epics (AgentsToolsEpicDecisionsStepsSection in AgentsTools.EpicDecisions.decl.include, the STEP records of AgentsEpicCheck.awk). Held, run and not read, in a rig of this check's own:
 ##   1. the line of a feature: `- S1 | <status> | <title> | owner: <names> | open: <ids>`, in file order, and one `done: <N>` line from the `## Done` lines.
 ##   2. the status: a feature's `Status:` line shows its text; a feature with none shows its `State:` text.
 ##   3. the same text twice, and unchanged by `--epic-update --add-settled` (a settled line is no step).

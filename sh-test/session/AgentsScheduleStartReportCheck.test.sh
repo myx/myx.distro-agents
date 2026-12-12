@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the schedule's report of a start that failed (S12.12, board task 20261106T0819Z; `AgentsToolsScheduleSpawnReport`
-## in AgentsTools.DispatcherSchedule.include): A FAILURE ALWAYS SAYS WHY, and the why is the text the start gave on the lines after its
+## Behavioural check on the schedule's report of a start that failed (S12.12, board task 20261106T0819Z; `AgentsToolsDispatcherScheduleSpawnReport`
+## in AgentsTools.DispatcherSchedule.decl.include): A FAILURE ALWAYS SAYS WHY, and the why is the text the start gave on the lines after its
 ## error line, not the error line alone. The first live pass of 2026-11-04 made nine duty starts that every one failed at
 ## `refusing to join`, and the report said the first line of each, with the sentence that explained it left behind.
 ## Held, run rather than read:
@@ -10,7 +10,7 @@
 ##   4. A START THAT PRINTED NOTHING is reported as having printed nothing, with its exit status.
 ##   5. THE REPORT CONSUMES ITS OWN FILES: the same start is said once, never at every later pass, and a failed start's whole output is kept, the cause a cut line drops included.
 ##   6. A START THAT SUCCEEDS ENDS THE KEPT OUTPUT OF ITS KEY.
-## RED RECIPE, measured on a copy under this check's own scratch on 2026-11-06, one mutation per guarded line of `AgentsToolsScheduleSpawnReport`:
+## RED RECIPE, measured on a copy under this check's own scratch on 2026-11-06, one mutation per guarded line of `AgentsToolsDispatcherScheduleSpawnReport`:
 ##   the reason grep's `-A 4` changed to `-A 0` fails rows 1 and 2, the two rows of that one guard (:722 at 2026-11-09 03:21).
 ##   the fallback that takes the start's last non-blank line, deleted, fails row 3 alone (:723).
 ##   the fallback that answers "it printed nothing, exit <rc>", deleted, fails row 4 alone (:724).
@@ -22,7 +22,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 ## The package under test is found from the origin this workspace resolves, and a mutated copy is pointed at by RIG_PACKAGE.
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -45,7 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 	return 0
 }
-## A start that ended is two files the report meets, written here as AgentsToolsScheduleSpawn leaves them: the output, and the status.
+## A start that ended is two files the report meets, written here as AgentsToolsDispatcherScheduleSpawn leaves them: the output, and the status.
 rigEnded(){ ## key, status, then the output's lines
 	local endKey="$1" endRc="$2" endLine
 	shift 2
@@ -55,7 +55,7 @@ rigEnded(){ ## key, status, then the output's lines
 }
 ## The report is run in a shell of its own, with the include loaded from the package under test and nothing else of this check's context.
 rigReport(){ ## the include to load
-	MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsScheduleSpawnReport' rig-report "$1" 2>&1
+	MMDAPP="$rigWs" bash -c '. "$1" ; AgentsToolsDispatcherScheduleSpawnReport' rig-report "$1" 2>&1
 }
 ## Each section starts from an empty store, so a start left by an earlier section cannot enter this one's expected line.
 rigClear(){ rm -f "$rigWs/.local/agents/schedule/starting/"* ; }

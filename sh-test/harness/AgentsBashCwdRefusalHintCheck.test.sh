@@ -103,7 +103,7 @@ sleep 1
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BASH CWD REFUSAL HINT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a Bash cwd outside the allowed roots is refused with a bare message, naming no owner and no way to ask" >&2
-	echo "  fix:  repair sh-lib/harness/AgentsHarnessToolsBash.include -- never the assertion" >&2
+	echo "  fix:  repair sh-lib/harness/AgentsHarnessToolsBash.decl.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'BASH_CWD_REFUSAL_HINT: OK (%d assertions, offline)\n' "$rigPassCount"

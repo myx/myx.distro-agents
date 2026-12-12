@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 ## Behavioural check on a died start with no record of its own, closed by its session id (S5.2, board task 20261106T1031Z;
-## `AgentsSessionRunClosed` in session/AgentsTools.SessionStore.include and `AgentsToolsRunDeriveState` in run/AgentsTools.RunState.include). A start that died
+## `AgentsToolsSessionStoreSessionRunClosed` in session/AgentsTools.SessionStore.decl.include and `AgentsToolsRunDeriveState` in run/AgentsTools.RunState.decl.include). A start that died
 ## before it wrote a record has no id but its session's, so the console's close names the session: a run carrying no spawn-id
 ## goes by its session id, and reads finished only then. Held, run rather than read, against a store of this check's own:
 ##   1. A RUN WITH NO RECORD OF ITS OWN READS FINISHED once control/closed names its session id.
 ##   2. IT DOES NOT BEFORE: the same store without that line reads failed, so row 1 is about the close and not about the status.
 ##   3. THE CLOSE OF ANOTHER RUN IS NOT ITS OWN: control/closed naming a different row leaves it failed.
 ##   4. A LIVE RUN IS NEVER FINISHED BY IT: the close stands, and the state is the activity word, because liveness comes first.
-## RED RECIPE: delete the fallback at `sh-lib/team-data/AgentsTools.Registries.include:452` (`case "$closedWant" in ''|-) ...`)
+## RED RECIPE: delete the fallback at `sh-lib/team-data/AgentsTools.Registries.decl.include:452` (`case "$closedWant" in ''|-) ...`)
 ## on a copy, so a run with no spawn-id is looked for under an empty run id: row 1 fails, and rows 2 to 4 keep their answers.
 ## Offline: the include, and a rig store of its own. No process, no git, no network.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/run/AgentsTools.RunState.include"
+rigInclude="$rigPackage/sh-lib/run/AgentsTools.RunState.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

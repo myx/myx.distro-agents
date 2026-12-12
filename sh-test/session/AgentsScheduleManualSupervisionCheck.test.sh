@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the schedule's supervision rule (S13.1; AgentsToolsScheduleSupervision in
-## AgentsTools.DispatcherSchedule.include). While the `supervised` flag is off, the rule tells the flag's own run to go,
+## Behavioural check on the schedule's supervision rule (S13.1; AgentsToolsDispatcherScheduleSupervision in
+## AgentsTools.DispatcherSchedule.decl.include). While the `supervised` flag is off, the rule tells the flag's own run to go,
 ## and never a run started by hand. The flag's own run is the one whose session id stands in
 ## `.local/agents/schedule/supervision-session/magic-coordinator`, the file the start writes. Held, run rather than read:
 ##   1. A RUN STARTED BY HAND IS LEFT ALONE, and the rule says why.
@@ -12,7 +12,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -47,23 +47,23 @@ rigAssert(){ ## what is asserted, got, want
 ## THE STUBS ARE FUNCTIONS OF THE RIG, defined after the include loads, so its guarded loads keep them: the flag read,
 ## the record list and the liveness read are the rig's own, and nothing of the workspace is touched.
 cat > "$rigTmp/prelude.sh" <<'PRELUDE'
-. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.decl.include" || exit 1
 . "$RIG_INCLUDE" || exit 1
-AgentsToolsScheduleStartsAllowed(){ return 0 ; }
-AgentsToolsSchedulePassFlagsInto(){ printf -v "$1" '%s' 'worktime: yes
+AgentsToolsDispatcherScheduleStartsAllowed(){ return 0 ; }
+AgentsToolsScheduleFlagsPassFlagsInto(){ printf -v "$1" '%s' 'worktime: yes
 supervised: no' ; }
-AgentsToolsSpawnedRecordsOfRoutine(){ printf '%s\n' "$RIG_SUP_RECORD" ; }
+AgentsToolsStartedRecordsOfRoutine(){ printf '%s\n' "$RIG_SUP_RECORD" ; }
 AgentsToolsLivenessOf(){ printf 'alive\n' ; }
-AgentsToolsScheduleDismiss(){ printf 'dismiss %s\n' "$*" >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleDismiss(){ printf 'dismiss %s\n' "$*" >> "$RIG_CALLS" ; }
 PRELUDE
 cat > "$rigTmp/prelude-kill.sh" <<'PRELUDE'
-. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.decl.include" || exit 1
 . "$RIG_INCLUDE" || exit 1
 AgentsToolsManagerSessionKill(){ printf 'kill %s\n' "$*" >> "$RIG_CALLS" ; }
 PRELUDE
 rigSupervise(){ ## the record the rig shows the rule
 	RIG_CALLS="$rigTmp/calls" RIG_INCLUDE="$rigInclude" RIG_SUP_RECORD="$1" MMDAPP="$rigWs" \
-		bash -c '. "$1" ; AgentsToolsScheduleSupervision' rig-sup "$rigTmp/prelude.sh" > "$rigTmp/sup.out" 2>&1
+		bash -c '. "$1" ; AgentsToolsDispatcherScheduleSupervision' rig-sup "$rigTmp/prelude.sh" > "$rigTmp/sup.out" 2>&1
 }
 rigLog(){ LC_ALL=C grep -c -- "$1" "$rigTmp/calls" 2> /dev/null || : ; }
 
@@ -85,7 +85,7 @@ echo "-- 3. the hard kill is recorded under the schedule --"
 printf 'rig-flag\n' > "$rigKept/magic-coordinator" || exit 1
 touch -t "$( date -v-20M +%Y%m%d%H%M 2> /dev/null || date -d '20 minutes ago' +%Y%m%d%H%M )" "$rigDismissed/rig-flag" || exit 1
 RIG_CALLS="$rigTmp/calls" RIG_INCLUDE="$rigInclude" MMDAPP="$rigWs" \
-	bash -c '. "$1" ; AgentsToolsScheduleDismiss "$2" "the reason"' rig-kill "$rigTmp/prelude-kill.sh" "$rigFlag" > "$rigTmp/kill.out" 2>&1
+	bash -c '. "$1" ; AgentsToolsDispatcherScheduleDismiss "$2" "the reason"' rig-kill "$rigTmp/prelude-kill.sh" "$rigFlag" > "$rigTmp/kill.out" 2>&1
 rigAssert "the kill names the schedule as its actor" "$( rigLog '^kill .*rig-flag run schedule$' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then

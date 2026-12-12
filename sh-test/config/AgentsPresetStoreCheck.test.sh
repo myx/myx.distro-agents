@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the preset mechanism: a preset is one settings block of its own, `preset-<name>`, a sibling of the scopes of the members and of magic-team, which the same tools dump (the digest) and edit (--agents-config-option), the one writer with the write check of AgentsTools.Preset.include before it. Every call runs against a rig workspace with MMDAPP at the rig, so the settings of the real workspace are never read or written (the last section asserts it), and no whole credential value of the rig may appear on either stream.
+## Behavioural check on the preset mechanism: a preset is one settings block of its own, `preset-<name>`, a sibling of the scopes of the members and of magic-team, which the same tools dump (the digest) and edit (--agents-config-option), the one writer with the write check of AgentsTools.Preset.decl.include before it. Every call runs against a rig workspace with MMDAPP at the rig, so the settings of the real workspace are never read or written (the last section asserts it), and no whole credential value of the rig may appear on either stream.
 ## Held: A the block form, the digest and the reader; B the CLI services and no other; C lower-case names; D extend (present, not itself, no loop; an extending preset's CLI service is not editable); E what an extending preset inherits; F model or macro, effort, input cache time, restart threshold, endpoint, extra spawn line; G the credentials of the selected CLI service and no other, each service reading the leg it names (a leg's file name taken plain and with its camel-case words split by a hyphen: `standard-v1` is AgentsStandardV1Harness.sh); H a preset key stands in a preset and in no other scope; I a value from stdin is checked as one in argv and written whole; J the catalogue describes each key.
 ## Offline: the rig workspace alone.
 set -u
@@ -56,7 +56,7 @@ rigHas(){ ## preset, key -- `yes` where the block holds a line of that key
 rigEffective(){ ## preset, key -- AgentsToolsPresetEffective, called as a function of the include; its text and ` rc=<rc>`
 	local effOut effRc
 	effOut="$( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDSC_CMD=rig-check bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" && AgentsToolsPresetEffective "$MMDAPP" "$1" "$2"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" && AgentsToolsPresetEffective "$MMDAPP" "$1" "$2"
 	' rig "$1" "$2" 2>&1 )"
 	effRc=$?
 	printf '%s rc=%s' "$effOut" "$effRc"
@@ -64,7 +64,7 @@ rigEffective(){ ## preset, key -- AgentsToolsPresetEffective, called as a functi
 rigCredKeys(){ ## cli service -- AgentsToolsPresetCredentialKeys, called as a function of the include; its words and ` rc=<rc>`
 	local credOut credRc
 	credOut="$( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDSC_CMD=rig-check bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" && AgentsToolsPresetCredentialKeys "$1"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" && AgentsToolsPresetCredentialKeys "$1"
 	' rig "$1" 2>&1 )"
 	credRc=$?
 	printf '%s rc=%s' "$credOut" "$credRc"
@@ -148,7 +148,7 @@ rigAssert "a refusal names the values it takes and repeats nothing it was given"
 rigAssert "the stored value is still the last good one"                              "$( rigGet lab-model PRESET_INPUT_CACHE_TIME )" 1h
 rigAssert "the context size takes a whole number of tokens"                       "$( rigSet lab-model PRESET_CONTEXT_MAX_SIZE 200000 )" 0
 rigAssert "a number written otherwise is refused (word, zero, sign, fraction)"     "$( rigSet lab-model PRESET_CONTEXT_MAX_SIZE abc )$( rigSet lab-model PRESET_CONTEXT_MAX_SIZE 0 )$( rigSet lab-model PRESET_CONTEXT_MAX_SIZE -5 )$( rigSet lab-model PRESET_CONTEXT_MAX_SIZE 1.5 )" 1111
-rigAssert "both keys are named in the preset code, the catalogue, the console, its scope reader and wizard, the harness reader and the legs that point at it" "$( cd "$rigOrigin/myx/myx.distro-agents" && grep -rl --exclude='*.keep' -e PRESET_INPUT_CACHE_TIME -e PRESET_CONTEXT_MAX_SIZE sh-lib sh-scripts | sed 's|.*/||' | LC_ALL=C sort | tr '\n' ' ' )" "AgentsConsoleShellScript.template.sh AgentsCopilotHarness.sh AgentsHarnessLimits.include AgentsManagerScreen.Wizards.py AgentsStandardV1Harness.sh AgentsTools.ManagerScopeAgents.include AgentsTools.ManagerWizard.include AgentsTools.MemberWorkspace.Settings.include AgentsTools.OwnerSetupOptionSpec.include AgentsTools.Preset.include AgentsUniversalHarness.sh "
+rigAssert "both keys are named in the preset code, the catalogue, the console, its scope reader and wizard, the harness reader and the legs that point at it" "$( cd "$rigOrigin/myx/myx.distro-agents" && grep -rl --exclude='*.keep' -e PRESET_INPUT_CACHE_TIME -e PRESET_CONTEXT_MAX_SIZE sh-lib sh-scripts | sed 's|.*/||' | LC_ALL=C sort | tr '\n' ' ' )" "AgentsConsoleShellScript.template.sh AgentsCopilotHarness.sh AgentsHarnessLimits.decl.include AgentsManagerScreen.Wizards.py AgentsStandardV1Harness.sh AgentsTools.ManagerScopeAgents.decl.include AgentsTools.ManagerWizard.decl.include AgentsTools.MemberWorkspace.Settings.decl.include AgentsTools.OwnerSetupOptionSpec.decl.include AgentsTools.Preset.decl.include AgentsUniversalHarness.sh "
 rigAssert "the endpoint: https is taken"                                          "$( rigSet lab-model PRESET_ENDPOINT_URL https://api.example.com/v1 )" 0
 rigOk=0
 for rigUrl in http://127.0.0.1 http://127.0.0.1:8181/v1 http://localhost:8181/v1 'http://[::1]:8181/v1' ; do [ "$( rigSet lab-model PRESET_ENDPOINT_URL "$rigUrl" )" = 0 ] && rigOk=$(( rigOk + 1 )) ; done
@@ -212,7 +212,7 @@ rigRunStdin "a line for the model" --agents-config-option preset-lab-grok --upse
 rigAssert "the extra spawn line from stdin is written whole"                      "$rigRc $( rigGet lab-grok PRESET_EXTRA_SPAWN_LINE )" "0 a line for the model"
 
 echo "-- J. the catalogue describes each key --"
-rigCatalogue(){ ( . "$rigOrigin/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include" ; AgentsToolsOwnerSetupOptionSpec "$1" ) ; }
+rigCatalogue(){ ( . "$rigOrigin/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.decl.include" ; AgentsToolsOwnerSetupOptionSpec "$1" ) ; }
 rigAssert "each key is in the catalogue, in no one scope, plain"     "$( for rigKey in PRESET_EXTEND PRESET_CLI_SERVICE PRESET_MODEL_OR_MACRO PRESET_EFFORT PRESET_INPUT_CACHE_TIME PRESET_CONTEXT_MAX_SIZE PRESET_EXTRA_SPAWN_LINE ; do rigCatalogue "$rigKey" | LC_ALL=C cut -d'|' -f1,3 ; done | LC_ALL=C sort | uniq -c | tr -s ' ' )" " 7 -|plain"
 rigAssert "the model's text says a native CLI is passed no model"                 "$( rigCatalogue PRESET_MODEL_OR_MACRO | grep -c -e 'native CLI is passed no model' )" 1
 rigAssert "the extra line's text says the human-owner writes it and nobody else"   "$( rigCatalogue PRESET_EXTRA_SPAWN_LINE | grep -c -e 'human-owner writes it' )" 1

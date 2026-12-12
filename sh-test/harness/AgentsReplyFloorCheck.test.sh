@@ -20,7 +20,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigHarness" ] && [ -f "$rigTool" ] || rigRefuse "the harness or the tool is not at the origin this workspace resolves: $MDLT_ORIGIN"
-[ -f "$rigHere/session/AgentsTools.SessionChat.include" ] || rigRefuse "the chat include is missing: $rigHere/session/AgentsTools.SessionChat.include"
+[ -f "$rigHere/session/AgentsTools.SessionChat.decl.include" ] || rigRefuse "the chat include is missing: $rigHere/session/AgentsTools.SessionChat.decl.include"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsReplyFloorCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -40,10 +40,10 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## Blocks into a session's chat file, through the include's own writer, with the rig as the workspace.
 rigAppend(){ ## session, from, to, ts, where, origin, body
-	( export MMDAPP="$rigTmp" ; . "$rigHere/session/AgentsTools.SessionChat.include" ; printf '%s' "$7" | AgentsToolsSessionChatAppend "$1" "$2" "$3" "$4" "$5" "$6" > /dev/null )
+	( export MMDAPP="$rigTmp" ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" ; printf '%s' "$7" | AgentsToolsSessionChatAppend "$1" "$2" "$3" "$4" "$5" "$6" > /dev/null )
 }
 rigPointer(){ ## session, member, value
-	( export MMDAPP="$rigTmp" ; . "$rigHere/session/AgentsTools.SessionChat.include" ; AgentsToolsSessionChatPointerSet "$1" "read:$2" "$3" )
+	( export MMDAPP="$rigTmp" ; . "$rigHere/session/AgentsTools.SessionChat.decl.include" ; AgentsToolsSessionChatPointerSet "$1" "read:$2" "$3" )
 }
 rigThread(){ ## session, channel:thread
 	mkdir -p "$rigTmp/.local/agents/sessions/$1" && printf '%s\n' "$2" > "$rigTmp/.local/agents/sessions/$1/session.thread"

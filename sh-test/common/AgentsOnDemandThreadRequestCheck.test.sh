@@ -16,8 +16,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPkg="$rigOrigin/myx/myx.distro-agents"
-rigInc="$rigPkg/sh-lib/common/AgentsTools.OnDemandThread.include"
-rigComms="$rigPkg/sh-lib/comms/AgentsTools.CommsIngest.include"
+rigInc="$rigPkg/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
+rigComms="$rigPkg/sh-lib/comms/AgentsTools.CommsIngest.decl.include"
 [ -f "$rigInc" ] || { echo "⛔ ERROR: no thread include at $rigInc" >&2 ; exit 1 ; }
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPkg/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
@@ -43,7 +43,7 @@ rigAssert(){ ## what is asserted, got, want
 rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/agents"
 export MMDAPP="$rigWs"
-rigDir="$( . "$rigComms" ; AgentsCommsEventIdDir )" || { echo "⛔ ERROR: the event-id folder could not be read" >&2 ; exit 1 ; }
+rigDir="$( . "$rigComms" ; AgentsToolsCommsIngest )" || { echo "⛔ ERROR: the event-id folder could not be read" >&2 ; exit 1 ; }
 mkdir -p "$rigDir"
 
 ## The shared path as a caller reaches it, in its own subshell so its descriptors never leak here.

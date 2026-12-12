@@ -4,7 +4,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rcInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
+rcInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 [ -f "$rcInclude" ] || { echo "⛔ ERROR: the review flow include is not at the origin" >&2 ; exit 1 ; }
 rcRoot="$( mktemp -d "$MMDAPP/.local/temp/AgentsBoardExecutionReceiptWriteCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$rcRoot" 2> /dev/null || :' EXIT
@@ -16,10 +16,10 @@ printf -- '---\ntype: task\nowner: keeper-myx\ndocument-contract: board-item.tas
 printf -- '---\ntype: task\nowner: keeper-myx\ndocument-contract: board-item.task\ndate: 2026-11-27 01:40 +0200\n---\n\n# Task: in review\n' | rigOwnerBoardPut review task-20261127T0140Z-review-fixture.md || exit 1
 rcOut="$( MMDAPP="$rcRoot" MDAT_DATA_ROOT="$rcData" MDAT_WORKSPACE_MODE=team-rig MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '
 	. "'"$rcInclude"'" 2> /dev/null
-	AgentsToolsBoardExecutionReceiptWrite task-20261126T125830Z-running-fixture.md 01234567-89ab-cdef-0123-456789abcdef 2026-11-27T01:40:00Z ; printf "running=%s\n" "$?"
-	AgentsToolsBoardExecutionReceiptWrite task-20261127T0140Z-review-fixture.md 01234567-89ab-cdef-0123-456789abcdef 2026-11-27T01:40:00Z ; printf "review=%s\n" "$?"
-	AgentsToolsBoardExecutionReceiptWrite task-20261127T0140Z-not-there.md 01234567-89ab-cdef-0123-456789abcdef ; printf "missing=%s\n" "$?"
-	AgentsToolsBoardExecutionReceiptWrite task-20261127T0140Z-review-fixture.md "" ; printf "nosession=%s\n" "$?"
+	AgentsToolsReviewFlowToolsBoardExecutionReceiptWrite task-20261126T125830Z-running-fixture.md 01234567-89ab-cdef-0123-456789abcdef 2026-11-27T01:40:00Z ; printf "running=%s\n" "$?"
+	AgentsToolsReviewFlowToolsBoardExecutionReceiptWrite task-20261127T0140Z-review-fixture.md 01234567-89ab-cdef-0123-456789abcdef 2026-11-27T01:40:00Z ; printf "review=%s\n" "$?"
+	AgentsToolsReviewFlowToolsBoardExecutionReceiptWrite task-20261127T0140Z-not-there.md 01234567-89ab-cdef-0123-456789abcdef ; printf "missing=%s\n" "$?"
+	AgentsToolsReviewFlowToolsBoardExecutionReceiptWrite task-20261127T0140Z-review-fixture.md "" ; printf "nosession=%s\n" "$?"
 ' 2> /dev/null )"
 rcPasses=0 rcFails=0
 rcAssert(){ ## what, got, want

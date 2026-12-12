@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsCommsPullWatchedRotationCheck -- the rig's pull serves every channel of interest over the passes, whatever its bound
-## (AgentsToolsCommsCachePullWatched, sh-lib/comms/AgentsTools.CommsCache.include). The bound of a pass is a count of channels pulled: a walk
+## (AgentsToolsCommsCachePullWatched, sh-lib/comms/AgentsTools.CommsCache.decl.include). The bound of a pass is a count of channels pulled: a walk
 ## that starts at the first mark on every pass spends the bound on the first busy channels, and a direct conversation late in the order is never
 ## pulled, so a message of the owner sits unread. The walk goes on from the mark after the last one served, kept in `.pull-cursor`.
 ##   1. six marks and a bound of two: over three passes every channel is pulled
@@ -14,7 +14,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-[ -f "$rigPackage/sh-lib/comms/AgentsTools.CommsCache.include" ] || { echo "⛔ ERROR: the comms cache include is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigPackage/sh-lib/comms/AgentsTools.CommsCache.decl.include" ] || { echo "⛔ ERROR: the comms cache include is not at the origin -- refusing to report a result" >&2 ; exit 1 ; }
 mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
 rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsCommsPullWatchedRotationCheck.XXXXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -32,11 +32,11 @@ for rigAt in 01 02 03 04 05 06 ; do
 done
 rigLog="$rigTmp/pulled.log"
 set +u
-. "$rigPackage/sh-lib/comms/AgentsTools.CommsCache.include" || { echo "⛔ ERROR: the comms cache include did not load -- refusing to report a result" >&2 ; exit 1 ; }
+. "$rigPackage/sh-lib/comms/AgentsTools.CommsCache.decl.include" || { echo "⛔ ERROR: the comms cache include did not load -- refusing to report a result" >&2 ; exit 1 ; }
 set -u
 type AgentsToolsCommsCachePullWatched > /dev/null 2>&1 || { echo "⛔ ERROR: AgentsToolsCommsCachePullWatched is not defined by the include -- refusing to report a result" >&2 ; exit 1 ; }
 ## THE STAND-INS: the ingest sweep does nothing, a folder reads as pulled never and due at once, the pull notes its channel, and the ready word is no word.
-AgentsCommsSweepPass(){ return 0 ; }
+AgentsToolsCommsIngestPassSweepPass(){ return 0 ; }
 AgentsToolsCommsCacheState(){ ## cache folder
 	agentsCommsCacheAt=0 agentsCommsCacheFrom="1.000000" agentsCommsCacheNewest="1.000000"
 	agentsCommsCacheRecipe="slack-conversation ${1##*-} magic-rig false"
@@ -69,7 +69,7 @@ touch -t 202001010000 "$MMDAPP/.local/cache/comms/slack/slack-C0RIG01/.pull.fail
 rigAssert "a failure past its hour is tried again" "$(( $( rigPass1 0 | wc -w ) ))" 6
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ COMMS PULL WATCHED ROTATION CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
-	echo "  fix:  AgentsToolsCommsCachePullWatched in sh-lib/comms/AgentsTools.CommsCache.include -- never the assertion" >&2
+	echo "  fix:  AgentsToolsCommsCachePullWatched in sh-lib/comms/AgentsTools.CommsCache.decl.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'COMMS_PULL_WATCHED_ROTATION: OK (%d assertions, offline)\n' "$rigPass"

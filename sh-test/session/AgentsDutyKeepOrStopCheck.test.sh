@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the keep-or-stop rule of an idle duty (S18.4): the branch in AgentsToolsScheduleDutyLifetime reads
+## Behavioural check on the keep-or-stop rule of an idle duty (S18.4): the branch in AgentsToolsDispatcherScheduleDutyLifetime reads
 ## the three numbers the spawner wrote on the run's own record, `duty-cache-round`, `duty-cache-life` and
 ## `duty-cache-turns`. The design's own arithmetic: the armed floor's cache costs 2.0x to write again against 0.1x to read,
 ## so one rebuild is repaid by 20 reads, and keeping wins while the gap to the next work time is under 20 waits.
@@ -14,11 +14,11 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigInclude" ] || rigRefuse "the schedule include is not in this tree: sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+[ -f "$rigInclude" ] || rigRefuse "the schedule include is not in this tree: sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDutyKeepOrStopCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -55,22 +55,22 @@ rigLife(){ ## record, idle seconds, seconds to the next work time, cache figure 
 	lifeSaid="$( env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/data" \
 		MDLT_ORIGIN="$MDLT_ORIGIN" RIG_RECORD="$1" RIG_IDLE="$2" RIG_GAP="$3" RIG_CACHE="${4:-read}" bash -c '
 			set +e
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 			## The pass around the rule: the hours do not allow it, nothing else keeps it, and the clock is the rig own.
-			AgentsToolsScheduleDismiss(){ printf "stopped %s\n" "$2" ; }
-			AgentsToolsScheduleHasWork(){ return 1 ; }
-			AgentsToolsScheduleBoardDemand(){ return 1 ; }
-			AgentsToolsScheduleOtherDutyLive(){ return 1 ; }
-			AgentsToolsScheduleInSession(){ return 1 ; }
-			AgentsToolsScheduleTagNews(){ return 1 ; }
-			AgentsToolsScheduleDutyCache(){ printf "%s\n" "$RIG_CACHE" ; }
+			AgentsToolsDispatcherScheduleDismiss(){ printf "stopped %s\n" "$2" ; }
+			AgentsToolsDispatcherScheduleHasWork(){ return 1 ; }
+			AgentsToolsDispatcherScheduleBoardDemand(){ return 1 ; }
+			AgentsToolsDispatcherScheduleOtherDutyLive(){ return 1 ; }
+			AgentsToolsDispatcherScheduleInSession(){ return 1 ; }
+			AgentsToolsDispatcherScheduleTagNews(){ return 1 ; }
+			AgentsToolsDispatcherScheduleDutyCache(){ printf "%s\n" "$RIG_CACHE" ; }
 			## One clock read for the whole pass: two reads a second apart would move the gap this row measures.
 			lifeNowRig="$( date +%s )"
-			AgentsToolsManagerRunIdleSince(){ printf "%s\n" "$(( lifeNowRig - RIG_IDLE ))" ; }
-			AgentsToolsScheduleClock(){ printf "%s 0 1 43200\n" "$lifeNowRig" ; }
-			AgentsToolsScheduleNextWorkStart(){ [ -z "$RIG_GAP" ] || printf "%s\n" "$(( lifeNowRig + RIG_GAP ))" ; }
-			AgentsToolsScheduleDutyLifetime "$RIG_RECORD" magic-coordinator no no
+			AgentsToolsManagerRunActivityRunIdleSince(){ printf "%s\n" "$(( lifeNowRig - RIG_IDLE ))" ; }
+			AgentsToolsScheduleCommonClock(){ printf "%s 0 1 43200\n" "$lifeNowRig" ; }
+			AgentsToolsScheduleCommonNextWorkStart(){ [ -z "$RIG_GAP" ] || printf "%s\n" "$(( lifeNowRig + RIG_GAP ))" ; }
+			AgentsToolsDispatcherScheduleDutyLifetime "$RIG_RECORD" magic-coordinator no no
 			printf "kept\n"
 		' 2> /dev/null )"
 	printf '%s\n' "$lifeSaid" | LC_ALL=C grep -E '^(stopped|kept)' | head -1

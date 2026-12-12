@@ -26,7 +26,7 @@ check "it speaks the OpenAI chat wire" "$( grep -c '^HARNESS_WIRE="OpenAiChat"' 
 check "it needs no credential: a literal stands in for the token the core wants" "$( grep -c 'HARNESS_TOKEN_MAIN="${LOCAL_AI_API_KEY:-local}"' "$leg" )" 1
 check "the macros resolve to the agreed Qwen3.5 4B and 9B, by their served ids" \
 	"$( grep -c -e '^HARNESS_MODEL_LIGHT="${HARNESS_MODEL_LIGHT:-qwen3.5-4b-q8_0}"' -e '^HARNESS_MODEL_MAIN="${HARNESS_MODEL_MAIN:-qwen3.5-9b-q8_0}"' "$leg" )" 2
-check "its table is the one open-model table, stated once" "$( grep -c 'AgentsHarnessOpenModelTable' "$leg" )" 1
+check "its table is the one open-model table, stated once" "$( grep -c 'AgentsHarnessModelTable' "$leg" )" 1
 
 echo "-- the tooling read: the models that are installed --"
 cat > "$rigTmp/bin/curl" <<'EOF'
@@ -63,11 +63,11 @@ check "and goes to the local server's own address" "$( grep -c -F '127.0.0.1:818
 echo "-- the tooling operation that calls the read --"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 check "the operation is in the table of the tool files, in DistroAgentsKnowledge, for any member" \
-	"$( grep -c -x 'DistroAgentsKnowledge	--local-models-list	member' "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.include" )" 1
+	"$( grep -c -x 'DistroAgentsKnowledge	--local-models-list	member' "$rigPackage/sh-lib/harness/AgentsContext.FrontTable.decl.include" )" 1
 check "the tool file calls the leg's read, with the rc passed through" \
 	"$( grep -c 'AgentsLocalHarness.sh" --list-models' "$rigPackage/sh-scripts/DistroAgentsKnowledge.fn.sh" )" 1
 check "its syntax line stands in the help, in the list and in the manual" \
-	"$( grep -c -F -e 'DistroAgentsKnowledge.fn.sh --local-models-list' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" | awk -F: '{ n += $NF ; } END { print n ; }' )" 2
+	"$( grep -c -F -e 'DistroAgentsKnowledge.fn.sh --local-models-list' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" | awk -F: '{ n += $NF ; } END { print n ; }' )" 2
 
 if [ "$fail" = 0 ] ; then printf 'LOCAL_LEG: OK (%s assertions, offline)\n' "$pass" ; exit 0 ; fi
 printf '⛔ LOCAL_LEG CHECK FAILED: %s of %s assertion(s)\n' "$fail" "$(( pass + fail ))" ; exit 1

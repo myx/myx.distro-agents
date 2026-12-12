@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsCommsDrainPassCheck -- the comms reader's cache push drains its outbox in one pass and stops only at its bound or at
-## an empty outbox (S10.31; AgentsToolsCommsCachePushAll, AgentsTools.CommsCache.include).
+## an empty outbox (S10.31; AgentsToolsCommsCachePushAll, AgentsTools.CommsCache.decl.include).
 ## Held:
 ##   1. the bound the reader passes is 48 posts a pass, which this change sets and no measurement produced
 ##   2. one pass drains a 40-record outbox to nothing: it ends its turn when its outbox is empty, not at a smaller round bound
@@ -12,9 +12,9 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigCacheInclude="$rigPkg/sh-lib/comms/AgentsTools.CommsCache.include"
-rigSessionInclude="$rigPkg/sh-lib/session/AgentsTools.SessionComms.include"
-rigReader="$rigPkg/sh-lib/session/AgentsTools.InternSessionComms.include"
+rigCacheInclude="$rigPkg/sh-lib/comms/AgentsTools.CommsCache.decl.include"
+rigSessionInclude="$rigPkg/sh-lib/session/AgentsTools.SessionComms.decl.include"
+rigReader="$rigPkg/sh-lib/session/AgentsTools.InternSessionComms.exec.include"
 [ -f "$rigCacheInclude" ] || { echo "⛔ ERROR: the comms cache is not at the origin this workspace resolves: $rigCacheInclude" >&2 ; exit 1 ; }
 [ -f "$rigSessionInclude" ] || { echo "⛔ ERROR: the session comms is not at the origin this workspace resolves: $rigSessionInclude" >&2 ; exit 1 ; }
 ## A text-level check never parses: the shell's own parser answers first, on the files this check reads.

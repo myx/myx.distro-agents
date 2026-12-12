@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the schedule's holding flag (S12.15, board task 20261106T0836Z; `AgentsToolsScheduleOverride`,
-## `AgentsToolsScheduleCurrentFlags` and `AgentsToolsScheduleLoop` in AgentsTools.DispatcherSchedule.include). Holding is how a rig
+## `AgentsToolsScheduleFlagsCurrentFlags` and `AgentsToolsDispatcherScheduleLoop` in AgentsTools.DispatcherSchedule.decl.include). Holding is how a rig
 ## is stopped in two parts: the flag stops the schedule starting anything, and stopping the running sessions is a separate action.
 ## Held, run rather than read:
 ##   1. SETTING holding stores an override with no end, and the override answers `holding: yes`.
@@ -13,19 +13,19 @@
 ##   6. CLEARED, THE LOOP STARTS AGAIN, so the flag is a hold and not a one-way switch.
 ## The settings reader is a stand-in over a key file of the rig's own, so no setting of any workspace is read or written here. Every step
 ## of the pass is a stand-in that records its own call, so no board item is advanced and no session is made: which routines are due is
-## AgentsScheduleLoopCheck's and AgentsAutorunCheck's question. Until 2026-11-09 `AgentsToolsScheduleStartPending` had no stand-in, so
+## AgentsScheduleLoopCheck's and AgentsAutorunCheck's question. Until 2026-11-09 `AgentsToolsDispatcherScheduleStartPending` had no stand-in, so
 ## the pass reached the real `$MDAT_DATA_ROOT/board/pending` and advanced a real item while this check reported itself offline.
 ## RED RECIPE, measured on a copy under this check's own scratch on 2026-11-06:
-##   the holding gate (the `MDAT_SCHEDULE_HOLDING` test that returns before the pass's steps, :1956-1960 of sh-lib/schedule/AgentsTools.DispatcherSchedule.include at 2026-11-15 12:12) deleted —
+##   the holding gate (the `MDAT_SCHEDULE_HOLDING` test that returns before the pass's steps, :1956-1960 of sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include at 2026-11-15 12:12) deleted —
 ##   row 4 fails with all five of its "starts nothing" assertions, and row 5's holding line fails.
 ##   `holding` removed from the flags list (the `for flagsFlag in` line, :263 at 2026-11-15 12:12) — row 2 fails, and only row 2.
-## Measured 2026-11-09 on a copy: with `AgentsToolsScheduleStartPending` called above the holding gate instead of below it, the run reads
+## Measured 2026-11-09 on a copy: with `AgentsToolsDispatcherScheduleStartPending` called above the holding gate instead of below it, the run reads
 ## OK at 17 of 17 before this check's stand-in and assertion, and 1 of 18 red after it, on the row `no pending board item was started`.
 ## Offline: the include this check loads, a rig of its own, and no spawner, git or network.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -54,10 +54,10 @@ rigAssert(){ ## what is asserted, got, want
 ## ONE PRELUDE, AND EVERY CALL IS A SHELL OF ITS OWN OVER IT. The includes are sourced first, the schedule and its override operation, because they define these very functions:
 ## a stand-in placed before it is overwritten by the real one, and the check then measures the real schedule instead of its rig.
 cat > "$rigTmp/prelude.sh" <<'PRELUDE'
-. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.include" || exit 1
-. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.decl.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.decl.include" || exit 1
 . "$RIG_INCLUDE" || exit 1
-. "${RIG_INCLUDE%/*}/AgentsTools.ScheduleOverride.include" || exit 1
+. "${RIG_INCLUDE%/*}/AgentsTools.ScheduleOverride.decl.include" || exit 1
 ## magic-team --select-default <key> <fallback> | --upsert <key> <value> | --delete <key>
 AgentsToolsConfigOption(){
 	local optVerb="$2" optKey optValue="" optLine=""
@@ -86,14 +86,14 @@ AgentsToolsConfigOption(){
 	esac
 	return 0
 }
-AgentsToolsScheduleTools(){ return 0 ; }
-AgentsToolsScheduleSpawnReport(){ printf 'report\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleLearning(){ printf 'learn\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleAutorun(){ printf 'autorun\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleWorkDuty(){ printf 'duty\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleSupervision(){ printf 'supervision\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleImportantEmergency(){ printf 'emergency\n' >> "$RIG_CALLS" ; }
-AgentsToolsScheduleStartPending(){ printf 'start-pending\n' >> "$RIG_CALLS" ; }
+AgentsToolsScheduleCommon(){ return 0 ; }
+AgentsToolsDispatcherScheduleSpawnReport(){ printf 'report\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleLearning(){ printf 'learn\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleAutorun(){ printf 'autorun\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleWorkDuty(){ printf 'duty\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleSupervision(){ printf 'supervision\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleImportantEmergency(){ printf 'emergency\n' >> "$RIG_CALLS" ; }
+AgentsToolsDispatcherScheduleStartPending(){ printf 'start-pending\n' >> "$RIG_CALLS" ; }
 PRELUDE
 ## EVERY CALL IS BOUNDED: a step that is not a stand-in would otherwise run the whole schedule in this rig, so the check says a call
 ## stood still rather than standing still with it. The words land in rigOut, and a call that overran is named as such.
@@ -126,11 +126,11 @@ rigAssert "setting holding with no TTL answers holding: yes" "$rigOut" 'holding:
 rigAssert "and what it stored is an override with no end" "$( grep -c -x -F 'MDAT_SCHEDULE_HOLDING=on' "$rigTmp/settings" || : )" 1
 
 echo "-- 2. --current-flags lists it --"
-rigRun 'AgentsToolsScheduleCurrentFlags --current-flags'
+rigRun 'AgentsToolsScheduleFlagsCurrentFlags --current-flags'
 rigAssert "the flags line for holding reads yes while it holds" "$( rigSaid 'holding: yes' )" said
 rigRun 'AgentsToolsScheduleOverride --override-flag --no holding'
 rigAssert "clearing it answers holding: no" "$rigOut" 'holding: no'
-rigRun 'AgentsToolsScheduleCurrentFlags --current-flags'
+rigRun 'AgentsToolsScheduleFlagsCurrentFlags --current-flags'
 rigAssert "the flags line for holding reads no afterwards" "$( rigSaid 'holding: no' )" said
 rigAssert "and no longer reads yes" "$( rigSaid 'holding: yes' )" not-said
 
@@ -142,7 +142,7 @@ rigRun 'AgentsToolsScheduleOverride --override-flag --no holding'
 
 echo "-- 4 and 5. while it holds the loop starts nothing, and still reports and learns --"
 : > "$rigTmp/calls"
-rigRun 'AgentsToolsScheduleOverride --override-flag holding > /dev/null ; AgentsToolsScheduleLoop'
+rigRun 'AgentsToolsScheduleOverride --override-flag holding > /dev/null ; AgentsToolsDispatcherScheduleLoop'
 rigAssert "the pass says in one line that it is holding" "$( rigSaid 'holding: no new work is started while holding is set' )" said
 rigAssert "no autorun was started" "$( rigLog autorun )" 0
 rigAssert "the duty step still runs, for the review and the closes" "$( rigLog duty )" 1
@@ -154,7 +154,7 @@ rigAssert "and the learning step still ran" "$( rigLog learn )" 1
 
 echo "-- 6. cleared, the loop starts again --"
 : > "$rigTmp/calls"
-rigRun 'AgentsToolsScheduleOverride --override-flag --no holding > /dev/null ; AgentsToolsScheduleLoop'
+rigRun 'AgentsToolsScheduleOverride --override-flag --no holding > /dev/null ; AgentsToolsDispatcherScheduleLoop'
 rigAssert "the autorun step runs again" "$( rigLog autorun )" 1
 rigAssert "and the duty step runs again" "$( rigLog duty )" 1
 rigAssert "and the pass no longer says it is holding" "$( rigSaid 'no new work is started while holding is set' )" not-said

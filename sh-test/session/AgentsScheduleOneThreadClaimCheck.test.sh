@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on one workspace running one schedule thread, claimed by the start (board item
 ## task-20261204T1652Z-routine-lock-gate-deadlocks-the-start-that-needs-it, statement 3; `--intern-schedule` in
-## AgentsTools.InternSchedule.include).
+## AgentsTools.InternSchedule.exec.include).
 ##
 ## THE FAULT IT GUARDS: the schedule's own lock was taken only by the serve, which runs after the sources, the store
 ## and the log. So a second `--intern-schedule --run` lived through all of that and only then refused, writing its
@@ -13,7 +13,7 @@
 ## RED RECIPE: run this check with RIG_PACKAGE pointing at the tree at HEAD, where its subject is absent. row 1 fails, the second start's
 ## stderr holding no reason and the shared log gaining the refusal instead.
 ## Offline: a rig of this check's own, and the real operation over it. No spawner, git or network is reached.
-## Guards: sh-lib/schedule/AgentsTools.InternSchedule.include, the start's thread claim before its log.
+## Guards: sh-lib/schedule/AgentsTools.InternSchedule.exec.include, the start's thread claim before its log.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"

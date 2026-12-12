@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ManagerScopeAgents.decl.include -- what the agents register for `Scope Settings`, the console view of `.local` (sh-lib/config/scope-settings.list).
+## It names the scopes of the agents (each member's, the team's, each routine's and each preset's), the keys the console knows of a preset and of the tiers, and how a credential is printed.
+## It is for viewing and for the writes of the setting reader: nothing else is written here.
+##
+
+## The `secret` registration names this file and .local calls these by name: without them a credential prints in full.
+
+## One line a scope of the agents: the id, `AgentsContext`, the name, the file, and that it may be deleted.
+AgentsToolsManagerScopeAgents(){
+	local sourceName sourceRoot
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	for sourceName in $( AgentsToolsSettingsScopes "${MMDAPP%/}" ) ; do
+		case "$sourceName" in ''|.*|-*|*/*|*[[:space:]]*|*=*|*:*) continue ;; esac
+		## The team's scope is the paying workspace's where one pays: its tiers are read and written there.
+		sourceRoot="${MMDAPP%/}"
+		case "$sourceName" in
+			magic-team)
+				type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+				sourceRoot="$( AgentsToolsPresetPayRoot 2> /dev/null )" || sourceRoot="${MMDAPP%/}"
+			;;
+		esac
+		printf 'agents:%s\tAgents\t%s\t%s\tyes\n' "$sourceName" "$sourceName" "$( AgentsToolsSettingsScopeFile "$sourceRoot" "$sourceName" )"
+	done
+	return 0
+}
+
+## A write goes through the dispatcher's checks; a team tier is read where it is written, in the paying workspace.
+AgentsToolsManagerScopeAgentsCall(){ ## `read` or `write`, then the reader's arguments
+	local callHow="$1" callRoot="${MMDAPP%/}" ; shift
+	case "$scopeName:$1:${2:-}" in
+		magic-team:--select:SPAWN_TIER_LOW|magic-team:--select:SPAWN_TIER_NORMAL|magic-team:--select:SPAWN_TIER_HIGH)
+			type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+			callRoot="$( AgentsToolsPresetPayRoot 2> /dev/null )" || callRoot="${MMDAPP%/}"
+		;;
+	esac
+	if [ "$callHow" = write ] ; then
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+		AgentsToolsConfigOption "$scopeName" "$@"
+	else
+		( MMDAPP="$callRoot" ; set -- --agents-config-option "$scopeName" "$@" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )
+	fi
+}
+
+## A member with no settings file yet is a scope for its tiers: not listed, the first key written makes the file.
+AgentsToolsManagerScopeAgentsUnlisted(){ ## id
+	local unlistedName="${1#agents:}"
+	case "$unlistedName" in magic-team|''|.*|-*|*/*|*[[:space:]]*|*=*|*:*) return 0 ;; esac
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	AgentsToolsTeamRegistryDirectory "$unlistedName" > /dev/null 2>&1 || return 0
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	printf '%s\tAgents\t%s\t%s\tno\n' "$1" "$unlistedName" "$( AgentsToolsSettingsScopeFile "${MMDAPP%/}" "$unlistedName" )"
+	return 0
+}
+
+## Makes one scope of the agents, empty.
+AgentsToolsManagerScopeAgentsCreate(){ ## name of the scope
+	case "$1" in ''|.*|-*|*/*|*[[:space:]]*|*=*|*:*) return 1 ;; esac
+	type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+	AgentsToolsSettingsScopeCreate "${MMDAPP%/}" "$1" || return 1
+	return 0
+}
+
+## Who keeps a preset from being deleted: the presets that extend it and the tiers that name it.
+AgentsToolsManagerScopeAgentsGuard(){ ## name of the scope
+	case "$1" in
+		preset-*)
+			type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+			AgentsToolsPresetUsers "${1#preset-}"
+		;;
+	esac
+	return 0
+}
+
+## One line a key the console knows, TAB-separated: key, kind, what it takes, description (MAGIC.md).
+AgentsToolsManagerScopeAgentsKnown(){ ## the name of the scope of the agents
+	local knownName="$1" knownOne knownList="" knownEfforts="" knownService="" knownParent knownKey knownPreset knownPayRoot=""
+	case "$knownName" in
+		preset-*)
+			type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+			type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+			for knownOne in $( AgentsToolsSettingsScopes "${MMDAPP%/}" preset- ) ; do
+				knownOne="${knownOne#preset-}"
+				[ "preset-$knownOne" = "$knownName" ] || knownList="$knownList${knownList:+,}$knownOne=$knownOne"
+			done
+			if [ -n "$knownList" ] ; then
+				printf 'PRESET_EXTEND\tchoice\t%s\tThe_preset_whose_parameters_this_one_inherits.\n' "$knownList"
+			else
+				printf 'PRESET_EXTEND\tlocked\tthere_is_no_other_preset_to_extend\tThe_preset_whose_parameters_this_one_inherits.\n'
+			fi
+			knownParent="$( AgentsToolsPreset "$MMDAPP" "$knownName" PRESET_EXTEND )"
+			if [ -n "$knownParent" ] ; then
+				printf 'PRESET_CLI_SERVICE\tlocked\tit_extends_a_preset:_the_CLI_service_is_the_parents,_and_cannot_be_edited\tThe_CLI_service_of_the_preset.\n'
+			else
+				knownList=""
+				for knownOne in $agentsPresetCliServices ; do knownList="$knownList${knownList:+,}$knownOne=$knownOne" ; done
+				printf 'PRESET_CLI_SERVICE\tchoice\t%s\tThe_CLI_service_of_a_preset_that_extends_none.\n' "$knownList"
+			fi
+			## The form offers an endpoint only for a preset that extends none, of a service that states none itself.
+			[ -z "$knownParent" ] || knownService="$( AgentsToolsPresetEffective "$MMDAPP" "${knownName#preset-}" PRESET_CLI_SERVICE 2> /dev/null )" || :
+			[ -n "$knownService" ] || knownService="$( AgentsToolsPreset "$MMDAPP" "$knownName" PRESET_CLI_SERVICE )"
+			## Read off each leg's `HARNESS_ENDPOINT="..."` line; a `$` value is the preset's to give, not the service's own.
+			knownList="$( knownWanted="$knownService" LC_ALL=C awk 'FNR == 1 { legName = FILENAME ; sub( /^.*\/AgentsContext/, "", legName ) ; sub( /Harness[.]sh$/, "", legName ) ; isWanted = ( tolower( legName ) == ENVIRON["knownWanted"] ) ; } isWanted && /^HARNESS_ENDPOINT="[^"$][^"]*"/ { print ; }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"AgentsContext*Harness.sh )"
+			if [ -n "$knownParent" ] ; then
+				printf 'PRESET_ENDPOINT_URL\tlocked\tit_extends_%s:_the_endpoint_is_inherited,_and_edited_by_hand_where_it_must_differ\tThe_endpoint_of_the_service.\n' "$knownParent"
+			elif [ -n "$knownList" ] ; then
+				printf 'PRESET_ENDPOINT_URL\tlocked\t%s_states_its_own_endpoint,_so_the_form_does_not_offer_one._Edited_by_hand_where_it_must_differ.\tThe_endpoint_of_the_service.\n' "$knownService"
+			else
+				printf 'PRESET_ENDPOINT_URL\ttext\t-\tThe_endpoint_this_service_is_reached_at:_https,_or_http_for_a_loopback_host._Unset_leaves_it_to_the_service.\n'
+			fi
+			printf 'PRESET_MODEL_OR_MACRO\ttext\t-\tThe_model,_or_a_macro:_%s.\n' "${agentsPresetMacros// /,}"
+			knownList=""
+			for knownOne in $agentsPresetEfforts ; do knownList="$knownList${knownList:+,}$knownOne=$knownOne" ; done
+			printf 'PRESET_EFFORT\tchoice\t%s\tThe_effort,_optional.\n' "$knownList"
+			knownList=""
+			for knownOne in $agentsPresetCacheTimes ; do knownList="$knownList${knownList:+,}$knownOne=$knownOne" ; done
+			printf 'PRESET_INPUT_CACHE_TIME\tchoice\t%s\tHow_long_the_input_cache_of_a_spawn_lives.\n' "$knownList"
+			printf 'PRESET_MODEL_TAKES_IMAGES\tchoice\ton=on,off=off\tWhether_the_model_takes_image_parts,_on_or_off._Off,_the_default,_keeps_the_text_answer_of_a_Read.\n'
+			printf 'PRESET_CONTEXT_MAX_SIZE\tnumber\t1000..10000000\tThe_restart_threshold,_in_tokens:_a_run_that_reaches_it_summarises_and_starts_again._Unset_uses_the_service_window_less_its_output_maximum.\n'
+			printf 'PRESET_EXTRA_SPAWN_LINE\ttext\t-\tA_line_the_owner_adds_to_every_dispatch_of_this_preset.\n'
+			if [ -z "$knownParent" ] ; then
+				for knownKey in $( AgentsToolsPresetCredentialKeys "$knownService" ) ; do
+					printf '%s\ttext\t-\tA_credential_of_%s.\n' "$knownKey" "$knownService"
+				done
+			fi
+		;;
+		*)
+			## The tiers: of the team, and of a member; the scope of anything else holds none.
+			case "$knownName" in
+				magic-team) ;;
+				*)
+					type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+					AgentsToolsTeamRegistryDirectory "$knownName" > /dev/null 2>&1 || return 0
+				;;
+			esac
+			type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
+			for knownPreset in $( AgentsToolsSettingsScopes "${MMDAPP%/}" preset- ) ; do
+				knownPreset="${knownPreset#preset-}"
+				knownList="$knownList${knownList:+,}$knownPreset"
+			done
+			## The team's tier may name a preset only the paying workspace holds: offer those too.
+			if [ "$knownName" = magic-team ] ; then
+				type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+				knownPayRoot="$( AgentsToolsPresetPayRoot 2> /dev/null )" || knownPayRoot="${MMDAPP%/}"
+				if [ "${knownPayRoot%/}" != "${MMDAPP%/}" ] ; then
+					for knownPreset in $( AgentsToolsSettingsScopes "${knownPayRoot%/}" preset- ) ; do
+						knownPreset="${knownPreset#preset-}"
+						case ",$knownList," in *",$knownPreset,"*) continue ;; esac
+						knownList="$knownList${knownList:+,}$knownPreset"
+					done
+				fi
+			fi
+			## The kind `tier` takes `<presets>/<efforts>`; with no preset the tiers are locked and the later rows stand.
+			if [ -n "$knownList" ] ; then
+				[ -n "${agentsPresetEfforts:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
+				for knownOne in $agentsPresetEfforts ; do
+					[ "$knownOne" = unset ] && continue
+					knownEfforts="$knownEfforts${knownEfforts:+,}$knownOne"
+				done
+				knownList="$knownList/$knownEfforts"
+				printf 'SPAWN_TIER_LOW\ttier\t%s\tThe_preset_(and_its_effort)_of_the_low_tier.\n' "$knownList"
+				printf 'SPAWN_TIER_NORMAL\ttier\t%s\tThe_preset_(and_its_effort)_of_the_normal_tier.\n' "$knownList"
+				printf 'SPAWN_TIER_HIGH\ttier\t%s\tThe_preset_(and_its_effort)_of_the_high_tier.\n' "$knownList"
+			else
+				printf 'SPAWN_TIER_LOW\tlocked\tthere_is_no_preset_to_choose\tThe_preset_(and_its_effort)_of_the_low_tier;_made_with_the_first_preset.\n'
+				printf 'SPAWN_TIER_NORMAL\tlocked\tthere_is_no_preset_to_choose\tThe_preset_(and_its_effort)_of_the_normal_tier;_made_with_the_first_preset.\n'
+				printf 'SPAWN_TIER_HIGH\tlocked\tthere_is_no_preset_to_choose\tThe_preset_(and_its_effort)_of_the_high_tier;_made_with_the_first_preset.\n'
+			fi
+			## The harness's knobs, read by every spawn of this workspace that runs on a leg.
+			printf 'HARNESS_STREAM_ATTEMPTS\tnumber\t1..10\tHow_many_attempts_one_round_may_make_before_it_gives_up.\n'
+			printf 'HARNESS_RETRY_DELAY\tnumber\t0..30\tSeconds_before_the_first_retry;_each_later_one_doubles_up_to_30.\n'
+			printf 'HARNESS_PARALLEL_TOOL_CALLS\tchoice\ton=on,off=off\tWhether_a_server_that_takes_parallel_tool_calls_is_told_so.\n'
+			## Owner rows: the console account (AgentsToolsAuthorityOwnerMapped), and the owners role's authenticated accounts.
+			if [ "$knownName" = magic-team ] ; then
+				printf 'HUMAN_OWNER_CONSOLE_ACCOUNT\ttext\t-\tThe_account_at_the_console_that_is_the_human-owner;_its_answers_are_his_own.\n'
+				printf 'HUMAN_OWNER_MEMBERS\ttext\t-\tThe_owners_role_s_members,_authenticated_accounts,_space-separated.\n'
+				printf 'HUMAN_OWNER_QUORUM\ttext\t-\tThe_quorum_rule_of_each_kind_of_decision,_as_kind=rule_pairs.\n'
+			fi
+		;;
+	esac
+	return 0
+}
+

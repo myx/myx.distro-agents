@@ -1,0 +1,263 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.BoardItemHandler.decl.include -- which routine runs a board item's next iteration. Sourced, never run. Functions only.
+##
+## The source is one table, "Next iteration by document type" of `magic-team.advance.routine`: a row for each board type with its default routine and a
+## gate column (`yes` where the iteration is a gate: every approval, the proposal root's reaction, the completion of a task or a project). An item may name
+## another routine in `handler-routine:` where its type's default would run the wrong iteration. The key chooses and never overrides a gate: a routine
+## handles an item's type when the table lists it for that type or when its own `# Summary` says so, in one line `Handles: <type>, <type>`. A value that is
+## no routine, a routine that does not handle the type, or a value that would replace a gate row is flagged, and then nothing runs (rc 3).
+##
+##   AgentsToolsBoardItemHandler <item file> [--at-gate] [--for-round]
+##     stdout   `routine<TAB><file name, or - for an action with no routine><TAB>handler|default|gate`, then a `flag<TAB><reason><TAB><text>` line for each fault.
+##     rc       0 a routine is named (or `-`), 3 the item is flagged and nothing runs, 2 it cannot be decided (no table, no type).
+##     --for-round  the caller is about to run a round: one writer (see below), else `flag<TAB>held<TAB>text`, rc 3.
+##     --at-gate  the caller knows the item is at its gate (a completion claimed); an approval and a proposal root are always at theirs.
+##   AgentsToolsBoardItemHandlerTypeTable            the rows of the table, `type<TAB>routine file<TAB>gate`, one a line.
+##   AgentsToolsBoardItemHandlerLiveHolders          the spawn records' open rows, `member<TAB>spawn-id<TAB>session-id`, read in one walk.
+##   AgentsToolsBoardItemHandlerRoutineHandles <file> <type>   rc 0 where the routine's own text says it handles the type.
+##   AgentsToolsBoardItemHandlerRoutineFileOf <name>      the file of a routine named by its file name, or as `<name>.routine`; rc 1 where no routine has it.
+##
+## AgentsToolsBoardItemHandlerTypeTable and AgentsToolsBoardItemHandlerolders take an opt-in override from the environment,
+## AGENTS_BOARD_TYPE_TABLE_CACHE and AGENTS_BOARD_LIVE_HOLDERS_CACHE -- set by a caller that already scanned once for
+## its whole round or its whole scan (AgentsToolsBoardRoundScan in AgentsTools.BoardRoundScan.decl.include, and the session-context
+## scan's item walk). Unset, both read afresh on every call. A per-function self-cache is not used:
+## AgentsBoardItemHandlerCheck.test.sh sources this once and runs several differing scenarios in that one process, and a
+## self-cache cannot tell those apart. An externally-supplied override has no such problem, because nothing is cached
+## here across calls -- the caller that computed it owns its one lifetime.
+##
+
+## The roots a routine file is looked for under: the skillset root of the run, and the package's own.
+AgentsToolsBoardItemHandlerRoutineFileOf(){ ## name
+	local ofWant="$1" ofRoot ofFile ofName ofMember
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	case "$ofWant" in ''|*/*|*' '*) return 1 ;; esac
+	case "$ofWant" in *.md) ;; *) ofWant="$ofWant.md" ;; esac
+	case "$ofWant" in *.routine.md) ;; *) return 1 ;; esac
+	while IFS=$'\t' read -r ofMember ofRoot ; do
+		[ -n "$ofRoot" ] || continue
+		for ofFile in "$ofRoot"/*.routine.md ; do
+			[ -f "$ofFile" ] || continue
+			ofName="${ofFile##*/}"
+			if [ "$ofName" = "$ofWant" ] ; then printf '%s\n' "$ofFile" ; return 0 ; fi
+			case "$ofName" in *".$ofWant") printf '%s\n' "$ofFile" ; return 0 ;; esac
+		done
+	done <<< "$( AgentsToolsTeamRegistryDirectoryText )"
+	for ofRoot in "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team" ; do
+		for ofFile in "$ofRoot"/*/*.routine.md ; do
+			[ -f "$ofFile" ] || continue
+			ofName="${ofFile##*/}"
+			if [ "$ofName" = "$ofWant" ] ; then printf '%s\n' "$ofFile" ; return 0 ; fi
+			case "$ofName" in *".$ofWant") printf '%s\n' "$ofFile" ; return 0 ;; esac
+		done
+	done
+	return 1
+}
+
+AgentsToolsBoardItemHandlerTypeTable(){
+	if [ -n "${AGENTS_BOARD_TYPE_TABLE_CACHE+x}" ] ; then
+		[ -z "$AGENTS_BOARD_TYPE_TABLE_CACHE" ] || printf '%s\n' "$AGENTS_BOARD_TYPE_TABLE_CACHE"
+		return 0
+	fi
+	local tableFile
+	tableFile="$( AgentsToolsBoardItemHandlerRoutineFileOf magic-team.advance.routine.md )" || return 1
+	awk '
+		/^# / { inSection = ( $0 == "# Next iteration by document type" ) ; inTable = 0 ; next ; }
+		inSection && /^\|/ {
+			cellN = split($0, cell, "|") ;
+			for (idx = 1 ; idx <= cellN ; idx++) { gsub(/^[ \t]+|[ \t]+$/, "", cell[idx]) ; }
+			if (cell[2] == "type" || cell[2] ~ /^-+$/ || cell[2] == "") next ;
+			routine = cell[3] ;
+			if (routine == "-") routine = "-" ; else if (routine !~ /[.]md$/) routine = routine ".md" ;
+			printf "%s\t%s\t%s\n", cell[2], routine, cell[4] ;
+		}
+	' "$tableFile"
+}
+
+AgentsToolsBoardItemHandlerRoutineHandles(){ ## routine file, type
+	[ -f "$1" ] || return 1
+	LC_ALL=C awk -v want="$2" '
+		/^# / { inSummary = ( $0 == "# Summary" ) ; next ; }
+		inSummary && /^Handles: / {
+			line = substr($0, 10) ; partCount = split(line, part, ",") ;
+			for (idx = 1 ; idx <= partCount ; idx++) { gsub(/^[ \t]+|[ \t]+$/, "", part[idx]) ; if (part[idx] == want) hit = 1 ; }
+		}
+		END { exit hit ? 0 : 1 ; }
+	' "$1"
+}
+
+AgentsToolsBoardItemHandlerKey(){ ## item file, key -- its frontmatter value
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	AgentsToolsFrontmatterKey "$1" "$2"
+}
+
+## The go of an item's epic: the item carries `epic:`, and the go is read live from that blueprint, so one approval
+## stands for every child and no child carries a copy of it.
+AgentsToolsBoardItemHandlerEpicGo(){ ## item file -- its epic blueprint's approved-by, and nothing where that carries none
+	local epicName=""
+	epicName="$( AgentsToolsBoardItemHandlerKey "$1" epic )"
+	[ -n "$epicName" ] || return 1
+	type AgentsToolsVaultPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.decl.include"
+	## A name given with no extension is the Markdown document of that name (as in AgentsTools.InternOpVaultAudit.exec.include).
+	case "$epicName" in *.*) ;; *) epicName="$epicName.md" ;; esac
+	AgentsToolsVaultItemKey "$epicName" approved-by
+}
+
+AgentsToolsBoardItemHandler(){ ## item file, [--at-gate]
+	local itemFile="$1" atGate="" itemType itemKey handlerValue handlerFile="" rowRoutine="" rowGate="" rowFound="" flags="" rowType rowFile rowGateWord pickRoutine pickSource
+	local forRound="" roundReason="" handlerArg
+	for handlerArg in "${@:2}" ; do
+		case "$handlerArg" in --at-gate) atGate="yes" ;; --for-round) forRound="yes" ;; esac
+	done
+	[ -f "$itemFile" ] || return 2
+	## A round is run by one writer (AgentsToolsBoardItemHandlerRoundMay): any other caller is refused naming the holder, and nothing runs.
+	if [ -n "$forRound" ] && ! roundReason="$( AgentsToolsBoardItemHandlerRoundMay "$itemFile" )" ; then
+		printf 'flag\theld\t%s\n' "$roundReason"
+		return 3
+	fi
+	itemType="$( AgentsToolsBoardItemHandlerKey "$itemFile" type )"
+	[ -n "$itemType" ] || return 2
+	itemKey="$itemType"
+	[ "$itemType" != proposal ] || [ -z "$( AgentsToolsBoardItemHandlerKey "$itemFile" communication-channel-id )" ] || itemKey="proposal-root"
+	AgentsToolsBoardItemHandlerTypeTable > /dev/null 2>&1 || return 2
+	while IFS=$'\t' read -r rowType rowFile rowGateWord ; do
+		[ "$rowType" = "$itemKey" ] || continue
+		rowFound="yes" rowRoutine="$rowFile" rowGate="$rowGateWord"
+	done <<< "$( AgentsToolsBoardItemHandlerTypeTable )"
+	handlerValue="$( AgentsToolsBoardItemHandlerKey "$itemFile" handler-routine )"
+	## An approval and a proposal root are always at their gate; a task or a project is, when the caller says so.
+	case "$itemKey" in approval|proposal-root) atGate="yes" ;; esac
+	if [ -n "$handlerValue" ] ; then
+		if ! handlerFile="$( AgentsToolsBoardItemHandlerRoutineFileOf "$handlerValue" )" ; then
+			flags="${flags}flag"$'\t'"unknown-routine"$'\t'"handler-routine: $handlerValue names no routine of the skillset"$'\n'
+			handlerFile=""
+		else
+			handlerFile="${handlerFile##*/}"
+			if [ "$handlerFile" != "$rowRoutine" ] && ! AgentsToolsBoardItemHandlerRoutineHandles "$( AgentsToolsBoardItemHandlerRoutineFileOf "$handlerFile" )" "$itemType" && ! AgentsToolsBoardItemHandlerRoutineHandles "$( AgentsToolsBoardItemHandlerRoutineFileOf "$handlerFile" )" "$itemKey" ; then
+				flags="${flags}flag"$'\t'"type-mismatch"$'\t'"handler-routine: $handlerValue does not handle the type $itemKey: the table does not list it for it and its Summary has no Handles line naming it"$'\n'
+			fi
+			if [ "$rowGate" = yes ] && [ -n "$atGate" ] && [ "$handlerFile" != "$rowRoutine" ] ; then
+				flags="${flags}flag"$'\t'"gate-override"$'\t'"handler-routine: $handlerValue would replace the gate row of $itemKey (${rowRoutine:--}): a handler chooses, it never overrides a gate"$'\n'
+			fi
+		fi
+	fi
+	if [ -z "$rowFound" ] && [ -z "$handlerValue" ] ; then
+		flags="${flags}flag"$'\t'"no-row"$'\t'"the table has no row for the type $itemKey and the item names no handler: it is flagged for grooming"$'\n'
+	fi
+	if [ -n "$flags" ] ; then
+		printf '%s' "$flags"
+		return 3
+	fi
+	if [ "$rowGate" = yes ] && [ -n "$atGate" ] ; then pickRoutine="$rowRoutine" pickSource="gate"
+	elif [ -n "$handlerFile" ] ; then pickRoutine="$handlerFile" pickSource="handler"
+	else pickRoutine="${rowRoutine:--}" pickSource="default"
+	fi
+	printf 'routine\t%s\t%s\n' "$pickRoutine" "$pickSource"
+	return 0
+}
+
+## Who may set `handler-routine:` and who may run a round. Two rules, kept apart.
+##   Setting the key is for magic-coordinator or a grooming run (the routine of the acting run's spawn record is a grooming routine), and a call from no
+##   spawned session (a human at the console). The board write records it on the item's Decisions (AgentsToolsBoardItemHandlerSetMay, board-upsert-move-edit).
+##   Running a round on an item is one writer: the live run of the item's owner or of one of its `participants` (a spawn record with `status: spawn-started`,
+##   no `exit-code`, in the item's `session-id` where it names one); when none is live, magic-coordinator; any other caller is refused naming the holder.
+
+AgentsToolsBoardItemHandlerSetMay(){ ## -- rc 0 may; rc 4 refused, the reason on stdout
+	local setMember setSession setRecord setRoutine=""
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	setMember="$( AgentsToolsActingMember )"
+	[ -n "$setMember" ] || return 0
+	[ "$setMember" != magic-coordinator ] || return 0
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	setSession="$( AgentsToolsActingSession )"
+	case "$setSession" in ''|*/*|.|..) ;; *)
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		AgentsToolsSessionStoreSessionRunRecordInto setRecord "$setSession" || :
+		for setRecord in ${setRecord:+"$setRecord"} ; do
+			[ -f "$setRecord" ] || continue
+			setRoutine="$( AgentsToolsBoardItemHandlerKey "$setRecord" routine )"
+			break
+		done
+	;; esac
+	case "$setRoutine" in *grooming.routine.md|*grooming.routine) return 0 ;; esac
+	printf 'handler-routine may be set only by magic-coordinator or a grooming run, not by %s%s\n' "$setMember" "${setRoutine:+ (running $setRoutine)}"
+	return 4
+}
+
+## The rows of runs that are not gone: a record that says `spawn-started` is no proof that its run lives, so a holder whose process is gone holds nothing. A run that
+## cannot be told either way (the liveness reading says unknown) still holds, since a writer must not be let in where nothing says the holder has gone.
+AgentsToolsBoardItemHandleroldersNotGone(){ ## stdin: `member<TAB>spawn-id<TAB>session-id` rows
+	local holdMember holdSpawn holdSession
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	while IFS=$'\t' read -r holdMember holdSpawn holdSession ; do
+		[ -n "$holdMember" ] || continue
+		[ "$( AgentsToolsLivenessOf "$holdSpawn" )" != gone ] || continue
+		printf '%s\t%s\t%s\n' "$holdMember" "$holdSpawn" "$holdSession"
+	done
+	return 0
+}
+
+## The rows AGENTS_BOARD_LIVE_HOLDERS_CACHE is set from, read once off the spawn records: a caller that walks the
+## whole board for one round sets that override from here, so no item re-reads the tree. A record that says
+## `spawn-started` and carries no `exit-code` is a row. `member<TAB>spawn-id<TAB>session-id`, one a line.
+AgentsToolsBoardItemHandlerLiveHolders(){
+	[ -n "${MMDAPP:-}" ] || return 0
+	## The started records from the kept list (AgentsToolsStartedRecords, AgentsTools.StartedRecords.decl.include), never every record on a board write;
+	## the awk below still reads each one's own status and exit-code, so a record closed since the list was kept is no row.
+	type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.decl.include"
+	local holdersFiles=() holdersFile
+	while IFS= read -r holdersFile ; do
+		[ -n "$holdersFile" ] && [ -f "$holdersFile" ] || continue
+		holdersFiles+=( "$holdersFile" )
+	done < <( AgentsToolsStartedRecords 2> /dev/null )
+	[ "${#holdersFiles[@]}" -gt 0 ] || return 0
+	LC_ALL=C awk '
+		FNR == 1 { fm = 0 ; owner = "" ; sid = "" ; spawn = "" ; status = "" ; ended = 0 ; }
+		$0 == "---" { if (++fm == 2 && status == "spawn-started" && !ended) printf "%s\t%s\t%s\n", owner, spawn, sid ; next ; }
+		fm == 1 && index($0, "owner: ") == 1 { owner = substr($0, 8) ; }
+		fm == 1 && index($0, "session-id: ") == 1 { sid = substr($0, 13) ; }
+		fm == 1 && index($0, "spawn-id: ") == 1 { spawn = substr($0, 11) ; }
+		fm == 1 && index($0, "status: ") == 1 { status = substr($0, 9) ; }
+		fm == 1 && index($0, "exit-code: ") == 1 { ended = 1 ; }
+	' ${holdersFiles[@]+"${holdersFiles[@]}"} 2> /dev/null
+}
+
+AgentsToolsBoardItemHandlerolders(){ ## item file -- the live runs of the owner and the participants: `member<TAB>spawn-id<TAB>session-id` a line
+	local holdMembers holdSession holdRows=""
+	holdMembers="$( AgentsToolsBoardItemHandlerKey "$1" owner ),$( AgentsToolsBoardItemHandlerKey "$1" participants )"
+	holdSession="$( AgentsToolsBoardItemHandlerKey "$1" session-id )"
+	[ -n "${MMDAPP:-}" ] || return 0
+	if [ -n "${AGENTS_BOARD_LIVE_HOLDERS_CACHE+x}" ] ; then
+		holdRows="$AGENTS_BOARD_LIVE_HOLDERS_CACHE"
+	else
+		holdRows="$( AgentsToolsBoardItemHandlerLiveHolders )"
+	fi
+	[ -n "$holdRows" ] || return 0
+	awk -F '\t' -v members="$holdMembers" -v session="$holdSession" '
+		BEGIN { partCount = split(members, part, ",") ; for (partAt = 1 ; partAt <= partCount ; partAt++) { one = part[partAt] ; gsub(/^[ \t]+|[ \t]+$/, "", one) ; if (one != "") want[one] = 1 ; } ; }
+		($1 in want) && (session == "" || $3 == session || $2 == session) { print ; }
+	' <<< "$holdRows" | AgentsToolsBoardItemHandleroldersNotGone
+}
+
+AgentsToolsBoardItemHandlerRoundMay(){ ## item file -- rc 0 may run a round on it; rc 4 refused, the reason on stdout
+	local roundHolders roundMember roundSession roundHolder roundSpawn roundHolderSession
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	roundHolders="$( AgentsToolsBoardItemHandlerolders "$1" )"
+	roundMember="$( AgentsToolsActingMember )"
+	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
+	roundSession="$( AgentsToolsActingSession )"
+	if [ -n "$roundHolders" ] ; then
+		if [ -n "$roundSession" ] ; then
+			while IFS=$'\t' read -r roundHolder roundSpawn roundHolderSession ; do
+				[ "$roundSession" != "$roundSpawn" ] && [ "$roundSession" != "$roundHolderSession" ] || return 0
+			done <<< "$roundHolders"
+		fi
+		printf 'the item is held by the live run of %s: one writer, so this caller (%s) runs no round on it\n' "$( printf '%s' "$roundHolders" | awk -F'\t' '{ printf "%s%s (%s)", sep, $1, $2 ; sep = ", " ; }' )" "${roundMember:-no member}"
+		return 4
+	fi
+	[ "$roundMember" = magic-coordinator ] && return 0
+	printf 'no live run holds the item: only magic-coordinator runs a round on it, not %s\n' "${roundMember:-a caller with no member}"
+	return 4
+}

@@ -107,7 +107,7 @@ rigRecordOf(){ ## kind
 	printf 'no-%s-record' "$1"
 }
 rigField(){ ## pending id, field
-	## A closed record leaves the live store for pending/closed/ (AgentsTools.InternOpPendingReply.include).
+	## A closed record leaves the live store for pending/closed/ (AgentsTools.InternOpPendingReply.exec.include).
 	local fieldRecord="$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	[ -f "$fieldRecord" ] || fieldRecord="$rigScenarioDir/ws/.local/agents/pending/closed/$1.md"
 	LC_ALL=C awk -v fieldKey="$2" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, fieldKey ": " ) == 1 { print substr( $0, length( fieldKey ) + 3 ) ; fieldFound = 1 ; exit ; } END { if ( ! fieldFound ) { print "none" ; } ; }' "$fieldRecord" 2>/dev/null || printf 'no-record'

@@ -6,7 +6,7 @@
 ## A server is spawned only because harnessMcpServers holds it; a run holding none starts no process.
 
 ## A server's registration: our installer-written index, else the same composed from our primary sources; never an external tool's file.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.decl.include"
 
 ## One TAB-separated line a tool, so the per-call lookup is builtins only: server, tool, declared name, schema file.
 harnessMcpCatalogue=""
@@ -61,7 +61,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 	fi
 
 	## Resolved once, from the index or from the registration composed in its place.
-	AgentsHarnessMcpResolve "$runName"
+	AgentsHarnessMcpConfigResolve "$runName"
 	runCommand="$harnessMcpResCmd"
 	runRc="$harnessMcpResCmdRc"
 	if [ "$runRc" = "3" ] ; then
@@ -107,7 +107,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 	done
 	## The server's own shell (lib_execShStdin) inherits PATH, so the git guard folder goes first on it.
 	if [ -n "${MMDAPP:-}" ] ; then
-		type AgentsToolsGitGuardPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include"
+		type AgentsToolsGitWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include"
 		AgentsToolsGitGuardPath "$MMDAPP"
 		runEnv+=( "PATH=$PATH" )
 	fi
@@ -153,7 +153,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 				runPid=$!
 				## >/dev/null is load-bearing; it signals only the process that began when the server did, never a bare pid.
 				(
-					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
+					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include"
 					runBegan="$( printf '%s\n' "$runPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 					## The TERM that ends the watchdog ends its sleep too, which would else live on as an orphan.
 					trap 'kill $( jobs -p ) 2>/dev/null ; exit 0' TERM
@@ -194,7 +194,7 @@ AgentsHarnessMcpReply(){ ## request id
 	replyEnc="$( LC_ALL=C awk -v lineId="$replyWant" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessArgTable.awk" <<< "${replyText%$'\n'}" 2>/dev/null )" || replyAwkRc=$?
 	## Only a parse that ran clean and found no answer is kept as a miss. A parse that failed is read again by the next poll.
 	[ -n "$replyEnc" ] || { [ "$replyAwkRc" -ne 0 ] || harnessMcpReplyMiss="$replyWant:$replyText" ; return 1 ; }
-	AgentsHarnessMcpDec "$replyEnc"
+	AgentsHarnessMcpConfigDec "$replyEnc"
 	harnessMcpReply="$harnessMcpDec"
 	[ -n "$harnessMcpReply" ]
 }
@@ -335,7 +335,7 @@ AgentsHarnessMcpEnumerate(){
 	harnessMcpDeclList=""
 	harnessMcpConfigFile=""
 	harnessMcpConfigFault=""
-	type AgentsHarnessMcpServerSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include"
+	type AgentsHarnessMcpResources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.decl.include"
 	AgentsHarnessMcpServerSet
 	if [ "${#harnessMcpServers[@]}" -gt 0 ] ; then
 		## Enumeration is bounded in seconds, not by the run bound; 30 is a policy value.
@@ -423,16 +423,16 @@ AgentsHarnessMcpEnumerate(){
 			done
 		done
 		## Sorted by declared name (F10.7), so the same set is the same bytes; MCP-only tools are listed too (S2.1).
-		type AgentsToolsUnservedInHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUnserved.include"
+		type AgentsHarnessUnserved > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUnserved.decl.include"
 		if [ -z "${harnessToolOnly:-}" ] && [ -z "${MDAT_MCP_SERVED_MARKER:-}" ] ; then
 			while IFS= read -r harnessMcpUnservedName ; do
 				[ -n "$harnessMcpUnservedName" ] || continue
 				## Named as the server's tools are in the harness, mcp__<server>__<tool>.
 				harnessMcpDeclared="mcp__myx_distro__${harnessMcpUnservedName}"
-				harnessMcpUnservedSays="$( AgentsToolsUnservedSays harness "$harnessMcpUnservedName" )"
+				harnessMcpUnservedSays="$( AgentsHarnessUnservedSays harness "$harnessMcpUnservedName" )"
 			harnessMcpDeclaration="$( AgentsWireToolDeclaration "$harnessMcpDeclared" "${harnessMcpUnservedSays% Pass description to give a short description of why.}" '{"type":"object","properties":{},"required":[]}' )" || continue
 				harnessMcpDeclList="${harnessMcpDeclList}${harnessMcpDeclared}"$'\t'"${harnessMcpDeclaration}"$'\n'
-			done <<< "$( AgentsToolsUnservedInHarness )"
+			done <<< "$( AgentsHarnessUnserved )"
 		fi
 		harnessMcpToolsJson="$( printf '%s' "$harnessMcpDeclList" | LC_ALL=C sort -t $'\t' -k1,1 -s | LC_ALL=C awk -F'\t' '{ printf ",%s", substr( $0, length( $1 ) + 2 ) ; }' )"
 	fi

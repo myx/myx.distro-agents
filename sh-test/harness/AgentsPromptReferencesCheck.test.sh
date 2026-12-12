@@ -160,14 +160,14 @@ rigSessionTool(){ ## output file, words of the session command -- run in the sce
 rigPlainOut(){ ## output file, operation (get-routine-text or routine-run-inline)
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" USER=rigacct PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || exit 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include" || exit 1
 		plainFile="$( AgentsToolsSpawnRoutineResolve magic-team.rigroutine.routine.md )" || exit 1
 		if [ "$1" = get-routine-text ] ; then
 			AgentsToolsSpawnRoutineMixText "$plainFile"
 		else
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRunInline.include" || exit 1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRunInline.decl.include" || exit 1
 			printf "RUN-INLINE: %s\n\n" "${plainFile##*/}"
-			AgentsToolsRoutineInlineText "$plainFile"
+			AgentsToolsRoutineRunInline "$plainFile"
 		fi
 	' rig "$2" ) > "$1" 2> /dev/null < /dev/null
 }
@@ -247,7 +247,7 @@ rigWorkDuty="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team"
 rigScene workduty ""
 awk -v refLine="references: $rigRefAlphaLine" 'NR == 1 { print ; print refLine ; next ; } { print ; }' "$rigWorkDuty/magic-team.work-duty.routine.md" > "$rigSkills/magic-team/magic-team.work-duty.routine.md" || rigRefuse "the work-duty routine could not be copied into the rig"
 cp "$rigWorkDuty/magic-team.standalone.routine.md" "$rigSkills/magic-team/" || rigRefuse "the standalone routine could not be copied into the rig"
-rigWdPolicy="$( . "$rigHere/routine/AgentsTools.RoutineRequirements.include" ; AgentsToolsRoutineKey "$rigSkills/magic-team/magic-team.work-duty.routine.md" cache-prefix )"
+rigWdPolicy="$( . "$rigHere/routine/AgentsTools.RoutineRequirements.decl.include" ; AgentsToolsRoutineRequirementsKey "$rigSkills/magic-team/magic-team.work-duty.routine.md" cache-prefix )"
 rigAssert "the work-duty routine of the team declares cache-prefix: extended, and the rig's copy names the reference"  "$rigWdPolicy:$( rigCount "$rigSkills/magic-team/magic-team.work-duty.routine.md" "references: $rigRefAlphaLine" )" extended:1
 rigRecord "$rigWdPolicy" magic-team.work-duty.routine.md ; rigTextStream "$rigDir/res.1" RIG-DONE ; rigRun
 rigAssert "a work-duty run carries the reference text once, beside the armed file, and not its routine, which the dispatch carries"  "$( rigCount "$rigDir/req.1" 'RIG-REF-ALPHA' ):$( rigCount "$rigDir/req.1" 'RIG-A-ARMED-BODY' ):$( rigCount "$rigDir/req.1" '**work-the-input**' ):$rigRunStatus" 1:1:0:0

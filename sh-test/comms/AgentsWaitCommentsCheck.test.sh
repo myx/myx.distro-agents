@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Check on the comments of the hot wait files (epic 20261026-refactorings, S28.7): AgentsTools.MemberWait.include, AgentsTools.MemberWaitRun.include and
-## AgentsTools.MemberWaitSources.include of sh-lib/member keep one-line comments only, because the shell lexes every comment of them on every Wait. The
+## Check on the comments of the hot wait files (epic 20261026-refactorings, S28.7): AgentsTools.MemberWait.decl.include, AgentsTools.MemberWaitRun.exec.include and
+## AgentsTools.MemberWaitSources.exec.include of sh-lib/member keep one-line comments only, because the shell lexes every comment of them on every Wait. The
 ## longer comment is cut, never moved to a document. Held, run and not read:
 ##   1. THE COMMENTS. No file holds a block of two or more comment lines in a row (a line whose first non-blank character is #). The shebang line and the
 ##      editor marker line `# ^^^ for syntax checking in the editor only` at the head are not comments. A blank line ends a block.
@@ -16,7 +16,7 @@ set -u
 
 rigPackageRel="myx/myx.distro-agents"
 rigMember="magic-tester"
-rigFiles="AgentsTools.MemberWait.include AgentsTools.MemberWaitRun.include AgentsTools.MemberWaitSources.include"
+rigFiles="AgentsTools.MemberWait.decl.include AgentsTools.MemberWaitRun.exec.include AgentsTools.MemberWaitSources.exec.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

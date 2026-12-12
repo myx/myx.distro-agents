@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the Wait path isolation of sh-lib/member/AgentsTools.MemberWait*.include (epic 20261026-refactorings, S28.1): a wait
-## parses the probe of a source kind only when it has a source of that kind. AgentsTools.MemberWait.include keeps the wait arm and sources
+## parses the probe of a source kind only when it has a source of that kind. AgentsTools.MemberWait.decl.include keeps the wait arm and sources
 ## the core of helpers; each kind's probe lives in an include of its own, sourced only by a wait that has such a source.
 ## Held, run and not read (every file a call sources is logged by a line put at the head of each .include of a copy of the package, and
 ## every probe function the process holds afterwards is listed, so what was parsed is read from the process and not from the file names):
@@ -11,14 +11,14 @@
 ##   2. THE FLOOR. A --wait-default wait of a session adds to the sources it was given the replies of the session's own posts, the
 ##      member's DMs and mentions and its wake marker (the chat of the session too, where the session has a folder; the rig's has none):
 ##      a wait of a file source in such a session sources the Local, Replies, Dms and Mentions pieces, and no other.
-##   3. THE CALLERS. AgentsToolsPendingReplyPollOwn (PendingReplyRecords.include) needs the ask probe, and the floor of the session chat that
+##   3. THE CALLERS. AgentsToolsPendingReplyRecords (PendingReplyRecords.include) needs the ask probe, and the floor of the session chat that
 ##      advances a stored wait's floor (SessionChat.include) needs the floor helper: each sources the core and what it uses (the floor
 ##      advance: the core and at most one piece), and never the arm file, which would also run a wait arm over the caller's own arguments.
 ##   4. THE INSTRUMENT. The classifier is run on logs and function lists made by hand: the pair it must pass, and one each for the faults it
 ##      names (a piece of another kind, a piece missing, a probe of another kind held, the arm file where it must not be).
 ## Red recipe: on the one file of before the split every wait sources the arm file alone and holds all fourteen probes, so section 1 fails on the
 ## core and the own piece not sourced and on the probes of the other kinds held; section 3 fails on the arm file sourced; section 4 passes on it.
-## Section 5 is a finding that stands beside the split, and is not part of it: on the file of before the split AgentsToolsPendingReplyPollOwn
+## Section 5 is a finding that stands beside the split, and is not part of it: on the file of before the split AgentsToolsPendingReplyRecords
 ## sources the wait include, whose arm answers the caller's own first argument with "invalid option" and returns 1, and the caller reads
 ## that as a failed load and returns 0 before it has looked at one record. Once the include is functions only the load succeeds and the
 ## poll runs. Drop section 5 if the owner rules that the poll stays off.
@@ -31,26 +31,26 @@ set -u
 ## moved in review is given to a run in the variable beside it, RIG_WAIT_PIECE_<KIND> (RIG_WAIT_ARM for the arm file), with no edit of this file.
 rigPackageRel="myx/myx.distro-agents"
 rigFamilyRegex='^AgentsTools\.MemberWait.*\.include$'
-rigArm="${RIG_WAIT_ARM:-AgentsTools.MemberWait.include}"
-rigPieceCore="${RIG_WAIT_PIECE_CORE:-AgentsTools.MemberWaitCore.include}"
-rigPieceSlack="${RIG_WAIT_PIECE_SLACK:-AgentsTools.MemberWaitSlack.include}"
-rigPieceReplies="${RIG_WAIT_PIECE_REPLIES:-AgentsTools.MemberWaitReplies.include}"
-rigPieceAsk="${RIG_WAIT_PIECE_ASK:-AgentsTools.MemberWaitAsk.include}"
-rigPieceMentions="${RIG_WAIT_PIECE_MENTIONS:-AgentsTools.MemberWaitMentions.include}"
-rigPieceDms="${RIG_WAIT_PIECE_DMS:-AgentsTools.MemberWaitDms.include}"
-rigPieceChat="${RIG_WAIT_PIECE_CHAT:-AgentsTools.MemberWaitChat.include}"
-rigPieceLocal="${RIG_WAIT_PIECE_LOCAL:-AgentsTools.MemberWaitLocal.include}"
+rigArm="${RIG_WAIT_ARM:-AgentsTools.MemberWait.decl.include}"
+rigPieceCore="${RIG_WAIT_PIECE_CORE:-AgentsTools.MemberWaitCore.decl.include}"
+rigPieceSlack="${RIG_WAIT_PIECE_SLACK:-AgentsTools.MemberWaitSlack.decl.include}"
+rigPieceReplies="${RIG_WAIT_PIECE_REPLIES:-AgentsTools.MemberWaitReplies.decl.include}"
+rigPieceAsk="${RIG_WAIT_PIECE_ASK:-AgentsTools.MemberWaitAsk.decl.include}"
+rigPieceMentions="${RIG_WAIT_PIECE_MENTIONS:-AgentsTools.MemberWaitMentions.decl.include}"
+rigPieceDms="${RIG_WAIT_PIECE_DMS:-AgentsTools.MemberWaitDms.decl.include}"
+rigPieceChat="${RIG_WAIT_PIECE_CHAT:-AgentsTools.MemberWaitChat.decl.include}"
+rigPieceLocal="${RIG_WAIT_PIECE_LOCAL:-AgentsTools.MemberWaitLocal.decl.include}"
 ## the probe functions each piece holds
-rigProbesLocal="AgentsWaitProbeFile AgentsWaitProbeProcess AgentsWaitProbeInbox AgentsWaitProbeBoard AgentsWaitProbeWake"
-rigProbesSlack="AgentsWaitProbeSlack AgentsWaitProbeSlackPerson"
-rigProbesReplies="AgentsWaitProbeReplies"
-rigProbesAsk="AgentsWaitProbeAsk"
-rigProbesMentions="AgentsWaitProbeMentions AgentsWaitProbeTagged"
-rigProbesDms="AgentsWaitProbeDms"
-rigProbesChat="AgentsWaitProbeChat AgentsWaitProbeScan"
+rigProbesLocal="AgentsToolsMemberWaitLocal AgentsToolsMemberWaitLocalProcess AgentsToolsMemberWaitLocalInbox AgentsToolsMemberWaitLocalBoard AgentsToolsMemberWaitLocalWake"
+rigProbesSlack="AgentsToolsMemberWaitSlack AgentsToolsMemberWaitSlackPerson"
+rigProbesReplies="AgentsToolsMemberWaitReplies"
+rigProbesAsk="AgentsToolsMemberWaitAsk"
+rigProbesMentions="AgentsToolsMemberWaitMentions AgentsToolsMemberWaitMentionsProbeTagged"
+rigProbesDms="AgentsToolsMemberWaitDms"
+rigProbesChat="AgentsToolsMemberWaitChat AgentsToolsMemberWaitChatProbeScan"
 rigMember="magic-tester"
 ## Files the arm sources whatever the wait holds (the three phases the arm was split into, not pieces of a kind), RIG_WAIT_ALWAYS to change them, space-separated, empty for none.
-rigAlways="${RIG_WAIT_ALWAYS-AgentsTools.MemberWaitSources.include AgentsTools.MemberWaitRun.include AgentsTools.MemberWaitResult.include}"
+rigAlways="${RIG_WAIT_ALWAYS-AgentsTools.MemberWaitSources.exec.include AgentsTools.MemberWaitRun.exec.include AgentsTools.MemberWaitResult.exec.include}"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -134,7 +134,7 @@ rigAssert "classifier: a missing core is named" "$( rigDiff "$( rigFamilyOf "$ri
 rigAssert "classifier: the arm file alone is named for what it lacks" "$( rigDiff "$( rigFamilyOf "$rigTmp/log.armonly" )" "$( rigWantFiles yes "$rigPieceLocal" )" )" "missing [$rigPieceCore $rigPieceLocal] more []"
 rigAssert "classifier: the arm file where a caller may not source it is named" "$( rigDiff "$( rigFamilyOf "$rigTmp/log.good" )" "$( rigWantFiles no "$rigPieceLocal" )" )" "missing [] more [$rigArm]"
 rigAssert "classifier: the probes of the Local piece pass for a file wait" "$( rigDiff "$( rigSorted "$rigProbesLocal" )" "$( rigWantProbes "$rigPieceLocal" )" )" ok
-rigAssert "classifier: the Slack probe held by a file wait is named" "$( rigDiff "$( rigSorted "$rigProbesLocal $rigProbesSlack" )" "$( rigWantProbes "$rigPieceLocal" )" )" "missing [] more [AgentsWaitProbeSlack AgentsWaitProbeSlackPerson]"
+rigAssert "classifier: the Slack probe held by a file wait is named" "$( rigDiff "$( rigSorted "$rigProbesLocal $rigProbesSlack" )" "$( rigWantProbes "$rigPieceLocal" )" )" "missing [] more [AgentsToolsMemberWaitSlack AgentsToolsMemberWaitSlackPerson]"
 
 rigAlways="$rigAlwaysRun"
 echo "-- the rig: a copy of the package under check, a log line at the head of each include, a fake curl --"
@@ -238,10 +238,10 @@ rigAssert "and it holds the probe functions of those pieces, and no other" \
 	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceLocal" "$rigPieceReplies" "$rigPieceSlack" )" )" ok
 
 echo "-- 3. the callers that source a piece of the wait --"
-rigProcess '. "$1" ; set +e ; . "$MDLT_ORIGIN/'"$rigPackageRel"'/sh-lib/questions/AgentsTools.PendingReplyRecords.include" ; AgentsToolsPendingReplyPollOwn '"$rigMember"' ;'
+rigProcess '. "$1" ; set +e ; . "$MDLT_ORIGIN/'"$rigPackageRel"'/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include" ; AgentsToolsPendingReplyRecords '"$rigMember"' ;'
 RIG_POLLOWN_LOG="$rigTmp/sourced.pollown.log"
 cp "$RIG_SOURCED_LOG" "$RIG_POLLOWN_LOG"
-rigAssert "AgentsToolsPendingReplyPollOwn: the core, the Ask piece and the Slack piece it needs, and no other; never the arm file" \
+rigAssert "AgentsToolsPendingReplyRecords: the core, the Ask piece and the Slack piece it needs, and no other; never the arm file" \
 	"$( rigDiff "$( rigFamilyOf "$RIG_SOURCED_LOG" )" "$( rigWantFiles no "$rigPieceAsk" "$rigPieceSlack" )" )" ok
 rigAssert "and it holds the ask probe and the Slack probes, and no other" \
 	"$( rigDiff "$( cat "$RIG_HELD_LIST" )" "$( rigWantProbes "$rigPieceAsk" "$rigPieceSlack" )" )" ok
@@ -284,10 +284,10 @@ rigFloorImport(){ ## thread messages as a JSON array body -- rendered by the for
 	printf '{"ok":true,"messages":[%s],"has_more":false}\n' "$1" > "$rigTmp/thread.json"
 	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 	-f "$rigOrigin/$rigPackageRel/sh-lib/slack/AgentsSlackMessagesFormat.awk" < "$rigTmp/thread.json" > "$rigTmp/thread.rendered" 2> /dev/null
-	rigFloorRun ". '$rigOrigin/$rigPackageRel/sh-lib/session/AgentsTools.SessionChat.include' ; AgentsToolsSessionChatImport '$rigFloorSession' '$rigThread' '$rigTmp/thread.rendered' slack -"
+	rigFloorRun ". '$rigOrigin/$rigPackageRel/sh-lib/session/AgentsTools.SessionChat.decl.include' ; AgentsToolsSessionChatImport '$rigFloorSession' '$rigThread' '$rigTmp/thread.rendered' slack -"
 }
 rigFloorDeliver(){
-	rigFloorRun ". '$rigOrigin/$rigPackageRel/sh-lib/session/AgentsTools.SessionChat.include' ; AgentsToolsSessionChatFloor '$rigFloorSession' '$rigMember' '' deliver"
+	rigFloorRun ". '$rigOrigin/$rigPackageRel/sh-lib/session/AgentsTools.SessionChat.decl.include' ; AgentsToolsSessionChatFloor '$rigFloorSession' '$rigMember' '' deliver"
 }
 rigRoot="{\"ts\":\"$(( rigNow - 400 )).000001\",\"user\":\"URIGHUM1\",\"text\":\"RIG-ROOT-BEFORE-LAUNCH\"}"
 rigNew="{\"ts\":\"$(( rigNow - 100 )).000001\",\"user\":\"URIGHUM1\",\"text\":\"RIG-NEW-ONE\",\"thread_ts\":\"$(( rigNow - 400 )).000001\"}"
@@ -301,9 +301,9 @@ rigAssert "the floor of the session chat delivered the new message, and moved th
 rigAssert "the floor advance: the core and at most one piece, and never the arm file" "$( rigAtMostOnePiece "$RIG_SOURCED_LOG" )" ok
 
 echo "-- 5. a finding beside the split: the poll of a member's own asks goes on to its records --"
-## The poll reaches a record through that record's collect, run as an operation of its own (AgentsTools.PendingReplyRecords.include:
+## The poll reaches a record through that record's collect, run as an operation of its own (AgentsTools.PendingReplyRecords.decl.include:
 ## the harness resolve needs harnessAgent), never by sourcing the ask harness into the poll: so the harness include is not sourced here.
-rigAssert "AgentsToolsPendingReplyPollOwn leaves the records to their collect, and sources no ask harness include" \
+rigAssert "AgentsToolsPendingReplyRecords leaves the records to their collect, and sources no ask harness include" \
 	"$( grep -c 'AgentsHarnessAsk\.include$' "$RIG_POLLOWN_LOG" | LC_ALL=C tr -d ' ' )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then

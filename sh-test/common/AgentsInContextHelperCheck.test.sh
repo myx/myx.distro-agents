@@ -38,14 +38,14 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ## The helpers this package calls in context, and the include that defines each.
 rigHelpers="$rigTmp/helpers.tsv"
 cat > "$rigHelpers" <<'RIGHELPERS'
-AgentsToolsConfigOption	sh-lib/settings/AgentsTools.ConfigOption.include
-AgentsToolsCommsSlackRun	sh-lib/slack/AgentsTools.CommsSlack.include
-AgentsToolsMemberCommsSlackRun	sh-lib/slack/AgentsTools.MemberCommsSlack.include
-AgentsToolsMyRoot	sh-lib/common/AgentsTools.MyRoot.include
-AgentsToolsFrontSyntax	sh-lib/harness/AgentsContext.FrontTable.Help.include
-AgentsToolsFrontHelp	sh-lib/harness/AgentsContext.FrontTable.Help.include
-AgentsToolsFrontSummary	sh-lib/harness/AgentsContext.FrontTable.Help.include
-AgentsToolsFrontRetired	sh-lib/harness/AgentsContext.FrontTable.Retired.include
+AgentsToolsConfigOption	sh-lib/settings/AgentsTools.ConfigOption.decl.include
+AgentsToolsCommsSlackRun	sh-lib/slack/AgentsTools.CommsSlack.decl.include
+AgentsToolsMemberCommsSlack	sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include
+AgentsToolsMyRoot	sh-lib/common/AgentsTools.MyRoot.decl.include
+AgentsContextFrontTableHelpToolsFrontSyntax	sh-lib/harness/AgentsContext.FrontTable.Help.decl.include
+AgentsContextFrontTableHelpToolsFrontHelp	sh-lib/harness/AgentsContext.FrontTable.Help.decl.include
+AgentsContextFrontTableHelpToolsFrontSummary	sh-lib/harness/AgentsContext.FrontTable.Help.decl.include
+AgentsContextFrontTableRetired	sh-lib/harness/AgentsContext.FrontTable.Retired.decl.include
 RIGHELPERS
 
 rigReach(){ ## file, helper, helper's include -- rc 1 where the include is not on the way to the call
@@ -88,9 +88,9 @@ rigAssert "no call path reaches a moved helper unsourced" "$rigMissing" "0"
 [ "$rigMissing" = "0" ] || head -20 "$rigTmp/missing.tsv" | sed 's/^/        /' >&2
 
 echo "-- 2. the control: a file-scope guard --"
-LC_ALL=C printf 'helper = "sh-lib/settings/AgentsTools.ConfigOption.include"\n' > "$rigTmp/ctl1.sh"
-LC_ALL=C printf 'type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"\nF(){ AgentsToolsConfigOption x ; }\n' > "$rigTmp/ctl2.sh"
-rigAssert "a guard at the top of the file satisfies a call in a function" "$( rigReach "$rigTmp/ctl2.sh" AgentsToolsConfigOption sh-lib/settings/AgentsTools.ConfigOption.include > /dev/null ; printf '%s' "$?" )" "0"
+LC_ALL=C printf 'helper = "sh-lib/settings/AgentsTools.ConfigOption.decl.include"\n' > "$rigTmp/ctl1.sh"
+LC_ALL=C printf 'type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"\nF(){ AgentsToolsConfigOption x ; }\n' > "$rigTmp/ctl2.sh"
+rigAssert "a guard at the top of the file satisfies a call in a function" "$( rigReach "$rigTmp/ctl2.sh" AgentsToolsConfigOption sh-lib/settings/AgentsTools.ConfigOption.decl.include > /dev/null ; printf '%s' "$?" )" "0"
 
 echo "-- 3. the control: a function's own include --"
 rigAssert "the include that defines a helper is not reported" "$( awk -F'\t' '$1 == $3' "$rigTmp/missing.tsv" | wc -l | tr -d ' ' )" "0"

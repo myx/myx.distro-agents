@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on `Routines` under `Magic-Team (Agents)` in the manager screen (sh-lib/manager/AgentsManagerScreen.Routines.py), run rather than read. The
+## Behavioural check on `Routines` under `Magic-Team (AgentsContext)` in the manager screen (sh-lib/manager/AgentsManagerScreen.Routines.py), run rather than read. The
 ## screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in
-## script (check-fixtures/manager-screen.tools.stub.sh) that prints the fixture. Held: the root stands in Magic-Team (Agents) with a row for each routine `--manager-routine-list`
+## script (check-fixtures/manager-screen.tools.stub.sh) that prints the fixture. Held: the root stands in Magic-Team (AgentsContext) with a row for each routine `--manager-routine-list`
 ## prints, by its name, with its state at the end of the row; the routine selected shows its title and, as facts, its file, owner, executors, kind of session, state in its
 ## colour, last run, start and why it is not started; the section selected shows all of them as one table (routine, executors, kind, state, last run). It reads the
 ## listing alone, once, and computes nothing: a row is the seventeen fields `--manager-routine-list` prints, its state and its last run at the eleventh and the twelfth,
@@ -101,7 +101,7 @@ wait plan 30
 turn
 get started
 RIGSCRIPT
-rigAssert "Magic-Team (Agents) holds Routines, and Routines a row for each routine, by its name as the listing gave it" "$( printf '%s' "$( rigVal team )" | LC_ALL=C grep -c -w routines ) | $( rigVal rows )" "1 | .. magic-coordinator/magic-coordinator.daily.routine.md magic-team/magic-team.coworking.routine.md keeper-myx/keeper-myx.nightly.routine.md keeper-myx/keeper-myx.fresh.routine.md"
+rigAssert "Magic-Team (AgentsContext) holds Routines, and Routines a row for each routine, by its name as the listing gave it" "$( printf '%s' "$( rigVal team )" | LC_ALL=C grep -c -w routines ) | $( rigVal rows )" "1 | .. magic-coordinator/magic-coordinator.daily.routine.md magic-team/magic-team.coworking.routine.md keeper-myx/keeper-myx.nightly.routine.md keeper-myx/keeper-myx.fresh.routine.md"
 ## The table's own words: routine, executors, kind, state, last run
 ## and autorun, and no WOULD START column and no valid one. The column widths are the renderer's
 ## business, so nothing here pins padding -- only what the table says.

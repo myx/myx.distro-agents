@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 ##
 ## The rig's contacts (F7.10): a record of the contacts store written straight, as the files of a rig tree, so that a check which needs a
-## recipient to be known to the outbound contact gate (AgentsToolsContactAssertKnown) has one without going through the tool that keeps the
+## recipient to be known to the outbound contact gate (AgentsToolsInternContact) has one without going through the tool that keeps the
 ## store. Sourced by the check:
 ##   . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh"
 

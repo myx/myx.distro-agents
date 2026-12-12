@@ -133,7 +133,7 @@ rigAssert "and it says so, as an error rather than a result" "$( grep -c '^ERROR
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION SET RECORD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a permission-set ask that posted left no record where the owner's account could not be named" >&2
-	echo "  fix:  sh-lib/grants/AgentsTools.InternOpPermission.include, its set's addressees -- never the assertion" >&2
+	echo "  fix:  sh-lib/grants/AgentsTools.InternOpPermission.exec.include, its set's addressees -- never the assertion" >&2
 	exit 1
 fi
 printf 'PERMISSION_SET_RECORD: OK (%d assertions, served, offline)\n' "$rigPassCount"

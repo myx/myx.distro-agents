@@ -40,7 +40,7 @@ MDAT_SKILLSET_ROOT="$rigWs/.local/agents/members" ; export MDAT_SKILLSET_ROOT
 printf 'EMAIL_USER=rig@example.com\nEMAIL_APP_PASSWORD=rig-app-password\nEMAIL_SMTP_HOST=smtp.rig.invalid\nEMAIL_SMTP_PORT=587\n' \
 	> "$rigWs/.local/.agents/keeper-myx.agent.env"
 
-## The send's outbound contact gate (AgentsToolsContactAssertKnown) refuses a
+## The send's outbound contact gate (AgentsToolsInternContact) refuses a
 ## recipient that is not a coordinate of a contact the sender holds, before the
 ## build-only exit. The rig's recipient is such a contact (the contacts store,
 ## F7.10), under the store this rig derives: no MDAT_DATA_ROOT is carried, so it

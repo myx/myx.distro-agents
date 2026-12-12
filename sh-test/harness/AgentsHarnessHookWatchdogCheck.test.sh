@@ -25,7 +25,7 @@ rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigHarness" "$rigHere/harness/AgentsHarnessHooks.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" ; do
+for rigFile in "$rigHarness" "$rigHere/harness/AgentsHarnessHooks.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 rigRealSleep="$( command -v sleep )" || rigRefuse "no sleep on PATH to hand the other waits to"
@@ -38,7 +38,7 @@ mkdir -p "$rigTmp/bin" "$rigTmp/ws"
 
 ## The argument-table functions the refusal reads through, lifted out of the harness.
 rigLift="$( awk '
-	/^(AgentsHarnessArgParse|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
+	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
 	END { if ( seen != 3 ) exit 1 ; }
@@ -103,7 +103,7 @@ rigCall(){ ## scenario, seconds the hook stays, what the rig's process list says
 		. "$rigHere/harness/AgentsHarnessHooks.sh" 2> "$rigDir/source.err"
 		## The harness's hooks are its own policy's; the rig's one hook is handed to the refusal as a line of that list.
 		harnessHooksList="	"': > "$RIG_HOOK_DIR/hook.began" ; sleep "$RIG_HOOK_STAYS" ; : > "$RIG_HOOK_DIR/hook.ended"'$'\n'
-		AgentsHarnessArgParse '{"file_path":"/rig/file"}'
+		AgentsHarnessRun '{"file_path":"/rig/file"}'
 		rigVerdict="" ; AgentsHarnessHooksRefusalInto rigVerdict Read '{"file_path":"/rig/file"}'
 		printf '%s' "$rigVerdict" > "$rigDir/refusal"
 	)

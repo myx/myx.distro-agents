@@ -48,9 +48,9 @@ rigSpawnLimitRealPs(){
 rigSpawnLimitRecord(){ ## run, host, status, running|finished
 	mkdir -p "$rigWs/.local/agents/spawned/$1" || return 1
 	## The store's own paths, where the store names them: the write include reads the spawn leaf and does not set it.
-	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
 	if [ "$4" = "running" ] && [ -n "$rigSpawnLimitStandIn" ] ; then
-		type AgentsToolsRunProcessStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" || return 1
+		type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include" || return 1
 		printf -- '---\nspawn-id: %s\nsession-id: %s\nhost: %s\nworkspace: rigws\nowner: keeper-rig\nstatus: %s\nstarted-at: 2026-12-05 09:00 +0200\nrun-process: %s %s\n---\n\n# Spawn session: %s\n' \
 			"$1" "$1" "$2" "$3" "$rigSpawnLimitStandIn" "$( AgentsToolsRunProcessStart "$rigSpawnLimitStandIn" )" "$1" | rigOwnerStore AgentsSpawnRecordWrite "$1" || return 1
 		printf '%s bash /rig/harness.sh --session-id %s --agent rig-member the brief\n' "$rigSpawnLimitStandIn" "$1" >> "$rigTmp/ps.list"
@@ -69,6 +69,6 @@ rigSpawnLimitRecord(){ ## run, host, status, running|finished
 rigSpawnLimitRegistry(){
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" || exit 1
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" || exit 1
 AgentsToolsRegistrySpawnedSessionsRebuild' > /dev/null 2>&1
 }

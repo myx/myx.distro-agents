@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.TempFiles.decl.include -- the one way a tool's temp files are removed, whatever ends the shell.
+##
+## A tool claims each temp file when it makes it, with AgentsToolsTempFiles. The first claim arms the
+## release: an EXIT trap that removes every claimed path, chained over the caller's own EXIT trap, and
+## TERM, INT and HUP handlers that remove them and then re-raise the signal, so the caller still dies by
+## the signal it was sent. A claimed file goes with its shell, or the shell is already gone.
+##
+## Sourced, never run. Functions only. The list is the caller's own shell variable `agentsTempClaimed`,
+## and both ends print nothing.
+##
+
+agentsTempClaimed=()
+agentsTempArmed=""
+
+## Claims <path>... for removal when the shell ends, and arms the release on the first call.
+AgentsToolsTempFiles(){ ## path...
+	local claimPath
+	if [ -z "$agentsTempArmed" ] ; then
+		agentsTempArmed=yes
+		agentsTempPriorExit=""
+		## THE EXIT TRAP OF A DAEMON BELONGS TO ITS OWN PROCESS. A command substitution keeps its text, and a claim made there would run it when the substitution ends.
+		## So a process that owns its signals has its EXIT trap chained only in itself, which is level 0.
+		if [ -z "${agentsTempSignalsOwned:-}" ] || [ "$BASH_SUBSHELL" = 0 ] ; then
+			agentsTempPriorExit="$( trap -p EXIT )"
+			agentsTempPriorExit="${agentsTempPriorExit#*\'}"
+			agentsTempPriorExit="${agentsTempPriorExit%\'*}"
+			## A process that names its own EXIT trap in agentsTempProcessExit has it chained only at level 0; a subshell's own trap is still chained.
+			[ "$BASH_SUBSHELL" = 0 ] || [ "$agentsTempPriorExit" != "${agentsTempProcessExit:-}" ] || agentsTempPriorExit=""
+		fi
+		trap 'AgentsToolsTempFilesRelease ; [ -z "${agentsTempPriorExit:-}" ] || eval "$agentsTempPriorExit"' EXIT
+		## A PROCESS THAT OWNS ITS SIGNALS (a daemon thread ignores some and ends on TERM by its own flag) declares it in agentsTempSignalsOwned, and the claim
+		## sets no handler over them: its EXIT trap and its own end release the claimed files.
+		if [ -z "${agentsTempSignalsOwned:-}" ] ; then
+			trap 'AgentsToolsTempFilesRelease ; trap - TERM ; kill -s TERM $$' TERM
+			trap 'AgentsToolsTempFilesRelease ; trap - INT ; kill -s INT $$' INT
+			trap 'AgentsToolsTempFilesRelease ; trap - HUP ; kill -s HUP $$' HUP
+		fi
+	fi
+	for claimPath in "$@" ; do
+		agentsTempClaimed[${#agentsTempClaimed[@]}]="$claimPath"
+	done
+	return 0
+}
+
+## Removes every claimed path and clears the list. Safe to run any number of times.
+AgentsToolsTempFilesRelease(){
+	local claimIndex=0
+	while [ "$claimIndex" -lt "${#agentsTempClaimed[@]}" ] ; do
+		if [ -n "${agentsTempClaimed[$claimIndex]}" ] ; then
+			rm -f -- "${agentsTempClaimed[$claimIndex]}"
+		fi
+		claimIndex=$(( claimIndex + 1 ))
+	done
+	agentsTempClaimed=()
+	return 0
+}

@@ -18,7 +18,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigRegistry="$rigHere/team-data/AgentsDocContract.registry"
-rigGuard="$rigHere/team-data/AgentsTools.DocGuard.include"
+rigGuard="$rigHere/team-data/AgentsTools.DocGuard.decl.include"
 rigHook="$rigHere/client-hooks/document-contract-guard.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -164,10 +164,10 @@ rigAssert "door refuses, hook denies, the same fixture" "$rigDoorVerdict:$rigHoo
 echo "-- 6. a refusing row whose contract file is missing refuses and names it --"
 rigScratch="$rigTmp/origin"
 mkdir -p "$rigScratch/myx/myx.distro-agents/sh-lib/team-data"
-cp -- "$rigGuard" "$rigScratch/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.include"
+cp -- "$rigGuard" "$rigScratch/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.decl.include"
 printf 'routine\t.routine.md\trefusing\troutine.contract.format.md\n' > "$rigScratch/myx/myx.distro-agents/sh-lib/team-data/AgentsDocContract.registry"
 rigDecision="$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$rigScratch" MMDAPP="$rigTmp" MDAT_SKILLSET_ROOT="$rigTmp/nonesuch" HOME="$rigTmp/home" bash -c '
-	. "'"$rigScratch"'/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.include"
+	. "'"$rigScratch"'/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.decl.include"
 	AgentsToolsDocGuardDecide "$1" "" "$( cat "$2" )" harness 2> "$3"
 	printf "%s" "$?"
 ' _ "$rigDir/good.routine.md" "$rigDir/good.routine.md" "$rigTmp/missing.err" )"
@@ -176,12 +176,12 @@ rigAssert "the message names the missing contract" "$( grep -c 'routine.contract
 
 echo "-- 7. the guard is called from the two harness doors and the hook, and from no team writer --"
 rigAssert "two door calls, one hook call" \
-	"$( grep -c 'AgentsToolsDocGuardDecide \"' "$rigHere/harness/AgentsHarnessToolsFile.include" ):$( grep -c 'AgentsToolsDocGuardDecide \"' "$rigHere/client-hooks/document-contract-guard.sh" )" "2:1"
+	"$( grep -c 'AgentsToolsDocGuardDecide \"' "$rigHere/harness/AgentsHarnessToolsFile.decl.include" ):$( grep -c 'AgentsToolsDocGuardDecide \"' "$rigHere/client-hooks/document-contract-guard.sh" )" "2:1"
 rigAssert "no team writer calls the guard" "$( grep -rc 'AgentsToolsDocGuardDecide' "$rigHere/board" "$rigHere/inbox" 2>/dev/null | LC_ALL=C grep -v ':0' | wc -l | LC_ALL=C tr -d ' ' )" "0"
 
 echo "-- 8. the vault kinds, by the type word that opens the name --"
 rigVaultRow(){ ## path -> "<match rc>:<row or ->"
-	( . "$rigGuard" ; if AgentsToolsDocGuardMatch "$1" ; then printf '0:' ; AgentsToolsDocGuardRow "$1" || printf -- '-' ; else printf '1:-' ; fi ) 2> /dev/null | LC_ALL=C tr '\t' ' ' | LC_ALL=C tr -d '\n'
+	( . "$rigGuard" ; if AgentsToolsDocGuard "$1" ; then printf '0:' ; AgentsToolsDocGuardRow "$1" || printf -- '-' ; else printf '1:-' ; fi ) 2> /dev/null | LC_ALL=C tr '\t' ' ' | LC_ALL=C tr -d '\n'
 }
 rigAssert "an epic-blueprint reports against its contract, under the kind the validator knows" "$( rigVaultRow /rig/vault/epic-blueprint-20261102-refactorings.md )" "0:vault-item.epic-blueprint reporting vault-item.epic-blueprint.contract.format.md"
 rigAssert "an investigation, an adr and a verbatim record the same" "$( rigVaultRow /rig/vault/investigation-20261101T1509Z-model.md | LC_ALL=C cut -d ' ' -f 2 ):$( rigVaultRow /rig/vault/adr-20261101T1509Z-x.md | LC_ALL=C cut -d ' ' -f 2 ):$( rigVaultRow /rig/vault/verbatim-record-20261101T1509Z-x.md | LC_ALL=C cut -d ' ' -f 2 )" "reporting:reporting:reporting"

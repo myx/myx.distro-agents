@@ -20,7 +20,7 @@ rigLib="$rigPkg/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigLib/harness/AgentsHarnessToolsFile.include" ] || rigRefuse "the file tools are not at the origin: $rigLib/harness/AgentsHarnessToolsFile.include"
+[ -f "$rigLib/harness/AgentsHarnessToolsFile.decl.include" ] || rigRefuse "the file tools are not at the origin: $rigLib/harness/AgentsHarnessToolsFile.decl.include"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessPausePointsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -86,32 +86,32 @@ rigCase(){ ## name, the flag's folder (`-` for none), the include, the tool, the
 
 echo "-- 1. Read is held at its start --"
 rigAssert "Read with a flag standing is still out after two seconds, and ends once the flag goes, having read nothing" \
-	"$( rigCase read "$rigRun" "$rigLib/harness/AgentsHarnessToolsFile.include" AgentsHarnessToolRead "" "" 0 "" "" "$rigTmp/src/a.txt" | LC_ALL=C cut -f1-3 )" \
+	"$( rigCase read "$rigRun" "$rigLib/harness/AgentsHarnessToolsFile.decl.include" AgentsHarnessToolRead "" "" 0 "" "" "$rigTmp/src/a.txt" | LC_ALL=C cut -f1-3 )" \
 	"yes	yes	no"
 echo "-- 2. Write and Edit are held at their exit --"
 rigAssert "Write holds, then goes on, and its own body ran" \
-	"$( rigCase write "$rigRun" "$rigLib/harness/AgentsHarnessToolsFile.include" AgentsHarnessToolWrite AgentsHarnessToolWriteRun "$rigTmp/src/w.txt" "rig" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
+	"$( rigCase write "$rigRun" "$rigLib/harness/AgentsHarnessToolsFile.decl.include" AgentsHarnessToolWrite AgentsHarnessToolWriteRun "$rigTmp/src/w.txt" "rig" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
 rigAssert "Edit holds, then goes on, and its own body ran" \
-	"$( rigCase edit "$rigRun" "$rigLib/harness/AgentsHarnessToolsFile.include" AgentsHarnessToolEdit AgentsHarnessToolEditRun "$rigTmp/src/a.txt" "x" "y" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
+	"$( rigCase edit "$rigRun" "$rigLib/harness/AgentsHarnessToolsFile.decl.include" AgentsHarnessToolEdit AgentsHarnessToolEditRun "$rigTmp/src/a.txt" "x" "y" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
 echo "-- 3. Bash is held at its exit, and so is WorkspaceContextExecute --"
 rigAssert "Bash holds, then goes on, and its own body ran" \
-	"$( rigCase bash "$rigRun" "$rigLib/harness/AgentsHarnessToolsBash.include" AgentsHarnessToolBash AgentsHarnessToolBashRun "$rigTmp" "true" "" "" "" "" "" "" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
+	"$( rigCase bash "$rigRun" "$rigLib/harness/AgentsHarnessToolsBash.decl.include" AgentsHarnessToolBash AgentsHarnessToolBashRun "$rigTmp" "true" "" "" "" "" "" "" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
 rigAssert "WorkspaceContextExecute holds, then goes on, and its own body ran" \
-	"$( rigCase execute "$rigRun" "$rigLib/harness/AgentsHarnessToolsBash.include" AgentsHarnessToolWorkspaceContextExecute AgentsHarnessToolWorkspaceContextExecuteRun "true" "" "" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
+	"$( rigCase execute "$rigRun" "$rigLib/harness/AgentsHarnessToolsBash.decl.include" AgentsHarnessToolWorkspaceContextExecute AgentsHarnessToolWorkspaceContextExecuteRun "true" "" "" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
 echo "-- 4. SendMessage and SubagentHandback are held at their exit --"
 rigAssert "SendMessage holds, then goes on, and its own body ran" \
-	"$( rigCase send "$rigRun" "$rigLib/harness/AgentsHarnessMessages.include" AgentsHarnessToolSendMessage AgentsHarnessToolSendMessageRun "magic-team" "rig" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
+	"$( rigCase send "$rigRun" "$rigLib/harness/AgentsHarnessMessages.decl.include" AgentsHarnessToolSendMessage AgentsHarnessToolSendMessageRun "magic-team" "rig" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
 rigAssert "SubagentHandback holds, then goes on, and its own body ran" \
-	"$( rigCase handback "$rigRun" "$rigLib/harness/AgentsHarnessReports.include" AgentsHarnessToolSubagentHandback AgentsHarnessToolSubagentHandbackRun "rig outcome" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
+	"$( rigCase handback "$rigRun" "$rigLib/harness/AgentsHarnessReports.decl.include" AgentsHarnessToolSubagentHandback AgentsHarnessToolSubagentHandbackRun "rig outcome" | LC_ALL=C cut -f1-3 )" "yes	yes	yes"
 echo "-- 5. a flag on the run's coworking session holds it too --"
 rigAssert "Read is held by its session's flag, not only by its own folder" \
-	"$( rigCase sessread "$rigSess" "$rigLib/harness/AgentsHarnessToolsFile.include" AgentsHarnessToolRead "" "" 0 "" "" "$rigTmp/src/a.txt" | LC_ALL=C cut -f1-3 )" "yes	yes	no"
+	"$( rigCase sessread "$rigSess" "$rigLib/harness/AgentsHarnessToolsFile.decl.include" AgentsHarnessToolRead "" "" 0 "" "" "$rigTmp/src/a.txt" | LC_ALL=C cut -f1-3 )" "yes	yes	no"
 echo "-- 6. the control: with no flag at all, every one of them ends at once --"
 rm -f "$rigRun/paused" "$rigSess/paused"
 rigAssert "Read with no flag ends at once" \
-	"$( rigCase read-free - "$rigLib/harness/AgentsHarnessToolsFile.include" AgentsHarnessToolRead "" "" 0 "" "" "$rigTmp/src/a.txt" | LC_ALL=C cut -f1-3 )" "no	yes	no"
+	"$( rigCase read-free - "$rigLib/harness/AgentsHarnessToolsFile.decl.include" AgentsHarnessToolRead "" "" 0 "" "" "$rigTmp/src/a.txt" | LC_ALL=C cut -f1-3 )" "no	yes	no"
 rigAssert "Write with no flag ends at once, its body run" \
-	"$( rigCase write-free - "$rigLib/harness/AgentsHarnessToolsFile.include" AgentsHarnessToolWrite AgentsHarnessToolWriteRun "$rigTmp/src/w.txt" "rig" | LC_ALL=C cut -f1-3 )" "no	yes	yes"
+	"$( rigCase write-free - "$rigLib/harness/AgentsHarnessToolsFile.decl.include" AgentsHarnessToolWrite AgentsHarnessToolWriteRun "$rigTmp/src/w.txt" "rig" | LC_ALL=C cut -f1-3 )" "no	yes	yes"
 
 echo "-- 7. \`execute\` checks at its START, and refuses rather than holding --"
 ## The one point a paused run is refused at rather than held at, and it is the tooling's own arm: `execute` there.
@@ -128,7 +128,7 @@ rigAssert "a call made while the flag stands, and lifted inside the wait, is ref
 rm -f "$rigRun/paused"
 rigAssert "the control: with no flag standing, the same call runs its script" "$( rigExecute | grep -c 'RIG-RAN' )" "1"
 
-for rigFile in "$rigLib/harness/AgentsHarnessToolsFile.include" "$rigLib/harness/AgentsHarnessToolsBash.include" "$rigLib/harness/AgentsHarnessMessages.include" "$rigLib/harness/AgentsHarnessReports.include" "$rigLib/session/AgentsTools.SessionPause.include" ; do
+for rigFile in "$rigLib/harness/AgentsHarnessToolsFile.decl.include" "$rigLib/harness/AgentsHarnessToolsBash.decl.include" "$rigLib/harness/AgentsHarnessMessages.decl.include" "$rigLib/harness/AgentsHarnessReports.decl.include" "$rigLib/session/AgentsTools.SessionPause.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "a file this check measures is gone: $rigFile"
 	LC_ALL=C grep -q . "$rigFile" || rigRefuse "a file this check measures is empty: $rigFile"
 	bash -n "$rigFile" 2> /dev/null || rigRefuse "a file this check measures does not parse: $rigFile"

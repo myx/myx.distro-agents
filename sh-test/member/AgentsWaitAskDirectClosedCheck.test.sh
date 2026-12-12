@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check: a Wait still on an ask whose record was closed writes no `.direct` cache into the live store.
-## Closing an ask moves its record and every sidecar to pending/closed/. AgentsWaitAskDirectRead caches whether the
+## Closing an ask moves its record and every sidecar to pending/closed/. AgentsToolsMemberWaitAskDirectRead caches whether the
 ## ask's conversation is a direct message in `<record>.direct`, beside the record. With the record gone from the live
 ## store it returns at once and writes nothing there, so no orphan cache is left behind.
 ## Offline: the workspace is this rig's own temp tree. No socket: both cases return before any Slack read.
@@ -10,7 +10,7 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitAsk.include" ] || rigRefuse "the Wait ask include is not at the origin"
+[ -f "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitAsk.decl.include" ] || rigRefuse "the Wait ask include is not at the origin"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitAskDirectClosedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -30,8 +30,8 @@ rigAssert(){ ## what is asserted, got, want
 rigDirect(){ ## record file, channel -- the call's exit code
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-		bash -c '. "$1" ; AgentsWaitAskDirectRead keeper-x "$2" "$3" 1700000000.000100 U0RIG U0BOT bot "$4" 1700000000.000100' rig \
-		"$rigPkg/sh-lib/wait/AgentsTools.MemberWaitAsk.include" "$1" "$2" "$rigTmp/render" > /dev/null 2>&1
+		bash -c '. "$1" ; AgentsToolsMemberWaitAskDirectRead keeper-x "$2" "$3" 1700000000.000100 U0RIG U0BOT bot "$4" 1700000000.000100' rig \
+		"$rigPkg/sh-lib/wait/AgentsTools.MemberWaitAsk.decl.include" "$1" "$2" "$rigTmp/render" > /dev/null 2>&1
 	echo "$?"
 }
 

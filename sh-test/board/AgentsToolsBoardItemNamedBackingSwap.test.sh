@@ -45,7 +45,7 @@ AgentsToolsBoardItemNamedIndexSet 'itemA.md' $'---\nreferences: inquiry-1, inqui
 
 ## Source the caller: its `type AgentsToolsBoardItemNamed ... || . <file impl>` guard sees the SQLite function already
 ## defined, so the file implementation is never loaded, and the caller runs against the SQLite backing unchanged.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InquiryClose.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InquiryClose.decl.include"
 
 one="$( AgentsToolsBoardItemNamed inquiry-1 )" ; two="$( AgentsToolsBoardItemNamed inquiry-2 )" ; miss="$( AgentsToolsBoardItemNamed inquiry-NOPE )" ; missRc=$?
 

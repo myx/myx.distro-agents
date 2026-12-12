@@ -12,7 +12,7 @@ rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPkg/sh-lib/team-data/AgentsTools.Registries.include" ] || rigRefuse "the registries include is not at the origin"
+[ -f "$rigPkg/sh-lib/team-data/AgentsTools.Registries.decl.include" ] || rigRefuse "the registries include is not at the origin"
 mkdir -p "$MMDAPP/.local/temp"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsActivityStatesCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -49,7 +49,7 @@ rigView(){ ## the registry's agent view
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SPAWN_AGENT=magic-coordinator \
-		bash -c '. "$1" ; AgentsToolsRegistryRenderSpawnedSessions agents' rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" 2>&1
+		bash -c '. "$1" ; AgentsToolsRegistryRenderSpawnedSessions agents' rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" 2>&1
 }
 rigStateOf(){ ## view output, spawn id
 	printf '%s\n' "$1" | awk -v want="$2" '$8 == want { print $13 ; }' | head -1

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on what starts the coordinator's duty while the schedule holds, and on the marker the flag keeps for the Wait
-## (`AgentsToolsScheduleWorkDuty` and `AgentsToolsScheduleOverride` in AgentsTools.DispatcherSchedule.include). Over a rig, each row against its control with no hold:
+## (`AgentsToolsDispatcherScheduleWorkDuty` and `AgentsToolsScheduleOverride` in AgentsTools.DispatcherSchedule.decl.include). Over a rig, each row against its control with no hold:
 ##   1. THE MARKER: setting the flag writes `schedule/holding` with the moment the hold began, clearing it removes it, and a pass removes the marker of a flag that ended on its own.
 ##   2. THE START TRIGGER: under the hold the coordinator's duty starts when the held source `slack:holding-calls` holds an unhandled message, and for that alone.
 ##      It is one look by the source's own probe (no session named, so no pointer moves and no reaction is given), from the moment the hold began.
@@ -12,7 +12,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+rigInclude="$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -61,9 +61,9 @@ MDAT_DATA_ROOT="$RIG_DATA" ; export MDAT_DATA_ROOT
 MDAT_WORKSPACE_MODE=team-rig ; export MDAT_WORKSPACE_MODE
 MDAT_SCHEDULE_THREAD=off ; export MDAT_SCHEDULE_THREAD
 set +e +u
-. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.include" || exit 1
-. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.include" || exit 1
-. "${RIG_INCLUDE%/schedule/*}/team-data/AgentsTools.TeamRegistry.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleCommon.decl.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/schedule/AgentsTools.ScheduleFlags.decl.include" || exit 1
+. "${RIG_INCLUDE%/schedule/*}/team-data/AgentsTools.TeamRegistry.decl.include" || exit 1
 . "$RIG_INCLUDE" > /dev/null 2>&1 || exit 1
 AgentsToolsConfigOption(){
 	local optVerb="$2" optKey optValue="" optLine=""
@@ -88,38 +88,38 @@ AgentsToolsConfigOption(){
 	esac
 	return 0
 }
-AgentsToolsScheduleTools(){ return 0 ; }
-AgentsToolsScheduleCurrentFlags(){
+AgentsToolsScheduleCommon(){ return 0 ; }
+AgentsToolsScheduleFlagsCurrentFlags(){
 	printf 'worktime: yes\nweekend: no\nholidays: no\n'
-	AgentsToolsScheduleFlagLine holding "" "" "$( date +%s )"
+	AgentsToolsScheduleCommonFlagLine holding "" "" "$( date +%s )"
 	printf 'emergency: no\novertime: no\nlearning: no\nsupervised: no\n'
 	return 0
 }
-AgentsToolsScheduleSpawnReport(){ : ; }
-AgentsToolsScheduleLearningStep(){ : ; }
-AgentsToolsScheduleAutorun(){ : ; }
-AgentsToolsScheduleStartPending(){ : ; }
-AgentsToolsScheduleIdleRunsEnd(){ : ; }
-AgentsToolsScheduleRetestDrain(){ : ; }
-AgentsToolsScheduleSupervision(){ : ; }
-AgentsToolsScheduleImportantEmergency(){ : ; }
-AgentsToolsSchedulePaceText(){ printf 'pace: 1 of 9 calls in 5 minutes -- under 4s, a duty start is allowed\n' ; return 0 ; }
-AgentsToolsSchedulePaceAllows(){ return 0 ; }
-AgentsToolsScheduleTeamTags(){ return 0 ; }
-AgentsToolsScheduleDmTags(){ return 0 ; }
+AgentsToolsDispatcherScheduleSpawnReport(){ : ; }
+AgentsToolsDispatcherScheduleLearningStep(){ : ; }
+AgentsToolsDispatcherScheduleAutorun(){ : ; }
+AgentsToolsDispatcherScheduleStartPending(){ : ; }
+AgentsToolsDispatcherScheduleIdleRunsEnd(){ : ; }
+AgentsToolsDispatcherScheduleRetestDrain(){ : ; }
+AgentsToolsDispatcherScheduleSupervision(){ : ; }
+AgentsToolsDispatcherScheduleImportantEmergency(){ : ; }
+AgentsToolsScheduleFlagsPaceText(){ printf 'pace: 1 of 9 calls in 5 minutes -- under 4s, a duty start is allowed\n' ; return 0 ; }
+AgentsToolsScheduleFlagsPaceAllows(){ return 0 ; }
+AgentsToolsDispatcherScheduleTeamTags(){ return 0 ; }
+AgentsToolsDispatcherScheduleDmTags(){ return 0 ; }
 ## The old trigger, counted: under the hold it must not be read at all.
-AgentsToolsScheduleTagNews(){ printf 'tagnews\t%s\n' "$1" >> "$RIG_CALLS" ; [ "${RIG_TAG_NEWS:-}" = "$1" ] ; }
-AgentsToolsScheduleDismiss(){ return 0 ; }
-AgentsToolsScheduleDutyRestartDue(){ return 1 ; }
-AgentsToolsScheduleDutyBlockedDetach(){ return 1 ; }
-AgentsToolsTeamMemberDirectoryText(){ local rigM ; for rigM in keeper-rig-one magic-coordinator ; do printf '%s\t%s/%s\n' "$rigM" "$RIG_MEMBERS" "$rigM" ; done ; }
-AgentsToolsScheduleSpawn(){ printf 'start\t%s\n' "$1" >> "$RIG_CALLS" ; return 0 ; }
-AgentsToolsScheduleStartedDutyRecords(){ : ; }
-AgentsToolsScheduleDutyStaleClose(){ : ; }
-AgentsToolsScheduleDutyLifetime(){ : ; }
-AgentsToolsScheduleWorkDutyRecord(){ return 1 ; }
+AgentsToolsDispatcherScheduleTagNews(){ printf 'tagnews\t%s\n' "$1" >> "$RIG_CALLS" ; [ "${RIG_TAG_NEWS:-}" = "$1" ] ; }
+AgentsToolsDispatcherScheduleDismiss(){ return 0 ; }
+AgentsToolsDispatcherScheduleDutyRestartDue(){ return 1 ; }
+AgentsToolsDispatcherScheduleDutyBlockedDetach(){ return 1 ; }
+AgentsToolsTeamRegistryDirectoryText(){ local rigM ; for rigM in keeper-rig-one magic-coordinator ; do printf '%s\t%s/%s\n' "$rigM" "$RIG_MEMBERS" "$rigM" ; done ; }
+AgentsToolsDispatcherScheduleSpawn(){ printf 'start\t%s\n' "$1" >> "$RIG_CALLS" ; return 0 ; }
+AgentsToolsDispatcherScheduleStartedDutyRecords(){ : ; }
+AgentsToolsDispatcherScheduleDutyStaleClose(){ : ; }
+AgentsToolsDispatcherScheduleDutyLifetime(){ : ; }
+AgentsToolsDispatcherScheduleWorkDutyRecord(){ return 1 ; }
 ## The held source's probe, the function the pass calls: it holds a row where the rig says, and every call is logged whole.
-AgentsWaitProbeHoldingCalls(){
+AgentsToolsMemberWaitHolding(){
 	printf 'probe\t%s\n' "$*" >> "$RIG_CALLS"
 	case "${RIG_HELD:-}" in yes) printf '1 | URIGOWNER | rig\n' > "$3" ;; *) : > "$3" ;; esac
 	return 0
@@ -145,7 +145,7 @@ rigRun(){ ## the shell words to run after the prelude
 		rigOut="$( cat "$rigTmp/out" )"
 	fi
 }
-rigPass(){ : > "$rigTmp/calls" ; rigRun '( AgentsToolsScheduleLoop )' ; }
+rigPass(){ : > "$rigTmp/calls" ; rigRun '( AgentsToolsDispatcherScheduleLoop )' ; }
 rigHold(){ ## on|off
 	if [ "$1" = on ] ; then rigRun 'AgentsToolsScheduleOverride --override-flag holding > /dev/null'
 	else rigRun 'AgentsToolsScheduleOverride --override-flag --no holding > /dev/null' ; fi
@@ -176,7 +176,7 @@ rigAssert "a pass removes the marker of a flag that ended on its own" "$( rigMar
 echo "-- 2, 3, 4. the start trigger is the held source, and the pointers of the other duty stay --"
 rigHold on
 ## The tag source holds a newer message than the duty's pointer: a DM or a mention of anyone.
-rigRun 'AgentsToolsScheduleTagNote magic-coordinator 1767000001.000000 "" ; AgentsToolsScheduleTagGive magic-coordinator ; AgentsToolsScheduleTagNote magic-coordinator 1767000002.000000 ""'
+rigRun 'AgentsToolsDispatcherScheduleTagNote magic-coordinator 1767000001.000000 "" ; AgentsToolsDispatcherScheduleTagGive magic-coordinator ; AgentsToolsDispatcherScheduleTagNote magic-coordinator 1767000002.000000 ""'
 rigHandedBefore="$( rigPointer handed )"
 rigTagNews=magic-coordinator rigHeld=""
 rigPass

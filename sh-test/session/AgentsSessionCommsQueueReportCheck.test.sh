@@ -8,10 +8,10 @@ rigHere="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents
 rigPackage="${rigHere%/sh-lib}"
 rigFixtures="$rigPackage/sh-test/check-fixtures"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-for rigCommsInclude in "$rigHere"/*/AgentsTools.SessionComms.include ; do break ; done
-for rigCacheInclude in "$rigHere"/*/AgentsTools.CommsCache.include ; do break ; done
-for rigChatInclude in "$rigHere"/*/AgentsTools.SessionChat.include ; do break ; done
-for rigIngestInclude in "$rigHere"/*/AgentsTools.CommsIngestPass.include ; do break ; done
+for rigCommsInclude in "$rigHere"/*/AgentsTools.SessionComms.decl.include ; do break ; done
+for rigCacheInclude in "$rigHere"/*/AgentsTools.CommsCache.decl.include ; do break ; done
+for rigChatInclude in "$rigHere"/*/AgentsTools.SessionChat.decl.include ; do break ; done
+for rigIngestInclude in "$rigHere"/*/AgentsTools.CommsIngestPass.decl.include ; do break ; done
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] || rigRefuse "the team tooling is not at the origin: $rigTool"
 [ -f "$rigCommsInclude" ] || rigRefuse "the comms reader is not at the origin: $rigCommsInclude"
@@ -218,7 +218,7 @@ rigAssert "the user's read was refused and the bot's answered it: $( awk '{ prin
 rigAssert "the recipe keeps its one folder, false: $( tail -n 1 "$rigDmDir/.state.txt" 2> /dev/null )" \
 	"$( printf '%s\n' "$( tail -n 1 "$rigDmDir/.state.txt" 2> /dev/null )" | awk '{ print $4 ; }' )" "false"
 ## And the source stays the pass's: the list its next pass builds over this same store holds the folder.
-( cd "$rigDir/ws" && env "MMDAPP=$rigDir/ws" "MDLT_ORIGIN=$MDLT_ORIGIN" bash -c ". \"$rigIngestInclude\" || exit 9 ; AgentsCommsIngestPassSources \"$rigDir/ingest.list\" \"$rigDir/ws/.local/cache/comms/slack\"" ) > /dev/null 2>&1
+( cd "$rigDir/ws" && env "MMDAPP=$rigDir/ws" "MDLT_ORIGIN=$MDLT_ORIGIN" bash -c ". \"$rigIngestInclude\" || exit 9 ; AgentsToolsCommsIngestPassSources \"$rigDir/ingest.list\" \"$rigDir/ws/.local/cache/comms/slack\"" ) > /dev/null 2>&1
 rigAssert "and the ingest pass still lists that direct conversation" "$( grep -c -F "$rigDmEntry" "$rigDir/ingest.list" 2> /dev/null )" 1
 rigAssert "and no second folder of that conversation was made" \
 	"$( find "$rigDir/ws/.local/cache/comms/slack" -mindepth 1 -maxdepth 1 -name "*$rigDm" | grep -c . )" 1

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the knowledge index being built and kept fresh:
-## the schedule's refresh (`AgentsToolsScheduleThreadKnowledgeKeep`, AgentsTools.ScheduleThread.include), the stamp the
-## store writers leave (`AgentsToolsKnowledgeWantedMark`, AgentsTools.KnowledgeStore.include), the build's own stamp of a
+## the schedule's refresh (`AgentsToolsScheduleThreadKnowledgeKeep`, AgentsTools.ScheduleThread.decl.include), the stamp the
+## store writers leave (`AgentsToolsKnowledgeWantedMark`, AgentsTools.KnowledgeStore.decl.include), the build's own stamp of a
 ## finished run, and the query saying which source answered it. Held, over a rig distro workspace and a rig team-data store,
 ## with the lancedb and model stand-ins, so no LanceDB is installed and nothing is fetched:
 ##   1. a write to a store the query reads leaves `wanted` newer than `built`
@@ -64,7 +64,7 @@ rigPass(){ ## result name, the bound in seconds, extra environment as NAME=value
 	local passName="$1" passEvery="$2" passRc=0
 	shift 2
 	( cd "$rigDws" && env -i ${rigEnvList[@]+"${rigEnvList[@]}"} MDAT_SCHEDULE_KNOWLEDGE_INDEX_SECONDS="$passEvery" "$@" \
-		bash -c '. "$1" ; AgentsToolsScheduleThreadKnowledgeKeep ; printf "%s\n" "$?"' _ "$rigLib/schedule/AgentsTools.ScheduleThread.include" ) \
+		bash -c '. "$1" ; AgentsToolsScheduleThreadKnowledgeKeep ; printf "%s\n" "$?"' _ "$rigLib/schedule/AgentsTools.ScheduleThread.decl.include" ) \
 		> "$rigTmp/$passName.out" 2> "$rigTmp/$passName.err" < /dev/null || passRc=$?
 	printf '%s' "$passRc" > "$rigTmp/$passName.rc"
 	## The build runs beside the pass: what it built is read once its mark is gone, two minutes at most.
@@ -82,8 +82,8 @@ rigIndexRoot="$rigDws/.local/knowledge-index"
 rigStamp(){ printf '%s.%s.stamp' "$rigIndexRoot" "$1" ; }
 rigMoment(){ ## path -- its mtime in seconds, or 0
 	local momentAt=""
-	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
-	AgentsToolsFileMtimeInto momentAt "$1" || momentAt=""
+	type AgentsToolsFileMtime > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.decl.include"
+	AgentsToolsFileMtime momentAt "$1" || momentAt=""
 	case "$momentAt" in ''|*[!0-9]*) printf '0' ;; *) printf '%s' "$momentAt" ;; esac
 }
 rigBodyCount=0
@@ -146,7 +146,7 @@ rigAssert "the answer text is the document itself, free of that line" "$( grep -
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ KNOWLEDGE INDEX KEEP CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2
 	echo "  warn: the index is built once and then never refreshed, so a query answers from a corpus that moved under it" >&2
-	echo "  fix:  AgentsToolsScheduleThreadKnowledgeKeep in sh-lib/schedule/AgentsTools.ScheduleThread.include, and the stamp in AgentsToolsItemUpsert and the inbox upsert" >&2
+	echo "  fix:  AgentsToolsScheduleThreadKnowledgeKeep in sh-lib/schedule/AgentsTools.ScheduleThread.decl.include, and the stamp in AgentsToolsInternOpItemUpsert and the inbox upsert" >&2
 	exit 1
 fi
 echo "KNOWLEDGE_INDEX_KEEP: OK ($rigPasses assertions, offline)"

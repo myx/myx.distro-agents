@@ -151,7 +151,7 @@ rigCacheShell(){ ## script, arguments -- the script in the scenario's workspace,
 	local cacheScript="$1"
 	shift
 	env -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_COMMS_CACHE_PULLER "PATH=$rigWaitPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" \
-		"MDAT_SKILLSET_ROOT=$rigTmp/skills" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsCache.include || exit 90
+		"MDAT_SKILLSET_ROOT=$rigTmp/skills" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.CommsCache.decl.include || exit 90
 		'"$cacheScript" rig "$rigMember" "$@"
 }
 rigLand(){ ## <channel>:<thread ts>...

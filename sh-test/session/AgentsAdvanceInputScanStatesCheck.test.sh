@@ -399,7 +399,7 @@ rigPostSetup(){ ## rig name, thread record yes|no -- one rig with a dead local d
 	rigNew "$1"
 	mkdir -p "$rigW/.local/.agents" "$rigW/.local/temp" "$rigTmp/$1/scenario" "$rigTmp/$1/sandbox"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-token-%s\n' "$$" > "$rigW/.local/.agents/magic-team.agent.env"
-	[ "$2" != yes ] || ( . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.EventTrackThread.include ; AgentsToolsEventTrackThreadRecord rigRecorded rig-advance "$rigW" CRIG00001:1.000001 ; [ "$rigRecorded" = CRIG00001:1.000001 ] ) || rigRefuse "the thread of rig-advance was not recorded"
+	[ "$2" != yes ] || ( . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.EventTrackThread.decl.include ; AgentsToolsEventTrackThreadRecord rigRecorded rig-advance "$rigW" CRIG00001:1.000001 ; [ "$rigRecorded" = CRIG00001:1.000001 ] ) || rigRefuse "the thread of rig-advance was not recorded"
 	## A thread file in the sandbox, as spawns shared it before, is read by nothing: never 9.000009.
 	printf 'CRIG00001:9.000009\n' > "$rigTmp/$1/sandbox/event-track.thread"
 	rigExtraEnv=( PATH="$rigTmp/bin:$PATH" RIG_SCENARIO="$rigTmp/$1/scenario" RIG_WS="$rigW" RIG_MODE=ok RIG_SENTINEL="rig-token-$$" RIG_SENTINEL_B64=none MDAT_SPAWN_SANDBOX_ROOT="$rigTmp/$1/sandbox" MDAT_SPAWN_SESSION_ID=rig-advance )
@@ -470,12 +470,12 @@ rigCheck "control, fd 4 closed: stdout is the same as with fd 4 open"     "$( ri
 rigCheck "control, fd 4 closed: apart from the daemon lines stderr is the same" "$( rigSameNoHk "$rigTmp/b9.g1.err" "$rigTmp/b9c.g1.err" )" same
 rigCheck "control, fd 4 closed: the daemon lines are on stderr, the set fd 4 got" "$( rigHk "$rigTmp/b9c.g1.err" | cmp -s - <( rigHk "$rigTmp/b9.fd4" ) && printf same || printf different )" same
 
-echo "   AgentsToolsDaemonLine itself"
-rigDl="$( grep -l '^AgentsToolsDaemonLine()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.*.include 2> /dev/null | sed -n 1p )" || :
+echo "   AgentsToolsSpawnSandboxToolsDaemonLine itself"
+rigDl="$( grep -l '^AgentsToolsSpawnSandboxToolsDaemonLine()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.*.include 2> /dev/null | sed -n 1p )" || :
 rigCheck "the function is defined in an include of this package"          "$( [ -n "$rigDl" ] && printf yes || printf no )" yes
 if [ -n "$rigDl" ] ; then
-	bash -c 'MDSC_CMD=rig ; . "$1" ; AgentsToolsDaemonLine "housekeeping: probe"' rig "$rigDl" 4>&- 2> "$rigTmp/dl.err.closed" > "$rigTmp/dl.out.closed"
-	bash -c 'MDSC_CMD=rig ; . "$1" ; AgentsToolsDaemonLine "housekeeping: probe"' rig "$rigDl" 4> "$rigTmp/dl.fd4" 2> "$rigTmp/dl.err.open" > "$rigTmp/dl.out.open"
+	bash -c 'MDSC_CMD=rig ; . "$1" ; AgentsToolsSpawnSandboxToolsDaemonLine "housekeeping: probe"' rig "$rigDl" 4>&- 2> "$rigTmp/dl.err.closed" > "$rigTmp/dl.out.closed"
+	bash -c 'MDSC_CMD=rig ; . "$1" ; AgentsToolsSpawnSandboxToolsDaemonLine "housekeeping: probe"' rig "$rigDl" 4> "$rigTmp/dl.fd4" 2> "$rigTmp/dl.err.open" > "$rigTmp/dl.out.open"
 	rigCheck "control: with fd 4 open, the line is on fd 4"               "$( grep -c -x 'housekeeping: probe' "$rigTmp/dl.fd4" || : )" 1
 	rigCheck "with fd 4 closed, the line is on stderr"                    "$( grep -c -x 'housekeeping: probe' "$rigTmp/dl.err.closed" || : )" 1
 	rigCheck "with fd 4 closed, stderr holds that line and nothing else"  "$( awk 'END { print NR ; }' "$rigTmp/dl.err.closed" )" 1
@@ -485,7 +485,7 @@ fi
 
 echo "   the wrapper keeps fd 4 on the caller's stderr"
 ## 4>&2 must come before a launch line's first stderr redirection, 2>&<fd> or 2>>
-rigCheck "the 6 execute and background launch sites (each with and without --workspace) each have 4>&2 before their stderr redirection" "$( awk -v siteMark='--intern-mcp-execute' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanKeptFdOrder.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InternMcpRequest.include )" "6 6"
+rigCheck "the 6 execute and background launch sites (each with and without --workspace) each have 4>&2 before their stderr redirection" "$( awk -v siteMark='--intern-mcp-execute' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanKeptFdOrder.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InternMcpRequest.decl.include )" "6 6"
 rigDir4="$rigTmp/fd4wrap" ; mkdir -p "$rigDir4"
 bash -c '( sh -c "echo out ; echo err >&2 ; echo diag >&4" ) 4>&2 > "$1" 2>&1' rig "$rigDir4/f1" 2> "$rigDir4/outer1"
 rigCheck "mini-rig, 4>&2 first: the result file holds out and err only"   "$( LC_ALL=C tr '\n' ' ' < "$rigDir4/f1" )" "out err "
@@ -495,7 +495,7 @@ rigCheck "control, order reversed: diag lands in the result file, so the rig can
 rigCheck "control, order reversed: the outer stderr is empty"             "$( awk 'END { print NR ; }' "$rigDir4/outer2" )" 0
 
 echo "   a spawned child never inherits fd 4"
-set -- "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InternOpAgentSpawnProxy.include ; rigSpawnInc="$1"
+set -- "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InternOpAgentSpawnProxy.exec.include ; rigSpawnInc="$1"
 rigCheck "the 4 console launch sites that redirect their own output each close fd 4 with 4>&-" "$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanLaunchCloses.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.*SpawnProxy*.include )" "4 4"
 rigCheck "the fifth, the detached subshell's console, sits in a subshell whose closing line closes fd 4" "$( grep -c -F ') >> "$outputFile" 2>&1 4>&- &' "$rigSpawnInc" || : )" 1
 ## Close steps and the handback retry share the session log, so every writer appends.
@@ -569,7 +569,7 @@ rigAsyncEnded(){ ## -- waits, up to a minute, for that record to leave spawn-sta
 }
 ## Whether the one rule takes that spawn for running: asked as the review flow and the accept dismissal ask it.
 rigAsyncRuns(){
-	( PATH="$rigTmp/ps-bin:$PATH" ; MMDAPP="$rigW" ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Registries.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunProcesses.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunState.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunLeft.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunRecords.include ; rigAsyncId="${rigAsyncRecord##*/}" ; AgentsToolsSpawnRuns "${rigAsyncId%.spawn.md}" "$rigAsyncRecord" && printf running || printf not-running )
+	( PATH="$rigTmp/ps-bin:$PATH" ; MMDAPP="$rigW" ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Registries.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunProcesses.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunState.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunLeft.decl.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.RunRecords.decl.include ; rigAsyncId="${rigAsyncRecord##*/}" ; AgentsToolsSpawnRuns "${rigAsyncId%.spawn.md}" "$rigAsyncRecord" && printf running || printf not-running )
 }
 rigAsync rigAsyncRecord exit7 'echo first-on-stdout ; echo second-on-stderr >&2 ; echo third-on-stdout ; exit 7'
 rigAsyncEnded
@@ -681,7 +681,7 @@ for rigEntry in "$MDLT_ORIGIN"/* ; do [ "${rigEntry##*/}" = myx ] || rigCopyTree
 for rigEntry in "$MDLT_ORIGIN"/myx/* ; do [ "${rigEntry##*/}" = myx.distro-agents ] || rigCopyTree "$rigEntry" "$rigO2/myx/${rigEntry##*/}" ; done
 rigCopyTree "$MDLT_ORIGIN/myx/myx.distro-agents" "$rigO2/myx/myx.distro-agents" || rigRefuse "the rig origin could not copy myx.distro-agents"
 rigTool2="$rigO2/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigArmLine='		--rig-daemon) . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include ; AgentsToolsDaemonLine "housekeeping: rig-daemon" ; echo "daemon-op-stdout" ; return 0 ;;' \
+rigArmLine='		--rig-daemon) . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.decl.include ; AgentsToolsSpawnSandboxToolsDaemonLine "housekeeping: rig-daemon" ; echo "daemon-op-stdout" ; return 0 ;;' \
 	awk '{ print ; } !armsDone && $0 == "\tcase \"$1\" in" { print ENVIRON["rigArmLine"] ; armsDone = 1 ; }' "$rigTool2" > "$rigTool2.new" && mv "$rigTool2.new" "$rigTool2" && chmod +x "$rigTool2"
 rigCheck "control: the throwaway op is in the rig copy's dispatcher"      "$( grep -c -e '--rig-daemon)' "$rigTool2" || : )" 1
 rigNew s2
@@ -711,15 +711,15 @@ rigCheck "fd 4 closed: stdout is the op's own line and nothing else"      "$( LC
 echo "   the daemon line function alone, under /bin/sh, bash 3.2, bash --posix and dash (fd 4 closed, a file, read-only)"
 rigDlFn="$rigTmp/daemonline.fn.sh"
 awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanFunctionCut.awk" "$rigDl" > "$rigDlFn"
-rigCheck "control: the function text was cut out of the include"          "$( grep -c '^AgentsToolsDaemonLine()' "$rigDlFn" || : )" 1
+rigCheck "control: the function text was cut out of the include"          "$( grep -c '^AgentsToolsSpawnSandboxToolsDaemonLine()' "$rigDlFn" || : )" 1
 printf 'unchanged\n' > "$rigTmp/dl.ro"
 rigDlRun(){ ## label, fd 4 mode (closed|file|ro), shell and its options... -- <label>.out .err .status; the shell's own status line says it lived on
 	local dlLabel="$1" dlMode="$2" ; shift 2
 	: > "$rigTmp/dl.$dlLabel.rw"
 	case "$dlMode" in
-		closed) "$@" -c '. "$1" ; AgentsToolsDaemonLine "housekeeping: probe" ; echo "status=$? alive" > "$2"' x "$rigDlFn" "$rigTmp/dl.$dlLabel.status" 4>&- > "$rigTmp/dl.$dlLabel.out" 2> "$rigTmp/dl.$dlLabel.err" ;;
-		file)   "$@" -c '. "$1" ; AgentsToolsDaemonLine "housekeeping: probe" ; echo "status=$? alive" > "$2"' x "$rigDlFn" "$rigTmp/dl.$dlLabel.status" 4>> "$rigTmp/dl.$dlLabel.rw" > "$rigTmp/dl.$dlLabel.out" 2> "$rigTmp/dl.$dlLabel.err" ;;
-		ro)     "$@" -c '. "$1" ; AgentsToolsDaemonLine "housekeeping: probe" ; echo "status=$? alive" > "$2"' x "$rigDlFn" "$rigTmp/dl.$dlLabel.status" 4< "$rigTmp/dl.ro" > "$rigTmp/dl.$dlLabel.out" 2> "$rigTmp/dl.$dlLabel.err" ;;
+		closed) "$@" -c '. "$1" ; AgentsToolsSpawnSandboxToolsDaemonLine "housekeeping: probe" ; echo "status=$? alive" > "$2"' x "$rigDlFn" "$rigTmp/dl.$dlLabel.status" 4>&- > "$rigTmp/dl.$dlLabel.out" 2> "$rigTmp/dl.$dlLabel.err" ;;
+		file)   "$@" -c '. "$1" ; AgentsToolsSpawnSandboxToolsDaemonLine "housekeeping: probe" ; echo "status=$? alive" > "$2"' x "$rigDlFn" "$rigTmp/dl.$dlLabel.status" 4>> "$rigTmp/dl.$dlLabel.rw" > "$rigTmp/dl.$dlLabel.out" 2> "$rigTmp/dl.$dlLabel.err" ;;
+		ro)     "$@" -c '. "$1" ; AgentsToolsSpawnSandboxToolsDaemonLine "housekeeping: probe" ; echo "status=$? alive" > "$2"' x "$rigDlFn" "$rigTmp/dl.$dlLabel.status" 4< "$rigTmp/dl.ro" > "$rigTmp/dl.$dlLabel.out" 2> "$rigTmp/dl.$dlLabel.err" ;;
 	esac
 }
 ## The old bash a system keeps at /bin (macOS: 3.2) where there is one, else the bash this check runs in.

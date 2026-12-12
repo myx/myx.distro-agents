@@ -5,8 +5,8 @@
 ##
 ## Why it exists. A coordinator work-duty asked the human-owner a question, and it sat inside that call for
 ## over an hour while member asks and board work queued behind it. The wait it stands on is the session's
-## stored wait whole (AgentsHarnessAsk.include, the asking loop), whose floor carries tagged:<member>,
-## mentions:<member> and wake:<member> (AgentsTools.MemberWaitSources.include). So a tagged message can end
+## stored wait whole (AgentsHarnessAsk.decl.include, the asking loop), whose floor carries tagged:<member>,
+## mentions:<member> and wake:<member> (AgentsTools.MemberWaitSources.exec.include). So a tagged message can end
 ## the call -- if the tags reach that wait in seconds. This check measures that, and measures nothing else.
 ##
 ## What it MEASURES, never assumes:
@@ -115,7 +115,7 @@ rigStart(){ ## scenario name
 	printf '%s=URIGASK1=rig-coord=rig coord=rig=rig.example\n%s=URIGSEND1=rig-tester=rig tester=rig=rig.example\n' \
 		"$rigAsker" "$rigSender" > "$rigScenarioDir/ws/.local/.agents/slack-mention-ids.cache"
 	## THE RUN'S OWN RECORD, at the path the wait's floor reads it by: spawned/<session>/<session>.spawn.md.
-	## Its routine line is what puts the tags in a duty's floor (AgentsTools.MemberWaitSources.include:226).
+	## Its routine line is what puts the tags in a duty's floor (AgentsTools.MemberWaitSources.exec.include:226).
 	mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/$rigSession"
 	printf -- '---\nspawn-id: %s\nsession-id: %s\nstatus: spawn-started\nroutine: magic-coordinator.work-duty.routine.md\n---\n' \
 		"$rigSession" "$rigSession" > "$rigScenarioDir/ws/.local/agents/spawned/$rigSession/$rigSession.spawn.md"
@@ -134,8 +134,8 @@ rigStart(){ ## scenario name
 rigMarkerTouch(){ ## [origin]
 	[ "${1:-marker}" = "no-marker" ] && return 0
 	( cd "$rigScenarioDir/ws" && MMDAPP="$rigScenarioDir/ws" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.include"
-		AgentsToolsWakeTouch "$1" "$2"' rig-touch "$rigAsker" "$rigSender" ) || return 1
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.decl.include"
+		AgentsToolsWakeMarkerTouch "$1" "$2"' rig-touch "$rigAsker" "$rigSender" ) || return 1
 }
 rigMarkerPath(){ printf '%s/.local/agents/wake/%s' "$rigScenarioDir/ws" "$rigAsker" ; }
 ## The tagged message, in the conversation the tags are read from: the team channel, as the fake Slack's

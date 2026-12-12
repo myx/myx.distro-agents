@@ -1,0 +1,251 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.CommsResolveTarget.decl.include -- the one target-alias resolver of the comms concern: an addressee to its CHANNEL= and THREAD_TS= lines for every operation and tool that takes a send or read target (the Slack send, read, react, edit, delete, search and file-share operations, the send and ask tools, the Wait sources, the event-track post, the coordinator's Slack helpers, the context-scan comms block and the harness session-thread resolver). A client: marker selects the other organisation of a client-* member. Functions only. Sourced, never run. Its one Slack-layer call is AgentsToolsCommsSlackOneWayLine, the refusal line for an address on the side it does not work on.
+##
+
+## A contact's own address on the other organisation's side: `client:<value>`, read from the record's `slack-id`, else its `slack-conversation`, with the record's team label dropped; the caller resolves it as the client-* member that reaches the contact. Prints the address, rc 0; where the record holds no Slack coordinate or several, the one line saying so, rc 3.
+AgentsToolsCommsResolveTarget(){ ## contact id
+	local caFile caValues caValue caCount=0
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord resolve-target 2> /dev/null || { printf "'contact:%s' names nowhere: this workspace holds no contacts store.\n" "$1" ; return 3 ; }
+	caFile="$contactsPersons/$1.md"
+	[ -f "$caFile" ] || { printf "'contact:%s' names no contact this workspace holds, so it names nowhere. Find one with DistroAgentsContacts.fn.sh --find-contact <word>.\n" "$1" ; return 3 ; }
+	AgentsToolsContactsRecordPersonRead "$caFile" || { printf "'contact:%s' names nowhere: its record could not be read.\n" "$1" ; return 3 ; }
+	caValues="$( printf '%s' "${crSlackId:-$crSlackConv}" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed -n 's/^ *[^:][^:]*:\([A-Za-z0-9][A-Za-z0-9]*\) *$/\1/p' | LC_ALL=C sort -u )"
+	while IFS= read -r caValue ; do
+		[ -n "$caValue" ] || continue
+		caCount=$(( caCount + 1 ))
+	done <<< "$caValues"
+	case "$caCount" in
+		0) printf "'contact:%s' names nowhere: its record holds no Slack coordinate. Record one with DistroAgentsContacts.fn.sh --collect-contact --id %s --slack <team>:<id>.\n" "$1" "$1" ; return 3 ;;
+		1) printf 'client:%s\n' "$caValues" ; return 0 ;;
+		*) printf "'contact:%s' names no one address: its record holds %s Slack coordinates, and the person is never guessed between them.\n" "$1" "${caValues//$'\n'/ }" ; return 3 ;;
+	esac
+}
+
+## The party a contact is asked through: the client-* member its record names (which alone holds that side's credentials, so it posts and reads the answer) and its own address. Prints `<client-member><TAB>client:<value>`, rc 0; rc 3 with the one line that says what to record where the record names no such member or holds no one address.
+AgentsToolsCommsContactRoute(){ ## contact id
+	local crId="${1:-}" crMember="" crAddress=""
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord resolve-target 2> /dev/null || { printf "'contact:%s' names nowhere: this workspace holds no contacts store.\n" "$crId" ; return 3 ; }
+	AgentsToolsContactsRecordPersonRead "$contactsPersons/$crId.md" 2> /dev/null || { printf "'contact:%s' names no contact this workspace holds, so it names nowhere.\n" "$crId" ; return 3 ; }
+	for crMember in ${crReached//,/ } ; do
+		case "$crMember" in client-*) break ;; esac
+		crMember=""
+	done
+	[ -n "$crMember" ] || { printf "'contact:%s' names no client-* member to reach it by, so it names no other organisation: record one with DistroAgentsContacts.fn.sh --collect-contact --id %s --reached-by <client-member>.\n" "$crId" "$crId" ; return 3 ; }
+	crAddress="$( AgentsToolsCommsResolveTarget "$crId" )" || return 3
+	printf '%s\t%s\n' "$crMember" "$crAddress"
+}
+
+## Whether an address's first word names a session this workspace's store holds, so the address reads that session's thread by its id (`<session>:<member>[:<run>]`); a name the store does not hold is no session address. No process: the store's own test.
+AgentsToolsCommsSessionAddress(){ ## address
+	case "${1:-}" in
+		*:*) ;;
+		*) return 1 ;;
+	esac
+	case "${1%%:*}" in
+		''|magic-team|human-owner|event-track|event-alert|session-current|session-parent|slack|printback|client|*[!a-z0-9-]*) return 1 ;;
+	esac
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionKnown "${1%%:*}"
+}
+## Resolves alias|<channel>|<channel>:<ts> to CHANNEL= + THREAD_TS= for every op taking a target. client:<addressee> names a conversation or a person on the other organisation's side of a client-* member, by id, with or without :<ts>, the marker staying on CHANNEL; on that side (by the marker, or for the acting member an operation names as the second argument) the team's own named conversations and the two session addresses name nothing, and the marker names nothing for a member that is no client-* member: refused, rc 3, with the one line that says which side the address works on (AgentsToolsCommsSlackOneWayLine). With no member named the team's own names resolve, so the tooling's own posts name them from inside any operation.
+## The resolution is cached a day in .local/cache/comms/slack/.resolve-<member>.txt (the comms cache's TTL mechanics, one writer a member): only a successful resolution is kept, a session address never (it follows the run), and a write keeps only the rows of the day, since every read walks the file line by line.
+DistroAgentsToolsResolveTarget(){ ## address, acting member (optional)
+	local rvFile rvIn rvAt rvOut="" rvRc=0 rvNow rvTmp rvTab=$'\t'
+	case "$1" in
+		''|session-*|*:session-*|"${harnessCurrentName:-session-current}"*|"${harnessParentName:-session-parent}"*) DistroAgentsToolsResolveTargetFresh "$@" ; return $? ;;
+	esac
+	## A session address follows the run and is never kept: its thread is the session's own record, which a run's move changes.
+	if AgentsToolsCommsSessionAddress "$1" ; then DistroAgentsToolsResolveTargetFresh "$@" ; return $? ; fi
+	## A kept answer is our own side's: a --client- call reads no kept answer and keeps none (AgentsToolsCommsSlackOneWayLine: the refusal is this side's).
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	if AgentsToolsCommsClientSide "${2:-}" ; then DistroAgentsToolsResolveTargetFresh "$@" ; return $? ; fi
+	[ -n "${MMDAPP:-}" ] || { DistroAgentsToolsResolveTargetFresh "$@" ; return $? ; }
+	rvFile="$MMDAPP/.local/cache/comms/slack/.resolve-${2:-none}.txt"
+	rvNow="$( date +%s )"
+	if [ -f "$rvFile" ] ; then
+		while IFS="$rvTab" read -r rvIn rvAt rvOut ; do
+			[ "$rvIn" = "$1" ] || continue
+			case "$rvAt" in ''|*[!0-9]*) break ;; esac
+			[ $(( rvNow - rvAt )) -lt 86400 ] || break
+			printf '%s\n' "${rvOut//$'\037'/$'\n'}"
+			return 0
+		done < "$rvFile"
+	fi
+	rvOut="$( DistroAgentsToolsResolveTargetFresh "$@" )" || rvRc=$?
+	[ -z "$rvOut" ] || printf '%s\n' "$rvOut"
+	[ "$rvRc" = "0" ] && [ -n "$rvOut" ] || return "$rvRc"
+	{
+		mkdir -p "${rvFile%/*}" \
+			&& rvTmp="$( mktemp "$rvFile.XXXXXX" )" \
+			&& { [ ! -f "$rvFile" ] || LC_ALL=C awk -F'\t' -v wantKey="$1" -v nowEpoch="$rvNow" '$1 != wantKey && $2 ~ /^[0-9]+$/ && nowEpoch - $2 < 86400' "$rvFile" ; printf '%s\t%s\t%s\n' "$1" "$rvNow" "${rvOut//$'\n'/$'\037'}" ; } > "$rvTmp" \
+			&& mv -f "$rvTmp" "$rvFile"
+	} 2> /dev/null || rm -f "${rvTmp:-}" 2> /dev/null
+	return 0
+}
+DistroAgentsToolsResolveTargetFresh(){ ## address, acting member (optional)
+	local freshTarget="$1"
+	local freshChannel freshThreadTs freshClientMark="" freshParent=""
+	type AgentsToolsCommsChannel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.decl.include"
+	type AgentsToolsCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
+	## A session address resolves by an id, `<session>:<member>[:<run>]`, whose first word names a session this workspace's store holds: to that session's own thread, read from the session's folder (never matching thread files or reaching into another workspace) and printed beside the session id, so a send records its copy in that session's chat file; a word that names no session is the `<channel>:<ts>` grammar below.
+	if AgentsToolsCommsSessionAddress "$1" ; then
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		local sessionAddrWord="${1%%:*}"
+		local sessionAddrThread="$( AgentsToolsSessionStore "$sessionAddrWord" 2> /dev/null )"
+		case "$sessionAddrThread" in
+			[A-Z]*:[0-9]*.[0-9]*) ;;
+			*)
+				printf 'the session %s has no thread recorded, so %s names nowhere. Pass the thread as <channel>:<ts> instead.\n' "$sessionAddrWord" "$1"
+				return 3
+			;;
+		esac
+		printf 'CHANNEL=%s\nTHREAD_TS=%s\nSESSION_ID=%s\n' "${sessionAddrThread%%:*}" "${sessionAddrThread#*:}" "$sessionAddrWord"
+		return 0
+	fi
+	## The full pointer a Wait shows, `slack:<conversation>[:<ts>]`, is the address as it stands: its driver word comes off first.
+	case "$freshTarget" in slack:*) freshTarget="${freshTarget#slack:}" ;; esac
+	## A contact, `contact:<id>`, with or without `:<ts>`: the contact's own conversation on the other organisation's side, which is its record's Slack coordinate (a ts after it names the message there); the acting member must be the client-* member that reaches it.
+	case "$freshTarget" in
+		contact:?*)
+			local contactRest="${freshTarget#contact:}" contactTs="" contactAddr=""
+			case "$contactRest" in *:*) contactTs="${contactRest#*:}" ; contactRest="${contactRest%%:*}" ;; esac
+			contactAddr="$( AgentsToolsCommsResolveTarget "$contactRest" )" || { printf '%s\n' "$contactAddr" ; return 3 ; }
+			freshTarget="${contactAddr}${contactTs:+:$contactTs}"
+		;;
+	esac
+	case "$freshTarget" in
+		client:client:*) return 2 ;;
+		client:*) freshClientMark="client:" ; freshTarget="${freshTarget#client:}" ;;
+	esac
+	if [ -n "$freshClientMark" ] ; then
+		case "${2:-client-}" in
+			client-*) ;;
+			*) AgentsToolsCommsSlackOneWayLine "$1" "$2" ; return 3 ;;
+		esac
+	fi
+	type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
+	if [ -n "$freshClientMark" ] || AgentsToolsCommsClientSide "${2:-}" ; then
+		case "${freshTarget%%:*}" in
+			event-track|event-alert|magic-team|human-owner|session-current|session-parent) AgentsToolsCommsSlackOneWayLine "$1" "${2:-}" ; return 3 ;;
+		esac
+	fi
+	case "$freshTarget" in
+		event-track|event-track:*|event-alert|event-alert:*|magic-team|magic-team:*|human-owner|human-owner:*)
+			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+			freshChannel="$( AgentsToolsConfigOption magic-team --select "$( AgentsToolsCommsChannel "${freshTarget%%:*}" )" )"
+			case "$freshTarget" in *:*) freshThreadTs="${freshTarget#*:}" ;; esac
+		;;
+		## The two virtual session addresses, each one thread: session-current is the session thread of the coworking session the calling member works in, session-parent the thread of the session that started it (a third line names the parent session); a name that names nowhere is refused, rc 3, with the one line that says why and what to pass instead, and with :<ts> the name is the message with that ts in that thread. A session whose external side is its own printback channel (`printback:<session>`, no ts) or the tooling thread (the `track` kind, `<channel>:<ts>` read from the session's event-track record, AgentsToolsCommsPrintbackTrackThread) has no session thread, and the address names that channel or thread.
+		session-current|session-current:*|session-parent|session-parent:*)
+			local sessionName="${freshTarget%%:*}" sessionMessage="" sessionFound="" sessionRc=0 sessionWhy="" sessionChannelSession="" sessionPrintback="" sessionTooling=""
+			type AgentsToolsSessionThreads > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include"
+			case "$freshTarget" in *:*) sessionMessage="${freshTarget#*:}" ;; esac
+			case "$sessionName" in
+				session-current)
+					sessionFound="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || sessionRc=$?
+					sessionWhy="this session has no session thread"
+					## A thread the caller was handed is its kind in use, whatever the session's own record holds.
+					[ "$sessionRc" = "0" ] || sessionChannelSession="$( AgentsToolsSessionCurrentId )"
+				;;
+				session-parent)
+					sessionFound="$( AgentsToolsSessionParentThreadFind 2> /dev/null )" || sessionRc=$?
+					case "$sessionRc" in
+						0) freshParent="${sessionFound#* }" ; sessionFound="${sessionFound%% *}" ; sessionWhy="the parent session $freshParent has no recorded thread" ;;
+						2) freshParent="$sessionFound" ; sessionWhy="the parent session $sessionFound has no recorded thread" ;;
+						*) sessionWhy="this session has no recorded parent session" ;;
+					esac
+					sessionChannelSession="$freshParent"
+				;;
+			esac
+			if [ -n "$sessionChannelSession" ] ; then
+				type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+				AgentsToolsCommsPrintbackSessionInUse "$sessionChannelSession" && sessionPrintback="true" || sessionPrintback=""
+			fi
+			if [ -n "$sessionPrintback" ] ; then
+				if [ -n "$sessionMessage" ] ; then
+					printf "'%s' names no message: %s is the root-native printback channel of session %s, which holds one conversation and no message ts. Pass printback:%s as it is, with no :<ts> after it.\n" "$1" "printback:$sessionChannelSession" "$sessionChannelSession" "$sessionChannelSession"
+					return 3
+				fi
+				printf 'CHANNEL=printback:%s\nTHREAD_TS=\n' "$sessionChannelSession"
+				[ -z "$freshParent" ] || printf 'PARENT_SESSION_ID=%s\n' "$freshParent"
+				return 0
+			fi
+			## The tooling thread, where the session's own record names that kind: the copy of a message addressed to the session goes there.
+			if [ -n "$sessionChannelSession" ] ; then
+				type AgentsToolsCommsPrintback > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
+				sessionTooling="$( AgentsToolsCommsPrintbackTrackThread "$sessionChannelSession" 2> /dev/null )" || :
+			fi
+			if [ -n "$sessionTooling" ] ; then
+				printf 'CHANNEL=%s\nTHREAD_TS=%s\n' "${sessionTooling%%:*}" "${sessionMessage:-${sessionTooling#*:}}"
+				[ -z "$freshParent" ] || printf 'PARENT_SESSION_ID=%s\n' "$freshParent"
+				return 0
+			fi
+			## A recorded value that is no <channel>:<ts> names no thread either.
+			case "$sessionRc:$sessionFound" in
+				0:?*:?*) ;;
+				*)
+					printf '%s, so %s names nowhere. Pass the thread as <channel>:<ts> instead.\n' "$sessionWhy" "$sessionName"
+					return 3
+				;;
+			esac
+			freshChannel="${sessionFound%%:*}"
+			freshThreadTs="${sessionMessage:-${sessionFound#*:}}"
+		;;
+		## <channel>:<ts>, one message or the thread under it: the conversation by its Slack id; a word that is no id names no conversation (refused, rc 3, with the one line that says what to pass). The driver `slack:` of a full pointer is taken off before this. Never a [A-Z] range: bracket ranges are collation-dependent.
+		*:*)
+			freshChannel="${freshTarget%%:*}"
+			freshThreadTs="${freshTarget#*:}"
+			case "$freshChannel" in
+				*[!A-Z0-9]*)
+					printf "'%s' names no conversation: '%s' is not a Slack id. Pass the id of the conversation and the ts of the message, <channel>:<ts>, with no other word in front of them.\n" "$1" "$freshChannel"
+					return 3
+				;;
+			esac
+		;;
+		## Bare uppercase id: a whole conversation, so THREAD_TS stays empty and the send posts at top level; it must stay after `*:*`.
+		?????????*)
+			case "$freshTarget" in [!A-Z]*|*[!A-Z0-9]*) return 2 ;; esac
+			freshChannel="$freshTarget"
+		;;
+		*)
+			return 2
+		;;
+	esac
+	if [ -z "$freshChannel" ] ; then
+		## A named conversation whose setting is not there names nowhere, as a session address with no thread does: refused, rc 3, with one line saying why and what to pass; any other address with no channel in it is rc 1.
+		local aliasSetting="$( AgentsToolsCommsChannel "${freshTarget%%:*}" )"
+		[ -n "$aliasSetting" ] || return 1
+		printf 'the setting %s is not set in this workspace, so %s names nowhere. Pass the conversation by its id instead.\n' "$aliasSetting" "${freshTarget%%:*}"
+		return 3
+	fi
+	## The message, after a named conversation or an id alike, is a ts as Slack gives it (seconds, a dot, then digits); anything else names no message (refused, rc 3), none at all is the conversation itself.
+	case "$freshThreadTs" in
+		''|*[0-9].[0-9]*) ;;
+		*) freshThreadTs="not-a-ts:$freshThreadTs" ;;
+	esac
+	case "$freshThreadTs" in
+		*[!0-9.]*|*.*.*)
+			printf "'%s' names no message: '%s' is not a message ts. Pass the ts of the message as Slack gives it, such as 1700000000.000100, after the conversation: <channel>:<ts>.\n" "$1" "${freshTarget#*:}"
+			return 3
+		;;
+	esac
+	printf 'CHANNEL=%s\nTHREAD_TS=%s\n' "$freshClientMark$freshChannel" "$freshThreadTs"
+	[ -z "$freshParent" ] || printf 'PARENT_SESSION_ID=%s\n' "$freshParent"
+	return 0
+}
+
+## One field of the resolver's answer (CHANNEL, USER_ID, THREAD_TS), into the variable, by the shell: no process; empty where the answer holds no such line (an eval sets the empty value, since printf -v leaves an empty result unassigned in bash 3.2).
+DistroAgentsToolsResolvedField(){ ## variable, the answer, the field name
+	local fieldText=$'\n'"$2"
+	case "$fieldText" in
+		*$'\n'"$3="*) fieldText="${fieldText#*$'\n'"$3="}" ; fieldText="${fieldText%%$'\n'*}" ;;
+		*) fieldText="" ;;
+	esac
+	[ -z "$fieldText" ] || { printf -v "$1" '%s' "$fieldText" ; return 0 ; }
+	eval "$1=''"
+}

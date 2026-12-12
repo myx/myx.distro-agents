@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 ## Takes a session id in $1 and MDLT_ORIGIN, RIG_FAKE, RIG_TMP: calls AgentsToolsSessionControlStart for it with the stand-in
 ## origin, descriptors 5 and 9 open, and prints its answer, then `rc <status> seconds <taken> monitor <on|off>`.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Registries.include || exit 90
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionControlStart.include || exit 91
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Registries.decl.include || exit 90
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionControlStart.decl.include || exit 91
 ## The start reads a session's records through the per-session list; it is loaded before the origin becomes the stand-in.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || exit 92
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" || exit 92
 MDLT_ORIGIN="$RIG_FAKE"
 exec 5> "$RIG_TMP/fn.fd5" 9> "$RIG_TMP/fn.fd9"
 fnFrom="$SECONDS"

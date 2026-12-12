@@ -158,7 +158,7 @@ rigBlockOf(){ ## chat file, fixed text -- the number of the one block whose body
 rigIndexField(){ ## chat file, N, field 1..6 -- that field of the block's line in the RESOLVED index
 	## A post's ts and conversation go into session.chat.stamps, the index keeps its `-`: the package's own resolver is read, never the pre-stamp file.
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
-	( type AgentsToolsSessionChatResolve > /dev/null 2>&1 || . "$rigRigPackage/sh-lib/session/AgentsTools.SessionChat.include" ; \
+	( type AgentsToolsSessionChat > /dev/null 2>&1 || . "$rigRigPackage/sh-lib/session/AgentsTools.SessionChat.decl.include" ; \
 		AgentsToolsSessionChatResolve "$1.index" "$1.stamps" ) \
 		| awk -F'\t' -v wantBlock="$2" -v wantField="$3" '$1 == wantBlock && ! hitFound { print $wantField ; hitFound = 1 ; } END { if ( ! hitFound ) { print "no-such-block" ; } ; }'
 }

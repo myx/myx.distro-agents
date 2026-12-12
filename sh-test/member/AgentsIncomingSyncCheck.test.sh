@@ -68,7 +68,7 @@ rigRun(){ ## the member, or none for a bad call
 rigIncoming="$rigData/inboxes/rig-member/incoming"
 
 echo "-- 1. the one TTL table --"
-rigTtl="$( bash -c '. "$1/sh-lib/member/AgentsTools.SourceTtl.include" && for s in chat:s mail:rig-member trello:rig-member tagged:x scan:work-duty ; do printf "%s=%s " "${s%%:*}" "$( AgentsToolsSourceTtlOf "$s" )" ; done' rig "$rigPackage" 2> /dev/null )"
+rigTtl="$( bash -c '. "$1/sh-lib/member/AgentsTools.SourceTtl.decl.include" && for s in chat:s mail:rig-member trello:rig-member tagged:x scan:work-duty ; do printf "%s=%s " "${s%%:*}" "$( AgentsToolsSourceTtlOf "$s" )" ; done' rig "$rigPackage" 2> /dev/null )"
 rigAssert "chat 15, mail 180, trello 120, tagged 15, scan 300" "$rigTtl" "chat=15 mail=180 trello=120 tagged=15 scan=300 "
 
 echo "-- 2. a sync refills the member's incoming at once --"

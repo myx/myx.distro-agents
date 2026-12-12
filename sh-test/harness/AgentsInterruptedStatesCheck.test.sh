@@ -23,11 +23,11 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigHarness="$rigPackage/sh-lib/harness/AgentsUniversalHarness.sh"
-rigToolTask="$rigPackage/sh-lib/session/AgentsTools.ToolTask.include"
-rigWaitLocal="$rigPackage/sh-lib/wait/AgentsTools.MemberWaitLocal.include"
+rigToolTask="$rigPackage/sh-lib/session/AgentsTools.ToolTask.decl.include"
+rigWaitLocal="$rigPackage/sh-lib/wait/AgentsTools.MemberWaitLocal.decl.include"
 rigRunner="$rigPackage/sh-test/AgentsRunTests.sh"
 rigKnowledge="$rigPackage/sh-scripts/DistroAgentsKnowledge.fn.sh"
-rigSpawn="$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.include"
+rigSpawn="$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -80,13 +80,13 @@ rigHas(){ ## file, fixed string -- yes or no
 }
 
 echo "-- 1. a tool task ended at the ceiling carries the ceiling's words on its handle --"
-## One call of AgentsToolsTaskCall in a clean shell, as AgentsToolTaskCheck drives it: the result is
+## One call of AgentsToolsToolTaskCall in a clean shell, as AgentsToolTaskCheck drives it: the result is
 ## `detached|rc|handle` on the first line and the text after it.
 rigTaskSession="rig-interrupt-task"
 rigTaskProc="$rigTmp/ws/.local/agents/sessions/$rigTaskSession/processes"
 rigTaskOut="$( env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	MDAT_SPAWN_SESSION_ID="$rigTaskSession" MDAT_TOOL_TASK_CEILING=3 \
-	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" ; rigBody(){ eval "$1" ; } ; AgentsToolsTaskCall "rig ceiling" true "" "" rigBody "sleep 300" ; printf "%s|%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskRc" "$agentsTaskHandle" "$agentsTaskOut"' 2> "$rigTmp/task.err" )"
+	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.decl.include" ; rigBody(){ eval "$1" ; } ; AgentsToolsToolTaskCall "rig ceiling" true "" "" rigBody "sleep 300" ; printf "%s|%s|%s\n%s\n" "$agentsTaskDetached" "$agentsTaskRc" "$agentsTaskHandle" "$agentsTaskOut"' 2> "$rigTmp/task.err" )"
 rigTaskHandle="$( printf '%s\n' "$rigTaskOut" | LC_ALL=C sed -n 's/^yes|0|\(process-[0-9]*\)$/\1/p' | head -1 )"
 [ -n "$rigTaskHandle" ] || rigRefuse "the ceiling case started no task: $( printf '%s' "$rigTaskOut" | head -1 )"
 for rigTry in $(seq 1 80) ; do [ ! -f "$rigTaskProc/$rigTaskHandle.status" ] || break ; sleep 0.25 ; done
@@ -130,7 +130,7 @@ rigAssert "control: and is not called a signal end"              "$( rigHas "$ri
 echo "-- 3. the Wait probe of the same handle --"
 rigProbeOut="$rigTmp/probe.out"
 ( cd "$rigTmp/ws" && env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$rigReadSession" \
-	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitLocal.include" ; waitSessionId="$MDAT_SPAWN_SESSION_ID" ; AgentsWaitProbeProcess rig-a process-9 "" "$1" ; printf "%s" "$?"' rig "$rigProbeOut" ) > "$rigTmp/probe.rc" 2> "$rigTmp/probe.err"
+	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitLocal.decl.include" ; waitSessionId="$MDAT_SPAWN_SESSION_ID" ; AgentsToolsMemberWaitLocalProcess rig-a process-9 "" "$1" ; printf "%s" "$?"' rig "$rigProbeOut" ) > "$rigTmp/probe.rc" 2> "$rigTmp/probe.err"
 rigAssert "the probe read the handle"                            "$( cat "$rigTmp/probe.rc" )" "0"
 rigAssert "its state line is the one it always printed"          "$( sed -n 's/^\(State: FINISHED, exit status 137\)$/\1/p' "$rigProbeOut" | head -1 )" "State: FINISHED, exit status 137"
 rigAssert "it says on its own line that a signal ended it"       "$( grep -c -x 'End: ENDED BY A SIGNAL (exit status 137), so its output stops where that signal caught it and may be incomplete.' "$rigProbeOut" )" "1"
@@ -212,12 +212,12 @@ rigLift(){ ## file, function name -- the function whole, from its opening line t
 		END { if ( seen != 1 ) exit 1 ; }
 	' "$1"
 }
-rigBoundFn="$( rigLift "$rigSpawn" AgentsToolsSpawnProxyBoundReason )" || :
+rigBoundFn="$( rigLift "$rigSpawn" AgentsToolsSpawnProxyLaunchBoundReason )" || :
 if [ -z "$rigBoundFn" ] ; then
 	rigAssert "the bound's reason is one written function"        "absent from the spawn proxy" "present"
 else
-	rigBoundText="$( bash -c "$rigBoundFn ; AgentsToolsSpawnProxyBoundReason 1 7" 2> /dev/null )"
-	rigBoundNone="$( bash -c "$rigBoundFn ; AgentsToolsSpawnProxyBoundReason 0 ''" 2> /dev/null )"
+	rigBoundText="$( bash -c "$rigBoundFn ; AgentsToolsSpawnProxyLaunchBoundReason 1 7" 2> /dev/null )"
+	rigBoundNone="$( bash -c "$rigBoundFn ; AgentsToolsSpawnProxyLaunchBoundReason 0 ''" 2> /dev/null )"
 	rigAssert "a run the bound ended says so, and names the bound"  "$rigBoundText" "ended at the spawn bound of 7 seconds (SPAWN_WAIT_TIMEOUT_SECONDS)"
 	rigAssert "a run the bound did not end says nothing of it"      "$rigBoundNone" ""
 fi

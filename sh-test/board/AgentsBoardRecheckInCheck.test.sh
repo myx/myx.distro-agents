@@ -62,7 +62,7 @@ rigWithin(){ ## value, before-call epoch, after-call epoch, min minutes, max min
 
 echo "-- AgentsToolsRecheckDate: the lock ops' former inline calculation, unchanged --"
 rigHelper(){ ## spec -- the helper's output, or its rc
-	MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include" && AgentsToolsRecheckDate "$1" || echo "rc=$?"' rig "$1"
+	MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.decl.include" && AgentsToolsRecheckDate "$1" || echo "rc=$?"' rig "$1"
 }
 rigInline(){ ## minutes -- the calculation the lock ops carried inline before the helper
 	local targetEpoch recheckDay recheckRem

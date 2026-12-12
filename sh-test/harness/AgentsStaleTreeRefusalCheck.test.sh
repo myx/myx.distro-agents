@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## AgentsStaleTreeRefusalCheck -- the content tools refuse `$MMDAPP/.local/myx/**` when `$MDLT_ORIGIN` points elsewhere
-## (AgentsHarnessStaleTree in AgentsHarnessAccess.include, the Bash command text in AgentsHarnessToolsBash.include): that tree is a stale copy of the tooling, never read, written, searched or run then.
+## (AgentsHarnessStaleTree in AgentsHarnessAccess.decl.include, the Bash command text in AgentsHarnessToolsBash.decl.include): that tree is a stale copy of the tooling, never read, written, searched or run then.
 ## Guards: Read, Write, Edit, Grep and Glob on a path under the stale tree are refused with the text naming the tree and
 ## MDLT_ORIGIN, and nothing is written; a Bash command whose own text names the tree is answered by the form it takes: an
 ## absolute path runs on the origin's tree and says so, the stale file unread, where the two relative forms and a comment
@@ -89,17 +89,17 @@ rigAssert "the function stands down"                   "$( MMDAPP="$rigTmp/ws" M
 	harnessRoots="" harnessResolvedPath=""
 	AgentsHarnessPathAllowed(){ harnessResolvedPath="$1" ; return 0 ; }
 	. "$1" 2> /dev/null
-	AgentsHarnessStaleTree Read "$2" && printf refused || printf allowed' _ "$rigHere/harness/AgentsHarnessAccess.include" "$rigStale" 2> /dev/null )" allowed
+	AgentsHarnessStaleTree Read "$2" && printf refused || printf allowed' _ "$rigHere/harness/AgentsHarnessAccess.decl.include" "$rigStale" 2> /dev/null )" allowed
 rigAssert "and stands down with no origin set"         "$( env -u MDLT_ORIGIN MMDAPP="$rigTmp/ws" bash -c '
 	harnessRoots="" harnessResolvedPath=""
 	AgentsHarnessPathAllowed(){ harnessResolvedPath="$1" ; return 0 ; }
 	. "$1" 2> /dev/null
-	AgentsHarnessStaleTree Read "$2" && printf refused || printf allowed' _ "$rigHere/harness/AgentsHarnessAccess.include" "$rigStale" 2> /dev/null )" allowed
+	AgentsHarnessStaleTree Read "$2" && printf refused || printf allowed' _ "$rigHere/harness/AgentsHarnessAccess.decl.include" "$rigStale" 2> /dev/null )" allowed
 rigAssert "and refuses with another origin"            "$( MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" bash -c '
 	harnessRoots="" harnessResolvedPath=""
 	AgentsHarnessPathAllowed(){ harnessResolvedPath="$1" ; return 0 ; }
 	. "$1" 2> /dev/null
-	AgentsHarnessStaleTree Read "$2" > /dev/null && printf refused || printf allowed' _ "$rigHere/harness/AgentsHarnessAccess.include" "$rigStale" 2> /dev/null )" refused
+	AgentsHarnessStaleTree Read "$2" > /dev/null && printf refused || printf allowed' _ "$rigHere/harness/AgentsHarnessAccess.decl.include" "$rigStale" 2> /dev/null )" refused
 
 echo "-- 5. from the workspace root a relative path and a comment are refused; another workspace's path and any text from another folder run --"
 ## Every row here reads the command's own output, so a row is green only where the command that ran is the command written.
@@ -138,7 +138,7 @@ rigAssert "a relative path with the cwd spelled $MMDAPP// is refused" "$( rigRef
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ STALE TREE REFUSAL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a run reads or writes the stale copy under .local/myx and takes it for the tooling it runs from" >&2
-	echo "  fix:  AgentsHarnessStaleTree in sh-lib/harness/AgentsHarnessAccess.include, the command text in AgentsHarnessToolBashRun" >&2
+	echo "  fix:  AgentsHarnessStaleTree in sh-lib/harness/AgentsHarnessAccess.decl.include, the command text in AgentsHarnessToolBashRun" >&2
 	exit 1
 fi
 echo "STALE_TREE_REFUSAL: OK ($rigPassCount assertions, offline)"

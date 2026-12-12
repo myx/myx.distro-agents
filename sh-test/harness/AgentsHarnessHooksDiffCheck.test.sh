@@ -29,7 +29,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 
 ## The argument-table functions the refusal reads through, lifted out of the harness.
 rigLift="$( awk '
-	/^(AgentsHarnessArgParse|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
+	/^(AgentsHarnessRun|AgentsHarnessArgFind|AgentsHarnessArgValue)\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
 	END { if ( seen != 3 ) exit 1 ; }
@@ -77,7 +77,7 @@ rigRefusal(){ ## legacy|current, tool name, raw args, pre-parse (1/0), out dir, 
 			harnessHooksList="	"'bash "$RIG_HOOK_SCRIPT"'$'\n'
 		fi
 		[ -z "$6" ] || cd "$6" || exit 1
-		[ "$4" != 1 ] || AgentsHarnessArgParse "$3"
+		[ "$4" != 1 ] || AgentsHarnessRun "$3"
 		if [ "$1" = legacy ] ; then
 			printf '%s' "$( AgentsHarnessHooksRefusal "$2" "$3" )" > "$5/refusal"
 		else

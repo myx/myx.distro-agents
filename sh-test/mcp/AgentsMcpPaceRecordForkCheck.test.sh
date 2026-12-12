@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of the pace record's cost on the call path (code-craft: no process per call; a load or a measure is
-## kept, never redone). AgentsMcpPaceRecord, read out of AgentsTools.InternMcpRequest.include, run in a rig of its own,
+## kept, never redone). AgentsToolsInternMcpRequest, read out of AgentsTools.InternMcpRequest.decl.include, run in a rig of its own,
 ## with date, mkdir, wc, tr and tail counted wherever they are called:
 ##   1. a hundred calls of one request epoch start no date and no mkdir, and count the file's lines at most once
 ##   2. and every one of them still writes its line, `<epoch> <ms> <tool>`, at the request's own epoch
@@ -22,8 +22,8 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 rigFn="$rigTmp/pace-record.fn"
-awk '/^AgentsMcpPaceRecord\(\)\{/ { on = 1 } on { print } on && /^}$/ { exit }' "$rigPkg/sh-lib/mcp/AgentsTools.InternMcpRequest.include" > "$rigFn"
-rigAssert "the record is read out of the request include" "$( grep -c '^AgentsMcpPaceRecord(){' "$rigFn" )" 1
+awk '/^AgentsToolsInternMcpRequest\(\)\{/ { on = 1 } on { print } on && /^}$/ { exit }' "$rigPkg/sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include" > "$rigFn"
+rigAssert "the record is read out of the request include" "$( grep -c '^AgentsToolsInternMcpRequest(){' "$rigFn" )" 1
 rigWs="$rigTmp/ws"
 rigPace="$rigWs/.local/agents/schedule/pace.mcp"
 rigForks="$rigTmp/forks"
@@ -35,7 +35,7 @@ rigRun(){ ## first seq, calls, request epoch or empty: runs the record that many
 		rigForks="$2" ; MMDAPP="$3"
 		[ -z "$6" ] || { mcpRequestEpoch="$6" ; mcpRequestSeconds="$SECONDS" ; }
 		seq="$4" ; last=$(( $4 + $5 ))
-		while [ "$seq" -lt "$last" ] ; do AGENTS_MCP_REQ_SEQ="$seq" ; AgentsMcpPaceRecord Read "${6:-$( command date +%s )}" ; seq=$(( seq + 1 )) ; done
+		while [ "$seq" -lt "$last" ] ; do AGENTS_MCP_REQ_SEQ="$seq" ; AgentsToolsInternMcpRequest Read "${6:-$( command date +%s )}" ; seq=$(( seq + 1 )) ; done
 	' rig "$rigFn" "$rigForks" "$rigWs" "$1" "$2" "${3:-}" 2> /dev/null
 }
 rigCount(){ LC_ALL=C grep -cx "$1" "$rigForks" ; }

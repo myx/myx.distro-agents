@@ -8,7 +8,7 @@
 ##   4. the member's own write closes it, where it carries it closed -- that is the one route that closes it
 ##   5. control: the member's own open item, left out of a write, is dropped, so the keeping is the parent's alone
 ## Red before the fix: 2 and 3 fail. The write replaces the whole list, and the only protection it has is the
-## `<member>.checklist.md.added` file, which the seed never writes (`sh-lib/session/AgentsTools.CheckListSeed.include`,
+## `<member>.checklist.md.added` file, which the seed never writes (`sh-lib/session/AgentsTools.CheckListSeed.decl.include`,
 ## the seed writes its marks and no `.added` line), so a seeded or marked item is gone after the write.
 ## Offline: every tree is this rig's own; no network is reached.
 set -u
@@ -16,7 +16,7 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigPkg="${rigHere%/sh-lib}"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigSeed="$rigHere/session/AgentsTools.CheckListSeed.include"
+rigSeed="$rigHere/session/AgentsTools.CheckListSeed.decl.include"
 rigMember="rig-runner"
 
 rigRefuse(){
@@ -44,7 +44,7 @@ PATH="$rigTmp/bin:/usr/bin:/bin"
 export PATH
 printf 'rig member\n' > "$rigSkills/$rigMember/$rigMember.basic.md"
 
-## The session's own record: its list is kept in the folder that holds it (AgentsHarnessCheckListPlace).
+## The session's own record: its list is kept in the folder that holds it (AgentsHarnessBatch).
 printf -- '---\nspawn-id: rig-child\nsession-id: rig-child\nowner: %s\nparent-session-id: none\n---\n' "$rigMember" \
 	> "$rigSp/child-folder/rig-child.spawn.md"
 rigList="$rigSp/child-folder/$rigMember.checklist.md"

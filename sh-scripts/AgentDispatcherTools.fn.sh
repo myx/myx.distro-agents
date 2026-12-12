@@ -4,11 +4,11 @@
 ## AgentDispatcherTools.fn.sh -- the coordinator's role surface: one tool for magic-coordinator over the tasks, the spawns, the worktime flags, the standing
 ## directives, and the contacts with their access level and coordinates. A role surface, not a merge: it owns no state and every operation delegates to the subject
 ## that owns the answer (DistroAgentsDispatcher.fn.sh, DistroAgentsContacts.fn.sh, the board, the coordinator's inbox). It declares no store; the one standing
-## order of the human-owner it writes goes into the state-note, through that note's lock. Functions: sh-lib/magic/AgentsTools.CoordinatorSurface.include.
+## order of the human-owner it writes goes into the state-note, through that note's lock. Functions: sh-lib/magic/AgentsTools.CoordinatorSurface.decl.include.
 ##   --tasks, --spawns, --flags, --contacts, --contact       the views
 ##   --standing-directives, --directive-set, --directive-end  stubs of DistroAgentsSession.fn.sh (ThisSession), which owns them
 ##
-## From DistroAgentsTools.fn.sh: the names routed here are in sh-lib/harness/AgentsContext.FrontTable.include.
+## From DistroAgentsTools.fn.sh: the names routed here are in sh-lib/harness/AgentsContext.FrontTable.decl.include.
 ##
 ## NOTE:
 ## Designed to be able to run without distro context. Starts console sessions.
@@ -17,7 +17,7 @@
 if [ -z "$MMDAPP" ] ; then
 	set -e
 	export MMDAPP="$( cd "${0%/*}/../../../.." ; pwd )"
-	## Derived from the place of this file, not given: --spawn-run then needs a workspace by --select-workspace (AgentsTools.CoordinatorSpawn.include).
+	## Derived from the place of this file, not given: --spawn-run then needs a workspace by --select-workspace (AgentsTools.CoordinatorSpawn.decl.include).
 	export MDAT_MMDAPP_IMPLIED=1
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
@@ -35,89 +35,89 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.include.
+## The operations that came here from DistroAgentsTools.fn.sh: every one of them is asked what each name of the table is asked, in AgentsContext.FrontDoor.exec.include.
 AgentDispatcherToolsMoved(){
 	local MDSC_CMD='AgentDispatcherTools' frontDone="" frontRc=0
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
 		--advance-sleep-run)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.exec.include"
 			return $?
 		;;
 
 		--client-operation-run)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientOperationRun.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientOperationRun.exec.include"
 			return $?
 		;;
 
 		--config-check|--state-note-lock-acquire|--state-note-read)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicCoordinatorState.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicCoordinatorState.exec.include"
 			return $?
 		;;
 
 		--daily-lock-refresh)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicDaily.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicDaily.exec.include"
 			return $?
 		;;
 
 		--grooming-lock-refresh)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardGrooming.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardGrooming.exec.include"
 			return $?
 		;;
 
 		--request-permission-set)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include"
 			return $?
 		;;
 
 		--retro-lock-refresh)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicRetro.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicRetro.exec.include"
 			return $?
 		;;
 
 		--roster-upsert)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.TeamRoster.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.TeamRoster.exec.include"
 			return $?
 		;;
 
 		## One session spawned, through DistroAgentsDispatcher --spawn-session; a root-harness session names its place (gate in AgentDispatcherTools below).
 		--spawn-run)
-			type AgentsToolsCoordinatorSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CoordinatorSpawn.include"
+			type AgentsToolsCoordinatorSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CoordinatorSpawn.decl.include"
 			AgentsToolsCoordinatorSpawn "$@"
 			return $?
 		;;
 
 		## The epic reads: an epic vault item or a plain epic file, read by any member with no ask.
 		--epic-read|--epic-list|--epic-build-brief)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.decl.include"
 			return $?
 		;;
 
 		## The planning read: a planning document's tasks by wave, with their run fields, read by any member with no ask.
 		--planning-read)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicPlanning.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicPlanning.decl.include"
 			return $?
 		;;
 
 		## The board's waiting documents in priority order: the tier, then age. Read-only.
 		--board-queue)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpBoardQueue.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpBoardQueue.exec.include"
 			return $?
 		;;
 
 		## The presets, as any member reads them: no credential and no endpoint.
 		--list-presets)
-			type AgentsToolsPresetListRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" || return 1
+			type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" || return 1
 			printf 'name\tcli-service\tmodel\tmodel-tier\troutes\torder\tcontext\n'
 			AgentsToolsPresetListRows
 			return $?
 		;;
 
 		--sweep-state-advance|--sweep-state-read|--sweep-state-upsert)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweep.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweep.decl.include"
 			return $?
 		;;
 
@@ -131,19 +131,19 @@ AgentDispatcherToolsMoved(){
 AgentDispatcherTools(){
 	local MDSC_CMD='AgentDispatcherTools' frontDone="" frontRc=0
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext > /dev/null 2>&1 ; then
-		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext > /dev/null 2>&1 ; then
+		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 	fi
 	## A name that came here from DistroAgentsTools.fn.sh runs its operation in the function below.
-	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
+	type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
 	## A spawn names its place before the common options take --select-workspace out and run the call again in it.
 	if [ "${1:-}" = "--spawn-run" ] && [ -z "${agentsCommonFronted:-}" ] ; then
-		type AgentsToolsCoordinatorSpawnGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CoordinatorSpawn.include"
+		type AgentsToolsCoordinatorSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CoordinatorSpawn.decl.include"
 		AgentsToolsCoordinatorSpawnGate "$@" || { set +e ; return 1 ; }
 	fi
-	if AgentsToolsFrontKnows AgentDispatcherTools "$@" ; then
+	if AgentsContextFrontTable AgentDispatcherTools "$@" ; then
 		AgentDispatcherToolsMoved "$@"
 		return $?
 	fi
@@ -151,45 +151,45 @@ AgentDispatcherTools(){
 	## starts from), --help-syntax the syntax line of every operation of this file, --help the manual.
 	case "${1:-}" in
 		''|--help|--help-syntax)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.AgentDispatcherTools.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.AgentDispatcherTools.exec.include"
 			return $?
 		;;
 	esac
 	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here,
-	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.include).
+	## and the call is made again under what they resolve (sh-lib/common/AgentsTools.CommonOptions.decl.include).
 	## The front door every operation of this file passes, as the DistroAgents* tools pass it: the common options after the name taken, and the member
 	## from the environment placed first for a member-first operation where no --team-member is given.
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-	type AgentsToolsSurfaceCaller > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorSurface.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+	type AgentsToolsCoordinatorSurface > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.CoordinatorSurface.decl.include"
 	case "$1" in
 
 		## [--active|--waiting|--all]: the runs, the Dispatcher's rows.
 		--spawns)
-			AgentsToolsSurfaceCaller "$1" read || return 1
-			AgentsToolsSurfaceSpawns "$@"
+			AgentsToolsCoordinatorSurfaceCaller "$1" read || return 1
+			AgentsToolsCoordinatorSurfaceSpawns "$@"
 			return $?
 		;;
 
 		## The worktime flags now, the Dispatcher's lines.
 		--flags)
-			AgentsToolsSurfaceCaller "$1" read || return 1
-			AgentsToolsSurfaceFlags "$@"
+			AgentsToolsCoordinatorSurfaceCaller "$1" read || return 1
+			AgentsToolsCoordinatorSurfaceFlags "$@"
 			return $?
 		;;
 
 		## The board as the coordinator reads it: the counts of each state and the active items.
 		--tasks)
-			AgentsToolsSurfaceCaller "$1" read || return 1
-			AgentsToolsSurfaceTasks "$@"
+			AgentsToolsCoordinatorSurfaceCaller "$1" read || return 1
+			AgentsToolsCoordinatorSurfaceTasks "$@"
 			return $?
 		;;
 
 		## [--organisation <slug>] [--reached-by <member>]: the contacts, Contacts' rows; --contact <id>: one, its record and its access.
 		--contacts|--contact)
-			AgentsToolsSurfaceCaller "$1" read || return 1
-			AgentsToolsSurfaceContacts "$@"
+			AgentsToolsCoordinatorSurfaceCaller "$1" read || return 1
+			AgentsToolsCoordinatorSurfaceContacts "$@"
 			return $?
 		;;
 
@@ -202,24 +202,24 @@ AgentDispatcherTools(){
 		## The rigs the team runs, one line a rig: `<root><TAB><owner account or ->`. Read only.
 		--supervise-rigs)
 			shift
-			AgentsToolsSurfaceCaller --supervise-rigs read || return 1
+			AgentsToolsCoordinatorSurfaceCaller --supervise-rigs read || return 1
 			if [ $# -gt 0 ] ; then echo "$MDSC_CMD: ⛔ ERROR: --supervise-rigs: takes no arguments" >&2 ; return 1 ; fi
-			type AgentsToolsSuperviseRigs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseRigs.include"
+			type AgentsToolsSuperviseRigs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseRigs.decl.include"
 			AgentsToolsSuperviseRigs "${MMDAPP%/}"
 			return $?
 		;;
 
 		## [--workspace <path>]...: the supervisor's scan, one line a finding: open asks to the coordinator or the owner, dead records, finished runs, runs with no plan.
 		--supervise-scan)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.OpSuperviseScan.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.OpSuperviseScan.exec.include"
 			return $?
 		;;
 
 		## [--workspace <path>] [--member <name>]: the Decisions of the active epics of a rig, the section its work-duty scans print. Read only.
 		--supervise-epics)
 			shift
-			AgentsToolsSurfaceCaller --supervise-epics read || return 1
-			type AgentsToolsSuperviseEpics > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseEpics.include"
+			AgentsToolsCoordinatorSurfaceCaller --supervise-epics read || return 1
+			type AgentsToolsSuperviseEpics > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseEpics.decl.include"
 			AgentsToolsSuperviseEpics "$@"
 			return $?
 		;;
@@ -227,8 +227,8 @@ AgentDispatcherTools(){
 		## [--workspace <path>]...: the runs that ended with no handback, resumed once the fixed sleep has passed, one line each.
 		--supervise-resume)
 			shift
-			AgentsToolsSurfaceCaller --supervise-resume write || return 1
-			type AgentsToolsSuperviseResume > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseResume.include"
+			AgentsToolsCoordinatorSurfaceCaller --supervise-resume write || return 1
+			type AgentsToolsSuperviseResume > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseResume.decl.include"
 			AgentsToolsSuperviseResume "$@"
 			return $?
 		;;
@@ -236,8 +236,8 @@ AgentDispatcherTools(){
 		## <run-id> [--tail <n>] [--thread-lines <n>] [--no-thread] [--no-checklist] [--log]: one run read by its id, as its supervisor reads it.
 		--supervise-read)
 			shift
-			AgentsToolsSurfaceCaller --supervise-read read || return 1
-			type AgentsToolsSuperviseRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseRead.include"
+			AgentsToolsCoordinatorSurfaceCaller --supervise-read read || return 1
+			type AgentsToolsSuperviseRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseRead.decl.include"
 			AgentsToolsSuperviseRead "$@"
 			return $?
 		;;
@@ -245,8 +245,8 @@ AgentDispatcherTools(){
 		## <run-id> [--text <text>|--from-file <path>]: guidance posted into that run's thread, as its supervisor.
 		--supervise-guide)
 			shift
-			AgentsToolsSurfaceCaller --supervise-guide write || return 1
-			type AgentsToolsSuperviseGuide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseGuide.include"
+			AgentsToolsCoordinatorSurfaceCaller --supervise-guide write || return 1
+			type AgentsToolsSuperviseGuide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseGuide.decl.include"
 			AgentsToolsSuperviseGuide "$@"
 			return $?
 		;;
@@ -254,8 +254,8 @@ AgentDispatcherTools(){
 		## <run-id> --file <changed file>: the run's reload mark, which its next Wait answers first until it reloads its Skill.
 		--supervise-reload-due)
 			shift
-			AgentsToolsSurfaceCaller --supervise-reload-due write || return 1
-			type AgentsToolsSuperviseReloadDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseGuide.include"
+			AgentsToolsCoordinatorSurfaceCaller --supervise-reload-due write || return 1
+			type AgentsToolsSuperviseGuide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseGuide.decl.include"
 			AgentsToolsSuperviseReloadDue "$@"
 			return $?
 		;;
@@ -263,8 +263,8 @@ AgentDispatcherTools(){
 		## <run-id> (--item <text>)...: pending items added to that run's own CheckList.
 		--supervise-checklist-add)
 			shift
-			AgentsToolsSurfaceCaller --supervise-checklist-add write || return 1
-			type AgentsToolsSuperviseChecklistAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseGuide.include"
+			AgentsToolsCoordinatorSurfaceCaller --supervise-checklist-add write || return 1
+			type AgentsToolsSuperviseGuide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseGuide.decl.include"
 			AgentsToolsSuperviseChecklistAdd "$@"
 			return $?
 		;;
@@ -272,8 +272,8 @@ AgentDispatcherTools(){
 		## <run-id> --owner <member> --title <one line> [--from-file <path>]: a tooling fault filed with its evidence, linked to the run it blocks.
 		--supervise-fault)
 			shift
-			AgentsToolsSurfaceCaller --supervise-fault write || return 1
-			type AgentsToolsSuperviseFault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseFault.include"
+			AgentsToolsCoordinatorSurfaceCaller --supervise-fault write || return 1
+			type AgentsToolsSuperviseFault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseFault.decl.include"
 			AgentsToolsSuperviseFault "$@"
 			return $?
 		;;
@@ -281,9 +281,9 @@ AgentDispatcherTools(){
 		## [--execute] [--workspace <path>]...: the test rigs left running after their run closed, a readout by default, closed with --execute after a pid-identity check.
 		--supervise-close-orphans)
 			shift
-			AgentsToolsSurfaceCaller --supervise-close-orphans write || return 1
-			type AgentsToolsSuperviseCloseOrphans > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseClose.include"
-			AgentsToolsSuperviseCloseOrphans "$@"
+			AgentsToolsCoordinatorSurfaceCaller --supervise-close-orphans write || return 1
+			type AgentsToolsSuperviseClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseClose.decl.include"
+			AgentsToolsSuperviseClose "$@"
 			return $?
 		;;
 
@@ -291,8 +291,8 @@ AgentDispatcherTools(){
 		## link, reaching a read-only input/ folder.
 		--supervise-copy)
 			shift
-			AgentsToolsSurfaceCaller --supervise-copy write || return 1
-			type AgentsToolsSuperviseCopy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseCopy.include"
+			AgentsToolsCoordinatorSurfaceCaller --supervise-copy write || return 1
+			type AgentsToolsSuperviseCopy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseCopy.decl.include"
 			AgentsToolsSuperviseCopy "$@"
 			return $?
 		;;
@@ -300,8 +300,8 @@ AgentDispatcherTools(){
 		## [--workspace <path>] [--dry-run]: the transcripts left changed in the store reach a commit, and the push owed is paid.
 		--supervise-commit-transcripts)
 			shift
-			AgentsToolsSurfaceCaller --supervise-commit-transcripts write || return 1
-			type AgentsToolsSuperviseCommitTranscripts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseCommit.include"
+			AgentsToolsCoordinatorSurfaceCaller --supervise-commit-transcripts write || return 1
+			type AgentsToolsSuperviseCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseCommit.decl.include"
 			AgentsToolsSuperviseCommitTranscripts "$@"
 			return $?
 		;;
@@ -309,7 +309,7 @@ AgentDispatcherTools(){
 		## The epic's own edit: --set-status and --add-settled, so no routine edits an epic by hand. The two reads are in the
 		## table above, and reach this same include.
 		--epic-update)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.decl.include"
 			return $?
 		;;
 
@@ -332,11 +332,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext > /dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext > /dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 		AgentDispatcherTools "$@"
 	;;

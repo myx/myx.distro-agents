@@ -10,8 +10,8 @@ rigTest="${rigHere%/sh-lib}/sh-test"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## The subjects are found by name over every folder of sh-lib, never by a fixed folder, so a move of a file breaks nothing here.
-for rigInclude in "$rigHere"/*/AgentsTools.MemberCommsSlack.include ; do break ; done
-for rigRegInclude in "$rigHere"/*/AgentsTools.Registries.include ; do break ; done
+for rigInclude in "$rigHere"/*/AgentsTools.MemberCommsSlack.decl.include ; do break ; done
+for rigRegInclude in "$rigHere"/*/AgentsTools.Registries.decl.include ; do break ; done
 rigPersona="magic-coordinator"
 rigOpName="--make-agents-indices"
 rigBuilderName="1201-agents-indices.sh"
@@ -723,15 +723,15 @@ rigFnCut(){ ## file, function name -- that function's text, from its first line 
 	awk -v wantName="$2" -f "$rigTest/comms/AgentsSlackPersonaFunctionCut.awk" "$1"
 }
 rigAssert "the Slack include names no basic.md path in code"               "$( rigNamers "$rigInclude" '[.]basic[.]md' )" ""
-rigAssert "the registries include names a basic.md path in the marks function and the Name bullet function only" "$( rigNamers "$rigRegInclude" '[.]basic[.]md' )" "AgentsToolsCommsSlackMemberMarks AgentsToolsRegistryMemberNameBullet "
+rigAssert "the registries include names a basic.md path in the marks function and the Name bullet function only" "$( rigNamers "$rigRegInclude" '[.]basic[.]md' )" "AgentsToolsRegistryMemberNames AgentsToolsRegistryMemberNameBullet "
 rigAssert "the registries include reads a member's scope in one function only" "$( rigNamers "$rigRegInclude" '--agents-config-option' )" "AgentsToolsRegistryMemberNamesRead "
 rigAssert "the Slack include names no presentation scope key at all"       "$( grep -c -E 'FIRST_NAME|FAMILY_NAME|--select[ \"]*ALIAS' "$rigInclude" || : )" 0
 printf 'F(){\n\tx="$d/.basic.md"\n}\nG(){\n\ty="$d/.basic.md"\n}\n# the .basic.md again in a comment\n' > "$rigTmp/sample.include"
 rigAssert "control: a sample with two functions naming a basic.md is caught, a comment is not" "$( rigNamers "$rigTmp/sample.include" '[.]basic[.]md' )" "F G "
-rigReadFn="$( rigFnCut "$rigInclude" AgentsToolsCommsSlackMemberPresentation )"
-rigAssert "control: the presentation function was cut out of the include"  "$( printf '%s\n' "$rigReadFn" | grep -c '^AgentsToolsCommsSlackMemberPresentation(){' || : )" 1
+rigReadFn="$( rigFnCut "$rigInclude" AgentsToolsCommsSlackPresentationMemberPresentation )"
+rigAssert "control: the presentation function was cut out of the include"  "$( printf '%s\n' "$rigReadFn" | grep -c '^AgentsToolsCommsSlackPresentationMemberPresentation(){' || : )" 1
 rigAssert "the presentation function names the names registry, once"       "$( printf '%s\n' "$rigReadFn" | LC_ALL=C grep -c "$rigNamesName" || : )" 1
-rigAssert "and no skill file, basic file, scope file, linked index or config read" "$( printf '%s\n' "$rigReadFn" | awk '! /^[[:space:]]*#/ && /SKILL[.]md|basic[.]md|agent[.]env|config-option|--select|linked|team-members[.]|AgentsToolsRegistryTeamMembersRows/ { hitCount++ ; } END { printf "%d", hitCount ; }' )" 0
+rigAssert "and no skill file, basic file, scope file, linked index or config read" "$( printf '%s\n' "$rigReadFn" | awk '! /^[[:space:]]*#/ && /SKILL[.]md|basic[.]md|agent[.]env|config-option|--select|linked|team-members[.]|AgentsToolsRegistryTeamMembers/ { hitCount++ ; } END { printf "%d", hitCount ; }' )" 0
 rigAssert "control: the same pattern does find those in the names read function" "$( [ "$( rigFnCut "$rigRegInclude" AgentsToolsRegistryMemberNamesRead | awk '! /^[[:space:]]*#/ && /config-option|--select/ { hitCount++ ; } END { printf "%d", hitCount ; }' )" -gt 0 ] && printf found || printf blind )" found
 rigAssert "the persona member is assigned once in the registries include, as a whole line" "$( LC_ALL=C grep -c -x "registryPersonaMember=\"$rigPersona\"" "$rigRegInclude" || : ) $( grep -c '^registryPersonaMember=' "$rigRegInclude" || : )" "1 1"
 rigAssert "and its literal name is written nowhere else in the registries include code" "$( awk -v wantName="$rigPersona" '! /^[[:space:]]*#/ && index( $0, wantName ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigRegInclude" )" 1
@@ -740,8 +740,8 @@ rigAssert "the Slack include holds no assignment of it"                    "$( g
 printf 'registryPersonaMember="a"\nregistryPersonaMember="b"\n' > "$rigTmp/sample.include"
 rigAssert "control: a sample with two assignments counts two"              "$( grep -c '^registryPersonaMember=' "$rigTmp/sample.include" || : )" 2
 rigAssert "the earlier index include, its file name, its functions and its builder are gone" "$( cat "$rigHere"/*/*.include | grep -c -E 'member-presentation|AgentsToolsMemberIndex|AgentsTools[.]MemberIndex|slackPersonaMember|AgentsToolsCommsSlackPersonaMarks|AgentsToolsCommsSlackMemberDefaults|AgentsToolsCommsSlackPresentationInvalid|AgentsToolsCommsSlackMemberName' || : ) $( set -- "$rigHere"/*/AgentsTools.MemberIndex.include ; [ -e "$1" ] && printf present || printf absent ) $( set -- "$rigHere"/*/AgentsToolsCommsSlackMemberName.awk ; [ -e "$1" ] && printf present || printf absent ) $( [ -e "$rigPackage/builders/source-prepare/1000-make-member-index.sh" ] && printf present || printf absent )" "0 absent absent absent"
-rigAssert "control: the same read of all includes does find a function that is there" "$( grep -q -E 'AgentsToolsCommsSlackMemberPresentation|AgentsToolsRegistryAgentsIndicesBuild' "$rigHere"/*/*.include && printf found || printf blind )" found
-rigAssert "the marks function is defined in the registries include, not the Slack include" "$( grep -c '^AgentsToolsCommsSlackMemberMarks(){' "$rigRegInclude" || : ) $( grep -c '^AgentsToolsCommsSlackMemberMarks(){' "$rigInclude" || : )" "1 0"
+rigAssert "control: the same read of all includes does find a function that is there" "$( grep -q -E 'AgentsToolsCommsSlackPresentationMemberPresentation|AgentsToolsRegistriesAgentsIndicesBuild' "$rigHere"/*/*.include && printf found || printf blind )" found
+rigAssert "the marks function is defined in the registries include, not the Slack include" "$( grep -c '^AgentsToolsRegistryMemberNames(){' "$rigRegInclude" || : ) $( grep -c '^AgentsToolsRegistryMemberNames(){' "$rigInclude" || : )" "1 0"
 
 echo "-- 19. the two call places of the build --"
 rigBuilder="$rigPackage/builders/source-prepare/$rigBuilderName"
@@ -750,7 +750,7 @@ rigAssert "and nothing of it is under sh-lib"                              "$( [
 rigAssert "the builder runs the build once, as the bare agents script name, with no name of a part"  "$( rigCountIn "$rigBuilder" "DistroAgentsTools.fn.sh" ) $( grep -c -x -F -- "DistroAgentsTools.fn.sh $rigBuilderCall" "$rigBuilder" || : )" "1 1"
 rigAssert "the Local Tools script holds no call of the build, in any spelling" "$( grep -c -E -- 'make-agents-indices|1201-agents-indices|agents-indices' "$MDLT_ORIGIN/myx/myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh" || : )" 0
 rigAssert "control: the same pattern does find the build's name in a sample"  "$( printf 'x --make-agents-indices\n' > "$rigTmp/sample.sh" ; grep -c -E -- 'make-agents-indices|agents-indices' "$rigTmp/sample.sh" || : )" 1
-rigWsArm="$( awk -f "$rigTest/comms/AgentsSlackPersonaArmCut.awk" "$rigHere"/*/AgentsTools.Make.include )"
+rigWsArm="$( awk -f "$rigTest/comms/AgentsSlackPersonaArmCut.awk" "$rigHere"/*/AgentsTools.Make.exec.include )"
 rigAssert "control: the make-workspace-integrations arm was cut out of the Make include, with its calls of the install, one a part" "$( printf '%s\n' "$rigWsArm" | grep -c -F -- '--install-workspace-integrations' || : )" 2
 rigAssert "the arm calls the build once"                                   "$( printf '%s\n' "$rigWsArm" | awk -v wantCall="$rigBuilderCall" '! /^[[:space:]]*#/ && index( $0, wantCall ) { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "the call is a whole line, with the failure return and no \"\$@\""  "$( printf '%s\n' "$rigWsArm" | grep -c -x -F -- $'\t\t'"DistroAgentsTools $rigBuilderCall || { set +e ; return 1 ; }" || : )" 1
@@ -771,7 +771,7 @@ rigAssert "control: with the agents scripts not on the path the builder fails 12
 echo "-- 20. the help pair --"
 for rigHelpMd in "$rigHere"/*/Help.DistroAgentsTools.help.md ; do break ; done
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOpName [<name>...]"
-rigAssert "the syntax echo is in the help include, once, as a whole line"   "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHere"/*/Help.DistroAgentsTools.include || : )" 1
+rigAssert "the syntax echo is in the help include, once, as a whole line"   "$( grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHere"/*/Help.DistroAgentsTools.exec.include || : )" 1
 rigAssert "the syntax line is in the help.md, once, as a whole line"        "$( grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : )" 1
 rigAssert "the help.md has the operation's entry, once, under its own heading line" "$( grep -c -x -F -- $'\t\t'"$rigOpName [<name>...]" "$rigHelpMd" || : )" 1
 rigAssert "control: a sample holding the syntax line twice counts two"      "$( printf '%s\n%s\n' "$rigSyntax" "$rigSyntax" > "$rigTmp/sample.md" ; grep -c -x -F -- "$rigSyntax" "$rigTmp/sample.md" || : )" 2

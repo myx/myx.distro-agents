@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Check on the harness's own setup indexes, written by --make-harness-indices: harness.roots.index (AgentsHarnessRootsIndex.include), harness.hooks.index (AgentsHarnessHooksLoad.include) -- one index each, whichever origin reads it -- and the children lists the main loop repairs (AgentsTools.ChildrenIndex.include).
+## Check on the harness's own setup indexes, written by --make-harness-indices: harness.roots.index (AgentsHarnessRootsIndex.decl.include), harness.hooks.index (AgentsHarnessHooksLoad.decl.include) -- one index each, whichever origin reads it -- and the children lists the main loop repairs (AgentsTools.ChildrenIndex.decl.include).
 ## Held: from a fixture workspace (member links under a skillset root, a link under $HOME/.claude/skills never read, a `trash` entry, declared grants, a root that does not exist) the roots index yields the read and write sets and their resolutions as the producer and `cd && pwd -P` do, with the producer unable to run; a changed input, a cut-short index or one of another format version never uses it, and another MDLT_ORIGIN does, with that origin's own skillset merged in; the hook index yields the policy's own list and skipped count, never anything from .claude/settings.json, and none for another policy, version or a cut-short index; through the real harness the request (system text naming every root) and its stderr report are the same with the indexes present and absent; the install op writes the indexes and leaves the children lists alone, and the main loop's repair lists every record under its parent and marks the lists complete.
 ## Offline: a fake curl, HOME and MMDAPP are this rig's own mktemp tree.
 set -u
@@ -8,11 +8,11 @@ set -u
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
-for rigRootsFile in "$rigHere"/*/AgentsHarnessRootsIndex.include ; do break ; done
-for rigHooksFile in "$rigHere"/*/AgentsHarnessHooksLoad.include ; do break ; done
-for rigAccessFile in "$rigHere"/*/AgentsTools.ClientAccessRoots.include ; do break ; done
-for rigPolicyFile in "$rigHere"/*/AgentsTools.ClientToolPolicy.include ; do break ; done
-for rigChildrenFile in "$rigHere"/*/AgentsTools.ChildrenIndex.include ; do break ; done
+for rigRootsFile in "$rigHere"/*/AgentsHarnessRootsIndex.decl.include ; do break ; done
+for rigHooksFile in "$rigHere"/*/AgentsHarnessHooksLoad.decl.include ; do break ; done
+for rigAccessFile in "$rigHere"/*/AgentsTools.ClientAccessRoots.decl.include ; do break ; done
+for rigPolicyFile in "$rigHere"/*/AgentsTools.ClientToolPolicy.decl.include ; do break ; done
+for rigChildrenFile in "$rigHere"/*/AgentsTools.ChildrenIndex.decl.include ; do break ; done
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -151,17 +151,17 @@ rigHooks(){ ## prints: computed list, index-written, index list, then one verdic
 	(
 		MMDAPP="$rigWs"
 		. "$rigPolicyFile" && . "$rigHooksFile" || exit 1
-		rigList(){ harnessHooksList="" harnessHooksFault="" harnessHooksSkipped=0 ; AgentsHarnessHooksRecords "$rigWs" && AgentsHarnessHooksFromRecords "$agentsHooksRecords" ; printf '[%s][%s][%s][%s]\n' "$agentsHooksFrom" "$harnessHooksFault" "$harnessHooksSkipped" "${harnessHooksList//$'\n'/\\n}" ; }
+		rigList(){ harnessHooksList="" harnessHooksFault="" harnessHooksSkipped=0 ; AgentsHarnessHooksLoadRecords "$rigWs" && AgentsHarnessHooksLoadFromRecords "$agentsHooksRecords" ; printf '[%s][%s][%s][%s]\n' "$agentsHooksFrom" "$harnessHooksFault" "$harnessHooksSkipped" "${harnessHooksList//$'\n'/\\n}" ; }
 		rm -f "$rigWs/.local/agents/harness.hooks.index"
 		rigList
-		AgentsHarnessHooksIndexWrite "$rigWs" && printf 'written\n' || printf 'not-written\n'
+		AgentsHarnessHooksLoadIndexWrite "$rigWs" && printf 'written\n' || printf 'not-written\n'
 		## Poisoned, so only the index can produce the answer below.
-		AgentsHarnessHooksRecordsComputed(){ agentsHooksRecords=$'PreToolUse\tall\tpoison\t\t/poison\t\n' ; }
+		AgentsHarnessHooksLoadRecordsComputed(){ agentsHooksRecords=$'PreToolUse\tall\tpoison\t\t/poison\t\n' ; }
 		rigList
 		cp "$rigWs/.local/agents/harness.hooks.index" "$rigTmp/hooks.good"
 		for rigStale in 's/^sum\t[0-9]*/sum\t1/' '1s/ 3$/ 2/' '$d' ; do
 			LC_ALL=C sed "$rigStale" "$rigTmp/hooks.good" > "$rigWs/.local/agents/harness.hooks.index"
-			harnessHooksList="" ; AgentsHarnessHooksRecords "$rigWs" ; printf '%s\n' "$agentsHooksFrom"
+			harnessHooksList="" ; AgentsHarnessHooksLoadRecords "$rigWs" ; printf '%s\n' "$agentsHooksFrom"
 		done
 		cp "$rigTmp/hooks.good" "$rigWs/.local/agents/harness.hooks.index"
 	)
@@ -203,7 +203,7 @@ rigHarnessRun computed
 	MMDAPP="$rigWs"
 	. "$rigAccessFile" && . "$rigRootsFile" && . "$rigPolicyFile" && . "$rigHooksFile"
 	AgentsHarnessRootsIndexText "$rigWs" > "$rigWs/.local/agents/harness.roots.index"
-	AgentsHarnessHooksIndexText > "$rigWs/.local/agents/harness.hooks.index"
+	AgentsHarnessHooksLoadIndexText > "$rigWs/.local/agents/harness.hooks.index"
 )
 sleep 1 ; touch "$rigWs/.local/agents/harness.roots.index"
 rigHarnessRun indexed
@@ -233,7 +233,7 @@ rigAssert "and left the children lists alone"                    "$( [ -e "$rigW
 mkdir -p "$rigWs/.local/agents/children" "$rigSpawned/bad"
 printf 'gone/sp9.md\n' > "$rigWs/.local/agents/children/stale-parent"
 printf -- '---\nparent-spawn-id: ../escape\n---\n' > "$rigSpawned/bad/sp4.spawn.md"
-( set +u ; . "$rigChildrenFile" && AgentsToolsChildrenIndexRepair "$rigWs" ) 2> "$rigTmp/repair.err"
+( set +u ; . "$rigChildrenFile" && AgentsToolsChildrenIndex "$rigWs" ) 2> "$rigTmp/repair.err"
 rigAssert "the repair marked the children lists complete"        "$( [ -f "$rigWs/.local/agents/children/.indexed" ] && printf yes || printf no )" yes
 rigAssert "and listed rig-parent's two children"                "$( LC_ALL=C sort "$rigWs/.local/agents/children/rig-parent" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "a-linked/sp2.spawn.md b-child/sp1.spawn.md "
 rigAssert "and every list there is, none other"                 "$( find "$rigWs/.local/agents/children" -mindepth 1 -maxdepth 1 -name '[!.]*' | sed 's|.*/||' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "rig-parent someone-else "
@@ -259,7 +259,7 @@ rigAssert "the request names the sandbox's resolved input"   "$( LC_ALL=C grep -
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SETUP INDEX CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2
-	echo "  fix:  AgentsHarnessRootsIndex.include, AgentsHarnessHooksLoad.include, AgentsTools.ChildrenIndex.include or their callers -- never the assertion" >&2
+	echo "  fix:  AgentsHarnessRootsIndex.decl.include, AgentsHarnessHooksLoad.decl.include, AgentsTools.ChildrenIndex.decl.include or their callers -- never the assertion" >&2
 	exit 1
 fi
 printf 'HARNESS_SETUP_INDEX: OK (%d assertions: roots and hooks from the index == computed, stale inputs never use it, same request through the harness, offline)\n' "$rigPass"

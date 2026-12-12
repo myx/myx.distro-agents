@@ -108,7 +108,7 @@ rigRequestInto(){ ## -- the request thread of the last spawn's run, as a tool of
 	local spawnId=""
 	{ IFS= read -r spawnId ; } 2> /dev/null < "$rigTmp/last-spawn" || :
 	env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$spawnId" \
-		bash -c 'rigGot="" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include" || exit 99 ; AgentsToolsRequestThreadInto rigGot && printf "%s" "$rigGot" || printf none'
+		bash -c 'rigGot="" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.decl.include" || exit 99 ; AgentsToolsRequestThreadInto rigGot && printf "%s" "$rigGot" || printf none'
 }
 rigReset(){ ## clears what a scenario of the fake curl keeps
 	rm -f "$rigWs"/.local/agents/comms-slack-send.*.log

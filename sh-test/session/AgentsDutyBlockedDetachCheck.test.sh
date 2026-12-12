@@ -21,7 +21,7 @@ rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ] || rigRefuse "the schedule's include is not at the origin this workspace resolves"
+[ -f "$rigPackage/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || rigRefuse "the schedule's include is not at the origin this workspace resolves"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsDutyBlockedDetachCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -94,26 +94,26 @@ rigRun(){ ## -- the members this pass started, in its order
 			MDAT_DATA_ROOT="$RIG_DATA" ; export MDAT_DATA_ROOT
 			AGENTS_LIVENESS_TTL=0 ; export AGENTS_LIVENESS_TTL
 			set +e +u
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
-			AgentsToolsScheduleCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
-			AgentsToolsSchedulePaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- a duty start is allowed\n" ; return 0 ; }
-			AgentsToolsScheduleDutyStaleClose(){ return 0 ; }
-			AgentsToolsScheduleTeamTags(){ return 0 ; }
-			AgentsToolsScheduleDmTags(){ return 0 ; }
-			AgentsToolsScheduleTagNews(){ return 1 ; }
-			AgentsToolsScheduleTagCarry(){ return 0 ; }
-			AgentsToolsTeamMemberDirectoryText(){ printf "%s\t%s/%s\n" "$RIG_MEMBER" "$RIG_MEMBERS" "$RIG_MEMBER" ; }
-			AgentsToolsScheduleDutyRoutine(){ printf "%s.work-duty.routine.md\n" "$RIG_MEMBER" ; }
-			AgentsToolsScheduleSpawn(){ printf "%s\n" "$1" >> "$RIG_CALLS" ; return 0 ; }
-			AgentsToolsScheduleDutyRestartDue(){ return 1 ; }
-			AgentsToolsScheduleDutyLifetime(){ return 0 ; }
-			AgentsToolsBoardItemsInto(){ printf -v "$1" "%s" "" ; return 1 ; }
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+			AgentsToolsScheduleFlagsCurrentFlags(){ cat "$RIG_FLAGS" ; return 0 ; }
+			AgentsToolsScheduleFlagsPaceText(){ printf "pace: 1 of 9 calls in 30 minutes -- a duty start is allowed\n" ; return 0 ; }
+			AgentsToolsDispatcherScheduleDutyStaleClose(){ return 0 ; }
+			AgentsToolsDispatcherScheduleTeamTags(){ return 0 ; }
+			AgentsToolsDispatcherScheduleDmTags(){ return 0 ; }
+			AgentsToolsDispatcherScheduleTagNews(){ return 1 ; }
+			AgentsToolsDispatcherScheduleTagCarry(){ return 0 ; }
+			AgentsToolsTeamRegistryDirectoryText(){ printf "%s\t%s/%s\n" "$RIG_MEMBER" "$RIG_MEMBERS" "$RIG_MEMBER" ; }
+			AgentsToolsDispatcherSchedule(){ printf "%s.work-duty.routine.md\n" "$RIG_MEMBER" ; }
+			AgentsToolsDispatcherScheduleSpawn(){ printf "%s\n" "$1" >> "$RIG_CALLS" ; return 0 ; }
+			AgentsToolsDispatcherScheduleDutyRestartDue(){ return 1 ; }
+			AgentsToolsDispatcherScheduleDutyLifetime(){ return 0 ; }
+			AgentsToolsBoardStatesItemsInto(){ printf -v "$1" "%s" "" ; return 1 ; }
 			## The store list and the liveness reading are providers, not the subject: every rig record is a started
 			## record of a live run, and the run of a joined record is alive in the session it went into.
-			AgentsToolsSpawnedStartedRecords(){ find "$RIG_SPAWNED" -type f -name "*.spawn.md" 2> /dev/null ; }
+			AgentsToolsStartedRecords(){ find "$RIG_SPAWNED" -type f -name "*.spawn.md" 2> /dev/null ; }
 			AgentsToolsLivenessOf(){ printf "alive\n" ; return 0 ; }
 			## The lock release is the subject of AgentsWorkDutyLockCheck; here it releases the rig note and records the call.
 			AgentsToolsRoutineLockUnlock(){ printf "unlock %s %s\n" "$1" "$2" >> "$RIG_CALLS"
@@ -122,7 +122,7 @@ rigRun(){ ## -- the members this pass started, in its order
 				printf "%s\n" "$3" > "$RIG_DATA/unlocked"
 				printf -- "---\ntype: note\nfrom: %s\nowner: %s\nstate: work-duty-finished\nlast-receipt: %s\n---\n\n# the state of the work-duty routine.\n" "$RIG_MEMBER" "$RIG_MEMBER" "$3" > "$rigUnlockPath"
 				return 0 ; }
-			AgentsToolsScheduleWorkDuty 2> /dev/null
+			AgentsToolsDispatcherScheduleWorkDuty 2> /dev/null
 		' > "$rigTmp/run.out" 2> /dev/null
 	printf '%s' "$( LC_ALL=C grep -E '^work-duty\.' "$rigTmp/calls" 2> /dev/null | sed 's/^work-duty\.//' | LC_ALL=C tr '\n' ' ' )"
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the ending a killed run reads (S12.15's failed-session part): a run the console ended on
 ## purpose is an ordered end, never a death. The console marks the record before it signals (`killed-by`,
-## `killed-at`, AgentsToolsManagerKillMark), and the run's supervising shell then closes that record with a
+## `killed-at`, AgentsToolsManagerSessionKillMark), and the run's supervising shell then closes that record with a
 ## non-zero exit -- the very word, `spawn-failed`, a start that died on its own carries. So the status word cannot
 ## tell the two apart, and a killed run read `failed`: the console's list showed it as work that broke, and
 ## `--close-failed-sessions` took its session again as a failure to close.
@@ -16,8 +16,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigState="$rigPackage/sh-lib/run/AgentsTools.RunState.include"
-rigRegistries="$rigPackage/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
+rigState="$rigPackage/sh-lib/run/AgentsTools.RunState.decl.include"
+rigRegistries="$rigPackage/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }

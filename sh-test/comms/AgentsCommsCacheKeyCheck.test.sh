@@ -12,7 +12,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the comms cache is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
 rigPasses=0
@@ -84,7 +84,7 @@ rigMacroKey="$(
 			rigChannel="$( printf "%s\n" "$rigResolved" | sed -n "s/^CHANNEL=//p" )"
 			AgentsToolsCommsCacheSlackDirInto rigDir rig-member-a true "$rigChannel"
 			printf "%s\n" "${rigDir#"$MMDAPP"/.local/cache/comms/}"' _ \
-		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" "$rigInclude" 2> /dev/null
+		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.decl.include" "$rigInclude" 2> /dev/null
 )"
 rigAssert "the macro resolves to an entry of its own" "$( [ -n "$rigMacroKey" ] && echo resolved || echo none )" resolved
 rigAssert "and that entry is the one the channel id names, not the macro's own name" "$rigMacroKey" "slack/slack-$rigChannel"

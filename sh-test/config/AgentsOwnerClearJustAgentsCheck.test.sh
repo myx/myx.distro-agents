@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on --owner-clear-just-agents (F13.2): the clear of a Just Agents workspace clears configuration settings, and only those.
+## Behavioural check on --owner-clear-just-agents (F13.2): the clear of a Just AgentsContext workspace clears configuration settings, and only those.
 ## Held, run and not read, in a rig workspace of this check's own:
 ##   1. --check, which is also what a bare call does, names the settings that are set and changes nothing; no value is printed.
-##   2. --apply clears exactly the six settings that do not belong in Just Agents, default -- TEAM_DATA_DIRECTORY (scope magic-coordinator),
+##   2. --apply clears exactly the six settings that do not belong in Just AgentsContext, default -- TEAM_DATA_DIRECTORY (scope magic-coordinator),
 ##      TEAM_DATA_GIT_REMOTE, TEAM_DATA_BRANCH, TEAM_DATA_GIT_USER_NAME, TEAM_DATA_GIT_USER_EMAIL and MDAT_WORKSPACE_MODE (scope magic-team) --
 ##      through the settings writer; every other setting of both scopes stands as it was, and the workspace is just agents, by default.
 ##   3. NEVER ANY DATA: the team-data folder, .local/agents and .local/temp hold what they held, byte for byte.
@@ -81,7 +81,7 @@ rigAssert "the six settings are gone" "$( rigHas magic-coordinator TEAM_DATA_DIR
 rigAssert "every other setting stands as it was" "$( rigHas magic-coordinator CONFLUENCE_SITE ) $( rigHas magic-team SPAWN_CLI_SERVICE ) $( rigHas magic-team SLACK_CHANNEL_MAGIC_TEAM ):$( grep -c -x 'CONFLUENCE_SITE=rig-site-MARKER' "$rigScopes/magic-coordinator.agent.env" ):$( grep -c -x -e 'SPAWN_CLI_SERVICE=claude-native' -e 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001' "$rigScopes/magic-team.agent.env" )" "yes yes yes:1:2"
 rigAssert "no data touched: the team-data folder, .local/agents and .local/temp hold what they held" "$( rigDataSum )" "$rigBeforeData"
 rigAssert "the board item of the rig is still there" "$( [ -f "$rigWs/.local/agents/team-data-root/board/running/task-rig.md" ] && printf yes || printf no )" yes
-rigAssert "the workspace is just agents, by default, again" "$( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include" ; AgentsToolsWorkspaceMode' 2> /dev/null )" "just-agents default"
+rigAssert "the workspace is just agents, by default, again" "$( cd "$rigWs" && env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include" ; AgentsToolsTeamDataGate' 2> /dev/null )" "just-agents default"
 
 echo "-- 4. again, and what is refused --"
 rigAfterAll="$( rigSum "$rigScopes" )"

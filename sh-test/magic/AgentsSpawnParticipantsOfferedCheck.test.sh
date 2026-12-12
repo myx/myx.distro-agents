@@ -44,7 +44,7 @@ done
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSpawnParticipantsOfferedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-## A filled sandbox input/ loses its write bits (AgentsToolsSpawnSandboxFillInput's own read-only-by-mode
+## A filled sandbox input/ loses its write bits (AgentsToolsSpawnSandboxInputSandboxFillInput's own read-only-by-mode
 ## contract): restored before the tree is removed.
 trap 'rigControlThreadsEnd "$rigTmp" ; chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"

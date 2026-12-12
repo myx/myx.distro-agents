@@ -164,7 +164,7 @@ rigItem "$rigReview" magic-architect "status: dispatch-started"$'\n'"session-id:
 rigItem "$rigPeerItem" magic-librarian "status: dispatch-started"$'\n'"session-id: rig-peer"
 rigItem "$rigStrangerItem" magic-librarian "status: dispatch-started"$'\n'"session-id: rig-stranger"
 ## The items are written by hand here, so what the board writer does on a `references:` write is done here too: the citing session's files are written again.
-( . "$rigLib/grants/AgentsTools.Grants.include" && AgentsToolsGrantsStoreTouchDir "$rigSessions/rig-arch" ) > /dev/null 2>&1 || :
+( . "$rigLib/grants/AgentsTools.Grants.decl.include" && AgentsToolsGrantsStoreTouchDir "$rigSessions/rig-arch" ) > /dev/null 2>&1 || :
 rigAssert "the cited peer's session chat is read"              "$( rigRead magic-architect rig-arch "$rigSessions/rig-peer/session.chat" rig-chat )" read
 rigAssert "its output folder with it"                          "$( rigRead magic-architect rig-arch "$rigSpawned/peer-folder/output/report.md" rig-report )" read
 rigAssert "and the native client's index admits the peer's chat too" "$( rigHookSays magic-architect rig-arch Read "$rigSessions/rig-peer/session.chat" )" allow
@@ -175,7 +175,7 @@ rigAssert "nor a file elsewhere in the workspace"              "$( rigRead magic
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ REVIEW READ GRANTS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a reviewer cannot read the epic or the session record it was sent to review" >&2
-	echo "  fix:  the floor rows of AgentsTools.Grants.include and AgentsToolsGrantsRunSeats" >&2
+	echo "  fix:  the floor rows of AgentsTools.Grants.decl.include and AgentsToolsGrantsRunSeats" >&2
 	exit 1
 fi
 printf 'REVIEW_READ_GRANTS: OK (%d assertions, offline, rig tree only)\n' "$rigPassCount"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the polling bound of a bounded Slack read (AgentsToolsSlackReadBounded, sh-lib/slack/AgentsTools.CommsSlack.include).
+## Behavioural check on the polling bound of a bounded Slack read (AgentsToolsCommsSlackReadBounded, sh-lib/slack/AgentsTools.CommsSlack.decl.include).
 ## The read runs in the background, a watch of its own looks at it once a second, and its caller waits on the read itself. A look at the caller's own parent costs a process, a pipe and a
 ## capture, so one a second for every live read is the poll's whole cost. Held:
 ##   1. a read that takes three seconds looks at its caller's parent no more than the one time it starts
@@ -10,18 +10,18 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+rigInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigInclude" ] || rigRefuse "the Slack comms include is not in the package: $rigInclude"
 ## The function from its own `Name(){` line to the first line that is a lone `}`.
 rigLift="$( awk '
-	/^AgentsToolsSlackReadBounded\(\)\{/ { inFn = 1 ; }
+	/^AgentsToolsCommsSlackReadBounded\(\)\{/ { inFn = 1 ; }
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
 	END { if ( seen != 1 ) exit 1 ; }
-' "$rigInclude" )" || rigRefuse "AgentsToolsSlackReadBounded was not found in $rigInclude"
+' "$rigInclude" )" || rigRefuse "AgentsToolsCommsSlackReadBounded was not found in $rigInclude"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackReadBoundedPollCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -41,14 +41,14 @@ rigAssert(){ ## what is asserted, got, want
 
 echo "-- 1. a read of three seconds --"
 : > "$rigCount"
-AgentsToolsSlackReadBounded "$rigTmp/out" "$rigTmp/err" sleep 3 ; rigRc=$?
+AgentsToolsCommsSlackReadBounded "$rigTmp/out" "$rigTmp/err" sleep 3 ; rigRc=$?
 rigAssert "the read ended well" "$rigRc" "0"
 rigLooks=""
 IFS= read -r -d '' rigLooks < "$rigCount" 2> /dev/null || :
 rigAssert "its caller's parent was looked at once, as the read started" "${#rigLooks}" "1"
 
 echo "-- 2. the control: the caller of a read goes while it runs --"
-rigScript='eval "$RIG_FN" ; AgentsToolsSlackReadBounded "$RIG_OUT" "$RIG_ERR" sleep 40 ; printf "rc=%s\n" "$?" > "$RIG_RESULT"'
+rigScript='eval "$RIG_FN" ; AgentsToolsCommsSlackReadBounded "$RIG_OUT" "$RIG_ERR" sleep 40 ; printf "rc=%s\n" "$?" > "$RIG_RESULT"'
 RIG_FN="$rigLift" RIG_OUT="$rigTmp/gone.out" RIG_ERR="$rigTmp/gone.err" RIG_RESULT="$rigTmp/gone.result" \
 	bash -c 'bash -c "$1" rig-read 2> /dev/null & sleep 2 ; exit 0' rig-caller "$rigScript"
 rigWaited=0
@@ -57,7 +57,7 @@ rigAssert "the read was ended within twenty seconds of its caller going, before 
 
 echo "-- 3. a read that ends at once --"
 rigFrom="$SECONDS"
-for rigN in 1 2 3 4 5 ; do AgentsToolsSlackReadBounded "$rigTmp/quick.out" "$rigTmp/quick.err" true || : ; done
+for rigN in 1 2 3 4 5 ; do AgentsToolsCommsSlackReadBounded "$rigTmp/quick.out" "$rigTmp/quick.err" true || : ; done
 rigAssert "five reads that end at once take under two seconds in all" "$(( SECONDS - rigFrom < 2 ))" "1"
 rigAssert "...and no watch of theirs is left running" "$( jobs -p | wc -l | LC_ALL=C tr -d ' ' )" "0"
 
@@ -65,7 +65,7 @@ echo "-- 4. a read ended by TERM at its bound gets no KILL after its caller coll
 rigKills="$rigTmp/kill.log"
 kill(){ printf '%s\n' "$*" >> "$rigKills" ; builtin kill "$@" ; }
 MDAT_SLACK_READ_BOUND_SECONDS=2
-AgentsToolsSlackReadBounded "$rigTmp/term.out" "$rigTmp/term.err" bash -c 'printf "%s" "$$" > "$1" ; exec sleep 30' rig-read "$rigTmp/read.pid" || :
+AgentsToolsCommsSlackReadBounded "$rigTmp/term.out" "$rigTmp/term.err" bash -c 'printf "%s" "$$" > "$1" ; exec sleep 30' rig-read "$rigTmp/read.pid" || :
 unset MDAT_SLACK_READ_BOUND_SECONDS
 unset -f kill
 rigReadPid=""

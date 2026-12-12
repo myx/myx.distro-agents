@@ -24,7 +24,7 @@ rigRefuse(){
 }
 
 for rigFile in "$rigLeaf" "$rigHere/harness/AgentsOpenAiChatWire.sh" "$rigHere/harness/AgentsOpenAiChatStream.awk" \
-	"$rigHere/harness/AgentsHarnessContext.include" ; do
+	"$rigHere/harness/AgentsHarnessContext.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
@@ -157,7 +157,7 @@ rigBuilders(){ ## fabricated answer, family thinking form, thinking off or ""
 		harnessNoneForm="$2" harnessThinkingOff="$3"
 		harnessDim="" harnessTool="" harnessOff="" harnessValue="" harnessWarn="" harnessBad=""
 		. "$rigHere/harness/AgentsOpenAiChatWire.sh"
-		. "$rigHere/harness/AgentsHarnessContext.include"
+		. "$rigHere/harness/AgentsHarnessContext.decl.include"
 		AgentsWireAssistantToolCallsRecord '{"id":"rig-call","type":"function","function":{"name":"Read","arguments":"{}"}}'
 		printf '\n--\n'
 		AgentsHarnessContextAssistantRecord
@@ -285,9 +285,9 @@ rigBody(){ ## model name -- the request body of one round at the effort none, th
 		harnessWire=OpenAiChat
 		harnessDim="" harnessTool="" harnessOff="" harnessValue="" harnessWarn="" harnessBad="" HARNESS_SELF_NAME=rig
 		. "$rigHere/harness/AgentsOpenAiChatWire.sh"
-		. "$rigHere/harness/AgentsHarnessLimits.include"
-		HARNESS_MODEL_TABLE="$( AgentsHarnessOpenModelTable )"
-		AgentsHarnessLimitsResolve "$1" "" "" 2> /dev/null || exit 1
+		. "$rigHere/harness/AgentsHarnessLimits.decl.include"
+		HARNESS_MODEL_TABLE="$( AgentsHarnessModelTable )"
+		AgentsHarnessLimits "$1" "" "" 2> /dev/null || exit 1
 		harnessModel="$1" harnessEffort=none
 		AgentsHarnessEffortApply || exit 1
 		harnessMessages=( '{"role":"user","content":"RIG-TASK"}' )

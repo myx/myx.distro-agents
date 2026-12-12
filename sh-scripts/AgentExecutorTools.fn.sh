@@ -46,19 +46,19 @@ AgentExecutorToolsCommon(){
 AgentExecutorTools(){
 	local MDSC_CMD='AgentExecutorTools' frontDone="" frontRc=0
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+	if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 	fi
 	## The bare call and --help, as DistroAgentsTools.fn.sh has them; --help-syntax is the front door's, below.
 	case "${1:-}" in
 		''|--help)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.AgentExecutorTools.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.AgentExecutorTools.exec.include"
 			return $?
 		;;
 	esac
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontDoor.exec.include"
 	[ -z "$frontDone" ] || return "$frontRc"
 	case "$1" in
 
@@ -67,7 +67,7 @@ AgentExecutorTools(){
 		--set-session-topic)
 			shift
 			AgentExecutorToolsCommon
-			type AgentsToolsThisSessionSetTopic > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionSetTopic "$@"
 			return $?
 		;;
@@ -76,7 +76,7 @@ AgentExecutorTools(){
 		--set-session-chapter)
 			shift
 			AgentExecutorToolsCommon
-			type AgentsToolsThisSessionSetChapter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionSetChapter "$@"
 			return $?
 		;;
@@ -84,7 +84,7 @@ AgentExecutorTools(){
 		## The participants the session's record names that have no run in it yet, one a line: the chair's invite list.
 		--get-uninvited-participants)
 			shift
-			type AgentsToolsThisSessionUninvited > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionUninvited "$@"
 			return $?
 		;;
@@ -93,7 +93,7 @@ AgentExecutorTools(){
 		## sessions of the team, and the caller's own -- never another member's private session, unless the caller is in it.
 		--list-session-runs)
 			shift
-			type AgentsToolsThisSessionRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
+			type AgentsToolsThisSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 			AgentsToolsThisSessionRuns "$@"
 			return $?
 		;;
@@ -101,7 +101,7 @@ AgentExecutorTools(){
 		## The chair's read of its own session's queue: one block per participant, its open items, and whether it has a run.
 		--executor-queue)
 			shift
-			type AgentsToolsExecutorQueue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorQueue.include"
+			type AgentsToolsExecutorQueue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorQueue.decl.include"
 			AgentsToolsExecutorQueue "$@"
 			return $?
 		;;
@@ -109,7 +109,7 @@ AgentExecutorTools(){
 		## The chair puts work into a participant's queue: pending items at the end of that member's list, marked as the chair's.
 		--executor-checklist-append)
 			shift
-			type AgentsToolsExecutorAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorAppend.include"
+			type AgentsToolsExecutorAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorAppend.decl.include"
 			AgentsToolsExecutorAppend "$@"
 			return $?
 		;;
@@ -117,7 +117,7 @@ AgentExecutorTools(){
 		## Adding work to a stopped session's queue resumes its executor: the session's control thread is started where none lives.
 		--executor-resume)
 			shift
-			type AgentsToolsExecutorResume > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorResume.include"
+			type AgentsToolsExecutorResume > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ExecutorResume.decl.include"
 			AgentsToolsExecutorResume "$@"
 			return $?
 		;;
@@ -141,11 +141,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
-			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+		if [ -z "$MDLT_ORIGIN" ] || ! type AgentsContextDistroAgentsContext >/dev/null 2>&1 ; then
+			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		fi
-		DistroAgentsContext --run-from-detect
-		DistroAgentsContext --distro-path-auto
+		AgentsContextDistroAgentsContext --run-from-detect
+		AgentsContextDistroAgentsContext --distro-path-auto
 
 
 		AgentExecutorTools "$@"

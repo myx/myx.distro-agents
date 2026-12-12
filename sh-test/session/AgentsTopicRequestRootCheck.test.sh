@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the root edit of --set-session-topic (AgentsToolsThisSessionTopicSet, AgentsTools.ThisSession.include). The root of a
+## Behavioural check on the root edit of --set-session-topic (AgentsToolsThisSessionTopicSet, AgentsTools.ThisSession.decl.include). The root of a
 ## session started for a person's message is that message, and the bot cannot edit it. Held, run and not read:
 ##   1. A ROOT THE BOT DID NOT POST (Slack answers cant_update_message or message_not_found) is said so on the OK line, and the title is set.
 ##   2. ANY OTHER ERROR of the edit is a loud warning that names the thread, and the title is set all the same.
@@ -9,7 +9,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigPackage/sh-lib/session/AgentsTools.ThisSession.include" ] && [ -f "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" ] || rigRefuse "the this-session include is not at the origin this run resolves"
+[ -f "$rigPackage/sh-lib/session/AgentsTools.ThisSession.decl.include" ] && [ -f "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" ] || rigRefuse "the this-session include is not at the origin this run resolves"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTopicRequestRootCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -50,7 +50,7 @@ rigTopic(){ ## the error chat.update answers (empty for none)
 	rm -f "$rigTmp/scenario/update-error" ; : > "$rigTmp/scenario/calls"
 	[ -z "$1" ] || printf '%s\n' "$1" > "$rigTmp/scenario/update-error"
 	rigOut="$( env -i MMDAPP="$rigWs" HOME="$rigTmp/home" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_SCENARIO="$rigTmp/scenario" MDSC_CMD=rig MDAT_SPAWN_SESSION_ID=rigtopic \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include" ;
+		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include" ;
 			AgentsToolsThisSessionTopicSet --session-id rigtopic "the rig topic" ; printf "rc=%s\n" "$?"' 2>&1 )"
 }
 rigUpdates(){ grep -c '^chat.update$' "$rigTmp/scenario/calls" 2> /dev/null || : ; }

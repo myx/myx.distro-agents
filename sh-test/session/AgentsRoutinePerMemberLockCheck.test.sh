@@ -28,7 +28,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
 rigCoordInbox="$rigData/inboxes/magic-coordinator/incoming"
-## The lock note of a member other than magic-coordinator lives in its processed/, out of its work (AgentsToolsInboxNotePath).
+## The lock note of a member other than magic-coordinator lives in its processed/, out of its work (AgentsToolsInboxPlaceNotePath).
 rigKeeperInbox="$rigData/inboxes/rig-keeper/processed"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigSkills/magic-team" "$rigSkills/magic-coordinator" "$rigSkills/rig-keeper" "$rigCoordInbox"
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
@@ -145,8 +145,8 @@ rigInboxReady "$rigData" rig-keeper magic-coordinator
 printf '%s\n' "stray" | rigStoreItem "$rigData" inbox rig-keeper $rigStray
 printf '%s\n' "own" | rigStoreItem "$rigData" inbox magic-coordinator $rigStray
 rigPlace(){ ## member -- the path the place rule gives for the stray note, relative to the data root
-	env -i PATH="$PATH" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsInboxNotePath "$2" "$3"' rig \
-		"$rigPackage/sh-lib/inbox/AgentsTools.InboxPlace.include" "$1" "$rigStray" 2> /dev/null | LC_ALL=C sed "s|^$rigData/||"
+	env -i PATH="$PATH" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsInboxPlaceNotePath "$2" "$3"' rig \
+		"$rigPackage/sh-lib/inbox/AgentsTools.InboxPlace.decl.include" "$1" "$rigStray" 2> /dev/null | LC_ALL=C sed "s|^$rigData/||"
 }
 rigAssert "the keeper's stray note resolves to processed/" "$( rigPlace rig-keeper )" "inboxes/rig-keeper/processed/$rigStray"
 rigAssert "and stands there, not in incoming/" "$( [ -f "$rigData/inboxes/rig-keeper/processed/$rigStray" ] && echo moved ):$( [ -e "$rigData/inboxes/rig-keeper/incoming/$rigStray" ] && echo left || echo gone )" "moved:gone"

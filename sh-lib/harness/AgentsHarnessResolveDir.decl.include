@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsHarnessResolveDir.decl.include: resolve a path once a process into a named variable. Sourced by the harness boot, definitions only.
+
+## Each distinct path is resolved once a process; a miss is retried once the path exists.
+AgentsHarnessResolveDir(){ ## path, name of the variable the resolved path goes in
+	local resolveIn="$1" resolveOut resolveKey="harnessResolved_${1//[!A-Za-z0-9]/_}"
+	resolveOut="${!resolveKey-}"
+	if [ -n "$resolveOut" ] && [ "${resolveOut%%$'\t'*}" = "$resolveIn" ] ; then
+		resolveOut="${resolveOut#*$'\t'}"
+		if [ -n "$resolveOut" ] ; then
+			printf -v "$2" '%s' "$resolveOut"
+			return 0
+		fi
+		if [ ! -d "$resolveIn" ] ; then
+			printf -v "$2" '%s' "$resolveIn"
+			return 0
+		fi
+	fi
+	resolveOut=""
+	## An absolute path that is no directory cannot be entered, so it is a miss with no process to find out.
+	if [ -d "$resolveIn" ] || [ "${resolveIn#/}" = "$resolveIn" ] ; then
+		resolveOut="$( cd "$resolveIn" 2>/dev/null && pwd -P )" || :
+	fi
+	printf -v "$resolveKey" '%s\t%s' "$resolveIn" "$resolveOut"
+	[ -n "$resolveOut" ] || resolveOut="$resolveIn"
+	printf -v "$2" '%s' "$resolveOut"
+}
+

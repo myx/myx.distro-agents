@@ -87,7 +87,7 @@ rigPlain="$rigTmp/ws/.local/temp/plain"
 echo "-- 1. each listed git write over a source tree is refused, nothing runs --"
 ## The guard's own computation, on the real workspace: the tree it protects is named by the workspace, never by a constant.
 rigAssert "the workspace's source tree is a source tree" \
-	"$( env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$MMDAPP" MDLT_ORIGIN="$rigOrigin" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include" ; AgentsToolsGitSourceRoots' 2> /dev/null | LC_ALL=C grep -c -x "$( cd "$MMDAPP/source" 2> /dev/null && pwd -P )" )" "1"
+	"$( env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$MMDAPP" MDLT_ORIGIN="$rigOrigin" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include" ; AgentsToolsGitSourceRoots' 2> /dev/null | LC_ALL=C grep -c -x "$( cd "$MMDAPP/source" 2> /dev/null && pwd -P )" )" "1"
 rigAssert "reset --hard"        "$( rigTry w1 "git -C $rigSource reset --hard HEAD" 'git write (reset)' )" "1:none"
 rigAssert "checkout --"        "$( rigTry w2 "git -C $rigSource checkout -- ." 'git write (checkout)' )" "1:none"
 rigAssert "restore"            "$( rigTry w3 "git -C $rigSource restore ." 'git write (restore)' )" "1:none"
@@ -216,7 +216,7 @@ rigAssert "config still reads"          "$( rigRuns v16 "git -C $rigSource confi
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ BASH GIT WRITE GUARD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  warn: a run can destroy a source tree with git, and nothing records the run that did" >&2
-	echo "  fix:  the guard in sh-lib/common/AgentsTools.GitWrite.include, called by the Bash tool" >&2
+	echo "  fix:  the guard in sh-lib/common/AgentsTools.GitWrite.decl.include, called by the Bash tool" >&2
 	exit 1
 fi
 echo "BASH_GIT_WRITE_GUARD: OK ($rigPassCount assertions, offline)"

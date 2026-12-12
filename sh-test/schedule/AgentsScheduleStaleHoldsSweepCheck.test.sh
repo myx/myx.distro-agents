@@ -3,7 +3,7 @@
 ## sweep the pass runs so no key stays blocked by a mark nobody reads (the sketch: a hung advance is bounded). Offline.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-sweepInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
+sweepInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
 [ -f "$sweepInclude" ] || { echo "⛔ ERROR: the schedule include is not at the origin" >&2 ; exit 1 ; }
 sweepTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsScheduleStaleHoldsSweepCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$sweepTmp" 2> /dev/null || :' EXIT
@@ -15,7 +15,7 @@ sweepStore="$sweepTmp/.local/agents/schedule/starting"
 : > "$sweepStore/fresh.key.failed.out" ; touch -t "$( date +%Y%m%d%H%M )" "$sweepStore/fresh.key.failed.out"
 sweepOut="$( MMDAPP="$sweepTmp" MDLT_ORIGIN="$MDLT_ORIGIN" agentsSchedulePassNow="$( date +%s )" bash -c '
 	. "'"$sweepInclude"'" 2> /dev/null
-	AgentsToolsScheduleStaleHoldsSweep
+	AgentsToolsDispatcherScheduleStaleHoldsSweep
 ' 2> /dev/null )"
 sweepPasses=0 sweepFails=0
 sweepAssert(){ ## what, got, want

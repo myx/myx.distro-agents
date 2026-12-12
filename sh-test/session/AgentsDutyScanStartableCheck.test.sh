@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the duty scan's board scope (S12.17, board task 20261106T0933Z; `--do-board-related-startable` in
-## AgentsTools.InternOpSessionContextScan.include). A duty is handed the items it can act on: the ones it owns in pending and running.
+## AgentsTools.InternOpSessionContextScan.exec.include). A duty is handed the items it can act on: the ones it owns in pending and running.
 ## The fault it guards: on 2026-11-06 magic-developer's duty scan listed every item it owned in six states, 1279 lines, in every scan
 ## and into every prompt. Held, run rather than read:
 ##   1. THE STARTABLE SET IS PENDING AND RUNNING, of the member's own items.
@@ -15,7 +15,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/session/AgentsTools.InternOpSessionContextScan.include"
+rigInclude="$rigPackage/sh-lib/session/AgentsTools.InternOpSessionContextScan.exec.include"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

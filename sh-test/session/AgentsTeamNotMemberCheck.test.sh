@@ -199,7 +199,7 @@ rigAssert "--spawn-prompt refuses in the same line, under its own name, and leav
 rigRun --spawn-prompt --team-member keeper-myx --description rig-team-not-member
 rigAssert "control: a member the spawn relay does not start for is refused as before, as an unsupported caller" "$rigRc $( grep -c -F -- 'unsupported caller: keeper-myx' "$rigTmp/err" || : ) $( rigSaid "$rigTmp/err" )" "1 1 0"
 rigAssert "the root harness starts one member only, the coordinator, through that operation, and the main loop starts none itself: it names no other" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/harness/AgentsTools.InternRootHarness.include" | grep -c -F -- '--spawn-prompt --team-member magic-coordinator ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/magic/AgentsTools.InternMainLoop.include" | grep -c -e 'spawn-proxy "' -e 'spawn-member' -e 'spawn-session' || : )" "1 0"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/harness/AgentsTools.InternRootHarness.exec.include" | grep -c -F -- '--spawn-prompt --team-member magic-coordinator ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/magic/AgentsTools.InternMainLoop.decl.include" | grep -c -e 'spawn-proxy "' -e 'spawn-member' -e 'spawn-session' || : )" "1 0"
 printf -- '---\ntype: dispatch\nowner: magic-team\nstatus: dispatch-started\nreview-since-epoch: 1000\n---\n\n# rig dispatch\n' | rigStoreItem "$rigData" board review dispatch-20261013T1200Z-team.md
 rigConsolesBefore="$( rigConsoles )"
 rigRun --return-review --team-member magic-coordinator dispatch-20261013T1200Z-team --message "redo the rig step"
@@ -240,13 +240,13 @@ rigCode(){ ## include name -- its lines that are no comment
 	LC_ALL=C grep -v '^[[:space:]]*#' "$( ls -d "$rigHere"/*/"$1" "$rigHere"/../../myx.distro-.local/sh-lib/*/"$1" 2> /dev/null | sed -n 1p )" 2> /dev/null
 }
 rigAssert "one function says what the team is, defined once, in the include of the member directory, beside the one check of a start" \
-	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -E '^AgentsToolsTeamMemberIsTeam\(\)\{' || : ) $( grep -c -E '^AgentsToolsTeamMember(IsTeam|StartCheck)\(\)\{' "$rigHere/team-data/AgentsTools.TeamRegistry.include" || : )" "1 2"
+	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -E '^AgentsToolsTeamRegistryIsTeam\(\)\{' || : ) $( grep -c -E '^AgentsToolsCommonOptions(IsTeam|StartCheck)\(\)\{' "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" || : )" "1 2"
 rigAssert "the refusal's line is written once, in that check, which asks that function" \
-	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -F -- 'is the team itself and no member of it, and the team is never started' || : ) $( rigCode AgentsTools.TeamRegistry.include | awk '/^AgentsToolsTeamMemberStartCheck\(\)\{/ { inCheck = 1 ; } inCheck && /AgentsToolsTeamMemberIsTeam "/ { askedCount++ ; } inCheck && /^\}/ { inCheck = 0 ; } END { print askedCount + 0 ; }' )" "1 1"
+	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | grep -c -F -- 'is the team itself and no member of it, and the team is never started' || : ) $( rigCode AgentsTools.TeamRegistry.decl.include | awk '/^AgentsToolsTeamRegistryStartCheck\(\)\{/ { inCheck = 1 ; } inCheck && /AgentsToolsTeamRegistryIsTeam "/ { askedCount++ ; } inCheck && /^\}/ { inCheck = 0 ; } END { print askedCount + 0 ; }' )" "1 1"
 rigAssert "no starter asks what the team is, or names it, itself: the proxy, --spawn-session, --manager-spawn-member and the spawn relay each ask the one check of a start, once" \
-	"$( for rigFile in InternOpAgentSpawnProxy MagicSpawnSession ManagerSpawn MagicCoordinatorState ; do printf '%s:%s ' "$( rigCode "AgentsTools.$rigFile.include" | grep -c -e 'AgentsToolsTeamMemberStartCheck "' || : )" "$( rigCode "AgentsTools.$rigFile.include" | grep -c -e 'AgentsToolsTeamMemberIsTeam' || : )" ; done )" "1:0 1:0 1:0 1:0 "
+	"$( for rigFile in InternOpAgentSpawnProxy MagicSpawnSession ManagerSpawn MagicCoordinatorState ; do printf '%s:%s ' "$( rigCode "AgentsTools.$rigFile.include" | grep -c -e 'AgentsToolsTeamRegistryStartCheck "' || : )" "$( rigCode "AgentsTools.$rigFile.include" | grep -c -e 'AgentsToolsTeamRegistryIsTeam' || : )" ; done )" "1:0 1:0 1:0 1:0 "
 rigAssert "--manager-routine-list and --manager-team-member-list ask that function, once each, and neither names the team" \
-	"$( rigCode AgentsTools.ManagerRoutine.include | grep -c -e 'AgentsToolsTeamMemberIsTeam "' || : ) $( rigCode AgentsTools.ManagerTeamMember.include | grep -c -e 'AgentsToolsTeamMemberIsTeam "' || : ) $( rigCode AgentsTools.ManagerRoutine.include | LC_ALL=C grep -v -e 'execs == ' | grep -c -e 'magic-team' || : ) $( rigCode AgentsTools.ManagerTeamMember.include | grep -c -e 'magic-team' || : )" "1 1 0 0"
+	"$( rigCode AgentsTools.ManagerRoutine.exec.include | grep -c -e 'AgentsToolsTeamRegistryIsTeam "' || : ) $( rigCode AgentsTools.ManagerTeamMember.decl.include | grep -c -e 'AgentsToolsTeamRegistryIsTeam "' || : ) $( rigCode AgentsTools.ManagerRoutine.exec.include | LC_ALL=C grep -v -e 'execs == ' | grep -c -e 'magic-team' || : ) $( rigCode AgentsTools.ManagerTeamMember.decl.include | grep -c -e 'magic-team' || : )" "1 1 0 0"
 
 rigSettle
 if [ "$rigFails" -ne 0 ] ; then

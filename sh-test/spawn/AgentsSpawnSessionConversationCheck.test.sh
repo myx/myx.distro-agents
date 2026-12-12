@@ -76,10 +76,10 @@ rigRun(){ ## --spawn-session arguments... -- its output and, on the last line, i
 			case "$MDAT_DATA_ROOT" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" || exit 98
 			. "$RIG_FN"
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.include"
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include"
 			AgentsToolsSpawnSessionParentStart(){
 				local startFile=""
-				AgentsSpawnPartitionFileInto startFile "$MMDAPP" "$1" args || return 1
+				AgentsToolsSessionStoreSpawnPartitionFileInto startFile "$MMDAPP" "$1" args || return 1
 				LC_ALL=C tr "\0" "\n" < "$startFile" > "$RIG_TMP/partition-args"
 				printf "rig-child-%s\n" "$2"
 			}

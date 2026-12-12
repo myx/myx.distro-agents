@@ -22,7 +22,7 @@ rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigNeeded in "$rigPkg/sh-lib/session/AgentsTools.SessionControlRelease.include" "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" \
+for rigNeeded in "$rigPkg/sh-lib/session/AgentsTools.SessionControlRelease.decl.include" "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" \
 	"$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" ; do
 	[ -f "$rigNeeded" ] || rigRefuse "a file this check measures is not at the origin: $rigNeeded"
 done
@@ -69,8 +69,8 @@ rigRelease(){ ## session, row
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" "MDLT_OPTION=--run-from-path $MDLT_ORIGIN" \
 		bash -c '. "$1" ; . "$2" ; controlSession="$3" ; controlDir="$4" ; controlClosing=1000000 ; controlRows="$5" ; AgentsToolsSessionControlRelease' \
-			rig "$rigPkg/sh-lib/session/AgentsTools.SessionControlRelease.include" \
-			"$rigPkg/sh-lib/board/AgentsTools.BoardStates.include" "$1" "$rigStores/$1/control" "$2" ) 2>&1
+			rig "$rigPkg/sh-lib/session/AgentsTools.SessionControlRelease.decl.include" \
+			"$rigPkg/sh-lib/board/AgentsTools.BoardStates.decl.include" "$1" "$rigStores/$1/control" "$2" ) 2>&1
 }
 ## The release marks one session's control folder holds, one a line; `-` where it holds none.
 rigMarks(){ ## session

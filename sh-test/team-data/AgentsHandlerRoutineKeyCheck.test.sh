@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the board-item key `handler-routine: <routine>` (the routine that runs the item's next iteration, in place of its type's
-## default), in the one validator (`--intern-doc-validate board-item.<type> <file>`, sh-lib/team-data/AgentsTools.DocValidate.include and
+## default), in the one validator (`--intern-doc-validate board-item.<type> <file>`, sh-lib/team-data/AgentsTools.DocValidate.decl.include and
 ## AgentsDocTypeCheck.awk). The key is a row of a type's contract (magic-librarian's); what the tooling adds is its value form, `routine`.
 ## Held:
 ##   1. a routine of the skillset passes, by its file name or as the review-by key writes it (`<name>.routine`)

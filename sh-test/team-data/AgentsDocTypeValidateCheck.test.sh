@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the type kinds of the one validator, `--intern-doc-validate <store>-item.<type> <file|--from-stdin>` (sh-lib/team-data/AgentsTools.DocValidate.include and AgentsDocTypeCheck.awk): the rule set of a team-data type is its contract (magic-team/contracts/<kind>.contract.format.md), read by one reader. A row is `<file>:<line>: <rule>: <text>`; the rule of a reporting row starts `report-` and refuses nothing (exit 0), a refusing row exits non-zero; the disposition is the one table, per rule and call site.
+## Behavioural check on the type kinds of the one validator, `--intern-doc-validate <store>-item.<type> <file|--from-stdin>` (sh-lib/team-data/AgentsTools.DocValidate.decl.include and AgentsDocTypeCheck.awk): the rule set of a team-data type is its contract (magic-team/contracts/<kind>.contract.format.md), read by one reader. A row is `<file>:<line>: <rule>: <text>`; the rule of a reporting row starts `report-` and refuses nothing (exit 0), a refusing row exits non-zero; the disposition is the one table, per rule and call site.
 ## Held: every type with a contract is a kind and the reader understands every unmarked rule of every contract (a document with no key is answered as the contract's own `## Keys` section says); a document that meets its contract passes and each required key absent or empty refuses, naming the key; a value outside its key's form, a wrong literal and `type` against the file name refuse; what is only said (a key the contract does not name, two keys that appear together, no frontmatter, the body of an audit table, a snapshot's file name) refuses nothing, and a mixed document refuses; `blocks` is required on an approval and `references` of an audit or vault item never names a board item; the same rule is the same at the check and the write site;
 ## another contract at the skillset root of the run gives another verdict; the contracts say what the writers enforce (the owner of a board item is required, no shape shows an optional owner); a pure rule set (the same rows twice, and --from-stdin the same rows, the file name rule excepted). Offline: rig files only.
 set -u
@@ -177,7 +177,7 @@ rigAssert "control: a key repeated in the body is no frontmatter key, so it is n
 
 echo "-- the one table of dispositions, per rule and site --"
 rigTable="$( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '
-	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.DocValidate.include
+	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.DocValidate.decl.include
 	for ruleName in contract-key contract-form contract-type contract-references contract-unknown-key contract-pair contract-frontmatter contract-body contract-filename contract-rule-unread contract-name contract-store contract-duplicate-key ; do
 		printf "%s=%s/%s " "$ruleName" "$( AgentsToolsDocValidateDisposition "$ruleName" check )" "$( AgentsToolsDocValidateDisposition "$ruleName" write )"
 	done' )"

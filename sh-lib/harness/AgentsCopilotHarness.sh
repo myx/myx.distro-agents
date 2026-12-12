@@ -37,7 +37,7 @@ HARNESS_TOKEN_LIGHT="${COPILOT_GITHUB_TOKEN:-}"
 HARNESS_TOKEN_MAIN="${COPILOT_GITHUB_TOKEN:-}"
 
 ## --- the family table: each model family's own limits and effort none ---------
-## (AgentsHarnessLimits.include.) The macros low and normal or high resolve to the two models above; a model the
+## (AgentsHarnessLimits.decl.include.) The macros low and normal or high resolve to the two models above; a model the
 ## preset names resolves through this table, and one of no family here is refused at start.
 ## Source: GitHub Copilot docs, models-and-pricing and supported-models (read 2026-10-26).
 ## gpt-5.6-sol: its Default price tier covers up to 272,000 input tokens; above that is the

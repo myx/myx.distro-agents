@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Covers one of the human-owner's four Wait-session-thread asks: "clear / reset
 ## returns Waiting on session thread back". A bare default wait already watches the
-## session's own thread when one is known (AgentsToolsWaitDefaultSources, driven here
+## session's own thread when one is known (AgentsToolsMemberWaitSourcesDefault, driven here
 ## by MDAT_SESSION_THREAD, the same env var AgentsHarnessWaitCheck.test.sh's own 10o
 ## scenario uses). This checks that property survives --wait-close: closing the
 ## stored wait and asking a bare default one again recomputes the session thread as

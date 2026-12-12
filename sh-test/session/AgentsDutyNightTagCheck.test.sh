@@ -25,21 +25,21 @@ rigFn(){ ## the function and its arguments... -- run in the loop's include; prin
 		bash -c '
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			set +e
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
 			[ -z "${RIG_SUB:-}" ] || agentsScheduleTagsSub="$RIG_SUB"
 			"$@"
 		' rig "$@" > /dev/null 2>&1 && printf yes || printf no
 }
 rigNews(){ ## member, "human" for the out-of-flags read
-	if [ "${2:-}" = human ] ; then [ "$( RIG_SUB=tags-person rigFn AgentsToolsScheduleTagNews "$1" )" = yes ] && printf news || printf none
-	else [ "$( rigFn AgentsToolsScheduleTagNews "$1" )" = yes ] && printf news || printf none ; fi
+	if [ "${2:-}" = human ] ; then [ "$( RIG_SUB=tags-person rigFn AgentsToolsDispatcherScheduleTagNews "$1" )" = yes ] && printf news || printf none
+	else [ "$( rigFn AgentsToolsDispatcherScheduleTagNews "$1" )" = yes ] && printf news || printf none ; fi
 }
 echo "-- 1. what is kept --"
-rigFn AgentsToolsScheduleTagNote keeper-a 1794300000.000100 "" > /dev/null
+rigFn AgentsToolsDispatcherScheduleTagNote keeper-a 1794300000.000100 "" > /dev/null
 rigAssert "a member's message: tags kept, tags-person not" "$( cat "$rigDir/tags/keeper-a" ) $( [ -e "$rigDir/tags-person/keeper-a" ] && printf has || printf none )" "1794300000.000100 none"
-rigFn AgentsToolsScheduleTagNote keeper-b 1794300001.000100 1794300001.000100 > /dev/null
+rigFn AgentsToolsDispatcherScheduleTagNote keeper-b 1794300001.000100 1794300001.000100 > /dev/null
 rigAssert "a person's message: both kept" "$( cat "$rigDir/tags/keeper-b" ) $( cat "$rigDir/tags-person/keeper-b" )" "1794300001.000100 1794300001.000100"
-rigFn AgentsToolsScheduleTagNote keeper-b 1794300009.000100 "" > /dev/null
+rigFn AgentsToolsDispatcherScheduleTagNote keeper-b 1794300009.000100 "" > /dev/null
 rigAssert "a later member's message moves tags, not tags-person" "$( cat "$rigDir/tags/keeper-b" ) $( cat "$rigDir/tags-person/keeper-b" )" "1794300009.000100 1794300001.000100"
 echo "-- 2. out of flags --"
 rigAssert "only a member made the tag: no news out of flags" "$( rigNews keeper-a human )" none

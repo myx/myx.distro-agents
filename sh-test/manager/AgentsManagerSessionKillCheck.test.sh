@@ -99,7 +99,7 @@ rigItem(){ ## item stem, spawn id, session id -- the run's own dispatch item, in
 	rigOwnerBoardWrite running "$1.md" -- '---\ntype: dispatch\nowner: keeper-rig\nstatus: dispatch-started\nsession-id: %s\nspawn-id: %s\n---\n\n# rig dispatch\n' "$3" "$2"
 }
 rigTranscript(){ ## spawn id -- the transcript pointer every writer resolves
-	( rigOwnerStoreFns && . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionTranscriptLife.include && AgentsTranscriptStart "$1" "$rigData" "tr-$1.log" keeper-rig )
+	( rigOwnerStoreFns && . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionTranscriptLife.decl.include && AgentsToolsSessionTranscriptLifeStart "$1" "$rigData" "tr-$1.log" keeper-rig )
 	[ -s "$rigData/tr-$1.log" ] || rigRefuse "no transcript was opened for $1"
 }
 rigList(){ ## pid, command line -- a process the rig started, into the rig's process list
@@ -505,7 +505,7 @@ rigAssert "its supervising shell closed the record as failed and took the item t
 rigAssert "and it was launched once: a killed run is not started again" "$( rigLaunches )" "first "
 
 echo "-- 15. the help pair --"
-set -- "$rigHere"/*/Help.DistroAgentsTools.include "$rigHere"/*/Help.DistroAgentsTools.help.md
+set -- "$rigHere"/*/Help.DistroAgentsTools.exec.include "$rigHere"/*/Help.DistroAgentsTools.help.md
 rigHelpInclude="$1" rigHelpMd="$2"
 rigSyntaxLine="📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntax"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
@@ -528,10 +528,10 @@ echo "-- 16. how it is built --"
 rigAssert "control: a second lister and a group signal are both seen by the two patterns below" "$( printf 'ps -A\n' | awk '! /^[[:space:]]*#/ && /ps -A|ps -ww|ps -ax|RunWords|pgrep|pkill/ { hitCount++ ; } END { printf "%d", hitCount ; }' ) $( printf 'ki%s -TERM -- "-$p"\n' ll | LC_ALL=C awk '! /^[[:space:]]*#/ && /kill +(-[A-Za-z0-9]+ +)?(-- +)?"?-[$"]/ { hitCount++ ; } END { printf "%d", hitCount ; }' )" "1 1"
 ## Asks for a second lister of runs, not for any `ps`: the caller's ancestry read lists no run.
 rigAssert "the processes of a run are asked of the one place a run is recognised, when it is signalled and when what is left of it is read, and the family lists no process a second way: the plan of a kill reads a run by the same walk" \
-	"$( awk '! /^[[:space:]]*#/ && /AgentsToolsRunProcesses "|AgentsToolsRunLeft "/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.ManagerSessionKill.include ) $( awk '! /^[[:space:]]*#/ && /ps -A|ps -ww|ps -ax|RunWords|pgrep|pkill/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.Manager*.include ) $( awk '/^AgentsToolsRunProcesses\(\)\{/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.RunProcesses.include )" "5 0 1"
+	"$( awk '! /^[[:space:]]*#/ && /AgentsToolsRunProcesses "|AgentsToolsRunLeft "/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.ManagerSessionKill.decl.include ) $( awk '! /^[[:space:]]*#/ && /ps -A|ps -ww|ps -ax|RunWords|pgrep|pkill/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.Manager*.include ) $( awk '/^AgentsToolsRunProcesses\(\)\{/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.RunProcesses.decl.include )" "5 0 1"
 rigAssert "no process group is signalled, anywhere in the family" "$( LC_ALL=C awk '! /^[[:space:]]*#/ && /kill +(-[A-Za-z0-9]+ +)?(-- +)?"?-[$"]/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.Manager*.include )" "0"
-rigAssert "the polite time is set in one place, two seconds" "$( grep -c -x -e 'agentsManagerKillPoliteSeconds=2' "$rigHere"/*/AgentsTools.ManagerSessionKill.include || : )" "1"
-rigAssert "the handback retry reads the mark of a kill on the record of its run" "$( awk '! /^[[:space:]]*#/ && index( $0, "AgentsToolsFrontmatterKey \"$1\" killed-at" ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include "$rigHere"/*/AgentsTools.SpawnProxyHandbackMissing.include )" "1"
+rigAssert "the polite time is set in one place, two seconds" "$( grep -c -x -e 'agentsManagerKillPoliteSeconds=2' "$rigHere"/*/AgentsTools.ManagerSessionKill.decl.include || : )" "1"
+rigAssert "the handback retry reads the mark of a kill on the record of its run" "$( awk '! /^[[:space:]]*#/ && index( $0, "AgentsToolsFrontmatterKey \"$1\" killed-at" ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.exec.include "$rigHere"/*/AgentsTools.SpawnProxyHandbackMissing.decl.include )" "1"
 
 echo "-- 17. the kill of a whole session finishes it: its questions dismissed, its open records closed --"
 ## A question that waits, asked as the tooling opens one: in the thread of its own post, by the team bot.

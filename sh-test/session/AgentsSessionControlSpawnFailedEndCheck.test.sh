@@ -2,7 +2,7 @@
 ## AgentsSessionControlSpawnFailedEndCheck -- a load defect found 2026-10-29: three control threads
 ## outlived their one run by 8 to 17 hours, each run having only ever reached spawn-failed. The thread
 ## counts a spawn-failed record as open forever, the same as a run truly still being closed, so it never
-## reads the session as finished and never ends by itself. AgentsToolsSessionControlJudge must read a
+## reads the session as finished and never ends by itself. AgentsToolsInternSessionControlJudge must read a
 ## spawn-failed record as settled, the same as spawn-ended-without-close already is, so the thread ends
 ## within a minute once that is its only record. A record that is open for a real reason must still hold
 ## the thread. Builds a real control thread, a detached process of the tooling: offline by construction,

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on what calls a work-duty at any hour (AgentsToolsScheduleTagNews, AgentsToolsScheduleTeamTags,
-## AgentsToolsScheduleDmTags, sh-lib/schedule/AgentsTools.DispatcherSchedule.include, and AgentsTools.TrackingDrop.include). The real loop (--one) and the real
+## Behavioural check on what calls a work-duty at any hour (AgentsToolsDispatcherScheduleTagNews, AgentsToolsDispatcherScheduleTeamTags,
+## AgentsToolsDispatcherScheduleDmTags, sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include, and AgentsTools.TrackingDrop.decl.include). The real loop (--one) and the real
 ## spawner run, as in AgentsScheduleLoopCheck; the console, curl, date and every setting are this rig's own. Guard: every tooling call goes through one `env -i`
 ## whose child refuses to start unless MMDAPP and MDAT_DATA_ROOT sit under this rig's tree and PATH holds no agent CLI. Held:
 ##   5. Out of the flags a call by name keeps a duty, and nothing else does. A person's tag in the team channel and a person's DM keep a duty that has been idle

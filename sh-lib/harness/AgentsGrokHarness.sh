@@ -33,7 +33,7 @@ HARNESS_TOKEN_MAIN="${XAI_API_KEY:-}"
 
 ## Each model's own window, `context_length` in GET /v1/models/<id> on 2026-09-28. No
 ## output maximum is declared: that answer carries none, and one of 100000000 was accepted.
-## The family table (AgentsHarnessLimits.include): one row a version this leg serves, the outputs the budgets this leg
+## The family table (AgentsHarnessLimits.decl.include): one row a version this leg serves, the outputs the budgets this leg
 ## chose. The macros low and normal or high resolve to the two models above; a version of neither is refused at start.
 ## The effort none: grok-4.3 takes none (its page lists none to xhigh, read 2026-10-28); grok-4.7 has no none, so its lowest, low, is sent and the start line says so.
 HARNESS_MODEL_TABLE="grok-4.3*|1000000|30000|effort:none|https://docs.x.ai/developers/models/grok-4.3.md context 1,000,000 and efforts none to xhigh, output not stated there so 30000 is a budget, read 2026-10-28

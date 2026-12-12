@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ManagerKeys.exec.include -- the --manager-keys-* operations: the PUBLIC keys this
+## server shows to others, for an operator to see and to copy. The dispatcher of the family,
+## sourced from the `--manager-keys-*)` arm of AgentsTools.Manager.exec.include. Its functions live
+## in AgentsTools.PublicKeys.decl.include, which each arm loads before it runs the operation.
+##
+case "$1" in
+
+	--manager-keys-list)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerKeysList.exec.include"
+	;;
+
+	--manager-keys-read)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerKeysRead.exec.include"
+	;;
+
+	## A key made where there is none: the private file and its public file, nothing else touched. Refused where either file is already
+	## there: a key that stands is replaced with --manager-keys-regenerate. One row `generated`: the key, its private file, its type, its
+	## fingerprint.
+	--manager-keys-generate)
+		type AgentsToolsPublicKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
+		local generateOp="$1" keysPrivate keysPublic keysGroup
+		[ $# -eq 2 ] || { echo "⛔ ERROR: $MDSC_CMD $generateOp: syntax is $generateOp <key>, got $(( $# - 1 )) argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
+		AgentsToolsPublicKeysMine "$generateOp" "$2" || { set +e ; return 1 ; }
+		if [ -e "$keysPrivate" ] || [ -L "$keysPrivate" ] || [ -e "$keysPublic" ] || [ -L "$keysPublic" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $generateOp: a file of the key '$2' is there already, and this makes a key only where there is none -- nothing was done. --manager-keys-regenerate replaces one" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsPublicKeysMake "$generateOp" "$keysPrivate" || { set +e ; return 1 ; }
+		AgentsToolsPublicKeysDone generated "$2" "$keysPrivate"
+		return 0
+	;;
+
+	## A key that stands is replaced by a new one, in the same files: the old pair stays whole until the new one is made, and is then
+	## gone; whoever trusts the old public key trusts nothing of the new. Refused where the key has no private file or is no plain file.
+	## One row `regenerated`, as `generated` has it.
+	--manager-keys-regenerate)
+		type AgentsToolsPublicKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
+		local regenerateOp="$1" keysPrivate keysPublic keysGroup
+		[ $# -eq 2 ] || { echo "⛔ ERROR: $MDSC_CMD $regenerateOp: syntax is $regenerateOp <key>, got $(( $# - 1 )) argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
+		AgentsToolsPublicKeysMine "$regenerateOp" "$2" || { set +e ; return 1 ; }
+		if [ -L "$keysPrivate" ] || [ ! -f "$keysPrivate" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $regenerateOp: the key '$2' has no private file of its own to replace, a plain file -- nothing was done. --manager-keys-generate makes one" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsPublicKeysMake "$regenerateOp" "$keysPrivate" || { set +e ; return 1 ; }
+		AgentsToolsPublicKeysDone regenerated "$2" "$keysPrivate"
+		return 0
+	;;
+
+	## A key removed: its private file and its public file. Refused where there is no file of it. One row `deleted`.
+	--manager-keys-delete)
+		type AgentsToolsPublicKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.PublicKeys.decl.include"
+		local deleteOp="$1" keysPrivate keysPublic keysGroup
+		[ $# -eq 2 ] || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: syntax is $deleteOp <key>, got $(( $# - 1 )) argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
+		AgentsToolsPublicKeysMine "$deleteOp" "$2" || { set +e ; return 1 ; }
+		if [ ! -e "$keysPrivate" ] && [ ! -e "$keysPublic" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $deleteOp: the key '$2' has no file to remove -- nothing was done" >&2
+			set +e ; return 1
+		fi
+		rm -f -- "$keysPrivate" "$keysPublic" || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: the files of '$2' could not be removed" >&2 ; set +e ; return 1 ; }
+		if [ -e "$keysPrivate" ] || [ -e "$keysPublic" ] ; then
+			echo "⛔ ERROR: $MDSC_CMD $deleteOp: a file of '$2' is still there after the removal" >&2
+			set +e ; return 1
+		fi
+		AgentsToolsPublicKeysDone deleted "$2" "$keysPrivate"
+		return 0
+	;;
+
+	--manager-keys-trust-add)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerKeysTrustAdd.exec.include"
+	;;
+
+	--manager-keys-trust-delete)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerKeysTrustDelete.exec.include"
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

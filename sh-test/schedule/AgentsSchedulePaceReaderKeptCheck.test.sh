@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of the pace measure's one writer (epic ruling: the pace measure is never computed on a call path; one
-## writer on a tick keeps it, and every reader reads the kept value). AgentsToolsSchedulePaceText run in a rig of its own:
+## writer on a tick keeps it, and every reader reads the kept value). AgentsToolsScheduleFlagsPaceText run in a rig of its own:
 ##   1. a reader (no schedule pass) leaves a stale kept measure byte for byte, and reports its median
 ##   2. a reader with no kept measure writes none, and says it was not read
 ##   3. control, the other direction: the schedule pass (agentsSchedulePassNow set) does refresh the same stale measure
@@ -22,8 +22,8 @@ rigWs="$rigTmp/ws"
 rigKept="$rigWs/.local/agents/schedule/pace.measure"
 mkdir -p "${rigKept%/*}" || exit 1
 rigStale="$(( $( date +%s ) - 1000 )) 300 7000 50"
-rigPace(){ ## NAME=value pairs: the line AgentsToolsSchedulePaceText prints in the rig
-	env "$@" bash -c '. "$1/sh-lib/schedule/AgentsTools.ScheduleFlags.include" || exit 1 ; . "$1/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" || exit 1 ; MMDAPP="$2" ; AgentsToolsSchedulePaceText' rig "$rigPkg" "$rigWs" 2> /dev/null
+rigPace(){ ## NAME=value pairs: the line AgentsToolsScheduleFlagsPaceText prints in the rig
+	env "$@" bash -c '. "$1/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include" || exit 1 ; . "$1/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" || exit 1 ; MMDAPP="$2" ; AgentsToolsScheduleFlagsPaceText' rig "$rigPkg" "$rigWs" 2> /dev/null
 }
 
 echo "-- 1. a reader reads the kept measure, whatever its age --"

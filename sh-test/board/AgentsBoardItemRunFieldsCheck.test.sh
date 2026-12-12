@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on how a board item says it runs (sh-lib/board/AgentsTools.BoardItemRun.include): the five fields of its own
+## Behavioural check on how a board item says it runs (sh-lib/board/AgentsTools.BoardItemRun.decl.include): the five fields of its own
 ## frontmatter, route, cli-preset, effort, model-tier and thinking, read by the shell, and a value outside its list refused with the field and
 ## the value named. Held:
 ##   1. an item carrying all five gives each its value, and a cli-preset of default reads as none
@@ -13,8 +13,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigPkg/sh-lib/board/AgentsTools.BoardItemRun.include" ] || rigRefuse "the board item run include is not in the package"
-. "$rigPkg/sh-lib/board/AgentsTools.BoardItemRun.include" || rigRefuse "the board item run include does not load"
+[ -f "$rigPkg/sh-lib/board/AgentsTools.BoardItemRun.decl.include" ] || rigRefuse "the board item run include is not in the package"
+. "$rigPkg/sh-lib/board/AgentsTools.BoardItemRun.decl.include" || rigRefuse "the board item run include does not load"
 rigPassCount=0 rigFailCount=0
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPassCount=$(( rigPassCount + 1 ))
@@ -22,8 +22,8 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigFields(){ ## the item text -- rc, then the four values, then the error's first line
 	local rigRc=0 rigErr
-	rigErr="$( AgentsToolsBoardItemRunFieldsInto rig "$1" task-rig 2>&1 > /dev/null )" || rigRc=$?
-	AgentsToolsBoardItemRunFieldsInto rig "$1" task-rig 2> /dev/null || :
+	rigErr="$( AgentsToolsBoardItemRun rig "$1" task-rig 2>&1 > /dev/null )" || rigRc=$?
+	AgentsToolsBoardItemRun rig "$1" task-rig 2> /dev/null || :
 	printf '%s|%s|%s|%s|%s|%s|%s' "$rigRc" "${rigRoute:-}" "${rigPreset:-}" "${rigEffort:-}" "${rigTier:-}" "${rigThinking:-}" "${rigErr%%$'\n'*}"
 }
 echo "-- 1. all five fields --"
@@ -39,8 +39,8 @@ rigAssert "a route outside the list" "$( rigFields $'---\nroute: queue\n---\n' |
 rigAssert "a model tier outside the list" "$( rigFields $'---\nmodel-tier: huge\n---\n' | cut -d'|' -f1 )" "1"
 rigAssert "a thinking value outside the list" "$( rigFields $'---\nthinking: maybe\n---\n' | cut -d'|' -f1 )" "1"
 echo "-- 5. the spawn reads them for a board start --"
-rigSpawn="$rigPkg/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
-rigAssert "the spawn reads the run fields of a board start" "$( grep -c 'AgentsToolsBoardItemRunFieldsInto item "\$spawnContext"' "$rigSpawn" )" 1
+rigSpawn="$rigPkg/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include"
+rigAssert "the spawn reads the run fields of a board start" "$( grep -c 'AgentsToolsBoardItemRun item "\$spawnContext"' "$rigSpawn" )" 1
 rigAssert "the model tier reaches the preset choice" "$( grep -c 'AgentsToolsPresetChosen "\$callerName" "\$itemTier"' "$rigSpawn" )" 1
 rigAssert "a plain-agent route is refused there" "$( grep -c 'names route: plain-agent, which no session runs' "$rigSpawn" )" 1
 rigAssert "the console takes the item's effort over the preset's" "$( grep -c 'MDAT_SPAWN_EFFORT' "$rigPkg/sh-lib/manager/AgentsConsoleShellScript.template.sh" )" 2

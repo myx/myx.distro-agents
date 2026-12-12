@@ -338,7 +338,7 @@ AgentsWireErrorCode(){
 	local errRc=0 errType
 	errType="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=error.type -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || errRc=$?
 	if [ "$errRc" = "0" ] ; then
-		type AgentsHarnessArgValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
+		type AgentsHarnessRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 		errType="$errType -- $( AgentsHarnessArgValue "$harnessResponse" error.message )"
 	fi
 	printf '%s' "$errType"

@@ -22,7 +22,7 @@ set -u
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 rigRead="--manager-help-read"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
+rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.exec.include"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -69,7 +69,7 @@ rigAssert "rc 0, no error, and each of its first lines a syntax line of the help
 rigAssert "the bare call is as it was: rc 1, its default syntax, a member's entry point among it" "$rigBareRc $( LC_ALL=C grep -c -F -e 'fn.sh --member-help [--team-member <team-member>]' -e 'fn.sh --agents-config-option' "$rigTmp/bare" )" "1 2"
 rigAssert "in: an --owner-* operation, and every entry point of the bare call but a member's" "$( grep -c -F -e 'fn.sh --owner-workspace-list' "$rigTmp/first" ) $( LC_ALL=C grep -v -F -e 'fn.sh --member-' "$rigTmp/bare" | grep -c -v -x -F -f "$rigTmp/first" )" "1 0"
 rigAssert "out: a member's operation and a librarian's, as the owner said, and an internal one" "$( grep -c -F -e 'fn.sh --member-' -e 'fn.sh [--member-' "$rigTmp/first" ) $( grep -c -F -e 'fn.sh --librarian-' "$rigTmp/first" ) $( grep -c -F -e 'fn.sh --intern-' -e 'fn.sh [--intern-' "$rigTmp/first" )" "0 0 0"
-rigLeftOut="$( sed -n "s/^[[:space:]]*local helpReadOut='\(.*\)'$/\1/p" "$rigHere/manager/AgentsTools.ManagerHelp.include" )"
+rigLeftOut="$( sed -n "s/^[[:space:]]*local helpReadOut='\(.*\)'$/\1/p" "$rigHere/manager/AgentsTools.ManagerHelp.exec.include" )"
 rigAssert "the families it leaves out are named in one line of the read, the internal and the librarian's among them, and none of them shows" "$( printf '%s\n' $rigLeftOut | grep -c -x -e '--intern-' -e '--librarian-' ) $( for rigFamily in $rigLeftOut ; do LC_ALL=C grep -F -e "fn.sh $rigFamily" -e "fn.sh [$rigFamily" "$rigTmp/first" ; done | grep -c '' )" "2 0"
 
 echo "-- 2. the rule in a help that has every kind: a rig origin, its help with an operation of four families more --"
@@ -94,11 +94,11 @@ for rigPkg in "$rigHere"/* ; do
 	rigCopyTree "$rigPkg" "$rigOrigin/myx/myx.distro-agents/sh-lib/${rigPkg##*/}"
 done
 for rigPkg in "$rigHere"/help/* ; do
-	[ "${rigPkg##*/}" != "Help.DistroAgentsTools.include" ] || continue
+	[ "${rigPkg##*/}" != "Help.DistroAgentsTools.exec.include" ] || continue
 	rigCopyTree "$rigPkg" "$rigOrigin/myx/myx.distro-agents/sh-lib/help/${rigPkg##*/}"
 done
 awk '{ print ; } $0 == "\t--help-syntax)" { count = split("owner intern client librarian", rigFamilies, " ") ; for (i = 1; i <= count; i++) printf "echo \"📘 syntax: DistroAgentsTools.fn.sh --%s-rig-probe\" >&2\n", rigFamilies[i] ; }' \
-	"$rigHelpInclude" > "$rigOrigin/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.include"
+	"$rigHelpInclude" > "$rigOrigin/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.exec.include"
 rigPre=( "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" )
 rigRun "$rigRead"
 rigPre=()
@@ -142,7 +142,7 @@ rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout
 rigLine="📘 syntax: DistroAgentsTools.fn.sh $rigRead"
 rigAssert "it has its syntax echo, its syntax line and its entry, once each" "$( grep -c -x -F -- "echo \"$rigLine\" >&2" "$rigHelpInclude" || : ) $( grep -c -x -F -- "$rigLine" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s' "$rigRead" )" "$rigHelpMd" || : )" "1 1 1"
 rigAssert "and so has its form with a command: its syntax echo, its syntax line, and the line that heads the same entry" "$( grep -c -x -F -- "echo \"$rigLine <Name>.fn.sh\" >&2" "$rigHelpInclude" || : ) $( grep -c -x -F -- "$rigLine <Name>.fn.sh" "$rigHelpMd" || : ) $( LC_ALL=C grep -A1 -x -F -- "$( printf '\t\t%s' "$rigRead" )" "$rigHelpMd" | grep -c -x -F -- "$( printf '\t\t%s <Name>.fn.sh' "$rigRead" )" || : )" "1 1 1"
-rigAssert "the family's include has one arm for the help, which sources its include" "$( grep -c -x -e '	--manager-help-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerHelp.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
+rigAssert "the family's include has one arm for the help, which sources its include" "$( grep -c -x -e '	--manager-help-\*)' "$rigHere/manager/AgentsTools.Manager.exec.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerHelp.exec.include"' "$rigHere/manager/AgentsTools.Manager.exec.include" || : )" "1 1"
 
 echo "-- 5. one tooling command's help: what its own --help prints it from, read, and the command never run --"
 ## A rig project with a command whose help stands beside it, as the family's commands have theirs: its help include

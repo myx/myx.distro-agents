@@ -2,7 +2,7 @@
 ## Behavioural check on per-routine review control (F6.5 of the refactorings epic, open-names 38): a routine declares
 ## its review with the one key F6.8 already gives team-data documents, `review-by:`. `review-by: none` disables review:
 ## the dispatch item of its run closes straight to processed, with `review: none` in its Decisions. A routine that sets
-## no `review-by:` keeps today's review: its item goes to review. Today AgentsToolsSpawnProxyCloseDispatch decides it,
+## no `review-by:` keeps today's review: its item goes to review. Today AgentsToolsSpawnProxyClose decides it,
 ## with no routine consulted.
 ## Run through the spawn proxy with a dispatch item made for the run, and a stand-in console that hands back at once.
 ## Held:

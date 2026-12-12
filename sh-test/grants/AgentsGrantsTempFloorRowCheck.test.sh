@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check: the floor rows the grants index carries for the workspace it is built for,
 ## where that workspace lies under `.local/agents/scratch/` or `.local/agents/spawned/`
-## (AgentsTools.Grants.include, its floor loop over `LocalToolsPlacesWorkspaceRoots`).
+## (AgentsTools.Grants.decl.include, its floor loop over `LocalToolsPlacesWorkspaceRoots`).
 ## That root list drops every root holding either segment (LocalTools.Places.include,
 ## `LocalToolsPlacesWorkspaceRoots`), so the one `floor write <ws>/.local/temp/**` row of the workspace the
 ## index is built for is emitted from the given workspace itself, and the source docs, the epic read, the
@@ -28,7 +28,7 @@
 ##
 ## One narrowing: assertion 3 counts the floor rows reading a workspace's own `source/`, never every
 ## row. Each workspace's `.local/agents/permissions.registry` carries
-## `magic-librarian:<ws>:builtin:Read(/<ws>/source/**)` (AgentsTools.Grants.include, the registry
+## `magic-librarian:<ws>:builtin:Read(/<ws>/source/**)` (AgentsTools.Grants.decl.include, the registry
 ## writer), and that row reaches the index as a standing row of every workspace, so counting it would
 ## redden this assertion whatever the split does. A floor row reading `<ws>/source/`, of any glob, is
 ## a source row emitted for the workspace the root list drops, and the assertion holds none.
@@ -51,7 +51,7 @@ rigFn="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigFn" "$rigHere/grants/AgentsTools.Grants.include" ; do
+for rigFile in "$rigFn" "$rigHere/grants/AgentsTools.Grants.decl.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 rigMyxCommon="$( command -v myx.common 2> /dev/null )"
@@ -104,7 +104,7 @@ rigWsMake "$rigWsB" 'magic-team:permissions:workspace:*:allow-read:keeper-w:any/
 
 ## The index is named after the member set root, so under a member set root of the rig's own it
 ## carries that root as its suffix, every other character as `_`
-## (AgentsToolsGrantsIndexWrite, sh-lib/grants/AgentsTools.Grants.include).
+## (AgentsToolsGrantsIndexWrite, sh-lib/grants/AgentsTools.Grants.decl.include).
 rigIndexOf(){ ## workspace -- the grants index the writer gives it under this rig's member set root
 	printf '%s/.local/agents/grants.index.%s' "${1%/}" "${rigSkills//[!A-Za-z0-9._-]/_}"
 }

@@ -1,0 +1,279 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.DocValidate.decl.include -- the functions of the ONE validator of a document (`--intern-doc-validate`,
+## AgentsTools.InternDocValidate.decl.include) that more than the validator's own arm calls. Sourced, never run. Functions only.
+##
+## THE KINDS. `routine` and `document` (the self-check) have their rule sets in AgentsTools.InternDocValidate.decl.include. Every
+## team-data type is a kind, `<store>-item.<type>` (`board-item.task`, `inbox-item.note`, `audit-item.transcript`), and its rule
+## set is its contract: ONE reader (AgentsDocTypeCheck.awk) reads the contract's Keys table and unmarked Rules in
+## magic-team/contracts/<kind>.contract.format.md, and the document with them. A document names its kind in `document-contract`.
+##
+## THE DISPOSITION belongs to the rule and the call site (AgentsToolsDocValidateDisposition): `check` is the validator called,
+## `write` is a writer's gate. A refusing rule's row stands as it is and refuses; a reporting rule's row is a row of a
+## `report-` rule, said and refusing nothing. A rule moves from reporting to refusing only on evidence, once it scores no
+## row against text a reader judges correct (magic-tester's run).
+##
+## THE WRITE GATE (AgentsToolsDocValidateGate) is the one place a writer of an item asks whether the write may go on. It runs the
+## validator twice, on the item as it is and on the item as it would be, and refuses only a refusing fault the write
+## introduced: an untouched line can start failing when a line above it moves, so a fault is its rule and its text, never its
+## line. A reporting fault the write introduced is said and the write goes on. Both are the same row, said the same way.
+## An inbox item asks its frontmatter block on a create. Asked `whole`, the inbox writer's gate asks it and the required keys at every write.
+##
+
+
+## One fault row: the rows a rule set prints are its faults, one line each.
+AgentsToolsDocValidate(){ ## file as shown, line, rule, text
+	printf '%s:%s: %s: %s\n' "$1" "$2" "$3" "$4"
+}
+
+## The contract of a type kind: its path, rc 1 where the kind has none. Looked for in the skillset of the run, then in the package.
+AgentsToolsDocValidateContractFile(){ ## kind
+	local contractBase teamDir contractBases=()
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	case "$1" in
+		''|*[!A-Za-z0-9.-]*|*-item.) return 1 ;;
+		*-item.?*) ;;
+		*) return 1 ;;
+	esac
+	teamDir="$( AgentsToolsTeamRegistryDirectory magic-team )" || :
+	[ -z "$teamDir" ] || contractBases+=( "$teamDir" )
+	contractBases+=( "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team" )
+	for contractBase in ${contractBases[@]+"${contractBases[@]}"} ; do
+		[ ! -f "$contractBase/contracts/$1.contract.format.md" ] || { printf '%s\n' "$contractBase/contracts/$1.contract.format.md" ; return 0 ; }
+	done
+	return 1
+}
+
+## The kinds built, one a line: routine, document, epic, and every type that has a contract. The typed kinds are read once per
+## process, by one glob of the contracts folder into a memo, in place of an ls, a sed and a sort at every validation (call-path
+## audit row 37): the glob is already in name order.
+AgentsToolsDocValidateKinds(){
+	local kindsFile kindsName
+	if [ -z "${agentsDocValidateKindsMemo+set}" ] ; then
+		agentsDocValidateKindsMemo=""
+		for kindsFile in "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/contracts"/*-item.*.contract.format.md ; do
+			[ -f "$kindsFile" ] || continue
+			kindsName="${kindsFile##*/}"
+			agentsDocValidateKindsMemo="$agentsDocValidateKindsMemo${kindsName%.contract.format.md}"$'\n'
+		done
+	fi
+	printf '%s\n' routine document epic
+	printf '%s' "$agentsDocValidateKindsMemo"
+}
+
+## The vault's typed kinds, one a line `<type word> TAB <kind>`: what each vault-item contract says in its Kind line ("store vault, type word `X`"),
+## the skillset of the run first, then the package; a kind is listed once, by the first contract that names it.
+## Read once per process, by the shell alone, into a memo: one Kind line a contract, in place of a cat of every vault contract
+## piped through sed and awk at each call (call-path audit, the sibling of row 37).
+AgentsToolsDocValidateVaultTypes(){
+	local typesBase typesFile typesLine typesKind typesWord typesSeen=" " teamDir typesBases=()
+	if [ -z "${agentsDocValidateVaultTypesMemo+set}" ] ; then
+		agentsDocValidateVaultTypesMemo=""
+		type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+		teamDir="$( AgentsToolsTeamRegistryDirectory magic-team )" || :
+		[ -z "$teamDir" ] || typesBases+=( "$teamDir" )
+		typesBases+=( "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team" )
+		for typesBase in ${typesBases[@]+"${typesBases[@]}"} ; do
+			for typesFile in "$typesBase"/contracts/vault-item.*.contract.format.md ; do
+				[ -f "$typesFile" ] || continue
+				while IFS= read -r typesLine ; do
+					case "$typesLine" in
+						'- Kind `vault-item.'*'`: store vault, type word `'*'`'*)
+							typesKind="${typesLine#- Kind \`}" ; typesKind="${typesKind%%\`*}"
+							typesWord="${typesLine#*type word \`}" ; typesWord="${typesWord%%\`*}"
+							case "$typesKind$typesWord" in *[!a-z.-]*) break ;; esac
+							case "$typesSeen" in
+								*" $typesKind "*) ;;
+								*) typesSeen="$typesSeen$typesKind " ; agentsDocValidateVaultTypesMemo="$agentsDocValidateVaultTypesMemo$typesWord"$'\t'"$typesKind"$'\n' ;;
+							esac
+							break
+						;;
+					esac
+				done < "$typesFile"
+			done
+		done
+	fi
+	printf '%s' "$agentsDocValidateVaultTypesMemo"
+}
+
+## The type word an item file name carries, rc 1 where no contract names one at its start: the vault's type words are not
+## all one word (`epic-blueprint`), so the leading token (`AgentsToolsItemNameType`) is not the type word.
+AgentsToolsDocValidateVaultItemWord(){ ## item file name
+	local itemWord
+	itemWord="$( AgentsToolsDocValidateVaultTypes | LC_ALL=C awk -F'\t' -v itemName="$1" 'index( itemName, $1 "-" ) == 1 && length( $1 ) > length( best ) { best = $1 ; } END { print best ; }' )"
+	[ -n "$itemWord" ] || return 1
+	printf '%s\n' "$itemWord"
+}
+
+## Whether an item file name that carries a vault contract's type word is a valid name of it: `<type word>-<date>-<matter>.<ext>`,
+## `<date>` YYYYMMDD'T'HHmm'Z', or YYYYMMDD'T'HHmmSS'Z' (magic-team.armed.md, the tooling Rule: a date inside any name). rc 0 for
+## a valid one and for a name that carries no type word; rc 1, the reason printed, for an invalid one, which no read and no write reaches.
+AgentsToolsDocValidateVaultItemName(){ ## item file name
+	local nameWord="" nameRest=""
+	nameWord="$( AgentsToolsDocValidateVaultItemWord "$1" )" || return 0
+	nameRest="${1#"$nameWord"-}"
+	if [[ "$nameRest" =~ ^[0-9]{8}T[0-9]{4}([0-9]{2})?Z-[^.]+\.[^.]+$ ]] ; then return 0 ; fi
+	printf '%s is no valid %s name: it must be %s-<date>-<matter>, <date> YYYYMMDD'"'"'T'"'"'HHmm'"'"'Z'"'"' (UTC), the date inside any name\n' "$1" "$nameWord" "$nameWord"
+	return 1
+}
+
+## The kind of a vault type word, rc 1 where no vault contract names it.
+AgentsToolsDocValidateVaultKind(){ ## type word
+	AgentsToolsDocValidateVaultTypes | awk -F'\t' -v typeWord="$1" '$1 == typeWord { print $2 ; found = 1 ; exit ; } END { exit ( found ? 0 : 1 ) ; }'
+}
+
+## Whether the row of a rule refuses or reports at a site: `check` (the validator called) or `write` (a writer's gate). The
+## ONE table. A key the contract does not name is said, since writers of the team (the advance routine's
+## `advance-reassess-note-<stamp>`) keep keys of their own; two keys that appear together are said, since the writer of
+## `--recheck-in` writes `recheck-date` alone and 33 stored items stand so; a body that opens a frontmatter block it never
+## closes is written as it was outside an inbox, since a create that wrote before must not start refusing (its keys cannot be read); the
+## body, the file name, a contract rule this reader does not know, a name off the naming Rule and a type in the wrong
+## store are said. Everything else is the contract, and refuses.
+AgentsToolsDocValidateDisposition(){ ## rule, site
+	case "$1:$2" in
+		contract-unknown-key:check|contract-unknown-key:write|contract-pair:check|contract-pair:write) printf 'report' ;;
+		contract-frontmatter:check|contract-frontmatter:write) printf 'report' ;;
+		contract-body:check|contract-body:write|contract-filename:check|contract-filename:write) printf 'report' ;;
+		contract-rule-unread:check|contract-rule-unread:write|contract-name:check|contract-name:write|contract-store:check|contract-store:write) printf 'report' ;;
+		## Every other rule refuses, at both sites; so does a site this table does not know.
+		*) printf 'refuse' ;;
+	esac
+}
+
+## The file names of the routines of the skillset (the root of the run, and the package's own), space-separated: what the value form `routine` is checked against.
+AgentsToolsDocValidateRoutineNames(){
+	local routineFile routineNames="" routineMember routineDir
+	type AgentsToolsTeamRegistry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.decl.include"
+	while IFS=$'\t' read -r routineMember routineDir ; do
+		[ -n "$routineDir" ] || continue
+		for routineFile in "$routineDir"/*.routine.md ; do
+			[ -f "$routineFile" ] || continue
+			routineNames="$routineNames ${routineFile##*/}"
+		done
+	done <<< "$( AgentsToolsTeamRegistryDirectoryText )"
+	for routineFile in "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team"/*/*.routine.md ; do
+		[ -f "$routineFile" ] || continue
+		routineNames="$routineNames ${routineFile##*/}"
+	done
+	printf '%s' "${routineNames# }"
+}
+
+## The faults of a document against the contract of its kind, one a line, `<line> TAB <rule> TAB <text> TAB <the value it is about>`;
+## the document is on stdin. A fault is its rule and its text: the value is apart, so a value changed stays the one fault.
+AgentsToolsDocValidateTypeRows(){ ## contract file, the document's file name (empty for none)
+	local rowsRoutines=""
+	## A contract that has a key of the value form `routine` (board items' `handler-routine`) is read with the names of the routines there are.
+	grep -q -F '| `routine`' "$1" 2> /dev/null && rowsRoutines="$( AgentsToolsDocValidateRoutineNames )"
+	DOC_ROUTINES="$rowsRoutines" DOC_NAME="${2:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsDocTypeCheck.awk" "$1" - | sed -n $'s/^ROW\t//p'
+}
+
+## The rule set of a type kind, as the validator prints it: a row for each fault, the rule of a reporting row `report-` first.
+AgentsToolsDocValidateType(){ ## file, file as shown, kind, site (check|write)
+	local typeContract typeLine typeRule typeText typeDetail typeShown typeName=""
+	typeContract="$( AgentsToolsDocValidateContractFile "$3" )" || return 1
+	[ "$2" = "<stdin>" ] || typeName="$( basename -- "$2" )"
+	AgentsToolsDocValidateTypeRows "$typeContract" "$typeName" < "$1" | LC_ALL=C sort -t $'\t' -k1,1n -k2,2 -k3,3 -k4,4 -u | while IFS=$'\t' read -r typeLine typeRule typeText typeDetail ; do
+		typeShown="$typeRule"
+		[ "$( AgentsToolsDocValidateDisposition "$typeRule" "$4" )" = "refuse" ] || typeShown="report-$typeRule"
+		AgentsToolsDocValidate "$2" "$typeLine" "$typeShown" "$typeText${typeDetail:+: $typeDetail}"
+	done
+	return 0
+}
+
+## THE WRITE GATE. The document as it will be written is on stdin. Returns 1, having said why, where the write introduces a
+## fault whose rule refuses at the `write` site; returns 0 otherwise, having said each reporting fault it introduces.
+##   op       the operation as it names itself in its lines (board-upsert-move-edit)
+##   label    what a line says it is about (`--create`, `new item`, or the item's name)
+##   store    board, inbox or vault
+##   name     the item's file name
+##   before   the file the item is now, or empty where there is none
+##   mode     create (the rules of a new item are asked too: the naming Rule, and the type for the store) or change
+##   rules    whole (an inbox item's frontmatter and required keys are asked at every write, never excused as there before), or empty
+AgentsToolsDocValidateGate(){ ## op, label, store, name, before, mode, rules
+	local gateOp="$1" gateLabel="$2" gateStore="$3" gateName="$4" gateBefore="${5:-}" gateMode="${6:-change}" gateRules="${7:-}"
+	local gateAfter gateKind gateContract gateAfterRows gateBeforeIds gateNew gateRule gateText gateDetail gateShown gateRefused=0 gateFault gateBreaches=""
+	gateAfter="$( cat )"
+	type AgentsToolsItemNameShape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.decl.include"
+	gateKind="$gateStore-item.$( AgentsToolsItemNameType "$gateName" )"
+	## A vault type word is not its contract's name (`investigation` is `vault-item.investigation-report`): the contracts say which is which.
+	[ "$gateStore" != vault ] || gateKind="$( AgentsToolsDocValidateVaultKind "$( AgentsToolsDocValidateVaultItemWord "$gateName" )" )" || :
+	## AN AUDIT SESSION LOG IS NAMED BY ITS SESSION, NOT BY THE CONTRACT: `session-<ts>-<member>-<sid8>.log`
+	## and its `-part<N>` rolls are checked against `audit-item.transcript`, and the two rules the log cannot carry -- the type
+	## word, which is `session` here, and the frontmatter block, which a roll has none of -- are not asked of it. Every other
+	## rule of the contract still is.
+	local gateLogSkip=""
+	case "$gateStore" in
+		audit)
+			case "$gateName" in
+				session-*.log) gateKind="audit-item.transcript" ; gateLogSkip="contract-type contract-frontmatter" ;;
+			esac
+		;;
+	esac
+	gateContract="$( AgentsToolsDocValidateContractFile "$gateKind" )" || :
+	## The faults of the item as it would be: `<rule> TAB <text> TAB <value>`.
+	gateAfterRows=""
+	if [ "$gateMode" = "create" ] ; then
+		gateFault="$( AgentsToolsItemNameShape "$gateName" )"
+		[ -z "$gateFault" ] || gateAfterRows="contract-name"$'\t'"$gateFault"$'\t'$'\n'
+		if [ "$gateStore" = "inbox" ] ; then
+			case "$( AgentsToolsItemNameType "$gateName" )" in
+				note|inquiry|reflection) ;;
+				*) gateAfterRows="${gateAfterRows}contract-store"$'\t'"$gateName is not an inbox type (note-*, inquiry-*, reflection-*) -- a board type filed in an inbox is misfiled; written anyway"$'\t'$'\n' ;;
+			esac
+		fi
+	fi
+	[ -z "$gateContract" ] || gateAfterRows="$gateAfterRows$( printf '%s\n' "$gateAfter" | AgentsToolsDocValidateTypeRows "$gateContract" "$gateName" | LC_ALL=C cut -f 2- )"
+	if [ -n "$gateLogSkip" ] && [ -n "$gateAfterRows" ] ; then
+		gateAfterRows="$( printf '%s' "$gateAfterRows" | awk -v skip="$gateLogSkip" 'BEGIN { n = split( skip, s, " " ) ; for ( i = 1 ; i <= n ; i++ ) drop[s[i]]++ ; } !( $1 in drop )' )"
+	fi
+	## The faults the item has now, by rule and text.
+	gateBeforeIds=""
+	if [ -n "$gateContract" ] && [ -n "$gateBefore" ] && [ -f "$gateBefore" ] ; then
+		gateBeforeIds="$( AgentsToolsDocValidateTypeRows "$gateContract" "$gateName" < "$gateBefore" | LC_ALL=C cut -f 2-3 )"
+	fi
+	## AN INBOX ITEM ASKED WHOLE IS WHOLE AT EVERY WRITE: its frontmatter block and the keys its contract requires are asked of the item
+	## as it would be, never excused as faults it already had. A type with no contract is asked its block alone, on a create or asked whole.
+	if [ "$gateStore" = inbox ] ; then
+		[ "$gateRules" != whole ] || gateBeforeIds="$( printf '%s\n' "$gateBeforeIds" | LC_ALL=C grep -v -E $'^contract-(frontmatter|key)\t' || : )"
+		[ -n "$gateContract" ] || { [ "$gateRules" != whole ] && [ "$gateMode" != create ] ; } \
+			|| printf '%s\n' "$gateAfter" | awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { closedFm = 1 ; exit ; } END { exit !closedFm ; }' \
+			|| gateAfterRows="${gateAfterRows}contract-frontmatter"$'\t'"the document has no complete frontmatter block"$'\t'$'\n'
+	fi
+	## The faults the write introduces: those after it that the item did not already have, a repeated fault counted as often as it is.
+	gateNew="$( printf '%s\n' "$gateAfterRows" | sed '/^$/d' | OLD="$gateBeforeIds" awk -F'\t' '
+		BEGIN { oldN = split( ENVIRON["OLD"], oldRows, "\n" ) ; for ( oldIdx = 1 ; oldIdx <= oldN ; oldIdx++ ) have[oldRows[oldIdx]]++ ; }
+		{ id = $1 "\t" $2 ; if ( have[id] > 0 ) { have[id]-- ; next ; } print ; }
+	' )"
+	[ -n "$gateNew" ] || return 0
+	while IFS=$'\t' read -r gateRule gateText gateDetail ; do
+		[ -n "$gateRule" ] || continue
+		## The two rules of a new item say their whole sentence, which opens with the name; a rule of the contract says the item, the rule and the fault.
+		case "$gateRule" in
+			contract-name|contract-store) gateShown="$gateText" ;;
+			*) gateShown="$gateName: $gateRule: $gateText${gateDetail:+: $gateDetail}" ;;
+		esac
+		## A CHANGE THAT DROPS THE FRONTMATTER REFUSES: the item had a complete block (the fault is new to it), and a write without it would
+		## take its creation facts -- from, date, owner, the contract -- which no later update stamps again, so its author could not
+		## write it back. A create keeps the table's report: a body whose block never closes is written as it was, outside an inbox.
+		if [ "$gateRule" = contract-frontmatter ] && { [ "$gateMode" = change ] || [ "$gateStore" = inbox ] ; } ; then
+			if [ "$gateStore" = inbox ] ; then gateShown="$gateShown -- an inbox item is never written without one, since its type, from, owner and contract stand there" ; else gateShown="$gateShown -- the item has one now, and this write would drop it with its creation facts" ; fi
+			echo "$MDSC_CMD: $gateOp: ⛔ ERROR: $gateLabel: $gateShown. NEXT: send the whole item with its frontmatter, or change the body alone with --edit-patch-from-stdin" >&2
+			gateRefused=$(( gateRefused + 1 ))
+			gateBreaches="${gateBreaches:+$gateBreaches | }$gateRule: $gateText -- NEXT: send the whole item with its frontmatter, or change the body alone with --edit-patch-from-stdin"
+		elif [ "$( AgentsToolsDocValidateDisposition "$gateRule" write )" = "refuse" ] ; then
+			echo "$MDSC_CMD: $gateOp: ⛔ ERROR: $gateLabel: $gateShown" >&2
+			gateRefused=$(( gateRefused + 1 ))
+			gateBreaches="${gateBreaches:+$gateBreaches | }$gateRule: $gateText${gateDetail:+: $gateDetail}"
+		else
+			echo "$MDSC_CMD: $gateOp: ⚠️ WARNING: $gateLabel: $gateShown" >&2
+		fi
+	done <<< "$gateNew"
+	if [ "$gateRefused" -gt 0 ] ; then
+		## The closing line names each breach, so a caller that keeps only the last line still has the cause and the NEXT.
+		echo "$MDSC_CMD: $gateOp: ⛔ ERROR: $gateName breaks the $gateKind contract in $gateRefused place(s) the write introduces -- nothing was written: $gateBreaches" >&2
+		return 1
+	fi
+	return 0
+}

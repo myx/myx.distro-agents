@@ -187,7 +187,7 @@ rigOp rig-session-1 low
 rigAssert "a member's session is refused, as the console's other operations refuse it"  "$rigRc $( cat "$rigWs/.local/agents/sessions/rig-session-1/effort" )" "1 high"
 rigAs=""
 rigAssert "the help carries it, and says the per-message trial is not built"  "$( grep -c -e '--manager-session-effort <session-id> <unset|none|low|normal|high>' -e 'needs a measured trial against the real API' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" )" 3
-rigAssert "and so does the syntax list of the help"                           "$( grep -c -e '--manager-session-effort <session-id> <unset|none|low|normal|high>' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" )" 1
+rigAssert "and so does the syntax list of the help"                           "$( grep -c -e '--manager-session-effort <session-id> <unset|none|low|normal|high>' "$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include" )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ EFFORT WHILE RUNNING CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

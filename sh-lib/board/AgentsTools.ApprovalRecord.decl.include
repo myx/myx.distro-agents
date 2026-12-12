@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ApprovalRecord.decl.include -- the repeat guard of the approval into board-pending. An item approved before, started since, and
+## with the same record is not approved again. The approval writes the item's `approved-record:` header, and the next approval reads it.
+## Sourced by AgentsTools.InternOpBoardUpsertMoveEdit.exec.include for the context --grooming-to-pending, which reads and writes the record with this one function.
+##
+
+## The record of an item on stdin, as one word: the checksum and size of its `condition:` header and of everything after its front matter.
+## Every other header is a stamp of the board, so an approval and a start leave the word as it was.
+AgentsToolsApprovalRecord(){
+	local measure=""
+	measure="$( awk '
+		NR == 1 && $0 == "---" { inFront = 1 ; next ; }
+		inFront && $0 == "---" { inFront = 0 ; next ; }
+		inFront { if ( index( $0, "condition: " ) == 1 ) print ; next ; }
+		{ print ; }
+	' | LC_ALL=C cksum )"
+	printf '%s' "${measure// /-}"
+}

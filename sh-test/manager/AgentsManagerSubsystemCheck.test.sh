@@ -40,7 +40,7 @@ for rigOne in .local system deploy remote agents ; do
 	: > "$rigWs/.local/myx/myx.distro-$rigOne/sh-scripts/marker"
 done
 printf 'MDLT_CONSOLE_ORIGIN=.local\n' > "$rigWs/.local/MDLT.settings.env"
-for rigOne in Local Deploy Remote Agents ; do printf '#!/bin/sh\n' > "$rigWs/Distro${rigOne}Console.sh" ; done
+for rigOne in Local Deploy Remote AgentsContext ; do printf '#!/bin/sh\n' > "$rigWs/Distro${rigOne}Console.sh" ; done
 printf 'rig note\n' > "$rigWs/NOTES.txt"
 ## The stand-in for the local tools: it writes its call down and prints one line; its exit status is the rig's to say
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/local.calls"\necho "rig-local-tools says: $*"\nexit "${RIG_LOCAL_RC:-0}"\n' "$rigTmp" > "$rigTmp/local-tools-stub.sh"
@@ -131,7 +131,7 @@ rigPre=()
 rigAssert "a member's session is refused both, magic-coordinator's too" "${rigBad:- all refused}" " all refused"
 rigBad=""
 for rigOne in "--manager-subsystem-list" "--manager-subsystem-run (install|uninstall|update) <subsystem>" ; do
-	grep -q -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.include" || rigBad="$rigBad [include $rigOne]"
+	grep -q -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include" || rigBad="$rigBad [include $rigOne]"
 	grep -q -x -F -- "		$rigOne" "$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md" || rigBad="$rigBad [help.md $rigOne]"
 done
 grep -q -E -- '^[[:space:]]+--uninstall-distro-(remote|deploy|source|agents)' "$rigLocal/sh-lib/help/Help.DistroLocalTools.help.md" || rigBad="$rigBad [local help.md]"

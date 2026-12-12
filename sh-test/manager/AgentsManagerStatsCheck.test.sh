@@ -82,7 +82,7 @@ rigRun "$rigTools" "$rigTmp/n" --manager-stats-tokens --by nothing
 rigAssert "and the error line says what was wrong" "$( grep -c -F -- '--by is day, weekday, hour, member, routine, preset, credential or session' "$rigTmp/n.err" || : )" "1"
 
 echo "-- the help pair --"
-rigHelpInclude="$rigPackage/sh-lib/help/Help.DistroAgentsTools.include"
+rigHelpInclude="$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include"
 rigHelpMd="$rigPackage/sh-lib/help/Help.DistroAgentsTools.help.md"
 for rigOp in --manager-stats-tokens --manager-stats-routines ; do
 	rigAssert "$rigOp has its syntax echo once, its syntax line once, and its entry once" "$( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -E "^		$rigOp( |\$)" "$rigHelpMd" || : )" "1 1 1"

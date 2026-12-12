@@ -107,7 +107,7 @@ chmod +x "$rigTmp/bin/curl"
 
 ## THE SUBJECT HAS TO BE THERE. A check whose include is absent would report rows about nothing: the empty store, the
 ## pointer that was never written and the read that never happened all look alike from here.
-rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngest.include"
+rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngest.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the comms ingest is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
 rigPassCount=0
@@ -129,7 +129,7 @@ rigIngest(){ ## the output files of the pass -- the ingest's rc
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_DATA_ROOT=$rigScn/data" "RIG_SCN=$rigScn" "MDAT_SPAWN_AGENT=keeper-rig" "MDAT_COMMS_EVENT_ID_IDLE_SECONDS=3" \
-		bash -c '. "$1" ; AgentsCommsIngestSlack keeper-rig CRIG00001' _ "$rigInclude" ) > "$rigScn/ingest.out" 2> "$rigScn/ingest.err"
+		bash -c '. "$1" ; AgentsToolsCommsIngestCommsIngestSlack keeper-rig CRIG00001' _ "$rigInclude" ) > "$rigScn/ingest.out" 2> "$rigScn/ingest.err"
 }
 rigEvents(){ cat "$1"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.txt 2> /dev/null ; }
 rigEventCount(){ rigEvents "$rigCacheDir" | awk 'NF' | awk 'END { print NR ; }' ; }
@@ -181,11 +181,11 @@ rigAssert "and no id of the two passes repeats" "$( rigEvents "$rigCacheDir" | L
 echo "-- 3d. the Slack floor steps back by one read's bound, so a straddling message is re-read --"
 rigFloorId="20261104T120000500Z-00000000A"
 rigFloorPlain="$( ( cd "$rigWs" && env -i MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" HOME="$rigTmp/home" \
-	PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash -c '. "$1" ; AgentsCommsIngestSlackTs "$2"' _ "$rigInclude" "$rigFloorId" ) 2> /dev/null )"
+	PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash -c '. "$1" ; AgentsToolsCommsIngestCommsIngestSlackTs "$2"' _ "$rigInclude" "$rigFloorId" ) 2> /dev/null )"
 rigFloorStepped="$( ( cd "$rigWs" && env -i MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" HOME="$rigTmp/home" \
-	MDAT_SLACK_READ_BOUND_SECONDS=120 PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash -c '. "$1" ; AgentsCommsIngestSlackTs "$2"' _ "$rigInclude" "$rigFloorId" ) 2> /dev/null )"
+	MDAT_SLACK_READ_BOUND_SECONDS=120 PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash -c '. "$1" ; AgentsToolsCommsIngestCommsIngestSlackTs "$2"' _ "$rigInclude" "$rigFloorId" ) 2> /dev/null )"
 rigFloorZero="$( ( cd "$rigWs" && env -i MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" HOME="$rigTmp/home" \
-	MDAT_SLACK_READ_BOUND_SECONDS=0 PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash -c '. "$1" ; AgentsCommsIngestSlackTs "$2"' _ "$rigInclude" "$rigFloorId" ) 2> /dev/null )"
+	MDAT_SLACK_READ_BOUND_SECONDS=0 PATH="/usr/bin:/bin:/usr/sbin:/sbin" bash -c '. "$1" ; AgentsToolsCommsIngestCommsIngestSlackTs "$2"' _ "$rigInclude" "$rigFloorId" ) 2> /dev/null )"
 rigAssert "the control: with the bound at nought the floor is the id's own second" "$( printf '%s' "$rigFloorZero" | LC_ALL=C cut -d. -f1 )" 1793793600
 rigAssert "with the bound at 120 the floor is 120 seconds earlier, so the window is re-read" "$( printf '%s' "$rigFloorStepped" | LC_ALL=C cut -d. -f1 )" 1793793480
 rigAssert "and unset, the floor takes the read's own default of 120" "$( printf '%s' "$rigFloorPlain" | LC_ALL=C cut -d. -f1 )" 1793793480

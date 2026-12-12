@@ -1,0 +1,673 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsHarnessWait.decl.include: dismissal records, seats, the Wait tool and the CheckList it names on every return. Sourced by AgentsUniversalHarness.sh, definitions only.
+
+## The mark's file. rc 1, nothing printed, for a session that keeps none.
+AgentsHarnessWait(){
+	local dismissedMarkerFile=""
+	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] && AgentsHarnessSpawn "$MDAT_SPAWN_SESSION_ID" || return 1
+	case "$MDAT_SPAWN_SESSION_ID" in .|..) return 1 ;; esac
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	AgentsToolsSessionStorePaths dismissedMarkerFile "$MDAT_SPAWN_SESSION_ID" dismissed || return 1
+	printf '%s' "$dismissedMarkerFile"
+}
+
+## Keeps the dismissal once, and marks a handback given before it (MAGIC.md).
+AgentsHarnessDismissedKeep(){ ## who dismissed it (the WAIT-DISMISSED-BY value)
+	local keepFile keepTemp keepList=""
+	keepFile="$( AgentsHarnessWait )" || return 0
+	[ ! -f "$keepFile" ] || return 0
+	keepTemp="$( mkdir -p "${keepFile%/*}" && mktemp "$keepFile.tmp.XXXXXX" )" || return 0
+	{ printf '%s\n' "${1:-unknown}" > "$keepTemp" && chmod 644 "$keepTemp" && mv -f "$keepTemp" "$keepFile" ; } 2> /dev/null || rm -f -- "$keepTemp"
+	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include" || return 1
+	AgentsSessionChecklistFileInto keepList "${MDAT_SPAWN_SESSION_ID:-}" "$harnessAgent" || keepList=""
+	[ -z "$keepList" ] || [ ! -f "${keepList%/*}/handback.given" ] || : > "$keepFile.handback" 2> /dev/null || :
+	return 0
+}
+
+## The park mark: this run handed back with nothing pending and waits for a verdict.
+AgentsHarnessParkedFile(){
+	local parkedMarkerFile=""
+	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+	[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "${MMDAPP:-}" ] && AgentsHarnessSpawn "$MDAT_SPAWN_SESSION_ID" || return 1
+	case "$MDAT_SPAWN_SESSION_ID" in .|..) return 1 ;; esac
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	AgentsToolsSessionStorePaths parkedMarkerFile "$MDAT_SPAWN_SESSION_ID" parked || return 1
+	printf '%s' "$parkedMarkerFile"
+}
+
+## Whether this run is parked: rc 0 where the mark stands, rc 1 where it does not.
+AgentsHarnessParked(){
+	local parkedPath
+	parkedPath="$( AgentsHarnessParkedFile )" || return 1
+	[ -f "$parkedPath" ]
+}
+
+## The run's activity word, with its round and time; the session store keeps it.
+AgentsHarnessActivityWrite(){ ## the word: `thinking`, or `tool <name>`
+	type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+	AgentsToolsSessionStoreWriteActivityWrite "${MDAT_SPAWN_SESSION_ID:-}" "${harnessRound:-0} $( date +%s 2> /dev/null ) $1"
+}
+
+## Who dismissed this session, printed. rc 1 for a session that was not dismissed.
+AgentsHarnessDismissedBy(){
+	local byFile byLine=""
+	byFile="$( AgentsHarnessWait )" || return 1
+	[ -f "$byFile" ] || return 1
+	IFS= read -r byLine < "$byFile" || :
+	printf '%s' "${byLine:-unknown}"
+}
+
+## Why a refused run ended, kept beside the record for the closer's `end-reason`.
+AgentsHarnessRefusalKeep(){ ## the reason, one line
+	local keepRoot="${MDAT_SPAWN_SANDBOX_ROOT:-}" keepSession="${MDAT_SPAWN_SESSION_ID:-}" keepReason keepFile keepTemp
+	[ -n "$keepRoot" ] && [ -n "$keepSession" ] && [ -n "${1:-}" ] || return 0
+	keepFile="$keepRoot/$keepSession.refused"
+	keepReason="${1//[$'\n\t']/ }"
+	keepTemp="$( mktemp "$keepFile.tmp.XXXXXX" 2> /dev/null )" || return 0
+	{ printf '%s\n' "$keepReason" > "$keepTemp" 2>/dev/null && chmod 644 "$keepTemp" && mv -f "$keepTemp" "$keepFile" ; } 2>/dev/null || rm -f -- "$keepTemp"
+	## Every refusal is also logged, one line each, for the record's `refused:` count.
+	printf '%s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" >> "$keepRoot/$keepSession.refused-log" 2> /dev/null || :
+	## A money refusal marks the rig's schedule, which holds every start while the mark is fresh (MAGIC.md).
+	case "$keepReason" in
+		*[Ii]nsufficient\ [Bb]alance*|*insufficient_quota*|*[Bb]illing*|*[Qq]uota\ exceeded*)
+			if [ -n "${MMDAPP:-}" ] && mkdir -p "$MMDAPP/.local/agents/schedule" 2> /dev/null ; then
+				keepTemp="$( mktemp "$MMDAPP/.local/agents/schedule/provider-refused.tmp.XXXXXX" 2> /dev/null )" || return 0
+				{ printf '%s\n' "$keepReason" > "$keepTemp" 2>/dev/null && chmod 644 "$keepTemp" && mv -f "$keepTemp" "$MMDAPP/.local/agents/schedule/provider-refused" ; } 2>/dev/null || rm -f -- "$keepTemp"
+			fi
+		;;
+	esac
+	return 0
+}
+
+## A run that reached a model round clears the rig's provider mark: the provider answers again, and the starts may go on.
+AgentsHarnessRefusalClear(){
+	[ -n "${MMDAPP:-}" ] || return 0
+	[ -f "$MMDAPP/.local/agents/schedule/provider-refused" ] || return 0
+	rm -f "$MMDAPP/.local/agents/schedule/provider-refused" 2> /dev/null || :
+	return 0
+}
+
+## One line per summarise-and-restart, for the record's `restarts:` header.
+AgentsHarnessRestartKeep(){ ## restart number, the threshold it restarted at
+	local keepRoot="${MDAT_SPAWN_SANDBOX_ROOT:-}" keepSession="${MDAT_SPAWN_SESSION_ID:-}" keepFile
+	[ -n "$keepRoot" ] && [ -n "$keepSession" ] || return 0
+	case "$keepSession" in ''|.|..|*/*) return 0 ;; esac
+	keepFile="$keepRoot/$keepSession.restarts"
+	printf '%s %s %s\n' "${1:-0}" "${2:-0}" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" >> "$keepFile" 2> /dev/null || :
+	return 0
+}
+
+## The last line of a dismissed session's result; asked into a variable, so it costs no process.
+AgentsHarnessDismissedNext(){
+	local nextMark=""
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	AgentsToolsSessionStorePaths nextMark "${MDAT_SPAWN_SESSION_ID:-}" dismissed || nextMark=""
+	if [ -n "$nextMark" ] && [ -f "$nextMark.handback" ] ; then
+		printf 'NEXT: you are dismissed and your handback is given -- end your run now, and call nothing more\n'
+	else
+		printf 'NEXT: you are dismissed -- give your handback if you have not, then end your run\n'
+	fi
+}
+
+AgentsHarnessDismissedAfter(){ ## tool name
+	local afterFile afterDelay afterSession afterGrace="${MDAT_DISMISSED_END_GRACE:-60}"
+	case "$1" in SubagentHandback|Wait|SendMessage) ;; *) return 0 ;; esac
+	afterFile="$( AgentsHarnessWait )" && [ -f "$afterFile.handback" ] || return 0
+	if [ -z "$harnessToolOnly" ] ; then
+		harnessDismissedEnd=1
+		return 0
+	fi
+	case "$afterGrace" in ''|*[!0-9]*) afterGrace=60 ;; esac
+	afterDelay=2 ; [ "$1" != "SubagentHandback" ] || afterDelay="$afterGrace"
+	afterSession="$MDAT_SPAWN_SESSION_ID"
+	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
+	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+	(
+		trap '' HUP INT
+		afterFd=3 ; while [ "$afterFd" -lt 64 ] ; do eval "exec $afterFd>&-" ; afterFd=$(( afterFd + 1 )) ; done
+		sleep "$afterDelay"
+		afterWord="$( AgentsHarnessSessionWordPids "$afterSession" )"
+		afterPids=""
+		for afterPid in $afterWord ; do
+			[ "$( ps -p "$afterPid" -ww -o args= 2> /dev/null | AgentsToolsRunProcesses )" != "$afterSession" ] || afterPids="$afterPids $afterPid"
+		done
+		[ -n "$afterPids" ] || [ -n "$afterWord" ] || afterPids="$( AgentsHarnessSessionPids "$afterSession" )"
+		[ -n "$afterPids" ] || exit 0
+		type AgentsToolsSessionStoreWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.decl.include"
+		AgentsToolsSessionStoreWriteLogAppend "$afterSession" "# $( date -u +%Y-%m-%dT%H:%M:%SZ ): the tooling ends this run: it was dismissed, its handback is given, and it did not end by itself"
+		for afterPid in $afterPids ; do
+			kill -TERM "$afterPid" 2> /dev/null
+		done
+		exit 0
+	) > /dev/null 2>&1 < /dev/null &
+	return 0
+}
+
+## This run's seat: rc 0 held or none; rc 1 with the holder's spawn id where another live run of its member holds it.
+AgentsHarnessSeatTake(){
+	local seatRecord="" seatSession="" seatHolder="" seatRc=0
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunRecordInto seatRecord "${MDAT_SPAWN_SESSION_ID:-}" || return 0
+	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	seatSession="$( AgentsToolsFrontmatterKey "$seatRecord" session-id )"
+	[ -n "$seatSession" ] || return 0
+	seatHolder="$( AgentsToolsSessionSeatTake "$seatSession" "$harnessAgent" "$seatRecord" )" || seatRc=$?
+	[ "$seatRc" = "1" ] && [ -n "$seatHolder" ] || return 0
+	printf '%s' "$seatHolder"
+	return 1
+}
+
+## Whether a dismissal waits for others of the session: rc 0, with them on one line.
+AgentsHarnessDismissWaits(){
+	local waitsRecord="" waitsOthers=""
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunRecordInto waitsRecord "${MDAT_SPAWN_SESSION_ID:-}" || return 1
+	type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include" || return 1
+	waitsOthers="$( AgentsToolsSessionDismissHeld "$waitsRecord" )" || return 1
+	printf '%s' "${waitsOthers//$'\n'/ }"
+}
+
+## Refuses a run whose member's seat is held by a live run of its session, and ends it.
+AgentsHarnessSeatRefuse(){ ## what was refused (read, sent), the holder's spawn id
+	local refuseSession="" refuseMark=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunHeadersInto "${MDAT_SPAWN_SESSION_ID:-}" refuseSession=session-id || :
+	printf 'ERROR: not %s: run %s holds the seat of %s in session %s, and a member is active once in a session. This run is refused and ends. Send what it should do there with SendMessage to %s:%s.\n' \
+		"$1" "$2" "$harnessAgent" "$refuseSession" "$refuseSession" "$harnessAgent"
+	AgentsHarnessDismissedKeep "tooling (the seat of $harnessAgent in its session is held by run $2, so this run is refused)"
+	refuseMark="$( AgentsHarnessWait )" && : > "$refuseMark.handback" 2> /dev/null || :
+	printf 'NEXT: end your run now, and call nothing more\n'
+	return 0
+}
+
+## The Wait's one line about the caller's CheckList: counts only, never the items. It carries where the run stands too, read from the run's own record: the routine in force and the frame a return reaches.
+AgentsHarnessWaitCheckListLine(){
+	local lineCounts="" lineRc=0 lineOpen=0 lineActive=0
+	local standPath="" standRow="" standTop="" standBelow="" standOpen=0 standSession="" standSpawn="${MDAT_SPAWN_SESSION_ID:-}"
+	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
+	lineCounts="$( AgentsHarnessCheckListCounts )" || lineRc=$?
+	## WHERE THE RUN STANDS: the run's own record, read with builtins alone, since a Wait round starts no process for this line. Its session is the one its place names, else the spawn's own id.
+	standSession="$harnessCheckListSession"
+	[ -n "$standSession" ] || standSession="$standSpawn"
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	AgentsToolsSessionStoreSessionRunOwnRecordInto standPath "$standSession" || standPath=""
+	if [ -n "$standPath" ] && [ -f "$standPath" ] ; then		while IFS= read -r standRow || [ -n "$standRow" ] ; do
+			case "$standRow" in
+				'---') standOpen=$(( standOpen + 1 )) ; [ "$standOpen" -lt 2 ] || break ; continue ;;
+				'routine-stack: '*) ;;
+				*) continue ;;
+			esac
+			[ "$standOpen" -eq 1 ] || continue
+			standRow="${standRow#routine-stack: }"
+			case "$standRow" in
+				*:current) standTop="${standRow%:*}" ;;
+				*:open) [ -n "$standBelow" ] || standBelow="${standRow%:*}" ;;
+			esac
+		done < "$standPath"
+	fi
+	case "$lineRc" in
+		0)
+			lineOpen="${lineCounts#* }" lineOpen="${lineOpen%% *}" lineActive="${lineCounts##* }"
+			if [ "$lineActive" != "0" ] ; then
+				printf 'CHECKLIST: %s pending, %s in progress -- mark done what finished, add what you took on\n' "$lineOpen" "$lineActive"
+			elif [ "$lineOpen" != "0" ] ; then
+				printf 'CHECKLIST: %s pending -- mark done what finished, add what you took on\n' "$lineOpen"
+			else
+				printf 'CHECKLIST: all %s closed\n' "${lineCounts%% *}"
+			fi
+		;;
+		1) printf 'CHECKLIST: none on record, so write one with CheckList\n' ;;
+		*) return 0 ;;
+	esac
+	[ -n "$standTop" ] || return 0
+	if [ -n "$standBelow" ] ; then
+		printf 'STACK: %s in force, and the frame below it still asks for work -- NEXT: return to %s\n' "$standTop" "$standBelow"
+	else
+		printf 'STACK: %s in force, and no frame below it asks for work -- NEXT: hand back\n' "$standTop"
+	fi
+}
+
+## This run's background jobs that still run, named on every Wait.
+AgentsHarnessWaitBackgroundLine(){
+	local bgSession bgList="" bgCount=0
+	bgSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" || return 0
+	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+	[ -n "$bgSession" ] && AgentsHarnessSpawn "$bgSession" || return 0
+	type AgentsHarnessToolsBash > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.decl.include"
+	AgentsHarnessProcessRunningInto bgList bgCount "$bgSession"
+	[ "$bgCount" -gt 0 ] || return 0
+	printf 'BACKGROUND: %s running:%s -- collect each with TaskOutput, or Wait sources=process:<handle>\n' "$bgCount" "$bgList"
+}
+
+## Items past their due time are returned at once, ahead of every other source.
+AgentsHarnessWaitCheckListDue(){
+	local dueOut=""
+	[ "$1" = "true" ] || return 0
+	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
+	dueOut="$( AgentsHarnessCheckListDue )" || return 0
+	printf 'CheckList pending: these items of your list are past their due time, and they are yours to close before you wait again.\n%s\n' "$dueOut"
+	return 0
+}
+
+## The idle Wait: a member that handed back, or a work duty, is given its open items first (MAGIC.md).
+AgentsHarnessWaitCheckListIdle(){ ## the sources the call itself named, its mode
+	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
+	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+	local idleModeArg="$2" idleOpen="" idleCount=0 idleItem=""
+	local idleFolder="" idleGiven="" idleActive=0 idleDuty="" idleKept="" idleWaitActive=0 idleWaitState=0
+	case "$idleModeArg" in default|continue) ;; *) return 0 ;; esac
+	if [ -n "$1" ] || [ "$idleModeArg" = continue ] ; then
+		AgentsHarnessWorkDuty || return 0
+		idleDuty=yes
+	fi
+	idleOpen="$( AgentsHarnessCheckListOpenItems )" || return 0
+	## A pending item due later is no work yet: it holds no idle Wait, and the list still shows it.
+	type AgentsToolsCheckListSeed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.decl.include"
+	AgentsSessionChecklistDeferredDrop idleOpen "$idleOpen"
+	## The list's own wait item is no open work, in either state, and an in-progress one is taken off the count below too.
+	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
+	while IFS= read -r idleItem ; do
+		if AgentsSessionChecklistLineNamesWait "$idleItem" ; then
+			case "$idleItem" in
+				*' [parent]') ;;
+				*)
+					idleWaitState=0 ; AgentsHarnessCheckListLineState "$idleItem" || idleWaitState=$?
+					[ "$idleWaitState" != "1" ] || idleWaitActive=$(( idleWaitActive + 1 ))
+					continue
+				;;
+			esac
+		fi
+		idleKept="$idleKept$idleItem"$'\n'
+	done <<< "$idleOpen"
+	idleOpen="${idleKept%$'\n'}"
+	## Pending items are returned and counted; items in progress hold the Wait and are counted apart.
+	local idlePending="" idleWorked=0 idleSkipped=0
+	while IFS= read -r idleItem ; do
+		case "$idleItem" in
+			'- [ ] '*) idlePending="$idlePending$idleItem"$'\n' ; idleCount=$(( idleCount + 1 )) ;;
+			'- [~] '*) idleWorked=$(( idleWorked + 1 )) ;;
+			'- [-] '*) idleSkipped=$(( idleSkipped + 1 )) ;;
+		esac
+	done <<< "$idleOpen"
+	idleOpen="$idlePending"
+	[ $(( idleCount + idleWorked )) -gt 0 ] || return 0
+	AgentsHarnessBatch || return 0
+	idleFolder="$harnessCheckListFolder"
+	if [ -z "$idleDuty" ] && ! AgentsHarnessWorkDuty ; then
+		[ -f "$idleFolder/handback.given" ] || return 0
+		IFS= read -r idleGiven < "$idleFolder/handback.given" || :
+		case "$idleGiven" in ''|*[!0-9]*) return 0 ;; esac
+	fi
+	idleActive="$( AgentsHarnessCheckListCounts )" ; idleActive="${idleActive##* }"
+	case "$idleActive" in ''|*[!0-9]*) idleActive=0 ;; esac
+	idleActive=$(( idleActive - idleWaitActive ))
+	[ "$idleActive" -ge 0 ] || idleActive=0
+	if [ "$idleActive" != "0" ] ; then
+		printf 'CHECKLIST: %s pending, %s in progress. Finish or close them before you wait for DISMISSED.\n%s' "$idleCount" "$idleActive" "$idleOpen"
+	else
+		printf 'CHECKLIST: %s pending. Finish or close them before you wait for DISMISSED.\n%s' "$idleCount" "$idleOpen"
+	fi
+}
+
+## A DISMISSED waiting in the session's chat file is never held behind the CheckList; rc 0 one is there.
+AgentsHarnessWaitChatDismissal(){
+	local peekKey="" peekFloor=""
+	type AgentsToolsSessionChat > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || return 1
+	peekKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+	[ -n "$peekKey" ] && [ -n "$harnessAgent" ] || return 1
+	peekFloor="$( AgentsToolsSessionChatFloor "$peekKey" "$harnessAgent" 2> /dev/null )" || return 1
+	[ -n "$peekFloor" ] || return 1
+	printf '%s\n' "$peekFloor" | dismissalMember="$harnessAgent" dismissalRun="${MDAT_SPAWN_SESSION_ID:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWaitDismissed.awk" > /dev/null 2>&1
+}
+
+## The Wait tool: one long-poll in this process, through the team's own operation.
+AgentsHarnessWaitFloorRewind(){ ## the sources the Wait named, the wait result file
+	type AgentsHarnessCheckpoint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckpoint.decl.include"
+	local fwSource fwTarget="" fwRow="" fwHalf
+	[ -n "${harnessCheckpointDir:-}" ] || return 0
+	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
+	AgentsHarnessWorkDuty || return 0
+	## In an emergency the conversation is kept (AgentsToolsEmergency).
+	{ type AgentsToolsEmergency > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Emergency.decl.include"; } ; ! AgentsToolsEmergency || return 0
+	## The rewind drops the conversation, so every source arrived on must be a permanent record.
+	local fwArrived="" fwLine
+	{ while IFS= read -r fwLine || [ -n "$fwLine" ] ; do
+		case "$fwLine" in '# arrived on: '*) fwArrived="$fwArrived${fwArrived:+$'\n'}${fwLine#'# arrived on: '}" ;; esac
+	done < "$2" ; } 2> /dev/null || :
+	fwArrived="${fwArrived//,/ }"
+	[ -n "${fwArrived//[ $'\n']/}" ] || return 0
+	for fwSource in $fwArrived ; do
+		case "$fwSource" in
+			ask:*|inbox:*|inquiries:*|scan:*|chat:*|floor|board:*) ;;
+			*) return 0 ;;
+		esac
+	done
+	case "${harnessPromptLast:-}:${harnessContextTokens:-}" in
+		*[!0-9:]*|:*|*:) printf 'NOTE: no return to the checkpoint on this floor wait: the size of the last round or the restart threshold is not known.\n' ; return 0 ;;
+	esac
+	fwHalf=$(( harnessContextTokens / 2 ))
+	[ "$harnessPromptLast" -ge "$fwHalf" ] || return 0
+	if AgentsHarnessCheckpointSnapshotHeld opening ; then fwTarget=opening ; elif AgentsHarnessCheckpointSnapshotHeld armed ; then fwTarget=armed ; fi
+	if [ -z "$fwTarget" ] ; then
+		printf 'NOTE: no return to the checkpoint on this floor wait: this duty holds no opening or armed snapshot.\n' ; return 0
+	fi
+	## The 4th and 5th words of its row; split on every tab, so an empty field keeps its place.
+	local fwRest
+	while IFS= read -r fwRest ; do
+		case "$fwRest" in "$fwTarget"$'\t'*) ;; *) continue ;; esac
+		fwRest="${fwRest#*$'\t'}" ; fwRest="${fwRest#*$'\t'}" ; fwRest="${fwRest#*$'\t'}"
+		fwRow="${fwRest%%$'\t'*}" ; fwRest="${fwRest#*$'\t'}" ; fwRow="$fwRow ${fwRest%%$'\t'*}"
+		break
+	done <<< "${harnessSnapshots:-}"
+	type AgentsHarnessCheckpoint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckpoint.decl.include"
+	if [ -z "$fwRow" ] || [ "$fwRow" != "$( AgentsHarnessCheckpointSum )" ] ; then
+		printf 'NOTE: no return to the checkpoint on this floor wait: the tools or the system text changed since the snapshot %s, so its cached prefix would not be read.\n' "$fwTarget" ; return 0
+	fi
+	{ printf 'You returned to your checkpoint at this floor wait, as a duty does at its cycle end. The work you did before it is no longer in your conversation. It is recorded in your CheckList and in the Decisions of the items you worked. The files are as that work left them. {{scan-state}}Read your CheckList and those Decisions, then act on what arrived. What arrived:\n\n' &&
+	  cat "$2" 2> /dev/null
+	} > "$harnessCheckpointDir/checkpoint.dispatch" 2> /dev/null || return 0
+	printf 'rewind %s\n' "$fwTarget" >> "$harnessCheckpointDir/checkpoint.request" 2> /dev/null || return 0
+	printf 'NOTE: this duty returns to its checkpoint %s at the end of this round (its last round was %s tokens, half its restart threshold is %s): this arrival is its next input.\n' "$fwTarget" "$harnessPromptLast" "$fwHalf"
+}
+
+AgentsHarnessToolWait(){
+	type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+	type AgentsHarnessMessages > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.decl.include"
+	type AgentsHarnessBatch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
+	local toolSources="$1" toolTimeout="$2" toolSince="$4" toolAddressee="$5" toolIncludeOwn="$6" waitRc=0 waitDiag="" waitSource waitStateful="false" waitSession waitName waitThread waitOwnSources="$1" waitIdleReturn=""
+	local waitCounts waitAll waitOpen waitActive
+	local toolMode="${7:-}" toolSeen="${8:-}" toolNote="${9:-}" toolDone="${10:-}" toolWaitIds="${11:-}"
+	## unwait drops one named source from the stored wait and returns, as --wait-close does.
+	local toolUnwait="${13:-}"
+	if [ -n "$toolUnwait" ] ; then
+		toolSources="$toolUnwait"
+	fi
+	if [ $# -ge 7 ] ; then
+		waitStateful="true"
+		[ -n "$toolMode" ] || toolMode="default"
+		case "$toolMode" in
+			default|continue|close) ;;
+			once)
+				## once: one named source, one round, and the stored sources are left as they were.
+				[ -z "$toolUnwait" ] || { printf 'ERROR: mode once reads a source and unwait drops one, so they are not named in one call. Nothing was read.\n' ; return 0 ; }
+				case "$toolSources" in
+					'') printf 'ERROR: mode once reads exactly one named source, and none was named. Nothing was read.\n' ; return 0 ;;
+					*[[:space:]]*) printf 'ERROR: mode once reads exactly one named source, and several were named: %s. Nothing was read.\n' "$toolSources" ; return 0 ;;
+				esac
+				waitStateful="false"
+				## One round, so a bound the caller names never turns the read into a wait.
+				toolTimeout=0
+			;;
+			*) printf 'ERROR: mode must be default, continue, close or once, got: %s\n' "$toolMode" ; return 0 ;;
+		esac
+	fi
+	## `ask` (argument 12): an asking call's wait, given back as the operation printed it.
+	local waitTool="$waitStateful" toolAsking="${12:-}"
+	[ "$toolAsking" != "ask" ] || waitTool="false"
+	if [ -z "$harnessAgent" ] ; then
+		printf 'ERROR: this harness was started without --agent, so it has no team identity to wait as, and one is never guessed here. Nothing was waited on.%s\n' "${harnessAgentMissing:+ ($harnessAgentMissing)}" ; return 0
+	fi
+	if [ ! -x "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] ; then
+		printf 'ERROR: the team tooling is not present at the origin this workspace resolves, %s, and no other wait path exists here. Nothing was waited on.\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; return 0
+	fi
+	## A dismissed session does not wait again: every later Wait is that dismissal.
+	local waitDismissedEarlier=""
+	if waitDismissedEarlier="$( AgentsHarnessDismissedBy )" ; then
+		printf 'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: %s\n# this session was dismissed before this call, so nothing was waited on\n' "$waitDismissedEarlier"
+		[ "$waitTool" != "true" ] || AgentsHarnessDismissedNext
+		return 0
+	fi
+	## The seat, on a spawned run's own wait: held dismissal, seat taken or refused, or passed to a restart (MAGIC.md).
+	local waitRecord="" waitSeatHolder="" waitHeldOthers=""
+	[ "$waitTool" != "true" ] || AgentsToolsSessionStoreSessionRunRecordInto waitRecord "${MDAT_SPAWN_SESSION_ID:-}" || :
+	if [ -n "$waitRecord" ] ; then
+		type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+		## A held dismissal, given once it may be: kept as this run's and printed as the Wait result.
+		local giveBy="" giveHandback=""
+		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		if AgentsToolsSessionStoreSessionDismissHeldInto giveBy giveHandback "$MDAT_SPAWN_SESSION_ID" && ! AgentsHarnessDismissWaits > /dev/null ; then
+			AgentsToolsSessionStoreSessionDismissHeldDrop "$MDAT_SPAWN_SESSION_ID"
+			AgentsHarnessDismissedKeep "${giveBy:-unknown}"
+			[ "$giveHandback" != "handback-given" ] || : > "$( AgentsHarnessWait ).handback" 2> /dev/null || :
+			printf 'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: %s\n# held while other runs of this session ran, and given now that they have ended\n' "${giveBy:-unknown}"
+			AgentsHarnessDismissedNext
+			return 0
+		fi
+		## A wait that reads this run's session takes its seat: default sources, session-current, a chat: source, or continue.
+		case "$toolMode:${toolSources:+ $toolSources }" in
+			close:*) ;;
+			continue:*|*:|*" slack:$harnessCurrentName "*|*" chat:"*) waitSeatHolder="$( AgentsHarnessSeatTake )" || : ;;
+		esac
+		## Whether the holder of this run's seat is its restart (`restarted-from:`).
+		local passedRecord=""
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
+		if [ -n "$waitSeatHolder" ] && AgentsToolsSessionStoreSessionRunRecordInto passedRecord "$waitSeatHolder" && [ "$( AgentsToolsFrontmatterKey "$passedRecord" restarted-from )" = "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
+			printf 'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: tooling (the seat of this run in its session passed to %s, the run that restarts it)\n' "$waitSeatHolder"
+			AgentsHarnessDismissedKeep "tooling (the seat of this run in its session passed to $waitSeatHolder, the run that restarts it)"
+			AgentsHarnessDismissedNext
+			return 0
+		fi
+		if [ -n "$waitSeatHolder" ] ; then
+			AgentsHarnessSeatRefuse read "$waitSeatHolder"
+			return 0
+		fi
+	fi
+	## A RELOAD THE SUPERVISOR MARKED IS ANSWERED FIRST, every round, until a whole read of the run's own Skill clears it (--supervise-reload-due).
+	local waitReload="" waitReloadFile="" waitReloadAt=""
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
+	if [ "$waitTool" = "true" ] && AgentsToolsSessionStorePaths waitReload "${MDAT_SPAWN_SESSION_ID:-}" reload.due && [ -f "$waitReload" ] ; then
+		{ IFS=$'\t' read -r waitReloadFile waitReloadAt < "$waitReload" ; } 2> /dev/null || :
+		printf 'WAIT-RESULT: RELOAD\nRELOAD: the skillset changed since this run loaded it (%s, marked %s): reload your Skill now, whole, at this step. Every Wait answers this first until you do.\n' "${waitReloadFile:-a file}" "${waitReloadAt:-earlier}"
+		return 0
+	fi
+	## The return bound: the caller's timeout, else harnessServedWaitBound; one too long is cut to the ceiling.
+	if [ -n "$toolTimeout" ] ; then
+		if { case "$toolTimeout" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
+			printf 'ERROR: timeout must be a whole number of seconds, got: %s\n' "$toolTimeout" ; return 0
+		fi
+	else
+		toolTimeout="$harnessServedWaitBound"
+	fi
+	[ -z "$harnessServedWaitBound" ] || [ "$toolTimeout" -le "$harnessServedWaitBound" ] || toolTimeout="$harnessServedWaitBound"
+	if [ -n "$harnessWaitTimeout" ] ; then
+		[ -n "$toolTimeout" ] && [ "$toolTimeout" -le "$harnessWaitTimeout" ] || toolTimeout="$harnessWaitTimeout"
+	fi
+	## A handback in review waits at most REVIEW_WAIT_LIMIT seconds; the record is found by one key read (MAGIC.md).
+	local waitOwnKey="" waitOwnRecord=""
+	if [ "$waitTool" = "true" ] && [ "${MDAT_SPAWN_CALLER_WAITS:-}" != "true" ] ; then
+		waitOwnKey="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+		if [ -n "$waitOwnKey" ] && [ -n "${MMDAPP:-}" ] ; then
+			type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+			AgentsToolsSessionStoreSessionHasSpawnRecord "$waitOwnKey" && waitOwnRecord="yes"
+		fi
+	fi
+	if [ -n "$waitOwnRecord" ] ; then
+		local waitReviewLeft=""
+		type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+		waitReviewLeft="$( AgentsToolsReviewFlowReviewWaitLeft "$waitOwnKey" 2> /dev/null )" || :
+		case "$waitReviewLeft" in
+			'') ;;
+			expired)
+				## The limit dismisses no run while another participant of its session runs, or a run that needs it: the wait goes on.
+				type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+				if [ -n "$waitRecord" ] && AgentsToolsSessionLimitHeld "$waitRecord" > /dev/null ; then
+					waitReviewLeft=""
+				else
+					waitDismissedEarlier="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewWaitExpire.exec.include" "${harnessAgent:-unknown}" "$waitOwnKey" 2> /dev/null )" || :
+					[ -z "$waitDismissedEarlier" ] || printf '%s\n' "$waitDismissedEarlier"
+					case $'\n'"$waitDismissedEarlier" in
+						*$'\nWAIT-DISMISSED-BY: '*) waitDismissedEarlier=$'\n'"$waitDismissedEarlier" ; waitDismissedEarlier="${waitDismissedEarlier#*$'\nWAIT-DISMISSED-BY: '}" ; waitDismissedEarlier="${waitDismissedEarlier%%$'\n'*}" ;;
+						*) waitDismissedEarlier="" ;;
+					esac
+					[ -z "$waitDismissedEarlier" ] || AgentsHarnessDismissedKeep "$waitDismissedEarlier"
+					printf 'NEXT: you are dismissed -- end your run\n'
+					return 0
+				fi
+			;;
+			*) [ -n "$toolTimeout" ] && [ "$toolTimeout" -le "$waitReviewLeft" ] || toolTimeout="$waitReviewLeft" ;;
+		esac
+	fi
+	if [ -n "$toolSince" ] ; then
+		if { case "${toolSince%%.*}" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
+			printf 'ERROR: since_utime must be epoch seconds, or a Slack message ts written <epoch>.<micros>, got: %s\n' "$toolSince" ; return 0
+		fi
+		if [ "$toolSince" != "${toolSince#*.}" ] && { case "${toolSince#*.}" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
+			printf 'ERROR: since_utime must be epoch seconds, or a Slack message ts written <epoch>.<micros>, got: %s\n' "$toolSince" ; return 0
+		fi
+	fi
+	## No source named: the session thread and every continued conversation; else the operation's own default.
+	if [ -z "$toolSources" ] && [ "$toolMode" != "continue" ] && [ "$toolMode" != "close" ] ; then
+		type AgentsToolsMemberWaitSourcesDefault > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include"
+		toolSources="$( AgentsToolsMemberWaitSourcesDefault 2>/dev/null )" || :
+		## A thread source needs a floor: a stateful call leaves it to the operation's stored one.
+		[ -z "$toolSources" ] || [ -n "$toolSince" ] || [ "$waitStateful" = "true" ] || toolSince="$( date +%s )"
+	fi
+	## slack:session-current and slack:session-parent each name that session's thread as a :conversation source, the values SendMessage to takes.
+
+	for waitName in "$harnessCurrentName" "$harnessParentName" ; do
+		case " $toolSources " in
+			*" slack:$waitName "*)
+				waitThread="$( AgentsHarnessSessionThread "$waitName" "Nothing was waited on." )" || { printf '%s\n' "$waitThread" ; return 0 ; }
+				toolSources=" $toolSources "
+				## The replacement stays bare: bash 3.2 keeps a quote written inside it as part of the source.
+				toolSources="${toolSources/" slack:$waitName "/ slack:${waitThread%% *}:conversation }"
+				[ -n "$toolSince" ] || [ "$waitStateful" = "true" ] || toolSince="$( date +%s )"
+			;;
+		esac
+	done
+	## The alias loop above resolved unwait's target too; this call does nothing but drop it.
+	if [ -n "$toolUnwait" ] ; then
+		waitSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+		set -- "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member "$harnessAgent" --unwait "$toolSources"
+		[ -z "$waitSession" ] || set -- "$@" --wait-session-id "$waitSession"
+		## The folder is made here: a temp claim made in a capture removes the folder that made it (AgentsTools.TempFiles.decl.include).
+		[ -d "$harnessScratch" ] || mkdir -p "$harnessScratch" || :
+		waitDiag="$( "$@" 2>&1 1>"$harnessScratch/wait.out" )" || waitRc=$?
+		if [ "$waitRc" != "0" ] ; then
+			printf 'ERROR: the unwait could not be performed (rc=%s). What the operation reported follows:\n' "$waitRc"
+			[ -z "$waitDiag" ] || printf '%s\n' "$waitDiag"
+			return 0
+		fi
+		[ -z "$waitDiag" ] || printf '%s\n' "$waitDiag" >&2
+		cat "$harnessScratch/wait.out"
+		return 0
+	fi
+	## A DISMISSED for this run in its session's chat file comes before the CheckList (AgentsHarnessWaitChatDismissal): the wait reads it.
+	if [ "$waitTool" = "true" ] && ! AgentsHarnessWaitChatDismissal ; then
+		## An item past its due time comes first of all: the floor, before the idle items and before any probe.
+		waitIdleReturn="$( AgentsHarnessWaitCheckListDue "$waitTool" )"
+		[ -z "$waitIdleReturn" ] || { printf '%s\n' "$waitIdleReturn" ; return 0 ; }
+		## Then the idle Wait: a member that handed back and holds open items is given them (MAGIC.md).
+		waitIdleReturn="$( AgentsHarnessWaitCheckListIdle "$waitOwnSources" "$toolMode" )"
+		[ -z "$waitIdleReturn" ] || { printf '%s\n' "$waitIdleReturn" ; return 0 ; }
+	fi
+	## Built as argv, so a source naming a thread stays one token.
+	set -- "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --wait-for-input --team-member "$harnessAgent"
+	for waitSource in $toolSources ; do
+		set -- "$@" --wait-source "$waitSource"
+	done
+	if [ "$waitStateful" = "true" ] ; then
+		waitSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+		set -- "$@" "--wait-$toolMode"
+		[ -z "$waitSession" ] || set -- "$@" --wait-session-id "$waitSession"
+		[ -z "$toolSeen" ] || set -- "$@" --wait-react-seen "$toolSeen"
+		[ -z "$toolNote" ] || set -- "$@" --wait-react-note "$toolNote"
+		[ -z "$toolDone" ] || set -- "$@" --wait-react-done "$toolDone"
+		[ -z "$toolWaitIds" ] || set -- "$@" --wait-react-wait "$toolWaitIds"
+	fi
+	[ -z "$toolTimeout" ] || set -- "$@" --wait-timeout "$toolTimeout"
+	[ -z "$toolSince" ] || set -- "$@" --wait-since-utime "$toolSince"
+	[ -z "$toolAddressee" ] || set -- "$@" --wait-addressee "$toolAddressee"
+	case "$toolIncludeOwn" in
+		true|1|yes) set -- "$@" --wait-include-own ;;
+	esac
+	## An asking call reacts to its own answer's source; the wait marks every other source.
+	local waitSeenOwnSource="${MDAT_WAIT_SEEN_OWN_SOURCE:-}"
+	[ -z "$toolAsking" ] || waitSeenOwnSource="${waitSeenOwnSource:-$toolSources}"
+	## Only the result goes to a file; the operation's stderr is held and printed where read.
+	## The folder is made here: a temp claim made in a capture removes the folder that made it (AgentsTools.TempFiles.decl.include).
+	[ -d "$harnessScratch" ] || mkdir -p "$harnessScratch" || :
+	waitDiag="$( MDAT_WAIT_SEEN_OWN="${toolAsking:+1}${MDAT_WAIT_SEEN_OWN:-}" MDAT_WAIT_SEEN_OWN_SOURCE="$waitSeenOwnSource" "$@" 2>&1 1>"$harnessScratch/wait.out" )" || waitRc=$?
+	if [ "$waitRc" != "0" ] ; then
+		printf 'ERROR: the wait could not be performed (rc=%s), so NOTHING is known about those sources -- this is not a wait that found nothing, and their silence must not be read as quiet. What the operation reported follows:\n' "$waitRc"
+		## The operation names its own flags; the caller holds this tool's arguments, so the report names those.
+		[ -z "$waitDiag" ] || printf '%s\n' "$waitDiag" | sed -e 's/--wait-since-utime/since_utime/g' -e 's/--wait-source/sources/g' -e 's/--wait-timeout/timeout/g' -e 's/--wait-addressee/addressee/g'
+		return 0
+	fi
+	## What a wait that worked said on its stderr goes to this run's own log, never left in scratch.
+	[ -z "$waitDiag" ] || printf '%s\n' "$waitDiag" >&2
+	## A dismissal is a Wait outcome of its own: DISMISSED addressed to this member and run.
+	local waitDismissedBy="" waitHead="" waitWaitedSec=""
+	{ IFS= read -r waitHead < "$harnessScratch/wait.out" ; } 2> /dev/null || :
+	if [ "$waitHead" = "WAIT-RESULT: RECEIVED" ] \
+		&& waitDismissedBy="$( dismissalMember="$harnessAgent" dismissalRun="${MDAT_SPAWN_SESSION_ID:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWaitDismissed.awk" "$harnessScratch/wait.out" )" ; then
+		## An executor is not dismissed while another participant runs: the dismissal is held.
+		if [ -n "$waitRecord" ] && waitHeldOthers="$( AgentsHarnessDismissWaits )" ; then
+			type AgentsToolsSessionSeats > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.decl.include"
+			AgentsToolsSessionDismissHold "$MDAT_SPAWN_SESSION_ID" "$waitDismissedBy"
+		else
+			printf 'WAIT-RESULT: DISMISSED\nWAIT-DISMISSED-BY: %s\n' "$waitDismissedBy"
+			tail -n +2 "$harnessScratch/wait.out"
+			AgentsHarnessDismissedKeep "$waitDismissedBy"
+			[ "$waitTool" != "true" ] || AgentsHarnessDismissedNext
+			return 0
+		fi
+	fi
+	## A stateful TIMEOUT is one line, plus never-read and CheckList lines; seconds waited are not machinery time.
+	local waitLine waitNeverRead="" waitSourceErrors=""
+	{ while IFS= read -r waitLine || [ -n "$waitLine" ] ; do
+		case "$waitLine" in
+			'# waited: '[0-9]*'s of '*) [ -n "$waitWaitedSec" ] || { waitWaitedSec="${waitLine#'# waited: '}" ; waitWaitedSec="${waitWaitedSec%%s of *}" ; } ;;
+			'WAIT-NEVER-READ: '*) waitNeverRead="$waitNeverRead$waitLine"$'\n' ;;
+			'WAIT-SOURCE-ERROR: '*|'# probes that could not run this wait'*) waitSourceErrors="$waitSourceErrors$waitLine"$'\n' ;;
+		esac
+	done < "$harnessScratch/wait.out" ; } 2> /dev/null || :
+	## Kept where the record reads it (AgentsHarnessContextToolRunMsKeep, where the kept context is loaded), else in the variable alone.
+	type AgentsHarnessContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.decl.include"
+	case "$waitWaitedSec" in ''|*[!0-9]*) ;; *) AgentsHarnessContextToolRunMsKeep "$(( waitWaitedSec * 1000 ))" ;; esac
+	if [ "$waitTool" = "true" ] && [ "$waitHead" = "WAIT-RESULT: TIMEOUT" ] ; then
+		waitCounts="$( AgentsHarnessCheckListCounts )" || :
+		waitOpen="" waitActive=""
+		[ -z "$waitCounts" ] || read -r waitAll waitOpen waitActive <<< "$waitCounts"
+		if [ "${waitOpen:-0}${waitActive:-0}" != "00" ] ; then
+			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: finish your CheckList, then run --idle-wait, if you are waiting for new work or a dismissal\n' "$waitWaitedSec"
+		else
+			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: run --idle-wait, if you are waiting for new work or a dismissal\n' "$waitWaitedSec"
+		fi
+		printf '%s' "$waitNeverRead"
+		## A source denied, or one whose probe could not run, is carried through too.
+		printf '%s' "$waitSourceErrors"
+		AgentsHarnessWaitCheckListLine
+		AgentsHarnessWaitBackgroundLine
+		return 0
+	fi
+	cat "$harnessScratch/wait.out"
+	[ -z "$waitHeldOthers" ] || printf '# DISMISSED held: runs that need this run still run (%s): the dismissal is given at its first Wait once they have ended\n' "$waitHeldOthers"
+	## One extra last line naming the next call, on the tool's own stateful wait only.
+	[ "$waitTool" = "true" ] || return 0
+	## An asked question's wait item that arrived is taken into its record here, as the asking call would.
+	if [ "$waitHead" = "WAIT-RESULT: RECEIVED" ] ; then
+		type AgentsHarnessAskResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
+		AgentsHarnessAskResolveWaitAskResolve "$harnessScratch/wait.out"
+	fi
+	## The idle wait makes this wait itself and decides its own return (AgentsHarnessCheckpointIdleWait sets harnessIdleOwnWait for that one call), so it leaves no floor rewind behind.
+	[ "$waitHead" != "WAIT-RESULT: RECEIVED" ] || [ -n "${harnessIdleOwnWait:-}" ] || AgentsHarnessWaitFloorRewind "$toolSources" "$harnessScratch/wait.out"
+	case "$waitHead" in
+		"WAIT-RESULT: RECEIVED")
+			## The idle wait decides its own return (harnessIdleOwnWait), so it leaves no floor rewind.
+			## A Wait that delivered an arrival clears the handback mark.
+			! AgentsHarnessBatch || [ ! -f "$harnessCheckListFolder/handback.given" ] || rm -f "$harnessCheckListFolder/handback.given" 2> /dev/null || :
+			AgentsHarnessWaitCheckListLine
+			AgentsHarnessWaitBackgroundLine
+			## A message interrupts the wait, and the member decides: go on waiting, or drop the task.
+			printf 'NEXT: this message interrupts your wait. Read it, then either call Wait mode=continue -- it resumes after what is shown here -- or cancel the task with TaskStop if it no longer applies\n'
+			[ -z "$waitOwnSources" ] || return 0
+			printf 'NEXT: when this batch is done, run --idle-wait: it means all done, and waits for any message addressed to your run\n'
+		;;
+	esac
+}

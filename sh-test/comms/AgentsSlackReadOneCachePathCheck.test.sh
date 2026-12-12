@@ -5,7 +5,7 @@
 ## second unnumbered item, sketch 7.4): a Slack read of a conversation asks Slack once, and the next read
 ## of the same conversation inside the cache's TTL is served from the cache with no call to Slack at all.
 ## The `human-owner` fan-out is a read of its own, out of this check's reach with a fake curl.
-## (AgentsTools.MemberCommsSlack.include --slack-read; AgentsTools.CommsCache.include)
+## (AgentsTools.MemberCommsSlack.decl.include --slack-read; AgentsTools.CommsCache.decl.include)
 ##   1. THE CONTROL: a read with an empty cache reaches Slack, and the next read inside the TTL does not.
 ##   2. The second read returns the same messages as the first, so it is a cache and not an empty answer.
 ##   3. A read past the TTL reaches Slack again, so the cache is not a lie.

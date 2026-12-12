@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 ## Behavioural check on the tier floor of a hold (S16 stage 4 item 2, the urgent tier), for the two schedule steps that read a pending
-## item's `mark:` while `holding` is on: `AgentsToolsScheduleStartPending` and `AgentsToolsScheduleImportantEmergency`, both in
-## sh-lib/schedule/AgentsTools.DispatcherSchedule.include, reached from `AgentsToolsScheduleLoop`. The real functions run over a rig of
+## item's `mark:` while `holding` is on: `AgentsToolsDispatcherScheduleStartPending` and `AgentsToolsDispatcherScheduleImportantEmergency`, both in
+## sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include, reached from `AgentsToolsDispatcherScheduleLoop`. The real functions run over a rig of
 ## their own: the board and the inbox are written by their owners, the spawner, the pace, the items tool and the other steps of the pass
 ## are stubs, and the hold is answered through both doors the tooling reads it by, the `holding:` line of the flags and
-## `AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING`, so a row measures the decision and not the door.
+## `AgentsToolsScheduleMemberFlagsOverrideLeft MDAT_SCHEDULE_HOLDING`, so a row measures the decision and not the door.
 ## HELD, each row beside the control that must come out the other way:
-##   1. A HELD PASS REACHES THE PENDING START. Under a hold, one pass of `AgentsToolsScheduleLoop` starts an approved `board-pending` item
+##   1. A HELD PASS REACHES THE PENDING START. Under a hold, one pass of `AgentsToolsDispatcherScheduleLoop` starts an approved `board-pending` item
 ##      marked `urgent`. Controls: the same held pass starts nothing for one marked `important`, and with no hold it starts that one.
 ##   2. THE FLOOR IS READ AT THE ITEM'S MARK. Called under a hold, an item marked `urgent` and one marked `emergency` start; one marked
 ##      `important` and one carrying no `mark:` do not start and are not moved out of pending. Controls: with no hold all four start.
@@ -15,17 +15,17 @@
 ##      `important` item starts nothing. Control: with no hold an `important` item starts the advance.
 ## WHAT IT DOES NOT ASSERT: which of the two doors holds the function reads, and where in the pass the start is called. Both are the
 ## build's own business, and the rig answers both doors alike.
-## A BASE-TREE DEFECT THIS CHECK EXPOSES. On the base tree `AgentsToolsScheduleImportantEmergency` sets `markHold=no` before the
+## A BASE-TREE DEFECT THIS CHECK EXPOSES. On the base tree `AgentsToolsDispatcherScheduleImportantEmergency` sets `markHold=no` before the
 ## `[ -z "$markHold" ]` test that lets an important or urgent item through. `no` is not empty, so that test fails and no such item ever
 ## sets `markImportant`, with or without a hold. The package's own AgentsImportantEmergencyCheck is red 4 of 12 on the base tree for the
 ## same reason. Two rows below are that defect, on the no-hold side where item 2 of the dispatch asks for its control.
 ## RED RECIPE, measured on the base tree at HEAD 06362850 (6 of 19 red) and green on a lane carrying the build (19 of 19):
-##   - "under a hold one pass of the loop starts an approved urgent item" red until `AgentsToolsScheduleLoop`'s hold branch calls
-##     `AgentsToolsScheduleStartPending`.
+##   - "under a hold one pass of the loop starts an approved urgent item" red until `AgentsToolsDispatcherScheduleLoop`'s hold branch calls
+##     `AgentsToolsDispatcherScheduleStartPending`.
 ##   - "under a hold an important item does not start, and stays in pending" and "under a hold an item carrying no mark does not start,
 ##     and stays in pending" red until the start reads the hold at the item's own `mark:`.
 ##   - "under a hold an urgent item of the coordinator's incoming starts the advance routine" red until
-##     `AgentsToolsScheduleImportantEmergency` stops skipping `urgent` under a hold.
+##     `AgentsToolsDispatcherScheduleImportantEmergency` stops skipping `urgent` under a hold.
 ##   - "CONTROL: with no hold an important item still starts the advance" and "and with no hold an urgent item starts the advance too" red
 ##     until that function's `markHold` no longer blocks the unfettered case.
 ## Offline: nothing is spawned, posted or moved outside this rig's own tree.
@@ -33,7 +33,7 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 tierHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 tierRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$tierHere/schedule/AgentsTools.DispatcherSchedule.include" ] || tierRefuse "the schedule's functions are not at the origin this workspace resolves: $tierHere"
+[ -f "$tierHere/schedule/AgentsTools.DispatcherSchedule.decl.include" ] || tierRefuse "the schedule's functions are not at the origin this workspace resolves: $tierHere"
 [ -f "$tierHere/inbox/AgentsInboxMarkScan.awk" ] || tierRefuse "the inbox mark scan is not at the origin this workspace resolves: $tierHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 tierTmp="$( rigTempDir AgentsScheduleTierHoldFloorCheck )" || exit 1
@@ -74,42 +74,42 @@ export TIER_ITEMS_LOG="$tierItemsLog"
 export MMDAPP="$tierWs" MDAT_DATA_ROOT="$tierData" MDSC_CMD=check
 ## The includes are sourced as the schedule thread sources them, with no `set -u`: they read variables a caller may not have set.
 set +u
-MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/schedule/AgentsTools.ScheduleFlags.include"
-MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/schedule/AgentsTools.ScheduleMemberFlags.include"
-MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/schedule/AgentsTools.DispatcherSchedule.include" > /dev/null 2>&1
-MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/board/AgentsTools.BoardItemHandler.include" > /dev/null 2>&1
+MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/schedule/AgentsTools.ScheduleFlags.decl.include"
+MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/schedule/AgentsTools.ScheduleMemberFlags.decl.include"
+MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/schedule/AgentsTools.DispatcherSchedule.decl.include" > /dev/null 2>&1
+MDLT_ORIGIN="$tierRealOrigin" . "$tierHere/board/AgentsTools.BoardItemHandler.decl.include" > /dev/null 2>&1
 set -u
-type AgentsToolsScheduleStartPending > /dev/null 2>&1 || tierRefuse "AgentsToolsScheduleStartPending is not defined by sourcing the schedule's functions"
-type AgentsToolsScheduleImportantEmergency > /dev/null 2>&1 || tierRefuse "AgentsToolsScheduleImportantEmergency is not defined by sourcing the schedule's functions"
-type AgentsToolsScheduleLoop > /dev/null 2>&1 || tierRefuse "AgentsToolsScheduleLoop is not defined by sourcing the schedule's functions"
+type AgentsToolsDispatcherScheduleStartPending > /dev/null 2>&1 || tierRefuse "AgentsToolsDispatcherScheduleStartPending is not defined by sourcing the schedule's functions"
+type AgentsToolsDispatcherScheduleImportantEmergency > /dev/null 2>&1 || tierRefuse "AgentsToolsDispatcherScheduleImportantEmergency is not defined by sourcing the schedule's functions"
+type AgentsToolsDispatcherScheduleLoop > /dev/null 2>&1 || tierRefuse "AgentsToolsDispatcherScheduleLoop is not defined by sourcing the schedule's functions"
 export MDLT_ORIGIN="$tierOrigin"
 
 ## THE RIG'S STATE, read by the stubs below: the hold, the worktime, the live duties and the running members.
 tierHold=no tierWorktime=yes tierDutyMembers="" tierRunMembers=""
 ## Both doors of the hold answer from one value, so a row measures the decision and not the door the build happens to read.
-AgentsToolsScheduleOverrideLeft(){ case "${1:-}" in
+AgentsToolsScheduleMemberFlagsOverrideLeft(){ case "${1:-}" in
 	MDAT_SCHEDULE_HOLDING) [ "$tierHold" = yes ] && printf 'on\n' ; return 0 ;;
 esac ; return 0 ; }
-AgentsToolsScheduleCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: no\nholding: %s\n' "$tierWorktime" "$tierHold" ; }
-AgentsToolsScheduleStartsAllowed(){ return 0 ; }
-AgentsToolsScheduleStartingAllowed(){ return 0 ; }
+AgentsToolsScheduleFlagsCurrentFlags(){ printf 'worktime: %s\novertime: no\nemergency: no\nholding: %s\n' "$tierWorktime" "$tierHold" ; }
+AgentsToolsDispatcherScheduleStartsAllowed(){ return 0 ; }
+AgentsToolsDispatcherScheduleStartingAllowed(){ return 0 ; }
 AgentsToolsBoardItemHandler(){ printf 'routine\t%s\tstub\n' "$( sed -n 's/^handler-routine: //p' "$1" | sed -n 1p | LC_ALL=C grep . || printf 'magic-team.verify.routine.md' )" ; }
 AgentsToolsSpawnLimitReached(){ return 1 ; }
-AgentsToolsScheduleSpawn(){ printf '%s\n' "$*" >> "$tierSpawnLog" ; }
-AgentsToolsSchedulePaceText(){ printf 'pace: 1000 of 300 calls in 30 minutes -- under the limit, a duty start is allowed\n' ; }
-AgentsToolsScheduleWorkDutyRecord(){ case " $tierDutyMembers " in *" $1 "*) printf 'record\n' ; return 0 ;; esac ; return 1 ; }
-AgentsToolsScheduleMemberRuns(){ case " $tierRunMembers " in *" $1 "*) return 0 ;; esac ; return 1 ; }
+AgentsToolsDispatcherScheduleSpawn(){ printf '%s\n' "$*" >> "$tierSpawnLog" ; }
+AgentsToolsScheduleFlagsPaceText(){ printf 'pace: 1000 of 300 calls in 30 minutes -- under the limit, a duty start is allowed\n' ; }
+AgentsToolsDispatcherScheduleWorkDutyRecord(){ case " $tierDutyMembers " in *" $1 "*) printf 'record\n' ; return 0 ;; esac ; return 1 ; }
+AgentsToolsDispatcherScheduleMemberRuns(){ case " $tierRunMembers " in *" $1 "*) return 0 ;; esac ; return 1 ; }
 ## The pass's other steps, each a counter, so a joined run says whether the pass ran at all. The pending start and the
 ## important-and-emergency step are the real functions, and are never stubbed here.
-AgentsToolsScheduleSpawnReport(){ printf 'spawn-report\n' >> "$tierPassLog" ; }
-AgentsToolsScheduleAutorun(){ printf 'autorun\n' >> "$tierPassLog" ; }
-AgentsToolsScheduleWorkDuty(){ printf 'work-duty\n' >> "$tierPassLog" ; }
-AgentsToolsScheduleIdleRunsEnd(){ printf 'idle-runs\n' >> "$tierPassLog" ; }
-AgentsToolsScheduleRetestDrain(){ printf 'retest-drain\n' >> "$tierPassLog" ; }
-AgentsToolsScheduleSupervision(){ printf 'supervision\n' >> "$tierPassLog" ; }
-AgentsToolsScheduleLearningStep(){ printf 'learning\n' >> "$tierPassLog" ; }
+AgentsToolsDispatcherScheduleSpawnReport(){ printf 'spawn-report\n' >> "$tierPassLog" ; }
+AgentsToolsDispatcherScheduleAutorun(){ printf 'autorun\n' >> "$tierPassLog" ; }
+AgentsToolsDispatcherScheduleWorkDuty(){ printf 'work-duty\n' >> "$tierPassLog" ; }
+AgentsToolsDispatcherScheduleIdleRunsEnd(){ printf 'idle-runs\n' >> "$tierPassLog" ; }
+AgentsToolsDispatcherScheduleRetestDrain(){ printf 'retest-drain\n' >> "$tierPassLog" ; }
+AgentsToolsDispatcherScheduleSupervision(){ printf 'supervision\n' >> "$tierPassLog" ; }
+AgentsToolsDispatcherScheduleLearningStep(){ printf 'learning\n' >> "$tierPassLog" ; }
 ## The emergency confirmation posts to the owner's channel; here it is a line in a log, so nothing leaves the rig.
-AgentsToolsScheduleEmergencyConfirm(){ printf '%s\n' "$1" >> "$tierConfirmLog" ; }
+AgentsToolsDispatcherScheduleEmergencyConfirm(){ printf '%s\n' "$1" >> "$tierConfirmLog" ; }
 
 tierItem(){ ## file name, then header lines -- one approved item of this rig's board-pending
 	local itemName="$1"
@@ -135,8 +135,8 @@ tierOut=""
 tierRunCall(){ ## the function to call -- its own output
 	tierOut="$( "$@" 2>&1 )"
 }
-tierRunPass(){ tierRunCall AgentsToolsScheduleStartPending ; }
-tierRunLoop(){ tierRunCall AgentsToolsScheduleLoop ; }
+tierRunPass(){ tierRunCall AgentsToolsDispatcherScheduleStartPending ; }
+tierRunLoop(){ tierRunCall AgentsToolsDispatcherScheduleLoop ; }
 
 echo "-- 1. one held pass reaches the pending start, and reaches it at the item's mark --"
 tierReset
@@ -204,40 +204,40 @@ tierReset
 tierHold=yes
 tierWorktime=no
 tierMarked note-20261203T0320Z-urgent.md urgent
-tierRunCall AgentsToolsScheduleImportantEmergency
+tierRunCall AgentsToolsDispatcherScheduleImportantEmergency
 tierAssert "under a hold an urgent item of the coordinator's incoming starts the advance routine" "$( tierSpawnedOf advance.magic-coordinator )" "1"
 tierAssert "and it is no emergency: nothing is confirmed for it" "$( tierConfirmedAny )" "0"
 tierReset
 tierHold=yes
 tierWorktime=no
 tierMarked note-20261203T0321Z-emergency.md emergency
-tierRunCall AgentsToolsScheduleImportantEmergency
+tierRunCall AgentsToolsDispatcherScheduleImportantEmergency
 tierAssert "CONTROL: under a hold an emergency item starts the advance and is confirmed, so the two tiers differ by the confirmation" \
 	"$( tierSpawnedOf advance.magic-coordinator ):$( tierConfirmed note-20261203T0321Z-emergency.md )" "1:1"
 tierReset
 tierHold=yes
 tierWorktime=no
 tierMarked note-20261203T0322Z-important.md important
-tierRunCall AgentsToolsScheduleImportantEmergency
+tierRunCall AgentsToolsDispatcherScheduleImportantEmergency
 tierAssert "under a hold an important item starts nothing, so the urgent row is about the tier" "$( tierSpawnedOf advance.magic-coordinator ):$( tierConfirmedAny )" "0:0"
 tierReset
 tierHold=no
 tierWorktime=no
 tierMarked note-20261203T0323Z-important.md important
-tierRunCall AgentsToolsScheduleImportantEmergency
+tierRunCall AgentsToolsDispatcherScheduleImportantEmergency
 tierAssert "CONTROL: with no hold an important item still starts the advance, so the row above is about the hold" "$( tierSpawnedOf advance.magic-coordinator )" "1"
 tierReset
 tierHold=no
 tierWorktime=no
 tierMarked note-20261203T0324Z-urgent.md urgent
-tierRunCall AgentsToolsScheduleImportantEmergency
+tierRunCall AgentsToolsDispatcherScheduleImportantEmergency
 tierAssert "and with no hold an urgent item starts the advance too, as it did before the build" "$( tierSpawnedOf advance.magic-coordinator )" "1"
 tierReset
 tierHold=yes
 tierWorktime=no
 tierMarked note-20261203T0325Z-urgent.md urgent
 tierMarked note-20261203T0326Z-emergency.md emergency
-tierRunCall AgentsToolsScheduleImportantEmergency
+tierRunCall AgentsToolsDispatcherScheduleImportantEmergency
 tierAssert "under a hold an urgent item beside an emergency one starts the advance once, and only the emergency is confirmed" \
 	"$( tierSpawnedOf advance.magic-coordinator ):$( tierConfirmed note-20261203T0326Z-emergency.md ):$( tierConfirmed note-20261203T0325Z-urgent.md )" "1:1:0"
 

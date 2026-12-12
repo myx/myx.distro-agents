@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ManagerRoutine.exec.include -- the --manager-routine-* operations: the console's own
+## view of the routines the members carry. Sourced from the `--manager-routine-*)` arm of
+## AgentsTools.Manager.exec.include; who may call was asked where the family is dispatched. Each
+## operation's body is its own file, sourced by its arm below.
+
+case "$1" in
+
+	--manager-routine-verdict)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerRoutineVerdict.exec.include"
+	;;
+
+	--manager-routine-list)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerRoutineList.exec.include"
+	;;
+
+	--manager-routine-slots)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerRoutineSlots.exec.include"
+	;;
+
+	--manager-routine-text)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerRoutineText.exec.include"
+	;;
+
+	--manager-routine-frontmatter)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerRoutineFrontmatter.exec.include"
+	;;
+
+	*)
+		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
+		set +e ; return 1
+	;;
+esac

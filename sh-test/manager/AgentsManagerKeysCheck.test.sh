@@ -126,7 +126,7 @@ rigRun "$rigRead" outgoing ; rigRc=$?
 rigAssert "its read gives the line to paste into an authorized keys file, blanks kept, as the public file has it" "$rigRc $( sed -n '2,$p' "$rigTmp/out" | LC_ALL=C tr '\t' '|' )" "0 paste|$( cat "$rigHome/.ssh/id_ecdsa.pub" )"
 rigAssert "in every call so far ssh-keygen was given a public file and no other, the private files among them never" "$( LC_ALL=C awk '{ callCount++ ; if ( $0 !~ /^-l -f .*\.pub$/ ) badCount++ ; } END { print ( callCount > 8 ? "calls" : "few" ) ":" badCount + 0 ; }' "$rigTmp/keygen.calls" )" "calls:0"
 rigAssert "no mark of a private file stands anywhere in what any call printed, each private file is as it was written, and nothing was asked of another host" "$( grep -c -F -e 'RIGPRIVATE' "$rigTmp/all" || : ) $( grep -l -F -e 'NEVER-TO-BE-READ' "$rigHome/deploy-keys/$rigAccount" "$rigHome/.ssh/id_ed25519" "$rigTmp/named-key" "$rigHost/ssh_host_ed25519_key" "$rigHost/ssh_host_ecdsa_key" "$rigHome/.ssh/id_ed25519" "$rigHome/.ssh/id_ecdsa" | awk 'END { print NR ; }' ) $( [ -e "$rigTmp/remote.calls" ] && echo asked || echo not-asked )" "0 7 not-asked"
-for rigInclude in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PublicKeys.include ; do break ; done
+for rigInclude in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PublicKeys.decl.include ; do break ; done
 rigAssert "the library opens a file in two places alone, a public key by the one reader that refuses a name that is no .pub, and the rig's list of repositories; and it never asks ssh-keygen to derive a key" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -E -e '[^<]< ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -F -e 'case "$1" in *.pub) ;; *) return 1 ;; esac' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | grep -c -e 'ssh-keygen -y' -e 'cat ' || : )" "3 1 0"
 
 echo "-- what is refused, and the help pair --"
@@ -144,7 +144,7 @@ for rigOne in "$rigList" "$rigRead deploy" ; do
 done
 rigAssert "from inside a member's session both are refused by the one rule of the family" "${rigCallerBad:-each refused}" "each refused"
 for rigHelpMd in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/Help.DistroAgentsTools.help.md ; do break ; done
-for rigHelpInclude in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/Help.DistroAgentsTools.include ; do break ; done
+for rigHelpInclude in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/Help.DistroAgentsTools.exec.include ; do break ; done
 rigEntry(){ awk -v headLine="$( printf '\t\t%s' "$1" )" '$0 == headLine { entryOn = 1 ; next ; } entryOn && /^\t\t--/ { exit ; } entryOn { print ; }' "$rigHelpMd" ; }
 rigAssert "each of the two has its syntax echo, its syntax line and its entry, and the entries give the three row forms" "$( for rigOne in "$rigList" "$rigRead <key>" ; do printf '%s%s%s ' "$( grep -c -x -F -- "echo \"📘 syntax: DistroAgentsTools.fn.sh $rigOne\" >&2" "$rigHelpInclude" || : )" "$( grep -c -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigOne" "$rigHelpMd" || : )" "$( grep -c -x -F -- "$( printf '\t\t%s' "$rigOne" )" "$rigHelpMd" || : )" ; done )$( rigEntry "$rigList" | sed -n -e 's/^[[:space:]]*`\(key <.*>\)`$/\1/p' ) | $( rigEntry "$rigRead <key>" | sed -n -e 's/^[[:space:]]*`\(paste <.*>\)`$/\1/p' -e 's/^[[:space:]]*`\(register <.*>\)`$/\1/p' | LC_ALL=C tr '\n' '|' )" "111 111 key <key> <label> <group> <purpose> <type> <fingerprint> <short> <file> <state> <public> | paste <line>|register <project> <address>|"
 

@@ -50,7 +50,7 @@ printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/skills/magic-t
 echo "-- every kind renders from the template, as a block of its subject --"
 MDSC_CMD=rig
 unset MDAT_SKILLSET_ROOT
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackPost.include || rigRefuse "the tracking post's library does not load"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackPost.decl.include || rigRefuse "the tracking post's library does not load"
 ## The render's own workspace, render-ws: its own Slack account cache, and no session directory unless made.
 rigRenderSid="abcdef01-2345-4000-8000-000000000001"
 printf '%s\n' 'rig-generation' 'human-owner=U0RIGOWNER=owner=Owner=Owner=rig' 'magic-devops=-' | ( rigOwnerWs="$rigTmp/render-ws" rigOwnerIdentityPut ) || rigRefuse "the rig's Slack account cache was not written"
@@ -58,7 +58,7 @@ rigRender(){ ## kind, out dir, lines file, name=value... -- each post's files, a
 	local renderKind="$1" renderDir="$2" renderFrom="$3" renderRc=0 renderPost
 	shift 3
 	rm -rf "$renderDir" ; mkdir -p "$renderDir"
-	MMDAPP="$rigTmp/render-ws" AgentsEventTrackPostRender "$renderKind" magic-tester "$rigRenderSid" "$renderDir" "$renderFrom" "$@" || renderRc=$?
+	MMDAPP="$rigTmp/render-ws" AgentsToolsEventTrackPost "$renderKind" magic-tester "$rigRenderSid" "$renderDir" "$renderFrom" "$@" || renderRc=$?
 	for renderPost in "$renderDir"/*.blocks ; do
 		[ ! -f "$renderPost" ] || rigBoxes "$renderPost" > "${renderPost%.blocks}"
 	done
@@ -134,7 +134,7 @@ for rigGone in state review dismissed nonesuch ; do
 	rigAssert "a kind the template has no block for renders nothing: $rigGone" "$rigNoneRc:$( find "$rigTmp/k-$rigGone" -maxdepth 1 -name '*.blocks' | grep -c . )" 3:0
 done
 mkdir -p "$rigTmp/k-nosession"
-AgentsEventTrackPostRender error magic-tester "" "$rigTmp/k-nosession" /dev/null what=x
+AgentsToolsEventTrackPost error magic-tester "" "$rigTmp/k-nosession" /dev/null what=x
 rigAssert "no session: the system box's subtitle is its date alone, and its plain-text header leaves the session out" \
 	"$( rigBoxes "$rigTmp/k-nosession/000001.blocks" | sed -n 1p | rigMask ):$( head -1 "$rigTmp/k-nosession/000001.plain.001" )" 'BOX [gear] system | <date {date_short_pretty} at {time}>:⚙️ system'
 
@@ -167,9 +167,9 @@ rigAssert "one date in a subtitle, never a range" \
 rigKindAt="$( LC_ALL=C sed -n 's/^blocks\.0\.subtitle\.text=.*<!date^\([0-9]*\)^.*/\1/p' "$rigTmp/flat.start" )"
 rigAssert "a kind's own line is of the moment the post is made: that is its box's date" \
 	"$( [ -n "$rigKindAt" ] && [ "$rigKindAt" -ge "$rigKindsFrom" ] && [ "$rigKindAt" -le "$rigKindsTo" ] && printf now || printf 'not now: %s' "$rigKindAt" )" now
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SlackDate.include || rigRefuse "the Slack date helper does not load"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SlackDate.decl.include || rigRefuse "the Slack date helper does not load"
 rigAssert "the date is the shared helper's: its moment and its UTC fallback, in the subject's own format" \
-	"$( sed -n '/^blocks\.0\.subtitle\.text=/ { s/// ; s/\^{[^|]*|/^|/ ; p ; }' "$rigTmp/flat.member" )" "$( AgentsToolsSlackDateToken 1893456540 date-time | sed 's/\^{[^|]*|/^|/' )"
+	"$( sed -n '/^blocks\.0\.subtitle\.text=/ { s/// ; s/\^{[^|]*|/^|/ ; p ; }' "$rigTmp/flat.member" )" "$( AgentsToolsSlackDate 1893456540 date-time | sed 's/\^{[^|]*|/^|/' )"
 rigAssert "both date formats are the template's own lines, to change there" \
 	"$( grep -c -x -F -e '{{date-format}}{date_short_pretty} at {time}' -e '{{date-format}}{ago}' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/event-track.post.format.md )" 4
 printf '%s\n' 'housekeeping: a line with no time' > "$rigTmp/lines.notime"
@@ -178,7 +178,7 @@ rigAssert "no date, no subtitle: a box whose first line has no time has none" \
 	"$( LC_ALL=C tr '\n' '|' < "$rigTmp/k-notime/000001" ):$( rigFlat "$rigTmp/k-notime/000001.blocks" | grep -c 'subtitle' )" 'BOX [gear] system|• housekeeping: a line with no time|:0'
 rigLongName="$( printf 'long-name-%.0s' {1..14} )"
 mkdir -p "$rigTmp/k-longname"
-AgentsEventTrackPostRender notice "$rigLongName" "$rigRenderSid" "$rigTmp/k-longname" /dev/null what=x
+AgentsToolsEventTrackPost notice "$rigLongName" "$rigRenderSid" "$rigTmp/k-longname" /dev/null what=x
 rigAssert "a subtitle is at most 150 characters, never cut inside its date: a name however long is its box's title, its subtitle the date" \
 	"$( rigBoxes "$rigTmp/k-longname/000001.blocks" | sed -n 1p | rigMask ):$( [ "$( rigTextMax "$rigTmp/k-longname/000001.blocks" subtitle )" -le 150 ] && printf within || printf over )" "BOX [bust_in_silhouette] $rigLongName (run \`abcdef01\`) | <date {date_short_pretty} at {time}>:within"
 
@@ -407,8 +407,8 @@ while IFS=$'\t' read -r rigSeen rigWant ; do
 done < "$rigTmp/want.wait"
 rigAssert "no member-send author line and no raw Slack link reach a post" "$( LC_ALL=C awk '/\[sender:|\*_|https:\/\/example/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-wait"/* )" 0
 ## A feed post's session keeps its last set, so the next post shows a Wait's set only where it changed.
-type AgentsEventTrackFeedOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include
-AgentsEventTrackFeedOpen "$rigRenderSid" "CRIG:1.2" "$rigTmp/render-ws"
+type AgentsToolsEventTrackFeedEventTrackFeedOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include
+AgentsToolsEventTrackFeedEventTrackFeedOpen "$rigRenderSid" "CRIG:1.2" "$rigTmp/render-ws"
 rigRender feed "$rigTmp/k-wait" "$rigTmp/lines.wait"
 rigAssert "a feed post leaves its session's last Wait set beside its feed" "$(< "$rigTmp/render-ws/.local/agents/sessions/$rigRenderSid/event-track.wait-on" )" 'thread|DM reply'
 printf '%s\n' '2030-01-01T00:09:00Z TOOL Wait sources="slack:CRIG:1791524999.000001:conversation slack:DRIG:1791524999.000001" -> ok 60B/1L 2.0s' \
@@ -539,12 +539,12 @@ rigAssert "MDAT_EVENT_TRACK_CHUNK_BYTES changes nothing: still one post, and one
 rigAssert "neither knob is read anywhere in sh-lib" \
 	"$( grep -r -l -e 'MDAT_EVENT_TRACK_CHUNK_BYTES' -e 'MDAT_EVENT_TRACK_POLL_SECONDS' -e 'ETP_CAP' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" | awk 'END { print NR ; }' )" 0
 rigAssert "the feed polls every 4 s: with the 7 s window, under 12 s from a line to its send" \
-	"$( grep -c -e '^	local .*runFeed .* runPoll=4 ' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include )" 1
+	"$( grep -c -e '^	local .*runFeed .* runPoll=4 ' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include )" 1
 rigAssert "the window is 7 s, in the loop and in the nap, and no 5 s window is left" \
-	"$( grep -c -e 'runNow - runSince )) -ge 7 ]' -e 'runSince + 7 - runNow' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include ):$( grep -c -e 'runSince + 5' -e 'runSince )) -ge 5' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include )" 2:0
+	"$( grep -c -e 'runNow - runSince )) -ge 7 ]' -e 'runSince + 7 - runNow' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include ):$( grep -c -e 'runSince + 5' -e 'runSince )) -ge 5' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include )" 2:0
 
 echo "-- no line ends a post early, and the feed sends its posts in order --"
-type AgentsEventTrackFeedPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include
+type AgentsToolsEventTrackFeedEventTrackFeedPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include
 rigPlan(){ ## all (1|0), lines... -- the planner's posts and open post, marks as #POST and #OPEN, lines as their third word
 	local planAll="$1"
 	shift
@@ -568,26 +568,26 @@ rigAssert "a failed ask keeps its ASK and ANSWER in the one post" \
 rigAssert "with all, the open post goes, whole" "$( rigPlan 1 'TOOL Read -> ok' 'ROUND n=1' )" '#POST TOOL ROUND #OPEN '
 ## Every send recorded, begun and ended, its lines kept: the order and one at a time show.
 : > "$rigTmp/sends"
-AgentsEventTrackFeedSend(){ { printf 'BEGIN %s %s %s\n' "$1" "$2" "$3" ; cat ; } >> "$rigTmp/sends" ; sleep 1 ; printf 'END\n' >> "$rigTmp/sends" ; }
+AgentsToolsEventTrackFeedEventTrackFeedSend(){ { printf 'BEGIN %s %s %s\n' "$1" "$2" "$3" ; cat ; } >> "$rigTmp/sends" ; sleep 1 ; printf 'END\n' >> "$rigTmp/sends" ; }
 rigFeedIn="$( printf '2030-01-01T00:06:%02dZ %s\n' 1 'TOOL Read path=/x/1 -> ok' 2 'NOTE by=x' 3 'TOOL Edit path=/x/3 -> error "e"' 4 'TOOL Read path=/x/4 -> ok' \
 	5 'HANDBACK to=x' 6 'TOOL Read path=/x/6 -> ok' 7 'ROUND n=7' )"
-rigOpen="$( AgentsEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 0 )"
+rigOpen="$( AgentsToolsEventTrackFeedEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 0 )"
 rigAssert "no post goes while the window runs: nothing sent, every line stays open" \
 	"$( grep -c '^BEGIN ' "$rigTmp/sends" ):$( printf '%s\n' "$rigOpen" | awk 'END { print NR ; }' )" '0:7'
 rigAssert "strict order: what stays open is every line given, in order, once" \
 	"$( printf '%s\n' "$rigOpen" | cksum )" "$( printf '%s\n' "$rigFeedIn" | cksum )"
 rigAssert "at the window's end the post goes once, whole, in order" \
-	"$( AgentsEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 1 > /dev/null ; grep -c '^BEGIN magic-tester CRIG:9.9 rig-sid$' "$rigTmp/sends" ):$( LC_ALL=C grep -v -e '^BEGIN ' -e '^END$' "$rigTmp/sends" | cksum )" "1:$( printf '%s\n' "$rigFeedIn" | cksum )"
+	"$( AgentsToolsEventTrackFeedEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 1 > /dev/null ; grep -c '^BEGIN magic-tester CRIG:9.9 rig-sid$' "$rigTmp/sends" ):$( LC_ALL=C grep -v -e '^BEGIN ' -e '^END$' "$rigTmp/sends" | cksum )" "1:$( printf '%s\n' "$rigFeedIn" | cksum )"
 ## A process this check keeps is signalled through the rig's one helper (sh-test/check-fixtures/rig-processes.include.sh), by when it began.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 ## The real poster loop, asked for by MDAT_SPAWN_PROXY_OWN_FEED: two lines 5 s apart go in one post.
-AgentsEventTrackFeedOpen rig-run "CRIG:9.8" "$rigTmp/feed-run" ; : > "$rigTmp/sends"
-( MMDAPP="$rigTmp/feed-run" ; MDAT_SPAWN_PROXY_OWN_FEED=yes ; AgentsEventTrackFeedSend(){ { printf 'BEGIN %s\n' "$( date +%s )" ; cat ; } >> "$rigTmp/sends" ; } ; AgentsEventTrackFeedRun rig-run magic-tester "CRIG:9.8" ) &
+AgentsToolsEventTrackFeedEventTrackFeedOpen rig-run "CRIG:9.8" "$rigTmp/feed-run" ; : > "$rigTmp/sends"
+( MMDAPP="$rigTmp/feed-run" ; MDAT_SPAWN_PROXY_OWN_FEED=yes ; AgentsToolsEventTrackFeedEventTrackFeedSend(){ { printf 'BEGIN %s\n' "$( date +%s )" ; cat ; } >> "$rigTmp/sends" ; } ; AgentsToolsEventTrackFeedEventTrackFeedRun rig-run magic-tester "CRIG:9.8" ) &
 rigRunPid=$! ; rigProcNote "$rigRunPid"
 rigRunAt="$( date +%s )"
-printf '%s\n' '2030-01-01T00:07:01Z TOOL Read path=/run/1 -> ok' | AgentsEventTrackFeedAppend rig-run "$rigTmp/feed-run"
+printf '%s\n' '2030-01-01T00:07:01Z TOOL Read path=/run/1 -> ok' | AgentsToolsEventTrackFeedEventTrackFeedAppend rig-run "$rigTmp/feed-run"
 sleep 5
-printf '%s\n' '2030-01-01T00:07:06Z TOOL Read path=/run/2 -> ok' | AgentsEventTrackFeedAppend rig-run "$rigTmp/feed-run"
+printf '%s\n' '2030-01-01T00:07:06Z TOOL Read path=/run/2 -> ok' | AgentsToolsEventTrackFeedEventTrackFeedAppend rig-run "$rigTmp/feed-run"
 sleep 12
 rigRunSends="$( grep -c '^BEGIN ' "$rigTmp/sends" )"
 rigProcSignal TERM "$rigRunPid" || : ; wait "$rigRunPid" 2> /dev/null || :
@@ -596,22 +596,22 @@ rigAssert "the poster holds its first line through the window: one post, both li
 	"$rigRunSends:$( LC_ALL=C grep -o '/run/[12]' "$rigTmp/sends" | LC_ALL=C tr '\n' ' ' )" "1:/run/1 /run/2 "
 rigAssert "and that post goes no sooner than 7 s after the first line" "$( [ -n "$rigRunSentAt" ] && [ $(( rigRunSentAt - rigRunAt )) -ge 7 ] && printf yes || printf no )" yes
 ## A TERM that lands while a window is being posted ends the poster after that post, never with a second post of the same window.
-mkdir -p "$rigTmp/feed-term/.local/temp" ; : > "$rigTmp/term.posts" ; AgentsEventTrackFeedOpen rig-term "CRIG:9.7" "$rigTmp/feed-term"
+mkdir -p "$rigTmp/feed-term/.local/temp" ; : > "$rigTmp/term.posts" ; AgentsToolsEventTrackFeedEventTrackFeedOpen rig-term "CRIG:9.7" "$rigTmp/feed-term"
 ( MMDAPP="$rigTmp/feed-term" ; MDAT_SPAWN_PROXY_OWN_FEED=yes
-	AgentsEventTrackFeedPost(){
+	AgentsToolsEventTrackFeedEventTrackFeedPost(){
 		if [ "$5" = 1 ] && [ -n "$3" ] ; then printf '%s\n' "$3" >> "$rigTmp/term.posts" ; : > "$rigTmp/term.inpost" ; command sleep 3 ; rm -f "$rigTmp/term.inpost" ; return 0 ; fi
 		[ "$5" = 1 ] || printf '%s' "$3"
 	}
-	AgentsEventTrackFeedRun rig-term magic-tester "CRIG:9.7" ) &
+	AgentsToolsEventTrackFeedEventTrackFeedRun rig-term magic-tester "CRIG:9.7" ) &
 rigTermPid=$! ; rigProcNote "$rigTermPid"
-printf '%s\n' '2030-01-01T00:07:01Z TOOL Read path=/term/1 -> ok' | AgentsEventTrackFeedAppend rig-term "$rigTmp/feed-term"
+printf '%s\n' '2030-01-01T00:07:01Z TOOL Read path=/term/1 -> ok' | AgentsToolsEventTrackFeedEventTrackFeedAppend rig-term "$rigTmp/feed-term"
 rigTermWait=0
 while [ ! -f "$rigTmp/term.inpost" ] && [ "$rigTermWait" -lt 200 ] ; do sleep 0.1 ; rigTermWait=$(( rigTermWait + 1 )) ; done
 rigProcSignal TERM "$rigTermPid" || : ; wait "$rigTermPid" 2> /dev/null || :
 rigAssert "a TERM during a window's post ends the poster after it: the window is posted once" \
 	"$( [ "$rigTermWait" -lt 200 ] && printf posting || printf never ):$( grep -c -F '/term/1' "$rigTmp/term.posts" )" "posting:1"
 ## Sourced again, which puts the real send back over the stub above, its op a fake: what the feed hands the post op.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include || rigRefuse "the feed library does not load"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include || rigRefuse "the feed library does not load"
 cat > "$rigTmp/fake-tools" <<'RIG_FAKE_EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$RIG_ARGS"
@@ -620,7 +620,7 @@ RIG_FAKE_EOF
 chmod +x "$rigTmp/fake-tools"
 agentsEventTrackFeedTools="$rigTmp/fake-tools"
 RIG_ARGS="$rigTmp/send.args" ; export RIG_ARGS
-AgentsEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 1 > /dev/null
+AgentsToolsEventTrackFeedEventTrackFeedPost magic-tester "CRIG:9.9" "$rigFeedIn" rig-sid 1 > /dev/null
 rigAssert "every feed post goes to the post op as a new feed post, never an edit" \
 	"$( grep -c -x -F -e '--intern-op-event-track-post magic-tester CRIG:9.9 --kind feed --session-id rig-sid --from-stdin' "$rigTmp/send.args" ):$( grep -c -e '--update' "$rigTmp/send.args" )" 1:0
 
@@ -730,7 +730,7 @@ rigOp /dev/null --intern-op-event-track-post magic-tester CRIGTRACK:1699999999.0
 rigAssert "--update is refused as an unknown option, and no Slack call is made" \
 	"$rigOpRc:$( grep -c -F 'invalid option: --update' "$rigTmp/op.err" ):$( [ -s "$rigTmp/scenario/calls" ] && printf called || printf none )" 1:1:none
 rigAssert "no tracking-post path in sh-lib calls chat.update or passes --update" \
-	"$( grep -l -e 'chat\.update' -e 'event-track-post.*--update' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpEventTrackPost.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackPost.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpAgentSpawnProxy.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include | awk 'END { print NR ; }' ):$( LC_ALL=C grep -l -e . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpEventTrackPost.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackPost.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpAgentSpawnProxy.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include | awk 'END { print NR ; }' )" 0:4
+	"$( grep -l -e 'chat\.update' -e 'event-track-post.*--update' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpEventTrackPost.exec.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackPost.decl.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpAgentSpawnProxy.exec.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include | awk 'END { print NR ; }' ):$( LC_ALL=C grep -l -e . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpEventTrackPost.exec.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackPost.decl.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpAgentSpawnProxy.exec.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.decl.include | awk 'END { print NR ; }' )" 0:4
 
 echo "-- a refused post fails, said and logged --"
 rigReset
@@ -781,9 +781,9 @@ rigAssert "the text refused as well: the op fails, said, after the one further t
 echo "-- one collector for every post into a thread: in order, one message per 7 s, a burst collected up to Slack's limit --"
 
 ## The channel outbox, driven with this check's own clock and sender, so pacing is exact with no waiting.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackSend.include || rigRefuse "the send library does not load"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackSend.decl.include || rigRefuse "the send library does not load"
 rigOutBox(){ ## channel
-	MMDAPP="$rigTmp/ws" AgentsToolsEventTrackSendDir "$1"
+	MMDAPP="$rigTmp/ws" AgentsToolsEventTrackSend "$1"
 }
 rigOutRecord(){ ## channel, member, kind, lines file, fields line (may be empty) -- the record's name
 	local outCh="$1" outField="${5:-}" outBox="" outFields="" outRec=""
@@ -886,7 +886,7 @@ rigAssert "a root post: posted by the op itself, its ts read back at once, and n
 	"$rigOpRc:$( rigCalls chat.postMessage ):$( grep -c -x -F 'SENT_MESSAGE_TS=1700000001.000101' "$rigTmp/op.err" ):$( cat "$rigTmp/ws/.local/cache/comms"/*/*/outbox.messages.txt 2> /dev/null | awk 'END { print NR ; }' )" \
 	"0:1:1:0"
 rigAssert "the window is 7 s, fixed in code, and nothing configures it" \
-	"$( grep -c 'agentsEventTrackSendPaceSeconds=7' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackSend.include ):$( grep -r -l -e 'MDAT_EVENT_TRACK_PACE' -e 'EVENT_TRACK_PACE_SECONDS' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" | awk 'END { print NR ; }' )" 1:0
+	"$( grep -c 'agentsEventTrackSendPaceSeconds=7' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackSend.decl.include ):$( grep -r -l -e 'MDAT_EVENT_TRACK_PACE' -e 'EVENT_TRACK_PACE_SECONDS' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" | awk 'END { print NR ; }' )" 1:0
 
 ## Immediate posts collect over the lead's 7 s window, feed posts do not; measured on the real clock.
 rigReset
@@ -1133,11 +1133,11 @@ rigAssert "the joiner's refusal is a reply in the session's thread, naming its m
 rigOp /dev/null --intern-op-permission-grant-open human-owner --session-id "$rigJoiner" --refusal-id "$rigCowRefusal" --kind once
 rigAssert "its grant too, where the refusal is" \
 	"$( grep -c '^GRANT: once ' "$rigTmp/op.out" ):$( rigPostThread "$( rigPostNo )" ):$( rigBoxes "$rigTmp/scenario/post.$( rigPostNo )" | grep -c -F '✅ permission granted' )" "1:$rigCowThread:1"
-type AgentsToolsEventTrackThreadWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackThread.include
+type AgentsToolsEventTrackThreadWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackThread.decl.include
 AgentsToolsEventTrackThreadWrite "$rigTmp/ws/.local/agents/spawned/$rigCow" CRIGTRACK:1700000001.000999 || rigRefuse "the rig's stray thread record was not written"
 printf '%s\n' "export MDAT_SPAWN_SESSION_ID='$rigJoiner' MDAT_SPAWN_SANDBOX_ROOT='$rigTmp/ws/.local/agents/spawned/$rigCow'" \
-	'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SpawnSandbox.include' \
-	"AgentsToolsHousekeepingReport magic-tester 'housekeeping: rig-cow closed one record'" > "$rigTmp/housekeeping.script"
+	'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SpawnSandbox.decl.include' \
+	"AgentsToolsSpawnSandboxToolsHousekeepingReport magic-tester 'housekeeping: rig-cow closed one record'" > "$rigTmp/housekeeping.script"
 rigOp "$rigTmp/housekeeping.script" --intern-mcp-execute ; rigOpRc=$?
 rigAssert "the joiner's housekeeping report lands in the session's thread, found by its own id, never where a file of the shared sandbox points" \
 	"$rigOpRc:$( rigPostThread "$( rigPostNo )" ):$( rigBoxes "$rigTmp/scenario/post.$( rigPostNo )" | grep -c -F 'housekeeping: rig-cow closed one record' ):$( LC_ALL=C grep -l -F '1700000001.000999' "$rigTmp/scenario"/post.[0-9]* 2> /dev/null | awk 'END { print NR ; }' )" "0:$rigCowThread:1:0"
@@ -1146,7 +1146,7 @@ rigAssert "the session still has its one thread, and no participant a record of 
 	"$(< "$rigTmp/ws/.local/agents/sessions/$rigCow/event-track.thread" ):$( [ -e "$rigTmp/ws/.local/agents/sessions/$rigJoiner/event-track.thread" ] && printf own || printf none )" "CRIGTRACK:$rigCowThread:none"
 rigOld="0000aaaa-1111-4222-8333-444455556666"
 printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: magic-tester\nstatus: spawn-started\nagent-log-thread: CRIGTRACK:1700000001.000900\n---\n\n# Spawn session: %s\n' "$rigCow" "$rigOld" "$rigOld" | ( rigOwnerWs="$rigTmp/ws" rigOwnerStore AgentsSpawnRecordWrite "$rigOld" "$rigCow" ) || rigRefuse "the rig's per-spawn record was not written"
-( AgentsToolsEventTrackSessionFolderInto rigOldFolder "$rigOld" "$rigTmp/ws" && AgentsToolsEventTrackThreadWrite "$rigOldFolder" CRIGTRACK:1700000001.000900 ) || rigRefuse "the rig's per-spawn thread record was not written"
+( AgentsToolsEventTrackThread rigOldFolder "$rigOld" "$rigTmp/ws" && AgentsToolsEventTrackThreadWrite "$rigOldFolder" CRIGTRACK:1700000001.000900 ) || rigRefuse "the rig's per-spawn thread record was not written"
 rigOp /dev/null --intern-op-permission-refusal-log magic-tester --session-id "$rigOld" --tool Write --target /x/rig-old.txt --reason rig
 rigAssert "a spawn still running on its own per-spawn record keeps posting to its own thread, and its record is left as stored" \
 	"$( rigPostThread "$( rigPostNo )" ):$(< "$rigTmp/ws/.local/agents/sessions/$rigOld/event-track.thread" ):$(< "$rigTmp/ws/.local/agents/sessions/$rigCow/event-track.thread" )" \
@@ -1174,7 +1174,7 @@ rigAssert "with no description and no task text there is no such line, and no em
 	"$( rigMask < "$rigTmp/k-task-none/000001" | LC_ALL=C tr '\n' '|' ):$( grep -c -e '^$' -e '📋' "$rigTmp/k-task-none/000001.plain.001" )" \
 	'BOX [bust_in_silhouette] magic-tester (run `abcdef01`) | <date {date_short_pretty} at {time}>|▶️ run start|🤖 rig-cli|:0'
 ## The one task-in-words reader: the tracked item's title and first paragraph, else the brief.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.TaskText.include || rigRefuse "the task text library does not load"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.TaskText.decl.include || rigRefuse "the task text library does not load"
 rigBoardStates "$rigTmp/data" running backlog
 printf -- '---\nstatus: task\nowner: magic-tester\n---\n\n# Fix the vars loader\n\nThe loader drops a variable whose value holds an equals sign. It must keep the whole value! Add a check for it. Then run the suite? A fifth sentence that must not show.\n\n## Notes\n\nnot the first paragraph\n' | rigStoreItem "$rigTmp/data" board backlog task-rig-start.md
 printf -- '---\nowner: magic-tester\ntracks: task-rig-start\n---\n\n# Spawn-proxy dispatch: magic-tester\n\n## Brief\n\nbrief text of the dispatch.\n' | rigStoreItem "$rigTmp/data" board running dispatch-rig-tracks.md
@@ -1235,7 +1235,7 @@ rigReset
 rigOp "$rigTmp/lines" --intern-op-event-track-post magic-tester event-track --kind feed --session-id "$rigOriginSid" --from-stdin ; rigOpRc=$?
 rigAssert "a post about a run with a record: its box names the run's routine, and its metadata carries it as the origin" \
 	"$rigOpRc:$( rigBoxes "$rigTmp/scenario/post.1" | grep -c -F 'BOX [bust_in_silhouette] magic-tester/work-duty' ):$( LC_ALL=C rigYes grep -q -F "\"tracking\":\"feed\",\"session\":\"$rigOriginSid\",\"origin\":\"work-duty\"}}" "$rigTmp/scenario/post.1" )" "0:1:yes"
-rigQueueRc=0 ; ( MMDAPP="$rigTmp/ws" AgentsEventTrackPostQueueLines magic-tester "$rigOriginSid" CRIGTRACK 1700000000.000100 "$rigTmp/lines" feed ) > /dev/null 2>&1 || rigQueueRc=$?
+rigQueueRc=0 ; ( MMDAPP="$rigTmp/ws" AgentsToolsEventTrackPostQueueLines magic-tester "$rigOriginSid" CRIGTRACK 1700000000.000100 "$rigTmp/lines" feed ) > /dev/null 2>&1 || rigQueueRc=$?
 rigAssert "a window queued into a thread carries the origin in its metadata too" \
 	"$rigQueueRc:$( grep -rl -F "\"session\":\"$rigOriginSid\",\"origin\":\"work-duty\"}}" "$rigTmp/ws/.local/cache/comms" 2> /dev/null | awk 'END { print NR ; }' )" "0:1"
 if [ "$rigFailCount" -ne 0 ] ; then

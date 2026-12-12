@@ -10,7 +10,7 @@
 ##      reads as no number, and no measure on any rig
 ##   5. the freshest measure of the rigs decides, and a stale one is skipped
 ##   6. the line says the count first, then why, naming the rig it read
-##   7. the same measure gives the same verdict as the duty gate (AgentsToolsSchedulePaceText), and the function takes no probe
+##   7. the same measure gives the same verdict as the duty gate (AgentsToolsScheduleFlagsPaceText), and the function takes no probe
 ##      of its own: no floor file, no timing loop, no walk of `spawned/`
 ## Offline: a rig HOME of this check's own, holding the machine's lane folder, and no process started at all.
 set -u
@@ -161,12 +161,12 @@ printf '2\n' > "$rigLanes/count"
 rigAssert "a count set by hand says so" "$( rigLaneLine )" "2 set by hand in $rigLanes/count"
 
 echo "-- 7. the duty gate's verdict, and no probe of its own --"
-## The schedule's own reading of the same measure, run: a rig folder holding the measure is read by AgentsToolsSchedulePaceText without
+## The schedule's own reading of the same measure, run: a rig folder holding the measure is read by AgentsToolsScheduleFlagsPaceText without
 ## a walk, as the measure is within its TTL and its window, so the two verdicts are the one pace line read twice.
 rigDutyVerdict(){ ## the median, the calls: allowed or held, by the duty gate
 	local dutyLine
 	rigReset_ 3 ; rigMeasure_ ws-a 10 "$1" "$2"
-	dutyLine="$( bash -c '. "$1/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include" ; . "$1/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include" ; MMDAPP="$2" ; AgentsToolsSchedulePaceText' rig "$MDLT_ORIGIN" "$rigRoot/ws-a" 2>&1 )"
+	dutyLine="$( bash -c '. "$1/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include" ; . "$1/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include" ; MMDAPP="$2" ; AgentsToolsScheduleFlagsPaceText' rig "$MDLT_ORIGIN" "$rigRoot/ws-a" 2>&1 )"
 	case "$dutyLine" in *'a duty start is allowed'*) printf 'allowed' ;; *'a duty start is held'*) printf 'held' ;; *) printf 'unread: %s' "$dutyLine" ;; esac
 }
 rigAssert "a median under the gate: the duty gate allows" "$( rigDutyVerdict 2000 50 )" "allowed"
@@ -178,7 +178,7 @@ rigAssert "and the line runs one lane" "$( rigLaneWord )" "1"
 rigAssert "2 calls over the gate: the duty gate allows" "$( rigDutyVerdict 9000 2 )" "allowed"
 rigAssert "and the line runs the lane maximum" "$( rigLaneWord )" "3"
 rigAssert "the function names the rigs as --flags does, AgentsToolsSuperviseRigs" "$( grep -c -F 'AgentsToolsSuperviseRigs "$MMDAPP"' "$rigLaneCountText" )" "1"
-rigAssert "and the include it loads defines that function" "$( grep -c -F 'sh-lib/supervise/AgentsTools.SuperviseRigs.include' "$rigLaneCountText" ; grep -c '^AgentsToolsSuperviseRigs()' "$rigPkg/sh-lib/supervise/AgentsTools.SuperviseRigs.include" )" "$( printf '1\n1' )"
+rigAssert "and the include it loads defines that function" "$( grep -c -F 'sh-lib/supervise/AgentsTools.SuperviseRigs.decl.include' "$rigLaneCountText" ; grep -c '^AgentsToolsSuperviseRigs()' "$rigPkg/sh-lib/supervise/AgentsTools.SuperviseRigs.decl.include" )" "$( printf '1\n1' )"
 rigAssert "the function keeps no floor, times no loop and walks no run folder" "$( grep -c -e 'pace-floor' -e 'TIMEFORMAT' -e 'spawned/' -e 'AgentsRunPaceMs' "$rigLaneCountText" || : )" "0"
 rigAssert "and the runner holds no probe of its own" "$( grep -c -e 'AgentsRunPaceMs' -e 'pace-floor' "$rigRunner" || : )" "0"
 

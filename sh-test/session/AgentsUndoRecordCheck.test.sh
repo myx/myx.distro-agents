@@ -8,7 +8,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigSweepLib="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+rigSweepLib="$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 rigCurl="$rigPackage/sh-test/check-fixtures/change-approval.curl.stub.sh"
 
 rigRefuse(){
@@ -243,7 +243,7 @@ printf 'three\n' > "$rigRun/output/solo.txt" ; printf 'three\n' > "$rigTmp/resul
 rigToolCall --undo-record file-write "$rigRun/output/solo.txt" --base "$rigTmp/base-two.txt" --result "$rigTmp/result-solo.txt" --session-id rigrun
 rigSoloId="$( awk '/^RECORDED /{ print $2 ; exit ; }' "$rigTmp/call.out" )" || :
 rigAssert "a record with no parts folder reads as one part, its own folder -- the fallback" \
-	"$( ( MDSC_CMD=rig MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/undo/AgentsTools.UndoRecord.include" rig ; AgentsToolsUndoPartDirs "$rigWs/.local/agents/sessions/rigrun/undo/$rigSoloId" ) 2>&1 | LC_ALL=C tr '\t' ':' )" \
+	"$( ( MDSC_CMD=rig MDLT_ORIGIN="$MDLT_ORIGIN" MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/undo/AgentsTools.UndoRecord.decl.include" rig ; AgentsToolsUndoPartDirs "$rigWs/.local/agents/sessions/rigrun/undo/$rigSoloId" ) 2>&1 | LC_ALL=C tr '\t' ':' )" \
 	"1:$rigWs/.local/agents/sessions/rigrun/undo/$rigSoloId"
 rigToolCall --undo-plan "$rigId" --session-id rigrun
 rigAssert "the plan names one step per part, each carrying its own part's key" \
@@ -283,7 +283,7 @@ rigEpicSettle(){ ## record id, feature id, words
 		MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigDir" RIG_CURL_LOG="$rigDir/curl.log" \
 		MDAT_DATA_ROOT="$rigData" MDAT_SPAWN_SANDBOX_ROOT="$rigRun" MDAT_SPAWN_SESSION_ID=rigrun MDAT_SPAWN_AGENT=magic-coordinator \
 		MDSC_CMD=rig RIG_EPIC="$rigWs/epic-rig.md" RIG_RECORD="$1" RIG_FEATURE="$2" RIG_WORDS="$3" bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.include" rig
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.decl.include" rig
 			AgentsToolsMagicEpicSettleChange "$RIG_EPIC" "$RIG_FEATURE" "$RIG_RECORD" "" "$RIG_WORDS"
 		' ) > "$rigTmp/call.out" 2>&1
 	rigRc=$?
@@ -299,7 +299,7 @@ rigAssert "a second settle on a closed change does nothing, and says so" \
 	"$rigRc:$( grep -c 'the change is settled already' "$rigTmp/call.out" )" "0:1"
 
 echo "-- 12. every undo operation the help echoes stands in the manual --"
-rigHelpInc="$rigPackage/sh-lib/help/Help.DistroAgentsTools.include"
+rigHelpInc="$rigPackage/sh-lib/help/Help.DistroAgentsTools.exec.include"
 ## The manual is what `--help-syntax` reads and what each run's tool declaration is built from, so an operation absent from it cannot be found by either.
 rigUndoOps="$( LC_ALL=C sed -n 's/^echo "📘 syntax: DistroAgentsTools\.fn\.sh \(--undo-[a-z-]*\).*/\1/p' "$rigHelpInc" | LC_ALL=C sort -u )"
 [ -n "$rigUndoOps" ] || rigRefuse "no --undo-* syntax line was read from $rigHelpInc, so case 12 would pass on nothing"

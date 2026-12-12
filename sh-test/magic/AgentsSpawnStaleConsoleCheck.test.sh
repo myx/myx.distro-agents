@@ -17,7 +17,7 @@
 ##   3. the control: a session that names NO participant starts on the console without the variable,
 ##      so the guard is bounded to the case it exists for.
 ##
-## WHY IT IS RED ON THE TREE BEFORE THE CHANGE: `AgentsTools.InternOpAgentSpawnProxy.include` checks
+## WHY IT IS RED ON THE TREE BEFORE THE CHANGE: `AgentsTools.InternOpAgentSpawnProxy.exec.include` checks
 ## the console's vintage for `cli-configured` and `MDAT_SPAWN_LAUNCH_MARKER` alone. A console without
 ## `MDAT_SPAWN_PARTICIPANTS` passes both, so case 1's spawn is started and no participant is offered.
 ##

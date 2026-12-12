@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on the spawn proxy's own reading of a CLI service (`AgentsToolsSpawnProxyCliKind`,
-## sh-lib/spawn/AgentsTools.SpawnProxyLaunch.include): whether a resolved CLI runs in this package's harness or
+## Behavioural check on the spawn proxy's own reading of a CLI service (`AgentsToolsSpawnProxyLaunchCliKind`,
+## sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include): whether a resolved CLI runs in this package's harness or
 ## is a vendor CLI. The question decides the tier a start passes and whether a resume may reuse the run.
-## The leg is a file `sh-lib/harness/Agents<Name>Harness.sh`, and its service name is `<Name>` in lower case, which
+## The leg is a file `sh-lib/harness/AgentsContext<Name>Harness.sh`, and its service name is `<Name>` in lower case, which
 ## is the console's own rule. A service whose name carries a hyphen therefore has a leg whose file name does not:
 ## `standard-v1` is `AgentsStandardV1Harness.sh`. Held:
 ##   1. every service of the preset list that this package ships a leg for reads `harness`, `standard-v1` among them.
@@ -14,7 +14,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigLaunch="$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.include"
+rigLaunch="$rigPackage/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.decl.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -32,7 +32,7 @@ rigAssert(){ ## what is asserted, got, want
 	return 0
 }
 rigKind(){ ## a resolved cli
-	bash -c '. "$1" ; AgentsToolsSpawnProxyCliKind "$2"' rig-kind "$rigLaunch" "$1"
+	bash -c '. "$1" ; AgentsToolsSpawnProxyLaunchCliKind "$2"' rig-kind "$rigLaunch" "$1"
 }
 
 echo "-- 1. a service this package ships a leg for reads harness, whatever its name holds --"

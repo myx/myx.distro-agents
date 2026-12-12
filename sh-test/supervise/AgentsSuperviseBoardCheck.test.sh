@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check of AgentsToolsSuperviseBoard (sh-lib/supervise/AgentsTools.SuperviseBoard.include): on a rig workspace of its own,
+## Behavioural check of AgentsToolsSuperviseBoard (sh-lib/supervise/AgentsTools.SuperviseBoard.decl.include): on a rig workspace of its own,
 ## each kind is printed where its case holds and left out where it does not. `epic`: a still epic is marked, a moving one is not, and
 ## one whose `## Done` holds a line reads `done`, never `still`.
 ## `pending-skipped`: a recheck-date not due beside an unmet condition, and a verify on a task never run; a task with a build routine, one a run
@@ -7,7 +7,7 @@
 ## none, are not; a `metrics` prefix is unmet, and named. `recheck-unreadable`: a recheck-date its reader cannot take.
 ## `accepted-unlanded`: an accepted dispatch whose run left a stage, and not one whose item records its landing. `leftover`: a record
 ## still started two days on, and not one started now. Offline: no tool is called, nothing outside the rig is read or written.
-## The board and the vault are injected: their owners' walkers (AgentsToolsBoardItemsInto, AgentsToolsBoardStateFoldersInto,
+## The board and the vault are injected: their owners' walkers (AgentsToolsBoardStatesItemsInto, AgentsToolsBoardStatesStateFoldersInto,
 ## AgentsToolsVaultFolderInto) and the store root are stubbed onto plain fixture folders, so the check writes no store the
 ## code reads. The run records are the session store's own, read through its own row reader.
 set -u
@@ -89,18 +89,18 @@ mkdir -p "$rigSpawned/f8f8f8f8-0000-0000-0000-000000000018/output/magic-develope
 rigRecord dddddddd-0000-0000-0000-000000000008 spawn-started "$( date -v-2d '+%Y-%m-%d %H:%M' 2> /dev/null || date -d '-2 days' '+%Y-%m-%d %H:%M' ) +0200" 'old duty'
 rigRecord eeeeeeee-0000-0000-0000-000000000009 spawn-started "$( date '+%Y-%m-%d %H:%M' ) +0200" 'new run'
 
-. "$rigHere/sh-lib/supervise/AgentsTools.SuperviseBoard.include"
-. "$rigHere/sh-lib/vault/AgentsTools.VaultPlace.include"
+. "$rigHere/sh-lib/supervise/AgentsTools.SuperviseBoard.decl.include"
+. "$rigHere/sh-lib/vault/AgentsTools.VaultPlace.decl.include"
 ## The injected owners: the store root and the two walkers answer from the fixture folders.
-AgentsToolsTeamDataRootOf(){ printf '%s\n' "$rigTmp" ; }
+AgentsToolsTeamDataRoot(){ printf '%s\n' "$rigTmp" ; }
 AgentsToolsVaultFolderInto(){ printf -v "$1" '%s' "$rigEpics" ; }
-AgentsToolsBoardItemsInto(){ ## array variable, name prefix, state...
+AgentsToolsBoardStatesItemsInto(){ ## array variable, name prefix, state...
 	local itemsVar="$1" itemsPrefix="${2:-}" itemsState itemsOne ; shift 2
 	eval "$itemsVar=()" ; [ $# -gt 0 ] || set -- pending running processed
 	for itemsState in "$@" ; do for itemsOne in "$rigItems/$itemsState/$itemsPrefix"*.md ; do [ -f "$itemsOne" ] && eval "$itemsVar+=( \"\$itemsOne\" )" ; done ; done
 	return 0
 }
-AgentsToolsBoardStateFoldersInto(){ ## array variable, state...
+AgentsToolsBoardStatesStateFoldersInto(){ ## array variable, state...
 	local foldersVar="$1" foldersState ; shift
 	eval "$foldersVar=()" ; for foldersState in "$@" ; do eval "$foldersVar+=( \"\$rigItems/\$foldersState\" )" ; done
 	return 0

@@ -3,7 +3,7 @@
 ##
 ## Behavioural check on the work-duty scan's board read (S26 item 3): a board read that FAILS is an
 ## error in the scan's result, never a board with nothing due. (--intern-op-work-duty-input-scan,
-## AgentsTools.InternOpWorkDuty.include; the digest it reads is AgentsTools.InternOpSessionContextScan.include)
+## AgentsTools.InternOpWorkDuty.exec.include; the digest it reads is AgentsTools.InternOpSessionContextScan.exec.include)
 ##   1. THE CONTROL, both directions on one subject: a readable board holding one item lists that item and
 ##      the scan exits 0 -- so an empty board section means the read happened and found nothing.
 ##   2. A board state folder that exists and cannot be listed makes the scan exit non-zero, and says so on

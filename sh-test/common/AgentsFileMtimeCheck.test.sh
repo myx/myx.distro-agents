@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check of AgentsToolsFileMtimeInto (AgentsTools.FileMtime.include), the one mtime reading of the package. Held:
+## Behavioural check of AgentsToolsFileMtime (AgentsTools.FileMtime.decl.include), the one mtime reading of the package. Held:
 ##   1. a file's mtime is its epoch
 ##   2. an absent file leaves the variable empty and returns 1
 ## Offline: a file under its own temp folder.
@@ -15,14 +15,14 @@ rigAssert(){ ## what, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPass=$(( rigPass + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
-rigLib="$( grep -l '^AgentsToolsFileMtimeInto()' "$rigPkg"/sh-lib/*/*.include 2> /dev/null )"
-[ -f "$rigLib" ] || { echo "⛔ ERROR: no include of the package defines AgentsToolsFileMtimeInto -- refusing to report a result" >&2 ; exit 1 ; }
+rigLib="$( grep -l '^AgentsToolsFileMtime()' "$rigPkg"/sh-lib/*/*.include 2> /dev/null )"
+[ -f "$rigLib" ] || { echo "⛔ ERROR: no include of the package defines AgentsToolsFileMtime -- refusing to report a result" >&2 ; exit 1 ; }
 . "$rigLib" || exit 1
 ## 2020-01-02 03:04:05 UTC, the one epoch every row expects.
 rigFile="$rigTmp/dated.md"
 : > "$rigFile" && TZ=UTC touch -t 202001020304.05 "$rigFile" || exit 1
 rigRead(){ ## path -- the value the function gives and its status
-	( readGot="unset" ; AgentsToolsFileMtimeInto readGot "$1" && printf '%s 0' "$readGot" || printf '%s %s' "$readGot" "$?" )
+	( readGot="unset" ; AgentsToolsFileMtime readGot "$1" && printf '%s 0' "$readGot" || printf '%s %s' "$readGot" "$?" )
 }
 
 echo "-- 1. a file --"

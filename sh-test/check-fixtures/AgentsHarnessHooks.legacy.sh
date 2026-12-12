@@ -23,7 +23,7 @@ AgentsHarnessWholeNumber(){ case "$1" in ''|*[!0-9]*) return 1 ;; esac ; }
 ## answer in a shape this cannot read -- refuses the call and states why.
 
 ## The descriptor is flattened once, at source time, into `matcher<TAB>command` lines
-## -- the same tab-separated spelling AgentsTools.Install.include already writes for
+## -- the same tab-separated spelling AgentsTools.Install.decl.include already writes for
 ## the settings merge. Every later decision is then builtins alone over this value:
 ## no parser sits in the per-call decision path, where a missing binary's empty
 ## output and exit 0 would read as permission.
@@ -38,11 +38,11 @@ harnessHooksSkipped=0
 ## and our harness reads it here. A deny-reroute hook routes a native client at
 ## this estate's own MCP tooling, which is already what is running here, so it is
 ## left out; a memory-deny hook applies everywhere and stays. The class comes from
-## AgentsTools.ClientToolPolicy.include, the one place the policy is stated, and
+## AgentsTools.ClientToolPolicy.decl.include, the one place the policy is stated, and
 ## never from a hook's own name. Absent, this refuses to start on the same rule
 ## the access-root mechanism follows: a class that cannot be resolved is not a
 ## class, and guessing it either way is the fault this split exists to remove.
-harnessHooksPolicyFile="$harnessHere/client/AgentsTools.ClientToolPolicy.include"
+harnessHooksPolicyFile="$harnessHere/client/AgentsTools.ClientToolPolicy.decl.include"
 if [ ! -f "$harnessHooksPolicyFile" ] ; then
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $harnessSelfName: the client tool policy is missing from this package, so no hook class can be resolved: $harnessHooksPolicyFile" >&2
 	exit 1

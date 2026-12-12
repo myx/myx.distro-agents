@@ -15,8 +15,8 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigRunLib="$rigPackage/sh-lib/harness/AgentsHarnessRun.include"
-rigChannelLib="$rigPackage/sh-lib/comms/AgentsTools.CommsAnswerSend.include"
+rigRunLib="$rigPackage/sh-lib/harness/AgentsHarnessRun.decl.include"
+rigChannelLib="$rigPackage/sh-lib/comms/AgentsTools.CommsAnswerSend.decl.include"
 [ -f "$rigRunLib" ] || { echo "⛔ ERROR: the harness run include is not in the package: $rigRunLib -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigChannelLib" ] || { echo "⛔ ERROR: the comms channel include is not in the package: $rigChannelLib -- refusing to report a result" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -47,7 +47,7 @@ rigArm(){ ## answers value, message
 			harnessArgParsed="" ; harnessArgRaw="" ; harnessResult=""
 			AgentsHarnessToolSendMessage(){ printf "send\t%s\t%s\n" "$1" "$*" >> "$RIG_RECORD" ; printf "%s" "$2" > "$RIG_STDIN" ; printf "the send took it\n" ; }
 			## The dispatch stands in for the real one and, like a driver that reports nothing on success, prints nothing.
-			AgentsToolsCommsChannelAnswerSend(){ printf "dispatch\t%s\t%s\n" "$1" "$*" >> "$RIG_RECORD" ; cat > "$RIG_STDIN" ; }
+			AgentsToolsCommsAnswerSend(){ printf "dispatch\t%s\t%s\n" "$1" "$*" >> "$RIG_RECORD" ; cat > "$RIG_STDIN" ; }
 			. "$RIG_RUN_LIB"
 			AgentsHarnessRunToolNow SendMessage "{\"answers\":\"$RIG_ANSWERS\",\"message\":\"$RIG_MESSAGE\"}"
 			printf "%s\n" "$harnessResult"
@@ -105,7 +105,7 @@ rigDriver(){ ## channel-id, member, body -- prints what the dispatch printed, le
 			AgentsToolsCommsEmailSend(){ printf "email\t%s\n" "$*" >> "$RIG_RECORD" ; cat > "$RIG_STDIN" ; }
 			AgentsToolsCommsTelegramSend(){ printf "telegram\t%s\n" "$*" >> "$RIG_RECORD" ; cat > "$RIG_STDIN" ; }
 			. "$RIG_CHANNEL_LIB"
-			printf "%s" "$RIG_BODY" | AgentsToolsCommsChannelAnswerSend "$RIG_CHANNEL" "$RIG_MEMBER"
+			printf "%s" "$RIG_BODY" | AgentsToolsCommsAnswerSend "$RIG_CHANNEL" "$RIG_MEMBER"
 		'
 }
 rigDriverRecord(){ ## the driver the dispatch reached, or nothing

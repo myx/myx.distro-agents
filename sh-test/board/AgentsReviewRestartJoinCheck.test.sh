@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the restart's join of a session that has no thread (sh-lib/board/AgentsTools.ReviewFlow.include,
-## AgentsReviewRestart): the restart offers the session id it is asked to resume, whatever the founding record carries, so a
+## Behavioural check on the restart's join of a session that has no thread (sh-lib/board/AgentsTools.ReviewFlow.decl.include,
+## AgentsToolsReviewFlowReviewRestart): the restart offers the session id it is asked to resume, whatever the founding record carries, so a
 ## session is joined by its id and not by its thread. Held, run rather than read:
 ##   1. NO-THREAD RECORD, THE SESSION IS STILL PASSED: the spawn args carry `--session-id <session>`.
 ##   2. THE CONTROL: the same call without a session id carries none, so row 1 is about the session id alone.
@@ -10,7 +10,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigInclude="$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.include"
+rigInclude="$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: no $rigInclude" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
@@ -42,9 +42,9 @@ rigRestartCall(){ ## the record to restart
 	: > "$rigArgsFile"
 	MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" RIG_ARGS_FILE="$rigArgsFile" bash -c '
 		. "$1" || exit 9
-		AgentsReviewTools(){ printf "%s\n" "$*" >> "$RIG_ARGS_FILE" ; printf "RETURN: restarted rig-member on task-rig-restart.md\n" ; }
-		AgentsReviewRecord(){ return 0 ; }
-		AgentsReviewRestart task-rig-restart.md "$2" "" rig-tester
+		AgentsToolsReviewFlow(){ printf "%s\n" "$*" >> "$RIG_ARGS_FILE" ; printf "RETURN: restarted rig-member on task-rig-restart.md\n" ; }
+		AgentsToolsReviewFlowReviewRecord(){ return 0 ; }
+		AgentsToolsReviewFlowReviewRestart task-rig-restart.md "$2" "" rig-tester
 	' rig-restart "$rigInclude" "$1" > /dev/null 2>&1
 	cat "$rigArgsFile"
 }

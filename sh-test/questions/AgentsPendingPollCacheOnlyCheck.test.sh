@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check of the passive poll of a member's open asks reading as a live Wait reads. Every --read-pending-reply probes each
-## of the caller's open asks (AgentsToolsPendingReplyPollOwn), and the manager console reads it on every refresh. A live Wait reads
+## of the caller's open asks (AgentsToolsPendingReplyRecords), and the manager console reads it on every refresh. A live Wait reads
 ## the comms cache alone while a comms thread is live, so that thread pulls and no probe calls Slack. Held:
 ##   1. with a comms thread live, every probe is made cache-only
 ##   2. with none, no probe is
@@ -24,12 +24,12 @@ for rigAsk in ask-one ask-two ; do printf -- '---\nstatus: reply-pending\nowner:
 printf -- '---\nstatus: reply-pending\nowner: magic-architect\n---\n' > "$rigTmp/ws/.local/agents/pending/ask-other.md"
 printf -- '---\nstatus: reply-received\nowner: magic-tester\n---\n' > "$rigTmp/ws/.local/agents/pending/ask-done.md"
 rigPoll(){ ## live (0|1) -- prints `<ask>=<cache-only>` for each probe made
-	MMDAPP="$rigTmp/ws" bash -c '. "$1/sh-lib/questions/AgentsTools.PendingReplyRecords.include" || exit 9
-		. "$1/sh-lib/wait/AgentsTools.MemberWaitAsk.include" || exit 9
-		. "$1/sh-lib/session/AgentsTools.SessionComms.include" || exit 9
+	MMDAPP="$rigTmp/ws" bash -c '. "$1/sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include" || exit 9
+		. "$1/sh-lib/wait/AgentsTools.MemberWaitAsk.decl.include" || exit 9
+		. "$1/sh-lib/session/AgentsTools.SessionComms.decl.include" || exit 9
 		rigLive="$2" ; AgentsToolsSessionCommsLive(){ return "$rigLive" ; }
-		AgentsWaitProbeAsk(){ printf "%s=%s\n" "$2" "${MDAT_COMMS_CACHE_ONLY:-unset}" >> "'"$rigTmp"'/probes" ; return 1 ; }
-		AgentsToolsPendingReplyPollOwn magic-tester' rig "$rigPkg" "$1" > /dev/null 2>&1
+		AgentsToolsMemberWaitAsk(){ printf "%s=%s\n" "$2" "${MDAT_COMMS_CACHE_ONLY:-unset}" >> "'"$rigTmp"'/probes" ; return 1 ; }
+		AgentsToolsPendingReplyRecords magic-tester' rig "$rigPkg" "$1" > /dev/null 2>&1
 	sort "$rigTmp/probes" 2> /dev/null | tr '\n' ' ' ; rm -f "$rigTmp/probes"
 }
 

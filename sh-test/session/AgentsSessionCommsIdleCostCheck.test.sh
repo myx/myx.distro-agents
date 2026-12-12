@@ -58,8 +58,8 @@ printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 cp "$rigFixtures/session-comms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing"
 chmod +x "$rigTmp/bin/curl"
 LC_ALL=C awk '{ wordCount = split( $0, words, /[^A-Za-z0-9_.-]+/ ) ; for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) if ( words[wordAt] != "" ) print words[wordAt] ; }' \
-	"$rigHere"/sh-lib/session/AgentsTools.SessionComms.include "$rigHere"/sh-lib/session/AgentsTools.InternSessionComms.include \
-	"$rigHere"/sh-lib/session/AgentsTools.SessionControlStart.include "$rigHere"/sh-lib/comms/AgentsTools.CommsCache.include 2> /dev/null \
+	"$rigHere"/sh-lib/session/AgentsTools.SessionComms.decl.include "$rigHere"/sh-lib/session/AgentsTools.InternSessionComms.exec.include \
+	"$rigHere"/sh-lib/session/AgentsTools.SessionControlStart.decl.include "$rigHere"/sh-lib/comms/AgentsTools.CommsCache.decl.include 2> /dev/null \
 	| LC_ALL=C sort -u > "$rigTmp/words.txt" || exit 1
 rigShimmed=0
 while read -r rigWord ; do
@@ -104,7 +104,7 @@ rigScene(){
 	rigStandPid=$!
 	rigProcNote "$rigStandPid" ; rigStarted="$rigStarted $rigStandPid"
 	disown "$rigStandPid" 2> /dev/null || :
-	bash -c ". '$rigHere/sh-lib/team-data/AgentsTools.Registries.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunProcesses.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunProcessesBegan.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunState.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunLeft.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunRecords.include' ; printf '%s\n' $rigStandPid | AgentsToolsRunProcessesBegan" > "$rigSess/control/pid"
+	bash -c ". '$rigHere/sh-lib/team-data/AgentsTools.Registries.decl.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunProcesses.decl.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunState.decl.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunLeft.decl.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunRecords.decl.include' ; printf '%s\n' $rigStandPid | AgentsToolsRunProcessesBegan" > "$rigSess/control/pid"
 	## The list the control thread keeps, written here as that thread writes it: its own line for the live session.
 	mkdir -p "$rigWs/.local/agents/comms"
 	printf '%s CRIGSES01:%s\n' "${rigSess##*/}" "$rigRoot" > "$rigWs/.local/agents/comms/sessions"
@@ -147,7 +147,7 @@ rigSend(){ ## body -- one send of keeper-rig into the session thread, with rigSe
 rigPush(){ ## one push of every channel's cache outbox, as the reader makes it
 	( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID \
 		"PATH=$rigPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigWs" "MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
-		bash -c ". '$rigHere/sh-lib/session/AgentsTools.SessionComms.include' || exit 9 ; . '$rigHere/sh-lib/comms/AgentsTools.CommsCache.include' || exit 9 ; AgentsToolsCommsCachePushAll \"\$( date +%s )\"" ) > "$rigDir/push.out" 2>&1
+		bash -c ". '$rigHere/sh-lib/session/AgentsTools.SessionComms.decl.include' || exit 9 ; . '$rigHere/sh-lib/comms/AgentsTools.CommsCache.decl.include' || exit 9 ; AgentsToolsCommsCachePushAll \"\$( date +%s )\"" ) > "$rigDir/push.out" 2>&1
 }
 
 echo "-- 2. one idle pass --"
@@ -193,7 +193,7 @@ rigAssert "and takes it away when it ends, so a closed session costs nothing" "$
 echo "-- 5. the pusher's line --"
 rigScene push 0
 ## A reader that lives, so a send queues into the cache outbox instead of posting itself.
-bash -c ". '$rigHere/sh-lib/team-data/AgentsTools.Registries.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunProcesses.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunProcessesBegan.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunState.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunLeft.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunRecords.include' ; printf '%s\n' $rigStandPid | AgentsToolsRunProcessesBegan" > "$rigWs/.local/agents/comms/lock"
+bash -c ". '$rigHere/sh-lib/team-data/AgentsTools.Registries.decl.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunProcesses.decl.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunProcessesBegan.decl.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunState.decl.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunLeft.decl.include' ; . '$rigHere/sh-lib/run/AgentsTools.RunRecords.decl.include' ; printf '%s\n' $rigStandPid | AgentsToolsRunProcessesBegan" > "$rigWs/.local/agents/comms/lock"
 rigSendEnv="MDAT_SEND_ASYNC=true"
 rigSend "RIG-QUEUED-BODY"
 rigSendEnv=""
@@ -204,7 +204,7 @@ rigAssert "and said nothing about a failure that never happened"      "$( rigHit
 ## A post that really failed, waiting in a channel's outbox with its own reason: posted by the pusher, it says exactly that, once.
 ## The record is written as a failed send leaves it (AgentsToolsCommsCacheOutboxAppend), so this needs no five attempts of a real one.
 rigScene pushfail 0
-bash -c ". '$rigHere/sh-lib/session/AgentsTools.SessionComms.include' || exit 9 ; . '$rigHere/sh-lib/comms/AgentsTools.CommsCache.include' || exit 9 ; AgentsToolsCommsCacheOutboxAppend '$rigWs/.local/cache/comms/slack/slack-CRIGSES01-$rigRoot' '${rigSess##*/}' 7 keeper-rig bot chat.postMessage '{\"channel\":\"CRIGSES01\",\"text\":\"RIG-REAL-FAIL\"}' 'no ok:true after 5 attempts'" \
+bash -c ". '$rigHere/sh-lib/session/AgentsTools.SessionComms.decl.include' || exit 9 ; . '$rigHere/sh-lib/comms/AgentsTools.CommsCache.decl.include' || exit 9 ; AgentsToolsCommsCacheOutboxAppend '$rigWs/.local/cache/comms/slack/slack-CRIGSES01-$rigRoot' '${rigSess##*/}' 7 keeper-rig bot chat.postMessage '{\"channel\":\"CRIGSES01\",\"text\":\"RIG-REAL-FAIL\"}' 'no ok:true after 5 attempts'" \
 	|| rigRefuse "the rig could not write a failed post into a channel's outbox"
 rigAssert "a post that really failed waits with its own reason"      "$( rigHits "$rigWs/.local/cache/comms/slack/slack-CRIGSES01-$rigRoot/outbox.messages.txt" 'no ok:true after 5 attempts' )" 1
 rigPush

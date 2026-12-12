@@ -32,7 +32,7 @@ printf 'dms:alpha\t5\ndms:alpha\t7\nbare:alpha\n' > "$rigWs/.local/agents/member
 rigFloor(){ ## the read pointer of the rig member
 	printf 'read:alpha\t%s\n' "$1" > "$rigWs/.local/agents/sessions/$rigSession/session.chat.pointers" || exit 1
 	MMDAPP="$rigWs" bash -c '
-		. "$1/sh-lib/session/AgentsTools.SessionChat.include" > /dev/null 2>&1 || exit 1
+		. "$1/sh-lib/session/AgentsTools.SessionChat.decl.include" > /dev/null 2>&1 || exit 1
 		type AgentsToolsSessionChatFloor > /dev/null 2>&1 || exit 1
 		PS4="+\${FUNCNAME[0]}: " ; set -x
 		AgentsToolsSessionChatFloor "$2" alpha > /dev/null
@@ -47,7 +47,7 @@ rigAssert "the floor with a block past its pointer starts its read" "$( [ "$( ri
 
 echo "-- 3. the pointer reads answer as before --"
 rigPointers="$( MMDAPP="$rigWs" bash -c '
-	. "$1/sh-lib/session/AgentsTools.SessionChat.include" > /dev/null 2>&1 || exit 1
+	. "$1/sh-lib/session/AgentsTools.SessionChat.decl.include" > /dev/null 2>&1 || exit 1
 	printf "read:alpha\t3\nread:alpha\t4\n" > "$MMDAPP/.local/agents/sessions/$2/session.chat.pointers"
 	printf "last=%s\n" "$( AgentsToolsSessionChatPointer "$2" read:alpha )"
 	AgentsToolsSessionChatPointer "$2" read:nobody > /dev/null ; printf "missing=%s\n" "$?"

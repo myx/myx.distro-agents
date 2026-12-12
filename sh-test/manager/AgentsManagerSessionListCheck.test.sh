@@ -84,7 +84,7 @@ rigLive(){ ## spawn id... -- the rig's process list: each a run by its own --ses
 }
 rigStore(){ ## spawn id, the activity word its harness left ("" for none): `thinking`, or `tool <name>`
 	mkdir -p "$rigStores/$1"
-	[ -z "$2" ] || ( rigOwnerStore AgentsSessionActivityWrite "$1" "1 1792000000 $2" ) || rigRefuse "the activity of $1 could not be written"
+	[ -z "$2" ] || ( rigOwnerStore AgentsToolsSessionStoreWriteActivityWrite "$1" "1 1792000000 $2" ) || rigRefuse "the activity of $1 could not be written"
 }
 rigPre=()
 rigRunIn(){ ## workspace, tool arguments... -- one dispatcher call from that workspace; rc in rigRc, stdout in out, stderr in err
@@ -293,7 +293,7 @@ rigRun "$rigOp" --active
 rigPre=()
 rigAssert "a client's own session that no spawn started acts as no member, so it is the console's, as it is for every --magic-* operation" "$rigRc $( rigRows counters | awk '{ print NF ; }' )" "0 8"
 rigAssert "the rule is asked where the family is dispatched, once, defined once, and asked in no include of the family" \
-	"$( grep -c -F -e '--manager-*) AgentsToolsManagerCallerCheck "${1#--}" || { set +e ; return 1 ; } ;;' "$rigTool" || : ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh "$rigTool" | grep -c -E '^[[:space:]]*AgentsToolsManagerCallerCheck\(\)\{' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'AgentsToolsManagerCallerCheck' -e 'AgentsToolsActingMember' || : )" "1 1 0"
+	"$( grep -c -F -e '--manager-*) AgentsToolsCallerCheckManager "${1#--}" || { set +e ; return 1 ; } ;;' "$rigTool" || : ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh "$rigTool" | grep -c -E '^[[:space:]]*AgentsToolsCallerCheckManager\(\)\{' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'AgentsToolsCallerCheckManager' -e 'AgentsToolsActingMember' || : )" "1 1 0"
 
 echo "-- 7. the place of the family --"
 rigRun --manager-no-such-operation
@@ -317,12 +317,12 @@ rigPre=()
 rigAssert "control: the same index does make the dispatcher resolve that word as a member, in an operation that acts as one, and refuse it as a member of no tracked workspace" "$rigRc $( grep -c -F -- "member 'keeper-far' is in the team members index but is present in no tracked workspace" "$rigTmp/err" || : )" "1 1"
 rm -rf "$rigHome/.agents"
 rigAssert "the dispatcher has one arm for the family, which sources the family's include, and that one sources the include of the sessions" \
-	"$( grep -c -x -e '		--manager-\*)' "$rigTool" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include"' "$rigTool" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSession.include"' "$rigHere"/*/AgentsTools.Manager.include || : )" "1 1 1"
+	"$( grep -c -x -e '		--manager-\*)' "$rigTool" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include"' "$rigTool" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSession.exec.include"' "$rigHere"/*/AgentsTools.Manager.exec.include || : )" "1 1 1"
 rigAssert "the list reads its rows from the one place a row's live and state are derived, and lists no run a second way" \
-	"$( awk '/^AgentsToolsManagerSessionRows\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.include | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -e '^[[:space:]]*AgentsSessionRowsInto [A-Za-z]' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include "$rigHere"/*/AgentsManagerSessionRows.awk | LC_ALL=C grep -v -e '^[[:space:]]*#' -e 'checklist' | grep -c -e 'ps -' -e 'spawned"/\*' -e 'RunWords' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.Registries.include | grep -c -E -e 'rowLive[[:space:]]*=[[:space:]]*"remote"' || : )" "1 0 1"
+	"$( awk '/^AgentsToolsManagerSessionRows\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -e '^[[:space:]]*AgentsToolsSessionStoreSessionRowsInto [A-Za-z]' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include "$rigHere"/*/AgentsManagerSessionRows.awk | LC_ALL=C grep -v -e '^[[:space:]]*#' -e 'checklist' | grep -c -e 'ps -' -e 'spawned"/\*' -e 'RunWords' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.Registries.decl.include | grep -c -E -e 'rowLive[[:space:]]*=[[:space:]]*"remote"' || : )" "1 0 1"
 
 echo "-- 8. the help pair --"
-for rigHelpInclude in "$rigHere"/*/Help.DistroAgentsTools.include ; do break ; done
+for rigHelpInclude in "$rigHere"/*/Help.DistroAgentsTools.exec.include ; do break ; done
 for rigHelpMd in "$rigHere"/*/Help.DistroAgentsTools.help.md ; do break ; done
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp [--active]"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
@@ -341,7 +341,7 @@ rigAssert "control: the entry was cut up to the next operation's heading" "$( ri
 rigAssert "the notes of the help say whose the family is, once" "$( grep -c -F -- 'The `--manager-*` operations are the console'"'"'s own' "$rigHelpMd" || : )" "1"
 rigRun --help-syntax
 rigAssert "--help-syntax prints its line, once" "$rigRc $( grep -c -x -F -- "$rigSyntax" "$rigTmp/err" || : )" "0 1"
-rigAssert "no member's help lists the family: the member help names no --manager prefix" "$( grep -c -e '--manager' "$rigHere"/*/AgentsTools.MemberHelp.include || : )" "0"
+rigAssert "no member's help lists the family: the member help names no --manager prefix" "$( grep -c -e '--manager' "$rigHere"/*/AgentsTools.MemberHelp.decl.include || : )" "0"
 
 echo "-- 9. the state a control thread stored for a session, and whether that thread lives --"
 ## A stand-in of a control thread; sets rigStandPid and rigStandNamed (`<pid> <start>`, as pid file and lock name it).
@@ -403,7 +403,7 @@ rigRun "$rigOp"
 rigAssert "a thread that ended since the last call reads gone at the next, by its pid file and by its lock alone, with the stored state as it was" "$( rigRowOf session ctl-alive | awk '{ print $9, $10, $11 ; }' ) / $( rigRowOf session ctl-lock | awk '{ print $9, $11 ; }' )" "running 2026-10-13_10:21_+0300 gone / running gone"
 rigRun "$rigOp" --active
 rigAssert "--active keeps the sessions it keeps with the same three fields at the end of each row: the five that run, and those that wait or were left unclosed, the one with a stale state among them" "$rigRc $( rigRowOf session ctl-killed | awk '{ print $9, $10, $11 ; }' ) $( rigRowOf session ctl-stale | awk '{ print $4, $9, $11 ; }' ) $( rigRows session | awk '$4 == "running" { running++ ; } $4 != "running" && $4 != "waiting" && $4 != "unclosed" { bad++ ; } NF != 15 { bad++ ; } END { print running + 0 ":" bad + 0 ; }' ) $( rigRows session | awk '$2 == "ctl-never" || $2 == "ctl-ended" { n++ ; } END { print n + 0 ; }' )" "0 running 2026-10-13_10:22_+0300 gone unclosed running gone 5:0 0"
-rigAssert "the one function that says whether a control thread lives reads the process list through the registry's own reading of when a process began, and no process list of its own" "$( awk '/^AgentsToolsManagerSessionControls\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'AgentsToolsRunProcessesBegan' || : ) $( awk '/^AgentsToolsManagerSessionControls\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'ps -' -e 'pgrep' || : )" "1 0"
+rigAssert "the one function that says whether a control thread lives reads the process list through the registry's own reading of when a process began, and no process list of its own" "$( awk '/^AgentsToolsManagerSessionRowsControls\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'AgentsToolsRunProcessesBegan' || : ) $( awk '/^AgentsToolsManagerSessionRowsControls\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.decl.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'ps -' -e 'pgrep' || : )" "1 0"
 rigLive sess-run sess-run2 run-c run-d run-e
 
 echo "-- 10. the tokens of a session, as one number at the end of its row --"
@@ -448,7 +448,7 @@ echo "-- 10b. the usage-limit flag of a session: the provider's own message, and
 rigLimitFixture="$rigPackage/sh-test/check-fixtures/provider-usage-limit.refused.txt"
 rigLimitText="stopped on the provider usage limit: reopens 2026-11-01 00:00 UTC"
 [ -f "$rigLimitFixture" ] || rigRefuse "the usage-limit fixture is missing: $rigLimitFixture"
-( MMDAPP="$rigWs" ; . "$rigPackage"/sh-lib/*/AgentsTools.UsageLimit.include ; AgentsToolsUsageLimitMark tok-two "$( cat "$rigLimitFixture" )" ) \
+( MMDAPP="$rigWs" ; . "$rigPackage"/sh-lib/*/AgentsTools.UsageLimit.decl.include ; AgentsToolsUsageLimitMark tok-two "$( cat "$rigLimitFixture" )" ) \
 	|| rigRefuse "the usage-limit flag could not be kept in the store of tok-two"
 rigFlagOf(){ ## session id -- the usage-limit flag of its row in the last output, one field: the third-last, a refused count and the chapter stand after it
 	awk -F'\t' -v wantId="$1" '$1 == "session" && $2 == wantId { print $(NF-2) ; }' "$rigTmp/out"

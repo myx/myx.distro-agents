@@ -14,11 +14,11 @@
 ## Red: with the statement unimplemented, row 3 finds no new line at all while the control
 ## still passes.
 ## Offline: the fake curl opens no socket, and the rig is a folder of the workspace's scratch.
-## Guards: sh-lib/questions/AgentsTools.OpSettlePendingReply.include
+## Guards: sh-lib/questions/AgentsTools.OpSettlePendingReply.exec.include
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-## The control writes team data, which only a team rig keeps (AgentsTools.TeamDataGate.include).
+## The control writes team data, which only a team rig keeps (AgentsTools.TeamDataGate.decl.include).
 ## The runner gives every test that mode, and a run by hand takes the same default.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -44,7 +44,7 @@ trap '[ -n "${RIG_KEEP:-}" ] || rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigSkills="$rigTmp/skills" rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/pending" "$rigTmp/bin" "$rigData" || rigRefuse "could not create the rig"
 ## The members these calls name, in a skillset root of the rig's own: a call acting as a member
-## whose directory is absent is refused (AgentsToolsSlackMemberPresent).
+## whose directory is absent is refused (AgentsToolsCommsSlackMemberPresent).
 for rigNeed in "$rigMember" magic-coordinator magic-team ; do
 	mkdir -p "$rigSkills/$rigNeed" || rigRefuse "could not create the rig's member directory $rigNeed"
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/$rigNeed/$rigNeed.basic.md"
@@ -75,7 +75,7 @@ RIG_SCENARIO="$rigTmp/scenario" ; export RIG_SCENARIO ; mkdir -p "$RIG_SCENARIO"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"RIG-ASK"}]}\n' "$rigAskTs" > "$RIG_SCENARIO/replies.$rigAskTs.json"
 
 ## The acting run's own session: its transcript pointer is what the operation must write through,
-## and its store is where the withdraw tells the asker (AgentsSessionKnown).
+## and its store is where the withdraw tells the asker (AgentsToolsSessionStoreSessionKnown).
 mkdir -p "$rigWs/.local/agents/sessions/$rigSid" || rigRefuse "could not create the rig's session store"
 
 rigEnv(){ ## command... -- the rig's workspace, as the acting member of its own session

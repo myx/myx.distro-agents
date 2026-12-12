@@ -124,7 +124,7 @@ rigAssert "and this workspace's registry gets no row for it" "$( grep -c '^keepe
 echo "-- a member with no mark of its own has the default icon of its prefix group, and one with its own keeps it --"
 ## The one list of them, asked directly: what the installer's member table shows.
 rigKindIcon(){ ## member
-	( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsTeamMemberKindIcon "$2"' rig-icon "$rigHere/team-data/AgentsTools.TeamRegistry.include" "$1" ) 2> /dev/null
+	( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsTeamRegistry "$2"' rig-icon "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" "$1" ) 2> /dev/null
 }
 rigAssert "control: the list gives each prefix group its icon, whatever member of it is asked" \
 	"$( rigKindIcon client-x ) $( rigKindIcon client-y ) $( rigKindIcon partner-x ) $( rigKindIcon keeper-x ) $( rigKindIcon keeper-y ) $( rigKindIcon warden-x ) $( rigKindIcon human-owner ) $( rigKindIcon magic-x ) $( rigKindIcon magic-y )" "👥 👥 👫 🔏 🔏 🔏 👤 🤖 🤖"
@@ -161,9 +161,9 @@ rigAssert "addressed: a member with no mark by its group's icon and its member n
 rigSend keeper-here --address-to human-owner RIG-BODY
 rigAssert "the human-owner's own mark is kept" "$( rigHeader | LC_ALL=C sed 's/ <@[A-Z0-9]*>\.$/ <@ID>./' )" '🔧 *_keeper-here_* @herakeep (console) → :rig-owner: *_human-owner_* <@ID>.'
 rigAssert "no member is named by the rule: the list holds prefixes, and of single names only the human-owner the member table already had" \
-	"$( sed -n '/^AgentsToolsTeamMemberKindIcon()/,/^}/p' "$rigHere/team-data/AgentsTools.TeamRegistry.include" | grep -c ') *printf' ):$( sed -n '/^AgentsToolsTeamMemberKindIcon()/,/^}/p' "$rigHere/team-data/AgentsTools.TeamRegistry.include" | LC_ALL=C grep ') *printf' | LC_ALL=C grep -v -e '^[[:space:]]*[a-z|*-]*-\*)' -e '^[[:space:]]*\*)' -e '^[[:space:]]*human-owner)' | wc -l | tr -d ' ' ):$( sed -n '/^AgentsToolsCommsSlackMemberTeamPresentation()/,/^}/p' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" | LC_ALL=C grep -c -e 'client-[a-z]' -e 'keeper-[a-z]' -e 'magic-[a-z]' -e 'partner-[a-z]' )" "6:0:0"
+	"$( sed -n '/^AgentsToolsTeamRegistry()/,/^}/p' "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" | grep -c ') *printf' ):$( sed -n '/^AgentsToolsTeamRegistry()/,/^}/p' "$rigHere/team-data/AgentsTools.TeamRegistry.decl.include" | LC_ALL=C grep ') *printf' | LC_ALL=C grep -v -e '^[[:space:]]*[a-z|*-]*-\*)' -e '^[[:space:]]*\*)' -e '^[[:space:]]*human-owner)' | wc -l | tr -d ' ' ):$( sed -n '/^AgentsToolsCommsSlackPresentationMemberTeamPresentation()/,/^}/p' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.exec.include" | LC_ALL=C grep -c -e 'client-[a-z]' -e 'keeper-[a-z]' -e 'magic-[a-z]' -e 'partner-[a-z]' )" "6:0:0"
 rigAssert "the installer's table and the author line take the icon from the one list: neither file holds an icon of a kind" \
-	"$( grep -c -e '👥' -e '👫' -e '🔏' -e '👤' "$rigHere/config/AgentsTools.Install.include" ):$( cat $( grep -l -E 'AgentsToolsCommsSlackMemberTeamPresentation' "$rigHere"/slack/*.include ) | grep -c -e '👥' -e '👫' -e '🔏' -e '👤' ):$( grep -c 'AgentsToolsTeamMemberKindIcon "' "$rigHere/config/AgentsTools.Install.include" ):$( cat $( grep -l -E 'AgentsToolsCommsSlackMemberTeamPresentation' "$rigHere"/slack/*.include ) | grep -c 'AgentsToolsTeamMemberKindIcon "' )" "0:0:1:1"
+	"$( grep -c -e '👥' -e '👫' -e '🔏' -e '👤' "$rigHere/config/AgentsTools.Install.decl.include" ):$( cat $( grep -l -E 'AgentsToolsCommsSlackPresentationMemberTeamPresentation' "$rigHere"/slack/*.include ) | grep -c -e '👥' -e '👫' -e '🔏' -e '👤' ):$( grep -c 'AgentsToolsTeamRegistry "' "$rigHere/config/AgentsTools.Install.decl.include" ):$( cat $( grep -l -E 'AgentsToolsCommsSlackPresentationMemberTeamPresentation' "$rigHere"/slack/*.include ) | grep -c 'AgentsToolsTeamRegistry "' )" "0:0:1:1"
 rm -f "$( rigNames ws-there )"
 rigSend keeper-there RIG-BODY
 rigAssert "with no registry at all in the workspace it is set up in: its group's icon, its member name, and the one line" "$rigRc $( rigText ) $( rigNoRowLines keeper-there )" '0 🔏 *_keeper-there_* (console) → this conversation.\nRIG-BODY 1'
@@ -239,7 +239,7 @@ rigAssert "nowhere in the post does the name follow itself" "$( grep -c -e '@mag
 rigAssert "the line the reader takes off a reply is the whole first line: a header" \
 	"$( rigText | LC_ALL=C awk -f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigTmp/header.awk" 2> /dev/null )" header
 rigAssert "the one rule is asked in two places of the send, the sender and the addressee, and the send writes no alias of its own" \
-	"$( grep -c 'AgentsToolsCommsSlackAliasShown "' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" ):$( grep -c -e '@\$fromAlias' -e '@\$addrAlias' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.include" )" "2:0"
+	"$( grep -c 'AgentsToolsCommsSlackPresentation "' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.exec.include" ):$( grep -c -e '@\$fromAlias' -e '@\$addrAlias' "$rigHere/slack/AgentsTools.InternOpCommsSlackSend.exec.include" )" "2:0"
 rigSend keeper-here --address-to magic-plain DISMISSED
 rigToPlain="$( rigText )"
 rigAssert "addressed to it, a dismissal reaches it by its name said once, and nobody else" \
@@ -264,7 +264,7 @@ rigAssert "no request left this box: every call went to the fake curl" "$( awk '
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SLACK HEADER INVITED MEMBER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2
 	echo "  warn: a member is shown with no icon or not with its own mark, an invited member under another member's alias, a client inside our team under its persona's alias, or a name said twice or not read where it is said once" >&2
-	echo "  fix:  repair AgentsToolsCommsSlackMemberTeamPresentation, AgentsToolsCommsSlackMemberPresentation and AgentsToolsCommsSlackAliasShown in sh-lib/slack/AgentsTools.CommsSlackPresentation.include, or the readers of the line (AgentsDismissalMatch.awk, AgentsEscalationVerdict.awk) -- never the assertion" >&2
+	echo "  fix:  repair AgentsToolsCommsSlackPresentationMemberTeamPresentation, AgentsToolsCommsSlackPresentationMemberPresentation and AgentsToolsCommsSlackPresentation in sh-lib/slack/AgentsTools.CommsSlackPresentation.decl.include, or the readers of the line (AgentsDismissalMatch.awk, AgentsEscalationVerdict.awk) -- never the assertion" >&2
 	exit 1
 fi
 printf 'SLACK_HEADER_INVITED_MEMBER: OK (%d assertions, offline)\n' "$rigPasses"

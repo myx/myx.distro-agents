@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.ContactsQuery.decl.include -- contacts read: listed, indexed, found, one record whole, whether one is known, and how to reach one.
+## Sourced, never run. Functions only. Loaded by AgentsTools.Contacts.exec.include, with the other parts it calls.
+##
+
+## --all-contacts [--organisation <slug>] [--reached-by <member>] [--scope <scope>[=<tier>]]: a row a contact, `contact <id> <display-name> <organisation> <reached-by> - <scope-tiers>`, by id. `--scope <scope>[=<tier>]` keeps the contacts holding that scope tier.
+AgentsToolsContactsQuery(){ ## the operation, its arguments...
+	local allOp="$1" allOrg="" allMember="" allScope="" allOut
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--organisation|--reached-by|--scope)
+				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $allOp: $1 takes a value" >&2 ; return 1 ; }
+				case "$1" in --organisation) allOrg="$2" ;; --reached-by) allMember="$2" ;; *) allScope="$2" ;; esac
+				shift 2
+			;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $allOp: unknown option: $1 -- syntax is [--organisation <slug>] [--reached-by <member>] [--scope <scope>[=<tier>]]" >&2 ; return 1 ;;
+		esac
+	done
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "$allOp" || return 1
+	allOut="$( AgentsToolsContactsQueryIndex all "" "" "$allMember" "$allOrg" "$allScope" )"
+	if [ -z "$allOut" ] ; then
+		echo "# $allOp: no contact is recorded${allOrg:+ for the organisation $allOrg}${allMember:+ that $allMember holds}${allScope:+ with the scope tier $allScope}" >&2
+		return 0
+	fi
+	printf '%s\n' "$allOut" | LC_ALL=C sort -t $'\t' -k2,2
+}
+
+## The index rows: mode, wanted text, Slack team, member, organisation. The person files of the store, in the order of their names.
+AgentsToolsContactsQueryIndex(){ ## mode, want, team, member, organisation, [scope or scope=tier]
+	local indexMode="$1" indexWant="$2" indexTeam="$3" indexMember="$4" indexOrg="$5" indexScope="${6:-}"
+	## The team asked for is named as the records name it: its Slack workspace.
+	type AgentsToolsContactsCoordinates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCoordinates.decl.include"
+	[ -z "$indexTeam" ] || indexTeam="$( AgentsToolsContactsCoordinates "$indexTeam" )"
+	[ -d "$contactsPersons" ] || return 0
+	set -- "$contactsPersons"/*.md
+	[ -f "$1" ] || return 0
+	LC_ALL=C awk -v mode="$indexMode" -v want="$indexWant" -v team="$indexTeam" -v member="$indexMember" -v orgfilter="$indexOrg" -v scopefilter="$indexScope" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsIndex.awk" "$@"
+}
+
+## The kept contacts index: one row a Slack id (`<id><TAB><mark record><TAB><tier><TAB><scope-tiers><TAB><organisation>`), read from
+## contacts-keys.kept and rebuilt only when the persons store moves (the -nt check), like pending-keys.kept and records.kept. The sender
+## mark and the reaction tier read this, never a walk of the person files.
+AgentsToolsContactsQuerySlackIndex(){
+	local csiKept="${MMDAPP:-/nonexistent}/.local/agents/contacts-keys.kept" csiList="" csiMark=""
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "${MDSC_CMD:-contacts}" || return 1
+	[ -d "$contactsPersons" ] || return 0
+	if [ -f "$csiKept" ] && [ "$csiKept" -nt "$contactsPersons" ] ; then
+		awk 'NR > 1 && $0 != ""' "$csiKept" ; return 0
+	fi
+	csiList="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsSlackIndex.awk" "$contactsPersons"/*.md 2>/dev/null )" || :
+	csiMark="$( mktemp "$csiKept.XXXXXX" 2>/dev/null )" || :
+	if [ -n "$csiMark" ] ; then
+		{ printf 'stamp:- fields:slack-id,mark-record,tier,scope-tiers,organisation,email,contact-id\n' ; [ -z "$csiList" ] || printf '%s\n' "$csiList" ; } > "$csiMark" 2>/dev/null \
+			&& [ "$csiMark" -nt "$contactsPersons" ] && mv -f "$csiMark" "$csiKept" 2>/dev/null || :
+		rm -f "$csiMark" 2>/dev/null || :
+	fi
+	[ -z "$csiList" ] || printf '%s\n' "$csiList"
+}
+
+## The Slack account ids of the contacts at tier-admin and above, one a line: the accounts whose own message may call a duty while the schedule holds. The id alone, without its team.
+AgentsToolsContactsQueryAdminIds(){
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "${MDSC_CMD:-contacts}" || return 1
+	[ -d "$contactsPersons" ] || return 0
+	set -- "$contactsPersons"/*.md
+	[ -f "$1" ] || return 0
+	LC_ALL=C awk '
+		function flushRecord(   count, parts, at, entry, colon, value) {
+			if ( !( recordTier in keepTier ) ) { return ; }
+			count = split( recordSlack, parts, /, */ )
+			for ( at = 1 ; at <= count ; at++ ) {
+				entry = parts[at] ; colon = index( entry, ":" )
+				if ( colon == 0 ) { continue ; }
+				value = substr( entry, colon + 1 )
+				if ( value == "" || ( value in seenId ) ) { continue ; }
+				seenId[value] = 1 ; print value ;
+			}
+		}
+		BEGIN {
+			tierCount = split( "tier-admin tier-owner", tierList, " " )
+			for ( tierAt = 1 ; tierAt <= tierCount ; tierAt++ ) { keepTier[tierList[tierAt]] = 1 ; }
+		}
+		FNR == 1 { flushRecord() ; recordTier = "" ; recordSlack = "" ; inFront = 0 ; }
+		$0 == "---" { inFront = !inFront ; next }
+		!inFront { next }
+		index( $0, "tier: " ) == 1 { recordTier = substr( $0, 7 ) ; next }
+		index( $0, "slack-id: " ) == 1 { recordSlack = recordSlack ", " substr( $0, 11 ) ; next }
+		END { flushRecord() ; }
+	' "$@"
+}
+
+## --all-organisations: a row an organisation, `organisation <id> <display-name> <domain> <how many contacts>`, by id.
+AgentsToolsContactsQueryAllOrganisations(){ ## the operation
+	local orgFile orgIdName orgCountN
+	[ $# -eq 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: takes no option: $2" >&2 ; return 1 ; }
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "$1" || return 1
+	if [ ! -d "$contactsOrgs" ] || [ -z "$( ls "$contactsOrgs" 2> /dev/null | LC_ALL=C grep '\.md$' )" ] ; then
+		echo "# $1: no organisation is recorded" >&2
+		return 0
+	fi
+	for orgFile in "$contactsOrgs"/*.md ; do
+		[ -f "$orgFile" ] || continue
+		orgIdName="${orgFile##*/}" ; orgIdName="${orgIdName%.md}"
+		type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+		AgentsToolsContactsRecordOrgRead "$orgFile"
+		orgCountN="$( AgentsToolsContactsQueryIndex all "" "" "" "$orgIdName" | grep -c . )" || orgCountN=0
+		printf 'organisation\t%s\t%s\t%s\t%s\n' "$orgIdName" "$orgName" "$orgDomain" "$orgCountN"
+	done | LC_ALL=C sort -t $'\t' -k2,2
+}
+
+## --contact-record <id>: the record, whole.
+AgentsToolsContactsQueryRecord(){ ## the operation, id
+	[ -n "${2:-}" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <id>" >&2 ; return 1 ; }
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecordSlug "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $1: <id> is a contact's id, lowercase letters, digits and hyphens: $2" >&2 ; return 1 ; }
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "$1" || return 1
+	if [ ! -f "$contactsPersons/$2.md" ] ; then
+		echo "$MDSC_CMD: ⛔ ERROR: $1: no contact $2 is recorded -- find one with --find-contact <value>" >&2
+		return 1
+	fi
+	cat "$contactsPersons/$2.md"
+}
+
+## --find-contact <value> [--team <scope>] [--reached-by <member>] [--scope <scope>[=<tier>]]: the contacts that value names, rows as --all-contacts with the last field
+## saying what matched (id, name, slack-id, slack-conversation, slack-handle, email). rc 1 with none, saying what was searched.
+contactsFound=""
+AgentsToolsContactsQueryFind(){ ## the operation, its arguments...
+	local findOp="$1" findValue="" findTeam="" findMember="" findScope="" findCount
+	shift
+	while [ $# -gt 0 ] ; do
+		case "$1" in
+			--team|--reached-by|--scope)
+				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $findOp: $1 takes a value" >&2 ; return 1 ; }
+				case "$1" in --team) findTeam="$2" ;; --reached-by) findMember="$2" ;; *) findScope="$2" ;; esac
+				shift 2
+			;;
+			-*) echo "$MDSC_CMD: ⛔ ERROR: $findOp: unknown option: $1 -- syntax is <value> [--team <scope>] [--reached-by <member>] [--scope <scope>[=<tier>]]" >&2 ; return 1 ;;
+			*)
+				[ -z "$findValue" ] || { echo "$MDSC_CMD: ⛔ ERROR: $findOp: one value, got a second: $1" >&2 ; return 1 ; }
+				findValue="$1" ; shift
+			;;
+		esac
+	done
+	[ -n "$findValue" ] || { echo "$MDSC_CMD: ⛔ ERROR: $findOp: syntax is <value> [--team <scope>] [--reached-by <member>] [--scope <scope>[=<tier>]]" >&2 ; return 1 ; }
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	AgentsToolsContactsRecord "$findOp" || return 1
+	contactsFound="$( AgentsToolsContactsQueryIndex find "$findValue" "$findTeam" "$findMember" "" "$findScope" | LC_ALL=C sort -t $'\t' -k2,2 )"
+	if [ -z "$contactsFound" ] ; then
+		findCount="$( ls "$contactsPersons" 2> /dev/null | grep -c '\.md$' )" || findCount=0
+		echo "$MDSC_CMD: $findOp: no contact matches \"$findValue\"${findTeam:+ in the Slack team $findTeam}${findMember:+ among those $findMember holds} (searched the ids, names, Slack ids, conversations and handles, and e-mails of $findCount contact(s))" >&2
+		return 1
+	fi
+	printf '%s\n' "$contactsFound"
+}
+
+## The outbound gate's question (AgentsToolsInternContact): whether a recipient is a coordinate of a contact the member holds. rc 0 it is,
+## rc 1 it is not or the store is not there. A Slack send names its team (the sending member's identity scope), an e-mail none.
+AgentsToolsContactsQueryKnown(){ ## member, value, [Slack team]
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
+	contactsPersons="$MDAT_DATA_ROOT/contacts/persons"
+	[ -n "$( AgentsToolsContactsQueryIndex known "$2" "${3:-}" "$1" "" )" ]
+}
+
+## --reach-contact <id>: reaching one. The coordinates by channel, how to meet it, the send lines of the template.
+AgentsToolsContactsQueryReach(){ ## the operation, id
+	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	local reachFile reachSlack reachMail
+	[ -n "${2:-}" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <id>" >&2 ; return 1 ; }
+	AgentsToolsContactsRecordSlug "$2" || { echo "$MDSC_CMD: ⛔ ERROR: $1: <id> is a contact's id, lowercase letters, digits and hyphens: $2" >&2 ; return 1 ; }
+	AgentsToolsContactsRecord "$1" || return 1
+	reachFile="$contactsPersons/$2.md"
+	[ -f "$reachFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: no contact $2 is recorded -- find one with --find-contact <value>" >&2 ; return 1 ; }
+	AgentsToolsContactsRecordPersonRead "$reachFile"
+	reachSlack="${crSlackConv:+conversations $crSlackConv}${crSlackId:+${crSlackConv:+, }ids $crSlackId}"
+	reachMail="$crEmail"
+	type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+	ASKP_F_id="$crId" ASKP_F_name="${crName:-$crId}" ASKP_F_organisation="$( [ "$crOrg" = none ] || printf '%s' "$crOrg" )" ASKP_F_how="$crHow" ASKP_F_slack="$reachSlack" ASKP_F_email="$reachMail" AgentsToolsEscalationNote "Contacts/reaching"
+}

@@ -29,9 +29,9 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ## `source/` is inside the access roots the server computes for a workspace; the rig root itself is not.
 mkdir -p "$rigTmp/.local" "$rigTmp/source/fix" "$rigTmp/home/.claude/skills" "$rigTmp/owners/rig-keeper"
 printf 'alpha\nbeta\ngamma\n' > "$rigTmp/source/fix/a.txt"
-## The byte cap the served Read keeps is the package's own (AgentsHarnessReadCap.include, or MDAT_READ_CAP_BYTES), so the two fixtures are sized from it.
+## The byte cap the served Read keeps is the package's own (AgentsHarnessReadCap.exec.include, or MDAT_READ_CAP_BYTES), so the two fixtures are sized from it.
 ## 1500 lines, under the 2000-line default, so only the byte cap can cut them. Under the cap raw, over it once each line carries its number: a line of cap/1500 - 6 bytes.
-. "$rigHere/harness/AgentsHarnessReadCap.include" || rigRefuse "the read cap of the package is missing: sh-lib/harness/AgentsHarnessReadCap.include"
+. "$rigHere/harness/AgentsHarnessReadCap.exec.include" || rigRefuse "the read cap of the package is missing: sh-lib/harness/AgentsHarnessReadCap.exec.include"
 rigCap="${MDAT_READ_CAP_BYTES:-$agentsReadCapMcp}"
 LC_ALL=C awk -v cap="$rigCap" 'BEGIN { width = int( cap / 1500 ) - 6 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", width, "" ), 1, width ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/numbered-over.txt"
 ## Over the cap raw, numbered or not: a line of cap/1500 + 10 bytes.
@@ -233,9 +233,9 @@ if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ READ NATIVE CHECK FAILED: $rigFails assertion(s)" >&2
 	echo "  warn: Read as the MCP server serves it does not yet number, page, cap, or" >&2
 	echo "        decode images, PDFs and notebooks the way it was decided" >&2
-	echo "  fix:  AgentsHarnessToolRead and AgentsHarnessReadRange in" >&2
+	echo "  fix:  AgentsHarnessToolRead and AgentsHarnessToolsFile in" >&2
 	echo "        sh-lib/harness/AgentsUniversalHarness.sh, and the content parts in" >&2
-	echo "        sh-lib/mcp/AgentsTools.InternMcpRequest.include -- never the assertion" >&2
+	echo "        sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include -- never the assertion" >&2
 	exit 1
 fi
 echo "HARNESS_READ_NATIVE: OK (served Read: numbering, ranges, cap, head part, raw Skill, image, PDF pages, notebook cells)"

@@ -80,7 +80,7 @@ chmod +x "$rigTmp/bin/curl"
 
 ## THE SUBJECT HAS TO BE THERE. A check whose include is absent would report rows about nothing: an unknown operation, a store that
 ## was never written and a refused call all look alike from here.
-rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternCommsIngest.include"
+rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternCommsIngest.exec.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the operation is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
 rigPassCount=0

@@ -3,7 +3,7 @@
 ## `hands-over-to: <routine file>`. Where the run is the executor of the routine its record names, the routine declares a successor, and the
 ## outcome of its delivered handback carries exactly one `next-routine: <successor> <input>` line, one session of the successor starts, and
 ## nowhere else. Through the real SubagentHandback tool, a Slack-shaped fake curl that opens no socket, and a program run in place of the spawner
-## (MDAT_HANDBACK_NEXT_SPAWNER, AgentsTools.HandbackNext.include) that records its arguments. Held:
+## (MDAT_HANDBACK_NEXT_SPAWNER, AgentsTools.HandbackNext.decl.include) that records its arguments. Held:
 ##   1. the start: one, as magic-coordinator, the input in its task, `--handed-over-by` naming the run; the handback is posted as before and a line names the new session
 ##   2. once per successor and input: the same run again, a corrected handback, and a second run on the same input start nothing more
 ##   3. nothing started and nothing said: no line, a routine that declares no successor, a run that is not the executor

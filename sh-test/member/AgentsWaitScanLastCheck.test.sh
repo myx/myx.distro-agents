@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the order of scans in a Wait and on the scan not begun (AgentsTools.MemberWait.include, "THE SCANS ARE READ LAST" and the
+## Behavioural check on the order of scans in a Wait and on the scan not begun (AgentsTools.MemberWait.decl.include, "THE SCANS ARE READ LAST" and the
 ## round loop). A scan is the one source whose read takes minutes, so in a session's wait it follows every other source, and it is not begun once
 ## something has arrived in the round, nor once the bound has passed in it. Held:
 ##   1. a scan named first is read last: it follows the other sources in `# sources:`

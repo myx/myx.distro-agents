@@ -9,7 +9,7 @@
 ##      beside it.
 ##   2. THE BYTE COUNT HAS TEETH. The same fetch over a body one byte short is refused, writes nothing, and says the
 ##      sizes must match exactly -- so section 1's count is a measurement, not a line that passes on its own.
-## Red recipe: against `sh-lib/slack/AgentsTools.InternOpCommsSlackFileFetch.include` without this change's
+## Red recipe: against `sh-lib/slack/AgentsTools.InternOpCommsSlackFileFetch.exec.include` without this change's
 ## `trap - EXIT` before its diagnostic capture, the check fails 6 of its 9 assertions and ends red: section 1's five
 ## (the status, FETCH_STATE, the file there, its byte count, the printed destination) and section 2's exact-size
 ## sentence, which the fetch never reaches because it stops counting first. `no temp of the op's own is left beside
@@ -17,7 +17,7 @@
 ## Offline: the fake curl is first on PATH and refused otherwise, the rig is a folder of its own, and nothing leaves
 ## the machine.
 ##
-## Guards: sh-lib/slack/AgentsTools.InternOpCommsSlackFileFetch.include
+## Guards: sh-lib/slack/AgentsTools.InternOpCommsSlackFileFetch.exec.include
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:=${MMDAPP%/}/.local}"

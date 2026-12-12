@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on `scan:work-duty` as a Wait source and the run's own input-scan.md (AgentsWaitProbeScan, AgentsWaitScanInputKeep,
-## sh-lib/wait/AgentsTools.MemberWaitChat.include). The file is in the run's own folder of input/, which the spawner names by the spawn id.
+## Behavioural check on `scan:work-duty` as a Wait source and the run's own input-scan.md (AgentsToolsMemberWaitChatProbeScan, AgentsToolsMemberWaitChatScanInputKeep,
+## sh-lib/wait/AgentsTools.MemberWaitChat.decl.include). The file is in the run's own folder of input/, which the spawner names by the spawn id.
 ## The dispatch of a duty names it as the file that always holds the current
 ## scan, so a Wait that takes a report differing from the last one the session was given writes that report over the file. Held:
 ##   1. the first wait takes the report: RECEIVED, and the file holds it and no longer what it held
@@ -87,7 +87,7 @@ rigFile="$rigSandbox/input/$rigRun/input-scan.md"
 rigKept="$rigW/.local/agents/sessions/$rigSession/scan-view.work-duty.magic-coordinator"
 rigViewOf(){ ## report file
 	( export MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source"
-		. "$rigW/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
+		. "$rigW/source/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.decl.include"
 		AgentsToolsInputScanReportView "$1" "$rigRun" ) 2> /dev/null
 }
 rigKeptIs(){ ## report file -- same where the kept view is the view of the report, else differs or none

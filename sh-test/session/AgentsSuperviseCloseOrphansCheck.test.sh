@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on `--supervise-close-orphans` (AgentsTools.SuperviseClose.include), run against a rig of this check's own: a test rig left running is a control thread alive inside a run's output folder after that run's record closed, and the tooling closes it only after checking that the pid still names the process the file recorded.
+## Behavioural check on `--supervise-close-orphans` (AgentsTools.SuperviseClose.decl.include), run against a rig of this check's own: a test rig left running is a control thread alive inside a run's output folder after that run's record closed, and the tooling closes it only after checking that the pid still names the process the file recorded.
 ## Held: the readout names what it would close (`would-close`, or `kept-mismatch` for a pid whose began moment is not the process's own) and signals nothing; --execute closes the matching one (`closed`) and keeps the mismatched one; a second --execute finds the closed one no more; a workspace with nothing to close says `none`; a thread that answers no TERM reads `still-alive` and leaves a note beside its pid file, the readout then says `would-kill`, the next --execute ends it with KILL (`killed`, the note gone); a note naming another process is removed and not obeyed; a note whose process has gone is cleared; a process that outlives KILL reads `survived-kill` with its note kept (the began reader's ps is a stand-in for that one pass, check-fixtures/supervise-close-orphans.ps.stub.sh).
 ## Also held: a rig under no record the writer names closed is kept with no row and no signal; a session's control thread that outlived its session is closed with TERM only, and kept with no row where its session has an open record, no record, a fresh log, a start mismatch or is the supervising session's own; a stuck thread whose pid names no such process by the time its session's records are read is sent no TERM. Offline: the tool from the package under test, over a rig workspace; the control threads are sleepers, ended at the end.
 set -u
@@ -36,7 +36,7 @@ for rigInclude in Registries RunProcesses RunProcessesBegan RunState RunLeft Run
 	. "$rigPackage"/sh-lib/*/AgentsTools.$rigInclude.include || { echo "⛔ ERROR: the registries' functions could not be sourced: $rigInclude -- refusing to report a result" >&2 ; exit 1 ; }
 done
 type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || { echo "⛔ ERROR: AgentsToolsRunProcessesBegan is not defined -- refusing to report a result" >&2 ; exit 1 ; }
-type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || { echo "⛔ ERROR: AgentsSessionRigTermNoteInto is not defined -- refusing to report a result" >&2 ; exit 1 ; }
+type AgentsToolsSpawnSandboxSessionRigTermNoteInto > /dev/null 2>&1 || { echo "⛔ ERROR: AgentsToolsSpawnSandboxSessionRigTermNoteInto is not defined -- refusing to report a result" >&2 ; exit 1 ; }
 ## One sleeper and its pid file: `<pid> <began>` as the tooling writes it, or the rest the caller gives.
 rigControlThread(){ ## the pid-file path, the rest of the line or `began` for the real one, the variable that takes the pid
 	local controlRest="$2" controlPid
@@ -131,7 +131,7 @@ echo "-- a note naming another process is removed and is not obeyed --"
 rigClosedRun rig-efgh
 rigControlThread "$rigWs/.local/agents/spawned/rig-efgh/sessions/run-a/output/control/pid" began rigPidD
 rigNoteE="$rigWs/.local/agents/spawned/rig-efgh/sessions/run-a/output/control/pid.term"
-MMDAPP="$rigWs" AgentsSessionRigTermNoteSet rig-efgh sessions/run-a/output/control/pid "$$" 'Mon_Jan_1_00:00:00_2001' || { echo "⛔ ERROR: the note could not be written for the rig -- refusing to report a result" >&2 ; exit 1 ; }
+MMDAPP="$rigWs" AgentsToolsSpawnSandboxSessionRigTermNoteSet rig-efgh sessions/run-a/output/control/pid "$$" 'Mon_Jan_1_00:00:00_2001' || { echo "⛔ ERROR: the note could not be written for the rig -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "a note naming another process stood beside its pid file" "$( [ -f "$rigNoteE" ] && echo kept || echo none )" "kept"
 rigOut="$( rigClose "$rigWs" )"
 rigAssert "the row reads would-close, as for a rig no pass has signalled yet" "$( rigRow "$rigOut" rig-efgh )" "would-close"

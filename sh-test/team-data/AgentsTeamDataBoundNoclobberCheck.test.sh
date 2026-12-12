@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check that the one bound on a network git call runs where the calling shell set -C, and hands its answer
-## back. The subject is AgentsToolsTeamDataBoundRun (AgentsTools.TeamDataBound.include), called from a shell that set
+## back. The subject is AgentsToolsTeamDataBound (AgentsTools.TeamDataBound.decl.include), called from a shell that set
 ## noclobber itself.
 ## Held: a fetch runs and returns 0 through the bound; the same fetch from a caller that set -C runs, returns 0, and leaves
 ## the remote's own head in FETCH_HEAD; a read of the remote from that caller gives the remote's own head; no scratch file
@@ -17,7 +17,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 command -v git > /dev/null || rigRefuse "git is not installed"
-rigBoundInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataBound.include"
+rigBoundInclude="$rigPackage/sh-lib/team-data/AgentsTools.TeamDataBound.decl.include"
 [ -f "$rigBoundInclude" ] || rigRefuse "the bound include is not at $rigBoundInclude"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigRealGit="$( rigRealToolPath git )" || rigRefuse "no git on PATH"
@@ -69,7 +69,7 @@ rigBoundCall(){ ## result name, caller sets -C yes|no -- the call's own command 
 	env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u MDAT_SPAWN_SESSION_ID \
 		PATH="$rigBin:$PATH" RIG_REAL_GIT="$rigRealGit" RIG_GIT_CALLS="$rigTmp/git-calls" \
 		MMDAPP="$rigWs" MDSC_CMD=rig \
-		bash -c '. "$1" ; shift ; case "$1" in yes) set -C ;; esac ; shift ; AgentsToolsTeamDataBoundRun "the remote read" "$@"' \
+		bash -c '. "$1" ; shift ; case "$1" in yes) set -C ;; esac ; shift ; AgentsToolsTeamDataBound "the remote read" "$@"' \
 		rig "$rigBoundInclude" "$callNoClobber" "$@" > "$rigTmp/$callName.out" 2> "$rigTmp/$callName.err"
 	printf '%s' "$?" > "$rigTmp/$callName.rc"
 }
@@ -102,7 +102,7 @@ echo "-- 5. control: the helper still refuses a call with no workspace, and runs
 rigNoWorkspaceRc=0
 : > "$rigTmp/git-calls"
 env -u MMDAPP -u MDAT_DATA_ROOT PATH="$rigBin:$PATH" RIG_REAL_GIT="$rigRealGit" RIG_GIT_CALLS="$rigTmp/git-calls" MDSC_CMD=rig \
-	bash -c '. "$1" ; shift ; AgentsToolsTeamDataBoundRun "the remote read" "$@"' \
+	bash -c '. "$1" ; shift ; AgentsToolsTeamDataBound "the remote read" "$@"' \
 	rig "$rigBoundInclude" git -C "$rigData" ls-remote origin refs/heads/main > "$rigTmp/nows.out" 2> "$rigTmp/nows.err" \
 	|| rigNoWorkspaceRc=$?
 rigAssert "it refuses" "$rigNoWorkspaceRc" "1"

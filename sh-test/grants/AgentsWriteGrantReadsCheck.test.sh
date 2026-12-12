@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check: a grant to Edit or Write a place reads that place (AgentsToolsGrantsToolCovers, AgentsTools.Grants.include). A member that holds a session or task grant to Edit or Write a path may Read, Grep and Glob it too, in the same scope and for as long as that grant holds;
+## Behavioural check: a grant to Edit or Write a place reads that place (AgentsToolsGrantsToolCovers, AgentsTools.Grants.decl.include). A member that holds a session or task grant to Edit or Write a path may Read, Grep and Glob it too, in the same scope and for as long as that grant holds;
 ## never the other way (a grant to read changes nothing), and an Allow once stays one call of its own tool. Proved through the real paths: served Read, Grep, Glob, Edit and Write calls decided by the harness gate, its grant read (`--intern-op-permission-grant-read`),
 ## what the member holds (`--intern-op-permission-holds`) and the session index (the native client's hook). Held: an approved permission set for a folder and a task, its item closed and revoked, a Write passed on for the session, a grant answering one refusal, a Read grant, an Allow once, a routine's allow.
 ## Offline: a fake curl first on PATH logs each Slack call and opens no socket; the board and the workspace are this rig's own temp tree, guarded on every call.
@@ -99,7 +99,7 @@ rigRecord rig-run-1 rig-cow keeper-myx "spawns: $rigItemA"
 rigAssert "control: before the grant its Read and its Edit there are refused" "$( rigCall keeper-myx rig-run-1 Read "{\"file_path\":\"$rigWs/WORK/in/a.txt\"}" ; rigCame read rig-seed ):$( rigCall keeper-myx rig-run-1 Edit "{\"file_path\":\"$rigWs/WORK/in/a.txt\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\"}" ; rigCame edited 'OK: replaced' )" refused:refused
 printf 'scope: task\nitem: %s\nsession-id: rig-run-1\nparticipants: keeper-myx\nentry: Edit:%s/**\n' "$rigTask" "$rigWs/WORK/in" > "$rigWs/.local/agents/pending/set-ask-rig.set"
 ## An in-context helper (no operation of its own), run by --intern-mcp-execute inside the tool's own context.
-printf '. "$MDLT_ORIGIN"/myx/myx.distro-*/sh-lib/*/AgentsTools.InternOpPermission.include\nAgentsToolsPermissionSetApply set-ask-rig human-owner\n' > "$rigTmp/helper.in"
+printf '. "$MDLT_ORIGIN"/myx/myx.distro-*/sh-lib/*/AgentsTools.InternOpPermission.exec.include\nAgentsToolsPermissionSetApply set-ask-rig human-owner\n' > "$rigTmp/helper.in"
 rigRun "$rigTmp/set.out" bash -c 'exec bash "$0" --intern-mcp-execute < "$1"' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$rigTmp/helper.in"
 rigSet="$( LC_ALL=C sed -n '/^task:Edit:[^:]*:human-owner:[^:]*:set-[0-9a-f-]*$/{s/^.*:\(set-[0-9a-f-]*\)$/\1/p;q;}' "$rigWs/.local/agents/sessions/rig-cow/grants" 2> /dev/null )"
 [ -n "$rigSet" ] || { cat "$rigTmp/set.out" >&2 ; { echo "⛔ ERROR: the rig's permission set was not granted -- refusing to report a result" >&2 ; exit 1 ; } ; }

@@ -31,7 +31,7 @@ check "no endpoint of its own is assigned: no literal URL" \
 ## A server this leg cannot know, so the defaults are stated and a preset may override them
 ## with PRESET_CONTEXT_MAX_SIZE; the core reads the pair as its restart threshold.
 check "it states a family table rather than falling to the core's 400000" \
-	"$( grep -c '^HARNESS_MODEL_TABLE=".*AgentsHarnessOpenModelTable' "$leg" )" 1
+	"$( grep -c '^HARNESS_MODEL_TABLE=".*AgentsHarnessModelTable' "$leg" )" 1
 check "and the table is exported to the core, with the origin of each model" \
 	"$( grep -c '^export HARNESS_MODEL_TABLE HARNESS_MODEL_FROM_LIGHT HARNESS_MODEL_FROM_MAIN$' "$leg" )" 1
 

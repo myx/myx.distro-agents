@@ -13,7 +13,7 @@ rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigPkg/sh-lib/team-data/AgentsTools.Registries.include" ] || rigRefuse "the registries include is not at the origin"
+[ -f "$rigPkg/sh-lib/team-data/AgentsTools.Registries.decl.include" ] || rigRefuse "the registries include is not at the origin"
 mkdir -p "$MMDAPP/.local/temp"
 rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsParkRecordCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -45,7 +45,7 @@ rigView(){ ## the registry's agent view, and its session view
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SPAWN_AGENT=magic-coordinator \
-		bash -c '. "$1" ; AgentsToolsRegistryRenderSpawnedSessions "$2"' rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" "$1" 2>&1
+		bash -c '. "$1" ; AgentsToolsRegistryRenderSpawnedSessions "$2"' rig "$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include" "$1" 2>&1
 }
 rigStateOf(){ ## view output, spawn id -- the state column of that row
 	printf '%s\n' "$1" | awk -v want="$2" '$8 == want { print $13 ; }' | head -1
@@ -73,7 +73,7 @@ mkdir -p "$rigWs/.local/agents/sessions/rig-closing-$$"
 : > "$rigWs/.local/agents/sessions/rig-closing-$$/parked"
 ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
 	MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SPAWN_AGENT=magic-coordinator \
-	bash -c '. "$1" ; AgentsToolsSpawnProxyCloseSandbox "$2" succeeded 0 "the rig closed it"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.include" \
+	bash -c '. "$1" ; AgentsToolsSpawnProxyCloseSandbox "$2" succeeded 0 "the rig closed it"' rig "$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include" \
 	"$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" ) > /dev/null 2>&1
 rigAssert "the record is closed"                          "$( sed -n 's/^status: //p' "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" | head -1 )" "spawn-succeeded"
 rigAssert "and its mark is gone"                          "$( [ -f "$rigWs/.local/agents/sessions/rig-closing-$$/parked" ] && printf present || printf gone )" "gone"
@@ -91,7 +91,7 @@ echo "-- 5. a live run carrying a stale mark reads what it is doing, not parked 
 mkdir -p "$rigSpawned/rig-lively-$$" "$rigWs/.local/agents/sessions/rig-lively-$$"
 : > "$rigWs/.local/agents/sessions/rig-lively-$$/parked"
 printf '1 %s thinking\n' "$( date +%s )" > "$rigWs/.local/agents/sessions/rig-lively-$$/activity"
-rigAssert "a live run with a stale mark reads thinking"  "$( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsRunDeriveState spawn-succeeded running rig-lively-$$ rig-lively-$$' rig "$rigPkg/sh-lib/run/AgentsTools.RunState.include" 2>&1 )" "thinking"
+rigAssert "a live run with a stale mark reads thinking"  "$( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsRunDeriveState spawn-succeeded running rig-lively-$$ rig-lively-$$' rig "$rigPkg/sh-lib/run/AgentsTools.RunState.decl.include" 2>&1 )" "thinking"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ PARK RECORD CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

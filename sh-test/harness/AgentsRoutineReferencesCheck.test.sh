@@ -291,9 +291,9 @@ rigRefRoot(){ ## the root it resolves to, references line
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" USER=rigacct PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" bash -c '
 		rigStubRoot="$1" rigStubRef="$2"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateRuleSets.include" || exit 1
-		AgentsToolsSkillsetRootInto(){ printf -v "$1" "%s" "$rigStubRoot" ; }
-		rigStubSaid="$( AgentsToolsDocValidateRoutineRef "$rigStubRef" )" ; printf "%s:%s" "$?" "$rigStubSaid"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include" || exit 1
+		AgentsToolsMemberWorkspaceRoot(){ printf -v "$1" "%s" "$rigStubRoot" ; }
+		rigStubSaid="$( AgentsToolsDocValidateRuleSetsRoutineRef "$rigStubRef" )" ; printf "%s:%s" "$?" "$rigStubSaid"
 	' rig "$1" "$2" ) 2> /dev/null
 }
 rigEmptyRoot="$( rigRefRoot "" "$rigRefLine" )"

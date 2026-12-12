@@ -10,7 +10,7 @@
 ## Why it exists. A member folder under $HOME/.claude/skills is a symlink into the tree
 ## that owns it, and Read resolves a path before matching it, so the granted skills
 ## directory never covers a member file: what makes it readable is the member being in
-## the workspace's member index (AgentsTools.TeamRegistry.include), whose members/ view
+## the workspace's member index (AgentsTools.TeamRegistry.decl.include), whose members/ view
 ## is MDAT_SKILLSET_ROOT -- every member another workspace publishes included. A member
 ## linked only in the vendor folder $HOME/.claude/skills is never read from there.
 ##
@@ -18,11 +18,11 @@
 ## HOME and MMDAPP are this rig's own fixtures, so no file of the real machine is read.
 ##
 ## Red recipe, run: drop the `$MDAT_SKILLSET_ROOT"/*/` walk from
-## AgentsToolsClientAccessRootsMembers, or the `*/*)` split from AgentsHarnessToolSkill,
+## AgentsToolsClientAccessRoots, or the `*/*)` split from AgentsHarnessSkillsSkill,
 ## or the status capture around AgentsToolsClientAccessRoots in the harness or in
 ## AgentsConsoleShellScript.template.sh, or pass only name, file, list, offset and limit
-## to AgentsHarnessToolSkill from its dispatch arm, or drop the machine-wide-registry read
-## from AgentsToolsTeamMemberDirectoryText.
+## to AgentsHarnessSkillsSkill from its dispatch arm, or drop the machine-wide-registry read
+## from AgentsToolsTeamRegistryDirectoryText.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
@@ -275,7 +275,7 @@ if [ "$rigFails" -ne 0 ] ; then
 	echo "  warn: a team skill file is not readable through the MCP-served tools, or an" >&2
 	echo "        access-root set that could not be computed was used silently, or a skill" >&2
 	echo "        is not loaded by skill and args as the native Skill tool loads it" >&2
-	echo "  fix:  repair sh-lib/client/AgentsTools.ClientAccessRoots.include or the Read/Skill" >&2
+	echo "  fix:  repair sh-lib/client/AgentsTools.ClientAccessRoots.decl.include or the Read/Skill" >&2
 	echo "        tools in sh-lib/harness/AgentsUniversalHarness.sh, or the root capture in" >&2
 	echo "        sh-lib/manager/AgentsConsoleShellScript.template.sh -- never the assertion" >&2
 	exit 1

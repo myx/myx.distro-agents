@@ -330,7 +330,7 @@ rigIcons(){ ## -- each member of the last output with the last field of its row
 }
 rigAssert "each row ends with the icon the member table of the installer shows that member with, the icon of its prefix group: the human-owner, a magic member, a keeper, a client, a partner, a warden, and a name of no group" "$rigRc $( rigIcons )" "0 human-owner=👤 magic-coordinator=🤖 keeper-rig=🔏 keeper-far=🔏 client-rig=👥 keeper-gone=🔏 keeper-lost=🔏 partner-rig=👫 warden-rig=🔏 scribe-rig=🤖 "
 rigAssert "a member with a mark of its own keeps the mark where it was, and its icon is that table's, which shows no mark" "$( rigRowOf member magic-coordinator | awk '{ print $3, $12 ; }' ) / $( rigRowOf member human-owner | awk '{ print $3, $12 ; }' )" "$( awk '$1 == "magic-coordinator" { print $2 ; }' "$rigNames" ) 🤖 / :own: 👤"
-rigAssert "the icons are those of the one list of them, which the installer's table reads: there is no second list" "$( rigIcons )" "$( . "$( grep -l '^AgentsToolsTeamMemberKindIcon()' "$rigHere"/*/*.include )" && rigRows member | while read -r rigIconKind rigIconName rigIconRest ; do printf '%s=%s ' "$rigIconName" "$( AgentsToolsTeamMemberKindIcon "$rigIconName" )" ; done )"
+rigAssert "the icons are those of the one list of them, which the installer's table reads: there is no second list" "$( rigIcons )" "$( . "$( grep -l '^AgentsToolsTeamRegistry()' "$rigHere"/*/*.include )" && rigRows member | while read -r rigIconKind rigIconName rigIconRest ; do printf '%s=%s ' "$rigIconName" "$( AgentsToolsTeamRegistry "$rigIconName" )" ; done )"
 rigAssert "every row has thirteen fields: the icon and the skillset folder at the end, and each field before them stands where it stood" "$( awk -F'\t' '{ if ( $1 != "member" || NF != 13 ) badRows++ ; } END { print NR ":" badRows + 0 ; }' "$rigTmp/out" ) $( rigRowOf member keeper-far | awk '{ print $7, $8, $9, $10, $11 ; }' )" "10:0 keeper ws-far elsewhere active running"
 LC_ALL=C grep -v -e '^partner-rig'"$rigTab" -e '^warden-rig'"$rigTab" -e '^scribe-rig'"$rigTab" "$rigIndex" > "$rigTmp/index.kept" && cat "$rigTmp/index.kept" > "$rigIndex"
 
@@ -499,18 +499,18 @@ rigPre=()
 rigAssert "the acting magic-coordinator is refused too, rc 1, nothing on stdout, in the one line of the family: it is admitted to the operations that manage its runs alone" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" || : )" "1 0 1"
 
 echo "-- 9. the place of the two operations --"
-rigInclude="$( printf '%s' "$rigHere"/*/AgentsTools.ManagerTeamMember.include )"
+rigInclude="$( printf '%s' "$rigHere"/*/AgentsTools.ManagerTeamMember.decl.include )"
 [ -f "$rigInclude" ] || rigRefuse "no one include is the team member operations"
 rigCode(){ ## file -- its lines that are no comment
 	LC_ALL=C grep -v '^[[:space:]]*#' "$1" 2> /dev/null
 }
-rigAssert "the family's include has one arm for the subject, which sources the subject's own include" "$( grep -c -x -e '	--manager-team-member-\*)' "$rigHere"/*/AgentsTools.Manager.include || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.include"' "$rigHere"/*/AgentsTools.Manager.include || : )" "1 1"
-rigAssert "where a member of another workspace is set up is the tooling's own answer for an invited member, asked in one place; its name is the machine's own directory's, read by the list, the read and the files; and the machine's members index is read, a member brought and the resolver called by no code of this include" "$( rigCode "$rigInclude" | grep -c -e 'AgentsToolsMemberInvitedWorkspace "' || : ) $( rigCode "$rigInclude" | grep -c -e '"\$( AgentsToolsTeamMemberDirectoryText )"' || : ) $( rigCode "$rigInclude" | LC_ALL=C grep -v -e '^[[:space:]]*echo ' | grep -c -e '\.agents/magic-team/members\.registry' -e 'awk -F.*HOME' -e 'AgentsToolsMemberSkillsetBring' -e 'AgentsToolsMemberWorkspaceResolve' || : )" "1 3 0"
+rigAssert "the family's include has one arm for the subject, which sources the subject's own include" "$( grep -c -x -e '	--manager-team-member-\*)' "$rigHere"/*/AgentsTools.Manager.exec.include || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include"' "$rigHere"/*/AgentsTools.Manager.exec.include || : )" "1 1"
+rigAssert "where a member of another workspace is set up is the tooling's own answer for an invited member, asked in one place; its name is the machine's own directory's, read by the list, the read and the files; and the machine's members index is read, a member brought and the resolver called by no code of this include" "$( rigCode "$rigInclude" | grep -c -e 'AgentsToolsMemberWorkspaceInvitedWorkspace "' || : ) $( rigCode "$rigInclude" | grep -c -e '"\$( AgentsToolsTeamRegistryDirectoryText )"' || : ) $( rigCode "$rigInclude" | LC_ALL=C grep -v -e '^[[:space:]]*echo ' | grep -c -e '\.agents/magic-team/members\.registry' -e 'awk -F.*HOME' -e 'AgentsToolsMemberWorkspaceSkillsetBring' -e 'AgentsToolsMemberWorkspaceResolve' || : )" "1 3 0"
 rigAssert "the sessions are read through the session list, and the store of the sessions and the process list are read by no code of this include" "$( rigCode "$rigInclude" | grep -c -e 'DistroAgentsTools --manager-session-list' || : ) $( rigCode "$rigInclude" | grep -c -e 'spawned' -e 'ps -' -e 'RunWords' -e 'MeasureRows' || : )" "1 0"
 rigAssert "the grants are read through the permission list and the settings through the digest, whose rule on secrets is the one of the family: no code of this include opens a scope, asks the setting reader or asks the catalogue" "$( rigCode "$rigInclude" | grep -c -e 'DistroAgentsTools --list-permissions --member' || : ) $( rigCode "$rigInclude" | grep -c -e 'DistroAgentsTools --manager-config-digest .*scopes' || : ) $( rigCode "$rigInclude" | grep -c -e 'agent\.env' -e 'config-option' -e 'LocalTools' -e 'AgentsToolsOwnerSetupOptionSpec' || : )" "1 1 0"
 
 echo "-- 10. the help pair --"
-rigHelpInclude="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.include )"
+rigHelpInclude="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.exec.include )"
 rigHelpMd="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.help.md )"
 [ -f "$rigHelpInclude" ] && [ -f "$rigHelpMd" ] || rigRefuse "no one help pair of the tool"
 rigListSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigListOp"
@@ -538,7 +538,7 @@ rigAssert "the entries name the registries read, the three words of where a memb
 rigAssert "control: each entry was cut up to the next operation's heading" "$( rigEntry "$rigListOp" | grep -c -F -- "$rigReadOp [--full] <team-member>" || : ) $( rigEntry "$rigReadOp [--full] <team-member>" | grep -c -e '^		--' || : )" "0 0"
 rigRun --help-syntax ; rigRc=$?
 rigAssert "--help-syntax prints both lines, once each" "$rigRc $( grep -c -x -F -- "$rigListSyntax" "$rigTmp/err" || : ) $( grep -c -x -F -- "$rigReadSyntax" "$rigTmp/err" || : )" "0 1 1"
-rigAssert "no member's help lists the family: the member help names no --manager prefix" "$( grep -c -e '--manager' "$rigHere"/*/AgentsTools.MemberHelp.include || : )" "0"
+rigAssert "no member's help lists the family: the member help names no --manager prefix" "$( grep -c -e '--manager' "$rigHere"/*/AgentsTools.MemberHelp.decl.include || : )" "0"
 
 echo "-- 11. no secret was printed, and nothing was posted --"
 rigLeaks=0

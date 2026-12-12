@@ -77,7 +77,7 @@ rigHere="$rigPackage/sh-lib"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigField="$rigHere/harness/AgentsHarnessJsonField.awk"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigRequest="$rigHere/mcp/AgentsTools.InternMcpRequest.include"
+rigRequest="$rigHere/mcp/AgentsTools.InternMcpRequest.decl.include"
 rigMirror="$rigHere/harness/AgentsHarnessMcpMirror.sh"
 rigWire="$rigHere/harness/AgentsOpenAiChatWire.sh"
 
@@ -499,7 +499,7 @@ if [ "$rigFailCount" -ne 0 ] ; then
 	echo "  fix:  make --intern-mcp-request carry the session RootSession holds in the server's" >&2
 	echo "        scratch root (root-session) to the harness as MDAT_SPAWN_SESSION_ID, and keep" >&2
 	echo "        the tool block static: CheckList listed unconditionally, refusing at execution" >&2
-	echo "        in sh-lib/mcp/AgentsTools.InternMcpRequest.include and" >&2
+	echo "        in sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include and" >&2
 	echo "        sh-lib/harness/AgentsUniversalHarness.sh -- never the assertion" >&2
 	exit 1
 fi

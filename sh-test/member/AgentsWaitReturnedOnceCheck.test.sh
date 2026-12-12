@@ -62,7 +62,7 @@ printf 'SLACK_USER_TOKEN=rig-user-token-MEMBER\n' > "$rigWs/.local/.agents/$rigM
 printf 'rig\n' > "$rigWs/.local/agents/members/$rigMember"
 printf '%s=URIGSELF1=rig-self=Rig Self=rig-self\n' "$rigMember" > "$rigWs/.local/.agents/slack-mention-ids.cache"
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-. "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include" || exit 1
+. "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.decl.include" || exit 1
 rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills" rigOwnerOrigin="$rigOrigin"
 
 rigPassCount=0

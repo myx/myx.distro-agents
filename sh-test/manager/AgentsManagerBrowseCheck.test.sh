@@ -148,7 +148,7 @@ for rigWords in "$rigData board" "$rigFiles keeper-rig" ; do
 	[ "$rigRc" = 1 ] && [ ! -s "$rigTmp/out" ] && grep -q -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" || rigBad="$rigBad [${rigWords%% *}]"
 done
 rigAssert "from inside a member's session both are refused, rc 1, nothing on stdout, in the one line of the family" "${rigBad:-each refused}" "each refused"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
+rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.exec.include"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigBad=""
 for rigSyntax in "$rigData <store> [<folder> [<item>]] [--include-processed]" "$rigFiles <team-member> [<file>]" ; do
@@ -157,7 +157,7 @@ for rigSyntax in "$rigData <store> [<folder> [<item>]] [--include-processed]" "$
 done
 rigAssert "each has its syntax echo, its syntax line and its entry, once each" "${rigBad:-each paired}" "each paired"
 rigAssert "the entry of the team data read gives the form of each of its rows" "$( grep -c -x -F -e '			`store <store> <state> <folders> <items>`' -e '			`folder <store> <folder> <items>`' -e '			`item <store> <folder> <name> <bytes> <stamp> <type> <status> <owner> <date>`' -e '			`file <path> <bytes> <text>`' "$rigHelpMd" || : )" "4"
-rigAssert "the family's include has one arm for the team data, which sources its include" "$( grep -c -x -e '	--manager-team-data-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamData.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
+rigAssert "the family's include has one arm for the team data, which sources its include" "$( grep -c -x -e '	--manager-team-data-\*)' "$rigHere/manager/AgentsTools.Manager.exec.include" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamData.decl.include"' "$rigHere/manager/AgentsTools.Manager.exec.include" || : )" "1 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER BROWSE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

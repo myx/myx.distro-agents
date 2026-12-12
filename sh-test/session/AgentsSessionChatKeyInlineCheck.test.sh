@@ -20,7 +20,7 @@ rigAssert "lines that name the key function or its global" \
 
 echo "-- 2. a caller that needs nothing else of the chat include does not load it --"
 rigAssert "the default wait sources' loads of the chat include" \
-	"$( grep -c 'AgentsTools\.SessionChat\.include' "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.include" )" 0
+	"$( grep -c 'AgentsTools\.SessionChat\.include' "$rigPkg/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.decl.include" )" 0
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ SESSION CHAT KEY INLINE CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

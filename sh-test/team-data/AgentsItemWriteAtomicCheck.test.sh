@@ -2,7 +2,7 @@
 ## ^^^ for syntax checking in the editor only
 ##
 ## Behavioural check on how an item is written (S26 item 1): the write at
-## AgentsTools.InternOpItem.include:539 puts the item beside itself and moves it into place, so a
+## AgentsTools.InternOpItem.exec.include:539 puts the item beside itself and moves it into place, so a
 ## reader in the write window sees the old item or the new one, and never an empty or half an item.
 ## A failed operation leaves the item unchanged.
 ##   1. THE CONTROL: the upsert succeeds and the item holds the new text.
@@ -43,7 +43,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## One upsert of the rig's item, its body on stdin: the op's own answer, its status printed last.
-## The write is reached through AgentsToolsItemUpsert, the one call site every writer uses: the old
+## The write is reached through AgentsToolsInternOpItemUpsert, the one call site every writer uses: the old
 ## --intern-op-item-upsert name is retired and refused by name.
 rigUpsert(){ ## body text -- the call's output
 	local upRc=0
@@ -51,9 +51,9 @@ rigUpsert(){ ## body text -- the call's output
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
 		"MDAT_DATA_ROOT=$rigData" "MDAT_SPAWN_AGENT=rig-member" "MDAT_SESSION_ID=rig-session" \
 		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include" 2> /dev/null
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
-			AgentsToolsItemUpsert rig-member --from-board backlog "'"$rigItem"'" --upsert-from-stdin --context rig
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" 2> /dev/null
+			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.exec.include"
+			AgentsToolsInternOpItemUpsert rig-member --from-board backlog "'"$rigItem"'" --upsert-from-stdin --context rig
 		' ) 2>&1 || upRc=$?
 	printf 'UPSERT-EXIT=%s\n' "$upRc"
 }

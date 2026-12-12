@@ -1,0 +1,192 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.InternOpEscalationRead.exec.include -- the operation `--intern-op-escalation-read`, sourced by AgentsTools.MemberEscalation.exec.include with the operation's arguments.
+		shift
+		MDSC_CMD="$MDSC_CMD --intern-op-escalation-read"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include"
+		local readMember="$1" readId="$2" readFile readStatus readKind readVerdict readText="" readAnswerTs=""
+		if [ -z "$readMember" ] || [ -z "$readId" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: syntax is <team-member> <request-id>" >&2
+			set +e ; return 1
+		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+		AgentsToolsBareName "$readMember" "<team-member>" escalation-read || { set +e ; return 1 ; }
+		readFile="$( AgentsToolsEscalationRecord "$readId" )" || { set +e ; return 1 ; }
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		readKind="$( AgentsToolsEscalation "$readFile" kind )"
+		case "$readKind" in
+			readback|decision|permission|permission-set|proposal|review|change) ;;
+			## A plain question with an answer form (select) carries a verdict too.
+			''|question)
+				type AgentsToolsPendingReplyOptionAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.decl.include"
+				[ -n "$( AgentsToolsPendingReplyOptionAsk "$readFile" )" ] || {
+					echo "$MDSC_CMD: ⛔ ERROR: $readId is not an escalation (kind ${readKind:-question}), so it carries no verdict" >&2
+					set +e ; return 1
+				}
+			;;
+			*)
+				echo "$MDSC_CMD: ⛔ ERROR: $readId is not an escalation (kind ${readKind:-question}), so it carries no verdict" >&2
+				set +e ; return 1
+			;;
+		esac
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		readStatus="$( AgentsToolsEscalation "$readFile" status )"
+		if [ "$readStatus" = "reply-received" ] ; then
+			## An apply stopped after its record closed is finished first, unless its holder lives.
+			[ ! -f "$( AgentsToolsEscalationClaimDir "$readFile" )/verdict" ] || ! AgentsToolsEscalationClaim "$readFile" finish \
+				|| AgentsToolsEscalationApplyFinish "$readFile" "$readId"
+			AgentsToolsEscalationRecorded "$readFile" "$readId"
+			return 0
+		fi
+		## Closed some other way -- withdrawn by its asker -- it takes no verdict.
+		if [ "$readStatus" != "reply-pending" ] ; then
+			printf 'ESCALATION: %s closed %s\n' "$readId" "${readStatus:-unknown}"
+			return 0
+		fi
+		## A held change whose session is gone is dropped, whatever its thread holds.
+		if [ "$readKind" = "change" ] ; then
+			type AgentsChangeSessionGone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpChange.exec.include"
+			if AgentsChangeSessionGone "$readFile" ; then
+				AgentsChangeDrop "$readFile" "$readId" tooling "the session that made it has ended"
+				## The drop closed the record, which moved to closed/ (retention, T9): its status reads from there.
+				[ -f "$readFile" ] || readFile="$MMDAPP/.local/agents/pending/closed/$readId.md"
+				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+				printf 'ESCALATION: %s closed %s\n' "$readId" "$( AgentsToolsEscalation "$readFile" status )"
+				return 0
+			fi
+		fi
+		## An apply stopped before its record closed is completed first; its noted answer stands.
+		if [ -f "$( AgentsToolsEscalationClaimDir "$readFile" )/verdict" ] ; then
+			local readResumed="" readResumeRc=0
+			readResumed="$( AgentsToolsEscalationApply "$readFile" "$readId" "" "" "" )" || readResumeRc=$?
+			case "$readResumeRc" in
+				0|5) printf '%s\n' "$readResumed" ; return 0 ;;
+			esac
+		fi
+		## Read the question's thread, then a forward's; the addressee filter already drops the old address's answers, so a rerouted ask's own thread is read normally.
+		local readOut="" readRerouted=""
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		readRerouted="$( AgentsToolsEscalation "$readFile" rerouted-from )"
+		## A contact's ask is read as the client-* member that reached it (Q970).
+		local readBy="$readMember" readContactMember=""
+		readContactMember="$( awk -F'\t' '$1 == "contact-member" { print $2 ; exit ; }' "${readFile%.md}.fields" 2> /dev/null )" || :
+		[ -z "$readContactMember" ] || readBy="$readContactMember"
+		readOut="$( AgentsToolsEscalationThreadVerdict "$readBy" "$readFile" "$readId" \
+			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+			"$( AgentsToolsEscalation "$readFile" channel )" "$( AgentsToolsEscalation "$readFile" question-ts )" \
+			"$( AgentsToolsEscalation "$readFile" thread-ts )" "$( AgentsToolsEscalation "$readFile" addressees )" \
+			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+			"$( [ "$( AgentsToolsEscalation "$readFile" ask-identity )" != "bot" ] || printf 'true' )" )"
+		readVerdict="${readOut%%$'\n'*}"
+		local readReason="" readForward="" readUnreadable="" readForwardOut=""
+		[ "${readVerdict%%$'\t'*}" != "UNREADABLE" ] || readUnreadable="${readVerdict##*$'\t'}"
+		case "${readVerdict%%$'\t'*}" in
+			RETURNED|OPEN|UNREADABLE)
+				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+				if [ -n "$( AgentsToolsEscalation "$readFile" forward-ts )" ] ; then
+					readForward=1
+					readForwardOut="$( AgentsToolsEscalationThreadVerdict "$readMember" "$readFile" "$readId" \
+						type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+						"$( AgentsToolsEscalation "$readFile" forward-channel )" "$( AgentsToolsEscalation "$readFile" forward-ts )" \
+						"$( AgentsToolsEscalation "$readFile" forward-ts )" "$( AgentsToolsEscalation "$readFile" forward-addressees )" true )"
+					case "${readForwardOut%%$'\t'*}" in
+						UNREADABLE) readForwardOut="${readForwardOut%%$'\n'*}" ; readUnreadable="${readUnreadable:+$readUnreadable; }${readForwardOut##*$'\t'}" ;;
+						## Nothing in the forward's thread yet: what the question's own thread gave stands.
+						OPEN) ;;
+						*) readOut="$readForwardOut" ; readVerdict="${readOut%%$'\n'*}" ;;
+					esac
+				fi
+			;;
+		esac
+		## An unread thread with no verdict elsewhere is an error: never RETURNED, never open.
+		case "${readVerdict%%$'\t'*}" in
+			RETURNED|OPEN|UNREADABLE)
+				if [ -n "$readUnreadable" ] ; then
+					echo "$MDSC_CMD: ⛔ ERROR: whether $readId is answered is NOT known: $readUnreadable -- its record is left as it was, open" >&2
+					printf 'ESCALATION: %s unreadable\n' "$readId"
+					printf 'UNREADABLE-REASON: %s\n' "$readUnreadable"
+					set +e ; return 1
+				fi
+			;;
+		esac
+		## Nothing there yet from who may answer: still open, said as that, with who it waits on.
+		if [ "${readVerdict%%$'\t'*}" = "OPEN" ] ; then
+			printf 'ESCALATION: %s open\n' "$readId"
+			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+			printf 'WAITING-ON: %s\n' "$( AgentsToolsEscalation "$readFile" address-to )"
+			[ -z "$readRerouted" ] || printf 'REROUTE-REASON: %s\n' "$( AgentsToolsEscalation "$readFile" reroute-reason )"
+			return 0
+		fi
+		if [ "${readVerdict%%$'\t'*}" = "RETURNED" ] ; then
+			readReason="${readVerdict#*$'\t'}" ; readReason="${readReason#*$'\t'}"
+			## Up the chain and not answered there yet: said as that, never as a reply that named nothing.
+			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+			[ -n "$readReason" ] || [ -z "$readRerouted" ] || readReason="$( AgentsToolsEscalation "$readFile" reroute-reason ), so that answer is not applied; the request is addressed to $( AgentsToolsEscalation "$readFile" address-to ) now and stays open for that answer"
+			## Returned: the person's words are kept, and the question stays open.
+			case $'\n'"$readOut" in *$'\nCLARIFY'*) AgentsToolsEscalationClarify "$readId" "$readOut" > /dev/null ;; esac
+			printf 'ESCALATION: %s open\n' "$readId"
+			printf 'VERDICT: RETURNED\n'
+			[ -z "$readReason" ] || printf 'VERDICT-REASON: %s\n' "$readReason"
+			AgentsToolsEscalationSaid "$readOut"
+			return 0
+		fi
+		## Words after the verdict come as "<verdict> -- <words>" and are its text.
+		case "${readVerdict%%$'\t'*}" in
+			*' -- '*) readText="${readVerdict%%$'\t'*}" ; readText="${readText#* -- }" ; readVerdict="${readVerdict%% -- *}"$'\t'"${readVerdict#*$'\t'}" ;;
+		esac
+		## A review verdict's text is all the person wrote with it, a click's replies included.
+		if [ "$readKind" = "review" ] ; then
+			type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
+			readText="$( AgentsToolsReviewFlowReviewPromptText "$readOut" )"
+			readVerdict="${readVerdict%%[ $'\t']*}"$'\t'"${readVerdict#*$'\t'}"
+		fi
+		## The floor is a message of the question's own thread; a forward's verdict leaves it there.
+		local readFloor=""
+		[ -n "$readForward" ] || readFloor="$( AgentsToolsEscalationFloor "$readOut" )"
+		## The answer's ts takes the acknowledgement; none for a forward, which is another channel.
+		[ -n "$readForward" ] || readAnswerTs="$( printf '%s\n' "$readOut" | awk -F'\t' '$1 == "ANSWER-TS" && ! answerSeen++ { print $2 ; }' )"
+		local readApplied="" readApplyRc=0
+		readApplied="$( AgentsToolsEscalationApply "$readFile" "$readId" "${readVerdict%%$'\t'*}" "$readText" "${readVerdict#*$'\t'}" "" "" "$readFloor" "$readForward" "$readAnswerTs" )" || readApplyRc=$?
+		case "$readApplyRc" in
+			0)
+				printf '%s\n' "$readApplied"
+				## ANSWER-TS names the reply read, so a reader takes that message.
+				[ -z "$readAnswerTs" ] || printf 'ANSWER-TS: %s\n' "$readAnswerTs"
+				## An allow that went up the chain is not applied: still open for the asker.
+				case "$readApplied" in
+					"ESCALATION: $readId rerouted"*)
+						printf 'VERDICT: RETURNED\n'
+						printf 'VERDICT-REASON: %s, so that answer is not applied; the request is addressed to %s now and stays open for that answer\n' \
+							type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+							"$( AgentsToolsEscalation "$readFile" reroute-reason )" "$( AgentsToolsEscalation "$readFile" address-to )"
+						return 0
+					;;
+				esac
+			;;
+			## An allow whose grant could not be written: not applied, said as returned, still open.
+			5) printf '%s\n' "$readApplied" ; return 0 ;;
+			## The claim was another answer’s: report what stands.
+			3)
+				type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+				if [ "$( AgentsToolsEscalation "$readFile" status )" = "reply-received" ] ; then
+					AgentsToolsEscalationRecorded "$readFile" "$readId"
+				else
+					printf '%s\n' "$readApplied"
+				fi
+				return 0
+			;;
+			*)
+				[ -z "$readApplied" ] || printf '%s\n' "$readApplied"
+				set +e ; return 1
+			;;
+		esac
+		## The rest of the reply and later ones are clarifications, given and kept.
+		AgentsToolsEscalationSaid "$readOut"
+		## The closed record moved to closed/: read its status where it lies now.
+		local readWhereFile=""
+		readWhereFile="$( AgentsToolsEscalationRecord "$readId" 2> /dev/null )" || :
+		[ -z "$readWhereFile" ] || readFile="$readWhereFile"
+		type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
+		[ "$( AgentsToolsEscalation "$readFile" status )" != "reply-received" ] || AgentsToolsEscalationClarify "$readId" "$readOut"
+		return 0
