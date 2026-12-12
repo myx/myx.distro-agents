@@ -366,7 +366,6 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 		fi
 		## what is served of a bundle is kept as the session rules
 		type AgentsToolsSessionRulesServe > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
-		type AgentsHarnessReadRange > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include"
 		skillRuleText="$( AgentsHarnessReadRange "$harnessScratch/skill.out" "$toolOffset" "$toolLimit" )"
 		printf '%s\n' "$skillRuleText"
 		skillRuleOwn="magic-team/magic-team.armed.md"
@@ -422,7 +421,6 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 		true|1|yes)
 			## -L: member folders are symlinks; names are relative, so each line is a valid `file`
 			( cd "$skillDir" && find -L . -type f | sed -e 's|^\./||' ) > "$harnessScratch/skill.out" 2>&1 || :
-			type AgentsHarnessReadRange > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include"
 			AgentsHarnessReadRange "$harnessScratch/skill.out" "$toolOffset" "$toolLimit"
 			return 0
 		;;
@@ -487,7 +485,6 @@ AgentsHarnessToolSkill(){ ## name, file, list, offset, limit, skill, args, secti
 	fi
 	## whole under harnessReadCap, else cut with the offset to go on from; what a rule file served is kept as session rules
 	type AgentsToolsSessionRulesServe > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
-	type AgentsHarnessReadRange > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include"
 	skillRuleText="$( AgentsHarnessReadRange "$skillPath" "$toolOffset" "$toolLimit" )"
 	printf '%s\n' "$skillRuleText"
 	[ -n "$toolSection" ] || AgentsToolsSessionRulesServe "$toolName/$toolFile" "$skillRuleText"

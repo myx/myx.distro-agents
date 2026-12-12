@@ -749,16 +749,9 @@ harnessChangeHoldOnly="${MDAT_CHANGE_HOLD_ONLY:-}"
 harnessParentName="session-parent"
 harnessCurrentName="session-current"
 
-[ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMessages.include"
-
-[ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 harnessDismissedEnd=""
 
 harnessCheckListMember="" harnessCheckListSession="" harnessCheckListFolder="" harnessCheckListWhy=""
-
-[ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-
-[ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
 
 ## Stubs the ask includes replace on first call, so no caller guards on these names.
 AgentsHarnessToolAskQuestion(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include" ; AgentsHarnessToolAskQuestion "$@" ; }
