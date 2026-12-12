@@ -37,7 +37,8 @@ AgentsSettingsScopes(){ ## workspace, prefix (may be empty)
 	done
 }
 AgentsSettingsRead(){ ## workspace, scope, the setting reader's arguments
-	( MMDAPP="${1%/}" ; shift ; set -- --agents-config-option "$@" ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" )
+	type LocalToolsConfigScopeRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.ConfigRead.include"
+	LocalToolsConfigScopeRead "$1" "$2" "$3" "${4:-}" "${5:-}"
 }
 AgentsSettingsKeyNames(){ ## workspace, scope, prefix (may be empty)
 	AgentsSettingsScopeHas "$1" "$2" || return 0

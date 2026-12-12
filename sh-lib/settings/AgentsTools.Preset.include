@@ -519,22 +519,30 @@ AgentsToolsPresetOverlay(){ ## spawn setting key
 			return 1
 		;;
 	esac
-	ovRoot="$( AgentsToolsPresetPayRoot )" || return 2
-	ovSpec="${MDAT_SPAWN_PRESET:-}"
-	if [ -z "$ovSpec" ] ; then
-		ovSpec="$( AgentsToolsPresetChosen "" )" || return 2
-		[ -n "$ovSpec" ] || return 1
-	fi
-	ovName="${ovSpec%%:*}"
-	case "$ovSpec" in *:*) ovEffort="${ovSpec#*:}" ;; esac
-	if ! AgentsToolsPresetNameCheck "$ovName" || ! AgentsSettingsScopeHas "$ovRoot" "preset-$ovName" ; then
-		echo "$MDSC_CMD: ⛔ ERROR: a tier setting names preset $ovName, which is no block preset-<name> of ${ovRoot} -- the spawn settings were not read, so nothing runs on the wrong ones" >&2
-		return 2
-	fi
-	ovCli="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_CLI_SERVICE )" || return 2
-	if [ -z "$ovCli" ] ; then
-		echo "$MDSC_CMD: ⛔ ERROR: preset $ovName has no CLI service, its own or an inherited one -- set PRESET_CLI_SERVICE in it, or PRESET_EXTEND to a preset that has one" >&2
-		return 2
+	## The preset choice and its pay root are constant for the process: resolved once and reused, never re-read per setting.
+	if [ "${agentsPresetOverlayAt:-}" = "${MMDAPP:-}" ] && [ "${agentsPresetOverlayDone:-}" = yes ] ; then
+		ovRoot="$agentsPresetOverlayRoot" ; ovSpec="$agentsPresetOverlaySpec" ; ovName="$agentsPresetOverlayName" ; ovEffort="$agentsPresetOverlayEffort" ; ovCli="$agentsPresetOverlayCli"
+	else
+		agentsPresetOverlayAt="${MMDAPP:-}" ; agentsPresetOverlayDone=""
+		ovRoot="$( AgentsToolsPresetPayRoot )" || return 2
+		ovSpec="${MDAT_SPAWN_PRESET:-}"
+		if [ -z "$ovSpec" ] ; then
+			ovSpec="$( AgentsToolsPresetChosen "" )" || return 2
+			[ -n "$ovSpec" ] || return 1
+		fi
+		ovName="${ovSpec%%:*}"
+		case "$ovSpec" in *:*) ovEffort="${ovSpec#*:}" ;; esac
+		if ! AgentsToolsPresetNameCheck "$ovName" || ! AgentsSettingsScopeHas "$ovRoot" "preset-$ovName" ; then
+			echo "$MDSC_CMD: ⛔ ERROR: a tier setting names preset $ovName, which is no block preset-<name> of ${ovRoot} -- the spawn settings were not read, so nothing runs on the wrong ones" >&2
+			return 2
+		fi
+		ovCli="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_CLI_SERVICE )" || return 2
+		if [ -z "$ovCli" ] ; then
+			echo "$MDSC_CMD: ⛔ ERROR: preset $ovName has no CLI service, its own or an inherited one -- set PRESET_CLI_SERVICE in it, or PRESET_EXTEND to a preset that has one" >&2
+			return 2
+		fi
+		agentsPresetOverlayRoot="$ovRoot" ; agentsPresetOverlaySpec="$ovSpec" ; agentsPresetOverlayName="$ovName" ; agentsPresetOverlayEffort="$ovEffort" ; agentsPresetOverlayCli="$ovCli"
+		agentsPresetOverlayDone=yes
 	fi
 	case "$1" in
 		SPAWN_CLI_SERVICE) printf '%s\n' "$ovCli" ;;

@@ -1020,7 +1020,7 @@ case "$1" in
 			local relayApplyFaults="" relayApplyRc=0
 			relayApplyFaults="$( printf '%s\n' "${messageText:-$sourceText}" | AgentsToolsApplyReportFaults )" || relayApplyRc=$?
 			if [ "$relayApplyRc" != 0 ] ; then
-				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: this relay says a file was applied, and it does not give that file its path, its workspace and its read-back. Nothing was posted. A line names the file by its absolute path, or as <place>:<path>, a registered place name, a colon and a path relative to that place, and names the workspace it belongs to as `workspace: <name>`. A place path names its own tree. The line gives a read-back (cmp against the staged file, or its hash). What is missing:" >&2
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: this relay says a file was applied, and it does not give that file its path, its workspace and its read-back. Nothing was posted. A line names the file by its absolute path, or as <place>:<path>, a registered place name, a colon and a path relative to that place, and names the workspace it belongs to as \`workspace: <name>\`. A place path names its own tree. The line gives a read-back (cmp against the staged file, or its hash). What is missing:" >&2
 				printf '%s\n' "$relayApplyFaults" >&2
 				set +e ; return 1
 			fi

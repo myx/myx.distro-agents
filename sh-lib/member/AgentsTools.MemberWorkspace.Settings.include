@@ -24,21 +24,34 @@ AgentsToolsSpawnSettingKey(){ ## key
 }
 
 
-AgentsToolsSpawnSettingsWorkspace(){
+AgentsToolsSpawnSettingsWorkspace(){ ## the workspace that pays for this one's spawn settings, resolved once a process
 	local payName="" payPath
+	## The payer is one setting, constant for the process: resolved once and answered from the kept value, never re-scanned per read.
+	if [ "${agentsSpawnSettingsWorkspaceAt:-}" = "${MMDAPP:-}" ] && [ "${agentsSpawnSettingsWorkspaceDone:-}" = yes ] ; then
+		[ -z "$agentsSpawnSettingsWorkspacePath" ] || printf '%s\n' "$agentsSpawnSettingsWorkspacePath"
+		return 0
+	fi
+	agentsSpawnSettingsWorkspaceAt="${MMDAPP:-}" ; agentsSpawnSettingsWorkspaceDone="" ; agentsSpawnSettingsWorkspacePath=""
 	if [ -n "${MDAT_SPAWN_SETTINGS_WORKSPACE:-}" ] ; then
-		[ "${MDAT_SPAWN_SETTINGS_WORKSPACE%/}" = "${MMDAPP%/}" ] || printf '%s\n' "${MDAT_SPAWN_SETTINGS_WORKSPACE%/}"
+		[ "${MDAT_SPAWN_SETTINGS_WORKSPACE%/}" = "${MMDAPP%/}" ] || agentsSpawnSettingsWorkspacePath="${MDAT_SPAWN_SETTINGS_WORKSPACE%/}"
+		agentsSpawnSettingsWorkspaceDone=yes
+		[ -z "$agentsSpawnSettingsWorkspacePath" ] || printf '%s\n' "$agentsSpawnSettingsWorkspacePath"
 		return 0
 	fi
 	type AgentsSettingsRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 	payName="$( AgentsSettingsRead "${MMDAPP%/}" magic-team --select SPAWN_SETTINGS_WORKSPACE 2> /dev/null )" || :
-	[ -n "$payName" ] || return 0
+	if [ -z "$payName" ] ; then
+		agentsSpawnSettingsWorkspaceDone=yes
+		return 0
+	fi
 	## The name is resolved by the member-workspace reader, which lives in the file that had this one split out of it.
 	payPath="$( AgentsToolsWorkspaceByName "$payName" )" || {
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: '$payName' is named to pay for every spawn of ${MMDAPP%/} (SPAWN_SETTINGS_WORKSPACE in its magic-team scope), and this machine could not resolve it to a workspace -- no spawn setting was read. Name a workspace this machine knows, or remove the setting so this workspace pays for itself." >&2
 		return 1
 	}
-	[ "$payPath" = "${MMDAPP%/}" ] || printf '%s\n' "$payPath"
+	[ "$payPath" = "${MMDAPP%/}" ] || agentsSpawnSettingsWorkspacePath="$payPath"
+	agentsSpawnSettingsWorkspaceDone=yes
+	[ -z "$agentsSpawnSettingsWorkspacePath" ] || printf '%s\n' "$agentsSpawnSettingsWorkspacePath"
 	return 0
 }
 
