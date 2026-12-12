@@ -64,6 +64,7 @@ AgentsToolsScheduleDue(){ ## the operation as it was called, its arguments...
 		echo "⛔ ERROR: $MDSC_CMD $dueOp: syntax is [--read-only] <routine>, a routine file name or part of one, exactly one file" >&2
 		return 3
 	fi
+	type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 	AgentsToolsScheduleTools || return 3
 	dueFile="$( AgentsToolsSpawnRoutineResolve "$1" )" || return 3
 	dueName="${dueFile##*/}"

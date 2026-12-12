@@ -78,6 +78,7 @@ AgentsToolsScheduleOverride(){ ## the operation as it was called, its arguments.
 	overKey="MDAT_SCHEDULE_$( printf '%s' "$overFlag" | LC_ALL=C tr 'a-z-' 'A-Z_' )"
 	type AgentsToolsScheduleMemberKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 	[ -z "$overMember" ] || AgentsToolsScheduleMemberKeyInto overKey "$overFlag" "$overMember"
+	type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 	AgentsToolsScheduleTools || return 1
 	read -r overEpoch overOffset overDay overSeconds <<< "$( AgentsToolsScheduleClock )"
 	overName="$( AgentsToolsScheduleDayName "$overDay" )"

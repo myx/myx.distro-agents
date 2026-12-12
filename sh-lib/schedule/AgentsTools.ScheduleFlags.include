@@ -30,6 +30,7 @@ AgentsToolsScheduleCurrentFlags(){ ## the operation as it was called, its argume
 		echo "⛔ ERROR: $MDSC_CMD $flagsOp: takes no argument, got: $2" >&2
 		return 1
 	fi
+	type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 	AgentsToolsScheduleTools || return 1
 	read -r flagsEpoch flagsOffset flagsDay flagsSeconds <<< "$( AgentsToolsScheduleClock )"
 	for flagsFlag in worktime weekend holidays holding emergency overtime learning supervised idle-tasks ; do

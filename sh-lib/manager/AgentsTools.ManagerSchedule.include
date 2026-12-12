@@ -29,7 +29,8 @@ case "$1" in
 			set +e ; return 1
 		fi
 				type AgentsToolsScheduleFlagLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
-AgentsToolsScheduleTools || { set +e ; return 1 ; }
+		type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
+		AgentsToolsScheduleTools || { set +e ; return 1 ; }
 		read -r scheduleEpoch scheduleOffset scheduleDay scheduleSeconds <<< "$( AgentsToolsScheduleClock )"
 		scheduleName="$( AgentsToolsScheduleDayName "$scheduleDay" )"
 		type AgentsToolsScheduleSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
@@ -98,6 +99,7 @@ AgentsToolsScheduleTools || { set +e ; return 1 ; }
 		local scheduleOverrideOp="$1"
 		shift
 		type AgentsToolsScheduleFlagLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
+		type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 		AgentsToolsScheduleTools || { set +e ; return 1 ; }
 		type AgentsToolsScheduleOverride > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleOverride.include" || { set +e ; return 1 ; }
 		AgentsToolsScheduleOverride "$scheduleOverrideOp" "$@"
@@ -107,6 +109,7 @@ AgentsToolsScheduleTools || { set +e ; return 1 ; }
 	--manager-schedule-set-worktime)
 		shift
 		type AgentsToolsScheduleFlagLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
+		type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 		AgentsToolsScheduleTools || { set +e ; return 1 ; }
 		type AgentsToolsScheduleSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleSet.include" || { set +e ; return 1 ; }
 		AgentsToolsScheduleSet --set-worktime "$@"
@@ -116,6 +119,7 @@ AgentsToolsScheduleTools || { set +e ; return 1 ; }
 	--manager-schedule-set-weekend)
 		shift
 		type AgentsToolsScheduleFlagLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
+		type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 		AgentsToolsScheduleTools || { set +e ; return 1 ; }
 		type AgentsToolsScheduleSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleSet.include" || { set +e ; return 1 ; }
 		AgentsToolsScheduleSet --set-weekend "$@"
