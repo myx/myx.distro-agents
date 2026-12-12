@@ -32,6 +32,7 @@ AgentsToolsScheduleValue(){ ## key
 ## The instant and the zone, as "<epoch> <offset seconds> <weekday 0-6, sunday first> <seconds into the local day>".
 AgentsToolsScheduleClock(){
 	local clockZone clockEpoch clockOffset clockSeconds clockLocal
+	type AgentsToolsScheduleSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 	clockZone="$( AgentsToolsScheduleSetting MDAT_SCHEDULE_TIMEZONE )"
 	clockEpoch="${agentsSchedulePassNow:-$( date +%s )}"
 	if [ -n "$clockZone" ] ; then clockOffset="$( TZ="$clockZone" date +%z )" ; else clockOffset="$( date +%z )" ; fi
@@ -84,6 +85,7 @@ AgentsToolsScheduleTimeSeconds(){ ## time
 ## holidays override that holds (MDAT_SCHEDULE_HOLIDAYS) makes it `no (holiday)` whatever the hours say.
 AgentsToolsScheduleWorktime(){ ## weekday name, seconds into the day, epoch now (may be empty)
 	local workValue workStart workUntil workDays workStartSec workUntilSec workIn
+	type AgentsToolsScheduleOverrideLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 	if [ -n "${3:-}" ] && [ -n "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLIDAYS "$3" )" ] ; then
 		printf 'no (holiday)\n' ; return 0
 	fi
@@ -125,6 +127,7 @@ AgentsToolsScheduleFlagLine(){ ## flag, weekday name, seconds into the day, epoc
 	local lineLeft lineValue lineTag lineKey
 	case "$1" in
 		worktime)
+			type AgentsToolsScheduleSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 			lineTag= ; [ -n "$( AgentsToolsScheduleSetting MDAT_SCHEDULE_WORKTIME )" ] || lineTag=" (default)"
 			printf 'worktime: %s%s\n' "$( AgentsToolsScheduleWorktime "$2" "$3" "$4" )" "$lineTag"
 		;;
@@ -133,6 +136,7 @@ AgentsToolsScheduleFlagLine(){ ## flag, weekday name, seconds into the day, epoc
 			case ",$lineValue," in *",$2,"*) printf 'weekend: yes%s\n' "$lineTag" ;; *) printf 'weekend: no%s\n' "$lineTag" ;; esac
 		;;
 		emergency|overtime|holidays|holding|planned-maintenance)
+			type AgentsToolsScheduleUpperInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 			AgentsToolsScheduleUpperInto lineKey "$1" underscore
 			lineLeft="$( AgentsToolsScheduleOverrideLeft "MDAT_SCHEDULE_$lineKey" "$4" )"
 			case "$lineLeft" in
@@ -142,6 +146,7 @@ AgentsToolsScheduleFlagLine(){ ## flag, weekday name, seconds into the day, epoc
 			esac
 		;;
 		learning|supervised|idle-tasks)
+			type AgentsToolsScheduleUpperInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 			AgentsToolsScheduleUpperInto lineKey "$1" underscore
 			[ -n "$( AgentsToolsScheduleOverrideLeft "MDAT_SCHEDULE_$lineKey" "$4" )" ] && printf '%s: yes\n' "$1" || printf '%s: no\n' "$1"
 		;;

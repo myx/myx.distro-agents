@@ -334,6 +334,7 @@ AgentsToolsDispatcherCompleted(){ ## the operation as it was called, its argumen
 		echo "⛔ ERROR: $MDSC_CMD $completedOp: --since is a time of the form YYYY-MM-DD HH:MM, got: $completedSince" >&2
 		return 1
 	}
+	type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 	completedFile="$( AgentsToolsSpawnRoutineResolve "$completedRoutine" )" || return 1
 	completedName="${completedFile##*/}"
 	completedZone="$( date +%z )"

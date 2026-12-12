@@ -36,7 +36,10 @@ AgentsToolsToolIndexMay(){ ## family, member
 		## A PROBE IS NO REFUSED CALL: its refusal is recorded nowhere, and starts no process to record it.
 		AgentsToolsCallerRefusalId(){ printf ' REFUSAL-ID: none' ; }
 		case "$1" in
-			coordinator) AgentsToolsMagicCallerCheck coordinator-tool-index-probe ;;
+			coordinator)
+				type AgentsToolsMagicCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
+				AgentsToolsMagicCallerCheck coordinator-tool-index-probe
+			;;
 			--client-)
 				type AgentsToolsClientCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
 				case "$2" in
@@ -44,7 +47,10 @@ AgentsToolsToolIndexMay(){ ## family, member
 					*) AgentsToolsClientCallerCheck client- client-tool-index-probe ;;
 				esac
 			;;
-			--manager-) AgentsToolsManagerCallerCheck manager-tool-index-probe ;;
+			--manager-)
+				type AgentsToolsManagerCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
+				AgentsToolsManagerCallerCheck manager-tool-index-probe
+			;;
 			*) exit 1 ;;
 		esac
 	) 2> /dev/null

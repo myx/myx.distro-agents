@@ -33,6 +33,7 @@ AgentsToolsScheduleChainCheck(){ ## routine name, predecessor selector, days val
 	chainDate="$( printf '%s\n' "$(( chainFound * 86400 ))" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalEpochToIsoDate.awk" )"
 	chainMark="$chainStore/escalated/$chainName.$chainDate"
 	[ ! -e "$chainMark" ] || return 0
+	type AgentsToolsDispatcherHistory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
 	DISPATCH_MODE=started DISPATCH_ROUTINE="$chainName" DISPATCH_SINCE_MINUTES="$(( chainStart / 60 ))" DISPATCH_UNTIL_MINUTES="$(( chainEnd / 60 ))" AgentsToolsDispatcherHistory > /dev/null && return 0
 	DISPATCH_ROUTINE="$chainPredName" DISPATCH_SINCE_MINUTES="$(( chainStart / 60 ))" DISPATCH_UNTIL_MINUTES="$(( chainEnd / 60 ))" AgentsToolsDispatcherHistory > /dev/null && return 0
 	( set -C ; : > "$chainMark" ) 2> /dev/null || return 0
@@ -66,6 +67,7 @@ AgentsToolsScheduleDue(){ ## the operation as it was called, its arguments...
 	fi
 	type AgentsToolsScheduleTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 	AgentsToolsScheduleTools || return 3
+	type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 	dueFile="$( AgentsToolsSpawnRoutineResolve "$1" )" || return 3
 	dueName="${dueFile##*/}"
 	type AgentsToolsRoutineKeyOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
@@ -94,6 +96,7 @@ AgentsToolsScheduleDue(){ ## the operation as it was called, its arguments...
 		printf 'NOT-DUE: %s: before its earliest start, %s\n' "$dueName" "$dueAt"
 		return 1
 	fi
+	type AgentsToolsDispatcherHistory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
 	if dueRow="$( DISPATCH_MODE=started DISPATCH_ROUTINE="$dueName" DISPATCH_SINCE_MINUTES="$(( dueDayStart / 60 ))" AgentsToolsDispatcherHistory )" ; then
 		printf 'NOT-DUE: %s: it ran today (%s)\n' "$dueName" "$( printf '%s\n' "$dueRow" | LC_ALL=C cut -f3 )"
 		return 1

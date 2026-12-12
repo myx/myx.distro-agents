@@ -8,12 +8,12 @@
 		local namedSessionId="${1:-}"
 		shift || :
 		[ "$namedSessionId" != "-" ] || namedSessionId=""
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		[ -z "$namedSessionId" ] || AgentsToolsAssertBareName "$namedSessionId" "<session-id>" intern-op-append-session-transcript || { set +e ; return 1 ; }
 		if [ -z "$memberName" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --append-transcript: syntax is <team-member> [--speaker <speaker-name>] [--timestamp <ISO-UTC-date-time>] (--message <verbatim-text>|--from-stdin|--from-file <path>) [--transcript-name <transcript-file-name>] [--create]" >&2
 			set +e ; return 1
 		fi
-		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$memberName" "<team-member>" append-transcript || { set +e ; return 1 ; }
 		local speakerName timestampUtc messageText transcriptName
 		local messageFromStdin="false" messageFile messageArgProvided="false"

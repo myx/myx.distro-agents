@@ -274,6 +274,7 @@ AgentsToolsCommsSlackConversationPartyInto(){ ## identity variable, counterparty
 	esac
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
 	AgentsSessionKnown "$partyKey" || return 1
+	type AgentsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSessionStoreDirInto partyDir "$MMDAPP" || return 1
 	partyFile="$partyDir/$partyKey/$partyKind.$3"
 	if [ -s "$partyFile" ] ; then

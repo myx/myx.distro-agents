@@ -14,7 +14,6 @@
 
 ## The rows of the active items into a variable, in state order then glob order, `\x1c`-separated: <state> <item file>
 ## <read|not-read|no-line> <recheck-date> <last-round-at> <condition> <review-by> <spawn-id> <reports-to>. Each field is read
-type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 ## as its reader reads it: the two dates as AgentsToolsBoardItemDue (the last line), the rest as AgentsToolsFrontmatterKey (the first).
 ## The last field is the one `agentsRunRouteField` names (AgentsTools.RunRoute.include).
 AgentsToolsBoardActiveRowsInto(){ ## variable
