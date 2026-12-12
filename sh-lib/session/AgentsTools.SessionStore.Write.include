@@ -14,6 +14,7 @@ AgentsSessionCloseRun(){ ## session, run (`-`: the session itself), who, when
 	case "$closeRun" in ''|-) closeRun="$1" ;; esac
 	type AgentsSessionRunClosed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunClosed "$1" "$closeRun" && return 0
+	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSessionMarkerFileInto closeFile "$1" control/closed || return 1
 	{ mkdir -p "${closeFile%/*}" && printf '%s %s %s\n' "$closeRun" "$3" "$4" >> "$closeFile" ; } 2> /dev/null
 }

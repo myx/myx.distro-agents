@@ -169,6 +169,7 @@ AgentsSessionChecklistFileInto(){ ## variable, run, member
 	if [ -n "$listRecord" ] ; then
 		printf -v "$1" '%s/%s.checklist.md' "${listRecord%/*}" "$3"
 	else
+		type AgentsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 		AgentsSessionStoreDirInto listStore "${MMDAPP:-}" || listStore="/nonexistent/.local/agents/sessions"
 		printf -v "$1" '%s/%s/%s.checklist.md' "$listStore" "$listSession" "$3"
 	fi

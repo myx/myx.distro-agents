@@ -528,6 +528,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" || return 1
 	if [ "$postIdentity" = "user" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+		type AgentsToolsCommsOwnSettingsApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
 		postToken="$( AgentsToolsCommsOwnSettingsApply "$postMember" && AgentsToolsConfigOption "$postMember" --select SLACK_USER_TOKEN 2> /dev/null )" || :
 	else
 		postLine="$( AgentsToolsResolveSlackBotToken "$postMember" )" || :
