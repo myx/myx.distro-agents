@@ -11,6 +11,7 @@
 AgentsTranscriptNewRel(){ ## member, session id
 	local relName relMonth relStamp
 	type AgentsToolsAuditMonth > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include" || return 1
+	type AgentsTranscriptNowInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptNowInto relStamp ; AgentsTranscriptUtcInto relStamp "$relStamp" compact
 	relName="session-$relStamp-${1:-unknown}-${2:0:8}.log"
 	relMonth="$( AgentsToolsAuditMonth "$relName" )" || return 1
@@ -57,6 +58,7 @@ AgentsTranscriptNote(){ ## session id, author, text, time given (optional)
 		printf 'ERROR: the note is empty. Nothing was written.\n'
 		return 1
 	fi
+	type AgentsTranscriptPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptPathInto notePath "$noteSession" || {
 		printf 'ERROR: session %s has no transcript (only a spawned session has one), so there is nowhere to note. Nothing was written.\n' "$noteSession"
 		return 1
@@ -69,6 +71,7 @@ AgentsTranscriptNote(){ ## session id, author, text, time given (optional)
 ## The spawn proxy's close: the END line with the session's tokens, and the last milestone.
 AgentsTranscriptSpawnEnd(){ ## session id, outcome, exit code
 	type AgentsSessionTokensHeaderValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
+	type AgentsTranscriptEvent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptEvent "$1" END "" 0 outcome "$2" exit "$3" tokens "$( AgentsSessionTokensHeaderValue "$1" )"
 	AgentsTranscriptMilestone "$1" "end"
 	return 0
@@ -81,9 +84,9 @@ AgentsTranscriptSpawnEnd(){ ## session id, outcome, exit code
 AgentsTranscriptEventAfterEnd(){ ## session id, kind, body cap, then key value pairs
 	local afterSession="$1" afterKind="$2" afterCap="$3" afterPart afterDir afterRoot=""
 	shift 3
+	type AgentsTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptPathInto afterPart "$afterSession" || return 0
 	AgentsTranscriptEvent "$afterSession" "$afterKind" "" "$afterCap" "$@"
-	type AgentsTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptSessionDirInto afterDir "$afterSession" || return 0
 	[ ! -s "$afterDir/data-root" ] || IFS= read -r afterRoot < "$afterDir/data-root" || :
 	[ -n "$afterRoot" ] || afterRoot="${MDAT_DATA_ROOT:-}"

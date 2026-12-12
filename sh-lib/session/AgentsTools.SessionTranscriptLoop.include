@@ -49,6 +49,7 @@ AgentsTranscriptHarnessRound(){ ## round number, scratch dir
 	AgentsSessionTokensAdd "$roundSession" "${roundIn:-0}" "${roundCr:-0}" "${roundCw:-0}" "${roundOut:-0}"
 	## Kept context: the ROUND line is written from the log (AgentsHarnessContextFeed).
 	[ -z "${agentsTranscriptFromLog:-}" ] || return 0
+	type AgentsTranscriptEvent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptEvent "$roundSession" ROUND "$roundText" 1024 n "$1" in "${roundIn:-0}" cache-read "${roundCr:-0}" cache-write "${roundCw:-0}" out "${roundOut:-0}"
 	return 0
 }
@@ -56,6 +57,7 @@ AgentsTranscriptHarnessRound(){ ## round number, scratch dir
 AgentsTranscriptHarnessRestart(){ ## restart number, summary bytes
 	local restartSession
 	printf -v restartSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	type AgentsTranscriptEvent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptEvent "$restartSession" RESTART "" 0 n "$1" summary "${2}B"
 	AgentsTranscriptMilestone "$restartSession" "restart $1"
 	return 0
@@ -65,6 +67,7 @@ AgentsTranscriptHarnessRestart(){ ## restart number, summary bytes
 AgentsTranscriptHarnessRewind(){ ## snapshot name, messages dropped, kind
 	local rewindSession
 	printf -v rewindSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	type AgentsTranscriptEvent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptEvent "$rewindSession" REWIND "" 0 to "$1" dropped "$2" kind "$3"
 	AgentsTranscriptMilestone "$rewindSession" "rewind $1"
 	return 0
@@ -73,6 +76,7 @@ AgentsTranscriptHarnessRewind(){ ## snapshot name, messages dropped, kind
 AgentsTranscriptHarnessFinal(){ ## answer text
 	local finalSession
 	printf -v finalSession '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	type AgentsTranscriptEvent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	AgentsTranscriptEvent "$finalSession" FINAL "$1" 4096
 	AgentsTranscriptMilestone "$finalSession" "final answer"
 	return 0

@@ -107,6 +107,7 @@ AgentsToolsSessionChatWakeCopies(){ ## copies' rows, who wrote it
 ## that session's file is the one written, in this workspace. Thread files are never matched for it, and no other workspace is read.
 AgentsToolsSessionChatDeliverCopy(){ ## sending session (may be empty), member, addressees (spaced; may be empty), conversation:thread, body, the session the address named (optional)
 	local copyRows="" copyRoot="" copySession="" copyNo="" copyFrom="" copyTo="" copyRun="" copyTheirs=""
+	type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	## A post into the sender's own session thread is that session's already: nothing is looked for.
 	[ -z "$1" ] || [ "$( AgentsToolsSessionChatThread "$1" 2> /dev/null )" != "$4" ] || return 0
 	if [ -n "${6:-}" ] ; then
