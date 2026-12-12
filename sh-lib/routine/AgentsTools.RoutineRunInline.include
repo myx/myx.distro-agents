@@ -61,6 +61,7 @@ AgentsToolsRoutineRunInline(){ ## routine selector
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsSession}: --routine-run-inline $1: $inlineName declares an input scan, and this call comes from no member's session to run it for -- nothing was handed" >&2
 			return 1
 		fi
+		type AgentsToolsInputScanDefNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
 		inlineNames="$( AgentsToolsInputScanDefNames "$inlineScans" )"
 		## A spawn makes input/ read-only (SpawnSandbox), so the result goes there only where it can be written; else it follows the steps.
 		if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "$MDAT_SPAWN_SANDBOX_ROOT/input" ] && [ -w "$MDAT_SPAWN_SANDBOX_ROOT/input" ] ; then
