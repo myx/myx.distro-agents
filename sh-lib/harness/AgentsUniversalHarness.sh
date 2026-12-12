@@ -817,7 +817,6 @@ AgentsHarnessCheckListCloseHandback(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-
 	AgentsHarnessSessionWordPids(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessSessionWordPids "$@" ; }
 	AgentsHarnessWindowedRead(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessWindowedRead "$@" ; }
 	AgentsHarnessWorkDuty(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessWorkDuty "$@" ; }
-	AgentsHarnessReadRange(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessReadRange "$@" ; }
 	AgentsHarnessActivityWrite(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessActivityWrite "$@" ; }
 	AgentsHarnessDismissWaits(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessDismissWaits "$@" ; }
 	AgentsHarnessDismissedAfter(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessDismissedAfter "$@" ; }
@@ -967,6 +966,7 @@ if [ -n "$harnessToolOnly" ] ; then
 	while : ; do case "$harnessToolOnlyArgs" in *$'\n') harnessToolOnlyArgs="${harnessToolOnlyArgs%$'\n'}" ;; *) break ;; esac ; done
 	[ -n "$harnessToolOnlyArgs" ] || harnessToolOnlyArgs="{}"
 	AgentsTranscriptToolStart "$harnessToolOnlyName" || :
+	type AgentsHarnessAnnounceTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.include"
 	AgentsHarnessAnnounceTool "$harnessToolOnlyName" "$harnessToolOnlyArgs"
 	## Every hook has its say as in the loop: a surface that skips them is a way around them.
 	harnessResult="" ; AgentsHarnessHooksRefusalInto harnessResult "$harnessToolOnlyName" "$harnessToolOnlyArgs" || harnessResult="ERROR: blocked before running -- the hook gate did not complete, and a gate that does not answer refuses the call."
@@ -985,6 +985,7 @@ if [ -n "$harnessToolOnly" ] ; then
 				ERROR:*|OK:*|HELD:*) AgentsHarnessTruncateArgInto "${harnessResult%%$'\n'*}" ; harnessHeadSummary="$harnessTruncated" ;;
 				*) harnessHeadSummary="$( printf '%s' "$harnessResult" | LC_ALL=C awk '{ byteCount += length($0) + 1 ; } END { printf "%d lines, %d bytes", NR, ( NR ? byteCount - 1 : 0 ) ; }' )" ;;
 			esac
+			type AgentsHarnessAnnounceTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.include"
 			{ harnessTool='' harnessValue='' harnessDim='' harnessOff='' harnessTitleActive='' AgentsHarnessAnnounceTool "$harnessToolOnlyName" "$harnessToolOnlyArgs" 2>&1 >/dev/null ; printf '      result %s\n' "$harnessHeadSummary" ; } > "$harnessHeadFile" || :
 		;;
 	esac
@@ -1732,6 +1733,7 @@ while : ; do
 
 		AgentsTranscriptToolStart "$harnessFuncName" || :
 		AgentsHarnessActivityWrite "tool $harnessFuncName"
+		type AgentsHarnessAnnounceTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.include"
 		AgentsHarnessAnnounceTool "$harnessFuncName" "$harnessFuncArgsRaw"
 
 		## Hooks and the arm gate come first; a broken name is refused after them, never instead.

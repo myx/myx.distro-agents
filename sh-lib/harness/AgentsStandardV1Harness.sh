@@ -63,7 +63,7 @@ HARNESS_MODEL_MAIN="${HARNESS_MODEL_MAIN:-qwen3.5-9b-q8_0}"
 ## window in RAM, so a preset for profile 1 sets PRESET_CONTEXT_MAX_SIZE to the size it can carry, which stands ahead.
 ## The rows are stated once, in AgentsHarnessLimits.include (AgentsHarnessOpenModelTable), because the local leg serves the
 ## same open models and reads the same table.
-HARNESS_MODEL_TABLE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLimits.include" && AgentsHarnessOpenModelTable )"
+HARNESS_MODEL_TABLE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessModelTable.include" && AgentsHarnessOpenModelTable )"
 
 ## --- the credential: either of the two the wires read, and the preset's --
 ## The preset offers both names, so one of them is entered once, in the preset that holds

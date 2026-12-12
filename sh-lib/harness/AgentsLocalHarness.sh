@@ -44,7 +44,7 @@ HARNESS_MODEL_LIGHT="${HARNESS_MODEL_LIGHT:-qwen3.5-4b-q8_0}"
 HARNESS_MODEL_MAIN="${HARNESS_MODEL_MAIN:-qwen3.5-9b-q8_0}"
 
 ## --- the family table: the open chat models, stated once in AgentsHarnessLimits.include -------
-HARNESS_MODEL_TABLE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLimits.include" && AgentsHarnessOpenModelTable )"
+HARNESS_MODEL_TABLE="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessModelTable.include" && AgentsHarnessOpenModelTable )"
 
 if [ "${1:-}" = "--list-models" ] ; then
 	## The credential rides curl's stdin, so it never enters argv.
@@ -71,6 +71,7 @@ if [ "${1:-}" = "--list-models" ] ; then
 	[ -n "$localIds" ] || { echo "⛔ ERROR: $HARNESS_SELF_NAME: the local server's answer named no model, so no model was read" >&2 ; exit 1 ; }
 	harnessBad="" harnessOff=""
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLimits.include"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessModelTable.include"
 	while IFS= read -r localOne ; do
 		[ -n "$localOne" ] || continue
 		if ( AgentsHarnessLimitsResolve "$localOne" "" "" ) 2> /dev/null ; then

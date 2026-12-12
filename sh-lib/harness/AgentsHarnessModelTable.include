@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsHarnessModelTable.include: the open-model table and the machine profile a model size suits. Sourced by the harness variants, definitions only.
+
+## GPU machine (about 14b). A name carries its size after a `-`, `:` or `_`, as qwen3-8b, qwen3:8b or Qwen3_8B-Instruct. The
+## first row that matches wins, so a size stands ahead of its family's own row. The figures are the families' published ones
+## as the vendors' own cards give them, each row read on 2026-10-28 (the source and date are in its row): qwen (the Qwen3 line: 32768 of native context, hybrid
+## thinking, so the effort none switches it off), gemma (Gemma 3: 131072 of context from 4b up, does not reason), deepseek
+## (the R1 distills and the open V3 line: 131072, thinking switched off for none), llama (Llama 3.1, 3.2 and 3.3: 131072, does
+## not reason; Llama 3, 2 and 4 get the default row, not those). The output is a budget per size, not the maximum: it comes off the window for the restart threshold. A small
+## machine cannot hold a large window in RAM, so a preset for profile 1 sets PRESET_CONTEXT_MAX_SIZE to the size it can carry,
+## which stands ahead.
+AgentsHarnessOpenModelTable(){
+	printf '%s\n' \
+		"qwen*[-:_]9b*|262144|32768|thinking:template|Qwen/Qwen3.5-9B config.json max_position_embeddings and card output length, read 2026-10-26; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \
+		"qwen*[-:_]27b*|262144|32768|thinking:template|Qwen/Qwen3.8-27B config.json max_position_embeddings and card final-response length, read 2026-10-26; its server obeys enable_thinking of the chat template and not the thinking field, measured on mdv-gpu001-qwen 2026-11-28" \
+		"qwen4-35b-a3b-nvfp4|262144|32768|thinking:template|the window the mgpu01 preset asks for and /v1/models reports, measured 2026-12-11 -- the preset's own choice, since RadixArk/Qwen4-35B-A3B-NVFP4 declares a text window of 1048576; the output maximum and the thinking off are carried from the 27B row and are not yet measured for this checkpoint" \
+		"qwen*[-:_]4b*|32768|4096|thinking:template|https://huggingface.co/Qwen/Qwen3-4B card: context 32,768 native (131,072 with YaRN), output a budget (card recommends 32,768), read 2026-10-28; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \
+		"qwen*[-:_]8b*|32768|8192|thinking:template|https://huggingface.co/Qwen/Qwen3-8B card: context 32,768 native (131,072 with YaRN), output a budget, read 2026-10-28; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \
+		"qwen*[-:_]14b*|32768|8192|thinking:template|https://huggingface.co/Qwen/Qwen3-14B card: context 32,768 native (131,072 with YaRN), output a budget, read 2026-10-28; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \
+		"qwen*|32768|8192|thinking:template|the Qwen3 cards of 4B, 8B and 14B (same 32,768 native), read 2026-10-28; a Qwen3 of another size is not read; thinking off by the chat template (enable_thinking), as the 27B row was measured 2026-11-28" \
+		"gemma-3-4b*|131072|4096|omit|https://developers.googleblog.com/en/introducing-gemma3/ Gemma 3 4B: context up to 128k tokens (the card on huggingface.co is gated), output a budget, read 2026-10-28" \
+		"gemma3[-:_]4b*|131072|4096|omit|https://developers.googleblog.com/en/introducing-gemma3/ Gemma 3 4B (ollama-style name), read 2026-10-28" \
+		"gemma-3-12b*|131072|8192|omit|https://developers.googleblog.com/en/introducing-gemma3/ Gemma 3 12B: context up to 128k tokens, output a budget, read 2026-10-28" \
+		"gemma3[-:_]12b*|131072|8192|omit|https://developers.googleblog.com/en/introducing-gemma3/ Gemma 3 12B (ollama-style name), read 2026-10-28" \
+		"gemma-3-*|131072|8192|omit|https://developers.googleblog.com/en/introducing-gemma3/ Gemma 3 (4B, 12B, 27B at 128k), read 2026-10-28; not matched: Gemma 3n, Gemma 3 1B, Gemma 1, 2 and 4" \
+		"gemma3[-:_]*|131072|8192|omit|https://developers.googleblog.com/en/introducing-gemma3/ Gemma 3 (ollama-style name), read 2026-10-28" \
+		"deepseek-r1*[-:_]8b*|131072|16384|thinking:disabled|https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-8B config max_position_embeddings 131072, card generation length 32,768, output a budget, read 2026-10-28" \
+		"deepseek-r1*[-:_]14b*|131072|16384|thinking:disabled|https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-14B config max_position_embeddings 131072, card generation length 32,768, output a budget, read 2026-10-28" \
+		"deepseek-r1*|131072|32768|thinking:disabled|the R1 distill cards (131072 of position embeddings, generation length 32,768), read 2026-10-28; the hosted V4 line has other limits (api-docs.deepseek.com, the DeepSeek leg) and gets the default row" \
+		"llama*3.[123]*[-:_]8b*|131072|8192|omit|https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md Llama 3.1 8B: context length 128k (3.2: .../llama3_2/MODEL_CARD.md and 3.3: .../llama3_3/MODEL_CARD.md also 128k), output a budget, read 2026-10-28" \
+		"llama*3.[123]*|131072|8192|omit|the Llama 3.1, 3.2 and 3.3 cards (.../llama3_1, llama3_2, llama3_3/MODEL_CARD.md): 128k, read 2026-10-28; not matched: Llama 3 (8k), Llama 2, Llama 4" \
+		"*|32768|8192|omit|the reasonable default of the universal leg, for a model no row above was read for: the window of the Qwen3 line and the output of its 8b row, nothing sent for effort none; a preset that knows its server sets PRESET_CONTEXT_MAX_SIZE"
+}
+
+## The machine profile a model's size suits, 1, 2 or 3 as above, or - where the name carries no size: 4b and smaller are
+## profile 1, 7b to 12b profile 2, 14b and larger profile 3.
+AgentsHarnessOpenModelProfile(){ ## model name
+	local profileLower
+	profileLower="$( printf '%s' "${1:-}" | LC_ALL=C tr 'A-Z' 'a-z' )"
+	case "$profileLower" in
+		*[-:_]0.6b*|*[-:_]1b*|*[-:_]1.5b*|*[-:_]1.7b*|*[-:_]3b*|*[-:_]4b*) printf '1' ;;
+		*[-:_]7b*|*[-:_]8b*|*[-:_]9b*|*[-:_]12b*) printf '2' ;;
+		*[-:_]14b*|*[-:_]2[0-9]b*|*[-:_]3[0-9]b*|*[-:_][4-9][0-9]b*|*[-:_]1[0-9][0-9]b*) printf '3' ;;
+		*) printf '%s' '-' ;;
+	esac
+}

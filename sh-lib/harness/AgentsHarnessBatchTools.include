@@ -52,6 +52,7 @@ AgentsHarnessBatchCall(){ ## tool name, arguments file, call number
 	while : ; do case "$harnessToolOnlyArgs" in *$'\n') harnessToolOnlyArgs="${harnessToolOnlyArgs%$'\n'}" ;; *) break ;; esac ; done
 	[ -n "$harnessToolOnlyArgs" ] || harnessToolOnlyArgs="{}"
 	AgentsTranscriptToolStart "$1" || :
+	type AgentsHarnessAnnounceTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.include"
 	AgentsHarnessAnnounceTool "$1" "$harnessToolOnlyArgs"
 	## Every hook gets its say, as in the loop: a surface that skips them is a way around them.
 	harnessResult="" ; AgentsHarnessHooksRefusalInto harnessResult "$1" "$harnessToolOnlyArgs" || harnessResult="ERROR: blocked before running -- the hook gate did not complete, and a gate that does not answer refuses the call."
