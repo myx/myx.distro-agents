@@ -1,7 +1,7 @@
 #!/usr/bin/awk -f
 ##
 ## AgentsManagerSessionRead.awk -- the rows of --manager-session-read: one coworking session,
-## or one run of it, in full. Called by AgentsTools.ManagerSession.include with four inputs, in
+## or one run of it, in full. Called by AgentsTools.ManagerSession.exec.include with four inputs, in
 ## this order: the store's facts of the runs and the session given (AgentsSessionRunFacts tokens model milestone
 ## wait mark log transcript activity event tool wait-state-at usage-limit-at), the record headers of the runs given
 ## (AgentsSessionRunHeaderRows),

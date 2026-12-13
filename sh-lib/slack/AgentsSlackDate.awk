@@ -17,7 +17,7 @@
 #                           and exits 1, never a plausible wrong date.
 #   sldStandalone=fallback  stdin is a text; prints it with every date token as its
 #                           fallback text.
-# The shell wrapper is AgentsToolsSlackDateToken (AgentsTools.SlackDate.include).
+# The shell wrapper is AgentsToolsSlackDateToken (AgentsTools.SlackDate.decl.include).
 #
 # A moment is epoch seconds (a Slack ts loses its fraction), or a date-time as this tree
 # writes one: `YYYY-MM-DDTHH:MM:SSZ`, `YYYY-MM-DD HH:MM +HHMM`, a truncation of either

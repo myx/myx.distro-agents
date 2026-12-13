@@ -4,7 +4,7 @@
 ##
 ## AgentsTools.AskThread.decl.include -- how one AskQuestion stands in a thread that
 ## several questions share. Definitions only, sourced by the two readers that judge an
-## answer: the wait over a thread (AgentsTools.MemberWait.include) and the escalation
+## answer: the wait over a thread (AgentsTools.MemberWait.decl.include) and the escalation
 ## read (AgentsTools.MemberEscalation.exec.include). Both hand the result to
 ## AgentsSlackThreadAnswers.awk as -v tag / -v threadCount / -v others (MAGIC.md, "AskQuestion").
 ##

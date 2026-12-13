@@ -1,7 +1,7 @@
 #!/usr/bin/env awk
 
 ## AgentsGrantsItemRuns.awk -- the runs of one member on one board item, read off the spawn
-## records (.local/agents/spawned/*/<spawn id>.md), for AgentsTools.Grants.include: a session
+## records (.local/agents/spawned/*/<spawn id>.md), for AgentsTools.Grants.decl.include: a session
 ## grant given to a member's run holds for its other runs on the same item in the same coworking
 ## session, the runs a review return or a resume starts again under a new id.
 ## A run's item is the first one its record names: its `spawns:` dispatch item, else its

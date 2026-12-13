@@ -2,7 +2,7 @@
 ##
 ## AgentsRegistryHeaderRows.awk -- the rows of the spawned-sessions or the
 ## pending-replies registry, every record file in ONE pass, instead of a frontmatter
-## print and one header awk per column per file. Called by AgentsTools.Registries.include
+## print and one header awk per column per file. Called by AgentsTools.Registries.decl.include
 ## with -v registryRows=spawned|pending. With -v registryColumns=14 a spawned row carries,
 ## after its eleven columns, the three appended to them: started-at, resolved-at and
 ## session-comment; with -v registryColumns=16 the two appended after those as well,
@@ -95,7 +95,7 @@ function registryBaseName(pathText,    baseText) {
 }
 
 ## The state of one session, as its control thread keeps it in the session's own folder
-## (AgentsTools.InternSessionControl.include): the file <sessions>/<session id>/control/state.
+## (AgentsTools.InternSessionControl.decl.include): the file <sessions>/<session id>/control/state.
 ## The caller names each one it found there as a file, so nothing but a file is opened
 ## here: this awk ends on a folder it was given to read. The session is the folder the
 ## file's `control` stands in. Its `state` line is the word and its `state-at` line the

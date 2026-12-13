@@ -1,5 +1,5 @@
 #!/usr/bin/env awk
-# Where the event-track feed's posts end (AgentsTools.EventTrackFeed.include). stdin: the
+# Where the event-track feed's posts end (AgentsTools.EventTrackFeed.decl.include). stdin: the
 # lines of the open post, then the new ones, in the order they happened. ETF_ALL=1 ends the
 # open post too. Prints each post to send, in order, as a mark line `\001POST` and its lines,
 # then `\001OPEN` and the lines the open post keeps. Run with LC_ALL=C.

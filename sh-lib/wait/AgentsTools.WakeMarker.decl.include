@@ -23,7 +23,7 @@
 ##
 ## IT IS NO ARRIVAL OF ITS OWN. What it says is not what a member is to read: the message itself is carried by
 ## the source that reads that conversation, and a wait that returned the marker would return nothing a person
-## could read. So a wait takes it as read and reads its sources again (AgentsTools.MemberWait.include).
+## could read. So a wait takes it as read and reads its sources again (AgentsTools.MemberWait.decl.include).
 ## Sourced, never run. Functions only.
 ##
 

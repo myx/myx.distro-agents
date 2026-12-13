@@ -68,7 +68,7 @@ function dismissalOf(msg, member, ownRun,   rest, ann, sender, arrow, fromPart, 
 ##
 ## memberSendHeaderLength(text) -- the length of the send header <text> starts with, its
 ## closing `. ` or line end included; 0 where it starts with none. The header is exactly
-## what the member send writes ahead of the body (AgentsTools.MemberCommsSlack.include):
+## what the member send writes ahead of the body (AgentsTools.MemberCommsSlack.decl.include):
 ## before the arrow nothing but an optional mark, the sender, and its alias where that is
 ## not the sender's own name, which the header says once. With no alias beside the name the
 ## mark is held to what a mark is, a `:shortcode:` or a sign that is no plain letter, so a
@@ -83,7 +83,7 @@ function memberSendHeaderLength(text,   arrowAt, fromPart, toPart, endAt) {
 	arrowAt = index(text, " → ") ;
 	if (arrowAt == 0) { return 0 ; } ;
 	fromPart = substr(text, 1, arrowAt - 1) ;
-	## The author line may end in the origin routine of the sending run, ` (work-duty)`, after the alias or after a bare name (AgentsTools.InternOpCommsSlackSend.include).
+	## The author line may end in the origin routine of the sending run, ` (work-duty)`, after the alias or after a bare name (AgentsTools.InternOpCommsSlackSend.exec.include).
 	if (fromPart !~ /^([^ ]+ )?\*_[^*]+_\* @[^ ]+( \([^)]*\))?$/ && fromPart !~ /^((:[A-Za-z0-9_+-]+:|[^ -~]+) )?\*_[^*]+_\*( \([^)]*\))?$/) { return 0 ; } ;
 	toPart = substr(text, arrowAt + length(" → ")) ;
 	endAt = index(toPart, ". ") ;

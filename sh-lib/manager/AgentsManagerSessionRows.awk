@@ -2,7 +2,7 @@
 ##
 ## AgentsManagerSessionRows.awk -- the rows of --manager-session-list: the measured rows of
 ## the spawned-sessions registry grouped into coworking sessions, each session with its
-## runs, and one row of counters. Called by AgentsTools.ManagerSession.include with three
+## runs, and one row of counters. Called by AgentsTools.ManagerSession.exec.include with three
 ## inputs, in this order: the store's facts of the runs and sessions given (AgentsSessionRunFacts
 ## tokens usage-limit chapter), the pending-replies registry file, then the measured rows
 ## (measuredDated of AgentsToolsRegistryMeasureRows: eleven stored columns, live, state,
@@ -74,7 +74,7 @@ function activeState(stateWord) {
 ## The usage-limit flag of one run, from the store's facts: the `usage-limit` fact, the one wording
 ## the close keeps there when the provider refused the run because its API usage limit was reached --
 ## that it stopped on the provider usage limit, and the date the provider said it reopens
-## (AgentsTools.UsageLimit.include). Empty where the run has none. THE ACCEPT'S OWN WORDS ARE
+## (AgentsTools.UsageLimit.decl.include). Empty where the run has none. THE ACCEPT'S OWN WORDS ARE
 ## NO REFUSAL: a record the accept of a review settled carries the accept written here
 ## from its end-reason, a leftover of that writer, so it is not a flag.
 function usageLimitOfRun(spawnId,    limitText) {

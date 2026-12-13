@@ -3,7 +3,7 @@
 ##   block  <name>  <label>  <reader>  <include>
 ##       a block: its label as a screen shows it, capitalised words with their blanks written `_`; its reader, a function of <include>, a file under myx/, that writes the
 ##       block's facts and items. The blocks are printed in the order of their lines, after `.local`'s own. The readers of this package are in
-##       sh-lib/manager/AgentsTools.ManagerWorkspace.include.
+##       sh-lib/manager/AgentsTools.ManagerWorkspace.decl.include.
 
-block	agents	Agents	AgentsToolsManagerWorkspaceAgents	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerWorkspace.include
-block	team	Team_Members	AgentsToolsManagerWorkspaceTeam	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerWorkspace.include
+block	agents	Agents	AgentsToolsManagerWorkspaceAgents	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerWorkspace.decl.include
+block	team	Team_Members	AgentsToolsManagerWorkspaceTeam	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerWorkspace.decl.include

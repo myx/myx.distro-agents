@@ -2,9 +2,9 @@
 📖 Read `magic-team.armed.md` · lines 1–200 → 20 KB
 🔍 Grep `review-by` in `myx.distro-agents/sh-lib` → 31 lines
 📁 Glob `**/*.routine.md` → 42 entries
-✏️ Edit `AgentsTools.Member.include` → ok
+✏️ Edit `AgentsTools.Member.exec.include` → ok
 📝 Write `lib.tukaani-xz-java/README.md` → ok
-💻 Syntax check — execute `bash -n sh-lib/member/AgentsTools.Member.include` → exit 0 · 1.2 s
+💻 Syntax check — execute `bash -n sh-lib/member/AgentsTools.Member.exec.include` → exit 0 · 1.2 s
 💻 Bash `ls -la` → exit 0 · 40 ms
 📚 Skill `magic-team` · `magic-team.armed.md` § Nothing stops → 1.9 KB
 ✉️ SendMessage → *magic-coordinator*: "Done with the README pass, 2 files changed."

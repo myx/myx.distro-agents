@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 
-# The owed block of one Wait result (AgentsTools.OwedReplies.include): the store as the file argument, and the block printed
+# The owed block of one Wait result (AgentsTools.OwedReplies.decl.include): the store as the file argument, and the block printed
 # from it. Loaded with -f beside AgentsOwedRepliesRule.awk, never run alone, with -v now= after= maxRows= owner= convs=
 # member= memberId= dismissedFile=.
 #

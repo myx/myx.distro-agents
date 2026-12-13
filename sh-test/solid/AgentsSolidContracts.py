@@ -136,14 +136,14 @@ for _ in range(400):
         if nextCtx != ctxPath[codePath]: ctxPath[codePath] = nextCtx ; hasChanged = True
     if not hasChanged: break
 ## The front door of an operation loads the bare-name gate and the caller-check gate before every tool file's and entry script's `case`, so a call to either is covered on every path; the harness core, which runs without it, guard-loads the gate where it calls it.
-frontDoorGates = {'sh-lib/member/AgentsTools.BareName.include', 'sh-lib/member/AgentsTools.CallerCheck.include'}
+frontDoorGates = {'sh-lib/member/AgentsTools.BareName.decl.include', 'sh-lib/member/AgentsTools.CallerCheck.decl.include'}
 
 ## The two wire implementations share one interface: a call into a wire file is satisfied wherever the harness core loads the selected wire, so no guard load is ever added for one.
 wireFiles = {'sh-lib/harness/AgentsOpenAiChatWire.sh', 'sh-lib/harness/AgentsAnthropicMessagesWire.sh'}
 ## The MCP client enumerates servers as it loads, so no caller guard-loads it; the core loads it exactly when it loads the wire, and the two files below are sourced on the same terms.
 mcpClientFile = 'sh-lib/harness/AgentsHarnessMcpClient.sh'
-mcpClientReachedByCoreGated = {'sh-lib/harness/AgentsHarnessMcpResources.include', 'sh-lib/harness/AgentsHarnessRun.include'}
-## A function the package writes at run time is no source file's to define: AgentsCommonSyntaxIndex.awk prints `AgentsCommonSyntaxRow` into its cache, which AgentsCommonSyntax.include sources before its first call.
+mcpClientReachedByCoreGated = {'sh-lib/harness/AgentsHarnessMcpResources.decl.include', 'sh-lib/harness/AgentsHarnessRun.decl.include'}
+## A function the package writes at run time is no source file's to define: AgentsCommonSyntaxIndex.awk prints `AgentsCommonSyntaxRow` into its cache, which AgentsCommonSyntax.decl.include sources before its first call.
 generatedCalls = {'AgentsCommonSyntaxRow'}
 for codePath in sorted(allFiles):
     if codePath.startswith('sh-lib/harness/AgentsUniversalHarness.sh'): continue
@@ -174,7 +174,7 @@ for codePath in codeFiles:
         if re.search(r'\.\s+"\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/[^"]+\.include"\s+--definitions-only', lineText):
             addRow('dual-use', codePath, lineNo, 'a file sourced with a dummy word to reach its functions')
 for codePath in codeFiles:
-    if not codePath.endswith('.include') or codePath.endswith('AgentsTools.MyRoot.include'): continue
+    if not codePath.endswith('.include') or codePath.endswith('AgentsTools.MyRoot.decl.include'): continue
     fileLines = fileText[codePath].split('\n') ; braceDepth = 0 ; hasFn = False
     for lineNo, lineText in enumerate(fileLines, 1):
         if braceDepth == 0 and fnRe.match(lineText): braceDepth = 1 ; hasFn = True ; continue

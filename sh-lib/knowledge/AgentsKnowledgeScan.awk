@@ -1,7 +1,7 @@
 #!/usr/bin/awk -f
 ##
 ## AgentsKnowledgeScan.awk -- the sections of markdown files that answer a query (TeamKnowledge, F7.3: DistroAgentsKnowledge.fn.sh, whose
-## include AgentsTools.Knowledge.include runs it). stdin: the files to read, one path a line.
+## include AgentsTools.Knowledge.decl.include runs it). stdin: the files to read, one path a line.
 ##
 ## THE QUERY is in the environment, KNOWLEDGE_QUERY, one token a line, in the order the options came:
 ##   `kw <text>`   a line holds the text, upper or lower case alike       `re <text>`   a line matches the extended regular expression

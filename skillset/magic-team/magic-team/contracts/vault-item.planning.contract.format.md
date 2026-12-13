@@ -28,7 +28,7 @@ Planning is one kind with modes: a mode deserving its own name and prefix extend
 - Kind `vault-item.planning`: store vault, type word `planning`.
 - Filename: `planning-<YYYYMMDD>-<matter>.md`, in the vault. The date is the cycle's start date, so a sprint's Monday.
 - A document names this contract in `document-contract`, with the value `vault-item.planning`. The writer fills it where missing, with `type` beside it on every write.
-- Constraint: the Kind line above registers the type word `planning` in the vault's type table, which `AgentsToolsDocValidateVaultTypes` reads from every `vault-item.*.contract.format.md` in the skillset. So the generic `--upsert-vault-item` refuses a `planning-*` name, and only `--upsert-vault-planning` writes it. Measured 2026-11-13: the arm for that writer is in `AgentsTools.Member.include:442`. Neither `DistroAgentsItems` nor `DistroAgentsTools` routes to it. So a planning document has no reachable write path until that route lands.
+- Constraint: the Kind line above registers the type word `planning` in the vault's type table, which `AgentsToolsDocValidateVaultTypes` reads from every `vault-item.*.contract.format.md` in the skillset. So the generic `--upsert-vault-item` refuses a `planning-*` name, and only `--upsert-vault-planning` writes it. Measured 2026-11-13: the arm for that writer is in `AgentsTools.Member.exec.include:442`. Neither `DistroAgentsItems` nor `DistroAgentsTools` routes to it. So a planning document has no reachable write path until that route lands.
 - A rule marked `[store]` needs more than the file to check. A rule marked `[judged]` is held by a reader, and no check holds it.
 
 ## Keys

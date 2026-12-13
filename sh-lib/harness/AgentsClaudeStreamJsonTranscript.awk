@@ -55,7 +55,7 @@ function stjResolve(   resolveCmd, resolveLine) {
 	stjPath = ""
 	stjDir = ""
 	stjFeed = ""
-	resolveCmd = "bash -c '. \"$0/session/AgentsTools.SessionStore.include\" && . \"$0/session/AgentsTools.SessionTranscript.include\" && . \"$0/event-track/AgentsTools.EventTrackFeed.include\" && AgentsSessionFolderInto stjFolder \"$2\" \"$1\" && printf \"%s\\n\" \"$stjFolder\" && AgentsTranscriptPath \"$1\" && printf \"\\n\" && AgentsEventTrackFeedPathInto stjFeedPath \"$1\" && printf \"%s\\n\" \"$stjFeedPath\"' " stjShellQuote(stjLib) " " stjShellQuote(stjSid) " " stjShellQuote(stjApp) " 2>/dev/null"
+	resolveCmd = "bash -c '. \"$0/session/AgentsTools.SessionStore.decl.include\" && . \"$0/session/AgentsTools.SessionTranscript.decl.include\" && . \"$0/event-track/AgentsTools.EventTrackFeed.decl.include\" && AgentsSessionFolderInto stjFolder \"$2\" \"$1\" && printf \"%s\\n\" \"$stjFolder\" && AgentsTranscriptPath \"$1\" && printf \"\\n\" && AgentsEventTrackFeedPathInto stjFeedPath \"$1\" && printf \"%s\\n\" \"$stjFeedPath\"' " stjShellQuote(stjLib) " " stjShellQuote(stjSid) " " stjShellQuote(stjApp) " 2>/dev/null"
 	if ((resolveCmd | getline resolveLine) > 0) stjDir = resolveLine
 	if ((resolveCmd | getline resolveLine) > 0) stjPath = resolveLine
 	if ((resolveCmd | getline resolveLine) > 0) stjFeed = resolveLine
@@ -72,7 +72,7 @@ function stjAppend(blockText) {
 	}
 	print blockText >> stjPath
 	fflush(stjPath)
-	## The event-track feed (AgentsTools.EventTrackFeed.include): the same lines, while the
+	## The event-track feed (AgentsTools.EventTrackFeed.decl.include): the same lines, while the
 	## session's feed is switched on. Its path is event-track's own, asked for with the rest of
 	## what this run needs and empty while the feed is off.
 	## Opened for each write: the poster takes the feed whole by renaming it, and a write

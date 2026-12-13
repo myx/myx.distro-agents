@@ -2,7 +2,7 @@
 
 # Sequential exact-literal-substring patch applier for
 # DistroAgentsTools.fn.sh's --edit-patch-from-stdin body-input mode
-# (myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include),
+# (myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include),
 # externalized per this package's own externalize-awk/py convention (see
 # AgentsBoardItemFrontmatterPrint.awk's own header comment for that name).
 #

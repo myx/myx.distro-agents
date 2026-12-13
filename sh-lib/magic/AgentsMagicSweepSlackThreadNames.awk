@@ -7,7 +7,7 @@
 ## block whose value identifies a live, reply-pending Slack thread. Backs
 ## --intern-op-sweep-input-scan's own phase-1 (discover survivors) / phase-2
 ## (--item-restricted final display) two-call pattern -- see
-## AgentsTools.MagicSweep.include's own header.
+## AgentsTools.MagicSweep.decl.include's own header.
 ##
 ## The value is `<service>:<rest>`; only `slack:` and `email:` services exist.
 ## A Slack value is either `slack:<channel>` (channel only, nothing to reply
@@ -33,7 +33,7 @@ BEGIN { reset() ; }
 	val = $0 ; sub(/^communication-channel-id: /, "", val) ; gsub(/^[ \t]+|[ \t]+$/, "", val) ; gsub(/^"|"$/, "", val) ;
 	## split() is used rather than a regex so "three colon-separated fields"
 	## is stated once, literally, and reads the same way as the board-thread
-	## extractor in AgentsTools.InternOpSessionContextScan.include.
+	## extractor in AgentsTools.InternOpSessionContextScan.exec.include.
 	nFields = split(val, fields, ":") ;
 	if (nFields == 3 && fields[1] == "slack" && fields[2] != "" && fields[3] != "") { hasThread = 1 ; }
 	next ;

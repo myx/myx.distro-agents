@@ -1,7 +1,7 @@
 #!/usr/bin/awk -f
 ##
 ## AgentsManagerSessionTranscript.awk -- the three small readers behind
-## --manager-session-transcript-read (AgentsTools.ManagerSession.include), chosen by
+## --manager-session-transcript-read (AgentsTools.ManagerSession.exec.include), chosen by
 ## -v transcriptMode. Loaded after AgentsSessionTranscriptFormat.awk, for its redaction
 ## (stlRedact); run with LC_ALL=C. stdin is the text, one run's at a time.
 ##   tail  stdin is the end of a run's transcript, as tail(1) cut it. -v wantLines is how many

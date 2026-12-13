@@ -1,7 +1,7 @@
 #!/usr/bin/env awk
 
 # The universal harness's persisted model context (context.jsonl, kept in the spawn
-# sandbox by AgentsHarnessContext.include) read back: as transcript lines, as a check
+# sandbox by AgentsHarnessContext.decl.include) read back: as transcript lines, as a check
 # that it parses, or as its records for a resume. One reader, so the transcript, the
 # event-track feed and a resume can never read the file differently.
 #

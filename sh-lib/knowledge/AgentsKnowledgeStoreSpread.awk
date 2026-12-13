@@ -1,7 +1,7 @@
 #!/usr/bin/awk -f
 ##
 ## AgentsKnowledgeStoreSpread.awk -- the sections of one MAGIC.md, split for the spread operation (F8.3,
-## sh-lib/knowledge/AgentsTools.KnowledgeStore.include). The same section unit as AgentsKnowledgeScan.awk: a heading
+## sh-lib/knowledge/AgentsTools.KnowledgeStore.decl.include). The same section unit as AgentsKnowledgeScan.awk: a heading
 ## down to the next heading of any depth, the heading line included; the lines ahead of the first heading and the front
 ## matter are kept as they stand. A section whose caption matches a glob of SPREAD_KEEP (one glob a line) stays; every
 ## other section moves to the store.

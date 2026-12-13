@@ -219,7 +219,7 @@ Which subset exists tracks the workspace's purpose. A personal/refactor-only wor
 **The `<stage>:<submode>` tag convention (`image-prepare:...`, `image-install:...`, etc. — see "`stage:submode` is the mechanism already in production" above) does not fit a console-`PATH` tag.** `image-prepare`'s 5 builders are `BuildDistroFromSource.fn.sh`'s own chain, described above under "A stage is a runner". They exist purely to turn `source`+`cached` into a deployable `distro`/`export` tree for CI/batch publish. They have no relationship to an interactive developer console session. A bare, non-stage-scoped tag is the right shape for a console-`PATH` tag instead.
 
 **Real precedent for a bare, non-stage-scoped `project.inf` tag:**
-  - `magic-team:team-member:skillset/keeper-myx:*`, in `util.workspace-myx.devops/project.inf`. `AgentsTools.Install.include`'s `--install-skillset-symlinks` arm consumes it directly.
+  - `magic-team:team-member:skillset/keeper-myx:*`, in `util.workspace-myx.devops/project.inf`. `AgentsTools.Install.decl.include`'s `--install-skillset-symlinks` arm consumes it directly.
   - `build-tool:pack.jar`, in `mdci-packages-myx/build.feature-java.compile/project.inf`. A `make/pack.jar.inf` recipe file backs it, consumed by the generic packaging machinery. Both bare, both consumed by a named tooling op rather than a pipeline-stage builder — the same shape a console-`PATH` tag would need.
 
 **`custom-commands-path:sh-scripts`, implemented.** The tag a user-added custom project would declare via `Declares:` to contribute its own `sh-scripts/` to console `PATH`. `Declares:` is self-only and non-inherited, per `Man.Project.Inf.file.help.md`'s own schema. It is additive only, never touching the existing hardcoded embedded-family `PATH` lists.

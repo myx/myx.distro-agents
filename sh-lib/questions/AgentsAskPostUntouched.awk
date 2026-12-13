@@ -8,7 +8,7 @@
 # A message before the question is never looked at. After it, a message or a reaction of any other account
 # is ENGAGED. A thread that was not read whole, or does not hold the question, is UNREAD.
 # Field order in Slack's responses is not depended on: each message is held whole and judged at the end.
-# AgentsTools.AskPost.include (AgentsToolsAskPostUntouched) is its one caller.
+# AgentsTools.AskPost.decl.include (AgentsToolsAskPostUntouched) is its one caller.
 
 BEGIN { jfLibrary = 1 ; jfLax = 1 ; }
 

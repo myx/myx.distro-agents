@@ -1,11 +1,11 @@
 #!/usr/bin/awk -f
 ##
-## AgentsReflectionSweep.awk -- the one pass of the reflection sweep (AgentsTools.InternTeamDataReflectionSweep.include). Operands: the
+## AgentsReflectionSweep.awk -- the one pass of the reflection sweep (AgentsTools.InternTeamDataReflectionSweep.decl.include). Operands: the
 ## `reflection-*.md` files of the incoming/ folders that are old by the date in their NAME, or have no date in it, none opened until here.
 ## For each file it reads the `date:` header once and decides, then writes what it decides in the same pass:
 ##   - a file whose date (the header's, else the name's) is before the cutoff is SWEPT: written to the processed/ folder beside its incoming/
 ##     with the three headers a discard carries, appended at the end of its frontmatter in this order, `processed-at`, `disposition:
-##     discarded`, `discarded-by`, exactly as the mark op (AgentsTools.InternOpInboxToProcessed.include) appends them, and a file with no
+##     discarded`, `discarded-by`, exactly as the mark op (AgentsTools.InternOpInboxToProcessed.exec.include) appends them, and a file with no
 ##     frontmatter is given a block and the blank line after it, as the mark op gives it. A swept file with no `date:` header is also given
 ##     one, the date of its name: the lazy heal of a document without a date;
 ##   - a file with a `date:` header on or after the cutoff is KEPT;

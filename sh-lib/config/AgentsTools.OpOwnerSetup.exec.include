@@ -579,7 +579,7 @@
 					AgentsToolsOwnerSetupTestRun harness/AgentsHarnessWaitCheck.test.sh "  warn: a wait no longer comes back the way a caller has to be able
         to read it -- each failed assertion above names what it
         wanted and what it got instead
-  fix:  repair the behaviour in sh-lib/wait/AgentsTools.MemberWait.include
+  fix:  repair the behaviour in sh-lib/wait/AgentsTools.MemberWait.decl.include
         or sh-lib/harness/AgentsUniversalHarness.sh -- never the assertion" || setupRc=1
 
 					## The Copilot leg runs under the real leaf and endpoint, so its fake curl is load-bearing.

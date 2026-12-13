@@ -2,7 +2,7 @@
 
 # Turns one rendering of a Slack thread or conversation (AgentsSlackMessagesFormat.awk: a head line
 # `<ts> | <user> |<annotations> <text>` for each message, and the lines under it) into the blocks the session chat
-# file keeps (AgentsTools.SessionChat.include), for the messages it does not hold yet. It writes the blocks to
+# file keeps (AgentsTools.SessionChat.decl.include), for the messages it does not hold yet. It writes the blocks to
 # ENVIRON["chatOut"] and their index lines to ENVIRON["indexOut"], and prints nothing; the caller appends both under the file's lock.
 # Files, in this order: the session's index (or an empty file), its stamps (or an empty file), the table of Slack user
 # ids to names (the mention-id cache, `name=id=...`, or an empty file), the rendering.

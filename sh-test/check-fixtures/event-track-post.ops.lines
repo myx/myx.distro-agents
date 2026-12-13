@@ -2,9 +2,9 @@
 2030-01-01T00:01:00Z TOOL Read path=/w/source/myx/magic-team.armed.md offset=1 limit=200 -> ok 20480B/202L 12ms
 2030-01-01T00:01:01Z TOOL Grep pattern=review-by path=/w/myx.distro-agents/sh-lib mode=content -> ok 2100B/31L 40ms
 2030-01-01T00:01:02Z TOOL Glob pattern=**/*.routine.md -> ok 3000B/42L 8ms
-2030-01-01T00:01:03Z TOOL Edit path=/w/sh-lib/member/AgentsTools.Member.include -> ok 40B/1L 10ms
+2030-01-01T00:01:03Z TOOL Edit path=/w/sh-lib/member/AgentsTools.Member.exec.include -> ok 40B/1L 10ms
 2030-01-01T00:01:04Z TOOL mcp__myx_distro__Write path=/w/lib.tukaani-xz-java/README.md -> ok 86B/1L 551ms
-2030-01-01T00:01:05Z TOOL execute cmd="bash -n sh-lib/member/AgentsTools.Member.include" -> ok 3B/1L 1.2s | "Syntax check"
+2030-01-01T00:01:05Z TOOL execute cmd="bash -n sh-lib/member/AgentsTools.Member.exec.include" -> ok 3B/1L 1.2s | "Syntax check"
 2030-01-01T00:01:05Z TOOL Bash cmd="ls -la" -> ok 300B/9L 40ms | "Syntax check"
 2030-01-01T00:01:06Z TOOL Skill name=magic-team file=magic-team.armed.md section="Nothing stops" -> ok 1965B/19L 725ms
 2030-01-01T00:01:07Z TOOL SendMessage to=magic-coordinator -> ok 120B/2L 300ms

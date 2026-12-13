@@ -3,7 +3,7 @@
 ## AgentsBoardItemHeaderOpsApply.awk -- applies a set of upsert/append/remove
 ## header operations to a board-item body's frontmatter, for
 ## DistroAgentsTools.fn.sh's --intern-op-board-upsert-move-edit op
-## (myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include),
+## (myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.exec.include),
 ## externalized per this package's own externalize-awk/py convention (see
 ## AgentsBoardItemFrontmatterPrint.awk's own header comment for that name).
 ##

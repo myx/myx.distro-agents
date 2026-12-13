@@ -41,7 +41,7 @@ FNR == 1 { scopeName = "file" ; guardDepth = -1 ; fileCount++ ; }
 	} else if ( lineDepth == 0 ) { scopeName = "file" ; guardDepth = -1 ; }
 	if ( guardDepth >= 0 && lineDepth < guardDepth ) guardDepth = -1
 	## A guarded load serves the code it stands in, and ends at that function's own end.
-	if ( index( $0, "AgentsHarnessBatch.include" ) > 0 ) { guardDepth = lineDepth ; guardCount++ ; next ; }
+	if ( index( $0, "AgentsHarnessBatch.decl.include" ) > 0 ) { guardDepth = lineDepth ; guardCount++ ; next ; }
 	if ( ! match( $0, familyRe ) ) next
 	callCount++
 	if ( guardDepth >= 0 ) next

@@ -5,7 +5,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, keeper-myx, hu
 
 Normative contract: this file's own `# Contract` section, at its end. Where it and the rest of this file disagree, `# Contract` wins.
 
-Not a member/routine contract — this is the fixed text of the tool index the tooling generates (`--intern-op-tool-index`, `AgentsTools.InternOpToolIndex.include`, filled by `AgentsToolIndexFill.awk`). A member's Skill read of its own skill serves that member's section of it, as one section titled `Tool index`.
+Not a member/routine contract — this is the fixed text of the tool index the tooling generates (`--intern-op-tool-index`, `AgentsTools.InternOpToolIndex.exec.include`, filled by `AgentsToolIndexFill.awk`). A member's Skill read of its own skill serves that member's section of it, as one section titled `Tool index`.
 
 ## Contents
 

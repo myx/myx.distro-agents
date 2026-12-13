@@ -41,7 +41,7 @@ def logClean(text):
 
 
 ## One row per receiver event in the workspace Slack log, in the member send's own
-## columns and month file (AgentsTools.MemberCommsSlack.include): time, member (the
+## columns and month file (AgentsTools.MemberCommsSlack.decl.include): time, member (the
 ## app scope), target 'socket', channel ('-' when none), identity 'app', event kind
 ## (connected|reconnect|received|error|stopped), reason, session '-'. Append only,
 ## one write per row. The reason is a short detail -- never a body, token or payload.

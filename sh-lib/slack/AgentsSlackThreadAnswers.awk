@@ -28,7 +28,7 @@
 # ts comparison is seconds as a number and microseconds as a fixed-width string,
 # never a float: at a magnitude near 1.8e9 a double cannot separate two ts a
 # microsecond apart. Same rule and same reason as AgentsToolsSlackTsNewerThan in
-# sh-lib/slack/AgentsTools.CommsSlack.include.
+# sh-lib/slack/AgentsTools.CommsSlack.decl.include.
 #
 # A numbered question (-v tag=Q<n>, the number its post carries): a reply starting with
 # this question's number answers it, and the number is dropped from what is printed so

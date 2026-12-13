@@ -36,6 +36,6 @@ Dispatch and relay:
 Call paths and walks:
 - A call path is a schedule pass, a Wait round, a permission gate, an ask or a start. It runs on every call, so what it reads costs every call.
 - A walk is a `grep`, an `awk`, a `find` or a `for` over every file of a store: `spawned/*/*.spawn.md`, `board/<state>/*.md`, `sessions/*/<file>` or `inboxes/*/incoming/*`. A working workspace holds thousands of such files.
-- A call path reads a kept list (`AgentsTools.StartedRecords.include`), the spawned-sessions registry as it stands, or the children lists.
+- A call path reads a kept list (`AgentsTools.StartedRecords.decl.include`), the spawned-sessions registry as it stands, or the children lists.
 - A new walk goes on the list of `AgentsHotPathWalksCheck` (`sh-test/session`) with its reason, or it does not land. The check reads the code and fails a walk that is not listed. Its debt line names what is still on a call path.
 - A shared reader gains a line only behind a switch.

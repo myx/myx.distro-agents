@@ -1,7 +1,7 @@
 #!/usr/bin/awk -f
 ##
 ## AgentsManagerCheckRows.awk -- the result lines of one check of the setup as rows: for
-## --manager-check-run (AgentsTools.ManagerCheck.include). On standard input what
+## --manager-check-run (AgentsTools.ManagerCheck.decl.include). On standard input what
 ## `--owner-setup-<domain> --check` printed, text for a person. NOTHING IS DECIDED HERE: no
 ## check is made, no state is changed and none is weighed. A line is only put into fields.
 ##

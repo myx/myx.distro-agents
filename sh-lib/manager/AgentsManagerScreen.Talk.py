@@ -8,7 +8,7 @@
 ## ---- messages and the join: `Message`, `Join` ----
 
 ## The commands are those of the rows of `Activity` a session or a participant stands on (activityActs, Sessions.py), and the operations they ask
-## are `--manager-session-message` and `--manager-session-join` (AgentsTools.ManagerSessionTalk.include): the screen draws, takes the keys and the
+## are `--manager-session-message` and `--manager-session-join` (AgentsTools.ManagerSessionTalk.exec.include): the screen draws, takes the keys and the
 ## words, and sends nothing itself. A message is from the person at the console, as `user-<account>`; the operation says so and where the message went.
 
 CALLS["talk"] = ["--manager-session-message", "--session-id", "{id}"]

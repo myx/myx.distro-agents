@@ -5,7 +5,7 @@
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
 ## order of its PARTS, and it is never run by itself. The part is plain text of the screen, moved whole.
 ##
-## IT RENDERS AND DOES NOT COMPUTE. `--manager-routine-list` prints the rows (AgentsTools.ManagerRoutine.include), the state and the last run of which are the Dispatcher's own (`--routine-stats`),
+## IT RENDERS AND DOES NOT COMPUTE. `--manager-routine-list` prints the rows (AgentsTools.ManagerRoutine.exec.include), the state and the last run of which are the Dispatcher's own (`--routine-stats`),
 ## the autorun the routine's own keys, and the two verdicts those of the validator and of the evaluator; this part reads no routine file, no run and no setting, and decides nothing: a verdict it
 ## has not been given reads `-`. It is not `Launchpad`, which shows the routines for starting one; the two stay separate.
 ##

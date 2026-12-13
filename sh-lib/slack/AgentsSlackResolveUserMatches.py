@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 ## Reads shrunk users.list rows from stdin -- one member per line, tab-separated
 ## id/name/display_name/real_name/email, as AgentsHarnessJsonField.awk's own records
-## mode projects them (sh-lib/comms/AgentsTools.CoordinatorComms.include,
+## mode projects them (sh-lib/comms/AgentsTools.CoordinatorComms.exec.include,
 ## AgentsToolsCommsSlackResolveIds).
 ## Never the full users.list JSON: that stayed in the shell, shrunk before this ran.
 ## A row carries the name, the real name AND the e-mail, so a reader never has to

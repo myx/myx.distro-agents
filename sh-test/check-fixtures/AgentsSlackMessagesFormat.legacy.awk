@@ -16,10 +16,10 @@
 #
 # Lives here (myx.distro-agents/sh-lib, not myx.common) because it's
 # Slack/DistroAgentsTools-specific. Consumers, by call site: the two
-# `AgentsToolsSlackCheck` reads in sh-lib/slack/AgentsTools.CommsSlack.include
+# `AgentsToolsSlackCheck` reads in sh-lib/slack/AgentsTools.CommsSlack.decl.include
 # (per-DM fan-out leg, single-conversation path), the escalation-thread
-# read in sh-lib/questions/AgentsTools.MemberEscalation.include, and the Wait thread
-# probe in sh-lib/wait/AgentsTools.MemberWait.include. NOT --intern-op-sweep-input-scan,
+# read in sh-lib/questions/AgentsTools.MemberEscalation.exec.include, and the Wait thread
+# probe in sh-lib/wait/AgentsTools.MemberWait.decl.include. NOT --intern-op-sweep-input-scan,
 # which never invokes this file -- that op feeds AgentsSessionContextCommsItems.awk.
 #
 # Parsing engine (skipws/hex2dec/utf8enc/parseString/parseValue/
@@ -217,10 +217,10 @@ function emitLeaf(path, raw, val,   idx, rest, afterIdx, afterReactions, j, afte
 	## of a member dismiss another run of that member, and never itself.
 	if (afterIdx == "metadata.event_payload.author_run") { authorRunOf[idx] = val; return; }
 	if (afterIdx == "metadata.event_payload.addressee_run") { addresseeRunOf[idx] = val; return; }
-	## The tooling's own tracking posts (AgentsTools.InternOpEventTrackPost.include, the session root) carry `event_payload.tracking`, the kind of the
+	## The tooling's own tracking posts (AgentsTools.InternOpEventTrackPost.exec.include, the session root) carry `event_payload.tracking`, the kind of the
 	## post: a reader that decides whether something is input tells them by this annotation, `[tracking: <kind>]`, never by their text.
 	if (afterIdx == "metadata.event_payload.tracking") { trackingOf[idx] = val; return; }
-	## and the spawn id of the session it belongs to, `[session: <id>]`, which says whose launch it is (AgentsTools.TrackingDrop.include).
+	## and the spawn id of the session it belongs to, `[session: <id>]`, which says whose launch it is (AgentsTools.TrackingDrop.decl.include).
 	if (afterIdx == "metadata.event_payload.session") { sessionOf[idx] = val; return; }
 	## The body of an event-track post is in its blocks, its `text` only the line a notification shows: the text leaves of its blocks are
 	## kept, a block to a line, and stand in for its text (below), so a read of a tooling thread carries what it says. A `tooling` send keeps

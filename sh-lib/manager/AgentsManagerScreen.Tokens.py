@@ -1,6 +1,6 @@
 ##
 ## AgentsManagerScreen.Tokens.py -- the tokens views of the Dashboard under `Agents: Tokens` (by day, weekday, hour, preset, credential, agent and routine, plus the distribution and trend charts), each the tokens summed by one key, with a switch between the sum and the average per run and a switch between the table and a chart. A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`), executed by that file in its own namespace in the order of its PARTS; never run by itself.
-## The screen renders what the Dispatcher gives and computes nothing: the average of a run and the shares come from `--manager-stats-tokens --average --share` (the Dispatcher's `--token-stats`, AgentsTools.ManagerStats.include), its rows `tokens <key> <runs> <in> <cache-read> <cache-write> <out>`.
+## The screen renders what the Dispatcher gives and computes nothing: the average of a run and the shares come from `--manager-stats-tokens --average --share` (the Dispatcher's `--token-stats`, AgentsTools.ManagerStats.exec.include), its rows `tokens <key> <runs> <in> <cache-read> <cache-write> <out>`.
 ##
 
 ## The four kinds of tokens a stacked column is divided by, the order they stand in, each with its glyph and its look (the legend below the chart says which is which).

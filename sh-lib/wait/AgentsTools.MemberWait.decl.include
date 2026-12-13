@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.MemberWait.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "Harness tools". A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
+## AgentsTools.MemberWait.decl.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "Harness tools". A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
 
 ## The kinds this build carries, one word per adapter, in the order they are offered to a caller.
 agentsWaitSourceKinds="slack file inbox inquiries board ask replies chat checklist scan tagged dms mentions process wake"

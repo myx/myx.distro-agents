@@ -105,4 +105,4 @@ Used to check this file's own definitions against its own goals when it is updat
 
 ### Conventions
 
-- Remove this file once `AgentsTools.DispatcherLoop.include`, `AgentsTools.BoardRoundScan.include`, `AgentsTools.RoutineLock.include`, `AgentsTools.SpawnHousekeeping.include` and their checks name the new routines.
+- Remove this file once `AgentsTools.DispatcherLoop.include`, `AgentsTools.BoardRoundScan.decl.include`, `AgentsTools.RoutineLock.decl.include`, `AgentsTools.SpawnHousekeeping.include` and their checks name the new routines.

@@ -3,9 +3,9 @@
 ## AgentsInboxProcessedAtList.awk -- lists which inbox items carry the
 ## tool-stamped `processed-at:` field, for the inbox processed marker
 ## (contract: MAGIC.md, "Inbox items live in incoming/ and processed/"). Read by
-## AgentsTools.InternOpInboxToProcessed.include (already-marked check),
-## AgentsTools.InternOpSessionContextScan.include (active scopes drop marked
-## items) and AgentsTools.InternTeamDataFinalGcDeletion.include (the
+## AgentsTools.InternOpInboxToProcessed.exec.include (already-marked check),
+## AgentsTools.InternOpSessionContextScan.exec.include (active scopes drop marked
+## items) and AgentsTools.InternTeamDataFinalGcDeletion.decl.include (the
 ## retention clock).
 ##
 ## Input: on stdin, one item file path a line, never as operands: a folder holds

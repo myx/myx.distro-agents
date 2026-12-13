@@ -39,7 +39,7 @@ channel. The entry names the channel, the driver that reaches it (`slack`, `emai
 		magic-team:comms-channel:<channel-name>:<service>:<channel-address> \
 
 The whole workspace can then address the channel by `<channel-name>`, resolved through the
-communication-channel-id abstraction (`sh-lib/comms/AgentsTools.CommsChannel.include`). Several
+communication-channel-id abstraction (`sh-lib/comms/AgentsTools.CommsChannel.decl.include`). Several
 drivers are plugged at once and their order is the preference; a name declared on more than one
 service resolves to the first driver in that order. The built-in Slack aliases (`magic-team`,
 `human-owner`, `event-track`, `event-alert`) keep their `SLACK_CHANNEL_*` settings; a declared

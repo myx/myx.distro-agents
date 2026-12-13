@@ -8,7 +8,7 @@
 ## form each key has), its unmarked Rules (the marked [store] and [judged] ones need more than a file, or a reader), and
 ## reads the document with them. No rule is written in this file for a kind.
 ##
-## Run by AgentsToolsDocValidateType (AgentsTools.InternDocValidate.include):
+## Run by AgentsToolsDocValidateType (AgentsTools.InternDocValidate.decl.include):
 ##   DOC_NAME=<the document's file name, empty for stdin> LC_ALL=C awk -f AgentsDocTypeCheck.awk <contract> <document>
 ## Prints tab-separated records, `ROW <line> <rule> <text>`, in the order of the contract. A rule here has a base name
 ## (contract-key, contract-form, ...); whether its row refuses or reports is the include's table, per rule and site.

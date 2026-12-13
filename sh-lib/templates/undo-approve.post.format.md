@@ -43,7 +43,7 @@ One prompt for one recorded act: who acted, what it changed, the operation that 
 ## Scope
 
 - Does: fix the text and the slots of the post, the lines that say how to answer, the emoji placed under the post, and what the member that acted is told.
-- Doesn't: decide what an answer means. The verdict reader does (`AgentsEscalationVerdict.awk`), and the lane carries it out (`AgentsTools.UndoRecord.include`).
+- Doesn't: decide what an answer means. The verdict reader does (`AgentsEscalationVerdict.awk`), and the lane carries it out (`AgentsTools.UndoRecord.decl.include`).
 
 # Skeleton
 

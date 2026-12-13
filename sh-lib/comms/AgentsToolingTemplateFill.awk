@@ -1,5 +1,5 @@
 #!/usr/bin/env awk
-# The shared filling of a tooling template (sh-lib/templates/, AgentsTools.ToolingTemplate.include):
+# The shared filling of a tooling template (sh-lib/templates/, AgentsTools.ToolingTemplate.decl.include):
 # a template's blocks read by section and heading, and a block filled by its marks, `{{slot}}`
 # and `[[ kept only when every slot in it has a value ]]` -- the marks and the rule
 # AgentsEventTrackPostFill.awk fills its own lines by. Functions only: loaded with -f ahead of

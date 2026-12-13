@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 ## AgentsCollectMailDate.py -- the UTC date of one message as the naming Rule writes it: RFC822 on stdin, YYYYMMDDTHHmmZ on stdout, - if unreadable.
-## AgentsTools.Collect.include names the note of a message by it; nothing else is read or kept.
+## AgentsTools.Collect.decl.include names the note of a message by it; nothing else is read or kept.
 
 import datetime
 import email

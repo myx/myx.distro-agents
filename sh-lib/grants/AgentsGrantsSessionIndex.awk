@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 
-## AgentsGrantsSessionIndex.awk -- one session's permission index (AgentsTools.Grants.include):
+## AgentsGrantsSessionIndex.awk -- one session's permission index (AgentsTools.Grants.decl.include):
 ## the member's own rows of the grants index joined with the session's own grants, run with
 ## AgentsGrantsPattern.awk loaded first. The first file is the grants index; every further
 ## one is the `grants` file of one session store, read as AgentsToolsPermissionGrantScan

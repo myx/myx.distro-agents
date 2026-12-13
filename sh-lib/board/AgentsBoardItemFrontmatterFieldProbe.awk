@@ -2,8 +2,8 @@
 ##
 ## AgentsBoardItemFrontmatterFieldProbe.awk -- reports whether one named field
 ## is present in a body's own frontmatter, for the move-stamp defaults in
-## AgentsTools.InternOpBoardUpsertMoveEdit.include (contract: MAGIC.md) and the
-## type check in AgentsTools.InternOpMemberInboxUpsert.include.
+## AgentsTools.InternOpBoardUpsertMoveEdit.exec.include (contract: MAGIC.md) and the
+## type check in AgentsTools.InternOpMemberInboxUpsert.exec.include.
 ##
 ## Body on stdin, `-v fieldName=<name>`. Prints exactly one of:
 ##   HAS         -- frontmatter present, and it carries `<fieldName>: `

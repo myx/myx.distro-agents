@@ -3,7 +3,7 @@
 
 ##
 ## AgentsEpicCheck.awk -- the rule set of the `epic` kind of the one validator (`--intern-doc-validate epic <file>`,
-## AgentsTools.InternDocValidate.include): an epic read against its contract, skillset contracts/epic.contract.format.md.
+## AgentsTools.InternDocValidate.decl.include): an epic read against its contract, skillset contracts/epic.contract.format.md.
 ## One pass over the text, no store. Its Sections table, its Feature table, its Done section and its unmarked Rules are the rules
 ## here. A rule marked [judged] is for a reader. The [store] rule (a moved item exists in the epic it names) is asked of the
 ## caller, by the MOVED records. Run as: LC_ALL=C awk -f AgentsEpicCheck.awk <file>

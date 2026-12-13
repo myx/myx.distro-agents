@@ -42,9 +42,9 @@ restate them.
 
 5th console entry point. Package boundary: owns `DistroAgentsConsole.sh` (the
 workspace-root launcher, generated the same way the four sibling `DistroXConsole.sh`
-scripts are), its own install/Command-Palette wiring (`sh-lib/AgentsTools.Make.include`,
-`sh-lib/AgentsTools.Make.VSCodeTasksFragment.include`, `sh-lib/AgentsContext.include` +
-`AgentsContext.SetInputSpec.include`), and `sh-scripts/DistroAgentsTools.fn.sh` plus its
+scripts are), its own install/Command-Palette wiring (`sh-lib/AgentsTools.Make.exec.include`,
+`sh-lib/AgentsTools.Make.VSCodeTasksFragment.exec.include`, `sh-lib/AgentsContext.decl.include` +
+`AgentsContext.SetInputSpec.decl.include`), and `sh-scripts/DistroAgentsTools.fn.sh` plus its
 `sh-lib/Agent*`/`AgentsTools.*` support files and `sh-lib/help/Help.DistroAgentsTools.*`
 pair (magic-* team Slack/email/board/console-session automation — unrelated to the console
 launcher above, see the naming-collision note below).

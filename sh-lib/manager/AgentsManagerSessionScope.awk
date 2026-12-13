@@ -2,7 +2,7 @@
 ##
 ## AgentsManagerSessionScope.awk -- whether a session registry still holds its store as the
 ## store is now, and, of the spawned-sessions one, the rows of the session an id names: for
-## AgentsToolsManagerSessionScope (AgentsTools.ManagerSession.include). Called with two inputs,
+## AgentsToolsManagerSessionScope (AgentsTools.ManagerSession.exec.include). Called with two inputs,
 ## in this order: the registry file, then, on standard input, the store as the shell lists it
 ## now, a path a line. Loaded after AgentsRegistryHeaderRows.awk, for its reading of a header
 ## (registryFrontmatterRead, registryHeader): no second reader of a record is written here.

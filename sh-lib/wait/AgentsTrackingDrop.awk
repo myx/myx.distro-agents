@@ -2,7 +2,7 @@
 
 # Takes the tooling's own posts out of a rendering (AgentsSlackMessagesFormat.awk: a head line `<ts> | <user> |<annotations> <text>` for each
 # message, and the lines under it) before anything decides whether the rendering holds input. The tooling marks what it posts itself: every
-# tracking post (the session root, the start, end, notice and activity posts of event-track, AgentsTools.InternOpEventTrackPost.include) carries
+# tracking post (the session root, the start, end, notice and activity posts of event-track, AgentsTools.InternOpEventTrackPost.exec.include) carries
 # `[tracking: <kind>]` and the spawn id of its session as `[session: <id>]`, out of the post's own metadata -- never a match on its words.
 #
 #   -v member the reading member

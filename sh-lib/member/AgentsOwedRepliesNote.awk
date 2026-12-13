@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 
-# One noting pass over a member's owed store (AgentsTools.OwedReplies.include): stdin the renderings a Wait handed over, the
+# One noting pass over a member's owed store (AgentsTools.OwedReplies.decl.include): stdin the renderings a Wait handed over, the
 # store read by the file named in known=, stdout the store the pass leaves. Loaded with -f beside AgentsOwedRepliesRule.awk,
 # never run alone, with -v now= skip= owner= member= memberId= dismissedKeys= provedKeys=.
 #

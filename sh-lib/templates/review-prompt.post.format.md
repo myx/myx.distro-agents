@@ -48,7 +48,7 @@ One prompt for one handback: who handed back, the task in words, the outcome lin
 
 - Does: fix the text and the slots of the post, the lines that say how to answer, the emoji placed under the post, and what the member that handed back and the prompt's own thread are told.
 - Doesn't: decide what an answer means. The verdict reader does (`AgentsEscalationVerdict.awk`).
-- Doesn't: move the item or end a session. The review flow does, by the operations a reviewer runs (`AgentsTools.ReviewFlow.include`).
+- Doesn't: move the item or end a session. The review flow does, by the operations a reviewer runs (`AgentsTools.ReviewFlow.decl.include`).
 
 # Skeleton
 
@@ -181,7 +181,7 @@ The one reply the tooling posts in the prompt's own thread once an answer is rea
 
 - rule: The post is the one fenced block under `## post`, sent as the team bot through the member send, addressed to the human-owner. It is posted once for each time a handback moves its item into review, and only where the item's `review-by` names `human-owner`. A reviewer that is a member, a session or a routine gets no prompt.
 - rule: Required: `{{member}}`, the member that handed back. A slot outside `[[ … ]]` is required: with one empty, nothing is posted. Text in `[[ … ]]` is kept only when every slot in it has a value, and a group may span lines, so a heading is left out together with its empty field. No field is ever shown as a placeholder.
-- rule: `{{task}}` is the `## task` line, which says what was worked on in words: `{{task-title}}`, the title of the item the handed-back item tracks, else that item's own heading; `{{task-names}}`, the names of the tracked item and of the dispatch, each in code style; and `{{task-text}}`, the tracked item's first paragraph, else the first paragraph of the dispatch's own brief. One reader gives them, for this post, the permission set post and the event-track start post alike (`AgentsTools.TaskText.include`).
+- rule: `{{task}}` is the `## task` line, which says what was worked on in words: `{{task-title}}`, the title of the item the handed-back item tracks, else that item's own heading; `{{task-names}}`, the names of the tracked item and of the dispatch, each in code style; and `{{task-text}}`, the tracked item's first paragraph, else the first paragraph of the dispatch's own brief. One reader gives them, for this post, the permission set post and the event-track start post alike (`AgentsTools.TaskText.decl.include`).
 - rule: `{{deliverables}}` is the routine in force's `deliverables:`, as the tooling copied them onto the item when it entered review, one between `;` and each shown as an item: the reviewer judges them against the artefacts, never against the handback's account of them. A routine declaring none leaves the label and its field out.
 - rule: `{{outcome}}` is the outcome line of the handback as the review flow records it on the item: one line, redacted.
 - rule: `{{session}}` is the `## session` line of the session that handed back, its words first: `{{session-description}}`, what its spawn said it is for; then `{{session-id}}`, the first 8 characters of its coworking session; and `{{session-thread}}`, its session thread, a link where the workspace's address is configured, else its `<channel>:<ts>` in code style.

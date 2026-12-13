@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 
-# Prints the body of one message as the session chat file keeps it (AgentsTools.SessionChat.include): the lines as
+# Prints the body of one message as the session chat file keeps it (AgentsTools.SessionChat.decl.include): the lines as
 # they were, the blank lines at the end left off, and a line that reads as the header of a message kept one space in,
 # so the headers of the file stay the only lines that begin a block. Reads the body on its standard input.
 #

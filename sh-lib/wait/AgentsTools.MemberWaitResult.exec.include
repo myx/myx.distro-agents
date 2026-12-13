@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.MemberWaitResult.exec.include -- what a wait returns: the collect, the settle of a burst, the rendering, the reactions, the stored state.
-## The next part of the --wait-for-input arm of AgentsTools.MemberWait.include, dot-sourced inside that arm: it shares
+## The next part of the --wait-for-input arm of AgentsTools.MemberWait.decl.include, dot-sourced inside that arm: it shares
 ## its locals and its arguments, and ends by dot-sourcing the next part and returning its status.
 ##
 

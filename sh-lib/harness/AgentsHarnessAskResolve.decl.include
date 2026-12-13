@@ -33,7 +33,7 @@ AgentsHarnessAskResolvecordField(){ ## pending reply id, field name
 	done < "$fieldFile"
 }
 
-## An asked question's wait item, ask:<pending-id> (AgentsTools.MemberWait.include), joins this session's stored wait when the question is posted and leaves it once answered, so the session's next Wait mode=continue covers an answer nobody waited for in the asking call.
+## An asked question's wait item, ask:<pending-id> (AgentsTools.MemberWait.decl.include), joins this session's stored wait when the question is posted and leaves it once answered, so the session's next Wait mode=continue covers an answer nobody waited for in the asking call.
 ## Through the team's own wait operation, never by writing its state from here. rc 1 when it could not be added; a drop of an item the stored wait does not hold starts nothing.
 AgentsHarnessAskResolveWaitItem(){ ## add|drop, pending reply id, and `chat` for the session's own chat source beside that ask
 	type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"

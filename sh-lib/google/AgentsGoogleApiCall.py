@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-## AgentsGoogleApiCall.py -- the read-side Google API worker behind the --google-* operations of AgentsTools.MemberCommsGoogle.include.
+## AgentsGoogleApiCall.py -- the read-side Google API worker behind the --google-* operations of AgentsTools.MemberCommsGoogle.decl.include.
 ## Credentials arrive through the environment only, never argv, and a failed call exits non-zero: the answer is unknown, never empty.
 ## Environment contract, stdin content and exit statuses: MAGIC.md, section sh-lib/google/AgentsGoogleApiCall.py.
 

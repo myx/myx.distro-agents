@@ -58,7 +58,7 @@ One prompt for one held change, in two posts. The first opens a thread and stays
 
 - Does: fix the text and the slots of the two posts, the lines that say how to answer, the emoji placed under the first post, and what the member that made the change and the prompt's own thread are told.
 - Doesn't: decide what an answer means. The verdict reader does (`AgentsEscalationVerdict.awk`).
-- Doesn't: keep or apply the change. The change operation does (`AgentsTools.InternOpChange.include`).
+- Doesn't: keep or apply the change. The change operation does (`AgentsTools.InternOpChange.exec.include`).
 
 # Skeleton
 
@@ -274,7 +274,7 @@ The one reply the tooling posts in the prompt's own thread once an answer is rea
 - rule: `{{act}}` is the block under `# Acts` named for what the call does: `change` for an `Edit`, `rewrite` for a `Write` over a file that exists, `create` for a `Write` of a file that does not.
 - rule: `{{file}}` is shown by its location root, `<place>:<relative path>`, where the file lies in a registered place, and then no absolute path is shown beside it; a file that lies in none is shown as given. One resolver gives it, for every post that names a path (`LocalTools.Places.include`).
 - rule: `{{purpose}}` is the `description` the member gave with the call, one line, redacted, cut as a message is. It is optional, and stands in the first post.
-- rule: In the detail reply, `{{task}}` is the `## task` line, which says what the session works on in words: `{{task-title}}`, `{{task-names}}` and `{{task-text}}`, as the review prompt and the permission set post show them. One reader gives them (`AgentsTools.TaskText.include`). `{{session}}` is the `## session` line of the session that made the call, and `{{asked-by}}` the `## asked-by` line: the member, with the host and the workspace the call was made on.
+- rule: In the detail reply, `{{task}}` is the `## task` line, which says what the session works on in words: `{{task-title}}`, `{{task-names}}` and `{{task-text}}`, as the review prompt and the permission set post show them. One reader gives them (`AgentsTools.TaskText.decl.include`). `{{session}}` is the `## session` line of the session that made the call, and `{{asked-by}}` the `## asked-by` line: the member, with the host and the workspace the call was made on.
 - rule: `{{diff}}`, in the detail reply, is the change as a unified diff of the file as it stood when the call was made against the file as the call leaves it, with three lines of context and without its two file header lines. `{{fence}}` is the code fence, three backticks, which a block of this file cannot hold itself: the diff stands between two of them, so Slack shows it verbatim.
 - rule: A diff of more than 60 lines or 6000 bytes, or with a line of more than 2000 bytes, is shown cut at a whole line, ahead of what would pass that, and `{{cut}}` is then the `## cut` line: `{{hidden}}`, how many lines are not shown, `{{total}}`, how many the diff has, and `{{diff-file}}`, where the whole diff is kept, shown by its location root: `change.diff` in the folder of the kept change, in the store of the session that made the call. A diff shown whole has no such line.
 - rule: The answer form is `approve`. `{{how-to-answer}}` is the block under `# Answers` named for it, on every first post that takes an answer. The detail reply never carries it.

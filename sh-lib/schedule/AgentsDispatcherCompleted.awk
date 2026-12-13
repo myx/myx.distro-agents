@@ -2,7 +2,7 @@
 ##
 ## AgentsDispatcherCompleted.awk -- the questions of TeamDispatcher about the run history (--routine-completed and the autorun's
 ## --routine-due, DistroAgentsDispatcher.fn.sh): did a run of one routine close `spawn-succeeded` in a stretch of time, or did one
-## start in it. Called by AgentsTools.Dispatcher.include with dateMinutes loaded before it (AgentsManagerDateMinutes.awk). The input
+## start in it. Called by AgentsTools.Dispatcher.decl.include with dateMinutes loaded before it (AgentsManagerDateMinutes.awk). The input
 ## is the spawn records to read, one path a line. In the environment: DISPATCH_ROUTINE, the routine's file name as a record writes it
 ## (`routine:`); DISPATCH_MODE, `completed` (the default: a run that closed spawn-succeeded, by its resolved-at) or `started` (a
 ## run of any status but spawn-failed, by its started-at: a start that failed never ran, so it neither makes a routine not due nor hides a broken chain); the stretch's start, DISPATCH_SINCE_MINUTES (minutes since 1970, UTC) or else

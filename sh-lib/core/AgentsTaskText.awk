@@ -1,7 +1,7 @@
 #!/usr/bin/env awk
 # What a board item says its task is, in words, for a post a person reads: its title, and a
 # longer text of a few sentences. One reader for every post that says what a session or a
-# request is about (AgentsTools.TaskText.include): the event-track start post and the
+# request is about (AgentsTools.TaskText.decl.include): the event-track start post and the
 # permission set post. Loaded after the transcript formatter, for its redaction:
 #   LC_ALL=C awk -f AgentsSessionTranscriptFormat.awk -f AgentsTaskText.awk <item file>
 # Environment: TASKTEXT_WANT, what is printed, one line or nothing --

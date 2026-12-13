@@ -3,7 +3,7 @@
 # Upserts myx.distro-agents' own mandatory Claude Code permission grants into
 # ~/.claude/settings.json's `permissions.allow`/`permissions.deny`, merge-only
 # -- awk fallback for a host without jq. DistroAgentsTools.fn.sh
-# --install-claude-permissions (AgentsTools.Install.include) picks
+# --install-claude-permissions (AgentsTools.Install.decl.include) picks
 # AgentsClaudeSettingsPermissionsUpsert.jq when `jq` is on PATH and this file
 # otherwise; neither is a hard dependency of the op itself.
 #

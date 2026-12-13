@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 # Fills the tool index (sh-lib/templates/tool-index.document.format.md) from the generator's input
-# (AgentsToolsToolIndexData, AgentsTools.InternOpToolIndex.include): its path in TIX_DATA, one
+# (AgentsToolsToolIndexData, AgentsTools.InternOpToolIndex.exec.include): its path in TIX_DATA, one
 # TAB-separated row a line -- member, shell, calls, may and holds rows. It reads each tool file's
 # help (the syntax lines, the Summary, the entries of the Options) and the tools' declarations
 # (the harness's tools list, the MCP server's own tools) itself, each file once. The slots are

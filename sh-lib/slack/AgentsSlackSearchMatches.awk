@@ -92,7 +92,7 @@
 #                        next page can still hold anything in range.
 #
 # Exit status -- the answer to the caller's question, never Slack's own ok flag
-# restated (see AgentsTools.MemberCommsSlack.include's own header rule):
+# restated (see AgentsTools.MemberCommsSlack.decl.include's own header rule):
 #   rc 0  parsed, and at least one match survived the cutoff.
 #   rc 3  parsed fine, and NO match survived the cutoff. A real, positive
 #         answer -- this page holds nothing in range -- and deliberately not

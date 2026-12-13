@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 ##
 ## AgentsArtifactHtml.py -- the HTML side of --intern-artifact-publish
-## (AgentsTools.InternArtifact.include): one HTML document and the files given beside it,
+## (AgentsTools.InternArtifact.decl.include): one HTML document and the files given beside it,
 ## rewritten for the backend it is published to.
 ##
 ## Why Python: rewriting references and closing what HTML leaves open needs a real

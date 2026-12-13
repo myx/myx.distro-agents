@@ -14,7 +14,7 @@ BEGIN {
 	## An unparseable cut-off must never widen the scan to everything:
 	## an empty key makes every real key compare greater.
 	if (cutKey == "") {
-		printf("⛔ ERROR: AgentsTools.InternOpSessionContextScan.include: cut-off is not a parseable timestamp: %s -- treat as NOT SCANNED, never as empty\n", cutTs) > "/dev/stderr"
+		printf("⛔ ERROR: AgentsTools.InternOpSessionContextScan.exec.include: cut-off is not a parseable timestamp: %s -- treat as NOT SCANNED, never as empty\n", cutTs) > "/dev/stderr"
 		badCut = 1
 		exit 1
 	}

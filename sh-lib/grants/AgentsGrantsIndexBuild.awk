@@ -1,6 +1,6 @@
 #!/usr/bin/env awk
 
-## AgentsGrantsIndexBuild.awk -- the grants index (AgentsTools.Grants.include), from one tagged
+## AgentsGrantsIndexBuild.awk -- the grants index (AgentsTools.Grants.decl.include), from one tagged
 ## stream on stdin, TAB-separated, run with AgentsGrantsPattern.awk loaded first:
 ##   head    <the index header line>
 ##   real    <literal directory> <the same, resolved>
@@ -12,7 +12,7 @@
 ##                                                   by approval: its files are read as a read
 ##                                                   grant reads them, and an Edit or a Write
 ##                                                   of one is held for the human-owner's
-##                                                   approval (AgentsTools.InternOpChange.include),
+##                                                   approval (AgentsTools.InternOpChange.exec.include),
 ##                                                   ahead of every floor and standing row
 ## Prints the index, one row per line, TAB-separated:
 ##   *        ceiling <path>/** <pattern> <read-only|read-write> <place>   deepest first

@@ -13,7 +13,7 @@
 #
 # The address is the message's communication id, the full pointer of  ruling, so a reply pasted from it is a
 
-# Wait source as it stands. Its form is built once, by AgentsToolsCommsChannelMessageId (AgentsTools.CommsChannel.include).
+# Wait source as it stands. Its form is built once, by AgentsToolsCommsChannelMessageId (AgentsTools.CommsChannel.decl.include).
 #
 # Read on stdin, printed on stdout, every line kept in its place. A head whose conversation is unknown is printed as it stands:
 # an address is never invented.

@@ -2,7 +2,7 @@
 #
 # AgentsConfluencePageCheck.py -- the mechanical page rules of magic-librarian's documentation
 # convention, over the bodies of a checked set. It reads one stream on stdin, built by
-# AgentsTools.ConfluencePageCheck.include:
+# AgentsTools.ConfluencePageCheck.decl.include:
 #
 #   <title> TAB <version>                         zero or more lines: the current version of every
 #                                                 title the checked set's spaces hold, which R9

@@ -238,7 +238,7 @@
 			AgentsToolsItemDecisionsFromPending "$pendingId" "$pendingFile" "$pendingStatus" "$pendingAmend" "$pendingAnswerTs" || :
 		fi
 		## A question closed with no verdict leaves the ask's wait source: a withdrawn one, or one settled elsewhere, can never answer the wait that watches it.
-		## An answered one stays in the stored wait while its thread is watched from its follow floor (AgentsToolsMemberWait, AgentsTools.MemberWait.include):
+		## An answered one stays in the stored wait while its thread is watched from its follow floor (AgentsToolsMemberWait, AgentsTools.MemberWait.decl.include):
 		## a later message there arrives as a CLARIFIED of this question.
 		if [ -z "$pendingVerdict" ] ; then
 			local dropOwner="" dropSession=""

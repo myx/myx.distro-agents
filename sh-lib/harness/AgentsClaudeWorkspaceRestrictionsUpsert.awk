@@ -4,7 +4,7 @@
 # target workspace's own `.claude/settings.json`: `permissions.deny` entries
 # plus `hooks.PreToolUse` entries. Merge-only, awk (no jq dependency).
 # DistroAgentsTools.fn.sh --install-workspace-restrictions
-# (AgentsTools.Install.include) is the only caller.
+# (AgentsTools.Install.decl.include) is the only caller.
 #
 # Every entry already present that this script did not itself add is kept, in
 # its original position. The removals are a hooks.PreToolUse entry running a

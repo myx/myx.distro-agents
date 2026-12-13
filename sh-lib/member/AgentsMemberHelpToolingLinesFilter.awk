@@ -1,5 +1,5 @@
 #!/usr/bin/env awk
-# Prints each distinct Help.DistroAgentsTools.include line whose op name is on the allow-list.
+# Prints each distinct Help.DistroAgentsTools.exec.include line whose op name is on the allow-list.
 BEGIN {
 	count = split(ENVIRON["MDAT_MEMBER_HELP_NAMES"], arr, "\n");
 	for (i = 1; i <= count; i++) { if (arr[i] != "") nameList[arr[i]] = 1; };

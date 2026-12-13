@@ -157,7 +157,7 @@ def applyCall(state, result):
 
 
 ## An answer, reject, dismissal or kill refused for the authority it needs (F6.10, the status
-## and the words of AgentsTools.Authority.include): the person may always ask for it, so the
+## and the words of AgentsTools.Authority.decl.include): the person may always ask for it, so the
 ## refusal opens the dialog of the two ways to, with what the operation said. Not where the call
 ## refused was such a request already.
 AUTHORITY_REFUSED = 3

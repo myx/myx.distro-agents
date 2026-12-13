@@ -25,7 +25,7 @@ function optionWordOf( optionLine,    oneToken ) {
 	return lowered( oneToken ) ;
 }
 
-## The length of the send header a message starts with, 0 for none (written by AgentsTools.MemberCommsSlack.include).
+## The length of the send header a message starts with, 0 for none (written by AgentsTools.MemberCommsSlack.decl.include).
 function sendHeaderLength( lineText,    arrowAt, fromPart, toPart, endAt ) {
 	arrowAt = index( lineText, " → " ) ;
 	if ( arrowAt == 0 ) { return 0 ; }

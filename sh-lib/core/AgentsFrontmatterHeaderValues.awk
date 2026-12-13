@@ -1,8 +1,8 @@
 #!/usr/bin/env awk
 # The first line of each named key in a file's first frontmatter block, one value a line in the order the keys
 # are named, an empty line for a key the block does not carry. `-v keys=` takes the keys, space separated.
-# The one reader of a frontmatter header value: AgentsSessionRunHeadersInto (session/AgentsTools.SessionStore.include)
-# and AgentsToolsBoardItemHeadersInto (board/AgentsTools.BoardStates.include) both run this file, and neither
+# The one reader of a frontmatter header value: AgentsSessionRunHeadersInto (session/AgentsTools.SessionStore.decl.include)
+# and AgentsToolsBoardItemHeadersInto (board/AgentsTools.BoardStates.decl.include) both run this file, and neither
 # carries a program of its own. Run it under LC_ALL=C, as they do.
 BEGIN { n = split( keys, k, " " ) ; }
 $0 == "---" { if ( ++fence > 1 ) exit ; next ; }

@@ -9,7 +9,7 @@
 	export MDSC_ARGUMENTS=""
 }
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 DistroAgentsContext --distro-from-source
 
 ## The verbosity this user chose for the consoles of this workspace (MDLT_CONSOLE_DETAIL in the
@@ -57,7 +57,7 @@ if [ -d "$MDLT_ORIGIN/myx/myx.distro-remote/sh-scripts" ] ; then
 fi
 
 Help(){
-	( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsConsole.include" )
+	( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsConsole.exec.include" )
 	set +e ; return 1
 }
 
