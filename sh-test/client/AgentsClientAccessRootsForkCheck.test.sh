@@ -23,7 +23,7 @@ rigReal="$( cd "$rigTmp" && pwd -P )"
 rigSet(){ ## trace file or empty
 	env MDAT_SKILLSET_ROOT="$rigTmp/skills" bash -c '. "$1/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include" || exit 9
 		[ -z "$2" ] || { PS4="+ " ; set -x ; }
-		AgentsToolsClientAccessRoots readable' rig "$rigPkg" "${1:-}" 2> "${1:-/dev/null}"
+		AgentsToolsClientAccessSkillsetMemberRoots readable' rig "$rigPkg" "${1:-}" 2> "${1:-/dev/null}"
 }
 
 echo "-- 1. the readable set --"

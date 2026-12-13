@@ -44,12 +44,12 @@
 ##               make the mandated route unreadable.
 ## Required, never defaulted: a purpose guessed wrong is a silently wrong grant.
 ##   $1 = acting | readable
-AgentsToolsClientAccessRoots(){
+AgentsToolsClientAccessSkillsetMemberRoots(){
 	local memberPurpose="$1"
 	case "$memberPurpose" in
 		acting|readable) : ;;
 		*)
-			echo "⛔ ERROR: AgentsToolsClientAccessRoots: purpose must be 'acting' or 'readable', got: ${memberPurpose:-<none>}" >&2
+			echo "⛔ ERROR: AgentsToolsClientAccessSkillsetMemberRoots: purpose must be 'acting' or 'readable', got: ${memberPurpose:-<none>}" >&2
 			return 1
 		;;
 	esac
@@ -224,7 +224,7 @@ AgentsToolsClientAccessRootTag(){
 ##   $3 = grant member (optional)
 AgentsToolsClientAccessRoots(){
 	local workspace="$1" memberName="$2" grantMember="${3:-}" accessRoots
-	accessRoots="$( AgentsToolsClientAccessRoots readable )" || return 1
+	accessRoots="$( AgentsToolsClientAccessSkillsetMemberRoots readable )" || return 1
 	[ -z "$workspace" ] || accessRoots="$accessRoots"$'\n'"$workspace/source"
 	accessRoots="$accessRoots"$'\n'"$( AgentsToolsClientAccessReferenceRoots read "$workspace" )" || return 1
 	accessRoots="$accessRoots"$'\n'"$( AgentsToolsClientAccessReferenceRoots write "$workspace" "$memberName" )" || return 1

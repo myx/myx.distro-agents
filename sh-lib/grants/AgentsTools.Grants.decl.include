@@ -117,7 +117,7 @@ AgentsToolsGrantsIndexText(){ ## workspace
 			## magic-librarian's standing read, here too so it never waits on that workspace's next --make-agents-indices.
 			printf 'grant\tmagic-librarian:%s:builtin:Read(/%s/source/**)\n' "${textRoot##*/}" "$textRoot"
 		done <<< "$agentsGrantsRoots"
-		MDAT_SKILLSET_ROOT="$agentsGrantsSkillsetRoot" AgentsToolsClientAccessRoots readable | awk '/^\// { print "floor\tread\t" $0 "/**" ; }'
+		MDAT_SKILLSET_ROOT="$agentsGrantsSkillsetRoot" AgentsToolsClientAccessSkillsetMemberRoots readable | awk '/^\// { print "floor\tread\t" $0 "/**" ; }'
 		[ -z "${HOME:-}" ] || printf 'floor\tread\t%s/.claude/skills/**\n' "${HOME%/}"
 	)" || return 1
 	## Each pattern's literal base resolved as the harness resolves a checked path; every case arm is opened by `(` for bash 3.2.
@@ -289,7 +289,7 @@ AgentsToolsGrantsRegistryWrite(){ ## workspace, op name for messages
 	while IFS= read -r regRoot ; do
 		[ -n "$regRoot" ] || continue
 		regRows="$regRows"$'\n'"${regRoot##*/}:$regName:member:Edit(/$regRoot/**)"
-	done <<< "$( MDAT_SKILLSET_ROOT="$regSkillsetRoot" AgentsToolsClientAccessRoots acting )"
+	done <<< "$( MDAT_SKILLSET_ROOT="$regSkillsetRoot" AgentsToolsClientAccessSkillsetMemberRoots acting )"
 	regRows="$regRows"$'\n'"magic-librarian:$regName:builtin:Read(/$regWs/source/**)"
 	## An install is of its own workspace alone: rewritten whole under its lock, and only when it changes.
 	mkdir -p "${regFile%/*}" || { echo "⛔ ERROR: $regOp: cannot create ${regFile%/*}" >&2 ; return 1 ; }

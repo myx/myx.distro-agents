@@ -138,7 +138,7 @@ ln -s "$rigTmp/copy/magic-coordinator" "$rigHome/.claude/skills/magic-coordinato
 ln -s "$rigTmp/copy/magic-coordinator" "$rigWs/.claude/skills/magic-coordinator"
 printf 'magic-coordinator:ws-here:source-symlink:poison\n' > "$rigHome/.claude/skills/.linked.magic-team.members.txt"
 rigMembers(){ ## purpose
-	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigWs/.local/agents/members" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; AgentsToolsClientAccessRoots '"$1"
+	env -i HOME="$rigHome" PATH=/usr/bin:/bin MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigWs/.local/agents/members" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientAccessRoots.decl.include" ; AgentsToolsClientAccessSkillsetMemberRoots '"$1"
 }
 rigAssert "acting members: the index's directories, a re-pointed home link ignored" \
 	"$( rigMembers acting | LC_ALL=C grep -c "$rigTmp/copy" )" 0

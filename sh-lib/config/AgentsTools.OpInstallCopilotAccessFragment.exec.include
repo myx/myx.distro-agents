@@ -52,7 +52,7 @@
 			set +e ; return 1
 		fi
 		## One line so `local` masks grep's exit 1 on a legitimately empty member set.
-		local memberCount="$( AgentsToolsClientAccessRoots readable | grep -c '' )"
+		local memberCount="$( AgentsToolsClientAccessSkillsetMemberRoots readable | grep -c '' )"
 		if [ "$memberCount" -lt 1 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-copilot-access-fragment: this workspace resolved no member skillset directories -- refusing to write a copilot fragment with no member grants" >&2
 			set +e ; return 1

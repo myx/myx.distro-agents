@@ -18,7 +18,7 @@
 ## HOME and MMDAPP are this rig's own fixtures, so no file of the real machine is read.
 ##
 ## Red recipe, run: drop the `$MDAT_SKILLSET_ROOT"/*/` walk from
-## AgentsToolsClientAccessRoots, or the `*/*)` split from AgentsHarnessSkillsSkill,
+## AgentsToolsClientAccessSkillsetMemberRoots, or the `*/*)` split from AgentsHarnessSkillsSkill,
 ## or the status capture around AgentsToolsClientAccessRoots in the harness or in
 ## AgentsConsoleShellScript.template.sh, or pass only name, file, list, offset and limit
 ## to AgentsHarnessSkillsSkill from its dispatch arm, or drop the machine-wide-registry read

@@ -84,7 +84,7 @@
 		memberCount="$(
 			memberPathsFile="$MMDAPP/.local/temp/mdat-claude-permissions-members.$$"
 			trap 'rm -f "$memberPathsFile"' EXIT
-			mkdir -p "$MMDAPP/.local/temp" && AgentsToolsClientAccessRoots acting > "$memberPathsFile" || {
+			mkdir -p "$MMDAPP/.local/temp" && AgentsToolsClientAccessSkillsetMemberRoots acting > "$memberPathsFile" || {
 				echo "⛔ ERROR: $MDSC_CMD --install-claude-permissions: cannot write $memberPathsFile" >&2
 				exit 1
 			}
