@@ -111,7 +111,7 @@ rigBasic "$rigWs" magic-coordinator <<'RIGBASIC'
 ## Public Information
 
 - **Name**: Magic Vane.
-- **Alias**: `dispatchr`.
+- **Alias**: dispatchr.
 
 ## Identity marks
 
@@ -128,7 +128,7 @@ Identity only. A line with **Name**: in its middle is no bullet.
 - **Description**: keeper of the rig — keeps
   what the rig holds.
 - **Name**: Rig Keeper.
-- **Alias**: `rigkeep`.
+- **Alias**: rigkeep.
 
 ## Identity marks
 

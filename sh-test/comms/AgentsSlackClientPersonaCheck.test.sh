@@ -519,7 +519,7 @@ rigBullets keeper-mix 'Mia.' '' 🔧
 rigBullets keeper-ref '' '' '' ; rigSkill keeper-ref reference-only
 rigSkill keeper-nb active
 rigBullets keeper-notlinked 'Not Linked.' notlinked 🔧
-rigBasic keeper-sh '- **Slack shortcode**: :hammer:' '- **Unicode character**: 🔨' '- **Name**: Hammer Hand.' '- **Alias**: `hh`.'
+rigBasic keeper-sh '- **Slack shortcode**: :hammer:' '- **Unicode character**: 🔨' '- **Name**: Hammer Hand.' '- **Alias**: hh.'
 for rigMember in keeper-w2 keeper-w1 keeper-w3 keeper-w5 keeper-bt keeper-prose keeper-quote keeper-noname keeper-aq keeper-ab keeper-sc keeper-sq keeper-ud keeper-mix keeper-ref keeper-nb keeper-sh ; do rigLinkAdd "$rigMember" ws ; done
 rigScopeRaw keeper-myx FIRST_NAME=Override
 rigScopeRaw keeper-sc 'ALIAS=has space'

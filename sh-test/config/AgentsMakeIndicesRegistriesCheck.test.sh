@@ -59,7 +59,7 @@ rigAsk(){ ## record name -- one open ask
 }
 rigRound(){ ## round word -- one more record in every store
 	mkdir -p "$rigSkills/keeper-$1" "$rigAgents"
-	printf -- '---\nmaintainers: rig\n---\n# keeper-%s\n- **Name**: Rig %skeeper.\n- **Alias**: `alias%s`.\n- **Unicode character**: 🔧\n' "$1" "$1" "$1" > "$rigSkills/keeper-$1/keeper-$1.basic.md"
+	printf -- '---\nmaintainers: rig\n---\n# keeper-%s\n- **Name**: Rig %skeeper.\n- **Alias**: alias%s.\n- **Unicode character**: 🔧\n' "$1" "$1" "$1" > "$rigSkills/keeper-$1/keeper-$1.basic.md"
 	printf -- '---\nname: keeper-%s\nstatus: active\ndescription: rig\n---\n\n# keeper-%s\n' "$1" "$1" > "$rigSkills/keeper-$1/SKILL.md"
 	printf 'keeper-%s\t%s\tsource-symlink\tmyx/pkg/skillset/keeper-%s\t%s/source/myx/pkg/skillset/keeper-%s\n' "$1" "$rigWs" "$1" "$rigWs" "$1" >> "$rigAgents/members.registry"
 	rigSpawn "s-$1" "spawn-$1"

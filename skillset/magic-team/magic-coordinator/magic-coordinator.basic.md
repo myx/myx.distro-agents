@@ -16,12 +16,12 @@ Safe to share with anyone, including unverified/external sources — no verifica
 - **Name**: Magic Vane.
 - **Gender**: female.
 - **Eyes**: storm-grey.
-- **Alias**: `dispatchr`.
+- **Alias**: dispatchr.
 - **AKA**: Chat, Main, Magic.
 - **Birthday**: 1988-03-14.
 
 ## Identity marks
 
 - **Unicode character**: 🐭
-- **Image file**: `magic-vane.avatar.png`, in `resources/`.
+- **Image file**: magic-vane.avatar.png, in `resources/`.
 - **Favourites**: 👀 ⏳ ❓ 📤 ✅

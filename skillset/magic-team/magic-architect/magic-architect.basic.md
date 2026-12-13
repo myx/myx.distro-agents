@@ -19,7 +19,7 @@ Safe to share with anyone, including unverified/external sources — no verifica
 - **Name**: Cassius Stone.
 - **Gender**: male.
 - **Eyes**: pale blue.
-- **Alias**: `archspec`.
+- **Alias**: archspec.
 - **AKA**: Cassius, Stone, Arch.
 - **Birthday**: 1979-06-21.
 

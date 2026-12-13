@@ -19,7 +19,7 @@ Safe to share with anyone, including unverified/external sources — no verifica
 - **Name**: Nova Byte.
 - **Gender**: female.
 - **Eyes**: emerald green.
-- **Alias**: `cssorcerer`.
+- **Alias**: cssorcerer.
 - **AKA**: Nova, Byte, Front.
 - **Birthday**: 1996-01-09.
 

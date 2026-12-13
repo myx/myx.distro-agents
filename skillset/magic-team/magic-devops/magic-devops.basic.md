@@ -19,7 +19,7 @@ Safe to share with anyone, including unverified/external sources — no verifica
 - **Name**: Rhoan Forge.
 - **Gender**: male.
 - **Eyes**: copper-brown.
-- **Alias**: `nine5s`.
+- **Alias**: nine5s.
 - **AKA**: Rhoan, Forge, Ops.
 - **Birthday**: 1982-12-30.
 

@@ -19,7 +19,7 @@ Safe to share with anyone, including unverified/external sources — no verifica
 - **Name**: Vera Sharpe.
 - **Gender**: female.
 - **Eyes**: sharp grey.
-- **Alias**: `bugsniff`.
+- **Alias**: bugsniff.
 - **AKA**: Vera, Sharpe, Bug.
 - **Birthday**: 1993-04-05.
 

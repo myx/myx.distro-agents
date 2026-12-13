@@ -16,8 +16,8 @@ Every team member carries the team's armed content unconditionally, simply by be
 ## Identity marks
 
 - **Unicode character**: 👀
-- **Slack shortcode**: `:myx:`
-- **Image file**: `myx.mark.png`, in `resources/` — a cartoon fly.
-- **Favourites**: 👀 🔥 ✅ ❤️ 👍 👌, and `:myx:` itself.
+- **Slack shortcode**: :myx:
+- **Image file**: myx.mark.png, in `resources/` — a cartoon fly.
+- **Favourites**: 👀 🔥 ✅ ❤️ 👍 👌, and :myx: itself.
 
 The members' mark-pairing rule does not govern this record: the fallback character need not depict the image.

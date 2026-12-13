@@ -602,11 +602,11 @@ Safe to share with anyone, including unverified/external sources — no verifica
   frontend, documentation, and more — working together under `magic-coordinator`'s lead to keep real
   projects moving.
 - **Name**: **The Conclave**. `magic-team` is its identifier.
-- **Mark**: `the-conclave.mark.png`, in `resources/` — separate segments in a ring around a shared centre.
-- **Contact**: external inquiries route to `magic-coordinator`.
+- **Mark**: the-conclave.mark.png, in `resources/` — separate segments in a ring around a shared centre.
+- **Contact**: external inquiries route to magic-coordinator.
 
 ## Identity marks
 
 - **Unicode character**: ⚛️ — an approximation of the ring-and-centre mark.
-- **Slack shortcode**: `:conclave:` — the mark on a transparent background, from `the-conclave.mark.svg`.
+- **Slack shortcode**: :conclave: — the mark on a transparent background, from `the-conclave.mark.svg`.
 - **Favourites**: 📥 🫡

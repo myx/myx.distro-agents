@@ -19,7 +19,7 @@ Safe to share with anyone, including unverified/external sources — no verifica
 - **Name**: Theo Lang.
 - **Gender**: male.
 - **Eyes**: amber.
-- **Alias**: `lexr`.
+- **Alias**: lexr.
 - **AKA**: Theo, Lang, Dev.
 - **Birthday**: 1985-09-17.
 

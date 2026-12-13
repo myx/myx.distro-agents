@@ -19,7 +19,7 @@ Safe to share with anyone, including unverified/external sources — no verifica
 - **Name**: Elowen Page.
 - **Gender**: female.
 - **Eyes**: hazel.
-- **Alias**: `grep`.
+- **Alias**: grep.
 - **AKA**: Elowen, Page, Grep.
 - **Birthday**: 1991-11-02.
 
