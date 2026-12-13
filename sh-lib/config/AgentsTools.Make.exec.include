@@ -146,7 +146,7 @@ case "$1" in
 		## Nothing can stop the installer/updater: kill the stale threads (each thread.lock names
 		## <pid> <start>, verified so a reused pid is never killed), then clear the stale index.
 		type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include"
-		local makeThreadLock makeThreadHolder makeScheduleRestart="" makeScheduleWait
+		local makeThreadLock makeThreadHolder makeScheduleRestart=""
 		for makeThreadLock in "$MMDAPP"/.local/agents/*/thread.lock ; do
 			[ -f "$makeThreadLock" ] || continue
 			makeThreadHolder=""
@@ -188,23 +188,8 @@ case "$1" in
 		if [ -f "$MMDAPP/.claude/hooks/deny-native-tool-reroute.sh" ] ; then
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.decl.include" --install-workspace-restrictions || { set +e ; return 1 ; }
 		fi
-		## The schedule thread's periodic pass is the one that catches due items with no event: wait for the killed
-		## thread to die, then restart it, after the register and the index build it reads.
-		[ -z "$makeScheduleRestart" ] || {
-			makeScheduleWait=0
-			while [ "$makeScheduleWait" -lt 10 ] ; do
-				makeThreadHolder=""
-				{ IFS= read -r makeThreadHolder < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$makeThreadHolder" ] ; } 2>/dev/null || :
-				if [ -n "$makeThreadHolder" ] && AgentsToolsThreadLock "$makeThreadHolder" ; then
-					makeScheduleWait=$(( makeScheduleWait + 1 ))
-					sleep 1
-				else
-					makeScheduleWait=10
-				fi
-			done
-			type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include"
-			AgentsToolsOnDemandThread "$MMDAPP/.local/agents/schedule-thread" --intern-schedule --run > /dev/null 2>&1 || :
-		}
+		## The schedule thread's periodic pass is the one that catches due items with no event: restart it now.
+		[ -z "$makeScheduleRestart" ] || { type AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.decl.include" ; AgentsToolsScheduleThreadAsk > /dev/null 2>&1 || : ; }
 		return 0
 	;;
 	--make-console-command)
