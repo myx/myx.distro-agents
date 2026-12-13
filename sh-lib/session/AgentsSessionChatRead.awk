@@ -187,7 +187,7 @@ END {
 		if ( ! take ) { continue ; }
 		if ( leftToSource(at) && idxTs[at] != "-" ) { continue ; }
 		## THE SESSION'S OWN THREAD'S NEWEST TS, among what this call actually delivers: a live Wait's own
-		## slack:<channel>:<ts>:conversation source keeps its floor on this same unit (AgentsWaitStateStore), never
+		## slack:<channel>:<ts>:conversation source keeps its floor on this same unit (AgentsToolsMemberWait), never
 		## on this block's own idxNo, which is local to this chat file alone and means nothing to that source.
 		if ( thread != "" && idxWhere[at] == thread && idxTs[at] ~ /^[0-9]+\.[0-9]+$/ ) {
 			if ( threadTs == "" || tsNewer(idxTs[at], threadTs) ) { threadTs = idxTs[at] ; }

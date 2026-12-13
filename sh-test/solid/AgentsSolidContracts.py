@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 ## AgentsSolidContracts.py -- the breaches of an internal contract in myx.distro-agents, one row each: `<class>\t<file>:<line>\t<detail>`, for AgentsSolidBreachScan.sh to prioritise. Usage: AgentsSolidContracts.py <package root>
 ## Classes: unreached (a call whose function's file is not loaded on the path to the call), silent-load (a package load that discards its stderr or falls back silently), optional-call (a call made only if the function happens to be loaded), load-missing (a literal load that no file answers), guarded-op (a dispatcher arm that sources its file behind a guard), dual-use (a library that runs a command at load, or a file sourced with a dummy word), duplicate-def, dead (a function named nowhere else), guard-target (a guarded load whose file does not define the guarded function), guard-name (a guarded load whose function the guarded code does not call), undefined-call (a call to a family function defined nowhere, or whose file is not loaded on the call's own branch).
-## Left out on purpose: the universal harness's served-mode stubs, the two wire implementations that share one interface, the client hooks, a define-once guard, a self-replacing lazy stub, and the entry scripts' bootstrap DistroAgentsContext.
+## Left out on purpose: the universal harness's served-mode stubs, the two wire implementations that share one interface, the client hooks, a define-once guard, a self-replacing lazy stub, and the entry scripts' bootstrap AgentsContextDistroAgentsContext.
 import collections, glob, os, re, sys
 
 packageRoot = sys.argv[1]
@@ -152,7 +152,7 @@ for codePath in sorted(allFiles):
         haveSet = loadCtx[codePath] | loadClosure(extraLoads) ; seenCalls = set()
         for lineNo, callName in callList:
             defOwner = graphDefs.get(callName)
-            if not defOwner or defOwner == codePath or defOwner in haveSet or callName in seenCalls or callName == 'DistroAgentsContext' or any(defOwner in fileLines[aboveIdx] for aboveIdx in range(max(0, lineNo - 3), lineNo - 1)): continue
+            if not defOwner or defOwner == codePath or defOwner in haveSet or callName in seenCalls or callName == 'AgentsContextDistroAgentsContext' or any(defOwner in fileLines[aboveIdx] for aboveIdx in range(max(0, lineNo - 3), lineNo - 1)): continue
             if defOwner in wireFiles or (defOwner == mcpClientFile and codePath in mcpClientReachedByCoreGated): continue
             seenCalls.add(callName) ; addRow('unreached', codePath, lineNo, f'{callName} of {defOwner} is not loaded on this path')
     checkCalls(topCalls[codePath], set())
@@ -169,7 +169,7 @@ for codePath in codeFiles:
         for matchObj in re.finditer(r'(?:\bif !? ?type|type) ([A-Za-z_][A-Za-z0-9_]*) ?> ?/dev/null 2>&1( &&|\s*;\s*then)|! type ([A-Za-z_][A-Za-z0-9_]*) ?> ?/dev/null 2>&1 \|\|', lineText):
             optName = matchObj.group(1) or matchObj.group(3)
             ## The family's entry functions are optional by design: the bootstrap asks for its context function as myx.distro-source does, and a lazy tool entry falls back to running the same tool script.
-            if optName in pkgFn and not re.match(r'^(DistroAgents[A-Za-z]*|Agent[A-Z][a-z]+Tools|Agents)$', optName) and not re.search(r'if ! type ' + optName + r'\b', lineText) and not re.search(r'type ' + optName + r' > ?/dev/null 2>&1 &&\s*return\b', lineText) and not codePath.endswith('AgentsUniversalHarness.sh'):
+            if optName in pkgFn and not re.match(r'^(DistroAgents[A-Za-z]*|Agent[A-Z][a-z]+Tools|AgentsContext)$', optName) and not re.search(r'if ! type ' + optName + r'\b', lineText) and not re.search(r'type ' + optName + r' > ?/dev/null 2>&1 &&\s*return\b', lineText) and not codePath.endswith('AgentsUniversalHarness.sh'):
                 addRow('optional-call', codePath, lineNo, f'{optName} is called only if it happens to be loaded')
         if re.search(r'\.\s+"\$MDLT_ORIGIN/myx/myx\.distro-agents/sh-lib/[^"]+\.include"\s+--definitions-only', lineText):
             addRow('dual-use', codePath, lineNo, 'a file sourced with a dummy word to reach its functions')
@@ -217,7 +217,7 @@ for filePath in glob.glob('sh-test/**/*.sh', recursive=True):
 for filePath in glob.glob('../myx.distro-*/sh-lib/**/*', recursive=True) + glob.glob('../myx.distro-*/sh-scripts/*'):
     if os.path.isfile(filePath):
         knownNames.update(re.findall(r'^\s*([A-Za-z_][A-Za-z0-9_]*)\(\)', open(filePath, errors='replace').read(), re.M))
-famRe = re.compile(r'(?:^|[;|&(`]|\$\(|\bthen\b|\bdo\b|\belse\b|\bif\b|\bwhile\b|!|\{)\s*((?:Agents|DistroAgents|Agent[A-Z][a-z]+Tools)[A-Za-z0-9_]*)(?![A-Za-z0-9_.=\[])')
+famRe = re.compile(r'(?:^|[;|&(`]|\$\(|\bthen\b|\bdo\b|\belse\b|\bif\b|\bwhile\b|!|\{)\s*((?:AgentsContext|DistroAgents|Agent[A-Z][a-z]+Tools)[A-Za-z0-9_]*)(?![A-Za-z0-9_.=\[])')
 for codePath in codeFiles:
     ## The universal harness is left out on purpose, as `unreached` leaves it out: its served-mode stubs are its own.
     if codePath.startswith('sh-lib/harness/AgentsUniversalHarness.sh'): continue
@@ -237,7 +237,7 @@ for codePath in codeFiles:
             seenAt.add((lineNo, callName))
             if callName not in knownNames and callName not in generatedCalls: addRow('undefined-call', codePath, lineNo, f'{callName} is defined nowhere') ; continue
             defOwner = defFile.get(callName)
-            if not defOwner or defOwner == codePath or callName == 'DistroAgentsContext': continue
+            if not defOwner or defOwner == codePath or callName == 'AgentsContextDistroAgentsContext': continue
             ## What is loaded when line n runs: its loaders' loads, the file's own arm-free loads, and the scope's loads before the call in its own case arm or an enclosing one, with what those load in turn.
             pathDirect = set(ctxPath[codePath]) | set(ownLoads.get(codePath, ()))
             for atLine, loadArm, pathName in scopeLoadAt.get((codePath, lineFn[codePath].get(lineNo)), ()):

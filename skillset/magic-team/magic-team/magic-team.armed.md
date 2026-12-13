@@ -484,7 +484,7 @@ Git, scope and finishing:
 - **Recovery goes forward.** Rebuild damaged or lost work from its sources: the human-owner's own words, the transcripts, the designs and the records. Reverting cancels the work done since, so it is never a recovery.
 - Resolve a conflict in a sandbox: pull the conflicting repository there, compare and merge by hand, then edit the source to match.
 - Make a branch or PR for a task or epic only when tasked, never over the source as a work directory.
-- What the tooling does with git is allowed. Agents may not run some bare git commands.
+- What the tooling does with git is allowed. AgentsContext may not run some bare git commands.
 - A reset of a remote needs the human-owner's approval, asked as a permission request.
 - A git repair runs only when tasked or asked, never without a readout and a confirmation, such as "I will reset git and 25 local changes will be lost".
 - A sweep reports what it found, without turning findings into a rewrite. Where every option is a mass change, offer "leave it" first. A large change is approved on its own terms.

@@ -9,7 +9,7 @@
 ## The panels are printed in the order of their lines. The readers of this package are in sh-lib/manager/AgentsTools.ManagerDashboard.decl.include.
 ## The Machine and Disk Space are `.local`'s: this console registers them, the second with the volume of the team data added.
 
-group	tokens	Agents:_Tokens	AgentsToolsManagerDashboardCliSet	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include
+group	tokens	AgentsContext:_Tokens	AgentsToolsManagerDashboardCliSet	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include
 
 panel	root	sessions	Sessions_And_Agents	AgentsToolsManagerDashboardSessions	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-
 panel	root	pending	Pending_Questions	AgentsToolsManagerDashboardPending	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerDashboard.decl.include	-

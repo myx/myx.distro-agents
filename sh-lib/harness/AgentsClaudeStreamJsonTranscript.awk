@@ -55,7 +55,7 @@ function stjResolve(   resolveCmd, resolveLine) {
 	stjPath = ""
 	stjDir = ""
 	stjFeed = ""
-	resolveCmd = "bash -c '. \"$0/session/AgentsTools.SessionStore.decl.include\" && . \"$0/session/AgentsTools.SessionTranscript.decl.include\" && . \"$0/event-track/AgentsTools.EventTrackFeed.decl.include\" && AgentsSessionFolderInto stjFolder \"$2\" \"$1\" && printf \"%s\\n\" \"$stjFolder\" && AgentsTranscriptPath \"$1\" && printf \"\\n\" && AgentsEventTrackFeedPathInto stjFeedPath \"$1\" && printf \"%s\\n\" \"$stjFeedPath\"' " stjShellQuote(stjLib) " " stjShellQuote(stjSid) " " stjShellQuote(stjApp) " 2>/dev/null"
+	resolveCmd = "bash -c '. \"$0/session/AgentsTools.SessionStore.decl.include\" && . \"$0/session/AgentsTools.SessionTranscript.decl.include\" && . \"$0/event-track/AgentsTools.EventTrackFeed.decl.include\" && AgentsToolsSessionStoreSessionFolderInto stjFolder \"$2\" \"$1\" && printf \"%s\\n\" \"$stjFolder\" && AgentsToolsSessionTranscriptPath \"$1\" && printf \"\\n\" && AgentsEventTrackFeedPathInto stjFeedPath \"$1\" && printf \"%s\\n\" \"$stjFeedPath\"' " stjShellQuote(stjLib) " " stjShellQuote(stjSid) " " stjShellQuote(stjApp) " 2>/dev/null"
 	if ((resolveCmd | getline resolveLine) > 0) stjDir = resolveLine
 	if ((resolveCmd | getline resolveLine) > 0) stjPath = resolveLine
 	if ((resolveCmd | getline resolveLine) > 0) stjFeed = resolveLine

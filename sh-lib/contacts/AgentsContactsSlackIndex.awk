@@ -1,7 +1,7 @@
 # AgentsContactsSlackIndex.awk -- the kept contacts index: one row a Slack id, TAB-separated:
 #   <slack-id> <TAB> <mark record> <TAB> <tier> <TAB> <scope-tiers> <TAB> <organisation> <TAB> <email> <TAB> <contact-id>
 # mark record is what the sender mark shows for the id: <name or id>, <org or "no organisation">, contact <id>[, <tier>][, writes in <lang>].
-# tier, scope-tiers and organisation are the record's own words, `-` with none. Read by AgentsToolsContactsSlackIndex, kept in contacts-keys.kept.
+# tier, scope-tiers and organisation are the record's own words, `-` with none. Read by AgentsToolsContactsQuerySlackIndex, kept in contacts-keys.kept.
 function reset() { id = "" ; name = "" ; org = "" ; tier = "" ; scope = "" ; lang = "" ; email = "" ; slack = "" ; front = 0 ; seen = 0 ; }
 function flush(   count, parts, at, entry, colon, value, mark) {
 	if (! seen || id == "") return

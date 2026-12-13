@@ -16,7 +16,7 @@
 #
 # Lives here (myx.distro-agents/sh-lib, not myx.common) because it's
 # Slack/DistroAgentsTools-specific. Consumers, by call site: the two
-# `AgentsToolsSlackCheck` reads in sh-lib/slack/AgentsTools.CommsSlack.decl.include
+# `AgentsToolsCommsSlackCheck` reads in sh-lib/slack/AgentsTools.CommsSlack.decl.include
 # (per-DM fan-out leg, single-conversation path), the escalation-thread
 # read in sh-lib/questions/AgentsTools.MemberEscalation.exec.include, and the Wait thread
 # probe in sh-lib/wait/AgentsTools.MemberWait.decl.include. NOT --intern-op-sweep-input-scan,

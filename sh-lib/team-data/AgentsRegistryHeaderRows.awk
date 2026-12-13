@@ -24,7 +24,7 @@
 ##
 ## Frontmatter is read as AgentsBoardItemFrontmatterPrint.awk reads it: the lines
 ## strictly between the first two `---` lines, everything to EOF when there is no
-## second one. A header is read as AgentsToolsRegistryHeader reads it: the first line
+## second one. A header is read as AgentsToolsRegistriesHeader reads it: the first line
 ## whose key before its first `:` is the name exactly and whose trimmed value is not
 ## empty, the value's own whitespace runs written as `_`; `-` where none. A file that
 ## cannot be read has no headers, so every column is `-`.

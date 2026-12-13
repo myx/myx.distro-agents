@@ -155,7 +155,7 @@ def teamDataSummary(teamState, teamPath, teamRow, teamForm):
     teamLines.extend(factLines(teamPairs, teamState.viewWidth))
     teamModeLine = digestLineOf(teamState, *TEAM_DATA["mode"])
     if teamModeLine is not None and teamModeLine["value"] == TEAM_DATA["justAgents"]:
-        ## in the mode Just Agents there is no board and no team data, and the pane says so
+        ## in the mode Just AgentsContext there is no board and no team data, and the pane says so
         teamLines.extend(["", looked("Team data is not available in this mode: a workspace that is just agents has no board and no team data.", LEVEL_WARN)])
     teamOther = [teamFigure for teamKey, teamFigure in teamData if teamKey not in (TEAM_DATA["root"], TEAM_DATA["present"][1])
              and teamFigure["unit"] != "bytes" and not teamKey.startswith(TEAM_DATA["board"])]

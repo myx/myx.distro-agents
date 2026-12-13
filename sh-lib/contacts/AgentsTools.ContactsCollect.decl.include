@@ -8,7 +8,7 @@
 
 ## --collect-organisation --id <slug> [--name <text>] [--domain <text>] [--note <text>] [--correct]
 AgentsToolsContactsCollect(){ ## the operation, its arguments...
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsQueryRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local colOp="$1" colId="" colName="" colDomain="" colNote="" colCorrect="" colFile colNew=no colBy colStamp colWas colNow colKeptLine
 	shift
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
@@ -27,7 +27,7 @@ AgentsToolsContactsCollect(){ ## the operation, its arguments...
 	AgentsToolsContactsRecordSlug "$colId" || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --id is an organisation's id, lowercase letters, digits and hyphens (at most 64): ${colId:-<nothing>}" >&2 ; return 1 ; }
 	[ "${#colName}" -le 200 ] && [ "${#colDomain}" -le 200 ] && [ "${#colNote}" -le 300 ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --name and --domain are at most 200 characters, --note at most 300" >&2 ; return 1 ; }
 	[ -n "$colName$colDomain$colNote" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: nothing is given to record: --name, --domain or --note" >&2 ; return 1 ; }
-	AgentsToolsContactsRecord "$colOp" || return 1
+	AgentsToolsContactsQueryRecord "$colOp" || return 1
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 	colBy="$( AgentsToolsActingMember )"
 	colFile="$contactsOrgs/$colId.md"
@@ -59,7 +59,7 @@ AgentsToolsContactsCollect(){ ## the operation, its arguments...
 ##   [--drop <coordinate>]... [--note <text>] [--correct] [--reached-by <member>]
 ## Adds the calling member to `reached-by`; --reached-by names the member only for a call from no member's session (the console, a migration).
 AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsQueryRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	type AgentsToolsContactsCoordinates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCoordinates.decl.include"
 	local colOp="$1" colId="" colName="" colOrg="" colRole="" colRel="" colHow="" colLanguage="" colOwner="" colTier="" colNote="" colCorrect="" colMember="" colSlack="" colHandle="" colConv="" colMail="" colDrop=""
@@ -119,7 +119,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 	## mapped to him. The four words are the ladder, lowest first, and each includes the ones before it.
 	if [ -n "$colTier" ] ; then
 		[ -n "$( AgentsToolsContactsTiers "$colTier" )" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: --tier is tier-moot, tier-contact, tier-client, tier-admin and tier-owner: $colTier" >&2 ; return 1 ; }
-		AgentsToolsContactsRecord "$colOp" || return 1
+		AgentsToolsContactsQueryRecord "$colOp" || return 1
 		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.decl.include"
 		colTierBy="$( AgentsToolsActingMember )"
 		if [ -z "$colTierBy" ] ; then
@@ -143,7 +143,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 		fi
 	fi
 	if [ -n "$colScopeTier" ] ; then
-		AgentsToolsContactsRecord "$colOp" || return 1
+		AgentsToolsContactsQueryRecord "$colOp" || return 1
 		if ! AgentsToolsContactsTiersCallerIsOwner ; then
 			## A member's scope tier is asked of him as a record tier is, one scope a call: his answer, once given and not yet used, is the tier written,
 			## whatever the member proposed. Anything else asks him and writes nothing, the whole call refused.
@@ -174,7 +174,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 		[ -n "$colMember" ] || { echo "$MDSC_CMD: ⛔ ERROR: $colOp: a contact is held by a member, and this call comes from no member's session: name it with --reached-by <member>" >&2 ; return 1 ; }
 	fi
 	AgentsToolsBareName "$colMember" "the member" "${colOp#--}" || return 1
-	AgentsToolsContactsRecord "$colOp" || return 1
+	AgentsToolsContactsQueryRecord "$colOp" || return 1
 	colFile="$contactsPersons/$colId.md"
 	if [ -n "$colOrg" ] && [ ! -f "$contactsOrgs/$colOrg.md" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $colOp: the organisation $colOrg is not recorded -- record it first: --collect-organisation --id $colOrg --name <text>" >&2

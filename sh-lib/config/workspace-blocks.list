@@ -5,5 +5,5 @@
 ##       block's facts and items. The blocks are printed in the order of their lines, after `.local`'s own. The readers of this package are in
 ##       sh-lib/manager/AgentsTools.ManagerWorkspace.decl.include.
 
-block	agents	Agents	AgentsToolsManagerWorkspaceAgents	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerWorkspace.decl.include
+block	agents	AgentsContext	AgentsToolsManagerWorkspace	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerWorkspace.decl.include
 block	team	Team_Members	AgentsToolsManagerWorkspaceTeam	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerWorkspace.decl.include

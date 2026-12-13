@@ -1,5 +1,5 @@
 #!/usr/bin/env awk
-# One read of a routine file for AgentsToolsDocValidateRoutine: records parted by \034, as a value can be empty.
+# One read of a routine file for AgentsToolsDocValidateRuleSetsRoutine: records parted by \034, as a value can be empty.
 # K key raw trimmed line | I routine section | W line | R line at | S line at (0: no exact line) | H count first heading
 # An absent key's line is 1. A raw value is read as AgentsBoardItemFrontmatterPrintSelected.awk reads it.
 

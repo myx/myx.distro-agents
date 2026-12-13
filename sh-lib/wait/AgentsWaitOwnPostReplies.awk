@@ -1,7 +1,7 @@
 #!/usr/bin/env awk
 
 # Reads ONE rendering (AgentsSlackMessagesFormat.awk) of the thread, or of the conversation, of one post
-# the run made, and prints what the floor of a plain Wait returns of it (AgentsWaitProbeReplies,
+# the run made, and prints what the floor of a plain Wait returns of it (AgentsToolsMemberWaitReplies,
 # sh-lib/wait/AgentsTools.MemberWait.decl.include). Load AgentsDismissalMatch.awk with a first -f.
 #
 #   -v mode=thread     every message after -v floorTs, whoever wrote it, never the run's own: a reply is

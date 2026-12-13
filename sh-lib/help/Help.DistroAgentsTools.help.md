@@ -3306,7 +3306,7 @@
 			to, its whole path, `-` where none does. The names are what
 			the console's completion gathers, by its own two readers:
 			the `*.fn.sh` of the sh-scripts folder of each installed
-			package of the family, as `Agents --completion-all` lists
+			package of the family, as `AgentsContext --completion-all` lists
 			them, and the commands the projects declare, as
 			`Distro --shell-path-append --completion` reads them. A name
 			is listed once, in the order of `sort -u`. Its file is the
@@ -3640,7 +3640,7 @@
 			of the agents console. A row of the group `agents` is a
 			vendor's own console, started as
 			`DistroAgentsConsole.sh --cli <name>`
-			which is what `Agents --start-console --cli <name>` runs. A
+			which is what `AgentsContext --start-console --cli <name>` runs. A
 			row of the group `distro` is one of `DistroSourceConsole.sh`,
 			`DistroLocalConsole.sh`, `DistroDeployConsole.sh` and
 			`DistroRemoteConsole.sh`. Nothing is listed that would not
@@ -3669,7 +3669,7 @@
 			of the list; with names, only those, in that same order
 			whatever the order given. --group names a Dashboard submenu
 			the list declares, instead of the Dashboard itself: `tokens`,
-			Agents: Tokens; a group that is none refuses the call. A word
+			AgentsContext: Tokens; a group that is none refuses the call. A word
 			that is none of the blocks of the group refuses the call
 			before anything is printed, in one line that lists them.
 			Prints rows of TAB-separated fields on stdout, the first
@@ -3694,7 +3694,7 @@
 			Dashboard itself ends with a `group` row for each submenu that
 			applies on this host: its label, as <label>, and how many
 			panels it holds.
-			`sessions`, Sessions And Agents: the sessions that read
+			`sessions`, Sessions And AgentsContext: the sessions that read
 			`running`, `waiting` and `unclosed`, and those paused, the
 			agents working and waiting, as `--manager-session-list`
 			counts them, by its own code; the control threads that are
@@ -3730,7 +3730,7 @@
 			has them from the store of each run. `not-whole` is how many
 			of those sessions have a run with no known figures, so that
 			their total is less than they used. No transcript is opened.
-			In the group `tokens`, Agents: Tokens, which applies where a
+			In the group `tokens`, AgentsContext: Tokens, which applies where a
 			CLI service is set up, two panels: `tokens`, the same figures
 			with `running-sessions`, `running-average`,
 			`finished-today-sessions` and `finished-today-average`, how many
@@ -4563,7 +4563,7 @@
 			is no scope of the deploy tools: they have no option scope. Prints one
 			row each on stdout, TAB-separated, a value's whitespace `_`:
 			`scope <id> <label> <keys> <clear> <delete> <file>`
-			<label> is how a folder is named, `Agents: client-nrt`; <keys> how many
+			<label> is how a folder is named, `AgentsContext: client-nrt`; <keys> how many
 			keys the file holds; <clear> `yes` where there is a key to take out;
 			<delete> `yes` for a scope of many, a remote profile or a scope of the
 			agents, `no` for the two common scopes, which are one each.
@@ -8127,8 +8127,8 @@
 			nothing to parameterize.
 
 		--owner-clear-just-agents [--check|--apply]
-			Clears a Just Agents workspace: the configuration settings
-			that do not belong in `Just Agents, default`, and nothing
+			Clears a Just AgentsContext workspace: the configuration settings
+			that do not belong in `Just AgentsContext, default`, and nothing
 			else -- never any data (no file or folder of the team data,
 			.local/agents or .local/temp is looked at). The six:
 			TEAM_DATA_DIRECTORY (scope magic-coordinator) and

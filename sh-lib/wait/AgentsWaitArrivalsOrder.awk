@@ -2,7 +2,7 @@
 
 # Prints what the sources of a Wait brought, after the floor: the messages of all of them together in one group, sorted
 # by time, each naming the source it came from, and consecutive messages of one source under one `# arrived on: <source>` line, so
-# the readers of those blocks (AgentsHarnessWaitAskResolve and the rest) read them as they always did. Read with -v manifest=<file>:
+# the readers of those blocks (AgentsHarnessAskResolveWaitAskResolve and the rest) read them as they always did. Read with -v manifest=<file>:
 # a line `<position><TAB><source><TAB><rendering file>` for each source that arrived, in the order the wait asked them.
 #
 # A Slack source's rendering is split at its message heads (`<ts> | <user> |...`) and its messages take their places by ts. Any other

@@ -32,10 +32,10 @@ One writer holds the session's local lock for the length of one append, one stam
 
 The reader has four callers, and each acts on what it finds differently.
 
-- `AgentsWaitProbeChat` serves it as the Wait tool's `chat:<session>` source, and what it delivered is recorded beside it. `sh-lib/wait/AgentsTools.MemberWaitChat.decl.include:53`, read at `:82`.
-- `AgentsToolsTaskMessagePending` asks whether anything is waiting, so a tool call still running can be woken. `sh-lib/session/AgentsTools.ToolTask.decl.include:72`, called at `:148`.
+- `AgentsToolsMemberWaitChat` serves it as the Wait tool's `chat:<session>` source, and what it delivered is recorded beside it. `sh-lib/wait/AgentsTools.MemberWaitChat.decl.include:53`, read at `:82`.
+- `AgentsToolsToolTaskMessagePending` asks whether anything is waiting, so a tool call still running can be woken. `sh-lib/session/AgentsTools.ToolTask.decl.include:72`, called at `:148`.
 - `AgentsHarnessWaitChatDismissal` looks for a `DISMISSED` alone, so a dismissal is never held behind the checklist. `sh-lib/harness/AgentsHarnessWait.decl.include:394`, called at `:675`.
-- `AgentsTranscriptReplyFloor` puts what is new beside a long tool reply. `sh-lib/session/AgentsTools.SessionTranscript.decl.include:542`, called at `:601`.
+- `AgentsToolsSessionTranscriptReplyFloor` puts what is new beside a long tool reply. `sh-lib/session/AgentsTools.SessionTranscript.decl.include:542`, called at `:601`.
 
 ## What a message for a member whose run has ended meets
 
@@ -167,7 +167,7 @@ A wake is a signal that makes a sleeping wait look.
 A rewind is a return to an earlier point of the conversation.
 
 - A snapshot is a name for the conversation at a turn boundary, never inside a round. `sh-lib/harness/AgentsHarnessCheckpoint.decl.include:8` to `:11`.
-- The `--idle-wait` wait is the harness's own idle wait, made where the model would have made it. When it returns quiet at the keepalive round, the conversation returns to its checkpoint, `opening` where held, else `armed`. `AgentsHarnessIdleWait` at `AgentsHarnessCheckpoint.decl.include:448`, called at `sh-lib/harness/AgentsUniversalHarness.sh:1711`, and the keepalive at `AgentsHarnessCheckpoint.decl.include:260` to `:266`.
+- The `--idle-wait` wait is the harness's own idle wait, made where the model would have made it. When it returns quiet at the keepalive round, the conversation returns to its checkpoint, `opening` where held, else `armed`. `AgentsHarnessCheckpointIdleWait` at `AgentsHarnessCheckpoint.decl.include:448`, called at `sh-lib/harness/AgentsUniversalHarness.sh:1711`, and the keepalive at `AgentsHarnessCheckpoint.decl.include:260` to `:266`.
 
 So a wake changes what the run looks at, and a rewind changes how much conversation it pays for.
 

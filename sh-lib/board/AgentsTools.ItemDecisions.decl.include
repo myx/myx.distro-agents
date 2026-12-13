@@ -420,10 +420,10 @@ AgentsToolsItemDecisionsDecisionJsonText(){ ## text
 AgentsToolsItemDecisionsDecisionPartyDecides(){ ## party, written contact:<id> for a contact, item path (its projects and products are the scopes read)
 	local pdScope
 	case "$1" in contact:?*) ;; *) return 1 ;; esac
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsQueryRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
 	AgentsToolsContactsRecordSlug "${1#contact:}" 2> /dev/null || return 1
-	AgentsToolsContactsRecord decision-readback 2> /dev/null || return 1
+	AgentsToolsContactsQueryRecord decision-readback 2> /dev/null || return 1
 	AgentsToolsContactsRecordPersonRead "$contactsPersons/${1#contact:}.md" || return 1
 	for pdScope in "" $( [ ! -f "${2:-}" ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsScopeWords.awk" "$2" ) ; do
 		case "$( AgentsToolsContactsTiersTierFor "$pdScope" )" in tier-admin|tier-owner) return 0 ;; esac
@@ -435,9 +435,9 @@ AgentsToolsItemDecisionsDecisionPartyDecides(){ ## party, written contact:<id> f
 AgentsToolsItemDecisionsDecisionAccountDecides(){ ## account, item path (its projects and products are the scopes read)
 	local adAccount="${1##*:}" adId
 	[ -n "$1" ] || return 1
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsQueryRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
-	AgentsToolsContactsRecord decision-readback 2> /dev/null || return 1
+	AgentsToolsContactsQueryRecord decision-readback 2> /dev/null || return 1
 	## The account's contact, from the kept slack index (contacts-keys.kept), one lookup a call, never a walk of the person files.
 	while IFS= read -r adId ; do
 		[ -n "$adId" ] || continue

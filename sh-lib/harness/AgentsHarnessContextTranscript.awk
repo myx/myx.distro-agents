@@ -101,7 +101,7 @@ function ctxLines(textValue,   lineCount, byteCount) {
 	return lineCount
 }
 
-# One event as AgentsTranscriptEvent writes it: values one line each, a body when given.
+# One event as AgentsToolsSessionTranscriptEvent writes it: values one line each, a body when given.
 function ctxEvent(tsText, kindText, bodyText, capBytes, keyList, valueList,   keyName, keyCount, keyAt, valueText, outText) {
 	outText = tsText " " kindText
 	keyCount = split(keyList, ctxKeyPart, " ")

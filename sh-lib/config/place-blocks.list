@@ -5,6 +5,6 @@
 ##       (rows of what stands in a place that the agents know) and `members` (the members that belong to a place); <reader> is a function of <include>, a file under myx/.
 ##       The readers of this package are in sh-lib/manager/AgentsTools.ManagerPlaceBlocks.decl.include and AgentsTools.ManagerPlaceMembers.decl.include.
 
-block	sessions	AgentsToolsManagerPlaceSessions	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPlaceBlocks.decl.include
+block	sessions	AgentsToolsManagerPlaceBlocks	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPlaceBlocks.decl.include
 block	stands	AgentsToolsManagerPlaceStands	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPlaceBlocks.decl.include
 block	members	AgentsToolsManagerPlaceMembers	myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPlaceMembers.decl.include

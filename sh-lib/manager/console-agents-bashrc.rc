@@ -10,7 +10,7 @@
 }
 
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
-DistroAgentsContext --distro-from-source
+AgentsContextDistroAgentsContext --distro-from-source
 
 ## The verbosity this user chose for the consoles of this workspace (MDLT_CONSOLE_DETAIL in the
 ## user's own settings here, which the manager's Settings save): where one is chosen, it is
@@ -108,14 +108,14 @@ complete -W "Help Require claude copilot" \
 
 for f in "$MDLT_ORIGIN"/myx/myx.distro-{agents,.local,system,deploy,source,remote}/sh-scripts/*.fn.sh; do
 	[ -x "$f" ] || continue
-	complete -F Agents "${f##*/}"
+	complete -F AgentsContext "${f##*/}"
 done
 
-complete -F Agents \
+complete -F AgentsContext \
 		 -o nospace \
-		"Action" "Require" "Remote" "Distro" "Deploy" "Source" "Agents"
+		"Action" "Require" "Remote" "Distro" "Deploy" "Source" "AgentsContext"
 
-PROMPT_COMMAND='set +e ; history -w; history -r ; PS1="$( Agents --shell-prompt )"'
+PROMPT_COMMAND='set +e ; history -w; history -r ; PS1="$( AgentsContext --shell-prompt )"'
 
 export PATH
 

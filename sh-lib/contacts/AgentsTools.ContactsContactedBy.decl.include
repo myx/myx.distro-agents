@@ -33,7 +33,7 @@ AgentsToolsContactsContactedByNotAddedPut(){ ## id, profile
 }
 
 AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments...
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsQueryRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	type AgentsToolsContactsQuery > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.decl.include"
 	type AgentsToolsContactsCoordinates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsCoordinates.decl.include"
 	type AgentsToolsContactsTiers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsTiers.decl.include"
@@ -55,7 +55,7 @@ AgentsToolsContactsContactedByNotAddedFresh(){ ## the operation, its arguments..
 		esac
 	done
 	[ -n "$byValue" ] || { echo "$MDSC_CMD: ⛔ ERROR: $byOp: syntax is <value> [--team <scope>] [--slack-team <team>]" >&2 ; return 1 ; }
-	AgentsToolsContactsRecord "$byOp" || return 1
+	AgentsToolsContactsQueryRecord "$byOp" || return 1
 	type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 	byRows="$( AgentsToolsContactsQueryIndex find "$byValue" "$bySlackTeam" "" "" | LC_ALL=C sort -t $'\t' -k2,2 )"
 	if [ -z "$byRows" ] ; then

@@ -2,7 +2,7 @@
 
 # Leaves out of a rendering every message the member has already received through a session thread it took part in.
 # The session source (`chat:`) hands such a message over and records its ts in schedule/seen/<member>.session, one a
-# line (AgentsWaitSessionReceivedNote). A tagged, mention or DM read is then the same message a second time.
+# line (AgentsToolsSeenReactionWaitSessionReceivedNote). A tagged, mention or DM read is then the same message a second time.
 #   LC_ALL=C SEEN_SESSION_FILE=<path> awk -f AgentsWaitSessionReceivedDrop.awk < rendering
 # A message is its head line, `<ts> | ...`, and the lines after it up to the next head line or `# ` line. A `# ` line
 # whose part is left with no message is still printed: the reader of the rendering tells an empty part by its rows.

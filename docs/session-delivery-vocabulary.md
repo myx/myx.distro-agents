@@ -37,7 +37,7 @@ The words this tooling uses about sessions, runs and delivery, one sentence each
 - **duty** — a run started by the schedule to work one member's own queue, rather than by another member. `sh-lib/member/AgentsTools.InternOpWorkDuty.exec.include:7`.
 - **idle-wait** — the call a finished run makes to wait for whatever arrives next, rather than ending. `sh-lib/harness/AgentsHarnessCheckpoint.decl.include:172`.
 - **checkpoint** — a name for the conversation as it stands at a turn boundary, never inside a round. `sh-lib/harness/AgentsHarnessCheckpoint.decl.include:8` to `:11`.
-- **rewind** — a return to a checkpoint, so the next turn is read from the cached prefix. `AgentsHarnessRewindTo` at `sh-lib/harness/AgentsHarnessCheckpoint.decl.include:198`.
+- **rewind** — a return to a checkpoint, so the next turn is read from the cached prefix. `AgentsHarnessCheckpointRewindTo` at `sh-lib/harness/AgentsHarnessCheckpoint.decl.include:198`.
 - **keepalive** — the quiet round an idle wait returns at, a little before the model's prompt cache expires, which rewinds to the checkpoint and keeps the cache alive. `sh-lib/harness/AgentsHarnessCheckpoint.decl.include:260` to `:266`.
 - **poke, wake marker, thread signal** — the three signals that end a sleeping wait, defined above.
 

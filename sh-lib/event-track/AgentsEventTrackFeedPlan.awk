@@ -11,7 +11,7 @@
 # - NO kind of line ends a post: errors, refusals and session events included. Every unit
 #   joins the open post, whoever it regards and whatever it says: the post's blocks say that.
 #   Only the run's own window ends it -- 7 seconds after the open post's first line, fixed in
-#   code in AgentsEventTrackFeedRun -- or ETF_ALL=1, the post the run makes as it ends.
+#   code in AgentsToolsEventTrackFeedEventTrackFeedRun -- or ETF_ALL=1, the post the run makes as it ends.
 
 BEGIN {
 	postAll = ( ENVIRON["ETF_ALL"] == "1" ) ;

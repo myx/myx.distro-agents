@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsDocSelfCheck.awk -- the text half of the rule set `document`, read in one pass over one document (frontmatter and code fences skipped); needs no store. Run by AgentsToolsDocValidateSelfCheck, which answers the records that ask the filesystem, the board or the places. A sentence ends at its full stop, question or exclamation mark; a list item, a table row and a heading are blocks of their own.
+## AgentsDocSelfCheck.awk -- the text half of the rule set `document`, read in one pass over one document (frontmatter and code fences skipped); needs no store. Run by AgentsToolsDocValidateRuleSetsSelfCheck, which answers the records that ask the filesystem, the board or the places. A sentence ends at its full stop, question or exclamation mark; a list item, a table row and a heading are blocks of their own.
 ## Prints tab-separated records: ROW <line> <rule> <text> (a fault the text alone shows), FILE <line> <token>, BOARD <line> <item name> and PLACE <line> <name> (cited in backticks: is it there, on the board, registered), RULE <line> <name> <file token> (cited as **name** (`file:line`): is the NAME in that file; a file token of `:N` alone keeps the file of the RULE before it on the line).
 ##
 

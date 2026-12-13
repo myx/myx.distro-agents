@@ -1,5 +1,5 @@
 # AgentsBoardItemNamedNames.awk -- the inquiry names a board item's own body carries, one a line, from the
-# places AgentsToolsInquiryNamesIn reads: the `references`, `follows-up`, `groomed-from` and `from` frontmatter
+# places AgentsToolsInquiryCloseNamesIn reads: the `references`, `follows-up`, `groomed-from` and `from` frontmatter
 # fields, then the body. Reads stdin, never a file. Each name is printed once, `.md` and a trailing dot stripped,
 # and the empty stem `inquiry-` is never printed.
 function scanText( text,   offSet, atPos, tokLen, tokName, beforeChar ) {

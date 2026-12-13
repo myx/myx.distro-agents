@@ -3,7 +3,7 @@ maintainers: magic-coordinator, magic-librarian, magic-architect, keeper-myx, hu
 ---
 # session-thread root — the first post of a coworking session's thread
 
-Not a member/routine contract — this is the fixed text of the one post the tooling seeds a coworking session's thread with, in the team's own conversation (`magic-team`). The thread under it is the participants' own: everything else in it is a member's message. The tooling fills it (`AgentsSessionThreadRootFill.awk`) and posts it as the bot (`AgentsToolsSpawnProxySessionRootPost`).
+Not a member/routine contract — this is the fixed text of the one post the tooling seeds a coworking session's thread with, in the team's own conversation (`magic-team`). The thread under it is the participants' own: everything else in it is a member's message. The tooling fills it (`AgentsSessionThreadRootFill.awk`) and posts it as the bot (`AgentsToolsSpawnProxyEventTrack`).
 
 ## Contents
 

@@ -4,12 +4,12 @@
 ## and --manager-session-list: ONE READING for both, so that both show one total for a session. Functions only: loaded with -f
 ## before the awk that calls it (AgentsManagerSessionRead.awk, AgentsManagerSessionRows.awk).
 ##
-## The figures of an id are its store's `tokens` fact, `<in> <cache-read> <cache-write> <out>`: the running sum kept under the session id of each round (AgentsSessionTokensAdd).
-## No registry holds them. The store's owner hands the facts of every id in one walk (AgentsSessionRunFacts), the first input of the awk that
+## The figures of an id are its store's `tokens` fact, `<in> <cache-read> <cache-write> <out>`: the running sum kept under the session id of each round (AgentsToolsSessionTokensSessionTokensAdd).
+## No registry holds them. The store's owner hands the facts of every id in one walk (AgentsToolsSessionStoreSessionRunFacts), the first input of the awk that
 ## calls these; no file of a store is opened here.
 ##
 
-## One row of the store's facts, `<id> TAB <fact> TAB <value>` (AgentsSessionRunFacts), kept in order:
+## One row of the store's facts, `<id> TAB <fact> TAB <value>` (AgentsToolsSessionStoreSessionRunFacts), kept in order:
 ## storeFactCount[id, fact] values, each in storeFactValue[id, fact, n]. The value is the rest of
 ## the row, TABs and all.
 function storeFactTake(rowText,    firstAt, secondAt, factId, factName) {

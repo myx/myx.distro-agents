@@ -226,7 +226,7 @@ def sessionLines(session, width, info=None, wrap=True):
         tableHead, tableBlocks = paneTable([AGENT_COLUMNS[index][0] for index in shownColumns], [[line[index] or "-" for index in shownColumns] for line in agentWords],
                                            max(10, width - 1), wrap=wrap, kinds=[AGENT_COLUMNS[index][2] for index in shownColumns],
                                            looks=[[stateLook(line[index]) if AGENT_COLUMNS[index][0] == "STATE" else None for index in shownColumns] for line in agentWords])
-        lines.extend(headingLines("Agents") + tableHead + [line for block in tableBlocks for line in block])
+        lines.extend(headingLines("AgentsContext") + tableHead + [line for block in tableBlocks for line in block])
     lines.extend(dispatchLines(dispatch, width))
     ## THE CHECKLIST OF EACH MEMBER THAT KEPT ONE: what is done, being done and still to do, at a glance.
     for member, items in sorted(((info or {}).get("checklists") or {}).items()):
@@ -1059,7 +1059,7 @@ def agentRows(state, keep, held=None):
 RUN_CLOSED_STATES = (SESSION_FINISHED, "failed")
 
 
-## Agents not closed and not in a Wait, so no run is in two lists.
+## AgentsContext not closed and not in a Wait, so no run is in two lists.
 def activeAgentRows(state, path):
     return agentRows(state, lambda run: run["state"] not in RUN_CLOSED_STATES and run["activity"] != "waiting")
 
@@ -1144,9 +1144,9 @@ ACTIVITY_SESSION_LISTS = (
     ("top-tokens", "Top Tokens", "topTokenRows"),
 )
 ACTIVITY_AGENT_LISTS = (
-    ("active-agents", "Active Agents", "activeAgentRows"),
-    ("waiting-agents", "Waiting Agents", "waitingAgentRows"),
-    ("closed-agents", "Closed Agents", "closedAgentRows"),
+    ("active-agents", "Active AgentsContext", "activeAgentRows"),
+    ("waiting-agents", "Waiting AgentsContext", "waitingAgentRows"),
+    ("closed-agents", "Closed AgentsContext", "closedAgentRows"),
 )
 ## A participant's reads; its grants are those of its member in its session only.
 PARTICIPANT_READS = {
@@ -1240,7 +1240,7 @@ def activitySummary(state, path, row, form):
         rows += [["", ""],
                  ["STATE", ""],
                  ["Open sessions", "%d" % len(held)],
-                 ["Agents", "%d running, %d waiting" % (running, waiting)],
+                 ["AgentsContext", "%d running, %d waiting" % (running, waiting)],
                  ["Newest session", held[0]["label"] if held else "-"]]
         looks += [[None, None], [BOLD, None], [None, None], [None, None], [None, None]]
     return tableSummaryLines(state, ("FOLDER", "WHAT"), rows, ("key", "text"), looks=looks)

@@ -1,4 +1,4 @@
-store-changed AgentsHookStoreChanged wait/AgentsTools.StoreChangedHook.decl.include
+store-changed AgentsToolsStoreChangedHook wait/AgentsTools.StoreChangedHook.decl.include
 registry-team-members AgentsToolsRegistryTeamMembersRebuild team-data/AgentsTools.RegistryTeamMembers.decl.include
 registry-team-members-names AgentsToolsRegistryTeamMembersNamesRebuild team-data/AgentsTools.RegistryMemberNames.decl.include
 registry-spawned-sessions AgentsToolsRegistrySpawnedSessionsRebuild session/AgentsTools.RegistrySpawnedSessions.decl.include

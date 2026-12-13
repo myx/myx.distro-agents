@@ -32,7 +32,7 @@ AgentsToolsContactsCoordinates(){ ## team word
 
 ## A coordinate list `a:x, b:y` with each entry's team named as its Slack workspace (AgentsToolsContactsCoordinates), duplicates dropped.
 AgentsToolsContactsCoordinatesSlackListTeams(){ ## list
-	type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
+	type AgentsToolsContactsQueryRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.decl.include"
 	local listOut="" listEntry listRest="$1" listTeam
 	while [ -n "$listRest" ] ; do
 		listEntry="${listRest%%,*}" ; [ "$listEntry" != "$listRest" ] && listRest="${listRest#*,}" || listRest=""

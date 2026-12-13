@@ -2,9 +2,9 @@
 ##
 ## AgentsManagerSessionRead.awk -- the rows of --manager-session-read: one coworking session,
 ## or one run of it, in full. Called by AgentsTools.ManagerSession.exec.include with four inputs, in
-## this order: the store's facts of the runs and the session given (AgentsSessionRunFacts tokens model milestone
+## this order: the store's facts of the runs and the session given (AgentsToolsSessionStoreSessionRunFacts tokens model milestone
 ## wait mark log transcript activity event tool wait-state-at usage-limit-at), the record headers of the runs given
-## (AgentsSessionRunHeaderRows),
+## (AgentsToolsSessionStoreSessionRunHeaderRows),
 ## the pending-replies registry file, then the rows the list prints for that one
 ## session (its `session` row and its `run` rows, TAB between the fields, as
 ## AgentsManagerSessionRows.awk makes them). In the environment:
@@ -14,8 +14,8 @@
 ##   MDAT_MANAGER_RUN     the one run to show, by its own id; empty for every run of the session
 ##   MDAT_MANAGER_CONTROL the control thread of the session where it left a pid file or a lock,
 ##                        `<session-id> <alive|gone> <pid>`, as it was measured for this call
-##                        (AgentsToolsManagerSessionControls); empty for a session with none
-##   MDAT_MANAGER_DEATHS  the lines the session's control/dead keeps, as AgentsSessionDeathLines gives them
+##                        (AgentsToolsManagerSessionRowsControls); empty for a session with none
+##   MDAT_MANAGER_DEATHS  the lines the session's control/dead keeps, as AgentsToolsSessionStoreSessionDeathLines gives them
 ##
 ## What a registry holds is taken from the rows given: nothing here measures, and no record is
 ## read for a column. The store's owner hands what no registry holds of the runs given, the model,

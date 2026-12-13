@@ -60,10 +60,10 @@ function globRegex(globText,    globOut, globChar, globAt) {
 }
 
 ## An arm label at case depth in the announce function or the dispatch function: one or more shell patterns.
-(currentFn == "AgentsHarnessAnnounceTool" || currentFn == "AgentsHarnessRunToolNow") && /^\t\t[][A-Za-z0-9_*?|-]+\)/ {
+(currentFn == "AgentsHarnessAnnounce" || currentFn == "AgentsHarnessRunToolNow") && /^\t\t[][A-Za-z0-9_*?|-]+\)/ {
 	armPieces = $0 ; sub(/^\t\t/, "", armPieces) ; sub(/\).*$/, "", armPieces)
 	armDispatched = 0
-	if (currentFn == "AgentsHarnessAnnounceTool" && armPieces != "*") {
+	if (currentFn == "AgentsHarnessAnnounce" && armPieces != "*") {
 		armCount = split(armPieces, armList, "|")
 		for (armAt = 1 ; armAt <= armCount ; armAt++) { announcePat[++announceTotal] = armList[armAt] ; }
 	}

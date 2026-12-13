@@ -74,7 +74,7 @@ also owned by this package, is a separate, unrelated magic-* team automation too
 
 **Naming-collision note**: `myx.distro-.local/sh-lib/LocalTools.Make.include`'s install
 loop mechanically builds a wrapper function named `Distro<ITEM>Tools` per subsystem; for
-`ITEM="Agents"` this is literally `DistroAgentsTools` — the same name as the unrelated
+`ITEM="AgentsContext"` this is literally `DistroAgentsTools` — the same name as the unrelated
 tool above. Confirmed safe (subshell-scoped, install-time-only, never coexists at runtime
 with the real tool) and deliberately kept rather than special-cased, per the
 myx.distro-agents build session's own quorum review (magic-architect + magic-developer).

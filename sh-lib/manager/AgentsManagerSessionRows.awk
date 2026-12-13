@@ -3,7 +3,7 @@
 ## AgentsManagerSessionRows.awk -- the rows of --manager-session-list: the measured rows of
 ## the spawned-sessions registry grouped into coworking sessions, each session with its
 ## runs, and one row of counters. Called by AgentsTools.ManagerSession.exec.include with three
-## inputs, in this order: the store's facts of the runs and sessions given (AgentsSessionRunFacts
+## inputs, in this order: the store's facts of the runs and sessions given (AgentsToolsSessionStoreSessionRunFacts
 ## tokens usage-limit chapter), the pending-replies registry file, then the measured rows
 ## (measuredDated of AgentsToolsRegistryMeasureRows: eleven stored columns, live, state,
 ## started-at, resolved-at, session-comment, session-state, session-state-at). -v activeOnly=1
@@ -13,7 +13,7 @@
 ## -v hostName the name of this host, which stands last in that row, `-` where none is given. In
 ## the environment, MDAT_MANAGER_CONTROL is a line `<session-id> <alive|gone> <pid>` for
 ## each session whose control thread left a pid file or a lock, as it was measured for this
-## call (AgentsToolsManagerSessionControls): a session with no line there has none. The
+## call (AgentsToolsManagerSessionRowsControls): a session with no line there has none. The
 ## tokens of each run are taken from the store's facts, by the one reading the read of a
 ## session has too (tokensTakeRun, AgentsManagerSessionTokens.awk, loaded with -f before this file),
 ## and so are the usage-limit flag of a run and the chapter of a session. The

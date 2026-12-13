@@ -1,5 +1,5 @@
 #!/usr/bin/awk -f
-## AgentsMcpBatchReply.awk -- one read of a batch item's reply wire (AgentsMcpBatchCall, AgentsTools.InternMcpRequest.decl.include).
+## AgentsMcpBatchReply.awk -- one read of a batch item's reply wire (AgentsToolsInternMcpRequestBatchCall, AgentsTools.InternMcpRequest.decl.include).
 ## Loaded after AgentsHarnessJsonField.awk, as its library (jfLibrary): each line of the wire is parsed once, and for the first
 ## line that is a result or an error three things are printed -- line 1 the content count (empty for an error), line 2 the
 ## isError word (true or false, empty for an error or where absent), then the text of the last text part, or the error message,
