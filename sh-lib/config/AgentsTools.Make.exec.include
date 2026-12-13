@@ -143,6 +143,22 @@ case "$1" in
 
 		## This workspace's places, its own row included, on every update: the grants and the
 		## member scan below read them (LocalTools.Places.include).
+		## Nothing can stop the installer/updater: kill the stale threads (each thread.lock names
+		## <pid> <start>, verified so a reused pid is never killed), then clear the stale index.
+		type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include"
+		local makeThreadLock makeThreadHolder makeScheduleRestart=""
+		for makeThreadLock in "$MMDAPP"/.local/agents/*/thread.lock ; do
+			[ -f "$makeThreadLock" ] || continue
+			makeThreadHolder=""
+			{ IFS= read -r makeThreadHolder < "$makeThreadLock" || [ -n "$makeThreadHolder" ] ; } 2>/dev/null || :
+			[ -n "$makeThreadHolder" ] || continue
+			AgentsToolsThreadLock "$makeThreadHolder" || continue
+			kill -TERM "${makeThreadHolder%% *}" 2>/dev/null || :
+			[ "${makeThreadLock%/thread.lock}" != "$MMDAPP/.local/agents/schedule-thread" ] || makeScheduleRestart=1
+		done
+		## The schedule thread's periodic pass is the one that catches due items with no event: restart it now.
+		[ -z "$makeScheduleRestart" ] || { type AgentsToolsOnDemandThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.decl.include" ; AgentsToolsOnDemandThread "$MMDAPP/.local/agents/schedule-thread" --intern-schedule --run > /dev/null 2>&1 || : ; }
+		rm -f "$MMDAPP/.local/agents/harness.roots.index" 2>/dev/null || :
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.exec.include" --intern-directory-register || { set +e ; return 1 ; }
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		DistroAgentsTools --make-console-command "$@" || { set +e ; return 1 ; }
