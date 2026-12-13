@@ -108,14 +108,14 @@ complete -W "Help Require claude copilot" \
 
 for f in "$MDLT_ORIGIN"/myx/myx.distro-{agents,.local,system,deploy,source,remote}/sh-scripts/*.fn.sh; do
 	[ -x "$f" ] || continue
-	complete -F AgentsContext "${f##*/}"
+	complete -F Agents "${f##*/}"
 done
 
-complete -F AgentsContext \
+complete -F Agents \
 		 -o nospace \
-		"Action" "Require" "Remote" "Distro" "Deploy" "Source" "AgentsContext"
+		"Action" "Require" "Remote" "Distro" "Deploy" "Source" "Agents"
 
-PROMPT_COMMAND='set +e ; history -w; history -r ; PS1="$( AgentsContext --shell-prompt )"'
+PROMPT_COMMAND='set +e ; history -w; history -r ; PS1="$( Agents --shell-prompt )"'
 
 export PATH
 

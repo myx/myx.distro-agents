@@ -16,7 +16,7 @@ fi
 type DistroSystemContext >/dev/null 2>&1 || \
 	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-system/sh-lib/SystemContext.include"
 
-AgentsContext(){
+Agents(){
 	if [[ -n "$COMP_LINE" || -n "$COMP_WORDS" ]] && [ "${1#--completion}" = "$1" ]; then
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsole.CompletionFunction.exec.include"
 		return 0

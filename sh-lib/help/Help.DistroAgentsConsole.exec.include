@@ -12,8 +12,8 @@ if type Require >/dev/null 2>&1 ; then
 	Require --help
 fi
 ## AgentsContext is the console bootstrap (AgentsContext.decl.include), absent only when this help runs outside the DistroAgents console.
-if type AgentsContext >/dev/null 2>&1 ; then
-	AgentsContext --help
+if type Agents >/dev/null 2>&1 ; then
+	Agents --help
 fi
 if type Source >/dev/null 2>&1 ; then
 	Source --help

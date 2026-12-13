@@ -60,11 +60,11 @@ function AgentsConsoleCompletionHelperAgents(){
 			fi
 			set +e ; return 1
 		;;
-		AgentsContext)
+		Agents)
 			compSystemName="${COMP_WORDS[0]}"
 		;;
 		*)
-			echo "⛔ ERROR: --completion-helper-agents: must be called to complete 'AgentsContext' commands: ${COMP_WORDS[0]}" >&2
+			echo "⛔ ERROR: --completion-helper-agents: must be called to complete 'Agents' commands: ${COMP_WORDS[0]}" >&2
 			set +e ; return 1
 		;;
 	esac

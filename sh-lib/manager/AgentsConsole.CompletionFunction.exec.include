@@ -9,7 +9,7 @@ cmd="${COMP_WORDS[0]}"
 sub="${COMP_WORDS[1]}"
 cur="${COMP_WORDS[COMP_CWORD]}"
 
-roots_list="Require AgentsContext"
+roots_list="Require Agents"
 roots=""
 for v in $roots_list; do
 	[ "$(type -t "$v")" = function ] && roots="$roots $v"
@@ -29,7 +29,7 @@ fi
 
 case "$cmd" in
 	Require)
-		list=$(AgentsContext --completion-require)
+		list=$(Agents --completion-require)
 		if [ "$COMP_CWORD" -eq 1 ]; then
 			COMPREPLY=( $(compgen -W "$list" -- "$cur") )
 			return 0
@@ -37,16 +37,16 @@ case "$cmd" in
 		COMPREPLY=()
 		set +e ; return 1
 	;;
-	AgentsContext)
+	Agents)
 		while IFS= read -r line; do
 			COMPREPLY+=("$line")
-		done < <( AgentsContext --completion-helper-agents \
+		done < <( Agents --completion-helper-agents \
 			"$COMP_LINE" "agents" \
-			'^\(DistroAgents\|AgentsContext\).*.fn.sh$' \
+			'^\(DistroAgents\|Agents\).*.fn.sh$' \
 		) && return 0
 	;;
 	*.fn.sh)
-		if COMPREPLY=( $( AgentsContext --completion-helper-agents \
+		if COMPREPLY=( $( Agents --completion-helper-agents \
 			"$COMP_LINE" "$cmd" \
 		) ) ; then
 			return 0

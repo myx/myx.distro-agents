@@ -301,7 +301,7 @@ AgentsToolsOwnerSetupConsoleRow(){ ## console, workspace, the tool path, stale t
 			echo "  fix:  $consoleTool --make-workspace-integrations"
 			[ -z "$consoleThen" ] || printf '%s\n' "$consoleThen"
 		}
-		AgentsToolsOwnerSetupRows "AgentsContext console" "MISSING"
+		AgentsToolsOwnerSetupRows "Agents console" "MISSING"
 	elif [ "$consoleHere" = "${MMDAPP%/}" ] && [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" ] \
 		&& ! cmp -s "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsConsoleShellScript.template.sh" "$consoleFile" ; then
 		consoleRc=2
@@ -312,7 +312,7 @@ AgentsToolsOwnerSetupConsoleRow(){ ## console, workspace, the tool path, stale t
 			echo "  path: $consoleFile"
 			echo "  fix:  $consoleTool --make-workspace-integrations"
 		}
-		AgentsToolsOwnerSetupRows "AgentsContext console" "STALE"
+		AgentsToolsOwnerSetupRows "Agents console" "STALE"
 	else
 		for consoleMarker in "$@" ; do
 			grep -qF -- "$consoleMarker" "$consoleFile" 2>/dev/null || { consoleRc=2 ; break ; }
@@ -326,12 +326,12 @@ AgentsToolsOwnerSetupConsoleRow(){ ## console, workspace, the tool path, stale t
 				echo "  then: re-run this check -- what that regenerates from is the template"
 				echo "        under the origin MDLT_CONSOLE_ORIGIN selects, not the path above"
 			}
-			AgentsToolsOwnerSetupRows "AgentsContext console" "STALE"
+			AgentsToolsOwnerSetupRows "Agents console" "STALE"
 		fi
 	fi
 	if [ "$consoleRc" = 0 ] ; then
 		[ "$setupOperation" != "--check" ] || echo "AGENTS_CONSOLE_SCRIPT: OK"
-		AgentsToolsOwnerSetupRows "AgentsContext console" "current"
+		AgentsToolsOwnerSetupRows "Agents console" "current"
 		return 0
 	fi
 	return "$consoleRc"

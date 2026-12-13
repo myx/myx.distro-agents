@@ -89,7 +89,7 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 		## Which predicate fired, and on what. A count would say the floor was
 		## hit and not whether it was right to hit it, and a predicate holding
 		## most of these rows is the next one to come out of the machine.
-		## ONE RIG'S TEAM DATA ONLY: the record is an audit item, team data, so a workspace that keeps none (a Just AgentsContext
+		## ONE RIG'S TEAM DATA ONLY: the record is an audit item, team data, so a workspace that keeps none (a Just Agents
 		## workspace, by its mode) records nothing here and says so; the measurement itself still reaches the caller above.
 		type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
 		type AgentsToolsAuditPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"

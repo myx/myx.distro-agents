@@ -43,7 +43,7 @@ AgentsToolsManagerConsoleRows(){ ## the operation as it was called
 	local rowsBash rowsEnv rowsCommand rowsVendor rowsUsable rowsName rowsLabel rowsKey rowsFile rowsEnd=$'\n'
 
 	## THE BASH SHELL of the workspace, with what a console user gets: the rc file of the agents
-	## console, which AgentsContext --start-agents-tools-console and the console's own fallback start
+	## console, which Agents --start-agents-tools-console and the console's own fallback start
 	## bash with. It puts the tooling's functions in the shell and the tools of every installed
 	## package on its PATH. The workspace and the origin are words of the command, so the shell
 	## is this workspace's whatever the environment of whoever starts it names; and so is the
@@ -60,7 +60,7 @@ AgentsToolsManagerConsoleRows(){ ## the operation as it was called
 	fi
 
 	## THE AGENT CLIS that the workspace's console command starts by name, --cli <name>, which
-	## is what AgentsContext --start-console --cli <name> runs: a vendor's own console. The names are
+	## is what Agents --start-console --cli <name> runs: a vendor's own console. The names are
 	## read from that command itself, the generated one a row runs, never from the template it
 	## was made from, so a name it does not know yet is no row. Which of them is usable here is
 	## asked of the digest of the settings, and of no second test. A harness leg is no row: a

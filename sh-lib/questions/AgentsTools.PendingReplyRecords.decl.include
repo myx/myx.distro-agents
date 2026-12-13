@@ -172,7 +172,7 @@ AgentsToolsPendingReplyRecordsScan(){ ## owner filter (empty for any), open only
 	scanHost="$( hostname -s 2>/dev/null )" || :
 	[ -n "$scanHost" ] || scanHost="unknown"
 	printf '%s\n' "$scanAskers" | LC_ALL=C awk -v wantOwner="$scanOwner" -v openOnly="$scanOpen" -v countLine="$scanCount" -v askerHost="$scanHost" \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsToolsPendingReplyRecordsScan.awk" - "$@"
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsToolsPendingReplyScan.awk" - "$@"
 }
 
 ## Whether the runs that asked are alive, for the asking ids on stdin, a line each: measured
@@ -238,7 +238,7 @@ AgentsToolsPendingReplyRecordsAnswersSeed(){ ## no argument
 }
 
 ## Where the stores keep more of one ask than its record, for the read of that one record,
-## which prints it whole (AgentsToolsPendingReplyRecordsScan.awk, MDAT_PENDING_WHOLE). Sets
+## which prints it whole (AgentsToolsPendingReplyScan.awk, MDAT_PENDING_WHOLE). Sets
 ## replyWholeBeside, the names of what lies beside the record, its id taken off;
 ## replyWholeRefusal, the refusal record a permission names, as grants answers it
 ## (AgentsToolsPermissionRefusalRecordInto); and replyWholeChange, the folder of the held

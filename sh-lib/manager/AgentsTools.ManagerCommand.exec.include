@@ -10,7 +10,7 @@
 ##
 ## WHICH COMMANDS THEY ARE IS NOT DECIDED HERE. They are what the console's own completion
 ## gathers, by its own two readers, and nothing is found here a second way:
-##   AgentsContext --completion-all   the files of the sh-scripts folder of each installed package
+##   Agents --completion-all   the files of the sh-scripts folder of each installed package
 ##       of the family, the folders the agents console puts on its PATH
 ##       (AgentsConsole.Completion.exec.include): of them the `*.fn.sh`, as the completion keeps
 ##       them (SystemConsole.CompletionCommands.include, --completion-require);
@@ -43,12 +43,12 @@ case "$1" in
 			listPath="$listPath:$MDLT_ORIGIN/myx/myx.distro-$listItem/sh-scripts"
 		done
 		listPath="${listPath#:}"
-		## `AgentsContext` (the console completion) is loaded here, not by the manager dispatcher's own bootstrap.
+		## `Agents` (the console completion) is loaded here, not by the manager dispatcher's own bootstrap.
 		type AgentsContext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.decl.include"
 		## the index's folders, as its reader appends them to a PATH that holds the family's
 		listPath="$listPath$( PATH="$listPath:/usr/bin:/bin" Distro --shell-path-append )"
 		{
-			AgentsContext --completion-all | grep -e '\.fn\.sh$'
+			Agents --completion-all | grep -e '\.fn\.sh$'
 			Distro --shell-path-append --completion
 		} | sort -u | (
 			PATH="$listPath"

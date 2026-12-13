@@ -3306,7 +3306,7 @@
 			to, its whole path, `-` where none does. The names are what
 			the console's completion gathers, by its own two readers:
 			the `*.fn.sh` of the sh-scripts folder of each installed
-			package of the family, as `AgentsContext --completion-all` lists
+			package of the family, as `Agents --completion-all` lists
 			them, and the commands the projects declare, as
 			`Distro --shell-path-append --completion` reads them. A name
 			is listed once, in the order of `sort -u`. Its file is the
@@ -3640,7 +3640,7 @@
 			of the agents console. A row of the group `agents` is a
 			vendor's own console, started as
 			`DistroAgentsConsole.sh --cli <name>`
-			which is what `AgentsContext --start-console --cli <name>` runs. A
+			which is what `Agents --start-console --cli <name>` runs. A
 			row of the group `distro` is one of `DistroSourceConsole.sh`,
 			`DistroLocalConsole.sh`, `DistroDeployConsole.sh` and
 			`DistroRemoteConsole.sh`. Nothing is listed that would not
@@ -8127,8 +8127,8 @@
 			nothing to parameterize.
 
 		--owner-clear-just-agents [--check|--apply]
-			Clears a Just AgentsContext workspace: the configuration settings
-			that do not belong in `Just AgentsContext, default`, and nothing
+			Clears a Just Agents workspace: the configuration settings
+			that do not belong in `Just Agents, default`, and nothing
 			else -- never any data (no file or folder of the team data,
 			.local/agents or .local/temp is looked at). The six:
 			TEAM_DATA_DIRECTORY (scope magic-coordinator) and

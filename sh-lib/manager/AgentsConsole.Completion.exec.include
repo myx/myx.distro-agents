@@ -11,7 +11,7 @@ case "$1" in
 	;;
 	--completion-require)
 		shift
-		AgentsContext --completion-all \
+		Agents --completion-all \
 		| grep -e '\.fn\.sh$' \
 		| sort -u \
 		| sed 's:\.fn\.sh$::'
@@ -19,8 +19,8 @@ case "$1" in
 	;;
 	--completion-agents)
 		shift
-		AgentsContext --completion-all \
-		| grep -E '^(DistroAgents|AgentsContext).*.fn.sh$' \
+		Agents --completion-all \
+		| grep -E '^(DistroAgents|Agents).*.fn.sh$' \
 		| sort -u \
 		| sed 's:\.fn\.sh$::'
 		return 0

@@ -56,7 +56,7 @@ Maintainers: see [MAGIC.md](MAGIC.md) for the decisions, conventions and gotchas
 
 - `DistroAgentsTools.fn.sh --help` — every operation, with full syntax.
 - `DistroAgentsKnowledge.fn.sh --member-help <member>` — only what that member may run.
-- `AgentsContext --help` — agents-context dispatcher syntax, from inside the console.
+- `Agents --help` — agents-context dispatcher syntax, from inside the console.
 - Press TAB after a command name and a space for shell completion.
 
 ## Related packages

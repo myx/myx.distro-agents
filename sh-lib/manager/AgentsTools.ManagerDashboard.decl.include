@@ -157,9 +157,9 @@ AgentsToolsManagerDashboardSessions(){
 	LocalToolsManagerDashboardFigure sessions sessions-paused "Sessions Paused" "$sessionsPaused" count - ""
 	sessionsLive=$(( agentsWorking + agentsWaiting ))
 	LocalToolsManagerDashboardShare "$agentsWorking" "$sessionsLive"
-	LocalToolsManagerDashboardFigure sessions agents-working "AgentsContext Working" "$agentsWorking" count - "$dashboardShare"
+	LocalToolsManagerDashboardFigure sessions agents-working "Agents Working" "$agentsWorking" count - "$dashboardShare"
 	LocalToolsManagerDashboardShare "$agentsWaiting" "$sessionsLive"
-	LocalToolsManagerDashboardFigure sessions agents-waiting "AgentsContext Waiting" "$agentsWaiting" count - "$dashboardShare"
+	LocalToolsManagerDashboardFigure sessions agents-waiting "Agents Waiting" "$agentsWaiting" count - "$dashboardShare"
 	LocalToolsManagerDashboardFigure sessions control-alive "Control Threads Alive" "$controlAlive" count - ""
 	sessionsLevel="ok" ; [ "$controlGone" = 0 ] || sessionsLevel="warn"
 	LocalToolsManagerDashboardFigure sessions control-gone "Control Threads Gone" "$controlGone" count "$sessionsLevel" ""
