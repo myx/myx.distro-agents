@@ -62,6 +62,15 @@ AgentsToolsSessionChatLastMessage(){ ## session
 	'
 }
 
+## The whole body of the last block a member spoke in a session's chat; nothing where it has none.
+AgentsToolsSessionChatLastBodyOf(){ ## session, member
+	local bodyDir
+	type AgentsToolsSessionStorePaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include" || return 1
+	bodyDir="$( AgentsToolsSessionStorePathsToolsSessionChatDir "${1:-}" )" || return 0
+	[ -f "$bodyDir/$agentsSessionChatName" ] || return 0
+	MDAT_CHAT_MEMBER="${2:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionChatLastBody.awk" "$bodyDir/$agentsSessionChatName"
+}
+
 ## The ISO stamp of the last block of another whose whole body told this member DISMISSED, into the variable; empty for none.
 AgentsToolsSessionChatDismissedAtInto(){ ## variable, session, member
 	local dismissedAt=""

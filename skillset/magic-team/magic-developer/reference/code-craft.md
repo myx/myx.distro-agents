@@ -116,7 +116,7 @@ The first costs names x (one parse + one full scan). The second costs one parse,
 ## Loads and contracts
 
 - `guarded-load`: a load inside a function is guarded, so its file parses once a process. An unguarded load parses the whole file on every call. A load stays unguarded only where loading again resets per-call state on purpose, and a comment says so.
-- `guard-names-its-function`: a guarded load names a function its file defines and the guarded code calls. That code ends at the end of its function or its branch. The file is the one that defines the function, never one that pulls it in as a side effect.
+- `guard-names-its-function`: a guarded load names the gate of the file it loads. The gate is the file's main function, named as the file. A file and its gate that do not match are fixed by renaming the one that states the meaning worse. The guarded code ends at the end of its function or its branch. The file is the one that defines what the code calls, never one that pulls it in as a side effect.
 - `loud-load`: never silence a load's failure, and never follow it with a silent fallback. An explicit failure is fine.
 - `no-optional-call`: never call a function "if it is defined" where the code depends on it. A broken load then yields stale data while the checks stay green. Only an entry point that bootstraps its family is asked for that way.
 - `library-or-dispatcher`: a file is a library or a dispatcher, never both. A library defines functions and runs nothing at load. Nobody loads a file with a dummy argument to reach its functions, and a file with a side effect at load is never loaded from a guard.

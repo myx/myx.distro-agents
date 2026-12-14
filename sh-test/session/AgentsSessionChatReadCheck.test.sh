@@ -219,6 +219,15 @@ rigLocalBlock "$rigSession" user-rig all local "RIG-L7 local, in a session that 
 rigReadOf "$rigSession" keeper-exec
 rigAssert "a session that has a thread takes no local block for its floor" "$( printf '%s\n' "$rigOut" | grep -c 'RIG-L7' )" 0
 
+echo "-- 8. the whole body of a member's last block --"
+rigBodySession="rig-chat-body"
+mkdir -p "$MMDAPP/.local/agents/sessions/$rigBodySession"
+rigLocalBlock "$rigBodySession" keeper-body all local "RIG-B1 the first block of the member"
+rigLocalBlock "$rigBodySession" keeper-body all local $'RIG-B2 first line\n\nRIG-B2 after a blank line\nRIG-B2 last line'
+rigLocalBlock "$rigBodySession" keeper-other all local "RIG-B3 a later block of another member"
+rigAssert "the whole body of the member's last block, its inner blank line kept, nothing of the blocks around it" "$( AgentsToolsSessionChatLastBodyOf "$rigBodySession" keeper-body )" $'RIG-B2 first line\n\nRIG-B2 after a blank line\nRIG-B2 last line'
+rigAssert "a member with no block, and a session with no chat, give nothing" "$( AgentsToolsSessionChatLastBodyOf "$rigBodySession" keeper-none )$( AgentsToolsSessionChatLastBodyOf rig-chat-none keeper-body )" ""
+
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION CHAT READ CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi

@@ -120,6 +120,12 @@ AgentsToolsMemberWaitSlack(){
 	local probeAsBot="${9:-${MDAT_WAIT_READ_AS_BOT:-}}"
 	## A read always has a floor: without one it starts now, never at the whole history.
 	case "$probeSince" in ''|*[!0-9.]*) probeSince="$( date +%s )" ;; esac
+	## The held source of a holding schedule has its own probe: the admin calls alone.
+	if [ "$probeTarget" = "holding-calls" ] ; then
+		type AgentsToolsMemberWaitHolding > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitHolding.decl.include"
+		AgentsToolsMemberWaitHolding "$probeMember" "$probeSince" "$probeOut"
+		return $?
+	fi
 	local probeArgs probeThread="false" probeMode="" probePersonRc=1
 	case "$probeTarget" in
 		*:*|'') ;;

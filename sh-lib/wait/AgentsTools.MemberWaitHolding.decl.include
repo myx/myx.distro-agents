@@ -20,7 +20,7 @@ AgentsToolsMemberWaitHolding(){ ## member, since, the probe's out file
 		type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 		agentsWaitHoldingIds=" $( AgentsToolsSlackIdentitiesSlackIdentityId human-owner ) ${probeAdmins//$'\n'/ } " agentsWaitHoldingIdsAt="$probeNow"
 	fi
-	type AgentsToolsSlackIdentitiesSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
+	type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	probeMemberId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$probeMember" )"
 	if [ "${agentsWaitTeamChannelFor:-}" = "$probeMember" ] ; then
 		probeTeamChannel="${agentsWaitTeamChannel:-}"

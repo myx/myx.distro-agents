@@ -83,11 +83,12 @@
 			the scratch packages level with live, plan is the dry run, review has
 			the diff read, and apply writes the work back.
 			Review writes the lane's diff, `base/` against `source/` over
-			`changed-files.txt`, as `review.diff`, and has a plain agent read it by
-			step review-code of the team's review routine. The agent runs on the
-			preset the tooling chooses, as any plain agent. Its reply is kept in
-			`review.txt` under the diff's checksum. Review ends 0 on `VERDICT: PASS`,
-			4 on any other verdict, `VERDICT: RETURN` included, and 1 where the
+			`changed-files.txt`, as `review.diff`. The team's review routine runs
+			as a session of `magic-architect` with the diff as its scope, and its
+			handback is the reply. The reply is kept in `review.txt` under the
+			diff's checksum, up to its last verdict line. Review ends 0 on a last
+			verdict line `VERDICT: PASS`, 4 on any other verdict, `VERDICT: RETURN`
+			included, and 1 where the
 			reader cannot be reached or the lane changes nothing. Apply refuses, with one
 			line and rc 4, unless `review.txt` ends `VERDICT: PASS` for the diff as
 			it is now, so an edit after the review needs a new review. The release

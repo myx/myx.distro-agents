@@ -82,7 +82,7 @@ Rule: `guarded-load`, `guard-names-its-function`, `loud-load`, `no-optional-call
 Look for:
 
 - an unguarded load inside a function, with no comment saying the reload is on purpose.
-- a guard whose named function its file does not define, or the guarded code does not call.
+- a guard that names another function than the gate of the file it loads, or a file with no function named as the file.
 - a load pointing at a file that only pulls the function in as a side effect.
 - a load whose failure is silenced, or a call made only "if it is defined".
 - a dispatcher branch whose load of its operation file sits behind a guard.

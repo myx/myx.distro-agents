@@ -73,7 +73,7 @@ done
 awk 'NR == FNR { wantedNames[$0] ; next ; } $1 in wantedNames' "$wantedFile" "$registryFile"
 ```
 
-- `guarded-load-form`: a call into another file loads it at the call, as `type F > /dev/null 2>&1 || . "<file>"`, in the calling function or before the statement in an operation body. `type` is a builtin, so the guard costs no fork, and the file parses once a process. An unguarded source parses the whole file on every call.
+- `guarded-load-form`: a call into another file loads it at the call, as `type Gate > /dev/null 2>&1 || . "<file>"`, in the calling function or before the statement in an operation body. `Gate` is the main function of a `*.decl.include`, named as the file with its dots and that ending left out: `Tools.BoardStates.decl.include` gives `ToolsBoardStates`. The guard never names another function of the file. `type` is a builtin, so the guard costs no fork, and the file parses once a process. An unguarded source parses the whole file on every call.
 - `guard-ends-with-its-code`: the code a guarded load serves ends at the end of its function, or of its case arm (`;;`).
 - `loud-load-form`: no `2> /dev/null` on a load, and no silent fallback after it: `|| :`, `|| true`, `|| return 0`, `|| exit 0`, `|| continue`. An explicit `|| return 1` is fine.
 - `no-optional-call-form`: never `type F && F`, `if type F`, or `! type F > /dev/null 2>&1 || F` for a function the code depends on. Each turns a broken load into stale data while the checks stay green.

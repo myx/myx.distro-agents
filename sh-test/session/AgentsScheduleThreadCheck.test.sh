@@ -52,7 +52,7 @@ rigThreadEnd(){
 	endLine="$( cat "$rigWs/.local/agents/schedule-thread/thread.lock" 2> /dev/null )" || return 0
 	endPid="${endLine%% *}"
 	case "$endPid" in ''|*[!0-9]*) return 0 ;; esac
-	rigProcSignalWithChildren KILL "$endPid" 2> /dev/null || :
+	rigProcNote "$endPid" 2> /dev/null ; rigProcSignalWithChildren KILL "$endPid" 2> /dev/null || :
 	return 0
 }
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rigThreadEnd ; rigControlThreadsEnd "$rigTmp" ; rigProcSignalWithChildren KILL $rigStarted ; [ -n "${RIG_KEEP_TREE:-}" ] || rigRemoveTree' EXIT

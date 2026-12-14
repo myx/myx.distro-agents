@@ -124,7 +124,7 @@ rigAssert "no control thread was started"                     "$( rigControl rig
 rigAssert "nothing was posted, and no housekeeping line printed or logged" "$( rigPosts ):$( cat "$rigTmp/scan" "$rigTmp/scan.err" "$rigTmp/tooling.log" | grep -c '^housekeeping: ' || : )" "0:0"
 
 echo "-- 2. it still reports what it reads --"
-rigAssert "the running item is a running/ row"                "$( grep -c -x -F '## running/dispatch-rig-ldead.md' "$rigTmp/scan" )" 1
+rigAssert "the running dispatch item is no row: the round scan skips dispatch records" "$( grep -c -x -F '## running/dispatch-rig-ldead.md' "$rigTmp/scan" )" 0
 rigAssert "the review item is a review/ row"                  "$( grep -c -x -F '## review/task-rig-rv-ended.md' "$rigTmp/scan" )" 1
 
 echo "-- 3. the advance routine's lock does the housekeeping --"

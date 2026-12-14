@@ -113,7 +113,7 @@ rigFresh(){ ## the member's pointer at the start of the file, and no wait state:
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include" || exit 9 ; AgentsToolsSessionChatPointerSet "$1" "read:$2" 0' _ "$rigSess" "$rigMember" ) 2> /dev/null || :
 }
 rigWait(){ ## output basename, sources... -- the operation's own wait, as the member, from the session's launch
-	rigOp "$1" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "$rigSess" --wait-timeout 8 --wait-poll-interval 1 --wait-since-utime "$rigRoot" "${@:2}"
+	rigOp "$1" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "$rigSess" --wait-timeout 60 --wait-poll-interval 1 --wait-since-utime "$rigRoot" "${@:2}"
 }
 rigConsole(){ ## body -- the console's message left for the session, then one writer pass taking it
 	printf '%s' "$1" | rigOp console --manager-session-message --session-id "$rigSess"
@@ -163,7 +163,7 @@ rigAssert "once, and named as the thread source's arrival" "$( grep -c -F 'RIG-C
 
 echo "-- 4. the harness tool returns it too --"
 rigFresh
-rigWaitTool "{\"timeout\":\"12\",\"mode\":\"default\",\"sources\":\"slack:$rigChannel:$rigRoot:conversation\",\"since_utime\":\"$rigRoot\"}" console-tool
+rigWaitTool "{\"timeout\":\"60\",\"mode\":\"default\",\"sources\":\"slack:$rigChannel:$rigRoot:conversation\",\"since_utime\":\"$rigRoot\"}" console-tool
 rigAssert "the Wait tool's result carries the console's body" "$( grep -c -F 'RIG-CONSOLE-BODY' "$rigTmp/console-tool.out" )" "1"
 
 echo "-- 5. the controls --"

@@ -109,8 +109,10 @@ rigDispatch(){ ## -- the number of thread asks the arm made, from RIG_ASKS
 		RIG_ASKS="$rigTmp/asks" RIG_REAL_DISPATCHER="$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" \
 		bash -c '
 			## The include defines the ask; the stand-in goes in after it is sourced, as the arm sources it lazily.
+			## The gate of the schedule thread file: defined, so the operation’s guarded load leaves the stand-in as it is.
+			AgentsToolsScheduleThread(){ : ; }
 			AgentsToolsScheduleThreadAsk(){ printf "ask\n" >> "$RIG_ASKS" ; return 0 ; }
-			export -f AgentsToolsScheduleThreadAsk
+			export -f AgentsToolsScheduleThread AgentsToolsScheduleThreadAsk
 			bash "$RIG_REAL_DISPATCHER" "$@" > /dev/null 2>&1
 		' rig "$@"
 	printf '%s' "$( grep -c '^ask$' "$rigTmp/asks" 2> /dev/null | head -1 )"

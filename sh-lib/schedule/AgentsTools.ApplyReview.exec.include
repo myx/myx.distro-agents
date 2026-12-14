@@ -3,40 +3,44 @@
 
 ##
 ## AgentsTools.ApplyReview.exec.include -- the operation `--apply-tool review`, sourced inside AgentsToolsApplyTool with its applyScratch, so its `local` and its `return` are that function's.
-## It writes the lane's diff, has a plain agent read it by step review-code of the team's review routine, and keeps the reply in review.txt under the diff's checksum (AgentsTools.ApplyReadGate.exec.include reads it back).
-## The agent runs on the preset the tooling chooses, as any plain agent of this workspace. MDAT_APPLY_REVIEW_STUB is the checks' alone: a script standing for the reader.
+## It writes the lane's diff, runs the team's review routine on it as a session of magic-architect, and keeps the handback up to its last verdict line in review.txt under the diff's checksum (AgentsTools.ApplyReadGate.exec.include reads it back).
+## The session runs on the model the tooling chooses. MDAT_APPLY_REVIEW_STUB is the checks' alone: a script that is given the task file, stands for that session and prints the reply.
 ##
-local reviewDiff reviewReply=""
+local reviewDiff reviewReply="" reviewVerdict="" reviewSeen="" reviewKept="" reviewLine reviewSession=""
 case "$applyScratch" in /?*) ;; *) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: --scratch takes an absolute path, the reader opens the files by it" >&2 ; return 1 ;; esac
 type AgentsToolsApplyDiff > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ApplyDiff.decl.include"
 reviewDiff="$( AgentsToolsApplyDiff "$applyScratch" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: the diff of $applyScratch could not be made" >&2 ; return 1 ; }
 [ -n "$reviewDiff" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: nothing to review, the files of $applyScratch/changed-files.txt hold no change" >&2 ; return 1 ; }
 printf '%s\n' "$reviewDiff" > "$applyScratch/review.diff" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.diff" >&2 ; return 1 ; }
 printf '%s\n' \
-	"You review code by reading, as the team's review routine prescribes." \
-	"Read whole, in this order, and obey every line:" \
-	"$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.handback-review.routine.md" \
-	"That file's step 5, review-code, is your procedure. Its references, read whole too:" \
-	"$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-tester/reference/code-review.md" \
-	"$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/code-craft.md" \
-	"$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/shell.md" \
-	"The change under review is this diff, and it is the whole change: use no git and compare against nothing else. A line it adds starts with + (a +++ line names a file):" \
-	"$applyScratch/review.diff" \
-	"Run every check of code-review.md on it, one finding each. For each added line that fails a check, print one line: file:line, the check or rule it fails quoted short, and the fix. The line is the new file's, counted from its @@ header." \
-	"Change no file. Report only what you can point at on an added line." \
-	"End with two lines: FINDINGS: <count> and VERDICT: PASS or VERDICT: RETURN." \
-	> "$applyScratch/review.dispatch.md" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.dispatch.md" >&2 ; return 1 ; }
+	"review-scope: diff $applyScratch/review.diff" \
+	"The paths of the changed files, one a line, relative to the lane's source folder: $applyScratch/changed-files.txt" \
+	"The lane's source folder, where each changed file stands whole: $applyScratch/source" \
+	> "$applyScratch/review.task" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.task" >&2 ; return 1 ; }
 ## The reply goes to a file and the spawn's status is read: a capture would wait on every child the spawn leaves behind.
 if [ -n "${MDAT_APPLY_REVIEW_STUB:-}" ] ; then
-	"$BASH" "$MDAT_APPLY_REVIEW_STUB" "$applyScratch/review.dispatch.md" > "$applyScratch/review.reply" && reviewReply="$( < "$applyScratch/review.reply" )"
+	"$BASH" "$MDAT_APPLY_REVIEW_STUB" "$applyScratch/review.task" > "$applyScratch/review.reply" && reviewReply="$( < "$applyScratch/review.reply" )"
 else
-	{ type DistroAgentsDispatcher > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" ; DistroAgentsDispatcher --spawn-plain-agent --tools workspace --from-file "$applyScratch/review.dispatch.md" > "$applyScratch/review.reply" ; } && reviewReply="$( < "$applyScratch/review.reply" )"
+	type AgentsToolsSessionChatLastBodyOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
+	## A subshell: the proxy exports the member of the run and sets traps, which stay out of this tool.
+	if ( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include" --intern-op-agent-spawn-proxy magic-architect --routine magic-team.handback-review.routine.md --session-thread:event-track --wait --context "--apply-tool review" ) < "$applyScratch/review.task" > "$applyScratch/review.receipt" ; then
+		while IFS= read -r reviewLine ; do
+			case "$reviewLine" in SESSION_ID=*) reviewSession="${reviewLine#SESSION_ID=}" ;; esac
+		done < "$applyScratch/review.receipt"
+		reviewReply="$( AgentsToolsSessionChatLastBodyOf "$reviewSession" magic-architect )" || reviewReply=""
+	fi
 fi
 [ -n "$reviewReply" ] || reviewReply="REVIEWER UNREACHABLE: its answer was empty or it failed"
+## The gate reads the verdict on the last line of review.txt, so a closing line of the handback after the last verdict line is left off.
+while IFS= read -r reviewLine ; do
+	reviewSeen="$reviewSeen$reviewLine"$'\n'
+	case "$reviewLine" in "VERDICT: PASS"|"VERDICT: RETURN") reviewVerdict="$reviewLine" ; reviewKept="$reviewSeen" ;; esac
+done <<< "$reviewReply"
+[ -z "$reviewVerdict" ] || reviewReply="${reviewKept%$'\n'}"
 printf '%s\n%s\n' "$( cksum <<< "$reviewDiff" )" "$reviewReply" > "$applyScratch/review.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool review: could not write $applyScratch/review.txt" >&2 ; return 1 ; }
 printf '%s\n' "$reviewReply"
-case "${reviewReply##*$'\n'}" in
+case "$reviewVerdict" in
 	"VERDICT: PASS") return 0 ;;
-	REVIEWER\ UNREACHABLE:*) return 1 ;;
-	*) return 4 ;;
+	"") case "$reviewReply" in REVIEWER\ UNREACHABLE:*) return 1 ;; esac ;;
 esac
+return 4

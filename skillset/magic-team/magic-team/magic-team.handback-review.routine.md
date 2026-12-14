@@ -109,7 +109,7 @@ Named procedure blocks. Steps above call them by name. Not separate routines —
 
 1. Read every line in the scope against the references of **review-code**. The scope has no handback, epic row or builder's gate, so those parts of the step do not apply.
 2. Write one finding for each line that fails a check: the file, the line, the check it failed.
-3. Hand back the findings. The last line of the handback is `VERDICT: PASS` where no line failed a check, and `VERDICT: RETURN` otherwise.
+3. Hand back the findings. They end with one line of its own: `VERDICT: PASS` where no line failed a check, and `VERDICT: RETURN` otherwise.
 4. Run no board operation, and change no file.
 
 # Routine's local rules

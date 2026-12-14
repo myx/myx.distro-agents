@@ -49,6 +49,8 @@ rigRound(){ ## the admin ids the contacts hold, space separated
 	rm -f "$rigTmp/out"/*
 	env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_ADMINS="$1" RIG_OUT="$rigTmp/out" RIG_NOW="$rigNow" bash -c '
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include" || exit 3
+		## The gate of each file a stand-in below replaces: defined, so the probe’s guarded load leaves the stand-ins as they are.
+		AgentsToolsSlackIdentities(){ : ; } ; AgentsToolsContactsQuery(){ : ; } ; AgentsToolsCommsResolveTarget(){ : ; } ; AgentsToolsCoordinatorCommsSlack(){ : ; }
 		AgentsToolsSlackIdentitiesSlackIdentityId(){ case "$1" in human-owner) printf "URIGOWNER\n" ;; magic-coordinator) printf "URIGCOORD\n" ;; esac ; }
 		AgentsToolsContactsQueryAdminIds(){ local rigId ; for rigId in $RIG_ADMINS ; do printf "%s\n" "$rigId" ; done ; }
 		DistroAgentsToolsResolveTarget(){ printf "CHANNEL=CTEAMRIG\nTHREAD_TS=\n" ; }

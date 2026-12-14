@@ -79,7 +79,8 @@ AgentsToolsTeamDataGateActive(){
 		agentsRigHostKept=yes agentsRigHostKeptFor="${MMDAPP:-}"
 		if [ "${agentsWorkspaceModeKept%% *}" = "team-rig" ] ; then
 			activeRig="$( set -- --agents-config-option magic-team --select MDAT_RIG_HOST ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
-			[ -n "$activeRig" ] && [ "$activeRig" = "$( hostname 2> /dev/null )" ] || agentsRigHostKept=no
+			## HOSTNAME is the shell's own reading of the host name, so a pass starts no process for it.
+			[ -n "$activeRig" ] && [ "$activeRig" = "${HOSTNAME:-}" ] || agentsRigHostKept=no
 		fi
 	fi
 	[ "$agentsRigHostKept" = yes ]

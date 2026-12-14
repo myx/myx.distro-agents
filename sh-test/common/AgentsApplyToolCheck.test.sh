@@ -39,9 +39,9 @@ rigActor="magic-developer"
 rigSession="rig-apply"
 rigOpSession=""
 rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-## The diff's reader, stubbed: it replies the file beside it (none = unreachable); every apply is passed unless rigAutoReview is no.
+## The review routine's session, stubbed: it keeps the task file it is given beside itself and replies the file beside it (none = unreachable); every apply is passed unless rigAutoReview is no.
 rigStub="$rigTmp/reviewer.sh"
-printf 'cat "$0.reply" || exit 3\n' > "$rigStub" && printf 'VERDICT: PASS\n' > "$rigStub.reply" || exit 1
+printf 'cp "$1" "$0.task" && cat "$0.reply" || exit 3\n' > "$rigStub" && printf 'VERDICT: PASS\n' > "$rigStub.reply" || exit 1
 rigAutoReview=yes
 
 ## One run in its own bash, output and rc in files. A plan or apply first holds the rig session's grant of every listed live path.
@@ -246,8 +246,8 @@ rigAssert "no review: refused with one plain line, and nothing put in place" \
 rigFresh ; rigOp "$rigTmp/pass.review" review --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a PASS review is kept: the diff's checksum on its first line, the verdict on its last" \
 	"$( cat "$rigTmp/pass.review.rc" ):$( [ "$( cksum < "$rigScratch/review.diff" )" = "$( LC_ALL=C sed -n 1p "$rigScratch/review.txt" )" ] && printf same || printf differ ):$( sed -n '$p' "$rigScratch/review.txt" )" "0:same:VERDICT: PASS"
-rigAssert "the reader is given the review routine, its three references and the diff, one a line, and told to use no git" \
-	"$( grep -c -x -F -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.handback-review.routine.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-tester/reference/code-review.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/code-craft.md" -e "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-developer/reference/shell.md" -e "$rigScratch/review.diff" "$rigScratch/review.dispatch.md" ):$( grep -c 'use no git' "$rigScratch/review.dispatch.md" )" 5:1
+rigAssert "the routine session is given a task: the review scope line naming the diff, the changed files and the source folder of the lane" \
+	"$( grep -c -x -F "review-scope: diff $rigScratch/review.diff" "$rigStub.task" ):$( grep -c -F "$rigScratch/changed-files.txt" "$rigStub.task" ):$( grep -c -F "$rigScratch/source" "$rigStub.task" )" 1:1:1
 rigOp "$rigTmp/pass.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "the control: the same lane, reviewed and unedited, applies" "$( cat "$rigTmp/pass.out.rc" ):$( grep -c 'two MINE' "$rigLiveD/a.sh" )" 0:1
 rigFresh ; rigOp "$rigTmp/stale.review" review --repository "$rigRepo" --scratch "$rigScratch" ; printf 'more\n' >> "$rigMineD/b.txt"
@@ -265,10 +265,23 @@ rigAssert "a RETURN review: the review ends 4, the apply is refused with one pla
 printf 'VERDICT: FAIL\n' > "$rigStub.reply"
 rigFresh ; rigOp "$rigTmp/failword.review" review --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a FAIL review ends 4 as well" "$( cat "$rigTmp/failword.review.rc" )" 4
-printf 'VERDICT: PASS\na note after it\n' > "$rigStub.reply"
+printf 'myx/p/d/a.sh: no line fails a check\nFINDINGS: 0\nVERDICT: PASS\nHanded back; waiting for further instructions.\n' > "$rigStub.reply"
 rigFresh ; rigOp "$rigTmp/late.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigOp "$rigTmp/late.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "a PASS that is not the last line is no pass: refused, and nothing put in place" \
-	"$( cat "$rigTmp/late.out.rc" ):$( grep -c -x '⛔ APPLY REFUSED: the review did not pass: a note after it' "$rigTmp/late.out" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "4:1:0"
+rigAssert "a PASS followed by the closing line of a handback: the review ends 0, is kept under the diff's checksum with the verdict last, and the apply goes through" \
+	"$( cat "$rigTmp/late.review.rc" ):$( [ "$( cksum < "$rigScratch/review.diff" )" = "$( LC_ALL=C sed -n 1p "$rigScratch/review.txt" )" ] && printf same || printf differ ):$( sed -n '$p' "$rigScratch/review.txt" ):$( cat "$rigTmp/late.out.rc" ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" "0:same:VERDICT: PASS:0:1"
+printf 'a.sh:2: a bare name\nFINDINGS: 1\nVERDICT: RETURN\nHanded back; waiting for further instructions.\n' > "$rigStub.reply"
+rigFresh ; rigOp "$rigTmp/lateret.review" review --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a RETURN followed by the closing line of a handback ends 4" "$( cat "$rigTmp/lateret.review.rc" )" 4
+printf 'VERDICT: PASS\nFINDINGS: 1\nVERDICT: RETURN\nHanded back; waiting for further instructions.\n' > "$rigStub.reply"
+rigFresh ; rigOp "$rigTmp/lastv.review" review --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "the last verdict line decides: a PASS before a RETURN ends 4" "$( cat "$rigTmp/lastv.review.rc" )" 4
+printf 'Looks fine to me.\n' > "$rigStub.reply"
+rigFresh ; rigOp "$rigTmp/nov.review" review --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "a reply with no verdict line ends 4" "$( cat "$rigTmp/nov.review.rc" )" 4
+: > "$rigStub.reply"
+rigFresh ; rigOp "$rigTmp/blank.review" review --repository "$rigRepo" --scratch "$rigScratch"
+rigAssert "an empty reply: the review ends 1, and REVIEWER UNREACHABLE is what it keeps" \
+	"$( cat "$rigTmp/blank.review.rc" ):$( grep -c '^REVIEWER UNREACHABLE: ' "$rigTmp/blank.review" ):$( sed -n '$p' "$rigScratch/review.txt" )" "1:1:REVIEWER UNREACHABLE: its answer was empty or it failed"
 rm -f "$rigStub.reply"
 rigFresh ; rigOp "$rigTmp/gone.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigOp "$rigTmp/gone.apply" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a reader that cannot be reached: the review ends 1, the apply is refused with the reason, and nothing is put in place" \
