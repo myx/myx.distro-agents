@@ -69,10 +69,12 @@
 			if [ "$identity" = "bot" ] ; then
 				## Reports the credential the member would actually send under.
 				local scopeTokenLine="" scopeTokenSource=""
+				type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				scopeTokenLine="$( AgentsToolsResolveSlackBotToken "$callingMember" )" || :
 				read -r scopeTokenSource token <<< "$scopeTokenLine"
 			else
 				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.decl.include"
+				type AgentsToolsCommsSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 				token="$( AgentsToolsCommsSide "$callingMember" && AgentsToolsConfigOption "$callingMember" --select SLACK_USER_TOKEN 2>/dev/null )" || :
 			fi
 			if [ -z "$token" ] ; then
@@ -108,6 +110,7 @@
 			identGrants+=( "$grantedList" )
 		done
 		local actingIdentity=""
+		type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 		actingIdentity="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$callingMember" --print-acting-identity --context "$MDSC_CMD: slack-check-scopes" 2>/dev/null )" || :
 		case "$actingIdentity" in
 			bot|user) ;;

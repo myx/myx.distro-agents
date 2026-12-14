@@ -99,6 +99,7 @@ AgentsToolsManagerRoutineRows(){ ## the operation as it was called
 			done <<< "$rowsFacts"
 			## Asked in the spawner's own order, each of its own function: the contract the file
 			## must satisfy, the one file its name selects, the roster its executors name.
+			type AgentsToolsSpawnRoutineContractCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 			if ! rowsContract="$( AgentsToolsSpawnRoutineContractCheck "$rowsFile" 2>&1 )" ; then
 				## What the routine contract check said, in its own words, its name for the file taken off.
 				rowsStart="broken"
@@ -181,6 +182,7 @@ AgentsToolsManagerRoutineRows(){ ## the operation as it was called
 			## Would start now: what the spawner would not start, then the evaluator against a fresh spawn (no item attached, a spawned start), then the window of the autorun.
 			rowsWould="yes"
 			case "$rowsStart" in broken|not-startable) rowsWould="no:$rowsReason" ;; esac
+			type AgentsToolsRoutineRequirementsRequirement > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.decl.include"
 			[ "$rowsWould" != "yes" ] || rowsVerdict="$( AgentsToolsRoutineRequirementsRequirement tracking-item spawn "$rowsFile" "item=none context=spawned" )" || rowsWould="no:${rowsVerdict#*$'\t'}"
 			[ "$rowsWould" != "yes" ] || rowsVerdict="$( AgentsToolsRoutineRequirementsRequirement start-context spawn "$rowsFile" "context=spawned" )" || rowsWould="no:${rowsVerdict#*$'\t'}"
 			[ "$rowsWould" != "yes" ] || rowsVerdict="$( AgentsToolsRoutineRequirementsRequirement review-by spawn "$rowsFile" )" || rowsWould="no:${rowsVerdict#*$'\t'}"

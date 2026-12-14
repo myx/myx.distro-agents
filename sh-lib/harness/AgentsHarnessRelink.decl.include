@@ -159,6 +159,7 @@ AgentsHarnessSessionSwitch(){ ## the session to move to
 	harnessParkRead=""
 	harnessSnapshots="" harnessCheckpointArmedTaken="" harnessSeenReturns=0 harnessOpenLast=""
 	harnessContextLeg=0 harnessContextFrom=0 harnessContextLastAssistant=0 harnessContextResumed="$switchCount"
+	type AgentsHarnessCheckpoint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckpoint.decl.include"
 	AgentsHarnessCheckpoint
 	## The file it continues is the session's own, taken over whole as a resume takes its file: the init above resolves
 	## from the run's own sandbox, which belongs to the session this run started in.

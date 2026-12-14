@@ -3,6 +3,7 @@
 
 ## The CheckList append, sourced by AgentsHarnessCheckList: the items of append go, pending, to the list of the member named in the session named, a session the caller is the parent of, or to the caller's own list. Nothing on a list is changed.
 local appendMember="${harnessArgV_member:-}" appendSession="${harnessArgV_session:-}" appendCount appendIndex=0 appendItems="" appendRecord appendList appendFolder appendOwn="" appendAdded appendDueText appendDueAt
+type AgentsHarnessArgFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 if AgentsHarnessArgFind todos.__count ; then
 	printf 'ERROR: append adds to a list and takes no todos, which replace your own: give one or the other. Nothing was written.\n' ; return 0
 fi
@@ -53,6 +54,7 @@ else
 	AgentsSessionChecklistFileInto appendList "$appendSession" "$appendMember" || { printf 'ERROR: the checklist of %s in session %s has no place to be kept. Nothing was written.\n' "$( AgentsHarnessTruncateArg "$appendMember" )" "$appendSession" ; return 0 ; }
 	appendFolder="${appendList%/*}"
 fi
+type AgentsHarnessCheckListAppendLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.decl.include"
 if ! appendAdded="$( printf '%s' "$appendItems" | AgentsHarnessCheckListAppendLines "$appendFolder" "$appendMember" "${appendOwn:-}" )" ; then
 	printf 'ERROR: the checklist of %s could not be written to. Nothing was written.\n' "$appendMember" ; return 0
 fi

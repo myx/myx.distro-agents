@@ -270,6 +270,7 @@ AgentsHarnessRegistryRunLog(){ ## handle
 	local registryRun registrySpawn logPath
 	[ -f "$registryInclude" ] || { printf 'error the spawned-sessions registry reader is missing at %s, so this handle cannot be resolved through it\n' "$registryInclude" ; return 0 ; }
 	type AgentsToolsRegistrySpawnedSessions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.decl.include"
+	type AgentsToolsRegistries > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.decl.include"
 	registryRun="$( { type AgentsToolsRegistries > /dev/null 2>&1 || . "$registryInclude"
 		## The registry as it stands: rebuilt only where a record landed since, never from every record.
 		type AgentsToolsStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.decl.include" || { printf 'error the spawned-sessions registry reader could not be loaded, so this handle was not looked up in it\n' ; exit 0 ; }

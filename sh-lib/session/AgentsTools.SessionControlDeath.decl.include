@@ -82,6 +82,7 @@ AgentsToolsSessionControlDeathClose(){ ## record file
 		|| return 1
 type AgentsToolsSpawnProxyClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 	AgentsToolsSpawnProxyCloseSandbox "$closeRecord" "$agentsSessionControlDeathOutcome" unknown
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 	[ "$( AgentsToolsFrontmatterKey "$closeRecord" status )" = "spawn-$agentsSessionControlDeathOutcome" ] || return 1
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	closeOutput="$( AgentsToolsFrontmatterKey "$closeRecord" output-file )"
@@ -437,6 +438,7 @@ AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the
 			else
 				[ "$( AgentsToolsFrontmatterKey "$actRecord" status )" != "spawn-started" ] || AgentsToolsSessionControlDeathClose "$actRecord" \
 					|| actWhy="its record could not be closed as $agentsSessionControlDeathOutcome"
+				type AgentsToolsBoardStatesItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 				AgentsToolsBoardStatesItemHeadersInto "$actItem.md" actState || :
 				## An item is put into review from whatever state the close above left it in.
 				if [ -z "$actWhy" ] && [ -n "$actItem" ] && [ -n "$actState" ] && [ "$actState" != "review" ] ; then
@@ -474,6 +476,7 @@ AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the
 		close)
 			[ "$( AgentsToolsFrontmatterKey "$actRecord" status )" != "spawn-started" ] || AgentsToolsSessionControlDeathClose "$actRecord" \
 				|| actWhy="its record could not be closed as $agentsSessionControlDeathOutcome"
+			type AgentsToolsBoardStatesItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 			[ -z "$actItem" ] || AgentsToolsBoardStatesItemHeadersInto "$actItem.md" actState || :
 			case "$actWhy:$actItem:$actState" in
 				:?*:review|:?*:running)

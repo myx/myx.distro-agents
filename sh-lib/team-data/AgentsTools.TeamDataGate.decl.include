@@ -71,6 +71,20 @@ AgentsToolsTeamDataGateOpen(){
 	[ "$openMode" = "team-rig" ]
 }
 
+## Whether this workspace runs its process flow on this host: rc 0 where it is no team rig or its MDAT_RIG_HOST names this host, rc 1 where it is a passive team rig. Says nothing; a pass of a standing thread clears agentsRigHostKept to read it anew.
+AgentsToolsTeamDataGateActive(){
+	if [ -z "${agentsRigHostKept:-}" ] || [ "${agentsRigHostKeptFor:-}" != "${MMDAPP:-}" ] ; then
+		local activeRig=""
+		AgentsToolsTeamDataGateMode > /dev/null
+		agentsRigHostKept=yes agentsRigHostKeptFor="${MMDAPP:-}"
+		if [ "${agentsWorkspaceModeKept%% *}" = "team-rig" ] ; then
+			activeRig="$( set -- --agents-config-option magic-team --select MDAT_RIG_HOST ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
+			[ -n "$activeRig" ] && [ "$activeRig" = "$( hostname 2> /dev/null )" ] || agentsRigHostKept=no
+		fi
+	fi
+	[ "$agentsRigHostKept" = yes ]
+}
+
 ## The refusal of a write: rc 0 where the workspace keeps team data; else says that it keeps none, and why, and returns 1.
 AgentsToolsTeamDataGateRefuse(){ ## what is refused (an operation's name)
 	local refuseMode="" refuseSource=""

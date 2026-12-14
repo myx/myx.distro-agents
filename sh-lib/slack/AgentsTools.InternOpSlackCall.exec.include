@@ -7,6 +7,7 @@
 		shift || :
 		if [ -z "$callerMember" ] ; then
 			echo "$MDSC_CMD: slack-call: ⛔ ERROR: syntax is <team-member> --api <method> [--identity bot|user] [--form <name>=<value>]... [--json-body <json>] [--upload-file <name>=<path>] [--resolve-dm <user-id>]" >&2
+			type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 			AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 			set +e ; return 1
 		fi
@@ -21,6 +22,7 @@
 				--api)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: slack-call: ⛔ ERROR: --api: value required" >&2
+						type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 						set +e ; return 1
 					fi
@@ -29,6 +31,7 @@
 				--fetch-url)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: slack-call: ⛔ ERROR: --fetch-url: value required (a full https URL)" >&2
+						type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 						set +e ; return 1
 					fi
@@ -37,6 +40,7 @@
 				--fetch-to)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: slack-call: ⛔ ERROR: --fetch-to: value required (a destination file path)" >&2
+						type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 						set +e ; return 1
 					fi
@@ -47,6 +51,7 @@
 						bot|user) identityOverride="$2" ;;
 						*)
 							echo "$MDSC_CMD: slack-call: ⛔ ERROR: --identity must be 'bot' or 'user', got: ${2:-}" >&2
+							type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 							AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 							set +e ; return 1
 						;;
@@ -59,6 +64,7 @@
 				--form)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: slack-call: ⛔ ERROR: --form: value required (<name>=<value>)" >&2
+						type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 						set +e ; return 1
 					fi
@@ -67,6 +73,7 @@
 				--json-body)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: slack-call: ⛔ ERROR: --json-body: value required" >&2
+						type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 						set +e ; return 1
 					fi
@@ -76,6 +83,7 @@
 				--upload-file)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: slack-call: ⛔ ERROR: --upload-file: value required (<name>=<path>)" >&2
+						type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 						set +e ; return 1
 					fi
@@ -83,18 +91,21 @@
 						*=*) ;;
 						*)
 							echo "$MDSC_CMD: slack-call: ⛔ ERROR: --upload-file: value must be <name>=<path>, got '$2'" >&2
+							type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 							AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 							set +e ; return 1
 						;;
 					esac
 					if [ ! -f "${2#*=}" ] ; then
 						echo "$MDSC_CMD: slack-call: ⛔ ERROR: --upload-file: no such file: ${2#*=}" >&2
+						type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
 						set +e ; return 1
 					fi
 					uploadFile="$2" ; shift 2
 				;;
 				--resolve-dm)
+					type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: slack-call: ⛔ ERROR: --resolve-dm: value required (<user-id>)" >&2
 						AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
@@ -276,6 +287,7 @@
 		fi
 		## identity selection, one rule for every Slack op; the member's own token is read by the side of the call
 		local memberUserToken="" sendIdentity="bot"
+		type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 		if AgentsToolsCommsClientSide "$callerMember" ; then
 			memberUserToken="${CLIENT_SLACK_USER_TOKEN:-}"
 		else
@@ -548,6 +560,7 @@
 			AgentsToolsInternOpSlackCallEmitFields "$sendIdentity" none
 			return 0
 		fi
+		type AgentsToolsInternOpSlackCallEmitFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 		AgentsToolsInternOpSlackCallEmitFields "$sendIdentity" on-stdout
 		## A write's own user is the bot, never a person to mark, so the marks run on reads alone.
 		case "$apiMethod" in chat.postMessage|chat.update) printf '%s\n' "$response" ; return 0 ;; esac

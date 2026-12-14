@@ -23,7 +23,7 @@ case "$1" in
 
 	## What the owner's own check of the setup says, domain by domain, as rows.
 	--manager-check-*)
-		type AgentsToolsManagerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCheck.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerCheck.decl.include"
 		return $?
 	;;
 
@@ -45,7 +45,7 @@ case "$1" in
 	## The consoles that can be started from this workspace: its bash shell, the agent CLIs by
 	## name, the other Distro consoles.
 	--manager-console-*)
-		type AgentsToolsManagerConsole > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsole.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsole.decl.include"
 		return $?
 	;;
 
@@ -60,14 +60,14 @@ case "$1" in
 	## The optional features of mdci-packages-myx (setup.feature-*): which are installed, and a part of one installed, updated or removed; the local AI feature's
 	## free prompt, speech test and `local` preset.
 	--manager-feature-*)
-		type AgentsToolsManagerFeature > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
 		return $?
 	;;
 
 	## The harness's own settings: how a round is retried, and whether a server is told it may take
 	## parallel tool calls. The Configure Harness forms read and apply these.
 	--manager-harness-*)
-		type AgentsToolsManagerHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerHarness.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerHarness.decl.include"
 		return $?
 	;;
 
@@ -85,7 +85,7 @@ case "$1" in
 
 	## The questions that wait on an answer: what may be done with one, and doing it.
 	--manager-pending-reply-*)
-		type AgentsToolsManagerPendingReply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPendingReply.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPendingReply.decl.include"
 		return $?
 	;;
 
@@ -95,7 +95,7 @@ case "$1" in
 	--manager-keys-*)
 		case "$1" in
 			--manager-keys-state|--manager-keys-add|--manager-keys-approve|--manager-keys-revoke|--manager-keys-remove)
-				type AgentsToolsManagerKeysState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerKeysState.decl.include"
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerKeysState.decl.include"
 			;;
 			*)
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerKeys.exec.include"
@@ -114,7 +114,7 @@ case "$1" in
 
 	## What the forms of the console's configuration wizards need, and applying their answers: the CLI service's presets and tiers, git's settings.
 	--manager-wizard-*)
-		type AgentsToolsManagerWizard > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerWizard.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerWizard.decl.include"
 		return $?
 	;;
 
@@ -136,7 +136,7 @@ case "$1" in
 
 	## The presets and the tiers: the list of the presets, a preset made, the tiers of the team and of every member.
 	--manager-preset-*)
-		type AgentsToolsManagerPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPreset.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerPreset.decl.include"
 		return $?
 	;;
 
@@ -186,19 +186,19 @@ case "$1" in
 
 	## What is started by hand from the console: one member, with a prompt.
 	--manager-spawn-*)
-		type AgentsToolsManagerSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSpawn.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSpawn.decl.include"
 		return $?
 	;;
 
 	## The items of the team data, its board, its audit and its vault, to browse them.
 	--manager-team-data-*)
-		type AgentsToolsManagerTeamData > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamData.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamData.decl.include"
 		return $?
 	;;
 
 	## The members of the team, as this workspace knows them.
 	--manager-team-member-*)
-		type AgentsToolsManagerTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerTeamMember.decl.include"
 		return $?
 	;;
 

@@ -70,7 +70,7 @@ AgentsToolsMemberWaitSlackPerson(){ ## member, target, since, the probe's out fi
 			[ -n "$personDm" ] || { personFailed=$(( personFailed + 1 )) ; continue ; }
 			case "$personDm" in
 				D[[:upper:][:digit:]]*)
-					{ mkdir -p "${personDmFile%/*}" && personTmp="$( mktemp "$personDmFile.XXXXXX" )" && { [ ! -f "$personDmFile" ] || awk -v keptIdentity="$personIdentity" -v keptPerson="$personId" '!( $1 == keptIdentity && $2 == keptPerson )' "$personDmFile" ; printf '%s %s %s %s\n' "$personIdentity" "$personId" "$personDm" "$personNow" ; } > "$personTmp" && mv -f "$personTmp" "$personDmFile" ; } 2> /dev/null || rm -f "${personTmp:-}" 2> /dev/null
+					{ mkdir -p "${personDmFile%/*}" && personTmp="$( mktemp "$personDmFile.XXXXXX" )" && { [ ! -f "$personDmFile" ] || KEPT_PERSON="$personId" awk -v keptIdentity="$personIdentity" '!( $1 == keptIdentity && $2 == ENVIRON["KEPT_PERSON"] )' "$personDmFile" ; printf '%s %s %s %s\n' "$personIdentity" "$personId" "$personDm" "$personNow" ; } > "$personTmp" && mv -f "$personTmp" "$personDmFile" ; } 2> /dev/null || rm -f "${personTmp:-}" 2> /dev/null
 				;;
 			esac
 		fi
@@ -81,9 +81,9 @@ AgentsToolsMemberWaitSlackPerson(){ ## member, target, since, the probe's out fi
 		AgentsToolsMemberCommsSlack --intern-op-comms-slack-read "$personMember" "$personDm" --oldest "$personSince" $personBotFlag > "$personOut.part" 2> "$personOut.err" || { personFailed=$(( personFailed + 1 )) ; awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$personOut.err" >&2 ; continue ; }
 		type AgentsToolsMemberWaitCore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 		AgentsToolsMemberWaitCoreOwnFile "$personOut.part" || return 2
-		LC_ALL=C awk -v askedPerson="$personId" -v dmIdentity="$personIdentity" '
+		ASKED_PERSON="$personId" LC_ALL=C awk -v dmIdentity="$personIdentity" '
 			NR == 1 && /^## target=/ { next ; }
-			/^[0-9]+\.[0-9]+ \| / { split($0, lineFields, " \\| ") ; keepLine = ( dmIdentity != "bot" || lineFields[2] == askedPerson ) ; }
+			/^[0-9]+\.[0-9]+ \| / { split($0, lineFields, " \\| ") ; keepLine = ( dmIdentity != "bot" || lineFields[2] == ENVIRON["ASKED_PERSON"] ) ; }
 			keepLine { print ; }' "$personOut.part" > "$personOut.part.kept" 2>> "$personOut.err" || return 2
 		AgentsToolsMemberWaitCoreTrackingDropFile "$personMember" "$personOut.part.kept"
 		personRendered="$personRendered# in $personDm"$'\n'
@@ -395,6 +395,7 @@ AgentsToolsMemberWaitSlackReadRendered(){ ## member, read target, thread|convers
 		[ ! -s "$readOut.err" ] || awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$readOut.err" >&2
 		return 2
 	fi
+	type AgentsToolsMemberWaitCoreOwnFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.decl.include"
 	AgentsToolsMemberWaitCoreOwnFile "$readOut.read" || return 2
 	if [ "$readKind" = "thread" ] ; then
 		## The one rendering: the function the read operation and the comms cache render through.

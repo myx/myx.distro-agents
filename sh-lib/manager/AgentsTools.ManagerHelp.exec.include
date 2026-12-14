@@ -9,7 +9,7 @@
 ## IT WRITES NO HELP. It prints on stdout what the tool prints elsewhere on stderr, and only
 ## that: what a user calls, the syntax lines of the help but those of the families it leaves
 ## out, named in one line below; then every operation of the manual, by the two awk files
-## --member-help prints a member's operations by (AgentsTools.MemberHelp.decl.include), with every
+## --member-help prints a member's operations by (AgentsTools.OpMemberHelp.exec.include), with every
 ## operation on their list; then the chapters of the help file but its options, a row a line.
 ## With a tooling command, as --manager-command-list lists it, it prints that command's help
 ## from where the command's own `--help` prints it, and RUNS NOTHING: the syntax lines of its

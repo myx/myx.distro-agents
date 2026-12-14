@@ -53,6 +53,7 @@
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-$waitMode needs --wait-session-id, because the state it keeps or ends is the state of one session. Nothing was waited on." >&2
 				set +e ; return 1
 			fi
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 			AgentsToolsBareName "$waitSessionId" "<session-id>" wait-for-input || {
 				echo "WAIT-RESULT: ERROR"
 				set +e ; return 1
@@ -411,6 +412,7 @@
 					fi
 				;;
 				chat:*)
+					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 					AgentsToolsBareName "$checkTarget" "<session-id>" wait-for-input || {
 						echo "WAIT-RESULT: ERROR"
 						set +e ; return 1
@@ -418,6 +420,7 @@
 				;;
 				## A detached process is one this session started with Bash detach true, and its output is read from the session's processes folder.
 				process:*)
+					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 					AgentsToolsBareName "$checkTarget" "<process-handle>" wait-for-input || {
 						echo "WAIT-RESULT: ERROR"
 						set +e ; return 1
@@ -429,6 +432,7 @@
 					local checkAskLine checkAskSession="" checkAskRecord=""
 					## A record closed since it was asked is retired to pending/closed/ and is resolved there too, as AgentsToolsMemberWaitAsk does.
 					AgentsToolsMemberWaitCore checkAskRecord "$checkTarget"
+					type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 					if ! AgentsToolsBareName "$checkTarget" "<pending-id>" wait-for-input || [ ! -f "$checkAskRecord" ] ; then
 						echo "WAIT-RESULT: ERROR"
 						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no pending reply in this workspace, so there is no question to wait on. Nothing was waited on." >&2

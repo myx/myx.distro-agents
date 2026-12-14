@@ -51,6 +51,7 @@ AgentsHarnessContextInit(){
 	case "${MDAT_HARNESS_RESUME_CONTEXT:-}" in "${MDAT_SPAWN_SANDBOX_ROOT%/}"/context*.jsonl) harnessContextFile="$MDAT_HARNESS_RESUME_CONTEXT" ;; esac
 	## The transcript is rendered from the log from here on, not written by the per-call hooks.
 	agentsTranscriptFromLog=1
+	type AgentsToolsSessionTranscriptSessionDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	if AgentsToolsSessionTranscriptSessionDirInto initDir "$MDAT_SPAWN_SESSION_ID" 2>/dev/null && mkdir -p "$initDir" 2>/dev/null ; then
 		printf '%s\n' "$harnessContextFile" > "$initDir/context" 2>/dev/null || :
 		## Its feed, while that is switched on (AgentsTools.EventTrackThread.decl.include).
@@ -64,6 +65,7 @@ AgentsHarnessContextInit(){
 AgentsHarnessContextLine(){ ## n, kind, meta fragment (starting with a comma, or empty), record
 	local lineRecord="$4" lineMs lineNow="" lineStamp="" lineEscaped=""
 	## The clock of the process (AgentsToolsSessionTranscript, loaded with the harness), date only where it is not there.
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	AgentsToolsSessionTranscript lineNow 2> /dev/null || lineNow="$( date +%s )" || lineNow=0
 	lineMs="${lineNow}000"
 	AgentsToolsSessionTranscriptUtcInto lineStamp "$lineNow" 2> /dev/null || lineStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
@@ -100,6 +102,7 @@ AgentsHarnessContextBegin(){ ## from (default 0)
 	local beginSystem="${agentsWireSystemJson:-}"
 	[ "$harnessWire" = AnthropicMessages ] || AgentsHarnessJsonEscape beginSystem "$harnessSystemText"
 	beginSum="$( printf '%s' "$beginTools" | cksum )"
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	AgentsToolsSessionTranscript beginNow 2> /dev/null || beginNow="$( date +%s )"
 	AgentsToolsSessionTranscriptUtcInto beginStamp "$beginNow" 2> /dev/null || beginStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	{
@@ -168,6 +171,7 @@ AgentsHarnessContextFeed(){ ## first new message n
 	feedLines="$( tail -n +"$(( feedStart + 3 ))" "$harnessContextFile" 2>/dev/null | LC_ALL=C awk -v from="$1" ${harnessContextAwk[@]+"${harnessContextAwk[@]}"} 2>/dev/null )" || :
 	[ -n "$feedLines" ] || return 0
 	[ -z "$harnessContextFeed" ] || printf '%s\n' "$feedLines" >> "$harnessContextFeed" 2>/dev/null || :
+	type AgentsToolsSessionTranscriptPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	AgentsToolsSessionTranscriptPathInto feedPath "$MDAT_SPAWN_SESSION_ID" 2>/dev/null || return 0
 	AgentsToolsSessionTranscriptAppend "$feedPath" "$feedLines"
 	return 0
@@ -195,6 +199,7 @@ AgentsHarnessContextToolMeta(){ ## tool name, call id, result, preset outcome
 		rm -f "$harnessScratch/tool.calls.ms" 2> /dev/null || :
 	fi
 	[ -z "$metaCalls" ] || printf ',"calls_mach_ms":[%s]' "$metaCalls"
+	type AgentsToolsSessionTranscript > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 	[ -z "${agentsTranscriptT0:-}" ] || { AgentsToolsSessionTranscript metaDur ; metaDur=$(( metaDur * 1000 - agentsTranscriptT0 )) ; }
 	## The span the tool kept from inside its subshell (AgentsHarnessContextToolRunMsKeep), read once and taken away, so no later call reads it.
 	if [ -n "${harnessScratch:-}" ] && [ -f "$harnessScratch/tool.run.ms" ] ; then
@@ -261,6 +266,7 @@ AgentsHarnessContextResumeRoots(){ ## the kept system text and first records, as
 		AgentsHarnessJsonEscape rootsEscaped "$rootsLine"
 		case "$rootsKept" in *'\n'"$rootsEscaped"'\n'*) ;; *) rootsNewWrite="${rootsNewWrite}${rootsLine}"$'\n' ;; esac
 	done <<< "$harnessRunWriteRoots"
+	type AgentsHarnessRunRootsText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 	[ -z "$rootsNew$rootsNewWrite" ] || AgentsHarnessRunRootsText "$rootsNew" "$rootsNewWrite"
 }
 

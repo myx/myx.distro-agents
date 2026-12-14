@@ -81,7 +81,7 @@ AgentsToolsRegistryRunningRows(){ ## workspace (default MMDAPP)
 	countHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$countHost" ] || { printf '0\n' ; return 0 ; }
 	countStore="$countWs/.local/agents/spawned"
-	## Only a row of the registry's 17 columns is read: a wider row carries a value holding a space, its columns past that
+	## Only a row of the registry's 18 columns is read: a wider row carries a value holding a space, its columns past that
 	## point are its own, and reading $15 there would name another column. A row this does not read counts nothing.
 	## ONE RUN IS ONE PLACE: $8 names the run, so two rows of one spawn-id count once. A row whose record names no launch
 	## started no console, and no process of this host runs it.
@@ -187,6 +187,7 @@ AgentsToolsRegistryMeasureRows(){ ## spawned-sessions registry file, this host (
 "
 	## And the process list is read once for the spawns it runs as, not by a shell
 	## pattern match per row over the whole list.
+	type AgentsToolsRunningSpawns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.decl.include"
 	runningSet="$( AgentsToolsRunningSpawns "$measuredFile" "$psText" )
 "
 	## A session id holding a backslash is left out of that set (a `-v` would read the

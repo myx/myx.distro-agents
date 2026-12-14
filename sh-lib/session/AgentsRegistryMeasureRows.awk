@@ -172,7 +172,8 @@ BEGIN {
 	stateWord = ( NF >= 15 ) ? $15 : "" ; stateAt = ( NF >= 16 ) ? $16 : "" ; refusedCount = ( NF >= 17 ) ? $17 : "" ;
 	## More words than columns: a sandbox folder named with a space. Its words stay
 	## together as they always did, so no reader takes it for a row of thirteen columns.
-	if ( NF > 17 ) {
+	## The registry stores eighteen columns: the last, the item a run was spawned by, is not measured here.
+	if ( NF > 18 ) {
 		workspaceName = workspaceName " " startedAt " " resolvedAt " " sessionComment " " stateWord " " stateAt " " refusedCount ;
 		for ( extraAt = 18 ; extraAt <= NF ; extraAt++ ) { workspaceName = workspaceName " " $extraAt ; }
 	}

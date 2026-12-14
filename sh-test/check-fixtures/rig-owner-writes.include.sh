@@ -394,3 +394,8 @@ rigStoreItem(){ ## see the two forms in this file's header
 	)" 2>&1 || { echo "⛔ ERROR: rigStoreItem: the inbox item was written but not marked processed: $itemOut" >&2 ; return 1 ; }
 	return 0
 }
+
+## The setting a team rig needs to run actively: the rig workspace's MDAT_RIG_HOST, the name of this host.
+rigRigHostSet(){ ## rig workspace folder
+	mkdir -p "$1/.local/.agents" && printf 'MDAT_RIG_HOST=%s\n' "$( hostname )" >> "$1/.local/.agents/magic-team.agent.env"
+}

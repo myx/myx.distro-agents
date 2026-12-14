@@ -168,6 +168,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD $opContext: syntax is <team-member> <origin team-member> (--resolved|--needs-ruling) <text...>" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$digestMember" "<team-member>" intern-op-contact-digest-send || { set +e ; return 1 ; }
 		AgentsToolsBareName "$digestOrigin" "<origin>" intern-op-contact-digest-send || { set +e ; return 1 ; }
 		local digestRoute="" digestText=""

@@ -538,7 +538,7 @@ rigAssert "the entries name the registries read, the three words of where a memb
 rigAssert "control: each entry was cut up to the next operation's heading" "$( rigEntry "$rigListOp" | grep -c -F -- "$rigReadOp [--full] <team-member>" || : ) $( rigEntry "$rigReadOp [--full] <team-member>" | grep -c -e '^		--' || : )" "0 0"
 rigRun --help-syntax ; rigRc=$?
 rigAssert "--help-syntax prints both lines, once each" "$rigRc $( grep -c -x -F -- "$rigListSyntax" "$rigTmp/err" || : ) $( grep -c -x -F -- "$rigReadSyntax" "$rigTmp/err" || : )" "0 1 1"
-rigAssert "no member's help lists the family: the member help names no --manager prefix" "$( grep -c -e '--manager' "$rigHere"/*/AgentsTools.MemberHelp.decl.include || : )" "0"
+rigAssert "no member's help lists the family: the member help names no --manager prefix" "$( grep -c -e '--manager' "$rigHere"/*/AgentsTools.OpMemberHelp.exec.include || : )" "0"
 
 echo "-- 11. no secret was printed, and nothing was posted --"
 rigLeaks=0

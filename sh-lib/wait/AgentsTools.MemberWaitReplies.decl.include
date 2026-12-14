@@ -176,6 +176,7 @@ AgentsToolsMemberWaitRepliesLookRead(){ ## the same arguments
 			type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include" || return 2
 			AgentsToolsSlackIdentitiesSlackIdentityOwnIdsInto agentsWaitRepliesTeamIds --not-owner
 		fi
+		type AgentsToolsSlackIdentitiesSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 		LC_ALL=C awk -v mode=channel -v teamIds="$agentsWaitRepliesTeamIds" -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v addressees="${lookAddr//,/ }" \
 			-v siblings="$lookSibs" -v siblingsMax="$agentsWaitRepliesSiblings" -v mentionsOnly="$lookMentionsOnly" -v side="$lookFile.chan.side" \
 			-v oursReactIds="${agentsWaitOursReactIds% }" -v callerId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$lookMember" )" \

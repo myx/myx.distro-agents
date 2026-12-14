@@ -31,7 +31,7 @@
 					workspace)
 						type AgentsToolsSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 						type LocalToolsPlacesListText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
-						local placeName placeKind placeCeiling placePath placeState modeValue modeSource modeFull
+						local placeName placeKind placeCeiling placePath placeState modeValue modeSource modeFull rigHostValue rigHostWord
 						AgentsToolsManagerSettingsPathLine workspace paths workspace-root "${MMDAPP%/}"
 						AgentsToolsManagerSettingsPathLine workspace paths tooling-origin "${MDLT_ORIGIN%/}"
 						AgentsToolsManagerSettingsPathLine workspace paths team-data-root "${MDAT_DATA_ROOT:-}"
@@ -45,6 +45,17 @@
 							AgentsToolsManagerSettingsLine workspace mode full-team-rig set yes
 						else
 							AgentsToolsManagerSettingsLine workspace mode full-team-rig missing no
+						fi
+						## A team rig says whether this host is its rig host: active here, or passive.
+						if [ "${modeValue:-}" = "team-rig" ] ; then
+							type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+							rigHostValue="$( set -- --agents-config-option magic-team --select MDAT_RIG_HOST ; . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" 2> /dev/null )" || :
+							if AgentsToolsTeamDataGateActive ; then rigHostWord=active ; else rigHostWord=passive ; fi
+							if [ -n "$rigHostValue" ] ; then
+								AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_HOST set "$rigHostValue" "$rigHostWord"
+							else
+								AgentsToolsManagerSettingsLine workspace mode MDAT_RIG_HOST missing "" "$rigHostWord"
+							fi
 						fi
 						while IFS='	' read -r placeName placeKind placeCeiling placePath placeState ; do
 							[ -n "$placeName" ] || continue

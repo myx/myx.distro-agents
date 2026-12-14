@@ -28,6 +28,7 @@ case "$1" in
 		fi
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$memberName" "<team-member>" "socket-$socketOp" || { set +e ; return 1 ; }
+		type AgentsToolsCommsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 		AgentsToolsCommsSlackMemberPresent "$memberName" "socket-$socketOp" || { set +e ; return 1 ; }
 		if [ $# -gt 0 ] ; then
 			echo "$MDSC_CMD: socket-$socketOp: ⛔ ERROR: invalid option: $1" >&2

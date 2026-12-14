@@ -19,6 +19,7 @@ rpTask="$( AgentsToolsTaskText "$rpPath" )"
 for rpName in "$( AgentsToolsTaskTextValue "$rpTask" item )" "$( AgentsToolsTaskTextValue "$rpTask" dispatch )" ; do
 	[ -z "$rpName" ] || rpNames="$rpNames${rpNames:+ · }\`$rpName\`"
 done
+type AgentsToolsReviewFlowReviewPromptFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 rpTaskText="$( ASKP_F_task_title="$( AgentsToolsTaskTextValue "$rpTask" title )" ASKP_F_task_names="$rpNames" \
 	ASKP_F_task_text="$( AgentsToolsTaskTextValue "$rpTask" text )" AgentsToolsReviewFlowReviewPromptFill block "Lines/task" 2> /dev/null )" || rpTaskText=""
 ## The session that handed back: its short id, its thread, and what its spawn said it is for.

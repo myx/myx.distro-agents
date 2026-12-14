@@ -59,6 +59,7 @@ AgentsToolsSlackSenderMark(){
 		esac
 		case " $markNew " in *" $markId "*) markRow="${markRow:+$markRow, first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by $markId gives the rules and the next step}" ;; esac
 		if [ -z "$markRow" ] ; then
+			type AgentsToolsContactsContactedByNotAddedGet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.decl.include"
 			markHeld="$( AgentsToolsContactsContactedByNotAddedGet "$markId" 2> /dev/null )" || :
 			markRow="not added to the contacts${markHeld:+: $markHeld}; do not address by name -- where the message looks like work or a person worth knowing, escalate it to magic-coordinator with DistroAgentsContacts.fn.sh --contacted-by $markId"
 		fi
@@ -138,6 +139,7 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 	type AgentsToolsSlackIdentitiesSlackIdentityTeamIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	sigOwn="$( AgentsToolsSlackIdentitiesSlackIdentityTeamIds | LC_ALL=C tr '
 ' ' ' )"
+	type AgentsToolsSlackIdentitiesSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	sigOwner="$( AgentsToolsSlackIdentitiesSlackIdentityId human-owner )"
 	type AgentsToolsScheduleFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.decl.include"
 	[ "$( AgentsToolsScheduleFlagsCurrentFlags --current-flags 2> /dev/null | sed -n 's/^learning: //p' )" != yes ] || sigLearning=yes

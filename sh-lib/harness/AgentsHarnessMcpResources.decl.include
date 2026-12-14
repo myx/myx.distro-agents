@@ -29,9 +29,11 @@ AgentsHarnessMcpResources(){ ## optional single server name; prints the servers 
 AgentsHarnessMcpResourceList(){ ## server name
 	local listServer="$1"
 	{
+		type AgentsHarnessMcpHandshake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh"
 		AgentsHarnessMcpHandshake
 		printf '%s\n' '{"jsonrpc":"2.0","id":4,"method":"resources/list","params":{}}'
 	} > "$harnessScratch/mcp.req"
+	type AgentsHarnessMcpRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh"
 	AgentsHarnessMcpRun "$listServer" "$harnessRunTimeout" 4 || return 1
 	AgentsHarnessMcpReply 4 || { harnessMcpFault="it returned no answer to resources/list (exit status $harnessMcpStatus)${harnessMcpDiag:+ -- it said: $harnessMcpDiag}" ; return 1 ; }
 	printf '%s\n' "$harnessMcpReply" > "$harnessScratch/mcp.result"
@@ -46,9 +48,11 @@ AgentsHarnessMcpResourceRead(){ ## server name, uri
 	readUri="${readUri//$'\r'/ }"
 	readUriEsc="$( printf '%s' "$readUri" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 	{
+		type AgentsHarnessMcpHandshake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh"
 		AgentsHarnessMcpHandshake
 		printf '%s\n' '{"jsonrpc":"2.0","id":5,"method":"resources/read","params":{"uri":"'"$readUriEsc"'"}}'
 	} > "$harnessScratch/mcp.req"
+	type AgentsHarnessMcpRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh"
 	AgentsHarnessMcpRun "$readServer" "$harnessRunTimeout" 5 || return 1
 	AgentsHarnessMcpReply 5 || { harnessMcpFault="it returned no answer to resources/read (exit status $harnessMcpStatus)${harnessMcpDiag:+ -- it said: $harnessMcpDiag}" ; return 1 ; }
 	printf '%s\n' "$harnessMcpReply" > "$harnessScratch/mcp.result"
@@ -61,6 +65,7 @@ AgentsHarnessMcpResourceRead(){ ## server name, uri
 AgentsHarnessMcpResourceRender(){ ## uri
 	local LC_ALL=C
 	local renderUri="$1" renderRc=0 renderCount renderIndex renderText renderMime renderBytes renderErr
+	type AgentsHarnessMcpField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh"
 	renderErr="$( AgentsHarnessMcpField error.message < "$harnessScratch/mcp.result" )" || :
 	if [ -n "$renderErr" ] ; then
 		printf 'ERROR: the server refused to read %s: %s\n' "$renderUri" "$renderErr"
@@ -115,6 +120,7 @@ AgentsHarnessToolListMcpResourcesTool(){ ## server (optional)
 			continue
 		fi
 		listRc=0
+		type AgentsHarnessMcpField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh"
 		listCount="$( AgentsHarnessMcpField result.resources.__count < "$harnessScratch/mcp.result" )" || listRc=$?
 		if [ "$listRc" != "0" ] ; then
 			listErr="$( AgentsHarnessMcpField error.message < "$harnessScratch/mcp.result" )" || :
@@ -195,6 +201,7 @@ AgentsHarnessToolReadMcpResourceDirTool(){ ## server, uri_prefix, limit
 	if ! AgentsHarnessMcpResourceList "$toolServer" ; then
 		printf 'ERROR: ReadMcpResourceDirTool: the MCP server `%s` could not be asked for its resources: %s\n' "$toolServer" "$harnessMcpFault" ; return 0
 	fi
+	type AgentsHarnessMcpField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh"
 	dirCount="$( AgentsHarnessMcpField result.resources.__count < "$harnessScratch/mcp.result" )" || dirRc=$?
 	if [ "$dirRc" != "0" ] ; then
 		dirErr="$( AgentsHarnessMcpField error.message < "$harnessScratch/mcp.result" )" || :

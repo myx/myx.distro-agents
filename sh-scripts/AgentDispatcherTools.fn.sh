@@ -53,7 +53,7 @@ AgentDispatcherToolsMoved(){
 			return $?
 		;;
 
-		--config-check|--state-note-lock-acquire|--state-note-read)
+		--config-check|--state-note-lock-acquire|--state-note-read|--state-note-upsert)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicCoordinatorState.exec.include"
 			return $?
 		;;
@@ -91,7 +91,7 @@ AgentDispatcherToolsMoved(){
 		;;
 
 		## The epic reads: an epic vault item or a plain epic file, read by any member with no ask.
-		--epic-read|--epic-list|--epic-build-brief)
+		--epic-read|--epic-list|--epic-build-brief|--epic-validate)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.decl.include"
 			return $?
 		;;

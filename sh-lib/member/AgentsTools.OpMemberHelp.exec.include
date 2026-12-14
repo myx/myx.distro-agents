@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.MemberHelp.decl.include -- --member-help <team-member>'s own
+## AgentsTools.OpMemberHelp.exec.include -- --member-help <team-member>'s own
 ## operation group for DistroAgentsTools.fn.sh's dispatcher. Sourced lazily
 ## from the `--member-help)` arm inside AgentsTools.Member.exec.include, via the
 ## standard $MDLT_ORIGIN-based path.

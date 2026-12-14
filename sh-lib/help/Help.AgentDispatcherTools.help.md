@@ -5,6 +5,7 @@
 📘 syntax: AgentDispatcherTools.fn.sh --config-check
 📘 syntax: AgentDispatcherTools.fn.sh --state-note-lock-acquire [--team-member <team-member>] <owner-label>
 📘 syntax: AgentDispatcherTools.fn.sh --state-note-read [--team-member <team-member>]
+📘 syntax: AgentDispatcherTools.fn.sh --state-note-upsert [--team-member <team-member>] [--from-file <path>|--edit-patch-from-stdin]
 📘 syntax: AgentDispatcherTools.fn.sh --retro-lock-refresh [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --sweep-state-advance [--team-member <team-member>] <ts>
 📘 syntax: AgentDispatcherTools.fn.sh --sweep-state-read [--team-member <team-member>]
@@ -20,6 +21,7 @@
 📘 syntax: AgentDispatcherTools.fn.sh --directive-end [--team-member <team-member>] --id <id> [--wait <seconds>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-update [--team-member <team-member>] <epic-file|epic-item> (--set-status <feature-id> <status>|--add-settled <feature-id> <text...>)
 📘 syntax: AgentDispatcherTools.fn.sh --epic-read <epic-file|epic-item> [--feature <feature-id>]
+📘 syntax: AgentDispatcherTools.fn.sh --epic-validate <epic-file|--from-stdin [--as <path>]>
 📘 syntax: AgentDispatcherTools.fn.sh --epic-build-brief <epic-file|epic-item> --feature <feature-id>
 📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file> [--wave <n>] [--task <id>]
 📘 syntax: AgentDispatcherTools.fn.sh --list-presets [--team-member <team-member>]
@@ -67,8 +69,10 @@
 
 		--state-note-lock-acquire <owner-label>
 		--state-note-read
-			The coordinator's state note: its lock taken for an owner label, and the
-			note read as it stands.
+		--state-note-upsert [--from-file <path>|--edit-patch-from-stdin]
+			The coordinator's state note: its lock taken for an owner label, the
+			note read as it stands, and the note written, from stdin where no
+			option is given.
 
 		--daily-lock-refresh
 		--grooming-lock-refresh
@@ -126,6 +130,7 @@
 
 		--epic-read <epic-file|epic-item> [--feature <feature-id>]
 		--epic-list [<folder>]
+		--epic-validate <epic-file|--from-stdin [--as <path>]>
 			The epic read through the tooling, for any member: the epic whole, or
 			one feature's section down to the next heading; and the epics, the
 			vault's own items or the `*.epic.md` files of a folder, a line each

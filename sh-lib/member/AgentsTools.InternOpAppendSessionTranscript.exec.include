@@ -144,6 +144,7 @@
 			set +e ; return 1
 		}
 		local transcriptDir=""
+		type AgentsToolsAuditFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.AuditPlace.decl.include"
 		AgentsToolsAuditFolderInto transcriptDir || :
 		transcriptDir="$transcriptDir/$yearMonth"
 		mkdir -p "$transcriptDir" || {

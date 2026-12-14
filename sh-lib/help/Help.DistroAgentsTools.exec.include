@@ -192,6 +192,7 @@ echo "📘 syntax: AgentDispatcherTools.fn.sh --config-check" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --state-note-lock-acquire [--team-member <team-member>] <owner-label>" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-prompt [--team-member <team-member>] [--from-stdin] [--from-file <path>] [--from-board <board-item-name> [--board-state <state>]...] [--from-vault <vault-item-name>] [--from-audit <audit-item-name>] [--session-thread:event-track|magic-team] [--session-name-or-comment <text>] [--description <text>] [--wait]" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --state-note-read [--team-member <team-member>]" >&2
+echo "📘 syntax: AgentDispatcherTools.fn.sh --state-note-upsert [--team-member <team-member>] [--from-file <path>|--edit-patch-from-stdin]" >&2
 echo "📘 syntax: DistroAgentsTesting.fn.sh --send-report [--team-member <team-member>]" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --retro-lock-refresh [--team-member <team-member>]" >&2
 echo "📘 syntax: DistroAgentsDispatcher.fn.sh --spawn-session (--routine <selector>|--routine-default) [--routine-chain <routine>[,<routine>...]] [--session-thread:event-track|magic-team] [--session-name-or-comment <text>] [--description <text>] [--conversation <channel>:<thread-ts>]... [--spawn-cli-service <cli-name>] [--spawn-settings-workspace <workspace-name>] [--join-session <session-id>] [--handed-over-by <spawn-id>] [--participants <entry>[,<entry>...]|none] [--likely-permission <tool>:<target>]... [--likely-tool <tool>]... [<team-member>...]" >&2
@@ -483,6 +484,7 @@ echo "📘 syntax: AgentDispatcherTools.fn.sh --directive-set [--team-member <te
 echo "📘 syntax: AgentDispatcherTools.fn.sh --directive-end [--team-member <team-member>] --id <id> [--wait <seconds>]" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-update [--team-member <team-member>] <epic-file|epic-item> (--set-status <feature-id> <status>|--add-settled <feature-id> <text...>)" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-read <epic-file|epic-item> [--feature <feature-id>]" >&2
+echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-validate <epic-file|--from-stdin [--as <path>]>" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-build-brief <epic-file|epic-item> --feature <feature-id>" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --epic-list [<folder>]" >&2
 echo "📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file> [--wave <n>] [--task <id>]" >&2

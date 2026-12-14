@@ -458,7 +458,26 @@ case "$1" in
 		elif [ -n "$spawnCliService" ] ; then
 			MDAT_SPAWN_PRESET="-$spawnCliService"
 		else
-			MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$callerName" "$itemTier" )" || :
+			## A routine's `preset:` is a part of the name of exactly one preset of this rig, where the start named none.
+			local routinePresetFile="" routinePresetWant="" routinePresetNames=""
+			if [ -n "$routineSelector" ] || [ "$routineDefault" = "true" ] ; then
+				type AgentsToolsSpawnRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
+				routinePresetFile="$( AgentsToolsSpawnRoutineResolve "${routineSelector:-$( AgentsToolsSpawnRoutineDefaultName )}" 2> /dev/null )" || routinePresetFile=""
+				[ ! -f "$routinePresetFile" ] || routinePresetWant="$( AgentsToolsSpawnRoutineKeys "$routinePresetFile" | sed -n 's/^preset: //p' )"
+			fi
+			if [ -n "$routinePresetWant" ] ; then
+				routinePresetNames="$( AgentsToolsPresetListRows | ROUTINE_PRESET="$routinePresetWant" LC_ALL=C awk -F'\t' 'index( $1, ENVIRON["ROUTINE_PRESET"] ) { print $1 ; }' )"
+				case "$routinePresetNames" in
+					''|*$'\n'*)
+						routinePresetNames="${routinePresetNames:+the presets ${routinePresetNames//$'\n'/ }, not one}"
+						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: ${routinePresetFile##*/}: preset: $routinePresetWant names ${routinePresetNames:-no preset of this rig} -- nothing was started" >&2
+						set +e ; return 1
+					;;
+				esac
+				MDAT_SPAWN_PRESET="$routinePresetNames"
+			else
+				MDAT_SPAWN_PRESET="$( AgentsToolsPresetChosen "$callerName" "$itemTier" )" || :
+			fi
 		fi
 		AgentsToolsPresetCacheTimeCheck "$MDAT_SPAWN_PRESET" || { set +e ; return 1 ; }
 		local spawnPresetRecorded="" spawnCredentialRecorded=""
@@ -987,6 +1006,7 @@ case "$1" in
 		if [ -n "$callerName" ] && [ "$teamDataKept" = "yes" ] ; then
 			## Checked to exist first: sourcing a missing file ends a non-interactive shell.
 			local incomingSyncInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Incoming.decl.include" incomingSyncOk="yes"
+			type AgentsToolsIncomingSync > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Incoming.decl.include"
 			if ! type AgentsToolsIncomingSync > /dev/null 2>&1 ; then
 				if [ -f "$incomingSyncInclude" ] ; then
 					. "$incomingSyncInclude" || incomingSyncOk="no"
@@ -1027,6 +1047,7 @@ case "$1" in
 		[ "$sessionId" = "$MDAT_SPAWN_SESSION_ID" ] || { AgentsToolsSessionStoreSessionFolderInto sessionJoinDir "$MMDAPP" "$sessionId" && { [ -d "$sessionJoinDir" ] || mkdir -p "$sessionJoinDir" ; } ; } || :
 		AgentsToolsSessionTier "$sessionId" "$securityTier" || {
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: the security tier $securityTier could not be recorded for session $sessionId -- nothing was started" >&2
+			type AgentsToolsRoutineLockUnlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.decl.include"
 			[ "$routineLockTaken" != "yes" ] || AgentsToolsRoutineLockUnlock "$routineLockDoc" "$sessionId" "the start of $routineRecorded failed" || :
 			set +e ; return 1
 		}
@@ -1147,6 +1168,7 @@ case "$1" in
 			fi
 			requestThread=""
 		fi
+		type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 		[ -z "$sessionThreadLock" ] || AgentsToolsLocalLockGive "$sessionThreadLock"
 		[ -z "$sessionThread" ] || export MDAT_SESSION_THREAD="$sessionThread"
 		export MDAT_SESSION_ID="$sessionId"
@@ -1488,6 +1510,7 @@ case "$1" in
 			|| sessionThreadNone="none -- this session's external side is the root-native printback channel, $sessionPrintback (channel kind: printback): report and wait there, and address a dismissal to the member it is for. It opens no Slack thread and takes no Slack call."
 		if [ -n "$sessionTrack" ] ; then
 			local sessionTrackThread=""
+			type AgentsToolsCommsPrintbackTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.decl.include"
 			sessionTrackThread="$( AgentsToolsCommsPrintbackTrackThread "$sessionId" 2> /dev/null )" || :
 			sessionThreadNone="none -- this session's external side is the tooling thread, ${sessionTrackThread:-the event-track thread of this session, which is not recorded yet} (channel kind: track): what the session sends is copied there, so report and wait there, and address a dismissal to the member it is for. It opens no session thread."
 		fi

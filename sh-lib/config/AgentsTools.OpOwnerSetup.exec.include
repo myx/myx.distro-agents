@@ -274,6 +274,7 @@
 
 					## storage: the store is cloned when a remote is set, else initialised, with its author identity.
 					if [ "$setupDomain" = "storage" ] ; then
+						type AgentsToolsTeamDataPrepareStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include"
 						( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.exec.include" ; type AgentsToolsTeamDataCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.decl.include" ; AgentsToolsTeamDataPrepareStore ) || {
 							echo "⛔ ERROR: $MDSC_CMD --owner-setup-storage --apply: stopped at the store step -- the settings above are stored, the store repository is not ready" >&2
 							exit 1
@@ -659,6 +660,7 @@
 				fi
 				## The key is read from preset-scaleway alone, and only where that preset exists.
 				local setupCredValue=""
+				type AgentsToolsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 				if AgentsToolsSettingsScopeHas "$setupWorkspaceRoot" "preset-scaleway" ; then
 					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InternOpCheckConfigs.exec.include" --intern-op-check-configs preset-scaleway \
 						--optional "SCALEWAY_API_KEY:<key>" --expect-secret SCALEWAY_API_KEY \
@@ -941,6 +943,7 @@
 
 					## Read only where the scope exists: a --select creates the file it reads.
 					setupCliValue=""
+					type AgentsToolsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 					if AgentsToolsSettingsScopeHas "$setupRoot" "magic-team" ; then
 						setupCliValue="$( MMDAPP="$setupRoot" MDAT_SPAWN_PRESET="" ; type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include" || exit 1 ; AgentsToolsPresetSpawnCli 2> /dev/null )" || :
 					fi

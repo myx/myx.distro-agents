@@ -55,25 +55,18 @@ rigList(){
 		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionRowsInto|1|@rebuild' \
 		'sh-lib/manager/AgentsTools.OpManagerSessionControlStart.exec.include||1|@rebuild' \
 		'sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.exec.include||1|@call-path' \
-		'sh-lib/session/AgentsTools.SessionComms.decl.include|AgentsToolsSessionCommsSessions|1|@one-off' \
 		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartCheckWorkspace|1|@rebuild' \
 		'sh-lib/session/AgentsTools.ChildrenIndex.decl.include|AgentsToolsChildrenIndex|1|@housekeeping' \
 		'sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.exec.include||3|@rebuild' \
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedAllRecordsInto|1|@fallback' \
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedChildRecordsInto|1|@fallback' \
 		'sh-lib/session/AgentsTools.StartedRecords.decl.include|AgentsToolsSpawnedRegistryFileInto|1|@kept' \
-		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionFoldersFind|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartSessionControlPidRows|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionControlStart.decl.include|AgentsToolsSessionControlStartSessionControlRowsInto|1|@one-off' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|AgentsToolsSessionTokens|1|@one-off' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|AgentsToolsSessionTokensSessionTokensRollupRows|1|@kept' \
 		'sh-lib/spawn/AgentsTools.CleanupSweep.decl.include|AgentsToolsCleanupSweep|1|@housekeeping' \
 		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSpawnedRecords|1|@one-off' \
 		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionDeathSessions|1|@one-off' \
 		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionFeedLinesSince|1|@one-off' \
-		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionRunRecordInto|1|@fallback' \
-		'sh-lib/session/AgentsTools.SessionStore.decl.include|AgentsToolsSessionStoreSessionsMarked|1|@housekeeping' \
-		'sh-lib/supervise/AgentsTools.SuperviseWorkspace.decl.include|AgentsToolsSuperviseRunIdInto|1|@one-off' \
 		'sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include|AgentsToolsSpawnSandboxSessionRigControlRows|1|@kept' \
 		'sh-lib/board/AgentsTools.BoardDependencies.decl.include|AgentsToolsBoardDependencies|1|@housekeeping' \
 		'sh-lib/session/AgentsTools.SessionChat.decl.include|AgentsToolsSessionChatMessagesToSince|1|@one-off' \
@@ -91,7 +84,6 @@ rigList(){
 		'sh-lib/questions/AgentsTools.OpReadPendingReply.exec.include||1|@one-off' \
 		'sh-lib/questions/AgentsTools.PendingReplyRecords.decl.include|AgentsToolsPendingReplyRecordsAnswersSeed|1|@one-off' \
 		'sh-lib/questions/AgentsTools.RegistryPendingRepliesRows.decl.include|AgentsToolsRegistryPendingRepliesRows|1|@kept' \
-		'sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include|AgentsToolsDispatcherScheduleLearning|1|@one-off' \
 		'sh-lib/undo/AgentsTools.UndoRecord.decl.include||1|@one-off' \
 		'sh-lib/magic/AgentsTools.MagicPlanning.decl.include||1|@one-off' \
 		'sh-lib/vault/AgentsTools.InternOpVaultAudit.exec.include||1|@one-off'
@@ -145,7 +137,7 @@ rigWalks(){ ## file (relative to the package)
 	}
 
 	## spawned store walks.
-	if ( lineText ~ /spawned"?\/\*\/\*\.spawn\.md|spawned"?\/\*\/"?\*\.spawn|[Ss]pawned"\*\/\*\.spawn\.md|find "?\$[{A-Za-z_}:-]*\/?\.local\/agents\/spawned|find "\$[A-Za-z]+Agents"\/spawned/ ) { print file "|" fn ; next ; }
+	if ( lineText ~ /spawned"?\/\*\/\*\.spawn\.md|spawned"?\/\*\/"?\*\.spawn|[Ss]pawned"\*\/\*\.spawn\.md|find "?\$[{A-Za-z_}:%\/-]*\/?\.local\/agents\/spawned|find "\$[A-Za-z]+Agents"\/spawned/ ) { print file "|" fn ; next ; }
 	if ( lineText ~ /spawned"?\/\*\/"? *(;|do)/ ) { print file "|" fn ; next ; }
 	## A stat, ls or test that takes a glob over every folder of a store: one syscall per folder, on each call.
 	if ( lineText ~ /(^|[^A-Za-z0-9_.-])(stat|ls|test|\[)[ \t][^|;]*(spawned|agents\/sessions|inboxes|board)"?\/\*\/"?([ )\x27]|$)/ ) { print file "|" fn ; next ; }

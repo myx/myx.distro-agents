@@ -49,6 +49,7 @@ case "$1" in
 		esac
 		shift 2
 		## Names a folder, so the shared bare-name gate decides it before any path is made of it.
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$spawnMember" "<target-member>" "${spawnOp#--}" || { set +e ; return 1 ; }
 		while [ $# -gt 0 ] ; do
 			case "$1" in

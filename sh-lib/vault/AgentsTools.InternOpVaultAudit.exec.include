@@ -175,6 +175,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-rename: syntax is <team-member> <old-item-name> <new-item-name>" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$renOld" "<old-item-name>" intern-op-vault-item-rename || { set +e ; return 1 ; }
 		AgentsToolsBareName "$renNew" "<new-item-name>" intern-op-vault-item-rename || { set +e ; return 1 ; }
 		[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-op-vault-item-rename: MDAT_DATA_ROOT is not set" >&2 ; set +e ; return 1 ; }

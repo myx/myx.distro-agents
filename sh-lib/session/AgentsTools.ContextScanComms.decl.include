@@ -348,7 +348,7 @@
 								printf '%s %s %s\n' "$parseAll" "$parseKept" "$(( parseAll - parseKept ))" > "$sourcePrefetchDir/dropped.$1"
 							fi
 							## Fresh targets carry their latest reply; known-stale ones are kept apart.
-							if parseFound="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -v channel="$fetchChannel" -v oldest="$fetchFloor" -v vaneId="$ownSlackId" -v stale=1 -v latest=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
+							if parseFound="$( printf '%s\n' "$parseJson" | VANE_ID="$ownSlackId" LC_ALL=C awk -v channel="$fetchChannel" -v oldest="$fetchFloor" -v stale=1 -v latest=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 							-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackHistoryThreadTargets.awk" )" ; then
 								if [ -n "$parseFound" ] ; then
 									## The discovering source is kept beside each target: two sources hold two floors for one thread.
@@ -429,11 +429,13 @@
 					local slackCheckRc=1
 					[ ! -f "$sourcePrefetchDir/rc.$sourceIndex" ] || read -r slackCheckRc < "$sourcePrefetchDir/rc.$sourceIndex" || slackCheckRc=""
 					if [ "$slackCheckRc" != "0" ] && [ "$slackCheckRc" != "3" ] ; then
+						type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						imPartial="$imPartial**NOTE:** partial -- $slackName not scanned, AgentsToolsCommsSlackCheck failed"$'\n'
 						imAnySourceFailed="true"
 						continue
 					fi
 					if [ "$slackCheckRc" = "3" ] ; then
+						type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						imPartial="$imPartial**NOTE:** partial -- $slackName partially scanned, one of the human-owner's DMs could not be read (AgentsToolsCommsSlackCheck rc=3); the other DM's content below is real, not the missing half"$'\n'
 						imAnySourceFailed="true"
 					fi
@@ -609,6 +611,7 @@
 						[ -z "$dtFloor" ] || threadArgs=( --page-until "$dtFloor" )
 						## A member-scope read, and a mapped non-bot identity, read under the member's own token.
 						[ "$commsMemberScopeOnly" = "true" ] || case "${!dmIdentityName:-}" in ''|bot) threadArgs+=( --identity-bot ) ;; esac
+						type AgentsToolsCommsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						threadRaw="$( AgentsToolsCommsSlackCheck "$actingMember" "$threadTarget" "${threadArgs[@]+"${threadArgs[@]}"}" --raw )" || {
 							printf 'FAIL:AgentsToolsCommsSlackCheck failed\n' > "$threadFetchWorkDir/status.$dtIndex"
 							exit 0

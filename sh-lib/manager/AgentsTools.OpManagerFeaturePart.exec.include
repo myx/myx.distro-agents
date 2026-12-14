@@ -22,6 +22,7 @@
 			install|update|uninstall) ;;
 			*) echo "⛔ ERROR: $MDSC_CMD $partOp: syntax is $partSyntax, got: ${partAction:-no action}" >&2 ; set +e ; return 1 ;;
 		esac
+		type AgentsToolsManagerFeatureNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
 		AgentsToolsManagerFeatureNames | grep -q -x -F -- "$partFeature" || { AgentsToolsManagerFeatureRefuse "$partOp" "no such feature: $partFeature" ; set +e ; return 1 ; }
 		partDir="$( AgentsToolsManagerFeatureDir "$partFeature" )"
 		partCheck="$( AgentsToolsManagerFeatureCheck "$partFeature" )" || :

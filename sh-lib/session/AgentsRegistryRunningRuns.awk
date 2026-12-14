@@ -12,7 +12,7 @@ function runProcessOf( recordPath,   recordLine, fenceCount ) {
 	close( recordPath ) ;
 	return "" ;
 }
-NF == 17 && $4 == thisHost && $6 == "spawn-started" && $8 != "" && $8 != "-" && ! ( $8 in runSeen ) {
+NF == 18 && $4 == thisHost && $6 == "spawn-started" && $8 != "" && $8 != "-" && ! ( $8 in runSeen ) {
 	runSeen[$8] = 1 ;
 	## A joined leg writes its run id into the record of the session it joined, so the record is the sandbox own
 	## where it holds one, and the session one otherwise.

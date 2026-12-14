@@ -10,8 +10,10 @@ local listName listFile listKeys listExtends listService listModel listEffort li
 [ $# -eq 0 ] || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-list: syntax is --manager-preset-list, got $# argument(s) -- nothing is shown" >&2 ; set +e ; return 1 ; }
 while IFS= read -r listName ; do
 	[ -n "$listName" ] || continue
+	type AgentsToolsSettingsScopeFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	listFile="$( AgentsToolsSettingsScopeFile "$MMDAPP" "preset-$listName" )"
 	listKeys="$( AgentsToolsManagerPresetKeys "$MMDAPP" "preset-$listName" )"
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 	listExtends="$( AgentsToolsPreset "$MMDAPP" "preset-$listName" PRESET_EXTEND )"
 	listService="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_CLI_SERVICE 2> /dev/null )" || :
 	listModel="$( AgentsToolsPresetEffective "$MMDAPP" "$listName" PRESET_MODEL_OR_MACRO 2> /dev/null )" || :

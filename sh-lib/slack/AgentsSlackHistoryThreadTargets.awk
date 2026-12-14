@@ -8,10 +8,10 @@
 # ANY of the following hold):
 # - "fresh": if -v oldest=<ts> is provided, latest_reply is newer than oldest
 #   (if oldest is empty, every thread-having parent counts as fresh)
-# - "vane hit": -v vaneId=<user-or-bot-id> is provided (Vane's own resolved
-#   Slack id) AND the parent message was posted by vaneId, OR vaneId appears
+# - "vane hit": the environment VANE_ID=<user-or-bot-id> is set (Vane's own resolved
+#   Slack id) AND the parent message was posted by VANE_ID, OR VANE_ID appears
 #   in the parent's own reply_users array (Vane already replied in this
-#   thread), OR the parent's own text contains a literal "<@vaneId>" mention
+#   thread), OR the parent's own text contains a literal "<@VANE_ID>" mention
 #   (Vane was tagged in this thread's parent). A vane-hit bypasses the
 #   freshness gate ONLY where the parent carries no latest_reply to judge it
 #   by. A thread whose latest reply is known to be no newer than --oldest
@@ -166,11 +166,11 @@ function flushDoc(   i, ts, replyCount, latestReply, vaneHit) {
 		fresh = (oldest == "" || latestReply > (oldest + 0))
 
 		vaneHit = 0
-		if (vaneId != "") {
-			if ((i in userOf) && userOf[i] == vaneId) vaneHit = 1
-			if ((i in botIdOf) && botIdOf[i] == vaneId) vaneHit = 1
-			if ((i in replyUsersOf) && index(" " replyUsersOf[i] " ", " " vaneId " ") > 0) vaneHit = 1
-			if ((i in textOf) && index(textOf[i], "<@" vaneId ">") > 0) vaneHit = 1
+		if (ENVIRON["VANE_ID"] != "") {
+			if ((i in userOf) && userOf[i] == ENVIRON["VANE_ID"]) vaneHit = 1
+			if ((i in botIdOf) && botIdOf[i] == ENVIRON["VANE_ID"]) vaneHit = 1
+			if ((i in replyUsersOf) && index(" " replyUsersOf[i] " ", " " ENVIRON["VANE_ID"] " ") > 0) vaneHit = 1
+			if ((i in textOf) && index(textOf[i], "<@" ENVIRON["VANE_ID"] ">") > 0) vaneHit = 1
 		}
 
 		if (!fresh && !vaneHit) continue

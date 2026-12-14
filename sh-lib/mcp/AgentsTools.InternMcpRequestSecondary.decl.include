@@ -32,6 +32,7 @@ AgentsToolsInternMcpRequestSecondaryMemberOptionSet(){
 }
 
 					type AgentsContextFrontTableHelp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.decl.include"
+					type AgentsContextFrontTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.decl.include"
 					if [ -z "$mcpSecondaryOp" ] ; then
 						AgentsToolsInternMcpRequestSendError "$mcpId" -32602 "$mcpToolName requires a non-empty 'operation': the operation to run, such as --slack-send-message."
 					## A name of the front table, or the operation word of one of the tool file's own syntax lines: an operation the

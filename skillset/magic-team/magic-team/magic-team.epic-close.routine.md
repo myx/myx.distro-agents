@@ -106,7 +106,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--queue-done <name> (--apply|--refuse <reason>|--result <text>)` (`AgentLibrarianTools`) — `magic-librarian` only
 - `AgentLibrarianTools` has no tool of its own: call its operations at the shell, as `AgentLibrarianTools.fn.sh --<operation> …`.
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
-- `--intern-op-state-note-upsert magic-coordinator [--from-file <path>|--edit-patch-from-stdin]` (`DistroAgentsTools`, at the shell), the content on stdin where no option is given
+- `--state-note-upsert [--from-file <path>|--edit-patch-from-stdin]` (`AgentDispatcherTools`), the content on stdin where no option is given
 - `--state-note-read --team-member magic-coordinator` (`AgentDispatcherTools`)
 
 # Maintainer Notes

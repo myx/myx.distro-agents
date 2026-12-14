@@ -263,7 +263,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	for commitPath in ${commitPaths[@]+"${commitPaths[@]}"} ; do
 		commitDir="${commitPath#"${MDAT_DATA_ROOT%/}/"}" ; commitDir="${commitDir#"$repoRoot/"}"
 		case "$commitDir" in */*) commitDir="${commitDir%/*}" ;; *) commitDir="." ;; esac
-		case " ${commitDirList[*]} " in *" $commitDir "*) ;; *) commitDirList+=( "$commitDir" ) ;; esac
+		case " ${commitDirList[@]+${commitDirList[*]}} " in *" $commitDir "*) ;; *) commitDirList+=( "$commitDir" ) ;; esac
 	done
 	while IFS=$'\t' read -r commitKind commitPath ; do
 		case "$commitKind" in

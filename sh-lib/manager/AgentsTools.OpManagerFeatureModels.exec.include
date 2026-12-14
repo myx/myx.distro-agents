@@ -14,6 +14,7 @@
 				*) echo "⛔ ERROR: $MDSC_CMD $setOp: syntax is $setSyntax, got: $1 -- nothing was done" >&2 ; set +e ; return 1 ;;
 			esac
 		done
+		type AgentsToolsManagerFeatureRefuse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerFeature.decl.include"
 		case "$setProfile" in ''|shared-cpu|big-cpu|gpu) ;; *) AgentsToolsManagerFeatureRefuse "$setOp" "no such profile: $setProfile (shared-cpu, big-cpu or gpu)" ; set +e ; return 1 ;; esac
 		AgentsToolsManagerFeatureNames | grep -q -x -F -- setup.feature-local-ai || { AgentsToolsManagerFeatureRefuse "$setOp" "no such feature: setup.feature-local-ai" ; set +e ; return 1 ; }
 		setCheck="$( AgentsToolsManagerFeatureCheck setup.feature-local-ai )" || :

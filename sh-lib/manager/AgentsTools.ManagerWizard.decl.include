@@ -68,6 +68,7 @@ AgentsToolsManagerWizardRow(){ ## row name, scope, key, secret (yes or empty)
 ## The credentials of every CLI service a preset may name, a `credential` row for each: the service and the key.
 AgentsToolsManagerWizardCredentials(){
 	local credService credKey
+	type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 	for credService in $agentsPresetCliServices ; do
 		type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 		for credKey in $( AgentsToolsPresetCredentialKeys "$credService" ) ; do
@@ -156,6 +157,7 @@ case "$1" in
 		[ $# -eq 2 ] || { echo "⛔ ERROR: $MDSC_CMD $readOp: syntax is $readOp <cli-service|git-settings>, got $(( $# - 1 )) argument(s) -- nothing is shown" >&2 ; set +e ; return 1 ; }
 		case "$readName" in
 			cli-service)
+				type AgentsToolsPreset > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 				for readService in $agentsPresetCliServices ; do
 					printf 'option\tcli-service\t%s\t%s\n' "$readService" "$readService"
 				done
@@ -241,6 +243,7 @@ case "$1" in
 		case "$applyName" in
 			cli-service)
 				[ -n "$applyPreset" ] || { echo "⛔ ERROR: $MDSC_CMD $applyOp: cli-service takes --preset <name> -- nothing was applied" >&2 ; set +e ; return 1 ; }
+				type AgentsToolsPresetNameCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 				AgentsToolsPresetNameCheck "$applyPreset" || { echo "⛔ ERROR: $MDSC_CMD $applyOp: a preset's name is lower-case letters, digits, '.', '_' and '-', and the name given is not -- nothing was applied" >&2 ; set +e ; return 1 ; }
 				## A rename asked by the form: the preset is renamed and whoever names it (the presets that extend it, the tiers) follows, before
 				## anything is written to it under its new name.

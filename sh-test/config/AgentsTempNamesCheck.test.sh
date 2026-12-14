@@ -55,7 +55,10 @@ printf '%s\n' \
 		'sh-lib/mcp/AgentsTools.InternMcpRequest.decl.include|1|"$$" > "$mcpScratchRoot/wire.holder"|no file name: the pid of the request that holds the wire, written into the holder file' \
 		'sh-lib/run/AgentsTools.ManagerSessionKill.decl.include|1|chainWalk="$$"|no file name: the walk up the chain of processes starts at this shell' \
 		'sh-lib/team-data/AgentsTools.TeamDataStoreLock.decl.include|4|store.want.$$|the marker of the one process waiting for the store, named by its pid so a taker can tell whether it still lives' \
-		'sh-lib/harness/AgentsHarnessContext.decl.include|1|$harnessContextFile.$$|the context file of one session, written by its one harness process in its main shell' \
+		'sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|"$$" "$passBound"|no file name: the pid of the thread, said in the log line of the watcher that ends it' \
+		'sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|kill -TERM "$$"|no file name: the watcher ends the thread it was started from, which held the store lock past its bound' \
+		'sh-lib/team-data/AgentsTools.TeamDataThread.decl.include|1|kill -KILL "$$"|no file name: the watcher ends the thread it was started from, where it ignored the term' \
+		'sh-lib/harness/AgentsHarnessRelink.decl.include|1|"$switchPid" != "$$"|no file name: the pid of this shell compared with the pid that wrote a kept context file' \
 		'sh-lib/questions/AgentsTools.AskThread.decl.include|3|$tagFile.$$|the counter of one addressee, taken under the ask-thread lock of that addressee' \
 		'sh-lib/event-track/AgentsTools.EventTrackThread.decl.include|3|event-track.thread.$$|the thread record of one session store, written under the event-track lock of that store' \
 		'sh-lib/grants/AgentsTools.Grants.decl.include|4|$regFile.tmp.$$|under the lock of the permissions registry' \
@@ -105,7 +108,6 @@ printf '%s\n' \
 		'sh-lib/questions/AgentsTools.InternOpPendingReplyClose.exec.include|3|$pendingFile.$$|under the lock of that one pending reply' \
 		'sh-lib/questions/AgentsTools.InternOpPendingReplyClarify.exec.include|3|$clarFile.$$|under the lock of that one pending reply' \
 		'sh-lib/questions/AgentsTools.InternOpPendingReplyRevise.exec.include|3|$revFile.$$|under the lock of that one pending reply' \
-		'sh-lib/grants/AgentsTools.InternOpPermissionHook.exec.include|1|mdat-permission-hook-held.$$.$RANDOM|a client hook is a process of its own for each call, and the mark is one another process makes, so it cannot be made beforehand' \
 		'sh-lib/email/AgentsTools.MemberCommsEmail.decl.include|1|mdat-comms-email-boundary-$$-$RANDOM|no file name: the boundary inside one message' \
 		'sh-lib/questions/AgentsTools.Escalation.decl.include|1|AgentsToolsEscalationClaimStart "$$"|no file name: a process asked about' \
 		'sh-lib/questions/AgentsTools.Escalation.decl.include|3|$noteFile.$$.tmp|the note of one record, written by the holder of the claim on that record alone' \
@@ -119,16 +121,14 @@ printf '%s\n' \
 		'sh-lib/questions/AgentsTools.PendingReplyRemind.decl.include|3|$2.$$|under the lock of that one pending reply' \
 		'../myx.distro-.local/sh-lib/places/LocalTools.Places.include|3|$updateFile.tmp.$$|under the lock of that places registry' \
 		'../myx.distro-.local/sh-lib/places/LocalTools.Places.include|3|$sharedFile.tmp.$$|under the lock of the places registry of the machine' \
+		'../myx.distro-.local/sh-lib/places/LocalTools.Places.include|2|"$$" > "$1.lock/pid"|no file name: the pid of the lock holder, written into the lock so its next taker can tell whether the holder lives' \
 		'sh-lib/run/AgentsTools.RunLeft.decl.include|1|${3:-$$}|no file name: the asking process, this one where none is given' \
 		'sh-lib/run/AgentsTools.RunProcesses.decl.include|1|${3:-$$}|no file name: the asking process, this one where none is given' \
 		'sh-lib/run/AgentsTools.RunLeft.decl.include|3|$keepFile.$$.aside|the file of one run, named by its spawn id: a stop or a kill of one run is one call at a time' \
 		'sh-lib/session/AgentsTools.SessionTokens.decl.include|2|$addDir/tokens.$$|inside the store of one session id, added to by its one harness process, a round after another' \
 		'sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include|1|.conversation.read.$$|inside the input folder of one sandbox, which one start fills: two fills of one sandbox share that whole folder, whatever this is named' \
 		'sh-lib/wait/AgentsTools.MemberWait.decl.include|1|sweepSelf="$$"|no file name: the pid of the shell that sweeps the stale wait folders, read at the top of its process; a call in a subshell reads its child’s parent instead' \
-		'sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include|1|mdat-session-run-ops.$$.$1|made its own by the process id of the console just started' \
 		'sh-lib/spawn/AgentsTools.SpawnSessionParent.decl.include|1|queued-spawn-$$.md|no temp file: an inbox note name, unique by minute and pid' \
-		'sh-lib/harness/AgentsHarnessToolsFile.decl.include|1|.mdat-write.$$|under the write lock of that one target' \
-		'sh-lib/harness/AgentsHarnessToolsFile.decl.include|1|.mdat-edit.$$|under the write lock of that one target' \
 		'sh-lib/harness/AgentsHarnessSkills.decl.include|3|$harnessToolSearchFloorFile.$$|inside the scratch folder this harness process made for itself by mktemp' > "$rigTmp/list"
 ## Prints a line for every $$ the list does not hold, and for every line of the list that stands
 ## another number of times than it says.
@@ -173,7 +173,7 @@ AgentsTools.PendingReplyRemind.decl.include|mktemp "$MMDAPP/.local/temp/mdat-pen
 AgentsTools.InternOpSweepInputScan.exec.include|mktemp -d "$MMDAPP/.local/temp/mdat-magic-sweep-clients.$callingMember.XXXXXX"
 AgentsTools.MemberCommsEmail.decl.include|mktemp "$MMDAPP/.local/temp/mdat-comms-email-message.XXXXXX"
 AgentsTools.InternOpCommsSlackFileInfo.exec.include|mktemp "$MMDAPP/.local/temp/mdat-slack-file-info-diag.XXXXXX"
-AgentsTools.InternOpCommsSlackDelete.exec.include|mktemp "$MMDAPP/.local/temp/mdat-slack-delete-diag.XXXXXX"
+AgentsTools.InternOpCommsSlackDelete.exec.include|mktemp "$MMDAPP/.local/temp/mdat-slack-delete-diagText.XXXXXX"
 AgentsTools.InternOpCommsSlackFileShare.exec.include|mktemp "$MMDAPP/.local/temp/mdat-slack-share-stdin.XXXXXX"
 AgentsTools.LocalLock.decl.include|mktemp "$lockPath.stale.XXXXXX"'
 rigAssert "each place that could be shared makes its name by mktemp, once" "${rigMade:-each by mktemp}" "each by mktemp"
@@ -316,7 +316,6 @@ printf '%s\n' \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessPermissionCheck.test.sh|2|rm -rf $rigNoTmpRoot/rig  x|data: the text of a command the permission hook records, never run" \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessPermissionCheck.test.sh|1|rm -rf $rigNoTmpRoot/rig x|data: the text of a command the permission hook records, never run" \
 		"myx.distro-agents/sh-test/harness/AgentsWireStreamDiffCheck.test.sh|1|\"input_json_delta\",\"partial_json\"|data: a path inside a streamed tool call of a fixture, never a place written" \
-		"myx.distro-agents/sh-test/harness/AgentsRunRuleReadersCheck.test.sh|1|rig-sw-ended$rigNoTmpRoot|data: the tmp folder inside a spawn sandbox of the rig, a path of the rig and never the system's" \
 		"myx.distro-.local/sh-lib/python/LocalTools.EmbeddedPython.include|1|$rigNoTmpVar=\"\$embeddedBase/tmp\"|data: the temp-dir variable handed to uv's own process, set to the tmp folder of .local/embedded-python so that uv never writes in the system's" \
 		"myx.distro-agents/sh-test/session/AgentsSessionChatFloorForkCheck.test.sh|1|/ { n++ } END { print n + 0 }|data: a word an awk pattern counts in a trace, never a call" \
 		"myx.distro-agents/sh-test/mcp/AgentsMcpServerEndsHandlersCheck.test.sh|1|$rigNoTmpVar=\"\$runDir\" bash|data: the temp-dir variable handed to one spawned server, set to its own run folder under the rig's tmp so it never writes in the system's" > "$rigTmp/notmp-list"

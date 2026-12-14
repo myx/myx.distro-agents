@@ -7,6 +7,7 @@
 local acWho="$1" acItem="${2%.md}.md" acDismiss="${3:-}" acPath acRecord acSpawn="" acStatus="" acFieldLine acFirst
 type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 acPath="$( AgentsToolsItemDecisions "$acItem" )" || { printf 'ACCEPT-CLOSE: %s is on no board\n' "${acItem%.md}" ; return 0 ; }
+type AgentsToolsReviewFlowReviewChildRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 acRecord="$( AgentsToolsReviewFlowReviewChildRecord "$acPath" )" || :
 [ -n "$acRecord" ] || { printf 'ACCEPT-CLOSE: not closed: %s names no spawn record\n' "${acItem%.md}" ; return 0 ; }
 ## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.

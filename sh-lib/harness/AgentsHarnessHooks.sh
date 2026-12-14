@@ -114,6 +114,7 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 	## document's, the fields are read here, into locals of the same names.
 	if [ "$harnessArgParsed" != 1 ] || [ "$hookArgsRaw" != "$harnessArgRaw" ] ; then
 		local harnessArgV_offset harnessArgV_limit harnessArgV_file_path harnessArgV_path harnessArgV_pattern harnessArgV_command harnessArgV_cwd harnessArgV_handle harnessArgV_query harnessArgV_url harnessArgV_to harnessArgV_message harnessArgV_sources
+		type AgentsHarnessArgValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 		case "$hookToolName" in
 			Read|Write|Edit)
 				if [ "$hookToolName" = Read ] ; then
@@ -121,10 +122,12 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 					harnessArgV_offset="$( AgentsHarnessArgValue "$hookArgsRaw" offset )"
 					harnessArgV_limit="$( AgentsHarnessArgValue "$hookArgsRaw" limit )"
 				fi
+				type AgentsHarnessArgValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 				harnessArgV_file_path="$( AgentsHarnessArgValue "$hookArgsRaw" file_path )"
 				[ -n "$harnessArgV_file_path" ] || harnessArgV_path="$( AgentsHarnessArgValue "$hookArgsRaw" path )"
 			;;
 			Glob|Grep)
+				type AgentsHarnessArgValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 				harnessArgV_path="$( AgentsHarnessArgValue "$hookArgsRaw" path )"
 				[ "$hookToolName" != Glob ] || harnessArgV_pattern="$( AgentsHarnessArgValue "$hookArgsRaw" pattern )"
 			;;
@@ -138,6 +141,7 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 			Wait) harnessArgV_sources="$( AgentsHarnessArgValue "$hookArgsRaw" sources )" ;;
 		esac
 	fi
+	type AgentsHarnessJsonEscape > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonEscape.decl.include"
 	case "$hookToolName" in
 		## claude's own Read tool_input carries the range beside the path, so a hook here
 		## reads the same three fields. Each half is emitted only where the call carried a

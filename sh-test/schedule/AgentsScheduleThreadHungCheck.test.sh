@@ -23,6 +23,7 @@ rigAssert(){ ## what, got, want
 }
 rigDir="$rigTmp/ws/.local/agents/schedule-thread"
 mkdir -p "$rigDir" || exit 1
+rigRigHostSet "$rigTmp/ws" || exit 1
 rigAsks="$rigTmp/asks"
 rigHold(){ ## a new stand-in holder, a grandchild so its end is not this shell's to collect; its idle bound is 100, so the hung bound is 200
 	[ -z "$rigHolder" ] || kill -KILL "$rigHolder" 2> /dev/null

@@ -15,6 +15,7 @@
 				*) undoReworkId="$1" ; shift ;;
 			esac
 		done
+		type AgentsToolsUndoFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.decl.include"
 		undoReworkDir="$( AgentsToolsUndoFind "$undoReworkId" "$undoReworkSession" )" || { set +e ; return 1 ; }
 		undoReworkWord="$( AgentsToolsUndoOwnerWord "$undoReworkDir" "rework" )" || { set +e ; return 1 ; }
 		undoReworkText="${undoReworkWord#* -- }"

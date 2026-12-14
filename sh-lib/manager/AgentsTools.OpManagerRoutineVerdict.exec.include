@@ -14,12 +14,14 @@
 		## a selector or a path, as the spawner resolves it: the console knows the routine by its
 		## selector, and the file is what the rules read.
 		if [ ! -f "$verdictPath" ] ; then
+			type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 			verdictPath="$( AgentsToolsSpawnRoutineResolve "$verdictPath" 2> /dev/null )" || :
 		fi
 		[ -n "$verdictPath" ] && [ -f "$verdictPath" ] || { echo "⛔ ERROR: $MDSC_CMD $verdictOp: no such routine: $1" >&2 ; set +e ; return 1 ; }
 		local verdictFault verdictContract verdictStart
 		type AgentsToolsDocValidateRuleSets > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include"
 		verdictFault="$( AgentsToolsDocValidateRuleSetsRoutineFault "$verdictPath" )" || :
+		type AgentsToolsSpawnRoutineContractCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.decl.include"
 		if verdictContract="$( AgentsToolsSpawnRoutineContractCheck "$verdictPath" 2>&1 )" ; then
 			verdictStart="startable"
 		else

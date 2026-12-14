@@ -27,6 +27,7 @@
 AgentsToolsBoardDependenciesFindings(){
 	local depRoot="$MDAT_DATA_ROOT/board"
 	[ -d "$depRoot" ] || return 0
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	LC_ALL=C awk -v active="$agentsBoardOpenStates" '
 		function trimText(text) { sub(/^[ \t]+/, "", text) ; sub(/[ \t]+$/, "", text) ; return text ; }
 		function bare(text) { text = trimText(text) ; sub(/\.md$/, "", text) ; return text ; }

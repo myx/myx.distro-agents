@@ -35,7 +35,7 @@ esac
 
 DistroAgentsTools(){
 	local MDSC_CMD='DistroAgentsTools'
-	## service threads and session lists start cheap: their own include alone, no front table, options or context
+	## service threads start cheap: their own include alone, no front table, options or context
 	case "${1:-}" in
 		--intern-session-control)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.decl.include"
@@ -43,10 +43,6 @@ DistroAgentsTools(){
 		;;
 		--intern-session-comms)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionComms.exec.include"
-			return $?
-		;;
-		--manager-session-list|--manager-session-active-list|--manager-session-closed-list)
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.exec.include"
 			return $?
 		;;
 	esac

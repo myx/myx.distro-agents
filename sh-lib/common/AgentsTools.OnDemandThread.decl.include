@@ -210,7 +210,7 @@ AgentsToolsOnDemandThreadRequest(){ ## folder, bound seconds or -, the operation
 	AgentsToolsOnDemandThreadAsk "$askStartFolder" "$askStartBound" ${askStartFields[@]+"${askStartFields[@]}"}
 }
 
-## The thread's whole life, run as its own process: it takes the folder's lock, holds the request fifo open read-write so a caller's open never waits, reads one request a second and calls <handler> with the request's fields; a second with none calls <tick> unless it is `-`. A tick that answers 2 counts as a request, except in a check's rig. It ends on TERM, after <idle> seconds with no request, and when its folder or its lock is gone. <once> `yes` calls the tick alone and ends.
+## The thread's whole life, run as its own process: it takes the folder's lock, holds the request fifo open read-write so a caller's open never waits, reads one request a second and calls <handler> with the request's fields; a second with none calls <tick> unless it is `-`. A tick that answers 2 counts as a request. It ends on TERM, after <idle> seconds with no request, and when its folder or its lock is gone. <once> `yes` calls the tick alone and ends.
 ## Descriptor 3 is always open, at /dev/null except while one request's answer is served, so a handler prints its answer to it and never tests whether anyone is there; what the thread prints elsewhere is what its starter keeps.
 ## It runs with `set +e +u` and the terminal's signals ignored, and takes that mode back after every call to its handler or tick, which would otherwise end the pass on the next untested call. A non-zero answer is logged with its code.
 AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, once (yes|no)

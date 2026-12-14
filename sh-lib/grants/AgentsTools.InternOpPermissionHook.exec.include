@@ -36,6 +36,7 @@
 				[ -d "$MMDAPP/.local/temp" ] || mkdir -p "$MMDAPP/.local/temp" 2>/dev/null || :
 				hookHeldMark="$( mktemp "$MMDAPP/.local/temp/mdat-permission-hook-held.XXXXXX" 2>/dev/null )" || hookHeldMark=""
 				[ -z "$hookHeldMark" ] || rm -f "$hookHeldMark"
+				type AgentsToolsPermissionHookDecision > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.decl.include"
 				if [ -z "$hookHeldMark" ] ; then AgentsToolsPermissionHookDecision deny "Refused: the hold mark for this change could not be made, so the change is refused rather than applied unheld. Make the call again." ; return 0 ; fi
 				hookHeld="$( LC_ALL=C awk -v path=tool_input -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null <<< "$hookInput" \
 					| MDAT_CHANGE_HOLD_ONLY="$hookHeldMark" MDAT_SPAWN_AGENT="$hookMember" MDAT_SPAWN_SESSION_ID="$hookSession" \
@@ -62,11 +63,13 @@
 		[ -z "$hookOpen" ] || hookOpen=" An ask that would allow this call is already open: $hookOpen. Do not ask again: wait for its answer with Wait sources=ask:<its id>, then retry the call."
 		case "$hookKeep" in
 			'session '*|'task '*|'planned '*|'standing '*)
+				type AgentsToolsPermissionHookDecision > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.decl.include"
 				AgentsToolsPermissionHookDecision allow
 				return 0
 			;;
 			'once '*)
 				if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-grant-consume --session-id "$hookSession" --refusal-id "${hookKeep#once }" > /dev/null ; then
+					type AgentsToolsPermissionHookDecision > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.decl.include"
 					AgentsToolsPermissionHookDecision allow
 					return 0
 				fi
@@ -82,8 +85,10 @@
 		done <<< "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.exec.include" --intern-op-permission-refusal-log "$hookMember" --session-id "$hookSession" --tool "$hookTool" \
 			--target "$hookTarget" --reason "a native $hookTool call this unattended session holds no grant for" )"
 		if [ -z "$hookId" ] ; then
+			type AgentsToolsPermissionHookDecision > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.decl.include"
 			AgentsToolsPermissionHookDecision deny "Refused. REFUSAL-ID: none -- recording the refusal failed, so it cannot be escalated by id."
 			return 0
 		fi
+		type AgentsToolsPermissionHookDecision > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHook.decl.include"
 		AgentsToolsPermissionHookDecision deny "Refused. REFUSAL-ID: $hookId.$hookOpen $hookHint"
 		return 0

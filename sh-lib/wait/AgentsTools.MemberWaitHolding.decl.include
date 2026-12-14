@@ -20,6 +20,7 @@ AgentsToolsMemberWaitHolding(){ ## member, since, the probe's out file
 		type AgentsToolsSlackIdentities > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 		agentsWaitHoldingIds=" $( AgentsToolsSlackIdentitiesSlackIdentityId human-owner ) ${probeAdmins//$'\n'/ } " agentsWaitHoldingIdsAt="$probeNow"
 	fi
+	type AgentsToolsSlackIdentitiesSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.decl.include"
 	probeMemberId="$( AgentsToolsSlackIdentitiesSlackIdentityId "$probeMember" )"
 	if [ "${agentsWaitTeamChannelFor:-}" = "$probeMember" ] ; then
 		probeTeamChannel="${agentsWaitTeamChannel:-}"
@@ -30,7 +31,7 @@ AgentsToolsMemberWaitHolding(){ ## member, since, the probe's out file
 	fi
 	type AgentsToolsMemberWaitSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
 	if AgentsToolsMemberWaitSlackReadRendered "$probeMember" magic-team conversation "$probeFloor" "$probeOut.team" ; then
-		probeKept="$( LC_ALL=C awk -v convId="$probeTeamChannel" -v idList="$agentsWaitHoldingIds" -v floorTs="$probeFloor" -v teamOnly=1 -v memberId="$probeMemberId" -v memberName="$probeMember" -v seenDir="$probeSeenDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitHoldingKeep.awk" < "$probeOut.team" )"
+		probeKept="$( HOLDING_IDS="$agentsWaitHoldingIds" LC_ALL=C awk -v convId="$probeTeamChannel" -v floorTs="$probeFloor" -v teamOnly=1 -v memberId="$probeMemberId" -v memberName="$probeMember" -v seenDir="$probeSeenDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitHoldingKeep.awk" < "$probeOut.team" )"
 		[ -z "$probeKept" ] || probeText="$probeText$probeKept"$'\n'
 	else
 		probeFailed=$(( probeFailed + 1 ))
@@ -68,7 +69,7 @@ AgentsToolsMemberWaitHolding(){ ## member, since, the probe's out file
 		probeAsBot=""
 		[ "$probeIdentity" != "bot" ] || probeAsBot=true
 		if MDAT_COMMS_CACHE_STALE_OK=true MDAT_WAIT_READ_AS_BOT="$probeAsBot" AgentsToolsMemberWaitSlackReadRendered "$probeMember" "$probeConv" conversation "$probeFloor" "$probeOut.dm" ; then
-			probeKept="$( LC_ALL=C awk -v convId="$probeConv" -v idList="$agentsWaitHoldingIds" -v floorTs="$probeFloor" -v teamOnly=0 -v memberId="$probeMemberId" -v memberName="$probeMember" -v seenDir="$probeSeenDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitHoldingKeep.awk" < "$probeOut.dm" )"
+			probeKept="$( HOLDING_IDS="$agentsWaitHoldingIds" LC_ALL=C awk -v convId="$probeConv" -v floorTs="$probeFloor" -v teamOnly=0 -v memberId="$probeMemberId" -v memberName="$probeMember" -v seenDir="$probeSeenDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitHoldingKeep.awk" < "$probeOut.dm" )"
 			[ -z "$probeKept" ] || probeText="$probeText$probeKept"$'\n'
 		else
 			probeFailed=$(( probeFailed + 1 ))

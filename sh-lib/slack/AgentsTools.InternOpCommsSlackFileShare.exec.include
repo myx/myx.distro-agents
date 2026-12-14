@@ -127,6 +127,7 @@ case "$1" in
 			[ "$shareAsBot" = "false" ] || shareInfoArgs+=( --identity bot )
 			shareInfoArgs+=( --context "--slack-file-share" )
 			local shareInfoResp="" shareInfoRc=0
+			type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 			shareInfoResp="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${shareInfoArgs[@]+"${shareInfoArgs[@]}"} )" || shareInfoRc=$?
 			if [ "$shareInfoRc" != "0" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-file-share: could not resolve target '$shareTarget' to a conversation (see the op's own diagnostic above) -- nothing was uploaded." >&2

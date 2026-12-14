@@ -35,6 +35,7 @@
 		fi
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$restartId" "the session id" "$restartOp" || { set +e ; return 1 ; }
+		type AgentsToolsManagerConsoleIdentityMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.decl.include"
 		restartBy="$( AgentsToolsManagerConsoleIdentityMember 2> /dev/null )" || restartBy="console"
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		## The record: the run's own, which for a session's id is its founding run's, whose spawn id is the session's; else the older

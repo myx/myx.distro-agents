@@ -19,6 +19,7 @@ AgentsHarnessAskCall(){ ## the tool name as called
 	fi
 	## The entries of a permission: a list, taken an entry a line, or one text that is that already.
 	local callEntries="${harnessArgV_entries}" callEntryNo=0 callEntryCount=""
+	type AgentsHarnessArgFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 	if AgentsHarnessArgFind "entries.__count" ; then
 		callEntries="" ; callEntryCount="$harnessArgFound"
 		case "$callEntryCount" in ''|*[!0-9]*) callEntryCount=0 ;; esac
@@ -41,6 +42,7 @@ AgentsHarnessToolProposeApprove(){ AgentsHarnessAskCall ProposeApprove ; }
 ## The question, then the conversation on its own line, so what a long call waits on stays visible; sets announce* fields.
 AgentsHarnessAskAnnounce(){
 	announceIcon="❔"
+	type AgentsHarnessTruncateArgInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 	AgentsHarnessTruncateArgInto "${harnessArgV_to}" ; announcePath="$harnessTruncated"
 	AgentsHarnessTruncateArgInto "${harnessArgV_question}" ; announceDetail="$harnessValue$harnessTruncated$harnessOff"
 	[ -z "$announcePath" ] || announceDetail="$announceDetail"$'\n'"     $harnessDim to$harnessOff $harnessValue$announcePath$harnessOff"
@@ -55,6 +57,7 @@ AgentsHarnessAsk(){
 	local askBody askSent askWaitOut askFirst askOutcome askPendingId="" askSelectNote="" askPostName="" askRouteNote=""
 	## Free text is the form of a question with no select, so `text` names it too.
 	[ "$toolSelect" != "text" ] || toolSelect=""
+	type AgentsHarnessAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.decl.include"
 	AgentsHarnessAskPost || :
 	## On a question already asked: withdraw it, or close it by the readback of the asker; nothing is waited on.
 	if [ -n "$toolReadback$toolWithdraw" ] ; then
@@ -420,6 +423,7 @@ AgentsHarnessAsk(){
 	type AgentsToolsLocalLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 	## A question already answered, here or in the item Decisions, is not asked again; never a proposal or a set.
 	if [ "$toolKind" != "proposal" ] && [ -z "$toolEntries" ] ; then
+		type AgentsHarnessAskEarlier > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.decl.include"
 		AgentsHarnessAskEarlier "$toolKind" "$toolQuestion" "$askKey" "$toolAddressTo" "$toolRefusalId" "$toolTaskRef" && return 0
 	fi
 	if [ -n "$toolAddressTo" ] ; then
@@ -555,6 +559,7 @@ AgentsHarnessAsk(){
 			askDupCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.exec.include" --intern-op-pending-reply-collect \
 				--id "$askDupId" --context "$harnessAskName" | LC_ALL=C grep '^ANSWERED ' )" || askDupCollected=""
 			if [ -n "$askDupCollected" ] ; then
+				type AgentsHarnessAskResolveWaitItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
 				AgentsHarnessAskResolveWaitItem drop "$askDupId" || :
 				printf 'ASK-RESULT: RECEIVED\nThe same question to %s was already asked as pending reply %s, and its thread already holds the answer, so nothing was posted and the record is now closed. What the tooling collected, as `ANSWERED <id> <tag> | <question> | <answer>`:\n%s\n' "$toolAddressTo" "$askDupId" "$askDupCollected"
 				return 0
@@ -740,6 +745,7 @@ AgentsHarnessAsk(){
 		## The wait is the Wait of the session: the question joins its wait set.
 		if [ -n "$askPendingId" ] ; then
 			## Joining the stored wait returns on any source the session holds.
+			type AgentsHarnessAskResolveWaitItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
 			AgentsHarnessAskResolveWaitItem add "$askPendingId" && askSessionWait=1 || :
 			## The floor chat joins the same wait, so a message there ends it and is marked seen.
 			[ -n "$askSessionWait" ] && AgentsHarnessAskResolveWaitItem add "$askPendingId" chat || :
@@ -792,6 +798,7 @@ AgentsHarnessAsk(){
 			*TIMEOUT*)
 				## An escalation answered outside this wait is found by its own read, even when the thread was not read.
 				if [ "$toolKind" != "question" ] ; then
+					type AgentsHarnessEscalationRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.decl.include"
 					case "$( AgentsHarnessEscalationRead "$askPendingId" )" in
 						*"ESCALATION: $askPendingId answered"*) askAnsweredElsewhere=1 ; break ;;
 					esac
@@ -862,6 +869,7 @@ AgentsHarnessAsk(){
 	if [ -n "$askNeverRead" ] ; then
 		printf 'ERROR: %s: the question WAS posted to %s%s, and then its thread could not be read at all, so NOTHING is known about whether it was answered. Its silence must not be read as quiet. What the wait reported follows:\n%s\n' "$harnessAskName" "$toolTo" "${askPendingId:+ and recorded as pending reply $askPendingId, still open}" "$askWaitOut"
 		[ -z "$askRouteNote" ] || printf '%s\n' "$askRouteNote"
+		type AgentsHarnessAskResolveWaitNext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
 		[ "$toolSource" != "ask:$askPendingId" ] || AgentsHarnessAskResolveWaitNext "$askPendingId"
 		return 0
 	fi
@@ -869,10 +877,12 @@ AgentsHarnessAsk(){
 		ERROR:*)
 			printf 'ERROR: %s: the question WAS posted to %s%s, and then the wait for an answer could not be performed -- so the question stands and NOTHING is known about whether it was answered. Its silence must not be read as quiet. What the wait reported follows:\n%s\n' "$harnessAskName" "$toolTo" "${askPendingId:+ and recorded as pending reply $askPendingId, still open}" "$askWaitOut"
 			[ -z "$askRouteNote" ] || printf '%s\n' "$askRouteNote"
+			type AgentsHarnessAskResolveWaitNext > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
 			[ "$toolSource" != "ask:$askPendingId" ] || AgentsHarnessAskResolveWaitNext "$askPendingId"
 			return 0
 		;;
 	esac
+	type AgentsHarnessAskResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.decl.include"
 	AgentsHarnessAskResolve "$askPendingId" "$toolKind" "$askTag" "$askWaitOut" "$askAnsweredElsewhere" "$askWaitNote${askSelectNote:+${askWaitNote:+$'\n'}$askSelectNote}" ask \
 		"$( printf '%sThe question was posted to %s%s, and its own thread%s was watched over %s wait round(s). What the wait returned follows verbatim.\n%s' "${askRouteNote:+$askRouteNote$'\n'}" "$toolTo" "${askPendingId:+ and recorded as pending reply $askPendingId}" "${askThreadTs:+ (slack:$askChannel:$askThreadTs)}" "$askRounds" "$askWaitOut" )"
 	[ -z "$askOthers" ] || printf 'ALSO-ARRIVED: in the same wait, beside the answer above, something else this session waits on arrived. It follows, each part saying what it is.\n%s\n' "$askOthers"

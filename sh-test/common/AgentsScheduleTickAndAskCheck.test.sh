@@ -93,6 +93,7 @@ rigThreadsEnd
 echo "-- 3. --override-flag asks the thread once --"
 rigData="$rigTmp/data" rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/agents" "$rigData" "$rigTmp/home" "$rigTmp/bin"
+rigRigHostSet "$rigWs" || exit 1
 ## The ask is counted, not made: a stand-in on the include's own name, so no real thread is started by this row.
 cat > "$rigTmp/bin/dispatch" <<'RIGDISPATCH'
 #!/usr/bin/env bash

@@ -1141,6 +1141,7 @@ AgentsToolsDispatcherScheduleWorkDuty(){ ## [variable name: filled with each par
 			[ -z "$dutyKeptRoutine" ] || [ "$dutyKeptRoutine" = "$dutyRoutine" ] || rm -f "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember"
 		fi
 		local dutyRequest="" dutyItems=() dutyItem dutyItemLine dutyItemId dutyItemFence dutyItemTeam dutyIndex dutyItemEpoch dutyBound dutyItemSession dutyItemAuthor
+		type AgentsToolsInboxPlaceFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 		if AgentsToolsInboxPlaceFolderInto dutyInbox "$dutyMember" incoming && [ -d "$dutyInbox" ] ; then
 			dutyItems=( "$dutyInbox"/note-*-slack-*.md )
 			dutyIndex=${#dutyItems[@]}

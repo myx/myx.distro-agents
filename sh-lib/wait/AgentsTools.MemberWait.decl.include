@@ -176,7 +176,8 @@ AgentsToolsMemberWaitSeenIds(){ ## member, source, the rendering file, the membe
 			seenChannel="$( LC_ALL=C awk '/^# / { exit ; } index( $0, "channel: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$seenRecord" 2> /dev/null )"
 		;;
 		esac
-	LC_ALL=C awk -v convId="$seenChannel" -v ownUser="$4" '
+	SEEN_CHANNEL="$seenChannel" LC_ALL=C awk -v ownUser="$4" '
+		BEGIN { convId = ENVIRON["SEEN_CHANNEL"] ; }
 		function convOf( nameWord ) { return ( nameWord ~ /^[CDG][A-Z0-9]+$/ ) ? nameWord : "" ; }
 		/^# in / { headWord = $3 ; sub(/:.*$/, "", headWord) ; convId = convOf( headWord ) ; next ; }
 		/^# via slack:/ { headWord = $3 ; sub(/:.*$/, "", headWord) ; convId = convOf( headWord ) ; next ; }

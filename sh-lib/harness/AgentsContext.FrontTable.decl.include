@@ -172,6 +172,7 @@ AgentDispatcherTools	--epic-build-brief	member
 AgentDispatcherTools	--epic-list	member
 AgentDispatcherTools	--board-queue	member
 AgentDispatcherTools	--epic-read	member
+AgentDispatcherTools	--epic-validate	member
 AgentDispatcherTools	--planning-read	member
 AgentDispatcherTools	--list-presets	member
 AgentDispatcherTools	--grooming-lock-refresh	coordinator
@@ -180,6 +181,7 @@ AgentDispatcherTools	--retro-lock-refresh	coordinator
 AgentDispatcherTools	--roster-upsert	coordinator
 AgentDispatcherTools	--state-note-lock-acquire	coordinator
 AgentDispatcherTools	--state-note-read	member
+AgentDispatcherTools	--state-note-upsert	coordinator
 AgentDispatcherTools	--sweep-state-advance	coordinator
 AgentDispatcherTools	--sweep-state-read	coordinator
 AgentDispatcherTools	--spawn-run	member

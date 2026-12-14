@@ -62,6 +62,7 @@ rigW="$rigTmp/ws" rigD="$rigTmp/data" rigH="$rigTmp/home"
 mkdir -p "$rigW/.local/.agents" "$rigW/.local/agents/spawned" "$rigW/.local/agents/members/magic-coordinator" "$rigH"
 printf '# magic-coordinator\n' > "$rigW/.local/agents/members/magic-coordinator/SKILL.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_EVENT_TRACK=CRIG00002\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigW/.local/.agents/magic-team.agent.env"
+rigRigHostSet "$rigW"
 rigStamp(){ ## hours ago -- a touch -t stamp, BSD or GNU date
 	local stampEpoch=$(( $( date +%s ) - $1 * 3600 ))
 	date -r "$stampEpoch" +%Y%m%d%H%M 2> /dev/null || date -d "@$stampEpoch" +%Y%m%d%H%M
@@ -147,6 +148,7 @@ rigAssert "and none on the lock's standard output"           "$( grep -c 'housek
 
 echo "-- 5. the main loop does it at every iteration --"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_CHANNEL_EVENT_TRACK=CRIG00002\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_TIER_NORMAL=rig-cli\n' > "$rigW/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigW/.local/.agents/preset-rig-cli.agent.env"
+rigRigHostSet "$rigW"
 rigSandbox rig-ldead3 spawn-started ; rigItem running dispatch-rig-ldead3.md dispatch dispatch-started none rig-ldead3
 find "$rigW/.local/agents/spawned/rig-ldead3" -exec touch -t "$( rigStamp 48 )" {} +
 rigItem review task-rig-rv-ended3.md task dispatch-succeeded rig-ended none

@@ -58,6 +58,7 @@ AgentsToolsMemberWorkspaceSettingsSpawnSettingsWorkspace(){ ## the workspace tha
 ## The system a key is a setting of, as its key prefix. Nothing for a key that is no system's.
 AgentsToolsMemberWorkspaceSettingsSettingSystemOf(){ ## key
 	local ofSystem
+	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
 	for ofSystem in $agentsMemberSettingSystems ; do
 		case "$1" in "$ofSystem"_*) printf '%s_' "$ofSystem" ; return 0 ;; esac
 	done
@@ -136,10 +137,12 @@ AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere(){ ## scope, key
 			return 0
 		;;
 	esac
+	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
 	for elsewhereSystem in $agentsMemberSettingSystems ; do
 		case "$2" in "$elsewhereSystem"_*) elsewhereFound="${elsewhereSystem}_" ; break ;; esac
 	done
 	[ -n "$elsewhereFound" ] || return 0
+	type AgentsToolsSettingsHoldsKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 	! AgentsToolsSettingsHoldsKeys "${MMDAPP%/}" "$1" "$elsewhereFound" || return 0
 	## Its failures were said where the operation began, by the bring: here it only answers.
 	type AgentsToolsMemberWorkspaceResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"

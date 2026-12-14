@@ -128,6 +128,7 @@ case "$1" in
 						hoLegIndex=$(( hoLegIndex + 1 ))
 						hoLegRc=0 hoLegDm="" hoLegReason="" hoLegOut="" hoLegTagged=""
 						## EACH LEG LEARNS ITS OWN CONVERSATION, then reads it as a read naming that id does.
+						type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 						hoLegInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" --api conversations.info --resolve-dm "$hoParty" --identity "$hoLegIdentity" --context "--slack-read human-owner ($hoLegIdentity identity, DM discovery)" )" || hoLegRc=$?
 						if [ "$hoLegRc" != "0" ] ; then
 							hoLegReason="the discovery call failed (rc=$hoLegRc), and its own diagnostic is above"
@@ -279,6 +280,7 @@ case "$1" in
 						convFile="" convFetch="$readOldest"
 					fi
 					[ -z "$convFile" ] || { mkdir -p "$convFile" 2> /dev/null && convTmp="$( mktemp "$convFile/read.XXXXXX" 2> /dev/null )" ; } || { AgentsToolsCommsCachePullGive "$convFile" ; convFile="" ; convTmp="" ; convFetch="$readOldest" ; }
+					type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 					AgentsToolsTempFiles "$convTmp"
 				fi
 				echo "# $MDSC_CMD --slack-read: GET conversations.history channel=$readChannel${convFetch:+ oldest=$convFetch} (whole conversation, acting member $memberName)" >&2
@@ -288,6 +290,7 @@ case "$1" in
 				[ -z "$convFetch" ] || conversationArgs+=( --oldest "$convFetch" )
 				## Bounded as a thread read is (AgentsToolsCommsSlackReadBounded): a read that never answers ends at the bound. Outside the cache it reads into a scratch file.
 				[ -n "$convOut" ] || [ -z "$readErrFile" ] || convOut="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-conv.XXXXXX" 2> /dev/null )" || :
+				type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 				AgentsToolsTempFiles "$convOut"
 				if [ -z "$convOut" ] || [ -z "$readErrFile" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-read: could not make a scratch file for the read in $MMDAPP/.local/temp" >&2
@@ -295,7 +298,9 @@ case "$1" in
 					[ -z "$convTmp" ] || { rm -f "$convTmp" ; AgentsToolsCommsCachePullGive "$convFile" ; }
 					set +e ; return 1
 				fi
+				type AgentsToolsCommsSlackReadBounded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				AgentsToolsCommsSlackReadBounded "$convOut" "$readErrFile" AgentsToolsCommsSlackCheck ${conversationArgs[@]+"${conversationArgs[@]}"} || readRc=$?
+				type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 				if [ "$readRc" != "0" ] && [ "$identityAsBot" = "false" ] && ! AgentsToolsCommsClientSide "$memberName" && grep -q -E 'channel_not_found|not_in_channel|thread_not_found' "$readErrFile" 2> /dev/null ; then
 					cat "$readErrFile" >&2
 					echo "# $MDSC_CMD --slack-read: the acting user identity cannot reach this conversation, reading once under bot identity" >&2
@@ -337,10 +342,12 @@ case "$1" in
 				local threadFile="" threadErrFile=""
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
 				threadFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-thread.XXXXXX" 2> /dev/null )" || :
+				type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 				AgentsToolsTempFiles "$threadFile"
 				[ -z "$threadFile" ] || threadErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-thread-err.XXXXXX" 2> /dev/null )" || :
 				AgentsToolsTempFiles "$threadErrFile"
 				[ -n "$threadErrFile" ] || { echo "⛔ ERROR: $MDSC_CMD --slack-read: could not make a scratch file for the read in $MMDAPP/.local/temp" >&2 ; [ -z "$readErrFile" ] || rm -f "$readErrFile" ; set +e ; return 1 ; }
+				type AgentsToolsCommsSlackReadBounded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				AgentsToolsCommsSlackReadBounded "$threadFile" "$threadErrFile" \
 					AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" \
 					--api conversations.replies \
@@ -350,6 +357,7 @@ case "$1" in
 					${oldestArgs[@]+"${oldestArgs[@]}"} \
 					${identityArgs[@]+"${identityArgs[@]}"} \
 					--context "--slack-read" || readRc=$?
+				type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 				if [ "$readRc" != "0" ] && [ "$identityAsBot" = "false" ] && ! AgentsToolsCommsClientSide "$memberName" && grep -q -E 'channel_not_found|not_in_channel|thread_not_found' "$threadErrFile" 2> /dev/null ; then
 					cat "$threadErrFile" >&2
 					echo "# $MDSC_CMD --slack-read: the acting user identity cannot reach this conversation, reading once under bot identity" >&2
@@ -379,10 +387,12 @@ case "$1" in
 				local callRc=0 responseFile="" responseErrFile=""
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
 				responseFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-one.XXXXXX" 2> /dev/null )" || :
+				type AgentsToolsTempFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.decl.include"
 				AgentsToolsTempFiles "$responseFile"
 				[ -z "$responseFile" ] || responseErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-one-err.XXXXXX" 2> /dev/null )" || :
 				AgentsToolsTempFiles "$responseErrFile"
 				[ -n "$responseErrFile" ] || { echo "⛔ ERROR: $MDSC_CMD --slack-read: could not make a scratch file for the read in $MMDAPP/.local/temp" >&2 ; set +e ; return 1 ; }
+				type AgentsToolsCommsSlackReadBounded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				AgentsToolsCommsSlackReadBounded "$responseFile" "$responseErrFile" \
 					AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" \
 					--api conversations.replies \
@@ -394,6 +404,7 @@ case "$1" in
 					--form "include_all_metadata=true" \
 					${identityArgs[@]+"${identityArgs[@]}"} \
 					--context "--slack-read" || callRc=$?
+				type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 				if [ "$callRc" != "0" ] && [ "$identityAsBot" = "false" ] && ! AgentsToolsCommsClientSide "$memberName" && grep -q -E 'channel_not_found|not_in_channel|thread_not_found' "$responseErrFile" 2> /dev/null ; then
 					cat "$responseErrFile" >&2
 					echo "# $MDSC_CMD --slack-read: the acting user identity cannot reach this conversation, reading once under bot identity" >&2

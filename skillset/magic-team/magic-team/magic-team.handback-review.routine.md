@@ -10,6 +10,7 @@ requires-session-kind: standalone
 input-scan-def: none
 review-by: inherit
 deliverables: a verdict on the item in review, which ends or continues its work
+deliverables: for a scope of files or a diff, the findings and a last line that states the verdict
 runs-at: none
 ---
 # magic-team.handback-review.routine — the actual procedure
@@ -48,6 +49,8 @@ The tooling posts, in the thread of the session that requested the run, a fact-o
 
 The note decides nothing; the reviewer's own verdict does.
 
+The routine also reviews code that has no item: the files or the diff its task names. Such a review ends in a stated verdict and moves nothing on the board.
+
 For a death the control thread asks this reviewer a decision instead: `resume`, `fresh`, `close` or `kill`. It reads the answer from the question's own thread, and carries it out itself: starting the member again, closing, or killing. It says what it did there and in the requesting session's thread. An answer that could not be carried out asks the reviewer again, once for each failure, saying why. Nothing is tried a second time without a fresh answer. An item a failed restart left running with no run goes back to review.
 
 ## Goals
@@ -60,6 +63,7 @@ For a death the control thread asks this reviewer a decision instead: `resume`, 
 - Does:
   - Read the item, the handback, the output, the item's `## Decisions` and the dispatch's brief.
   - Choose a verdict, or a combination, and run its operations.
+  - Review the files or the diff its task names, where the task names a scope and no item.
 - Doesn't:
   - Move the item or dismiss the child by hand: the operations do that, and record it.
   - Review a handback from a run with `reports-to: none` whose item names no `review-by`: that handback is a report only, and moves nothing to review.
@@ -71,6 +75,14 @@ None of its own: the Opening steps of the routine it inherits from run first (it
 # Steps
 
 Exact instructions. Execute in order, every step, literally as written — not less, not more. If a step cannot execute as written: escalate it, and never skip it silently.
+
+The task names what is reviewed, on one `review-scope:` line:
+
+- `review-scope: item <item-name>` is a `board-review` item. A task with no such line has this scope. Every step runs.
+- `review-scope: files <path>...` is the named files, each read whole.
+- `review-scope: diff <path>` is the diff in that file, read with the files it changes.
+
+For a scope of files or a diff, run **review-code** alone, then the procedure `review-scope-verdict`. Steps 1 to 4, 6 and 7 need an item, and such a scope has none.
 
 1. **review-read**: You are a cold reader. Read the full task with its inputs: the item, the specs it serves, its `## Decisions` and the dispatch's brief. Then read the handback, the output it names, and any end-of-run note the tooling left in the session's own thread. The handback is the maker's account, never the task.
 2. **review-claims**: List each claim of the handback, one thing it says is now true each. For each claim, read the thing itself, and note what you read. A claim checked through an easier thing is unchecked. A claim that two things are equal stands on a count of both. A claim you did not check yourself is not accepted. Return it with your corrections, or send it to a verify by name, `magic-team.verify.routine`.
@@ -93,7 +105,12 @@ No closing tail of its own: **review-apply** closes it.
 
 Named procedure blocks. Steps above call them by name. Not separate routines — not visible outside this file.
 
-None.
+**review-scope-verdict**: the end of a review whose scope is files or a diff.
+
+1. Read every line in the scope against the references of **review-code**. The scope has no handback, epic row or builder's gate, so those parts of the step do not apply.
+2. Write one finding for each line that fails a check: the file, the line, the check it failed.
+3. Hand back the findings. The last line of the handback is `VERDICT: PASS` where no line failed a check, and `VERDICT: RETURN` otherwise.
+4. Run no board operation, and change no file.
 
 # Routine's local rules
 

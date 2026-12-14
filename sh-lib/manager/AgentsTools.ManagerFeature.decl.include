@@ -232,7 +232,8 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.OpManagerFeaturePreset.exec.include"
 	;;
 
-	*)
+	## Its own family alone: a load of this file for its functions, with its caller's own words, runs nothing.
+	--manager-feature-*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 		set +e ; return 1
 	;;

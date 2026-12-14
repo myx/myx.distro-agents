@@ -42,6 +42,7 @@
 				set +e ; return 1
 			;;
 		esac
+		type AgentsToolsUndoFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.decl.include"
 		settleDir="$( AgentsToolsUndoFind "$settleId" "$settleSession" )" || { set +e ; return 1 ; }
 		case "$( AgentsToolsUndoField "$settleDir" state )" in
 			open) ;;

@@ -26,6 +26,7 @@
 		fi
 		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$pauseId" "the session id" "$pauseOp" || { set +e ; return 1 ; }
+		type AgentsToolsManagerConsoleIdentityMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.decl.include"
 		pauseBy="$( AgentsToolsManagerConsoleIdentityMember 2> /dev/null )" || pauseBy="console"
 		type AgentsToolsSessionPause > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.decl.include"
 		case "$pauseOp" in
@@ -39,6 +40,7 @@
 				return 0
 			;;
 		esac
+		type AgentsToolsSessionStorePathsSessionMarkerFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.decl.include"
 		pauseFile="$( AgentsToolsSessionStorePathsSessionMarkerFile "$pauseId" paused )"
 		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
 		AgentsToolsSessionStoreSessionKnown "$pauseId" || {

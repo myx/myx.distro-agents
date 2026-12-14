@@ -118,6 +118,7 @@ case "$1" in
 			;;
 			--record-review-read)
 				## A read is given by the item's reviewer, or by a member party to the item.
+				type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 				if reviewPath="$( AgentsToolsItemDecisions "$reviewItem" )" && ! AgentsToolsItemDecisionsIsReviewer "$reviewPath" "$reviewWho" && ! AgentsToolsItemDecisionsIsParty "$reviewPath" "$reviewWho" ; then
 					echo "$MDSC_CMD: ⛔ ERROR: $reviewWho is neither the reviewer of ${reviewItem%.md} nor a party to it, so it records no read on it" >&2
 					set +e ; return 1

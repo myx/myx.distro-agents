@@ -136,7 +136,7 @@ function stored(    keyIdx, keyName, recordBase, lineIdx, askedAt, clarAt) {
 	printf "\n" ;
 }
 function resetRecord() {
-	dashes = 0 ; first = "" ; haveRecord = 1 ; split("", val) ; keyOrderCount = 0 ; bodyCount = 0 ; recordPath = FILENAME ;
+	dashes = 0 ; first = "" ; aboutGroup = 0 ; haveRecord = 1 ; split("", val) ; keyOrderCount = 0 ; bodyCount = 0 ; recordPath = FILENAME ;
 	fileId = FILENAME ; sub(/^.*\//, "", fileId) ; sub(/\.md$/, "", fileId) ;
 }
 function flush(   keyIdx, keyName) {
@@ -173,6 +173,9 @@ dashes == 1 {
 	}
 	next ;
 }
+## The About group of an ask to the human-owner opens its body: the question is the first line after it.
+dashes >= 2 && first == "" && aboutGroup { if ( $0 ~ /^[ \t]*$/ ) { aboutGroup = 0 ; } next ; }
+dashes >= 2 && first == "" && $0 == "**📌 About**" { aboutGroup = 1 ; next ; }
 dashes >= 2 && first == "" && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { first = $0 ; }
 END {
 	if ( haveRecord ) { flush() ; }

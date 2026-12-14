@@ -233,6 +233,10 @@ case "$1" in
 		## One iteration; the schedule's steps run only when the configuration check passed. The result is left in $mainLoopRc.
 		AgentsToolsMainLoopIteration() {
 			mainLoopRc=0
+			## A passive team rig starts and keeps nothing by itself: the setting is read anew at each iteration.
+			agentsRigHostKept=""
+			type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+			AgentsToolsTeamDataGateActive || { echo "# $MDSC_CMD --intern-main-loop: this host is not the rig host (MDAT_RIG_HOST), so this iteration starts and keeps nothing" >&2 ; return 0 ; }
 			local mainLoopConfigOk=""
 			if AgentsToolsMainLoopConfigCheck ; then mainLoopConfigOk="yes" ; else mainLoopRc=1 ; fi
 			AgentsToolsMainLoopSyncTeamData

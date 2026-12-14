@@ -81,6 +81,7 @@ if [ "$dutyRc" != 0 ] || [ -z "$dutyChannel" ] || [ -z "$dutyThread" ] ; then
 	set +e ; return 1
 fi
 ## The store's one lock, shared with the Wait steps that rewrite it, so a row appended during a rewrite is not lost.
+type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 { mkdir -p "${dutyStore%/*}" && AgentsToolsLocalLockTakeInto dutyLock "duty-dispatch-$dutyCaller" 30 "the duty dispatches of $dutyCaller" ; } \
 	&& { printf '%s\tslack:%s:%s\t%s\t%s\topen\t%s\n' "$dutyNow" "$dutyChannel" "$dutyThread" "$dutyMember" "$dutyName" "$( date +%Y-%m-%d )" >> "$dutyStore" || dutyRc=$? ; AgentsToolsLocalLockGive "$dutyLock" ; } \
 	&& [ "$dutyRc" = 0 ] \

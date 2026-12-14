@@ -365,7 +365,7 @@ rigAssert "unchanged: a member in the current workspace answers byte for byte as
 rigRunIn ws-here --agents-config-option magic-team --select SLACK_CHANNEL_MAGIC_TEAM ; rigRc=$?
 rigAssert "magic-team as the member argument: the current workspace's channel" "$rigRc $(< "$rigTmp/out" )" "0 CHERE0001"
 rigRunIn ws-here --slack-send-message --team-member keeper-here magic-team RIG-BODY
-rigAssert "its send: its own token, channel and header"                      "$( rigTokens )$( rigChannel ) $( rigText )" 'rig-user-token-KHERE CHERE0001 🔧 *_keeper-here_* @herakeep → @here.\nRIG-BODY'
+rigAssert "its send: its own token, channel and header"                      "$( rigTokens )$( rigChannel ) $( rigText )" 'rig-user-token-KHERE CHERE0001 🔧 *_keeper-here_* @herakeep (console) → this conversation.\nRIG-BODY'
 rm -f "$( rigView ws-here )/magic-team"
 rigRunIn ws-here --member-help --team-member keeper-here ; rigRc=$?
 rigAssert "a file its help needs that this view cannot give stops the help: rc 1, the file and the view it looked in named, no help printed, never an empty floor with rc 0" "$rigRc $( rigHolding "$rigTmp/err" "⛔ ERROR: DistroAgentsKnowledge --member-help: the team's own operations cannot be read for keeper-here: $( rigView ws-here )/magic-team/magic-team.armed.md not found in the member set view $( rigView ws-here ) -- the help was not completed" ) $( rigHolding "$rigTmp/err" '# Tooling help output' ) $( rigHolding "$rigTmp/err" "can't open file" )" "1 1 0 0"
@@ -506,7 +506,7 @@ echo "-- 7. an invited member talks in the Slack of the workspace it was called 
 rigWorld
 rigRunIn ws-here --slack-send-message --team-member keeper-there magic-team RIG-BODY ; rigRc=$?
 rigAssert "its send goes to the team's channel of the workspace it was called from, under its own identity, which that workspace holds none of and its own does" "$rigRc $( rigTokens )$( rigChannel )" "0 rig-user-token-KTHERE CHERE0001"
-rigAssert "under its own name, with the mark and alias of its row in the names registry of the workspace it is set up in: the calling workspace's registry holds no row for it" "$( rigText )" '🔧 *_keeper-there_* @therekeep → @here.\nRIG-BODY'
+rigAssert "under its own name, with the mark and alias of its row in the names registry of the workspace it is set up in: the calling workspace's registry holds no row for it" "$( rigText )" '🔧 *_keeper-there_* @therekeep (console) → this conversation.\nRIG-BODY'
 rigAssert "nothing of the team of the workspace it is set up in is used: not its bot, not its channel" "$( rigHolding "$rigTmp/calls" 'bot-token-THERE' ) $( rigHolding "$rigTmp/bodies" 'CTHERE0001' )" "0 0"
 rigRunIn ws-here --slack-read --team-member keeper-there magic-team --oldest 1 ; rigRc=$?
 rigAssert "its read is made under the same identity"                       "$rigRc $( awk '$1 == "conversations.history" || $1 == "conversations.replies" { printf "%s ", $2 ; }' "$rigTmp/calls" )" "0 rig-user-token-KTHERE "
@@ -522,14 +522,14 @@ rigRunIn ws-here --slack-react --team-member client-nrt CHERE0001:1.000001 eyes
 rigAssert "nor for a client on our own organisation's side, where its own Slack settings are not read at all, wherever it is set up" "$( rigHolding "$rigTmp/err" "by the settings of the workspace $rigTmp/work/ws-here (the workspace this operation runs in)" ) $( rigHolding "$rigTmp/err" "the member's own Slack settings read from" )" "1 0"
 printf '%s\n' 'keeper-there 🔧 There Keeper therekeep' >> "$rigTmp/work/ws-here/.local/agents/team-members-names.registry"
 rigRunIn ws-here --slack-send-message --team-member keeper-there magic-team RIG-BODY
-rigAssert "accepted sibling: with a row for it in the names registry of the workspace it was called from, its header is that row's" "$( rigTokens )$( rigText )" 'rig-user-token-KTHERE 🔧 *_keeper-there_* @therekeep → @here.\nRIG-BODY'
+rigAssert "accepted sibling: with a row for it in the names registry of the workspace it was called from, its header is that row's" "$( rigTokens )$( rigText )" 'rig-user-token-KTHERE 🔧 *_keeper-there_* @therekeep (console) → this conversation.\nRIG-BODY'
 rigScopeOf ws-here keeper-there 'SLACK_USER_TOKEN=rig-user-token-KTHEREINHERE'
 rigRunIn ws-here --slack-send-message --team-member keeper-there magic-team RIG-BODY ; rigRc=$?
 rigAssert "accepted sibling: with an identity for it in the settings of the workspace it was called from, it posts under that one, and its own workspace's is not read" "$rigRc $( rigTokens )$( rigChannel ) $( rigHolding "$rigTmp/calls" 'KTHERE ' )" "0 rig-user-token-KTHEREINHERE CHERE0001 0"
 rigRunIn ws-there --slack-send-message --team-member keeper-here magic-team RIG-BODY ; rigRc=$?
 rigAssert "and the other way: called from ws-there, a member set up only in ws-here posts under its own identity in ws-there's channel" "$rigRc $( rigTokens )$( rigChannel )" "0 rig-user-token-KHERE CTHERE0001"
 rigRunIn ws-there --slack-send-message --team-member keeper-there magic-team RIG-BODY
-rigAssert "control: called from the workspace it is set up in, its own identity, channel and header there" "$( rigTokens )$( rigChannel ) $( rigText )" 'rig-user-token-KTHERE CTHERE0001 🔧 *_keeper-there_* @therekeep → @here.\nRIG-BODY'
+rigAssert "control: called from the workspace it is set up in, its own identity, channel and header there" "$( rigTokens )$( rigChannel ) $( rigText )" 'rig-user-token-KTHERE CTHERE0001 🔧 *_keeper-there_* @therekeep (console) → this conversation.\nRIG-BODY'
 
 echo "-- 8. a client-* member is invited like any other: its operation runs in the workspace it was called from --"
 rigWorld
@@ -556,11 +556,11 @@ rigAssert "the environment its call ran in is, field for field, the one a member
 rigPre=()
 rigRunIn ws-here --slack-send-message --team-member client-nrt magic-team RIG-BODY ; rigRc=$?
 rigAssert "a --member- send of a client reaches our own team: the bot and the channel of the workspace it was called from" "$rigRc $( rigTokens )$( rigChannel )" "0 rig-bot-token-HERE CHERE0001"
-rigAssert "under its own name, with the mark of its row in the names registry of the workspace it is set up in, its member name as its alias and never its persona's, and its metadata" "$( rigText ) $( rigHolding "$rigTmp/bodies" '"metadata"' )" '🐭 *_client-nrt_* → @here.\nRIG-BODY 1'
+rigAssert "under its own name, with the mark of its row in the names registry of the workspace it is set up in, its member name as its alias and never its persona's, and its metadata" "$( rigText ) $( rigHolding "$rigTmp/bodies" '"metadata"' )" '🐭 *_client-nrt_* (console) → this conversation.\nRIG-BODY 1'
 rigAssert "no token the client holds was used, in either workspace, and nothing of the workspace it is set up in" "$( rigHolding "$rigTmp/calls" 'NRTHERE' ) $( rigHolding "$rigTmp/calls" 'NRTTHERE' ) $( rigHolding "$rigTmp/calls" 'token-THERE' ) $( rigHolding "$rigTmp/bodies" 'CTHERE0001' )" "0 0 0 0"
 rigRunIn ws-here --client-comms-slack-send-message --team-member client-nrt CNRT00001 RIG-BODY ; rigRc=$?
 rigAssert "a --client- send of the same client reaches the other organisation: the token this workspace holds for the client, the conversation named by its id" "$rigRc $( rigTokens )$( rigChannel )" "0 rig-user-token-NRTHERE CNRT00001"
-rigAssert "under the names of the persona member's row in this workspace's registry, which is an invited client's row, with no client identifier and no metadata in the payload" "$( rigText ) $( rigHolding "$rigTmp/bodies" 'client-nrt' ) $( rigHolding "$rigTmp/bodies" '"metadata"' )" '🐭 *_Magic Vane_* @dispatchr → @here.\nRIG-BODY 0 0'
+rigAssert "under the names of the persona member's row in this workspace's registry, which is an invited client's row, with no client identifier and no metadata in the payload" "$( rigText ) $( rigHolding "$rigTmp/bodies" 'client-nrt' ) $( rigHolding "$rigTmp/bodies" '"metadata"' )" '🐭 *_Magic Vane_* @dispatchr (console) → this conversation.\nRIG-BODY 0 0'
 rigAssert "it ran in the workspace it was called from, and the team's bot and the other workspace's token for the client were not used" "$( rigEnvOf chat.postMessage MMDAPP ) $( rigHolding "$rigTmp/calls" 'rig-bot-token' ) $( rigHolding "$rigTmp/calls" 'NRTTHERE' )" "$rigTmp/work/ws-here 0 0"
 rigAssert "the workspace the client is set up in is left as it was: nothing written under its .local" "$( rigTreeSum ws-there )" "$rigSumThere"
 rigRunIn ws-here --client-comms-jira-board-list --team-member client-nrt ; rigRc=$?
@@ -568,7 +568,7 @@ rigAssert "a --client-* Jira operation runs here too: the call goes to the site 
 rigRunIn ws-rig --client-comms-jira-board-list --team-member client-nrt
 rigAssert "from a workspace the index has no row for: its own scope's site" "$( awk '$1 == "http" { print $2, $3 ; }' "$rigTmp/calls" )" "jira-rig.invalid rig@rig.invalid"
 rigRunIn ws-rig --client-comms-slack-send-message --team-member client-nrt CRIG000001 RIG-BODY
-rigAssert "and there its own token and row for the client" "$( rigTokens )$( rigChannel ) $( rigText )" 'rig-user-token-NRTRIG CRIG000001 🐭 *_Rig Persona_* @rigalias → @here.\nRIG-BODY'
+rigAssert "and there its own token and row for the client" "$( rigTokens )$( rigChannel ) $( rigText )" 'rig-user-token-NRTRIG CRIG000001 🐭 *_Rig Persona_* @rigalias (console) → this conversation.\nRIG-BODY'
 rigIndexOff
 rigRunIn ws-here --client-comms-jira-board-list --team-member client-nrt ; rigRc=$?
 rigAssert "control: with no index the client is not invited, and is not set up here: refused, naming the member, no call made" "$rigRc $( rigLines "$rigTmp/calls" ) $( rigHolding "$rigTmp/err" "no such member skill directory: client-nrt" )" "1 0 1"

@@ -106,6 +106,7 @@ case "$1" in
 		fi
 		if [ "$fwdRestKind" = stub ] ; then
 			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 			AgentsToolsBareName "$actingMember" "<team-member>" "$fwdOp" || { set +e ; return 1 ; }
 			case "$actingMember" in
 				client-*) ;;
@@ -179,6 +180,7 @@ case "$1" in
 					esac
 				;;
 			esac
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 			AgentsToolsBareName "$actingMember" "<team-member>" "$fwdOp" || { set +e ; return 1 ; }
 			case "$actingMember" in
 				client-*) ;;

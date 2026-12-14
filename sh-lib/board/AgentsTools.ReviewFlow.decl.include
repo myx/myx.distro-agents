@@ -788,6 +788,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 			opItem="$( AgentsToolsReviewFlowReviewItemOfSession "$opSession" )" || { printf 'REVIEW: nothing to move: session %s works no board item\n' "$opSession" ; return 0 ; }
 			## An item nobody reviews does not enter review: its handback is the run's report.
 			type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.decl.include"
+			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			if opPath="$( AgentsToolsItemDecisions "$opItem" )" && [ "$( AgentsToolsItemReviewer "$opPath" )" = none ] ; then
 				printf 'REVIEW: nothing to move: nobody reviews %s, so the handback is its report\n' "${opItem%.md}"
 				return 0
@@ -821,6 +822,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 				;;
 			esac
 			AgentsToolsReviewFlowReviewVerdictPath "$opItem" "review" > /dev/null || return 1
+			type AgentsToolsItemDecisionsAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			AgentsToolsItemDecisionsAppend "$opWho" "$opItem" review "$opRead: $opWho:${MDAT_SPAWN_SESSION_ID:-no-session}" "" "" "" || return 1
 			printf 'REVIEW-READ: %s %s read by %s\n' "${opItem%.md}" "$opRead" "$opWho"
 			return 0
@@ -844,6 +846,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 			if [ "$opVerb" = accept ] ; then
 				type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include"
 				if ! AgentsToolsPermissionIsHumanOwner "$opWho" ; then
+					type AgentsToolsItemDecisionsField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 					opSince="$( AgentsToolsItemDecisionsField "$opPath" review-since-epoch )"
 					case "$opSince" in
 						''|*[!0-9]*) opSinceKey="" ;;
@@ -892,6 +895,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 		;;
 		return)
 			[ -n "$opText" ] || { echo "$MDSC_CMD: ⛔ ERROR: the corrections are required, with --message <text> or --from-stdin" >&2 ; return 1 ; }
+			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			opPath="$( AgentsToolsItemDecisions "$opItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${opItem%.md} in any board state" >&2 ; return 1 ; }
 			## A return starts the run again, so the item is put into review first.
 			opState="${opPath%/*}" ; opState="${opState##*/}"
@@ -946,6 +950,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 		follow-up)
 			[ -n "$opNew" ] || { echo "$MDSC_CMD: ⛔ ERROR: <new-item-name> is required" >&2 ; return 1 ; }
 			[ -n "$opText" ] || { echo "$MDSC_CMD: ⛔ ERROR: the new item body is required, on stdin with --from-stdin" >&2 ; return 1 ; }
+			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			AgentsToolsItemDecisions "$opItem" > /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${opItem%.md} in any board state" >&2 ; return 1 ; }
 			! AgentsToolsItemDecisions "$opNew" > /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: a board item ${opNew} already exists" >&2 ; return 1 ; }
 			mkdir -p "$MDAT_DATA_ROOT/board/pending" 2> /dev/null || :
@@ -960,6 +965,7 @@ AgentsToolsReviewFlowReviewOp(){ ## verb, who, item, new item, text, reason, ses
 		;;
 		end)
 			[ -n "$opReason" ] || { echo "$MDSC_CMD: ⛔ ERROR: --reason <reason> is required" >&2 ; return 1 ; }
+			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 			opPath="$( AgentsToolsItemDecisions "$opItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${opItem%.md} in any board state" >&2 ; return 1 ; }
 			AgentsToolsReviewFlowReviewEndChild "$opWho" "$opPath" "$opReason" "$opDismiss"
 			return 0

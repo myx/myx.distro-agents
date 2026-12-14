@@ -5,6 +5,7 @@
 ## Sourced by the review limit of a wait (AgentsHarnessWait.decl.include), inside a function, with: who, spawn id
 
 local exItem exPath exSince exFile exMark="" exLimit
+type AgentsToolsReviewFlowReviewItemOfSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 exItem="$( AgentsToolsReviewFlowReviewItemOfSession "$2" )" || return 1
 type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"
 exPath="$( AgentsToolsItemDecisions "$exItem" )" || return 1

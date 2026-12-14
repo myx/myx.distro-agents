@@ -56,6 +56,7 @@
 				&& PATH="$MMDAPP/.local/agents/guard-bin:$PATH" && export PATH
 			## The script is read here, so a git write over a source tree is refused before any of it runs.
 			execScript="$( cat )"
+			type AgentsToolsGitWriteStop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.decl.include"
 			if AgentsToolsGitWriteStop "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" "${MDAT_SPAWN_AGENT:-this run}" "$execScript" "$PWD" ; then
 				return 0
 			fi

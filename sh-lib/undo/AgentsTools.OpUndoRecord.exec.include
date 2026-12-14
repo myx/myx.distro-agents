@@ -27,9 +27,11 @@
 		done
 		if [ -z "$undoRecKind" ] || [ -z "$undoRecTarget" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --undo-record: syntax is <kind> <target> [--from-state <state>] [--to-state <state>] [--entity <id>] [--base <file>] [--result <file>]" >&2
+			type AgentsToolsUndoRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.decl.include"
 			echo "  kinds: $( AgentsToolsUndoRecord | awk -F'\t' 'NF { printf "%s%s", (kindCount++ ? " " : ""), $1 ; }' )" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsUndoRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.decl.include"
 		undoRecRow="$( AgentsToolsUndoRecord | WANT_KIND="$undoRecKind" awk -F'\t' '$1 == ENVIRON["WANT_KIND"] && ! rowFound { print ; rowFound = 1 ; }' )"
 		if [ -z "$undoRecRow" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --undo-record: $undoRecKind is no inverse of this lane, so no promise of undo is made for it. The kinds are: $( AgentsToolsUndoRecord | awk -F'\t' 'NF { printf "%s%s", (kindCount++ ? " " : ""), $1 ; }' )" >&2

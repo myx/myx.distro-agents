@@ -16,8 +16,10 @@ if [ $# -gt 0 ] ; then
 	fi
 	deleteSwitch="$2"
 fi
+type AgentsToolsSettingsScopeFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.decl.include"
 deleteFile="$( AgentsToolsSettingsScopeFile "$MMDAPP" "preset-$deleteName" )"
 AgentsToolsSettingsScopeHas "$MMDAPP" "preset-$deleteName" || { echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: the preset to delete is not there, a block preset-$deleteName -- nothing was deleted" >&2 ; set +e ; return 1 ; }
+type AgentsToolsPresetUsers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.decl.include"
 deleteUsers="$( AgentsToolsPresetUsers "$deleteName" )"
 if [ -n "$deleteUsers" ] && [ -z "$deleteSwitch" ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --manager-preset-delete: the preset is in use by ${deleteUsers} -- nothing was deleted. To switch its users, name the preset to switch them to with --switch" >&2

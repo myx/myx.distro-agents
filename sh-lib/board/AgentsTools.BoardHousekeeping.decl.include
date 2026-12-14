@@ -212,9 +212,11 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	for recordPath in "$MMDAPP/.local/agents/spawned"/*/*.spawn.md ; do
 		[ -f "$recordPath" ] || continue
 		[ ! "$recordPath" -nt "$MMDAPP/.local/agents/spawned" ] || missedWrites="$missedWrites ${recordPath#"$MMDAPP/.local/agents/spawned"/}"
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		[ "$( AgentsToolsFrontmatterKey "$recordPath" status )" = spawn-started ] || continue
 		case "$( AgentsToolsFrontmatterKey "$recordPath" spawn-id )" in ''|-) ;; *) continue ;; esac
 		[ -z "$( find "${recordPath%/*}" -type f -mmin -"$(( staleHours * 60 ))" -print -quit 2> /dev/null )" ] || continue
+		type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.decl.include"
 		AgentsToolsSpawnProxyCloseSandbox "$recordPath" "$endedOutcome" unknown > /dev/null 2>&1
 		[ "$( AgentsToolsFrontmatterKey "$recordPath" status )" != "spawn-$endedOutcome" ] || housekeepingLog="${housekeepingLog}housekeeping: closed record ${recordPath#"$MMDAPP/.local/agents/spawned"/}, which names no spawn id"$'\n'
 	done
@@ -244,6 +246,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	for itemPath in "$MDAT_DATA_ROOT"/board/review/*.md ; do
 		[ -f "$itemPath" ] || continue
 		itemName="${itemPath##*/}"
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 		reviewBy="$( AgentsToolsFrontmatterKey "$itemPath" review-by )"
 		case "$reviewBy" in
 			## A routine reviews on its own next run, from its own input scan: grooming.routine, advance.routine, any <routine>.
@@ -292,12 +295,14 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 		done <<< "$leftoverEnded"
 	done
 	if [ "${3:-}" = no-threads ] ; then
+		type AgentsToolsSpawnSandboxToolsHousekeepingReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 		AgentsToolsSpawnSandboxToolsHousekeepingReport "$2" "${housekeepingLog%$'\n'}"
 		return 0
 	fi
 	## The on-demand check of the health of the sessions: the control thread of each session that is not finished and has none alive is started, detached and never waited for (AgentsToolsSessionControlStartCheck), by the rows measured above once the dead records are closed. One line of the report says what was started, and only when a thread was; a thread that could not be started is one warning on the daemon line, and the pass goes on.
 	type AgentsToolsSessionControlStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.decl.include"
 	while read -r controlSession controlWord controlPid controlWhy ; do
+		type AgentsToolsSpawnSandboxToolsDaemonLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 		case "$controlWord" in
 			started) controlStarted="$controlStarted $controlSession" ; controlCount=$(( controlCount + 1 )) ;;
 			failed) AgentsToolsSpawnSandboxToolsDaemonLine "⚠️ WARNING: $MDSC_CMD routine lock take (advance): the control thread of session $controlSession could not be started: $controlWhy" ;;
@@ -317,6 +322,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 		housekeepingLog="${housekeepingLog}housekeeping: removed $prunedSessions dead session folder(s) past the retention"$'\n'
 	fi
 	## What was done never enters the lock's output; it goes to the event-track thread of this spawn's coworking session.
+	type AgentsToolsSpawnSandboxToolsHousekeepingReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.decl.include"
 	AgentsToolsSpawnSandboxToolsHousekeepingReport "$2" "${housekeepingLog%$'\n'}"
 	return 0
 }

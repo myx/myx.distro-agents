@@ -245,6 +245,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 	## Each list is an array of domains, one per line here.
 	for domainKey in allowed_domains blocked_domains ; do
 		domainList="" ; domainIndex=0
+		type AgentsHarnessArgValue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.decl.include"
 		domainCount="$( AgentsHarnessArgValue "$2" "$domainKey.__count" )"
 		if [ -z "$domainCount" ] && [ -n "$( AgentsHarnessArgValue "$2" "$domainKey" )" ] ; then
 			printf 'ERROR: %s must be an array of domains, got a single value -- nothing was searched.\n' "$domainKey" ; return 0

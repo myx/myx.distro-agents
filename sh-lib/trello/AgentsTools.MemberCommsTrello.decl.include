@@ -178,6 +178,7 @@ case "$1" in
 				echo "⛔ ERROR: $MDSC_CMD --trello-read: <team-member> missing" >&2
 				set +e ; return 1
 			fi
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 			AgentsToolsBareName "$memberName" "<team-member>" trello-read || { set +e ; return 1 ; }
 			case "$memberName" in
 				routine-*)
@@ -187,6 +188,7 @@ case "$1" in
 					AgentsToolsCommsSlackMemberPresent "$memberName" --trello-read || { set +e ; return 1 ; }
 				;;
 			esac
+			type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 			AgentsToolsCommsOwnSideCheck "$memberName" Trello trello-read || { set +e ; return 1 ; }
 			local notificationId="$1"
 			shift || :
@@ -257,6 +259,7 @@ case "$1" in
 				set +e ; return 1
 			fi
 
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 			AgentsToolsBareName "$callingMember" "<team-member>" "${postOp#--}" || { set +e ; return 1 ; }
 			case "$callingMember" in
 				routine-*)
@@ -268,6 +271,7 @@ case "$1" in
 			esac
 			## The member's own Trello account is read by the side of the call: a client-* member
 			## holds none on our own side, and is told so in the one line.
+			type AgentsToolsCommsOwnSideCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.decl.include"
 			AgentsToolsCommsOwnSideCheck "$callingMember" Trello "${postOp#--}" || { set +e ; return 1 ; }
 
 			if [ -z "$cardId" ] ; then

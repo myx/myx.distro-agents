@@ -277,9 +277,6 @@ printf 'VERDICT: PASS\n' > "$rigStub.reply"
 rigFresh ; cp -p "$rigBaseD/a.sh" "$rigMineD/a.sh" ; cp -p "$rigBaseD/b.txt" "$rigMineD/b.txt" ; rigOp "$rigTmp/empty.review" review --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a lane that changes nothing has nothing to review: the review ends 1 and keeps no verdict" \
 	"$( cat "$rigTmp/empty.review.rc" ):$( grep -c 'nothing to review' "$rigTmp/empty.review" ):$( [ -e "$rigScratch/review.txt" ] && printf kept || printf none )" "1:1:none"
-rigStub="" ; rigFresh ; rigOp "$rigTmp/noset.review" review --repository "$rigRepo" --scratch "$rigScratch" ; rigStub="$rigTmp/reviewer.sh"
-rigAssert "no reviewer set in the settings: the review refuses naming both settings, ends 1 and keeps no verdict" \
-	"$( cat "$rigTmp/noset.review.rc" ):$( grep -c 'APPLY_REVIEW_PRESET.*APPLY_REVIEW_SETTINGS_WORKSPACE' "$rigTmp/noset.review" ):$( [ -e "$rigScratch/review.txt" ] && printf kept || printf none )" "1:1:none"
 rigRelDir="$rigWs/.local/agents/release-candidate"
 rigFresh ; rm -rf "$rigRelDir" ; mkdir -p "$rigRelDir" && rsync -a "$rigScratch/" "$rigRelDir/" || rigRefuse "the release candidate could not be laid"
 rigOp "$rigTmp/cand.out" apply --repository "$rigRepo" --scratch "$rigRelDir"

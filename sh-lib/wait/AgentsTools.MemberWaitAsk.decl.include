@@ -162,6 +162,7 @@ AgentsToolsMemberWaitAsk(){
 		## The first refusal is said once in the wait's result and kept beside the record. A refusal again, of an open ask after the hour, only moves the mark; a read that now succeeds takes it away.
 		if [ -n "$probeUnread" ] ; then
 			probeWho="the team bot" ; [ "$probeIdentity" = "bot" ] || probeWho="$probeReadMember's own account and the team bot"
+			type AgentsToolsMemberWaitSlackRefusedSay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.decl.include"
 			if [ -z "$probeSkipped" ] && [ "$probeUnread" != "5" ] && [ -f "$probeRecord" ] \
 				&& AgentsToolsMemberWaitSlackRefusedSay "$( [ "$probeUnseen" = "$probeWant" ] || printf '%s' "$probeOut" )" "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeWho" "the open ask $probeTarget" \
 					"$( [ "$probeStatus" = "reply-pending" ] && printf 'it is looked at again once an hour, since a person may answer there' || printf 'it is not read again' )" \

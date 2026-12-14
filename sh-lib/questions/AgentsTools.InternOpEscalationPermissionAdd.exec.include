@@ -203,6 +203,7 @@
 		## Then the claim, and the thread once more. Anything there now may have been written or
 		## clicked while the post still showed the prompt as it was, so it answers that.
 		local addWhy=""
+		type AgentsToolsEscalationClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		if ! AgentsToolsEscalationClaim "$addOpen" ; then
 			addWhy="it is being answered"
 		else
@@ -266,6 +267,7 @@
 			rm -f "${addOpen%.md}.set.$$" "$addOpen.$$" 2> /dev/null
 			AgentsToolsLocalLockGive "$addRecordLock"
 		fi
+		type AgentsToolsEscalationClaimGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		AgentsToolsEscalationClaimGive
 		if [ -z "$addWritten" ] ; then
 			type AgentsToolsEscalation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
@@ -280,6 +282,7 @@
 		fi
 		## The answer emoji follow the prompt: those that no longer answer go, the missing are placed.
 		local addOldEmoji=" " addNewEmoji=" " addName
+		type AgentsToolsEscalationTemplateBlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		[ "$addOpenKind" != "permission" ] || addOldEmoji=" ${addWasEmoji:-$( AgentsToolsEscalationTemplateBlock permission "Reactions/grant" | LC_ALL=C tr '\n' ' ' )}"
 		addNewEmoji=" $( AgentsToolsPermissionSetPostFill reactions 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 		if [ "$addOpenKind" = "permission" ] ; then

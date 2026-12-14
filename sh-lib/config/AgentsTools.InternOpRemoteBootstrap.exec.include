@@ -60,6 +60,7 @@ case "$1" in
 							*/*) emitSegmentRest="${emitSegmentRest#*/}" ;;
 							*) emitSegmentRest="" ;;
 						esac
+						type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 						AgentsToolsBareName "$emitSegment" "<relative-name> segment" remote-bootstrap-emit || { set +e ; return 1 ; }
 					done
 					if [ ! -e "$emitLocalPath" ] ; then

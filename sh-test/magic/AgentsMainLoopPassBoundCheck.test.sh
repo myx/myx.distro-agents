@@ -57,6 +57,7 @@ rigScenario(){ ## name, pass timeout seconds, first-pass seconds
 	printf -- '---\nexecutors: magic-coordinator (light)\nmaintainers: rig\nrequires-session-kind: standalone\n---\n# rig heartbeat routine fixture\n' \
 		> "$rigDir/home/.claude/skills/magic-coordinator/magic-coordinator.heartbeat.routine.md"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-not-a-token\nSPAWN_TIER_NORMAL=rig-cli\n' > "$rigDir/ws/.local/.agents/magic-team.agent.env"
+	rigRigHostSet "$rigDir/ws"
 	printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigDir/ws/.local/.agents/preset-rig-cli.agent.env"
 	printf 'MAIN_LOOP_RESTART_DELAY_SECONDS=2\nMAIN_LOOP_PASS_TIMEOUT_SECONDS=%s\n' "$2" > "$rigDir/ws/.local/.agents/magic-coordinator.agent.env"
 	## stdin capture, keyed by the console's own PID, so the brief --intern-root-harness

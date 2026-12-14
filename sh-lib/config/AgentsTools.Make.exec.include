@@ -88,12 +88,14 @@ case "$1" in
 		local indexDir="$MMDAPP/.local/agents" indexRoots="" indexHooks="" indexKind indexText indexFile indexTemp
 		mkdir -p "$indexDir" || { set +e ; return 1 ; }
 		case "$makeWanted" in *" harness.roots "*)
+			type AgentsHarnessRootsIndexText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.decl.include"
 			indexRoots="$(
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRootsIndex.decl.include" \
 					&& AgentsHarnessRootsIndexText "$MMDAPP"
 			)" || indexRoots=""
 		;; esac
 		case "$makeWanted" in *" harness.hooks "*)
+			type AgentsHarnessHooksLoadIndexText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.decl.include"
 			indexHooks="$(
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientToolPolicy.decl.include" && . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooksLoad.decl.include" \
 					&& AgentsHarnessHooksLoadIndexText

@@ -18,6 +18,7 @@ rigRefuse(){
 [ -d "${MDAT_SKILLSET_ROOT:-}/$rigOther" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigOther, the second addressee"
 ## A scan or an iteration of the main loop starts the control thread of a session of its rig that is not finished: what was started is ended before the tree is removed.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's fixture that writes a rig's settings is missing from the package: sh-test/check-fixtures/rig-owner-writes.include.sh"
 rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsPendingReplyRemindCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwx -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
@@ -59,6 +60,7 @@ rigStart(){ ## scenario directory name
 	rigScenarioDir="$rigTmp/$1"
 	mkdir -p "$rigScenarioDir/ws/.local/.agents" "$rigScenarioDir/ws/.local/agents/pending" "$rigScenarioDir/data"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_WORKSPACE_DOMAIN=rigspace\n' > "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
+	rigRigHostSet "$rigScenarioDir/ws"
 	printf 'SLACK_USER_TOKEN=rig-user-token-TESTER\n' > "$rigScenarioDir/ws/.local/.agents/$rigMember.agent.env"
 	RIG_CURL_LOG="$rigScenarioDir/curl.log"
 	export RIG_CURL_LOG
@@ -95,22 +97,22 @@ rigField(){ ## id, field
 rigPosts(){ cat "$rigScenarioDir/posts" 2>/dev/null || printf 0 ; }
 rigToday(){ TZ="${1:-$rigTz}" date +%Y-%m-%d ; }
 
-echo "-- stage timing: 29m nothing, 31m the 30-minute reminder, 2h1m the 2-hour one --"
+echo "-- stage timing: 10m nothing, 31m the one nudge, 2h1m nudged already: nothing --"
 rigStart timing
-rigRecord ask-29m $(( 29 * 60 )) human-owner
+rigRecord ask-29m $(( 10 * 60 )) human-owner
 rigRecord ask-31m $(( 31 * 60 )) human-owner
 rigRecord ask-2h1m $(( 121 * 60 )) human-owner 'reminder-30m: 2026-10-07 10:00 +0000\nreminders: 1\nlast-reminder-at: 2026-01-01 10:00 +0000\n'
 rigRemind out
 rigAssert "the run succeeds"                               "$rigRc" 0
-rigAssert "29 minutes: nothing"                            "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-29m ' )" no
-rigAssert "29 minutes: no stamp"                           "$( rigField ask-29m reminders )" ""
+rigAssert "10 minutes: nothing"                            "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-29m ' )" no
+rigAssert "10 minutes: no stamp"                           "$( rigField ask-29m reminders )" ""
 rigAssert "31 minutes: reminded in its thread"             "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-31m human-owner thread reminder=1 stages=30m' )" yes
 rigAssert "31 minutes: stamped reminder-30m"               "$( [ -n "$( rigField ask-31m reminder-30m )" ] && printf yes || printf no )" yes
 rigAssert "31 minutes: reminders 1"                        "$( rigField ask-31m reminders )" 1
 rigAssert "31 minutes: no 2-hour stamp yet"                "$( rigField ask-31m reminder-2h )" ""
-rigAssert "2h1m: the 2-hour reminder, number 2"            "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-2h1m human-owner thread reminder=2 stages=2h' )" yes
-rigAssert "2h1m: reminders 2"                              "$( rigField ask-2h1m reminders )" 2
-rigAssert "two posts"                                      "$( rigPosts )" 2
+rigAssert "2h1m: nudged already, so nothing"            "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-2h1m human-owner thread reminder=2 stages=2h' )" no
+rigAssert "2h1m: reminders stay 1"                              "$( rigField ask-2h1m reminders )" 1
+rigAssert "one post"                                      "$( rigPosts )" 1
 rigPostOf31="$( LC_ALL=C grep -l -F "$(( rigNow - 31 * 60 - 1 )).000100" "$rigScenarioDir"/post.[0-9] | sed -n 1p )"
 rigAssert "the reminder is a reply in the ask's own thread" "$( [ -n "$rigPostOf31" ] && rigHolds "$rigPostOf31" "\"thread_ts\":\"$(( rigNow - 31 * 60 - 1 )).000100\"" )" yes
 ## A Slack date token, so each reader sees their own timezone: `asked-at: 2026-09-29 12:00 +0300` is epoch 1790672400.
@@ -130,8 +132,8 @@ rigAssert "posted as the ask's owner, member identity"     "$( cat "$rigScenario
 echo "-- a repeat run sends nothing --"
 rigRemind again
 rigAssert "nothing reminded"                               "$( rigHolds "$rigScenarioDir/again" 'REMIND: reminded=0 ' )" yes
-rigAssert "still two posts"                                "$( rigPosts )" 2
-rigAssert "the counters are unchanged"                     "$( rigField ask-31m reminders ) $( rigField ask-2h1m reminders )" "1 2"
+rigAssert "still one post"                                "$( rigPosts )" 1
+rigAssert "the counters are unchanged"                     "$( rigField ask-31m reminders ) $( rigField ask-2h1m reminders )" "1 1"
 rigAssert "nothing closed"                                 "$( grep -l -x -F 'status: reply-pending' "$rigScenarioDir/ws/.local/agents/pending/"*.md 2>/dev/null | awk 'END { print NR + 0 ; }' )" 3
 
 echo "-- an ask posted under the bot is reminded under the bot --"
@@ -141,7 +143,7 @@ rigRemind out
 rigAssert "reminded"                                       "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-bot ' )" yes
 rigAssert "with the bot token"                             "$( cat "$rigScenarioDir/post.1.auth" 2>/dev/null )" rig-bot-token-TEAM
 
-echo "-- daily: only after 09:00, only 4+ hours old, only once a day --"
+echo "-- daily: a nudged ask is sent nothing, before or after 09:00, today or tomorrow --"
 rigStart daily
 rigStamps='reminder-30m: 2000-01-01 10:00 +0000\nreminder-2h: 2000-01-01 10:00 +0000\nreminders: 2\nlast-reminder-at: 2000-01-01 10:00 +0000\n'
 rigRecord ask-5h $(( 5 * 3600 )) human-owner "$rigStamps"
@@ -151,8 +153,8 @@ rigAssert "08:xx: no daily reminder"                       "$( rigHolds "$rigSce
 rigAssert "08:xx: the day's window is not used up"         "$( [ -f "$rigScenarioDir/ws/.local/agents/pending-remind.daily" ] && printf yes || printf no )" no
 rigTz10="$( rigTzAt 10 )"
 rigRemind after "$rigTz10"
-rigAssert "10:xx: the 5-hour ask gets its daily reminder"  "$( rigHolds "$rigScenarioDir/after" 'REMINDED ask-5h human-owner thread reminder=3 stages=daily' )" yes
-rigAssert "stamped with today"                             "$( rigField ask-5h last-daily-reminder )" "$( rigToday "$rigTz10" )"
+rigAssert "10:xx: the 5-hour ask, nudged already, gets nothing"  "$( rigHolds "$rigScenarioDir/after" 'REMINDED ask-5h human-owner thread reminder=3 stages=daily' )" no
+rigAssert "no daily stamp"                             "$( rigField ask-5h last-daily-reminder )" ""
 rigAssert "the 3h59m ask is under the 4-hour threshold"    "$( rigHolds "$rigScenarioDir/after" 'REMINDED ask-3h59m' )" no
 rigAssert "the day's window is spent"                      "$( cat "$rigScenarioDir/ws/.local/agents/pending-remind.daily" )" "$( rigToday "$rigTz10" )"
 rigRemind again "$rigTz10"
@@ -166,9 +168,9 @@ printf '2000-01-02\n' > "$rigScenarioDir/ws/.local/agents/pending-remind.daily"
 sed -i.bak -e 's/^last-daily-reminder: .*/last-daily-reminder: 2000-01-02/' -e 's/^last-reminder-at: .*/last-reminder-at: 2000-01-02 10:00 +0000/' "$rigScenarioDir/ws/.local/agents/pending/ask-5h.md"
 rm -f "$rigScenarioDir/ws/.local/agents/pending/"*.bak
 rigRemind nextday "$rigTz10"
-rigAssert "next day: the 5-hour ask again"                 "$( rigHolds "$rigScenarioDir/nextday" 'REMINDED ask-5h human-owner thread reminder=4 stages=daily' )" yes
-rigAssert "next day: the other one too"                    "$( rigHolds "$rigScenarioDir/nextday" 'REMINDED ask-3h59m human-owner thread reminder=3 stages=daily' )" yes
-rigAssert "three posts in all"                             "$( rigPosts )" 3
+rigAssert "next day: the 5-hour ask, still nothing"                 "$( rigHolds "$rigScenarioDir/nextday" 'REMINDED ask-5h human-owner thread reminder=4 stages=daily' )" no
+rigAssert "next day: the other one, nothing either"                    "$( rigHolds "$rigScenarioDir/nextday" 'REMINDED ask-3h59m human-owner thread reminder=3 stages=daily' )" no
+rigAssert "no post in all"                             "$( rigPosts )" 0
 rigAssert "an ask reminded today by another stage is not reminded daily" "$(
 	rigStart daily-same-day
 	rigRecord ask-same $(( 5 * 3600 )) human-owner "reminder-30m: x\nreminder-2h: x\nreminders: 2\nlast-reminder-at: $( rigToday "$rigTz10" ) 08:00 +0000\n"
@@ -229,7 +231,7 @@ rm -f "$rigScenarioDir/ws/.local/agents/pending/"*.bak
 rigRecord ask-old $(( 30 * 86400 )) human-owner
 rigRemind out "$rigTz10"
 rigAssert "the closed one is left alone"                   "$( rigHolds "$rigScenarioDir/out" 'ask-done' )" no
-rigAssert "a 30-day-old ask is reminded, not expired"      "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-old human-owner thread reminder=1 stages=30m,2h' )" yes
+rigAssert "a 30-day-old ask is reminded, not expired"      "$( rigHolds "$rigScenarioDir/out" 'REMINDED ask-old human-owner thread reminder=1 stages=30m' )" yes
 rigAssert "one reminder for the stages due together"       "$( rigPosts )" 1
 rigAssert "it stays open"                                  "$( rigField ask-old status )" reply-pending
 rigAssert "both records still there"                       "$( ls "$rigScenarioDir/ws/.local/agents/pending/" | awk 'END { print NR + 0 ; }' )" 2
@@ -246,6 +248,7 @@ rigLoopScenario(){ ## name
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigDir/home/.claude/skills/$rigMember/$rigMember.basic.md"
 	printf '# rig armed\n' > "$rigDir/home/.claude/skills/magic-coordinator/magic-coordinator.armed.md"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-not-a-token\nSPAWN_TIER_NORMAL=rig-cli\nSLACK_WORKSPACE_DOMAIN=rigspace\n' > "$rigDir/ws/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigDir/ws/.local/.agents/preset-rig-cli.agent.env"
+	rigRigHostSet "$rigDir/ws"
 	printf 'MAIN_LOOP_RESTART_DELAY_SECONDS=2\n' > "$rigDir/ws/.local/.agents/magic-coordinator.agent.env"
 	cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/pending-reply-remind-check.console.stub.sh" "$rigDir/ws/DistroAgentsConsole.sh" || rigRefuse "the stand-in console is missing from the package"
 	cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/pending-reply-remind-check.loop-curl.stub.sh" "$rigDir/bin/curl" || rigRefuse "the loop's fake curl is missing from the package"
@@ -626,20 +629,20 @@ rigAssert "the wait first: it reminds, and the step sends nothing" "$( rigPosts 
 rigBoth both-step-first step wait "" $(( 31 * 60 ))
 rigAssert "the step first: it reminds, and the wait sends nothing" "$( rigPosts ):$( rigField ask-both reminders ):$( rigHolds "$rigScenarioDir/run.step" 'REMINDED ask-both ' )" 1:1:yes
 rigBoth both-2h wait step "" $(( 121 * 60 )) 'reminder-30m: 2026-10-07 10:00 +0000\nreminders: 1\nlast-reminder-at: 2026-01-01 10:00 +0000\n'
-rigAssert "the 2-hour stage: one reminder, number 2"       "$( rigPosts ):$( rigField ask-both reminders ):$( [ -n "$( rigField ask-both reminder-2h )" ] && printf stamped )" 1:2:stamped
+rigAssert "the 2-hour stage sends nothing: no post, the count as stamped, no 2-hour stamp"       "$( rigPosts ):$( rigField ask-both reminders ):$( [ -n "$( rigField ask-both reminder-2h )" ] && printf stamped )" 0:1:
 ## The daily stage: a wait takes it from the ask's own stamps after 09:00, and leaves the main loop's window alone.
 rigBoth both-daily-wait-first wait step "$rigTz10" $(( 5 * 3600 )) "$rigStamps"
-rigAssert "daily, the wait first: one reminder"            "$( rigPosts ):$( rigField ask-both reminders ):$( rigField ask-both last-daily-reminder )" "1:3:$( rigToday "$rigTz10" )"
+rigAssert "daily, the wait first: nothing sent"            "$( rigPosts ):$( rigField ask-both reminders ):$( rigField ask-both last-daily-reminder )" "0:2:"
 rigAssert "the step that followed spent the day's window, and sent nothing" "$( cat "$rigScenarioDir/ws/.local/agents/pending-remind.daily" 2>/dev/null ):$( rigHolds "$rigScenarioDir/run.step" 'REMIND: reminded=0 ' )" "$( rigToday "$rigTz10" ):yes"
 rigBoth both-daily-step-first step wait "$rigTz10" $(( 5 * 3600 )) "$rigStamps"
-rigAssert "daily, the step first: one reminder"            "$( rigPosts ):$( rigField ask-both reminders )" 1:3
+rigAssert "daily, the step first: nothing sent"            "$( rigPosts ):$( rigField ask-both reminders )" 0:2
 rigStart both-daily-early
 rigRecord ask-both $(( 5 * 3600 )) human-owner "$rigStamps"
 rigThreadOf ask-both
 rigWait wait "$( rigTzAt 8 )" --wait-source ask:ask-both --wait-timeout 1
 rigAssert "before 09:00 a wait sends no daily reminder, and opens no window" "$( rigPosts ):$( [ -f "$rigScenarioDir/ws/.local/agents/pending-remind.daily" ] && printf yes || printf no )" 0:no
 rigWait wait "$rigTz10" --wait-source ask:ask-both --wait-timeout 1
-rigAssert "after 09:00 it does, and the window is still the main loop's to open" "$( rigPosts ):$( [ -f "$rigScenarioDir/ws/.local/agents/pending-remind.daily" ] && printf yes || printf no )" 1:no
+rigAssert "after 09:00 it sends nothing either, and the window is still the main loop's to open" "$( rigPosts ):$( [ -f "$rigScenarioDir/ws/.local/agents/pending-remind.daily" ] && printf yes || printf no )" 0:no
 ## At the same moment: the post is slow, so the two runs meet.
 rigStart both-at-once
 rigRecord ask-both $(( 31 * 60 )) human-owner

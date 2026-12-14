@@ -84,10 +84,8 @@
 			the diff read, and apply writes the work back.
 			Review writes the lane's diff, `base/` against `source/` over
 			`changed-files.txt`, as `review.diff`, and has a plain agent read it by
-			step review-code of the team's review routine. The agent is the preset
-			`APPLY_REVIEW_PRESET` of the workspace named by
-			`APPLY_REVIEW_SETTINGS_WORKSPACE`, both in the magic-team scope; with
-			either unset, review refuses and names them. Its reply is kept in
+			step review-code of the team's review routine. The agent runs on the
+			preset the tooling chooses, as any plain agent. Its reply is kept in
 			`review.txt` under the diff's checksum. Review ends 0 on `VERDICT: PASS`,
 			4 on any other verdict, `VERDICT: RETURN` included, and 1 where the
 			reader cannot be reached or the lane changes nothing. Apply refuses, with one

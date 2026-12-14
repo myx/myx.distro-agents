@@ -212,6 +212,7 @@ case "$1" in
 
 		while : ; do
 			commsWoken=""
+			agentsRigHostKept=""
 			commsNow=$(( commsBase + SECONDS ))
 			[ "$commsNow" -ge "$commsBase" ] || { commsBase="$( date +%s )" || commsBase=0 ; commsNow="$commsBase" ; }
 			## One moment for the whole pass (AgentsToolsSessionCommsTick reads it), by the shell's own clock.
@@ -296,6 +297,9 @@ case "$1" in
 				else
 					commsPick="0 "
 				fi
+				## A passive team rig reads no session's thread on its own; the setting is read anew at each pass.
+				type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+				AgentsToolsTeamDataGateActive || commsPick=""
 				for commsIdx in $commsPick ; do
 					commsRow="${commsRows[$commsIdx]}"
 					commsOne="${commsRow%% *}" ; commsRow="${commsRow#* }" ; commsThread="${commsRow%% *}"
@@ -334,6 +338,7 @@ case "$1" in
 			fi
 			commsPhasePull="$SECONDS"
 			## The log is bounded on every pass: a pass that holds it to its size cannot be the long one. The list's sweep runs every 60 s.
+			type AgentsToolsSessionCommsLogBound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 			AgentsToolsSessionCommsLogBound
 			if [ "$(( SECONDS - commsSweepAt ))" -ge 60 ] ; then
 				commsSweepAt="$SECONDS"
@@ -412,6 +417,7 @@ case "$1" in
 
 		if [ "$commsMode" = "--run" ] ; then
 			[ -n "$commsLeave" ] || commsLeave="it was ended by $commsEnd"
+			type AgentsToolsSessionCommsSay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
 			[ ! -d "$commsDir" ] || AgentsToolsSessionCommsSay "the communications reader, pid $commsPid, ends: $commsLeave"
 		fi
 		if [ -n "$commsLock" ] ; then
@@ -421,7 +427,10 @@ case "$1" in
 		fi
 		## Ended on a code change, it starts again at once: nothing else would.
 		if [ "$commsMode" = "--run" ] ; then
-			case "$commsLeave" in "its code changed"*) AgentsToolsSessionCommsStart restart > /dev/null 2>&1 || : ;; esac
+			type AgentsToolsSessionCommsStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.decl.include"
+			type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+			agentsRigHostKept=""
+			case "$commsLeave" in "its code changed"*) ! AgentsToolsTeamDataGateActive || AgentsToolsSessionCommsStart restart > /dev/null 2>&1 || : ;; esac
 		fi
 		return 0
 	;;

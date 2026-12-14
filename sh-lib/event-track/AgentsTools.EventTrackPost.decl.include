@@ -201,6 +201,7 @@ AgentsToolsEventTrackPostSend(){ ## record dir
 			type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: the template has no block for kind '$postKind': $( AgentsToolsToolingTemplate event-track.post.format.md )" >&2
 		else
+			type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.decl.include"
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: the post could not be rendered from $( AgentsToolsToolingTemplate event-track.post.format.md ) (rc $postRc)" >&2
 		fi
 		return 1

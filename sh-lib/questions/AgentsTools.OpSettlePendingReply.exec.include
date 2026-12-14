@@ -108,6 +108,7 @@
 					for settlePost in $settlePosts $settleQts ; do
 						case "$settleGone" in *" $settlePost "*) continue ;; esac
 						type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
+					type AgentsToolsMemberCommsSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.decl.include"
 					if AgentsToolsMemberCommsSlack --slack-delete-message "$settleMember" "$settleChannel:$settlePost" $settleIdentity > /dev/null 2>&1 ; then
 							settleGone="$settleGone$settlePost "
 						else

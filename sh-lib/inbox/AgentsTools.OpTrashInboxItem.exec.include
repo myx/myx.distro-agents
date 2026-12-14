@@ -68,6 +68,7 @@
 		AgentsToolsActingMemberCheck "$memberName" trash-inbox-item || { set +e ; return 1 ; }
 		## A stray here is repaired first, never refused: its own gate would leave it unclosable for ever.
 		local repairedAnswer repairedName repairedHow
+		type AgentsToolsInboxPlaceStrayRepair > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.decl.include"
 		repairedAnswer="$( AgentsToolsInboxPlaceStrayRepair "$memberName" "$itemName" )" || { set +e ; return 1 ; }
 		repairedName="${repairedAnswer%%$'\t'*}" ; repairedHow="${repairedAnswer#*$'\t'}"
 		## The twin branch ends the operation: the twin is the copy this call chose to keep.

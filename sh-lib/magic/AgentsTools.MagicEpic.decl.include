@@ -189,6 +189,11 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpEpicList.exec.include"
 	;;
 
+	## The stub of the document validator for an epic: the same words, under the public name.
+	--epic-validate)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.decl.include" --intern-doc-validate epic "${@:2}"
+	;;
+
 	*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2
 		set +e ; return 1

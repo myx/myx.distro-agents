@@ -307,8 +307,10 @@
 📘 syntax: AgentDispatcherTools.fn.sh --daily-lock-refresh [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --retro-lock-refresh [--team-member <team-member>]
 📘 syntax: AgentDispatcherTools.fn.sh --state-note-read [--team-member <team-member>]
+📘 syntax: AgentDispatcherTools.fn.sh --state-note-upsert [--team-member <team-member>] [--from-file <path>|--edit-patch-from-stdin]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-update [--team-member <team-member>] <epic-file|epic-item> (--set-status <feature-id> <status>|--add-settled <feature-id> <text...>)
 📘 syntax: AgentDispatcherTools.fn.sh --epic-read <epic-file|epic-item> [--feature <feature-id>]
+📘 syntax: AgentDispatcherTools.fn.sh --epic-validate <epic-file|--from-stdin [--as <path>]>
 📘 syntax: AgentDispatcherTools.fn.sh --epic-build-brief <epic-file|epic-item> --feature <feature-id>
 📘 syntax: AgentDispatcherTools.fn.sh --planning-read <planning-item|planning-file> [--wave <n>] [--task <id>]
 📘 syntax: AgentDispatcherTools.fn.sh --epic-list [<folder>]
@@ -3367,7 +3369,12 @@
 			(a rig of the test runner is given `team-rig` by
 			`MDAT_WORKSPACE_MODE`, which a setting stands ahead of);
 			and `full-team-rig`, `set yes` on a team rig whose team data
-			has a git remote. `Main Loop` is printed in the
+			has a git remote. On a team rig `MDAT_RIG_HOST`, a setting of the
+			team, names the one host where the rig runs its process flow:
+			its line says `set <host>` or `missing`, and its last field
+			`active` where this host is it, else `passive` (a passive rig
+			starts and keeps nothing by itself, and explicit calls work as
+			ever). `Main Loop` is printed in the
 			mode `team-rig` alone.
 			With `--full`, given ahead of every name, each `line` row has
 			eight more fields at its end, and ahead of the lines of each
@@ -7483,6 +7490,11 @@
 			Reads back the whole record of the coordinator's state note,
 			verbatim. Outputs `NO_STATE` if nothing is stored yet.
 			Read-only.
+
+		--state-note-upsert [--team-member <team-member>] [--from-file <path>|--edit-patch-from-stdin]
+			Writes the coordinator's state note: the whole content from stdin
+			or from a file, or a patch from stdin. The lock is taken first
+			(`--state-note-lock-acquire`). The coordinator's own.
 
 		--all-sessions [--kind standalone|coworking|ad-hoc] [--scope this-session|own|member <team-member>|all]
 			TeamDispatcher's operation (DistroAgentsDispatcher.fn.sh), for agent tools, the

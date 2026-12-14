@@ -7,6 +7,8 @@ case "$1" in
 
 	--intern-op-board-upsert-move-edit)
 		shift
+		## A caller that loads this body by itself may come with no command name: its messages still name one.
+		local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}"
 		local opContext="<no --context given>"
 		local ctxWanted="" ctxArg
 		for ctxArg in "$@" ; do
@@ -466,10 +468,12 @@ case "$1" in
 		writeBeside="$( mktemp "$targetPath.XXXXXX" )" || :
 		if [ -z "$writeBeside" ] || ! printf '%s\n' "$itemBody" > "$writeBeside" || ! mv -f "$writeBeside" "$targetPath" ; then
 			[ -z "$writeBeside" ] || rm -f "$writeBeside"
+			type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 			[ -z "$handlerLock" ] || AgentsToolsLocalLockGive "$handlerLock"
 			echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: could not write $targetPath" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.decl.include"
 		[ -z "$handlerLock" ] || AgentsToolsLocalLockGive "$handlerLock"
 		if [ -n "$handlerChanged" ] ; then
 			type AgentsToolsItemDecisions > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.decl.include"

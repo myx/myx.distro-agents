@@ -8,7 +8,7 @@ set +e
 
 command -v sqlite3 > /dev/null 2>&1 || { echo "SKIP: sqlite3 not available" ; exit 0 ; }
 
-T="$( mktemp -d "${TMPDIR:-/tmp}/board-swap.XXXXXX" )" || exit 1
+T="$( mktemp -d "$MMDAPP/.local/temp/board-swap.XXXXXX" )" || exit 1
 MDLT_ORIGIN="${MDLT_ORIGIN:-/Users/myx/Workspaces/ws-myx-devops/source}"
 MMDAPP="$T"
 export MDLT_ORIGIN MMDAPP

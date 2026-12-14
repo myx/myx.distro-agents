@@ -168,6 +168,7 @@ case "$1" in
 					esac
 				;;
 			esac
+			type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 			AgentsToolsBareName "$actingMember" "<team-member>" "$fwdOp" || { set +e ; return 1 ; }
 			## Every member reads as itself; a delete stays the coordinator's. The comment resolve is the
 			## librarian's beside the four page writes, because the routine closes a comment it filed.

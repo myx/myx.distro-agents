@@ -37,6 +37,7 @@ AgentsHarnessAskReviseAct(){ ## pending id, readback option, withdraw reason, un
 		printf 'ERROR: %s: pending reply %s was NOT withdrawn, and stays as it was. What the operation reported follows:\n%s\n' "$harnessAskName" "$actId" "$actOut"
 		return 0
 	fi
+	type DistroAgentsTools > /dev/null 2>&1 || . "$actTools"
 	actOut="$( DistroAgentsTools --readback-escalation --team-member "$harnessAgent" "$actId" "$actReadback" "$actUnderstood" 2>&1 )" || actRc=$?
 	if [ "$actRc" = "0" ] && printf '%s\n' "$actOut" | grep -q -x -F "ESCALATION: $actId answered" ; then
 		## The item stays in the Wait set: a later reply there is an objection, kept on the decision.
@@ -148,6 +149,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 		revOn="$askTs" ; [ "$askThreadTs" = "$askTs" ] || revOn="$revTs"
 		if [ "$askThreadTs" = "$askTs" ] && [ -n "$revPrev" ] && [ "$revPrev" != "$askTs" ] && [ "$revPrev" != "$revTs" ] ; then
 			## One live update under the root: the one before it goes, under the identity that posted it.
+			type DistroAgentsTools > /dev/null 2>&1 || . "$revTools"
 			DistroAgentsTools --slack-delete-message --team-member "$harnessAgent" "$askChannel:$revPrev" $( [ "$revAsBot" != "true" ] || printf -- '--identity-bot' ) > /dev/null 2>&1 \
 				|| printf 'WARNING: %s: the update before this one, %s:%s, could not be removed, so the thread holds two.\n' "$harnessAskName" "$askChannel" "$revPrev" >&2
 		elif [ -z "$revInPlace" ] && AgentsToolsAskKindRow "$toolKind" ; then
@@ -167,6 +169,7 @@ AgentsHarnessAskRevise(){ ## record file, options given (empty: unchanged), sele
 	fi
 	## A proposal's emoji stand under its root alone: its reply carries none, and a changed one no more than the first.
 	[ "$toolKind" = "proposal" ] || AgentsHarnessAskReact "$askChannel:$revTs" "$revAsBot" add $revNew
+	type DistroAgentsTools > /dev/null 2>&1 || . "$revTools"
 	revOut="$( printf '%s' "$askBody" | DistroAgentsTools --intern-op-pending-reply-revise "$toolPendingId" --from-stdin --revision-ts "$revTs" --select "$toolSelect" --options "$toolOptions" \
 		--fields "$( AgentsHarnessAskFields )" --revised-by "$harnessAgent" ${revSuperseded:+--superseded "$revSuperseded"} --context "$harnessAskName" 2>&1 )" || {
 		printf 'ERROR: %s: the changed question WAS posted as %s:%s, and then pending reply %s could not be updated, so an answer is still read against the question as it was. What the operation reported follows:\n%s\n' "$harnessAskName" "$askChannel" "$revTs" "$toolPendingId" "$revOut" ; return 1

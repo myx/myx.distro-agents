@@ -25,6 +25,7 @@ AgentsToolsExternalOwnerItems(){ ## due|all
 	local extInbox=() extOne
 	AgentsToolsInboxPlaceFilesInto extInbox magic-coordinator no
 	for extOne in ${extInbox[@]+"${extInbox[@]}"} ; do extFiles+=( "$extOne" ) ; done
+	type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 	for extState in $agentsBoardOpenStates ; do
 		type AgentsToolsBoardStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.decl.include"
 		local extFileItems ; AgentsToolsBoardStatesItemsInto extFileItems "" "$extState"

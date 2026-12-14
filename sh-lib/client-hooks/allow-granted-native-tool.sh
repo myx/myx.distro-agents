@@ -178,9 +178,12 @@ if [ -n "$hookIn" ] ; then
 		"$hookIn"|"$hookIn"/*|"$hookOut"|"$hookOut"/*) hookSandboxPath=1 ;;
 	esac
 fi
-if [ -z "$hookSandboxPath" ] && [ -f "$hookLib/grants/AgentsTools.PermissionHolds.decl.include" ] ; then
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" 2>/dev/null || true
-	hookDenied="$( AgentsToolsPermissionDenyRefusal "$hookMember" "$hookTool" "$hookReal" "$hookSession" record 2>/dev/null )" || :
+if [ -z "$hookSandboxPath" ] ; then
+	## A deny row that could not be read decides nothing: the hook gives no allow over it, and the client asks as it would with no hook.
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.decl.include" || exit 0
+	hookDeniedRc=0
+	hookDenied="$( AgentsToolsPermissionDenyRefusal "$hookMember" "$hookTool" "$hookReal" "$hookSession" record 2>/dev/null )" || hookDeniedRc=$?
+	[ "$hookDeniedRc" -le 1 ] || exit 0
 fi
 [ -z "$hookDenied" ] || hookAnswer deny "$hookDenied"
 

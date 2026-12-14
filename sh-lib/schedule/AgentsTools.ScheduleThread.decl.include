@@ -51,6 +51,8 @@ AgentsToolsScheduleThread(){
 ## A view of the sessions passes `view`: the list of the sessions is the schedule's own place, so it starts a dead thread whether or not the flags want it now.
 AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (optional: where it is given, no date is run)
 	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || return 0
+	type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	AgentsToolsTeamDataGateActive || return 0
 	## The throttle is the store's, not this process's: every look is a process of its own, so the moment of the last one is kept beside the thread.
 	local dueNow dueAsked dueLock="" dueProbed="" dueIdle="" dueWait dueStamp="$MMDAPP/.local/agents/schedule-thread/ask-due.stamp"
 	## A view keeps a stamp of its own, so a reader's pass that comes every minute never spends the look a view is owed.
@@ -60,17 +62,17 @@ AgentsToolsScheduleThreadAskDue(){ ## `view` or nothing, the caller's epoch (opt
 	{ IFS= read -r dueAsked < "$dueStamp" ; } 2> /dev/null || dueAsked=""
 	case "$dueAsked" in ''|*[!0-9]*) dueAsked=0 ;; esac
 	[ $(( dueNow - dueAsked )) -ge 60 ] || return 0
-	printf '%s\n' "$dueNow" > "$dueStamp" 2> /dev/null || :
+	{ printf '%s\n' "$dueNow" > "$dueStamp" ; } 2> /dev/null || :
 	## A live thread needs no ask: only a dead one is looked into. The lock is written with no newline, so read answers 1 with the holder in the variable.
 	{ IFS= read -r dueLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$dueLock" ] ; } 2> /dev/null || dueLock=""
 	if [ -n "$dueLock" ] ; then
 		type AgentsToolsThreadLock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.decl.include"
 		if AgentsToolsThreadLock "$dueLock" 2> /dev/null ; then
-			## A HOLDER THAT LIVES AND MAKES NO PASS IS HUNG INSIDE ONE: it tests its code and its lock only between passes, so no start replaces it. The probe keeps the second of a look, and is written again while the lock or the last pass is newer than it.
+			## A holder that lives and makes no pass is hung inside one. The probe keeps the second of a look, written again while the lock or the last pass is newer.
 			{ IFS= read -r dueProbed < "$MMDAPP/.local/agents/schedule-thread/hung.probe" ; } 2> /dev/null || dueProbed=""
 			case "$dueProbed" in ''|*[!0-9]*) dueProbed="" ;; esac
 			if [ -z "$dueProbed" ] || [ "$MMDAPP/.local/agents/schedule-thread/thread.lock" -nt "$MMDAPP/.local/agents/schedule-thread/hung.probe" ] || [ "$MMDAPP/.local/agents/schedule-thread/last-pass.times" -nt "$MMDAPP/.local/agents/schedule-thread/hung.probe" ] ; then
-				printf '%s\n' "$dueNow" > "$MMDAPP/.local/agents/schedule-thread/hung.probe" 2> /dev/null || :
+				{ printf '%s\n' "$dueNow" > "$MMDAPP/.local/agents/schedule-thread/hung.probe" ; } 2> /dev/null || :
 				return 0
 			fi
 			## The bound is twice the thread's own idle bound, read from its folder: a looping thread passes or ends well inside it.
@@ -104,6 +106,14 @@ AgentsToolsScheduleThreadPass(){
 	case "$passRest" in ''|*[!0-9]*) passRest="$agentsScheduleThreadGap" ;; esac
 	if [ $(( SECONDS - agentsScheduleThreadLastPass )) -ge "$agentsScheduleThreadGap" ] && [ $(( SECONDS - agentsScheduleThreadPassEnd )) -ge "$passRest" ] ; then
 		agentsScheduleThreadLastPass="$SECONDS"
+		## A passive team rig starts and keeps nothing by itself: the setting is read anew at each pass.
+		agentsRigHostKept=""
+		type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+		if ! AgentsToolsTeamDataGateActive ; then
+			printf 'pass: passive: this host is not the rig host (MDAT_RIG_HOST), so nothing is started or kept here\n'
+			agentsScheduleThreadKeep=no ; agentsScheduleThreadPassEnd="$SECONDS"
+			return 0
+		fi
 		## Each step's seconds, so a pass over its gap says where its time went: the loop's own steps, then this thread's.
 		local passAt passTimes passLoopTimes=""
 		type AgentsToolsDispatcherSchedule > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.decl.include"
@@ -267,6 +277,8 @@ AgentsToolsScheduleThreadAsk(){
 	local askDir askNow askAsked="" askHolder="" askSaid askCode
 	[ "${MDAT_SCHEDULE_THREAD:-}" != "off" ] || { printf 'off\n' ; return 0 ; }
 	[ -n "${MMDAPP:-}" ] || { printf 'failed - %s\n' "no workspace is selected" ; return 1 ; }
+	type AgentsToolsTeamDataGateActive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.decl.include"
+	AgentsToolsTeamDataGateActive || { printf 'passive - this host is not the rig host (MDAT_RIG_HOST)\n' ; return 0 ; }
 	askDir="$MMDAPP/.local/agents/schedule-thread"
 	askNow="$( date +%s )" || askNow=0
 	{ IFS= read -r askAsked < "$askDir/thread.asked" || [ -n "$askAsked" ] ; } 2> /dev/null || askAsked=""

@@ -314,7 +314,7 @@ Every harness tool and `magic-tooling` operation this routine uses. A harness to
 - `--return-review <item-filename> (--message <text>|--from-stdin)` (`DistroAgentsItems`)
 - `--email-send <email@address>... -- <subject> -- (<body...>|--from-stdin|--from-file <path>)` (`DistroAgentsMail`)
 - `--slack-send-message <target> [text...]` (`DistroAgentsSlack`)
-- `--intern-doc-validate`
+- `--epic-validate <epic-file|--from-stdin [--as <path>]>` (`AgentDispatcherTools`)
 
 ## Gaps
 

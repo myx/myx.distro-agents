@@ -66,6 +66,7 @@ case "$1" in
 		case "$validateKind" in
 			routine|document|epic) ;;
 			*)
+				type AgentsToolsDocValidateContractFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
 				AgentsToolsDocValidateContractFile "$validateKind" > /dev/null || {
 					echo "$MDSC_CMD: doc-validate: ⛔ ERROR: no rule set for the kind: $validateKind -- the kinds built: $( AgentsToolsDocValidateKinds | LC_ALL=C tr '\n' ' ' )" >&2
 					set +e ; return 1
@@ -85,6 +86,8 @@ case "$1" in
 			validateFile="$validateInput" ; validateShown="$validateInput" ; validateDoc="$validateInput"
 		fi
 		local validateRows
+		type AgentsToolsDocValidateRuleSetsSelfCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidateRuleSets.decl.include"
+		type AgentsToolsDocValidateType > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.decl.include"
 		case "$validateKind" in
 			document) validateRows="$( AgentsToolsDocValidateRuleSetsSelfCheck "$validateFile" "$validateShown" "$validateDoc" )" || validateRows="$validateShown:1: validator: the rule set itself failed" ;;
 			epic) validateRows="$( AgentsToolsDocValidateRuleSetsEpic "$validateFile" "$validateShown" "$validateDoc" )" || validateRows="$validateShown:1: validator: the rule set itself failed" ;;

@@ -33,6 +33,11 @@ case "$1" in
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpStateNoteRead.exec.include"
 	;;
 
+	## The coordinator's stub of the internal write: the same words, under the public name.
+	--state-note-upsert)
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.InternOpStateNoteUpsert.exec.include" --intern-op-state-note-upsert "${@:2}"
+	;;
+
 	--send-report)
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.OpSendReport.exec.include"
 	;;

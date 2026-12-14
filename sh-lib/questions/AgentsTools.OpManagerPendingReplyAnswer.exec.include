@@ -138,6 +138,7 @@
 		## apply itself, once, as the confirmation of its kind (AgentsToolsEscalationConfirm) --
 		## what is granted, that nothing is, or that the answer is not applied and who the
 		## request goes to now. It carries the addressee of the ask. Nothing is added to it here.
+		type AgentsToolsEscalationApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		AgentsToolsEscalationApply "$answerFile" "$answerId" "$answerVerdict" "$answerText" "$answerMember" "$answerSession" || {
 			echo "$MDSC_CMD: ⛔ ERROR: the answer $answerVerdict for $answerId was not applied" >&2
 			set +e ; return 1

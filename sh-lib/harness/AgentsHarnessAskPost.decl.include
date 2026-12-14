@@ -294,5 +294,6 @@ AgentsHarnessAskReact(){ ## <channel>:<ts>, as bot (true|...), add|remove, emoji
 	case "$2" in true|1|yes|bot) reactAs="bot" ;; esac
 	shift 3
 	[ -n "$reactAt" ] && [ $# -gt 0 ] && AgentsHarnessAskPost || return 0
+	type AgentsToolsAskPostReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 	MDSC_CMD="$harnessAskName" AgentsToolsAskPostReact "$harnessAgent" "$reactAt" "$reactAs" "$reactDo" "$@"
 }

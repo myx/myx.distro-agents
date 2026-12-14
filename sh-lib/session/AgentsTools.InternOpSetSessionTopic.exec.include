@@ -21,6 +21,7 @@
 				fi
 			fi
 		fi
+		type AgentsToolsThisSessionSetChapter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.decl.include"
 		[ "$internSetOp" = --intern-op-set-session-topic ] || { AgentsToolsThisSessionSetChapter "$@" ; return $? ; }
 		AgentsToolsThisSessionSetTopic "$@"
 		return $?

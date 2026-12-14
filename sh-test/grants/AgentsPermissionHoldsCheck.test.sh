@@ -313,7 +313,7 @@ echo "-- the permission set: held entries, ONE ask for the extras, Decisions and
 rigPosts="$( rigCalls chat.postMessage )"
 RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-coord
 rigOp --request-permission-set --team-member magic-coordinator task-rig --entry "Write:$rigWs/DEV/**" \
-	--entry "WebFetch" --entry "cred:rig-api-token" --scope task --session-id rig-cow \
+	--entry "WebSearch" --entry "cred:rig-api-token" --scope task --session-id rig-cow \
 	--participant magic-developer --participant magic-tester
 RIG_OP_AGENT="" RIG_OP_SESSION=""
 rigAssert "a held entry is said held, by its holder"      "$( rigHas "$rigTmp/op.out" "HELD: Write:$rigWs/DEV/** by magic-developer standing" )" yes
@@ -326,14 +326,14 @@ rigAssert "the asking coordinator cannot approve its own set" "$( rigHas "$rigTm
 RIG_OP_SESSION=rig-human rigOp --answer-escalation --team-member human-owner "$rigSetId" allow-set
 rigAssert "the human-owner's allow-set is applied"         "$( rigHas "$rigTmp/op.out" "ESCALATION: $rigSetId answered" ):$( rigHas "$rigTmp/op.out" 'GRANT: set ' )" "yes:yes"
 rigAssert "the set is recorded on the item's Decisions"    "$( rigHas "$rigData/board/running/task-rig.md" 'permission set approved for the task' )" yes
-rigAssert "and as its access-control row, for a later dispatch"        "$( rigHas "$rigData/board/running/task-rig.md" 'participants:allow-tool:WebFetch:-:human-owner:' )" yes
-rigAssert "every participant holds the extras now"         "$( rigGrantRead magic-tester rig-tester WebFetch https://api.rig.example/v1 ):$( rigGrantRead magic-developer rig-dev cred rig-api-token )" "task:task"
+rigAssert "and as its access-control row, for a later dispatch"        "$( rigHas "$rigData/board/running/task-rig.md" 'participants:allow-tool:WebSearch:-:human-owner:' )" yes
+rigAssert "every participant holds the extras now"         "$( rigGrantRead magic-tester rig-tester WebSearch https://api.rig.example/v1 ):$( rigGrantRead magic-developer rig-dev cred rig-api-token )" "task:task"
 rigAssert "the held entry was not granted to others"       "$( rigGrantRead magic-tester rig-tester Write "$rigWs/DEV/q.txt" )" ""
 
 echo "-- a spawn gets its defaults and the dispatch's approved extras; a planned allow by a non-holder is ignored --"
 printf -- '---\nstatus: dispatch-started\nowner: magic-frontender\nsession-id: rig-new\ntracks: task-rig\naccess-control: participants:allow-write:%s:magic-coordinator:20261009T0000Z,participants:allow-write:%s:magic-developer:20261009T0000Z\n---\n\n# Dispatch\n' \
 	"$rigWs/ELSE/p.txt" "$rigWs/DEV/p.txt" | rigOwnerBoardPut running "dispatch-rig-new.md"
-rigAssert "the tracked item's approved set reaches the spawn" "$( rigGrantRead magic-frontender rig-new WebFetch https://api.rig.example/v2 )" planned
+rigAssert "the tracked item's approved set reaches the spawn" "$( rigGrantRead magic-frontender rig-new WebSearch https://api.rig.example/v2 )" planned
 rigAssert "a planned allow signed by a holder admits"      "$( rigGrantRead magic-frontender rig-new Write "$rigWs/DEV/p.txt" )" planned
 rigAssert "one signed by a non-holder is ignored"          "$( rigGrantRead magic-frontender rig-new Write "$rigWs/ELSE/p.txt" )" ""
 rigAssert "a standing tool needs no grant at all"          "$( rigGrantRead magic-architect rig-arch WebFetch https://docs.rig.example/x )" standing
@@ -347,7 +347,7 @@ mkdir -p "$rigSkills/magic-tester" "$rigSkills/magic-developer" "$rigSkills/magi
 for rigAskMember in magic-coordinator human-owner ; do
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/$rigAskMember/$rigAskMember.basic.md"
 done
-printf -- '---\nexecutors: magic-tester\nmaintainers: magic-tester, human-owner\ninvitees: magic-developer\naccess-control: magic-tester:allow-write:ROUT/**, executors:allow-tool:WebFetch:https%%3A//ex.rig.example/*, participants:allow-write:PART/**, magic-developer:allow-tool:cred:rig-token\nrequires-session-kind: standalone\n---\n# rig routine\n' \
+printf -- '---\nexecutors: magic-tester\nmaintainers: magic-tester, human-owner\ninvitees: magic-developer\naccess-control: magic-tester:allow-write:ROUT/**, executors:allow-tool:RigFetchTool:https%%3A//ex.rig.example/*, participants:allow-write:PART/**, magic-developer:allow-tool:cred:rig-token\nrequires-session-kind: standalone\n---\n# rig routine\n' \
 	> "$rigSkills/magic-tester/magic-tester.rig-review.routine.md"
 printf -- '---\nexecutors: magic-tester\nmaintainers: magic-developer\naccess-control: participants:allow-tool:cred:rig-secret, participants:allow-write:DEV/n/**, participants:allow-write:ELSE/**\nrequires-session-kind: standalone\n---\n# rig routine without the human-owner\n' \
 	> "$rigSkills/magic-tester/magic-tester.rig-nohuman.routine.md"
@@ -358,8 +358,8 @@ export MDAT_SKILLSET_ROOT="$rigSkills"
 rigAssert "a member's routine allow holds in that routine's session" "$( rigHolds magic-tester Edit "$rigWs/ROUT/a.txt" rig-rcow )" "HOLDS routine magic-tester.rig-review.routine"
 rigAssert "and not in another session"                     "$( rigHolds magic-tester Edit "$rigWs/ROUT/a.txt" rig-tester ):$( rigHolds magic-tester Edit "$rigWs/ROUT/a.txt" )" "NOT-HOLDS:NOT-HOLDS"
 rigAssert "nor for another member"                         "$( rigHolds magic-developer Edit "$rigWs/ROUT/a.txt" rig-r2 )" "NOT-HOLDS"
-rigAssert "executors: the routine's executor holds it"     "$( rigHolds magic-tester WebFetch https://ex.rig.example/x rig-rcow )" "HOLDS routine magic-tester.rig-review.routine"
-rigAssert "and a participant who is no executor does not"  "$( rigHolds magic-developer WebFetch https://ex.rig.example/x rig-r2 )" "NOT-HOLDS"
+rigAssert "executors: the routine's executor holds it"     "$( rigHolds magic-tester RigFetchTool https://ex.rig.example/x rig-rcow )" "HOLDS routine magic-tester.rig-review.routine"
+rigAssert "and a participant who is no executor does not"  "$( rigHolds magic-developer RigFetchTool https://ex.rig.example/x rig-r2 )" "NOT-HOLDS"
 rigAssert "participants: every participant, a joiner too" "$( rigHolds magic-tester Write "$rigWs/PART/a" rig-rcow ):$( rigHolds magic-developer Write "$rigWs/PART/a" rig-r2 )" "HOLDS routine magic-tester.rig-review.routine:HOLDS routine magic-tester.rig-review.routine"
 rigAssert "but no member outside the session"             "$( rigHolds magic-frontender Write "$rigWs/PART/a" rig-rcow )" "NOT-HOLDS"
 rigAssert "cred stands with human-owner as a maintainer"   "$( rigHolds magic-developer cred rig-token rig-r2 )" "HOLDS routine magic-tester.rig-review.routine"
@@ -379,12 +379,12 @@ RIG_OP_AGENT="" RIG_OP_SESSION=""
 rigAssert "the receiver holds what was passed, as passed"  "$( rigHolds magic-developer Edit "$rigWs/ROUT/sub/x" rig-r2 | awk '{ print $1, $2 ; }' )" "HOLDS passed"
 
 echo "-- the routine's access-control: the six verbs, and all denies together override all allows together --"
-printf -- '---\nexecutors: magic-tester\nmaintainers: human-owner\nrequires-session-kind: standalone\naccess-control: participants:allow-tool:WebSearch, participants:deny-tool:WebSearch, participants:allow-write:RULES/**, participants:deny-write:RULES/no/**, participants:allow-read:RRD/**, participants:deny-read:RRD/secret/**, magic-tester:allow-tool:WebFetch\n---\n# rig routine with rows\n' \
+printf -- '---\nexecutors: magic-tester\nmaintainers: human-owner\nrequires-session-kind: standalone\naccess-control: participants:allow-tool:WebSearch, participants:deny-tool:WebSearch, participants:allow-write:RULES/**, participants:deny-write:RULES/no/**, participants:allow-read:RRD/**, participants:deny-read:RRD/secret/**, magic-tester:allow-tool:RigFetchTool\n---\n# rig routine with rows\n' \
 	> "$rigSkills/magic-tester/magic-tester.rig-rules.routine.md"
 printf -- '---\nsession-id: rig-xcow\nspawn-id: rig-xcow\nowner: magic-tester\nroutine: magic-tester.rig-rules.routine.md\nstatus: spawn-started\n---\n' | rigOwnerStore AgentsSpawnRecordWrite rig-xcow rig-xcow
 printf -- '---\nexecutors: magic-tester\nmaintainers: human-owner\nrequires-session-kind: standalone\naccess-control: participants:allow-tool:RigSpecialTool, participants:allow-tool:RigControlTool\n---\n# rig routine with a tool both ways\n' > "$rigSkills/magic-tester/magic-tester.rig-ycow.routine.md"
 printf -- '---\nsession-id: rig-ycow\nspawn-id: rig-ycow\nowner: magic-tester\nroutine: magic-tester.rig-ycow.routine.md\nstatus: spawn-started\n---\n' | rigOwnerStore AgentsSpawnRecordWrite rig-ycow rig-ycow
-rigAssert "allow-tool: the member holds the tool its row names" "$( rigHolds magic-tester WebFetch https://x.rig.example/a rig-xcow )" "HOLDS routine magic-tester.rig-rules.routine"
+rigAssert "allow-tool: the member holds the tool its row names" "$( rigHolds magic-tester RigFetchTool https://x.rig.example/a rig-xcow )" "HOLDS routine magic-tester.rig-rules.routine"
 rigAssert "deny-tool beats an allow-tool of the same tool in the same routine" "$( rigHolds magic-tester WebSearch rig-q rig-xcow )" "NOT-HOLDS"
 rigAssert "allow-write: every file tool holds the path it names, the read tools too" "$( rigHolds magic-tester Edit "$rigWs/RULES/a.txt" rig-xcow ):$( rigHolds magic-tester Read "$rigWs/RULES/a.txt" rig-xcow )" "HOLDS routine magic-tester.rig-rules.routine:HOLDS routine magic-tester.rig-rules.routine"
 rigAssert "deny-write beats the allow-write that covers the path, for both write tools" "$( rigHolds magic-tester Edit "$rigWs/RULES/no/a.txt" rig-xcow ):$( rigHolds magic-tester Write "$rigWs/RULES/no/b.txt" rig-xcow )" "NOT-HOLDS:NOT-HOLDS"
@@ -392,7 +392,7 @@ rigAssert "allow-read: the read tools hold the path, no write tool does" "$( rig
 rigAssert "a deny-write takes the write tools of its path, not the read of it" "$( rigHolds magic-tester Read "$rigWs/RULES/no/a.txt" rig-xcow )" "HOLDS routine magic-tester.rig-rules.routine"
 rigAssert "deny-read beats the allow-read that covers the path, and leaves the read of other files" "$( rigHolds magic-tester Read "$rigWs/RRD/secret/a.txt" rig-xcow ):$( rigHolds magic-tester Read "$rigWs/RRD/a.txt" rig-xcow )" "NOT-HOLDS:HOLDS routine magic-tester.rig-rules.routine"
 rigAssert "the human-owner is never refused, whatever the denies" "$( rigHolds human-owner WebSearch rig-q rig-xcow )" "HOLDS human-owner"
-rigAssert "a participant's row for another member grants this one nothing" "$( rigHolds magic-developer WebFetch https://x.rig.example/a rig-xcow )" "NOT-HOLDS"
+rigAssert "a participant's row for another member grants this one nothing" "$( rigHolds magic-developer RigFetchTool https://x.rig.example/a rig-xcow )" "NOT-HOLDS"
 export MDAT_SKILLSET_ROOT="$rigSkillsReal"
 
 echo "-- harness write roots are per member --"
@@ -564,7 +564,7 @@ rigTrackThread="" ; { IFS= read -r rigTrackThread < "$rigWs/.local/agents/sessio
 rigAssert "it opens the tracking-thread of the session the grant is written in, recorded once" "${rigTrackThread#*:}:$( grep -c -F '"thread_ts"' "$rigTmp/post.$(( rigTrackFrom + 1 ))" )" "1700000001.00010$(( rigTrackFrom + 1 )):0"
 rigTrackMark
 RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-coord
-## An entry no participant holds, so the set is really asked: bare WebFetch granted on task-rig above covers every target.
+## An entry no participant holds, so the set is really asked: bare WebSearch granted on task-rig above covers every target.
 rigOp --request-permission-set --team-member magic-coordinator task-rig --entry "Write:$rigWs/ELSE/set.txt" --scope task --session-id rig-cow \
 	--participant magic-coordinator --participant magic-developer --participant magic-tester
 RIG_OP_AGENT="" RIG_OP_SESSION=""

@@ -39,6 +39,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 1. Dispatcher and code layout
 
+
 - `dispatcher-single-case`: `DistroAgentsTools.fn.sh` has one top-level function and one `case`. A new operation goes inline there. A helper shared by one family lives in that family's include.
 - `dispatcher-family-arms`: A family arm sources one include, split only for size. A stub placed outside that include is not routed, and nothing reports it.
 - `dispatcher-arm-order`: Comms routes stand before the `--member-*` glob. An arm claiming a prefix (`--intern-op-slack-*`, `--intern-op-permission-*`) needs any differently-routed op of that prefix above it.
@@ -47,7 +48,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `dispatcher-recursion-or-helper`: An operation recurses into `DistroAgentsTools` only for a root entry or a member whose workspace may differ. Otherwise it calls an in-context `AgentsTools<Area><Thing>` helper. An external caller runs the script, which sets up the context.
 - `dispatcher-include-path-spelling`: An include is spelled whole as `$MDLT_ORIGIN/myx/<package>/sh-lib/<folder>/<file>`, with no resolver. `AgentsOriginPathsExistCheck` guards it.
 - `dispatcher-intern-namespace`: After `--intern-` comes the kind: `--intern-op-*`, `--intern-tool`, `--intern-mcp-*`, `--intern-main-loop`. A new kind needs the human-owner's approval. `--intern-*` stays out of all help.
-- `dispatcher-prefix-by-caller`: `--intern-*` is for tooling, `--intern-op-*` for member stubs alone, `--member-*` for any member, `--magic-*` for the coordinator, `--owner-*` for the human, `--manager-*` for the console. Older `--intern-op-*` ops break this.
+- `dispatcher-prefix-by-caller`: in a mass router, `DistroAgentsTools.fn.sh` first, the prefix of a name says who the call is for, and groups it: `--intern-*` is for tooling, `--intern-op-*` for member stubs alone, `--member-*` for any member, `--magic-*` for the coordinator, `--owner-*` for the human, `--manager-*` for the console. A tool file made for one role or one routine, such as the coordinator’s or the librarian’s, may name its operations without that prefix. Older `--intern-op-*` ops break this.
 - `dispatcher-two-organisations`: A call reaches our own organisation unless it is a `--client-*` operation or a `client:` address of a `client-*` member (`AgentsTools.CommsSide.decl.include`). A held credential never selects the side.
 - `dispatcher-front-tool-files`: A front-table tool file reads its syntax lines from its own `Help.<file>.help.md` (`AgentsContextFrontTableHelpToolsFrontSyntaxLines`). The manual's `##  Options:` text is also what the tool index prints.
 - `dispatcher-json-output-format`: `--mdat-output-format json` before the operation word wraps an operation of `agentsToolOperations` as `{"operation":<word>,"status":<rc>,"result":<its output>}`. `AgentsBatchToolsCheck` guards the list.
@@ -199,6 +200,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 9. Hooks and workspace restrictions
 
+
 - `hooks-manual-opt-in`: Only `--install-workspace-restrictions` wires hooks, and it writes `autoMemoryEnabled: false`. A hook binds every agent on the machine, so wiring one silently is a defect.
 - `hooks-real-scripts`: A hook is a real script in `sh-lib/client-hooks/`, installed by copying. The harness runs the package's script, never the `.claude/hooks` copy.
 - `hooks-deny-builtins-only`: A deny hook uses shell builtins only: a missing binary gives empty stdout and exit 0, which reads as allow.
@@ -210,6 +212,8 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `hooks-memory-guards`: `deny-memory-md-read.sh` and `protect-memory-md.sh` guard the client's memory store. They do not see shell commands or a store moved by `autoMemoryDirectory`.
 - `hooks-deepseek-bridge`: `sh-lib/harness/AgentsHarnessDshHooks.decl.include` installs `@deepseek-ai/dsh-hooks-claude-code` with pnpm and points its `configPath` at this workspace's `.claude/settings.json`.
 - `git-write-guard`: `AgentsTools.GitWrite.decl.include` refuses destructive git subcommands over a source tree, by reading the Bash text and by a guard `git` first on PATH, exported in `AgentsUniversalHarness.sh`. `MDAT_GIT_SOURCE_ROOTS` adds trees. A refusal returns 0; `AgentsBashGitWriteGuardCheck` guards it.
+
+- `hook-stale-workspace-row`: `AgentsHookFire` passes over, with one warning, a row of the workspace registry whose handler file this release does not have. A row of the package registry that cannot load still fails the fire.
 
 ## 10. The agents console
 
@@ -232,6 +236,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `console-credential-display`: `AgentsToolsManagerSettings` alone decides which key is a credential. `.local` calls the display functions through the `secret` row of `sh-lib/config/scope-settings.list`; where one is not loaded it prints the value plain.
 
 ## 11. Spawning and sessions
+
 
 - `spawn-proxy-pipes-console`: The spawn proxy pipes its context into `DistroAgentsConsole.sh --cli-configured --non-interactive`. A start that does not wait is detached in its own process group and closes inherited descriptors (`4>&-`), or a waiting reader hangs.
 - `spawn-session-id`: `MDAT_SPAWN_SESSION_ID` is a lowercase uuid minted by the proxy and written to the item's `session-id`. It is the only join between dispatch record and hook reports.
@@ -286,6 +291,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `spawn-dispatch-cache-order`: A work-duty dispatch puts session id, spawn id, started-at and the scan result last, so everything above caches across runs. An ad-hoc spawn from a `cache-prefix: routine` session reuses the parent's prefix.
 - `spawn-routine-requirement`: `AgentsToolsRoutineRequirementsRequirement` is asked before anything is made, so a refused start leaves no record, item or brief.
 - `session-read-ladder`: A call path reads `.local/agents/live-sessions`, then `sessions/<id>/control/` (`state`, `pid`, `lock`, `live.rows`), then `spawned-sessions.registry`, and never walks the store. A record write rewrites only `.local/agents/spawned-rows/<tracking name>.rows`.
+- `registry-eighteen-columns`: A `spawned-sessions.registry` row holds eighteen columns; the eighteenth is the item a run was spawned by. `AgentsRegistryMeasureRows.awk` and `AgentsRegistryRunningRuns.awk` read eighteen, and only a row of more words is a sandbox folder named with a space.
 - `session-killed-reads-finished`: The console writes `killed-by` and `killed-at` before it signals. `AgentsToolsRunKilled` lets the three state derivations answer `finished` instead of `spawn-failed`, after liveness.
 - `session-cli-session-id`: A record states `cli-session-id:` from `MDAT_SPAWN_SESSION_ID`. A joined leg keeps its session's id there and its own run id as `spawn-id:`.
 - `session-for-member-key`: The person a root-harness run serves is `for-member: user-<account>` on the record. Each spawn copies it to the run it makes.
@@ -730,6 +736,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 22. Test instruments
 
+
 - `test-suite-lanes`: Every run queues machine-wide under `$HOME/.agents/magic-team/suite-queue` and takes a lane (`suite-lanes/max`, else `MDAT_SUITE_LANES`, else 3). A test with `## lane: alone` takes every lane. A hand-made `$MMDAPP/.local/temp/suite-run.lock` shuts every lane.
 - `test-queue-tickets`: A ticket carries `session=` and `since=`, never a pid. It is given up when its run has ended, after `MDAT_SUITE_QUEUE_HOLD_SECONDS`, or when its `beat` stalls past `MDAT_SUITE_QUEUE_STALL_SECONDS`. A check run by hand queues too, through `rigTempDir`.
 - `test-run-no-wait`: A run that must wait and has no `--wait` detaches itself, returns 75 and names its run folder (`progress.txt`, `summary.txt`). A stalled run ends with 124 and `stalled.txt`. `AgentsRunTestsNoWaitCheck` guards it.
@@ -756,6 +763,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 - `test-apply-lane-repository`: `--repository` names the workspace root, and live resolves as `$applyRepo/source/<namespace>/<package>/<relative-path>`. A scratch carries `packages.txt`, `changed-files.txt`, `apply-order.txt`, `base/` and `source/`. `mark` is the only writer of the changed list and refuses an edited copy, so level, mark, then edit.
 - `test-manager-clock-pins`: A check that ends a session and reads the list pins `MDAT_MANAGER_NOW_MINUTES`. A check that reads at two clocks sets `MDAT_ROWS_REBUILD=1`, and `MDAT_TASKS_REBUILD=1` forces the `--tasks` read.
 - `test-rig-registry-row`: A rig that builds a session writes a `spawned-sessions.registry` row, because `AgentsToolsSessionChatCopiesThreadSessions` finds a thread's session only through it. A chat index is read through `AgentsToolsSessionChatResolve`, never raw.
+- `test-rig-thread-ends`: A service thread whose folder lies under `.local/agents/scratch/sh-test/` ends on its idle bound even while its tick answers 2 (`AgentsToolsOnDemandThreadServe`), and a scheduler thread there ends on changed code instead of running again. A thread that outlived its check recreated the rig folder and loaded the machine.
 - `test-trivials-dispatch-table`: `AgentsSolidTrivials.py` masks mention lines, so a function named only in a quoted dispatch table (`agentsWaitProbeOf`) is reported falsely. A fix widens the scan on a `name=` assignment only.
 - `test-handback-caller-waits`: A check that delivers a handback sets `MDAT_SPAWN_CALLER_WAITS=true` in its rig call. Without it the run parks with a sleeper behind it, and the slot keeper fails the check for leaked processes.
 - `test-solid-scan`: The SOLID scan is `sh-test/solid/AgentsSolidBreachScan.sh` (`--summary` for counts). The builder runs it on the tree the change touched, and its gate carries the rows beside live's. It reads `$MDLT_ORIGIN` when no root is given, so a default run reads live, not the copy. Its P0 classes come from `sh-test/solid/AgentsSolidContracts.py`: `unreached`, `silent-load`, `optional-call`, `dual-use`, `undefined-call`. `P6` is dead.

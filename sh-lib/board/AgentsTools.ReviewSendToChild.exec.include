@@ -24,6 +24,7 @@ if [ -z "$sendThread" ] || [ "$sendThread" = "-" ] ; then
 fi
 type AgentsToolsSpawnSandboxInput > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxInput.decl.include"
 AgentsToolsSpawnSandboxInputConversationThreadValid "$sendThread" || { printf 'not sent: spawn %s has no session thread to post in\n' "$sendSpawn" ; return 1 ; }
+type AgentsToolsReviewFlow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.decl.include"
 if sendOut="$( printf '%s' "$sendBody" | AgentsToolsReviewFlow --intern-op-comms-slack-send-message "$sendBy" "$sendThread" --identity-bot --address-to "$sendMember" --from-stdin 2>&1 )" ; then
 	printf 'sent %s %s\n' "$sendMember" "$sendThread"
 	return 0

@@ -211,9 +211,9 @@ AgentsToolsSpawnRoutineMixSections(){ ## kind routine file, routine file, skips-
 	AgentsToolsInternMergeMdFiles --section-limit 6 ${mixArgs[@]+"${mixArgs[@]}"}
 }
 
-## The three roster keys, named in this one place.
+## The three roster keys and the preset, named in this one place.
 AgentsToolsSpawnRoutineKeys(){ ## routine file path
-	LC_ALL=C awk -v headers="executors"$'\034'"maintainers"$'\034'"invitees" \
+	LC_ALL=C awk -v headers="executors"$'\034'"maintainers"$'\034'"invitees"$'\034'"preset" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$1"
 }
 

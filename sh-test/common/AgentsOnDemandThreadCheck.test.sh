@@ -191,8 +191,13 @@ rigPid8="$( printf '%s\n' "$rigSaid8" | sed -n '1s/^started //p' )"
 rigWaited=0
 while [ -n "$rigPid8" ] && [ "$rigWaited" -lt 20 ] && kill -0 "$rigPid8" 2> /dev/null ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigServe "$rigDir8" 30 rigAnswerHandler rigTickCount
-rigWaited=0
-while [ "$rigWaited" -lt 20 ] && [ ! -e "$rigDir8/thread.lock" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+## The lock left by the ended start is still there: the wait is for a holder that lives, never for the file.
+rigWaited=0 ; rigHolder8=""
+while [ "$rigWaited" -lt 60 ] ; do
+	{ read -r rigHolder8 rigStart8 < "$rigDir8/thread.lock" || [ -n "$rigHolder8" ] ; } 2> /dev/null || rigHolder8=""
+	case "$rigHolder8" in ''|*[!0-9]*) ;; *) ! kill -0 "$rigHolder8" 2> /dev/null || break ;; esac
+	sleep 1 ; rigWaited=$(( rigWaited + 1 ))
+done
 rigAssert "a start over a living thread says alive" \
 	"$( . "$rigInc" || exit 1 ; AgentsToolsOnDemandThread "$rigDir8" --intern-team-data-commit --one | awk '{ print $1 ; }' )" alive
 rigThreadsStop
@@ -305,13 +310,13 @@ rigAssert "and the thread's log records the take-over" "$( grep -c -F "the lock 
 rigPid12="$( printf '%s\n' "$rigSaid12" | sed -n '1s/^started //p' )"
 [ -z "$rigPid12" ] || { rigThreadPids="$rigThreadPids $rigPid12" ; rigProcNoteFrom "$rigDir12/thread.lock" ; }
 
-echo "-- a tick whose work stands keeps a thread alive, but in a check's rig (team-rig) it ends on its idle bound --"
+echo "-- a tick whose work stands keeps a thread alive past its idle bound, whatever the mode --"
 rigDir13="$rigTmp/t13" ; rigDir13b="$rigTmp/t13b" ; mkdir -p "$rigDir13" "$rigDir13b"
 MDAT_WORKSPACE_MODE=team-rig rigServe "$rigDir13" 2 rigSilentHandler rigTickWork
 MDAT_WORKSPACE_MODE= rigServe "$rigDir13b" 2 rigSilentHandler rigTickWork
 sleep 7
-rigAssert "in a check's rig the thread ended on its idle bound, its lock given back" "$( [ -e "$rigDir13/thread.lock" ] && printf 1 || printf 0 )" 0
-rigAssert "control: outside a rig the same thread is still there" "$( [ -e "$rigDir13b/thread.lock" ] && printf 1 || printf 0 )" 1
+rigAssert "in team-rig mode the thread is still there, seven seconds on with an idle bound of two" "$( [ -e "$rigDir13/thread.lock" ] && printf 1 || printf 0 )" 1
+rigAssert "with no mode set the same thread is still there" "$( [ -e "$rigDir13b/thread.lock" ] && printf 1 || printf 0 )" 1
 
 echo "-- of two starts at once, one claims the start and starts the thread, and the other reads the claim and says alive --"
 rigData14="$rigTmp/store14"

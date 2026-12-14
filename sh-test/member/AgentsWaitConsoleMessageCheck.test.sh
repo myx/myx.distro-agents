@@ -46,6 +46,7 @@ mkdir -p "$rigBin" "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigScn" "$rigS
 	"$rigSessDir" "$rigWs/.local/agents/spawned/$rigSess"
 printf '%s\n' "$rigMember" > "$rigSkills/$rigMember/$rigMember.basic.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=%s\nSLACK_CHANNEL_HUMAN_OWNER=DRIGOWN01\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' "$rigChannel" > "$rigWs/.local/.agents/magic-team.agent.env"
+rigRigHostSet "$rigWs" || exit 1
 printf 'SLACK_USER_TOKEN=rig-user-token-MEM\n' > "$rigWs/.local/.agents/$rigMember.agent.env"
 cp "$rigFixtures/session-comms.curl.stub.sh" "$rigBin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigBin/curl"

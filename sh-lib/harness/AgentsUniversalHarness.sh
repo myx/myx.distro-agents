@@ -696,6 +696,8 @@ harnessScratch="$( mktemp -d "$harnessScratchBase/AgentsUniversalHarness.XXXXXX"
 ## When this process started, so a duty comes back on newer code at its keepalive.
 : > "$harnessScratch/code.stamp" 2> /dev/null || :
 
+## The exit handler calls it on every path, the sandbox branch above or not.
+type AgentsHarnessReapChildren > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.decl.include"
 ## bash 3.2 hands this trap $?=0 on a syntax error, so 0 counts only with harnessExitClean set.
 harnessExitClean=""
 ## Named for AgentsToolsTempFiles, which must not run it in a command substitution.
@@ -893,6 +895,7 @@ if [ -n "$harnessToolOnly" ] ; then
 	type AgentsHarnessAnnounce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.decl.include"
 	AgentsHarnessAnnounce "$harnessToolOnlyName" "$harnessToolOnlyArgs"
 	## Every hook has its say as in the loop: a surface that skips them is a way around them.
+	type AgentsHarnessHooksRefusalInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooks.sh"
 	harnessResult="" ; AgentsHarnessHooksRefusalInto harnessResult "$harnessToolOnlyName" "$harnessToolOnlyArgs" || harnessResult="ERROR: blocked before running -- the hook gate did not complete, and a gate that does not answer refuses the call."
 	harnessTranscriptOutcome="" ; [ -z "$harnessResult" ] || harnessTranscriptOutcome="refused"
 	[ -n "$harnessResult" ] || AgentsHarnessRunTool "$harnessToolOnlyName" "$harnessToolOnlyArgs"
@@ -1137,6 +1140,7 @@ AgentsHarnessStateOnDiskText(){ ## the text so far
 	type AgentsToolsBoardDispatchRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardDispatchRuns.decl.include"
 	AgentsToolsBoardDispatchRunsSessionDispatchItemInto stateItem "${MDAT_SPAWN_SESSION_ID:-}" || stateItem=""
 	if [ -n "$stateItem" ] ; then
+		type AgentsHarnessDispatchItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 		stateItemPath="$( AgentsHarnessDispatchItemPath "$stateItem" 2> /dev/null )" || :
 		[ -z "$stateItemPath" ] || [ ! -f "$stateItemPath" ] || stateDecisions="$( awk '/^## Decisions/ { decisionsOn = 1 ; } decisionsOn { print ; }' "$stateItemPath" 2> /dev/null | tail -n 40 )"
 	fi
@@ -1198,6 +1202,7 @@ while : ; do
 	AgentsHarnessDisplay
 	printf '%s\n' "${harnessDim}── round $harnessRound ─────────────────────────────────${harnessOff}${harnessUsageTotal:+ ${harnessDim}· $harnessUsageTotal tokens so far${harnessOff}}" >&2
 
+	type AgentsHarnessMcpStale > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh"
 	if [ "$harnessRound" -gt 1 ] && AgentsHarnessMcpStale ; then
 		harnessMcpToolsJsonWas="$harnessMcpToolsJson"
 		AgentsHarnessMcpEnumerate 2> "$harnessScratch/mcp.enum.err"
@@ -1244,6 +1249,7 @@ while : ; do
 	harnessWatchValue="" harnessWatchAsked="" harnessWatchWhy=""
 	if [ -n "${MMDAPP:-}" ] ; then
 		type AgentsToolsSessionStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.decl.include"
+		type AgentsHarnessSpawn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.decl.include"
 		for harnessWatchFile in "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "${MDAT_SESSION_ID:-}" ; do
 			[ -n "$harnessWatchFile" ] && AgentsHarnessSpawn "$harnessWatchFile" || continue
 			AgentsToolsSessionStoreSessionEffortInto harnessWatchValue "$harnessWatchFile" || continue
@@ -1544,6 +1550,7 @@ while : ; do
 				fi
 				harnessBusyWait=$(( harnessBusyWait > 0 ? harnessBusyWait * 2 : ( harnessRetryDelay > 0 ? harnessRetryDelay : 0 ) ))
 				[ "$harnessBusyWait" -le 300 ] || harnessBusyWait=300
+				type AgentsHarnessActivityWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 				AgentsHarnessActivityWrite busy
 				[ "$harnessBusyWait" -eq 0 ] || sleep "$harnessBusyWait" 2>/dev/null || :
 				harnessBusyWaited=$(( harnessBusyWaited + ( harnessBusyWait > 0 ? harnessBusyWait : 1 ) ))
@@ -1551,6 +1558,7 @@ while : ; do
 			fi
 			if [ "$harnessFinishReason" = length ] || [ "$harnessFinishReason" = max_tokens ] ; then
 				if [ -n "$harnessCutRound" ] && [ "$harnessRound" -eq "$(( harnessCutRound + 1 ))" ] ; then
+					type AgentsHarnessRefusalKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 					AgentsHarnessRefusalKeep "$harnessHost ended the answer empty at its output limit -- finish_reason $harnessFinishReason, two such ends in a row"
 					echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: round $harnessRound: two empty answers at the output limit in a row (finish_reason=$harnessFinishReason) -- refusing to print an empty answer as if it were one" >&2
 					exit 1
@@ -1561,6 +1569,7 @@ while : ; do
 				printf '%s\n' "${harnessWarn}✂️  CUT:${harnessOff} ${harnessDim}-- $harnessHost ended the answer empty at its output limit (finish_reason=$harnessFinishReason); continuing the run on its task and the records it keeps on disk, continuation $harnessRestartCount${harnessMaxRestarts:+ of $harnessMaxRestarts}${harnessOff}" >&2
 				continue
 			fi
+			type AgentsHarnessRefusalKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 			AgentsHarnessRefusalKeep "$harnessHost ended the answer empty -- finish_reason ${harnessFinishReason:-<none>}"
 			echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: no tool call and no final content came back (finish_reason=${harnessFinishReason:-<none>}) -- refusing to print an empty answer as if it were one" >&2
 			exit 1
@@ -1660,11 +1669,13 @@ while : ; do
 		harnessFuncArgsRaw="${harnessCallArgs[$harnessIndex]}"
 
 		AgentsToolsSessionTranscriptToolStart "$harnessFuncName" || :
+		type AgentsHarnessActivityWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.decl.include"
 		AgentsHarnessActivityWrite "tool $harnessFuncName"
 		type AgentsHarnessAnnounce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAnnounce.decl.include"
 		AgentsHarnessAnnounce "$harnessFuncName" "$harnessFuncArgsRaw"
 
 		## Hooks and the arm gate come first; a broken name is refused after them, never instead.
+		type AgentsHarnessHooksRefusalInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooks.sh"
 		harnessResult="" ; AgentsHarnessHooksRefusalInto harnessResult "$harnessFuncName" "$harnessFuncArgsRaw" || harnessResult="ERROR: blocked before running -- the hook gate did not complete, and a gate that does not answer refuses the call."
 		[ -n "$harnessResult" ] || AgentsHarnessArmGate "$harnessFuncName" || :
 		if [ -z "$harnessResult" ] && [ -n "${harnessCallBad[$harnessIndex]}" ] ; then
@@ -1725,6 +1736,7 @@ while : ; do
 		esac
 		harnessToolMeta="" ; [ -z "$harnessContextFile" ] || harnessToolMeta="$( AgentsHarnessContextToolMeta "$harnessFuncName" "$harnessCallId" "$harnessResult" "$harnessTranscriptOutcome" )"
 		AgentsHarnessContextSync tool "$harnessToolMeta"
+		type AgentsToolsSessionTranscriptToolDone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.decl.include"
 		AgentsToolsSessionTranscriptToolDone "$harnessFuncName" "$harnessFuncArgsRaw" "$harnessReply" loop "$harnessTranscriptOutcome" || :
 
 		case "$harnessResult" in

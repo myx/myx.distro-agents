@@ -170,6 +170,7 @@ AgentsToolsManagerTeamMemberSettingRows(){ ## member, set-up
 	'
 	[ "$2" = "elsewhere" ] || return 0
 	type AgentsToolsMemberWorkspaceSettings > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.decl.include"
+	type AgentsToolsMemberWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.decl.include"
 	for settingsSystem in $agentsMemberSettingSystems ; do
 		AgentsToolsMemberWorkspaceSettingsConfigOptionElsewhere "$settingsMember" "${settingsSystem}_" || return 1
 		settingsThere="$agentsConfigOptionElsewhere"

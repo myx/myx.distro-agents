@@ -129,6 +129,7 @@ case "$1" in
 				fi
 				threadArgs+=( --context "--slack-delete-message" )
 				local threadResponse="" threadCallRc=0
+				type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.decl.include"
 				threadResponse="$( AgentsToolsCommsSlackRun --intern-op-slack-call ${threadArgs[@]+"${threadArgs[@]}"} 2> "$diagFile" )" || threadCallRc=$?
 				local threadDiag=""
 				threadDiag="$( < "$diagFile" )" || :

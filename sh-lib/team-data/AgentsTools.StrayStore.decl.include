@@ -113,6 +113,7 @@ AgentsToolsStrayStoreList(){ ## workspace
 			;;
 			inboxes/*/*/*)
 				listKind=inbox ; listState="${listRel#inboxes/*/}" ; listState="${listState%%/*}"
+				type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.decl.include"
 				listOwner="$( AgentsToolsFrontmatterKey "$listFile" owner )"
 				## An item stamped with the writer's workspace names its rig itself; one without is matched by the writer's run.
 				listRig="$( AgentsToolsFrontmatterKey "$listFile" from-workspace )"

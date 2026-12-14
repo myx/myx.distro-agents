@@ -1139,6 +1139,7 @@ case "$1" in
 			asyncPid="${asyncPid%% *}"
 			case "$asyncPid" in ''|*[!0-9]*) asyncPid="" ;; esac
 			## Only a thread the chat files already carry is queued; any other is a person's and is posted before returning.
+			type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 			if { [ "$( AgentsToolsSessionChatThread "$chatKey" 2> /dev/null )" = "$sendChannel:$threadTs" ] || [ -n "$chatCopies" ] ; } && [ -n "$asyncPid" ] && kill -0 "$asyncPid" 2> /dev/null ; then
 				AgentsToolsSessionChatStamp "$chatKey" "$chatNo" - "$sendChannel:$threadTs" 2> /dev/null || :
 				type AgentsToolsSessionChatCopiesKeep > /dev/null 2>&1 || [ -z "$chatCopies" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.decl.include"
@@ -1337,6 +1338,7 @@ case "$1" in
 			sendBackoff=$(( sendBackoff * 2 ))
 		done
 		if [ "$sendDone" = "true" ] ; then
+			type AgentsToolsEventTrackSendNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.decl.include"
 			[ -z "$trackQueue" ] || AgentsToolsEventTrackSendNote "$trackQueue"
 			if [ "$sendIdentity" = "user" ] ; then
 				local responseMessageUser="" responseMessageUserRc=0
@@ -1383,6 +1385,7 @@ case "$1" in
 			[ -z "$addressedMembers" ] || echo "SENT_MESSAGE_ADDRESSEE_MEMBERS=${addressedMembers% }" >&2
 			AgentsToolsCommsSlackPresentationUnreachableReport "$addressedMembers" "$memberName"
 			## The block recorded before the post takes the ts and the thread Slack gave it, so a later read of the thread knows it.
+			type AgentsToolsSessionChatStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 			[ -z "$chatRecord" ] || [ -z "$sentTs" ] || AgentsToolsSessionChatStamp "$chatKey" "$chatNo" "$sentTs" "${sentChannel#client:}:$sentThreadTs" 2> /dev/null || :
 			## The ts is recorded against the post's local id.
 			if [ -n "$postLocalId" ] && [ -n "$sentTs" ] ; then

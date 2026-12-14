@@ -183,7 +183,9 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD $joinOp: syntax is $joinSyntax, got no --session-id" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.decl.include"
 		AgentsToolsBareName "$joinId" "--session-id" "${joinOp#--}" || { set +e ; return 1 ; }
+		type AgentsToolsManagerSessionRowsScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.decl.include"
 		AgentsToolsManagerSessionRowsScope "$joinOp" "$joinId" "" "nothing was started" || { set +e ; return 1 ; }
 		joinState="" ; joinName=""
 		while IFS="$joinTab" read -r joinKind joinRest joinName joinState joinRest ; do
@@ -202,6 +204,7 @@ case "$1" in
 		## The thread the joining line would go into: read to say where the join was recorded, never as a condition of it. A
 		## session with none is joined all the same -- the proxy opens one where the session can have it (AgentsTools.
 		## InternOpAgentSpawnProxy.include), and a session that has no thread by kind posts nothing there by design.
+		type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.decl.include"
 		joinThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$scopeSession" )" || :
 		type AgentsToolsAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.decl.include"
 		type AgentsToolsManagerConsoleIdentity > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.decl.include"

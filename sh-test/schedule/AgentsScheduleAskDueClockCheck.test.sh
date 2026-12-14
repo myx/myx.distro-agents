@@ -21,6 +21,7 @@ rigAssert(){ ## what, got, want
 }
 rigStamp="$rigTmp/ws/.local/agents/schedule-thread/ask-due.stamp"
 mkdir -p "${rigStamp%/*}" || exit 1
+rigRigHostSet "$rigTmp/ws" || exit 1
 rigForks="$rigTmp/forks"
 rigShell(){ ## script: run with the schedule include loaded, the wanted answer held at no, date counted
 	: > "$rigForks"

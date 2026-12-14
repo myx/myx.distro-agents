@@ -58,6 +58,7 @@
 			fi
 		fi
 		## An apply stopped before its record closed is completed first; its noted answer stands.
+		type AgentsToolsEscalationClaimDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		if [ -f "$( AgentsToolsEscalationClaimDir "$readFile" )/verdict" ] ; then
 			local readResumed="" readResumeRc=0
 			readResumed="$( AgentsToolsEscalationApply "$readFile" "$readId" "" "" "" )" || readResumeRc=$?
@@ -143,6 +144,7 @@
 		fi
 		## The floor is a message of the question's own thread; a forward's verdict leaves it there.
 		local readFloor=""
+		type AgentsToolsEscalationFloor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		[ -n "$readForward" ] || readFloor="$( AgentsToolsEscalationFloor "$readOut" )"
 		## The answer's ts takes the acknowledgement; none for a forward, which is another channel.
 		[ -n "$readForward" ] || readAnswerTs="$( printf '%s\n' "$readOut" | awk -F'\t' '$1 == "ANSWER-TS" && ! answerSeen++ { print $2 ; }' )"
@@ -182,6 +184,7 @@
 			;;
 		esac
 		## The rest of the reply and later ones are clarifications, given and kept.
+		type AgentsToolsEscalationSaid > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.decl.include"
 		AgentsToolsEscalationSaid "$readOut"
 		## The closed record moved to closed/: read its status where it lies now.
 		local readWhereFile=""

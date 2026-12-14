@@ -365,6 +365,7 @@ if [ -n "$DAGC_ACCESS_FLAG" ] && [ "${MDAT_SPAWN_BARE:-}" != "true" ] ; then
 fi
 ## One append site, so read and write admit a root by one rule.
 DagcAccessAppend(){
+	type AgentsToolsClientAccessRootTag > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 	case "$( AgentsToolsClientAccessRootTag "$2" )" in
 		own|explicit)
 			DAGC_ACCESS_ARGS+=( "$1" "$2" )
@@ -404,6 +405,7 @@ elif [ -n "$DAGC_ACCESS_WRITE_FLAG" ] ; then
 		DistroAgentsTools(){ "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }
 	fi
 	## Granted directory roots only; captured with its status, so a failed producer refuses the spawn, never a short set.
+	type AgentsToolsClientAccessMemberRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 	if ! DAGC_ACCESS_ROOTS="$( AgentsToolsClientAccessMemberRoots "$MMDAPP" "$MDAT_SPAWN_AGENT" read 2>&1 )" ; then
 		echo "⛔ ERROR: DistroAgentsConsole: the access-root set could not be computed, refusing rather than starting $DAGC_CLI on a partial set: $DAGC_ACCESS_ROOTS" >&2
 		exit 1
@@ -424,6 +426,7 @@ elif [ -n "$DAGC_ACCESS_WRITE_FLAG" ] ; then
 elif [ -n "$DAGC_ACCESS_FLAG" ] ; then
 	## Per member from the grants index, read-only places included; the install fragment serves where that fails.
 	DAGC_ACCESS_BY_MEMBER=""
+	type AgentsToolsClientAccessMemberRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.decl.include"
 	if DAGC_ACCESS_ROOTS="$( AgentsToolsClientAccessMemberRoots "$MMDAPP" "$MDAT_SPAWN_AGENT" read 2>/dev/null )" ; then
 		DAGC_ACCESS_BY_MEMBER="$MDAT_SPAWN_AGENT"
 		while IFS= read -r DAGC_ACCESS_LINE ; do
